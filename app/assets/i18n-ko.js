@@ -15,6 +15,11 @@
     "Signs of mathematics as textbooks write them: ≦ ≧, ₅C₂, log₂ 8, ∜16; α, β and θ are letters (the constants by name: fine_structure); how each was read is shown under the answer": "교과서의 수학 기호: ≦ ≧, ₅C₂, log₂ 8, ∜16. α, β, θ는 문자(상수는 이름으로: fine_structure). 어떻게 읽었는지 답 아래에 보여 줍니다",
     "Readings shown where calculators differ: log without a base is the natural logarithm (log₁₀ or lg for the common one), 6÷2 (1+2) with a space after the division is worked out from the left, 0⁰ is left with why, and ≈ stops a calculation with why": "계산기마다 다른 식은 읽는 법을 표시: 밑이 없는 log는 자연로그(상용로그는 log₁₀ 또는 lg), 나눗셈 뒤에 공백을 넣은 6÷2 (1+2)는 왼쪽부터 계산, 0⁰은 이유와 함께 그대로, ≈는 이유를 보여 주고 멈춥니다",
     "What is new in 2.2 (user manual) ›": "2.2의 새 기능(사용 설명서) ›",
+    "Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)": "교과서 입력(MathLive): QCalc의 키로 분수, 거듭제곱, 근호를 교과서 모양대로 입력합니다. 처음에는 꺼져 있으며 ‘사용해 보기’로 켭니다(끄기: 설정 › 입력)",
+    "Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown": "기호 계산(무료, Giac): 라플라스 변환, 고윳값과 고유벡터, 부분분수, 적분·합·극한의 정확한 형태. 검산을 통과하지 못한 답은 보여 주지 않습니다",
+    "Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone": "통계: 예를 시험해도 내 표는 그대로입니다. CSV 파일이나 붙여 넣은 값은 읽기 전에 확인하고, 최솟값이나 최댓값을 따로 쓸 수 있습니다",
+    "What is new in 2.1 (user manual) ›": "2.1의 새 기능(사용 설명서) ›",
+    "Also new in 2.1": "2.1의 새 기능도",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "Textbook input (MathLive): fractions, powers and roots typed as in a textbook": "교과서 입력(MathLive): 분수, 거듭제곱, 근호를 교과서 모양대로 입력",

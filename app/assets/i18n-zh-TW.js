@@ -16,6 +16,11 @@
     "Signs of mathematics as textbooks write them: ≦ ≧, ₅C₂, log₂ 8, ∜16; α, β and θ are letters (the constants by name: fine_structure); how each was read is shown under the answer": "教科書的數學符號：≦ ≧、₅C₂、log₂ 8、∜16；α、β、θ 是字母（常數用名稱：fine_structure）；每個符號的讀法顯示在答案下方",
     "Readings shown where calculators differ: log without a base is the natural logarithm (log₁₀ or lg for the common one), 6÷2 (1+2) with a space after the division is worked out from the left, 0⁰ is left with why, and ≈ stops a calculation with why": "各種計算機讀法不同時顯示讀法：沒有底數的 log 是自然對數（常用對數用 log₁₀ 或 lg），除法後有空格的 6÷2 (1+2) 由左至右計算，0⁰ 附理由維持原樣，≈ 說明理由並停止計算",
     "What is new in 2.2 (user manual) ›": "2.2 的新功能（使用說明書）›",
+    "Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)": "課本式輸入（MathLive）：用 QCalc 的按鍵，照課本的樣子輸入分數、次方和根號。一開始是關閉的，按「試試看」開啟（在 設定 › 輸入 關閉）",
+    "Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown": "符號計算（免費，使用 Giac）：拉普拉斯轉換、特徵值與特徵向量、部分分式，以及積分、和與極限的精確形式；沒通過檢算的答案不會顯示",
+    "Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone": "統計：試用範例時你的表格保持不變；CSV 檔或貼上的數值在讀入前會先確認；最小值或最大值可以單獨使用",
+    "What is new in 2.1 (user manual) ›": "2.1 的新功能（使用說明書）›",
+    "Also new in 2.1": "2.1 的新功能",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "Textbook input (MathLive): fractions, powers and roots typed as in a textbook": "課本式輸入（MathLive）：照課本的樣子輸入分數、次方和根號",
