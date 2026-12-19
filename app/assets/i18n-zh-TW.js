@@ -51,6 +51,10 @@
     "t.learned-of.e3e402": "已學會：{1} 個中的 {0} 個",
     "t.again.fcd761": "再一次",
     "t.i-knew-it.fcc281": "我知道",
+    "t.you-know-all-symbols.73c87e": "{0} 個符號全部學會了",
+    "t.practice-them-again.2bbd2f": "再練習一次",
+    "t.start-over.51dd91": "從頭開始",
+    "t.the-record-of-the-symbols.d662d8": "已清除學會的符號紀錄",
     "t.symbol-keys-and-a-dictionary.652677": "符號鍵與符號辭典：≦∈α 頁依領域列出符號（長按可釘選），輸入名稱（leq、alpha）會建議其符號，📖 學習 › 符號 有 183 個符號的卡片",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"

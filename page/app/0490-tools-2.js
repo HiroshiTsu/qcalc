@@ -489,7 +489,9 @@
     };
     one(document.documentElement.lang || 'en');
   }));
-  const symLearned = () => { const v = store.get('qalc.symlearned', []); return Array.isArray(v) ? v.filter((x) => typeof x === 'string' && QalcCore.symbols.symbolById(x)) : []; };
+  // (fix/symdict-practice, SY-1) each symbol of the ledger once: a record kept with a symbol twice ("I knew it" after all were learned,
+  // before the fix) is counted as it should be, never over the 183
+  const symLearned = () => { const v = store.get('qalc.symlearned', []); return Array.isArray(v) ? Array.from(new Set(v.filter((x) => typeof x === 'string' && QalcCore.symbols.symbolById(x)))) : []; };
   function symDictInto(list, count) {
     const sy = QalcCore.symbols, lang = document.documentElement.lang;
     count.textContent = trf('t.symbols.59f7fb', '{0} symbols', '{0} 個の記号', sy.SYMBOLS.length);
@@ -498,8 +500,10 @@
     symDictLoad().then((D) => {
       if (!list.contains(wait)) return; // (another level chosen in the meantime)
       list.textContent = '';
-      // the symbol of the day: one of the symbols QCalc computes with, a new one each day (the same all day)
-      const days = sy.SYMBOLS.filter((s) => s.kind !== 'notation'), s0 = days[Math.floor(clock.now() / 86400000) % days.length]; // num-ok: index
+      // the symbol of the day: one of the symbols QCalc computes with, a new one each day (the same all day). (fix/symdict-practice, SY-2)
+      // the day of the phone, not of UTC (in Japan it changed at 9 in the morning): the number of the local date
+      const d0 = clock.date(), today = Math.floor(Date.UTC(d0.getFullYear(), d0.getMonth(), d0.getDate()) / 86400000); // num-ok: index
+      const days = sy.SYMBOLS.filter((s) => s.kind !== 'notation'), s0 = days[today % days.length];
       const day = tapButton({ class: 'sd-day' }, () => openSymCard(s0.id));
       day.append(el('span', { class: 'sd-day-t', text: tr('t.symbol-of-the-day.275a01', 'Symbol of the day', '今日の記号') }), el('span', { class: 'sd-big', text: s0.chars[0] }),
         el('span', { class: 'sd-day-n', text: sy.textIn(s0.name, lang) + ' — ' + (D.s[s0.id] || [''])[0] }));
@@ -571,22 +575,34 @@
       });
     });
   }
-  // (§7) practice with cards: a symbol, then its name and summary; "I knew it" marks it learned (qalc.symlearned), "Again" shows another
+  // (§7) practice with cards: a symbol, then its name and summary; "I knew it" marks it learned (qalc.symlearned), "Again" shows another.
+  // (fix/symdict-practice, SY-1) a symbol is marked once; when all are learned, said, with Practice them again and Start over (Undo)
   function openSymPractice() {
     const sy = QalcCore.symbols, lang = document.documentElement.lang;
     return panel('sympractice', tr('t.practice-with-cards.f77c0c', 'Practice with cards', 'カードで練習'), (p) => {
       symDictLoad().then((D) => {
         const card = el('div', { class: 'sd-card' }), info = el('div', { class: 'count' });
+        let again = false; // (all learned, and "Practice them again" chosen)
         const next = () => {
           const done = symLearned(), left = sy.SYMBOLS.filter((s) => !done.includes(s.id)), from = left.length ? left : sy.SYMBOLS;
-          const s = from[Math.floor(Math.random() * from.length)]; // num-ok: index
           info.textContent = trf('t.learned-of.e3e402', 'Learned: {0} of {1}', '覚えた記号：{1} 個のうち {0} 個', done.length, sy.SYMBOLS.length);
+          card.textContent = '';
+          if (!left.length && !again) {
+            const over = () => {
+              store.set('qalc.symlearned', []); next();
+              toast(tr('t.the-record-of-the-symbols.d662d8', 'The record of the symbols learned was cleared', '覚えた記号の記録を消しました'), 8000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { store.set('qalc.symlearned', done); next(); }]);
+            };
+            card.append(el('p', { class: 'sd-all', text: trf('t.you-know-all-symbols.73c87e', 'You know all {0} symbols', '{0} 個の記号を全部覚えました', sy.SYMBOLS.length) }),
+              el('div', { class: 'sd-marks' }, tapButton({ class: 'btn', text: tr('t.start-over.51dd91', 'Start over', '最初から') }, over),
+                tapButton({ class: 'btn primary', text: tr('t.practice-them-again.2bbd2f', 'Practice them again', 'もう一度練習する') }, () => { again = true; next(); })));
+            return;
+          }
+          const s = from[Math.floor(Math.random() * from.length)]; // num-ok: index
           const back = el('div', { class: 'sd-back' }, el('div', { class: 'sd-read', text: sy.textIn(s.name, lang) + ' — ' + sy.textIn(s.reading, lang) }), el('p', { text: (D.s[s.id] || [''])[0] }));
           const marks = el('div', { class: 'sd-marks' }, tapButton({ class: 'btn', text: tr('t.again.fcd761', 'Again', 'もう一度') }, next),
-            tapButton({ class: 'btn primary', text: tr('t.i-knew-it.fcc281', 'I knew it', 'わかった') }, () => { store.set('qalc.symlearned', symLearned().concat([s.id]).slice(-200)); next(); }));
+            tapButton({ class: 'btn primary', text: tr('t.i-knew-it.fcc281', 'I knew it', 'わかった') }, () => { const d = symLearned(); store.set('qalc.symlearned', d.includes(s.id) ? d : d.concat([s.id])); next(); }));
           const show = tapButton({ class: 'btn primary', text: tr('t.show.d97d1e', 'Show', '答えを見る') }, () => { back.hidden = false; marks.hidden = false; show.hidden = true; });
           back.hidden = true; marks.hidden = true;
-          card.textContent = '';
           card.append(el('div', { class: 'sd-big sd-front', text: s.chars[0] }), back, show, marks);
         };
         p.body.append(info, card);
