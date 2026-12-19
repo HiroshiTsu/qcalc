@@ -3816,11 +3816,12 @@
     if (!k || ((k === 'fallback' || k === 'first' || k === 'rule') && !casUnsolved(r, expr))) return '';
     return tr('Press = to calculate it with Giac (the symbolic calculations)', '＝ で Giac（記号計算）を使って計算します');
   }
-  let casLoading = null, casUsed = false;
+  let casUsed = false;
+  // ((R3, 2.2.0) loaded once for all who ask, again after a failure: QalcCore.async.once, core/src/async.ts)
+  const casLoading = QalcCore.async.once(() => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'cas.js'; sc.onload = () => (window.QCAS ? res(window.QCAS) : rej(new Error('cas.js'))); sc.onerror = () => { sc.remove(); rej(new Error('cas.js')); }; document.head.append(sc); }));
   function casLoad() {
     if (window.QCAS) return Promise.resolve(window.QCAS);
-    if (!casLoading) casLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'cas.js'; sc.onload = () => (window.QCAS ? res(window.QCAS) : rej(new Error('cas.js'))); sc.onerror = () => { sc.remove(); rej(new Error('cas.js')); }; document.head.append(sc); }).catch((e) => { casLoading = null; throw e; });
-    return casLoading;
+    return casLoading();
   }
   const CAS_FAIL = () => ({
     angle: tr('Could not calculate: the symbolic calculations (Giac) work in radians; set the angle to radians', '計算できませんでした（記号計算（Giac）はラジアンで計算します。角度をラジアンにしてください）'), // ((2.1.0, fix/cas-wrong)
@@ -6565,7 +6566,9 @@
     const t = r.result.split(' ≈ ').pop().split(' = ').pop().trim();
     const m = parseMatrix(t);
     const cells = m ? [].concat(...m.rows) : [t];
-    const out = cells.map((c) => Number(c.replace(/−/g, '-').replace(/\s/g, '').replace(/E/g, 'e')));
+    // ((R3) approximate numbers of 12 digits, marked so for the ratchet: to draw with (formGraph: the points and the range of a graph)
+    // and shown with 6 decimals by the distributions (F6), never kept as a value)
+    const out = cells.map((c) => Number(c.replace(/−/g, '-').replace(/\s/g, '').replace(/E/g, 'e'))); // num-ok: approx
     return out.length && out.every(isFinite) ? out : null;
   }
   const around = (xs, w) => [r6(Math.min(...xs) - w), r6(Math.max(...xs) + w)];
@@ -6943,31 +6946,9 @@
   }
   // "1.566861020±0.000000010" → "1.5668610": each "a±b" in an answer (also the parts of a complex number) as the digits that are right
   // whatever the value is in a − b … a + b (rounded there, they all give the same digits), one digit at least; with its exponent if it has one
-  const PM_NUM = /([−-]?)((?<!\d)\d+(?:\.\d+)?)(?:E([−+-]?\d+))?±(\d+(?:\.\d+)?)(?:E([−+-]?\d+))?/g; // ((2.2.0) the number never from inside a run of digits)
-  function settlePM(text) {
-    const parts = (m, e) => { const [i, f = ''] = m.split('.'); return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length }; };
-    return String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
-      try {
-        const A = parts(am, ae), B = parts(bm, be);
-        if (B.d === 0n || Math.abs(A.x - B.x) > 4000) return all.replace(/±.*$/, '');
-        const x = Math.min(A.x, B.x);
-        const a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x); // (both in units of 10^x)
-        const lead = (v) => (v < 0n ? -v : v).toString().length - 1 + x; // (the power of ten of the first digit)
-        const rnd = (v, p) => { const k = p - x; if (k <= 0) return v * 10n ** BigInt(-k); const q = 10n ** BigInt(k), h = q / 2n; return v >= 0n ? (v + h) / q : -((-v + h) / q); };
-        const lb = lead(b), top = a === 0n ? lb : Math.max(lb, lead(a));
-        let p = lb, got = null;
-        for (; p <= top; p++) { const lo = rnd(a - b, p); if (lo === rnd(a + b, p)) { got = lo; break; } }
-        if (got === null) { p = top; got = rnd(a, p); }
-        // got × 10^p, written with the exponent of a when it had one
-        const E = ae ? Number(String(ae).replace('−', '-')) : 0, q = p - E;
-        const neg = got < 0n, s0 = (neg ? -got : got).toString();
-        let s;
-        if (q >= 0) s = s0 + '0'.repeat(q);
-        else { const s1 = s0.padStart(-q + 1, '0'); s = s1.slice(0, s1.length + q) + '.' + s1.slice(s1.length + q); }
-        return (neg ? '−' : '') + s + (ae ? 'E' + ae : '');
-      } catch (e) { return all; }
-    });
-  }
+  // ((R3, 2.2.0) moved as it was to the core: QalcCore.engine.settlePM (core/src/engine.ts, with PM_NUM): each "a±b" as its digits that
+  // are right
+  function settlePM(text) { return QalcCore.engine.settlePM(text); }
   // an answer of the engine to an expression that got uncertainties from the app (not typed: "±" is not in the expression shown): its
   // digits that are right, and ≈ (as the engine's interval display writes "a±b" when the expression has ±)
   // ((2.0.0, 0-B) refs: the approximate values it used ({ label: "#12", p: the digits it was worked out with, low: fewer than now }): the
@@ -7003,27 +6984,8 @@
   // 'zero' and 'short' only with the settings that show the engine's digits as they are (no fixed decimals, base 10 …: casShownPlain)
   const LOSS_FN = /(^|[^\p{L}\p{N}_])(integrate|sum|product|limit|diff|derivative)\s*\(/u;
   // the significant digits right in each "a±b" of a text, the fewest of them (0 when one has none: "−1.1E37±2.2E37", "0±2048")
-  function pmRight(text) {
-    let least = Infinity;
-    const parts = (m, e) => { const [i, f = ''] = m.split('.'); return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length }; };
-    String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
-      let n = 0;
-      try {
-        const A = parts(am, ae), B = parts(bm, be);
-        if (B.d === 0n) n = Infinity;
-        else if (Math.abs(A.x - B.x) <= 4000) {
-          const x = Math.min(A.x, B.x), a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);
-          const lead = (v) => (v < 0n ? -v : v).toString().length - 1 + x;
-          const rnd = (v, p) => { const k = p - x; if (k <= 0) return v * 10n ** BigInt(-k); const q = 10n ** BigInt(k), h = q / 2n; return v >= 0n ? (v + h) / q : -((-v + h) / q); };
-          const top = a === 0n ? lead(b) : Math.max(lead(b), lead(a));
-          for (let p = lead(b); p <= top; p++) { const lo = rnd(a - b, p); if (lo === rnd(a + b, p)) { n = lo === 0n ? 0 : (lo < 0n ? -lo : lo).toString().length; break; } }
-        }
-      } catch (e) { n = 0; }
-      least = Math.min(least, n);
-      return all;
-    });
-    return least;
-  }
+  // ((R3) moved as it was to the core: QalcCore.engine.pmRight)
+  function pmRight(text) { return QalcCore.engine.pmRight(text); }
   const NUM_APPROXED = (r) => (r.messages || []).some((m) => /^Definite integral was approximated/.test(String(m.text || '')));
   function lossKind(r, expr, opts) {
     if (!r || !r.ok || r.timeout || !r.result || r.comparison || r.cas || r.lossDone) return '';
@@ -7067,21 +7029,13 @@
     if (!kind) return r;
     const o = opts || engineOpts(), prec = Number(o.precision) || curPrecision(), t0 = Date.now();
     if (kind === 'settle') return Object.assign({}, r, { result: settlePM(String(r.result)), approx: true, lossDone: true });
-    let P = prec, found = null, zeros = 0, timedOut = false;
-    for (let i = 0; i < 3 && !found; i++) {
-      const next = Math.min(4 * P + 20, maxPrecision());
-      if (next <= P) break;
-      P = next;
-      const left = limitMs - (Date.now() - t0);
-      if (left < 200 || (stopped && stopped())) { timedOut = left < 200; break; }
-      const q = await Bridge.send('calc', { expr, opts: casPlain(o, { precision: P }), timeout: left, store: false, preview: true, input: true, max_chars: MAX_RESULT });
-      if (q && q.timeout) { timedOut = true; break; }
-      const f = lossFound(q, prec);
-      // (≈ 0 again: with "Always approximate" an exact 0 is ≈ 0 too (∫₀^{2π} sin x dx), and 0 with 80 and 340 digits is taken; with
-      // "Automatic" an exact 0 is "0" (not ≈), so it goes on to more digits, and with none found it is not shown)
-      if (f && f.zero) { if (kind === 'zero' && o.approx === 'approx' && ++zeros >= 2) found = { exact: '', dec: '0', zero: true }; continue; }
-      if (f) found = Object.assign(f, { input: q.input || '' });
-    }
+    // ((R3, 2.2.0) the loop moved as it was to the core: QalcCore.engine.raiseDigits (4 × P + 20 at a time, at most 3 times, within the
+    // time), with the engine given to it. (≈ 0 again: with "Always approximate" an exact 0 is ≈ 0 too (∫₀^{2π} sin x dx), and 0 with 80
+    // and 340 digits is taken; with "Automatic" an exact 0 is "0" (not ≈), so it goes on to more digits, and with none found it is not shown)
+    const raised = await QalcCore.engine.raiseDigits({ prec, max: maxPrecision(), limitMs, start: t0, now: () => Date.now(), stopped,
+      ask: (P, left) => Bridge.send('calc', { expr, opts: casPlain(o, { precision: P }), timeout: left, store: false, preview: true, input: true, max_chars: MAX_RESULT }),
+      read: (q) => lossFound(q, prec), zeroSettles: kind === 'zero' && o.approx === 'approx' });
+    const P = raised.P, found = raised.found, timedOut = raised.timedOut;
     if (found && found.zero) return Object.assign({}, r, { lossDone: true, lossP: P, lossAns: '' }); // (≈ 0 with 80 and 340 digits too: 0)
     if (!found) {
       if (kind === 'short' || (stopped && stopped())) return Object.assign({}, r, { lossDone: true });
@@ -8105,7 +8059,8 @@
   // ---- the sheet of details (from "Details" and ⋯ "Details"): rows worked out one after another after it opens
   // ("Calculating…"), each with a short time limit; a row that cannot be had is left out, and closing the sheet stops
   // the rest. A tap on a row: put its expression into the field, keep it in the history, or copy its result.
-  let detailSeq = 0;
+  // ((R3) the generations of the details: QalcCore.async.latest)
+  const detailGen = QalcCore.async.latest();
   const UNIT_FAMILIES = [
     ['m', 'km', 'cm', 'mm', 'in', 'ft', 'yd', 'mi'], ['kg', 'g', 'lb', 'oz'], ['s', 'min', 'h', 'd'], ['L', 'mL', 'm³', 'gal'],
     ['m²', 'km²', 'ha', 'ft²', 'acre'], ['m/s', 'km/h', 'mph', 'kn'], ['J', 'kJ', 'kWh', 'kcal'], ['°C', '°F', 'K'],
@@ -8347,7 +8302,7 @@
     const fx = functionOfX(h);
     const rows = detailRows(h, t, fx);
     if (sheetResolve) closeSheet(null);
-    const seq = ++detailSeq;
+    const seq = detailGen.next();
     const sh = $('#sheet');
     sh.textContent = '';
     const list = el('div', { class: 'dt-list', 'aria-live': 'polite' });
@@ -8355,8 +8310,8 @@
     showResult(head.lastChild, displayResult(h));
     sh.append(el('div', { class: 'stitle', text: tr('Details', '詳しく見る') }), head, list, el('button', { text: tr('Close', '閉じる'), onclick: () => closeSheet(null) }));
     const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
-    done.then(() => { if (detailSeq === seq) detailSeq++; });
-    const live = () => seq === detailSeq;
+    done.then(() => detailGen.end(seq));
+    const live = () => detailGen.current(seq);
     const shownOf = (r) => resultText(r).replace(/^= /, '');
     const same = (a, b) => toDisplay(String(a || '')).replace(/\s+/g, '') === toDisplay(String(b || '')).replace(/\s+/g, '');
     const nodes = rows.map((row) => {
@@ -18035,11 +17990,11 @@
     const Md = Q3.model;
     Q3.realRow.hidden = !(Md && Md.mesh && !Md.tank && realHost());
   }
-  let realLoading = null;
+  // ((R3, 2.2.0) loaded once for all who ask, again after a failure: QalcCore.async.once, core/src/async.ts)
+  const realLoading = QalcCore.async.once(() => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'realview.js'; sc.onload = () => (window.QREAL ? res(window.QREAL) : rej(new Error('realview.js'))); sc.onerror = () => { sc.remove(); rej(new Error('realview.js')); }; document.head.append(sc); }));
   function loadReal() {
     if (window.QREAL) return Promise.resolve(window.QREAL);
-    if (!realLoading) realLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'realview.js'; sc.onload = () => (window.QREAL ? res(window.QREAL) : rej(new Error('realview.js'))); sc.onerror = () => { sc.remove(); rej(new Error('realview.js')); }; document.head.append(sc); }).catch((e) => { realLoading = null; throw e; });
-    return realLoading;
+    return realLoading();
   }
   // (a file of the CAD tool: its whole mesh, not the one made smaller for the screen, so that the sizes are the file's; coloured as
   // the 3D view colours it. Another model: the mesh the 3D view draws)
@@ -26032,15 +25987,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // ((2.1.0, B-10 R5-11: ChatGPT's fifth review) the generation (seq) taken when a box or a choice changes, not 120 ms later when
       // the calculation starts: until then the answer of before stayed live (Keep in the history, Copy, the table), and an answer of
       // before that came back in that time was shown. The answers of before are dimmed and do nothing (inert) until the new one
-      let seq = 0;
+      // ((R3, 2.2.0) the generations of QalcCore.async.latest, core/src/async.ts: the newest is the one that lives)
+      const gen = QalcCore.async.latest();
       const stale = (on) => { outs.inert = on; tableBox.inert = on; };
       const calc = debounce(async () => {
-        const my = seq;
+        const my = gen.now();
         msg.textContent = '';
         let r, seen = null;
         // ((2.1.0, I-04) the numbers shown by this calculation, with their values before rounding: digitsMark)
         try { r = (spec.fields && heldBox(spec.fields, inputs, held(), values())) || await (seen = digitsMark(), spec.run(values(), inputs)); } catch (e) { r = { msg: tr('Could not calculate this', '計算できませんでした') }; }
-        if (my !== seq) return;
+        if (!gen.current(my)) return;
         outs.textContent = ''; tableBox.textContent = '';
         stale(false);
         for (const x of Object.values(inputs)) x.removeAttribute('aria-invalid'); // (the boxes marked before; the wrong one again below)
@@ -26048,7 +26004,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           msg.textContent = (r && r.msg) || ''; outs.hidden = true;
           // ((2.1.0, fix/time-ampm-twelve, B-10 C2) choices that put a box right (a time read two ways): [label, the box, its new text]
           if (r && r.choices) msg.append(el('div', { class: 'geo-msg-acts' }, ...r.choices.filter((c) => inputs[c[1]]).map(([label, k, val]) => tapButton({ class: 'btn', text: label }, () => {
-            if (my !== seq) return;
+            if (!gen.current(my)) return;
             inputs[k].value = val; inputs[k].dispatchEvent(new InputEvent('input', { bubbles: true }));
           }))));
           if (r && r.bad && inputs[r.bad]) {
@@ -26065,20 +26021,20 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((2.1.0, feature/rounded-values, B-10 I-04) a value shown rounded: its sheet says the value before rounding, and copies either
           // (not a row with a text of its own to copy, J5-01: a sentence of amounts, rounded as its purpose)
           const full = row.copy == null ? shownBefore(row.value, seen) : null;
-          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (my !== seq) return; if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value, undefined, undefined, undefined, undefined, row.exact, { full }); else valueSheet(row.name, row.value, row.copy, { full }); });
+          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (!gen.current(my)) return; if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value, undefined, undefined, undefined, undefined, row.exact, { full }); else valueSheet(row.name, row.value, row.copy, { full }); });
           node.append(el('span', { class: 'geo-name' }, row.name, row.small ? el('small', { text: row.small }) : ''), el('span', { class: 'geo-val', text: row.value }));
           outs.append(node);
           // ((1.17.0, item 10 of the list, the owner's choice of 11-29 00:30) under the main answer, what a tap on it offers, in sight:
           // Keep it in the history and Copy (the other rows keep it behind a tap, as before)
           if (i === 0 && row.expr) {
             outs.append(el('div', { class: 'tool-acts' },
-              tapButton({ class: 'btn', text: tr('Keep in the history', '履歴に残す'), 'aria-label': trf('Keep “{0}” in the history', '「{0}」を履歴に残す', row.name) }, () => { if (my !== seq) return; keepResult(row.expr, shownToEngine('= ' + row.value), undefined, row.exact); reviewMoment('tool'); }),
-              tapButton({ class: 'btn', text: tr('Copy', 'コピー'), 'aria-label': trf('Copy “{0}”', '「{0}」をコピー', row.name) }, () => { if (my !== seq) return; copyText(ungroupText(row.value)); reviewMoment('tool'); })));
+              tapButton({ class: 'btn', text: tr('Keep in the history', '履歴に残す'), 'aria-label': trf('Keep “{0}” in the history', '「{0}」を履歴に残す', row.name) }, () => { if (!gen.current(my)) return; keepResult(row.expr, shownToEngine('= ' + row.value), undefined, row.exact); reviewMoment('tool'); }),
+              tapButton({ class: 'btn', text: tr('Copy', 'コピー'), 'aria-label': trf('Copy “{0}”', '「{0}」をコピー', row.name) }, () => { if (!gen.current(my)) return; copyText(ungroupText(row.value)); reviewMoment('tool'); })));
           }
         });
         if (r.table) showTable(tableBox, r.table);
       }, 120);
-      const run = () => { seq++; stale(true); calc(); };
+      const run = () => { gen.next(); stale(true); calc(); };
       p.body.append(chips, main, ...(more ? [more] : []), msg, outs, ...(caution ? [caution] : []), tableBox, el('div', { class: 'form-hint', text: spec.hint }));
       chips.after(tryNote);
       outs.before(extraEl);
@@ -29817,18 +29773,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     });
     return toolTextsLoading;
   }
-  let itLoading = null;
   function loadIT() { return toolTexts().then(loadIT0); }
+  // ((R3, 2.2.0) loaded once for all who ask, again after a failure: QalcCore.async.once, core/src/async.ts)
+  const itLoading = QalcCore.async.once(() => new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'it.js';
+    s.onload = () => (window.QIT ? resolve(window.QIT) : reject(new Error('it.js')));
+    s.onerror = () => { s.remove(); reject(new Error('it.js')); };
+    document.head.append(s);
+  }));
   function loadIT0() {
     if (window.QIT) return Promise.resolve(window.QIT);
-    if (!itLoading) itLoading = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = 'it.js';
-      s.onload = () => (window.QIT ? resolve(window.QIT) : reject(new Error('it.js')));
-      s.onerror = () => { s.remove(); itLoading = null; reject(new Error('it.js')); };
-      document.head.append(s);
-    });
-    return itLoading;
+    return itLoading();
   }
   // ((2.0.1, the review of 12-08 14:54) a result of the tools of IT, CAD and AR used (copied, kept in the history, put into the notes) or a
   // value measured (a measurement of CAD, of AR, of the ruler or the protractor): a moment that worked, for the review, as with the other
@@ -29850,13 +29806,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       toShapes: (v, u) => { const sp = openShapes(); if (sp && sp.putLength) sp.putLength(v, u); } };
   }
   // ---- (2.0.0, group 4) CAD drawings and models: cadp.js (the readers, also run in a worker) and cad.js (the tool), read when it opens
-  let cadLoading = null;
   function loadCAD() { return toolTexts().then(loadCAD0); }
+  // ((R3, 2.2.0) loaded once for all who ask, again after a failure: QalcCore.async.once, core/src/async.ts)
+  const cadLoading = QalcCore.async.once(() => {
+    const one = (src, ok) => new Promise((res, rej) => { if (ok()) { res(); return; } const sc = document.createElement('script'); sc.src = src; sc.onload = () => (ok() ? res() : rej(new Error(src))); sc.onerror = () => { sc.remove(); rej(new Error(src)); }; document.head.append(sc); });
+    return one('cadp.js', () => !!window.CADP).then(() => one('cad.js', () => !!window.QCAD)).then(() => window.QCAD);
+  });
   function loadCAD0() {
     if (window.QCAD && window.CADP) return Promise.resolve(window.QCAD);
-    const one = (src, ok) => new Promise((res, rej) => { if (ok()) { res(); return; } const sc = document.createElement('script'); sc.src = src; sc.onload = () => (ok() ? res() : rej(new Error(src))); sc.onerror = () => { sc.remove(); rej(new Error(src)); }; document.head.append(sc); });
-    if (!cadLoading) cadLoading = one('cadp.js', () => !!window.CADP).then(() => one('cad.js', () => !!window.QCAD)).then(() => window.QCAD).catch((e) => { cadLoading = null; throw e; });
-    return cadLoading;
+    return cadLoading();
   }
   function cadApi() {
     return { el, tr, trf, tapButton, panel, closePanel, toast, store, groupText, toDisplay, toInternal, commit, proGate, hasPro, engineOpts, Bridge,
@@ -29936,12 +29894,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     Q.load(String(ev.name || 'file').slice(0, 200), bytes);
   }
   // ---- (2.0.0, item 33) AR measuring: ar.js, read when the tool opens; the AR screen is the phone's (ArMeasureActivity)
-  let arLoading = null;
   function loadAR() { return toolTexts().then(loadAR0); }
+  // ((R3, 2.2.0) loaded once for all who ask, again after a failure: QalcCore.async.once, core/src/async.ts)
+  const arLoading = QalcCore.async.once(() => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'ar.js'; sc.onload = () => (window.QAR ? res(window.QAR) : rej(new Error('ar.js'))); sc.onerror = () => { sc.remove(); rej(new Error('ar.js')); }; document.head.append(sc); }));
   function loadAR0() {
     if (window.QAR) return Promise.resolve(window.QAR);
-    if (!arLoading) arLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'ar.js'; sc.onload = () => (window.QAR ? res(window.QAR) : rej(new Error('ar.js'))); sc.onerror = () => { sc.remove(); rej(new Error('ar.js')); }; document.head.append(sc); }).catch((e) => { arLoading = null; throw e; });
-    return arLoading;
+    return arLoading();
   }
   // ((2.1.0, feature/ar-filament) what drew the AR screen the last time in this session ('filament' or 'gles'), for "Technologies in use"
   let arDrawnLast = '';
@@ -29956,11 +29914,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return loadAR().then((Q) => Q.open(arApi())).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } toast(tr('Could not open the tool', '道具を開けませんでした'), 2500); });
   }
   // ((2.1.0, feature/tech-status) the list "Technologies in use" (tech.js, read when it is opened, with the texts of the tools)
-  let techLoading = null;
+  // ((R3, 2.2.0) loaded once for all who ask, again after a failure: QalcCore.async.once, core/src/async.ts)
+  const techLoading = QalcCore.async.once(() => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'tech.js'; sc.onload = () => (window.QTECH ? res(window.QTECH) : rej(new Error('tech.js'))); sc.onerror = () => { sc.remove(); rej(new Error('tech.js')); }; document.head.append(sc); }));
   function loadTech() {
     if (window.QTECH) return Promise.resolve(window.QTECH);
-    if (!techLoading) techLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'tech.js'; sc.onload = () => (window.QTECH ? res(window.QTECH) : rej(new Error('tech.js'))); sc.onerror = () => { sc.remove(); rej(new Error('tech.js')); }; document.head.append(sc); }).catch((e) => { techLoading = null; throw e; });
-    return techLoading;
+    return techLoading();
   }
   const jsonOf = (f) => { try { const t = f(); return t ? JSON.parse(t) : null; } catch (e) { return null; } };
   function techApi() {
