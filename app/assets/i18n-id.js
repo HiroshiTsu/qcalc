@@ -2848,6 +2848,7 @@
     "Add or change a variable": "Tambah atau ubah variabel",
     "After →, the units you can convert to are suggested below the input field (number formats such as hex when there is no unit): tap one to type it. With the phone keyboard, the names of functions, units and constants are suggested while you type them.": "Setelah →, satuan tujuan konversi disarankan di bawah kolom input (format bilangan seperti hex bila tanpa satuan): ketuk salah satu untuk mengetiknya. Dengan papan ketik ponsel, nama fungsi, satuan, dan konstanta disarankan saat Anda mengetik.",
     "All": "Semua",
+    "All calculations are done by <b>libqalculate</b>, the calculation engine of the open-source calculator Qalculate!. QCalc builds its official source code for Android (arm64) and adds a user interface for phones. It is not made by the developers of Qalculate!.<br><br>Expressions are written in the same way as in Qalculate!.": "Semua perhitungan dilakukan oleh <b>libqalculate</b>, mesin hitung kalkulator sumber terbuka Qalculate!. QCalc membangun kode sumber resminya untuk Android (arm64) dan menambahkan antarmuka untuk ponsel. QCalc tidak dibuat oleh pengembang Qalculate!.<br><br>Ekspresi ditulis dengan cara yang sama seperti di Qalculate!.",
     "All elements must be numbers": "Semua elemen harus berupa angka",
     "Always": "Selalu",
     "Always approximate (decimals)": "Selalu perkiraan (desimal)",

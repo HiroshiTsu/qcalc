@@ -73,14 +73,29 @@ function scan(file) {
   return { nums, syntax };
 }
 
-// the English texts of tr('…', '…') and trf('…', '…', …) in app.js (a literal first argument; a text built at run time is not seen)
+// ((2.2.0, M2 of review/coordinator-220) a text written in the script: a string, or strings joined with + (tr('All calculations … ' +
+// 'Expressions …', …) of the page About); null for anything else. Until then only one string was seen: the paragraph About, two strings
+// joined, was counted an orphan in the 8 languages and its translations taken out (refactor/i18n-orphans), and as no English of tr()
+// it was not counted by "texts" either)
+function textOf(n) {
+  if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) return n.text;
+  if (ts.isParenthesizedExpression(n)) return textOf(n.expression);
+  if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    const a = textOf(n.left), b = a === null ? null : textOf(n.right);
+    return a === null || b === null ? null : a + b;
+  }
+  return null;
+}
+
+// the English texts of tr('…', '…') and trf('…', '…', …) in app.js (a literal first argument, or literals joined with +; a text built at
+// run time is not seen)
 function trKeys() {
   const { sf } = parse('app.js');
   const keys = new Set();
   (function walk(n) {
     if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && (n.expression.text === 'tr' || n.expression.text === 'trf') && n.arguments.length >= 2) {
-      const a = n.arguments[0];
-      if (ts.isStringLiteral(a) || ts.isNoSubstitutionTemplateLiteral(a)) keys.add(a.text);
+      const t = textOf(n.arguments[0]);
+      if (t !== null) keys.add(t);
     }
     ts.forEachChild(n, walk);
   })(sf);
@@ -190,7 +205,8 @@ function literals() {
   for (const f of OWN) {
     const { sf } = parse(f);
     (function walk(n) {
-      if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) out.add(n.text);
+      const t = textOf(n); // (a string, and strings joined with +: the joined text too)
+      if (t !== null) out.add(t);
       ts.forEachChild(n, walk);
     })(sf);
   }
