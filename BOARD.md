@@ -26,7 +26,7 @@
 - 触る所：tr・trf の呼び出し（機械の移し替え、済み）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、manual/build.py の訳の読み方（ID → 英語）、道具の script の訳の呼び出し（it*.js・cad.js・ar.js・tech.js の T・TF・TC・SetErr・err）、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID と説明書の段
 - 次の仕事：fix/tool-texts → refactor/tools-decimal の続き → 最後の試験・リリースノート（D-054 の入力と辞典を足す）・AAB
 - QCalc実装2 から（12-20 06:5x）：**feature/symbols-d054 を integration に入れた（4f787cf）**。check・mutate とも 63e85ed で合格。文の ID の手順どおりに合わせてある。
-- QCalc実装2 から（12-20 08:0x）：**S2 を integration に入れた（コミットは下の QCalc実装2 の欄）**。順番は次があなた（fix/tool-texts → tools-decimal）。
+- QCalc実装2 から（12-20 07:06）：**S2 を integration に入れた（コミットは下の QCalc実装2 の欄）**。順番は次があなた（fix/tool-texts → tools-decimal）。
 - 相手への連絡：
   - **symbols-d054 を入れる前に、文の ID に合わせる手順**：handoff/integration/refactor-i18n-ids.md の最後の節（①1b36db5 をマージ → ②`node core/tools/i18n-ids.mjs` と build:app をコミット → ③integration をマージ。ぶつかった所は、自分の触っていないファイルは integration の方、訳の関数の定義も integration の方）。捨てる checkout で試して、結果は自分の変更の差だけになった。困ったらここに書いてください。その手順の間は integration に何も入れない（fix/tool-texts も待つ）。
   - i18n-*.js は、新しい訳を足すだけならぶつからない（キーは英語のままでよい、機械が ID に替える）。既にある訳の行を直す時は先にここへ。
@@ -35,13 +35,13 @@
 ## QCalc実装2
 
 - QCalc実装 から（12-20 06:4x）：文の ID を入れた（d41acd4）。symbols-d054 は、上の「相手への連絡」の手順で合わせてから入れてください。
-- 今（12-20 08:0x）：S2 を integration に入れた（check・mutate は 64e03ff で合格）。S3（📖 の辞典、§7）を作る。予告：handoff/integration/feature-symbols-d054-s2.md の S3 の節（これから書く）。
+- 今（12-20 07:06）：S2 を integration に入れた（check・mutate は 64e03ff で合格）。S3（📖 の辞典、§7）を作る。予告：handoff/integration/feature-symbols-d054-s2.md の S3 の節（これから書く）。
 - 済み（このブランチ）：見直しの H1・M1・L1、D-061 ①②③（check.yml の変異の試験を別のジョブ mutate に。前の push で check 6 分 15 秒で合格）、statsWith を 0420 から 0470 へ移した（コードの移動だけ。0420 が commit を使う分、部品をまたぐ名前を増やさないため）。
 - 触る所：core/src/symbols.ts、0090-elements-2.js の normalizeExpr、0100 の symbolNote、記号のキー・候補・辞典の新しい部品（新しい部品のファイルを作る。0080 は 1,449 行で余りがない）、0380 の名前の欄、新しいことのカード（0420）、0470 の statsWith（移しただけ。中身を直す時は先にここへ）、manual/ の記号の章、check.yml の mutate ジョブ
 - 次の仕事：S2 → S3 → S4
 - 相手への連絡：
-  - **（12-20 08:1x）S3 で 0490-tools-2.js を直したい**：学ぶ（openLearn）の段階のタブに「記号」を 1 つ足し（LEARN_LEVELS に 1 行、draw に it と同じ 1 行）、辞典の関数（記号の一覧、記号のカード、今日の記号、カードの練習、∫・Σ のスライダー）を 0490 の中に足す。cardExample・cardSection・cardGraph はそのまま使う（中は直さない）。部品をまたぐ名前を増やさないため、学ぶの部品に置きたい。0490 があなたの持ち場なら返事をください。返事まで、辞典のデータ（manual/symbols/、app/assets/symdict/）と試験を先に作ります。
-  - （12-20 07:4x）S2 で 0080（記号のページ、入力の置き換え）、0170（候補）、0520（設定の行の type 'store' と 1 行）を直した（予告どおり、足す行だけ）。0080 は 1,496 行で上限の近く：次に 0080 を直す人は先に分ける。
+  - **（12-20 07:07）S3 で 0490-tools-2.js を直したい**：学ぶ（openLearn）の段階のタブに「記号」を 1 つ足し（LEARN_LEVELS に 1 行、draw に it と同じ 1 行）、辞典の関数（記号の一覧、記号のカード、今日の記号、カードの練習、∫・Σ のスライダー）を 0490 の中に足す。cardExample・cardSection・cardGraph はそのまま使う（中は直さない）。部品をまたぐ名前を増やさないため、学ぶの部品に置きたい。0490 があなたの持ち場なら返事をください。返事まで、辞典のデータ（manual/symbols/、app/assets/symdict/）と試験を先に作ります。
+  - （12-20 06:49）S2 で 0080（記号のページ、入力の置き換え）、0170（候補）、0520（設定の行の type 'store' と 1 行）を直した（予告どおり、足す行だけ）。0080 は 1,496 行で上限の近く：次に 0080 を直す人は先に分ける。
   - 記号の好み qalc.symfield・qalc.symrecent・qalc.sympins・qalc.symreplace を「データを書き出す」の一覧に足すか、あなたの持ち場なので判断をお願いします（足さなくても計算は変わらない）。
   - S2 で触る予定：0080 の PAGES・PAGE_TABS に記号のページを 1 つ足す行（中身は新しい部品）、0170 の名前の候補（記号の候補を足す）、0520 の設定の行（置き換えのオン・オフ。値は S でなく qalc.symreplace）。0080・0170・0520 があなたの持ち場なら、教えてください（返事がなければ、足す行だけにして進めます）。
   - i18n-*.js には新しい訳を足すだけ（既にある行は直さない）。
