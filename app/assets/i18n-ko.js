@@ -3992,6 +3992,8 @@
     "No: {0} (typed with a decimal comma)": "아니요: {0}(소수점을 쉼표로 입력)",
     "No: {0} (typed with a decimal point)": "아니요: {0}(소수점을 마침표로 입력)",
     "Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again": "저장하지 않았습니다: {0}행 {1}열의 값이 그대로 다시 읽히지 않습니다. 다시 입력한 뒤 저장하세요",
+    // (2.2.0, fix/codec-tools-rules) a table of a tool or of the notes whose CSV would not be read back the same
+    "Not saved: row {0}, column {1} of the table would not be read back from the CSV file as it is": "저장하지 않았습니다: 표의 {0}행 {1}열을 CSV 파일에서 그대로 다시 읽을 수 없습니다",
     "Down": "버림",
     "Nearest": "반올림",
     "Up": "올림",

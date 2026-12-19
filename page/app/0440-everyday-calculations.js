@@ -449,14 +449,50 @@
     box.append(el('div', { class: 'section-title', text: t.title }), el('div', { class: 'tbl-wrap' }, tbl), ...(all ? [all] : []), ...(t.note ? [el('div', { class: 'tool-tbl-note', text: t.note })] : []), el('div', { class: 'tool-tbl-btns' }, copy, csv, pic));
   }
   let savingWhat = '';
+  // ((2.2.0, refactor/codec-tools) the CSV of a table as QCalc writes it: a BOM, each cell in quotes (a quote in it written twice), the
+  // cells parted by sep, each row ended by CR LF; the one writer of the tables of the tools, the statistics and the calculation notes
+  const csvCell = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+  function csvText(rows, sep) {
+    return '\ufeff' + rows.map((r) => r.map(csvCell).join(sep)).join('\r\n') + '\r\n';
+  }
+  // ((2.2.0, fix/codec-tools-rules, D-056 【１】 Codec) that CSV read as "Read a CSV file" of the statistics reads it (the BOM taken out,
+  // CR LF and CR as LF, importCsvRows), and the form of the page for a table (TABLE_CSV, QalcCore.codec): written by csvText, read by
+  // csvRead, every cell kept as it is written. A table is saved only when its text reads back to the same cells (saveChecked: the rule
+  // of the history's CSV, J6-03, for every table); a cell with a CR in it ("a\r\nb") would come back as "a\nb", and is not saved
+  function csvRead(text) {
+    return importCsvRows(String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n'));
+  }
+  const csvKeys = (rows) => [].concat(...rows.map((r, i) => r.map((c, j) => i + ':' + j + ':' + String(c))));
+  const TABLE_CSV = CODECS.add({
+    kind: 'table-csv', version: 1,
+    encode: (v) => csvText(v.rows, v.sep),
+    decode: (text) => ({ ok: true, value: { rows: csvRead(text) } }),
+    keys: (v) => csvKeys(v.rows)
+  });
+  // the row and the column (from 1) of the cell at of the keys of rows (saveChecked's at; the first cell when none is said)
+  function csvAt(rows, at) {
+    let k = at < 0 ? 0 : at;
+    for (let i = 0; i < rows.length; i++) { if (k < rows[i].length) return [i + 1, k + 1]; k -= rows[i].length; }
+    return [Math.max(rows.length, 1), 1];
+  }
+  // a table checked by TABLE_CSV before it is saved: its text, or null when it would not be read back (said)
+  function tableCsvChecked(rows, sep) {
+    const r = QalcCore.codec.saveChecked(TABLE_CSV, { rows, sep });
+    if (r.ok) return r.text;
+    const at = csvAt(rows, r.at);
+    messageSheet(trf('Not saved: row {0}, column {1} of the table would not be read back from the CSV file as it is', '保存しませんでした：表の {0} 行目・{1} 列目が、CSV ファイルからそのまま読み戻せません', at[0], at[1]), true);
+    return null;
+  }
   function saveTableCsv(t) {
     if (!proGate('tables')) return;
-    const sep = commaMode ? ';' : ',', cell = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+    const sep = commaMode ? ';' : ',';
     const plain = (c) => String(c).replace(new RegExp('\\' + NF.group.replace(/[ ]/, ' '), 'g'), '').replace(/−/g, '-');
     // (1.12.0, D7: the tables of the tools with all the digits of their numbers, unless "as shown" is chosen)
     const full = t.raw && digits().csv === 'full';
     // ((2.1.0, B-10 R6-02) t.asIs: the cells are written as they are (the statistics: each from its value, statCsvRows)
-    const csv = '﻿' + [t.head.map(cell).join(sep)].concat(t.rows.map((r, j) => r.map((c, i) => (t.asIs ? cell(c) : full ? cell(csvNum(t.raw[j][i])) : i === 0 ? cell(c) : cell(plain(c)))).join(sep))).join('\r\n') + '\r\n';
+    // ((2.2.0, D-056 Codec) t.text: a CSV checked already by its own form (the statistics: STATS_CSV); else the table checked by TABLE_CSV
+    const csv = typeof t.text === 'string' ? t.text : tableCsvChecked([t.head].concat(t.rows.map((r, j) => r.map((c, i) => (t.asIs ? c : full ? csvNum(t.raw[j][i]) : i === 0 ? c : plain(c))))), sep);
+    if (csv === null) return;
     const d = clock.date(), z = (n) => String(n).padStart(2, '0');
     const name = 'QCalc-' + t.name + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.csv';
     savingWhat = 'table';
