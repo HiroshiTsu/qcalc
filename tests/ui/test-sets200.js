@@ -100,6 +100,12 @@ async function open(browser, o) {
   try { jsOut = execFileSync(process.execPath, ['-e', js + '\nconsole.log([...answer].sort((a, b) => a - b).join(","))'], { encoding: 'utf8', timeout: 10000 }).trim(); } catch (e) { jsOut = 'ERR ' + e.message; }
   try { pyOut = execFileSync('python3', ['-I', '-c', py + '\nprint(",".join(str(x) for x in sorted(answer)))'], { encoding: 'utf8', timeout: 10000 }).trim(); } catch (e) { pyOut = 'ERR ' + e.message; }
   check('SE05', '(A ∪ B)ᶜ ∩ C = {9}: the JavaScript and the Python written give 9; C and Verilog as bits of U', jsOut === '9' && pyOut === '9' && /uint64_t A = 0x1FULL/.test(cc) && /assign Y = /.test(vv) && /wire \[9:0\]/.test(vv), { jsOut, pyOut, cc, vv });
+  // SE08 (fix/it-syntax-level, 2.2.0): the C written for ∈ and ∉ (the two places that used ??, not allowed in the page's scripts)
+  // gives the bit of the element: compiled with gcc and run, 3 ∈ A ∩ C is 1, 7 ∈ A is 0, 7 ∉ A is 1
+  const mem = await page.evaluate(() => { const S = window.QIT._.sets; const D = S.setDefs('U = {1..10}\nA = {1, 2, 3, 4, 5}\nC = {3, 6, 9}'); return ['3 ∈ A ∩ C', '7 ∈ A', '7 ∉ A'].map((ex) => S.setCode(S.setParse(ex), D.defs, D.order).find((c) => c[0] === 'c')[2]); });
+  const runC = (src, i) => { try { const fs = require('fs'), os = require('os'), path = require('path'); const d = fs.mkdtempSync(path.join(os.tmpdir(), 'se08-')); fs.writeFileSync(path.join(d, 'a.c'), '#include <stdint.h>\n#include <stdio.h>\nint main(void) {\n' + src + '\nprintf("%d\\n", answer);\nreturn 0;\n}\n'); execFileSync('gcc', ['-O0', '-o', path.join(d, 'a'), path.join(d, 'a.c')], { timeout: 20000 }); return execFileSync(path.join(d, 'a'), { encoding: 'utf8', timeout: 10000 }).trim(); } catch (e) { return 'ERR ' + i + ' ' + e.message.split('\n')[0]; } };
+  const memOut = mem.map(runC);
+  check('SE08', 'the C written for 3 ∈ A ∩ C, 7 ∈ A, 7 ∉ A compiles (in a main with stdint.h) and prints 1, 0, 1 (the bit of the element)', memOut.length === 3 && /\b1\s*$/.test(memOut[0]) && /\b0\s*$/.test(memOut[1]) && /\b1\s*$/.test(memOut[2]), { memOut, c0: mem[0] });
   await H.ctx.close();
   // SE06
   const J = await open(browser, { lang: 'ja', locale: 'ja-JP' });
