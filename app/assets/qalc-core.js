@@ -1792,8 +1792,11 @@ const FIELD_NAMES = deepFreeze({
     geometry: ['Geometry', '図形', 'Geometrie', 'Geometría', 'Géométrie', 'Geometria', 'Geometria', 'Geometri', '도형', '幾何'],
     greek: ['Greek', 'ギリシャ文字', 'Griechisch', 'Griego', 'Grec', 'Greco', 'Grego', 'Yunani', '그리스 문자', '希臘字母'],
     bracket: ['Brackets', 'かっこ', 'Klammern', 'Paréntesis', 'Parenthèses', 'Parentesi', 'Parênteses', 'Kurung', '괄호', '括號'],
+    // (the fields without keys, for the dictionary: S3)
+    probability: ['Probability', '確率', 'Wahrscheinlichkeit', 'Probabilidad', 'Probabilités', 'Probabilità', 'Probabilidade', 'Peluang', '확률', '機率'],
+    misc: ['Other signs', 'そのほか', 'Weitere Zeichen', 'Otros signos', 'Autres signes', 'Altri segni', 'Outros sinais', 'Tanda lain', '기타 기호', '其他符號'],
 });
-/** The name of a field of the page of symbols in the language (English when it is not one of the 10). */
+/** The name of a field of the ledger or of the page of symbols in the language (English when it is not one of the 10). */
 function fieldName(f, lang) {
     const n = FIELD_NAMES[f];
     if (!n)

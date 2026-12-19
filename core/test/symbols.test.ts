@@ -382,6 +382,9 @@ test('S2: the fields of the page of symbols, each with a name in the 10 language
   assert.equal(KEY_FIELDS[0], 'mine');
   for (const f of KEY_FIELDS) for (const l of LANGS) { const n = fieldName(f, l); assert.ok(n && n.length <= 14, f + ' ' + l + ' ' + n); }
   assert.equal(fieldName('calculus', 'ja'), '解析'); assert.equal(fieldName('greek', 'xx'), fieldName('greek', 'en'));
+  // every field of the ledger has a name too (the dictionary lists them all, S3); an unknown one none
+  for (const f of FIELDS) for (const l of LANGS) assert.ok(fieldName(f, l), f + ' ' + l);
+  assert.equal(fieldName('no-such', 'en'), '');
   // every field of the page has keys; each key of a field is a symbol QCalc computes with (not a sign only for writing)
   for (const f of KEY_FIELDS.slice(1)) {
     const ks = keysOf(f, { pins: [], recent: [] }, 'en');
