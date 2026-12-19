@@ -484,8 +484,6 @@ function decAdd(a, b) { const [x, y, e] = alignDec(a, b); return mk(x + y, e); }
 function decMul(a, b) { return mk(a.m * b.m, a.e + b.e); }
 /** −1, 0 or 1 as a is below, equal to or above b. */
 function decCmp(a, b) { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
-/** A decimal of the engine's form ("1500", "-0.5", "2e3"), or null. */
-function decOfText(t) { return decOf(t); }
 // a plain number in the number format: groups of three only before the decimal sign, with the format's separator or with spaces
 // (1 500, the format "space"); returns its decimal, or null. ((QRF-24) a space is one of the spaces of Unicode (Zs: the space, the no-break
 // and narrow no-break spaces, the thin spaces, the ideographic space): a tab, a new line or another control is not, and "1<tab>500" is not
@@ -627,7 +625,7 @@ function fitsShown(value, shown, how = 'near') {
     const d = how === 'down' ? decAdd(av, mk(-ar.m, ar.e)) : decAdd(ar, mk(-av.m, av.e));
     return d.m >= 0n && decCmp(d, unit) < 0;
 }
-return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decOfText, POLICY, readAmount, exprText, parseDec, decEq, groupThree, fitsShown });
+return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, POLICY, readAmount, exprText, parseDec, decEq, groupThree, fitsShown });
 })();
 // ---- core/src/result.ts
 core.result = (function () {

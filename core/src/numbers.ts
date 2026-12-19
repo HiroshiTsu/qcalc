@@ -131,8 +131,6 @@ export function decMul(a: Dec, b: Dec): Dec { return mk(a.m * b.m, a.e + b.e); }
 export type Sign = -1 | 0 | 1;
 /** −1, 0 or 1 as a is below, equal to or above b. */
 export function decCmp(a: Dec, b: Dec): Sign { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
-/** A decimal of the engine's form ("1500", "-0.5", "2e3"), or null. */
-export function decOfText(t: string): Dec | null { return decOf(t); }
 
 // a plain number in the number format: groups of three only before the decimal sign, with the format's separator or with spaces
 // (1 500, the format "space"); returns its decimal, or null. ((QRF-24) a space is one of the spaces of Unicode (Zs: the space, the no-break
