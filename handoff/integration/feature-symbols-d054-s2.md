@@ -173,3 +173,55 @@ D-061 ② の 2.1 の ∫ の行は、2.1 のカードと同じく「試す」�
 | tests/ui/test-symdict220.js（新しい、SD01〜SD06、SD01b、SD--） | 8/8 |
 | ratchet・types・parts・i18n-ids --check | 終了コード 0（engine 93、texts 100、cross 2,467、types 221） |
 未実施：S3 の前で試験が落ちることの確認（0490 の変更の前は「記号」の段階がないので SD01 で落ちる。流していない）、変異の試験（GitHub）、実機。
+
+## S4：10 言語と説明書（12-20、QCalc実装2）
+
+コミット：11a1a60（訳）、b757910（S4-1 の直し）、83ee475（説明書）。S3 は 5c63d7a（分野の名前）、db2b327（辞典の注意）、fc9d7fc（辞典の画面）、f7a5e9a（記録）。
+
+| 項目 | したこと |
+| --- | --- |
+| 記号の名前と読み | 183 の記号の名前と読みを、8 言語（de・es・fr・it・pt-BR・id・ko・zh-TW）で台帳（core/src/symbols.ts）に入れた。キーの説明（title・読み上げ）、名前の候補、辞典の見出しに使う。中国語は、名前に漢字があれば全角のかっこ（S2 と同じ）。 |
+| 辞典の本文 | 183 の要約、22 の注意、18 分野の概要を 8 言語で manual/symbols/dict.json に入れた（注意は 2.2.0 の今の動き：≈・∝・∣・₅C₂・lb を直した版から訳した）。app/assets/symdict/ は 10 言語（19,839〜22,745 bytes）。 |
+| 訳の元 | /home/claude/gen-backup/s4/<言語>.tsv（id・名前・読み・要約）と extra.tsv（field: と trap:）、merge.py（台帳と dict.json に入れる。何度流しても同じ）。リポジトリには入れていない（作業用）。 |
+| 説明書 | 新しい節「symbol-keys」（記号のキーと辞典：≦∈α のページ、分野、留める、名前の候補、置き換えの設定、辞典、カード、練習）を key-pages の後に、「2.2 の新しいこと」に 1 行を、10 言語で足した（/home/claude/gen-backup/s4/manual_s4.py）。`python3 -I manual/build.py --check` は終了コード 0。 |
+| 容量 | qalc-core.js 158,773 → 225,933 bytes（名前と読みが起動で読む台帳に入るため）。起動（キーが描かれるまで、5 回の中央値）は 274 ms と 263 ms（2 回、前は 272 ms）。budget.test の上限を 200,000 → 250,000 にした（理由と測った値を試験に書いた）。説明書（アプリの中、全言語）3,317,029 → 3,364,647 bytes（3 MB の警告は前から出ている）。 |
+| 訳の直し | フランス語の「QCalc computes with it」が「QCalc calcule avec」（文が途中で終わる）だった → 「QCalc sait le calculer」。 |
+
+### 決めたこと（推奨の案）
+- 名前と読みは台帳（qalc-core.js）に、要約などの長い文は辞典のファイル（開く時に 1 言語だけ読む）に分けた。キーの説明と名前の候補は辞典を開く前にも要るため。
+- 名前の候補で、同じ語で始まる名前がいくつもある時は、学ぶ段階の早い記号を先にする（下の S4-1）。
+
+### S4-1（低、原因の種類：主 T、副 A）スペイン語などで「raíz」と打つと、√ が候補に出なかった
+
+1. 発生原因：スペイン語で `raíz` と打つと、候補は ∜（raíz cuarta）と ∛（raíz cúbica）の 2 つで、√（raíz cuadrada）が出なかった。イタリア語 `radice`、ポルトガル語 `raiz` も同じ。findSymbols（core/src/symbols.ts）が、名前の種類が同じなら短い名前を先にしていたため（cuarta 6 文字 < cuadrada 8 文字）。
+2. 根本原因：順位の決まりを、英語と日本語の名前だけで決めていた（英語は square root・cube root で語が違い、日本語は「へいほうこん」で、同じ語で始まる名前の並びが起きなかった）。
+3. 既存の試験で見つからなかった理由：findSymbols の順位の試験は英語と日本語だけ（8 言語の名前は S4 で初めて入った）。
+4. 暫定対策：なし（S4 の中で直した）。
+5. 恒久対策：(a) 順位を「名前の全部が一致 → 名前の種類 → 学ぶ段階（小・中・高・大）→ 名前の長さ」にした。(b) なし（候補を選ぶのは人）。(c) symbols.test.ts の「S4: among names that begin with the word typed…」。
+6. 横展開：同じ順位を使うのは名前の候補（0170）と、辞典を開く前の記号の検索。英語 `de` と日本語 `かく` の順位が変わった（小数点・度 → Δ、かっこ → 確率）。期待値を変え、理由を試験に書いた。
+7. 再発防止試験：上の試験（直す前は ['fourth-root', 'cbrt', 'sqrt'] の順で落ち、後は通る）。対照：`sum` は Σ、`le` は ≤（完全な一致と名前の種類が先）。
+8. 効果確認：画面（8811、360 px）で 8 言語の語（Wurzel・raíz・racine・radice・raiz・akar・제곱근・平方根）を打ち、根号の候補をタップして入ることを見た（es・it・pt-BR は直す前 ∜・∛、後 √）。実機は未実施。
+9. 残存リスク：同じ段階・同じ長さの名前（∛ と ∜）は台帳の順。段階は台帳の値で、国によって学ぶ時期が違う。
+
+### 新しい機能の確かめ（checklist-new-feature.md、S4 で変わった所だけ）
+- 10 言語：記号の名前・読み・要約・注意・分野の概要が全部 10 言語にある（symdict.test.ts の S4 の試験。直す前は 4,712 個が足りずに落ちた）。
+- 画面の幅：de・ko・zh-TW・fr の 360 px で、記号のページのキーに切れなし、辞典の横のはみ出し 0 px（/tmp/probe/s4shots.js、画面を見た）。
+- 数・保存・待ち：S4 は文だけで、変わらない。
+
+### 試験（流したもの）
+| 試験 | 結果 |
+| --- | --- |
+| core の試験全部（`node --test core/test/*.test.ts`） | 109/109 |
+| core/test/symdict.test.ts（S4 の試験を足した） | 3/3（S4 の前の状態では 2 つ落ちる：4,712 個が足りない、ファイルが en・ja だけ） |
+| tests/ui/test-symdict220.js | 8/8 |
+| tests/ui/test-symkeys220.js | 8/8 |
+| tests/ui/test-names220.js（2.1.1 は 8812） | 3/3 |
+| tests/ui/test-readings220.js | 15/15 |
+| typecheck・check:core・ratchet・types・parts・manual/build.py --check | 終了コード 0（numbers 1015、shared 636、engine 93、types 221、cross 2,467） |
+| 変異の試験（symbols.ts だけ、手元、core の試験全部で） | 254 のうち 247 が落ちた。残った 7 は、6 が同値の一覧のもの、1 が fieldName の `i < 0`→`<=`（tests/refactor/mutate-core.mjs では同値として載っている）。本当に残ったもの 0。順位の新しい式の変異はどれも落ちた |
+未実施：実機、GitHub の check・mutate（push の後に見る）、全体試験（最後に QCalc実装 が 1 回）。
+
+### 残課題
+- 説明書の key-pages の「4 つのページ」と、設定の説明「A fifth tab（ビット）」は、記号のページが入って 5 つ・6 つ目になった。どちらも QCalc実装 の持ち場なので、連絡板で頼んだ。
+- 記号の好み（qalc.sym*）を「データを書き出す」に足すかは QCalc実装 の判断（連絡板）。
+- 打った ᵀ ≔ ‼ ′ ″ はエンジンが読まない（辞典の注意に書いた。計算の形は transpose()・:=・!!・arcmin）。
