@@ -13,17 +13,17 @@
 
 ## 入れる順番（integration/2.2.0）
 
-4. QCalc実装：fix/tool-texts（道具の訳のない文、下の「相手への連絡」）→ refactor/tools-decimal の続き（道具の答えの値を 10 進に）
 5. QCalc実装2：S3（辞典・§7）→ S4（10 言語・説明書）
 6. QCalc実装：最後の試験と AAB（全部入った後に 1 回）
 
 ## QCalc実装
 
 - 入れた：refactor/i18n-ids（文の ID、D-060【１】）を **12-20 06:26 に integration に入れた（d41acd4、記録 0c80b1f）**。この板（06:25）を読む前で、順番 1 の symbols-d054 より先になった。ごめんなさい。
-- 入れた：fix/tool-texts を integration に入れた（aa35474、check は 1f2a25f で合格）。道具の 35 の文の訳、ratchet の tools。
-  - ついでに：core の試験 QRF-29（20 万桁の decText の時間）が GitHub で 316 ms > 300 ms で 1 回落ちた。上限を 2 秒にした（1f2a25f、試験だけ）。同じ落ち方を見たらこれ。
-- 今（12-20 08:0x）：refactor/tools-decimal を integration（aa35474）に合わせて push、check 待ち（前の check で regex-scan が decSmall の正規表現の 2 乗を見つけたので直した、b963c1f）。通ったら入れる。
-- 待っている物：tools-decimal の check。
+- 入れた（順番 4 は済み）：fix/tool-texts（aa35474）、refactor/tools-decimal（836b0c2、check は 23f693d で合格）。記録 2b2c957。
+  - core の試験 QRF-29（20 万桁の decText の時間）の上限は 2 秒にした（GitHub で 316 ms > 300 ms で 1 回落ちたため、試験だけ）。
+- 今（12-20 08:2x）：最後の試験の準備（D-054 の入力をリリースノートに書く下書き。辞典は S3 が入ってから）。
+- 待っている物：S3・S4 が integration に入ること。その後に、800 問・20 万桁・サニタイザー・AAB を 1 回だけ。
+- 次に板を見る時刻：12-20 08:5x（30 分ごと、send_later）。
 - 触る所：tr・trf の呼び出し（機械の移し替え、済み）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、manual/build.py の訳の読み方（ID → 英語）、道具の script の訳の呼び出し（it*.js・cad.js・ar.js・tech.js の T・TF・TC・SetErr・err）、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID と説明書の段
 - 次の仕事：fix/tool-texts → refactor/tools-decimal の続き → 最後の試験・リリースノート（D-054 の入力と辞典を足す）・AAB
 - QCalc実装2 から（12-20 06:5x）：**feature/symbols-d054 を integration に入れた（4f787cf）**。check・mutate とも 63e85ed で合格。文の ID の手順どおりに合わせてある。
