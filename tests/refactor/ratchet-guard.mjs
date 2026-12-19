@@ -30,7 +30,12 @@ const cases = [
   // orphan; and taken out, the English of tr() has no translation (texts). Until then neither was seen, and the paragraph lost its
   // translations in the 8 languages
   ['RG17', 'a German translation whose English is two strings joined with + in app.js → not an orphan', [['app.js', "\n;(function () { return 'A joined text ' + ('of the ' + 'guard'); })();\n"], ['i18n-de.js', "\n;(function () { const f = window.QCALC_I18N.de; window.QCALC_I18N.de = () => { const o = f(); o.texts = Object.assign({}, o.texts, { 'A joined text of the guard': 'x' }); return o; }; })();\n"]], 0],
-  ['RG18', 'the German translation of the paragraph About (a tr() of two strings joined) taken out → a text with no translation', ['i18n-de.js', "\n;(function () { const f = window.QCALC_I18N.de; window.QCALC_I18N.de = () => { const o = f(); o.texts = Object.assign({}, o.texts); for (const k of Object.keys(o.texts)) if (k.indexOf('t.all-calculations-are-done-by.') === 0) delete o.texts[k]; return o; }; })();\n"], 1]
+  ['RG18', 'the German translation of the paragraph About (a tr() of two strings joined) taken out → a text with no translation', ['i18n-de.js', "\n;(function () { const f = window.QCALC_I18N.de; window.QCALC_I18N.de = () => { const o = f(); o.texts = Object.assign({}, o.texts); for (const k of Object.keys(o.texts)) if (k.indexOf('t.all-calculations-are-done-by.') === 0) delete o.texts[k]; return o; }; })();\n"], 1],
+  // ((2.2.0, fix/tool-texts) the texts of the tools' scripts: every ID of a sentence in them needs its translation, wherever it is written
+  // (35 texts had none in any language, as no check saw them: err() of it-trace, the table of names of cad.js, the look of it.js)
+  ['RG19', "a new text of a tool (T in it-trace.js) with no translation", ['it-trace.js', "\n;(function (T) { return T('t.a-tool-text-of-the-guard.0a1b2c', 'A tool text of the guard', '見張りの文'); })(String);\n"], 1],
+  ['RG20', 'the German translation of a text chosen by a condition (the look of it.js) taken out', ['i18n-de-tools.js', "\n;(function () { const f = window.QCALC_I18N_TOOLS.de; window.QCALC_I18N_TOOLS.de = () => { const o = Object.assign({}, f()); delete o['t.where-follows-nothing-taken.b9e53e']; return o; }; })();\n"], 1],
+  ['RG21', "a text of a tool with no word to translate ('?') → not counted", ['cad.js', "\n;(function (T) { return [T('t.x.5bab61', '?', '?'), ['t.x.0a0b0c', ' / ', ' / ']]; })(String);\n"], 0],
 ];
 const dir = mkdtempSync(join(tmpdir(), 'ratchet-guard-'));
 const fails = [];
@@ -48,4 +53,4 @@ try {
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 console.log((cases.length - fails.length) + ' passed, ' + fails.length + ' failed');
-process.exit(fails.length || cases.length !== 18 ? 1 : 0);
+process.exit(fails.length || cases.length !== 21 ? 1 : 0);

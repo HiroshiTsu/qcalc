@@ -52,6 +52,13 @@
     const r = readBox(t, policy, nf);
     return r.kind === 'num' ? QalcCore.numbers.exprText(r.dec) : '';
   }
+  // the same as an exact decimal { m, e } (m × 10^e, BigInt) (boxExpr) for the sums and products a tool writes as one number; null when the box is
+  // empty or not a number
+  /** @param {unknown} t @param {import('../../core/src/numbers.ts').FieldPolicy} [policy] @param {import('../../core/src/numbers.ts').NumberFormat} [nf] */
+  function boxDec(t, policy, nf) {
+    const r = readBox(t, policy, nf);
+    return r.kind === 'num' ? QalcCore.numbers.decOf(r.dec) : null;
+  }
   // ((2.1.0, fix/margin-line, R5-01) exact decimals for the comparisons of the tools: a number of a box as the decimal it was typed as
   // (the fewest digits that give it back, String(x): 0.1 is 1/10, not 0.1000000000000000055…), and sums, products and comparisons of
   // them with BigInt; { m, e } is m × 10^e. A comparison worked out with these says "=" when the decimals are equal (29 % of 100 is 29:
@@ -181,7 +188,9 @@
   const TAX_RATES = { ja: ['10', '8'], de: ['19', '7'], fr: ['20', '10', '5.5'], es: ['21', '10', '4'], ko: ['10'], 'zh-TW': ['5'], it: ['22', '10', '4'], id: ['11', '12'], 'pt-BR': [], en: [] };
   // (MONEY_DEC, the decimals of money by the language, was replaced by those of the region's currency: MONEY)
   // money not set by a screen (the pay of "Time"): the decimals of the currency, with the zeros at the end
-  const fmtMoney = (v) => (isFinite(v) ? groupedNum(roundDigits(jsDigits(v), 'dec', MONEY().dec, true)) : '');
+  // ((2.2.0, D-060【３】 continued) q: a quotient { n, d } of exact decimals (d not 0), rounded to the smallest unit of the money from the
+  // decimal worked out with BigInt (a JavaScript number lost the last digits of a large amount)
+  const fmtMoney = (q) => groupedNum(roundDigits(QalcCore.numbers.decQuotText(q.n, q.d, MONEY().dec + 3), 'dec', MONEY().dec, true));
   // the steps of money: 0.01 for 2 decimals, 0.001 for 3, 1 for none; the factor of an expression rounded in them
   // ((refactor/pilot-price-split, 12-15) worked out in the core (core/src/shop.ts), with a copy of what it needs of the money (coreMoney)
   const coreMoney = () => Object.freeze({ dec: MONEY().dec });
@@ -625,14 +634,17 @@
         if (!v.a || !v.b) return { msg: tr('t.enter-a-and-b.2139de', 'Enter A and B', 'A と B を入れてください') };
         if (!isFinite(a)) return { msg: tr('t.a-must-be-a-number.516e5c', 'A must be a number', 'A は数にしてください'), bad: 'a' };
         if (!isFinite(b)) return { msg: tr('t.b-must-be-a-number.87282e', 'B must be a number', 'B は数にしてください'), bad: 'b' };
+        // ((2.2.0, D-060【３】 continued) the values worked out from the decimals typed (boxDec), with BigInt: a / b × 100 was a JavaScript
+        // number of about 15 digits)
+        const aD = boxDec(v.a, FP.money), bD = boxDec(v.b, FP.money), H = { m: 100n, e: 0 };
         if (v.mode === 'of') {
           if (b === 0) return { msg: tr('t.b-must-not-be-0.998ab8', 'B must not be 0', 'B は 0 以外にしてください'), bad: 'b' };
-          return { rows: [{ name: tr('t.a-is-of-b.fe792c', 'A is … % of B', 'A は B の'), value: fmtDigits('percent', a / b * 100, null, null, true) + ' %', expr: `${aE} / ${bE} to %` }] };
+          return { rows: [{ name: tr('t.a-is-of-b.fe792c', 'A is … % of B', 'A は B の'), value: fmtDigitsDec('percent', { n: decMul(aD, H), d: bD }, null, null, true) + ' %', expr: `${aE} / ${bE} to %` }] };
         }
         if (a === 0) return { msg: tr('t.a-must-not-be-0-a-change.7f5d62', 'A must not be 0 (a change from 0 has no rate)', 'A は 0 以外にしてください（0 からの増減率はありません）'), bad: 'a' };
-        const c = (b - a) / a * 100;
-        return { rows: [{ name: tr('t.change.64fbd9', 'Change', '増減率'), value: (c > 0 ? '+' : '') + fmtDigits('percent', c, null, null, true) + ' %', expr: `(${bE} − ${aE}) / ${aE} to %` },
-          { name: tr('t.difference.b16f1f', 'Difference', '差'), value: (b - a > 0 ? '+' : '') + fmtDigits('percent', b - a, { m: 'dec', n: Math.max(decimalsOf(v.a), decimalsOf(v.b)) }), expr: `${bE} − ${aE}` }] };
+        const diffD = decAdd(bD, decNeg(aD)), up = diffD.m !== 0n && (diffD.m > 0n) === (aD.m > 0n);
+        return { rows: [{ name: tr('t.change.64fbd9', 'Change', '増減率'), value: (up ? '+' : '') + fmtDigitsDec('percent', { n: decMul(diffD, H), d: aD }, null, null, true) + ' %', expr: `(${bE} − ${aE}) / ${aE} to %` },
+          { name: tr('t.difference.b16f1f', 'Difference', '差'), value: (diffD.m > 0n ? '+' : '') + fmtDigitsDec('percent', diffD, { m: 'dec', n: Math.max(decimalsOf(v.a), decimalsOf(v.b)) }), expr: `${bE} − ${aE}` }] };
       }
     });
   }
@@ -691,6 +703,9 @@
         // ((2.1.0, fix/unit-history, R5-12) the unit price before rounding, for the history: 100/3, not 33.3)
         const exactOf = (p, q, u) => ({ input: p + '/' + q + (per === 1 ? '' : '×' + per), value: u });
         const p1E = boxExpr(v.p1, FP.money), p2E = boxExpr(v.p2, FP.money);
+        // ((2.2.0, D-060【３】 continued) the unit prices worked out from the decimals: the price typed and the amount (the box, or the engine's
+        // decimal of grams or mL), with BigInt
+        const perD = { m: BigInt(per), e: 0 }, uD = (pt, a) => ({ n: decMul(boxDec(pt, FP.money), perD), d: QalcCore.numbers.parseDec(a.t.replace('−', '-')) });
         const better = Math.abs(u1 - u2) <= 1e-12 * Math.max(u1, u2) ? tr('t.the-same.ba4b69', 'The same', '同じ') : u1 < u2 ? tr('t.a-is-cheaper.a7fdae', 'A is cheaper', 'A が安い') : tr('t.b-is-cheaper.9bf2e3', 'B is cheaper', 'B が安い');
         // ((2.1.0, feature/unit-diff, B-10 J5-02, D-038) how much cheaper, as the amount per unit and the share of the dearer one: "0 %
         // cheaper" was shown for 2,000 against 2,001. The amount with the digits of the unit prices, more when they would show 0 (0.004);
@@ -704,8 +719,8 @@
             : trf('t.less-per.7641ec', '{0} less per {1} ({2} %)', '{1}あたり {0}安い（{2} %）', dText, perU, fmtNum(diff, pn));
         return { rows: [
           { name: better, small: less, value: '', expr: '' },
-          { name: tr('t.a-per.e3fc9e', 'A per ', 'A の単価（') + unit + tr('t.x.da39a3', '', '）'), value: fmtDigits('unitprice', u1, upAuto(u1)), expr: `${p1E} / ${a1.t} × ${per}`, exact: exactOf(p1E, a1.t, u1) },
-          { name: tr('t.b-per.4365e7', 'B per ', 'B の単価（') + unit + tr('t.x.da39a3', '', '）'), value: fmtDigits('unitprice', u2, upAuto(u2)), expr: `${p2E} / ${a2.t} × ${per}`, exact: exactOf(p2E, a2.t, u2) }] };
+          { name: tr('t.a-per.e3fc9e', 'A per ', 'A の単価（') + unit + tr('t.x.da39a3', '', '）'), value: fmtDigitsDec('unitprice', uD(v.p1, a1), upAuto(u1)), expr: `${p1E} / ${a1.t} × ${per}`, exact: exactOf(p1E, a1.t, u1) },
+          { name: tr('t.b-per.4365e7', 'B per ', 'B の単価（') + unit + tr('t.x.da39a3', '', '）'), value: fmtDigitsDec('unitprice', uD(v.p2, a2), upAuto(u2)), expr: `${p2E} / ${a2.t} × ${per}`, exact: exactOf(p2E, a2.t, u2) }] };
       }
     });
   }

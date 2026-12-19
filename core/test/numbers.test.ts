@@ -362,5 +362,43 @@ test('QRF-29 decText: the zeros at the end of 200,000 digits at once, and the sa
   assert.equal(decText(dec(10n ** 200000n, -200000)), '1');
   assert.equal(decText(dec(-(10n ** 200000n) * 15n, -200001)), '-1.5');
   assert.equal(decText(dec(7n * 10n ** 200000n, -3)), '7' + '0'.repeat(199997));
-  assert.ok(Date.now() - t0 < 300, 'quick: ' + (Date.now() - t0) + ' ms');
+  // ((2.2.0, fix/tool-texts) 2 s: the zeros taken one at a time (the way of 2.1.0) take minutes for 200,000 of them, so 2 s still tells
+  // the two apart; 300 ms failed once on a GitHub runner (316 ms) with nothing changed in the core)
+  assert.ok(Date.now() - t0 < 2000, 'quick: ' + (Date.now() - t0) + ' ms');
+});
+
+// ---- (2.2.0, D-060【３】) the tools' values in decimal: a quotient written so that rounding it is exact
+import { decQuotText } from '../src/numbers.ts';
+test('decQuotText: a / b with n decimals cut towards 0, and a 1 after them when something is left', () => {
+  const D = (t: string) => decOf(t)!;
+  assert.equal(decQuotText(D('1'), D('3'), 5), '0.333331');
+  assert.equal(decQuotText(D('2'), D('4'), 3), '0.500');
+  assert.equal(decQuotText(D('-1'), D('3'), 2), '-0.331');
+  assert.equal(decQuotText(D('1'), D('-3'), 2), '-0.331');
+  assert.equal(decQuotText(D('-6'), D('-3'), 2), '2.00');
+  assert.equal(decQuotText(D('1234567890123'), D('100'), 4), '12345678901.2300');
+  assert.equal(decQuotText(D('12345678901234567'), D('1000'), 2), '12345678901234.56' + '1');
+  assert.equal(decQuotText(D('0.0000001'), D('7'), 10), '0.00000001421');
+  assert.equal(decQuotText(D('5'), D('0.25'), 0), '20');
+  assert.equal(decQuotText(D('5'), D('3'), 0), '1.1');
+  assert.equal(decQuotText(D('0'), D('-7'), 2), '0.00');
+  assert.equal(decQuotText(D('-1'), D('300'), 1), '-0.01');
+  assert.equal(decQuotText(D('7'), D('1'), 1), '7.0');
+  assert.equal(decQuotText(D('7'), D('0.1'), 0), '70');
+  assert.throws(() => decQuotText(D('1'), D('0'), 2), /decQuotText: a division by 0/);
+  assert.throws(() => decQuotText(D('1'), D('3'), -1), /decQuotText: n must be a whole number from 0, not -1$/);
+  assert.throws(() => decQuotText(D('1'), D('3'), 1.5), /not 1\.5$/);
+});
+test('property: decQuotText rounded is the exact rounding (2,000 random quotients against BigInt)', () => {
+  let seed = 4242;
+  const rnd = (k: number): number => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % k; };
+  for (let i = 0; i < 2000; i++) {
+    const a = decOf(String(rnd(2000001) - 1000000) + 'e-' + String(rnd(6)))!, b = decOf(String((rnd(9999) + 1) * (rnd(2) ? 1 : -1)) + 'e-' + String(rnd(4)))!;
+    const n = rnd(8), t = decQuotText(a, b, n), m = /^(-?)(\d+)\.?(\d*)$/.exec(t)!;
+    // the digits before the extra 1 are the quotient cut towards 0: |q| × 10^n as a whole number, and the 1 is there when a remainder is
+    const digits = m[2] + m[3].slice(0, n), extra = m[3].length > n;
+    const num = (a.m < 0n ? -a.m : a.m) * 10n ** BigInt(Math.max(0, a.e - b.e + n)), den = (b.m < 0n ? -b.m : b.m) * 10n ** BigInt(Math.max(0, -(a.e - b.e + n)));
+    assert.equal(BigInt(digits), num / den, t);
+    assert.equal(extra, num % den !== 0n, t);
+  }
 });

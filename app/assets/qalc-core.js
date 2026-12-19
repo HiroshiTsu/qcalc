@@ -485,6 +485,28 @@ function decAdd(a, b) { const [x, y, e] = alignDec(a, b); return mk(x + y, e); }
 function decMul(a, b) { return mk(a.m * b.m, a.e + b.e); }
 /** −1, 0 or 1 as a is below, equal to or above b. */
 function decCmp(a, b) { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
+/**
+ * ((2.2.0, D-060【３】: the tools' values worked out in decimal) a / b written with n decimals, cut towards 0, and a last digit 1 after
+ * them when something is left over ("0.33333…3" + "1"): rounded to fewer decimals or significant digits (roundDigits of the page, down,
+ * up or half), it gives the exact rounding of a / b, as QC.num.decDivText does for a whole b. A RangeError for b = 0 or n not a whole
+ * number from 0 (never a guess).
+ */
+function decQuotText(a, b, n) {
+    if (b.m === 0n)
+        throw new RangeError('decQuotText: a division by 0');
+    if (!Number.isSafeInteger(n) || n < 0)
+        throw new RangeError('decQuotText: n must be a whole number from 0, not ' + String(n));
+    const neg = (a.m < 0n) !== (b.m < 0n);
+    let num = a.m < 0n ? -a.m : a.m, den = b.m < 0n ? -b.m : b.m;
+    const k = a.e - b.e + n; // (num × 10^k / den is the quotient × 10^n)
+    if (k >= 0)
+        num *= 10n ** BigInt(k);
+    else
+        den *= 10n ** BigInt(-k);
+    const q = (num / den).toString().padStart(n + 1, '0'), left = num % den !== 0n;
+    const t = n ? q.slice(0, q.length - n) + '.' + q.slice(q.length - n) + (left ? '1' : '') : q + (left ? '.1' : '');
+    return (neg && (left || /[1-9]/.test(q)) ? '-' : '') + t;
+}
 // a plain number in the number format: groups of three only before the decimal sign, with the format's separator or with spaces
 // (1 500, the format "space"); returns its decimal, or null. ((QRF-24) a space is one of the spaces of Unicode (Zs: the space, the no-break
 // and narrow no-break spaces, the thin spaces, the ideographic space): a tab, a new line or another control is not, and "1<tab>500" is not
@@ -632,7 +654,7 @@ function fitsShown(value, shown, how = 'near') {
     const d = how === 'down' ? decAdd(av, mk(-ar.m, ar.e)) : decAdd(ar, mk(-av.m, av.e));
     return d.m >= 0n && decCmp(d, unit) < 0;
 }
-return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, POLICY, readAmount, exprText, parseDec, decEq, groupThree, fitsShown });
+return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, exprText, parseDec, decEq, groupThree, fitsShown });
 })();
 // ---- core/src/result.ts
 core.result = (function () {
