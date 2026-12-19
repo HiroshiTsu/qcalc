@@ -3,7 +3,6 @@
 declare const QalcCore: {
   numbers: typeof import('../../core/src/numbers.ts');
   shop: typeof import('../../core/src/shop.ts');
-  legacy: typeof import('../../core/src/legacy.ts');
   settings: typeof import('../../core/src/settings.ts');
   history: typeof import('../../core/src/history.ts');
   codec: typeof import('../../core/src/codec.ts');
