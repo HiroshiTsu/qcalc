@@ -64,7 +64,14 @@ class Engine:
             except ValueError:
                 continue
             if r.get('id') == rid and 'event' not in r:
-                return r, time.monotonic() - t0
+                took = time.monotonic() - t0
+                if r.get('restart'):
+                    # the engine ends after this reply: the next request starts a new one (as Engine.java does)
+                    try:
+                        self.p.wait(30)
+                    except subprocess.TimeoutExpired:
+                        self.p.kill()
+                return r, took
         raise TimeoutError(cmd + ': no reply in %d s' % limit)
 
     def stop(self):
@@ -129,8 +136,9 @@ def main():
 
     # SD06: a function of exactly 20,000 characters is not refused for its length, and answers within timeout + 3 s (defined, or
     # stopped by the watchdog with a reply that says so and a new engine to start)
-    # (x × x × … written as xxx…x: the slow case of SAN-01, 7.9 s on a computer before the fix, more on a phone)
-    fn20k = 'x' * LIMIT
+    # (ẋ, U+1E8B, 3 bytes, multiplied as ẋẋẋ…: 20 s on a computer to define, so that it is stopped on a fast one too; 20,000 x, the
+    # case of SAN-01, took 7.9 s on a computer and 42 s under qemu before the fix)
+    fn20k = '\u1e8b' * LIMIT
     r, s = e.ask('define_func', {'name': 'f20k', 'expr': fn20k, 'timeout': 1000}, 300)
     stopped = bool(r and r.get('ok') is False and r.get('code') == 'timeout' and r.get('restart') is True
                    and r.get('error') == 'The definition took too long and was stopped')
