@@ -168,8 +168,9 @@
   // exprNum cuts to 12 digits, and 1000000000001 was written 1000000000000 (the statistics count on those 12 digits: statModels)
   // ((refactor/pilot-price-split, 12-15) both moved as they were to the core, core/src/numbers.ts ((QRF-04) then legacy.ts: they work with
   // JavaScript numbers, for the tools not moved to the core yet)
-  const exprNum = (v) => QalcCore.legacy.exprNum(v);
-  const exprIn = (v) => QalcCore.legacy.exprIn(v);
+  // ((2.2.0, D-060【３】) the page calls neither any more (exprNum at 173 places, exprIn at 8): a number typed is written from its decimal
+  // (boxExpr, statPlain), one worked out exactly from its decimal (decExpr), and only a value worked out in floating point by approxExpr.
+  // QalcCore.legacy.exprNum and exprIn stay in the core until the owner decides to delete them (unused-request.md, the third request)
   // ((2.2.0, D-060【３】) a value worked out here in floating point (a coefficient of a fit, r, R², the volume and the surface of a smooth
   // profile), written for the engine with 12 significant digits and "−" for minus (the statistics' rule of 2.1.0: R4-07, N2-01): what
   // exprNum did, under a name that says what it is for. Never for a number typed or a value worked out exactly: those are written from

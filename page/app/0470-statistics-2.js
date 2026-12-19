@@ -17,8 +17,11 @@
   // the engine's expressions: the cumulative probability P(X ≤ x), the density or P(X = x), the quantile (null: here)
   // ((2.1.0, fix/stats-review6, B-10 R6-07) the numbers with every digit of their value (exprIn): the probability 0.9999999999999 shown was
   // normdistinv(1, 0, 1) with 12 digits
+  // ((2.2.0, D-060【３】) P and x as the decimals typed (statPlain, the engine's form): every digit, not the shortest decimal of the
+  // JavaScript number (exprIn: 0.1234567890123456789 was 0.12345678901234568); x a whole number of the range of a discrete distribution
+  // as its digits
   function distExpr(k, P, what, x) {
-    const E = exprIn;
+    const E = (t) => String(t).replace(/^-/, '−');
     const args = k === 'norm' ? [E(P.mu), E(P.sd)] : k === 'binom' ? [E(P.n), E(P.p)] : k === 'pois' ? [E(P.lam)] : [E(P.df)];
     const f = { norm: 'normdist', binom: 'binomdist', pois: 'poisson', t: 'tdist', chisq: 'chisqdist' }[k];
     if (what === 'cdf') return f + '(' + [E(x)].concat(args, ['1']).join(', ') + ')';
@@ -403,7 +406,8 @@
       // sorted values too; a value with none (not from a cell) every digit of its number (exprIn)
       const list = (vs) => '[' + vs.map(plainNum).join(', ') + ']';
       let plainOf = new Map();
-      const plainNum = (v) => { const t = plainOf.get(v); return t ? t.replace(/^-/, '−') : exprIn(v); };
+      // ((2.2.0, D-060【３】) a value that is not in a cell: the numbers of the rows left out, whole numbers)
+      const plainNum = (v) => { const t = plainOf.get(v); return t ? t.replace(/^-/, '−') : String(v); };
       const run = () => {
         plainOf = new Map();
         seen = digitsMark();
@@ -494,7 +498,7 @@
           let x0 = Infinity, x1 = -Infinity;
           for (const v of xs) { if (v < x0) x0 = v; if (v > x1) x1 = v; }
           const outside = pxv < x0 || pxv > x1;
-          const pr = row(outs, trf('Predicted y at x = {0}', 'x = {0} のときの y（予測）', statNumAll(pxv)), outside ? 'ŷ · ' + trf('outside the observed range (x from {0} to {1})', '観測範囲の外の予測（x は {0}〜{1}）', statNumAll(x0), statNumAll(x1)) : 'ŷ', A(sel[4](pxv), dy), sel[3].replace(/x/g, '(' + String(pxv).replace('-', '−') + ')')); // ((N2-02) the x as typed, all its digits: exprNum kept 12)
+          const pr = row(outs, trf('Predicted y at x = {0}', 'x = {0} のときの y（予測）', statNumAll(pxv)), outside ? 'ŷ · ' + trf('outside the observed range (x from {0} to {1})', '観測範囲の外の予測（x は {0}〜{1}）', statNumAll(x0), statNumAll(x1)) : 'ŷ', A(sel[4](pxv), dy), sel[3].replace(/x/g, '(' + statPlain(D.px).replace(/^-/, '−') + ')')); // ((N2-02) the x as typed, all its digits: expr ((2.2.0, D-060【３】) statPlain, not String of the number)Num kept 12)
           if (outside) pr.querySelector('.geo-name small').classList.add('warn');
         }
         row(outs, tr('Rows', '行の数'), 'n', String(xs.length), String(xs.length));
@@ -740,8 +744,8 @@
       const runDist = async () => {
         const seq = ++distSeq, k = D.dist.k, def = DISTS().find((d) => d[0] === k), disc = def[3];
         distMsg.textContent = ''; distOut.textContent = '';
-        const P = {}, PIn = D.dist.P[k] || {};
-        for (const [pk, , d0] of def[2]) P[pk] = statVal(PIn[pk] !== undefined ? PIn[pk] : decSign(d0));
+        const P = {}, PIn = D.dist.P[k] || {}, PT = {};
+        for (const [pk, , d0] of def[2]) { P[pk] = statVal(PIn[pk] !== undefined ? PIn[pk] : decSign(d0)); PT[pk] = statPlain(PIn[pk] !== undefined ? PIn[pk] : decSign(d0)); }
         const bad = distCheck(k, P);
         if (bad) { distMsg.textContent = bad; distChart.textContent = ''; return; }
         // ((2.1.0, fix/stats-review6, B-10 R6-12) a box empty (no limit), with a number, or with something else: until then "1.2.3" was
@@ -763,7 +767,9 @@
         const lo = a === null ? null : disc ? Math.ceil(a) : a, hi = b === null ? null : disc ? Math.floor(b) : b;
         const none = disc && lo !== null && hi !== null && lo > hi && !(a > b);
         const lowCut = lo !== null && (disc ? lo > 0 : k !== 'chisq' || lo > 0);
-        const cdf = (x) => distExpr(k, P, 'cdf', x);
+        // ((2.2.0, D-060【３】) the bounds for the expressions: as typed for a continuous distribution, the whole numbers of a discrete one
+        const xT = (v) => (!disc && v === a ? statPlain(at.a) : !disc && v === b ? statPlain(at.b) : String(v));
+        const cdf = (x) => distExpr(k, PT, 'cdf', xT(x));
         const sh = (v) => statNum(v, 8), F6 = (v) => fmtDigits('stats', v, { m: 'sig', n: 6 });
         // ((J6-06) the whole numbers in the range, shown under it
         let ints = '';
@@ -780,10 +786,10 @@
         }
         if (!badRange && !none && hi !== null && lo !== null) rows.push(['P(X ≤ ' + sh(hi) + ')', '', cdf(hi)]);
         if (!badRange && !none && lo !== null && hi !== null) rows.push(['P(X ≥ ' + sh(lo) + ')', '', lowCut ? '1 − ' + cdf(disc ? lo - 1 : lo) : '1']);
-        if (!badRange && a !== null && (!disc || Number.isInteger(a))) rows.push([disc ? 'P(X = ' + sh(a) + ')' : 'f(' + sh(a) + ')', disc ? '' : tr('density', '確率密度'), distExpr(k, P, 'pdf', a)]);
+        if (!badRange && a !== null && (!disc || Number.isInteger(a))) rows.push([disc ? 'P(X = ' + sh(a) + ')' : 'f(' + sh(a) + ')', disc ? '' : tr('density', '確率密度'), distExpr(k, PT, 'pdf', statPlain(at.a))]);
         let qx = null;
         if (q !== null && q > 0 && q < 1) {
-          const ie = distExpr(k, P, 'inv', q);
+          const ie = distExpr(k, PT, 'inv', statPlain(at.q));
           // ((2.1.0, B-10 R4-02) q with its own digits: 0.999999999999 was shown "1")
           const shq = (v) => statNum(v, 15);
           if (ie) rows.push([trf('x with P(X ≤ x) = {0}', 'P(X ≤ x) = {0} の x', shq(q)), tr('quantile', '分位点'), ie, false, 'q']);

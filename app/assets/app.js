@@ -23458,6 +23458,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the height and the amount; the profile drawn, and the solid in 3D (the 3D graph: Pro).
   const PF_UNITS = ['mm', 'cm', 'm', 'in'];
   const PF_CM3 = { mm: 1e-3, cm: 1, m: 1e6, in: 16.387064 }; // cm³ in one unit³
+  const PF_CM3T = { mm: '0.001', cm: '1', m: '1000000', in: '16.387064' }; // ((2.2.0, D-060【３】) the same, exactly, for the expressions
   const PF_EX = () => [
     [tr('Stepped shaft (iron)', '段付きの軸（鉄）'), { unit: 'mm', dia: true, rows: [[0, 20], [30, 20], [30, 12], [70, 12]], inner: [], dens: 'iron' }],
     [tr('Cup', 'コップ'), { unit: 'cm', dia: true, rows: [[0, 6], [10, 8]], inner: [[0.5, 5.4], [10, 7.6]], dens: '' }],
@@ -23477,7 +23478,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (!isFinite(d)) return { error: trf('Row {0}: enter the size as a number', '{0} 行目：大きさを数で入れてください', i + 1), row: i, col: 1 };
       if (d < 0) return { error: trf('Row {0}: a diameter or radius cannot be negative', '{0} 行目：直径・半径は負にできません', i + 1), row: i, col: 1 };
       if (pts.length && z < pts[pts.length - 1].z) return { error: trf('Row {0}: the positions must not go down from row to row (the same position twice makes a step)', '{0} 行目：位置は行ごとに同じか大きくしてください（同じ位置を 2 回入れると段になります）', i + 1), row: i, col: 0 };
-      pts.push({ z, r: dia ? d / 2 : d, zs: approxExpr(z), rs: dia ? '(' + approxExpr(d) + ' / 2)' : approxExpr(d) });
+      // ((2.2.0, D-060【３】) zs, rs: the position and the size as typed (statPlain: every digit), not 12 significant digits (exprNum)
+      const zt = statPlain(a).replace(/^-/, '−'), dt = statPlain(b).replace(/^-/, '−');
+      pts.push({ z, r: dia ? d / 2 : d, zs: zt, rs: dia ? '(' + dt + ' / 2)' : dt });
     }
     if (pts.length < 2 || pts[pts.length - 1].z === pts[0].z) return { error: tr('Enter at least two points at different positions', '位置の違う点を 2 つ以上入れてください') };
     return pts;
@@ -23543,6 +23546,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the exact volume of a straight profile for the engine: π × Σ h (r₀² + r₀ r₁ + r₁²) / 3
   const pfExact = (pts) => 'π × (' + pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => b.z > a.z)
     .map(([a, b]) => `(${b.zs} − ${a.zs}) × (${a.rs}^2 + ${a.rs} × ${b.rs} + ${b.rs}^2) / 3`).join(' + ') + ')';
+  // ((2.2.0, D-060【３】) the exact surface of a straight profile for the engine: π × (Σ (r₀ + r₁) √(h² + (r₁ − r₀)²) + Σ |r₁² − r₀²| at
+  // the steps + r² of the two ends), as pfShape works it out
+  const pfSurfaceExact = (pts) => {
+    const side = pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => b.z > a.z).map(([a, b]) => `(${a.rs} + ${b.rs}) × √((${b.zs} − ${a.zs})^2 + (${b.rs} − ${a.rs})^2)`);
+    const steps = pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => b.z === a.z).map(([a, b]) => `abs(${b.rs}^2 − ${a.rs}^2)`);
+    return 'π × (' + side.concat(steps, [`${pts[0].rs}^2`, `${pts[pts.length - 1].rs}^2`]).join(' + ') + ')';
+  };
+  // ((2.2.0, D-060【３】) the density of pfDensity as an exact text in g/cm³ for the expressions ("7.85", "1.23 / 1000"), or ''
+  function pfDensityText(key, typed) {
+    const d = key === 'own' ? String(typed || '') : (DENSITIES.find((x) => x[0] === key) || [])[2];
+    const m = d ? /^\s*([^\s a-zA-Z]+)\s*(.*)$/.exec(d.replace(/\^3|³/g, '3')) : null;
+    if (!m) return '';
+    const t = key === 'own' ? statPlain(m[1]) : m[1], u = m[2].replace(/\s+/g, '').toLowerCase();
+    return !t ? '' : u === 'kg/m3' ? t + ' / 1000' : t;
+  }
   // a density typed or chosen, in g/cm³ (t/m³ and kg/L are the same; kg/m³ is a thousandth)
   function pfDensity(key, typed) {
     const d = key === 'own' ? String(typed || '') : (DENSITIES.find((x) => x[0] === key) || [])[2];
@@ -23692,6 +23710,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         drawPic(o, i, so, si);
         const u = D.unit, u3 = ' ' + u + '³';
         // the exact outer volume (straight pieces) from the engine
+        // ((2.2.0, D-060【３】) the expressions: straight, the exact formulas of the points as typed (the outer volume, the capacity, the
+        // material, the weight, the surface, the height); smooth (worked out here in floating point), the values with 12 significant digits
+        // (approxExpr), as exprNum wrote every row until then
+        const pfEx = !D.smooth, oV = '(' + pfExact(o) + ')', iV = i ? '(' + pfExact(i) + ')' : '';
         let outerText = '≈ ' + pk(so.volume, 'vol') + u3, outerExpr = approxExpr(so.volume) + ' ' + u + '^3';
         if (!D.smooth) {
           const r = await Bridge.send('calc', { expr: pfExact(o), opts: engineOpts(), timeout: 4000 });
@@ -23703,23 +23725,25 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (si) {
           cap = si.volume;
           const ml = cap * PF_CM3[u];
-          row(tr('Inner capacity', '内側の容量'), mlText(ml), '≈ ' + pk(cap, 'vol') + u3, approxExpr(cap) + ' ' + u + '^3');
+          row(tr('Inner capacity', '内側の容量'), mlText(ml), '≈ ' + pk(cap, 'vol') + u3, (pfEx ? iV : approxExpr(cap)) + ' ' + u + '^3');
           const f = statVal(D.shrink);
           if (String(D.shrink).trim() && !(f >= 0 && f < 100)) { shrinkIn.setAttribute('aria-invalid', 'true'); msg.textContent = decSign(tr('Shrinkage: type a percentage from 0 to below 100 (for example 12.5)', '収縮率：0 以上 100 未満の % を入れてください（例：12.5）')); }
-          else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('After shrinking {0} %', '収縮 {0} % のあとの容量', statNum(f)), trf('× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), mlText(ml * k), approxExpr(cap * k) + ' ' + u + '^3'); }
+          else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('After shrinking {0} %', '収縮 {0} % のあとの容量', statNum(f)), trf('× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), mlText(ml * k), (pfEx ? iV + ' × (1 − ' + statPlain(D.shrink) + '%)^3' : approxExpr(cap * k)) + ' ' + u + '^3'); }
         } else {
           const f = statVal(D.shrink);
           if (String(D.shrink).trim() && !(f >= 0 && f < 100)) { shrinkIn.setAttribute('aria-invalid', 'true'); msg.textContent = decSign(tr('Shrinkage: type a percentage from 0 to below 100 (for example 12.5)', '収縮率：0 以上 100 未満の % を入れてください（例：12.5）')); }
-          else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('After shrinking {0} %', '収縮 {0} % のあとの体積', statNum(f)), trf('× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), '≈ ' + pk(so.volume * k, 'vol') + u3, approxExpr(so.volume * k) + ' ' + u + '^3'); }
+          else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('After shrinking {0} %', '収縮 {0} % のあとの体積', statNum(f)), trf('× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), '≈ ' + pk(so.volume * k, 'vol') + u3, (pfEx ? oV + ' × (1 − ' + statPlain(D.shrink) + '%)^3' : approxExpr(so.volume * k)) + ' ' + u + '^3'); }
         }
         const mat = so.volume - cap;
         if (si && mat < 0) msg.textContent = tr('The inner profile is larger than the outer one somewhere: check the sizes', '内側の輪郭が外側より大きいところがあります。大きさを確かめてください');
-        if (si) row(tr('Material', '材料の体積'), tr('outer − inner', '外側 − 内側'), '≈ ' + pk(mat, 'vol') + u3, approxExpr(mat) + ' ' + u + '^3');
+        const matE = pfEx ? (si ? '(' + oV + ' − ' + iV + ')' : oV) : approxExpr(mat);
+        if (si) row(tr('Material', '材料の体積'), tr('outer − inner', '外側 − 内側'), '≈ ' + pk(mat, 'vol') + u3, matE + ' ' + u + '^3');
         const rho = pfDensity(D.dens, D.dv);
         if (D.dens && !isFinite(rho)) { densIn.setAttribute('aria-invalid', 'true'); row(tr('Weight', '重さ'), '', decSign(tr('check the density (for example 0.9 g/cm³)', '密度を確かめてください（例：0.9 g/cm³）')), ''); }
-        else if (isFinite(rho)) { densIn.removeAttribute('aria-invalid'); const g = mat * PF_CM3[u] * rho; row(tr('Weight', '重さ'), trf('{0} g/cm³', '{0} g/cm³', statNum(rho)) + (D.dens !== 'own' && D.dens !== 'water' ? tr(' (typical)', '（目安）') : ''), g >= 1000 ? '≈ ' + pk(g / 1000, 'mass') + ' kg' : '≈ ' + pk(g, 'mass') + ' g', approxExpr(g) + ' g'); }
-        row(tr('Surface area', '表面積'), tr('outside: the side, the steps and the two ends', '外側：側面・段・両端の面'), '≈ ' + pk(so.surface, 'area') + ' ' + u + '²', approxExpr(so.surface) + ' ' + u + '^2');
-        row(tr('Height', '高さ'), '', pv(so.height) + ' ' + u, approxExpr(so.height) + ' ' + u);
+        else if (isFinite(rho)) { densIn.removeAttribute('aria-invalid'); const g = mat * PF_CM3[u] * rho; row(tr('Weight', '重さ'), trf('{0} g/cm³', '{0} g/cm³', statNum(rho)) + (D.dens !== 'own' && D.dens !== 'water' ? tr(' (typical)', '（目安）') : ''), g >= 1000 ? '≈ ' + pk(g / 1000, 'mass') + ' kg' : '≈ ' + pk(g, 'mass') + ' g', (pfEx && pfDensityText(D.dens, D.dv) ? matE + ' × ' + PF_CM3T[u] + ' × ' + pfDensityText(D.dens, D.dv) : approxExpr(g)) + ' g'); }
+        row(tr('Surface area', '表面積'), tr('outside: the side, the steps and the two ends', '外側：側面・段・両端の面'), '≈ ' + pk(so.surface, 'area') + ' ' + u + '²', (pfEx ? '(' + pfSurfaceExact(o) + ')' : approxExpr(so.surface)) + ' ' + u + '^2');
+        const oPts = /** @type {Array<{ zs: string }>} */ (o); // (the points: o.error returned above)
+        row(tr('Height', '高さ'), '', pv(so.height) + ' ' + u, '(' + oPts[oPts.length - 1].zs + ' − ' + oPts[0].zs + ') ' + u);
         // 3D (QCalc Pro): the points of the profile, turned about the axis by profileModel
         D.three = { o, i: si ? i : null, smooth: D.smooth };
         view.hidden = false;
@@ -25869,8 +25893,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // exprNum cuts to 12 digits, and 1000000000001 was written 1000000000000 (the statistics count on those 12 digits: statModels)
   // ((refactor/pilot-price-split, 12-15) both moved as they were to the core, core/src/numbers.ts ((QRF-04) then legacy.ts: they work with
   // JavaScript numbers, for the tools not moved to the core yet)
-  const exprNum = (v) => QalcCore.legacy.exprNum(v);
-  const exprIn = (v) => QalcCore.legacy.exprIn(v);
+  // ((2.2.0, D-060【３】) the page calls neither any more (exprNum at 173 places, exprIn at 8): a number typed is written from its decimal
+  // (boxExpr, statPlain), one worked out exactly from its decimal (decExpr), and only a value worked out in floating point by approxExpr.
+  // QalcCore.legacy.exprNum and exprIn stay in the core until the owner decides to delete them (unused-request.md, the third request)
   // ((2.2.0, D-060【３】) a value worked out here in floating point (a coefficient of a fit, r, R², the volume and the surface of a smooth
   // profile), written for the engine with 12 significant digits and "−" for minus (the statistics' rule of 2.1.0: R4-07, N2-01): what
   // exprNum did, under a name that says what it is for. Never for a number typed or a value worked out exactly: those are written from
@@ -28741,8 +28766,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the engine's expressions: the cumulative probability P(X ≤ x), the density or P(X = x), the quantile (null: here)
   // ((2.1.0, fix/stats-review6, B-10 R6-07) the numbers with every digit of their value (exprIn): the probability 0.9999999999999 shown was
   // normdistinv(1, 0, 1) with 12 digits
+  // ((2.2.0, D-060【３】) P and x as the decimals typed (statPlain, the engine's form): every digit, not the shortest decimal of the
+  // JavaScript number (exprIn: 0.1234567890123456789 was 0.12345678901234568); x a whole number of the range of a discrete distribution
+  // as its digits
   function distExpr(k, P, what, x) {
-    const E = exprIn;
+    const E = (t) => String(t).replace(/^-/, '−');
     const args = k === 'norm' ? [E(P.mu), E(P.sd)] : k === 'binom' ? [E(P.n), E(P.p)] : k === 'pois' ? [E(P.lam)] : [E(P.df)];
     const f = { norm: 'normdist', binom: 'binomdist', pois: 'poisson', t: 'tdist', chisq: 'chisqdist' }[k];
     if (what === 'cdf') return f + '(' + [E(x)].concat(args, ['1']).join(', ') + ')';
@@ -29127,7 +29155,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // sorted values too; a value with none (not from a cell) every digit of its number (exprIn)
       const list = (vs) => '[' + vs.map(plainNum).join(', ') + ']';
       let plainOf = new Map();
-      const plainNum = (v) => { const t = plainOf.get(v); return t ? t.replace(/^-/, '−') : exprIn(v); };
+      // ((2.2.0, D-060【３】) a value that is not in a cell: the numbers of the rows left out, whole numbers)
+      const plainNum = (v) => { const t = plainOf.get(v); return t ? t.replace(/^-/, '−') : String(v); };
       const run = () => {
         plainOf = new Map();
         seen = digitsMark();
@@ -29218,7 +29247,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           let x0 = Infinity, x1 = -Infinity;
           for (const v of xs) { if (v < x0) x0 = v; if (v > x1) x1 = v; }
           const outside = pxv < x0 || pxv > x1;
-          const pr = row(outs, trf('Predicted y at x = {0}', 'x = {0} のときの y（予測）', statNumAll(pxv)), outside ? 'ŷ · ' + trf('outside the observed range (x from {0} to {1})', '観測範囲の外の予測（x は {0}〜{1}）', statNumAll(x0), statNumAll(x1)) : 'ŷ', A(sel[4](pxv), dy), sel[3].replace(/x/g, '(' + String(pxv).replace('-', '−') + ')')); // ((N2-02) the x as typed, all its digits: exprNum kept 12)
+          const pr = row(outs, trf('Predicted y at x = {0}', 'x = {0} のときの y（予測）', statNumAll(pxv)), outside ? 'ŷ · ' + trf('outside the observed range (x from {0} to {1})', '観測範囲の外の予測（x は {0}〜{1}）', statNumAll(x0), statNumAll(x1)) : 'ŷ', A(sel[4](pxv), dy), sel[3].replace(/x/g, '(' + statPlain(D.px).replace(/^-/, '−') + ')')); // ((N2-02) the x as typed, all its digits: expr ((2.2.0, D-060【３】) statPlain, not String of the number)Num kept 12)
           if (outside) pr.querySelector('.geo-name small').classList.add('warn');
         }
         row(outs, tr('Rows', '行の数'), 'n', String(xs.length), String(xs.length));
@@ -29464,8 +29493,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const runDist = async () => {
         const seq = ++distSeq, k = D.dist.k, def = DISTS().find((d) => d[0] === k), disc = def[3];
         distMsg.textContent = ''; distOut.textContent = '';
-        const P = {}, PIn = D.dist.P[k] || {};
-        for (const [pk, , d0] of def[2]) P[pk] = statVal(PIn[pk] !== undefined ? PIn[pk] : decSign(d0));
+        const P = {}, PIn = D.dist.P[k] || {}, PT = {};
+        for (const [pk, , d0] of def[2]) { P[pk] = statVal(PIn[pk] !== undefined ? PIn[pk] : decSign(d0)); PT[pk] = statPlain(PIn[pk] !== undefined ? PIn[pk] : decSign(d0)); }
         const bad = distCheck(k, P);
         if (bad) { distMsg.textContent = bad; distChart.textContent = ''; return; }
         // ((2.1.0, fix/stats-review6, B-10 R6-12) a box empty (no limit), with a number, or with something else: until then "1.2.3" was
@@ -29487,7 +29516,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const lo = a === null ? null : disc ? Math.ceil(a) : a, hi = b === null ? null : disc ? Math.floor(b) : b;
         const none = disc && lo !== null && hi !== null && lo > hi && !(a > b);
         const lowCut = lo !== null && (disc ? lo > 0 : k !== 'chisq' || lo > 0);
-        const cdf = (x) => distExpr(k, P, 'cdf', x);
+        // ((2.2.0, D-060【３】) the bounds for the expressions: as typed for a continuous distribution, the whole numbers of a discrete one
+        const xT = (v) => (!disc && v === a ? statPlain(at.a) : !disc && v === b ? statPlain(at.b) : String(v));
+        const cdf = (x) => distExpr(k, PT, 'cdf', xT(x));
         const sh = (v) => statNum(v, 8), F6 = (v) => fmtDigits('stats', v, { m: 'sig', n: 6 });
         // ((J6-06) the whole numbers in the range, shown under it
         let ints = '';
@@ -29504,10 +29535,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         if (!badRange && !none && hi !== null && lo !== null) rows.push(['P(X ≤ ' + sh(hi) + ')', '', cdf(hi)]);
         if (!badRange && !none && lo !== null && hi !== null) rows.push(['P(X ≥ ' + sh(lo) + ')', '', lowCut ? '1 − ' + cdf(disc ? lo - 1 : lo) : '1']);
-        if (!badRange && a !== null && (!disc || Number.isInteger(a))) rows.push([disc ? 'P(X = ' + sh(a) + ')' : 'f(' + sh(a) + ')', disc ? '' : tr('density', '確率密度'), distExpr(k, P, 'pdf', a)]);
+        if (!badRange && a !== null && (!disc || Number.isInteger(a))) rows.push([disc ? 'P(X = ' + sh(a) + ')' : 'f(' + sh(a) + ')', disc ? '' : tr('density', '確率密度'), distExpr(k, PT, 'pdf', statPlain(at.a))]);
         let qx = null;
         if (q !== null && q > 0 && q < 1) {
-          const ie = distExpr(k, P, 'inv', q);
+          const ie = distExpr(k, PT, 'inv', statPlain(at.q));
           // ((2.1.0, B-10 R4-02) q with its own digits: 0.999999999999 was shown "1")
           const shq = (v) => statNum(v, 15);
           if (ie) rows.push([trf('x with P(X ≤ x) = {0}', 'P(X ≤ x) = {0} の x', shq(q)), tr('quantile', '分位点'), ie, false, 'q']);

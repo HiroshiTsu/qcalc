@@ -37,3 +37,15 @@ FieldPolicy の作業（[refactor-field-policy.md](../integration/refactor-field
 ### 2 回目の答え（D-060【４】、12-20 02:5x）
 
 - オーナーが「消す」と決めた。refactor/remove-boxnum で消した（記録は [refactor-remove-boxnum.md](../integration/refactor-remove-boxnum.md)）。
+
+## 3 回目のお願い（12-20、D-060【３】の後）
+
+D-060【３】（[refactor-expr-exact.md](../integration/refactor-expr-exact.md)）で、ページは QalcCore.legacy.exprNum と exprIn を呼ばなくなった（exprNum 173 か所、exprIn 8 か所）。打った数は打った 10 進（boxExpr、statPlain）で、正確に計算した値はその 10 進（decExpr）で書き、浮動小数点で求めた値（回帰の係数、r、R²、なめらかな輪郭の体積）だけをページの approxExpr で書く。ページの包み（0440 の exprNum・exprIn）は、【３】の作業として消した。
+
+| 名前 | 置き場 | 根拠 | 消した後 |
+|---|---|---|---|
+| QalcCore.legacy.exprNum | core/src/legacy.ts | ページから呼ばれない（app.js に exprNum( が 0、ラチェットの数で確かめた）。core の中では呼ばれない | core/test/numbers.test.ts の「exprIn and exprNum」の試験を消す |
+| QalcCore.legacy.exprIn | core/src/legacy.ts | 同じ（app.js に exprIn( が 0） | core/build-core.mjs の「作ったスクリプトが動くか」の確かめ（legacy.exprIn）を numbers.exprText に替える |
+| ファイル core/src/legacy.ts | core/src | 上の 2 つを消すと中身がなくなる（core に JavaScript の数を使う関数がなくなる：QRF-04 の終わり） | page/types/globals.d.ts の legacy の行、core/test/deps.test.ts と api.test.ts の legacy.ts の扱い、qalc-core.js の QalcCore.legacy |
+
+- 消してよいかを決めてください。ファイルの削除はオーナーの判断なので、決めるまで消しません（2 つの関数とファイルは今のまま残し、試験も残します）。

@@ -2,8 +2,8 @@
 // Read with the TypeScript parser (the syntax tree, not the text), on the scripts of the page that are QCalc's own (not KaTeX,
 // MathLive, MathJax, Filament, OpenCASCADE, the generated qalc-core.js or licenses.js).
 //   numbers   the places where a value becomes a JavaScript Number: Number(…), parseFloat, parseInt, a unary +, .toFixed(…), and the
-//             old readers and writers of a Number (exprNum, boxNum, boxAmount, statVal, numOf, statPlain; approxExpr, which writes a value
-//             worked out in floating point in exprNum's place, 2.2.0 D-060【３】). A place marked on its line with
+//             old readers and writers of a Number (exprNum, boxNum, boxAmount, statVal, numOf; approxExpr, which writes a value worked out
+//             in floating point in exprNum's place, 2.2.0 D-060【３】; statPlain until 2.2.0). A place marked on its line with
 //             "// num-ok: draw|count|index|approx" (a Number for drawing, a count, an index, a value marked approximate) is not counted.
 //   syntax    ?. , ?? and # (private names): 0 in every file (the level of app.js, design-review-2 #2; the WebView of Android 7 and 8).
 //   shared    the uses in app.js of the settings shared by every function (S, NF, commaMode, §5 row 1 of the design): code moved to
@@ -40,7 +40,9 @@ const args = process.argv.slice(2);
 
 // QCalc's own scripts of the page (the generated core and the list of licences are checked where they are made)
 const OWN = readdirSync(ASSETS).filter((f) => f.endsWith('.js') && !/^i18n-/.test(f) && f !== 'qalc-core.js' && f !== 'licenses.js').sort();
-const NUM_READERS = new Set(['exprNum', 'approxExpr', 'boxNum', 'boxAmount', 'statVal', 'numOf', 'statPlain']);
+// ((2.2.0, D-060【３】) statPlain is not counted any more: since refactor/field-policy it gives the decimal typed as a text (readAmount, no
+// Number in it), which is what an expression wants; statVal, the Number of it, is counted)
+const NUM_READERS = new Set(['exprNum', 'approxExpr', 'boxNum', 'boxAmount', 'statVal', 'numOf']);
 const MARK = /\/\/\s*num-ok:\s*(draw|count|index|approx)\b/;
 
 function parse(file) {
