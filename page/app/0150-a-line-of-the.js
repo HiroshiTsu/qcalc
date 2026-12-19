@@ -8,19 +8,19 @@
   // The engine keeps its ans and its variables as the history now has them (set_ans; the newest definition of a name is
   // worked out again when an older one was).
   let histEdit = null; // { h, keep: what the field held before }
-  const editBand = el('div', { id: 'hist-edit', class: 'hedit', role: 'region', hidden: true, 'aria-label': tr('Editing a line of the history', '履歴の行を直しています') });
+  const editBand = el('div', { id: 'hist-edit', class: 'hedit', role: 'region', hidden: true, 'aria-label': tr('t.editing-a-line-of-the.065f65', 'Editing a line of the history', '履歴の行を直しています') });
   // (1.16.2, K1 and K3, the review of 11-24 20:53 at 360 × 780) The words and the button in one part that wraps (.hedit-main),
   // ✕ at the right of the first row: on a narrow phone ✕ went alone to a second row, and with the long heading and the tip
   // the band, the tip and the field filled the room above the keys (the line being edited was cut). The heading is short,
   // "Editing #51" (the region keeps its name); the tip of the first time is short and goes when the line is changed.
-  editBand.append(el('span', { class: 'hedit-main' }, el('span', { class: 'hedit-t', text: tr('Editing a line of the history', '履歴の行を直しています') }),
-    tapButton({ class: 'btn hedit-new', type: 'button', text: tr('As a new line', '新しい行にする') }, () => endHistEdit(true))),
+  editBand.append(el('span', { class: 'hedit-main' }, el('span', { class: 'hedit-t', text: tr('t.editing-a-line-of-the.065f65', 'Editing a line of the history', '履歴の行を直しています') }),
+    tapButton({ class: 'btn hedit-new', type: 'button', text: tr('t.as-a-new-line.80ada1', 'As a new line', '新しい行にする') }, () => endHistEdit(true))),
     // ((1.17.1, item 15 of the list for 1.17, the owner's report and choice of 11-29) "Cancel" in words: the owner did not find the
     // small ✕ at the right of the band)
-    tapButton({ class: 'btn hedit-x hedit-cancel', type: 'button', text: tr('Cancel', 'やめる'), 'aria-label': tr('Stop editing (nothing changes)', '直すのをやめる（何も変わりません）') }, () => endHistEdit(false)),
+    tapButton({ class: 'btn hedit-x hedit-cancel', type: 'button', text: tr('t.cancel.77dfd2', 'Cancel', 'やめる'), 'aria-label': tr('t.stop-editing-nothing-changes.dabd48', 'Stop editing (nothing changes)', '直すのをやめる（何も変わりません）') }, () => endHistEdit(false)),
     el('span', { class: 'hedit-n', hidden: true }),
     // (1.16.0, the review of 11-24, R9: until 1.14 touching an expression put it into the field for a new line; shown once)
-    el('span', { class: 'hedit-tip', hidden: true, text: tr('Touching an expression edits its line; = replaces it. Cancel, Back, AC or Esc stops (the history stays as it is).', '式のタップはその行を直します。= で置き換わります。やめる・戻る・AC・Esc でやめられます（履歴は変わりません）。') }));
+    el('span', { class: 'hedit-tip', hidden: true, text: tr('t.touching-an-expression-edits.493e14', 'Touching an expression edits its line; = replaces it. Cancel, Back, AC or Esc stops (the history stays as it is).', '式のタップはその行を直します。= で置き換わります。やめる・戻る・AC・Esc でやめられます（履歴は変わりません）。') }));
   $('.entry').insertBefore(editBand, $('.entry').firstChild);
   // (1.16.2, M1, the owner's report of 11-24 18:50) An answer tapped into the empty field makes a new line with its value
   // (= adds a line), but where the answer looks like its expression (a matrix of x/… with x not defined) it could not be
@@ -28,14 +28,14 @@
   // band in the place of the editing band says so, "Making a new line from the answer of #51", with "Edit this line" (that
   // line edited: its expression in the field, or what the field holds when it was changed since the tap) and ✕. It goes
   // with =, AC, the field emptied, ✕, and the line edited or gone; not for a tap while a formula is typed (a click on a cell).
-  const fromEl = el('div', { id: 'hist-from', class: 'hedit hfrom', role: 'region', hidden: true, 'aria-label': tr('A new line from an answer', '答えから新しい行') });
+  const fromEl = el('div', { id: 'hist-from', class: 'hedit hfrom', role: 'region', hidden: true, 'aria-label': tr('t.a-new-line-from-an-answer.4c949c', 'A new line from an answer', '答えから新しい行') });
   fromEl.append(el('span', { class: 'hedit-main' }, el('span', { class: 'hedit-t' }),
-    tapButton({ class: 'btn hfrom-edit', type: 'button', text: tr('Edit this line', 'この行を直す') }, () => editFromBand())),
-    tapButton({ class: 'icon-btn hedit-x', type: 'button', text: '✕', 'aria-label': tr('Close (the field stays as it is)', '閉じる（入力欄はそのまま）') }, () => hideFromBand()));
+    tapButton({ class: 'btn hfrom-edit', type: 'button', text: tr('t.edit-this-line.95efd4', 'Edit this line', 'この行を直す') }, () => editFromBand())),
+    tapButton({ class: 'icon-btn hedit-x', type: 'button', text: '✕', 'aria-label': tr('t.close-the-field-stays-as-it.bb672c', 'Close (the field stays as it is)', '閉じる（入力欄はそのまま）') }, () => hideFromBand()));
   $('.entry').insertBefore(fromEl, editBand.nextSibling);
   function showFromBand(h, after) {
     fromBand = { h, after };
-    const t = trf('Making a new line from the answer of #{0}', '#{0} の答えから新しい行を作っています', h.n);
+    const t = trf('t.making-a-new-line-from-the.e8d662', 'Making a new line from the answer of #{0}', '#{0} の答えから新しい行を作っています', h.n);
     fromEl.querySelector('.hedit-t').textContent = t;
     fromEl.hidden = false;
     $('#status').textContent = t;
@@ -54,12 +54,12 @@
   // sin(30) worked out in degrees gave −0.988… after the setting went back to radians, without a word). A line of an earlier
   // version has none: the setting of now, and the band says so when its expression has a function of angles.
   const ANGLE_FN = /(^|[^\p{L}\p{N}_])(?:a|arc)?(?:sin|cos|tan|sec|csc|cot)(?!h)\s*\(|atan2\s*\(|arg\s*\(|cis\b|°/u;
-  const ANGLE_NAME = () => ({ rad: tr('radians', 'ラジアン'), deg: tr('degrees', '度'), gra: tr('gradians', 'グラード') });
+  const ANGLE_NAME = () => ({ rad: tr('t.radians.75a9c8', 'radians', 'ラジアン'), deg: tr('t.degrees.a63788', 'degrees', '度'), gra: tr('t.gradians.252ace', 'gradians', 'グラード') });
   const lineOpts = (h) => Object.assign(engineOpts(), h && h.angle ? { angle: h.angle } : {});
   function angleNote(h) {
     const N = ANGLE_NAME();
-    if (h.angle && h.angle !== S.angle) return trf('This line was worked out in {0}: it is worked out in {0} again', 'この行は{0}で計算しました。{0}のまま計算します', N[h.angle] || h.angle);
-    if (!h.angle && ANGLE_FN.test(String(h.expr || ''))) return trf('The angle unit of this line was not kept: it is worked out in {0}, as set now', 'この行の角度の単位は残っていないので、今の設定（{0}）で計算します', N[S.angle] || S.angle);
+    if (h.angle && h.angle !== S.angle) return trf('t.this-line-was-worked-out-in.678091', 'This line was worked out in {0}: it is worked out in {0} again', 'この行は{0}で計算しました。{0}のまま計算します', N[h.angle] || h.angle);
+    if (!h.angle && ANGLE_FN.test(String(h.expr || ''))) return trf('t.the-angle-unit-of-this-line.c5faa5', 'The angle unit of this line was not kept: it is worked out in {0}, as set now', 'この行の角度の単位は残っていないので、今の設定（{0}）で計算します', N[S.angle] || S.angle);
     return '';
   }
   function startHistEdit(h) {
@@ -71,9 +71,9 @@
     else histEdit.h = h;
     liveCellOff(false); // (1.16.2, E2: another line touched: the caret in the field, as before)
     const n = editBand.querySelector('.hedit-n'), b = Number(h.base || 10), now = Number(S.base);
-    n.textContent = [b !== now ? trf('This line was in {0}; it is worked out in {1}, as set now', 'この行は {0} でした。今の設定の {1} で計算します', BASE_NAME[b] || String(b), BASE_NAME[now] || String(now)) : '', angleNote(h)].filter(Boolean).join(' ');
+    n.textContent = [b !== now ? trf('t.this-line-was-in-it-is.e03478', 'This line was in {0}; it is worked out in {1}, as set now', 'この行は {0} でした。今の設定の {1} で計算します', BASE_NAME[b] || String(b), BASE_NAME[now] || String(now)) : '', angleNote(h)].filter(Boolean).join(' ');
     n.hidden = !n.textContent;
-    editBand.querySelector('.hedit-t').textContent = trf('Editing #{0}', '#{0} 直しています', h.n);
+    editBand.querySelector('.hedit-t').textContent = trf('t.editing.18f139', 'Editing #{0}', '#{0} 直しています', h.n);
     // (1.16.0, R9) the first time: what touching an expression does
     const tip = editBand.querySelector('.hedit-tip');
     if (tip) { tip.hidden = store.get('qalc.hedittip', false) === true; store.set('qalc.hedittip', true); }
@@ -85,7 +85,7 @@
     refreshSteps();
     // (1.16.0: in sight once the band is up and the field has grown, fix/hist-edit-scroll)
     revealHistLine(h);
-    $('#status').textContent = tr('Editing a line of the history: = puts the new result in its place', '履歴の行を直しています。= で、その行を新しい式と答えに置き換えます');
+    $('#status').textContent = tr('t.editing-a-line-of-the.ebe6cd', 'Editing a line of the history: = puts the new result in its place', '履歴の行を直しています。= で、その行を新しい式と答えに置き換えます');
     focusExpr();
   }
   function markEditing() { for (const it of histEl.querySelectorAll('.h-item')) it.classList.toggle('editing', !!histEdit && it._h === histEdit.h); syncLiveRow(); }
@@ -109,7 +109,7 @@
     const r0 = it.getBoundingClientRect(), b0 = histEl.getBoundingClientRect(), seen = r0.bottom > b0.top && r0.top < b0.bottom;
     // (E2) the expression is a box to type in, the same one while the line is edited (histEdit.cell), joined to the field
     const cell = histEdit.cell || (histEdit.cell = liveCell());
-    cell.setAttribute('aria-label', trf('Expression of #{0} (editing)', '#{0} の式（直しています）', H.n));
+    cell.setAttribute('aria-label', trf('t.expression-of-editing.1cb224', 'Expression of #{0} (editing)', '#{0} の式（直しています）', H.n));
     let box = it.querySelector(':scope > .h-live');
     if (!box || box._h !== H) {
       if (box) box.remove();
@@ -120,7 +120,7 @@
       if (liveCellOn && document.activeElement !== cell) { try { cell.focus({ preventScroll: true }); } catch (e) { cell.focus(); } }
     }
     it.classList.add('live');
-    box.querySelector('.h-live-t').textContent = trf('Editing #{0}', '#{0} 直しています', H.n);
+    box.querySelector('.h-live-t').textContent = trf('t.editing.18f139', 'Editing #{0}', '#{0} 直しています', H.n);
     const v = exprEl.value;
     // (K1) the tip of the first time, once the line is changed: the room for the line
     const tip = editBand.querySelector('.hedit-tip');
@@ -151,7 +151,7 @@
       holder.append(ans);
       fitMatrices(holder);
     }
-    box.querySelector('.h-live-old').textContent = tr('Before: ', '元：') + prettyExpr(toDisplay(H.expr)) + ' ' + displayResult(H);
+    box.querySelector('.h-live-old').textContent = tr('t.before.1fec3f', 'Before: ', '元：') + prettyExpr(toDisplay(H.expr)) + ' ' + displayResult(H);
     if (liveCellOn) revealCaret();
     else if (seen) revealHistLine(H, 400);
   }
@@ -284,7 +284,7 @@
     markEditing();
     refreshSteps();
     if (!asNew) { exprEl.value = keep || ''; exprChanged(); }
-    $('#status').textContent = asNew ? tr('= adds a new line', '= で新しい行になります') : tr('Editing stopped, nothing changed', '直すのをやめました（何も変わりません）');
+    $('#status').textContent = asNew ? tr('t.adds-a-new-line.1b7cc0', '= adds a new line', '= で新しい行になります') : tr('t.editing-stopped-nothing.a325e6', 'Editing stopped, nothing changed', '直すのをやめました（何も変わりません）');
     return true;
   }
   // the names an expression defines ("x = 5", "x := 5", "f(x) := x^2") and whether it uses a name or ans
@@ -301,7 +301,7 @@
   function ansGone(expr, i) {
     for (const d of ansUses(expr)) {
       const a = ansOf(history[i], i, d);
-      if (a && a.gone !== undefined) return trf('#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', a.gone);
+      if (a && a.gone !== undefined) return trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', a.gone);
     }
     return null;
   }
@@ -335,7 +335,7 @@
     if (r.ok && r.result && !r.timeout) await withNotes(r, expr);
     if (!r.ok || r.timeout || !r.result) {
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
-      return { error: r.timeout ? tr('The time limit was reached', '制限時間を過ぎました') : localMessage(err ? err.text : r.error) || tr('Check the expression', '式を確認してください') };
+      return { error: r.timeout ? tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') : localMessage(err ? err.text : r.error) || tr('t.check-the-expression.aaff70', 'Check the expression', '式を確認してください') };
     }
     const und = undoneMessage(r.result, r.messages, withAns(expr, i));
     if (und) return { error: und }; // (1.16.0, H8, F1, G)
@@ -454,8 +454,8 @@
     const deps = editDependents(i, new Set(names));
     let done = 0;
     if (deps.length) {
-      const a = await sheet(trf('{0} lines below go on from this line (its ans, #{1} or its variable). Work them out again too?', '下の {0} 行は、この行の答え（ans や #{1}）や変数を使っています。計算し直しますか？', deps.length, h.n),
-        [['all', trf('Also the {0} lines below', '下の {0} 行も計算し直す', deps.length)], ['one', tr('Only this line', 'この行だけ')]]);
+      const a = await sheet(trf('t.lines-below-go-on-from-this.05ae9e', '{0} lines below go on from this line (its ans, #{1} or its variable). Work them out again too?', '下の {0} 行は、この行の答え（ans や #{1}）や変数を使っています。計算し直しますか？', deps.length, h.n),
+        [['all', trf('t.also-the-lines-below.daf227', 'Also the {0} lines below', '下の {0} 行も計算し直す', deps.length)], ['one', tr('t.only-this-line.79b152', 'Only this line', 'この行だけ')]]);
       if (a === null) {
         // (1.16.0, the review of 11-24, R4) Cancel: nothing changes, as before "=", and the line is being edited again with the new
         // expression in the field (until then the line stayed edited, its variable changed, and the lines below were not
@@ -467,7 +467,7 @@
         histEdit = { h, keep: keepField };
         startHistEdit(h);
         exprEl.value = toDisplay(s.expr); exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length); exprChanged();
-        toast(tr('Nothing changed: still editing the line', '何も変えていません（直している途中に戻しました）'), 2500);
+        toast(tr('t.nothing-changed-still.47ff6e', 'Nothing changed: still editing the line', '何も変えていません（直している途中に戻しました）'), 2500);
         return;
       }
       if (a === 'one') {
@@ -476,7 +476,7 @@
           const d = history[j];
           if (!d) continue;
           if (!before.has(d)) before.set(d, snapEntry(d));
-          d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
+          d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
         }
         saveHistory();
         redrawEntries(new Set(before.keys()));
@@ -497,12 +497,12 @@
           if (from !== null && from !== undefined) {
             // (the line that could not be worked out first is named, also through a line in between: #5 = ans of #4 = #3 × 2)
             const root = failNo.get(from) || from;
-            d.msgs = (d.msgs || []).filter((m) => !m.stale && !m.notAgain).concat([{ type: 'error', text: trf('Not worked out again (#{0} could not be worked out again)', '計算し直せませんでした（#{0} が計算し直せないため）', root), notAgain: true }]);
+            d.msgs = (d.msgs || []).filter((m) => !m.stale && !m.notAgain).concat([{ type: 'error', text: trf('t.not-worked-out-again-could.933a0b', 'Not worked out again (#{0} could not be worked out again)', '計算し直せませんでした（#{0} が計算し直せないため）', root), notAgain: true }]);
             failIdx.add(j); failNo.set(d.n, root); if (dn0) failNames.set(dn0, d.n);
             continue;
           }
           const n = await recalcLine(j, d.expr);
-          if (n.error) { d.msgs = [{ type: 'error', text: trf('Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failIdx.add(j); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
+          if (n.error) { d.msgs = [{ type: 'error', text: trf('t.not-worked-out-again.638fc4', 'Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failIdx.add(j); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
           const dn = defName(d.expr); if (dn) touched.add(dn);
           putEntry(d, Object.assign(n, { edited: clock.now() }));
           done++;
@@ -517,13 +517,13 @@
     announce(h);
     refreshSteps(); // (the next steps under the newest answer again, when it was the line edited)
     revealHistLine(h); // (again with the toast up: the line not under it)
-    toast(done ? trf('Edited, and {0} lines below worked out again', '直しました（下の {0} 行も計算し直しました）', done) : tr('Edited', '直しました'), 7000,
-      [tr('Undo', '元に戻す'), async () => {
+    toast(done ? trf('t.edited-and-lines-below.0a5f50', 'Edited, and {0} lines below worked out again', '直しました（下の {0} 行も計算し直しました）', done) : tr('t.edited.978e8c', 'Edited', '直しました'), 7000,
+      [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
         for (const [x, snap] of before) if (history.indexOf(x) >= 0) putEntry(x, snap);
         saveHistory();
         redrawEntries(new Set(before.keys()));
         await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched);
-        toast(tr('Back as it was', '元に戻しました'), 1800);
+        toast(tr('t.back-as-it-was.ffdeb5', 'Back as it was', '元に戻しました'), 1800);
       }]);
   }
   // a button that does not take the focus (and with it the caret) away from the expression field
@@ -546,7 +546,7 @@
       for (const [key, label, cls] of actions) {
         sh.append(el('button', { class: cls || '', text: label, onclick: () => closeSheet(key) }));
       }
-      sh.append(el('button', { text: tr('Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
+      sh.append(el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
       sheetResolve = resolve;
       $('#scrim').classList.add('show', 'over-panels');
       sh.classList.add('open');
@@ -571,33 +571,33 @@
   // in the settings, and exporting and clearing the history are in the history's own menu (the
   // clock at the top right; see MOVED for the note shown once to those who knew the old menu).
   const MENU = [
-    ['examples', '💡', tr('Examples and tips', '使い方と例')],
-    ['tools', '🧰', tr('Tools', '道具')],
-    ['plot', '📈', tr('Graph', 'グラフ')],
-    ['lists', '📚', tr('Lists: functions, units, constants', '一覧（関数・単位・定数）')],
-    ['learn', '📖', tr('Learn: the math of each calculation', '学ぶ（計算の数学）')], // (1.18.0, ⑥; the owner's choice of 11-30)
+    ['examples', '💡', tr('t.examples-and-tips.8ac652', 'Examples and tips', '使い方と例')],
+    ['tools', '🧰', tr('t.tools.4fa8cc', 'Tools', '道具')],
+    ['plot', '📈', tr('t.graph.9a7405', 'Graph', 'グラフ')],
+    ['lists', '📚', tr('t.lists-functions-units.2976b6', 'Lists: functions, units, constants', '一覧（関数・単位・定数）')],
+    ['learn', '📖', tr('t.learn-the-math-of-each.acd350', 'Learn: the math of each calculation', '学ぶ（計算の数学）')], // (1.18.0, ⑥; the owner's choice of 11-30)
     null,
     ['pro', '⭐', 'QCalc Pro', { when: proOffered }],
-    ['settings', '⚙', tr('Settings', '設定')],
+    ['settings', '⚙', tr('t.settings.c7f73b', 'Settings', '設定')],
     ['language', '🌐', LANG_TITLE],
-    ['about', 'ⓘ', tr('About this app', 'このアプリについて')]
+    ['about', 'ⓘ', tr('t.about-this-app.f7f9e1', 'About this app', 'このアプリについて')]
   ];
   // Shown once at the top of the menu to those who used an earlier version: where the moved items are now.
   const MOVED = () => [
-    tr('Shapes and tanks → Tools', '図形・容器の液量 → 道具'),
-    tr('Functions, units, constants and your own definitions → Lists', '関数・単位・定数・自分の定義 → 一覧'),
-    tr('Updating the exchange rates → Settings', '為替レートの更新 → 設定'),
-    tr('Exporting and clearing the history → 🕘 at the top right', '履歴の書き出し・消去 → 右上の 🕘')
+    tr('t.shapes-and-tanks-tools.e445e5', 'Shapes and tanks → Tools', '図形・容器の液量 → 道具'),
+    tr('t.functions-units-constants.d87389', 'Functions, units, constants and your own definitions → Lists', '関数・単位・定数・自分の定義 → 一覧'),
+    tr('t.updating-the-exchange-rates.7e0736', 'Updating the exchange rates → Settings', '為替レートの更新 → 設定'),
+    tr('t.exporting-and-clearing-the.5f2ce8', 'Exporting and clearing the history → 🕘 at the top right', '履歴の書き出し・消去 → 右上の 🕘')
   ];
   function buildDrawer() {
     const d = $('#drawer');
     d.append(el('div', { class: 'head' }, el('div', { class: 'name', text: 'QCalc' }),
-      el('div', { class: 'sub', id: 'drawer-sub', text: tr('Calculation engine libqalculate', '計算エンジン libqalculate') })));
+      el('div', { class: 'sub', id: 'drawer-sub', text: tr('t.calculation-engine.75d462', 'Calculation engine libqalculate', '計算エンジン libqalculate') })));
     if (usedBefore && !store.get('qalc.moved112', false)) {
       const note = el('div', { class: 'moved-note', role: 'note' },
-        el('div', { class: 'moved-t', text: tr('The menu is shorter now. Moved:', 'メニューを整理しました。移った項目：') }),
+        el('div', { class: 'moved-t', text: tr('t.the-menu-is-shorter-now.628cbd', 'The menu is shorter now. Moved:', 'メニューを整理しました。移った項目：') }),
         el('ul', {}, ...MOVED().map((t) => el('li', { text: t }))),
-        el('button', { class: 'btn moved-ok', text: tr('OK', 'わかった'), onclick: () => { note.remove(); store.set('qalc.moved112', true); } }));
+        el('button', { class: 'btn moved-ok', text: tr('t.ok.9ce3bd', 'OK', 'わかった'), onclick: () => { note.remove(); store.set('qalc.moved112', true); } }));
       d.append(note);
     }
     for (const m of MENU) {
@@ -628,12 +628,12 @@
   // the history's own menu (1.12.0; until 1.11.0 exporting and clearing were in the main menu)
   async function historyActions() {
     // ((2.1.0, feature/data-guide, B-10 J6-04: ChatGPT's sixth review of 12-14) what a CSV file is for, by its two rows
-    const k = await sheet(tr('History', '履歴') + '\n' + tr('A CSV file is for a spreadsheet, and holds the history only. To carry everything over (the notes, the variables, the settings): Settings → Export data… (a JSON file).', 'CSV ファイルは表計算ソフトで使うためのもので、履歴だけです。計算メモ・変数・設定も引き継ぐには：設定 →「データを書き出す…」（JSON ファイル）。'), [
-      ['h-search', tr('Search the history', '履歴を検索')],
-      ['h-select', tr('Select lines: sum, average, copy', '行を選んで合計・平均・コピー')],
-      ['export', tr('Export the history (CSV file)', '履歴を書き出す（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
-      ['import', tr('Read a history file (CSV file)', '履歴を読み込む（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
-      ['clear', tr('Clear the whole history', '履歴をすべて消去')]], true); // ((J6-04) the title read whole: not cut after 4 lines
+    const k = await sheet(tr('t.history.90ccd6', 'History', '履歴') + '\n' + tr('t.a-csv-file-is-for-a.d74c2c', 'A CSV file is for a spreadsheet, and holds the history only. To carry everything over (the notes, the variables, the settings): Settings → Export data… (a JSON file).', 'CSV ファイルは表計算ソフトで使うためのもので、履歴だけです。計算メモ・変数・設定も引き継ぐには：設定 →「データを書き出す…」（JSON ファイル）。'), [
+      ['h-search', tr('t.search-the-history.7d2510', 'Search the history', '履歴を検索')],
+      ['h-select', tr('t.select-lines-sum-average.f08ccb', 'Select lines: sum, average, copy', '行を選んで合計・平均・コピー')],
+      ['export', tr('t.export-the-history-csv-file.b16525', 'Export the history (CSV file)', '履歴を書き出す（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
+      ['import', tr('t.read-a-history-file-csv-file.c77774', 'Read a history file (CSV file)', '履歴を読み込む（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
+      ['clear', tr('t.clear-the-whole-history.88e639', 'Clear the whole history', '履歴をすべて消去')]], true); // ((J6-04) the title read whole: not cut after 4 lines
     if (k === 'h-search') openHistSearch();
     else if (k === 'h-select') openHistSelect();
     else if (k) menuAction(k);
@@ -660,7 +660,7 @@
     else if (k === 'history') historyActions();
     else if (k === 'clear') {
       if (!history.length) { emptyHistoryToast(); return; }
-      if (!(await confirmSheet(tr('Clear the whole history?', '計算履歴をすべて消去しますか？'), tr('Clear', '消去する')))) return;
+      if (!(await confirmSheet(tr('t.clear-the-whole-history.cbf7a2', 'Clear the whole history?', '計算履歴をすべて消去しますか？'), tr('t.clear.719ea3', 'Clear', '消去する')))) return;
       if (histEdit) endHistEdit(true); // (1.16.0, R7: as for a deleted line)
       clearAllHistory();
     }
@@ -675,8 +675,8 @@
   // "The history is empty" (clear again, export): while the Undo of a clear is offered, it stays offered for the rest of its time
   function emptyHistoryToast() {
     const left = clearUndo ? clearUndo.until - clock.now() : 0;
-    if (left > 300) toast(tr('The history is empty (Undo brings back the lines just cleared)', '履歴はありません（「元に戻す」で消去した行を戻せます）'), left, [tr('Undo', '元に戻す'), clearUndo.undo]);
-    else toast(tr('The history is empty', '履歴はありません'), 1400);
+    if (left > 300) toast(tr('t.the-history-is-empty-undo.f740a7', 'The history is empty (Undo brings back the lines just cleared)', '履歴はありません（「元に戻す」で消去した行を戻せます）'), left, [tr('t.undo.39fc72', 'Undo', '元に戻す'), clearUndo.undo]);
+    else toast(tr('t.the-history-is-empty.367eb8', 'The history is empty', '履歴はありません'), 1400);
   }
   function clearAllHistory() {
     const old = history, oldNo = histNo;
@@ -712,7 +712,7 @@
       histEl.scrollTop = histEl.scrollHeight;
     };
     clearUndo = { until: clock.now() + 6000, undo };
-    toast(tr('History cleared', '履歴を消去しました'), 6000, [tr('Undo', '元に戻す'), undo]);
+    toast(tr('t.history-cleared.5a2d82', 'History cleared', '履歴を消去しました'), 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), undo]);
   }
   // "#12" outside the history (the field, its Undo, the drafts of the forms): to the new number of that line, or "#?"
   function remapRefsOutside(map) {
@@ -734,7 +734,7 @@
     if (!p) {
       const body = el('div', { class: 'panel-body' });
       const bar = el('div', { class: 'panel-bar' },
-        el('button', { class: 'icon-btn', 'aria-label': tr('Back', '戻る'), onclick: () => closePanel(), html: '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' }),
+        el('button', { class: 'icon-btn', 'aria-label': tr('t.back.b52b36', 'Back', '戻る'), onclick: () => closePanel(), html: '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' }),
         el('div', { class: 'ptitle', text: title }));
       p = { node: el('section', { class: 'panel' }, bar, body), body, bar };
       document.body.append(p.node);
@@ -745,7 +745,7 @@
       // ((1.18.0, ⑥) a tool: its card of "The math of this calculation" first, and "How to use" on it opens this section)
       if (HELP[id] !== undefined) {
         const tool = !!(p.card || SECTION_CARD[p.help ? p.help() : HELP[id]]);
-        const label = tool ? tr('The math of this, and how to use it', 'この計算の数学と使い方') : tr('How to use this (opens the user manual)', '使い方（説明書を開く）');
+        const label = tool ? tr('t.the-math-of-this-and-how-to.a8a97e', 'The math of this, and how to use it', 'この計算の数学と使い方') : tr('t.how-to-use-this-opens-the.9a44be', 'How to use this (opens the user manual)', '使い方（説明書を開く）');
         bar.append(el('button', { class: 'icon-btn help-btn', 'aria-label': label, title: label, text: '?', onclick: () => {
           const sec = p.help ? p.help() : HELP[id], card = (p.card && p.card()) || SECTION_CARD[sec];
           if (card && openCard(card, sec)) return;
@@ -802,7 +802,7 @@
           pin._t = first + '\u0000' + val + dir;
           pin.textContent = '';
           pin.append(el('span', { class: 'pin-name', text: first }), el('span', { class: 'pin-val', text: val }), el('span', { class: 'pin-dir', 'aria-hidden': 'true', text: dir }));
-          pin.setAttribute('aria-label', trf('{0} {1}: go to the result', '{0} {1}：結果へ移動', first, val));
+          pin.setAttribute('aria-label', trf('t.go-to-the-result.cc94ca', '{0} {1}: go to the result', '{0} {1}：結果へ移動', first, val));
         }
         target = row;
       }

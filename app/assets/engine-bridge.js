@@ -6,7 +6,7 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
   function post(id, msg) {
     if (window.QalcNative) window.QalcNative.send(msg);
     else if (window.QalcDev) window.QalcDev.send(msg);
-    else setTimeout(() => receive({ id, ok: false, error: tr('Cannot connect to the calculation engine', '計算エンジンに接続できません') }), 0);
+    else setTimeout(() => receive({ id, ok: false, error: tr('t.cannot-connect-to-the.676f0d', 'Cannot connect to the calculation engine', '計算エンジンに接続できません') }), 0);
   }
   function release(id) {
     const request = pending.get(id);
@@ -19,7 +19,7 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
     return new Promise((resolve) => {
       const id = seq++;
       // Last resort if neither the app nor the engine responds.
-      const timer = setTimeout(() => receive({ id, ok: false, code: 'timeout', error: tr('No reply from the calculation engine', '計算エンジンから応答がありません') }), ms);
+      const timer = setTimeout(() => receive({ id, ok: false, code: 'timeout', error: tr('t.no-reply-from-the.26a3f5', 'No reply from the calculation engine', '計算エンジンから応答がありません') }), ms);
       pending.set(id, {resolve, timer});
       try {
         dispatch(id);
@@ -40,7 +40,7 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
     return request(300000, id => {
       if (window.QalcNative) window.QalcNative.updateRates(id);
       else if (window.QalcDev) window.QalcDev.updateRates(id);
-      else receive({ id, ok: false, error: tr('Cannot update the exchange rates', '為替レートを更新できません') });
+      else receive({ id, ok: false, error: tr('t.cannot-update-the-exchange.c28a6b', 'Cannot update the exchange rates', '為替レートを更新できません') });
     });
   }
   // whether the app may update the exchange rates by itself now (1.12.1): the app's Java says no while
@@ -61,7 +61,7 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
     if (r && typeof r === 'object') { receive(r); return; }
     // unreadable response: fail the oldest waiting request so the screen does not hang
     const first = pending.keys().next();
-    if (!first.done) receive({ id: first.value, ok: false, error: tr('Could not read the reply of the calculation engine', '計算エンジンの応答を読み取れませんでした') });
+    if (!first.done) receive({ id: first.value, ok: false, error: tr('t.could-not-read-the-reply-of.7db00b', 'Could not read the reply of the calculation engine', '計算エンジンの応答を読み取れませんでした') });
   }
   // event lines from the engine, for example the exact text of a new "ans"
   let onEvent = null;

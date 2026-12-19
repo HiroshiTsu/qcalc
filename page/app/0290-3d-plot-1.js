@@ -11,10 +11,10 @@
   // the set views (feature/3d-view): the first one (slanted), from the front (from −y: x to the right, z up),
   // from above (x to the right, y up) and from the side (from +x: y to the right, z up)
   const VIEWS3D = () => [
-    ['slant', tr('Slanted (first view)', '斜め（最初の向き）'), rotAzEl(VIEW3D.az, VIEW3D.el)],
-    ['front', tr('From the front', '正面'), rotAzEl(0, 0)],
-    ['top', tr('From above', '上'), rotAzEl(0, Math.PI / 2)],
-    ['side', tr('From the side', '横'), rotAzEl(-Math.PI / 2, 0)]
+    ['slant', tr('t.slanted-first-view.d54271', 'Slanted (first view)', '斜め（最初の向き）'), rotAzEl(VIEW3D.az, VIEW3D.el)],
+    ['front', tr('t.from-the-front.8d1f7e', 'From the front', '正面'), rotAzEl(0, 0)],
+    ['top', tr('t.from-above.8d30e7', 'From above', '上'), rotAzEl(0, Math.PI / 2)],
+    ['side', tr('t.from-the-side.a6a95a', 'From the side', '横'), rotAzEl(-Math.PI / 2, 0)]
   ];
   // the first view: the slanted one, its size and no shift
   function resetView3d() { Object.assign(Q3, VIEW3D); Q3.rot = rotAzEl(VIEW3D.az, VIEW3D.el); Q3.pan = [0, 0]; Q3.viewAnim = null; }
@@ -71,27 +71,27 @@
   }
   const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   function build3d() {
-    const ta = el('textarea', { rows: 2, placeholder: tr('Functions (one per line, up to 4, variables x and y)', '関数（1行に1つ、最大4つ。変数は x と y）'), spellcheck: 'false', autocapitalize: 'off' });
+    const ta = el('textarea', { rows: 2, placeholder: tr('t.functions-one-per-line-up-to.9dabf7', 'Functions (one per line, up to 4, variables x and y)', '関数（1行に1つ、最大4つ。変数は x と y）'), spellcheck: 'false', autocapitalize: 'off' });
     ta.value = store.get('qalc.plot3d.exprs', 'sin(x) cos(y)');
     const input = (key, def) => el('input', { value: store.get(key, def), inputmode: 'text', autocapitalize: 'off' });
     const xmin = input('qalc.plot3d.xmin', '-5'), xmax = input('qalc.plot3d.xmax', '5');
     const ymin = input('qalc.plot3d.ymin', '-5'), ymax = input('qalc.plot3d.ymax', '5');
-    const res = el('select', { 'aria-label': tr('Grid', '細かさ') },
-      el('option', { value: '25', text: tr('Coarse (25×25)', '粗い（25×25）') }), el('option', { value: '41', text: tr('Normal (41×41)', '標準（41×41）') }), el('option', { value: '61', text: tr('Fine (61×61)', '細かい（61×61）') }));
+    const res = el('select', { 'aria-label': tr('t.grid.701c48', 'Grid', '細かさ') },
+      el('option', { value: '25', text: tr('t.coarse-25-25.036f22', 'Coarse (25×25)', '粗い（25×25）') }), el('option', { value: '41', text: tr('t.normal-41-41.9cb61b', 'Normal (41×41)', '標準（41×41）') }), el('option', { value: '61', text: tr('t.fine-61-61.ab94f5', 'Fine (61×61)', '細かい（61×61）') }));
     res.value = String(store.get('qalc.plot3d.res', '41'));
     if (!res.value) res.value = '41';
-    const go = el('button', { class: 'btn primary', text: tr('Draw', '描画') });
-    const canvas = el('canvas', { role: 'img', 'aria-label': tr('3D graph', '3D グラフ') });
+    const go = el('button', { class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描画') });
+    const canvas = el('canvas', { role: 'img', 'aria-label': tr('t.3d-graph.ed15f4', '3D graph', '3D グラフ') });
     const tip = el('div', { class: 'plot-tip', 'aria-live': 'polite' });
     const ctl = el('div', { class: 'plot-ctl' },
-      el('button', { text: '+', 'aria-label': tr('Zoom in', '拡大'), onclick: () => zoom3d(1.25) }),
-      el('button', { text: '−', 'aria-label': tr('Zoom out', '縮小'), onclick: () => zoom3d(0.8) }),
-      el('button', { text: '⟲', 'aria-label': tr('Reset the view', '向きと大きさを戻す'), onclick: () => { resetView3d(); closeViewMenu3d(); clearMark3d(); draw3d(); } }),
+      el('button', { text: '+', 'aria-label': tr('t.zoom-in.4fc05f', 'Zoom in', '拡大'), onclick: () => zoom3d(1.25) }),
+      el('button', { text: '−', 'aria-label': tr('t.zoom-out.a4ae4b', 'Zoom out', '縮小'), onclick: () => zoom3d(0.8) }),
+      el('button', { text: '⟲', 'aria-label': tr('t.reset-the-view.242cb3', 'Reset the view', '向きと大きさを戻す'), onclick: () => { resetView3d(); closeViewMenu3d(); clearMark3d(); draw3d(); } }),
       // (feature/3d-view) the set views: from the front, from above, from the side, or the first one
-      Q3.viewBtn = el('button', { class: 'views', 'aria-label': tr('Set views (front, top, side)', '決まった向き（正面・上・横）'), 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: () => toggleViewMenu3d(), html: VIEW_ICON }),
-      Q3.eqBtn = el('button', { class: 'eq', text: '1:1', 'aria-label': tr('The same scale on the x, y and z axes', 'x・y・z の目盛りの間隔をそろえる'), onclick: () => { setEqual3d(!Q3.equalNow); clearMark3d(); draw3d(); } }),
+      Q3.viewBtn = el('button', { class: 'views', 'aria-label': tr('t.set-views-front-top-side.017afa', 'Set views (front, top, side)', '決まった向き（正面・上・横）'), 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: () => toggleViewMenu3d(), html: VIEW_ICON }),
+      Q3.eqBtn = el('button', { class: 'eq', text: '1:1', 'aria-label': tr('t.the-same-scale-on-the-x-y.984557', 'The same scale on the x, y and z axes', 'x・y・z の目盛りの間隔をそろえる'), onclick: () => { setEqual3d(!Q3.equalNow); clearMark3d(); draw3d(); } }),
       // 1.12.0 (D4): a picture or a moving picture of the graph to the share sheet
-      el('button', { class: 'share-g', text: '↗', 'aria-label': tr('Share the graph', 'グラフを共有'), onclick: () => shareGraph3d() }));
+      el('button', { class: 'share-g', text: '↗', 'aria-label': tr('t.share-the-graph.13c8af', 'Share the graph', 'グラフを共有'), onclick: () => shareGraph3d() }));
     // (the choice made with 1:1 for the functions it was made for; a value saved before 1.9.3 for all
     // graphs, true or false, counts as no choice)
     const eq = store.get('qalc.plot3d.equal', 'auto');
@@ -106,15 +106,15 @@
     const msg = el('div', { class: 'form-hint' });
     // 1.12.0 (B2): for a solid of revolution, how far it is turned (0–360°; 180° is the solid cut in
     // half along its axis) and ▶ to watch it turn again
-    const angle = el('input', { type: 'range', min: '0', max: '360', step: '5', value: '360', 'aria-label': tr('Angle turned (degrees)', '回した角度（度）') });
+    const angle = el('input', { type: 'range', min: '0', max: '360', step: '5', value: '360', 'aria-label': tr('t.angle-turned-degrees.768116', 'Angle turned (degrees)', '回した角度（度）') });
     const angleVal = el('span', { class: 'rev-angle-v', text: '360°' });
-    const play = tapButton({ class: 'btn', 'aria-label': tr('Turn it again from 0°', '0° からもう一度回す'), text: '▶' }, () => { if (Q3.revInfo) startGrow(Q3.revInfo, true); });
-    const half = tapButton({ class: 'btn', text: tr('Cut in half', '半分に切る') }, () => setAngle3d(180));
+    const play = tapButton({ class: 'btn', 'aria-label': tr('t.turn-it-again-from-0.6a9cc3', 'Turn it again from 0°', '0° からもう一度回す'), text: '▶' }, () => { if (Q3.revInfo) startGrow(Q3.revInfo, true); });
+    const half = tapButton({ class: 'btn', text: tr('t.cut-in-half.04f38e', 'Cut in half', '半分に切る') }, () => setAngle3d(180));
     angle.addEventListener('input', () => setAngle3d(Number(angle.value)));
-    const angleRow = el('div', { class: 'plot-range rev-angle', hidden: true }, el('span', { text: tr('Angle', '角度') }), angle, angleVal, play, half);
+    const angleRow = el('div', { class: 'plot-range rev-angle', hidden: true }, el('span', { text: tr('t.angle.1fd704', 'Angle', '角度') }), angle, angleVal, play, half);
     // 1.12.0 (BG20): a solid made in the 2D graph ("⟳ 3D", "View in 3D"): its volume, large, and the way back
     const backVol = el('div', { class: 'rev3d-vol', 'aria-live': 'polite' });
-    const backBtn = tapButton({ class: 'btn rev3d-back-btn', text: tr('← Back to 2D', '← 2D に戻る') }, () => {
+    const backBtn = tapButton({ class: 'btn rev3d-back-btn', text: tr('t.back-to-2d.235aa5', '← Back to 2D', '← 2D に戻る') }, () => {
       // (D6: a solid of "Shapes": back to the tool)
       if (Q3.from2d && Q3.from2d.onBack) { Q3.from2d.onBack(); return; }
       if (!P.setMode) return;
@@ -126,23 +126,23 @@
     // (feature/ratings) the free trial of 3D: said above the graph while it lasts
     const tryRow = el('div', { class: 'try3d-row', role: 'note', hidden: !TRY3D.on },
       el('span', { class: 'try3d-i', 'aria-hidden': 'true', text: '🎁' }),
-      el('span', { text: tr('A free trial of 3D, once only. It ends when you close the 3D view (GIF and STL stay QCalc Pro).', '1 回だけの無料のお試しです。3D を閉じると終わります（GIF・STL は QCalc Pro）') }));
+      el('span', { text: tr('t.a-free-trial-of-3d-once-only.d4d198', 'A free trial of 3D, once only. It ends when you close the 3D view (GIF and STL stay QCalc Pro).', '1 回だけの無料のお試しです。3D を閉じると終わります（GIF・STL は QCalc Pro）') }));
     // 1.12.0 (D6): the height of the liquid of a tank of "Shapes" (also for the keyboard and a screen reader;
     // the level can be dragged in the graph too)
-    const levelRange = el('input', { type: 'range', min: '0', max: '100', step: '1', value: '0', 'aria-label': tr('Height of the liquid', '液面の高さ') });
+    const levelRange = el('input', { type: 'range', min: '0', max: '100', step: '1', value: '0', 'aria-label': tr('t.height-of-the-liquid.c82f16', 'Height of the liquid', '液面の高さ') });
     const levelVal = el('span', { class: 'rev-angle-v' });
     levelRange.addEventListener('input', () => { const T = Q3.model && Q3.model.tank; if (T) setLevel3d(Number(levelRange.value) * levelStep(T), false); });
     levelRange.addEventListener('change', () => { const T = Q3.model && Q3.model.tank; if (T) setLevel3d(Number(levelRange.value) * levelStep(T), true); });
-    const levelRow = el('div', { class: 'plot-range rev-angle tank-level', hidden: true }, el('span', { text: tr('Level', '液面') }), levelRange, levelVal);
+    const levelRow = el('div', { class: 'plot-range rev-angle tank-level', hidden: true }, el('span', { text: tr('t.level.7c7f5d', 'Level', '液面') }), levelRange, levelVal);
     // ((2.0.0, item 29) a model of the CAD tool cut across x, y or z: on or off (a switch drawn as "See-through"), the axis, where (a slider,
     // also for the keyboard and a screen reader) and the area of the cut; the model cuts and measures (Md.cut, cad.js)
     const secCut = () => Q3.model && Q3.model.cut;
-    const secBtn = tapButton({ class: 'btn cut-btn', 'aria-pressed': 'false', text: tr('Section', '断面') }, () => { const C = secCut(); if (!C) return; C.set({ on: !C.on }); syncSecRow(); requestDraw3d(); });
-    const secAxes = el('div', { class: 'cut-axes', role: 'radiogroup', 'aria-label': tr('Cut across', '切る向き') });
+    const secBtn = tapButton({ class: 'btn cut-btn', 'aria-pressed': 'false', text: tr('t.section.f2c6b5', 'Section', '断面') }, () => { const C = secCut(); if (!C) return; C.set({ on: !C.on }); syncSecRow(); requestDraw3d(); });
+    const secAxes = el('div', { class: 'cut-axes', role: 'radiogroup', 'aria-label': tr('t.cut-across.e9ac64', 'Cut across', '切る向き') });
     ['x', 'y', 'z'].forEach((a, i) => secAxes.append(tapButton({ class: 'chip cut-ax', role: 'radio', 'aria-checked': 'false', 'data-ax': String(i), text: a }, () => { const C = secCut(); if (!C) return; C.set({ axis: i, on: true }); syncSecRow(); requestDraw3d(); })));
-    const secRange = el('input', { type: 'range', min: '0', max: '1000', step: '1', value: '500', 'aria-label': tr('Where the cut is', '切る位置') });
+    const secRange = el('input', { type: 'range', min: '0', max: '1000', step: '1', value: '500', 'aria-label': tr('t.where-the-cut-is.c614cd', 'Where the cut is', '切る位置') });
     const secVal = el('span', { class: 'rev-angle-v cut-v' });
-    const secFlip = tapButton({ class: 'chip cut-flip', 'aria-label': tr('Keep the other side', '反対側を残す'), text: '⇄' }, () => { const C = secCut(); if (!C) return; C.set({ side: -C.side, on: true }); syncSecRow(); requestDraw3d(); });
+    const secFlip = tapButton({ class: 'chip cut-flip', 'aria-label': tr('t.keep-the-other-side.db89e1', 'Keep the other side', '反対側を残す'), text: '⇄' }, () => { const C = secCut(); if (!C) return; C.set({ side: -C.side, on: true }); syncSecRow(); requestDraw3d(); });
     const secOut = el('div', { class: 'cut-out', 'aria-live': 'polite' });
     secRange.addEventListener('input', () => { const C = secCut(); if (!C) return; C.set({ f: Number(secRange.value) / 1000, on: true }); syncSecRow(); requestDraw3d(); });
     const secRow = el('div', { class: 'plot-range rev-angle cut-row', hidden: true }, secBtn, secAxes, secFlip, el('div', { class: 'cut-slide' }, secRange, secVal), secOut);
@@ -156,12 +156,12 @@
     const sv = store.get('qalc.plot3d.see', null);
     Q3.see = { on: !!(sv && sv.on === true), a: sv && sv.a >= 0.1 && sv.a <= 0.9 ? sv.a : 0.35, box: !(sv && sv.box === false), off: sv && sv.off && typeof sv.off === 'object' ? sv.off : {} };
     const saveSee = () => store.set('qalc.plot3d.see', Q3.see);
-    const seeBtn = tapButton({ class: 'btn see-btn', 'aria-pressed': 'false', text: tr('See-through', '透明') }, () => { if (!gl3dReady()) return; Q3.see.on = !Q3.see.on; if (Q3.see.on) seeSomething(); saveSee(); syncSeeRow(); draw3d(); });
-    const seeRange = el('input', { type: 'range', min: '10', max: '90', step: '5', 'aria-label': tr('How opaque (%)', '濃さ（%）') });
+    const seeBtn = tapButton({ class: 'btn see-btn', 'aria-pressed': 'false', text: tr('t.see-through.a09334', 'See-through', '透明') }, () => { if (!gl3dReady()) return; Q3.see.on = !Q3.see.on; if (Q3.see.on) seeSomething(); saveSee(); syncSeeRow(); draw3d(); });
+    const seeRange = el('input', { type: 'range', min: '10', max: '90', step: '5', 'aria-label': tr('t.how-opaque.e71c63', 'How opaque (%)', '濃さ（%）') });
     const seeVal = el('span', { class: 'rev-angle-v' });
     // (1.16.2, A3) the slider's words on the screen too (its value is how opaque, not how see-through: "See-through 75%"
     // read as 75 % see-through); the same words as its name, which screen readers read
-    const seeLbl = el('span', { class: 'see-lbl', text: tr('How opaque', '濃さ'), 'aria-hidden': 'true' });
+    const seeLbl = el('span', { class: 'see-lbl', text: tr('t.how-opaque.d7b23e', 'How opaque', '濃さ'), 'aria-hidden': 'true' });
     // (the slider can be moved while the see-through is off, by a finger, the keyboard or a screen reader: it turns the
     // see-through on, as a phone showed a slider that did not move until "See-through" was pressed first)
     seeRange.addEventListener('input', () => {
@@ -180,17 +180,17 @@
     };
     seeRange.addEventListener('pointerup', seeFromRange);
     seeRange.addEventListener('keydown', (e) => { if (/^(Arrow|Page|Home$|End$)/.test(e.key)) seeFromRange(); });
-    const boxBtn = tapButton({ class: 'btn box-btn', 'aria-pressed': 'true', text: tr('Box and axes', '箱と目盛り') }, () => { Q3.see.box = !Q3.see.box; saveSee(); syncSeeRow(); draw3d(); });
-    const seeNote = el('span', { class: 'see-note', id: 'see-note', hidden: true, text: tr('Not available on this device', 'この端末では使えません') });
+    const boxBtn = tapButton({ class: 'btn box-btn', 'aria-pressed': 'true', text: tr('t.box-and-axes.a63bbc', 'Box and axes', '箱と目盛り') }, () => { Q3.see.box = !Q3.see.box; saveSee(); syncSeeRow(); draw3d(); });
+    const seeNote = el('span', { class: 'see-note', id: 'see-note', hidden: true, text: tr('t.not-available-on-this-device.001a53', 'Not available on this device', 'この端末では使えません') });
     // (what is see-through: a chip for each formula, the solid, the container and the liquid of a tank)
-    const seeChips = el('div', { class: 'see-chips', role: 'group', 'aria-label': tr('See-through: what', '透明にするもの'), hidden: true });
+    const seeChips = el('div', { class: 'see-chips', role: 'group', 'aria-label': tr('t.see-through-what.bb24f6', 'See-through: what', '透明にするもの'), hidden: true });
     // (the words, the slider and its value kept together on one line, as the row wraps on a phone)
     const seeOp = el('span', { class: 'see-op' }, seeLbl, seeRange, seeVal);
     const seeRow = el('div', { class: 'plot-range rev-angle see-row', hidden: true }, seeBtn, seeOp, boxBtn, seeNote, seeChips);
     Object.assign(Q3, { seeRow, seeBtn, seeOp, seeLbl, seeRange, seeVal, boxBtn, seeNote, seeChips, saveSee });
     // ((2.1.0, feature/filament-viewer, D-026, D-027; PoC-6) the model drawn by Filament on the phone (RealViewActivity), only in builds
     // that have it; the line under it: what could not be done, or (with the setting) what drew it and how fast
-    const realBtn = tapButton({ class: 'btn real-btn', text: tr('Realistic view', 'リアル表示') }, () => openReal());
+    const realBtn = tapButton({ class: 'btn real-btn', text: tr('t.realistic-view.51bad7', 'Realistic view', 'リアル表示') }, () => openReal());
     const realOut = el('div', { class: 'real-out muted', 'aria-live': 'polite', hidden: true });
     const realRow = el('div', { class: 'plot-range rev-angle real-row', hidden: true }, realBtn, realOut);
     Object.assign(Q3, { realRow, realBtn, realOut });
@@ -232,17 +232,17 @@
       Q3.started = true;
       read();
       if (store.get('qalc.plot3d.ok', true)) setTimeout(compute3d, 260);
-      else msg.textContent = tr('Press "Draw" to draw the graph', '「描画」を押すとグラフを描きます');
+      else msg.textContent = tr('t.press-draw-to-draw-the-graph.8a474d', 'Press "Draw" to draw the graph', '「描画」を押すとグラフを描きます');
     };
     Q3.partialEl = buildPartial3d();
     return el('div', { class: 'plot-mode' },
       Q3.form = el('div', { class: 'plot-form' }, ta,
         el('div', { class: 'ranges3d' },
-          el('div', { class: 'plot-range' }, el('span', { text: tr('x:', 'x：') }), xmin, el('span', { text: tr(' to ', ' 〜 ').trim() }), xmax),
-          el('div', { class: 'plot-range' }, el('span', { text: tr('y:', 'y：') }), ymin, el('span', { text: tr(' to ', ' 〜 ').trim() }), ymax)),
-        el('div', { class: 'plot-range' }, el('span', { text: tr('Grid:', '細かさ：') }), res, go)),
+          el('div', { class: 'plot-range' }, el('span', { text: tr('t.x.925900', 'x:', 'x：') }), xmin, el('span', { text: tr('t.to.3a59c4', ' to ', ' 〜 ').trim() }), xmax),
+          el('div', { class: 'plot-range' }, el('span', { text: tr('t.y.cc5a7b', 'y:', 'y：') }), ymin, el('span', { text: tr('t.to.3a59c4', ' to ', ' 〜 ').trim() }), ymax)),
+        el('div', { class: 'plot-range' }, el('span', { text: tr('t.grid.e4e845', 'Grid:', '細かさ：') }), res, go)),
       tryRow, backRow, wrap, Q3.sl.box, angleRow, levelRow, secRow, modelExtra, seeRow, realRow, legend, msg, el('div', { class: 'tools' }, Q3.partialEl, buildVolume3d(), buildMeasure3d()), Q3.samples = buildSamples(SAMPLES3D, true, drawSample3d),
-      el('div', { class: 'form-hint', text: tr('Drag to rotate, pinch to zoom, tap to show the coordinates. The range of z is chosen automatically (extremely large values are not drawn).', 'ドラッグで回転、2本指で拡大・縮小、タップで座標を表示します。z の範囲は自動で決まります（極端に大きな値の部分は描きません）。') }));
+      el('div', { class: 'form-hint', text: tr('t.drag-to-rotate-pinch-to-zoom.04234f', 'Drag to rotate, pinch to zoom, tap to show the coordinates. The range of z is chosen automatically (extremely large values are not drawn).', 'ドラッグで回転、2本指で拡大・縮小、タップで座標を表示します。z の範囲は自動で決まります（極端に大きな値の部分は描きません）。') }));
   }
   // the z range: all values, or without the extreme ones when a few values are huge (poles)
   function zRange3d(vals) {
@@ -259,7 +259,7 @@
   // The 3D graph of surfaces and points from elsewhere (a matrix: planes of a linear system, rows as
   // points). opts: points [{x, y, z, label}], range [x0, x1, y0, y1]. 3D graphs are a QCalc Pro feature.
   function openPlot3dWith(exprs, opts) {
-    if (!open3dOk(tr('3D graphs are a QCalc Pro feature', '3D グラフは QCalc Pro の機能です'))) return;
+    if (!open3dOk(tr('t.3d-graphs-are-a-qcalc-pro.ee2039', '3D graphs are a QCalc Pro feature', '3D グラフは QCalc Pro の機能です'))) return;
     opts = opts || {};
     endModel3d(false); // (D6)
     if (Q3.samples) Q3.samples.clearChoice(); // (another graph than a sample, 1.8.2)
@@ -320,10 +320,10 @@
     if (!Q3.backRow) return;
     const F = Q3.from2d;
     Q3.backRow.hidden = !F;
-    if (Q3.backBtn) Q3.backBtn.textContent = F && F.back ? F.back : tr('← Back to 2D', '← 2D に戻る');
+    if (Q3.backBtn) Q3.backBtn.textContent = F && F.back ? F.back : tr('t.back-to-2d.235aa5', '← Back to 2D', '← 2D に戻る');
     Q3.backVol.textContent = '';
     if (F && F.lines) { for (const t of F.lines()) if (t) Q3.backVol.append(el('div', { text: t })); }
-    else Q3.backVol.textContent = F && F.vol ? tr('Volume ', '体積 ') + F.vol : '';
+    else Q3.backVol.textContent = F && F.vol ? tr('t.volume.fa15ea', 'Volume ', '体積 ') + F.vol : '';
   }
   // ---- a solid or a tank of "Shapes" in the 3D graph (1.12.0, D6; QCalc Pro)
   // link, from the shapes tool: model (shapeModel), title (the name of the shape), lines() (the values shown
@@ -333,7 +333,7 @@
   // the height of the liquid into the tool). "← Back to the shape" closes the graph: the tool is under it,
   // with the same shape and sizes.
   function openSolid3d(link) {
-    if (!link.gated && !open3dOk(tr('Turning the solid in 3D is a QCalc Pro feature', '3D で回して見るのは QCalc Pro の機能です'))) return;
+    if (!link.gated && !open3dOk(tr('t.turning-the-solid-in-3d-is-a.af3c16', 'Turning the solid in 3D is a QCalc Pro feature', '3D で回して見るのは QCalc Pro の機能です'))) return;
     const Md = link.model;
     Md.levelText = link.levelText;
     if (Md.tank) { Md.tank.hShow = Md.tank.h; Md.scale = link.scale || null; }
@@ -345,12 +345,12 @@
     if (Q3.angleRow) Q3.angleRow.hidden = !Q3.revInfo;
     showAngle3d(360);
     // (1.13.0: a solid from a profile has its own title and button, link.valuesTitle, link.hint and link.back)
-    Q3.from2d = { lines: link.lines, back: link.back || tr('← Back to the shape', '← 図形に戻る'), onBack: link.onBack || (() => closePanel()) }; // ((1.18.1) a solid of a line: back to 2D)
+    Q3.from2d = { lines: link.lines, back: link.back || tr('t.back-to-the-shape.f55cc8', '← Back to the shape', '← 図形に戻る'), onBack: link.onBack || (() => closePanel()) }; // ((1.18.1) a solid of a line: back to 2D)
     // (the values of the tool for "Volume and surface", which opens closed; they stay while no other
     // formulas are drawn, BG21)
     Q3.solid = { fresh: false, exprs: (Q3.exprs || []).join('\n'), src: link.src || link, model: true, // ((1.18.2) src: the solid of a line, R, whose surface areas come after the 3D view opens (solidRefresh))
-      title: link.valuesTitle || tr('Values from "Shapes": ', '「図形」の値：') + link.title,
-      hint: link.hint || tr('The values found in "Shapes". Other formulas drawn here are measured as an ordinary 3D graph.', '「図形」で出した値です。ここで別の式を描くと、ふつうの 3D グラフとして測ります。'),
+      title: link.valuesTitle || tr('t.values-from-shapes.7c3207', 'Values from "Shapes": ', '「図形」の値：') + link.title,
+      hint: link.hint || tr('t.the-values-found-in-shapes.e4a132', 'The values found in "Shapes". Other formulas drawn here are measured as an ordinary 3D graph.', '「図形」で出した値です。ここで別の式を描くと、ふつうの 3D グラフとして測ります。'),
       values: link.rows };
     closeVolumeBox();
     resetView3d();
@@ -411,16 +411,16 @@
   }
   // the texts of the viewer (its English ones are in RealViewActivity)
   function realTexts() {
-    return { close: tr('Close', '閉じる'), hint: tr('One finger turns it, two fingers zoom, a double tap shows it whole', '1 本指で回す、2 本指で拡大・縮小、2 回タップで全体'),
-      tech_more: tr('Drawn with Filament ({0}). The full list: Settings › Technologies in use', 'Filament（{0}）で描いています。一覧は「設定」›「使っている技術」にあります'),
-      failed: tr('Could not open the realistic view', 'リアル表示を開けませんでした') };
+    return { close: tr('t.close.bbfa77', 'Close', '閉じる'), hint: tr('t.one-finger-turns-it-two.720aa4', 'One finger turns it, two fingers zoom, a double tap shows it whole', '1 本指で回す、2 本指で拡大・縮小、2 回タップで全体'),
+      tech_more: tr('t.drawn-with-filament-the-full.703ec1', 'Drawn with Filament ({0}). The full list: Settings › Technologies in use', 'Filament（{0}）で描いています。一覧は「設定」›「使っている技術」にあります'),
+      failed: tr('t.could-not-open-the-realistic.3cc0d9', 'Could not open the realistic view', 'リアル表示を開けませんでした') };
   }
   function openReal() {
     const Md = Q3.model;
     if (!Md || !Md.mesh) return;
     const doc = Md.doc, title = (doc && (doc.name || doc.format)) || (Q3.link && Q3.link.title) || '';
-    const fail = () => { Q3.realOut.hidden = false; Q3.realOut.textContent = tr('Could not open the realistic view', 'リアル表示を開けませんでした'); };
-    Q3.realOut.hidden = false; Q3.realOut.textContent = tr('Opening…', '開いています…');
+    const fail = () => { Q3.realOut.hidden = false; Q3.realOut.textContent = tr('t.could-not-open-the-realistic.3cc0d9', 'Could not open the realistic view', 'リアル表示を開けませんでした'); };
+    Q3.realOut.hidden = false; Q3.realOut.textContent = tr('t.opening.b1b853', 'Opening…', '開いています…');
     Promise.all([loadReal(), realMesh(Md)]).then(([Q, M]) => {
       const info = { title, unit: doc ? doc.base || doc.unit || '' : '', simplified: !!(M && M.simplified), vulkan: S.real_vulkan !== false, fps: S.real_fps === true, dec: NF.dec, t: realTexts() };
       if (!Q.open(M, info, realHost())) fail();
@@ -435,16 +435,16 @@
     loadReal().then((Q) => {
       const r = Q.result(ev), out = Q3.realOut;
       if (!out) return;
-      if (ev.error) { out.hidden = false; out.textContent = tr('Could not open the realistic view', 'リアル表示を開けませんでした'); return; }
+      if (ev.error) { out.hidden = false; out.textContent = tr('t.could-not-open-the-realistic.3cc0d9', 'Could not open the realistic view', 'リアル表示を開けませんでした'); return; }
       const say = [];
-      if (ev.vulkanWhy === 'failed') say.push(tr('Vulkan could not be started, so it was drawn with OpenGL ES', 'Vulkan を始められなかったので、OpenGL ES で描きました'));
-      if (r.same === false) say.push(trf('The sizes drawn differ from the model by {0}', '描いた大きさがモデルと {0} 違います', String(r.maxDiff)));
+      if (ev.vulkanWhy === 'failed') say.push(tr('t.vulkan-could-not-be-started.2ac1ba', 'Vulkan could not be started, so it was drawn with OpenGL ES', 'Vulkan を始められなかったので、OpenGL ES で描きました'));
+      if (r.same === false) say.push(trf('t.the-sizes-drawn-differ-from.6284b8', 'The sizes drawn differ from the model by {0}', '描いた大きさがモデルと {0} 違います', String(r.maxDiff)));
       if (!ev.cancelled && S.real_fps === true) {
         const ms = Number(ev.openMs), fps = Number(ev.fps);
-        say.push('Filament · ' + (ev.backend === 'vulkan' ? 'Vulkan' : 'OpenGL ES') + ' · ' + trf('opened in {0} ms', '開くまで {0} ms', ms >= 0 ? String(Math.round(ms)) : '—') +
-          (fps >= 0 ? ' · ' + Math.round(fps) + ' fps' : '') + (r.same === true ? ' · ' + tr('sizes the same', '大きさ 一致') : ''));
+        say.push('Filament · ' + (ev.backend === 'vulkan' ? 'Vulkan' : 'OpenGL ES') + ' · ' + trf('t.opened-in-ms.09fdf4', 'opened in {0} ms', '開くまで {0} ms', ms >= 0 ? String(Math.round(ms)) : '—') +
+          (fps >= 0 ? ' · ' + Math.round(fps) + ' fps' : '') + (r.same === true ? ' · ' + tr('t.sizes-the-same.35592b', 'sizes the same', '大きさ 一致') : ''));
       }
-      out.textContent = say.join(tr('. ', '。'));
+      out.textContent = say.join(tr('t.x.94c67d', '. ', '。'));
       out.hidden = !say.length;
     }).catch(() => { /* (no script) */ });
   }
@@ -490,7 +490,7 @@
     if (ch.hidden) return;
     // (1.16.2, the owner's note of 11-24 18:15, (ウ)) the chips are the choice of what is see-through: said before them, and a
     // chosen one has ✓ (a phone kept both of a torus's halves taken out, and "See-through" seemed not to work)
-    ch.append(el('span', { class: 'see-chips-lbl', text: tr('What is see-through:', '透明にするもの：'), 'aria-hidden': 'true' }));
+    ch.append(el('span', { class: 'see-chips-lbl', text: tr('t.what-is-see-through.32d762', 'What is see-through:', '透明にするもの：'), 'aria-hidden': 'true' }));
     const selOf = (it) => (it.k === 9 ? G.groups[9].see > 0 : G.groups[it.k].see > 0);
     // (1.16.2, A4) a tank whose container is taken out is drawn opaque, and nothing inside it is seen: its liquid cannot be
     // chosen then, and a line says why
@@ -515,7 +515,7 @@
       if (locked) { b.disabled = true; b.setAttribute('aria-describedby', 'see-shut'); }
       ch.append(b);
     }
-    if (shut) ch.append(el('span', { class: 'see-shut', id: 'see-shut', text: tr('Seen when the container is see-through', '容器を透明にすると見えます') }));
+    if (shut) ch.append(el('span', { class: 'see-shut', id: 'see-shut', text: tr('t.seen-when-the-container-is.dc9b23', 'Seen when the container is see-through', '容器を透明にすると見えます') }));
   }
   // (1.16.2, (ア)) the see-through turned on, or found on, with nothing of what is drawn see-through (every chip taken out
   // earlier, kept for each formula): their keys out of the list of what is taken out, so that all of it is see-through (a tank:
@@ -540,7 +540,7 @@
     if (!T || !r) return;
     const st = levelStep(T);
     r.max = String(Math.round(T.top / st)); r.value = String(Math.round(T.h / st));
-    const lh = labText(Md.lab.h) || 'h = ' + digPic(T.h, 'dim'), txt = lh + (Md.levelText ? tr(', ', '、') + Md.levelText() : '');
+    const lh = labText(Md.lab.h) || 'h = ' + digPic(T.h, 'dim'), txt = lh + (Md.levelText ? tr('t.x.d3bc9a', ', ', '、') + Md.levelText() : '');
     r.setAttribute('aria-valuetext', txt);
     Q3.levelVal.textContent = lh;
   }
@@ -629,7 +629,7 @@
   // up, down or up; trailing zeros kept or not (when digits are chosen); tables saved as CSV with all the digits
   // or as shown. The numbers the page works out itself (doubles) have 12 digits at most (15 in 1.12.0: a saved
   // 13 to 15 counts as 12 for them); the engine's answers as many as are chosen (numeric integration: 20).
-  const DIG_KINDS = () => [['vol', tr('Volume, liquid', '体積・液量')], ['area', tr('Area', '面積')], ['len', tr('Length, height', '長さ・高さ')], ['mass', tr('Weight', '重さ')], ['pct', '%']];
+  const DIG_KINDS = () => [['vol', tr('t.volume-liquid.b573ed', 'Volume, liquid', '体積・液量')], ['area', tr('t.area.2745de', 'Area', '面積')], ['len', tr('t.length-height.0d825c', 'Length, height', '長さ・高さ')], ['mass', tr('t.weight.69c0b8', 'Weight', '重さ')], ['pct', '%']];
   const DIG_MAX = 12;
   const DIG_DEF = () => ({ mode: 'auto', n: 2, per: false, kinds: {}, pic: { mode: 'auto', n: 3 }, round: 'half', zeros: true, csv: 'full' });
   // the most digits that can be chosen for the answers of the engine: the precision it can work with − 4
@@ -697,7 +697,7 @@
   // a number in the 3D picture
   const digPic = (x, what) => digText(x, digSpecPic(what), true);
   // the kind of a row of the shapes tool (its power of the length, or a %)
-  const geoKind = (def) => (def[5] === '%' || def[0] === tr('Full', '満杯に対して') ? 'pct' : def[3] === 3 ? 'vol' : def[3] === 2 ? 'area' : 'len');
+  const geoKind = (def) => (def[5] === '%' || def[0] === tr('t.full.10b28a', 'Full', '満杯に対して') ? 'pct' : def[3] === 3 ? 'vol' : def[3] === 2 ? 'area' : 'len');
   // a number of a table saved as CSV: all its digits (15 significant, the decimal sign of the file), or as shown
   const csvNum = (x) => (isFinite(x) ? String(+x.toPrecision(15)).replace('.', commaMode ? ',' : '.') : '');
   // what to work out again when the shared digits change: the tools that are open (their run), the graph's
@@ -733,16 +733,16 @@
         if (n !== null) set((d) => put(d, n));
       });
       i.addEventListener('blur', () => { i.value = String(get(digits())); });
-      const w = el('span', { class: 'dig-nw' }, i, el('span', { class: 'dig-unit', text: tr('digits', '桁') }));
+      const w = el('span', { class: 'dig-nw' }, i, el('span', { class: 'dig-unit', text: tr('t.digits.1cc8d4', 'digits', '桁') }));
       w.input = i;
       return w;
     };
     const kindWarn = el('div', { class: 'form-hint dig-warn', role: 'status', hidden: true });
-    const picWarn = el('div', { class: 'form-hint dig-warn', role: 'status', hidden: true, text: trf('From 0 to {0} digits (1 to {0} significant digits).', '0〜{0} 桁です（有効数字は 1〜{0} 桁）。', DIG_MAX) });
+    const picWarn = el('div', { class: 'form-hint dig-warn', role: 'status', hidden: true, text: trf('t.from-0-to-digits-1-to.ecca32', 'From 0 to {0} digits (1 to {0} significant digits).', '0〜{0} 桁です（有効数字は 1〜{0} 桁）。', DIG_MAX) });
     // how: recommended, decimal places or significant digits
     const modeSeg = (get, put) => {
       const s = el('span', { class: 'seg mini', role: 'group' });
-      const items = [['auto', tr('Recommended', 'おすすめ')], ['dec', tr('Decimal places', '小数点以下の桁数')], ['sig', tr('Significant digits', '有効数字の桁数')]];
+      const items = [['auto', tr('t.recommended.9ef937', 'Recommended', 'おすすめ')], ['dec', tr('t.decimal-places.ecba46', 'Decimal places', '小数点以下の桁数')], ['sig', tr('t.significant-digits.f8900b', 'Significant digits', '有効数字の桁数')]];
       const bs = items.map(([m, t]) => { const b = tapButton({ text: t }, () => set((d) => put(d, m))); b.dataset.m = m; return b; });
       s.append(...bs);
       s.sync = () => { const m = get(digits()); for (const b of bs) { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-pressed', String(b.dataset.m === m)); } };
@@ -756,17 +756,17 @@
     const kindRows = DIG_KINDS().map(([k, label]) => {
       const seg = modeSeg((d) => (d.kinds[k] || { mode: 'auto' }).mode, (d, m) => { const o = d.kinds[k] || { mode: 'auto', n: 2 }; o.mode = m; if (m === 'sig' && o.n < 1) o.n = 1; d.kinds[k] = o; });
       seg.setAttribute('aria-label', label);
-      const n = numIn(label + tr(': number of digits', '：桁数'), (d) => (d.kinds[k] || { n: 2 }).n, (d, v) => { const o = d.kinds[k] || { mode: 'dec', n: 2 }; o.n = v; if (o.mode === 'auto') o.mode = 'dec'; d.kinds[k] = o; }, () => ((digits().kinds[k] || {}).mode === 'sig'), digEngineMax, kindWarn);
+      const n = numIn(label + tr('t.number-of-digits.fed6a4', ': number of digits', '：桁数'), (d) => (d.kinds[k] || { n: 2 }).n, (d, v) => { const o = d.kinds[k] || { mode: 'dec', n: 2 }; o.n = v; if (o.mode === 'auto') o.mode = 'dec'; d.kinds[k] = o; }, () => ((digits().kinds[k] || {}).mode === 'sig'), digEngineMax, kindWarn);
       perList.append(rowOf(label, seg, n));
       return { k, seg, n };
     });
-    const same = tapButton({ class: 'btn', text: tr('The same for all', 'すべて同じにする') }, () => set((d) => { d.per = false; }));
+    const same = tapButton({ class: 'btn', text: tr('t.the-same-for-all.9409e1', 'The same for all', 'すべて同じにする') }, () => set((d) => { d.per = false; }));
     perList.append(kindWarn, same);
     // the 3D picture
     const picSeg = modeSeg((d) => d.pic.mode, (d, m) => { d.pic.mode = m; if (m === 'sig' && d.pic.n < 1) d.pic.n = 1; });
-    picSeg.setAttribute('aria-label', tr('Numbers in the 3D picture', '3D の絵の中の数'));
-    const picN = numIn(tr('Numbers in the 3D picture: number of digits', '3D の絵の中の数：桁数'), (d) => Math.min(d.pic.n, DIG_MAX), (d, n) => { d.pic.n = n; if (d.pic.mode === 'auto') d.pic.mode = 'sig'; }, () => digits().pic.mode === 'sig', () => DIG_MAX, picWarn);
-    const picNote = el('div', { class: 'form-hint', text: trf('Recommended: 3 significant digits, % with 1 decimal place (the amount at the level, the scale, the sizes). Up to {0} digits.', 'おすすめ：有効数字 3 桁、% は小数点以下 1 桁（液面のそばの量、目盛り、寸法）。{0} 桁までです。', DIG_MAX) });
+    picSeg.setAttribute('aria-label', tr('t.numbers-in-the-3d-picture.3d1cd9', 'Numbers in the 3D picture', '3D の絵の中の数'));
+    const picN = numIn(tr('t.numbers-in-the-3d-picture.26cc5a', 'Numbers in the 3D picture: number of digits', '3D の絵の中の数：桁数'), (d) => Math.min(d.pic.n, DIG_MAX), (d, n) => { d.pic.n = n; if (d.pic.mode === 'auto') d.pic.mode = 'sig'; }, () => digits().pic.mode === 'sig', () => DIG_MAX, picWarn);
+    const picNote = el('div', { class: 'form-hint', text: trf('t.recommended-3-significant.4bc9d3', 'Recommended: 3 significant digits, % with 1 decimal place (the amount at the level, the scale, the sizes). Up to {0} digits.', 'おすすめ：有効数字 3 桁、% は小数点以下 1 桁（液面のそばの量、目盛り、寸法）。{0} 桁までです。', DIG_MAX) });
     const choice = (label, opts, get, put) => {
       const s = el('span', { class: 'seg mini', role: 'group', 'aria-label': label });
       const bs = opts.map(([v, t]) => { const b = tapButton({ text: t }, () => set((d) => put(d, v))); b.dataset.v = v; return b; });
@@ -774,18 +774,18 @@
       s.sync = () => { const v = String(get(digits())); for (const b of bs) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', String(b.dataset.v === v)); } };
       return s;
     };
-    const roundSeg = choice(tr('Rounding', '丸め方'), [['half', tr('Round half up', '四捨五入')], ['down', tr('Round down', '切り捨て')], ['up', tr('Round up', '切り上げ')]], (d) => d.round, (d, v) => { d.round = v; });
-    const csvSeg = choice(tr('Tables saved as CSV', 'CSV で保存する表'), [['full', tr('All the digits', '全部の桁')], ['shown', tr('As shown', '表示どおり')]], (d) => d.csv, (d, v) => { d.csv = v; });
+    const roundSeg = choice(tr('t.rounding.905cc3', 'Rounding', '丸め方'), [['half', tr('t.round-half-up.72a961', 'Round half up', '四捨五入')], ['down', tr('t.round-down.9acd53', 'Round down', '切り捨て')], ['up', tr('t.round-up.abfee3', 'Round up', '切り上げ')]], (d) => d.round, (d, v) => { d.round = v; });
+    const csvSeg = choice(tr('t.tables-saved-as-csv.2b285f', 'Tables saved as CSV', 'CSV で保存する表'), [['full', tr('t.all-the-digits.dafaf4', 'All the digits', '全部の桁')], ['shown', tr('t.as-shown.54346c', 'As shown', '表示どおり')]], (d) => d.csv, (d, v) => { d.csv = v; });
     const body = el('div', { class: 'dig-body' },
-      el('label', { class: 'dig-row dig-per' }, perBox, el('span', { text: tr('Each kind of quantity on its own', '量の種類ごとに決める') })), perList,
-      rowOf(tr('In the 3D picture', '3D の絵の中'), picSeg, picN), picWarn, picNote,
-      rowOf(tr('Rounding', '丸め方'), roundSeg), rowOf(tr('CSV files', 'CSV ファイル'), csvSeg));
+      el('label', { class: 'dig-row dig-per' }, perBox, el('span', { text: tr('t.each-kind-of-quantity-on-its.89564e', 'Each kind of quantity on its own', '量の種類ごとに決める') })), perList,
+      rowOf(tr('t.in-the-3d-picture.516bd7', 'In the 3D picture', '3D の絵の中'), picSeg, picN), picWarn, picNote,
+      rowOf(tr('t.rounding.905cc3', 'Rounding', '丸め方'), roundSeg), rowOf(tr('t.csv-files.d84c12', 'CSV files', 'CSV ファイル'), csvSeg));
     const ui = {
       body,
       sync() {
         const d = digits();
         perBox.checked = d.per; perList.hidden = !d.per;
-        kindWarn.textContent = trf('From 0 to {0} digits (1 to {0} significant digits).', '0〜{0} 桁です（有効数字は 1〜{0} 桁）。', digEngineMax());
+        kindWarn.textContent = trf('t.from-0-to-digits-1-to.ecca32', 'From 0 to {0} digits (1 to {0} significant digits).', '0〜{0} 桁です（有効数字は 1〜{0} 桁）。', digEngineMax());
         for (const r of kindRows) { const o = d.kinds[r.k] || { mode: 'auto', n: d.n }; r.seg.sync(); if (document.activeElement !== r.n.input) r.n.input.value = String(o.n); r.n.hidden = o.mode === 'auto'; }
         picSeg.sync(); if (document.activeElement !== picN.input) picN.input.value = String(Math.min(d.pic.n, DIG_MAX)); picN.hidden = d.pic.mode === 'auto';
         roundSeg.sync(); csvSeg.sync();
@@ -834,9 +834,9 @@
       Q3.data = modelData(Md);
       Q3.legend.textContent = '';
       if (Md.tank) {
-        Q3.legend.append(el('span', { class: 'msw', style: '--c:' + rgbCss(Md.colors.liquid), text: tr('Liquid', '液体') }), el('span', { class: 'msw glass', text: tr('Container (clear)', '容器（透明）') }));
+        Q3.legend.append(el('span', { class: 'msw', style: '--c:' + rgbCss(Md.colors.liquid), text: tr('t.liquid.4ad3e2', 'Liquid', '液体') }), el('span', { class: 'msw glass', text: tr('t.container-clear.4c6118', 'Container (clear)', '容器（透明）') }));
       } else Q3.legend.append(el('span', { class: 'msw', style: '--c:' + rgbCss(Md.colors.solid), text: Q3.link ? Q3.link.title : '' }));
-      if (Md.k === 'prism') Q3.legend.append(el('span', { class: 'note', text: tr('(drawn with a square base of that area)', '（底面は、その面積の正方形で描いています）') }));
+      if (Md.k === 'prism') Q3.legend.append(el('span', { class: 'note', text: tr('t.drawn-with-a-square-base-of.21a884', '(drawn with a square base of that area)', '（底面は、その面積の正方形で描いています）') }));
       Q3.msg.textContent = '';
       clearMark3d();
       if (!Md.started) {
@@ -851,13 +851,13 @@
     if (!Q3.exprs.length && Q3.points && Q3.points.length) {
       Q3.data = points3dData();
       Q3.legend.textContent = '';
-      Q3.legend.append(el('span', { style: '--c:' + COLORS[0], text: tr('Points: ', '点：') + Q3.points.length }));
+      Q3.legend.append(el('span', { style: '--c:' + COLORS[0], text: tr('t.points.dffb35', 'Points: ', '点：') + Q3.points.length }));
       Q3.msg.textContent = '';
       clearMark3d();
       draw3d();
       return;
     }
-    if (!Q3.exprs.length) { Q3.sl.set([]); Q3.msg.textContent = tr('Enter a function (for example sin(x) cos(y)), or tap a sample', '関数を入れてください（例：sin(x) cos(y)）。下のサンプルもタップで描けます'); return; }
+    if (!Q3.exprs.length) { Q3.sl.set([]); Q3.msg.textContent = tr('t.enter-a-function-for-example.5deb83', 'Enter a function (for example sin(x) cos(y)), or tap a sample', '関数を入れてください（例：sin(x) cos(y)）。下のサンプルもタップで描けます'); return; }
     // (1.15.0) the letters with a slider: their values put in for the engine (the formulas as written stay in Q3.exprs)
     const slLetters = sliderLetters(Q3.exprs, true);
     const slVals = slLetters.length ? sliderValues(SL_KEY3D, slLetters) : null;
@@ -865,7 +865,7 @@
     Q3.sl.set(slLetters);
     Q3.canvas.dataset.sliders = slVals ? Object.keys(slVals).map((l) => l + '=' + slVals[l]).join(',') : '';
     if (Q3.slDraws) Q3.canvas.dataset.slDraws = String(Q3.slDraws);
-    if (!quick) Q3.msg.textContent = tr('Calculating…', '計算中…');
+    if (!quick) Q3.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     // (the 1:1 chosen for other functions is dropped: these are automatic until 1:1 is pressed, 1.9.3)
     if (Q3.equal && Q3.equal.exprs !== undefined && Q3.equal.exprs !== Q3.exprs.join('\n')) { Q3.equal = 'auto'; store.set('qalc.plot3d.equal', 'auto'); }
     clearVolume();
@@ -885,10 +885,10 @@
       }
     }
     if (!r.ok) {
-      Q3.msg.textContent = r.error === 'invalid x range' ? tr('Check the range of x', 'x の範囲を確認してください') : r.error === 'invalid y range' ? tr('Check the range of y', 'y の範囲を確認してください') : (localMessage(r.error) || tr('Could not calculate the graph', 'グラフを計算できませんでした'));
+      Q3.msg.textContent = r.error === 'invalid x range' ? tr('t.check-the-range-of-x.2c4676', 'Check the range of x', 'x の範囲を確認してください') : r.error === 'invalid y range' ? tr('t.check-the-range-of-y.15403d', 'Check the range of y', 'y の範囲を確認してください') : (localMessage(r.error) || tr('t.could-not-calculate-the.b1e144', 'Could not calculate the graph', 'グラフを計算できませんでした'));
       return;
     }
-    if (!Array.isArray(r.series) || !Array.isArray(r.x) || !Array.isArray(r.y)) { Q3.msg.textContent = tr('The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
+    if (!Array.isArray(r.series) || !Array.isArray(r.x) || !Array.isArray(r.y)) { Q3.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
     const nx = r.x.length, ny = r.y.length, vals = [];
     const series = r.series.map((s, i) => {
       const z = new Float64Array(nx * ny);
@@ -911,8 +911,8 @@
     solidColors(data);
     const err = (r.messages || []).find((m) => m.type === 'error');
     const note = err ? localMessage(err.text)
-      : series.some((s) => !s.complete) ? tr('The calculation took too long: only part of the graph was calculated', '時間がかかりすぎたため、途中までしか計算できませんでした')
-      : !vals.length ? tr('There are no real values (check the expression and the ranges of x and y)', '実数の値がありません（式と、x と y の範囲を確認してください）')
+      : series.some((s) => !s.complete) ? tr('t.the-calculation-took-too.f10935', 'The calculation took too long: only part of the graph was calculated', '時間がかかりすぎたため、途中までしか計算できませんでした')
+      : !vals.length ? tr('t.there-are-no-real-values.f1f144', 'There are no real values (check the expression and the ranges of x and y)', '実数の値がありません（式と、x と y の範囲を確認してください）')
       : plotNote(null, Q3.exprs, series.filter((q) => !q.z.some((v) => v === v)).map((q) => q.label), 4, true);
     let shown = false;
     const show = () => {
@@ -924,7 +924,7 @@
       // (1.12.0, BG09: the solid turns into being once its edges are known; until then "Calculating…")
       if (Q3.growNext && rimsReady()) { const ax = Q3.growNext; Q3.growNext = null; startGrow(ax); }
       // (1.15.0: a surface that rises out of the box toward its edge is drawn when the engine has found where it leaves it)
-      Q3.msg.textContent = Q3.growNext ? tr('Calculating…', '計算中…') : !data.edgesExact && series.some((q) => q.rising) ? [note, tr('Working out where a surface leaves the box…', '曲面が箱から出る所を計算中…')].filter(Boolean).join(' ') : note;
+      Q3.msg.textContent = Q3.growNext ? tr('t.calculating.c57377', 'Calculating…', '計算中…') : !data.edgesExact && series.some((q) => q.rising) ? [note, tr('t.working-out-where-a-surface.018bfa', 'Working out where a surface leaves the box…', '曲面が箱から出る所を計算中…')].filter(Boolean).join(' ') : note;
       legend3d(data, vals.length > 0);
       if (!quick && Q3.volUI && !Q3.volUI.box.hidden) volumeSurfacesChanged();
       if (!quick && Q3.partUI && !Q3.partUI.box.hidden) partialSurfacesChanged();
@@ -998,7 +998,7 @@
       // ((1.18.3) the ends with the digits of the grid's step, one more when the step is 1 or 2 × 10^k (−1.0 … 1.0, −2.0 … 2.0): as
       // shown since 1.16.0, when another function of the same name gave the step (binStep); step / 10 before that showed −1.00 … 1.00)
       const step = niceStep(data.z1 - data.z0, 4);
-      Q3.legend.append(el('span', { class: 'zbar' }, series.map((s) => toDisplay(s.label || s.expr)).join(tr(', ', '、')) + tr('   z: ', '　z：') + fmt(data.z0, step / 5), el('i'), fmt(data.z1, step / 5)));
+      Q3.legend.append(el('span', { class: 'zbar' }, series.map((s) => toDisplay(s.label || s.expr)).join(tr('t.x.d3bc9a', ', ', '、')) + tr('t.z.6b6662', '   z: ', '　z：') + fmt(data.z0, step / 5), el('i'), fmt(data.z1, step / 5)));
       return;
     }
     const done = new Set();
@@ -1007,9 +1007,9 @@
       const g = (data.groups || []).find((m) => m.includes(i));
       if (g) {
         g.forEach((m) => done.add(m));
-        Q3.legend.append(el('span', { style: '--c:' + s.color, text: g.map((m) => toDisplay(series[m].label || series[m].expr)).join(tr(', ', '、')) }));
+        Q3.legend.append(el('span', { style: '--c:' + s.color, text: g.map((m) => toDisplay(series[m].label || series[m].expr)).join(tr('t.x.d3bc9a', ', ', '、')) }));
       } else {
-        Q3.legend.append(el('span', { style: '--c:' + s.color, text: toDisplay(s.label || s.expr) + (s.z.some((v) => v === v) ? '' : tr(' (no values)', '（値なし）')) }));
+        Q3.legend.append(el('span', { style: '--c:' + s.color, text: toDisplay(s.label || s.expr) + (s.z.some((v) => v === v) ? '' : tr('t.no-values.ee3ea1', ' (no values)', '（値なし）')) }));
       }
     });
   }

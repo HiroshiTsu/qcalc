@@ -8,53 +8,53 @@
   // of the 3D graph; disk: the radius of the round region for "Volume and surface".
   const hyp = Math.hypot;
   const SAMPLES2D = [
-    { t: tr('Waves', '波'), e: ['sin(x@)', 'cos(x@)'], r: ['-7', '7'], f: [Math.sin, Math.cos] },
-    { t: tr('Parabola & line', '放物線と直線'), e: ['x^2', 'x + 2'], r: ['-3', '3'], f: [(x) => x * x, (x) => x + 2] },
-    { t: tr('Cubic', '3 次関数'), e: ['x^3 − 3x'], r: ['-2.5', '2.5'], f: [(x) => x * x * x - 3 * x] },
-    { t: tr('Heart', 'ハート'), e: ['√(1 − (abs(x) − 1)^2)', '−3 √(1 − √(abs(x) / 2))'], r: ['-2', '2'], eq: true,
+    { t: tr('t.waves.726f51', 'Waves', '波'), e: ['sin(x@)', 'cos(x@)'], r: ['-7', '7'], f: [Math.sin, Math.cos] },
+    { t: tr('t.parabola-line.76573d', 'Parabola & line', '放物線と直線'), e: ['x^2', 'x + 2'], r: ['-3', '3'], f: [(x) => x * x, (x) => x + 2] },
+    { t: tr('t.cubic.7a120f', 'Cubic', '3 次関数'), e: ['x^3 − 3x'], r: ['-2.5', '2.5'], f: [(x) => x * x * x - 3 * x] },
+    { t: tr('t.heart.2a3733', 'Heart', 'ハート'), e: ['√(1 − (abs(x) − 1)^2)', '−3 √(1 − √(abs(x) / 2))'], r: ['-2', '2'], eq: true,
       f: [(x) => Math.sqrt(1 - (Math.abs(x) - 1) ** 2), (x) => -3 * Math.sqrt(1 - Math.sqrt(Math.abs(x) / 2))] },
-    { t: tr('Circle', '円'), e: ['√(4 − x^2)', '−√(4 − x^2)'], r: ['-2.6', '2.6'], eq: true, f: [(x) => Math.sqrt(4 - x * x), (x) => -Math.sqrt(4 - x * x)] },
+    { t: tr('t.circle.1cc782', 'Circle', '円'), e: ['√(4 − x^2)', '−√(4 − x^2)'], r: ['-2.6', '2.6'], eq: true, f: [(x) => Math.sqrt(4 - x * x), (x) => -Math.sqrt(4 - x * x)] },
     // (1.15.0) parametric, polar and implicit lines (k: the kind; tr: the range of t or θ; p and F for the small picture)
-    { t: tr('Circle (implicit)', '円（陰関数）'), e: ['x^2 + y^2 = 4'], r: ['-3', '3'], eq: true, k: 'implicit', F: (x, y) => x * x + y * y - 4 },
-    { t: tr('Cardioid', 'カージオイド'), e: ['r = 1 + cos(θ)'], tr: ['0', '2π'], eq: true, k: 'polar', p: (q) => 1 + Math.cos(q) },
-    { t: tr('Rose', 'バラ曲線'), e: ['r = cos(3θ)'], tr: ['0', 'π'], eq: true, k: 'polar', p: (q) => Math.cos(3 * q) },
-    { t: tr('Lissajous', 'リサジュー曲線'), e: ['x = sin(3t), y = sin(2t)'], tr: ['0', '2π'], eq: true, k: 'param', p: (q) => [Math.sin(3 * q), Math.sin(2 * q)] },
-    { t: tr('Folium of Descartes', '正葉線（デカルト）'), e: ['x^3 + y^3 = 3x y'], r: ['-3', '3'], eq: true, k: 'implicit', F: (x, y) => x * x * x + y * y * y - 3 * x * y },
-    { t: tr('Bell curve', 'ベルカーブ'), e: ['e^(−x^2 / 2) / √(2π)'], r: ['-4', '4'], f: [(x) => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI)] },
-    { t: tr('Damped wave', '減衰する波'), e: ['e^(−x / 5) sin(3x@)', 'e^(−x / 5)', '−e^(−x / 5)'], r: ['0', '15'],
+    { t: tr('t.circle-implicit.d5ba25', 'Circle (implicit)', '円（陰関数）'), e: ['x^2 + y^2 = 4'], r: ['-3', '3'], eq: true, k: 'implicit', F: (x, y) => x * x + y * y - 4 },
+    { t: tr('t.cardioid.4b357e', 'Cardioid', 'カージオイド'), e: ['r = 1 + cos(θ)'], tr: ['0', '2π'], eq: true, k: 'polar', p: (q) => 1 + Math.cos(q) },
+    { t: tr('t.rose.51ad0e', 'Rose', 'バラ曲線'), e: ['r = cos(3θ)'], tr: ['0', 'π'], eq: true, k: 'polar', p: (q) => Math.cos(3 * q) },
+    { t: tr('t.lissajous.a2f02b', 'Lissajous', 'リサジュー曲線'), e: ['x = sin(3t), y = sin(2t)'], tr: ['0', '2π'], eq: true, k: 'param', p: (q) => [Math.sin(3 * q), Math.sin(2 * q)] },
+    { t: tr('t.folium-of-descartes.0f796b', 'Folium of Descartes', '正葉線（デカルト）'), e: ['x^3 + y^3 = 3x y'], r: ['-3', '3'], eq: true, k: 'implicit', F: (x, y) => x * x * x + y * y * y - 3 * x * y },
+    { t: tr('t.bell-curve.21d92b', 'Bell curve', 'ベルカーブ'), e: ['e^(−x^2 / 2) / √(2π)'], r: ['-4', '4'], f: [(x) => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI)] },
+    { t: tr('t.damped-wave.724a8b', 'Damped wave', '減衰する波'), e: ['e^(−x / 5) sin(3x@)', 'e^(−x / 5)', '−e^(−x / 5)'], r: ['0', '15'],
       f: [(x) => Math.exp(-x / 5) * Math.sin(3 * x), (x) => Math.exp(-x / 5), (x) => -Math.exp(-x / 5)] },
-    { t: tr('Square wave', '矩形波に近づく'), e: ['sin(x@)', 'sin(x@) + sin(3x@) / 3', 'sin(x@) + sin(3x@) / 3 + sin(5x@) / 5 + sin(7x@) / 7'], r: ['-7', '7'],
+    { t: tr('t.square-wave.09bc00', 'Square wave', '矩形波に近づく'), e: ['sin(x@)', 'sin(x@) + sin(3x@) / 3', 'sin(x@) + sin(3x@) / 3 + sin(5x@) / 5 + sin(7x@) / 7'], r: ['-7', '7'],
       f: [Math.sin, (x) => Math.sin(x) + Math.sin(3 * x) / 3, (x) => Math.sin(x) + Math.sin(3 * x) / 3 + Math.sin(5 * x) / 5 + Math.sin(7 * x) / 7] },
-    { t: tr('Beats', 'うなり'), e: ['sin(10x@) + sin(11x@)'], r: ['0', '13'], f: [(x) => Math.sin(10 * x) + Math.sin(11 * x)], n: 400 },
+    { t: tr('t.beats.12aafd', 'Beats', 'うなり'), e: ['sin(10x@) + sin(11x@)'], r: ['0', '13'], f: [(x) => Math.sin(10 * x) + Math.sin(11 * x)], n: 400 },
     { t: 'sin(x) / x', e: ['sin(x@) / x'], r: ['-20', '20'], f: [(x) => (x ? Math.sin(x) / x : 1)] },
-    { t: tr('Wave packet', '波のかたまり'), e: ['e^(−x^2 / 8) cos(5x@)', 'e^(−x^2 / 8)', '−e^(−x^2 / 8)'], r: ['-7', '7'],
+    { t: tr('t.wave-packet.c0442e', 'Wave packet', '波のかたまり'), e: ['e^(−x^2 / 8) cos(5x@)', 'e^(−x^2 / 8)', '−e^(−x^2 / 8)'], r: ['-7', '7'],
       f: [(x) => Math.exp(-x * x / 8) * Math.cos(5 * x), (x) => Math.exp(-x * x / 8), (x) => -Math.exp(-x * x / 8)] },
-    { t: tr('eˣ and ln x', '指数と対数'), e: ['e^x', 'ln(x)', 'x'], r: ['-2.5', '2.5'], y: [-4, 8], f: [Math.exp, (x) => (x > 0 ? Math.log(x) : NaN), (x) => x] },
-    { t: tr('Five zeros', '5 つの零点'), e: ['x (x^2 − 1) (x^2 − 4)'], r: ['-2.3', '2.3'], f: [(x) => x * (x * x - 1) * (x * x - 4)] },
-    { t: tr('S-curve', 'S 字カーブ'), e: ['1 / (1 + e^(−x))'], r: ['-6', '6'], f: [(x) => 1 / (1 + Math.exp(-x))] },
-    { t: tr('Hanging chain', '懸垂線と放物線'), e: ['cosh(x)', '1 + x^2 / 2'], r: ['-2.5', '2.5'], f: [Math.cosh, (x) => 1 + x * x / 2] },
-    { t: tr('Chirp', 'だんだん速い波'), e: ['sin(x^2@)'], r: ['0', '7'], f: [(x) => Math.sin(x * x)], n: 400 },
-    { t: tr('Growing wave', '広がる波'), e: ['x sin(x@)', 'x', '−x'], r: ['-20', '20'], f: [(x) => x * Math.sin(x), (x) => x, (x) => -x] }
+    { t: tr('t.e-and-ln-x.fa9843', 'eˣ and ln x', '指数と対数'), e: ['e^x', 'ln(x)', 'x'], r: ['-2.5', '2.5'], y: [-4, 8], f: [Math.exp, (x) => (x > 0 ? Math.log(x) : NaN), (x) => x] },
+    { t: tr('t.five-zeros.7c85b1', 'Five zeros', '5 つの零点'), e: ['x (x^2 − 1) (x^2 − 4)'], r: ['-2.3', '2.3'], f: [(x) => x * (x * x - 1) * (x * x - 4)] },
+    { t: tr('t.s-curve.c37919', 'S-curve', 'S 字カーブ'), e: ['1 / (1 + e^(−x))'], r: ['-6', '6'], f: [(x) => 1 / (1 + Math.exp(-x))] },
+    { t: tr('t.hanging-chain.fee122', 'Hanging chain', '懸垂線と放物線'), e: ['cosh(x)', '1 + x^2 / 2'], r: ['-2.5', '2.5'], f: [Math.cosh, (x) => 1 + x * x / 2] },
+    { t: tr('t.chirp.56a3ed', 'Chirp', 'だんだん速い波'), e: ['sin(x^2@)'], r: ['0', '7'], f: [(x) => Math.sin(x * x)], n: 400 },
+    { t: tr('t.growing-wave.b00f28', 'Growing wave', '広がる波'), e: ['x sin(x@)', 'x', '−x'], r: ['-20', '20'], f: [(x) => x * Math.sin(x), (x) => x, (x) => -x] }
   ];
   const SAMPLES3D = [
-    { t: tr('Egg carton', '波（卵パック）'), e: ['sin(x@) cos(y@)'], r: ['-5', '5', '-5', '5'], f: [(x, y) => Math.sin(x) * Math.cos(y)] },
-    { t: tr('Ripple', '波紋'), e: ['cos(√(x^2 + y^2)@) e^(−(x^2 + y^2) / 60)'], r: ['-10', '10', '-10', '10'], res: '61', n: 29,
+    { t: tr('t.egg-carton.f1651a', 'Egg carton', '波（卵パック）'), e: ['sin(x@) cos(y@)'], r: ['-5', '5', '-5', '5'], f: [(x, y) => Math.sin(x) * Math.cos(y)] },
+    { t: tr('t.ripple.7148d0', 'Ripple', '波紋'), e: ['cos(√(x^2 + y^2)@) e^(−(x^2 + y^2) / 60)'], r: ['-10', '10', '-10', '10'], res: '61', n: 29,
       f: [(x, y) => Math.cos(hyp(x, y)) * Math.exp(-(x * x + y * y) / 60)] },
-    { t: tr('Sphere', '球'), e: ['√(4 − x^2 − y^2)', '−√(4 − x^2 − y^2)'], r: ['-2.2', '2.2', '-2.2', '2.2'], res: '61', eq: true, disk: '2', n: 41, one: true, rims: { kind: 'ring', c: 0, R: 2, groups: [[0, 1]] },
+    { t: tr('t.sphere.0446c3', 'Sphere', '球'), e: ['√(4 − x^2 − y^2)', '−√(4 − x^2 − y^2)'], r: ['-2.2', '2.2', '-2.2', '2.2'], res: '61', eq: true, disk: '2', n: 41, one: true, rims: { kind: 'ring', c: 0, R: 2, groups: [[0, 1]] },
       f: [(x, y) => Math.sqrt(4 - x * x - y * y), (x, y) => -Math.sqrt(4 - x * x - y * y)] },
-    { t: tr('Doughnut', 'ドーナツ'), e: ['√(1 − (√(x^2 + y^2) − 2)^2)', '−√(1 − (√(x^2 + y^2) − 2)^2)'], r: ['-3.3', '3.3', '-3.3', '3.3'], res: '61', eq: true, n: 45, one: true, rims: { kind: 'ring', c: 2, R: 1, groups: [[0, 1]] },
+    { t: tr('t.doughnut.e32b90', 'Doughnut', 'ドーナツ'), e: ['√(1 − (√(x^2 + y^2) − 2)^2)', '−√(1 − (√(x^2 + y^2) − 2)^2)'], r: ['-3.3', '3.3', '-3.3', '3.3'], res: '61', eq: true, n: 45, one: true, rims: { kind: 'ring', c: 2, R: 1, groups: [[0, 1]] },
       f: [(x, y) => Math.sqrt(1 - (hyp(x, y) - 2) ** 2), (x, y) => -Math.sqrt(1 - (hyp(x, y) - 2) ** 2)] },
-    { t: tr('Saddle', '鞍（くら）'), e: ['x^2 − y^2'], r: ['-2', '2', '-2', '2'], f: [(x, y) => x * x - y * y] },
-    { t: tr('Bowl and lid', 'おわんとふた'), e: ['x^2 + y^2', '4'], r: ['-2', '2', '-2', '2'], disk: '2', f: [(x, y) => x * x + y * y, () => 4] },
-    { t: tr('Hill', '山'), e: ['e^(−(x^2 + y^2))'], r: ['-2.5', '2.5', '-2.5', '2.5'], f: [(x, y) => Math.exp(-(x * x + y * y))] },
-    { t: tr('Peaks', '山と谷'), e: ['3 (1 − x)^2 e^(−x^2 − (y + 1)^2) − 10 (x / 5 − x^3 − y^5) e^(−x^2 − y^2) − e^(−(x + 1)^2 − y^2) / 3'], r: ['-3', '3', '-3', '3'], res: '61', n: 25,
+    { t: tr('t.saddle.530f84', 'Saddle', '鞍（くら）'), e: ['x^2 − y^2'], r: ['-2', '2', '-2', '2'], f: [(x, y) => x * x - y * y] },
+    { t: tr('t.bowl-and-lid.642967', 'Bowl and lid', 'おわんとふた'), e: ['x^2 + y^2', '4'], r: ['-2', '2', '-2', '2'], disk: '2', f: [(x, y) => x * x + y * y, () => 4] },
+    { t: tr('t.hill.48e1ad', 'Hill', '山'), e: ['e^(−(x^2 + y^2))'], r: ['-2.5', '2.5', '-2.5', '2.5'], f: [(x, y) => Math.exp(-(x * x + y * y))] },
+    { t: tr('t.peaks.d11a88', 'Peaks', '山と谷'), e: ['3 (1 − x)^2 e^(−x^2 − (y + 1)^2) − 10 (x / 5 − x^3 − y^5) e^(−x^2 − y^2) − e^(−(x + 1)^2 − y^2) / 3'], r: ['-3', '3', '-3', '3'], res: '61', n: 25,
       f: [(x, y) => 3 * (1 - x) ** 2 * Math.exp(-x * x - (y + 1) ** 2) - 10 * (x / 5 - x ** 3 - y ** 5) * Math.exp(-x * x - y * y) - Math.exp(-((x + 1) ** 2) - y * y) / 3] },
-    { t: tr('Double cone', '2 つの円錐'), e: ['√(x^2 + y^2)', '−√(x^2 + y^2)'], r: ['-2', '2', '-2', '2'], eq: true, f: [(x, y) => hyp(x, y), (x, y) => -hyp(x, y)] },
-    { t: tr('Monkey saddle', 'モンキーサドル'), e: ['x^3 − 3x y^2'], r: ['-1.5', '1.5', '-1.5', '1.5'], f: [(x, y) => x * x * x - 3 * x * y * y] },
-    { t: tr('Crossing waves', '交わる波'), e: ['sin(x@) + sin(y@)'], r: ['-6', '6', '-6', '6'], f: [(x, y) => Math.sin(x) + Math.sin(y)] },
-    { t: tr('Twisted plane', 'ねじれた面'), e: ['x y'], r: ['-2', '2', '-2', '2'], f: [(x, y) => x * y] },
-    { t: tr('Pyramid', 'ピラミッド'), e: ['2 − abs(x) − abs(y)'], r: ['-2', '2', '-2', '2'], f: [(x, y) => 2 - Math.abs(x) - Math.abs(y)] },
-    { t: tr('Rings', '輪の波'), e: ['sin({x^2 + y^2}) / (1 + x^2 + y^2)'], r: ['-3', '3', '-3', '3'], res: '61', n: 33, f: [(x, y) => Math.sin(x * x + y * y) / (1 + x * x + y * y)] }
+    { t: tr('t.double-cone.c8e3a2', 'Double cone', '2 つの円錐'), e: ['√(x^2 + y^2)', '−√(x^2 + y^2)'], r: ['-2', '2', '-2', '2'], eq: true, f: [(x, y) => hyp(x, y), (x, y) => -hyp(x, y)] },
+    { t: tr('t.monkey-saddle.f8c3cf', 'Monkey saddle', 'モンキーサドル'), e: ['x^3 − 3x y^2'], r: ['-1.5', '1.5', '-1.5', '1.5'], f: [(x, y) => x * x * x - 3 * x * y * y] },
+    { t: tr('t.crossing-waves.4fb5d7', 'Crossing waves', '交わる波'), e: ['sin(x@) + sin(y@)'], r: ['-6', '6', '-6', '6'], f: [(x, y) => Math.sin(x) + Math.sin(y)] },
+    { t: tr('t.twisted-plane.a49d08', 'Twisted plane', 'ねじれた面'), e: ['x y'], r: ['-2', '2', '-2', '2'], f: [(x, y) => x * y] },
+    { t: tr('t.pyramid.38d1f1', 'Pyramid', 'ピラミッド'), e: ['2 − abs(x) − abs(y)'], r: ['-2', '2', '-2', '2'], f: [(x, y) => 2 - Math.abs(x) - Math.abs(y)] },
+    { t: tr('t.rings.75b04b', 'Rings', '輪の波'), e: ['sin({x^2 + y^2}) / (1 + x^2 + y^2)'], r: ['-3', '3', '-3', '3'], res: '61', n: 33, f: [(x, y) => Math.sin(x * x + y * y) / (1 + x * x + y * y)] }
   ];
   // the expressions of a sample for the angle setting in use
   // ({…}: a sum that is an angle as a whole)
@@ -192,7 +192,7 @@
   }
   // the row of samples; run(sample) draws one
   function buildSamples(defs, is3d, run, cap) {
-    const row = el('div', { class: 'samples', role: 'group', 'aria-label': cap ? cap.label : tr('Samples', 'サンプル') });
+    const row = el('div', { class: 'samples', role: 'group', 'aria-label': cap ? cap.label : tr('t.samples.0fb594', 'Samples', 'サンプル') });
     for (const d of defs) {
       const c = el('canvas', { 'aria-hidden': 'true' });
       const b = tapButton({ class: 'sample', title: d.t }, () => {
@@ -204,7 +204,7 @@
       row.append(b);
       try { (is3d ? thumb3d : thumb2d)(c, d.thumb || d); } catch (e) { /* a picture is not needed to use the sample */ }
     }
-    const wrap = el('div', { class: 'smp-wrap' }, el('div', { class: 'smp-cap', text: cap ? cap.text : tr('Samples (tap one to draw it)', 'サンプル（タップすると描きます）') }), row);
+    const wrap = el('div', { class: 'smp-wrap' }, el('div', { class: 'smp-cap', text: cap ? cap.text : tr('t.samples-tap-one-to-draw-it.263906', 'Samples (tap one to draw it)', 'サンプル（タップすると描きます）') }), row);
     wrap.clearChoice = () => { for (const x of row.children) x.classList.remove('on'); };
     return wrap;
   }
@@ -244,52 +244,52 @@
   };
   const fact = (n) => { let f = 1; for (let k = 2; k <= n; k++) f *= k; return f; };
   const LESSONS2D = [
-    { id: 'quad', t: tr('Quadratic', '二次関数'), e: ['a × (x − p)^2 + q'], r: ['-6', '6'], sl: { a: [-3, 3, 0.1, 1], p: [-4, 4, 0.1, 1], q: [-5, 5, 0.1, -2] },
-      f: [(x) => (x - 1) ** 2 - 2], note: () => tr('y = a(x − p)² + q: a is the opening, (p, q) the vertex', 'y = a(x − p)² + q：a は開き方、(p, q) は頂点'),
-      info: (v) => trf('Vertex ({0}, {1}), axis x = {0}. {2}', '頂点 ({0}, {1})、軸 x = {0}。{2}', lnum(v.p), lnum(v.q),
-        v.a > 0 ? tr('a > 0: it opens upward', 'a > 0：下に凸') : v.a < 0 ? tr('a < 0: it opens downward', 'a < 0：上に凸') : tr('a = 0: a straight line', 'a = 0：直線')),
+    { id: 'quad', t: tr('t.quadratic.0691e7', 'Quadratic', '二次関数'), e: ['a × (x − p)^2 + q'], r: ['-6', '6'], sl: { a: [-3, 3, 0.1, 1], p: [-4, 4, 0.1, 1], q: [-5, 5, 0.1, -2] },
+      f: [(x) => (x - 1) ** 2 - 2], note: () => tr('t.y-a-x-p-q-a-is-the-opening-p.42eeb5', 'y = a(x − p)² + q: a is the opening, (p, q) the vertex', 'y = a(x − p)² + q：a は開き方、(p, q) は頂点'),
+      info: (v) => trf('t.vertex-axis-x.9ddb4b', 'Vertex ({0}, {1}), axis x = {0}. {2}', '頂点 ({0}, {1})、軸 x = {0}。{2}', lnum(v.p), lnum(v.q),
+        v.a > 0 ? tr('t.a-0-it-opens-upward.1fb829', 'a > 0: it opens upward', 'a > 0：下に凸') : v.a < 0 ? tr('t.a-0-it-opens-downward.bc8a39', 'a < 0: it opens downward', 'a < 0：上に凸') : tr('t.a-0-a-straight-line.98b654', 'a = 0: a straight line', 'a = 0：直線')),
       over: (g, sx, sy, v, css) => {
         g.save(); g.setLineDash([5, 4]); g.strokeStyle = css.getPropertyValue('--plot-axis').trim(); g.lineWidth = 1;
         g.beginPath(); g.moveTo(sx(v.p), 0); g.lineTo(sx(v.p), 4000); g.stroke(); g.restore();
         lessonDot(g, sx(v.p), sy(v.q), css, '(' + lnum(v.p) + ', ' + lnum(v.q) + ')');
       } },
-    { id: 'sine', t: tr('Sine wave', '三角関数の波'), e: ['A sin({w x + p})', 'sin(x@)'], r: ['-7', '7'], sl: { A: [-3, 3, 0.1, 2], w: [0.1, 4, 0.1, 2], p: [-3.2, 3.2, 0.1, 1] },
-      f: [(x) => 2 * Math.sin(2 * x + 1), Math.sin], note: () => tr('y = A sin(ωx + φ) (w is ω, p is φ in radians), and sin x', 'y = A sin(ωx + φ)（w が ω、p が φ。ラジアン）と sin x'),
-      info: (v) => trf('Amplitude {0}, period 2π/ω = {1}, shifted by −φ/ω = {2}', '振幅 {0}、周期 2π/ω = {1}、ずれ −φ/ω = {2}', lnum(Math.abs(v.A)), lnum(2 * Math.PI / v.w), lnum(-v.p / v.w)) },
-    { id: 'tangent', t: tr('Tangent and slope', '接線と傾き'), e: ['x^3 − 3x', '(3a^2 − 3)(x − a) + a^3 − 3a'], r: ['-3', '3'], sl: { a: [-2.5, 2.5, 0.05, 1.5] },
+    { id: 'sine', t: tr('t.sine-wave.8532de', 'Sine wave', '三角関数の波'), e: ['A sin({w x + p})', 'sin(x@)'], r: ['-7', '7'], sl: { A: [-3, 3, 0.1, 2], w: [0.1, 4, 0.1, 2], p: [-3.2, 3.2, 0.1, 1] },
+      f: [(x) => 2 * Math.sin(2 * x + 1), Math.sin], note: () => tr('t.y-a-sin-x-w-is-p-is-in.f4aff1', 'y = A sin(ωx + φ) (w is ω, p is φ in radians), and sin x', 'y = A sin(ωx + φ)（w が ω、p が φ。ラジアン）と sin x'),
+      info: (v) => trf('t.amplitude-period-2-shifted.e0539a', 'Amplitude {0}, period 2π/ω = {1}, shifted by −φ/ω = {2}', '振幅 {0}、周期 2π/ω = {1}、ずれ −φ/ω = {2}', lnum(Math.abs(v.A)), lnum(2 * Math.PI / v.w), lnum(-v.p / v.w)) },
+    { id: 'tangent', t: tr('t.tangent-and-slope.97cafd', 'Tangent and slope', '接線と傾き'), e: ['x^3 − 3x', '(3a^2 − 3)(x − a) + a^3 − 3a'], r: ['-3', '3'], sl: { a: [-2.5, 2.5, 0.05, 1.5] },
       f: [(x) => x ** 3 - 3 * x, (x) => 3.75 * (x - 1.5) - 1.125], thumb: null,
-      note: () => tr('f(x) = x³ − 3x and its tangent at x = a: move a and watch the slope, the derivative f′(a)', 'f(x) = x³ − 3x と、x = a での接線。a を動かすと、傾き（微分係数 f′(a)）が変わります'),
-      info: (v) => trf('At x = {0}: f({0}) = {1}, slope f′({0}) = 3a² − 3 = {2}{3}', 'x = {0} で f({0}) = {1}、傾き f′({0}) = 3a² − 3 = {2}{3}', lnum(v.a), lnum(v.a ** 3 - 3 * v.a), lnum(3 * v.a * v.a - 3),
-        Math.abs(3 * v.a * v.a - 3) < 0.03 ? tr(' (0: a top or a bottom)', '（0：山か谷）') : ''),
+      note: () => tr('t.f-x-x-3x-and-its-tangent-at.c8b503', 'f(x) = x³ − 3x and its tangent at x = a: move a and watch the slope, the derivative f′(a)', 'f(x) = x³ − 3x と、x = a での接線。a を動かすと、傾き（微分係数 f′(a)）が変わります'),
+      info: (v) => trf('t.at-x-f-slope-f-3a-3.70fbde', 'At x = {0}: f({0}) = {1}, slope f′({0}) = 3a² − 3 = {2}{3}', 'x = {0} で f({0}) = {1}、傾き f′({0}) = 3a² − 3 = {2}{3}', lnum(v.a), lnum(v.a ** 3 - 3 * v.a), lnum(3 * v.a * v.a - 3),
+        Math.abs(3 * v.a * v.a - 3) < 0.03 ? tr('t.0-a-top-or-a-bottom.37a6ba', ' (0: a top or a bottom)', '（0：山か谷）') : ''),
       over: (g, sx, sy, v, css) => lessonDot(g, sx(v.a), sy(v.a ** 3 - 3 * v.a), css) },
-    { id: 'riemann', t: tr('Rectangles → integral', '区分求積'), e: ['(2/n ceil(n x/2))^2', 'x^2'], r: ['0', '2'], sl: { n: [1, 40, 1, 4] },
+    { id: 'riemann', t: tr('t.rectangles-integral.291af4', 'Rectangles → integral', '区分求積'), e: ['(2/n ceil(n x/2))^2', 'x^2'], r: ['0', '2'], sl: { n: [1, 40, 1, 4] },
       f: [(x) => x * x], thumb: { f: [(x) => x * x, (x) => (Math.ceil(x * 2) / 2) ** 2], r: ['0', '2'] },
-      note: () => tr('n rectangles under y = x² from 0 to 2, each as high as its right end: their sum comes near the integral', 'y = x² の 0 から 2 までを n 個の長方形で（高さは右端の値）。n を増やすと、和が積分に近づきます'),
+      note: () => tr('t.n-rectangles-under-y-x-from.b47894', 'n rectangles under y = x² from 0 to 2, each as high as its right end: their sum comes near the integral', 'y = x² の 0 から 2 までを n 個の長方形で（高さは右端の値）。n を増やすと、和が積分に近づきます'),
       info: (v) => { const n = Math.max(1, Math.round(v.n)), S = 4 * (n + 1) * (2 * n + 1) / (3 * n * n);
-        return trf('{0} rectangles: their sum S = {1}; the integral ∫₀² x² dx = 8/3 ≈ 2.667; S − 8/3 = {2}', '長方形 {0} 個の面積の和 S = {1}、積分 ∫₀² x² dx = 8/3 ≈ 2.667、S − 8/3 = {2}', n, lnum(S, 5), lnum(S - 8 / 3, 3)); },
+        return trf('t.rectangles-their-sum-s-the.16b07a', '{0} rectangles: their sum S = {1}; the integral ∫₀² x² dx = 8/3 ≈ 2.667; S − 8/3 = {2}', '長方形 {0} 個の面積の和 S = {1}、積分 ∫₀² x² dx = 8/3 ≈ 2.667、S − 8/3 = {2}', n, lnum(S, 5), lnum(S - 8 / 3, 3)); },
       over: (g, sx, sy, v, css) => {
         const n = Math.max(1, Math.round(v.n)), h = 2 / n;
         g.save(); g.fillStyle = 'rgba(37, 99, 235, 0.16)'; g.strokeStyle = 'rgba(37, 99, 235, 0.55)'; g.lineWidth = 1;
         for (let k = 1; k <= n; k++) { const x0 = sx((k - 1) * h), x1 = sx(k * h), y = sy((k * h) ** 2), y0 = sy(0); g.fillRect(x0, y, x1 - x0, y0 - y); g.strokeRect(x0 + 0.5, y + 0.5, x1 - x0 - 1, y0 - y); }
         g.restore();
       } },
-    { id: 'taylor', t: tr('Taylor polynomial', 'テイラー展開'), e: ['sin(x@)', 'sum((−1)^y x^(2y + 1)/(2y + 1)!, 0, n, y)'], r: ['-7', '7'], sl: { n: [0, 8, 1, 2] },
+    { id: 'taylor', t: tr('t.taylor-polynomial.d7d692', 'Taylor polynomial', 'テイラー展開'), e: ['sin(x@)', 'sum((−1)^y x^(2y + 1)/(2y + 1)!, 0, n, y)'], r: ['-7', '7'], sl: { n: [0, 8, 1, 2] },
       f: [Math.sin, (x) => x - x ** 3 / 6 + x ** 5 / 120], thumb: { f: [Math.sin, (x) => x - x ** 3 / 6 + x ** 5 / 120], r: ['-7', '7'], y: [-2, 2] },
-      note: () => tr('sin x and its Taylor polynomial x − x³/3! + x⁵/5! − …: more terms follow sin x farther (x in radians)', 'sin x と、テイラー展開の多項式 x − x³/3! + x⁵/5! − …。項を増やすと、遠くまで sin x に重なります（x はラジアン）'),
+      note: () => tr('t.sin-x-and-its-taylor.7085ff', 'sin x and its Taylor polynomial x − x³/3! + x⁵/5! − …: more terms follow sin x farther (x in radians)', 'sin x と、テイラー展開の多項式 x − x³/3! + x⁵/5! − …。項を増やすと、遠くまで sin x に重なります（x はラジアン）'),
       info: (v) => { const n = Math.max(0, Math.round(v.n)); let P = 0; for (let k = 0; k <= n; k++) P += (-1) ** k * 2 ** (2 * k + 1) / fact(2 * k + 1);
-        return trf('Up to x^{0}: at x = 2 the polynomial is {1}, sin 2 = {2}', 'x^{0} の項まで：x = 2 で多項式は {1}、sin 2 = {2}', 2 * n + 1, lnum(P, 6), lnum(Math.sin(2), 6)); },
+        return trf('t.up-to-x-at-x-2-the.2a6e9b', 'Up to x^{0}: at x = 2 the polynomial is {1}, sin 2 = {2}', 'x^{0} の項まで：x = 2 で多項式は {1}、sin 2 = {2}', 2 * n + 1, lnum(P, 6), lnum(Math.sin(2), 6)); },
       over: (g, sx, sy, v, css) => { const n = Math.max(0, Math.round(v.n)); let P = 0; for (let k = 0; k <= n; k++) P += (-1) ** k * 2 ** (2 * k + 1) / fact(2 * k + 1); lessonDot(g, sx(2), sy(P), css); } },
-    { id: 'throw', t: tr('A throw', '放物運動'), e: ['x = 2 v^2 sin(q°) cos(q°) t / 9.8, y = 2 v^2 sin(q°)^2 (t − t^2) / 9.8'], tr: ['0', '1'], eq: true, sl: { v: [1, 30, 0.5, 15], q: [5, 85, 1, 45] },
+    { id: 'throw', t: tr('t.a-throw.938090', 'A throw', '放物運動'), e: ['x = 2 v^2 sin(q°) cos(q°) t / 9.8, y = 2 v^2 sin(q°)^2 (t − t^2) / 9.8'], tr: ['0', '1'], eq: true, sl: { v: [1, 30, 0.5, 15], q: [5, 85, 1, 45] },
       f: [(x) => 0], thumb: { f: [(x) => x * (2 - x)], r: ['-0.2', '2.2'], eq: true },
-      note: () => tr('Thrown at v m/s and q° (no air, g = 9.8 m/s²): x = v cos θ · t, y = v sin θ · t − g t²/2', '速さ v m/s、角度 q° で投げる（空気の抵抗なし、g = 9.8 m/s²）：x = v cos θ · t、y = v sin θ · t − g t²/2'),
+      note: () => tr('t.thrown-at-v-m-s-and-q-no-air.6c37df', 'Thrown at v m/s and q° (no air, g = 9.8 m/s²): x = v cos θ · t, y = v sin θ · t − g t²/2', '速さ v m/s、角度 q° で投げる（空気の抵抗なし、g = 9.8 m/s²）：x = v cos θ · t、y = v sin θ · t − g t²/2'),
       info: (v) => { const th = v.q * Math.PI / 180, g0 = 9.8;
-        return trf('Range {0} m, highest {1} m, {2} s in the air (the farthest at 45°)', '飛ぶ距離 {0} m、最高点 {1} m、滞空 {2} 秒（45° でいちばん遠く）', lnum(v.v * v.v * Math.sin(2 * th) / g0), lnum((v.v * Math.sin(th)) ** 2 / (2 * g0)), lnum(2 * v.v * Math.sin(th) / g0)); },
+        return trf('t.range-m-highest-m-s-in-the.a97056', 'Range {0} m, highest {1} m, {2} s in the air (the farthest at 45°)', '飛ぶ距離 {0} m、最高点 {1} m、滞空 {2} 秒（45° でいちばん遠く）', lnum(v.v * v.v * Math.sin(2 * th) / g0), lnum((v.v * Math.sin(th)) ** 2 / (2 * g0)), lnum(2 * v.v * Math.sin(th) / g0)); },
       over: (g, sx, sy, v, css) => { const th = v.q * Math.PI / 180; lessonDot(g, sx(v.v * v.v * Math.sin(2 * th) / 19.6), sy((v.v * Math.sin(th)) ** 2 / 19.6), css); } },
-    { id: 'osc', t: tr('Oscillation', '単振動・減衰振動'), e: ['A e^(−b x) cos(w x@)', 'A e^(−b x)', '−A e^(−b x)'], r: ['0', '15'], sl: { A: [0.2, 3, 0.1, 2], b: [0, 1, 0.01, 0.15], w: [0.2, 6, 0.1, 2] },
+    { id: 'osc', t: tr('t.oscillation.5e15a3', 'Oscillation', '単振動・減衰振動'), e: ['A e^(−b x) cos(w x@)', 'A e^(−b x)', '−A e^(−b x)'], r: ['0', '15'], sl: { A: [0.2, 3, 0.1, 2], b: [0, 1, 0.01, 0.15], w: [0.2, 6, 0.1, 2] },
       f: [(x) => 2 * Math.exp(-0.15 * x) * Math.cos(2 * x), (x) => 2 * Math.exp(-0.15 * x), (x) => -2 * Math.exp(-0.15 * x)], thumb: null,
-      note: () => tr('y = A e^(−bx) cos(ωx) (w is ω): b = 0 is simple harmonic motion; a larger b dies away sooner', 'y = A e^(−bx) cos(ωx)（w が ω）：b = 0 は単振動。b を大きくすると早く小さくなります'),
-      info: (v) => (v.b === 0 ? trf('Simple harmonic motion: amplitude {0}, period 2π/ω = {1}', '単振動：振幅 {0}、周期 2π/ω = {1}', lnum(v.A), lnum(2 * Math.PI / v.w))
-        : trf('Damped: the amplitude falls to 1/e in 1/b = {0}; the zeros come every π/ω = {1}', '減衰振動：振幅が 1/e になるまで 1/b = {0}、0 になる間隔は π/ω = {1}', lnum(1 / v.b), lnum(Math.PI / v.w))) }
+      note: () => tr('t.y-a-e-bx-cos-x-w-is-b-0-is.2bb699', 'y = A e^(−bx) cos(ωx) (w is ω): b = 0 is simple harmonic motion; a larger b dies away sooner', 'y = A e^(−bx) cos(ωx)（w が ω）：b = 0 は単振動。b を大きくすると早く小さくなります'),
+      info: (v) => (v.b === 0 ? trf('t.simple-harmonic-motion.7f62c4', 'Simple harmonic motion: amplitude {0}, period 2π/ω = {1}', '単振動：振幅 {0}、周期 2π/ω = {1}', lnum(v.A), lnum(2 * Math.PI / v.w))
+        : trf('t.damped-the-amplitude-falls.b26f17', 'Damped: the amplitude falls to 1/e in 1/b = {0}; the zeros come every π/ω = {1}', '減衰振動：振幅が 1/e になるまで 1/b = {0}、0 になる間隔は π/ω = {1}', lnum(1 / v.b), lnum(Math.PI / v.w))) }
   ];
   // the formulas of a lesson as the box has them, to know whether it is still the lesson
   const lessonKey = (text) => plotItems(text, 6).map((q) => q.text.replace(/\s+/g, '')).join('\n');
@@ -318,7 +318,7 @@
       if (hb.dataset.e !== e || hb.dataset.id !== d.id) {
         hb.dataset.e = e; hb.dataset.id = d.id;
         hb.textContent = '';
-        hb.append(howRow(e, keyWhere(H.key), H.card), tapButton({ class: 'btn lesson-keep', text: tr('Keep these formulas as my graph (the values put in)', 'この値の式を自分のグラフにする') }, () => lessonKeep(d)));
+        hb.append(howRow(e, keyWhere(H.key), H.card), tapButton({ class: 'btn lesson-keep', text: tr('t.keep-these-formulas-as-my.aae5b9', 'Keep these formulas as my graph (the values put in)', 'この値の式を自分のグラフにする') }, () => lessonKeep(d)));
       }
     }
   }
@@ -330,7 +330,7 @@
     P.ta.value = toDisplay(list.join('\n'));
     if (P.syncKind) P.syncKind(true);
     P.go.click();
-    toast(tr('Kept as your graph: change it as you like', '自分のグラフにしました。自由に変えられます'), 2200);
+    toast(tr('t.kept-as-your-graph-change-it.47224d', 'Kept as your graph: change it as you like', '自分のグラフにしました。自由に変えられます'), 2200);
   }
   function drawSample3d(d) {
     Q3.ta.value = toDisplay(sampleExprs(d).join('\n'));

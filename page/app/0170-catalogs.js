@@ -15,7 +15,7 @@
     items.forEach((it, i) => { it._i = i; }); // the engine's order: the common units of a category come first
     if (kind === 'units') await addRegionCurrency(items);
     for (const it of items) {
-      it._cat = it.category || tr('Other', 'その他');
+      it._cat = it.category || tr('t.other.6e6a6f', 'Other', 'その他');
       it._top = it._cat.split('/')[0];
       it._ja = own(names, it.name) || (kind === 'units' && own(names, it.abbr)) || '';
       // the Japanese units have English titles and descriptions in the engine
@@ -42,7 +42,7 @@
     items.push({ name: c, abbr: c, display: c, title: own(CURRENCY_TITLES, c) || '', category: 'Currency', description: '', currency: true, local: false,
       composite: false, insert: true, _i: -1 });
   }
-  const CATALOG_TITLE = { functions: tr('Functions', '関数の一覧'), units: tr('Units and currencies', '単位・通貨の一覧'), variables: tr('Variables and constants', '変数・定数の一覧') };
+  const CATALOG_TITLE = { functions: tr('t.functions.2b961d', 'Functions', '関数の一覧'), units: tr('t.units-and-currencies.561e69', 'Units and currencies', '単位・通貨の一覧'), variables: tr('t.variables-and-constants.1f644d', 'Variables and constants', '変数・定数の一覧') };
   // titles and descriptions of the traditional Japanese units in Japanese (the engine has them in English)
   const JA_UNIT_TEXT = {
     '坪': ['坪（つぼ・tsubo）', '面積。1 坪 = 1 間 × 1 間 = 400/121 m²（約 3.3058 m²）'],
@@ -216,7 +216,7 @@
   };
   function openCatalog(kind, cat) {
     const p = panel('cat-' + kind, CATALOG_TITLE[kind], (p) => {
-      const search = el('input', { class: 'search', type: 'search', placeholder: tr('Search (name, description)', '検索（名前・説明）'), autocomplete: 'off' });
+      const search = el('input', { class: 'search', type: 'search', placeholder: tr('t.search-name-description.278c60', 'Search (name, description)', '検索（名前・説明）'), autocomplete: 'off' });
       const cats = el('div', { class: 'cats' });
       const count = el('div', { class: 'count' });
       const list = el('div');
@@ -239,11 +239,11 @@
           const ranks = new Map(shown.map((it) => [it, rank(it)]));
           shown.sort((x, y) => ranks.get(x) - ranks.get(y));
         }
-        count.textContent = (shown.length === 1 ? trf('{0} item', '{0} 件', 1) : trf('{0} items', '{0} 件', shown.length));
+        count.textContent = (shown.length === 1 ? trf('t.item.08db3d', '{0} item', '{0} 件', 1) : trf('t.items.026a1b', '{0} items', '{0} 件', shown.length));
         list.textContent = '';
         const frag = document.createDocumentFragment();
         for (const it of shown.slice(0, 400)) frag.append(catalogRow(kind, it));
-        if (shown.length > 400) frag.append(el('div', { class: 'card muted', text: tr('Showing the first 400 items. Search to narrow them down.', '先頭の 400 件を表示しています。検索で絞り込んでください。') }));
+        if (shown.length > 400) frag.append(el('div', { class: 'card muted', text: tr('t.showing-the-first-400-items.2ce42d', 'Showing the first 400 items. Search to narrow them down.', '先頭の 400 件を表示しています。検索で絞り込んでください。') }));
         list.append(frag);
         for (const b of cats.children) {
           const on = b.dataset.cat === p.state.cat;
@@ -271,14 +271,14 @@
       const load = () => { list.textContent = ''; list.append(el('div', { class: 'spinner' })); loadCatalog(kind).then(show).catch(failed); };
       const failed = (e) => {
         list.textContent = '';
-        list.append(el('div', { class: 'card muted', text: tr('Could not load the list (', '一覧を読み込めませんでした（') + e.message + tr(')', '）') }),
-          el('button', { class: 'btn primary', text: tr('Try again', 'もう一度読み込む'), onclick: load }));
+        list.append(el('div', { class: 'card muted', text: tr('t.could-not-load-the-list.ebf4dd', 'Could not load the list (', '一覧を読み込めませんでした（') + e.message + tr('t.x.e7064f', ')', '）') }),
+          el('button', { class: 'btn primary', text: tr('t.try-again.042c86', 'Try again', 'もう一度読み込む'), onclick: load }));
       };
       const show = (items) => {
         cats.textContent = '';
         const tops = Array.from(new Set(items.map((i) => i._top))).sort((a, b) => a.localeCompare(b));
         if (p.state.cat && tops.indexOf(p.state.cat) < 0) p.state.cat = '';
-        cats.append(el('button', { 'data-cat': '', text: tr('All', 'すべて'), onclick: () => { p.state.cat = ''; render(); } }));
+        cats.append(el('button', { 'data-cat': '', text: tr('t.all.6a7208', 'All', 'すべて'), onclick: () => { p.state.cat = ''; render(); } }));
         for (const t of tops) cats.append(el('button', { 'data-cat': t, text: catName(t), onclick: () => { p.state.cat = t; render(); } }));
         render();
       };
@@ -292,7 +292,7 @@
     const row = el('div', { class: 'item' }, el('div', { class: 'row1' },
       el('div', { class: 't' }, it.title || it.name, it._ja ? el('span', { class: 'ja', text: it._ja.split(' ')[0] }) : null), acts));
     // ((1.18.0, ⑥) 📖: the card of the function (its own, or one made from the list), of converting units, of the constant)
-    acts.append(el('button', { class: 'btn learn-btn', text: '📖', title: tr('The math of this', 'この計算の数学'), 'aria-label': trf('The math of this: {0}', 'この計算の数学：{0}', it.title || it.name), onclick: (e) => {
+    acts.append(el('button', { class: 'btn learn-btn', text: '📖', title: tr('t.the-math-of-this.657902', 'The math of this', 'この計算の数学'), 'aria-label': trf('t.the-math-of-this.94e06d', 'The math of this: {0}', 'この計算の数学：{0}', it.title || it.name), onclick: (e) => {
       e.stopPropagation();
       if (kind === 'functions' && FN_CARD[it.name]) openCard(FN_CARD[it.name]);
       else if (kind === 'units') openCard('units');
@@ -300,18 +300,18 @@
     } }));
     if (kind === 'functions') {
       row.append(el('div', { class: 'n', text: it.syntax }));
-      acts.append(el('button', { class: 'btn primary', text: tr('Insert', '挿入'), onclick: (e) => { e.stopPropagation(); const t = functionTemplate(it); useItem(t[0], t[1]); } }));
+      acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), onclick: (e) => { e.stopPropagation(); const t = functionTemplate(it); useItem(t[0], t[1]); } }));
     } else if (kind === 'units') {
       // "abbr" is the text the engine has checked to be read as this unit (km, km/h, kW·h, $, °C);
       // the internal names of composite units (km_c, km_p_h) are not shown
       const text = it.abbr || it.name;
       const names = it.composite || text === it.name ? text : text + '  (' + it.name + ')';
       row.append(el('div', { class: 'n', text: names + (it.display && it.display !== text ? '  ' + it.display : '') }));
-      acts.append(el('button', { class: 'btn', text: tr('Convert', '変換'), onclick: (e) => { e.stopPropagation(); useItem(' to ' + text, 0); } }));
-      if (it.insert !== false) acts.append(el('button', { class: 'btn primary', text: tr('Insert', '挿入'), onclick: (e) => { e.stopPropagation(); useItem(text, 0); } }));
+      acts.append(el('button', { class: 'btn', text: tr('t.convert.3f15ce', 'Convert', '変換'), onclick: (e) => { e.stopPropagation(); useItem(' to ' + text, 0); } }));
+      if (it.insert !== false) acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), onclick: (e) => { e.stopPropagation(); useItem(text, 0); } }));
     } else {
       row.append(el('div', { class: 'n', text: it.name + (it.display && it.display !== it.name ? '  (' + it.display + ')' : '') + (it.value ? '  = ' + it.value : '') }));
-      acts.append(el('button', { class: 'btn primary', text: tr('Insert', '挿入'), onclick: (e) => { e.stopPropagation(); useItem(it.name, 0); } }));
+      acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), onclick: (e) => { e.stopPropagation(); useItem(it.name, 0); } }));
     }
     row.append(el('div', { class: 'c', text: it._cat.split('/').map(catName).join(' / ') }));
     if (it.description) row.append(el('div', { class: 'd', text: it.description }));
@@ -368,8 +368,8 @@
   const JP_UNIT_CATEGORY = { '坪': 'Area', '反': 'Area', '寸': 'Length', '尺': 'Length', '間': 'Length', '里': 'Length', '合': 'Volume', '升': 'Volume', '匁': 'Mass', '貫': 'Mass' };
   // after "to" when the expression has no unit: other ways to write a number
   const NUMBER_FORMS = [
-    ['fraction', tr('fraction', '分数')], ['hex', tr('hexadecimal', '16進数')], ['bin', tr('binary', '2進数')], ['oct', tr('octal', '8進数')],
-    ['factors', tr('prime factors', '素因数分解')], ['sci', tr('scientific notation', '指数表記')], ['roman', tr('Roman numerals', 'ローマ数字')]
+    ['fraction', tr('t.fraction.ca3ad4', 'fraction', '分数')], ['hex', tr('t.hexadecimal.c3c370', 'hexadecimal', '16進数')], ['bin', tr('t.binary.7e57cf', 'binary', '2進数')], ['oct', tr('t.octal.8eb277', 'octal', '8進数')],
+    ['factors', tr('t.prime-factors.d0ffd5', 'prime factors', '素因数分解')], ['sci', tr('t.scientific-notation.54bc7d', 'scientific notation', '指数表記')], ['roman', tr('t.roman-numerals.36ae8a', 'Roman numerals', 'ローマ数字')]
   ];
   // How a unit is written in an expression: the spelling the engine has checked (abbr), but the
   // code of a currency (USD, not $) and °C, °F as they are shown (not oC, oF).
@@ -518,7 +518,7 @@
   function showSuggest(chips, cx) {
     sugEl.textContent = '';
     for (const c of chips) {
-      const b = tapButton({ class: 'sug', 'aria-label': c.text + (c.note ? tr(', ', '、') + c.note : '') }, () => applySuggest(c, cx));
+      const b = tapButton({ class: 'sug', 'aria-label': c.text + (c.note ? tr('t.x.d3bc9a', ', ', '、') + c.note : '') }, () => applySuggest(c, cx));
       b.append(el('b', { text: c.kind === 'f' ? c.text + '()' : c.text }));
       if (c.note) b.append(el('small', { text: c.note }));
       sugEl.append(b);
@@ -548,106 +548,106 @@
   // off. It only reads the field (the caret and the text before it): nothing is typed, and the row takes no focus.
   // The words of the arguments; the functions: [arguments ('?' optional, '…' more of the same), what it does, example]
   const ARG_WORDS = () => ({
-    angle: tr('angle', '角度'),
-    value: tr('value', '値'),
-    base: tr('base', '底'),
-    exponent: tr('exponent', '指数'),
-    decimals: tr('decimals', '小数の桁数'),
-    dividend: tr('number', '割られる数'),
-    divisor: tr('divisor', '割る数'),
-    term: tr('term', '項の式'),
-    factorx: tr('factor', '因数の式'),
-    from: tr('from', '始め'),
-    to: tr('to', '終わり'),
-    variable: tr('variable', '変数'),
-    expr: tr('expression', '式'),
-    order: tr('order', '階数'),
-    lower: tr('lower limit', '下端'),
-    upper: tr('upper limit', '上端'),
-    approach: tr('value approached', '近づける値'),
-    direction: tr('direction', '向き'),
-    equation: tr('equation', '方程式'),
-    center: tr('center', '中心'),
-    degree: tr('degree', '次数'),
-    matrix: tr('matrix', '行列'),
-    vector1: tr('vector 1', 'ベクトル 1'),
-    vector2: tr('vector 2', 'ベクトル 2'),
-    data: tr('data', 'データ'),
-    mean: tr('mean μ', '平均 μ'),
-    sd: tr('standard deviation σ', '標準偏差 σ'),
-    cumulative: tr('cumulative (1)', '累積（1）'),
-    prob: tr('probability P', '確率 P'),
-    successes: tr('successes k', '成功の回数 k'),
-    trials: tr('trials n', '試行の回数 n'),
-    p: tr('probability p', '確率 p'),
-    rate: tr('mean number λ', '平均の回数 λ'),
-    dfv: tr('degrees of freedom ν', '自由度 ν'),
-    dfk: tr('degrees of freedom k', '自由度 k'),
-    percent: tr('percent', 'パーセント'),
-    sidea: tr('side a', '辺 a'),
-    sideb: tr('side b', '辺 b'),
+    angle: tr('t.angle.11a921', 'angle', '角度'),
+    value: tr('t.value.f32b67', 'value', '値'),
+    base: tr('t.base.1405df', 'base', '底'),
+    exponent: tr('t.exponent.69cc84', 'exponent', '指数'),
+    decimals: tr('t.decimals.80dafc', 'decimals', '小数の桁数'),
+    dividend: tr('t.number.53b0a1', 'number', '割られる数'),
+    divisor: tr('t.divisor.d1f6db', 'divisor', '割る数'),
+    term: tr('t.term.2a4c3b', 'term', '項の式'),
+    factorx: tr('t.factor.7a7bc4', 'factor', '因数の式'),
+    from: tr('t.from.0b1e95', 'from', '始め'),
+    to: tr('t.to.4374aa', 'to', '終わり'),
+    variable: tr('t.variable.b46d01', 'variable', '変数'),
+    expr: tr('t.expression.ec9814', 'expression', '式'),
+    order: tr('t.order.cce55e', 'order', '階数'),
+    lower: tr('t.lower-limit.77362a', 'lower limit', '下端'),
+    upper: tr('t.upper-limit.118441', 'upper limit', '上端'),
+    approach: tr('t.value-approached.ffefbd', 'value approached', '近づける値'),
+    direction: tr('t.direction.57077e', 'direction', '向き'),
+    equation: tr('t.equation.eba01c', 'equation', '方程式'),
+    center: tr('t.center.305047', 'center', '中心'),
+    degree: tr('t.degree.7955b9', 'degree', '次数'),
+    matrix: tr('t.matrix.bf2f74', 'matrix', '行列'),
+    vector1: tr('t.vector-1.12e3ed', 'vector 1', 'ベクトル 1'),
+    vector2: tr('t.vector-2.0441ed', 'vector 2', 'ベクトル 2'),
+    data: tr('t.data.a17c9a', 'data', 'データ'),
+    mean: tr('t.mean.a442d2', 'mean μ', '平均 μ'),
+    sd: tr('t.standard-deviation.ded2b4', 'standard deviation σ', '標準偏差 σ'),
+    cumulative: tr('t.cumulative-1.fed3d3', 'cumulative (1)', '累積（1）'),
+    prob: tr('t.probability-p.6636e6', 'probability P', '確率 P'),
+    successes: tr('t.successes-k.56c2cd', 'successes k', '成功の回数 k'),
+    trials: tr('t.trials-n.92e729', 'trials n', '試行の回数 n'),
+    p: tr('t.probability-p.6784c0', 'probability p', '確率 p'),
+    rate: tr('t.mean-number.ee481a', 'mean number λ', '平均の回数 λ'),
+    dfv: tr('t.degrees-of-freedom.7cf5fb', 'degrees of freedom ν', '自由度 ν'),
+    dfk: tr('t.degrees-of-freedom-k.321473', 'degrees of freedom k', '自由度 k'),
+    percent: tr('t.percent.56b249', 'percent', 'パーセント'),
+    sidea: tr('t.side-a.3f8dcd', 'side a', '辺 a'),
+    sideb: tr('t.side-b.bf75bb', 'side b', '辺 b'),
   });
   const ARG_FUNCS = () => ({
-    sin: ['angle', tr('Sine of an angle (radians or degrees: the chip at the top)', '角度の正弦（ラジアンか度かは上のボタンのとおり）'), 'sin(π/6) = 1/2'],
-    cos: ['angle', tr('Cosine of an angle', '角度の余弦'), 'cos(π/3) = 1/2'],
-    tan: ['angle', tr('Tangent of an angle', '角度の正接'), 'tan(π/4) = 1'],
-    asin: ['value', tr('The angle whose sine is the value', '正弦がその値になる角度'), 'asin(1/2) = π/6'],
-    acos: ['value', tr('The angle whose cosine is the value', '余弦がその値になる角度'), 'acos(1/2) = π/3'],
-    atan: ['value', tr('The angle whose tangent is the value', '正接がその値になる角度'), 'atan(1) = π/4'],
-    atan2: ['y x', tr('The angle of the point (x, y) from the x axis', '点 (x, y) の x 軸からの角度'), 'atan2(1, 1) = π/4'],
-    sinh: ['value', tr('Hyperbolic sine', '双曲線正弦'), 'sinh(0) = 0'],
-    cosh: ['value', tr('Hyperbolic cosine', '双曲線余弦'), 'cosh(0) = 1'],
-    tanh: ['value', tr('Hyperbolic tangent', '双曲線正接'), 'tanh(0) = 0'],
-    ln: ['value', tr('Natural logarithm (base e)', '自然対数（底は e）'), 'ln(e^2) = 2'],
-    log: ['value base?', tr('Logarithm in a base (e when left out)', '底を決めた対数（省くと底は e）'), 'log(8, 2) = 3'],
-    log10: ['value', tr('Common logarithm (base 10)', '常用対数（底は 10）'), 'log10(1000) = 3'],
-    log2: ['value', tr('Logarithm in base 2', '底が 2 の対数'), 'log2(8) = 3'],
-    exp: ['exponent', tr('e to the power of the exponent', 'e の指数乗'), 'exp(1) = e'],
-    sqrt: ['value', tr('Square root', '平方根'), 'sqrt(16) = 4'],
-    cbrt: ['value', tr('Cube root (also of a negative number)', '立方根（負の数も）'), 'cbrt(−27) = −3'],
-    root: ['value n', tr('The n-th root', 'n 乗根'), 'root(32, 5) = 2'],
-    abs: ['value', tr('Absolute value (distance from 0)', '絶対値（0 からの距離）'), 'abs(−3) = 3'],
-    round: ['value decimals?', tr('Rounds to that many decimals (0 when left out)', 'その桁数の小数に四捨五入（省くと整数）'), 'round(3.14159, 2) = 3.14'],
-    floor: ['value', tr('Rounds down to a whole number', '小さいほうの整数に切り捨て'), 'floor(2.7) = 2'],
-    ceil: ['value', tr('Rounds up to a whole number', '大きいほうの整数に切り上げ'), 'ceil(2.1) = 3'],
-    trunc: ['value', tr('Drops the decimals (toward 0)', '小数を切り捨て（0 の向きへ）'), 'trunc(−2.7) = −2'],
-    mod: ['dividend divisor', tr('Remainder of a division (with the sign of the divisor)', '割り算の余り（符号は割る数と同じ）'), 'mod(17, 5) = 2'],
-    rem: ['dividend divisor', tr('Remainder of a division (with the sign of the number)', '割り算の余り（符号は割られる数と同じ）'), 'rem(−7, 3) = −1'],
-    gcd: ['a b …', tr('Greatest common divisor', '最大公約数'), 'gcd(12, 18) = 6'],
-    lcm: ['a b …', tr('Least common multiple', '最小公倍数'), 'lcm(4, 6) = 12'],
-    comb: ['n k', tr('Combinations: ways to choose k of n (nCk)', '組合せ：n 個から k 個を選ぶ数（nCk）'), 'comb(5, 2) = 10'],
-    binomial: ['n k', tr('Binomial coefficient (n choose k)', '二項係数（nCk）'), 'binomial(5, 2) = 10'],
-    perm: ['n k', tr('Permutations: ways to line up k of n (nPk)', '順列：n 個から k 個を並べる数（nPk）'), 'perm(5, 2) = 20'],
-    factorial: ['n', tr('Factorial n! = 1 × 2 × … × n', '階乗 n! = 1 × 2 × … × n'), 'factorial(5) = 120'],
-    sum: ['term from to variable?', tr('Sum of the term with the variable from … to … (x when left out)', '変数を始めから終わりまで変えた項の和（変数を省くと x）'), 'sum(x^2, 1, 10) = 385'],
-    product: ['factorx from to variable?', tr('Product of the factor with the variable from … to …', '変数を始めから終わりまで変えた因数の積'), 'product(x, 1, 5) = 120'],
-    diff: ['expr variable? order?', tr('Derivative (the order: 2 for the second derivative)', '導関数（階数を 2 にすると 2 階微分）'), 'diff(x^3, x) = 3x²'],
-    integrate: ['expr lower? upper? variable?', tr('Integral: with the limits a number, without them a function + C', '積分：上下端があれば定積分、なければ不定積分（+ C）'), 'integrate(x^2, 0, 1) = 1/3'],
-    limit: ['expr approach variable? direction?', tr('Limit as the variable approaches the value (direction 1: from above, −1: from below)', '変数を値に近づけたときの極限（向き 1 は上から、−1 は下から）'), 'limit(sin(x)/x, 0) = 1'],
-    solve: ['equation variable?', tr('Solves an equation (for x when the variable is left out)', '方程式を解く（変数を省くと x について）'), 'solve(2x + 1 = 7) = 3'],
-    dsolve: ['equation', tr('Solves a differential equation in y and x', 'y と x の微分方程式を解く'), 'dsolve(diff(y, x) = 2y) = C e^(2x)'],
-    factor: ['value', tr('Factors a number into primes, or a polynomial', '数を素因数に、多項式を因数に分解'), 'factor(x^2 − 1) = (x + 1)(x − 1)'],
-    taylor: ['expr variable? center? degree?', tr('Taylor polynomial (x, 0 and 5 when left out)', 'テイラー多項式（省くと x、中心 0、次数 5）'), 'taylor(sin(x), x, 0, 5) = x − x³/6 + x⁵/120'],
-    det: ['matrix', tr('Determinant of a square matrix', '正方行列の行列式'), 'det([1, 2; 3, 4]) = −2'],
-    inverse: ['matrix', tr('Inverse of a square matrix', '正方行列の逆行列'), 'inverse([1, 2; 3, 4]) = [−2, 1; 3/2, −1/2]'],
-    transpose: ['matrix', tr('Rows and columns swapped', '行と列を入れ替えた行列'), 'transpose([1, 2; 3, 4]) = [1, 3; 2, 4]'],
-    dot: ['vector1 vector2', tr('Dot product of two vectors', '2 つのベクトルの内積'), 'dot([1, 2, 3], [4, 5, 6]) = 32'],
-    cross: ['vector1 vector2', tr('Cross product of two 3D vectors', '2 つの 3 次元ベクトルの外積'), 'cross([1, 0, 0], [0, 1, 0]) = [0, 0, 1]'],
-    mean: ['data', tr('Mean (average) of the data', 'データの平均'), 'mean([1, 2, 3, 4]) = 2.5'],
-    median: ['data', tr('Median: the middle value', '中央値：真ん中の値'), 'median([3, 1, 2]) = 2'],
-    stdev: ['data', tr('Standard deviation of a sample (divided by n − 1)', '標本の標準偏差（n − 1 で割る）'), 'stdev([2, 4, 4, 4, 5, 5, 7, 9]) ≈ 2.138'],
-    var: ['data', tr('Variance of a sample (divided by n − 1)', '標本の分散（n − 1 で割る）'), 'var([1, 2, 3, 4]) = 5/3'],
-    min: ['data', tr('The smallest value', 'いちばん小さい値'), 'min([3, 1, 2]) = 1'],
-    max: ['data', tr('The largest value', 'いちばん大きい値'), 'max([3, 1, 2]) = 3'],
-    percentile: ['data percent', tr('The value below which that percent of the data lies', 'データのその割合（%）が下にある値'), 'percentile([1, 2, 3, 4, 5], 50) = 3'],
-    normdist: ['value mean? sd? cumulative?', tr('Normal distribution: the density, or P(X ≤ x) with 1 at the end', '正規分布：密度、最後を 1 にすると P(X ≤ x)'), 'normdist(1.96, 0, 1, 1) ≈ 0.975'],
-    normdistinv: ['prob mean? sd?', tr('The x with P(X ≤ x) = P in a normal distribution', '正規分布で P(X ≤ x) = P となる x'), 'normdistinv(0.975) ≈ 1.96'],
-    binomdist: ['successes trials p cumulative?', tr('Binomial distribution: P(X = k), or P(X ≤ k) with 1 at the end', '二項分布：P(X = k)、最後を 1 にすると P(X ≤ k)'), 'binomdist(3, 10, 0.5) ≈ 0.117'],
-    poisson: ['value rate cumulative?', tr('Poisson distribution: P(X = k), or P(X ≤ k) with 1 at the end', 'ポアソン分布：P(X = k)、最後を 1 にすると P(X ≤ k)'), 'poisson(2, 3) ≈ 0.224'],
-    tdist: ['value dfv cumulative?', tr('Student’s t distribution: the density, or P(X ≤ x) with 1 at the end', 't 分布：密度、最後を 1 にすると P(X ≤ x)'), 'tdist(2, 10, 1) ≈ 0.963'],
-    chisqdist: ['value dfk cumulative?', tr('χ² distribution: the density, or P(X ≤ x) with 1 at the end', 'χ² 分布：密度、最後を 1 にすると P(X ≤ x)'), 'chisqdist(7.81, 3, 1) ≈ 0.950'],
-    hypot: ['sidea sideb', tr('The hypotenuse √(a² + b²)', '斜辺 √(a² + b²)'), 'hypot(3, 4) = 5'],
-    isprime: ['n', tr('1 when the number is prime, else 0', '素数なら 1、そうでなければ 0'), 'isprime(97) = 1'],
+    sin: ['angle', tr('t.sine-of-an-angle-radians-or.482eab', 'Sine of an angle (radians or degrees: the chip at the top)', '角度の正弦（ラジアンか度かは上のボタンのとおり）'), 'sin(π/6) = 1/2'],
+    cos: ['angle', tr('t.cosine-of-an-angle.07e822', 'Cosine of an angle', '角度の余弦'), 'cos(π/3) = 1/2'],
+    tan: ['angle', tr('t.tangent-of-an-angle.1ff5ab', 'Tangent of an angle', '角度の正接'), 'tan(π/4) = 1'],
+    asin: ['value', tr('t.the-angle-whose-sine-is-the.97e3e2', 'The angle whose sine is the value', '正弦がその値になる角度'), 'asin(1/2) = π/6'],
+    acos: ['value', tr('t.the-angle-whose-cosine-is.f6909a', 'The angle whose cosine is the value', '余弦がその値になる角度'), 'acos(1/2) = π/3'],
+    atan: ['value', tr('t.the-angle-whose-tangent-is.91d096', 'The angle whose tangent is the value', '正接がその値になる角度'), 'atan(1) = π/4'],
+    atan2: ['y x', tr('t.the-angle-of-the-point-x-y.53d013', 'The angle of the point (x, y) from the x axis', '点 (x, y) の x 軸からの角度'), 'atan2(1, 1) = π/4'],
+    sinh: ['value', tr('t.hyperbolic-sine.6cd3a7', 'Hyperbolic sine', '双曲線正弦'), 'sinh(0) = 0'],
+    cosh: ['value', tr('t.hyperbolic-cosine.1f8503', 'Hyperbolic cosine', '双曲線余弦'), 'cosh(0) = 1'],
+    tanh: ['value', tr('t.hyperbolic-tangent.919737', 'Hyperbolic tangent', '双曲線正接'), 'tanh(0) = 0'],
+    ln: ['value', tr('t.natural-logarithm-base-e.b8d93d', 'Natural logarithm (base e)', '自然対数（底は e）'), 'ln(e^2) = 2'],
+    log: ['value base?', tr('t.logarithm-in-a-base-e-when.c571e6', 'Logarithm in a base (e when left out)', '底を決めた対数（省くと底は e）'), 'log(8, 2) = 3'],
+    log10: ['value', tr('t.common-logarithm-base-10.f827ff', 'Common logarithm (base 10)', '常用対数（底は 10）'), 'log10(1000) = 3'],
+    log2: ['value', tr('t.logarithm-in-base-2.4d0cde', 'Logarithm in base 2', '底が 2 の対数'), 'log2(8) = 3'],
+    exp: ['exponent', tr('t.e-to-the-power-of-the.3b4c59', 'e to the power of the exponent', 'e の指数乗'), 'exp(1) = e'],
+    sqrt: ['value', tr('t.square-root.47a327', 'Square root', '平方根'), 'sqrt(16) = 4'],
+    cbrt: ['value', tr('t.cube-root-also-of-a-negative.273b47', 'Cube root (also of a negative number)', '立方根（負の数も）'), 'cbrt(−27) = −3'],
+    root: ['value n', tr('t.the-n-th-root.93a2b7', 'The n-th root', 'n 乗根'), 'root(32, 5) = 2'],
+    abs: ['value', tr('t.absolute-value-distance-from.a7b44f', 'Absolute value (distance from 0)', '絶対値（0 からの距離）'), 'abs(−3) = 3'],
+    round: ['value decimals?', tr('t.rounds-to-that-many-decimals.eeb2af', 'Rounds to that many decimals (0 when left out)', 'その桁数の小数に四捨五入（省くと整数）'), 'round(3.14159, 2) = 3.14'],
+    floor: ['value', tr('t.rounds-down-to-a-whole.6cd434', 'Rounds down to a whole number', '小さいほうの整数に切り捨て'), 'floor(2.7) = 2'],
+    ceil: ['value', tr('t.rounds-up-to-a-whole-number.5762bf', 'Rounds up to a whole number', '大きいほうの整数に切り上げ'), 'ceil(2.1) = 3'],
+    trunc: ['value', tr('t.drops-the-decimals-toward-0.7bbe2c', 'Drops the decimals (toward 0)', '小数を切り捨て（0 の向きへ）'), 'trunc(−2.7) = −2'],
+    mod: ['dividend divisor', tr('t.remainder-of-a-division-with.3f2ce3', 'Remainder of a division (with the sign of the divisor)', '割り算の余り（符号は割る数と同じ）'), 'mod(17, 5) = 2'],
+    rem: ['dividend divisor', tr('t.remainder-of-a-division-with.2a047b', 'Remainder of a division (with the sign of the number)', '割り算の余り（符号は割られる数と同じ）'), 'rem(−7, 3) = −1'],
+    gcd: ['a b …', tr('t.greatest-common-divisor.220220', 'Greatest common divisor', '最大公約数'), 'gcd(12, 18) = 6'],
+    lcm: ['a b …', tr('t.least-common-multiple.7c1091', 'Least common multiple', '最小公倍数'), 'lcm(4, 6) = 12'],
+    comb: ['n k', tr('t.combinations-ways-to-choose.c102e4', 'Combinations: ways to choose k of n (nCk)', '組合せ：n 個から k 個を選ぶ数（nCk）'), 'comb(5, 2) = 10'],
+    binomial: ['n k', tr('t.binomial-coefficient-n.3b3549', 'Binomial coefficient (n choose k)', '二項係数（nCk）'), 'binomial(5, 2) = 10'],
+    perm: ['n k', tr('t.permutations-ways-to-line-up.d4a12f', 'Permutations: ways to line up k of n (nPk)', '順列：n 個から k 個を並べる数（nPk）'), 'perm(5, 2) = 20'],
+    factorial: ['n', tr('t.factorial-n-1-2-n.47ab9e', 'Factorial n! = 1 × 2 × … × n', '階乗 n! = 1 × 2 × … × n'), 'factorial(5) = 120'],
+    sum: ['term from to variable?', tr('t.sum-of-the-term-with-the.e5f1ea', 'Sum of the term with the variable from … to … (x when left out)', '変数を始めから終わりまで変えた項の和（変数を省くと x）'), 'sum(x^2, 1, 10) = 385'],
+    product: ['factorx from to variable?', tr('t.product-of-the-factor-with.c3fe27', 'Product of the factor with the variable from … to …', '変数を始めから終わりまで変えた因数の積'), 'product(x, 1, 5) = 120'],
+    diff: ['expr variable? order?', tr('t.derivative-the-order-2-for.0893a2', 'Derivative (the order: 2 for the second derivative)', '導関数（階数を 2 にすると 2 階微分）'), 'diff(x^3, x) = 3x²'],
+    integrate: ['expr lower? upper? variable?', tr('t.integral-with-the-limits-a.edc4d3', 'Integral: with the limits a number, without them a function + C', '積分：上下端があれば定積分、なければ不定積分（+ C）'), 'integrate(x^2, 0, 1) = 1/3'],
+    limit: ['expr approach variable? direction?', tr('t.limit-as-the-variable.275fbf', 'Limit as the variable approaches the value (direction 1: from above, −1: from below)', '変数を値に近づけたときの極限（向き 1 は上から、−1 は下から）'), 'limit(sin(x)/x, 0) = 1'],
+    solve: ['equation variable?', tr('t.solves-an-equation-for-x.101e6a', 'Solves an equation (for x when the variable is left out)', '方程式を解く（変数を省くと x について）'), 'solve(2x + 1 = 7) = 3'],
+    dsolve: ['equation', tr('t.solves-a-differential.288bb4', 'Solves a differential equation in y and x', 'y と x の微分方程式を解く'), 'dsolve(diff(y, x) = 2y) = C e^(2x)'],
+    factor: ['value', tr('t.factors-a-number-into-primes.a73499', 'Factors a number into primes, or a polynomial', '数を素因数に、多項式を因数に分解'), 'factor(x^2 − 1) = (x + 1)(x − 1)'],
+    taylor: ['expr variable? center? degree?', tr('t.taylor-polynomial-x-0-and-5.6eb618', 'Taylor polynomial (x, 0 and 5 when left out)', 'テイラー多項式（省くと x、中心 0、次数 5）'), 'taylor(sin(x), x, 0, 5) = x − x³/6 + x⁵/120'],
+    det: ['matrix', tr('t.determinant-of-a-square.c1e486', 'Determinant of a square matrix', '正方行列の行列式'), 'det([1, 2; 3, 4]) = −2'],
+    inverse: ['matrix', tr('t.inverse-of-a-square-matrix.08604d', 'Inverse of a square matrix', '正方行列の逆行列'), 'inverse([1, 2; 3, 4]) = [−2, 1; 3/2, −1/2]'],
+    transpose: ['matrix', tr('t.rows-and-columns-swapped.7d4d77', 'Rows and columns swapped', '行と列を入れ替えた行列'), 'transpose([1, 2; 3, 4]) = [1, 3; 2, 4]'],
+    dot: ['vector1 vector2', tr('t.dot-product-of-two-vectors.43b7e2', 'Dot product of two vectors', '2 つのベクトルの内積'), 'dot([1, 2, 3], [4, 5, 6]) = 32'],
+    cross: ['vector1 vector2', tr('t.cross-product-of-two-3d.51b61b', 'Cross product of two 3D vectors', '2 つの 3 次元ベクトルの外積'), 'cross([1, 0, 0], [0, 1, 0]) = [0, 0, 1]'],
+    mean: ['data', tr('t.mean-average-of-the-data.a9e23e', 'Mean (average) of the data', 'データの平均'), 'mean([1, 2, 3, 4]) = 2.5'],
+    median: ['data', tr('t.median-the-middle-value.33f873', 'Median: the middle value', '中央値：真ん中の値'), 'median([3, 1, 2]) = 2'],
+    stdev: ['data', tr('t.standard-deviation-of-a.35d6e0', 'Standard deviation of a sample (divided by n − 1)', '標本の標準偏差（n − 1 で割る）'), 'stdev([2, 4, 4, 4, 5, 5, 7, 9]) ≈ 2.138'],
+    var: ['data', tr('t.variance-of-a-sample-divided.fb53bb', 'Variance of a sample (divided by n − 1)', '標本の分散（n − 1 で割る）'), 'var([1, 2, 3, 4]) = 5/3'],
+    min: ['data', tr('t.the-smallest-value.db5226', 'The smallest value', 'いちばん小さい値'), 'min([3, 1, 2]) = 1'],
+    max: ['data', tr('t.the-largest-value.eacbe5', 'The largest value', 'いちばん大きい値'), 'max([3, 1, 2]) = 3'],
+    percentile: ['data percent', tr('t.the-value-below-which-that.acd1b5', 'The value below which that percent of the data lies', 'データのその割合（%）が下にある値'), 'percentile([1, 2, 3, 4, 5], 50) = 3'],
+    normdist: ['value mean? sd? cumulative?', tr('t.normal-distribution-the.99d353', 'Normal distribution: the density, or P(X ≤ x) with 1 at the end', '正規分布：密度、最後を 1 にすると P(X ≤ x)'), 'normdist(1.96, 0, 1, 1) ≈ 0.975'],
+    normdistinv: ['prob mean? sd?', tr('t.the-x-with-p-x-x-p-in-a.d58064', 'The x with P(X ≤ x) = P in a normal distribution', '正規分布で P(X ≤ x) = P となる x'), 'normdistinv(0.975) ≈ 1.96'],
+    binomdist: ['successes trials p cumulative?', tr('t.binomial-distribution-p-x-k.01c46f', 'Binomial distribution: P(X = k), or P(X ≤ k) with 1 at the end', '二項分布：P(X = k)、最後を 1 にすると P(X ≤ k)'), 'binomdist(3, 10, 0.5) ≈ 0.117'],
+    poisson: ['value rate cumulative?', tr('t.poisson-distribution-p-x-k.684acc', 'Poisson distribution: P(X = k), or P(X ≤ k) with 1 at the end', 'ポアソン分布：P(X = k)、最後を 1 にすると P(X ≤ k)'), 'poisson(2, 3) ≈ 0.224'],
+    tdist: ['value dfv cumulative?', tr('t.student-s-t-distribution-the.0cf151', 'Student’s t distribution: the density, or P(X ≤ x) with 1 at the end', 't 分布：密度、最後を 1 にすると P(X ≤ x)'), 'tdist(2, 10, 1) ≈ 0.963'],
+    chisqdist: ['value dfk cumulative?', tr('t.distribution-the-density-or.d645c7', 'χ² distribution: the density, or P(X ≤ x) with 1 at the end', 'χ² 分布：密度、最後を 1 にすると P(X ≤ x)'), 'chisqdist(7.81, 3, 1) ≈ 0.950'],
+    hypot: ['sidea sideb', tr('t.the-hypotenuse-a-b.948ee5', 'The hypotenuse √(a² + b²)', '斜辺 √(a² + b²)'), 'hypot(3, 4) = 5'],
+    isprime: ['n', tr('t.1-when-the-number-is-prime.04c3ad', '1 when the number is prime, else 0', '素数なら 1、そうでなければ 0'), 'isprime(97) = 1'],
   });
   const ARG_ALIAS = {'arcsin': 'asin', 'arccos': 'acos', 'arctan': 'atan', 'inv': 'inverse'};
   const ahEl = $('#arghint');
@@ -691,15 +691,15 @@
       sig.append(i === at ? el('b', { text: t }) : t);
     });
     sig.append(')');
-    const close = tapButton({ class: 'ah-x', type: 'button', text: '✕', 'aria-label': tr('Close the hint', 'ヒントを閉じる') }, () => { ahHidden = id; ahEl.hidden = true; ahEl.textContent = ''; });
+    const close = tapButton({ class: 'ah-x', type: 'button', text: '✕', 'aria-label': tr('t.close-the-hint.3fd09a', 'Close the hint', 'ヒントを閉じる') }, () => { ahHidden = id; ahEl.hidden = true; ahEl.textContent = ''; });
     ahEl.textContent = '';
     // ((2.0.0, the review of 12-07 15:52, 17) on a small screen (or with large text) the hint is one line, its description and example
     // opened with a tap on it (▾), so that the history keeps its answers (at 320 × 640 it left 12 px)
     const small = window.innerHeight < 720 || textScale() > 1.15, open = !small || ahOpen === id;
-    const moreB = small ? tapButton({ class: 'ah-more', type: 'button', text: open ? '▴' : '▾', 'aria-expanded': String(open), 'aria-label': open ? tr('Less', '閉じる') : tr('More about it', '説明を開く') }, () => { ahOpen = open ? '' : id; updateArgHint(); }) : null;
+    const moreB = small ? tapButton({ class: 'ah-more', type: 'button', text: open ? '▴' : '▾', 'aria-expanded': String(open), 'aria-label': open ? tr('t.less.526cb7', 'Less', '閉じる') : tr('t.more-about-it.615e06', 'More about it', '説明を開く') }, () => { ahOpen = open ? '' : id; updateArgHint(); }) : null;
     ahEl.classList.toggle('ah-small', small && !open);
     ahEl.append(el('div', { class: 'ah-top' }, sig, moreB || '', close));
-    if (open) ahEl.append(el('div', { class: 'ah-desc', text: desc }), el('div', { class: 'ah-ex', text: tr('e.g. ', '例：') + toDisplay(ex) }));
+    if (open) ahEl.append(el('div', { class: 'ah-desc', text: desc }), el('div', { class: 'ah-ex', text: tr('t.e-g.ceb8a4', 'e.g. ', '例：') + toDisplay(ex) }));
     if (small && !open) sig.addEventListener('click', () => { ahOpen = id; updateArgHint(); });
     ahEl.hidden = false;
   }

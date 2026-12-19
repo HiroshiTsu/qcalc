@@ -2,42 +2,42 @@
   // For a function of the graph: draw its derivative or antiderivative, its tangent at x = a, and
   // mark its zeros and extrema (found in the drawn values, made precise by the engine).
   function buildCalc2d() {
-    const f = el('select', { 'aria-label': tr('Function', '関数') });
-    const at = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'a', 'aria-label': tr('x of the tangent', '接線の x') });
+    const f = el('select', { 'aria-label': tr('t.function.f1e410', 'Function', '関数') });
+    const at = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'a', 'aria-label': tr('t.x-of-the-tangent.31162e', 'x of the tangent', '接線の x') });
     const out = el('div', { class: 'area-cross' });
     const sel = () => P.series[Number(f.value)];
     // ((1.18.1, the review of 11-30) with no line y = f(x) (parametric, polar or implicit lines alone) the four buttons below did
     // nothing, and the tangent without its x neither: they say why)
     const need = () => {
       const s1 = sel();
-      if (!s1) toast(tr('These tools are for lines y = f(x): draw one first (not for parametric, polar or implicit lines)', 'この道具は y = f(x) の線に使えます。先に y = f(x) の線を描いてください（媒介変数・極座標・陰関数の線には使えません）'), 3500);
+      if (!s1) toast(tr('t.these-tools-are-for-lines-y.8e3efb', 'These tools are for lines y = f(x): draw one first (not for parametric, polar or implicit lines)', 'この道具は y = f(x) の線に使えます。先に y = f(x) の線を描いてください（媒介変数・極座標・陰関数の線には使えません）'), 3500);
       return s1;
     };
     const addLine = (expr) => {
       const lines = P.ta.value.split('\n').map((t) => t.trim()).filter(Boolean);
       if (lines.indexOf(expr) >= 0) return;
-      if (lines.length >= 6) { toast(tr('Up to 6 functions', '関数は 6 つまでです'), 1800); return; }
+      if (lines.length >= 6) { toast(tr('t.up-to-6-functions.7fb607', 'Up to 6 functions', '関数は 6 つまでです'), 1800); return; }
       P.ta.value = lines.concat(toDisplay(expr)).join('\n');
       P.keep = true;
       P.go.click();
     };
     const box = el('div', { class: 'area-box' },
-      el('div', { class: 'plot-range calc-row' }, el('span', { text: tr('Function', '関数') }), f),
+      el('div', { class: 'plot-range calc-row' }, el('span', { text: tr('t.function.f1e410', 'Function', '関数') }), f),
       el('div', { class: 'calc-btns' },
-        tapButton({ class: 'btn', text: tr("Draw f′", 'f′（導関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`diff(${s1.expr})`); }),
-        tapButton({ class: 'btn', text: tr('Draw ∫f', '∫f（原始関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`integrate(${s1.expr})`); }),
-        tapButton({ class: 'btn', text: tr('Zeros and extrema', '零点・極値を表示') }, () => { const s1 = need(); if (s1) markFeatures(s1, out); })),
-      el('div', { class: 'plot-range' }, el('span', { text: tr('Tangent at x =', '接線 x =') }), at,
-        tapButton({ class: 'btn primary', text: tr('Draw', '描く') }, async () => {
+        tapButton({ class: 'btn', text: tr('t.draw-f.64ae2a', "Draw f′", 'f′（導関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`diff(${s1.expr})`); }),
+        tapButton({ class: 'btn', text: tr('t.draw-f.35221d', 'Draw ∫f', '∫f（原始関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`integrate(${s1.expr})`); }),
+        tapButton({ class: 'btn', text: tr('t.zeros-and-extrema.0b0485', 'Zeros and extrema', '零点・極値を表示') }, () => { const s1 = need(); if (s1) markFeatures(s1, out); })),
+      el('div', { class: 'plot-range' }, el('span', { text: tr('t.tangent-at-x.234ff2', 'Tangent at x =', '接線 x =') }), at,
+        tapButton({ class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描く') }, async () => {
           const s1 = need();
           if (!s1) return;
-          if (!at.value.trim()) { toast(tr('Type the x of the tangent first', '先に接線の x を入れてください'), 2500); at.focus(); return; }
+          if (!at.value.trim()) { toast(tr('t.type-the-x-of-the-tangent.4e3d5a', 'Type the x of the tangent first', '先に接線の x を入れてください'), 2500); at.focus(); return; }
           const line = await drawTangent(s1, normalizeExpr(at.value));
           if (line) addLine(line);
         })),
       out);
     box.hidden = true;
-    const toggle = el('button', { class: 'btn area-toggle', text: tr('Calculus ▾', '微分・接線・極値 ▾') });
+    const toggle = el('button', { class: 'btn area-toggle', text: tr('t.calculus.1803c8', 'Calculus ▾', '微分・接線・極値 ▾') });
     toggle.setAttribute('aria-expanded', 'false');
     toggle.addEventListener('click', () => { box.hidden = !box.hidden; toggle.classList.toggle('on', !box.hidden); toggle.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) calcFunctionsChanged(); });
     P.calcUI = { f, out, box, toggle };
@@ -56,13 +56,13 @@
   async function measAnswer(A, B, three) {
     const d = (k) => '(' + B[k] + ') − (' + A[k] + ')';
     const dist = three ? `sqrt((${d('x')})^2 + (${d('y')})^2 + (${d('z')})^2)` : `sqrt((${d('x')})^2 + (${d('y')})^2)`;
-    const rows = [[tr('Distance', '距離'), dist, await measShow(dist)]];
+    const rows = [[tr('t.distance.423208', 'Distance', '距離'), dist, await measShow(dist)]];
     if (!three) {
       const dx = await numValue(d('x'));
-      if (dx === 0) rows.push([tr('Slope', '傾き'), '', tr('none (a vertical line)', 'なし（縦の線）')]);
-      else { const sl = `(${d('y')}) / (${d('x')})`; rows.push([tr('Slope', '傾き'), sl, await measShow(sl)]); }
+      if (dx === 0) rows.push([tr('t.slope.638d02', 'Slope', '傾き'), '', tr('t.none-a-vertical-line.a4d7c0', 'none (a vertical line)', 'なし（縦の線）')]);
+      else { const sl = `(${d('y')}) / (${d('x')})`; rows.push([tr('t.slope.638d02', 'Slope', '傾き'), sl, await measShow(sl)]); }
       const an = `atan2(${d('y')}, ${d('x')})`;
-      rows.push([tr('Angle with the x axis', 'x 軸との角度'), an, await measShow(an, true)]);
+      rows.push([tr('t.angle-with-the-x-axis.34b894', 'Angle with the x axis', 'x 軸との角度'), an, await measShow(an, true)]);
     }
     return rows;
   }
@@ -77,12 +77,12 @@
   function buildMeasure2d() {
     const out = el('div', { class: 'area-cross meas-out', 'aria-live': 'polite' });
     const info = el('div', { class: 'meas-info' });
-    const go = tapButton({ class: 'btn', text: tr('Tap two points', '2 点をタップ') }, () => { P.meas = { pts: [] }; info.textContent = tr('Tap point A on the graph (a line or anywhere)', 'グラフの上の点 A をタップ（線の上でも、どこでも）'); measBegin(P.canvas, info.textContent); out.textContent = ''; draw(); });
-    const clr = tapButton({ class: 'btn', text: tr('Clear', '消す') }, () => { P.meas = null; info.textContent = ''; out.textContent = ''; draw(); });
+    const go = tapButton({ class: 'btn', text: tr('t.tap-two-points.338053', 'Tap two points', '2 点をタップ') }, () => { P.meas = { pts: [] }; info.textContent = tr('t.tap-point-a-on-the-graph-a.0f2309', 'Tap point A on the graph (a line or anywhere)', 'グラフの上の点 A をタップ（線の上でも、どこでも）'); measBegin(P.canvas, info.textContent); out.textContent = ''; draw(); });
+    const clr = tapButton({ class: 'btn', text: tr('t.clear.719ea3', 'Clear', '消す') }, () => { P.meas = null; info.textContent = ''; out.textContent = ''; draw(); });
     const box = el('div', { class: 'area-box' }, el('div', { class: 'calc-btns' }, go, clr), info, out,
-      el('div', { class: 'form-hint', text: tr('On a line, the point is on the line: its x is made round for the view and its y is worked out exactly. The answers are worked out by the engine: = exact, ≈ rounded. Lengths of curves and areas: “Area and length”.', '線の近くをタップすると線の上の点になり、x は表示に合わせて丸め、y は正確に計算します。答えはエンジンで計算します（= は正確、≈ は丸めた値）。曲線の長さと面積は「面積・長さ」で。') }));
+      el('div', { class: 'form-hint', text: tr('t.on-a-line-the-point-is-on.82681c', 'On a line, the point is on the line: its x is made round for the view and its y is worked out exactly. The answers are worked out by the engine: = exact, ≈ rounded. Lengths of curves and areas: “Area and length”.', '線の近くをタップすると線の上の点になり、x は表示に合わせて丸め、y は正確に計算します。答えはエンジンで計算します（= は正確、≈ は丸めた値）。曲線の長さと面積は「面積・長さ」で。') }));
     box.hidden = true;
-    const toggle = el('button', { class: 'btn area-toggle', text: tr('Measure ▾', '計測 ▾') });
+    const toggle = el('button', { class: 'btn area-toggle', text: tr('t.measure.012db0', 'Measure ▾', '計測 ▾') });
     toggle.setAttribute('aria-expanded', 'false');
     toggle.addEventListener('click', () => { box.hidden = !box.hidden; toggle.classList.toggle('on', !box.hidden); toggle.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden && !P.meas) go.click(); if (box.hidden) { P.meas = null; draw(); } });
     P.measUI = { out, info };
@@ -102,15 +102,15 @@
     } else if (best) { pt.x = measRound(best.x, v.x1 - v.x0); pt.y = measRound(best.y, v.y1 - v.y0); pt.nx = Number(pt.x); pt.ny = Number(pt.y); }
     else { pt.x = measRound(d.x, v.x1 - v.x0); pt.y = measRound(d.y, v.y1 - v.y0); pt.nx = Number(pt.x); pt.ny = Number(pt.y); }
     M.pts.push(pt);
-    U.info.textContent = M.pts.map((q) => q.label + ' (' + toDisplay(q.x) + ', ' + toDisplay(q.y) + ')' + (q.on ? tr(' on ', '：') + q.on : '')).join('   ') + (M.pts.length < 2 ? '   ' + tr('Now tap point B', '次に点 B をタップ') : '');
+    U.info.textContent = M.pts.map((q) => q.label + ' (' + toDisplay(q.x) + ', ' + toDisplay(q.y) + ')' + (q.on ? tr('t.on.bac8e7', ' on ', '：') + q.on : '')).join('   ') + (M.pts.length < 2 ? '   ' + tr('t.now-tap-point-b.f42643', 'Now tap point B', '次に点 B をタップ') : '');
     draw();
     if (M.pts.length === 2) {
-      U.out.textContent = tr('Calculating…', '計算中…');
+      U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
       const [A0, B0] = M.pts, rows = await measAnswer({ x: A0.x, y: A0.y }, { x: B0.x, y: B0.y }, false);
       if (P.meas !== M) return true;
       U.out.textContent = '';
       for (const [name, expr, val] of rows) U.out.append(el('div', { class: 'meas-row' }, el('span', { class: 'meas-n', text: name + ' ' }), el('span', { class: 'meas-v', text: val || '—' }),
-        expr ? tapButton({ class: 'chip meas-use', text: tr('Into the history', '履歴へ'), 'aria-label': name + ': ' + tr('into the history', '履歴へ') }, () => { closePanel(); commit(toDisplay(expr)); }) : null));
+        expr ? tapButton({ class: 'chip meas-use', text: tr('t.into-the-history.89b3ad', 'Into the history', '履歴へ'), 'aria-label': name + ': ' + tr('t.into-the-history.9f5573', 'into the history', '履歴へ') }, () => { closePanel(); commit(toDisplay(expr)); }) : null));
       measSeen(U.out);
     }
     return true;
@@ -124,7 +124,7 @@
   // the tangent of f at x = a: its line as an expression (to draw), the point marked, the equation shown
   async function drawTangent(f, a) {
     const y0 = await exactText(`(${f.expr}) where x = ${a}`), m = await exactText(`diff(${f.expr}, x, 1, ${a})`);
-    if (!y0 || !m || /diff\(|where/.test(y0 + m)) { toast(tr('Could not find the tangent there', 'その点の接線を求められませんでした'), 2200); return ''; }
+    if (!y0 || !m || /diff\(|where/.test(y0 + m)) { toast(tr('t.could-not-find-the-tangent.0f812d', 'Could not find the tangent there', 'その点の接線を求められませんでした'), 2200); return ''; }
     const line = `(${m}) × (x − (${a})) + (${y0})`;
     const x = await numValue(a), y = await numValue(y0);
     const eq = await exactText(line);
@@ -138,7 +138,7 @@
   }
   // zeros (f = 0) and extrema (f′ = 0 with a change of the slope) of f, marked and listed
   async function markFeatures(f, out) {
-    out.textContent = tr('Calculating…', '計算中…');
+    out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     const zeros = await findCrossings(f, null);
     const ext = [];
     // secantsolve() does not work out diff() inside it: the derivative first, as an expression
@@ -158,14 +158,14 @@
     out.textContent = '';
     const nice = (v) => niceNumber(v) || short(v);
     const pair = (x, y) => '(' + nice(x) + ', ' + nice(y) + ')';
-    for (const z of zeros) { P.marks.push({ x: z.x, y: 0, label: '' }); out.append(el('span', { class: 'area-chip', text: tr('zero x = ', '零点 x = ') + (z.text.length < 14 ? z.text : short(z.x)) })); }
+    for (const z of zeros) { P.marks.push({ x: z.x, y: 0, label: '' }); out.append(el('span', { class: 'area-chip', text: tr('t.zero-x.8904dc', 'zero x = ', '零点 x = ') + (z.text.length < 14 ? z.text : short(z.x)) })); }
     for (const e of ext) {
       const y = await numValue(`(${f.expr}) where x = ${engineNum(e.x)}`);
       const yy = isFinite(y) ? y : seriesY(f, e.x);
-      P.marks.push({ x: e.x, y: yy, label: e.max ? tr('max', '極大') : tr('min', '極小') });
-      out.append(el('span', { class: 'area-chip', text: (e.max ? tr('max ', '極大 ') : tr('min ', '極小 ')) + pair(e.x, yy) }));
+      P.marks.push({ x: e.x, y: yy, label: e.max ? tr('t.max.070602', 'max', '極大') : tr('t.min.b6c935', 'min', '極小') });
+      out.append(el('span', { class: 'area-chip', text: (e.max ? tr('t.max.d26585', 'max ', '極大 ') : tr('t.min.2ae4b5', 'min ', '極小 ')) + pair(e.x, yy) }));
     }
-    if (!zeros.length && !ext.length) out.textContent = tr('No zeros or extrema in the drawn range', '描いた範囲に零点・極値はありません');
+    if (!zeros.length && !ext.length) out.textContent = tr('t.no-zeros-or-extrema-in-the.3a89aa', 'No zeros or extrema in the drawn range', '描いた範囲に零点・極値はありません');
     draw();
   }
 

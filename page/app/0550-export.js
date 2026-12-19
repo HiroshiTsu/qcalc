@@ -23,7 +23,7 @@
     // kind of a line ("noans": a value kept from a tool, not the engine's ans) and the value it gives #n when it is shown rounded (its
     // input, 100/3 of a unit price shown 33.3), when it is plain arithmetic of numbers (histValueOk); read back by "Read a history file"
     // (until then a unit price kept and read back was 33.3 for #n and became ans)
-    const rows = [[tr('Date', '日時'), tr('Expression', '式'), tr('Result', '結果'), tr('Number', '数値'), '★', tr('Memo', 'メモ'), '#', tr('Tool', '道具'), HIST_KIND, HIST_VALUE].map((x) => cell(x)).join(sep)];
+    const rows = [[tr('t.date.eb9a4b', 'Date', '日時'), tr('t.expression.97b695', 'Expression', '式'), tr('t.result.5faa59', 'Result', '結果'), tr('t.number.b7baa1', 'Number', '数値'), '★', tr('t.memo.1fd79b', 'Memo', 'メモ'), '#', tr('t.tool.9a830c', 'Tool', '道具'), HIST_KIND, HIST_VALUE].map((x) => cell(x)).join(sep)];
     for (const h of rows0 || history) {
       if (!h || typeof h !== 'object' || typeof h.expr !== 'string') continue;
       const shown = displayResult(h).replace(/^= /, '');
@@ -51,7 +51,7 @@
     if (store.get('qalc.histimport', 0)) store.set('qalc.histimport', 0);
   }
   function importHistory() {
-    if (!hasPro()) { proPrompt(tr('Reading a history file is a QCalc Pro feature', '履歴の読み込みは QCalc Pro の機能です'), 'export'); return; }
+    if (!hasPro()) { proPrompt(tr('t.reading-a-history-file-is-a.4a51f0', 'Reading a history file is a QCalc Pro feature', '履歴の読み込みは QCalc Pro の機能です'), 'export'); return; }
     histImport = true;
     store.set('qalc.histimport', clock.now()); // (the page loaded again while the file picker is open: the file is still for the history)
     openImportFile();
@@ -348,23 +348,23 @@
     // ((2.1.0, feature/data-guide, B-10 J6-04) what a CSV file cannot bring back, with the number of lines: the lines of tools open their tool
     // empty (what was put in it is not in the file)
     const tools = got.lines.filter((h) => h.tool).length;
-    const toolNote = tools ? (tools === 1 ? tr('1 line of a tool: its tool opens empty (what was put in it is not in a CSV file).', '道具の行 1 行：道具は空で開きます（道具に入れた内容は CSV ファイルにありません）。')
-      : trf('{0} lines of tools: their tools open empty (what was put in them is not in a CSV file).', '道具の行 {0} 行：道具は空で開きます（道具に入れた内容は CSV ファイルにありません）。', tools)) : '';
+    const toolNote = tools ? (tools === 1 ? tr('t.1-line-of-a-tool-its-tool.bd272a', '1 line of a tool: its tool opens empty (what was put in it is not in a CSV file).', '道具の行 1 行：道具は空で開きます（道具に入れた内容は CSV ファイルにありません）。')
+      : trf('t.lines-of-tools-their-tools.1380d1', '{0} lines of tools: their tools open empty (what was put in them is not in a CSV file).', '道具の行 {0} 行：道具は空で開きます（道具に入れた内容は CSV ファイルにありません）。', tools)) : '';
     // ((2.1.0, B-10 R6-03) a file written before 2.1 (without the kind and the value of its lines): what it cannot give back is said before
     // it is read, also into an empty history
-    const old21 = got.form21 ? '' : '\n' + tr('This file was written before QCalc 2.1: a value kept from a tool comes back as it was shown (rounded), and #n and ans use it so. A backup (JSON file) keeps such values.', 'このファイルは QCalc 2.1 より前の形式です。道具から履歴に残した値は表示のとおり（丸めたまま）戻り、#n と ans はその値を使います。バックアップ（JSON ファイル）なら元の値のまま戻せます。');
+    const old21 = got.form21 ? '' : '\n' + tr('t.this-file-was-written-before.da3dcd', 'This file was written before QCalc 2.1: a value kept from a tool comes back as it was shown (rounded), and #n and ans use it so. A backup (JSON file) keeps such values.', 'このファイルは QCalc 2.1 より前の形式です。道具から履歴に残した値は表示のとおり（丸めたまま）戻り、#n と ans はその値を使います。バックアップ（JSON ファイル）なら元の値のまま戻せます。');
     if (!history.length && old21) {
-      how = await sheet(trf('{0} lines in the file', 'ファイルの行：{0} 行', got.lines.length) + old21 + (toolNote ? '\n' + toolNote : ''), [['add', trf('Add them at the end ({0} lines)', '後ろに足す（{0} 行）', got.lines.length)]], true);
+      how = await sheet(trf('t.lines-in-the-file.cda5a7', '{0} lines in the file', 'ファイルの行：{0} 行', got.lines.length) + old21 + (toolNote ? '\n' + toolNote : ''), [['add', trf('t.add-them-at-the-end-lines.9cbb23', 'Add them at the end ({0} lines)', '後ろに足す（{0} 行）', got.lines.length)]], true);
       if (!how) return;
     }
     if (history.length) {
-      const title = trf('{0} lines in the file', 'ファイルの行：{0} 行', got.lines.length)
-        + (same ? ' ' + trf('({0} of them are in the history already)', '（そのうち {0} 行は履歴にあります）', same) : '')
-        + (differ ? ' ' + (differ === 1 ? tr('(1 line with a different answer will be added as a new line)', '（答えの違う 1 行は別の行として足します）')
-          : trf('({0} lines with a different answer will be added as new lines)', '（答えの違う {0} 行は別の行として足します）', differ)) : '') + old21 + (toolNote ? '\n' + toolNote : '');
-      how = await sheet(title, [['add', trf('Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('Use them in place of the history', '今の履歴と置き換える')]], !!(old21 || toolNote));
+      const title = trf('t.lines-in-the-file.cda5a7', '{0} lines in the file', 'ファイルの行：{0} 行', got.lines.length)
+        + (same ? ' ' + trf('t.of-them-are-in-the-history.78309e', '({0} of them are in the history already)', '（そのうち {0} 行は履歴にあります）', same) : '')
+        + (differ ? ' ' + (differ === 1 ? tr('t.1-line-with-a-different.ebea30', '(1 line with a different answer will be added as a new line)', '（答えの違う 1 行は別の行として足します）')
+          : trf('t.lines-with-a-different.4b99f9', '({0} lines with a different answer will be added as new lines)', '（答えの違う {0} 行は別の行として足します）', differ)) : '') + old21 + (toolNote ? '\n' + toolNote : '');
+      how = await sheet(title, [['add', trf('t.add-them-at-the-end-lines.9cbb23', 'Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('t.use-them-in-place-of-the.96ee1e', 'Use them in place of the history', '今の履歴と置き換える')]], !!(old21 || toolNote));
       if (!how) return;
-      if (how === 'add' && !fresh.length) { toast(tr('Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）'), 2600); return; }
+      if (how === 'add' && !fresh.length) { toast(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）'), 2600); return; }
     }
     if (histEdit) endHistEdit(true);
     if (kept) releaseKept('clear', true);
@@ -385,13 +385,13 @@
     histEl.scrollTop = histEl.scrollHeight;
     histPinned = true;
     const diffAdded = how === 'replace' ? 0 : added.filter((h) => there.differ.has(h) && history.indexOf(h) >= 0).length;
-    const msg = (how === 'replace' ? trf('The history is now the {0} lines of the file', '履歴をファイルの {0} 行と置き換えました', added.length - lost) : trf('{0} lines added', '{0} 行を足しました', added.length - lost))
-      + (diffAdded ? ' ' + (diffAdded === 1 ? tr('(1 line with a different answer was added with a new number)', '（答えの違う 1 行を新しい番号で足しました）')
-        : trf('({0} lines with a different answer were added with new numbers)', '（答えの違う {0} 行を新しい番号で足しました）', diffAdded)) : '')
-      + (lost ? ' ' + trf('(the oldest {0} were not kept: 300 lines at most)', '（古い {0} 行は残しません。履歴は 300 行まで）', lost) : '')
-      + (got.bad ? ' ' + trf('({0} lines could not be read)', '（読めない行が {0} 行ありました）', got.bad) : '')
+    const msg = (how === 'replace' ? trf('t.the-history-is-now-the-lines.e98025', 'The history is now the {0} lines of the file', '履歴をファイルの {0} 行と置き換えました', added.length - lost) : trf('t.lines-added.26468d', '{0} lines added', '{0} 行を足しました', added.length - lost))
+      + (diffAdded ? ' ' + (diffAdded === 1 ? tr('t.1-line-with-a-different.f31f7a', '(1 line with a different answer was added with a new number)', '（答えの違う 1 行を新しい番号で足しました）')
+        : trf('t.lines-with-a-different.0c0d56', '({0} lines with a different answer were added with new numbers)', '（答えの違う {0} 行を新しい番号で足しました）', diffAdded)) : '')
+      + (lost ? ' ' + trf('t.the-oldest-were-not-kept-300.e25c45', '(the oldest {0} were not kept: 300 lines at most)', '（古い {0} 行は残しません。履歴は 300 行まで）', lost) : '')
+      + (got.bad ? ' ' + trf('t.lines-could-not-be-read.351c00', '({0} lines could not be read)', '（読めない行が {0} 行ありました）', got.bad) : '')
       + (toolNote && !old.length && !old21 ? ' ' + toolNote : ''); // (read into an empty history with no sheet before it: said now)
-    toast(msg, toolNote && !old.length && !old21 ? 9000 : 6000, [tr('Undo', '元に戻す'), () => {
+    toast(msg, toolNote && !old.length && !old21 ? 9000 : 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => {
       histStore.keep(old.concat(history.filter((h) => added.indexOf(h) < 0 && old.indexOf(h) < 0))); // (with anything calculated meanwhile)
       historyChanged();
       histEl.scrollTop = histEl.scrollHeight;
@@ -407,7 +407,7 @@
   // ((fix/r2-safestore, SS-02) a line that would not come back the same is said before the file is written, with "Export anyway": the
   // check does not stop "Export the history" for good (a line it cannot compare would otherwise keep every export from being written)
   async function exportHistory() {
-    if (!hasPro()) { proPrompt(tr('Exporting the history is a QCalc Pro feature', '履歴の書き出しは QCalc Pro の機能です'), 'export'); return; }
+    if (!hasPro()) { proPrompt(tr('t.exporting-the-history-is-a.2975f7', 'Exporting the history is a QCalc Pro feature', '履歴の書き出しは QCalc Pro の機能です'), 'export'); return; }
     if (!history.length) { emptyHistoryToast(); return; }
     const d = clock.date(), z = (n) => String(n).padStart(2, '0');
     const name = 'QCalc-history-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.csv';
@@ -417,8 +417,8 @@
     else {
       try { console.warn('history file: ' + out.why + ' at line ' + (out.at + 1) + ' (' + out.detail + ')'); } catch (e) { /* (none) */ }
       const rows = history.filter((h) => h && typeof h === 'object' && typeof h.expr === 'string'), at = rows[Math.max(0, out.at)];
-      const k = await sheet(trf('Line #{0} would not come back the same from this file (its answer, its number or the value #n uses). Export anyway?', 'このファイルを読み込むと、#{0} の行が同じに戻りません（答え、番号、または #n で使う値）。このまま書き出しますか？', at && at.n ? at.n : '?'),
-        [['anyway', tr('Export anyway', 'このまま書き出す'), 'accent']], true);
+      const k = await sheet(trf('t.line-would-not-come-back-the.f7ce98', 'Line #{0} would not come back the same from this file (its answer, its number or the value #n uses). Export anyway?', 'このファイルを読み込むと、#{0} の行が同じに戻りません（答え、番号、または #n で使う値）。このまま書き出しますか？', at && at.n ? at.n : '?'),
+        [['anyway', tr('t.export-anyway.6dd10d', 'Export anyway', 'このまま書き出す'), 'accent']], true);
       if (k !== 'anyway') return;
       csv = historyCsv();
     }

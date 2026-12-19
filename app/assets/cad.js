@@ -340,7 +340,7 @@
 
   // ------------------------------------------------------------ the 2D view: a canvas moved and zoomed with the fingers
   function view2d(doc) {
-    const cv = el('canvas', { class: 'cad-cv', role: 'img', 'aria-label': T('The drawing', '図面') });
+    const cv = el('canvas', { class: 'cad-cv', role: 'img', 'aria-label': T('t.the-drawing.a4f9df', 'The drawing', '図面') });
     const wrap = el('div', { class: 'cad-wrap' }, cv);
     const V = { cv, wrap, k: 1, ox: 0, oy: 0, marks: [], onTap: null };
     const layerOn = (e) => { const L = doc.layerMap[e.layer]; return !L || L.on; };
@@ -435,65 +435,65 @@
       const nm = names[k] ? T(names[k][0], names[k][1]) : String(k).slice(0, 24);
       by.set(nm, (by.get(nm) || 0) + n);
     }
-    return [...by].map(([nm, n]) => nm + ' ' + A.groupText(String(n))).join(T(', ', '、'));
+    return [...by].map(([nm, n]) => nm + ' ' + A.groupText(String(n))).join(T('t.x.d3bc9a', ', ', '、'));
   }
   function notesLines(notes) {
     if (!notes) return [];
     const out = [], sk = skippedText(notes.skip);
-    if (sk) out.push(TF('Not drawn: {0}', '描いていないもの：{0}', sk));
-    if (notes.over) out.push(TF('Too many shapes: only the first {0} are drawn', '図形が多いため、最初の {0} 個だけを描いています', A.groupText(String(window.CADP().LIM.insertEnts))));
-    if (notes.spent) out.push(T('Blocks repeated too many times: some of them are not drawn', 'ブロックの繰り返しが多すぎるため、一部を描いていません'));
-    if (notes.deep) out.push(TF('Not drawn: {0} blocks or references nested too deep or inside themselves', '描いていないもの：入れ子が深すぎるか自分を含むブロック・参照 {0}', A.groupText(String(notes.deep))));
-    if (notes.tilted) out.push(TF('{0} shapes not on the XY plane are drawn projected onto it', 'XY 平面にない図形 {0} 個は、XY 平面に投影して描いています', A.groupText(String(notes.tilted))));
+    if (sk) out.push(TF('t.not-drawn.6be74f', 'Not drawn: {0}', '描いていないもの：{0}', sk));
+    if (notes.over) out.push(TF('t.too-many-shapes-only-the.027b51', 'Too many shapes: only the first {0} are drawn', '図形が多いため、最初の {0} 個だけを描いています', A.groupText(String(window.CADP().LIM.insertEnts))));
+    if (notes.spent) out.push(T('t.blocks-repeated-too-many.93be9a', 'Blocks repeated too many times: some of them are not drawn', 'ブロックの繰り返しが多すぎるため、一部を描いていません'));
+    if (notes.deep) out.push(TF('t.not-drawn-blocks-or.e41996', 'Not drawn: {0} blocks or references nested too deep or inside themselves', '描いていないもの：入れ子が深すぎるか自分を含むブロック・参照 {0}', A.groupText(String(notes.deep))));
+    if (notes.tilted) out.push(TF('t.shapes-not-on-the-xy-plane.2c7f44', '{0} shapes not on the XY plane are drawn projected onto it', 'XY 平面にない図形 {0} 個は、XY 平面に投影して描いています', A.groupText(String(notes.tilted))));
     return out;
   }
   function errText(x) {
     const c = x && x.code;
     const M = {
-      'dxf-binary': T('This DXF is binary: save it again as an ASCII DXF', 'バイナリ形式の DXF です。ASCII 形式の DXF で保存し直してください'),
-      'dxf-broken': T('This DXF could not be read (a broken file?)', 'この DXF は読めませんでした（壊れたファイル？）'),
-      'svg-broken': T('This SVG could not be read (a broken file?)', 'この SVG は読めませんでした（壊れたファイル？）'),
-      'too-many': T('Too many shapes in this file (up to 300,000)', '図形が多すぎます（30 万個まで）'),
-      'too-big': T('The file is too big (up to 64 MB)', 'ファイルが大きすぎます（64 MB まで）'),
-      dwg: T('DWG files cannot be read: save the drawing as DXF in your CAD program (“Save as” → DXF) and open that', 'DWG ファイルは読めません。CAD ソフトで DXF として保存し（「名前を付けて保存」→ DXF）、それを開いてください'),
-      timeout: T('Reading the file took too long and was stopped', 'ファイルの読み込みに時間がかかりすぎたため止めました'),
-      kind: T('This kind of file cannot be read (DXF, SVG, STL, OBJ and PLY can)', 'この種類のファイルは読めません（DXF・SVG・STL・OBJ・PLY が読めます）'),
-      'too-many-tris': T('Too many triangles in this file (up to 1,000,000)', '三角形が多すぎます（100 万個まで）'),
-      'too-many-verts': T('Too many vertices in this file (up to 3,000,000)', '頂点が多すぎます（300 万個まで）'),
-      'no-triangles': T('This file has no triangles', 'このファイルには三角形がありません'),
-      'stl-size': T('This STL could not be read: its size does not match its number of triangles (a file cut short?)', 'この STL は読めませんでした。大きさが三角形の数と合いません（途中で切れたファイル？）'),
-      'stl-broken': T('This STL could not be read (a broken file?)', 'この STL は読めませんでした（壊れたファイル？）'),
-      'obj-index': T('This OBJ uses vertices that it does not have (a broken file?)', 'この OBJ は、ない頂点を使っています（壊れたファイル？）'),
-      'ply-broken': T('This PLY could not be read (a broken file?)', 'この PLY は読めませんでした（壊れたファイル？）'),
-      'bad-number': T('The file has numbers that cannot be used (not a number, or infinite)', 'ファイルに使えない数（数でない値や無限大）があります'),
-      'step-broken': T('This STEP or IGES file could not be read (a broken file, or no solid in it?)', 'この STEP・IGES ファイルは読めませんでした（壊れたファイル、または立体がない？）'),
-      'occt-load': T('The reader of STEP and IGES could not be loaded', 'STEP・IGES の読み取りを準備できませんでした')
+      'dxf-binary': T('t.this-dxf-is-binary-save-it.0d2518', 'This DXF is binary: save it again as an ASCII DXF', 'バイナリ形式の DXF です。ASCII 形式の DXF で保存し直してください'),
+      'dxf-broken': T('t.this-dxf-could-not-be-read-a.5afae7', 'This DXF could not be read (a broken file?)', 'この DXF は読めませんでした（壊れたファイル？）'),
+      'svg-broken': T('t.this-svg-could-not-be-read-a.140105', 'This SVG could not be read (a broken file?)', 'この SVG は読めませんでした（壊れたファイル？）'),
+      'too-many': T('t.too-many-shapes-in-this-file.a88ac9', 'Too many shapes in this file (up to 300,000)', '図形が多すぎます（30 万個まで）'),
+      'too-big': T('t.the-file-is-too-big-up-to-64.e61a7c', 'The file is too big (up to 64 MB)', 'ファイルが大きすぎます（64 MB まで）'),
+      dwg: T('t.dwg-files-cannot-be-read.553dec', 'DWG files cannot be read: save the drawing as DXF in your CAD program (“Save as” → DXF) and open that', 'DWG ファイルは読めません。CAD ソフトで DXF として保存し（「名前を付けて保存」→ DXF）、それを開いてください'),
+      timeout: T('t.reading-the-file-took-too.dcee9c', 'Reading the file took too long and was stopped', 'ファイルの読み込みに時間がかかりすぎたため止めました'),
+      kind: T('t.this-kind-of-file-cannot-be.9295b4', 'This kind of file cannot be read (DXF, SVG, STL, OBJ and PLY can)', 'この種類のファイルは読めません（DXF・SVG・STL・OBJ・PLY が読めます）'),
+      'too-many-tris': T('t.too-many-triangles-in-this.200f62', 'Too many triangles in this file (up to 1,000,000)', '三角形が多すぎます（100 万個まで）'),
+      'too-many-verts': T('t.too-many-vertices-in-this.62fa98', 'Too many vertices in this file (up to 3,000,000)', '頂点が多すぎます（300 万個まで）'),
+      'no-triangles': T('t.this-file-has-no-triangles.4f0639', 'This file has no triangles', 'このファイルには三角形がありません'),
+      'stl-size': T('t.this-stl-could-not-be-read.4b4bcc', 'This STL could not be read: its size does not match its number of triangles (a file cut short?)', 'この STL は読めませんでした。大きさが三角形の数と合いません（途中で切れたファイル？）'),
+      'stl-broken': T('t.this-stl-could-not-be-read-a.36ad33', 'This STL could not be read (a broken file?)', 'この STL は読めませんでした（壊れたファイル？）'),
+      'obj-index': T('t.this-obj-uses-vertices-that.63b574', 'This OBJ uses vertices that it does not have (a broken file?)', 'この OBJ は、ない頂点を使っています（壊れたファイル？）'),
+      'ply-broken': T('t.this-ply-could-not-be-read-a.0945aa', 'This PLY could not be read (a broken file?)', 'この PLY は読めませんでした（壊れたファイル？）'),
+      'bad-number': T('t.the-file-has-numbers-that.5c60cd', 'The file has numbers that cannot be used (not a number, or infinite)', 'ファイルに使えない数（数でない値や無限大）があります'),
+      'step-broken': T('t.this-step-or-iges-file-could.491afc', 'This STEP or IGES file could not be read (a broken file, or no solid in it?)', 'この STEP・IGES ファイルは読めませんでした（壊れたファイル、または立体がない？）'),
+      'occt-load': T('t.the-reader-of-step-and-iges.cdc32a', 'The reader of STEP and IGES could not be loaded', 'STEP・IGES の読み取りを準備できませんでした')
     };
     // ((2.0.0, the review of 12-07 14:38, 6) a drawing with no shapes, or none that can be drawn (with what it has)
     if (c === 'no-shapes') {
       const sk = skippedText(x.extra && x.extra.skip);
-      if (sk) return TF('This drawing has no shapes that can be drawn (not drawn: {0})', 'この図面には描ける図形がありません（描いていないもの：{0}）', sk);
-      if (x.extra && (x.extra.deep || x.extra.spent)) return T('This drawing has no shapes that can be drawn', 'この図面には描ける図形がありません');
-      return T('This drawing has no shapes', 'この図面には図形がありません');
+      if (sk) return TF('t.this-drawing-has-no-shapes.41748d', 'This drawing has no shapes that can be drawn (not drawn: {0})', 'この図面には描ける図形がありません（描いていないもの：{0}）', sk);
+      if (x.extra && (x.extra.deep || x.extra.spent)) return T('t.this-drawing-has-no-shapes.e2a40d', 'This drawing has no shapes that can be drawn', 'この図面には描ける図形がありません');
+      return T('t.this-drawing-has-no-shapes.245c23', 'This drawing has no shapes', 'この図面には図形がありません');
     }
-    return M[c] || T('The file could not be read', 'ファイルを読めませんでした');
+    return M[c] || T('t.the-file-could-not-be-read.f40929', 'The file could not be read', 'ファイルを読めませんでした');
   }
   function build(p) {
     p.body.textContent = '';
-    const open = A.tapButton({ class: 'btn cad-open', text: '📂 ' + T('Open a file…', 'ファイルを開く…') }, () => A.pickCad());
-    const ex = el('div', { class: 'cad-ex' }, el('span', { class: 'it-ex-l', text: T('Try:', '例：') }),
-      A.tapButton({ class: 'chip cad-sample', 'data-s': 'plate', text: T('A plate (DXF)', '板（DXF）') }, () => sample('plate')),
-      A.tapButton({ class: 'chip cad-sample', 'data-s': 'logo', text: T('A logo (SVG)', 'ロゴ（SVG）') }, () => sample('logo')),
-      A.tapButton({ class: 'chip cad-sample', 'data-s': 'part', text: T('A part (STL)', '部品（STL）') }, () => sample('part')),
-      A.tapButton({ class: 'chip cad-sample', 'data-s': 'step', text: T('A plate with holes (STEP)', '穴のある板（STEP）') }, () => sample('step')));
+    const open = A.tapButton({ class: 'btn cad-open', text: '📂 ' + T('t.open-a-file.e2d20f', 'Open a file…', 'ファイルを開く…') }, () => A.pickCad());
+    const ex = el('div', { class: 'cad-ex' }, el('span', { class: 'it-ex-l', text: T('t.try.102acb', 'Try:', '例：') }),
+      A.tapButton({ class: 'chip cad-sample', 'data-s': 'plate', text: T('t.a-plate-dxf.768758', 'A plate (DXF)', '板（DXF）') }, () => sample('plate')),
+      A.tapButton({ class: 'chip cad-sample', 'data-s': 'logo', text: T('t.a-logo-svg.4f72c6', 'A logo (SVG)', 'ロゴ（SVG）') }, () => sample('logo')),
+      A.tapButton({ class: 'chip cad-sample', 'data-s': 'part', text: T('t.a-part-stl.c47ebd', 'A part (STL)', '部品（STL）') }, () => sample('part')),
+      A.tapButton({ class: 'chip cad-sample', 'data-s': 'step', text: T('t.a-plate-with-holes-step.13eaa9', 'A plate with holes (STEP)', '穴のある板（STEP）') }, () => sample('step')));
     const info = el('div', { class: 'cad-info', 'aria-live': 'polite' }), msg = el('div', { class: 'cad-msg', role: 'alert' });
     const area = el('div', { class: 'cad-area' });
     const trial = el('div', { class: 'try3d-row cad-trial', role: 'note', hidden: !A.trialOn() }, el('span', { class: 'try3d-i', 'aria-hidden': 'true', text: '🎁' }),
-      el('span', { text: T('A free trial of the CAD tool, once only. It ends when you close the tool (CSV files stay QCalc Pro).', 'CAD の道具の 1 回だけの無料のお試しです。道具を閉じると終わります（CSV は QCalc Pro）') }));
+      el('span', { text: T('t.a-free-trial-of-the-cad-tool.e05dc2', 'A free trial of the CAD tool, once only. It ends when you close the tool (CSV files stay QCalc Pro).', 'CAD の道具の 1 回だけの無料のお試しです。道具を閉じると終わります（CSV は QCalc Pro）') }));
     p.body.append(trial, el('div', { class: 'cad-top' }, open, ex), msg, info, area,
-      A.cautionLine(T('The values are measured on the file as it is drawn.', 'ファイルに描かれたとおりに測った値です。')),
-      el('div', { class: 'form-hint cad-hint', text: T('DXF (lines, circles, arcs, polylines, splines, texts, dimensions, blocks, layers) and SVG drawings. Drag to move, pinch or use the wheel to zoom, tap twice to see all. The units come from the file ($INSUNITS of a DXF, the size of an SVG); choose others when the file has none.', 'DXF（線・円・円弧・ポリライン・スプライン・文字・寸法・ブロック・レイヤー）と SVG の図面。ドラッグで移動、ピンチかホイールで拡大・縮小、2 回タップで全体。単位はファイルから（DXF の $INSUNITS、SVG の大きさ）。ファイルにないときは選べます。') }),
-      el('div', { class: 'form-hint cad-hint', text: T('STL, OBJ and PLY models open in the 3D view: turn and zoom them with the fingers, and cut them with “Section”.', 'STL・OBJ・PLY のモデルは 3D の画面で開きます。指で回したり拡大したりでき、「断面」で切って見られます。') }));
+      A.cautionLine(T('t.the-values-are-measured-on.660664', 'The values are measured on the file as it is drawn.', 'ファイルに描かれたとおりに測った値です。')),
+      el('div', { class: 'form-hint cad-hint', text: T('t.dxf-lines-circles-arcs.db8b52', 'DXF (lines, circles, arcs, polylines, splines, texts, dimensions, blocks, layers) and SVG drawings. Drag to move, pinch or use the wheel to zoom, tap twice to see all. The units come from the file ($INSUNITS of a DXF, the size of an SVG); choose others when the file has none.', 'DXF（線・円・円弧・ポリライン・スプライン・文字・寸法・ブロック・レイヤー）と SVG の図面。ドラッグで移動、ピンチかホイールで拡大・縮小、2 回タップで全体。単位はファイルから（DXF の $INSUNITS、SVG の大きさ）。ファイルにないときは選べます。') }),
+      el('div', { class: 'form-hint cad-hint', text: T('t.stl-obj-and-ply-models-open.aa7172', 'STL, OBJ and PLY models open in the 3D view: turn and zoom them with the fingers, and cut them with “Section”.', 'STL・OBJ・PLY のモデルは 3D の画面で開きます。指で回したり拡大したりでき、「断面」で切って見られます。') }));
     S.ui = { info, msg, area, trial };
   }
   function showError(x) { if (!S.ui) return; S.ui.msg.textContent = errText(x); S.ui.msg.hidden = false; }
@@ -504,14 +504,14 @@
     if (bytes.length > MAXB) { showError({ code: 'too-big' }); return; }
     const C = window.CADP(), kind = C.kindOf(name, bytes);
     if (kind === 'dwg') { showError({ code: 'dwg' }); return; }
-    S.ui.info.textContent = T('Reading…', '読み込み中…');
+    S.ui.info.textContent = T('t.reading.ae18b7', 'Reading…', '読み込み中…');
     let doc;
     try {
       if (kind === 'svg') doc = readSvg(C.decodeText(bytes));
       else if (kind === 'dxf') doc = await job({ op: 'read', name, bytes }, [], 60000);
       else if (kind === 'stl' || kind === 'obj' || kind === 'ply') doc = await job({ op: 'read', name, bytes, target: DISP_TRIS, lo: LO_TRIS }, [], 120000);
       else if (kind === 'step' || kind === 'iges') {
-        S.ui.info.textContent = T('Reading… (the reader of STEP and IGES is loaded the first time: a few seconds)', '読み込み中…（STEP・IGES の読み取りは初回に準備します：数秒）');
+        S.ui.info.textContent = T('t.reading-the-reader-of-step.976fac', 'Reading… (the reader of STEP and IGES is loaded the first time: a few seconds)', '読み込み中…（STEP・IGES の読み取りは初回に準備します：数秒）');
         doc = await occtRun({ format: kind, bytes: bytes.slice(0), target: DISP_TRIS, lo: LO_TRIS });
       }
       else { const x = new Error('kind'); x.code = 'kind'; throw x; }
@@ -529,18 +529,18 @@
     const { info, area } = S.ui;
     area.textContent = '';
     const b = bbox(doc.ents);
-    const unitRow = el('div', { class: 'cad-units', role: 'radiogroup', 'aria-label': TC('CAD', 'Units', '単位') }, el('span', { class: 'geo-lbl', text: TC('CAD', 'Units', '単位') }));
+    const unitRow = el('div', { class: 'cad-units', role: 'radiogroup', 'aria-label': TC('CAD', 't.units.127482', 'Units', '単位') }, el('span', { class: 'geo-lbl', text: TC('CAD', 't.units.127482', 'Units', '単位') }));
     for (const u of UNIT_CHOICES) unitRow.append(A.tapButton({ class: 'chip cad-unit' + (doc.unit === u ? ' on' : ''), 'data-u': u, role: 'radio', 'aria-checked': String(doc.unit === u), text: u }, () => { doc.unit = u; for (const c of unitRow.querySelectorAll('.cad-unit')) { const on = c.dataset.u === u; c.classList.toggle('on', on); c.setAttribute('aria-checked', String(on)); } drawInfo(); }));
     const drawInfo = () => {
       info.textContent = '';
       const size = b ? fmtN(b[1] - b[0]) + ' × ' + fmtN(b[3] - b[2]) + ' ' + doc.unit : '—';
       info.append(el('div', { class: 'cad-name', text: doc.name || doc.format }),
-        el('div', { class: 'cad-sub', text: [doc.format, TF('{0} shapes', '図形 {0} 個', A.groupText(String(doc.ents.length))), TF('{0} layers', 'レイヤー {0}', doc.layers.length), TF('size {0}', '大きさ {0}', size)].join(' · ') }),
-        el('div', { class: 'cad-sub', text: doc.fileUnit ? TF('Units of the file: {0}', 'ファイルの単位：{0}', doc.fileUnit) : T('The file says no units: mm is assumed (choose below)', 'ファイルに単位がないので mm とします（下で選べます）') }),
+        el('div', { class: 'cad-sub', text: [doc.format, TF('t.shapes.70c0b9', '{0} shapes', '図形 {0} 個', A.groupText(String(doc.ents.length))), TF('t.layers.b9cd7b', '{0} layers', 'レイヤー {0}', doc.layers.length), TF('t.size.153b2f', 'size {0}', '大きさ {0}', size)].join(' · ') }),
+        el('div', { class: 'cad-sub', text: doc.fileUnit ? TF('t.units-of-the-file.501b8e', 'Units of the file: {0}', 'ファイルの単位：{0}', doc.fileUnit) : T('t.the-file-says-no-units-mm-is.69c63b', 'The file says no units: mm is assumed (choose below)', 'ファイルに単位がないので mm とします（下で選べます）') }),
         ...notesLines(doc.notes).map((t) => el('div', { class: 'cad-sub cad-note', role: 'note', text: t })));
     };
     drawInfo();
-    const lay = el('div', { class: 'cad-layers', role: 'group', 'aria-label': T('Layers', 'レイヤー') });
+    const lay = el('div', { class: 'cad-layers', role: 'group', 'aria-label': T('t.layers.f055f1', 'Layers', 'レイヤー') });
     const V = view2d(doc);
     S.view = V;
     for (const L of doc.layers) {
@@ -548,11 +548,11 @@
       c.append(el('i', { class: 'cad-dot', style: L.color ? 'background:' + L.color : '' }), L.name + ' (' + L.n + ')');
       lay.append(c);
     }
-    const fitB = A.tapButton({ class: 'btn cad-fit', text: T('See all', '全体') }, () => V.fit());
+    const fitB = A.tapButton({ class: 'btn cad-fit', text: T('t.see-all.2941c5', 'See all', '全体') }, () => V.fit());
     const Mb = measure2d(doc, V);
     S.meas = Mb;
     const mp = Mb.parts();
-    area.append(unitRow, doc.layers.length > 1 ? el('div', { class: 'cad-lrow' }, el('span', { class: 'geo-lbl', text: T('Layers', 'レイヤー') }), lay) : '', mp.top, V.wrap, el('div', { class: 'tool-acts cad-acts' }, fitB), mp.bot);
+    area.append(unitRow, doc.layers.length > 1 ? el('div', { class: 'cad-lrow' }, el('span', { class: 'geo-lbl', text: T('t.layers.f055f1', 'Layers', 'レイヤー') }), lay) : '', mp.top, V.wrap, el('div', { class: 'tool-acts cad-acts' }, fitB), mp.bot);
     requestAnimationFrame(() => V.fit());
   }
 
@@ -571,26 +571,26 @@
     S.model = makeModel(doc);
     const { info, area } = S.ui, st = doc.stats;
     area.textContent = '';
-    const unitRow = el('div', { class: 'cad-units', role: 'radiogroup', 'aria-label': TC('CAD', 'Units', '単位') }, el('span', { class: 'geo-lbl', text: TC('CAD', 'Units', '単位') }));
+    const unitRow = el('div', { class: 'cad-units', role: 'radiogroup', 'aria-label': TC('CAD', 't.units.127482', 'Units', '単位') }, el('span', { class: 'geo-lbl', text: TC('CAD', 't.units.127482', 'Units', '単位') }));
     for (const u of UNIT_CHOICES) unitRow.append(A.tapButton({ class: 'chip cad-unit' + (doc.unit === u ? ' on' : ''), 'data-u': u, role: 'radio', 'aria-checked': String(doc.unit === u), text: u }, () => { doc.unit = u; if (!doc.brep) doc.base = u; CUR.k = unitK(doc); for (const c of unitRow.querySelectorAll('.cad-unit')) { const on = c.dataset.u === u; c.classList.toggle('on', on); c.setAttribute('aria-checked', String(on)); } drawInfo(); }));
     const drawInfo = () => {
       info.textContent = '';
       const gapText = st.sewn !== undefined ? fmtN(st.sewn * CUR.k, 2) + ' ' + doc.unit : '';
       info.append(el('div', { class: 'cad-name', text: doc.name || doc.format }),
-        el('div', { class: 'cad-sub', text: [doc.format + (doc.format === 'STL' || doc.format === 'PLY' ? (doc.binary ? ' (binary)' : ' (ASCII)') : ''), TF('{0} triangles', '三角形 {0} 個', A.groupText(String(doc.tris))), TF('size {0}', '大きさ {0}', sizeText(doc))].join(' · ') }),
-        el('div', { class: 'cad-sub cad-shape', text: st.closed && st.sewn !== undefined ? TF('A closed shape: its faces are not joined in the file, but the gaps between them (at most {0}) are within the error of its triangles, so it is measured as one closed shape', '閉じた形：ファイルでは面がつながっていませんが、面の間のすき間（最大 {0}）は三角形の誤差の中なので、閉じた形として測ります', gapText)
-          : st.closed ? T('A closed shape (no gaps): its volume can be measured', '閉じた形（すき間なし）なので、体積を測れます')
-          : TF('Not a closed shape ({0} open edges, {1} edges of three faces or more, {2} turned the wrong way): no volume', '閉じていない形です（開いた辺 {0}、3 面以上の辺 {1}、向きが逆の辺 {2}）。体積は出せません', A.groupText(String(st.open)), A.groupText(String(st.bad)), A.groupText(String(st.flipped))) }),
-        doc.simplified ? el('div', { class: 'cad-sub cad-simp', text: TF('Drawn with {0} of its {1} triangles; measured on all of them', '{1} 個の三角形のうち {0} 個で描き、計測はすべての三角形で行います', A.groupText(String(doc.shown)), A.groupText(String(doc.tris))) }) : '',
-        doc.brep ? el('div', { class: 'cad-sub cad-brep', text: TF('{0} faces, {1} edges, {2} holes', '面 {0}、辺 {1}、穴 {2}', doc.brep.faces.length, doc.brep.edges.length, doc.brep.holes.length) }) : '',
-        el('div', { class: 'cad-sub', text: doc.brep ? (doc.fileUnit ? TF('Units of the file: {0}, read with Open CASCADE (GNU LGPL 2.1: see Open source licenses); another unit can be chosen below', 'ファイルの単位：{0}。Open CASCADE（GNU LGPL 2.1：「オープンソースライセンス」を参照）で読みました。下でほかの単位にもできます', doc.fileUnit)
-          : T('The file says no unit of length that is known: mm is assumed (read with Open CASCADE, GNU LGPL 2.1: see Open source licenses)', 'ファイルの長さの単位が分からないので mm とします（Open CASCADE（GNU LGPL 2.1：「オープンソースライセンス」を参照）で読みました）')) : T('The file says no units: mm is assumed (choose below)', 'ファイルに単位がないので mm とします（下で選べます）') }));
+        el('div', { class: 'cad-sub', text: [doc.format + (doc.format === 'STL' || doc.format === 'PLY' ? (doc.binary ? ' (binary)' : ' (ASCII)') : ''), TF('t.triangles.0cf58e', '{0} triangles', '三角形 {0} 個', A.groupText(String(doc.tris))), TF('t.size.153b2f', 'size {0}', '大きさ {0}', sizeText(doc))].join(' · ') }),
+        el('div', { class: 'cad-sub cad-shape', text: st.closed && st.sewn !== undefined ? TF('t.a-closed-shape-its-faces-are.ceb2ae', 'A closed shape: its faces are not joined in the file, but the gaps between them (at most {0}) are within the error of its triangles, so it is measured as one closed shape', '閉じた形：ファイルでは面がつながっていませんが、面の間のすき間（最大 {0}）は三角形の誤差の中なので、閉じた形として測ります', gapText)
+          : st.closed ? T('t.a-closed-shape-no-gaps-its.946b24', 'A closed shape (no gaps): its volume can be measured', '閉じた形（すき間なし）なので、体積を測れます')
+          : TF('t.not-a-closed-shape-open.3c53e7', 'Not a closed shape ({0} open edges, {1} edges of three faces or more, {2} turned the wrong way): no volume', '閉じていない形です（開いた辺 {0}、3 面以上の辺 {1}、向きが逆の辺 {2}）。体積は出せません', A.groupText(String(st.open)), A.groupText(String(st.bad)), A.groupText(String(st.flipped))) }),
+        doc.simplified ? el('div', { class: 'cad-sub cad-simp', text: TF('t.drawn-with-of-its-triangles.c94e98', 'Drawn with {0} of its {1} triangles; measured on all of them', '{1} 個の三角形のうち {0} 個で描き、計測はすべての三角形で行います', A.groupText(String(doc.shown)), A.groupText(String(doc.tris))) }) : '',
+        doc.brep ? el('div', { class: 'cad-sub cad-brep', text: TF('t.faces-edges-holes.a176ff', '{0} faces, {1} edges, {2} holes', '面 {0}、辺 {1}、穴 {2}', doc.brep.faces.length, doc.brep.edges.length, doc.brep.holes.length) }) : '',
+        el('div', { class: 'cad-sub', text: doc.brep ? (doc.fileUnit ? TF('t.units-of-the-file-read-with.ea2fca', 'Units of the file: {0}, read with Open CASCADE (GNU LGPL 2.1: see Open source licenses); another unit can be chosen below', 'ファイルの単位：{0}。Open CASCADE（GNU LGPL 2.1：「オープンソースライセンス」を参照）で読みました。下でほかの単位にもできます', doc.fileUnit)
+          : T('t.the-file-says-no-unit-of.63e2ce', 'The file says no unit of length that is known: mm is assumed (read with Open CASCADE, GNU LGPL 2.1: see Open source licenses)', 'ファイルの長さの単位が分からないので mm とします（Open CASCADE（GNU LGPL 2.1：「オープンソースライセンス」を参照）で読みました）')) : T('t.the-file-says-no-units-mm-is.69c63b', 'The file says no units: mm is assumed (choose below)', 'ファイルに単位がないので mm とします（下で選べます）') }));
       if (S.vals && S.doc === doc) S.vals.redraw();
       if (S.model && S.model.vals) S.model.vals.redraw();
     };
     S.vals = null;
     drawInfo();
-    const go = A.tapButton({ class: 'btn primary cad-3d', text: T('View in 3D and measure', '3D で見て測る') }, () => open3d());
+    const go = A.tapButton({ class: 'btn primary cad-3d', text: T('t.view-in-3d-and-measure.0cdcdb', 'View in 3D and measure', '3D で見て測る') }, () => open3d());
     const vals = valuesBox(doc, () => { if (S.model && S.model.vals) S.model.vals.redraw(); });
     S.vals = vals;
     // (STEP and IGES: shown in the unit of the file, or converted to another)
@@ -622,7 +622,7 @@
       if (!extra) {
         Md.vals = valuesBox(doc, () => { if (S.vals && S.doc === doc) S.vals.redraw(); });
         Md.meas = measure3d(Md, doc);
-        extra = el('div', { class: 'cad-extra' }, Md.meas.whole(), Md.vals, A.cautionLine(T('The values are measured on the file as it is drawn.', 'ファイルに描かれたとおりに測った値です。')));
+        extra = el('div', { class: 'cad-extra' }, Md.meas.whole(), Md.vals, A.cautionLine(T('t.the-values-are-measured-on.660664', 'The values are measured on the file as it is drawn.', 'ファイルに描かれたとおりに測った値です。')));
       }
       return extra;
     };
@@ -632,12 +632,12 @@
     const doc = S.doc, Md = S.model;
     if (!doc || !Md) return;
     // (help: the section of the manual that "?" of the 3D view opens, (2.0.0, group 6))
-    A.view3d({ model: Md, title: doc.name || doc.format, help: 'cad-3d', back: T('← Back to the file', '← ファイルに戻る'), onBack: () => A.closePanel(),
-      lines: () => [doc.name || doc.format, TF('size {0}', '大きさ {0}', sizeText(doc))],
-      valuesTitle: TF('The file {0}', 'ファイル {0}', doc.name || doc.format),
-      hint: T('The values of the file. Cut it with “Section” under the view.', 'ファイルの値です。図の下の「断面」で切って見られます。'),
-      rows: () => [{ name: T('Size', '大きさ'), text: sizeText(doc) }, { name: T('Triangles', '三角形'), text: A.groupText(String(doc.tris)) },
-        { name: T('Surface area', '表面積'), text: valOf(areaVal(doc)).text }].concat(doc.stats.closed ? [{ name: T('Volume', '体積'), text: valOf(volVal(doc)).text }] : []) });
+    A.view3d({ model: Md, title: doc.name || doc.format, help: 'cad-3d', back: T('t.back-to-the-file.6a72bd', '← Back to the file', '← ファイルに戻る'), onBack: () => A.closePanel(),
+      lines: () => [doc.name || doc.format, TF('t.size.153b2f', 'size {0}', '大きさ {0}', sizeText(doc))],
+      valuesTitle: TF('t.the-file.98a9a8', 'The file {0}', 'ファイル {0}', doc.name || doc.format),
+      hint: T('t.the-values-of-the-file-cut.d7ddb9', 'The values of the file. Cut it with “Section” under the view.', 'ファイルの値です。図の下の「断面」で切って見られます。'),
+      rows: () => [{ name: T('t.size.b71523', 'Size', '大きさ'), text: sizeText(doc) }, { name: T('t.triangles.9af595', 'Triangles', '三角形'), text: A.groupText(String(doc.tris)) },
+        { name: T('t.surface-area.412007', 'Surface area', '表面積'), text: valOf(areaVal(doc)).text }].concat(doc.stats.closed ? [{ name: T('t.volume.3b18e8', 'Volume', '体積'), text: valOf(volVal(doc)).text }] : []) });
   }
   // the part of a mesh for the screen on one side of the plane where the coordinate ax is c (side 1: where it is c or less; −1: c or
   // more): the triangles that cross the plane cut there (one new vertex on each edge cut, shared by its two triangles)
@@ -714,11 +714,11 @@
     C.text = () => {
       if (!C.on) return '';
       const E = C.exact;
-      if (!E) return T('The cut: measuring…', '断面：計測中…');
-      if (E.err) return T('The cut could not be measured', '断面を計測できませんでした');
-      if (!E.loops) return T('The plane does not cut the shape here', 'この位置では形を切りません');
+      if (!E) return T('t.the-cut-measuring.868bc1', 'The cut: measuring…', '断面：計測中…');
+      if (E.err) return T('t.the-cut-could-not-be.72984b', 'The cut could not be measured', '断面を計測できませんでした');
+      if (!E.loops) return T('t.the-plane-does-not-cut-the.cd3785', 'The plane does not cut the shape here', 'この位置では形を切りません');
       const u = doc.unit;
-      return TF('The cut: area ≈ {0} {1}², around ≈ {2} {1}', '断面：面積 ≈ {0} {1}²、周の長さ ≈ {2} {1}', fmtN(E.area * CUR.k * CUR.k), u, fmtN(E.per * CUR.k)) + (E.open ? T(' (not closed: the mesh has gaps)', '（閉じていません：メッシュにすき間があります）') : '');
+      return TF('t.the-cut-area-around.6ba206', 'The cut: area ≈ {0} {1}², around ≈ {2} {1}', '断面：面積 ≈ {0} {1}²、周の長さ ≈ {2} {1}', fmtN(E.area * CUR.k * CUR.k), u, fmtN(E.per * CUR.k)) + (E.open ? T('t.not-closed-the-mesh-has-gaps.db8406', ' (not closed: the mesh has gaps)', '（閉じていません：メッシュにすき間があります）') : '');
     };
     // the face of the cut over the drawing: filled where the eye sees it (from the side the part was taken away), else only its outline
     C.paint = (g, P3, o) => {
@@ -782,7 +782,7 @@
   // the table of all the values measured (copied, into the notes as a table, saved as CSV: Pro as elsewhere)
   function measureBox(o) {
     const M = { mode: '', rows: [], cur: [] };
-    const chips = el('div', { class: 'cad-mchips', role: 'radiogroup', 'aria-label': T('Measuring', '計測') });
+    const chips = el('div', { class: 'cad-mchips', role: 'radiogroup', 'aria-label': T('t.measuring.13a40d', 'Measuring', '計測') });
     const hint = el('div', { class: 'form-hint cad-mhint', 'aria-live': 'polite' });
     const res = el('div', { class: 'cad-mres', 'aria-live': 'polite' });
     const tab = el('div', { class: 'cad-mtab', hidden: true });
@@ -792,7 +792,7 @@
     function setMode(k) {
       M.mode = k;
       for (const c of chips.querySelectorAll('.cad-mode')) { const on = c.dataset.m === k; c.classList.toggle('on', on); c.setAttribute('aria-checked', String(on)); }
-      hint.textContent = k ? o.modes.find((x) => x[0] === k)[2] : T('Choose what to measure, then tap the drawing', '測るものを選んで、図をタップしてください');
+      hint.textContent = k ? o.modes.find((x) => x[0] === k)[2] : T('t.choose-what-to-measure-then.1954a1', 'Choose what to measure, then tap the drawing', '測るものを選んで、図をタップしてください');
       res.textContent = '';
       M.cur = [];
       if (o.onMode) o.onMode(k);
@@ -804,7 +804,7 @@
         const V = valOf(v);
         const row = A.tapButton({ class: 'geo-row cad-mrow' }, () => {
           if (V.expr) A.resultSheet(v.what, V.expr, V.text, undefined, undefined, undefined, (o.name() ? o.name() + ': ' : '') + v.what);
-          else { A.copyText(V.text); A.toast(T('Copied', 'コピーしました'), 1200); }
+          else { A.copyText(V.text); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }
         });
         row.append(el('span', { class: 'geo-name', text: v.what }), el('span', { class: 'geo-val', text: V.text }));
         res.append(row);
@@ -816,7 +816,7 @@
       if (vals.length && A.measured) A.measured();
     };
     M.say = (t) => { res.textContent = ''; if (t) res.append(el('div', { class: 'form-hint', text: t })); };
-    const head = () => [T('No.', '番号'), T('Measured', '測ったもの'), T('Value', '値'), T('Unit', '単位'), T('Where', '場所')];
+    const head = () => [T('t.no.b8b9f1', 'No.', '番号'), T('t.measured.955037', 'Measured', '測ったもの'), T('t.value.8dce17', 'Value', '値'), T('t.unit.f6b935', 'Unit', '単位'), T('t.where.525f61', 'Where', '場所')];
     function drawTable() {
       tab.textContent = '';
       tab.hidden = !M.rows.length;
@@ -828,17 +828,17 @@
       for (const r of M.rows) tb.append(el('tr', {}, ...r.map((c, i) => el('td', { text: c, class: i === 2 ? 'num' : i === 0 || i === 3 ? 'it-nb' : '' }))));
       t.append(tb);
       const b = (label, f) => A.tapButton({ class: 'chip it-abtn', type: 'button', text: label }, f);
-      const title = () => TF('Measured on {0}', '{0} の計測', o.name() || '');
-      tab.append(el('div', { class: 'tbl-wrap it-tw' }, t), el('div', { class: 'it-abar', role: 'group', 'aria-label': T('Use the table', '表を使う') },
-        b(T('Copy as a table', '表としてコピー'), () => { A.copyText([head()].concat(M.rows).map((r) => r.join('\t')).join('\n')); A.toast(T('Copied', 'コピーしました'), 1200); }),
-        b(T('Into the notes as a table', '計算メモの表へ') + A.proMark('notes_table'), () => A.toMemoTable(head(), M.rows, title())),
-        b(T('Save as CSV', 'CSV で保存') + A.proMark('tables'), () => A.saveTableCsv({ head: head(), rows: M.rows, name: 'cad', title: title() })),
-        b(T('Clear the table', '表を消す'), () => { M.rows = []; drawTable(); })));
+      const title = () => TF('t.measured-on.5e77d7', 'Measured on {0}', '{0} の計測', o.name() || '');
+      tab.append(el('div', { class: 'tbl-wrap it-tw' }, t), el('div', { class: 'it-abar', role: 'group', 'aria-label': T('t.use-the-table.62fffa', 'Use the table', '表を使う') },
+        b(T('t.copy-as-a-table.90c99c', 'Copy as a table', '表としてコピー'), () => { A.copyText([head()].concat(M.rows).map((r) => r.join('\t')).join('\n')); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }),
+        b(T('t.into-the-notes-as-a-table.201a4e', 'Into the notes as a table', '計算メモの表へ') + A.proMark('notes_table'), () => A.toMemoTable(head(), M.rows, title())),
+        b(T('t.save-as-csv.1d5307', 'Save as CSV', 'CSV で保存') + A.proMark('tables'), () => A.saveTableCsv({ head: head(), rows: M.rows, name: 'cad', title: title() })),
+        b(T('t.clear-the-table.de65dd', 'Clear the table', '表を消す'), () => { M.rows = []; drawTable(); })));
     }
     M.setMode = setMode;
     // (the kinds above the drawing and the values under it, on a drawing; together under the 3D view)
-    M.parts = () => ({ top: el('div', { class: 'cad-meas cad-mtop' }, el('div', { class: 'cad-mtitle', text: T('Measuring', '計測') }), chips, hint), bot: el('div', { class: 'cad-mbot' }, res, tab) });
-    M.whole = () => el('div', { class: 'cad-meas' }, el('div', { class: 'cad-mtitle', text: T('Measuring', '計測') }), chips, hint, res, tab);
+    M.parts = () => ({ top: el('div', { class: 'cad-meas cad-mtop' }, el('div', { class: 'cad-mtitle', text: T('t.measuring.13a40d', 'Measuring', '計測') }), chips, hint), bot: el('div', { class: 'cad-mbot' }, res, tab) });
+    M.whole = () => el('div', { class: 'cad-meas' }, el('div', { class: 'cad-mtitle', text: T('t.measuring.13a40d', 'Measuring', '計測') }), chips, hint, res, tab);
     setMode('');
     return M;
   }
@@ -932,18 +932,18 @@
     const snapList = () => { const k = doc.layers.map((L) => (L.on ? 1 : 0)).join(''); if (k !== snapKey) { snapKey = k; snaps = snapsOf(doc, layerOn); } return snaps; };
     const st = { pts: [], sel: null, poly: null, done: false };
     const u = () => doc.unit;
-    const MODES = [['dist', T('Distance', '距離'), T('Tap two points (they snap to the ends, middles and centres of the shapes)', '2 点をタップします（図形の端・中点・中心に吸い付きます）')],
-      ['ang', T('Angle', '角度'), T('Tap three points: one end, the corner, the other end', '3 点をタップします：片方の端、角、もう片方の端')],
-      ['circ', T('Circle or arc', '円・円弧'), T('Tap a circle or an arc: its diameter, radius and length', '円か円弧をタップします：直径・半径・長さ')],
-      ['area', T('Area', '面積'), T('Tap inside a closed shape, or tap the corners of an outline and the first one again to close it', '閉じた図形の内側をタップします。または輪郭の角を順にタップし、最初の点をもう一度タップして閉じます')],
-      ['pt', T('Point', '座標'), T('Tap a point: its coordinates', '点をタップします：その座標')]];
+    const MODES = [['dist', T('t.distance.423208', 'Distance', '距離'), T('t.tap-two-points-they-snap-to.587429', 'Tap two points (they snap to the ends, middles and centres of the shapes)', '2 点をタップします（図形の端・中点・中心に吸い付きます）')],
+      ['ang', T('t.angle.1fd704', 'Angle', '角度'), T('t.tap-three-points-one-end-the.ecce3e', 'Tap three points: one end, the corner, the other end', '3 点をタップします：片方の端、角、もう片方の端')],
+      ['circ', T('t.circle-or-arc.9b6b23', 'Circle or arc', '円・円弧'), T('t.tap-a-circle-or-an-arc-its.31e774', 'Tap a circle or an arc: its diameter, radius and length', '円か円弧をタップします：直径・半径・長さ')],
+      ['area', T('t.area.2745de', 'Area', '面積'), T('t.tap-inside-a-closed-shape-or.8ee9a1', 'Tap inside a closed shape, or tap the corners of an outline and the first one again to close it', '閉じた図形の内側をタップします。または輪郭の角を順にタップし、最初の点をもう一度タップして閉じます')],
+      ['pt', T('t.point.f79a28', 'Point', '座標'), T('t.tap-a-point-its-coordinates.e940b1', 'Tap a point: its coordinates', '点をタップします：その座標')]];
     const Mb = measureBox({ modes: MODES, name: () => doc.name, onMode: (k) => { st.pts = []; st.sel = null; st.poly = null; st.done = false; V.onTap = k ? tap : null; V.draw(); } });
     function snapAt(x, y) {
       let best = null;
       for (const s of snapList()) { const q = V.toScreen(s), d = Math.hypot(q[0] - x, q[1] - y); if (d <= SNAP_PX && (!best || d < best.d)) best = { d, p: [s[0], s[1]], kind: s[2] }; }
       return best || { p: V.toWorld(x, y), kind: 'free' };
     }
-    const KIND = { end: T('end', '端点'), mid: T('middle', '中点'), ctr: T('centre', '中心'), free: T('not snapped', '吸い付きなし') };
+    const KIND = { end: T('t.end.7a92f3', 'end', '端点'), mid: T('t.middle.85c274', 'middle', '中点'), ctr: T('t.centre.2bd5fb', 'centre', '中心'), free: T('t.not-snapped.fabdba', 'not snapped', '吸い付きなし') };
     const where = (pts) => pts.map((q) => fmtPt(q.p)).join(' – ');
     function tap(x, y) {
       const mode = Mb.mode, tol = SNAP_PX / V.k, w = V.toWorld(x, y);
@@ -951,18 +951,18 @@
         const need = mode === 'dist' ? 2 : mode === 'ang' ? 3 : 1;
         if (st.done) { st.pts = []; st.done = false; }
         st.pts.push(snapAt(x, y));
-        if (st.pts.length < need) { Mb.say(TF('Point {0}: {1} ({2})', '{0} 点目：{1}（{2}）', st.pts.length, fmtPt(st.pts[st.pts.length - 1].p), KIND[st.pts[st.pts.length - 1].kind])); V.draw(); return; }
+        if (st.pts.length < need) { Mb.say(TF('t.point.69fd78', 'Point {0}: {1} ({2})', '{0} 点目：{1}（{2}）', st.pts.length, fmtPt(st.pts[st.pts.length - 1].p), KIND[st.pts[st.pts.length - 1].kind])); V.draw(); return; }
         st.done = true;
         const P = st.pts.map((q) => q.p), wh = where(st.pts), free = st.pts.some((q) => q.kind === 'free');
-        const note = free ? T('A point not snapped to a shape is where the finger was', '吸い付かなかった点は、指の位置です') : '';
-        if (mode === 'pt') Mb.show([{ what: T('Point', '座標') + ' (' + KIND[st.pts[0].kind] + ')', dim: 'pt', p: P[0], unit: u(), where: '' }], note);
+        const note = free ? T('t.a-point-not-snapped-to-a.3095b0', 'A point not snapped to a shape is where the finger was', '吸い付かなかった点は、指の位置です') : '';
+        if (mode === 'pt') Mb.show([{ what: T('t.point.f79a28', 'Point', '座標') + ' (' + KIND[st.pts[0].kind] + ')', dim: 'pt', p: P[0], unit: u(), where: '' }], note);
         else if (mode === 'dist') {
           const dx = P[1][0] - P[0][0], dy = P[1][1] - P[0][1];
-          Mb.show([{ what: T('Distance', '距離'), x: Math.hypot(dx, dy), dim: 1, unit: u(), where: wh }, { what: 'Δx', x: Math.abs(dx), dim: 1, unit: u(), table: false }, { what: 'Δy', x: Math.abs(dy), dim: 1, unit: u(), table: false }], note);
+          Mb.show([{ what: T('t.distance.423208', 'Distance', '距離'), x: Math.hypot(dx, dy), dim: 1, unit: u(), where: wh }, { what: 'Δx', x: Math.abs(dx), dim: 1, unit: u(), table: false }, { what: 'Δy', x: Math.abs(dy), dim: 1, unit: u(), table: false }], note);
         } else {
           const a = [P[0][0] - P[1][0], P[0][1] - P[1][1]], b = [P[2][0] - P[1][0], P[2][1] - P[1][1]];
           const deg = Math.atan2(Math.abs(a[0] * b[1] - a[1] * b[0]), a[0] * b[0] + a[1] * b[1]) * 180 / Math.PI;
-          Mb.show([{ what: T('Angle', '角度'), x: deg, dim: 'deg', where: wh }, { what: T('The other side', '外側'), x: 360 - deg, dim: 'deg', table: false }], note);
+          Mb.show([{ what: T('t.angle.1fd704', 'Angle', '角度'), x: deg, dim: 'deg', where: wh }, { what: T('t.the-other-side.8fbb25', 'The other side', '外側'), x: 360 - deg, dim: 'deg', table: false }], note);
         }
         V.draw();
         return;
@@ -974,12 +974,12 @@
           if (e.t === 'circle') { const d = Math.abs(Math.hypot(w[0] - e.c[0], w[1] - e.c[1]) - e.r); if (d <= tol && (!best || d < best.d)) best = { d, c: e.c, r: e.r, full: true }; }
           for (const A1 of arcsOf(e)) { const d = dArc(w, A1); if (d <= tol && (!best || d < best.d)) best = { d, c: A1.c, r: A1.r, A1 }; }
         }
-        if (!best) { st.sel = null; Mb.say(T('No circle or arc there: tap on its line', 'そこに円や円弧がありません。線の上をタップしてください')); V.draw(); return; }
+        if (!best) { st.sel = null; Mb.say(T('t.no-circle-or-arc-there-tap.51e054', 'No circle or arc there: tap on its line', 'そこに円や円弧がありません。線の上をタップしてください')); V.draw(); return; }
         st.sel = best;
-        const vals = [{ what: T('Diameter', '直径') + ' ⌀', x: 2 * best.r, dim: 1, unit: u(), where: TF('centre {0}', '中心 {0}', fmtPt(best.c)) }, { what: T('Radius', '半径') + ' r', x: best.r, dim: 1, unit: u() }];
-        if (best.full) vals.push({ what: T('Circumference', '円周'), x: 2 * Math.PI * best.r, dim: 1, unit: u(), table: false });
-        else vals.push({ what: T('Arc length', '円弧の長さ'), x: best.r * Math.abs(best.A1.th), dim: 1, unit: u() }, { what: T('Angle of the arc', '円弧の角度'), x: Math.abs(best.A1.th) * 180 / Math.PI, dim: 'deg', table: false });
-        vals.push({ what: T('Centre', '中心'), dim: 'pt', p: best.c, unit: u(), table: false });
+        const vals = [{ what: T('t.diameter.8314fd', 'Diameter', '直径') + ' ⌀', x: 2 * best.r, dim: 1, unit: u(), where: TF('t.centre.138ed9', 'centre {0}', '中心 {0}', fmtPt(best.c)) }, { what: T('t.radius.e5aaea', 'Radius', '半径') + ' r', x: best.r, dim: 1, unit: u() }];
+        if (best.full) vals.push({ what: T('t.circumference.7851ea', 'Circumference', '円周'), x: 2 * Math.PI * best.r, dim: 1, unit: u(), table: false });
+        else vals.push({ what: T('t.arc-length.a38527', 'Arc length', '円弧の長さ'), x: best.r * Math.abs(best.A1.th), dim: 1, unit: u() }, { what: T('t.angle-of-the-arc.32e8ab', 'Angle of the arc', '円弧の角度'), x: Math.abs(best.A1.th) * 180 / Math.PI, dim: 'deg', table: false });
+        vals.push({ what: T('t.centre.16e544', 'Centre', '中心'), dim: 'pt', p: best.c, unit: u(), table: false });
         Mb.show(vals);
         V.draw();
         return;
@@ -992,8 +992,8 @@
             st.done = true;
             const P = st.poly.map((s) => s.p);
             let s2 = 0, per = 0; for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length]; s2 += a[0] * b[1] - b[0] * a[1]; per += Math.hypot(b[0] - a[0], b[1] - a[1]); }
-            Mb.show([{ what: T('Area', '面積'), x: Math.abs(s2) / 2, dim: 2, unit: u(), where: TF('{0} corners', '角 {0} 個', P.length) }, { what: T('Length around', '周の長さ'), x: per, dim: 1, unit: u() }]);
-          } else { st.poly.push(q); Mb.say(TF('{0} corners: tap the first one again to close the outline', '角 {0} 個。最初の点をもう一度タップすると閉じます', st.poly.length)); }
+            Mb.show([{ what: T('t.area.2745de', 'Area', '面積'), x: Math.abs(s2) / 2, dim: 2, unit: u(), where: TF('t.corners.3f55ed', '{0} corners', '角 {0} 個', P.length) }, { what: T('t.length-around.239700', 'Length around', '周の長さ'), x: per, dim: 1, unit: u() }]);
+          } else { st.poly.push(q); Mb.say(TF('t.corners-tap-the-first-one.797261', '{0} corners: tap the first one again to close the outline', '角 {0} 個。最初の点をもう一度タップすると閉じます', st.poly.length)); }
           V.draw();
           return;
         }
@@ -1008,11 +1008,11 @@
         if (best) {
           st.sel = best.e.t === 'circle' ? { c: best.e.c, r: best.e.r, full: true } : { pts: best.e.pts };
           st.poly = null; st.done = true;
-          Mb.show([{ what: T('Area', '面積'), x: best.m.area, dim: 2, unit: u(), approx: best.m.approx, where: best.e.layer || '' }, { what: T('Length around', '周の長さ'), x: best.m.per, dim: 1, unit: u(), approx: best.m.approx }],
-            T('The shape that holds the point tapped (its holes not taken away)', 'タップした点を囲む図形です（中の穴は引いていません）'));
+          Mb.show([{ what: T('t.area.2745de', 'Area', '面積'), x: best.m.area, dim: 2, unit: u(), approx: best.m.approx, where: best.e.layer || '' }, { what: T('t.length-around.239700', 'Length around', '周の長さ'), x: best.m.per, dim: 1, unit: u(), approx: best.m.approx }],
+            T('t.the-shape-that-holds-the.394652', 'The shape that holds the point tapped (its holes not taken away)', 'タップした点を囲む図形です（中の穴は引いていません）'));
         } else {
           st.sel = null; st.done = false; st.poly = [snapAt(x, y)];
-          Mb.say(T('Not inside a closed shape: an outline is started; tap its next corners', '閉じた図形の内側ではありません。輪郭を始めます。次の角をタップしてください'));
+          Mb.say(T('t.not-inside-a-closed-shape-an.932de4', 'Not inside a closed shape: an outline is started; tap its next corners', '閉じた図形の内側ではありません。輪郭を始めます。次の角をタップしてください'));
         }
         V.draw();
       }
@@ -1072,56 +1072,56 @@
   function valuesBox(doc, onChange) {
     const box = el('div', { class: 'cad-vals' });
     const mat = doc.mat || (doc.mat = { k: 'aluminium', own: '' });
-    const sel = el('select', { class: 'cad-mat', 'aria-label': T('Material (density)', '材料（密度）') });
+    const sel = el('select', { class: 'cad-mat', 'aria-label': T('t.material-density.9890dd', 'Material (density)', '材料（密度）') });
     for (const [k, label] of A.densities()) sel.append(el('option', { value: k, text: label }));
-    sel.append(el('option', { value: 'own', text: T('Another density…', 'ほかの密度…') }));
+    sel.append(el('option', { value: 'own', text: T('t.another-density.99ee86', 'Another density…', 'ほかの密度…') }));
     sel.value = mat.k;
-    const own = el('input', { class: 'cad-own', inputmode: 'decimal', placeholder: 'g/cm³', 'aria-label': T('Density (g/cm³)', '密度（g/cm³）'), value: mat.own, hidden: mat.k !== 'own' });
+    const own = el('input', { class: 'cad-own', inputmode: 'decimal', placeholder: 'g/cm³', 'aria-label': T('t.density-g-cm.50fe8d', 'Density (g/cm³)', '密度（g/cm³）'), value: mat.own, hidden: mat.k !== 'own' });
     const rows = el('div', { class: 'cad-vrows' });
     const draw = () => {
       rows.textContent = '';
       const st = doc.stats, b = st.box, u = doc.unit, name = doc.name || doc.format;
       const row = (what, v, extra) => {
         const V = v ? valOf(v) : null;
-        const r = A.tapButton({ class: 'geo-row cad-vrow' }, () => { if (V && V.expr) A.resultSheet(what, V.expr, V.text, undefined, undefined, undefined, name + ': ' + what); else if (V) { A.copyText(V.text); A.toast(T('Copied', 'コピーしました'), 1200); } });
+        const r = A.tapButton({ class: 'geo-row cad-vrow' }, () => { if (V && V.expr) A.resultSheet(what, V.expr, V.text, undefined, undefined, undefined, name + ': ' + what); else if (V) { A.copyText(V.text); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); } });
         r.append(el('span', { class: 'geo-name', text: what }), el('span', { class: 'geo-val', text: V ? V.text : extra || '—' }));
         if (V && extra) r.append(el('small', { class: 'cad-vx', text: extra }));
         rows.append(r);
       };
-      row(T('Width (x)', '幅（x）'), { x: b[1] - b[0], dim: 1, unit: u });
-      row(T('Depth (y)', '奥行き（y）'), { x: b[3] - b[2], dim: 1, unit: u });
-      row(T('Height (z)', '高さ（z）'), { x: b[5] - b[4], dim: 1, unit: u });
+      row(T('t.width-x.ca3d08', 'Width (x)', '幅（x）'), { x: b[1] - b[0], dim: 1, unit: u });
+      row(T('t.depth-y.fae730', 'Depth (y)', '奥行き（y）'), { x: b[3] - b[2], dim: 1, unit: u });
+      row(T('t.height-z.305e92', 'Height (z)', '高さ（z）'), { x: b[5] - b[4], dim: 1, unit: u });
       const Bp = doc.brep;
-      const offBy = (v) => (v.err ? TF('The round faces are drawn with triangles: it may be off by up to about {0}', '丸い面を三角形で表した値なので、最大で約 {0} ずれることがあります', pctOf(v.err)) : '');
+      const offBy = (v) => (v.err ? TF('t.the-round-faces-are-drawn.765974', 'The round faces are drawn with triangles: it may be off by up to about {0}', '丸い面を三角形で表した値なので、最大で約 {0} ずれることがあります', pctOf(v.err)) : '');
       if (Bp) {
         // (STEP: the surface as the sum of its faces, exact when every face is; the holes and the outside round faces by their diameters)
         const av = areaVal(doc);
-        row(T('Surface area', '表面積'), av, offBy(av));
+        row(T('t.surface-area.412007', 'Surface area', '表面積'), av, offBy(av));
         const rowsD = (list, what) => {
           const byD = new Map();
           for (const h of list) { const k = Number(h.d.toPrecision(9)); byD.set(k, (byD.get(k) || 0) + 1); }
           for (const [dd, n] of [...byD.entries()].sort((p, q) => p[0] - q[0])) row(what(n), { x: dd, dim: 1, unit: u });
           return byD.size;
         };
-        if (!rowsD(Bp.holes, (n) => TF('Holes ⌀ (× {0})', '穴の直径（× {0}）', n))) row(T('Holes', '穴'), null, T('None (no round face looking toward its axis)', 'なし（軸のほうを向いた丸い面がありません）'));
-        rowsD(Bp.bosses || [], (n) => TF('Outside round ⌀ (× {0})', '外側の丸の直径（× {0}）', n));
-      } else row(T('Surface area', '表面積'), { x: st.area, dim: 2, unit: u, approx: true });
+        if (!rowsD(Bp.holes, (n) => TF('t.holes.afe766', 'Holes ⌀ (× {0})', '穴の直径（× {0}）', n))) row(T('t.holes.056d0c', 'Holes', '穴'), null, T('t.none-no-round-face-looking.dcc645', 'None (no round face looking toward its axis)', 'なし（軸のほうを向いた丸い面がありません）'));
+        rowsD(Bp.bosses || [], (n) => TF('t.outside-round.f3b21d', 'Outside round ⌀ (× {0})', '外側の丸の直径（× {0}）', n));
+      } else row(T('t.surface-area.412007', 'Surface area', '表面積'), { x: st.area, dim: 2, unit: u, approx: true });
       if (st.closed) {
         const vv = volVal(doc);
-        row(T('Volume', '体積'), vv, offBy(vv));
+        row(T('t.volume.3b18e8', 'Volume', '体積'), vv, offBy(vv));
         // (a coordinate nearer 0 than what the sums leave is 0: a twentieth of the error of a STEP's triangles, a billionth of the size)
         const sz = Math.max(b[1] - b[0], b[3] - b[2], b[5] - b[4]) || 1, eps = Math.max(st.zeroEps || 0, sz * 1e-9);
-        row(T('Centroid', '重心'), st.centroid ? { dim: 'pt', p: st.centroid.map((x) => (Math.abs(x) < eps ? 0 : x)), unit: u } : null);
+        row(T('t.centroid.c52a89', 'Centroid', '重心'), st.centroid ? { dim: 'pt', p: st.centroid.map((x) => (Math.abs(x) < eps ? 0 : x)), unit: u } : null);
         const w = weightOf(doc, mat);
-        if (w && !w.err) row(T('Weight', '重さ'), w.kg >= 1 ? { x: w.kg, dim: 'kg', unit: 'kg', approx: true } : { x: w.g, dim: 'kg', unit: 'g', approx: true }, mat.k !== 'own' && mat.k !== 'water' ? T('(a typical density)', '（密度は目安）') : '');
-        else row(T('Weight', '重さ'), null, T('Type the density (g/cm³)', '密度（g/cm³）を入れてください'));
-      } else row(T('Volume', '体積'), null, T('Not a closed shape: no volume, centroid or weight', '閉じていない形なので、体積・重心・重さは出せません'));
+        if (w && !w.err) row(T('t.weight.69c0b8', 'Weight', '重さ'), w.kg >= 1 ? { x: w.kg, dim: 'kg', unit: 'kg', approx: true } : { x: w.g, dim: 'kg', unit: 'g', approx: true }, mat.k !== 'own' && mat.k !== 'water' ? T('t.a-typical-density.1bc698', '(a typical density)', '（密度は目安）') : '');
+        else row(T('t.weight.69c0b8', 'Weight', '重さ'), null, T('t.type-the-density-g-cm.f7b54a', 'Type the density (g/cm³)', '密度（g/cm³）を入れてください'));
+      } else row(T('t.volume.3b18e8', 'Volume', '体積'), null, T('t.not-a-closed-shape-no-volume.46c9b2', 'Not a closed shape: no volume, centroid or weight', '閉じていない形なので、体積・重心・重さは出せません'));
     };
     sel.addEventListener('change', () => { mat.k = sel.value; own.hidden = mat.k !== 'own'; draw(); if (onChange) onChange(); });
     own.addEventListener('input', () => { mat.own = own.value; draw(); if (onChange) onChange(); });
-    box.append(el('div', { class: 'cad-mtitle', text: T('Values (on all the triangles)', '値（すべての三角形で）') }), rows,
-      el('div', { class: 'cad-matrow' }, el('span', { class: 'geo-lbl', text: T('Material', '材料') }), sel, own),
-      el('div', { class: 'form-hint', text: T('A mesh is flat faces standing for the surface of the part: its values are close (≈), not exact. Volume, centroid and weight need a closed shape.', 'メッシュは部品の表面を平らな面で表したものなので、値は近い値（≈）です。体積・重心・重さは閉じた形でだけ出せます。') }));
+    box.append(el('div', { class: 'cad-mtitle', text: T('t.values-on-all-the-triangles.36a328', 'Values (on all the triangles)', '値（すべての三角形で）') }), rows,
+      el('div', { class: 'cad-matrow' }, el('span', { class: 'geo-lbl', text: T('t.material.d81697', 'Material', '材料') }), sel, own),
+      el('div', { class: 'form-hint', text: T('t.a-mesh-is-flat-faces.27b594', 'A mesh is flat faces standing for the surface of the part: its values are close (≈), not exact. Volume, centroid and weight need a closed shape.', 'メッシュは部品の表面を平らな面で表したものなので、値は近い値（≈）です。体積・重心・重さは閉じた形でだけ出せます。') }));
     draw();
     box.redraw = draw;
     return box;
@@ -1154,11 +1154,11 @@
     const u = () => doc.unit;
     const st = { pts: [], chain: null, done: false };
     const B = doc.brep; // (STEP, IGES: the faces and edges of the solid)
-    const MODES = [['dist', T('Distance', '距離'), T('Tap two vertices of the model', 'モデルの頂点を 2 つタップします')],
-      ['edge', TC('CAD', 'Edge', '辺'), T('Tap an edge: its length (a straight edge), or its diameter (a round one, such as a hole)', '辺をタップします：まっすぐな辺は長さ、穴のような丸い辺は直径')]]
-      .concat(B ? [['face', T('Face', '面'), T('Tap a face: its area; a hole or a round face, its diameter', '面をタップします：面積。穴や丸い面は直径も')]] : [])
-      .concat([['ang', T('Angle', '角度'), T('Tap three vertices: one end, the corner, the other end', '頂点を 3 つタップします：片方の端、角、もう片方の端')],
-        ['pt', T('Point', '座標'), T('Tap a vertex: its coordinates', '頂点をタップします：その座標')]]);
+    const MODES = [['dist', T('t.distance.423208', 'Distance', '距離'), T('t.tap-two-vertices-of-the.2d6431', 'Tap two vertices of the model', 'モデルの頂点を 2 つタップします')],
+      ['edge', TC('CAD', 't.edge.8440b9', 'Edge', '辺'), T('t.tap-an-edge-its-length-a.690094', 'Tap an edge: its length (a straight edge), or its diameter (a round one, such as a hole)', '辺をタップします：まっすぐな辺は長さ、穴のような丸い辺は直径')]]
+      .concat(B ? [['face', T('t.face.203bc6', 'Face', '面'), T('t.tap-a-face-its-area-a-hole.282c70', 'Tap a face: its area; a hole or a round face, its diameter', '面をタップします：面積。穴や丸い面は直径も')]] : [])
+      .concat([['ang', T('t.angle.1fd704', 'Angle', '角度'), T('t.tap-three-vertices-one-end.b8612f', 'Tap three vertices: one end, the corner, the other end', '頂点を 3 つタップします：片方の端、角、もう片方の端')],
+        ['pt', T('t.point.f79a28', 'Point', '座標'), T('t.tap-a-vertex-its-coordinates.026b73', 'Tap a vertex: its coordinates', '頂点をタップします：その座標')]]);
     const Mb = measureBox({ modes: MODES, name: () => doc.name, onMode: () => { st.pts = []; st.chain = null; st.face = null; st.done = false; A.redraw3d(); } });
     const span = () => { const b = doc.stats.box; return Math.max(b[1] - b[0], b[3] - b[2], b[5] - b[4]) || 1; };
     const cutKeeps = (p) => { const C = Md.cut; return !C.on || C.side * (p[C.axis] - C.value()) <= span() * 1e-9; };
@@ -1307,60 +1307,60 @@
       if (mode === 'face' && B) {
         const f = pickFace(x, y), F = f >= 0 ? B.faces[f] : null;
         st.face = F;
-        if (!F) { Mb.say(T('No face there: tap on the model', 'そこに面がありません。モデルの上をタップしてください')); A.redraw3d(); return true; }
+        if (!F) { Mb.say(T('t.no-face-there-tap-on-the.4cb085', 'No face there: tap on the model', 'そこに面がありません。モデルの上をタップしてください')); A.redraw3d(); return true; }
         const vals = [];
         if (F.kind === 'cyl') {
           const hole = B.holes.find((h) => h.faces.indexOf(F.id) >= 0);
-          vals.push({ what: (F.hole ? T('Hole: diameter', '穴：直径') : T('Round face: diameter', '丸い面：直径')) + ' ⌀', x: 2 * F.r, dim: 1, unit: u(), where: TF('centre {0}', '中心 {0}', fmtPt(F.c)) },
-            { what: F.hole ? T('Depth of the hole', '穴の深さ') : T('Length along its axis', '軸の向きの長さ'), x: hole ? hole.len : F.len, dim: 1, unit: u(), table: !!F.hole },
-            { what: T('Angle around', '回る角度'), x: F.sweep * 180 / Math.PI, dim: 'deg', table: false });
-        } else if (F.kind === 'sph') vals.push({ what: (F.hollow ? T('Round hollow: diameter', '丸いくぼみ：直径') : T('Sphere: diameter', '球面：直径')) + ' ⌀', x: 2 * F.r, dim: 1, unit: u(), where: TF('centre {0}', '中心 {0}', fmtPt(F.c)) });
-        else if (F.kind === 'plane') vals.push({ what: T('Flat face', '平らな面'), dim: 'pt', p: F.n.map((v) => Math.round(v * 1e9) / 1e9), raw: true, unit: T('(its normal)', '（法線）'), table: false });
-        vals.unshift({ what: T('Area of the face', '面の面積'), x: F.area, dim: 2, unit: u(), approx: !F.exact, where: F.kind === 'cyl' ? T('round face', '丸い面') : F.kind === 'sph' ? T('spherical face', '球面') : F.kind === 'plane' ? T('flat face', '平らな面') : T('curved face', '曲面') });
-        Mb.show(vals, F.exact ? '' : T('A curved face: its area from its triangles (close)', '曲面なので、面積は三角形から求めた近い値です'));
+          vals.push({ what: (F.hole ? T('t.hole-diameter.293db2', 'Hole: diameter', '穴：直径') : T('t.round-face-diameter.00cc85', 'Round face: diameter', '丸い面：直径')) + ' ⌀', x: 2 * F.r, dim: 1, unit: u(), where: TF('t.centre.138ed9', 'centre {0}', '中心 {0}', fmtPt(F.c)) },
+            { what: F.hole ? T('t.depth-of-the-hole.64d4f9', 'Depth of the hole', '穴の深さ') : T('t.length-along-its-axis.ca6422', 'Length along its axis', '軸の向きの長さ'), x: hole ? hole.len : F.len, dim: 1, unit: u(), table: !!F.hole },
+            { what: T('t.angle-around.a6c4bc', 'Angle around', '回る角度'), x: F.sweep * 180 / Math.PI, dim: 'deg', table: false });
+        } else if (F.kind === 'sph') vals.push({ what: (F.hollow ? T('t.round-hollow-diameter.729788', 'Round hollow: diameter', '丸いくぼみ：直径') : T('t.sphere-diameter.d53d26', 'Sphere: diameter', '球面：直径')) + ' ⌀', x: 2 * F.r, dim: 1, unit: u(), where: TF('t.centre.138ed9', 'centre {0}', '中心 {0}', fmtPt(F.c)) });
+        else if (F.kind === 'plane') vals.push({ what: T('t.flat-face.5999fc', 'Flat face', '平らな面'), dim: 'pt', p: F.n.map((v) => Math.round(v * 1e9) / 1e9), raw: true, unit: T('t.its-normal.c0fe8f', '(its normal)', '（法線）'), table: false });
+        vals.unshift({ what: T('t.area-of-the-face.ceb0d0', 'Area of the face', '面の面積'), x: F.area, dim: 2, unit: u(), approx: !F.exact, where: F.kind === 'cyl' ? T('t.round-face.4b9ecd', 'round face', '丸い面') : F.kind === 'sph' ? T('t.spherical-face.fc63dd', 'spherical face', '球面') : F.kind === 'plane' ? T('t.flat-face.4999ae', 'flat face', '平らな面') : T('t.curved-face.f42037', 'curved face', '曲面') });
+        Mb.show(vals, F.exact ? '' : T('t.a-curved-face-its-area-from.baf286', 'A curved face: its area from its triangles (close)', '曲面なので、面積は三角形から求めた近い値です'));
         A.redraw3d();
         return true;
       }
       if (mode === 'edge' && B) {
         const i = pickBrepEdge(x, y), E = i >= 0 ? B.edges[i] : null;
-        if (!E) { st.chain = null; Mb.say(T('No edge there: tap on an edge of the model', 'そこに辺がありません。モデルの辺をタップしてください')); A.redraw3d(); return true; }
+        if (!E) { st.chain = null; Mb.say(T('t.no-edge-there-tap-on-an-edge.39bf5f', 'No edge there: tap on an edge of the model', 'そこに辺がありません。モデルの辺をタップしてください')); A.redraw3d(); return true; }
         st.chain = { kind: E.closed ? 'loop' : 'line', pts: E.pts };
         const a = E.pts[0], b = E.pts[E.pts.length - 1];
-        if (E.kind === 'line') Mb.show([{ what: TC('CAD', 'Edge', '辺'), x: E.len, dim: 1, unit: u(), where: fmtPt(a) + ' – ' + fmtPt(b) }]);
-        else if (E.kind === 'circle') Mb.show([{ what: T('Round edge: diameter', '丸い辺：直径') + ' ⌀', x: 2 * E.r, dim: 1, unit: u(), where: TF('centre {0}', '中心 {0}', fmtPt(E.c)) }, { what: T('Length around', '周の長さ'), x: E.len, dim: 1, unit: u(), table: false }]);
-        else if (E.kind === 'arc') Mb.show([{ what: T('Arc length', '円弧の長さ'), x: E.len, dim: 1, unit: u(), where: TF('centre {0}', '中心 {0}', fmtPt(E.c)) }, { what: T('Radius', '半径') + ' r', x: E.r, dim: 1, unit: u() }, { what: T('Angle of the arc', '円弧の角度'), x: E.sweep * 180 / Math.PI, dim: 'deg', table: false }]);
-        else Mb.show([{ what: T('Edge (a curve)', '辺（曲線）'), x: E.len, dim: 1, unit: u(), approx: true, where: fmtPt(a) + ' – ' + fmtPt(b) }]);
+        if (E.kind === 'line') Mb.show([{ what: TC('CAD', 't.edge.8440b9', 'Edge', '辺'), x: E.len, dim: 1, unit: u(), where: fmtPt(a) + ' – ' + fmtPt(b) }]);
+        else if (E.kind === 'circle') Mb.show([{ what: T('t.round-edge-diameter.b207a4', 'Round edge: diameter', '丸い辺：直径') + ' ⌀', x: 2 * E.r, dim: 1, unit: u(), where: TF('t.centre.138ed9', 'centre {0}', '中心 {0}', fmtPt(E.c)) }, { what: T('t.length-around.239700', 'Length around', '周の長さ'), x: E.len, dim: 1, unit: u(), table: false }]);
+        else if (E.kind === 'arc') Mb.show([{ what: T('t.arc-length.a38527', 'Arc length', '円弧の長さ'), x: E.len, dim: 1, unit: u(), where: TF('t.centre.138ed9', 'centre {0}', '中心 {0}', fmtPt(E.c)) }, { what: T('t.radius.e5aaea', 'Radius', '半径') + ' r', x: E.r, dim: 1, unit: u() }, { what: T('t.angle-of-the-arc.32e8ab', 'Angle of the arc', '円弧の角度'), x: E.sweep * 180 / Math.PI, dim: 'deg', table: false }]);
+        else Mb.show([{ what: T('t.edge-a-curve.800e7a', 'Edge (a curve)', '辺（曲線）'), x: E.len, dim: 1, unit: u(), approx: true, where: fmtPt(a) + ' – ' + fmtPt(b) }]);
         A.redraw3d();
         return true;
       }
       if (mode === 'edge') {
         const i = pickEdge(x, y);
-        if (i < 0) { st.chain = null; Mb.say(T('No edge there: tap on an edge of the model', 'そこに辺がありません。モデルの辺をタップしてください')); A.redraw3d(); return true; }
+        if (i < 0) { st.chain = null; Mb.say(T('t.no-edge-there-tap-on-an-edge.39bf5f', 'No edge there: tap on an edge of the model', 'そこに辺がありません。モデルの辺をタップしてください')); A.redraw3d(); return true; }
         const E = edgeOf(i);
         st.chain = E;
-        if (E.kind === 'line') { const a = E.pts[0], b = E.pts[E.pts.length - 1]; Mb.show([{ what: TC('CAD', 'Edge', '辺'), x: Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), dim: 1, unit: u(), approx: true, where: fmtPt(a) + ' – ' + fmtPt(b) }]); }
-        else if (E.kind === 'round') Mb.show([{ what: T('Round edge: diameter', '丸い辺：直径') + ' ⌀', x: 2 * E.r, dim: 1, unit: u(), approx: true, where: TF('centre {0}', '中心 {0}', fmtPt(E.c)) }, { what: T('Length around', '周の長さ'), x: E.per, dim: 1, unit: u(), approx: true, table: false }],
-          T('The diameter of the circle through the corners of the edge (a mesh has straight pieces)', '辺の角を通る円の直径です（メッシュは直線の組み合わせです）'));
-        else Mb.show([{ what: T('Edge all around', '一周の辺'), x: E.per, dim: 1, unit: u(), approx: true, where: '' }]);
+        if (E.kind === 'line') { const a = E.pts[0], b = E.pts[E.pts.length - 1]; Mb.show([{ what: TC('CAD', 't.edge.8440b9', 'Edge', '辺'), x: Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), dim: 1, unit: u(), approx: true, where: fmtPt(a) + ' – ' + fmtPt(b) }]); }
+        else if (E.kind === 'round') Mb.show([{ what: T('t.round-edge-diameter.b207a4', 'Round edge: diameter', '丸い辺：直径') + ' ⌀', x: 2 * E.r, dim: 1, unit: u(), approx: true, where: TF('t.centre.138ed9', 'centre {0}', '中心 {0}', fmtPt(E.c)) }, { what: T('t.length-around.239700', 'Length around', '周の長さ'), x: E.per, dim: 1, unit: u(), approx: true, table: false }],
+          T('t.the-diameter-of-the-circle.7f229e', 'The diameter of the circle through the corners of the edge (a mesh has straight pieces)', '辺の角を通る円の直径です（メッシュは直線の組み合わせです）'));
+        else Mb.show([{ what: T('t.edge-all-around.48b77d', 'Edge all around', '一周の辺'), x: E.per, dim: 1, unit: u(), approx: true, where: '' }]);
         A.redraw3d();
         return true;
       }
       const need = mode === 'dist' ? 2 : mode === 'ang' ? 3 : 1;
       const v = pickVertex(x, y);
-      if (!v) { Mb.say(T('No vertex there: tap nearer a corner of the model (it measures on its vertices)', 'そこに頂点がありません。モデルの角の近くをタップしてください（頂点で測ります）')); return true; }
+      if (!v) { Mb.say(T('t.no-vertex-there-tap-nearer-a.829ab7', 'No vertex there: tap nearer a corner of the model (it measures on its vertices)', 'そこに頂点がありません。モデルの角の近くをタップしてください（頂点で測ります）')); return true; }
       if (st.done) { st.pts = []; st.done = false; }
       st.pts.push(v.p);
-      if (st.pts.length < need) { Mb.say(TF('Point {0}: {1}', '{0} 点目：{1}', st.pts.length, fmtPt(v.p))); A.redraw3d(); return true; }
+      if (st.pts.length < need) { Mb.say(TF('t.point.73a991', 'Point {0}: {1}', '{0} 点目：{1}', st.pts.length, fmtPt(v.p))); A.redraw3d(); return true; }
       st.done = true;
       const P = st.pts, wh = P.map(fmtPt).join(' – ');
-      if (mode === 'pt') Mb.show([{ what: T('Point', '座標'), dim: 'pt', p: P[0], unit: u() }]);
+      if (mode === 'pt') Mb.show([{ what: T('t.point.f79a28', 'Point', '座標'), dim: 'pt', p: P[0], unit: u() }]);
       else if (mode === 'dist') {
         const d = [0, 1, 2].map((k) => P[1][k] - P[0][k]);
-        Mb.show([{ what: T('Distance', '距離'), x: Math.hypot(d[0], d[1], d[2]), dim: 1, unit: u(), approx: true, where: wh }].concat(['Δx', 'Δy', 'Δz'].map((w, k) => ({ what: w, x: Math.abs(d[k]), dim: 1, unit: u(), approx: true, table: false }))));
+        Mb.show([{ what: T('t.distance.423208', 'Distance', '距離'), x: Math.hypot(d[0], d[1], d[2]), dim: 1, unit: u(), approx: true, where: wh }].concat(['Δx', 'Δy', 'Δz'].map((w, k) => ({ what: w, x: Math.abs(d[k]), dim: 1, unit: u(), approx: true, table: false }))));
       } else {
         const a = [0, 1, 2].map((k) => P[0][k] - P[1][k]), b = [0, 1, 2].map((k) => P[2][k] - P[1][k]);
         const cr = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-        Mb.show([{ what: T('Angle', '角度'), x: Math.atan2(Math.hypot(cr[0], cr[1], cr[2]), a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) * 180 / Math.PI, dim: 'deg', approx: true, where: wh }]);
+        Mb.show([{ what: T('t.angle.1fd704', 'Angle', '角度'), x: Math.atan2(Math.hypot(cr[0], cr[1], cr[2]), a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) * 180 / Math.PI, dim: 'deg', approx: true, where: wh }]);
       }
       A.redraw3d();
       return true;
@@ -1477,7 +1477,7 @@
   window.QCAD = {
     open(api, arg) {
       A = api;
-      const p = A.panel('cad', T('CAD drawings and models', 'CAD の図面とモデル'), (pp) => build(pp));
+      const p = A.panel('cad', T('t.cad-drawings-and-models.90db13', 'CAD drawings and models', 'CAD の図面とモデル'), (pp) => build(pp));
       S.p = p;
       // (the free trial: said at the top while it lasts, and over when the tool is closed)
       p.onClose = () => A.cadClosed();

@@ -683,7 +683,7 @@
     if (Q3.legend) {
       let vs = Q3.legend.querySelector(':scope > .lg-vol');
       if (vc) {
-        if (!vs) { vs = el('span', { class: 'msw lg-vol', text: tr('The solid whose volume is measured', '体積を測っている立体') }); Q3.legend.append(vs); }
+        if (!vs) { vs = el('span', { class: 'msw lg-vol', text: tr('t.the-solid-whose-volume-is.eaf234', 'The solid whose volume is measured', '体積を測っている立体') }); Q3.legend.append(vs); }
         vs.style.setProperty('--c', vc.css); vs.style.setProperty('--cl', vc.line);
       } else if (vs) vs.remove();
     }
@@ -783,12 +783,12 @@
   // tap: the grid point nearest to the finger; among close ones, the one in front
   function buildMeasure3d() {
     const out = el('div', { class: 'area-cross meas-out', 'aria-live': 'polite' }), info = el('div', { class: 'meas-info' });
-    const go = tapButton({ class: 'btn', text: tr('Tap two points', '2 点をタップ') }, () => { Q3.meas = { pts: [] }; info.textContent = tr('Tap point A on a surface', '面の上の点 A をタップ'); out.textContent = ''; draw3d(); measBegin(Q3.canvas, info.textContent); });
-    const clr = tapButton({ class: 'btn', text: tr('Clear', '消す') }, () => { Q3.meas = null; info.textContent = ''; out.textContent = ''; draw3d(); });
+    const go = tapButton({ class: 'btn', text: tr('t.tap-two-points.338053', 'Tap two points', '2 点をタップ') }, () => { Q3.meas = { pts: [] }; info.textContent = tr('t.tap-point-a-on-a-surface.91e12b', 'Tap point A on a surface', '面の上の点 A をタップ'); out.textContent = ''; draw3d(); measBegin(Q3.canvas, info.textContent); });
+    const clr = tapButton({ class: 'btn', text: tr('t.clear.719ea3', 'Clear', '消す') }, () => { Q3.meas = null; info.textContent = ''; out.textContent = ''; draw3d(); });
     const box = el('div', { class: 'area-box' }, el('div', { class: 'calc-btns' }, go, clr), info, out,
-      el('div', { class: 'form-hint', text: tr('A point is on the surface tapped: x and y are made round for the grid, z is worked out exactly. The distance by the engine: = exact, ≈ rounded.', '点はタップした面の上：x と y は格子に合わせて丸め、z は正確に計算します。距離はエンジンで計算します（= は正確、≈ は丸めた値）。') }));
+      el('div', { class: 'form-hint', text: tr('t.a-point-is-on-the-surface.abba1d', 'A point is on the surface tapped: x and y are made round for the grid, z is worked out exactly. The distance by the engine: = exact, ≈ rounded.', '点はタップした面の上：x と y は格子に合わせて丸め、z は正確に計算します。距離はエンジンで計算します（= は正確、≈ は丸めた値）。') }));
     box.hidden = true;
-    const toggle = el('button', { class: 'btn area-toggle', text: tr('Measure ▾', '計測 ▾') });
+    const toggle = el('button', { class: 'btn area-toggle', text: tr('t.measure.012db0', 'Measure ▾', '計測 ▾') });
     toggle.setAttribute('aria-expanded', 'false');
     toggle.addEventListener('click', () => { box.hidden = !box.hidden; toggle.classList.toggle('on', !box.hidden); toggle.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden && !Q3.meas) go.click(); if (box.hidden) { Q3.meas = null; draw3d(); } });
     Q3.measUI = { out, info };
@@ -803,15 +803,15 @@
     const z = await exactText(ez);
     if (!z) return;
     M.pts.push({ label: M.pts.length ? 'B' : 'A', x, y, z, k: best.k, s: best.s });
-    U.info.textContent = M.pts.map((q) => q.label + ' (' + toDisplay(q.x) + ', ' + toDisplay(q.y) + ', ' + toDisplay(q.z) + ')').join('   ') + (M.pts.length < 2 ? '   ' + tr('Now tap point B', '次に点 B をタップ') : '');
+    U.info.textContent = M.pts.map((q) => q.label + ' (' + toDisplay(q.x) + ', ' + toDisplay(q.y) + ', ' + toDisplay(q.z) + ')').join('   ') + (M.pts.length < 2 ? '   ' + tr('t.now-tap-point-b.f42643', 'Now tap point B', '次に点 B をタップ') : '');
     Q3.mark = best; draw3d();
     if (M.pts.length === 2) {
-      U.out.textContent = tr('Calculating…', '計算中…');
+      U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
       const rows = await measAnswer(M.pts[0], M.pts[1], true);
       if (Q3.meas !== M) return;
       U.out.textContent = '';
       for (const [name, expr, val] of rows) U.out.append(el('div', { class: 'meas-row' }, el('span', { class: 'meas-n', text: name + ' ' }), el('span', { class: 'meas-v', text: val || '—' }),
-        tapButton({ class: 'chip meas-use', text: tr('Into the history', '履歴へ'), 'aria-label': name + ': ' + tr('into the history', '履歴へ') }, () => { closePanel(); commit(toDisplay(expr)); })));
+        tapButton({ class: 'chip meas-use', text: tr('t.into-the-history.89b3ad', 'Into the history', '履歴へ'), 'aria-label': name + ': ' + tr('t.into-the-history.9f5573', 'into the history', '履歴へ') }, () => { closePanel(); commit(toDisplay(expr)); })));
       measSeen(U.out);
     }
   }
@@ -836,7 +836,7 @@
     if (Q3.meas && Q3.measUI) { measTap3d(best); return; }
     Q3.mark = best;
     const i = best.k % D.nx, j = Math.floor(best.k / D.nx), num = (v) => Number(v.toPrecision(10));
-    Q3.tip.textContent = toDisplay(best.s.label || best.s.expr) + tr(':  x = ', '：x = ') + num(D.xs[i]) + ', y = ' + num(D.ys[j]) + ', z = ' + num(best.s.z[best.k]);
+    Q3.tip.textContent = toDisplay(best.s.label || best.s.expr) + tr('t.x.4fcf61', ':  x = ', '：x = ') + num(D.xs[i]) + ', y = ' + num(D.ys[j]) + ', z = ' + num(best.s.z[best.k]);
     Q3.tip.style.display = 'block';
     draw3d();
   }

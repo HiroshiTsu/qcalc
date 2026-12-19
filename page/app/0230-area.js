@@ -4,19 +4,19 @@
   // crossing points are found in the drawn values and made exact with solve() or precise with
   // secantsolve(); tapping one of the ranges between them puts it into a and b.
   function buildArea2d() {
-    const f1 = el('select', { 'aria-label': tr('Function', '関数') }), f2 = el('select', { 'aria-label': tr('and', 'と') });
-    const a = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'a', 'aria-label': tr('from x =', 'x の始め') });
-    const b = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'b', 'aria-label': tr('to x =', 'x の終わり') });
+    const f1 = el('select', { 'aria-label': tr('t.function.f1e410', 'Function', '関数') }), f2 = el('select', { 'aria-label': tr('t.and.cffa50', 'and', 'と') });
+    const a = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'a', 'aria-label': tr('t.from-x.4db63b', 'from x =', 'x の始め') });
+    const b = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'b', 'aria-label': tr('t.to-x.ac5921', 'to x =', 'x の終わり') });
     const cross = el('div', { class: 'area-cross' });
     const out = el('div', { class: 'area-out', 'aria-live': 'polite' });
-    const ins = el('button', { class: 'btn', text: tr('Put into the input field', '式を入力欄に入れる'), hidden: true });
+    const ins = el('button', { class: 'btn', text: tr('t.put-into-the-input-field.ac9626', 'Put into the input field', '式を入力欄に入れる'), hidden: true });
     // 1.12.0 (BG05): "Area" and "Length" are one switch. Until 1.11.0 they were two buttons that each
     // calculated once (and looked like a switch that did not switch); the length was added below the
     // area, out of sight, and the graph showed both. Now the chosen one is shown, in the results and
     // in the graph, and calculated again by itself when the range, the functions or an edge change.
-    const go = tapButton({ class: 'area-mode', 'aria-pressed': 'false', text: tr('Area', '面積') }, () => setAreaMode('area'));
-    const lenBtn = tapButton({ class: 'area-mode', 'aria-pressed': 'false', text: tr('Length', '長さ・周') }, () => setAreaMode('len'));
-    const modes = el('span', { class: 'seg mini area-modes', role: 'group', 'aria-label': tr('Result to show', '出す結果') }, go, lenBtn);
+    const go = tapButton({ class: 'area-mode', 'aria-pressed': 'false', text: tr('t.area.2745de', 'Area', '面積') }, () => setAreaMode('area'));
+    const lenBtn = tapButton({ class: 'area-mode', 'aria-pressed': 'false', text: tr('t.length.3bade3', 'Length', '長さ・周') }, () => setAreaMode('len'));
+    const modes = el('span', { class: 'seg mini area-modes', role: 'group', 'aria-label': tr('t.result-to-show.cb59b7', 'Result to show', '出す結果') }, go, lenBtn);
     const len = el('div', { class: 'area-out', 'aria-live': 'polite' });
     const rev = buildRevolution(); // 1.11.0: solids of revolution
     // 1.12.0 (B0a): "Area and length ▾" and "Make a solid ▾" are two switches side by side, and
@@ -24,19 +24,19 @@
     // shown when either is open, so a change in one is the other's too; the shading and the edges
     // (↔) of the range work with either. Until 1.11.0 the solid was inside "Area and length".
     const common = el('div', { class: 'area-common' },
-      el('div', { class: 'plot-range' }, f1, el('span', { text: tr('and', 'と') }), f2, el('span', { text: tr('', 'の間') })),
-      el('div', { class: 'plot-range' }, el('span', { text: tr('x:', 'x：') }), a, el('span', { text: tr(' to ', ' 〜 ').trim() }), b),
+      el('div', { class: 'plot-range' }, f1, el('span', { text: tr('t.and.cffa50', 'and', 'と') }), f2, el('span', { text: tr('t.x.da39a3', '', 'の間') })),
+      el('div', { class: 'plot-range' }, el('span', { text: tr('t.x.925900', 'x:', 'x：') }), a, el('span', { text: tr('t.to.3a59c4', ' to ', ' 〜 ').trim() }), b),
       cross);
     const areaOnly = el('div', { class: 'area-only' },
       el('div', { class: 'plot-range area-mode-row' }, modes),
       out, len, ins,
-      el('div', { class: 'form-hint', text: tr('The area is shaded in the graph. Drag one of its two edges (↔) to change the range, or tap a range between crossing points. Parts below the x axis (or below the other function) count as positive. "Length" gives the length of the curve, or the perimeter of the region between two functions.', '面積を求める部分はグラフに色が付きます。両端の ↔ をドラッグすると範囲を変えられ、交点の間の範囲はタップでも選べます。x 軸（またはもう一方の関数）より下の部分もプラスとして数えます。「長さ・周」は曲線の長さ（2 つの関数の間なら囲まれた部分の周の長さ）です。') }),
+      el('div', { class: 'form-hint', text: tr('t.the-area-is-shaded-in-the.481b12', 'The area is shaded in the graph. Drag one of its two edges (↔) to change the range, or tap a range between crossing points. Parts below the x axis (or below the other function) count as positive. "Length" gives the length of the curve, or the perimeter of the region between two functions.', '面積を求める部分はグラフに色が付きます。両端の ↔ をドラッグすると範囲を変えられ、交点の間の範囲はタップでも選べます。x 軸（またはもう一方の関数）より下の部分もプラスとして数えます。「長さ・周」は曲線の長さ（2 つの関数の間なら囲まれた部分の周の長さ）です。') }),
       buildShapes2d(),
-      tapButton({ class: 'btn geo-link', text: tr('More shapes: rectangle, triangle, cylinder… ›', 'ほかの図形（長方形・三角形・円柱など）›') }, () => openShapes()))
+      tapButton({ class: 'btn geo-link', text: tr('t.more-shapes-rectangle.6557f1', 'More shapes: rectangle, triangle, cylinder… ›', 'ほかの図形（長方形・三角形・円柱など）›') }, () => openShapes()))
     const box = el('div', { class: 'area-box' }, common, areaOnly, rev.box);
     areaOnly.hidden = true;
     box.hidden = true;
-    const toggle = el('button', { class: 'btn area-toggle', text: tr('Area and length ▾', '面積・長さ ▾') });
+    const toggle = el('button', { class: 'btn area-toggle', text: tr('t.area-and-length.7598bf', 'Area and length ▾', '面積・長さ ▾') });
     // opened: the area between the first function and the x axis (or the second function) is shown at once
     toggle.setAttribute('aria-expanded', 'false');
     toggle.addEventListener('click', () => setAreaOpen(!P.areaUI.areaOpen));
@@ -52,8 +52,8 @@
     // the expression of the result shown: the integral of the area, or of the length
     ins.addEventListener('click', () => { const e = P.areaUI.mode === 'len' ? P.lenExpr : P.areaExpr; if (e) useExample(e); });
     // a tap on the result offers the three actions of every tool
-    out.addEventListener('click', () => { const U = P.areaUI; if (P.areaExpr && U.areaText && U.areaKey) resultSheet(tr('Area', '面積'), P.areaExpr, U.areaText); });
-    len.addEventListener('click', () => { const U = P.areaUI; if (P.lenExpr && U.lenText && U.lenKey) resultSheet(U.lenName || tr('Length', '長さ・周'), P.lenExpr, valueShown(U.lenText, 'graph', 'len')); });
+    out.addEventListener('click', () => { const U = P.areaUI; if (P.areaExpr && U.areaText && U.areaKey) resultSheet(tr('t.area.2745de', 'Area', '面積'), P.areaExpr, U.areaText); });
+    len.addEventListener('click', () => { const U = P.areaUI; if (P.lenExpr && U.lenText && U.lenKey) resultSheet(U.lenName || tr('t.length.3bade3', 'Length', '長さ・周'), P.lenExpr, valueShown(U.lenText, 'graph', 'len')); });
     P.areaUI = { f1, f2, a, b, cross, out, ins, box, common, areaOnly, areaOpen: false, len, rev, toggle, go, lenBtn, mode: store.get('qalc.area.mode', 'area') === 'len' ? 'len' : 'area' };
     showAreaMode();
     syncAreaBox(); // "Make a solid" open since the last time (qalc.rev, also of 1.11.0)
@@ -103,7 +103,7 @@
   // ((1.18.3) the solid could not be made: why, kept (R.failText); as a toast too when "⟳ 3D" asked for it within the last minute; and
   // "⟳ 3D" not lit. A wrong k says why under its field (fail(' ')))
   function revFailed(R, text) {
-    const t = String(text || '').trim() || (R.kErr && R.kErr.textContent.trim()) || tr('Could not calculate the solid', '回転体を計算できませんでした');
+    const t = String(text || '').trim() || (R.kErr && R.kErr.textContent.trim()) || tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '回転体を計算できませんでした');
     R.failText = t;
     if (R.asked && clock.now() - R.asked < 60000) { R.asked = 0; toast(t, 4000); }
     revLit(R);
@@ -128,7 +128,7 @@
     if (R.failText) { R.asked = 0; toast(R.failText, 4000); return; }
     if (!pro) {
       R.proRow.hidden = false; R.view.hidden = true;
-      if (first) { store.set('qalc.rev3dfree', true); setTimeout(() => toast(tr('The solid and its volume are shown in 2D. Turning it in 3D is a QCalc Pro feature.', '2D で立体の形と体積を出しました。3D で回して見るのは QCalc Pro の機能です'), 6000), 300); }
+      if (first) { store.set('qalc.rev3dfree', true); setTimeout(() => toast(tr('t.the-solid-and-its-volume-are.a9af2d', 'The solid and its volume are shown in 2D. Turning it in 3D is a QCalc Pro feature.', '2D で立体の形と体積を出しました。3D で回して見るのは QCalc Pro の機能です'), 6000), 300); }
       return;
     }
     if (R.three && !R.view.hidden) R.show3d();
@@ -139,7 +139,7 @@
   function revHint() {
     if (store.get('qalc.revhint', false)) return;
     store.set('qalc.revhint', true);
-    setTimeout(() => toast(tr('Tap an axis to turn around it. Drag an edge ↔ to change the range.', '軸をタップすると、回す軸が変わります。端の ↔ をドラッグすると、範囲が変わります'), 6000), 400);
+    setTimeout(() => toast(tr('t.tap-an-axis-to-turn-around.be72e7', 'Tap an axis to turn around it. Drag an edge ↔ to change the range.', '軸をタップすると、回す軸が変わります。端の ↔ をドラッグすると、範囲が変わります'), 6000), 400);
   }
   // the solid of "Make a solid" is calculated (the 3D view can be opened): with Pro, "⟳ 3D" pressed before
   // opens it now; without Pro, the row "Turn it in 3D (QCalc Pro)" stands for "View in 3D" (BG20)
@@ -151,11 +151,11 @@
     if (t && clock.now() - t < 60000 && may3d()) R.show3d();
   }
   // shapes to draw and measure: a circle (radius r), an ellipse (half axes a and b)
-  const PARAM_NAMES = { r: tr('radius r', '半径 r'), a: tr('half axis a (x)', 'x 方向の半径 a'), b: tr('half axis b (y)', 'y 方向の半径 b') };
-  const SHAPES2D = [['circle', tr('Circle', '円'), ['r'], ['2']], ['ellipse', tr('Ellipse', '楕円'), ['a', 'b'], ['3', '2']]];
+  const PARAM_NAMES = { r: tr('t.radius-r.589124', 'radius r', '半径 r'), a: tr('t.half-axis-a-x.870083', 'half axis a (x)', 'x 方向の半径 a'), b: tr('t.half-axis-b-y.08e72b', 'half axis b (y)', 'y 方向の半径 b') };
+  const SHAPES2D = [['circle', tr('t.circle.1cc782', 'Circle', '円'), ['r'], ['2']], ['ellipse', tr('t.ellipse.8580e3', 'Ellipse', '楕円'), ['a', 'b'], ['3', '2']]];
   // (defs: [key, name, sizes, first values, names read out of the sizes]; more: a second button { text, fn }, D6)
   function buildShapes(defs, run, more) {
-    const sel = el('select', { 'aria-label': tr('Shape', '図形') });
+    const sel = el('select', { 'aria-label': tr('t.shape.ea5c1a', 'Shape', '図形') });
     for (const [k, t] of defs) sel.append(el('option', { value: k, text: t }));
     const params = el('span', { class: 'shape-params' });
     const inputs = {};
@@ -174,12 +174,12 @@
     const sizes = () => {
       const d = defs.find((x) => x[0] === sel.value), v = {};
       for (const n of d[2]) v[n] = normalizeExpr(inputs[d[0] + ':' + n].value);
-      if (d[2].some((n) => !v[n])) { toast(tr('Enter the sizes', '大きさを入れてください'), 1800); return null; }
+      if (d[2].some((n) => !v[n])) { toast(tr('t.enter-the-sizes.6112b0', 'Enter the sizes', '大きさを入れてください'), 1800); return null; }
       return v;
     };
-    const go = tapButton({ class: 'btn', text: tr('Draw', '描く') }, () => { const v = sizes(); if (v) run(sel.value, v); });
+    const go = tapButton({ class: 'btn', text: tr('t.draw.bfa50c', 'Draw', '描く') }, () => { const v = sizes(); if (v) run(sel.value, v); });
     const second = more ? tapButton({ class: 'btn shape-more', text: more.text }, () => { const v = sizes(); if (v) more.fn(sel.value, v); }) : null;
-    return el('div', { class: 'plot-range shapes' }, el('span', { text: tr('Example', '図形の例') }), sel, params, go, ...(second ? [second] : []));
+    return el('div', { class: 'plot-range shapes' }, el('span', { text: tr('t.example.0f01ed', 'Example', '図形の例') }), sel, params, go, ...(second ? [second] : []));
   }
   function buildShapes2d() { return buildShapes(SHAPES2D, drawShape2d); }
   // a circle (v.r) or an ellipse (v.a, v.b) in the 2D graph, with its area and perimeter:
@@ -190,7 +190,7 @@
     if (k === 'circle') { top = `√(${await sq(v.r)} − x^2)`; w = v.r; }
     else { top = `${/^[\d.]+$/.test(v.b) ? v.b : '(' + v.b + ')'} √(1 − x^2 / ${await sq(v.a)})`; w = v.a; }
     const n = await numValue(w);
-    if (!(n > 0)) { toast(tr('The size must be a positive number', '大きさは正の数にしてください'), 2000); return; }
+    if (!(n > 0)) { toast(tr('t.the-size-must-be-a-positive.c5d493', 'The size must be a positive number', '大きさは正の数にしてください'), 2000); return; }
     const neg = /^[\d.]+$/.test(w) ? '−' + w : `−(${w})`;
     openPlotWith([top, '−' + top], { range: [r6(-n * 1.3), r6(n * 1.3)], equal: true, area: { a: neg, b: w, between: true, length: true } });
   }
@@ -202,7 +202,7 @@
       U.f1.append(el('option', { value: String(i), text: clip(toDisplay(shownExpr(s.expr)), 30) }));
       U.f2.append(el('option', { value: String(i), text: clip(toDisplay(shownExpr(s.expr)), 30) }));
     });
-    U.f2.prepend(el('option', { value: 'axis', text: tr('the x axis', 'x 軸') }));
+    U.f2.prepend(el('option', { value: 'axis', text: tr('t.the-x-axis.7ad8df', 'the x axis', 'x 軸') }));
     // the same choice as before while the number of functions stays the same; else the first
     // function and the second one (or the x axis)
     const same = U.count === P.series.length;
@@ -263,7 +263,7 @@
     }
     P.areaCross = pts;
     if (pts.length) {
-      U.cross.append(el('span', { class: 'area-lbl', text: tr('Crossing points: ', '交点：') + pts.map((p) => short(p.x)).join(', ') }));
+      U.cross.append(el('span', { class: 'area-lbl', text: tr('t.crossing-points.e06523', 'Crossing points: ', '交点：') + pts.map((p) => short(p.x)).join(', ') }));
       const range = (i, j) => {
         const c = tapButton({ class: 'area-chip', text: short(pts[i].x) + ' 〜 ' + short(pts[j].x) }, () => { U.a.value = toDisplay(pts[i].text); U.b.value = toDisplay(pts[j].text); computeArea(); });
         U.cross.append(c);
@@ -417,9 +417,9 @@
     const U = P.areaUI, f = P.series[Number(U.f1.value)];
     if (!f) { if (!shadeOnly || U.areaOpen) U.out.textContent = U.len.textContent = noFnReason(false); return; } // ((1.18.1) said, not nothing)
     const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
-    if (!a || !b) { (shadeOnly ? U.len : U.out).textContent = tr('Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'); return; }
+    if (!a || !b) { (shadeOnly ? U.len : U.out).textContent = tr('t.enter-the-range-of-x-a-and-b.cc12e6', 'Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'); return; }
     const g = areaG(), key = areaKey();
-    if (!shadeOnly) { U.out.textContent = tr('Calculating…', '計算中…'); U.areaKey = ''; U.ins.hidden = true; }
+    if (!shadeOnly) { U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); U.areaKey = ''; U.ins.hidden = true; }
     // the limits as numbers, for the shading and to find the crossing points between them
     const lim = await Bridge.send('calc', { expr: `[${a}, ${b}]`, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false }), timeout: 1500 });
     const nums = lim.ok && lim.result ? (parseMatrix(numberPartVec(lim.result)) || { rows: [[]] }).rows[0].map((x) => Number(x.replace(/−/g, '-'))) : [];
@@ -467,21 +467,21 @@
     // a result the engine could not integrate exactly still has its approximate value after ≈
     if (r.ok && r.result && /∫|integrate\(/.test(r.result) && r.result.indexOf('≈') > 0) r.result = '≈ ' + r.result.split('≈').pop().trim();
     if (!r.ok || r.timeout || err || !r.result || /integrate\(|∫/.test(r.result)) {
-      U.out.textContent = r.timeout ? (auto ? tr('It takes long: tap "Area" again to calculate it with the full time limit', '時間がかかります。もう一度「面積」をタップすると、制限時間いっぱいまで計算します') : tr('It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'))
-        : localMessage((err && err.text) || r.error) || tr('Could not calculate the area', '面積を計算できませんでした');
+      U.out.textContent = r.timeout ? (auto ? tr('t.it-takes-long-tap-area-again.205e00', 'It takes long: tap "Area" again to calculate it with the full time limit', '時間がかかります。もう一度「面積」をタップすると、制限時間いっぱいまで計算します') : tr('t.it-took-too-long-the-time.c9f6ae', 'It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'))
+        : localMessage((err && err.text) || r.error) || tr('t.could-not-calculate-the-area.727463', 'Could not calculate the area', '面積を計算できませんでした');
       if (!(r.timeout && auto)) U.areaKey = key; // an automatic try that ran out of time: a tap on "Area" tries again
       P.area = null; draw();
       return;
     }
     U.out.textContent = '';
     U.areaText = r.result.indexOf('≈ ') === 0 ? valueShown(r.result, 'graph', 'area') : resultText(Object.assign({}, r, { result: digitsText('graph', r.result, null, 'area') })); // (as shown: BG13)
-    showResult(U.out, tr('Area ', '面積 ') + U.areaText);
+    showResult(U.out, tr('t.area.011a4b', 'Area ', '面積 ') + U.areaText);
     if (real) U.out.append(el('div', { class: 'form-hint', text: realNote(!!g, real.parts) }));
     P.areaExpr = expr;
     U.areaKey = key;
     showAreaMode();
     if (nums.length === 2 && nums.every(isFinite)) {
-      P.area = { f, g, a: Math.min(nums[0], nums[1]), b: Math.max(nums[0], nums[1]), text: shortValue(tr('Area', '面積'), r.result, r.approx), lenText: P.area && P.area.lenText };
+      P.area = { f, g, a: Math.min(nums[0], nums[1]), b: Math.max(nums[0], nums[1]), text: shortValue(tr('t.area.2745de', 'Area', '面積'), r.result, r.approx), lenText: P.area && P.area.lenText };
       draw();
     }
   }
@@ -606,8 +606,8 @@
       const now = revState();
       if (!now || JSON.stringify(now) === JSON.stringify(prev)) return;
       const axisName = (st) => (st.axis === 'h' ? 'y = ' + st.k : st.axis === 'v' ? 'x = ' + st.k : (REV_AXES.find((x) => x[0] === st.axis) || ['', ''])[1]);
-      const text = now.axis !== prev.axis || now.k !== prev.k ? trf('Axis: {0}', '軸：{0}', axisName(now)) : trf('x from {0} to {1}', 'x：{0} 〜 {1}', now.a, now.b);
-      toast(text, 5000, [tr('↶ Undo', '↶ 元に戻す'), () => revRestore(prev)]);
+      const text = now.axis !== prev.axis || now.k !== prev.k ? trf('t.axis.c7654e', 'Axis: {0}', '軸：{0}', axisName(now)) : trf('t.x-from-to.0266d4', 'x from {0} to {1}', 'x：{0} 〜 {1}', now.a, now.b);
+      toast(text, 5000, [tr('t.undo.6840d5', '↶ Undo', '↶ 元に戻す'), () => revRestore(prev)]);
     }, 0);
   }
   function revRestore(st) {
