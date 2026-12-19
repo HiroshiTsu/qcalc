@@ -15,3 +15,51 @@
 - 合わせた後に流した試験：GitHub の check の手順を全部（型の確かめ、コアの作り直しと比べ、コアの試験、price-split、price-split-sizes、engineform-long、long-answer、regex-scan、regex-same、review-rules、build-core-guard、check6-strict。mutate-core はコアを変えていないので流していない）。すべて終了コード 0。
 - 衝突：.github/workflows/check.yml だけ（①と③が同じ所に手順を足した）。両方を残した。
 - 試験のエンジン：devtools/engine-x86-211（release/2.1.1 の bridge/qalc-engine.cc から 12-19 に作った PC 用。前の devtools/engine-x86 は 12-12 の古いもので、set_ans の試験が落ちる）。
+
+## 段 ④〜⑤ と D-056 の残り（12-19〜12-20）
+
+レビュー担当 12-19 21:55（D-056「リファクタリングの全部を 2.2.0 に」）と 22:11（使われない 3 つの関数を消す承認）による。段ごとの記録は handoff/integration/ のそれぞれのファイル。
+
+| 段 | ブランチ（integration への合流） | 記録 |
+|---|---|---|
+| it.js の構文 | fix/it-syntax-level（5395691） | （コミットの説明） |
+| R1 土台 | refactor/r1-foundation（d08782b） | refactor-r1-foundation.md |
+| R2 数・答え・履歴 | refactor/r2-core（9f1d0c4）、fix/r2-safestore（69a2c7a、03e0654） | refactor-r2-core.md、fix-r2-safestore.md |
+| R3 エンジンの門・非同期 | refactor/r3-gate（c37c2e3） | refactor-r3-gate.md |
+| R4 app.js を部品に | refactor/r4-split（c0b1698） | refactor-r4-split.md |
+| 【４】使われない関数 | refactor/r5-unused-list（c350b8f）、refactor/remove-unused（f341c5c） | handoff/refactor/unused-request.md |
+| QRF-26・27・30 | fix/result-rounding（6224d4e） | fix-result-rounding.md |
+| R5 Clock | refactor/clock（13ba977） | refactor-clock.md |
+| 【５】J6-05 | feature/regression-residuals（8c2d8d1） | feature-regression-residuals.md |
+| 【１】FieldPolicy | refactor/field-policy（9a1fe18）、fix/field-policy-rules（9ce4dbb） | refactor-field-policy.md |
+| 【１】Codec | refactor/codec-tools（df4e41e）、fix/codec-tools-rules（0d7e0bf） | refactor-codec-tools.md |
+| 【１】EngineGate | refactor/engine-gate-tools（6ab0fc1）、fix/engine-gate-tools（96ca04b） | refactor-engine-gate-tools.md |
+| 【２】型 | refactor/page-types（fd1e973） | refactor-page-types.md |
+| 【２】訳 | refactor/i18n-orphans（25d9f36） | refactor-i18n-orphans.md |
+| 【２】C++ のサニタイザー | refactor/cpp-sanitizers（c62a175） | refactor-cpp-sanitizers.md |
+| D-054 S1（QCalc実装2） | feature/symbols-d054（2273c77、8f73932） | feature-symbols-d054.md |
+| 【３】名前空間 QC | refactor/parts-qc（e075e74） | refactor-parts-qc.md |
+| 引き継ぎ | refactor/notes-impl2（727d77a） | notes-qcalc-impl-2.2.0.md |
+
+## 最後の段：版 2.2.0（56）と最後の試験（12-20）
+
+- feature/release-2.2.0-prep：version.properties を 2.2.0 / 56 に変えた。15 言語のリリースノートは store/release-notes-2.2.0.txt（205〜495 文字、スクリプトで数えた）。store/listing-en.md に貼り方を書いた。
+- 試験（1 回だけ、D-050）：
+
+| 試験 | 対象 | 結果 |
+|---|---|---|
+| 20 万桁（tests/phase4/precision.sh、qemu-aarch64） | アプリのエンジン（app/jniLibs、a4a20f2 と比べる） | PASS 200000 digits。答えは 3 回とも同じ。時間は 1.9〜2.1 秒、メモリは 31 MB |
+| 800 問（tests/cas-eval、spike/cas-eval の run-eval.js と grade.py） | integration 727d77a のページと、PC のエンジン（devtools/engine-x86-211）・Giac | **800/800 correct**、ページの誤り 0。問題集の式で 761 correct・21 form（因数分解の問題で、因数分解を打っていない）・18 none（連立方程式で、打つ式がない）。その 39 問を、2.1.0・2.1.1 と同じほかの式（handoff/poc/cas-eval/other-candidates.json：「(…) to factors」と solve([…], [x, y])）で流して全部 correct。800 問で 678 秒＋39 問で 27 秒。時間切れ 0、いちばん遅い答えは 2.0 秒。エンジンの最大 16.1 MB、Giac は 15.8 MB。2.1.1 の答えのファイルはこの作業場にないので、答えの文字の比べはしていない（判定は 2.1.1 と同じ 800/800） |
+| エンジンのサニタイザー | bridge/qalc-engine.cc | 報告 0（refactor-cpp-sanitizers.md） |
+| CI と同じ手順（26 段） | integration e075e74 | fails=0 |
+| 全体試験（GitHub の full-test.yml） | — | オーナーが GitHub で流す（まだ） |
+| 実機（SH-M26、Android 16、デバイス保護 ON） | — | オーナー（まだ） |
+
+- AAB・テスト用の APK・mapping.txt：版を上げた integration のコミットから devtools/build-220.sh で作る（下に記入）。アップロード鍵では署名していない。署名と Play へのアップロードはオーナーが行う。
+
+## オーナーに決めてもらうこと（2.2.0 の前）
+
+1. 文の ID への移し替えを 2.2.0 に入れるか、次の版にするか（refactor-i18n-orphans.md）。
+2. SAN-01：関数の定義に時間か長さの上限を付けるか。エンジンの変更（refactor-cpp-sanitizers.md）。
+3. legacy の exprNum・exprIn（181 か所）を 0 にする作業を 2.2.0 でするか。道具の計算を 10 進に移すので、動きの変更が大きい。
+4. QalcCore.legacy.boxNum を消してよいか（unused-request.md の 2 回目）。
