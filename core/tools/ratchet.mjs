@@ -7,6 +7,8 @@
 //   syntax    ?. , ?? and # (private names): 0 in every file (the level of app.js, design-review-2 #2; the WebView of Android 7 and 8).
 //   shared    the uses in app.js of the settings shared by every function (S, NF, commaMode, §5 row 1 of the design): code moved to
 //             take a SettingsSnapshot (core/src/settings.ts) passed in makes it go down (one count for the three together).
+//   stores    the changes of the list of the history outside its one writer histStore (R2, §5.2 row 4): history = …, and
+//             history.push, splice, unshift, pop, shift, sort, reverse, fill, copyWithin. 0, and it stays 0.
 //   texts     the English texts of tr(…) and trf(…) in app.js with no translation in a language (the page's file and the tools' file
 //             together): one count for each of the 8 languages of the files.
 // Usage: node core/tools/ratchet.mjs            check against core/tools/ratchet-limits.json; exit 1 when a count went up
@@ -90,6 +92,26 @@ function sharedUses() {
   return out;
 }
 
+// the writes of the list of the history outside histStore (its object in app.js)
+const MUTATORS = new Set(['push', 'splice', 'unshift', 'pop', 'shift', 'sort', 'reverse', 'fill', 'copyWithin']);
+function storeWrites() {
+  const { sf } = parse('app.js');
+  let inside = null;
+  (function find(n) { if (!inside && ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.name.text === 'histStore' && n.initializer) inside = n.initializer; else ts.forEachChild(n, find); })(sf);
+  const out = [];
+  (function walk(n) {
+    if (inside && n === inside) return;
+    const at = () => ({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.getText(sf).slice(0, 60) });
+    if (ts.isBinaryExpression(n) && n.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && n.operatorToken.kind <= ts.SyntaxKind.LastAssignment) {
+      const l = n.left;
+      if ((ts.isIdentifier(l) && l.text === 'history') || (ts.isPropertyAccessExpression(l) && ts.isIdentifier(l.expression) && l.expression.text === 'history' && l.name.text === 'length') || (ts.isElementAccessExpression(l) && ts.isIdentifier(l.expression) && l.expression.text === 'history')) out.push(at());
+    }
+    if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === 'history' && MUTATORS.has(n.expression.name.text)) out.push(at());
+    ts.forEachChild(n, walk);
+  })(sf);
+  return out;
+}
+
 function translations() {
   const langs = readdirSync(ASSETS).map((f) => /^i18n-([A-Za-z-]+?)\.js$/.exec(f)).filter((m) => m && !/-tools$/.test(m[1])).map((m) => m[1]).sort();
   const out = {};
@@ -106,7 +128,9 @@ function translations() {
 }
 
 function measure() {
-  const counts = { numbers: {}, syntax: {}, shared: {}, texts: {} }, places = { numbers: {}, syntax: {}, shared: {}, texts: {} };
+  const counts = { numbers: {}, syntax: {}, shared: {}, stores: {}, texts: {} }, places = { numbers: {}, syntax: {}, shared: {}, stores: {}, texts: {} };
+  const sw = storeWrites();
+  counts.stores['history'] = sw.length; places.stores['history'] = sw;
   // (one count for the three together: settingsNow, the one place that makes a snapshot, reads them all)
   const sh = sharedUses(), all = [].concat(...Object.values(sh)).sort((x, y) => x.line - y.line);
   counts.shared['app.js'] = all.length; places.shared['app.js'] = all;
@@ -136,23 +160,23 @@ if (!limits && args[0] !== '--update') { console.error('ratchet: core/tools/ratc
 const first = !limits;
 if (first) limits = {};
 const up = [], down = [];
-for (const kind of ['numbers', 'syntax', 'shared', 'texts']) {
+for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'texts']) {
   for (const [name, n] of Object.entries(m.counts[kind])) {
     // a new file starts at 0 (a new file has no Number without a mark, no ?. ?? #, and a new language has every text)
-    const lim = kind === 'syntax' ? 0 : ((limits[kind] || {})[name] !== undefined ? limits[kind][name] : 0);
-    if (n > lim) up.push(kind + ' ' + name + ': ' + n + ' > ' + lim + (kind === 'syntax' ? ' (' + m.places.syntax[name].map((p) => p.line + ' ' + p.what).join(', ') + ')' : ''));
+    const lim = kind === 'syntax' || kind === 'stores' ? 0 : ((limits[kind] || {})[name] !== undefined ? limits[kind][name] : 0);
+    if (n > lim) up.push(kind + ' ' + name + ': ' + n + ' > ' + lim + (kind === 'syntax' || kind === 'stores' ? ' (' + m.places[kind][name].map((p) => p.line + ' ' + p.what).join(', ') + ')' : ''));
     else if (n < lim) down.push(kind + ' ' + name + ': ' + lim + ' → ' + n);
   }
 }
 const total = (k) => Object.values(m.counts[k]).reduce((a, b) => a + b, 0);
-const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), texts: total('texts'), trKeys: m.keys, files: OWN.length };
+const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), stores: total('stores'), texts: total('texts'), trKeys: m.keys, files: OWN.length };
 if (up.length && !(first && !up.some((u) => u.startsWith('syntax')))) {
   console.error('ratchet: went up (move the new place to the core, or mark it // num-ok: draw|count|index|approx when it is one of those; translate the new text):\n  ' + up.join('\n  '));
   console.error(JSON.stringify(summary));
   process.exit(1);
 }
 if (args[0] === '--update') {
-  const out = { about: 'Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).', numbers: m.counts.numbers, syntax: m.counts.syntax, shared: m.counts.shared, texts: m.counts.texts };
+  const out = { about: 'Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).', numbers: m.counts.numbers, syntax: m.counts.syntax, shared: m.counts.shared, stores: m.counts.stores, texts: m.counts.texts };
   writeFileSync(LIMITS, JSON.stringify(out, null, 1) + '\n');
   console.log(JSON.stringify(Object.assign({ written: 'core/tools/ratchet-limits.json' }, summary)));
 } else {

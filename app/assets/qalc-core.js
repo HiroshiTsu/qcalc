@@ -2,6 +2,85 @@
 (function () {
 'use strict';
 var core = window.QalcCore = window.QalcCore || {};
+// ---- core/src/codec.ts
+core.codec = (function () {
+// QCalc core: the forms the page saves and reads, each a pair (R2, refactor-design.md version 7 §4.3: Codec and SafeStore). A form
+// says how a value is written (encode), how a text is read back (decode) and what of a value the file promises to keep (key: one text
+// for each item, compared as texts, never as JavaScript numbers). Two rules for every form, here once:
+//   saveChecked: a text is given to be saved only when it reads back to the same keys (the J6-03 of ChatGPT's sixth review, for all);
+//   restoreSafely: a text is taken only when the whole of it was read (H01, H02): a decode that throws or says no gives nothing.
+// The forms themselves (the history's CSV, the backup's JSON …) are made by the page and registered with it; the core holds the rules.
+const msg = (e) => (e && typeof e === 'object' && 'message' in e ? String(e.message) : String(e));
+/**
+ * The text of value in the form c, only when it reads back to the same keys: encode, decode, then the keys of both compared one by one
+ * (the same count, each the same text). Anything else is not saved: an encode or a decode that throws or says no, a different count, or
+ * the first item that differs.
+ */
+function saveChecked(c, value) {
+    let text;
+    try {
+        text = c.encode(value);
+    }
+    catch (e) {
+        return { ok: false, why: 'encode', at: -1, detail: msg(e) };
+    }
+    if (typeof text !== 'string')
+        return { ok: false, why: 'encode', at: -1, detail: 'not a text' };
+    const back = restoreSafely(c, text);
+    if (!back.ok)
+        return { ok: false, why: 'decode', at: -1, detail: back.why };
+    let a, b;
+    try {
+        a = c.keys(value);
+        b = c.keys(back.value);
+    }
+    catch (e) {
+        return { ok: false, why: 'decode', at: -1, detail: msg(e) };
+    }
+    if (a.length !== b.length)
+        return { ok: false, why: 'count', at: Math.min(a.length, b.length), detail: a.length + ' written, ' + b.length + ' read' };
+    for (let i = 0; i < a.length; i++)
+        if (a[i] !== b[i])
+            return { ok: false, why: 'differs', at: i, detail: 'item ' + i };
+    return { ok: true, text };
+}
+/** The value of text in the form c, only when all of it was read: a decode that throws, says no or gives nothing gives { ok: false }. */
+function restoreSafely(c, text) {
+    if (typeof text !== 'string')
+        return { ok: false, why: 'not a text' };
+    let d;
+    try {
+        d = c.decode(text);
+    }
+    catch (e) {
+        return { ok: false, why: 'threw: ' + msg(e) };
+    }
+    if (!d || typeof d !== 'object')
+        return { ok: false, why: 'nothing read' };
+    if (d.ok !== true)
+        return { ok: false, why: typeof d.why === 'string' && d.why ? d.why : 'not read' };
+    return d;
+}
+/** A register of the forms of the page by name: a form is registered once (a second form of the same name is an error). */
+function registry() {
+    const all = new Map();
+    return Object.freeze({
+        add(c) {
+            if (!c || typeof c.kind !== 'string' || !c.kind || !Number.isSafeInteger(c.version) || c.version < 1)
+                throw new TypeError('codec: a kind and a version from 1');
+            if (typeof c.encode !== 'function' || typeof c.decode !== 'function' || typeof c.keys !== 'function')
+                throw new TypeError('codec ' + c.kind + ': encode, decode and keys');
+            if (all.has(c.kind))
+                throw new RangeError('codec ' + c.kind + ' is registered already');
+            all.set(c.kind, c);
+            return c;
+        },
+        get(kind) { return all.get(kind) || null; },
+        kinds() { return Array.from(all.keys()).sort(); }
+    });
+}
+return Object.freeze({ saveChecked, restoreSafely, registry });
+})();
 // ---- core/src/history.ts
 core.history = (function () {
 // QCalc core: a line of the history (R1, refactor-design.md version 7 §6.1: "HistoryRow の型と版"). The page keeps its lines in the
@@ -363,6 +442,47 @@ function fitsShown(value, shown) {
     return decCmp(decMul(ad, mk(2n, 0)), mk(1n, ue)) <= 0;
 }
 return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decOfText, POLICY, readAmount, exprText, parseDec, decEq, groupThree, fitsShown });
+})();
+// ---- core/src/result.ts
+core.result = (function () {
+// QCalc core: an answer kept with its value (R2, refactor-design.md version 7 §4.2: Result). What a line shows and the value #n and ans
+// take from it are two things: the value is the exact decimal the tool worked out (or the rounding the person chose), never the text
+// shown (which the display may round). These functions compare and read numbers as decimal texts, every digit (no JavaScript Number).
+var parseDec = core.numbers.parseDec, decEq = core.numbers.decEq, decText = core.numbers.decText;
+/**
+ * The decimal a number shown on a line is, in the engine's form ("1458", "-0.5", "1.4e24"), or null when it is not one number. It
+ * reads what the page writes: groups of three with a space, a thin or narrow no-break space ("1 458", "12 345.6"), the minus sign
+ * U+2212, "× 10^e" and "E" for powers of ten, and the yen sign at the end; it gives the shortest text (decText). The decimal sign
+ * is the point (a line in the comma format is given here as the page reads it back: with the point).
+ */
+function shownDec(shown) {
+    const d = parseDec(plain(shown));
+    return d ? decText(d) : null;
+}
+// the text of a number shown, as keepResult of 2.1.1 read it (moved as it was): the yen at the end, the spaces of the groups, U+2212 and
+// "× 10^e" taken off
+const plain = (shown) => String(shown == null ? '' : shown).replace(/\s*円$/, '').replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/×10\^([+-]?\d+)$/, 'e$1');
+/**
+ * Whether the number shown is not the value: true when the value is a decimal and the number shown is another decimal, or not a decimal
+ * at all (only a number proved the same is "="). A value that is not a decimal text gives true too (it cannot be proved the same).
+ * (The comparison of keepResult of 2.1.1 for the tools moved to the core, QRF-01.)
+ */
+function isShownRounded(shown, value) {
+    return !decEq(plain(shown), value);
+}
+/**
+ * The value #n and ans take from a kept answer: the exact value when there is one; else, the number shown when it is a decimal and the
+ * answer is not approximate (it is then the value: "1 458円" is 1458); else null (the line gives its text, as an expression, not a
+ * number). A rounding the person chose is in the exact value already (the tool worked it out so): the display never rounds it again.
+ */
+function valueForNext(r) {
+    if (r.exact !== null && parseDec(r.exact))
+        return r.exact;
+    if (r.approx)
+        return null;
+    return shownDec(r.shown);
+}
+return Object.freeze({ shownDec, isShownRounded, valueForNext });
 })();
 // ---- core/src/settings.ts
 core.settings = (function () {
