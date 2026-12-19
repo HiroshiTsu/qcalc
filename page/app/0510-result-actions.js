@@ -1,0 +1,91 @@
+  // ------------------------------------------------------- result actions
+  // A tap on a result of a tool offers the same three things in every tool (1.12.0): put its
+  // expression into the input field, keep it in the history (staying in the tool), copy it.
+  // (copy: the text copied, when not the result as shown)
+  // result: as the tool shows it (the number format); copy: what is copied, as shown too (the result without
+  // the "= " or "≈ " in front when not given, like a result copied from the history). 1.12.0 (BG12): until the fix, some tools gave their text as shown and others in the
+  // engine's form, and "Keep it in the history" put the shown text into the history, where it was taken for
+  // the engine's: with a decimal comma 1.458 (yen) came back as 1,458 and 84.685,71 as 84,685;71.
+  // a value without an expression (a row of a tool): only to copy (1.18.1, found by the search for buttons that do nothing: the rows
+  // without an expression did nothing when tapped, unlike the others)
+  // (text: ((2.1.0, feature/split-exact, J5-01) the text to copy as it is, when the row gives one: a sentence, not a number)
+  // (o: ((2.1.0) more, by name: o.full ((feature/rounded-values, B-10 I-04: ChatGPT's fourth review, D-036): the value of a row before it
+  // was rounded for the screen (shownBefore), said under it (worked out in JavaScript, about 15 significant digits: the expression in the
+  // field gives the digits of the precision setting), with "Copy as shown" and "Copy the value before rounding" in place of "Copy the
+  // result")
+  const beforeNote = (full, expr) => (full ? '\n' + trf('Before rounding: {0}', '丸める前：{0}', full) + '\n' + tr('Worked out in JavaScript (about 15 significant digits).', 'JavaScript で計算した値です（有効 15 桁ほど）。')
+    + (expr ? '\n' + tr('For the digits of the precision setting, put the expression into the input field.', '設定の有効桁数で求めるには、式を入力欄に入れてください。') : '') : '');
+  const copyActs = (full, first) => (full ? [['copy', tr('Copy as shown', '表示のとおりコピー'), first], ['full', tr('Copy the value before rounding', '丸める前の値をコピー')]] : [['copy', tr('Copy the result', '結果をコピー'), first]]);
+  async function valueSheet(title, value, text, o) {
+    const full = (o && o.full) || null;
+    const k = await sheet(title + '  ' + clip(String(value || ''), 60) + beforeNote(full, false), copyActs(full, 'accent'), !!full);
+    if (k === 'copy') { copyText(text != null ? text : ungroupText(value)); reviewMoment('tool'); }
+    else if (k === 'full') { copyText(ungroupText(full)); reviewMoment('tool'); }
+  }
+  // (both: ((2.1.0, feature/stats-two-values, I-03) a value of a row of two, with the text of both for "Copy both values")
+  // (exact: ((2.1.0, fix/unit-history, R5-12) the value before rounding, for keepResult; o: more by name, as valueSheet's (o.full, I-04))
+  async function resultSheet(title, expr, result, copy, max, plain, note, both, exact, o) {
+    const full = (o && o.full) || null;
+    const shown = String(result || '');
+    if (copy === undefined) copy = shown.replace(/^[=≈]\s*/, '');
+    const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60) + beforeNote(full, true), [['use', tr('Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
+      ['keep', tr('Keep it in the history', '履歴に残す')]].concat(copyActs(full), both ? [['both', tr('Copy both values', '両方の値をコピー')]] : []), !!full);
+    if (k === 'use') useExample(expr);
+    else if (k === 'keep') { keepResult(expr, shownToEngine(plain || shown), note, exact); reviewMoment('tool'); }
+    else if (k === 'copy') { copyText(ungroupText(copy || shown)); reviewMoment('tool'); } // (1.16.0, R8: without the groups of digits)
+    else if (k === 'full') { copyText(ungroupText(full)); reviewMoment('tool'); }
+    else if (k === 'both') { copyText(ungroupText(both)); reviewMoment('tool'); }
+  }
+  // a text as shown (the number format) → the engine's form, as the history keeps its results: the digit
+  // groups as thin spaces (shown again in the number format), the decimal sign ".", ";" between arguments ","
+  function shownToEngine(t) {
+    t = String(t || '');
+    const g = NF.group === '.' ? '\\.' : NF.group === ',' ? ',' : '[\\u202f\\u00a0]';
+    t = t.replace(new RegExp('(\\d)' + g + '(?=\\d{3}(?!\\d))', 'g'), '$1\u202f');
+    if (commaMode) t = t.replace(/(\d),(?=\d)/g, '$1.').replace(/;/g, ',');
+    return t;
+  }
+  // a result of a tool as a line of the history, as the tool showed it ("= 8π ≈ 25.13274123"); note: its short note ((2.0.0) what was
+  // measured, and on which file)
+  // exact: ((2.1.0, fix/unit-history, B-10 R5-12, D-038) { input, value } of a row whose value is shown rounded (a unit price 33.3 for
+  // 100/3): the line keeps input, the value before rounding, for #n (it used 33.3: #n × 3 was 99.9); the line says ≈ when what it
+  // shows is not that value. A row rounded as its purpose (a price with tax: floor(…)) gives none and keeps its result
+  function keepResult(expr, shown, note, exact) {
+    if (kept) releaseKept('clear');
+    let t = String(shown || '').trim(), approx = false, input = '';
+    if (t.indexOf('= ') === 0) t = t.slice(2);
+    else if (t.indexOf('≈ ') === 0) { t = t.slice(2); approx = true; }
+    if (!expr || !t) return;
+    const num = (x) => Number(String(x).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-'));
+    let shownRound = false;
+    if (exact && exact.input) {
+      input = exact.input;
+      // ((2.1.0, fix/price-shown-value, B-10 R6-06) the ≈ of a value shown rounded for the screen (shownRound): its input is the value, not
+      // a decimal give or take half a unit (refApprox), as the ≈ of a calculation that is approximate is
+      if (typeof exact.value === 'string') {
+        // ((fix/pilot-price-split-reading, QRF-01) a value worked out exactly (a decimal text of the core: the price, the split): the number
+        // shown and the value compared as decimals, every digit (they were compared as JavaScript numbers within 1e-12: a value of more
+        // than 16 digits rounded for the screen was said "=")
+        // ((QRF-01, 12-15) a long number shown as "m × 10^e" is read as the decimal it is, and a number shown that is not read as a decimal
+        // is not taken for the value: only a number proved the same is "=" (a value rounded to "1.4 × 10^24" was said "=")
+        // ((R2, 2.2.0) moved as it was to the core: QalcCore.result.isShownRounded, core/src/result.ts)
+        if (QalcCore.result.isShownRounded(t, exact.value)) { approx = true; shownRound = true; }
+      } else {
+        // (the tools not moved to the core yet, whose value is a JavaScript number (the unit price): as before, within 1e-12, until R3)
+        const sv = num(t.replace(/\s*円$/, '')), ev = Number(exact.value); // ((B-10 R6-06) "1 600円": the number before the yen
+        if (isFinite(sv) && isFinite(ev) && !(Math.abs(sv - ev) <= 1e-12 * Math.max(1, Math.abs(ev)))) { approx = true; shownRound = true; }
+      }
+    } else if (unitWord() && t.endsWith(unitWord()) && QalcCore.result.shownDec(t.slice(0, -unitWord().length)) !== null) {
+      // ((2.1.0, fix/unit-history) a sum of yen kept as "1 458円": #n gave the engine "1458円", refused (the yen is not a unit of it))
+      // ((R2, 2.2.0, fix/r2-safestore, R2-01) every digit: the decimal shown (QalcCore.result.shownDec); it was made a JavaScript Number,
+      // and a sum of 20 digits was kept as 12345678901234567000)
+      input = QalcCore.result.shownDec(t.slice(0, -unitWord().length));
+    }
+    histStore.add(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: Date.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
+    histStore.keep(history);
+    historyChanged();
+    histEl.scrollTop = histEl.scrollHeight;
+    histPinned = true;
+    toast(tr('Kept in the history', '履歴に残しました'), 1600);
+  }
+

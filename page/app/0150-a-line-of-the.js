@@ -1,0 +1,862 @@
+  // ------------------------------------------------- a line of the history edited in place (1.15.0)
+  // The owner's design of 11-23 09:12: touching the expression of a line (or ⋯ "Edit expression") puts it into the field
+  // with a band above it, "Editing a line of the history", with "As a new line" and ✕. "=" then puts the new expression
+  // and its result in that place: ★ and the note stay, the time of the change is kept beside the time of the line, and
+  // "Edited" with "Undo" shows for a few seconds. The lines below that went on from it (ans, ans2 … of the lines above, or
+  // a variable it defines) can be worked out again too, after one question; Undo takes them back as well. A line is worked
+  // out with the settings of now, as a new line would be (a line of another base gets the base of now: the band says so).
+  // The engine keeps its ans and its variables as the history now has them (set_ans; the newest definition of a name is
+  // worked out again when an older one was).
+  let histEdit = null; // { h, keep: what the field held before }
+  const editBand = el('div', { id: 'hist-edit', class: 'hedit', role: 'region', hidden: true, 'aria-label': tr('Editing a line of the history', '履歴の行を直しています') });
+  // (1.16.2, K1 and K3, the review of 11-24 20:53 at 360 × 780) The words and the button in one part that wraps (.hedit-main),
+  // ✕ at the right of the first row: on a narrow phone ✕ went alone to a second row, and with the long heading and the tip
+  // the band, the tip and the field filled the room above the keys (the line being edited was cut). The heading is short,
+  // "Editing #51" (the region keeps its name); the tip of the first time is short and goes when the line is changed.
+  editBand.append(el('span', { class: 'hedit-main' }, el('span', { class: 'hedit-t', text: tr('Editing a line of the history', '履歴の行を直しています') }),
+    tapButton({ class: 'btn hedit-new', type: 'button', text: tr('As a new line', '新しい行にする') }, () => endHistEdit(true))),
+    // ((1.17.1, item 15 of the list for 1.17, the owner's report and choice of 11-29) "Cancel" in words: the owner did not find the
+    // small ✕ at the right of the band)
+    tapButton({ class: 'btn hedit-x hedit-cancel', type: 'button', text: tr('Cancel', 'やめる'), 'aria-label': tr('Stop editing (nothing changes)', '直すのをやめる（何も変わりません）') }, () => endHistEdit(false)),
+    el('span', { class: 'hedit-n', hidden: true }),
+    // (1.16.0, the review of 11-24, R9: until 1.14 touching an expression put it into the field for a new line; shown once)
+    el('span', { class: 'hedit-tip', hidden: true, text: tr('Touching an expression edits its line; = replaces it. Cancel, Back, AC or Esc stops (the history stays as it is).', '式のタップはその行を直します。= で置き換わります。やめる・戻る・AC・Esc でやめられます（履歴は変わりません）。') }));
+  $('.entry').insertBefore(editBand, $('.entry').firstChild);
+  // (1.16.2, M1, the owner's report of 11-24 18:50) An answer tapped into the empty field makes a new line with its value
+  // (= adds a line), but where the answer looks like its expression (a matrix of x/… with x not defined) it could not be
+  // told from touching the expression, which edits the line: the owner changed the numbers and got a new line #52. A pale
+  // band in the place of the editing band says so, "Making a new line from the answer of #51", with "Edit this line" (that
+  // line edited: its expression in the field, or what the field holds when it was changed since the tap) and ✕. It goes
+  // with =, AC, the field emptied, ✕, and the line edited or gone; not for a tap while a formula is typed (a click on a cell).
+  const fromEl = el('div', { id: 'hist-from', class: 'hedit hfrom', role: 'region', hidden: true, 'aria-label': tr('A new line from an answer', '答えから新しい行') });
+  fromEl.append(el('span', { class: 'hedit-main' }, el('span', { class: 'hedit-t' }),
+    tapButton({ class: 'btn hfrom-edit', type: 'button', text: tr('Edit this line', 'この行を直す') }, () => editFromBand())),
+    tapButton({ class: 'icon-btn hedit-x', type: 'button', text: '✕', 'aria-label': tr('Close (the field stays as it is)', '閉じる（入力欄はそのまま）') }, () => hideFromBand()));
+  $('.entry').insertBefore(fromEl, editBand.nextSibling);
+  function showFromBand(h, after) {
+    fromBand = { h, after };
+    const t = trf('Making a new line from the answer of #{0}', '#{0} の答えから新しい行を作っています', h.n);
+    fromEl.querySelector('.hedit-t').textContent = t;
+    fromEl.hidden = false;
+    $('#status').textContent = t;
+  }
+  function hideFromBand() { if (!fromBand) return; fromBand = null; fromEl.hidden = true; }
+  function editFromBand() {
+    const B = fromBand;
+    hideFromBand();
+    if (!B || history.indexOf(B.h) < 0) return;
+    const cur = exprEl.value, changed = !!cur.trim() && cur !== B.after;
+    startHistEdit(B.h);
+    if (changed) { exprEl.value = cur; exprEl.setSelectionRange(cur.length, cur.length); exprChanged(); }
+  }
+  // (1.16.0, the review of 11-24, R3) The angle unit a line was worked out with (h.angle, kept from 1.16.0): editing it, working it
+  // out again (the lines below, other digits) and making its definitions again use it, not the setting of now (until then
+  // sin(30) worked out in degrees gave −0.988… after the setting went back to radians, without a word). A line of an earlier
+  // version has none: the setting of now, and the band says so when its expression has a function of angles.
+  const ANGLE_FN = /(^|[^\p{L}\p{N}_])(?:a|arc)?(?:sin|cos|tan|sec|csc|cot)(?!h)\s*\(|atan2\s*\(|arg\s*\(|cis\b|°/u;
+  const ANGLE_NAME = () => ({ rad: tr('radians', 'ラジアン'), deg: tr('degrees', '度'), gra: tr('gradians', 'グラード') });
+  const lineOpts = (h) => Object.assign(engineOpts(), h && h.angle ? { angle: h.angle } : {});
+  function angleNote(h) {
+    const N = ANGLE_NAME();
+    if (h.angle && h.angle !== S.angle) return trf('This line was worked out in {0}: it is worked out in {0} again', 'この行は{0}で計算しました。{0}のまま計算します', N[h.angle] || h.angle);
+    if (!h.angle && ANGLE_FN.test(String(h.expr || ''))) return trf('The angle unit of this line was not kept: it is worked out in {0}, as set now', 'この行の角度の単位は残っていないので、今の設定（{0}）で計算します', N[S.angle] || S.angle);
+    return '';
+  }
+  function startHistEdit(h) {
+    if (history.indexOf(h) < 0) return;
+    if (kept) releaseKept('clear'); // ((1.17.1) the field empty under the band, as it was kept back by ✕)
+    if (histSel) closeHistSelect();
+    hideFromBand(); // (1.16.2, M1)
+    if (!histEdit) histEdit = { h, keep: exprEl.value };
+    else histEdit.h = h;
+    liveCellOff(false); // (1.16.2, E2: another line touched: the caret in the field, as before)
+    const n = editBand.querySelector('.hedit-n'), b = Number(h.base || 10), now = Number(S.base);
+    n.textContent = [b !== now ? trf('This line was in {0}; it is worked out in {1}, as set now', 'この行は {0} でした。今の設定の {1} で計算します', BASE_NAME[b] || String(b), BASE_NAME[now] || String(now)) : '', angleNote(h)].filter(Boolean).join(' ');
+    n.hidden = !n.textContent;
+    editBand.querySelector('.hedit-t').textContent = trf('Editing #{0}', '#{0} 直しています', h.n);
+    // (1.16.0, R9) the first time: what touching an expression does
+    const tip = editBand.querySelector('.hedit-tip');
+    if (tip) { tip.hidden = store.get('qalc.hedittip', false) === true; store.set('qalc.hedittip', true); }
+    editBand.hidden = false;
+    exprEl.value = toDisplay(h.expr);
+    exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
+    exprChanged();
+    markEditing();
+    refreshSteps();
+    // (1.16.0: in sight once the band is up and the field has grown, fix/hist-edit-scroll)
+    revealHistLine(h);
+    $('#status').textContent = tr('Editing a line of the history: = puts the new result in its place', '履歴の行を直しています。= で、その行を新しい式と答えに置き換えます');
+    focusExpr();
+  }
+  function markEditing() { for (const it of histEl.querySelectorAll('.h-item')) it.classList.toggle('editing', !!histEdit && it._h === histEdit.h); syncLiveRow(); }
+  // (1.16.2, E, the owner's wish of 11-24 18:53: as a spreadsheet changes the cell while its formula is typed in the formula
+  // bar) The line being edited shows in its place, as it is typed below: "Editing #51", the expression typed (as the
+  // history writes it), = and its new answer (the preview's result, not worked out again: "…" meanwhile, its error in the
+  // preview's words; only the expression when previews are off), and small and grey "Before: …" (the line as it is, in one
+  // or two lines). The history itself changes only with =; ✕, back and "As a new line" show the line as it was. The line
+  // stays in sight when it grows (revealHistLine, only when it was in sight). Not read out as it changes (no aria-live: the
+  // preview under the field is).
+  function syncLiveRow() {
+    const H = histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h : null;
+    for (const it of histEl.querySelectorAll('.h-item.live')) {
+      if (H && it._h === H) continue;
+      it.classList.remove('live');
+      const l = it.querySelector(':scope > .h-live'); if (l) l.remove();
+    }
+    if (!H) { liveCellOff(true); return; }
+    const it = Array.from(histEl.querySelectorAll('.h-item')).find((x) => x._h === H);
+    if (!it) return;
+    const r0 = it.getBoundingClientRect(), b0 = histEl.getBoundingClientRect(), seen = r0.bottom > b0.top && r0.top < b0.bottom;
+    // (E2) the expression is a box to type in, the same one while the line is edited (histEdit.cell), joined to the field
+    const cell = histEdit.cell || (histEdit.cell = liveCell());
+    cell.setAttribute('aria-label', trf('Expression of #{0} (editing)', '#{0} の式（直しています）', H.n));
+    let box = it.querySelector(':scope > .h-live');
+    if (!box || box._h !== H) {
+      if (box) box.remove();
+      box = el('div', { class: 'h-live' });
+      box._h = H;
+      box.append(el('div', { class: 'h-live-t', 'aria-hidden': 'true' }), wrapScroll(cell), el('div', { class: 'h-live-a' }), el('div', { class: 'h-live-old' })); // ((1.16.3, F1) wrapScroll)
+      it.insertBefore(box, it.querySelector(':scope > .h-expr'));
+      if (liveCellOn && document.activeElement !== cell) { try { cell.focus({ preventScroll: true }); } catch (e) { cell.focus(); } }
+    }
+    it.classList.add('live');
+    box.querySelector('.h-live-t').textContent = trf('Editing #{0}', '#{0} 直しています', H.n);
+    const v = exprEl.value;
+    // (K1) the tip of the first time, once the line is changed: the room for the line
+    const tip = editBand.querySelector('.hedit-tip');
+    if (!tip.hidden && v !== toDisplay(H.expr)) tip.hidden = true;
+    if (!liveComposing) {
+      if (cell.value !== v) cell.value = v;
+      if (liveCellOn && document.activeElement === cell && (cell.selectionStart !== exprEl.selectionStart || cell.selectionEnd !== exprEl.selectionEnd)) cell.setSelectionRange(exprEl.selectionStart, exprEl.selectionEnd);
+    }
+    fitText(cell, 17 * histScale() * (H.fs || 1), 1.35, 8); // (1.16.2, R2 and Z4)
+    wrapWidth(cell); // (1.16.3, F1)
+    // ((1.16.2, S4) at most 40 % of the history high (and 3 lines): then it scrolls in itself, its caret in sight)
+    cell.style.height = 'auto';
+    const cmax = Math.max(parseFloat(getComputedStyle(cell).fontSize) * 1.35 * 3 + 10, Math.round(histEl.clientHeight * 0.4));
+    cell.style.height = Math.min(cell.scrollHeight + (cell.offsetHeight - cell.clientHeight), cmax) + 'px'; // (border-box: its borders too)
+    cell.style.overflowY = cell.scrollHeight > cell.clientHeight + 1 ? 'auto' : 'hidden';
+    if (cell.style.overflowY === 'auto' && document.activeElement !== cell) {
+      const sp = cellSpot(cell, exprEl.selectionEnd || 0);
+      if (sp.y < cell.scrollTop || sp.y + sp.h > cell.scrollTop + cell.clientHeight) cell.scrollTop = Math.max(0, sp.y + sp.h - cell.clientHeight + 4);
+    }
+    const holder = box.querySelector('.h-live-a');
+    holder.textContent = '';
+    if (S.preview && v.trim()) {
+      const ans = el('div', { class: 'h-res h-live-r' });
+      if (livePending) ans.textContent = '…';
+      else if (msgEl.classList.contains('error') && msgEl.textContent) { ans.className = 'h-msg error h-live-r'; ans.textContent = msgEl.textContent; }
+      else if (liveRes) showResult(ans, resultText(liveRes));
+      else if (previewEl.textContent) { ans.className = 'h-msg note h-live-r'; ans.textContent = previewEl.textContent; }
+      holder.append(ans);
+      fitMatrices(holder);
+    }
+    box.querySelector('.h-live-old').textContent = tr('Before: ', '元：') + prettyExpr(toDisplay(H.expr)) + ' ' + displayResult(H);
+    if (liveCellOn) revealCaret();
+    else if (seen) revealHistLine(H, 400);
+  }
+  // (1.16.2, E2, the owner's decision of 11-24 19:14: "both, as in Excel") The line being edited can be typed in, in its
+  // place as in a cell, or in the field below as in the formula bar: what is typed in one shows at once in the other. The
+  // field stays the one text (exprEl): the box of the line passes what is typed in it to the field (and the field's input
+  // runs as when typed there), and is given the field's text and caret back after every change. The keys, ◀ ▶, ⌫, Undo,
+  // the suggestions and the hints, the taps on answers (their value or #n at the caret, as clicking a cell while a formula
+  // is typed) all work on the field, whose caret is the box's; ⌨ opens the phone keyboard on the box. Pasted into the box,
+  // a text goes in as it is (no sheet of values). = puts the line in its place, ✕ and back stop, as from the field.
+  function liveCell() {
+    const c = el('textarea', { class: 'h-cell h-live-e', rows: 1, inputmode: exprEl.inputMode === 'text' ? 'text' : 'none', enterkeyhint: 'go', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' });
+    // (the line's own taps and long touch, which keep the focus in the field, are not for the box)
+    for (const ev of ['pointerdown', 'pointerup', 'contextmenu', 'click']) c.addEventListener(ev, (e) => e.stopPropagation());
+    c.addEventListener('pointerdown', () => { if (keysFolded) foldKeys(false); }); // (1.16.2, V: the keys back)
+    // (1.16.2, K2, the review of 11-24 20:53) the box is right-aligned: a tap on the empty part left of the text put the
+    // caret at the start of the line (1200*1.1 and 5 gave 51200*1.1). A tap where there is no text: the caret at the end
+    c.addEventListener('click', (e) => {
+      if (c.selectionStart !== c.selectionEnd || !c.value) return;
+      const r = c.getBoundingClientRect(), s = cellSpot(c, c.selectionStart);
+      if (e.clientX - r.left < s.x - 8) {
+        const n = c.value.length;
+        c.setSelectionRange(n, n); exprEl.setSelectionRange(n, n);
+        updateSuggest(false); updateNextBox();
+      }
+    });
+    c.addEventListener('focus', () => {
+      liveCellOn = true;
+      document.body.classList.add('cell-on');
+      exprEl.setSelectionRange(c.selectionStart, c.selectionEnd);
+      autosize(); updateToolbar(); updateSuggest(false);
+    });
+    c.addEventListener('compositionstart', () => { liveComposing = true; });
+    c.addEventListener('compositionend', () => { liveComposing = false; fromCell(null); });
+    c.addEventListener('input', (e) => fromCell(e));
+    c.addEventListener('beforeinput', (e) => { if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') { e.preventDefault(); commit(); } });
+    c.addEventListener('keydown', (e) => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Enter') { e.preventDefault(); commit(); }
+      else if (e.key === 'Escape') { e.preventDefault(); endHistEdit(false); }
+      else if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key)) { if (stepField(e.key.toLowerCase() === 'z' && !e.shiftKey)) e.preventDefault(); }
+    });
+    c.addEventListener('paste', (e) => {
+      e.preventDefault();
+      const t = String((e.clipboardData && e.clipboardData.getData('text')) || '').replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t+/g, ' ').trim();
+      if (!t) return;
+      exprEl.setSelectionRange(c.selectionStart, c.selectionEnd);
+      insert(t);
+    });
+    return c;
+  }
+  // what was typed in the box of the line, into the field (its own input then runs: Japanese full-width signs, ans …)
+  function fromCell(e) {
+    const c = histEdit && histEdit.cell;
+    if (!c) return;
+    exprEl.value = c.value;
+    exprEl.setSelectionRange(c.selectionStart, c.selectionEnd);
+    exprEl.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: !!(e && e.isComposing), inputType: (e && e.inputType) || 'insertText' }));
+  }
+  // the caret moved in the box (a tap, a drag, the arrows of a keyboard): the field's caret with it
+  // ((1.16.3, F1) the caret kept in sight sideways when it moves: ◀ ▶, a tap, a drag)
+  const caretX = () => { const a = document.activeElement; if (a === exprEl || (histEdit && a === histEdit.cell)) revealX(a); };
+  document.addEventListener('selectionchange', caretX);
+  exprEl.addEventListener('selectionchange', caretX);
+  document.addEventListener('selectionchange', () => {
+    const c = histEdit && histEdit.cell;
+    if (!c || document.activeElement !== c || liveComposing) return;
+    if (exprEl.selectionStart !== c.selectionStart || exprEl.selectionEnd !== c.selectionEnd) { exprEl.setSelectionRange(c.selectionStart, c.selectionEnd); updateSuggest(false); updateNextBox(); }
+  });
+  // after a key that only moves the caret (◀ ▶) or changes the field: the box's caret as the field's
+  function liveCaret() {
+    const c = histEdit && histEdit.cell;
+    if (!liveCellOn || !c || !c.isConnected || liveComposing) return;
+    if (c.value !== exprEl.value) c.value = exprEl.value;
+    if (document.activeElement !== c) { try { c.focus({ preventScroll: true }); } catch (e) { c.focus(); } }
+    c.setSelectionRange(exprEl.selectionStart, exprEl.selectionEnd);
+    revealCaret();
+    revealX(c); // (1.16.3, F1)
+  }
+  function liveCellOff(refocus) {
+    if (!liveCellOn) return;
+    liveCellOn = false; liveComposing = false;
+    document.body.classList.remove('cell-on');
+    autosize();
+    if (refocus && (!document.activeElement || document.activeElement === document.body)) focusExpr();
+  }
+  // where the caret is in the box of the line stays in sight above the keys when the line grows (the line as tall as it
+  // is: from a copy of the box's text up to the caret)
+  // where a position of the box is drawn, from a copy of its text with a mark there: { x, y, h } in the box
+  function cellSpot(c, pos) {
+    const cs = getComputedStyle(c), m = document.createElement('div');
+    for (const k of ['width', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderLeftWidth', 'borderRightWidth', 'borderTopStyle', 'borderLeftStyle', 'borderRightStyle', 'boxSizing', 'textAlign']) m.style[k] = cs[k];
+    Object.assign(m.style, { position: 'absolute', visibility: 'hidden', whiteSpace: cs.whiteSpace === 'pre' ? 'pre' : 'pre-wrap', overflowWrap: cs.overflowWrap || 'anywhere', wordBreak: cs.wordBreak || 'normal', fontVariantNumeric: cs.fontVariantNumeric, top: '0', left: '-9999px' }); // ((1.16.3, F1, C1) it breaks as the box does: "never" one line)
+    // ((1.16.3, C1) the mark is the character after the position, so that a position where a line breaks is at the start of
+    // the next line, where the box draws it (Home on a second line was taken for the end of the first))
+    const n = /[\uD800-\uDBFF]/.test(c.value[pos] || '') ? 2 : 1, after = c.value.slice(pos, pos + n);
+    const mk = document.createElement('span'); mk.textContent = after || '\u200b';
+    m.append(document.createTextNode(c.value.slice(0, pos)), mk, document.createTextNode(c.value.slice(pos + after.length)));
+    document.body.append(m);
+    const s = { x: mk.offsetLeft, y: mk.offsetTop, h: mk.offsetHeight || parseFloat(cs.fontSize) * 1.3 };
+    m.remove();
+    return s;
+  }
+  function revealCaret() {
+    const run = () => {
+      const c = histEdit && histEdit.cell;
+      if (!liveCellOn || !c || !c.isConnected || !histEl.clientHeight) return;
+      const sp = cellSpot(c, c.selectionEnd || 0), y0 = sp.y - c.scrollTop, lh = sp.h; // ((S4) a box that scrolls in itself)
+      const r = c.getBoundingClientRect(), b = histEl.getBoundingClientRect(), y = r.top + y0, pad = 8;
+      let d = 0;
+      if (y < b.top + pad) d = y - b.top - pad;
+      else if (y + lh > b.bottom - pad) d = y + lh - b.bottom + pad;
+      if (Math.abs(d) >= 1) histEl.scrollTop += d;
+      histPinned = histEl.scrollHeight - histEl.scrollTop - histEl.clientHeight < 24;
+    };
+    run();
+    requestAnimationFrame(run);
+    setTimeout(run, 250);
+  }
+  const queueLive = () => { if (liveQ) return; liveQ = true; Promise.resolve().then(() => { liveQ = false; if (histEdit) syncLiveRow(); }); };
+  // (the errors the preview writes itself: a wrong decimal sign, □ to fill, a #12 that is not there)
+  new MutationObserver(() => { if (histEdit && !livePending) queueLive(); }).observe(msgEl, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  // asNew: "As a new line" (the expression stays in the field, = adds a line); otherwise ✕ or back: nothing changes, the
+  // field gets back what it held
+  function endHistEdit(asNew) {
+    if (!histEdit) return false;
+    const keep = histEdit.keep;
+    histEdit = null;
+    editBand.hidden = true;
+    markEditing();
+    refreshSteps();
+    if (!asNew) { exprEl.value = keep || ''; exprChanged(); }
+    $('#status').textContent = asNew ? tr('= adds a new line', '= で新しい行になります') : tr('Editing stopped, nothing changed', '直すのをやめました（何も変わりません）');
+    return true;
+  }
+  // the names an expression defines ("x = 5", "x := 5", "f(x) := x^2") and whether it uses a name or ans
+  const defName = (e) => { const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(e || ''); return m && !/^ans\d?$/.test(m[1]) ? m[1] : null; };
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const usesName = (e, name) => new RegExp('(^|[^\\p{L}\\p{N}_])' + escRe(name) + '(?![\\p{L}\\p{N}_])', 'u').test(e || '');
+  const ansUses = (e) => Array.from(String(e || '').matchAll(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu)).map((m) => (m[2] ? Number(m[2]) : 1));
+  // the expression of line i with ans (ans2 …) as the results of the lines above it then (not the newest ans)
+  // (1.16.0, feature/hist-excel) "#12" in the expression of line i: the answer of line 12 as the history has it now, or the
+  // error (a line that is gone, or not above line i)
+  const refsAt = (expr, i, prec) => expandHistRefs(expr, history[i] ? history[i].n : histNo + 1, prec);
+  // ((2.1.0, fix/ans-tool-lines, B-10 A02) the error when ans (ans2 …) of line i is a line no longer in the history (deleted, cleared or
+  // gone past 300 lines): it is not worked out again with the ans of now, as "#12" of a line deleted; or null
+  function ansGone(expr, i) {
+    for (const d of ansUses(expr)) {
+      const a = ansOf(history[i], i, d);
+      if (a && a.gone !== undefined) return trf('#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', a.gone);
+    }
+    return null;
+  }
+  // the index of the line that is ans (d = 1), ans2 … of line j, or −1
+  const ansIdx = (j, d) => { const a = ansOf(history[j], j, d); return a && a.k !== undefined ? a.k : -1; };
+  function withAns(expr, i, prec) {
+    const rx = refsAt(expr, i, prec);
+    if (!rx.error) expr = rx.expr;
+    return String(expr).replace(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu, (m, pre, d) => {
+      const at = ansIdx(i, d ? Number(d) : 1), p = at >= 0 ? history[at] : null, v = p ? insertText(p) : null; // ((2.1.0, B-10 A02) as the engine had it)
+      const a = p ? refApprox(p, v, prec || curPrecision()) : null; // ((2.0.0, 0-B) an approximate line: with its uncertainty, as #n)
+      return a ? pre + '(' + a.text + ')' : v ? pre + '(' + v + ')' : m;
+    });
+  }
+  // ((2.1.0, LOW-5) and cas: a line of Giac edited into one of the engine kept "Calculated with Giac" and Giac's old answer, which #n with
+  // more digits then used; ign and units likewise: an edited line kept the operator the engine had ignored and the units of its old answer)
+  const ENTRY_KEYS = ['expr', 'result', 'approx', 'cmp', 'base', 'angle', 'msgs', 'cut', 'tail', 'input', 'big', 'edited', 'prec', 'cas', 'ign', 'units'];
+  const snapEntry = (h) => { const s = {}; for (const k of ENTRY_KEYS) if (k in h) s[k] = h[k]; return s; };
+  function putEntry(h, s) { for (const k of ENTRY_KEYS) delete h[k]; Object.assign(h, s); rpnFill(h); } // ((2.0.0, 0-A-2) the RPN stack follows)
+  // a line worked out again in place (the settings of now): its new fields, or { error }
+  async function recalcLine(i, expr) {
+    const prec = curPrecision(), own = history[i] ? history[i].n : histNo + 1;
+    if (lineRefs(expr).length) await refineRefs(expr, own, prec, Date.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
+    const rx = refsAt(expr, i, prec);
+    if (rx.error) return { error: rx.error };
+    const gone = ansGone(expr, i); // ((2.1.0, B-10 A02))
+    if (gone) return { error: gone };
+    const ex = applyUnc(withAns(expr, i, prec), history[i] && history[i].unc); // ((2.0.0, 0-A-2) its approximate decimals, as when it was made)
+    const opts = optsFor(expr, lineOpts(history[i]));
+    const r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, store: false, preview: false, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts)), rx.notes); // ((2.1.0, LOW-5) and Giac
+    if (r.ok && r.result && !r.timeout) await withNotes(r, expr);
+    if (!r.ok || r.timeout || !r.result) {
+      const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
+      return { error: r.timeout ? tr('The time limit was reached', '制限時間を過ぎました') : localMessage(err ? err.text : r.error) || tr('Check the expression', '式を確認してください') };
+    }
+    const und = undoneMessage(r.result, r.messages, withAns(expr, i));
+    if (und) return { error: und }; // (1.16.0, H8, F1, G)
+    const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: (history[i] && history[i].angle) || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec };
+    if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
+    const inp = typeof r.input === 'string' && r.input ? ansResolved(history[i] || {}, r.input) : null; // ((2.0.1, fix/ans-input))
+    if (inp) { if (inp.length > MAX_INPUT) s.big = true; else s.input = inp; }
+    if (r.parsed && (r.messages || []).some(isMisplaced)) s.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15)
+    if (r.cas) s.cas = r.cas; // ((2.1.0, LOW-5) "Calculated with Giac" under it, as after =
+    if (r.units && typeof r.units === 'object' && r.units.base) s.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // ((2.1.0) as after = (1.18.0, ④)
+    return s;
+  }
+  // the lines below line i that go on from it (or from a line that does): ans of a changed line above, or a name that a
+  // changed line defines (until a line defines it again)
+  function editDependents(i, names) {
+    const changed = new Set([i]), list = [];
+    // (1.16.0, feature/hist-excel: and "#12" of a changed line, by its number)
+    const changedNo = new Set([history[i] && history[i].n]);
+    for (let j = i + 1; j < history.length; j++) {
+      const e = history[j].expr, dn = defName(e), body = dn ? String(e).replace(/^[^=]*=/, '') : e;
+      const dep = ansUses(e).some((n) => changed.has(ansIdx(j, n))) || Array.from(names).some((nm) => usesName(body, nm)) || lineRefs(e).some((n) => changedNo.has(n)); // ((2.1.0, B-10 A02) ans as the engine had it
+      if (dep) changedNo.add(history[j].n);
+      if (dep) { changed.add(j); list.push(j); if (dn) names.add(dn); } else if (dn) names.delete(dn);
+    }
+    return list;
+  }
+  // the engine as the history now has it: ans the newest line, and each name its newest definition
+  // ((2.1.0, fix/ans-tool-lines, B-10 A02) ansChanged: the line that is the engine's ans was changed (isAnsNow), or true: ans that line
+  // again (until then the newest line, which may be a line of a tool)
+  const isAnsNow = (x) => { const k = ansNowIndex(); return k >= 0 && history[k] === x; };
+  async function engineAsHistory(ansChanged, names) {
+    const k = ansChanged ? ansNowIndex() : -1;
+    if (k >= 0) { setAnsFromPage(true); setAnsNos([history[k].n].concat(ansNos.slice(1))); const a = ansBack(history[k]); if (a) await Bridge.send('set_ans', a); } // ((2.1.0, fix/ans-restore))
+    for (const nm of names) {
+      let k = -1;
+      for (let j = history.length - 1; j >= 0; j--) if (defName(history[j].expr) === nm) { k = j; break; }
+      if (k >= 0) await Bridge.send('calc', { expr: withAns(history[k].expr, k), opts: lineOpts(history[k]), timeout: timeLimit() * 1000, store: false, preview: false });
+    }
+    if (names.size) { invalidateCatalogs(); await refreshDefined(); }
+  }
+  function redrawEntries(set) {
+    for (const it of Array.from(histEl.querySelectorAll('.h-item'))) {
+      if (!set.has(it._h)) continue;
+      const n = historyItem(it._h);
+      it.replaceWith(n); fitMatrices(n);
+    }
+    markEditing();
+    if (histFiltered()) filterHistory();
+  }
+  // (1.16.0, fix/hist-edit-scroll) Keeps line h of the history in sight for a moment (1.5 s, or until a finger is put on the
+  // history): all of it inside the history's box with a margin (its top when it is taller than the box), and above the toast
+  // when the toast is over the history. Done at once, in the next two frames, after 250 ms, and whenever the history's size
+  // changes meanwhile (the band, the field and the keys come and go; the ResizeObserver above).
+  function revealHistLine(h, ms) {
+    const run = () => {
+      if (!histReveal || histReveal.h !== h) return;
+      const it = Array.from(histEl.querySelectorAll('.h-item')).find((x) => x._h === h);
+      if (!it || !histEl.clientHeight) return;
+      let r = it.getBoundingClientRect();
+      const b = histEl.getBoundingClientRect(), m = 8;
+      let bottom = b.bottom;
+      const t = $('#toast');
+      if (t.classList.contains('show')) { const q = t.getBoundingClientRect(); if (q.top < b.bottom && q.bottom > b.top && q.top - b.top > r.height + 2 * m) bottom = q.top; }
+      // (1.16.2, K1) a line being edited taller than the room (a narrow phone): from its box to type in down to "Before",
+      // or down to the new answer, or the box alone; its heading may go above
+      const live = it.classList.contains('live') && it.querySelector(':scope > .h-live'), room = bottom - b.top - 2 * m;
+      if (live && r.height > room) {
+        const c = live.querySelector('.h-cell'), a = live.querySelector('.h-live-a');
+        const top = c.getBoundingClientRect().top;
+        let bot = r.bottom;
+        if (bot - top > room) bot = (a && a.textContent ? a : c).getBoundingClientRect().bottom;
+        if (bot - top > room) bot = top + room;
+        r = { top, bottom: bot, height: bot - top };
+      }
+      let d = 0;
+      if (r.height > bottom - b.top - 2 * m) d = r.top - b.top - m;
+      else if (r.top < b.top + m) d = r.top - b.top - m;
+      else if (r.bottom > bottom - m) d = r.bottom - bottom + m;
+      if (Math.abs(d) >= 1) histEl.scrollTop += d;
+      histPinned = histEl.scrollHeight - histEl.scrollTop - histEl.clientHeight < 24;
+    };
+    histReveal = { h, until: performance.now() + (ms || 1500), run };
+    run();
+    requestAnimationFrame(() => { run(); requestAnimationFrame(run); });
+    setTimeout(run, 250);
+  }
+  // the lines worked out again after an edit: marked for 3 s (h-flash in style.css), also when they are drawn again meanwhile
+  function flashLines(list) {
+    if (!list.length) return;
+    const until = Date.now() + 3000;
+    for (const x of list) histFlash.set(x, until);
+    for (const it of histEl.querySelectorAll('.h-item')) if (histFlash.has(it._h)) it.classList.add('h-flash');
+    setTimeout(() => {
+      const now = Date.now();
+      for (const [x, u] of histFlash) if (u <= now) histFlash.delete(x);
+      for (const it of histEl.querySelectorAll('.h-item.h-flash')) if (!histFlash.has(it._h)) it.classList.remove('h-flash');
+    }, 3050);
+  }
+  // "=" while a line is edited: that line gets the new expression and result (s: the fields of recalcLine)
+  async function applyHistEdit(h, s) {
+    const i = history.indexOf(h), keepField = histEdit ? histEdit.keep : '';
+    const before = new Map([[h, snapEntry(h)]]);
+    const names = new Set([defName(h.expr), defName(s.expr)].filter(Boolean));
+    const touched = new Set(names);
+    putEntry(h, Object.assign(s, { edited: Date.now() }));
+    histEdit = null; editBand.hidden = true;
+    exprEl.value = ''; showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
+    updateMathView(); // ((1.16.4, the owner's choice of 11-25 12:20) the math notation above the field goes with the expression, as after
+    // = on a new line: it stayed, showing the expression of the line just edited, over the empty field (since 1.15.0)
+    saveHistoryNow(); // ((1.18.0) at once, as a new line)
+    redrawEntries(new Set([h]));
+    // (1.16.0, fix/hist-edit-scroll: as a cell after Enter, the line and its answer stay in sight while the band goes, the
+    // field gets small and the history grows; until then it could go to the end of the history, out of sight)
+    revealHistLine(h);
+    // the lines below that went on from it
+    const deps = editDependents(i, new Set(names));
+    let done = 0;
+    if (deps.length) {
+      const a = await sheet(trf('{0} lines below go on from this line (its ans, #{1} or its variable). Work them out again too?', '下の {0} 行は、この行の答え（ans や #{1}）や変数を使っています。計算し直しますか？', deps.length, h.n),
+        [['all', trf('Also the {0} lines below', '下の {0} 行も計算し直す', deps.length)], ['one', tr('Only this line', 'この行だけ')]]);
+      if (a === null) {
+        // (1.16.0, the review of 11-24, R4) Cancel: nothing changes, as before "=", and the line is being edited again with the new
+        // expression in the field (until then the line stayed edited, its variable changed, and the lines below were not
+        // worked out again, while the toast said "Edited")
+        putEntry(h, before.get(h));
+        saveHistory();
+        redrawEntries(new Set([h]));
+        await engineAsHistory(isAnsNow(h), touched);
+        histEdit = { h, keep: keepField };
+        startHistEdit(h);
+        exprEl.value = toDisplay(s.expr); exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length); exprChanged();
+        toast(tr('Nothing changed: still editing the line', '何も変えていません（直している途中に戻しました）'), 2500);
+        return;
+      }
+      if (a === 'one') {
+        // (R4) the lines below that were not worked out again: a note that their answers may be out of date
+        for (const j of deps) {
+          const d = history[j];
+          if (!d) continue;
+          if (!before.has(d)) before.set(d, snapEntry(d));
+          d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
+        }
+        saveHistory();
+        redrawEntries(new Set(before.keys()));
+      }
+      if (a === 'all') {
+        // (1.16.0, the review of 11-24 (4), H5) a line that could not be worked out again: the lines that use it (its #, its ans,
+        // its variable) are not worked out again with its old answer, as #REF! in a spreadsheet; they keep their answers, marked
+        const failIdx = new Set(), failNo = new Map(), failNames = new Map();
+        for (const j of deps) {
+          const d = history[j];
+          if (!d) continue;
+          if (!before.has(d)) before.set(d, snapEntry(d));
+          const dn0 = defName(d.expr), body = dn0 ? String(d.expr).replace(/^[^=]*=/, '') : d.expr;
+          const viaA = ansUses(d.expr).map((k) => ansIdx(j, k)).find((x) => failIdx.has(x)), via = viaA === undefined ? -1 : viaA; // ((2.1.0, B-10 A02))
+          const viaNo = lineRefs(d.expr).find((k) => failNo.has(k));
+          const viaName = Array.from(failNames.keys()).find((nm) => usesName(body, nm));
+          const from = viaNo !== undefined ? viaNo : via >= 0 ? history[via].n : viaName !== undefined ? failNames.get(viaName) : null;
+          if (from !== null && from !== undefined) {
+            // (the line that could not be worked out first is named, also through a line in between: #5 = ans of #4 = #3 × 2)
+            const root = failNo.get(from) || from;
+            d.msgs = (d.msgs || []).filter((m) => !m.stale && !m.notAgain).concat([{ type: 'error', text: trf('Not worked out again (#{0} could not be worked out again)', '計算し直せませんでした（#{0} が計算し直せないため）', root), notAgain: true }]);
+            failIdx.add(j); failNo.set(d.n, root); if (dn0) failNames.set(dn0, d.n);
+            continue;
+          }
+          const n = await recalcLine(j, d.expr);
+          if (n.error) { d.msgs = [{ type: 'error', text: trf('Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failIdx.add(j); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
+          const dn = defName(d.expr); if (dn) touched.add(dn);
+          putEntry(d, Object.assign(n, { edited: Date.now() }));
+          done++;
+        }
+        saveHistory();
+        redrawEntries(new Set(before.keys()));
+        flashLines(Array.from(before.keys()).filter((x) => x !== h && history.indexOf(x) >= 0));
+        revealHistLine(h);
+      }
+    }
+    await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched);
+    announce(h);
+    refreshSteps(); // (the next steps under the newest answer again, when it was the line edited)
+    revealHistLine(h); // (again with the toast up: the line not under it)
+    toast(done ? trf('Edited, and {0} lines below worked out again', '直しました（下の {0} 行も計算し直しました）', done) : tr('Edited', '直しました'), 7000,
+      [tr('Undo', '元に戻す'), async () => {
+        for (const [x, snap] of before) if (history.indexOf(x) >= 0) putEntry(x, snap);
+        saveHistory();
+        redrawEntries(new Set(before.keys()));
+        await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched);
+        toast(tr('Back as it was', '元に戻しました'), 1800);
+      }]);
+  }
+  // a button that does not take the focus (and with it the caret) away from the expression field
+  function tapButton(attrs, run) {
+    const b = el('button', attrs);
+    b.addEventListener('pointerdown', (e) => e.preventDefault());
+    b.addEventListener('click', () => { vibrate(); run(); });
+    return b;
+  }
+
+  // ========================================================= sheet/menu
+  let sheetResolve = null;
+  function sheet(title, actions, long) {
+    if (sheetResolve) closeSheet(null);
+    if (kept) releaseKept('clear'); // ((1.17.1) the field is left: the line back in the history)
+    return new Promise((resolve) => {
+      const sh = $('#sheet');
+      sh.textContent = '';
+      if (title) sh.append(el('div', { class: 'stitle' + (long ? ' stitle-long' : ''), text: title }));
+      for (const [key, label, cls] of actions) {
+        sh.append(el('button', { class: cls || '', text: label, onclick: () => closeSheet(key) }));
+      }
+      sh.append(el('button', { text: tr('Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
+      sheetResolve = resolve;
+      $('#scrim').classList.add('show', 'over-panels');
+      sh.classList.add('open');
+      sh.inert = false;
+    });
+  }
+  function closeSheet(key) {
+    $('#sheet').classList.remove('open');
+    $('#sheet').inert = true;
+    $('#scrim').classList.remove('over-panels');
+    if (!$('#drawer').classList.contains('open')) $('#scrim').classList.remove('show');
+    const r = sheetResolve;
+    sheetResolve = null;
+    if (r) r(key);
+  }
+  function confirmSheet(title, okLabel) {
+    return sheet(title, [['ok', okLabel, 'danger']]).then((k) => k === 'ok');
+  }
+
+  // The menu (1.12.0: eight items at most, so that each is easy to find). The shapes and every
+  // later tool are in "Tools", the four lists in "Lists" (with tabs), updating the exchange rates is
+  // in the settings, and exporting and clearing the history are in the history's own menu (the
+  // clock at the top right; see MOVED for the note shown once to those who knew the old menu).
+  const MENU = [
+    ['examples', '💡', tr('Examples and tips', '使い方と例')],
+    ['tools', '🧰', tr('Tools', '道具')],
+    ['plot', '📈', tr('Graph', 'グラフ')],
+    ['lists', '📚', tr('Lists: functions, units, constants', '一覧（関数・単位・定数）')],
+    ['learn', '📖', tr('Learn: the math of each calculation', '学ぶ（計算の数学）')], // (1.18.0, ⑥; the owner's choice of 11-30)
+    null,
+    ['pro', '⭐', 'QCalc Pro', { when: proOffered }],
+    ['settings', '⚙', tr('Settings', '設定')],
+    ['language', '🌐', LANG_TITLE],
+    ['about', 'ⓘ', tr('About this app', 'このアプリについて')]
+  ];
+  // Shown once at the top of the menu to those who used an earlier version: where the moved items are now.
+  const MOVED = () => [
+    tr('Shapes and tanks → Tools', '図形・容器の液量 → 道具'),
+    tr('Functions, units, constants and your own definitions → Lists', '関数・単位・定数・自分の定義 → 一覧'),
+    tr('Updating the exchange rates → Settings', '為替レートの更新 → 設定'),
+    tr('Exporting and clearing the history → 🕘 at the top right', '履歴の書き出し・消去 → 右上の 🕘')
+  ];
+  function buildDrawer() {
+    const d = $('#drawer');
+    d.append(el('div', { class: 'head' }, el('div', { class: 'name', text: 'QCalc' }),
+      el('div', { class: 'sub', id: 'drawer-sub', text: tr('Calculation engine libqalculate', '計算エンジン libqalculate') })));
+    if (usedBefore && !store.get('qalc.moved112', false)) {
+      const note = el('div', { class: 'moved-note', role: 'note' },
+        el('div', { class: 'moved-t', text: tr('The menu is shorter now. Moved:', 'メニューを整理しました。移った項目：') }),
+        el('ul', {}, ...MOVED().map((t) => el('li', { text: t }))),
+        el('button', { class: 'btn moved-ok', text: tr('OK', 'わかった'), onclick: () => { note.remove(); store.set('qalc.moved112', true); } }));
+      d.append(note);
+    }
+    for (const m of MENU) {
+      if (!m) { d.append(el('hr')); continue; }
+      const o = m[3] || {};
+      if (o.when && !o.when()) continue;
+      const label = el('span', { text: m[2] });
+      if (o.pro) label.dataset.pro = '';
+      d.append(el('button', { onclick: () => { closeDrawer(); menuAction(m[0]); } },
+        el('span', { class: 'ico', text: m[1] }), label));
+    }
+  }
+  function openDrawer() {
+    if (kept) releaseKept('clear');
+    $('#drawer').classList.add('open'); $('#drawer').inert = false; $('#scrim').classList.add('show');
+    // the note on the moved items is shown once: seen when the menu is opened with it
+    if ($('#drawer .moved-note')) store.set('qalc.moved112', true);
+  }
+  function closeDrawer() {
+    const d = $('#drawer');
+    if (!d.classList.contains('open')) return;
+    d.classList.remove('open');
+    d.inert = true;
+    if (!$('#sheet').classList.contains('open')) $('#scrim').classList.remove('show');
+    if (!panelStack.length) focusExpr();
+  }
+  $('#btn-menu').addEventListener('click', openDrawer);
+  // the history's own menu (1.12.0; until 1.11.0 exporting and clearing were in the main menu)
+  async function historyActions() {
+    // ((2.1.0, feature/data-guide, B-10 J6-04: ChatGPT's sixth review of 12-14) what a CSV file is for, by its two rows
+    const k = await sheet(tr('History', '履歴') + '\n' + tr('A CSV file is for a spreadsheet, and holds the history only. To carry everything over (the notes, the variables, the settings): Settings → Export data… (a JSON file).', 'CSV ファイルは表計算ソフトで使うためのもので、履歴だけです。計算メモ・変数・設定も引き継ぐには：設定 →「データを書き出す…」（JSON ファイル）。'), [
+      ['h-search', tr('Search the history', '履歴を検索')],
+      ['h-select', tr('Select lines: sum, average, copy', '行を選んで合計・平均・コピー')],
+      ['export', tr('Export the history (CSV file)', '履歴を書き出す（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
+      ['import', tr('Read a history file (CSV file)', '履歴を読み込む（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
+      ['clear', tr('Clear the whole history', '履歴をすべて消去')]], true); // ((J6-04) the title read whole: not cut after 4 lines
+    if (k === 'h-search') openHistSearch();
+    else if (k === 'h-select') openHistSelect();
+    else if (k) menuAction(k);
+  }
+  $('#btn-hist').addEventListener('click', historyActions);
+  $('#scrim').addEventListener('click', () => { if ($('#sheet').classList.contains('open')) closeSheet(null); closeDrawer(); });
+
+  async function menuAction(k) {
+    if (k === 'functions' || k === 'units' || k === 'variables') openCatalog(k);
+    else if (k === 'lists') openLists();
+    else if (k === 'learn') openLearn();
+    else if (k === 'tools') openTools();
+    else if (k === 'plot') openPlot();
+    else if (k === 'shapes') openShapes();
+    else if (k === 'defs') openDefs();
+    else if (k === 'rates') openRates();
+    else if (k === 'settings') openSettings();
+    else if (k === 'about') openAbout();
+    else if (k === 'examples') openExamples();
+    else if (k === 'language') chooseLanguage();
+    else if (k === 'pro') openPro();
+    else if (k === 'export') exportHistory();
+    else if (k === 'import') importHistory();
+    else if (k === 'history') historyActions();
+    else if (k === 'clear') {
+      if (!history.length) { emptyHistoryToast(); return; }
+      if (!(await confirmSheet(tr('Clear the whole history?', '計算履歴をすべて消去しますか？'), tr('Clear', '消去する')))) return;
+      if (histEdit) endHistEdit(true); // (1.16.0, R7: as for a deleted line)
+      clearAllHistory();
+    }
+  }
+  // ((1.18.0, the owner's request of 11-30 07:08) "Clear the whole history" starts the numbers again: the next line is #1. A line
+  // deleted on its own and the old lines past 300 still never give their numbers again. Undo brings the old lines back with their
+  // numbers, and the lines worked out in the meantime get the numbers after them, with the "#2" in their expressions changed to match
+  // (as for a history file read back, renumberRead). A "#12" from before kept outside the history (the input field, its Undo, the
+  // boxes a form keeps) becomes "#?", so that it never points at a new line without a word ("#?: that line is no longer in the history").
+  // ((1.18.0) the Undo of the last clear while it is offered: { until, undo })
+  let clearUndo = null;
+  // "The history is empty" (clear again, export): while the Undo of a clear is offered, it stays offered for the rest of its time
+  function emptyHistoryToast() {
+    const left = clearUndo ? clearUndo.until - Date.now() : 0;
+    if (left > 300) toast(tr('The history is empty (Undo brings back the lines just cleared)', '履歴はありません（「元に戻す」で消去した行を戻せます）'), left, [tr('Undo', '元に戻す'), clearUndo.undo]);
+    else toast(tr('The history is empty', '履歴はありません'), 1400);
+  }
+  function clearAllHistory() {
+    const old = history, oldNo = histNo;
+    histStore.set([]);
+    histNo = 0;
+    store.set('qalc.histno', 0);
+    // ((2.1.0, B-10 A02) the lines the engine has as ans are gone (−n: line n, brought back by Undo; the numbers start again at 1)
+    setAnsNos(ansNos.map((n) => (n > 0 ? -n : n)));
+    remapRefsOutside(new Map());
+    historyChanged();
+    const undo = () => {
+      clearUndo = null;
+      const added = history.filter((h) => old.indexOf(h) < 0), map = new Map();
+      let no = Math.max(oldNo, ...old.map((h) => (h && Number(h.n)) || 0));
+      for (const h of added) if (h && h.n) map.set(h.n, ++no);
+      const moves = added.filter((h) => h && h.n).map((h) => ({ from: h.n, t: Number(h.t) || 0, to: map.get(h.n) })); // ((2.0.0, 0-A-2) for the RPN stack)
+      // ((2.1.0, B-10 A02) ans … ans5: the lines cleared are back (−n to n), those made since have their new numbers
+      const backNo = (n) => (n < 0 ? -n : map.has(n) ? map.get(n) : 0);
+      for (const h of added) {
+        if (!h || !h.n) continue;
+        h.n = map.get(h.n);
+        if (lineRefs(h.expr).length) h.expr = h.expr.replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+        if (Array.isArray(h.ansAt)) h.ansAt = h.ansAt.map(backNo);
+      }
+      setAnsNos(ansNos.map(backNo));
+      histNo = no;
+      store.set('qalc.histno', histNo);
+      remapRefsOutside(map);
+      histStore.keep(old.concat(added)); // with anything calculated in the meantime
+      if (kept) keptNoEl.textContent = '#' + kept.h.n;
+      historyChanged();
+      rpnRenumber(moves); // ((2.0.0, 0-A-2) the values of the RPN stack are their lines again, with their new numbers)
+      histEl.scrollTop = histEl.scrollHeight;
+    };
+    clearUndo = { until: Date.now() + 6000, undo };
+    toast(tr('History cleared', '履歴を消去しました'), 6000, [tr('Undo', '元に戻す'), undo]);
+  }
+  // "#12" outside the history (the field, its Undo, the drafts of the forms): to the new number of that line, or "#?"
+  function remapRefsOutside(map) {
+    const f = (t) => String(t).replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+    if (!kept && lineRefs(exprEl.value).length) { exprEl.value = f(exprEl.value); exprChanged(); }
+    if (undoText !== null && lineRefs(undoText).length) undoText = f(undoText);
+    let changed = false;
+    const walk = (o) => { for (const k of Object.keys(o || {})) { const v = o[k]; if (typeof v === 'string' && lineRefs(v).length) { o[k] = f(v); changed = true; } else if (v && typeof v === 'object') walk(v); } };
+    walk(formDrafts);
+    if (changed) saveDrafts();
+  }
+
+  // ============================================================ panels
+  const panelStack = [];
+  const panels = {};
+  function panel(id, title, build) {
+    if (kept && id !== 'whole') releaseKept('clear'); // ((1.17.1) another screen; ⤢ of the kept line keeps it)
+    let p = panels[id];
+    if (!p) {
+      const body = el('div', { class: 'panel-body' });
+      const bar = el('div', { class: 'panel-bar' },
+        el('button', { class: 'icon-btn', 'aria-label': tr('Back', '戻る'), onclick: () => closePanel(), html: '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' }),
+        el('div', { class: 'ptitle', text: title }));
+      p = { node: el('section', { class: 'panel' }, bar, body), body, bar };
+      document.body.append(p.node);
+      panels[id] = p;
+      build(p);
+      pinAnswer(p); // ((1.17.1, C②) the main answer at the bottom while its card is out of sight)
+      // "?" (1.12.0, H): the section of the user manual about this panel or tool, at the right end
+      // ((1.18.0, ⑥) a tool: its card of "The math of this calculation" first, and "How to use" on it opens this section)
+      if (HELP[id] !== undefined) {
+        const tool = !!(p.card || SECTION_CARD[p.help ? p.help() : HELP[id]]);
+        const label = tool ? tr('The math of this, and how to use it', 'この計算の数学と使い方') : tr('How to use this (opens the user manual)', '使い方（説明書を開く）');
+        bar.append(el('button', { class: 'icon-btn help-btn', 'aria-label': label, title: label, text: '?', onclick: () => {
+          const sec = p.help ? p.help() : HELP[id], card = (p.card && p.card()) || SECTION_CARD[sec];
+          if (card && openCard(card, sec)) return;
+          openManual(sec);
+        } }));
+      }
+    }
+    // a panel is on the stack once; opened again from another panel (the graph of a shape, from the
+    // graph's own tools), it comes to the top instead of being counted twice for Back
+    const at = panelStack.indexOf(p);
+    if (at >= 0) panelStack.splice(at, 1);
+    if (panelStack.length && document.body.lastElementChild !== p.node) {
+      const y = p.body.scrollTop;
+      document.body.append(p.node);
+      p.body.scrollTop = y;
+    }
+    requestAnimationFrame(() => { p.node.classList.add('open'); fitTitle(p); if (p.pinLater) p.pinLater(); });
+    panelStack.push(p);
+    return p;
+  }
+  // ((1.17.1, the owner's request of 11-29 16:03 (C②)) In a tool with a card of results (the shapes, the tank, the conversions, the
+  // statistics, the money tools…), while the main answer of the card is out of sight (scrolled away, the fields typed at the top
+  // of a long screen), it is shown in one line at the bottom (just above the phone's keyboard when it is open): "Volume 1,234 L ↓".
+  // A tap brings the card into sight. Not shown while the card is seen, before there is an answer (nothing typed: the gray
+  // answers of the example sizes), or with an error: never twice on the screen. It is not read out at each change (no live
+  // region: the card itself says the new answers, as before); its name says where it leads
+  function pinAnswer(p) {
+    const pin = el('button', { class: 'pin-ans', type: 'button', hidden: true });
+    p.node.append(pin);
+    let target = null, queued = false;
+    const mainRow = () => {
+      const ex = p.body.querySelector('.geo-ex-note:not([hidden])');
+      if (ex && ex.offsetParent) return null; // (the gray example sizes: no answer of one's own yet)
+      for (const o of p.body.querySelectorAll('.geo-out')) {
+        if (o.hidden || o.classList.contains('bad') || !o.offsetParent) continue;
+        const row = o.querySelector('.geo-row'), v = row && row.querySelector('.geo-val');
+        if (row && v && v.textContent.trim() && row.offsetParent) return row;
+      }
+      return null;
+    };
+    const update = () => {
+      queued = false;
+      let row = p.node.classList.contains('open') ? mainRow() : null, dir = '';
+      if (row) {
+        const b = p.body.getBoundingClientRect(), r = row.getBoundingClientRect(), bottom = b.bottom - (pin.hidden ? 0 : pin.offsetHeight);
+        const seen = Math.min(r.bottom, bottom) - Math.max(r.top, b.top);
+        if (seen >= Math.min(r.height, 44) * 0.6) row = null; // (seen: no line at the bottom)
+        else dir = r.top >= bottom ? '↓' : '↑';
+      }
+      if (row) {
+        const nm = row.querySelector('.geo-name'), first = nm ? Array.from(nm.childNodes).filter((n) => n.nodeType === 3 || (n.tagName && n.tagName !== 'SMALL')).map((n) => n.textContent).join('').trim() : '';
+        const val = pinValue(row);
+        if (pin._t !== first + '\u0000' + val + dir) {
+          pin._t = first + '\u0000' + val + dir;
+          pin.textContent = '';
+          pin.append(el('span', { class: 'pin-name', text: first }), el('span', { class: 'pin-val', text: val }), el('span', { class: 'pin-dir', 'aria-hidden': 'true', text: dir }));
+          pin.setAttribute('aria-label', trf('{0} {1}: go to the result', '{0} {1}：結果へ移動', first, val));
+        }
+        target = row;
+      }
+      if (pin.hidden === !row) return;
+      pin.hidden = !row;
+      p.node.classList.toggle('has-pin', !!row);
+    };
+    // (the value as shown, in plain text: an exact value in math notation and its approximation → the approximation)
+    const pinValue = (row) => {
+      const v = row.querySelector('.geo-val');
+      let t = v.querySelector('.katex') ? row.dataset.value || '' : v.textContent;
+      if (!t) { const c = v.cloneNode(true); c.querySelectorAll('.katex-mathml, .sr-only, annotation').forEach((x) => x.remove()); t = c.textContent; }
+      t = t.replace(/\s+/g, ' ').trim();
+      const i = t.lastIndexOf('≈');
+      if (i > 0) t = t.slice(i);
+      return t.replace(/^=\s*/, '');
+    };
+    const later = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+    p.pinLater = later;
+    p.body.addEventListener('scroll', later, { passive: true });
+    new MutationObserver(later).observe(p.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+    window.addEventListener('resize', later);
+    if (window.visualViewport) {
+      const kb = () => { const d = Math.max(0, Math.round(window.innerHeight - visualViewport.height - visualViewport.offsetTop)); pin.style.bottom = d ? d + 'px' : ''; later(); };
+      visualViewport.addEventListener('resize', kb);
+      visualViewport.addEventListener('scroll', kb);
+    }
+    pin.addEventListener('click', () => {
+      if (!target || !target.isConnected) return;
+      target.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      try { target.focus({ preventScroll: true }); } catch (e) { }
+    });
+  }
+  // ((1.16.3, T1, the review of 11-25 07:40) a long title of a panel on two lines in a bar as high as it needs, smaller letters
+  // (down to 13 px) when two lines are not enough, and only then "…": "Einheiten und Währungen umrechnen" at 320 px with large
+  // text was cut at the top of a bar 52 px high)
+  function fitTitle(p) {
+    const t = p && p.bar && p.bar.querySelector('.ptitle');
+    if (!t || !t.isConnected || !t.clientWidth) return;
+    t.style.fontSize = '';
+    let fs = parseFloat(getComputedStyle(t).fontSize) || 17;
+    while (t.scrollHeight > t.clientHeight + 1 && fs > 13) { fs -= 1; t.style.fontSize = fs + 'px'; }
+  }
+  window.addEventListener('resize', () => { for (const p of panelStack) fitTitle(p); });
+  function closePanel() {
+    const top = panelStack[panelStack.length - 1];
+    if (top && top.beforeClose && top.beforeClose()) return true; // ((1.16.3, W3) "View whole" being edited: the editing stops first)
+    const p = panelStack.pop();
+    if (!p) return false;
+    const a = document.activeElement;
+    if (a && a.blur) a.blur();
+    p.node.classList.remove('open');
+    if (p.onClose) p.onClose();
+    if (!panelStack.length) setTimeout(focusExpr, 220);
+    return true;
+  }
+

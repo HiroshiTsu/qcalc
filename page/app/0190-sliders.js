@@ -1,0 +1,1261 @@
+  // ------------------------------------------------------------------ sliders (1.15.0)
+  // A letter in the formulas of a graph that is not one of its variables gets a slider below the graph: a to z and A to Z
+  // but e and i (Euler's number, the imaginary unit), t, x and y (the variables; z too in 3D), E and I, X and Y, a letter
+  // with a value of its own (a user variable, which keeps its value), and a letter used as a function, as f in f(x).
+  // At most 6. Its value is put in the place of the letter in this graph only: in the calculator a, c and g stay the
+  // are, the speed of light and the gram. Each slider goes from −5 to 5 in steps of 0.1 at first, starting at 1 (⋯ to
+  // change them); its value can be typed (tap it), and ▶ moves it to and fro. Free in the 2D graph; in the 3D graph a
+  // QCalc Pro feature (PRO_GATES.sliders3d), as is the moving picture (GIF) of a slider (share_pro). A letter is one
+  // name: "a x" or "a*x", not "ax" (one name of two letters).
+  const SL_KEY2D = 'qalc.plot.sliders', SL_KEY3D = 'qalc.plot3d.sliders', SL_MAX = 6;
+  const SL_NOT = new Set(['e', 'i', 't', 'x', 'y', 'E', 'I', 'X', 'Y']);
+  const SL_TOKEN = /(?:(?![θπ])[\p{L}_])(?:(?![θπ])[\p{L}\p{N}_])*/gu; // (θ and π end a name: kθ is k times θ)
+  const slIsLetter = (w) => w.length === 1 && /^[a-zA-Z]$/.test(w) && !SL_NOT.has(w);
+  // the letters of formulas (in their order), for sliders
+  function sliderLetters(texts, three) {
+    const out = [];
+    for (const t of texts) {
+      const s = String(t || '');
+      for (const m of s.matchAll(SL_TOKEN)) {
+        const w = m[0];
+        if (!slIsLetter(w) || (three && w === 'z') || definedVars.has(w) || out.includes(w)) continue;
+        if (/^\s*\(/.test(s.slice(m.index + 1))) continue; // (f(x): a function)
+        out.push(w);
+      }
+    }
+    return out.slice(0, SL_MAX);
+  }
+  // a formula with the values of the letters put in (vals: letter → the number for the engine)
+  function withSliders(s, vals) {
+    if (!vals) return s;
+    return String(s).replace(SL_TOKEN, (w, off, all) => (w.length === 1 && Object.prototype.hasOwnProperty.call(vals, w) && !/^\s*\(/.test(all.slice(off + 1)) ? '(' + vals[w] + ')' : w));
+  }
+  // the settings of the sliders: in memory while they move, kept in the store when they stop (key → letter → {min, max, step, v})
+  const SL_DEF = { min: -5, max: 5, step: 0.1, v: 1 };
+  const SLV = {};
+  function sliderOf(key, l) {
+    if (!SLV[key]) { const all = store.get(key, null); SLV[key] = all && typeof all === 'object' ? all : {}; }
+    const o = Object.assign({}, SL_DEF, SLV[key][l] || {});
+    for (const k of ['min', 'max', 'step', 'v']) if (typeof o[k] !== 'number' || !isFinite(o[k])) o[k] = SL_DEF[k];
+    if (!(o.max > o.min)) { o.min = SL_DEF.min; o.max = SL_DEF.max; }
+    if (!(o.step > 0) || (o.max - o.min) / o.step > 1e5) o.step = SL_DEF.step;
+    o.v = Math.min(o.max, Math.max(o.min, o.v));
+    return o;
+  }
+  function sliderSet(key, l, o, keep) {
+    if (!SLV[key]) sliderOf(key, l);
+    SLV[key][l] = { min: o.min, max: o.max, step: o.step, v: o.v };
+    if (keep) store.set(key, SLV[key]);
+  }
+  // a value with the digits of the step (no more), as plain digits
+  function sliderNum(v, step) {
+    const d = Math.max(0, Math.min(12, Math.ceil(-Math.log10(step) - 1e-9)));
+    const r = Number(v.toFixed(d));
+    return Object.is(r, -0) ? '0' : r.toFixed(d).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+  }
+  function sliderValues(key, letters) {
+    const vals = {};
+    for (const l of letters) { const o = sliderOf(key, l); vals[l] = engineNum(sliderNum(o.v, o.step)); }
+    return vals;
+  }
+  const sliderShown = (o) => decSign(sliderNum(o.v, o.step)).replace(/^-/, '−');
+  // The box of sliders under a graph. cfg: key (the store), redraw(final) → a promise of the drawing (final: when a slider
+  // stops, everything is worked out again, the tools too), locked() (3D without Pro: a line instead of the sliders), gif(l)
+  function sliderBox(cfg) {
+    const box = el('div', { class: 'sliders', role: 'group', 'aria-label': tr('Sliders', 'スライダー'), hidden: true });
+    const S = { box, letters: [], rows: {}, anim: null, lockedNow: null };
+    const cur = (l) => sliderOf(cfg.key, l);
+    const show = (l) => {
+      const R = S.rows[l]; if (!R) return;
+      const o = cur(l);
+      R.rng.min = String(o.min); R.rng.max = String(o.max); R.rng.step = cfg.anyStep ? 'any' : String(o.step);
+      if (Number(R.rng.value) !== o.v) R.rng.value = String(o.v);
+      R.val.textContent = sliderShown(o);
+      R.val.setAttribute('aria-label', trf('{0} = {1} (tap to type a value)', '{0} = {1}（タップで値を入力）', l, sliderShown(o)));
+      R.rng.setAttribute('aria-valuetext', l + ' = ' + sliderShown(o));
+    };
+    const setV = (l, v, final, snap) => {
+      const o = cur(l);
+      if (snap) v = o.min + Math.round((v - o.min) / o.step) * o.step;
+      o.v = Math.min(o.max, Math.max(o.min, v));
+      sliderSet(cfg.key, l, o, final);
+      show(l);
+      return cfg.redraw(final);
+    };
+    const playShown = () => {
+      for (const l of S.letters) {
+        const R = S.rows[l]; if (!R) continue;
+        const on = !!(S.anim && S.anim.l === l);
+        R.play.textContent = on ? '■' : '▶';
+        R.play.setAttribute('aria-pressed', String(on));
+        R.play.setAttribute('aria-label', on ? trf('Stop {0}', '{0} を止める', l) : trf('Move {0} to and fro', '{0} を動かす', l));
+      }
+    };
+    S.stop = (noDraw) => {
+      if (!S.anim) return;
+      const l = S.anim.l;
+      S.anim = null;
+      playShown();
+      sliderSet(cfg.key, l, cur(l), true);
+      if (!noDraw) cfg.redraw(true);
+    };
+    const play = async (l) => {
+      if (S.anim && S.anim.l === l) { S.stop(); return; }
+      S.stop(true);
+      const a = S.anim = { l, dir: 1 };
+      playShown();
+      while (S.anim === a) {
+        if (!box.isConnected || !box.closest('.panel.open') || box.offsetParent === null || document.hidden) { S.stop(true); break; }
+        const o = cur(l), span = o.max - o.min;
+        let v = o.v + a.dir * span / 60;
+        if (v >= o.max - span * 1e-9) { v = o.max; a.dir = -1; } else if (v <= o.min + span * 1e-9) { v = o.min; a.dir = 1; }
+        const t0 = Date.now();
+        await setV(l, v, false, false);
+        await new Promise((r) => setTimeout(r, Math.max(16, 60 - (Date.now() - t0))));
+      }
+    };
+    const typeValue = async (l) => {
+      const o = cur(l);
+      const v = await promptSheet(trf('Value of {0}', '{0} の値', l), decSign(sliderNum(o.v, o.step)), '', tr('OK', 'OK'));
+      if (v === null || !String(v).trim()) return;
+      const n = await numValue(normalizeExpr(String(v)));
+      if (!isFinite(n)) { toast(tr('Enter a number', '数を入れてください'), 1800); return; }
+      S.stop(true);
+      // (a value outside the range widens it)
+      if (n < o.min) o.min = n; if (n > o.max) o.max = n;
+      sliderSet(cfg.key, l, o, false);
+      setV(l, n, true, false);
+    };
+    const settings = async (l) => {
+      if (sheetResolve) closeSheet(null);
+      const o = cur(l);
+      const sh = $('#sheet');
+      sh.textContent = '';
+      const field = (label, v) => { const i = el('input', { type: 'text', class: 'sheet-input', value: decSign(String(v)), inputmode: 'text', autocapitalize: 'off', 'aria-label': label }); return [i, el('label', { class: 'sl-field' }, el('span', { text: label }), i)]; };
+      const [a, fa] = field(tr('From', '最小'), o.min), [b, fb] = field(tr('To', '最大'), o.max), [st, fs] = field(tr('Step', '刻み'), o.step);
+      const gifLocked = PRO_GATES.share_pro === 'pro' && !hasPro();
+      sh.append(el('div', { class: 'stitle', text: trf('Slider of {0}', '{0} のスライダー', l) }), el('div', { class: 'sl-fields' }, fa, fb, fs),
+        el('button', { class: 'accent', text: tr('OK', 'OK'), onclick: () => closeSheet('ok') }),
+        cfg.gif ? el('button', { text: tr('Moving picture (GIF)', '動く画像（GIF）') + (gifLocked ? '  ⭐ Pro' : ''), onclick: () => closeSheet('gif') }) : '',
+        el('button', { text: tr('Back to −5 to 5, step 0.1', '−5〜5・刻み 0.1 に戻す'), onclick: () => closeSheet('reset') }),
+        el('button', { text: tr('Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
+      const k = await new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
+      if (k === 'gif') { if (proGate('share_pro')) { S.stop(true); cfg.gif(l); } return; }
+      if (k === 'reset') { S.stop(true); Object.assign(o, { min: SL_DEF.min, max: SL_DEF.max, step: SL_DEF.step }); o.v = Math.min(o.max, Math.max(o.min, o.v)); sliderSet(cfg.key, l, o, true); show(l); cfg.redraw(true); return; }
+      if (k !== 'ok') return;
+      const [n0, n1, ns] = await Promise.all([a, b, st].map((i) => numValue(normalizeExpr(i.value || ''))));
+      if (!isFinite(n0) || !isFinite(n1) || !(n1 > n0)) { toast(tr('The end must be larger than the start', '最大は最小より大きくしてください'), 2200); return; }
+      if (!(ns > 0) || (n1 - n0) / ns > 1e5) { toast(tr('Check the step (more than 0, at most 100 000 steps)', '刻みを確認してください（0 より大きく、10 万段まで）'), 2600); return; }
+      S.stop(true);
+      Object.assign(o, { min: n0, max: n1, step: ns });
+      o.v = Math.min(o.max, Math.max(o.min, o.v));
+      sliderSet(cfg.key, l, o, true);
+      show(l);
+      cfg.redraw(true);
+    };
+    const row = (l) => {
+      const o = cur(l);
+      const rng = el('input', { type: 'range', class: 'sl-range', min: String(o.min), max: String(o.max), step: String(o.step), 'aria-label': trf('Value of {0}', '{0} の値', l) });
+      rng.value = String(o.v);
+      const val = tapButton({ class: 'sl-val' }, () => typeValue(l));
+      const pl = tapButton({ class: 'sl-play', text: '▶' }, () => play(l));
+      const more = tapButton({ class: 'sl-more', text: '⋯', 'aria-label': trf('Slider of {0}: range and step', '{0} のスライダー：範囲と刻み', l) }, () => settings(l));
+      rng.addEventListener('input', () => { if (S.anim) S.stop(true); setV(l, Number(rng.value), false, true); });
+      rng.addEventListener('change', () => setV(l, Number(rng.value), true, true));
+      S.rows[l] = { rng, val, play: pl };
+      return el('div', { class: 'sl-row' }, el('span', { class: 'sl-name', text: l, 'aria-hidden': 'true' }), rng, val, pl, more);
+    };
+    // the rows for these letters (the same letters: the rows stay, with their values)
+    S.set = (letters) => {
+      const locked = !!(cfg.locked && cfg.locked());
+      if (letters.join() === S.letters.join() && locked === S.lockedNow) { for (const l of letters) show(l); return; }
+      S.stop(true);
+      S.letters = letters.slice(); S.rows = {}; S.lockedNow = locked;
+      box.textContent = '';
+      box.hidden = !letters.length;
+      if (!letters.length) return;
+      if (locked) {
+        box.append(el('div', { class: 'sl-lock' }, el('span', { text: letters.map((l) => l + ' = ' + sliderShown(cur(l))).join(tr(', ', '、')) }),
+          el('span', { text: tr('Sliders in 3D are a QCalc Pro feature', '3D のスライダーは QCalc Pro の機能です') }),
+          tapButton({ class: 'btn sl-pro', text: tr('About QCalc Pro', 'QCalc Pro について') }, () => proGate('sliders3d'))));
+        return;
+      }
+      for (const l of letters) { box.append(row(l)); show(l); }
+      playShown();
+    };
+    S.refresh = () => { const l = S.letters; S.letters = []; S.set(l); };
+    return S;
+  }
+  // 2D: one drawing at a time; values moved while one is drawn are drawn after it (the newest)
+  function sliderRedraw2d(final) {
+    P.slFinal = P.slFinal || final;
+    if (P.slJob) { P.slAgain = true; return P.slJob; }
+    P.slJob = (async () => {
+      try {
+        do {
+          P.slAgain = false;
+          const fin = P.slFinal; P.slFinal = false;
+          P.mark = null; if (P.tip) P.tip.style.display = 'none';
+          setItems(P.itemsText !== undefined ? P.itemsText : P.ta.value);
+          P.slDraws = (P.slDraws || 0) + 1;
+          // (what is shown: the view stays while a slider moves; when it stops, the graph fits the view to itself again
+          // unless the view was moved or zoomed by hand)
+          const v = P.view;
+          if (fin && !P.viewByUser) await compute(...P.xr(), false, false);
+          else if (v && P.exprs.length) { const pad = (v.x1 - v.x0) * 0.5; await compute(engineNum(v.x0 - pad), engineNum(v.x1 + pad), true, !fin); }
+          else await compute(...P.xr(), !!v, !fin);
+        } while (P.slAgain);
+      } finally { P.slJob = null; }
+    })();
+    return P.slJob;
+  }
+  // The moving picture (GIF) of a slider (QCalc Pro): its value from the start to the end of its range and back, drawn
+  // frame by frame with the value under the graph; at most GIF_W pixels wide and 2 MB.
+  async function sliderGif(l, cfg) {
+    if (cfg.busy()) return;
+    cfg.busy(true);
+    toast(tr('Making the moving picture…', '動く画像を作っています…'), 3000);
+    const key = cfg.key, o0 = sliderOf(key, l), keep = o0.v;
+    const N = 20, frames = [];
+    try {
+      for (let f = 0; f <= N; f++) {
+        const o = sliderOf(key, l);
+        o.v = o.min + (o.max - o.min) * f / N;
+        sliderSet(key, l, o, false);
+        await cfg.redraw(false);
+        await new Promise((r) => requestAnimationFrame(() => r()));
+        frames.push(cfg.capture(l + ' = ' + sliderShown(o)));
+      }
+      const all = frames.concat(frames.slice(1, -1).reverse());
+      const c0 = all[0];
+      let out = null;
+      for (let w = Math.min(GIF_W, c0.width); w >= 160 && !out; w = Math.round(w * 0.75)) {
+        const h = Math.round(c0.height * w / c0.width), small = el('canvas'); small.width = w; small.height = h;
+        const g = small.getContext('2d'), data = [];
+        for (const q of all) { g.drawImage(q, 0, 0, w, h); data.push(g.getImageData(0, 0, w, h).data); }
+        const bytes = gifEncode(data, w, h, 8);
+        if (bytes.length <= GIF_MAX) {
+          let bin = '';
+          for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+          out = 'data:image/gif;base64,' + btoa(bin);
+          cfg.canvas().dataset.gif = JSON.stringify({ w, h, frames: data.length, bytes: bytes.length, letter: l });
+        }
+      }
+      if (out) shareData(out, 'image/gif', cfg.words() + ' — QCalc');
+      else toast(tr('The moving picture would be too large', '動く画像が大きくなりすぎます'), 2500);
+    } finally {
+      const o = sliderOf(key, l); o.v = keep; sliderSet(key, l, o, true);
+      cfg.busy(false);
+      cfg.box().set(cfg.box().letters);
+      cfg.redraw(true);
+    }
+  }
+  // a frame of the 2D graph: the canvas with a band under it for the value of the slider
+  function frameWithBand(canvas, text) {
+    const W = canvas.width, H = canvas.height, s = W / (canvas.clientWidth || W), band = Math.round(28 * s);
+    const c = el('canvas'); c.width = W; c.height = H + band;
+    const g = c.getContext('2d'), cs = getComputedStyle(document.documentElement);
+    g.fillStyle = cs.getPropertyValue('--plot-bg').trim() || '#fff'; g.fillRect(0, 0, W, H + band);
+    g.drawImage(canvas, 0, 0);
+    g.fillStyle = cs.getPropertyValue('--surface').trim() || '#f4f6fa'; g.fillRect(0, H, W, band);
+    g.fillStyle = cs.getPropertyValue('--text').trim() || '#111'; g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.font = '600 ' + Math.round(14 * s) + 'px system-ui, sans-serif';
+    g.fillText(text, 10 * s, H + band / 2);
+    return c;
+  }
+  // the length (and the area: polar, or a parametric line that closes) of a parametric or polar line, by the engine:
+  // polar area ½∫r² dθ, length ∫√(r² + r′²) dθ; parametric length ∫√(x′² + y′²) dt, area |½∫(x y′ − y x′) dt|
+  const closedCurve = (C) => {
+    const pts = []; for (let i = 0; i < (C.xs || []).length; i++) if (C.xs[i] !== null) pts.push([C.xs[i], C.ys[i]]);
+    if (pts.length < 3) return false;
+    const b = curvesBoxOf(C), size = Math.max(b.x1 - b.x0, b.y1 - b.y0) || 1;
+    return Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < size * 1e-3;
+  };
+  // whether a sampled line crosses or touches itself (then the formula of the area, ½∮(x dy − y dx), adds the loops
+  // with their directions, 0 for a figure eight, and counts twice what is gone round twice: no area is given)
+  // ((1.18.1) crossOnly: two pieces that cross, not a point come back to, as the cusp of the cardioid: for the solid of a
+  // line, whose region stays clear there)
+  // ((1.18.3) the points where a line crosses itself (two segments crossing, as crossesItself finds them): [{ x, y }], or null for
+  // more than 64 (a line that crosses itself all over)
+  function selfCrossings(C) {
+    const pts = []; for (let i = 0; i < (C.xs || []).length; i++) if (C.xs[i] !== null) pts.push([C.xs[i], C.ys[i]]);
+    const n = pts.length, out = [];
+    if (n < 4) return out;
+    const b = curvesBoxOf(C), size = Math.max(b.x1 - b.x0, b.y1 - b.y0) || 1, eps = size * 1e-7;
+    const G = 64, cell = size / G * 1.0001, segs = new Map();
+    const orient = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    const seen = new Set();
+    for (let i = 0; i < n - 1; i++) {
+      const p = pts[i], q = pts[i + 1];
+      const i0 = Math.floor((Math.min(p[0], q[0]) - b.x0) / cell), i1 = Math.floor((Math.max(p[0], q[0]) - b.x0) / cell);
+      const j0 = Math.floor((Math.min(p[1], q[1]) - b.y0) / cell), j1 = Math.floor((Math.max(p[1], q[1]) - b.y0) / cell);
+      if ((i1 - i0 + 1) * (j1 - j0 + 1) > 400) continue;
+      for (let a = i0; a <= i1; a++) for (let c = j0; c <= j1; c++) {
+        const k = a + ',' + c;
+        const l = segs.get(k) || []; segs.set(k, l);
+        for (const j of l) {
+          if (i - j < 2 || (j === 0 && i === n - 2) || seen.has(j + ':' + i)) continue;
+          const r = pts[j], s2 = pts[j + 1];
+          const d1 = orient(r, s2, p), d2 = orient(r, s2, q), d3 = orient(p, q, r), d4 = orient(p, q, s2);
+          if (((d1 > eps * size && d2 < -eps * size) || (d1 < -eps * size && d2 > eps * size)) && ((d3 > eps * size && d4 < -eps * size) || (d3 < -eps * size && d4 > eps * size))) {
+            seen.add(j + ':' + i);
+            const f = d1 / (d1 - d2);
+            out.push({ x: p[0] + f * (q[0] - p[0]), y: p[1] + f * (q[1] - p[1]) });
+            if (out.length > 64) return null;
+          }
+        }
+        l.push(i);
+      }
+    }
+    // (one crossing found in two cells of the grid, or by two pairs of segments around one point: once)
+    const one = [];
+    for (const p of out) if (!one.some((o) => Math.hypot(o.x - p.x, o.y - p.y) <= size * 1e-3)) one.push(p);
+    return one;
+  }
+  function crossesItself(C, crossOnly) {
+    const pts = []; for (let i = 0; i < (C.xs || []).length; i++) if (C.xs[i] !== null) pts.push([C.xs[i], C.ys[i]]);
+    const n = pts.length;
+    if (n < 4) return false;
+    const b = curvesBoxOf(C), size = Math.max(b.x1 - b.x0, b.y1 - b.y0) || 1, eps = size * 1e-7;
+    const G = 64, cell = size / G * 1.0001;
+    const key = (x, y) => Math.floor((x - b.x0) / cell) + ',' + Math.floor((y - b.y0) / cell);
+    const grid = new Map();
+    const last = Math.hypot(pts[0][0] - pts[n - 1][0], pts[0][1] - pts[n - 1][1]) < size * 1e-3 ? n - 1 : n; // (the end on the start: once)
+    // a point come back to (away from its neighbours)
+    for (let i = 0; i < last && !crossOnly; i++) {
+      const k = key(pts[i][0], pts[i][1]);
+      const l = grid.get(k) || []; grid.set(k, l);
+      for (const j of l) if (i - j > 2 && !(j === 0 && last - i <= 2) && Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]) < size * 1e-4) return true;
+      l.push(i);
+    }
+    // two segments that cross
+    const segs = new Map();
+    const orient = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    for (let i = 0; i < n - 1; i++) {
+      const p = pts[i], q = pts[i + 1];
+      const i0 = Math.floor((Math.min(p[0], q[0]) - b.x0) / cell), i1 = Math.floor((Math.max(p[0], q[0]) - b.x0) / cell);
+      const j0 = Math.floor((Math.min(p[1], q[1]) - b.y0) / cell), j1 = Math.floor((Math.max(p[1], q[1]) - b.y0) / cell);
+      if ((i1 - i0 + 1) * (j1 - j0 + 1) > 400) continue; // (a jump across the picture)
+      for (let a = i0; a <= i1; a++) for (let c = j0; c <= j1; c++) {
+        const k = a + ',' + c;
+        const l = segs.get(k) || []; segs.set(k, l);
+        for (const j of l) {
+          if (i - j < 2 || (j === 0 && i === n - 2)) continue;
+          const r = pts[j], s2 = pts[j + 1];
+          const d1 = orient(r, s2, p), d2 = orient(r, s2, q), d3 = orient(p, q, r), d4 = orient(p, q, s2);
+          if (((d1 > eps * size && d2 < -eps * size) || (d1 < -eps * size && d2 > eps * size)) && ((d3 > eps * size && d4 < -eps * size) || (d3 < -eps * size && d4 > eps * size))) return true;
+        }
+        l.push(i);
+      }
+    }
+    return false;
+  }
+  // (1.18.2) the share of the length of a line that lies on another part of it (within 2/10 000 of its size, away from it along the
+  // line by more than 1/100 of its size, so that the two sides of a cusp, as that of the cardioid, do not count): about 1 for a
+  // line drawn twice over, 0 for one that does not go over itself
+  function overlapShare(C) {
+    const pts = [];
+    for (let i = 0; i < (C.xs || []).length; i++) if (C.xs[i] !== null && isFinite(C.xs[i]) && isFinite(C.ys[i])) pts.push([C.xs[i], C.ys[i]]);
+    const n = pts.length;
+    if (n < 4) return 0;
+    const b = curvesBoxOf(C), size = Math.max(b.x1 - b.x0, b.y1 - b.y0) || 1, tol = size * 2e-4, apart = size * 0.01;
+    const L = [0];
+    for (let i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const total = L[n - 1];
+    if (!(total > 0)) return 0;
+    const closed = Math.hypot(pts[0][0] - pts[n - 1][0], pts[0][1] - pts[n - 1][1]) < size * 1e-3;
+    const along = (i, k) => { const d = Math.abs(L[i] - L[k]); return closed ? Math.min(d, total - d) : d; };
+    const G = 64, cell = size / G * 1.0001, grid = new Map(), gx = (x) => Math.floor((x - b.x0) / cell), gy = (y) => Math.floor((y - b.y0) / cell);
+    for (let j = 0; j < n - 1; j++) {
+      const p = pts[j], q = pts[j + 1], i0 = gx(Math.min(p[0], q[0])), i1 = gx(Math.max(p[0], q[0])), j0 = gy(Math.min(p[1], q[1])), j1 = gy(Math.max(p[1], q[1]));
+      if ((i1 - i0 + 1) * (j1 - j0 + 1) > 400) continue; // (a jump across the picture)
+      for (let a = i0; a <= i1; a++) for (let c = j0; c <= j1; c++) { const k = a + ',' + c; const l = grid.get(k); if (l) l.push(j); else grid.set(k, [j]); }
+    }
+    const on = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      const [px, py] = pts[i], cx = gx(px), cy = gy(py);
+      let hit = false;
+      for (let a = cx - 1; a <= cx + 1 && !hit; a++) for (let c = cy - 1; c <= cy + 1 && !hit; c++) {
+        for (const j of grid.get(a + ',' + c) || []) {
+          if (along(i, j) <= apart || along(i, j + 1) <= apart) continue;
+          const [ax, ay] = pts[j], [bx, by] = pts[j + 1], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+          const f = l2 > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0;
+          if (Math.hypot(px - ax - f * dx, py - ay - f * dy) <= tol) { hit = true; break; }
+        }
+      }
+      on[i] = hit ? 1 : 0;
+    }
+    let lap = 0;
+    for (let i = 0; i + 1 < n; i++) if (on[i] && on[i + 1]) lap += L[i + 1] - L[i];
+    return lap / total;
+  }
+  function curvesBoxOf(C) { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (let i = 0; i < C.xs.length; i++) { if (C.xs[i] === null) continue; x0 = Math.min(x0, C.xs[i]); x1 = Math.max(x1, C.xs[i]); y0 = Math.min(y0, C.ys[i]); y1 = Math.max(y1, C.ys[i]); } return { x0, x1, y0, y1 }; }
+  async function curveValue(C, what, out) {
+    const [a, b] = tRange(C.kind).map((s) => normalizeExpr(String(s)));
+    // (t is a unit, tonne, for the engine's calculations: x here; also after a number, as in sin(2t), not inside a name)
+    const sub = (e) => String(e).replace(/(?<![\p{L}_][\p{L}\p{N}_]*)t(?![\p{L}\p{N}_])/gu, 'x');
+    let expr;
+    if (C.kind === 'polar') { const R = sub(C.r); expr = what === 'area' ? `integrate((${R})^2 / 2, ${a}, ${b})` : `integrate(sqrt((${R})^2 + (diff(${R}, x))^2), ${a}, ${b})`; }
+    else { const X = sub(C.x), Y = sub(C.y); expr = what === 'area' ? `abs(integrate(((${X}) × diff(${Y}, x) − (${Y}) × diff(${X}, x)) / 2, ${a}, ${b}))` : `integrate(sqrt(diff(${X}, x)^2 + diff(${Y}, x)^2), ${a}, ${b})`; }
+    if (what === 'area' && C.kind === 'param' && crossesItself(C)) { out.textContent = tr('Area: the line crosses itself, so no area is given', '面積：線が自分と交わるので出しません'); return; }
+    out.textContent = tr('Calculating…', '計算中…');
+    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { angle: 'rad', grouping: false }, what === 'len' ? { approx: 'approx', precision: 12 } : {}), timeout: 5000 });
+    const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
+    const name = what === 'area' ? tr('Area', '面積') : tr('Length', '長さ');
+    out.textContent = !r.ok || r.timeout || err || !r.result || /integrate|diff/.test(r.result) ? name + tr(': could not be calculated', '：計算できませんでした') : shortValue(name, resultText(r), r.approx);
+  }
+  function curveToolsChanged() {
+    const box = P.curveTools;
+    if (!box) return;
+    box.textContent = '';
+    if (P.toolsNote) {
+      P.toolsNote.hidden = !(P.curves && P.curves.length);
+      P.toolsNote.textContent = (P.curves || []).some((c) => c.kind !== 'implicit')
+        ? tr('The tools below are for lines y = f(x): parametric and polar lines have their length and area above', '下の道具は y = f(x) の線に使えます（媒介変数・極座標・陰関数の線には使えません。媒介変数と極座標の長さと面積は上のボタンで出せます）')
+        : tr('The tools below are for lines y = f(x), not for parametric, polar or implicit lines', '下の道具は y = f(x) の線に使えます（媒介変数・極座標・陰関数の線には使えません）');
+    }
+    for (const C of (P.curves || []).filter((c) => c.kind !== 'implicit')) {
+      if (!(C.xs || []).some((x) => x !== null)) continue;
+      const row = el('div', { class: 'ct-row' }, el('span', { class: 'ct-name', style: '--c:' + C.color, text: clip(toDisplay(C.text), 30) }));
+      const outs = el('div', { class: 'ct-outs', 'aria-live': 'polite' });
+      const add = (label, what, aria) => {
+        const out = el('div', { class: 'ct-out' });
+        row.append(tapButton({ class: 'btn ct-btn', text: label, 'aria-label': aria }, () => { if (!out.parentNode) outs.append(out); curveValue(C, what, out); }));
+      };
+      add(tr('Length', '長さ'), 'len', trf('Length of {0}', '{0}の長さ', toDisplay(C.text)));
+      if (C.kind === 'polar' || closedCurve(C)) add(tr('Area', '面積'), 'area', trf('Area inside {0}', '{0}が囲む面積', toDisplay(C.text)));
+      box.append(row, outs);
+    }
+  }
+  async function computeCurves(min, max, quick) {
+    const C = P.curves || [];
+    for (const c of C) { c.error = ''; if (c.kind === 'param' || c.kind === 'polar') await sampleCurve(c); }
+    const imp = C.filter((c) => c.kind === 'implicit');
+    if (imp.length) {
+      const win = P.view ? implicitWindow() : implicitWindow(await numValue(min), await numValue(max));
+      await computeImplicit(imp, win, quick);
+    }
+  }
+  // the box of the parametric and polar lines, and the windows of the implicit ones
+  function curvesBox() {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const C of P.curves || []) {
+      if (C.kind === 'implicit') { if (C.win) { x0 = Math.min(x0, C.win.x0); x1 = Math.max(x1, C.win.x1); y0 = Math.min(y0, C.win.y0); y1 = Math.max(y1, C.win.y1); } continue; }
+      for (let i = 0; i < (C.xs || []).length; i++) { const x = C.xs[i], y = C.ys[i]; if (x === null) continue; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    return isFinite(x0) && isFinite(y0) ? { x0, x1, y0, y1 } : null;
+  }
+  function drawCurves(g, sx, sy) {
+    for (const C of P.curves || []) {
+      g.strokeStyle = C.color; g.lineWidth = 2.2; g.lineJoin = 'round'; g.lineCap = 'round';
+      g.beginPath();
+      if (C.kind === 'implicit') {
+        const s = C.segs || [];
+        for (let q = 0; q < s.length; q += 4) { g.moveTo(sx(s[q]), sy(s[q + 1])); g.lineTo(sx(s[q + 2]), sy(s[q + 3])); }
+      } else {
+        let pen = false;
+        for (let i = 0; i < (C.xs || []).length; i++) {
+          if (C.xs[i] === null) { pen = false; continue; }
+          const px = sx(C.xs[i]), py = sy(C.ys[i]);
+          if (pen) g.lineTo(px, py); else g.moveTo(px, py);
+          pen = true;
+        }
+      }
+      g.stroke();
+    }
+  }
+  // the point of a line nearest to a tap (in parts of the view): { dist, x, y, color, expr, t? }
+  function nearestCurvePoint(d) {
+    let best = null;
+    const v = P.view, w = v.x1 - v.x0, h = v.y1 - v.y0;
+    const consider = (x, y, C, t) => { const dx = (x - d.x) / w, dy = (y - d.y) / h, dist = dx * dx + dy * dy; if (!best || dist < best.dist) best = { dist, x, y, color: C.color, expr: C.text, t, kind: C.kind }; };
+    for (const C of P.curves || []) {
+      if (C.kind === 'implicit') { const s = C.segs || []; for (let q = 0; q < s.length; q += 4) consider((s[q] + s[q + 2]) / 2, (s[q + 1] + s[q + 3]) / 2, C); }
+      else for (let i = 0; i < (C.xs || []).length; i++) if (C.xs[i] !== null) consider(C.xs[i], C.ys[i], C, C.ts[i]);
+    }
+    return best;
+  }
+  function openPlot() {
+    // (D6: a solid of "Shapes" in the 3D graph ends when the graph is opened for something else)
+    if (Q3.model && !Q3.opening3d) endModel3d(false);
+    const p = panel('plot', tr('Graph', 'グラフ'), (p) => {
+      // (D6: and when the graph is closed: "← Back to the shape" and Back)
+      // (feature/ratings: and the 3D view is left, which ends the free trial)
+      p.onClose = () => { if (Q3.model) endModel3d(false); if (mode3d) { mode3d = false; left3d(); } };
+      // 2D (y = f(x)) and 3D (z = f(x, y)); the last one used is shown
+      const b2 = el('button', { text: tr('2D  y = f(x)', '2D　y = f(x)') }), b3 = el('button', { text: tr('3D  z = f(x, y)', '3D　z = f(x, y)') });
+      const f2 = el('div', { class: 'plot-mode' }), f3 = build3d();
+      let started2d = false, mode3d = false;
+      // "?" of the graph: the section of what is open (the solid, the area, "Volume and surface")
+      p.help = () => {
+        // ((2.0.0, group 6) a model of the CAD tool: the section of its 3D view, given by the link (cad.js: open3d))
+        if (!f3.hidden) return Q3.model ? ((Q3.link && Q3.link.help) || 'shapes-3d') : f3.querySelector('.vol-toggle.on') ? 'volume-3d' : 'graph-3d';
+        const U = P.areaUI;
+        if (U && U.rev && !U.rev.box.hidden) return 'solid';
+        if (U && U.areaOpen) return 'area-length';
+        return 'graph-2d';
+      };
+      const setMode = (m) => {
+        // (feature/ratings: Pro, or the free trial of 3D going on)
+        if (m === '3d' && !can3d()) m = '2d';
+        const left = mode3d && m !== '3d';
+        mode3d = m === '3d';
+        if (mode3d && !Q3.shownAt) Q3.shownAt = Date.now();
+        if (left) left3d();
+        store.set('qalc.plot.mode', m);
+        b2.classList.toggle('on', m === '2d'); b3.classList.toggle('on', m === '3d');
+        b2.setAttribute('aria-pressed', String(m === '2d')); b3.setAttribute('aria-pressed', String(m === '3d'));
+        f2.hidden = m !== '2d'; f3.hidden = m !== '3d';
+        if (m === '3d') { Q3.start(); return; }
+        if (started2d) { draw(); return; }
+        started2d = true;
+        if (store.get('qalc.plot.ok', true)) setTimeout(() => compute(...P.xr()), 260);
+        else msg.textContent = tr('Press "Draw" to draw the graph', '「描画」を押すとグラフを描きます');
+      };
+      b2.addEventListener('click', () => setMode('2d'));
+      b3.dataset.pro = '';
+      b3.addEventListener('click', () => {
+        if (!open3dOk(tr('3D graphs are a QCalc Pro feature', '3D グラフは QCalc Pro の機能です'))) return;
+        setMode('3d');
+      });
+      const ta = el('textarea', { rows: 2, placeholder: tr('Functions (one per line, variable x)', '関数（1行に1つ、変数は x）'), spellcheck: 'false', autocapitalize: 'off' });
+      ta.value = store.get('qalc.plot.exprs', 'sin(x)\nx^2/10');
+      const xmin = el('input', { value: store.get('qalc.plot.min', '-10'), inputmode: 'text', autocapitalize: 'off', 'aria-label': tr('Graph: x from', 'グラフの x の始め') });
+      const xmax = el('input', { value: store.get('qalc.plot.max', '10'), inputmode: 'text', autocapitalize: 'off', 'aria-label': tr('Graph: x to', 'グラフの x の終わり') });
+      // (1.15.0) the kind of the lines (that of the first line, told from its form; a tap on another kind puts its example
+      // in the box, with Undo), and the range row for x, t (parametric) or θ (polar), each kept apart
+      const rangeLbl = el('span', { text: tr('x:', 'x：') });
+      const kindSeg = el('div', { class: 'seg mini plot-kinds', role: 'group', 'aria-label': tr('Kind of line', '線の種類') });
+      const kindBtns = {};
+      const KIND_EX = { fx: 'sin(x)', param: 'x = cos(t), y = sin(2t)', polar: 'r = 1 + cos(θ)', implicit: 'x^2 + y^2 = 4' };
+      const KIND_PH = () => ({ fx: tr('Functions (one per line, variable x)', '関数（1行に1つ、変数は x）'), param: tr('x = …, y = … (variable t)', 'x = …, y = …（変数は t）'), polar: tr('r = … (variable θ or t)', 'r = …（変数は θ か t）'), implicit: tr('An equation in x and y, as x^2 + y^2 = 4', 'x と y の式の等式（例：x^2 + y^2 = 4）') });
+      const rangeOf = (k) => (k === 'param' || k === 'polar' ? k : 'x');
+      let rangeVar = 'x';
+      const syncKind = (force) => {
+        const k = boxKind(ta.value);
+        for (const id of KIND_IDS) { kindBtns[id].classList.toggle('on', id === k); kindBtns[id].setAttribute('aria-pressed', String(id === k)); }
+        const rv = rangeOf(k);
+        if (rv !== rangeVar || force) {
+          if (rv !== rangeVar) {
+            if (rangeVar === 'x') { store.set('qalc.plot.min', xmin.value); store.set('qalc.plot.max', xmax.value); }
+            else { store.set('qalc.plot.' + rangeVar + '.min', xmin.value); store.set('qalc.plot.' + rangeVar + '.max', xmax.value); }
+          }
+          rangeVar = rv;
+          const ab = rv === 'x' ? [store.get('qalc.plot.min', '-10'), store.get('qalc.plot.max', '10')] : tRange(rv);
+          xmin.value = String(ab[0]); xmax.value = String(ab[1]); // (kept as typed, in the number format: BG14)
+        }
+        const v = rv === 'param' ? 't' : rv === 'polar' ? 'θ' : 'x';
+        rangeLbl.textContent = trf('{0}:', '{0}：', v);
+        xmin.setAttribute('aria-label', trf('Graph: {0} from', 'グラフの {0} の始め', v)); xmax.setAttribute('aria-label', trf('Graph: {0} to', 'グラフの {0} の終わり', v));
+        ta.placeholder = KIND_PH()[k];
+      };
+      const chooseKind = (k) => {
+        if (boxKind(ta.value) === k && ta.value.trim()) return;
+        const before = ta.value;
+        ta.value = toDisplay(KIND_EX[k]);
+        syncKind();
+        if (k !== 'fx') { P.equal = true; }
+        go.click();
+        if (before.trim()) toast(tr('An example of this kind is in the box', 'この種類の例を入れました'), 4000, [tr('Undo', '元に戻す'), () => { ta.value = before; syncKind(); go.click(); }]);
+      };
+      for (const k of KIND_IDS) {
+        const b = el('button', { type: 'button', text: kindName(k), 'aria-pressed': 'false' });
+        b.addEventListener('click', () => chooseKind(k));
+        kindBtns[k] = b; kindSeg.append(b);
+      }
+      ta.addEventListener('input', () => syncKind());
+      // the range of x for the functions and the implicit lines (from the row when it is for x)
+      P.xr = () => (rangeVar === 'x' ? [xmin.value, xmax.value] : [store.get('qalc.plot.min', '-10'), store.get('qalc.plot.max', '10')]).map((s) => normalizeExpr(String(s)));
+      P.syncKind = syncKind;
+      const go = el('button', { class: 'btn primary', text: tr('Draw', '描画') });
+      const canvas = el('canvas', { role: 'img', 'aria-label': tr('2D graph', '2D グラフ') });
+      const tip = el('div', { class: 'plot-tip', 'aria-live': 'polite' });
+      const ctl = el('div', { class: 'plot-ctl' },
+        el('button', { text: '+', 'aria-label': tr('Zoom in', '拡大'), onclick: () => zoom(0.5) }),
+        el('button', { text: '−', 'aria-label': tr('Zoom out', '縮小'), onclick: () => zoom(2) }),
+        el('button', { text: '⟲', 'aria-label': tr('Back to the entered range', '入力した範囲に戻す'), onclick: () => {
+          P.view = null; P.mark = null; P.tip.style.display = 'none';
+          compute(...P.xr());
+        } }),
+        // the same length for one unit on both axes (a circle stays round); kept for the next graphs
+        P.eqBtn = el('button', { class: 'eq', text: '1:1', 'aria-label': tr('The same scale on the x and y axes', 'x と y の目盛りの間隔をそろえる'), onclick: () => {
+          P.equal = !P.equal;
+          store.set('qalc.plot.equal', P.equal);
+          // ((1.16.2, B3) and for the functions drawn, when their 1:1 was kept with them: the choice made now)
+          const kf = store.get('qalc.plot.equalFor', null), drawn = (P.items || []).map((q) => q.text).join('\n');
+          // ((1.18.1) and for parametric, polar and implicit lines alone, whose 1:1 is on unless turned off for them: equal2dFor)
+          if ((kf && typeof kf === 'object' && kf.exprs === drawn) || ((P.items || []).length && P.items.every((q) => q.kind !== 'fx'))) store.set('qalc.plot.equalFor', { exprs: drawn, on: P.equal });
+          P.view = null; P.mark = null; P.tip.style.display = 'none';
+          draw();
+        } }),
+        // 1.12.0 (B0): "Make a solid" with one tap: the shaded region turned around the x axis, the
+        // volume at once (in the corner of the graph and below it); (BG20) and the solid in 3D at once (Pro):
+        // revTo3d
+        P.revBtn = el('button', { class: 'rev3d', type: 'button', 'aria-label': tr('Turn into a solid (shown in 3D)', '回して立体にする（3D で表示）'), onclick: () => revTo3d() },
+          el('span', { class: 'rev3d-i', 'aria-hidden': 'true', text: '⟳' }), el('small', { 'aria-hidden': 'true', text: '3D' })),
+        // 1.12.0 (D4): a picture of the graph to the share sheet
+        el('button', { class: 'share-g', text: '↗', 'aria-label': tr('Share a picture of the graph', 'グラフの画像を共有'), onclick: () => shareGraph2d() }));
+      P.equal = P.equal || equal2dFor(ta.value);
+      const wrap = el('div', { class: 'plot-wrap' }, canvas, ctl, tip);
+      // (1.15.0) the sliders of the letters, under the graph
+      P.sl = sliderBox({ key: SL_KEY2D, redraw: sliderRedraw2d,
+        gif: (l) => sliderGif(l, { key: SL_KEY2D, redraw: sliderRedraw2d, busy: (b) => (b === undefined ? !!P.gifBusy : gifRoom(P.gifBusy = b)), capture: (t) => frameWithBand(P.canvas, t), canvas: () => P.canvas, words: () => legendWords(P.legend), box: () => P.sl }) });
+      const legend = el('div', { class: 'legend' });
+      const msg = el('div', { class: 'form-hint' });
+      P.curveTools = el('div', { class: 'curve-tools' });
+      P.toolsNote = el('div', { class: 'form-hint tools-note', hidden: true });
+      f2.append(el('div', { class: 'plot-form' }, kindSeg, ta,
+        el('div', { class: 'plot-range' }, rangeLbl, xmin, el('span', { text: tr(' to ', ' 〜 ').trim() }), xmax, go)),
+      wrap, P.sl.box, P.lessonBox = el('div', { class: 'lesson-box', hidden: true }, el('div', { class: 'lesson-note' }), el('div', { class: 'lesson-info' }), el('div', { class: 'lesson-how' })), legend, msg, P.curveTools, P.toolsNote, el('div', { class: 'tools' }, buildCalc2d(), buildArea2d(), buildMeasure2d()),
+      P.samples = buildSamples(SAMPLES2D, false, drawSample2d),
+      // ((1.18.0, ③) the graphs to learn from with the sliders, after the samples (the owner's choice of 11-30: the samples stay where
+      // they were for those who use them))
+      P.lessons = buildSamples(LESSONS2D, false, drawLesson2d, { text: tr('Learn by moving (tap one, then move its sliders)', '動かして学ぶ（タップして、スライダーを動かします）'), label: tr('Learn by moving', '動かして学ぶ') }),
+      el('div', { class: 'form-hint', text: tr('Drag to move, pinch to zoom, tap to show the coordinates. The functions are the same as on the calculator.', 'ドラッグで移動、2本指で拡大・縮小、タップで座標を表示します。式に使える関数は計算画面と同じです。') }));
+      p.body.append(el('div', { class: 'seg', role: 'group', 'aria-label': tr('Type of graph', 'グラフの種類') }, b2, b3), f2, f3);
+      P.canvas = canvas; P.tip = tip; P.legend = legend; P.msg = msg; P.wrap = wrap;
+      P.ta = ta; P.go = go; P.setMode = setMode; P.xmin = xmin; P.xmax = xmax;
+      go.addEventListener('click', () => {
+        if (P.sl) P.sl.stop(true);
+        store.set('qalc.plot.exprs', ta.value);
+        if (rangeVar === 'x') { store.set('qalc.plot.min', xmin.value); store.set('qalc.plot.max', xmax.value); }
+        else { store.set('qalc.plot.' + rangeVar + '.min', xmin.value); store.set('qalc.plot.' + rangeVar + '.max', xmax.value); }
+        document.activeElement && document.activeElement.blur();
+        // points and marks belong to the graph they were made for (a matrix, a form), not to one drawn by hand
+        if (!P.keep) {
+          P.points = null; P.marks = []; P.pending = null; P.guides = null;
+          // the same scale of a sample (a circle) and the marked sample stay while the same functions
+          // are drawn again with another range; other functions drop them (1.8.3)
+          if (plotItems(ta.value, 6).map((q) => q.text).join('\n') !== (P.items || []).map((q) => q.text).join('\n')) { P.equal = equal2dFor(ta.value); if (P.samples) P.samples.clearChoice(); }
+        }
+        P.keep = false;
+        if (P.lesson && lessonKey(ta.value) !== lessonKey(toDisplay(sampleExprs(P.lesson).join('\n')))) { P.lesson = null; if (P.lessons) P.lessons.clearChoice(); }
+        setItems(ta.value);
+        P.view = null;
+        P.mark = null; P.tip.style.display = 'none'; // the point that was tapped belongs to the graph before
+        compute(...P.xr());
+      });
+      setupPlotGestures(wrap);
+      window.addEventListener('resize', debounce(() => { draw(); draw3d(); }, 120));
+      setItems(ta.value);
+      syncKind(true);
+      // ⋯: the digits of the graph's values (area, length, solids, volume and surface area in 3D)
+      digitsButton(p, 'graph');
+      digitsRefresh.graph = () => {
+        if (P.areaUI && !P.areaUI.box.hidden) computeArea(true);
+        if (Q3.volUI && !Q3.volUI.box.hidden) volumeAndSurface(++Q3.volUI.seq);
+      };
+      setMode(store.get('qalc.plot.mode', '2d') === '3d' ? '3d' : '2d');
+    });
+    return p;
+  }
+  // the graph of one function (a history line: "Draw a graph")
+  // The 2D graph of functions from elsewhere (a history line, a form, a matrix). opts:
+  //   range [min, max]   the range of x
+  //   points [{x, y}]    points to draw (the rows of a matrix)
+  //   marks [{x, label}] points on the first function to mark (x is an expression)
+  //   area {a, b}        the area under the first function from a to b, shaded
+  //   tangentAt a        the tangent of the first function at x = a
+  //   roots true         the crossing points of the first two functions are marked
+  function openPlotWith(exprs, opts) {
+    opts = opts || {};
+    P.lesson = opts.lesson || null; // ((1.18.0, ③) a lesson of "Learn by moving", or none)
+    // another graph than the sample whose card is marked (an example shape, a form): the mark goes (1.8.2)
+    if (!opts.sample && P.samples) P.samples.clearChoice();
+    const list = (Array.isArray(exprs) ? exprs : [exprs]).filter(Boolean).slice(0, 6);
+    // (the fields as typed: in the number format, BG14)
+    store.set('qalc.plot.exprs', toDisplay(list.join('\n')));
+    if (opts.range) { store.set('qalc.plot.min', toDisplay(String(opts.range[0]))); store.set('qalc.plot.max', toDisplay(String(opts.range[1]))); }
+    // (1.15.0) the range of t (parametric) or θ (polar)
+    if (opts.trange) { const k = boxKind(list.join('\n')); if (k === 'param' || k === 'polar') { store.set('qalc.plot.' + k + '.min', toDisplay(String(opts.trange[0]))); store.set('qalc.plot.' + k + '.max', toDisplay(String(opts.trange[1]))); } }
+    store.set('qalc.plot.mode', '2d');
+    P.points = opts.points || null;
+    P.marks = [];
+    P.guides = null;
+    P.equal = !!opts.equal || equal2dFor(toDisplay(list.join('\n'))); // the same scale on both axes (a circle stays round)
+    // ((1.16.2, B3) kept with the functions, as the page may be opened again: Android ends it to free memory)
+    if (opts.equal) store.set('qalc.plot.equalFor', { exprs: equal2dKey(toDisplay(list.join('\n'))), on: true });
+    P.pending = opts;
+    const built = !!panels.plot;
+    if (!built) store.set('qalc.plot.ok', true);
+    openPlot();
+    if (built && P.ta) {
+      P.ta.value = toDisplay(list.join('\n'));
+      if (P.syncKind) P.syncKind(true);
+      P.setMode('2d');
+      P.keep = true;
+      P.go.click();
+    }
+  }
+  // a number from an expression (π/2, √2, 1/3), or NaN
+  // (1.11.0: shown as a decimal whatever the setting "Fractions" is: with "auto" the engine shows the
+  // input 0.5 as "1/2" and 2.5 as "2 + 1/2", which were not read as numbers: the circle of radius 0.5
+  // in the 2D graph was refused with "The size must be a positive number")
+  async function numValue(expr) {
+    const r = await Bridge.send('calc', { expr: String(expr), opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', base: 10, notation: 'auto', max_decimals: -1 }), timeout: 1500 });
+    return r.ok && r.result ? Number(numberPart(r.result)) : NaN;
+  }
+  // the exact text of a result, as an expression (the part before ≈ or "="), or ''
+  async function exactText(expr) {
+    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { grouping: false }), timeout: 3000 });
+    if (!r.ok || !r.result || (r.messages || []).some((m) => m.type === 'error')) return '';
+    return r.result.split(' ≈ ')[0].split(' = ')[0].trim();
+  }
+  // after a graph was drawn: the marks, the area, the tangent asked for by openPlotWith
+  async function applyPending() {
+    const o = P.pending;
+    P.pending = null;
+    if (!o) return;
+    const f = P.series[0];
+    if (o.marks && f) {
+      for (const m of o.marks) {
+        const x = await numValue(m.x);
+        if (isFinite(x)) P.marks.push({ x, y: seriesY(f, x), label: m.label || '' });
+      }
+    }
+    for (const p of o.pts || []) if (isFinite(p.x) && isFinite(p.y)) P.marks.push({ x: p.x, y: p.y, label: p.label || '' });
+    if (o.zeros && f) {
+      for (const z of await findCrossings(f, null)) P.marks.push({ x: z.x, y: 0, label: 'x = ' + (z.text.length < 12 ? z.text : short(z.x)) });
+    }
+    if (o.roots && P.series.length >= 2) {
+      for (const p of await findCrossings(P.series[0], P.series[1])) P.marks.push({ x: p.x, y: seriesY(P.series[0], p.x), label: 'x = ' + short(p.x) });
+    }
+    if (o.tangentAt !== undefined && o.tangentAt !== null && o.tangentAt !== '' && f) {
+      const line = await drawTangent(f, String(o.tangentAt));
+      if (line) { P.ta.value = P.ta.value.trim() + '\n' + toDisplay(line); P.keep = true; P.go.click(); return; }
+    }
+    if (o.area && f && P.areaUI) {
+      const U = P.areaUI;
+      // an example of a solid opens "Make a solid" (alone); the others "Area and length"
+      if (!o.area.rev) { U.areaOpen = true; } else if (U.rev.box.hidden) { U.rev.box.hidden = false; U.rev.toggle.classList.add('on'); U.rev.toggle.setAttribute('aria-expanded', 'true'); }
+      syncAreaBox();
+      areaFunctionsChanged();
+      U.f1.value = '0'; U.f2.value = o.area.between && P.series.length > 1 ? '1' : 'axis';
+      await areaPairChanged();
+      U.a.value = toDisplay(String(o.area.a)); U.b.value = toDisplay(String(o.area.b));
+      await computeArea(); // the result the switch shows (the area or the length/perimeter)
+    }
+    draw();
+  }
+  async function compute(min, max, keepView, quick) {
+    // ((1.18.1, found by the search for buttons that do nothing: a page error) the values of an older drawing that came back after a
+    // newer one had begun (a sample tapped, then another line drawn at once) were taken with the newer functions: their lines had no
+    // expression (undefined), the older picture was drawn over the newer one, and "Make a solid" stopped on them. Only the newest counts
+    const gen = P.drawGen = (P.drawGen || 0) + 1;
+    if (!P.exprs.length && !(P.curves && P.curves.length)) {
+      // only points (the rows of a matrix)
+      if (P.points && P.points.length) {
+        P.series = [];
+        const xs = P.points.map((p) => p.x);
+        const x0 = Math.min(...xs), x1 = Math.max(...xs), m = (x1 - x0) * 0.15 || 1;
+        P.dataX = [x0 - m, x1 + m];
+        P.view = null;
+        P.legend.textContent = '';
+        P.legend.append(el('span', { style: '--c:' + COLORS[0], text: tr('Points: ', '点：') + P.points.length }));
+        P.msg.textContent = '';
+        draw();
+        applyPending();
+      } else P.msg.textContent = tr('Enter a function (for example sin(x)), or tap a sample', '関数を入れてください（例：sin(x)）。下のサンプルもタップで描けます');
+      return;
+    }
+    if (!quick) P.msg.textContent = tr('Calculating…', '計算中…');
+    // (feature/ratings, VR01) what a and b had been changed by the person when this graph was asked for: typed after it, they stay
+    const typedAtDraw = P.areaUI ? Object.assign({ a: 0, b: 0 }, P.areaUI.typed) : null;
+    const exprs = P.exprs.slice();
+    const r = exprs.length ? await Bridge.send('plot', { exprs, min: String(min), max: String(max), steps: 600, var: 'x', opts: engineOpts(), timeout: 12000 }) : { ok: true, series: [], messages: [] };
+    if (gen !== P.drawGen) return;
+    if (!r.ok && r.error === 'invalid range' && !keepView && !P.swapped) {
+      // the range the wrong way round ("5 to 1"): the two ends change places
+      const a = await numValue(min), b = await numValue(max);
+      if (isFinite(a) && isFinite(b) && a > b && P.xmin) {
+        const t = P.xmin.value; P.xmin.value = P.xmax.value; P.xmax.value = t;
+        store.set('qalc.plot.min', P.xmin.value); store.set('qalc.plot.max', P.xmax.value);
+        P.swapped = true;
+        try { await compute(max, min); } finally { P.swapped = false; }
+        return;
+      }
+    }
+    if (!r.ok) { P.msg.textContent = r.error === 'invalid range' ? tr('Check the range of x', 'x の範囲を確認してください') : (localMessage(r.error) || tr('Could not calculate the graph', 'グラフを計算できませんでした')); return; }
+    if (!Array.isArray(r.series)) { P.msg.textContent = tr('The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
+    // moving or zooming the graph only reads its values again: the shaded area and its results stay
+    const kept = keepView && P.area ? [P.series.indexOf(P.area.f), P.area.g ? P.series.indexOf(P.area.g) : -1] : null;
+    P.series = r.series.map((s, i) => ({ expr: exprs[i], x: s.x, y: s.y, color: (P.exprColors && P.exprColors[i]) || COLORS[i % COLORS.length] }));
+    // (1.15.0) the parametric, polar and implicit lines
+    if (!keepView) { P.view = null; P.viewByUser = false; }
+    if (P.curves && P.curves.length) await computeCurves(min, max, quick);
+    if (gen !== P.drawGen) return;
+    const err = (r.messages || []).find((m) => m.type === 'error');
+    const curveNotes = (P.curves || []).map((C) => (C.error ? C.error : C.kind === 'implicit' && C.empty ? trf('No curve of {0} in the view: try another range', '{0}の曲線は表示範囲にありません（範囲を変えてみてください）', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : (C.kind !== 'implicit' && !(C.xs || []).some((x) => x !== null)) ? trf('No values for {0}: check the expression and the range', '{0}は値が出ません。式と範囲を確認してください', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : '')).filter(Boolean);
+    P.msg.textContent = [plotNote(err, P.exprs, P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr), 6, false)].concat(curveNotes).filter(Boolean).join(' ');
+    let x0 = Infinity, x1 = -Infinity;
+    for (const s of P.series) for (const x of s.x) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
+    const cb = curvesBox();
+    if (cb && !P.series.length) { x0 = cb.x0; x1 = cb.x1; }
+    P.dataX = isFinite(x0) ? [x0, x1] : null;
+    P.legend.textContent = '';
+    for (const q of P.items || []) {
+      const s = q.kind === 'fx' ? P.series[P.exprs.indexOf(q.f)] : null;
+      if (q.kind === 'fx' && !s) continue;
+      const noVals = s ? !s.y.some((v) => v !== null) : q.kind === 'implicit' ? !!q.empty : !(q.xs || []).some((x) => x !== null);
+      // ((1.18.3, the owner's request of 12-01 14:04) a parametric or polar line with values has its own row below, with its name and
+      // the buttons Length and Area (curveToolsChanged): it is not shown a second time here. The hidden name stays for the words under
+      // a shared picture (legendWords))
+      const dup = q.kind !== 'fx' && q.kind !== 'implicit' && !noVals;
+      P.legend.append(el('span', { style: '--c:' + q.color, hidden: dup, text: toDisplay(q.kind === 'fx' ? shownExpr(s.expr) : q.text) + (noVals ? tr(' (no values)', '（値なし）') : '') }));
+    }
+    // (while a slider moves, only the lines: the tools are worked out again when it stops)
+    if (quick) { if (kept && P.series[kept[0]] && (kept[1] < 0 || P.series[kept[1]])) { P.area.f = P.series[kept[0]]; P.area.g = kept[1] < 0 ? null : P.series[kept[1]]; } draw(); return; }
+    curveToolsChanged();
+    // (1.12.0, C4: the points of the statistics with their regression line)
+    if (P.points && P.points.length) P.legend.append(el('span', { class: 'legend-points', style: '--c:' + COLORS[0], text: tr('Points: ', '点：') + P.points.length }));
+    if (kept && P.series[kept[0]] && (kept[1] < 0 || P.series[kept[1]])) {
+      P.area.f = P.series[kept[0]]; P.area.g = kept[1] < 0 ? null : P.series[kept[1]];
+    } else {
+      P.area = null;
+      // with the area tools open, a new graph shows its area at once (unless a form or a shape asks for its own)
+      if (P.areaUI) { P.areaUI.auto = !P.areaUI.box.hidden && !(P.pending && P.pending.area); P.areaUI.typedBase = typedAtDraw; areaFunctionsChanged(); P.areaUI.typedBase = null; }
+    }
+    if (P.calcUI) calcFunctionsChanged();
+    store.set('qalc.plot.ok', false);
+    draw();
+    store.set('qalc.plot.ok', true);
+    applyPending();
+  }
+  function autoView() {
+    if (!P.dataX) return { x0: -10, x1: 10, y0: -10, y1: 10 };
+    // (1.15.0) only parametric, polar and implicit lines: their box, with the same scale on both axes ((1.18.1) when 1:1 is on: it
+    // is by default for them, equal2dFor)
+    const cb = P.curves && P.curves.length ? curvesBox() : null;
+    if (cb && !P.series.length) {
+      const imp = P.curves.every((C) => C.kind === 'implicit');
+      let x0 = cb.x0, x1 = cb.x1, y0 = cb.y0, y1 = cb.y1;
+      if (!imp) { const mx = (x1 - x0) * 0.08 || 1, my = (y1 - y0) * 0.08 || 1; x0 -= mx; x1 += mx; y0 -= my; y1 += my; }
+      const W = P.canvas && P.canvas.clientWidth, H = P.canvas && P.canvas.clientHeight;
+      // ((1.18.3, the owner's choice of 12-01 18:27: A) parametric and polar lines, whose range both ways is QCalc's: the room of the
+      // column of the round buttons is kept free on the right, so that no part of a line is under them, with 1:1 too (the line fits in
+      // the part left of the buttons, and the view is widened to the right by the buttons' width). Not in a picture to share
+      // (P.noRoom, withoutRoom); a view moved or zoomed by the fingers is the fingers' own, as before)
+      const R = !imp && !P.noRoom ? ctlRoom() : 0, Wd = W > R + 120 ? W - R : W;
+      if (P.equal && Wd > 0 && H > 0) {
+        const ux = (x1 - x0) / Wd, uy = (y1 - y0) / H;
+        if (ux > uy) { const c = (y0 + y1) / 2, h = ux * H / 2; y0 = c - h; y1 = c + h; } else { const c = (x0 + x1) / 2, h = uy * Wd / 2; x0 = c - h; x1 = c + h; }
+      }
+      if (Wd < W) x1 = x0 + (x1 - x0) * W / Wd;
+      return { x0, x1, y0, y1 };
+    }
+    const ys = [];
+    // tangent lines do not count (a long straight line would flatten the function)
+    let scaled = P.series.filter((s) => !(P.guides && P.guides.has(s.expr)));
+    if (!scaled.length) scaled = P.series;
+    for (const s of scaled) for (const y of s.y) if (y !== null && isFinite(y)) ys.push(y);
+    for (const p of P.points || []) ys.push(p.y);
+    if (cb) { ys.push(cb.y0, cb.y1); }
+    ys.sort((a, b) => a - b);
+    let y0 = -1, y1 = 1;
+    if (ys.length) {
+      y0 = ys[Math.floor(ys.length * 0.02)];
+      y1 = ys[Math.min(ys.length - 1, Math.ceil(ys.length * 0.98))];
+      if (ys.length < 50) { y0 = ys[0]; y1 = ys[ys.length - 1]; }
+      const eps = Math.max(Math.abs(y0), Math.abs(y1)) * 1e-9 || 1;
+      if (y1 - y0 < eps) { y0 -= eps; y1 += eps; }
+      const m = (y1 - y0) * (P.points && P.points.length ? 0.15 : 0.08); // points keep off the edges
+      y0 -= m; y1 += m;
+    }
+    let x0 = P.dataX[0], x1 = P.dataX[1];
+    const W = P.canvas && P.canvas.clientWidth, H = P.canvas && P.canvas.clientHeight;
+    if (P.equal && W > 0 && H > 0) {
+      // the same length for one unit on both axes: the narrower range is widened
+      const ux = (x1 - x0) / W, uy = (y1 - y0) / H;
+      if (ux > uy) { const c = (y0 + y1) / 2, h = ux * H / 2; y0 = c - h; y1 = c + h; }
+      else { const c = (x0 + x1) / 2, h = uy * W / 2; x0 = c - h; x1 = c + h; }
+    }
+    return { x0, x1, y0, y1 };
+  }
+  // ((1.18.3) the width on the right of the 2D graph taken by the column of its round buttons, with their margin and a little more)
+  function ctlRoom() {
+    const ctl = P.wrap && P.wrap.querySelector('.plot-ctl');
+    return ctl && ctl.offsetWidth ? ctl.offsetWidth + (P.wrap.clientWidth - ctl.offsetLeft - ctl.offsetWidth) + 4 : 0;
+  }
+  // ((1.18.3) a picture of the 2D graph without the room of the buttons: an automatic view is drawn without it for fn, then again with it)
+  function withoutRoom(fn) {
+    if (!P.view || P.view !== P.autoV || P.noRoom) return fn();
+    P.noRoom = true; P.view = P.autoV = autoView(); draw();
+    try { return fn(); } finally { P.noRoom = false; P.view = P.autoV = autoView(); draw(); }
+  }
+  // ((1.18.3) and the frames of a moving picture (the sliders): an automatic view without the room while they are made)
+  function gifRoom(on) {
+    if (on && !P.noRoom && P.view && P.view === P.autoV) { P.noRoom = P.gifNoRoom = true; P.view = P.autoV = autoView(); draw(); }
+    else if (!on && P.gifNoRoom) { P.noRoom = P.gifNoRoom = false; if (P.view && P.view === P.autoV) { P.view = P.autoV = autoView(); draw(); } }
+    return on;
+  }
+  function niceStep(range, n) {
+    const raw = range / n;
+    const p = Math.pow(10, Math.floor(Math.log10(raw)));
+    const f = raw / p;
+    return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+  }
+  // numbers sent to the engine: all digits ("e" would be Euler's number in some positions)
+  function engineNum(v) {
+    return String(v).replace('e', 'E');
+  }
+  // axis label: as many digits as needed to tell neighbouring grid lines apart
+  function fmt(v, step) {
+    if (Math.abs(v) < step * 1e-9) return '0';
+    const a = Math.abs(v);
+    if (a >= 1e-4 && a < 1e6) return decSign(v.toFixed(Math.max(0, Math.min(10, Math.ceil(-Math.log10(step) - 1e-9)))));
+    const d = Math.max(1, Math.min(15, Math.floor(Math.log10(a)) - Math.floor(Math.log10(step)) + 1));
+    return decSign(v.toPrecision(d).replace(/e\+?/, 'E'));
+  }
+  // grid positions between a and b; nothing when the step is too small for the numbers
+  // (adding the step would no longer change the value, and a loop would never end)
+  function gridValues(a, b, step, max) {
+    if (!(step > 0) || !isFinite(a) || !isFinite(b)) return [];
+    const i0 = Math.ceil(a / step), n = Math.floor(b / step) - i0;
+    if (!(n >= 0 && n <= (max || 400)) || Math.abs(i0) > 2 ** 52) return [];
+    const out = [];
+    for (let k = 0; k <= n; k++) out.push((i0 + k) * step);
+    return out;
+  }
+  // a view must stay wider than what double-precision numbers can tell apart
+  function viewOk(v) {
+    const okAxis = (lo, hi) => isFinite(lo) && isFinite(hi) && hi - lo > Math.max(Math.abs(lo), Math.abs(hi)) * 1e-12 && hi - lo < 1e300;
+    return okAxis(v.x0, v.x1) && okAxis(v.y0, v.y1);
+  }
+  function draw() {
+    const c = P.canvas;
+    if (P.eqBtn) {
+      P.eqBtn.classList.toggle('on', !!P.equal); P.eqBtn.setAttribute('aria-pressed', String(!!P.equal));
+      // ((1.18.1, the review of 11-30) implicit lines alone are always drawn with the same scale (their window is worked out so from the
+      // range of x): 1:1 would do nothing there, so it is not shown)
+      P.eqBtn.hidden = !P.series.length && !(P.points && P.points.length) && !!(P.curves && P.curves.length) && P.curves.every((C) => C.kind === 'implicit');
+    }
+    if (!c || !c.clientWidth) return;
+    const dpr = window.devicePixelRatio || 1;
+    const W = c.clientWidth, H = c.clientHeight;
+    const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+    if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+    const g = c.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const css = getComputedStyle(document.documentElement);
+    g.fillStyle = css.getPropertyValue('--plot-bg').trim() || '#fff';
+    g.fillRect(0, 0, W, H);
+    if (!P.series.length && !(P.points && P.points.length) && !(P.curves && P.curves.length)) return;
+    if (!P.view) P.view = P.autoV = autoView();
+    const v = P.view;
+    const sx = (x) => (x - v.x0) / (v.x1 - v.x0) * W;
+    const sy = (y) => H - (y - v.y0) / (v.y1 - v.y0) * H;
+    const stepX = niceStep(v.x1 - v.x0, Math.max(3, Math.round(W / 90)));
+    const stepY = niceStep(v.y1 - v.y0, Math.max(3, Math.round(H / 70)));
+    g.lineWidth = 1;
+    g.strokeStyle = css.getPropertyValue('--plot-grid').trim();
+    g.beginPath();
+    const gx = gridValues(v.x0, v.x1, stepX), gy = gridValues(v.y0, v.y1, stepY);
+    for (const x of gx) { const px = Math.round(sx(x)) + .5; g.moveTo(px, 0); g.lineTo(px, H); }
+    for (const y of gy) { const py = Math.round(sy(y)) + .5; g.moveTo(0, py); g.lineTo(W, py); }
+    g.stroke();
+    const axisColor = css.getPropertyValue('--plot-axis').trim();
+    const ax = Math.min(Math.max(sx(0), 0), W), ay = Math.min(Math.max(sy(0), 0), H);
+    g.strokeStyle = axisColor;
+    g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(0, ay); g.lineTo(W, ay); g.moveTo(ax, 0); g.lineTo(ax, H); g.stroke();
+    g.fillStyle = axisColor;
+    g.font = '12px system-ui, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    for (const x of gx) {
+      if (Math.abs(x) < stepX * 1e-9) continue;
+      const label = fmt(x, stepX), px = sx(x), half = g.measureText(label).width / 2;
+      if (px - half < 2 || px + half > W - 2) continue;
+      const ty = Math.min(Math.max(ay + 4, 2), H - 16);
+      g.fillText(label, px, ty);
+    }
+    g.textAlign = 'left'; g.textBaseline = 'middle';
+    for (const y of gy) {
+      if (Math.abs(y) < stepY * 1e-9) continue;
+      const py = sy(y);
+      if (py < 8 || py > H - 8) continue;
+      const tx = Math.min(Math.max(ax + 4, 2), W - 40);
+      g.fillText(fmt(y, stepY), tx, py);
+    }
+    c.dataset.view = [P.view.x0, P.view.x1, P.view.y0, P.view.y1].map((t) => +t.toPrecision(10)).join(','); // (what is shown, for the tests and screen readers' tools)
+    if (P.area) drawArea(g, sx, sy);
+    else drawCurveSolid(g, sx, sy, W);
+    if (P.revAxis && P.areaUI && !P.areaUI.box.hidden && !P.areaUI.rev.box.hidden) { drawRevAxis(g, sx, sy, W, H); c.dataset.rev = P.revAxis.kind + ':' + P.revAxis.v; } else delete c.dataset.rev;
+    g.lineWidth = 2.2;
+    g.lineJoin = 'round';
+    for (const s of P.series) {
+      g.strokeStyle = s.color;
+      g.beginPath();
+      let pen = false, lastPy = 0;
+      for (let i = 0; i < s.x.length; i++) {
+        const y = s.y[i];
+        if (y === null || !isFinite(y)) { pen = false; continue; }
+        const px = sx(s.x[i]), py = sy(y);
+        if (pen && Math.abs(py - lastPy) > H * 1.5) pen = false;
+        const cy = Math.max(-H, Math.min(2 * H, py));
+        if (pen) g.lineTo(px, cy); else g.moveTo(px, cy);
+        pen = true;
+        lastPy = py;
+      }
+      g.stroke();
+    }
+    drawCurves(g, sx, sy);
+    lessonUpdate(g, sx, sy, css); // ((1.18.0, ③) the marks and the line of a lesson)
+    if (P.slVals) c.dataset.sliders = Object.keys(P.slVals).map((l) => l + '=' + P.slVals[l]).join(','); else delete c.dataset.sliders; // (the values drawn, for the tests)
+    if (P.slDraws) c.dataset.slDraws = String(P.slDraws);
+    if (P.curves && P.curves.length) c.dataset.lines = P.curves.map((C) => C.kind + ':' + (C.kind === 'implicit' ? (C.segs || []).length / 4 : (C.xs || []).filter((x) => x !== null).length)).join(','); else delete c.dataset.lines; // (what is drawn, for the tests)
+    // points (the rows of a matrix) and marks (crossing points, extrema, the point of a tangent)
+    g.font = '12px system-ui, sans-serif'; g.textBaseline = 'bottom'; g.textAlign = 'left';
+    for (const p of P.points || []) {
+      g.fillStyle = COLORS[0];
+      g.beginPath(); g.arc(sx(p.x), sy(p.y), 5, 0, Math.PI * 2); g.fill();
+    }
+    for (const m of P.marks || []) {
+      if (!isFinite(m.x) || !isFinite(m.y)) continue;
+      const px = sx(m.x), py = sy(m.y);
+      g.fillStyle = '#e11d48'; g.strokeStyle = css.getPropertyValue('--plot-bg').trim() || '#fff'; g.lineWidth = 2;
+      g.beginPath(); g.arc(px, py, 5.5, 0, Math.PI * 2); g.fill(); g.stroke();
+      if (m.label) { g.fillStyle = axisColor; g.fillText(m.label, Math.min(px + 7, W - g.measureText(m.label).width - 2), Math.max(py - 5, 14)); }
+    }
+    if (P.mark) {
+      g.fillStyle = P.mark.color;
+      g.beginPath(); g.arc(sx(P.mark.x), sy(P.mark.y), 4.5, 0, Math.PI * 2); g.fill();
+    }
+    // ((2.0.0) the two points measured and the segment between them)
+    if (P.meas && P.meas.pts.length) {
+      const q = P.meas.pts.filter((m) => isFinite(m.nx) && isFinite(m.ny));
+      g.strokeStyle = '#ea580c'; g.fillStyle = '#ea580c'; g.lineWidth = 2;
+      if (q.length === 2) { g.setLineDash([6, 4]); g.beginPath(); g.moveTo(sx(q[0].nx), sy(q[0].ny)); g.lineTo(sx(q[1].nx), sy(q[1].ny)); g.stroke(); g.setLineDash([]); }
+      for (const m of q) { g.beginPath(); g.arc(sx(m.nx), sy(m.ny), 5.5, 0, Math.PI * 2); g.fill(); g.font = 'bold 13px system-ui, sans-serif'; g.fillText(m.label, Math.min(sx(m.nx) + 7, W - 12), Math.max(sy(m.ny) - 6, 14)); }
+    }
+    if (P.area) drawAreaEdges(g, sx, W, H, css); else delete c.dataset.area;
+  }
+  // The two edges of the shaded area, each with a grip to drag (setupPlotGestures), and the value
+  // of the area (and of the length, when it was asked for) in the corner of the graph.
+  const GRIP_Y = 0.62;
+  function drawAreaEdges(g, sx, W, H, css) {
+    const A = P.area, bg = css.getPropertyValue('--plot-bg').trim() || '#fff';
+    g.save();
+    for (const x of [A.a, A.b]) {
+      const px = Math.round(sx(x)) + .5;
+      if (px < -20 || px > W + 20) continue;
+      g.strokeStyle = A.f.color; g.globalAlpha = 0.75; g.lineWidth = 1.5; g.setLineDash([5, 4]);
+      g.beginPath(); g.moveTo(px, 0); g.lineTo(px, H); g.stroke();
+      g.setLineDash([]); g.globalAlpha = 1; g.fillStyle = bg; g.lineWidth = 2;
+      g.beginPath(); g.arc(px, H * GRIP_Y, 9, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = A.f.color; g.font = '700 11px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('↔', px, H * GRIP_Y + 0.5);
+    }
+    // the value the switch shows (1.12.0); with only the solid open, its volume (B0)
+    const lines = P.areaUI && !P.areaUI.areaOpen ? [revOpen() ? P.revVolText : ''].filter(Boolean) : [P.areaUI && P.areaUI.mode === 'len' ? A.lenText : A.text].filter(Boolean);
+    P.canvas.dataset.area = lines.join(' / '); // what the graph shows, as text
+    if (lines.length) {
+      g.font = '600 13px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      const w = Math.min(W - 70, Math.max(...lines.map((t) => g.measureText(t).width)) + 16), h = 20 * lines.length + 6;
+      g.globalAlpha = 0.9; g.fillStyle = bg;
+      g.beginPath(); g.rect(6, 6, w, h); g.fill();
+      g.globalAlpha = 1; g.strokeStyle = A.f.color; g.lineWidth = 1; g.strokeRect(6.5, 6.5, w, h);
+      g.fillStyle = css.getPropertyValue('--text').trim() || '#222';
+      lines.forEach((t, i) => g.fillText(t, 14, 19 + 20 * i, w - 14));
+    }
+    g.restore();
+  }
+  // "Area = 4π ≈ 12.5664": a short text for the graph, from a result ("4π ≈ 12.56637061", "≈ 2.5",
+  // "6"; approx: a number alone is not exact)
+  function shortValue(name, result, approx) {
+    const t = String(result).trim(), bare = t.replace(/^[=≈]\s*/, ''), v = Number(numberPart(bare)), ex = bare.split(' ≈ ')[0].split(' = ')[0].trim(); // "32/3 = 10 + 2/3 ≈ …": 32/3
+    if (!isFinite(v)) return name + ' ' + clip(toDisplay(bare), 26);
+    // (1.12.0: grouped like the results, with commas only when "Digit grouping" is on; until 1.11.0 the
+    // graph showed 1,436.1 beside a result of 1436.1039293776)
+    const num = toDisplay((+v.toPrecision(6)).toLocaleString('en-US', { maximumSignificantDigits: 6, useGrouping: false })).replace(/\d+/, (int) => (S.grouping && int.length > 3 ? int.replace(GROUP3, NF.group) : int));
+    if (bare.indexOf(' ≈ ') > 0) return name + (ex.length <= 12 ? ' = ' + toDisplay(ex) : '') + ' ≈ ' + num;
+    if (approx || t[0] === '≈') return name + ' ≈ ' + num;
+    return name + ' = ' + (ex.length <= 14 ? toDisplay(ex) : num);
+  }
+  function zoom(f, cx, cy) {
+    if (!P.view) return;
+    const v = P.view;
+    const mx = cx !== undefined ? cx : (v.x0 + v.x1) / 2, my = cy !== undefined ? cy : (v.y0 + v.y1) / 2;
+    const nv = { x0: mx + (v.x0 - mx) * f, x1: mx + (v.x1 - mx) * f, y0: my + (v.y0 - my) * f, y1: my + (v.y1 - my) * f };
+    if (!viewOk(nv)) { toast(tr('Cannot zoom any further', 'これ以上は拡大・縮小できません'), 1400); return; }
+    P.view = nv;
+    P.mark = null; P.tip.style.display = 'none';
+    draw();
+    refetchIfNeeded();
+  }
+  const refetchIfNeeded = debounce(() => {
+    P.viewByUser = true; // (moved or zoomed: a slider that stops keeps this view)
+    if (!P.view || !P.dataX) return;
+    const v = P.view, d = P.dataX;
+    const w = v.x1 - v.x0;
+    // (1.15.0) an implicit line is worked out again for a view beyond its grid, or zoomed in on
+    const imp = (P.curves || []).filter((C) => C.kind === 'implicit');
+    if (imp.length) {
+      const g0 = imp[0].win;
+      if (!g0 || v.x0 < g0.x0 - w * 0.01 || v.x1 > g0.x1 + w * 0.01 || v.y0 < g0.y0 - (v.y1 - v.y0) * 0.01 || v.y1 > g0.y1 + (v.y1 - v.y0) * 0.01 || w < (g0.x1 - g0.x0) / 1.6) {
+        const h = v.y1 - v.y0;
+        computeImplicit(imp, { x0: v.x0 - w * 0.1, x1: v.x1 + w * 0.1, y0: v.y0 - h * 0.1, y1: v.y1 + h * 0.1 }).then(() => draw());
+      }
+    }
+    if (!P.exprs.length) return;
+    if (v.x0 < d[0] - w * 0.05 || v.x1 > d[1] + w * 0.05 || w < (d[1] - d[0]) / 6) {
+      const pad = w * 0.5;
+      compute(engineNum(v.x0 - pad), engineNum(v.x1 + pad), true);
+    }
+  }, 350);
+  function setupPlotGestures(wrap) {
+    const pts = new Map();
+    let start = null, moved = false;
+    const toData = (cx, cy) => {
+      const r = P.canvas.getBoundingClientRect(), v = P.view;
+      return { x: v.x0 + (cx - r.left) / r.width * (v.x1 - v.x0), y: v.y1 - (cy - r.top) / r.height * (v.y1 - v.y0) };
+    };
+    // an edge of the shaded area under the finger (within 22 px of its line), or ''
+    let edge = '';
+    const edgeAt = (cx) => {
+      if (!P.area || !P.areaUI || P.areaUI.box.hidden) return '';
+      const r = P.canvas.getBoundingClientRect(), v = P.view;
+      const px = (x) => r.left + (x - v.x0) / (v.x1 - v.x0) * r.width;
+      const da = Math.abs(cx - px(P.area.a)), db = Math.abs(cx - px(P.area.b));
+      return Math.min(da, db) > 22 ? '' : (da <= db ? 'a' : 'b');
+    };
+    // 1.12.0 (B0), with "Make a solid" open: a tap on the line of the x axis or the y axis turns
+    // around it; the line of y = k or x = k can be dragged (k follows). Only a tap (no move) on an
+    // axis line, and a drag that starts on the line of k, are taken: anything else moves the graph
+    // as before, and the edges ↔ of the range come first.
+    let kdrag = null, axisTap = '', edgeBefore = null;
+    const revHit = (cx, cy) => {
+      if (!revOpen() || !P.view) return null;
+      const R = P.areaUI.rev, r = P.canvas.getBoundingClientRect(), v = P.view;
+      const px = (x) => r.left + (x - v.x0) / (v.x1 - v.x0) * r.width, py = (y) => r.top + (v.y1 - y) / (v.y1 - v.y0) * r.height;
+      if ((R.axis === 'h' || R.axis === 'v') && P.revAxis) {
+        const d = R.axis === 'h' ? Math.abs(cy - py(P.revAxis.v)) : Math.abs(cx - px(P.revAxis.v));
+        if (d <= 18) return { k: true };
+      }
+      const dx = Math.abs(cy - py(0)), dy = Math.abs(cx - px(0)); // to the line of the x axis, of the y axis
+      if (Math.min(dx, dy) > 14) return null;
+      return { axis: dx <= dy ? 'x' : 'y' };
+    };
+    wrap.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button') || !P.view) return;
+      try { wrap.setPointerCapture(e.pointerId); } catch (err) { /* the pointer is already gone */ }
+      if (!pts.size) {
+        edge = edgeAt(e.clientX);
+        edgeBefore = edge && revOpen() ? revState() : null;
+        // (an edge on an axis line, as a = 0 on the y axis: a drag moves the edge, a tap picks the axis)
+        const h = revHit(e.clientX, e.clientY);
+        kdrag = !edge && h && h.k ? { before: revState() } : null;
+        axisTap = h && h.axis ? h.axis : '';
+      } else { kdrag = null; axisTap = ''; }
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      start = { view: Object.assign({}, P.view), pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) };
+      moved = false;
+    });
+    wrap.addEventListener('pointermove', (e) => {
+      if (!pts.has(e.pointerId) || !start) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const r = P.canvas.getBoundingClientRect(), v0 = start.view;
+      const ids = Array.from(pts.keys());
+      if (kdrag && ids.length === 1 && P.revAxis) {
+        // the line of k follows the finger, in steps of about 1/40 of the graph
+        const p0 = start.pts.get(ids[0]), p1 = pts.get(ids[0]);
+        if (p0 && Math.abs(p1.x - p0.x) + Math.abs(p1.y - p0.y) > 4) moved = true;
+        if (!moved) return;
+        const R = P.areaUI.rev, d = toData(e.clientX, e.clientY), span = R.axis === 'h' ? v0.y1 - v0.y0 : v0.x1 - v0.x0;
+        const raw = span / 40, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 5, 10].map((m) => m * mag).find((x) => x >= raw);
+        const val = Math.round((R.axis === 'h' ? d.y : d.x) / step) * step;
+        R.k.value = toDisplay(fmtK(val, step));
+        P.revAxis.v = val; P.revVolText = '';
+        P.mark = null; P.tip.style.display = 'none';
+        draw();
+        return;
+      }
+      if (edge && ids.length === 1 && P.area) {
+        // (on an axis line, a tap that shakes a little stays a tap)
+        const q0 = start.pts.get(ids[0]), q1 = pts.get(ids[0]);
+        if (axisTap && !moved && q0 && Math.abs(q1.x - q0.x) + Math.abs(q1.y - q0.y) <= 6) return;
+        // the edge follows the finger; the other edge stays, and the two never cross
+        const A = P.area, x = toData(e.clientX, e.clientY).x, min = (v0.x1 - v0.x0) / r.width * 4;
+        moved = true;
+        if (edge === 'a') A.a = Math.min(x, A.b - min); else A.b = Math.max(x, A.a + min);
+        A.text = A.lenText = '';
+        areaEdgeMoved(edge, false);
+        P.mark = null; P.tip.style.display = 'none';
+        draw();
+        return;
+      }
+      if (ids.length === 1) {
+        const p0 = start.pts.get(ids[0]), p1 = pts.get(ids[0]);
+        if (!p0) return;
+        const dx = (p1.x - p0.x) / r.width * (v0.x1 - v0.x0), dy = (p1.y - p0.y) / r.height * (v0.y1 - v0.y0);
+        if (Math.abs(p1.x - p0.x) + Math.abs(p1.y - p0.y) > 6) moved = true;
+        const nv = { x0: v0.x0 - dx, x1: v0.x1 - dx, y0: v0.y0 + dy, y1: v0.y1 + dy };
+        if (viewOk(nv)) P.view = nv;
+      } else if (ids.length >= 2) {
+        const a0 = start.pts.get(ids[0]), b0 = start.pts.get(ids[1]), a1 = pts.get(ids[0]), b1 = pts.get(ids[1]);
+        if (!a0 || !b0) return;
+        moved = true;
+        const d0 = Math.hypot(a0.x - b0.x, a0.y - b0.y), d1 = Math.hypot(a1.x - b1.x, a1.y - b1.y);
+        if (d0 < 10 || d1 < 10) return;
+        const f = d0 / d1;
+        const cx = (a0.x + b0.x) / 2, cy = (a0.y + b0.y) / 2;
+        const mx = v0.x0 + (cx - r.left) / r.width * (v0.x1 - v0.x0), my = v0.y1 - (cy - r.top) / r.height * (v0.y1 - v0.y0);
+        const nv = { x0: mx + (v0.x0 - mx) * f, x1: mx + (v0.x1 - mx) * f, y0: my + (v0.y0 - my) * f, y1: my + (v0.y1 - my) * f };
+        if (viewOk(nv)) P.view = nv;
+      }
+      P.mark = null; P.tip.style.display = 'none';
+      draw();
+    });
+    const end = (e) => {
+      if (!pts.has(e.pointerId)) return;
+      pts.delete(e.pointerId);
+      if (kdrag) {
+        const before = kdrag.before;
+        kdrag = null;
+        if (moved && P.areaUI) { start = null; revUndoable(before); P.areaUI.rev.setAxis(P.areaUI.rev.axis, true); computeRevolution(); return; }
+      }
+      if (edge && moved) {
+        const k = edge;
+        if (!pts.size) edge = '';
+        axisTap = '';
+        if (P.area) { start = null; if (edgeBefore) revUndoable(edgeBefore); edgeBefore = null; areaEdgeMoved(k, true); return; }
+      }
+      if (edge && !pts.size) edge = '';
+      if (axisTap) {
+        const a = axisTap;
+        axisTap = '';
+        if (!moved && !pts.size && e.type === 'pointerup' && P.areaUI) {
+          start = null;
+          if (a !== P.areaUI.rev.axis) { revUndoable(); P.areaUI.rev.setAxis(a); }
+          return;
+        }
+      }
+      if (!moved && pts.size === 0 && P.view && e.type === 'pointerup') showPoint(toData(e.clientX, e.clientY));
+      if (pts.size) start = { view: Object.assign({}, P.view), pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) };
+      else { start = null; if (moved) refetchIfNeeded(); }
+    };
+    wrap.addEventListener('pointerup', end);
+    wrap.addEventListener('pointercancel', end);
+  }
+  function showPoint(d) {
+    let best = null;
+    const measuring = !!P.meas;
+    for (const s of P.series) {
+      for (let i = 0; i < s.x.length; i++) {
+        const y = s.y[i];
+        if (y === null) continue;
+        const dx = (s.x[i] - d.x) / (P.view.x1 - P.view.x0), dy = (y - d.y) / (P.view.y1 - P.view.y0);
+        const dist = dx * dx + dy * dy;
+        if (!best || dist < best.dist) best = { dist, x: s.x[i], y, color: s.color, expr: s.expr };
+      }
+    }
+    const bc = P.curves && P.curves.length ? nearestCurvePoint(d) : null;
+    if (bc && (!best || bc.dist < best.dist)) best = bc;
+    if (measuring) { measTap(best && best.dist <= 0.02 ? best : null, d); return; }
+    if (!best || best.dist > 0.02) { P.mark = null; P.tip.style.display = 'none'; draw(); return; }
+    P.mark = best;
+    const tv = best.t !== undefined ? (best.kind === 'polar' ? 'θ = ' : 't = ') + decSign(String(Number(best.t.toPrecision(6)))) + ', ' : '';
+    P.tip.textContent = toDisplay(shownExpr(best.expr)) + tr(':  ', '：') + tv + 'x = ' + decSign(String(Number(best.x.toPrecision(10)))) + ', y = ' + decSign(String(Number(best.y.toPrecision(10))));
+    P.tip.style.display = 'block';
+    draw();
+  }
+

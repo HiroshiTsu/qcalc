@@ -6,6 +6,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "build:core": "node core/build-core.mjs",
     "check:core": "node core/build-core.mjs --check",
+    "build:app": "node core/tools/build-app.mjs",
+    "check:app": "node core/tools/build-app.mjs --check",
     "test": "node --test \"core/test/*.test.ts\"",
     "test:net": "node tests/refactor/price-split.cjs .",
     "test:sizes": "node tests/refactor/price-split-sizes.cjs .",

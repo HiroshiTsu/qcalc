@@ -1,0 +1,1001 @@
+  // Japanese keyboards produce full-width characters (１＋２, ｘ, （）), 円 or ￥ for yen, and
+  // "ー" for minus. Each replacement is one character for one, so the caret position stays valid.
+  // "ー" is only replaced next to numbers, so names such as コーヒー stay as they are.
+  function normalizeJa(s) {
+    return s.replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+      .replace(/\u3000/g, ' ')
+      .replace(/[\uFFE5円]/g, '¥')
+      .replace(/[\u2010\u2011\u2013\u2014\u2015]/g, '−')
+      .replace(/(^|[\d)\s])ー(?=[\d(\s]|$)/g, '$1−');
+  }
+  function normalizeExpr(s) {
+    // (1.16.0, the review of 11-24, C1: nPr(5, 2) and nCr(5, 2), the names of the calculators, as perm and comb; until then nPr was
+    // read as n·P·r (units and constants) and nCr as an unknown r)
+    return toInternal(normalizeJa(s)).trim().replace(/(^|[^\p{L}\p{N}_])n([PC])r\s*\(/gu, (m, p, k) => p + (k === 'P' ? 'perm(' : 'comb('));
+  }
+  function normalizeField() {
+    const v = exprEl.value, n = normalizeJa(v);
+    if (n === v) return;
+    const a = exprEl.selectionStart, b = exprEl.selectionEnd;
+    exprEl.value = n;
+    exprEl.setSelectionRange(a, b);
+  }
+  exprEl.addEventListener('compositionend', () => { normalizeField(); exprChanged(true); });
+
+  // ======================================================= live preview
+  let previewBusy = false, previewAgain = false, previewTimer = null, engineReady = false;
+  // the expression being typed survives closing the app or the page being reloaded
+  const saveDraft = debounce(() => store.set('qalc.draft', kept ? '' : toInternal(exprEl.value)), 500); // (in the engine's form, 1.12.0; (1.17.1) not a kept line)
+  // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
+  // The steps of the input field, for Ctrl+Z and Ctrl+Y of a hardware keyboard (1.12.0): every
+  // change, typing in a row (within 0.7 s) as one step
+  const fieldSteps = { past: [], future: [], last: '', t: 0, quiet: false };
+  function noteField() {
+    const v = exprEl.value;
+    if (fieldSteps.quiet || v === fieldSteps.last) return;
+    const now = Date.now();
+    if (now - fieldSteps.t > 700 || !fieldSteps.past.length) fieldSteps.past.push(fieldSteps.last);
+    if (fieldSteps.past.length > 100) fieldSteps.past.shift();
+    fieldSteps.future = [];
+    fieldSteps.last = v; fieldSteps.t = now;
+  }
+  function stepField(back) {
+    const from = back ? fieldSteps.past : fieldSteps.future, to = back ? fieldSteps.future : fieldSteps.past;
+    if (!from.length) return false;
+    if (kept) releaseKept('edit');
+    to.push(exprEl.value);
+    const v = from.pop();
+    fieldSteps.quiet = true;
+    exprEl.value = v; exprEl.setSelectionRange(v.length, v.length);
+    fieldSteps.last = v; fieldSteps.t = 0;
+    exprChanged();
+    fieldSteps.quiet = false;
+    return true;
+  }
+  // ((2.0.0, the review of 12-07 14:46, 9) while the next expression is typed, the row of the next steps under the last answer is put away,
+  // so that the history shows more; it is back when the field is emptied, and right after = it stays (the field holds the line kept)
+  function syncTyping() { document.body.classList.toggle('typing-next', !kept && !!exprEl.value.trim()); }
+  function exprChanged(typed) {
+    if (ML.el && !ML.sync) mlFromField(); // ((2.1.0, feature/mathlive) the math-field follows the field when the page changed it
+    syncTyping();
+    pruneTapMarks(); // (1.16.0, fix/hist-tap)
+    wholeBtn.hidden = !exprEl.value.trim(); // (1.16.2, W)
+    if (fromBand && (!exprEl.value.trim() || history.indexOf(fromBand.h) < 0)) hideFromBand(); // (1.16.2, M1)
+    noteField();
+    saveDraft();
+    autosize();
+    updateSuggest(typed === true);
+    updateMathView();
+    updateNextBox();
+    plotBtnEl.hidden = !plottable(exprEl.value);
+    clearTimeout(previewTimer);
+    updateItBand(); // ((2.0.0) the signs of sets or of logic)
+    if (!exprEl.value.trim() || !S.preview) { showPreview(null); return; }
+    if (histEdit) { livePending = true; syncLiveRow(); } // (1.16.2, E: "…" until the preview comes)
+    previewTimer = setTimeout(runPreview, 160);
+  }
+  // "5 km to" while the unit is still to be typed or chosen: what is before the "to" is calculated
+  // (the engine would read a "to" at the end as units, t·o: "255 to" gave "255 B·t")
+  function withoutOpenTo(expr) { return expr.replace(/\s+(?:to|→|->)$/i, ''); }
+  // The expression in math notation above the input field (setting "Math notation"; mathview.js and
+  // KaTeX): only when it shows more than the text does (fractions, powers, roots, integrals …).
+  const mathEl = $('#mathview');
+  function updateMathView() {
+    const t = exprEl.value;
+    let ok = false;
+    // ((1.20.0) the natural display: the notation always (not only when it shows more than the text), with the caret of the field
+    // and the box it is in)
+    const nat = S.natural && !kept && !mlOn();
+    if ((S.math_view || nat) && t.trim() && window.QMath && !mlOn()) {
+      const src = nat ? naturalSource(t) : null;
+      ok = src ? QMath.render(mathEl, src.text, { sel: src.sel }) : QMath.render(mathEl, normalizeExpr(t), { richOnly: true });
+    }
+    if (ok) commaMath(mathEl);
+    mathEl.hidden = !ok;
+    // (the notation big, as the display of a calculator; the field below it smaller, as the expression's reading)
+    const entry = mathEl.closest('.entry'), natOn = ok && nat;
+    // ((2.0.0, the review of 12-07 14:46, 10 and 11) the field under the notation only when it says something the notation does not (a
+    // fraction, a power, a root drawn in two dimensions, a box □): else it is out of sight (still the field that takes the keys, its
+    // caret drawn in the notation) and the answer comes right under the notation, the history taking the room
+    const same = natOn && sameAsNotation(t);
+    if (entry && entry.classList.contains('nat-same') !== same) { entry.classList.toggle('nat-same', same); if (entry.classList.contains('natural') === natOn) autosize(); }
+    if (entry && entry.classList.contains('natural') !== natOn) { entry.classList.toggle('natural', natOn); autosize(); }
+    // ((2.1.0, feature/mathlive) and with the textbook input, whose math-field shows what is worked out (the field under it as text): the
+    // engine's reading was a third form of it above the math-field; it stays for an expression the math-field cannot show)
+    parsedEl.hidden = ok || (mlOn() && !ML.bad);
+    // ((2.0.0, the review of 12-07 15:52, 16) the caret in sight: where it is drawn; else (a caret inside a name such as integrate, which
+    // the notation does not split) at the part of the notation nearest to its place, or in proportion to it
+    if (ok) { const c = nat && mathEl.querySelector('.q-caret, .q-hole'); if (c) revealIn(mathEl, c); else if (nat) revealAt(t); else mathEl.scrollLeft = mathEl.scrollWidth; }
+    edgeFade(mathEl); // (1.16.2, S2: the start hidden: a soft left edge)
+    mathMarks();
+  }
+  // (the notation says just what the field does: all of it in sight, no part drawn in two dimensions, the same signs and digits)
+  function sameAsNotation(t) {
+    const html = mathEl.querySelector('.katex-html');
+    // (a notation wider than its place shows only a part: the field, which wraps, shows all of it)
+    if (mathEl.scrollWidth > mathEl.clientWidth + 2) return false;
+    if (!html || html.querySelector('.mfrac, .sqrt, .msupsub, .op-symbol, .delimsizing, .accent, .overline, .underline, .mtable, svg, .q-hole')) return false;
+    const a = squashExpr(html.textContent).replace(/[\u200b\u2061-\u2063]/g, ''), b = squashExpr(toDisplay(t));
+    return !!a && a === b;
+  }
+  // ((2.0.0, the review of 12-07 14:46, 12) a notation wider than its place: "…" on the side that is cut, over the soft edge
+  const mvMarks = [el('span', { class: 'mv-more mv-l', 'aria-hidden': 'true', text: '…', hidden: '' }), el('span', { class: 'mv-more mv-r', 'aria-hidden': 'true', text: '…', hidden: '' })];
+  if (mathEl.parentNode) mathEl.parentNode.append(...mvMarks);
+  function mathMarks() {
+    const on = !mathEl.hidden && mathEl.isConnected, l = on && mathEl.classList.contains('cut-l'), r = on && mathEl.classList.contains('cut-r');
+    mvMarks[0].hidden = !l; mvMarks[1].hidden = !r;
+    if (!l && !r) return;
+    const x = mathEl.offsetLeft, w = mathEl.offsetWidth, y = mathEl.offsetTop, h = mathEl.offsetHeight;
+    for (const m of mvMarks) { m.style.top = y + 'px'; m.style.height = h + 'px'; }
+    mvMarks[0].style.left = x + 'px';
+    mvMarks[1].style.left = (x + w - mvMarks[1].offsetWidth) + 'px';
+  }
+  mathEl.addEventListener('scroll', () => { edgeFade(mathEl); mathMarks(); }, { passive: true });
+  // ((1.20.0) the text of the field in the engine's form, with the place of its caret (or of the □ selected) in that text: marks put
+  // in at the caret before normalizeExpr, found and taken out after it; without the caret when the marks changed what it makes)
+  function naturalSource(t) {
+    const text = normalizeExpr(t), a = exprEl.selectionStart, b = exprEl.selectionEnd;
+    if (a === null || a === undefined) return { text, sel: null };
+    const marked = normalizeExpr(t.slice(0, a) + '\uE000' + t.slice(a, b) + (b > a ? '\uE001' : '') + t.slice(b));
+    const i = marked.indexOf('\uE000'), j = marked.indexOf('\uE001');
+    if (i < 0 || (b > a && j < i) || marked.replace(/[\uE000\uE001]/g, '') !== text) return { text, sel: null };
+    return { text, sel: b > a ? [i, j - 1] : [i, i] };
+  }
+  function revealAt(t) {
+    const a = exprEl.selectionStart, n = t.length;
+    if (a === null || a === undefined || a >= n) { mathEl.scrollLeft = mathEl.scrollWidth; return; }
+    if (mathEl.scrollWidth <= mathEl.clientWidth + 2) return;
+    const i = normalizeExpr(t) === t ? a : Math.round(a * normalizeExpr(t).length / Math.max(1, n));
+    let best = null, bd = Infinity;
+    for (const e of mathEl.querySelectorAll('[data-qi]')) { const qi = Number(e.dataset.qi), qj = Number(e.dataset.qj); const d = i < qi ? qi - i : i > qj ? i - qj : 0; if (d < bd) { bd = d; best = e; } }
+    if (best) revealIn(mathEl, best);
+    else mathEl.scrollLeft = Math.max(0, (mathEl.scrollWidth - mathEl.clientWidth) * a / n);
+  }
+  // (the caret or the selected box in sight, when the notation is wider than its place)
+  function revealIn(box, el) {
+    const r = el.getBoundingClientRect(), q = box.getBoundingClientRect();
+    if (r.right > q.right - 12) box.scrollLeft += r.right - q.right + 24;
+    else if (r.left < q.left + 12) box.scrollLeft -= q.left - r.left + 24;
+  }
+  // (and drawn again when the caret moves: a tap or a drag in the field, a keyboard's arrows)
+  document.addEventListener('selectionchange', () => { if (S.natural && !kept && document.activeElement === exprEl) updateMathView(); });
+  // ((1.20.0) a tap on the notation puts the caret there: before or after the operand nearest to the finger (its left or right half),
+  // a box □ selected; when the field's text is not in the engine's form (normalizeExpr changes it), the places would differ: nothing)
+  mathEl.addEventListener('click', (e) => {
+    if (!S.natural || kept || mathEl.hidden || normalizeExpr(exprEl.value) !== exprEl.value) return;
+    let best = null, bd = Infinity;
+    for (const el of mathEl.querySelectorAll('[data-qi]')) {
+      const r = el.getBoundingClientRect();
+      if (!r.width && !r.height) continue;
+      const dx = e.clientX < r.left ? r.left - e.clientX : e.clientX > r.right ? e.clientX - r.right : 0;
+      const dy = e.clientY < r.top ? r.top - e.clientY : e.clientY > r.bottom ? e.clientY - r.bottom : 0;
+      const d = dx * dx + 4 * dy * dy;
+      if (d < bd) { bd = d; best = { el, r }; }
+    }
+    if (!best) return;
+    const i = Number(best.el.dataset.qi), j = Number(best.el.dataset.qj), v = exprEl.value;
+    if (!(i >= 0 && j <= v.length && i < j)) return;
+    vibrate();
+    if (v.slice(i, j) === '□') exprEl.setSelectionRange(i, j);
+    else { const p = e.clientX < best.r.left + best.r.width / 2 ? i : j; exprEl.setSelectionRange(p, p); }
+    focusExpr();
+    updateMathView(); updateNextBox(); updateSuggest(false);
+  });
+  // ---- notes on input that the engine reads in another way than it was probably meant. The
+  // engine gives no message of its own in these cases:
+  //   1,000 + 500      a "," outside parentheses separates values (the result is [1  500])
+  //   sni(30)          a name before "(" that is not a function is letters multiplied (s × n × i × 30)
+  const callKind = new Map(); // a name before "(": true when it is a function
+  async function inputNotes(expr) {
+    const notes = [];
+    let d = 0, top = false;
+    for (const c of expr) { if ('([{'.indexOf(c) >= 0) d++; else if (')]}'.indexOf(c) >= 0) d--; else if (c === ',' && d <= 0) top = true; }
+    if (top && !commaMode) {
+      const m = /(?:^|[^\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,])/.exec(expr);
+      notes.push(m ? trf('The "," in {0} separates values, it does not group digits: type {1}', '「{0}」の「,」は桁区切りではなく、値の区切りとして扱われます。{1} と続けて入れてください',
+        m[1], m[1].replace(/,/g, ''))
+        : tr('"," separates values, so the result is a list of values (the decimal point is ".")', '「,」は値の区切りなので、結果は値の並びになります（小数点は「.」）'));
+    }
+    const names = new Set();
+    for (const m of expr.matchAll(/(^|[^\p{L}\p{N}_\\])([\p{L}_][\p{L}\p{N}_]+)\(/gu)) names.add(m[2]);
+    for (const n of names) {
+      if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) continue; // ((2.1.0, feature/cas-giac) a function of Giac
+      if (!callKind.has(n)) {
+        let fn = false;
+        try { fn = (await loadCatalog('functions')).some((it) => it.name === n); } catch (e) { fn = true; }
+        if (!fn) {
+          // (other names of a function, such as asin for arcsin, are not in the list: the engine is
+          // asked. Only a name that is not a function leaves the parentheses of "name()" empty.)
+          const r = await Bridge.send('calc', { expr: n + '()', opts: engineOpts(), timeout: 800 });
+          fn = !r.ok || !!r.timeout || !(r.messages || []).some((x) => /Empty expression in parentheses/.test(x.text));
+        }
+        callKind.set(n, fn);
+      }
+      // (1.16.0, G8: marked, so that = does not make a line of the letters multiplied: prime(10^15) = 0)
+      // ((2.1.0, M03) "split": the name is not one unit or variable either (kg(3), pi(2) are), so the engine reads it as units and
+      // letters multiplied, also without an error of its own: eigenvalues([[2,1],[1,2]]) = e × i grams × e × n attolitres …, foo(3) = 3 fB·B;
+      // there is no answer then (undoneMessage))
+      if (!callKind.get(n)) {
+        let one = definedVars.has(n);
+        if (!one) {
+          try { if (!sugData) await loadSugData(); } catch (e) { }
+          one = !sugData || sugData.byText.has(n) || sugData.names.has(n);
+        }
+        notes.push(Object.assign(new String(trf('"{0}" is not a function: check the spelling', '「{0}」という関数はありません。つづりを確認してください', n)), { unknownFn: n, split: !one }));
+      }
+    }
+    // (1.16.0, the review of 11-24, C2) a negative number to the power 1/odd: its principal value is complex ((−8)^(1/3) = 1 + 1.73…i);
+    // the real root is cbrt or root
+    const neg = /\(\s*[−-]\s*(\d+(?:\.\d+)?)\s*\)\s*\^\s*\(\s*1\s*\/\s*(\d*[13579])\s*\)/.exec(expr);
+    if (neg) notes.push(neg[2] === '3' ? trf('This is the principal value (a complex number). The real cube root is cbrt(−{0}) (∛)', 'これは主値（複素数）です。実数の立方根は cbrt(−{0})（∛）で求められます', neg[1])
+      : trf('This is the principal value (a complex number). The real root is root(−{0}, {1})', 'これは主値（複素数）です。実数の {1} 乗根は root(−{0}, {1}) で求められます', neg[1], neg[2]));
+    // (1.16.0, the owner's note F2 of 11-24) "!!" is the double factorial and "!!!…" a multifactorial, not a factorial taken twice:
+    // said, with how a factorial of a factorial is written
+    // ((2.2.0, fix/hp200k-freeze) (?<!\d) before the number: a number is never taken from inside a run of digits (the ")" before "!!"
+    // may follow a digit, as in "1)!!"). Without it, a number of 200,000 digits (#n of a 200,000-digit answer) was tried from every
+    // digit, each try running to the end of the run: about 32 s on a PC, minutes on a phone)
+    const mf = /((?:(?<!\d)\d+(?:\.\d+)?)|\))(!{2,})(?!!)/.exec(expr);
+    if (mf) {
+      const k = mf[2].length, n = /^\d+$/.test(mf[1]) ? Number(mf[1]) : null;
+      if (k === 2) notes.push(n !== null ? trf('{0}!! is the double factorial ({0} × {1} × … × {2}); a factorial of a factorial is written ({0}!)!', '{0}!! は二重階乗（{0} × {1} × … × {2}）です。階乗の階乗は ({0}!)! と書きます', n, Math.max(n - 2, 0), n % 2 ? 1 : 2)
+        : tr('!! is the double factorial (every second number); a factorial of a factorial is written (n!)!', '!! は二重階乗（1 つおきに掛けます）です。階乗の階乗は (n!)! と書きます'));
+      else notes.push(n !== null ? trf('{0}{1} is a multifactorial: every {2}th number multiplied ({0} × {3} × …)', '{0}{1} は {2} つおきに掛ける多重階乗（{0} × {3} × …）です', n, mf[2], k, Math.max(n - k, 0))
+        : trf('{0} is a multifactorial: every {1}th number multiplied', '{0} は {1} つおきに掛ける多重階乗です', mf[2], k));
+    }
+    // (C4) in solve, diff, integrate …, a single letter that the engine reads as a unit (a: are, m: metre, g: gram, s: second, h: hour,
+    // t: tonne …), probably meant as a variable: said, with the unit it was taken for
+    if (/(^|[^\p{L}])(solve|diff|integrate|dsolve|limit|taylor|newtonsolve|secantsolve|multisolve)\s*\(/u.test(expr)) {
+      const seen = new Set();
+      for (const m of expr.matchAll(/(^|[^\p{L}\p{N}_°\\'])([a-wA-WΩ])(?![\p{L}\p{N}_('])/gu)) {
+        const c = m[2];
+        if (seen.has(c) || 'ei'.indexOf(c) >= 0) continue;
+        seen.add(c);
+        try { if (!sugData) await loadSugData(); } catch (e) { }
+        const u = sugData && sugData.byText.get(c);
+        if (u && !definedVars.has(c)) notes.push(trf('"{0}" was taken as the unit {1}; for an unknown, use x, y or z', '「{0}」は単位の「{1}」として計算しました。未知数には x、y、z を使ってください', c, (JA && u._ja ? u._ja.split(' ')[0] : '') || u.title || u.name));
+        if (notes.length > 4) break;
+      }
+    }
+    return notes;
+  }
+  // the notes go with the messages of the engine, in front of them
+  async function withNotes(r, expr) {
+    if (!r || !r.ok || r.deferred) return r;
+    let notes = [];
+    try { notes = await inputNotes(expr); } catch (e) { notes = []; }
+    if (notes.length) r.messages = notes.map((text) => Object.assign({ type: 'warning', text: String(text) }, text.unknownFn ? { unknownFn: text.unknownFn, split: !!text.split } : {})).concat(r.messages || []);
+    // ((1.18.0, ④ Check with units) the engine leaves a sum of quantities that do not match as it is (1 m + 1 s): said, in front)
+    if (r.mismatch && typeof r.mismatch === 'object') r.messages = [{ type: 'warning', text: mismatchNote(r.mismatch) }].concat(r.messages || []);
+    r.srcExpr = expr;
+    return r;
+  }
+  // ((1.16.3, W3) the same calculation as the preview under the field, for an expression typed elsewhere ("View whole"): what
+  // it shows, { result } (the text of the answer) or { note, error }; h: the line it is the expression of (its #, its angle)
+  async function previewFor(raw, h) {
+    raw = String(raw || '').trim();
+    if (!raw) return {};
+    if (!engineReady) return { note: tr('The calculation engine is starting', '計算エンジンを準備中です') };
+    const expr = withoutOpenTo(normalizeExpr(raw));
+    if (!expr) return {};
+    const fp = formatProblem(raw);
+    if (fp) return { note: fp, error: true };
+    if (expr.indexOf('□') >= 0) return { note: tr('Fill in the boxes □', '□ の欄を埋めてください'), error: true };
+    const edH = h && history.indexOf(h) >= 0 ? h : null;
+    const rx = expandHistRefs(expr, edH ? edH.n : histNo + 1);
+    if (rx.error) return { note: rx.error, error: true };
+    if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
+    const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
+    const r = lossPreview(addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes), rx.expr, po); // ((fix/interval-answer) as the preview under the field
+    if (!edH) { const hint = casHint(rx.expr, r); if (hint) return { note: hint }; } // ((2.1.0, feature/cas-giac)
+    if (!r || !r.ok) return { note: localMessage(r && r.error) || '', error: true };
+    const err = (r.messages || []).find((m) => m.type === 'error');
+    if (r.deferred) return { note: tr('Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
+    if (r.timeout) return { note: '…' };
+    const undone = undoneMessage(r.result, r.messages, r.srcExpr);
+    if (undone) return { note: undone, error: true };
+    if (err) return { note: localMessage(err.text), error: true };
+    const warns = (r.messages || []).filter((m) => m.type === 'warning').slice(0, 2).map((m) => localMessage(m.text));
+    return { result: resultText(r), note: warns.join(' ') };
+  }
+  async function runPreview() {
+    if (!engineReady) return;
+    if (previewBusy) { previewAgain = true; return; }
+    const raw = exprEl.value.trim();
+    // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT)
+    if (raw && !histEdit && itKindOf(raw)) { itPreview(itKindOf(raw), raw); return; }
+    const expr = raw && withoutOpenTo(normalizeExpr(raw));
+    if (!expr) { showPreview(null); return; }
+    const fp = formatProblem(raw);
+    if (fp) { showPreview(null); msgEl.textContent = fp; msgEl.className = 'msg error'; return; }
+    if (expr.indexOf('□') >= 0) { // a template with boxes still to fill in
+      showPreview(null);
+      msgEl.textContent = tr('Fill in the boxes □ ("Next box ▶" goes to the next one)', '□ の欄を埋めてください（「次の欄 ▶」で次の欄へ）');
+      return;
+    }
+    // (1.16.0, feature/hist-excel: "#12" as the answer of line 12; the line being edited sees only the lines above it)
+    const rx = expandHistRefs(expr, histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h.n : histNo + 1);
+    if (rx.error) { showPreview(null); msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
+    previewBusy = true;
+    // (1.16.0, R3: the line being edited is previewed with the angle unit it keeps, as = works it out; until then the preview of
+    // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
+    const edH = histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h : null;
+    if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
+    const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
+    const cg = commitGen; // ((fix/preview-after-eq) = pressed while this preview is worked out: its answer is not shown
+    let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes);
+    r = lossPreview(r, rx.expr, po); // ((2.1.0, fix/interval-answer) an answer whose digits are lost: not shown ("…"), = works it out again
+    if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
+    previewBusy = false;
+    if (exprEl.value.trim() === raw && !committing && cg === commitGen) showPreview(r);
+    if (previewAgain) { previewAgain = false; runPreview(); }
+  }
+  // Result text as shown: dates without the quotes the engine puts around them, and digit groups.
+  // With "Digit grouping" the engine separates the groups with narrow spaces (U+202F in numbers of
+  // up to 20 characters, U+2009 in longer ones), in the decimals too, and puts U+202F between a
+  // number and its unit. The groups before the decimal point are shown with commas (1,234,567);
+  // the decimals and the space before a unit stay as they are (3.141 592 654, 12.345 km).
+  // inDecimals: the text continues the decimals of a number (the end of a shortened preview).
+  function displayText(t, inDecimals) {
+    if (!t) return '';
+    // (1.12.0) the number format: the decimal sign and the separators first, then the digit groups
+    t = toDisplay(t);
+    if (t.indexOf('\u202f') >= 0 || t.indexOf('\u2009') >= 0) {
+      t = t.replace(commaMode ? /[\d\u202f\u2009,]+/g : /[\d\u202f\u2009.]+/g, (tok, at) => {
+        if (inDecimals && at === 0) return tok;
+        const dot = tok.indexOf(NF.dec);
+        const int = dot < 0 ? tok : tok.slice(0, dot);
+        return int.replace(/(\d)[\u202f\u2009](?=\d)/g, '$1' + NF.group) + (dot < 0 ? '' : tok.slice(dot));
+      });
+    }
+    const d = /^"(\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?)"$/.exec(t);
+    // an unknown typed as \t is 't' in the engine's text: shown as t
+    return d ? d[1].replace('T', ' ') : t.replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '$1');
+  }
+  // A result as shown, without "= ". One that was too long has its beginning, "…" and its end.
+  function shownText(h) {
+    const t = displayText(h.result);
+    if (typeof h.tail !== 'string' || !h.tail) return t;
+    const head = t.replace(/…$/, '');
+    return head + ' … ' + displayText(h.tail, /\.[\d\u202f\u2009]*$/.test(head));
+  }
+  function displayResult(h) {
+    if (h.tool) return h.result; // ((2.0.0) a line of a tool: its answer as the tool wrote it)
+    const t = shownText(h);
+    if (h.cmp) return t;
+    return (h.approx && t.indexOf('≈') < 0 ? '≈ ' : '= ') + t;
+  }
+  // (1.16.0, the review of 11-24, R8) an answer as it is copied: as shown, but without the groups of digits (24690, not 24,690,
+  // which pasted back into QCalc is read as two values; a spreadsheet reads both)
+  function copyResultText(h) {
+    const plain = (x) => displayText(String(x || '').replace(/(\d)[\u202f\u2009](?=\d)/g, '$1'));
+    const t = plain(h.result);
+    return typeof h.tail === 'string' && h.tail ? t.replace(/…$/, '') + ' … ' + plain(h.tail) : t;
+  }
+  // ((1.22.0, the owner's choice of 12-05, 2) a line of the history as LaTeX: the expression and its answer made from the TeX that draws
+  // the math notation (mathview.js), with = and ≈ as shown (= π² − 11/3 ≈ 6.2029: both), the number format of the screen (a decimal
+  // comma as {,}) and the groups of digits as \, ; what the notation cannot read (a date, a text) as \text{…}. Free
+  function latexOf(h) {
+    if (!h || !window.QMath) return '';
+    const fix = (t) => t.replace(/\{\\char"2C\}/g, '{,}');
+    // ((2.0.0, 0-C) <, > and | in a text are \textless{}, \textgreater{} and \textbar{}: in LaTeX's text mode they are other characters)
+    const txt = (t) => '\\text{' + String(t).replace(/[\\{}_^#$%&~<>|]/g, (c) => ({ '\\': '\\textbackslash{}', '~': '\\textasciitilde{}', '^': '\\textasciicircum{}', '<': '\\textless{}', '>': '\\textgreater{}', '|': '\\textbar{}' }[c] || '\\' + c)) + '}';
+    const one = (t) => { const r = QMath.toTeX(t, { nf: NF }); return r ? fix(r.tex) : null; };
+    // ((2.0.0, 0-C) "#12" of the expression: the value of line 12 (its exact form), or its expression when the value cannot be put in; the
+    // LaTeX is read without the history)
+    const ex0 = String(h.expr).replace(LINE_REF, (all, k) => {
+      const l = k === '?' ? null : history.find((x) => x && x.n === Number(k)), v = l ? insertText(l) : null;
+      return v && v.length <= 300 ? v : l && l.expr.length <= 300 ? '(' + l.expr + ')' : all;
+    });
+    const disp = toDisplay(ex0), src0 = normalizeExpr(disp);
+    // (an expression with units and no function: the numbers and \mathrm{units}, "to" as an arrow; otherwise the TeX of the notation)
+    const e = (hasUnits(disp) && !/[\p{L}_]\s*\(/u.test(src0) && unitsTeX(src0, one)) || one(src0) || txt(disp);
+    const shown = displayResult(h);
+    if (h.cmp) return e + ' \\;\\rightarrow\\; ' + txt(shown);
+    // (an answer drawn in math notation, or a number: its TeX; with units: the numbers and \mathrm{units}; else text, as shown)
+    const lines = resultLines(shown).map((l) => {
+      const m = /^\s*([=≈])\s*/.exec(l), lead = m ? (m[1] === '=' ? '= ' : '\\approx ') : '', body = m ? l.slice(m[0].length) : l;
+      const src = mathSource(groupText(body));
+      const parts = splitMatrices(body), mat = parts.length === 1 && typeof parts[0] !== 'string' ? parts[0] : null;
+      // ((2.0.0, 0-C) an answer with functions ((√(π) × erf(1)) / 2): the TeX of the notation (\operatorname{erf}), not a text)
+      const fnBody = /[\p{L}_][\p{L}\p{N}_]*\s*\(/u.test(body) && !/["\[\]…|]/.test(body) && !hasUnits(body) && body.length <= 400
+        && (body.match(/[\p{L}_][\p{L}\p{N}_]*(?!\s*\()(?![\p{L}\p{N}_])/gu) || []).every((w) => Array.from(w).length === 1 || MATH_WORDS.test(w) || w === 'pi');
+      const t = mat ? '\\begin{bmatrix}' + mat.rows.map((r) => r.map((x) => one(mathSource(groupText(x))) || txt(x)).join(' & ')).join(' \\\\ ') + '\\end{bmatrix}'
+        : mathResult(body) || fnBody || /^[−-]?\d[\d\u202f\u2009.]*(?:E[−-]?\d+)?$/.test(src) ? one(src) : hasUnits(body) ? unitsTeX(src, one) : null;
+      return lead + (t || txt(body));
+    });
+    return e + ' ' + lines.join(' ');
+  }
+  // (an answer with units in the engine's form (5000 m, 9.8 m/s², 3 ft + 2 in, 25 °C) as LaTeX; null when something in it is not read)
+  const SUP_TO_DIGIT = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
+  const UNIT_SIGNS = { '−': ' - ', '-': ' - ', '+': ' + ', '/': '/', '·': '\\cdot ', '×': '\\times ', '*': '\\cdot ', '(': '(', ')': ')', '°': '^{\\circ}', '%': '\\%', '$': '\\$', '€': '\\text{€}', '£': '\\pounds ', '¥': '\\text{¥}', '₩': '\\text{₩}' };
+  function unitsTeX(src, one) {
+    const conv = String(src).split(/\s+(?:to|→)\s+/);
+    if (conv.length > 2) return null;
+    const outs = [];
+    for (const part of conv) {
+      let out = '';
+      for (const m of part.matchAll(/([−-]?\d[\d\u202f\u2009.]*(?:E[−-]?\d+)?)|([\p{L}µΩ_]+)|([⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+)|\^\(?([−-]?\d+)\)?|(\s+)|([−\-+/·×*()°%$€£¥₩])|(.)/gu)) {
+        if (m[1]) { const r = one(m[1]); if (!r) return null; out += r; }
+        else if (m[2]) out += '\\mathrm{' + m[2].replace(/µ/g, '\\mu ').replace(/Ω/g, '\\Omega ') + '}';
+        else if (m[3]) out += '^{' + Array.from(m[3]).map((c) => SUP_TO_DIGIT[c]).join('') + '}';
+        else if (m[4]) out += '^{' + m[4].replace('−', '-') + '}';
+        else if (m[5]) out += '\\,';
+        else if (m[6]) out += UNIT_SIGNS[m[6]];
+        else return null;
+      }
+      outs.push(out.replace(/(?<![{^])(?:\\,)?\s*([+-])\s*(?:\\,)?(?=\S)/g, (x, op, i) => (i === 0 ? x : ' ' + op + ' '))
+        .replace(/(?:\\,)?\s*(\\cdot|\\times)\s*(?:\\,)?/g, ' $1 ').replace(/\s+/g, ' ').trim());
+    }
+    return outs.join(' \\;\\rightarrow\\; ');
+  }
+
+  // a text as shown without the groups of digits (1,234,567.5 → 1234567.5; 1.234,5 → 1234,5), for the results that are copied
+  function ungroupText(t) {
+    let x = String(t || '').replace(/(\d)[\u202f\u2009\u00a0](?=\d)/g, '$1');
+    const g = NF.group === '.' ? '\\.' : NF.group === ',' ? ',' : NF.group === ' ' ? ' ' : null;
+    if (g) x = x.replace(new RegExp('(\\d)' + g + '(?=\\d{3}(?!\\d))', 'g'), '$1');
+    return x;
+  }
+  function copyDisplayResult(h) {
+    const t = copyResultText(h);
+    return h.cmp ? t : (h.approx && t.indexOf('≈') < 0 ? '≈ ' : '= ') + t;
+  }
+  function resultText(r) {
+    if (!r || !r.result) return '';
+    return displayResult({ result: r.result, tail: r.tail, approx: r.approx, cmp: r.comparison });
+  }
+  // ---- matrices in results
+  // The engine prints a matrix on one line, "[1  2; 3  4]": rows separated by "; " and the elements
+  // of a row by two spaces (an element that is more than a number or a name is in parentheses).
+  // In the history and in the preview a matrix with two or more rows is drawn as a grid. Only
+  // the display changes: copying and inserting a result use its text.
+  // Returns the text cut into strings and { rows: [[element, …], …], text } objects.
+  // (a grid for up to 30 × 30 elements, the largest matrix of the matrix form)
+  function splitMatrices(text) {
+    if (text.length > 20000 || text.indexOf('[') < 0 || text.indexOf(';') < 0) return [text];
+    const parts = [], n = text.length;
+    let from = 0, i = 0, tries = 0;
+    while (i < n) {
+      const c = text[i];
+      if (c === '"') { const q = text.indexOf('"', i + 1); if (q < 0) break; i = q + 1; continue; }
+      if (c !== '[' || ++tries > 200) { i++; continue; }
+      const rows = [];
+      let row = [], cell = '', depth = 0, j = i + 1, closed = false;
+      for (; j < n; j++) {
+        const d = text[j];
+        if (d === '"') { const q = text.indexOf('"', j + 1); if (q < 0) break; cell += text.slice(j, q + 1); j = q; continue; }
+        if (d === '(' || d === '[') depth++;
+        else if (d === ')' || d === ']') {
+          if (depth === 0) { closed = d === ']'; break; }
+          depth--;
+        } else if (depth === 0 && d === ';') {
+          row.push(cell); rows.push(row); row = []; cell = '';
+          if (text[j + 1] === ' ') j++;
+          continue;
+        } else if (depth === 0 && d === ' ' && text[j + 1] === ' ') {
+          row.push(cell); cell = ''; j++;
+          continue;
+        }
+        cell += d;
+      }
+      row.push(cell); rows.push(row);
+      const cols = rows[0].length;
+      if (closed && rows.length >= 2 && rows.length * cols <= 900 && rows.every((r) => r.length === cols && r.every((x) => x.trim() !== ''))) {
+        if (i > from) parts.push(text.slice(from, i));
+        parts.push({ rows: rows.map((r) => r.map((x) => x.trim())), text: text.slice(i, j + 1) });
+        i = from = j + 1;
+      } else {
+        i++;
+      }
+    }
+    if (from < n) parts.push(text.slice(from));
+    return parts;
+  }
+  // (1.15.0) How a result is shown (the owner's wishes of 11-23 07:21):
+  //   - an exact result with its approximation: "= exact" on one line and "≈ approximation" on the next, both on the right
+  //     (the line of ≈ a little smaller); one of them alone: one line
+  //   - the digits in math notation as in plain text: the same letters, and the groups of digits with narrow spaces
+  //     (mathview.js; 0.583 · 333 before)
+  //   - no ending zeros in an approximation (√2 ≈ 1.414 213 562 373 1, not …3 10)
+  //   - 2.6525E32 as 2.6525 × 10³² (a screen reader says "10 to the power of 32"); copying and inserting keep the
+  //     engine's text, which it reads again
+  //   - a result with units on one line (m/s, not a stacked fraction)
+  //   - a line too wide for its place gets smaller letters, down to 80 % (of the size set and the phone's), and only
+  //     then breaks, only between groups of digits, after the sign between them ("1,569,275," and then "433,…"; after a
+  //     narrow space in the decimals); never after "=" or "≈" and never inside a group (fitLines, after drawing)
+  const SUP_DIGITS = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻', '−': '⁻', '+': '⁺' };
+  const supText = (s) => Array.from(String(s)).map((c) => SUP_DIGITS[c] || c).join('');
+  // the places of " ≈ " outside brackets and quotes
+  function topApprox(text) {
+    const at = [];
+    let depth = 0, q = '';
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === q) q = ''; continue; }
+      if (c === '"') { q = c; continue; }
+      if ('([{'.indexOf(c) >= 0) depth++;
+      else if (')]}'.indexOf(c) >= 0) depth = Math.max(0, depth - 1);
+      else if (c === '≈' && depth === 0 && text[i - 1] === ' ' && text[i + 1] === ' ') at.push(i);
+    }
+    return at;
+  }
+  // "= exact ≈ approximation" (or "Volume V = exact ≈ approximation") → its two lines; anything else: one line
+  function resultLines(text) {
+    const at = topApprox(text);
+    if (at.length !== 1 || / \|\| | or /.test(text)) return [text];
+    const a = text.slice(0, at[0]).trimEnd(), b = text.slice(at[0]);
+    if (!/(^|\s)=\s/.test(a)) return [text];
+    return [a, b];
+  }
+  // a result that has units: a number, a space and a letter (17 636 684 142.857 m/s, 5 km)
+  const hasUnits = (t) => /\d[   ]+[\p{L}µΩ°℃℉$€£¥₩]/u.test(t);
+  // the numbers of a line of plain text: digits with their groups and decimals, and an exponent
+  const RES_NUM_RE = /\d(?:[\d  ,.]*\d)?(?:E[−-]?\d+)?/g;
+  // a number without its ending zeros (an approximation): 1.414 213 562 373 10 → 1.414 213 562 373 1, 2.50 → 2.5, 3.0 → 3
+  // (the exponent kept as it is: 1.606 938 044 258 99E60 stays …E60, not …E6)
+  function noEndZeros(num) {
+    const e = /E[−-]?\d+$/.exec(num), exp = e ? e[0] : '', mant = e ? num.slice(0, e.index) : num;
+    const k = mant.indexOf(NF.dec);
+    if (k < 0) return num;
+    const f = mant.slice(k + 1).replace(/[0  ]+$/, '');
+    return (f ? mant.slice(0, k + 1) + f : mant.slice(0, k)) + exp;
+  }
+  // a number as nodes: the groups with a place to break after the sign between them (",", "." or a narrow space: the
+  // owner's choice of 11-23, a line may end with "," but not begin with it), and its
+  // exponent as × 10 with the power raised (and said as words to a screen reader)
+  function numberNodes(num) {
+    const out = [];
+    const m = /^(.*?)E([−-]?\d+)$/.exec(num), mant = m ? m[1] : num;
+    const k = mant.indexOf(NF.dec);
+    // (1.15.0, the triage of the full suite) without the groups of digits (Digit grouping off) a long number may still
+    // break between groups of three, with nothing shown there (<wbr>): it was one line that scrolled sideways. Up to
+    // 20000 characters, as groupText makes groups (a longer one stays one line that scrolls sideways, quick to show)
+    const plain = mant.length > 20000 ? null : new RegExp('^([−-]?)(\\d+)(?:' + (NF.dec === '.' ? '\\.' : NF.dec) + '(\\d*))?(…?)$').exec(mant);
+    if (plain && (plain[2].length + (plain[3] || '').length) > 12) {
+      const ip = plain[2], fp = plain[3] || '', ch = [];
+      for (let j = ip.length; j > 0; j -= 3) ch.unshift(ip.slice(Math.max(0, j - 3), j));
+      ch[0] = plain[1] + ch[0];
+      if (plain[3] !== undefined) {
+        ch[ch.length - 1] += NF.dec;
+        for (let j = 0; j < fp.length; j += 3) ch.push(fp.slice(j, j + 3));
+      }
+      ch[ch.length - 1] += plain[4];
+      ch.forEach((c, i) => { if (i) out.push(el('wbr')); out.push(c); });
+      if (m) {
+        const p = m[2].replace('-', '−');
+        out.push(el('span', { class: 'r-exp', 'aria-hidden': 'true', text: ' × 10' + supText(p) }));
+        out.push(el('span', { class: 'sr-only', text: trf(' times 10 to the power of {0}', ' × 10 の {0} 乗', p) }));
+      }
+      return out;
+    }
+    let s = '';
+    for (let i = 0; i < mant.length; i++) {
+      const c = mant[i];
+      const groupSign = (c === ' ' || c === ' ') || (c === NF.group && (k < 0 || i < k) && c !== NF.dec);
+      if (!groupSign) { s += c; continue; }
+      if (c === ' ' || c === ' ') { s += ' '; out.push(s, el('wbr')); s = ''; }
+      else { out.push(s + c, el('wbr')); s = ''; }
+    }
+    out.push(s);
+    if (m) {
+      const p = m[2].replace('-', '−');
+      out.push(el('span', { class: 'r-exp', 'aria-hidden': 'true', text: ' × 10' + supText(p) }));
+      out.push(el('span', { class: 'sr-only', text: trf(' times 10 to the power of {0}', ' × 10 の {0} 乗', p) }));
+    }
+    return out;
+  }
+  // a line of plain text as nodes ("= " and "≈ " held to what follows)
+  function plainInto(line, t, approx) {
+    t = t.replace(/^([=≈]) /, '$1 ').replace(/ ([=≈]) /g, ' $1 ');
+    let at = 0;
+    for (const mm of t.matchAll(RES_NUM_RE)) {
+      if (mm.index > at) line.append(t.slice(at, mm.index));
+      // (not a part of a name or of a date such as 2026-11-23: only numbers that stand alone are changed)
+      const before = t[mm.index - 1] || '';
+      const num = /[\p{L}_]/u.test(before) ? mm[0] : (approx ? noEndZeros(mm[0]) : mm[0]);
+      line.append(...numberNodes(num));
+      at = mm.index + mm[0].length;
+    }
+    if (at < t.length) line.append(t.slice(at));
+  }
+  // (1.15.0) The groups of digits, made here when a result is shown (setting "Digit grouping", on by default): the engine
+  // is always asked without them, so that the tools read its numbers as before (with the groups of the engine, the
+  // shapes tool cut 33.510 321 638 into 33.51 321 638). A whole part or decimals of 5 digits or more in groups of 3, as
+  // the engine wrote them: the whole part with the sign of the number format, the decimals with narrow spaces; not the
+  // power after E, nor digits that belong to a name; only in base 10
+  // (expr: an expression shown, 1.16.2 R3: "#12345" is a line, not a number)
+  function groupText(t, expr) {
+    if (!S.grouping || Number(S.base) !== 10 || !t || t.length > 20000) return t;
+    const re = new RegExp('\\d+(?:' + (NF.dec === '.' ? '\\.' : ',') + '\\d+)?', 'g');
+    // (1.16.0, the review of 11-24, N1: an amount of money from 4 digits, ¥6,200 as ¥85,000 beside it in the notes)
+    const minG = /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(t) ? 4 : 5;
+    return t.replace(re, (num, at, all) => {
+      const b = all[at - 1] || '';
+      if (/[\p{L}_\d]/u.test(b) || (b === NF.dec || b === NF.group) || ((b === '-' || b === '−' || b === '+') && all[at - 2] === 'E') || (expr && b === '#')) return num;
+      const k = num.indexOf(NF.dec), i = k < 0 ? num : num.slice(0, k), f = k < 0 ? '' : num.slice(k + 1);
+      const gi = i.length >= minG ? i.replace(GROUP3_END, NF.group) : i;
+      const gf = f.length >= 5 ? f.replace(/(\d{3})(?=\d)/g, '$1\u202f') : f;
+      return k < 0 ? gi : gi + NF.dec + gf;
+    });
+  }
+  // ((2.1.0, feature/math-display, the owner's choice of 12-13) the words a screen reader gets for a formula drawn as an answer
+  // (QMath.speak), in the page's language: "1 over 2", "the square root of 2", "x squared", "the integral from 0 to 1 of …". KaTeX's
+  // MathML, read until 2.1.0, gave "1 2", "2" and "x 2" for them, and is no longer made for the answers
+  let mathWordsMade = null;
+  function mathWords() {
+    if (mathWordsMade) return mathWordsMade;
+    const f = (en, ja) => (...p) => trf(en, ja, ...p);
+    const BIN = { '+': f('{0} plus {1}', '{0} たす {1}'), '−': f('{0} minus {1}', '{0} ひく {1}'), '×': f('{0} times {1}', '{0} かける {1}'),
+      '÷': f('{0} divided by {1}', '{0} わる {1}'), '±': f('{0} plus or minus {1}', '{0} プラスマイナス {1}'), mod: f('{0} modulo {1}', '{0} を {1} で割った余り'),
+      and: f('{0} and {1}', '{0} かつ {1}'), or: f('{0} or {1}', '{0} または {1}') };
+    const REL = { '=': f('{0} equals {1}', '{0} イコール {1}'), '≠': f('{0} is not equal to {1}', '{0} ノットイコール {1}'), '<': f('{0} is less than {1}', '{0} は {1} より小さい'),
+      '>': f('{0} is greater than {1}', '{0} は {1} より大きい'), '≤': f('{0} is less than or equal to {1}', '{0} は {1} 以下'), '≥': f('{0} is greater than or equal to {1}', '{0} は {1} 以上'),
+      '≈': f('{0} is approximately {1}', '{0} ニアリーイコール {1}') };
+    const POST = { '!': f('{0} factorial', '{0} の階乗'), '%': f('{0} percent', '{0} パーセント'), '°': f('{0} degrees', '{0} 度'), '′': f('{0} prime', '{0} プライム') };
+    const FN = { sin: tr('sine', 'サイン'), cos: tr('cosine', 'コサイン'), tan: tr('tangent', 'タンジェント'), sec: tr('secant', 'セカント'), csc: tr('cosecant', 'コセカント'), cot: tr('cotangent', 'コタンジェント'),
+      sinh: tr('hyperbolic sine', 'ハイパボリックサイン'), cosh: tr('hyperbolic cosine', 'ハイパボリックコサイン'), tanh: tr('hyperbolic tangent', 'ハイパボリックタンジェント'),
+      asin: tr('arcsine', 'アークサイン'), acos: tr('arccosine', 'アークコサイン'), atan: tr('arctangent', 'アークタンジェント'),
+      ln: tr('natural logarithm', '自然対数'), log: tr('logarithm', '対数'), det: tr('determinant', '行列式'), gcd: tr('greatest common divisor', '最大公約数'),
+      lcm: tr('least common multiple', '最小公倍数'), max: tr('maximum', '最大値'), min: tr('minimum', '最小値') };
+    FN.arcsin = FN.asin; FN.arccos = FN.acos; FN.arctan = FN.atan;
+    const sep = JA ? '、' : commaMode ? '; ' : ', ';
+    const W = {
+      // (a number as the page shows it: its decimal sign, no spaces between groups of digits, which a reader would say as numbers apart)
+      num: (v) => { const t = String(v).replace(/[  \s]/g, ''), m = /^[−-](.*)$/.exec(t); return m ? W.neg(W.num(m[1])) : commaMode ? t.replace('.', ',') : t; },
+      id: (v) => (v === 'π' || v === 'pi' ? tr('pi', 'パイ') : v),
+      inf: tr('infinity', '無限大'),
+      hole: tr('empty box', '空欄'),
+      paren: f('open bracket {0} close bracket', 'かっこ {0} かっことじ'),
+      neg: f('minus {0}', 'マイナス {0}'),
+      pos: f('plus {0}', 'プラス {0}'),
+      bin: (op, a, b) => (BIN[op] ? BIN[op](a, b) : a + ' ' + op + ' ' + b),
+      rel: (op, a, b) => (REL[op] ? REL[op](a, b) : a + ' ' + op + ' ' + b),
+      frac: f('{0} over {1}', '{1} 分の {0}'),
+      pow: (a, b, n) => (n === '2' ? f('{0} squared', '{0} の 2 乗')(a) : n === '3' ? f('{0} cubed', '{0} の 3 乗')(a) : f('{0} to the power of {1}', '{0} の {1} 乗')(a, b)),
+      post: (op, a) => (POST[op] ? POST[op](a) : a + ' ' + op),
+      sci: f('{0} times 10 to the power of {1}', '{0} かける 10 の {1} 乗'),
+      conv: f('{0} in {1}', '{0} を {1} で'),
+      where: f('{0} where {1}', '{1} の時の {0}'),
+      lead: (op, a) => (op === '≈' ? f('approximately {0}', 'およそ {0}')(a) : f('equals {0}', 'イコール {0}')(a)),
+      root: (a, n) => (n === 2 ? f('the square root of {0}', 'ルート {0}')(a) : n === 3 ? f('the cube root of {0}', '{0} の 3 乗根')(a)
+        : f('the root of index {1} of {0}', '{0} の {1} 乗根')(a, typeof n === 'number' ? String(n) : n)),
+      abs: f('the absolute value of {0}', '{0} の絶対値'),
+      exp: f('e to the power of {0}', 'e の {0} 乗'),
+      floor: f('the floor of {0}', '{0} の床関数'),
+      ceil: f('the ceiling of {0}', '{0} の天井関数'),
+      logb: f('the logarithm of {0} to base {1}', '{1} を底とする {0} の対数'),
+      int: f('the integral of {0} d {1}', 'インテグラル {0} ディー {1}'),
+      intDef: f('the integral from {2} to {3} of {0} d {1}', 'インテグラル {2} から {3} まで {0} ディー {1}'),
+      diff: (g, v, order, at) => {
+        const d = order === null || order === '1' ? f('the derivative of {0} with respect to {1}', '{0} の {1} による微分')(g, v) : f('the derivative of order {2} of {0} with respect to {1}', '{0} の {1} による {2} 階微分')(g, v, order);
+        return at === null ? d : f('{0} at {1} equals {2}', '{1} イコール {2} での {0}')(d, v, at);
+      },
+      lim: (g, v, to, dir) => (dir > 0 ? f('the limit of {0} as {1} approaches {2} from the right', '{1} を右から {2} に近づけた時の {0} の極限')(g, v, to)
+        : dir < 0 ? f('the limit of {0} as {1} approaches {2} from the left', '{1} を左から {2} に近づけた時の {0} の極限')(g, v, to)
+          : f('the limit of {0} as {1} approaches {2}', '{1} を {2} に近づけた時の {0} の極限')(g, v, to)),
+      sum: (kind, g, v, lo, hi) => (kind === 'product' ? f('the product of {0} for {1} from {2} to {3}', '{1} が {2} から {3} までの {0} の積')(g, v, lo, hi)
+        : f('the sum of {0} for {1} from {2} to {3}', '{1} が {2} から {3} までの {0} の和')(g, v, lo, hi)),
+      mat: (rows) => [f('the {0} by {1} matrix', '{0} 行 {1} 列の行列')(rows.length, rows.reduce((m, r) => Math.max(m, r.length), 0))]
+        .concat(rows.map((r, i) => f('row {0}: {1}', '{0} 行目 {1}')(i + 1, r.join(sep)))).join(JA ? '。' : '; '),
+      dsolve: (eq, y0) => (y0 === null ? f('the solution of the differential equation {0}', '微分方程式 {0} の解')(eq)
+        : f('the solution of the differential equation {0} with y of 0 equal to {1}', 'y(0) が {1} の時の微分方程式 {0} の解')(eq, y0)),
+      fn: (name, args) => f('{0} of {1}', '{0} {1}')(FN[name] || name, args.join(sep))
+    };
+    mathWordsMade = W;
+    return W;
+  }
+  // a formula drawn into an answer line: KaTeX's drawing (hidden from a screen reader) and the words for one (.sr-only); KaTeX's MathML
+  // when the words cannot be made. false when it cannot be drawn
+  function mathInto(line, src) {
+    const words = window.QMath && QMath.speak ? QMath.speak(src, mathWords()) : null;
+    if (!QMath.render(line, src, { richOnly: true, mathml: !words, nf: NF })) return false;
+    line.classList.add('math'); commaMath(line, true);
+    line._mathSrc = src;
+    if (words) { const k = line.querySelector('.katex'); if (k) k.setAttribute('aria-hidden', 'true'); line.append(el('span', { class: 'sr-only', text: words })); }
+    return true;
+  }
+  // ---- ((2.1.0, feature/math-display, PoC-2) MathJax 4 for a formula that KaTeX cannot fit in its line: KaTeX does not break inside
+  // brackets (\left( … \right): 52 of the 703 formulas of tests/refcheck in 360 px), MathJax breaks it into lines (1 of 703, a number of 90
+  // digits). Only the parts for TeX and the HTML output, with the font New Computer Modern (app/assets/mathjax, unchanged), loaded the
+  // first time such a formula is drawn: the others are drawn by KaTeX as before, as fast. With the setting of long lines "at the edge
+  // of the screen" (the others scroll sideways on purpose)
+  const MJ = { p: null, used: 0, error: '' };
+  function mjLoad() {
+    if (MJ.error) return Promise.reject(new Error(MJ.error));
+    if (!MJ.p) {
+      MJ.p = new Promise((res, rej) => {
+        window.MathJax = {
+          loader: { load: ['input/tex', 'output/chtml'], paths: { mathjax: 'mathjax', 'mathjax-newcm': 'mathjax/newcm' } },
+          output: { font: 'mathjax-newcm', displayOverflow: 'linebreak', linebreaks: { inline: true, width: '100%' }, displayAlign: 'right', displayIndent: '0' },
+          startup: { typeset: false }
+        };
+        const sc = document.createElement('script');
+        sc.src = 'mathjax/startup.js';
+        sc.onload = () => { const J = window.MathJax; if (J && J.startup && J.startup.promise) J.startup.promise.then(() => res(J), rej); else rej(new Error('MathJax did not start')); };
+        sc.onerror = () => rej(new Error('mathjax/startup.js could not be read'));
+        document.head.append(sc);
+      }).catch((e) => { MJ.error = String((e && e.message) || e); throw e; });
+    }
+    return MJ.p;
+  }
+  // (one at a time, in order; the line's KaTeX drawing stays until MathJax's is ready)
+  let mjChain = Promise.resolve();
+  function mjRedraw(l) {
+    const w = l.clientWidth, src = l._mathSrc;
+    if (!src || !w || l._mjw === w || MJ.error) return;
+    l._mjw = w;
+    mjChain = mjChain.then(async () => {
+      let J;
+      try { J = await mjLoad(); } catch (e) { return; }
+      if (!l.isConnected || l._mathSrc !== src || l._mjw !== w) return;
+      const r = QMath.toTeX(src, { nf: NF });
+      if (!r) return;
+      // (as commaMath for KaTeX: with a decimal comma, ";" between arguments; "\," is a thin space)
+      const tex = commaMode ? r.tex.replace(/(^|[^\\]),/g, '$1;') : r.tex;
+      const box = el('span', { class: 'mj-box mj-measure', 'aria-hidden': 'true', 'data-tex': '\\displaystyle ' + tex });
+      const base = l.classList.contains('r-ap') ? 0.86 : 1;
+      l.style.fontSize = base === 1 ? '' : base + 'em';
+      l.append(box);
+      // (once more in a narrower box when MathJax's lines are still wider than the line: it leaves out the width of a root's sign, which
+      // made √(x⁷ + 2x⁶ + … + 8) 16 px too wide in 294 px)
+      // (once more in a narrower box when MathJax's lines are wider than the line by more than 3 px: it breaks without the width of a root's
+      // sign, which made √(x⁷ + 2x⁶ + … + 8) 16 px too wide in 294 px; 2 px more are left, as KaTeX's strut, see fitLines)
+      for (let k = 0, bw = w; k < 3; k++) {
+        box.textContent = '\\[\\displaystyle ' + tex + '\\]';
+        try { await J.typesetPromise([box]); } catch (e) { box.remove(); return; }
+        try { J.typesetClear([box]); } catch (e) { /* (MathJax need not keep it: the page redraws it itself) */ }
+        const cw = box.scrollWidth;
+        if (!cw || cw <= w + 3 || bw <= w * 0.6) break;
+        bw = Math.max(w * 0.6, bw - (cw - w) - 8);
+        box.style.right = 'auto'; box.style.width = bw + 'px';
+      }
+      box.style.right = ''; box.style.width = '';
+      if (!l.isConnected || l._mathSrc !== src) return;
+      for (const x of l.querySelectorAll('.katex, .mj-box:not(.mj-measure), .katex-mathml')) x.remove();
+      box.classList.remove('mj-measure');
+      if (!l.classList.contains('mj')) MJ.used++; // (a line, once: not again when it is drawn again in another width)
+      l.classList.add('mj');
+    }).catch(() => { });
+  }
+  function resultLine(t, approx, second) {
+    t = groupText(t);
+    const line = el('span', { class: 'r-line' + (second ? ' r-ap' : '') });
+    if (S.math_view && mathResult(t) && window.QMath && mathInto(line, mathSource(t))) return line;
+    plainInto(line, t, approx);
+    return line;
+  }
+  function showResult(node, text) {
+    const parts = splitMatrices(text);
+    node.classList.remove('math', 'brk', 'two');
+    if (parts.every((x) => typeof x === 'string')) {
+      node.textContent = '';
+      const lines = resultLines(text);
+      node.classList.toggle('two', lines.length > 1);
+      lines.forEach((l, i) => node.append(resultLine(l, i > 0 || /^\s*≈/.test(l), i > 0)));
+      if (node.isConnected) fitLines(node);
+      return;
+    }
+    node.textContent = '';
+    for (const part of parts) {
+      if (typeof part === 'string') { node.append(part); continue; }
+      const grid = el('span', { class: 'mx', role: 'img', 'aria-label': part.text });
+      grid.style.gridTemplateColumns = 'repeat(' + part.rows[0].length + ', auto)';
+      for (const r of part.rows) for (const x of r) grid.append(el('span', { text: x }));
+      node.append(grid);
+    }
+  }
+  // the lines of results under root made to fit (after they are on the page): smaller letters down to 80 %, then a
+  // plain line may break (where numberNodes allows it); a line in math notation scrolls sideways instead
+  function fitLines(root) {
+    const lines = root.classList && root.classList.contains('r-line') ? [root] : root.querySelectorAll('.r-line');
+    for (const l of lines) {
+      const base = l.classList.contains('r-ap') ? 0.86 : 1;
+      // ((2.1.0, feature/math-display) a line MathJax drew breaks by itself: drawn again when its width changed (the phone turned)
+      if (l.classList.contains('mj')) { if (l._mjw && Math.abs(l.clientWidth - l._mjw) > 4) mjRedraw(l); continue; }
+      // ((1.16.5, the owner's conditions: 200000 digits) a line of thousands of characters (an answer of 200,000 digits) never fits
+      // on one line, on any screen: it gets the smallest letters and breaks (with "never", scrolls) at once, as the loop below
+      // would end, without being laid out on one line first. That took about 0.1 s for each such line on a computer, and the
+      // history did it for all of them at every change of its height: each key typed with the result under the field, each =)
+      if (l.textContent.length > 3000) { l.style.fontSize = (base * 0.8).toFixed(3) + 'em'; l.classList.toggle('nw', wrapMode() === 'none'); continue; }
+      l.style.fontSize = base === 1 ? '' : base + 'em';
+      l.classList.add('nw');
+      // ((2.1.0, feature/math-display) KaTeX's drawing of a root or a power ends with a strut 2 px wide (.vlist-s) past what is drawn: a
+      // formula that ends with √2 was taken as too wide by 2 px, made smaller (and drawn again by MathJax)
+      const slack = l.classList.contains('math') ? 3 : 1;
+      let k = 1;
+      for (let i = 0; i < 4 && k > 0.8 && l.clientWidth > 0 && l.scrollWidth > l.clientWidth + slack; i++) {
+        k = Math.max(0.8, k * (l.clientWidth - 1) / l.scrollWidth - 0.005);
+        l.style.fontSize = (base * k).toFixed(3) + 'em';
+      }
+      // ((1.16.3, F1) a line in math notation breaks too, at its outermost operators; with "never" nothing breaks: it scrolls)
+      if (wrapMode() !== 'none' && l.scrollWidth > l.clientWidth + slack) l.classList.remove('nw');
+      // ((2.1.0, feature/math-display) and when it still does not fit (brackets KaTeX cannot break), MathJax draws it in lines
+      if (wrapMode() === 'edge' && l._mathSrc && l.clientWidth > 0 && l.scrollWidth > l.clientWidth + slack) mjRedraw(l);
+    }
+  }
+  // A result that reads well in math notation: numbers, x, π, √, fractions and powers, functions
+  // such as sin; not units (km, mph, m/s: 1.15.0), dates, texts, matrices or very long numbers. A number with an
+  // exponent alone (1.2E32) is plain text since 1.15.0 (× 10³² in the same letters as the other results).
+  const MATH_WORDS = /^(?:sin|cos|tan|sec|csc|cot|sinh|cosh|tanh|asin|acos|atan|arcsin|arccos|arctan|ln|log|log10|log2|sqrt|cbrt|abs|exp|or|and|where)$/;
+  // ((2.0.0, found by the monkey of the full suite f200d) not digits with a space between them: the groups of a number in binary or
+  // octal as the engine writes them (0^x in base 2 is 0000 0000^x), which were drawn as the product 0000 · 0000^x)
+  function mathResult(t) {
+    if (!t || t.length > 400 || /[[\]"…|]/.test(t) || !/[/^√∛⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(t) || hasUnits(t) || /\d \d/.test(t)) return false;
+    const words = t.match(/[\p{L}_][\p{L}\p{Nd}_]+/gu) || [];
+    return words.every((w) => MATH_WORDS.test(w));
+  }
+  // The engine's messages are in English (the engine is built without the translations of
+  // libqalculate). In the other languages, the common ones are translated, and so are the messages
+  // of the app's own Java code and engine: [the English message, its Japanese text, the name of its
+  // text in the files of the other languages (messages in i18n-es.js …)]
+  const MESSAGES = [
+    [/^It has been (\d+) days? since the exchange rates last were updated\.?$/, (m, d) => '為替レートが ' + d + ' 日間更新されていません（設定 →「為替レートを今すぐ更新」）', 'rates-old'],
+    [/^Misplaced operator\(s\) "(.+)" ignored\.?$/, (m, o) => '余分な演算子「' + o + '」を無視しました', 'extra-operator'],
+    [/^Misplaced '(.+)' ignored\.?$/, (m, o) => '余分な「' + o + '」を無視しました', 'extra-sign'],
+    [/^Division by zero\.?$/, () => 'ゼロで割っています', 'division-by-zero'],
+    // (1.15.0) taylor()
+    [/^Taylor series: the degree can be at most (\d+)\.?$/, (m, n) => 'テイラー展開の次数は ' + n + ' までです', 'taylor-degree'],
+    [/^Taylor series: the function has no finite value at (.+?) = (.+?)\.?$/, (m, v, a) => 'テイラー展開できません：' + v + ' = ' + a + ' で関数の値が有限になりません', 'taylor-value'],
+    [/^Taylor series: the derivative of order (\d+) has no finite value at (.+?) = (.+?)\.?$/, (m, k, v, a) => 'テイラー展開できません：' + v + ' = ' + a + ' で ' + k + ' 階の導関数の値が有限になりません（その点で微分できません）', 'taylor-derivative'],
+    [/^Misplaced decimal separator ignored\.?$/, () => '余分な小数点を無視しました', 'extra-decimal-point'],
+    [/^Floating point overflow\.?$/, () => '数が大きすぎて、小数では表せません', 'overflow'],
+    [/^Floating point underflow\.?$/, () => '数が小さすぎて、小数では表せません', 'underflow'],
+    [/^log\(\) with a single argument is considered ambiguous\. Please use ln\(\) or log10\(\) instead\.?$/,
+      () => 'log() は底があいまいなので、自然対数（ln）として計算しました。自然対数は ln()、常用対数は log10() を使ってください', 'log-base'],
+    [/^Definite integral was approximated\.?$/, () => '定積分は数値計算による近似値です', 'integral-approximated'],
+    [/^Empty expression in parentheses interpreted as zero\.?$/, () => '空のかっこは 0 として計算しました', 'empty-parentheses'],
+    [/^A global unit or variable was deactivated\..*$/, () => '同じ名前の組み込みの単位・変数を一時的に置き換えました（新しい変数を削除すると元に戻ります）', 'name-replaced'],
+    [/^You need at least (\d+) argument\(s\) \((.+)\) in function (.+)\(\)\.?$/, (m, n, a, f) => f + '() には引数が ' + n + ' 個以上必要です（' + a + '）', 'too-few-arguments'],
+    [/^You need at least (\d+) argument \((.+)\) in function (.+)\(\)\.?$/, (m, n, a, f) => f + '() には引数が ' + n + ' 個以上必要です（' + a + '）', 'too-few-arguments'],
+    [/^Did you mean "(.+)" \(instead of "(.+)"\)\?$/, (m, a, b) => '「' + b + '」ではなく「' + a + '」のことですか？', 'did-you-mean'],
+    [/^limit\(\) is incomplete and unreliable\.?$/, () => 'limit() は完全ではなく、結果が正しくない場合があります', 'limit-unreliable'],
+    [/^No unknown variable\/symbol was found\.?$/, () => '解く対象の未知数（変数）が見つかりません', 'no-unknown'],
+    [/^Conversion of only part of an expression is not supported.*$/, () => '式の一部だけを変換することはできません', 'part-conversion'],
+    [/^Unable to find a solution\.?$/, () => '解が見つかりませんでした', 'no-solution-found'],
+    // analysis
+    [/^Unable to integrate the expression\.?$/, () => 'この式は積分できませんでした', 'cannot-integrate'],
+    [/^Unable to integrate the expression exactly\.?$/, () => 'この式は厳密には積分できませんでした', 'cannot-integrate-exactly'],
+    [/^Unable to find limit\.?$/, () => '極限を求められませんでした', 'no-limit'],
+    [/^No differential equation found\.?$/, () => '微分方程式が見つかりません（例：dsolve(diff(y, x) = y)）', 'no-differential-equation'],
+    [/^Unable to solve differential equation\.?$/, () => 'この微分方程式は解けませんでした', 'cannot-solve-differential-equation'],
+    [/^To avoid division by zero, the following must be true: (.+)\.$/, (m, c) => 'ゼロで割らないための条件：' + c, 'division-condition'],
+    [/^Was unable to isolate (.+) with the current assumptions\. The assumed (?:type and )?sign was therefore temporarily set as unknown\.?$/,
+      (m, x) => x + ' を実数として求められなかったため、その仮定を外して解きました（複素数の解を含むことがあります）', 'solved-without-assumption'],
+    [/^Was unable to completely isolate (.+)\.$/, (m, x) => x + ' について完全には解けませんでした', 'not-completely-isolated'],
+    [/^Was unable to isolate (.+)\.$/, (m, x) => x + ' について解けませんでした', 'not-isolated'],
+    [/^"(.+)" is not a valid variable\/function\/unit\.?$/, (m, a) => '「' + a + '」という変数・関数・単位はありません', 'unknown-name'],
+    [/^No possible solution was found \(with current assumptions\)\.?$/, () => '条件に合う解はありません', 'no-possible-solution'],
+    [/^Argument (\d+), (.+), in (.+)\(\) must be an unknown variable\/symbol\.?$/, (m, n, a, f) => f + '() の ' + n + ' 番目の引数は、x のような変数（文字）でなければなりません', 'argument-variable'],
+    [/^Argument (\d+), (.+), in (.+)\(\) must be an integer >= (-?\d+)(?: and <= \d+)?\.?$/, (m, n, a, f, lo) => f + '() の ' + n + ' 番目の引数は、' + lo + ' 以上の整数でなければなりません', 'argument-integer-from'],
+    [/^Argument (\d+), (.+), in (.+)\(\) must be an integer\.?$/, (m, n, a, f) => f + '() の ' + n + ' 番目の引数は整数でなければなりません（∞ は使えません）', 'argument-integer'],
+    [/^Argument (\d+), (.+), in (.+)\(\) must be a free value that is rational \(polynomial\)\.?$/, (m, n, a, f) => f + '() の ' + n + ' 番目の引数は、有理数（または多項式）でなければなりません', 'argument-rational'],
+    // matrices and vectors
+    [/^Inverse of singular matrix\.?$/, () => '逆行列がありません（行列式が 0 の行列です）', 'singular-matrix'],
+    [/^Please use the cross\(\), dot\(\), and hadamard\(\) functions for vector multiplication\.?$/,
+      () => 'ベクトルどうしの積は、cross()（外積）、dot()（内積）、hadamard()（要素ごとの積）を使ってください', 'vector-product'],
+    [/^The second matrix must have as many rows \(was (\d+)\) as the first has columns \(was (\d+)\) for matrix multiplication\.?$/,
+      (m, r, c) => '行列の積は、左の行列の列の数（' + c + '）と右の行列の行の数（' + r + '）が同じでなければ計算できません', 'matrix-product-sizes'],
+    [/^Argument (\d+), (.+), in (.+)\(\) must be a square matrix\.?$/, (m, n, a, f) => f + '() の ' + n + ' 番目の引数は正方行列（行と列の数が同じ行列）でなければなりません', 'argument-square-matrix'],
+    [/^(.+)\(\) requires that all matrices\/vectors have the same dimensions\.?$/, (m, f) => f + '() に渡す行列・ベクトルは、すべて同じ大きさでなければなりません', 'matrix-sizes-differ'],
+    // the app's Java code (Engine.java, RatesUpdater.java, MainActivity.java)
+    [/^Communication with the calculation engine failed \((.*)\)$/, (m, e) => '計算エンジンとのやりとりに失敗しました（' + e + '）', 'engine-communication-failed'],
+    [/^Could not start the calculation engine \((.*)\)$/, (m, e) => '計算エンジンを起動できませんでした（' + e + '）', 'engine-not-started'],
+    [/^The request is not valid$/, () => '要求の形式が正しくありません', 'request-not-valid'],
+    [/^The calculation was stopped$/, () => '計算を中止しました', 'calculation-stopped'],
+    [/^The calculation took too long and was stopped$/, () => '時間がかかりすぎたため計算を中止しました', 'calculation-too-long'],
+    [/^The calculation engine stopped unexpectedly\. Try a simpler expression\.$/, () => '計算エンジンが異常終了しました。式を簡単にしてお試しください', 'engine-crashed'],
+    [/^Could not update the exchange rates$/, () => '為替レートの更新に失敗しました', 'rates-not-updated'],
+    [/^Could not update the exchange rates \((.*)\)$/, (m, e) => '為替レートの更新に失敗しました（' + localMessage(e) + '）', 'rates-not-updated-why'],
+    [/^Could not download the exchange rates\. Check the network connection\.$/, () => '為替レートをダウンロードできませんでした。通信状態を確認してください。', 'rates-not-downloaded'],
+    [/^The calculation engine could not load the new rates$/, () => '計算エンジンが新しいレートを読み込めませんでした', 'rates-not-loaded'],
+    // the engine's own messages (qalc-engine.cc)
+    [/^Not enough memory for the calculation$/, () => '計算に必要なメモリが不足しました', 'out-of-memory'],
+    [/^The expression is nested too deeply$/, () => '式の入れ子が深すぎます', 'nested-too-deeply'],
+    [/^Enter a name and a value$/, () => '名前と内容を入力してください', 'name-and-value-needed'],
+    [/^Check the value \((.*)\)$/, (m, p) => '内容を確認してください（' + localMessage(p) + '）', 'check-value'],
+    [/^The function name contains characters that cannot be used$/, () => '関数名に使えない文字が含まれています', 'function-name-characters'],
+    [/^The variable name contains characters that cannot be used$/, () => '変数名に使えない文字が含まれています', 'variable-name-characters'],
+    [/^"(.+)" is a built-in name and cannot be used$/, (m, n) => '「' + n + '」は組み込みの名前なので使えません', 'built-in-name'],
+    [/^"to" cannot be used in the expression of a function$/, () => '関数の式に「to」は使えません', 'to-in-function'],
+    [/^There is no user definition "(.+)"$/, (m, n) => 'ユーザー定義の「' + n + '」が見つかりません', 'no-user-definition'],
+    [/^Google Play is not available on this device$/, () => 'この端末では Google Play を利用できません', 'no-google-play'],
+    [/^Could not connect to Google Play\. Try again later\.$/, () => 'Google Play に接続できませんでした。しばらくしてから、もう一度お試しください。', 'google-play-not-connected'],
+    [/^QCalc Pro cannot be bought right now$/, () => '現在 QCalc Pro を購入できません', 'pro-not-for-sale'],
+    [/^No purchase of QCalc Pro was found$/, () => 'QCalc Pro の購入が見つかりませんでした', 'no-purchase-found'],
+    [/^The purchase could not be completed \((.*)\)$/, (m, c) => '購入を完了できませんでした（' + c + '）', 'purchase-not-completed'],
+    [/^The payment is pending\. QCalc Pro will be unlocked when it is complete\.$/, () => '支払いの手続き中です。完了すると QCalc Pro が使えるようになります。', 'payment-pending'],
+    [/^Could not save the file$/, () => 'ファイルを保存できませんでした', 'file-not-saved'],
+    [/^The middle of this long result is not shown \(([\d,]+) digits\)$/, (m, n) => '長い結果のため、途中を省略しています（全 ' + n + ' 桁）', 'result-cut-digits'],
+    [/^The middle of this long result is not shown \(([\d,]+) characters\)$/, (m, n) => '長い結果のため、途中を省略しています（全 ' + n + ' 文字）', 'result-cut-characters'],
+    [/^The middle of this long result is not shown$/, () => '長い結果のため、途中を省略しています', 'result-cut'],
+    // (1.16.0, the review of 11-24, T7) more of the engine's messages that people see
+    [/^The expression is ambiguous \(be careful when combining implicit multiplication and division\)\.?$/, (m) => '式があいまいです。省略した掛け算は割り算より先に計算します（6/2(1+2) は 6/(2(1+2))）。かっこで書くと確実です', 'ambiguous'],
+    [/^The (?:returned )?value is probably a prime number, but it is not (?:completely )?certain\.?$/, (m) => 'おそらく素数ですが、確実ではありません（確率的な判定です）', 'probably-prime'],
+    [/^(.+) interpreted as 10\^(.+) \(1(.+)\)\.?$/, (m, p1, p2, p3) => p1 + ' は 10^' + p2 + '（1' + p3 + '）として計算しました', 'exp-notation'],
+    [/^0\^0 was assumed equal to 1, but might be considered undefined\.?$/, (m) => '0^0 は 1 として計算しました（定義されないと考えることもあります）', 'zero-power-zero'],
+    [/^Required assumption: (.+)\.$/, (m, p1) => '前提とした条件：' + p1, 'required-assumption'],
+    [/^Solution (.+) requires that (.+)\.$/, (m, p1, p2) => '解 ' + p1 + ' は ' + p2 + ' のときだけです', 'solution-requires'],
+    [/^The solution requires that (.+)\.$/, (m, p1) => 'この解は ' + p1 + ' のときだけです', 'the-solution-requires'],
+    [/^The comparison is true for all (.+) \(with current assumptions\)\.?$/, (m, p1) => 'すべての ' + p1 + ' で成り立ちます', 'comparison-always'],
+    [/^The comparison is true for all (.+) if (.+)\.$/, (m, p1, p2) => p2 + ' のとき、すべての ' + p1 + ' で成り立ちます', 'comparison-always-if'],
+    [/^Unable to isolate (.+?)\.(?:\s[\s\S]*)?$/, (m, p1) => p1 + ' について解けませんでした', 'unable-to-isolate'],
+    [/^Not all complex roots were calculated for (.+)\.$/, (m, p1) => p1 + ' の複素数の解は、すべては求めていません', 'not-all-complex-roots'],
+    [/^Only one or two of the roots were calculated for (.+)\.$/, (m, p1) => p1 + ' の解は 1〜2 個だけ求めました', 'some-roots'],
+    [/^Limit for (.+) determined graphically\.?$/, (m, p1) => p1 + ' の極限は、グラフから数値的に求めた値です', 'limit-graphical'],
+    [/^Too large exponent\.?$/, (m) => '指数が大きすぎます', 'too-large-exponent'],
+    [/^Insufficient precision\.?$/, (m) => '有効桁数が足りません（設定で桁数を増やしてください）', 'insufficient-precision'],
+    [/^Vector size mismatch\.?$/, (m) => 'ベクトルの大きさが合いません', 'vector-size-mismatch'],
+    [/^Horizontal concatenation requires equal number of rows\.?$/, (m) => '横に並べるには、行の数が同じでなければなりません', 'horizontal-concatenation'],
+    [/^Vertical concatenation requires equal number of columns\.?$/, (m) => '縦に並べるには、列の数が同じでなければなりません', 'vertical-concatenation'],
+    [/^Trailing characters "(.+)" \(not a valid variable\/function\/unit\) in number "(.+)" were ignored\.?$/, (m, p1, p2) => '数「' + p2 + '」のあとの「' + p1 + '」は、変数・関数・単位ではないので無視しました', 'trailing-characters'],
+    [/^The determinant can only be calculated for square matrices\.?$/, (m) => '行列式は正方行列（行と列の数が同じ行列）でしか計算できません', 'determinant-square'],
+    [/^Maximum recursive depth reached\.?$/, (m) => '計算の入れ子が深くなりすぎました', 'max-recursion'],
+    [/^No equality or inequality to solve\.[\s\S]*$/, (m) => '解く等式・不等式がありません（例：x + 5 = 3）', 'no-equation-to-solve'],
+    [/^Calculations involving conversion of units without proportional linear relationship might give unexpected results[\s\S]*$/, (m) => '比例しない単位（°C や °F など）の計算は、思わぬ結果になることがあります', 'nonlinear-units'],
+    [/^Logarithmic ratio units are treated as other units[\s\S]*$/, (m) => '対数の比の単位（dB など）は普通の単位として扱うので、思わぬ結果になることがあります', 'log-ratio-units'],
+    [/^Because of time constraints only a limited number of combinations of terms were tried during factorization\.[\s\S]*$/, (m) => '時間の都合で、因数分解は一部の組み合わせだけ試しました（もう一度実行すると別の組み合わせを試します）', 'factor-limited'],
+    [/^Can only display rational numbers as roman numerals\.?$/, (m) => 'ローマ数字で表せるのは有理数だけです', 'roman-rational'],
+    [/^Cannot display numbers greater than 9999 or less than -9999 as roman numerals\.?$/, (m) => 'ローマ数字で表せるのは −9999〜9999 の数です', 'roman-range'],
+    [/^Too many elements \((\d+)\) for the dimensions \((\d+)x(\d+)\) of the matrix\.?$/, (m, p1, p2, p3) => '要素が多すぎます（' + p1 + ' 個、行列は ' + p2 + ' × ' + p3 + '）', 'matrix-too-many'],
+    [/^Too few elements \((\d+)\) in vector \((\d+) required\)\.?$/, (m, p1, p2) => 'ベクトルの要素が足りません（' + p1 + ' 個、' + p2 + ' 個必要）', 'vector-too-few'],
+    [/^Recursive variable: (.+) = (.+)$/, (m, p1, p2) => '変数が自分自身を使っています：' + p1 + ' = ' + p2, 'recursive-variable'],
+    [/^(.+)\(\) is incomplete and unreliable\.?$/, (m, p1) => p1 + '() は完全ではなく、結果が正しくない場合があります', 'incomplete-unreliable'],
+    [/^Unexpected unit in logarithm\.?$/, (m) => '対数の中に単位があります', 'unit-in-logarithm'],
+    [/^Inequalities are not allowed in (.+)\(\)\.?$/, (m, p1) => p1 + '() では不等式は使えません', 'inequality-not-allowed'],
+    [/^Error\(s\) in unit expression\.?$/, (m) => '単位の書き方に誤りがあります', 'unit-expression-errors'],
+    [/^Name "(.+)" is in use\. Replacing with "(.+)"\.?$/, (m, p1, p2) => '名前「' + p1 + '」は使われているので、「' + p2 + '」にしました', 'name-in-use'],
+    [/^(Element|Row|Column) (\d+) does not exist in (?:vector|matrix)\.?$/, (m, p1, p2) => (({ Element: '要素', Row: '行', Column: '列' })[p1] || p1) + ' ' + p2 + ' はありません', 'item-not-there'],
+    // (after the more exact ones above) an argument of another kind than the function takes
+    [/^Argument (\d+), (.+), in (.+)\(\) must be (.+?)\.?$/, (m, n, a, f, c) => f + '() の ' + n + ' 番目の引数が合っていません（' + c + '）', 'argument-kind'],
+  ];
+  // a message of the engine or of the app's Java code, in the language of the user interface (in
+  // English when the file of the language has no text for it)
+  // ((2.0.0, the review of 12-07 15:52, 14 and 15) an operator the engine left out ("2+*3" worked out as 2 + 3): said plainly under the
+  // answer, with what was worked out; while the expression still ends with an operator (being typed: "1,5+2,25/") it is not said, and
+  // the answer under the field is pale
+  const MISPLACED = /^Misplaced operator\(s\) "(.+)" ignored\.?$|^Misplaced '(.+)' ignored\.?$/;
+  const isMisplaced = (m) => !!m && typeof m.text === 'string' && MISPLACED.test(m.text);
+  function ignoredNote(msgs, parsed) {
+    const m = (msgs || []).find(isMisplaced);
+    if (!m) return '';
+    const x = MISPLACED.exec(m.text), op = toDisplay(x[1] || x[2] || '');
+    return parsed ? trf('“{0}” was left out: worked out as {1}', '「{0}」を無視して {1} として計算しました', op, groupText(toDisplay(String(parsed)), true)) : trf('“{0}” was left out', '「{0}」を無視しました', op);
+  }
+  // (an expression that ends with an operator or an opening bracket: still being typed)
+  const endsOpen = (t) => /(?:[+\-−×*÷/^·⋅,;(]|\bmod|\band|\bor|\bxor)\s*$/i.test(String(t || '').trim());
+  function localMessage(text) {
+    if (LANG === 'en' || typeof text !== 'string') return text;
+    for (const [re, ja, name] of MESSAGES) {
+      const m = re.exec(text);
+      if (!m) continue;
+      if (JA) return ja(...m);
+      const f = I18N.messages && Object.prototype.hasOwnProperty.call(I18N.messages, name) ? I18N.messages[name] : null;
+      return typeof f === 'function' ? f(...m.slice(1), localMessage) : text;
+    }
+    return text;
+  }
+  // (1.16.0, the review of 11-24, C5) a result that is the calculation itself, left undone by the engine without a message: said
+  // instead of "= [1  2] + [1  2  3]" or "= factorial(−1)"
+  // A result that is not an answer (the reviews of 11-24: C5, H8; (5): F1, G1–G4, G8): said as "Could not calculate (why)" and not
+  // made a line; a line that uses it by #12 or ans gets the same, as its answer has it too. expr: what the engine was given.
+  // Kept as they are: the answers of solve (x = …) and the answers that are right as symbols (sin(x), √(2), ln(2) ≈ 0.69…).
+  // (1.16.0, the owner's note of 11-24 13:13) the reason with the expression it is about ("gamma(−1) is a point with no value"),
+  // not the examples of the owner's note in brackets in brackets; a long expression: the reason alone
+  const SAY_MAX = 24;
+  const sayable = (x) => { const v = String(x || '').trim(); return v && v.length <= SAY_MAX && !/\d[.,]\d{5,}/.test(v) ? v : ''; };
+  const POLE = (x) => (sayable(x) ? trf('Could not calculate: {0} is a point with no value', '計算できませんでした（{0} は値のない点です）', sayable(x)) : tr('Could not calculate: it is a point with no value', '計算できませんでした（値のない点です）'));
+  const UNDEFINED = (x) => (sayable(x) ? trf('Could not calculate: {0} is not defined', '計算できませんでした（{0} は定まりません）', sayable(x)) : tr('Could not calculate: it is not defined', '計算できませんでした（定まりません）'));
+  // the call of the function f in an expression as typed (tan(pi/2) + 1 → tan(π/2)), as shown above the input field
+  function typedCall(expr, f) {
+    const s = String(expr || ''), m = new RegExp('(?:^|[^\\p{L}\\p{N}_])' + f + '\\(', 'u').exec(s);
+    if (!m) return '';
+    const at = m.index + m[0].length - f.length - 1;
+    let d = 0;
+    for (let i = at + f.length; i < s.length; i++) {
+      if (s[i] === '(') d++;
+      else if (s[i] === ')' && --d === 0) return prettyExpr(toDisplay(s.slice(at, i + 1))).replace(/(^|[(,\s])-(?=[\d(πp])/g, '$1−');
+    }
+    return '';
+  }
+  const TOO_LARGE = () => tr('Could not calculate: the number is too large', '計算できませんでした（大きすぎます）');
+  const UNEVAL_FN = new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas)\\(\\s*([−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?|π))\\s*(?:,\\s*([−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?|π))\\s*)?\\)', 'u');

@@ -1,0 +1,1444 @@
+  // ------------------------------------------------------- statistics (1.12.0, C4)
+  // "Statistics" in Tools ("Data"): one column (count, sum, mean, median, mode, the standard deviations
+  // of a sample and of a population, the quartiles) or two (the regression line first, the other
+  // models under "More ▾", r, R² and a predicted value), and the points with the line in the 2D
+  // graph. The numbers are worked out here in double precision and shown with 10 significant digits;
+  // a tap on a result offers the engine's expression (mean([…]), median([…]) …), which the calculator
+  // gives exactly. The quartiles are those of the school books (the medians of the lower and the
+  // upper half, without the median when n is odd); the spreadsheets' QUARTILE.INC is under "More".
+  const STAT_MAX = 2000;
+  // ((2.1.0, feature/stats-input-guard) a table as qalc.stats keeps it: 1 or 2 columns, rows of texts
+  const statTableOk = (t) => !!t && typeof t === 'object' && (t.cols === 1 || t.cols === 2) && Array.isArray(t.rows) && t.rows.length > 0
+    && t.rows.every((r) => Array.isArray(r) && r.every((c) => typeof c === 'string'));
+  const STAT_EX = () => [
+    [tr('Test scores (1 column)', 'テストの点（1 列）'), 1, [62, 75, 81, 58, 90, 73, 68, 85, 77, 70].map((v) => [String(v)])],
+    [tr('Height and weight (2 columns)', '身長と体重（2 列）'), 2, [[155, 50], [160, 54], [165, 59], [170, 62], [175, 68], [180, 72]].map((r) => r.map(String))],
+    [tr('Temperature and sales (2 columns)', '気温と売上（2 列）'), 2, [[18, 120], [21, 135], [24, 160], [27, 190], [30, 230], [33, 260]].map((r) => r.map(String))]
+  ];
+  // a number as shown: 10 significant digits (or digits), the number format, "× 10^−5" for very small or large ones
+  function statNum(v, digits) {
+    if (!isFinite(v)) return '';
+    if (v === 0) return '0';
+    let s = String(+v.toPrecision(digits || 10)), exp = '';
+    const m = s.match(/^(-?[\d.]+)e([+-]\d+)$/);
+    if (m) { s = m[1]; exp = ' × 10^' + String(Number(m[2])).replace('-', '−'); }
+    const neg = s[0] === '-';
+    if (neg) s = s.slice(1);
+    let [i, f] = s.split('.');
+    i = i.replace(GROUP3, NF.group);
+    return (neg ? '−' : '') + i + (f ? NF.dec + f : '') + exp;
+  }
+  // ((2.1.0, fix/stats-tolerance, N2-02) a number as shown with all its digits: the fewest significant digits (10 to 17) that give it back,
+  // for a value typed (the x of the prediction) or found from the data (the start of the histogram). With 10, x = 1,700,000,006.5 was
+  // shown as 1,700,000,007)
+  function statNumAll(v) {
+    if (!isFinite(v)) return '';
+    for (let d = 10; d < 17; d++) if (+v.toPrecision(d) === v) return statNum(v, d);
+    return statNum(v, 17);
+  }
+  // a value typed or pasted into the table (the number format, also 1.5e3); NaN if it is not a number
+  // ((2.1.0, fix/stats-table-format, B-10 R6-01) nf: read in another number format than that of now (a table kept with its format)
+  function statVal(t, nf) {
+    nf = nf || NF;
+    const s = String(t || '').trim();
+    if (!s) return NaN;
+    const v = boxNum(s, nf);
+    if (isFinite(v) && !/[%割]$/.test(s)) return v;
+    const e = s.replace(/[−–]/g, '-').replace(nf.dec === ',' ? ',' : /^$/, '.');
+    return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? Number(e) : NaN;
+  }
+  // ((2.1.0, fix/stats-csv-points, B-10 R6-02: ChatGPT's sixth review of 12-14) a value of the table as the decimal it was typed as, in
+  // the engine's form ("-1234.5", "1.5e3", every digit typed: no Number between), as statVal reads it: '' for an empty cell, null for one
+  // that is not a number. The reading of boxNum (the groups of the number format taken out, its decimal sign a point) or statVal's other
+  // one (a point with a decimal comma, an exponent), the one that gives statVal's value; 3万 and the like as their value
+  // ((B-10 R6-01) nf: as statVal's)
+  function statPlain(t, nf) {
+    nf = nf || NF;
+    const s = String(t || '').trim();
+    if (!s) return '';
+    const v = statVal(s, nf);
+    if (!Number.isFinite(v)) return null;
+    const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−–]/g, '-');
+    const dec = nf.dec === ',' ? ',' : '.', grp = dec === ',' ? '.' : ',', at = x.indexOf(dec);
+    const ip = at < 0 ? x : x.slice(0, at), fp = at < 0 ? '' : x.slice(at + 1);
+    for (const c of [ip.split(grp).join('') + (at < 0 ? '' : '.' + fp), x.replace(dec === ',' ? ',' : /^$/, '.')]) {
+      if (/^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(c) && Number(c) === v) return c;
+    }
+    return String(v);
+  }
+  // ((2.1.0, fix/stats-table-format, B-10 R6-01: ChatGPT's sixth review of 12-14) a text of the statistics (a cell, x to predict, a value
+  // of a distribution) written again from the number format it was typed in into another, so that it is read as the same value: the
+  // decimal sign and the groups swapped (1,234 → 1.234), or without the groups, or the decimal written plainly with the new sign; an
+  // empty text, or one that is not a number, as it is. Until then the table was read again in the new format: 1,234 and 2,345 (sum
+  // 3,579) became 1.234 and 2.345 (3.579) once a decimal comma was set
+  function statTextTo(t, from, to) {
+    const s = String(t == null ? '' : t);
+    if (!from || !to || nfKey(from) === nfKey(to) || !s.trim()) return s;
+    const a = statVal(s, from);
+    if (!Number.isFinite(a)) return s;
+    for (const c of [swapNumFmt(s, from, to), swapNumFmt(s, from, to, true)]) if (statVal(c, to) === a) return c;
+    const p = statPlain(s, from);
+    const w = p ? p.replace('.', to.dec) : s;
+    return statVal(w, to) === a ? w : s;
+  }
+  // the texts of a kept state of the statistics (the table, the table of before, your table while an example is tried, x to predict, the
+  // values of the distributions) written again from one format into another; o is changed
+  function statsTextsTo(o, from, to) {
+    const rows = (t) => { if (t && Array.isArray(t.rows)) t.rows = t.rows.map((r) => (Array.isArray(r) ? r.map((c) => statTextTo(c, from, to)) : r)); };
+    rows(o); rows(o.prev); if (o.trying && o.trying.mine) { rows(o.trying.mine); o.trying.mine.px = statTextTo(o.trying.mine.px, from, to); }
+    if (typeof o.px === 'string') o.px = statTextTo(o.px, from, to);
+    const d = o.dist;
+    if (d && typeof d === 'object') {
+      for (const g of [d.P, d.at]) if (g && typeof g === 'object') for (const k of Object.keys(g)) { const x = g[k]; if (x && typeof x === 'object') for (const f of Object.keys(x)) if (typeof x[f] === 'string') x[f] = statTextTo(x[f], from, to); }
+    }
+    return o;
+  }
+  // (an old table, kept without its format: a cell read as two numbers in two formats (1,234: 1234 or 1.234), the first; else null)
+  function statsAmbiguous(o) {
+    const cells = [].concat(...[o, o.prev].filter((t) => t && Array.isArray(t.rows)).map((t) => [].concat(...t.rows.filter(Array.isArray))));
+    for (const c of cells) {
+      const a = statVal(c, NF);
+      if (!Number.isFinite(a)) continue;
+      const other = Object.values(NUMFMTS).filter((f) => f.dec + f.group !== NF.dec + NF.group).map((f) => [f, statVal(c, f)]).filter((x) => Number.isFinite(x[1]) && x[1] !== a); // (not nfKey: also at the start)
+      if (other.length) return { cell: c, as: a, other };
+    }
+    return null;
+  }
+  // the CSV of the table: each cell written from its value as above, the decimal sign of the number format, no groups (both columns
+  // alike: until then the first was written as typed and the others with the separator of the groups taken out, "1.5" with a decimal
+  // comma written 15); a cell that is not a number as it is. (J6-03) each cell written is read back as the file would be: the rows, or
+  // { bad: [row, column] } (the first that is not read back as its value: nothing is saved then)
+  function statCsvRows(rows) {
+    const out = [];
+    for (let j = 0; j < rows.length; j++) {
+      const r = [];
+      for (let i = 0; i < rows[j].length; i++) {
+        const c = rows[j][i], p = statPlain(c);
+        const w = p === null ? c : p.replace('.', NF.dec);
+        if (p !== null && p !== '' && statVal(w) !== statVal(c)) return { bad: [j + 1, i + 1] };
+        r.push(w);
+      }
+      out.push(r);
+    }
+    return out;
+  }
+  const statMedian = (a) => { const k = a.length; return k ? (k % 2 ? a[(k - 1) / 2] : (a[k / 2 - 1] + a[k / 2]) / 2) : NaN; };
+  // ((2.1.0, fix/stats-numbers, B-10 R4-08) a sum with Neumaier's compensation: what a large term leaves out of a small one is kept also
+  // when the large one comes later (Kahan's, used until then, lost it: 10¹⁶, 1, −10¹⁶ was 0, 10¹⁴, 0.01, −10¹⁴ was 0.02; now 1 and 0.01,
+  // whatever the order)
+  function statSum(xs) {
+    let t = 0, c = 0;
+    for (const x of xs) { const y = t + x; c += Math.abs(t) >= Math.abs(x) ? (t - y) + x : (x - y) + t; t = y; }
+    return t + c;
+  }
+  // one column: n, sum, mean, median, modes, variances, quartiles (school books and QUARTILE.INC), min, max
+  function statOne(xs) {
+    const n = xs.length, s = xs.slice().sort((a, b) => a - b);
+    const sum = statSum(xs);
+    // ((2.1.0, fix/stats-review6, B-10 R6-09: ChatGPT's sixth review of 12-14) every value the same: the mean is that value and the
+    // variances 0 (0.1 three times: the sum 0.30000000000000004 over 3 left a mean off by 2 × 10⁻¹⁷, and σ was 1.39 × 10⁻¹⁷). Values that
+    // differ keep their difference (0.1, 0.1, 0.100001); one value alone keeps its sample variance undefined
+    const same = xs.every((x) => x === xs[0]);
+    const mean = same ? xs[0] : sum / n;
+    const m2 = same ? 0 : statSum(xs.map((x) => (x - mean) * (x - mean)));
+    const half = Math.floor(n / 2), lower = s.slice(0, half), upper = s.slice(n - half);
+    const cnt = new Map();
+    for (const x of s) cnt.set(x, (cnt.get(x) || 0) + 1);
+    const top = Math.max(...cnt.values()), modes = top > 1 ? Array.from(cnt).filter((e) => e[1] === top).map((e) => e[0]) : [];
+    const inc = (p) => { const h = (n - 1) * p, lo = Math.floor(h); return s[lo] + (h - lo) * (s[Math.min(lo + 1, n - 1)] - s[lo]); };
+    return { n, sum, mean, median: statMedian(s), modes, top, vs: n > 1 ? m2 / (n - 1) : NaN, vp: m2 / n,
+      q1: statMedian(lower), q3: statMedian(upper), lower, upper, min: s[0], max: s[n - 1], inc1: inc(0.25), inc3: inc(0.75) };
+  }
+  // least squares: y = a x + b on (u, v); r
+  // ((2.1.0, fix/stats-numbers, B-10 R4-05) every u the same (looked at before the mean is taken away: the mean of 0.1, 0.1, 0.1 is not 0.1
+  // as a number, and the line came out, y = 2 with r = 0): no line; every v the same: the horizontal line, r undefined (NaN)
+  const allSame = (a) => a.every((x) => x === a[0]);
+  // ((2.1.0, fix/stats-tolerance, I-08 N2-01) u0, dm: the mean of the u as the first u and the mean of u − u0 (exact for u near u0), for
+  // the line worked out as mv + a ((x − u0) − dm): as a x + b, the large x (times, 1.7 × 10⁹) lost the last digits of the prediction)
+  function statLine(us, vs) {
+    const n = us.length;
+    if (!n || allSame(us)) return null;
+    const mu = statSum(us) / n, mv = statSum(vs) / n, u0 = us[0], dm = statSum(us.map((u) => u - u0)) / n;
+    // ((2.1.0, fix/stats-review6, B-10 R6-10) the deviations divided by the largest of them before they are squared and multiplied: the
+    // sums of squares went past the largest number (x = y = 10⁹⁰, 2 × 10⁹⁰, 3 × 10⁹⁰: r = 0) or below the smallest (10⁻⁹⁰ …: r = ∞),
+    // while r and the slope do not depend on the scale. r is not rounded to ±1 afterwards
+    let su = 0, sv = 0;
+    for (let i = 0; i < n; i++) { su = Math.max(su, Math.abs(us[i] - mu)); sv = Math.max(sv, Math.abs(vs[i] - mv)); }
+    if (!(su > 0)) return null;
+    let suu = 0, suv = 0, svv = 0;
+    for (let i = 0; i < n; i++) { const du = (us[i] - mu) / su, dv = sv > 0 ? (vs[i] - mv) / sv : 0; suu += du * du; suv += du * dv; svv += dv * dv; }
+    if (!(suu > 0)) return null;
+    if (allSame(vs)) return { a: 0, b: vs[0], r: NaN, mu, mv, u0, dm, flat: true };
+    const a = (sv / su) * (suv / suu);
+    return { a, b: mv - a * mu, r: svv > 0 ? suv / Math.sqrt(suu * svv) : NaN, mu, mv, u0, dm };
+  }
+  // R² of a model f on the original y: 1 − SSres / SStot (undefined when every y is the same, R4-05)
+  // ((R6-10) the differences divided by the largest y − ȳ before they are squared, as in statLine: R² does not depend on the scale)
+  function statR2(xs, ys, f) {
+    if (allSame(ys)) return NaN;
+    const my = statSum(ys) / ys.length;
+    let sc = 0;
+    for (const y of ys) sc = Math.max(sc, Math.abs(y - my));
+    if (!(sc > 0)) return NaN;
+    let ssr = 0, sst = 0;
+    for (let i = 0; i < xs.length; i++) { const e = (ys[i] - f(xs[i])) / sc, d = (ys[i] - my) / sc; ssr += e * e; sst += d * d; }
+    return sst > 0 ? 1 - ssr / sst : NaN;
+  }
+  // the models of two columns: [key, name, equation shown, expression (in x), f, R²] or [key, name, why not]
+  function statModels(xs, ys) {
+    const out = [], N = (v) => statNum(v), E = exprNum;
+    // (a term that is 0 is left out: y = 2x², y = 3x; 1.16.0: a coefficient 1 too, y = x² rather than y = 1x²)
+    const co = (f, v, t) => { const c = f(v); return t && c === '1' ? t.trim() : t && c === '−1' ? '−' + t.trim() : c + t; };
+    const signed = (v, t) => (v === 0 ? '' : v < 0 ? ' − ' + co(N, -v, t) : ' + ' + co(N, v, t)), signedE = (v, t) => (v === 0 ? '' : v < 0 ? ' − ' + co(E, -v, t) : ' + ' + co(E, v, t));
+    const lead = (v, t, rest, restE) => (v === 0 ? [(rest.replace(/^ \+ /, '').replace(/^ − /, '−') || '0'), (restE.replace(/^ \+ /, '').replace(/^ − /, '−') || '0')] : [co(N, v, t) + rest, co(E, v, t) + restE]);
+    // a coefficient that is only rounding (its term below 1e-10 of the spread of the y) is 0 in the equation shown and in the expression
+    // (the history, the graph): y = 2x², not 2x² + 3.1 × 10^−15. ((2.1.0, fix/stats-numbers, B-10 R4-06) the spread of the y, not the
+    // largest y: y = x + 10¹¹ on x = 1, 2, 3 had its slope taken away (y = 100,000,000,000, R² −6, 100000000000 at x = 4); and the values
+    // worked out (the prediction, R²) use the coefficients as found, not these)
+    const ymax = Math.max(...ys.map(Math.abs)) || 1, xmax = Math.max(...xs.map(Math.abs)) || 1, yr = (Math.max(...ys) - Math.min(...ys)) || ymax;
+    const snap = (v, k) => (Math.abs(v) * Math.pow(xmax, k) < 1e-10 * yr ? 0 : v);
+    const L0 = statLine(xs, ys), L = L0 && Object.assign({}, L0, { a: snap(L0.a, 1), b: snap(L0.b, 0) });
+    // ((2.1.0, I-08 N2-01) worked out around the first x, as the polynomials below; the expression in x when its coefficients as written
+    // (12 digits) give the same values at the data, else in (x − the first x): the large x lost the prediction, also in the history)
+    if (L) {
+      const c = [L0.mv - L0.a * L0.dm, L0.a], f = L0.flat ? (x) => L0.a * x + L0.b : centered(c, L0.u0);
+      const [sh, ex] = lead(L.a, 'x', signed(L.b, ''), signedE(L.b, ''));
+      out.push(['linear', tr('Line', '直線'), 'y = ' + sh, L0.flat ? ex : polyExpr(c, L0.u0, ex, (x) => written(L.a) * x + written(L.b)), f, statR2(xs, ys, f), L]);
+    }
+    // ((2.1.0, B-10 R4-07) a polynomial found in u = x − m (b: its coefficients in u) is worked out in u, as it was found: written again in x
+    // first (c), its values were lost when the x were large (x near m = 1.7 × 10⁹: the prediction of y = (x − m)² was 0, R² −2). The
+    // expression for the history and the graph is the one in x when it gives the same values at the data, else the one in (x − m)
+    // ((2.1.0, I-08 N2-01) declared as functions, for the line above; fx is the expression in x with its coefficients as written: 12 digits
+    // (exprNum), as the engine reads them. With the values not rounded, the curve of degree 2 near x = 1000 kept its expression in x, and its
+    // value in the history was 2 × 10⁻⁷ off)
+    function written(v) { return Number(exprNum(v).replace('−', '-')); }
+    function centered(b, m) { return (x) => { const u = x - m; return b.reduceRight((acc, v) => acc * u + v, 0); }; }
+    function polyExpr(b, m, exX, fx) {
+      const f = centered(b, m), tol = 1e-9 * yr;
+      if (xs.every((x) => Math.abs(fx(x) - f(x)) <= tol)) return exX;
+      const sh = '(x − ' + String(m).replace('-', '−') + ')';
+      let t = '';
+      for (let j = b.length - 1; j >= 0; j--) {
+        if (b[j] === 0) continue;
+        const term = j === 0 ? '' : j === 1 ? sh : sh + '^' + j, v = b[j], neg = v < 0, a = exprNum(Math.abs(v));
+        t += (t ? (neg ? ' − ' : ' + ') : neg ? '−' : '') + (term ? (a === '1' ? term : a + ' × ' + term) : a);
+      }
+      return t || '0';
+    }
+    // quadratic, in u = x − mean (for exact sums), then written in x
+    const distinct = new Set(xs).size;
+    if (distinct >= 3) {
+      const n = xs.length, m = xs.reduce((s, x) => s + x, 0) / n, S = [0, 0, 0, 0, 0], T = [0, 0, 0];
+      for (let i = 0; i < n; i++) { const u = xs[i] - m; let p = 1; for (let k = 0; k <= 4; k++) { S[k] += p; if (k <= 2) T[k] += p * ys[i]; p *= u; } }
+      const A = [[S[0], S[1], S[2], T[0]], [S[1], S[2], S[3], T[1]], [S[2], S[3], S[4], T[2]]];
+      for (let i = 0; i < 3; i++) {
+        let piv = i;
+        for (let j = i + 1; j < 3; j++) if (Math.abs(A[j][i]) > Math.abs(A[piv][i])) piv = j;
+        [A[i], A[piv]] = [A[piv], A[i]];
+        for (let j = 0; j < 3; j++) if (j !== i) { const q = A[j][i] / A[i][i]; for (let k = i; k < 4; k++) A[j][k] -= q * A[i][k]; }
+      }
+      const c0 = A[0][3] / A[0][0], c1 = A[1][3] / A[1][1], c2 = A[2][3] / A[2][2];
+      const p2 = snap(c2, 2), p1 = snap(c1 - 2 * c2 * m, 1), p0 = snap(c0 - c1 * m + c2 * m * m, 0), fx = (x) => (written(p2) * x + written(p1)) * x + written(p0), f = centered([c0, c1, c2], m);
+      const [sh, ex] = lead(p2, 'x²', signed(p1, 'x') + signed(p0, ''), signedE(p1, 'x') + signedE(p0, ''));
+      if ([p0, p1, p2].every(isFinite)) out.push(['quad', tr('Quadratic', '2 次式'), 'y = ' + sh, polyExpr([c0, c1, c2], m, ex.replace('x²', 'x^2'), fx), f, statR2(xs, ys, f)]);
+    } else out.push(['quad', tr('Quadratic', '2 次式'), tr('needs three different x', '異なる x が 3 つ必要です')]);
+    // (1.16.0) polynomials of degree 3 and 4 (choosing them above the results is QCalc Pro: PRO_GATES.stats_fit)
+    const SUP = ['', 'x', 'x²', 'x³', 'x⁴'], POW = ['', 'x', 'x^2', 'x^3', 'x^4'];
+    for (const [key, d, name] of [['cubic', 3, tr('Cubic', '3 次式')], ['quartic', 4, tr('Quartic', '4 次式')]]) {
+      const c0 = distinct > d ? statPoly(xs, ys, d) : null;
+      if (!c0) { out.push([key, name, distinct > d ? tr('cannot be worked out for these values', 'この値では求められません') : trf('needs {0} different x', '異なる x が {0} 個必要です', d + 1)]); continue; }
+      const c = c0.map((v, k) => snap(v, k)), fx = (x) => c.reduceRight((acc, v) => acc * x + written(v), 0), f = centered(c0.b, c0.m); // (B-10 R4-07; I-08 N2-01 as written)
+      let rest = '', restE = '';
+      for (let k = d - 1; k >= 0; k--) { rest += signed(c[k], SUP[k]); restE += signedE(c[k], POW[k]); }
+      const [sh, ex] = lead(c[d], SUP[d], rest, restE);
+      out.push([key, name, 'y = ' + sh, polyExpr(c0.b, c0.m, c[d] ? ex.replace(SUP[d], POW[d]) : ex, fx), f, statR2(xs, ys, f)]);
+    }
+    const ypos = ys.every((y) => y > 0), xpos = xs.every((x) => x > 0);
+    // ((2.1.0, fix/stats-review6, B-10 R6-08) the exponential and the power found as lines on the logarithms are worked out around the
+    // means of those lines (ln y = ȳ' + b (x − x̄)), and exp taken once at the end: with the years as x (2024, 2025, 2026 and y 1, 2, 4)
+    // the factor in front, e^(ȳ' − b x̄), was 0 (e^−1403), its product with e^(0.69 x) (∞) NaN, and the prediction and R² NaN. The equation
+    // shown, the expression of the history, the copy and the graph are y = a e^(bx) (y = a x^b) when that form, as written (12 digits),
+    // gives the same values at the data; else around the x of the data nearest the centre: y = 2 e^(0.6931471806 (x − 2025)), y = A (x/m)^b
+    const nearX = (c) => xs.reduce((p, x) => (Math.abs(x - c) < Math.abs(p - c) ? x : p), xs[0]);
+    // the x it is centred on, in the equation shown: as typed, without the separators of thousands (x − 2025, not x − 2,025)
+    const atX = (m) => (/e/.test(String(m)) ? N(m) : toDisplay(String(m)).replace('-', '−'));
+    const sameAt = (g, f) => xs.every((x) => { const u = g(x), v = f(x); return isFinite(u) && Math.abs(u - v) <= 1e-9 * Math.max(Math.abs(v), yr); });
+    const Le = ypos ? statLine(xs, ys.map(Math.log)) : null;
+    if (Le) {
+      const b = Le.a, f = (x) => Math.exp(Le.mv + b * (x - Le.mu)), a = Math.exp(Le.b);
+      if (a > 0 && isFinite(a) && sameAt((x) => written(a) * Math.exp(written(b) * x), f)) out.push(['exp', tr('Exponential', '指数'), 'y = ' + co(N, a, ' e^(' + co(N, b, 'x') + ')'), co(E, a, ' e^(' + co(E, b, 'x') + ')'), f, statR2(xs, ys, f)]);
+      else {
+        const m = nearX(Le.mu), A = Math.exp(Le.mv + b * (m - Le.mu)), sm = String(m).replace('-', '−');
+        const eb = E(b), be = (eb === '1' ? '' : eb === '−1' ? '−' : eb + ' × ') + '(x − ' + sm + ')';
+        out.push(['exp', tr('Exponential', '指数'), 'y = ' + co(N, A, ' e^(' + co(N, b, ' (x − ' + atX(m) + ')') + ')'), co(E, A, ' e^(' + be + ')'), f, statR2(xs, ys, f)]);
+      }
+    }
+    else out.push(['exp', tr('Exponential', '指数'), ypos ? tr('needs two different x', '異なる x が 2 つ必要です') : tr('every y must be above 0', 'y がすべて 0 より大きいときだけ使えます')]);
+    const Ll = xpos ? statLine(xs.map(Math.log), ys) : null;
+    if (Ll) { const a = Ll.b, b = Ll.a, f = (x) => a + b * Math.log(x); out.push(['log', tr('Logarithmic', '対数'), 'y = ' + lead(a, '', signed(b, ' ln x'), '')[0], lead(a, '', '', signedE(b, ' ln(x)'))[1], f, statR2(xs, ys, f)]); }
+    else out.push(['log', tr('Logarithmic', '対数'), xpos ? tr('needs two different x', '異なる x が 2 つ必要です') : tr('every x must be above 0', 'x がすべて 0 より大きいときだけ使えます')]);
+    const Lp = xpos && ypos ? statLine(xs.map(Math.log), ys.map(Math.log)) : null;
+    if (Lp) {
+      const b = Lp.a, f = (x) => Math.exp(Lp.mv + b * (Math.log(x) - Lp.mu)), a = Math.exp(Lp.b);
+      if (a > 0 && isFinite(a) && sameAt((x) => written(a) * Math.pow(x, written(b)), f)) out.push(['power', tr('Power', '累乗'), 'y = ' + co(N, a, ' x^' + N(b)), co(E, a, ' x^(' + E(b) + ')'), f, statR2(xs, ys, f)]);
+      else {
+        const m = nearX(Math.exp(Lp.mu)), A = Math.exp(Lp.mv + b * (Math.log(m) - Lp.mu)), sm = String(m);
+        out.push(['power', tr('Power', '累乗'), 'y = ' + co(N, A, ' (x/' + atX(m) + ')^' + N(b)), co(E, A, ' (x / ' + sm + ')^(' + E(b) + ')'), f, statR2(xs, ys, f)]);
+      }
+    }
+    else out.push(['power', tr('Power', '累乗'), xpos && ypos ? tr('needs two different x', '異なる x が 2 つ必要です') : tr('every x and y must be above 0', 'x と y がすべて 0 より大きいときだけ使えます')]);
+    return out;
+  }
+  // ---- Data: calculation notes (1.12.0, D5)
+  // A memo of calculations, one on each line, with the result on the right: "rent = 85000 JPY" gives a
+  // name that the lines below can use (in this memo only), "ans" is the value of the line above, and a
+  // line "total" (合計, Summe, …) adds the results of the lines above it, back to the last such line.
+  // Units and currencies work as on the calculator (the engine). A line that starts with # or // is a
+  // note. Only the line that changed and the lines below it are calculated again. Several memos (the
+  // first free; more, and saving as text or CSV: QCalc Pro, key 'notes'); copy and share as text.
+  // How the names work: a name is replaced, before a line is calculated, by its expression in
+  // parentheses (with the names in it replaced in turn), so the exact value, units and currencies go
+  // through and nothing is defined in the engine (the calculator's variables are not touched, and the
+  // same name can mean another thing in another memo). A name is letters (any script), digits and _,
+  // not starting with a digit; it stands for itself where it is not part of a longer word.
+  const NOTE_MAX = 300, NOTE_TOTAL = /^\s*(合計|小計|total|subtotal|sum|summe|gesamt|zwischensumme|suma|totale?|somme|합계|소계|總計|合計|小計)\s*[:：=]?\s*$/i;
+  const NOTE_NAME_CH = 'A-Za-z_\\u00C0-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u3040-\\u30FF\\u3400-\\u9FFF\\uAC00-\\uD7AF\\uF900-\\uFAFF';
+  const NOTE_ASSIGN = new RegExp('^\\s*([' + NOTE_NAME_CH + '][' + NOTE_NAME_CH + '0-9]*)\\s*[=＝]\\s*([^=].*)$');
+  const NOTE_EX = () => [
+    [tr('Rent and bills', '家賃と光熱費'), [tr('rent', '家賃') + ' = 85000 JPY', tr('electricity', '電気') + ' = 6200 JPY', tr('water', '水道') + ' = 3100 JPY', tr('total', '合計'), tr('ans × 12', 'ans × 12')]],
+    [tr('Travel budget', '旅の予算'), [tr('hotel', 'ホテル') + ' = 3 × 120 USD', tr('meals', '食事') + ' = 3 × 45 USD', tr('total', '合計'), tr('ans to JPY', 'ans to JPY')]],
+    [tr('A room', '部屋の広さ'), [tr('width', '横') + ' = 3.6 m', tr('depth', '奥行き') + ' = 2.7 m', tr('width × depth', '横 × 奥行き'), tr('ans to ft^2', 'ans to ft^2')]]
+  ];
+  // the line with the names (and ans) replaced: { expr } or { error }
+  // ((2.1.0, fix/notes-names, B-10 R3-04) the line is gone through once, and only what was typed is replaced: until then each name was
+  // replaced in the line as the longer names had left it, so that the value put for one could be read again for another. 距離 = 5 m,
+  // m = 2, then 距離 × 4 was (5 (2)) × 4 = 40 (the unit m of 5 m taken for the name m), not 20 m. At each place the longest name that
+  // is a whole word there is taken)
+  function noteExpand(text, names, prev) {
+    const isCh = (c) => !!c && new RegExp('[' + NOTE_NAME_CH + '0-9]').test(c);
+    const s = String(text);
+    const keys = Object.keys(names).concat(prev !== null && !('ans' in names) ? ['ans'] : []).sort((a, b) => b.length - a.length);
+    let out = '', i = 0;
+    while (i < s.length) {
+      let hit = null;
+      if (!isCh(s[i - 1])) for (const k of keys) if (s.startsWith(k, i) && !isCh(s[i + k.length])) { hit = k; break; }
+      if (hit === null) { out += s[i]; i++; continue; }
+      out += '(' + (hit === 'ans' && !(hit in names) ? prev : names[hit]) + ')';
+      i += hit.length;
+    }
+    return { expr: out };
+  }
+  // ---- (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the notes: a payslip, a receipt or a statement copied
+  // as text. Several lines pasted are read so (notePasteRead) when at least two of them are a name with an amount and no line is a
+  // calculation (=, + × ÷ * ^ between numbers, a function's parenthesis):
+  // 1. a line that ends in an amount (250,000 / ¥250,000 / 250,000円 / −1,475 / △1,475 or ▲1,475, which are minus) is "name = amount"
+  //    (基本給 = 250000): the words before the amount make the name (other signs and spaces become _, a name used twice gets _2), the
+  //    amount loses its marks and groups. Its decimal sign is the one of the number format (Settings), "." or ",".
+  // 2. lines of names only followed by lines of amounts only (a table copied by columns) are paired in order, the amounts with the names
+  //    just above them; so are a line of names in cells (tabs, or two spaces or more) and a line of as many amounts under it. The toast
+  //    says so, and its Undo puts the lines as they were pasted.
+  // 3. with the headings of a payslip (支給 and 控除, or one of them and 差引支給額; the words of the 10 languages in SLIP), the payments
+  //    and the deductions each get a line with their sum (支給の合計 = 基本給 + …), then come 支給の合計 − 控除の合計 and the net amount of
+  //    the slip; when the two differ, a line "# ⚠ …" under it says by how much. Totals in the slip (総支給額, 控除合計, … 計) stay as lines
+  //    and are not added. Deductions all written as minus amounts (△12,000) are added to the payments instead of taken from them.
+  // Other lines become notes (# …). Nothing is calculated here: the lines are worked out as typed lines are.
+  const SLIP = {
+    ja: { pay: '支給|支給項目|支給額|支給の部', ded: '控除|控除項目|控除額|控除の部', att: '勤怠|勤怠項目|勤務', net: '差引支給額|差引支給|差引額|手取り|手取り額|振込支給額|振込額|銀行振込額|現金支給額', given: /合計|総額|総支給|小計|計$/, tp: '支給の合計', td: '控除の合計' },
+    en: { pay: 'earnings|payments|gross pay|pay', ded: 'deductions', att: 'attendance|hours', net: 'net pay|net amount|take-home pay|net', given: /total|gross/i, tp: 'payments_total', td: 'deductions_total' },
+    de: { pay: 'bezüge|verdienst|brutto', ded: 'abzüge', att: 'arbeitszeit', net: 'auszahlungsbetrag|nettobetrag|nettolohn|netto|auszahlung', given: /summe|gesamt|brutto/i, tp: 'Bezüge_gesamt', td: 'Abzüge_gesamt' },
+    es: { pay: 'devengos|percepciones|ingresos', ded: 'deducciones|retenciones', att: 'asistencia', net: 'líquido a percibir|líquido total|neto a pagar|líquido|neto', given: /total|suma/i, tp: 'total_devengos', td: 'total_deducciones' },
+    fr: { pay: 'rémunération|gains|salaire brut|brut', ded: 'retenues|cotisations|déductions', att: 'temps de travail', net: 'net à payer|net payé|net', given: /total|brut/i, tp: 'total_gains', td: 'total_retenues' },
+    ko: { pay: '지급|지급내역|지급항목|지급 항목', ded: '공제|공제내역|공제항목|공제 항목', att: '근태', net: '실수령액|차인지급액|실지급액|차감지급액', given: /합계|총액|계$/, tp: '지급_합계', td: '공제_합계' },
+    'zh-TW': { pay: '應發|應發項目|應付|收入', ded: '應扣|應扣項目|扣除|扣款', att: '出勤', net: '實發|實發金額|實領|實發薪資|實付', given: /合計|總計|小計|計$/, tp: '應發合計', td: '應扣合計' },
+    // ((1.22.0) the busta paga, the holerite and the slip gaji)
+    it: { pay: 'competenze|retribuzione|elementi retributivi|lordo', ded: 'trattenute|ritenute', att: 'presenze', net: 'netto in busta|netto a pagare|netto del mese|netto', given: /totale|lordo/i, tp: 'totale_competenze', td: 'totale_trattenute' },
+    'pt-BR': { pay: 'proventos|vencimentos', ded: 'descontos', att: 'frequência', net: 'líquido a receber|valor líquido|salário líquido|líquido', given: /total|bruto/i, tp: 'total_proventos', td: 'total_descontos' },
+    id: { pay: 'pendapatan|penerimaan|penghasilan', ded: 'potongan', att: 'kehadiran', net: 'gaji bersih|take home pay|jumlah diterima|diterima|bersih', given: /total|jumlah/i, tp: 'total_pendapatan', td: 'total_potongan' }
+  };
+  // a heading or a name as compared with the words above: no brackets, marks or colons around it, small letters
+  const slipKey = (s) => String(s).replace(/^[\s【\[(（<〈■□●○◆◇・*#:：]+|[\s】\])）>〉:：]+$/g, '').toLowerCase();
+  // rows: the lines pasted. null (paste them as they are), or { lines, items, paired, slip, mismatch }
+  function notePasteRead(rows) {
+    const N = rows.map((r) => String(r).normalize('NFKC').trim());
+    const body = N.filter(Boolean);
+    if (body.length < 2) return null;
+    if (body.some((r) => /=/.test(r) || /\d\s*[+×÷*^]\s*[\d(]/.test(r) || /[A-Za-z]\(/.test(r))) return null;
+    const letter = new RegExp('[' + NOTE_NAME_CH.replace('_', '') + ']');
+    const mathWord = (s) => /^[A-Za-z]+$/.test(s) && (Object.prototype.hasOwnProperty.call(FUNC_JA, s.toLowerCase()) || /^(sin|cos|tan|log|ln|exp|sqrt|abs|pi|e)$/i.test(s));
+    // (the groups of digits: "," with a decimal point; "." or a space with a decimal comma: 250.000,50 or 2 500,50)
+    const dec = NF.dec === ',' ? ',' : '.', groups = dec === ',' ? ['.', ' '] : [','];
+    // "250,000" (or "250.000,50" with a decimal comma): { i: digits, f: digits after the decimal sign } or null
+    const num = (core) => {
+      let i = core, f = '';
+      const k = core.lastIndexOf(dec);
+      if (k >= 0) { i = core.slice(0, k); f = core.slice(k + 1); if (!/^\d{1,4}$/.test(f)) return null; }
+      const g = groups.find((x) => i.indexOf(x) >= 0);
+      if (g) { if (!new RegExp('^\\d{1,3}(' + (g === '.' ? '\\.' : g) + '\\d{3})+$').test(i)) return null; i = i.split(g).join(''); }
+      else if (!/^\d+$/.test(i)) return null;
+      return { i: i.replace(/^0+(?=\d)/, ''), f };
+    };
+    // (marks of money before the amount, NT$ too, or after it: 円, 원, 元, €, EUR …)
+    const AMOUNT = new RegExp('([▲△−-]?)\\s*(NT\\$|[¥$€£₩]?)\\s*([−-]?)(' + (dec === ',' ? '\\d{1,3}(?: \\d{3})+(?:,\\d{1,4})?|' : '') + '\\d(?:[\\d.,]*\\d)?)\\s*(円|원|元|€|£|EUR|USD|JPY|KRW|TWD)?$');
+    // the amount at the end of a line, and the words before it
+    const tail = (r) => {
+      const m = AMOUNT.exec(r);
+      if (!m) return null;
+      const n = num(m[4]);
+      if (!n) return null;
+      const head = r.slice(0, m.index), before = head.slice(-1);
+      // (the amount begins a word: after a space, a colon or a tab, after a name in CJK or Hangul, or with a mark of its own)
+      // ((the match may begin with the space before the amount))
+      if (head && !/^\s/.test(r.slice(m.index)) && !/[\s:：…]/.test(before) && !(m[1] || m[2]) && !/[\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF)）]/.test(before)) return null;
+      // ((2.1.0, fix/notes-d035, B-10 R3-10, D-035) a name of Latin letters with "-number" right after it is a subtraction, not an amount:
+      // x-1 and y-2 pasted were x = −1 and y = −2. 値引 -50 (a space) and 値引-50 (not Latin letters) are amounts as before
+      if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(head) && /^[−-]/.test(r.slice(m.index))) return null;
+      return { head: head.replace(/[\s:：….]+$/, '').replace(/^(\d{1,2}[.)]\s+|[・•●○◆◇■□*-]\s*)/, '').trim(), neg: !!(m[1] || m[3]), i: n.i, f: n.f };
+    };
+    const kind = (r) => {
+      if (!r) return { k: 'blank' };
+      const t = tail(r);
+      if (t && !t.head) return Object.assign({ k: 'amt' }, t);
+      if (t && letter.test(t.head) && !mathWord(t.head)) return Object.assign({ k: 'pair', label: t.head }, t);
+      if (!t && letter.test(r)) return { k: 'name', text: r };
+      return { k: 'note', text: r };
+    };
+    let K = [];
+    let paired = 0;
+    // (a line of names in cells, then a line of as many amounts)
+    for (let i = 0; i < N.length; i++) {
+      const cells = N[i].split(/\t+| {2,}/).map((c) => c.trim()).filter(Boolean);
+      const next = i + 1 < N.length ? N[i + 1].split(/\t+| {2,}/).map((c) => c.trim()).filter(Boolean) : [];
+      if (cells.length >= 2 && next.length === cells.length && cells.every((c) => kind(c).k === 'name') && next.every((c) => kind(c).k === 'amt')) {
+        cells.forEach((c, j) => K.push(Object.assign({}, kind(next[j]), { k: 'pair', label: c.replace(/[\s:：]+$/, '') })));
+        paired += cells.length; i++;
+        continue;
+      }
+      K.push(kind(N[i]));
+    }
+    // (names on their own lines, then amounts on theirs: the amounts with the names just above them)
+    for (let i = 0; i < K.length; i++) {
+      if (K[i].k !== 'name') continue;
+      let j = i; while (j < K.length && K[j].k === 'name') j++;
+      let a = j; while (a < K.length && K[a].k === 'amt') a++;
+      const n = a - j;
+      if (n >= 1 && j - i >= n) {
+        for (let q = 0; q < n; q++) { const nm = K[j - n + q], am = K[j + q]; K[j - n + q] = Object.assign({}, am, { k: 'pair', label: nm.text }); am.k = 'used'; }
+        paired += n;
+      }
+      i = a - 1;
+    }
+    K = K.filter((q) => q.k !== 'used' && q.k !== 'blank');
+    const items = K.filter((q) => q.k === 'pair').length;
+    if (items < 2) return null;
+    // a payslip: the words of the language of its headings (the app's language first)
+    let W = null;
+    const heads = (w, s) => w[s].split('|').map((x) => x.toLowerCase());
+    for (const l of [LANG].concat(Object.keys(SLIP))) {
+      const w = SLIP[l];
+      if (!w) continue;
+      const has = (s) => K.some((q) => q.k === 'name' && heads(w, s).indexOf(slipKey(q.text)) >= 0);
+      const net = K.some((q) => q.k === 'pair' && heads(w, 'net').indexOf(slipKey(q.label)) >= 0);
+      if ((has('pay') && has('ded')) || ((has('pay') || has('ded')) && net)) { W = w; break; }
+    }
+    const used = new Set(W ? [W.tp, W.td] : []);
+    const nameOf = (label) => {
+      let n = label.replace(new RegExp('[^' + NOTE_NAME_CH + '0-9]+', 'g'), '_').replace(/^_+|_+$/g, '');
+      if (!n) n = '_';
+      if (/^[0-9]/.test(n)) n = '_' + n;
+      if (/^ans$/i.test(n)) n += '_';
+      let k = n;
+      for (let i = 2; used.has(k); i++) k = n + '_' + i;
+      used.add(k);
+      return k;
+    };
+    const val = (q) => (q.neg ? '−' : '') + decSign(q.i + (q.f ? '.' + q.f : ''));
+    // (1) the entries with their sections
+    let cur = null, netE = null;
+    for (const q of K) {
+      if (q.k === 'name' && W) {
+        const key = slipKey(q.text);
+        const s = ['pay', 'ded', 'att'].find((x) => heads(W, x).indexOf(key) >= 0);
+        if (s) { q.k = 'head'; cur = s; }
+      }
+      if (q.k === 'pair' && W) {
+        const key = slipKey(q.label);
+        if (!netE && heads(W, 'net').indexOf(key) >= 0) { netE = q; q.net = true; cur = null; continue; }
+        if (W.given.test(q.label) || ['pay', 'ded', 'att'].some((x) => heads(W, x).indexOf(key) >= 0)) q.given = true;
+      }
+      q.sect = cur;
+    }
+    // (2) the lines
+    const L = [], sums = { pay: [], ded: [] }, ends = { pay: -1, ded: -1 };
+    for (const q of K) {
+      if (q.net) continue;
+      if (q.k === 'pair') { q.name = nameOf(q.label); L.push(q.name + ' = ' + val(q)); }
+      else if (q.k === 'amt') L.push(val(q));
+      else L.push('# ' + q.text);
+      if (q.sect === 'pay' || q.sect === 'ded') {
+        ends[q.sect] = L.length - 1;
+        if (q.k === 'pair' && !q.given) sums[q.sect].push(q);
+      }
+    }
+    let mismatch = false;
+    if (W) {
+      const sumLine = (s, n) => (sums[s].length ? n + ' = ' + sums[s].map((q) => q.name).join(' + ') : null);
+      const tpl = sumLine('pay', W.tp), tdl = sumLine('ded', W.td);
+      // (the later section first, so that the place of the earlier one does not move)
+      const order = [['pay', tpl], ['ded', tdl]].filter((x) => x[1]).sort((a, b) => ends[b[0]] - ends[a[0]]);
+      let at = -1;
+      for (const [s, line] of order) { L.splice(ends[s] + 1, 0, line); }
+      // (where the sum lines are now: the computed net amount and the slip's come after the later one)
+      if (order.length) at = Math.max(...order.map(([, line]) => L.indexOf(line)));
+      const negDed = sums.ded.length && sums.ded.every((q) => q.neg || !/[1-9]/.test(q.i + q.f));
+      const tail2 = [];
+      if (tpl && tdl) tail2.push(W.tp + (negDed ? ' + ' : ' − ') + W.td);
+      if (netE) {
+        netE.name = nameOf(netE.label);
+        tail2.push(netE.name + ' = ' + val(netE));
+        if (tpl && tdl) {
+          // (exactly, in the smallest unit of the amounts)
+          const all = sums.pay.concat(sums.ded, [netE]), sc = Math.max(...all.map((q) => q.f.length));
+          const big = (q) => BigInt(q.i + q.f.padEnd(sc, '0')) * (q.neg ? -1n : 1n);
+          const P = sums.pay.reduce((a, q) => a + big(q), 0n), D = sums.ded.reduce((a, q) => a + big(q), 0n);
+          const calc = negDed ? P + D : P - D, d = big(netE) - calc;
+          if (d !== 0n) {
+            mismatch = true;
+            const text = (b) => { const neg = b < 0n, s = (neg ? -b : b).toString().padStart(sc + 1, '0'); return (neg ? '−' : '') + groupText(decSign(sc ? s.slice(0, -sc) + '.' + s.slice(-sc) : s)); };
+            tail2.push('# ' + trf('⚠ Does not match: {0} is {1}, {2} apart', '⚠ 合いません：{0} は {1}（差 {2}）', W.tp + (negDed ? ' + ' : ' − ') + W.td, text(calc), text(d < 0n ? -d : d)));
+          }
+        }
+      }
+      if (at < 0) at = L.length - 1;
+      L.splice(at + 1, 0, ...tail2);
+    }
+    return { lines: L, items, paired, slip: !!W, mismatch };
+  }
+  // ---- (1.15.0) calculation notes read in: a file opened in the notes ("Open a file": Android's file picker, or the
+  // browser's), or text or a .txt or .csv file shared to QCalc from another app (MainActivity, NotesImport.java: the
+  // event "import"). What is read is only text, put into a memo as its lines, which are worked out as typed lines are
+  // (the same rules and time limit); nothing is defined, run or sent. The bytes of a file are decoded here: UTF-8 (with
+  // or without a BOM), UTF-16 with a BOM, otherwise Shift_JIS (a CSV made by Excel in Japanese). A .txt gives one line
+  // for each line (a line copied or saved from the notes, "rent = 85000 JPY  →  = 85000 JPY", gives back its
+  // calculation); a CSV saved by QCalc (Line, Calculation, Result, in any of its languages) gives its column
+  // "Calculation", another CSV its first column. At most 1 MB, and a memo holds at most NOTE_MAX lines; a file that is
+  // larger, longer or not text is not read, with a sheet that says why. Into the first memo it is free (an empty memo,
+  // or at the end of a memo); as a second memo or more it is QCalc Pro, as more memos are.
+  const IMPORT_MAX_BYTES = 1048576;
+  // ((2.1.0, fix/notes-csv-table, B-10 R3-01) and the words of Italian, Indonesian and Portuguese, as the notes write them (riga, baris, linha;
+  // calcolo, perhitungan): a memo saved in those was read as a CSV of one's own, its first column the numbers of the lines)
+  const CSV_LINE_NAMES = ['line', '行', 'zeile', 'línea', 'ligne', '행', 'riga', 'baris', 'linha'];
+  const CSV_CALC_NAMES = ['calculation', '計算', 'rechnung', 'cálculo', 'calcul', '계산', 'calcolo', 'perhitungan'];
+  function importDecode(bytes) {
+    const has = (...b) => b.every((x, i) => bytes[i] === x);
+    let text;
+    try {
+      if (has(0xEF, 0xBB, 0xBF)) text = new TextDecoder('utf-8').decode(bytes.subarray(3));
+      else if (has(0xFF, 0xFE)) text = new TextDecoder('utf-16le').decode(bytes.subarray(2));
+      else if (has(0xFE, 0xFF)) text = new TextDecoder('utf-16be').decode(bytes.subarray(2));
+      else {
+        try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (e) { text = new TextDecoder('shift_jis').decode(bytes); }
+      }
+    } catch (e) { return { error: 'read' }; }
+    // not text: a zero byte, or many characters that are not in the encoding
+    const bad = (text.match(/�/g) || []).length;
+    if (text.indexOf('\u0000') >= 0 || bad > 8 + text.length / 100) return { error: 'binary' };
+    return { text };
+  }
+  // the rows of a CSV (quoted cells with "" inside them and line breaks; the separator , ; or tab, as most in its first line)
+  function importCsvRows(text) {
+    const first = text.slice(0, text.indexOf('\n') < 0 ? text.length : text.indexOf('\n')).replace(/"[^"]*"/g, '');
+    const count = (c) => first.split(c).length - 1;
+    const sep = [',', ';', '\t'].reduce((a, c) => (count(c) > count(a) ? c : a), ',');
+    const rows = [];
+    let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c;
+      } else if (c === '"' && cell === '') q = true;
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+  // ((2.1.0, fix/notes-csv-table, B-10 R3-09) a table saved by QCalc (tableRows): "#" over its first column, its rows numbered 1, 2, 3 …
+  // in it, its last two rows the total and the average (in any of the 10 languages), and every row as many cells as the first
+  const NOTE_TOTALS = ['total', '合計', 'summe', 'totale', '합계'], NOTE_AVGS = ['average', '平均', 'mittelwert', 'media', 'moyenne', 'rata-rata', '평균', 'média'];
+  function noteOwnTable(rows) {
+    if (!rows || rows.length < 3 || String(rows[0][0]).trim() !== '#') return false;
+    const w = rows[0].length, lab = (r) => String(r[0]).trim().toLowerCase();
+    if (NOTE_TOTALS.indexOf(lab(rows[rows.length - 2])) < 0 || NOTE_AVGS.indexOf(lab(rows[rows.length - 1])) < 0) return false;
+    for (let i = 1; i < rows.length - 2; i++) if (String(rows[i][0]).trim() !== String(i)) return false;
+    return rows.every((r) => r.length === w);
+  }
+  // the lines of what was read: { lines, csv: 'qcalc' | 'first' | '' } or { error, n }
+  function importParse(text, name, mime) {
+    text = String(text).replace(/^﻿/, '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
+    const csv = /\.(csv|tsv)$/i.test(name || '') || /csv|tab-separated/i.test(mime || '');
+    let lines, kind = '', rows = null;
+    if (csv) {
+      rows = importCsvRows(text);
+      const h = rows[0] || [];
+      if (h.length >= 2 && CSV_LINE_NAMES.indexOf(String(h[0]).trim().toLowerCase()) >= 0 && CSV_CALC_NAMES.indexOf(String(h[1]).trim().toLowerCase()) >= 0) {
+        kind = 'qcalc';
+        lines = rows.slice(1).map((r) => String(r[1] === undefined ? '' : r[1]));
+      } else {
+        kind = 'first';
+        lines = rows.map((r) => String(r[0] === undefined ? '' : r[0]));
+        while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+      }
+      lines = lines.map((l) => l.replace(/\n/g, ' ').replace(/\t/g, ' '));
+    } else {
+      lines = text.split('\n');
+      if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
+      // a line of the notes copied, shared or saved as text: "calculation  →  = result" gives back the calculation
+      lines = lines.map((l) => l.replace(/\t/g, ' ').replace(/ {2}→ {2}[=≈] .*$/, '').replace(/\s+$/, ''));
+    }
+    if (!lines.length || lines.every((l) => !l.trim())) return { error: 'empty' };
+    if (lines.some((l) => l.length > MAX_INPUT)) return { error: 'long' };
+    // (1.16.0: the rows of a CSV, for "As a table"; the empty rows at the end left out)
+    // ((2.1.0, fix/notes-csv-table, B-10 R3-03) not cut to 301 rows, and more than 300 lines are refused only for the lines: a table is
+    // counted by its rows of data when it is read as one (a table saved by QCalc has 3 rows more: the names, the total, the average; one
+    // of 298 to 300 rows was refused until then, and a longer one cut)
+    if (rows) while (rows.length && rows[rows.length - 1].every((c) => !String(c).trim())) rows.pop();
+    const table = kind === 'first' && rows && rows.length >= 2 && rows[0].length >= 2;
+    if (lines.length > NOTE_MAX) { if (!table) return { error: 'lines', n: lines.length }; return { lines, csv: kind, rows, linesOver: lines.length }; }
+    return { lines, csv: kind, rows };
+  }
+  function importFailText(e, n) {
+    return e === 'big' || e === 'too-big' ? tr('This file is too large to read (up to 1 MB)', 'ファイルが大きすぎるので読み込みませんでした（1 MB まで）')
+      : e === 'lines' ? trf('A memo holds up to {0} lines: this has {1}', '1 つのメモは {0} 行までです。読み込もうとしたものは {1} 行あります', NOTE_MAX, n)
+      : e === 'long' ? tr('A line is too long to read', '長すぎる行があるので読み込みませんでした')
+      : e === 'empty' ? tr('There is nothing to read in it', '読み込む行がありません')
+      : e === 'binary' ? tr('This is not a text file: QCalc reads .txt and .csv files', 'テキストのファイルではありません。読み込めるのは .txt と .csv のファイルです')
+      : e === 'histformat' ? tr('This is not a history file of QCalc: it has no columns Expression and Result', 'QCalc の履歴のファイルではありません（「式」と「結果」の列がありません）')
+      : tr('Could not read the file', 'ファイルを読み込めませんでした');
+  }
+  // a sheet with only its message and OK (why a file was not read)
+  // (long: (2.1.0) the whole text, not cut after 4 lines (.stitle-long))
+  function messageSheet(text, long) {
+    if (sheetResolve) closeSheet(null);
+    return new Promise((resolve) => {
+      const sh = $('#sheet');
+      sh.textContent = '';
+      sh.append(el('div', { class: 'stitle' + (long ? ' stitle-long' : ''), text, role: 'alert' }), el('button', { class: 'accent', text: tr('OK', 'OK'), onclick: () => closeSheet('ok') }));
+      sheetResolve = resolve;
+      $('#scrim').classList.add('show', 'over-panels');
+      sh.classList.add('open');
+      sh.inert = false;
+    });
+  }
+  // (1.16.0) a file picked for the statistics ("Read a CSV file"): its text goes there, not to the calculation notes
+  let statImport = null;
+  // the event "import" (from the phone, or from the browser's file picker in the same form)
+  async function importArrived(ev) {
+    // ((1.17.1, the review of 11-29 18:44, M1) a picker closed without a file ends a history import too: until then the flag stayed,
+    // and the next file opened in the calculation notes went into the history instead)
+    if (!ev || ev.cancelled) { statImport = null; clearHistImport(); return; }
+    const share = ev.from === 'share';
+    const forStats = !share && statImport;
+    statImport = null;
+    // (shared from another app: the notes come to the top, as the widget opens its place)
+    if (share) {
+      if (!varPopEl.hidden) closeVarPop();
+      if ($('#sheet').classList.contains('open')) closeSheet(null);
+      closeHistSelect(); closeHistSearch();
+      if ($('#drawer').classList.contains('open')) closeDrawer();
+      for (let i = 0; i < 20 && panelStack.length; i++) closePanel();
+    }
+    const fail = (e, n) => { if (share) openNotesTool(); messageSheet(importFailText(e, n)); };
+    // ((1.17.1, item 13) a history file: also when the page was loaded again while the file picker was open (the activity made again)
+    const forHist = !share && !forStats && (histImport || Date.now() - Number(store.get('qalc.histimport', 0)) < 600000);
+    clearHistImport();
+    if (forHist) {
+      if (ev.error) { fail(ev.error); return; }
+      let t = typeof ev.text === 'string' ? ev.text : null;
+      if (t === null) {
+        let bytes = ev.bytes;
+        if (!bytes && typeof ev.b64 === 'string') { try { const s0 = atob(ev.b64); bytes = new Uint8Array(s0.length); for (let i = 0; i < s0.length; i++) bytes[i] = s0.charCodeAt(i); } catch (e) { fail('read'); return; } }
+        if (!bytes) return;
+        if (bytes.length > IMPORT_MAX_BYTES) { fail('big'); return; }
+        const d = importDecode(bytes);
+        if (d.error) { fail(d.error); return; }
+        t = d.text;
+      }
+      if (t.length > IMPORT_MAX_BYTES) { fail('big'); return; }
+      await readHistoryFile(t);
+      return;
+    }
+    if (forStats) {
+      let t = typeof ev.text === 'string' ? ev.text : null;
+      if (ev.error) { fail(ev.error); return; }
+      if (t === null) {
+        let bytes = ev.bytes;
+        if (!bytes && typeof ev.b64 === 'string') { try { const s0 = atob(ev.b64); bytes = new Uint8Array(s0.length); for (let i = 0; i < s0.length; i++) bytes[i] = s0.charCodeAt(i); } catch (e) { fail('read'); return; } }
+        if (!bytes) return;
+        if (bytes.length > IMPORT_MAX_BYTES) { fail('big'); return; }
+        const d = importDecode(bytes);
+        if (d.error) { fail(d.error); return; }
+        t = d.text;
+      }
+      if (t.length > IMPORT_MAX_BYTES) { fail('big'); return; }
+      forStats(t, ev.name ? String(ev.name).slice(0, 80) : '');
+      return;
+    }
+    if (ev.error) { fail(ev.error); return; }
+    let text;
+    if (typeof ev.text === 'string') {
+      if (ev.text.length > IMPORT_MAX_BYTES) { fail('big'); return; }
+      text = ev.text;
+    } else if (typeof ev.b64 === 'string' || ev.bytes instanceof Uint8Array) {
+      let bytes = ev.bytes;
+      if (!bytes) { try { const s = atob(ev.b64); bytes = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i); } catch (e) { fail('read'); return; } }
+      if (bytes.length > IMPORT_MAX_BYTES) { fail('big'); return; }
+      const d = importDecode(bytes);
+      if (d.error) { fail(d.error); return; }
+      text = d.text;
+    } else return;
+    const got = importParse(text, ev.name || '', ev.mime || '');
+    if (got.error) { fail(got.error, got.n); return; }
+    // the name of the memo: the file's name without its extension, or the subject of what was shared
+    const base = String(ev.name || '').replace(/\.[^./]{1,5}$/, '').trim().slice(0, 60);
+    got.title = base || String(ev.subject || '').trim().slice(0, 60);
+    got.name = ev.name ? String(ev.name).slice(0, 80) : '';
+    const p = openNotesTool();
+    if (p.importLines) await p.importLines(got);
+  }
+  // "Open a file" in the notes: Android's file picker (the phone reads the file: the event "import"), or the browser's
+  let importPicker = null;
+  function openImportFile() {
+    if (window.QalcNative && QalcNative.openTextFile) { QalcNative.openTextFile(); return; }
+    if (!importPicker) {
+      importPicker = el('input', { type: 'file', accept: '.txt,.csv,.tsv,text/plain,text/csv', hidden: '', 'aria-hidden': 'true' });
+      importPicker.addEventListener('change', async () => {
+        const f = importPicker.files && importPicker.files[0];
+        importPicker.value = '';
+        if (!f) return;
+        if (f.size > IMPORT_MAX_BYTES) { importArrived({ event: 'import', from: 'file', error: 'too-big', name: f.name }); return; }
+        let bytes;
+        try { bytes = new Uint8Array(await f.arrayBuffer()); } catch (e) { importArrived({ event: 'import', from: 'file', error: 'read' }); return; }
+        importArrived({ event: 'import', from: 'file', name: f.name, mime: f.type, bytes });
+      });
+      document.body.append(importPicker);
+    }
+    importPicker.click();
+  }
+  // (1.16.0, feature/notes-table, the owner's request of 11-24) "#3" in a line is the result of line 3, a line above it;
+  // the numbers of the lines are shown beside them. When a line is inserted, deleted or moved, the numbers written in
+  // the lines follow (noteRenumber: map(n) gives the new number of line n, or 0 when it is gone: "#?", which says so).
+  // A line that starts with "#" and a digit is a reference, not a note (a note: "#" and anything else, or "//").
+  const NOTE_REF = LINE_REF; // (the same "#n" as in the history, expandLineRefs)
+  // ((2.1.0, fix/notes-csv-table, B-10 R3-11) a line that is a note (# …, // …) is left as it is: its "#123" is not a line of the memo (a line
+  // put in at the top made "# receipt #123" "# receipt #124" until then)
+  const NOTE_COMMENT = /^\s*(#(?![\d?])|\/\/)/;
+  const noteRenumber = (lines, map) => lines.map((l) => (NOTE_COMMENT.test(String(l)) ? String(l) : String(l).replace(NOTE_REF, (all, k) => { if (k === '?') return all; const n = map(Number(k)); return n ? '#' + n : '#?'; })));
+  // A memo as a table (QCalc Pro, 'notes_table'): columns with names, the cells typed (numbers with units or currencies,
+  // or words, as the name of an item), and columns worked out by a formula of the others ("Qty × Price"); under them the
+  // total and the average of each column of values. The table is kept with its memo ({ kind: 'table', table: { cols:
+  // [{ n, f }], rows: [[…]] } }); its lines stay as they were.
+  const NOTE_COLS = 12;
+  const NOTE_TABLE_EX = () => ({ cols: [{ n: tr('Item', '品目'), f: '' }, { n: tr('Qty', '数量'), f: '' }, { n: tr('Price', '単価'), f: '' }, { n: tr('Amount', '金額'), f: tr('Qty × Price', '数量 × 単価') }],
+    rows: [[tr('apples', 'りんご'), '3', decSign(MONEY().dec ? '1.2 ' : '120 ') + MONEY().cur, ''], [tr('bread', 'パン'), '2', decSign(MONEY().dec ? '2.5 ' : '250 ') + MONEY().cur, ''], [tr('milk', '牛乳'), '1', decSign(MONEY().dec ? '1.8 ' : '180 ') + MONEY().cur, '']] });
+  // a cell without a digit is a word (the name of an item), not a value: left out of the totals
+  const noteWord = (s) => !/[0-9０-９]/.test(s);
+  // the names of the columns that a formula uses (as whole words)
+  function noteUses(f, cols, j) {
+    const isCh = (c) => !!c && new RegExp('[' + NOTE_NAME_CH + '0-9]').test(c);
+    return cols.map((c, k) => k).filter((k) => {
+      const n = cols[k].n;
+      if (k === j || !n) return false;
+      for (let i = f.indexOf(n); i >= 0; i = f.indexOf(n, i + 1)) if (!isCh(f[i - 1]) && !isCh(f[i + n.length])) return true;
+      return false;
+    });
+  }
+  function openNotesTool() {
+    const p = panel('notes', tr('Calculation notes', '計算メモ'), (p) => {
+      const saved = store.get('qalc.notes', null) || {};
+      // ((2.1.0, fix/notes-memo-limit) every memo saved (until then the first 50: a 51st was lost at the next save)
+      const N = { memos: Array.isArray(saved.memos) && saved.memos.length ? saved.memos.slice() : [{ id: 1, title: tr('Memo 1', 'メモ 1'), lines: NOTE_EX()[0][1].map(decSign) }], cur: saved.cur || 1, seq: 0, cache: [], focus: null };
+      if (!N.memos.some((m) => m.id === N.cur)) N.cur = N.memos[0].id;
+      const memo = () => N.memos.find((m) => m.id === N.cur) || N.memos[0];
+      const isTable = () => memo().kind === 'table' && memo().table && Array.isArray(memo().table.cols);
+      const save = () => store.set('qalc.notes', { memos: N.memos, cur: N.cur });
+      const chips = el('div', { class: 'rev-ex tool-chips' }, el('span', { class: 'area-lbl', text: tr('Examples: ', '例：') }),
+        ...NOTE_EX().map(([label, lines]) => tapButton({ class: 'area-chip', text: label }, () => { memo().kind = ''; memo().lines = lines.map(decSign); N.cache = []; save(); build(); run(0); }))); // (BG17: 3,6 m with a decimal comma)
+      const pick = el('select', { 'aria-label': tr('Memo', 'メモ') });
+      const fillPick = () => { pick.textContent = ''; for (const m of N.memos) pick.append(el('option', { value: String(m.id), text: m.title })); pick.value = String(N.cur); };
+      pick.addEventListener('change', () => { N.cur = Number(pick.value); N.cache = []; save(); build(); run(0); });
+      const addBtn = tapButton({ class: 'btn', text: tr('+ New memo', '＋ 新しいメモ') + (PRO_GATES.notes === 'pro' && !hasPro() && N.memos.length >= 1 ? '  ⭐ Pro' : ''), 'aria-label': tr('New memo', '新しいメモ') }, () => {
+        // ((2.1.0, fix/notes-memo-limit) 50 memos at most, as a memo read from a file or pasted (until then a 51st could be made here,
+        // and it was lost when the notes were opened again: the first 50 were opened, then saved)
+        if (N.memos.length >= 50) { messageSheet(tr('There can be up to 50 memos', 'メモは 50 個までです')); return; }
+        if (N.memos.length >= 1 && !proGate('notes')) return;
+        const id = Math.max(...N.memos.map((m) => m.id)) + 1;
+        N.memos.push({ id, title: trf('Memo {0}', 'メモ {0}', N.memos.length + 1), lines: [''] }); N.cur = id; N.cache = []; save(); fillPick(); build(); run(0);
+        const f = list.querySelector('input'); if (f) f.focus();
+      });
+      // (1.16.0) lines or a table: a switch above the memo
+      const tlock = () => (PRO_GATES.notes_table === 'pro' && !hasPro() ? '  ⭐ Pro' : '');
+      const modeBtns = [['lines', tr('Lines', '行')], ['table', tr('Table', '表')]].map(([k, label]) => tapButton({ 'data-mode': k, text: label + (k === 'table' ? tlock() : ''), 'aria-pressed': 'false' }, () => setMode(k)));
+      const modeSeg = el('div', { class: 'seg mini note-mode', role: 'group', 'aria-label': tr('Lines or table', '行か表か') }, ...modeBtns);
+      const setMode = (k) => {
+        if (k === 'table' && !isTable()) {
+          if (!proGate('notes_table')) return;
+          const m = memo();
+          if (!m.table || !Array.isArray(m.table.cols)) m.table = NOTE_TABLE_EX();
+          m.kind = 'table';
+        } else if (k === 'lines') memo().kind = '';
+        save(); build(); run(0);
+      };
+      const list = el('div', { class: 'note-lines', role: 'list' });
+      const tbox = el('div', { class: 'note-table' });
+      const msg = el('div', { class: 'geo-msg', role: 'alert' });
+      // the lines of the memo changed in place, the numbers in them following (map), and the results again from line `from`
+      const relines = (L, map, from) => { memo().lines = map ? noteRenumber(L, map) : L; N.cache.length = Math.min(N.cache.length, from); save(); build(); run(from); };
+      const insertLine = (at) => { const L = memo().lines.slice(); if (L.length >= NOTE_MAX) return; const L2 = noteRenumber(L, (k) => (k >= at + 1 ? k + 1 : k)); L2.splice(at, 0, ''); relines(L2, null, at); };
+      const deleteLine = (d) => { const L = noteRenumber(memo().lines, (k) => (k === d + 1 ? 0 : k > d + 1 ? k - 1 : k)); L.splice(d, 1); relines(L, null, d); };
+      const moveLine = (i, to) => {
+        const before = memo().lines.slice(), from = Math.min(i, to);
+        const L = noteRenumber(memo().lines, (k) => (k === i + 1 ? to + 1 : k === to + 1 ? i + 1 : k)); const t = L[i]; L[i] = L[to]; L[to] = t; relines(L, null, from);
+        // (1.16.0, the owner's note of 11-24, L3) a line moved above a line it uses (its #4 now below it) cannot be worked out:
+        // said, with Undo (only the two lines swapped change their order)
+        for (const j of [from, Math.max(i, to)]) {
+          const n = lineRefs(L[j]).find((k) => typeof k === 'number' && k >= j + 1);
+          if (n) { toast(trf('Line {1} uses #{0}, so it cannot be worked out above #{0}', '{1} 行目は #{0} を使っているので、#{0} より上では計算できません', n, j + 1), 7000, [tr('Undo', '元に戻す'), () => relines(before, null, from)]); break; }
+        }
+      };
+      // the number of a line: what can be done with the line (a reference to it in the line being edited, insert, move, delete)
+      const lineSheet = async (i) => {
+        const L = memo().lines, f = N.focus, acts = [];
+        if (f !== null && f > i && f < L.length) acts.push(['ref', trf('Write #{0} in line {1}', '{1} 行目に #{0} を書く', i + 1, f + 1), 'accent']);
+        acts.push(['above', tr('Insert a line above', '上に行を入れる')], ['below', tr('Insert a line below', '下に行を入れる')]);
+        if (i > 0) acts.push(['up', tr('Move up', '上へ移す')]);
+        if (i < L.length - 1) acts.push(['down', tr('Move down', '下へ移す')]);
+        if (L.length > 1) acts.push(['del', tr('Delete this line', 'この行を消す'), 'danger']);
+        const k = await sheet(trf('Line {0}', '{0} 行目', i + 1) + (L[i] ? '：' + clip(String(L[i]), 40) : ''), acts);
+        if (k === 'ref') {
+          const inp = list.querySelectorAll('input')[f];
+          if (!inp) return;
+          const s = inp.value, at = typeof N.caret === 'number' && N.caret <= s.length ? N.caret : s.length, add = (at && !/\s$/.test(s.slice(0, at)) ? ' ' : '') + '#' + (i + 1);
+          inp.value = s.slice(0, at) + add + s.slice(at); memo().lines[f] = inp.value; save(); run(f);
+          inp.focus(); inp.setSelectionRange(at + add.length, at + add.length);
+        } else if (k === 'above') insertLine(i);
+        else if (k === 'below') insertLine(i + 1);
+        else if (k === 'up') moveLine(i, i - 1);
+        else if (k === 'down') moveLine(i, i + 1);
+        else if (k === 'del') deleteLine(i);
+      };
+      // one line: its number, the field and its result
+      const lineRow = (i) => {
+        const inp = el('input', { inputmode: 'text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', value: memo().lines[i] || '', placeholder: i === 0 ? tr('e.g. rent = 85000 JPY', '例：家賃 = 85000 JPY') : '', 'aria-label': trf('Line {0}', '{0} 行目', i + 1), enterkeyhint: 'next' });
+        const no = tapButton({ class: 'note-no', text: String(i + 1), 'aria-label': trf('Line {0}: insert, move, delete, or use it as #{0}', '{0} 行目：行を入れる・移す・消す、#{0} として使う', i + 1) }, () => lineSheet(i));
+        const res = tapButton({ class: 'note-res', 'aria-label': trf('Result of line {0}', '{0} 行目の結果', i + 1) }, () => { const c = N.cache[i]; if (c && c.ok) resultSheet(memo().lines[i], c.expr, c.shown); });
+        inp.addEventListener('input', () => { memo().lines[i] = inp.value; save(); run(i); });
+        const keep = () => { N.focus = i; N.caret = inp.selectionStart; };
+        inp.addEventListener('focus', keep); inp.addEventListener('keyup', keep); inp.addEventListener('click', keep); inp.addEventListener('blur', keep);
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); if (memo().lines.length >= NOTE_MAX) return; const at = inp.selectionStart === 0 && inp.value ? i : i + 1; insertLine(at); const f = list.querySelectorAll('input')[at === i ? i + 1 : at]; if (f) f.focus(); }
+          else if (e.key === 'Backspace' && !inp.value && memo().lines.length > 1) { e.preventDefault(); deleteLine(i); const f = list.querySelectorAll('input')[Math.max(0, i - 1)]; if (f) f.focus(); }
+        });
+        inp.addEventListener('paste', (e) => {
+          const t = (e.clipboardData || window.clipboardData).getData('text');
+          if (!/\n/.test(t.trim())) return;
+          e.preventDefault();
+          const rows = t.replace(/\r/g, '').split('\n'), L0 = memo().lines;
+          const before = inp.value.slice(0, inp.selectionStart), after = inp.value.slice(inp.selectionEnd);
+          // the lines of the memo with these lines in place of this one (the text before and after the caret stays with them), or { over: the
+          // lines it would have } when that is more than a memo keeps. ((2.1.0, fix/notes-paste, B-10 R3-02) until then the lines past 300 were
+          // cut, the last of them with the text after the caret: "1234" in line 300 with the caret after 12, "5", "6" pasted, was "125" alone)
+          const with_ = (add0, apart) => {
+            const add = add0.slice();
+            if (apart) { if (before.trim()) add.unshift(before); if (after.trim()) add.push(after); }
+            else { add[0] = before + add[0]; add[add.length - 1] += after; }
+            if (L0.length - 1 + add.length > NOTE_MAX) return { over: L0.length - 1 + add.length };
+            // (the lines below move down: their numbers in the lines follow; the lines pasted keep theirs)
+            const L = noteRenumber(L0, (k) => (k > i + 1 ? k + add.length - 1 : k));
+            L.splice(i, 1, ...add);
+            return L;
+          };
+          const plain = with_(rows, false);
+          // (too many lines: nothing pasted, the memo as it was, and why)
+          if (plain.over) { toast(trf('Not pasted: a memo keeps {0} lines at most (it would have {1})', '貼り付けませんでした：メモは {0} 行までです（{1} 行になります）', NOTE_MAX, plain.over), 6000); return; }
+          // ((1.18.3) names and amounts (a payslip, a receipt): "name = amount" lines, with Undo: notePasteRead)
+          const read = notePasteRead(rows);
+          if (!read) { relines(plain, null, i); return; }
+          const made = with_(read.lines, true), madeText = JSON.stringify(made);
+          // ((2.1.0, B-10 R3-02) read so, they would be too many (the lines of the sums of a payslip): pasted as they are)
+          if (made.over) { relines(plain, null, i); return; }
+          relines(made, null, i);
+          const said = [trf('Read as names and amounts ({0} lines)', '名前と金額の行として読みました（{0} 行）', read.items)];
+          if (read.paired) said.push(trf('Names and amounts in columns were paired in order ({0})', '名前の列と金額の列を、上から順に組にしました（{0} 組）', read.paired));
+          if (read.slip) said.push(tr('As a payslip: lines with the sums of the payments and the deductions were added', '給与明細として、支給と控除の合計の行を足しました'));
+          if (read.mismatch) said.push(tr('The net amount does not match (the line with ⚠)', '差引支給額が合いません（⚠ の行）'));
+          const memoNow = memo();
+          toast(said.join(tr('. ', '。')), 10000, [tr('Undo', '元に戻す'), () => {
+            // (only while the lines are still as they were made: otherwise what was typed since would be lost)
+            if (memo() !== memoNow || JSON.stringify(memo().lines) !== madeText) { toast(tr('The lines were changed meanwhile: nothing was undone', 'そのあと行が変わったので、元に戻していません')); return; }
+            relines(plain, null, i);
+          }]);
+        });
+        // (the result already known, when the lines are laid out again)
+        const c = N.cache[i];
+        if (c && c.done && c.text === inp.value) { res.textContent = c.ok ? (c.total ? tr('Total ', '合計 ') : '') + c.shown : c.err || ''; res.classList.toggle('bad', !c.ok && !!c.err); }
+        return el('div', { class: 'note-line', role: 'listitem' }, no, inp, res);
+      };
+      const build = () => {
+        const tb = isTable();
+        modeBtns.forEach((b) => { const on = b.dataset.mode === (tb ? 'table' : 'lines'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+        list.hidden = tb; tbox.hidden = !tb; chips.hidden = tb;
+        list.textContent = ''; tbox.textContent = '';
+        if (tb) buildTable(); else memo().lines.forEach((l, i) => list.append(lineRow(i)));
+      };
+      // the results from line `from` on (the lines above keep theirs)
+      const run = async (from) => {
+        if (isTable()) { runTable(); return; }
+        const seq = ++N.seq, L = memo().lines, rows = list.querySelectorAll('.note-line');
+        // (what the lines above give: their names, the value of the line above, the start of the sum)
+        // ((2.1.0, fix/notes-d035, B-10 R3-12, D-035) and the lines in error a line may rely on: prevErr, the line above when it is in error
+        // (for ans); errNames, the names whose line is in error; sumErr, the first line in error since the last total (for a total). Such a
+        // line gives no answer but "Fix the error on line n above" (n: the line where the error began). Until then the error was passed
+        // over: 5, #9 (an error), ans + 1 was 6; 100, #?, 合計 was 100; 価格 = 123, 価格 = #?, 価格 × 2 was 246. Blank lines and notes are
+        // passed over as before)
+        const names = {}, errNames = {};
+        let prev = null, sumFrom = 0, prevErr = 0, sumErr = 0;
+        for (let i = 0; i < from; i++) {
+          const c = N.cache[i];
+          // (a line not finished, or changed meanwhile, is calculated again from there)
+          if (!c || !c.done || c.text !== String(L[i] || '')) { from = i; break; }
+          if (c.name) names[c.name] = c.expr;
+          if (c.ok) { prev = c.expr; prevErr = 0; } else if (c.err) prevErr = c.root || i + 1;
+          if (c.aname) { if (c.ok) delete errNames[c.aname]; else if (c.err) errNames[c.aname] = c.root || i + 1; }
+          if (c.total) { sumFrom = i + 1; sumErr = 0; } else if (c.err && !sumErr) sumErr = c.root || i + 1;
+        }
+        // (a line in error: what relies on it later says so; root: the line where the error began)
+        const failed = (i, c, name, root) => {
+          c.root = root;
+          prevErr = root;
+          if (name) { c.aname = name; errNames[name] = root; }
+          if (!c.total && !sumErr) sumErr = root;
+        };
+        const DEP = /\u0000(\d+)\u0000/;
+        const depErr = (n) => trf('Fix the error on line {0} above', '上の {0} 行目のエラーを直してください', n);
+        for (let i = from; i < L.length; i++) {
+          if (seq !== N.seq) return;
+          const text = String(L[i] || ''), res = rows[i] && rows[i].querySelector('.note-res'), c = { text };
+          N.cache[i] = c;
+          if (!text.trim() || NOTE_COMMENT.test(text)) { c.done = true; if (res) { res.textContent = ''; res.classList.remove('bad'); } continue; }
+          let body = text, name = null;
+          if (NOTE_TOTAL.test(text)) {
+            const parts = [];
+            for (let k = sumFrom; k < i; k++) if (N.cache[k] && N.cache[k].ok && !N.cache[k].total) parts.push('(' + N.cache[k].expr + ')');
+            body = parts.length ? parts.join(' + ') : '0'; c.total = true; sumFrom = i + 1;
+            // ((R3-12) a line above it in error: no total)
+            if (sumErr) {
+              const root = sumErr;
+              sumErr = 0;
+              c.done = true; c.ok = false; c.err = depErr(root);
+              failed(i, c, null, root);
+              if (res) { res.textContent = c.err; res.classList.add('bad'); }
+              continue;
+            }
+          } else {
+            const m = NOTE_ASSIGN.exec(text);
+            if (m && !/^(ans)$/i.test(m[1])) { name = m[1]; body = m[2]; }
+          }
+          // ((R3-12) a name whose line is in error, or ans after a line in error: a mark in place of its value, found below)
+          const namesNow = Object.assign({}, names);
+          for (const [k, n] of Object.entries(errNames)) namesNow[k] = '\u0000' + n + '\u0000';
+          let ex = c.total ? { expr: body } : noteExpand(normalizeExpr(body), namesNow, prevErr ? '\u0000' + prevErr + '\u0000' : prev);
+          const dep = c.total ? null : DEP.exec(ex.expr);
+          if (dep) {
+            c.done = true; c.ok = false; c.err = depErr(Number(dep[1]));
+            failed(i, c, name, Number(dep[1]));
+            if (res) { res.textContent = c.err; res.classList.add('bad'); }
+            continue;
+          }
+          // (#n: the result of line n, a line above this one)
+          let refErr = '';
+          if (!c.total) {
+            const rx = expandLineRefs(ex.expr, (n) => {
+              if (n === '?') return { error: tr('#?: the line it referred to was deleted', '#?：参照していた行は消されました') };
+              const q = N.cache[n - 1];
+              if (!(n >= 1 && n <= i)) return { error: trf('#{0} is not a line above this one', '#{0} はこの行より上の行ではありません', n) };
+              if (!q || !q.ok) return { error: trf('Line {0} has no result', '{0} 行目に結果がありません', n) };
+              return q.expr;
+            });
+            ex = { expr: rx.expr }; refErr = rx.error;
+          }
+          if (refErr) {
+            c.done = true; c.ok = false; c.err = refErr;
+            failed(i, c, name, i + 1);
+            if (res) { res.textContent = refErr; res.classList.add('bad'); }
+            continue;
+          }
+          const r = await withGiac(ex.expr, engineOpts(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts(), timeout: 4000 })); // ((2.1.0, LOW-5) and Giac
+          if (seq !== N.seq) return;
+          c.done = true;
+          // ((2.1.0) an answer the engine did not work out, as after = (undoneMessage): ∫₀^∞ sin x / x dx was "= Si(x) + C" in the notes)
+          const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, ex.expr) : '';
+          if (r.ok && r.result && !r.timeout && !und && !(r.messages || []).some((q) => q.type === 'error')) {
+            c.ok = true; c.expr = ex.expr; c.shown = groupText(resultText(r)); // (1.15.0: the groups of digits as on the calculator)
+            if (name) { c.name = name; c.aname = name; names[name] = ex.expr; delete errNames[name]; }
+            prev = ex.expr; prevErr = 0;
+            if (res) { res.textContent = (c.total ? tr('Total ', '合計 ') : '') + c.shown; res.classList.remove('bad'); }
+            if (res && r.cas) res.append(el('span', { class: 'note-cas', text: tr('Calculated with Giac', 'Giac で計算') })); // ((2.1.0, LOW-5, as D-021)
+          } else {
+            c.ok = false;
+            const err = r.timeout ? tr('took too long', '時間がかかりすぎました') : und || localMessage(((r.messages || []).find((q) => q.type === 'error') || {}).text || r.error) || tr('could not be calculated', '計算できませんでした');
+            c.err = err;
+            failed(i, c, name, i + 1);
+            if (res) { res.textContent = err; res.classList.add('bad'); }
+          }
+        }
+        N.cache.length = L.length;
+        msg.textContent = '';
+      };
+      // ---- the table (1.16.0): the columns, the cells, the formula columns and the totals worked out
+      const TB = { seq: 0, calc: new Map(), fx: [], foot: [] };
+      // (a cell shows its value without "= "; an average with 8 significant digits at most: 1040 / 3 ≈ 346.66667)
+      const calcOne = async (expr, prec, more) => {
+        const key = (prec || '') + '|' + (more ? JSON.stringify(more) : '') + '|' + expr;
+        if (TB.calc.has(key)) return TB.calc.get(key);
+        const o = Object.assign(engineOpts(), prec ? { precision: Math.min(prec, Number(S.precision) || prec) } : {}, more || {});
+        const r = await withGiac(expr, o, 4000, () => Bridge.send('calc', { expr, opts: o, timeout: 4000 })); // ((2.1.0, LOW-5) and Giac
+        const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr) : ''; // ((2.1.0) as a line of the notes
+        const v = r.ok && r.result && !r.timeout && !und && !(r.messages || []).some((q) => q.type === 'error') ? { ok: true, expr, shown: groupText(resultText(r)).replace(/^=\s*/, '') }
+          : { ok: false, err: r.timeout ? tr('took too long', '時間がかかりすぎました') : und || localMessage(((r.messages || []).find((q) => q.type === 'error') || {}).text || r.error) || tr('could not be calculated', '計算できませんでした') };
+        if (TB.calc.size > 3000) TB.calc.clear();
+        TB.calc.set(key, v);
+        return v;
+      };
+      const colName = (j) => memo().table.cols[j].n || String.fromCharCode(65 + j);
+      const colSheet = async (j) => {
+        const t = memo().table, c = t.cols[j], acts = [['name', tr('Rename', '名前を変える')], ['f', c.f ? tr('Change the formula', '式を変える') : tr('Work it out by a formula', '式で計算する列にする')]];
+        // ((1.17.0, item 7) its values to the statistics and to a graph (the number of the row and the value))
+        acts.push(['stats', tr('See it in the statistics', '統計で見る')], ['graph', tr('Draw it in a graph (the number of each row and its value)', 'グラフに描く（行の番号と値）')]);
+        if (c.f) acts.push(['typed', tr('Type its values instead', '式をやめて値を入れる')]);
+        if (t.cols.length < NOTE_COLS) acts.push(['left', tr('Insert a column to the left', '左に列を入れる')], ['right', tr('Insert a column to the right', '右に列を入れる')]);
+        if (j > 0) acts.push(['mleft', tr('Move left', '左へ移す')]);
+        if (j < t.cols.length - 1) acts.push(['mright', tr('Move right', '右へ移す')]);
+        if (t.cols.length > 1) acts.push(['del', tr('Delete this column', 'この列を消す'), 'danger']);
+        const k = await sheet(trf('Column “{0}”', '列「{0}」', colName(j)) + (c.f ? ' = ' + c.f : ''), acts);
+        if (!k) return;
+        if (k === 'stats' || k === 'graph') {
+          const cells = [];
+          for (let i = 0; i < t.rows.length; i++) { const e = TB.ex && TB.ex[i] && TB.ex[i][j]; if (e != null) cells.push({ i, e }); }
+          const got = await numbersOf(cells, (q) => valueNumber(q.e));
+          if (got.msg) { toast(got.msg, 2600); return; }
+          if (k === 'graph' && got.vals.length < 2) { toast(tr('Two values or more are needed to draw them', '描くには値が 2 つ以上要ります'), 2400); return; }
+          await numbersTo(k, got, (q) => q.i + 1);
+          return;
+        }
+        if (k === 'name') {
+          const v = await promptSheet(tr('Name of the column', '列の名前'), c.n, tr('e.g. Qty', '例：数量'), tr('Save', '保存'));
+          if (v === null || !v.trim()) return;
+          // (the formulas that use the old name use the new one)
+          const old = c.n, nn = v.trim().slice(0, 24);
+          for (const o of t.cols) if (o.f && old) o.f = noteExpand(o.f, { [old]: nn }, null).expr.split('(' + nn + ')').join(nn);
+          c.n = nn;
+        } else if (k === 'f') {
+          const v = await promptSheet(trf('Formula of “{0}”', '「{0}」の式', colName(j)), c.f, tr('e.g. Qty × Price', '例：数量 × 単価'), tr('Save', '保存'));
+          if (v === null) return;
+          // ("Amount = Qty × Price": the name before "=" names the column)
+          const m = NOTE_ASSIGN.exec(v);
+          if (m && t.cols.every((o, q) => q === j || o.n !== m[1])) { c.n = m[1]; c.f = m[2].trim(); } else c.f = v.trim();
+        } else if (k === 'typed') c.f = '';
+        else if (k === 'left' || k === 'right') {
+          const at = k === 'left' ? j : j + 1;
+          let n = 1; while (t.cols.some((o) => o.n === trf('Column {0}', '列{0}', n))) n++;
+          t.cols.splice(at, 0, { n: trf('Column {0}', '列{0}', n), f: '' });
+          t.rows.forEach((r) => r.splice(at, 0, ''));
+        } else if (k === 'mleft' || k === 'mright') {
+          const to = k === 'mleft' ? j - 1 : j + 1;
+          [t.cols[j], t.cols[to]] = [t.cols[to], t.cols[j]];
+          t.rows.forEach((r) => { [r[j], r[to]] = [r[to], r[j]]; });
+        } else if (k === 'del') {
+          const sure = await sheet(trf('Delete the column “{0}”?', '列「{0}」を消しますか？', colName(j)), [['del', tr('Delete', '消す'), 'danger']]);
+          if (sure !== 'del') return;
+          t.cols.splice(j, 1); t.rows.forEach((r) => r.splice(j, 1));
+        }
+        save(); build(); runTable();
+      };
+      const rowSheet = async (i) => {
+        const t = memo().table, acts = [];
+        if (t.rows.length < NOTE_MAX) acts.push(['above', tr('Insert a row above', '上に行を入れる')], ['below', tr('Insert a row below', '下に行を入れる')]);
+        if (i > 0) acts.push(['up', tr('Move up', '上へ移す')]);
+        if (i < t.rows.length - 1) acts.push(['down', tr('Move down', '下へ移す')]);
+        if (t.rows.length > 1) acts.push(['del', tr('Delete this row', 'この行を消す'), 'danger']);
+        const k = await sheet(trf('Row {0}', '{0} 行目', i + 1), acts);
+        if (!k) return;
+        const blank = () => t.cols.map(() => '');
+        if (k === 'above') t.rows.splice(i, 0, blank());
+        else if (k === 'below') t.rows.splice(i + 1, 0, blank());
+        else if (k === 'up' || k === 'down') { const to = k === 'up' ? i - 1 : i + 1; [t.rows[i], t.rows[to]] = [t.rows[to], t.rows[i]]; }
+        else if (k === 'del') t.rows.splice(i, 1);
+        save(); build(); runTable();
+      };
+      // (1.16.0, the owner's note of 11-24, P2) cells copied from a spreadsheet, pasted into one cell, went all into it ("Item
+      // Amountapples 1200…"): one value for each cell, from the cell pasted into to the right and down, as in the statistics; the
+      // rows and the columns that are missing added (up to NOTE_COLS columns). Into the first cell with a first row of words (no
+      // digit), the table becomes the one pasted, that row the names of its columns. A formula column keeps its formula.
+      const pasteCells = (i0, j0, text) => {
+        const t = memo().table;
+        let rows = String(text).replace(/\r\n?/g, '\n').replace(/\s+$/, '').split('\n').map((l) => l.split('\t').map((x) => x.replace(/\s+/g, ' ').trim()));
+        // (the groups of digits of a spreadsheet left out: "1,200" would be read as two values, [1 200])
+        rows = pastedDecimals(rows).map((r) => r.map((x) => (noteWord(x) ? x : ungroupPasted(x))));
+        const wide = Math.max(...rows.map((r) => r.length));
+        let cut = false, kept = '';
+        if (i0 === 0 && j0 === 0 && rows.length >= 2 && rows[0].some((x) => x) && rows[0].every((x) => noteWord(x))) {
+          const nc = Math.min(NOTE_COLS, wide), cols = [];
+          for (let j = 0; j < nc; j++) { let nm = (rows[0][j] || '').slice(0, 24) || trf('Column {0}', '列{0}', j + 1); while (cols.some((c) => c.n === nm)) nm += '′'; cols.push({ n: nm, f: '' }); }
+          cut = wide > NOTE_COLS || rows.length - 1 > NOTE_MAX;
+          t.cols = cols;
+          t.rows = rows.slice(1, NOTE_MAX + 1).map((r) => cols.map((c, j) => r[j] || ''));
+        } else {
+          while (t.cols.length < Math.min(NOTE_COLS, j0 + wide)) {
+            let n = 1; while (t.cols.some((o) => o.n === trf('Column {0}', '列{0}', n))) n++;
+            t.cols.push({ n: trf('Column {0}', '列{0}', n), f: '' }); t.rows.forEach((r) => r.push(''));
+          }
+          if (j0 + wide > NOTE_COLS) cut = true;
+          if (i0 + rows.length > NOTE_MAX) cut = true;
+          while (t.rows.length < Math.min(NOTE_MAX, i0 + rows.length)) t.rows.push(t.cols.map(() => ''));
+          rows.forEach((r, di) => r.forEach((x, dj) => {
+            const i = i0 + di, j = j0 + dj;
+            if (i >= t.rows.length || j >= t.cols.length) return;
+            if (t.cols[j].f) { if (x) kept = kept || t.cols[j].n; return; }
+            t.rows[i][j] = x;
+          }));
+        }
+        save(); build(); runTable();
+        const first = tbox.querySelectorAll('tbody tr')[i0];
+        const f = first && first.querySelectorAll('td')[j0] && first.querySelectorAll('td')[j0].querySelector('input');
+        if (f) f.focus();
+        if (kept) toast(trf('“{0}” is a formula column: the values pasted into it were left out', '「{0}」は式の列なので、そこに貼った値は入れていません', kept), 4000);
+        else if (cut) toast(trf('A table has up to {0} columns and {1} rows: the part that did not fit was left out', '表は {0} 列・{1} 行までです。入りきらない分は入れていません', NOTE_COLS, NOTE_MAX), 4000);
+      };
+      const buildTable = () => {
+        const t = memo().table, nc = t.cols.length;
+        t.rows = t.rows.map((r) => { const a = Array.isArray(r) ? r.slice(0, nc) : []; while (a.length < nc) a.push(''); return a.map((v) => String(v === null || v === undefined ? '' : v)); });
+        if (!t.rows.length) t.rows.push(t.cols.map(() => ''));
+        TB.fx = t.rows.map(() => []); TB.foot = [];
+        const head = el('tr', {}, el('th', { class: 'note-no-c', scope: 'col', 'aria-label': tr('Row', '行'), text: '#' }),
+          ...t.cols.map((c, j) => el('th', { scope: 'col' }, tapButton({ class: 'note-col', 'aria-label': trf('Column “{0}”: rename, formula, insert, move, delete', '列「{0}」：名前・式・列を入れる・移す・消す', colName(j)) + (c.f ? ' = ' + c.f : '') }, () => colSheet(j))
+            .appendChild(el('span', { class: 'note-col-n', text: colName(j) })).parentNode
+            .appendChild(c.f ? el('span', { class: 'note-col-f', text: '= ' + c.f }) : document.createTextNode('')).parentNode)));
+        const body = t.rows.map((r, i) => el('tr', {}, el('th', { class: 'note-no-c', scope: 'row' }, tapButton({ class: 'note-no', text: String(i + 1), 'aria-label': trf('Row {0}: insert, move, delete', '{0} 行目：行を入れる・移す・消す', i + 1) }, () => rowSheet(i))),
+          ...t.cols.map((c, j) => {
+            if (c.f) {
+              const b = tapButton({ class: 'note-fx', 'aria-label': trf('{0}, row {1}', '{0}、{1} 行目', colName(j), i + 1) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, false); return; } if (v && v.ok) resultSheet(colName(j) + ' ' + trf('(row {0})', '（{0} 行目）', i + 1), v.expr, v.shown); });
+              TB.fx[i][j] = b;
+              return el('td', { class: 'note-fxc' }, b);
+            }
+            const inp = el('input', { inputmode: 'text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', value: r[j], 'aria-label': trf('{0}, row {1}', '{0}、{1} 行目', colName(j), i + 1), enterkeyhint: 'next' });
+            inp.addEventListener('input', () => { memo().table.rows[i][j] = inp.value; save(); runTableSoon(); });
+            // (P2) a table copied from a spreadsheet: into the cells from this one, right and down
+            inp.addEventListener('paste', (e) => {
+              const text = e.clipboardData ? e.clipboardData.getData('text') : '';
+              if (!/[\t\n]/.test(String(text).replace(/\r\n?/g, '\n').replace(/\s+$/, ''))) return;
+              e.preventDefault();
+              pasteCells(i, j, text);
+            });
+            inp.addEventListener('keydown', (e) => {
+              if (e.key !== 'Enter') return;
+              e.preventDefault();
+              // (Enter: the cell below; at the last row, a new row)
+              if (i === t.rows.length - 1 && t.rows.length < NOTE_MAX) { t.rows.push(t.cols.map(() => '')); save(); build(); runTable(); }
+              const next = tbox.querySelectorAll('tbody tr')[i + 1];
+              const f = next && next.querySelectorAll('td')[j] && next.querySelectorAll('td')[j].querySelector('input');
+              if (f) f.focus();
+            });
+            return el('td', {}, inp);
+          })));
+        const footRow = (kind, label) => el('tr', { class: 'note-foot' }, el('th', { class: 'note-no-c', scope: 'row', text: label }),
+          ...t.cols.map((c, j) => {
+            const b = tapButton({ class: 'note-fx note-tot', 'aria-label': trf('{0}: {1}', '{0}：{1}', label, colName(j)) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, true); return; } if (v && v.ok) resultSheet(label + ' ' + colName(j), v.expr, v.shown); });
+            (TB.foot[j] || (TB.foot[j] = {}))[kind] = b;
+            return el('td', {}, b);
+          }));
+        const tbl = el('table', { class: 'note-tbl' }, el('thead', {}, head), el('tbody', {}, ...body), el('tfoot', {}, footRow('tot', tr('Total', '合計')), footRow('avg', tr('Average', '平均'))));
+        const wrap = el('div', { class: 'note-tbl-wrap', role: 'region', tabindex: '0', 'aria-label': tr('Table: swipe sideways for more columns', '表：横にずらすとほかの列') }, tbl);
+        const addRow = tapButton({ class: 'btn', text: tr('+ Row', '＋ 行') }, () => { if (t.rows.length >= NOTE_MAX) return; t.rows.push(t.cols.map(() => '')); save(); build(); runTable(); const last = tbox.querySelector('tbody tr:last-child input'); if (last) last.focus(); });
+        const addCol = tapButton({ class: 'btn', text: tr('+ Column', '＋ 列') }, async () => {
+          if (t.cols.length >= NOTE_COLS) { messageSheet(trf('A table has up to {0} columns', '表の列は {0} 列までです', NOTE_COLS)); return; }
+          const v = await promptSheet(tr('Name of the column', '列の名前'), '', tr('e.g. Qty', '例：数量'), tr('Add', '足す'));
+          if (v === null) return;
+          let n = 1; while (t.cols.some((o) => o.n === trf('Column {0}', '列{0}', n))) n++;
+          const m = NOTE_ASSIGN.exec(v);
+          t.cols.push(m ? { n: m[1], f: m[2].trim() } : { n: v.trim().slice(0, 24) || trf('Column {0}', '列{0}', n), f: '' }); t.rows.forEach((r) => r.push(''));
+          save(); build(); runTable();
+        });
+        tbox.append(wrap, el('div', { class: 'tool-tbl-btns' }, addRow, addCol),
+          el('div', { class: 'form-hint', text: tr('A cell can have a unit or a currency (3 kg, 120 JPY). Tap the name of a column for its formula ("Qty × Price"), a row number or a column name to insert, move or delete; tap a result or a total for the three actions. Words (the name of an item) are left out of the totals.', 'セルには単位や通貨も書けます（3 kg、120 JPY）。列の名前をタップすると式（「数量 × 単価」）、行の番号や列の名前で行・列を入れる・移す・消す。結果や合計をタップすると 3 つの操作。言葉（品目の名前など）は合計に入りません。') }));
+      };
+      const runTableSoon = debounce(() => runTable(), 150);
+      // ((1.18.1, found by the search for buttons that do nothing) a cell of a formula or of the totals with no value did nothing when
+      // tapped: it says why (its error again, or that there is nothing to work out)
+      const noteCellWhy = (v, foot) => toast(v && v.err ? v.err : foot ? tr('This column has no numbers to work out (empty cells and words are left out)', 'この列には計算できる数がありません（空のセルと言葉は入りません）')
+        : tr('No value in this row yet: fill in the columns the formula uses', 'この行にはまだ値がありません（式が使う列を埋めてください）'), 3500);
+      const paint = (b, v, blank) => {
+        if (!b) return;
+        b._v = v || null;
+        b.textContent = blank || !v ? '' : v.ok ? v.shown : v.err;
+        b.classList.toggle('bad', !!v && !v.ok && !blank);
+      };
+      const runTable = async () => {
+        if (!isTable()) return;
+        const seq = ++TB.seq, t = memo().table, nr = t.rows.length, nc = t.cols.length;
+        // the cells as expressions: the cells typed (with their units), the formula cells worked out; null: empty or a word
+        const ex = t.rows.map(() => new Array(nc).fill(null));
+        for (let j = 0; j < nc; j++) {
+          const c = t.cols[j];
+          if (!c.f) {
+            for (let i = 0; i < nr; i++) { const s = String(t.rows[i][j] || '').trim(); ex[i][j] = s && !noteWord(s) ? normalizeExpr(s) : null; }
+            continue;
+          }
+          // (a formula uses the columns typed and the formula columns to its left, by their names, in each row)
+          const uses = noteUses(c.f, t.cols, j);
+          for (let i = 0; i < nr; i++) {
+            const b = TB.fx[i] && TB.fx[i][j];
+            const names = {};
+            let blank = false, word = '';
+            for (const k of uses) {
+              if (t.cols[k].f && k > j) { blank = true; break; }
+              const s = String(t.rows[i][k] || '').trim();
+              if (!t.cols[k].f && !s) { blank = true; break; }
+              if (!t.cols[k].f && noteWord(s)) { word = word || t.cols[k].n; continue; }
+              if (ex[i][k] === null) { blank = true; break; }
+              names[t.cols[k].n] = ex[i][k];
+            }
+            if (blank || !uses.length && !c.f.trim()) { paint(b, null, true); continue; }
+            if (word) { paint(b, { ok: false, err: trf('“{0}” is not a value', '「{0}」が値ではありません', word) }); continue; }
+            const v = await calcOne(noteExpand(normalizeExpr(c.f), names, null).expr);
+            if (seq !== TB.seq) return;
+            ex[i][j] = v.ok ? v.expr : null;
+            paint(b, v);
+          }
+        }
+        TB.ex = ex; // ((1.17.0) for the statistics and the graph of a column)
+        // the total and the average of each column of values (the words and the empty cells left out)
+        for (let j = 0; j < nc; j++) {
+          const f = TB.foot[j] || {}, parts = [];
+          for (let i = 0; i < nr; i++) if (ex[i][j] !== null) parts.push('(' + ex[i][j] + ')');
+          if (!parts.length) { paint(f.tot, null, true); paint(f.avg, null, true); continue; }
+          let tot = await calcOne(parts.join(' + '));
+          if (seq !== TB.seq) return;
+          // (1.16.0, the owner's note of 11-24, P2) a cell with a digit that is not a value ("apples 2 pcs" as the name of an
+          // item) made the total "… is not a variable, function or unit": such cells left out of the total and the average
+          if (!tot.ok && !t.cols[j].f) {
+            parts.length = 0;
+            for (let i = 0; i < nr; i++) {
+              if (ex[i][j] === null) continue;
+              const v = await calcOne(ex[i][j]);
+              if (seq !== TB.seq) return;
+              if (v.ok) parts.push('(' + ex[i][j] + ')');
+            }
+            if (!parts.length) { paint(f.tot, null, true); paint(f.avg, null, true); continue; }
+            tot = await calcOne(parts.join(' + '));
+            if (seq !== TB.seq) return;
+          }
+          // (1.16.0, the owner's note of 11-24, L4) values of different units in a column (3 kg and 2) stay a sum ("3 kg + 2"):
+          // said in the total and the average, not shown as their values
+          const top = tot.ok ? String(tot.shown).split(' ≈ ')[0].replace(/\([^()]*\)/g, '') : '';
+          if (/\s[+−]\s/.test(top) && /[A-Za-z¥$€£₩₹]/.test(top.replace(/\d\s*i$/, ''))) {
+            const mixed = { ok: false, err: tr('Values of different units are mixed', '単位のちがう値が混じっています') };
+            paint(f.tot, mixed); paint(f.avg, mixed); continue;
+          }
+          paint(f.tot, tot);
+          // (L5) the average of money with 2 decimals, as the average cost of the stocks (¥183.33, €1.83)
+          const isMoney = tot.ok && /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(top);
+          const avg = await calcOne('(' + parts.join(' + ') + ') / ' + parts.length, isMoney ? 0 : 8, isMoney ? { fraction: 'decimal', max_decimals: Math.max(2, MONEY().dec) } : null);
+          if (seq !== TB.seq) return;
+          paint(f.avg, avg);
+        }
+        TB.ex = ex;
+      };
+      // the table as rows of text: the names of the columns, the rows (the values typed, the results of the formulas), the
+      // total and the average; the first column, "#", the number of the row
+      const tableRows = () => {
+        const t = memo().table, out = [['#'].concat(t.cols.map((c, j) => colName(j)))];
+        t.rows.forEach((r, i) => out.push([String(i + 1)].concat(t.cols.map((c, j) => (c.f ? (TB.fx[i] && TB.fx[i][j] && TB.fx[i][j]._v && TB.fx[i][j]._v.ok ? TB.fx[i][j]._v.shown : '') : r[j])))));
+        for (const [k, label] of [['tot', tr('Total', '合計')], ['avg', tr('Average', '平均')]]) out.push([label].concat(t.cols.map((c, j) => { const b = TB.foot[j] && TB.foot[j][k]; return b && b._v && b._v.ok ? b._v.shown : ''; })));
+        return out;
+      };
+      // copy, share, and under "More": rename, save as text or CSV (Pro), delete
+      const asText = () => (isTable() ? tableRows().map((r) => r.join('\t')).join('\n') : memo().lines.map((l, i) => { const c = N.cache[i]; return c && c.ok ? l + '  →  ' + c.shown : l; }).join('\n'));
+      const copyBtn = tapButton({ class: 'btn', text: tr('Copy', 'コピー') }, () => { copyText(asText()); reviewMoment('tool'); });
+      const shareBtn = tapButton({ class: 'btn', text: tr('Share', '共有') }, () => {
+        if (window.QalcNative && QalcNative.shareText) QalcNative.shareText(asText());
+        else if (window.QalcDev && QalcDev.shareText) QalcDev.shareText(asText());
+        else copyText(asText());
+        reviewMoment('tool');
+      });
+      const exp = (kind) => {
+        // (a table as CSV: 'notes_table', as the table itself; the lines: 'notes')
+        if (!proGate(isTable() && kind === 'csv' ? 'notes_table' : 'notes')) return;
+        const d = new Date(), z = (q) => String(q).padStart(2, '0'), stamp = d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate());
+        const sep = commaMode ? ';' : ',', cell = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+        const text = kind === 'csv' ? '﻿' + (isTable() ? tableRows().map((r) => r.map(cell).join(sep))
+          : [[tr('Line', '行'), tr('Calculation', '計算'), tr('Result', '結果')].map(cell).join(sep)].concat(memo().lines.map((l, i) => [i + 1, l, N.cache[i] && N.cache[i].ok ? N.cache[i].shown : ''].map(cell).join(sep)))).join('\r\n') + '\r\n' : asText() + '\n';
+        const name = 'QCalc-notes-' + stamp + (kind === 'csv' ? '.csv' : '.txt');
+        savingWhat = 'notes';
+        if (kind === 'csv' && window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, 'text/csv', text); return; }
+        if (kind === 'txt' && window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, 'text/plain', text); return; }
+        const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: kind === 'csv' ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8' })), download: name });
+        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        fileSaved({ ok: true });
+      };
+      const lock = () => (PRO_GATES.notes === 'pro' && !hasPro() ? '  ⭐ Pro' : '');
+      const titleIn = el('input', { inputmode: 'text', 'aria-label': tr('Name of the memo', 'メモの名前') });
+      titleIn.addEventListener('input', () => { memo().title = titleIn.value.trim() || tr('Memo', 'メモ'); save(); fillPick(); });
+      const delBtn = tapButton({ class: 'btn', text: tr('Delete this memo', 'このメモを消す') }, async () => {
+        const k = await sheet(tr('Delete this memo?', 'このメモを消しますか？'), [['del', tr('Delete', '消す'), 'danger']]);
+        if (k !== 'del') return;
+        N.memos = N.memos.filter((m) => m.id !== N.cur);
+        if (!N.memos.length) N.memos.push({ id: 1, title: tr('Memo 1', 'メモ 1'), lines: [''] });
+        N.cur = N.memos[0].id; N.cache = []; save(); fillPick(); titleIn.value = memo().title; build(); run(0);
+      });
+      // (1.15.0) what was read: as a new memo (an empty memo takes it; a second memo is QCalc Pro), at the end of this memo,
+      // or one line into the input field; (1.16.0) a CSV file with two columns or more also as a table (its first row: the
+      // names of the columns; QCalc Pro, as tables are); ((2.0.1) true when the lines went into a memo: not when the sheet was
+      // closed, a Pro feature was asked for, the memo was full, or the line went into the input field)
+      p.importLines = async (got) => {
+        // (P1: values pasted into the input field go into the example memo of a first start, as into an empty memo)
+        const example = got.pasted && N.memos.length === 1 && !isTable() && JSON.stringify(memo().lines) === JSON.stringify(NOTE_EX()[0][1].map(decSign));
+        const L = memo().lines, empty = example || (!isTable() && L.every((l) => !String(l).trim())), n = got.lines.length;
+        const lock = PRO_GATES.notes === 'pro' && !hasPro() && !empty;
+        const head = got.name ? trf('Read “{0}”: {1} lines', '「{0}」を読み込みます（{1} 行）', got.name, n) : trf('Text received: {0} lines', '受け取った文字（{0} 行）', n);
+        const asTable = got.csv === 'first' && got.rows && got.rows.length >= 2 && got.rows[0].length >= 2;
+        // ((2.1.0, B-10 R3-03) more lines than a memo holds: as a table only (its rows of data are counted then)
+        if (got.linesOver && !asTable) { messageSheet(importFailText('lines', got.linesOver)); return; }
+        const note = got.csv === 'first' ? '\n' + (asTable ? tr('A CSV file: as a table, or its first column as lines', 'CSV のファイル：表にするか、1 列目を行として読み込みます') : tr('A CSV file: its first column is read', 'CSV の 1 列目を読み込みます')) : '';
+        const peek = '\n' + clip(got.lines.filter((l) => l.trim()).slice(0, 3).join(' / '), 90);
+        const acts = [];
+        if (asTable) acts.push(['table', tr('As a table (the first row: the names of the columns)', '表にする（1 行目を列の名前に）') + tlock(), 'accent']);
+        if (!got.linesOver) acts.push(['new', tr('As a new memo', '新しいメモにする') + (lock ? '  ⭐ Pro' : ''), asTable ? '' : 'accent'], ['add', tr('At the end of this memo', '今のメモの最後に足す')]);
+        if (n === 1) acts.push(['field', tr('Put it into the input field', '入力欄に入れる')]);
+        const k = got.direct || await sheet(head + note + peek, acts);
+        if (!k) return;
+        if (k === 'field') {
+          while (panelStack.length) closePanel();
+          exprEl.value = got.lines[0].trim(); exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
+          exprChanged(); focusExpr();
+          return;
+        }
+        const into = (m) => { m.kind = ''; m.lines = got.lines.slice(); if (got.title) m.title = got.title; };
+        if (k === 'table') {
+          if (!proGate('notes_table')) return;
+          let rows = got.rows.map((r) => r.map((v) => String(v).replace(/\s+/g, ' ').trim()));
+          // (a table saved by QCalc: its first column is the number of the row, and its last rows the total and the average)
+          // ((2.1.0, B-10 R3-09) known by all of it (noteOwnTable), not by "#" over the first column alone: a CSV of one's own with "#" over a
+          // column of names (AA, BB, 12) lost the rows whose name was not a number, and the column; another CSV keeps every row and column)
+          if (noteOwnTable(rows)) rows = rows.slice(0, -2).map((r) => r.slice(1));
+          // ((2.1.0, B-10 R3-03) more rows of data than a memo holds: refused, with why (they were cut at 300)
+          if (rows.length - 1 > NOTE_MAX) { messageSheet(importFailText('lines', rows.length - 1)); return; }
+          const nc = Math.min(NOTE_COLS, Math.max(...rows.map((r) => r.length)));
+          const cols = [];
+          for (let j = 0; j < nc; j++) { let nm = (rows[0][j] || '').slice(0, 24) || trf('Column {0}', '列{0}', j + 1); while (cols.some((c) => c.n === nm)) nm += '′'; cols.push({ n: nm, f: '' }); }
+          const body = rows.slice(1).map((r) => cols.map((c, j) => r[j] || ''));
+          const tbl = { cols, rows: body.length ? body : [cols.map(() => '')] };
+          const blankNow = !isTable() && L.every((l) => !String(l).trim());
+          if (blankNow) { memo().kind = 'table'; memo().table = tbl; if (got.title) memo().title = got.title; }
+          else {
+            if (!proGate('notes')) return;
+            if (N.memos.length >= 50) { messageSheet(tr('There can be up to 50 memos', 'メモは 50 個までです')); return; }
+            const id = Math.max(...N.memos.map((m) => m.id)) + 1;
+            N.memos.push({ id, title: got.title || trf('Memo {0}', 'メモ {0}', N.memos.length + 1), lines: [''], kind: 'table', table: tbl }); N.cur = id;
+          }
+          N.cache = []; save(); fillPick(); titleIn.value = memo().title; build(); run(0);
+          toast(trf('Read into “{0}” as a table: {1} rows, {2} columns', '「{0}」に表として読み込みました（{1} 行、{2} 列）', memo().title, tbl.rows.length, cols.length), 2500);
+          return true;
+        }
+        if (k === 'new') {
+          if (empty) into(memo());
+          else {
+            if (!proGate('notes')) return;
+            if (N.memos.length >= 50) { messageSheet(tr('There can be up to 50 memos', 'メモは 50 個までです')); return; }
+            const id = Math.max(...N.memos.map((m) => m.id)) + 1;
+            N.memos.push({ id, title: got.title || trf('Memo {0}', 'メモ {0}', N.memos.length + 1), lines: got.lines.slice() }); N.cur = id;
+          }
+          N.cache = []; save(); fillPick(); titleIn.value = memo().title; build(); run(0);
+          toast(got.pasted ? trf('Put into “{0}”: {1} lines', '「{0}」に {1} 行を入れました', memo().title, n) : trf('Read into “{0}”: {1} lines', '「{0}」に {1} 行を読み込みました', memo().title, n), 2500);
+          return true;
+        }
+        // at the end of this memo (its empty lines at the end go; a table memo shows its lines again)
+        memo().kind = '';
+        let end = L.length;
+        while (end > 0 && !String(L[end - 1]).trim()) end--;
+        if (end + n > NOTE_MAX) { messageSheet(trf('A memo holds up to {0} lines: with these it would have {1}', '1 つのメモは {0} 行までです。足すと {1} 行になります', NOTE_MAX, end + n)); return; }
+        // ((2.1.0, B-10 R3-01) the lines of a memo saved by QCalc refer to their own lines: #k becomes #(k + the lines kept above them); until
+        // then #1 × 2 of the file, put after a line 100, was (100) × 2 = 200, not 14. Other text is put as it is (its #n are the memo's lines)
+        const own = got.csv === 'qcalc' ? noteRenumber(got.lines, (k) => (k <= n ? k + end : 0)) : got.lines;
+        if (empty) into(memo()); else L.splice(end, L.length - end, ...own);
+        save(); fillPick(); titleIn.value = memo().title; build(); run(empty ? 0 : end);
+        toast(trf('Added to “{0}”: {1} lines', '「{0}」に {1} 行を足しました', memo().title, n), 2500);
+        return true;
+      };
+      // (1.16.0) the card of what is new: the memo as a table
+      p.showTable = () => { if (!isTable()) setMode('table'); };
+      // (1.16.0) from the list of variables: a memo shown at one of its lines
+      p.showMemo = (id, line) => {
+        if (!N.memos.some((m) => m.id === id)) return;
+        if (N.cur !== id) { N.cur = id; N.cache = []; save(); fillPick(); titleIn.value = memo().title; build(); run(0); }
+        if (isTable()) { memo().kind = ''; save(); build(); run(0); }
+        setTimeout(() => { const f = list.querySelectorAll('input')[line]; if (f) { f.scrollIntoView({ block: 'center' }); f.classList.add('note-flash'); setTimeout(() => f.classList.remove('note-flash'), 1800); } }, 150);
+      };
+      const openBtn = tapButton({ class: 'btn', text: tr('Open a file', 'ファイルを開く') }, () => { statImport = null; clearHistImport(); openImportFile(); });
+      const txtBtn = tapButton({ class: 'btn', text: tr('Save as text', 'テキストで保存') + lock() }, () => exp('txt'));
+      const csvBtn = tapButton({ class: 'btn', text: tr('Save as CSV', 'CSV で保存') + lock() }, () => exp('csv'));
+      const more = el('details', { class: 'sec-more note-more' }, el('summary', { text: tr('More ▾', '詳しく ▾') }),
+        el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('Name', '名前') }), titleIn), el('div', { class: 'tool-tbl-btns' }, openBtn, txtBtn, csvBtn), delBtn);
+      more.addEventListener('toggle', () => { if (more.open) titleIn.value = memo().title; });
+      const hint = el('div', { class: 'form-hint', text: tr('One calculation on each line. "name = …" gives a name for the lines below (in this memo), "ans" is the line above, "#3" is the result of line 3, and "total" adds the lines above. Tap a line number to insert, move or delete a line; tap a result for the three actions.', '1 行に 1 つの計算。「名前 = 式」で下の行で使える名前（このメモの中だけ）、「ans」は上の行の値、「#3」は 3 行目の結果、「合計」で上の行を足します。行の番号をタップすると行を入れる・移す・消す、結果をタップすると 3 つの操作。') });
+      p.body.append(chips, el('div', { class: 'geo-size note-pick' }, pick, addBtn), modeSeg, list, tbox, msg, el('div', { class: 'tool-tbl-btns' }, copyBtn, shareBtn), more, hint);
+      fillPick(); build(); run(0);
+    });
+    return p;
+  }
+  // ---- (1.16.0, feature/stats-plus, the owner's request of 11-23 11:16: the statistics of R, made here) probability
+  // distributions, the histogram and the box plot of one column, regression with a choice of the curve (polynomials
+  // of degree 2 to 4, exponential, power, logarithmic) and a column read from a CSV file. The probabilities are the
+  // engine's (normdist, binomdist, poisson, tdist, chisqdist and their inverses, so that a tap on a result gives the
+  // expression for the calculator); the curves of the densities are drawn from the formulas here.
+  function statLgamma(z) {
+    if (z < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * z))) - statLgamma(1 - z);
+    const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+    z -= 1;
+    let x = c[0];
+    for (let i = 1; i < 9; i++) x += c[i] / (z + i);
+    const t = z + 7.5;
+    return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+  }
+  // the distributions: [key, name, parameters [key, symbol, default, what it is], discrete]
+  const DISTS = () => [
+    ['norm', tr('Normal', '正規'), [['mu', 'μ', '0', tr('mean', '平均')], ['sd', 'σ', '1', tr('standard deviation', '標準偏差')]], false],
+    ['binom', tr('Binomial', '二項'), [['n', 'n', '10', tr('trials', '試行の回数')], ['p', 'p', '0.5', tr('probability of success', '成功の確率')]], true],
+    ['pois', tr('Poisson', 'ポアソン'), [['lam', 'λ', '3', tr('mean number', '平均の回数')]], true],
+    ['t', 't', [['df', 'ν', '10', tr('degrees of freedom', '自由度')]], false],
+    ['chisq', 'χ²', [['df', 'k', '3', tr('degrees of freedom', '自由度')]], false]
+  ];
+  const DIST_DEF = { norm: { a: '-1.96', b: '1.96', q: '0.975' }, binom: { a: '3', b: '7', q: '0.5' }, pois: { a: '0', b: '2', q: '0.9' }, t: { a: '-2', b: '2', q: '0.975' }, chisq: { a: '0', b: '7.81', q: '0.95' } };
+  // the parameters checked: '' or why not
+  function distCheck(k, P) {
+    const pos = (v) => isFinite(v) && v > 0;
+    if (k === 'norm') return !isFinite(P.mu) ? tr('Enter the mean μ', '平均 μ を入れてください') : !pos(P.sd) ? tr('The standard deviation σ must be above 0', '標準偏差 σ は 0 より大きくしてください') : '';
+    if (k === 'binom') return !(Number.isInteger(P.n) && P.n >= 1 && P.n <= 100000) ? tr('The number of trials n is a whole number from 1 to 100000', '試行の回数 n は 1〜100000 の整数です') : !(P.p >= 0 && P.p <= 1) ? tr('The probability p is from 0 to 1', '確率 p は 0〜1 です') : '';
+    if (k === 'pois') return !(pos(P.lam) && P.lam <= 1e6) ? tr('The mean number λ must be above 0', '平均の回数 λ は 0 より大きくしてください') : '';
+    return !(pos(P.df) && P.df <= 1e6) ? tr('The degrees of freedom must be above 0', '自由度は 0 より大きくしてください') : '';
+  }
+  // the density (continuous) or the probability of each value (discrete), here for the drawing and the quantiles
+  function distPdf(k, P, x) {
+    const lg = statLgamma;
+    if (k === 'norm') { const z = (x - P.mu) / P.sd; return Math.exp(-z * z / 2) / (P.sd * Math.sqrt(2 * Math.PI)); }
+    if (k === 't') { const v = P.df; return Math.exp(lg((v + 1) / 2) - lg(v / 2) - 0.5 * Math.log(v * Math.PI) - (v + 1) / 2 * Math.log(1 + x * x / v)); }
+    if (k === 'chisq') { const h = P.df / 2; if (x < 0) return 0; if (x === 0) return h < 1 ? Infinity : h === 1 ? 0.5 : 0; return Math.exp((h - 1) * Math.log(x) - x / 2 - h * Math.log(2) - lg(h)); }
+    if (!Number.isInteger(x) || x < 0) return 0;
+    if (k === 'binom') {
+      if (x > P.n) return 0;
+      if (P.p === 0) return x === 0 ? 1 : 0;
+      if (P.p === 1) return x === P.n ? 1 : 0;
+      return Math.exp(lg(P.n + 1) - lg(x + 1) - lg(P.n - x + 1) + x * Math.log(P.p) + (P.n - x) * Math.log(1 - P.p));
+    }
+    return Math.exp(x * Math.log(P.lam) - P.lam - lg(x + 1));
+  }

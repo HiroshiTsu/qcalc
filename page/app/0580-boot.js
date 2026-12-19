@@ -1,0 +1,344 @@
+  // ---------------------------------------------------------------- boot
+  // The setting "Light or dark" (S.appearance): the phone's setting, or always light or dark. The app
+  // colors the system bars to match: it reads the setting at its start and is told when it changes.
+  let appearanceTold = S.appearance;
+  // ((1.19.0, the owner's request of 12-02 21:14) the themes: the look of the whole calculator (QCalc Pro; "Standard", the look of
+  // before, stays free and follows "Light or dark"). A theme has its own colors, light or dark whatever "Light or dark" says
+  // (the setting says so); its palette is in style.css (:root[data-skin]). [id, name, its base (the class "dark")]
+  const SKINS = () => [['black', tr('Black & Gold', 'ブラック＆ゴールド'), 'dark'], ['silver', tr('Silver', 'シルバー'), 'light'],
+    ['navy', tr('Navy', 'ネイビー'), 'dark'], ['rose', tr('Rose gold', 'ローズゴールド'), 'light'], ['retro', tr('Retro', 'レトロ'), 'dark'],
+    ['carbon', tr('Carbon', 'カーボン'), 'dark']];
+  const activeSkin = () => (hasPro() && SKINS().some(([v]) => v === S.skin) ? S.skin : '');
+  // a theme in small: a calculator with its display and a few keys, in its colors (style.css .skin-tile[data-skin])
+  function skinFace(id) {
+    return el('span', { class: 'skin-tile', 'data-skin': id, 'aria-hidden': 'true' },
+      el('span', { class: 'st-lcd', text: '= 6.2029' }),
+      // (classes of their own, sk-…: "n" is the name of a row of the Pro panel (.pro-feat .n), where the tiles are shown too)
+      el('span', { class: 'st-keys' }, ...[['sk-n', '7'], ['sk-n', '8'], ['sk-n', '9'], ['sk-o', '÷'], ['sk-n', '1'], ['sk-n', '2'], ['sk-c', 'AC'], ['sk-e', '=']].map(([c, t]) => el('i', { class: c, text: t }))));
+  }
+  // ((1.22.0) Settings at one row (the line of the first screen on the natural display): in sight, marked a moment)
+  function openSettingAt(key) {
+    const p = openSettings();
+    const inp = p && p.inputs && p.inputs[key], row = inp && inp.closest('.setting');
+    if (!row) return;
+    const d = row.closest('details');
+    if (d) d.open = true;
+    requestAnimationFrame(() => { row.scrollIntoView({ block: 'center' }); row.classList.add('setting-hl'); setTimeout(() => row.classList.remove('setting-hl'), 1800); });
+  }
+  // Settings at the setting "Theme" (the card of the themes, what is new, the Pro panel)
+  function openThemes() {
+    const p = openSettings();
+    const row = p && p.body && p.body.querySelector('.setting-skin');
+    if (row) requestAnimationFrame(() => row.scrollIntoView({ block: 'start' }));
+  }
+  // ((1.19.0, the owner's request of 12-02 21:33, 1) the card "You can choose a theme", once: when QCalc has become familiar (the
+  // third start or later), just after an answer that worked (not while typing: after =; not after an error), not on a day the
+  // review sheet was asked for, not with the card of what is new, and not when a theme is already used. A small calculator in
+  // Black & Gold, "Take a look" (Settings at Theme) and "Close"; it goes with the next calculation, like the card of what is new
+  let skinTip = null;
+  function closeSkinTip() { if (skinTip) { skinTip.remove(); skinTip = null; } }
+  function maybeSkinTip(hadErr) {
+    if (hadErr || skinTip || backupTip || newsCard || activeSkin() || store.get('qalc.skintip', '')) return;
+    // (not while typing: a new expression begun in the 0.4 s after = (the line kept let go, something else in the field))
+    if (!kept && exprEl.value.trim()) return;
+    const r = reviewRec(), today = new Date().toDateString();
+    if ((Number(r.opens) || 0) < 3) return;
+    if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return;
+    if ($('#sheet').classList.contains('open')) return;
+    store.set('qalc.skintip', new Date().toISOString().slice(0, 10)); // (once, also when it is not closed)
+    const card = el('div', { class: 'news-card skin-tip', role: 'region', 'aria-label': tr('You can choose a theme', 'テーマを選べます') });
+    card.append(el('div', { class: 'skin-tip-row' }, skinFace('black'),
+      el('div', { class: 'skin-tip-t' }, el('div', { class: 'news-t' }, el('span', { text: tr('You can choose a theme', 'テーマを選べます') })),
+        el('div', { class: 'skin-tip-s', text: tr('Six luxury looks for the whole calculator, such as Black & Gold (QCalc Pro)', 'ブラック＆ゴールドなど、電卓全体の見た目を 6 種類の高級テーマから（QCalc Pro）') }))),
+      el('div', { class: 'skin-tip-b' },
+        el('button', { class: 'btn primary skin-tip-see', type: 'button', text: tr('Take a look', '見てみる'), onclick: () => { closeSkinTip(); openThemes(); } }),
+        el('button', { class: 'btn skin-tip-close', type: 'button', text: tr('Close', '閉じる'), onclick: () => closeSkinTip() })));
+    skinTip = card;
+    histEl.append(card);
+    histEl.scrollTop = Math.max(0, card.offsetTop - histEl.offsetTop - 4);
+    pinHistHere();
+  }
+  let barsTold = null, skinShown = '';
+  // the colors of the system bars: those of the theme (the top and the bottom of its background), or '' for the standard look
+  // (the app's own colors then, with "Light or dark"); the app keeps them for its next start
+  function tellBars(skin) {
+    const css = getComputedStyle(document.documentElement);
+    const top = skin ? css.getPropertyValue('--sk-status').trim() : '', bottom = skin ? css.getPropertyValue('--sk-nav').trim() : '';
+    const key = top + ',' + bottom;
+    if (key === barsTold) return;
+    barsTold = key;
+    try { if (window.QalcNative && QalcNative.setBarColors) QalcNative.setBarColors(top, bottom); } catch (e) { }
+  }
+  // ((1.19.0) the small letters above the keys: with a theme, and only where the screen is high enough: not with large text
+  // (the compact keys of 1.12.0), not on a phone turned sideways, and not below 720 dp high (320 × 640: the history keeps its room))
+  function applyKeyHints() {
+    const on = !!activeSkin() && !document.documentElement.classList.contains('big-keys') && window.innerHeight >= 720
+      && !(window.matchMedia && window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches);
+    document.documentElement.classList.toggle('key-hints', on);
+    syncKeyHints(on);
+    if (on) fitKeyHints();
+  }
+  // the letters of a key (from its data-hint), and all of them in or out of the keys
+  function addKeyHint(b) {
+    if (b.querySelector(':scope > .khint')) return;
+    b.append(el('span', { class: 'khint' + (b.dataset.hintLearn ? ' learn' : ''), 'aria-hidden': 'true', text: b.dataset.hint }));
+  }
+  function syncKeyHints(on) {
+    for (const b of document.querySelectorAll('.key[data-hint]')) {
+      if (on) addKeyHint(b);
+      else { const h = b.querySelector(':scope > .khint'); if (h) h.remove(); }
+    }
+  }
+  // (each small letter within the room of its key and the gap beside it, 4 px apart from the next: smaller (9 px) when it does not fit,
+  // and not shown when it still does not (the narrow keys of the row of x , a=b → on a narrow phone in a language with a long word))
+  function fitKeyHints() {
+    for (const h of document.querySelectorAll('.khint')) {
+      h.classList.remove('tight', 'off');
+      const k = h.parentElement;
+      if (!k || !k.getClientRects().length) continue;
+      const row = k.parentElement, gap = row ? parseFloat(getComputedStyle(row).columnGap) || 0 : 0;
+      const room = k.getBoundingClientRect().width + gap - 4;
+      const r = document.createRange(); r.selectNodeContents(h);
+      if (r.getBoundingClientRect().width <= room) continue;
+      h.classList.add('tight');
+      if (r.getBoundingClientRect().width > room) h.classList.add('off');
+    }
+  }
+  window.addEventListener('resize', debounce(applyKeyHints, 120));
+  function applyTheme() {
+    let dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    try { if (window.QalcNative) dark = !!JSON.parse(QalcNative.appInfo()).dark; } catch (e) { }
+    if (S.appearance === 'dark') dark = true;
+    else if (S.appearance === 'light') dark = false;
+    const skin = activeSkin();
+    if (skin) dark = SKINS().find(([v]) => v === skin)[2] === 'dark';
+    if (S.appearance !== appearanceTold) {
+      appearanceTold = S.appearance;
+      try { if (window.QalcNative && QalcNative.setAppearance) QalcNative.setAppearance(String(S.appearance)); } catch (e) { }
+    }
+    const root = document.documentElement;
+    const was = root.classList.contains('dark');
+    root.classList.toggle('dark', dark);
+    // the color theme (QCalc Pro); blue is the default of style.css. ((1.19.0) not with a theme, which has its own colors)
+    const theme = !skin && hasPro() && THEMES.some(([v]) => v === S.theme) && S.theme !== 'blue' ? S.theme : '';
+    if (theme) root.dataset.theme = theme; else delete root.dataset.theme;
+    if (skin) root.dataset.skin = skin; else delete root.dataset.skin;
+    if (was !== dark || skin !== skinShown) { skinShown = skin; draw(); draw3d(); } // graphs that are already drawn take the new colors
+    root.classList.toggle('pro-locked', !hasPro()); // "PRO" marks on the locked features
+    tellBars(skin);
+    applyKeyHints();
+  }
+  // Update the exchange rates in the background when the app starts or is shown again (1.12.1): when they are more than an
+  // hour old, at most one try an hour (also after a failed try), and not while roaming abroad or in Data
+  // Saver (Bridge.autoRatesAllowed; then no try is counted either). Until 1.12.0 only when they were 7 days
+  // old, at most every 6 hours. "Update now" (the settings, the converter) asks nothing of this: the person
+  // chose it. The message only when the rates were 7 days old or more, or had never been updated (an update
+  // at each start says nothing); the catalogs and the expression in the field are calculated again after
+  // every update.
+  const RATES_AGE = 3600, RATES_RETRY = 3600, RATES_TELL = 7 * 86400;
+  async function autoUpdateRates() {
+    if (!S.auto_rates) return;
+    const now = Date.now() / 1000;
+    if (ratesTime && now - ratesTime < RATES_AGE) return;
+    const lastTry = store.get('qalc.rates.try', 0);
+    if (now - lastTry < RATES_RETRY) return;
+    if (!Bridge.autoRatesAllowed()) return;
+    store.set('qalc.rates.try', now);
+    const before = ratesTime;
+    const r = await Bridge.updateRates();
+    if (r && r.ok) {
+      if (r.time) ratesTime = r.time;
+      invalidateCatalogs();
+      if (!before || now - before >= RATES_TELL) toast(tr('Exchange rates updated', '為替レートを最新に更新しました'), 1800);
+      if (exprEl.value.trim()) exprChanged();
+    }
+  }
+  // Back in the app (1.12.1): the app can stay alive in the background for days and the engine starts only
+  // once, so the rates are looked at again whenever the page is shown, with the same conditions (an hour, the
+  // tries, autoRatesAllowed). Nothing else of the start is done again.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && engineReady) autoUpdateRates();
+  });
+  // the texts of index.html are in English; in the other languages they are replaced at start
+  function localizeStatic() {
+    if (LANG === 'en') return;
+    const set = (sel, attr, en, ja) => { const e = $(sel); if (e) e.setAttribute(attr, tr(en, ja)); };
+    set('#btn-menu', 'aria-label', 'Menu', 'メニュー');
+    set('#btn-hist', 'aria-label', 'History', '履歴');
+    set('#chip-angle', 'title', 'Angle unit', '角度の単位');
+    set('#chip-approx', 'title', 'Exact or approximate', '厳密計算・近似');
+    set('#chip-base', 'title', 'Number base of results', '結果の進数');
+    set('#chip-prec', 'title', 'Precision (significant digits)', '有効桁数');
+    set('#history', 'aria-label', 'History', '計算の履歴');
+    set('#expr', 'placeholder', 'Enter an expression', '式を入力');
+    set('#pages', 'aria-label', 'Keys', 'キーの種類');
+    set('#drawer', 'aria-label', 'Menu', 'メニュー');
+    set('#suggest', 'aria-label', 'Suggestions', '候補');
+    set('#cform', 'aria-label', 'Form', '入力フォーム');
+    set('#varpop', 'aria-label', 'Letters', '文字');
+    set('#plotbtn', 'aria-label', 'Graph of this expression', 'この式のグラフ');
+    undoEl.textContent = tr('↶ Undo', '↶ 元に戻す');
+    nextBoxEl.textContent = tr('Next box ▶', '次の欄 ▶');
+  }
+  // "Language" in the menu and in the settings (LANG_TITLE): the page is loaded again in the new language
+  // 1.12.0: "Same as device" first, with the language it gives now; ✓ on it while no language has
+  // been chosen
+  async function chooseLanguage() {
+    const k = await sheet(LANG_TITLE + '\n' + langAutoNote(), [['auto', (LANG_AUTO ? '✓ ' : '') + langAutoLabel()]].concat(
+      LANG_NAMES.map(([l, name]) => [l, (!LANG_AUTO && l === LANG ? '✓ ' : '') + name])));
+    if (k) setLanguage(k);
+  }
+  // "Same as device / 端末の設定に合わせる (now 日本語)": in the language of the page and in English
+  function langAutoLabel() {
+    const name = (LANG_NAMES.find((x) => x[0] === deviceLang()) || LANG_NAMES[0])[1];
+    const now = trf('(now {0})', '（今は {0}）', name);
+    return (LANG === 'en' ? 'Same as device' : tr('Same as device', '端末の設定に合わせる') + ' / Same as device') + (now[0] === '（' ? '' : ' ') + now;
+  }
+  function langAutoNote() { return tr('When QCalc does not have the language of the device, it is in English', '端末の言語に QCalc がないときは英語になります'); }
+  function setLanguage(lang) {
+    if (lang === 'auto') {
+      // no language of one's own: qalc.lang and qalc.langsys go, and on Android 13 and later the
+      // language set for QCalc in the system settings goes back to the system default
+      let now = deviceLang();
+      try { if (window.QalcNative && window.QalcNative.setLangAuto) { const l = window.QalcNative.setLangAuto(); if (LANGS.indexOf(l) >= 0) now = l; } } catch (e) { }
+      store.del('qalc.lang');
+      store.del('qalc.langsys');
+      S.lang = 'auto';
+      saveSettings();
+      if (LANG_AUTO && now === LANG) return;
+      window.qalcPause(); // the history and the expression being typed
+      location.reload();
+      return;
+    }
+    if (LANGS.indexOf(lang) < 0) return;
+    store.set('qalc.lang', lang); // the user's own choice (see LANG)
+    // on Android 13 and later it becomes the language set for QCalc in the system settings too (1.11.0)
+    try { if (window.QalcNative && window.QalcNative.setLang) window.QalcNative.setLang(lang); } catch (e) { }
+    S.lang = lang;
+    saveSettings();
+    if (lang === LANG && !LANG_AUTO) return; // (from "Same as device" to the same language: loaded again, now kept)
+    window.qalcPause(); // the history and the expression being typed
+    location.reload();
+  }
+  // The app's language changed outside the page (in the system settings, for the device or for
+  // QCalc; MainActivity.onConfigurationChanged, 1.11.0): the page is loaded again in it, keeping the
+  // history and the expression being typed, as when the language is chosen in the app.
+  // ((2.0.0, the review of 12-07 14:38, 2) the phone's dark theme changed (MainActivity.onConfigurationChanged; the page is no longer loaded
+  // again for it)
+  window.qalcTheme = () => applyTheme();
+  mlSetup(); // ((2.1.0, feature/mathlive) the textbook input, when it is on
+  // ((2.1.0, feature/math-display) the words a screen reader gets for a formula in the engine's form, in the page's language (for the tests)
+  window.qalcMathWords = (text) => (window.QMath && QMath.speak ? QMath.speak(text, mathWords()) : null);
+  // ((2.1.0, feature/mathlive) for the tests: the textbook input given LaTeX ({ latex }), as a key or the keyboard would make it, or the
+  // field's text ({ text }), drawn in the math-field as an answer put in or ans would be (mlFromField) and read back from it: what the
+  // field then holds, the math-field's LaTeX, and why it has no expression (bad)
+  window.qalcTextbookSet = (o) => {
+    if (!ML.el) return null;
+    if (o.text !== undefined) { exprEl.value = o.text; ML.last = null; mlFromField(); if (ML.bad) return { field: '', bad: ML.bad, kept: '' }; o = { latex: ML.el.getValue('latex') }; }
+    ML.el.setValue(o.latex, { silenceNotifications: true });
+    mlChanged();
+    return { field: exprEl.value, bad: ML.bad, kept: ML.el.getValue('latex') };
+  };
+  window.qalcLanguage = function (lang) {
+    if (LANGS.indexOf(lang) < 0 || lang === LANG) return;
+    window.qalcPause();
+    location.reload();
+  };
+  async function boot() {
+    // ((2.0.0, 0-A-1, the review of 12-06) each step of the start on its own: an error in one (the history drawn, the card of what is new)
+    // is noted in the console and the others go on; the engine is always started (until then an error in drawing the history stopped
+    // the start before startEngine, and "Starting the calculation engine…" stayed at every start)
+    const step = (name, f) => { try { f(); } catch (e) { try { console.error('start: ' + name, e); } catch (e2) { } } };
+    step('texts', localizeStatic);
+    step('theme', applyTheme);
+    step('text size', applyTextSize);
+    step('menu', buildDrawer);
+    step('keys', buildKeypad);
+    step('rpn', rpnPaint); // ((1.22.0, 7) the stack of RPN, when it is on)
+    step('chips', updateChips);
+    step('history', () => renderHistory(true));
+    step('draft', () => {
+      const draft = store.get('qalc.draft', '');
+      if (draft && typeof draft === 'string' && !exprEl.value) {
+        exprEl.value = toDisplay(draft);
+        exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
+      }
+    });
+    step('field', () => { autosize(); focusExpr(); });
+    startEngine().catch((e) => { try { console.error('start: engine', e); } catch (e2) { } });
+    step('mark', () => startupMark('ui'));
+    step('news', showNews);
+    step('quick', syncQuick);
+    // the test page: ?open=tools (or calc, convert) as the app does for the widget
+    try { const o = new URLSearchParams(location.search).get('open'); if (!window.QalcNative && /^(calc|tools|convert)$/.test(o || '')) setTimeout(() => window.qalcOpen(o), 0); } catch (e) { }
+  }
+  // The times of the start (1.12.0), from the start of the page: the keypad and the newest history
+  // shown (ui), the engine ready (engine) and the first result. The app writes them to its log
+  // (adb logcat -s QCalc), and reports the first one to the system as "fully drawn" (pageReady), so
+  // that `am start -W` and the system's own log show the whole start.
+  const startup = {};
+  function startupMark(k) {
+    if (k in startup) return;
+    startup[k] = Math.round(window.performance && performance.now ? performance.now() : 0);
+    if (k === 'ui') { try { if (window.QalcNative && QalcNative.pageReady) QalcNative.pageReady(); } catch (e) { } }
+    if (k === 'engine' || k === 'first') {
+      try { console.info('QCalc startup: ' + Object.keys(startup).map((x) => x + ' ' + startup[x] + ' ms').join(', ')); } catch (e) { }
+    }
+  }
+  async function startEngine() {
+    previewEl.textContent = tr('Starting the calculation engine…', '計算エンジンを準備中…');
+    const r = await Bridge.send('init');
+    previewEl.textContent = '';
+    engineError = r.ok ? '' : String(localMessage(r.error) || r.error || ''); // ((2.1.0) for the list "Technologies in use")
+    if (!r.ok) {
+      commitWaiting = false;
+      msgEl.textContent = (localMessage(r.error) || tr('Could not start the calculation engine', '計算エンジンを起動できませんでした')) + tr(' (tap here to try again)', '（ここをタップすると、もう一度試します）');
+      msgEl.className = 'msg error';
+      msgEl.onclick = () => { msgEl.onclick = null; msgEl.textContent = ''; msgEl.className = 'msg'; startEngine(); };
+      return;
+    }
+    engineReady = true;
+    // ((2.0.0, 0-A-1) what follows the engine's start goes on whatever one step throws: the engine ready, its version in the menu, and
+    // "=" pressed while it was starting worked out)
+    const step = (name, f) => { try { f(); } catch (e) { try { console.error('engine start: ' + name, e); } catch (e2) { } } };
+    step('definitions', refreshDefined);
+    step('ans', () => {
+      // ((2.1.0, fix/ans-tool-lines, B-10 A02) the page gives the line that is ans (not a line of a tool after it, as until then)
+      const k = (r.ans_defined === false || ansFromPage) ? ansNowIndex() : -1;
+      if (k >= 0) {
+        setAnsNos([history[k].n].concat(ansNos.slice(1)));
+        const a = ansBack(history[k]); // ((2.1.0, fix/ans-restore) now, later or not at all: see ansBack)
+        if (a) Bridge.send('set_ans', a);
+        // ((2.1.0, fix/ans-after-restore, B-10 H04) its answer cannot be given (not now, nor later): the engine's ans of before taken away
+        else if (ansFromPage && !ansLater) Bridge.send('set_ans', ANS_NONE);
+      } else if (ansFromPage) Bridge.send('set_ans', ANS_NONE); // ((H04) no line that is ans: an empty history, only lines of tools
+    });
+    if (r.defs_error) step('defs toast', () => toast(tr('The saved user definitions could not be read, so their file was moved aside', '保存されていたユーザー定義のファイルが読めなかったため、別の場所に移しました'), 5000));
+    engineName = r.engine || '';
+    ratesTime = r.rates_time || 0;
+    step('rates', autoUpdateRates);
+    const sub = $('#drawer-sub');
+    if (sub) sub.textContent = tr('Calculation engine ', '計算エンジン ') + engineName;
+    step('mark', () => startupMark('engine'));
+    if (commitWaiting) { commitWaiting = false; step('commit', () => { const p = commit(); if (p && p.catch) p.catch((e) => console.error('engine start: commit', e)); }); } // "=" pressed while the engine was starting
+    else if (exprEl.value.trim()) step('preview', exprChanged);
+    if (CF.id) step('form', formChanged);
+    // the lists of names for the suggestions, once the first calculations are out of the way
+    setTimeout(() => { if (!sugData) loadSugData(); }, 2500);
+  }
+  boot();
+  }
+  // 1.12.0: only the file of the texts of the language in use is loaded (each is about 90 KB of
+  // script that the phone had to read at every start). Without it (it could not be loaded) the
+  // page is in English, as tr() gives the English text for a text it does not find.
+  const I18N_FILE = { es: 'i18n-es.js', de: 'i18n-de.js', fr: 'i18n-fr.js', ko: 'i18n-ko.js', 'zh-TW': 'i18n-zh-TW.js', it: 'i18n-it.js', 'pt-BR': 'i18n-pt-BR.js', id: 'i18n-id.js' };
+  if (Object.prototype.hasOwnProperty.call(I18N_FILE, LANG) && !(window.QCALC_I18N && window.QCALC_I18N[LANG])) {
+    let started = false;
+    const go = () => { if (!started) { started = true; start(); } };
+    const s = document.createElement('script');
+    s.src = I18N_FILE[LANG];
+    s.onload = go;
+    s.onerror = go;
+    document.head.append(s);
+  } else start();
+})();

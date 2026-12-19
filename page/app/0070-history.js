@@ -1,0 +1,144 @@
+  // ------------------------------------------------------------ history
+  // Long results: a result is shown and kept in full, in the preview as in the history (the engine
+  // sends up to MAX_RESULT bytes of UTF-8: a complex number with 200000-digit parts, or 200000
+  // digits with digit grouping). A longer result (100000! has 456,574 digits) is shown as its
+  // beginning, "…" and its last TAIL_RESULT bytes. The newest results are kept in full until the
+  // history adds up to HISTORY_BUDGET characters; older long results keep only their first
+  // SHORT_RESULT characters and "…", so that the saved history stays small. A result can be
+  // inserted into an expression up to MAX_INPUT characters.
+  const MAX_RESULT = 450000, TAIL_RESULT = 20000, HISTORY_BUDGET = 1000000, SHORT_RESULT = 2000, MAX_INPUT = 20000;
+  function fitHistory() {
+    let used = 0;
+    const changed = new Set();
+    for (let i = history.length - 1; i >= 0; i--) {
+      const h = history[i];
+      if (!h || typeof h !== 'object') continue;
+      if (used >= HISTORY_BUDGET) {
+        if (typeof h.result === 'string' && h.result.length > SHORT_RESULT + 1) { h.result = h.result.slice(0, SHORT_RESULT) + '…'; h.cut = true; delete h.tail; changed.add(h); }
+        if (typeof h.input === 'string' && h.input.length > SHORT_RESULT) { delete h.input; h.big = true; changed.add(h); }
+      }
+      used += String(h.result || '').length + String(h.tail || '').length + String(h.input || '').length + String(h.expr || '').length;
+    }
+    return changed; // the older long results shortened (what is shown of them is out of date)
+  }
+  let history = store.get('qalc.history', []);
+  // ((R2, 2.2.0, refactor-design.md version 7 §5.2 row 4: HistoryStore) the one writer of the list of lines: every change of the list (a
+  // line added, taken out, put back, the list replaced, the 300 kept) goes through these, and the ratchet counts the writes elsewhere (0).
+  // The lines themselves are still changed in place where they are edited (★, the memo, the size): R3 moves those here too
+  const histStore = Object.freeze({
+    /** the list in place of the one there, as it is given */
+    set(list) { history = list; },
+    /** the list in place of the one there, with the 300 newest kept (and those with ★): trimHistory */
+    keep(list) { history = trimHistory(list); },
+    /** lines at the end (the list not trimmed: keep(history) after, where it was so) */
+    add(...rows) { history.push(...rows); },
+    /** the line at i taken out */
+    removeAt(i) { history.splice(i, 1); },
+    /** a line put at i (at the end when the list is shorter) */
+    insertAt(i, row) { history.splice(Math.min(i, history.length), 0, row); }
+  });
+  if (!Array.isArray(history)) histStore.set([]);
+  // ((2.0.0, 0-A-1, the review of 12-06) the lines checked at the start, so that a line broken while it was saved never stops the start:
+  // a line that is not an object, or whose expression or answer is not a text (nor a number, made a text), is left out; the other
+  // parts that should be texts and are not are taken away). histLineCheck(h): 0 (left out), 1 (kept as it is) or 2 (kept, set right)
+  // ((R1, 2.2.0) moved as it was to the core: core/src/history.ts checkRow, with the type of a line, HistoryRow)
+  const histLineCheck = (h) => QalcCore.history.checkRow(h);
+  {
+    const n0 = history.length;
+    let fixed = false;
+    histStore.set(history.filter((h) => { const c = histLineCheck(h); if (c === 2) fixed = true; return c > 0; }));
+    if (fixed || history.length !== n0) { try { console.warn('history: ' + (n0 - history.length) + ' broken line(s) left out'); } catch (e) { } store.set('qalc.history', history); }
+  }
+  fitHistory();
+  // (1.16.0, feature/hist-excel, the owner's request of 11-24 05:50) Every line has a number of its own, h.n, shown beside it
+  // and written "#12" in an expression for its answer (expandHistRefs). A number is never given twice: when old lines go
+  // (deleted, or past 300 lines), the others keep theirs (qalc.histno: the last number given). Lines of earlier versions
+  // get theirs in order at the first start.
+  let histNo = Math.max(Number(store.get('qalc.histno', 0)) || 0, ...history.map((h) => (h && Number(h.n)) || 0));
+  function numberLines() {
+    let changed = false;
+    for (const h of history) if (h && typeof h === 'object' && !h.n) { h.n = ++histNo; changed = true; }
+    if (changed) store.set('qalc.histno', histNo);
+    return changed;
+  }
+  if (numberLines()) store.set('qalc.history', history);
+  // ((2.1.0, fix/ans-tool-lines, B-10 A02) ans, ans2 … ans5 are the lines whose answers the engine kept as its ans when = was pressed.
+  // ansNos: their numbers (h.n), ans first, as the engine has them now (kept with the history; a number 0 or below: a line no longer
+  // in the history, −n for line n cleared, which Undo of the clear brings back); h.ansAt: the same when = made line h. A line of a tool
+  // of IT (its answer is text) and a result of a tool or of the steps kept in the history (keepResult, keepSteps: h.noans) are kept
+  // without the engine and are none of them. Until then ans2 of a line was the line two above it whatever it was: 7, 20, a line of a
+  // tool, then ans2 + 1 was 8 after = (the engine's ans2: 7) and (20) + 1 when it was worked out again, and the lines that went on from
+  // 7 were not found when 7 was edited.
+  const ansSkip = (h) => !!(h && (h.tool !== undefined || h.noans));
+  let ansNos = (() => {
+    const a = store.get('qalc.ansnos', null);
+    if (Array.isArray(a) && a.length <= 5 && a.every((n) => Number.isInteger(n) && n <= histNo)) return history.length ? a.slice() : [];
+    // (a history of a version before 2.1.0, or a saved list that cannot be used: the newest lines the engine kept)
+    const b = [];
+    for (let k = history.length - 1; k >= 0 && b.length < 5; k--) if (!ansSkip(history[k]) && history[k].n) b.push(history[k].n);
+    return b;
+  })();
+  function setAnsNos(a) {
+    ansNos = a.filter((n) => Number.isInteger(n)).slice(0, 5);
+    store.set('qalc.ansnos', ansNos);
+  }
+  // the line that is ans (d = 1), ans2 … of line h, which is at index i of the history (history.length: a line not in it yet):
+  // { k } its index, { gone: n } a line no longer in the history (n: its number, or '?'), or null (none: no line above it)
+  function ansOf(h, i, d) {
+    const top = Math.min(i, history.length);
+    if (h && Array.isArray(h.ansAt)) {
+      const no = h.ansAt[d - 1];
+      if (no === undefined || no === null) return null;
+      if (no > 0) for (let k = top - 1; k >= 0; k--) if (history[k] && history[k].n === no) return { k };
+      return { gone: no > 0 ? no : '?' };
+    }
+    // (a line made before 2.1.0, or read from a file: the d-th line above it that the engine kept)
+    let k = top, c = 0;
+    while (c < d) { k--; if (k < 0) return null; if (!ansSkip(history[k])) c++; }
+    return { k };
+  }
+  // ((2.1.0, fix/tool-lines-csv) the engine's ans set to the history's line that is ans now (ansNowIndex; fresh: the history new, its
+  // newest lines the engine's ans, ans2 …), or taken away when there is none or its answer cannot be given (ANS_NONE, as at the start: H04)
+  async function ansFollowHistory(fresh) {
+    if (fresh) {
+      const b = [];
+      for (let k = history.length - 1; k >= 0 && b.length < 5; k--) if (!ansSkip(history[k]) && history[k].n) b.push(history[k].n);
+      setAnsNos(b);
+    }
+    setAnsFromPage(true);
+    const k = ansNowIndex();
+    const a = k >= 0 ? ansBack(history[k]) : null;
+    if (a) await Bridge.send('set_ans', a);
+    else if (k < 0 || !ansLater) await Bridge.send('set_ans', ANS_NONE);
+  }
+  // the index of the line that is the engine's ans now (as ansNos has it), or of the newest line it kept when that one is gone; −1
+  function ansNowIndex() {
+    const no = ansNos[0];
+    if (no > 0) for (let k = history.length - 1; k >= 0; k--) if (history[k] && history[k].n === no) return k;
+    for (let k = history.length - 1; k >= 0; k--) if (!ansSkip(history[k])) return k;
+    return -1;
+  }
+  // the page was used before this start (a history or settings were saved): the notes on what moved
+  // in 1.12.0 are for those users only; a new user is marked as having seen them
+  const usedBefore = history.length > 0 || store.get('qalc.settings', null) !== null;
+  if (!usedBefore && !store.get('qalc.moved112', false)) store.set('qalc.moved112', true);
+  // (1.12.0) and the widget on the home screen shows the newest line (syncWidget)
+  // ((1.18.0, found by the table of states × operations of 11-30) a line made or changed by "=" is stored at once (saveHistoryNow):
+  // the number shown in the field (#n) is in the stored history from the moment it shows; other changes 0.3 s after the last one)
+  function saveHistoryNow() { keptStillNewest(); numberLines(); store.set('qalc.history', trimHistory(history)); syncWidget(); }
+  const saveHistory = debounce(saveHistoryNow, 300);
+  // the history cut to 300 lines: the oldest lines go, but not those pinned with a star (1.12.0)
+  function trimHistory(list) {
+    const extra = list.length - 300;
+    if (extra <= 0) return list;
+    let drop = extra;
+    return list.filter((h) => { if (drop > 0 && !(h && h.star)) { drop--; return false; } return true; }).slice(-300);
+  }
+  // the history's search words, the lines chosen to add up (a Set while choosing), the card of what is new
+  let histQuery = '', histSel = null, selSeq = 0, newsCard = null;
+  // the memory of M+ M− MR MC, in the engine's form ('' when empty)
+  let memory = store.get('qalc.memory', '');
+  if (typeof memory !== 'string') memory = '';
+  // the beginning of a long text, for titles and announcements
+  function clip(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n) + '…' : t; }
+
