@@ -71,9 +71,14 @@
 
 ## QCalc実装2 へ：ブランチを合わせる手順（ID の移し替えが integration に先に入った）
 
-1. integration を取り込む**前に**、自分のブランチに integration の機械を置いて流す：`git show origin/integration/2.2.0:core/tools/i18n-ids.mjs > core/tools/i18n-ids.mjs && node core/tools/i18n-ids.mjs`。自分の部品・道具の script・訳のファイルの呼び出しとキーに、integration と同じ ID が付く（訳の関数の定義は呼び出しではないので触らない。この時点では定義がまだ古いので、画面は動かない。次の 2 までを続けて行う）。
-2. それをコミットしてから integration をマージする。両方で同じに変わった行はぶつからないので、残るのは本当にぶつかる所だけになる。
-3. マージの後にもう一度 `node core/tools/i18n-ids.mjs` を流し、`npm run build:app` で app.js を作り直す。`node core/tools/i18n-ids.mjs --check` が通ることを確かめる。
-4. 訳の関数の定義（0020 の tr・trf、it.js の T・TF・SetErr、cad.js の TC など）は integration の方を取る（自分の方の `tr(en, ja)` を戻さない）。
-5. 新しく書く文は `tr('English', '日本語')` のままでよい。マージの前に機械を流せば ID が付く。訳を足す時のキーは英語のままでも、機械が ID に替える。
+捨てる作業用の checkout（730d253 から、S2 に似た変更：0520 に新しい文 1 つ、ID に変わる行の書き換え 1 つ、ドイツ語のキー 1 つ）で、次の手順を実際に試した。結果は、移し替えのコミット 5016f61 との差が、その 3 つの変更だけになった（--check も通る）。
+
+1. **移し替えの 1 つ前のコミット 1b36db5 を先にマージする**（名前の変更 trW・setTr と機械。ぶつかる所はない）：`git merge 1b36db5`、`npm run build:app`。
+2. **自分のブランチで機械を流してコミットする**：`node core/tools/i18n-ids.mjs`、`npm run build:app`、コミット。自分の新しい文とキーにも、integration と同じ ID が付く。訳の関数の定義は呼び出しではないので触らない（この時点では定義がまだ古く、画面は動かない。続けて 3 をする）。
+3. **integration をマージする**：`git merge origin/integration/2.2.0`。ぶつかるのは、訳の関数の定義の行とその隣の行（integration で手で直した所）と、自分が本当に直した行だけ。
+   - 自分が触っていないファイルは integration の方を取る：`git checkout --theirs <ファイル>`。試した時は it.js、it-trace.js、tech.js、0090、0580 がそうだった。
+   - 自分が直したファイルは、ぶつかった所ごとに見る。自分の変更（新しい文、書き換え）は自分の方、訳の関数の定義（0020 の tr・trf、0090 の trW、0120 の sorry、0580 の setTr、it.js の SetErr・errText・look、it-gfx・it-trace の TC・err、cad.js の TC と名前の表、ar.js・tech.js の T・TF と T(null, …)）は integration の方を取る。自分の古い `tr(en, ja)` の定義を戻さない。
+   - app/assets/app.js は `npm run build:app` で作り直す。
+4. `node core/tools/i18n-ids.mjs` をもう一度流し（何も変わらなければよい）、`node core/tools/i18n-ids.mjs --check` と `python3 -I manual/build.py --check` が通ることを確かめる。
+5. その後に新しく書く文は `tr('English', '日本語')` のままでよい。マージの前に機械を流せば ID が付く。訳を足す時のキーは英語のままでも、機械が ID に替える。CI の --check が、流し忘れを止める。
 6. 説明書の `[[ラベル]]` は今までどおり英語で書く（build.py が ID から英語に戻して引く）。
