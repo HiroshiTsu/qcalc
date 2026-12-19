@@ -4652,6 +4652,8 @@
     "rates-not-loaded": () => 'Il motore di calcolo non è riuscito a caricare i nuovi tassi di cambio',
     "out-of-memory": () => 'Memoria insufficiente per il calcolo',
     "nested-too-deeply": () => 'L’espressione ha troppi livelli annidati',
+    "definition-too-long": () => 'La definizione è troppo lunga (al massimo 20.000 caratteri)',
+    "definition-stopped": () => 'La definizione ha richiesto troppo tempo ed è stata interrotta (non salvata)',
     "name-and-value-needed": () => 'Inserisci un nome e un valore',
     "check-value": (p, L) => 'Controlla il valore (' + L(p) + ')',
     "function-name-characters": () => 'Il nome della funzione contiene caratteri non ammessi',

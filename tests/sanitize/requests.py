@@ -132,6 +132,12 @@ REQS = [
     ('user_defs', {'cmd': 'user_defs'}),
     ('define bad name', {'cmd': 'define_var', 'name': '1+1', 'value': '2'}),
     ('define long', {'cmd': 'define_func', 'name': 'g' * 300, 'expr': 'x' * 10000}),  # (100,000 took 160 s even without the sanitizers: SAN-01)
+    # ((2.2.0, SAN-01, D-060【２】) the limit of 20,000 characters and the watchdog of the definitions: refused at once; stopped by the
+    # watchdog 3 s after its time (the engine ends and starts again); a title past the limit; a list with a time limit)
+    ('define 20,001', {'cmd': 'define_func', 'name': 'h', 'expr': 'x' * 20001}),
+    ('define 20,000 stopped', {'cmd': 'define_func', 'name': 'h', 'expr': '\u1e8b' * 20000, 'timeout': 500}),
+    ('define long title', {'cmd': 'define_var', 'name': 't', 'value': '5', 'title': 't' * 20001}),
+    ('catalog with a limit', {'cmd': 'catalog', 'kind': 'units', 'timeout': 60000}),
     ('delete_def', {'cmd': 'delete_def', 'kind': 'variable', 'name': 'r'}),
     ('delete_def missing', {'cmd': 'delete_def', 'kind': 'function', 'name': 'nope'}),
     ('set_tz', {'cmd': 'set_tz', 'tz': 'Asia/Tokyo'}),

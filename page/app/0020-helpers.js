@@ -249,6 +249,9 @@
   // Japanese, and after the file of the texts of the language has been loaded in the others (1.12.0;
   // until 1.11.0 index.html loaded all five files at every start).
   function start() {
+  // ((2.2.0, refactor/parts-qc, D-056 【３】) the decimals of the tools from the script qc-num.js (QC.num, before app.js in index.html),
+  // under the names they had here; first in the function, so that they are there wherever they are used
+  const { decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText } = QC.num;
   // The texts of a language other than English and Japanese (i18n-es.js, i18n-de.js …; each one
   // gives a function, called only for the language in use): { texts, messages, keys, categories,
   // date }, described in i18n-es.js.

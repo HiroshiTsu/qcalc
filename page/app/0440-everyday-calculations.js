@@ -34,8 +34,23 @@
   const FP = QalcCore.numbers.POLICY;
   /** @param {unknown} t @param {import('../../core/src/numbers.ts').FieldPolicy} [policy] @param {import('../../core/src/numbers.ts').NumberFormat} [nf] @returns {number} */
   function boxAmount(t, policy, nf) {
-    const Q = QalcCore.numbers, r = Q.readAmount(t, nf || NF, policy || Q.POLICY.any); // (not FP: this may be read before FP is set)
+    const r = readBox(t, policy, nf);
     return r.kind === 'num' ? Number(r.dec) : NaN;
+  }
+  // ((2.2.0, D-060【３】) the reading of a box, for boxAmount, boxExpr and boxDec (not FP: this may be read before FP is set)
+  /** @param {unknown} t @param {import('../../core/src/numbers.ts').FieldPolicy} [policy] @param {import('../../core/src/numbers.ts').NumberFormat} [nf] */
+  function readBox(t, policy, nf) {
+    const Q = QalcCore.numbers;
+    return Q.readAmount(t, nf || NF, policy || Q.POLICY.any);
+  }
+  // ((2.2.0, D-060【３】) a number of a box in a tool's expression: the decimal as typed (readAmount with the box's policy), every digit,
+  // in the engine's form ("−5"); '' when the box is empty or not a number (a tool refuses those before it writes an expression). It was
+  // exprNum (core/src/legacy.ts): 12 significant digits of the JavaScript number, so that 1234567890123 shares were 1234567890120 in the
+  // expression, which then gave another answer than its row (tests/refactor/expr-values.py: 358 rows of the money tools)
+  /** @param {unknown} t @param {import('../../core/src/numbers.ts').FieldPolicy} [policy] @param {import('../../core/src/numbers.ts').NumberFormat} [nf] @returns {string} */
+  function boxExpr(t, policy, nf) {
+    const r = readBox(t, policy, nf);
+    return r.kind === 'num' ? QalcCore.numbers.exprText(r.dec) : '';
   }
   // ((2.1.0, fix/margin-line, R5-01) exact decimals for the comparisons of the tools: a number of a box as the decimal it was typed as
   // (the fewest digits that give it back, String(x): 0.1 is 1/10, not 0.1000000000000000055…), and sums, products and comparisons of
@@ -45,28 +60,8 @@
   function decOf(x) {
     return QalcCore.numbers.decOf(x);
   }
-  const decAlign = (a, b) => { const e = Math.min(a.e, b.e); return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e]; };
-  const decAdd = (...xs) => xs.reduce((a, b) => { const [x, y, e] = decAlign(a, b); return { m: x + y, e }; });
-  const decMul = (...xs) => xs.reduce((a, b) => ({ m: a.m * b.m, e: a.e + b.e }));
-  const decNeg = (a) => ({ m: -a.m, e: a.e });
-  const decCmp = (a, b) => { const [x, y] = decAlign(a, b); return x < y ? -1 : x > y ? 1 : 0; };
-  // ((2.1.0, fix/avg-target, R5-02) a / b (b a whole number above 0) as a decimal text with n decimals, cut towards 0, and a last digit 1
-  // after them when something is left over: rounded down or up to fewer decimals (roundDigits), it gives the exact rounding of a / b
-  function decDivText(a, b, n) {
-    let num = a.m < 0n ? -a.m : a.m, den = BigInt(b);
-    const k = a.e + n;
-    if (k >= 0) num *= 10n ** BigInt(k); else den *= 10n ** BigInt(-k);
-    const q = (num / den).toString().padStart(n + 1, '0'), left = num % den !== 0n;
-    return (a.m < 0n ? '-' : '') + q.slice(0, q.length - n) + '.' + q.slice(q.length - n) + (left ? '1' : '');
-  }
-  // ((2.1.0, fix/money-tables, J5-06) a decimal written out in the engine's form (−1.25 → "-1.25"), and a number as shown in a box or a
-  // table (the number format, groups, −) read as one, or null
-  function decText(a) {
-    const neg = a.m < 0n, d = (neg ? -a.m : a.m).toString();
-    if (a.e >= 0) return (neg ? '-' : '') + d + '0'.repeat(a.e);
-    const k = -a.e, t = d.padStart(k + 1, '0');
-    return (neg ? '-' : '') + t.slice(0, t.length - k) + '.' + t.slice(t.length - k);
-  }
+  // ((2.2.0, refactor/parts-qc, D-056 【３】) decAlign, decAdd, decMul, decNeg, decCmp, decDivText and decText moved as they were to the
+  // script app/assets/qc-num.js (QC.num, the namespace of the page's own scripts); the page's function takes them at its top (0020)
   const decShown = (t) => decOf(String(t).split(NF.group).join('').replace(/[\u202f\u00a0 ]/g, '').replace(NF.dec, '.').replace(/^−/, '-'));
   // ((2.1.0, fix/tool-numbers, B-10 A03) a number of a box written again from one number format into another: the decimal sign and the
   // separator of the groups swapped ("1.5" → "1,5", "1,500.5" → "1.500,5" or "1 500,5"); the rest as it is (%, 割, 万, 円 …).
@@ -173,8 +168,15 @@
   // exprNum cuts to 12 digits, and 1000000000001 was written 1000000000000 (the statistics count on those 12 digits: statModels)
   // ((refactor/pilot-price-split, 12-15) both moved as they were to the core, core/src/numbers.ts ((QRF-04) then legacy.ts: they work with
   // JavaScript numbers, for the tools not moved to the core yet)
-  const exprNum = (v) => QalcCore.legacy.exprNum(v);
-  const exprIn = (v) => QalcCore.legacy.exprIn(v);
+  // ((2.2.0, D-060【３】) the page calls neither any more (exprNum at 173 places, exprIn at 8): a number typed is written from its decimal
+  // (boxExpr, statPlain), one worked out exactly from its decimal (decExpr), and only a value worked out in floating point by approxExpr.
+  // QalcCore.legacy.exprNum and exprIn stay in the core until the owner decides to delete them (unused-request.md, the third request)
+  // ((2.2.0, D-060【３】) a value worked out here in floating point (a coefficient of a fit, r, R², the volume and the surface of a smooth
+  // profile), written for the engine with 12 significant digits and "−" for minus (the statistics' rule of 2.1.0: R4-07, N2-01): what
+  // exprNum did, under a name that says what it is for. Never for a number typed or a value worked out exactly: those are written from
+  // their decimals (boxExpr, statPlain, decExpr). The core has no JavaScript number since legacy.ts went; this stays in the page
+  /** @param {number} v @returns {string} */
+  const approxExpr = (v) => String(+(+v).toPrecision(12)).replace('-', '−'); // num-ok: approx (its body; each use is counted)
   // the defaults of the language: the tax rates, and the unit of rounding money (1 yen, 0.01 euro)
   const TAX_RATES = { ja: ['10', '8'], de: ['19', '7'], fr: ['20', '10', '5.5'], es: ['21', '10', '4'], ko: ['10'], 'zh-TW': ['5'], it: ['22', '10', '4'], id: ['11', '12'], 'pt-BR': [], en: [] };
   // (MONEY_DEC, the decimals of money by the language, was replaced by those of the region's currency: MONEY)
@@ -619,18 +621,18 @@
       ],
       hint: tr('"Change" is (B − A) / A: + for an increase, − for a decrease.', '増減率は (B − A) ÷ A です（増えたら ＋、減ったら −）。'),
       run: async (v) => {
-        const a = boxAmount(v.a, FP.money), b = boxAmount(v.b, FP.money);
+        const a = boxAmount(v.a, FP.money), b = boxAmount(v.b, FP.money), aE = boxExpr(v.a, FP.money), bE = boxExpr(v.b, FP.money);
         if (!v.a || !v.b) return { msg: tr('Enter A and B', 'A と B を入れてください') };
         if (!isFinite(a)) return { msg: tr('A must be a number', 'A は数にしてください'), bad: 'a' };
         if (!isFinite(b)) return { msg: tr('B must be a number', 'B は数にしてください'), bad: 'b' };
         if (v.mode === 'of') {
           if (b === 0) return { msg: tr('B must not be 0', 'B は 0 以外にしてください'), bad: 'b' };
-          return { rows: [{ name: tr('A is … % of B', 'A は B の'), value: fmtDigits('percent', a / b * 100, null, null, true) + ' %', expr: `${exprNum(a)} / ${exprNum(b)} to %` }] };
+          return { rows: [{ name: tr('A is … % of B', 'A は B の'), value: fmtDigits('percent', a / b * 100, null, null, true) + ' %', expr: `${aE} / ${bE} to %` }] };
         }
         if (a === 0) return { msg: tr('A must not be 0 (a change from 0 has no rate)', 'A は 0 以外にしてください（0 からの増減率はありません）'), bad: 'a' };
         const c = (b - a) / a * 100;
-        return { rows: [{ name: tr('Change', '増減率'), value: (c > 0 ? '+' : '') + fmtDigits('percent', c, null, null, true) + ' %', expr: `(${exprNum(b)} − ${exprNum(a)}) / ${exprNum(a)} to %` },
-          { name: tr('Difference', '差'), value: (b - a > 0 ? '+' : '') + fmtDigits('percent', b - a, { m: 'dec', n: Math.max(decimalsOf(v.a), decimalsOf(v.b)) }), expr: `${exprNum(b)} − ${exprNum(a)}` }] };
+        return { rows: [{ name: tr('Change', '増減率'), value: (c > 0 ? '+' : '') + fmtDigits('percent', c, null, null, true) + ' %', expr: `(${bE} − ${aE}) / ${aE} to %` },
+          { name: tr('Difference', '差'), value: (b - a > 0 ? '+' : '') + fmtDigits('percent', b - a, { m: 'dec', n: Math.max(decimalsOf(v.a), decimalsOf(v.b)) }), expr: `${bE} − ${aE}` }] };
       }
     });
   }
@@ -664,7 +666,7 @@
           if (num && !/[^\d.,\s\u00a0\u202f]/.test(num)) {
             if (/[\s\u00a0\u202f]/.test(num) && !/^\d{1,3}(?:[\s\u00a0\u202f]\d{3})+(?:[.,]\d+)?$/.test(num)) return null;
             const n = boxAmount(num, FP.count);
-            return n > 0 ? { n, kind: 'pc' } : null;
+            return n > 0 ? { n, kind: 'pc', t: boxExpr(num, FP.count) } : null;
           }
           if (UP_PIECE.test(s)) return null; // (a word of pieces with more than one number, or with letters: not a count)
           const t = normalizeExpr(s);
@@ -673,7 +675,8 @@
             // ((2.2.0, fix/engine-gate-tools) through the gate (askEngine): no amount from a reply with an error or an uncertain interval
             const r = await askEngine(`(${t}) to ${base}`, Object.assign(engineOpts(), { approx: 'approx', grouping: false, fraction: 'decimal', notation: 'auto', base: 10, units: 'none' }), 1500);
             const m = r.ok && r.text.replace(/^≈\s*/, '').match(new RegExp('^([0-9.]+(?:E[−+-]?\\d+)?)\\s*' + base + '$'));
-            if (m && Number(m[1]) > 0) return { n: Number(m[1].replace('−', '-')), kind: base };
+            // ((2.2.0, D-060【３】) t: the engine's decimal as it gave it, for the expressions)
+            if (m && Number(m[1]) > 0) return { n: Number(m[1].replace('−', '-')), kind: base, t: m[1] };
           }
           return null;
         };
@@ -686,7 +689,8 @@
         // (the price per unit: a digit more than the smallest unit of the money, two more below 1)
         const upAuto = (x) => ({ m: 'dec', n: MONEY().dec + (Math.abs(x) < 1 ? 2 : 1), zeros: true });
         // ((2.1.0, fix/unit-history, R5-12) the unit price before rounding, for the history: 100/3, not 33.3)
-        const exactOf = (p, q, u) => ({ input: exprIn(p) + '/' + exprIn(q) + (per === 1 ? '' : '×' + per), value: u });
+        const exactOf = (p, q, u) => ({ input: p + '/' + q + (per === 1 ? '' : '×' + per), value: u });
+        const p1E = boxExpr(v.p1, FP.money), p2E = boxExpr(v.p2, FP.money);
         const better = Math.abs(u1 - u2) <= 1e-12 * Math.max(u1, u2) ? tr('The same', '同じ') : u1 < u2 ? tr('A is cheaper', 'A が安い') : tr('B is cheaper', 'B が安い');
         // ((2.1.0, feature/unit-diff, B-10 J5-02, D-038) how much cheaper, as the amount per unit and the share of the dearer one: "0 %
         // cheaper" was shown for 2,000 against 2,001. The amount with the digits of the unit prices, more when they would show 0 (0.004);
@@ -700,8 +704,8 @@
             : trf('{0} less per {1} ({2} %)', '{1}あたり {0}安い（{2} %）', dText, perU, fmtNum(diff, pn));
         return { rows: [
           { name: better, small: less, value: '', expr: '' },
-          { name: tr('A per ', 'A の単価（') + unit + tr('', '）'), value: fmtDigits('unitprice', u1, upAuto(u1)), expr: `${exprNum(p1)} / ${exprNum(a1.n)} × ${per}`, exact: exactOf(p1, a1.n, u1) },
-          { name: tr('B per ', 'B の単価（') + unit + tr('', '）'), value: fmtDigits('unitprice', u2, upAuto(u2)), expr: `${exprNum(p2)} / ${exprNum(a2.n)} × ${per}`, exact: exactOf(p2, a2.n, u2) }] };
+          { name: tr('A per ', 'A の単価（') + unit + tr('', '）'), value: fmtDigits('unitprice', u1, upAuto(u1)), expr: `${p1E} / ${a1.t} × ${per}`, exact: exactOf(p1E, a1.t, u1) },
+          { name: tr('B per ', 'B の単価（') + unit + tr('', '）'), value: fmtDigits('unitprice', u2, upAuto(u2)), expr: `${p2E} / ${a2.t} × ${per}`, exact: exactOf(p2E, a2.t, u2) }] };
       }
     });
   }
@@ -711,7 +715,7 @@
   // the people, the remainder paying one unit more (10,000 for 3: 3,334 × 1, 3,333 × 2). None when the total is not a whole number of
   // that unit (1000.005 dollars). The row copied as one text with the total (the shares as shown, with the groups of digits)
   // ((2.1.0, fix/split-exact-units, B-10 R6-14: ChatGPT's sixth review of 12-14) whether the total is a whole number of that unit is
-  // told from the decimal as typed (txt, boxNum's text: 5000.005 is 5000005 thousandths, not a whole number of cents), with BigInt; it
+  // told from the decimal as typed (txt, the box's exact decimal: 5000.005 is 5000005 thousandths, not a whole number of cents), with BigInt; it
   // was told from the Number with a margin that grew with the amount (5000.005 dollars gave "5,000.01" exactly, 10000.005 "10,000.00")
   function splitExact(t, n) {
     // ((refactor/pilot-price-split, 12-15) the shares worked out in the core as before (core/src/shop.ts), with a copy of what it needs
@@ -780,14 +784,14 @@
         const n = Math.round(y * 12), r = R / 100 / 12;
         const rowsT = [], rawT = []; // ((2.1.0, fix/money-tables, R5-06) rawT: all the digits, for the CSV with "All the digits")
         let monthly, total, interest, first = 0, last = 0;
-        const rE = `${exprNum(R)}% / 12`;
+        const rE = `${boxExpr(v.rate, FP.rate)}% / 12`, P0E = boxExpr(v.amount, FP.money);
         let expr;
         if (v.method === 'equal') {
           // ((2.1.0, A08) 1 − (1 + r)^(−n) as −expm1(−n·log1p(r)): for a very small rate, 1 + r loses the digits of r (0.000000000001 % a
           // year: a payment of 93,825 for 100,000 and −74,100 of interest) or is 1 (0 ÷ 0: empty boxes). log1p and expm1 keep them)
           monthly = r ? P0 * r / -Math.expm1(-n * Math.log1p(r)) : P0 / n;
           total = monthly * n; interest = Math.max(0, total - P0); // ((A08) never below 0 at a rate of 0 or more: −1e−9 of rounding is 0)
-          expr = r ? `${exprNum(P0)} × (${rE}) / (1 − (1 + ${rE})^(−${n}))` : `${exprNum(P0)} / ${n}`;
+          expr = r ? `${P0E} × (${rE}) / (1 − (1 + ${rE})^(−${n}))` : `${P0E} / ${n}`;
           // ((2.1.0, fix/money-tables, R5-05) the balance after k payments from the payments left, P × (1 − (1 + r)^−(n − k)) / (1 − (1 + r)^−n)
           // (expm1 and log1p, as A08; 0 %: P × (n − k) / n), the interest of a month that of the balance before it, the principal the rest of
           // the payment. Until then the balance went down by each month's principal and its error added up: 1,000,000 at 50 % for 100 years
@@ -801,7 +805,7 @@
           // ((R5-05) the balance P × (n − k) / n, not P less n − k subtractions)
           for (let k = 1; k <= n; k++) { const i = bal * r, pay = pr + i, b = k >= n ? 0 : P0 * (n - k) / n; if (k === 1) first = pay; if (k === n) last = pay; total += pay; bal = b; rowsT.push([String(k), fmtDigits('loan', pay), fmtDigits('loan', pr), fmtDigits('loan', i), fmtDigits('loan', b)]); rawT.push([k, pay, pr, i, b]); }
           interest = total - P0;
-          expr = `${exprNum(P0)} / ${n} + ${exprNum(P0)} × (${rE})`;
+          expr = `${P0E} / ${n} + ${P0E} × (${rE})`;
         }
         // ((A08) a number that is not finite is not shown as an empty value)
         if (![monthly, total, interest].concat(v.method === 'equal' ? [] : [first, last]).every((x) => x === undefined || isFinite(x))) return { msg: tr('Could not calculate this', '計算できませんでした') };
@@ -846,8 +850,8 @@
         let bal = s0, paid = s0;
         const rowsT = [], rawT = []; // ((R5-06) all the digits, for the CSV)
         for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigits('savings', paid), fmtDigits('savings', bal - paid), fmtDigits('savings', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
-        const iE = `${exprNum(R)}% / 12`;
-        const expr = i ? `${exprNum(s0)} × (1 + ${iE})^${n} + ${exprNum(m)} × ((1 + ${iE})^${n} − 1) / (${iE})` : `${exprNum(s0)} + ${exprNum(m)} × ${n}`;
+        const iE = `${boxExpr(v.rate, FP.rate)}% / 12`, s0E = v.start === '' ? '0' : boxExpr(v.start, FP.money), mE = v.monthly === '' ? '0' : boxExpr(v.monthly, FP.money);
+        const expr = i ? `${s0E} × (1 + ${iE})^${n} + ${mE} × ((1 + ${iE})^${n} − 1) / (${iE})` : `${s0E} + ${mE} × ${n}`;
         return { rows: [{ name: tr('At the end', '最後の額'), value: fmtDigits('savings', bal) + unitWord(), expr },
           { name: tr('Put in', '入れた額'), value: fmtDigits('savings', paid) + unitWord(), expr: '' }, { name: tr('Interest', '増えた額（利息）'), value: fmtDigits('savings', bal - paid) + unitWord(), expr: '' }],
           table: { title: tr('Year by year', '年ごと'), name: 'savings', wrap1: true, head: [tr('Year', '年'), tr('Put in', '入れた額'), tr('Interest', '利息'), tr('Amount', '額')], rows: rowsT, raw: rawT } };

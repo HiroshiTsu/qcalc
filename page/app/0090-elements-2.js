@@ -900,6 +900,9 @@
     // the engine's own messages (qalc-engine.cc)
     [/^Not enough memory for the calculation$/, () => '計算に必要なメモリが不足しました', 'out-of-memory'],
     [/^The expression is nested too deeply$/, () => '式の入れ子が深すぎます', 'nested-too-deeply'],
+    // ((2.2.0, SAN-01, D-060【２】) a definition longer than MAX_INPUT, and one stopped by its time limit (not saved))
+    [/^The definition is too long \(at most 20,000 characters\)$/, () => '定義が長すぎます（2 万文字まで）', 'definition-too-long'],
+    [/^The definition took too long and was stopped$/, () => '定義に時間がかかりすぎたため中止しました（保存していません）', 'definition-stopped'],
     [/^Enter a name and a value$/, () => '名前と内容を入力してください', 'name-and-value-needed'],
     [/^Check the value \((.*)\)$/, (m, p) => '内容を確認してください（' + localMessage(p) + '）', 'check-value'],
     [/^The function name contains characters that cannot be used$/, () => '関数名に使えない文字が含まれています', 'function-name-characters'],

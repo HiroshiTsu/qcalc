@@ -1,5 +1,5 @@
 // QCalc core: reading the number boxes of the tools, and exact decimals and fractions (refactor/pilot-price-split, 12-15).
-// Moved out of app.js as they were (exactDec, roundExact, unitsValue, decOf; boxNum, exprNum, exprIn now in legacy.ts): the number format passed in
+// Moved out of app.js as they were (exactDec, roundExact, unitsValue, decOf; exprNum, exprIn now in legacy.ts; boxNum removed by D-060): the number format passed in
 // (the core does not read the settings of the page). Erasable TypeScript only; no ?., ??, # (the syntax level of app.js, D-046 (2)).
 
 /** The number format of the page: the decimal sign and the separator of the groups of three digits. */
@@ -171,13 +171,13 @@ export const POLICY = Object.freeze({
   fee: Object.freeze({ percent: true, bigWords: true, currency: true, shares: false }),
   /** (2.2.0, refactor/field-policy) a value of the statistics' table: a number, 3万, 1500円, 100株; not a % */
   data: Object.freeze({ percent: false, bigWords: true, currency: true, shares: true }),
-  /** everything boxNum reads (the boxes of the tools not moved yet) */
+  /** everything a box can hold (what the old boxNum read): the default */
   any: Object.freeze({ percent: true, bigWords: true, currency: true, shares: true })
 });
 
 /**
  * A number typed in a box, read in three answers (D-043): empty, a number, or not a number (never taken as empty). It reads what
- * boxNum reads (the number format, %, 割 as tenths, 億・万・千, 円 and the words of shares, full-width digits, the minus signs), with
+ * the old boxNum read (the number format, %, 割 as tenths, 億・万・千, 円 and the words of shares, full-width digits, the minus signs), with
  * two differences: every digit is kept (no JavaScript Number: 12345678901234567 stays so, 3.33割 is 33.3), and a space between digits
  * is only the separator of groups of three (1 500); "2 3" is two numbers, not 23. Spaces next to a word or a sign are dropped (1500 円).
  */

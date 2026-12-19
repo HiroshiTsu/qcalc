@@ -92,6 +92,8 @@ function setup(locale='ja-JP',numfmt='dot',lang='ja',history=[]){
  if(cas){for(const n of ['math3d.js','engine-bridge.js','cas.js'])run(n)}
  // (refactor/pilot-price-split, 12-15) the core the page loads before app.js (index.html), when the tree has it
  if(fs.existsSync(path.join(root,'qalc-core.js')))run('qalc-core.js');
+ // ((2.2.0, refactor/parts-qc) the page's own scripts under QC, after the core (index.html), when the tree has them
+ if(fs.existsSync(path.join(root,'qc-num.js')))run('qc-num.js');
  if(!['ja','en'].includes(lang))run('i18n-'+lang+'.js');
  const js=experiment(read('app.js'));
  function cut(start,end,from='function simpleTool('){
@@ -114,7 +116,7 @@ function setup(locale='ja-JP',numfmt='dot',lang='ja',history=[]){
  "keepFit:async(xs,ys)=>{const sel=statModels(xs,ys)[0],lin=sel,outs={append(){}},el=()=>({}),tapButton=(opt,f)=>({click:f,append(){}}),logFit=false;let seen=null;",
  cut("      const row = (box, name, small, shown, expr, main) => {","      // ((2.1.0, feature/stats-two-values", "function openStatsTool("),
  "const btn="+cut("row(outs, sel === lin ?", ";\n", "function openStatsTool(")+";btn.click();await Promise.resolve();await Promise.resolve();return history.at(-1)},",
- "dist:(k,P,fields)=>{const disc=k==='binom'||k==='pois',aIn={setAttribute(){}},bIn=aIn,qIn=aIn,distMsg={},dAt=()=>fields;",
+ "dist:(k,P,fields)=>{const disc=k==='binom'||k==='pois',aIn={setAttribute(){}},bIn=aIn,qIn=aIn,distMsg={},dAt=()=>fields,PT=Object.fromEntries(Object.keys(P).map((n)=>[n,String(P[n])]));", // ((2.2.0, D-060【３】) PT: the parameters as typed (runDist writes them as typed); the fixtures' numbers as their text
  cut("        const at = dAt(), num =","        const [mean, vr] = distMoments", "const runDist = async () =>"),
  "return {rows,msg:distMsg.textContent}},",
  "keep:async r=>{await resultSheet(r.name,r.expr,'= '+r.value,r.value,undefined,undefined,undefined,undefined,r.exact);return history.at(-1)},",

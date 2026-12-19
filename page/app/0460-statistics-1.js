@@ -189,7 +189,7 @@
   }
   // the models of two columns: [key, name, equation shown, expression (in x), f, R²] or [key, name, why not]
   function statModels(xs, ys) {
-    const out = [], N = (v) => statNum(v), E = exprNum;
+    const out = [], N = (v) => statNum(v), E = approxExpr; // ((2.2.0, D-060【３】) the coefficients found in floating point
     // (a term that is 0 is left out: y = 2x², y = 3x; 1.16.0: a coefficient 1 too, y = x² rather than y = 1x²)
     const co = (f, v, t) => { const c = f(v); return t && c === '1' ? t.trim() : t && c === '−1' ? '−' + t.trim() : c + t; };
     const signed = (v, t) => (v === 0 ? '' : v < 0 ? ' − ' + co(N, -v, t) : ' + ' + co(N, v, t)), signedE = (v, t) => (v === 0 ? '' : v < 0 ? ' − ' + co(E, -v, t) : ' + ' + co(E, v, t));
@@ -214,7 +214,7 @@
     // ((2.1.0, I-08 N2-01) declared as functions, for the line above; fx is the expression in x with its coefficients as written: 12 digits
     // (exprNum), as the engine reads them. With the values not rounded, the curve of degree 2 near x = 1000 kept its expression in x, and its
     // value in the history was 2 × 10⁻⁷ off)
-    function written(v) { return Number(exprNum(v).replace('−', '-')); }
+    function written(v) { return Number(approxExpr(v).replace('−', '-')); }
     function centered(b, m) { return (x) => { const u = x - m; return b.reduceRight((acc, v) => acc * u + v, 0); }; }
     function polyExpr(b, m, exX, fx) {
       const f = centered(b, m), tol = 1e-9 * yr;
@@ -223,7 +223,7 @@
       let t = '';
       for (let j = b.length - 1; j >= 0; j--) {
         if (b[j] === 0) continue;
-        const term = j === 0 ? '' : j === 1 ? sh : sh + '^' + j, v = b[j], neg = v < 0, a = exprNum(Math.abs(v));
+        const term = j === 0 ? '' : j === 1 ? sh : sh + '^' + j, v = b[j], neg = v < 0, a = approxExpr(Math.abs(v));
         t += (t ? (neg ? ' − ' : ' + ') : neg ? '−' : '') + (term ? (a === '1' ? term : a + ' × ' + term) : a);
       }
       return t || '0';

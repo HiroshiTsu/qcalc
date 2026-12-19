@@ -4647,6 +4647,8 @@
     "rates-not-loaded": () => 'Mesin hitung tidak dapat memuat kurs baru',
     "out-of-memory": () => 'Memori tidak cukup untuk perhitungan ini',
     "nested-too-deeply": () => 'Ekspresi ini bersarang terlalu dalam',
+    "definition-too-long": () => 'Definisi terlalu panjang (paling banyak 20.000 karakter)',
+    "definition-stopped": () => 'Definisi terlalu lama dan dihentikan (tidak disimpan)',
     "name-and-value-needed": () => 'Masukkan nama dan nilai',
     "check-value": (p, L) => 'Periksa nilainya (' + L(p) + ')',
     "function-name-characters": () => 'Nama fungsi berisi karakter yang tidak boleh dipakai',

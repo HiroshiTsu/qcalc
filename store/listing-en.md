@@ -69,6 +69,12 @@ de-DE, fr-FR, ko-KR and zh-TW, after those translations have been added; listing
 The notes in German, French, Korean and Traditional Chinese were translated by machine (Claude) and
 have not been checked by native speakers.
 
+2.2.0 (versionCode 56, when 2.1.1 was the last release; D-056): paste store/release-notes-2.2.0.txt, the notes for the 15 locales of
+the Play listing (en-US, en-GB, en-AU, ja-JP, de-DE, es-ES, es-419, fr-FR, fr-CA, ko-KR, zh-TW, zh-HK, it-IT, pt-BR, id), each
+under 500 characters (205 to 495, counted by script). en-GB and en-AU, es-ES and es-419, fr-FR and fr-CA, zh-TW and zh-HK have the same
+notes. The notes in languages other than English and Japanese were translated by machine (Claude) and have not been checked by native
+speakers. The % button is in every language; 円, 万, 億 and 割 are in Japanese only (the boxes of the tools).
+
 2.0.0 (when 1.21.1 was the last release; 1.22.0 was never released, so the notes have its main changes too):
 paste store/release-notes-2.0.0.txt, the notes for the 12 locales (en-US, en-GB, ja-JP, de-DE, es-ES, fr-FR, fr-CA,
 ko-KR, zh-TW, it-IT, pt-BR, id), each under 500 characters. AR measuring: the distance and the height are free, the floor area and the box are QCalc Pro

@@ -69,6 +69,8 @@ static long now_ms() {
 static std::mutex out_mutex;
 static std::atomic<long> wd_deadline(0);
 static string wd_id = "null";
+// ((2.2.0, SAN-01, D-060) the error of the reply for a command that is not a calculation (empty: the reply of a calculation stopped)
+static string wd_error;
 // Replies go to a private copy of stdout; anything libqalculate prints by itself (it has a few
 // debug prints) goes to stderr instead, so that it can never mix with the replies (see main()).
 static FILE *proto = stdout;
@@ -100,11 +102,19 @@ static void watchdog() {
 		if(d <= 0 || now_ms() < d) continue;
 		std::lock_guard<std::mutex> lock(out_mutex);
 		if(wd_deadline.load() != d) continue;
-		string s = "{\"id\":" + wd_id + ",\"ok\":true,\"result\":\"\",\"parsed\":\"\",\"approx\":false,\"comparison\":false,\"timeout\":true,\"restart\":true,\"messages\":[]}\n";
+		string s = wd_error.empty()
+		           ? "{\"id\":" + wd_id + ",\"ok\":true,\"result\":\"\",\"parsed\":\"\",\"approx\":false,\"comparison\":false,\"timeout\":true,\"restart\":true,\"messages\":[]}\n"
+		           : "{\"id\":" + wd_id + ",\"ok\":false,\"error\":\"" + wd_error + "\",\"code\":\"timeout\",\"timeout\":true,\"restart\":true}\n";
 		fwrite(s.data(), 1, s.size(), proto);
 		fflush(proto);
 		_exit(3);
 	}
+}
+
+// The commands under the watchdog. ((2.2.0, SAN-01, D-060【２】) the definitions and the lists too: a long definition took minutes and
+// the engine answered nothing else meanwhile)
+static bool watched_command(const string &cmd) {
+	return cmd == "calc" || cmd == "plot" || cmd == "plot3d" || cmd == "set_ans" || cmd == "define_var" || cmd == "define_func" || cmd == "catalog" || cmd == "user_defs" || cmd == "delete_def";
 }
 
 // ---------------------------------------------------------------- JSON input
@@ -433,6 +443,13 @@ static const int MAX_PRECISION = 200000;
 // Longest time limit of a calculation (the app's setting "Time limit" goes up to one hour).
 // Graphs keep their own limit of two minutes.
 static const int MAX_CALC_TIMEOUT = 3600000, MAX_PLOT_TIMEOUT = 120000;
+// ((2.2.0, SAN-01, D-060【２】) Longest name, value or title of a definition, in characters (not bytes): the page's MAX_INPUT
+// (page/app/0070-history.js; tests/phase1/engine-defs.py checks that they are the same). A function of 20,000 x (xxx…x) took 7.9 s
+// on a computer to define, 100,000 took 160 s, the engine answering nothing else meanwhile; past the limit it is refused at once.
+static const size_t MAX_DEF_INPUT = 20000;
+// the time limit of the commands that are not calculations (define_var, define_func, catalog, user_defs, delete_def) when the
+// request gives none: the watchdog answers 3 s after it, before the app's own limit of 30 s (Engine.java)
+static const int DEF_TIMEOUT = 20000, MAX_DEF_TIMEOUT = 60000;
 
 struct Opts {
 	EvaluationOptions eo;
@@ -1849,6 +1866,7 @@ static string cmd_define(const JVal &req, JOut &out, bool is_function) {
 	string name = req.str("name");
 	string value = req.str(is_function ? "expr" : "value");
 	string title = req.str("title");
+	if(utf8_chars(name) > MAX_DEF_INPUT || utf8_chars(value) > MAX_DEF_INPUT || utf8_chars(title) > MAX_DEF_INPUT) return "The definition is too long (at most 20,000 characters)";
 	remove_blank_ends(name);
 	remove_blank_ends(value);
 	if(name.empty() || value.empty()) return "Enter a name and a value";
@@ -2066,14 +2084,19 @@ int main() {
 			string cmd = req.str("cmd");
 			// ((1.17.0, the ECC review of 1.16.5) set_ans too: the value the app gives back to a new engine; Engine.java forgets it when
 			// it is not set)
-			if(cmd == "calc" || cmd == "plot" || cmd == "plot3d" || cmd == "set_ans") {
+			if(watched_command(cmd)) {
 				// Time limit + 3 s. libqalculate's own abort() would wait 5 s + ∛precision s and then
 				// cancel the calculation thread, after which the engine must be restarted anyway;
 				// answering and restarting sooner keeps the app responsive.
+				// ((2.2.0, SAN-01) a definition or a list stopped so is not a result: "ok" false, with its error; a definition stopped
+				// is not saved, and the new engine reads the definitions from the file)
+				bool calcs = cmd == "calc" || cmd == "plot" || cmd == "plot3d" || cmd == "set_ans";
 				std::lock_guard<std::mutex> lock(out_mutex);
 				wd_id = id_json;
-				wd_deadline = now_ms() + req.integer("timeout", cmd == "calc" ? 3000 : (cmd == "plot" ? 8000 : 15000), 100,
-				                                     cmd == "calc" ? MAX_CALC_TIMEOUT : MAX_PLOT_TIMEOUT) + 3000;
+				wd_error = calcs ? "" : (cmd == "define_var" || cmd == "define_func" ? "The definition took too long and was stopped" : "The calculation took too long and was stopped");
+				wd_deadline = now_ms() + (calcs ? req.integer("timeout", cmd == "calc" ? 3000 : (cmd == "plot" ? 8000 : 15000), 100,
+				                                              cmd == "calc" ? MAX_CALC_TIMEOUT : MAX_PLOT_TIMEOUT)
+				                                : req.integer("timeout", DEF_TIMEOUT, 100, MAX_DEF_TIMEOUT)) + 3000;
 			}
 			string err;
 			JOut body;
