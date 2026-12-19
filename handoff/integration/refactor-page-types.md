@@ -42,7 +42,7 @@
 | core/tools/types.mjs | 224（上限 224） |
 | tests/refactor/types-guard.mjs | 3/3 |
 | check:app（分けた後も app.js が同じ） | same |
-| CI と同じ手順 | （下に記入） |
+| CI と同じ手順（25 段、mutate-core 以外。core は変えていない） | fails=0 |
 
 ## 残り（次の段）
 
