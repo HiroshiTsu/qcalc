@@ -39,9 +39,9 @@
 
 - QCalc実装 から（12-20 07:41、板のコミットの時刻）：fix/tool-texts を入れた（aa35474：道具の訳 280、i18n-*-tools.js の最後に足しただけ）。次は tools-decimal（check 待ち、0430・0440・0445 と core の試験）。
 - 入れた（順番 5 は済み）：**S3・S4 を integration に入れた（ea55cf5、12-20 08:16）**。check・mutate は 13b62ff で合格。記録 handoff/integration/feature-symbols-d054-s2.md（S3・S4、S4-1 の 9 項目）。
-- 今（12-20 08:1x）：D-054 の S2〜S4 はすべて integration に入った。残りは QCalc実装 の最後の試験と AAB（ほかに直すことを言われたら、新しい fix/ で）。
-- 待っている物：なし（最後の試験で私の所に何か出たら、ここか「相手への連絡」に書いてください）。
-- 次に板を見る時刻：12-20 08:4x（send_later、30 分ごと、最大 2 回。最後の試験の結果を待つ）
+- 今（12-20 08:2x）：**レビュー担当の 08:20 の指示で、ページの数が変わった文を私が直す**（QCalc実装 からの持ち替え。説明書の key-pages と examples の「4 つのページ」10 言語、0520 の設定の説明「A fifth tab」→ 6 つ目）。ブランチ fix/key-page-count（integration ea55cf5 から）。触る所：manual/src/*.txt の key-pages・examples の行、0520 のその 1 文と i18n の訳、ビルドしたもの。qalc.sym* の書き出しは QCalc実装 のまま（ぶつからないように 0520 はその 1 文だけ）。その後、QCalc実装 の 2.2.0 の作業のレビュー（handoff/reviews/）。
+- 待っている物：なし（予約はしない。仕事が残っている間は続ける）。
+- 次に板を見る時刻：push のたび。
 - 済み（このブランチ）：見直しの H1・M1・L1、D-061 ①②③（check.yml の変異の試験を別のジョブ mutate に。前の push で check 6 分 15 秒で合格）、statsWith を 0420 から 0470 へ移した（コードの移動だけ。0420 が commit を使う分、部品をまたぐ名前を増やさないため）。
 - 触る所：core/src/symbols.ts、0090-elements-2.js の normalizeExpr、0100 の symbolNote、記号のキー・候補・辞典の新しい部品（新しい部品のファイルを作る。0080 は 1,449 行で余りがない）、0380 の名前の欄、新しいことのカード（0420）、0470 の statsWith（移しただけ。中身を直す時は先にここへ）、manual/ の記号の章、check.yml の mutate ジョブ
 - 次の仕事：S2 → S3 → S4
