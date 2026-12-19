@@ -6,7 +6,7 @@
 //             "// num-ok: draw|count|index|approx" (a Number for drawing, a count, an index, a value marked approximate) is not counted.
 //   syntax    ?. , ?? and # (private names): 0 in every file (the level of app.js, design-review-2 #2; the WebView of Android 7 and 8).
 //   shared    the uses in app.js of the settings shared by every function (S, NF, commaMode, §5 row 1 of the design): code moved to
-//             take a SettingsSnapshot (core/src/settings.ts) passed in makes it go down.
+//             take a SettingsSnapshot (core/src/settings.ts) passed in makes it go down (one count for the three together).
 //   texts     the English texts of tr(…) and trf(…) in app.js with no translation in a language (the page's file and the tools' file
 //             together): one count for each of the 8 languages of the files.
 // Usage: node core/tools/ratchet.mjs            check against core/tools/ratchet-limits.json; exit 1 when a count went up
@@ -107,8 +107,9 @@ function translations() {
 
 function measure() {
   const counts = { numbers: {}, syntax: {}, shared: {}, texts: {} }, places = { numbers: {}, syntax: {}, shared: {}, texts: {} };
-  const sh = sharedUses();
-  for (const k of Object.keys(sh)) { counts.shared[k] = sh[k].length; places.shared[k] = sh[k]; }
+  // (one count for the three together: settingsNow, the one place that makes a snapshot, reads them all)
+  const sh = sharedUses(), all = [].concat(...Object.values(sh)).sort((x, y) => x.line - y.line);
+  counts.shared['app.js'] = all.length; places.shared['app.js'] = all;
   for (const f of OWN) {
     const s = scan(f);
     counts.numbers[f] = s.nums.length; places.numbers[f] = s.nums;
