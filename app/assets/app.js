@@ -26094,6 +26094,34 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function csvText(rows, sep) {
     return '\ufeff' + rows.map((r) => r.map(csvCell).join(sep)).join('\r\n') + '\r\n';
   }
+  // ((2.2.0, fix/codec-tools-rules, D-056 【１】 Codec) that CSV read as "Read a CSV file" of the statistics reads it (the BOM taken out,
+  // CR LF and CR as LF, importCsvRows), and the form of the page for a table (TABLE_CSV, QalcCore.codec): written by csvText, read by
+  // csvRead, every cell kept as it is written. A table is saved only when its text reads back to the same cells (saveChecked: the rule
+  // of the history's CSV, J6-03, for every table); a cell with a CR in it ("a\r\nb") would come back as "a\nb", and is not saved
+  function csvRead(text) {
+    return importCsvRows(String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n'));
+  }
+  const csvKeys = (rows) => [].concat(...rows.map((r, i) => r.map((c, j) => i + ':' + j + ':' + String(c))));
+  const TABLE_CSV = CODECS.add({
+    kind: 'table-csv', version: 1,
+    encode: (v) => csvText(v.rows, v.sep),
+    decode: (text) => ({ ok: true, value: { rows: csvRead(text) } }),
+    keys: (v) => csvKeys(v.rows)
+  });
+  // the row and the column (from 1) of the cell at of the keys of rows (saveChecked's at; the first cell when none is said)
+  function csvAt(rows, at) {
+    let k = at < 0 ? 0 : at;
+    for (let i = 0; i < rows.length; i++) { if (k < rows[i].length) return [i + 1, k + 1]; k -= rows[i].length; }
+    return [Math.max(rows.length, 1), 1];
+  }
+  // a table checked by TABLE_CSV before it is saved: its text, or null when it would not be read back (said)
+  function tableCsvChecked(rows, sep) {
+    const r = QalcCore.codec.saveChecked(TABLE_CSV, { rows, sep });
+    if (r.ok) return r.text;
+    const at = csvAt(rows, r.at);
+    messageSheet(trf('Not saved: row {0}, column {1} of the table would not be read back from the CSV file as it is', '保存しませんでした：表の {0} 行目・{1} 列目が、CSV ファイルからそのまま読み戻せません', at[0], at[1]), true);
+    return null;
+  }
   function saveTableCsv(t) {
     if (!proGate('tables')) return;
     const sep = commaMode ? ';' : ',';
@@ -26101,7 +26129,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (1.12.0, D7: the tables of the tools with all the digits of their numbers, unless "as shown" is chosen)
     const full = t.raw && digits().csv === 'full';
     // ((2.1.0, B-10 R6-02) t.asIs: the cells are written as they are (the statistics: each from its value, statCsvRows)
-    const csv = csvText([t.head].concat(t.rows.map((r, j) => r.map((c, i) => (t.asIs ? c : full ? csvNum(t.raw[j][i]) : i === 0 ? c : plain(c))))), sep);
+    // ((2.2.0, D-056 Codec) t.text: a CSV checked already by its own form (the statistics: STATS_CSV); else the table checked by TABLE_CSV
+    const csv = typeof t.text === 'string' ? t.text : tableCsvChecked([t.head].concat(t.rows.map((r, j) => r.map((c, i) => (t.asIs ? c : full ? csvNum(t.raw[j][i]) : i === 0 ? c : plain(c))))), sep);
+    if (csv === null) return;
     const d = clock.date(), z = (n) => String(n).padStart(2, '0');
     const name = 'QCalc-' + t.name + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.csv';
     savingWhat = 'table';
@@ -27225,22 +27255,24 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // the CSV of the table: each cell written from its value as above, the decimal sign of the number format, no groups (both columns
   // alike: until then the first was written as typed and the others with the separator of the groups taken out, "1.5" with a decimal
-  // comma written 15); a cell that is not a number as it is. (J6-03) each cell written is read back as the file would be: the rows, or
-  // { bad: [row, column] } (the first that is not read back as its value: nothing is saved then)
+  // comma written 15); a cell that is not a number as it is
   function statCsvRows(rows) {
-    const out = [];
-    for (let j = 0; j < rows.length; j++) {
-      const r = [];
-      for (let i = 0; i < rows[j].length; i++) {
-        const c = rows[j][i], p = statPlain(c);
-        const w = p === null ? c : p.replace('.', NF.dec);
-        if (p !== null && p !== '' && statVal(w) !== statVal(c)) return { bad: [j + 1, i + 1] };
-        r.push(w);
-      }
-      out.push(r);
-    }
-    return out;
+    return rows.map((r) => r.map((c) => { const p = statPlain(c); return p === null ? c : p.replace('.', NF.dec); }));
   }
+  // ((2.2.0, fix/codec-tools-rules, D-056 【１】 Codec) the statistics' CSV as a form of the page (STATS_CSV): the heading and the rows
+  // written by statCsvRows and csvText, read by csvRead as "Read a CSV file" reads it, and each value kept as the decimal it is (statPlain,
+  // every digit: the keys), a cell that is not a number as its text. (J6-03) saved only when the file reads back to the same values: it
+  // was a check of each cell with JavaScript numbers (statVal), here the decimals compared as texts
+  const statCsvKeys = (v) => [].concat(...[v.head].concat(v.rows).map((r, i) => r.map((c, j) => {
+    const p = i ? statPlain(String(c).trim()) : null;
+    return i + ':' + j + ':' + (p === null ? 'text ' + String(c).trim() : p);
+  })));
+  const STATS_CSV = CODECS.add({
+    kind: 'stats-csv', version: 1,
+    encode: (v) => csvText([v.head].concat(statCsvRows(v.rows)), v.sep),
+    decode: (text) => { const rows = csvRead(text); return rows.length ? { ok: true, value: { head: rows[0], rows: rows.slice(1) } } : { ok: false, why: 'no rows' }; },
+    keys: statCsvKeys
+  });
   const statMedian = (a) => { const k = a.length; return k ? (k % 2 ? a[(k - 1) / 2] : (a[k / 2 - 1] + a[k / 2]) / 2) : NaN; };
   // ((2.1.0, fix/stats-numbers, B-10 R4-08) a sum with Neumaier's compensation: what a large term leaves out of a small one is kept also
   // when the large one comes later (Kahan's, used until then, lost it: 10¹⁶, 1, −10¹⁶ was 0, 10¹⁴, 0.01, −10¹⁴ was 0.02; now 1 and 0.01,
@@ -28396,8 +28428,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const d = clock.date(), z = (q) => String(q).padStart(2, '0'), stamp = d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate());
         // ((2.2.0, refactor/codec-tools) the CSV written by csvText, as the tables of the tools
         const sep = commaMode ? ';' : ',';
-        const text = kind === 'csv' ? csvText(isTable() ? tableRows()
+        // ((2.2.0, fix/codec-tools-rules) a CSV only when it reads back to the same cells (TABLE_CSV), as the tables of the tools
+        const text = kind === 'csv' ? tableCsvChecked(isTable() ? tableRows()
           : [[tr('Line', '行'), tr('Calculation', '計算'), tr('Result', '結果')]].concat(memo().lines.map((l, i) => [i + 1, l, N.cache[i] && N.cache[i].ok ? N.cache[i].shown : ''])), sep) : asText() + '\n';
+        if (text === null) return;
         const name = 'QCalc-notes-' + stamp + (kind === 'csv' ? '.csv' : '.txt');
         savingWhat = 'notes';
         if (kind === 'csv' && window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, 'text/csv', text); return; }
@@ -28848,9 +28882,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const csvSave = tapButton({ class: 'btn', text: tr('Save as CSV', 'CSV で保存') + (PRO_GATES.tables === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => {
         const rows = D.rows.filter((r) => String(r[0] || '').trim() || String(r[1] || '').trim()).map((r) => r.slice(0, D.cols).map((c) => String(c || '').trim()));
         // ((2.1.0, B-10 R6-02, J6-03) the cells from their values, read back before saving
-        const got = statCsvRows(rows);
-        if (got.bad) { messageSheet(trf('Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again', '保存しませんでした：{0} 行目・{1} 列目の値が、そのまま読み戻せません。入力し直してから保存してください', got.bad[0], got.bad[1])); return; }
-        saveTableCsv({ title: tr('Statistics', '統計'), name: 'statistics', head: D.cols === 2 ? ['x', 'y'] : [tr('Values', '値')], rows: got, asIs: true });
+        // ((2.2.0, fix/codec-tools-rules) by the form STATS_CSV (QalcCore.codec.saveChecked): the file read back as "Read a CSV file" reads
+        // it, and each value compared as the decimal it is; the row and the column said are those of the table (the heading is row 0)
+        const head = D.cols === 2 ? ['x', 'y'] : [tr('Values', '値')];
+        const got = QalcCore.codec.saveChecked(STATS_CSV, { head, rows, sep: settingsNow().nf.dec === ',' ? ';' : ',' });
+        if (!got.ok) { const at = csvAt([head].concat(rows), got.at); messageSheet(trf('Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again', '保存しませんでした：{0} 行目・{1} 列目の値が、そのまま読み戻せません。入力し直してから保存してください', Math.max(at[0] - 1, 1), at[1])); return; }
+        saveTableCsv({ title: tr('Statistics', '統計'), name: 'statistics', head, rows, text: got.text });
       });
       const csvRow = el('div', { class: 'tool-tbl-btns stat-csv' }, csvRead, csvSave);
       // two columns: the curve (the line is free; the others are QCalc Pro: PRO_GATES.stats_fit)
@@ -33566,6 +33603,33 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const app = typeof f.app === 'string' && /^[0-9][0-9.]{0,15}$/.test(f.app) ? f.app : '';
     return { keys, defs, has, counts, created: Number.isFinite(t) ? t : 0, app };
   }
+  // ((2.2.0, fix/codec-tools-rules, D-056 【１】 Codec) the data file as a form of the page (BACKUP_FILE, QalcCore.codec): written as JSON,
+  // read by backupCheck (as "Read data…" reads it), and what it keeps compared key by key before it is written (saveChecked): each key of
+  // the parts as "Read data…" takes it (backupValue), and the variables and functions as it takes them. Until then the file was read back
+  // only to see that it was read (no error), not that each part came back the same
+  const backupDefsOf = (d) => (d ? {
+    variables: (d.variables || []).map((v) => ({ name: v.name, value: v.value, temporary: v.temporary === true })),
+    functions: (d.functions || []).map((x) => ({ name: x.name, sig: typeof x.sig === 'string' ? x.sig : x.name + '(x)', expr: x.expr, temporary: x.temporary === true }))
+  } : null);
+  const BACKUP_FILE = CODECS.add({
+    kind: 'backup', version: BACKUP_VERSION,
+    encode: (d) => JSON.stringify(d),
+    decode: (text) => {
+      const c = backupCheck(text);
+      if (c.error) return { ok: false, why: c.error + (c.part ? ' (' + c.part + ')' : '') };
+      return { ok: true, value: { keys: Object.assign({}, c.keys.history, c.keys.notes, c.keys.settings, c.keys.study), defs: c.defs } };
+    },
+    keys: (d) => {
+      const out = [];
+      for (const k of Object.keys(d.keys || {}).sort()) {
+        if (!backupPartOf(k)) continue;
+        const v = backupValue(k, d.keys[k]);
+        if (v !== undefined) out.push(k + ' ' + JSON.stringify(v));
+      }
+      out.push('defs ' + JSON.stringify(backupDefsOf(d.defs)));
+      return out;
+    }
+  });
   // ((2.1.0, B-10 H03) the size of a text in UTF-8, as the phone writes and reads the file (no copy made); MB (2^20 bytes) with one decimal,
   // rounded up (16.02 is 16.1, not 16.0 next to "16 MB at most"); a whole number with the separator of the language
   function utf8Size(t) {
@@ -33665,8 +33729,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         megabytes(bytes), label, megabytes(size[big])), true);
       return;
     }
-    const back = backupCheck(text);
-    if (back.error) { messageSheet(tr('Not written: QCalc could not read back the file it would write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true); return; }
+    // ((2.2.0, D-056 Codec) read back and compared part by part (BACKUP_FILE): the text written is the one checked
+    const back = QalcCore.codec.saveChecked(BACKUP_FILE, data);
+    if (!back.ok || back.text !== text) { messageSheet(tr('Not written: QCalc could not read back the file it would write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true); return; }
     const now = clock.date(), name = 'QCalc-backup-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '.json';
     if (window.QalcNative && QalcNative.saveFile) { savingWhat = 'backup'; store.set('qalc.backup.saving', clock.now()); QalcNative.saveFile(name, 'application/json', text); return; }
     const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });

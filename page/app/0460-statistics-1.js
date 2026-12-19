@@ -105,22 +105,24 @@
   }
   // the CSV of the table: each cell written from its value as above, the decimal sign of the number format, no groups (both columns
   // alike: until then the first was written as typed and the others with the separator of the groups taken out, "1.5" with a decimal
-  // comma written 15); a cell that is not a number as it is. (J6-03) each cell written is read back as the file would be: the rows, or
-  // { bad: [row, column] } (the first that is not read back as its value: nothing is saved then)
+  // comma written 15); a cell that is not a number as it is
   function statCsvRows(rows) {
-    const out = [];
-    for (let j = 0; j < rows.length; j++) {
-      const r = [];
-      for (let i = 0; i < rows[j].length; i++) {
-        const c = rows[j][i], p = statPlain(c);
-        const w = p === null ? c : p.replace('.', NF.dec);
-        if (p !== null && p !== '' && statVal(w) !== statVal(c)) return { bad: [j + 1, i + 1] };
-        r.push(w);
-      }
-      out.push(r);
-    }
-    return out;
+    return rows.map((r) => r.map((c) => { const p = statPlain(c); return p === null ? c : p.replace('.', NF.dec); }));
   }
+  // ((2.2.0, fix/codec-tools-rules, D-056 【１】 Codec) the statistics' CSV as a form of the page (STATS_CSV): the heading and the rows
+  // written by statCsvRows and csvText, read by csvRead as "Read a CSV file" reads it, and each value kept as the decimal it is (statPlain,
+  // every digit: the keys), a cell that is not a number as its text. (J6-03) saved only when the file reads back to the same values: it
+  // was a check of each cell with JavaScript numbers (statVal), here the decimals compared as texts
+  const statCsvKeys = (v) => [].concat(...[v.head].concat(v.rows).map((r, i) => r.map((c, j) => {
+    const p = i ? statPlain(String(c).trim()) : null;
+    return i + ':' + j + ':' + (p === null ? 'text ' + String(c).trim() : p);
+  })));
+  const STATS_CSV = CODECS.add({
+    kind: 'stats-csv', version: 1,
+    encode: (v) => csvText([v.head].concat(statCsvRows(v.rows)), v.sep),
+    decode: (text) => { const rows = csvRead(text); return rows.length ? { ok: true, value: { head: rows[0], rows: rows.slice(1) } } : { ok: false, why: 'no rows' }; },
+    keys: statCsvKeys
+  });
   const statMedian = (a) => { const k = a.length; return k ? (k % 2 ? a[(k - 1) / 2] : (a[k / 2 - 1] + a[k / 2]) / 2) : NaN; };
   // ((2.1.0, fix/stats-numbers, B-10 R4-08) a sum with Neumaier's compensation: what a large term leaves out of a small one is kept also
   // when the large one comes later (Kahan's, used until then, lost it: 10¹⁶, 1, −10¹⁶ was 0, 10¹⁴, 0.01, −10¹⁴ was 0.02; now 1 and 0.01,
@@ -1276,8 +1278,10 @@
         const d = clock.date(), z = (q) => String(q).padStart(2, '0'), stamp = d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate());
         // ((2.2.0, refactor/codec-tools) the CSV written by csvText, as the tables of the tools
         const sep = commaMode ? ';' : ',';
-        const text = kind === 'csv' ? csvText(isTable() ? tableRows()
+        // ((2.2.0, fix/codec-tools-rules) a CSV only when it reads back to the same cells (TABLE_CSV), as the tables of the tools
+        const text = kind === 'csv' ? tableCsvChecked(isTable() ? tableRows()
           : [[tr('Line', '行'), tr('Calculation', '計算'), tr('Result', '結果')]].concat(memo().lines.map((l, i) => [i + 1, l, N.cache[i] && N.cache[i].ok ? N.cache[i].shown : ''])), sep) : asText() + '\n';
+        if (text === null) return;
         const name = 'QCalc-notes-' + stamp + (kind === 'csv' ? '.csv' : '.txt');
         savingWhat = 'notes';
         if (kind === 'csv' && window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, 'text/csv', text); return; }

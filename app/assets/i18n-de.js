@@ -3953,6 +3953,8 @@
     "No: {0} (typed with a decimal comma)": "Nein: {0} (mit Dezimalkomma eingegeben)",
     "No: {0} (typed with a decimal point)": "Nein: {0} (mit Dezimalpunkt eingegeben)",
     "Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again": "Nicht gespeichert: Der Wert in Zeile {0}, Spalte {1} würde nicht so zurückgelesen. Gib ihn neu ein und speichere noch einmal",
+    // (2.2.0, fix/codec-tools-rules) a table of a tool or of the notes whose CSV would not be read back the same
+    "Not saved: row {0}, column {1} of the table would not be read back from the CSV file as it is": "Nicht gespeichert: Zeile {0}, Spalte {1} der Tabelle würde aus der CSV-Datei nicht so zurückgelesen",
     "Down": "Abrunden",
     "Nearest": "Runden",
     "Up": "Aufrunden",

@@ -315,6 +315,33 @@
     const app = typeof f.app === 'string' && /^[0-9][0-9.]{0,15}$/.test(f.app) ? f.app : '';
     return { keys, defs, has, counts, created: Number.isFinite(t) ? t : 0, app };
   }
+  // ((2.2.0, fix/codec-tools-rules, D-056 【１】 Codec) the data file as a form of the page (BACKUP_FILE, QalcCore.codec): written as JSON,
+  // read by backupCheck (as "Read data…" reads it), and what it keeps compared key by key before it is written (saveChecked): each key of
+  // the parts as "Read data…" takes it (backupValue), and the variables and functions as it takes them. Until then the file was read back
+  // only to see that it was read (no error), not that each part came back the same
+  const backupDefsOf = (d) => (d ? {
+    variables: (d.variables || []).map((v) => ({ name: v.name, value: v.value, temporary: v.temporary === true })),
+    functions: (d.functions || []).map((x) => ({ name: x.name, sig: typeof x.sig === 'string' ? x.sig : x.name + '(x)', expr: x.expr, temporary: x.temporary === true }))
+  } : null);
+  const BACKUP_FILE = CODECS.add({
+    kind: 'backup', version: BACKUP_VERSION,
+    encode: (d) => JSON.stringify(d),
+    decode: (text) => {
+      const c = backupCheck(text);
+      if (c.error) return { ok: false, why: c.error + (c.part ? ' (' + c.part + ')' : '') };
+      return { ok: true, value: { keys: Object.assign({}, c.keys.history, c.keys.notes, c.keys.settings, c.keys.study), defs: c.defs } };
+    },
+    keys: (d) => {
+      const out = [];
+      for (const k of Object.keys(d.keys || {}).sort()) {
+        if (!backupPartOf(k)) continue;
+        const v = backupValue(k, d.keys[k]);
+        if (v !== undefined) out.push(k + ' ' + JSON.stringify(v));
+      }
+      out.push('defs ' + JSON.stringify(backupDefsOf(d.defs)));
+      return out;
+    }
+  });
   // ((2.1.0, B-10 H03) the size of a text in UTF-8, as the phone writes and reads the file (no copy made); MB (2^20 bytes) with one decimal,
   // rounded up (16.02 is 16.1, not 16.0 next to "16 MB at most"); a whole number with the separator of the language
   function utf8Size(t) {
@@ -414,8 +441,9 @@
         megabytes(bytes), label, megabytes(size[big])), true);
       return;
     }
-    const back = backupCheck(text);
-    if (back.error) { messageSheet(tr('Not written: QCalc could not read back the file it would write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true); return; }
+    // ((2.2.0, D-056 Codec) read back and compared part by part (BACKUP_FILE): the text written is the one checked
+    const back = QalcCore.codec.saveChecked(BACKUP_FILE, data);
+    if (!back.ok || back.text !== text) { messageSheet(tr('Not written: QCalc could not read back the file it would write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true); return; }
     const now = clock.date(), name = 'QCalc-backup-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '.json';
     if (window.QalcNative && QalcNative.saveFile) { savingWhat = 'backup'; store.set('qalc.backup.saving', clock.now()); QalcNative.saveFile(name, 'application/json', text); return; }
     const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });

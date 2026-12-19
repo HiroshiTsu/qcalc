@@ -3949,6 +3949,8 @@
     "No: {0} (typed with a decimal comma)": "No: {0} (scritto con la virgola decimale)",
     "No: {0} (typed with a decimal point)": "No: {0} (scritto con il punto decimale)",
     "Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again": "Non salvato: il valore alla riga {0}, colonna {1} non verrebbe riletto così com’è. Scrivilo di nuovo e salva ancora",
+    // (2.2.0, fix/codec-tools-rules) a table of a tool or of the notes whose CSV would not be read back the same
+    "Not saved: row {0}, column {1} of the table would not be read back from the CSV file as it is": "Non salvato: la riga {0}, colonna {1} della tabella non verrebbe riletta così com’è dal file CSV",
     "Down": "Per difetto",
     "Nearest": "Al più vicino",
     "Up": "Per eccesso",

@@ -284,9 +284,12 @@
       const csvSave = tapButton({ class: 'btn', text: tr('Save as CSV', 'CSV で保存') + (PRO_GATES.tables === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => {
         const rows = D.rows.filter((r) => String(r[0] || '').trim() || String(r[1] || '').trim()).map((r) => r.slice(0, D.cols).map((c) => String(c || '').trim()));
         // ((2.1.0, B-10 R6-02, J6-03) the cells from their values, read back before saving
-        const got = statCsvRows(rows);
-        if (got.bad) { messageSheet(trf('Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again', '保存しませんでした：{0} 行目・{1} 列目の値が、そのまま読み戻せません。入力し直してから保存してください', got.bad[0], got.bad[1])); return; }
-        saveTableCsv({ title: tr('Statistics', '統計'), name: 'statistics', head: D.cols === 2 ? ['x', 'y'] : [tr('Values', '値')], rows: got, asIs: true });
+        // ((2.2.0, fix/codec-tools-rules) by the form STATS_CSV (QalcCore.codec.saveChecked): the file read back as "Read a CSV file" reads
+        // it, and each value compared as the decimal it is; the row and the column said are those of the table (the heading is row 0)
+        const head = D.cols === 2 ? ['x', 'y'] : [tr('Values', '値')];
+        const got = QalcCore.codec.saveChecked(STATS_CSV, { head, rows, sep: settingsNow().nf.dec === ',' ? ';' : ',' });
+        if (!got.ok) { const at = csvAt([head].concat(rows), got.at); messageSheet(trf('Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again', '保存しませんでした：{0} 行目・{1} 列目の値が、そのまま読み戻せません。入力し直してから保存してください', Math.max(at[0] - 1, 1), at[1])); return; }
+        saveTableCsv({ title: tr('Statistics', '統計'), name: 'statistics', head, rows, text: got.text });
       });
       const csvRow = el('div', { class: 'tool-tbl-btns stat-csv' }, csvRead, csvSave);
       // two columns: the curve (the line is free; the others are QCalc Pro: PRO_GATES.stats_fit)

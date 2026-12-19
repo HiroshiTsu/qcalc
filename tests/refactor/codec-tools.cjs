@@ -24,7 +24,7 @@ const HOOK = [
   "userDefs=async()=>window.qaDefs||{ok:true,variables:[],functions:[]};",
   "window.qa={saveTableCsv,backupExport,store,S,histStore:typeof histStore==='undefined'?null:histStore,",
   "saved:()=>window.qaSaved.splice(0),said:()=>window.qaSaid.splice(0),defs:(d)=>{window.qaDefs=d},",
-  "codecs:typeof CODECS==='undefined'?null:CODECS,csvRead:typeof csvRead==='function'?csvRead:null};"].join('\n');
+  "codecs:typeof CODECS==='undefined'?null:CODECS,csvRead:typeof csvRead==='function'?csvRead:null,codec:QalcCore.codec,backupCheck};"].join('\n');
 const setup = (locale, numfmt, lang, history) => pageVm(root, locale, numfmt, lang, history, HOOK);
 const strip = (o) => o.map((x) => ({ mime: x.mime, text: x.text })); // (the file's name has the date: the clock is fixed, kept anyway)
 
@@ -67,6 +67,32 @@ async function collect() {
     await q.backupExport();
     const saved = q.saved().map((x) => { const o = JSON.parse(x.text); o.created = '(fixed)'; return { mime: x.mime, data: o }; });
     put('backup/' + id, { saved, said: q.said() });
+  }
+  // 3. ((2.2.0, fix/codec-tools-rules) the forms themselves, once the page has them: random tables written and read back (cells of
+  // quotes, separators, spaces, line feeds, letters, numbers in the number format; no CR), a cell with a CR refused, the statistics'
+  // values compared as decimals, a damaged data file not taken
+  const q = setup('en-US', 'dot', 'en'), c = q.codecs;
+  if (c && c.get('table-csv')) {
+    const T = c.get('table-csv'), ST = c.get('stats-csv'), B = c.get('backup'), C = q.codec;
+    let seed = 20261220;
+    const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+    const PAL = ['"', ',', ';', ' ', '\n', '\t', 'a', 'é', '漢', '1', '.', '−', '-', '\ufeff', '""', ''];
+    const cellOf = () => Array.from({ length: rnd(6) }, () => PAL[rnd(PAL.length)]).join('');
+    let ok = 0;
+    const bad = [];
+    for (let k = 0; k < 300; k++) {
+      const w = 1 + rnd(4), rows = Array.from({ length: 1 + rnd(5) }, () => Array.from({ length: w }, cellOf)), sep = rnd(2) ? ';' : ',';
+      const r = C.saveChecked(T, { rows, sep });
+      if (r.ok && JSON.stringify(q.csvRead(r.text)) === JSON.stringify(rows)) ok++; else bad.push(JSON.stringify(rows));
+    }
+    put('codec/table/random', { ok, bad: bad.slice(0, 3) });
+    put('codec/table/cr', C.saveChecked(T, { rows: [['x'], ['a\r\nb']], sep: ',' }));
+    put('codec/stats/values', C.saveChecked(ST, { head: ['x', 'y'], rows: [['1,234', '2'], ['1.500', '-0'], ['3万', '1500円'], ['1.5e3', 'abc'], ['', '0.1']], sep: ',' }));
+    const text = JSON.stringify({ format: 'qcalc-backup', version: 1, keys: { 'qalc.history': [{ expr: '1 + 1', result: '2', t: 1, n: 1 }] } });
+    put('codec/backup/whole', C.restoreSafely(B, text).ok);
+    put('codec/backup/cut', C.restoreSafely(B, text.slice(0, -5)));
+    put('codec/backup/brokenline', C.restoreSafely(B, JSON.stringify({ format: 'qcalc-backup', version: 1, keys: { 'qalc.history': [{ expr: 'x', t: 1 }] } })));
+    put('codec/kinds', c.kinds());
   }
   return out;
 }
