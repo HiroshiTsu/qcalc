@@ -83,7 +83,7 @@ D-061 ② の 2.1 の ∫ の行は、2.1 のカードと同じく「試す」�
 | --- | --- | --- |
 | core/test/symbols.test.ts（node --test） | PC | 24/24（D-061 ①・H1・L1 の追加は、直す前に落ちることを確かめた） |
 | CI の手順（check.yml の check ジョブ、変異の試験のほかすべて：typecheck、check:core、check:app、npm test、ratchet、types、function-map、parts ほか） | PC | すべて終了コード 0 |
-| 変異の試験（symbols.ts だけ） | PC | 1 回目 223 個、生き残り 1（callPart の長さの境目）。境目の試験を足して流し直した：下に書く |
+| 変異の試験（symbols.ts だけ） | PC | 1 回目 223 個、生き残り 1（callPart の長さの境目）→ 境目の試験。2 回目、greekCalls の end === -1（閉じないかっこ。1 回目は時間の試験で偶然に死んだ）→ 閉じないかっこの試験。3 回目、outsideQuotes（stopSymbol だけが使っていた）→ stopSymbol も partsOf にして、引用符の後の止める記号の試験。**4 回目（eced720b）：220 個、殺した 219、同じ動き 1（一覧にある）、合格** |
 | tests/ui/test-readings220.js | PC の模擬（tests/server/dev_server.py、製品の libqalcengine.so を qemu で） | 15/15 |
 | tests/ui/test-news220.js（ja） | 同 | 8/8 |
 | tests/ui/test-symbols220.js | 同 | 8/8 |
