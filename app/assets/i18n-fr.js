@@ -224,12 +224,9 @@
     // (2.0.0, 12-08) the Pro line of prac_many: up to 10 lines at once are free (it said one line at a time)
     "More than 10 addresses, networks or times worked out at once in the practical calculations of IT (up to 10 lines are free)": "Plus de 10 adresses, réseaux ou heures calculés à la fois dans les calculs pratiques d’informatique (jusqu’à 10 lignes, c’est gratuit)",
     // (2.0.0, the owner's choice of 12-07 23:58) floors and boxes with AR, and more than 10 lines at once in the practical calculations, are QCalc Pro
-    "IT and computing (free): 27 tools, from sets, logic and automata to subnets, queues and test design, with diagrams linked to the answer; more than 10 lines at once in the practical calculations: QCalc Pro": "Informatique (gratuit) : 27 outils, des ensembles, de la logique et des automates aux sous-réseaux, aux files d’attente et à la conception de tests, avec des diagrammes liés au résultat ; plus de 10 lignes à la fois dans les calculs pratiques : QCalc Pro",
-    "AR measuring with the camera of a phone that supports ARCore: a distance and a height; the area of a floor and a box with its volume (QCalc Pro)": "Mesure AR avec la caméra d’un téléphone compatible ARCore : une distance et une hauteur ; la surface d’un sol et une boîte avec son volume (QCalc Pro)",
     "Measure a room or a parcel with the camera: its area, or its size, volume and weight": "Mesurez une pièce ou un colis avec la caméra : sa surface, ou sa taille, son volume et son poids",
     "Work out a whole list of addresses, networks or times at once": "Calculez d’un coup toute une liste d’adresses, de réseaux ou d’heures",
     // (2.0.0, the review of 12-07: the card of 2.0) more of the history in sight while typing, and the note on “in”
-    "More of the history in sight while you type; for “5 km in m” (in = the inch) a note, and the conversion with “to” in one tap": "Plus d’historique visible pendant la saisie ; pour « 5 km in m » (in = pouce), une note et la conversion avec « to » en une touche",
     // 2.0.0: the tools of IT (texts; the same words in "categories" are the unit categories)
     "Frequency": "Fréquence",
     "Ratio": "Rapport",
@@ -253,12 +250,6 @@
     // (2.0.0) Units (CAD)
     // (2.0.0, the review of 12-07 04:18) CAD: faces not joined, units of the file, outside round, spheres, error of values
     // 2.0.0 group 6: the card of what is new in 2.0, the CAD line with STEP and IGES
-    "CAD drawings and models (QCalc Pro, tried once for free): DXF, SVG, STL, OBJ, PLY, STEP and IGES, cut and measured": "Plans et modèles CAO (QCalc Pro, à essayer une fois gratuitement) : DXF, SVG, STL, OBJ, PLY, STEP et IGES, coupés et mesurés",
-    "A ruler and a protractor on the screen, and measuring between points on the 2D and 3D graphs": "Une règle et un rapporteur à l’écran, et la mesure entre des points sur les graphiques 2D et 3D",
-    "More steps of the working (fractions, polynomials, integrals), a table of values under an answer with x, Copy as LaTeX and answers shared as pictures": "Plus d’étapes de calcul (fractions, polynômes, intégrales), un tableau de valeurs sous un résultat avec x, Copier en LaTeX et des résultats partagés en images",
-    "Programmer keys (free): AND, OR, XOR, NOT and shifts in 16, 10, 8 and 2; and RPN (QCalc Pro)": "Touches pour programmeurs (gratuit) : AND, OR, XOR, NOT et décalages en base 16, 10, 8 et 2 ; et la RPN (QCalc Pro)",
-    "Italiano, Português (Brasil) and Bahasa Indonesia, with the decimal comma; the user manual in ten languages": "Italiano, Português (Brasil) et Bahasa Indonesia, avec la virgule décimale ; le manuel en dix langues",
-    "What is new in 2.0 (user manual) ›": "Nouveautés de la 2.0 (manuel) ›",
     // 2.1.0 D-030 (the card of 2.1)
     "Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)": "Saisie manuel (MathLive) : fractions, puissances et racines saisies avec les touches de QCalc comme dans un manuel. Désactivée au départ : « Essayer » l’active (Paramètres › Saisie pour la désactiver)",
     "Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown": "Calcul symbolique (gratuit, avec Giac) : transformées de Laplace, valeurs et vecteurs propres, fractions partielles et formes exactes des intégrales, sommes et limites ; une réponse qui ne passe pas sa vérification n’est pas affichée",
@@ -1112,7 +1103,6 @@
     "memos: {0}": "notes : {0}",
     "variables: {0}, functions: {1}": "variables : {0}, fonctions : {1}",
     "The data could not be put together: the calculation engine is not ready. Try again in a moment": "Impossible de rassembler les données : le moteur de calcul n’est pas prêt. Réessayez dans un instant",
-    "The data is too large for one file (more than 16 MB)": "Les données sont trop volumineuses pour un fichier (plus de 16 Mo)",
     "Data exported": "Données exportées",
     "The file is too large (16 MB at most)": "Le fichier est trop volumineux (16 Mo au maximum)",
     "This file was made by a newer version of QCalc. Update QCalc in Google Play, then read it again": "Ce fichier a été créé par une version plus récente de QCalc. Mettez QCalc à jour sur Google Play, puis importez-le à nouveau",
@@ -2624,10 +2614,7 @@
     "No outliers (none beyond 1.5 × IQR).": "Pas de valeur aberrante (rien au-delà de 1,5 × IQR).",
     "No column of numbers was found in this file": "Aucune colonne de nombres dans ce fichier",
     "(column {0})": "(colonne {0})",
-    "Which column?": "Quelle colonne ?",
     "This file has only one column of numbers: choose \"1 column\" to read it": "Ce fichier n’a qu’une colonne de nombres : choisissez « 1 colonne » pour la lire",
-    "Which column is x?": "Quelle colonne est x ?",
-    "Which column is y?": "Quelle colonne est y ?",
     "Read {0} rows from “{1}”": "{0} lignes lues dans « {1} »",
     // (2.1.0, feature/stats-input-guard, B-10 R4-09, I-01, I-02) an example tried, the sheet before a file or a paste, the table of before
     "Nothing was changed: the table could not be saved (the storage of QCalc is full)": "Rien n’a été modifié : le tableau n’a pas pu être enregistré (le stockage de QCalc est plein)",
@@ -2655,8 +2642,6 @@
     "Read “{0}” into the table": "Lire « {0} » dans le tableau",
     "Paste into the table": "Coller dans le tableau",
     "Pasted {0} rows": "{0} lignes collées",
-    ". Left out (empty or not a number): row {0}": ". Laissées de côté (vides ou non numériques) : ligne {0}",
-    " (the first {0})": " (les {0} premières)",
     "Distribution": "Loi",
     "From a (empty: no limit)": "De a (vide : sans limite)",
     "To b (empty: no limit)": "À b (vide : sans limite)",
@@ -2900,7 +2885,6 @@
     "Add or change a variable": "Ajouter ou modifier une variable",
     "After →, the units you can convert to are suggested below the input field (number formats such as hex when there is no unit): tap one to type it. With the phone keyboard, the names of functions, units and constants are suggested while you type them.": "Après →, les unités vers lesquelles convertir sont proposées sous le champ de saisie (des formats de nombre comme hex s’il n’y a pas d’unité) : touchez-en une pour la saisir. Avec le clavier du téléphone, les noms de fonctions, d’unités et de constantes sont proposés pendant la saisie.",
     "All": "Tout",
-    "All calculations are done by <b>libqalculate</b>, the calculation engine of the open-source calculator Qalculate!. QCalc builds its official source code for Android (arm64) and adds a user interface for phones. It is not made by the developers of Qalculate!.<br><br>Expressions are written in the same way as in Qalculate!.": "Tous les calculs sont effectués par <b>libqalculate</b>, le moteur de calcul de la calculatrice open source Qalculate!. QCalc compile son code source officiel pour Android (arm64) et y ajoute une interface pour téléphones. Il n’est pas réalisé par les développeurs de Qalculate!.<br><br>Les expressions s’écrivent comme dans Qalculate!.",
     "All elements must be numbers": "Tous les éléments doivent être des nombres",
     "Always": "Toujours",
     "Always approximate (decimals)": "Toujours approché (décimales)",
@@ -4063,7 +4047,6 @@
     "The same": "Identique",
     "A is cheaper": "A est moins cher",
     "B is cheaper": "B est moins cher",
-    "by {0} % per unit": "de {0} % par unité",
     "A per ": "A par ",
     "B per ": "B par ",
     "Split the bill": "Partager l’addition",
