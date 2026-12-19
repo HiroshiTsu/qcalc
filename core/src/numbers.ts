@@ -165,6 +165,12 @@ export const POLICY = Object.freeze({
   rate: Object.freeze({ percent: true, bigWords: false, currency: false, shares: false }),
   /** a count: 3, 1.5万 */
   count: Object.freeze({ percent: false, bigWords: true, currency: false, shares: false }),
+  /** (2.2.0, refactor/field-policy) shares or a trading unit: 100, 100株, 100 shares, 1万株 */
+  shares: Object.freeze({ percent: false, bigWords: true, currency: false, shares: true }),
+  /** (2.2.0, refactor/field-policy) a fee: an amount (500, 500円) or a share of the trade (0.1%, 1割) */
+  fee: Object.freeze({ percent: true, bigWords: true, currency: true, shares: false }),
+  /** (2.2.0, refactor/field-policy) a value of the statistics' table: a number, 3万, 1500円, 100株; not a % */
+  data: Object.freeze({ percent: false, bigWords: true, currency: true, shares: true }),
   /** everything boxNum reads (the boxes of the tools not moved yet) */
   any: Object.freeze({ percent: true, bigWords: true, currency: true, shares: true })
 });
