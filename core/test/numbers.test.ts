@@ -362,5 +362,7 @@ test('QRF-29 decText: the zeros at the end of 200,000 digits at once, and the sa
   assert.equal(decText(dec(10n ** 200000n, -200000)), '1');
   assert.equal(decText(dec(-(10n ** 200000n) * 15n, -200001)), '-1.5');
   assert.equal(decText(dec(7n * 10n ** 200000n, -3)), '7' + '0'.repeat(199997));
-  assert.ok(Date.now() - t0 < 300, 'quick: ' + (Date.now() - t0) + ' ms');
+  // ((2.2.0, fix/tool-texts) 2 s: the zeros taken one at a time (the way of 2.1.0) take minutes for 200,000 of them, so 2 s still tells
+  // the two apart; 300 ms failed once on a GitHub runner (316 ms) with nothing changed in the core)
+  assert.ok(Date.now() - t0 < 2000, 'quick: ' + (Date.now() - t0) + ' ms');
 });
