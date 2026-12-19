@@ -2010,6 +2010,8 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .manual-card { display: flex; flex-direction: column; gap: 4px; }
 .manual-btn { min-height: 48px; font-weight: 700; }
 .news-more { margin-top: 2px; }
+/* ((2.2.0, D-061 ②) "Also new in 2.1": the rows of the card of 2.1 under those of 2.2, for one who did not see that card */
+.news-sub { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-weight: 700; font-size: calc(13px * var(--fs)); color: var(--muted); }
 /* .manual-link ("User manual" in About) has no height of its own: .panel-body .card a already makes it 48 dp. With line-height 48px
    as well it was 76 dp high, and the card had a wider gap above and below it than between its other links. */
 /* the user manual inside the app (1.12.0, H; made by manual/build.py): text and simple SVG pictures */

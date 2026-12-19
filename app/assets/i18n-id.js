@@ -9,9 +9,17 @@
     "t.from-the-left-a-b-c-because.ef4352": "{0}: dari kiri, (a÷b) × c, karena ada spasi setelah pembagian",
     "t.is-the-logarithm-to-base-2.0cc13b": "{0} adalah logaritma basis 2 (lb setelah bilangan adalah pon: 5 lb)",
     "t.0-has-no-set-value-the.af2189": "0⁰ tidak punya nilai yang tetap. a⁰ = 1 di buku pelajaran berlaku untuk a ≠ 0; beberapa aturan, seperti teorema binomial, menyepakatinya sebagai 1",
+    "t.worked-out-as.f40234": "{0}: dihitung sebagai {1}",
+    "t.is-a-letter-times-the.a53597": "{0} adalah {1} × {2} (huruf kali tanda kurung). Fungsinya: {3}",
+    "t.is-a-letter-times-the.41667f": "{0} adalah {1} × {2} (huruf kali tanda kurung)",
     "t.signs-of-mathematics-as.7aef04": "Tanda matematika seperti di buku pelajaran: ≦ ≧, ₅C₂, log₂ 8, ∜16; α, β, dan θ adalah huruf (konstanta dengan nama: fine_structure); cara tiap tanda dibaca tampil di bawah jawaban",
     "t.readings-shown-where.e32b3c": "Cara baca ditampilkan bila kalkulator berbeda: log tanpa basis adalah logaritma natural (log₁₀ atau lg untuk basis 10), 6÷2 (1+2) dengan spasi setelah pembagian dihitung dari kiri, 0⁰ dibiarkan dengan alasannya, dan ≈ menghentikan perhitungan dengan alasannya",
     "t.what-is-new-in-2-2-user.d21376": "Yang baru di 2.2 (panduan) ›",
+    "t.textbook-input-mathlive.75afa6": "Input buku pelajaran (MathLive): pecahan, pangkat, dan akar diketik dengan tombol QCalc seperti di buku pelajaran. Mati di awal: Coba menyalakannya (matikan di Setelan › Input)",
+    "t.symbolic-calculations-free.3a1545": "Perhitungan simbolik (gratis, dengan Giac): transformasi Laplace, nilai eigen dan vektor eigen, pecahan parsial, serta bentuk eksak integral, jumlah, dan limit; jawaban yang tidak lolos pemeriksaannya tidak ditampilkan",
+    "t.statistics-an-example-is.fe6a73": "Statistik: contoh dicoba tanpa mengganti tabel Anda, berkas CSV atau nilai yang ditempel diperiksa sebelum dibaca, dan nilai terkecil atau terbesar bisa dipakai sendiri",
+    "t.what-is-new-in-2-1-user.2f3909": "Yang baru di 2.1 (panduan) ›",
+    "t.also-new-in-2-1.a2113d": "Juga baru di 2.1",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Input buku pelajaran (MathLive): pecahan, pangkat, dan akar diketik seperti di buku pelajaran",

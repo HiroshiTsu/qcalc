@@ -202,8 +202,8 @@
         await refreshDefined();
         refresh();
       };
-      addVar.addEventListener('click', () => save('define_var', { name: normalizeExpr(vName.value), value: normalizeExpr(vVal.value), timeout: DEF_TIMEOUT }, [vName, vVal]));
-      addFn.addEventListener('click', () => save('define_func', { name: normalizeExpr(fName.value), expr: normalizeExpr(fExpr.value), timeout: DEF_TIMEOUT }, [fName, fExpr]));
+      addVar.addEventListener('click', () => save('define_var', { name: normalizeExpr(vName.value, true), value: normalizeExpr(vVal.value), timeout: DEF_TIMEOUT }, [vName, vVal]));
+      addFn.addEventListener('click', () => save('define_func', { name: normalizeExpr(fName.value, true), expr: normalizeExpr(fExpr.value), timeout: DEF_TIMEOUT }, [fName, fExpr]));
       p.refresh = refresh;
     });
     p.refresh();

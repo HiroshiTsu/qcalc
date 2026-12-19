@@ -2749,17 +2749,21 @@
       .replace(/[\u2010\u2011\u2013\u2014\u2015]/g, '−')
       .replace(/(^|[\d)\s])ー(?=[\d(\s]|$)/g, '$1−');
   }
-  function normalizeExpr(s) {
-    // (1.16.0, the review of 11-24, C1: nPr(5, 2) and nCr(5, 2), the names of the calculators, as perm and comb; until then nPr was
-    // read as n·P·r (units and constants) and nCr as an unknown r)
-    // ((2.2.0, D-054 ③ and S1) then the symbols the engine does not read, or reads as something else (toEngine, QCalc実装, with the rules of
-    // S1, QCalc実装2: one core function): ≦ ≧, ¬(1 > 2) as !(…), ₅C₂, log₂ x, ∜, ‖v‖,
-    // and the small Greek letters but π as letters, \α (D-058 ②, the owner's decision of 12-19 22:05; the letters of the user's own
-    // variables stay theirs). core/src/symbols.ts readSymbols: a text without those characters (the 800 problems, 200,000 digits) is not
-    // changed. (definedVars: declared later in start(); before that, none)
+  // (1.16.0, the review of 11-24, C1: nPr(5, 2) and nCr(5, 2), the names of the calculators, as perm and comb; until then nPr was
+  // read as n·P·r (units and constants) and nCr as an unknown r)
+  // ((2.2.0, D-054 ③ and S1) then the symbols the engine does not read, or reads as something else (toEngine, QCalc実装, with the rules of
+  // S1, QCalc実装2: one core function): ≦ ≧, ¬(1 > 2) as !(…), ₅C₂, log₂ x, ∜, ‖v‖,
+  // and the small Greek letters but π as letters, \α (D-058 ②, the owner's decision of 12-19 22:05; the letters of the user's own
+  // variables stay theirs). core/src/symbols.ts readSymbols: a text without those characters (the 800 problems, 200,000 digits) is not
+  // changed. (definedVars: declared later in start(); before that, none)
+  // ((2.2.0, M1 of the review of 12-20) name: the name field of "Your variables and functions", as in 2.1.1: not read as symbols, so
+  // that α can be a name (it was saved as \α))
+  function normalizeExpr(s, name) {
+    const plain = toInternal(normalizeJa(s)).trim().replace(/(^|[^\p{L}\p{N}_])n([PC])r\s*\(/gu, (m, p, k) => p + (k === 'P' ? 'perm(' : 'comb('));
+    if (name) return plain;
     let defined = null;
     try { defined = definedVars; } catch (e) { defined = null; }
-    return QalcCore.symbols.readSymbols(toInternal(normalizeJa(s)).trim().replace(/(^|[^\p{L}\p{N}_])n([PC])r\s*\(/gu, (m, p, k) => p + (k === 'P' ? 'perm(' : 'comb(')), defined || undefined);
+    return QalcCore.symbols.readSymbols(plain, defined || undefined);
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
@@ -4682,6 +4686,14 @@
     return QalcCore.symbols.readings(expr, defined).map((r) => {
       const p = toDisplay(r.part);
       if (r.kind === 'greek') return trf('t.letters-unknowns-not.0d7890', '{0}: letters (unknowns), not constants. Constants by name: fine_structure, golden …', '{0} は文字（未知数）です。定数は名前で入れます（fine_structure、golden など）', r.part);
+      // (D-061 ①, the owner's decision of 12-20 05:3x) a Greek letter alone before brackets: ζ(2) worked out as zeta(2) (ψ digamma, β(a, b)
+      // beta), or a letter times the bracket, θ(x) = θ × (x), with the engine's function of that look by its name (heaviside, dirac, totient)
+      if (r.kind === 'greek-fn') return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name + r.part.slice(1).trimStart()));
+      if (r.kind === 'greek-times') {
+        const br = toDisplay(r.part.slice(1).trimStart());
+        return r.name ? trf('t.is-a-letter-times-the.a53597', '{0} is {1} × {2} (a letter times the bracket). The function: {3}', '{0} は {1} × {2}（文字 × かっこ）です。関数なら {3}', p, r.part[0], br, toDisplay(r.name) + br)
+          : trf('t.is-a-letter-times-the.41667f', '{0} is {1} × {2} (a letter times the bracket)', '{0} は {1} × {2}（文字 × かっこ）です', p, r.part[0], br);
+      }
       if (r.kind === 'not-logic') return trf('t.is-worked-out-as-not-1-true.30a43d', '¬{0} is worked out as “not” (1 true, 0 false)', '¬{0} は論理の否定（not）として計算しました（1 は真、0 は偽）', p);
       if (r.kind === 'not-bits') return trf('t.inverts-the-bits-5-6-for-not.04c643', '¬{0} inverts the bits (¬5 = −6). For “not”: ¬(1 > 2)', '¬{0} はビットの反転です（¬5 = −6）。論理の否定は ¬(1 > 2) の形で', p);
       if (r.kind === 'spaced-div') return trf('t.from-the-left-a-b-c-because.ef4352', '{0}: from the left, (a÷b) × c, because of the space after the division', '{0}：割り算のあとの空白で、左から (a÷b) × c と計算しました', p);
@@ -24778,8 +24790,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         await refreshDefined();
         refresh();
       };
-      addVar.addEventListener('click', () => save('define_var', { name: normalizeExpr(vName.value), value: normalizeExpr(vVal.value), timeout: DEF_TIMEOUT }, [vName, vVal]));
-      addFn.addEventListener('click', () => save('define_func', { name: normalizeExpr(fName.value), expr: normalizeExpr(fExpr.value), timeout: DEF_TIMEOUT }, [fName, fExpr]));
+      addVar.addEventListener('click', () => save('define_var', { name: normalizeExpr(vName.value, true), value: normalizeExpr(vVal.value), timeout: DEF_TIMEOUT }, [vName, vVal]));
+      addFn.addEventListener('click', () => save('define_func', { name: normalizeExpr(fName.value, true), expr: normalizeExpr(fExpr.value), timeout: DEF_TIMEOUT }, [fName, fExpr]));
       p.refresh = refresh;
     });
     p.refresh();
@@ -25216,13 +25228,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
   // tool on its distributions, on one column (histogram) and on two (the curves))
-  // ((2.1.0, feature/stats-input-guard) the table there before kept as the table of before ("↶ Previous table" in the statistics)
-  const statsWith = (o) => {
-    const s = store.get('qalc.stats', null) || {}, was = { cols: s.cols, rows: s.rows };
-    if (o.rows && statTableOk(was) && was.rows.some((r) => r.some((c) => c.trim()))) s.prev = was;
-    store.set('qalc.stats', Object.assign(s, o));
-    openStatsTool();
-  };
   // (1.16.0, 11-24: first the tools of stocks and investing, and the notes with "#3" and tables: Try it opens "Stock profit
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
@@ -25235,6 +25240,25 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       '電卓で読み方が分かれる式は読み方を表示：底のない log は自然対数（常用対数は log₁₀ か lg）、割り算のあとに空白を入れた 6÷2 (1+2) は左から計算、0⁰ は理由つきでそのまま、≈ は理由を出して止めます'),
       () => { if (kept) releaseKept('clear'); setExpr('6÷2 (1+2)'); focusExpr(); }]
   ].filter(Boolean);
+  // ((2.2.0, D-061 ②, the owner's decision of 12-20 05:3x) the rows of the card of 2.1, as they were (c0b1698c), under the rows of 2.2 for
+  // one who did not see that card (2.0 or earlier, or a phone from before the cards: qalc.news older than 2.1), with its link. Try it of ∫
+  // works the integral out (=), as on the card of 2.1: Giac's exact form 1/1260 comes with = only. (commit, a name of another part, is paid
+  // for by statsWith moved to the statistics tool, 0470: the names a part takes may not go up, parts.md)
+  const NEWS_21 = () => [
+    ['✏️', tr('t.textbook-input-mathlive.75afa6', 'Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)',
+      '教科書入力（MathLive）：分数・べき乗・根号を、QCalc のキーで教科書の形のまま入力。初めはオフです。「試す」でオンにします（設定 › 操作でオフ）'), () => tryTextbook()],
+    ['∫', tr('t.symbolic-calculations-free.3a1545', 'Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown',
+      '記号計算（無料、Giac）：ラプラス変換、固有値・固有ベクトル、部分分数分解、積分・和・極限の厳密な形。検算で合わない答えは出しません'),
+      async () => { if (kept) releaseKept('clear'); setExpr('integrate(x^4 (1 − x)^5, 0, 1)'); focusExpr(); await commit(); }],
+    ['📊', tr('t.statistics-an-example-is.fe6a73', 'Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone',
+      '統計：例を試しても自分の表はそのまま。CSV や貼り付けは読み込む前に確かめます。最小値・最大値をそれぞれ使えます'), () => openStatsTool()]
+  ];
+  // whether the card last seen (qalc.news: "2.0", "1.22", or "" from before the cards) is older than version w ("2.1"), by its numbers
+  const newsOlder = (v, w) => {
+    const a = String(v || '').split('.').map(Number), b = w.split('.').map(Number);
+    for (let i = 0; i < 2; i++) { const x = a[i] || 0, y = b[i] || 0; if (x !== y) return x < y; }
+    return false;
+  };
   // ((2.1.0, D-030) the textbook input turned on from the card (as the Bits page from the card of 1.22)
   function tryTextbook() {
     if (!S.textbook) { S.textbook = true; settingsChanged(); }
@@ -25246,18 +25270,28 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function closeNews() { if (newsCard) { newsCard.remove(); newsCard = null; } }
   function showNews() {
     // not on an empty history (the first screen with its examples stays whole): shown when there is one
-    if (!usedBefore || !history.length || store.get('qalc.news', '') === NEWS_VERSION) return;
+    const seen = store.get('qalc.news', '');
+    if (!usedBefore || !history.length || seen === NEWS_VERSION) return;
     store.set('qalc.news', NEWS_VERSION); // once: also when it is not closed
     newsShown = true;
     const card = el('div', { class: 'news-card', role: 'region', 'aria-label': tr('t.what-is-new.d5afe7', 'What is new', '新しい機能') });
     card.append(el('div', { class: 'news-t' }, el('span', { text: tr('t.new-in-this-version.7c260d', 'New in this version', 'この版の新しい機能') }),
       el('button', { class: 'icon-btn news-x', type: 'button', 'aria-label': tr('t.close.bbfa77', 'Close', '閉じる'), text: '×', onclick: () => closeNews() })));
-    for (const [ico, text, run, btn] of NEWS()) {
-      card.append(el('div', { class: 'news-row' }, el('span', { class: 'ico', text: ico, 'aria-hidden': 'true' }), el('span', { class: 'news-x-t', text }),
-        el('button', { class: 'btn news-try', type: 'button', text: btn || tr('t.try-it.7ddd66', 'Try it', '試す'), 'aria-label': (btn || tr('t.try-it.7ddd66', 'Try it', '試す')) + ': ' + text, onclick: () => { closeNews(); run(); } })));
-    }
+    const rows = (list) => {
+      for (const [ico, text, run, btn] of list) {
+        card.append(el('div', { class: 'news-row' }, el('span', { class: 'ico', text: ico, 'aria-hidden': 'true' }), el('span', { class: 'news-x-t', text }),
+          el('button', { class: 'btn news-try', type: 'button', text: btn || tr('t.try-it.7ddd66', 'Try it', '試す'), 'aria-label': (btn || tr('t.try-it.7ddd66', 'Try it', '試す')) + ': ' + text, onclick: () => { closeNews(); run(); } })));
+      }
+    };
+    rows(NEWS());
     // (1.12.0, H) everything new, step by step: the section of the user manual
     card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('t.what-is-new-in-2-2-user.d21376', 'What is new in 2.2 (user manual) ›', '2.2 の新しい機能（説明書）›') }, () => openManual('new-2-2'))));
+    // ((2.2.0, D-061 ②) the card of 2.1 not seen: its rows and its link too, under a line of their own
+    if (newsOlder(seen, '2.1')) {
+      card.append(el('div', { class: 'news-sub', text: tr('t.also-new-in-2-1.a2113d', 'Also new in 2.1', '2.1 の新しい機能も') }));
+      rows(NEWS_21());
+      card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('t.what-is-new-in-2-1-user.2f3909', 'What is new in 2.1 (user manual) ›', '2.1 の新しい機能（説明書）›') }, () => openManual('new-2-1'))));
+    }
     newsCard = card;
     histEl.append(card);
     // its title and × in sight, also when the history is short (memory keys, a small screen)
@@ -28922,6 +28956,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const STAT_CURVE_SHORT = () => ({ linear: tr('t.line.ea9676', 'Line', '直線'), quad: tr('t.degree-2.884e1d', 'Degree 2', '2 次'), cubic: tr('t.degree-3.45dd80', 'Degree 3', '3 次'), quartic: tr('t.degree-4.ffb8e4', 'Degree 4', '4 次'), exp: tr('t.exponential.345334', 'Exponential', '指数'), power: tr('t.power.7548ab', 'Power', '累乗'), log: tr('t.log.8bf95e', 'Log', '対数') });
   const STAT_PRO_CURVES = ['cubic', 'quartic'];
   const fitLocked = () => PRO_GATES.stats_fit === 'pro' && !hasPro();
+  // the statistics tool opened with a table of values (the next steps, the selected lines of the history; until 2.2.0 in 0420, the card
+  // of what is new, where it was first used: moved here beside openStatsTool, as it was)
+  // ((2.1.0, feature/stats-input-guard) the table there before kept as the table of before ("↶ Previous table" in the statistics)
+  const statsWith = (o) => {
+    const s = store.get('qalc.stats', null) || {}, was = { cols: s.cols, rows: s.rows };
+    if (o.rows && statTableOk(was) && was.rows.some((r) => r.some((c) => c.trim()))) s.prev = was;
+    store.set('qalc.stats', Object.assign(s, o));
+    openStatsTool();
+  };
   function openStatsTool() {
     const p = panel('stats', tr('t.statistics.2086b2', 'Statistics', '統計'), (p) => {
       const saved = store.get('qalc.stats', null) || {};

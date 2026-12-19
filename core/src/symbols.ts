@@ -465,7 +465,12 @@ export function operandAt(s: string, i: number, close?: Int32Array): [number, nu
   return c === -1 ? null : [a, c + 1];
 }
 // the parts of a text outside quotes ("…" and '…' are the page's notes and names: never read as symbols)
-const outsideQuotes = (src: string): string[] => String(src || '').split(/("[^"]*"|'[^']*')/).filter((p, i) => i % 2 === 0);
+// the parts of src, quoted ("…", '…') or not, each with its place in src (the parts are read where they are: L1, the review of 12-20)
+type Part = { readonly s: string; readonly from: number; readonly quoted: boolean };
+function partsOf(src: string): Part[] {
+  let at = 0;
+  return String(src || '').split(/("[^"]*"|'[^']*')/).map((s, i) => { const from = at; at += s.length; return { s, from, quoted: i % 2 === 1 }; });
+}
 
 // edits of s, apart and in order (QCalc実装): each deletes `del` characters at `at` and puts `ins` there
 type Edit = { readonly at: number; readonly del: number; readonly ins: string };
@@ -563,21 +568,22 @@ function letters(s: string): string {
  *   ≦ ≧ → ≤ ≥ (Japanese textbooks); ¬(a comparison or logic), ¬true → !(…), !true: the engine reads ¬ as ~, a NOT of the bits, which
  *   stays for a number (¬5 = −6), and a letter after ¬ is the logic tool's (approved 12-19 22:1x); ₙCᵣ ₙPᵣ ₙHᵣ → comb, perm,
  *   comb(n + r - 1, r); 5 nCr 2 → comb(5, 2); log₂ x, log₂(x) → log(x, 2); Γ( → gamma(; ∜x → root(x, 4); ℯ ⅇ ⅈ → e e i; ‖v‖ → norm(v);
- *   a small Greek letter but π (not μ of a unit, not θ( δ( φ(, not in a run with other Greek letters) → \α, an unknown: the engine read
- *   α as the fine-structure constant, σ as Stefan–Boltzmann's, φ as the golden ratio … (D-058 ②; those constants by their names).
+ *   a small Greek letter but π (not μ of a unit, not in a run with other Greek letters) → \α, an unknown: the engine read α as the
+ *   fine-structure constant, σ as Stefan–Boltzmann's, φ as the golden ratio … (D-058 ②; those constants by their names); before brackets
+ *   a letter times the bracket, θ(x) too (D-061 ①: heaviside, dirac, totient by name), but ζ(s) → zeta, ψ(x) → digamma, β(a, b) → beta.
  * log without a base stays the natural logarithm, as the engine reads it (D-058 ①, as corrected): the page says so under the field.
  * defined: the names of the user's variables (definedVars of the page): their letters stay theirs.
  */
 export function readSymbols(src: string, defined?: Iterable<string>): string {
   if (!src || !NEEDS.test(src)) return src;
   const keep = kept(src, defined);
-  let at = 0;
-  return src.split(/("[^"]*"|'[^']*')/).map((part, i) => { const from = at; at += part.length; return i % 2 === 1 ? part : readPart(part, keep, from); }).join('');
+  return partsOf(src).map((p) => (p.quoted ? p.s : readPart(p.s, keep, p.from))).join('');
 }
 /** The first name of readSymbols (D-054 ③, QCalc実装): the same, without the user's variables. */
 export function toEngine(expr: string): string { return readSymbols(String(expr)); }
 // the small Greek letters to keep as typed: the user's variables (definedVars of the page: after β = 5, β is 5), and the letter defined at
-// the start (β = 5, θ := 30°: the engine makes it a variable; \β = 5 would be an equation). Gives a test of (letter, index in src).
+// the start (β = 5, θ := 30°: the engine makes it a variable; \β = 5 would be an equation). Gives a test of (a letter or a run of a name,
+// index in src): a run that is a name of the user's (αβ, θ1) stays whole.
 function kept(src: string, defined?: Iterable<string>): (c: string, i: number) => boolean {
   const names = new Set(defined || []);
   const def = /^\s*([α-ορ-ωϕϑϵϱ])\s*(?::=|=(?!=))/u.exec(src), defAt = def ? def[0].indexOf(def[1]) : -1;
@@ -600,29 +606,31 @@ function readPart(s0: string, keep: (c: string, i: number) => boolean, from: num
   s = letters(s);
   s = norms(s);
   // (the rules above never change the start "β =" of a definition: its place is the same in s)
+  s = apply(s, greekCalls(s, keep, from).filter((g) => g.fn).map((g) => ({ at: g.at, del: 1, ins: g.name })));
   return greekUnknowns(s, keep, from);
 }
 // Whether the small Greek letter at i is read as an unknown (D-058 ②, 12-19), its run of letters having no other Greek letter:
-//   - not after "\" or "'" (\α is one already), not θ δ φ before "(" (θ(x) the Heaviside function, δ(x) Dirac's delta, φ(n) Euler's
-//     totient: the engine's functions, the table in handoff; any other letter before "(" is a letter times the bracket, as a(2 + 3): σ(12)
-//     was stefan × 12), nor before a subscript digit (α₁: the engine has no reading of it yet: handoff);
+//   - not after "\" or "'" (\α is one already), nor before a subscript digit (α₁: the engine has no reading of it yet: handoff);
 //   - not μ before a Latin letter (μm, μs, μmol: the micro prefix of the units).
+// Before "(" a letter is a letter times the bracket, as a(2 + 3): σ(12) was stefan × 12; θ(x) δ(x) φ(n) too from D-061 ① (the owner,
+// 12-20 05:3x; they were the engine's heaviside, dirac and totient, now by those names), but for ζ ψ β, worked out as functions (greekCalls).
 // Otherwise each one, alone or next to letters (αβ = α·β, αx = α·x, as the engine splits αx itself).
 // The same way as the x key's letters (VAR_LETTERS: \θ) and the polar graphs (POLAR_VAR), which take \θ as θ.
-const LETTER_RUN = /[\p{L}\p{M}]+/gu, OTHER_GREEK = /(?![α-ορ-ωϕϑϵϱπ])\p{Script=Greek}/u;
+const NAME_RUN = /[\p{L}\p{M}\p{N}_]+/gu, OTHER_GREEK = /(?![α-ορ-ωϕϑϵϱπ])\p{Script=Greek}/u;
 function greekAt(s: string, i: number): boolean {
   const c = s[i], prev = s.charAt(i - 1), next = s.charAt(i + 1);
   if (prev === '\\' || prev === "'" || /[₀-₉]/.test(next)) return false;
-  if (c === 'μ' && /[A-Za-z]/.test(next)) return false;
-  return !(/[θδφ]/.test(c) && s.charAt(runEnd(RUN_SPACE, s, i + 1)) === '(');
+  return !(c === 'μ' && /[A-Za-z]/.test(next));
 }
-// each small Greek letter read as an unknown, in the runs of letters without other Greek letters (each run read once: linear)
+// each small Greek letter read as an unknown, in the runs of a name (letters, digits, "_") without other Greek letters (each run read once:
+// linear). A run with "_" is a name, as typed (H1, the review of 12-20: ε_0, μ_B, sin2θ_W, m_μ are the engine's constants, x_α the user's;
+// \ε_0 was an unknown named ε_0); so is a run that is the name of one of the user's variables (αβ = 2, then αβ is theirs)
 function greekLetters(s: string, keep: (c: string, i: number) => boolean, from: number): number[] {
   const out: number[] = [];
   if (!GREEK.test(s)) return out;
-  for (const m of s.matchAll(LETTER_RUN)) {
+  for (const m of s.matchAll(NAME_RUN)) {
     const run = m[0];
-    if (!GREEK.test(run) || OTHER_GREEK.test(run)) continue;
+    if (!GREEK.test(run) || OTHER_GREEK.test(run) || run.includes('_') || keep(run, from + m.index)) continue;
     let i = m.index;
     for (const c of run) {
       if (GREEK.test(c) && greekAt(s, i) && !keep(c, from + i)) out.push(i);
@@ -636,8 +644,56 @@ function greekUnknowns(s: string, keep: (c: string, i: number) => boolean, from:
   return apply(s, greekLetters(s, keep, from).map((i) => ({ at: i, del: 0, ins: '\\' })));
 }
 
+// D-061 ① (the owner, 12-20 05:3x): a small Greek letter alone before brackets is a letter times the bracket (θ(x) = θ × (x), as D-058),
+// but for the three the engine had no reading of (each an error until then): ζ(s), ζ(s, a) → zeta (Riemann's, Hurwitz's), ψ(x) → digamma,
+// β(a, b) → beta. With other arguments (ψ(1, 2): digamma would take [1, 2]; β(2)) they are letters. Γ(x) → gamma is readPart's.
+const GREEK_FN: { readonly [c: string]: { readonly name: string; readonly args: readonly number[] } } = Object.freeze({
+  'ζ': Object.freeze({ name: 'zeta', args: Object.freeze([1, 2]) }), 'ψ': Object.freeze({ name: 'digamma', args: Object.freeze([1]) }),
+  'β': Object.freeze({ name: 'beta', args: Object.freeze([2]) }),
+});
+// the letters that look like a function of the books before brackets, said with their bracket: θ(x) Heaviside's step, δ(x) Dirac's delta,
+// φ(n) Euler's totient (the engine's heaviside, dirac, totient), σ(n) τ(n) the divisor functions, μ(n) Möbius's, λ(x) (no function of
+// the engine for those); and ζ ψ β when their arguments are not those of GREEK_FN
+const GREEK_TIMES: { readonly [c: string]: string } = Object.freeze({ 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'σ': '', 'τ': '', 'μ': '', 'λ': '', 'ζ': '', 'ψ': '', 'β': '' });
+const GREEK_CALL = /[θδφστμλζψβ](?=[ \u00a0]*\()/gu;
+type GreekCall = { readonly at: number; readonly open: number; readonly close: number; readonly c: string; readonly fn: boolean; readonly name: string };
+// for each opening bracket of s, the "," and ";" at its own level (the arguments less one), in one pass
+function topCommas(s: string): Int32Array {
+  const out = new Int32Array(s.length), open: number[] = [];
+  for (const m of s.matchAll(/[([{)\]},;]/g)) {
+    const c = m[0];
+    if (c === ',' || c === ';') { if (open.length) out[open[open.length - 1]]++; } else if (OPEN.includes(c)) open.push(m.index); else open.pop();
+  }
+  return out;
+}
+// the small Greek letters of GREEK_TIMES alone (not in a run of letters, not after \ or ') before closed brackets, not the user's: fn when
+// the letter is worked out as a function of GREEK_FN (name: its name), else a letter times the bracket (name: the engine's function of
+// that look, or ''). The brackets and their arguments are counted once (linear, also for ζ(ζ(ζ(…))))
+function greekCalls(s: string, keep: (c: string, i: number) => boolean, from: number): GreekCall[] {
+  const out: GreekCall[] = [];
+  if (!/[θδφστμλζψβ]/u.test(s)) return out;
+  let close: Int32Array | null = null, commas: Int32Array | null = null;
+  for (const m of s.matchAll(GREEK_CALL)) {
+    const at = m.index, c = m[0];
+    if (/[\p{L}\p{M}\\'_]/u.test(s.charAt(at - 1)) || keep(c, from + at)) continue;
+    const open = runEnd(RUN_SPACE, s, at + 1), end = (close = close || closers(s))[open];
+    if (end === -1) continue;
+    const f = GREEK_FN[c], full = runEnd(RUN_SPACE, s, open + 1) < end;
+    const fn = !!f && full && f.args.includes((commas = commas || topCommas(s))[open] + 1);
+    out.push({ at, open, close: end, c, fn, name: fn ? f.name : GREEK_TIMES[c] });
+  }
+  return out;
+}
+// the letter and its bracket as said (a bracket longer than 24 characters as (…))
+const callPart = (s: string, g: GreekCall): string => s.slice(g.at, g.open + 1) + (g.close - g.open - 1 > 24 ? '…' : s.slice(g.open + 1, g.close)) + ')';
+
 /** One rule that read an expression differently from how it may look, for the line under the field (part: the text it is about). */
-export type Reading = { readonly kind: 'greek' | 'not-logic' | 'not-bits' | 'spaced-div' | 'lb-log'; readonly part: string };
+export type Reading = {
+  readonly kind: 'greek' | 'greek-fn' | 'greek-times' | 'not-logic' | 'not-bits' | 'spaced-div' | 'lb-log'; readonly part: string;
+  /** greek-fn: the function the letter was worked out as (zeta, digamma, beta); greek-times: the engine's function of that look by its
+   *  name (heaviside, dirac, totient), or '' (D-061 ①) */
+  readonly name?: string;
+};
 // a number, a division written tight (no space around ÷ or /), its number, then a space and brackets, π or √: 6÷2 (1+2) is
 // (6 ÷ 2)(1 + 2) = 9, from the left (the engine's adaptive reading). Without that space, or with spaces around ÷ (6 ÷ 2 (1 + 2)), the
 // engine reads 6 ÷ (2(1 + 2)) = 1 and warns itself (measured 12-19; D-058 ④). (?<!…): a run of digits is tried from its first digit.
@@ -649,11 +705,19 @@ const LB_LOG = /(?<![\p{L}\p{N}_])lb[ \t]*\(/gu;
  * (log without a base and 6 ÷ 2(1 + 2) are said by the engine's own messages; 0⁰ by hasZeroPow on the answer.) Linear, as readSymbols.
  */
 export function readings(src: string, defined?: Iterable<string>): readonly Reading[] {
-  const greek: string[] = [], nots: Reading[] = [], divs: Reading[] = [], lbs: Reading[] = [];
+  const greek: string[] = [], calls: Reading[] = [], said = new Set<string>(), nots: Reading[] = [], divs: Reading[] = [], lbs: Reading[] = [];
   const keep = kept(src, defined);
-  for (const s of outsideQuotes(src)) {
-    const from = src.indexOf(s);
-    for (const i of greekLetters(s, keep, from)) if (!greek.includes(s[i])) greek.push(s[i]);
+  for (const { s, from, quoted } of partsOf(src)) {
+    if (quoted) continue;
+    const at = new Set<number>();
+    // D-061 ①: a letter alone before brackets, said with its bracket (each letter once), not again in the list of unknowns
+    for (const g of greekCalls(s, keep, from)) {
+      at.add(g.at);
+      if (said.has(g.c)) continue;
+      said.add(g.c);
+      calls.push({ kind: g.fn ? 'greek-fn' : 'greek-times', part: callPart(s, g), name: g.name });
+    }
+    for (const i of greekLetters(s, keep, from)) if (!at.has(i) && !greek.includes(s[i])) greek.push(s[i]);
     let close: Int32Array | null = null;
     const cl = (): Int32Array => (close = close || closers(s));
     if (s.indexOf('¬') !== -1) for (const x of notsOf(s, cl())) nots.push({ kind: x.kind, part: s.slice(x.op, x.end) });
@@ -667,7 +731,7 @@ export function readings(src: string, defined?: Iterable<string>): readonly Read
     }
   }
   const out: Reading[] = greek.length ? [{ kind: 'greek', part: greek.join(', ') }] : [];
-  return out.concat(nots, divs, lbs);
+  return out.concat(calls, nots, divs, lbs);
 }
 
 /** Whether an answer of the engine has 0⁰ in it, left as it is: the page says why (D-058 ③, as corrected: 0⁰ has no set value). */
@@ -683,7 +747,7 @@ for (const s of SYMBOLS) if (s.why) for (const c of s.chars) if (Array.from(c).l
 /** The first symbol of the text that a calculation cannot use (D-054 ⑧, D-058 ④: ≈ ≒ ∀ ⊥ …), with the character, or null. Quoted text
  *  is not looked at. The page asks the tools of sets and logic first (they compute ∪, ⇒ …). */
 export function stopSymbol(src: string): { readonly sym: Sym; readonly char: string } | null {
-  for (const part of outsideQuotes(src)) for (const c of part) { const s = STOPS.get(c); if (s) return { sym: s, char: c }; }
+  for (const p of partsOf(src)) if (!p.quoted) for (const c of p.s) { const s = STOPS.get(c); if (s) return { sym: s, char: c }; }
   return null;
 }
 

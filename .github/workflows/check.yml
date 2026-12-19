@@ -1,8 +1,8 @@
 # The quick checks of QCalc on every push (D-045, D-046; refactor/pilot-price-split, 12-15). Only the checks that take seconds: the type
 # check, the core built again by tsc and compared with the committed app/assets/qalc-core.js (and its syntax level), the unit tests of
-# the core (with the property tests of 1 to 200,000 digits, R1), the net of the price and split tools, the same tools with numbers of 17 to 200,000 digits, the guard of the core build, the
-# mutation test of the core (about 2 minutes), and check6-strict. The full test, the engine, the 200,000 digits and the 800 problems
-# stay with the development chat.
+# the core (with the property tests of 1 to 200,000 digits, R1), the net of the price and split tools, the same tools with numbers of 17 to 200,000 digits, the guard of the core build,
+# and check6-strict. The mutation test of the core is the job "mutate", in parallel (D-061 ③, the owner 12-20 05:3x: the quick checks
+# kept quick). The full test, the engine, the 200,000 digits and the 800 problems stay with the development chat.
 # Safety (design-review-4 #9): read-only permissions, every action pinned to the full commit SHA (the tag in the comment, checked
 # with git ls-remote on 12-15), no secrets and no signing keys, the credentials of the checkout not kept. Turning on Actions and the
 # setting that blocks actions not pinned by SHA is done with the owner.
@@ -23,8 +23,8 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     # (2.2.0, D-054, 12-20: 10 → 15. The job took 5 min 42 s on c62a175c; the mutation test of symbols.ts (198 mutants) made it 7 min 51 s on
-    # the branch, and the same commit was cancelled at 10 min 14 s on integration/2.2.0 on a slower runner. 15 leaves room; a job of its own for
-    # the mutation test, in parallel, is the other way)
+    # the branch, and the same commit was cancelled at 10 min 14 s on integration/2.2.0 on a slower runner. 15 approved by the owner (D-061 ③),
+    # and the mutation test moved to the job "mutate" below, in parallel)
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -91,7 +91,22 @@ jobs:
         run: python3 -I manual/build.py --check
       - name: The core build refuses every import and export it does not know
         run: node tests/refactor/build-core-guard.mjs .
-      - name: The mutation test of the core (every mutant caught or listed as the same behaviour with why)
-        run: node tests/refactor/mutate-core.mjs
       - name: check6-strict (ChatGPT's sixth review, exit code)
         run: node tests/review6/check6-strict.cjs .
+
+  # (2.2.0, D-061 ③, the owner's decision of 12-20 05:3x) the mutation test of the core, a job of its own beside "check": the slowest step
+  # (symbols.ts: about 2 to 4 minutes) no longer holds up the quick checks. The same safety: pinned actions, read-only, no credentials kept.
+  mutate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+      - name: Install the development tools (package-lock.json, no install scripts)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: The mutation test of the core (every mutant caught or listed as the same behaviour with why)
+        run: node tests/refactor/mutate-core.mjs
