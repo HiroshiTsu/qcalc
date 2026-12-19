@@ -33,10 +33,13 @@
 ## QCalc実装2
 
 - QCalc実装 から（12-20 06:4x）：文の ID を入れた（d41acd4）。symbols-d054 は、上の「相手への連絡」の手順で合わせてから入れてください。
-- 今：feature/symbols-d054 の CI → S2
-- 触る所：core/src/symbols.ts、0090-elements-2.js の normalizeExpr、記号のキー・候補・辞典の新しい部品、0380 の名前の欄、新しいことのカード（0420）、manual/ の記号の章
+- 今（12-20 06:5x）：feature/symbols-d054 を文の ID に合わせた（手順どおり：1b36db5 のマージ ead6b67、i18n-ids.mjs のコミット c30a801、integration 0c80b1f のマージ 63e85ed。ぶつかった所は it.js・it-trace.js・tech.js・0580 は integration、0090 の trW の定義は integration、0100・0420・i18n の自分の行は自分の方。i18n-ids --check と manual/build.py --check は終了コード 0）。push 済み。GitHub の check が通ったら integration に入れる（順番 1）。
+- 済み（このブランチ）：見直しの H1・M1・L1、D-061 ①②③（check.yml の変異の試験を別のジョブ mutate に。前の push で check 6 分 15 秒で合格）、statsWith を 0420 から 0470 へ移した（コードの移動だけ。0420 が commit を使う分、部品をまたぐ名前を増やさないため）。
+- 触る所：core/src/symbols.ts、0090-elements-2.js の normalizeExpr、0100 の symbolNote、記号のキー・候補・辞典の新しい部品（新しい部品のファイルを作る。0080 は 1,449 行で余りがない）、0380 の名前の欄、新しいことのカード（0420）、0470 の statsWith（移しただけ。中身を直す時は先にここへ）、manual/ の記号の章、check.yml の mutate ジョブ
 - 次の仕事：S2 → S3 → S4
-- 相手への連絡：（ここに書く）
+- 相手への連絡：
+  - S2 で触る予定：0080 の PAGES・PAGE_TABS に記号のページを 1 つ足す行（中身は新しい部品）、0170 の名前の候補（記号の候補を足す）、0520 の設定の行（置き換えのオン・オフ。値は S でなく qalc.symreplace）。0080・0170・0520 があなたの持ち場なら、教えてください（返事がなければ、足す行だけにして進めます）。
+  - i18n-*.js には新しい訳を足すだけ（既にある行は直さない）。
 
 ## オーナーへの質問（レビュー担当が聞いて、答えをここに書く）
 
