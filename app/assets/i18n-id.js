@@ -1087,6 +1087,9 @@
     "Export without them": "Ekspor tanpa itu",
     "The data is too large for one file: {0} MB (16 MB at most). The largest part: {1}, {2} MB": "Data terlalu besar untuk satu file: {0} MB (paling banyak 16 MB). Bagian terbesar: {1}, {2} MB",
     "Not written: QCalc could not read back the file it would write": "Tidak diekspor: QCalc tidak dapat membaca kembali file yang akan ditulisnya",
+    // (2.2.0, fix/r2-safestore, SS-02) a history file that would not come back the same: asked before it is written
+    "Line #{0} would not come back the same from this file (its answer, its number or the value #n uses). Export anyway?": "Baris #{0} tidak akan kembali sama dari file ini (hasilnya, nomornya, atau nilai yang dipakai #n). Tetap ekspor?",
+    "Export anyway": "Tetap ekspor",
     "{0}: {1} characters ({2} at most)": "{0}: {1} karakter (paling banyak {2})",
     "{0}: {1} memos ({2} at most)": "{0}: {1} catatan (paling banyak {2})",
     "{0}: {1} variables and {2} functions ({3} of each at most)": "{0}: {1} variabel dan {2} fungsi (paling banyak {3} masing-masing)",

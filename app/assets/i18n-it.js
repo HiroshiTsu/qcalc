@@ -1092,6 +1092,9 @@
     "Export without them": "Esporta senza di essi",
     "The data is too large for one file: {0} MB (16 MB at most). The largest part: {1}, {2} MB": "I dati sono troppi per un file: {0} MB (al massimo 16 MB). La parte più grande: {1}, {2} MB",
     "Not written: QCalc could not read back the file it would write": "Non esportato: QCalc non è riuscito a rileggere il file che avrebbe scritto",
+    // (2.2.0, fix/r2-safestore, SS-02) a history file that would not come back the same: asked before it is written
+    "Line #{0} would not come back the same from this file (its answer, its number or the value #n uses). Export anyway?": "La riga #{0} non tornerebbe uguale da questo file (il risultato, il numero o il valore usato da #n). Esportare comunque?",
+    "Export anyway": "Esporta comunque",
     "{0}: {1} characters ({2} at most)": "{0}: {1} caratteri (al massimo {2})",
     "{0}: {1} memos ({2} at most)": "{0}: {1} note (al massimo {2})",
     "{0}: {1} variables and {2} functions ({3} of each at most)": "{0}: {1} variabili e {2} funzioni (al massimo {3} per tipo)",

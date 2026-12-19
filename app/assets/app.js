@@ -32997,7 +32997,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (its expression and its answer as shown), ★, the memo (without the spaces around it, as it is read back), its number, and the value
   // #n takes when it is not the answer shown (a value kept from a tool). Compared as texts: a line that would not come back the same
   // is found before the file is written (saveChecked)
-  const histCsvKey = (h) => JSON.stringify([!!h.tool, h.tool ? h.tool + '\u0001' + h.tin : h.expr, displayResult(h), !!h.star, String(h.note || '').trim(), h.n || h.old || 0, h.noans && typeof h.input === 'string' ? h.input : '']);
+  // ((fix/r2-safestore, SS-02) the answer shown without the separators of the groups of three (ungroupText, and a space between digits):
+  // "1 600円" is read back "1600円", 1,234,567.5 as 1234567.5, the same numbers; how an answer is grouped is not what it is)
+  const histCsvKey = (h) => JSON.stringify([!!h.tool, h.tool ? h.tool + '\u0001' + h.tin : h.expr, ungroupText(displayResult(h)).replace(/(\d)[\s\u202f\u2009\u00a0]+(?=\d)/g, '$1'), !!h.star, String(h.note || '').trim(), h.n || h.old || 0, h.noans && typeof h.input === 'string' ? h.input : '']);
   // (fix/r2-safestore: what else the reading found, by the lines read: the lines it could not read, whether the file has numbers, its form)
   const HIST_READ = new WeakMap();
   const HIST_CSV = CODECS.add({
@@ -33077,18 +33079,24 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // its number, the value #n takes). Until then a line that would not come back so (a number of 10 digits, which the file does not read
   // back: #n of it then pointed at nothing) was written and lost when the file was read
   function historyFileText() { return QalcCore.codec.saveChecked(HIST_CSV, history); }
-  function exportHistory() {
+  // ((fix/r2-safestore, SS-02) a line that would not come back the same is said before the file is written, with "Export anyway": the
+  // check does not stop "Export the history" for good (a line it cannot compare would otherwise keep every export from being written)
+  async function exportHistory() {
     if (!hasPro()) { proPrompt(tr('Exporting the history is a QCalc Pro feature', '履歴の書き出しは QCalc Pro の機能です'), 'export'); return; }
     if (!history.length) { emptyHistoryToast(); return; }
     const d = new Date(), z = (n) => String(n).padStart(2, '0');
     const name = 'QCalc-history-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.csv';
     const out = historyFileText();
-    if (!out.ok) {
-      try { console.warn('history file: not written, ' + out.why + ' at line ' + (out.at + 1) + ' (' + out.detail + ')'); } catch (e) { /* (none) */ }
-      messageSheet(tr('Not written: QCalc could not read back the file it would write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true);
-      return;
+    let csv;
+    if (out.ok) csv = out.text;
+    else {
+      try { console.warn('history file: ' + out.why + ' at line ' + (out.at + 1) + ' (' + out.detail + ')'); } catch (e) { /* (none) */ }
+      const rows = history.filter((h) => h && typeof h === 'object' && typeof h.expr === 'string'), at = rows[Math.max(0, out.at)];
+      const k = await sheet(trf('Line #{0} would not come back the same from this file (its answer, its number or the value #n uses). Export anyway?', 'このファイルを読み込むと、#{0} の行が同じに戻りません（答え、番号、または #n で使う値）。このまま書き出しますか？', at && at.n ? at.n : '?'),
+        [['anyway', tr('Export anyway', 'このまま書き出す'), 'accent']], true);
+      if (k !== 'anyway') return;
+      csv = historyCsv();
     }
-    const csv = out.text;
     // the app asks where to save the file (Android's file picker) and reports with a "saved" event
     if (window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, 'text/csv', csv); return; }
     const a = el('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: name });

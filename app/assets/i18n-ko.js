@@ -1092,6 +1092,9 @@
     "Export without them": "이것을 빼고 내보내기",
     "The data is too large for one file: {0} MB (16 MB at most). The largest part: {1}, {2} MB": "데이터가 너무 커서 파일 하나로 만들 수 없습니다: {0}MB(최대 16MB). 가장 큰 부분: {1}, {2}MB",
     "Not written: QCalc could not read back the file it would write": "내보내지 않았습니다: QCalc가 쓰려던 파일을 다시 읽을 수 없었습니다",
+    // (2.2.0, fix/r2-safestore, SS-02) a history file that would not come back the same: asked before it is written
+    "Line #{0} would not come back the same from this file (its answer, its number or the value #n uses). Export anyway?": "이 파일에서 #{0} 줄은 같게 돌아오지 않습니다(결과, 번호 또는 #n이 쓰는 값). 그래도 내보낼까요?",
+    "Export anyway": "그래도 내보내기",
     "{0}: {1} characters ({2} at most)": "{0}: {1}자(최대 {2}자)",
     "{0}: {1} memos ({2} at most)": "{0}: 메모 {1}개(최대 {2}개)",
     "{0}: {1} variables and {2} functions ({3} of each at most)": "{0}: 변수 {1}개, 함수 {2}개(각각 최대 {3}개)",
