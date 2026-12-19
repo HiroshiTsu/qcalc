@@ -19,7 +19,8 @@ const cases = [
   ['RG07', 'a private name # in tech.js', ['tech.js', '\n;class QQ { #x = 1; get x() { return this.#x; } }\n'], 1],
   ['RG08', 'a new English text in tr() with no translation', ['app.js', '\n;(function (tr) { return tr("A text no language has 20261219", "新しい文"); })(function (a) { return a; });\n'], 1],
   ['RG09', 'exprNum( more in app.js (an old reader of a Number)', ['app.js', '\n;(function (exprNum) { return exprNum("1"); })(String);\n'], 1],
-  ['RG10', 'one use more of the shared settings NF in app.js', ['app.js', '\n;(function () { return typeof NF; })();\n'], 1]
+  ['RG10', 'one use more of the shared settings NF in app.js', ['app.js', '\n;(function () { return typeof NF; })();\n'], 1],
+  ['RG11', 'a line pushed on the history outside histStore (R2)', ['app.js', '\n;(function (history) { history.push(1); })([]);\n'], 1]
 ];
 const dir = mkdtempSync(join(tmpdir(), 'ratchet-guard-'));
 const fails = [];
@@ -36,4 +37,4 @@ try {
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 console.log((cases.length - fails.length) + ' passed, ' + fails.length + ' failed');
-process.exit(fails.length || cases.length !== 10 ? 1 : 0);
+process.exit(fails.length || cases.length !== 11 ? 1 : 0);
