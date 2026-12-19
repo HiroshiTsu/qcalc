@@ -230,9 +230,10 @@
   }
   // a decimal of a few significant digits (roundDigits) shown as statNum shows a JavaScript number: "0.00001", "1.23 × 10^−7" below 10^−6
   function decSmall(p) {
-    const x = /^(-?)(\d*)\.?(\d*)(?:E([+-]?\d+))?$/.exec(p);
+    // (the point in a group of its own: \d*\.?\d* took a time growing with the square of a run of digits, tests/perf/regex-scan.cjs)
+    const x = /^(-?)(\d*)(?:\.(\d*))?(?:E([+-]?\d+))?$/.exec(p);
     if (!x) return p;
-    const all = x[2] + x[3], lead = all.match(/^0*/)[0].length, digits = all.slice(lead).replace(/0+$/, '');
+    const all = x[2] + (x[3] || ''), lead = all.match(/^0*/)[0].length, digits = all.slice(lead).replace(/0+$/, '');
     if (!digits) return '0';
     const e = x[2].length - lead - 1 + (x[4] ? Number(x[4]) : 0); // (the value is d.ddd × 10^e) // num-ok: count
     // (written in the engine's form, then grouped in the number format by groupedNum)

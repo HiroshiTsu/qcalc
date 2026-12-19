@@ -39,4 +39,5 @@
 | UI（お金の道具の試験 11 本：avgtarget、intfields、keptapprox、margin、moneytables、pnlfee、tablemonths、toolnumlines、unitcount、unitdiff、unithist） | 67/67 |
 
 - 画面（前と後）：ui-review/toolsdecimal-before-412-en.png（A = 12345678901234567、B = 120 の割合「10,288,065,751,028,810 %」）、ui-review/toolsdecimal-after-412-en.png（「10,288,065,751,028,805.833 %」）。タップ数は変わらない。ふつうの桁の入力では、画面は前と同じ（money-tools.cjs の 10,613 件のうち変わったのは 125 件で、すべて 13 桁・17 桁・1.5 の入力）。
+- GitHub の check で見つかったこと（integration に入る前）：decSmall の正規表現 `\d*\.?\d*` が、数字の長い並びで 2 乗の時間になっていた（tests/perf/regex-scan.cjs：16,000 桁で 515 ms、4,000 桁の 16.4 倍）。小数点を `(?:\.(\d*))?` の組に入れて直した（scan：square 0、slow 0）。roundDigits と同じ書き方。
 - 流していない試験：800 問・20 万桁・サニタイザー・全体試験（最後に 1 回）。エンジンには触れていない。
