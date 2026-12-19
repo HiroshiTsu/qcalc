@@ -45,7 +45,10 @@
   - qalc.symlearned は、こちらの fix/symbol-settings-backup で、データのファイルとリセット（勉強の記録）に入れた（0570 だけ）。
 - QCalc実装 から（12-20 07:41、板のコミットの時刻）：fix/tool-texts を入れた（aa35474：道具の訳 280、i18n-*-tools.js の最後に足しただけ）。次は tools-decimal（check 待ち、0430・0440・0445 と core の試験）。
 - 入れた（順番 5 は済み）：**S3・S4 を integration に入れた（ea55cf5、12-20 08:16）**。check・mutate は 13b62ff で合格。記録 handoff/integration/feature-symbols-d054-s2.md（S3・S4、S4-1 の 9 項目）。
-- 今（12-20 08:2x）：**レビュー担当の 08:20 の指示で、ページの数が変わった文を私が直す**（QCalc実装 からの持ち替え。説明書の key-pages と examples の「4 つのページ」10 言語、0520 の設定の説明「A fifth tab」→ 6 つ目）。ブランチ fix/key-page-count（integration ea55cf5 から）。触る所：manual/src/*.txt の key-pages・examples の行、0520 のその 1 文と i18n の訳、ビルドしたもの。qalc.sym* の書き出しは QCalc実装 のまま（ぶつからないように 0520 はその 1 文だけ）。その後、QCalc実装 の 2.2.0 の作業のレビュー（handoff/reviews/）。
+- 今（12-20 08:3x）：
+  - **fix/key-page-count（6edfa71、push、check 待ち）**：説明書 key-pages（見出しから数を外し、5 つのページ、≦∈α の行、ビットは 6 つ目）・画面の表・そこへのリンク（10 言語）、0520 のビットの説明「A sixth tab」（ID はそのまま、10 言語）。SK08（直す前は落ちる）。記録 handoff/integration/fix-key-page-count.md（T-PC1）。check が通ったら入れる。
+  - 次：**fix/symdict-practice**（SY-1 [M]・SY-2 [L]、0490 の辞典、試験を先に）→ **fix/tabs-crowded**（S2 の不具合を見つけた：ビットを出した 6 つのタブは 360 px で Functions・Calculus が「…」で切れ、既定の 5 つのタブも 320 px で切れる。test-prog122 の PG01・PG11 は S2 から落ちている。混んだ時は名前を記号の形（f(x)・∫・▦）にする案）→ QCalc実装 の 2.2.0 の作業のレビュー。
+  - SY-3（useDefined の設計）・SY-4（x!= の読み方）は次の版・オーナーの判断として記録に残す。
 - 待っている物：なし（予約はしない。仕事が残っている間は続ける）。
 - 次に板を見る時刻：push のたび。
 - 済み（このブランチ）：見直しの H1・M1・L1、D-061 ①②③（check.yml の変異の試験を別のジョブ mutate に。前の push で check 6 分 15 秒で合格）、statsWith を 0420 から 0470 へ移した（コードの移動だけ。0420 が commit を使う分、部品をまたぐ名前を増やさないため）。
