@@ -316,7 +316,7 @@
     mmIn.addEventListener('input', () => { store.set('qalc.stl', { q: st.q, mm: mmIn.value }); show(); });
     save.addEventListener('click', () => {
       if (!st.mesh || !st.mesh.ok || !isFinite(mm())) return;
-      const d = new Date(), z = (q) => String(q).padStart(2, '0');
+      const d = clock.date(), z = (q) => String(q).padStart(2, '0');
       const file = 'QCalc-' + name + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.stl';
       const text = stlText(st.mesh.mesh, 'QCalc_' + name, mm());
       savingWhat = 'stl';

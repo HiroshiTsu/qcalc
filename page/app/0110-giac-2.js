@@ -953,7 +953,7 @@
   // called for every change (formChanged): a new step, or the same step while one box is being typed in
   function formRemember() {
     const obj = formSnapshot(), snap = JSON.stringify(obj);
-    const typing = CF.typing, now = Date.now(), k = editTarget ? editTarget.dataset.k : '';
+    const typing = CF.typing, now = clock.now(), k = editTarget ? editTarget.dataset.k : '';
     CF.typing = false;
     if (CF.hi < 0 || CF.hist[CF.hi] !== snap) {
       if (typing && CF.hi > 0 && CF.hi === CF.hist.length - 1 && k === CF.histK && now - CF.histT < 1000 && now - CF.histT0 < 4000) CF.hist[CF.hi] = snap;

@@ -25,8 +25,16 @@
   // with a decimal point was 15 % once a decimal comma was set: 1015 yen became 1150)
   // ((refactor/pilot-price-split, 12-15) moved as it was to the core, core/src/numbers.ts: the number format of now passed to it ((QRF-04)
   // then legacy.ts: it gives a JavaScript number, for the tools not moved to the core yet; the price and the split read with readAmount)
-  function boxNum(t, nf, asText) {
-    return QalcCore.legacy.boxNum(t, nf || NF, asText);
+  // ((2.2.0, refactor/field-policy, D-056) a number typed in a box, read with what that box may hold (policy, one of
+  // QalcCore.numbers.POLICY: a sum of money, a rate, a count, shares, a fee, the statistics' data; everything when none is given) in the
+  // number format nf (that of now when none is given): QalcCore.numbers.readAmount, every digit kept, then a JavaScript number for the
+  // tools that work their answers out with them (NaN when the box is empty or not a number). It was boxNum (core/src/legacy.ts), which
+  // read everything in every box: "2 3" was 23, 10% a price of 10, 30% a count of 30 shares, 3.33割 was 33.300000000000004.
+  // The boxes of the 13 money tools say their policy (read:), so that a box written again in another number format reads the same
+  const FP = QalcCore.numbers.POLICY;
+  function boxAmount(t, policy, nf) {
+    const Q = QalcCore.numbers, r = Q.readAmount(t, nf || NF, policy || Q.POLICY.any); // (not FP: this may be read before FP is set)
+    return r.kind === 'num' ? Number(r.dec) : NaN;
   }
   // ((2.1.0, fix/margin-line, R5-01) exact decimals for the comparisons of the tools: a number of a box as the decimal it was typed as
   // (the fewest digits that give it back, String(x): 0.1 is 1/10, not 0.1000000000000000055…), and sums, products and comparisons of
@@ -82,11 +90,12 @@
   function boxReading(t, nf, area, policy) {
     if (policy) { const r = QalcCore.numbers.readAmount(t, nf, policy); return r.kind === 'num' ? r.dec : null; }
     if (area) { const r = buyLine(t, nf); return r ? r.p + ' ' + r.n : null; }
-    const v = boxNum(t, nf);
-    if (Number.isFinite(v)) return String(v);
+    // ((2.2.0, refactor/field-policy) a box without a policy: read as every box was (everything), every digit kept
+    const Q = QalcCore.numbers, v = Q.readAmount(t, nf, Q.POLICY.any);
+    if (v.kind === 'num') return v.dec;
     const m = /^\s*([+−–-]?[0-9０-９][0-9０-９.,．，\u202f\u00a0]*)(.*)$/s.exec(t);
-    const u = m ? boxNum(m[1], nf) : NaN;
-    return Number.isFinite(u) ? u + '|' + m[2].trim() : null;
+    const u = m ? Q.readAmount(m[1], nf, Q.POLICY.any) : null;
+    return u && u.kind === 'num' ? u.dec + '|' + m[2].trim() : null;
   }
   // a number of a line written plainly in a number format (no groups), or null for one in the form 1e21
   const plainNum = (v, nf) => (/e/i.test(String(v)) ? null : String(v).replace('.', nf.dec));
@@ -180,7 +189,6 @@
   const CODECS = QalcCore.codec.registry();
   // ((QRF-04) moneyStep, the step as a JavaScript number, dropped: nothing used it after the price tool worked on decimals)
   const moneyStepText = () => QalcCore.shop.moneyStepText(coreMoney());
-  const moneyScale = () => QalcCore.shop.moneyScale(coreMoney());
   // ((2.1.0, fix/tool-numbers, B-10 A03) the boxes of the tools built in this session: written again in another number format when it
   // is chosen (numFmtTools), as the expression being typed is
   const toolBoxes = new Map();
@@ -349,7 +357,7 @@
         const extra = moreRows.filter((x) => !x.hidden).map((x) => x._f).map((f) => {
           if (f.opts) return chosen[f.k] !== f.def ? [f.label, (f.opts.find((o) => o[0] === chosen[f.k]) || [, ''])[1]] : null;
           const t = inputs[f.k].value.trim(), d = decSign(String(defOf(f) == null ? '' : defOf(f))).trim();
-          return t !== d && !(d === '' && boxNum(t) === 0) ? [f.label, t] : null;
+          return t !== d && !(d === '' && boxAmount(t, f.read) === 0) ? [f.label, t] : null;
         }).filter(Boolean);
         extraEl.textContent = extra.length ? tr('From “More”: ', '「詳しく」の値：') + extra.map((x) => trf('{0}: {1}', '{0}：{1}', x[0], x[1])).join(' · ') : '';
         extraEl.hidden = !extra.length || !!(more && more.open);
@@ -392,7 +400,10 @@
           // nothing when tapped, unlike the others: it offers to copy its value)
           // ((2.1.0, feature/rounded-values, B-10 I-04) a value shown rounded: its sheet says the value before rounding, and copies either
           // (not a row with a text of its own to copy, J5-01: a sentence of amounts, rounded as its purpose)
-          const full = row.copy == null ? shownBefore(row.value, seen) : null;
+          // ((2.2.0, fix/result-rounding, QRF-27) a row with its exact value (the price, the split: row.exact) says its own value before
+          // rounding; until then it was looked up by the text shown, and two rows shown the same (3,000円 of 3,400 and of 3,300) said none
+          const own = row.copy == null && row.exact && typeof row.exact.value === 'string' ? shownBeforeValue(row.value, row.exact.value) : undefined;
+          const full = row.copy != null ? null : own !== undefined ? own : shownBefore(row.value, seen);
           const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (!gen.current(my)) return; if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value, undefined, undefined, undefined, undefined, row.exact, { full }); else valueSheet(row.name, row.value, row.copy, { full }); });
           node.append(el('span', { class: 'geo-name' }, row.name, row.small ? el('small', { text: row.small }) : ''), el('span', { class: 'geo-val', text: row.value }));
           outs.append(node);
@@ -446,7 +457,7 @@
     const full = t.raw && digits().csv === 'full';
     // ((2.1.0, B-10 R6-02) t.asIs: the cells are written as they are (the statistics: each from its value, statCsvRows)
     const csv = '﻿' + [t.head.map(cell).join(sep)].concat(t.rows.map((r, j) => r.map((c, i) => (t.asIs ? cell(c) : full ? cell(csvNum(t.raw[j][i])) : i === 0 ? cell(c) : cell(plain(c)))).join(sep))).join('\r\n') + '\r\n';
-    const d = new Date(), z = (n) => String(n).padStart(2, '0');
+    const d = clock.date(), z = (n) => String(n).padStart(2, '0');
     const name = 'QCalc-' + t.name + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.csv';
     savingWhat = 'table';
     if (window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, 'text/csv', csv); return; }
@@ -562,12 +573,12 @@
       chips: [[tr('30 of 120', '120 のうち 30'), { mode: 'of', a: '30', b: '120' }], [tr('From 80 to 100', '80 から 100 へ'), { mode: 'change', a: '80', b: '100' }]],
       fields: [
         { k: 'mode', label: tr('Find', '求めるもの'), opts: [['of', tr('A is what % of B', 'A は B の何 %')], ['change', tr('Change from A to B', 'A から B への増減率')]], def: 'of' },
-        { k: 'a', label: 'A', def: '', ph: tr('e.g. 30', '例：30') },
-        { k: 'b', label: 'B', def: '', ph: tr('e.g. 120', '例：120') }
+        { k: 'a', read: FP.money, label: 'A', def: '', ph: tr('e.g. 30', '例：30') },
+        { k: 'b', read: FP.money, label: 'B', def: '', ph: tr('e.g. 120', '例：120') }
       ],
       hint: tr('"Change" is (B − A) / A: + for an increase, − for a decrease.', '増減率は (B − A) ÷ A です（増えたら ＋、減ったら −）。'),
       run: async (v) => {
-        const a = boxNum(v.a), b = boxNum(v.b);
+        const a = boxAmount(v.a, FP.money), b = boxAmount(v.b, FP.money);
         if (!v.a || !v.b) return { msg: tr('Enter A and B', 'A と B を入れてください') };
         if (!isFinite(a)) return { msg: tr('A must be a number', 'A は数にしてください'), bad: 'a' };
         if (!isFinite(b)) return { msg: tr('B must be a number', 'B は数にしてください'), bad: 'b' };
@@ -591,16 +602,16 @@
       chips: [[tr('298 for 500 g / 498 for 1 kg', '298 円で 500 g と 498 円で 1 kg'), { p1: '298', q1: '500 g', p2: '498', q2: '1 kg' }],
         [tr('158 for 1 L / 98 for 500 mL', '158 円で 1 L と 98 円で 500 mL'), { p1: '158', q1: '1 L', p2: '98', q2: '500 mL' }]],
       fields: [
-        { k: 'p1', label: tr('Price A', 'A の値段'), def: '', ph: tr('e.g. 298', '例：298') },
+        { k: 'p1', read: FP.money, label: tr('Price A', 'A の値段'), def: '', ph: tr('e.g. 298', '例：298') },
         { k: 'q1', label: tr('Amount A', 'A の量'), def: '', ph: tr('e.g. 500 g', '例：500 g、6 個') },
-        { k: 'p2', label: tr('Price B', 'B の値段'), def: '', ph: tr('e.g. 498', '例：498') },
+        { k: 'p2', read: FP.money, label: tr('Price B', 'B の値段'), def: '', ph: tr('e.g. 498', '例：498') },
         { k: 'q2', label: tr('Amount B', 'B の量'), def: '', ph: tr('e.g. 1 kg', '例：1 kg') }
       ],
       hint: tr('Amounts with units (g, kg, mL, L, oz, lb) are compared in the same unit; a number alone is a count of pieces.', '量は単位付き（g、kg、mL、L など）なら同じ単位にそろえて比べます。数だけなら個数として比べます。'),
       caution: tr('The price per unit is rounded for showing; the comparison uses the exact values.', '前提：単価は表示のため丸めています（比べるときは丸める前の値）。'),
       run: async (v) => {
         if (!v.p1 || !v.q1 || !v.p2 || !v.q2) return { msg: tr('Enter the price and the amount of A and B', 'A と B の値段と量を入れてください') };
-        const p1 = boxNum(v.p1), p2 = boxNum(v.p2);
+        const p1 = boxAmount(v.p1, FP.money), p2 = boxAmount(v.p2, FP.money);
         if (!(p1 >= 0)) return { msg: tr('The price must be a number', '値段は数にしてください'), bad: 'p1' };
         if (!(p2 >= 0)) return { msg: tr('The price must be a number', '値段は数にしてください'), bad: 'p2' };
         // the amounts: a unit of mass or volume (per 100 g / 100 mL), or pieces
@@ -611,7 +622,7 @@
           const s = String(q).trim(), m = UP_PIECES.exec(s), num = (m ? m[1] : s).trim();
           if (num && !/[^\d.,\s\u00a0\u202f]/.test(num)) {
             if (/[\s\u00a0\u202f]/.test(num) && !/^\d{1,3}(?:[\s\u00a0\u202f]\d{3})+(?:[.,]\d+)?$/.test(num)) return null;
-            const n = boxNum(num);
+            const n = boxAmount(num, FP.count);
             return n > 0 ? { n, kind: 'pc' } : null;
           }
           if (UP_PIECE.test(s)) return null; // (a word of pieces with more than one number, or with letters: not a count)
@@ -711,15 +722,15 @@
       chips: [[tr('30,000,000 at 1 % for 35 years', '3000 万円・年 1%・35 年'), { amount: '30000000', rate: '1', years: '35', method: 'equal' }],
         [tr('2,000,000 at 3 % for 5 years', '200 万円・年 3%・5 年'), { amount: '2000000', rate: '3', years: '5', method: 'equal' }]],
       fields: [
-        { k: 'amount', label: tr('Amount borrowed', '借りる額'), def: '', ph: tr('e.g. 30000000', '例：30000000') },
-        { k: 'rate', label: tr('Interest a year (%)', '年利（%）'), def: '', ph: tr('e.g. 1', '例：1') },
-        { k: 'years', label: tr('Years', '年数'), def: '', ph: tr('e.g. 35', '例：35') },
+        { k: 'amount', read: FP.money, label: tr('Amount borrowed', '借りる額'), def: '', ph: tr('e.g. 30000000', '例：30000000') },
+        { k: 'rate', read: FP.rate, label: tr('Interest a year (%)', '年利（%）'), def: '', ph: tr('e.g. 1', '例：1') },
+        { k: 'years', read: FP.count, label: tr('Years', '年数'), def: '', ph: tr('e.g. 35', '例：35') },
         { k: 'method', label: tr('Payments', '返し方'), opts: [['equal', tr('Equal payments', '元利均等（毎月同じ額）')], ['principal', tr('Equal principal', '元金均等（元金が同じ額）')]], def: 'equal' }
       ],
       hint: tr('Monthly payments with the interest of a year divided by 12. Equal principal: the first payment is the largest.', '毎月返す場合です（年利の 12 分の 1 を月の利息とします）。元金均等は最初の月がいちばん多くなります。'),
       caution: tr('Rounded to whole units at the end; a bank may round each payment and adjust the last one.', '前提：端数は最後に丸めています。金融機関の額とは、毎月の端数の扱いで少し違うことがあります。'),
       run: async (v) => {
-        const P0 = boxNum(v.amount), y = boxNum(v.years), R = v.rate === '' ? NaN : boxNum(v.rate);
+        const P0 = boxAmount(v.amount, FP.money), y = boxAmount(v.years, FP.count), R = v.rate === '' ? NaN : boxAmount(v.rate, FP.rate);
         if (!v.amount || !v.years || v.rate === '') return { msg: tr('Enter the amount, the interest and the years', '借りる額、年利、年数を入れてください') };
         if (!(P0 > 0)) return { msg: tr('The amount must be a number above 0', '借りる額は 0 より大きい数にしてください'), bad: 'amount' };
         if (!(R >= 0 && R < 100)) return { msg: tr('The interest must be from 0 to 100 %', '年利は 0〜100 % にしてください'), bad: 'rate' };
@@ -775,15 +786,15 @@
     return simpleTool('savings', tr('Savings and compound interest', '積立と複利'), {
       chips: [[tr('30,000 a month, 3 %, 20 years', '月 3 万円・年 3%・20 年'), { monthly: '30000', rate: '3', years: '20', start: '' }], [tr('1,000,000 at 5 % for 10 years', '100 万円を年 5%・10 年'), { monthly: '0', rate: '5', years: '10', start: '1000000' }]],
       fields: [
-        { k: 'monthly', label: tr('Each month', '毎月の積立額'), def: '', ph: tr('e.g. 30000', '例：30000') },
-        { k: 'rate', label: tr('Interest a year (%)', '年利（%）'), def: '', ph: tr('e.g. 3', '例：3') },
-        { k: 'years', label: tr('Years', '年数'), def: '', ph: tr('e.g. 20', '例：20') },
-        { k: 'start', label: tr('At the start', '最初にある額'), def: '', ph: '0', more: true }
+        { k: 'monthly', read: FP.money, label: tr('Each month', '毎月の積立額'), def: '', ph: tr('e.g. 30000', '例：30000') },
+        { k: 'rate', read: FP.rate, label: tr('Interest a year (%)', '年利（%）'), def: '', ph: tr('e.g. 3', '例：3') },
+        { k: 'years', read: FP.count, label: tr('Years', '年数'), def: '', ph: tr('e.g. 20', '例：20') },
+        { k: 'start', read: FP.money, label: tr('At the start', '最初にある額'), def: '', ph: '0', more: true }
       ],
       hint: tr('Interest added every month (the interest of a year divided by 12); a saving at the end of each month.', '利息は毎月（年利の 12 分の 1）付き、積立は毎月の終わりに入れるとします。'),
       caution: tr('Before tax on the interest; the interest rate is taken as fixed.', '前提：利息の税は引いていません。利率は変わらないとします。'),
       run: async (v) => {
-        const m = v.monthly === '' ? 0 : boxNum(v.monthly), R = v.rate === '' ? NaN : boxNum(v.rate), y = boxNum(v.years), s0 = v.start === '' ? 0 : boxNum(v.start);
+        const m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), R = v.rate === '' ? NaN : boxAmount(v.rate, FP.rate), y = boxAmount(v.years, FP.count), s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money);
         if (v.rate === '' || !v.years || (v.monthly === '' && v.start === '')) return { msg: tr('Enter the saving, the interest and the years', '積立額、年利、年数を入れてください') };
         if (!(m >= 0)) return { msg: tr('The saving must be a number', '積立額は数にしてください'), bad: 'monthly' };
         if (!(R >= 0 && R < 100)) return { msg: tr('The interest must be from 0 to 100 %', '年利は 0〜100 % にしてください'), bad: 'rate' };
@@ -826,9 +837,9 @@
   function feeOf(t) {
     const s = String(t || '').trim();
     if (!s) return { amt: 0, rate: 0 };
-    const v = boxNum(s);
+    const v = boxAmount(s, FP.fee);
     if (!(v >= 0)) return null;
-    // ((2.1.0, fix/pnl-fee, R5-08) 割 is a share of the trade too (boxNum reads 1割 as 10): it was the amount 10
+    // ((2.1.0, fix/pnl-fee, R5-08) 割 is a share of the trade too (read 1割 as 10): it was the amount 10
     return /[%％]$|割(?:引き?)?$/.test(s) ? { amt: 0, rate: v / 100 } : { amt: v, rate: 0 };
   }
   // ((2.1.0, fix/int-fields, B-10 R5-07) a count (shares, a trading unit): a whole number from 1, exactly as typed. Within 1e-9 of a
@@ -855,19 +866,19 @@
       chips: [[tr('1000 → 1200, 100 shares', '1000 円で買い 1200 円で売る・100 株'), { buy: '1000', sell: '1200', n: '100', feeBuy: '', feeSell: '', account: 'taxed' }],
         [tr('Fees 0.1 %, tax-free', '手数料 0.1%・NISA'), { buy: '2500', sell: '2350', n: '200', feeBuy: '0.1%', feeSell: '0.1%', account: 'nisa' }]],
       fields: [
-        { k: 'buy', label: tr('Bought at (a share)', '買値（1 株）'), def: '', ph: tr('e.g. 1000', '例：1000') },
-        { k: 'sell', label: tr('Sold at (a share)', '売値（1 株）'), def: '', ph: tr('e.g. 1200', '例：1200') },
-        { k: 'n', label: tr('Shares', '株数'), def: '', ph: tr('e.g. 100', '例：100') },
-        { k: 'feeBuy', label: tr('Fee when buying', '買うときの手数料'), def: '', ph: tr('0, 500 or 0.1%', '0、500、0.1%') },
-        { k: 'feeSell', label: tr('Fee when selling', '売るときの手数料'), def: '', ph: tr('0, 500 or 0.1%', '0、500、0.1%') },
+        { k: 'buy', read: FP.money, label: tr('Bought at (a share)', '買値（1 株）'), def: '', ph: tr('e.g. 1000', '例：1000') },
+        { k: 'sell', read: FP.money, label: tr('Sold at (a share)', '売値（1 株）'), def: '', ph: tr('e.g. 1200', '例：1200') },
+        { k: 'n', read: FP.shares, label: tr('Shares', '株数'), def: '', ph: tr('e.g. 100', '例：100') },
+        { k: 'feeBuy', read: FP.fee, label: tr('Fee when buying', '買うときの手数料'), def: '', ph: tr('0, 500 or 0.1%', '0、500、0.1%') },
+        { k: 'feeSell', read: FP.fee, label: tr('Fee when selling', '売るときの手数料'), def: '', ph: tr('0, 500 or 0.1%', '0、500、0.1%') },
         { k: 'account', label: tr('Tax', '税'), opts: [['taxed', tr('Taxed', '課税')], ['nisa', tr('Tax-free account', '非課税（NISA）')]], def: 'taxed' },
-        { k: 'tax', label: tr('Tax rate (%)', '税率（%）'), def: '20.315', ph: '20.315', when: (v) => v.account === 'taxed' }
+        { k: 'tax', read: FP.rate, label: tr('Tax rate (%)', '税率（%）'), def: '20.315', ph: '20.315', when: (v) => v.account === 'taxed' }
       ],
       hint: tr('Profit = (sold − bought) × shares − the fees. A fee can be an amount or a % of the trade. The tax is taken from a profit only, rounded down (at 20.315 %, the income taxes of 15.315 % and the resident tax of 5 % each rounded down, as a broker withholds them); "Break-even" is the price at which selling leaves no loss after the fees.', '損益 ＝（売値 − 買値）× 株数 − 手数料。手数料は額でも、売買代金の % でも入れられます。税は利益にだけかかり、1 円未満は切り捨てです（20.315 % のときは、証券会社の源泉徴収と同じく、所得税と復興特別所得税の 15.315 % と住民税の 5 % を別々に切り捨てて足します）。「損益ゼロの売値」は、手数料を引いても損が出ない売値です。'),
       caution: tr('The tax is worked out on this trade alone (20.315 %: Japan\'s rate for listed stocks, its parts of 15.315 % and 5 % rounded down one by one); losses offset in the year are not taken into account.', '前提：税はこの取引だけで計算します（20.315 % は上場株式の税率で、15.315 % と 5 % を別々に切り捨て）。年間の損益通算は考えません。'),
       run: async (v) => {
         if (!v.buy || !v.sell || !v.n) return { msg: tr('Enter the prices and the shares', '買値・売値・株数を入れてください') };
-        const b = boxNum(v.buy), s = boxNum(v.sell), n = boxNum(v.n), fb = feeOf(v.feeBuy), fs = feeOf(v.feeSell), rate = v.account === 'taxed' ? (v.tax === '' ? NaN : boxNum(v.tax)) : 0;
+        const b = boxAmount(v.buy, FP.money), s = boxAmount(v.sell, FP.money), n = boxAmount(v.n, FP.shares), fb = feeOf(v.feeBuy), fs = feeOf(v.feeSell), rate = v.account === 'taxed' ? (v.tax === '' ? NaN : boxAmount(v.tax, FP.rate)) : 0;
         if (!(b > 0)) return { msg: tr('The price bought at must be a number above 0', '買値は 0 より大きい数にしてください'), bad: 'buy' };
         if (!(s >= 0)) return { msg: tr('The price sold at must be a number', '売値は数にしてください'), bad: 'sell' };
         if (countRatio(v.n)) return countMsg(tr('Shares', '株数'), '100', 'n');
@@ -908,7 +919,7 @@
     const s = String(line).replace(/[円株$€£¥]|shares?|Aktien|acciones|actions|주|股/gi, ' ').trim();
     let parts = s.split(/\s*[×xX*@]\s*|\s+|\t/).filter(Boolean);
     if (parts.length === 1 && nf.dec !== ',' && /,/.test(s)) parts = s.split(/\s*,\s*/);
-    const p = parts.length === 2 ? boxNum(parts[0], nf) : NaN, n = parts.length === 2 ? boxNum(parts[1], nf) : NaN;
+    const p = parts.length === 2 ? boxAmount(parts[0], FP.money, nf) : NaN, n = parts.length === 2 ? boxAmount(parts[1], FP.shares, nf) : NaN;
     // ((2.1.0, fix/int-fields, R5-07, J5-05) the shares a whole number exactly as typed, in the format the line is read in; no % or 割)
     return p > 0 && parts.length === 2 && !countRatio(parts[1]) && shareCount(n, parts[1], nf) ? { p, n } : null;
   }
@@ -930,21 +941,21 @@
       fields: [
         { k: 'mode', label: tr('Find', '求めるもの'), opts: [['avg', tr('The average of the buys', '買いの平均')], ['target', tr('How to reach an average', '目標の平均にするには')]], def: 'avg' },
         { k: 'buys', area: true, label: tr('Buys: price and shares, one to a line', '買い：株価と株数（1 行に 1 回）'), def: '', ph: tr('1000 100\n900 200', '1000 100\n900 200'), when: (v) => v.mode === 'avg' },
-        { k: 'fees', label: tr('Fees in all', '手数料の合計'), def: '', ph: '0', more: true, when: (v) => v.mode === 'avg' },
-        { k: 'n0', label: tr('Shares held', '持っている株数'), def: '', ph: tr('e.g. 100', '例：100'), when: (v) => v.mode === 'target' },
-        { k: 'a0', label: tr('Their average cost', '今の平均取得単価'), def: '', ph: tr('e.g. 1200', '例：1200'), when: (v) => v.mode === 'target' },
-        { k: 'goal', label: tr('Target average', '目標の平均'), def: '', ph: tr('e.g. 1000', '例：1000'), when: (v) => v.mode === 'target' },
+        { k: 'fees', read: FP.money, label: tr('Fees in all', '手数料の合計'), def: '', ph: '0', more: true, when: (v) => v.mode === 'avg' },
+        { k: 'n0', read: FP.shares, label: tr('Shares held', '持っている株数'), def: '', ph: tr('e.g. 100', '例：100'), when: (v) => v.mode === 'target' },
+        { k: 'a0', read: FP.money, label: tr('Their average cost', '今の平均取得単価'), def: '', ph: tr('e.g. 1200', '例：1200'), when: (v) => v.mode === 'target' },
+        { k: 'goal', read: FP.money, label: tr('Target average', '目標の平均'), def: '', ph: tr('e.g. 1000', '例：1000'), when: (v) => v.mode === 'target' },
         { k: 'find', label: tr('Given', '決めるもの'), opts: [['n', tr('Price → shares', '買値 → 株数')], ['p', tr('Shares → price', '株数 → 買値')]], def: 'n', when: (v) => v.mode === 'target' },
-        { k: 'p', label: tr('Buy at (a share)', '買値（1 株）'), def: '', ph: tr('e.g. 900', '例：900'), when: (v) => v.mode === 'target' && v.find === 'n' },
-        { k: 'x', label: tr('Shares to buy', '買う株数'), def: '', ph: tr('e.g. 200', '例：200'), when: (v) => v.mode === 'target' && v.find === 'p' },
-        { k: 'lot', label: tr('Trading unit (shares)', '単元（株）'), def: '100', ph: '100', chips: () => ['1', '100'], when: (v) => v.mode === 'target' && v.find === 'n' }
+        { k: 'p', read: FP.money, label: tr('Buy at (a share)', '買値（1 株）'), def: '', ph: tr('e.g. 900', '例：900'), when: (v) => v.mode === 'target' && v.find === 'n' },
+        { k: 'x', read: FP.shares, label: tr('Shares to buy', '買う株数'), def: '', ph: tr('e.g. 200', '例：200'), when: (v) => v.mode === 'target' && v.find === 'p' },
+        { k: 'lot', read: FP.shares, label: tr('Trading unit (shares)', '単元（株）'), def: '100', ph: '100', chips: () => ['1', '100'], when: (v) => v.mode === 'target' && v.find === 'n' }
       ],
       hint: tr('Average = (price × shares + …) / all the shares. To reach a target T from N shares at A, buying at P: N × (A − T) / (T − P) shares, rounded up to the trading unit.', '平均 ＝（株価 × 株数 ＋ …）÷ 株数の合計。N 株・平均 A から目標 T にするには、買値 P で N ×（A − T）÷（T − P）株（単元で切り上げ）。'),
       caution: tr('The average here is what was paid a share (with the fees typed); a broker\'s average for tax may be worked out another way.', '前提：ここでの平均は 1 株あたりに払った額（入れた手数料を含む）です。税のための取得価額の計算は、証券会社で違うことがあります。'),
       run: async (v) => {
         if (v.mode === 'avg') {
           if (!v.buys.trim()) return { msg: tr('Enter the buys: a price and the shares on each line', '買いを、1 行に株価と株数で入れてください') };
-          const L = buyLines(v.buys), fees = v.fees === '' ? 0 : boxNum(v.fees);
+          const L = buyLines(v.buys), fees = v.fees === '' ? 0 : boxAmount(v.fees, FP.money);
           if (L.bad) return { msg: trf('Line {0}: write a price and the shares, such as 1000 100', '{0} 行目：1000 100 のように、株価と株数を書いてください', L.bad), bad: 'buys' };
           if (!(fees >= 0)) return { msg: tr('The fees must be a number', '手数料は数にしてください'), bad: 'fees' };
           let sum = 0, cnt = 0;
@@ -958,7 +969,7 @@
             { name: tr('Paid in all', '取得額の合計'), small: fees ? tr('with the fees', '手数料を含む') : '', value: money('avgcost', sum + fees), expr: `${L.buys.map((q) => exprNum(q.p) + ' × ' + exprNum(q.n)).join(' + ')}${fees ? ' + ' + exprNum(fees) : ''}` }] };
         }
         if (!v.n0 || !v.a0 || !v.goal) return { msg: tr('Enter the shares held, their average and the target', '持っている株数、今の平均、目標の平均を入れてください') };
-        const N = boxNum(v.n0), A = boxNum(v.a0), Tg = boxNum(v.goal);
+        const N = boxAmount(v.n0, FP.shares), A = boxAmount(v.a0, FP.money), Tg = boxAmount(v.goal, FP.money);
         if (countRatio(v.n0)) return countMsg(tr('Shares held', '持っている株数'), '100', 'n0');
         if (!shareCount(N, v.n0)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n0' };
         if (!(A > 0)) return { msg: tr('The average must be a number above 0', '平均は 0 より大きい数にしてください'), bad: 'a0' };
@@ -966,7 +977,7 @@
         const down = Tg < A;
         if (v.find === 'n') {
           if (!v.p) return { msg: tr('Enter the price to buy at', '買値を入れてください') };
-          const P = boxNum(v.p), lot = v.lot === '' ? 1 : boxNum(v.lot);
+          const P = boxAmount(v.p, FP.money), lot = v.lot === '' ? 1 : boxAmount(v.lot, FP.shares);
           if (!(P > 0)) return { msg: tr('The price must be a number above 0', '買値は 0 より大きい数にしてください'), bad: 'p' };
           if (countRatio(v.lot)) return countMsg(tr('Trading unit (shares)', '単元（株）'), '100', 'lot');
           if (!shareCount(lot, v.lot === '' ? undefined : v.lot)) return { msg: tr('The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
@@ -983,7 +994,7 @@
             { name: tr('Shares after it', '買ったあとの株数'), value: shares(N + xr), expr: '' }] };
         }
         if (!v.x) return { msg: tr('Enter the shares to buy', '買う株数を入れてください') };
-        const X = boxNum(v.x);
+        const X = boxAmount(v.x, FP.shares);
         if (countRatio(v.x)) return countMsg(tr('Shares to buy', '買う株数'), '100', 'x');
         if (!shareCount(X, v.x)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'x' };
         const P = Tg - N * (A - Tg) / X;
@@ -1018,24 +1029,24 @@
       chips: [[tr('1,000,000 cash, bought 3,000 shares at 1000', '保証金 100 万円・1000 円で 3000 株買建'), { cash: '1000000', coll: '', side: 'long', entry: '1000', n: '3000', now: '900', cost: '', th: '20' }],
         [tr('Sold short 1000 at 2500', '2500 円で 1000 株売建'), { cash: '800000', coll: '', side: 'short', entry: '2500', n: '1000', now: '2700', cost: '5000', th: '20' }]],
       fields: [
-        { k: 'cash', label: tr('Cash as margin', '保証金（現金）'), def: '', ph: tr('e.g. 1000000', '例：1000000') },
-        { k: 'coll', label: tr('Stocks as margin (after the haircut)', '代用有価証券（掛目をかけた額）'), def: '', ph: '0' },
+        { k: 'cash', read: FP.money, label: tr('Cash as margin', '保証金（現金）'), def: '', ph: tr('e.g. 1000000', '例：1000000') },
+        { k: 'coll', read: FP.money, label: tr('Stocks as margin (after the haircut)', '代用有価証券（掛目をかけた額）'), def: '', ph: '0' },
         { k: 'side', label: tr('Position', '建玉'), opts: [['long', tr('Bought', '買建')], ['short', tr('Sold short', '売建')]], def: 'long' },
-        { k: 'entry', label: tr('Price at entry', '建値（1 株）'), def: '', ph: tr('e.g. 1000', '例：1000') },
-        { k: 'n', label: tr('Shares', '株数'), def: '', ph: tr('e.g. 3000', '例：3000') },
-        { k: 'now', label: tr('Price now', '現在値'), def: '', ph: tr('e.g. 900', '例：900') },
-        { k: 'cost', label: tr('Costs (interest, fees…)', '諸経費（金利・手数料など）'), def: '', ph: '0' },
-        { k: 'th', label: tr('Margin call below (%)', '追証のライン（%）'), def: '20', ph: '20', chips: () => ['20', '25', '30'] },
+        { k: 'entry', read: FP.money, label: tr('Price at entry', '建値（1 株）'), def: '', ph: tr('e.g. 1000', '例：1000') },
+        { k: 'n', read: FP.shares, label: tr('Shares', '株数'), def: '', ph: tr('e.g. 3000', '例：3000') },
+        { k: 'now', read: FP.money, label: tr('Price now', '現在値'), def: '', ph: tr('e.g. 900', '例：900') },
+        { k: 'cost', read: FP.money, label: tr('Costs (interest, fees…)', '諸経費（金利・手数料など）'), def: '', ph: '0' },
+        { k: 'th', read: FP.rate, label: tr('Margin call below (%)', '追証のライン（%）'), def: '20', ph: '20', chips: () => ['20', '25', '30'] },
         { k: 'gains', label: tr('Unrealized gains', '評価益'), opts: [['no', tr('Not counted', '含めない')], ['yes', tr('Counted', '含める')]], def: 'no', more: true },
-        { k: 'oPl', label: tr('Other positions: profit or loss', 'ほかの建玉の評価損益'), def: '', ph: '0', more: true },
-        { k: 'oAmt', label: tr('Other positions: value at entry', 'ほかの建玉の建玉金額'), def: '', ph: '0', more: true }
+        { k: 'oPl', read: FP.money, label: tr('Other positions: profit or loss', 'ほかの建玉の評価損益'), def: '', ph: '0', more: true },
+        { k: 'oAmt', read: FP.money, label: tr('Other positions: value at entry', 'ほかの建玉の建玉金額'), def: '', ph: '0', more: true }
       ],
       hint: tr('Ratio = (cash + stocks as margin ± profit or loss − costs) / (entry price × shares). The margin-call price is where the ratio reaches the line: below the entry for a buy, above it for a short.', '維持率 ＝（保証金 ＋ 代用有価証券 ± 評価損益 − 諸経費）÷（建値 × 株数）。追証の株価は維持率がラインになる株価で、買建は建値より下、売建は上です。'),
       caution: tr('The way a broker counts gains, the haircut and the costs, and the time of the check (the close), differ; check with your broker.', '前提：評価益や掛目、諸経費の扱いと判定の時刻（大引け）は証券会社で違います。証券会社の画面で確かめてください。'),
       run: async (v) => {
         if (!v.cash || !v.entry || !v.n || !v.now) return { msg: tr('Enter the cash, the entry price, the shares and the price now', '保証金、建値、株数、現在値を入れてください') };
-        const num0 = (t) => (t === '' ? 0 : boxNum(t));
-        const cash = boxNum(v.cash), coll = num0(v.coll), e = boxNum(v.entry), n = boxNum(v.n), now = boxNum(v.now), cost = num0(v.cost), th = v.th === '' ? 20 : boxNum(v.th), oPl = num0(v.oPl), oAmt = num0(v.oAmt);
+        const num0 = (t) => (t === '' ? 0 : boxAmount(t, FP.money));
+        const cash = boxAmount(v.cash, FP.money), coll = num0(v.coll), e = boxAmount(v.entry, FP.money), n = boxAmount(v.n, FP.shares), now = boxAmount(v.now, FP.money), cost = num0(v.cost), th = v.th === '' ? 20 : boxAmount(v.th, FP.rate), oPl = num0(v.oPl), oAmt = num0(v.oAmt);
         if (!(cash >= 0)) return { msg: tr('The cash must be a number', '保証金は数にしてください'), bad: 'cash' };
         if (!(coll >= 0)) return { msg: tr('The stocks as margin must be a number', '代用有価証券は数にしてください'), bad: 'coll' };
         if (!(e > 0)) return { msg: tr('The entry price must be a number above 0', '建値は 0 より大きい数にしてください'), bad: 'entry' };
@@ -1086,18 +1097,18 @@
       chips: [[tr('3,000,000, 1 %, 1000 → stop 950', '資金 300 万円・1%・1000 円で買い 950 円で損切り'), { capital: '3000000', risk: '1', entry: '1000', stop: '950', tp: '1150', lot: '100' }],
         [tr('Short at 2000, stop 2080', '2000 円で売り・2080 円で損切り'), { capital: '1000000', risk: '2', entry: '2000', stop: '2080', tp: '1800', lot: '100' }]],
       fields: [
-        { k: 'capital', label: tr('Capital', '資金'), def: '', ph: tr('e.g. 3000000', '例：3000000') },
-        { k: 'risk', label: tr('Risk of a trade (%)', '1 回で許す損失（資金の %）'), def: '1', ph: '1', chips: () => ['0.5', '1', '2'] },
-        { k: 'entry', label: tr('Entry price', 'エントリーの株価'), def: '', ph: tr('e.g. 1000', '例：1000') },
-        { k: 'stop', label: tr('Stop (loss cut)', '損切りの株価'), def: '', ph: tr('e.g. 950', '例：950') },
-        { k: 'tp', label: tr('Take profit (optional)', '利確の株価（なくても可）'), def: '', ph: tr('e.g. 1150', '例：1150') },
-        { k: 'lot', label: tr('Trading unit (shares)', '単元（株）'), def: '100', ph: '100', chips: () => ['1', '100'] }
+        { k: 'capital', read: FP.money, label: tr('Capital', '資金'), def: '', ph: tr('e.g. 3000000', '例：3000000') },
+        { k: 'risk', read: FP.rate, label: tr('Risk of a trade (%)', '1 回で許す損失（資金の %）'), def: '1', ph: '1', chips: () => ['0.5', '1', '2'] },
+        { k: 'entry', read: FP.money, label: tr('Entry price', 'エントリーの株価'), def: '', ph: tr('e.g. 1000', '例：1000') },
+        { k: 'stop', read: FP.money, label: tr('Stop (loss cut)', '損切りの株価'), def: '', ph: tr('e.g. 950', '例：950') },
+        { k: 'tp', read: FP.money, label: tr('Take profit (optional)', '利確の株価（なくても可）'), def: '', ph: tr('e.g. 1150', '例：1150') },
+        { k: 'lot', read: FP.shares, label: tr('Trading unit (shares)', '単元（株）'), def: '100', ph: '100', chips: () => ['1', '100'] }
       ],
       hint: tr('Shares = capital × risk % / |entry − stop|, rounded down to the trading unit. A stop below the entry is a buy, above it a short. Risk:reward = 1 : |take profit − entry| / |entry − stop|.', '株数 ＝ 資金 × 許す損失 % ÷｜エントリー − 損切り｜（単元で切り捨て）。損切りがエントリーより下なら買い、上なら売りです。リスクリワード ＝ 1 :｜利確 − エントリー｜÷｜エントリー − 損切り｜。'),
       caution: tr('Without the fees, and with the stop filled at its price (a gap can make the loss larger).', '前提：手数料は考えず、損切りはその株価で約定するとします（窓をあけると損失は大きくなります）。'),
       run: async (v) => {
         if (!v.capital || !v.entry || !v.stop) return { msg: tr('Enter the capital, the entry and the stop', '資金、エントリー、損切りを入れてください') };
-        const cap = boxNum(v.capital), r = v.risk === '' ? NaN : boxNum(v.risk), e = boxNum(v.entry), st = boxNum(v.stop), tp = v.tp === '' ? NaN : boxNum(v.tp), lot = v.lot === '' ? 1 : boxNum(v.lot);
+        const cap = boxAmount(v.capital, FP.money), r = v.risk === '' ? NaN : boxAmount(v.risk, FP.rate), e = boxAmount(v.entry, FP.money), st = boxAmount(v.stop, FP.money), tp = v.tp === '' ? NaN : boxAmount(v.tp, FP.money), lot = v.lot === '' ? 1 : boxAmount(v.lot, FP.shares);
         if (!(cap > 0)) return { msg: tr('The capital must be a number above 0', '資金は 0 より大きい数にしてください'), bad: 'capital' };
         if (!(r > 0 && r <= 100)) return { msg: tr('The risk must be from 0 to 100 %', '許す損失は 0〜100 % にしてください'), bad: 'risk' };
         if (!(e > 0)) return { msg: tr('The entry price must be a number above 0', 'エントリーの株価は 0 より大きい数にしてください'), bad: 'entry' };
@@ -1131,26 +1142,26 @@
         [tr('1,000,000 → 1,800,000 in 6 years', '100 万円が 6 年で 180 万円'), { mode: 'cagr', from: '1000000', to: '1800000', years: '6' }]],
       fields: [
         { k: 'mode', label: tr('Find', '求めるもの'), opts: [['value', tr('Yield, PER, PBR', '利回り・PER・PBR')], ['grow', tr('Compound and saving', '複利・積立')], ['cagr', tr('Growth a year', '年平均の伸び率')]], def: 'value' },
-        { k: 'price', label: tr('Price (a share)', '株価'), def: '', ph: tr('e.g. 2000', '例：2000'), when: (v) => v.mode === 'value' },
-        { k: 'div', label: tr('Dividend a year (a share)', '年間配当（1 株）'), def: '', ph: tr('e.g. 60', '例：60'), when: (v) => v.mode === 'value' },
-        { k: 'eps', label: tr('EPS (earnings a share)', 'EPS（1 株あたり利益）'), def: '', ph: tr('e.g. 150', '例：150'), when: (v) => v.mode === 'value' },
-        { k: 'bps', label: tr('BPS (book value a share)', 'BPS（1 株あたり純資産）'), def: '', ph: tr('e.g. 1600', '例：1600'), when: (v) => v.mode === 'value' },
-        { k: 'start', label: tr('At the start', '最初の額'), def: '', ph: '0', when: (v) => v.mode === 'grow' },
-        { k: 'monthly', label: tr('Each month', '毎月の積立'), def: '', ph: '0', when: (v) => v.mode === 'grow' },
-        { k: 'rate', label: tr('Return a year (%)', '年利回り（%）'), def: '', ph: tr('e.g. 5', '例：5'), when: (v) => v.mode === 'grow' },
-        { k: 'years', label: tr('Years', '年数'), def: '', ph: tr('e.g. 20', '例：20'), when: (v) => v.mode === 'grow' || v.mode === 'cagr' },
+        { k: 'price', read: FP.money, label: tr('Price (a share)', '株価'), def: '', ph: tr('e.g. 2000', '例：2000'), when: (v) => v.mode === 'value' },
+        { k: 'div', read: FP.money, label: tr('Dividend a year (a share)', '年間配当（1 株）'), def: '', ph: tr('e.g. 60', '例：60'), when: (v) => v.mode === 'value' },
+        { k: 'eps', read: FP.money, label: tr('EPS (earnings a share)', 'EPS（1 株あたり利益）'), def: '', ph: tr('e.g. 150', '例：150'), when: (v) => v.mode === 'value' },
+        { k: 'bps', read: FP.money, label: tr('BPS (book value a share)', 'BPS（1 株あたり純資産）'), def: '', ph: tr('e.g. 1600', '例：1600'), when: (v) => v.mode === 'value' },
+        { k: 'start', read: FP.money, label: tr('At the start', '最初の額'), def: '', ph: '0', when: (v) => v.mode === 'grow' },
+        { k: 'monthly', read: FP.money, label: tr('Each month', '毎月の積立'), def: '', ph: '0', when: (v) => v.mode === 'grow' },
+        { k: 'rate', read: FP.rate, label: tr('Return a year (%)', '年利回り（%）'), def: '', ph: tr('e.g. 5', '例：5'), when: (v) => v.mode === 'grow' },
+        { k: 'years', read: FP.count, label: tr('Years', '年数'), def: '', ph: tr('e.g. 20', '例：20'), when: (v) => v.mode === 'grow' || v.mode === 'cagr' },
         { k: 'comp', label: tr('Compounded', '複利の回数'), opts: [['year', tr('Once a year', '年 1 回')], ['month', tr('Monthly', '毎月')]], def: 'year', when: (v) => v.mode === 'grow' },
-        { k: 'from', label: tr('Value at the start', '最初の値'), def: '', ph: tr('e.g. 1000000', '例：1000000'), when: (v) => v.mode === 'cagr' },
-        { k: 'to', label: tr('Value at the end', '最後の値'), def: '', ph: tr('e.g. 1800000', '例：1800000'), when: (v) => v.mode === 'cagr' }
+        { k: 'from', read: FP.money, label: tr('Value at the start', '最初の値'), def: '', ph: tr('e.g. 1000000', '例：1000000'), when: (v) => v.mode === 'cagr' },
+        { k: 'to', read: FP.money, label: tr('Value at the end', '最後の値'), def: '', ph: tr('e.g. 1800000', '例：1800000'), when: (v) => v.mode === 'cagr' }
       ],
       hint: tr('Yield = dividend / price; PER = price / EPS; PBR = price / BPS; ROE = EPS / BPS. Compounded once a year, a month grows by (1 + r)^(1/12); monthly, by 1 + r/12. Growth a year = (end / start)^(1 / years) − 1.', '配当利回り ＝ 配当 ÷ 株価、PER ＝ 株価 ÷ EPS、PBR ＝ 株価 ÷ BPS、ROE ＝ EPS ÷ BPS。年 1 回の複利では 1 か月に (1 + r)^(1/12) 倍、毎月の複利では 1 + r/12 倍とします。年平均の伸び率 ＝（最後 ÷ 最初）^(1 ÷ 年数) − 1。'),
       caution: tr('Before tax and costs; the return is taken as the same every year, which real prices are not.', '前提：税と費用は引いていません。利回りは毎年同じとしますが、実際の値動きはそうなりません。'),
       run: async (v) => {
         if (v.mode === 'value') {
           if (!v.price) return { msg: tr('Enter the price, and the dividend, EPS or BPS', '株価と、配当・EPS・BPS のどれかを入れてください') };
-          const P = boxNum(v.price);
+          const P = boxAmount(v.price, FP.money);
           if (!(P > 0)) return { msg: tr('The price must be a number above 0', '株価は 0 より大きい数にしてください'), bad: 'price' };
-          const rows = [], get = (k) => (v[k] === '' ? null : boxNum(v[k]));
+          const rows = [], get = (k) => (v[k] === '' ? null : boxAmount(v[k], FP.money));
           const dv = get('div'), eps = get('eps'), bps = get('bps');
           if (dv !== null && !(dv >= 0)) return { msg: tr('The dividend must be a number', '配当は数にしてください'), bad: 'div' };
           if (eps !== null && !isFinite(eps)) return { msg: tr('EPS must be a number', 'EPS は数にしてください'), bad: 'eps' };
@@ -1164,7 +1175,7 @@
         }
         if (v.mode === 'cagr') {
           if (!v.from || !v.to || !v.years) return { msg: tr('Enter the two values and the years', '最初の値、最後の値、年数を入れてください') };
-          const a = boxNum(v.from), b = boxNum(v.to), y = boxNum(v.years);
+          const a = boxAmount(v.from, FP.money), b = boxAmount(v.to, FP.money), y = boxAmount(v.years, FP.count);
           if (!(a > 0)) return { msg: tr('The value at the start must be above 0', '最初の値は 0 より大きくしてください'), bad: 'from' };
           if (!(b >= 0)) return { msg: tr('The value at the end must be a number', '最後の値は数にしてください'), bad: 'to' };
           if (!(y > 0)) return { msg: tr('The years must be above 0', '年数は 0 より大きくしてください'), bad: 'years' };
@@ -1172,7 +1183,7 @@
           return { rows: [{ name: tr('Growth a year', '年平均の伸び率'), small: 'CAGR', value: signed(fmtDigits('yield', g, pctAuto, null, true) + ' %', g), expr: `((${exprNum(b)} / ${exprNum(a)})^(1 / ${exprNum(y)}) − 1) to %` },
             { name: tr('Growth in all', '全体の伸び'), value: signed(fmtDigits('yield', (b / a - 1) * 100, pctAuto, null, true) + ' %', b - a), expr: `(${exprNum(b)} / ${exprNum(a)} − 1) to %` }] };
         }
-        const s0 = v.start === '' ? 0 : boxNum(v.start), m = v.monthly === '' ? 0 : boxNum(v.monthly), R = v.rate === '' ? NaN : boxNum(v.rate), y = boxNum(v.years);
+        const s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money), m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), R = v.rate === '' ? NaN : boxAmount(v.rate, FP.rate), y = boxAmount(v.years, FP.count);
         if (v.rate === '' || !v.years || (v.start === '' && v.monthly === '')) return { msg: tr('Enter the amount at the start or each month, the return and the years', '最初の額か毎月の積立、年利回り、年数を入れてください') };
         if (!(s0 >= 0)) return { msg: tr('The amount at the start must be a number', '最初の額は数にしてください'), bad: 'start' };
         if (!(m >= 0)) return { msg: tr('The amount each month must be a number', '毎月の積立は数にしてください'), bad: 'monthly' };
@@ -1199,17 +1210,17 @@
         [tr('Lending fee 1.1 %, 2,500,000, 14 days', '貸株料 年 1.1%・250 万円・14 日'), { kind: 'lend', amount: '2500000', rate: '1.1', days: '14', basis: '365' }]],
       fields: [
         { k: 'kind', label: tr('For', '種類'), opts: [['interest', tr('Interest (bought)', '買方金利')], ['lend', tr('Lending fee (short)', '貸株料（売建）')]], def: 'interest' },
-        { k: 'amount', label: tr('Value of the position', '建玉金額'), def: '', ph: tr('e.g. 3000000', '例：3000000') },
-        { k: 'rate', label: tr('Rate a year (%)', '年率（%）'), def: '', ph: tr('e.g. 2.8', '例：2.8') },
-        { k: 'days', label: tr('Days', '日数'), def: '', ph: tr('e.g. 30', '例：30') },
+        { k: 'amount', read: FP.money, label: tr('Value of the position', '建玉金額'), def: '', ph: tr('e.g. 3000000', '例：3000000') },
+        { k: 'rate', read: FP.rate, label: tr('Rate a year (%)', '年率（%）'), def: '', ph: tr('e.g. 2.8', '例：2.8') },
+        { k: 'days', read: FP.count, label: tr('Days', '日数'), def: '', ph: tr('e.g. 30', '例：30') },
         { k: 'basis', label: tr('Days in a year', '1 年の日数'), opts: [['365', '365'], ['360', '360']], def: '365' },
-        { k: 'n', label: tr('Shares (for a share)', '株数（1 株あたりを出す）'), def: '', ph: tr('e.g. 3000', '例：3000'), more: true }
+        { k: 'n', read: FP.shares, label: tr('Shares (for a share)', '株数（1 株あたりを出す）'), def: '', ph: tr('e.g. 3000', '例：3000'), more: true }
       ],
       hint: tr('Cost = value × rate a year × days / days in a year, rounded down. The days are those your broker counts (often from the settlement day of the opening to that of the closing).', '費用 ＝ 建玉金額 × 年率 × 日数 ÷ 1 年の日数（切り捨て）。日数は証券会社の数え方によります（建てた日と返した日の受渡日の間など）。'),
       caution: tr('Rates and the way days are counted differ by broker and change.', '前提：金利・貸株料の率と日数の数え方は、証券会社や時期で違います。'),
       run: async (v) => {
         if (!v.amount || v.rate === '' || !v.days) return { msg: tr('Enter the value, the rate and the days', '建玉金額、年率、日数を入れてください') };
-        const A = boxNum(v.amount), R = boxNum(v.rate), d = boxNum(v.days), B = Number(v.basis) || 365, n = v.n === '' ? 0 : boxNum(v.n);
+        const A = boxAmount(v.amount, FP.money), R = boxAmount(v.rate, FP.rate), d = boxAmount(v.days, FP.count), B = Number(v.basis) || 365, n = v.n === '' ? 0 : boxAmount(v.n, FP.shares);
         if (!(A > 0)) return { msg: tr('The value must be a number above 0', '建玉金額は 0 より大きい数にしてください'), bad: 'amount' };
         if (!(R >= 0 && R < 100)) return { msg: tr('The rate must be from 0 to 100 %', '年率は 0〜100 % にしてください'), bad: 'rate' };
         if (countRatio(v.days)) return countMsg(tr('Days', '日数'), '30', 'days');
@@ -1247,11 +1258,11 @@
         [trf('Bought at 120 (rate 140), now 150 (rate 155)', '120 {0}（140 {1}）で買い、今 150 {0}（155 {1}）', defName, homeName), { cur: def, price: '150', n: '10', rate: '155', bought: '120', boughtRate: '140' }]],
       fields: [
         { k: 'cur', label: tr('Currency of the stock', '株の通貨'), def, ph: 'USD', chips: () => FX_CURS.filter((c) => c !== home).slice(0, 3) },
-        { k: 'price', label: tr('Price now (in it)', '現在の株価（外貨）'), def: '', ph: tr('e.g. 150', '例：150') },
-        { k: 'n', label: tr('Shares', '株数'), def: '', ph: tr('e.g. 10', '例：10') },
-        { k: 'rate', label: trf('Rate now (1 = … {0})', '今のレート（1 = … {0}）', homeName), def: '', ph: tr('the app\'s rate', 'アプリのレート') },
-        { k: 'bought', label: tr('Bought at (in it)', '買値（外貨）'), def: '', ph: tr('e.g. 120', '例：120'), more: true },
-        { k: 'boughtRate', label: tr('Rate when bought', '買ったときのレート'), def: '', ph: tr('e.g. 140', '例：140'), more: true }
+        { k: 'price', read: FP.money, label: tr('Price now (in it)', '現在の株価（外貨）'), def: '', ph: tr('e.g. 150', '例：150') },
+        { k: 'n', read: FP.shares, label: tr('Shares', '株数'), def: '', ph: tr('e.g. 10', '例：10') },
+        { k: 'rate', read: FP.money, label: trf('Rate now (1 = … {0})', '今のレート（1 = … {0}）', homeName), def: '', ph: tr('the app\'s rate', 'アプリのレート') },
+        { k: 'bought', read: FP.money, label: tr('Bought at (in it)', '買値（外貨）'), def: '', ph: tr('e.g. 120', '例：120'), more: true },
+        { k: 'boughtRate', read: FP.money, label: tr('Rate when bought', '買ったときのレート'), def: '', ph: tr('e.g. 140', '例：140'), more: true }
       ],
       hint: tr('Value = price × shares × rate. With the price and the rate when bought: profit = shares × (price × rate − bought × rate then), of which the price gives shares × (price − bought) × rate then, and the rate the rest.', '評価額 ＝ 株価 × 株数 × レート。買値と買ったときのレートを入れると、損益 ＝ 株数 ×（株価 × レート − 買値 × 当時のレート）。うち株価の分は 株数 ×（株価 − 買値）× 当時のレート、残りが為替の分です。'),
       caution: tr('With the exchange rates of the app (not a broker\'s, which adds a spread), without fees or tax.', '前提：アプリの為替レート（証券会社の為替手数料は含みません）で、手数料と税は考えません。'),
@@ -1260,11 +1271,11 @@
         if (!/^[A-Z]{3}$/.test(cur)) return { msg: tr('Write the currency as its code, such as USD', '通貨は USD のようなコードで書いてください'), bad: 'cur' };
         if (cur === home) return { msg: tr('Choose a currency other than your own', '自国通貨と違う通貨を選んでください'), bad: 'cur' };
         if (!v.price || !v.n) return { msg: tr('Enter the price and the shares', '株価と株数を入れてください') };
-        const p = boxNum(v.price), n = boxNum(v.n);
+        const p = boxAmount(v.price, FP.money), n = boxAmount(v.n, FP.shares);
         if (!(p >= 0)) return { msg: tr('The price must be a number', '株価は数にしてください'), bad: 'price' };
         if (countRatio(v.n)) return countMsg(tr('Shares', '株数'), '10', 'n');
         if (!(n > 0)) return { msg: tr('The shares must be a number above 0', '株数は 0 より大きい数にしてください'), bad: 'n' };
-        let r = v.rate === '' ? NaN : boxNum(v.rate);
+        let r = v.rate === '' ? NaN : boxAmount(v.rate, FP.money);
         const typed = v.rate !== '';
         if (typed && !(r > 0)) return { msg: tr('The rate must be a number above 0', 'レートは 0 より大きい数にしてください'), bad: 'rate' };
         if (!typed) { r = await fxRate(cur, home); if (!(r > 0)) return { msg: trf('No exchange rate for {0}: type the rate', '{0} の為替レートがありません。レートを入れてください', cur), bad: 'cur' }; }
@@ -1273,7 +1284,7 @@
           value: fmtDigits('fxstock', p * n * r, homeDec) + unitWord(), expr: typed ? `${exprNum(p)} × ${exprNum(n)} × ${exprNum(r)}` : `${exprNum(p)} ${cur} × ${exprNum(n)} to ${home}` },
           { name: trf('In {0}', '{0} で', cur), value: seenExact(fmtNum(p * n, 4), p * n) + ' ' + cur, expr: `${exprNum(p)} × ${exprNum(n)}` }];
         if (v.bought !== '' || v.boughtRate !== '') {
-          const b = boxNum(v.bought), rb = boxNum(v.boughtRate);
+          const b = boxAmount(v.bought, FP.money), rb = boxAmount(v.boughtRate, FP.money);
           if (!(b >= 0)) return { msg: tr('The price bought at must be a number', '買値は数にしてください'), bad: 'bought' };
           if (!(rb > 0)) return { msg: tr('Enter the rate when bought too', '買ったときのレートも入れてください'), bad: 'boughtRate' };
           const pl = n * (p * r - b * rb), byPrice = n * (p - b) * rb, byRate = n * p * (r - rb);
@@ -1301,7 +1312,7 @@
   function parseDate(t) {
     t = String(t || '').trim().replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
     if (!t) return null;
-    if (isToday(t)) { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }; }
+    if (isToday(t)) { const d = clock.date(); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }; }
     let m = t.match(/^(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?$/);
     if (!m && (m = t.match(/^(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})$/))) m = [m[0], m[3], LANG === 'en' && /\//.test(t) ? m[1] : m[2], LANG === 'en' && /\//.test(t) ? m[2] : m[1]];
     let y, mo, d;
@@ -1327,14 +1338,14 @@
   // outside them is said, not shown as "NaN-NaN-NaN (undefined)" (2026-12-13 + 100,000,000 days, past what a Date holds) or as "0-11-24")
   const dateIn = (o) => !!o && Number.isInteger(o.y) && o.y >= 100 && o.y <= 9999;
   function openDateTool() {
-    const today = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
+    const today = () => { const d = clock.date(), z = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
     const modes = [['after', tr('n days after', '○日後')], ['between', tr('Days between', '日数の差')], ['age', tr('Age', '年齢')]].concat(JA ? [['era', '和暦・干支']] : []);
     return simpleTool('date', tr('Dates', '日付'), {
       chips: [[tr('100 days from today', '今日から 100 日後'), { mode: 'after', d1: today(), n: '100' }], [tr('Days to 2027-01-01', '2027 年 1 月 1 日までの日数'), { mode: 'between', d1: today(), d2: '2027-01-01' }]].concat(JA ? [['昭和64年1月7日', { mode: 'era', d1: '1989-01-07' }]] : []),
       fields: [
         { k: 'mode', label: tr('Find', '求めるもの'), opts: modes, def: 'after' },
         { k: 'd1', label: tr('Date', '日付'), labelFor: (v) => (v.mode === 'age' ? tr('Birthday', '誕生日') : tr('Date', '日付')), def: today, ph: JA ? '2026-11-19、令和8年11月19日' : '2026-11-19', kind: 'date', chips: () => [tr('today', '今日')] },
-        { k: 'n', label: tr('Days', '日数'), def: '100', ph: tr('e.g. 100 or −30', '例：100、−30'), when: (v) => v.mode === 'after' },
+        { k: 'n', read: FP.count, label: tr('Days', '日数'), def: '100', ph: tr('e.g. 100 or −30', '例：100、−30'), when: (v) => v.mode === 'after' },
         { k: 'd2', label: tr('Second date', 'もう 1 つの日付'), labelFor: (v) => (v.mode === 'age' ? tr('Age on this date (empty: today)', 'この日の年齢（空なら今日）') : tr('Second date', 'もう 1 つの日付')), def: '', ph: '2027-01-01', kind: 'date', when: (v) => v.mode === 'between' || v.mode === 'age' }
       ],
       hint: tr('Dates as 2026-11-19 (or "today"). Days between counts the days from the first date to the second; an age is in full years on the second date (today if empty).', '日付は 2026-11-19 か「今日」（日本語では 令和8年11月19日 も）。日数の差は 1 つめから 2 つめまでの日数、年齢は 2 つめの日（空なら今日）の満年齢です。'),
@@ -1343,7 +1354,7 @@
         if (!v.d1) return { msg: tr('Enter a date', '日付を入れてください') };
         if (!a || a.bad) return { msg: a && a.bad ? tr('That date is not in that era', 'その日付は、その元号の期間にありません（例：昭和64年は1月7日まで）') : tr('Write the date as 2026-11-19', '日付は 2026-11-19 のように書いてください'), bad: 'd1' };
         if (v.mode === 'after') {
-          const n = boxNum(v.n);
+          const n = boxAmount(v.n, FP.count);
           if (countRatio(v.n)) return countMsg(tr('Days', '日数'), '100', 'n');
           if (!isFinite(n) || n !== Math.floor(n) || !countExact(v.n)) return { msg: tr('The days must be a whole number, such as 100 or −30', '日数は 100 や −30 のような整数にしてください'), bad: 'n' };
           const r = fromDay(dayNum(a) + n);
@@ -1412,7 +1423,7 @@
         { k: 'op', label: tr('Operation', '計算'), opts: [['plus', '＋'], ['minus', '−']], def: 'plus', when: (v) => v.mode === 'add' },
         { k: 't2', label: tr('End / second', '終わり・2 つめ'), def: '17:30', ph: '17:30', kind: 'time' },
         { k: 'brk', label: tr('Break', '休憩'), def: '1:00', ph: '1:00', kind: 'time', when: (v) => v.mode === 'work' },
-        { k: 'wage', label: tr('Pay an hour', '時給'), def: '', ph: tr('e.g. 1200', '例：1200'), when: (v) => v.mode === 'work' }
+        { k: 'wage', read: FP.money, label: tr('Pay an hour', '時給'), def: '', ph: tr('e.g. 1200', '例：1200'), when: (v) => v.mode === 'work' }
       ],
       hint: tr('Times as 9:00 or 1:45 (also 2h 30m). An end before the start is taken as the next day (a night shift).', '時刻・時間は 9:00、1:45 のように（2時間30分 も可）。終わりが始めより前なら、次の日として数えます（夜勤）。'),
       run: async (v) => {
@@ -1433,7 +1444,7 @@
         if (w < 0) return { msg: tr('The break is longer than the time worked', '休憩が勤務時間より長くなっています'), bad: 'brk' };
         const rows = [{ name: tr('Hours worked', '勤務時間'), small: trf('{0} hours', '{0} 時間', fmtNum(w / 60, 4)), value: hmText(w), expr: '' }];
         if (v.wage) {
-          const pay = boxNum(v.wage);
+          const pay = boxAmount(v.wage, FP.money);
           if (!(pay >= 0)) return { msg: tr('The pay must be a number', '時給は数にしてください'), bad: 'wage' };
           rows.push({ name: tr('Pay', '給料'), value: fmtMoney(pay * w / 60) + unitWord(), expr: `${exprNum(pay)} × ${w} / 60` });
         }

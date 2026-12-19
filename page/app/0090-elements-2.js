@@ -40,7 +40,7 @@
   function noteField() {
     const v = exprEl.value;
     if (fieldSteps.quiet || v === fieldSteps.last) return;
-    const now = Date.now();
+    const now = clock.now();
     if (now - fieldSteps.t > 700 || !fieldSteps.past.length) fieldSteps.past.push(fieldSteps.last);
     if (fieldSteps.past.length > 100) fieldSteps.past.shift();
     fieldSteps.future = [];

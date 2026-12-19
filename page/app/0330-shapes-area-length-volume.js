@@ -536,7 +536,7 @@
         const nice = (span) => { const raw = span / 10, p = Math.pow(10, Math.floor(Math.log10(raw))); for (const m of [1, 2, 2.5, 5]) if (m * p >= raw * 0.999) return m * p; return 10 * p; };
         const heightOf = (want) => { let lo = 0, hi = top; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (TANK_V[sh.k](s, m) < want) lo = m; else hi = m; } return (lo + hi) / 2; };
         const span = G.q === 'h' ? top : full * f;
-        let step = boxNum(G.qs), note = '';
+        let step = boxAmount(G.qs), note = '';
         if (!(step > 0)) step = nice(span);
         if (span / step > 200) { step = nice(span / 20); note = trf('Up to 200 rows: the step is {0}', '200 行までにするため、刻みを {0} にしました', n6(step)); }
         // (D7: the heights, the amounts and the % with the digits set; raw: all their digits, for CSV)
@@ -876,8 +876,8 @@
             G.done = null;
             clearTimeout(liveT);
             if (final) { run(); return; }
-            const now = Date.now();
-            if (now - liveAt > 160) { liveAt = now; runNow(); } else liveT = setTimeout(() => { liveAt = Date.now(); runNow(); }, 160 - (now - liveAt));
+            const now = clock.now();
+            if (now - liveAt > 160) { liveAt = now; runNow(); } else liveT = setTimeout(() => { liveAt = clock.now(); runNow(); }, 160 - (now - liveAt));
           }
         };
         openSolid3d(link);

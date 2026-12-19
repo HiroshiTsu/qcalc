@@ -5,6 +5,8 @@
 (function () {
 
   // ------------------------------------------------------------ helpers
+  // ((R5, 2.2.0) the time, read only through a clock (QalcCore.clock, core/src/clock.ts): a test gives the page a clock of its own
+  const clock = QalcCore.clock.system();
   const $ = (sel, root) => (root || document).querySelector(sel);
   function el(tag, attrs, ...children) {
     const e = document.createElement(tag);
@@ -66,7 +68,7 @@
   }
   let unsavedAt = 0, unsavedQuiet = 0;
   function unsaved() {
-    const now = Date.now();
+    const now = clock.now();
     if (unsavedQuiet || now - unsavedAt < 30000) return;
     unsavedAt = now;
     try { if (store.onUnsaved) store.onUnsaved(); } catch (e) { }
@@ -283,7 +285,7 @@
   // A short message. With `action` ([label, function]) it also has a button, for example "Undo".
   let toastHold = 0; // ((1.18.0) until then a message without a button does not replace the one shown: the Undo of a reset)
   function toast(msg, ms, action) {
-    if (!action && Date.now() < toastHold) { heldNote(msg, ms); return; }
+    if (!action && clock.now() < toastHold) { heldNote(msg, ms); return; }
     const t = $('#toast');
     t.textContent = msg;
     t.classList.toggle('with-action', !!action);
@@ -926,7 +928,7 @@
   }
   function startTry3d() {
     TRY3D.on = true; TRY3D.used = true;
-    store.set('qalc.try3d', new Date().toISOString().slice(0, 10));
+    store.set('qalc.try3d', clock.date().toISOString().slice(0, 10));
     showTry3d();
     setTimeout(() => toast(tr('A free trial of 3D, once only. It ends when you close the 3D view.', '1 回だけの無料のお試しです。3D を閉じると終わります'), 6000), 300);
   }
@@ -947,13 +949,13 @@
   // ((2.0.0, the review of 12-07 14:38, 2) the trial going on, kept with the time (qalc.trycadon): the page may be loaded again while the
   // phone's file picker is open (the activity made again); the file that comes then within 30 minutes reopens the tool, and the trial goes
   // on until the tool is closed. Nothing else starts it again)
-  const trycadMark = () => store.set('qalc.trycadon', Date.now());
-  function trycadWasOn() { const t = Number(store.get('qalc.trycadon', 0)) || 0; return t > 0 && Date.now() - t < 1800000; }
+  const trycadMark = () => store.set('qalc.trycadon', clock.now());
+  function trycadWasOn() { const t = Number(store.get('qalc.trycadon', 0)) || 0; return t > 0 && clock.now() - t < 1800000; }
   function cadOk() {
     if (hasPro() || TRYCAD.on) return true;
     if (trycadLeft()) {
       TRYCAD.on = true;
-      store.set('qalc.trycad', new Date().toISOString().slice(0, 10));
+      store.set('qalc.trycad', clock.date().toISOString().slice(0, 10));
       trycadMark();
       setTimeout(() => toast(tr('A free trial of the CAD tool, once only. It ends when you close the tool.', 'CAD の道具の 1 回だけの無料のお試しです。道具を閉じると終わります'), 6000), 300);
       return true;
@@ -973,7 +975,7 @@
     const t = Q3.shownAt || 0;
     Q3.shownAt = 0;
     if (endTry3d()) return;
-    if (t && Date.now() - t >= 10000) reviewMoment('3d');
+    if (t && clock.now() - t >= 10000) reviewMoment('3d');
   }
 
   // ---- In-App Review (feature/ratings, the author's decision of 2026-11-22): Google Play's own review sheet, with the
@@ -998,14 +1000,14 @@
   // kept on this phone only (qalc.review: first, opens, last, asked, rated, report). The test builds never ask by
   // themselves: the Pro panel has "Ask for the review sheet now", which ignores the conditions.
   const DAY_MS = 86400000;
-  const REVIEW = { at: Date.now(), err: false, calcErr: false, proAt: 0, test: false };
+  const REVIEW = { at: clock.now(), err: false, calcErr: false, proAt: 0, test: false };
   function reviewApi() {
     try { if (window.QalcNative && QalcNative.reviewAvailable) return QalcNative.reviewAvailable() ? QalcNative : null; } catch (e) { return null; }
     return window.QalcDev && QalcDev.requestReview ? QalcDev : null;
   }
   function reviewRec() { const r = store.get('qalc.review', null); return r && typeof r === 'object' ? r : {}; }
   (function countStart() {
-    const r = reviewRec(), now = Date.now();
+    const r = reviewRec(), now = clock.now();
     if (!r.first) r.first = now;
     if (!r.last || now - r.last >= 30 * 60000 || now < r.last) { r.opens = (Number(r.opens) || 0) + 1; r.last = now; }
     store.set('qalc.review', r);
@@ -1019,7 +1021,7 @@
   }
   // why the sheet may not be asked for now ('' when it may): for the tests and the Pro panel of the test builds
   function reviewWhy(now) {
-    now = now || Date.now();
+    now = now || clock.now();
     const r = reviewRec(), since = installTime() || r.first || now;
     if (now - since < 2 * DAY_MS) return 'days';
     if ((Array.isArray(r.useDays) ? r.useDays.length : 0) < 2 || (Number(r.good) || 0) < 3) return 'use';
@@ -1043,24 +1045,24 @@
     setTimeout(() => { const api = reviewApi(); if (api && !reviewWhy()) askReview(api, kind); }, 1500);
   }
   function askReview(api, kind) {
-    const r = reviewRec(), now = Date.now();
+    const r = reviewRec(), now = clock.now();
     r.asked = (r.asked || []).filter((t) => now - t < 365 * DAY_MS).concat([now]);
     store.set('qalc.review', r);
     try { api.requestReview(kind || ''); } catch (e) { }
   }
-  function reviewNote(k) { const r = reviewRec(); r[k] = Date.now(); store.set('qalc.review', r); }
+  function reviewNote(k) { const r = reviewRec(); r[k] = clock.now(); store.set('qalc.review', r); }
   // ((1.17.0, item 2 of the list, the owner's choice of 11-29 00:30) the answers of a day without an error: the 10th is a moment
   // that worked, for the review (until then only the 3D view and the results of the tools were: who uses the calculator alone
   // was never asked). Kept with the rest (qalc.review: day, eqs)
   // ((feature/retention-2612, 12-16) the 5th of a day (it was the 10th: few reached it), and a success: its day among the days of use
   // (the last 30, each once) and one more success (qalc.review: useDays, good))
   function noteUse(r) {
-    const day = new Date().toDateString();
+    const day = clock.date().toDateString();
     r.useDays = (Array.isArray(r.useDays) ? r.useDays.filter((d) => d !== day) : []).concat([day]).slice(-30);
     r.good = (Number(r.good) || 0) + 1;
   }
   function countGoodAnswer() {
-    const r = reviewRec(), day = new Date().toDateString();
+    const r = reviewRec(), day = clock.date().toDateString();
     if (r.day !== day) { r.day = day; r.eqs = 0; }
     r.eqs = (Number(r.eqs) || 0) + 1;
     noteUse(r);
@@ -2773,7 +2775,7 @@
   function noteField() {
     const v = exprEl.value;
     if (fieldSteps.quiet || v === fieldSteps.last) return;
-    const now = Date.now();
+    const now = clock.now();
     if (now - fieldSteps.t > 700 || !fieldSteps.past.length) fieldSteps.past.push(fieldSteps.last);
     if (fieldSteps.past.length > 100) fieldSteps.past.shift();
     fieldSteps.future = [];
@@ -3864,9 +3866,9 @@
   // (√(1 − x²)·x + arcsin x)/2 was not asked for
   async function casPlainReply(r, expr, opts, limitMs) {
     if (!r || casShownPlain(opts)) return r;
-    const o = casPlain(opts), t0 = Date.now(), p = await Bridge.send('calc', { expr, opts: o, timeout: limitMs, store: false, preview: true, max_chars: MAX_RESULT });
+    const o = casPlain(opts), t0 = clock.now(), p = await Bridge.send('calc', { expr, opts: o, timeout: limitMs, store: false, preview: true, max_chars: MAX_RESULT });
     // ((fix/interval-answer) with digits it lost worked out again, as = does (settleLoss)
-    return p && p.ok && !p.timeout ? settleLoss(await fixIntegral(plainerForms(p, expr), expr, o), expr, o, limitMs - (Date.now() - t0)) : r; // (as the engine's answer of = comes: engineNow)
+    return p && p.ok && !p.timeout ? settleLoss(await fixIntegral(plainerForms(p, expr), expr, o), expr, o, limitMs - (clock.now() - t0)) : r; // (as the engine's answer of = comes: engineNow)
   }
   // the engine's comparison of two values (no JavaScript number): true, false, or null when it cannot tell
   async function casSame(a, b, opts) {
@@ -4269,12 +4271,12 @@
     // moved the ans of the line before to ans3 (7, then ∫₀¹ x⁴(1 − x)⁵ dx: ans2 was 0.000793…, not 7)
     const replace = store === 'replace';
     if (stop && stop()) return { fail: 'stopped' };
-    const t0 = Date.now(), r0 = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store && !replace, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
+    const t0 = clock.now(), r0 = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store && !replace, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
     if (!r0 || !r0.ok || r0.timeout || !r0.result) return { fail: r0 && r0.timeout ? 'timeout' : 'error' };
     // ((fix/interval-answer) the engine lost the digits of Giac's exact value (∫₀¹ x⁸⁰·cos x dx: numbers of 118 digits × sin 1 and cos 1,
     // 0.0±1.1E74 with 15 digits): worked out again with more digits as the engine's own answer (settleLoss); ans set to the value found,
     // or taken back when none is (the engine kept the value it lost the digits of when this stored it)
-    const r = await settleLoss(r0, back.expr, opts, limitMs - (Date.now() - t0), stop);
+    const r = await settleLoss(r0, back.expr, opts, limitMs - (clock.now() - t0), stop);
     if (r.lossFail) { if (store && !replace) ansAgain(r0); return { fail: 'error' }; }
     if (replace) await Bridge.send('set_ans', r.lossP && r.lossAns ? { expr: r.lossAns, precision: r.lossP, keep: true } : { expr: back.expr, precision: Number(opts.precision) || curPrecision(), keep: true });
     else if (store && r.lossP && r.lossAns) await Bridge.send('set_ans', { expr: r.lossAns, precision: r.lossP, keep: true });
@@ -4300,9 +4302,9 @@
   // out), nothing kept as ans. engine(): the engine's reply (not asked for a function only Giac has). The reply, Giac's (r.cas set), or
   // Giac's reason it has none
   async function withGiac(ex, opts, limitMs, engine) {
-    const k = casKind(ex), t0 = Date.now();
+    const k = casKind(ex), t0 = clock.now();
     let r = k === 'only' || k === 'rule' ? null : await engine();
-    if (r) r = await settleLoss(r, ex, opts, limitMs - (Date.now() - t0)); // ((2.1.0, fix/interval-answer) digits lost: worked out again, as =
+    if (r) r = await settleLoss(r, ex, opts, limitMs - (clock.now() - t0)); // ((2.1.0, fix/interval-answer) digits lost: worked out again, as =
     if (!k) return r;
     const rP = await casPlainReply(r, ex, opts, limitMs); // ((M04) for the choices and the values compared: as a new phone shows it
     // ((2.1.0, feature/cas-rules, D-028) the engine had only a decimal: Giac's exact answer beside it, as =
@@ -4761,10 +4763,10 @@
     if (S.keep_eq !== false && given === undefined && !histEdit) setTimeout(() => { if (committing && !stopping && !/^\s*計算中|^\s*Calculating/.test(previewEl.textContent)) previewEl.textContent = tr('Calculating…', '計算中…'); }, 400);
     else previewEl.textContent = tr('Calculating…', '計算中…');
     // from the first second: the seconds so far, and that a tap stops the calculation
-    const limit = timeLimit(), started = Date.now();
+    const limit = timeLimit(), started = clock.now();
     busyTimer = setInterval(() => {
       if (!committing || stopping) return;
-      const s = Math.floor((Date.now() - started) / 1000);
+      const s = Math.floor((clock.now() - started) / 1000);
       if (s >= 1) previewEl.textContent = trf('Calculating… {0} s (tap here to stop)', '計算中… {0} 秒（ここをタップで中止）', s);
     }, 1000);
     // (1.15.0) a line of the history being edited: worked out in its place (ans of the lines above it, not stored)
@@ -4773,7 +4775,7 @@
     // (1.16.0, feature/hist-excel: "#12", the answer of line 12, for the engine)
     // ((2.0.0, 0-B) the approximate lines it uses that were worked out with fewer digits than now: worked out again first, when they can be)
     const precAt = curPrecision();
-    if (!editing && lineRefs(expr).length) await refineRefs(expr, histNo + 1, precAt, Date.now() + Math.min(limit * 1000, 15000), 0);
+    if (!editing && lineRefs(expr).length) await refineRefs(expr, histNo + 1, precAt, clock.now() + Math.min(limit * 1000, 15000), 0);
     const rx = editing ? null : expandHistRefs(expr, histNo + 1, precAt);
     if (rx && rx.error) { committing = false; clearInterval(busyTimer); previewEl.textContent = ''; msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
     // ((2.0.0, 0-A-2) a step of RPN with an approximate value whose line is gone: that decimal give or take half a unit of its last digit)
@@ -4789,10 +4791,10 @@
     // ((2.1.0, fix/interval-answer) an answer the engine lost its digits in (settleLoss): worked out again with more digits, within the
     // time limit of this =; the engine's ans set to the value found (it kept the value it lost the digits of), or taken back (ansAgain)
     // when none is found. The line's exact form (its input) comes from the engine's event as before: its exact value
-    const t0 = Date.now();
+    const t0 = clock.now();
     const settleEq = async (r1) => {
       if (!lossKind(r1, rx.expr, casOpts)) return r1;
-      const s1 = await settleLoss(r1, rx.expr, casOpts, limit * 1000 - (Date.now() - t0), () => stopping);
+      const s1 = await settleLoss(r1, rx.expr, casOpts, limit * 1000 - (clock.now() - t0), () => stopping);
       if (s1.lossP && s1.lossAns) await Bridge.send('set_ans', { expr: s1.lossAns, precision: s1.lossP, keep: true });
       else if (s1.lossFail) ansAgain(r1);
       return s1;
@@ -4874,7 +4876,7 @@
     if (undoneMessage(r.result, r.messages, rx.expr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, rx.expr); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); ansAgain(r); return; } // (C5, H8, F1, G)
     const entry = {
       expr, result: r.result, approx: r.approx, cmp: r.comparison, base: baseAt, angle: angleAt, // (angle: 1.16.0, R3; 1.18.0: as = was pressed)
-      msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), t: Date.now()
+      msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), t: clock.now()
     };
     if (r.cas) entry.cas = r.cas; // ((2.1.0, feature/cas-giac) "Calculated with Giac" under it; the engine's form of Giac's answer for the line worked out again
     if (r.parsed && (r.messages || []).some(isMisplaced)) entry.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15) what was worked out
@@ -6169,7 +6171,7 @@
   // called for every change (formChanged): a new step, or the same step while one box is being typed in
   function formRemember() {
     const obj = formSnapshot(), snap = JSON.stringify(obj);
-    const typing = CF.typing, now = Date.now(), k = editTarget ? editTarget.dataset.k : '';
+    const typing = CF.typing, now = clock.now(), k = editTarget ? editTarget.dataset.k : '';
     CF.typing = false;
     if (CF.hi < 0 || CF.hist[CF.hi] !== snap) {
       if (typing && CF.hi > 0 && CF.hi === CF.hist.length - 1 && k === CF.histK && now - CF.histT < 1000 && now - CF.histT0 < 4000) CF.hist[CF.hi] = snap;
@@ -7066,12 +7068,12 @@
   async function settleLoss(r, expr, opts, limitMs, stopped) {
     const kind = lossKind(r, expr, opts);
     if (!kind) return r;
-    const o = opts || engineOpts(), prec = Number(o.precision) || curPrecision(), t0 = Date.now();
+    const o = opts || engineOpts(), prec = Number(o.precision) || curPrecision(), t0 = clock.now();
     if (kind === 'settle') return Object.assign({}, r, { result: settlePM(String(r.result)), approx: true, lossDone: true });
     // ((R3, 2.2.0) the loop moved as it was to the core: QalcCore.engine.raiseDigits (4 × P + 20 at a time, at most 3 times, within the
     // time), with the engine given to it. (≈ 0 again: with "Always approximate" an exact 0 is ≈ 0 too (∫₀^{2π} sin x dx), and 0 with 80
     // and 340 digits is taken; with "Automatic" an exact 0 is "0" (not ≈), so it goes on to more digits, and with none found it is not shown)
-    const raised = await QalcCore.engine.raiseDigits({ prec, max: maxPrecision(), limitMs, start: t0, now: () => Date.now(), stopped,
+    const raised = await QalcCore.engine.raiseDigits({ prec, max: maxPrecision(), limitMs, start: t0, now: () => clock.now(), stopped,
       ask: (P, left) => Bridge.send('calc', { expr, opts: casPlain(o, { precision: P }), timeout: left, store: false, preview: true, input: true, max_chars: MAX_RESULT }),
       read: (q) => lossFound(q, prec), zeroSettles: kind === 'zero' && o.approx === 'approx' });
     const P = raised.P, found = raised.found, timedOut = raised.timedOut;
@@ -7086,7 +7088,7 @@
     let result = found.exact ? found.exact + (dec ? ' ≈ ' + dec : '') : dec, approx = !found.exact && !found.whole;
     if (!casShownPlain(o) && dec) {
       // (fixed decimals, another base …: the decimal shown as the settings show it, worked out by the engine from its digits)
-      const left = limitMs - (Date.now() - t0);
+      const left = limitMs - (clock.now() - t0);
       // (fraction 'decimal': a decimal typed is exact to the engine, and would come back as 438544883412709/10^16)
       const v = left > 200 ? await Bridge.send('calc', { expr: dec.replace(/^−/, '-'), opts: Object.assign({}, o, { approx: 'approx', fraction: 'decimal' }), timeout: left, store: false, preview: true, max_chars: MAX_RESULT }) : null;
       if (!v || !v.ok || v.timeout || !v.result) return Object.assign({}, r, { lossDone: true });
@@ -7195,13 +7197,13 @@
   // first), in the time left; kept only when the new value agrees with the old one (a value that changed: rates, a variable defined again)
   async function refineRefs(expr, own, prec, deadline, depth) {
     for (const n of new Set(lineRefs(expr))) {
-      if (n === '?' || (own && n >= own) || stopping || Date.now() > deadline - 300) continue;
+      if (n === '?' || (own && n >= own) || stopping || clock.now() > deadline - 300) continue;
       const i = history.findIndex((x) => x && x.n === n), h = history[i];
       if (!h || h.cmp) continue;
       const d = approxDecimal(insertText(h), h.approx);
       if (!d || hpGet(h, prec) || (Number(h.prec) || sigDigits(d)) >= prec || NO_AGAIN.test(h.expr)) continue;
       if ((depth || 0) < 4) await refineRefs(h.expr, h.n, prec + 5, deadline, (depth || 0) + 1);
-      const left = deadline - Date.now();
+      const left = deadline - clock.now();
       if (left < 300 || stopping) return;
       try {
         const ex = applyUnc(withAns(h.cas && h.cas.expr ? h.cas.expr : h.expr, i, prec + 5), h.unc); // ((2.1.0) a line of Giac: its answer as the engine reads it
@@ -7414,7 +7416,7 @@
     const gone = lineRefs(h.expr).filter((n) => n === '?' || !history.some((x) => x && x.n === n));
     if (gone.length) item.append(el('div', { class: 'h-msg warning h-gone', text: trf('#{0} is no longer in the history: this answer is the one from before', '#{0} の行は消されました（この答えは消える前の値です）', gone[0]) }));
     if (tapMarks.length) paintTapMark(item);
-    if (histFlash.size && histFlash.get(h) > Date.now()) item.classList.add('h-flash');
+    if (histFlash.size && histFlash.get(h) > clock.now()) item.classList.add('h-flash');
     if (h.note) item.insertBefore(el('div', { class: 'h-note', text: h.note }), item.firstChild);
     for (const m of h.msgs || []) item.append(isMisplaced(m) ? el('div', { class: 'h-msg warning h-ignored', role: 'note', text: '⚠ ' + ignoredNote([m], h.ign) }) : el('div', { class: 'h-msg ' + m.type, text: localMessage(m.text) }));
     if (h.cas && h.cas.by === 'giac') item.append(el('div', { class: 'h-msg h-cas', text: tr('Calculated with Giac', 'Giac で計算') })); // ((2.1.0, feature/cas-giac, D-021)
@@ -9836,7 +9838,7 @@
         const r = await Bridge.send('calc', { expr: e, opts, timeout: timeLimit() * 1000 });
         const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
         if (!r || !r.ok || !r.result || r.timeout || err || r.truncated) continue;
-        add.push({ expr: e, result: r.result, approx: r.approx, cmp: r.comparison, base: 10, angle: opts.angle, msgs: [], t: Date.now(), noans: true, // (B-10 A02)
+        add.push({ expr: e, result: r.result, approx: r.approx, cmp: r.comparison, base: 10, angle: opts.angle, msgs: [], t: clock.now(), noans: true, // (B-10 A02)
           note: clip(j === 0 ? trf('Steps: {0}', '途中式：{0}', NAMES[way] || lines[j].why) : lines[j].why, 120) });
       }
       if (!add.length) { toast(tr('Could not calculate', '計算できませんでした'), 2000); return; }
@@ -10194,7 +10196,7 @@
   // a line worked out again in place (the settings of now): its new fields, or { error }
   async function recalcLine(i, expr) {
     const prec = curPrecision(), own = history[i] ? history[i].n : histNo + 1;
-    if (lineRefs(expr).length) await refineRefs(expr, own, prec, Date.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
+    if (lineRefs(expr).length) await refineRefs(expr, own, prec, clock.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
     const rx = refsAt(expr, i, prec);
     if (rx.error) return { error: rx.error };
     const gone = ansGone(expr, i); // ((2.1.0, B-10 A02))
@@ -10295,11 +10297,11 @@
   // the lines worked out again after an edit: marked for 3 s (h-flash in style.css), also when they are drawn again meanwhile
   function flashLines(list) {
     if (!list.length) return;
-    const until = Date.now() + 3000;
+    const until = clock.now() + 3000;
     for (const x of list) histFlash.set(x, until);
     for (const it of histEl.querySelectorAll('.h-item')) if (histFlash.has(it._h)) it.classList.add('h-flash');
     setTimeout(() => {
-      const now = Date.now();
+      const now = clock.now();
       for (const [x, u] of histFlash) if (u <= now) histFlash.delete(x);
       for (const it of histEl.querySelectorAll('.h-item.h-flash')) if (!histFlash.has(it._h)) it.classList.remove('h-flash');
     }, 3050);
@@ -10310,7 +10312,7 @@
     const before = new Map([[h, snapEntry(h)]]);
     const names = new Set([defName(h.expr), defName(s.expr)].filter(Boolean));
     const touched = new Set(names);
-    putEntry(h, Object.assign(s, { edited: Date.now() }));
+    putEntry(h, Object.assign(s, { edited: clock.now() }));
     histEdit = null; editBand.hidden = true;
     exprEl.value = ''; showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
     updateMathView(); // ((1.16.4, the owner's choice of 11-25 12:20) the math notation above the field goes with the expression, as after
@@ -10374,7 +10376,7 @@
           const n = await recalcLine(j, d.expr);
           if (n.error) { d.msgs = [{ type: 'error', text: trf('Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failIdx.add(j); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
           const dn = defName(d.expr); if (dn) touched.add(dn);
-          putEntry(d, Object.assign(n, { edited: Date.now() }));
+          putEntry(d, Object.assign(n, { edited: clock.now() }));
           done++;
         }
         saveHistory();
@@ -10544,7 +10546,7 @@
   let clearUndo = null;
   // "The history is empty" (clear again, export): while the Undo of a clear is offered, it stays offered for the rest of its time
   function emptyHistoryToast() {
-    const left = clearUndo ? clearUndo.until - Date.now() : 0;
+    const left = clearUndo ? clearUndo.until - clock.now() : 0;
     if (left > 300) toast(tr('The history is empty (Undo brings back the lines just cleared)', '履歴はありません（「元に戻す」で消去した行を戻せます）'), left, [tr('Undo', '元に戻す'), clearUndo.undo]);
     else toast(tr('The history is empty', '履歴はありません'), 1400);
   }
@@ -10581,7 +10583,7 @@
       rpnRenumber(moves); // ((2.0.0, 0-A-2) the values of the RPN stack are their lines again, with their new numbers)
       histEl.scrollTop = histEl.scrollHeight;
     };
-    clearUndo = { until: Date.now() + 6000, undo };
+    clearUndo = { until: clock.now() + 6000, undo };
     toast(tr('History cleared', '履歴を消去しました'), 6000, [tr('Undo', '元に戻す'), undo]);
   }
   // "#12" outside the history (the field, its Undo, the drafts of the forms): to the new number of that line, or "#?"
@@ -11840,7 +11842,7 @@
   // the implicit lines over a window: a grid over it, then a finer grid in the blocks the curves cross (busy ones first)
   async function computeImplicit(items, win, quick) {
     if (!items.length) return;
-    const t0 = Date.now();
+    const t0 = clock.now();
     const W = Math.max(1, (P.canvas && P.canvas.clientWidth) || 360), H = Math.max(1, (P.canvas && P.canvas.clientHeight) || 300);
     const nx = 97, ny = Math.max(41, Math.min(121, Math.round(97 * H / W)));
     const r = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(win.x0), xmax: engineNum(win.x1), ymin: engineNum(win.y0), ymax: engineNum(win.y1), nx, ny, opts: engineOpts(), timeout: 6000 });
@@ -11861,7 +11863,7 @@
     const list = Array.from(blocks.values()).sort((p, q) => q.busy - p.busy);
     const fine = [];
     for (const o of list) {
-      if (quick || Date.now() - t0 > 650 || fine.length >= 40) break; // (not while a slider moves)
+      if (quick || clock.now() - t0 > 650 || fine.length >= 40) break; // (not while a slider moves)
       const i0 = o.bi * B, j0 = o.bj * B, i1 = Math.min(nx - 1, i0 + B), j1 = Math.min(ny - 1, j0 + B);
       const m = (i1 - i0) * 4 + 1, n2 = (j1 - j0) * 4 + 1;
       const rr = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(xs[i0]), xmax: engineNum(xs[i1]), ymin: engineNum(ys[j0]), ymax: engineNum(ys[j1]), nx: m, ny: n2, opts: engineOpts(), timeout: 1500 });
@@ -11881,7 +11883,7 @@
         C.segs = keep;
       });
     }
-    P.implicitMs = Date.now() - t0;
+    P.implicitMs = clock.now() - t0;
   }
   // the window of the implicit lines: the view, or the range of x with the same scale on both axes around y = 0
   function implicitWindow(min, max) {
@@ -12032,9 +12034,9 @@
         const o = cur(l), span = o.max - o.min;
         let v = o.v + a.dir * span / 60;
         if (v >= o.max - span * 1e-9) { v = o.max; a.dir = -1; } else if (v <= o.min + span * 1e-9) { v = o.min; a.dir = 1; }
-        const t0 = Date.now();
+        const t0 = clock.now();
         await setV(l, v, false, false);
-        await new Promise((r) => setTimeout(r, Math.max(16, 60 - (Date.now() - t0))));
+        await new Promise((r) => setTimeout(r, Math.max(16, 60 - (clock.now() - t0))));
       }
     };
     const typeValue = async (l) => {
@@ -12423,7 +12425,7 @@
         if (m === '3d' && !can3d()) m = '2d';
         const left = mode3d && m !== '3d';
         mode3d = m === '3d';
-        if (mode3d && !Q3.shownAt) Q3.shownAt = Date.now();
+        if (mode3d && !Q3.shownAt) Q3.shownAt = clock.now();
         if (left) left3d();
         store.set('qalc.plot.mode', m);
         b2.classList.toggle('on', m === '2d'); b3.classList.toggle('on', m === '3d');
@@ -13947,7 +13949,7 @@
   function revFailed(R, text) {
     const t = String(text || '').trim() || (R.kErr && R.kErr.textContent.trim()) || tr('Could not calculate the solid', '回転体を計算できませんでした');
     R.failText = t;
-    if (R.asked && Date.now() - R.asked < 60000) { R.asked = 0; toast(t, 4000); }
+    if (R.asked && clock.now() - R.asked < 60000) { R.asked = 0; toast(t, 4000); }
     revLit(R);
   }
   function revLit(R) { if (P.revBtn && R) P.revBtn.classList.toggle('on', !R.box.hidden && canTurn() && !R.failText); }
@@ -13959,7 +13961,7 @@
     // ((1.18.3, the owner's report of 12-01 14:04: the 8 x = cos t, y = sin 2t: "⟳ 3D" seemed to do nothing; why was in the box, out of
     // sight) the solid that could not be made says why at the button too, each time: at once when it is known, else when the
     // calculation ends (revFailed)
-    R.asked = Date.now();
+    R.asked = clock.now();
     if (!R.box.hidden && R.failText) { R.asked = 0; toast(R.failText, 4000); return; }
     const pro = may3d(), first = !pro && !store.get('qalc.rev3dfree', false); // (feature/ratings: or the free trial of 3D)
     // (the hint about the axes, shown the first time "Make a solid" opens, waits for a later time: it is
@@ -13974,7 +13976,7 @@
       return;
     }
     if (R.three && !R.view.hidden) R.show3d();
-    else R.go3d = Date.now(); // (as soon as the solid is calculated: revReady)
+    else R.go3d = clock.now(); // (as soon as the solid is calculated: revReady)
   }
   // the hint about the axes, the first time the solid is seen in the 2D graph (B0; BG20: also on coming back
   // from the 3D view, when "⟳ 3D" opened it at once)
@@ -13990,7 +13992,7 @@
     if (!may3d() && !R.proRow.hidden) R.view.hidden = true;
     const t = R.go3d;
     R.go3d = 0;
-    if (t && Date.now() - t < 60000 && may3d()) R.show3d();
+    if (t && clock.now() - t < 60000 && may3d()) R.show3d();
   }
   // shapes to draw and measure: a circle (radius r), an ellipse (half axes a and b)
   const PARAM_NAMES = { r: tr('radius r', '半径 r'), a: tr('half axis a (x)', 'x 方向の半径 a'), b: tr('half axis b (y)', 'y 方向の半径 b') };
@@ -14057,7 +14059,6 @@
     if (!U.box.hidden) areaPairChanged();
   }
   const areaG = () => (P.areaUI.f2.value === 'axis' ? null : P.series[Number(P.areaUI.f2.value)]);
-  const areaGExpr = () => { const g = areaG(); return g ? g.expr : '0'; };
   // the crossing points of the two functions in the drawn values, then exact or precise ones
   // (feature/ratings, VR01) a or b changed by the person (typed, or an edge of the area dragged): counted, so that a
   // search of the crossing points begun before does not write its range over it
@@ -14842,7 +14843,7 @@
       F = `(${kk}) × ${s}^2`;
     } else F = d[2].replace('s^2', s + '^2');
     R.msg.textContent = tr('Calculating…', '計算中…');
-    const t0 = Date.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => Date.now() - t0 > limit;
+    const t0 = clock.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => clock.now() - t0 > limit;
     const rn = await rangeNums(a, b);
     if (stale()) return;
     if (!rn) return fail(tr('a and b must be two different numbers', 'a と b は異なる数にしてください'));
@@ -15425,10 +15426,10 @@
       const su = curveSurfRows(R, false);
       su.srow.val.textContent = noSurfText();
       R.rows = R.rows.slice(0, 1).concat(su.rows);
-      if (R.go3d || R.asked) { R.go3d = 0; R.msg.textContent = tr('The 3D view is not made for this region', 'この領域は 3D で見られません'); if (R.asked && Date.now() - R.asked < 60000) toast(R.msg.textContent, 4000); R.asked = 0; }
+      if (R.go3d || R.asked) { R.go3d = 0; R.msg.textContent = tr('The 3D view is not made for this region', 'この領域は 3D で見られません'); if (R.asked && clock.now() - R.asked < 60000) toast(R.msg.textContent, 4000); R.asked = 0; }
       return;
     }
-    const t0 = Date.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => Date.now() - t0 > limit;
+    const t0 = clock.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => clock.now() - t0 > limit;
     const ex = curveSolidExprs(C, ax);
     iRad++;
     try {
@@ -15746,7 +15747,7 @@
     P.revAxis = { kind: ax.kind, v: kv }; draw();
     const g = areaG(), ge = g ? g.expr : '0';
     R.msg.textContent = tr('Calculating…', '計算中…');
-    const t0 = Date.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => Date.now() - t0 > limit;
+    const t0 = clock.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => clock.now() - t0 > limit;
     const rn = await rangeNums(a, b);
     if (stale()) return;
     if (!rn) return fail(tr('a and b must be two different numbers', 'a と b は異なる数にしてください'));
@@ -18606,20 +18607,20 @@
     const tolZ = (data.z1 - data.z0) * 4e-5, leaves = series.some((q) => q.z.some((v) => v === v && (v < data.z0 - tolZ || v > data.z1 + tolZ)));
     if (!leaves) show();
     const late = setTimeout(show, 2500);
-    const tR = Date.now();
+    const tR = clock.now();
     if (!refined && !devFlag('norefine')) refined = await refineRims(series, r.x, r.y, seq, guessed);
     if (seq !== Q3.seq) { clearTimeout(late); return; }
     // ((1.16.2, B4) f and −f on a coarse grid: more halvings where their edges are still apart near the middle)
     if (refined && !spec && guessed && mirrors.length) { await refineMirrored(series, mirrors, guessed, seq, data.z0, data.z1); if (seq !== Q3.seq) { clearTimeout(late); return; } }
     if (!spec) settle(true);
     // where the surfaces leave the box at its top or bottom (1.9.5)
-    const tC = Date.now();
+    const tC = clock.now();
     const clipped = devFlag('norefine') ? false : await refineClips(series, r.x, r.y, data.z0, data.z1, seq);
     // (1.15.0: from now on the edges are as exact as they can be: the cells there are drawn, cut where the engine found
     // the edges, or on the straight line where it could not)
     if (seq === Q3.seq && !devFlag('norefine')) data.edgesExact = true;
     // (for the tests: how long the edges took, and the surfaces that rise toward an edge)
-    if (Q3.canvas) Q3.canvas.dataset.edges = JSON.stringify({ rims: !!refined, rimMs: tC - tR, clips: clipped, clipMs: Date.now() - tC, clipJobs: Q3.clipJobs, shownBefore: shown, n: series.length, rising: series.map((q) => !!q.rising) });
+    if (Q3.canvas) Q3.canvas.dataset.edges = JSON.stringify({ rims: !!refined, rimMs: tC - tR, clips: clipped, clipMs: clock.now() - tC, clipJobs: Q3.clipJobs, shownBefore: shown, n: series.length, rising: series.map((q) => !!q.rising) });
     clearTimeout(late);
     if (seq !== Q3.seq) return;
     if (shown) {
@@ -19002,9 +19003,9 @@
     }
     if (!todo.length || todo.length > 1200) return false;
     const opts = Object.assign(engineOpts(), { approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto', max_decimals: -1 });
-    const B = batchOf(series.map((s) => s.expr)), t0 = Date.now();
+    const B = batchOf(series.map((s) => s.expr)), t0 = clock.now();
     let left = todo;
-    for (let step = 0; step < 10 && left.length && Date.now() - t0 < 4000; step++) {
+    for (let step = 0; step < 10 && left.length && clock.now() - t0 < 4000; step++) {
       for (let b0 = 0; b0 < left.length; b0 += B) {
         const part = left.slice(b0, b0 + B);
         const mids = part.map(({ jb }) => [(jb.px + jb.qx) / 2, (jb.py + jb.qy) / 2]);
@@ -23036,7 +23037,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const nice = (span) => { const raw = span / 10, p = Math.pow(10, Math.floor(Math.log10(raw))); for (const m of [1, 2, 2.5, 5]) if (m * p >= raw * 0.999) return m * p; return 10 * p; };
         const heightOf = (want) => { let lo = 0, hi = top; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (TANK_V[sh.k](s, m) < want) lo = m; else hi = m; } return (lo + hi) / 2; };
         const span = G.q === 'h' ? top : full * f;
-        let step = boxNum(G.qs), note = '';
+        let step = boxAmount(G.qs), note = '';
         if (!(step > 0)) step = nice(span);
         if (span / step > 200) { step = nice(span / 20); note = trf('Up to 200 rows: the step is {0}', '200 行までにするため、刻みを {0} にしました', n6(step)); }
         // (D7: the heights, the amounts and the % with the digits set; raw: all their digits, for CSV)
@@ -23376,8 +23377,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             G.done = null;
             clearTimeout(liveT);
             if (final) { run(); return; }
-            const now = Date.now();
-            if (now - liveAt > 160) { liveAt = now; runNow(); } else liveT = setTimeout(() => { liveAt = Date.now(); runNow(); }, 160 - (now - liveAt));
+            const now = clock.now();
+            if (now - liveAt > 160) { liveAt = now; runNow(); } else liveT = setTimeout(() => { liveAt = clock.now(); runNow(); }, 160 - (now - liveAt));
           }
         };
         openSolid3d(link);
@@ -24284,7 +24285,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     mmIn.addEventListener('input', () => { store.set('qalc.stl', { q: st.q, mm: mmIn.value }); show(); });
     save.addEventListener('click', () => {
       if (!st.mesh || !st.mesh.ok || !isFinite(mm())) return;
-      const d = new Date(), z = (q) => String(q).padStart(2, '0');
+      const d = clock.date(), z = (q) => String(q).padStart(2, '0');
       const file = 'QCalc-' + name + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.stl';
       const text = stlText(st.mesh.mesh, 'QCalc_' + name, mm());
       savingWhat = 'stl';
@@ -25433,6 +25434,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the text of a row ("+33.333 %", "1,234.57 USD") with its first number as it was before rounding (15 significant digits: the tools
   // work out in JavaScript, about 15 are right; "+33.3333333333333 %"), or null: the number was not rounded, it was not shown by
   // fmtDigits, or two values were shown the same
+  // ((2.2.0, fix/result-rounding, QRF-27) the text of a row with its first number as value (a decimal worked out exactly) when the number
+  // shown is not that value, or null: as shownBefore, with the value of the row given instead of looked up by the text shown. undefined
+  // when the text is not a plain number first (none, or one shown as m × 10^e): shownBefore then, as before
+  function shownBeforeValue(text, value) {
+    const t = String(text || ''), at = /^(?:[=≈]\s*)?\+?(?:1 : )?/.exec(t)[0].length, rest = t.slice(at);
+    const m = /^-?[\d.,'\u202f\u00a0 ]*\d/.exec(rest);
+    if (!m || /^\s*×\s*10\^/.test(rest.slice(m[0].length)) || !QalcCore.numbers.parseDec(String(value))) return undefined;
+    if (!QalcCore.result.isShownRounded(toInternal(m[0]).replace(/[\s\u202f\u00a0']/g, '').replace(/,/g, ''), value)) return null;
+    return t.slice(0, at) + groupedNum(value) + rest.slice(m[0].length);
+  }
   function shownBefore(text, seen) {
     const t = String(text || ''), at = /^(?:[=≈]\s*)?\+?(?:1 : )?/.exec(t)[0].length, rest = t.slice(at); // ("1 : 2.5": risk to reward)
     const hits = (seen || []).filter((e) => e.s && rest.indexOf(e.s) === 0 && !/^(?:\d|[.,'\u202f\u00a0 ]\d| × 10\^)/.test(rest.slice(e.s.length)));
@@ -25694,8 +25705,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // with a decimal point was 15 % once a decimal comma was set: 1015 yen became 1150)
   // ((refactor/pilot-price-split, 12-15) moved as it was to the core, core/src/numbers.ts: the number format of now passed to it ((QRF-04)
   // then legacy.ts: it gives a JavaScript number, for the tools not moved to the core yet; the price and the split read with readAmount)
-  function boxNum(t, nf, asText) {
-    return QalcCore.legacy.boxNum(t, nf || NF, asText);
+  // ((2.2.0, refactor/field-policy, D-056) a number typed in a box, read with what that box may hold (policy, one of
+  // QalcCore.numbers.POLICY: a sum of money, a rate, a count, shares, a fee, the statistics' data; everything when none is given) in the
+  // number format nf (that of now when none is given): QalcCore.numbers.readAmount, every digit kept, then a JavaScript number for the
+  // tools that work their answers out with them (NaN when the box is empty or not a number). It was boxNum (core/src/legacy.ts), which
+  // read everything in every box: "2 3" was 23, 10% a price of 10, 30% a count of 30 shares, 3.33割 was 33.300000000000004.
+  // The boxes of the 13 money tools say their policy (read:), so that a box written again in another number format reads the same
+  const FP = QalcCore.numbers.POLICY;
+  function boxAmount(t, policy, nf) {
+    const Q = QalcCore.numbers, r = Q.readAmount(t, nf || NF, policy || Q.POLICY.any); // (not FP: this may be read before FP is set)
+    return r.kind === 'num' ? Number(r.dec) : NaN;
   }
   // ((2.1.0, fix/margin-line, R5-01) exact decimals for the comparisons of the tools: a number of a box as the decimal it was typed as
   // (the fewest digits that give it back, String(x): 0.1 is 1/10, not 0.1000000000000000055…), and sums, products and comparisons of
@@ -25751,11 +25770,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function boxReading(t, nf, area, policy) {
     if (policy) { const r = QalcCore.numbers.readAmount(t, nf, policy); return r.kind === 'num' ? r.dec : null; }
     if (area) { const r = buyLine(t, nf); return r ? r.p + ' ' + r.n : null; }
-    const v = boxNum(t, nf);
-    if (Number.isFinite(v)) return String(v);
+    // ((2.2.0, refactor/field-policy) a box without a policy: read as every box was (everything), every digit kept
+    const Q = QalcCore.numbers, v = Q.readAmount(t, nf, Q.POLICY.any);
+    if (v.kind === 'num') return v.dec;
     const m = /^\s*([+−–-]?[0-9０-９][0-9０-９.,．，\u202f\u00a0]*)(.*)$/s.exec(t);
-    const u = m ? boxNum(m[1], nf) : NaN;
-    return Number.isFinite(u) ? u + '|' + m[2].trim() : null;
+    const u = m ? Q.readAmount(m[1], nf, Q.POLICY.any) : null;
+    return u && u.kind === 'num' ? u.dec + '|' + m[2].trim() : null;
   }
   // a number of a line written plainly in a number format (no groups), or null for one in the form 1e21
   const plainNum = (v, nf) => (/e/i.test(String(v)) ? null : String(v).replace('.', nf.dec));
@@ -25849,7 +25869,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const CODECS = QalcCore.codec.registry();
   // ((QRF-04) moneyStep, the step as a JavaScript number, dropped: nothing used it after the price tool worked on decimals)
   const moneyStepText = () => QalcCore.shop.moneyStepText(coreMoney());
-  const moneyScale = () => QalcCore.shop.moneyScale(coreMoney());
   // ((2.1.0, fix/tool-numbers, B-10 A03) the boxes of the tools built in this session: written again in another number format when it
   // is chosen (numFmtTools), as the expression being typed is
   const toolBoxes = new Map();
@@ -26018,7 +26037,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const extra = moreRows.filter((x) => !x.hidden).map((x) => x._f).map((f) => {
           if (f.opts) return chosen[f.k] !== f.def ? [f.label, (f.opts.find((o) => o[0] === chosen[f.k]) || [, ''])[1]] : null;
           const t = inputs[f.k].value.trim(), d = decSign(String(defOf(f) == null ? '' : defOf(f))).trim();
-          return t !== d && !(d === '' && boxNum(t) === 0) ? [f.label, t] : null;
+          return t !== d && !(d === '' && boxAmount(t, f.read) === 0) ? [f.label, t] : null;
         }).filter(Boolean);
         extraEl.textContent = extra.length ? tr('From “More”: ', '「詳しく」の値：') + extra.map((x) => trf('{0}: {1}', '{0}：{1}', x[0], x[1])).join(' · ') : '';
         extraEl.hidden = !extra.length || !!(more && more.open);
@@ -26061,7 +26080,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // nothing when tapped, unlike the others: it offers to copy its value)
           // ((2.1.0, feature/rounded-values, B-10 I-04) a value shown rounded: its sheet says the value before rounding, and copies either
           // (not a row with a text of its own to copy, J5-01: a sentence of amounts, rounded as its purpose)
-          const full = row.copy == null ? shownBefore(row.value, seen) : null;
+          // ((2.2.0, fix/result-rounding, QRF-27) a row with its exact value (the price, the split: row.exact) says its own value before
+          // rounding; until then it was looked up by the text shown, and two rows shown the same (3,000円 of 3,400 and of 3,300) said none
+          const own = row.copy == null && row.exact && typeof row.exact.value === 'string' ? shownBeforeValue(row.value, row.exact.value) : undefined;
+          const full = row.copy != null ? null : own !== undefined ? own : shownBefore(row.value, seen);
           const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (!gen.current(my)) return; if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value, undefined, undefined, undefined, undefined, row.exact, { full }); else valueSheet(row.name, row.value, row.copy, { full }); });
           node.append(el('span', { class: 'geo-name' }, row.name, row.small ? el('small', { text: row.small }) : ''), el('span', { class: 'geo-val', text: row.value }));
           outs.append(node);
@@ -26115,7 +26137,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const full = t.raw && digits().csv === 'full';
     // ((2.1.0, B-10 R6-02) t.asIs: the cells are written as they are (the statistics: each from its value, statCsvRows)
     const csv = '﻿' + [t.head.map(cell).join(sep)].concat(t.rows.map((r, j) => r.map((c, i) => (t.asIs ? cell(c) : full ? cell(csvNum(t.raw[j][i])) : i === 0 ? cell(c) : cell(plain(c)))).join(sep))).join('\r\n') + '\r\n';
-    const d = new Date(), z = (n) => String(n).padStart(2, '0');
+    const d = clock.date(), z = (n) => String(n).padStart(2, '0');
     const name = 'QCalc-' + t.name + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.csv';
     savingWhat = 'table';
     if (window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, 'text/csv', csv); return; }
@@ -26231,12 +26253,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       chips: [[tr('30 of 120', '120 のうち 30'), { mode: 'of', a: '30', b: '120' }], [tr('From 80 to 100', '80 から 100 へ'), { mode: 'change', a: '80', b: '100' }]],
       fields: [
         { k: 'mode', label: tr('Find', '求めるもの'), opts: [['of', tr('A is what % of B', 'A は B の何 %')], ['change', tr('Change from A to B', 'A から B への増減率')]], def: 'of' },
-        { k: 'a', label: 'A', def: '', ph: tr('e.g. 30', '例：30') },
-        { k: 'b', label: 'B', def: '', ph: tr('e.g. 120', '例：120') }
+        { k: 'a', read: FP.money, label: 'A', def: '', ph: tr('e.g. 30', '例：30') },
+        { k: 'b', read: FP.money, label: 'B', def: '', ph: tr('e.g. 120', '例：120') }
       ],
       hint: tr('"Change" is (B − A) / A: + for an increase, − for a decrease.', '増減率は (B − A) ÷ A です（増えたら ＋、減ったら −）。'),
       run: async (v) => {
-        const a = boxNum(v.a), b = boxNum(v.b);
+        const a = boxAmount(v.a, FP.money), b = boxAmount(v.b, FP.money);
         if (!v.a || !v.b) return { msg: tr('Enter A and B', 'A と B を入れてください') };
         if (!isFinite(a)) return { msg: tr('A must be a number', 'A は数にしてください'), bad: 'a' };
         if (!isFinite(b)) return { msg: tr('B must be a number', 'B は数にしてください'), bad: 'b' };
@@ -26260,16 +26282,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       chips: [[tr('298 for 500 g / 498 for 1 kg', '298 円で 500 g と 498 円で 1 kg'), { p1: '298', q1: '500 g', p2: '498', q2: '1 kg' }],
         [tr('158 for 1 L / 98 for 500 mL', '158 円で 1 L と 98 円で 500 mL'), { p1: '158', q1: '1 L', p2: '98', q2: '500 mL' }]],
       fields: [
-        { k: 'p1', label: tr('Price A', 'A の値段'), def: '', ph: tr('e.g. 298', '例：298') },
+        { k: 'p1', read: FP.money, label: tr('Price A', 'A の値段'), def: '', ph: tr('e.g. 298', '例：298') },
         { k: 'q1', label: tr('Amount A', 'A の量'), def: '', ph: tr('e.g. 500 g', '例：500 g、6 個') },
-        { k: 'p2', label: tr('Price B', 'B の値段'), def: '', ph: tr('e.g. 498', '例：498') },
+        { k: 'p2', read: FP.money, label: tr('Price B', 'B の値段'), def: '', ph: tr('e.g. 498', '例：498') },
         { k: 'q2', label: tr('Amount B', 'B の量'), def: '', ph: tr('e.g. 1 kg', '例：1 kg') }
       ],
       hint: tr('Amounts with units (g, kg, mL, L, oz, lb) are compared in the same unit; a number alone is a count of pieces.', '量は単位付き（g、kg、mL、L など）なら同じ単位にそろえて比べます。数だけなら個数として比べます。'),
       caution: tr('The price per unit is rounded for showing; the comparison uses the exact values.', '前提：単価は表示のため丸めています（比べるときは丸める前の値）。'),
       run: async (v) => {
         if (!v.p1 || !v.q1 || !v.p2 || !v.q2) return { msg: tr('Enter the price and the amount of A and B', 'A と B の値段と量を入れてください') };
-        const p1 = boxNum(v.p1), p2 = boxNum(v.p2);
+        const p1 = boxAmount(v.p1, FP.money), p2 = boxAmount(v.p2, FP.money);
         if (!(p1 >= 0)) return { msg: tr('The price must be a number', '値段は数にしてください'), bad: 'p1' };
         if (!(p2 >= 0)) return { msg: tr('The price must be a number', '値段は数にしてください'), bad: 'p2' };
         // the amounts: a unit of mass or volume (per 100 g / 100 mL), or pieces
@@ -26280,7 +26302,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const s = String(q).trim(), m = UP_PIECES.exec(s), num = (m ? m[1] : s).trim();
           if (num && !/[^\d.,\s\u00a0\u202f]/.test(num)) {
             if (/[\s\u00a0\u202f]/.test(num) && !/^\d{1,3}(?:[\s\u00a0\u202f]\d{3})+(?:[.,]\d+)?$/.test(num)) return null;
-            const n = boxNum(num);
+            const n = boxAmount(num, FP.count);
             return n > 0 ? { n, kind: 'pc' } : null;
           }
           if (UP_PIECE.test(s)) return null; // (a word of pieces with more than one number, or with letters: not a count)
@@ -26380,15 +26402,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       chips: [[tr('30,000,000 at 1 % for 35 years', '3000 万円・年 1%・35 年'), { amount: '30000000', rate: '1', years: '35', method: 'equal' }],
         [tr('2,000,000 at 3 % for 5 years', '200 万円・年 3%・5 年'), { amount: '2000000', rate: '3', years: '5', method: 'equal' }]],
       fields: [
-        { k: 'amount', label: tr('Amount borrowed', '借りる額'), def: '', ph: tr('e.g. 30000000', '例：30000000') },
-        { k: 'rate', label: tr('Interest a year (%)', '年利（%）'), def: '', ph: tr('e.g. 1', '例：1') },
-        { k: 'years', label: tr('Years', '年数'), def: '', ph: tr('e.g. 35', '例：35') },
+        { k: 'amount', read: FP.money, label: tr('Amount borrowed', '借りる額'), def: '', ph: tr('e.g. 30000000', '例：30000000') },
+        { k: 'rate', read: FP.rate, label: tr('Interest a year (%)', '年利（%）'), def: '', ph: tr('e.g. 1', '例：1') },
+        { k: 'years', read: FP.count, label: tr('Years', '年数'), def: '', ph: tr('e.g. 35', '例：35') },
         { k: 'method', label: tr('Payments', '返し方'), opts: [['equal', tr('Equal payments', '元利均等（毎月同じ額）')], ['principal', tr('Equal principal', '元金均等（元金が同じ額）')]], def: 'equal' }
       ],
       hint: tr('Monthly payments with the interest of a year divided by 12. Equal principal: the first payment is the largest.', '毎月返す場合です（年利の 12 分の 1 を月の利息とします）。元金均等は最初の月がいちばん多くなります。'),
       caution: tr('Rounded to whole units at the end; a bank may round each payment and adjust the last one.', '前提：端数は最後に丸めています。金融機関の額とは、毎月の端数の扱いで少し違うことがあります。'),
       run: async (v) => {
-        const P0 = boxNum(v.amount), y = boxNum(v.years), R = v.rate === '' ? NaN : boxNum(v.rate);
+        const P0 = boxAmount(v.amount, FP.money), y = boxAmount(v.years, FP.count), R = v.rate === '' ? NaN : boxAmount(v.rate, FP.rate);
         if (!v.amount || !v.years || v.rate === '') return { msg: tr('Enter the amount, the interest and the years', '借りる額、年利、年数を入れてください') };
         if (!(P0 > 0)) return { msg: tr('The amount must be a number above 0', '借りる額は 0 より大きい数にしてください'), bad: 'amount' };
         if (!(R >= 0 && R < 100)) return { msg: tr('The interest must be from 0 to 100 %', '年利は 0〜100 % にしてください'), bad: 'rate' };
@@ -26444,15 +26466,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return simpleTool('savings', tr('Savings and compound interest', '積立と複利'), {
       chips: [[tr('30,000 a month, 3 %, 20 years', '月 3 万円・年 3%・20 年'), { monthly: '30000', rate: '3', years: '20', start: '' }], [tr('1,000,000 at 5 % for 10 years', '100 万円を年 5%・10 年'), { monthly: '0', rate: '5', years: '10', start: '1000000' }]],
       fields: [
-        { k: 'monthly', label: tr('Each month', '毎月の積立額'), def: '', ph: tr('e.g. 30000', '例：30000') },
-        { k: 'rate', label: tr('Interest a year (%)', '年利（%）'), def: '', ph: tr('e.g. 3', '例：3') },
-        { k: 'years', label: tr('Years', '年数'), def: '', ph: tr('e.g. 20', '例：20') },
-        { k: 'start', label: tr('At the start', '最初にある額'), def: '', ph: '0', more: true }
+        { k: 'monthly', read: FP.money, label: tr('Each month', '毎月の積立額'), def: '', ph: tr('e.g. 30000', '例：30000') },
+        { k: 'rate', read: FP.rate, label: tr('Interest a year (%)', '年利（%）'), def: '', ph: tr('e.g. 3', '例：3') },
+        { k: 'years', read: FP.count, label: tr('Years', '年数'), def: '', ph: tr('e.g. 20', '例：20') },
+        { k: 'start', read: FP.money, label: tr('At the start', '最初にある額'), def: '', ph: '0', more: true }
       ],
       hint: tr('Interest added every month (the interest of a year divided by 12); a saving at the end of each month.', '利息は毎月（年利の 12 分の 1）付き、積立は毎月の終わりに入れるとします。'),
       caution: tr('Before tax on the interest; the interest rate is taken as fixed.', '前提：利息の税は引いていません。利率は変わらないとします。'),
       run: async (v) => {
-        const m = v.monthly === '' ? 0 : boxNum(v.monthly), R = v.rate === '' ? NaN : boxNum(v.rate), y = boxNum(v.years), s0 = v.start === '' ? 0 : boxNum(v.start);
+        const m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), R = v.rate === '' ? NaN : boxAmount(v.rate, FP.rate), y = boxAmount(v.years, FP.count), s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money);
         if (v.rate === '' || !v.years || (v.monthly === '' && v.start === '')) return { msg: tr('Enter the saving, the interest and the years', '積立額、年利、年数を入れてください') };
         if (!(m >= 0)) return { msg: tr('The saving must be a number', '積立額は数にしてください'), bad: 'monthly' };
         if (!(R >= 0 && R < 100)) return { msg: tr('The interest must be from 0 to 100 %', '年利は 0〜100 % にしてください'), bad: 'rate' };
@@ -26495,9 +26517,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function feeOf(t) {
     const s = String(t || '').trim();
     if (!s) return { amt: 0, rate: 0 };
-    const v = boxNum(s);
+    const v = boxAmount(s, FP.fee);
     if (!(v >= 0)) return null;
-    // ((2.1.0, fix/pnl-fee, R5-08) 割 is a share of the trade too (boxNum reads 1割 as 10): it was the amount 10
+    // ((2.1.0, fix/pnl-fee, R5-08) 割 is a share of the trade too (read 1割 as 10): it was the amount 10
     return /[%％]$|割(?:引き?)?$/.test(s) ? { amt: 0, rate: v / 100 } : { amt: v, rate: 0 };
   }
   // ((2.1.0, fix/int-fields, B-10 R5-07) a count (shares, a trading unit): a whole number from 1, exactly as typed. Within 1e-9 of a
@@ -26524,19 +26546,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       chips: [[tr('1000 → 1200, 100 shares', '1000 円で買い 1200 円で売る・100 株'), { buy: '1000', sell: '1200', n: '100', feeBuy: '', feeSell: '', account: 'taxed' }],
         [tr('Fees 0.1 %, tax-free', '手数料 0.1%・NISA'), { buy: '2500', sell: '2350', n: '200', feeBuy: '0.1%', feeSell: '0.1%', account: 'nisa' }]],
       fields: [
-        { k: 'buy', label: tr('Bought at (a share)', '買値（1 株）'), def: '', ph: tr('e.g. 1000', '例：1000') },
-        { k: 'sell', label: tr('Sold at (a share)', '売値（1 株）'), def: '', ph: tr('e.g. 1200', '例：1200') },
-        { k: 'n', label: tr('Shares', '株数'), def: '', ph: tr('e.g. 100', '例：100') },
-        { k: 'feeBuy', label: tr('Fee when buying', '買うときの手数料'), def: '', ph: tr('0, 500 or 0.1%', '0、500、0.1%') },
-        { k: 'feeSell', label: tr('Fee when selling', '売るときの手数料'), def: '', ph: tr('0, 500 or 0.1%', '0、500、0.1%') },
+        { k: 'buy', read: FP.money, label: tr('Bought at (a share)', '買値（1 株）'), def: '', ph: tr('e.g. 1000', '例：1000') },
+        { k: 'sell', read: FP.money, label: tr('Sold at (a share)', '売値（1 株）'), def: '', ph: tr('e.g. 1200', '例：1200') },
+        { k: 'n', read: FP.shares, label: tr('Shares', '株数'), def: '', ph: tr('e.g. 100', '例：100') },
+        { k: 'feeBuy', read: FP.fee, label: tr('Fee when buying', '買うときの手数料'), def: '', ph: tr('0, 500 or 0.1%', '0、500、0.1%') },
+        { k: 'feeSell', read: FP.fee, label: tr('Fee when selling', '売るときの手数料'), def: '', ph: tr('0, 500 or 0.1%', '0、500、0.1%') },
         { k: 'account', label: tr('Tax', '税'), opts: [['taxed', tr('Taxed', '課税')], ['nisa', tr('Tax-free account', '非課税（NISA）')]], def: 'taxed' },
-        { k: 'tax', label: tr('Tax rate (%)', '税率（%）'), def: '20.315', ph: '20.315', when: (v) => v.account === 'taxed' }
+        { k: 'tax', read: FP.rate, label: tr('Tax rate (%)', '税率（%）'), def: '20.315', ph: '20.315', when: (v) => v.account === 'taxed' }
       ],
       hint: tr('Profit = (sold − bought) × shares − the fees. A fee can be an amount or a % of the trade. The tax is taken from a profit only, rounded down (at 20.315 %, the income taxes of 15.315 % and the resident tax of 5 % each rounded down, as a broker withholds them); "Break-even" is the price at which selling leaves no loss after the fees.', '損益 ＝（売値 − 買値）× 株数 − 手数料。手数料は額でも、売買代金の % でも入れられます。税は利益にだけかかり、1 円未満は切り捨てです（20.315 % のときは、証券会社の源泉徴収と同じく、所得税と復興特別所得税の 15.315 % と住民税の 5 % を別々に切り捨てて足します）。「損益ゼロの売値」は、手数料を引いても損が出ない売値です。'),
       caution: tr('The tax is worked out on this trade alone (20.315 %: Japan\'s rate for listed stocks, its parts of 15.315 % and 5 % rounded down one by one); losses offset in the year are not taken into account.', '前提：税はこの取引だけで計算します（20.315 % は上場株式の税率で、15.315 % と 5 % を別々に切り捨て）。年間の損益通算は考えません。'),
       run: async (v) => {
         if (!v.buy || !v.sell || !v.n) return { msg: tr('Enter the prices and the shares', '買値・売値・株数を入れてください') };
-        const b = boxNum(v.buy), s = boxNum(v.sell), n = boxNum(v.n), fb = feeOf(v.feeBuy), fs = feeOf(v.feeSell), rate = v.account === 'taxed' ? (v.tax === '' ? NaN : boxNum(v.tax)) : 0;
+        const b = boxAmount(v.buy, FP.money), s = boxAmount(v.sell, FP.money), n = boxAmount(v.n, FP.shares), fb = feeOf(v.feeBuy), fs = feeOf(v.feeSell), rate = v.account === 'taxed' ? (v.tax === '' ? NaN : boxAmount(v.tax, FP.rate)) : 0;
         if (!(b > 0)) return { msg: tr('The price bought at must be a number above 0', '買値は 0 より大きい数にしてください'), bad: 'buy' };
         if (!(s >= 0)) return { msg: tr('The price sold at must be a number', '売値は数にしてください'), bad: 'sell' };
         if (countRatio(v.n)) return countMsg(tr('Shares', '株数'), '100', 'n');
@@ -26577,7 +26599,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const s = String(line).replace(/[円株$€£¥]|shares?|Aktien|acciones|actions|주|股/gi, ' ').trim();
     let parts = s.split(/\s*[×xX*@]\s*|\s+|\t/).filter(Boolean);
     if (parts.length === 1 && nf.dec !== ',' && /,/.test(s)) parts = s.split(/\s*,\s*/);
-    const p = parts.length === 2 ? boxNum(parts[0], nf) : NaN, n = parts.length === 2 ? boxNum(parts[1], nf) : NaN;
+    const p = parts.length === 2 ? boxAmount(parts[0], FP.money, nf) : NaN, n = parts.length === 2 ? boxAmount(parts[1], FP.shares, nf) : NaN;
     // ((2.1.0, fix/int-fields, R5-07, J5-05) the shares a whole number exactly as typed, in the format the line is read in; no % or 割)
     return p > 0 && parts.length === 2 && !countRatio(parts[1]) && shareCount(n, parts[1], nf) ? { p, n } : null;
   }
@@ -26599,21 +26621,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       fields: [
         { k: 'mode', label: tr('Find', '求めるもの'), opts: [['avg', tr('The average of the buys', '買いの平均')], ['target', tr('How to reach an average', '目標の平均にするには')]], def: 'avg' },
         { k: 'buys', area: true, label: tr('Buys: price and shares, one to a line', '買い：株価と株数（1 行に 1 回）'), def: '', ph: tr('1000 100\n900 200', '1000 100\n900 200'), when: (v) => v.mode === 'avg' },
-        { k: 'fees', label: tr('Fees in all', '手数料の合計'), def: '', ph: '0', more: true, when: (v) => v.mode === 'avg' },
-        { k: 'n0', label: tr('Shares held', '持っている株数'), def: '', ph: tr('e.g. 100', '例：100'), when: (v) => v.mode === 'target' },
-        { k: 'a0', label: tr('Their average cost', '今の平均取得単価'), def: '', ph: tr('e.g. 1200', '例：1200'), when: (v) => v.mode === 'target' },
-        { k: 'goal', label: tr('Target average', '目標の平均'), def: '', ph: tr('e.g. 1000', '例：1000'), when: (v) => v.mode === 'target' },
+        { k: 'fees', read: FP.money, label: tr('Fees in all', '手数料の合計'), def: '', ph: '0', more: true, when: (v) => v.mode === 'avg' },
+        { k: 'n0', read: FP.shares, label: tr('Shares held', '持っている株数'), def: '', ph: tr('e.g. 100', '例：100'), when: (v) => v.mode === 'target' },
+        { k: 'a0', read: FP.money, label: tr('Their average cost', '今の平均取得単価'), def: '', ph: tr('e.g. 1200', '例：1200'), when: (v) => v.mode === 'target' },
+        { k: 'goal', read: FP.money, label: tr('Target average', '目標の平均'), def: '', ph: tr('e.g. 1000', '例：1000'), when: (v) => v.mode === 'target' },
         { k: 'find', label: tr('Given', '決めるもの'), opts: [['n', tr('Price → shares', '買値 → 株数')], ['p', tr('Shares → price', '株数 → 買値')]], def: 'n', when: (v) => v.mode === 'target' },
-        { k: 'p', label: tr('Buy at (a share)', '買値（1 株）'), def: '', ph: tr('e.g. 900', '例：900'), when: (v) => v.mode === 'target' && v.find === 'n' },
-        { k: 'x', label: tr('Shares to buy', '買う株数'), def: '', ph: tr('e.g. 200', '例：200'), when: (v) => v.mode === 'target' && v.find === 'p' },
-        { k: 'lot', label: tr('Trading unit (shares)', '単元（株）'), def: '100', ph: '100', chips: () => ['1', '100'], when: (v) => v.mode === 'target' && v.find === 'n' }
+        { k: 'p', read: FP.money, label: tr('Buy at (a share)', '買値（1 株）'), def: '', ph: tr('e.g. 900', '例：900'), when: (v) => v.mode === 'target' && v.find === 'n' },
+        { k: 'x', read: FP.shares, label: tr('Shares to buy', '買う株数'), def: '', ph: tr('e.g. 200', '例：200'), when: (v) => v.mode === 'target' && v.find === 'p' },
+        { k: 'lot', read: FP.shares, label: tr('Trading unit (shares)', '単元（株）'), def: '100', ph: '100', chips: () => ['1', '100'], when: (v) => v.mode === 'target' && v.find === 'n' }
       ],
       hint: tr('Average = (price × shares + …) / all the shares. To reach a target T from N shares at A, buying at P: N × (A − T) / (T − P) shares, rounded up to the trading unit.', '平均 ＝（株価 × 株数 ＋ …）÷ 株数の合計。N 株・平均 A から目標 T にするには、買値 P で N ×（A − T）÷（T − P）株（単元で切り上げ）。'),
       caution: tr('The average here is what was paid a share (with the fees typed); a broker\'s average for tax may be worked out another way.', '前提：ここでの平均は 1 株あたりに払った額（入れた手数料を含む）です。税のための取得価額の計算は、証券会社で違うことがあります。'),
       run: async (v) => {
         if (v.mode === 'avg') {
           if (!v.buys.trim()) return { msg: tr('Enter the buys: a price and the shares on each line', '買いを、1 行に株価と株数で入れてください') };
-          const L = buyLines(v.buys), fees = v.fees === '' ? 0 : boxNum(v.fees);
+          const L = buyLines(v.buys), fees = v.fees === '' ? 0 : boxAmount(v.fees, FP.money);
           if (L.bad) return { msg: trf('Line {0}: write a price and the shares, such as 1000 100', '{0} 行目：1000 100 のように、株価と株数を書いてください', L.bad), bad: 'buys' };
           if (!(fees >= 0)) return { msg: tr('The fees must be a number', '手数料は数にしてください'), bad: 'fees' };
           let sum = 0, cnt = 0;
@@ -26627,7 +26649,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             { name: tr('Paid in all', '取得額の合計'), small: fees ? tr('with the fees', '手数料を含む') : '', value: money('avgcost', sum + fees), expr: `${L.buys.map((q) => exprNum(q.p) + ' × ' + exprNum(q.n)).join(' + ')}${fees ? ' + ' + exprNum(fees) : ''}` }] };
         }
         if (!v.n0 || !v.a0 || !v.goal) return { msg: tr('Enter the shares held, their average and the target', '持っている株数、今の平均、目標の平均を入れてください') };
-        const N = boxNum(v.n0), A = boxNum(v.a0), Tg = boxNum(v.goal);
+        const N = boxAmount(v.n0, FP.shares), A = boxAmount(v.a0, FP.money), Tg = boxAmount(v.goal, FP.money);
         if (countRatio(v.n0)) return countMsg(tr('Shares held', '持っている株数'), '100', 'n0');
         if (!shareCount(N, v.n0)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n0' };
         if (!(A > 0)) return { msg: tr('The average must be a number above 0', '平均は 0 より大きい数にしてください'), bad: 'a0' };
@@ -26635,7 +26657,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const down = Tg < A;
         if (v.find === 'n') {
           if (!v.p) return { msg: tr('Enter the price to buy at', '買値を入れてください') };
-          const P = boxNum(v.p), lot = v.lot === '' ? 1 : boxNum(v.lot);
+          const P = boxAmount(v.p, FP.money), lot = v.lot === '' ? 1 : boxAmount(v.lot, FP.shares);
           if (!(P > 0)) return { msg: tr('The price must be a number above 0', '買値は 0 より大きい数にしてください'), bad: 'p' };
           if (countRatio(v.lot)) return countMsg(tr('Trading unit (shares)', '単元（株）'), '100', 'lot');
           if (!shareCount(lot, v.lot === '' ? undefined : v.lot)) return { msg: tr('The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
@@ -26652,7 +26674,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             { name: tr('Shares after it', '買ったあとの株数'), value: shares(N + xr), expr: '' }] };
         }
         if (!v.x) return { msg: tr('Enter the shares to buy', '買う株数を入れてください') };
-        const X = boxNum(v.x);
+        const X = boxAmount(v.x, FP.shares);
         if (countRatio(v.x)) return countMsg(tr('Shares to buy', '買う株数'), '100', 'x');
         if (!shareCount(X, v.x)) return { msg: tr('The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'x' };
         const P = Tg - N * (A - Tg) / X;
@@ -26687,24 +26709,24 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       chips: [[tr('1,000,000 cash, bought 3,000 shares at 1000', '保証金 100 万円・1000 円で 3000 株買建'), { cash: '1000000', coll: '', side: 'long', entry: '1000', n: '3000', now: '900', cost: '', th: '20' }],
         [tr('Sold short 1000 at 2500', '2500 円で 1000 株売建'), { cash: '800000', coll: '', side: 'short', entry: '2500', n: '1000', now: '2700', cost: '5000', th: '20' }]],
       fields: [
-        { k: 'cash', label: tr('Cash as margin', '保証金（現金）'), def: '', ph: tr('e.g. 1000000', '例：1000000') },
-        { k: 'coll', label: tr('Stocks as margin (after the haircut)', '代用有価証券（掛目をかけた額）'), def: '', ph: '0' },
+        { k: 'cash', read: FP.money, label: tr('Cash as margin', '保証金（現金）'), def: '', ph: tr('e.g. 1000000', '例：1000000') },
+        { k: 'coll', read: FP.money, label: tr('Stocks as margin (after the haircut)', '代用有価証券（掛目をかけた額）'), def: '', ph: '0' },
         { k: 'side', label: tr('Position', '建玉'), opts: [['long', tr('Bought', '買建')], ['short', tr('Sold short', '売建')]], def: 'long' },
-        { k: 'entry', label: tr('Price at entry', '建値（1 株）'), def: '', ph: tr('e.g. 1000', '例：1000') },
-        { k: 'n', label: tr('Shares', '株数'), def: '', ph: tr('e.g. 3000', '例：3000') },
-        { k: 'now', label: tr('Price now', '現在値'), def: '', ph: tr('e.g. 900', '例：900') },
-        { k: 'cost', label: tr('Costs (interest, fees…)', '諸経費（金利・手数料など）'), def: '', ph: '0' },
-        { k: 'th', label: tr('Margin call below (%)', '追証のライン（%）'), def: '20', ph: '20', chips: () => ['20', '25', '30'] },
+        { k: 'entry', read: FP.money, label: tr('Price at entry', '建値（1 株）'), def: '', ph: tr('e.g. 1000', '例：1000') },
+        { k: 'n', read: FP.shares, label: tr('Shares', '株数'), def: '', ph: tr('e.g. 3000', '例：3000') },
+        { k: 'now', read: FP.money, label: tr('Price now', '現在値'), def: '', ph: tr('e.g. 900', '例：900') },
+        { k: 'cost', read: FP.money, label: tr('Costs (interest, fees…)', '諸経費（金利・手数料など）'), def: '', ph: '0' },
+        { k: 'th', read: FP.rate, label: tr('Margin call below (%)', '追証のライン（%）'), def: '20', ph: '20', chips: () => ['20', '25', '30'] },
         { k: 'gains', label: tr('Unrealized gains', '評価益'), opts: [['no', tr('Not counted', '含めない')], ['yes', tr('Counted', '含める')]], def: 'no', more: true },
-        { k: 'oPl', label: tr('Other positions: profit or loss', 'ほかの建玉の評価損益'), def: '', ph: '0', more: true },
-        { k: 'oAmt', label: tr('Other positions: value at entry', 'ほかの建玉の建玉金額'), def: '', ph: '0', more: true }
+        { k: 'oPl', read: FP.money, label: tr('Other positions: profit or loss', 'ほかの建玉の評価損益'), def: '', ph: '0', more: true },
+        { k: 'oAmt', read: FP.money, label: tr('Other positions: value at entry', 'ほかの建玉の建玉金額'), def: '', ph: '0', more: true }
       ],
       hint: tr('Ratio = (cash + stocks as margin ± profit or loss − costs) / (entry price × shares). The margin-call price is where the ratio reaches the line: below the entry for a buy, above it for a short.', '維持率 ＝（保証金 ＋ 代用有価証券 ± 評価損益 − 諸経費）÷（建値 × 株数）。追証の株価は維持率がラインになる株価で、買建は建値より下、売建は上です。'),
       caution: tr('The way a broker counts gains, the haircut and the costs, and the time of the check (the close), differ; check with your broker.', '前提：評価益や掛目、諸経費の扱いと判定の時刻（大引け）は証券会社で違います。証券会社の画面で確かめてください。'),
       run: async (v) => {
         if (!v.cash || !v.entry || !v.n || !v.now) return { msg: tr('Enter the cash, the entry price, the shares and the price now', '保証金、建値、株数、現在値を入れてください') };
-        const num0 = (t) => (t === '' ? 0 : boxNum(t));
-        const cash = boxNum(v.cash), coll = num0(v.coll), e = boxNum(v.entry), n = boxNum(v.n), now = boxNum(v.now), cost = num0(v.cost), th = v.th === '' ? 20 : boxNum(v.th), oPl = num0(v.oPl), oAmt = num0(v.oAmt);
+        const num0 = (t) => (t === '' ? 0 : boxAmount(t, FP.money));
+        const cash = boxAmount(v.cash, FP.money), coll = num0(v.coll), e = boxAmount(v.entry, FP.money), n = boxAmount(v.n, FP.shares), now = boxAmount(v.now, FP.money), cost = num0(v.cost), th = v.th === '' ? 20 : boxAmount(v.th, FP.rate), oPl = num0(v.oPl), oAmt = num0(v.oAmt);
         if (!(cash >= 0)) return { msg: tr('The cash must be a number', '保証金は数にしてください'), bad: 'cash' };
         if (!(coll >= 0)) return { msg: tr('The stocks as margin must be a number', '代用有価証券は数にしてください'), bad: 'coll' };
         if (!(e > 0)) return { msg: tr('The entry price must be a number above 0', '建値は 0 より大きい数にしてください'), bad: 'entry' };
@@ -26755,18 +26777,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       chips: [[tr('3,000,000, 1 %, 1000 → stop 950', '資金 300 万円・1%・1000 円で買い 950 円で損切り'), { capital: '3000000', risk: '1', entry: '1000', stop: '950', tp: '1150', lot: '100' }],
         [tr('Short at 2000, stop 2080', '2000 円で売り・2080 円で損切り'), { capital: '1000000', risk: '2', entry: '2000', stop: '2080', tp: '1800', lot: '100' }]],
       fields: [
-        { k: 'capital', label: tr('Capital', '資金'), def: '', ph: tr('e.g. 3000000', '例：3000000') },
-        { k: 'risk', label: tr('Risk of a trade (%)', '1 回で許す損失（資金の %）'), def: '1', ph: '1', chips: () => ['0.5', '1', '2'] },
-        { k: 'entry', label: tr('Entry price', 'エントリーの株価'), def: '', ph: tr('e.g. 1000', '例：1000') },
-        { k: 'stop', label: tr('Stop (loss cut)', '損切りの株価'), def: '', ph: tr('e.g. 950', '例：950') },
-        { k: 'tp', label: tr('Take profit (optional)', '利確の株価（なくても可）'), def: '', ph: tr('e.g. 1150', '例：1150') },
-        { k: 'lot', label: tr('Trading unit (shares)', '単元（株）'), def: '100', ph: '100', chips: () => ['1', '100'] }
+        { k: 'capital', read: FP.money, label: tr('Capital', '資金'), def: '', ph: tr('e.g. 3000000', '例：3000000') },
+        { k: 'risk', read: FP.rate, label: tr('Risk of a trade (%)', '1 回で許す損失（資金の %）'), def: '1', ph: '1', chips: () => ['0.5', '1', '2'] },
+        { k: 'entry', read: FP.money, label: tr('Entry price', 'エントリーの株価'), def: '', ph: tr('e.g. 1000', '例：1000') },
+        { k: 'stop', read: FP.money, label: tr('Stop (loss cut)', '損切りの株価'), def: '', ph: tr('e.g. 950', '例：950') },
+        { k: 'tp', read: FP.money, label: tr('Take profit (optional)', '利確の株価（なくても可）'), def: '', ph: tr('e.g. 1150', '例：1150') },
+        { k: 'lot', read: FP.shares, label: tr('Trading unit (shares)', '単元（株）'), def: '100', ph: '100', chips: () => ['1', '100'] }
       ],
       hint: tr('Shares = capital × risk % / |entry − stop|, rounded down to the trading unit. A stop below the entry is a buy, above it a short. Risk:reward = 1 : |take profit − entry| / |entry − stop|.', '株数 ＝ 資金 × 許す損失 % ÷｜エントリー − 損切り｜（単元で切り捨て）。損切りがエントリーより下なら買い、上なら売りです。リスクリワード ＝ 1 :｜利確 − エントリー｜÷｜エントリー − 損切り｜。'),
       caution: tr('Without the fees, and with the stop filled at its price (a gap can make the loss larger).', '前提：手数料は考えず、損切りはその株価で約定するとします（窓をあけると損失は大きくなります）。'),
       run: async (v) => {
         if (!v.capital || !v.entry || !v.stop) return { msg: tr('Enter the capital, the entry and the stop', '資金、エントリー、損切りを入れてください') };
-        const cap = boxNum(v.capital), r = v.risk === '' ? NaN : boxNum(v.risk), e = boxNum(v.entry), st = boxNum(v.stop), tp = v.tp === '' ? NaN : boxNum(v.tp), lot = v.lot === '' ? 1 : boxNum(v.lot);
+        const cap = boxAmount(v.capital, FP.money), r = v.risk === '' ? NaN : boxAmount(v.risk, FP.rate), e = boxAmount(v.entry, FP.money), st = boxAmount(v.stop, FP.money), tp = v.tp === '' ? NaN : boxAmount(v.tp, FP.money), lot = v.lot === '' ? 1 : boxAmount(v.lot, FP.shares);
         if (!(cap > 0)) return { msg: tr('The capital must be a number above 0', '資金は 0 より大きい数にしてください'), bad: 'capital' };
         if (!(r > 0 && r <= 100)) return { msg: tr('The risk must be from 0 to 100 %', '許す損失は 0〜100 % にしてください'), bad: 'risk' };
         if (!(e > 0)) return { msg: tr('The entry price must be a number above 0', 'エントリーの株価は 0 より大きい数にしてください'), bad: 'entry' };
@@ -26800,26 +26822,26 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         [tr('1,000,000 → 1,800,000 in 6 years', '100 万円が 6 年で 180 万円'), { mode: 'cagr', from: '1000000', to: '1800000', years: '6' }]],
       fields: [
         { k: 'mode', label: tr('Find', '求めるもの'), opts: [['value', tr('Yield, PER, PBR', '利回り・PER・PBR')], ['grow', tr('Compound and saving', '複利・積立')], ['cagr', tr('Growth a year', '年平均の伸び率')]], def: 'value' },
-        { k: 'price', label: tr('Price (a share)', '株価'), def: '', ph: tr('e.g. 2000', '例：2000'), when: (v) => v.mode === 'value' },
-        { k: 'div', label: tr('Dividend a year (a share)', '年間配当（1 株）'), def: '', ph: tr('e.g. 60', '例：60'), when: (v) => v.mode === 'value' },
-        { k: 'eps', label: tr('EPS (earnings a share)', 'EPS（1 株あたり利益）'), def: '', ph: tr('e.g. 150', '例：150'), when: (v) => v.mode === 'value' },
-        { k: 'bps', label: tr('BPS (book value a share)', 'BPS（1 株あたり純資産）'), def: '', ph: tr('e.g. 1600', '例：1600'), when: (v) => v.mode === 'value' },
-        { k: 'start', label: tr('At the start', '最初の額'), def: '', ph: '0', when: (v) => v.mode === 'grow' },
-        { k: 'monthly', label: tr('Each month', '毎月の積立'), def: '', ph: '0', when: (v) => v.mode === 'grow' },
-        { k: 'rate', label: tr('Return a year (%)', '年利回り（%）'), def: '', ph: tr('e.g. 5', '例：5'), when: (v) => v.mode === 'grow' },
-        { k: 'years', label: tr('Years', '年数'), def: '', ph: tr('e.g. 20', '例：20'), when: (v) => v.mode === 'grow' || v.mode === 'cagr' },
+        { k: 'price', read: FP.money, label: tr('Price (a share)', '株価'), def: '', ph: tr('e.g. 2000', '例：2000'), when: (v) => v.mode === 'value' },
+        { k: 'div', read: FP.money, label: tr('Dividend a year (a share)', '年間配当（1 株）'), def: '', ph: tr('e.g. 60', '例：60'), when: (v) => v.mode === 'value' },
+        { k: 'eps', read: FP.money, label: tr('EPS (earnings a share)', 'EPS（1 株あたり利益）'), def: '', ph: tr('e.g. 150', '例：150'), when: (v) => v.mode === 'value' },
+        { k: 'bps', read: FP.money, label: tr('BPS (book value a share)', 'BPS（1 株あたり純資産）'), def: '', ph: tr('e.g. 1600', '例：1600'), when: (v) => v.mode === 'value' },
+        { k: 'start', read: FP.money, label: tr('At the start', '最初の額'), def: '', ph: '0', when: (v) => v.mode === 'grow' },
+        { k: 'monthly', read: FP.money, label: tr('Each month', '毎月の積立'), def: '', ph: '0', when: (v) => v.mode === 'grow' },
+        { k: 'rate', read: FP.rate, label: tr('Return a year (%)', '年利回り（%）'), def: '', ph: tr('e.g. 5', '例：5'), when: (v) => v.mode === 'grow' },
+        { k: 'years', read: FP.count, label: tr('Years', '年数'), def: '', ph: tr('e.g. 20', '例：20'), when: (v) => v.mode === 'grow' || v.mode === 'cagr' },
         { k: 'comp', label: tr('Compounded', '複利の回数'), opts: [['year', tr('Once a year', '年 1 回')], ['month', tr('Monthly', '毎月')]], def: 'year', when: (v) => v.mode === 'grow' },
-        { k: 'from', label: tr('Value at the start', '最初の値'), def: '', ph: tr('e.g. 1000000', '例：1000000'), when: (v) => v.mode === 'cagr' },
-        { k: 'to', label: tr('Value at the end', '最後の値'), def: '', ph: tr('e.g. 1800000', '例：1800000'), when: (v) => v.mode === 'cagr' }
+        { k: 'from', read: FP.money, label: tr('Value at the start', '最初の値'), def: '', ph: tr('e.g. 1000000', '例：1000000'), when: (v) => v.mode === 'cagr' },
+        { k: 'to', read: FP.money, label: tr('Value at the end', '最後の値'), def: '', ph: tr('e.g. 1800000', '例：1800000'), when: (v) => v.mode === 'cagr' }
       ],
       hint: tr('Yield = dividend / price; PER = price / EPS; PBR = price / BPS; ROE = EPS / BPS. Compounded once a year, a month grows by (1 + r)^(1/12); monthly, by 1 + r/12. Growth a year = (end / start)^(1 / years) − 1.', '配当利回り ＝ 配当 ÷ 株価、PER ＝ 株価 ÷ EPS、PBR ＝ 株価 ÷ BPS、ROE ＝ EPS ÷ BPS。年 1 回の複利では 1 か月に (1 + r)^(1/12) 倍、毎月の複利では 1 + r/12 倍とします。年平均の伸び率 ＝（最後 ÷ 最初）^(1 ÷ 年数) − 1。'),
       caution: tr('Before tax and costs; the return is taken as the same every year, which real prices are not.', '前提：税と費用は引いていません。利回りは毎年同じとしますが、実際の値動きはそうなりません。'),
       run: async (v) => {
         if (v.mode === 'value') {
           if (!v.price) return { msg: tr('Enter the price, and the dividend, EPS or BPS', '株価と、配当・EPS・BPS のどれかを入れてください') };
-          const P = boxNum(v.price);
+          const P = boxAmount(v.price, FP.money);
           if (!(P > 0)) return { msg: tr('The price must be a number above 0', '株価は 0 より大きい数にしてください'), bad: 'price' };
-          const rows = [], get = (k) => (v[k] === '' ? null : boxNum(v[k]));
+          const rows = [], get = (k) => (v[k] === '' ? null : boxAmount(v[k], FP.money));
           const dv = get('div'), eps = get('eps'), bps = get('bps');
           if (dv !== null && !(dv >= 0)) return { msg: tr('The dividend must be a number', '配当は数にしてください'), bad: 'div' };
           if (eps !== null && !isFinite(eps)) return { msg: tr('EPS must be a number', 'EPS は数にしてください'), bad: 'eps' };
@@ -26833,7 +26855,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         if (v.mode === 'cagr') {
           if (!v.from || !v.to || !v.years) return { msg: tr('Enter the two values and the years', '最初の値、最後の値、年数を入れてください') };
-          const a = boxNum(v.from), b = boxNum(v.to), y = boxNum(v.years);
+          const a = boxAmount(v.from, FP.money), b = boxAmount(v.to, FP.money), y = boxAmount(v.years, FP.count);
           if (!(a > 0)) return { msg: tr('The value at the start must be above 0', '最初の値は 0 より大きくしてください'), bad: 'from' };
           if (!(b >= 0)) return { msg: tr('The value at the end must be a number', '最後の値は数にしてください'), bad: 'to' };
           if (!(y > 0)) return { msg: tr('The years must be above 0', '年数は 0 より大きくしてください'), bad: 'years' };
@@ -26841,7 +26863,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           return { rows: [{ name: tr('Growth a year', '年平均の伸び率'), small: 'CAGR', value: signed(fmtDigits('yield', g, pctAuto, null, true) + ' %', g), expr: `((${exprNum(b)} / ${exprNum(a)})^(1 / ${exprNum(y)}) − 1) to %` },
             { name: tr('Growth in all', '全体の伸び'), value: signed(fmtDigits('yield', (b / a - 1) * 100, pctAuto, null, true) + ' %', b - a), expr: `(${exprNum(b)} / ${exprNum(a)} − 1) to %` }] };
         }
-        const s0 = v.start === '' ? 0 : boxNum(v.start), m = v.monthly === '' ? 0 : boxNum(v.monthly), R = v.rate === '' ? NaN : boxNum(v.rate), y = boxNum(v.years);
+        const s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money), m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), R = v.rate === '' ? NaN : boxAmount(v.rate, FP.rate), y = boxAmount(v.years, FP.count);
         if (v.rate === '' || !v.years || (v.start === '' && v.monthly === '')) return { msg: tr('Enter the amount at the start or each month, the return and the years', '最初の額か毎月の積立、年利回り、年数を入れてください') };
         if (!(s0 >= 0)) return { msg: tr('The amount at the start must be a number', '最初の額は数にしてください'), bad: 'start' };
         if (!(m >= 0)) return { msg: tr('The amount each month must be a number', '毎月の積立は数にしてください'), bad: 'monthly' };
@@ -26868,17 +26890,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         [tr('Lending fee 1.1 %, 2,500,000, 14 days', '貸株料 年 1.1%・250 万円・14 日'), { kind: 'lend', amount: '2500000', rate: '1.1', days: '14', basis: '365' }]],
       fields: [
         { k: 'kind', label: tr('For', '種類'), opts: [['interest', tr('Interest (bought)', '買方金利')], ['lend', tr('Lending fee (short)', '貸株料（売建）')]], def: 'interest' },
-        { k: 'amount', label: tr('Value of the position', '建玉金額'), def: '', ph: tr('e.g. 3000000', '例：3000000') },
-        { k: 'rate', label: tr('Rate a year (%)', '年率（%）'), def: '', ph: tr('e.g. 2.8', '例：2.8') },
-        { k: 'days', label: tr('Days', '日数'), def: '', ph: tr('e.g. 30', '例：30') },
+        { k: 'amount', read: FP.money, label: tr('Value of the position', '建玉金額'), def: '', ph: tr('e.g. 3000000', '例：3000000') },
+        { k: 'rate', read: FP.rate, label: tr('Rate a year (%)', '年率（%）'), def: '', ph: tr('e.g. 2.8', '例：2.8') },
+        { k: 'days', read: FP.count, label: tr('Days', '日数'), def: '', ph: tr('e.g. 30', '例：30') },
         { k: 'basis', label: tr('Days in a year', '1 年の日数'), opts: [['365', '365'], ['360', '360']], def: '365' },
-        { k: 'n', label: tr('Shares (for a share)', '株数（1 株あたりを出す）'), def: '', ph: tr('e.g. 3000', '例：3000'), more: true }
+        { k: 'n', read: FP.shares, label: tr('Shares (for a share)', '株数（1 株あたりを出す）'), def: '', ph: tr('e.g. 3000', '例：3000'), more: true }
       ],
       hint: tr('Cost = value × rate a year × days / days in a year, rounded down. The days are those your broker counts (often from the settlement day of the opening to that of the closing).', '費用 ＝ 建玉金額 × 年率 × 日数 ÷ 1 年の日数（切り捨て）。日数は証券会社の数え方によります（建てた日と返した日の受渡日の間など）。'),
       caution: tr('Rates and the way days are counted differ by broker and change.', '前提：金利・貸株料の率と日数の数え方は、証券会社や時期で違います。'),
       run: async (v) => {
         if (!v.amount || v.rate === '' || !v.days) return { msg: tr('Enter the value, the rate and the days', '建玉金額、年率、日数を入れてください') };
-        const A = boxNum(v.amount), R = boxNum(v.rate), d = boxNum(v.days), B = Number(v.basis) || 365, n = v.n === '' ? 0 : boxNum(v.n);
+        const A = boxAmount(v.amount, FP.money), R = boxAmount(v.rate, FP.rate), d = boxAmount(v.days, FP.count), B = Number(v.basis) || 365, n = v.n === '' ? 0 : boxAmount(v.n, FP.shares);
         if (!(A > 0)) return { msg: tr('The value must be a number above 0', '建玉金額は 0 より大きい数にしてください'), bad: 'amount' };
         if (!(R >= 0 && R < 100)) return { msg: tr('The rate must be from 0 to 100 %', '年率は 0〜100 % にしてください'), bad: 'rate' };
         if (countRatio(v.days)) return countMsg(tr('Days', '日数'), '30', 'days');
@@ -26916,11 +26938,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         [trf('Bought at 120 (rate 140), now 150 (rate 155)', '120 {0}（140 {1}）で買い、今 150 {0}（155 {1}）', defName, homeName), { cur: def, price: '150', n: '10', rate: '155', bought: '120', boughtRate: '140' }]],
       fields: [
         { k: 'cur', label: tr('Currency of the stock', '株の通貨'), def, ph: 'USD', chips: () => FX_CURS.filter((c) => c !== home).slice(0, 3) },
-        { k: 'price', label: tr('Price now (in it)', '現在の株価（外貨）'), def: '', ph: tr('e.g. 150', '例：150') },
-        { k: 'n', label: tr('Shares', '株数'), def: '', ph: tr('e.g. 10', '例：10') },
-        { k: 'rate', label: trf('Rate now (1 = … {0})', '今のレート（1 = … {0}）', homeName), def: '', ph: tr('the app\'s rate', 'アプリのレート') },
-        { k: 'bought', label: tr('Bought at (in it)', '買値（外貨）'), def: '', ph: tr('e.g. 120', '例：120'), more: true },
-        { k: 'boughtRate', label: tr('Rate when bought', '買ったときのレート'), def: '', ph: tr('e.g. 140', '例：140'), more: true }
+        { k: 'price', read: FP.money, label: tr('Price now (in it)', '現在の株価（外貨）'), def: '', ph: tr('e.g. 150', '例：150') },
+        { k: 'n', read: FP.shares, label: tr('Shares', '株数'), def: '', ph: tr('e.g. 10', '例：10') },
+        { k: 'rate', read: FP.money, label: trf('Rate now (1 = … {0})', '今のレート（1 = … {0}）', homeName), def: '', ph: tr('the app\'s rate', 'アプリのレート') },
+        { k: 'bought', read: FP.money, label: tr('Bought at (in it)', '買値（外貨）'), def: '', ph: tr('e.g. 120', '例：120'), more: true },
+        { k: 'boughtRate', read: FP.money, label: tr('Rate when bought', '買ったときのレート'), def: '', ph: tr('e.g. 140', '例：140'), more: true }
       ],
       hint: tr('Value = price × shares × rate. With the price and the rate when bought: profit = shares × (price × rate − bought × rate then), of which the price gives shares × (price − bought) × rate then, and the rate the rest.', '評価額 ＝ 株価 × 株数 × レート。買値と買ったときのレートを入れると、損益 ＝ 株数 ×（株価 × レート − 買値 × 当時のレート）。うち株価の分は 株数 ×（株価 − 買値）× 当時のレート、残りが為替の分です。'),
       caution: tr('With the exchange rates of the app (not a broker\'s, which adds a spread), without fees or tax.', '前提：アプリの為替レート（証券会社の為替手数料は含みません）で、手数料と税は考えません。'),
@@ -26929,11 +26951,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!/^[A-Z]{3}$/.test(cur)) return { msg: tr('Write the currency as its code, such as USD', '通貨は USD のようなコードで書いてください'), bad: 'cur' };
         if (cur === home) return { msg: tr('Choose a currency other than your own', '自国通貨と違う通貨を選んでください'), bad: 'cur' };
         if (!v.price || !v.n) return { msg: tr('Enter the price and the shares', '株価と株数を入れてください') };
-        const p = boxNum(v.price), n = boxNum(v.n);
+        const p = boxAmount(v.price, FP.money), n = boxAmount(v.n, FP.shares);
         if (!(p >= 0)) return { msg: tr('The price must be a number', '株価は数にしてください'), bad: 'price' };
         if (countRatio(v.n)) return countMsg(tr('Shares', '株数'), '10', 'n');
         if (!(n > 0)) return { msg: tr('The shares must be a number above 0', '株数は 0 より大きい数にしてください'), bad: 'n' };
-        let r = v.rate === '' ? NaN : boxNum(v.rate);
+        let r = v.rate === '' ? NaN : boxAmount(v.rate, FP.money);
         const typed = v.rate !== '';
         if (typed && !(r > 0)) return { msg: tr('The rate must be a number above 0', 'レートは 0 より大きい数にしてください'), bad: 'rate' };
         if (!typed) { r = await fxRate(cur, home); if (!(r > 0)) return { msg: trf('No exchange rate for {0}: type the rate', '{0} の為替レートがありません。レートを入れてください', cur), bad: 'cur' }; }
@@ -26942,7 +26964,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           value: fmtDigits('fxstock', p * n * r, homeDec) + unitWord(), expr: typed ? `${exprNum(p)} × ${exprNum(n)} × ${exprNum(r)}` : `${exprNum(p)} ${cur} × ${exprNum(n)} to ${home}` },
           { name: trf('In {0}', '{0} で', cur), value: seenExact(fmtNum(p * n, 4), p * n) + ' ' + cur, expr: `${exprNum(p)} × ${exprNum(n)}` }];
         if (v.bought !== '' || v.boughtRate !== '') {
-          const b = boxNum(v.bought), rb = boxNum(v.boughtRate);
+          const b = boxAmount(v.bought, FP.money), rb = boxAmount(v.boughtRate, FP.money);
           if (!(b >= 0)) return { msg: tr('The price bought at must be a number', '買値は数にしてください'), bad: 'bought' };
           if (!(rb > 0)) return { msg: tr('Enter the rate when bought too', '買ったときのレートも入れてください'), bad: 'boughtRate' };
           const pl = n * (p * r - b * rb), byPrice = n * (p - b) * rb, byRate = n * p * (r - rb);
@@ -26970,7 +26992,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function parseDate(t) {
     t = String(t || '').trim().replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
     if (!t) return null;
-    if (isToday(t)) { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }; }
+    if (isToday(t)) { const d = clock.date(); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }; }
     let m = t.match(/^(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?$/);
     if (!m && (m = t.match(/^(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})$/))) m = [m[0], m[3], LANG === 'en' && /\//.test(t) ? m[1] : m[2], LANG === 'en' && /\//.test(t) ? m[2] : m[1]];
     let y, mo, d;
@@ -26996,14 +27018,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // outside them is said, not shown as "NaN-NaN-NaN (undefined)" (2026-12-13 + 100,000,000 days, past what a Date holds) or as "0-11-24")
   const dateIn = (o) => !!o && Number.isInteger(o.y) && o.y >= 100 && o.y <= 9999;
   function openDateTool() {
-    const today = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
+    const today = () => { const d = clock.date(), z = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
     const modes = [['after', tr('n days after', '○日後')], ['between', tr('Days between', '日数の差')], ['age', tr('Age', '年齢')]].concat(JA ? [['era', '和暦・干支']] : []);
     return simpleTool('date', tr('Dates', '日付'), {
       chips: [[tr('100 days from today', '今日から 100 日後'), { mode: 'after', d1: today(), n: '100' }], [tr('Days to 2027-01-01', '2027 年 1 月 1 日までの日数'), { mode: 'between', d1: today(), d2: '2027-01-01' }]].concat(JA ? [['昭和64年1月7日', { mode: 'era', d1: '1989-01-07' }]] : []),
       fields: [
         { k: 'mode', label: tr('Find', '求めるもの'), opts: modes, def: 'after' },
         { k: 'd1', label: tr('Date', '日付'), labelFor: (v) => (v.mode === 'age' ? tr('Birthday', '誕生日') : tr('Date', '日付')), def: today, ph: JA ? '2026-11-19、令和8年11月19日' : '2026-11-19', kind: 'date', chips: () => [tr('today', '今日')] },
-        { k: 'n', label: tr('Days', '日数'), def: '100', ph: tr('e.g. 100 or −30', '例：100、−30'), when: (v) => v.mode === 'after' },
+        { k: 'n', read: FP.count, label: tr('Days', '日数'), def: '100', ph: tr('e.g. 100 or −30', '例：100、−30'), when: (v) => v.mode === 'after' },
         { k: 'd2', label: tr('Second date', 'もう 1 つの日付'), labelFor: (v) => (v.mode === 'age' ? tr('Age on this date (empty: today)', 'この日の年齢（空なら今日）') : tr('Second date', 'もう 1 つの日付')), def: '', ph: '2027-01-01', kind: 'date', when: (v) => v.mode === 'between' || v.mode === 'age' }
       ],
       hint: tr('Dates as 2026-11-19 (or "today"). Days between counts the days from the first date to the second; an age is in full years on the second date (today if empty).', '日付は 2026-11-19 か「今日」（日本語では 令和8年11月19日 も）。日数の差は 1 つめから 2 つめまでの日数、年齢は 2 つめの日（空なら今日）の満年齢です。'),
@@ -27012,7 +27034,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!v.d1) return { msg: tr('Enter a date', '日付を入れてください') };
         if (!a || a.bad) return { msg: a && a.bad ? tr('That date is not in that era', 'その日付は、その元号の期間にありません（例：昭和64年は1月7日まで）') : tr('Write the date as 2026-11-19', '日付は 2026-11-19 のように書いてください'), bad: 'd1' };
         if (v.mode === 'after') {
-          const n = boxNum(v.n);
+          const n = boxAmount(v.n, FP.count);
           if (countRatio(v.n)) return countMsg(tr('Days', '日数'), '100', 'n');
           if (!isFinite(n) || n !== Math.floor(n) || !countExact(v.n)) return { msg: tr('The days must be a whole number, such as 100 or −30', '日数は 100 や −30 のような整数にしてください'), bad: 'n' };
           const r = fromDay(dayNum(a) + n);
@@ -27081,7 +27103,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         { k: 'op', label: tr('Operation', '計算'), opts: [['plus', '＋'], ['minus', '−']], def: 'plus', when: (v) => v.mode === 'add' },
         { k: 't2', label: tr('End / second', '終わり・2 つめ'), def: '17:30', ph: '17:30', kind: 'time' },
         { k: 'brk', label: tr('Break', '休憩'), def: '1:00', ph: '1:00', kind: 'time', when: (v) => v.mode === 'work' },
-        { k: 'wage', label: tr('Pay an hour', '時給'), def: '', ph: tr('e.g. 1200', '例：1200'), when: (v) => v.mode === 'work' }
+        { k: 'wage', read: FP.money, label: tr('Pay an hour', '時給'), def: '', ph: tr('e.g. 1200', '例：1200'), when: (v) => v.mode === 'work' }
       ],
       hint: tr('Times as 9:00 or 1:45 (also 2h 30m). An end before the start is taken as the next day (a night shift).', '時刻・時間は 9:00、1:45 のように（2時間30分 も可）。終わりが始めより前なら、次の日として数えます（夜勤）。'),
       run: async (v) => {
@@ -27102,7 +27124,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (w < 0) return { msg: tr('The break is longer than the time worked', '休憩が勤務時間より長くなっています'), bad: 'brk' };
         const rows = [{ name: tr('Hours worked', '勤務時間'), small: trf('{0} hours', '{0} 時間', fmtNum(w / 60, 4)), value: hmText(w), expr: '' }];
         if (v.wage) {
-          const pay = boxNum(v.wage);
+          const pay = boxAmount(v.wage, FP.money);
           if (!(pay >= 0)) return { msg: tr('The pay must be a number', '時給は数にしてください'), bad: 'wage' };
           rows.push({ name: tr('Pay', '給料'), value: fmtMoney(pay * w / 60) + unitWord(), expr: `${exprNum(pay)} × ${w} / 60` });
         }
@@ -27171,33 +27193,32 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // a value typed or pasted into the table (the number format, also 1.5e3); NaN if it is not a number
   // ((2.1.0, fix/stats-table-format, B-10 R6-01) nf: read in another number format than that of now (a table kept with its format)
+  // ((2.2.0, refactor/field-policy) the number of statPlain, the one reading of a value of the statistics
   function statVal(t, nf) {
-    nf = nf || NF;
-    const s = String(t || '').trim();
-    if (!s) return NaN;
-    const v = boxNum(s, nf);
-    if (isFinite(v) && !/[%割]$/.test(s)) return v;
-    const e = s.replace(/[−–]/g, '-').replace(nf.dec === ',' ? ',' : /^$/, '.');
-    return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? Number(e) : NaN;
+    const p = statPlain(t, nf);
+    return p ? Number(p) : NaN;
   }
   // ((2.1.0, fix/stats-csv-points, B-10 R6-02: ChatGPT's sixth review of 12-14) a value of the table as the decimal it was typed as, in
-  // the engine's form ("-1234.5", "1.5e3", every digit typed: no Number between), as statVal reads it: '' for an empty cell, null for one
-  // that is not a number. The reading of boxNum (the groups of the number format taken out, its decimal sign a point) or statVal's other
-  // one (a point with a decimal comma, an exponent), the one that gives statVal's value; 3万 and the like as their value
-  // ((B-10 R6-01) nf: as statVal's)
+  // the engine's form ("-1234.5", "1.5e3", every digit typed: no Number between): '' for an empty cell, null for one that is not a number
+  // ((B-10 R6-01) nf: the number format it is read in, that of now when none is given)
+  // ((2.2.0, refactor/field-policy, D-056) read by QalcCore.numbers.readAmount with the policy of the statistics' data (a number, 3万,
+  // 1500円, 100株; not a %): every digit kept, a space only between groups of three ("2 3" is not 23); else a number with an exponent
+  // (1.5e3, 2,5e-3 with a decimal comma) or with a point when the decimal sign is a comma, as the table took them before
   function statPlain(t, nf) {
     nf = nf || NF;
     const s = String(t || '').trim();
     if (!s) return '';
-    const v = statVal(s, nf);
-    if (!Number.isFinite(v)) return null;
-    const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−–]/g, '-');
-    const dec = nf.dec === ',' ? ',' : '.', grp = dec === ',' ? '.' : ',', at = x.indexOf(dec);
-    const ip = at < 0 ? x : x.slice(0, at), fp = at < 0 ? '' : x.slice(at + 1);
-    for (const c of [ip.split(grp).join('') + (at < 0 ? '' : '.' + fp), x.replace(dec === ',' ? ',' : /^$/, '.')]) {
-      if (/^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(c) && Number(c) === v) return c;
+    const Q = QalcCore.numbers, r = Q.readAmount(s, nf, Q.POLICY.data); // (not FP: read also at the start, by 0050, before FP is set)
+    if (r.kind === 'num') {
+      // (the decimal as it was typed when it is one, its groups taken out: 1.500 keeps its three decimals, which are the decimals of the
+      // data shown, and −0 its sign; else the value read, 3万 as 30000)
+      const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−–]/g, '-');
+      const dec = nf.dec === ',' ? ',' : '.', at = x.indexOf(dec), ip = at < 0 ? x : x.slice(0, at);
+      const typed = ip.split(dec === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
+      return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && Q.decEq(typed, r.dec) ? typed : r.dec;
     }
-    return String(v);
+    const e = s.replace(/[−–]/g, '-').replace(nf.dec === ',' ? ',' : /^$/, '.');
+    return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
   }
   // ((2.1.0, fix/stats-table-format, B-10 R6-01: ChatGPT's sixth review of 12-14) a text of the statistics (a cell, x to predict, a value
   // of a distribution) written again from the number format it was typed in into another, so that it is read as the same value: the
@@ -27783,7 +27804,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     const fail = (e, n) => { if (share) openNotesTool(); messageSheet(importFailText(e, n)); };
     // ((1.17.1, item 13) a history file: also when the page was loaded again while the file picker was open (the activity made again)
-    const forHist = !share && !forStats && (histImport || Date.now() - Number(store.get('qalc.histimport', 0)) < 600000);
+    const forHist = !share && !forStats && (histImport || clock.now() - Number(store.get('qalc.histimport', 0)) < 600000);
     clearHistImport();
     if (forHist) {
       if (ev.error) { fail(ev.error); return; }
@@ -28407,7 +28428,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const exp = (kind) => {
         // (a table as CSV: 'notes_table', as the table itself; the lines: 'notes')
         if (!proGate(isTable() && kind === 'csv' ? 'notes_table' : 'notes')) return;
-        const d = new Date(), z = (q) => String(q).padStart(2, '0'), stamp = d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate());
+        const d = clock.date(), z = (q) => String(q).padStart(2, '0'), stamp = d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate());
         const sep = commaMode ? ';' : ',', cell = (v) => '"' + String(v).replace(/"/g, '""') + '"';
         const text = kind === 'csv' ? '﻿' + (isTable() ? tableRows().map((r) => r.map(cell).join(sep))
           : [[tr('Line', '行'), tr('Calculation', '計算'), tr('Result', '結果')].map(cell).join(sep)].concat(memo().lines.map((l, i) => [i + 1, l, N.cache[i] && N.cache[i].ok ? N.cache[i].shown : ''].map(cell).join(sep)))).join('\r\n') + '\r\n' : asText() + '\n';
@@ -29087,6 +29108,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         const xm = statSum(xs) / xs.length, ym = statSum(ys) / ys.length; // (B-10 R4-08)
         row2(moreOut, tr('Means of x and y', 'x と y の平均'), '', ['x̄', A(xm, dx), 'mean(' + list(xs) + ')'], ['ȳ', A(ym, dy), 'mean(' + list(ys) + ')']);
+        // ((2.2.0, J6-05 of ChatGPT's sixth review) each point with the y of the line or curve chosen (ŷ) and the difference y − ŷ (the
+        // residual): how far each observed y is from what the fit predicts there, as a table (Copy, CSV, picture: showTable), under "More".
+        // x and y with the decimals of the data, ŷ and y − ŷ with two more (as the means). Worked out with the numbers of the fit
+        // (JavaScript, about 15 digits), as the rest of the fit
+        const fitAt = sel[4];
+        if (typeof fitAt === 'function') {
+          const res = xs.map((x, i) => { const p = fitAt(x); return [x, ys[i], p, ys[i] - p]; });
+          showTable(moreOut, { title: tr('Observed and predicted y', '実測と予測の y'), name: 'residuals', head: ['x', 'y', 'ŷ', 'y − ŷ'],
+            rows: res.map(([x, y, p, d]) => [Bd(x, dx), Bd(y, dy), isFinite(p) ? A(p, dy) : '—', isFinite(d) ? A(d, dy) : '—']),
+            note: tr('ŷ: the y of the fit at x. y − ŷ: how far the observed y is from it (the residual). Both are rounded to the decimals shown.', 'ŷ：x での回帰の y。y − ŷ：実測の y と予測の差（残差）。どちらも表示の桁で丸めています。') });
+        }
         hint.textContent = tr('The line is found by least squares; r near ±1 means the points lie close to it. Other curves are under "More"; their R² is worked out on the y values themselves. Choosing another curve above, with its prediction and graph, is a QCalc Pro feature.',
           '回帰直線は最小二乗法で求めます。r が ±1 に近いほど、点は直線の近くに並びます。ほかの曲線は「詳しく」の中にあります（決定係数は元の y の値で計算）。上でほかの曲線を選び、その予測とグラフを出すのは QCalc Pro の機能です。');
         if (!locked) hint.textContent = tr('The line is found by least squares; r near ±1 means the points lie close to it. Choose another curve above: its R² is worked out on the y values themselves. "More" compares all the curves.',
@@ -29485,7 +29517,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const raw = src.value.trim();
         if (!raw) { dst.value = ''; return; }
         if (C.kind === 'fuel') {
-          let x = boxNum(raw);
+          let x = boxAmount(raw);
           // ((2.1.0, B-10 R3-13, D-035) an expression (1/3, 2 + 3, 100 / 6.5) as in the other kinds: worked out by the engine, and taken
           // only as a number without a unit, finite and above 0 (it was refused: a number only)
           if (!Number.isFinite(x)) {
@@ -29524,7 +29556,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const auto = cur ? { m: 'dec', n: currencyDecimals(B.abbr) + 2 } : { m: 'sig', n: 8 };
         const ask = (prec) => Bridge.send('calc', { expr: q, opts: Object.assign(engineOpts(), { approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: prec }), timeout: 3000 });
         const answer = (r) => { const res = r.ok && r.result ? r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '') : ''; return res.match(/^([−-]?[\d.]+(?:E[−+-]?\d+)?)\s*(°?[A-Za-zµ°]*)$/); };
-        const p1 = digitsPrecision('convert', auto, Math.abs(boxNum(raw)) || 0);
+        const p1 = digitsPrecision('convert', auto, Math.abs(boxAmount(raw)) || 0);
         let r = await ask(p1);
         if (seq !== C.seq) return;
         let m = answer(r);
@@ -29983,7 +30015,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       appInfo: () => jsonOf(() => (N && N.appInfo ? N.appInfo() : D && D.appInfo ? D.appInfo() : '')),
       techInfo: () => jsonOf(() => (N && N.techInfo ? N.techInfo() : D && D.techInfo ? D.techInfo() : '')),
       occtLoaded: () => { try { return !!(window.QCAD && window.QCAD.occtLoaded && window.QCAD.occtLoaded()); } catch (e) { return false; } },
-      now: () => fmtTime(Date.now() / 1000) };
+      now: () => fmtTime(clock.now() / 1000) };
   }
   function openTech() {
     return toolTexts().then(loadTech).then((Q) => Q.open(techApi())).catch((e) => { try { console.error('tech.js', e); } catch (e2) { } toast(tr('Could not open the list', '一覧を開けませんでした'), 2500); });
@@ -29994,7 +30026,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (histEdit) endHistEdit(true);
     if (kept) releaseKept('clear');
     const t = TOOLS.find((x) => x[0] === o.tool);
-    histStore.add(Object.assign({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state || null, base: 10, angle: S.angle, msgs: [], t: Date.now() }, o.mini ? { mini: o.mini } : {}));
+    histStore.add(Object.assign({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state || null, base: 10, angle: S.angle, msgs: [], t: clock.now() }, o.mini ? { mini: o.mini } : {}));
     histStore.keep(history);
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;
@@ -30331,7 +30363,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const raw = String(t || '').trim();
     // (a number alone, also with a power of ten: 5.97E24, 1.2e-5, 6.02 × 10^23)
     const ex = /^([−-]?[\d.,\s\u202f]+?)\s*(?:[eE]([−+-]?\d+)|[×x*]\s*10\s*\^\s*\(?([−+-]?\d+)\)?)$/.exec(raw);
-    const n = ex ? boxNum(ex[1]) * Math.pow(10, Number(String(ex[2] || ex[3]).replace('−', '-'))) : boxNum(raw);
+    const n = ex ? boxAmount(ex[1]) * Math.pow(10, Number(String(ex[2] || ex[3]).replace('−', '-'))) : boxAmount(raw);
     if (isFinite(n)) return { e: '(' + engineNum(n) + (unit ? (unit === '°' ? '°' : ' ' + unit) : '') + ')', assumed: !!unit };
     let e = normalizeExpr(raw);
     if (key === 'dT') e = e.replace(/°C|℃/g, 'K').replace(/°F|℉/g, '* (5/9) K');
@@ -31725,7 +31757,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const rx0 = refsAt(expr, i, n);
     if (rx0.error) { toast(rx0.error, 3500); return; } // (1.16.0: "#12" of a line that is gone)
     // ((2.0.0, 0-B) the approximate lines it uses worked out again with n digits first, when they can be; the answer the digits that are right)
-    if (lineRefs(expr).length) await refineRefs(expr, h.n, n, Date.now() + Math.min(timeLimit() * 1000, 15000), 0);
+    if (lineRefs(expr).length) await refineRefs(expr, h.n, n, clock.now() + Math.min(timeLimit() * 1000, 15000), 0);
     const calc = async (e) => { // ((2.1.0, LOW-5) and Giac
       const ex = applyUnc(withAns(e, i, n), h.unc), opts = Object.assign(lineOpts(h), { precision: n });
       return withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, refsAt(e, i, n).approx, n));
@@ -31802,7 +31834,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     else if (t.indexOf('≈ ') === 0) { t = t.slice(2); approx = true; }
     if (!expr || !t) return;
     const num = (x) => Number(String(x).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-'));
-    let shownRound = false;
+    let shownRound = false, shownHow = '';
     if (exact && exact.input) {
       input = exact.input;
       // ((2.1.0, fix/price-shown-value, B-10 R6-06) the ≈ of a value shown rounded for the screen (shownRound): its input is the value, not
@@ -31815,10 +31847,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // is not taken for the value: only a number proved the same is "=" (a value rounded to "1.4 × 10^24" was said "=")
         // ((R2, 2.2.0) moved as it was to the core: QalcCore.result.isShownRounded, core/src/result.ts)
         if (QalcCore.result.isShownRounded(t, exact.value)) { approx = true; shownRound = true; }
+        // ((2.2.0, fix/result-rounding, QRF-30) how the number shown was rounded from the value, when it is not to the nearest (the digits
+        // chosen may round down or up): kept with the line and written in the history file, so that the value is taken again when read)
+        if (shownRound) { const how = QalcCore.result.roundingOf(exact.value, t); if (how === 'down' || how === 'up') shownHow = how; }
       } else {
         // (the tools not moved to the core yet, whose value is a JavaScript number (the unit price): as before, within 1e-12, until R3)
         const sv = num(t.replace(/\s*円$/, '')), ev = Number(exact.value); // ((B-10 R6-06) "1 600円": the number before the yen
         if (isFinite(sv) && isFinite(ev) && !(Math.abs(sv - ev) <= 1e-12 * Math.max(1, Math.abs(ev)))) { approx = true; shownRound = true; }
+        // ((QRF-30) as above, from the value's own digits (the text it was given as: exact.input))
+        if (shownRound) { const how = QalcCore.result.roundingOf(String(exact.input || exact.value), t); if (how === 'down' || how === 'up') shownHow = how; }
       }
     } else if (unitWord() && t.endsWith(unitWord()) && QalcCore.result.shownDec(t.slice(0, -unitWord().length)) !== null) {
       // ((2.1.0, fix/unit-history) a sum of yen kept as "1 458円": #n gave the engine "1458円", refused (the yen is not a unit of it))
@@ -31826,7 +31863,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // and a sum of 20 digits was kept as 12345678901234567000)
       input = QalcCore.result.shownDec(t.slice(0, -unitWord().length));
     }
-    histStore.add(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: Date.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
+    histStore.add(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: clock.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, shownHow ? { shownHow } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
     histStore.keep(history);
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;
@@ -32403,7 +32440,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       sh.classList.add('open');
       sh.inert = false;
     });
-    REVIEW.proAt = Date.now(); // (In-App Review: not within a minute after the Pro sheet)
+    REVIEW.proAt = clock.now(); // (In-App Review: not within a minute after the Pro sheet)
     if (k === 'buy') buyPro();
     else if (k === 'restore') restorePro();
     else if (k === 'pro') openPro();
@@ -32642,7 +32679,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       state.textContent = trf('Trial of 3D: {0}. Review sheet: installed {1} days ago, used on {2} days ({5} successes), last asked {3}; now: {4}',
         '3D のお試し：{0}。レビュー：入れて {1} 日、使った日 {2} 日（うまくいった回数 {5}）、最後に出した日 {3}、今：{4}',
         store.get('qalc.try3d', '') ? tr('used', '使用済み') : tr('not used', '未使用'),
-        Math.floor((Date.now() - (inst || R.first || Date.now())) / DAY_MS), Array.isArray(R.useDays) ? R.useDays.length : 0,
+        Math.floor((clock.now() - (inst || R.first || clock.now())) / DAY_MS), Array.isArray(R.useDays) ? R.useDays.length : 0,
         (R.asked || []).length ? new Date(R.asked[R.asked.length - 1]).toISOString().slice(0, 10) : '—', why || tr('it may be asked for', '出せる'), Number(R.good) || 0);
       body.append(
         el('button', { class: 'btn dev-try3d', text: tr('Give the free trial of 3D again', '3D のお試しを元に戻す'), onclick: () => {
@@ -32735,7 +32772,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function importHistory() {
     if (!hasPro()) { proPrompt(tr('Reading a history file is a QCalc Pro feature', '履歴の読み込みは QCalc Pro の機能です'), 'export'); return; }
     histImport = true;
-    store.set('qalc.histimport', Date.now()); // (the page loaded again while the file picker is open: the file is still for the history)
+    store.set('qalc.histimport', clock.now()); // (the page loaded again while the file picker is open: the file is still for the history)
     openImportFile();
   }
   const HIST_HEAD = {
@@ -32780,7 +32817,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.1.0, fix/csv-results, B-10 C1) the kind of a line in the file: words parted by a space, "noans" (a value kept from a tool, not ans)
   // or "formula" (a regression's, R6-05), and "cmp" (the answer of an equation or a comparison, "x = 2 or x = −2", which #n gives as its
   // value: its solutions [2  −2]); "" for a calculation
-  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : 'noans') : '', h.cmp ? 'cmp' : ''].filter(Boolean).join(' '));
+  // ((2.2.0, fix/result-rounding, QRF-30) and how a kept value was shown rounded when not to the nearest: "down" or "up" (read back by
+  // parseHistoryFile; a file of 2.1 has neither: to the nearest, as before)
+  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : 'noans') : '', h.cmp ? 'cmp' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : ''].filter(Boolean).join(' '));
   // a list of numbers in brackets, the value of an equation's answer ([2  −2]; a matrix [1  2; 3  4])
   const HIST_NUM = '[−-]?\\d+(?:\\.\\d+)?(?:E[+−-]?\\d+)?';
   const HIST_VEC = new RegExp('^\\[\\s*' + HIST_NUM + '(?:(?:\\s+|\\s*;\\s*)' + HIST_NUM + ')*\\s*\\]$', 'i');
@@ -32795,11 +32834,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // (the value v of a file's line and its answer as kept (res: "33.3", "1458", "0.3333333333"): v is within half a unit of the last
   // digit shown of the answer, or equal to it at 12 significant digits)
-  function histValueFits(t, res) {
+  // (how: how the answer was shown rounded, 'down' or 'up' (QRF-30); else to the nearest)
+  function histValueFits(t, res, how) {
     // ((QRF-22) an exact decimal: compared with the answer shown exactly (its rounding, digit by digit; "m × 10^e" read as the decimal)
     if (histDec(t)) {
       const sh = String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/[^\d.E+\-^]+$/i, '').replace(/×10\^([+-]?\d+)$/, 'E$1');
-      return QalcCore.numbers.fitsShown(t.replace(/^−/, '-'), sh);
+      return QalcCore.numbers.fitsShown(t.replace(/^−/, '-'), sh, how === 'down' || how === 'up' ? how : 'near');
     }
     const v = histArith(t), m = /^-?(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?$/i.exec(String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/[^\d.E+-]+$/i, ''));
     if (!Number.isFinite(v) || !m) return false;
@@ -32945,7 +32985,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const unguard = (c) => String(c || '').trim().replace(/^'(?=[=+\-@\t\r])/, ''); // (the ' written before =, +, - and @ for spreadsheets)
     const lines = [];
     let bad = 0;
-    const now = Date.now();
+    const now = clock.now();
     for (let i = 1; i < rows.length; i++) {
       const r = rows[i];
       const t0 = col.date >= 0 ? histTimeFromFile(r[col.date]) : null;
@@ -32983,9 +33023,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (kinds.indexOf('formula') >= 0 && fitFormOk(expr)) { h.formula = true; h.input = expr; }
         // ((2.1.0, B-10 C1) the answer of an equation or a comparison: so again (it came back as a calculation: "= x = 2", #n gave x)
         if (kinds.indexOf('cmp') >= 0) h.cmp = true;
+        if (kinds.indexOf('down') >= 0) h.shownHow = 'down'; else if (kinds.indexOf('up') >= 0) h.shownHow = 'up'; // ((QRF-30)
       }
       const val = col.value >= 0 ? unguard(r[col.value]) : '';
-      if (val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res))) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
+      if (val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res, h.shownHow))) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
       if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
       const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
       if (note) h.note = note;
@@ -33087,7 +33128,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   async function exportHistory() {
     if (!hasPro()) { proPrompt(tr('Exporting the history is a QCalc Pro feature', '履歴の書き出しは QCalc Pro の機能です'), 'export'); return; }
     if (!history.length) { emptyHistoryToast(); return; }
-    const d = new Date(), z = (n) => String(n).padStart(2, '0');
+    const d = clock.date(), z = (n) => String(n).padStart(2, '0');
     const name = 'QCalc-history-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.csv';
     const out = historyFileText();
     let csv;
@@ -33234,7 +33275,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function fileSaved(ev) {
     let what = savingWhat; savingWhat = '';
     // ((1.21.0) the data file of "Export data…": also when the page was loaded again while Android's save screen was open)
-    if (!what && Date.now() - Number(store.get('qalc.backup.saving', 0)) < 600000) what = 'backup';
+    if (!what && clock.now() - Number(store.get('qalc.backup.saving', 0)) < 600000) what = 'backup';
     if (what === 'backup') {
       store.del('qalc.backup.saving');
       if (ev.ok) backupSaved();
@@ -33331,7 +33372,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the change done: the 10 s of Undo begin now (the mark that cannot be written is taken away: not one left open, which would put
   // back at the next start what was done)
   function undoReady(ru) {
-    store.set(RESET_STEP, { at: ru.at, open: false, shown: Date.now(), failed: ru.failed || 0 });
+    store.set(RESET_STEP, { at: ru.at, open: false, shown: clock.now(), failed: ru.failed || 0 });
     if (!storeHeld(RESET_STEP)) store.del(RESET_STEP);
   }
   const UNDO_FULL = () => tr('Nothing was changed: there is no room to keep a copy for Undo (the storage of QCalc is full). Delete some long lines of the history or of the notes, then try again.',
@@ -33359,7 +33400,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (!d.ok) { messageSheet(ENGINE_WAIT()); return; }
       defs = { variables: d.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })), functions: d.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) };
     }
-    const ru = { at: Date.now(), keys, data, defs, parts: chosen };
+    const ru = { at: clock.now(), keys, data, defs, parts: chosen };
     if (!undoKept(ru)) { messageSheet(UNDO_FULL(), true); return; }
     if (defs) {
       for (const v of defs.variables) await Bridge.send('delete_def', { kind: 'variable', name: v.name });
@@ -33431,9 +33472,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!ru || typeof ru !== 'object') { if (store.get(RESET_STEP, null) !== null) store.del(RESET_STEP); return; } // (no write at each start)
     // ((2.1.0) the 10 s from the moment the change was done (the mark), else from the copy)
     const st = store.get(RESET_STEP, null), was = st && typeof st === 'object' && st.at === ru.at && !st.open ? st : null;
-    const left = RESET_UNDO_MS - (Date.now() - (Number(was ? was.shown : ru.at) || 0));
+    const left = RESET_UNDO_MS - (clock.now() - (Number(was ? was.shown : ru.at) || 0));
     if (!(left > 1500) || left > RESET_UNDO_MS + 1000) { store.del(RESET_UNDO); store.del(RESET_STEP); return; }
-    toastHold = Date.now() + left;
+    toastHold = clock.now() + left;
     const failed = Math.max(0, Math.floor(Number(was ? was.failed : ru.failed) || 0));
     const done = ru.kind !== 'import' ? tr('Reset done', 'リセットしました')
       : failed ? trf('Data read in ({0} of your variables and functions could not be made)', 'データを読み込みました（自分で決めた変数・関数のうち {0} 個は作れませんでした）', failed)
@@ -33633,7 +33674,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let app = '';
     try { if (window.QalcNative) app = String(JSON.parse(QalcNative.appInfo()).version || ''); } catch (e) { }
     return {
-      format: BACKUP_FORMAT, version: BACKUP_VERSION, app, created: new Date().toISOString(), parts: BACKUP_PARTS().map((p) => p[0]), keys,
+      format: BACKUP_FORMAT, version: BACKUP_VERSION, app, created: clock.date().toISOString(), parts: BACKUP_PARTS().map((p) => p[0]), keys,
       defs: { variables: d.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })), functions: d.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) }
     };
   }
@@ -33664,8 +33705,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     const back = backupCheck(text);
     if (back.error) { messageSheet(tr('Not written: QCalc could not read back the file it would write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true); return; }
-    const now = new Date(), name = 'QCalc-backup-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '.json';
-    if (window.QalcNative && QalcNative.saveFile) { savingWhat = 'backup'; store.set('qalc.backup.saving', Date.now()); QalcNative.saveFile(name, 'application/json', text); return; }
+    const now = clock.date(), name = 'QCalc-backup-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '.json';
+    if (window.QalcNative && QalcNative.saveFile) { savingWhat = 'backup'; store.set('qalc.backup.saving', clock.now()); QalcNative.saveFile(name, 'application/json', text); return; }
     const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });
     document.body.append(a);
     a.click();
@@ -33674,7 +33715,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // the file written: when (shown under "Export data…"; the card that suggests it no longer comes)
   function backupSaved() {
-    const now = Date.now();
+    const now = clock.now();
     store.set('qalc.backup.last', now);
     store.del('qalc.backup.saving');
     // (the row in the settings, when they are open: the time now)
@@ -33767,7 +33808,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (!now.ok) { messageSheet(ENGINE_WAIT()); return; }
       defs = { variables: now.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })), functions: now.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) };
     }
-    const ru = { at: Date.now(), kind: 'import', keys, data, defs, parts: chosen, failed: 0 };
+    const ru = { at: clock.now(), kind: 'import', keys, data, defs, parts: chosen, failed: 0 };
     // ((2.1.0, fix/backup-safety, B-10 H01) nothing replaced unless the copy for Undo is held, and what could not be written put back)
     if (!undoKept(ru)) { messageSheet(UNDO_FULL(), true); return; }
     if (defs && got.defs) {
@@ -33807,10 +33848,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (hadErr || backupTip || skinTip || newsCard || newsShown || history.length <= 100) return false;
     if (store.get('qalc.backuptip', '') || store.get('qalc.backup.last', 0)) return false;
     if (!kept && exprEl.value.trim()) return false;
-    const r = reviewRec(), today = new Date().toDateString();
+    const r = reviewRec(), today = clock.date().toDateString();
     if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return false;
     if ($('#sheet').classList.contains('open')) return false;
-    store.set('qalc.backuptip', new Date().toISOString().slice(0, 10)); // (once, also when it is not closed)
+    store.set('qalc.backuptip', clock.date().toISOString().slice(0, 10)); // (once, also when it is not closed)
     const card = el('div', { class: 'news-card backup-tip', role: 'region', 'aria-label': tr('Keep a copy of your data', 'データの控えを取っておけます') });
     card.append(el('div', { class: 'news-t' }, el('span', { text: '💾 ' + tr('Keep a copy of your data', 'データの控えを取っておけます') })),
       el('div', { class: 'backup-tip-s', text: tr('Your history has passed 100 lines. Before you reinstall QCalc or change phones, you can save the history, the notes, your variables and the settings in one file (free).',
@@ -33872,11 +33913,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (hadErr || skinTip || backupTip || newsCard || activeSkin() || store.get('qalc.skintip', '')) return;
     // (not while typing: a new expression begun in the 0.4 s after = (the line kept let go, something else in the field))
     if (!kept && exprEl.value.trim()) return;
-    const r = reviewRec(), today = new Date().toDateString();
+    const r = reviewRec(), today = clock.date().toDateString();
     if ((Number(r.opens) || 0) < 3) return;
     if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return;
     if ($('#sheet').classList.contains('open')) return;
-    store.set('qalc.skintip', new Date().toISOString().slice(0, 10)); // (once, also when it is not closed)
+    store.set('qalc.skintip', clock.date().toISOString().slice(0, 10)); // (once, also when it is not closed)
     const card = el('div', { class: 'news-card skin-tip', role: 'region', 'aria-label': tr('You can choose a theme', 'テーマを選べます') });
     card.append(el('div', { class: 'skin-tip-row' }, skinFace('black'),
       el('div', { class: 'skin-tip-t' }, el('div', { class: 'news-t' }, el('span', { text: tr('You can choose a theme', 'テーマを選べます') })),
@@ -33969,7 +34010,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const RATES_AGE = 3600, RATES_RETRY = 3600, RATES_TELL = 7 * 86400;
   async function autoUpdateRates() {
     if (!S.auto_rates) return;
-    const now = Date.now() / 1000;
+    const now = clock.now() / 1000;
     if (ratesTime && now - ratesTime < RATES_AGE) return;
     const lastTry = store.get('qalc.rates.try', 0);
     if (now - lastTry < RATES_RETRY) return;

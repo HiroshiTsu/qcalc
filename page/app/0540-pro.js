@@ -35,7 +35,7 @@
       sh.classList.add('open');
       sh.inert = false;
     });
-    REVIEW.proAt = Date.now(); // (In-App Review: not within a minute after the Pro sheet)
+    REVIEW.proAt = clock.now(); // (In-App Review: not within a minute after the Pro sheet)
     if (k === 'buy') buyPro();
     else if (k === 'restore') restorePro();
     else if (k === 'pro') openPro();
@@ -274,7 +274,7 @@
       state.textContent = trf('Trial of 3D: {0}. Review sheet: installed {1} days ago, used on {2} days ({5} successes), last asked {3}; now: {4}',
         '3D のお試し：{0}。レビュー：入れて {1} 日、使った日 {2} 日（うまくいった回数 {5}）、最後に出した日 {3}、今：{4}',
         store.get('qalc.try3d', '') ? tr('used', '使用済み') : tr('not used', '未使用'),
-        Math.floor((Date.now() - (inst || R.first || Date.now())) / DAY_MS), Array.isArray(R.useDays) ? R.useDays.length : 0,
+        Math.floor((clock.now() - (inst || R.first || clock.now())) / DAY_MS), Array.isArray(R.useDays) ? R.useDays.length : 0,
         (R.asked || []).length ? new Date(R.asked[R.asked.length - 1]).toISOString().slice(0, 10) : '—', why || tr('it may be asked for', '出せる'), Number(R.good) || 0);
       body.append(
         el('button', { class: 'btn dev-try3d', text: tr('Give the free trial of 3D again', '3D のお試しを元に戻す'), onclick: () => {

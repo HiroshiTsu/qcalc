@@ -4313,6 +4313,9 @@
     "outside the observed range (x from {0} to {1})": "hors de la plage observée (x de {0} à {1})",
     "(x = {0}: {1})": "(x = {0} : {1})",
     "Means of x and y": "Moyennes de x et y",
+    // (2.2.0, J6-05) the table of the observed and predicted y of a fit
+    "Observed and predicted y": "y observé et prédit",
+    "ŷ: the y of the fit at x. y − ŷ: how far the observed y is from it (the residual). Both are rounded to the decimals shown.": "ŷ : le y de l’ajustement en x. y − ŷ : l’écart du y observé (le résidu). Les deux sont arrondis aux décimales affichées.",
     "Mean, median, standard deviation; regression for two columns": "Moyenne, médiane, écart-type ; régression pour deux colonnes",
     "Tools → Statistics: values one per row (or pasted from a spreadsheet) give the mean, median, standard deviations and quartiles; with two columns x and y, the regression line, r and R², and the points with the line in a graph.": "Outils → Statistiques : des valeurs, une par ligne (ou collées depuis un tableur), donnent la moyenne, la médiane, les écarts-types et les quartiles ; avec deux colonnes x et y, la droite de régression, r et R², et les points avec la droite dans un graphique.",
     "Flat": "Plat",

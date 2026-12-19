@@ -46,6 +46,8 @@ jobs:
         run: node tests/refactor/price-split.cjs .
       - name: The price and split tools with numbers of 17 to 200,000 digits (expected values worked out apart)
         run: node tests/refactor/price-split-sizes.cjs .
+      - name: The 13 other money tools and the statistics' readers against their golden net (FieldPolicy, 2.2.0)
+        run: node tests/refactor/money-tools.cjs .
       - name: engineForm with numbers of 200,000 digits (the same matches as before, in time)
         run: node tests/refactor/engineform-long.cjs .
       - name: A 200,000-digit answer used again with #n, saved, read and written as CSV, in time (every regular expression timed)
@@ -60,6 +62,8 @@ jobs:
         run: node tests/refactor/history-csv.cjs .
       - name: The changes of behaviour of R2 - the history file written only when it reads back the same, a sum of yen kept with every digit
         run: node tests/refactor/r2-fixes.cjs .
+      - name: The answers kept with how they were rounded (QRF-30) - the history file reads the value back
+        run: node tests/refactor/result-fixes.cjs .
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
         run: node core/tools/ratchet.mjs
       - name: The ratchet refuses what it should (a Number, ?. ?? #, a shared setting, a text not translated, each added once)

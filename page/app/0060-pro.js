@@ -124,7 +124,7 @@
   }
   function startTry3d() {
     TRY3D.on = true; TRY3D.used = true;
-    store.set('qalc.try3d', new Date().toISOString().slice(0, 10));
+    store.set('qalc.try3d', clock.date().toISOString().slice(0, 10));
     showTry3d();
     setTimeout(() => toast(tr('A free trial of 3D, once only. It ends when you close the 3D view.', '1 回だけの無料のお試しです。3D を閉じると終わります'), 6000), 300);
   }
@@ -145,13 +145,13 @@
   // ((2.0.0, the review of 12-07 14:38, 2) the trial going on, kept with the time (qalc.trycadon): the page may be loaded again while the
   // phone's file picker is open (the activity made again); the file that comes then within 30 minutes reopens the tool, and the trial goes
   // on until the tool is closed. Nothing else starts it again)
-  const trycadMark = () => store.set('qalc.trycadon', Date.now());
-  function trycadWasOn() { const t = Number(store.get('qalc.trycadon', 0)) || 0; return t > 0 && Date.now() - t < 1800000; }
+  const trycadMark = () => store.set('qalc.trycadon', clock.now());
+  function trycadWasOn() { const t = Number(store.get('qalc.trycadon', 0)) || 0; return t > 0 && clock.now() - t < 1800000; }
   function cadOk() {
     if (hasPro() || TRYCAD.on) return true;
     if (trycadLeft()) {
       TRYCAD.on = true;
-      store.set('qalc.trycad', new Date().toISOString().slice(0, 10));
+      store.set('qalc.trycad', clock.date().toISOString().slice(0, 10));
       trycadMark();
       setTimeout(() => toast(tr('A free trial of the CAD tool, once only. It ends when you close the tool.', 'CAD の道具の 1 回だけの無料のお試しです。道具を閉じると終わります'), 6000), 300);
       return true;
@@ -171,7 +171,7 @@
     const t = Q3.shownAt || 0;
     Q3.shownAt = 0;
     if (endTry3d()) return;
-    if (t && Date.now() - t >= 10000) reviewMoment('3d');
+    if (t && clock.now() - t >= 10000) reviewMoment('3d');
   }
 
   // ---- In-App Review (feature/ratings, the author's decision of 2026-11-22): Google Play's own review sheet, with the
@@ -196,14 +196,14 @@
   // kept on this phone only (qalc.review: first, opens, last, asked, rated, report). The test builds never ask by
   // themselves: the Pro panel has "Ask for the review sheet now", which ignores the conditions.
   const DAY_MS = 86400000;
-  const REVIEW = { at: Date.now(), err: false, calcErr: false, proAt: 0, test: false };
+  const REVIEW = { at: clock.now(), err: false, calcErr: false, proAt: 0, test: false };
   function reviewApi() {
     try { if (window.QalcNative && QalcNative.reviewAvailable) return QalcNative.reviewAvailable() ? QalcNative : null; } catch (e) { return null; }
     return window.QalcDev && QalcDev.requestReview ? QalcDev : null;
   }
   function reviewRec() { const r = store.get('qalc.review', null); return r && typeof r === 'object' ? r : {}; }
   (function countStart() {
-    const r = reviewRec(), now = Date.now();
+    const r = reviewRec(), now = clock.now();
     if (!r.first) r.first = now;
     if (!r.last || now - r.last >= 30 * 60000 || now < r.last) { r.opens = (Number(r.opens) || 0) + 1; r.last = now; }
     store.set('qalc.review', r);
@@ -217,7 +217,7 @@
   }
   // why the sheet may not be asked for now ('' when it may): for the tests and the Pro panel of the test builds
   function reviewWhy(now) {
-    now = now || Date.now();
+    now = now || clock.now();
     const r = reviewRec(), since = installTime() || r.first || now;
     if (now - since < 2 * DAY_MS) return 'days';
     if ((Array.isArray(r.useDays) ? r.useDays.length : 0) < 2 || (Number(r.good) || 0) < 3) return 'use';
@@ -241,24 +241,24 @@
     setTimeout(() => { const api = reviewApi(); if (api && !reviewWhy()) askReview(api, kind); }, 1500);
   }
   function askReview(api, kind) {
-    const r = reviewRec(), now = Date.now();
+    const r = reviewRec(), now = clock.now();
     r.asked = (r.asked || []).filter((t) => now - t < 365 * DAY_MS).concat([now]);
     store.set('qalc.review', r);
     try { api.requestReview(kind || ''); } catch (e) { }
   }
-  function reviewNote(k) { const r = reviewRec(); r[k] = Date.now(); store.set('qalc.review', r); }
+  function reviewNote(k) { const r = reviewRec(); r[k] = clock.now(); store.set('qalc.review', r); }
   // ((1.17.0, item 2 of the list, the owner's choice of 11-29 00:30) the answers of a day without an error: the 10th is a moment
   // that worked, for the review (until then only the 3D view and the results of the tools were: who uses the calculator alone
   // was never asked). Kept with the rest (qalc.review: day, eqs)
   // ((feature/retention-2612, 12-16) the 5th of a day (it was the 10th: few reached it), and a success: its day among the days of use
   // (the last 30, each once) and one more success (qalc.review: useDays, good))
   function noteUse(r) {
-    const day = new Date().toDateString();
+    const day = clock.date().toDateString();
     r.useDays = (Array.isArray(r.useDays) ? r.useDays.filter((d) => d !== day) : []).concat([day]).slice(-30);
     r.good = (Number(r.good) || 0) + 1;
   }
   function countGoodAnswer() {
-    const r = reviewRec(), day = new Date().toDateString();
+    const r = reviewRec(), day = clock.date().toDateString();
     if (r.day !== day) { r.day = day; r.eqs = 0; }
     r.eqs = (Number(r.eqs) || 0) + 1;
     noteUse(r);

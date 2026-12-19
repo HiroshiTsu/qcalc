@@ -57,7 +57,7 @@
     else if (t.indexOf('≈ ') === 0) { t = t.slice(2); approx = true; }
     if (!expr || !t) return;
     const num = (x) => Number(String(x).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-'));
-    let shownRound = false;
+    let shownRound = false, shownHow = '';
     if (exact && exact.input) {
       input = exact.input;
       // ((2.1.0, fix/price-shown-value, B-10 R6-06) the ≈ of a value shown rounded for the screen (shownRound): its input is the value, not
@@ -70,10 +70,15 @@
         // is not taken for the value: only a number proved the same is "=" (a value rounded to "1.4 × 10^24" was said "=")
         // ((R2, 2.2.0) moved as it was to the core: QalcCore.result.isShownRounded, core/src/result.ts)
         if (QalcCore.result.isShownRounded(t, exact.value)) { approx = true; shownRound = true; }
+        // ((2.2.0, fix/result-rounding, QRF-30) how the number shown was rounded from the value, when it is not to the nearest (the digits
+        // chosen may round down or up): kept with the line and written in the history file, so that the value is taken again when read)
+        if (shownRound) { const how = QalcCore.result.roundingOf(exact.value, t); if (how === 'down' || how === 'up') shownHow = how; }
       } else {
         // (the tools not moved to the core yet, whose value is a JavaScript number (the unit price): as before, within 1e-12, until R3)
         const sv = num(t.replace(/\s*円$/, '')), ev = Number(exact.value); // ((B-10 R6-06) "1 600円": the number before the yen
         if (isFinite(sv) && isFinite(ev) && !(Math.abs(sv - ev) <= 1e-12 * Math.max(1, Math.abs(ev)))) { approx = true; shownRound = true; }
+        // ((QRF-30) as above, from the value's own digits (the text it was given as: exact.input))
+        if (shownRound) { const how = QalcCore.result.roundingOf(String(exact.input || exact.value), t); if (how === 'down' || how === 'up') shownHow = how; }
       }
     } else if (unitWord() && t.endsWith(unitWord()) && QalcCore.result.shownDec(t.slice(0, -unitWord().length)) !== null) {
       // ((2.1.0, fix/unit-history) a sum of yen kept as "1 458円": #n gave the engine "1458円", refused (the yen is not a unit of it))
@@ -81,7 +86,7 @@
       // and a sum of 20 digits was kept as 12345678901234567000)
       input = QalcCore.result.shownDec(t.slice(0, -unitWord().length));
     }
-    histStore.add(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: Date.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
+    histStore.add(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: clock.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, shownHow ? { shownHow } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
     histStore.keep(history);
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;

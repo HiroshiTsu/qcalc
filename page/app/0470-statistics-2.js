@@ -510,6 +510,17 @@
         }
         const xm = statSum(xs) / xs.length, ym = statSum(ys) / ys.length; // (B-10 R4-08)
         row2(moreOut, tr('Means of x and y', 'x と y の平均'), '', ['x̄', A(xm, dx), 'mean(' + list(xs) + ')'], ['ȳ', A(ym, dy), 'mean(' + list(ys) + ')']);
+        // ((2.2.0, J6-05 of ChatGPT's sixth review) each point with the y of the line or curve chosen (ŷ) and the difference y − ŷ (the
+        // residual): how far each observed y is from what the fit predicts there, as a table (Copy, CSV, picture: showTable), under "More".
+        // x and y with the decimals of the data, ŷ and y − ŷ with two more (as the means). Worked out with the numbers of the fit
+        // (JavaScript, about 15 digits), as the rest of the fit
+        const fitAt = sel[4];
+        if (typeof fitAt === 'function') {
+          const res = xs.map((x, i) => { const p = fitAt(x); return [x, ys[i], p, ys[i] - p]; });
+          showTable(moreOut, { title: tr('Observed and predicted y', '実測と予測の y'), name: 'residuals', head: ['x', 'y', 'ŷ', 'y − ŷ'],
+            rows: res.map(([x, y, p, d]) => [Bd(x, dx), Bd(y, dy), isFinite(p) ? A(p, dy) : '—', isFinite(d) ? A(d, dy) : '—']),
+            note: tr('ŷ: the y of the fit at x. y − ŷ: how far the observed y is from it (the residual). Both are rounded to the decimals shown.', 'ŷ：x での回帰の y。y − ŷ：実測の y と予測の差（残差）。どちらも表示の桁で丸めています。') });
+        }
         hint.textContent = tr('The line is found by least squares; r near ±1 means the points lie close to it. Other curves are under "More"; their R² is worked out on the y values themselves. Choosing another curve above, with its prediction and graph, is a QCalc Pro feature.',
           '回帰直線は最小二乗法で求めます。r が ±1 に近いほど、点は直線の近くに並びます。ほかの曲線は「詳しく」の中にあります（決定係数は元の y の値で計算）。上でほかの曲線を選び、その予測とグラフを出すのは QCalc Pro の機能です。');
         if (!locked) hint.textContent = tr('The line is found by least squares; r near ±1 means the points lie close to it. Choose another curve above: its R² is worked out on the y values themselves. "More" compares all the curves.',
@@ -908,7 +919,7 @@
         const raw = src.value.trim();
         if (!raw) { dst.value = ''; return; }
         if (C.kind === 'fuel') {
-          let x = boxNum(raw);
+          let x = boxAmount(raw);
           // ((2.1.0, B-10 R3-13, D-035) an expression (1/3, 2 + 3, 100 / 6.5) as in the other kinds: worked out by the engine, and taken
           // only as a number without a unit, finite and above 0 (it was refused: a number only)
           if (!Number.isFinite(x)) {
@@ -947,7 +958,7 @@
         const auto = cur ? { m: 'dec', n: currencyDecimals(B.abbr) + 2 } : { m: 'sig', n: 8 };
         const ask = (prec) => Bridge.send('calc', { expr: q, opts: Object.assign(engineOpts(), { approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: prec }), timeout: 3000 });
         const answer = (r) => { const res = r.ok && r.result ? r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '') : ''; return res.match(/^([−-]?[\d.]+(?:E[−+-]?\d+)?)\s*(°?[A-Za-zµ°]*)$/); };
-        const p1 = digitsPrecision('convert', auto, Math.abs(boxNum(raw)) || 0);
+        const p1 = digitsPrecision('convert', auto, Math.abs(boxAmount(raw)) || 0);
         let r = await ask(p1);
         if (seq !== C.seq) return;
         let m = answer(r);

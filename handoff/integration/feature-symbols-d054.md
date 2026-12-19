@@ -57,7 +57,13 @@
 - 対象のパス：core/src/symbols.ts（新）、core/test/symbols.test.ts（新）、page/app/0050・0090・0100・0180・0420・0480、app/assets/style.css（1 行）、
   app/assets/i18n-{de,es,fr,it,pt-BR,id,ko,zh-TW}.js（34 文と log の文）、manual/src/*.txt（2 節 × 10 言語）と作った app/assets/manual・docs/manual、
   tests/ui/test-readings220.js・test-news220.js（新）、test-news210.js（置き換えの印）、tests/ui/README.md、tests/refactor/mutate-core.mjs、ui-review/sym-*.png。
-- 状態：S1 は integration/2.2.0 に入れた（check が通った後。マージのコミットはこの記録のあと）。担当は S2 に続く。
+- 状態：integration/2.2.0 の 9ce4dbb9（R5 Clock、使われない関数の削除、丸め、回帰の残差、FieldPolicy の規則）をこの枝にマージした
+  （ぶつかったのは tests/refactor/mutate-core.mjs の FILES と TESTS だけ：clock.ts と symbols.ts の両方を残した。app.js と qalc-core.js は部品から作り直した）。
+  マージの後に流した：check.yml の 20 手順（money-tools、result-fixes を含む）すべて exit 0、mutate-core 784 個 ok（exit 0）、npm test、
+  test-symbols220 8/8、test-readings220 14/14、test-news220 7/7（ja）、input200 10/10、hp200k 6/6、varorder210 10/10。
+  そのあと integration/2.2.0 に入れた。担当は S2 に続く。
+- 手元の注意：この clone の取得の設定（remote.origin.fetch）は integration/2.0.1-codex だけを取る。ほかの枝は
+  `git fetch origin '+refs/heads/<枝>:refs/remotes/origin/<枝>'` で取ってから見る（これで QCalc実装 の push を見落とした）。
 
 ## QCalc実装 へ（部品がぶつかりそうな所）
 
