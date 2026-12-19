@@ -7,6 +7,10 @@
 //   SD04 the card of ′: the trap (the foot), the example 30 arcmin → ° = 0.5°
 //   SD05 practice: a symbol, "Show": its name; "I knew it": learned 1 of 183; the dictionary marks it learned
 //   SD06 Japanese: the overviews and the summaries in Japanese (計算, 積分)
+//   SD07 (fix/symdict-practice, SY-1 of QCalc実装's review) all 183 learned, and the record with a symbol twice: "Learned: 183 of 183"
+//        (not 184); "You know all 183 symbols" with Practice them again and Start over; again: "I knew it" keeps 183 (no symbol twice);
+//        Start over: 0 of 183, Undo brings the 183 back
+//   SD08 (SY-2) the symbol of the day by the day of the phone (Asia/Tokyo): the same at 08:59 and 09:01, another at 23:59 and 00:01
 //   SD--  no page errors
 // Before S3 (feature/symbols-d054 0d06e15, the data only): there is no level Symbols in Learn: SD01 fails and the test stops.
 // Usage: node test-symdict220.js <url>
@@ -20,15 +24,17 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
 
 async function open(browser, o) {
   o = o || {};
-  const ctx = await browser.newContext({ viewport: { width: o.w || 412, height: 860 }, hasTouch: true, isMobile: true });
+  const ctx = await browser.newContext({ viewport: { width: o.w || 412, height: 860 }, hasTouch: true, isMobile: true, timezoneId: o.tz || 'UTC' });
   await ctx.addInitScript((o) => {
     try {
       if (sessionStorage.getItem('sd')) return; sessionStorage.setItem('sd', '1'); localStorage.clear();
       localStorage.setItem('qalc.lang', JSON.stringify(o.lang || 'en')); localStorage.setItem('qalc.moved112', 'true'); localStorage.setItem('qalc.news', '"9.99"');
       localStorage.setItem('qalc.defaults115', 'true'); localStorage.setItem('qalc.learn', JSON.stringify({ lv: 'sym' }));
+      if (o.learned) localStorage.setItem('qalc.symlearned', JSON.stringify(o.learned));
     } catch (e) { }
   }, o);
   const page = await ctx.newPage();
+  if (o.time) await page.clock.setFixedTime(o.time); // (SD08: Date.now and new Date fixed, the timers running)
   page.on('pageerror', (e) => errors.push((o.lang || 'en') + ': ' + e.message));
   await page.goto(BASE + '?pro=all');
   await page.waitForFunction(() => /\d+[.,]\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 });
@@ -99,6 +105,39 @@ async function open(browser, o) {
   const wide = await P.page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
   await P.ctx.close();
   check('SD01b', 'German at 360 px: nothing wider than the screen', !wide, { wide });
+  // SD07 all learned (the ids of the ledger, one of them twice, as a phone of S3 could keep them)
+  P = await open(browser, {});
+  const ids = await P.page.evaluate(() => QalcCore.symbols.SYMBOLS.map((s) => s.id));
+  await P.ctx.close();
+  P = await open(browser, { learned: ids.concat([ids[0]]) });
+  const page7 = P.page;
+  const count7 = () => page7.evaluate(() => { const c = Array.from(document.querySelectorAll('.panel.open .count')).pop(); return c ? c.textContent : ''; });
+  const btn7 = (re) => page7.evaluate((s) => { const b = Array.from(document.querySelectorAll('.panel.open .btn')).find((x) => new RegExp(s).test(x.textContent)); if (b) b.click(); return !!b; }, re.source);
+  const listBtn = await page7.evaluate(() => (document.querySelector('.sd-practice') || {}).textContent || '');
+  await page7.evaluate(() => document.querySelector('.sd-practice').click()); await sleep(1200);
+  const a7 = { list: listBtn, count: await count7(), all: await page7.evaluate(() => (document.querySelector('.sd-card') || {}).textContent || '') };
+  a7.again = await btn7(/Practice them again/); await sleep(400);
+  a7.front = await page7.evaluate(() => (document.querySelector('.sd-front') || {}).textContent || '');
+  await btn7(/^Show$/); await sleep(200); await btn7(/I knew it/); await sleep(400);
+  a7.countAfter = await count7();
+  a7.stored = JSON.parse(J(await page7.evaluate(() => localStorage.getItem('qalc.symlearned'))) || '[]').length;
+  await P.ctx.close();
+  P = await open(browser, { learned: ids });
+  await P.page.evaluate(() => document.querySelector('.sd-practice').click()); await sleep(1200);
+  const page7b = P.page;
+  const b7 = (re) => page7b.evaluate((s) => { const b = Array.from(document.querySelectorAll('.panel.open .btn, .toast button')).find((x) => new RegExp(s).test(x.textContent)); if (b) b.click(); return !!b; }, re.source);
+  a7.over = await b7(/Start over/); await sleep(500);
+  a7.countOver = await page7b.evaluate(() => Array.from(document.querySelectorAll('.panel.open .count')).pop().textContent);
+  a7.undo = await b7(/Undo/); await sleep(500);
+  a7.countUndo = await page7b.evaluate(() => Array.from(document.querySelectorAll('.panel.open .count')).pop().textContent);
+  await P.ctx.close();
+  check('SD07', 'all learned: 183 of 183 (a symbol kept twice counted once), "You know all 183 symbols"; again: I knew it keeps 183; Start over: 0, Undo: 183',
+    /\(183 \/ 183\)/.test(a7.list) && /Learned: 183 of 183/.test(a7.count) && /You know all 183 symbols/.test(a7.all) && a7.again && !!a7.front &&
+    /Learned: 183 of 183/.test(a7.countAfter) && a7.stored === 183 && a7.over && /Learned: 0 of 183/.test(a7.countOver) && a7.undo && /Learned: 183 of 183/.test(a7.countUndo), a7);
+  // SD08 the symbol of the day in Tokyo
+  const day8 = async (iso) => { const Q = await open(browser, { tz: 'Asia/Tokyo', time: new Date(iso) }); await Q.page.waitForSelector('.sd-day .sd-big', { timeout: 15000 }).catch(() => {}); const s = await Q.page.evaluate(() => (document.querySelector('.sd-day .sd-big') || {}).textContent || ''); await Q.ctx.close(); return s; };
+  const d8 = { a: await day8('2026-12-20T08:59:00+09:00'), b: await day8('2026-12-20T09:01:00+09:00'), c: await day8('2026-12-20T23:59:00+09:00'), d: await day8('2026-12-21T00:01:00+09:00') };
+  check('SD08', 'the symbol of the day in Tokyo: the same at 08:59 and 09:01, another after midnight', !!d8.a && d8.a === d8.b && d8.b === d8.c && d8.c !== d8.d, d8);
   check('SD--', 'no page errors', errors.length === 0, errors);
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);
