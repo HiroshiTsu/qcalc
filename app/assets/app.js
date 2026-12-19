@@ -31616,7 +31616,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // made from the list (its name, how it is written, an example the engine worked out, a small graph). "📖 Learn" in the menu:
   // the cards by level (junior high, high school, university, work) with a search; a card also opens from a key touched and
   // held (sin, √, ∫ …), from 📖 in the lists, and from "?" of a tool (with its user manual one tap further). Free.
-  const LEARN_LEVELS = () => [['jh', tr('t.junior-high.8a156c', 'Junior high', '中学')], ['hs', tr('t.high-school.381bfc', 'High school', '高校')], ['uni', tr('t.university.715432', 'University', '大学')], ['work', tr('t.work-and-life.a806cc', 'Work and life', '仕事')], ['it', tr('t.it-math.45cfe5', 'IT math', 'IT の数学')], ['app', tr('t.using-qcalc.64c556', 'Using QCalc', 'QCalc を使いこなす')]];
+  const LEARN_LEVELS = () => [['jh', tr('t.junior-high.8a156c', 'Junior high', '中学')], ['hs', tr('t.high-school.381bfc', 'High school', '高校')], ['uni', tr('t.university.715432', 'University', '大学')], ['work', tr('t.work-and-life.a806cc', 'Work and life', '仕事')], ['it', tr('t.it-math.45cfe5', 'IT math', 'IT の数学')], ['app', tr('t.using-qcalc.64c556', 'Using QCalc', 'QCalc を使いこなす')], ['sym', tr('t.symbols.22ad66', 'Symbols', '記号')]]; // ((2.2.0, D-054 S3) the dictionary of symbols
   // the section of the user manual of a tool ("?") → its card; and the section of each card for "How to use"
   const SECTION_CARD = { 'graph-2d': 'graph', 'graph-3d': 'graph3d', 'volume-3d': 'graph3d', 'shapes-3d': 'solids', solid: 'revolution', 'area-length': 'area2d', tanks: 'tanks',
     shapes: 'flat', notes: 'memo', stats: 'stats', convert: 'units', currencies: 'units', physics: 'physics', practice: 'practice', price: 'price', percent: 'percent',
@@ -31630,7 +31630,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function openLearn() {
     const p = panel('learn', tr('t.learn-the-math-of-each.acd350', 'Learn: the math of each calculation', '学ぶ：計算の数学'), (p) => {
       const saved = store.get('qalc.learn', null) || {};
-      let lv = ['jh', 'hs', 'uni', 'work', 'it', 'app'].indexOf(saved.lv) >= 0 ? saved.lv : 'jh';
+      let lv = ['jh', 'hs', 'uni', 'work', 'it', 'app', 'sym'].indexOf(saved.lv) >= 0 ? saved.lv : 'jh';
       const search = el('input', { class: 'search', type: 'search', autocomplete: 'off', placeholder: tr('t.search-the-cards-sin-loan.68257c', 'Search the cards (sin, loan, area…)', 'カードを検索（sin・ローン・面積…）'), 'aria-label': tr('t.search-the-cards.a7b5de', 'Search the cards', 'カードを検索') });
       const seg = el('div', { class: 'seg learn-seg', role: 'group', 'aria-label': tr('t.school-level.19bc92', 'School level', '段階') });
       const count = el('div', { class: 'count' });
@@ -31639,6 +31639,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const q = toolNorm(search.value);
         for (const b of seg.children) { const on = !q && b.dataset.lv === lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
         // (2.0.0, item 27) the tab of IT math: the fields with their tools, cards and practice problems
+        if (!q && lv === 'sym') { symDictInto(list, count); return; } // ((2.2.0, D-054 S3) the dictionary of symbols
         if (!q && lv === 'it') { list.textContent = ''; count.textContent = trf('t.fields.7d2ecf', '{0} fields', '{0} 分野', itIndexInto(list, '')); return; }
         const cards = LEARN_CARDS().concat(APP_CARDS()).filter((c) => (q ? toolNorm([c.id, c.t, c.one, c.life || '', c.f || '', c.where || ''].join(' ')).indexOf(q) >= 0 : c.lv === lv));
         count.textContent = trf('t.cards.4b2e60', '{0} cards', '{0} 枚', cards.length);
@@ -31711,6 +31712,125 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     });
   }
   const cardSection = (title, ...kids) => el('section', { class: 'lc-sec' }, el('h3', { class: 'lc-h', text: title }), ...kids);
+  // ---- ((2.2.0, D-054 S3) the dictionary of symbols, the level "Symbols" of Learn: the symbol of the day, practice with cards (§7), the
+  // fields of the ledger with their overviews and symbols, a card for each symbol (core/src/symbols.ts; the texts and examples in
+  // app/assets/symdict/<lang>.js from manual/symbols/dict.json, loaded when the dictionary is first opened, not at the start; English
+  // where the language has none yet)
+  const symDictLoad = QalcCore.async.once(() => new Promise((res, rej) => {
+    const one = (l) => {
+      const sc = document.createElement('script');
+      sc.src = 'symdict/' + l + '.js';
+      sc.onload = () => (window.QCSymDict && window.QCSymDict[l] ? res(window.QCSymDict[l]) : rej(new Error('symdict ' + l)));
+      sc.onerror = () => (l === 'en' ? rej(new Error('symdict')) : one('en'));
+      document.head.append(sc);
+    };
+    one(document.documentElement.lang || 'en');
+  }));
+  const symLearned = () => { const v = store.get('qalc.symlearned', []); return Array.isArray(v) ? v.filter((x) => typeof x === 'string' && QalcCore.symbols.symbolById(x)) : []; };
+  function symDictInto(list, count) {
+    const sy = QalcCore.symbols, lang = document.documentElement.lang;
+    count.textContent = trf('t.symbols.59f7fb', '{0} symbols', '{0} 個の記号', sy.SYMBOLS.length);
+    const wait = el('div', { class: 'form-hint', text: tr('t.loading.33ce41', 'Loading…', '読み込み中…') });
+    list.append(wait);
+    symDictLoad().then((D) => {
+      if (!list.contains(wait)) return; // (another level chosen in the meantime)
+      list.textContent = '';
+      // the symbol of the day: one of the symbols QCalc computes with, a new one each day (the same all day)
+      const days = sy.SYMBOLS.filter((s) => s.kind !== 'notation'), s0 = days[Math.floor(clock.now() / 86400000) % days.length]; // num-ok: index
+      const day = tapButton({ class: 'sd-day' }, () => openSymCard(s0.id));
+      day.append(el('span', { class: 'sd-day-t', text: tr('t.symbol-of-the-day.275a01', 'Symbol of the day', '今日の記号') }), el('span', { class: 'sd-big', text: s0.chars[0] }),
+        el('span', { class: 'sd-day-n', text: sy.textIn(s0.name, lang) + ' — ' + (D.s[s0.id] || [''])[0] }));
+      const done = symLearned();
+      list.append(day, tapButton({ class: 'btn sd-practice', text: tr('t.practice-with-cards.f77c0c', 'Practice with cards', 'カードで練習') + ' (' + done.length + ' / ' + sy.SYMBOLS.length + ')' }, () => openSymPractice()));
+      for (const f of sy.FIELDS) {
+        const syms = sy.SYMBOLS.filter((s) => s.field === f);
+        if (!syms.length) continue;
+        const row = el('div', { class: 'sd-syms' });
+        for (const s of syms) row.append(tapButton({ class: 'sd-sym' + (done.includes(s.id) ? ' learned' : ''), text: s.chars[0], 'aria-label': sy.textIn(s.name, lang) }, () => openSymCard(s.id)));
+        list.append(el('section', { class: 'sd-field' }, el('h3', { class: 'lc-h', text: sy.fieldName(f, lang) }), el('p', { class: 'sd-over', text: D.f[f] || '' }), row));
+      }
+    }, () => { wait.textContent = tr('t.the-dictionary-could-not-be.776108', 'The dictionary could not be opened', '辞典を開けませんでした'); });
+  }
+  // an example of a symbol: worked out as the field sends it (readSymbols) by cardExample, with the angle of the settings as in the field,
+  // shown as typed in the dictionary ("(in radians)" for the examples of angles); a tap puts it into the field (as the engine reads it)
+  function symExample(list, input, angle) {
+    cardExample(list, QalcCore.symbols.readSymbols(input), () => list.isConnected);
+    const e = list.lastElementChild && list.lastElementChild.querySelector('.lc-ex-e');
+    if (e) e.textContent = prettyExpr(toDisplay(input)) + (angle ? tr('t.in-radians.49f82a', ' (in radians)', '（ラジアンで）') : '');
+  }
+  // (§7) the slider of ∫ and Σ: the upper bound moved, the answer worked out again (cardExample, the newest only) and the area or the bars drawn
+  function symSlider(id) {
+    const isInt = id === 'integral', c = el('canvas', { class: 'sd-canvas', 'aria-hidden': 'true' }), out = el('div', { class: 'sd-slide-v' });
+    const range = el('input', { type: 'range', min: '1', max: '10', step: '1', value: '3', 'aria-label': isInt ? tr('t.the-upper-bound-b.d0b8ee', 'The upper bound b', '上端 b') : tr('t.the-last-n.15c560', 'The last n', '最後の n') });
+    let gen = 0;
+    const draw = () => {
+      const n = range.valueAsNumber, expr = isInt ? 'integrate(x^2, 0, ' + range.value + ')' : 'sum(k^2, k, 1, ' + range.value + ')', g0 = ++gen;
+      out.textContent = '';
+      cardExample(out, expr, () => g0 === gen); // (the answer of the newest position only)
+      const W = c.clientWidth || 280, H = 110, dpr = window.devicePixelRatio || 1, g = c.getContext('2d'), col = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#2563eb';
+      c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); g.scale(dpr, dpr); g.fillStyle = col; g.strokeStyle = col; // num-ok: draw
+      const X = (x) => W * x / 10, Y = (y) => H - H * y / 100; // num-ok: draw
+      if (isInt) {
+        g.globalAlpha = 0.35; g.beginPath(); g.moveTo(0, H);
+        for (let i = 0; i <= 50; i++) { const x = n * i / 50; g.lineTo(X(x), Y(x * x)); } // num-ok: draw
+        g.lineTo(X(n), H); g.closePath(); g.fill(); g.globalAlpha = 1; g.lineWidth = 2; g.beginPath();
+        for (let i = 0; i <= 50; i++) { const x = i / 5; if (i) g.lineTo(X(x), Y(x * x)); else g.moveTo(0, H); } // num-ok: draw
+        g.stroke();
+      } else for (let k = 1; k <= 10; k++) { g.globalAlpha = k <= n ? 0.65 : 0.12; g.fillRect(X(k - 1) + 2, Y(k * k), W / 10 - 4, H - Y(k * k)); } // num-ok: draw
+    };
+    range.addEventListener('input', draw);
+    requestAnimationFrame(draw);
+    return el('div', { class: 'sd-slide' }, el('div', { class: 'form-hint', text: isInt ? tr('t.move-the-slider-the-area.8c62dc', 'Move the slider: the area under y = x² from 0 to b', 'スライダーを動かすと、y = x² の 0 から b までの面積') : tr('t.move-the-slider-1-2-n.363725', 'Move the slider: 1² + 2² + … + n² stacked', 'スライダーを動かすと、1² + 2² + … + n² が積み上がる') }), c, range, out);
+  }
+  // the card of a symbol: its characters, reading, kind (with why for a sign only for writing), summary, trap, examples, related symbols
+  function openSymCard(id) {
+    const sy = QalcCore.symbols, s = sy.symbolById(id), lang = document.documentElement.lang;
+    if (!s) return null;
+    return panel('symcard-' + id, s.chars[0] + '  ' + sy.textIn(s.name, lang), (p) => { // (a panel for each symbol: panel() keeps one by its id)
+      symDictLoad().then((D) => {
+        const [sum, trap, rel, ex] = D.s[id] || ['', '', [], []];
+        const kind = s.kind === 'compute' ? tr('t.qcalc-computes-with-it.1fe87d', 'QCalc computes with it', 'QCalc で計算できます') : s.kind === 'split'
+          ? tr('t.read-differently-in.f1c76b', 'Read differently in different countries or fields: QCalc takes one reading and says how it read it', '国や分野で読み方が分かれます。QCalc は 1 つに決めて、どう読んだかを出します')
+          : tr('t.a-sign-for-writing.a21644', 'A sign for writing: ', '書くための記号：') + (s.why ? sy.textIn(s.why, lang) : '');
+        p.body.append(el('div', { class: 'sd-head' }, el('span', { class: 'sd-big', text: s.chars.join(' ') }),
+          el('div', {}, el('div', { class: 'sd-read', text: trf('t.read.d39098', 'Read: {0}', '読み：{0}', sy.textIn(s.reading, lang)) }), el('div', { class: 'sd-kind', text: kind }))),
+        el('p', { class: 'sd-sum', text: sum }));
+        if (trap) p.body.append(el('p', { class: 'sd-trap', text: '⚠ ' + trap }));
+        if (ex.length) { const l = el('div', {}); p.body.append(cardSection(tr('t.examples.eb01bf', 'Examples', '例'), l)); for (const [x, , a] of ex) symExample(l, x, a); }
+        if (id === 'integral' || id === 'sum') p.body.append(symSlider(id));
+        if (rel.length) p.body.append(cardSection(tr('t.related.917df9', 'Related', '関連'), el('div', { class: 'sd-syms' }, ...rel.map((r) => { const t = sy.symbolById(r); return tapButton({ class: 'sd-sym', text: t.chars[0], 'aria-label': sy.textIn(t.name, lang) }, () => openSymCard(r)); }))));
+        // pinned to "My symbols" of the page of symbols (only a symbol with a key)
+        if (sy.used([], id).length) {
+          const label = () => (sy.pinned(store.get('qalc.sympins', []), id).includes(id) ? tr('t.pin-to-my-symbols.15d2c9', 'Pin to My symbols', '「よく使う記号」に留める') : tr('t.unpin-from-my-symbols.1cf7bc', 'Unpin from My symbols', '「よく使う記号」から外す'));
+          const pin = tapButton({ class: 'btn', text: label() }, () => { store.set('qalc.sympins', sy.pinned(store.get('qalc.sympins', []), id)); pin.textContent = label(); });
+          p.body.append(pin);
+        }
+      });
+    });
+  }
+  // (§7) practice with cards: a symbol, then its name and summary; "I knew it" marks it learned (qalc.symlearned), "Again" shows another
+  function openSymPractice() {
+    const sy = QalcCore.symbols, lang = document.documentElement.lang;
+    return panel('sympractice', tr('t.practice-with-cards.f77c0c', 'Practice with cards', 'カードで練習'), (p) => {
+      symDictLoad().then((D) => {
+        const card = el('div', { class: 'sd-card' }), info = el('div', { class: 'count' });
+        const next = () => {
+          const done = symLearned(), left = sy.SYMBOLS.filter((s) => !done.includes(s.id)), from = left.length ? left : sy.SYMBOLS;
+          const s = from[Math.floor(Math.random() * from.length)]; // num-ok: index
+          info.textContent = trf('t.learned-of.e3e402', 'Learned: {0} of {1}', '覚えた記号：{1} 個のうち {0} 個', done.length, sy.SYMBOLS.length);
+          const back = el('div', { class: 'sd-back' }, el('div', { class: 'sd-read', text: sy.textIn(s.name, lang) + ' — ' + sy.textIn(s.reading, lang) }), el('p', { text: (D.s[s.id] || [''])[0] }));
+          const marks = el('div', { class: 'sd-marks' }, tapButton({ class: 'btn', text: tr('t.again.fcd761', 'Again', 'もう一度') }, next),
+            tapButton({ class: 'btn primary', text: tr('t.i-knew-it.fcc281', 'I knew it', 'わかった') }, () => { store.set('qalc.symlearned', symLearned().concat([s.id]).slice(-200)); next(); }));
+          const show = tapButton({ class: 'btn primary', text: tr('t.show.d97d1e', 'Show', '答えを見る') }, () => { back.hidden = false; marks.hidden = false; show.hidden = true; });
+          back.hidden = true; marks.hidden = true;
+          card.textContent = '';
+          card.append(el('div', { class: 'sd-big sd-front', text: s.chars[0] }), back, show, marks);
+        };
+        p.body.append(info, card);
+        next();
+      });
+    });
+  }
   // a handwritten card; sec: the section of the manual it was opened for ("?" of a tool)
   function openCard(id, sec) {
     const c = cardOf(id);
