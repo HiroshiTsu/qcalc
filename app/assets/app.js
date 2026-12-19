@@ -25226,13 +25226,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
   // tool on its distributions, on one column (histogram) and on two (the curves))
-  // ((2.1.0, feature/stats-input-guard) the table there before kept as the table of before ("↶ Previous table" in the statistics)
-  const statsWith = (o) => {
-    const s = store.get('qalc.stats', null) || {}, was = { cols: s.cols, rows: s.rows };
-    if (o.rows && statTableOk(was) && was.rows.some((r) => r.some((c) => c.trim()))) s.prev = was;
-    store.set('qalc.stats', Object.assign(s, o));
-    openStatsTool();
-  };
   // (1.16.0, 11-24: first the tools of stocks and investing, and the notes with "#3" and tables: Try it opens "Stock profit
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
@@ -28932,6 +28925,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const STAT_CURVE_SHORT = () => ({ linear: tr('Line', '直線'), quad: tr('Degree 2', '2 次'), cubic: tr('Degree 3', '3 次'), quartic: tr('Degree 4', '4 次'), exp: tr('Exponential', '指数'), power: tr('Power', '累乗'), log: tr('Log', '対数') });
   const STAT_PRO_CURVES = ['cubic', 'quartic'];
   const fitLocked = () => PRO_GATES.stats_fit === 'pro' && !hasPro();
+  // the statistics tool opened with a table of values (the next steps, the selected lines of the history; until 2.2.0 in 0420, the card
+  // of what is new, where it was first used: moved here beside openStatsTool, as it was)
+  // ((2.1.0, feature/stats-input-guard) the table there before kept as the table of before ("↶ Previous table" in the statistics)
+  const statsWith = (o) => {
+    const s = store.get('qalc.stats', null) || {}, was = { cols: s.cols, rows: s.rows };
+    if (o.rows && statTableOk(was) && was.rows.some((r) => r.some((c) => c.trim()))) s.prev = was;
+    store.set('qalc.stats', Object.assign(s, o));
+    openStatsTool();
+  };
   function openStatsTool() {
     const p = panel('stats', tr('Statistics', '統計'), (p) => {
       const saved = store.get('qalc.stats', null) || {};
