@@ -4,7 +4,8 @@
 // β = 5), RD10 (the polar graph), RD12 (your own physics formula with μ) and SY-- pass there too: they check that what worked goes on
 // working where normalizeExpr now gives \θ and \μ.
 //   RD01 log(100) stays the natural logarithm (4.605…), said as such with log₁₀ and lg; the log key is log₁₀ and puts in log10(
-//   RD02 α + α = 2α and α + β: letters (unknowns), said; fine_structure is the constant; θ(1), φ(10), 5 μs, 2 Ω as before
+//   RD02 α + α = 2α and α + β: letters (unknowns), said; fine_structure is the constant; 5 μs, 2 Ω as before (θ(1) and φ(10) were checked
+//        here as the engine's functions, 1 and 4, until D-061 ①: RD14)
 //   RD03 a Greek letter defined by the user: β = 5, then β + 1 = 6 (the letter is the user's, not made an unknown)
 //   RD04 6÷2(1+2) = 1 with the engine's warning; 6÷2 (1+2) = 9, said (a space after the division written tight: from the left); with
 //        spaces around ÷, 6 ÷ 2 (1 + 2) = 1 with the warning and not said as from the left; 1/2π and 1/2 π the same way
@@ -19,6 +20,9 @@
 //        puts its value where normalizeExpr wrote \μ)
 //   RD13 a Greek letter as the variable of integrate, sum, limit and diff, in either order: integrate(θ^2, θ, 0, 3) = 9,
 //        sum(σ, σ, 1, 4) = 10, limit(sin(θ)/θ, θ, 0) = 1, diff(θ^3, θ) = 3θ² (engineForm took \t, not \θ: failed on c0b1698c too)
+//   RD14 D-061 ① (the owner, 12-20 05:3x): ζ(2) ≈ 1.6449 (zeta), ζ(2, 3) ≈ 0.3949 (Hurwitz), ψ(1) ≈ −0.5772 (digamma), β(2, 3) = 1/12 (beta),
+//        each said as worked out as the function; θ(1) = θ, φ(10) = 10φ, σ(12) = 12σ, β(2) = 2β: letters times the bracket, said, θ and φ
+//        with the function by name (heaviside, totient); heaviside(2) = 1 and totient(10) = 4 by name
 //   RD11 10 languages: the notes of 0⁰, α and ¬ in the language (not the English text outside English); German at 360 px: nothing wider
 //        than the screen, and no line of a note cut off (the area of the messages held 2 lines: the third was out of sight, 12-19)
 //   SY--  no page errors
@@ -70,7 +74,8 @@ async function open(browser, o) {
   const { page } = H;
   const S = {};
   for (const e of ['log(100)', 'α + α', 'α + β', 'fine_structure', 'θ(1)', 'φ(10)', '5 μs', '2 Ω', '6÷2(1+2)', '6÷2 (1+2)', '6 ÷ 2 (1 + 2)', '1/2π', '1/2 π', '0^0', '1 + 0^0',
-    '1/3 ≈ 0.333', '1/3 ≒ 0.333', '1/3 "≈ 0.333"', '¬(1 > 2)', '¬5', 'lb(8)', '5 lb to kg', 'lg(1000)', '₅C₂', 'log₂ 8', '2 ≦ 3', 'ℯ^2']) S[e] = await H.type(e);
+    '1/3 ≈ 0.333', '1/3 ≒ 0.333', '1/3 "≈ 0.333"', '¬(1 > 2)', '¬5', 'lb(8)', '5 lb to kg', 'lg(1000)', '₅C₂', 'log₂ 8', '2 ≦ 3', 'ℯ^2',
+    'ζ(2)', 'ζ(2, 3)', 'ψ(1)', 'β(2, 3)', 'β(2)', 'σ(12)', 'heaviside(2)', 'totient(10)']) S[e] = await H.type(e);
   // RD01
   const logKey = await page.evaluate(async () => {
     const tab = document.getElementById('tab-fn');
@@ -85,10 +90,19 @@ async function open(browser, o) {
   check('RD01', 'log(100) ≈ 4.605 (natural), said with log₁₀ and lg; the log key is log₁₀ and puts in log10(', /4\.6051701859/.test(S['log(100)'].n) && /natural logarithm/.test(S['log(100)'].msg) &&
     /log₁₀/.test(S['log(100)'].msg) && /\blg\b/.test(S['log(100)'].msg) && logKey && /^log10\(/.test(logKey.put), [S['log(100)'], logKey]);
   // RD02
-  check('RD02', 'α + α = 2α, α + β letters, said; fine_structure the constant; θ(1), φ(10), 5 μs, 2 Ω as before',
+  check('RD02', 'α + α = 2α, α + β letters, said; fine_structure the constant; 5 μs, 2 Ω as before',
     /2\s*α/.test(S['α + α'].pv) && !/0\.0145/.test(S['α + α'].n) && /α/.test(S['α + α'].msg) && /unknown/i.test(S['α + α'].msg) && /α\s*\+\s*β|β\s*\+\s*α/.test(S['α + β'].pv) && !S['α + β'].err &&
-    /0\.00729735/.test(S.fine_structure.n) && /= 1$/.test(S['θ(1)'].pv) && /= 4$/.test(S['φ(10)'].pv) && /5 μs/.test(S['5 μs'].pv) && /2 Ω/.test(S['2 Ω'].pv),
-    { a: S['α + α'], b: S['α + β'], f: S.fine_structure.pv, t: S['θ(1)'].pv, p: S['φ(10)'].pv, u: S['5 μs'].pv, o: S['2 Ω'].pv });
+    /0\.00729735/.test(S.fine_structure.n) && /5 μs/.test(S['5 μs'].pv) && /2 Ω/.test(S['2 Ω'].pv),
+    { a: S['α + α'], b: S['α + β'], f: S.fine_structure.pv, u: S['5 μs'].pv, o: S['2 Ω'].pv });
+  // RD14 (D-061 ①)
+  const fnSaid = (x, f) => new RegExp('worked out as ' + f + '\\(').test(x.msg) && !x.err;
+  check('RD14', 'ζ ψ β worked out as zeta, digamma, beta, said; θ(1) φ(10) σ(12) β(2) letters times the bracket, said (heaviside, totient by name)',
+    /1\.6449340668/.test(S['ζ(2)'].n) && fnSaid(S['ζ(2)'], 'zeta') && /0\.3949340668/.test(S['ζ(2, 3)'].n) && /−0\.5772156649/.test(S['ψ(1)'].n) && fnSaid(S['ψ(1)'], 'digamma') &&
+    /0\.0833333333/.test(S['β(2, 3)'].n) && fnSaid(S['β(2, 3)'], 'beta') &&
+    /=θ$/.test(S['θ(1)'].n) && /θ × \(1\)/.test(S['θ(1)'].msg) && /heaviside\(1\)/.test(S['θ(1)'].msg) && /=10φ$/.test(S['φ(10)'].n) && /totient\(10\)/.test(S['φ(10)'].msg) &&
+    /=12σ$/.test(S['σ(12)'].n) && /σ × \(12\)/.test(S['σ(12)'].msg) && !/function/i.test(S['σ(12)'].msg) && /=2β$/.test(S['β(2)'].n) && /β × \(2\)/.test(S['β(2)'].msg) &&
+    /= 1$/.test(S['heaviside(2)'].pv) && /= 4$/.test(S['totient(10)'].pv),
+    ['ζ(2)', 'ζ(2, 3)', 'ψ(1)', 'β(2, 3)', 'θ(1)', 'φ(10)', 'σ(12)', 'β(2)', 'heaviside(2)', 'totient(10)'].map((e) => [e, S[e].pv, S[e].msg]));
   // RD03
   await H.type('β = 5'); await H.eq();
   const s3 = await H.type('β + 1');
@@ -161,11 +175,12 @@ async function open(browser, o) {
   for (const lang of LANGS) {
     const L = await open(browser, { lang, w: lang === 'de' ? 360 : 412 });
     const z = await L.type('0^0'), a = await L.type('α + α'), n = await L.type('¬(1 > 2)'), d = await L.type('6÷2 (1+2)'), st = await L.type('1 ≈ 1');
-    rows.push([lang, z.msg, a.msg, n.msg, d.msg, st.msg, [z, a, n, d, st].some((x) => x.wide || x.cut), [z, a, n, d, st].map((x) => (x.wide ? 'w' : '') + (x.cut ? 'c' : '') || '-').join('')]);
+    const th = await L.type('θ(1) + ζ(2) + σ(12)');
+    rows.push([lang, z.msg, a.msg, n.msg, d.msg, st.msg + ' ' + th.msg, [z, a, n, d, st, th].some((x) => x.wide || x.cut), [z, a, n, d, st, th].map((x) => (x.wide ? 'w' : '') + (x.cut ? 'c' : '') || '-').join('')]);
     await L.ctx.close();
   }
   const ok11 = rows.every(([lang, z, a, n, d, st, wide, which]) => z && a && n && d && st && /0⁰/.test(z) && /α/.test(a) && /≈/.test(st) &&
-    (lang === 'en' || (z !== en.z && a !== en.a && n !== en.n && !/no set value|unknowns|exact test|from the left/.test(z + a + n + d + st))) && !wide);
+    (lang === 'en' || (z !== en.z && a !== en.a && n !== en.n && !/no set value|unknowns|exact test|from the left|letter times|worked out as/.test(z + a + n + d + st))) && /heaviside\(1\)/.test(st) && /zeta\(2\)/.test(st) && !wide);
   check('RD11', 'the notes in 10 languages (German at 360 px: nothing wider than the screen, no line of a note cut off)', ok11, rows.map((r) => [r[0], r[7]]).concat(rows.filter((r) => r[6])));
   check('SY--', 'no page errors', errors.length === 0, errors);
   await browser.close();

@@ -78,6 +78,14 @@
 - D-059 ① で消す decOfText などには触れていない。
 - 新しいこと（NEWS_VERSION）を 2.2 にした。2.2 のほかの新しいことは、このカードの NEWS と説明書の new-2-2 に足す（行の数を変えたら test-news220 の NW01・NW04・NW06 も）。
 
+## QCalc実装 の notes-qcalc-impl-2.2.0.md（12-20）への答え
+
+- D-054 の続き（S2〜S4）を integration/2.2.0 に入れる前に、handoff で先に知らせる。
+- FP-D1（起動の途中で後の部品の const を読まない）：normalizeExpr は 0100 の definedVars を try/catch で読む（宣言の前なら null として
+  扱う）。動きは正しいが FP-D1 の書き方ではないので、S2 で definedVars を渡す形（normalizeExpr の呼び手から、または QC の名前空間）に直す。
+- 新しい検査（function-map、parts、types 221、engine、orphans、金の網）は S1 の統合で通した。訳はキーの英語を変えたら 8 言語のキーも変える
+  （止める理由は台帳に 10 言語で持つので i18n にない）。
+
 ## 1. 決めたことと実装
 
 | 項目 | 決定 | 実装 | 根拠（測った値、2.1.1 のエンジン） |

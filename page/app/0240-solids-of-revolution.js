@@ -13,7 +13,7 @@
   // intervals.
   // The range is cut where the curves that make R and r (or the ends of the intervals) change: each
   // piece is then smooth, and the engine can often integrate it exactly.
-  const REV_AXES = [['x', tr('x axis', 'x 軸')], ['y', tr('y axis', 'y 軸')], ['h', 'y = k'], ['v', 'x = k']];
+  const REV_AXES = [['x', tr('t.x-axis.9ea187', 'x axis', 'x 軸')], ['y', tr('t.y-axis.47d535', 'y axis', 'y 軸')], ['h', 'y = k'], ['v', 'x = k']];
   // "(k)" in a sum, and "x − k" (only "x" when k is 0)
   const revParen = (t) => (/^[\d.]+$|^[\p{L}π]+(\^\d+)?$/u.test(t) ? t : '(' + t + ')');
   const revMinus = (e, k) => (k === '0' ? e : `${revParen(e)} − ${revParen(k)}`);
@@ -134,12 +134,12 @@
     let hole = false, cases = new Set(), Rmax = 0;
     for (const p of parts) {
       const cuts = await revCuts([u, v, `(${f}) − (${g})`, `(${u}) + (${v})`], p.lo, p.hi, p.a, p.b, seq);
-      if (!cuts) return { error: tr('Could not calculate the solid', '回転体を計算できませんでした') };
+      if (!cuts) return { error: tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '回転体を計算できませんでした') };
       const ps = revPieces(p, cuts), first = pieces.length;
       for (const q of ps) {
         if (seq()) return null;
         const m = await revAt([u, v], engineNum((q.lo + q.hi) / 2));
-        if (!m) return { error: tr('Could not calculate the solid', '回転体を計算できませんでした') };
+        if (!m) return { error: tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '回転体を計算できませんでした') };
         const [um, vm] = m, au = Math.abs(um), av = Math.abs(vm);
         const outer = au >= av - 1e-12 * Math.max(1, au) ? 'f' : 'g';
         const R = outer === 'f' ? u : v, Rs = (outer === 'f' ? um : vm) < 0 ? -1 : 1;
@@ -175,11 +175,11 @@
     // (its edges from its shape: specRims, 1.12.0 BG09; all its surfaces one solid)
     const three = { exprs, range: [parts[0].a, parts[parts.length - 1].b, '−' + w, w], axis: 'h', rims: { kind: 'h', groups: [exprs.map((e, n) => n)] } };
     const one = cases.size === 1 && pieces.length === 1;
-    const method = hole ? tr('Washers (thin rings stacked along the axis): V = π∫(R² − r²) dx (R, r: the distances of the outer and the inner curve from the axis)', 'ワッシャー法（穴のあいた薄い円板を軸に沿って重ねる）：V = π∫(R² − r²) dx（R・r：外側・内側の曲線と軸の距離）')
-      : tr('Disks (thin disks stacked along the axis): V = π∫R² dx (R: the distance of the curve from the axis)', '円板の方法（薄い円板を軸に沿って重ねる）：V = π∫R² dx（R：曲線と軸の距離）');
+    const method = hole ? tr('t.washers-thin-rings-stacked.0ffa73', 'Washers (thin rings stacked along the axis): V = π∫(R² − r²) dx (R, r: the distances of the outer and the inner curve from the axis)', 'ワッシャー法（穴のあいた薄い円板を軸に沿って重ねる）：V = π∫(R² − r²) dx（R・r：外側・内側の曲線と軸の距離）')
+      : tr('t.disks-thin-disks-stacked.0b3878', 'Disks (thin disks stacked along the axis): V = π∫R² dx (R: the distance of the curve from the axis)', '円板の方法（薄い円板を軸に沿って重ねる）：V = π∫R² dx（R：曲線と軸の距離）');
     const simple = async (e) => revPretty(ax.k === '0' ? e : (await exactText(e)) || e);
     const detail = one ? 'R = ' + await simple(pieces[0].R) + (pieces[0].r ? ', r = ' + await simple(pieces[0].r) : '')
-      : trf('R and r change at {0}: calculated in {1} pieces', 'R と r は x = {0} で替わるので、{1} 個に分けて計算', pieceCuts(pieces, parts), pieces.length);
+      : trf('t.r-and-r-change-at-calculated.ccf972', 'R and r change at {0}: calculated in {1} pieces', 'R と r は x = {0} で替わるので、{1} 個に分けて計算', pieceCuts(pieces, parts), pieces.length);
     return { pieces, ends, method, detail, three, span: [lo, hi], stl: { kind: 'h', u, v, parts } };
   }
   // the inner ends of the pieces, for a note: "0, 1/2"
@@ -211,7 +211,7 @@
     const diffs = [];
     for (let i = 0; i < curves.length; i++) for (let j = i + 1; j < curves.length; j++) diffs.push(`(${curves[i]}) − (${curves[j]})`);
     const cuts = await revCuts(diffs, X.lo, X.hi, X.a, X.b, seq);
-    if (!cuts) return { error: tr('Could not calculate the solid', '回転体を計算できませんでした') };
+    if (!cuts) return { error: tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '回転体を計算できませんでした') };
     const events = [];
     for (const s of sides) for (const p of s.parts) for (const [v, text] of [[p.lo, p.a], [p.hi, p.b]]) if (v > X.lo && v < X.hi) events.push({ v, text });
     const allCuts = cuts.concat(events).sort((p, q) => p.v - q.v).filter((c, i, arr) => i === 0 || c.v - arr[i - 1].v > (X.hi - X.lo) * 1e-10);
@@ -242,7 +242,7 @@
       const mid = (q.lo + q.hi) / 2;
       if (!sides.some((s) => present(s, mid))) continue;
       const vals = await revAt(curves, engineNum(mid));
-      if (!vals) return { error: tr('Could not calculate the solid', '回転体を計算できませんでした') };
+      if (!vals) return { error: tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '回転体を計算できませんでした') };
       const u = union(mid, vals, (s) => present(s, mid));
       pieces.push(Object.assign({}, q, { vol: `2π × (${rho}) × (${lenExpr(u)})`, h: lenExpr(u), surf: [].concat(...u.map((iv) => [{ e: iv.lo[0], w: rho }, { e: iv.hi[0], w: rho }])) }));
     }
@@ -316,10 +316,10 @@
     }
     const w = r6((X.hi - kv) * 1.06);
     const three = { exprs, range: ['−' + w, w, '−' + w, w], axis: 'v', rims: { kind: 'v', groups: [exprs.map((e, n) => n)], surf: rimSurf } };
-    const method = tr('Shells (thin cylinders around the axis): V = 2π∫ρ h dρ (ρ: the distance from the axis, h: the height of the region there)', '殻の方法（薄い円筒を軸のまわりに重ねる）：V = 2π∫ρ h dρ（ρ：軸からの距離、h：その距離での領域の高さ）');
+    const method = tr('t.shells-thin-cylinders-around.5a3303', 'Shells (thin cylinders around the axis): V = 2π∫ρ h dρ (ρ: the distance from the axis, h: the height of the region there)', '殻の方法（薄い円筒を軸のまわりに重ねる）：V = 2π∫ρ h dρ（ρ：軸からの距離、h：その距離での領域の高さ）');
     const one = pieces.length === 1;
-    const detail = (one ? 'ρ = ' + revPretty(k === '0' ? rho : (await exactText(rho)) || rho) + ', h = ' + revPretty(pieces[0].h) : trf('h changes at {0}: calculated in {1} pieces', 'h は {0} で替わるので、{1} 個に分けて計算', pieces.slice(1).map((p) => p.a).slice(0, 4).join(', '), pieces.length))
-      + (sides.length === 2 ? tr(' (the region is on both sides of the axis: the two sides turned make one solid, the overlap counted once)', '（領域が軸の両側にあるので、両側を回した立体の和として、重なりは 1 回だけ数えています）') : '');
+    const detail = (one ? 'ρ = ' + revPretty(k === '0' ? rho : (await exactText(rho)) || rho) + ', h = ' + revPretty(pieces[0].h) : trf('t.h-changes-at-calculated-in.dcf0ce', 'h changes at {0}: calculated in {1} pieces', 'h は {0} で替わるので、{1} 個に分けて計算', pieces.slice(1).map((p) => p.a).slice(0, 4).join(', '), pieces.length))
+      + (sides.length === 2 ? tr('t.the-region-is-on-both-sides.7f4b91', ' (the region is on both sides of the axis: the two sides turned make one solid, the overlap counted once)', '（領域が軸の両側にあるので、両側を回した立体の和として、重なりは 1 回だけ数えています）') : '');
     return { pieces, ends, method, detail, three, span: [X.lo, X.hi], stl: { kind: 'v', sides: sideF.map((q) => ({ f: q.s.f, g: q.s.g, a: q.a, b: q.b })), kv } };
   }
   // true when the two sides (the right one and the mirrored left one) are the same region
@@ -340,13 +340,13 @@
   // The shapes of the cross sections (1.12.0, B1): key, name, A(s) for the width s, a picture (□ △ ◠ …),
   // a short label under it; c × s² for all but one's own (the sign of s, where the functions cross, does not matter)
   const SEC_SHAPES = [
-    ['sq', tr('Square', '正方形'), 's^2', '<rect x="9" y="5" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"/>', tr('Square', '正方形')],
-    ['eq', tr('Equilateral triangle', '正三角形'), '√(3)/4 × s^2', '<path d="M6 23 L30 23 L18 3 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>', tr('Triangle', '正三角形')],
-    ['semi', tr('Half disc (the width as its diameter)', '半円（底面の幅が直径）'), 'π/8 × s^2', '<path d="M5 22 A13 13 0 0 1 31 22 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>', tr('Half disc', '半円')],
-    ['rect', tr('Rectangle of height k·s', '長方形（高さ k·s）'), 'k × s^2', '<rect x="5" y="11" width="26" height="12" fill="none" stroke="currentColor" stroke-width="2.4"/>', tr('Rectangle', '長方形')],
-    ['rl', tr('Right isosceles triangle, a leg on the region', '直角二等辺三角形（脚が底面）'), 's^2/2', '<path d="M7 23 L29 23 L7 3 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>', tr('Right, leg', '直角・脚')],
-    ['rh', tr('Right isosceles triangle, the hypotenuse on the region', '直角二等辺三角形（斜辺が底面）'), 's^2/4', '<path d="M5 23 L31 23 L18 10 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>', tr('Right, hyp.', '直角・斜辺')],
-    ['own', tr('Your own A(s)', '自分の式 A(s)'), '', '<text x="18" y="20" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">A(s)</text>', tr('Your own', '自分の式')]
+    ['sq', tr('t.square.82810c', 'Square', '正方形'), 's^2', '<rect x="9" y="5" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"/>', tr('t.square.82810c', 'Square', '正方形')],
+    ['eq', tr('t.equilateral-triangle.482d6a', 'Equilateral triangle', '正三角形'), '√(3)/4 × s^2', '<path d="M6 23 L30 23 L18 3 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>', tr('t.triangle.73d3ae', 'Triangle', '正三角形')],
+    ['semi', tr('t.half-disc-the-width-as-its.0ada34', 'Half disc (the width as its diameter)', '半円（底面の幅が直径）'), 'π/8 × s^2', '<path d="M5 22 A13 13 0 0 1 31 22 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>', tr('t.half-disc.e40274', 'Half disc', '半円')],
+    ['rect', tr('t.rectangle-of-height-k-s.95659b', 'Rectangle of height k·s', '長方形（高さ k·s）'), 'k × s^2', '<rect x="5" y="11" width="26" height="12" fill="none" stroke="currentColor" stroke-width="2.4"/>', tr('t.rectangle.c15869', 'Rectangle', '長方形')],
+    ['rl', tr('t.right-isosceles-triangle-a.d6ea53', 'Right isosceles triangle, a leg on the region', '直角二等辺三角形（脚が底面）'), 's^2/2', '<path d="M7 23 L29 23 L7 3 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>', tr('t.right-leg.4856c5', 'Right, leg', '直角・脚')],
+    ['rh', tr('t.right-isosceles-triangle-the.536a79', 'Right isosceles triangle, the hypotenuse on the region', '直角二等辺三角形（斜辺が底面）'), 's^2/4', '<path d="M5 23 L31 23 L18 10 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>', tr('t.right-hyp.2ba51d', 'Right, hyp.', '直角・斜辺')],
+    ['own', tr('t.your-own-a-s.5c6262', 'Your own A(s)', '自分の式 A(s)'), '', '<text x="18" y="20" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">A(s)</text>', tr('t.your-own.d5d844', 'Your own', '自分の式')]
   ];
   // the volume of the solid whose cross sections across x stand on the region of the area tools:
   // V = ∫ A(s(x)) dx, s = f − g (exact when the engine can integrate it); a > b is the same range
@@ -356,45 +356,45 @@
     R.view.hidden = true; R.three = null; R.kErr.textContent = ''; R.outs.textContent = ''; R.method.textContent = ''; R.moreOuts.textContent = ''; R.more.hidden = true;
     R.stlBtn.hidden = true; R.stlSpec = null;
     P.revVolText = ''; P.revAxis = null; draw();
-    const fail = (text) => { if (!stale()) { R.go3d = 0; R.msg.textContent = text || tr('Could not calculate the solid', '立体を計算できませんでした'); R.outs.textContent = ''; revFailed(R, text); } };
+    const fail = (text) => { if (!stale()) { R.go3d = 0; R.msg.textContent = text || tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '立体を計算できませんでした'); R.outs.textContent = ''; revFailed(R, text); } };
     const f = P.series[Number(U.f1.value)];
-    if (!f) return fail(tr('Draw a function first', '先に関数を描いてください'));
+    if (!f) return fail(tr('t.draw-a-function-first.e8c33b', 'Draw a function first', '先に関数を描いてください'));
     const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
-    if (!a || !b) return fail(tr('Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'));
+    if (!a || !b) return fail(tr('t.enter-the-range-of-x-a-and-b.cc12e6', 'Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'));
     const g = areaG(), ge = g ? g.expr : '0';
     const d = SEC_SHAPES.find((x) => x[0] === R.shape) || SEC_SHAPES[0];
     const s = `((${f.expr}) − (${ge}))`;
     let F;
     if (d[0] === 'own') {
       const own = normalizeExpr(R.ownIn.value);
-      if (!own || !/\bs\b/.test(own)) return fail(tr('Enter A(s) in s, for example s^2/2', 'A(s) を s の式で入れてください（例：s^2/2）'));
+      if (!own || !/\bs\b/.test(own)) return fail(tr('t.enter-a-s-in-s-for-example-s.cb5d4a', 'Enter A(s) in s, for example s^2/2', 'A(s) を s の式で入れてください（例：s^2/2）'));
       F = own.replace(/\bs\b/g, `abs${s}`);
     } else if (d[0] === 'rect') {
       const kk = normalizeExpr(R.skIn.value), kv = kk ? await numValue(kk) : NaN;
       if (stale()) return;
-      if (!isFinite(kv) || kv <= 0) { R.skIn.setAttribute('aria-invalid', 'true'); return fail(tr('Enter a positive number for k (for example 1/2)', 'k に正の数を入れてください（例：1/2）')); }
+      if (!isFinite(kv) || kv <= 0) { R.skIn.setAttribute('aria-invalid', 'true'); return fail(tr('t.enter-a-positive-number-for.a4402d', 'Enter a positive number for k (for example 1/2)', 'k に正の数を入れてください（例：1/2）')); }
       R.skIn.removeAttribute('aria-invalid');
       F = `(${kk}) × ${s}^2`;
     } else F = d[2].replace('s^2', s + '^2');
-    R.msg.textContent = tr('Calculating…', '計算中…');
+    R.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     const t0 = clock.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => clock.now() - t0 > limit;
     const rn = await rangeNums(a, b);
     if (stale()) return;
-    if (!rn) return fail(tr('a and b must be two different numbers', 'a と b は異なる数にしてください'));
+    if (!rn) return fail(tr('t.a-and-b-must-be-two.2210ba', 'a and b must be two different numbers', 'a と b は異なる数にしてください'));
     // (rangeNums puts the smaller end first: a > b is the same solid)
     const rp = await realParts(g ? [f.expr, g.expr] : [f.expr], rn.a, rn.b, rn.lo, rn.hi);
     if (stale()) return;
     if (rp && !rp.parts.length) return fail(noRealText());
     const parts = rp ? rp.parts : [rn];
-    const vrow = revRow(R, tr('Volume', '体積'), 'V = ∫ A(s(x)) dx');
-    R.rows = [{ row: vrow, name: tr('Volume', '体積'), small: 'V = ∫ A(s(x)) dx' }]; // (BG21: for the 3D view)
+    const vrow = revRow(R, tr('t.volume.3b18e8', 'Volume', '体積'), 'V = ∫ A(s(x)) dx');
+    R.rows = [{ row: vrow, name: tr('t.volume.3b18e8', 'Volume', '体積'), small: 'V = ∫ A(s(x)) dx' }]; // (BG21: for the 3D view)
     const vals = [], vexpr = [];
     for (const p of parts) {
       const v = await revIntegral(F, p, []);
       if (stale()) return;
-      if (late()) return fail(tr('It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'));
-      if (!v) { vrow.val.textContent = tr('could not be calculated', '計算できませんでした'); R.msg.textContent = ''; return; }
-      if (v.inf) { vrow.val.textContent = tr('infinite', '無限大'); R.msg.textContent = ''; return; }
+      if (late()) return fail(tr('t.it-took-too-long-the-time.c9f6ae', 'It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'));
+      if (!v) { vrow.val.textContent = tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); R.msg.textContent = ''; return; }
+      if (v.inf) { vrow.val.textContent = tr('t.infinite.1937d7', 'infinite', '無限大'); R.msg.textContent = ''; return; }
       vals.push(v); vexpr.push(`integrate(${F}, ${p.a}, ${p.b})`);
     }
     const V = await sumValues(vals);
@@ -402,7 +402,7 @@
     revShow(vrow, V, vexpr.join(' + '));
     R.msg.textContent = '';
     R.method.textContent = 'V = ∫ A(s(x)) dx,  A(s) = ' + (d[0] === 'own' ? normalizeExpr(R.ownIn.value) : d[0] === 'rect' ? toDisplay(normalizeExpr(R.skIn.value)) + ' × s²' : d[2].replace('s^2', 's²').replace(' × ', '·')) +
-      ',  s = ' + revPretty(toDisplay(clip(f.expr, 24))) + (g ? ' − ' + (/^[^+\-−]+$/.test(g.expr.slice(1)) ? revPretty(toDisplay(clip(g.expr, 24))) : '(' + revPretty(toDisplay(clip(g.expr, 24))) + ')') : '') + '\n' + tr('(the volume is the sum of the thin slices of area A and thickness dx)', '（面積 A、厚さ dx の薄い板を重ねた体積）');
+      ',  s = ' + revPretty(toDisplay(clip(f.expr, 24))) + (g ? ' − ' + (/^[^+\-−]+$/.test(g.expr.slice(1)) ? revPretty(toDisplay(clip(g.expr, 24))) : '(' + revPretty(toDisplay(clip(g.expr, 24))) + ')') : '') + '\n' + tr('t.the-volume-is-the-sum-of-the.3bbafa', '(the volume is the sum of the thin slices of area A and thickness dx)', '（面積 A、厚さ dx の薄い板を重ねた体積）');
     P.revVolText = shortValue('V', vrow.result); draw();
     // the STL file (D3): the sections lofted; not for a shape of one's own A(s), which has no form
     if (d[0] !== 'own' && V && isFinite(V.v)) {
@@ -436,10 +436,10 @@
       // the region) and the shape of the cross sections, with k of the rectangle and A(s) of one's own
       kind: saved.kind === 'sec' ? 'sec' : 'rev', slices: saved.slices !== false, nSlices: Math.max(1, Math.min(40, Number(saved.n) || 8)), shape: SEC_SHAPES.some((x) => x[0] === saved.shape) ? saved.shape : 'sq',
       sk: typeof saved.sk === 'string' ? saved.sk : '1/2', own: typeof saved.own === 'string' ? saved.own : 's^2/2' };
-    const k = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: 'k', value: typeof saved.k === 'string' ? saved.k : '−1', 'aria-label': tr('k of the axis', '軸の k') });
+    const k = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: 'k', value: typeof saved.k === 'string' ? saved.k : '−1', 'aria-label': tr('t.k-of-the-axis.f61030', 'k of the axis', '軸の k') });
     const kErr = el('div', { class: 'form-hint warn', role: 'alert' });
     const kRow = el('span', { class: 'rev-k' }, el('span', { class: 'rev-k-lbl', text: 'k =' }), k);
-    const btns = REV_AXES.map(([key, label]) => tapButton({ text: label, 'aria-label': tr('Axis: ', '軸：') + label }, () => { if (key !== R.axis) { revUndoable(); setAxis(key); } }));
+    const btns = REV_AXES.map(([key, label]) => tapButton({ text: label, 'aria-label': tr('t.axis.23e13c', 'Axis: ', '軸：') + label }, () => { if (key !== R.axis) { revUndoable(); setAxis(key); } }));
     const save = () => store.set('qalc.rev', { axis: R.axis, k: k.value, open: !box.hidden, kind: R.kind, shape: R.shape, sk: skIn.value, own: ownIn.value, slices: !!R.slices, n: R.nSlices });
     const setAxis = (key, quiet) => {
       R.axis = key;
@@ -457,15 +457,15 @@
     const moreOuts = el('div', { class: 'geo-out rev-more-out' });
     // B2: the lines of the method in the graph (n slices), and the theorem of Pappus and Guldinus
     const pappus = el('div', { class: 'rev-pappus', 'aria-live': 'polite' });
-    const nIn = el('input', { type: 'range', min: '1', max: '40', step: '1', value: String(Math.max(1, Math.min(40, Number(saved.n) || 8))), 'aria-label': tr('Number of lines', '線の数') });
+    const nIn = el('input', { type: 'range', min: '1', max: '40', step: '1', value: String(Math.max(1, Math.min(40, Number(saved.n) || 8))), 'aria-label': tr('t.number-of-lines.77b96f', 'Number of lines', '線の数') });
     const nVal = el('span', { class: 'rev-n-v', text: nIn.value });
-    const slicesBtn = tapButton({ class: 'btn rev-slices', 'aria-pressed': 'false', text: tr('Show the method with lines', '方法を線で見せる') }, () => { if (!R.slices && !proGate('rev_lines')) return; R.slices = !R.slices; showSlices(); save(); draw(); });
-    const nRow = el('label', { class: 'plot-range rev-n' }, el('span', { text: tr('Lines n =', '線の数 n =') }), nIn, nVal);
+    const slicesBtn = tapButton({ class: 'btn rev-slices', 'aria-pressed': 'false', text: tr('t.show-the-method-with-lines.ec7004', 'Show the method with lines', '方法を線で見せる') }, () => { if (!R.slices && !proGate('rev_lines')) return; R.slices = !R.slices; showSlices(); save(); draw(); });
+    const nRow = el('label', { class: 'plot-range rev-n' }, el('span', { text: tr('t.lines-n.ca0818', 'Lines n =', '線の数 n =') }), nIn, nVal);
     nIn.addEventListener('input', () => { R.nSlices = Number(nIn.value); nVal.textContent = nIn.value; save(); draw(); });
     const showSlices = () => { slicesBtn.classList.toggle('on', !!R.slices); slicesBtn.setAttribute('aria-pressed', String(!!R.slices)); nRow.hidden = !R.slices; };
-    const more = el('details', { class: 'rev-more' }, el('summary', { text: tr('More: surface areas ▾', '詳しく：表面積 ▾') }), moreOuts);
+    const more = el('details', { class: 'rev-more' }, el('summary', { text: tr('t.more-surface-areas.828d04', 'More: surface areas ▾', '詳しく：表面積 ▾') }), moreOuts);
     // 1.12.0 (D3): the solid saved as an STL file (Pro)
-    const stlBtn = tapButton({ class: 'btn stl-btn', text: tr('Save as STL', 'STL で保存'), hidden: true }, () => { if (R.stlSpec) openStlSheet(R.stlSpec, R.kind === 'sec' ? 'sections' : 'revolution', null); });
+    const stlBtn = tapButton({ class: 'btn stl-btn', text: tr('t.save-as-stl.a6099c', 'Save as STL', 'STL で保存'), hidden: true }, () => { if (R.stlSpec) openStlSheet(R.stlSpec, R.kind === 'sec' ? 'sections' : 'revolution', null); });
     // 1.12.0 (B0): the region turns from 0° to 360° into the solid first (not with "reduce motion"); (BG20)
     // the volume is shown large above the 3D graph, with "← Back to 2D"
     // (BG21: "Volume and surface" in the 3D view shows the values found here, the rows of this solid as they fill)
@@ -474,32 +474,32 @@
       if (R.three.model) { curveSolid3d(R); return; } // ((1.18.1) the solid of a line, turned from its outline)
       const rows = R.rows || [];
       openPlot3dWith(R.three.exprs, { range: R.three.range, equal: !R.three.notEqual, res: 61, grow: R.three.axis, rims: R.three.rims, back: { vol: P.revVolText || '' },
-        solid: { src: R, title: R.kind === 'sec' ? tr('Values of the solid with cross sections', '断面の立体の値') : tr('Values of the solid of revolution', '回転体の値'),
-          hint: tr('The values found in "Make a solid" of the 2D graph. Other formulas drawn here are measured as an ordinary 3D graph.', '2D グラフの「立体にする」で出した値です。ここで別の式を描くと、ふつうの 3D グラフとして測れます。'),
+        solid: { src: R, title: R.kind === 'sec' ? tr('t.values-of-the-solid-with.0118ab', 'Values of the solid with cross sections', '断面の立体の値') : tr('t.values-of-the-solid-of.5b6f91', 'Values of the solid of revolution', '回転体の値'),
+          hint: tr('t.the-values-found-in-make-a.18aec8', 'The values found in "Make a solid" of the 2D graph. Other formulas drawn here are measured as an ordinary 3D graph.', '2D グラフの「立体にする」で出した値です。ここで別の式を描くと、ふつうの 3D グラフとして測れます。'),
           values: () => rows.map((q) => ({ name: q.name, small: q.small, result: q.row.result, expr: q.row.expr, text: q.row.result ? '' : q.row.val.textContent })) } });
     };
-    const view = tapButton({ class: 'btn', text: tr('View in 3D', '3D で見る'), hidden: true }, show3d);
+    const view = tapButton({ class: 'btn', text: tr('t.view-in-3d.53967f', 'View in 3D', '3D で見る'), hidden: true }, show3d);
     // (BG20, without Pro: after "⟳ 3D", above the results)
-    const proRow = tapButton({ class: 'rev-pro-row', hidden: true, 'aria-label': tr('Turn it in 3D (QCalc Pro)', '3D で回して見る（QCalc Pro）') }, () => proPrompt(tr('Turning the solid in 3D is a QCalc Pro feature', '3D で回して見るのは QCalc Pro の機能です'), '3d'));
-    proRow.append(el('span', { class: 'rev-pro-i', 'aria-hidden': 'true', text: '🧊' }), el('span', { class: 'rev-pro-t', text: tr('Turn it in 3D (QCalc Pro)', '3D で回して見る（QCalc Pro）') }), el('span', { class: 'rev-pro-go', 'aria-hidden': 'true', text: '›' }));
+    const proRow = tapButton({ class: 'rev-pro-row', hidden: true, 'aria-label': tr('t.turn-it-in-3d-qcalc-pro.f215b1', 'Turn it in 3D (QCalc Pro)', '3D で回して見る（QCalc Pro）') }, () => proPrompt(tr('t.turning-the-solid-in-3d-is-a.af3c16', 'Turning the solid in 3D is a QCalc Pro feature', '3D で回して見るのは QCalc Pro の機能です'), '3d'));
+    proRow.append(el('span', { class: 'rev-pro-i', 'aria-hidden': 'true', text: '🧊' }), el('span', { class: 'rev-pro-t', text: tr('t.turn-it-in-3d-qcalc-pro.f215b1', 'Turn it in 3D (QCalc Pro)', '3D で回して見る（QCalc Pro）') }), el('span', { class: 'rev-pro-go', 'aria-hidden': 'true', text: '›' }));
     // one tap: a graph, its range and the axis
     const EX = [
-      [tr('y = √x, x axis', 'y = √x・x 軸'), ['√(x)'], [-0.5, 4.5], '0', '4', false, 'x'],
-      [tr('y = x and y = x², y axis', 'y = x と y = x²・y 軸'), ['x', 'x^2'], [-0.5, 1.5], '0', '1', true, 'y'],
-      [tr('Sphere', '球'), ['√(4 − x^2)'], [-2.6, 2.6], '−2', '2', false, 'x', true],
-      [tr('Torus', 'トーラス'), ['3 + √(1 − x^2)', '3 − √(1 − x^2)'], [-3, 3], '−1', '1', true, 'x', true]
+      [tr('t.y-x-x-axis.a4a507', 'y = √x, x axis', 'y = √x・x 軸'), ['√(x)'], [-0.5, 4.5], '0', '4', false, 'x'],
+      [tr('t.y-x-and-y-x-y-axis.d473e7', 'y = x and y = x², y axis', 'y = x と y = x²・y 軸'), ['x', 'x^2'], [-0.5, 1.5], '0', '1', true, 'y'],
+      [tr('t.sphere.0446c3', 'Sphere', '球'), ['√(4 − x^2)'], [-2.6, 2.6], '−2', '2', false, 'x', true],
+      [tr('t.torus.bb0513', 'Torus', 'トーラス'), ['3 + √(1 − x^2)', '3 − √(1 − x^2)'], [-3, 3], '−1', '1', true, 'x', true]
     ];
-    const exRow = el('div', { class: 'rev-ex' }, el('span', { class: 'area-lbl', text: tr('Examples: ', '例：') }),
+    const exRow = el('div', { class: 'rev-ex' }, el('span', { class: 'area-lbl', text: tr('t.examples.2b8a0d', 'Examples: ', '例：') }),
       ...EX.map(([label, exprs, range, a, b, between, axis, equal]) => tapButton({ class: 'area-chip', text: label }, () => {
         setAxis(axis, true);
         openPlotWith(exprs, { range, equal: !!equal, area: { a, b, between, rev: true } });
       })));
     // 1.12.0: "Make a solid ▾" holds the kinds of solids made from the shaded region (the solid of
     // revolution now; the solid with known cross sections follows)
-    const kRev = tapButton({ text: tr('Revolution (turned around an axis)', '回転体（軸のまわりに回す）') }, () => setKind('rev'));
-    const kSec = tapButton({ text: tr('Cross sections (shapes standing on the region)', '断面の立体（底面に形を立てる）') }, () => { if (R.kind !== 'sec' && proGate('cross_sections')) setKind('sec'); });
-    const kinds = el('div', { class: 'seg mini solid-kinds', role: 'group', 'aria-label': tr('Kind of solid', '立体の種類') }, kRev, kSec);
-    const axisRow = el('div', { class: 'plot-range' }, el('span', { text: tr('Axis', '軸') }), el('span', { class: 'seg mini rev-axes' }, ...btns), kRow);
+    const kRev = tapButton({ text: tr('t.revolution-turned-around-an.f0efb6', 'Revolution (turned around an axis)', '回転体（軸のまわりに回す）') }, () => setKind('rev'));
+    const kSec = tapButton({ text: tr('t.cross-sections-shapes.66b2a4', 'Cross sections (shapes standing on the region)', '断面の立体（底面に形を立てる）') }, () => { if (R.kind !== 'sec' && proGate('cross_sections')) setKind('sec'); });
+    const kinds = el('div', { class: 'seg mini solid-kinds', role: 'group', 'aria-label': tr('t.kind-of-solid.bee96d', 'Kind of solid', '立体の種類') }, kRev, kSec);
+    const axisRow = el('div', { class: 'plot-range' }, el('span', { text: tr('t.axis.160bbf', 'Axis', '軸') }), el('span', { class: 'seg mini rev-axes' }, ...btns), kRow);
     // the shapes of the cross sections: the three common ones as picture buttons, the others under "More ▾"
     const shapeBtn = (key) => {
       const d = SEC_SHAPES.find((x) => x[0] === key);
@@ -510,16 +510,16 @@
     };
     const shapeBtns = {};
     for (const [key] of SEC_SHAPES) shapeBtns[key] = shapeBtn(key);
-    const skIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: R.sk, 'aria-label': tr('k of the rectangle (height k·s)', '長方形の k（高さ k·s）') });
-    const ownIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: R.own, placeholder: 's^2/2', 'aria-label': tr('Area A(s) of one cross section, in s', '断面 1 枚の面積 A(s)（s の式）') });
+    const skIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: R.sk, 'aria-label': tr('t.k-of-the-rectangle-height-k.8ad2f0', 'k of the rectangle (height k·s)', '長方形の k（高さ k·s）') });
+    const ownIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: R.own, placeholder: 's^2/2', 'aria-label': tr('t.area-a-s-of-one-cross.cace52', 'Area A(s) of one cross section, in s', '断面 1 枚の面積 A(s)（s の式）') });
     for (const inp of [skIn, ownIn]) inp.addEventListener('change', () => { save(); computeRevolution(); });
-    const secMore = el('details', { class: 'sec-more' }, el('summary', { text: tr('More shapes ▾', '詳しく：ほかの形 ▾') }),
+    const secMore = el('details', { class: 'sec-more' }, el('summary', { text: tr('t.more-shapes.918dc5', 'More shapes ▾', '詳しく：ほかの形 ▾') }),
       el('div', { class: 'sec-shapes' }, shapeBtns.rect, shapeBtns.rl, shapeBtns.rh, shapeBtns.own),
-      el('label', { class: 'plot-range' }, el('span', { text: tr('Rectangle: k =', '長方形：k =') }), skIn),
+      el('label', { class: 'plot-range' }, el('span', { text: tr('t.rectangle-k.2fadfe', 'Rectangle: k =', '長方形：k =') }), skIn),
       el('label', { class: 'plot-range' }, el('span', { text: 'A(s) =' }), ownIn));
     const secRow = el('div', { class: 'sec-row' },
-      el('div', { class: 'sec-shapes', role: 'group', 'aria-label': tr('Shape of the cross sections', '断面の形') }, shapeBtns.sq, shapeBtns.eq, shapeBtns.semi), secMore,
-      el('div', { class: 'form-hint', text: tr('Each cross section stands on the region across x (s: its width, the upper function − the lower one).', '断面は x 軸に垂直に、底面（色の付いた部分）の上に立ちます（s：底面の幅 ＝ 上の関数 − 下の関数）。') }));
+      el('div', { class: 'sec-shapes', role: 'group', 'aria-label': tr('t.shape-of-the-cross-sections.ebd29e', 'Shape of the cross sections', '断面の形') }, shapeBtns.sq, shapeBtns.eq, shapeBtns.semi), secMore,
+      el('div', { class: 'form-hint', text: tr('t.each-cross-section-stands-on.bbd79c', 'Each cross section stands on the region across x (s: its width, the upper function − the lower one).', '断面は x 軸に垂直に、底面（色の付いた部分）の上に立ちます（s：底面の幅 ＝ 上の関数 − 下の関数）。') }));
     const setShape = (key, quiet) => {
       R.shape = key;
       for (const [kk, b] of Object.entries(shapeBtns)) { b.classList.toggle('on', kk === key); b.setAttribute('aria-pressed', String(kk === key)); }
@@ -538,17 +538,17 @@
     const slicesRow = el('div', { class: 'rev-slices-row' }, slicesBtn, nRow);
     // (1.12.0, D7: the digits of the results; feature/screen-digits: set with ⋯ of the graph, the shared digits)
     digRuns.add(() => { if (!box.hidden) { if (R.kind === 'sec') computeSections(); else computeRevolution(); } });
-    const fxHint = el('div', { class: 'form-hint', text: tr('The shaded region (between the two functions chosen above, x from a to b) is turned once around the axis. Where the region is on both sides of the axis, the solid is the one both sides make together: the part where they overlap counts once.', '色の付いた部分（上で選んだ 2 つの関数の間、x = a 〜 b）を軸のまわりに 1 回転させた立体です。領域が軸の両側にあるときは、両側を回した立体を合わせたもの（重なる部分は 1 回だけ）です。') });
+    const fxHint = el('div', { class: 'form-hint', text: tr('t.the-shaded-region-between.530077', 'The shaded region (between the two functions chosen above, x from a to b) is turned once around the axis. Where the region is on both sides of the axis, the solid is the one both sides make together: the part where they overlap counts once.', '色の付いた部分（上で選んだ 2 つの関数の間、x = a 〜 b）を軸のまわりに 1 回転させた立体です。領域が軸の両側にあるときは、両側を回した立体を合わせたもの（重なる部分は 1 回だけ）です。') });
     // ((1.18.1) a parametric or polar line: which one (when there are several), and what is turned)
-    const curveSel = el('select', { 'aria-label': tr('Line to turn', '回す線') });
+    const curveSel = el('select', { 'aria-label': tr('t.line-to-turn.c75cef', 'Line to turn', '回す線') });
     curveSel.addEventListener('change', () => { R.curveIdx = Number(curveSel.value) || 0; computeRevolution(); });
-    const curveRow = el('div', { class: 'plot-range rev-curve-row', hidden: true }, el('span', { text: tr('Line', '線') }), curveSel);
-    const curveHint = el('div', { class: 'form-hint rev-curve-hint', hidden: true, text: tr('The region of the line is turned once around the axis: an open line with the axis, a closed line inside it (on both sides of the axis, the half on one side, the side that holds the other when folded). Tap an axis to turn around it.', '線の領域を軸のまわりに 1 回転させた立体です。開いた線は軸との間、閉じた線は内側（軸の両側にあるときは片側の半分：折り返すともう片側が入る側）。軸をタップすると、回す軸が変わります。') });
+    const curveRow = el('div', { class: 'plot-range rev-curve-row', hidden: true }, el('span', { text: tr('t.line.ea9676', 'Line', '線') }), curveSel);
+    const curveHint = el('div', { class: 'form-hint rev-curve-hint', hidden: true, text: tr('t.the-region-of-the-line-is.b76661', 'The region of the line is turned once around the axis: an open line with the axis, a closed line inside it (on both sides of the axis, the half on one side, the side that holds the other when folded). Tap an axis to turn around it.', '線の領域を軸のまわりに 1 回転させた立体です。開いた線は軸との間、閉じた線は内側（軸の両側にあるときは片側の半分：折り返すともう片側が入る側）。軸をタップすると、回す軸が変わります。') });
     const box = el('div', { class: 'rev-box' }, kinds, curveRow, axisRow, secRow,
       kErr, proRow, msg, outs, method, pappus, slicesRow, more, view, stlBtn, exRow,
       fxHint, curveHint);
     box.hidden = true;
-    const toggle = tapButton({ class: 'btn area-toggle rev-toggle', text: tr('Make a solid ▾', '立体にする ▾'), 'aria-expanded': 'false' }, () => {
+    const toggle = tapButton({ class: 'btn area-toggle rev-toggle', text: tr('t.make-a-solid.56e8f5', 'Make a solid ▾', '立体にする ▾'), 'aria-expanded': 'false' }, () => {
       // ((1.18.1, found by the search for buttons that do nothing) nothing that can be turned (no line, or only implicit ones): it says
       // why and stays closed, as ⟳ 3D; until then the box opened below the other boxes, out of sight, with the two buttons lit). Opened
       // by the tool "Solid of revolution (graph)" (R.open), it opens: the graph may still be on its way
@@ -583,8 +583,8 @@
     });
     if (!g && ax.kind === 'h') { if (ax.kv > 0) below = true; else if (ax.kv < 0) above = true; } // (the x axis is a side of the region)
     if (ax.kind === 'v') parts.forEach((p) => { if (p.lo < ax.kv - 1e-12) below = true; if (p.hi > ax.kv + 1e-12) above = true; });
-    const head = tr('Pappus–Guldinus theorem: ', 'パップス・ギュルダンの定理：');
-    if (below && above) { R.pappus.textContent = head + tr('cannot be used, because the region is on both sides of the axis (the two sides overlap when turned)', '使えません。領域が軸の両側にあるためです（回すと両側が重なります）'); return; }
+    const head = tr('t.pappus-guldinus-theorem.8240f8', 'Pappus–Guldinus theorem: ', 'パップス・ギュルダンの定理：');
+    if (below && above) { R.pappus.textContent = head + tr('t.cannot-be-used-because-the.343739', 'cannot be used, because the region is on both sides of the axis (the two sides overlap when turned)', '使えません。領域が軸の両側にあるためです（回すと両側が重なります）'); return; }
     // A = ∫|f − g| dx; d A = ∫ |(f − k)² − (g − k)²| / 2 dx (axis along x) or ∫ |x − k| |f − g| dx (axis up)
     const area = `abs((${fe}) − (${ge}))`;
     const mom = ax.kind === 'h' ? `abs(((${fe}) − ${revParen(k)})^2 − ((${ge}) − ${revParen(k)})^2) / 2` : `abs(x − ${revParen(k)}) × abs((${fe}) − (${ge}))`;
@@ -599,7 +599,7 @@
     if (stale() || !(A.v > 0)) return;
     const d = M.v / A.v, Vp = 2 * Math.PI * d * A.v, same = Math.abs(Vp - V) <= 1e-7 * Math.max(1, Math.abs(V));
     R.pappus.textContent = head + 'A = ' + valueShown(clip(A.text, 30), 'solid', 'area', true) + ',  d = ' + valueShown(fmtV(+d.toPrecision(9)), 'solid', 'len', true) + ',  V = 2π d A ≈ ' + valueShown(fmtV(+Vp.toPrecision(10)), 'solid', 'vol', true) +
-      (same ? tr('  ✓ the same as the integral', '  ✓ 積分の値と一致') : '');
+      (same ? tr('t.the-same-as-the-integral.4448e2', '  ✓ the same as the integral', '  ✓ 積分の値と一致') : '');
   }
   // a row of the results: its name, the formula in small letters, the value; tapping it offers to put
   // the integral into the input field or to copy the result
@@ -638,13 +638,13 @@
   function noFnReason(forSolid) {
     const cs = P.curves || [];
     if (cs.some((C) => C.kind === 'param' || C.kind === 'polar')) {
-      return forSolid ? tr('The parametric or polar line has no points in its range: check the range', '媒介変数・極座標の線に、範囲の中の点がありません。範囲を確かめてください') : tr('For a parametric or polar line, its length and the area inside it are in its row under the graph (Length, Area). "Make a solid" turns it around an axis.', '媒介変数・極座標の線の長さと囲む面積は、グラフの下の線の行（長さ・面積）で出せます。「立体にする」で軸のまわりに回せます。');
+      return forSolid ? tr('t.the-parametric-or-polar-line.94c690', 'The parametric or polar line has no points in its range: check the range', '媒介変数・極座標の線に、範囲の中の点がありません。範囲を確かめてください') : tr('t.for-a-parametric-or-polar.06b55d', 'For a parametric or polar line, its length and the area inside it are in its row under the graph (Length, Area). "Make a solid" turns it around an axis.', '媒介変数・極座標の線の長さと囲む面積は、グラフの下の線の行（長さ・面積）で出せます。「立体にする」で軸のまわりに回せます。');
     }
     if (cs.length) {
-      return forSolid ? tr('An implicit line cannot be turned into a solid: draw y = f(x), or a parametric or polar line', '陰関数の線は立体にできません。y = f(x)、媒介変数、極座標の線を描いてください')
-        : tr('The area tools are for lines y = f(x): an implicit line has none', '面積の道具は y = f(x) の線に使えます（陰関数の線には使えません）');
+      return forSolid ? tr('t.an-implicit-line-cannot-be.23bb69', 'An implicit line cannot be turned into a solid: draw y = f(x), or a parametric or polar line', '陰関数の線は立体にできません。y = f(x)、媒介変数、極座標の線を描いてください')
+        : tr('t.the-area-tools-are-for-lines.8fb39f', 'The area tools are for lines y = f(x): an implicit line has none', '面積の道具は y = f(x) の線に使えます（陰関数の線には使えません）');
     }
-    return forSolid ? tr('Draw a line first: y = f(x), or a parametric or polar line', '先に線を描いてください（y = f(x)、媒介変数、極座標）') : tr('Draw a function first', '先に関数を描いてください');
+    return forSolid ? tr('t.draw-a-line-first-y-f-x-or-a.5f4360', 'Draw a line first: y = f(x), or a parametric or polar line', '先に線を描いてください（y = f(x)、媒介変数、極座標）') : tr('t.draw-a-function-first.e8c33b', 'Draw a function first', '先に関数を描いてください');
   }
   // the parts of the box shown for a line (no function drawn) or for functions
   function syncCurveMode() {
@@ -694,13 +694,13 @@
       T.push(C.ts[i]);
       if (ax.kind === 'h') { W.push(x); U.push(y - ax.kv); } else { W.push(y); U.push(x - ax.kv); }
     }
-    if (gap) return { error: tr('The line has gaps (no real values in a part of its range): it cannot be turned into a solid', '線に切れ目があります（範囲の一部で実数の値がありません）。立体にできません') };
+    if (gap) return { error: tr('t.the-line-has-gaps-no-real.c13436', 'The line has gaps (no real values in a part of its range): it cannot be turned into a solid', '線に切れ目があります（範囲の一部で実数の値がありません）。立体にできません') };
     const n = T.length;
-    if (n < 4) return { error: tr('Could not calculate the solid', '回転体を計算できませんでした') };
+    if (n < 4) return { error: tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '回転体を計算できませんでした') };
     let w0 = Infinity, w1 = -Infinity, um = 0;
     for (let i = 0; i < n; i++) { w0 = Math.min(w0, W[i]); w1 = Math.max(w1, W[i]); um = Math.max(um, Math.abs(U[i])); }
     const size = Math.max(w1 - w0, um) || 1, eps = size * 1e-9;
-    if (um <= eps) return { error: tr('The line lies on the axis: turned, it makes no solid', '線が軸の上にあるので、回しても立体になりません') };
+    if (um <= eps) return { error: tr('t.the-line-lies-on-the-axis.66b2b5', 'The line lies on the axis: turned, it makes no solid', '線が軸の上にあるので、回しても立体になりません') };
     // the ends of the range as written (0 and 2π), when the line has values there
     const endA = { t: T[0], text: first === 0 && C.xs.length && range ? range[0] : '' }, endB = { t: T[n - 1], text: last === C.xs.length - 1 && range ? range[1] : '' };
     const seg = (i, j) => (U[i] * U[i] + U[j] * U[j]) / 2 * (W[j] - W[i]);
@@ -711,7 +711,7 @@
         const d = W[i] - W[i - 1];
         if (Math.abs(d) <= eps) continue;
         const sg = d > 0 ? 1 : -1;
-        if (dir && sg !== dir) return { error: tr('The line goes back along the axis, so the region between it and the axis is not clear. Turn a closed line, or a line that goes one way along the axis.', '線が軸に沿って行ったり来たりするので、線と軸の間の領域が決まりません。閉じた線か、軸に沿って一方向に進む線を回してください。') };
+        if (dir && sg !== dir) return { error: tr('t.the-line-goes-back-along-the.91dc25', 'The line goes back along the axis, so the region between it and the axis is not clear. Turn a closed line, or a line that goes one way along the axis.', '線が軸に沿って行ったり来たりするので、線と軸の間の領域が決まりません。閉じた線か、軸に沿って一方向に進む線を回してください。') };
         dir = sg;
       }
       let sum = 0;
@@ -738,7 +738,7 @@
     }
     // ((1.18.3, the owner's report of 12-01 14:04: x = cos t, y = sin 2t, an 8) a line that crosses itself only on the axis is cut
     // there into loops, each a closed line turned as before (below); crossing itself anywhere else, the region is not clear
-    const crossErr = { error: tr('The line crosses itself, so the region inside it is not clear', '線が自分と交わるので、内側の領域が決まりません') };
+    const crossErr = { error: tr('t.the-line-crosses-itself-so.79323f', 'The line crosses itself, so the region inside it is not clear', '線が自分と交わるので、内側の領域が決まりません') };
     const cross = selfCrossings(C), tolA = size * 2e-3;
     if (cross === null) return crossErr;
     if (cross.length && !cross.every((p) => Math.abs((ax.kind === 'h' ? p.y : p.x) - ax.kv) <= tolA)) return crossErr;
@@ -747,7 +747,7 @@
     if (cross.length && overlapShare(C) > 0.01) return crossErr;
     // ((1.18.2) a closed line that goes over itself, as (|cos t|, sin t), up a half circle and back down it: no crossing is found, and
     // the inside was not clear (its volume "could not be calculated"))
-    if (overlapShare(C) > 0.01) return { error: tr('The line goes over itself, so the region inside it is not clear', '線が自分と重なるので、内側の領域が決まりません') };
+    if (overlapShare(C) > 0.01) return { error: tr('t.the-line-goes-over-itself-so.af4782', 'The line goes over itself, so the region inside it is not clear', '線が自分と重なるので、内側の領域が決まりません') };
     // a closed line: its points around (the last one is the first again)
     const m = Math.hypot(W[n - 1] - W[0], U[n - 1] - U[0]) <= size * 1e-6 ? n - 1 : n;
     const sgn = (v) => (v > eps ? 1 : v < -eps ? -1 : 0), s = U.slice(0, m).map(sgn);
@@ -910,7 +910,7 @@
     const seq = ++R.seq, stale = () => seq !== R.seq; R.failText = ''; revLit(R); // ((1.18.3) lit again while it is worked out)
     R.view.hidden = true; R.three = null; R.curveModel = null; R.kErr.textContent = ''; R.k.removeAttribute('aria-invalid'); R.outs.textContent = ''; R.method.textContent = '';
     R.stlBtn.hidden = true; R.stlSpec = null; R.moreOuts.textContent = ''; R.curveMore = false; R.more.hidden = true; R.pappus.textContent = ''; P.revVolText = ''; P.area = null;
-    const fail = (text) => { if (stale()) return; R.go3d = 0; P.revCurve = null; R.msg.textContent = text || tr('Could not calculate the solid', '回転体を計算できませんでした'); R.outs.textContent = ''; R.moreOuts.textContent = ''; R.curveMore = false; R.more.hidden = true; draw(); revFailed(R, text); };
+    const fail = (text) => { if (stale()) return; R.go3d = 0; P.revCurve = null; R.msg.textContent = text || tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '回転体を計算できませんでした'); R.outs.textContent = ''; R.moreOuts.textContent = ''; R.curveMore = false; R.more.hidden = true; draw(); revFailed(R, text); };
     const list = revCurves();
     // (the row of the line: which one, when there are several)
     R.curveSel.textContent = '';
@@ -919,7 +919,7 @@
     R.curveSel.value = String(R.curveIdx || 0);
     syncCurveMode();
     if (!list.length) { P.revAxis = null; return fail(noFnReason(true)); }
-    if (R.kind === 'sec') { P.revAxis = null; return fail(tr('Cross sections stand on a region between lines y = f(x). For a parametric or polar line, choose Revolution.', '断面の立体は、y = f(x) の線の間の領域に立てます。媒介変数・極座標の線は「回転体」を選んでください。')); }
+    if (R.kind === 'sec') { P.revAxis = null; return fail(tr('t.cross-sections-stand-on-a.6e55be', 'Cross sections stand on a region between lines y = f(x). For a parametric or polar line, choose Revolution.', '断面の立体は、y = f(x) の線の間の領域に立てます。媒介変数・極座標の線は「回転体」を選んでください。')); }
     const C = list[R.curveIdx || 0];
     let k = '0', kv = 0;
     if (R.axis === 'h' || R.axis === 'v') {
@@ -927,7 +927,7 @@
       kv = k ? await numValue(k) : NaN;
       if (stale()) return;
       if (!k || !isFinite(kv)) {
-        R.kErr.textContent = tr('Enter a number for k (for example −1 or 1/2)', 'k に数を入れてください（例：−1、1/2）');
+        R.kErr.textContent = tr('t.enter-a-number-for-k-for.011e9a', 'Enter a number for k (for example −1 or 1/2)', 'k に数を入れてください（例：−1、1/2）');
         R.k.setAttribute('aria-invalid', 'true');
         P.revAxis = null; P.revCurve = null; draw();
         return fail(' ');
@@ -940,16 +940,16 @@
     P.revCurve = Object.assign({ ax, color: C.color }, sh);
     draw();
     const pv = C.kind === 'polar' ? 'θ' : 't';
-    const vrow = revRow(R, tr('Volume', '体積'), 'π|∫u² dw|');
-    R.rows = [{ row: vrow, name: tr('Volume', '体積'), small: 'π|∫u² dw|' }];
-    R.msg.textContent = tr('Calculating…', '計算中…');
-    const method = tr('Along the line: V = π|∫u² dw| (u: the distance of the line from the axis, w: the place along the axis; Green\'s theorem, the same as π∫R² dx for y = f(x))', '線に沿って：V = π|∫u² dw|（u：線と軸の距離、w：軸に沿った位置。グリーンの定理で、y = f(x) の π∫R² dx と同じ）');
-    const what = sh.kind === 'open' ? tr('The region between the line and the axis', '線と軸の間の領域')
-      : sh.kind === 'inside' ? tr('The region inside the line (on one side of the axis)', '線が囲む領域（軸の片側）')
-      : sh.kind === 'union' ? tr('The line is on both sides of the axis, and the two sides cross when folded: the two together, from the drawn line', '線が軸の両側にあり、折り返すと両側が交わるので、両側を合わせたもの（描いた線から）')
-      : sh.kind === 'loops' ? (sh.used < sh.loops ? tr('The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once', '線が軸の上で自分と交わるので、そこで輪に分けて輪ごとに回しました。輪が同じ立体になるので、1 つだけ数えます')
-        : tr('The line crosses itself on the axis: cut there into loops, each turned, the solids added', '線が軸の上で自分と交わるので、そこで輪に分けて輪ごとに回し、立体を足しました'))
-      : tr('The line is on both sides of the axis: the half on one side, which holds the other side when folded', '線が軸の両側にあるので、片側の半分（折り返すともう片側が入る側）');
+    const vrow = revRow(R, tr('t.volume.3b18e8', 'Volume', '体積'), 'π|∫u² dw|');
+    R.rows = [{ row: vrow, name: tr('t.volume.3b18e8', 'Volume', '体積'), small: 'π|∫u² dw|' }];
+    R.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
+    const method = tr('t.along-the-line-v-u-dw-u-the.2a6699', 'Along the line: V = π|∫u² dw| (u: the distance of the line from the axis, w: the place along the axis; Green\'s theorem, the same as π∫R² dx for y = f(x))', '線に沿って：V = π|∫u² dw|（u：線と軸の距離、w：軸に沿った位置。グリーンの定理で、y = f(x) の π∫R² dx と同じ）');
+    const what = sh.kind === 'open' ? tr('t.the-region-between-the-line.bf0a6a', 'The region between the line and the axis', '線と軸の間の領域')
+      : sh.kind === 'inside' ? tr('t.the-region-inside-the-line.dc5d40', 'The region inside the line (on one side of the axis)', '線が囲む領域（軸の片側）')
+      : sh.kind === 'union' ? tr('t.the-line-is-on-both-sides-of.830b64', 'The line is on both sides of the axis, and the two sides cross when folded: the two together, from the drawn line', '線が軸の両側にあり、折り返すと両側が交わるので、両側を合わせたもの（描いた線から）')
+      : sh.kind === 'loops' ? (sh.used < sh.loops ? tr('t.the-line-crosses-itself-on.3b72bd', 'The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once', '線が軸の上で自分と交わるので、そこで輪に分けて輪ごとに回しました。輪が同じ立体になるので、1 つだけ数えます')
+        : tr('t.the-line-crosses-itself-on.9d61a4', 'The line crosses itself on the axis: cut there into loops, each turned, the solids added', '線が軸の上で自分と交わるので、そこで輪に分けて輪ごとに回し、立体を足しました'))
+      : tr('t.the-line-is-on-both-sides-of.7e8076', 'The line is on both sides of the axis: the half on one side, which holds the other side when folded', '線が軸の両側にあるので、片側の半分（折り返すともう片側が入る側）');
     if (sh.kind === 'union') {
       revShow(vrow, { text: '≈ ' + fmtV(+sh.vol.toPrecision(4)), exact: '', v: sh.vol, digits: 4 }, String(+sh.vol.toPrecision(4)));
       R.msg.textContent = '';
@@ -960,7 +960,7 @@
       const su = curveSurfRows(R, false);
       su.srow.val.textContent = noSurfText();
       R.rows = R.rows.slice(0, 1).concat(su.rows);
-      if (R.go3d || R.asked) { R.go3d = 0; R.msg.textContent = tr('The 3D view is not made for this region', 'この領域は 3D で見られません'); if (R.asked && clock.now() - R.asked < 60000) toast(R.msg.textContent, 4000); R.asked = 0; }
+      if (R.go3d || R.asked) { R.go3d = 0; R.msg.textContent = tr('t.the-3d-view-is-not-made-for.e659e0', 'The 3D view is not made for this region', 'この領域は 3D で見られません'); if (R.asked && clock.now() - R.asked < 60000) toast(R.msg.textContent, 4000); R.asked = 0; }
       return;
     }
     const t0 = clock.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => clock.now() - t0 > limit;
@@ -986,22 +986,22 @@
       for (const q of parts) {
         const F = Fof(q), v = await revIntegral(F, q, []);
         if (stale()) return;
-        if (late()) return fail(tr('It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'));
-        if (!v) { vrow.val.textContent = tr('could not be calculated', '計算できませんでした'); R.msg.textContent = ''; return; }
-        if (v.inf) { vrow.val.textContent = tr('infinite', '無限大'); R.msg.textContent = ''; return; }
+        if (late()) return fail(tr('t.it-took-too-long-the-time.c9f6ae', 'It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'));
+        if (!v) { vrow.val.textContent = tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); R.msg.textContent = ''; return; }
+        if (v.inf) { vrow.val.textContent = tr('t.infinite.1937d7', 'infinite', '無限大'); R.msg.textContent = ''; return; }
         vals.push(v); vexpr.push(`integrate(${F}, ${q.a}, ${q.b})`);
       }
       const V = await sumValues(vals);
       if (stale()) return;
       revShow(vrow, V, vexpr.join(' + '));
       R.msg.textContent = '';
-      R.method.textContent = method + '\n' + what + tr(': ', '：') + parts.map((q) => pv + ' = ' + toDisplay(q.a) + ' 〜 ' + toDisplay(q.b)).join(tr(', ', '、'));
+      R.method.textContent = method + '\n' + what + tr('t.x.ceca32', ': ', '：') + parts.map((q) => pv + ' = ' + toDisplay(q.a) + ' 〜 ' + toDisplay(q.b)).join(tr('t.x.d3bc9a', ', ', '、'));
       P.revVolText = shortValue('V', vrow.result); draw();
       // ((1.18.2, the owner's report in the closed test of 1.18.1: the volume only, no surface area) the rows of the surface area,
       // made before the 3D view takes the rows of the solid; filled below
       const su = curveSurfRows(R, sh.kind === 'open');
       R.rows = R.rows.slice(0, 1).concat(su.rows);
-      const waitText = sh.noSurf ? noSurfText() : tr('Calculating…', '計算中…');
+      const waitText = sh.noSurf ? noSurfText() : tr('t.calculating.c57377', 'Calculating…', '計算中…');
       for (const q of su.rows) q.row.val.textContent = waitText;
       // the 3D view (QCalc Pro): the solid turned from the outline of the region, folded across the axis
       R.curveModel = { Q: sh.uw.map(([w, u]) => [w, Math.abs(u)]), lying: ax.kind === 'h' };
@@ -1015,14 +1015,14 @@
       const bad = (text) => { if (stale()) return; for (const q of su.rows) q.row.val.textContent = text; solidRefresh(R); };
       const speed = await curveSpeed(C);
       if (stale()) return;
-      if (!speed) return bad(tr('could not be calculated', '計算できませんでした'));
+      if (!speed) return bad(tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'));
       let pieces = parts.map((q) => Object.assign({}, q, { s: q.side || sh.side }));
       if (sh.kind === 'open') {
         pieces = [];
         for (const e of sh.surf) {
           const a = await curveEnd(e.a, ex.u), b = await curveEnd(e.b, ex.u);
           if (stale()) return;
-          if (!a || !b) return bad(tr('could not be calculated', '計算できませんでした'));
+          if (!a || !b) return bad(tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'));
           if (b.v - a.v <= 1e-12 * Math.max(1, Math.abs(a.v))) continue;
           pieces.push({ a: a.text, b: b.text, lo: a.v, hi: b.v, s: e.s });
         }
@@ -1040,16 +1040,16 @@
         const Fs = half ? `${sign < 0 ? '−' : ''}2π × (${ex.u}) × ${revParen(half.c)} × ${half.k}(x/2)` : `${q.s < 0 ? '−' : ''}2π × (${ex.u}) × ${revParen(speed)}`;
         const v = await revIntegral(Fs, q, []);
         if (stale()) return;
-        if (late()) return bad(tr('took too long', '時間がかかりすぎました'));
-        if (!v) return bad(tr('could not be calculated', '計算できませんでした'));
-        if (v.inf) return bad(tr('infinite', '無限大'));
+        if (late()) return bad(tr('t.took-too-long.e9ef5d', 'took too long', '時間がかかりすぎました'));
+        if (!v) return bad(tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'));
+        if (v.inf) return bad(tr('t.infinite.1937d7', 'infinite', '無限大'));
         curved.push(v); sexpr.push(`integrate(${Fs}, ${q.a}, ${q.b})`);
       }
-      if (!curved.length) return bad(tr('could not be calculated', '計算できませんでした'));
+      if (!curved.length) return bad(tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'));
       const S1 = await sumValues(curved);
       if (stale()) return;
       revShow(su.srow, S1, sexpr.join(' + '));
-      R.method.textContent += '\n' + tr('Surface area: S = 2π∫|u| ds along the parts of the line on the outside of the solid (a part of the line inside the solid is not counted)', '表面積：S = 2π∫|u| ds（立体の外側に出ている線に沿って。立体の中に入る線は数えません）');
+      R.method.textContent += '\n' + tr('t.surface-area-s-2-u-ds-along.c3bdfd', 'Surface area: S = 2π∫|u| ds along the parts of the line on the outside of the solid (a part of the line inside the solid is not counted)', '表面積：S = 2π∫|u| ds（立体の外側に出ている線に沿って。立体の中に入る線は数えません）');
       if (su.erow) {
         // the flat faces at the ends of an open line, π u², where it ends away from the axis
         const faces = [], fexpr = [];
@@ -1072,7 +1072,7 @@
   // a closed line (its solid has no flat faces), two for an open one (the curved surface, and with the flat faces at its ends);
   // { srow, erow, rows }
   function curveSurfRows(R, open) {
-    const n1 = open ? tr('Surface area (curved surfaces)', '表面積（曲面だけ）') : tr('Surface area', '表面積');
+    const n1 = open ? tr('t.surface-area-curved-surfaces.4a7ecd', 'Surface area (curved surfaces)', '表面積（曲面だけ）') : tr('t.surface-area.412007', 'Surface area', '表面積');
     const srow = revRow(R, n1, '2π∫|u| ds');
     srow.kind = 'area';
     R.moreOuts.textContent = '';
@@ -1080,8 +1080,8 @@
     const rows = [{ row: srow, name: n1, small: '2π∫|u| ds' }];
     let erow = null;
     if (open) {
-      const n2 = tr('Surface area (with the end faces)', '表面積（端の面も含む）');
-      erow = revRow(R, n2, tr('+ the flat faces at the two ends', '＋ 両端の平らな面'));
+      const n2 = tr('t.surface-area-with-the-end.b5661f', 'Surface area (with the end faces)', '表面積（端の面も含む）');
+      erow = revRow(R, n2, tr('t.the-flat-faces-at-the-two.8f4f71', '+ the flat faces at the two ends', '＋ 両端の平らな面'));
       erow.kind = 'area';
       R.moreOuts.append(erow.node);
       rows.push({ row: erow, name: n2, small: '' });
@@ -1089,7 +1089,7 @@
     R.curveMore = true; R.more.hidden = false;
     return { srow, erow, rows };
   }
-  const noSurfText = () => tr('The surface area cannot be found for this shape', 'この形では表面積を出せません');
+  const noSurfText = () => tr('t.the-surface-area-cannot-be.f82468', 'The surface area cannot be found for this shape', 'この形では表面積を出せません');
   // (1.18.3) ds/dt = √(R) of the form √(a + a cos x) or √(a − a cos x) (a > 0), checked at points (with the angle in radians):
   // { k: 'cos' | 'sin', c: √(2a) as the engine writes it }, or null
   async function halfAngleSpeed(speed) {
@@ -1170,13 +1170,13 @@
   // or standing (an axis up), grown by turning as the other solids; "← Back to 2D"
   function curveSolid3d(R) {
     const K = R.curveModel, M = K && curveSolidModel(K.Q, K.lying);
-    if (!M) { R.msg.textContent = tr('The 3D view is not made for this region', 'この領域は 3D で見られません'); return; }
+    if (!M) { R.msg.textContent = tr('t.the-3d-view-is-not-made-for.e659e0', 'The 3D view is not made for this region', 'この領域は 3D で見られません'); return; }
     const rows = R.rows || [];
-    openSolid3d({ model: M, src: R, title: tr('Solid of revolution', '回転体'), lines: () => [P.revVolText ? tr('Volume ', '体積 ') + P.revVolText : ''],
+    openSolid3d({ model: M, src: R, title: tr('t.solid-of-revolution.e21282', 'Solid of revolution', '回転体'), lines: () => [P.revVolText ? tr('t.volume.fa15ea', 'Volume ', '体積 ') + P.revVolText : ''],
       rows: () => rows.map((q) => ({ name: q.name, small: q.small, result: q.row.result, expr: q.row.expr, text: q.row.result ? '' : q.row.val.textContent })),
-      valuesTitle: tr('Values of the solid of revolution', '回転体の値'),
-      hint: tr('The values found in "Make a solid" of the 2D graph. Other formulas drawn here are measured as an ordinary 3D graph.', '2D グラフの「立体にする」で出した値です。ここで別の式を描くと、ふつうの 3D グラフとして測ります。'),
-      back: tr('← Back to 2D', '← 2D に戻る'),
+      valuesTitle: tr('t.values-of-the-solid-of.5b6f91', 'Values of the solid of revolution', '回転体の値'),
+      hint: tr('t.the-values-found-in-make-a.18aec8', 'The values found in "Make a solid" of the 2D graph. Other formulas drawn here are measured as an ordinary 3D graph.', '2D グラフの「立体にする」で出した値です。ここで別の式を描くと、ふつうの 3D グラフとして測ります。'),
+      back: tr('t.back-to-2d.235aa5', '← Back to 2D', '← 2D に戻る'),
       onBack: () => { endModel3d(false); if (P.setMode) P.setMode('2d'); revHint(); } });
   }
   // the model of the solid of a line: Q the outline of the region folded across the axis ([w, d], d ≥ 0, around), turned
@@ -1259,19 +1259,19 @@
     R.stlBtn.hidden = true; R.stlSpec = null;
     // ((1.18.1, found by the search for buttons that do nothing) "More: surface areas ▾" opened while the solid is calculated showed
     // nothing (its rows come at the end), and after a failure it stayed, empty: now "Calculating…" in it, and it goes with a failure)
-    R.moreOuts.textContent = ''; R.moreOuts.append(el('div', { class: 'form-hint', text: tr('Calculating…', '計算中…') })); R.curveMore = false; R.more.hidden = false; R.pappus.textContent = ''; P.revVolText = '';
-    const fail = (text) => { if (!stale()) { R.go3d = 0; R.msg.textContent = text || tr('Could not calculate the solid', '回転体を計算できませんでした'); R.outs.textContent = ''; R.moreOuts.textContent = ''; R.more.hidden = true; revFailed(R, text); } };
+    R.moreOuts.textContent = ''; R.moreOuts.append(el('div', { class: 'form-hint', text: tr('t.calculating.c57377', 'Calculating…', '計算中…') })); R.curveMore = false; R.more.hidden = false; R.pappus.textContent = ''; P.revVolText = '';
+    const fail = (text) => { if (!stale()) { R.go3d = 0; R.msg.textContent = text || tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '回転体を計算できませんでした'); R.outs.textContent = ''; R.moreOuts.textContent = ''; R.more.hidden = true; revFailed(R, text); } };
     const f = P.series[Number(U.f1.value)];
-    if (!f) return fail(tr('Draw a function first', '先に関数を描いてください'));
+    if (!f) return fail(tr('t.draw-a-function-first.e8c33b', 'Draw a function first', '先に関数を描いてください'));
     const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
-    if (!a || !b) return fail(tr('Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'));
+    if (!a || !b) return fail(tr('t.enter-the-range-of-x-a-and-b.cc12e6', 'Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'));
     let k = '0', kv = 0;
     if (R.axis === 'h' || R.axis === 'v') {
       k = normalizeExpr(R.k.value);
       kv = k ? await numValue(k) : NaN;
       if (stale()) return;
       if (!k || !isFinite(kv)) {
-        R.kErr.textContent = tr('Enter a number for k (for example −1 or 1/2)', 'k に数を入れてください（例：−1、1/2）');
+        R.kErr.textContent = tr('t.enter-a-number-for-k-for.011e9a', 'Enter a number for k (for example −1 or 1/2)', 'k に数を入れてください（例：−1、1/2）');
         R.k.setAttribute('aria-invalid', 'true');
         P.revAxis = null; draw();
         return fail(' ');
@@ -1280,31 +1280,31 @@
     const ax = { kind: R.axis === 'x' || R.axis === 'h' ? 'h' : 'v', k, kv };
     P.revAxis = { kind: ax.kind, v: kv }; draw();
     const g = areaG(), ge = g ? g.expr : '0';
-    R.msg.textContent = tr('Calculating…', '計算中…');
+    R.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     const t0 = clock.now(), limit = Math.max(30, timeLimit() * 2) * 1000, late = () => clock.now() - t0 > limit;
     const rn = await rangeNums(a, b);
     if (stale()) return;
-    if (!rn) return fail(tr('a and b must be two different numbers', 'a と b は異なる数にしてください'));
+    if (!rn) return fail(tr('t.a-and-b-must-be-two.2210ba', 'a and b must be two different numbers', 'a と b は異なる数にしてください'));
     const rp = await realParts(g ? [f.expr, g.expr] : [f.expr], rn.a, rn.b, rn.lo, rn.hi);
     if (stale()) return;
     if (rp && !rp.parts.length) return fail(noRealText());
     const parts = rp ? rp.parts : [rn];
     const solid = await revSolid(f.expr, ge, parts, ax, () => stale() || late());
     if (stale()) return;
-    if (late()) return fail(tr('It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'));
+    if (late()) return fail(tr('t.it-took-too-long-the-time.c9f6ae', 'It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'));
     if (!solid || solid.error) return fail(solid && solid.error);
-    const vrow = revRow(R, tr('Volume', '体積'), ax.kind === 'h' ? 'π∫(R² − r²) dx' : '2π∫ρ h dρ');
-    const srow = revRow(R, tr('Surface area (curved surfaces)', '表面積（曲面だけ）'), '2π∫ρ ds');
+    const vrow = revRow(R, tr('t.volume.3b18e8', 'Volume', '体積'), ax.kind === 'h' ? 'π∫(R² − r²) dx' : '2π∫ρ h dρ');
+    const srow = revRow(R, tr('t.surface-area-curved-surfaces.4a7ecd', 'Surface area (curved surfaces)', '表面積（曲面だけ）'), '2π∫ρ ds');
     srow.kind = 'area';
     R.moreOuts.textContent = '';
     R.moreOuts.append(srow.node); // (1.12.0, B0: the surfaces under "More ▾")
-    const erow = revRow(R, tr('Surface area (with the end faces)', '表面積（端の面も含む）'), ax.kind === 'h' ? tr('+ the flat faces at x = a and b', '＋ x = a、b の平らな面') : tr('+ the faces the sides at x = a and b make', '＋ x = a、b の辺が作る面'));
+    const erow = revRow(R, tr('t.surface-area-with-the-end.b5661f', 'Surface area (with the end faces)', '表面積（端の面も含む）'), ax.kind === 'h' ? tr('t.the-flat-faces-at-x-a-and-b.e54c25', '+ the flat faces at x = a and b', '＋ x = a、b の平らな面') : tr('t.the-faces-the-sides-at-x-a.6b3ef8', '+ the faces the sides at x = a and b make', '＋ x = a、b の辺が作る面'));
     R.moreOuts.append(erow.node);
     erow.kind = 'area';
     // (BG21: the rows of this solid, for "Volume and surface" in its 3D view)
-    R.rows = [{ row: vrow, name: tr('Volume', '体積'), small: ax.kind === 'h' ? 'π∫(R² − r²) dx' : '2π∫ρ h dρ' },
-      { row: srow, name: tr('Surface area (curved surfaces)', '表面積（曲面だけ）'), small: '2π∫ρ ds' },
-      { row: erow, name: tr('Surface area (with the end faces)', '表面積（端の面も含む）'), small: '' }];
+    R.rows = [{ row: vrow, name: tr('t.volume.3b18e8', 'Volume', '体積'), small: ax.kind === 'h' ? 'π∫(R² − r²) dx' : '2π∫ρ h dρ' },
+      { row: srow, name: tr('t.surface-area-curved-surfaces.4a7ecd', 'Surface area (curved surfaces)', '表面積（曲面だけ）'), small: '2π∫ρ ds' },
+      { row: erow, name: tr('t.surface-area-with-the-end.b5661f', 'Surface area (with the end faces)', '表面積（端の面も含む）'), small: '' }];
     R.msg.textContent = '';
     R.method.textContent = solid.method + '\n' + solid.detail + (rp && rp.clipped ? '\n' + realNote(!!g, parts) : '');
     // the volume
@@ -1313,9 +1313,9 @@
       if (p.vol === '0') continue;
       const v = await revIntegral(p.vol, p, []);
       if (stale()) return;
-      if (late()) return fail(tr('It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'));
-      if (!v) { vrow.val.textContent = tr('could not be calculated', '計算できませんでした'); vols.length = 0; break; }
-      if (v.inf) { vrow.val.textContent = tr('infinite', '無限大'); vols.length = 0; break; }
+      if (late()) return fail(tr('t.it-took-too-long-the-time.c9f6ae', 'It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'));
+      if (!v) { vrow.val.textContent = tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); vols.length = 0; break; }
+      if (v.inf) { vrow.val.textContent = tr('t.infinite.1937d7', 'infinite', '無限大'); vols.length = 0; break; }
       vols.push(v); vexpr.push(`integrate(${p.vol}, ${p.a}, ${p.b})`);
     }
     if (vols.length) { const V = await sumValues(vols); if (stale()) return; revShow(vrow, V, vexpr.join(' + ')); }
@@ -1332,13 +1332,13 @@
       for (const s of p.surf) {
         const arc = await revArc(s.e);
         if (stale()) return;
-        if (!arc) { bad = tr('could not be calculated', '計算できませんでした'); break; }
+        if (!arc) { bad = tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); break; }
         const F = `2π × ${s.w} × ${arc.L}`;
         const v = await revIntegral(F, p, arc.points);
         if (stale()) return;
-        if (late()) { bad = tr('took too long', '時間がかかりすぎました'); break; }
-        if (!v) { bad = tr('could not be calculated', '計算できませんでした'); break; }
-        if (v.inf) { bad = tr('infinite', '無限大'); break; }
+        if (late()) { bad = tr('t.took-too-long.e9ef5d', 'took too long', '時間がかかりすぎました'); break; }
+        if (!v) { bad = tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); break; }
+        if (v.inf) { bad = tr('t.infinite.1937d7', 'infinite', '無限大'); break; }
         if (Math.abs(v.v) > 0 || v.exact) { curved.push(v); sexpr.push(`integrate(${F}, ${p.a}, ${p.b})`); }
       }
       if (bad) break;
@@ -1371,7 +1371,7 @@
     g.setLineDash([10, 4, 2, 4]);
     g.beginPath();
     const R = P.areaUI && P.areaUI.rev, kv = R && (R.axis === 'h' || R.axis === 'v') ? toDisplay(fmtK(A.v)) : '';
-    const label = '↻ ' + (kv ? (A.kind === 'h' ? 'y = ' : 'x = ') + kv : tr('axis', '回転軸'));
+    const label = '↻ ' + (kv ? (A.kind === 'h' ? 'y = ' : 'x = ') + kv : tr('t.axis.3cfe8d', 'axis', '回転軸'));
     g.font = '700 12px system-ui, sans-serif';
     if (A.kind === 'h') {
       const y = sy(A.v);

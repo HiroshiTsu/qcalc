@@ -1,5 +1,5 @@
 // QCalc core: reading the number boxes of the tools, and exact decimals and fractions (refactor/pilot-price-split, 12-15).
-// Moved out of app.js as they were (exactDec, roundExact, unitsValue, decOf; exprNum, exprIn now in legacy.ts; boxNum removed by D-060): the number format passed in
+// Moved out of app.js as they were (exactDec, roundExact, unitsValue, decOf; boxNum, exprNum and exprIn went to legacy.ts, which D-060 and D-061 removed): the number format passed in
 // (the core does not read the settings of the page). Erasable TypeScript only; no ?., ??, # (the syntax level of app.js, D-046 (2)).
 
 /** The number format of the page: the decimal sign and the separator of the groups of three digits. */

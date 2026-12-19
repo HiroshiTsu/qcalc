@@ -18,8 +18,9 @@
     // (for the tests: the pure parts, without a page)
     _: {}
   };
-  const T = (en, ja) => A.tr(en, ja);
-  const TF = (en, ja, ...p) => A.trf(en, ja, ...p);
+  // ((2.2.0, D-060【１】) the sentence's ID first: the translations are looked up by it (core/tools/i18n-ids.mjs)
+  const T = (id, en, ja) => A.tr(id, en, ja);
+  const TF = (id, en, ja, ...p) => A.trf(id, en, ja, ...p);
   const el = (...a) => A.el(...a);
   const exam = () => A.sym() === 'exam';
 
@@ -35,7 +36,7 @@
   }
   // a row of buttons that put a sign into an input (at the caret)
   function signRow(inp, signs, after) {
-    return el('div', { class: 'it-signs', role: 'group', 'aria-label': T('Signs', '記号') }, ...signs.map(([sign, label]) => A.tapButton({ class: 'chip it-sign', type: 'button', text: sign, 'aria-label': label || sign }, () => {
+    return el('div', { class: 'it-signs', role: 'group', 'aria-label': T('t.signs.a05433', 'Signs', '記号') }, ...signs.map(([sign, label]) => A.tapButton({ class: 'chip it-sign', type: 'button', text: sign, 'aria-label': label || sign }, () => {
       const a = inp.selectionStart === null ? inp.value.length : inp.selectionStart, b = inp.selectionEnd === null ? a : inp.selectionEnd;
       const pair = { '( )': '()', '[ ]': '[]', '{ }': '{}' };
       const ins = pair[sign] || (sign === '¯' ? 'ᶜ' : sign);
@@ -48,7 +49,7 @@
   }
   // examples to try (chips): [label, values for the inputs]
   function exampleRow(items, put) {
-    return el('div', { class: 'it-ex' }, el('span', { class: 'it-ex-l', text: T('Try:', '例：') }),
+    return el('div', { class: 'it-ex' }, el('span', { class: 'it-ex-l', text: T('t.try.102acb', 'Try:', '例：') }),
       ...items.map(([label, v]) => A.tapButton({ class: 'chip it-ex-b', type: 'button', text: label }, () => put(v))));
   }
   // a block of the answer: a title and its content
@@ -85,7 +86,7 @@
       try { A.store.set('qalc.it.code', k); } catch (e) { }
     };
     for (const [k, label] of langs) chips.append(A.tapButton({ class: 'chip it-code-chip', type: 'button', role: 'tab', 'data-k': k, text: label }, () => pick(k)));
-    const copy = A.tapButton({ class: 'btn it-copy', type: 'button', text: T('Copy', 'コピー') }, () => { A.copyText(box.textContent); A.toast(T('Copied', 'コピーしました'), 1200); });
+    const copy = A.tapButton({ class: 'btn it-copy', type: 'button', text: T('t.copy.af74f7', 'Copy', 'コピー') }, () => { A.copyText(box.textContent); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); });
     const want = A.store.get('qalc.it.code', '');
     pick(langs.some((x) => x[0] === want) ? want : langs[0][0]);
     return el('div', { class: 'it-codebox' }, chips, box, copy);
@@ -96,14 +97,14 @@
   function answerBar(o) {
     const b = (label, f) => A.tapButton({ class: 'chip it-abtn', type: 'button', text: label }, f);
     const ans = () => (o.answer ? o.answer() : o.text());
-    const row = el('div', { class: 'it-abar', role: 'group', 'aria-label': T('Use the answer', '答えを使う') },
-      b(T('Copy', 'コピー'), () => { A.copyText(o.text()); A.toast(T('Copied', 'コピーしました'), 1200); }),
-      b(T('Keep in the history', '履歴に残す'), () => A.keepLine({ tool: o.tool, input: o.input(), answer: ans(), state: o.state() })),
-      b(T('To the notes', '計算メモへ'), () => A.toMemo((o.memo ? o.memo() : ['# ' + o.input(), '# = ' + ans()]).map((l) => String(l).replace(/\n/g, ' ')), o.title || '')));
+    const row = el('div', { class: 'it-abar', role: 'group', 'aria-label': T('t.use-the-answer.d84d33', 'Use the answer', '答えを使う') },
+      b(T('t.copy.af74f7', 'Copy', 'コピー'), () => { A.copyText(o.text()); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }),
+      b(T('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す'), () => A.keepLine({ tool: o.tool, input: o.input(), answer: ans(), state: o.state() })),
+      b(T('t.to-the-notes.a88132', 'To the notes', '計算メモへ'), () => A.toMemo((o.memo ? o.memo() : ['# ' + o.input(), '# = ' + ans()]).map((l) => String(l).replace(/\n/g, ' ')), o.title || '')));
     if (o.table) row.append(
-      b(T('Copy as a table', '表としてコピー'), () => { const t = o.table(); A.copyText([t.head].concat(t.rows).map((r) => r.join('\t')).join('\n')); A.toast(T('Copied', 'コピーしました'), 1200); }),
-      b(T('Into the notes as a table', '計算メモの表へ') + A.proMark('notes_table'), () => { const t = o.table(); A.toMemoTable(t.head, t.rows, t.title || ''); }),
-      b(T('Save as CSV', 'CSV で保存') + A.proMark('tables'), () => { const t = o.table(); A.saveTableCsv({ head: t.head, rows: t.rows, name: t.name || o.tool, title: t.title || '' }); }));
+      b(T('t.copy-as-a-table.90c99c', 'Copy as a table', '表としてコピー'), () => { const t = o.table(); A.copyText([t.head].concat(t.rows).map((r) => r.join('\t')).join('\n')); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }),
+      b(T('t.into-the-notes-as-a-table.201a4e', 'Into the notes as a table', '計算メモの表へ') + A.proMark('notes_table'), () => { const t = o.table(); A.toMemoTable(t.head, t.rows, t.title || ''); }),
+      b(T('t.save-as-csv.1d5307', 'Save as CSV', 'CSV で保存') + A.proMark('tables'), () => { const t = o.table(); A.saveTableCsv({ head: t.head, rows: t.rows, name: t.name || o.tool, title: t.title || '' }); }));
     return row;
   }
   const oneLine = (t) => String(t).split('\n').map((x) => x.trim()).filter(Boolean).join('; ');
@@ -127,15 +128,15 @@
   // a truth value. Elements: numbers, words, and (made by the operations) sets and pairs.
   const SET_MAX = 2000, POW_MAX = 12, PROD_MAX = 2000;
   // (an error to show: its English and Japanese texts with {0} … for the parts, translated when shown: errText)
-  const SetErr = (en, ja, ...p) => { const e = new Error(en); e.en = en; e.ja = ja; e.p = p; e.user = true; return e; };
-  const errText = (e) => (e && e.user ? TF(e.en, e.ja, ...(e.p || [])) : T('Not understood', '読めません'));
+  const SetErr = (id, en, ja, ...p) => { const e = new Error(en); e.id = id; e.en = en; e.ja = ja; e.p = p; e.user = true; return e; };
+  const errText = (e) => (e && e.user ? TF(e.id, e.en, e.ja, ...(e.p || [])) : T('t.not-understood.29262d', 'Not understood', '読めません'));
   function elemOf(t) {
     t = String(t).trim();
     const n = /^[−-]?\d+(?:\.\d+)?$/.test(t) ? Number(t.replace('−', '-')) : NaN;
     if (Number.isFinite(n)) return { k: 'n:' + n, t: String(n).replace('-', '−'), n };
     return { k: 's:' + t, t };
   }
-  const mkSet = (elems) => { const m = new Map(); for (const e of elems) if (!m.has(e.k)) m.set(e.k, e); if (m.size > SET_MAX) throw SetErr('A set has more than {0} elements', '要素が {0} 個を超える集合です', SET_MAX); return { set: m }; };
+  const mkSet = (elems) => { const m = new Map(); for (const e of elems) if (!m.has(e.k)) m.set(e.k, e); if (m.size > SET_MAX) throw SetErr('t.a-set-has-more-than-elements.7dfc11', 'A set has more than {0} elements', '要素が {0} 個を超える集合です', SET_MAX); return { set: m }; };
   const setKey = (s) => '{' + sortElems(Array.from(s.set.values())).map((e) => e.k).join(',') + '}';
   function sortElems(a) {
     return a.slice().sort((x, y) => {
@@ -146,7 +147,7 @@
     });
   }
   function setText(v) {
-    if (typeof v === 'boolean') return v ? T('true', '真（正しい）') : T('false', '偽（正しくない）');
+    if (typeof v === 'boolean') return v ? T('t.true.5ffe53', 'true', '真（正しい）') : T('t.false.7cb6ef', 'false', '偽（正しくない）');
     if (typeof v === 'number') return String(v);
     const a = v.ordered ? Array.from(v.set.values()) : sortElems(Array.from(v.set.values())); // (P( ): by the number of elements)
     return a.length ? '{' + a.map((e) => e.t).join(', ') + '}' : '∅';
@@ -169,7 +170,7 @@
       const rng = /^([−-]?\d+)\s*(?:\.\.|…|〜|~)\s*([−-]?\d+)$/.exec(it);
       if (rng) {
         const a = Number(rng[1].replace('−', '-')), b = Number(rng[2].replace('−', '-'));
-        if (Math.abs(b - a) > SET_MAX) throw SetErr('A range of more than {0} numbers', '{0} 個を超える範囲です', SET_MAX);
+        if (Math.abs(b - a) > SET_MAX) throw SetErr('t.a-range-of-more-than-numbers.d02264', 'A range of more than {0} numbers', '{0} 個を超える範囲です', SET_MAX);
         for (let x = a; a <= b ? x <= b : x >= b; x += a <= b ? 1 : -1) out.push(elemOf(String(x)));
         continue;
       }
@@ -179,15 +180,15 @@
         const end = items[i + 1] !== undefined ? elemOf(items[i + 1]).n : undefined, last = out.length ? out[out.length - 1].n : undefined;
         const two = out.length >= 2 && out[out.length - 2].n !== undefined && last !== undefined && out[out.length - 2].n !== last;
         const p = two ? [out[out.length - 2].n, last] : last !== undefined && end !== undefined && end !== last ? [last - Math.sign(end - last), last] : null;
-        if (!p || p.some((x) => x === undefined) || end === undefined || p[1] === p[0]) throw SetErr('“…” needs a number before it and one after it (1, …, 10 or 1, 3, …, 9)', '「…」の前と後に数が要ります（1, …, 10 や 1, 3, …, 9）');
+        if (!p || p.some((x) => x === undefined) || end === undefined || p[1] === p[0]) throw SetErr('t.needs-a-number-before-it-and.2592fb', '“…” needs a number before it and one after it (1, …, 10 or 1, 3, …, 9)', '「…」の前と後に数が要ります（1, …, 10 や 1, 3, …, 9）');
         const step = p[1] - p[0];
-        if (Math.abs((end - p[1]) / step) > SET_MAX) throw SetErr('A range of more than {0} numbers', '{0} 個を超える範囲です', SET_MAX);
+        if (Math.abs((end - p[1]) / step) > SET_MAX) throw SetErr('t.a-range-of-more-than-numbers.d02264', 'A range of more than {0} numbers', '{0} 個を超える範囲です', SET_MAX);
         for (let x = p[1] + step; step > 0 ? x < end : x > end; x += step) out.push(elemOf(String(Math.round(x * 1e9) / 1e9)));
         continue;
       }
       if (/^\{.*\}$/.test(it)) { const s = mkSet(parseElems(it.slice(1, -1))); out.push({ k: setKey(s), t: setText(s), sub: s }); continue; }
       if (/^\(.*\)$/.test(it)) { const ps = parseElems(it.slice(1, -1)); out.push({ k: '(' + ps.map((e) => e.k).join(',') + ')', t: '(' + ps.map((e) => e.t).join(', ') + ')' }); continue; }
-      if (!/^[\p{L}\p{N}_.−\-+'’]+$/u.test(it)) throw SetErr('Not an element: {0}', '要素として読めません：{0}', it);
+      if (!/^[\p{L}\p{N}_.−\-+'’]+$/u.test(it)) throw SetErr('t.not-an-element.3b7ff3', 'Not an element: {0}', '要素として読めません：{0}', it);
       out.push(elemOf(it));
     }
     return out;
@@ -208,7 +209,7 @@
       if (c === '{') {
         let d = 0, j = i;
         for (; j < s.length; j++) { if (s[j] === '{') d++; else if (s[j] === '}' && --d === 0) break; }
-        if (j >= s.length) throw SetErr('A “{” is not closed', '「{」が閉じていません');
+        if (j >= s.length) throw SetErr('t.a-is-not-closed.999eb8', 'A “{” is not closed', '「{」が閉じていません');
         out.push({ t: 'lit', v: s.slice(i + 1, j) }); i = j + 1; continue;
       }
       if ('()|'.indexOf(c) >= 0) { out.push({ t: c }); i++; continue; }
@@ -224,7 +225,7 @@
         if (/^(?:in)$/i.test(word)) { out.push({ t: 'rel', v: '∈' }); i += word.length; continue; }
         out.push({ t: /^[−-]?\d/.test(word) ? 'num' : 'name', v: word }); i += word.length; continue;
       }
-      throw SetErr('Not understood: {0}', '読めない文字：{0}', c);
+      throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めない文字：{0}', c);
     }
     return out;
   }
@@ -265,18 +266,18 @@
     }
     function prim() {
       const t = peek();
-      if (!t) throw SetErr('The expression ends too soon', '式が途中で終わっています');
+      if (!t) throw SetErr('t.the-expression-ends-too-soon.891ce1', 'The expression ends too soon', '式が途中で終わっています');
       if (eat('pre')) return { op: 'c', a: post() };
-      if (eat('(')) { const a = rel(); if (!eat(')')) throw SetErr('A “(” is not closed', '「(」が閉じていません'); return a; }
-      if (eat('|')) { const a = uni(); if (!eat('|')) throw SetErr('A “|” is not closed', '「|」が閉じていません'); return { op: 'card', a }; }
-      if (eat('pow')) { if (!eat('(')) throw SetErr('P needs ( )', 'P には ( ) が要ります'); const a = uni(); if (!eat(')')) throw SetErr('A “(” is not closed', '「(」が閉じていません'); return { op: 'pow', a }; }
+      if (eat('(')) { const a = rel(); if (!eat(')')) throw SetErr('t.a-is-not-closed.302918', 'A “(” is not closed', '「(」が閉じていません'); return a; }
+      if (eat('|')) { const a = uni(); if (!eat('|')) throw SetErr('t.a-is-not-closed.acdbf4', 'A “|” is not closed', '「|」が閉じていません'); return { op: 'card', a }; }
+      if (eat('pow')) { if (!eat('(')) throw SetErr('t.p-needs.c2a6a3', 'P needs ( )', 'P には ( ) が要ります'); const a = uni(); if (!eat(')')) throw SetErr('t.a-is-not-closed.302918', 'A “(” is not closed', '「(」が閉じていません'); return { op: 'pow', a }; }
       if (t.t === 'lit') { i++; return setBuilder(t.v) || { op: 'lit', v: t.v }; }
       if (t.t === 'name') { i++; return { op: 'name', v: t.v }; }
-      if (t.t === 'num') throw SetErr('A number alone is not a set: write {{0}}', '数だけでは集合になりません。{{0}} と書いてください', t.v);
-      throw SetErr('Not understood here: {0}', 'ここでは読めません：{0}', t.v || t.t);
+      if (t.t === 'num') throw SetErr('t.a-number-alone-is-not-a-set.a04ee3', 'A number alone is not a set: write {{0}}', '数だけでは集合になりません。{{0}} と書いてください', t.v);
+      throw SetErr('t.not-understood-here.1985e9', 'Not understood here: {0}', 'ここでは読めません：{0}', t.v || t.t);
     }
     const tree = rel();
-    if (i < tk.length) throw SetErr('Not understood from here: {0}', 'ここから読めません：{0}', tk[i].v || tk[i].t);
+    if (i < tk.length) throw SetErr('t.not-understood-from-here.016b20', 'Not understood from here: {0}', 'ここから読めません：{0}', tk[i].v || tk[i].t);
     return tree;
   }
   // the definitions, one a line: "A = {1, 2, 3}", "U = {1..10}"
@@ -285,7 +286,7 @@
     const lines = halfW(text).split(/\n|;/).map((l) => l.trim()).filter(Boolean);
     for (const l of lines) {
       const m = /^([\p{L}_][\p{L}\p{N}_]*)\s*[=＝]\s*\{(.*)\}\s*$/u.exec(l);
-      if (!m) throw SetErr('Write a set as A = {1, 2, 3}: {0}', '集合は A = {1, 2, 3} のように書いてください：{0}', l);
+      if (!m) throw SetErr('t.write-a-set-as-a-1-2-3.723fc2', 'Write a set as A = {1, 2, 3}: {0}', '集合は A = {1, 2, 3} のように書いてください：{0}', l);
       if (!defs.has(m[1])) order.push(m[1]);
       defs.set(m[1], mkSet(parseElems(m[2])));
     }
@@ -329,7 +330,7 @@
     let i = 0;
     const ws = () => { while (i < body.length && /\s/.test(body[i])) i++; };
     const eat = (re) => { ws(); const m = re.exec(body.slice(i)); if (m) { i += m[0].length; return m[0]; } return null; };
-    const bad = () => SetErr('Not understood in the rule: {0}', '条件の中で読めません：{0}', body.slice(i).trim() || body.trim());
+    const bad = () => SetErr('t.not-understood-in-the-rule.b89554', 'Not understood in the rule: {0}', '条件の中で読めません：{0}', body.slice(i).trim() || body.trim());
     // the set after ∈: up to a comma, ∧, ∨ or a ) at the top
     const grabSet = () => {
       ws();
@@ -359,7 +360,7 @@
     const term = () => { let a = unary(), o; while ((o = eat(/^(?:×|\*|·|\/|÷|%|mod\b)/i))) a = { op: 'ar', o: /^(?:%|mod)$/i.test(o) ? 'mod' : o === '/' || o === '÷' ? '/' : '*', a, b: unary() }; return a; };
     const unary = () => (eat(/^(?:-|−)/) ? { op: 'ar', o: '-', a: { op: 'num', v: 0 }, b: unary() } : atom());
     const atom = () => {
-      if (eat(/^\(/)) { const a = list(); if (!eat(/^\)/)) throw SetErr('A “(” is not closed', '「(」が閉じていません'); return a; }
+      if (eat(/^\(/)) { const a = list(); if (!eat(/^\)/)) throw SetErr('t.a-is-not-closed.302918', 'A “(” is not closed', '「(」が閉じていません'); return a; }
       let m = eat(/^\d+(?:\.\d+)?/);
       if (m) return { op: 'num', v: Number(m) };
       m = eat(/^[\p{L}_][\p{L}\p{N}_]*/u);
@@ -374,7 +375,7 @@
       const tops = [], flat = (c) => { if (c.op === 'and') { flat(c.a); flat(c.b); } else tops.push(c); };
       flat(cond);
       const d = tops.find((c) => c.op === 'in' && !c.neg && c.a.op === 'var');
-      if (!d) throw SetErr('Say where {0} runs: {{0} ∈ U | …}', '{0} がどこを動くかを書いてください：{{0} ∈ U | …}', v);
+      if (!d) throw SetErr('t.say-where-runs-u.1da56e', 'Say where {0} runs: {{0} ∈ U | …}', '{0} がどこを動くかを書いてください：{{0} ∈ U | …}', v);
       dom = d.set;
     }
     return { op: 'build', v, dom, cond, sets, src: s.trim() };
@@ -403,28 +404,28 @@
         default: return false;
       }
     };
-    const need = (v, what) => { if (!isSet(v)) throw SetErr('{0} needs a set', '{0} には集合が要ります', what); return v; };
+    const need = (v, what) => { if (!isSet(v)) throw SetErr('t.needs-a-set.9b79d8', '{0} needs a set', '{0} には集合が要ります', what); return v; };
     function ev(n) {
       let v;
       switch (n.op) {
-        case 'name': if (!defs.has(n.v)) throw SetErr('The set {0} is not defined above', '集合 {0} が上で決められていません', n.v); return defs.get(n.v);
+        case 'name': if (!defs.has(n.v)) throw SetErr('t.the-set-is-not-defined-above.4f21c4', 'The set {0} is not defined above', '集合 {0} が上で決められていません', n.v); return defs.get(n.v);
         case 'lit': return mkSet(parseElems(n.v));
         case 'el': return elemOf(n.v);
         case 'or': { const a = need(ev(n.a), '∪'), b = need(ev(n.b), '∪'); v = mkSet([...a.set.values(), ...b.set.values()]); break; }
         case 'and': { const a = need(ev(n.a), '∩'), b = need(ev(n.b), '∩'); v = mkSet(Array.from(a.set.values()).filter((e) => b.set.has(e.k))); break; }
         case 'diff': { const a = need(ev(n.a), '−'), b = need(ev(n.b), '−'); v = mkSet(Array.from(a.set.values()).filter((e) => !b.set.has(e.k))); break; }
         case 'xor': { const a = need(ev(n.a), 'Δ'), b = need(ev(n.b), 'Δ'); v = mkSet([...Array.from(a.set.values()).filter((e) => !b.set.has(e.k)), ...Array.from(b.set.values()).filter((e) => !a.set.has(e.k))]); break; }
-        case 'c': { const a = need(ev(n.a), T('The complement', '補集合')), u = U(); v = mkSet(Array.from(u.set.values()).filter((e) => !a.set.has(e.k))); break; }
+        case 'c': { const a = need(ev(n.a), T('t.the-complement.63ebdc', 'The complement', '補集合')), u = U(); v = mkSet(Array.from(u.set.values()).filter((e) => !a.set.has(e.k))); break; }
         case 'prod': {
           const a = need(ev(n.a), '×'), b = need(ev(n.b), '×');
-          if (a.set.size * b.set.size > PROD_MAX) throw SetErr('The product has more than {0} pairs', '直積の組が {0} 個を超えます', PROD_MAX);
+          if (a.set.size * b.set.size > PROD_MAX) throw SetErr('t.the-product-has-more-than.427194', 'The product has more than {0} pairs', '直積の組が {0} 個を超えます', PROD_MAX);
           const out = [];
           for (const x of sortElems(Array.from(a.set.values()))) for (const y of sortElems(Array.from(b.set.values()))) out.push({ k: '(' + x.k + ',' + y.k + ')', t: '(' + x.t + ', ' + y.t + ')' });
           v = mkSet(out); break;
         }
         case 'pow': {
           const a = need(ev(n.a), 'P( )'), el0 = sortElems(Array.from(a.set.values()));
-          if (el0.length > POW_MAX) throw SetErr('P( ) of a set of more than {0} elements: it has 2^{1} subsets', '{0} 個を超える要素の P( ) です（部分集合は 2^{1} 個）', POW_MAX, el0.length);
+          if (el0.length > POW_MAX) throw SetErr('t.p-of-a-set-of-more-than.99adb8', 'P( ) of a set of more than {0} elements: it has 2^{1} subsets', '{0} 個を超える要素の P( ) です（部分集合は 2^{1} 個）', POW_MAX, el0.length);
           const out = [];
           for (let m = 0; m < 1 << el0.length; m++) { const s = mkSet(el0.filter((e, k) => m >> k & 1)); out.push({ k: setKey(s), t: setText(s), sub: s, size: s.set.size }); }
           out.sort((x, y) => x.size - y.size);
@@ -440,10 +441,10 @@
           v = n.r === '⊆' ? sub(a, b) : n.r === '⊂' ? sub(a, b) && a.set.size < b.set.size : n.r === '⊇' ? sub(b, a) : n.r === '⊃' ? sub(b, a) && b.set.size < a.set.size
             : n.r === '=' ? sub(a, b) && sub(b, a) : !(sub(a, b) && sub(b, a));
           // ((28) ⊂ is a proper subset here: said when the sets are equal, where ⊆ would be true)
-          if (notes && (n.r === '⊂' || n.r === '⊃') && sub(a, b) && sub(b, a)) notes.push(n.r === '⊂' ? T('Read ⊂ as a proper subset (⊊). If ⊆ is meant, it is true.', '⊂ を真部分集合（⊊）として読みました。⊆ の意味なら真です。') : T('Read ⊃ as a proper superset (⊋). If ⊇ is meant, it is true.', '⊃ を真の上位集合（⊋）として読みました。⊇ の意味なら真です。'));
+          if (notes && (n.r === '⊂' || n.r === '⊃') && sub(a, b) && sub(b, a)) notes.push(n.r === '⊂' ? T('t.read-as-a-proper-subset-if.512a1a', 'Read ⊂ as a proper subset (⊊). If ⊆ is meant, it is true.', '⊂ を真部分集合（⊊）として読みました。⊆ の意味なら真です。') : T('t.read-as-a-proper-superset-if.7e08f6', 'Read ⊃ as a proper superset (⊋). If ⊇ is meant, it is true.', '⊃ を真の上位集合（⊋）として読みました。⊇ の意味なら真です。'));
           break;
         }
-        default: throw SetErr('?', '?');
+        default: throw SetErr('t.x.5bab61', '?', '?');
       }
       if (steps && n.op !== 'name' && n.op !== 'lit' && n.op !== 'el') steps.push([setShow(n), v]);
       return v;
@@ -554,7 +555,7 @@
     const maskOf = (k) => vn.reduce((m, nm, i) => m | (D.defs.get(nm).set.has(k) ? 1 << i : 0), 0);
     const byK = new Map(all.map((e) => [e.k, e]));
     const inRes = (k) => isSet(v) && v.set.has(k);
-    const jn = (xs) => xs.join(T(', ', '、'));
+    const jn = (xs) => xs.join(T('t.x.d3bc9a', ', ', '、'));
     const where = (mask) => { const ins = vn.filter((x, i) => mask >> i & 1), outs = vn.filter((x, i) => !(mask >> i & 1)); return { ins, outs }; };
     const pw = tree && setPointwise(tree, vn);
     const lightChips = (ks) => { for (const [k, c] of chips) c.classList.toggle('sel', ks.has(k)); };
@@ -566,16 +567,16 @@
         if (!e) return;
         const mask = maskOf(w.k), { ins, outs } = where(mask);
         pic.light({ mask, k: w.k }); lightChips(new Set([w.k]));
-        info.textContent = (ins.length ? TF('{0}: in {1}', '{0}：{1} に入る', e.t, jn(ins)) + (outs.length ? T('; ', '。') + TF('not in {0}', '{0} には入らない', jn(outs)) : '') : TF('{0}: in none of {1}', '{0}：{1} のどれにも入らない', e.t, jn(vn))) +
-          ' · ' + (inRes(w.k) ? T('in the answer', '答えに入る') : T('not in the answer', '答えには入らない'));
+        info.textContent = (ins.length ? TF('t.in.3a4e51', '{0}: in {1}', '{0}：{1} に入る', e.t, jn(ins)) + (outs.length ? T('t.x.d2d586', '; ', '。') + TF('t.not-in.ea4a5c', 'not in {0}', '{0} には入らない', jn(outs)) : '') : TF('t.in-none-of.0dd6d7', '{0}: in none of {1}', '{0}：{1} のどれにも入らない', e.t, jn(vn))) +
+          ' · ' + (inRes(w.k) ? T('t.in-the-answer.842820', 'in the answer', '答えに入る') : T('t.not-in-the-answer.3842ee', 'not in the answer', '答えには入らない'));
         return;
       }
       if (w.mask !== undefined) {
         const list = all.filter((e) => maskOf(e.k) === w.mask), { ins, outs } = where(w.mask);
         pic.light({ mask: w.mask, region: true, ks: list.map((e) => e.k) }); lightChips(new Set(list.map((e) => e.k).filter(inRes)));
-        const place = !ins.length ? TF('Outside {0}', '{0} の外', jn(outs)) : !outs.length ? TF('Inside {0}', '{0} のすべての中', jn(ins)) : TF('In {0}, not in {1}', '{0} の中で {1} の外', jn(ins), jn(outs));
-        const els = list.length ? list.slice(0, 20).map((e) => e.t).join(', ') + (list.length > 20 ? ', …' : '') : T('no elements', '要素なし');
-        info.textContent = place + ': ' + els + (pw ? ' · ' + (setRegion(tree, vn, w.mask) ? T('part of the answer', '答えの部分') : T('not part of the answer', '答えの外')) : '');
+        const place = !ins.length ? TF('t.outside.dc32fc', 'Outside {0}', '{0} の外', jn(outs)) : !outs.length ? TF('t.inside.abe8a0', 'Inside {0}', '{0} のすべての中', jn(ins)) : TF('t.in-not-in.637823', 'In {0}, not in {1}', '{0} の中で {1} の外', jn(ins), jn(outs));
+        const els = list.length ? list.slice(0, 20).map((e) => e.t).join(', ') + (list.length > 20 ? ', …' : '') : T('t.no-elements.91bfd8', 'no elements', '要素なし');
+        info.textContent = place + ': ' + els + (pw ? ' · ' + (setRegion(tree, vn, w.mask) ? T('t.part-of-the-answer.062072', 'part of the answer', '答えの部分') : T('t.not-part-of-the-answer.141bd2', 'not part of the answer', '答えの外')) : '');
         return;
       }
       if (w.name !== undefined) {
@@ -593,7 +594,7 @@
   }
   function venn(names, defs, tree, result) {
     const g = vennGeo(names.length), { W, H, C, R } = g;
-    const s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'it-venn', role: 'img', 'aria-label': T('Venn diagram', 'ベン図') });
+    const s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'it-venn', role: 'img', 'aria-label': T('t.venn-diagram.298299', 'Venn diagram', 'ベン図') });
     const defsEl = svg('defs');
     s.append(defsEl);
     const uni = setUniverse(defs, tree);
@@ -695,7 +696,7 @@
     };
     let javaText;
     try { const last = java(tree); javaText = jl.concat([(/\.(size|contains|equals|containsAll)\(|^\(/.test(last) ? 'var answer = ' : 'Set<Object> answer = ') + last + ';']).join('\n'); }
-    catch (e) { javaText = '// ' + T('× and P( ) are not written in Java here', '× と P( ) は Java では書き出しません'); }
+    catch (e) { javaText = '// ' + T('t.and-p-are-not-written-in.ca7065', '× and P( ) are not written in Java here', '× と P( ) は Java では書き出しません'); }
     // C and Verilog: each element of U a bit
     const uni = setUniverse(defs, tree0).u, ue = sortElems(Array.from(uni.set.values())), bit = new Map(ue.map((e, i) => [e.k, i]));
     const mask = (s) => { let m = 0n; for (const k of s.set.keys()) if (bit.has(k)) m |= 1n << BigInt(bit.get(k)); return m; };
@@ -724,16 +725,16 @@
     };
     const legend = ue.slice(0, 64).map((e, i) => 'bit ' + i + ' = ' + e.t).join(', ') + (ue.length > 64 ? ', …' : '');
     const cDefs = names.map((n) => 'uint64_t ' + n + ' = ' + hex(mask(defs.get(n) || mkSet([]))) + 'ULL;').concat(names.indexOf('U') < 0 ? ['uint64_t U = ' + hex(mask(uni)) + 'ULL;'] : []);
-    const cText = !bitsOK ? '// ' + T('× and P( ) are not written as bits', '× と P( ) はビットでは書き出しません') : nb > 64 ? '// ' + T('U has more than 64 elements: not as one uint64_t', 'U の要素が 64 個を超えるので、uint64_t 1 つでは書けません')
+    const cText = !bitsOK ? '// ' + T('t.and-p-are-not-written-as.b21320', '× and P( ) are not written as bits', '× と P( ) はビットでは書き出しません') : nb > 64 ? '// ' + T('t.u-has-more-than-64-elements.d537f2', 'U has more than 64 elements: not as one uint64_t', 'U の要素が 64 個を超えるので、uint64_t 1 つでは書けません')
       : '// ' + legend + '\n' + cDefs.join('\n') + '\n' + (tree.op === 'rel' || tree.op === 'card' ? 'int' : 'uint64_t') + ' answer = ' + cx(tree) + ';';
     const vBody = bitsOK ? vx(tree) : null;
-    const vText = !vBody || tree.op === 'rel' ? '// ' + T('Only ∪ ∩ − Δ ᶜ and | | are written as an assign', 'assign で書くのは ∪ ∩ − Δ ᶜ と | | だけです')
+    const vText = !vBody || tree.op === 'rel' ? '// ' + T('t.only-and-are-written-as-an.d7a043', 'Only ∪ ∩ − Δ ᶜ and | | are written as an assign', 'assign で書くのは ∪ ∩ − Δ ᶜ と | | だけです')
       : '// ' + legend + '\nwire [' + (nb - 1) + ':0] ' + names.concat(names.indexOf('U') < 0 ? ['U'] : []).join(', ') + ';\n' + (tree.op === 'card' ? 'wire [31:0] Y;  // $countones: SystemVerilog\n' : 'wire [' + (nb - 1) + ':0] Y;\n') + 'assign Y = ' + vBody + ';';
     const pyDefs = order.map((n) => n + ' = ' + (defs.get(n).set.size ? '{' + sortElems(Array.from(defs.get(n).set.values())).map(pyEl).join(', ') + '}' : 'set()')).concat(order.indexOf('U') < 0 && /'c'/.test(JSON.stringify(tree)) ? ['U = ' + '{' + ue.map(pyEl).join(', ') + '}'] : []);
     const jsDefs = order.map((n) => 'const ' + n + ' = new Set([' + sortElems(Array.from(defs.get(n).set.values())).map(pyEl).join(', ') + ']);').concat(order.indexOf('U') < 0 && /'c'/.test(JSON.stringify(tree)) ? ['const U = new Set([' + ue.map(pyEl).join(', ') + ']);'] : []);
     return [
       ['py', 'Python', (/(prod|pow)/.test(JSON.stringify(tree)) ? 'import itertools\n' : '') + pyDefs.join('\n') + '\nanswer = ' + py(tree)],
-      ['js', 'JavaScript', '// ' + T('Set methods of ES2025 (union, intersection …)', 'ES2025 の Set のメソッド（union・intersection など）') + '\n' + jsDefs.join('\n') + '\nconst answer = ' + js(tree) + ';'],
+      ['js', 'JavaScript', '// ' + T('t.set-methods-of-es2025-union.202557', 'Set methods of ES2025 (union, intersection …)', 'ES2025 の Set のメソッド（union・intersection など）') + '\n' + jsDefs.join('\n') + '\nconst answer = ' + js(tree) + ';'],
       ['java', 'Java', javaText],
       ['c', 'C', cText],
       ['v', 'Verilog', vText]
@@ -741,16 +742,16 @@
   }
   window.QIT._.sets = { setParse, setEval, setDefs, setText, setShow, setRegion, setPointwise, setNames, setCode, mkSet, parseElems };
   tools.sets = function (arg) {
-    const p = toolPanel('sets', T('Sets and Venn diagrams', '集合とベン図'), (p) => {
+    const p = toolPanel('sets', T('t.sets-and-venn-diagrams.40815d', 'Sets and Venn diagrams', '集合とベン図'), (p) => {
       const sv = kept('sets') || {};
-      const [rDefs, inDefs] = field(T('Sets (one a line)', '集合（1 行に 1 つ）'), sv.defs !== undefined ? sv.defs : 'U = {1..10}\nA = {1, 2, 3, 4, 5}\nB = {2, 4, 6, 8}\nC = {3, 6, 9}', { multi: true, rows: 4 });
-      const [rEx, inEx] = field(T('Expression', '式'), sv.ex !== undefined ? sv.ex : '(A ∪ B) ∩ C', { ph: 'A ∪ B' });
-      const signs = signRow(inEx, [['∪', T('union', '和集合')], ['∩', T('intersection', '積集合（共通部分）')], ['−', T('difference', '差集合')], ['Δ', T('symmetric difference', '対称差')],
-        [exam() ? '¯' : 'ᶜ', T('complement', '補集合')], ['∈', T('is an element of', '要素である')], ['∉', T('is not an element of', '要素でない')], ['⊆', T('subset', '部分集合')], ['⊂', T('proper subset', '真部分集合')],
-        ['×', T('product (pairs)', '直積')], ['P(', T('power set', 'べき集合')], ['|', T('number of elements |A|', '要素の数 |A|')], ['( )', T('parentheses', 'かっこ')], ['{', '{'], ['}', '}']]);
+      const [rDefs, inDefs] = field(T('t.sets-one-a-line.56ba43', 'Sets (one a line)', '集合（1 行に 1 つ）'), sv.defs !== undefined ? sv.defs : 'U = {1..10}\nA = {1, 2, 3, 4, 5}\nB = {2, 4, 6, 8}\nC = {3, 6, 9}', { multi: true, rows: 4 });
+      const [rEx, inEx] = field(T('t.expression.97b695', 'Expression', '式'), sv.ex !== undefined ? sv.ex : '(A ∪ B) ∩ C', { ph: 'A ∪ B' });
+      const signs = signRow(inEx, [['∪', T('t.union.67ad5a', 'union', '和集合')], ['∩', T('t.intersection.4b6914', 'intersection', '積集合（共通部分）')], ['−', T('t.difference.48d53c', 'difference', '差集合')], ['Δ', T('t.symmetric-difference.fda22a', 'symmetric difference', '対称差')],
+        [exam() ? '¯' : 'ᶜ', T('t.complement.6d5c9d', 'complement', '補集合')], ['∈', T('t.is-an-element-of.3e64de', 'is an element of', '要素である')], ['∉', T('t.is-not-an-element-of.434e0d', 'is not an element of', '要素でない')], ['⊆', T('t.subset.32ee4f', 'subset', '部分集合')], ['⊂', T('t.proper-subset.48230f', 'proper subset', '真部分集合')],
+        ['×', T('t.product-pairs.d256bf', 'product (pairs)', '直積')], ['P(', T('t.power-set.b6dece', 'power set', 'べき集合')], ['|', T('t.number-of-elements-a.8ec933', 'number of elements |A|', '要素の数 |A|')], ['( )', T('t.parentheses.3d4beb', 'parentheses', 'かっこ')], ['{', '{'], ['}', '}']]);
       const msg = msgEl();
       const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
-      const hint = el('div', { class: 'form-hint', text: T('The complement is taken in U (when there is no U, in the union of the sets above and in the expression). ᶜ (or a line over: Ā), then × and ∩, then ∪, − and Δ, from the left; ( ) changes the order. ⊂ is a proper subset (⊊), ⊆ a subset. A range: {1..10}; “…”: {1, …, 10}, {2, 4, …, 20}. By a rule: {x ∈ A | x mod 2 = 0}, {x | x ∈ U, x > 3} (= ≠ < ≤ > ≥, + − × / mod, ∧ ∨ ¬, ∈ ∉). Full-width letters and digits are the same as half-width.',
+      const hint = el('div', { class: 'form-hint', text: T('t.the-complement-is-taken-in-u.5ed207', 'The complement is taken in U (when there is no U, in the union of the sets above and in the expression). ᶜ (or a line over: Ā), then × and ∩, then ∪, − and Δ, from the left; ( ) changes the order. ⊂ is a proper subset (⊊), ⊆ a subset. A range: {1..10}; “…”: {1, …, 10}, {2, 4, …, 20}. By a rule: {x ∈ A | x mod 2 = 0}, {x | x ∈ U, x > 3} (= ≠ < ≤ > ≥, + − × / mod, ∧ ∨ ¬, ∈ ∉). Full-width letters and digits are the same as half-width.',
         '補集合は U の中で考えます（U がないときは上の集合と式の中の集合すべての和集合）。計算の順は ᶜ（上の線 Ā でも）、次に × と ∩、次に ∪・−・Δ（左から）。( ) で順を変えられます。⊂ は真部分集合（⊊）、⊆ は部分集合。範囲：{1..10}、「…」：{1, …, 10}、{2, 4, …, 20}。条件で：{x ∈ A | x mod 2 = 0}、{x | x ∈ U, x > 3}（= ≠ < ≤ > ≥、+ − × / mod、∧ ∨ ¬、∈ ∉）。全角の英数字は半角と同じです。') });
       const run = A.debounce(() => {
         keep('sets', { defs: inDefs.value, ex: inEx.value });
@@ -774,21 +775,21 @@
         } else ansV.textContent = setText(v);
         const exDom = setDom(tree);
         out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-ex' }, exDom), el('span', { class: 'it-ans-eq', text: ' = ' }), ansV)),
-          answerBar({ tool: 'sets', input: () => inEx.value.trim() + '  (' + oneLine(inDefs.value) + ')', text: () => inEx.value.trim() + ' = ' + setText(v), answer: () => setText(v), state: () => ({ defs: inDefs.value, ex: inEx.value }), title: T('Sets', '集合') }));
-        if (isSet(v)) out.append(el('div', { class: 'it-note', text: TF('{0} elements', '要素の数：{0}', v.set.size) }));
+          answerBar({ tool: 'sets', input: () => inEx.value.trim() + '  (' + oneLine(inDefs.value) + ')', text: () => inEx.value.trim() + ' = ' + setText(v), answer: () => setText(v), state: () => ({ defs: inDefs.value, ex: inEx.value }), title: T('t.sets.2ab262', 'Sets', '集合') }));
+        if (isSet(v)) out.append(el('div', { class: 'it-note', text: TF('t.elements.d2aef1', '{0} elements', '要素の数：{0}', v.set.size) }));
         const uv = setUniverse(D.defs, tree);
-        if (uv.made && JSON.stringify(tree).indexOf('"c"') >= 0) out.append(el('div', { class: 'it-note', text: uv.lits ? T('There is no U: the complement is taken in the union of the sets above and those written in the expression', 'U がないので、補集合は上の集合と式に書いた集合すべての和集合の中で考えました') : T('There is no U: the complement is taken in the union of the sets above', 'U がないので、補集合は上の集合すべての和集合の中で考えました') }));
+        if (uv.made && JSON.stringify(tree).indexOf('"c"') >= 0) out.append(el('div', { class: 'it-note', text: uv.lits ? T('t.there-is-no-u-the-complement.b59d60', 'There is no U: the complement is taken in the union of the sets above and those written in the expression', 'U がないので、補集合は上の集合と式に書いた集合すべての和集合の中で考えました') : T('t.there-is-no-u-the-complement.cc151c', 'There is no U: the complement is taken in the union of the sets above', 'U がないので、補集合は上の集合すべての和集合の中で考えました') }));
         for (const nt of notes) out.append(el('div', { class: 'it-note it-read', role: 'note', text: nt }));
         const names = setNames(tree).filter((n) => n !== 'U');
         const other = names.length === 1 ? D.order.find((n) => n !== names[0] && n !== 'U') : null;
         const vn = names.length >= 2 && names.length <= 3 ? names : other ? [names[0], other] : null;
         if (vn) {
           const pic = venn(vn, D.defs, tree, v), info = el('div', { class: 'it-note it-v-info', 'aria-live': 'polite' });
-          out.append(block(T('Venn diagram', 'ベン図'), pic, info, el('div', { class: 'it-note', text: (setPointwise(tree, vn) ? T('Filled: the answer. The elements of the answer are in bold.', '塗った部分が答え。答えの要素は太字です。') : T('The elements of the answer are in bold.', '答えの要素は太字です。')) + ' ' + T('Tap an element, a region or a part of the answer: they light together.', '要素・領域・答えの部分をタップすると、対応するところが一緒に光ります。') })));
+          out.append(block(T('t.venn-diagram.298299', 'Venn diagram', 'ベン図'), pic, info, el('div', { class: 'it-note', text: (setPointwise(tree, vn) ? T('t.filled-the-answer-the.810b6d', 'Filled: the answer. The elements of the answer are in bold.', '塗った部分が答え。答えの要素は太字です。') : T('t.the-elements-of-the-answer.577bc7', 'The elements of the answer are in bold.', '答えの要素は太字です。')) + ' ' + T('t.tap-an-element-a-region-or-a.af220e', 'Tap an element, a region or a part of the answer: they light together.', '要素・領域・答えの部分をタップすると、対応するところが一緒に光ります。') })));
           setLink(pic, info, vn, D, tree, v, chips, exDom);
         }
-        if (steps.length > 1) out.append(fold(T('Step by step', '途中の計算'), false, table([T('Part', '部分'), T('Value', '値')], steps.map(([t, x]) => [t, setText(x)]))));
-        out.append(fold(T('As code (Python, JavaScript, Java, C, Verilog)', 'コードで書く（Python・JavaScript・Java・C・Verilog）'), false, codeBlock(setCode(tree, D.defs, D.order))));
+        if (steps.length > 1) out.append(fold(T('t.step-by-step.c16dfd', 'Step by step', '途中の計算'), false, table([T('t.part.88be9d', 'Part', '部分'), T('t.value.8dce17', 'Value', '値')], steps.map(([t, x]) => [t, setText(x)]))));
+        out.append(fold(T('t.as-code-python-javascript.cbeb78', 'As code (Python, JavaScript, Java, C, Verilog)', 'コードで書く（Python・JavaScript・Java・C・Verilog）'), false, codeBlock(setCode(tree, D.defs, D.order))));
       }, 200);
       inDefs.addEventListener('input', run); inEx.addEventListener('input', run);
       p.body.append(el('div', { class: 'it-tool' }, exampleRow([
@@ -838,7 +839,7 @@
       }
       const d = /^[01]+/.exec(s.slice(i));
       if (d) { out.push(d[0].length === 1 ? { t: 'k', v: Number(d[0]) } : { t: 'bits', v: d[0] }); i += d[0].length; continue; }
-      throw SetErr('Not understood: {0}', '読めない文字：{0}', c);
+      throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めない文字：{0}', c);
     }
     // letters side by side (AB): when every name is one letter, a name of more letters is split, and side by side is ∧
     const one = out.filter((x) => x.t === 'v').every((x) => Array.from(x.v).length === 1 || /^[A-Za-z]+$/.test(x.v) && x.v === x.v.toUpperCase());
@@ -857,7 +858,7 @@
   }
   function logParse(src) {
     const tk = logTokens(src);
-    if (!tk.length) throw SetErr('Type an expression', '式を入れてください');
+    if (!tk.length) throw SetErr('t.type-an-expression.d0f194', 'Type an expression', '式を入れてください');
     let i = 0;
     const peek = () => tk[i];
     // ((2.0.0, the review of 12-07 16:02, 21) a chain that books read in different ways is read as before and said: a ↑ b ↑ c and a ↓ b ↓ c
@@ -882,16 +883,16 @@
     const bar = (a) => { while (peek() && peek().t === 'bar') { i++; a = { op: 'not', a }; } return a; };
     const prim = () => {
       const t = peek();
-      if (!t) throw SetErr('The expression ends too soon', '式が途中で終わっています');
-      if (t.t === '(') { i++; const a = iff(); if (!peek() || peek().t !== ')') throw SetErr('A “(” is not closed', '「(」が閉じていません'); i++; if (a && typeof a === 'object') Object.defineProperty(a, 'paren', { value: true, enumerable: false }); return a; }
+      if (!t) throw SetErr('t.the-expression-ends-too-soon.891ce1', 'The expression ends too soon', '式が途中で終わっています');
+      if (t.t === '(') { i++; const a = iff(); if (!peek() || peek().t !== ')') throw SetErr('t.a-is-not-closed.302918', 'A “(” is not closed', '「(」が閉じていません'); i++; if (a && typeof a === 'object') Object.defineProperty(a, 'paren', { value: true, enumerable: false }); return a; }
       if (t.t === 'v') { i++; return { op: 'v', v: t.v }; }
       if (t.t === 'k') { i++; return { op: 'k', v: t.v }; }
       if (t.t === 'bits') { i++; return { op: 'bits', v: t.v }; }
-      throw SetErr('Not understood here: {0}', 'ここでは読めません：{0}', t.v || t.t);
+      throw SetErr('t.not-understood-here.1985e9', 'Not understood here: {0}', 'ここでは読めません：{0}', t.v || t.t);
     };
     const and = bin(['and', 'nand'], unary), xor = bin(['xor'], and), or = bin(['or', 'nor'], xor), imp = bin(['imp', 'cimp', 'nimp', 'ncimp'], or, true), iff = bin(['iff'], imp);
     let tree = iff();
-    if (i < tk.length) throw SetErr('Not understood from here: {0}', 'ここから読めません：{0}', tk[i].v || tk[i].t);
+    if (i < tk.length) throw SetErr('t.not-understood-from-here.016b20', 'Not understood from here: {0}', 'ここから読めません：{0}', tk[i].v || tk[i].t);
     // ((26) ← ↛ ↚ written with → and ¬, and said)
     const sugar = [], done = new Map();
     const de = (n) => {
@@ -915,7 +916,7 @@
   }
   // the line that says how a chain was read (under the answer)
   const readsNote = (tree) => {
-    const ls = tree ? (tree.sugar || []).slice(0, 3).map((s) => TF('Read {0} as {1}.', '{0} を {1} と読みました。', s.src, logShow(s.r))).concat((tree.reads || []).slice(0, 3).map((r) => TF('Read as {0}: brackets make it sure.', '{0} と読みました。かっこを付けると確実です。', logShow(r)))) : [];
+    const ls = tree ? (tree.sugar || []).slice(0, 3).map((s) => TF('t.read-as.ff6300', 'Read {0} as {1}.', '{0} を {1} と読みました。', s.src, logShow(s.r))).concat((tree.reads || []).slice(0, 3).map((r) => TF('t.read-as-brackets-make-it.893255', 'Read as {0}: brackets make it sure.', '{0} と読みました。かっこを付けると確実です。', logShow(r)))) : [];
     return ls.length ? el('div', { class: 'it-note it-read', role: 'note', text: ls.join(' ') }) : null;
   };
   function logVars(n, out) { out = out || []; if (!n) return out; if (n.op === 'v' && out.indexOf(n.v) < 0) out.push(n.v); logVars(n.a, out); logVars(n.b, out); return out; }
@@ -932,13 +933,13 @@
       case 'nor': return 1 - (logEval(n.a, env) | logEval(n.b, env));
       case 'imp': return (1 - logEval(n.a, env)) | logEval(n.b, env);
       case 'iff': return logEval(n.a, env) === logEval(n.b, env) ? 1 : 0;
-      default: throw SetErr('?', '?');
+      default: throw SetErr('t.x.5bab61', '?', '?');
     }
   }
   // the truth table: rows from all 0 to all 1 (the first name the highest bit); the minterms (rows of 1)
   function logTable(tree, vars) {
     vars = vars || sortVars(logVars(tree));
-    if (vars.length > LOG_MAXV) throw SetErr('Up to {0} variables (this has {1})', '変数は {0} 個までです（この式は {1} 個）', LOG_MAXV, vars.length);
+    if (vars.length > LOG_MAXV) throw SetErr('t.up-to-variables-this-has.29b950', 'Up to {0} variables (this has {1})', '変数は {0} 個までです（この式は {1} 個）', LOG_MAXV, vars.length);
     const rows = [], ones = [];
     for (let m = 0; m < 1 << vars.length; m++) {
       const env = {};
@@ -1048,9 +1049,9 @@
     const go = (n) => { if (n.op === 'bits') bits.push(n.v); else if (n.op === 'v') named = true; if (n.a) go(n.a); if (n.b) go(n.b); };
     go(tree);
     if (!bits.length) return null;
-    if (named) throw SetErr('Bit strings and names cannot be mixed', 'ビット列と変数は混ぜられません');
+    if (named) throw SetErr('t.bit-strings-and-names-cannot.677afd', 'Bit strings and names cannot be mixed', 'ビット列と変数は混ぜられません');
     const w = Math.max(...bits.map((b) => b.length));
-    if (w > 64) throw SetErr('Bit strings of up to 64 bits', 'ビット列は 64 ビットまでです');
+    if (w > 64) throw SetErr('t.bit-strings-of-up-to-64-bits.946ed6', 'Bit strings of up to 64 bits', 'ビット列は 64 ビットまでです');
     const at = (n, k) => {
       switch (n.op) {
         case 'bits': { const b = n.v.padStart(w, '0'); return Number(b[k]); }
@@ -1064,14 +1065,14 @@
   }
   window.QIT._.logic = { logParse, logEval, logTable, logVars, logShow, logCode, logBits, sortVars };
   tools.logic = function (arg) {
-    const p = toolPanel('logic', T('Logic and truth tables', '論理と真理値表'), (p) => {
+    const p = toolPanel('logic', T('t.logic-and-truth-tables.b0e102', 'Logic and truth tables', '論理と真理値表'), (p) => {
       const sv = kept('logic') || {};
-      const [rEx, inEx] = field(T('Expression', '式'), sv.ex !== undefined ? sv.ex : '(p → q) ∧ (q → r) → (p → r)', { ph: 'p ∧ ¬q' });
-      const signs = signRow(inEx, [['¬', 'NOT'], ['∧', 'AND'], ['∨', 'OR'], ['⊕', 'XOR'], ['↑', 'NAND'], ['↓', 'NOR'], ['→', T('implies', 'ならば')], ['↔', T('if and only if', '同値')], ['( )', T('parentheses', 'かっこ')], ['p', 'p'], ['q', 'q'], ['r', 'r']]);
-      const [rArg, inArg] = field(T('Argument (premises ⊢ conclusion)', '推論（前提 ⊢ 結論）'), sv.arg !== undefined ? sv.arg : '', { ph: 'p → q, ¬q ⊢ ¬p' });
+      const [rEx, inEx] = field(T('t.expression.97b695', 'Expression', '式'), sv.ex !== undefined ? sv.ex : '(p → q) ∧ (q → r) → (p → r)', { ph: 'p ∧ ¬q' });
+      const signs = signRow(inEx, [['¬', 'NOT'], ['∧', 'AND'], ['∨', 'OR'], ['⊕', 'XOR'], ['↑', 'NAND'], ['↓', 'NOR'], ['→', T('t.implies.470cec', 'implies', 'ならば')], ['↔', T('t.if-and-only-if.988c76', 'if and only if', '同値')], ['( )', T('t.parentheses.3d4beb', 'parentheses', 'かっこ')], ['p', 'p'], ['q', 'q'], ['r', 'r']]);
+      const [rArg, inArg] = field(T('t.argument-premises-conclusion.90bb35', 'Argument (premises ⊢ conclusion)', '推論（前提 ⊢ 結論）'), sv.arg !== undefined ? sv.arg : '', { ph: 'p → q, ¬q ⊢ ¬p' });
       const msg = msgEl();
       const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
-      const hint = el('div', { class: 'form-hint', text: T('Signs: ¬ ~ NOT, ∧ ・ & AND (AB when the names are single letters), ∨ ＋ | OR, ⊕ ⊻ ≢ XOR, ↑ ⊼ NAND, ↓ ⊽ NOR, → ->, ← (p ← q is q → p), ↛ ↚, ↔ <->, ⊤ ⊥ (1 and 0). Order: ¬, ∧ ↑, ⊕, ∨ ↓, → ←, ↔. Up to 8 variables. Bit strings (1011 ∧ 0110) are worked out bit by bit.',
+      const hint = el('div', { class: 'form-hint', text: T('t.signs-not-and-ab-when-the.0e1ac2', 'Signs: ¬ ~ NOT, ∧ ・ & AND (AB when the names are single letters), ∨ ＋ | OR, ⊕ ⊻ ≢ XOR, ↑ ⊼ NAND, ↓ ⊽ NOR, → ->, ← (p ← q is q → p), ↛ ↚, ↔ <->, ⊤ ⊥ (1 and 0). Order: ¬, ∧ ↑, ⊕, ∨ ↓, → ←, ↔. Up to 8 variables. Bit strings (1011 ∧ 0110) are worked out bit by bit.',
         '記号：¬ ~ NOT、∧ ・ & AND（変数が 1 文字なら AB でも）、∨ ＋ | OR、⊕ ⊻ ≢ XOR、↑ ⊼ NAND、↓ ⊽ NOR、→ ->、←（p ← q は q → p）、↛ ↚、↔ <->、⊤ ⊥（1 と 0）。計算の順は ¬、∧ ↑、⊕、∨ ↓、→ ←、↔。変数は 8 個まで。ビット列（1011 ∧ 0110）はビットごとに計算します。') });
       const v01 = (x) => String(x);
       const run = A.debounce(() => {
@@ -1082,8 +1083,8 @@
         let tree, tb, bits;
         try { tree = logParse(inEx.value); bits = logBits(tree); if (!bits) tb = logTable(tree); } catch (e) { msg.textContent = errText(e); return; }
         if (bits) {
-          out.append(block(T('Bit by bit', 'ビットごと'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-ex' }, logDom(tree)), el('span', { text: ' = ' }), el('span', { class: 'it-ans-v', text: bits.out })),
-            A.tapButton({ class: 'btn', type: 'button', text: T('Open in the Bits page', 'ビットのページで開く') }, () => {
+          out.append(block(T('t.bit-by-bit.679f0e', 'Bit by bit', 'ビットごと'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-ex' }, logDom(tree)), el('span', { text: ' = ' }), el('span', { class: 'it-ans-v', text: bits.out })),
+            A.tapButton({ class: 'btn', type: 'button', text: T('t.open-in-the-bits-page.0a61f1', 'Open in the Bits page', 'ビットのページで開く') }, () => {
               const map = { and: ' & ', or: ' | ', xor: ' xor ', nand: ' & ', nor: ' | ' };
               const e = (n) => (n.op === 'bits' ? '0b' + n.v : n.op === 'k' ? String(n.v) : n.op === 'not' ? '~(' + e(n.a) + ')' : n.op === 'nand' || n.op === 'nor' ? '~(' + e(n.a) + map[n.op] + e(n.b) + ')' : '(' + e(n.a) + (map[n.op] || ' & ') + e(n.b) + ')');
               A.closePanel(); A.openProgKeys(); A.setExpr(e(tree)); A.focusExpr();
@@ -1095,46 +1096,46 @@
         const rn = readsNote(tree);
         if (rn) out.append(rn);
         out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-ex' }, logDom(tree))),
-          el('div', { class: 'it-note it-kind', text: all ? T('Always true: a tautology (true in every row)', '恒真式（トートロジー）：どの行でも真') : none ? T('Always false: a contradiction (false in every row)', '恒偽式（矛盾）：どの行でも偽')
-            : TF('True in {0} of {1} rows', '{1} 行のうち {0} 行で真', tb.ones.length, tb.rows.length) })));
+          el('div', { class: 'it-note it-kind', text: all ? T('t.always-true-a-tautology-true.46d9c8', 'Always true: a tautology (true in every row)', '恒真式（トートロジー）：どの行でも真') : none ? T('t.always-false-a-contradiction.1a856e', 'Always false: a contradiction (false in every row)', '恒偽式（矛盾）：どの行でも偽')
+            : TF('t.true-in-of-rows.7b585c', 'True in {0} of {1} rows', '{1} 行のうち {0} 行で真', tb.ones.length, tb.rows.length) })));
         const head = tb.vars.map((v) => ({ text: v, class: 'num' })).concat(parts.map((n) => ({ text: logShow(n), class: 'num' })), [{ text: logShow(tree), class: 'num it-final' }]);
         const rows = tb.rows.map((r) => ({ cls: r.y ? 'on' : '', cells: tb.vars.map((v) => ({ text: v01(r.env[v]), class: 'num' })).concat(parts.map((n) => ({ text: v01(logEval(n, r.env)), class: 'num' })), [{ text: v01(r.y), class: 'num it-final' }]) }));
-        const kindT = all ? T('Always true: a tautology (true in every row)', '恒真式（トートロジー）：どの行でも真') : none ? T('Always false: a contradiction (false in every row)', '恒偽式（矛盾）：どの行でも偽') : TF('True in {0} of {1} rows', '{1} 行のうち {0} 行で真', tb.ones.length, tb.rows.length);
+        const kindT = all ? T('t.always-true-a-tautology-true.46d9c8', 'Always true: a tautology (true in every row)', '恒真式（トートロジー）：どの行でも真') : none ? T('t.always-false-a-contradiction.1a856e', 'Always false: a contradiction (false in every row)', '恒偽式（矛盾）：どの行でも偽') : TF('t.true-in-of-rows.7b585c', 'True in {0} of {1} rows', '{1} 行のうち {0} 行で真', tb.ones.length, tb.rows.length);
         const tw = table(head, rows, { cls: 'it-truth' });
-        out.append(block(T('Truth table', '真理値表'), tw, el('div', { class: 'it-note', text: T('1: true, 0: false. The rows where it is true are marked.', '1：真、0：偽。真になる行に色を付けています。') }),
-          answerBar({ tool: 'logic', input: () => inEx.value.trim(), text: () => inEx.value.trim() + ': ' + kindT, answer: () => kindT, state: () => ({ ex: inEx.value, arg: inArg.value }), title: T('Truth table', '真理値表'),
+        out.append(block(T('t.truth-table.bbdf5b', 'Truth table', '真理値表'), tw, el('div', { class: 'it-note', text: T('t.1-true-0-false-the-rows.c97306', '1: true, 0: false. The rows where it is true are marked.', '1：真、0：偽。真になる行に色を付けています。') }),
+          answerBar({ tool: 'logic', input: () => inEx.value.trim(), text: () => inEx.value.trim() + ': ' + kindT, answer: () => kindT, state: () => ({ ex: inEx.value, arg: inArg.value }), title: T('t.truth-table.bbdf5b', 'Truth table', '真理値表'),
             table: () => ({ head: head.map((h) => h.text), rows: rows.map((r) => r.cells.map((c) => c.text)), title: inEx.value.trim(), name: 'truth-table' }) })));
         if (tb.vars.length >= 2 && tb.vars.length <= 3) {
           // (the review of 12-06, 11:50) a row of the truth table and its region of the truth set lit together
           const lv = logVenn(tree, tb.vars), info = el('div', { class: 'it-note it-v-info', 'aria-live': 'polite' });
-          out.append(block(T('Truth set', '真理集合'), lv, info, el('div', { class: 'it-note', text: T('Each circle: where the variable is true. Filled: where the expression is true.', '円はその変数が真になるところ。塗った部分が式が真になるところです。') + ' ' + T('Tap a row of the table or a region: they light together.', '表の行か領域をタップすると、一緒に光ります。') })));
+          out.append(block(T('t.truth-set.28f844', 'Truth set', '真理集合'), lv, info, el('div', { class: 'it-note', text: T('t.each-circle-where-the.de419e', 'Each circle: where the variable is true. Filled: where the expression is true.', '円はその変数が真になるところ。塗った部分が式が真になるところです。') + ' ' + T('t.tap-a-row-of-the-table-or-a.66948f', 'Tap a row of the table or a region: they light together.', '表の行か領域をタップすると、一緒に光ります。') })));
           const maskOfRow = (r) => tb.vars.reduce((m, x, k) => m | (r.env[x] ? 1 << k : 0), 0);
-          const say = (i) => { const r = tb.rows[i]; info.textContent = tb.vars.map((x) => x + ' = ' + v01(r.env[x])).join(', ') + ' → ' + (r.y ? T('true', '真') : T('false', '偽')); };
+          const say = (i) => { const r = tb.rows[i]; info.textContent = tb.vars.map((x) => x + ' = ' + v01(r.env[x])).join(', ') + ' → ' + (r.y ? T('t.true.5ffe53', 'true', '真') : T('t.false.7cb6ef', 'false', '偽')); };
           const lightRow = rowPick(tw, (i) => { lightRow(i); lv.light({ mask: maskOfRow(tb.rows[i]), region: true }); say(i); });
           vennPickable(lv, lv._geo, lv._id, tb.vars.length, (w) => { if (w.mask === undefined) return; const i = tb.rows.findIndex((r) => maskOfRow(r) === w.mask); lv.light({ mask: w.mask, region: true }); lightRow(i, true); say(i); });
         }
         if (tree.op === 'imp') {
           const P = tree.a, Q = tree.b, N = (x) => ({ op: 'not', a: x });
-          const forms = [[T('The converse', '逆'), { op: 'imp', a: Q, b: P }], [T('The inverse', '裏'), { op: 'imp', a: N(P), b: N(Q) }], [T('The contrapositive', '対偶'), { op: 'imp', a: N(Q), b: N(P) }]];
+          const forms = [[T('t.the-converse.d23d7c', 'The converse', '逆'), { op: 'imp', a: Q, b: P }], [T('t.the-inverse.3aaf60', 'The inverse', '裏'), { op: 'imp', a: N(P), b: N(Q) }], [T('t.the-contrapositive.e117e2', 'The contrapositive', '対偶'), { op: 'imp', a: N(Q), b: N(P) }]];
           const same = (f) => tb.rows.every((r) => logEval(f, r.env) === r.y);
-          out.append(block(T('Converse, inverse and contrapositive', '逆・裏・対偶'), table([T('Name', '名前'), T('Statement', '命題'), T('The same truth as the original', 'もとの命題と真偽が同じ')],
-            forms.map(([nm, f]) => [nm, logShow(f), same(f) ? T('yes (always)', 'いつも同じ') : T('not always', 'いつも同じではない')]))));
+          out.append(block(T('t.converse-inverse-and.836953', 'Converse, inverse and contrapositive', '逆・裏・対偶'), table([T('t.name.709a23', 'Name', '名前'), T('t.statement.a72ca2', 'Statement', '命題'), T('t.the-same-truth-as-the.4ab2aa', 'The same truth as the original', 'もとの命題と真偽が同じ')],
+            forms.map(([nm, f]) => [nm, logShow(f), same(f) ? T('t.yes-always.f16422', 'yes (always)', 'いつも同じ') : T('t.not-always.2744a0', 'not always', 'いつも同じではない')]))));
         }
-        out.append(fold(T('As code (C, Java, JavaScript, Python, Verilog)', 'コードで書く（C・Java・JavaScript・Python・Verilog）'), false, codeBlock(logCode(tree, tb.vars))));
+        out.append(fold(T('t.as-code-c-java-javascript.0c0357', 'As code (C, Java, JavaScript, Python, Verilog)', 'コードで書く（C・Java・JavaScript・Python・Verilog）'), false, codeBlock(logCode(tree, tb.vars))));
       }, 200);
       // an argument: valid when no row makes every premise true and the conclusion false (those rows are counterexamples)
       function argument(text) {
         const m = /^(.*?)(?:⊢|∴|\|-|therefore|ゆえに|よって)(.*)$/i.exec(text);
         try {
-          if (!m || !m[2].trim()) throw SetErr('Write the premises, then ⊢ and the conclusion: p → q, p ⊢ q', '前提、⊢、結論の順に書いてください：p → q, p ⊢ q');
+          if (!m || !m[2].trim()) throw SetErr('t.write-the-premises-then-and.5d0f4f', 'Write the premises, then ⊢ and the conclusion: p → q, p ⊢ q', '前提、⊢、結論の順に書いてください：p → q, p ⊢ q');
           const prem = splitTop(m[1]).map(logParse), concl = logParse(m[2]);
           const vars = sortVars(Array.from(new Set([].concat(...prem.map((x) => logVars(x)), logVars(concl)))));
           const tb = logTable(concl, vars);
           const bad = tb.rows.filter((r) => prem.every((x) => logEval(x, r.env)) && !r.y);
           const head = vars.map((v) => ({ text: v, class: 'num' })).concat(prem.map((x) => ({ text: logShow(x), class: 'num' })), [{ text: logShow(concl), class: 'num it-final' }]);
           const rows = tb.rows.map((r) => { const ps = prem.map((x) => logEval(x, r.env)); const allP = ps.every(Boolean); return { cls: allP && !r.y ? 'bad' : allP ? 'on' : '', cells: vars.map((v) => ({ text: String(r.env[v]), class: 'num' })).concat(ps.map((x) => ({ text: String(x), class: 'num' })), [{ text: String(r.y), class: 'num' }]) }; });
-          out.prepend(block(T('Argument', '推論'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: bad.length ? T('Not valid: the conclusion does not follow', '妥当でない：結論は導けません') : T('Valid: the conclusion follows from the premises', '妥当：前提から結論が導けます') })),
-            el('div', { class: 'it-note', text: bad.length ? TF('Counterexample: {0} (every premise true, the conclusion false; in red)', '反例：{0}（前提がすべて真で結論が偽の行。赤）', bad.map((r) => vars.map((v) => v + '=' + r.env[v]).join(', ')).slice(0, 3).join('; ')) : T('In every row where all the premises are true, the conclusion is true (marked).', '前提がすべて真の行（色付き）では、結論もすべて真です。') }),
+          out.prepend(block(T('t.argument.ce5e57', 'Argument', '推論'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: bad.length ? T('t.not-valid-the-conclusion.f8fd94', 'Not valid: the conclusion does not follow', '妥当でない：結論は導けません') : T('t.valid-the-conclusion-follows.423476', 'Valid: the conclusion follows from the premises', '妥当：前提から結論が導けます') })),
+            el('div', { class: 'it-note', text: bad.length ? TF('t.counterexample-every-premise.cd13c8', 'Counterexample: {0} (every premise true, the conclusion false; in red)', '反例：{0}（前提がすべて真で結論が偽の行。赤）', bad.map((r) => vars.map((v) => v + '=' + r.env[v]).join(', ')).slice(0, 3).join('; ')) : T('t.in-every-row-where-all-the.785369', 'In every row where all the premises are true, the conclusion is true (marked).', '前提がすべて真の行（色付き）では、結論もすべて真です。') }),
             table(head, rows, { cls: 'it-truth' })));
         } catch (e) { msg.textContent = errText(e); }
       }
@@ -1155,7 +1156,7 @@
   function logVenn(tree, vars) {
     const names = vars;
     const g = vennGeo(names.length), { W, H, C, R } = g;
-    const s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'it-venn', role: 'img', 'aria-label': T('Truth set', '真理集合') });
+    const s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'it-venn', role: 'img', 'aria-label': T('t.truth-set.28f844', 'Truth set', '真理集合') });
     const defsEl = svg('defs');
     s.append(defsEl);
     const id = 'l' + Math.random().toString(36).slice(2, 8);
@@ -1258,13 +1259,13 @@
     // the minterms each prime of the cover needs (only the 1s; a don't-care is not written)
     const groups = cover.map((p) => ({ p, ms: ones.filter((x) => (x & ~p.m) === p.b) }));
     const start = ones.map((x) => ({ b: x, m: 0 }));
-    lines.push({ why: T('The sum of the minterms (a row of the table with 1 is a term)', '主加法標準形（真理値表で 1 の行がそれぞれ 1 つの項）'), terms: start });
+    lines.push({ why: T('t.the-sum-of-the-minterms-a.a07fbb', 'The sum of the minterms (a row of the table with 1 is a term)', '主加法標準形（真理値表で 1 の行がそれぞれ 1 つの項）'), terms: start });
     const used = {};
     for (const g of groups) for (const x of g.ms) used[x] = (used[x] || 0) + 1;
     if (Object.values(used).some((c) => c > 1)) {
       const dup = [];
       for (const g of groups) for (const x of g.ms) dup.push({ b: x, m: 0 });
-      lines.push({ why: T('Idempotent law: a term used twice is written twice (X = X + X)', 'べき等法則：2 回使う項を 2 つにする（X = X ＋ X）'), terms: dup });
+      lines.push({ why: T('t.idempotent-law-a-term-used.b5923c', 'Idempotent law: a term used twice is written twice (X = X + X)', 'べき等法則：2 回使う項を 2 つにする（X = X ＋ X）'), terms: dup });
     }
     // join level by level: in each group, pairs that differ in one letter
     let state = groups.map((g) => g.ms.map((x) => ({ b: x, m: 0 })));
@@ -1287,11 +1288,11 @@
         return out;
       });
       if (!changed) break;
-      lines.push({ why: T('Distributive and complement laws: XY + XȲ = X(Y + Ȳ) = X', '分配法則と補元の法則：XY ＋ XȲ = X(Y ＋ Ȳ) = X'), terms: [].concat(...state) });
+      lines.push({ why: T('t.distributive-and-complement.e4d9e9', 'Distributive and complement laws: XY + XȲ = X(Y + Ȳ) = X', '分配法則と補元の法則：XY ＋ XȲ = X(Y ＋ Ȳ) = X'), terms: [].concat(...state) });
     }
     const last = [].concat(...state);
     const uniq = last.filter((p, i) => last.findIndex((q) => termKey(q) === termKey(p)) === i);
-    if (uniq.length < last.length) lines.push({ why: T('Idempotent law: X + X = X', 'べき等法則：X ＋ X = X'), terms: uniq });
+    if (uniq.length < last.length) lines.push({ why: T('t.idempotent-law-x-x-x.1e221a', 'Idempotent law: X + X = X', 'べき等法則：X ＋ X = X'), terms: uniq });
     return lines.map((l) => ({ why: l.why, tree: sumOf(l.terms) }));
   }
   // the Karnaugh map of 2 to 4 variables: the rows and the columns in Gray code (00, 01, 11, 10); the implicants of the cover as frames
@@ -1302,7 +1303,7 @@
     const rowCode = (i) => (rb === 1 ? i : GRAY[i]), colCode = (j) => (cb === 1 ? j : GRAY[j]);
     const cell = 46, x0 = 64, y0 = 52;
     const W = x0 + C * cell + 12, H = y0 + R * cell + 12;
-    const s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'it-svg it-kmap', role: 'img', 'aria-label': T('Karnaugh map', 'カルノー図'), width: W });
+    const s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'it-svg it-kmap', role: 'img', 'aria-label': T('t.karnaugh-map.55b3e1', 'Karnaugh map', 'カルノー図'), width: W });
     const bin = (x, k) => x.toString(2).padStart(k, '0');
     s.append(svg('text', { x: x0 - 8, y: y0 - 30, class: 'it-k-l', 'text-anchor': 'end' }, vars.slice(0, rb).join('')));
     s.append(svg('text', { x: x0 + 4, y: y0 - 30, class: 'it-k-l' }, '\\ ' + vars.slice(rb).join('')));
@@ -1344,7 +1345,7 @@
     const termInfo = (k) => {
       const p = Q.cover[k], all = Array.from({ length: 1 << n }, (x, m) => m).filter((m) => covers(p, m));
       const o1 = all.filter((m) => ones.indexOf(m) >= 0), od = all.filter((m) => dcs.indexOf(m) >= 0);
-      return { ms: new Set(all), text: TF('{0}: the minterms {1}', '{0}：最小項 {1}', logShow(terms[k]), o1.join(', ')) + (od.length ? ' + d(' + od.join(', ') + ')' : '') };
+      return { ms: new Set(all), text: TF('t.the-minterms.18b462', '{0}: the minterms {1}', '{0}：最小項 {1}', logShow(terms[k]), o1.join(', ')) + (od.length ? ' + d(' + od.join(', ') + ')' : '') };
     };
     let lastM = -1, turn = 0;
     const pick = (w) => {
@@ -1355,7 +1356,7 @@
       const ms = new Set([m]); for (const k of ks) for (const x of termInfo(k).ms) ms.add(x);
       light(new Set(ks), ms);
       const v = ones.indexOf(m) >= 0 ? '1' : dcs.indexOf(m) >= 0 ? '−' : '0';
-      info.textContent = 'm' + m + ' (' + vars.map((x, k) => x + '=' + (m >> (n - 1 - k) & 1)).join(', ') + '): ' + v + (ks.length ? ' · ' + TF('in {0}', '{0} に入る', ks.map((k) => logShow(terms[k])).join(T(', ', '、'))) : '');
+      info.textContent = 'm' + m + ' (' + vars.map((x, k) => x + '=' + (m >> (n - 1 - k) & 1)).join(', ') + '): ' + v + (ks.length ? ' · ' + TF('t.in.3e3aba', 'in {0}', '{0} に入る', ks.map((k) => logShow(terms[k])).join(T('t.x.d3bc9a', ', ', '、'))) : '');
     };
     km.addEventListener('click', (ev) => {
       const M = km.getScreenCTM(); if (!M) return;
@@ -1369,14 +1370,14 @@
   }
   window.QIT._.simp = { qm, impTree, sumTree, mintermsOf, simpSteps };
   tools.simplify = function (arg) {
-    const p = toolPanel('simplify', T('Simplifying logic: Karnaugh map', '論理式の簡略化：カルノー図'), (p) => {
+    const p = toolPanel('simplify', T('t.simplifying-logic-karnaugh.814613', 'Simplifying logic: Karnaugh map', '論理式の簡略化：カルノー図'), (p) => {
       const sv = kept('simplify') || {};
-      const [rEx, inEx] = field(T('Expression, or minterms', '式、または最小項'), sv.ex !== undefined ? sv.ex : 'Σm(0, 2, 5, 7, 8, 10, 13, 15)', { ph: 'AB + ĀC, Σm(1, 3) + d(0)' });
-      const [rV, inV] = field(T('Variables (for minterms)', '変数（最小項のとき）'), sv.vars !== undefined ? sv.vars : 'A, B, C, D', { ph: 'A, B, C, D' });
-      const signs = signRow(inEx, [['¬', 'NOT'], ['∧', 'AND'], ['∨', 'OR'], ['⊕', 'XOR'], ['( )', T('parentheses', 'かっこ')], ['Σm(', T('minterms', '最小項')], ['d(', T("don't-cares", 'ドントケア')], ['ΠM(', T('maxterms', '最大項')]]);
+      const [rEx, inEx] = field(T('t.expression-or-minterms.98068c', 'Expression, or minterms', '式、または最小項'), sv.ex !== undefined ? sv.ex : 'Σm(0, 2, 5, 7, 8, 10, 13, 15)', { ph: 'AB + ĀC, Σm(1, 3) + d(0)' });
+      const [rV, inV] = field(T('t.variables-for-minterms.d0b100', 'Variables (for minterms)', '変数（最小項のとき）'), sv.vars !== undefined ? sv.vars : 'A, B, C, D', { ph: 'A, B, C, D' });
+      const signs = signRow(inEx, [['¬', 'NOT'], ['∧', 'AND'], ['∨', 'OR'], ['⊕', 'XOR'], ['( )', T('t.parentheses.3d4beb', 'parentheses', 'かっこ')], ['Σm(', T('t.minterms.9a4845', 'minterms', '最小項')], ['d(', T('t.don-t-cares.6a97e3', "don't-cares", 'ドントケア')], ['ΠM(', T('t.maxterms.362afa', 'maxterms', '最大項')]]);
       const msg = msgEl();
       const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
-      const hint = el('div', { class: 'form-hint', text: T('The smallest sum of products by Quine–McCluskey and an exact search over the prime implicants (the fewest terms, then the fewest letters); the product of sums from the 0s. Each step and the answer are checked on every row of the truth table. Up to 8 variables; the map for 2 to 4.',
+      const hint = el('div', { class: 'form-hint', text: T('t.the-smallest-sum-of-products.06c810', 'The smallest sum of products by Quine–McCluskey and an exact search over the prime implicants (the fewest terms, then the fewest letters); the product of sums from the 0s. Each step and the answer are checked on every row of the truth table. Up to 8 variables; the map for 2 to 4.',
         'クワイン・マクラスキー法と主項の全探索で、最小の積和形（項がいちばん少なく、次に文字が少ない形）を求めます。和積形は 0 の行から。途中の行と答えは真理値表のすべての行で確かめます。変数は 8 個まで、カルノー図は 2〜4 個。') });
       const run = A.debounce(() => {
         keep('simplify', { ex: inEx.value, vars: inV.value });
@@ -1391,18 +1392,18 @@
             const need = Math.max(2, Math.ceil(Math.log2(top + 1)));
             if (vars.length < need) vars = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].slice(0, Math.max(need, vars.length));
             n = vars.length;
-            if (n > LOG_MAXV) throw SetErr('Up to {0} variables (this has {1})', '変数は {0} 個までです（この式は {1} 個）', LOG_MAXV, n);
-            if (mt.list.concat(mt.dcs).some((x) => x >= 1 << n)) throw SetErr('A number is too large for {0} variables', '{0} 変数には大きすぎる番号があります', n);
+            if (n > LOG_MAXV) throw SetErr('t.up-to-variables-this-has.29b950', 'Up to {0} variables (this has {1})', '変数は {0} 個までです（この式は {1} 個）', LOG_MAXV, n);
+            if (mt.list.concat(mt.dcs).some((x) => x >= 1 << n)) throw SetErr('t.a-number-is-too-large-for.823a94', 'A number is too large for {0} variables', '{0} 変数には大きすぎる番号があります', n);
             dcs = mt.dcs;
             ones = mt.kind === 'm' ? mt.list.filter((x) => dcs.indexOf(x) < 0) : Array.from({ length: 1 << n }, (x, i) => i).filter((x) => mt.list.indexOf(x) < 0 && dcs.indexOf(x) < 0);
           } else {
             tree = logParse(inEx.value);
             const rn = readsNote(tree);
             if (rn) out.append(rn);
-            if (logBits(tree)) throw SetErr('Bit strings are worked out in “Logic and truth tables”', 'ビット列は「論理と真理値表」で計算できます');
+            if (logBits(tree)) throw SetErr('t.bit-strings-are-worked-out.e7e73d', 'Bit strings are worked out in “Logic and truth tables”', 'ビット列は「論理と真理値表」で計算できます');
             const tb = logTable(tree);
             vars = tb.vars; n = vars.length; ones = tb.ones;
-            if (n === 0) throw SetErr('Type an expression with variables', '変数のある式を入れてください');
+            if (n === 0) throw SetErr('t.type-an-expression-with.de1d3a', 'Type an expression with variables', '変数のある式を入れてください');
           }
         } catch (e) { msg.textContent = errText(e); return; }
         const zeros = Array.from({ length: 1 << n }, (x, i) => i).filter((x) => ones.indexOf(x) < 0 && dcs.indexOf(x) < 0);
@@ -1415,36 +1416,36 @@
         const okS = agree(sop), okP = agree(pos);
         const check = (ok) => el('span', { class: ok ? 'it-ok' : 'it-bad', text: ok ? ' ✓' : ' ✗' });
         const sopDom = n >= 2 && n <= 4 ? logDomMarked(sop, new Map(terms.map((t, k) => [t, k]))) : logDom(sop);
-        out.append(block(T('Smallest sum of products', '最小の積和形'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, sopDom), check(okS)),
-          el('div', { class: 'it-note', text: TF('{0} terms, {1} letters', '項 {0} 個、文字 {1} 個', Q.cover.length, Q.cover.reduce((s0, p) => s0 + Q.lits(p), 0)) + ' · ' + (Q.exact ? T('the smallest, by an exact search', '全探索で最小を確認') : T('found by a long search (stopped at its limit)', '探索の上限で止めた結果')) + ' · ' + T('checked on every row', '全行で確認') })));
-        out.append(block(T('Smallest product of sums', '最小の和積形'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, logDom(pos)), check(okP))));
-        out.children[0].append(answerBar({ tool: 'simplify', input: () => inEx.value.trim() + (mintermsOf(inEx.value) ? '  (' + vars.join(', ') + ')' : ''), text: () => logShow(sop), state: () => ({ ex: inEx.value, vars: inV.value }), title: T('Simplified', '簡略化'),
+        out.append(block(T('t.smallest-sum-of-products.1c01b4', 'Smallest sum of products', '最小の積和形'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, sopDom), check(okS)),
+          el('div', { class: 'it-note', text: TF('t.terms-letters.671b84', '{0} terms, {1} letters', '項 {0} 個、文字 {1} 個', Q.cover.length, Q.cover.reduce((s0, p) => s0 + Q.lits(p), 0)) + ' · ' + (Q.exact ? T('t.the-smallest-by-an-exact.b4e5c9', 'the smallest, by an exact search', '全探索で最小を確認') : T('t.found-by-a-long-search.4ed051', 'found by a long search (stopped at its limit)', '探索の上限で止めた結果')) + ' · ' + T('t.checked-on-every-row.ba538f', 'checked on every row', '全行で確認') })));
+        out.append(block(T('t.smallest-product-of-sums.24dcbb', 'Smallest product of sums', '最小の和積形'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, logDom(pos)), check(okP))));
+        out.children[0].append(answerBar({ tool: 'simplify', input: () => inEx.value.trim() + (mintermsOf(inEx.value) ? '  (' + vars.join(', ') + ')' : ''), text: () => logShow(sop), state: () => ({ ex: inEx.value, vars: inV.value }), title: T('t.simplified.f965b5', 'Simplified', '簡略化'),
           memo: () => ['# ' + inEx.value.trim(), '# = ' + logShow(sop), '# = ' + logShow(pos)] }));
-        out.append(block(T('Canonical forms', '標準形'), table(null, [
-          [T('Sum of minterms', '主加法標準形（積和標準形）'), 'Σm(' + ones.join(', ') + ')' + (dcs.length ? ' + d(' + dcs.join(', ') + ')' : '')],
-          [T('Product of maxterms', '主乗法標準形（和積標準形）'), 'ΠM(' + zeros.join(', ') + ')' + (dcs.length ? ' + d(' + dcs.join(', ') + ')' : '')]])));
+        out.append(block(T('t.canonical-forms.7566ef', 'Canonical forms', '標準形'), table(null, [
+          [T('t.sum-of-minterms.aac0e7', 'Sum of minterms', '主加法標準形（積和標準形）'), 'Σm(' + ones.join(', ') + ')' + (dcs.length ? ' + d(' + dcs.join(', ') + ')' : '')],
+          [T('t.product-of-maxterms.09961f', 'Product of maxterms', '主乗法標準形（和積標準形）'), 'ΠM(' + zeros.join(', ') + ')' + (dcs.length ? ' + d(' + dcs.join(', ') + ')' : '')]])));
         if (n >= 2 && n <= 4) {
           // (the review of 12-06, 11:50) a frame of the map, its term in the answer and its minterms lit together
           const km = karnaugh(n, vars, ones, dcs, Q.cover), info = el('div', { class: 'it-note it-v-info', 'aria-live': 'polite' });
-          out.append(block(T('Karnaugh map', 'カルノー図'), km, info, el('div', { class: 'it-note', text: T('Rows and columns in Gray code (one bit changes at a time); each frame is a term of the smallest sum; the small number is the minterm.', '行と列はグレイコードの順（隣どうし 1 ビットだけ違う）。枠が最小の積和形の 1 つの項。小さい数字は最小項の番号です。') + ' ' + T('Tap a term of the answer or a cell: the frame, the term and the minterms light together.', '答えの項かマスをタップすると、枠・項・最小項が一緒に光ります。') })));
+          out.append(block(T('t.karnaugh-map.55b3e1', 'Karnaugh map', 'カルノー図'), km, info, el('div', { class: 'it-note', text: T('t.rows-and-columns-in-gray.de9199', 'Rows and columns in Gray code (one bit changes at a time); each frame is a term of the smallest sum; the small number is the minterm.', '行と列はグレイコードの順（隣どうし 1 ビットだけ違う）。枠が最小の積和形の 1 つの項。小さい数字は最小項の番号です。') + ' ' + T('t.tap-a-term-of-the-answer-or.351c25', 'Tap a term of the answer or a cell: the frame, the term and the minterms light together.', '答えの項かマスをタップすると、枠・項・最小項が一緒に光ります。') })));
           kmapLink(km, info, sopDom, Q, terms, vars, n, ones, dcs);
         }
         // the steps of algebra, each checked on the table
         const st = simpSteps(n, vars, ones, Q.cover);
-        if (st.length > 1) out.append(fold(T('Steps with the names of the laws', '法則の名前つきの途中式'), true, ...st.map((l) => el('div', { class: 'it-step' }, el('div', { class: 'it-why', text: l.why }), el('div', { class: 'it-sx' }, logDom(l.tree), check(agree(l.tree)))))));
+        if (st.length > 1) out.append(fold(T('t.steps-with-the-names-of-the.f332b3', 'Steps with the names of the laws', '法則の名前つきの途中式'), true, ...st.map((l) => el('div', { class: 'it-step' }, el('div', { class: 'it-why', text: l.why }), el('div', { class: 'it-sx' }, logDom(l.tree), check(agree(l.tree)))))));
         // Quine–McCluskey
         const qrows = [];
         Q.rounds.forEach((r, k) => r.forEach((t) => qrows.push([String(k + 1), impText(t, n), t.from.join(', '), Q.primes.some((q) => q.b === t.b && q.m === t.m) ? '✱' : ''])));
-        const chartHead = [T('Prime implicant', '主項')].concat(ones.map(String));
+        const chartHead = [T('t.prime-implicant.beb11b', 'Prime implicant', '主項')].concat(ones.map(String));
         const chart = () => Q.primes.map((pr) => ({ cls: Q.ess.indexOf(pr) >= 0 ? 'on' : '', cells: [logShow(impTree(pr, vars, n))].concat(ones.map((x) => (Q.covers(pr, x) ? (Q.primes.filter((q) => Q.covers(q, x)).length === 1 ? '◎' : '○') : ''))) }));
         // ((2.0.0, 26) with 7 or 8 variables the tables are cut, and said)
         const QROWS = 400, bigChart = ones.length > 64 || Q.primes.length > 200;
-        out.append(fold(T('Quine–McCluskey: joining and the prime implicant chart', 'クワイン・マクラスキー法：結合と主項表'), false,
-          table([T('Round', '回'), T('Implicant', '項'), T('Minterms', '最小項'), T('Prime', '主項')], qrows.slice(0, QROWS)),
-          qrows.length > QROWS ? el('div', { class: 'it-note', text: TF('The first {0} of {1} rows.', '{1} 行のうち最初の {0} 行です。', QROWS, qrows.length) }) : null,
-          el('div', { class: 'it-note', text: T('✱: not joined any more, so a prime implicant. In the chart: ◎ the only prime for that 1 (an essential prime, marked), ○ another prime that covers it.', '✱：これ以上結合できないので主項。主項表の ◎ はその 1 を含む主項が 1 つだけ（必須主項、色付き）、○ はほかに含む主項があるところ。') }),
-          bigChart ? el('div', { class: 'it-note', text: TF('The chart is shown for up to {0} 1s and {1} prime implicants (this has {2} and {3}).', '主項表は 1 が {0} 個、主項が {1} 個までのときに出します（この式は {2} 個と {3} 個）。', 64, 200, ones.length, Q.primes.length) }) : table(chartHead, chart())));
-        out.append(fold(T('As code (C, Java, JavaScript, Python, Verilog)', 'コードで書く（C・Java・JavaScript・Python・Verilog）'), false, codeBlock(logCode(sop, vars))));
+        out.append(fold(T('t.quine-mccluskey-joining-and.628c9d', 'Quine–McCluskey: joining and the prime implicant chart', 'クワイン・マクラスキー法：結合と主項表'), false,
+          table([T('t.round.ec7b59', 'Round', '回'), T('t.implicant.257ba3', 'Implicant', '項'), T('t.minterms.f8eb3b', 'Minterms', '最小項'), T('t.prime.2533d6', 'Prime', '主項')], qrows.slice(0, QROWS)),
+          qrows.length > QROWS ? el('div', { class: 'it-note', text: TF('t.the-first-of-rows.203fae', 'The first {0} of {1} rows.', '{1} 行のうち最初の {0} 行です。', QROWS, qrows.length) }) : null,
+          el('div', { class: 'it-note', text: T('t.not-joined-any-more-so-a.2469b6', '✱: not joined any more, so a prime implicant. In the chart: ◎ the only prime for that 1 (an essential prime, marked), ○ another prime that covers it.', '✱：これ以上結合できないので主項。主項表の ◎ はその 1 を含む主項が 1 つだけ（必須主項、色付き）、○ はほかに含む主項があるところ。') }),
+          bigChart ? el('div', { class: 'it-note', text: TF('t.the-chart-is-shown-for-up-to.71df30', 'The chart is shown for up to {0} 1s and {1} prime implicants (this has {2} and {3}).', '主項表は 1 が {0} 個、主項が {1} 個までのときに出します（この式は {2} 個と {3} 個）。', 64, 200, ones.length, Q.primes.length) }) : table(chartHead, chart())));
+        out.append(fold(T('t.as-code-c-java-javascript.0c0357', 'As code (C, Java, JavaScript, Python, Verilog)', 'コードで書く（C・Java・JavaScript・Python・Verilog）'), false, codeBlock(logCode(sop, vars))));
       }, 250);
       inEx.addEventListener('input', run); inV.addEventListener('input', run);
       p.body.append(el('div', { class: 'it-tool' }, exampleRow([
@@ -1530,19 +1531,19 @@
   function specBlock(sc, q0, cover, sep, outCol) {
     const lines = [];
     const li = (ok, text) => el('li', { class: ok ? 'it-ok' : 'it-warn', text: (ok ? '✓ ' : '⚠ ') + text });
-    lines.push(sc.missing.length ? li(false, TF('Empty cells of the table (no transition): {0}', '表の空き（遷移なし）：{0}', sc.missing.length) + ' — ' + sc.missing.slice(0, 12).map(([q, a]) => '(' + q + ', ' + a + ')').join(' ') + (sc.missing.length > 12 ? ' …' : ''))
-      : li(true, T('Every state has a transition for every symbol', 'どの状態にもすべての記号の遷移があります')));
-    lines.push(sc.unreachable.length ? li(false, TF('Not reached from {0}: {1}', '{0} からたどり着けない状態：{1}', q0, sc.unreachable.join(', '))) : li(true, TF('Every state is reached from {0}', 'どの状態にも {0} からたどり着けます', q0)));
-    if (sc.noWayOut.length) lines.push(li(false, TF('No way out (only to itself, or no transition): {0}', '抜け出せない状態（自分へだけ、または遷移なし）：{0}', sc.noWayOut.join(', '))));
-    if (sc.dead.length) lines.push(li(false, TF('No accepting state is reached from: {0}', '受理状態に行けない状態：{0}', sc.dead.join(', '))));
+    lines.push(sc.missing.length ? li(false, TF('t.empty-cells-of-the-table-no.6ebb2e', 'Empty cells of the table (no transition): {0}', '表の空き（遷移なし）：{0}', sc.missing.length) + ' — ' + sc.missing.slice(0, 12).map(([q, a]) => '(' + q + ', ' + a + ')').join(' ') + (sc.missing.length > 12 ? ' …' : ''))
+      : li(true, T('t.every-state-has-a-transition.6bf192', 'Every state has a transition for every symbol', 'どの状態にもすべての記号の遷移があります')));
+    lines.push(sc.unreachable.length ? li(false, TF('t.not-reached-from.db4103', 'Not reached from {0}: {1}', '{0} からたどり着けない状態：{1}', q0, sc.unreachable.join(', '))) : li(true, TF('t.every-state-is-reached-from.8f3ff9', 'Every state is reached from {0}', 'どの状態にも {0} からたどり着けます', q0)));
+    if (sc.noWayOut.length) lines.push(li(false, TF('t.no-way-out-only-to-itself-or.c443f4', 'No way out (only to itself, or no transition): {0}', '抜け出せない状態（自分へだけ、または遷移なし）：{0}', sc.noWayOut.join(', '))));
+    if (sc.dead.length) lines.push(li(false, TF('t.no-accepting-state-is.83e54e', 'No accepting state is reached from: {0}', '受理状態に行けない状態：{0}', sc.dead.join(', '))));
     const kids = [el('ul', { class: 'it-check' }, ...lines)];
     if (cover) {
       const rows = cover.tests.map((t, i) => [String(i + 1), t.events.join(' ') || '—', t.states.join(' → ')].concat(outCol ? [outCol(t.events)] : []));
-      kids.push(fold(T('Tests passing every transition (state transition testing)', 'すべての遷移を通るテスト（状態遷移テスト）'), false,
-        el('div', { class: 'it-note', text: TF('{0} transitions in {1} tests ({2} events): every transition is passed at least once.', '遷移 {0} 個を {1} 本のテスト（イベント {2} 個）で、どの遷移も 1 回以上通ります。', cover.total, cover.tests.length, cover.steps) }),
-        table([T('Test', 'テスト'), T('Events', 'イベント列'), T('States passed', '通る状態')].concat(outCol ? [T('Expected outputs', '期待する出力')] : []), rows, { cls: 'it-tests' })));
+      kids.push(fold(T('t.tests-passing-every.4bba66', 'Tests passing every transition (state transition testing)', 'すべての遷移を通るテスト（状態遷移テスト）'), false,
+        el('div', { class: 'it-note', text: TF('t.transitions-in-tests-events.b1a568', '{0} transitions in {1} tests ({2} events): every transition is passed at least once.', '遷移 {0} 個を {1} 本のテスト（イベント {2} 個）で、どの遷移も 1 回以上通ります。', cover.total, cover.tests.length, cover.steps) }),
+        table([T('t.test.640ab2', 'Test', 'テスト'), T('t.events.c5497b', 'Events', 'イベント列'), T('t.states-passed.7c31b5', 'States passed', '通る状態')].concat(outCol ? [T('t.expected-outputs.90a004', 'Expected outputs', '期待する出力')] : []), rows, { cls: 'it-tests' })));
     }
-    return block(T('Check of the specification', '仕様の点検'), ...kids);
+    return block(T('t.check-of-the-specification.3676ca', 'Check of the specification', '仕様の点検'), ...kids);
   }
   // ((2.0.0, the review of 12-07 16:10, 27) also: "q0 a,b q1" (a or b to q1; it was read as a to b and q1), "q0 -a,b-> q1", "(q0, a) → q1",
   // → or -> before a name (the start), * before or after a name (accepting), and a table: the symbols on the first line ("state a b", "δ a b"
@@ -1551,10 +1552,10 @@
   function autoParse(text) {
     const K = [], S = [], d = new Map(), F = new Set();
     let q0 = null;
-    const st = (q) => { q = String(q).trim(); if (!/^[\p{L}\p{N}_'’]+$/u.test(q)) throw SetErr('Not a state: {0}', '状態として読めません：{0}', q); if (K.indexOf(q) < 0) { if (K.length >= AUTO_MAXQ) throw SetErr('Up to {0} states', '状態は {0} 個までです', AUTO_MAXQ); K.push(q); d.set(q, new Map()); } return q; };
-    const sym = (a) => { a = String(a).trim(); if (EPS.indexOf(a) >= 0 || a === '') return ''; if (!SYMW.test(a) || Array.from(a).length > 24) throw SetErr('Not a symbol: {0} (a character or a word without spaces, commas, / or brackets)', '記号として読めません：{0}（1 文字か、空白・カンマ・/・かっこを含まない語）', a); if (S.indexOf(a) < 0) { if (S.length >= AUTO_MAXS) throw SetErr('Up to {0} symbols', '記号は {0} 種類までです', AUTO_MAXS); S.push(a); } return a; };
+    const st = (q) => { q = String(q).trim(); if (!/^[\p{L}\p{N}_'’]+$/u.test(q)) throw SetErr('t.not-a-state.d05570', 'Not a state: {0}', '状態として読めません：{0}', q); if (K.indexOf(q) < 0) { if (K.length >= AUTO_MAXQ) throw SetErr('t.up-to-states.bb5ce6', 'Up to {0} states', '状態は {0} 個までです', AUTO_MAXQ); K.push(q); d.set(q, new Map()); } return q; };
+    const sym = (a) => { a = String(a).trim(); if (EPS.indexOf(a) >= 0 || a === '') return ''; if (!SYMW.test(a) || Array.from(a).length > 24) throw SetErr('t.not-a-symbol-a-character-or.108bbc', 'Not a symbol: {0} (a character or a word without spaces, commas, / or brackets)', '記号として読めません：{0}（1 文字か、空白・カンマ・/・かっこを含まない語）', a); if (S.indexOf(a) < 0) { if (S.length >= AUTO_MAXS) throw SetErr('t.up-to-symbols.0ba3e6', 'Up to {0} symbols', '記号は {0} 種類までです', AUTO_MAXS); S.push(a); } return a; };
     const add = (p, a, qs) => { const m = d.get(p); const l = m.get(a) || []; for (const q of qs) if (l.indexOf(q) < 0) l.push(q); m.set(a, l); };
-    const setStart = (q) => { if (q0 !== null && q0 !== q) throw SetErr('Two start states: {0} and {1}', '初期状態が 2 つあります：{0} と {1}', q0, q); q0 = q; };
+    const setStart = (q) => { if (q0 !== null && q0 !== q) throw SetErr('t.two-start-states-and.2fbe17', 'Two start states: {0} and {1}', '初期状態が 2 つあります：{0} と {1}', q0, q); q0 = q; };
     // a name with its marks: → or -> (or >) before it, * before or after it
     const stM = (t, start) => {
       let s = String(t).trim(), acc = false;
@@ -1582,7 +1583,7 @@
       const cells = l.indexOf('|') >= 0 ? l.replace(/^\|/, '').replace(/\|$/, '').split('|').map((x) => x.trim()) : l.match(/\{[^}]*\}|\S+/g);
       if (!head && cells.length >= 2 && (/^(?:state|states|δ|状態|現状態|現在の状態)$/iu.test(cells[0]) || (l.indexOf('|') >= 0 && cells[0] === ''))) { head = cells.slice(1).map(sym); continue; }
       if (head) {
-        if (cells.length - 1 !== head.length) throw SetErr('{0} cells, not {1}: {2}', 'マスが {1} 個でなく {0} 個です：{2}', cells.length - 1, head.length, l);
+        if (cells.length - 1 !== head.length) throw SetErr('t.cells-not.e05012', '{0} cells, not {1}: {2}', 'マスが {1} 個でなく {0} 個です：{2}', cells.length - 1, head.length, l);
         const p = stM(cells[0]);
         cells.slice(1).forEach((c, k) => { if (!NONE.includes(c.replace(/^\{\s*\}$/, ''))) add(p, head[k], targets(c)); });
         continue;
@@ -1600,9 +1601,9 @@
       if ((m = new RegExp('^(' + NM + ')\\s+([^\\s,]+(?:\\s*,\\s*[^\\s,{]+)*)\\s+(?:->|→)?\\s*(.+)$', 'u').exec(l))) { const p = stM(m[1], start); for (const a of syms(m[2])) add(p, a, targets(m[3])); continue; }
       // q0, a, q1
       if ((m = new RegExp('^(' + NM + ')\\s*[,\\s]\\s*([^\\s,]+)\\s*[,\\s]\\s*(?:->|→)?\\s*\\{?([^}]*)\\}?$', 'u').exec(l))) { const p = stM(m[1], start); add(p, sym(m[2]), targets(m[3])); continue; }
-      throw SetErr('Write a transition as “q0 0 q1”, or start q0 / accept q2: {0}', '遷移は「q0 0 q1」、または start q0・accept q2 の形で書いてください：{0}', l0);
+      throw SetErr('t.write-a-transition-as-q0-0.d0206f', 'Write a transition as “q0 0 q1”, or start q0 / accept q2: {0}', '遷移は「q0 0 q1」、または start q0・accept q2 の形で書いてください：{0}', l0);
     }
-    if (!K.length) throw SetErr('Write the transitions, one a line', '遷移を 1 行に 1 つ書いてください');
+    if (!K.length) throw SetErr('t.write-the-transitions-one-a.1ca2b0', 'Write the transitions, one a line', '遷移を 1 行に 1 つ書いてください');
     if (q0 === null) q0 = K[0];
     S.sort();
     return { K, S, d, q0, F };
@@ -1734,11 +1735,11 @@
     const box = s.parentNode;
     if (!box || box.querySelector(':scope > .it-zoom')) return;
     const zoom = (f, c) => { const b = s._base; if (!b) return; s._z = Math.max(1, Math.min(6, (s._z || 1) * f)); if (c) s._c = c; diaView(s); };
-    const zc = el('div', { class: 'it-zoom it-signs', role: 'group', 'aria-label': T('Zoom of the diagram', '図の拡大') },
-      A.tapButton({ class: 'chip', type: 'button', text: '−', 'aria-label': T('Smaller', '小さく') }, () => zoom(1 / 1.5)),
+    const zc = el('div', { class: 'it-zoom it-signs', role: 'group', 'aria-label': T('t.zoom-of-the-diagram.215d9c', 'Zoom of the diagram', '図の拡大') },
+      A.tapButton({ class: 'chip', type: 'button', text: '−', 'aria-label': T('t.smaller.302190', 'Smaller', '小さく') }, () => zoom(1 / 1.5)),
       el('span', { class: 'it-zoom-l', 'aria-live': 'polite' }),
-      A.tapButton({ class: 'chip', type: 'button', text: '+', 'aria-label': T('Larger', '大きく') }, () => zoom(1.5)),
-      A.tapButton({ class: 'chip', type: 'button', text: '⤢', 'aria-label': T('The whole diagram', '図の全体') }, () => { s._z = 1; s._c = null; diaView(s); }));
+      A.tapButton({ class: 'chip', type: 'button', text: '+', 'aria-label': T('t.larger.84ed58', 'Larger', '大きく') }, () => zoom(1.5)),
+      A.tapButton({ class: 'chip', type: 'button', text: '⤢', 'aria-label': T('t.the-whole-diagram.3cbbe3', 'The whole diagram', '図の全体') }, () => { s._z = 1; s._c = null; diaView(s); }));
     box.append(zc);
     // two fingers: zoom about their middle and move with it; one finger on the background moves the view when zoomed
     const pts = new Map();
@@ -1867,7 +1868,7 @@
     if (!pos.size || A0.K.some((q) => !pos.has(q))) for (const q of A0.K) if (!pos.has(q)) pos.set(q, L.pos.get(q));
     const W = Math.max(L.W, ...A0.K.map((q) => pos.get(q)[0] + hw(q) + 8)), H = L.H;
     // (drawn again in the same picture while a state is moved, so that the finger keeps it)
-    const s = s0 || svg('svg', { class: 'it-svg it-auto', role: 'img', 'aria-label': T('State diagram', '状態遷移図') });
+    const s = s0 || svg('svg', { class: 'it-svg it-auto', role: 'img', 'aria-label': T('t.state-diagram.0be9ca', 'State diagram', '状態遷移図') });
     while (s.firstChild) s.removeChild(s.firstChild);
     s._W = W; s._H = H; s._Hbase = H; s._r = r; s._pos = pos; s._redraw = onMove; s._hw = hw;
     const mk = svg('marker', { id: 'it-arr', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-a-head' }));
@@ -1975,16 +1976,16 @@
   function tapeControls(wrap, go, at, end) {
     let timer = null;
     const playB = A.tapButton({ class: 'chip it-play', type: 'button', 'aria-pressed': 'false' }, () => (timer ? stop() : play()));
-    const label = () => { playB.textContent = timer ? '⏸ ' + T('Pause', '一時停止') : '▶ ' + T('Play', '再生'); playB.setAttribute('aria-pressed', String(!!timer)); };
+    const label = () => { playB.textContent = timer ? '⏸ ' + T('t.pause.781961', 'Pause', '一時停止') : '▶ ' + T('t.play.5d12bd', 'Play', '再生'); playB.setAttribute('aria-pressed', String(!!timer)); };
     const stop = () => { if (timer) clearTimeout(timer); timer = null; label(); };
     const tick = () => { if (!wrap.isConnected || at() >= end()) { stop(); return; } go(at() + 1, true); timer = at() >= end() ? (stop(), null) : setTimeout(tick, 500); if (timer) label(); };
     const play = () => { if (at() >= end()) go(0); timer = setTimeout(tick, 500); label(); };
     label();
     const row = el('div', { class: 'it-signs' },
-      A.tapButton({ class: 'chip', type: 'button', text: '⏮', 'aria-label': T('To the start', '最初へ') }, () => { stop(); go(0); }),
-      A.tapButton({ class: 'chip', type: 'button', text: '◀', 'aria-label': T('One step back', '1 手戻る') }, () => { stop(); go(at() - 1); }),
-      A.tapButton({ class: 'chip', type: 'button', text: '▶', 'aria-label': T('One step', '1 手進む') }, () => { stop(); go(at() + 1, true); }),
-      A.tapButton({ class: 'chip', type: 'button', text: '⏭', 'aria-label': T('To the end', '最後へ') }, () => { stop(); go(1e9); }), playB);
+      A.tapButton({ class: 'chip', type: 'button', text: '⏮', 'aria-label': T('t.to-the-start.56fe1f', 'To the start', '最初へ') }, () => { stop(); go(0); }),
+      A.tapButton({ class: 'chip', type: 'button', text: '◀', 'aria-label': T('t.one-step-back.ea48b3', 'One step back', '1 手戻る') }, () => { stop(); go(at() - 1); }),
+      A.tapButton({ class: 'chip', type: 'button', text: '▶', 'aria-label': T('t.one-step.61321b', 'One step', '1 手進む') }, () => { stop(); go(at() + 1, true); }),
+      A.tapButton({ class: 'chip', type: 'button', text: '⏭', 'aria-label': T('t.to-the-end.3032d2', 'To the end', '最後へ') }, () => { stop(); go(1e9); }), playB);
     return { row, stop, play };
   }
   // a dot along the arrows of a step (the play of the tape); then done()
@@ -2058,18 +2059,18 @@
     // (the review of 12-06, 11:50) a state of the diagram and its row of the transition table lit together
     const pickQ = (q, fromDia) => { sel = sel === q ? null : q; draw(); const i = A0.K.indexOf(sel); if (fromDia && sel !== null) tFold.open = true; lightRow(i < 0 ? null : i, fromDia); };
     const draw = () => { if (big) return; pic = autoDiagram(A0, pos, on, draw, pic, { layout: o.layout, lit, sel, onTap: (q) => pickQ(q, true) }); if (!pic.parentNode) dia.append(pic); };
-    if (big) dia.append(el('div', { class: 'it-note', text: TF('The diagram is drawn for up to {0} states; the table has them all.', '状態遷移図は状態 {0} 個までです。表にはすべてあります。', DIA_MAXQ) }));
+    if (big) dia.append(el('div', { class: 'it-note', text: TF('t.the-diagram-is-drawn-for-up.d883f9', 'The diagram is drawn for up to {0} states; the table has them all.', '状態遷移図は状態 {0} 個までです。表にはすべてあります。', DIA_MAXQ) }));
     // (the empty cells of the table in red: the check of the specification)
-    const dRows = def.rows.map((r) => r.map((c, i) => (i > 0 && c === '−' ? { text: '−', class: 'it-miss', title: T('No transition', '遷移なし') } : c)));
-    const tw = table(def.head, dRows), tFold = fold(T('Transition table δ', '状態遷移表 δ'), false, tw);
+    const dRows = def.rows.map((r) => r.map((c, i) => (i > 0 && c === '−' ? { text: '−', class: 'it-miss', title: T('t.no-transition.caf41e', 'No transition', '遷移なし') } : c)));
+    const tw = table(def.head, dRows), tFold = fold(T('t.transition-table.5bd20a', 'Transition table δ', '状態遷移表 δ'), false, tw);
     lightRow = rowPick(tw, (i) => pickQ(A0.K[i], false));
     draw();
-    wrap.append(el('div', { class: 'it-note it-kind', text: autoNFA(A0) ? T('An NFA (some state has more than one next state, or ε)', 'NFA（次の状態が 2 つ以上ある、または ε がある状態があります）') : autoComplete(A0) ? T('A DFA (one next state for each state and symbol)', 'DFA（どの状態と記号にも次の状態が 1 つ）') : T('A DFA without some transitions (a missing one rejects)', '遷移が足りない DFA（ない遷移では受理しません）') }),
-      el('div', { class: 'it-def', text: def.line }), dia, el('div', { class: 'it-note', text: T('→: the start state, ◎: an accepting state. A state can be moved with a finger.', '→ が初期状態、◎ が受理状態。状態の円は指で動かせます。') + ' ' + T('A tap on a state lights its row of the table (and a row its state).', '状態をタップすると表の行が、表の行をタップすると状態が光ります。') }),
-      A0.cond ? el('div', { class: 'it-note it-cond', text: T('^, $, \\b and \\B are ε that hold only somewhere: ^ before the first character, $ when the end is checked for accepting, \\b where the characters on its two sides are of different kinds (a word character \\w or not; the start and the end count as not), \\B where they are of the same kind.', '^ $ \\b \\B は、通れる所が決まった ε です。^ は最初の文字の前だけ、$ は受理を調べるとき（文字列の終わり）だけ、\\b は前後の文字の種類（単語の文字 \\w かどうか。最初と最後は \\w でない側）が違う所だけ、\\B は同じ所だけ通れます。') }) : '',
+    wrap.append(el('div', { class: 'it-note it-kind', text: autoNFA(A0) ? T('t.an-nfa-some-state-has-more.7a9f01', 'An NFA (some state has more than one next state, or ε)', 'NFA（次の状態が 2 つ以上ある、または ε がある状態があります）') : autoComplete(A0) ? T('t.a-dfa-one-next-state-for.1d7ee6', 'A DFA (one next state for each state and symbol)', 'DFA（どの状態と記号にも次の状態が 1 つ）') : T('t.a-dfa-without-some.ccd9db', 'A DFA without some transitions (a missing one rejects)', '遷移が足りない DFA（ない遷移では受理しません）') }),
+      el('div', { class: 'it-def', text: def.line }), dia, el('div', { class: 'it-note', text: T('t.the-start-state-an-accepting.a4da73', '→: the start state, ◎: an accepting state. A state can be moved with a finger.', '→ が初期状態、◎ が受理状態。状態の円は指で動かせます。') + ' ' + T('t.a-tap-on-a-state-lights-its.bb1782', 'A tap on a state lights its row of the table (and a row its state).', '状態をタップすると表の行が、表の行をタップすると状態が光ります。') }),
+      A0.cond ? el('div', { class: 'it-note it-cond', text: T('t.b-and-b-are-that-hold-only.aa1705', '^, $, \\b and \\B are ε that hold only somewhere: ^ before the first character, $ when the end is checked for accepting, \\b where the characters on its two sides are of different kinds (a word character \\w or not; the start and the end count as not), \\B where they are of the same kind.', '^ $ \\b \\B は、通れる所が決まった ε です。^ は最初の文字の前だけ、$ は受理を調べるとき（文字列の終わり）だけ、\\b は前後の文字の種類（単語の文字 \\w かどうか。最初と最後は \\w でない側）が違う所だけ、\\B は同じ所だけ通れます。') }) : '',
       tFold);
     // the tape: one symbol a step
-    const [rw, inW] = field(isWords(A0.S) ? T('Input (events between spaces)', '入力（イベントを空白で区切る）') : T('Input string', '入力の文字列'), o.word !== undefined ? o.word : '', { ph: A0.S.slice(0, 3).join(autoSep(A0)) });
+    const [rw, inW] = field(isWords(A0.S) ? T('t.input-events-between-spaces.1a7d85', 'Input (events between spaces)', '入力（イベントを空白で区切る）') : T('t.input-string.219441', 'Input string', '入力の文字列'), o.word !== undefined ? o.word : '', { ph: A0.S.slice(0, 3).join(autoSep(A0)) });
     const tape = el('div', { class: 'it-tape' });
     const res = el('div', { class: 'it-ans', 'aria-live': 'polite' });
     const log = el('div', { class: 'it-log' });
@@ -2090,7 +2091,7 @@
       }
       // the log: one row a step made (it grows while the tape plays)
       log.textContent = '';
-      if (k > 0) log.append(table([T('Step', '手'), T('State', '状態'), isWords(A0.S) ? T('Event', 'イベント') : T('Symbol', '記号'), T('Next state', '次の状態')],
+      if (k > 0) log.append(table([T('t.step.dc416e', 'Step', '手'), T('t.state.a72502', 'State', '状態'), isWords(A0.S) ? T('t.event.ad8919', 'Event', 'イベント') : T('t.symbol.3f84ef', 'Symbol', '記号'), T('t.next-state.c6adee', 'Next state', '次の状態')],
         Array.from({ length: Math.min(k, 200) }, (x, i) => ({ cls: i === k - 1 ? 'on' : '', cells: [String(i + 1), setT(run.sets[i]), shown[i] === w[i] ? w[i] : shown[i] + ' (' + w[i] + ')', setT(run.sets[i + 1])] })), { cls: 'it-logt' }));
       tape.textContent = '';
       tape.append(...shown.map((a, i) => el('span', { class: 'it-cell' + (i === k ? ' head' : '') + (i < k ? ' read' : ''), text: a === ' ' ? '␣' : a, title: a !== w[i] ? w[i] : null })), el('span', { class: 'it-cell end' + (k === w.length ? ' head' : ''), text: '⊔' }));
@@ -2099,8 +2100,8 @@
       if (anim && lit.size) diaDots(pic, lit);
       const cur = Array.from(on);
       res.textContent = '';
-      const step = TF('Step {0} of {1}: state {2}', '{1} 手中 {0} 手目：状態 {2}', k, w.length, cur.length ? (cur.length > 1 || autoNFA(A0) ? '{' + cur.join(', ') + '}' : cur[0]) : '∅');
-      res.append(el('div', { text: step }), el('div', { class: 'it-ans-v', text: run.stuck && k >= run.sets.length - 1 ? TF('“{0}” is not in Σ: rejected', '「{0}」は Σ にないので受理しません', run.bad) : k < w.length ? '…' : run.ok ? T('Accepted', '受理する') : T('Rejected', '受理しない') }));
+      const step = TF('t.step-of-state.7b14c3', 'Step {0} of {1}: state {2}', '{1} 手中 {0} 手目：状態 {2}', k, w.length, cur.length ? (cur.length > 1 || autoNFA(A0) ? '{' + cur.join(', ') + '}' : cur[0]) : '∅');
+      res.append(el('div', { text: step }), el('div', { class: 'it-ans-v', text: run.stuck && k >= run.sets.length - 1 ? TF('t.is-not-in-rejected.a3d893', '“{0}” is not in Σ: rejected', '「{0}」は Σ にないので受理しません', run.bad) : k < w.length ? '…' : run.ok ? T('t.accepted.61a057', 'Accepted', '受理する') : T('t.rejected.27eeb7', 'Rejected', '受理しない') }));
     };
     const tc = tapeControls(wrap, (j, anim) => { k = j; show(anim); }, () => k, () => n);
     const ctl = tc.row;
@@ -2113,28 +2114,28 @@
     const nfa = autoNFA(A0);
     const sc = specCheck(A0.K, A0.S, (q, a) => A0.d.get(q).get(a) || [], A0.q0, A0.F, true);
     const cover = nfa ? null : coverTests(A0.K, A0.S, (q, a) => (A0.d.get(q).get(a) || [])[0], A0.q0);
-    wrap.append(block(T('Run on a string (the tape)', '文字列で動かす（テープ）'), rw, tape, ctl, res, log),
+    wrap.append(block(T('t.run-on-a-string-the-tape.4ac047', 'Run on a string (the tape)', '文字列で動かす（テープ）'), rw, tape, ctl, res, log),
       o.noCheck ? '' : specBlock(sc, A0.q0, cover, autoSep(A0)),
-      fold(TF('Strings accepted, up to length {0}', '受理する文字列（長さ {0} まで）', 10), false, el('div', { class: 'it-words', text: words.length ? words.map((x) => (x === '' ? 'ε' : x)).join(', ') + (words.length >= 60 ? ', …' : '') : T('none', 'なし') })),
-      A0.cond ? '' : fold(T('As code (Python, JavaScript, C, Java, Verilog)', 'コードで書く（Python・JavaScript・C・Java・Verilog）'), false, codeBlock(autoCode(A0))));
+      fold(TF('t.strings-accepted-up-to.339114', 'Strings accepted, up to length {0}', '受理する文字列（長さ {0} まで）', 10), false, el('div', { class: 'it-words', text: words.length ? words.map((x) => (x === '' ? 'ε' : x)).join(', ') + (words.length >= 60 ? ', …' : '') : T('t.none.71f8e7', 'none', 'なし') })),
+      A0.cond ? '' : fold(T('t.as-code-python-javascript-c.3bf4fe', 'As code (Python, JavaScript, C, Java, Verilog)', 'コードで書く（Python・JavaScript・C・Java・Verilog）'), false, codeBlock(autoCode(A0))));
     return wrap;
   }
   // (the examples: their notes in the language of the page, the review of 12-06, 9)
   const AUTO_EX = () => ({
-    three: '# ' + T('the number of 1s is a multiple of 3', '1 の数が 3 の倍数') + '\nstart a\naccept a\na 0 a\na 1 b\nb 0 b\nb 1 c\nc 0 c\nc 1 a',
-    nfa: '# ' + T('ends with “ab” (an NFA)', '「ab」で終わる（NFA）') + '\nstart s\naccept u\ns a s\ns b s\ns a t\nt b u',
-    eps: '# ' + T('a* then b* (ε)', 'a* のあとに b*（ε）') + '\nstart p\naccept q\np a p\np ε q\nq b q',
+    three: '# ' + T('t.the-number-of-1s-is-a.0aa6ed', 'the number of 1s is a multiple of 3', '1 の数が 3 の倍数') + '\nstart a\naccept a\na 0 a\na 1 b\nb 0 b\nb 1 c\nc 0 c\nc 1 a',
+    nfa: '# ' + T('t.ends-with-ab-an-nfa.f069a9', 'ends with “ab” (an NFA)', '「ab」で終わる（NFA）') + '\nstart s\naccept u\ns a s\ns b s\ns a t\nt b u',
+    eps: '# ' + T('t.a-then-b.b2c159', 'a* then b* (ε)', 'a* のあとに b*（ε）') + '\nstart p\naccept q\np a p\np ε q\nq b q',
     // (the review of 12-06: the events as words; QCalc's own examples)
-    vend: '# ' + T('a drink for 150 yen: coins of 50 and 100, then push (no change given)', '150 円の飲み物：50 円玉と 100 円玉、そのあと push（おつりは出ない）') + '\nstart y0\naccept sold\ny0 coin50 y50\ny0 coin100 y100\ny50 coin50 y100\ny50 coin100 y150\ny100 coin50 y150\ny150 push sold\ny50 cancel y0\ny100 cancel y0\ny150 cancel y0',
-    login: '# ' + T('a login screen: locked after two failures', 'ログイン画面：2 回失敗するとロック') + '\nstart idle\naccept home\nidle login try1\ntry1 ok home\ntry1 fail again\ntry1 timeout idle\nagain login try2\ntry2 ok home\ntry2 fail locked\ntry2 timeout idle\nhome logout idle'
+    vend: '# ' + T('t.a-drink-for-150-yen-coins-of.3aebb3', 'a drink for 150 yen: coins of 50 and 100, then push (no change given)', '150 円の飲み物：50 円玉と 100 円玉、そのあと push（おつりは出ない）') + '\nstart y0\naccept sold\ny0 coin50 y50\ny0 coin100 y100\ny50 coin50 y100\ny50 coin100 y150\ny100 coin50 y150\ny150 push sold\ny50 cancel y0\ny100 cancel y0\ny150 cancel y0',
+    login: '# ' + T('t.a-login-screen-locked-after.910bd8', 'a login screen: locked after two failures', 'ログイン画面：2 回失敗するとロック') + '\nstart idle\naccept home\nidle login try1\ntry1 ok home\ntry1 fail again\ntry1 timeout idle\nagain login try2\ntry2 ok home\ntry2 fail locked\ntry2 timeout idle\nhome logout idle'
   });
   tools.automata = function (arg) {
-    const p = toolPanel('automata', T('Finite automata (DFA, NFA)', '有限オートマトン（DFA・NFA）'), (p) => {
+    const p = toolPanel('automata', T('t.finite-automata-dfa-nfa.7343ea', 'Finite automata (DFA, NFA)', '有限オートマトン（DFA・NFA）'), (p) => {
       const sv = kept('automata') || {};
-      const [rT, inT] = field(T('Transitions (one a line)', '遷移（1 行に 1 つ）'), sv.text !== undefined ? sv.text : AUTO_EX().three, { multi: true, rows: 6 });
+      const [rT, inT] = field(T('t.transitions-one-a-line.00dfdf', 'Transitions (one a line)', '遷移（1 行に 1 つ）'), sv.text !== undefined ? sv.text : AUTO_EX().three, { multi: true, rows: 6 });
       const msg = msgEl();
       const out = el('div', { class: 'it-out' });
-      const hint = el('div', { class: 'form-hint', text: T('A transition: “q0 0 q1”, “q0 -0-> q1”, “(q0, 0) → q1” or “δ(q0, 0) = q1”; “q0 a,b q1” is a or b; several next states or ε make an NFA (“q0 ε q1”). “start q0” and “accept q2 q3”, or the marks →q0 (the start) and *q2 or q2* (accepting); without a start, the first state. A table: the symbols on the first line (“state a b”), then a row a state, the cells its next states ({q1, q2} for several, − for none). A symbol is a character or a word (login, ok, timeout: an event; then the input is typed with spaces between). Up to 200 states and 64 symbols.',
+      const hint = el('div', { class: 'form-hint', text: T('t.a-transition-q0-0-q1-q0-0-q1.00f77a', 'A transition: “q0 0 q1”, “q0 -0-> q1”, “(q0, 0) → q1” or “δ(q0, 0) = q1”; “q0 a,b q1” is a or b; several next states or ε make an NFA (“q0 ε q1”). “start q0” and “accept q2 q3”, or the marks →q0 (the start) and *q2 or q2* (accepting); without a start, the first state. A table: the symbols on the first line (“state a b”), then a row a state, the cells its next states ({q1, q2} for several, − for none). A symbol is a character or a word (login, ok, timeout: an event; then the input is typed with spaces between). Up to 200 states and 64 symbols.',
         '遷移は「q0 0 q1」「q0 -0-> q1」「(q0, 0) → q1」「δ(q0, 0) = q1」のどれでも。「q0 a,b q1」は a か b。次の状態が 2 つ以上や ε（「q0 ε q1」）があると NFA です。「start q0」と「accept q2 q3」、または印 →q0（初期）と *q2・q2*（受理）。初期状態がなければ最初の状態。表なら 1 行目に記号（「state a b」）、2 行目から 1 行に 1 つの状態、マスに次の状態（2 つ以上は {q1, q2}、なしは −）。記号は 1 文字か語（login、ok、timeout などのイベント。そのときは入力を空白で区切ります）。状態は 200 個、記号は 64 種類まで。') });
       let word = sv.word || '1011';
       const run = A.debounce(() => {
@@ -2143,15 +2144,15 @@
         let A0;
         try { A0 = autoParse(inT.value); } catch (e) { msg.textContent = errText(e); return; }
         out.append(autoView(p, A0, { word, onWord: (w) => { word = w; keep('automata', { text: inT.value, word }); } }));
-        const res = () => { const r = autoRun(A0, word); return r.ok ? T('Accepted', '受理する') : T('Rejected', '受理しない'); };
+        const res = () => { const r = autoRun(A0, word); return r.ok ? T('t.accepted.61a057', 'Accepted', '受理する') : T('t.rejected.27eeb7', 'Rejected', '受理しない'); };
         const def = autoDef(A0);
-        out.append(answerBar({ tool: 'automata', input: () => oneLine(inT.value.replace(/#.*$/gm, '')) + '  ⟵ ' + (word || 'ε'), text: () => (word || 'ε') + ': ' + res(), answer: () => (word || 'ε') + ': ' + res(), state: () => ({ text: inT.value, word }), title: T('Finite automaton', '有限オートマトン'),
-          table: () => ({ head: def.head, rows: def.rows, title: T('Transition table δ', '状態遷移表 δ'), name: 'automaton' }) }));
+        out.append(answerBar({ tool: 'automata', input: () => oneLine(inT.value.replace(/#.*$/gm, '')) + '  ⟵ ' + (word || 'ε'), text: () => (word || 'ε') + ': ' + res(), answer: () => (word || 'ε') + ': ' + res(), state: () => ({ text: inT.value, word }), title: T('t.finite-automaton.87c731', 'Finite automaton', '有限オートマトン'),
+          table: () => ({ head: def.head, rows: def.rows, title: T('t.transition-table.5bd20a', 'Transition table δ', '状態遷移表 δ'), name: 'automaton' }) }));
       }, 250);
       inT.addEventListener('input', () => { p.autoPos = new Map(); run(); });
       p.body.append(el('div', { class: 'it-tool' }, exampleRow([
-        [T('1s a multiple of 3', '1 の数が 3 の倍数'), { t: AUTO_EX().three, w: '1011' }], [T('ends with ab (NFA)', 'ab で終わる（NFA）'), { t: AUTO_EX().nfa, w: 'abab' }], ['a*b* (ε)', { t: AUTO_EX().eps, w: 'aab' }],
-        [T('Vending machine', '自動販売機'), { t: AUTO_EX().vend, w: 'coin50 coin100 push' }], [T('Login screen', 'ログイン画面'), { t: AUTO_EX().login, w: 'login fail login ok logout' }]
+        [T('t.1s-a-multiple-of-3.b7f68a', '1s a multiple of 3', '1 の数が 3 の倍数'), { t: AUTO_EX().three, w: '1011' }], [T('t.ends-with-ab-nfa.d77112', 'ends with ab (NFA)', 'ab で終わる（NFA）'), { t: AUTO_EX().nfa, w: 'abab' }], ['a*b* (ε)', { t: AUTO_EX().eps, w: 'aab' }],
+        [T('t.vending-machine.ea0acc', 'Vending machine', '自動販売機'), { t: AUTO_EX().vend, w: 'coin50 coin100 push' }], [T('t.login-screen.b379cd', 'Login screen', 'ログイン画面'), { t: AUTO_EX().login, w: 'login fail login ok logout' }]
       ], (v) => { inT.value = v.t; word = v.w; p.autoPos = new Map(); run(); }), rT, msg, out, hint));
       p.run = run;
       p.setState = (st) => { if (st.text !== undefined) inT.value = st.text; if (st.word !== undefined) word = st.word; p.autoPos = new Map(); run(); };
@@ -2241,8 +2242,8 @@
     let js = null;
     for (const t of tries) { try { new RegExp('\\p{' + t + '}', 'u'); js = t; break; } catch (e) { /* (not this name) */ } }
     if (!js) {
-      if (/^In[A-Z]/.test(name)) throw SetErr('{0}: the blocks of Unicode (In…) are not supported; write a script, such as \\p{Script=Greek}', '{0}：Unicode のブロック（In…）は使えません。\\p{Script=Greek} のように用字で書いてください', at);
-      throw SetErr('No such class of Unicode: {0}', 'そういう Unicode の分類はありません：{0}', at);
+      if (/^In[A-Z]/.test(name)) throw SetErr('t.the-blocks-of-unicode-in-are.7b7856', '{0}: the blocks of Unicode (In…) are not supported; write a script, such as \\p{Script=Greek}', '{0}：Unicode のブロック（In…）は使えません。\\p{Script=Greek} のように用字で書いてください', at);
+      throw SetErr('t.no-such-class-of-unicode.463713', 'No such class of Unicode: {0}', 'そういう Unicode の分類はありません：{0}', at);
     }
     if (!PROPS.has(js)) PROPS.set(js, propScan(js));
     return { set: PROPS.get(js), js, neg };
@@ -2277,10 +2278,10 @@
     let src = String(src0).replace(/^[\r\n]+|[\r\n]+$/g, ''); // (a space is a character: only the ends of lines are left out)
     if (/\\[QE]/.test(src)) src = rxUnquote(src);
     const s = Array.from(src);
-    if (!s.length) throw SetErr('Type a regular expression', '正規表現を入れてください');
-    if (s.length > RX_MAX) throw SetErr('Up to {0} characters', '{0} 文字までです', RX_MAX);
-    const nope = (what) => SetErr('{0} is not supported', '{0} は使えません', what);
-    const odd = (what) => SetErr('Not understood here: {0}', 'ここでは読めません：{0}', what);
+    if (!s.length) throw SetErr('t.type-a-regular-expression.612b3b', 'Type a regular expression', '正規表現を入れてください');
+    if (s.length > RX_MAX) throw SetErr('t.up-to-characters.8d9770', 'Up to {0} characters', '{0} 文字までです', RX_MAX);
+    const nope = (what) => SetErr('t.is-not-supported.beb563', '{0} is not supported', '{0} は使えません', what);
+    const odd = (what) => SetErr('t.not-understood-here.1985e9', 'Not understood here: {0}', 'ここでは読めません：{0}', what);
     // ((2.0.0, the review of 12-07 16:02, 18) ^ and $ are read where they are, as JavaScript reads them: a ^ or $ of one branch of | is for
     // that branch only ("^(?:ab|a)a|c": c is found anywhere). Those of every branch (and of an expression without |) are the anchors of
     // the whole (anchS, anchE), as before; others stay in the tree (bol, eol), matched as JavaScript does, drawn as ε that holds only there.
@@ -2299,7 +2300,7 @@
     // an escape: in a class (cls) or not; a set {set} or a code point {cp}
     function escape(cls) {
       const d = s[i++];
-      if (d === undefined) throw SetErr('The expression ends too soon', '式が途中で終わっています');
+      if (d === undefined) throw SetErr('t.the-expression-ends-too-soon.891ce1', 'The expression ends too soon', '式が途中で終わっています');
       const W = wordSet();
       const sh = { d: CS.d, D: csNot(CS.d), w: W, W: csNot(W), s: CS.s, S: csNot(CS.s), h: HSPACE, H: csNot(HSPACE) };
       if (sh[d]) return { set: sh[d], kind: '\\' + d };
@@ -2317,7 +2318,7 @@
         return { set: neg ? csNot(r.set) : r.set, kind: '\\p', prop: { js: r.js, neg } };
       }
       if (cls && d === 'b') return { cp: 8, ch: '\\b' };
-      if (cls && /[1-9kgBRAzZG]/.test(d)) throw SetErr('{0} cannot be written in [ ]', '{0} は [ ] の中には書けません', '\\' + d);
+      if (cls && /[1-9kgBRAzZG]/.test(d)) throw SetErr('t.cannot-be-written-in.9c08f1', '{0} cannot be written in [ ]', '{0} は [ ] の中には書けません', '\\' + d);
       if (/[A-Za-z0-9]/.test(d)) throw nope('\\' + d);
       return { cp: d.codePointAt(0), ch: d };
     }
@@ -2325,14 +2326,14 @@
       const st = i; i++;
       let neg = false;
       if (s[i] === '^') { neg = true; i++; }
-      if (s[i] === ']') throw SetErr('Write ] in [ ] as \\]', '[ ] の中の ] は \\] と書いてください');
+      if (s[i] === ']') throw SetErr('t.write-in-as.8fef6b', 'Write ] in [ ] as \\]', '[ ] の中の ] は \\] と書いてください');
       const rs = [];
       const item = () => {
         const c = s[i];
         if (c === '\\') { i++; return escape(true); }
         if (c === '[' && s[i + 1] === ':') {
           const m = /^\[:(\^?)([a-z]+):\]/.exec(txt(i, i + 12));
-          if (!m || !POSIX[m[2]]) throw SetErr('Not a class of POSIX: {0} ([:alpha:] [:digit:] [:space:] …)', 'POSIX の分類として読めません：{0}（[:alpha:] [:digit:] [:space:] など）', txt(i, i + 10));
+          if (!m || !POSIX[m[2]]) throw SetErr('t.not-a-class-of-posix-alpha.0e784c', 'Not a class of POSIX: {0} ([:alpha:] [:digit:] [:space:] …)', 'POSIX の分類として読めません：{0}（[:alpha:] [:digit:] [:space:] など）', txt(i, i + 10));
           i += m[0].length;
           return { set: m[1] ? csNot(POSIX[m[2]]) : POSIX[m[2]] };
         }
@@ -2340,7 +2341,7 @@
         return { cp: c.codePointAt(0) };
       };
       for (;;) {
-        if (i >= s.length) throw SetErr('A “[” is not closed', '「[」が閉じていません');
+        if (i >= s.length) throw SetErr('t.a-is-not-closed.d56978', 'A “[” is not closed', '「[」が閉じていません');
         if (s[i] === ']') { i++; break; }
         const lo = item();
         if (lo.set) { rs.push(...lo.set); continue; }
@@ -2348,30 +2349,30 @@
           const at = i;
           i++;
           const hi = item();
-          if (hi.set) throw SetErr('A range cannot end with a class: {0}', '範囲の終わりに分類は使えません：{0}', txt(at - 1, i));
-          if (hi.cp < lo.cp) throw SetErr('A range written backwards: {0}', '範囲が逆向きです：{0}', txt(at - 1, i));
+          if (hi.set) throw SetErr('t.a-range-cannot-end-with-a.57425a', 'A range cannot end with a class: {0}', '範囲の終わりに分類は使えません：{0}', txt(at - 1, i));
+          if (hi.cp < lo.cp) throw SetErr('t.a-range-written-backwards.69ffe1', 'A range written backwards: {0}', '範囲が逆向きです：{0}', txt(at - 1, i));
           rs.push([lo.cp, hi.cp]);
         } else rs.push([lo.cp, lo.cp]);
       }
       // ((?i): [^…] is what is not in the folded set, as JavaScript reads it)
       leaf();
       const set = fold(csNorm(rs)), fin = neg ? csNot(set) : set;
-      if (!fin.length) throw SetErr('This [ ] matches no character', 'この [ ] に合う文字はありません');
+      if (!fin.length) throw SetErr('t.this-matches-no-character.868d5e', 'This [ ] matches no character', 'この [ ] に合う文字はありません');
       return { t: 'set', s: fin, p0: st, p1: i, kind: 'class', neg, ci: F.i || undefined };
     }
     const anchor = (t, st, abs) => ({ t, p0: st, p1: i, m: (!abs && F.m) || undefined });
     const bref = (st, n, name) => { leaf(); why.add('bref'); const b = { t: 'bref', n, name: name || undefined, ci: F.i || undefined, p0: st, p1: i }; refs.push(b); return b; };
     // the inside of a group (its flags end with it) and its )
-    const inner = () => { const keep = F; const a = alt(); F = keep; if (peek() !== ')') throw SetErr('A “(” is not closed', '「(」が閉じていません'); i++; return a; };
+    const inner = () => { const keep = F; const a = alt(); F = keep; if (peek() !== ')') throw SetErr('t.a-is-not-closed.302918', 'A “(” is not closed', '「(」が閉じていません'); i++; return a; };
     function atom() {
       const c = peek(), st = i;
-      if (c === undefined) throw SetErr('The expression ends too soon', '式が途中で終わっています');
+      if (c === undefined) throw SetErr('t.the-expression-ends-too-soon.891ce1', 'The expression ends too soon', '式が途中で終わっています');
       if (c === '(') {
         i++;
         let cap = true, nm = null, m;
         if (peek() === '?') {
           const r = txt(i, i + 4);
-          if (r.startsWith('?#')) { const k = s.indexOf(')', i); if (k < 0) throw SetErr('A “(” is not closed', '「(」が閉じていません'); i = k + 1; return null; }
+          if (r.startsWith('?#')) { const k = s.indexOf(')', i); if (k < 0) throw SetErr('t.a-is-not-closed.302918', 'A “(” is not closed', '「(」が閉じていません'); i = k + 1; return null; }
           if (r.startsWith('?:')) { cap = false; i += 2; }
           else if ((m = /^\?(?:P?<|')([A-Za-z_][A-Za-z0-9_]*)[>']/.exec(txt(i, i + 70)))) { nm = m[1]; i += m[0].length; }
           else if ((m = /^\?P=([A-Za-z_][A-Za-z0-9_]*)\)/.exec(txt(i, i + 70)))) { i += m[0].length; return bref(st, null, m[1]); }
@@ -2387,21 +2388,21 @@
             const keep = F; F = F2;
             const a = alt();
             F = keep;
-            if (peek() !== ')') throw SetErr('A “(” is not closed', '「(」が閉じていません');
+            if (peek() !== ')') throw SetErr('t.a-is-not-closed.302918', 'A “(” is not closed', '「(」が閉じていません');
             i++;
             return { t: 'grp', a, cap: 0, p0: st, p1: i, flags: true };
           }
-          else if (r.startsWith('?(')) throw nope(T('A condition (?(…)…)', '条件つきのかっこ（(?(…)…)）'));
-          else throw nope(T('A special group (?…)', '特別なかっこ（(?…)）'));
+          else if (r.startsWith('?(')) throw nope(T('t.a-condition.d81f08', 'A condition (?(…)…)', '条件つきのかっこ（(?(…)…)）'));
+          else throw nope(T('t.a-special-group.521e41', 'A special group (?…)', '特別なかっこ（(?…)）'));
         }
         const g = cap ? ++groups : 0;
-        if (nm) { if (names.indexOf(nm) >= 0) throw SetErr('Two groups are named {0}', '名前 {0} のかっこが 2 つあります', nm); names[g] = nm; }
+        if (nm) { if (names.indexOf(nm) >= 0) throw SetErr('t.two-groups-are-named.6e2570', 'Two groups are named {0}', '名前 {0} のかっこが 2 つあります', nm); names[g] = nm; }
         const a = inner();
         return { t: 'grp', a, cap: g, name: nm || undefined, p0: st, p1: i };
       }
       if (c === ')' || c === '*' || c === '+' || c === '?' || c === '|') throw odd(c);
       if (c === '^' || c === '$') { i++; return anchor(c === '^' ? 'bol' : 'eol', st); }
-      if (c === '{') throw SetErr('“{” is a count such as {3} or {2,5} after something; a { as a character is \\{', '「{」は {3} や {2,5} のような回数です。文字の { は \\{ と書いてください');
+      if (c === '{') throw SetErr('t.is-a-count-such-as-or-2-5.d07997', '“{” is a count such as {3} or {2,5} after something; a { as a character is \\{', '「{」は {3} や {2,5} のような回数です。文字の { は \\{ と書いてください');
       if (c === '[') return cls();
       i++;
       if (c === 'ε') return { t: 'eps', p0: st, p1: i };
@@ -2423,7 +2424,7 @@
           if (m[3]) return bref(st, null, m[3]);
           let n = +(m[1] || m[2]);
           if (n < 0) n = groups + 1 + n; // (\g{-1}: the group opened last)
-          if (n < 1) throw SetErr('{0}: there is no group before it', '{0}：その前にかっこがありません', '\\' + m[0]);
+          if (n < 1) throw SetErr('t.there-is-no-group-before-it.4473eb', '{0}: there is no group before it', '{0}：その前にかっこがありません', '\\' + m[0]);
           return bref(st, n, null);
         }
         if (d && /[KGXNC]/.test(d)) throw nope('\\' + d);
@@ -2444,10 +2445,10 @@
         else if (c === '{') {
           const m = /^\{(\d*)(,?)(\d*)\}/.exec(txt(i, Math.min(end, i + 24)));
           // ({,n}: from 0, as Python reads it)
-          if (!m || (m[1] === '' && !m[2])) throw SetErr('“{” is a count such as {3} or {2,5} after something; a { as a character is \\{', '「{」は {3} や {2,5} のような回数です。文字の { は \\{ と書いてください');
+          if (!m || (m[1] === '' && !m[2])) throw SetErr('t.is-a-count-such-as-or-2-5.d07997', '“{” is a count such as {3} or {2,5} after something; a { as a character is \\{', '「{」は {3} や {2,5} のような回数です。文字の { は \\{ と書いてください');
           const lo = m[1] === '' ? 0 : +m[1], hi = m[2] ? (m[3] === '' ? Infinity : +m[3]) : lo;
-          if (hi < lo) throw SetErr('{0}: the second number is smaller than the first', '{0}：2 つ目の数が 1 つ目より小さくなっています', m[0]);
-          if (lo > RX_REP || (hi !== Infinity && hi > RX_REP)) throw SetErr('A count is up to {0}', '回数は {0} までです', RX_REP);
+          if (hi < lo) throw SetErr('t.the-second-number-is-smaller.a71425', '{0}: the second number is smaller than the first', '{0}：2 つ目の数が 1 つ目より小さくなっています', m[0]);
+          if (lo > RX_REP || (hi !== Infinity && hi > RX_REP)) throw SetErr('t.a-count-is-up-to.70e0ef', 'A count is up to {0}', '回数は {0} までです', RX_REP);
           q = [lo, hi, m[0].length];
         }
         if (!q) break;
@@ -2463,11 +2464,11 @@
     function cat() { const st = i; let a = null; while (i < end && peek() !== '|' && peek() !== ')') { const b = post(); if (b) a = a ? { t: 'cat', a, b, p0: st, p1: i } : b; } return a || { t: 'eps', p0: st, p1: i }; }
     function alt() { const st = i; let a = cat(); while (peek() === '|') { i++; const b = cat(); a = { t: 'or', a, b, p0: st, p1: i }; } return a; }
     let tree = alt();
-    if (i < end) throw SetErr('Not understood from here: {0}', 'ここから読めません：{0}', s[i]);
+    if (i < end) throw SetErr('t.not-understood-from-here.016b20', 'Not understood from here: {0}', 'ここから読めません：{0}', s[i]);
     // the back references: to a group there is (by its number or its name)
     for (const b of refs) {
-      if (b.name !== undefined) { b.g = names.indexOf(b.name); if (b.g < 1) throw SetErr('No group is named {0}', '名前 {0} のかっこはありません', b.name); }
-      else { b.g = b.n; if (b.n > groups) throw SetErr('{0}: there is no group {1} (the groups: {2})', '{0}：{1} 番目のかっこはありません（かっこは {2} 個）', txt(b.p0, b.p1), b.n, groups); }
+      if (b.name !== undefined) { b.g = names.indexOf(b.name); if (b.g < 1) throw SetErr('t.no-group-is-named.dcec1d', 'No group is named {0}', '名前 {0} のかっこはありません', b.name); }
+      else { b.g = b.n; if (b.n > groups) throw SetErr('t.there-is-no-group-the-groups.7c7dd4', '{0}: there is no group {1} (the groups: {2})', '{0}：{1} 番目のかっこはありません（かっこは {2} 個）', txt(b.p0, b.p1), b.n, groups); }
     }
     const flatT = (n, op, out) => { if (n.t === op) { flatT(n.a, op, out); flatT(n.b, op, out); } else out.push(n); return out; };
     const brs = flatT(tree, 'or', []).map((b) => flatT(b, 'cat', []));
@@ -2520,7 +2521,7 @@
       if (!groups.has(sig)) groups.set(sig, []);
       groups.get(sig).push([lo, hi]);
     }
-    if (groups.size > RX_CLS) throw SetErr('More than {0} different groups of characters', '文字のグループが {0} 種類を超えます', RX_CLS);
+    if (groups.size > RX_CLS) throw SetErr('t.more-than-different-groups.0bf443', 'More than {0} different groups of characters', '文字のグループが {0} 種類を超えます', RX_CLS);
     const classes = Array.from(groups, ([sig, rs]) => ({ sig, rs: csNorm(rs) }));
     const used = new Set();
     for (const c of classes) {
@@ -2594,7 +2595,7 @@
   function rxWS(n, o) {
     o = o || { ws: null };
     if (!n) return o.ws;
-    if (n.t === 'wb' || n.t === 'nwb') { if (o.ws && !csEq(o.ws, n.ws)) throw SetErr('Not drawn: \\b with and without (?i) in one expression', '図にはしていません：(?i) のある \\b とない \\b が 1 つの式にあります'); o.ws = n.ws; }
+    if (n.t === 'wb' || n.t === 'nwb') { if (o.ws && !csEq(o.ws, n.ws)) throw SetErr('t.not-drawn-b-with-and-without.1c6fdf', 'Not drawn: \\b with and without (?i) in one expression', '図にはしていません：(?i) のある \\b とない \\b が 1 つの式にあります'); o.ws = n.ws; }
     rxWS(n.a, o); rxWS(n.b, o);
     return o.ws;
   }
@@ -2602,10 +2603,10 @@
   function rxNoAuto(tree) {
     const has = (n, f) => !!n && (f(n) || has(n.a, f) || has(n.b, f));
     const src = (f) => { const out = []; const go = (n) => { if (!n) return; if (f(n) && tree.chars) out.push(tree.chars.slice(n.p0, n.p1).join('')); go(n.a); go(n.b); }; go(tree); return Array.from(new Set(out)).slice(0, 3).join(' '); };
-    if (has(tree, (n) => n.t === 'bref')) return { kind: 'bref', text: TF('No finite automaton can be made: a back reference ({0}) asks for the same string as one read before, and a language such as “a string written twice” is not regular. The matches above are those of JavaScript.', '有限オートマトンは作れません：後方参照（{0}）は、前に読んだのと同じ文字列をもう一度求めます。「同じ文字列を 2 回」のような言語は正規言語ではないからです。上の照合の答えは JavaScript で出しています。', src((n) => n.t === 'bref')) };
-    if (has(tree, (n) => n.t === 'look')) return { kind: 'look', text: TF('Not drawn: look-ahead and look-behind ({0}) are not made into an automaton here. The matches above are those of JavaScript.', '図にはしていません：先読み・後読み（{0}）はオートマトンにしていません。上の照合の答えは JavaScript で出しています。', src((n) => n.t === 'look')) };
-    if (has(tree, (n) => n.t === 'atom')) return { kind: 'atom', text: TF('Not drawn: an atomic group or a possessive count ({0}) is not made into an automaton here. The matches above are those of JavaScript.', '図にはしていません：アトミックグループ・強欲な量指定子（{0}）はオートマトンにしていません。上の照合の答えは JavaScript で出しています。', src((n) => n.t === 'atom')) };
-    if (has(tree, (n) => (n.t === 'bol' || n.t === 'eol') && n.m)) return { kind: 'm', text: T('Not drawn: ^ and $ of (?m) (also after and before a new line) are not made into an automaton here. The matches above are right.', '図にはしていません：(?m) の ^ と $（改行の後・前でも合う）はオートマトンにしていません。上の照合の答えは正しく出しています。') };
+    if (has(tree, (n) => n.t === 'bref')) return { kind: 'bref', text: TF('t.no-finite-automaton-can-be.e28135', 'No finite automaton can be made: a back reference ({0}) asks for the same string as one read before, and a language such as “a string written twice” is not regular. The matches above are those of JavaScript.', '有限オートマトンは作れません：後方参照（{0}）は、前に読んだのと同じ文字列をもう一度求めます。「同じ文字列を 2 回」のような言語は正規言語ではないからです。上の照合の答えは JavaScript で出しています。', src((n) => n.t === 'bref')) };
+    if (has(tree, (n) => n.t === 'look')) return { kind: 'look', text: TF('t.not-drawn-look-ahead-and.3c8a71', 'Not drawn: look-ahead and look-behind ({0}) are not made into an automaton here. The matches above are those of JavaScript.', '図にはしていません：先読み・後読み（{0}）はオートマトンにしていません。上の照合の答えは JavaScript で出しています。', src((n) => n.t === 'look')) };
+    if (has(tree, (n) => n.t === 'atom')) return { kind: 'atom', text: TF('t.not-drawn-an-atomic-group-or.be551e', 'Not drawn: an atomic group or a possessive count ({0}) is not made into an automaton here. The matches above are those of JavaScript.', '図にはしていません：アトミックグループ・強欲な量指定子（{0}）はオートマトンにしていません。上の照合の答えは JavaScript で出しています。', src((n) => n.t === 'atom')) };
+    if (has(tree, (n) => (n.t === 'bol' || n.t === 'eol') && n.m)) return { kind: 'm', text: T('t.not-drawn-and-of-m-also.2498b6', 'Not drawn: ^ and $ of (?m) (also after and before a new line) are not made into an automaton here. The matches above are right.', '図にはしていません：(?m) の ^ と $（改行の後・前でも合う）はオートマトンにしていません。上の照合の答えは正しく出しています。') };
     return null;
   }
   // the ε arrows passed from a set: ^ $ \b \B only where they hold. prev: null at the start, else whether the character before is a word
@@ -2622,7 +2623,7 @@
     P = P || partition(rxSets(tree).concat(search ? [CS.all] : [], ws ? [ws] : []), rxSrcs(tree).concat(search ? [null] : [], ws ? [null] : []));
     let k = 0, cond = false;
     const K = [], d = new Map(), S = new Set();
-    const st = () => { const q = 'q' + k++; K.push(q); d.set(q, new Map()); if (K.length > RX_NFA) throw SetErr('The NFA has more than {0} states', 'NFA の状態が {0} 個を超えます', RX_NFA); return q; };
+    const st = () => { const q = 'q' + k++; K.push(q); d.set(q, new Map()); if (K.length > RX_NFA) throw SetErr('t.the-nfa-has-more-than-states.9bf8b7', 'The NFA has more than {0} states', 'NFA の状態が {0} 個を超えます', RX_NFA); return q; };
     const add = (p, a, q) => { const m = d.get(p); const l = m.get(a) || []; l.push(q); m.set(a, l); if (COND.indexOf(a) >= 0) cond = true; else if (a) S.add(a); };
     const go = (n) => {
       if (n.t === 'grp') return go(n.a);
@@ -2631,8 +2632,8 @@
         case 'set': for (const a of P.labelsOf(n.s)) add(i, a, f); break;
         case 'sym': add(i, n.a, f); break;
         case 'eps': add(i, '', f); break;
-        case 'bol': case 'eol': case 'wb': case 'nwb': { const no = n.m ? rxNoAuto(tree) : null; if (no) throw SetErr(no.text, no.text); add(i, { bol: '^', eol: '$', wb: '\\b', nwb: '\\B' }[n.t], f); break; }
-        case 'look': case 'atom': case 'bref': { const no = rxNoAuto(tree); throw SetErr(no.text, no.text); }
+        case 'bol': case 'eol': case 'wb': case 'nwb': { const no = n.m ? rxNoAuto(tree) : null; if (no) throw SetErr(null, no.text, no.text); add(i, { bol: '^', eol: '$', wb: '\\b', nwb: '\\B' }[n.t], f); break; }
+        case 'look': case 'atom': case 'bref': { const no = rxNoAuto(tree); throw SetErr(null, no.text, no.text); }
         case 'empty': break;
         case 'cat': { const a = go(n.a), b = go(n.b); add(i, '', a[0]); add(a[1], '', b[0]); add(b[1], '', f); break; }
         case 'or': { const a = go(n.a), b = go(n.b); add(i, '', a[0]); add(i, '', b[0]); add(a[1], '', f); add(b[1], '', f); break; }
@@ -2676,7 +2677,7 @@
           for (const q of cl) for (const r of N.d.get(q).get(a) || []) n2.add(r);
           const c = epsClose(N, n2), kk = key(c) + '|' + (c.size ? t : '');
           let j = keys.get(kk);
-          if (j === undefined) { if (sets.length >= RX_DFA) throw SetErr('The DFA has more than {0} states', 'DFA の状態が {0} 個を超えます', RX_DFA); sets.push(c); prevs.push(t); j = sets.length - 1; keys.set(kk, j); }
+          if (j === undefined) { if (sets.length >= RX_DFA) throw SetErr('t.the-dfa-has-more-than-states.d97d29', 'The DFA has more than {0} states', 'DFA の状態が {0} 個を超えます', RX_DFA); sets.push(c); prevs.push(t); j = sets.length - 1; keys.set(kk, j); }
           row.to[a] = j;
         }
         rows.push(row);
@@ -2696,7 +2697,7 @@
         for (const q of sets[i]) for (const r of N.d.get(q).get(a) || []) n2.add(r);
         const c = epsClose(N, n2), kk = key(c);
         let j = keys.get(kk);
-        if (j === undefined) { if (sets.length >= RX_DFA) throw SetErr('The DFA has more than {0} states', 'DFA の状態が {0} 個を超えます', RX_DFA); sets.push(c); j = sets.length - 1; keys.set(kk, j); }
+        if (j === undefined) { if (sets.length >= RX_DFA) throw SetErr('t.the-dfa-has-more-than-states.d97d29', 'The DFA has more than {0} states', 'DFA の状態が {0} 個を超えます', RX_DFA); sets.push(c); j = sets.length - 1; keys.set(kk, j); }
         row.to[a] = j;
       }
       rows.push(row);
@@ -2739,7 +2740,7 @@
   }
   // the regular expression of an automaton: the states taken away one by one (a new start S and end E with ε), each label a regular expression
   function autoToRx(A0) {
-    if (A0.K.length > RX_BACK) throw SetErr('Too many states to write back as an expression (up to {0})', '状態が多すぎて正規表現に戻せません（{0} 個まで）', RX_BACK);
+    if (A0.K.length > RX_BACK) throw SetErr('t.too-many-states-to-write.6f759a', 'Too many states to write back as an expression (up to {0})', '状態が多すぎて正規表現に戻せません（{0} 個まで）', RX_BACK);
     const R = new Map();
     const key = (p, q) => p + '\u0000' + q;
     const get = (p, q) => R.get(key(p, q)) || { t: 'empty' };
@@ -2762,7 +2763,7 @@
       R.delete(key(k, k));
       const now = rxShow(get(SS, EE));
       steps.push({ q: k, rx: now, n: R.size });
-      if (now.length > 4000) throw SetErr('The expression is too long (more than {0} characters)', '式が長すぎます（{0} 文字を超えます）', 4000);
+      if (now.length > 4000) throw SetErr('t.the-expression-is-too-long.a3febf', 'The expression is too long (more than {0} characters)', '式が長すぎます（{0} 文字を超えます）', 4000);
     }
     return { rx: rxTidy(get(SS, EE)), steps };
   }
@@ -2810,7 +2811,7 @@
     // (and a round past the least number that takes no character fails: the "empty check" of JavaScript)
     let loops = 0;
     const body = (n, free) => { const sl = inner(n, []); if (sl.length) emit({ op: 'reset', sl }); if (!free) { c(n); return; } const k = loops++; emit({ op: 'mark', k }); c(n); emit({ op: 'check', k }); };
-    const emit = (ins) => { prog.push(ins); if (prog.length > RX_NFA * 2) throw SetErr('The expression is too large (more than {0} steps)', '式が大きすぎます（{0} 手を超えます）', RX_NFA * 2); return prog.length - 1; };
+    const emit = (ins) => { prog.push(ins); if (prog.length > RX_NFA * 2) throw SetErr('t.the-expression-is-too-large.970423', 'The expression is too large (more than {0} steps)', '式が大きすぎます（{0} 手を超えます）', RX_NFA * 2); return prog.length - 1; };
     const c = (n) => {
       switch (n.t) {
         case 'set': emit({ op: 'set', s: n.s }); break;
@@ -2819,7 +2820,7 @@
         case 'bol': emit({ op: 'bol', m: !!n.m }); break;
         case 'eol': emit({ op: 'eol', m: !!n.m }); break;
         case 'wb': case 'nwb': emit({ op: n.t, ws: n.ws }); break;
-        case 'look': case 'atom': case 'bref': throw SetErr('This expression is matched by the RegExp of the page', 'この式はページの RegExp で照合します');
+        case 'look': case 'atom': case 'bref': throw SetErr('t.this-expression-is-matched.21ef06', 'This expression is matched by the RegExp of the page', 'この式はページの RegExp で照合します');
         case 'grp': if (n.cap) { emit({ op: 'save', n: 2 * n.cap }); c(n.a); emit({ op: 'save', n: 2 * n.cap + 1 }); } else c(n.a); break;
         case 'cat': c(n.a); c(n.b); break;
         case 'or': { const sp = emit({ op: 'split' }); const L1 = prog.length; c(n.a); const j = emit({ op: 'jmp' }); const L2 = prog.length; c(n.b); prog[sp] = { op: 'split', x: L1, y: L2 }; prog[j] = { op: 'jmp', x: prog.length }; break; }
@@ -2953,19 +2954,19 @@
     if (rxwJob) rxwStop();
     if (rxw === null) { try { rxw = new Worker(URL.createObjectURL(new Blob([RXW_SRC], { type: 'text/javascript' }))); } catch (e) { rxw = false; } }
     const w = rxw;
-    if (!w) return Promise.reject(SetErr('This expression is matched in a worker of the browser, which this phone cannot make', 'この式はブラウザの別のスレッドで照合しますが、この端末では作れませんでした'));
+    if (!w) return Promise.reject(SetErr('t.this-expression-is-matched.5e02b6', 'This expression is matched in a worker of the browser, which this phone cannot make', 'この式はブラウザの別のスレッドで照合しますが、この端末では作れませんでした'));
     return new Promise((res, rej) => {
       const id = ++rxwSeq;
       const done = () => { clearTimeout(rxwJob.timer); rxwJob = null; };
       const timer = setTimeout(() => {
         if (!rxwJob || rxwJob.id !== id) return;
         rxwJob = null; try { w.terminate(); } catch (e) { /* gone */ } rxw = null;
-        const x = SetErr('Stopped after {0} seconds: this expression takes too long on these strings. An expression such as (a+)+b, which can read the same string in many ways, is slow in the RegExp of browsers. Try writing it another way.', '{0} 秒たったので止めました：この式は、この文字列では時間がかかりすぎます。(a+)+b のように、同じ文字列をいくつもの読み方で読める式は、ブラウザの RegExp では遅くなります。書き方を変えてみてください。', RXW_MS / 1000);
+        const x = SetErr('t.stopped-after-seconds-this.fdcd69', 'Stopped after {0} seconds: this expression takes too long on these strings. An expression such as (a+)+b, which can read the same string in many ways, is slow in the RegExp of browsers. Try writing it another way.', '{0} 秒たったので止めました：この式は、この文字列では時間がかかりすぎます。(a+)+b のように、同じ文字列をいくつもの読み方で読める式は、ブラウザの RegExp では遅くなります。書き方を変えてみてください。', RXW_MS / 1000);
         x.timeout = true; rej(x);
       }, RXW_MS);
       rxwJob = { id, timer, rej };
-      w.onmessage = (e) => { if (!rxwJob || e.data.id !== id) return; done(); if (e.data.err) rej(SetErr('The RegExp of the page cannot read it: {0}', 'ページの RegExp が読めません：{0}', e.data.err)); else res(e.data.out); };
-      w.onerror = (e) => { if (e && e.preventDefault) e.preventDefault(); if (!rxwJob || rxwJob.id !== id) return; done(); rxw = null; rej(SetErr('The RegExp of the page cannot read it: {0}', 'ページの RegExp が読めません：{0}', (e && e.message) || '?')); };
+      w.onmessage = (e) => { if (!rxwJob || e.data.id !== id) return; done(); if (e.data.err) rej(SetErr('t.the-regexp-of-the-page.14bec5', 'The RegExp of the page cannot read it: {0}', 'ページの RegExp が読めません：{0}', e.data.err)); else res(e.data.out); };
+      w.onerror = (e) => { if (e && e.preventDefault) e.preventDefault(); if (!rxwJob || rxwJob.id !== id) return; done(); rxw = null; rej(SetErr('t.the-regexp-of-the-page.14bec5', 'The RegExp of the page cannot read it: {0}', 'ページの RegExp が読めません：{0}', (e && e.message) || '?')); };
       w.postMessage({ id, jobs });
     });
   }
@@ -3067,7 +3068,7 @@
           else if (lang === 'py') r = n.name ? '(?P=' + n.name + ')' : '\\' + n.g;
           else r = n.name && lang === 'java' ? '\\k<' + n.name + '>' : '\\' + n.g;
           if (!n.ci || lang === 'posix') return r;
-          if (lang === 'js') { if (tree.allCi) { o.flags = 'i'; return r; } if (!rxMods()) throw SetErr('This phone’s browser cannot match a back reference inside (?i)', 'この端末のブラウザは、(?i) の中の後方参照に対応していません'); }
+          if (lang === 'js') { if (tree.allCi) { o.flags = 'i'; return r; } if (!rxMods()) throw SetErr('t.this-phone-s-browser-cannot.183679', 'This phone’s browser cannot match a back reference inside (?i)', 'この端末のブラウザは、(?i) の中の後方参照に対応していません'); }
           return '(?i:' + r + ')';
         }
         case 'look': if (lang === 'posix') o.pcre = true; return '(?' + (n.behind ? '<' : '') + (n.neg ? '!' : '=') + go(n.a) + ')';
@@ -3110,7 +3111,7 @@
   // with a look-ahead); look-around and atomic groups need grep -P)
   function rxCodeNotes(tree, oj) {
     const w = tree.why || [];
-    return { py: w.indexOf('atomic') >= 0 ? '  # ' + T('(?> ) and a++: Python 3.11 or later', '(?> ) と a++ は Python 3.11 から') : '', js: w.indexOf('atomic') >= 0 ? '  // ' + T('(?> ) as (?=( ))\\N: the group numbers move', '(?> ) を (?=( ))\\N で書いているので、かっこの番号がずれます') : '', fl: (oj.flags || '') };
+    return { py: w.indexOf('atomic') >= 0 ? '  # ' + T('t.and-a-python-3-11-or-later.b87517', '(?> ) and a++: Python 3.11 or later', '(?> ) と a++ は Python 3.11 から') : '', js: w.indexOf('atomic') >= 0 ? '  // ' + T('t.as-n-the-group-numbers-move.591e46', '(?> ) as (?=( ))\\N: the group numbers move', '(?> ) を (?=( ))\\N で書いているので、かっこの番号がずれます') : '', fl: (oj.flags || '') };
   }
   function rxCode(tree, find) {
     const oj = {}, op = {};
@@ -3121,18 +3122,18 @@
     const pyr = (x) => (x.indexOf('"') < 0 && !/\\$/.test(x) ? 'r"' + x + '"' : JSON.stringify(x));
     const sh = (x) => "'" + x.replace(/'/g, "'\\''") + "'";
     if (!find) return [
-      ['js', 'JavaScript', '// ' + T('the whole string: ^ and $; u: a character is one code point', '文字列全体：^ と $。u で 1 文字は 1 つのコードポイント') + nt.js + '\nconst re = /^(?:' + js + ')$/u' + nt.fl + ';\nre.test("…");'],
-      ['py', 'Python', '# ' + T('fullmatch: the whole string; re.ASCII: \\d and \\w as in JavaScript', 'fullmatch で文字列全体。re.ASCII で \\d と \\w が JavaScript と同じ') + nt.py + '\nimport re\nre.fullmatch(' + pyr(py) + ', "…", flags=re.ASCII)'],
-      ['java', 'Java', '// ' + T('matches(): the whole string; \\ is written \\\\ in a string', 'matches() は文字列全体。文字列の中では \\ を \\\\ と書く') + '\njava.util.regex.Pattern.matches(' + jstr(jv) + ', "…");'],
-      op.pcre ? ['posix', 'grep -P', '# ' + T('the whole line: ^ and $; -P (PCRE) for look-around and (?> )', '行全体：^ と $。先読み・後読みと (?> ) には -P（PCRE）') + '\ngrep -P ' + sh('^(?:' + jv + ')$')]
-        : ['posix', 'POSIX ERE (grep -E)', '# ' + T('the whole line: ^ and $', '行全体：^ と $') + (/\*\?|\+\?|\?\?|\}\?/.test(js) ? '; ' + T('no lazy *? in grep (the lines found are the same)', 'grep には *? がない（見つかる行は同じ）') : '') + '\ngrep -E ' + sh('^(' + px + ')$')]
+      ['js', 'JavaScript', '// ' + T('t.the-whole-string-and-u-a.d60bff', 'the whole string: ^ and $; u: a character is one code point', '文字列全体：^ と $。u で 1 文字は 1 つのコードポイント') + nt.js + '\nconst re = /^(?:' + js + ')$/u' + nt.fl + ';\nre.test("…");'],
+      ['py', 'Python', '# ' + T('t.fullmatch-the-whole-string.79b004', 'fullmatch: the whole string; re.ASCII: \\d and \\w as in JavaScript', 'fullmatch で文字列全体。re.ASCII で \\d と \\w が JavaScript と同じ') + nt.py + '\nimport re\nre.fullmatch(' + pyr(py) + ', "…", flags=re.ASCII)'],
+      ['java', 'Java', '// ' + T('t.matches-the-whole-string-is.c92236', 'matches(): the whole string; \\ is written \\\\ in a string', 'matches() は文字列全体。文字列の中では \\ を \\\\ と書く') + '\njava.util.regex.Pattern.matches(' + jstr(jv) + ', "…");'],
+      op.pcre ? ['posix', 'grep -P', '# ' + T('t.the-whole-line-and-p-pcre.f95439', 'the whole line: ^ and $; -P (PCRE) for look-around and (?> )', '行全体：^ と $。先読み・後読みと (?> ) には -P（PCRE）') + '\ngrep -P ' + sh('^(?:' + jv + ')$')]
+        : ['posix', 'POSIX ERE (grep -E)', '# ' + T('t.the-whole-line-and.594bc0', 'the whole line: ^ and $', '行全体：^ と $') + (/\*\?|\+\?|\?\?|\}\?/.test(js) ? '; ' + T('t.no-lazy-in-grep-the-lines.a05aab', 'no lazy *? in grep (the lines found are the same)', 'grep には *? がない（見つかる行は同じ）') : '') + '\ngrep -E ' + sh('^(' + px + ')$')]
     ];
     return [
-      ['js', 'JavaScript', '// ' + T('every match: g; u: a character is one code point', 'すべての一致：g。u で 1 文字は 1 つのコードポイント') + nt.js + '\nconst re = /' + a0 + js + a1 + '/gu' + nt.fl + ';\n[..."…".matchAll(re)].map((m) => m[0]);'],
-      ['py', 'Python', '# ' + T('finditer: every match; re.ASCII: \\d and \\w as in JavaScript', 'finditer ですべての一致。re.ASCII で \\d と \\w が JavaScript と同じ') + nt.py + '\nimport re\n[m.group(0) for m in re.finditer(' + pyr(a0 + py + a1) + ', "…", flags=re.ASCII)]'],
-      ['java', 'Java', '// ' + T('find(): one match after another', 'find() で一致を順に') + '\njava.util.regex.Matcher m = java.util.regex.Pattern.compile(' + jstr(a0 + jv + a1) + ').matcher("…");\nwhile (m.find()) System.out.println(m.group());'],
-      op.pcre ? ['posix', 'grep -oP', '# ' + T('-o: each match on its own line; -P (PCRE)', '-o で一致ごとに 1 行。-P（PCRE）') + '\ngrep -oP ' + sh(a0 + jv + a1)]
-        : ['posix', 'POSIX ERE (grep -oE)', '# ' + T('-o: each match on its own line', '-o で一致ごとに 1 行') + '\ngrep -oE ' + sh(a0 + px + a1)]
+      ['js', 'JavaScript', '// ' + T('t.every-match-g-u-a-character.4e4d52', 'every match: g; u: a character is one code point', 'すべての一致：g。u で 1 文字は 1 つのコードポイント') + nt.js + '\nconst re = /' + a0 + js + a1 + '/gu' + nt.fl + ';\n[..."…".matchAll(re)].map((m) => m[0]);'],
+      ['py', 'Python', '# ' + T('t.finditer-every-match-re.52971a', 'finditer: every match; re.ASCII: \\d and \\w as in JavaScript', 'finditer ですべての一致。re.ASCII で \\d と \\w が JavaScript と同じ') + nt.py + '\nimport re\n[m.group(0) for m in re.finditer(' + pyr(a0 + py + a1) + ', "…", flags=re.ASCII)]'],
+      ['java', 'Java', '// ' + T('t.find-one-match-after-another.a64da3', 'find(): one match after another', 'find() で一致を順に') + '\njava.util.regex.Matcher m = java.util.regex.Pattern.compile(' + jstr(a0 + jv + a1) + ').matcher("…");\nwhile (m.find()) System.out.println(m.group());'],
+      op.pcre ? ['posix', 'grep -oP', '# ' + T('t.o-each-match-on-its-own-line.44aeae', '-o: each match on its own line; -P (PCRE)', '-o で一致ごとに 1 行。-P（PCRE）') + '\ngrep -oP ' + sh(a0 + jv + a1)]
+        : ['posix', 'POSIX ERE (grep -oE)', '# ' + T('t.o-each-match-on-its-own-line.acaf47', '-o: each match on its own line', '-o で一致ごとに 1 行') + '\ngrep -oE ' + sh(a0 + px + a1)]
     ];
   }
   // the code of a replacement ($1 … of JavaScript in the forms of the others)
@@ -3160,28 +3161,29 @@
     const lst = (rs) => rs.slice(0, 6).map(([a, b]) => { const s1 = String.fromCodePoint(a), s2 = String.fromCodePoint(b); const v = (x) => (x === ' ' ? '␣' : x); return a === b ? v(s1) : b === a + 1 ? v(s1) + ', ' + v(s2) : v(s1) + '–' + v(s2); }).join(', ') + (rs.length > 6 ? ', …' : '');
     switch (n.t) {
       case 'set': {
-        if (n.ch !== undefined) return TF('“{0}”', '「{0}」', n.ch === ' ' ? '␣' : n.ch.length > 1 && n.ch[0] === '\\' ? n.ch : String.fromCodePoint(n.s[0][0])) + (n.ci && n.s.length > 1 ? T(' (either case)', '（大文字・小文字を区別しない）') : '');
-        if (n.prop) return TF('a character of {0}', '{0} の 1 文字', (n.prop.neg ? '\\P{' : '\\p{') + n.prop.js + '}');
-        const sh = { '\\d': T('a digit (0–9)', '数字 1 文字（0〜9）'), '\\D': T('a character that is not a digit', '数字以外の 1 文字'), '\\w': T('a letter, a digit or _', '英字・数字・_ の 1 文字'), '\\W': T('a character that is not a letter, a digit or _', '英字・数字・_ 以外の 1 文字'),
-          '\\s': T('a space (a tab or a new line too)', '空白 1 文字（タブ・改行も）'), '\\S': T('a character that is not a space', '空白以外の 1 文字'), '.': T('any character but a new line', '改行以外の 1 文字'),
-          '\\h': T('a space on the line (not a new line)', '行の中の空白 1 文字（改行でない）'), '\\H': T('a character that is not a space on the line', '行の中の空白以外の 1 文字') };
-        if (n.kind === '.' && csEq(n.s, CS.all)) return T('any character (a new line too: (?s))', '任意の 1 文字（(?s) で改行も）');
+        if (n.ch !== undefined) return TF('t.x.3aa694', '“{0}”', '「{0}」', n.ch === ' ' ? '␣' : n.ch.length > 1 && n.ch[0] === '\\' ? n.ch : String.fromCodePoint(n.s[0][0])) + (n.ci && n.s.length > 1 ? T('t.either-case.942274', ' (either case)', '（大文字・小文字を区別しない）') : '');
+        if (n.prop) return TF('t.a-character-of.9033c3', 'a character of {0}', '{0} の 1 文字', (n.prop.neg ? '\\P{' : '\\p{') + n.prop.js + '}');
+        const sh = { '\\d': T('t.a-digit-0-9.38ba33', 'a digit (0–9)', '数字 1 文字（0〜9）'), '\\D': T('t.a-character-that-is-not-a.24057d', 'a character that is not a digit', '数字以外の 1 文字'), '\\w': T('t.a-letter-a-digit-or.732f52', 'a letter, a digit or _', '英字・数字・_ の 1 文字'), '\\W': T('t.a-character-that-is-not-a.2c4f51', 'a character that is not a letter, a digit or _', '英字・数字・_ 以外の 1 文字'),
+          '\\s': T('t.a-space-a-tab-or-a-new-line.dd65bf', 'a space (a tab or a new line too)', '空白 1 文字（タブ・改行も）'), '\\S': T('t.a-character-that-is-not-a.70c69b', 'a character that is not a space', '空白以外の 1 文字'), '.': T('t.any-character-but-a-new-line.0ebe0a', 'any character but a new line', '改行以外の 1 文字'),
+          '\\h': T('t.a-space-on-the-line-not-a.c41647', 'a space on the line (not a new line)', '行の中の空白 1 文字（改行でない）'), '\\H': T('t.a-character-that-is-not-a.1282c4', 'a character that is not a space on the line', '行の中の空白以外の 1 文字') };
+        if (n.kind === '.' && csEq(n.s, CS.all)) return T('t.any-character-a-new-line-too.6fd8f1', 'any character (a new line too: (?s))', '任意の 1 文字（(?s) で改行も）');
         if (sh[n.kind]) return sh[n.kind];
-        return n.neg ? TF('a character other than {0}', '{0} 以外の 1 文字', lst(csNot(n.s))) : TF('one of {0}', '{0} のどれか 1 文字', lst(n.s));
+        return n.neg ? TF('t.a-character-other-than.02443d', 'a character other than {0}', '{0} 以外の 1 文字', lst(csNot(n.s))) : TF('t.one-of.0856a8', 'one of {0}', '{0} のどれか 1 文字', lst(n.s));
       }
-      case 'eps': return T('nothing (the empty string)', '何もない（空文字列）');
-      case 'empty': return T('nothing matches (∅)', '何にも合わない（∅）');
-      case 'bol': return n.m ? T('the start of a line ((?m))', '行の最初（(?m)）') : T('the start of the string', '文字列の最初');
-      case 'eol': return n.m ? T('the end of a line ((?m))', '行の最後（(?m)）') : T('the end of the string', '文字列の最後');
-      case 'wb': return T('a word boundary (\\b: a word character on one side only)', '単語の境目（\\b：片側だけが単語の文字）');
-      case 'nwb': return T('not a word boundary (\\B)', '単語の境目でない所（\\B）');
-      case 'bref': return TF('the same string as {0} again', '{0} と同じ文字列をもう一度', n.name ? '(?<' + n.name + '>…) ($' + n.g + ')' : '$' + n.g);
-      case 'look': return TF(n.behind ? (n.neg ? 'where {0} is not just before (nothing taken)' : 'where {0} is just before (nothing taken)') : (n.neg ? 'where {0} does not follow (nothing taken)' : 'where {0} follows (nothing taken)'),
+      case 'eps': return T('t.nothing-the-empty-string.766043', 'nothing (the empty string)', '何もない（空文字列）');
+      case 'empty': return T('t.nothing-matches.02323c', 'nothing matches (∅)', '何にも合わない（∅）');
+      case 'bol': return n.m ? T('t.the-start-of-a-line-m.a6eaf1', 'the start of a line ((?m))', '行の最初（(?m)）') : T('t.the-start-of-the-string.c4e91e', 'the start of the string', '文字列の最初');
+      case 'eol': return n.m ? T('t.the-end-of-a-line-m.7b9fcf', 'the end of a line ((?m))', '行の最後（(?m)）') : T('t.the-end-of-the-string.9571d8', 'the end of the string', '文字列の最後');
+      case 'wb': return T('t.a-word-boundary-b-a-word.6c8693', 'a word boundary (\\b: a word character on one side only)', '単語の境目（\\b：片側だけが単語の文字）');
+      case 'nwb': return T('t.not-a-word-boundary-b.616904', 'not a word boundary (\\B)', '単語の境目でない所（\\B）');
+      case 'bref': return TF('t.the-same-string-as-again.8b3e24', 'the same string as {0} again', '{0} と同じ文字列をもう一度', n.name ? '(?<' + n.name + '>…) ($' + n.g + ')' : '$' + n.g);
+      // ((2.2.0, D-060【１】) the four sentences' IDs, chosen as the English is)
+      case 'look': return TF(n.behind ? (n.neg ? 't.where-is-not-just-before.aee049' : 't.where-is-just-before-nothing.d9aacd') : (n.neg ? 't.where-does-not-follow.98d042' : 't.where-follows-nothing-taken.b9e53e'), n.behind ? (n.neg ? 'where {0} is not just before (nothing taken)' : 'where {0} is just before (nothing taken)') : (n.neg ? 'where {0} does not follow (nothing taken)' : 'where {0} follows (nothing taken)'),
         n.behind ? (n.neg ? '直前が {0} でない所（読み進めない）' : '直前が {0} である所（読み進めない）') : (n.neg ? 'あとに {0} が続かない所（読み進めない）' : 'あとに {0} が続く所（読み進めない）'), rxMean(n.a));
-      case 'atom': return TF('{0}, never given back once read', '{0}（いったん読んだら戻さない）', rxMean(n.a));
+      case 'atom': return TF('t.never-given-back-once-read.3086b6', '{0}, never given back once read', '{0}（いったん読んだら戻さない）', rxMean(n.a));
       case 'grp':
-        if (n.kind === '\\R') return T('a new line (\\r\\n, or one character of a new line)', '改行 1 つ（\\r\\n か、改行の文字 1 つ）');
-        return n.cap ? TF('{0} (kept as ${1})', '{0}（${1} として取り出せる）', rxMean(n.a), n.cap) : rxMean(n.a);
+        if (n.kind === '\\R') return T('t.a-new-line-r-n-or-one.444132', 'a new line (\\r\\n, or one character of a new line)', '改行 1 つ（\\r\\n か、改行の文字 1 つ）');
+        return n.cap ? TF('t.kept-as.2fd17b', '{0} (kept as ${1})', '{0}（${1} として取り出せる）', rxMean(n.a), n.cap) : rxMean(n.a);
       case 'cat': {
         const out = [], flat = (m) => { if (m.t === 'cat') { flat(m.a); flat(m.b); } else out.push(m); };
         flat(n);
@@ -3190,15 +3192,15 @@
           if (m.t === 'set' && m.ch !== undefined && words.length && words[words.length - 1].lit !== undefined) words[words.length - 1].lit += String.fromCodePoint(m.s[0][0]);
           else words.push(m.t === 'set' && m.ch !== undefined ? { lit: String.fromCodePoint(m.s[0][0]) } : { m });
         }
-        return words.map((w) => (w.lit !== undefined ? TF('“{0}”', '「{0}」', w.lit) : rxMean(w.m))).join(T(', then ', '、続けて'));
+        return words.map((w) => (w.lit !== undefined ? TF('t.x.3aa694', '“{0}”', '「{0}」', w.lit) : rxMean(w.m))).join(T('t.then.b4df91', ', then ', '、続けて'));
       }
-      case 'or': { const bs = [], flat = (m) => { if (m.t === 'or') { flat(m.a); flat(m.b); } else bs.push(m); }; flat(n); return bs.map((b) => { const t = rxMean(b); return (b.t === 'cat' || (b.t === 'grp' && b.a.t === 'cat')) && bs.length > 1 ? TF('({0})', '（{0}）', t) : t; }).join(T(' or ', ' か ')); }
-      case 'star': return TF('{0}, 0 or more times', '{0}を 0 回以上', rxMean(n.a)) + (n.lazy ? T(' (as few as can be)', '（できるだけ少なく）') : '');
+      case 'or': { const bs = [], flat = (m) => { if (m.t === 'or') { flat(m.a); flat(m.b); } else bs.push(m); }; flat(n); return bs.map((b) => { const t = rxMean(b); return (b.t === 'cat' || (b.t === 'grp' && b.a.t === 'cat')) && bs.length > 1 ? TF('t.x.62c02d', '({0})', '（{0}）', t) : t; }).join(T('t.or.439ac6', ' or ', ' か ')); }
+      case 'star': return TF('t.0-or-more-times.6621c9', '{0}, 0 or more times', '{0}を 0 回以上', rxMean(n.a)) + (n.lazy ? T('t.as-few-as-can-be.65b38e', ' (as few as can be)', '（できるだけ少なく）') : '');
       case 'rep': {
         const a = rxMean(n.a);
-        const t = n.min === 1 && n.max === Infinity ? TF('{0}, 1 or more times', '{0}を 1 回以上', a) : n.min === 0 && n.max === 1 ? TF('{0}, or nothing', '{0}（なくてもよい）', a)
-          : n.min === n.max ? TF('{0}, {1} times', '{0}を {1} 回', a, n.min) : n.max === Infinity ? TF('{0}, {1} or more times', '{0}を {1} 回以上', a, n.min) : TF('{0}, {1} to {2} times', '{0}を {1}〜{2} 回', a, n.min, n.max);
-        return t + (n.lazy ? T(' (as few as can be)', '（できるだけ少なく）') : '');
+        const t = n.min === 1 && n.max === Infinity ? TF('t.1-or-more-times.25536f', '{0}, 1 or more times', '{0}を 1 回以上', a) : n.min === 0 && n.max === 1 ? TF('t.or-nothing.4529aa', '{0}, or nothing', '{0}（なくてもよい）', a)
+          : n.min === n.max ? TF('t.times.0f8a1d', '{0}, {1} times', '{0}を {1} 回', a, n.min) : n.max === Infinity ? TF('t.or-more-times.5aadba', '{0}, {1} or more times', '{0}を {1} 回以上', a, n.min) : TF('t.to-times.2e1f6d', '{0}, {1} to {2} times', '{0}を {1}〜{2} 回', a, n.min, n.max);
+        return t + (n.lazy ? T('t.as-few-as-can-be.65b38e', ' (as few as can be)', '（できるだけ少なく）') : '');
       }
     }
     return '';
@@ -3253,7 +3255,7 @@
         case 'grp': case 'look': case 'atom': {
           if (n.kind === '\\R') return box('\\R', col, true, rxMean(n));
           const L = lay(n.a, col);
-          const tag = n.t === 'look' ? '(?' + (n.behind ? '<' : '') + (n.neg ? '!' : '=') + ')' : n.t === 'atom' ? (n.poss ? T('possessive', '強欲') : '(?>)') : n.cap ? '$' + n.cap : null;
+          const tag = n.t === 'look' ? '(?' + (n.behind ? '<' : '') + (n.neg ? '!' : '=') + ')' : n.t === 'atom' ? (n.poss ? T('t.possessive.5888d8', 'possessive', '強欲') : '(?>)') : n.cap ? '$' + n.cap : null;
           if (!tag) return L;
           return { w: L.w + 12, up: L.up + 10, down: L.down + 6, draw: (g, x, y) => { line(g, `M${x},${y} H${x + 6}`); L.draw(g, x + 6, y); line(g, `M${x + 6 + L.w},${y} H${x + 12 + L.w}`); g.append(svg('rect', { x: x + 2, y: y - L.up - 6, width: L.w + 8, height: L.up + L.down + 10, rx: 6, class: 'rr-grp' + (n.t !== 'grp' ? ' rr-look' : '') })); g.append(svg('text', { x: x + 6, y: y - L.up - 8, class: 'rr-gn' }, tag)); } };
         }
@@ -3261,7 +3263,7 @@
           const L = lay(n.a, col);
           const min = n.t === 'star' ? 0 : n.min, max = n.t === 'star' ? Infinity : n.max;
           const loop = max > 1, skip = min === 0;
-          const label = n.t === 'star' || (min === 1 && max === Infinity) || (min === 0 && max === 1) ? '' : min === max ? TF('{0} times', '{0} 回', min) : max === Infinity ? TF('{0} or more', '{0} 回以上', min) : TF('{0} to {1}', '{0}〜{1} 回', min, max);
+          const label = n.t === 'star' || (min === 1 && max === Infinity) || (min === 0 && max === 1) ? '' : min === max ? TF('t.times.72f0ed', '{0} times', '{0} 回', min) : max === Infinity ? TF('t.or-more.0ee405', '{0} or more', '{0} 回以上', min) : TF('t.to.2e6026', '{0} to {1}', '{0}〜{1} 回', min, max);
           const w = L.w + 4 * ARC + Math.max(0, rrW(label) - L.w);
           const bx = (w - L.w) / 2;
           return { w, up: L.up + (skip ? 16 : 0), down: L.down + (loop ? 16 : 0) + (label ? 14 : 0), draw: (g, x, y) => {
@@ -3274,9 +3276,9 @@
       return box('?', col, false);
     };
     const root = lay(tree, -1);
-    const pre = tree.anchS ? box('^', -1, true, T('the start of the string', '文字列の最初')) : null, post = tree.anchE ? box('$', -1, true, T('the end of the string', '文字列の最後')) : null;
+    const pre = tree.anchS ? box('^', -1, true, T('t.the-start-of-the-string.c4e91e', 'the start of the string', '文字列の最初')) : null, post = tree.anchE ? box('$', -1, true, T('t.the-end-of-the-string.9571d8', 'the end of the string', '文字列の最後')) : null;
     const W = 24 + (pre ? pre.w + GAP : 0) + root.w + (post ? post.w + GAP : 0) + 24, up = Math.max(root.up, 13) + 10, H = up + Math.max(root.down, 13) + 10;
-    const s = svg('svg', { class: 'it-rr', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': T('Railroad diagram of the expression', '式の構文図（線路図）') });
+    const s = svg('svg', { class: 'it-rr', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': T('t.railroad-diagram-of-the.48fb47', 'Railroad diagram of the expression', '式の構文図（線路図）') });
     if (W > 340) { s.style.width = W + 'px'; s.style.maxWidth = 'none'; }
     const g = svg('g'), y = up;
     s.append(g);
@@ -3295,7 +3297,7 @@
   // a text: a regular expression (one line, not a transition) or an automaton
   function readLang(t) {
     const x = String(t).replace(/^[\r\n]+|[\r\n]+$/g, '');
-    if (!x.trim()) throw SetErr('Type a regular expression or an automaton', '正規表現かオートマトンを入れてください');
+    if (!x.trim()) throw SetErr('t.type-a-regular-expression-or.ea2729', 'Type a regular expression or an automaton', '正規表現かオートマトンを入れてください');
     if (/\n/.test(x) || /^(start|accept|δ|delta)\b/i.test(x) || /^[\p{L}\p{N}_]+\s+\S+\s+[\p{L}\p{N}_]+$/u.test(x) && !/[[\\(){}*+?|.]/.test(x) || /^\S+\s*-\S*->\s*\S+$/.test(x)) return { kind: 'auto', A: autoParse(x) };
     return { kind: 'rx', tree: rxParse(x) };
   }
@@ -3304,7 +3306,7 @@
     const sets = [];
     for (const L of [L1, L2]) {
       if (L.kind === 'rx') sets.push(...rxSets(L.tree));
-      else { if (L.A.S.some((a) => Array.from(a).length !== 1)) throw SetErr('To compare with a regular expression, the symbols of the automaton must be characters', '正規表現と比べるときは、オートマトンの記号は 1 文字にしてください'); for (const a of L.A.S) sets.push([[a.codePointAt(0), a.codePointAt(0)]]); }
+      else { if (L.A.S.some((a) => Array.from(a).length !== 1)) throw SetErr('t.to-compare-with-a-regular.8cd089', 'To compare with a regular expression, the symbols of the automaton must be characters', '正規表現と比べるときは、オートマトンの記号は 1 文字にしてください'); for (const a of L.A.S) sets.push([[a.codePointAt(0), a.codePointAt(0)]]); }
     }
     if (search) sets.push(CS.all);
     for (const L of [L1, L2]) if (L.kind === 'rx') { const ws = rxWS(L.tree); if (ws) sets.push(ws); }
@@ -3319,39 +3321,39 @@
   }
   const autoText = (A0) => ['start ' + A0.q0, 'accept ' + A0.K.filter((q) => A0.F.has(q)).join(' ')].concat(...A0.K.map((p) => [].concat(...Array.from(A0.d.get(p).entries()).map(([a, l]) => l.map((q) => p + ' ' + (a === '' ? 'ε' : a) + ' ' + q))))).join('\n');
   const RX_EX = () => [
-    [T('Phone number', '電話番号'), { a: '0\\d{1,4}-\\d{1,4}-\\d{4}', t: '03-1234-5678\n090-1234-5678\n0120-12-3456\n03-1234-567\n3-1234-5678', find: false }],
-    [T('Postal code', '郵便番号'), { a: '\\d{3}-\\d{4}', t: '〒123-4567 Tokyo\nNo code here\n1234-567 and 765-4321', find: true }],
-    [T('Date', '日付'), { a: '(\\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])', t: '2026-12-06\n2026-13-01\n2026-02-30\n26-12-06', find: false, r: '$3/$2/$1' }],
-    [T('E-mail (the shape)', 'メール（形）'), { a: '[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+', t: 'taro.yamada@example.com\nname+tag@mail.example.co.jp\nname@localhost\n@example.com', find: false }],
+    [T('t.phone-number.8961d3', 'Phone number', '電話番号'), { a: '0\\d{1,4}-\\d{1,4}-\\d{4}', t: '03-1234-5678\n090-1234-5678\n0120-12-3456\n03-1234-567\n3-1234-5678', find: false }],
+    [T('t.postal-code.d7432c', 'Postal code', '郵便番号'), { a: '\\d{3}-\\d{4}', t: '〒123-4567 Tokyo\nNo code here\n1234-567 and 765-4321', find: true }],
+    [T('t.date.eb9a4b', 'Date', '日付'), { a: '(\\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])', t: '2026-12-06\n2026-13-01\n2026-02-30\n26-12-06', find: false, r: '$3/$2/$1' }],
+    [T('t.e-mail-the-shape.3b7e54', 'E-mail (the shape)', 'メール（形）'), { a: '[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+', t: 'taro.yamada@example.com\nname+tag@mail.example.co.jp\nname@localhost\n@example.com', find: false }],
     ['(a|b)*abb', { a: '(a|b)*abb', t: 'abb\naabb\nbabb\nabab\nab', find: false }]
   ];
   tools.regex = function (arg) {
-    const p = toolPanel('regex', T('Regular expressions: test, read and convert', '正規表現：試す・読む・変換する'), (p) => {
+    const p = toolPanel('regex', T('t.regular-expressions-test.e3b5db', 'Regular expressions: test, read and convert', '正規表現：試す・読む・変換する'), (p) => {
       const sv = kept('regex') || {};
       const ex0 = RX_EX()[0][1];
-      const [rA, inA] = field(T('Regular expression', '正規表現'), sv.a !== undefined ? sv.a : ex0.a, { multi: true, rows: 2, ph: '\\d{3}-\\d{4}' });
-      const signs = signRow(inA, [['|', T('or', 'または')], ['*', T('0 or more times', '0 回以上')], ['+', T('1 or more times', '1 回以上')], ['?', T('0 or 1 time', '0 回か 1 回')], ['( )', T('parentheses', 'かっこ')],
-        ['[ ]', T('one of the characters', 'どれか 1 文字')], ['\\d', T('a digit', '数字')], ['.', T('any character', '任意の 1 文字')], ['{ }', T('a count', '回数')], ['ε', T('the empty string', '空文字列')]]);
+      const [rA, inA] = field(T('t.regular-expression.cdfc76', 'Regular expression', '正規表現'), sv.a !== undefined ? sv.a : ex0.a, { multi: true, rows: 2, ph: '\\d{3}-\\d{4}' });
+      const signs = signRow(inA, [['|', T('t.or.175835', 'or', 'または')], ['*', T('t.0-or-more-times.d6657f', '0 or more times', '0 回以上')], ['+', T('t.1-or-more-times.35d771', '1 or more times', '1 回以上')], ['?', T('t.0-or-1-time.63d126', '0 or 1 time', '0 回か 1 回')], ['( )', T('t.parentheses.3d4beb', 'parentheses', 'かっこ')],
+        ['[ ]', T('t.one-of-the-characters.dd63c2', 'one of the characters', 'どれか 1 文字')], ['\\d', T('t.a-digit.7d0468', 'a digit', '数字')], ['.', T('t.any-character.5959d2', 'any character', '任意の 1 文字')], ['{ }', T('t.a-count.aba0b4', 'a count', '回数')], ['ε', T('t.the-empty-string.13e46a', 'the empty string', '空文字列')]]);
       let find = sv.find !== undefined ? !!sv.find : !!ex0.find;
-      const kindRow = el('div', { class: 'it-ex', role: 'radiogroup', 'aria-label': T('How to match', '合わせ方') });
-      const kinds = () => { kindRow.textContent = ''; for (const [k, label] of [[false, T('The whole string', '文字列全体')], [true, T('Find in the string', '文字列の中で探す')]]) kindRow.append(A.tapButton({ class: 'chip it-kindc' + (k === find ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(k === find), text: label }, () => { find = k; kinds(); run(); })); };
+      const kindRow = el('div', { class: 'it-ex', role: 'radiogroup', 'aria-label': T('t.how-to-match.a418b3', 'How to match', '合わせ方') });
+      const kinds = () => { kindRow.textContent = ''; for (const [k, label] of [[false, T('t.the-whole-string.1a43dd', 'The whole string', '文字列全体')], [true, T('t.find-in-the-string.2fd949', 'Find in the string', '文字列の中で探す')]]) kindRow.append(A.tapButton({ class: 'chip it-kindc' + (k === find ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(k === find), text: label }, () => { find = k; kinds(); run(); })); };
       const msg = msgEl();
       const readOut = el('div');
       // the strings to try (one a line): ✓ or ✗ and the parts in their colours; a tap runs the automaton on the line
-      const [rT, inT] = field(T('Strings to try (one a line)', '試す文字列（1 行に 1 つ）'), sv.t !== undefined ? sv.t : ex0.t, { multi: true, rows: 4 });
+      const [rT, inT] = field(T('t.strings-to-try-one-a-line.04516b', 'Strings to try (one a line)', '試す文字列（1 行に 1 つ）'), sv.t !== undefined ? sv.t : ex0.t, { multi: true, rows: 4 });
       const linesOut = el('div', { class: 'it-rxlines', 'aria-live': 'polite' });
       const matchOut = el('div');
-      const [rR, inR] = field(T('Replace with ($1, $2 … the groups; $& the match)', '置き換える文字（$1, $2 … かっこの中、$& 一致した所）'), sv.r !== undefined ? sv.r : '', { ph: '$2-$1' });
+      const [rR, inR] = field(T('t.replace-with-1-2-the-groups.e5242f', 'Replace with ($1, $2 … the groups; $& the match)', '置き換える文字（$1, $2 … かっこの中、$& 一致した所）'), sv.r !== undefined ? sv.r : '', { ph: '$2-$1' });
       const replOut = el('div');
       const codeOut = el('div');
       const steps = el('div', { class: 'it-ex', role: 'tablist' });
       const autoOut = el('div');
-      const [rB, inB] = field(T('Same language as (optional)', '同じ言語か調べる相手（任意）'), sv.b !== undefined ? sv.b : '', { multi: true, rows: 1, ph: '(a|b)*a(b|ε)b' });
+      const [rB, inB] = field(T('t.same-language-as-optional.c2b275', 'Same language as (optional)', '同じ言語か調べる相手（任意）'), sv.b !== undefined ? sv.b : '', { multi: true, rows: 1, ph: '(a|b)*a(b|ε)b' });
       const cmpOut = el('div');
-      const hint = el('div', { class: 'form-hint', text: T('As in programs: [abc] [a-z] [^0-9], \\d \\w \\s (and \\D \\W \\S), . (any character but a new line), {3} {2,5} {2,} {,5}, \\ before a sign, ^ $ \\b \\B, ( ) (?: ) (?<name> ), *? +? (as few as can be); \\p{L} \\p{Script=Greek}, [[:alpha:]], (?i) (?i: ) (?s) (?m), \\Q…\\E, \\x{61}, \\R; look-ahead and look-behind (?= ) (?! ) (?<= ) (?<! ), back references \\1 \\k<name>, (?> ) and a++. The exam’s | * + ? ( ) ε stay. A space is a character. What JavaScript has means what it means there; what it has not, as in Python, Java and PCRE. Look-around, back references and (?> ) are matched by the RegExp of the page, stopped after 2 seconds; the rest takes the time of the length.',
+      const hint = el('div', { class: 'form-hint', text: T('t.as-in-programs-abc-a-z-0-9-d.dae72c', 'As in programs: [abc] [a-z] [^0-9], \\d \\w \\s (and \\D \\W \\S), . (any character but a new line), {3} {2,5} {2,} {,5}, \\ before a sign, ^ $ \\b \\B, ( ) (?: ) (?<name> ), *? +? (as few as can be); \\p{L} \\p{Script=Greek}, [[:alpha:]], (?i) (?i: ) (?s) (?m), \\Q…\\E, \\x{61}, \\R; look-ahead and look-behind (?= ) (?! ) (?<= ) (?<! ), back references \\1 \\k<name>, (?> ) and a++. The exam’s | * + ? ( ) ε stay. A space is a character. What JavaScript has means what it means there; what it has not, as in Python, Java and PCRE. Look-around, back references and (?> ) are matched by the RegExp of the page, stopped after 2 seconds; the rest takes the time of the length.',
         'プログラムと同じ書き方：[abc] [a-z] [^0-9]、\\d \\w \\s（と \\D \\W \\S）、.（改行以外の 1 文字）、{3} {2,5} {2,} {,5}、記号の前の \\、^ $ \\b \\B、( ) (?: ) (?<名前> )、*? +?（できるだけ少なく）、\\p{L} \\p{Script=Greek}、[[:alpha:]]、(?i) (?i: ) (?s) (?m)、\\Q…\\E、\\x{61}、\\R、先読み・後読み (?= ) (?! ) (?<= ) (?<! )、後方参照 \\1 \\k<名前>、(?> ) と a++。試験の | * + ? ( ) ε もそのまま。空白も文字です。JavaScript にある書き方は JavaScript の意味、ない書き方は Python・Java・PCRE の意味で読みます。先読み・後読み・後方参照・(?> ) はページの RegExp で照合し、2 秒で止めます。ほかは長さに比例する時間で終わります。') });
       let mode = sv.mode || 'nfa';
-      const MODES = [['nfa', T('→ NFA (Thompson)', '→ NFA（トンプソン法）')], ['dfa', T('NFA → DFA (subsets)', 'NFA → DFA（部分集合構成法）')], ['min', T('Smallest DFA', '最小の DFA')], ['rx', T('→ regular expression', '→ 正規表現')]];
+      const MODES = [['nfa', T('t.nfa-thompson.aa2702', '→ NFA (Thompson)', '→ NFA（トンプソン法）')], ['dfa', T('t.nfa-dfa-subsets.f3c94d', 'NFA → DFA (subsets)', 'NFA → DFA（部分集合構成法）')], ['min', T('t.smallest-dfa.05bcf1', 'Smallest DFA', '最小の DFA')], ['rx', T('t.regular-expression.25c05a', '→ regular expression', '→ 正規表現')]];
       const chips = () => { steps.textContent = ''; for (const [k, label] of MODES) steps.append(A.tapButton({ class: 'chip it-mode' + (k === mode ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': String(k === mode), text: label }, () => { mode = k; chips(); run(); })); };
       let view = null, word = sv.word || '';
       const save = () => keep('regex', { a: inA.value, t: inT.value, r: inR.value, b: inB.value, mode, find, word });
@@ -3369,9 +3371,9 @@
             const tree = L.tree, parts = rxParts(tree), M = { G: tree.groups || 0, base: 2 * ((tree.groups || 0) + 1) };
             const partSrc = (pt) => tree.chars.slice(pt[0].p0, pt[pt.length - 1].p1).join('');
             const notes = [];
-            if (/ /.test(tree.src)) notes.push(T('The spaces are characters (as in programs).', '空白も文字として読んでいます（プログラムと同じ）。'));
-            readOut.append(block(T('How it reads', '読み方'), el('div', { class: 'it-dia it-rrbox' }, rrDiagram(tree, parts)),
-              table([T('Part', '部品'), T('Meaning', '意味')], parts.map((pt, j) => [el('span', { class: 'rr-chip rr-p' + (j % 8), text: partSrc(pt) }), pt.length > 1 ? TF('“{0}”', '「{0}」', pt.map((n) => String.fromCodePoint(n.s[0][0])).join('')) + (pt.some((n) => n.ci && n.s.length > 1) ? T(' (either case)', '（大文字・小文字を区別しない）') : '') : rxMean(pt[0])]), { cls: 'it-mean' }),
+            if (/ /.test(tree.src)) notes.push(T('t.the-spaces-are-characters-as.a76818', 'The spaces are characters (as in programs).', '空白も文字として読んでいます（プログラムと同じ）。'));
+            readOut.append(block(T('t.how-it-reads.3dff2c', 'How it reads', '読み方'), el('div', { class: 'it-dia it-rrbox' }, rrDiagram(tree, parts)),
+              table([T('t.part.88be9d', 'Part', '部品'), T('t.meaning.19cd7d', 'Meaning', '意味')], parts.map((pt, j) => [el('span', { class: 'rr-chip rr-p' + (j % 8), text: partSrc(pt) }), pt.length > 1 ? TF('t.x.3aa694', '“{0}”', '「{0}」', pt.map((n) => String.fromCodePoint(n.s[0][0])).join('')) + (pt.some((n) => n.ci && n.s.length > 1) ? T('t.either-case.942274', ' (either case)', '（大文字・小文字を区別しない）') : '') : rxMean(pt[0])]), { cls: 'it-mean' }),
               ...notes.map((t) => el('div', { class: 'it-note', text: t }))));
             // the strings tried
             const lines = inT.value.split('\n').map((x) => x.replace(/\r$/, '')).filter((x) => x !== '').slice(0, RX_LINES);
@@ -3394,42 +3396,42 @@
                 }
                 const segs = [];
                 for (let k = 0; k < r.cps.length; k++) { const c = col[k]; if (segs.length && segs[segs.length - 1].c === c) segs[segs.length - 1].t += String.fromCodePoint(r.cps[k]); else segs.push({ c, t: String.fromCodePoint(r.cps[k]) }); }
-                const b = A.tapButton({ class: 'it-rxline' + (ok ? ' ok' : ' ng'), type: 'button', 'aria-label': (ok ? T('Matches', '合う') : T('Does not match', '合わない')) + ': ' + line }, () => {
+                const b = A.tapButton({ class: 'it-rxline' + (ok ? ' ok' : ' ng'), type: 'button', 'aria-label': (ok ? T('t.matches.ee2dbd', 'Matches', '合う') : T('t.does-not-match.3c0ba3', 'Does not match', '合わない')) + ': ' + line }, () => {
                   for (const x of linesOut.querySelectorAll('.it-rxline')) x.classList.remove('sel');
                   b.classList.add('sel');
                   word = text; save();
                   if (view && view._setWord) { view._setWord(text, true); try { view.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { } }
                 });
-                b.append(el('span', { class: 'it-rxmark', text: ok ? '✓' : '✗' }), el('span', { class: 'it-rxtext' }, ...(segs.length ? segs.map((sg) => el('span', { class: sg.c >= 0 ? 'rr-s rr-p' + (sg.c % 8) : sg.c === -1 ? 'rr-s rr-m' : '', text: sg.t })) : [el('span', { class: 'it-rxempty', text: T('(empty)', '（空）') })])),
-                  ...(find && r.list.length > 1 ? [el('span', { class: 'it-rxn', text: TF('{0} matches', '{0} か所', r.list.length) })] : []));
+                b.append(el('span', { class: 'it-rxmark', text: ok ? '✓' : '✗' }), el('span', { class: 'it-rxtext' }, ...(segs.length ? segs.map((sg) => el('span', { class: sg.c >= 0 ? 'rr-s rr-p' + (sg.c % 8) : sg.c === -1 ? 'rr-s rr-m' : '', text: sg.t })) : [el('span', { class: 'it-rxempty', text: T('t.empty.48b2f0', '(empty)', '（空）') })])),
+                  ...(find && r.list.length > 1 ? [el('span', { class: 'it-rxn', text: TF('t.matches.fec411', '{0} matches', '{0} か所', r.list.length) })] : []));
                 linesOut.append(b);
-                if (long) linesOut.append(el('div', { class: 'it-note', text: TF('Up to {0} characters a line: the rest is left out', '1 行は {0} 文字までです（残りは使いません）', RX_LINE) }));
+                if (long) linesOut.append(el('div', { class: 'it-note', text: TF('t.up-to-characters-a-line-the.2ce5d1', 'Up to {0} characters a line: the rest is left out', '1 行は {0} 文字までです（残りは使いません）', RX_LINE) }));
               });
-              if (lines.length) linesOut.append(el('div', { class: 'it-note', text: TF('{0} of {1} lines match. Tap a line to run it on the automaton.', '{1} 行のうち {0} 行が合います。行をタップするとオートマトンで動かします。', okN, lines.length) }));
+              if (lines.length) linesOut.append(el('div', { class: 'it-note', text: TF('t.of-lines-match-tap-a-line-to.9a6fb8', '{0} of {1} lines match. Tap a line to run it on the automaton.', '{1} 行のうち {0} 行が合います。行をタップするとオートマトンで動かします。', okN, lines.length) }));
               const marks = () => lines.map((line, li) => (res[li].list.length ? '✓ ' : '✗ ') + line);
               const str2 = (cps, a, b) => (a < 0 || b < 0 ? '' : String.fromCodePoint(...cps.slice(a, b)));
-              if (lines.length) linesOut.append(answerBar({ tool: 'regex', input: () => tree.src + (find ? ' (' + T('find', '探す') + ')' : ''), text: () => [tree.src].concat(marks()).join('\n'), answer: () => TF('{0} of {1} lines match', '{1} 行のうち {0} 行が合う', okN, lines.length),
-                state: () => ({ a: inA.value, t: inT.value, r: inR.value, b: inB.value, mode, find }), title: T('Regular expression', '正規表現'), memo: () => ['# ' + tree.src].concat(marks().map((l) => '# ' + l)),
-                table: all.length ? () => ({ head: [T('Line', '行'), T('Position', '位置'), T('Match', '一致')].concat(Array.from({ length: M.G }, (x, g) => '$' + (g + 1))), rows: all.slice(0, 2000).map(({ li, m, cps }) => [String(li + 1), String(m.s + 1), str2(cps, m.s, m.e)].concat(Array.from({ length: M.G }, (x, g) => str2(cps, m.caps[2 * g + 2], m.caps[2 * g + 3])))), title: tree.src, name: 'matches' }) : null }));
+              if (lines.length) linesOut.append(answerBar({ tool: 'regex', input: () => tree.src + (find ? ' (' + T('t.find.ded8da', 'find', '探す') + ')' : ''), text: () => [tree.src].concat(marks()).join('\n'), answer: () => TF('t.of-lines-match.5d13f7', '{0} of {1} lines match', '{1} 行のうち {0} 行が合う', okN, lines.length),
+                state: () => ({ a: inA.value, t: inT.value, r: inR.value, b: inB.value, mode, find }), title: T('t.regular-expression.cdfc76', 'Regular expression', '正規表現'), memo: () => ['# ' + tree.src].concat(marks().map((l) => '# ' + l)),
+                table: all.length ? () => ({ head: [T('t.line.ea9676', 'Line', '行'), T('t.position.cf1c85', 'Position', '位置'), T('t.match.033520', 'Match', '一致')].concat(Array.from({ length: M.G }, (x, g) => '$' + (g + 1))), rows: all.slice(0, 2000).map(({ li, m, cps }) => [String(li + 1), String(m.s + 1), str2(cps, m.s, m.e)].concat(Array.from({ length: M.G }, (x, g) => str2(cps, m.caps[2 * g + 2], m.caps[2 * g + 3])))), title: tree.src, name: 'matches' }) : null }));
               // every match: a table (and CSV)
               if (all.length) {
-                const head = [T('Line', '行'), T('Position', '位置'), T('Match', '一致')].concat(Array.from({ length: M.G }, (x, g) => '$' + (g + 1)));
+                const head = [T('t.line.ea9676', 'Line', '行'), T('t.position.cf1c85', 'Position', '位置'), T('t.match.033520', 'Match', '一致')].concat(Array.from({ length: M.G }, (x, g) => '$' + (g + 1)));
                 const str = (cps, a, b) => (a < 0 || b < 0 ? '' : String.fromCodePoint(...cps.slice(a, b)));
                 const rows = all.slice(0, 500).map(({ li, m, cps }) => [String(li + 1), String(m.s + 1), str(cps, m.s, m.e)].concat(Array.from({ length: M.G }, (x, g) => str(cps, m.caps[2 * g + 2], m.caps[2 * g + 3]))));
                 const csv = [head].concat(rows).map((r) => r.map((c) => (/[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c)).join(',')).join('\n');
-                matchOut.append(fold(TF('Every match ({0})', 'すべての一致（{0} 件）', all.length), find, table(head, rows, { cls: 'it-matches' }),
-                  A.tapButton({ class: 'btn', type: 'button', text: T('Copy as CSV', 'CSV でコピー') }, () => { A.copyText(csv); A.toast(T('Copied', 'コピーしました'), 1200); })));
+                matchOut.append(fold(TF('t.every-match.4e24b0', 'Every match ({0})', 'すべての一致（{0} 件）', all.length), find, table(head, rows, { cls: 'it-matches' }),
+                  A.tapButton({ class: 'btn', type: 'button', text: T('t.copy-as-csv.3f40e7', 'Copy as CSV', 'CSV でコピー') }, () => { A.copyText(csv); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); })));
               }
               // replacing
               if (inR.value !== '' && lines.length) {
                 const rows = lines.slice(0, 200).map((line, li) => { const r = rxReplaceList(reps[li].list, reps[li].cps, inR.value, tree.names, M.G); return [String(li + 1), line, r.text, String(r.n)]; });
-                replOut.append(table([T('Line', '行'), T('Before', '前'), T('After', '後'), T('Replaced', '置換数')], rows, { cls: 'it-repl' }), fold(T('In programs', 'プログラムで'), false, codeBlock(rxReplaceCode(tree, inR.value))));
+                replOut.append(table([T('t.line.ea9676', 'Line', '行'), T('t.before.74f396', 'Before', '前'), T('t.after.79ba5e', 'After', '後'), T('t.replaced.05033a', 'Replaced', '置換数')], rows, { cls: 'it-repl' }), fold(T('t.in-programs.24ed31', 'In programs', 'プログラムで'), false, codeBlock(rxReplaceCode(tree, inR.value))));
               }
             };
             const jobs = [{ texts, whole: !find, lim: 1000 }].concat(inR.value !== '' && lines.length ? [{ texts: lines.slice(0, 200), whole: false, lim: 5000 }] : []);
             if (!tree.js) { const Mp = pikeCompile(tree); render(jobs[0].texts.map((x) => rxMatches(Mp, x, !find, 1000)), jobs[1] ? jobs[1].texts.map((x) => rxMatches(Mp, x, false, 5000)) : null); }
             else {
-              const wait = el('div', { class: 'it-note it-rxwait', text: T('Matching with the RegExp of the page …', 'ページの RegExp で照合しています…') });
+              const wait = el('div', { class: 'it-note it-rxwait', text: T('t.matching-with-the-regexp-of.2a9dec', 'Matching with the RegExp of the page …', 'ページの RegExp で照合しています…') });
               linesOut.append(wait);
               rxMatchJobs(tree, jobs).then((rs) => { if (gen !== rxGen) return; wait.remove(); render(rs[0], rs[1] || null); }, (e) => {
                 if (gen !== rxGen || e.stale) return;
@@ -3437,47 +3439,47 @@
                 linesOut.append(el('div', { class: 'it-note it-warn' + (e.timeout ? ' it-rxstop' : ''), role: 'alert', text: errText(e) }));
               });
             }
-            codeOut.append(fold(T('In programs (JavaScript, Python, Java, grep)', 'プログラムで（JavaScript・Python・Java・grep）'), false, codeBlock(rxCode(tree, find))));
+            codeOut.append(fold(T('t.in-programs-javascript.4d7dda', 'In programs (JavaScript, Python, Java, grep)', 'プログラムで（JavaScript・Python・Java・grep）'), false, codeBlock(rxCode(tree, find))));
           }
           // the automata ((2.0.0, 25) ^ $ \b \B drawn as ε that hold only somewhere; back references (not regular), look-around and atomic
           // groups not drawn, and said why)
           const noAuto = L.kind === 'rx' ? rxNoAuto(L.tree) : null;
-          if (noAuto) { autoOut.append(el('div', { class: 'it-note it-noauto it-no-' + noAuto.kind, role: 'note', text: noAuto.text })); if (inB.value.trim()) cmpOut.append(el('div', { class: 'it-note it-noauto', role: 'note', text: noAuto.kind === 'bref' ? T('Not compared: an expression with a back reference is not a regular language.', '比べられません：後方参照のある式は正規言語ではありません。') : T('Not compared: the automaton of this expression is not made.', '比べられません：この式のオートマトンは作っていません。') })); return; }
-          let A1 = L.kind === 'rx' ? rxToNFA(L.tree, null, find) : L.A, title = L.kind === 'rx' ? T('NFA by Thompson’s construction', 'トンプソン法の NFA') : T('The automaton', 'オートマトン');
+          if (noAuto) { autoOut.append(el('div', { class: 'it-note it-noauto it-no-' + noAuto.kind, role: 'note', text: noAuto.text })); if (inB.value.trim()) cmpOut.append(el('div', { class: 'it-note it-noauto', role: 'note', text: noAuto.kind === 'bref' ? T('t.not-compared-an-expression.ec47ae', 'Not compared: an expression with a back reference is not a regular language.', '比べられません：後方参照のある式は正規言語ではありません。') : T('t.not-compared-the-automaton.2e16fe', 'Not compared: the automaton of this expression is not made.', '比べられません：この式のオートマトンは作っていません。') })); return; }
+          let A1 = L.kind === 'rx' ? rxToNFA(L.tree, null, find) : L.A, title = L.kind === 'rx' ? T('t.nfa-by-thompson-s.f262f1', 'NFA by Thompson’s construction', 'トンプソン法の NFA') : T('t.the-automaton.4af862', 'The automaton', 'オートマトン');
           const extra = [];
           if (mode === 'dfa' || mode === 'min') {
             const D = subsetDFA(A1);
-            const pv = (x) => (x === null ? T('(start)', '（最初）') : x ? '\\w' : '\\W');
-            extra.push(fold(T('Subset construction: each set of NFA states a DFA state', '部分集合構成法：NFA の状態の集合を DFA の 1 つの状態に'), mode === 'dfa',
-              table([T('DFA state', 'DFA の状態'), D.cond ? T('Set of NFA states (with ε; those of ^ $ \\b \\B with the next character)', 'NFA の状態の集合（ε を含む。^ $ \\b \\B の ε は次の文字を見てから）') : T('Set of NFA states (with ε)', 'NFA の状態の集合（ε を含む）')].concat(D.wordy ? [T('Before', '直前の文字')] : [], A1.S),
+            const pv = (x) => (x === null ? T('t.start.c6ce18', '(start)', '（最初）') : x ? '\\w' : '\\W');
+            extra.push(fold(T('t.subset-construction-each-set.5e2b7a', 'Subset construction: each set of NFA states a DFA state', '部分集合構成法：NFA の状態の集合を DFA の 1 つの状態に'), mode === 'dfa',
+              table([T('t.dfa-state.ab4774', 'DFA state', 'DFA の状態'), D.cond ? T('t.set-of-nfa-states-with-those.f7a3ae', 'Set of NFA states (with ε; those of ^ $ \\b \\B with the next character)', 'NFA の状態の集合（ε を含む。^ $ \\b \\B の ε は次の文字を見てから）') : T('t.set-of-nfa-states-with.dee141', 'Set of NFA states (with ε)', 'NFA の状態の集合（ε を含む）')].concat(D.wordy ? [T('t.before.74f396', 'Before', '直前の文字')] : [], A1.S),
                 D.rows.slice(0, 300).map((r, i) => [D.K[i], '{' + Array.from(r.from).join(', ') + '}'].concat(D.wordy ? [pv(r.prev)] : [], A1.S.map((a) => D.K[r.to[a]]))))));
-            A1 = D.A; title = T('DFA by subsets', '部分集合構成法の DFA');
+            A1 = D.A; title = T('t.dfa-by-subsets.9dcd43', 'DFA by subsets', '部分集合構成法の DFA');
             if (mode === 'min') {
               const Mn = minimize(A1);
               const rr = Mn.rounds.map((b, i) => [String(i)].concat(Mn.Q.map((q) => String(b.get(q) + 1))));
-              extra.push(fold(T('Smallest: the states split into groups until no group splits (the same number: the same group)', '最小化：グループが分かれなくなるまで分ける（同じ番号は同じグループ）'), true,
-                Mn.Q.length <= 60 ? table([T('Round', '回')].concat(Mn.Q), rr) : null, Mn.unreachable.length ? el('div', { class: 'it-note', text: TF('Not reached from q₀, left out: {0}', 'q₀ から行けないので外した状態：{0}', Mn.unreachable.join(', ')) }) : null));
-              A1 = Mn.A; title = TF('The smallest DFA ({0} states)', '最小の DFA（状態 {0} 個）', Mn.A.K.length);
+              extra.push(fold(T('t.smallest-the-states-split.ac67c1', 'Smallest: the states split into groups until no group splits (the same number: the same group)', '最小化：グループが分かれなくなるまで分ける（同じ番号は同じグループ）'), true,
+                Mn.Q.length <= 60 ? table([T('t.round.ec7b59', 'Round', '回')].concat(Mn.Q), rr) : null, Mn.unreachable.length ? el('div', { class: 'it-note', text: TF('t.not-reached-from-q-left-out.e9b426', 'Not reached from q₀, left out: {0}', 'q₀ から行けないので外した状態：{0}', Mn.unreachable.join(', ')) }) : null));
+              A1 = Mn.A; title = TF('t.the-smallest-dfa-states.08e331', 'The smallest DFA ({0} states)', '最小の DFA（状態 {0} 個）', Mn.A.K.length);
             }
           }
           if (mode === 'rx') {
             const R = autoToRx(A1);
-            autoOut.append(block(T('Regular expression of the automaton', 'オートマトンの正規表現'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: rxShow(R.rx) })),
-              fold(T('Taking the states away one by one (S → … → E)', '状態を 1 つずつ消す（S → … → E）'), false, table([T('Taken away', '消した状態'), T('S to E now', 'いまの S から E')], R.steps.map((x) => [x.q, x.rx || 'ε']))),
-              fold(T('In programs (JavaScript, Python, Java, grep)', 'プログラムで（JavaScript・Python・Java・grep）'), false, codeBlock(rxCode(rxParse(rxShow(R.rx)), false)))));
+            autoOut.append(block(T('t.regular-expression-of-the.b63854', 'Regular expression of the automaton', 'オートマトンの正規表現'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: rxShow(R.rx) })),
+              fold(T('t.taking-the-states-away-one.3dded1', 'Taking the states away one by one (S → … → E)', '状態を 1 つずつ消す（S → … → E）'), false, table([T('t.taken-away.45d381', 'Taken away', '消した状態'), T('t.s-to-e-now.446a9e', 'S to E now', 'いまの S から E')], R.steps.map((x) => [x.q, x.rx || 'ε']))),
+              fold(T('t.in-programs-javascript.4d7dda', 'In programs (JavaScript, Python, Java, grep)', 'プログラムで（JavaScript・Python・Java・grep）'), false, codeBlock(rxCode(rxParse(rxShow(R.rx)), false)))));
           }
           view = autoView(p, A1, { word, noCheck: true, layout: 'layers' });
           autoOut.append(...extra, block(title, view),
-            A1.cond ? '' : A1.S.every((a) => Array.from(a).length === 1) && !A1.read ? A.tapButton({ class: 'btn', type: 'button', text: T('Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', { state: { text: autoText(A1), word: '' } }, A); })
-              : L.kind === 'rx' && L.tree && rxSets(L.tree).every((s) => s.length === 1 && s[0][0] === s[0][1]) ? A.tapButton({ class: 'btn', type: 'button', text: T('Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', { state: { text: autoText(A1), word: '' } }, A); }) : '');
+            A1.cond ? '' : A1.S.every((a) => Array.from(a).length === 1) && !A1.read ? A.tapButton({ class: 'btn', type: 'button', text: T('t.open-in-finite-automata.c576f7', 'Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', { state: { text: autoText(A1), word: '' } }, A); })
+              : L.kind === 'rx' && L.tree && rxSets(L.tree).every((s) => s.length === 1 && s[0][0] === s[0][1]) ? A.tapButton({ class: 'btn', type: 'button', text: T('t.open-in-finite-automata.c576f7', 'Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', { state: { text: autoText(A1), word: '' } }, A); }) : '');
           // the same language
           if (inB.value.trim()) {
             const L2 = readLang(inB.value);
             const [N1, N2] = rxPair(L, L2, find);
             const r = sameLang(N1, N2);
             const w1 = autoWords(N1, 10, 400), w2 = autoWords(N2, 10, 400);
-            cmpOut.append(block(T('Same language?', '同じ言語か'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: r === null ? T('Yes: the same language', '同じ言語です') : r.unknown ? T('Not decided (too many states)', '決められません（状態が多すぎます）') : TF('No: “{0}” is accepted by {1} only', '違います：「{0}」は{1}だけが受理します', r.w === '' ? 'ε' : r.w, r.a1 ? T('the first', '上') : T('the second', '下')) })),
-              N1.P && N1.P.classes.some((c) => c.rs.length > 1 || c.rs[0][0] !== c.rs[0][1]) ? null : el('div', { class: 'it-note', text: TF('Strings up to length 10: {0} and {1} accepted, {2}', '長さ 10 までの文字列：上 {0} 個、下 {1} 個を受理、{2}', w1.length >= 400 ? '400+' : w1.length, w2.length >= 400 ? '400+' : w2.length, w1.join() === w2.join() ? T('the same', '同じ') : T('not the same', '違う')) })));
+            cmpOut.append(block(T('t.same-language.846c4e', 'Same language?', '同じ言語か'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: r === null ? T('t.yes-the-same-language.62f3b5', 'Yes: the same language', '同じ言語です') : r.unknown ? T('t.not-decided-too-many-states.8e9b82', 'Not decided (too many states)', '決められません（状態が多すぎます）') : TF('t.no-is-accepted-by-only.622a8e', 'No: “{0}” is accepted by {1} only', '違います：「{0}」は{1}だけが受理します', r.w === '' ? 'ε' : r.w, r.a1 ? T('t.the-first.7f9626', 'the first', '上') : T('t.the-second.b67cfe', 'the second', '下')) })),
+              N1.P && N1.P.classes.some((c) => c.rs.length > 1 || c.rs[0][0] !== c.rs[0][1]) ? null : el('div', { class: 'it-note', text: TF('t.strings-up-to-length-10-and.7e4225', 'Strings up to length 10: {0} and {1} accepted, {2}', '長さ 10 までの文字列：上 {0} 個、下 {1} 個を受理、{2}', w1.length >= 400 ? '400+' : w1.length, w2.length >= 400 ? '400+' : w2.length, w1.join() === w2.join() ? T('t.the-same.f35b07', 'the same', '同じ') : T('t.not-the-same.9e0fed', 'not the same', '違う')) })));
           }
         } catch (e) { msg.textContent = errText(e); }
       }, 300);
@@ -3486,8 +3488,8 @@
       kinds(); chips();
       p.setState = (st) => { if (st.a !== undefined) inA.value = st.a; if (st.t !== undefined) inT.value = st.t; if (st.r !== undefined) inR.value = st.r; if (st.b !== undefined) inB.value = st.b; if (st.mode) mode = st.mode; if (st.find !== undefined) find = !!st.find; kinds(); chips(); p.autoPos = new Map(); run(); };
       p.body.append(el('div', { class: 'it-tool' }, exampleRow(RX_EX(), (v) => { inA.value = v.a; inT.value = v.t; inR.value = v.r || ''; find = !!v.find; kinds(); p.autoPos = new Map(); run(); }), rA, signs, kindRow, msg, readOut,
-        block(T('Try strings', '文字列で試す'), rT, linesOut), matchOut, fold(T('Replace', '置換'), !!inR.value, rR, replOut), codeOut,
-        block(T('Automata', 'オートマトン'), steps, autoOut), fold(T('Compare with another expression', 'ほかの式と比べる'), !!inB.value, rB, cmpOut), hint));
+        block(T('t.try-strings.f968e6', 'Try strings', '文字列で試す'), rT, linesOut), matchOut, fold(T('t.replace.a7cf7b', 'Replace', '置換'), !!inR.value, rR, replOut), codeOut,
+        block(T('t.automata.ec1073', 'Automata', 'オートマトン'), steps, autoOut), fold(T('t.compare-with-another.5ba181', 'Compare with another expression', 'ほかの式と比べる'), !!inB.value, rB, cmpOut), hint));
       p.run = run;
     });
     if (arg && arg.state && p.setState) p.setState(arg.state); else p.run();
@@ -3507,23 +3509,23 @@
     let q0 = null;
     const st = (q) => {
       q = String(q).trim();
-      if (!MNAME.test(q)) throw SetErr('Not a state: {0}', '状態として読めません：{0}', q);
-      if (K.indexOf(q) < 0) { if (K.length >= MACH_MAXQ) throw SetErr('Up to {0} states', '状態は {0} 個までです', MACH_MAXQ); K.push(q); d.set(q, new Map()); mo.set(q, new Map()); }
+      if (!MNAME.test(q)) throw SetErr('t.not-a-state.d05570', 'Not a state: {0}', '状態として読めません：{0}', q);
+      if (K.indexOf(q) < 0) { if (K.length >= MACH_MAXQ) throw SetErr('t.up-to-states.bb5ce6', 'Up to {0} states', '状態は {0} 個までです', MACH_MAXQ); K.push(q); d.set(q, new Map()); mo.set(q, new Map()); }
       return q;
     };
     const sym = (a, list, max) => {
       a = String(a).trim();
-      if (!SYMW.test(a) || Array.from(a).length > 24) throw SetErr('Not an input or an output: {0} (a word without spaces, commas, / or brackets)', '入力・出力として読めません：{0}（空白・カンマ・/・かっこを含まない語）', a);
-      if (list.indexOf(a) < 0) { if (list.length >= max) throw SetErr('Up to {0} kinds of inputs and {1} of outputs', '入力は {0} 種類、出力は {1} 種類までです', MACH_MAXS, MACH_MAXO); list.push(a); }
+      if (!SYMW.test(a) || Array.from(a).length > 24) throw SetErr('t.not-an-input-or-an-output-a.4f4f16', 'Not an input or an output: {0} (a word without spaces, commas, / or brackets)', '入力・出力として読めません：{0}（空白・カンマ・/・かっこを含まない語）', a);
+      if (list.indexOf(a) < 0) { if (list.length >= max) throw SetErr('t.up-to-kinds-of-inputs-and-of.f23118', 'Up to {0} kinds of inputs and {1} of outputs', '入力は {0} 種類、出力は {1} 種類までです', MACH_MAXS, MACH_MAXO); list.push(a); }
       return a;
     };
     const inp = (a) => sym(a, S, MACH_MAXS), outp = (o) => sym(o, O, MACH_MAXO);
-    const setO = (q, o) => { if (so.has(q) && so.get(q) !== o) throw SetErr('Two outputs for the state {0}', '状態 {0} の出力が 2 つあります', q); so.set(q, o); };
+    const setO = (q, o) => { if (so.has(q) && so.get(q) !== o) throw SetErr('t.two-outputs-for-the-state.955fc6', 'Two outputs for the state {0}', '状態 {0} の出力が 2 つあります', q); so.set(q, o); };
     const setT = (p, a, q, o) => {
       const m = d.get(p);
-      if (m.has(a) && m.get(a) !== q) throw SetErr('Two next states for {0} and the input {1}: a sequential machine has one', '{0} と入力 {1} の次の状態が 2 つあります（順序機械では 1 つ）', p, a);
+      if (m.has(a) && m.get(a) !== q) throw SetErr('t.two-next-states-for-and-the.469b09', 'Two next states for {0} and the input {1}: a sequential machine has one', '{0} と入力 {1} の次の状態が 2 つあります（順序機械では 1 つ）', p, a);
       m.set(a, q);
-      if (o !== undefined) { const mm = mo.get(p); if (mm.has(a) && mm.get(a) !== o) throw SetErr('Two outputs for {0} and the input {1}', '{0} と入力 {1} の出力が 2 つあります', p, a); mm.set(a, o); }
+      if (o !== undefined) { const mm = mo.get(p); if (mm.has(a) && mm.get(a) !== o) throw SetErr('t.two-outputs-for-and-the.6d831a', 'Two outputs for {0} and the input {1}', '{0} と入力 {1} の出力が 2 つあります', p, a); mm.set(a, o); }
     };
     // a state with its output (Moore): A/0
     const stO = (t) => { const m = /^([^/]+)\/(.+)$/.exec(t); if (m) { const q = st(m[1]); setO(q, outp(m[2])); return q; } return st(t); };
@@ -3537,7 +3539,7 @@
       if ((m = /^(?:start|initial|開始|初期状態|初期|q₀|q0\s*=)\s*[:=]?\s*(\S+)$/iu.exec(l))) { q0 = stO(m[1]); continue; }
       if ((m = /^(?:out|output|出力)\s*[:=]?\s*([^\s:=]+)\s*[:=]?\s*(\S+)$/iu.exec(l))) { setO(st(m[1]), outp(m[2])); continue; }
       if ((m = /^(?:λ|ω|lambda)\s*\(\s*([^,\s)]+)\s*\)\s*=\s*(\S+)$/iu.exec(l))) { setO(st(m[1]), outp(m[2])); continue; }
-      if ((m = /^(?:λ|ω|lambda)\s*\(\s*([^,\s]+)\s*,\s*([^)\s]+)\s*\)\s*=\s*(\S+)$/iu.exec(l))) { const p = st(m[1]), a = inp(m[2]), mm = mo.get(p); const o = outp(m[3]); if (mm.has(a) && mm.get(a) !== o) throw SetErr('Two outputs for {0} and the input {1}', '{0} と入力 {1} の出力が 2 つあります', p, a); mm.set(a, o); continue; }
+      if ((m = /^(?:λ|ω|lambda)\s*\(\s*([^,\s]+)\s*,\s*([^)\s]+)\s*\)\s*=\s*(\S+)$/iu.exec(l))) { const p = st(m[1]), a = inp(m[2]), mm = mo.get(p); const o = outp(m[3]); if (mm.has(a) && mm.get(a) !== o) throw SetErr('t.two-outputs-for-and-the.6d831a', 'Two outputs for {0} and the input {1}', '{0} と入力 {1} の出力が 2 つあります', p, a); mm.set(a, o); continue; }
       if ((m = /^(?:δ|delta)\s*\(\s*([^,\s]+)\s*,\s*([^)\s]+)\s*\)\s*=\s*(\S+)$/iu.exec(l))) {
         const p = st(m[1]), a = inp(m[2]), r = /^([^/]+)\/(.+)$/.exec(m[3]);
         if (r) setT(p, a, st(r[1]), outp(r[2])); else setT(p, a, st(m[3]));
@@ -3549,7 +3551,7 @@
         const syms = cells.slice(1);
         let outCol = false;
         if (syms.length > 1 && /^(?:out|output|λ|ω|z|y|出力)$/iu.test(syms[syms.length - 1])) { outCol = true; syms.pop(); }
-        if (!syms.length) throw SetErr('Write the inputs after “state”: state 0 1', '「state」のあとに入力を書いてください：state 0 1');
+        if (!syms.length) throw SetErr('t.write-the-inputs-after-state.95fd5c', 'Write the inputs after “state”: state 0 1', '「state」のあとに入力を書いてください：state 0 1');
         head = { syms: syms.map(inp), outCol };
         continue;
       }
@@ -3559,14 +3561,14 @@
       if ((m = /^(\S+?)\s*-+\s*([^\s>-]+?)\s*-+>\s*(\S+)$/u.exec(l))) { const [a, o] = io(m[2]); const p = stO(m[1]), q = stO(m[3]); setT(p, a, q, o); continue; }
       if (tk.length === 3) { const p = stO(tk[0]); const [a, o] = io(tk[1]); setT(p, a, stO(tk[2]), o); continue; }
       if (tk.length === 4 && tk.every((x) => x.indexOf('/') < 0)) { setT(st(tk[0]), inp(tk[1]), st(tk[2]), outp(tk[3])); continue; }
-      throw SetErr('Write a transition as “A 0/1 B” (Mealy) or “A 0 B” with “out A 1” (Moore): {0}', '遷移は「A 0/1 B」（ミーリー）、または「A 0 B」と「out A 1」（ムーア）の形で書いてください：{0}', l);
+      throw SetErr('t.write-a-transition-as-a-0-1.d1e23f', 'Write a transition as “A 0/1 B” (Mealy) or “A 0 B” with “out A 1” (Moore): {0}', '遷移は「A 0/1 B」（ミーリー）、または「A 0 B」と「out A 1」（ムーア）の形で書いてください：{0}', l);
     }
     // the rows of the table (the states of the rows first, so that B1 can be read as B and 1)
     if (head) {
       for (const r of rows) st(r.cells[0]);
       for (const r of rows) {
         const p = r.cells[0], want = head.syms.length + (head.outCol ? 1 : 0);
-        if (r.cells.length - 1 !== want) throw SetErr('{0} cells, not {1}: {2}', 'マスが {1} 個でなく {0} 個です：{2}', r.cells.length - 1, want, r.l);
+        if (r.cells.length - 1 !== want) throw SetErr('t.cells-not.e05012', '{0} cells, not {1}: {2}', 'マスが {1} 個でなく {0} 個です：{2}', r.cells.length - 1, want, r.l);
         if (head.outCol) setO(p, outp(r.cells[want]));
         head.syms.forEach((a, i) => {
           const c = r.cells[i + 1];
@@ -3576,21 +3578,21 @@
           if (mm) { setT(p, a, st(mm[1]), outp(mm[2])); return; }
           // B1: a state of the table, then the output
           const ways = K.filter((q) => c.length > q.length && c.startsWith(q));
-          if (ways.length !== 1) throw SetErr('Not understood as the next state and the output: {0} (write B/1)', '次の状態と出力として読めません：{0}（B/1 の形で書いてください）', c);
+          if (ways.length !== 1) throw SetErr('t.not-understood-as-the-next.f697a7', 'Not understood as the next state and the output: {0} (write B/1)', '次の状態と出力として読めません：{0}（B/1 の形で書いてください）', c);
           setT(p, a, ways[0], outp(c.slice(ways[0].length)));
         });
       }
     }
-    if (!K.length) throw SetErr('Write the transitions, one a line', '遷移を 1 行に 1 つ書いてください');
+    if (!K.length) throw SetErr('t.write-the-transitions-one-a.1ca2b0', 'Write the transitions, one a line', '遷移を 1 行に 1 つ書いてください');
     if (q0 === null) q0 = K[0];
     const mealy = K.some((q) => mo.get(q).size > 0), moore = so.size > 0;
-    if (mealy && moore) throw SetErr('Write the outputs either on the transitions (Mealy: A 0/1 B) or on the states (Moore: out A 1), not both', '出力は遷移（ミーリー：A 0/1 B）か状態（ムーア：out A 1）のどちらかに書いてください');
-    if (!mealy && !moore) throw SetErr('Write the outputs: on the transitions (Mealy: A 0/1 B) or on the states (Moore: out A 1)', '出力を書いてください：遷移に（ミーリー：A 0/1 B）、または状態に（ムーア：out A 1）');
+    if (mealy && moore) throw SetErr('t.write-the-outputs-either-on.364b16', 'Write the outputs either on the transitions (Mealy: A 0/1 B) or on the states (Moore: out A 1), not both', '出力は遷移（ミーリー：A 0/1 B）か状態（ムーア：out A 1）のどちらかに書いてください');
+    if (!mealy && !moore) throw SetErr('t.write-the-outputs-on-the.b5e255', 'Write the outputs: on the transitions (Mealy: A 0/1 B) or on the states (Moore: out A 1)', '出力を書いてください：遷移に（ミーリー：A 0/1 B）、または状態に（ムーア：out A 1）');
     for (const q of K) {
       if (mealy) {
-        for (const a of d.get(q).keys()) if (!mo.get(q).has(a)) throw SetErr('No output for {0} and the input {1}', '{0} と入力 {1} の出力がありません', q, a);
-        for (const a of mo.get(q).keys()) if (!d.get(q).has(a)) throw SetErr('No next state for {0} and the input {1}', '{0} と入力 {1} の次の状態がありません', q, a);
-      } else if (!so.has(q)) throw SetErr('No output for the state {0}', '状態 {0} の出力がありません', q);
+        for (const a of d.get(q).keys()) if (!mo.get(q).has(a)) throw SetErr('t.no-output-for-and-the-input.c7b13b', 'No output for {0} and the input {1}', '{0} と入力 {1} の出力がありません', q, a);
+        for (const a of mo.get(q).keys()) if (!d.get(q).has(a)) throw SetErr('t.no-next-state-for-and-the.e21049', 'No next state for {0} and the input {1}', '{0} と入力 {1} の次の状態がありません', q, a);
+      } else if (!so.has(q)) throw SetErr('t.no-output-for-the-state.16bac2', 'No output for the state {0}', '状態 {0} の出力がありません', q);
     }
     S.sort(); O.sort();
     return { kind: mealy ? 'mealy' : 'moore', K, S, O, d, mo, so, q0 };
@@ -3670,7 +3672,7 @@
     return {
       line: 'M = ⟨K, Σ, Λ, δ, λ, q₀⟩, K = ' + set(M.K) + ', Σ = ' + set(M.S) + ', Λ = ' + set(M.O) + ', q₀ = ' + M.q0,
       fn: mealy ? 'δ: K × Σ → K, λ: K × Σ → Λ' : 'δ: K × Σ → K, λ: K → Λ',
-      head: [T('State', '状態')].concat(M.S, mealy ? [] : [T('Output λ', '出力 λ')]),
+      head: [T('t.state.a72502', 'State', '状態')].concat(M.S, mealy ? [] : [T('t.output.5de9d4', 'Output λ', '出力 λ')]),
       rows: M.K.map((q) => [mark(q)].concat(M.S.map((a) => cell(q, a)), mealy ? [] : [M.so.get(q)])),
       dHead: ['δ'].concat(M.S), dRows: M.K.map((q) => [mark(q)].concat(M.S.map((a) => (M.d.get(q).has(a) ? M.d.get(q).get(a) : '−')))),
       lHead: mealy ? ['λ'].concat(M.S) : ['λ', ''], lRows: M.K.map((q) => [mark(q)].concat(mealy ? M.S.map((a) => (M.mo.get(q).has(a) ? M.mo.get(q).get(a) : '−')) : [M.so.get(q)]))
@@ -3741,23 +3743,23 @@
     // (the review of 12-06, 11:50) a state of the diagram and its row of the state transition table lit together
     const pickQ = (q, fromDia) => { sel = sel === q ? null : q; draw(); const i = M.K.indexOf(sel); lightRow(i < 0 ? null : i, fromDia); };
     const draw = () => { if (big) return; pic = autoDiagram(model, pos, on, draw, pic, { lit, sel, onTap: (q) => pickQ(q, true) }); if (!pic.parentNode) dia.append(pic); };
-    if (big) dia.append(el('div', { class: 'it-note', text: TF('The diagram is drawn for up to {0} states; the table has them all.', '状態遷移図は状態 {0} 個までです。表にはすべてあります。', DIA_MAXQ) }));
+    if (big) dia.append(el('div', { class: 'it-note', text: TF('t.the-diagram-is-drawn-for-up.d883f9', 'The diagram is drawn for up to {0} states; the table has them all.', '状態遷移図は状態 {0} 個までです。表にはすべてあります。', DIA_MAXQ) }));
     draw();
     const missing = M.K.some((q) => M.S.some((a) => !M.d.get(q).has(a)));
-    wrap.append(el('div', { class: 'it-note it-kind', text: mealy ? T('A Mealy machine: the output on each transition (input/output)', 'ミーリー型：出力は遷移ごと（入力/出力）') : T('A Moore machine: the output of each state', 'ムーア型：出力は状態ごと') }),
+    wrap.append(el('div', { class: 'it-note it-kind', text: mealy ? T('t.a-mealy-machine-the-output.a9b995', 'A Mealy machine: the output on each transition (input/output)', 'ミーリー型：出力は遷移ごと（入力/出力）') : T('t.a-moore-machine-the-output.a9c57c', 'A Moore machine: the output of each state', 'ムーア型：出力は状態ごと') }),
       el('div', { class: 'it-def', text: def.line }), el('div', { class: 'it-def', text: def.fn }), dia,
-      el('div', { class: 'it-note', text: mealy ? T('→: the start state. On each arrow, input/output (1/0: the input 1 gives the output 0). A state can be moved with a finger.', '→ が初期状態。矢印に「入力/出力」（1/0 は入力 1 で出力 0）。状態の円は指で動かせます。') : T('→: the start state. In each state, its output (/0). On each arrow, the input. A state can be moved with a finger.', '→ が初期状態。円の中に状態の出力（/0）、矢印に入力。状態の円は指で動かせます。') + ' ' + T('A tap on a state lights its row of the table (and a row its state).', '状態をタップすると表の行が、表の行をタップすると状態が光ります。') }));
+      el('div', { class: 'it-note', text: mealy ? T('t.the-start-state-on-each.f5ce8d', '→: the start state. On each arrow, input/output (1/0: the input 1 gives the output 0). A state can be moved with a finger.', '→ が初期状態。矢印に「入力/出力」（1/0 は入力 1 で出力 0）。状態の円は指で動かせます。') : T('t.the-start-state-in-each.b359c0', '→: the start state. In each state, its output (/0). On each arrow, the input. A state can be moved with a finger.', '→ が初期状態。円の中に状態の出力（/0）、矢印に入力。状態の円は指で動かせます。') + ' ' + T('t.a-tap-on-a-state-lights-its.bb1782', 'A tap on a state lights its row of the table (and a row its state).', '状態をタップすると表の行が、表の行をタップすると状態が光ります。') }));
     const join = machJoin(M);
     const ex = M.K.length && M.S.length && M.d.get(M.K[0]).size ? (() => { const a = M.S.find((x) => M.d.get(M.K[0]).has(x)); return mealy ? join(M.d.get(M.K[0]).get(a), M.mo.get(M.K[0]).get(a)) : ''; })() : '';
-    const mtw = table(def.head, def.rows.map((r) => r.map((c, i) => (i > 0 && c === '−' ? { text: '−', class: 'it-miss', title: T('No transition', '遷移なし') } : c))));
+    const mtw = table(def.head, def.rows.map((r) => r.map((c, i) => (i > 0 && c === '−' ? { text: '−', class: 'it-miss', title: T('t.no-transition.caf41e', 'No transition', '遷移なし') } : c))));
     lightRow = rowPick(mtw, (i) => pickQ(M.K[i], false));
-    wrap.append(block(T('State transition table', '状態遷移表'), mtw,
-      el('div', { class: 'it-note', text: mealy ? TF('Each cell: the next state and the output ({0}).', 'マスは次の状態と出力（{0}）。', ex) + (missing ? ' ' + T('−: no transition (the machine stops).', '−：遷移なし（そこで止まります）。') : '') : T('The cells: the next state; the last column: the output of the state.', 'マスは次の状態、最後の列は状態の出力。') + (missing ? ' ' + T('−: no transition (the machine stops).', '−：遷移なし（そこで止まります）。') : '') }),
-      fold(T('Next states δ and outputs λ apart', '次の状態 δ と出力 λ を分けた表'), false, table(def.dHead, def.dRows), table(def.lHead, def.lRows))));
+    wrap.append(block(T('t.state-transition-table.285245', 'State transition table', '状態遷移表'), mtw,
+      el('div', { class: 'it-note', text: mealy ? TF('t.each-cell-the-next-state-and.2fb5ab', 'Each cell: the next state and the output ({0}).', 'マスは次の状態と出力（{0}）。', ex) + (missing ? ' ' + T('t.no-transition-the-machine.8c7acf', '−: no transition (the machine stops).', '−：遷移なし（そこで止まります）。') : '') : T('t.the-cells-the-next-state-the.fb5426', 'The cells: the next state; the last column: the output of the state.', 'マスは次の状態、最後の列は状態の出力。') + (missing ? ' ' + T('t.no-transition-the-machine.8c7acf', '−: no transition (the machine stops).', '−：遷移なし（そこで止まります）。') : '') }),
+      fold(T('t.next-states-and-outputs.d0c5d9', 'Next states δ and outputs λ apart', '次の状態 δ と出力 λ を分けた表'), false, table(def.dHead, def.dRows), table(def.lHead, def.lRows))));
     // the run on an input string: the input tape, the output tape, the table of the states
-    const [rw, inW] = field(T('Input string', '入力の文字列'), o.word !== undefined ? o.word : '', { ph: M.S.slice(0, 2).concat(M.S.slice(0, 2)).join(isWords(M.S) ? ' ' : '') });
-    const tapeI = el('div', { class: 'it-tape', 'aria-label': T('Input', '入力') });
-    const tapeO = el('div', { class: 'it-tape it-tape-o', 'aria-label': T('Output', '出力') });
+    const [rw, inW] = field(T('t.input-string.219441', 'Input string', '入力の文字列'), o.word !== undefined ? o.word : '', { ph: M.S.slice(0, 2).concat(M.S.slice(0, 2)).join(isWords(M.S) ? ' ' : '') });
+    const tapeI = el('div', { class: 'it-tape', 'aria-label': T('t.input.b568d4', 'Input', '入力') });
+    const tapeO = el('div', { class: 'it-tape it-tape-o', 'aria-label': T('t.output.4bed33', 'Output', '出力') });
     const res = el('div', { class: 'it-ans', 'aria-live': 'polite' });
     const outV = el('div', { class: 'it-ans' });
     const trace = el('div');
@@ -3772,19 +3774,19 @@
       k = Math.max(0, Math.min(k, n));
       lit = k > 0 ? new Set([EDGE_KEY(r.states[k - 1], r.states[k])]) : new Set();
       tapeI.textContent = ''; tapeO.textContent = '';
-      tapeI.append(el('span', { class: 'it-tape-l', text: T('in', '入力') }), ...xs.slice(0, 60).map((a, i) => el('span', { class: 'it-cell' + (i === k ? ' head' : '') + (i < k ? ' read' : ''), text: a })), xs.length > 60 ? el('span', { class: 'it-cell end', text: '…' }) : el('span', { class: 'it-cell end' + (k === xs.length ? ' head' : ''), text: '⊔' }));
+      tapeI.append(el('span', { class: 'it-tape-l', text: T('t.in.af10ef', 'in', '入力') }), ...xs.slice(0, 60).map((a, i) => el('span', { class: 'it-cell' + (i === k ? ' head' : '') + (i < k ? ' read' : ''), text: a })), xs.length > 60 ? el('span', { class: 'it-cell end', text: '…' }) : el('span', { class: 'it-cell end' + (k === xs.length ? ' head' : ''), text: '⊔' }));
       const shownO = mealy ? r.outs.slice(0, k) : r.outs.slice(0, k + 1);
-      tapeO.append(el('span', { class: 'it-tape-l', text: T('out', '出力') }), ...shownO.slice(0, 61).map((x) => el('span', { class: 'it-cell', text: x })), shownO.length > 61 ? el('span', { class: 'it-cell end', text: '…' }) : '');
+      tapeO.append(el('span', { class: 'it-tape-l', text: T('t.out.f4800d', 'out', '出力') }), ...shownO.slice(0, 61).map((x) => el('span', { class: 'it-cell', text: x })), shownO.length > 61 ? el('span', { class: 'it-cell end', text: '…' }) : '');
       on = new Set([r.states[k]]);
       draw();
       if (anim && lit.size) diaDots(pic, lit);
       res.textContent = '';
-      res.append(el('div', { text: TF('Step {0} of {1}: state {2}', '{1} 手中 {0} 手目：状態 {2}', k, xs.length, r.states[k]) }),
-        el('div', { class: 'it-ans-v', text: r.stop >= 0 && k === n ? (r.bad !== undefined ? TF('“{0}” is not an input of Σ: stopped', '「{0}」は Σ の入力ではないので止まります', r.bad) : TF('No transition from {0} with {1}: stopped', '{0} から入力 {1} の遷移がないので止まります', r.states[k], xs[r.stop])) : k < xs.length ? '…' : T('Done', '終わり') }));
+      res.append(el('div', { text: TF('t.step-of-state.7b14c3', 'Step {0} of {1}: state {2}', '{1} 手中 {0} 手目：状態 {2}', k, xs.length, r.states[k]) }),
+        el('div', { class: 'it-ans-v', text: r.stop >= 0 && k === n ? (r.bad !== undefined ? TF('t.is-not-an-input-of-stopped.5474d4', '“{0}” is not an input of Σ: stopped', '「{0}」は Σ の入力ではないので止まります', r.bad) : TF('t.no-transition-from-with.b6aba1', 'No transition from {0} with {1}: stopped', '{0} から入力 {1} の遷移がないので止まります', r.states[k], xs[r.stop])) : k < xs.length ? '…' : T('t.done.e9b450', 'Done', '終わり') }));
       outV.textContent = '';
-      outV.append(el('span', { class: 'it-ans-l', text: T('Output string', '出力の列') + ' ' }), el('span', { class: 'it-ans-v', text: r.outs.join(machSep(M)) || T('(none)', '（なし）') }));
-      if (!mealy) outV.append(el('div', { class: 'it-note', text: T('A Moore machine gives the output of q₀ first, before any input: one more output than inputs.', 'ムーア型は入力の前に q₀ の出力を出すので、出力は入力より 1 つ多くなります。') }));
-      if (over) outV.append(el('div', { class: 'it-note', text: TF('Up to {0} inputs: the rest is left out', '入力は {0} 個までです（残りは使いません）', MACH_RUN) }));
+      outV.append(el('span', { class: 'it-ans-l', text: T('t.output-string.024b14', 'Output string', '出力の列') + ' ' }), el('span', { class: 'it-ans-v', text: r.outs.join(machSep(M)) || T('t.none.3c6b18', '(none)', '（なし）') }));
+      if (!mealy) outV.append(el('div', { class: 'it-note', text: T('t.a-moore-machine-gives-the.47a4ef', 'A Moore machine gives the output of q₀ first, before any input: one more output than inputs.', 'ムーア型は入力の前に q₀ の出力を出すので、出力は入力より 1 つ多くなります。') }));
+      if (over) outV.append(el('div', { class: 'it-note', text: TF('t.up-to-inputs-the-rest-is.5bd495', 'Up to {0} inputs: the rest is left out', '入力は {0} 個までです（残りは使いません）', MACH_RUN) }));
       // the table of the states: t, q(t), x(t), z(t), q(t+1)
       const rowsT = [];
       // (the rows up to the step now: the table grows while the tape plays)
@@ -3794,42 +3796,42 @@
         else rowsT.push({ cls, cells: [t, r.states[t], r.outs[t], last ? '' : xs[t], last ? '' : r.states[t + 1]] });
       }
       trace.textContent = '';
-      trace.append(table(mealy ? ['t', T('State q(t)', '状態 q(t)'), T('Input x(t)', '入力 x(t)'), T('Output z(t)', '出力 z(t)'), T('Next q(t+1)', '次 q(t+1)')] : ['t', T('State q(t)', '状態 q(t)'), T('Output z(t) = λ(q(t))', '出力 z(t) = λ(q(t))'), T('Input x(t)', '入力 x(t)'), T('Next q(t+1)', '次 q(t+1)')], rowsT, { cls: 'it-trace' }));
-      if (n + 1 > MACH_ROWS) trace.append(el('div', { class: 'it-note', text: TF('The first {0} rows', '最初の {0} 行', MACH_ROWS) }));
+      trace.append(table(mealy ? ['t', T('t.state-q-t.b57dc1', 'State q(t)', '状態 q(t)'), T('t.input-x-t.2e35df', 'Input x(t)', '入力 x(t)'), T('t.output-z-t.ace2c9', 'Output z(t)', '出力 z(t)'), T('t.next-q-t-1.daeade', 'Next q(t+1)', '次 q(t+1)')] : ['t', T('t.state-q-t.b57dc1', 'State q(t)', '状態 q(t)'), T('t.output-z-t-q-t.06fbe8', 'Output z(t) = λ(q(t))', '出力 z(t) = λ(q(t))'), T('t.input-x-t.2e35df', 'Input x(t)', '入力 x(t)'), T('t.next-q-t-1.daeade', 'Next q(t+1)', '次 q(t+1)')], rowsT, { cls: 'it-trace' }));
+      if (n + 1 > MACH_ROWS) trace.append(el('div', { class: 'it-note', text: TF('t.the-first-rows.98a59d', 'The first {0} rows', '最初の {0} 行', MACH_ROWS) }));
     };
     const tc = tapeControls(wrap, (j, anim) => { k = j; show(anim); }, () => k, () => nSteps);
     const ctl = tc.row;
     inW.addEventListener('input', () => { tc.stop(); k = 1e9; show(); if (o.onWord) o.onWord(inW.value); });
     k = 1e9;
     show();
-    wrap.append(block(T('Run on an input string', '入力の列で動かす'), rw, tapeI, tapeO, ctl, res, outV, el('h4', { class: 'it-h4', text: T('The states, one step a row', '状態の表（1 手 1 行）') }), trace));
+    wrap.append(block(T('t.run-on-an-input-string.49cbb9', 'Run on an input string', '入力の列で動かす'), rw, tapeI, tapeO, ctl, res, outV, el('h4', { class: 'it-h4', text: T('t.the-states-one-step-a-row.3ff346', 'The states, one step a row', '状態の表（1 手 1 行）') }), trace));
     // the check of the specification and the tests passing every transition, with the outputs they should give
     const next1 = (q, a) => M.d.get(q).get(a);
     wrap.append(specBlock(specCheck(M.K, M.S, (q, a) => (M.d.get(q).has(a) ? [M.d.get(q).get(a)] : []), M.q0, null, false), M.q0, coverTests(M.K, M.S, next1, M.q0), machSep(M), (ev) => machRun(M, ev).outs.join(machSep(M) || ' ')));
     // the other kind of machine, with the same outputs
     const N = mealy ? mealyToMoore(M) : mooreToMealy(M);
     const nd = machDef(N);
-    wrap.append(fold(mealy ? T('As a Moore machine', 'ムーア型にすると') : T('As a Mealy machine', 'ミーリー型にすると'), false,
-      el('div', { class: 'it-note', text: mealy ? T('A state for each state and output arriving there (B with the output 1: B1). The outputs are the same, after the output of q₀ (not used).', '状態と、そこへ入るときの出力の組を 1 つの状態にします（出力 1 で入る B は B1）。出力は、最初の q₀ の出力（使いません）のあとが同じになります。') : T('The output of a transition is the output of the state it goes to. The outputs are the same, without the output of q₀ at the start.', '遷移の出力は、行き先の状態の出力です。出力は、最初の q₀ の出力を除いて同じになります。') }),
-      N.K.length > 300 ? el('div', { class: 'it-note', text: TF('{0} states: too many to show', '状態が {0} 個で、表示しきれません', N.K.length) }) : table(nd.head, nd.rows),
-      A.tapButton({ class: 'btn', type: 'button', text: T('Use this machine', 'この機械を使う') }, () => { if (o.onOpen) o.onOpen(machText(N)); })));
-    wrap.append(fold(T('As code (Python, JavaScript, C, Java, Verilog)', 'コードで書く（Python・JavaScript・C・Java・Verilog）'), false, codeBlock(machCode(M))));
+    wrap.append(fold(mealy ? T('t.as-a-moore-machine.dc5560', 'As a Moore machine', 'ムーア型にすると') : T('t.as-a-mealy-machine.c62156', 'As a Mealy machine', 'ミーリー型にすると'), false,
+      el('div', { class: 'it-note', text: mealy ? T('t.a-state-for-each-state-and.087d39', 'A state for each state and output arriving there (B with the output 1: B1). The outputs are the same, after the output of q₀ (not used).', '状態と、そこへ入るときの出力の組を 1 つの状態にします（出力 1 で入る B は B1）。出力は、最初の q₀ の出力（使いません）のあとが同じになります。') : T('t.the-output-of-a-transition.4866ed', 'The output of a transition is the output of the state it goes to. The outputs are the same, without the output of q₀ at the start.', '遷移の出力は、行き先の状態の出力です。出力は、最初の q₀ の出力を除いて同じになります。') }),
+      N.K.length > 300 ? el('div', { class: 'it-note', text: TF('t.states-too-many-to-show.e7767f', '{0} states: too many to show', '状態が {0} 個で、表示しきれません', N.K.length) }) : table(nd.head, nd.rows),
+      A.tapButton({ class: 'btn', type: 'button', text: T('t.use-this-machine.8c4b64', 'Use this machine', 'この機械を使う') }, () => { if (o.onOpen) o.onOpen(machText(N)); })));
+    wrap.append(fold(T('t.as-code-python-javascript-c.3bf4fe', 'As code (Python, JavaScript, C, Java, Verilog)', 'コードで書く（Python・JavaScript・C・Java・Verilog）'), false, codeBlock(machCode(M))));
     return wrap;
   }
   const MACH_EX = () => ({
-    mealy: '# ' + T('the output is 1 when the last two inputs are 1', '直前の 2 つの入力が 1 のとき出力 1') + '\nstart A\nA 0/0 A\nA 1/0 B\nB 0/0 A\nB 1/1 B',
-    moore: '# ' + T('the output is 1 while the number of 1s is odd', '1 の数が奇数の間は出力 1') + '\nstart E\nout E 0\nout O 1\nE 0 E\nE 1 O\nO 0 O\nO 1 E',
-    twos: '# ' + T('the two’s complement, the lowest bit first:', '2 の補数（下の桁から）：') + '\n# ' + T('the bits up to the first 1 as they are, then each bit turned over', '最初の 1 まではそのまま、そのあとは各ビットを反転') + '\nstate 0 1\nA A0 B1\nB B1 B0',
-    light: '# ' + T('a traffic light with a button for walkers (Moore: the lamps of each state)', '歩行者ボタンつきの信号機（ムーア型：状態ごとの灯火）') + '\nstart green\nout green go\nout yellow slow\nout red stop\nout walk walk\ngreen button yellow\ngreen timer green\nyellow timer red\nred timer walk\nwalk timer green',
-    screen: '# ' + T('a login screen (Mealy: what is shown on each event)', 'ログイン画面（ミーリー型：イベントごとの表示）') + '\nstart idle\nidle login/ask auth\nauth ok/show home\nauth fail/beep idle\nauth timeout/beep idle\nhome logout/bye idle'
+    mealy: '# ' + T('t.the-output-is-1-when-the.529563', 'the output is 1 when the last two inputs are 1', '直前の 2 つの入力が 1 のとき出力 1') + '\nstart A\nA 0/0 A\nA 1/0 B\nB 0/0 A\nB 1/1 B',
+    moore: '# ' + T('t.the-output-is-1-while-the.1b389c', 'the output is 1 while the number of 1s is odd', '1 の数が奇数の間は出力 1') + '\nstart E\nout E 0\nout O 1\nE 0 E\nE 1 O\nO 0 O\nO 1 E',
+    twos: '# ' + T('t.the-two-s-complement-the.5511a8', 'the two’s complement, the lowest bit first:', '2 の補数（下の桁から）：') + '\n# ' + T('t.the-bits-up-to-the-first-1.043e18', 'the bits up to the first 1 as they are, then each bit turned over', '最初の 1 まではそのまま、そのあとは各ビットを反転') + '\nstate 0 1\nA A0 B1\nB B1 B0',
+    light: '# ' + T('t.a-traffic-light-with-a.0b9dd9', 'a traffic light with a button for walkers (Moore: the lamps of each state)', '歩行者ボタンつきの信号機（ムーア型：状態ごとの灯火）') + '\nstart green\nout green go\nout yellow slow\nout red stop\nout walk walk\ngreen button yellow\ngreen timer green\nyellow timer red\nred timer walk\nwalk timer green',
+    screen: '# ' + T('t.a-login-screen-mealy-what-is.6d0eb8', 'a login screen (Mealy: what is shown on each event)', 'ログイン画面（ミーリー型：イベントごとの表示）') + '\nstart idle\nidle login/ask auth\nauth ok/show home\nauth fail/beep idle\nauth timeout/beep idle\nhome logout/bye idle'
   });
   tools.machines = function (arg) {
-    const p = toolPanel('machines', T('Sequential machines (Mealy, Moore)', '順序機械（ミーリー型・ムーア型）'), (p) => {
+    const p = toolPanel('machines', T('t.sequential-machines-mealy.d971dd', 'Sequential machines (Mealy, Moore)', '順序機械（ミーリー型・ムーア型）'), (p) => {
       const sv = kept('machines') || {};
-      const [rT, inT] = field(T('The machine (one a line, or a table)', '機械（1 行に 1 つ、または表）'), sv.text !== undefined ? sv.text : MACH_EX().mealy, { multi: true, rows: 6 });
+      const [rT, inT] = field(T('t.the-machine-one-a-line-or-a.e670ae', 'The machine (one a line, or a table)', '機械（1 行に 1 つ、または表）'), sv.text !== undefined ? sv.text : MACH_EX().mealy, { multi: true, rows: 6 });
       const msg = msgEl();
       const out = el('div', { class: 'it-out' });
-      const hint = el('div', { class: 'form-hint', text: T('Mealy: “A 0/1 B” (from A, the input 0 gives the output 1 and goes to B), or “A 0 B 1”. Moore: “A 0 B” with “out A 1” for the output of each state (or the states written A/1). Or a table: a first line “state 0 1” (Moore: “state 0 1 out”), then a row a state with the next state and the output in each cell (B/1 or B1). “start A”; without it, the first state. An input or an output is a character or a word (login, ok, timeout; then the inputs are typed with spaces between). Up to 200 states and 64 kinds of inputs.',
+      const hint = el('div', { class: 'form-hint', text: T('t.mealy-a-0-1-b-from-a-the.0536f2', 'Mealy: “A 0/1 B” (from A, the input 0 gives the output 1 and goes to B), or “A 0 B 1”. Moore: “A 0 B” with “out A 1” for the output of each state (or the states written A/1). Or a table: a first line “state 0 1” (Moore: “state 0 1 out”), then a row a state with the next state and the output in each cell (B/1 or B1). “start A”; without it, the first state. An input or an output is a character or a word (login, ok, timeout; then the inputs are typed with spaces between). Up to 200 states and 64 kinds of inputs.',
         'ミーリー型は「A 0/1 B」（A で入力 0 なら出力 1 で B へ）、または「A 0 B 1」。ムーア型は「A 0 B」と、状態ごとの出力「out A 1」（または状態を A/1 と書く）。表でも書けます：1 行目に「state 0 1」（ムーア型は「state 0 1 out」）、そのあと 1 行に 1 状態で、マスに次の状態と出力（B/1 か B1）。「start A」がなければ最初の状態。入力と出力は 1 文字か語（login、ok、timeout など。そのときは入力を空白で区切ります）。状態は 200 個、入力は 64 種類まで。') });
       let word = sv.word !== undefined ? sv.word : '0110111';
       const run = A.debounce(() => {
@@ -3840,14 +3842,14 @@
         const mOut = () => machRun(M, machInputs(M, word)).outs.join(machSep(M));
         const mRows = () => { const xs = machInputs(M, word), r = machRun(M, xs), rows = []; for (let t = 0; t < r.states.length; t++) rows.push(M.kind === 'mealy' ? (t < r.states.length - 1 ? [String(t), r.states[t], xs[t], r.outs[t], r.states[t + 1]] : null) : [String(t), r.states[t], r.outs[t], t < r.states.length - 1 ? xs[t] : '', t < r.states.length - 1 ? r.states[t + 1] : '']); return rows.filter(Boolean); };
         out.append(machView(p, M, { word, onWord: (w) => { word = w; keep('machines', { text: inT.value, word }); }, onOpen: (t) => { inT.value = t; p.machPos = new Map(); run(); inT.scrollIntoView({ block: 'nearest' }); } }));
-        out.append(answerBar({ tool: 'machines', input: () => oneLine(inT.value.replace(/#.*$/gm, '')) + '  ⟵ ' + (word || 'ε'), text: () => (word || 'ε') + ' → ' + (mOut() || '∅'), answer: () => mOut() || '∅', state: () => ({ text: inT.value, word }), title: T('Sequential machine', '順序機械'),
-          table: () => ({ head: M.kind === 'mealy' ? ['t', 'q(t)', 'x(t)', 'z(t)', 'q(t+1)'] : ['t', 'q(t)', 'z(t)', 'x(t)', 'q(t+1)'], rows: mRows(), title: T('The states, one step a row', '状態の表（1 手 1 行）'), name: 'machine' }) }));
+        out.append(answerBar({ tool: 'machines', input: () => oneLine(inT.value.replace(/#.*$/gm, '')) + '  ⟵ ' + (word || 'ε'), text: () => (word || 'ε') + ' → ' + (mOut() || '∅'), answer: () => mOut() || '∅', state: () => ({ text: inT.value, word }), title: T('t.sequential-machine.b6c6ae', 'Sequential machine', '順序機械'),
+          table: () => ({ head: M.kind === 'mealy' ? ['t', 'q(t)', 'x(t)', 'z(t)', 'q(t+1)'] : ['t', 'q(t)', 'z(t)', 'x(t)', 'q(t+1)'], rows: mRows(), title: T('t.the-states-one-step-a-row.3ff346', 'The states, one step a row', '状態の表（1 手 1 行）'), name: 'machine' }) }));
       }, 250);
       inT.addEventListener('input', () => { p.machPos = new Map(); run(); });
       p.body.append(el('div', { class: 'it-tool' }, exampleRow([
-        [T('Mealy: two 1s in a row', 'ミーリー型：1 が 2 つ続く'), { t: MACH_EX().mealy, w: '0110111' }], [T('Moore: odd number of 1s', 'ムーア型：1 の数が奇数'), { t: MACH_EX().moore, w: '1101' }],
-        [T('Table: two’s complement', '表：2 の補数'), { t: MACH_EX().twos, w: '01100' }], [T('Traffic light', '信号機'), { t: MACH_EX().light, w: 'timer button timer timer timer' }],
-        [T('Login screen', 'ログイン画面'), { t: MACH_EX().screen, w: 'login fail login ok logout' }]
+        [T('t.mealy-two-1s-in-a-row.00aa77', 'Mealy: two 1s in a row', 'ミーリー型：1 が 2 つ続く'), { t: MACH_EX().mealy, w: '0110111' }], [T('t.moore-odd-number-of-1s.a15d89', 'Moore: odd number of 1s', 'ムーア型：1 の数が奇数'), { t: MACH_EX().moore, w: '1101' }],
+        [T('t.table-two-s-complement.ecac20', 'Table: two’s complement', '表：2 の補数'), { t: MACH_EX().twos, w: '01100' }], [T('t.traffic-light.dc2744', 'Traffic light', '信号機'), { t: MACH_EX().light, w: 'timer button timer timer timer' }],
+        [T('t.login-screen.b379cd', 'Login screen', 'ログイン画面'), { t: MACH_EX().screen, w: 'login fail login ok logout' }]
       ], (v) => { inT.value = v.t; word = v.w; p.machPos = new Map(); run(); }), rT, msg, out, hint));
       p.run = run;
       p.setState = (st) => { if (st.text !== undefined) inT.value = st.text; if (st.word !== undefined) word = st.word; p.machPos = new Map(); run(); };
@@ -3872,11 +3874,11 @@
     const t = A.toInternal(String(text).trim());
     if (!t) return null;
     // ((2.0.0, the review of 12-07 14:38, 5) a number too large for the tools (1e309, 1E400 s), refused with the reason, as numIn does)
-    const big = () => SetErr('Too large: {0}', '大きすぎます：{0}', clipT(String(text), 20));
+    const big = () => SetErr('t.too-large.5e3304', 'Too large: {0}', '大きすぎます：{0}', clipT(String(text), 20));
     if (/^\d+(?:\.\d+)?(?:e[-+]?\d+)?$/i.test(t)) { if (!Number.isFinite(Number(t))) throw big(); return { v: t, approx: false }; }
-    if (t.length > 60 || /[;{}[\]]/.test(t)) throw SetErr('Not understood: {0}', '読めません：{0}', text);
+    if (t.length > 60 || /[;{}[\]]/.test(t)) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', text);
     const r = await eng('(' + t + ') / (1 ' + unit + ')');
-    if (!r) throw SetErr('Not understood: {0}', '読めません：{0}', text);
+    if (!r) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', text);
     if (!Number.isFinite(Number(r.v))) throw big();
     return r;
   }
@@ -3894,16 +3896,16 @@
   }
   const PCM_EX = { cd: { f: '44.1 kHz', n: '16', ch: '2', t: '1 min', fm: '20 kHz' }, tel: { f: '8 kHz', n: '8', ch: '1', t: '1 s', fm: '3.4 kHz' }, voice: { f: '16 kHz', n: '16', ch: '1', t: '10 min', fm: '' } };
   tools.pcm = function (arg) {
-    const p = toolPanel('pcm', T('PCM: the amount of data of sound', 'PCM（音のデータ量）'), (p) => {
+    const p = toolPanel('pcm', T('t.pcm-the-amount-of-data-of.bf6519', 'PCM: the amount of data of sound', 'PCM（音のデータ量）'), (p) => {
       const sv = Object.assign({}, PCM_EX.cd, kept('pcm') || {});
-      const [rF, inF] = field(T('Sampling frequency fs', '標本化周波数 fs'), sv.f, { ph: '44.1 kHz' });
-      const [rN, inN] = field(T('Bits a sample (quantization)', '量子化ビット数'), sv.n, { mode: 'numeric', ph: '16' });
-      const [rC, inC] = field(T('Channels (1 mono, 2 stereo)', 'チャンネル数（1 モノラル、2 ステレオ）'), sv.ch, { mode: 'numeric', ph: '2' });
-      const [rT, inT] = field(T('Time', '時間'), sv.t, { ph: '1 min' });
-      const [rM, inM] = field(T('Highest frequency of the sound (optional)', '音の最高周波数（なくてもよい）'), sv.fm, { ph: '20 kHz' });
+      const [rF, inF] = field(T('t.sampling-frequency-fs.2bb56c', 'Sampling frequency fs', '標本化周波数 fs'), sv.f, { ph: '44.1 kHz' });
+      const [rN, inN] = field(T('t.bits-a-sample-quantization.e3929f', 'Bits a sample (quantization)', '量子化ビット数'), sv.n, { mode: 'numeric', ph: '16' });
+      const [rC, inC] = field(T('t.channels-1-mono-2-stereo.1bcf9b', 'Channels (1 mono, 2 stereo)', 'チャンネル数（1 モノラル、2 ステレオ）'), sv.ch, { mode: 'numeric', ph: '2' });
+      const [rT, inT] = field(T('t.time.6c82e6', 'Time', '時間'), sv.t, { ph: '1 min' });
+      const [rM, inM] = field(T('t.highest-frequency-of-the.9d5db2', 'Highest frequency of the sound (optional)', '音の最高周波数（なくてもよい）'), sv.fm, { ph: '20 kHz' });
       const msg = msgEl();
       const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
-      const hint = el('div', { class: 'form-hint', text: T('A frequency in Hz, or with its unit (44.1 kHz); a time in seconds, or with units (3 min 20 s). The amount of data = fs × bits × channels × time (bits), ÷ 8 for bytes. MB here is 1,000,000 bytes (as in the exams), MiB 1,048,576 bytes. Every number is worked out by the engine.',
+      const hint = el('div', { class: 'form-hint', text: T('t.a-frequency-in-hz-or-with.457db3', 'A frequency in Hz, or with its unit (44.1 kHz); a time in seconds, or with units (3 min 20 s). The amount of data = fs × bits × channels × time (bits), ÷ 8 for bytes. MB here is 1,000,000 bytes (as in the exams), MiB 1,048,576 bytes. Every number is worked out by the engine.',
         '周波数は Hz、または単位つき（44.1 kHz）。時間は秒、または単位つき（3 min 20 s）。データ量 = fs × ビット数 × チャンネル数 × 時間（ビット）、÷ 8 でバイト。ここでの MB は 1,000,000 バイト（試験と同じ）、MiB は 1,048,576 バイト。数はすべてエンジンで計算します。') });
       let seq = 0;
       const run = A.debounce(async () => {
@@ -3912,59 +3914,59 @@
         msg.textContent = '';
         try {
           const n = Number(A.toInternal(inN.value.trim())), ch = Number(A.toInternal(inC.value.trim()));
-          if (!Number.isInteger(n) || n < 1 || n > PCM_LIM.n) throw SetErr('Bits a sample: a whole number from 1 to {0}', '量子化ビット数は 1〜{0} の整数です', PCM_LIM.n);
-          if (!Number.isInteger(ch) || ch < 1 || ch > PCM_LIM.ch) throw SetErr('Channels: a whole number from 1 to {0}', 'チャンネル数は 1〜{0} の整数です', PCM_LIM.ch);
+          if (!Number.isInteger(n) || n < 1 || n > PCM_LIM.n) throw SetErr('t.bits-a-sample-a-whole-number.ebe47a', 'Bits a sample: a whole number from 1 to {0}', '量子化ビット数は 1〜{0} の整数です', PCM_LIM.n);
+          if (!Number.isInteger(ch) || ch < 1 || ch > PCM_LIM.ch) throw SetErr('t.channels-a-whole-number-from.1528e5', 'Channels: a whole number from 1 to {0}', 'チャンネル数は 1〜{0} の整数です', PCM_LIM.ch);
           const f = await qty(inF.value, 'Hz'), t = await qty(inT.value, 's'), fm = inM.value.trim() ? await qty(inM.value, 'Hz') : null;
           if (my !== seq) return;
-          if (!f || !(Number(f.v) > 0) || Number(f.v) > PCM_LIM.f) throw SetErr('The sampling frequency: more than 0 Hz, up to 10¹² Hz', '標本化周波数は 0 Hz より大きく 10¹² Hz までです');
-          if (!t || !(Number(t.v) >= 0) || Number(t.v) > PCM_LIM.t) throw SetErr('The time: from 0 s to 10⁹ s', '時間は 0〜10⁹ 秒です');
-          if (fm && !(Number(fm.v) > 0)) throw SetErr('The highest frequency: more than 0 Hz', '最高周波数は 0 Hz より大きくしてください');
+          if (!f || !(Number(f.v) > 0) || Number(f.v) > PCM_LIM.f) throw SetErr('t.the-sampling-frequency-more.c3789c', 'The sampling frequency: more than 0 Hz, up to 10¹² Hz', '標本化周波数は 0 Hz より大きく 10¹² Hz までです');
+          if (!t || !(Number(t.v) >= 0) || Number(t.v) > PCM_LIM.t) throw SetErr('t.the-time-from-0-s-to-10-s.1caa12', 'The time: from 0 s to 10⁹ s', '時間は 0〜10⁹ 秒です');
+          if (fm && !(Number(fm.v) > 0)) throw SetErr('t.the-highest-frequency-more.e18e14', 'The highest frequency: more than 0 Hz', '最高周波数は 0 Hz より大きくしてください');
           const F = f.v, Tt = t.v, per = n * ch;
           const bytesUnit = (b) => { const x = Number(b); return x >= 1e12 ? ['TB', '1e12', 'TiB', '1099511627776'] : x >= 1e9 ? ['GB', '1e9', 'GiB', '1073741824'] : x >= 1e6 ? ['MB', '1e6', 'MiB', '1048576'] : ['kB', '1e3', 'KiB', '1024']; };
           const [rate, total, bytes, lev, half] = await Promise.all([eng(F + ' * ' + per), eng(F + ' * ' + per + ' * ' + Tt), eng(F + ' * ' + per + ' * ' + Tt + ' / 8'), eng('2^' + n), eng(F + ' / 2')]);
           if (my !== seq) return;
-          if (!rate || !total || !bytes || !lev || !half) throw SetErr('Not worked out (too large?)', '計算できません（大きすぎませんか）');
+          if (!rate || !total || !bytes || !lev || !half) throw SetErr('t.not-worked-out-too-large.08da7c', 'Not worked out (too large?)', '計算できません（大きすぎませんか）');
           const bu = bytesUnit(bytes.v);
           const pu = Number(F) >= 1e7 ? ['ns', '1e9'] : Number(F) >= 1e3 ? ['µs', '1e6'] : Number(F) >= 1 ? ['ms', '1e3'] : ['s', '1'];
           const [dec, bin, kbit, per1] = await Promise.all([eng(bytes.v + ' / ' + bu[1]), eng(bytes.v + ' / ' + bu[3]), eng(rate.v + ' / 1000'), eng(pu[1] + ' / ' + F)]);
           const twice = fm ? await eng('2 * ' + fm.v) : null;
           if (my !== seq) return;
-          if (!dec || !bin || !kbit || !per1) throw SetErr('Not worked out (too large?)', '計算できません（大きすぎませんか）');
+          if (!dec || !bin || !kbit || !per1) throw SetErr('t.not-worked-out-too-large.08da7c', 'Not worked out (too large?)', '計算できません（大きすぎませんか）');
           const N = pcmNum, hz = (x) => (Number(x.v) >= 1000 ? N({ v: String(Number(x.v) / 1000), approx: x.approx }) + ' kHz' : N(x) + ' Hz');
           const fT = N(f), tT = N(t);
           out.textContent = '';
           const ans = el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: N(bytes) + ' B' }), el('span', { class: 'it-ans-n', text: ' = ' + N(total) + ' bit' }),
             el('div', { class: 'it-note', text: N(dec) + ' ' + bu[0] + ' (' + N(bin) + ' ' + bu[2] + ')' }));
           const steps = [
-            TF('One sample: {0} bit × {1} channel(s) = {2} bit', '1 回の標本化：{0} ビット × {1} チャンネル = {2} ビット', N({ v: String(n) }), N({ v: String(ch) }), N({ v: String(per) })),
-            TF('One second: {0} bit × {1} times = {2} bit/s', '1 秒間：{0} ビット × {1} 回 = {2} ビット/秒', N({ v: String(per) }), fT, N(rate)),
-            TF('{0} s: {1} bit/s × {0} s = {2} bit, ÷ 8 = {3} B', '{0} 秒間：{1} ビット/秒 × {0} 秒 = {2} ビット、÷ 8 = {3} バイト', tT, N(rate), N(total), N(bytes))
+            TF('t.one-sample-bit-channel-s-bit.e46568', 'One sample: {0} bit × {1} channel(s) = {2} bit', '1 回の標本化：{0} ビット × {1} チャンネル = {2} ビット', N({ v: String(n) }), N({ v: String(ch) }), N({ v: String(per) })),
+            TF('t.one-second-bit-times-bit-s.448c7d', 'One second: {0} bit × {1} times = {2} bit/s', '1 秒間：{0} ビット × {1} 回 = {2} ビット/秒', N({ v: String(per) }), fT, N(rate)),
+            TF('t.s-bit-s-s-bit-8-b.2ae837', '{0} s: {1} bit/s × {0} s = {2} bit, ÷ 8 = {3} B', '{0} 秒間：{1} ビット/秒 × {0} 秒 = {2} ビット、÷ 8 = {3} バイト', tT, N(rate), N(total), N(bytes))
           ];
           const rows = [
-            [T('Bit rate', 'ビットレート'), N(rate) + ' bit/s = ' + N(kbit) + ' kbit/s'],
-            [T('Sampling period T = 1/fs', '標本化周期 T = 1/fs'), N(per1) + ' ' + pu[0]],
-            [T('Levels of quantization 2ⁿ', '量子化の段階 2ⁿ'), '2^' + n + ' = ' + N(lev)],
-            [T('Highest frequency taken (fs/2)', '再現できる最高周波数（fs/2）'), hz(half)]
+            [T('t.bit-rate.eddca7', 'Bit rate', 'ビットレート'), N(rate) + ' bit/s = ' + N(kbit) + ' kbit/s'],
+            [T('t.sampling-period-t-1-fs.cdf8e5', 'Sampling period T = 1/fs', '標本化周期 T = 1/fs'), N(per1) + ' ' + pu[0]],
+            [T('t.levels-of-quantization-2.50a135', 'Levels of quantization 2ⁿ', '量子化の段階 2ⁿ'), '2^' + n + ' = ' + N(lev)],
+            [T('t.highest-frequency-taken-fs-2.8efe97', 'Highest frequency taken (fs/2)', '再現できる最高周波数（fs/2）'), hz(half)]
           ];
-          let thm = T('The sampling theorem: sample at more than twice the highest frequency of the sound (fs > 2 fmax).', '標本化定理：音の最高周波数の 2 倍より高い周波数で標本化します（fs > 2 fmax）。');
+          let thm = T('t.the-sampling-theorem-sample.2fd0cf', 'The sampling theorem: sample at more than twice the highest frequency of the sound (fs > 2 fmax).', '標本化定理：音の最高周波数の 2 倍より高い周波数で標本化します（fs > 2 fmax）。');
           let ok = null;
           if (fm && twice) {
             ok = Number(F) > Number(twice.v);
-            thm += ' ' + (ok ? TF('{0} > 2 × {1} = {2}: the sound is kept.', '{0} > 2 × {1} = {2} なので、音は保たれます。', hz(f), hz(fm), hz(twice)) : TF('{0} ≤ 2 × {1} = {2}: too low, the high sounds turn into other sounds (aliasing).', '{0} ≤ 2 × {1} = {2} なので低すぎます。高い音は別の音になります（エイリアシング）。', hz(f), hz(fm), hz(twice)));
+            thm += ' ' + (ok ? TF('t.2-the-sound-is-kept.b79fd6', '{0} > 2 × {1} = {2}: the sound is kept.', '{0} > 2 × {1} = {2} なので、音は保たれます。', hz(f), hz(fm), hz(twice)) : TF('t.2-too-low-the-high-sounds.631676', '{0} ≤ 2 × {1} = {2}: too low, the high sounds turn into other sounds (aliasing).', '{0} ≤ 2 × {1} = {2} なので低すぎます。高い音は別の音になります（エイリアシング）。', hz(f), hz(fm), hz(twice)));
           }
           const pcmIn = () => inF.value + ', ' + inN.value + ' bit, ' + inC.value + ' ch, ' + inT.value + (inM.value.trim() ? ', fmax ' + inM.value : '');
-          out.append(block(T('Amount of data', 'データ量'), ans, answerBar({ tool: 'pcm', input: pcmIn, text: () => ans.textContent.replace(/\s+/g, ' ').trim(), answer: () => N(bytes) + ' B = ' + N(total) + ' bit', state: () => ({ f: inF.value, n: inN.value, ch: inC.value, t: inT.value, fm: inM.value }), title: 'PCM',
-            memo: () => ['# PCM: ' + pcmIn()].concat(steps.map((x) => '# ' + x)), table: () => ({ head: [T('Quantity', '項目'), T('Value', '値')], rows: [[T('Amount of data', 'データ量'), N(bytes) + ' B = ' + N(total) + ' bit']].concat(rows), title: 'PCM', name: 'pcm' }) })),
-            block(T('Steps', '途中式'), el('ol', { class: 'it-steps3' }, ...steps.map((x) => el('li', { text: x })))),
+          out.append(block(T('t.amount-of-data.a5cba5', 'Amount of data', 'データ量'), ans, answerBar({ tool: 'pcm', input: pcmIn, text: () => ans.textContent.replace(/\s+/g, ' ').trim(), answer: () => N(bytes) + ' B = ' + N(total) + ' bit', state: () => ({ f: inF.value, n: inN.value, ch: inC.value, t: inT.value, fm: inM.value }), title: 'PCM',
+            memo: () => ['# PCM: ' + pcmIn()].concat(steps.map((x) => '# ' + x)), table: () => ({ head: [T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows: [[T('t.amount-of-data.a5cba5', 'Amount of data', 'データ量'), N(bytes) + ' B = ' + N(total) + ' bit']].concat(rows), title: 'PCM', name: 'pcm' }) })),
+            block(T('t.steps.cdde4f', 'Steps', '途中式'), el('ol', { class: 'it-steps3' }, ...steps.map((x) => el('li', { text: x })))),
             block('', table(null, rows)),
             el('div', { class: 'it-note it-thm' + (ok === false ? ' it-bad-t' : ''), text: (ok === null ? '' : ok ? '✓ ' : '✗ ') + thm }),
-            el('div', { class: 'it-note', text: T('MB: 1,000,000 bytes (as in the exams); MiB: 1,048,576 bytes.', 'MB は 1,000,000 バイト（試験と同じ）、MiB は 1,048,576 バイト。') }));
+            el('div', { class: 'it-note', text: T('t.mb-1-000-000-bytes-as-in-the.0a3016', 'MB: 1,000,000 bytes (as in the exams); MiB: 1,048,576 bytes.', 'MB は 1,000,000 バイト（試験と同じ）、MiB は 1,048,576 バイト。') }));
           out._last = { bytes: bytes.v, total: total.v, rate: rate.v, lev: lev.v, per1: per1.v, half: half.v, ok };
         } catch (e) { if (my !== seq) return; out.textContent = ''; msg.textContent = errText(e); out._last = null; }
       }, 300);
       for (const i of [inF, inN, inC, inT, inM]) i.addEventListener('input', run);
       p.body.append(el('div', { class: 'it-tool' }, exampleRow([
-        [T('CD (1 min)', 'CD（1 分）'), PCM_EX.cd], [T('Telephone (1 s)', '電話（1 秒）'), PCM_EX.tel], [T('Voice (10 min)', '音声（10 分）'), PCM_EX.voice]
+        [T('t.cd-1-min.531b47', 'CD (1 min)', 'CD（1 分）'), PCM_EX.cd], [T('t.telephone-1-s.047d10', 'Telephone (1 s)', '電話（1 秒）'), PCM_EX.tel], [T('t.voice-10-min.fbe941', 'Voice (10 min)', '音声（10 分）'), PCM_EX.voice]
       ], (v) => { inF.value = v.f; inN.value = v.n; inC.value = v.ch; inT.value = v.t; inM.value = v.fm; run(); }), rF, rN, rC, rT, rM, msg, out, hint));
       p.run = run;
       p.setState = (st) => { if (st.f !== undefined) inF.value = st.f; if (st.n !== undefined) inN.value = st.n; if (st.ch !== undefined) inC.value = st.ch; if (st.t !== undefined) inT.value = st.t; if (st.fm !== undefined) inM.value = st.fm; run(); };
@@ -3984,16 +3986,16 @@
   const GR_OP = /\s*(<->|↔|->|→|⇒|=>|--|—|–|―|-)\s*/;
   function grName(t) {
     t = String(t).trim();
-    if (!t) throw SetErr('A name of a vertex is missing', '頂点の名前がありません');
-    if (Array.from(t).length > GR_NAME) throw SetErr('A name of a vertex is up to {0} letters: {1}', '頂点の名前は {0} 文字までです：{1}', GR_NAME, clipT(t, 12));
-    if (!/^[\p{L}\p{N}_.'’]+$/u.test(t)) throw SetErr('Not a name of a vertex: {0}', '頂点の名前として読めません：{0}', clipT(t, 16));
+    if (!t) throw SetErr('t.a-name-of-a-vertex-is.d9bb00', 'A name of a vertex is missing', '頂点の名前がありません');
+    if (Array.from(t).length > GR_NAME) throw SetErr('t.a-name-of-a-vertex-is-up-to.5b75c1', 'A name of a vertex is up to {0} letters: {1}', '頂点の名前は {0} 文字までです：{1}', GR_NAME, clipT(t, 12));
+    if (!/^[\p{L}\p{N}_.'’]+$/u.test(t)) throw SetErr('t.not-a-name-of-a-vertex.0fe495', 'Not a name of a vertex: {0}', '頂点の名前として読めません：{0}', clipT(t, 16));
     return t;
   }
   function grWeight(t) {
     const s = A.toInternal(String(t).trim()).replace(/−/g, '-');
-    if (!/^-?\d+(?:\.\d+)?$/.test(s)) throw SetErr('Not a weight: {0}', '重みとして読めません：{0}', clipT(String(t), 16));
+    if (!/^-?\d+(?:\.\d+)?$/.test(s)) throw SetErr('t.not-a-weight.bf5619', 'Not a weight: {0}', '重みとして読めません：{0}', clipT(String(t), 16));
     const x = Number(s);
-    if (!Number.isFinite(x) || Math.abs(x) > 1e12) throw SetErr('A weight is too large: {0}', '重みが大きすぎます：{0}', clipT(String(t), 16));
+    if (!Number.isFinite(x) || Math.abs(x) > 1e12) throw SetErr('t.a-weight-is-too-large.37a2dd', 'A weight is too large: {0}', '重みが大きすぎます：{0}', clipT(String(t), 16));
     return x;
   }
   // ((2.1.0, R3-05) a weight of an edge: its number and its decimal text as typed ("-0.0000002"), from which its digits are counted (the
@@ -4002,11 +4004,11 @@
   function graphParse(text) {
     const lines = String(text).split('\n').map((l) => l.replace(/(^|\s)#.*$/, '').trim()).filter(Boolean);
     if (!lines.length) return null;
-    if (lines.length > GR_MAXE + GR_MAXV) throw SetErr('Up to {0} lines', '{0} 行までです', GR_MAXE + GR_MAXV);
+    if (lines.length > GR_MAXE + GR_MAXV) throw SetErr('t.up-to-lines.d752a5', 'Up to {0} lines', '{0} 行までです', GR_MAXE + GR_MAXV);
     const V = [], idx = new Map(), E = [], notes = [];
-    const vx = (t) => { const nm = grName(t); if (!idx.has(nm)) { if (V.length >= GR_MAXV) throw SetErr('Up to {0} vertices', '頂点は {0} 個までです', GR_MAXV); idx.set(nm, V.length); V.push(nm); } return idx.get(nm); };
+    const vx = (t) => { const nm = grName(t); if (!idx.has(nm)) { if (V.length >= GR_MAXV) throw SetErr('t.up-to-vertices.e4b058', 'Up to {0} vertices', '頂点は {0} 個までです', GR_MAXV); idx.set(nm, V.length); V.push(nm); } return idx.get(nm); };
     // (w: a weight from grWeightDec, or none; the edge keeps its number w and its decimal text wd)
-    const edge = (a, b, w) => { if (E.length >= GR_MAXE) throw SetErr('Up to {0} edges', '辺は {0} 本までです', GR_MAXE); E.push({ u: vx(a), v: vx(b), w: w === undefined ? null : w.x, wd: w === undefined ? null : w.d }); };
+    const edge = (a, b, w) => { if (E.length >= GR_MAXE) throw SetErr('t.up-to-edges.070a01', 'Up to {0} edges', '辺は {0} 本までです', GR_MAXE); E.push({ u: vx(a), v: vx(b), w: w === undefined ? null : w.x, wd: w === undefined ? null : w.d }); };
     const sep = A.commaMode() ? /[\s;\t]+/ : /[\s,;\t]+/;
     const isNum = (t) => /^[−-]?\d+(?:[.,]\d+)?$/.test(t);
     const toks = lines.map((l) => l.split(sep).filter(Boolean));
@@ -4017,12 +4019,12 @@
     if (plain || named) {
       const n = plain ? n0 : n0 - 1;
       const names = plain ? Array.from({ length: n }, (x, i) => String(i + 1)) : toks[0];
-      if (named && toks.slice(1).some((r, i) => r[0] !== names[i])) throw SetErr('The names of the rows are not those of the columns', '行の名前が列の名前と同じではありません');
+      if (named && toks.slice(1).some((r, i) => r[0] !== names[i])) throw SetErr('t.the-names-of-the-rows-are.56bd5d', 'The names of the rows are not those of the columns', '行の名前が列の名前と同じではありません');
       const M = (plain ? toks : toks.slice(1).map((r) => r.slice(1))).map((r) => r.map(grWeightDec));
       names.forEach(vx);
       const sym = M.every((r, i) => r.every((x, j) => x.x === M[j][i].x));
       const w01 = M.every((r) => r.every((x) => x.x === 0 || x.x === 1));
-      if (!w01) notes.push(T('Numbers other than 0 and 1 are read as weights', '0 と 1 以外の数は重みとして読みました'));
+      if (!w01) notes.push(T('t.numbers-other-than-0-and-1.07a84f', 'Numbers other than 0 and 1 are read as weights', '0 と 1 以外の数は重みとして読みました'));
       for (let i = 0; i < n; i++) for (let j = sym ? i : 0; j < n; j++) if (M[i][j].x !== 0) edge(names[i], names[j], w01 ? undefined : M[i][j]);
       return grDone({ V, E, dir: !sym, notes, from: 'matrix' });
     }
@@ -4030,7 +4032,7 @@
     const arr = {};
     for (const l of lines) { const m = /^(from|to|weight|始点|終点|重み|u|v|w)\s*[=:：]\s*\[?(.*?)\]?\s*;?$/i.exec(l); if (m) arr[{ 始点: 'from', 終点: 'to', 重み: 'weight', u: 'from', v: 'to', w: 'weight' }[m[1]] || m[1].toLowerCase()] = m[2].split(A.commaMode() ? /[\s;]+/ : /[\s,;]+/).filter(Boolean).map((x) => x.replace(/^["']|["']$/g, '')); }
     if (arr.from && arr.to && Object.keys(arr).length === lines.length) {
-      if (arr.from.length !== arr.to.length || (arr.weight && arr.weight.length !== arr.from.length)) throw SetErr('The arrays are not of the same length', '配列の長さがそろっていません');
+      if (arr.from.length !== arr.to.length || (arr.weight && arr.weight.length !== arr.from.length)) throw SetErr('t.the-arrays-are-not-of-the.2b774e', 'The arrays are not of the same length', '配列の長さがそろっていません');
       arr.from.forEach((a, i) => edge(a, arr.to[i], arr.weight ? grWeightDec(arr.weight[i]) : undefined));
       return grDone({ V, E, dir: true, notes, from: 'arrays' });
     }
@@ -4064,7 +4066,7 @@
       if (!hasOp(l) || csvRow(l)) {
         const parts = cells(l);
         if (parts.length === 1) { vx(parts[0]); continue; }
-        if (parts.length > 3) throw SetErr('Not understood: {0}', '読めません：{0}', clipT(l, 30));
+        if (parts.length > 3) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', clipT(l, 30));
         dirOps++;
         edge(parts[0], parts[1], parts[2] !== undefined ? grWeightDec(parts[2]) : undefined);
         continue;
@@ -4078,7 +4080,7 @@
         const mw = /\s*(?:[:：]\s*|\(\s*|\s)([−-]?\d+(?:[.,]\d+)?)\s*\)?$/.exec(sx);
         if (mw) { const rest = sx.slice(0, mw.index); const r = rest.split(GR_OP); if (r.length >= 3 && r[r.length - 1].trim()) { sx = rest; w = grWeightDec(mw[1]); } }
         const part = sx.split(GR_OP);
-        if (part.length < 3 || part.some((x, i) => i % 2 === 0 && !x.trim())) throw SetErr('Not understood: {0}', '読めません：{0}', clipT(piece, 30));
+        if (part.length < 3 || part.some((x, i) => i % 2 === 0 && !x.trim())) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', clipT(piece, 30));
         for (let i = 1; i < part.length; i += 2) {
           const op = part[i], a = part[i - 1], b = part[i + 1];
           const last = i === part.length - 2;
@@ -4088,7 +4090,7 @@
         }
       }
     }
-    if (dirOps && undOps) throw SetErr('Either arrows (→, a directed graph) or lines (-, undirected), not both', '矢印（→、有向グラフ）か線（-、無向グラフ）のどちらかにしてください');
+    if (dirOps && undOps) throw SetErr('t.either-arrows-a-directed.6b0418', 'Either arrows (→, a directed graph) or lines (-, undirected), not both', '矢印（→、有向グラフ）か線（-、無向グラフ）のどちらかにしてください');
     const dir = dirOps > 0;
     // ↔ in a directed graph: both ways
     if (dir) for (const x of E.slice()) if (x.both) { delete x.both; edge(V[x.v], V[x.u], x.w === null ? undefined : { x: x.w, d: x.wd }); }
@@ -4097,7 +4099,7 @@
   }
   function grDone(G) {
     G.wt = G.E.some((x) => x.w !== null);
-    if (G.wt && G.E.some((x) => x.w === null)) { G.notes.push(T('An edge without a weight: weight 1', '重みのない辺は重み 1 にしました')); for (const x of G.E) if (x.w === null) { x.w = 1; x.wd = '1'; } }
+    if (G.wt && G.E.some((x) => x.w === null)) { G.notes.push(T('t.an-edge-without-a-weight.93d517', 'An edge without a weight: weight 1', '重みのない辺は重み 1 にしました')); for (const x of G.E) if (x.w === null) { x.w = 1; x.wd = '1'; } }
     if (!G.wt) for (const x of G.E) { x.w = 1; x.wd = '1'; }
     // the weights as whole numbers (wi = the weight × 10^dec): the sums exact. ((2.1.0, R3-05) Counted from the decimal texts as typed:
     // until then from the double's text, which is "1e-7" for 0.0000001 (no "." in it: 0 decimals, every weight rounded to 0), and at
@@ -4113,7 +4115,7 @@
     // round a cycle up to n times in n rounds (each arc once a round): (2n + 2) times the sum of all
     const sumAbs = big.reduce((t, b) => t + (b < 0n ? -b : b), 0n), neg = big.some((b) => b < 0n);
     const room = BigInt(Number.MAX_SAFE_INTEGER) / BigInt(neg ? 2 * G.V.length + 2 : 2);
-    if (sumAbs > room) { G.exactErr = SetErr('The weights have too many digits to add up exactly: use fewer digits', '重みの桁が多すぎて、正確に足せません。桁を減らしてください'); return G; }
+    if (sumAbs > room) { G.exactErr = SetErr('t.the-weights-have-too-many.13493b', 'The weights have too many digits to add up exactly: use fewer digits', '重みの桁が多すぎて、正確に足せません。桁を減らしてください'); return G; }
     G.E.forEach((x, e) => { x.wi = Number(big[e]); });
     G.dec = dec;
     G.scale = Math.pow(10, dec);
@@ -4244,19 +4246,19 @@
   // Euler: { kind: 'circuit' | 'trail', E: [edges in order], start } or { kind: 'none', why, bad: [vertices] }
   function grEuler(G) {
     const n = G.V.length, d = grDeg(G), { comp } = grComp(G);
-    if (!G.E.length) return { kind: 'none', why: T('No edges', '辺がありません'), bad: [] };
+    if (!G.E.length) return { kind: 'none', why: T('t.no-edges.ac189c', 'No edges', '辺がありません'), bad: [] };
     const used = G.V.map((x, i) => d.deg[i] > 0), c0 = comp[used.indexOf(true)];
     const apart = G.V.map((x, i) => i).filter((i) => used[i] && comp[i] !== c0);
-    if (apart.length) return { kind: 'none', why: T('The edges are not all joined (more than one component with edges)', '辺がつながっていません（辺のある成分が 2 つ以上）'), bad: apart };
+    if (apart.length) return { kind: 'none', why: T('t.the-edges-are-not-all-joined.19ad60', 'The edges are not all joined (more than one component with edges)', '辺がつながっていません（辺のある成分が 2 つ以上）'), bad: apart };
     let start = used.indexOf(true), kind = 'circuit';
     if (!G.dir) {
       const odd = G.V.map((x, i) => i).filter((i) => d.deg[i] % 2);
-      if (odd.length > 2) return { kind: 'none', why: TF('{0} vertices of odd degree (an Euler trail needs 0 or 2)', '次数が奇数の頂点が {0} 個（オイラー路には 0 個か 2 個）', odd.length), bad: odd };
+      if (odd.length > 2) return { kind: 'none', why: TF('t.vertices-of-odd-degree-an.5f375c', '{0} vertices of odd degree (an Euler trail needs 0 or 2)', '次数が奇数の頂点が {0} 個（オイラー路には 0 個か 2 個）', odd.length), bad: odd };
       if (odd.length === 2) { kind = 'trail'; start = odd[0]; }
     } else {
       const plus = [], minus = [], bad = [];
       for (let i = 0; i < n; i++) { const df = d.out[i] - d.in[i]; if (df === 1) plus.push(i); else if (df === -1) minus.push(i); else if (df) bad.push(i); }
-      if (bad.length || plus.length > 1 || minus.length > 1 || plus.length !== minus.length) return { kind: 'none', why: T('The in-degree and the out-degree differ at too many vertices', '入次数と出次数の違う頂点が多すぎます'), bad: bad.concat(plus, minus) };
+      if (bad.length || plus.length > 1 || minus.length > 1 || plus.length !== minus.length) return { kind: 'none', why: T('t.the-in-degree-and-the-out.789923', 'The in-degree and the out-degree differ at too many vertices', '入次数と出次数の違う頂点が多すぎます'), bad: bad.concat(plus, minus) };
       if (plus.length) { kind = 'trail'; start = plus[0]; }
     }
     // Hierholzer
@@ -4414,14 +4416,14 @@
   }
   // a sequence of vertices: a walk (any), a trail (no edge twice), a path (no vertex twice), a circuit (a closed trail), a cycle (a closed path)
   function grWalkKind(G, names) {
-    const idx = new Map(G.V.map((x, i) => [x, i])), vs = names.map((nm) => { if (!idx.has(nm)) throw SetErr('No vertex {0}', '頂点 {0} はありません', nm); return idx.get(nm); });
-    if (vs.length < 2) throw SetErr('Write two vertices or more: A B C', '頂点を 2 つ以上書いてください：A B C');
+    const idx = new Map(G.V.map((x, i) => [x, i])), vs = names.map((nm) => { if (!idx.has(nm)) throw SetErr('t.no-vertex.1c3520', 'No vertex {0}', '頂点 {0} はありません', nm); return idx.get(nm); });
+    if (vs.length < 2) throw SetErr('t.write-two-vertices-or-more-a.085842', 'Write two vertices or more: A B C', '頂点を 2 つ以上書いてください：A B C');
     const used = new Map(), es = [];
     for (let i = 0; i + 1 < vs.length; i++) {
       const a = vs[i], b = vs[i + 1];
       // an edge a → b not used yet if there is one (parallel edges: another one)
       const cand = G.E.map((x, e) => e).filter((e) => { const x = G.E[e]; return (x.u === a && x.v === b) || (!G.dir && x.u === b && x.v === a); });
-      if (!cand.length) return { ok: false, why: TF('No edge from {0} to {1}', '{0} から {1} への辺がありません', G.V[a], G.V[b]), at: i };
+      if (!cand.length) return { ok: false, why: TF('t.no-edge-from-to.d2ebbe', 'No edge from {0} to {1}', '{0} から {1} への辺がありません', G.V[a], G.V[b]), at: i };
       const e = cand.find((c) => !used.has(c)) !== undefined ? cand.find((c) => !used.has(c)) : cand[0];
       used.set(e, (used.get(e) || 0) + 1); es.push(e);
     }
@@ -4435,12 +4437,12 @@
   // the graphs made by the buttons
   function grMake(kind, spec) {
     const m = /^\s*(\d+)\s*(?:[×x*]\s*(\d+))?\s*$/i.exec(String(spec || ''));
-    if (!m) throw SetErr('Write a number (5) or a size (3×4)', '数（5）か大きさ（3×4）を書いてください');
+    if (!m) throw SetErr('t.write-a-number-5-or-a-size-3.bbdd0d', 'Write a number (5) or a size (3×4)', '数（5）か大きさ（3×4）を書いてください');
     const a = Number(m[1]), b = m[2] ? Number(m[2]) : a, L = [];
     const nm = (i) => String(i + 1);
-    if (kind === 'K') { if (a < 1 || a > 12) throw SetErr('Kₙ for n from 1 to 12', 'Kₙ は n = 1〜12 です'); for (let i = 0; i < a; i++) for (let j = i + 1; j < a; j++) L.push(nm(i) + ' - ' + nm(j)); if (a === 1) L.push('1'); }
-    else if (kind === 'C') { if (a < 3 || a > 40) throw SetErr('Cₙ for n from 3 to 40', 'Cₙ は n = 3〜40 です'); for (let i = 0; i < a; i++) L.push(nm(i) + ' - ' + nm((i + 1) % a)); }
-    else { if (a < 1 || b < 1 || a * b > 100 || a * b < 2) throw SetErr('A grid of 2 to 100 vertices', '格子は頂点 2〜100 個です'); const g = (r, c) => String.fromCharCode(65 + (r % 26)) + (c + 1); for (let r = 0; r < a; r++) for (let c = 0; c < b; c++) { if (c + 1 < b) L.push(g(r, c) + ' - ' + g(r, c + 1)); if (r + 1 < a) L.push(g(r, c) + ' - ' + g(r + 1, c)); } }
+    if (kind === 'K') { if (a < 1 || a > 12) throw SetErr('t.k-for-n-from-1-to-12.497d06', 'Kₙ for n from 1 to 12', 'Kₙ は n = 1〜12 です'); for (let i = 0; i < a; i++) for (let j = i + 1; j < a; j++) L.push(nm(i) + ' - ' + nm(j)); if (a === 1) L.push('1'); }
+    else if (kind === 'C') { if (a < 3 || a > 40) throw SetErr('t.c-for-n-from-3-to-40.3a9ddf', 'Cₙ for n from 3 to 40', 'Cₙ は n = 3〜40 です'); for (let i = 0; i < a; i++) L.push(nm(i) + ' - ' + nm((i + 1) % a)); }
+    else { if (a < 1 || b < 1 || a * b > 100 || a * b < 2) throw SetErr('t.a-grid-of-2-to-100-vertices.7f7f00', 'A grid of 2 to 100 vertices', '格子は頂点 2〜100 個です'); const g = (r, c) => String.fromCharCode(65 + (r % 26)) + (c + 1); for (let r = 0; r < a; r++) for (let c = 0; c < b; c++) { if (c + 1 < b) L.push(g(r, c) + ' - ' + g(r, c + 1)); if (r + 1 < a) L.push(g(r, c) + ' - ' + g(r + 1, c)); } }
     return L.join('\n');
   }
   // the places: in layers from the left for a graph without cycles (directed), on a grid for the grids made, else on a ring (or rings)
@@ -4501,7 +4503,7 @@
     const L = grLayout(G, o);
     for (const x of G.V) if (!pos.has(x)) pos.set(x, L.pos.get(x));
     const W = Math.max(L.W, ...G.V.map((x, v) => pos.get(x)[0] + hw[v] + 8)), H = Math.max(L.H, ...G.V.map((x) => pos.get(x)[1] + r + 8));
-    const s = s0 || svg('svg', { class: 'it-svg it-graph', role: 'img', 'aria-label': T('Graph', 'グラフ') });
+    const s = s0 || svg('svg', { class: 'it-svg it-graph', role: 'img', 'aria-label': T('t.graph.9a7405', 'Graph', 'グラフ') });
     while (s.firstChild) s.removeChild(s.firstChild);
     s._W = W; s._H = H; s._r = r; s._pos = pos;
     if (G.dir) s.append(svg('defs', {}, svg('marker', { id: 'it-garr', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-g-head' })),
@@ -4580,26 +4582,26 @@
     return s;
   }
   const GR_EX = () => ({
-    tasks: T('spec → design\ndesign → build\ndesign → test_plan\nbuild → test\ntest_plan → test\ntest → release', '要件定義 → 設計\n設計 → 実装\n設計 → テスト計画\n実装 → テスト\nテスト計画 → テスト\nテスト → リリース'),
+    tasks: T('t.spec-design-design-build.61e4a2', 'spec → design\ndesign → build\ndesign → test_plan\nbuild → test\ntest_plan → test\ntest → release', '要件定義 → 設計\n設計 → 実装\n設計 → テスト計画\n実装 → テスト\nテスト計画 → テスト\nテスト → リリース'),
     net: 'R1 - R2 4\nR1 - R3 2\nR2 - R3 1\nR2 - R4 5\nR3 - R4 8\nR3 - R5 10\nR4 - R5 2\nR4 - R6 6\nR5 - R6 3',
-    screens: T('top → login\nlogin → home\nlogin → top\nhome → settings\nhome → cart\nsettings → home\ncart → pay\npay → done\nhelp → top', 'トップ → ログイン\nログイン → ホーム\nログイン → トップ\nホーム → 設定\nホーム → カート\n設定 → ホーム\nカート → 支払い\n支払い → 完了\nヘルプ → トップ'),
+    screens: T('t.top-login-login-home-login.d7db5d', 'top → login\nlogin → home\nlogin → top\nhome → settings\nhome → cart\nsettings → home\ncart → pay\npay → done\nhelp → top', 'トップ → ログイン\nログイン → ホーム\nログイン → トップ\nホーム → 設定\nホーム → カート\n設定 → ホーム\nカート → 支払い\n支払い → 完了\nヘルプ → トップ'),
     euler: 'A - B\nB - C\nC - A\nC - D\nD - E\nE - C',
     matrix: '0 1 1 0\n1 0 1 1\n1 1 0 1\n0 1 1 0'
   });
   tools.graph = function (arg) {
-    const p = toolPanel('graph', T('Graph theory', 'グラフ理論'), (p) => {
+    const p = toolPanel('graph', T('t.graph-theory.cfb9a1', 'Graph theory', 'グラフ理論'), (p) => {
       const sv = kept('graph') || {};
-      const [rT, inT] = field(T('Edges (one a line: A - B, A → B, A - B 5), a matrix, a list (A: B, C) or a CSV', '辺（1 行に 1 本：A - B、A → B、A - B 5）、行列、リスト（A: B, C）、CSV'), sv.text !== undefined ? sv.text : GR_EX().net, { multi: true, rows: 6 });
-      const [rS, inS] = field(T('From', '始点'), sv.s !== undefined ? sv.s : '', { ph: T('first', '最初') });
-      const [rG, inG] = field(T('To', '終点'), sv.t !== undefined ? sv.t : '', { ph: T('last', '最後') });
-      const [rK, inK] = field(T('k of Mᵏ', 'Mᵏ の k'), sv.k !== undefined ? sv.k : '2', { mode: 'numeric', ph: '2' });
-      const [rW, inW] = field(T('A walk to check (vertices between spaces)', '確かめる歩道（頂点を空白で区切る）'), sv.w !== undefined ? sv.w : '', { ph: 'R1 R3 R2 R4' });
-      const [rM, inM] = field(T('Make a graph: n or m×n', 'グラフを作る：n か m×n'), '5', { ph: '5, 3×4' });
+      const [rT, inT] = field(T('t.edges-one-a-line-a-b-a-b-a-b.f3fa8d', 'Edges (one a line: A - B, A → B, A - B 5), a matrix, a list (A: B, C) or a CSV', '辺（1 行に 1 本：A - B、A → B、A - B 5）、行列、リスト（A: B, C）、CSV'), sv.text !== undefined ? sv.text : GR_EX().net, { multi: true, rows: 6 });
+      const [rS, inS] = field(T('t.from.3f6605', 'From', '始点'), sv.s !== undefined ? sv.s : '', { ph: T('t.first.e0996a', 'first', '最初') });
+      const [rG, inG] = field(T('t.to.ae79ea', 'To', '終点'), sv.t !== undefined ? sv.t : '', { ph: T('t.last.213ed3', 'last', '最後') });
+      const [rK, inK] = field(T('t.k-of-m.774a8e', 'k of Mᵏ', 'Mᵏ の k'), sv.k !== undefined ? sv.k : '2', { mode: 'numeric', ph: '2' });
+      const [rW, inW] = field(T('t.a-walk-to-check-vertices.cbec2a', 'A walk to check (vertices between spaces)', '確かめる歩道（頂点を空白で区切る）'), sv.w !== undefined ? sv.w : '', { ph: 'R1 R3 R2 R4' });
+      const [rM, inM] = field(T('t.make-a-graph-n-or-m-n.506898', 'Make a graph: n or m×n', 'グラフを作る：n か m×n'), '5', { ph: '5, 3×4' });
       const mk = (kind) => () => { try { inT.value = grMake(kind, inM.value); inS.value = ''; inG.value = ''; inW.value = ''; p.graphPos = new Map(); run(); } catch (e) { msg.textContent = errText(e); } };
-      const makeRow = el('div', { class: 'it-signs' }, A.tapButton({ class: 'chip', type: 'button', text: T('Complete Kₙ', '完全グラフ Kₙ') }, mk('K')), A.tapButton({ class: 'chip', type: 'button', text: T('Cycle Cₙ', '閉路 Cₙ') }, mk('C')), A.tapButton({ class: 'chip', type: 'button', text: T('Grid m×n', '格子 m×n') }, mk('grid')));
+      const makeRow = el('div', { class: 'it-signs' }, A.tapButton({ class: 'chip', type: 'button', text: T('t.complete-k.85197a', 'Complete Kₙ', '完全グラフ Kₙ') }, mk('K')), A.tapButton({ class: 'chip', type: 'button', text: T('t.cycle-c.55338a', 'Cycle Cₙ', '閉路 Cₙ') }, mk('C')), A.tapButton({ class: 'chip', type: 'button', text: T('t.grid-m-n.11970c', 'Grid m×n', '格子 m×n') }, mk('grid')));
       const msg = msgEl();
       const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
-      const hint = el('div', { class: 'form-hint', text: TF('Up to {0} vertices and {1} edges; the picture up to {2} vertices. A name: letters and numbers, up to {3} (no “-”, the sign of an edge). Arrows make a directed graph, lines an undirected one. A vertex alone on a line has no edges.', '頂点 {0} 個・辺 {1} 本まで、図は頂点 {2} 個までです。名前は文字と数字で {3} 文字まで（「-」は辺の記号なので使えません）。矢印なら有向グラフ、線なら無向グラフ。1 行に頂点だけなら辺のない頂点です。', GR_MAXV, GR_MAXE, GR_DIA, GR_NAME) });
+      const hint = el('div', { class: 'form-hint', text: TF('t.up-to-vertices-and-edges-the.e23226', 'Up to {0} vertices and {1} edges; the picture up to {2} vertices. A name: letters and numbers, up to {3} (no “-”, the sign of an edge). Arrows make a directed graph, lines an undirected one. A vertex alone on a line has no edges.', '頂点 {0} 個・辺 {1} 本まで、図は頂点 {2} 個までです。名前は文字と数字で {3} 文字まで（「-」は辺の記号なので使えません）。矢印なら有向グラフ、線なら無向グラフ。1 行に頂点だけなら辺のない頂点です。', GR_MAXV, GR_MAXE, GR_DIA, GR_NAME) });
       let seq = 0;
       const run = A.debounce(() => {
         keep('graph', { text: inT.value, s: inS.value, t: inG.value, k: inK.value, w: inW.value });
@@ -4613,13 +4615,13 @@
       }, 250);
       for (const x of [inT, inS, inG, inK, inW]) x.addEventListener('input', run);
       p.body.append(el('div', { class: 'it-tool' }, exampleRow([
-        [T('Network routes (shortest)', 'ネットワークの経路（最短）'), { t: GR_EX().net, s: 'R1', g: 'R6', w: 'R1 R3 R2 R4 R6' }],
-        [T('Task order (topological)', '作業の順序（トポロジカル順）'), { t: GR_EX().tasks, s: '', g: '' }],
-        [T('Screens (not reached)', '画面遷移（行けない画面）'), { t: GR_EX().screens, s: T('top', 'トップ'), g: T('done', '完了') }],
-        [T('Euler circuit', 'オイラー閉路'), { t: GR_EX().euler, s: '', g: '' }],
-        [T('Adjacency matrix', '隣接行列'), { t: GR_EX().matrix, s: '1', g: '4' }]
+        [T('t.network-routes-shortest.55873f', 'Network routes (shortest)', 'ネットワークの経路（最短）'), { t: GR_EX().net, s: 'R1', g: 'R6', w: 'R1 R3 R2 R4 R6' }],
+        [T('t.task-order-topological.bdf79c', 'Task order (topological)', '作業の順序（トポロジカル順）'), { t: GR_EX().tasks, s: '', g: '' }],
+        [T('t.screens-not-reached.207d1a', 'Screens (not reached)', '画面遷移（行けない画面）'), { t: GR_EX().screens, s: T('t.top.af2c7b', 'top', 'トップ'), g: T('t.done.e5fd9c', 'done', '完了') }],
+        [T('t.euler-circuit.90e148', 'Euler circuit', 'オイラー閉路'), { t: GR_EX().euler, s: '', g: '' }],
+        [T('t.adjacency-matrix.c8e102', 'Adjacency matrix', '隣接行列'), { t: GR_EX().matrix, s: '1', g: '4' }]
       ], (v) => { inT.value = v.t; inS.value = v.s || ''; inG.value = v.g || ''; inW.value = v.w || ''; p.graphPos = new Map(); run(); }), rT,
-        fold(T('Make Kₙ, Cₙ or a grid', 'Kₙ・Cₙ・格子を作る'), false, rM, makeRow), el('div', { class: 'it-grow3' }, rS, rG, rK), rW, msg, out, hint));
+        fold(T('t.make-k-c-or-a-grid.4efbd4', 'Make Kₙ, Cₙ or a grid', 'Kₙ・Cₙ・格子を作る'), false, rM, makeRow), el('div', { class: 'it-grow3' }, rS, rG, rK), rW, msg, out, hint));
       p.run = run;
       p.setState = (st) => { if (st.text !== undefined) inT.value = st.text; if (st.s !== undefined) inS.value = st.s; if (st.t !== undefined) inG.value = st.t; if (st.k !== undefined) inK.value = st.k; if (st.w !== undefined) inW.value = st.w; p.graphPos = new Map(); run(); };
     });
@@ -4645,7 +4647,7 @@
     let player = null;
     const stopPlay = () => { if (player) player.stop(); };
     const clear = () => { st.litV = new Set(); st.litE = new Set(); st.red = null; st.col = null; st.fix = null; st.cur = -1; st.label = null; };
-    const pickV = (v) => { stopPlay(); const same = st.litV.size === 1 && st.litV.has(v) && !st.litE.size; clear(); if (!same) { st.litV.add(v); info.textContent = G.dir ? TF('{0}: in-degree {1}, out-degree {2}', '{0}：入次数 {1}、出次数 {2}', vName(v), d.in[v], d.out[v]) : TF('{0}: degree {1}', '{0}：次数 {1}', vName(v), d.deg[v]); } else info.textContent = ''; draw(); };
+    const pickV = (v) => { stopPlay(); const same = st.litV.size === 1 && st.litV.has(v) && !st.litE.size; clear(); if (!same) { st.litV.add(v); info.textContent = G.dir ? TF('t.in-degree-out-degree.1473ab', '{0}: in-degree {1}, out-degree {2}', '{0}：入次数 {1}、出次数 {2}', vName(v), d.in[v], d.out[v]) : TF('t.degree.d67d2c', '{0}: degree {1}', '{0}：次数 {1}', vName(v), d.deg[v]); } else info.textContent = ''; draw(); };
     const pickE = (e) => { stopPlay(); const same = st.litE.size === 1 && st.litE.has(e) && !st.litV.size; clear(); if (!same) { st.litE.add(e); info.textContent = 'e' + (e + 1) + ': ' + eText(e); } else info.textContent = ''; draw(); };
     const show = (o2, text) => { stopPlay(); clear(); Object.assign(st, o2); info.textContent = text || ''; draw(); };
     // a sequence of edges lit one at a time (an Euler trail, a Hamilton cycle, a walk): Play
@@ -4664,88 +4666,88 @@
     const pairSeen = new Map(), multi = [];
     G.E.forEach((x, e) => { const k = G.dir ? x.u + '>' + x.v : Math.min(x.u, x.v) + '-' + Math.max(x.u, x.v); if (pairSeen.has(k)) multi.push(e); else pairSeen.set(k, e); });
     const simple = !loops.length && !multi.length;
-    kindsTxt.push(G.dir ? T('directed', '有向') : T('undirected', '無向'));
-    if (G.wt) kindsTxt.push(T('weighted', '重みつき'));
-    kindsTxt.push(simple ? T('simple', '単純') : T('multigraph', '多重グラフ'));
-    const summary = TF('{0} vertices, {1} edges', '頂点 {0} 個、辺 {1} 本', n, m) + ' · ' + kindsTxt.join(T(', ', '、'));
+    kindsTxt.push(G.dir ? T('t.directed.aad7ab', 'directed', '有向') : T('t.undirected.96cf44', 'undirected', '無向'));
+    if (G.wt) kindsTxt.push(T('t.weighted.a86da7', 'weighted', '重みつき'));
+    kindsTxt.push(simple ? T('t.simple.0f7d0d', 'simple', '単純') : T('t.multigraph.72a2b9', 'multigraph', '多重グラフ'));
+    const summary = TF('t.vertices-edges.0f160d', '{0} vertices, {1} edges', '頂点 {0} 個、辺 {1} 本', n, m) + ' · ' + kindsTxt.join(T('t.x.d3bc9a', ', ', '、'));
     out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: summary })),
       ...G.notes.map((t) => el('div', { class: 'it-note', text: t })),
-      answerBar({ tool: 'graph', input: () => oneLine(G.E.map(eText).join('\n')).slice(0, 300), text: () => summary, state: () => ({ text: p.body.querySelector('.it-in').value, s: o.s, t: o.t, k: o.k, w: o.w }), title: T('Graph', 'グラフ'),
-        table: () => ({ head: G.wt ? ['from', 'to', 'weight'] : ['from', 'to'], rows: G.E.map((x) => [vName(x.u), vName(x.v)].concat(G.wt ? [grDecText(G, x.wi)] : [])), title: T('Edges', '辺'), name: 'graph-edges' }) })));
-    if (big) dia.append(el('div', { class: 'it-note', text: TF('The picture is drawn for up to {0} vertices; the tables have them all.', '図は頂点 {0} 個までです。表にはすべてあります。', GR_DIA) }));
-    out.append(block(T('Graph', 'グラフ'), dia, ctl, info, el('div', { class: 'it-note', text: T('A vertex can be moved with a finger. A tap on a vertex or an edge lights it here and in the tables.', '頂点は指で動かせます。頂点や辺をタップすると、図と表の同じところが光ります。') })));
+      answerBar({ tool: 'graph', input: () => oneLine(G.E.map(eText).join('\n')).slice(0, 300), text: () => summary, state: () => ({ text: p.body.querySelector('.it-in').value, s: o.s, t: o.t, k: o.k, w: o.w }), title: T('t.graph.9a7405', 'Graph', 'グラフ'),
+        table: () => ({ head: G.wt ? ['from', 'to', 'weight'] : ['from', 'to'], rows: G.E.map((x) => [vName(x.u), vName(x.v)].concat(G.wt ? [grDecText(G, x.wi)] : [])), title: T('t.edges.dffa33', 'Edges', '辺'), name: 'graph-edges' }) })));
+    if (big) dia.append(el('div', { class: 'it-note', text: TF('t.the-picture-is-drawn-for-up.18d20c', 'The picture is drawn for up to {0} vertices; the tables have them all.', '図は頂点 {0} 個までです。表にはすべてあります。', GR_DIA) }));
+    out.append(block(T('t.graph.9a7405', 'Graph', 'グラフ'), dia, ctl, info, el('div', { class: 'it-note', text: T('t.a-vertex-can-be-moved-with-a.686b03', 'A vertex can be moved with a finger. A tap on a vertex or an edge lights it here and in the tables.', '頂点は指で動かせます。頂点や辺をタップすると、図と表の同じところが光ります。') })));
     // the kinds, each with its reason and what shows it
     const rows = [];
     const add = (name, yes, why, showIt) => rows.push({ name, yes, why, showIt });
-    add(T('Simple graph', '単純グラフ'), simple, simple ? T('no loop, no two edges between the same vertices', '自己ループも多重辺もない') : [loops.length ? TF('loops: {0}', '自己ループ：{0}', loops.map((e) => vName(G.E[e].u)).join(', ')) : '', multi.length ? TF('parallel edges: {0}', '多重辺：{0}', multi.map(eText).join(', ')) : ''].filter(Boolean).join('; '),
-      simple ? null : () => show({ red: { V: new Set(), E: new Set(loops.concat(multi)) } }, T('Loops and parallel edges in red', '自己ループと多重辺を赤で')));
+    add(T('t.simple-graph.df64a0', 'Simple graph', '単純グラフ'), simple, simple ? T('t.no-loop-no-two-edges-between.d4c66b', 'no loop, no two edges between the same vertices', '自己ループも多重辺もない') : [loops.length ? TF('t.loops.c9d041', 'loops: {0}', '自己ループ：{0}', loops.map((e) => vName(G.E[e].u)).join(', ')) : '', multi.length ? TF('t.parallel-edges.2a2d41', 'parallel edges: {0}', '多重辺：{0}', multi.map(eText).join(', ')) : ''].filter(Boolean).join('; '),
+      simple ? null : () => show({ red: { V: new Set(), E: new Set(loops.concat(multi)) } }, T('t.loops-and-parallel-edges-in.0e0588', 'Loops and parallel edges in red', '自己ループと多重辺を赤で')));
     if (!G.dir) {
       const kn = simple && m === n * (n - 1) / 2;
-      add(TF('Complete graph K{0}', '完全グラフ K{0}', n), kn, kn ? TF('every two of the {0} vertices joined: {1} = {0}({0}−1)/2 edges', '{0} 個の頂点のどの 2 つも結ばれている：辺 {1} = {0}({0}−1)/2', n, m) : TF('{0} edges; K{1} has {2}', '辺 {0} 本（K{1} は {2} 本）', m, n, n * (n - 1) / 2));
+      add(TF('t.complete-graph-k.4bf393', 'Complete graph K{0}', '完全グラフ K{0}', n), kn, kn ? TF('t.every-two-of-the-vertices.9c5c99', 'every two of the {0} vertices joined: {1} = {0}({0}−1)/2 edges', '{0} 個の頂点のどの 2 つも結ばれている：辺 {1} = {0}({0}−1)/2', n, m) : TF('t.edges-k-has.2c852f', '{0} edges; K{1} has {2}', '辺 {0} 本（K{1} は {2} 本）', m, n, n * (n - 1) / 2));
     }
     const degs = G.dir ? null : d.deg, reg = n > 0 && (G.dir ? d.in.every((x) => x === d.in[0]) && d.out.every((x) => x === d.in[0]) : degs.every((x) => x === degs[0]));
-    add(T('Regular', '正則'), reg, reg ? TF('every vertex has degree {0}', 'どの頂点も次数 {0}', G.dir ? d.in[0] : degs[0]) : G.dir ? T('the in- and out-degrees are not all the same', '入次数・出次数がすべて同じではない') : TF('degrees from {0} to {1}', '次数は {0}〜{1}', Math.min(...degs), Math.max(...degs)));
-    add(G.dir ? T('Weakly connected', '弱連結') : T('Connected', '連結'), comps.nc === 1, comps.nc === 1 ? T('one piece', 'ひとつながり') : TF('{0} components', '成分 {0} 個', comps.nc), comps.nc > 1 ? () => show({ col: comps.comp.map((c) => c % 6) }, TF('{0} components in colours', '成分 {0} 個を色分け', comps.nc)) : null);
-    if (G.dir) { const sc = grSCC(G); add(T('Strongly connected', '強連結'), sc.length === 1, sc.length === 1 ? T('every vertex reaches every other', 'どの頂点からもすべての頂点へ行ける') : TF('{0} strongly connected components: {1}', '強連結成分 {0} 個：{1}', sc.length, sc.slice(0, 6).map((c) => '{' + c.map(vName).join(', ') + '}').join(' ')), sc.length > 1 ? () => { const col = Array(n); sc.forEach((c, i) => c.forEach((v) => { col[v] = i % 6; })); show({ col }, TF('{0} strongly connected components in colours', '強連結成分 {0} 個を色分け', sc.length)); } : null); }
+    add(T('t.regular.8d4e4e', 'Regular', '正則'), reg, reg ? TF('t.every-vertex-has-degree.024d27', 'every vertex has degree {0}', 'どの頂点も次数 {0}', G.dir ? d.in[0] : degs[0]) : G.dir ? T('t.the-in-and-out-degrees-are.94748f', 'the in- and out-degrees are not all the same', '入次数・出次数がすべて同じではない') : TF('t.degrees-from-to.34da4a', 'degrees from {0} to {1}', '次数は {0}〜{1}', Math.min(...degs), Math.max(...degs)));
+    add(G.dir ? T('t.weakly-connected.224bf8', 'Weakly connected', '弱連結') : T('t.connected.c2f9b7', 'Connected', '連結'), comps.nc === 1, comps.nc === 1 ? T('t.one-piece.b5aac3', 'one piece', 'ひとつながり') : TF('t.components.b13459', '{0} components', '成分 {0} 個', comps.nc), comps.nc > 1 ? () => show({ col: comps.comp.map((c) => c % 6) }, TF('t.components-in-colours.8bec98', '{0} components in colours', '成分 {0} 個を色分け', comps.nc)) : null);
+    if (G.dir) { const sc = grSCC(G); add(T('t.strongly-connected.85c4c1', 'Strongly connected', '強連結'), sc.length === 1, sc.length === 1 ? T('t.every-vertex-reaches-every.d16a8b', 'every vertex reaches every other', 'どの頂点からもすべての頂点へ行ける') : TF('t.strongly-connected.118e77', '{0} strongly connected components: {1}', '強連結成分 {0} 個：{1}', sc.length, sc.slice(0, 6).map((c) => '{' + c.map(vName).join(', ') + '}').join(' ')), sc.length > 1 ? () => { const col = Array(n); sc.forEach((c, i) => c.forEach((v) => { col[v] = i % 6; })); show({ col }, TF('t.strongly-connected.510180', '{0} strongly connected components in colours', '強連結成分 {0} 個を色分け', sc.length)); } : null); }
     const cyc = grCycle(G);
     if (!G.dir) {
       const forest = simple && !cyc, tree = forest && comps.nc === 1;
-      add(T('Tree', '木'), tree, tree ? TF('connected, no cycle: {0} edges = {1} − 1', '連結で閉路がない：辺 {0} = {1} − 1', m, n) : forest ? TF('no cycle but {0} pieces: a forest', '閉路はないが {0} つに分かれている：森', comps.nc) : cyc ? T('it has a cycle', '閉路がある') : T('not simple', '単純でない'), cyc ? () => show({ red: { V: new Set(), E: new Set(cyc.E) } }, T('A cycle in red', '閉路を赤で')) : null);
+      add(T('t.tree.99f5ff', 'Tree', '木'), tree, tree ? TF('t.connected-no-cycle-edges-1.31bb43', 'connected, no cycle: {0} edges = {1} − 1', '連結で閉路がない：辺 {0} = {1} − 1', m, n) : forest ? TF('t.no-cycle-but-pieces-a-forest.ab85b5', 'no cycle but {0} pieces: a forest', '閉路はないが {0} つに分かれている：森', comps.nc) : cyc ? T('t.it-has-a-cycle.05964a', 'it has a cycle', '閉路がある') : T('t.not-simple.59377b', 'not simple', '単純でない'), cyc ? () => show({ red: { V: new Set(), E: new Set(cyc.E) } }, T('t.a-cycle-in-red.82c7e4', 'A cycle in red', '閉路を赤で')) : null);
       const bp = grBip(G);
-      add(T('Bipartite', '2 部グラフ'), !!bp.col, bp.col ? T('two colours with no edge inside a colour', '同じ色の間に辺がない 2 色に塗れる') : TF('a cycle of odd length {0} (in red)', '長さ {0} の奇数の閉路がある（赤）', bp.odd.E.length), bp.col ? () => show({ col: bp.col }, T('The two colours', '2 色で塗り分け')) : () => show({ red: { V: new Set(), E: new Set(bp.odd.E) } }, TF('An odd cycle of length {0}', '長さ {0} の奇数の閉路', bp.odd.E.length)));
+      add(T('t.bipartite.3d19fe', 'Bipartite', '2 部グラフ'), !!bp.col, bp.col ? T('t.two-colours-with-no-edge.e90388', 'two colours with no edge inside a colour', '同じ色の間に辺がない 2 色に塗れる') : TF('t.a-cycle-of-odd-length-in-red.681530', 'a cycle of odd length {0} (in red)', '長さ {0} の奇数の閉路がある（赤）', bp.odd.E.length), bp.col ? () => show({ col: bp.col }, T('t.the-two-colours.32180f', 'The two colours', '2 色で塗り分け')) : () => show({ red: { V: new Set(), E: new Set(bp.odd.E) } }, TF('t.an-odd-cycle-of-length.482994', 'An odd cycle of length {0}', '長さ {0} の奇数の閉路', bp.odd.E.length)));
     } else {
       const topo = grTopo(G);
-      add(T('Without cycles (DAG)', '閉路なし（DAG）'), !!topo, topo ? TF('topological order: {0}', 'トポロジカル順：{0}', topo.map(vName).join(' → ')) : T('it has a cycle (in red): no topological order', '閉路がある（赤）ので、トポロジカル順はない'), topo ? () => show({ label: G.V.map((x, v) => String(topo.indexOf(v) + 1)) }, T('The topological order (the numbers above)', 'トポロジカル順（上の番号）')) : () => show({ red: { V: new Set(), E: new Set(cyc.E) } }, T('A cycle in red', '閉路を赤で')));
+      add(T('t.without-cycles-dag.608921', 'Without cycles (DAG)', '閉路なし（DAG）'), !!topo, topo ? TF('t.topological-order.7d029e', 'topological order: {0}', 'トポロジカル順：{0}', topo.map(vName).join(' → ')) : T('t.it-has-a-cycle-in-red-no.54bd81', 'it has a cycle (in red): no topological order', '閉路がある（赤）ので、トポロジカル順はない'), topo ? () => show({ label: G.V.map((x, v) => String(topo.indexOf(v) + 1)) }, T('t.the-topological-order-the.b1a34a', 'The topological order (the numbers above)', 'トポロジカル順（上の番号）')) : () => show({ red: { V: new Set(), E: new Set(cyc.E) } }, T('t.a-cycle-in-red.82c7e4', 'A cycle in red', '閉路を赤で')));
     }
     const eu = grEuler(G);
-    add(T('Euler trail / circuit', 'オイラー路・閉路'), eu.kind !== 'none', eu.kind === 'circuit' ? T('a circuit through every edge once (Play)', 'すべての辺を 1 回ずつ通る閉路（再生）') : eu.kind === 'trail' ? TF('a trail through every edge once from {0} (Play)', '{0} からすべての辺を 1 回ずつ通る路（再生）', vName(eu.start)) : eu.why + (eu.bad.length ? ': ' + eu.bad.slice(0, 8).map(vName).join(', ') : ''),
-      eu.kind !== 'none' ? () => playSeq(eu.E, eu.V, eu.kind === 'circuit' ? T('Euler circuit', 'オイラー閉路') : T('Euler trail', 'オイラー路')) : eu.bad.length ? () => show({ red: { V: new Set(eu.bad), E: new Set() } }, eu.why) : null);
+    add(T('t.euler-trail-circuit.01aa6e', 'Euler trail / circuit', 'オイラー路・閉路'), eu.kind !== 'none', eu.kind === 'circuit' ? T('t.a-circuit-through-every-edge.210ac5', 'a circuit through every edge once (Play)', 'すべての辺を 1 回ずつ通る閉路（再生）') : eu.kind === 'trail' ? TF('t.a-trail-through-every-edge.e64f77', 'a trail through every edge once from {0} (Play)', '{0} からすべての辺を 1 回ずつ通る路（再生）', vName(eu.start)) : eu.why + (eu.bad.length ? ': ' + eu.bad.slice(0, 8).map(vName).join(', ') : ''),
+      eu.kind !== 'none' ? () => playSeq(eu.E, eu.V, eu.kind === 'circuit' ? T('t.euler-circuit.90e148', 'Euler circuit', 'オイラー閉路') : T('t.euler-trail.05ed13', 'Euler trail', 'オイラー路')) : eu.bad.length ? () => show({ red: { V: new Set(eu.bad), E: new Set() } }, eu.why) : null);
     const ham = n <= 60 ? grHamilton(G) : { limit: true };
-    add(T('Hamilton cycle', 'ハミルトン閉路'), !!ham.cycle, ham.cycle ? T('a cycle through every vertex once (Play)', 'すべての頂点を 1 回ずつ通る閉路（再生）') : ham.limit && !ham.path ? TF('not decided: the search stopped at its limit ({0} steps)', '探索の上限（{0} 手）で止めたので分かりません', GR_HAM) : ham.path ? T('none; a Hamilton path (Play)', 'ない。ハミルトン路はある（再生）') : T('none (every way searched)', 'ない（すべて調べました）'),
-      ham.cycle ? () => playSeq(ham.E, ham.cycle, T('Hamilton cycle', 'ハミルトン閉路')) : ham.path ? () => playSeq(ham.E, ham.path, T('Hamilton path', 'ハミルトン路')) : null);
-    const kt = table([T('Kind', '種類'), '', T('Why', '理由'), ''], rows.map((r) => [r.name, { text: r.yes ? '✓' : '✗', class: r.yes ? 'it-ok' : 'it-bad', 'aria-label': r.yes ? T('yes', 'はい') : T('no', 'いいえ') }, r.why, r.showIt ? A.tapButton({ class: 'chip it-gsh', type: 'button', text: T('Show', '見る') }, r.showIt) : '']), { cls: 'it-gkinds' });
-    out.append(block(T('Kinds and why', '種類と理由'), kt));
+    add(T('t.hamilton-cycle.128816', 'Hamilton cycle', 'ハミルトン閉路'), !!ham.cycle, ham.cycle ? T('t.a-cycle-through-every-vertex.0a8223', 'a cycle through every vertex once (Play)', 'すべての頂点を 1 回ずつ通る閉路（再生）') : ham.limit && !ham.path ? TF('t.not-decided-the-search.c20257', 'not decided: the search stopped at its limit ({0} steps)', '探索の上限（{0} 手）で止めたので分かりません', GR_HAM) : ham.path ? T('t.none-a-hamilton-path-play.49d7d3', 'none; a Hamilton path (Play)', 'ない。ハミルトン路はある（再生）') : T('t.none-every-way-searched.e16c2a', 'none (every way searched)', 'ない（すべて調べました）'),
+      ham.cycle ? () => playSeq(ham.E, ham.cycle, T('t.hamilton-cycle.128816', 'Hamilton cycle', 'ハミルトン閉路')) : ham.path ? () => playSeq(ham.E, ham.path, T('t.hamilton-path.7940b2', 'Hamilton path', 'ハミルトン路')) : null);
+    const kt = table([T('t.kind.e00ac2', 'Kind', '種類'), '', T('t.why.21e2ca', 'Why', '理由'), ''], rows.map((r) => [r.name, { text: r.yes ? '✓' : '✗', class: r.yes ? 'it-ok' : 'it-bad', 'aria-label': r.yes ? T('t.yes.fb360f', 'yes', 'はい') : T('t.no.fd1286', 'no', 'いいえ') }, r.why, r.showIt ? A.tapButton({ class: 'chip it-gsh', type: 'button', text: T('t.show.d97d1e', 'Show', '見る') }, r.showIt) : '']), { cls: 'it-gkinds' });
+    out.append(block(T('t.kinds-and-why.daeb99', 'Kinds and why', '種類と理由'), kt));
     // the degrees
-    const degHead = G.dir ? [T('Vertex', '頂点'), T('In', '入次数'), T('Out', '出次数')] : [T('Vertex', '頂点'), T('Degree', '次数')];
+    const degHead = G.dir ? [T('t.vertex.e5648e', 'Vertex', '頂点'), T('t.in.aef365', 'In', '入次数'), T('t.out.220e06', 'Out', '出次数')] : [T('t.vertex.e5648e', 'Vertex', '頂点'), T('t.degree.41c26b', 'Degree', '次数')];
     const degRows = G.V.map((x, v) => (G.dir ? [x, String(d.in[v]), String(d.out[v])] : [x, String(d.deg[v])]));
     const dtw = table(degHead, degRows);
     const dRow = rowPick(dtw, (v) => pickV(v));
     linked.push(() => dRow(st.litV.size === 1 && !st.litE.size ? Array.from(st.litV)[0] : null));
-    out.append(block(T('Degrees', '次数'), dtw, el('div', { class: 'it-note', text: G.dir ? TF('The in-degrees add up to {0}, the out-degrees too (the number of edges).', '入次数の合計も出次数の合計も {0}（辺の数）。', m) : TF('The degrees add up to {0} = 2 × {1} edges (each edge has two ends).', '次数の合計 {0} = 2 × 辺 {1} 本（辺には端が 2 つ）。', 2 * m, m) })));
+    out.append(block(T('t.degrees.f36756', 'Degrees', '次数'), dtw, el('div', { class: 'it-note', text: G.dir ? TF('t.the-in-degrees-add-up-to-the.da07f0', 'The in-degrees add up to {0}, the out-degrees too (the number of edges).', '入次数の合計も出次数の合計も {0}（辺の数）。', m) : TF('t.the-degrees-add-up-to-2.554d1e', 'The degrees add up to {0} = 2 × {1} edges (each edge has two ends).', '次数の合計 {0} = 2 × 辺 {1} 本（辺には端が 2 つ）。', 2 * m, m) })));
     // the four representations, linked: a tap on an edge or a vertex in any of them lights it in all; any can be edited
     const M = grMat(G, G.wt ? 'wi' : false);
     const reps = el('div', { class: 'it-reps' });
     const repBox = (title, body, text, note) => el('div', { class: 'it-rep' }, el('h4', { class: 'it-h4', text: title }), body, note ? el('div', { class: 'it-note', text: note }) : null,
-      el('div', { class: 'it-signs' }, A.tapButton({ class: 'chip', type: 'button', text: T('Copy', 'コピー') }, () => { A.copyText(text); A.toast(T('Copied', 'コピーしました'), 1200); }), A.tapButton({ class: 'chip', type: 'button', text: T('Edit as this', 'この形で直す') }, () => o.edit(text))));
+      el('div', { class: 'it-signs' }, A.tapButton({ class: 'chip', type: 'button', text: T('t.copy.af74f7', 'Copy', 'コピー') }, () => { A.copyText(text); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }), A.tapButton({ class: 'chip', type: 'button', text: T('t.edit-as-this.cd601f', 'Edit as this', 'この形で直す') }, () => o.edit(text))));
     // (a weight or a cell of the matrix: a whole number × 10^dec, as a decimal text; (2.1.0, R3-05) not through the double: 0.0000001 was "1e-7")
     const W1 = (i) => (G.wt ? grDecText(G, i) : String(i));
     // arrays
     const arrText = 'from = [' + G.E.map((x) => vName(x.u)).join(', ') + ']\nto = [' + G.E.map((x) => vName(x.v)).join(', ') + ']' + (G.wt ? '\nweight = [' + G.E.map((x) => W1(x.wi)).join(', ') + ']' : '');
     let arrT = null;
     if (m && m <= GR_TBL) {
-      arrT = table([''].concat(G.E.map((x, e) => ({ text: 'e' + (e + 1), class: 'num', 'data-e': e }))), [[T('from', '始点')].concat(G.E.map((x, e) => ({ text: vName(x.u), 'data-e': e }))), [T('to', '終点')].concat(G.E.map((x, e) => ({ text: vName(x.v), 'data-e': e })))].concat(G.wt ? [[T('weight', '重み')].concat(G.E.map((x, e) => ({ text: W1(x.wi), 'data-e': e, class: 'num' })))] : []), { cls: 'it-gtbl' });
+      arrT = table([''].concat(G.E.map((x, e) => ({ text: 'e' + (e + 1), class: 'num', 'data-e': e }))), [[T('t.from.0b1e95', 'from', '始点')].concat(G.E.map((x, e) => ({ text: vName(x.u), 'data-e': e }))), [T('t.to.4374aa', 'to', '終点')].concat(G.E.map((x, e) => ({ text: vName(x.v), 'data-e': e })))].concat(G.wt ? [[T('t.weight.afe044', 'weight', '重み')].concat(G.E.map((x, e) => ({ text: W1(x.wi), 'data-e': e, class: 'num' })))] : []), { cls: 'it-gtbl' });
     }
-    reps.append(repBox(T('Arrays of the ends', '端の配列'), arrT || el('pre', { class: 'it-code', text: arrText }), arrText, TF('{0} entries ({1} × {2})', '{0} 個（{1} × {2}）', (G.wt ? 3 : 2) * m, G.wt ? 3 : 2, m)));
+    reps.append(repBox(T('t.arrays-of-the-ends.0411dd', 'Arrays of the ends', '端の配列'), arrT || el('pre', { class: 'it-code', text: arrText }), arrText, TF('t.entries.d94c61', '{0} entries ({1} × {2})', '{0} 個（{1} × {2}）', (G.wt ? 3 : 2) * m, G.wt ? 3 : 2, m)));
     // adjacency matrix
     const matText = G.V.map((x, i) => M[i].map(W1).join(' ')).join('\n');
     const matT = n <= GR_TBL ? table([''].concat(G.V.map((x, v) => ({ text: x, 'data-v': v }))), G.V.map((x, i) => [{ text: x, 'data-v': i }].concat(M[i].map((c, j) => ({ text: W1(c), class: 'num' + (c ? ' it-nz' : ''), 'data-ij': i + ',' + j })))), { cls: 'it-gtbl' }) : el('pre', { class: 'it-code', text: matText });
-    reps.append(repBox(T('Adjacency matrix', '隣接行列'), matT, matText, TF('{0} cells (n² = {1}²)', '{0} マス（n² = {1}²）', n * n, n)));
+    reps.append(repBox(T('t.adjacency-matrix.c8e102', 'Adjacency matrix', '隣接行列'), matT, matText, TF('t.cells-n.ac5428', '{0} cells (n² = {1}²)', '{0} マス（n² = {1}²）', n * n, n)));
     // incidence matrix: undirected 1 at each end (2 for a loop); directed +1 at the start, −1 at the end
     const inc = G.V.map((x, v) => G.E.map((y) => (G.dir ? (y.u === v && y.v === v ? 0 : y.u === v ? 1 : y.v === v ? -1 : 0) : (y.u === v && y.v === v ? 2 : y.u === v || y.v === v ? 1 : 0))));
     const incText = inc.map((r) => r.join(' ')).join('\n');
     const incT = n <= GR_TBL && m <= GR_TBL && m ? table([''].concat(G.E.map((x, e) => ({ text: 'e' + (e + 1), 'data-e': e }))), G.V.map((x, v) => [{ text: x, 'data-v': v }].concat(inc[v].map((c, e) => ({ text: String(c).replace('-', '−'), class: 'num' + (c ? ' it-nz' : ''), 'data-e': e, 'data-v2': v })))), { cls: 'it-gtbl' }) : el('pre', { class: 'it-code', text: incText });
-    reps.append(repBox(T('Incidence matrix', '接続行列'), incT, incText, (G.dir ? T('+1 where an edge starts, −1 where it ends. ', '辺の始まりに +1、終わりに −1。') : T('1 at each end of an edge (2 for a loop). ', '辺の両端に 1（自己ループは 2）。')) + TF('{0} cells (n × m = {1} × {2})', '{0} マス（n × m = {1} × {2}）', n * m, n, m)));
+    reps.append(repBox(T('t.incidence-matrix.e18d91', 'Incidence matrix', '接続行列'), incT, incText, (G.dir ? T('t.1-where-an-edge-starts-1.381cff', '+1 where an edge starts, −1 where it ends. ', '辺の始まりに +1、終わりに −1。') : T('t.1-at-each-end-of-an-edge-2.feefa6', '1 at each end of an edge (2 for a loop). ', '辺の両端に 1（自己ループは 2）。')) + TF('t.cells-n-m.1af28d', '{0} cells (n × m = {1} × {2})', '{0} マス（n × m = {1} × {2}）', n * m, n, m)));
     // adjacency list
     const { out: adjOut } = grAdj(G);
     const listText = G.V.map((x, v) => x + ': ' + adjOut[v].map((a) => vName(a.to) + (G.wt ? '(' + W1(G.E[a.e].wi) + ')' : '')).join(', ')).join('\n');
     const listEl = el('div', { class: 'it-adjl' }, ...G.V.slice(0, 300).map((x, v) => el('div', { class: 'it-adjl-r' }, el('span', { class: 'it-adjl-v', 'data-v': v, text: x + ': ' }), ...adjOut[v].map((a, k) => el('span', { class: 'it-adjl-e', 'data-e': a.e, text: (k ? ', ' : '') + vName(a.to) + (G.wt ? '(' + W1(G.E[a.e].wi) + ')' : '') })))));
-    reps.append(repBox(T('Adjacency list', '隣接リスト'), listEl, listText.replace(/\(([^)]*)\)/g, ''), TF('{0} entries (n + {1}m = {2} + {3})', '{0} 個（n + {1}m = {2} + {3}）', n + (G.dir ? m : 2 * m - loops.length), G.dir ? '' : '2', n, G.dir ? m : 2 * m - loops.length)));
-    out.append(block(T('Four ways to keep it', '4 つの表し方'), reps, el('div', { class: 'it-note', text: TF('The memory: the matrix {0} cells, the incidence matrix {1}, the arrays {2}, the list {3}. Few edges: the list or the arrays; many: the matrix.', 'メモリ：隣接行列 {0} マス、接続行列 {1}、配列 {2}、リスト {3}。辺が少なければリストか配列、多ければ行列が向きます。', n * n, n * m, (G.wt ? 3 : 2) * m, n + (G.dir ? m : 2 * m - loops.length)) })));
+    reps.append(repBox(T('t.adjacency-list.97adcf', 'Adjacency list', '隣接リスト'), listEl, listText.replace(/\(([^)]*)\)/g, ''), TF('t.entries-n-m.beeae1', '{0} entries (n + {1}m = {2} + {3})', '{0} 個（n + {1}m = {2} + {3}）', n + (G.dir ? m : 2 * m - loops.length), G.dir ? '' : '2', n, G.dir ? m : 2 * m - loops.length)));
+    out.append(block(T('t.four-ways-to-keep-it.323b2b', 'Four ways to keep it', '4 つの表し方'), reps, el('div', { class: 'it-note', text: TF('t.the-memory-the-matrix-cells.750dd7', 'The memory: the matrix {0} cells, the incidence matrix {1}, the arrays {2}, the list {3}. Few edges: the list or the arrays; many: the matrix.', 'メモリ：隣接行列 {0} マス、接続行列 {1}、配列 {2}、リスト {3}。辺が少なければリストか配列、多ければ行列が向きます。', n * n, n * m, (G.wt ? 3 : 2) * m, n + (G.dir ? m : 2 * m - loops.length)) })));
     // the links of the representations: a tap lights; the lit parts get .on
     reps.addEventListener('click', (e) => {
       const t = e.target.closest('[data-e], [data-v], [data-ij]');
       if (!t || t.closest('button')) return;
-      if (t.dataset.ij) { const [i, j] = t.dataset.ij.split(',').map(Number); const es = G.E.map((x, k) => k).filter((k) => { const x = G.E[k]; return (x.u === i && x.v === j) || (!G.dir && x.u === j && x.v === i); }); if (es.length) { stopPlay(); clear(); es.forEach((k) => st.litE.add(k)); info.textContent = es.map((k) => 'e' + (k + 1) + ': ' + eText(k)).join('; '); draw(); } else { stopPlay(); clear(); info.textContent = TF('No edge from {0} to {1}', '{0} から {1} への辺がありません', vName(i), vName(j)); draw(); } return; }
+      if (t.dataset.ij) { const [i, j] = t.dataset.ij.split(',').map(Number); const es = G.E.map((x, k) => k).filter((k) => { const x = G.E[k]; return (x.u === i && x.v === j) || (!G.dir && x.u === j && x.v === i); }); if (es.length) { stopPlay(); clear(); es.forEach((k) => st.litE.add(k)); info.textContent = es.map((k) => 'e' + (k + 1) + ': ' + eText(k)).join('; '); draw(); } else { stopPlay(); clear(); info.textContent = TF('t.no-edge-from-to.d2ebbe', 'No edge from {0} to {1}', '{0} から {1} への辺がありません', vName(i), vName(j)); draw(); } return; }
       if (t.dataset.e !== undefined) pickE(Number(t.dataset.e)); else pickV(Number(t.dataset.v));
     });
     linked.push(() => {
@@ -4756,69 +4758,69 @@
     });
     // the shortest path
     const sv = o.s ? idx.get(o.s) : 0, tv = o.t ? idx.get(o.t) : n - 1;
-    if (o.s && sv === undefined) out.append(el('div', { class: 'it-msg geo-msg', text: TF('No vertex {0}', '頂点 {0} はありません', o.s) }));
-    else if (o.t && tv === undefined) out.append(el('div', { class: 'it-msg geo-msg', text: TF('No vertex {0}', '頂点 {0} はありません', o.t) }));
+    if (o.s && sv === undefined) out.append(el('div', { class: 'it-msg geo-msg', text: TF('t.no-vertex.1c3520', 'No vertex {0}', '頂点 {0} はありません', o.s) }));
+    else if (o.t && tv === undefined) out.append(el('div', { class: 'it-msg geo-msg', text: TF('t.no-vertex.1c3520', 'No vertex {0}', '頂点 {0} はありません', o.t) }));
     else if (n >= 2) out.append(grShortest(G, sv, tv, { show, playSeq, vName, eText, linked, st }));
     // walks of length k: Mᵏ by the engine
     out.append(grWalksBlock(G, o, { show, playSeq, vName, eText, alive: o.alive }));
     // orders from the start
     if (n >= 1 && sv !== undefined) {
       const bf = grBFS(G, sv), df = grDFS(G, sv), unreached = G.V.map((x, v) => v).filter((v) => bf.dist[v] === Infinity);
-      out.append(block(TF('Searches from {0}', '{0} からの探索', vName(sv)),
-        table([T('Search', '探索'), T('Order of the visits', '訪れる順')], [
-          [T('Breadth first (BFS)', '幅優先（BFS）'), A.tapButton({ class: 'chip it-gshow', type: 'button', text: bf.order.map(vName).join(' → ') }, () => playSeq(bf.order.slice(1).map((v) => bf.prev[v]), bf.order, T('Breadth first', '幅優先')))],
-          [T('Depth first (DFS)', '深さ優先（DFS）'), A.tapButton({ class: 'chip it-gshow', type: 'button', text: df.order.map(vName).join(' → ') }, () => { const es = df.order.slice(1).map((v) => df.tree.find((e) => G.E[e].v === v || (!G.dir && G.E[e].u === v))); playSeq(es, df.order, T('Depth first', '深さ優先')); })]]),
-        el('div', { class: 'it-note', text: T('The vertices next to one are taken in the order they were written.', '隣の頂点は書いた順にたどります。') }),
-        unreached.length ? el('div', { class: 'it-check' }, el('div', { class: 'it-bad', text: '⚠ ' + TF('Not reached from {0}: {1}', '{0} から行けない頂点：{1}', vName(sv), unreached.map(vName).join(', ')) }), A.tapButton({ class: 'chip it-gsh', type: 'button', text: T('Show', '見る') }, () => show({ red: { V: new Set(unreached), E: new Set() } }, TF('Not reached from {0}', '{0} から行けない頂点', vName(sv))))) : el('div', { class: 'it-check' }, el('div', { class: 'it-ok', text: '✓ ' + TF('Every vertex is reached from {0}', 'どの頂点にも {0} から行けます', vName(sv)) })),
-        G.dir ? (() => { const dead = G.V.map((x, v) => v).filter((v) => !d.out[v]); return dead.length ? el('div', { class: 'it-note', text: TF('No way out of: {0}', '出る辺のない頂点：{0}', dead.map(vName).join(', ')) }) : null; })() : null));
+      out.append(block(TF('t.searches-from.65e05d', 'Searches from {0}', '{0} からの探索', vName(sv)),
+        table([T('t.search.bce064', 'Search', '探索'), T('t.order-of-the-visits.fd1ba4', 'Order of the visits', '訪れる順')], [
+          [T('t.breadth-first-bfs.023463', 'Breadth first (BFS)', '幅優先（BFS）'), A.tapButton({ class: 'chip it-gshow', type: 'button', text: bf.order.map(vName).join(' → ') }, () => playSeq(bf.order.slice(1).map((v) => bf.prev[v]), bf.order, T('t.breadth-first.f2c081', 'Breadth first', '幅優先')))],
+          [T('t.depth-first-dfs.d1388d', 'Depth first (DFS)', '深さ優先（DFS）'), A.tapButton({ class: 'chip it-gshow', type: 'button', text: df.order.map(vName).join(' → ') }, () => { const es = df.order.slice(1).map((v) => df.tree.find((e) => G.E[e].v === v || (!G.dir && G.E[e].u === v))); playSeq(es, df.order, T('t.depth-first.8cc55f', 'Depth first', '深さ優先')); })]]),
+        el('div', { class: 'it-note', text: T('t.the-vertices-next-to-one-are.c454d0', 'The vertices next to one are taken in the order they were written.', '隣の頂点は書いた順にたどります。') }),
+        unreached.length ? el('div', { class: 'it-check' }, el('div', { class: 'it-bad', text: '⚠ ' + TF('t.not-reached-from.db4103', 'Not reached from {0}: {1}', '{0} から行けない頂点：{1}', vName(sv), unreached.map(vName).join(', ')) }), A.tapButton({ class: 'chip it-gsh', type: 'button', text: T('t.show.d97d1e', 'Show', '見る') }, () => show({ red: { V: new Set(unreached), E: new Set() } }, TF('t.not-reached-from.918ad8', 'Not reached from {0}', '{0} から行けない頂点', vName(sv))))) : el('div', { class: 'it-check' }, el('div', { class: 'it-ok', text: '✓ ' + TF('t.every-vertex-is-reached-from.171cc3', 'Every vertex is reached from {0}', 'どの頂点にも {0} から行けます', vName(sv)) })),
+        G.dir ? (() => { const dead = G.V.map((x, v) => v).filter((v) => !d.out[v]); return dead.length ? el('div', { class: 'it-note', text: TF('t.no-way-out-of.592cda', 'No way out of: {0}', '出る辺のない頂点：{0}', dead.map(vName).join(', ')) }) : null; })() : null));
     }
     // a walk to check
     if (o.w) {
       try {
         const r = grWalkKind(G, o.w.split(/[\s,→\-]+/).filter(Boolean));
-        const names = { walk: T('a walk (an edge used twice)', '歩道（同じ辺を 2 回通る）'), trail: T('a trail (no edge twice, a vertex twice)', '小道（同じ辺は通らないが、同じ頂点を 2 回通る）'), path: T('a path (no vertex twice)', '道（経路：同じ頂点を通らない）'), circuit: T('a circuit (closed, no edge twice, a vertex twice)', '回路（閉じていて、同じ辺は通らないが同じ頂点を通る）'), cycle: T('a cycle (closed, no vertex twice)', '閉路（閉じていて、同じ頂点を通らない）') };
-        out.append(block(T('The walk', '歩道の判定'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: r.ok ? o.w + ': ' + names[r.kind] : '✗ ' + r.why })),
-          r.ok ? el('div', { class: 'it-note', text: TF('{0} edges; {1}', '辺 {0} 本。{1}', r.E.length, [r.closed ? T('closed', '閉じている') : T('open', '閉じていない'), r.edgeTwice ? T('an edge twice', '同じ辺を 2 回') : T('no edge twice', '同じ辺は 1 回'), r.vertTwice ? T('a vertex twice', '同じ頂点を 2 回') : T('no vertex twice', '同じ頂点は 1 回')].join(T(', ', '、'))) }) : null,
-          r.ok ? A.tapButton({ class: 'chip it-gshow', type: 'button', text: '▶ ' + T('Play', '再生') }, () => playSeq(r.E, r.V, o.w)) : null));
+        const names = { walk: T('t.a-walk-an-edge-used-twice.22176b', 'a walk (an edge used twice)', '歩道（同じ辺を 2 回通る）'), trail: T('t.a-trail-no-edge-twice-a.a6c858', 'a trail (no edge twice, a vertex twice)', '小道（同じ辺は通らないが、同じ頂点を 2 回通る）'), path: T('t.a-path-no-vertex-twice.d0d851', 'a path (no vertex twice)', '道（経路：同じ頂点を通らない）'), circuit: T('t.a-circuit-closed-no-edge.96df36', 'a circuit (closed, no edge twice, a vertex twice)', '回路（閉じていて、同じ辺は通らないが同じ頂点を通る）'), cycle: T('t.a-cycle-closed-no-vertex.41ab0e', 'a cycle (closed, no vertex twice)', '閉路（閉じていて、同じ頂点を通らない）') };
+        out.append(block(T('t.the-walk.13598b', 'The walk', '歩道の判定'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: r.ok ? o.w + ': ' + names[r.kind] : '✗ ' + r.why })),
+          r.ok ? el('div', { class: 'it-note', text: TF('t.edges.e77f99', '{0} edges; {1}', '辺 {0} 本。{1}', r.E.length, [r.closed ? T('t.closed.ea88fb', 'closed', '閉じている') : T('t.open.5fc7e3', 'open', '閉じていない'), r.edgeTwice ? T('t.an-edge-twice.ddcbae', 'an edge twice', '同じ辺を 2 回') : T('t.no-edge-twice.8ec68e', 'no edge twice', '同じ辺は 1 回'), r.vertTwice ? T('t.a-vertex-twice.8d6d5f', 'a vertex twice', '同じ頂点を 2 回') : T('t.no-vertex-twice.95ecd9', 'no vertex twice', '同じ頂点は 1 回')].join(T('t.x.d3bc9a', ', ', '、'))) }) : null,
+          r.ok ? A.tapButton({ class: 'chip it-gshow', type: 'button', text: '▶ ' + T('t.play.5d12bd', 'Play', '再生') }, () => playSeq(r.E, r.V, o.w)) : null));
       } catch (e) { out.append(el('div', { class: 'it-msg geo-msg', text: errText(e) })); }
     }
     draw();
   }
   // the shortest path from s to t: BFS (no weights), Dijkstra step by step (weights of 0 or more), Bellman–Ford (a negative weight)
   function grShortest(G, s, t, H) {
-    const n = G.V.length, box = block(TF('Shortest path from {0} to {1}', '{0} から {1} への最短経路', G.V[s], G.V[t]));
+    const n = G.V.length, box = block(TF('t.shortest-path-from-to.96b4f9', 'Shortest path from {0} to {1}', '{0} から {1} への最短経路', G.V[s], G.V[t]));
     const neg = G.E.some((x) => x.w < 0);
     if (!G.wt) {
       const b = grBFS(G, s), pth = grPath(G, b.prev, s, t);
-      box.append(el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: pth ? TF('{0} edges: {1}', '辺 {0} 本：{1}', pth.length, grVs(G, s, pth).map(H.vName).join(' → ')) : TF('{0} is not reached from {1}', '{0} には {1} から行けません', G.V[t], G.V[s]) })),
-        el('div', { class: 'it-note', text: T('No weights: the fewest edges, by breadth-first search.', '重みがないので、辺の数がいちばん少ない経路（幅優先探索）。') }),
-        pth ? A.tapButton({ class: 'chip it-gshow', type: 'button', text: '▶ ' + T('Play', '再生') }, () => H.playSeq(pth, grVs(G, s, pth), T('Shortest path', '最短経路'))) : null);
+      box.append(el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: pth ? TF('t.edges.fa4ca1', '{0} edges: {1}', '辺 {0} 本：{1}', pth.length, grVs(G, s, pth).map(H.vName).join(' → ')) : TF('t.is-not-reached-from.a21956', '{0} is not reached from {1}', '{0} には {1} から行けません', G.V[t], G.V[s]) })),
+        el('div', { class: 'it-note', text: T('t.no-weights-the-fewest-edges.8e3684', 'No weights: the fewest edges, by breadth-first search.', '重みがないので、辺の数がいちばん少ない経路（幅優先探索）。') }),
+        pth ? A.tapButton({ class: 'chip it-gshow', type: 'button', text: '▶ ' + T('t.play.5d12bd', 'Play', '再生') }, () => H.playSeq(pth, grVs(G, s, pth), T('t.shortest-path.c0d799', 'Shortest path', '最短経路'))) : null);
       return box;
     }
     if (neg) {
       const bf = grBellman(G, s);
-      box.append(el('div', { class: 'it-msg geo-msg', text: T('A weight is negative: Dijkstra’s method does not work (a vertex fixed early could get shorter later). Bellman–Ford instead:', '負の重みがあるので、ダイクストラ法は使えません（先に確定した頂点が、あとで短くなることがあるため）。代わりにベルマン・フォード法：') }));
-      const showCycle = (es) => A.tapButton({ class: 'chip it-gsh', type: 'button', text: T('Show', '見る') }, () => H.show({ red: { V: new Set(), E: new Set(es) } }, T('The negative cycle in red', '負の閉路を赤で')));
+      box.append(el('div', { class: 'it-msg geo-msg', text: T('t.a-weight-is-negative.3ab531', 'A weight is negative: Dijkstra’s method does not work (a vertex fixed early could get shorter later). Bellman–Ford instead:', '負の重みがあるので、ダイクストラ法は使えません（先に確定した頂点が、あとで短くなることがあるため）。代わりにベルマン・フォード法：') }));
+      const showCycle = (es) => A.tapButton({ class: 'chip it-gsh', type: 'button', text: T('t.show.d97d1e', 'Show', '見る') }, () => H.show({ red: { V: new Set(), E: new Set(es) } }, T('t.the-negative-cycle-in-red.ebf672', 'The negative cycle in red', '負の閉路を赤で')));
       // ((2.1.0, R3-06) no shortest path only when a negative cycle reaches t; the cycle shown is one of those)
       if (bf.inf.has(t)) {
-        box.append(el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: T('A cycle of negative total weight is reached: no shortest path (going round makes it shorter without end)', '合計の重みが負の閉路に行けるので、最短経路はありません（回るたびに短くなる）') })),
+        box.append(el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: T('t.a-cycle-of-negative-total.0be01a', 'A cycle of negative total weight is reached: no shortest path (going round makes it shorter without end)', '合計の重みが負の閉路に行けるので、最短経路はありません（回るたびに短くなる）') })),
           showCycle(bf.negTo(t) || bf.neg));
         return box;
       }
       const pth = grPath(G, bf.prev, s, t);
-      box.append(el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: pth ? TF('Distance {0}: {1}', '距離 {0}：{1}', grW(G, bf.dist[t]), grVs(G, s, pth).map(H.vName).join(' → ')) : TF('{0} is not reached from {1}', '{0} には {1} から行けません', G.V[t], G.V[s]) })),
-        table([T('Vertex', '頂点'), T('Distance', '距離')], G.V.map((x, v) => [x, grW(G, bf.dist[v])])), el('div', { class: 'it-note', text: TF('Every edge relaxed in rounds until nothing changes ({0} rounds).', 'すべての辺を、変わらなくなるまで繰り返し緩和しました（{0} 回）。', bf.rounds) }),
-        bf.neg ? el('div', { class: 'it-note', text: TF('A cycle of negative total weight is reached from {0}, but {1} is not reached from it: the shortest path to {1} is found. −∞: the vertices that the cycle reaches (no shortest path to them).', '{0} から合計の重みが負の閉路に行けますが、その閉路から {1} には行けないので、{1} までの最短経路は決まります。−∞ は、その閉路から行ける頂点です（最短経路がありません）。', G.V[s], G.V[t]) }) : null,
+      box.append(el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: pth ? TF('t.distance.1b70c8', 'Distance {0}: {1}', '距離 {0}：{1}', grW(G, bf.dist[t]), grVs(G, s, pth).map(H.vName).join(' → ')) : TF('t.is-not-reached-from.a21956', '{0} is not reached from {1}', '{0} には {1} から行けません', G.V[t], G.V[s]) })),
+        table([T('t.vertex.e5648e', 'Vertex', '頂点'), T('t.distance.423208', 'Distance', '距離')], G.V.map((x, v) => [x, grW(G, bf.dist[v])])), el('div', { class: 'it-note', text: TF('t.every-edge-relaxed-in-rounds.31ff82', 'Every edge relaxed in rounds until nothing changes ({0} rounds).', 'すべての辺を、変わらなくなるまで繰り返し緩和しました（{0} 回）。', bf.rounds) }),
+        bf.neg ? el('div', { class: 'it-note', text: TF('t.a-cycle-of-negative-total.144c4f', 'A cycle of negative total weight is reached from {0}, but {1} is not reached from it: the shortest path to {1} is found. −∞: the vertices that the cycle reaches (no shortest path to them).', '{0} から合計の重みが負の閉路に行けますが、その閉路から {1} には行けないので、{1} までの最短経路は決まります。−∞ は、その閉路から行ける頂点です（最短経路がありません）。', G.V[s], G.V[t]) }) : null,
         bf.neg ? showCycle(bf.neg) : null,
-        pth ? A.tapButton({ class: 'chip it-gshow', type: 'button', text: '▶ ' + T('Play', '再生') }, () => H.playSeq(pth, grVs(G, s, pth), T('Shortest path', '最短経路'))) : null);
+        pth ? A.tapButton({ class: 'chip it-gshow', type: 'button', text: '▶ ' + T('t.play.5d12bd', 'Play', '再生') }, () => H.playSeq(pth, grVs(G, s, pth), T('t.shortest-path.c0d799', 'Shortest path', '最短経路'))) : null);
       return box;
     }
     const dj = grDijkstra(G, s), pth = grPath(G, dj.prev, s, t);
-    box.append(el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: pth ? TF('Distance {0}: {1}', '距離 {0}：{1}', grW(G, dj.dist[t]), grVs(G, s, pth).map(H.vName).join(' → ')) : TF('{0} is not reached from {1}', '{0} には {1} から行けません', G.V[t], G.V[s]) })),
-      pth ? A.tapButton({ class: 'chip it-gshow', type: 'button', text: '▶ ' + T('Play', '再生') }, () => H.playSeq(pth, grVs(G, s, pth), T('Shortest path', '最短経路'))) : null);
+    box.append(el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: pth ? TF('t.distance.1b70c8', 'Distance {0}: {1}', '距離 {0}：{1}', grW(G, dj.dist[t]), grVs(G, s, pth).map(H.vName).join(' → ')) : TF('t.is-not-reached-from.a21956', '{0} is not reached from {1}', '{0} には {1} から行けません', G.V[t], G.V[s]) })),
+      pth ? A.tapButton({ class: 'chip it-gshow', type: 'button', text: '▶ ' + T('t.play.5d12bd', 'Play', '再生') }, () => H.playSeq(pth, grVs(G, s, pth), T('t.shortest-path.c0d799', 'Shortest path', '最短経路'))) : null);
     // the table of the steps: each step fixes the nearest vertex not fixed; the distances it changes, and the ways dropped (×)
     const showV = n <= 12;
-    const head = [T('Step', '手'), T('Fixed', '確定')].concat(showV ? G.V : [T('Changed', '更新')]);
+    const head = [T('t.step.dc416e', 'Step', '手'), T('t.fixed.ab98f5', 'Fixed', '確定')].concat(showV ? G.V : [T('t.changed.cb5424', 'Changed', '更新')]);
     const rows = dj.steps.map((stp, k) => {
       const ch = new Set(stp.rel.map((r) => r[0]));
       return [String(k + 1), G.V[stp.fix] + ' (' + grW(G, stp.d[stp.fix]) + ')'].concat(showV ? G.V.map((x, v) => ({ text: stp.done[v] && v !== stp.fix ? '✓' : grW(G, stp.d[v]), class: 'num' + (ch.has(v) ? ' it-nz' : '') + (v === stp.fix ? ' it-final' : '') }))
@@ -4837,12 +4839,12 @@
       for (let j = 0; j <= at; j++) for (const r of dj.steps[j].rel) prevE[r[0]] = r[3];
       const tree = new Set(Array.from(fix).filter((v) => v !== s && prevE[v] >= 0).map((v) => prevE[v]));
       H.show({ fix, cur: stp.fix, litE: new Set(stp.rel.map((r) => r[3]).concat(Array.from(tree))), red: { V: new Set(), E: new Set(stp.drop.filter((r) => !r[3]).map((r) => r[2])) }, label: stp.d.map((x) => grW(G, x)) }, '');
-      stepInfo.textContent = TF('Step {0}: {1} fixed at {2}.', '{0} 手目：{1} を {2} で確定。', at + 1, G.V[stp.fix], grW(G, stp.d[stp.fix])) + (stp.rel.length ? ' ' + stp.rel.map((r) => G.V[r[0]] + ': ' + grW(G, r[1]) + ' → ' + grW(G, r[2])).join(', ') + '.' : '') + (stp.drop.filter((r) => !r[3]).length ? ' × ' + stp.drop.filter((r) => !r[3]).map((r) => G.V[r[0]] + ' (' + grW(G, r[1]) + ' ≥ ' + grW(G, stp.d[r[0]]) + ')').join(', ') : '');
+      stepInfo.textContent = TF('t.step-fixed-at.373a5a', 'Step {0}: {1} fixed at {2}.', '{0} 手目：{1} を {2} で確定。', at + 1, G.V[stp.fix], grW(G, stp.d[stp.fix])) + (stp.rel.length ? ' ' + stp.rel.map((r) => G.V[r[0]] + ': ' + grW(G, r[1]) + ' → ' + grW(G, r[2])).join(', ') + '.' : '') + (stp.drop.filter((r) => !r[3]).length ? ' × ' + stp.drop.filter((r) => !r[3]).map((r) => G.V[r[0]] + ' (' + grW(G, r[1]) + ' ≥ ' + grW(G, stp.d[r[0]]) + ')').join(', ') : '');
       const trs = tw.querySelectorAll('tbody tr'); trs.forEach((tr, j) => tr.classList.toggle('sel', j === at));
     };
     const c = tapeControls(box, go, () => at, () => dj.steps.length - 1);
     rowPick(tw, (k) => { c.stop(); go(k); });
-    box.append(fold(T('Dijkstra’s method step by step', 'ダイクストラ法を 1 手ずつ'), true, el('div', { class: 'it-note', text: T('Each step fixes the nearest vertex not yet fixed, then tries the edges out of it: a shorter way changes the distance (lit), a longer one is dropped (red, ×). Above each vertex: its distance so far.', '各手で、まだ確定していない頂点のうちいちばん近いものを確定し、そこから出る辺を試します。短くなれば距離を更新（光る）、長ければ捨てます（赤、×）。頂点の上の数はその時点の距離。') }),
+    box.append(fold(T('t.dijkstra-s-method-step-by.175465', 'Dijkstra’s method step by step', 'ダイクストラ法を 1 手ずつ'), true, el('div', { class: 'it-note', text: T('t.each-step-fixes-the-nearest.2796b0', 'Each step fixes the nearest vertex not yet fixed, then tries the edges out of it: a shorter way changes the distance (lit), a longer one is dropped (red, ×). Above each vertex: its distance so far.', '各手で、まだ確定していない頂点のうちいちばん近いものを確定し、そこから出る辺を試します。短くなれば距離を更新（光る）、長ければ捨てます（赤、×）。頂点の上の数はその時点の距離。') }),
       c.row, stepInfo, tw));
     return box;
   }
@@ -4850,14 +4852,14 @@
   function grVs(G, s, es) { const vs = [s]; let a = s; for (const e of es) { const x = G.E[e]; a = G.dir ? x.v : x.u === a ? x.v : x.u; vs.push(a); } return vs; }
   // Mᵏ by the engine (checked by counting): a tap on a cell lists its walks, played one at a time; for k = 2 the sum term by term
   function grWalksBlock(G, o, H) {
-    const n = G.V.length, box = block(T('Walks of length k: Mᵏ', '長さ k の歩道：Mᵏ'));
+    const n = G.V.length, box = block(T('t.walks-of-length-k-m.519319', 'Walks of length k: Mᵏ', '長さ k の歩道：Mᵏ'));
     const k = Number(o.k);
-    if (!/^\d+$/.test(o.k) || k < 1 || k > GR_K) { box.append(el('div', { class: 'it-msg geo-msg', text: TF('k from 1 to {0}', 'k は 1〜{0} です', GR_K) })); return box; }
-    if (n > GR_TBL) { box.append(el('div', { class: 'it-note', text: TF('Mᵏ is shown for up to {0} vertices.', 'Mᵏ は頂点 {0} 個までです。', GR_TBL) })); return box; }
+    if (!/^\d+$/.test(o.k) || k < 1 || k > GR_K) { box.append(el('div', { class: 'it-msg geo-msg', text: TF('t.k-from-1-to.90e355', 'k from 1 to {0}', 'k は 1〜{0} です', GR_K) })); return box; }
+    if (n > GR_TBL) { box.append(el('div', { class: 'it-note', text: TF('t.m-is-shown-for-up-to.0b3a3d', 'Mᵏ is shown for up to {0} vertices.', 'Mᵏ は頂点 {0} 個までです。', GR_TBL) })); return box; }
     const M = grMat(G, false), R = grMatPow(M, k);
     const expr = '[' + M.map((r) => '[' + r.join(',') + ']').join(',') + ']^' + k;
-    const res = el('div', { class: 'it-mk' }, el('div', { class: 'it-note', text: T('Working out with the engine…', 'エンジンで計算しています…') }));
-    box.append(el('div', { class: 'it-note', text: TF('M: the adjacency matrix (the number of edges from i to j). The cell (i, j) of Mᵏ is the number of walks of length {0} from i to j. Tap a cell.', 'M は隣接行列（i から j への辺の数）。Mᵏ の (i, j) は、i から j への長さ {0} の歩道の数です。マスをタップしてください。', k) }), res);
+    const res = el('div', { class: 'it-mk' }, el('div', { class: 'it-note', text: T('t.working-out-with-the-engine.27d8ad', 'Working out with the engine…', 'エンジンで計算しています…') }));
+    box.append(el('div', { class: 'it-note', text: TF('t.m-the-adjacency-matrix-the.7bf2e1', 'M: the adjacency matrix (the number of edges from i to j). The cell (i, j) of Mᵏ is the number of walks of length {0} from i to j. Tap a cell.', 'M は隣接行列（i から j への辺の数）。Mᵏ の (i, j) は、i から j への長さ {0} の歩道の数です。マスをタップしてください。', k) }), res);
     const list = el('div', { class: 'it-walks' });
     box.append(list);
     (async () => {
@@ -4871,22 +4873,22 @@
       res.textContent = '';
       const tw = table([''].concat(G.V), G.V.map((x, i) => [x].concat(R[i].map((c, j) => ({ text: c.toString(), class: 'num it-pickc' + (c ? ' it-nz' : ''), 'data-ij': i + ',' + j })))), { cls: 'it-gtbl' });
       const Mk = 'M' + String(k).split('').map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('');
-      res.append(el('div', { class: same ? 'it-ok' : 'it-bad', text: same ? '✓ ' + TF('{0} by the engine; the same as counted', '{0} はエンジンで計算し、数えた結果と一致', Mk) : eng ? '✗ ' + T('The engine and the count differ', 'エンジンと数えた結果が違います') : TF('{0} by counting (the engine did not answer)', '{0} は数えて求めました（エンジンが答えませんでした）', Mk) }), tw);
+      res.append(el('div', { class: same ? 'it-ok' : 'it-bad', text: same ? '✓ ' + TF('t.by-the-engine-the-same-as.178613', '{0} by the engine; the same as counted', '{0} はエンジンで計算し、数えた結果と一致', Mk) : eng ? '✗ ' + T('t.the-engine-and-the-count.f3ae3f', 'The engine and the count differ', 'エンジンと数えた結果が違います') : TF('t.by-counting-the-engine-did.ef72eb', '{0} by counting (the engine did not answer)', '{0} は数えて求めました（エンジンが答えませんでした）', Mk) }), tw);
       tw.addEventListener('click', (e) => {
         const c = e.target.closest('[data-ij]'); if (!c) return;
         for (const x of tw.querySelectorAll('.sel')) x.classList.remove('sel');
         c.classList.add('sel');
         const [i, j] = c.dataset.ij.split(',').map(Number), cnt = R[i][j], ws = grWalks(G, i, j, k, GR_WALKS);
         list.textContent = '';
-        list.append(el('div', { class: 'it-note', text: TF('{0} walks of length {1} from {2} to {3}', '{2} から {3} への長さ {1} の歩道：{0} 本', cnt.toString(), k, G.V[i], G.V[j]) + (BigInt(ws.length) < cnt ? ' ' + TF('(the first {0} listed)', '（最初の {0} 本）', ws.length) : '') }));
+        list.append(el('div', { class: 'it-note', text: TF('t.walks-of-length-from-to.b0f332', '{0} walks of length {1} from {2} to {3}', '{2} から {3} への長さ {1} の歩道：{0} 本', cnt.toString(), k, G.V[i], G.V[j]) + (BigInt(ws.length) < cnt ? ' ' + TF('t.the-first-listed.6e0705', '(the first {0} listed)', '（最初の {0} 本）', ws.length) : '') }));
         if (k === 2) {
           const terms = G.V.map((x, l) => [l, M[i][l] * M[l][j]]).filter((t) => t[1]);
           list.append(el('div', { class: 'it-sx', text: 'M²(' + G.V[i] + ', ' + G.V[j] + ') = Σ m(' + G.V[i] + ', l)·m(l, ' + G.V[j] + ') = ' + (terms.length ? terms.map(([l]) => M[i][l] + '·' + M[l][j]).join(' + ') + ' = ' + cnt : '0') }),
-            terms.length ? table(['l', 'm(i, l)·m(l, j)', T('Through', '経由')], terms.map(([l, v]) => [G.V[l], M[i][l] + '·' + M[l][j] + ' = ' + v, G.V[i] + ' → ' + G.V[l] + ' → ' + G.V[j]])) : null);
+            terms.length ? table(['l', 'm(i, l)·m(l, j)', T('t.through.553658', 'Through', '経由')], terms.map(([l, v]) => [G.V[l], M[i][l] + '·' + M[l][j] + ' = ' + v, G.V[i] + ' → ' + G.V[l] + ' → ' + G.V[j]])) : null);
         }
         if (ws.length) {
-          const wl = el('ol', { class: 'it-walkl' }, ...ws.map((w) => el('li', {}, A.tapButton({ class: 'chip it-gshow', type: 'button', text: [G.V[i]].concat(w.map((s2) => G.V[s2.to])).join(' → ') }, () => H.playSeq(w.map((s2) => s2.e), [i].concat(w.map((s2) => s2.to)), T('Walk', '歩道'))))));
-          list.append(wl, A.tapButton({ class: 'chip it-play', type: 'button', text: '▶ ' + T('Play them one by one', '1 本ずつ再生') }, () => {
+          const wl = el('ol', { class: 'it-walkl' }, ...ws.map((w) => el('li', {}, A.tapButton({ class: 'chip it-gshow', type: 'button', text: [G.V[i]].concat(w.map((s2) => G.V[s2.to])).join(' → ') }, () => H.playSeq(w.map((s2) => s2.e), [i].concat(w.map((s2) => s2.to)), T('t.walk.e0c705', 'Walk', '歩道'))))));
+          list.append(wl, A.tapButton({ class: 'chip it-play', type: 'button', text: '▶ ' + T('t.play-them-one-by-one.a6367f', 'Play them one by one', '1 本ずつ再生') }, () => {
             let q = 0;
             const next = () => { if (q >= ws.length || !list.isConnected) return; const w = ws[q++]; for (const li of wl.children) li.classList.remove('on'); wl.children[q - 1].classList.add('on'); H.show({ litE: new Set(w.map((s2) => s2.e)), litV: new Set([i].concat(w.map((s2) => s2.to))) }, [G.V[i]].concat(w.map((s2) => G.V[s2.to])).join(' → ')); setTimeout(next, 900); };
             next();
@@ -4903,23 +4905,23 @@
   const PERT_MAX = 200, PERT_DUR = 10000;
   function pertParse(text) {
     const lines = String(text).split('\n').map((l) => l.replace(/(^|\s)#.*$/, '').trim()).filter(Boolean);
-    if (lines.length > PERT_MAX) throw SetErr('Up to {0} tasks', '作業は {0} 個までです', PERT_MAX);
+    if (lines.length > PERT_MAX) throw SetErr('t.up-to-tasks.e0b9fa', 'Up to {0} tasks', '作業は {0} 個までです', PERT_MAX);
     const tasks = [], idx = new Map();
     for (const l of lines) {
       const m = /^(\S+)\s+(\S+)\s*(.*)$/.exec(l.replace(/[:：]/, ' '));
-      if (!m) throw SetErr('Write a task, its days and what it waits for: B 2 A', '作業・日数・先行作業の順に書いてください：B 2 A');
+      if (!m) throw SetErr('t.write-a-task-its-days-and.e16b04', 'Write a task, its days and what it waits for: B 2 A', '作業・日数・先行作業の順に書いてください：B 2 A');
       const name = grName(m[1]);
-      if (idx.has(name)) throw SetErr('{0} is written twice', '{0} が 2 回あります', name);
+      if (idx.has(name)) throw SetErr('t.is-written-twice.488afd', '{0} is written twice', '{0} が 2 回あります', name);
       let dur, three = null;
       const t3 = /^([\d.,]+)\/([\d.,]+)\/([\d.,]+)$/.exec(m[2]);
-      if (t3) { const [a, mm, b] = [t3[1], t3[2], t3[3]].map(grWeight); if (!(a <= mm && mm <= b)) throw SetErr('{0}: a ≤ m ≤ b in a/m/b', '{0}：a/m/b は a ≤ m ≤ b にしてください', name); three = [a, mm, b]; dur = (a + 4 * mm + b) / 6; }
+      if (t3) { const [a, mm, b] = [t3[1], t3[2], t3[3]].map(grWeight); if (!(a <= mm && mm <= b)) throw SetErr('t.a-m-b-in-a-m-b.757dc8', '{0}: a ≤ m ≤ b in a/m/b', '{0}：a/m/b は a ≤ m ≤ b にしてください', name); three = [a, mm, b]; dur = (a + 4 * mm + b) / 6; }
       else dur = grWeight(m[2]);
-      if (dur < 0 || dur > PERT_DUR) throw SetErr('{0}: days from 0 to {1}', '{0}：日数は 0〜{1} です', name, PERT_DUR);
+      if (dur < 0 || dur > PERT_DUR) throw SetErr('t.days-from-0-to.d746f7', '{0}: days from 0 to {1}', '{0}：日数は 0〜{1} です', name, PERT_DUR);
       const pre = m[3].split(/[\s,;、]+/).filter((x) => x && !/^[−\-—–]$/.test(x));
       idx.set(name, tasks.length);
       tasks.push({ name, dur, three, preN: pre });
     }
-    for (const t of tasks) t.pre = t.preN.map((p) => { if (!idx.has(p)) throw SetErr('{0} waits for {1}, which is not a task', '{0} の先行作業 {1} がありません', t.name, p); return idx.get(p); });
+    for (const t of tasks) t.pre = t.preN.map((p) => { if (!idx.has(p)) throw SetErr('t.waits-for-which-is-not-a.c557a9', '{0} waits for {1}, which is not a task', '{0} の先行作業 {1} がありません', t.name, p); return idx.get(p); });
     return tasks;
   }
   function pertCalc(tasks) {
@@ -4930,7 +4932,7 @@
     const q = [], order = [];
     for (let i = 0; i < n; i++) if (!indeg[i]) q.push(i);
     while (q.length) { const v = q.shift(); order.push(v); for (const w of succ[v]) if (--indeg[w] === 0) q.push(w); }
-    if (order.length < n) { const left = tasks.filter((t, i) => order.indexOf(i) < 0).map((t) => t.name); throw SetErr('The tasks wait for each other in a circle: {0}', '作業が輪になって待っています：{0}', left.slice(0, 8).join(', ')); }
+    if (order.length < n) { const left = tasks.filter((t, i) => order.indexOf(i) < 0).map((t) => t.name); throw SetErr('t.the-tasks-wait-for-each.04bc2f', 'The tasks wait for each other in a circle: {0}', '作業が輪になって待っています：{0}', left.slice(0, 8).join(', ')); }
     const r6 = (x) => Math.round(x * 1e6) / 1e6;
     const ES = Array(n).fill(0), EF = Array(n).fill(0);
     for (const v of order) { ES[v] = r6(Math.max(0, ...tasks[v].pre.map((p) => EF[p]))); EF[v] = r6(ES[v] + tasks[v].dur); }
@@ -4970,23 +4972,23 @@
     const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
     return d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCFullYear() >= 1900 && d.getUTCFullYear() <= 2200 ? d : null;
   }
-  const PERT_EX = () => T('spec 3\ndesign 5 spec\nbuild 8 design\ntest_plan 2 design\ntest 4 build test_plan\nmanual 3 design\nrelease 1 test manual', '要件定義 3\n設計 5 要件定義\n実装 8 設計\nテスト計画 2 設計\nテスト 4 実装 テスト計画\n説明書 3 設計\nリリース 1 テスト 説明書');
+  const PERT_EX = () => T('t.spec-3-design-5-spec-build-8.81f99c', 'spec 3\ndesign 5 spec\nbuild 8 design\ntest_plan 2 design\ntest 4 build test_plan\nmanual 3 design\nrelease 1 test manual', '要件定義 3\n設計 5 要件定義\n実装 8 設計\nテスト計画 2 設計\nテスト 4 実装 テスト計画\n説明書 3 設計\nリリース 1 テスト 説明書');
   tools.pert = function (arg) {
-    const p = toolPanel('pert', T('PERT: the critical path on working days', 'PERT：稼働日でクリティカルパス'), (p) => {
+    const p = toolPanel('pert', T('t.pert-the-critical-path-on.54513c', 'PERT: the critical path on working days', 'PERT：稼働日でクリティカルパス'), (p) => {
       const sv = kept('pert') || {};
       const today = new Date(), iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
-      const [rT, inT] = field(T('Tasks (one a line: task, days, what it waits for)', '作業（1 行に 1 つ：作業、日数、先行作業）'), sv.text !== undefined ? sv.text : PERT_EX(), { multi: true, rows: 6 });
-      const [rD, inD] = field(T('Start date', '開始日'), sv.start || iso, { ph: 'YYYY-MM-DD' });
-      const [rH, inH] = field(T('Holidays (dates, optional)', '休日（日付、なくてもよい）'), sv.hol || '', { ph: 'YYYY-MM-DD, YYYY-MM-DD' });
+      const [rT, inT] = field(T('t.tasks-one-a-line-task-days.4d1d17', 'Tasks (one a line: task, days, what it waits for)', '作業（1 行に 1 つ：作業、日数、先行作業）'), sv.text !== undefined ? sv.text : PERT_EX(), { multi: true, rows: 6 });
+      const [rD, inD] = field(T('t.start-date.ff99f5', 'Start date', '開始日'), sv.start || iso, { ph: 'YYYY-MM-DD' });
+      const [rH, inH] = field(T('t.holidays-dates-optional.b8f633', 'Holidays (dates, optional)', '休日（日付、なくてもよい）'), sv.hol || '', { ph: 'YYYY-MM-DD, YYYY-MM-DD' });
       let days = new Set(sv.days || [1, 2, 3, 4, 5]);
-      const dayNames = [T('Sun', '日'), T('Mon', '月'), T('Tue', '火'), T('Wed', '水'), T('Thu', '木'), T('Fri', '金'), T('Sat', '土')];
-      const dayRow = el('div', { class: 'it-signs', role: 'group', 'aria-label': T('Working days of the week', '稼働する曜日') }, ...[1, 2, 3, 4, 5, 6, 0].map((k) => {
+      const dayNames = [T('t.sun.48c98c', 'Sun', '日'), T('t.mon.24b2a0', 'Mon', '月'), T('t.tue.529541', 'Tue', '火'), T('t.wed.23408b', 'Wed', '水'), T('t.thu.3593cc', 'Thu', '木'), T('t.fri.bbd6e3', 'Fri', '金'), T('t.sat.6b782d', 'Sat', '土')];
+      const dayRow = el('div', { class: 'it-signs', role: 'group', 'aria-label': T('t.working-days-of-the-week.6cd6ad', 'Working days of the week', '稼働する曜日') }, ...[1, 2, 3, 4, 5, 6, 0].map((k) => {
         const b = A.tapButton({ class: 'chip it-day', type: 'button', text: dayNames[k], 'aria-pressed': String(days.has(k)) }, () => { if (days.has(k)) { if (days.size > 1) days.delete(k); } else days.add(k); b.setAttribute('aria-pressed', String(days.has(k))); run(); });
         return b;
       }));
       const msg = msgEl();
       const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
-      const hint = el('div', { class: 'form-hint', text: TF('Up to {0} tasks. Days: whole or decimal, or a/m/b (optimistic/most likely/pessimistic) for the three-point estimate. A task without what it waits for starts on the first day. A task of 0 days is a milestone.', '作業は {0} 個まで。日数は整数か小数、または a/m/b（楽観値/最可能値/悲観値）で三点見積り。先行作業のない作業は初日に始まります。0 日の作業はマイルストーン。', PERT_MAX) });
+      const hint = el('div', { class: 'form-hint', text: TF('t.up-to-tasks-days-whole-or.36a242', 'Up to {0} tasks. Days: whole or decimal, or a/m/b (optimistic/most likely/pessimistic) for the three-point estimate. A task without what it waits for starts on the first day. A task of 0 days is a milestone.', '作業は {0} 個まで。日数は整数か小数、または a/m/b（楽観値/最可能値/悲観値）で三点見積り。先行作業のない作業は初日に始まります。0 日の作業はマイルストーン。', PERT_MAX) });
       const run = A.debounce(() => {
         keep('pert', { text: inT.value, start: inD.value, hol: inH.value, days: Array.from(days) });
         msg.textContent = ''; out.textContent = '';
@@ -4996,17 +4998,17 @@
           if (!tasks.length) return;
           R = pertCalc(tasks);
           start = pertDate(inD.value);
-          if (inD.value.trim() && !start) throw SetErr('A date as 2026-12-07', '日付は 2026-12-07 の形で書いてください');
+          if (inD.value.trim() && !start) throw SetErr('t.a-date-as-2026-12-07.ce3367', 'A date as 2026-12-07', '日付は 2026-12-07 の形で書いてください');
           hol = new Set();
-          for (const h of inH.value.split(/[\s,;、]+/).filter(Boolean)) { const d = pertDate(h); if (!d) throw SetErr('Not a date: {0}', '日付として読めません：{0}', h); hol.add(d.toISOString().slice(0, 10)); }
+          for (const h of inH.value.split(/[\s,;、]+/).filter(Boolean)) { const d = pertDate(h); if (!d) throw SetErr('t.not-a-date.69f2b3', 'Not a date: {0}', '日付として読めません：{0}', h); hol.add(d.toISOString().slice(0, 10)); }
         } catch (e) { msg.textContent = errText(e); return; }
         pertView(p, tasks, R, out, { start, hol, days, dayNames });
       }, 250);
       for (const x of [inT, inD, inH]) x.addEventListener('input', run);
       p.body.append(el('div', { class: 'it-tool' }, exampleRow([
-        [T('A small project', '小さなプロジェクト'), { t: PERT_EX() }],
-        [T('Three-point estimates', '三点見積り'), { t: T('order 1/2/4\nmake 3/5/10 order\npaint 2/2/3 make\nship 1/1/2 paint', '発注 1/2/4\n製作 3/5/10 発注\n塗装 2/2/3 製作\n出荷 1/1/2 塗装') }]
-      ], (v) => { inT.value = v.t; p.graphPos = new Map(); run(); }), rT, rD, el('div', { class: 'it-lbl', text: T('Working days', '稼働日') }), dayRow, rH, msg, out, hint));
+        [T('t.a-small-project.a32dbc', 'A small project', '小さなプロジェクト'), { t: PERT_EX() }],
+        [T('t.three-point-estimates.07b0ee', 'Three-point estimates', '三点見積り'), { t: T('t.order-1-2-4-make-3-5-10.b7685c', 'order 1/2/4\nmake 3/5/10 order\npaint 2/2/3 make\nship 1/1/2 paint', '発注 1/2/4\n製作 3/5/10 発注\n塗装 2/2/3 製作\n出荷 1/1/2 塗装') }]
+      ], (v) => { inT.value = v.t; p.graphPos = new Map(); run(); }), rT, rD, el('div', { class: 'it-lbl', text: T('t.working-days.d53925', 'Working days', '稼働日') }), dayRow, rH, msg, out, hint));
       p.run = run;
       p.setState = (st) => { if (st.text !== undefined) inT.value = st.text; if (st.start !== undefined) inD.value = st.start; if (st.hol !== undefined) inH.value = st.hol; if (st.days) { days = new Set(st.days); for (const b of dayRow.children) b.setAttribute('aria-pressed', String(days.has([1, 2, 3, 4, 5, 6, 0][Array.from(dayRow.children).indexOf(b)]))); } p.graphPos = new Map(); run(); };
     });
@@ -5030,14 +5032,14 @@
     const pathName = (pa) => pa.map((i) => tasks[i].name).join(' → ');
     const pathT = R.paths.map((pa) => pathName(pa) + (three && R.paths.length > 1 ? ' (σ ' + f(sigOf(pa)) + ')' : '')).join('; ') + (R.cut ? '; …' : '');
     const sigma = three ? Math.max(0, ...R.paths.map(sigOf)) : 0;
-    const summary = TF('{0} working days', '{0} 稼働日', f(R.end)) + (wd ? ' · ' + TF('{0} to {1}', '{0}〜{1}', dt(wd(0)), dt(endD)) : '') + ' · ' + (R.paths.length > 1 ? TF('critical paths ({0}): {1}', 'クリティカルパス（{0} 本）：{1}', R.cut ? R.paths.length + '+' : R.paths.length, pathT) : TF('critical path: {0}', 'クリティカルパス：{0}', pathT));
-    const head = [T('Task', '作業'), T('Days', '日数'), 'ES', 'EF', 'LS', 'LF', T('Total float', '全余裕'), T('Free float', '自由余裕')].concat(wd ? [T('Start', '開始'), T('Finish', '終了')] : []);
+    const summary = TF('t.working-days.f66d90', '{0} working days', '{0} 稼働日', f(R.end)) + (wd ? ' · ' + TF('t.to.2e6026', '{0} to {1}', '{0}〜{1}', dt(wd(0)), dt(endD)) : '') + ' · ' + (R.paths.length > 1 ? TF('t.critical-paths.9c2de5', 'critical paths ({0}): {1}', 'クリティカルパス（{0} 本）：{1}', R.cut ? R.paths.length + '+' : R.paths.length, pathT) : TF('t.critical-path.c2a4dc', 'critical path: {0}', 'クリティカルパス：{0}', pathT));
+    const head = [T('t.task.7bb0dd', 'Task', '作業'), T('t.days.f6bb0f', 'Days', '日数'), 'ES', 'EF', 'LS', 'LF', T('t.total-float.9f75de', 'Total float', '全余裕'), T('t.free-float.22172a', 'Free float', '自由余裕')].concat(wd ? [T('t.start.952f37', 'Start', '開始'), T('t.finish.b74bde', 'Finish', '終了')] : []);
     const rows = tasks.map((t, i) => [t.name, f(t.dur), f(R.ES[i]), f(R.EF[i]), f(R.LS[i]), f(R.LF[i]), f(R.TF[i]), f(R.FF[i])].concat(wd ? [dt(sDay(i)), dt(fDay(i))] : []));
     const csvRows = tasks.map((t, i) => [t.name, String(Math.round(t.dur * 1e6) / 1e6), String(R.ES[i]), String(R.EF[i]), String(R.LS[i]), String(R.LF[i]), String(R.TF[i]), String(R.FF[i])].concat(wd ? [isoD(sDay(i)), isoD(fDay(i))] : []));
     out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: summary })),
-      three ? el('div', { class: 'it-note', text: R.paths.length > 1 ? TF('Three-point estimates: the expected days (a + 4m + b) / 6. The standard deviation of each critical path is in the answer; with the largest, σ = {0} days, about 95%: {1} ± {2}', '三点見積り：期待日数 (a + 4m + b) / 6。クリティカルパスごとの標準偏差は答えの行に。いちばん大きい σ = {0} 日で、約 95%：{1} ± {2}', f(sigma), f(R.end), f(2 * sigma))
-        : TF('Three-point estimates: the expected days (a + 4m + b) / 6; the standard deviation of the critical path σ = {0} days (about 95%: {1} ± {2})', '三点見積り：期待日数 (a + 4m + b) / 6。クリティカルパスの標準偏差 σ = {0} 日（約 95%：{1} ± {2}）', f(sigma), f(R.end), f(2 * sigma)) }) : null,
-      !whole && wd ? el('div', { class: 'it-note', text: T('The dates count whole working days (a part of a day: that day).', '日付は稼働日の単位で数えます（1 日に満たない分もその日）。') }) : null,
+      three ? el('div', { class: 'it-note', text: R.paths.length > 1 ? TF('t.three-point-estimates-the.83295a', 'Three-point estimates: the expected days (a + 4m + b) / 6. The standard deviation of each critical path is in the answer; with the largest, σ = {0} days, about 95%: {1} ± {2}', '三点見積り：期待日数 (a + 4m + b) / 6。クリティカルパスごとの標準偏差は答えの行に。いちばん大きい σ = {0} 日で、約 95%：{1} ± {2}', f(sigma), f(R.end), f(2 * sigma))
+        : TF('t.three-point-estimates-the.75755f', 'Three-point estimates: the expected days (a + 4m + b) / 6; the standard deviation of the critical path σ = {0} days (about 95%: {1} ± {2})', '三点見積り：期待日数 (a + 4m + b) / 6。クリティカルパスの標準偏差 σ = {0} 日（約 95%：{1} ± {2}）', f(sigma), f(R.end), f(2 * sigma)) }) : null,
+      !whole && wd ? el('div', { class: 'it-note', text: T('t.the-dates-count-whole.9332d2', 'The dates count whole working days (a part of a day: that day).', '日付は稼働日の単位で数えます（1 日に満たない分もその日）。') }) : null,
       answerBar({ tool: 'pert', input: () => oneLine(tasks.map((t) => t.name + ' ' + f(t.dur) + (t.preN.length ? ' ' + t.preN.join(',') : '')).join('\n')).slice(0, 300), text: () => summary, state: () => ({ text: p.body.querySelector('.it-in').value, start: o.start ? isoD(o.start) : '', days: Array.from(o.days) }), title: 'PERT',
         table: () => ({ head: ['task', 'days', 'ES', 'EF', 'LS', 'LF', 'total float', 'free float'].concat(wd ? ['start', 'finish'] : []), rows: csvRows, title: 'PERT', name: 'pert' }) })));
     // the network: the tasks as vertices in layers, the critical ones red
@@ -5050,12 +5052,12 @@
       const dia = el('div', { class: 'it-dia' });
       const draw = () => { pic = graphDiagram(G, pos, { red: { V: new Set(tasks.map((t, i) => (R.crit[i] ? i : -1)).filter((i) => i >= 0)), E: critE }, label: tasks.map((t, i) => f(R.ES[i]) + '–' + f(R.EF[i])), redraw: draw, onTapV: (v) => lightRow(v, true), cw: diaCW(dia, p) }, pic); if (!pic.parentNode) { dia.append(pic); diaFit(pic, pic._base); } };
       draw();
-      out.append(block(T('Network', 'ネットワーク'), dia, el('div', { class: 'it-note', text: T('Red: the critical path (no float: a day late there, the whole project a day late). Above each task: its earliest start–finish.', '赤がクリティカルパス（余裕がなく、遅れると全体が遅れる）。作業の上は最早開始–最早終了。') })));
+      out.append(block(T('t.network.53ebc5', 'Network', 'ネットワーク'), dia, el('div', { class: 'it-note', text: T('t.red-the-critical-path-no.9b79a9', 'Red: the critical path (no float: a day late there, the whole project a day late). Above each task: its earliest start–finish.', '赤がクリティカルパス（余裕がなく、遅れると全体が遅れる）。作業の上は最早開始–最早終了。') })));
     }
     // the Gantt chart: a bar from ES to EF, the float after it (light)
     const dayW = Math.max(6, Math.min(28, 300 / Math.max(1, R.end))), rowH = 22, lw = 92;
     const W = lw + Math.ceil(Math.max(R.end, 1) * dayW) + 16, Hh = 26 + n * rowH + 8;
-    const g = svg('svg', { class: 'it-svg it-gantt', viewBox: '0 0 ' + W + ' ' + Hh, role: 'img', 'aria-label': T('Gantt chart', 'ガントチャート') });
+    const g = svg('svg', { class: 'it-svg it-gantt', viewBox: '0 0 ' + W + ' ' + Hh, role: 'img', 'aria-label': T('t.gantt-chart.bc1f13', 'Gantt chart', 'ガントチャート') });
     if (W > 440) { g.style.width = W + 'px'; g.style.maxWidth = 'none'; }
     const step = Math.max(1, Math.ceil(30 / dayW));
     for (let k = 0; k <= Math.ceil(R.end); k += step) {
@@ -5071,8 +5073,8 @@
     });
     const tw = table(head, rows.map((r, i) => ({ cls: R.crit[i] ? 'it-crit' : '', cells: r })), { cls: 'it-ptbl' });
     const lightRow = rowPick(tw, (i) => { lightRow(i); });
-    out.append(block(T('Gantt chart', 'ガントチャート'), el('div', { class: 'it-dia' }, g), el('div', { class: 'it-note', text: T('Bar: the task from its earliest start; light: its total float. Red: critical.', '棒は最早開始からの作業、薄い部分は全余裕。赤はクリティカル。') + (wd ? ' ' + TF('Working days: {0}', '稼働日：{0}', [1, 2, 3, 4, 5, 6, 0].filter((k) => o.days.has(k)).map((k) => o.dayNames[k]).join(T(', ', '・'))) + (o.hol.size ? T('; holidays left out', '。休日を除く') : '') : '') })));
-    out.append(block(T('Times and floats', '日程と余裕'), tw, el('div', { class: 'it-note', text: T('ES/EF: the earliest start and finish (forward from the start); LS/LF: the latest (backward from the end). Total float = LS − ES; free float: how late a task can be without making the next one late.', 'ES/EF は最早開始・最早終了（始めから前向きに）、LS/LF は最遅開始・最遅終了（終わりから後ろ向きに）。全余裕 = LS − ES、自由余裕は次の作業を遅らせずに遅れてよい日数。') })));
+    out.append(block(T('t.gantt-chart.bc1f13', 'Gantt chart', 'ガントチャート'), el('div', { class: 'it-dia' }, g), el('div', { class: 'it-note', text: T('t.bar-the-task-from-its.acfd7f', 'Bar: the task from its earliest start; light: its total float. Red: critical.', '棒は最早開始からの作業、薄い部分は全余裕。赤はクリティカル。') + (wd ? ' ' + TF('t.working-days.df8e47', 'Working days: {0}', '稼働日：{0}', [1, 2, 3, 4, 5, 6, 0].filter((k) => o.days.has(k)).map((k) => o.dayNames[k]).join(T('t.x.d3bc9a', ', ', '・'))) + (o.hol.size ? T('t.holidays-left-out.e4d893', '; holidays left out', '。休日を除く') : '') : '') })));
+    out.append(block(T('t.times-and-floats.b1bd94', 'Times and floats', '日程と余裕'), tw, el('div', { class: 'it-note', text: T('t.es-ef-the-earliest-start-and.9f1582', 'ES/EF: the earliest start and finish (forward from the start); LS/LF: the latest (backward from the end). Total float = LS − ES; free float: how late a task can be without making the next one late.', 'ES/EF は最早開始・最早終了（始めから前向きに）、LS/LF は最遅開始・最遅終了（終わりから後ろ向きに）。全余裕 = LS − ES、自由余裕は次の作業を遅らせずに遅れてよい日数。') })));
   }
   window.QIT._.pert = { pertParse, pertCalc, workDays, pertDate };
   window.QIT._.graph = { graphParse, grDeg, grComp, grSCC, grCycle, grTopo, grBip, grEuler, grHamilton, grMat, grMatPow, grWalks, grDijkstra, grBellman, grPath, grBFS, grDFS, grWalkKind, grMake, grVs };
@@ -5107,23 +5109,23 @@
     if (lp.length !== nl || rp.length !== nr || !lp[0] || !rp[0]) return null;
     return [piece].concat(lp, rp);
   }
-  const mcState = (q) => { q = String(q).trim(); if (!/^[\p{L}\p{N}_'’]+$/u.test(q) || Array.from(q).length > 20) throw SetErr('Not a state: {0}', '状態として読めません：{0}', clipT(q, 16)); return q; };
-  const mcSym = (a) => { a = String(a).trim(); if (Array.from(a).length !== 1 || /[\s,;]/.test(a)) throw SetErr('A symbol is one character: {0}', '記号は 1 文字です：{0}', clipT(a, 12)); return a; };
+  const mcState = (q) => { q = String(q).trim(); if (!/^[\p{L}\p{N}_'’]+$/u.test(q) || Array.from(q).length > 20) throw SetErr('t.not-a-state.d05570', 'Not a state: {0}', '状態として読めません：{0}', clipT(q, 16)); return q; };
+  const mcSym = (a) => { a = String(a).trim(); if (Array.from(a).length !== 1 || /[\s,;]/.test(a)) throw SetErr('t.a-symbol-is-one-character.6924b7', 'A symbol is one character: {0}', '記号は 1 文字です：{0}', clipT(a, 12)); return a; };
   function pdaParse(text) {
     const lines = String(text).split('\n').map((l) => l.replace(/(^|\s)#.*$/, '').trim()).filter(Boolean);
     const h = mcHead(lines), K = [], R = [];
-    const st = (q) => { q = mcState(q); if (K.indexOf(q) < 0) { if (K.length >= MC_MAXQ) throw SetErr('Up to {0} states', '状態は {0} 個までです', MC_MAXQ); K.push(q); } return q; };
+    const st = (q) => { q = mcState(q); if (K.indexOf(q) < 0) { if (K.length >= MC_MAXQ) throw SetErr('t.up-to-states.bb5ce6', 'Up to {0} states', '状態は {0} 個までです', MC_MAXQ); K.push(q); } return q; };
     for (const l of h.rules) {
       for (const piece of l.split(/\s*;\s*/).filter(Boolean)) {
         const m = mcRule(piece, 3, 2);
-        if (!m) throw SetErr('Write a rule as q0, a, Z → q1, AZ', '規則は q0, a, Z → q1, AZ の形で書いてください');
-        if (R.length >= MC_MAXT) throw SetErr('Up to {0} rules', '規則は {0} 個までです', MC_MAXT);
+        if (!m) throw SetErr('t.write-a-rule-as-q0-a-z-q1-az.b4d893', 'Write a rule as q0, a, Z → q1, AZ', '規則は q0, a, Z → q1, AZ の形で書いてください');
+        if (R.length >= MC_MAXT) throw SetErr('t.up-to-rules.87f7bc', 'Up to {0} rules', '規則は {0} 個までです', MC_MAXT);
         const a = MC_EPS(m[2]) ? '' : mcSym(m[2]), push = MC_EPS(m[5]) ? '' : Array.from(m[5].replace(/\s+/g, ''));
         for (const c of push) mcSym(c);
         R.push({ p: st(m[1]), a, x: mcSym(m[3]), q: st(m[4]), push: Array.isArray(push) ? push.join('') : '' });
       }
     }
-    if (!R.length) throw SetErr('Write the rules of the automaton', 'オートマトンの規則を書いてください');
+    if (!R.length) throw SetErr('t.write-the-rules-of-the.8fcb31', 'Write the rules of the automaton', 'オートマトンの規則を書いてください');
     const q0 = h.start ? st(h.start[0]) : R[0].p, F = new Set((h.accept || []).map(st)), Z = h.stack ? mcSym(h.stack[0]) : 'Z';
     const S = Array.from(new Set(R.map((r) => r.a).filter(Boolean))).sort();
     // deterministic: one rule for each (q, a, X), and no input rule beside an ε rule for (q, X)
@@ -5136,8 +5138,8 @@
   // breadth first over (state, position, stack): an accepting run (the configurations and the rules), or the longest one tried
   function pdaRun(P, w, byEmpty) {
     const W = Array.from(w), n = W.length;
-    if (n > PDA_IN) throw SetErr('Up to {0} input symbols', '入力は {0} 文字までです', PDA_IN);
-    for (const c of W) if (P.S.indexOf(c) < 0 && !P.R.some((r) => r.a === c)) return { ok: false, why: TF('{0} is not an input symbol', '{0} は入力記号ではありません', c), path: [{ q: P.q0, i: 0, st: P.Z, r: -1 }] };
+    if (n > PDA_IN) throw SetErr('t.up-to-input-symbols.d095c9', 'Up to {0} input symbols', '入力は {0} 文字までです', PDA_IN);
+    for (const c of W) if (P.S.indexOf(c) < 0 && !P.R.some((r) => r.a === c)) return { ok: false, why: TF('t.is-not-an-input-symbol.d80adb', '{0} is not an input symbol', '{0} は入力記号ではありません', c), path: [{ q: P.q0, i: 0, st: P.Z, r: -1 }] };
     const start = { q: P.q0, i: 0, st: P.Z, r: -1, par: null }, seen = new Set([P.q0 + '|0|' + P.Z]), qu = [start];
     let best = start, n0 = 0, cut = false;
     const acc = (c) => c.i === n && (byEmpty ? c.st === '' : P.F.has(c.q));
@@ -5160,25 +5162,25 @@
     }
     const path = []; for (let c = best; c; c = c.par) path.push(c); path.reverse();
     const ok = acc(best);
-    return { ok, path, cut, tried: n0, why: ok ? '' : cut ? TF('Not found within the limit ({0} configurations)', '上限（{0} 個の状況）までに見つかりません', PDA_CFG) : best.i < n ? TF('Stuck at {0} after {1} symbols', '{1} 文字読んだところ（{0}）で進めません', best.q, best.i) : byEmpty ? T('All read, but the stack is not empty', '全部読んだが、スタックが空でない') : TF('All read, but no accepting state reached ({0})', '全部読んだが、受理状態に行けない（{0}）', best.q) };
+    return { ok, path, cut, tried: n0, why: ok ? '' : cut ? TF('t.not-found-within-the-limit.7a2bc9', 'Not found within the limit ({0} configurations)', '上限（{0} 個の状況）までに見つかりません', PDA_CFG) : best.i < n ? TF('t.stuck-at-after-symbols.7c5b15', 'Stuck at {0} after {1} symbols', '{1} 文字読んだところ（{0}）で進めません', best.q, best.i) : byEmpty ? T('t.all-read-but-the-stack-is.6817e1', 'All read, but the stack is not empty', '全部読んだが、スタックが空でない') : TF('t.all-read-but-no-accepting.25473b', 'All read, but no accepting state reached ({0})', '全部読んだが、受理状態に行けない（{0}）', best.q) };
   }
   function tmParse(text) {
     const lines = String(text).split('\n').map((l) => l.replace(/(^|\s)#.*$/, '').trim()).filter(Boolean);
     const h = mcHead(lines), K = [], R = new Map(), list = [];
     const blank = h.blank ? mcSym(h.blank[0]) : '_';
-    const st = (q) => { q = mcState(q); if (K.indexOf(q) < 0) { if (K.length >= MC_MAXQ) throw SetErr('Up to {0} states', '状態は {0} 個までです', MC_MAXQ); K.push(q); } return q; };
+    const st = (q) => { q = mcState(q); if (K.indexOf(q) < 0) { if (K.length >= MC_MAXQ) throw SetErr('t.up-to-states.bb5ce6', 'Up to {0} states', '状態は {0} 個までです', MC_MAXQ); K.push(q); } return q; };
     const sy = (a) => (a === '□' || a === '␣' ? blank : mcSym(a));
     for (const l of h.rules) for (const piece of l.split(/\s*;\s*/).filter(Boolean)) {
       const m = mcRule(piece, 2, 3);
-      if (!m || !/^(?:[LRSN←→]|left|right|stay)$/i.test(m[5])) throw SetErr('Write a rule as q0, 1 → q1, 0, R', '規則は q0, 1 → q1, 0, R の形で書いてください');
-      if (list.length >= MC_MAXT) throw SetErr('Up to {0} rules', '規則は {0} 個までです', MC_MAXT);
+      if (!m || !/^(?:[LRSN←→]|left|right|stay)$/i.test(m[5])) throw SetErr('t.write-a-rule-as-q0-1-q1-0-r.f1c136', 'Write a rule as q0, 1 → q1, 0, R', '規則は q0, 1 → q1, 0, R の形で書いてください');
+      if (list.length >= MC_MAXT) throw SetErr('t.up-to-rules.87f7bc', 'Up to {0} rules', '規則は {0} 個までです', MC_MAXT);
       const p = st(m[1]), a = sy(m[2]), k = p + '\u0001' + a;
-      if (R.has(k)) throw SetErr('Two rules for {0} reading {1} (a Turing machine here has one)', '{0} で {1} を読む規則が 2 つあります（ここでのチューリング機械は 1 つ）', p, a);
+      if (R.has(k)) throw SetErr('t.two-rules-for-reading-a.839399', 'Two rules for {0} reading {1} (a Turing machine here has one)', '{0} で {1} を読む規則が 2 つあります（ここでのチューリング機械は 1 つ）', p, a);
       const mv = { l: 'L', left: 'L', '←': 'L', r: 'R', right: 'R', '→': 'R', s: 'S', n: 'S', stay: 'S' }[m[5].toLowerCase()] || m[5].toUpperCase();
       const r = { p, a, q: st(m[3]), b: sy(m[4]), mv };
       R.set(k, r); list.push(r);
     }
-    if (!list.length) throw SetErr('Write the rules of the machine', '機械の規則を書いてください');
+    if (!list.length) throw SetErr('t.write-the-rules-of-the.d2112c', 'Write the rules of the machine', '機械の規則を書いてください');
     const q0 = h.start ? st(h.start[0]) : list[0].p;
     return { K, R, list, q0, blank, F: new Set((h.accept || []).map(st)), X: new Set((h.reject || []).map(st)) };
   }
@@ -5208,7 +5210,7 @@
   }
   // the cells of a tape around the head (a window), the head marked
   function tapeCells(t, lo, head, blank, from, to) {
-    const row = el('div', { class: 'it-tape it-tm-tape', role: 'img', 'aria-label': T('Tape', 'テープ') });
+    const row = el('div', { class: 'it-tape it-tm-tape', role: 'img', 'aria-label': T('t.tape.c51c55', 'Tape', 'テープ') });
     for (let i = from; i <= to; i++) { const c = i - lo >= 0 && i - lo < t.length ? t[i - lo] : blank; row.append(el('span', { class: 'it-cell' + (i === head ? ' head' : '') + (c === blank ? ' end' : ''), text: c === blank ? '□' : c })); }
     return row;
   }
@@ -5230,16 +5232,16 @@
     return { row: c.row, go, stop: c.stop };
   }
   tools.pda = function (arg) {
-    const p = toolPanel('pda', T('Pushdown automata (PDA)', 'プッシュダウン・オートマトン（PDA）'), (p) => {
+    const p = toolPanel('pda', T('t.pushdown-automata-pda.816568', 'Pushdown automata (PDA)', 'プッシュダウン・オートマトン（PDA）'), (p) => {
       const sv = kept('pda') || {};
-      const [rT, inT] = field(T('Rules (q0, a, Z → q1, AZ; ε: nothing read or pushed)', '規則（q0, a, Z → q1, AZ。ε は読まない・積まない）'), sv.text !== undefined ? sv.text : PDA_EX().anbn, { multi: true, rows: 6 });
-      const [rW, inW] = field(T('Input string', '入力の文字列'), sv.w !== undefined ? sv.w : 'aaabbb', { ph: 'aabb' });
+      const [rT, inT] = field(T('t.rules-q0-a-z-q1-az-nothing.65b21a', 'Rules (q0, a, Z → q1, AZ; ε: nothing read or pushed)', '規則（q0, a, Z → q1, AZ。ε は読まない・積まない）'), sv.text !== undefined ? sv.text : PDA_EX().anbn, { multi: true, rows: 6 });
+      const [rW, inW] = field(T('t.input-string.219441', 'Input string', '入力の文字列'), sv.w !== undefined ? sv.w : 'aaabbb', { ph: 'aabb' });
       let byEmpty = !!sv.empty;
-      const modeRow = el('div', { class: 'it-signs', role: 'group', 'aria-label': T('Accepted by', '受理の決め方') });
-      const modes = () => { modeRow.textContent = ''; for (const [v, label] of [[false, T('By an accepting state', '受理状態で')], [true, T('By the empty stack', 'スタックが空で')]]) modeRow.append(A.tapButton({ class: 'chip it-mode' + (byEmpty === v ? ' on' : ''), type: 'button', text: label, 'aria-pressed': String(byEmpty === v) }, () => { byEmpty = v; modes(); run(); })); };
+      const modeRow = el('div', { class: 'it-signs', role: 'group', 'aria-label': T('t.accepted-by.3b493e', 'Accepted by', '受理の決め方') });
+      const modes = () => { modeRow.textContent = ''; for (const [v, label] of [[false, T('t.by-an-accepting-state.d42a49', 'By an accepting state', '受理状態で')], [true, T('t.by-the-empty-stack.0ba644', 'By the empty stack', 'スタックが空で')]]) modeRow.append(A.tapButton({ class: 'chip it-mode' + (byEmpty === v ? ' on' : ''), type: 'button', text: label, 'aria-pressed': String(byEmpty === v) }, () => { byEmpty = v; modes(); run(); })); };
       modes();
       const msg = msgEl(), out = el('div', { class: 'it-out', 'aria-live': 'polite' });
-      const hint = el('div', { class: 'form-hint', text: TF('Lines “start: q0”, “accept: q2” and “stack: Z” (the first symbol of the stack, Z if not written). Symbols are one character; what is pushed is written top first (AZ: A on top of Z). Up to {0} states, {1} rules, {2} input symbols; a nondeterministic automaton is searched breadth first up to {3} configurations.', '「start: q0」「accept: q2」「stack: Z」（スタックの最初の記号。書かなければ Z）の行も書けます。記号は 1 文字、積む列は上から書きます（AZ は Z の上に A）。状態 {0} 個・規則 {1} 個・入力 {2} 文字まで。非決定性のものは状況 {3} 個まで幅優先で探します。', MC_MAXQ, MC_MAXT, PDA_IN, PDA_CFG) });
+      const hint = el('div', { class: 'form-hint', text: TF('t.lines-start-q0-accept-q2-and.91feaa', 'Lines “start: q0”, “accept: q2” and “stack: Z” (the first symbol of the stack, Z if not written). Symbols are one character; what is pushed is written top first (AZ: A on top of Z). Up to {0} states, {1} rules, {2} input symbols; a nondeterministic automaton is searched breadth first up to {3} configurations.', '「start: q0」「accept: q2」「stack: Z」（スタックの最初の記号。書かなければ Z）の行も書けます。記号は 1 文字、積む列は上から書きます（AZ は Z の上に A）。状態 {0} 個・規則 {1} 個・入力 {2} 文字まで。非決定性のものは状況 {3} 個まで幅優先で探します。', MC_MAXQ, MC_MAXT, PDA_IN, PDA_CFG) });
       const run = A.debounce(() => {
         keep('pda', { text: inT.value, w: inW.value, empty: byEmpty });
         msg.textContent = ''; out.textContent = '';
@@ -5249,7 +5251,7 @@
       }, 250);
       inT.addEventListener('input', run); inW.addEventListener('input', run);
       p.body.append(el('div', { class: 'it-tool' }, exampleRow([
-        ['aⁿbⁿ', { t: PDA_EX().anbn, w: 'aaabbb' }], [T('Balanced ( )', '対応する ( )'), { t: PDA_EX().paren, w: '(()(()))' }], [T('Even palindromes (nondeterministic)', '偶数の回文（非決定性）'), { t: PDA_EX().pal, w: 'abbaabba' }]
+        ['aⁿbⁿ', { t: PDA_EX().anbn, w: 'aaabbb' }], [T('t.balanced.48320f', 'Balanced ( )', '対応する ( )'), { t: PDA_EX().paren, w: '(()(()))' }], [T('t.even-palindromes.b3f531', 'Even palindromes (nondeterministic)', '偶数の回文（非決定性）'), { t: PDA_EX().pal, w: 'abbaabba' }]
       ], (v) => { inT.value = v.t; inW.value = v.w; p.autoPos = new Map(); run(); }), rT, rW, modeRow, msg, out, hint));
       p.run = run;
       p.setState = (st) => { if (st.text !== undefined) inT.value = st.text; if (st.w !== undefined) inW.value = st.w; if (st.empty !== undefined) { byEmpty = !!st.empty; modes(); } p.autoPos = new Map(); run(); };
@@ -5259,9 +5261,9 @@
   };
   function pdaView(p, P, R, out, o) {
     const W = Array.from(o.w), rl = (r) => (r.a || 'ε') + ',' + r.x + '/' + (r.push || 'ε');
-    const ans = R.ok ? TF('Accepted ({0} steps)', '受理（{0} 手）', R.path.length - 1) : T('Not accepted', '受理しない') + ': ' + R.why;
+    const ans = R.ok ? TF('t.accepted-steps.91a11c', 'Accepted ({0} steps)', '受理（{0} 手）', R.path.length - 1) : T('t.not-accepted.7ccceb', 'Not accepted', '受理しない') + ': ' + R.why;
     out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: (o.w || 'ε') + ': ' + ans })),
-      el('div', { class: 'it-note it-kind', text: P.det ? T('Deterministic (DPDA): at most one move at each step', '決定性（DPDA）：各時点で動き方は 1 つ以下') : T('Nondeterministic: several moves are tried (breadth first); the run shown is one that accepts', '非決定性：複数の動き方を試します（幅優先）。表示するのは受理する道筋の 1 つです') }),
+      el('div', { class: 'it-note it-kind', text: P.det ? T('t.deterministic-dpda-at-most.517f8f', 'Deterministic (DPDA): at most one move at each step', '決定性（DPDA）：各時点で動き方は 1 つ以下') : T('t.nondeterministic-several.175167', 'Nondeterministic: several moves are tried (breadth first); the run shown is one that accepts', '非決定性：複数の動き方を試します（幅優先）。表示するのは受理する道筋の 1 つです') }),
       answerBar({ tool: 'pda', input: () => o.w || 'ε', text: () => (o.w || 'ε') + ': ' + ans, state: o.state, title: 'PDA',
         table: () => ({ head: ['step', 'state', 'rest of input', 'stack (top first)', 'rule'], rows: R.path.map((c, i) => [String(i), c.q, W.slice(c.i).join('') || 'ε', c.st || 'ε', c.r >= 0 ? P.R[c.r].p + ', ' + (P.R[c.r].a || 'ε') + ', ' + P.R[c.r].x + ' → ' + P.R[c.r].q + ', ' + (P.R[c.r].push || 'ε') : '']), title: 'PDA', name: 'pda' }) })));
     // the diagram: the rules as arrows "a,Z/AZ"
@@ -5274,19 +5276,19 @@
     const draw = () => { if (P.K.length > DIA_MAXQ) return; pic = autoDiagram(A0, pos, on, draw, pic, { lit, join: ' ; ' }); if (!pic.parentNode) dia.append(pic); };
     draw();
     const view = el('div', { class: 'it-pdaview' }), stepInfo = el('div', { class: 'it-note it-v-info', 'aria-live': 'polite' });
-    const tw = table([T('Step', '手'), T('State', '状態'), T('Rest of the input', '残りの入力'), T('Stack (top first)', 'スタック（上から）'), T('Rule', '規則')], R.path.slice(0, 500).map((c, i) => [String(i), c.q, W.slice(c.i).join('') || 'ε', c.st || 'ε', c.r >= 0 ? rl(P.R[c.r]) + ' → ' + P.R[c.r].q : '']), { cls: 'it-trace' });
+    const tw = table([T('t.step.dc416e', 'Step', '手'), T('t.state.a72502', 'State', '状態'), T('t.rest-of-the-input.6730b1', 'Rest of the input', '残りの入力'), T('t.stack-top-first.9ca50d', 'Stack (top first)', 'スタック（上から）'), T('t.rule.78e179', 'Rule', '規則')], R.path.slice(0, 500).map((c, i) => [String(i), c.q, W.slice(c.i).join('') || 'ε', c.st || 'ε', c.r >= 0 ? rl(P.R[c.r]) + ' → ' + P.R[c.r].q : '']), { cls: 'it-trace' });
     const show = (k) => {
       const c = R.path[k];
       on = new Set([c.q]); lit = new Set(c.r >= 0 ? [EDGE_KEY(P.R[c.r].p, P.R[c.r].q)] : []); draw();
       view.textContent = '';
-      const tape = el('div', { class: 'it-tape' }, el('span', { class: 'it-tape-l', text: T('Input', '入力') }), ...W.map((ch, i) => el('span', { class: 'it-cell' + (i < c.i ? ' read' : '') + (i === c.i ? ' head' : ''), text: ch })), el('span', { class: 'it-cell end' + (c.i === W.length ? ' head' : ''), text: '⊣' }));
-      const stack = el('div', { class: 'it-stack', role: 'img', 'aria-label': T('Stack', 'スタック') + ': ' + (c.st || 'ε') }, el('div', { class: 'it-stack-l', text: T('Stack', 'スタック') }), ...(c.st ? Array.from(c.st).slice(0, 40).map((x, i) => el('span', { class: 'it-cell' + (i === 0 ? ' head' : ''), text: x })) : [el('span', { class: 'it-cell end', text: T('empty', '空') })]), c.st.length > 40 ? el('span', { class: 'it-note', text: '… ' + c.st.length }) : null);
+      const tape = el('div', { class: 'it-tape' }, el('span', { class: 'it-tape-l', text: T('t.input.b568d4', 'Input', '入力') }), ...W.map((ch, i) => el('span', { class: 'it-cell' + (i < c.i ? ' read' : '') + (i === c.i ? ' head' : ''), text: ch })), el('span', { class: 'it-cell end' + (c.i === W.length ? ' head' : ''), text: '⊣' }));
+      const stack = el('div', { class: 'it-stack', role: 'img', 'aria-label': T('t.stack.83e5a0', 'Stack', 'スタック') + ': ' + (c.st || 'ε') }, el('div', { class: 'it-stack-l', text: T('t.stack.83e5a0', 'Stack', 'スタック') }), ...(c.st ? Array.from(c.st).slice(0, 40).map((x, i) => el('span', { class: 'it-cell' + (i === 0 ? ' head' : ''), text: x })) : [el('span', { class: 'it-cell end', text: T('t.empty.ad8710', 'empty', '空') })]), c.st.length > 40 ? el('span', { class: 'it-note', text: '… ' + c.st.length }) : null);
       view.append(tape, stack);
-      stepInfo.textContent = TF('Step {0} of {1}', '{1} 手中 {0} 手目', k, R.path.length - 1) + ': ' + c.q + (c.r >= 0 ? ' — ' + T('rule', '規則') + ' ' + P.R[c.r].p + ', ' + (P.R[c.r].a || 'ε') + ', ' + P.R[c.r].x + ' → ' + P.R[c.r].q + ', ' + (P.R[c.r].push || 'ε') : '');
+      stepInfo.textContent = TF('t.step-of.93780b', 'Step {0} of {1}', '{1} 手中 {0} 手目', k, R.path.length - 1) + ': ' + c.q + (c.r >= 0 ? ' — ' + T('t.rule.0f4001', 'rule', '規則') + ' ' + P.R[c.r].p + ', ' + (P.R[c.r].a || 'ε') + ', ' + P.R[c.r].x + ' → ' + P.R[c.r].q + ', ' + (P.R[c.r].push || 'ε') : '');
       tw.querySelectorAll('tbody tr').forEach((tr, j) => tr.classList.toggle('on', j === k));
     };
     const ctl = mcSteps(out, R.path.length, show);
-    out.append(block(T('Step by step', '1 手ずつ'), ctl.row, stepInfo, view, dia, el('div', { class: 'it-note', text: T('On each arrow: input, top of the stack / what is pushed (ε: nothing). ◎: an accepting state.', '矢印には「入力, スタックの上 / 積むもの」（ε はなし）。◎ は受理状態。') })), fold(T('The configurations', '状況の列'), false, tw));
+    out.append(block(T('t.step-by-step.c16dfd', 'Step by step', '1 手ずつ'), ctl.row, stepInfo, view, dia, el('div', { class: 'it-note', text: T('t.on-each-arrow-input-top-of.512ef2', 'On each arrow: input, top of the stack / what is pushed (ε: nothing). ◎: an accepting state.', '矢印には「入力, スタックの上 / 積むもの」（ε はなし）。◎ は受理状態。') })), fold(T('t.the-configurations.8871be', 'The configurations', '状況の列'), false, tw));
     rowPick(tw, (k) => { ctl.stop(); ctl.go(k); });
     show(0);
     // the strings accepted, up to length 8
@@ -5297,34 +5299,34 @@
         const idx = Array(L).fill(0);
         for (;;) { const w = idx.map((i) => P.S[i]).join(''); total++; try { if (pdaRun(P, w, o.byEmpty).ok) acc.push(w || 'ε'); } catch (e) { } let j = L - 1; while (j >= 0 && ++idx[j] === P.S.length) { idx[j] = 0; j--; } if (j < 0 || acc.length >= 60 || total >= 3000) break; }
       }
-      out.append(fold(T('Strings accepted, up to length 8', '受理する文字列（長さ 8 まで）'), false, el('div', { class: 'it-words', text: acc.join(', ') || T('none', 'なし') })));
+      out.append(fold(T('t.strings-accepted-up-to.f6a514', 'Strings accepted, up to length 8', '受理する文字列（長さ 8 まで）'), false, el('div', { class: 'it-words', text: acc.join(', ') || T('t.none.71f8e7', 'none', 'なし') })));
     }
   }
   tools.turing = function (arg) {
-    const p = toolPanel('turing', T('Turing machines', 'チューリング機械'), (p) => {
+    const p = toolPanel('turing', T('t.turing-machines.dfd94c', 'Turing machines', 'チューリング機械'), (p) => {
       const sv = kept('turing') || {};
-      const [rT, inT] = field(T('Rules (q0, 1 → q1, 0, R; _ the blank)', '規則（q0, 1 → q1, 0, R。_ は空白）'), sv.text !== undefined ? sv.text : TM_EX().inc, { multi: true, rows: 6 });
-      const [rW, inW] = field(T('Tape at the start', '最初のテープ'), sv.w !== undefined ? sv.w : '1011', { ph: '1011' });
-      const [rL, inL] = field(T('Steps at most', '最大の手数'), sv.lim || '10000', { mode: 'numeric', ph: '10000' });
+      const [rT, inT] = field(T('t.rules-q0-1-q1-0-r-the-blank.b16721', 'Rules (q0, 1 → q1, 0, R; _ the blank)', '規則（q0, 1 → q1, 0, R。_ は空白）'), sv.text !== undefined ? sv.text : TM_EX().inc, { multi: true, rows: 6 });
+      const [rW, inW] = field(T('t.tape-at-the-start.e1f6db', 'Tape at the start', '最初のテープ'), sv.w !== undefined ? sv.w : '1011', { ph: '1011' });
+      const [rL, inL] = field(T('t.steps-at-most.c476f1', 'Steps at most', '最大の手数'), sv.lim || '10000', { mode: 'numeric', ph: '10000' });
       const msg = msgEl(), out = el('div', { class: 'it-out', 'aria-live': 'polite' });
-      const hint = el('div', { class: 'form-hint', text: TF('Lines “start: q0”, “accept: q”, “reject: q” and “blank: _”. A move: L, R or S (stay). The machine stops in an accepting or rejecting state, or when no rule fits. The head starts on the first symbol. Up to {0} steps ({1} kept for stepping back), a tape of {2} cells.', '「start: q0」「accept: q」「reject: q」「blank: _」の行も書けます。動きは L・R・S（とどまる）。受理・拒否の状態に入るか、合う規則がないと止まります。ヘッドは最初の記号から。{0} 手まで（戻れるのは {1} 手まで）、テープは {2} マスまで。', TM_RUN, TM_REC, TM_TAPE) });
+      const hint = el('div', { class: 'form-hint', text: TF('t.lines-start-q0-accept-q.2644d9', 'Lines “start: q0”, “accept: q”, “reject: q” and “blank: _”. A move: L, R or S (stay). The machine stops in an accepting or rejecting state, or when no rule fits. The head starts on the first symbol. Up to {0} steps ({1} kept for stepping back), a tape of {2} cells.', '「start: q0」「accept: q」「reject: q」「blank: _」の行も書けます。動きは L・R・S（とどまる）。受理・拒否の状態に入るか、合う規則がないと止まります。ヘッドは最初の記号から。{0} 手まで（戻れるのは {1} 手まで）、テープは {2} マスまで。', TM_RUN, TM_REC, TM_TAPE) });
       const run = A.debounce(() => {
         keep('turing', { text: inT.value, w: inW.value, lim: inL.value });
         msg.textContent = ''; out.textContent = '';
         let M, R;
         try {
           const lim = Number(inL.value || 10000);
-          if (!Number.isInteger(lim) || lim < 1 || lim > TM_RUN) throw SetErr('Steps from 1 to {0}', '手数は 1〜{0} です', TM_RUN);
+          if (!Number.isInteger(lim) || lim < 1 || lim > TM_RUN) throw SetErr('t.steps-from-1-to.0ec495', 'Steps from 1 to {0}', '手数は 1〜{0} です', TM_RUN);
           M = tmParse(inT.value);
           const w = inW.value.replace(/\s+/g, '');
-          if (Array.from(w).length > 500) throw SetErr('Up to {0} symbols at the start', '最初のテープは {0} 文字までです', 500);
+          if (Array.from(w).length > 500) throw SetErr('t.up-to-symbols-at-the-start.64a584', 'Up to {0} symbols at the start', '最初のテープは {0} 文字までです', 500);
           R = tmRun(M, w, lim);
         } catch (e) { msg.textContent = errText(e); return; }
         tmView(p, M, R, out, { w: inW.value.replace(/\s+/g, ''), state: () => ({ text: inT.value, w: inW.value, lim: inL.value }) });
       }, 250);
       for (const x of [inT, inW, inL]) x.addEventListener('input', run);
       p.body.append(el('div', { class: 'it-tool' }, exampleRow([
-        [T('Binary +1', '2 進数に 1 を足す'), { t: TM_EX().inc, w: '1011' }], [T('Unary addition', '1 進法の足し算'), { t: TM_EX().add, w: '111+11' }], [T('Palindromes of a, b', 'a・b の回文'), { t: TM_EX().pal, w: 'abba' }]
+        [T('t.binary-1.53abc7', 'Binary +1', '2 進数に 1 を足す'), { t: TM_EX().inc, w: '1011' }], [T('t.unary-addition.967e22', 'Unary addition', '1 進法の足し算'), { t: TM_EX().add, w: '111+11' }], [T('t.palindromes-of-a-b.cfc450', 'Palindromes of a, b', 'a・b の回文'), { t: TM_EX().pal, w: 'abba' }]
       ], (v) => { inT.value = v.t; inW.value = v.w; p.autoPos = new Map(); run(); }), rT, rW, rL, msg, out, hint));
       p.run = run;
       p.setState = (st) => { if (st.text !== undefined) inT.value = st.text; if (st.w !== undefined) inW.value = st.w; if (st.lim !== undefined) inL.value = st.lim; p.autoPos = new Map(); run(); };
@@ -5333,14 +5335,14 @@
     return p;
   };
   function tmView(p, M, R, out, o) {
-    const endT = { accept: T('Accepted', '受理'), reject: T('Rejected', '拒否'), halt: TF('Stopped in {0} (no rule fits)', '{0} で停止（合う規則がない）', R.q), limit: TF('Did not stop within {0} steps (it may never stop)', '{0} 手以内に止まりません（止まらない機械かもしれません）', R.steps), tape: TF('The tape grew past {0} cells', 'テープが {0} マスを超えました', TM_TAPE) }[R.end];
+    const endT = { accept: T('t.accepted.61a057', 'Accepted', '受理'), reject: T('t.rejected.27eeb7', 'Rejected', '拒否'), halt: TF('t.stopped-in-no-rule-fits.68950d', 'Stopped in {0} (no rule fits)', '{0} で停止（合う規則がない）', R.q), limit: TF('t.did-not-stop-within-steps-it.431a87', 'Did not stop within {0} steps (it may never stop)', '{0} 手以内に止まりません（止まらない機械かもしれません）', R.steps), tape: TF('t.the-tape-grew-past-cells.e6d8a3', 'The tape grew past {0} cells', 'テープが {0} マスを超えました', TM_TAPE) }[R.end];
     const outT = R.out || '□';
-    const ans = endT + ' · ' + TF('{0} steps', '{0} 手', R.steps) + ' · ' + T('tape', 'テープ') + ': ' + outT;
+    const ans = endT + ' · ' + TF('t.steps.b491ad', '{0} steps', '{0} 手', R.steps) + ' · ' + T('t.tape.e9b6c7', 'tape', 'テープ') + ': ' + outT;
     const rec = R.rec;
     out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: ans })),
-      rec.length - 1 < R.steps ? el('div', { class: 'it-note', text: TF('The first {0} steps can be stepped through; the answer is after all {1}.', '最初の {0} 手まで 1 手ずつ見られます。答えは {1} 手すべてのあとです。', rec.length - 1, R.steps) }) : null,
-      answerBar({ tool: 'turing', input: () => o.w || '□', text: () => (o.w || '□') + ': ' + ans, answer: () => ans, state: o.state, title: T('Turing machine', 'チューリング機械'),
-        table: () => ({ head: ['step', 'state', 'head', 'tape'], rows: rec.map((c, i) => [String(i), c.q, String(c.head), c.t]), title: T('Turing machine', 'チューリング機械'), name: 'turing' }) })));
+      rec.length - 1 < R.steps ? el('div', { class: 'it-note', text: TF('t.the-first-steps-can-be.ea802d', 'The first {0} steps can be stepped through; the answer is after all {1}.', '最初の {0} 手まで 1 手ずつ見られます。答えは {1} 手すべてのあとです。', rec.length - 1, R.steps) }) : null,
+      answerBar({ tool: 'turing', input: () => o.w || '□', text: () => (o.w || '□') + ': ' + ans, answer: () => ans, state: o.state, title: T('t.turing-machine.8aed95', 'Turing machine', 'チューリング機械'),
+        table: () => ({ head: ['step', 'state', 'head', 'tape'], rows: rec.map((c, i) => [String(i), c.q, String(c.head), c.t]), title: T('t.turing-machine.8aed95', 'Turing machine', 'チューリング機械'), name: 'turing' }) })));
     const d = new Map(M.K.map((q) => [q, new Map()]));
     const rl = (r) => (r.a === M.blank ? '□' : r.a) + '/' + (r.b === M.blank ? '□' : r.b) + ',' + r.mv;
     for (const r of M.list) { const m = d.get(r.p), l = m.get(rl(r)) || []; if (l.indexOf(r.q) < 0) l.push(r.q); m.set(rl(r), l); }
@@ -5358,13 +5360,13 @@
       // a window of the tape around the head (wider when the tape is short)
       const from = Math.min(c.head - 5, c.lo), to = Math.max(c.head + 5, c.lo + c.t.length - 1);
       const a = Math.max(from, c.head - 9), b = Math.min(to, a + 18);
-      view.append(el('div', { class: 'it-tm-state', text: T('State', '状態') + ': ' + c.q + (M.F.has(c.q) ? ' ◎' : M.X.has(c.q) ? ' ✗' : '') }), tapeCells(c.t, c.lo, c.head, M.blank, a, b));
-      stepInfo.textContent = TF('Step {0} of {1}', '{1} 手中 {0} 手目', k, rec.length - 1) + (c.rule ? ': ' + c.rule.p + ', ' + (c.rule.a === M.blank ? '□' : c.rule.a) + ' → ' + c.rule.q + ', ' + (c.rule.b === M.blank ? '□' : c.rule.b) + ', ' + c.rule.mv : '');
+      view.append(el('div', { class: 'it-tm-state', text: T('t.state.a72502', 'State', '状態') + ': ' + c.q + (M.F.has(c.q) ? ' ◎' : M.X.has(c.q) ? ' ✗' : '') }), tapeCells(c.t, c.lo, c.head, M.blank, a, b));
+      stepInfo.textContent = TF('t.step-of.93780b', 'Step {0} of {1}', '{1} 手中 {0} 手目', k, rec.length - 1) + (c.rule ? ': ' + c.rule.p + ', ' + (c.rule.a === M.blank ? '□' : c.rule.a) + ' → ' + c.rule.q + ', ' + (c.rule.b === M.blank ? '□' : c.rule.b) + ', ' + c.rule.mv : '');
     };
     const ctl = mcSteps(out, rec.length, show);
-    out.append(block(T('Step by step', '1 手ずつ'), ctl.row, stepInfo, view, dia, el('div', { class: 'it-note', text: T('On each arrow: read / written, move (□: the blank). ◎: an accepting state.', '矢印には「読む / 書く, 動き」（□ は空白）。◎ は受理状態。') })));
-    const tw = table([T('Step', '手'), T('State', '状態'), T('Head', 'ヘッド'), T('Tape', 'テープ')], rec.slice(0, 300).map((c, i) => [String(i), c.q, String(c.head), c.t.replace(new RegExp(M.blank.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '□')]), { cls: 'it-trace' });
-    out.append(fold(T('The steps', '手の列'), false, tw));
+    out.append(block(T('t.step-by-step.c16dfd', 'Step by step', '1 手ずつ'), ctl.row, stepInfo, view, dia, el('div', { class: 'it-note', text: T('t.on-each-arrow-read-written.df34af', 'On each arrow: read / written, move (□: the blank). ◎: an accepting state.', '矢印には「読む / 書く, 動き」（□ は空白）。◎ は受理状態。') })));
+    const tw = table([T('t.step.dc416e', 'Step', '手'), T('t.state.a72502', 'State', '状態'), T('t.head.e5ffd1', 'Head', 'ヘッド'), T('t.tape.c51c55', 'Tape', 'テープ')], rec.slice(0, 300).map((c, i) => [String(i), c.q, String(c.head), c.t.replace(new RegExp(M.blank.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '□')]), { cls: 'it-trace' });
+    out.append(fold(T('t.the-steps.7452cf', 'The steps', '手の列'), false, tw));
     rowPick(tw, (k) => { ctl.stop(); ctl.go(k); });
     show(0);
   }
@@ -5375,12 +5377,12 @@
   // length (the total of several pieces for longer things), and a protractor the angle between two arms. The result goes to the history,
   // the notes, the input field, or a size of Shapes and tanks. Free (the reviewer's rules of 12-06).
   const RULER_REF = () => [
-    ['yen1', T('1-yen coin', '1 円玉'), 20.0], ['yen5', T('5-yen coin', '5 円玉'), 22.0], ['yen10', T('10-yen coin', '10 円玉'), 23.5], ['yen50', T('50-yen coin', '50 円玉'), 21.0],
-    ['yen100', T('100-yen coin', '100 円玉'), 22.6], ['yen500', T('500-yen coin', '500 円玉'), 26.5], ['usd1c', T('US cent', '米国 1 セント'), 19.05], ['usd25c', T('US quarter', '米国 25 セント'), 24.26],
-    ['eur1', T('1 euro coin', '1 ユーロ硬貨'), 23.25], ['eur2', T('2 euro coin', '2 ユーロ硬貨'), 25.75]];
+    ['yen1', T('t.1-yen-coin.9ae623', '1-yen coin', '1 円玉'), 20.0], ['yen5', T('t.5-yen-coin.edd58b', '5-yen coin', '5 円玉'), 22.0], ['yen10', T('t.10-yen-coin.ba516b', '10-yen coin', '10 円玉'), 23.5], ['yen50', T('t.50-yen-coin.548535', '50-yen coin', '50 円玉'), 21.0],
+    ['yen100', T('t.100-yen-coin.6e3cd8', '100-yen coin', '100 円玉'), 22.6], ['yen500', T('t.500-yen-coin.8b8a4c', '500-yen coin', '500 円玉'), 26.5], ['usd1c', T('t.us-cent.1dac2d', 'US cent', '米国 1 セント'), 19.05], ['usd25c', T('t.us-quarter.4a3201', 'US quarter', '米国 25 セント'), 24.26],
+    ['eur1', T('t.1-euro-coin.ce72a2', '1 euro coin', '1 ユーロ硬貨'), 23.25], ['eur2', T('t.2-euro-coin.2416f3', '2 euro coin', '2 ユーロ硬貨'), 25.75]];
   const RULER_DEF = 160 / 25.4; // (CSS pixels a millimetre when nothing is set: 160 dpi, as Android counts a dp)
   tools.ruler = function (arg) {
-    const p = toolPanel('ruler', T('Ruler and protractor on the screen', '画面の定規・分度器'), (p) => {
+    const p = toolPanel('ruler', T('t.ruler-and-protractor-on-the.209062', 'Ruler and protractor on the screen', '画面の定規・分度器'), (p) => {
       const sv = kept('ruler') || {};
       let ppm = sv.ppm > 1 && sv.ppm < 100 ? sv.ppm : null, mode = sv.mode || (ppm ? 'ruler' : 'cal'), unit = sv.unit || 'mm', total = 0, pieces = [];
       // ((2.0.1, the review of 12-08 15:26) a value measured since the tool was opened: a moment that worked for the review of the app
@@ -5392,14 +5394,14 @@
       p.onClose = () => { if (measured) moment(); };
       const cal = () => ppm || RULER_DEF;
       const save = () => keep('ruler', { ppm, ref: sv.ref, refName: sv.refName, mode, unit, at: sv.at });
-      const modeRow = el('div', { class: 'seg mini', role: 'group', 'aria-label': T('Mode', 'モード') });
+      const modeRow = el('div', { class: 'seg mini', role: 'group', 'aria-label': T('t.mode.a7b93d', 'Mode', 'モード') });
       const box = el('div', { class: 'it-ruler' });
       const status = el('div', { class: 'it-note it-ruler-st' });
-      const showStatus = () => { status.textContent = ppm ? TF('Set: 1 mm = {0} px ({1})', '合わせ済み：1 mm = {0} px（{1}）', num((Math.round(ppm * 100) / 100).toString()), sv.refName || T('measured', '実測')) : T('Not set yet: the lengths are rough (set it with a coin first)', 'まだ合わせていないので、長さはおおよそです（先に硬貨で合わせてください）'); };
+      const showStatus = () => { status.textContent = ppm ? TF('t.set-1-mm-px.fc630a', 'Set: 1 mm = {0} px ({1})', '合わせ済み：1 mm = {0} px（{1}）', num((Math.round(ppm * 100) / 100).toString()), sv.refName || T('t.measured.38130e', 'measured', '実測')) : T('t.not-set-yet-the-lengths-are.5ada5f', 'Not set yet: the lengths are rough (set it with a coin first)', 'まだ合わせていないので、長さはおおよそです（先に硬貨で合わせてください）'); };
       const fmtL = (mm) => (unit === 'cm' ? num((Math.round(mm) / 10).toFixed(1)) + ' cm' : unit === 'in' ? num((mm / 25.4).toFixed(2)) + ' in' : num(mm.toFixed(1)) + ' mm');
       const valIn = (mm) => (unit === 'cm' ? Math.round(mm) / 10 : unit === 'in' ? Math.round(mm / 25.4 * 100) / 100 : Math.round(mm * 10) / 10);
-      const modes = () => { modeRow.textContent = ''; for (const [k, label] of [['ruler', T('Ruler', '定規')], ['prot', T('Protractor', '分度器')], ['cal', T('Set the size', '大きさを合わせる')]]) modeRow.append(A.tapButton({ text: label, class: mode === k ? 'on' : '', 'aria-pressed': String(mode === k) }, () => { mode = k; save(); modes(); draw(); })); };
-      const unitRow = el('div', { class: 'it-signs', role: 'group', 'aria-label': T('Unit', '単位') });
+      const modes = () => { modeRow.textContent = ''; for (const [k, label] of [['ruler', T('t.ruler.c2281c', 'Ruler', '定規')], ['prot', T('t.protractor.c2dfdb', 'Protractor', '分度器')], ['cal', T('t.set-the-size.af5763', 'Set the size', '大きさを合わせる')]]) modeRow.append(A.tapButton({ text: label, class: mode === k ? 'on' : '', 'aria-pressed': String(mode === k) }, () => { mode = k; save(); modes(); draw(); })); };
+      const unitRow = el('div', { class: 'it-signs', role: 'group', 'aria-label': T('t.unit.f6b935', 'Unit', '単位') });
       const units = () => { unitRow.textContent = ''; for (const u of ['mm', 'cm', 'in']) unitRow.append(A.tapButton({ class: 'chip it-mode' + (unit === u ? ' on' : ''), type: 'button', text: u, 'aria-pressed': String(unit === u) }, () => { unit = u; save(); units(); draw(); })); };
       // a point moved with a finger in the picture: [x, y] in CSS pixels of the picture
       // ((2.0.1) onDone: a point moved and let go (or an arrow key let go): a value measured (counted for the review when it is used or the
@@ -5421,9 +5423,9 @@
       const res = el('div', { class: 'it-out', 'aria-live': 'polite' });
       let state = { a: null, b: null, c: null, size: null };
       const useBar = (text, mm, deg) => {
-        const bar = answerBar({ tool: 'ruler', input: () => (deg !== undefined ? T('Protractor', '分度器') : T('Ruler', '定規')), text: () => text, state: () => ({}), title: T('Ruler', '定規') });
-        bar.append(A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('Into the input field', '入力欄へ') }, () => { A.closePanel(); A.setExpr(deg !== undefined ? num(String(Math.round(deg * 10) / 10)) + '°' : num(String(valIn(mm))) + ' ' + unit); A.focusExpr(); }));
-        if (mm !== undefined) bar.append(A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('Into Shapes and tanks', '図形・容器へ') }, () => A.toShapes(valIn(mm), unit)));
+        const bar = answerBar({ tool: 'ruler', input: () => (deg !== undefined ? T('t.protractor.c2dfdb', 'Protractor', '分度器') : T('t.ruler.c2281c', 'Ruler', '定規')), text: () => text, state: () => ({}), title: T('t.ruler.c2281c', 'Ruler', '定規') });
+        bar.append(A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('t.into-the-input-field.31b79a', 'Into the input field', '入力欄へ') }, () => { A.closePanel(); A.setExpr(deg !== undefined ? num(String(Math.round(deg * 10) / 10)) + '°' : num(String(valIn(mm))) + ' ' + unit); A.focusExpr(); }));
+        if (mm !== undefined) bar.append(A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('t.into-shapes-and-tanks.20267e', 'Into Shapes and tanks', '図形・容器へ') }, () => A.toShapes(valIn(mm), unit)));
         return bar;
       };
       function draw() {
@@ -5433,7 +5435,7 @@
           // a circle (a coin) or a rectangle (a card) made as large as the real thing with the slider, or a line measured with a ruler
           const refs = RULER_REF(), cur = refs.find((r) => r[0] === (state.ref || sv.ref || 'yen1')) || refs[0];
           state.ref = cur[0];
-          const sel = el('select', { 'aria-label': T('What is laid on the screen', '画面に置くもの') }, ...refs.map((r) => el('option', { value: r[0], text: r[1] + ' — ' + num(String(r[2])) + ' mm' })));
+          const sel = el('select', { 'aria-label': T('t.what-is-laid-on-the-screen.bf4922', 'What is laid on the screen', '画面に置くもの') }, ...refs.map((r) => el('option', { value: r[0], text: r[1] + ' — ' + num(String(r[2])) + ' mm' })));
           sel.value = cur[0];
           sel.addEventListener('change', () => { state.ref = sel.value; draw(); });
           const px0 = state.size || cur[2] * k, H = cur[0] === 'card' ? 53.98 / 85.6 * px0 + 40 : px0 + 40;
@@ -5444,28 +5446,28 @@
             else s.append(svg('circle', { cx: 20 + px / 2, cy: 20 + px / 2, r: px / 2, class: 'it-ruler-ref' }));
           };
           draw2(px0);
-          const slider = el('input', { type: 'range', min: String(Math.round(cur[2] * 3)), max: String(Math.round(cur[2] * 12)), step: '0.1', value: String(px0), 'aria-label': T('The size on the screen', '画面の上の大きさ') });
+          const slider = el('input', { type: 'range', min: String(Math.round(cur[2] * 3)), max: String(Math.round(cur[2] * 12)), step: '0.1', value: String(px0), 'aria-label': T('t.the-size-on-the-screen.1fd655', 'The size on the screen', '画面の上の大きさ') });
           const fine = (d) => () => { slider.value = String(Number(slider.value) + d); slider.dispatchEvent(new Event('input')); };
           slider.addEventListener('input', () => { state.size = Number(slider.value); draw2(state.size); });
-          const saveB = A.tapButton({ class: 'btn', type: 'button', text: T('Use this size', 'この大きさで合わせる') }, () => {
-            ppm = Number(slider.value) / cur[2]; sv.ref = cur[0]; sv.refName = cur[1]; sv.at = Date.now(); save(); state.size = null; showStatus(); mode = 'ruler'; save(); modes(); draw(); A.toast(T('Set', '合わせました'), 1500);
+          const saveB = A.tapButton({ class: 'btn', type: 'button', text: T('t.use-this-size.9cfc9b', 'Use this size', 'この大きさで合わせる') }, () => {
+            ppm = Number(slider.value) / cur[2]; sv.ref = cur[0]; sv.refName = cur[1]; sv.at = Date.now(); save(); state.size = null; showStatus(); mode = 'ruler'; save(); modes(); draw(); A.toast(T('t.set.448ab7', 'Set', '合わせました'), 1500);
           });
           // or a line measured with a real ruler
-          const [rReal, inReal] = field(T('Or: the length of the line below, measured with a real ruler (mm)', 'または：下の線を本物の定規で測った長さ（mm）'), '', { mode: 'decimal', ph: '50' });
+          const [rReal, inReal] = field(T('t.or-the-length-of-the-line.856dd0', 'Or: the length of the line below, measured with a real ruler (mm)', 'または：下の線を本物の定規で測った長さ（mm）'), '', { mode: 'decimal', ph: '50' });
           const line = svg('svg', { class: 'it-ruler-svg', width: W, height: 40, viewBox: '0 0 ' + W + ' 40' }, svg('line', { x1: 20, y1: 20, x2: W - 20, y2: 20, class: 'it-ruler-line' }), svg('line', { x1: 20, y1: 8, x2: 20, y2: 32, class: 'it-ruler-line' }), svg('line', { x1: W - 20, y1: 8, x2: W - 20, y2: 32, class: 'it-ruler-line' }));
-          const saveR = A.tapButton({ class: 'btn', type: 'button', text: T('Use this length', 'この長さで合わせる') }, () => {
+          const saveR = A.tapButton({ class: 'btn', type: 'button', text: T('t.use-this-length.21814d', 'Use this length', 'この長さで合わせる') }, () => {
             const mm = Number(A.toInternal(inReal.value.trim()));
-            if (!(mm > 5 && mm < 1000)) { A.toast(T('A length from 5 to 1000 mm', '5〜1000 mm の長さを入れてください'), 2500); return; }
-            ppm = (W - 40) / mm; sv.ref = 'line'; sv.refName = T('a ruler', '定規'); sv.at = Date.now(); save(); showStatus(); mode = 'ruler'; save(); modes(); draw(); A.toast(T('Set', '合わせました'), 1500);
+            if (!(mm > 5 && mm < 1000)) { A.toast(T('t.a-length-from-5-to-1000-mm.68b2f5', 'A length from 5 to 1000 mm', '5〜1000 mm の長さを入れてください'), 2500); return; }
+            ppm = (W - 40) / mm; sv.ref = 'line'; sv.refName = T('t.a-ruler.f0ed70', 'a ruler', '定規'); sv.at = Date.now(); save(); showStatus(); mode = 'ruler'; save(); modes(); draw(); A.toast(T('t.set.448ab7', 'Set', '合わせました'), 1500);
           });
-          box.append(el('div', { class: 'it-note', text: T('Lay the coin in the circle on the screen and move the slider until the circle is just as large as the coin.', '硬貨を画面の円の中に置き、円がちょうど硬貨と同じ大きさになるまでスライダーを動かします。') }),
-            sel, s, el('div', { class: 'it-signs' }, A.tapButton({ class: 'chip', type: 'button', text: '−', 'aria-label': T('Smaller', '小さく') }, fine(-0.5)), slider, A.tapButton({ class: 'chip', type: 'button', text: '+', 'aria-label': T('Larger', '大きく') }, fine(0.5))), saveB,
+          box.append(el('div', { class: 'it-note', text: T('t.lay-the-coin-in-the-circle.b71235', 'Lay the coin in the circle on the screen and move the slider until the circle is just as large as the coin.', '硬貨を画面の円の中に置き、円がちょうど硬貨と同じ大きさになるまでスライダーを動かします。') }),
+            sel, s, el('div', { class: 'it-signs' }, A.tapButton({ class: 'chip', type: 'button', text: '−', 'aria-label': T('t.smaller.302190', 'Smaller', '小さく') }, fine(-0.5)), slider, A.tapButton({ class: 'chip', type: 'button', text: '+', 'aria-label': T('t.larger.84ed58', 'Larger', '大きく') }, fine(0.5))), saveB,
             line, rReal, saveR);
           return;
         }
         if (mode === 'ruler') {
           const H = 230;
-          const s = svg('svg', { class: 'it-ruler-svg it-ruler-m', width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': T('Ruler', '定規') });
+          const s = svg('svg', { class: 'it-ruler-svg it-ruler-m', width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': T('t.ruler.c2281c', 'Ruler', '定規') });
           if (!state.a) { state.a = [24, 120]; state.b = [Math.min(W - 24, 24 + 50 * k), 120]; }
           const pts = [state.a, state.b];
           const paint = () => {
@@ -5480,24 +5482,24 @@
             const [a, b] = [pts[0], pts[1]], mm = Math.hypot(b[0] - a[0], b[1] - a[1]) / k;
             state.a = a; state.b = b;
             s.append(svg('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: 'it-ruler-line' }));
-            for (const [i, q] of pts.entries()) s.append(svg('g', { 'data-h': i, tabindex: '0', role: 'button', 'aria-label': (i ? 'B' : 'A') + ': ' + T('move with a finger or the arrow keys', '指か矢印キーで動かす'), class: 'it-ruler-h' }, svg('circle', { cx: q[0], cy: q[1], r: 22, class: 'it-ruler-hit' }), svg('line', { x1: q[0], y1: q[1] - 14, x2: q[0], y2: q[1] + 14, class: 'it-ruler-x' }), svg('line', { x1: q[0] - 14, y1: q[1], x2: q[0] + 14, y2: q[1], class: 'it-ruler-x' }), svg('text', { x: q[0] + 8, y: q[1] - 10, class: 'it-ruler-lab' }, i ? 'B' : 'A')));
-            out.textContent = fmtL(mm) + (pieces.length ? '  ·  ' + T('total', '合計') + ' ' + fmtL(total + mm) : '');
+            for (const [i, q] of pts.entries()) s.append(svg('g', { 'data-h': i, tabindex: '0', role: 'button', 'aria-label': (i ? 'B' : 'A') + ': ' + T('t.move-with-a-finger-or-the.a4466f', 'move with a finger or the arrow keys', '指か矢印キーで動かす'), class: 'it-ruler-h' }, svg('circle', { cx: q[0], cy: q[1], r: 22, class: 'it-ruler-hit' }), svg('line', { x1: q[0], y1: q[1] - 14, x2: q[0], y2: q[1] + 14, class: 'it-ruler-x' }), svg('line', { x1: q[0] - 14, y1: q[1], x2: q[0] + 14, y2: q[1], class: 'it-ruler-x' }), svg('text', { x: q[0] + 8, y: q[1] - 10, class: 'it-ruler-lab' }, i ? 'B' : 'A')));
+            out.textContent = fmtL(mm) + (pieces.length ? '  ·  ' + T('t.total.5a537e', 'total', '合計') + ' ' + fmtL(total + mm) : '');
             state.mm = mm;
           };
           const out = el('div', { class: 'it-ans-v it-ruler-v' });
           drag(s, pts, paint, () => { if (state.mm > 0) measured = true; });
           paint();
-          const addB = A.tapButton({ class: 'chip', type: 'button', text: T('Add to the total and go on', '合計に足して続ける') }, () => { pieces.push(state.mm); total += state.mm; paint(); if (state.mm > 0) moment(); });
-          const clrB = A.tapButton({ class: 'chip', type: 'button', text: T('Clear the total', '合計を消す') }, () => { pieces = []; total = 0; paint(); });
-          box.append(el('div', { class: 'it-note', text: T('Lay the thing along the line and move A and B to its ends (they also measure across). For a longer thing: add a piece to the total, move it on, measure the rest.', '線に沿って置き、A と B を両端に合わせます（斜めにも測れます）。長いものは、1 回分を合計に足してずらし、残りを測ります。') }), unitRow, s);
-          res.append(el('div', { class: 'it-ans' }, out), el('div', { class: 'it-signs' }, addB, clrB), useBar(fmtL(state.mm), state.mm), el('div', { class: 'it-note', text: T('A guide: about ±0.5 mm when set with care.', '目安です。丁寧に合わせて約 ±0.5 mm。') }));
+          const addB = A.tapButton({ class: 'chip', type: 'button', text: T('t.add-to-the-total-and-go-on.62cfa9', 'Add to the total and go on', '合計に足して続ける') }, () => { pieces.push(state.mm); total += state.mm; paint(); if (state.mm > 0) moment(); });
+          const clrB = A.tapButton({ class: 'chip', type: 'button', text: T('t.clear-the-total.6fe7e1', 'Clear the total', '合計を消す') }, () => { pieces = []; total = 0; paint(); });
+          box.append(el('div', { class: 'it-note', text: T('t.lay-the-thing-along-the-line.fbec6a', 'Lay the thing along the line and move A and B to its ends (they also measure across). For a longer thing: add a piece to the total, move it on, measure the rest.', '線に沿って置き、A と B を両端に合わせます（斜めにも測れます）。長いものは、1 回分を合計に足してずらし、残りを測ります。') }), unitRow, s);
+          res.append(el('div', { class: 'it-ans' }, out), el('div', { class: 'it-signs' }, addB, clrB), useBar(fmtL(state.mm), state.mm), el('div', { class: 'it-note', text: T('t.a-guide-about-0-5-mm-when.c2a02f', 'A guide: about ±0.5 mm when set with care.', '目安です。丁寧に合わせて約 ±0.5 mm。') }));
           // (the bar's text follows the points: made again after a move)
           s.addEventListener('pointerup', () => { const nb = useBar(fmtL(total ? total + state.mm : state.mm), total ? total + state.mm : state.mm); res.replaceChild(nb, res.children[2]); });
           return;
         }
         // the protractor: a centre and two arms, each moved with a finger; the angle between the arms (and the angle of each from the right)
         const H = 300;
-        const s = svg('svg', { class: 'it-ruler-svg it-ruler-m', width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': T('Protractor', '分度器') });
+        const s = svg('svg', { class: 'it-ruler-svg it-ruler-m', width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': T('t.protractor.c2dfdb', 'Protractor', '分度器') });
         if (!state.c) { state.c = [W / 2, H / 2]; state.p1 = [W / 2 + 120, H / 2]; state.p2 = [W / 2 + 60, H / 2 - 104]; }
         const pts = [state.c, state.p1, state.p2];
         const out = el('div', { class: 'it-ans-v it-ruler-v' });
@@ -5517,13 +5519,13 @@
           const [x1, y1] = P(st0), [x2, y2] = P(st0 + sweep);
           s.append(svg('path', { d: `M${c[0]},${c[1]} L${x1},${y1} A${r2},${r2} 0 0 0 ${x2},${y2} Z`, class: 'it-ruler-ang' }));
           for (const i of [1, 2]) s.append(svg('line', { x1: c[0], y1: c[1], x2: pts[i][0], y2: pts[i][1], class: 'it-ruler-line' }));
-          for (const [i, q] of pts.entries()) s.append(svg('g', { 'data-h': i, tabindex: '0', role: 'button', 'aria-label': [T('Centre', '中心'), T('Arm 1', '腕 1'), T('Arm 2', '腕 2')][i] + ': ' + T('move with a finger or the arrow keys', '指か矢印キーで動かす'), class: 'it-ruler-h' }, svg('circle', { cx: q[0], cy: q[1], r: 22, class: 'it-ruler-hit' }), svg('circle', { cx: q[0], cy: q[1], r: 6, class: 'it-ruler-dot' })));
+          for (const [i, q] of pts.entries()) s.append(svg('g', { 'data-h': i, tabindex: '0', role: 'button', 'aria-label': [T('t.centre.16e544', 'Centre', '中心'), T('t.arm-1.5fd446', 'Arm 1', '腕 1'), T('t.arm-2.7521f6', 'Arm 2', '腕 2')][i] + ': ' + T('t.move-with-a-finger-or-the.a4466f', 'move with a finger or the arrow keys', '指か矢印キーで動かす'), class: 'it-ruler-h' }, svg('circle', { cx: q[0], cy: q[1], r: 22, class: 'it-ruler-hit' }), svg('circle', { cx: q[0], cy: q[1], r: 6, class: 'it-ruler-dot' })));
           state.deg = between;
-          out.textContent = num((Math.round(between * 10) / 10).toFixed(1)) + '°  ·  ' + TF('the other side {0}°', '反対側 {0}°', num((Math.round((360 - between) * 10) / 10).toFixed(1))) + '  ·  ' + num((between * Math.PI / 180).toFixed(4)) + ' rad';
+          out.textContent = num((Math.round(between * 10) / 10).toFixed(1)) + '°  ·  ' + TF('t.the-other-side.d85fbb', 'the other side {0}°', '反対側 {0}°', num((Math.round((360 - between) * 10) / 10).toFixed(1))) + '  ·  ' + num((between * Math.PI / 180).toFixed(4)) + ' rad';
         };
         drag(s, pts, paint, () => { if (Number.isFinite(state.deg)) measured = true; });
         paint();
-        box.append(el('div', { class: 'it-note', text: T('Put the centre on the corner and the two arms along the sides.', '中心を角に、2 本の腕を辺に合わせます。') }), s);
+        box.append(el('div', { class: 'it-note', text: T('t.put-the-centre-on-the-corner.a5a5eb', 'Put the centre on the corner and the two arms along the sides.', '中心を角に、2 本の腕を辺に合わせます。') }), s);
         res.append(el('div', { class: 'it-ans' }, out), useBar(out.textContent, undefined, state.deg));
         s.addEventListener('pointerup', () => { res.replaceChild(useBar(out.textContent, undefined, state.deg), res.children[1]); });
       }
@@ -5568,27 +5570,27 @@
   const tidyEq = (t) => String(t).replace(/= ≈ /g, '≈ ').replace(/([±×÷+−]) ≈ /g, '$1 ');
   function stepsFold(steps, title) {
     const ol = el('ol', { class: 'it-steps3' }, ...steps.map((x) => (x instanceof Node ? el('li', {}, x) : el('li', { text: tidyEq(x) }))));
-    const d = fold(title || T('Steps', '途中式'), !!kept('stepsopen'), ol);
+    const d = fold(title || T('t.steps.cdde4f', 'Steps', '途中式'), !!kept('stepsopen'), ol);
     d.addEventListener('toggle', () => keep('stepsopen', d.open));
     return d;
   }
   // lines of a text (empty ones left out), at most max
   function lines(text, max) {
     const a = String(text || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-    if (a.length > max) throw SetErr('Up to {0} lines', '{0} 行までです', max);
+    if (a.length > max) throw SetErr('t.up-to-lines.d752a5', 'Up to {0} lines', '{0} 行までです', max);
     return a;
   }
   // a number typed in the language of the page ("1,5" in German) as an internal decimal text; what: its name for the message
   function numIn(t, what, o) {
     o = o || {};
     const s = A.toInternal(String(t == null ? '' : t).trim()).replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/_/g, '');
-    if (!s) { if (o.empty !== undefined) return o.empty; throw SetErr('{0}: a number is needed', '{0}：数を入れてください', what); }
-    if (!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(s)) throw SetErr('{0}: not a number: {1}', '{0}：数として読めません：{1}', what, clipT(String(t), 16));
+    if (!s) { if (o.empty !== undefined) return o.empty; throw SetErr('t.a-number-is-needed.460f44', '{0}: a number is needed', '{0}：数を入れてください', what); }
+    if (!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(s)) throw SetErr('t.not-a-number.4172e2', '{0}: not a number: {1}', '{0}：数として読めません：{1}', what, clipT(String(t), 16));
     const x = Number(s);
-    if (!Number.isFinite(x)) throw SetErr('{0}: too large', '{0}：大きすぎます', what);
-    if (o.min !== undefined && x < o.min) throw SetErr('{0}: at least {1}', '{0}：{1} 以上にしてください', what, num(o.min));
-    if (o.max !== undefined && x > o.max) throw SetErr('{0}: at most {1}', '{0}：{1} 以下にしてください', what, num(o.max));
-    if (o.int && !Number.isInteger(x)) throw SetErr('{0}: a whole number', '{0}：整数にしてください', what);
+    if (!Number.isFinite(x)) throw SetErr('t.too-large.b2eb6a', '{0}: too large', '{0}：大きすぎます', what);
+    if (o.min !== undefined && x < o.min) throw SetErr('t.at-least.814e2a', '{0}: at least {1}', '{0}：{1} 以上にしてください', what, num(o.min));
+    if (o.max !== undefined && x > o.max) throw SetErr('t.at-most.839543', '{0}: at most {1}', '{0}：{1} 以下にしてください', what, num(o.max));
+    if (o.int && !Number.isInteger(x)) throw SetErr('t.a-whole-number.d0eccf', '{0}: a whole number', '{0}：整数にしてください', what);
     return s.replace(/^\+/, '');
   }
   // a list of numbers (commas, semicolons, spaces or lines between; the decimal comma: semicolons or spaces between)
@@ -5597,7 +5599,7 @@
     if (!raw) return [];
     const parts = A.commaMode() ? raw.split(/[;\s]+/) : raw.split(/[,;\s]+/);
     const a = parts.filter(Boolean);
-    if (a.length > max) throw SetErr('{0}: up to {1} numbers', '{0}：数は {1} 個までです', what, max);
+    if (a.length > max) throw SetErr('t.up-to-numbers.706e72', '{0}: up to {1} numbers', '{0}：数は {1} 個までです', what, max);
     return a.map((x) => Number(numIn(x, what)));
   }
   // a decimal shown with the decimal sign and the groups of the settings (≈ when approx)
@@ -5680,7 +5682,7 @@
       if (!r) return;
       // ((2.0.0, the review of 12-07 14:38, 5) a result with an infinite value or a value that is not a number (1 ÷ 0, an overflow, 0 ÷ 0) is
       // not shown as an answer: the values are said to give none. The modes about IEEE 754 itself show ∞ and NaN on purpose (m.nonFinite)
-      if (!m.nonFinite && hasNonFinite(r)) { out.textContent = ''; node._last = null; node._err = msg.textContent = T('These values give no number as the answer (it would be infinite, or not a number: a division by 0, or too large on the way). Check the values.', 'この値では答えが数になりません（無限大か、数でない値になります。0 で割る、途中で大きくなりすぎる など）。値を確かめてください。'); return; }
+      if (!m.nonFinite && hasNonFinite(r)) { out.textContent = ''; node._last = null; node._err = msg.textContent = T('t.these-values-give-no-number.92bc43', 'These values give no number as the answer (it would be infinite, or not a number: a division by 0, or too large on the way). Check the values.', 'この値では答えが数になりません（無限大か、数でない値になります。0 で割る、途中で大きくなりすぎる など）。値を確かめてください。'); return; }
       const ansEl = el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, r.ans instanceof Node ? r.ans : tidyEq(r.ans)), r.sub ? el('span', { class: 'it-ans-n', text: ' ' + tidyEq(r.sub) }) : '');
       const inputText = () => (m.input ? m.input(v) : m.fields.filter((f) => !(f[3] && f[3].pick)).map((f) => oneLine(v[f[0]] || '')).filter(Boolean).join(', '));
       out.append(block(null, ansEl, answerBar({ tool: id, input: inputText, text: () => r.copy || ansEl.textContent.replace(/\s+/g, ' ').trim(), answer: () => tidyEq(r.answer || ansEl.textContent.replace(/\s+/g, ' ').trim()),
@@ -5708,7 +5710,7 @@
       const sv = kept(id) || {};
       let cur = modes.some((m) => m.k === sv.m) ? sv.m : modes[0].k;
       const vals = Object.assign({}, sv.v || {});
-      const chips = el('div', { class: 'it-ex it-modes', role: 'tablist', 'aria-label': T('Calculations', '計算') });
+      const chips = el('div', { class: 'it-ex it-modes', role: 'tablist', 'aria-label': T('t.calculations.05d27d', 'Calculations', '計算') });
       const area = el('div');
       const built = {};
       const save = () => keep(id, { m: cur, v: vals });
@@ -5747,16 +5749,16 @@
         // a set defined: kept for the next expressions
         const tree = setParse(m[2]);
         const v = setEval(tree, setDefs(defsText).defs, []);
-        if (!isSet(v)) throw SetErr('{0} needs a set', '{0} には集合が要ります', m[1]);
+        if (!isSet(v)) throw SetErr('t.needs-a-set.9b79d8', '{0} needs a set', '{0} には集合が要ります', m[1]);
         vars[m[1]] = setText(v) === '∅' ? '{}' : setText(v);
         if (!dry) keep('setvars', vars); // (not by the preview)
-        return { tool: 'sets', input: x, answer: m[1] + ' = ' + setText(v), state: { defs: setVarsText(), ex: m[1] }, note: /^\s*\{[^{}]*\}\s*$/.test(m[2]) ? T('A set (for a vector, [ ])', '集合として（ベクトルは [ ]）') : '' };
+        return { tool: 'sets', input: x, answer: m[1] + ' = ' + setText(v), state: { defs: setVarsText(), ex: m[1] }, note: /^\s*\{[^{}]*\}\s*$/.test(m[2]) ? T('t.a-set-for-a-vector.8f9371', 'A set (for a vector, [ ])', '集合として（ベクトルは [ ]）') : '' };
       }
       const tree0 = setParse(x);
       const v = setEval(tree0, setDefs(defsText).defs, []);
       const N = nameLits(tree0, defsText), names = setNames(N.tree).filter((n) => n !== 'U');
       // with the decimal comma (German, …) “1,5” in { } is two elements: said
-      const note = A.commaMode() && /\{[^{}]*\d,\d[^{}]*\}/.test(x) ? T('In { }, “,” separates the elements', '{ } の中の「,」は要素の区切りです') : '';
+      const note = A.commaMode() && /\{[^{}]*\d,\d[^{}]*\}/.test(x) ? T('t.in-separates-the-elements.2b514c', 'In { }, “,” separates the elements', '{ } の中の「,」は要素の区切りです') : '';
       return { tool: 'sets', input: x, answer: setText(v), note, state: { defs: N.defs, ex: N.defs !== defsText ? setShow(N.tree) : x }, mini: names.length >= 2 && names.length <= 3 ? { kind: 'venn', defs: N.defs, tree: N.tree } : null };
     }
     if (kind === 'logic') {
@@ -5764,8 +5766,8 @@
       if (bits) return { tool: 'logic', input: x, answer: bits.out, state: { ex: x, arg: '' } };
       const tb = logTable(tree), all = tb.rows.every((r) => r.y), none = tb.rows.every((r) => !r.y);
       // only 0 and 1 (no names): the value itself
-      if (!tb.vars.length) return { tool: 'logic', input: x, answer: all ? T('1 (true)', '1（真）') : T('0 (false)', '0（偽）'), state: { ex: x, arg: '' } };
-      const ans = all ? T('Always true (a tautology)', '恒真式（いつも真）') : none ? T('Always false (a contradiction)', '恒偽式（いつも偽）') : TF('True in {0} of {1} rows', '{1} 行のうち {0} 行で真', tb.ones.length, tb.rows.length);
+      if (!tb.vars.length) return { tool: 'logic', input: x, answer: all ? T('t.1-true.b3b6a8', '1 (true)', '1（真）') : T('t.0-false.724b44', '0 (false)', '0（偽）'), state: { ex: x, arg: '' } };
+      const ans = all ? T('t.always-true-a-tautology.290500', 'Always true (a tautology)', '恒真式（いつも真）') : none ? T('t.always-false-a-contradiction.9a4c96', 'Always false (a contradiction)', '恒偽式（いつも偽）') : TF('t.true-in-of-rows.7b585c', 'True in {0} of {1} rows', '{1} 行のうち {0} 行で真', tb.ones.length, tb.rows.length);
       // the small strip of the rows up to 6 names (64 rows)
       return { tool: 'logic', input: x, answer: ans, state: { ex: x, arg: '' }, mini: tb.rows.length <= 64 ? { kind: 'truth', n: tb.rows.length, ones: tb.ones, vars: tb.vars } : null };
     }
@@ -5781,7 +5783,7 @@
       return pic;
     }
     if (m.kind === 'truth') {
-      const box = el('span', { class: 'it-mini-tt', role: 'img', 'aria-label': TF('True in {0} of {1} rows', '{1} 行のうち {0} 行で真', m.ones.length, m.n) });
+      const box = el('span', { class: 'it-mini-tt', role: 'img', 'aria-label': TF('t.true-in-of-rows.7b585c', 'True in {0} of {1} rows', '{1} 行のうち {0} 行で真', m.ones.length, m.n) });
       for (let i = 0; i < m.n; i++) box.append(el('span', { class: 'it-mini-c' + (m.ones.indexOf(i) >= 0 ? ' on' : ''), title: (m.vars || []).map((x, k) => x + '=' + ((i >> (m.vars.length - 1 - k)) & 1)).join(' ') }));
       return box;
     }

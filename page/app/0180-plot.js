@@ -13,7 +13,7 @@
   // a curve. These lines move and zoom with the graph (an implicit one is worked out again for the new view); a tap
   // shows the point of the line nearest to it. The tools below the graph (derivative, area, solid) are for y = f(x).
   const KIND_IDS = ['fx', 'param', 'polar', 'implicit'];
-  const kindName = (k) => ({ fx: 'y = f(x)', param: tr('Parametric', '媒介変数'), polar: LANG === 'en' ? 'Polar' : tr('Polar (graph)', '極座標'), implicit: tr('Implicit', '陰関数') })[k];
+  const kindName = (k) => ({ fx: 'y = f(x)', param: tr('t.parametric.044c65', 'Parametric', '媒介変数'), polar: LANG === 'en' ? 'Polar' : tr('t.polar-graph.9272b5', 'Polar (graph)', '極座標'), implicit: tr('t.implicit.de1466', 'Implicit', '陰関数') })[k];
   // the parts of a line at its top-level commas and semicolons (a decimal comma between digits stays), as plotExprs
   function topParts(line) {
     const parts = [];
@@ -99,7 +99,7 @@
     const exprs = C.kind === 'param' ? [C.x, C.y] : [C.r];
     const r = await Bridge.send('plot', { exprs, min: engineNum(normalizeExpr(a)), max: engineNum(normalizeExpr(b)), steps: 900, var: 't', opts: Object.assign(engineOpts(), { angle: 'rad' }), timeout: 6000 });
     C.xs = []; C.ys = []; C.ts = [];
-    if (!r.ok || !Array.isArray(r.series)) { C.error = r.ok ? '' : r.error === 'invalid range' ? (C.kind === 'param' ? tr('Check the range of t', 't の範囲を確認してください') : tr('Check the range of θ', 'θ の範囲を確認してください')) : localMessage(r.error); return; }
+    if (!r.ok || !Array.isArray(r.series)) { C.error = r.ok ? '' : r.error === 'invalid range' ? (C.kind === 'param' ? tr('t.check-the-range-of-t.10295b', 'Check the range of t', 't の範囲を確認してください') : tr('t.check-the-range-of.364fea', 'Check the range of θ', 'θ の範囲を確認してください')) : localMessage(r.error); return; }
     const s0 = r.series[0], s1 = r.series[1];
     // (the engine may take another number of points for each expression: y(t) is read at the t of x(t), between its points)
     const at = (s, t) => {

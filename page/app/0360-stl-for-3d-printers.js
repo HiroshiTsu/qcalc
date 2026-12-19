@@ -14,7 +14,7 @@
   // under a limit (standard 20 000, fine 60 000: about 5 and 15 MB).
   const STL_LIMIT = { std: 20000, fine: 60000 }, STL_TURNS = { std: 96, fine: 160 };
   // the button "Save as STL" shown (with ⭐ Pro while it is locked)
-  function stlShow(b) { b.textContent = tr('Save as STL', 'STL で保存') + (PRO_GATES.stl === 'pro' && !hasPro() ? '  ⭐ Pro' : ''); b.hidden = false; }
+  function stlShow(b) { b.textContent = tr('t.save-as-stl.a6099c', 'Save as STL', 'STL で保存') + (PRO_GATES.stl === 'pro' && !hasPro() ? '  ⭐ Pro' : ''); b.hidden = false; }
   // a mesh being built: points welded to a grid of q
   function meshNew(q) { return { v: [], f: [], key: new Map(), q: q || 1e-9 }; }
   function meshPt(m, x, y, z) {
@@ -156,7 +156,7 @@
     if (spec.kind === 'h') {
       for (const p of spec.parts) {
         const sm = await stlSamples([spec.u, spec.v], p.lo, p.hi, 400);
-        if (!sm) return { error: tr('Could not calculate the solid', '立体を計算できませんでした') };
+        if (!sm) return { error: tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '立体を計算できませんでした') };
         const out = [], inn = [];
         for (const x of stlGrid(sm)) {
           const u = stlAt(sm[0], x), v = stlAt(sm[1], x);
@@ -176,7 +176,7 @@
     const samp = [], places = [];
     for (const s of spec.sides) {
       const sm = await stlSamples([s.f, s.g], spec.kv + s.a, spec.kv + s.b, Math.max(20, Math.round((s.b - s.a) / h)));
-      if (!sm) return { error: tr('Could not calculate the solid', '立体を計算できませんでした') };
+      if (!sm) return { error: tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '立体を計算できませんでした') };
       const F = { x: sm[0].x.map((x) => x - spec.kv), y: sm[0].y }, G = { x: sm[1].x.map((x) => x - spec.kv), y: sm[1].y };
       samp.push({ s, F, G }); places.push(...F.x, ...G.x);
     }
@@ -184,9 +184,9 @@
     const bot = [], top = [];
     for (const r of [...new Set(places)].sort((a, b) => a - b)) {
       const iv = samp.map((q) => at(q, r)).filter(Boolean);
-      if (!iv.length) return { error: tr('The region is not one piece at every distance from the axis: this solid cannot be saved as STL', '軸からの距離によって領域が 2 つに分かれるので、この立体は STL にできません') };
+      if (!iv.length) return { error: tr('t.the-region-is-not-one-piece.a9470b', 'The region is not one piece at every distance from the axis: this solid cannot be saved as STL', '軸からの距離によって領域が 2 つに分かれるので、この立体は STL にできません') };
       iv.sort((a, b) => a[0] - b[0]);
-      for (let n = 1; n < iv.length; n++) if (iv[n][0] > iv[n - 1][1] + 1e-9 * (1 + Math.abs(iv[n - 1][1]))) return { error: tr('The region is not one piece at every distance from the axis: this solid cannot be saved as STL', '軸からの距離によって領域が 2 つに分かれるので、この立体は STL にできません') };
+      for (let n = 1; n < iv.length; n++) if (iv[n][0] > iv[n - 1][1] + 1e-9 * (1 + Math.abs(iv[n - 1][1]))) return { error: tr('t.the-region-is-not-one-piece.a9470b', 'The region is not one piece at every distance from the axis: this solid cannot be saved as STL', '軸からの距離によって領域が 2 つに分かれるので、この立体は STL にできません') };
       bot.push([Math.min(...iv.map((q) => q[0])), r]); top.push([Math.max(...iv.map((q) => q[1])), r]);
     }
     // (in (t, ρ): the height along the axis and the distance)
@@ -200,7 +200,7 @@
     const out = [];
     for (const p of spec.parts) {
       const sm = await stlSamples(spec.g ? [spec.f, spec.g] : [spec.f], p.lo, p.hi, Math.max(8, Math.min(400, per)));
-      if (!sm) return { error: tr('Could not calculate the solid', '立体を計算できませんでした') };
+      if (!sm) return { error: tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '立体を計算できませんでした') };
       const secs = [], G = stlGrid(sm), m = Math.max(8, Math.min(400, per));
       // (no more sections than the limit of triangles allows: evenly among the places of the samples)
       const places = G.length > m + 1 ? Array.from({ length: m + 1 }, (_, k) => G[Math.round(k * (G.length - 1) / m)]) : G;
@@ -255,7 +255,7 @@
       let polys, axis;
       if (spec.kind === 'profile') {
         const P = stlProfilePoly(spec.o, spec.i, spec.smooth);
-        if (!P) return { error: tr('The inner profile must lie within the outer one, from bottom to top', '内側の輪郭は、外側の輪郭の高さの範囲の中に入れてください') };
+        if (!P) return { error: tr('t.the-inner-profile-must-lie.44d398', 'The inner profile must lie within the outer one, from bottom to top', '内側の輪郭は、外側の輪郭の高さの範囲の中に入れてください') };
         polys = [P]; axis = 'x';
         if (P.length * 2 * n > cap) n = Math.max(24, Math.floor(cap / (2 * P.length)));
       } else {
@@ -283,30 +283,30 @@
     const st = { q: saved.q === 'fine' ? 'fine' : 'std', mm: mmPerUnit ? String(mmPerUnit) : (saved.mm || '10'), seq: 0, mesh: null };
     const sh = $('#sheet');
     sh.textContent = '';
-    const mmIn = el('input', { inputmode: 'decimal', value: st.mm, 'aria-label': tr('Millimetres for one unit', '1 単位あたりの mm') });
-    const bS = tapButton({ text: tr('Standard', '標準') }, () => setQ('std')), bF = tapButton({ text: tr('Fine', '細かい') }, () => setQ('fine'));
+    const mmIn = el('input', { inputmode: 'decimal', value: st.mm, 'aria-label': tr('t.millimetres-for-one-unit.3c74d5', 'Millimetres for one unit', '1 単位あたりの mm') });
+    const bS = tapButton({ text: tr('t.standard.2dfa66', 'Standard', '標準') }, () => setQ('std')), bF = tapButton({ text: tr('t.fine.226d7e', 'Fine', '細かい') }, () => setQ('fine'));
     const info = el('div', { class: 'stl-info', role: 'status' }), err = el('div', { class: 'form-hint warn' });
-    const save = el('button', { class: 'accent', text: tr('Save the STL file', 'STL ファイルを保存') });
-    sh.append(el('div', { class: 'stitle', text: tr('Save as STL (for 3D printers)', 'STL で保存（3D プリンター用）') }),
-      el('label', { class: 'geo-size stl-mm' }, el('span', { class: 'geo-lbl', text: tr('1 unit =', '1 単位 =') }), mmIn, el('span', { text: 'mm' })),
-      el('div', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('Triangles', '三角形') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('Triangles', '三角形') }, bS, bF)),
-      info, err, save, el('div', { class: 'pro-sheet-note', text: tr('A closed mesh in millimetres (ASCII STL). Check the size and the walls in your slicer before printing.', '閉じた立体の面（ASCII 形式の STL、単位 mm）。印刷の前に、スライサーで大きさと壁の厚さを確かめてください。') }),
-      tapButton({ class: 'linkish pro-how', text: tr('How to use ›', '使い方 ›') }, () => { closeSheet(null); openManual('stl'); }), // (1.12.0, H)
-      el('button', { text: tr('Close', '閉じる'), onclick: () => closeSheet(null) }));
+    const save = el('button', { class: 'accent', text: tr('t.save-the-stl-file.11726e', 'Save the STL file', 'STL ファイルを保存') });
+    sh.append(el('div', { class: 'stitle', text: tr('t.save-as-stl-for-3d-printers.8f9ab2', 'Save as STL (for 3D printers)', 'STL で保存（3D プリンター用）') }),
+      el('label', { class: 'geo-size stl-mm' }, el('span', { class: 'geo-lbl', text: tr('t.1-unit.09d8fd', '1 unit =', '1 単位 =') }), mmIn, el('span', { text: 'mm' })),
+      el('div', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.triangles.9af595', 'Triangles', '三角形') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.triangles.9af595', 'Triangles', '三角形') }, bS, bF)),
+      info, err, save, el('div', { class: 'pro-sheet-note', text: tr('t.a-closed-mesh-in-millimetres.3ce2aa', 'A closed mesh in millimetres (ASCII STL). Check the size and the walls in your slicer before printing.', '閉じた立体の面（ASCII 形式の STL、単位 mm）。印刷の前に、スライサーで大きさと壁の厚さを確かめてください。') }),
+      tapButton({ class: 'linkish pro-how', text: tr('t.how-to-use.dc0faa', 'How to use ›', '使い方 ›') }, () => { closeSheet(null); openManual('stl'); }), // (1.12.0, H)
+      el('button', { text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
     const mm = () => { const v = statVal(mmIn.value); return v > 0 && isFinite(v) ? v : NaN; };
     const show = () => {
       const c = st.mesh && st.mesh.check;
       sh.dataset.mesh = c ? JSON.stringify(Object.assign({ ok: st.mesh.ok }, c)) : '';
       if (!c) return;
       const k = mm(), s = c.size.map((q) => statNum(+(q * k).toPrecision(4))).join(' × ');
-      info.textContent = isFinite(k) ? trf('{0} triangles · {1} mm · {2} cm³', '三角形 {0} 個・{1} mm・{2} cm³', statNum(c.tris), s, statNum(+(c.volume * k * k * k / 1000).toPrecision(5))) : '';
+      info.textContent = isFinite(k) ? trf('t.triangles-mm-cm.be5777', '{0} triangles · {1} mm · {2} cm³', '三角形 {0} 個・{1} mm・{2} cm³', statNum(c.tris), s, statNum(+(c.volume * k * k * k / 1000).toPrecision(5))) : '';
       save.disabled = !st.mesh.ok || !isFinite(k);
-      err.textContent = !st.mesh.ok ? tr('The solid could not be made into a closed mesh, so it is not saved.', '閉じた立体の面にできなかったため、保存できません。') : !isFinite(k) ? tr('Enter the millimetres for one unit (a positive number, for example 10)', '1 単位あたりの mm を正の数で入れてください（例：10）') : '';
+      err.textContent = !st.mesh.ok ? tr('t.the-solid-could-not-be-made.35ac65', 'The solid could not be made into a closed mesh, so it is not saved.', '閉じた立体の面にできなかったため、保存できません。') : !isFinite(k) ? tr('t.enter-the-millimetres-for.5ef488', 'Enter the millimetres for one unit (a positive number, for example 10)', '1 単位あたりの mm を正の数で入れてください（例：10）') : '';
       if (!isFinite(k)) mmIn.setAttribute('aria-invalid', 'true'); else mmIn.removeAttribute('aria-invalid');
     };
     const build = async () => {
       const seq = ++st.seq;
-      st.mesh = null; info.textContent = tr('Calculating…', '計算中…'); err.textContent = ''; save.disabled = true; sh.dataset.mesh = '';
+      st.mesh = null; info.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); err.textContent = ''; save.disabled = true; sh.dataset.mesh = '';
       const r = await stlBuild(spec, st.q);
       if (seq !== st.seq) return;
       if (r.error) { info.textContent = ''; err.textContent = r.error; sh.dataset.mesh = JSON.stringify({ error: r.error }); return; }

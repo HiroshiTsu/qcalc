@@ -10,7 +10,7 @@
   const Q = window.QIT, H = Q.h;
   const { T, TF, el, table, SetErr, clipT } = H;
   // (a word whose translation elsewhere means another thing: "Step (trace)" first, else "Step")
-  const TC = (ctx, en, ja) => { const k = en + ' (' + ctx + ')', t = T(k, ja); return t === k ? T(en, ja) : t; };
+  const TC = (ctx, id, en, ja) => { const k = id + ' (' + ctx + ')', t = T(k, k, ja); return t === k ? T(id, en, ja) : t; }; // ((2.2.0, D-060【１】) by the ID
   const LIM = { lines: 200, steps: 3000, rows: 400, depth: 100, arr: 10000, str: 10000 };
   const UNDEF = { undef: true };
   const TYPE = '(?:整数型|実数型|文字型|文字列型|論理型)(?:の配列|の二次元配列|配列の配列)?';
@@ -44,7 +44,7 @@
         i += w.length;
         continue;
       }
-      throw SetErr('Line {0}: cannot read “{1}”', '{0} 行目：「{1}」を読めません', ln, clipT(rest, 12));
+      throw SetErr('t.line-cannot-read.e87156', 'Line {0}: cannot read “{1}”', '{0} 行目：「{1}」を読めません', ln, clipT(rest, 12));
     }
     return out;
   }
@@ -54,7 +54,7 @@
     const at = () => (p < end ? toks[p] : null);
     const isOp = (v) => { const t = at(); return !!t && t.t === 'op' && t.v === v; };
     const isKw = (v) => { const t = at(); return !!t && t.t === 'kw' && t.v === v; };
-    const fail = () => SetErr('Line {0}: the expression cannot be read', '{0} 行目：式を読めません', ln);
+    const fail = () => SetErr('t.line-the-expression-cannot.19be81', 'Line {0}: the expression cannot be read', '{0} 行目：式を読めません', ln);
     const list = (close) => { const a = []; if (!isOp(close)) { a.push(or()); while (isOp(',')) { p++; a.push(or()); } } if (!isOp(close)) throw fail(); p++; return a; };
     function or() { let a = and(); while (isKw('or')) { p++; a = { k: 'bin', op: 'or', a, b: and() }; } return a; }
     function and() { let a = not(); while (isKw('and')) { p++; a = { k: 'bin', op: 'and', a, b: not() }; } return a; }
@@ -87,7 +87,7 @@
     if (p !== end) throw fail();
     return e;
   }
-  const exprOf = (s, ln) => { const toks = lex(s, ln); if (!toks.length) throw SetErr('Line {0}: an expression is needed', '{0} 行目：式がありません', ln); return parseExpr(toks, ln); };
+  const exprOf = (s, ln) => { const toks = lex(s, ln); if (!toks.length) throw SetErr('t.line-an-expression-is-needed.250105', 'Line {0}: an expression is needed', '{0} 行目：式がありません', ln); return parseExpr(toks, ln); };
   // split at the commas outside brackets and quotes
   function splitTop(s) {
     const out = []; let d = 0, q = '', cur = '';
@@ -104,42 +104,42 @@
   function decls(type, rest, ln) {
     return splitTop(rest).map((part) => {
       const m = /^([^←]+?)\s*(?:←\s*(.+))?$/.exec(part.replace(/<-/g, '←'));
-      if (!m || !isName(m[1].trim())) throw SetErr('Line {0}: not a name: {1}', '{0} 行目：名前ではありません：{1}', ln, clipT(part, 12));
+      if (!m || !isName(m[1].trim())) throw SetErr('t.line-not-a-name.920ac6', 'Line {0}: not a name: {1}', '{0} 行目：名前ではありません：{1}', ln, clipT(part, 12));
       return { name: m[1].trim(), type, init: m[2] ? exprOf(m[2], ln) : null };
     });
   }
   function parse(src) {
     const raw = String(src || '').replace(/\r/g, '').split('\n');
-    if (raw.length > LIM.lines) throw SetErr('Up to {0} lines', '{0} 行までです', LIM.lines);
+    if (raw.length > LIM.lines) throw SetErr('t.up-to-lines.d752a5', 'Up to {0} lines', '{0} 行までです', LIM.lines);
     const text = raw.join('\n').replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
     const lines = text.split('\n').map((l, i) => ({ n: i + 1, s: norm(l.replace(/\/\/.*$/, '')).trim() }));
     const funcs = {}, globals = [];
     let fn = null, body = null;
     const stack = [];
-    const need = (kind, ln, word) => { const top = stack[stack.length - 1]; if (!top || top.kind !== kind) throw SetErr('Line {0}: “{1}” without its start', '{0} 行目：対応する始まりのない「{1}」です', ln, word); return top; };
+    const need = (kind, ln, word) => { const top = stack[stack.length - 1]; if (!top || top.kind !== kind) throw SetErr('t.line-without-its-start.bba668', 'Line {0}: “{1}” without its start', '{0} 行目：対応する始まりのない「{1}」です', ln, word); return top; };
     const pop = () => { const top = stack.pop(); body = top.parent; return top; };
-    const condOf = (s, ln, word) => { const m = new RegExp('^' + word + '\\s*\\((.*)\\)$').exec(s); if (!m) throw SetErr('Line {0}: {1} (condition)', '{0} 行目：{1} (条件) の形にしてください', ln, word); return exprOf(m[1], ln); };
+    const condOf = (s, ln, word) => { const m = new RegExp('^' + word + '\\s*\\((.*)\\)$').exec(s); if (!m) throw SetErr('t.line-condition.6b446b', 'Line {0}: {1} (condition)', '{0} 行目：{1} (条件) の形にしてください', ln, word); return exprOf(m[1], ln); };
     for (const { n, s } of lines) {
       if (!s) continue;
       let m;
       if ((m = RE_HEAD.exec(s))) {
-        if (stack.length) throw SetErr('Line {0}: a block before it is not closed ({1})', '{0} 行目：前のブロックが閉じていません（{1}）', n, stack[stack.length - 1].kind);
-        const params = m[3].trim() ? splitTop(m[3]).map((p) => { const q = /^(?:(.+?)\s*:\s*)?([^:]+)$/.exec(p); if (!q || !isName(q[2].trim()) || (q[1] && !RE_TYPE.test(q[1].trim()))) throw SetErr('Line {0}: not a parameter: {1}', '{0} 行目：引数として読めません：{1}', n, clipT(p, 16)); return { type: q[1] ? q[1].trim() : '', name: q[2].trim() }; }) : [];
-        if (funcs[m[2]]) throw SetErr('Line {0}: {1} is there twice', '{0} 行目：{1} が 2 つあります', n, m[2]);
+        if (stack.length) throw SetErr('t.line-a-block-before-it-is.3aa9bd', 'Line {0}: a block before it is not closed ({1})', '{0} 行目：前のブロックが閉じていません（{1}）', n, stack[stack.length - 1].kind);
+        const params = m[3].trim() ? splitTop(m[3]).map((p) => { const q = /^(?:(.+?)\s*:\s*)?([^:]+)$/.exec(p); if (!q || !isName(q[2].trim()) || (q[1] && !RE_TYPE.test(q[1].trim()))) throw SetErr('t.line-not-a-parameter.ccdee9', 'Line {0}: not a parameter: {1}', '{0} 行目：引数として読めません：{1}', n, clipT(p, 16)); return { type: q[1] ? q[1].trim() : '', name: q[2].trim() }; }) : [];
+        if (funcs[m[2]]) throw SetErr('t.line-is-there-twice.50906b', 'Line {0}: {1} is there twice', '{0} 行目：{1} が 2 つあります', n, m[2]);
         fn = { name: m[2], ret: m[1] || '', params, body: [], ln: n };
         funcs[m[2]] = fn; body = fn.body;
         continue;
       }
       if ((m = /^大域\s*:\s*(.+)$/.exec(s))) {
         const d = RE_DECL.exec(m[1].trim());
-        if (!d) throw SetErr('Line {0}: 大域: type: name', '{0} 行目：大域: 型名: 変数名 の形にしてください', n);
+        if (!d) throw SetErr('t.line-type-name.c428f0', 'Line {0}: 大域: type: name', '{0} 行目：大域: 型名: 変数名 の形にしてください', n);
         globals.push({ k: 'decl', vars: decls(d[1], d[2], n), ln: n, global: true });
         continue;
       }
-      if (!fn) throw SetErr('Line {0}: outside a procedure (start one with ○)', '{0} 行目：手続の外です（○ で始めてください）', n);
+      if (!fn) throw SetErr('t.line-outside-a-procedure.cf5b61', 'Line {0}: outside a procedure (start one with ○)', '{0} 行目：手続の外です（○ で始めてください）', n);
       if ((m = RE_DECL.exec(s))) { body.push({ k: 'decl', vars: decls(m[1], m[2], n), ln: n }); continue; }
       if (/^if\s*\(/.test(s)) { const node = { k: 'if', arms: [{ cond: condOf(s, n, 'if'), body: [], ln: n }], els: null, ln: n }; body.push(node); stack.push({ kind: 'if', node, parent: body }); body = node.arms[0].body; continue; }
-      if (/^elseif\s*\(/.test(s)) { const top = need('if', n, 'elseif'); if (top.node.els) throw SetErr('Line {0}: elseif after else', '{0} 行目：else のあとに elseif があります', n); const arm = { cond: condOf(s, n, 'elseif'), body: [], ln: n }; top.node.arms.push(arm); body = arm.body; continue; }
+      if (/^elseif\s*\(/.test(s)) { const top = need('if', n, 'elseif'); if (top.node.els) throw SetErr('t.line-elseif-after-else.8e4f16', 'Line {0}: elseif after else', '{0} 行目：else のあとに elseif があります', n); const arm = { cond: condOf(s, n, 'elseif'), body: [], ln: n }; top.node.arms.push(arm); body = arm.body; continue; }
       if (s === 'else') { const top = need('if', n, 'else'); top.node.els = []; top.node.elsLn = n; body = top.node.els; continue; }
       if (s === 'endif') { need('if', n, 'endif'); pop(); continue; }
       if (s === 'do') { const node = { k: 'do', body: [], cond: null, ln: n }; body.push(node); stack.push({ kind: 'do', node, parent: body }); body = node.body; continue; }
@@ -151,7 +151,7 @@
       if (s === 'endwhile') { need('while', n, 'endwhile'); pop(); continue; }
       if ((m = /^for\s*\((.*)\)$/.exec(s))) {
         const c = /^(\S+?)\s*を\s*(.+?)\s*から\s*(.+?)\s*まで\s*(?:(.+?)\s*ずつ\s*)?(増やす|減らす)$/.exec(m[1].trim());
-        if (!c || !isName(c[1])) throw SetErr('Line {0}: for (i を 1 から n まで 1 ずつ増やす)', '{0} 行目：for (i を 1 から n まで 1 ずつ増やす) の形にしてください', n);
+        if (!c || !isName(c[1])) throw SetErr('t.line-for-i-1-n-1.02c9ba', 'Line {0}: for (i を 1 から n まで 1 ずつ増やす)', '{0} 行目：for (i を 1 から n まで 1 ずつ増やす) の形にしてください', n);
         const node = { k: 'for', v: c[1], from: exprOf(c[2], n), to: exprOf(c[3], n), step: c[4] ? exprOf(c[4], n) : { k: 'lit', v: 1 }, down: c[5] === '減らす', body: [], ln: n };
         body.push(node); stack.push({ kind: 'for', node, parent: body }); body = node.body; continue;
       }
@@ -161,16 +161,16 @@
       const toks = lex(s, n), ai = toks.findIndex((t) => t.t === 'op' && t.v === '←');
       if (ai > 0) {
         const target = parseExpr(toks, n, 0, ai);
-        if (target.k !== 'var' && !(target.k === 'idx' && target.a.k === 'var')) throw SetErr('Line {0}: the left of ← is a variable or an element', '{0} 行目：← の左は変数か配列の要素です', n);
+        if (target.k !== 'var' && !(target.k === 'idx' && target.a.k === 'var')) throw SetErr('t.line-the-left-of-is-a.cc817c', 'Line {0}: the left of ← is a variable or an element', '{0} 行目：← の左は変数か配列の要素です', n);
         body.push({ k: 'set', target, e: parseExpr(toks, n, ai + 1), ln: n });
         continue;
       }
       const e = parseExpr(toks, n);
-      if (e.k !== 'call') throw SetErr('Line {0}: not a statement', '{0} 行目：文として読めません', n);
+      if (e.k !== 'call') throw SetErr('t.line-not-a-statement.bf4f7f', 'Line {0}: not a statement', '{0} 行目：文として読めません', n);
       body.push({ k: 'call', e, ln: n });
     }
-    if (stack.length) { const top = stack[stack.length - 1]; throw SetErr('“{0}” from line {1} is not closed', '{1} 行目の「{0}」が閉じていません', top.kind, top.node.ln); }
-    if (!Object.keys(funcs).length) throw SetErr('No procedure: start one with ○ (○整数型: f(整数型: n))', '手続がありません。○ で始めてください（○整数型: f(整数型: n)）');
+    if (stack.length) { const top = stack[stack.length - 1]; throw SetErr('t.from-line-is-not-closed.8fd4d3', '“{0}” from line {1} is not closed', '{1} 行目の「{0}」が閉じていません', top.kind, top.node.ln); }
+    if (!Object.keys(funcs).length) throw SetErr('t.no-procedure-start-one-with.611af7', 'No procedure: start one with ○ (○整数型: f(整数型: n))', '手続がありません。○ で始めてください（○整数型: f(整数型: n)）');
     return { funcs, globals, lines: raw };
   }
 
@@ -188,7 +188,7 @@
     const rows = [], G = {}, frames = [];
     let steps = 0;
     const STOP = { stop: true };
-    const err = (ln, en, ja, ...p) => { const e = SetErr(en, ja, ...p); e.ln = ln; return e; };
+    const err = (ln, id, en, ja, ...p) => { const e = SetErr(id, en, ja, ...p); e.ln = ln; return e; };
     const snap = (fr) => { const o = {}; for (const k of Object.keys(G)) o['大域 ' + k] = fmt(G[k]); if (fr) for (const k of Object.keys(fr.vars)) o[k] = fmt(fr.vars[k]); return o; };
     const log = (ln, what, res, fr) => {
       if (++steps > LIM.steps) throw STOP;
@@ -197,18 +197,18 @@
     const look = (name, fr, ln) => {
       if (fr && Object.prototype.hasOwnProperty.call(fr.vars, name)) return { o: fr.vars, k: name };
       if (Object.prototype.hasOwnProperty.call(G, name)) return { o: G, k: name };
-      throw err(ln, 'Line {0}: {1} is not declared', '{0} 行目：{1} は宣言されていません', ln, name);
+      throw err(ln, 't.line-is-not-declared.bc4d4b', 'Line {0}: {1} is not declared', '{0} 行目：{1} は宣言されていません', ln, name);
     };
-    const num = (v, ln) => { if (typeof v !== 'number') throw err(ln, 'Line {0}: a number is needed ({1})', '{0} 行目：数が必要です（{1}）', ln, fmt(v)); return v; };
-    const fin = (v, ln) => { if (typeof v === 'number' && !Number.isFinite(v)) throw err(ln, 'Line {0}: the number is too large', '{0} 行目：数が大きすぎます', ln); return v; };
-    const bool = (v, ln) => { if (typeof v !== 'boolean') throw err(ln, 'Line {0}: true or false is needed ({1})', '{0} 行目：true か false が必要です（{1}）', ln, fmt(v)); return v; };
+    const num = (v, ln) => { if (typeof v !== 'number') throw err(ln, 't.line-a-number-is-needed.1f0380', 'Line {0}: a number is needed ({1})', '{0} 行目：数が必要です（{1}）', ln, fmt(v)); return v; };
+    const fin = (v, ln) => { if (typeof v === 'number' && !Number.isFinite(v)) throw err(ln, 't.line-the-number-is-too-large.fe67dd', 'Line {0}: the number is too large', '{0} 行目：数が大きすぎます', ln); return v; };
+    const bool = (v, ln) => { if (typeof v !== 'boolean') throw err(ln, 't.line-true-or-false-is-needed.15b0eb', 'Line {0}: true or false is needed ({1})', '{0} 行目：true か false が必要です（{1}）', ln, fmt(v)); return v; };
     const index = (arr, idx, ln) => {
-      if (!Array.isArray(arr)) throw err(ln, 'Line {0}: not an array ({1})', '{0} 行目：配列ではありません（{1}）', ln, fmt(arr));
+      if (!Array.isArray(arr)) throw err(ln, 't.line-not-an-array.d24402', 'Line {0}: not an array ({1})', '{0} 行目：配列ではありません（{1}）', ln, fmt(arr));
       let a = arr;
       for (let i = 0; i < idx.length; i++) {
         const k = idx[i];
-        if (!Number.isInteger(k) || k < 1 || k > a.length) throw err(ln, 'Line {0}: the index {1} is outside 1 to {2}', '{0} 行目：添字 {1} が 1〜{2} の外です', ln, fmt(k), a.length);
-        if (i < idx.length - 1) { a = a[k - 1]; if (!Array.isArray(a)) throw err(ln, 'Line {0}: not an array of arrays', '{0} 行目：二次元配列ではありません', ln); }
+        if (!Number.isInteger(k) || k < 1 || k > a.length) throw err(ln, 't.line-the-index-is-outside-1.a7bfef', 'Line {0}: the index {1} is outside 1 to {2}', '{0} 行目：添字 {1} が 1〜{2} の外です', ln, fmt(k), a.length);
+        if (i < idx.length - 1) { a = a[k - 1]; if (!Array.isArray(a)) throw err(ln, 't.line-not-an-array-of-arrays.a657f2', 'Line {0}: not an array of arrays', '{0} 行目：二次元配列ではありません', ln); }
       }
       return { a, k: idx[idx.length - 1] - 1 };
     };
@@ -216,36 +216,36 @@
       switch (e.k) {
         case 'lit': return e.v;
         case 'var': { const r = look(e.name, fr, ln), v = r.o[r.k]; return v; }
-        case 'arr': { const a = e.items.map((x) => copy(ev(x, fr, ln))); if (a.length > LIM.arr) throw err(ln, 'Line {0}: up to {1} elements', '{0} 行目：要素は {1} 個までです', ln, LIM.arr); return a; }
+        case 'arr': { const a = e.items.map((x) => copy(ev(x, fr, ln))); if (a.length > LIM.arr) throw err(ln, 't.line-up-to-elements.a8218a', 'Line {0}: up to {1} elements', '{0} 行目：要素は {1} 個までです', ln, LIM.arr); return a; }
         case 'idx': { const r = index(ev(e.a, fr, ln), e.idx.map((x) => ev(x, fr, ln)), ln); return r.a[r.k]; }
-        case 'len': { const v = ev(e.a, fr, ln); if (Array.isArray(v)) return v.length; if (typeof v === 'string') return Array.from(v).length; throw err(ln, 'Line {0}: の要素数 of an array', '{0} 行目：の要素数 は配列に使います', ln); }
-        case 'call': { const r = call(e.name, e.args.map((x) => ev(x, fr, ln)), ln); if (r.proc) throw err(ln, 'Line {0}: {1} gives no value (a procedure)', '{0} 行目：{1} は値を返しません（手続）', ln, e.name); return r.v; }
+        case 'len': { const v = ev(e.a, fr, ln); if (Array.isArray(v)) return v.length; if (typeof v === 'string') return Array.from(v).length; throw err(ln, 't.line-of-an-array.e16d01', 'Line {0}: の要素数 of an array', '{0} 行目：の要素数 は配列に使います', ln); }
+        case 'call': { const r = call(e.name, e.args.map((x) => ev(x, fr, ln)), ln); if (r.proc) throw err(ln, 't.line-gives-no-value-a.8590b6', 'Line {0}: {1} gives no value (a procedure)', '{0} 行目：{1} は値を返しません（手続）', ln, e.name); return r.v; }
         case 'un': { const v = ev(e.a, fr, ln); if (e.op === 'not') return !bool(v, ln); return -num(v, ln); }
         case 'bin': {
           if (e.op === 'and') return bool(ev(e.a, fr, ln), ln) ? bool(ev(e.b, fr, ln), ln) : false;
           if (e.op === 'or') return bool(ev(e.a, fr, ln), ln) ? true : bool(ev(e.b, fr, ln), ln);
           const a = ev(e.a, fr, ln), b = ev(e.b, fr, ln);
-          if (a === UNDEF || b === UNDEF) { if (e.op === '=') return a === b; if (e.op === '≠') return a !== b; throw err(ln, 'Line {0}: an undefined value is used', '{0} 行目：未定義の値を使っています', ln); }
+          if (a === UNDEF || b === UNDEF) { if (e.op === '=') return a === b; if (e.op === '≠') return a !== b; throw err(ln, 't.line-an-undefined-value-is.c8dd7d', 'Line {0}: an undefined value is used', '{0} 行目：未定義の値を使っています', ln); }
           switch (e.op) {
-            case '+': if (typeof a === 'string' || typeof b === 'string') { const s = String(typeof a === 'string' ? a : fmt(a)) + String(typeof b === 'string' ? b : fmt(b)); if (s.length > LIM.str) throw err(ln, 'Line {0}: the string is too long', '{0} 行目：文字列が長すぎます', ln); return s; } return fin(num(a, ln) + num(b, ln), ln);
+            case '+': if (typeof a === 'string' || typeof b === 'string') { const s = String(typeof a === 'string' ? a : fmt(a)) + String(typeof b === 'string' ? b : fmt(b)); if (s.length > LIM.str) throw err(ln, 't.line-the-string-is-too-long.c24730', 'Line {0}: the string is too long', '{0} 行目：文字列が長すぎます', ln); return s; } return fin(num(a, ln) + num(b, ln), ln);
             case '-': return fin(num(a, ln) - num(b, ln), ln);
             case '×': return fin(num(a, ln) * num(b, ln), ln);
-            case '÷': { num(a, ln); if (num(b, ln) === 0) throw err(ln, 'Line {0}: a division by 0', '{0} 行目：0 で割っています', ln); return Number.isInteger(a) && Number.isInteger(b) ? Math.trunc(a / b) : fin(a / b, ln); }
-            case 'mod': { if (!Number.isInteger(num(a, ln)) || !Number.isInteger(num(b, ln))) throw err(ln, 'Line {0}: mod of whole numbers', '{0} 行目：mod は整数に使います', ln); if (b === 0) throw err(ln, 'Line {0}: a division by 0', '{0} 行目：0 で割っています', ln); return a % b; }
+            case '÷': { num(a, ln); if (num(b, ln) === 0) throw err(ln, 't.line-a-division-by-0.936275', 'Line {0}: a division by 0', '{0} 行目：0 で割っています', ln); return Number.isInteger(a) && Number.isInteger(b) ? Math.trunc(a / b) : fin(a / b, ln); }
+            case 'mod': { if (!Number.isInteger(num(a, ln)) || !Number.isInteger(num(b, ln))) throw err(ln, 't.line-mod-of-whole-numbers.0e005a', 'Line {0}: mod of whole numbers', '{0} 行目：mod は整数に使います', ln); if (b === 0) throw err(ln, 't.line-a-division-by-0.936275', 'Line {0}: a division by 0', '{0} 行目：0 で割っています', ln); return a % b; }
             case '=': return Array.isArray(a) || Array.isArray(b) ? fmt(a) === fmt(b) : a === b;
             case '≠': return Array.isArray(a) || Array.isArray(b) ? fmt(a) !== fmt(b) : a !== b;
             default: {
-              if (!((typeof a === 'number' && typeof b === 'number') || (typeof a === 'string' && typeof b === 'string'))) throw err(ln, 'Line {0}: {1} and {2} cannot be compared', '{0} 行目：{1} と {2} は比べられません', ln, fmt(a), fmt(b));
+              if (!((typeof a === 'number' && typeof b === 'number') || (typeof a === 'string' && typeof b === 'string'))) throw err(ln, 't.line-and-cannot-be-compared.7ecbe6', 'Line {0}: {1} and {2} cannot be compared', '{0} 行目：{1} と {2} は比べられません', ln, fmt(a), fmt(b));
               return e.op === '<' ? a < b : e.op === '>' ? a > b : e.op === '≦' ? a <= b : a >= b;
             }
           }
         }
       }
-      throw err(ln, 'Line {0}: the expression cannot be worked out', '{0} 行目：式を計算できません', ln);
+      throw err(ln, 't.line-the-expression-cannot.eb6a0d', 'Line {0}: the expression cannot be worked out', '{0} 行目：式を計算できません', ln);
     }
     const src = (ln) => clipT(String(prog.lines[ln - 1] || '').trim(), 48);
     const set = (target, v, fr, ln) => {
-      if (target.k === 'var') { const r = fr && Object.prototype.hasOwnProperty.call(fr.vars, target.name) ? { o: fr.vars, k: target.name } : Object.prototype.hasOwnProperty.call(G, target.name) ? { o: G, k: target.name } : null; if (!r) throw err(ln, 'Line {0}: {1} is not declared', '{0} 行目：{1} は宣言されていません', ln, target.name); r.o[r.k] = copy(v); return; }
+      if (target.k === 'var') { const r = fr && Object.prototype.hasOwnProperty.call(fr.vars, target.name) ? { o: fr.vars, k: target.name } : Object.prototype.hasOwnProperty.call(G, target.name) ? { o: G, k: target.name } : null; if (!r) throw err(ln, 't.line-is-not-declared.bc4d4b', 'Line {0}: {1} is not declared', '{0} 行目：{1} は宣言されていません', ln, target.name); r.o[r.k] = copy(v); return; }
       const r = index(ev(target.a, fr, ln), target.idx.map((x) => ev(x, fr, ln)), ln);
       r.a[r.k] = copy(v);
     };
@@ -259,8 +259,8 @@
             log(ln, src(ln), d.name + ' ← ' + fmt(v), fr);
           }
         } else if (s.k === 'set') { const v = ev(s.e, fr, ln); set(s.target, v, fr, ln); log(ln, src(ln), fmt(v), fr); }
-        else if (s.k === 'push') { const a = ev(s.target, fr, ln), v = ev(s.e, fr, ln); if (!Array.isArray(a)) throw err(ln, 'Line {0}: not an array ({1})', '{0} 行目：配列ではありません（{1}）', ln, fmt(a)); if (a.length >= LIM.arr) throw err(ln, 'Line {0}: up to {1} elements', '{0} 行目：要素は {1} 個までです', ln, LIM.arr); a.push(copy(v)); log(ln, src(ln), fmt(a), fr); }
-        else if (s.k === 'call') { const r = call(s.e.name, s.e.args.map((x) => ev(x, fr, ln)), ln); log(ln, src(ln), r.proc ? T('done', '終了') : fmt(r.v), fr); }
+        else if (s.k === 'push') { const a = ev(s.target, fr, ln), v = ev(s.e, fr, ln); if (!Array.isArray(a)) throw err(ln, 't.line-not-an-array.d24402', 'Line {0}: not an array ({1})', '{0} 行目：配列ではありません（{1}）', ln, fmt(a)); if (a.length >= LIM.arr) throw err(ln, 't.line-up-to-elements.a8218a', 'Line {0}: up to {1} elements', '{0} 行目：要素は {1} 個までです', ln, LIM.arr); a.push(copy(v)); log(ln, src(ln), fmt(a), fr); }
+        else if (s.k === 'call') { const r = call(s.e.name, s.e.args.map((x) => ev(x, fr, ln)), ln); log(ln, src(ln), r.proc ? T('t.done.e5fd9c', 'done', '終了') : fmt(r.v), fr); }
         else if (s.k === 'ret') { const v = s.e ? ev(s.e, fr, ln) : undefined; log(ln, src(ln), s.e ? fmt(v) : '', fr); return { ret: v, has: !!s.e }; }
         else if (s.k === 'if') {
           let done = false;
@@ -293,9 +293,9 @@
     }
     function call(name, args, ln) {
       const f = prog.funcs[name];
-      if (!f) throw err(ln, 'Line {0}: there is no procedure {1}', '{0} 行目：{1} という手続がありません', ln, name);
-      if (args.length !== f.params.length) throw err(ln, 'Line {0}: {1} takes {2} arguments', '{0} 行目：{1} の引数は {2} 個です', ln, name, f.params.length);
-      if (frames.length >= LIM.depth) throw err(ln, 'Line {0}: calls nested deeper than {1}', '{0} 行目：呼出しの深さが {1} を超えました', ln, LIM.depth);
+      if (!f) throw err(ln, 't.line-there-is-no-procedure.a8ad22', 'Line {0}: there is no procedure {1}', '{0} 行目：{1} という手続がありません', ln, name);
+      if (args.length !== f.params.length) throw err(ln, 't.line-takes-arguments.41b6d9', 'Line {0}: {1} takes {2} arguments', '{0} 行目：{1} の引数は {2} 個です', ln, name, f.params.length);
+      if (frames.length >= LIM.depth) throw err(ln, 't.line-calls-nested-deeper.8a3623', 'Line {0}: calls nested deeper than {1}', '{0} 行目：呼出しの深さが {1} を超えました', ln, LIM.depth);
       // (arrays are passed as they are, so that a procedure can change them; other values are copied)
       const fr = { fn: f, vars: {} };
       f.params.forEach((p, i) => { fr.vars[p.name] = args[i]; });
@@ -303,17 +303,17 @@
       log(f.ln, src(f.ln), name + '(' + args.map((a) => fmt(a)).join(', ') + ')', fr);
       const r = exec(f.body, fr);
       frames.pop();
-      if (f.ret && !(r && r.has)) throw err(ln, '{0} ended without return', '{0} が return なしで終わりました', name);
+      if (f.ret && !(r && r.has)) throw err(ln, 't.ended-without-return.d7941f', '{0} ended without return', '{0} が return なしで終わりました', name);
       return f.ret ? { v: r.ret } : { proc: true };
     }
     // the call asked for: name(arguments), the arguments values (numbers, strings, arrays)
     let main = null;
     const cs = norm(String(callSrc || '').trim());
-    if (cs) { main = exprOf(cs, 0); if (main.k !== 'call') throw SetErr('The call: name(arguments), as fact(4)', '呼出し：名前(引数) の形です（fact(4) など）'); }
+    if (cs) { main = exprOf(cs, 0); if (main.k !== 'call') throw SetErr('t.the-call-name-arguments-as.d69159', 'The call: name(arguments), as fact(4)', '呼出し：名前(引数) の形です（fact(4) など）'); }
     else {
       const fs = Object.values(prog.funcs), noArg = fs.filter((f) => !f.params.length);
       if (fs.length === 1 && !fs[0].params.length) main = { k: 'call', name: fs[0].name, args: [] };
-      else throw SetErr('Type the call to run, as {0}', '実行する呼出しを入れてください（{0} など）', (noArg[0] || fs[0]).name + '(' + (noArg[0] ? '' : '…') + ')');
+      else throw SetErr('t.type-the-call-to-run-as.5445e9', 'Type the call to run, as {0}', '実行する呼出しを入れてください（{0} など）', (noArg[0] || fs[0]).name + '(' + (noArg[0] ? '' : '…') + ')');
     }
     const res = { rows, steps: 0, error: null, stopped: false, main, value: undefined, proc: false, args: [], globals: G };
     try {
@@ -342,11 +342,11 @@
   };
   function mode() {
     return {
-      k: 'trace', label: T('Pseudo-language trace (FE)', '擬似言語のトレース'),
-      fields: [['src', T('Program in the pseudo-language of the FE exam (IPA)', '擬似言語のプログラム（基本情報技術者試験・科目 B の記法）'), EX.sum, { multi: true, rows: 9, mono: true }], ['call', T('Call to run', '実行する呼出し'), 'total(5)', { ph: 'total(5)' }]],
-      ex: [[T('Sum 1 to n', '1〜n の和'), { src: EX.sum, call: 'total(5)' }], [T('Largest', '最大値'), { src: EX.max, call: 'findMax({4, 9, 2, 7})' }], [T('Recursion', '再帰'), { src: EX.fact, call: 'fact(4)' }],
-        [T('Sort (a procedure)', '整列（手続）'), { src: EX.sort, call: 'sortUp({5, 3, 8, 1})' }], [T('while and mod', 'while と mod'), { src: EX.gcd, call: 'gcd(84, 36)' }], [T('do … while, append', 'do … while と追加'), { src: EX.digits, call: 'digitsOf(2026)' }]],
-      hint: T('The notation of the pseudo-language of the FE exam of Japan (IPA, subject B): ○type: name(type: parameter, …) starts a function (○name(…) a procedure); type: name ← value declares; ← assigns; if (…) / elseif (…) / else / endif, while (…) / endwhile, do / while (…), for (i を 1 から n まで 1 ずつ増やす) / endfor (減らす counts down), return; arrays start at 1: {1, 2, 3}, a[i], a[i, j], a の要素数, a の末尾 に x を追加する; 大域: for a global variable; /* */ and // are notes. × ÷ mod + −; ÷ of two whole numbers drops the fraction; ≠ ≦ ≧ < > =, and, or, not (and and or stop early). Arrays are passed as they are (a procedure can change them). Each step is a row of the table: the line, what it gave, and the values after it (a change in colour); a row lights up its line. Up to 3000 steps.',
+      k: 'trace', label: T('t.pseudo-language-trace-fe.5cab70', 'Pseudo-language trace (FE)', '擬似言語のトレース'),
+      fields: [['src', T('t.program-in-the-pseudo.af1f63', 'Program in the pseudo-language of the FE exam (IPA)', '擬似言語のプログラム（基本情報技術者試験・科目 B の記法）'), EX.sum, { multi: true, rows: 9, mono: true }], ['call', T('t.call-to-run.6a843e', 'Call to run', '実行する呼出し'), 'total(5)', { ph: 'total(5)' }]],
+      ex: [[T('t.sum-1-to-n.63f8c0', 'Sum 1 to n', '1〜n の和'), { src: EX.sum, call: 'total(5)' }], [T('t.largest.7cf7e8', 'Largest', '最大値'), { src: EX.max, call: 'findMax({4, 9, 2, 7})' }], [T('t.recursion.8f1975', 'Recursion', '再帰'), { src: EX.fact, call: 'fact(4)' }],
+        [T('t.sort-a-procedure.13b79f', 'Sort (a procedure)', '整列（手続）'), { src: EX.sort, call: 'sortUp({5, 3, 8, 1})' }], [T('t.while-and-mod.b12328', 'while and mod', 'while と mod'), { src: EX.gcd, call: 'gcd(84, 36)' }], [T('t.do-while-append.6323c2', 'do … while, append', 'do … while と追加'), { src: EX.digits, call: 'digitsOf(2026)' }]],
+      hint: T('t.the-notation-of-the-pseudo.f364d3', 'The notation of the pseudo-language of the FE exam of Japan (IPA, subject B): ○type: name(type: parameter, …) starts a function (○name(…) a procedure); type: name ← value declares; ← assigns; if (…) / elseif (…) / else / endif, while (…) / endwhile, do / while (…), for (i を 1 から n まで 1 ずつ増やす) / endfor (減らす counts down), return; arrays start at 1: {1, 2, 3}, a[i], a[i, j], a の要素数, a の末尾 に x を追加する; 大域: for a global variable; /* */ and // are notes. × ÷ mod + −; ÷ of two whole numbers drops the fraction; ≠ ≦ ≧ < > =, and, or, not (and and or stop early). Arrays are passed as they are (a procedure can change them). Each step is a row of the table: the line, what it gave, and the values after it (a change in colour); a row lights up its line. Up to 3000 steps.',
         '基本情報技術者試験（科目 B）の擬似言語の記法です：○型名: 名前(型名: 引数, …) で関数（○名前(…) は手続）、型名: 変数名 ← 初期値 で宣言、← で代入、if (…) / elseif (…) / else / endif、while (…) / endwhile、do / while (…)、for (i を 1 から n まで 1 ずつ増やす) / endfor（減らす は逆向き）、return。配列は 1 から：{1, 2, 3}、a[i]、a[i, j]、a の要素数、a の末尾 に x を追加する。大域: で大域変数、/* */ と // は注釈。× ÷ mod + −（整数どうしの ÷ は小数点以下を切り捨て）、≠ ≦ ≧ < > =、and、or、not（and と or は途中で決まれば残りを計算しません）。配列はそのまま渡します（手続の中で変えられます）。1 ステップが表の 1 行：行、結果、そのあとの変数の値（変わった値は色つき）。行をタップすると、その行が光ります。3000 ステップまで。'),
       input: (v) => H.oneLine(v.call || '') + ' · ' + clipT(H.oneLine(v.src || ''), 60),
       compute: async (v) => {
@@ -358,7 +358,7 @@
         const names = [];
         for (const row of r.rows) for (const k of Object.keys(row.vars)) if (!names.includes(k)) names.push(k);
         const many = new Set(r.rows.map((x) => x.fn)).size > 1 || r.rows.some((x) => x.d > 1);
-        const head = [TC('trace', 'Step', 'ステップ'), T('Line', '行')].concat(many ? [TC('trace', 'In', '手続')] : [], [TC('trace', 'Statement', '処理'), T('Result', '結果')], names);
+        const head = [TC('trace', 't.step.dc416e', 'Step', 'ステップ'), T('t.line.ea9676', 'Line', '行')].concat(many ? [TC('trace', 't.in.aef365', 'In', '手続')] : [], [TC('trace', 't.statement.a72ca2', 'Statement', '処理'), T('t.result.5faa59', 'Result', '結果')], names);
         const prev = new Map();
         const rows = r.rows.map((x) => {
           const key = x.fn + '#' + x.d, was = prev.get(key) || {};
@@ -369,17 +369,17 @@
         // the program with its line numbers (a row lights up its line)
         const code = el('div', { class: 'it-code it-trace-code', role: 'list' }, ...prog.lines.map((t, i) => el('div', { class: 'it-trace-line', 'data-lk': 'L' + (i + 1), role: 'listitem' }, el('span', { class: 'it-trace-n', 'aria-hidden': 'true', text: String(i + 1).padStart(2, ' ') }), el('span', { text: t || ' ' }))));
         const notes = [];
-        if (r.steps > r.rows.length) notes.push(TF('The table shows the first {0} of {1} steps', '表は {1} ステップのうち最初の {0} ステップです', r.rows.length, r.steps));
+        if (r.steps > r.rows.length) notes.push(TF('t.the-table-shows-the-first-of.13b9ac', 'The table shows the first {0} of {1} steps', '表は {1} ステップのうち最初の {0} ステップです', r.rows.length, r.steps));
         let ans, sub = '';
-        if (r.error) { ans = TF('Stopped: {0}', '止まりました：{0}', TF(r.error.en, r.error.ja, ...r.error.p)); }
-        else if (r.stopped) ans = TF('Stopped after {0} steps (a loop that does not end?)', '{0} ステップで止めました（終わらないループ？）', LIM.steps);
-        else if (r.proc) ans = TF('{0}: done in {1} steps', '{0}：{1} ステップで終了', callT, r.steps);
+        if (r.error) { ans = TF('t.stopped.983be4', 'Stopped: {0}', '止まりました：{0}', TF(r.error.id, r.error.en, r.error.ja, ...r.error.p)); }
+        else if (r.stopped) ans = TF('t.stopped-after-steps-a-loop.ed745e', 'Stopped after {0} steps (a loop that does not end?)', '{0} ステップで止めました（終わらないループ？）', LIM.steps);
+        else if (r.proc) ans = TF('t.done-in-steps.92fcc1', '{0}: done in {1} steps', '{0}：{1} ステップで終了', callT, r.steps);
         else ans = callT + ' = ' + fmt(r.value);
         if (!r.error && !r.stopped) {
           const arrs = r.args.map((a, i) => (Array.isArray(a) ? r.main.args[i] && r.main.args[i].k === 'arr' ? (prog.funcs[r.main.name].params[i].name + ' = ' + fmt(a)) : '' : '')).filter(Boolean);
-          sub = r.proc ? (arrs.length ? '(' + arrs.join(', ') + ')' : '') : '(' + TF('{0} steps', '{0} ステップ', r.steps) + ')';
+          sub = r.proc ? (arrs.length ? '(' + arrs.join(', ') + ')' : '') : '(' + TF('t.steps.b491ad', '{0} steps', '{0} ステップ', r.steps) + ')';
         }
-        const tbl = { head, rows: rows.map((x) => x.cells.map((c) => (typeof c === 'object' ? c.text : c))), title: T('Trace table', 'トレース表') };
+        const tbl = { head, rows: rows.map((x) => x.cells.map((c) => (typeof c === 'object' ? c.text : c))), title: T('t.trace-table.412383', 'Trace table', 'トレース表') };
         return { ans, sub, note: notes.join(' · '), blocks: [code, table(head, rows, { cls: 'it-trace-tbl' })], answer: callT + ': ' + ans, table: tbl };
       }
     };

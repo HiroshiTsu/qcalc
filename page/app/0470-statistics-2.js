@@ -168,11 +168,20 @@
     return c;
   }
   // the short names of the curves (the buttons above the results); the curves that are QCalc Pro (PRO_GATES.stats_fit)
-  const STAT_CURVE_SHORT = () => ({ linear: tr('Line', '直線'), quad: tr('Degree 2', '2 次'), cubic: tr('Degree 3', '3 次'), quartic: tr('Degree 4', '4 次'), exp: tr('Exponential', '指数'), power: tr('Power', '累乗'), log: tr('Log', '対数') });
+  const STAT_CURVE_SHORT = () => ({ linear: tr('t.line.ea9676', 'Line', '直線'), quad: tr('t.degree-2.884e1d', 'Degree 2', '2 次'), cubic: tr('t.degree-3.45dd80', 'Degree 3', '3 次'), quartic: tr('t.degree-4.ffb8e4', 'Degree 4', '4 次'), exp: tr('t.exponential.345334', 'Exponential', '指数'), power: tr('t.power.7548ab', 'Power', '累乗'), log: tr('t.log.8bf95e', 'Log', '対数') });
   const STAT_PRO_CURVES = ['cubic', 'quartic'];
   const fitLocked = () => PRO_GATES.stats_fit === 'pro' && !hasPro();
+  // the statistics tool opened with a table of values (the next steps, the selected lines of the history; until 2.2.0 in 0420, the card
+  // of what is new, where it was first used: moved here beside openStatsTool, as it was)
+  // ((2.1.0, feature/stats-input-guard) the table there before kept as the table of before ("↶ Previous table" in the statistics)
+  const statsWith = (o) => {
+    const s = store.get('qalc.stats', null) || {}, was = { cols: s.cols, rows: s.rows };
+    if (o.rows && statTableOk(was) && was.rows.some((r) => r.some((c) => c.trim()))) s.prev = was;
+    store.set('qalc.stats', Object.assign(s, o));
+    openStatsTool();
+  };
   function openStatsTool() {
-    const p = panel('stats', tr('Statistics', '統計'), (p) => {
+    const p = panel('stats', tr('t.statistics.2086b2', 'Statistics', '統計'), (p) => {
       const saved = store.get('qalc.stats', null) || {};
       // ((2.1.0, fix/stats-table-format, B-10 R6-01: ChatGPT's sixth review of 12-14) the table is kept with the number format it was typed
       // in (fmt): kept in another one, its texts are written again in this one first, read as the same values (statsTextsTo). Until then
@@ -203,11 +212,11 @@
           D.prev = prevWas; D.cols = before.cols; D.rows = before.rows;
           quietly(save);
           setCols(D.cols);
-          messageSheet(tr('Nothing was changed: the table could not be saved (the storage of QCalc is full)', '何も変えていません：表を保存できませんでした（QCalc の保存場所がいっぱいです）'), true);
+          messageSheet(tr('t.nothing-was-changed-the.cdafda', 'Nothing was changed: the table could not be saved (the storage of QCalc is full)', '何も変えていません：表を保存できませんでした（QCalc の保存場所がいっぱいです）'), true);
           return false;
         }
         setCols(cols);
-        toast(said, 6000, [tr('Undo', '元に戻す'), () => backToPrev()]);
+        toast(said, 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => backToPrev()]);
         return true;
       };
       const backToPrev = () => {
@@ -223,10 +232,10 @@
         tryBar.textContent = '';
         tryBar.hidden = !D.trying;
         if (!D.trying) return;
-        tryBar.append(el('div', { class: 'stat-try-t', text: trf('Trying the example “{0}”: your table is kept', '例「{0}」を試しています（自分の表はそのままです）', D.trying.label) }),
+        tryBar.append(el('div', { class: 'stat-try-t', text: trf('t.trying-the-example-your.5ef682', 'Trying the example “{0}”: your table is kept', '例「{0}」を試しています（自分の表はそのままです）', D.trying.label) }),
           el('div', { class: 'stat-try-b' },
-            tapButton({ class: 'btn stat-try-back', text: tr('Back to your table', '自分の表に戻る') }, () => leaveExample()),
-            tapButton({ class: 'btn stat-try-use', text: tr('Use this example', 'この例から始める') }, () => useExample())));
+            tapButton({ class: 'btn stat-try-back', text: tr('t.back-to-your-table.2cd395', 'Back to your table', '自分の表に戻る') }, () => leaveExample()),
+            tapButton({ class: 'btn stat-try-use', text: tr('t.use-this-example.20d2d7', 'Use this example', 'この例から始める') }, () => useExample())));
       };
       // ((B-10 R6-01) the old table asked about once: "“1,234” is read as 1234: is that right?", and the readings of the other formats
       const askBar = el('div', { class: 'stat-ask', role: 'status', hidden: '' }); // (its own class: the example's bar is .stat-try)
@@ -238,10 +247,10 @@
         if (!amb) return;
         const plain = (v) => statNumAll(v).split(NF.group).join(''), vals = new Set();
         const opts = amb.other.filter(([, v]) => !vals.has(v) && vals.add(v));
-        askBar.append(el('div', { class: 'stat-try-t', text: trf('This table was kept before its number format was kept with it. “{0}” is read as {1}: is that right?', 'この表は、数の書き方を一緒に保存する前のものです。「{0}」を {1} と読んでいます。これで正しいですか？', amb.cell, plain(amb.as)) }),
+        askBar.append(el('div', { class: 'stat-try-t', text: trf('t.this-table-was-kept-before.b20b6b', 'This table was kept before its number format was kept with it. “{0}” is read as {1}: is that right?', 'この表は、数の書き方を一緒に保存する前のものです。「{0}」を {1} と読んでいます。これで正しいですか？', amb.cell, plain(amb.as)) }),
           el('div', { class: 'stat-try-b' },
-            tapButton({ class: 'btn stat-ask-yes', text: tr('Yes, it is right', 'はい、正しい') }, () => { D.fmtAsk = false; save(); showAsk(); }),
-            ...opts.map(([f, v]) => tapButton({ class: 'btn stat-ask-no', text: f.dec === ',' ? trf('No: {0} (typed with a decimal comma)', 'いいえ：{0}（小数点がコンマの書き方で入力）', plain(v)) : trf('No: {0} (typed with a decimal point)', 'いいえ：{0}（小数点がピリオドの書き方で入力）', plain(v)) },
+            tapButton({ class: 'btn stat-ask-yes', text: tr('t.yes-it-is-right.11ca08', 'Yes, it is right', 'はい、正しい') }, () => { D.fmtAsk = false; save(); showAsk(); }),
+            ...opts.map(([f, v]) => tapButton({ class: 'btn stat-ask-no', text: f.dec === ',' ? trf('t.no-typed-with-a-decimal.764ce9', 'No: {0} (typed with a decimal comma)', 'いいえ：{0}（小数点がコンマの書き方で入力）', plain(v)) : trf('t.no-typed-with-a-decimal.ba19c6', 'No: {0} (typed with a decimal point)', 'いいえ：{0}（小数点がピリオドの書き方で入力）', plain(v)) },
               () => { statsTextsTo(D, f, NF); D.fmtAsk = false; pxIn.value = D.px; save(); showAsk(); setCols(D.cols); }))));
       };
       const tryExample = (i) => {
@@ -265,57 +274,57 @@
         D.trying = null;
         D.cols = m.cols; D.rows = m.rows;
         showTrying();
-        replaceTable(ex.cols, ex.rows, tr('The example is now your table', '例を自分の表にしました'));
+        replaceTable(ex.cols, ex.rows, tr('t.the-example-is-now-your.ce0bff', 'The example is now your table', '例を自分の表にしました'));
       };
-      const chips = el('div', { class: 'rev-ex tool-chips' }, el('span', { class: 'area-lbl', text: tr('Examples: ', '例：') }),
+      const chips = el('div', { class: 'rev-ex tool-chips' }, el('span', { class: 'area-lbl', text: tr('t.examples.2b8a0d', 'Examples: ', '例：') }),
         ...STAT_EX().map(([label], i) => tapButton({ class: 'area-chip', text: label }, () => tryExample(i))));
-      const b1 = tapButton({ text: tr('1 column', '1 列') }, () => setCols(1)), b2 = tapButton({ text: tr('2 columns (x and y)', '2 列（x と y）') }, () => setCols(2));
-      const seg = el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('Columns', '列の数') }, b1, b2);
+      const b1 = tapButton({ text: tr('t.1-column.5c052c', '1 column', '1 列') }, () => setCols(1)), b2 = tapButton({ text: tr('t.2-columns-x-and-y.0dea9d', '2 columns (x and y)', '2 列（x と y）') }, () => setCols(2));
+      const seg = el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.columns.cf723c', 'Columns', '列の数') }, b1, b2);
       const table = el('div', { class: 'sec-table stat-table', role: 'table' });
       const tools = el('div', { class: 'sec-tools' });
       const msg = el('div', { class: 'geo-msg', role: 'alert' });
       const outs = el('div', { class: 'geo-out tool-out', 'aria-live': 'polite' });
-      const more = el('details', { class: 'sec-more stat-more' }, el('summary', { text: tr('More ▾', '詳しく ▾') }));
+      const more = el('details', { class: 'sec-more stat-more' }, el('summary', { text: tr('t.more.41296f', 'More ▾', '詳しく ▾') }));
       const moreOut = el('div', { class: 'geo-out tool-out' });
       more.append(moreOut);
-      const pxIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: D.px, placeholder: tr('e.g. 185', '例：185'), 'aria-label': tr('x for the predicted value', '予測する x') });
-      const pxRow = el('label', { class: 'geo-size stat-px' }, el('span', { class: 'geo-lbl', text: tr('Predict at x =', '予測：x =') }), pxIn);
-      const graph = tapButton({ class: 'btn geo-graph', text: tr('📈 Show in a graph', '📈 グラフで見る') }, () => showGraph());
+      const pxIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: D.px, placeholder: tr('t.e-g-185.f1df53', 'e.g. 185', '例：185'), 'aria-label': tr('t.x-for-the-predicted-value.5f2ad6', 'x for the predicted value', '予測する x') });
+      const pxRow = el('label', { class: 'geo-size stat-px' }, el('span', { class: 'geo-lbl', text: tr('t.predict-at-x.d82675', 'Predict at x =', '予測：x =') }), pxIn);
+      const graph = tapButton({ class: 'btn geo-graph', text: tr('t.show-in-a-graph.9bddf6', '📈 Show in a graph', '📈 グラフで見る') }, () => showGraph());
       const hint = el('div', { class: 'form-hint stat-hint' });
       // (1.16.0) a column read from a CSV file (free), the table saved as a CSV file (QCalc Pro, as the other tables)
-      const csvRead = tapButton({ class: 'btn', text: tr('Read a CSV file', 'CSV を読み込む') }, () => { statImport = (text, name) => { leaveExample(); return takeCsv(text, name); }; clearHistImport(); openImportFile(); });
-      const csvSave = tapButton({ class: 'btn', text: tr('Save as CSV', 'CSV で保存') + (PRO_GATES.tables === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => {
+      const csvRead = tapButton({ class: 'btn', text: tr('t.read-a-csv-file.043341', 'Read a CSV file', 'CSV を読み込む') }, () => { statImport = (text, name) => { leaveExample(); return takeCsv(text, name); }; clearHistImport(); openImportFile(); });
+      const csvSave = tapButton({ class: 'btn', text: tr('t.save-as-csv.1d5307', 'Save as CSV', 'CSV で保存') + (PRO_GATES.tables === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => {
         const rows = D.rows.filter((r) => String(r[0] || '').trim() || String(r[1] || '').trim()).map((r) => r.slice(0, D.cols).map((c) => String(c || '').trim()));
         // ((2.1.0, B-10 R6-02, J6-03) the cells from their values, read back before saving
         // ((2.2.0, fix/codec-tools-rules) by the form STATS_CSV (QalcCore.codec.saveChecked): the file read back as "Read a CSV file" reads
         // it, and each value compared as the decimal it is; the row and the column said are those of the table (the heading is row 0)
-        const head = D.cols === 2 ? ['x', 'y'] : [tr('Values', '値')];
+        const head = D.cols === 2 ? ['x', 'y'] : [tr('t.values.b1564f', 'Values', '値')];
         const got = QalcCore.codec.saveChecked(STATS_CSV, { head, rows, sep: settingsNow().nf.dec === ',' ? ';' : ',' });
-        if (!got.ok) { const at = csvAt([head].concat(rows), got.at); messageSheet(trf('Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again', '保存しませんでした：{0} 行目・{1} 列目の値が、そのまま読み戻せません。入力し直してから保存してください', Math.max(at[0] - 1, 1), at[1])); return; }
-        saveTableCsv({ title: tr('Statistics', '統計'), name: 'statistics', head, rows, text: got.text });
+        if (!got.ok) { const at = csvAt([head].concat(rows), got.at); messageSheet(trf('t.not-saved-the-value-in-row.7842ce', 'Not saved: the value in row {0}, column {1} would not be read back as it is. Type it again and save again', '保存しませんでした：{0} 行目・{1} 列目の値が、そのまま読み戻せません。入力し直してから保存してください', Math.max(at[0] - 1, 1), at[1])); return; }
+        saveTableCsv({ title: tr('t.statistics.2086b2', 'Statistics', '統計'), name: 'statistics', head, rows, text: got.text });
       });
       const csvRow = el('div', { class: 'tool-tbl-btns stat-csv' }, csvRead, csvSave);
       // two columns: the curve (the line is free; the others are QCalc Pro: PRO_GATES.stats_fit)
-      const modelRow = el('div', { class: 'seg mini stat-models', role: 'group', 'aria-label': tr('Curve', '曲線') });
+      const modelRow = el('div', { class: 'seg mini stat-models', role: 'group', 'aria-label': tr('t.curve.916f09', 'Curve', '曲線') });
       // one column: the histogram or the box plot
-      const cHist = tapButton({ text: tr('Histogram', 'ヒストグラム') }, () => { D.chart = 'hist'; save(); run(); });
-      const cBox = tapButton({ text: tr('Box plot', '箱ひげ図') }, () => { D.chart = 'box'; save(); run(); });
-      const bwIn = el('input', { inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', class: 'stat-bw', 'aria-label': tr('Width of the bins', '階級の幅') });
-      const bwMinus = tapButton({ class: 'btn stat-bw-btn', text: '−', 'aria-label': tr('Narrower bins', '階級の幅を狭く') }, () => stepBins(-1));
-      const bwPlus = tapButton({ class: 'btn stat-bw-btn', text: '+', 'aria-label': tr('Wider bins', '階級の幅を広く') }, () => stepBins(1));
-      const bwAuto = tapButton({ class: 'btn stat-bw-btn', text: tr('Auto', '自動') }, () => { D.bw = ''; save(); run(); });
+      const cHist = tapButton({ text: tr('t.histogram.f16459', 'Histogram', 'ヒストグラム') }, () => { D.chart = 'hist'; save(); run(); });
+      const cBox = tapButton({ text: tr('t.box-plot.cf1e2c', 'Box plot', '箱ひげ図') }, () => { D.chart = 'box'; save(); run(); });
+      const bwIn = el('input', { inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', class: 'stat-bw', 'aria-label': tr('t.width-of-the-bins.a33655', 'Width of the bins', '階級の幅') });
+      const bwMinus = tapButton({ class: 'btn stat-bw-btn', text: '−', 'aria-label': tr('t.narrower-bins.8fd681', 'Narrower bins', '階級の幅を狭く') }, () => stepBins(-1));
+      const bwPlus = tapButton({ class: 'btn stat-bw-btn', text: '+', 'aria-label': tr('t.wider-bins.41282f', 'Wider bins', '階級の幅を広く') }, () => stepBins(1));
+      const bwAuto = tapButton({ class: 'btn stat-bw-btn', text: tr('t.auto.c614ba', 'Auto', '自動') }, () => { D.bw = ''; save(); run(); });
       bwIn.addEventListener('change', () => { const v = statVal(bwIn.value); if (v > 0) { D.bw = String(v); save(); run(); } else bwIn.setAttribute('aria-invalid', 'true'); });
-      const bwRow = el('label', { class: 'geo-size stat-bwrow' }, el('span', { class: 'geo-lbl', text: tr('Width of the bins', '階級の幅') }), bwIn, bwMinus, bwPlus, bwAuto);
+      const bwRow = el('label', { class: 'geo-size stat-bwrow' }, el('span', { class: 'geo-lbl', text: tr('t.width-of-the-bins.a33655', 'Width of the bins', '階級の幅') }), bwIn, bwMinus, bwPlus, bwAuto);
       const chartCap = el('div', { class: 'form-hint stat-cap' });
-      const chartShare = tapButton({ class: 'btn', text: tr('Share the picture', '画像で共有') }, () => { const c = chartArea.querySelector('canvas'); if (c) shareData(graphPng(c, chartCap.textContent, shareFull()), 'image/png', 'QCalc'); });
+      const chartShare = tapButton({ class: 'btn', text: tr('t.share-the-picture.c98b28', 'Share the picture', '画像で共有') }, () => { const c = chartArea.querySelector('canvas'); if (c) shareData(graphPng(c, chartCap.textContent, shareFull()), 'image/png', 'QCalc'); });
       const chartArea = el('div', { class: 'stat-chart' });
-      const chartBox = el('div', { class: 'stat-charts' }, el('div', { class: 'seg mini', role: 'group', 'aria-label': tr('Chart', 'グラフ') }, cHist, cBox), chartArea, bwRow, chartCap, chartShare);
+      const chartBox = el('div', { class: 'stat-charts' }, el('div', { class: 'seg mini', role: 'group', 'aria-label': tr('t.chart.66c773', 'Chart', 'グラフ') }, cHist, cBox), chartArea, bwRow, chartCap, chartShare);
       let binNow = 0;
       const stepBins = (dir) => { const w = binStep(binNow || 1, dir); if (w > 0) { D.bw = String(+w.toPrecision(6)); save(); run(); } };
       // a value box: on paste of several values (tabs, commas, lines) the table becomes the pasted one from there
       const cell = (r, c) => {
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: (D.rows[r] || [])[c] || '',
-          placeholder: D.cols === 1 ? tr('value', '値') : c ? 'y' : 'x', 'aria-label': D.cols === 1 ? trf('Value, row {0}', '{0} 行目の値', r + 1) : trf('{0}, row {1}', '{1} 行目の {0}', c ? 'y' : 'x', r + 1) });
+          placeholder: D.cols === 1 ? tr('t.value.f32b67', 'value', '値') : c ? 'y' : 'x', 'aria-label': D.cols === 1 ? trf('t.value-row.9240fa', 'Value, row {0}', '{0} 行目の値', r + 1) : trf('t.row.56c521', '{0}, row {1}', '{1} 行目の {0}', c ? 'y' : 'x', r + 1) });
         inp.addEventListener('input', () => { while (D.rows[r].length <= c) D.rows[r].push(''); D.rows[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
         inp.addEventListener('paste', async (e) => {
           const t = (e.clipboardData || window.clipboardData).getData('text');
@@ -332,13 +341,13 @@
           const headGuess = cells.length > 1 && fixed.some((k) => cells[0][k] && !isNum(cells[0][k]));
           const body = headGuess ? cells.slice(1) : cells;
           const clean = !headGuess && body.length <= room && body.every((v) => fixed.every((k) => isNum(v[k] || '')));
-          if (wide > 2) toast(tr('Only the first two columns are used', '最初の 2 列だけを使います'), 3000);
-          const vals = clean ? body.map((v) => fixed.map((k) => v[k])) : await readSheet({ title: tr('Paste into the table', '表に貼り付ける'), verb: 'paste', rows: cells, place: lines.map((x) => x.at), cols: n, room, fixed });
+          if (wide > 2) toast(tr('t.only-the-first-two-columns.9f7ef7', 'Only the first two columns are used', '最初の 2 列だけを使います'), 3000);
+          const vals = clean ? body.map((v) => fixed.map((k) => v[k])) : await readSheet({ title: tr('t.paste-into-the-table.5e221c', 'Paste into the table', '表に貼り付ける'), verb: 'paste', rows: cells, place: lines.map((x) => x.at), cols: n, room, fixed });
           if (!vals || !vals.length) return;
           const rowsNew = whole ? [] : D.rows.map((x) => x.slice());
           vals.forEach((v, i) => { while (rowsNew.length <= r + i) rowsNew.push(['', '']); v.slice(0, n).forEach((x, j) => { rowsNew[r + i][c + j] = x; }); });
           if (D.trying) { D.cols = cols; D.rows = rowsNew; setCols(cols); return; } // (into the example tried: not saved)
-          replaceTable(cols, rowsNew, trf('Pasted {0} rows', '{0} 行を貼り付けました', vals.length));
+          replaceTable(cols, rowsNew, trf('t.pasted-rows.66e0c0', 'Pasted {0} rows', '{0} 行を貼り付けました', vals.length));
         });
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); inp.blur(); } });
         return inp;
@@ -348,14 +357,14 @@
         table.textContent = ''; tools.textContent = '';
         table.classList.toggle('sec-2', D.cols === 2);
         if (D.cols === 2) table.append(el('div', { class: 'sec-h', role: 'columnheader', text: 'x' }), el('div', { class: 'sec-h', role: 'columnheader', text: 'y' }));
-        else table.append(el('div', { class: 'sec-h', role: 'columnheader', text: tr('Values', '値') }));
+        else table.append(el('div', { class: 'sec-h', role: 'columnheader', text: tr('t.values.b1564f', 'Values', '値') }));
         D.rows.forEach((row, r) => { for (let c = 0; c < D.cols; c++) table.append(cell(r, c)); });
-        tools.append(...[btn(tr('+ Row', '+ 行'), tr('Add a row', '行を追加'), () => { if (D.rows.length < STAT_MAX) D.rows.push(['', '']); }),
-          btn(tr('− Row', '− 行'), tr('Delete the last row', '最後の行を削除'), () => { if (D.rows.length > 1) D.rows.pop(); }),
-          D.trying ? btn(tr('Clear', 'すべて消す'), tr('Clear the table', '表をすべて消す'), () => { D.rows = [['', ''], ['', ''], ['', '']]; })
+        tools.append(...[btn(tr('t.row.8fc568', '+ Row', '+ 行'), tr('t.add-a-row.e00e3f', 'Add a row', '行を追加'), () => { if (D.rows.length < STAT_MAX) D.rows.push(['', '']); }),
+          btn(tr('t.row.9bac89', '− Row', '− 行'), tr('t.delete-the-last-row.eb328c', 'Delete the last row', '最後の行を削除'), () => { if (D.rows.length > 1) D.rows.pop(); }),
+          D.trying ? btn(tr('t.clear.719ea3', 'Clear', 'すべて消す'), tr('t.clear-the-table.de65dd', 'Clear the table', '表をすべて消す'), () => { D.rows = [['', ''], ['', ''], ['', '']]; })
             // ((2.1.0, B-10 I-02) Clear keeps the table of before (Undo, "↶ Previous table")
-            : tapButton({ class: 'btn sec-btn', text: tr('Clear', 'すべて消す'), 'aria-label': tr('Clear the table', '表をすべて消す') }, () => replaceTable(D.cols, [['', ''], ['', ''], ['', '']], tr('Table cleared', '表を消しました'))),
-          D.prev && !D.trying ? tapButton({ class: 'btn sec-btn stat-prev', text: tr('↶ Previous table', '↶ 前の表'), 'aria-label': trf('Previous table ({0} rows)', '前の表（{0} 行）', D.prev.rows.length) }, () => backToPrev()) : null].filter(Boolean));
+            : tapButton({ class: 'btn sec-btn', text: tr('t.clear.719ea3', 'Clear', 'すべて消す'), 'aria-label': tr('t.clear-the-table.de65dd', 'Clear the table', '表をすべて消す') }, () => replaceTable(D.cols, [['', ''], ['', ''], ['', '']], tr('t.table-cleared.0b33b1', 'Table cleared', '表を消しました'))),
+          D.prev && !D.trying ? tapButton({ class: 'btn sec-btn stat-prev', text: tr('t.previous-table.35cb8a', '↶ Previous table', '↶ 前の表'), 'aria-label': trf('t.previous-table-rows.1dc267', 'Previous table ({0} rows)', '前の表（{0} 行）', D.prev.rows.length) }, () => backToPrev()) : null].filter(Boolean));
       };
       const setCols = (n) => {
         D.cols = n;
@@ -418,21 +427,21 @@
         for (let r = 0; r < D.rows.length; r++) {
           const a = String(D.rows[r][0] || '').trim(), b = D.cols === 2 ? String(D.rows[r][1] || '').trim() : '';
           if (!a && !b) continue;
-          if (D.cols === 2 && (!a || !b)) return fail(inputAt(r, a ? 1 : 0), trf('Row {0}: enter both x and y (or clear the row)', '{0} 行目：x と y の両方を入れてください（使わない行は空にします）', r + 1));
+          if (D.cols === 2 && (!a || !b)) return fail(inputAt(r, a ? 1 : 0), trf('t.row-enter-both-x-and-y-or.3f13c9', 'Row {0}: enter both x and y (or clear the row)', '{0} 行目：x と y の両方を入れてください（使わない行は空にします）', r + 1));
           const va = statVal(a);
-          if (!isFinite(va)) return fail(inputAt(r, 0), trf('Row {0}: enter a number, such as 12.5', '{0} 行目：数を入れてください（例：12.5）', r + 1).replace('12.5', toDisplay('12.5')));
+          if (!isFinite(va)) return fail(inputAt(r, 0), trf('t.row-enter-a-number-such-as.43bd77', 'Row {0}: enter a number, such as 12.5', '{0} 行目：数を入れてください（例：12.5）', r + 1).replace('12.5', toDisplay('12.5')));
           // ((B-10 R6-01) the decimals of a value as it is read (statPlain): 1.234 with a decimal comma is 1234, no decimals (it was 3: the
           // sum of 1.234 and 2.345 shown 3.579,000)
           xs.push(va); dx = Math.max(dx, decimalsOf(statPlain(a) || a));
           if (!plainOf.has(va)) plainOf.set(va, statPlain(a) || '');
           if (D.cols === 2) {
             const vb = statVal(b);
-            if (!isFinite(vb)) return fail(inputAt(r, 1), trf('Row {0}: enter a number, such as 12.5', '{0} 行目：数を入れてください（例：12.5）', r + 1).replace('12.5', toDisplay('12.5')));
+            if (!isFinite(vb)) return fail(inputAt(r, 1), trf('t.row-enter-a-number-such-as.43bd77', 'Row {0}: enter a number, such as 12.5', '{0} 行目：数を入れてください（例：12.5）', r + 1).replace('12.5', toDisplay('12.5')));
             ys.push(vb); dy = Math.max(dy, decimalsOf(statPlain(b) || b));
             if (!plainOf.has(vb)) plainOf.set(vb, statPlain(b) || '');
           }
         }
-        if (!xs.length) return fail(null, tr('Enter the values in the table, one in each row (or paste them)', '表に値を 1 行に 1 つずつ入れてください（貼り付けもできます）'));
+        if (!xs.length) return fail(null, tr('t.enter-the-values-in-the.6ae8d2', 'Enter the values in the table, one in each row (or paste them)', '表に値を 1 行に 1 つずつ入れてください（貼り付けもできます）'));
         // the digits (recommended): the mean, the median, the quartiles and the standard deviations with 2 decimals
         // more than the data (the zeros kept, so that they line up), the smallest, the largest and the sum as the
         // data, r and R² with 4 decimals
@@ -445,29 +454,29 @@
         const R4 = (v) => fmtDigits('stats', v, { m: 'dec', n: 4, zeros: true });
         if (D.cols === 1) {
           const s = statOne(xs), L = list(xs), dash = '—';
-          row(outs, tr('Mean', '平均'), 'x̄', A(s.mean), 'mean(' + L + ')', true);
-          row(outs, tr('Count', '個数'), 'n', String(s.n), String(s.n));
-          row(outs, tr('Sum', '合計'), 'Σx', Bd(s.sum), 'total(' + L + ')');
-          row(outs, tr('Median', '中央値'), '', A(s.median), 'median(' + L + ')');
-          const mo = row(outs, tr('Mode', '最頻値'), s.modes.length ? trf('{0} times', '{0} 回', s.top) : '', s.modes.length ? s.modes.map((x) => Bd(x)).join(', ') : tr('none (every value once)', 'なし（どの値も 1 回）'), s.modes.length === 1 ? 'mode(' + L + ')' : '');
+          row(outs, tr('t.mean.51cda5', 'Mean', '平均'), 'x̄', A(s.mean), 'mean(' + L + ')', true);
+          row(outs, tr('t.count.66e129', 'Count', '個数'), 'n', String(s.n), String(s.n));
+          row(outs, tr('t.sum.fc9ce1', 'Sum', '合計'), 'Σx', Bd(s.sum), 'total(' + L + ')');
+          row(outs, tr('t.median.b887ba', 'Median', '中央値'), '', A(s.median), 'median(' + L + ')');
+          const mo = row(outs, tr('t.mode.a7b93d', 'Mode', '最頻値'), s.modes.length ? trf('t.times.72f0ed', '{0} times', '{0} 回', s.top) : '', s.modes.length ? s.modes.map((x) => Bd(x)).join(', ') : tr('t.none-every-value-once.7daee8', 'none (every value once)', 'なし（どの値も 1 回）'), s.modes.length === 1 ? 'mode(' + L + ')' : '');
           if (!s.modes.length) mo.querySelector('.geo-val').classList.add('geo-val-text'); // (words, not a number)
-          row(outs, tr('Standard deviation (sample)', '標準偏差（標本）'), tr('s, divided by n − 1', 's、n − 1 で割る'), s.n > 1 ? A(Math.sqrt(s.vs)) : dash, s.n > 1 ? 'stdev(' + L + ')' : '');
-          row(outs, tr('Standard deviation (population)', '標準偏差（母集団）'), tr('σ, divided by n', 'σ、n で割る'), A(Math.sqrt(s.vp)), 'stdevp(' + L + ')');
-          if (s.n > 1) row2(outs, tr('Quartiles', '四分位数'), '', ['Q1', A(s.q1), 'median(' + list(s.lower) + ')'], ['Q3', A(s.q3), 'median(' + list(s.upper) + ')']);
-          else row(outs, tr('Quartiles', '四分位数'), 'Q1 / Q3', dash, '');
-          row2(moreOut, tr('Smallest / largest', '最小値 / 最大値'), '', ['min', Bd(s.min), 'min(' + L + ')'], ['max', Bd(s.max), 'max(' + L + ')']);
-          row(moreOut, tr('Range', '範囲'), tr('largest − smallest', '最大 − 最小'), Bd(s.max - s.min), 'max(' + L + ') − min(' + L + ')');
-          if (s.n > 1) row(moreOut, tr('Interquartile range', '四分位範囲'), 'Q3 − Q1', A(s.q3 - s.q1), 'median(' + list(s.upper) + ') − median(' + list(s.lower) + ')');
-          if (s.n > 1) row2(moreOut, tr('Variance (sample / population)', '分散（標本 / 母集団）'), '', ['s²', A(s.vs), 'var(' + L + ')'], ['σ²', A(s.vp), 'stdevp(' + L + ')^2']);
-          row2(moreOut, tr('Quartiles as in spreadsheets', '表計算ソフトの四分位数'), 'QUARTILE.INC', ['Q1', A(s.inc1), 'quartile(' + L + ', 1)'], ['Q3', A(s.inc3), 'quartile(' + L + ', 3)']);
+          row(outs, tr('t.standard-deviation-sample.bcd0c3', 'Standard deviation (sample)', '標準偏差（標本）'), tr('t.s-divided-by-n-1.6a0ff3', 's, divided by n − 1', 's、n − 1 で割る'), s.n > 1 ? A(Math.sqrt(s.vs)) : dash, s.n > 1 ? 'stdev(' + L + ')' : '');
+          row(outs, tr('t.standard-deviation.0f6b78', 'Standard deviation (population)', '標準偏差（母集団）'), tr('t.divided-by-n.a37545', 'σ, divided by n', 'σ、n で割る'), A(Math.sqrt(s.vp)), 'stdevp(' + L + ')');
+          if (s.n > 1) row2(outs, tr('t.quartiles.a666c9', 'Quartiles', '四分位数'), '', ['Q1', A(s.q1), 'median(' + list(s.lower) + ')'], ['Q3', A(s.q3), 'median(' + list(s.upper) + ')']);
+          else row(outs, tr('t.quartiles.a666c9', 'Quartiles', '四分位数'), 'Q1 / Q3', dash, '');
+          row2(moreOut, tr('t.smallest-largest.36fd8d', 'Smallest / largest', '最小値 / 最大値'), '', ['min', Bd(s.min), 'min(' + L + ')'], ['max', Bd(s.max), 'max(' + L + ')']);
+          row(moreOut, tr('t.range.a16c5b', 'Range', '範囲'), tr('t.largest-smallest.7717d2', 'largest − smallest', '最大 − 最小'), Bd(s.max - s.min), 'max(' + L + ') − min(' + L + ')');
+          if (s.n > 1) row(moreOut, tr('t.interquartile-range.e032ad', 'Interquartile range', '四分位範囲'), 'Q3 − Q1', A(s.q3 - s.q1), 'median(' + list(s.upper) + ') − median(' + list(s.lower) + ')');
+          if (s.n > 1) row2(moreOut, tr('t.variance-sample-population.dadc77', 'Variance (sample / population)', '分散（標本 / 母集団）'), '', ['s²', A(s.vs), 'var(' + L + ')'], ['σ²', A(s.vp), 'stdevp(' + L + ')^2']);
+          row2(moreOut, tr('t.quartiles-as-in-spreadsheets.f55dcd', 'Quartiles as in spreadsheets', '表計算ソフトの四分位数'), 'QUARTILE.INC', ['Q1', A(s.inc1), 'quartile(' + L + ', 1)'], ['Q3', A(s.inc3), 'quartile(' + L + ', 3)']);
           drawChart(xs, s, dx);
-          hint.textContent = tr('The sample standard deviation divides by n − 1 (for a part of all the data), the population one by n (for all of it). The quartiles are the medians of the lower and the upper half (without the median when n is odd), as in school books.',
+          hint.textContent = tr('t.the-sample-standard.a02537', 'The sample standard deviation divides by n − 1 (for a part of all the data), the population one by n (for all of it). The quartiles are the medians of the lower and the upper half (without the median when n is odd), as in school books.',
             '標本の標準偏差は n − 1 で割ります（全体の一部のデータから全体を推し量るとき）。母集団の標準偏差は n で割ります（データが全体のとき）。四分位数は、下半分と上半分のそれぞれの中央値です（n が奇数のときは中央値を除く。教科書の方法）。');
           return;
         }
-        if (xs.length < 2) return fail(null, tr('Enter at least two rows of x and y', 'x と y を 2 行以上入れてください'));
+        if (xs.length < 2) return fail(null, tr('t.enter-at-least-two-rows-of-x.abf745', 'Enter at least two rows of x and y', 'x と y を 2 行以上入れてください'));
         const models = statModels(xs, ys), lin = models.find((m) => m[0] === 'linear');
-        if (!lin) return fail(null, tr('Every x is the same, so no line can be drawn: enter different x', 'x がすべて同じなので、直線を引けません。違う x を入れてください'));
+        if (!lin) return fail(null, tr('t.every-x-is-the-same-so-no.37002b', 'Every x is the same, so no line can be drawn: enter different x', 'x がすべて同じなので、直線を引けません。違う x を入れてください'));
         // (1.16.0) the curve chosen above the results: the line (free) or another (QCalc Pro); one that cannot be worked
         // out for these values (needs more different x, or values above 0) is shown greyed with the reason
         const locked = fitLocked();
@@ -485,11 +494,11 @@
         modelRow.hidden = false;
         D.fit = { xs, ys, expr: sel[3], name: sel[1] };
         const L = lin[6], logFit = /^(exp|power|log)$/.test(sel[0]);
-        row(outs, sel === lin ? tr('Regression line', '回帰直線') : trf('Regression curve ({0})', '回帰曲線（{0}）', sel[1]), logFit ? tr('least squares on the logarithms', '対数をとって最小二乗法') : tr('least squares', '最小二乗法'), sel[2], sel[3], 'formula');
+        row(outs, sel === lin ? tr('t.regression-line.85336d', 'Regression line', '回帰直線') : trf('t.regression-curve.e914bb', 'Regression curve ({0})', '回帰曲線（{0}）', sel[1]), logFit ? tr('t.least-squares-on-the.cd13ed', 'least squares on the logarithms', '対数をとって最小二乗法') : tr('t.least-squares.9b7a4f', 'least squares', '最小二乗法'), sel[2], sel[3], 'formula');
         // ((2.1.0, B-10 R4-05) every y the same: the horizontal line, r and R² undefined, said so (they were 0)
-        const flat = L.flat ? tr('Undefined: every y is the same', '定義できません（y がすべて同じ）') : '';
-        if (sel === lin) row(outs, tr('Correlation coefficient', '相関係数'), flat || 'r', isFinite(L.r) ? R4(L.r) : '—', isFinite(L.r) ? approxExpr(L.r) : '');
-        row(outs, tr('Coefficient of determination', '決定係数'), flat || 'R²', isFinite(sel[5]) ? R4(sel[5]) : '—', isFinite(sel[5]) ? approxExpr(sel[5]) : '');
+        const flat = L.flat ? tr('t.undefined-every-y-is-the.0c2906', 'Undefined: every y is the same', '定義できません（y がすべて同じ）') : '';
+        if (sel === lin) row(outs, tr('t.correlation-coefficient.1b288f', 'Correlation coefficient', '相関係数'), flat || 'r', isFinite(L.r) ? R4(L.r) : '—', isFinite(L.r) ? approxExpr(L.r) : '');
+        row(outs, tr('t.coefficient-of-determination.b68c55', 'Coefficient of determination', '決定係数'), flat || 'R²', isFinite(sel[5]) ? R4(sel[5]) : '—', isFinite(sel[5]) ? approxExpr(sel[5]) : '');
         const pxv = statVal(D.px);
         if (String(D.px).trim() && !isFinite(pxv)) pxIn.setAttribute('aria-invalid', 'true');
         if (isFinite(pxv)) {
@@ -498,10 +507,10 @@
           let x0 = Infinity, x1 = -Infinity;
           for (const v of xs) { if (v < x0) x0 = v; if (v > x1) x1 = v; }
           const outside = pxv < x0 || pxv > x1;
-          const pr = row(outs, trf('Predicted y at x = {0}', 'x = {0} のときの y（予測）', statNumAll(pxv)), outside ? 'ŷ · ' + trf('outside the observed range (x from {0} to {1})', '観測範囲の外の予測（x は {0}〜{1}）', statNumAll(x0), statNumAll(x1)) : 'ŷ', A(sel[4](pxv), dy), sel[3].replace(/x/g, '(' + statPlain(D.px).replace(/^-/, '−') + ')')); // ((N2-02) the x as typed, all its digits: expr ((2.2.0, D-060【３】) statPlain, not String of the number)Num kept 12)
+          const pr = row(outs, trf('t.predicted-y-at-x.1f8bd2', 'Predicted y at x = {0}', 'x = {0} のときの y（予測）', statNumAll(pxv)), outside ? 'ŷ · ' + trf('t.outside-the-observed-range-x.9deed5', 'outside the observed range (x from {0} to {1})', '観測範囲の外の予測（x は {0}〜{1}）', statNumAll(x0), statNumAll(x1)) : 'ŷ', A(sel[4](pxv), dy), sel[3].replace(/x/g, '(' + statPlain(D.px).replace(/^-/, '−') + ')')); // ((N2-02) the x as typed, all its digits: expr ((2.2.0, D-060【３】) statPlain, not String of the number)Num kept 12)
           if (outside) pr.querySelector('.geo-name small').classList.add('warn');
         }
-        row(outs, tr('Rows', '行の数'), 'n', String(xs.length), String(xs.length));
+        row(outs, tr('t.rows.52d0b3', 'Rows', '行の数'), 'n', String(xs.length), String(xs.length));
         let lockRow = false;
         for (const m of models.filter((q) => q !== sel)) {
           if (locked && STAT_PRO_CURVES.indexOf(m[0]) >= 0) {
@@ -509,16 +518,16 @@
             if (lockRow) continue;
             lockRow = true;
             const lr = tapButton({ class: 'geo-row' }, () => proGate('stats_fit'));
-            lr.append(el('span', { class: 'geo-name', text: tr('Cubic and quartic', '3 次式・4 次式') }), el('span', { class: 'geo-val geo-val-text', text: '⭐ QCalc Pro' }));
+            lr.append(el('span', { class: 'geo-name', text: tr('t.cubic-and-quartic.fb757e', 'Cubic and quartic', '3 次式・4 次式') }), el('span', { class: 'geo-val geo-val-text', text: '⭐ QCalc Pro' }));
             moreOut.append(lr);
             continue;
           }
           if (m.length === 3) { row(moreOut, m[1], '', m[2], ''); continue; }
-          const at = isFinite(pxv) ? '  ' + trf('(x = {0}: {1})', '（x = {0} で {1}）', statNumAll(pxv), A(m[4](pxv), dy)) : '';
+          const at = isFinite(pxv) ? '  ' + trf('t.x.2aa78c', '(x = {0}: {1})', '（x = {0} で {1}）', statNumAll(pxv), A(m[4](pxv), dy)) : '';
           row(moreOut, m[1], 'R² = ' + (isFinite(m[5]) ? R4(m[5]) : '—') + at, m[2], m[3]);
         }
         const xm = statSum(xs) / xs.length, ym = statSum(ys) / ys.length; // (B-10 R4-08)
-        row2(moreOut, tr('Means of x and y', 'x と y の平均'), '', ['x̄', A(xm, dx), 'mean(' + list(xs) + ')'], ['ȳ', A(ym, dy), 'mean(' + list(ys) + ')']);
+        row2(moreOut, tr('t.means-of-x-and-y.53080c', 'Means of x and y', 'x と y の平均'), '', ['x̄', A(xm, dx), 'mean(' + list(xs) + ')'], ['ȳ', A(ym, dy), 'mean(' + list(ys) + ')']);
         // ((2.2.0, J6-05 of ChatGPT's sixth review) each point with the y of the line or curve chosen (ŷ) and the difference y − ŷ (the
         // residual): how far each observed y is from what the fit predicts there, as a table (Copy, CSV, picture: showTable), under "More".
         // x and y with the decimals of the data, ŷ and y − ŷ with two more (as the means). Worked out with the numbers of the fit
@@ -526,13 +535,13 @@
         const fitAt = sel[4];
         if (typeof fitAt === 'function') {
           const res = xs.map((x, i) => { const p = fitAt(x); return [x, ys[i], p, ys[i] - p]; });
-          showTable(moreOut, { title: tr('Observed and predicted y', '実測と予測の y'), name: 'residuals', head: ['x', 'y', 'ŷ', 'y − ŷ'],
+          showTable(moreOut, { title: tr('t.observed-and-predicted-y.ddede5', 'Observed and predicted y', '実測と予測の y'), name: 'residuals', head: ['x', 'y', 'ŷ', 'y − ŷ'],
             rows: res.map(([x, y, p, d]) => [Bd(x, dx), Bd(y, dy), isFinite(p) ? A(p, dy) : '—', isFinite(d) ? A(d, dy) : '—']),
-            note: tr('ŷ: the y of the fit at x. y − ŷ: how far the observed y is from it (the residual). Both are rounded to the decimals shown.', 'ŷ：x での回帰の y。y − ŷ：実測の y と予測の差（残差）。どちらも表示の桁で丸めています。') });
+            note: tr('t.the-y-of-the-fit-at-x-y-how.7b5200', 'ŷ: the y of the fit at x. y − ŷ: how far the observed y is from it (the residual). Both are rounded to the decimals shown.', 'ŷ：x での回帰の y。y − ŷ：実測の y と予測の差（残差）。どちらも表示の桁で丸めています。') });
         }
-        hint.textContent = tr('The line is found by least squares; r near ±1 means the points lie close to it. Other curves are under "More"; their R² is worked out on the y values themselves. Choosing another curve above, with its prediction and graph, is a QCalc Pro feature.',
+        hint.textContent = tr('t.the-line-is-found-by-least.29aa32', 'The line is found by least squares; r near ±1 means the points lie close to it. Other curves are under "More"; their R² is worked out on the y values themselves. Choosing another curve above, with its prediction and graph, is a QCalc Pro feature.',
           '回帰直線は最小二乗法で求めます。r が ±1 に近いほど、点は直線の近くに並びます。ほかの曲線は「詳しく」の中にあります（決定係数は元の y の値で計算）。上でほかの曲線を選び、その予測とグラフを出すのは QCalc Pro の機能です。');
-        if (!locked) hint.textContent = tr('The line is found by least squares; r near ±1 means the points lie close to it. Choose another curve above: its R² is worked out on the y values themselves. "More" compares all the curves.',
+        if (!locked) hint.textContent = tr('t.the-line-is-found-by-least.1ff325', 'The line is found by least squares; r near ±1 means the points lie close to it. Choose another curve above: its R² is worked out on the y values themselves. "More" compares all the curves.',
           '回帰直線は最小二乗法で求めます。r が ±1 に近いほど、点は直線の近くに並びます。上でほかの曲線も選べます（決定係数は元の y の値で計算）。「詳しく」ですべての曲線を比べられます。');
       };
       // the points and the line in the 2D graph
@@ -575,7 +584,7 @@
           const k0 = binOf(lo), start = edge(k0), nb = Math.max(1, binOf(hi) - k0 + 1), counts = new Array(nb).fill(0);
           for (const x of xs) counts[Math.min(nb - 1, Math.max(0, binOf(x) - k0))]++;
           const top = Math.max(...counts);
-          const { g, W, H, C } = chartCanvas(chartArea, 190, trf('Histogram: {0} bins of width {1}', 'ヒストグラム：幅 {1} の階級が {0} 個', nb, statNum(w, 6)));
+          const { g, W, H, C } = chartCanvas(chartArea, 190, trf('t.histogram-bins-of-width.054dae', 'Histogram: {0} bins of width {1}', 'ヒストグラム：幅 {1} の階級が {0} 個', nb, statNum(w, 6)));
           const L = 30, R = 8, T = 8, B = 20, X = (v) => L + (v - start) / (nb * w) * (W - L - R), Y = (n) => H - B - n / top * (H - T - B);
           g.strokeStyle = C.line; g.fillStyle = C.text; g.lineWidth = 1;
           for (const t of niceTicks(0, top, 4).filter((t) => Number.isInteger(t))) { g.beginPath(); g.moveTo(L, Y(t) + 0.5); g.lineTo(W - R, Y(t) + 0.5); g.stroke(); g.textAlign = 'right'; g.fillText(String(t), L - 4, Y(t) - 6); }
@@ -585,7 +594,7 @@
           const every = Math.max(1, Math.ceil(nb / Math.max(1, Math.floor((W - L - R) / 56))));
           const lab = axisLabels(g, W);
           for (let i = 0; i <= nb; i += every) { const x = X(start + i * w); g.textAlign = x > W - 24 ? 'right' : x < L + 12 ? 'left' : 'center'; lab(tickNum(edge(k0 + i)), x, H - B + 4); }
-          chartCap.textContent = trf('{0} bins of width {1} (from {2})', '幅 {1} の階級が {0} 個（{2} から）', nb, statNum(w, 6), statNumAll(start)) + (D.bw ? '' : tr(' — automatic', '（自動）'));
+          chartCap.textContent = trf('t.bins-of-width-from.5aa52e', '{0} bins of width {1} (from {2})', '幅 {1} の階級が {0} 個（{2} から）', nb, statNum(w, 6), statNumAll(start)) + (D.bw ? '' : tr('t.automatic.ed91cd', ' — automatic', '（自動）'));
         } else {
           const iqr = s.q3 - s.q1, f1 = s.q1 - 1.5 * iqr, f3 = s.q3 + 1.5 * iqr;
           // ((2.1.0, R4-14) a value on a fence is inside: the fences worked out in doubles are off by a few units of their last place, so the
@@ -593,7 +602,7 @@
           const tol = 16 * Number.EPSILON * Math.max(Math.abs(f1), Math.abs(f3));
           const inside = xs.filter((x) => x >= f1 - tol && x <= f3 + tol), out = xs.filter((x) => x < f1 - tol || x > f3 + tol).sort((a, b) => a - b);
           const w0 = Math.min(...inside), w1 = Math.max(...inside), pad = (hi - lo) * 0.06 || Math.abs(hi) * 0.1 || 1;
-          const { g, W, H, C } = chartCanvas(chartArea, 150, tr('Box plot', '箱ひげ図'));
+          const { g, W, H, C } = chartCanvas(chartArea, 150, tr('t.box-plot.cf1e2c', 'Box plot', '箱ひげ図'));
           const L = 12, R = 12, a0 = lo - pad, a1 = hi + pad, X = (v) => L + (v - a0) / (a1 - a0) * (W - L - R), yc = 60, bh = 26;
           g.strokeStyle = C.line; g.fillStyle = C.text; g.lineWidth = 1; g.textAlign = 'center';
           g.beginPath(); g.moveTo(L, H - 26.5); g.lineTo(W - R, H - 26.5); g.stroke();
@@ -609,8 +618,8 @@
           g.strokeStyle = C.danger; g.lineWidth = 1.5;
           for (const x of out) { g.beginPath(); g.arc(X(x), yc, 4, 0, 2 * Math.PI); g.stroke(); }
           const Bd = (v) => fmtDigits('stats', v, { m: 'dec', n: dx, zeros: true }), A2 = (v) => fmtDigits('stats', v, { m: 'dec', n: dx + 2, zeros: true });
-          chartCap.textContent = trf('Box Q1 {0} to Q3 {1}, median {2} (|), mean ×; whiskers {3} to {4}', '箱は Q1 {0}〜Q3 {1}、中央値 {2}（|）、平均 ×。ひげは {3}〜{4}', A2(s.q1), A2(s.q3), A2(s.median), Bd(w0), Bd(w1)) + '. '
-            + (out.length ? trf('Outliers (beyond 1.5 × IQR): {0} ({1})', '外れ値（1.5 × IQR より外）：{0} 個（{1}）', out.length, clip(out.map(Bd).join(', '), 80)) : tr('No outliers (none beyond 1.5 × IQR).', '外れ値はありません（1.5 × IQR より外の値なし）。'));
+          chartCap.textContent = trf('t.box-q1-to-q3-median-mean.443f5b', 'Box Q1 {0} to Q3 {1}, median {2} (|), mean ×; whiskers {3} to {4}', '箱は Q1 {0}〜Q3 {1}、中央値 {2}（|）、平均 ×。ひげは {3}〜{4}', A2(s.q1), A2(s.q3), A2(s.median), Bd(w0), Bd(w1)) + '. '
+            + (out.length ? trf('t.outliers-beyond-1-5-iqr.df8281', 'Outliers (beyond 1.5 × IQR): {0} ({1})', '外れ値（1.5 × IQR より外）：{0} 個（{1}）', out.length, clip(out.map(Bd).join(', '), 80)) : tr('t.no-outliers-none-beyond-1-5.e1f79b', 'No outliers (none beyond 1.5 × IQR).', '外れ値はありません（1.5 × IQR より外の値なし）。'));
         }
       };
       // ((2.1.0, feature/stats-input-guard, B-10 I-02, R4-09) what a file or a paste will put in the table, shown before anything changes:
@@ -625,7 +634,7 @@
         if (kept) releaseKept('clear');
         const isNum = (c) => isFinite(statVal(c));
         const rows = o.rows, cs0 = o.fixed || o.numeric;
-        const colName = (c) => (rows.length > 1 && rows[0][c] && !isNum(rows[0][c]) ? clip(rows[0][c], 24) + '  ' : '') + trf('(column {0})', '（{0} 列目）', c + 1)
+        const colName = (c) => (rows.length > 1 && rows[0][c] && !isNum(rows[0][c]) ? clip(rows[0][c], 24) + '  ' : '') + trf('t.column.58c92e', '(column {0})', '（{0} 列目）', c + 1)
           + ' — ' + clip(rows.slice(1).map((r) => r[c] || '').filter(isNum).slice(0, 3).join(', '), 30);
         const mkSel = (label, def) => {
           const sel = el('select', { 'aria-label': label });
@@ -633,7 +642,7 @@
           sel.value = String(def);
           return el('label', { class: 'stat-read-col' }, el('span', { text: label }), sel);
         };
-        const pickers = o.fixed || o.numeric.length < (o.cols === 2 ? 3 : 2) ? [] : o.cols === 1 ? [mkSel(tr('Column', '列'), o.numeric[0])] : [mkSel('x', o.numeric[0]), mkSel('y', o.numeric[1])];
+        const pickers = o.fixed || o.numeric.length < (o.cols === 2 ? 3 : 2) ? [] : o.cols === 1 ? [mkSel(tr('t.column.65ba00', 'Column', '列'), o.numeric[0])] : [mkSel('x', o.numeric[0]), mkSel('y', o.numeric[1])];
         const chosen = () => (pickers.length ? pickers.map((l) => Number(l.querySelector('select').value)) : cs0.slice(0, o.cols));
         const headBox = el('input', { type: 'checkbox' }), headText = el('span');
         const headRow = el('label', { class: 'reset-row stat-read-head' }, headBox, headText);
@@ -647,24 +656,24 @@
           const first = rows.length > 1 ? cs.map((c) => rows[0][c] || '') : [];
           headRow.hidden = !first.length;
           if (!headTouched) headBox.checked = first.some((c) => c && !isNum(c));
-          headText.textContent = trf('The first row is headings: {0}', '1 行目は見出し：{0}', clip(first.join(', '), 40));
+          headText.textContent = trf('t.the-first-row-is-headings.4b5d71', 'The first row is headings: {0}', '1 行目は見出し：{0}', clip(first.join(', '), 40));
           const from = headBox.checked ? 1 : 0, got = [], out = [];
           for (let i = from; i < rows.length; i++) {
             const v = cs.map((c) => rows[i][c] || '');
             if (v.every(isNum)) got.push(o.cols === 1 ? [v[0], ''] : [v[0], v[1]]); else out.push(o.place[i]);
           }
           use = got.slice(0, Math.max(0, o.room));
-          const lines = [trf('{0} of {1} rows', '{1} 行のうち {0} 行', groupedInt(use.length), groupedInt(rows.length - from))];
-          if (out.length) lines.push(trf('Left out (empty or not a number): row {0}', '空か数でないので除く行：{0} 行目', list(out)));
-          if (got.length > use.length) lines.push(trf('Only the first {0}: the table holds {1} rows at most', '最初の {0} 行だけです（表は {1} 行まで）', groupedInt(use.length), groupedInt(STAT_MAX)));
+          const lines = [trf('t.of-rows.24457c', '{0} of {1} rows', '{1} 行のうち {0} 行', groupedInt(use.length), groupedInt(rows.length - from))];
+          if (out.length) lines.push(trf('t.left-out-empty-or-not-a.a7f322', 'Left out (empty or not a number): row {0}', '空か数でないので除く行：{0} 行目', list(out)));
+          if (got.length > use.length) lines.push(trf('t.only-the-first-the-table.206637', 'Only the first {0}: the table holds {1} rows at most', '最初の {0} 行だけです（表は {1} 行まで）', groupedInt(use.length), groupedInt(STAT_MAX)));
           if (use.length) {
             const xs = use.map((r) => statVal(r[0])), n = xs.length;
-            lines.push(trf('First rows: {0}', '最初の行：{0}', use.slice(0, 3).map((r) => (o.cols === 1 ? r[0] : '(' + r[0] + ', ' + r[1] + ')')).join('; ') + (n > 3 ? ' …' : '')));
-            if (o.cols === 1) lines.push(trf('Count {0} · total {1} · mean {2}', '個数 {0}・合計 {1}・平均 {2}', groupedInt(n), statNum(statSum(xs)), statNum(statSum(xs) / n)));
-            else { const ys = use.map((r) => statVal(r[1])); lines.push(trf('Count {0} · mean of x {1} · mean of y {2}', '個数 {0}・x の平均 {1}・y の平均 {2}', groupedInt(n), statNum(statSum(xs) / n), statNum(statSum(ys) / n))); }
+            lines.push(trf('t.first-rows.eaaa48', 'First rows: {0}', '最初の行：{0}', use.slice(0, 3).map((r) => (o.cols === 1 ? r[0] : '(' + r[0] + ', ' + r[1] + ')')).join('; ') + (n > 3 ? ' …' : '')));
+            if (o.cols === 1) lines.push(trf('t.count-total-mean.6985ac', 'Count {0} · total {1} · mean {2}', '個数 {0}・合計 {1}・平均 {2}', groupedInt(n), statNum(statSum(xs)), statNum(statSum(xs) / n)));
+            else { const ys = use.map((r) => statVal(r[1])); lines.push(trf('t.count-mean-of-x-mean-of-y.ad94bf', 'Count {0} · mean of x {1} · mean of y {2}', '個数 {0}・x の平均 {1}・y の平均 {2}', groupedInt(n), statNum(statSum(xs) / n), statNum(statSum(ys) / n))); }
           }
           sum.textContent = lines.join('\n');
-          go.textContent = o.verb === 'paste' ? trf('Paste {0} rows', '{0} 行を貼り付ける', groupedInt(use.length)) : trf('Read {0} rows', '{0} 行を読み込む', groupedInt(use.length));
+          go.textContent = o.verb === 'paste' ? trf('t.paste-rows.64bee2', 'Paste {0} rows', '{0} 行を貼り付ける', groupedInt(use.length)) : trf('t.read-rows.7f84fc', 'Read {0} rows', '{0} 行を読み込む', groupedInt(use.length));
           go.disabled = !use.length || (o.cols === 2 && cs[0] === cs[1]);
         };
         for (const l of pickers) l.querySelector('select').addEventListener('change', update);
@@ -672,7 +681,7 @@
         const sh = $('#sheet');
         sh.textContent = '';
         sh.append(el('div', { class: 'stitle stitle-long', text: o.title }), el('div', { class: 'stat-read' }, ...pickers, headRow, sum), go,
-          el('button', { text: tr('Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
+          el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
         sheetResolve = () => resolve(null);
         update();
         $('#scrim').classList.add('show', 'over-panels');
@@ -689,33 +698,33 @@
         const all = importCsvRows(String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n')).map((r, i) => ({ r: r.map((c) => String(c).trim()), at: i + 1 })).filter((x) => x.r.some((c) => c));
         const rows = pastedDecimals(all.map((x) => x.r)), place = all.map((x) => x.at);
         const isNum = (c) => isFinite(statVal(c));
-        if (!rows.length) { messageSheet(tr('There is nothing to read in it', '読み込む行がありません')); return; }
+        if (!rows.length) { messageSheet(tr('t.there-is-nothing-to-read-in.b6ec75', 'There is nothing to read in it', '読み込む行がありません')); return; }
         const probe = rows.length > 1 ? rows.slice(1) : rows;
         const ncol = Math.max(...rows.map((r) => r.length));
         const numeric = [];
         for (let c = 0; c < ncol; c++) { const v = probe.map((r) => r[c] || '').filter((x) => x); if (v.length && v.filter(isNum).length >= v.length / 2) numeric.push(c); }
-        if (!numeric.length) { messageSheet(tr('No column of numbers was found in this file', 'このファイルには数の列がありません')); return; }
-        if (D.cols === 2 && numeric.length < 2) { messageSheet(tr('This file has only one column of numbers: choose "1 column" to read it', 'このファイルの数の列は 1 つだけです。「1 列」にして読み込んでください')); return; }
-        const got = await readSheet({ title: trf('Read “{0}” into the table', '「{0}」を表に読み込む', name || 'CSV'), verb: 'read', rows, place, cols: D.cols, room: STAT_MAX, numeric });
+        if (!numeric.length) { messageSheet(tr('t.no-column-of-numbers-was.e4a001', 'No column of numbers was found in this file', 'このファイルには数の列がありません')); return; }
+        if (D.cols === 2 && numeric.length < 2) { messageSheet(tr('t.this-file-has-only-one.aca563', 'This file has only one column of numbers: choose "1 column" to read it', 'このファイルの数の列は 1 つだけです。「1 列」にして読み込んでください')); return; }
+        const got = await readSheet({ title: trf('t.read-into-the-table.398f50', 'Read “{0}” into the table', '「{0}」を表に読み込む', name || 'CSV'), verb: 'read', rows, place, cols: D.cols, room: STAT_MAX, numeric });
         if (!got) return;
-        replaceTable(D.cols, got, trf('Read {0} rows from “{1}”', '「{1}」から {0} 行を読み込みました', got.length, name || 'CSV'));
+        replaceTable(D.cols, got, trf('t.read-rows-from.d7f04c', 'Read {0} rows from “{1}”', '「{1}」から {0} 行を読み込みました', got.length, name || 'CSV'));
       };
       // ---- the distributions (free): P(a ≤ X ≤ b) shaded under the curve, the density (or P(X = a)), P(X ≤ b), P(X ≥ a),
       // the quantile for a cumulative probability, the mean and the standard deviation
-      const distSeg = el('div', { class: 'seg mini stat-dists', role: 'group', 'aria-label': tr('Distribution', '分布') });
+      const distSeg = el('div', { class: 'seg mini stat-dists', role: 'group', 'aria-label': tr('t.distribution.1d3c45', 'Distribution', '分布') });
       const distPars = el('div', { class: 'stat-dpars' });
       const inBox = (ph, label) => el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: ph, 'aria-label': label });
-      const aIn = inBox('−∞', tr('From a (empty: no limit)', '下限 a（空：なし）')), bIn = inBox('∞', tr('To b (empty: no limit)', '上限 b（空：なし）')), qIn = inBox('0.95', tr('Cumulative probability for the quantile', '分位点の累積確率'));
-      const rangeRow = el('div', { class: 'geo-size stat-range' }, el('span', { class: 'geo-lbl', text: tr('Range a ≤ X ≤ b', '範囲 a ≤ X ≤ b') }), aIn, el('span', { class: 'stat-tilde', text: '〜' }), bIn);
-      const qRow = el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('Quantile: P(X ≤ x) =', '分位点：P(X ≤ x) =') }), qIn);
+      const aIn = inBox('−∞', tr('t.from-a-empty-no-limit.389dd0', 'From a (empty: no limit)', '下限 a（空：なし）')), bIn = inBox('∞', tr('t.to-b-empty-no-limit.a2bf04', 'To b (empty: no limit)', '上限 b（空：なし）')), qIn = inBox('0.95', tr('t.cumulative-probability-for.e0e010', 'Cumulative probability for the quantile', '分位点の累積確率'));
+      const rangeRow = el('div', { class: 'geo-size stat-range' }, el('span', { class: 'geo-lbl', text: tr('t.range-a-x-b.f1346a', 'Range a ≤ X ≤ b', '範囲 a ≤ X ≤ b') }), aIn, el('span', { class: 'stat-tilde', text: '〜' }), bIn);
+      const qRow = el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.quantile-p-x-x.d3190d', 'Quantile: P(X ≤ x) =', '分位点：P(X ≤ x) =') }), qIn);
       const distMsg = el('div', { class: 'geo-msg', role: 'alert' });
       // ((2.1.0, fix/stats-review6, J6-06: ChatGPT's sixth review of 12-14) under the range of a binomial or Poisson distribution: the whole
       // numbers it takes in ("2, 3", "3 to 10 (8 numbers)", "none: the probability is 0")
       const rangeInfo = el('div', { class: 'form-hint stat-rinfo', 'aria-live': 'polite' });
       const distChart = el('div', { class: 'stat-chart' });
       const distOut = el('div', { class: 'geo-out tool-out', 'aria-live': 'polite' });
-      const distShare = tapButton({ class: 'btn', text: tr('Share the picture', '画像で共有') }, () => { const c = distChart.querySelector('canvas'); if (c) shareData(graphPng(c, c.getAttribute('aria-label') || '', shareFull()), 'image/png', 'QCalc'); });
-      const distHint = el('div', { class: 'form-hint', text: tr('In the input field too: normdist(x, μ, σ, 1) is P(X ≤ x), normdistinv(P, μ, σ) its quantile; binomdist(k, n, p, 1), poisson(k, λ, 1), tdist(x, ν, 1), tdistinv(P, ν), chisqdist(x, k, 1), chisqdistinv(P, k). Without the last 1: the density (P(X = k) for the binomial and Poisson). Tap a result for its expression.',
+      const distShare = tapButton({ class: 'btn', text: tr('t.share-the-picture.c98b28', 'Share the picture', '画像で共有') }, () => { const c = distChart.querySelector('canvas'); if (c) shareData(graphPng(c, c.getAttribute('aria-label') || '', shareFull()), 'image/png', 'QCalc'); });
+      const distHint = el('div', { class: 'form-hint', text: tr('t.in-the-input-field-too.6a8abe', 'In the input field too: normdist(x, μ, σ, 1) is P(X ≤ x), normdistinv(P, μ, σ) its quantile; binomdist(k, n, p, 1), poisson(k, λ, 1), tdist(x, ν, 1), tdistinv(P, ν), chisqdist(x, k, 1), chisqdistinv(P, k). Without the last 1: the density (P(X = k) for the binomial and Poisson). Tap a result for its expression.',
         '入力欄でも使えます：normdist(x, μ, σ, 1) が P(X ≤ x)、normdistinv(P, μ, σ) がその分位点。binomdist(k, n, p, 1)・poisson(k, λ, 1)・tdist(x, ν, 1)・tdistinv(P, ν)・chisqdist(x, k, 1)・chisqdistinv(P, k)。最後の 1 を省くと密度（二項・ポアソンは P(X = k)）。結果をタップすると式を使えます。') });
       const distBox = el('div', { class: 'stat-dist' }, distSeg, distPars, rangeRow, rangeInfo, qRow, distMsg, distChart, distOut, distShare, distHint);
       let distSeq = 0;
@@ -758,8 +767,8 @@
         const badAt = a === undefined ? 'a' : b === undefined ? 'b' : '';
         if (a === undefined) a = null;
         if (b === undefined) b = null;
-        if (badAt) distMsg.textContent = badAt === 'a' ? tr('Check the range: a is not a number', '範囲の a が数ではありません（確かめてください）') : tr('Check the range: b is not a number', '範囲の b が数ではありません（確かめてください）');
-        else if (a !== null && b !== null && a > b) { distMsg.textContent = tr('a must not be larger than b', 'a は b 以下にしてください'); }
+        if (badAt) distMsg.textContent = badAt === 'a' ? tr('t.check-the-range-a-is-not-a.52aeb2', 'Check the range: a is not a number', '範囲の a が数ではありません（確かめてください）') : tr('t.check-the-range-b-is-not-a.1f9bcb', 'Check the range: b is not a number', '範囲の b が数ではありません（確かめてください）');
+        else if (a !== null && b !== null && a > b) { distMsg.textContent = tr('t.a-must-not-be-larger-than-b.f59ec6', 'a must not be larger than b', 'a は b 以下にしてください'); }
         const badRange = !!badAt;
         // the bounds as the distribution has them: whole numbers for the binomial and Poisson, none below 0 for χ²
         // ((R6-11) a lower bound rounded up and an upper bound rounded down, as they are: with ± 10⁻⁹ before, [1.0000000001, 2] was [1, 2]
@@ -775,33 +784,33 @@
         let ints = '';
         if (disc && !badRange && (lo !== null || hi !== null) && !(a !== null && b !== null && a > b)) {
           const from = lo === null ? 0 : Math.max(0, lo), to = hi === null ? (k === 'binom' ? P.n : null) : k === 'binom' ? Math.min(P.n, hi) : hi;
-          ints = to === null ? trf('{0} and above', '{0} 以上', sh(from)) : to < from ? tr('none (the probability is 0)', 'なし（確率は 0）')
-            : to - from < 5 ? Array.from({ length: to - from + 1 }, (_, i) => sh(from + i)).join(tr(', ', '、')) : trf('{0} to {1} ({2} numbers)', '{0}〜{1}（{2} 個）', sh(from), sh(to), sh(to - from + 1));
+          ints = to === null ? trf('t.and-above.f6bae5', '{0} and above', '{0} 以上', sh(from)) : to < from ? tr('t.none-the-probability-is-0.a47eef', 'none (the probability is 0)', 'なし（確率は 0）')
+            : to - from < 5 ? Array.from({ length: to - from + 1 }, (_, i) => sh(from + i)).join(tr('t.x.d3bc9a', ', ', '、')) : trf('t.to-numbers.226638', '{0} to {1} ({2} numbers)', '{0}〜{1}（{2} 個）', sh(from), sh(to), sh(to - from + 1));
         }
         const rows = [];
         if (!badRange && (lo !== null || hi !== null) && !(a !== null && b !== null && a > b)) {
           const e = none ? '0' : lo !== null && hi !== null ? (lowCut ? cdf(hi) + ' − ' + cdf(disc ? lo - 1 : lo) : cdf(hi)) : hi !== null ? cdf(hi) : lowCut ? '1 − ' + cdf(disc ? lo - 1 : lo) : '1';
           const name = none ? 'P(' + sh(a) + ' ≤ X ≤ ' + sh(b) + ')' : 'P(' + (lo !== null ? sh(lo) + ' ≤ ' : '') + 'X' + (hi !== null ? ' ≤ ' + sh(hi) : '') + ')';
-          rows.push([name, tr('the shaded part', '色を付けた部分'), e, true]);
+          rows.push([name, tr('t.the-shaded-part.4f08b9', 'the shaded part', '色を付けた部分'), e, true]);
         }
         if (!badRange && !none && hi !== null && lo !== null) rows.push(['P(X ≤ ' + sh(hi) + ')', '', cdf(hi)]);
         if (!badRange && !none && lo !== null && hi !== null) rows.push(['P(X ≥ ' + sh(lo) + ')', '', lowCut ? '1 − ' + cdf(disc ? lo - 1 : lo) : '1']);
-        if (!badRange && a !== null && (!disc || Number.isInteger(a))) rows.push([disc ? 'P(X = ' + sh(a) + ')' : 'f(' + sh(a) + ')', disc ? '' : tr('density', '確率密度'), distExpr(k, PT, 'pdf', statPlain(at.a))]);
+        if (!badRange && a !== null && (!disc || Number.isInteger(a))) rows.push([disc ? 'P(X = ' + sh(a) + ')' : 'f(' + sh(a) + ')', disc ? '' : tr('t.density.bbbf26', 'density', '確率密度'), distExpr(k, PT, 'pdf', statPlain(at.a))]);
         let qx = null;
         if (q !== null && q > 0 && q < 1) {
           const ie = distExpr(k, PT, 'inv', statPlain(at.q));
           // ((2.1.0, B-10 R4-02) q with its own digits: 0.999999999999 was shown "1")
           const shq = (v) => statNum(v, 15);
-          if (ie) rows.push([trf('x with P(X ≤ x) = {0}', 'P(X ≤ x) = {0} の x', shq(q)), tr('quantile', '分位点'), ie, false, 'q']);
-          else { qx = distDiscreteQuantile(k, P, q); rows.push([trf('Smallest k with P(X ≤ k) ≥ {0}', 'P(X ≤ k) ≥ {0} となる最小の k', shq(q)), tr('quantile', '分位点'), String(qx), false, 'k']); }
+          if (ie) rows.push([trf('t.x-with-p-x-x.7d420d', 'x with P(X ≤ x) = {0}', 'P(X ≤ x) = {0} の x', shq(q)), tr('t.quantile.2c73ea', 'quantile', '分位点'), ie, false, 'q']);
+          else { qx = distDiscreteQuantile(k, P, q); rows.push([trf('t.smallest-k-with-p-x-k.faf723', 'Smallest k with P(X ≤ k) ≥ {0}', 'P(X ≤ k) ≥ {0} となる最小の k', shq(q)), tr('t.quantile.2c73ea', 'quantile', '分位点'), String(qx), false, 'k']); }
         }
         const [mean, vr] = distMoments(k, P);
         // (the bounds as typed: 1.0000000001 to 2 has only 2)
         const ta = String(at.a || '').trim(), tb = String(at.b || '').trim();
-        rangeInfo.textContent = !ints ? '' : a !== null && b !== null ? trf('Whole numbers from {0} to {1}: {2}', '{0}〜{1} に含まれる整数：{2}', ta, tb, ints)
-          : a !== null ? trf('Whole numbers from {0}: {1}', '{0} 以上の整数：{1}', ta, ints) : trf('Whole numbers up to {0}: {1}', '{0} 以下の整数：{1}', tb, ints);
+        rangeInfo.textContent = !ints ? '' : a !== null && b !== null ? trf('t.whole-numbers-from-to.00262f', 'Whole numbers from {0} to {1}: {2}', '{0}〜{1} に含まれる整数：{2}', ta, tb, ints)
+          : a !== null ? trf('t.whole-numbers-from.98d84e', 'Whole numbers from {0}: {1}', '{0} 以上の整数：{1}', ta, ints) : trf('t.whole-numbers-up-to.fd30dd', 'Whole numbers up to {0}: {1}', '{0} 以下の整数：{1}', tb, ints);
         // ((J6-06) a button to the box that is not a number
-        if (badAt) { const inp = badAt === 'a' ? aIn : bIn; distMsg.append(' ', tapButton({ class: 'linkish', text: badAt === 'a' ? tr('Go to a', 'a の欄へ') : tr('Go to b', 'b の欄へ') }, () => { inp.focus(); try { inp.select(); } catch (e) { } })); }
+        if (badAt) { const inp = badAt === 'a' ? aIn : bIn; distMsg.append(' ', tapButton({ class: 'linkish', text: badAt === 'a' ? tr('t.go-to-a.3211e9', 'Go to a', 'a の欄へ') : tr('t.go-to-b.1a1400', 'Go to b', 'b の欄へ') }, () => { inp.focus(); try { inp.select(); } catch (e) { } })); }
         // the numbers from the engine, one after the other (a newer change wins)
         for (const [name, small, e, main, kind] of rows) {
           const v = kind === 'k' ? [qx] : e === '1' ? [1] : e === '0' ? [0] : await resultNumbers(e);
@@ -810,7 +819,7 @@
           if (kind === 'q' && v) qx = v[0];
           row(distOut, name, small, shown, v ? e : '', !!main);
         }
-        row(distOut, tr('Mean / standard deviation', '平均 / 標準偏差'), 'E(X) / √V(X)', (isFinite(mean) ? F6(mean) : '—') + ' / ' + (isFinite(vr) ? F6(Math.sqrt(vr)) : vr === Infinity ? '∞' : '—'), '');
+        row(distOut, tr('t.mean-standard-deviation.ed61aa', 'Mean / standard deviation', '平均 / 標準偏差'), 'E(X) / √V(X)', (isFinite(mean) ? F6(mean) : '—') + ' / ' + (isFinite(vr) ? F6(Math.sqrt(vr)) : vr === Infinity ? '∞' : '—'), '');
         // the picture: the density (or the bars), the range shaded, the quantile dashed
         let [x0, x1] = distRange(k, P);
         const label = def[1] + ': ' + (rows[0] ? rows[0][0] : '');
@@ -852,7 +861,7 @@
         }
       };
       // data or distributions
-      const mData = tapButton({ text: tr('Data', 'データ') }, () => setMode('data')), mDist = tapButton({ text: tr('Distributions', '確率分布') }, () => setMode('dist'));
+      const mData = tapButton({ text: tr('t.data.e5e429', 'Data', 'データ') }, () => setMode('data')), mDist = tapButton({ text: tr('t.distributions.71fff5', 'Distributions', '確率分布') }, () => setMode('dist'));
       const dataBox = el('div', { class: 'stat-data' });
       const setMode = (m) => {
         D.mode = m; save();
@@ -860,8 +869,8 @@
         dataBox.hidden = m !== 'data'; distBox.hidden = m !== 'dist';
         if (m === 'dist') { buildDist(); runDist(); } else run();
       };
-      dataBox.append(chips, askBar, tryBar, el('div', { class: 'geo-size tool-choice' }, el('span', { class: 'geo-lbl', text: tr('Columns', '列') }), seg), table, tools, csvRow, pxRow, msg, modelRow, outs, chartBox, more, graph, hint);
-      p.body.append(el('div', { class: 'seg stat-mode', role: 'group', 'aria-label': tr('Statistics', '統計') }, mData, mDist), dataBox, distBox);
+      dataBox.append(chips, askBar, tryBar, el('div', { class: 'geo-size tool-choice' }, el('span', { class: 'geo-lbl', text: tr('t.columns.cf723c', 'Columns', '列') }), seg), table, tools, csvRow, pxRow, msg, modelRow, outs, chartBox, more, graph, hint);
+      p.body.append(el('div', { class: 'seg stat-mode', role: 'group', 'aria-label': tr('t.statistics.2086b2', 'Statistics', '統計') }, mData, mDist), dataBox, distBox);
       digitsButton(p, 'stats'); digitsRefresh.stats = () => { if (D.mode === 'dist') runDist(); else run(); };
       // ((B-10 R6-01) another number format chosen while the statistics are open (or were): the texts written again, read the same
       statsFmtTo = (was) => { statsTextsTo(D, was, NF); pxIn.value = D.px; save(); showAsk(); setCols(D.cols); if (D.mode === 'dist') { buildDist(); runDist(); } };
@@ -872,28 +881,28 @@
     return p;
   }
   function openConverter() {
-    const p = panel('convert', tr('Convert units and currencies', '単位・通貨の換算'), (p) => {
+    const p = panel('convert', tr('t.convert-units-and-currencies.7e4c55', 'Convert units and currencies', '単位・通貨の換算'), (p) => {
       const saved = store.get('qalc.conv', null) || {};
       const C = { kind: saved.kind || 'Length', a: saved.a || '', b: saved.b || '', from: 'a', seq: 0, units: [] };
       const save = () => store.set('qalc.conv', { kind: C.kind, a: uA.value, b: uB.value, va: vA.value });
-      const vA = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', value: typeof saved.va === 'string' ? saved.va : '1', 'aria-label': tr('Value to convert', '換算する値') });
-      const vB = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', 'aria-label': tr('Converted value', '換算した値') });
-      const uA = el('select', { 'aria-label': tr('Unit of the first value', '1 つめの単位') }), uB = el('select', { 'aria-label': tr('Unit of the second value', '2 つめの単位') });
-      const swap = tapButton({ class: 'btn conv-swap', 'aria-label': tr('Swap the units', '単位を入れ替える'), text: '⇅' }, () => {
+      const vA = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', value: typeof saved.va === 'string' ? saved.va : '1', 'aria-label': tr('t.value-to-convert.99202d', 'Value to convert', '換算する値') });
+      const vB = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', 'aria-label': tr('t.converted-value.448b80', 'Converted value', '換算した値') });
+      const uA = el('select', { 'aria-label': tr('t.unit-of-the-first-value.8fa59c', 'Unit of the first value', '1 つめの単位') }), uB = el('select', { 'aria-label': tr('t.unit-of-the-second-value.a15dbc', 'Unit of the second value', '2 つめの単位') });
+      const swap = tapButton({ class: 'btn conv-swap', 'aria-label': tr('t.swap-the-units.f176ca', 'Swap the units', '単位を入れ替える'), text: '⇅' }, () => {
         const ua = uA.value; uA.value = uB.value; uB.value = ua;
         const va = vA.value; vA.value = vB.value || va; C.from = 'a';
         save(); convert();
       });
-      const kinds = el('div', { class: 'geo-chips conv-kinds', role: 'group', 'aria-label': tr('Kind of units', '単位の種類') });
-      const other = el('select', { 'aria-label': tr('Other kinds', 'ほかの種類') });
+      const kinds = el('div', { class: 'geo-chips conv-kinds', role: 'group', 'aria-label': tr('t.kind-of-units.0021bf', 'Kind of units', '単位の種類') });
+      const other = el('select', { 'aria-label': tr('t.other-kinds.c8a22e', 'Other kinds', 'ほかの種類') });
       const recentRow = el('div', { class: 'rev-ex conv-recent' });
       const outs = el('div', { class: 'geo-out tool-out', 'aria-live': 'polite' });
       const msg = el('div', { class: 'geo-msg', role: 'alert' });
       const rates = el('div', { class: 'form-hint conv-rates' });
       const rowA = el('div', { class: 'conv-row' }, vA, uA), rowB = el('div', { class: 'conv-row' }, vB, uB);
-      p.body.append(kinds, el('div', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('Other kinds', 'ほかの種類') }), other),
+      p.body.append(kinds, el('div', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.other-kinds.c8a22e', 'Other kinds', 'ほかの種類') }), other),
         rowA, el('div', { class: 'conv-mid' }, swap), rowB, msg, outs, rates, recentRow,
-        el('div', { class: 'form-hint', text: tr('Type in either box: the other follows. A value can be an expression (1/3, 2 + 3). Tap the result to keep it, put it into the field or copy it.', 'どちらの欄に入れても、もう一方が換算されます。値は式でもかまいません（1/3、2 + 3）。結果をタップすると、履歴に残す・入力欄に入れる・コピーができます。') }));
+        el('div', { class: 'form-hint', text: tr('t.type-in-either-box-the-other.7ad83a', 'Type in either box: the other follows. A value can be an expression (1/3, 2 + 3). Tap the result to keep it, put it into the field or copy it.', 'どちらの欄に入れても、もう一方が換算されます。値は式でもかまいません（1/3、2 + 3）。結果をタップすると、履歴に残す・入力欄に入れる・コピーができます。') }));
       const fmtOut = (t) => toDisplay(String(t).replace(/^-/, '−'));
       digitsButton(p, 'convert'); digitsRefresh.convert = () => convert();
       // the units of a kind (the engine's order: the common ones first)
@@ -921,7 +930,7 @@
         kinds.querySelectorAll('button').forEach((b) => { const on = b.dataset.kind === kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
         other.value = CONV_KINDS().some((k) => k[0] === kind) ? '' : kind;
         rates.textContent = '';
-        if (kind === 'Currency') { rates.append(tr('Exchange rates updated: ', '為替レートの更新：') + fmtTime(ratesTime) + ' ', el('a', { href: '#', text: tr('Update now', '今すぐ更新'), onclick: (e) => { e.preventDefault(); openRates(); } })); }
+        if (kind === 'Currency') { rates.append(tr('t.exchange-rates-updated.1734aa', 'Exchange rates updated: ', '為替レートの更新：') + fmtTime(ratesTime) + ' ', el('a', { href: '#', text: tr('t.update-now.c4cbac', 'Update now', '今すぐ更新'), onclick: (e) => { e.preventDefault(); openRates(); } })); }
         save();
       };
       const convert = debounce(async () => {
@@ -940,7 +949,7 @@
             const m = /^([−-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[−+-]?\d+)?)$/.exec(res);
             x = m ? Number(m[1].replace('−', '-')) : NaN;
           }
-          if (!(x > 0) || !Number.isFinite(x)) { msg.textContent = tr('Enter a number above 0, such as 15', '15 のように、0 より大きい数を入れてください'); dst.value = ''; return; }
+          if (!(x > 0) || !Number.isFinite(x)) { msg.textContent = tr('t.enter-a-number-above-0-such.efb87c', 'Enter a number above 0, such as 15', '15 のように、0 より大きい数を入れてください'); dst.value = ''; return; }
           const y = fuelFrom(fuelTo(x, su), du);
           // (fuel economy: 2 decimals, recommended, without zeros at the end; calculated in JavaScript, so 12 digits at most)
           const fr = digitsRule('convert', { m: 'dec', n: 2 }, null, 'js');
@@ -977,7 +986,7 @@
           const p2 = digitsPrecision('convert', auto, Math.abs(Number(m[1].replace('−', '-'))));
           if (p2 > p1) { r = await ask(p2); if (seq !== C.seq) return; m = answer(r); }
         }
-        if (!r.ok || r.timeout || !m || (!temp && m[2]) || (r.messages || []).some((x) => x.type === 'error')) { msg.textContent = localMessage(r.error) || tr('This cannot be converted: check the value', '換算できません。値を確かめてください'); dst.value = ''; return; }
+        if (!r.ok || r.timeout || !m || (!temp && m[2]) || (r.messages || []).some((x) => x.type === 'error')) { msg.textContent = localMessage(r.error) || tr('t.this-cannot-be-converted.5ff110', 'This cannot be converted: check the value', '換算できません。値を確かめてください'); dst.value = ''; return; }
         const rule = digitsRule('convert', auto);
         // (an exact answer is shown in full when the digits are the recommended ones: 1 acre = 4046.8564224 m²)
         let num = !rule.chosen && !cur && !r.approx ? m[1] : (roundDigits(m[1], rule.m, rule.n, rule.zeros, rule.minDec) || m[1]).replace(/^-/, '−');
@@ -1001,7 +1010,7 @@
         const list = (store.get('qalc.conv.recent', []) || []).filter((q) => q && q.kind && q.a && q.b);
         if (!list.length) return;
         const abbr = (kind, name) => (kind === 'fuel' ? (FUEL.find((f) => f[0] === name) || [0, name])[1] : ((catalogs.units || []).find((u) => u.name === name) || { abbr: name }).abbr);
-        recentRow.append(el('span', { class: 'area-lbl', text: tr('Used last: ', '最近：') }),
+        recentRow.append(el('span', { class: 'area-lbl', text: tr('t.used-last.dc7bc0', 'Used last: ', '最近：') }),
           // ((1.18.1, found by the search for buttons that do nothing) the pair on the screen (always the first) is marked as chosen: a
           // tap on it changed nothing, and nothing said that it was the one shown)
           ...list.map((q) => { const on = q.kind === C.kind && q.a === uA.value && q.b === uB.value; return tapButton({ class: 'area-chip' + (on ? ' on' : ''), 'aria-pressed': String(on), text: abbr(q.kind, q.a) + ' → ' + abbr(q.kind, q.b) }, () => { setKind(q.kind, [q.a, q.b]); C.from = 'a'; convert(); }); }));
@@ -1011,7 +1020,7 @@
       uA.addEventListener('change', () => { save(); convert(); });
       uB.addEventListener('change', () => { save(); convert(); });
       other.addEventListener('change', () => { if (other.value) { setKind(other.value); C.from = 'a'; convert(); } });
-      msg.textContent = tr('Loading the units…', '単位を読み込み中…');
+      msg.textContent = tr('t.loading-the-units.542677', 'Loading the units…', '単位を読み込み中…');
       loadCatalog('units').then(() => {
         msg.textContent = '';
         for (const [k, name] of CONV_KINDS()) {
@@ -1019,11 +1028,11 @@
           kinds.append(tapButton({ class: 'geo-chip', 'data-kind': k, 'aria-pressed': 'false', text: name }, () => { setKind(k); C.from = 'a'; convert(); }));
         }
         const tops = Array.from(new Set((catalogs.units || []).map((it) => it._top))).filter((t) => t && !CONV_KINDS().some((k) => (KIND_ALIASES[k[0]] || [k[0]]).indexOf(t) >= 0)).sort((x, y) => catName(x).localeCompare(catName(y)));
-        other.append(el('option', { value: '', text: tr('Choose…', '選ぶ…') }), ...tops.map((t) => el('option', { value: t, text: catName(t) })));
+        other.append(el('option', { value: '', text: tr('t.choose.c3b69e', 'Choose…', '選ぶ…') }), ...tops.map((t) => el('option', { value: t, text: catName(t) })));
         setKind(C.kind, saved.a && saved.b ? [saved.a, saved.b] : null);
         showRecent();
         convert();
-      }).catch(() => { msg.textContent = tr('Could not load the units', '単位を読み込めませんでした'); });
+      }).catch(() => { msg.textContent = tr('t.could-not-load-the-units.3c04bc', 'Could not load the units', '単位を読み込めませんでした'); });
       p.conv = { vA, vB, uA, uB, setKind };
     });
     return p;

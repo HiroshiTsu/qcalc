@@ -123,11 +123,11 @@
     return nums[0] < nums[1] ? { lo: nums[0], hi: nums[1], a, b } : { lo: nums[1], hi: nums[0], a: b, b: a };
   }
   // "x from −2 to 2", "x from 0 to 2.5 and from 3 to 4" for a note
-  const partsText = (parts) => parts.slice(0, 3).map((p) => p.a + tr(' to ', ' 〜 ') + p.b).join(tr(' and ', '、')) + (parts.length > 3 ? '…' : '');
-  const realNote = (two, parts) => (two ? trf('Only where both functions have real values: x from {0}', '2 つの関数に実数の値がある x = {0} の部分だけで計算しました', partsText(parts))
-    : trf('Only where the function has real values: x from {0}', '関数に実数の値がある x = {0} の部分だけで計算しました', partsText(parts)));
-  const noRealText = () => tr('There are no real values between a and b', 'a と b の間に実数の値がありません');
-  const infiniteText = () => tr('The length is infinite in this range (the curve goes to infinity)', 'この範囲では長さが無限大です（曲線が無限に伸びています）');
+  const partsText = (parts) => parts.slice(0, 3).map((p) => p.a + tr('t.to.3a59c4', ' to ', ' 〜 ') + p.b).join(tr('t.and.4f4133', ' and ', '、')) + (parts.length > 3 ? '…' : '');
+  const realNote = (two, parts) => (two ? trf('t.only-where-both-functions.edfe73', 'Only where both functions have real values: x from {0}', '2 つの関数に実数の値がある x = {0} の部分だけで計算しました', partsText(parts))
+    : trf('t.only-where-the-function-has.5fb435', 'Only where the function has real values: x from {0}', '関数に実数の値がある x = {0} の部分だけで計算しました', partsText(parts)));
+  const noRealText = () => tr('t.there-are-no-real-values.335fcc', 'There are no real values between a and b', 'a と b の間に実数の値がありません');
+  const infiniteText = () => tr('t.the-length-is-infinite-in.6c2a51', 'The length is infinite in this range (the curve goes to infinity)', 'この範囲では長さが無限大です（曲線が無限に伸びています）');
 
   // an expression worked out, with the points the engine names as "x != …" in its warnings (where
   // it divides by zero: the ends of a circle, the corner of the heart at 0): { text, points }, or null
@@ -181,14 +181,14 @@
     const U = P.areaUI, f = P.series[Number(U.f1.value)];
     if (!f) return;
     const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
-    if (!a || !b) { U.len.textContent = tr('Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'); return; }
+    if (!a || !b) { U.len.textContent = tr('t.enter-the-range-of-x-a-and-b.cc12e6', 'Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'); return; }
     const g = areaG(), key = areaKey();
     // (1.12.0: the length follows the range by itself, so an older run that ends later must not
     // write over the newer one; until 1.11.0 it was calculated only with the button)
     const gen = U.lenGen = (U.lenGen || 0) + 1, live = () => gen === U.lenGen && areaKey() === key;
-    U.len.textContent = tr('Calculating…', '計算中…');
+    U.len.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     U.lenKey = ''; P.lenExpr = ''; showAreaMode();
-    const fail = (text) => { if (!live()) return; U.len.textContent = text || tr('Could not calculate the length', '長さを計算できませんでした'); U.lenKey = key; };
+    const fail = (text) => { if (!live()) return; U.len.textContent = text || tr('t.could-not-calculate-the.5d33d6', 'Could not calculate the length', '長さを計算できませんでした'); U.lenKey = key; };
     // the integral for the input field: the curve, or both curves and the vertical sides
     const arc = (e) => `integrate(√(1 + (diff(${e}, x))^2), ${a}, ${b})`;
     const lenExpr = g ? `${arc(f.expr)} + ${arc(g.expr)} + ${subXY(`abs((${f.expr}) − (${g.expr}))`, '(' + a + ')', 'y')} + ${subXY(`abs((${f.expr}) − (${g.expr}))`, '(' + b + ')', 'y')}` : arc(f.expr);
@@ -225,17 +225,17 @@
     if (!live()) return;
     const onGraph = (name, val) => { U.lenShown = true; U.lenKey = key; P.lenExpr = lenExpr; showAreaMode(); if (P.area) { P.area.lenText = shortValue(name, val.text); draw(); } };
     const note = () => { if (clipped) U.len.append(el('div', { class: 'form-hint', text: realNote(!!g, parts) })); };
-    if (!g) { U.lenText = shownValue(lf); U.lenName = tr('Length of the curve', '曲線の長さ'); U.len.textContent = ''; showResult(U.len, tr('Length of the curve ', '曲線の長さ ') + valueShown(shownValue(lf), 'graph', 'len')); note(); onGraph(tr('Length', '長さ'), lf); return; }
+    if (!g) { U.lenText = shownValue(lf); U.lenName = tr('t.length-of-the-curve.bce23c', 'Length of the curve', '曲線の長さ'); U.len.textContent = ''; showResult(U.len, tr('t.length-of-the-curve.4ca670', 'Length of the curve ', '曲線の長さ ') + valueShown(shownValue(lf), 'graph', 'len')); note(); onGraph(tr('t.length.3bade3', 'Length', '長さ'), lf); return; }
     const lg = await sumValues(lgs);
     const total = await sumValues(lfs.concat(lgs, sides));
     if (!live()) return;
     U.len.textContent = '';
-    U.lenText = shownValue(total); U.lenName = tr('Perimeter', '周の長さ');
-    showResult(U.len, tr('Perimeter ', '周の長さ ') + valueShown(shownValue(total), 'graph', 'len'));
-    onGraph(tr('Perimeter', '周の長さ'), total);
+    U.lenText = shownValue(total); U.lenName = tr('t.perimeter.329d3a', 'Perimeter', '周の長さ');
+    showResult(U.len, tr('t.perimeter.8bae5a', 'Perimeter ', '周の長さ ') + valueShown(shownValue(total), 'graph', 'len'));
+    onGraph(tr('t.perimeter.329d3a', 'Perimeter', '周の長さ'), total);
     // (the parts with the digits of the graph and the decimal sign of the number format, as the total)
-    U.len.append(el('div', { class: 'form-hint', text: tr('Curves: ', '曲線：') + valueShown(shownValue(lf), 'graph', 'len').replace(/^= /, '') + ' + ' + valueShown(shownValue(lg), 'graph', 'len').replace(/^= /, '') +
-      (sides.length ? tr(', with the vertical sides at a and b', '、a と b の縦の辺を含む') : '') }));
+    U.len.append(el('div', { class: 'form-hint', text: tr('t.curves.7d4170', 'Curves: ', '曲線：') + valueShown(shownValue(lf), 'graph', 'len').replace(/^= /, '') + ' + ' + valueShown(shownValue(lg), 'graph', 'len').replace(/^= /, '') +
+      (sides.length ? tr('t.with-the-vertical-sides-at-a.dd9b1e', ', with the vertical sides at a and b', '、a と b の縦の辺を含む') : '') }));
     note();
   }
 

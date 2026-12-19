@@ -19,11 +19,11 @@
   // the tips). What is cleared is kept first (qalc.resetundo, with the definitions), the page starts again, and "Undo" shows for
   // about 10 s: it puts everything back and starts the page again.
   const RESET_PARTS = () => [
-    ['history', tr('History (the numbers start again at #1)', '履歴（番号も #1 から）')],
-    ['notes', tr('Calculation notes', '計算メモ')],
-    ['defs', tr('Your variables and functions', '自分で決めた変数・関数')],
-    ['settings', tr('Settings: as at the first start (the language as the device), with what the tools and the graph keep', '設定：初めて開いたときの状態に（言語は端末に合わせる）。道具やグラフに残る入力も')],
-    ['study', tr('Study records: the practice problems, your own physics formulas', '勉強の記録：練習問題の記録・自分の物理の公式など')]
+    ['history', tr('t.history-the-numbers-start.b4559b', 'History (the numbers start again at #1)', '履歴（番号も #1 から）')],
+    ['notes', tr('t.calculation-notes.3f9344', 'Calculation notes', '計算メモ')],
+    ['defs', tr('t.your-variables-and-functions.b7027d', 'Your variables and functions', '自分で決めた変数・関数')],
+    ['settings', tr('t.settings-as-at-the-first.061fcc', 'Settings: as at the first start (the language as the device), with what the tools and the graph keep', '設定：初めて開いたときの状態に（言語は端末に合わせる）。道具やグラフに残る入力も')],
+    ['study', tr('t.study-records-the-practice.400a15', 'Study records: the practice problems, your own physics formulas', '勉強の記録：練習問題の記録・自分の物理の公式など')]
   ];
   const RESET_UNDO_MS = 10000;
   const RESET_PLOT = ['qalc.plot.exprs', 'qalc.plot.min', 'qalc.plot.max', 'qalc.plot.mode', 'qalc.plot.equal', 'qalc.plot.equalFor', 'qalc.plot.sliders', 'qalc.plot.param.min', 'qalc.plot.param.max',
@@ -54,13 +54,13 @@
       boxes[k] = i;
       return el('label', { class: 'reset-row' }, i, el('span', { text: label }));
     });
-    const go = el('button', { class: 'danger reset-go', text: tr('Reset', 'リセットする') });
+    const go = el('button', { class: 'danger reset-go', text: tr('t.reset.44c57a', 'Reset', 'リセットする') });
     const upd = () => { go.disabled = !Object.values(boxes).some((b) => b.checked); };
     for (const b of Object.values(boxes)) b.addEventListener('change', upd);
     go.addEventListener('click', () => { const chosen = Object.keys(boxes).filter((k) => boxes[k].checked); closeSheet(null); if (chosen.length) resetAll(chosen); });
-    sh.append(el('div', { class: 'stitle', text: tr('Reset everything: choose what to clear', 'すべてリセット：消すものを選びます') }), ...rows,
-      el('div', { class: 'reset-note', text: tr('Your QCalc Pro purchase is not removed (nor the free trial of 3D, nor the marks of what you have seen). Undo shows for a few seconds after.', 'QCalc Pro の購入は消えません（3D のお試しの記録や、見たお知らせの印も残ります）。リセットのあと少しの間「元に戻す」が出ます。') }),
-      go, el('button', { text: tr('Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
+    sh.append(el('div', { class: 'stitle', text: tr('t.reset-everything-choose-what.518076', 'Reset everything: choose what to clear', 'すべてリセット：消すものを選びます') }), ...rows,
+      el('div', { class: 'reset-note', text: tr('t.your-qcalc-pro-purchase-is.e52f8b', 'Your QCalc Pro purchase is not removed (nor the free trial of 3D, nor the marks of what you have seen). Undo shows for a few seconds after.', 'QCalc Pro の購入は消えません（3D のお試しの記録や、見たお知らせの印も残ります）。リセットのあと少しの間「元に戻す」が出ます。') }),
+      go, el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
     sheetResolve = () => { };
     $('#scrim').classList.add('show', 'over-panels');
     sh.classList.add('open');
@@ -86,16 +86,16 @@
     store.set(RESET_STEP, { at: ru.at, open: false, shown: clock.now(), failed: ru.failed || 0 });
     if (!storeHeld(RESET_STEP)) store.del(RESET_STEP);
   }
-  const UNDO_FULL = () => tr('Nothing was changed: there is no room to keep a copy for Undo (the storage of QCalc is full). Delete some long lines of the history or of the notes, then try again.',
+  const UNDO_FULL = () => tr('t.nothing-was-changed-there-is.5143a4', 'Nothing was changed: there is no room to keep a copy for Undo (the storage of QCalc is full). Delete some long lines of the history or of the notes, then try again.',
     '何も変えていません：「元に戻す」のための控えを取る場所がありません（QCalc の保存場所がいっぱいです）。履歴や計算メモの長い行を消してから、もう一度試してください。');
-  const ENGINE_WAIT = () => tr('Nothing was changed: the calculation engine is not ready. Try again in a moment', '何も変えていません：計算エンジンの準備ができていません。少し待ってから、もう一度試してください');
+  const ENGINE_WAIT = () => tr('t.nothing-was-changed-the.19a6de', 'Nothing was changed: the calculation engine is not ready. Try again in a moment', '何も変えていません：計算エンジンの準備ができていません。少し待ってから、もう一度試してください');
   // a key that could not be written while the data was changed: what was there is put back (the keys, then the variables and functions),
   // and said; the mark stays when not all could be put back (the next start tries again)
   async function undoAfterFailure(ru) {
     let ok = putBackKeys(ru);
     if (ru.defs && !(await putBackDefs(ru))) ok = false;
     if (ok) { store.del(RESET_STEP); store.del(RESET_UNDO); }
-    messageSheet(tr('Nothing was changed: the data could not be saved (the storage of QCalc is full). What was here before was put back.',
+    messageSheet(tr('t.nothing-was-changed-the-data.59da10', 'Nothing was changed: the data could not be saved (the storage of QCalc is full). What was here before was put back.',
       '何も変えていません：データを保存できませんでした（QCalc の保存場所がいっぱいです）。前のデータに戻しました。'), true);
   }
   async function resetAll(chosen) {
@@ -175,7 +175,7 @@
       (async () => {
         // (the engine not started: the mark stays, and the next start makes them again)
         if (!back.defs || await putBackDefs(back)) { store.del(RESET_STEP); store.del(RESET_UNDO); }
-        messageSheet(tr('The last change of your data (Reset everything or Read data…) did not finish: what was here before was put back.',
+        messageSheet(tr('t.the-last-change-of-your-data.303573', 'The last change of your data (Reset everything or Read data…) did not finish: what was here before was put back.',
           '前回のデータの変更（すべてリセット、またはデータの読み込み）が終わっていませんでした。前のデータに戻しました。'), true);
       })().catch((e) => { try { console.error('put back', e); } catch (e2) { } });
       return;
@@ -187,10 +187,10 @@
     if (!(left > 1500) || left > RESET_UNDO_MS + 1000) { store.del(RESET_UNDO); store.del(RESET_STEP); return; }
     toastHold = clock.now() + left;
     const failed = Math.max(0, Math.floor(Number(was ? was.failed : ru.failed) || 0));
-    const done = ru.kind !== 'import' ? tr('Reset done', 'リセットしました')
-      : failed ? trf('Data read in ({0} of your variables and functions could not be made)', 'データを読み込みました（自分で決めた変数・関数のうち {0} 個は作れませんでした）', failed)
-        : tr('Data read in', 'データを読み込みました');
-    setTimeout(() => toast(done, Math.max(1500, left - 300), [tr('Undo', '元に戻す'), () => resetUndo(ru)]), 300);
+    const done = ru.kind !== 'import' ? tr('t.reset-done.0e1714', 'Reset done', 'リセットしました')
+      : failed ? trf('t.data-read-in-of-your.01875f', 'Data read in ({0} of your variables and functions could not be made)', 'データを読み込みました（自分で決めた変数・関数のうち {0} 個は作れませんでした）', failed)
+        : tr('t.data-read-in.022eb0', 'Data read in', 'データを読み込みました');
+    setTimeout(() => toast(done, Math.max(1500, left - 300), [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => resetUndo(ru)]), 300);
     setTimeout(() => { if (store.get(RESET_UNDO, null) && store.get(RESET_UNDO, null).at === ru.at) { store.del(RESET_UNDO); store.del(RESET_STEP); } }, left + 400);
   })();
   // ---- (1.21.0, the owner's answers of 12-03 21:40) All the data in one file, free (Settings → More settings → Data). "Export data…" writes
@@ -205,11 +205,11 @@
   // to the engine as typed ones do (defineAgain; the engine has no functions that reach files or commands: --disable-insecure).
   const BACKUP_FORMAT = 'qcalc-backup', BACKUP_VERSION = 1, BACKUP_MAX = 16 * 1024 * 1024, BACKUP_KEY_MAX = 4000000, BACKUP_DEFS_MAX = 1000, BACKUP_MEMOS_MAX = 1000;
   const BACKUP_PARTS = () => [
-    ['history', tr('History', '履歴')],
-    ['notes', tr('Calculation notes', '計算メモ')],
-    ['defs', tr('Your variables and functions', '自分で決めた変数・関数')],
-    ['settings', tr('Settings, with what the tools and the graph keep', '設定（道具やグラフに残る入力も）')],
-    ['study', tr('Study records: the practice problems, your own physics formulas', '勉強の記録：練習問題の記録・自分の物理の公式など')]
+    ['history', tr('t.history.90ccd6', 'History', '履歴')],
+    ['notes', tr('t.calculation-notes.3f9344', 'Calculation notes', '計算メモ')],
+    ['defs', tr('t.your-variables-and-functions.b7027d', 'Your variables and functions', '自分で決めた変数・関数')],
+    ['settings', tr('t.settings-with-what-the-tools.57f3c2', 'Settings, with what the tools and the graph keep', '設定（道具やグラフに残る入力も）')],
+    ['study', tr('t.study-records-the-practice.400a15', 'Study records: the practice problems, your own physics formulas', '勉強の記録：練習問題の記録・自分の物理の公式など')]
   ];
   const BACKUP_HIST = ['qalc.history', 'qalc.histno', 'qalc.draft', 'qalc.memory', 'qalc.ansnos']; // (ansnos: 2.1.0, B-10 A02)
   // the part a key of the file belongs to, or '' when it is not one that "Export data…" writes
@@ -307,9 +307,9 @@
     if (!Object.values(has).some(Boolean)) return { error: 'empty' };
     const lines = (keys.history['qalc.history'] || []).length, memos = keys.notes['qalc.notes'] ? keys.notes['qalc.notes'].memos.length : 0;
     const counts = {
-      history: has.history ? trf('lines: {0}', '{0} 行', lines) : '',
-      notes: has.notes ? trf('memos: {0}', 'メモ {0} 件', memos) : '',
-      defs: defs ? trf('variables: {0}, functions: {1}', '変数 {0}・関数 {1}', defs.variables.length, defs.functions.length) : ''
+      history: has.history ? trf('t.lines.d83212', 'lines: {0}', '{0} 行', lines) : '',
+      notes: has.notes ? trf('t.memos.b8382f', 'memos: {0}', 'メモ {0} 件', memos) : '',
+      defs: defs ? trf('t.variables-functions.c5248a', 'variables: {0}, functions: {1}', '変数 {0}・関数 {1}', defs.variables.length, defs.functions.length) : ''
     };
     const t = Date.parse(typeof f.created === 'string' ? f.created : '');
     const app = typeof f.app === 'string' && /^[0-9][0-9.]{0,15}$/.test(f.app) ? f.app : '';
@@ -365,29 +365,29 @@
       const n = JSON.stringify(v).length;
       // (taken out, the whole part: a history without its lines would not be read either)
       const drop = () => { for (const x of Object.keys(data.keys)) if (backupPartOf(x) === part) delete data.keys[x]; };
-      if (n > BACKUP_KEY_MAX) out.push({ text: trf('{0}: {1} characters ({2} at most)', '{0}：{1} 文字（{2} 文字まで）', label(part), groupedInt(n), groupedInt(BACKUP_KEY_MAX)), drop });
+      if (n > BACKUP_KEY_MAX) out.push({ text: trf('t.characters-at-most.f4c888', '{0}: {1} characters ({2} at most)', '{0}：{1} 文字（{2} 文字まで）', label(part), groupedInt(n), groupedInt(BACKUP_KEY_MAX)), drop });
       else if (k === 'qalc.notes' && v && Array.isArray(v.memos) && v.memos.length > BACKUP_MEMOS_MAX) {
-        out.push({ text: trf('{0}: {1} memos ({2} at most)', '{0}：メモ {1} 個（{2} 個まで）', label(part), v.memos.length, BACKUP_MEMOS_MAX), drop });
+        out.push({ text: trf('t.memos-at-most.515b43', '{0}: {1} memos ({2} at most)', '{0}：メモ {1} 個（{2} 個まで）', label(part), v.memos.length, BACKUP_MEMOS_MAX), drop });
       }
     }
     const d = data.defs;
     if (!d) return out;
     if (d.variables.length > BACKUP_DEFS_MAX || d.functions.length > BACKUP_DEFS_MAX) {
-      out.push({ text: trf('{0}: {1} variables and {2} functions ({3} of each at most)', '{0}：変数 {1} 個・関数 {2} 個（それぞれ {3} 個まで）', label('defs'), d.variables.length, d.functions.length, BACKUP_DEFS_MAX), drop: () => { delete data.defs; } });
+      out.push({ text: trf('t.variables-and-functions-of.d75f11', '{0}: {1} variables and {2} functions ({3} of each at most)', '{0}：変数 {1} 個・関数 {2} 個（それぞれ {3} 個まで）', label('defs'), d.variables.length, d.functions.length, BACKUP_DEFS_MAX), drop: () => { delete data.defs; } });
       return out;
     }
     const len = (t) => groupedInt(String(t || '').length);
     for (const v of d.variables) {
       if (defVarOk(v)) continue;
-      const text = !nameOk(v.name) ? trf('Variable {0}: a name of {1} characters ({2} at most)', '変数 {0}：名前が {1} 文字（{2} 文字まで）', clip(v.name, 30), len(v.name), 100)
-        : trf('Variable {0}: a value of {1} characters ({2} at most)', '変数 {0}：値が {1} 文字（{2} 文字まで）', v.name, len(v.value), groupedInt(MAX_INPUT));
+      const text = !nameOk(v.name) ? trf('t.variable-a-name-of.5127ea', 'Variable {0}: a name of {1} characters ({2} at most)', '変数 {0}：名前が {1} 文字（{2} 文字まで）', clip(v.name, 30), len(v.name), 100)
+        : trf('t.variable-a-value-of.ee0a10', 'Variable {0}: a value of {1} characters ({2} at most)', '変数 {0}：値が {1} 文字（{2} 文字まで）', v.name, len(v.value), groupedInt(MAX_INPUT));
       out.push({ text, drop: () => { data.defs.variables = data.defs.variables.filter((x) => x !== v); } });
     }
     for (const f of d.functions) {
       if (defFuncOk(f)) continue;
       const name = !nameOk(f.name) ? f.name : f.sig;
-      const text = !nameOk(f.name) || (f.sig !== undefined && !nameOk(f.sig)) ? trf('Function {0}: a name of {1} characters ({2} at most)', '関数 {0}：名前が {1} 文字（{2} 文字まで）', clip(name, 30), len(name), 100)
-        : trf('Function {0}: an expression of {1} characters ({2} at most)', '関数 {0}：式が {1} 文字（{2} 文字まで）', f.name, len(f.expr), groupedInt(MAX_INPUT));
+      const text = !nameOk(f.name) || (f.sig !== undefined && !nameOk(f.sig)) ? trf('t.function-a-name-of.f3b189', 'Function {0}: a name of {1} characters ({2} at most)', '関数 {0}：名前が {1} 文字（{2} 文字まで）', clip(name, 30), len(name), 100)
+        : trf('t.function-an-expression-of.41a12a', 'Function {0}: an expression of {1} characters ({2} at most)', '関数 {0}：式が {1} 文字（{2} 文字まで）', f.name, len(f.expr), groupedInt(MAX_INPUT));
       out.push({ text, drop: () => { data.defs.functions = data.defs.functions.filter((x) => x !== f); } });
     }
     return out;
@@ -420,15 +420,15 @@
     if (backupTip) closeBackupTip();
     let data = null;
     try { data = await backupData(); } catch (e) { data = null; }
-    if (!data) { messageSheet(tr('The data could not be put together: the calculation engine is not ready. Try again in a moment', 'データをまとめられませんでした（計算エンジンの準備ができていません）。少し待ってから、もう一度試してください')); return; }
+    if (!data) { messageSheet(tr('t.the-data-could-not-be-put.0e53e2', 'The data could not be put together: the calculation engine is not ready. Try again in a moment', 'データをまとめられませんでした（計算エンジンの準備ができていません）。少し待ってから、もう一度試してください')); return; }
     // ((2.1.0, fix/backup-safety, B-10 H03) only a file that "Read data…" takes back: what it would not take is named first, with "Export
     // without them"; a file too large for the phone to read (16 MB in UTF-8, as NotesImport.readBackup counts) is not written, with the
     // largest part; and the text is read back as "Read data…" reads it. Until then a history of more than 4,000,000 characters, or 16 MB
     // counted in characters (a character of Japanese is 3 bytes), made a file that could not be read back)
     const over = backupOver(data);
     if (over.length) {
-      const list = tr('These cannot go in a data file ("Read data…" would not take them back):', 'これはデータのファイルに入れられません（「データを読み込む…」で戻せません）：') + '\n' + over.map((o) => '・' + o.text).join('\n');
-      if ((await sheet(list, [['rest', tr('Export without them', 'これを除いて書き出す'), 'accent']], true)) !== 'rest') return;
+      const list = tr('t.these-cannot-go-in-a-data.33d17d', 'These cannot go in a data file ("Read data…" would not take them back):', 'これはデータのファイルに入れられません（「データを読み込む…」で戻せません）：') + '\n' + over.map((o) => '・' + o.text).join('\n');
+      if ((await sheet(list, [['rest', tr('t.export-without-them.94c43d', 'Export without them', 'これを除いて書き出す'), 'accent']], true)) !== 'rest') return;
       for (const o of over) o.drop();
     }
     const text = JSON.stringify(data), bytes = utf8Size(text);
@@ -437,13 +437,13 @@
       for (const [k, v] of Object.entries(data.keys)) { const part = backupPartOf(k); if (part) size[part] = (size[part] || 0) + utf8Size(JSON.stringify(v)); }
       if (data.defs) size.defs = utf8Size(JSON.stringify(data.defs));
       const big = Object.keys(size).sort((a, b) => size[b] - size[a])[0], label = (BACKUP_PARTS().find((x) => x[0] === big) || [big, big])[1];
-      messageSheet(trf('The data is too large for one file: {0} MB (16 MB at most). The largest part: {1}, {2} MB', 'データが大きすぎて、1 つのファイルにできません：{0} MB（16 MB まで）。いちばん大きいもの：{1}、{2} MB',
+      messageSheet(trf('t.the-data-is-too-large-for.132354', 'The data is too large for one file: {0} MB (16 MB at most). The largest part: {1}, {2} MB', 'データが大きすぎて、1 つのファイルにできません：{0} MB（16 MB まで）。いちばん大きいもの：{1}、{2} MB',
         megabytes(bytes), label, megabytes(size[big])), true);
       return;
     }
     // ((2.2.0, D-056 Codec) read back and compared part by part (BACKUP_FILE): the text written is the one checked
     const back = QalcCore.codec.saveChecked(BACKUP_FILE, data);
-    if (!back.ok || back.text !== text) { messageSheet(tr('Not written: QCalc could not read back the file it would write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true); return; }
+    if (!back.ok || back.text !== text) { messageSheet(tr('t.not-written-qcalc-could-not.d16a59', 'Not written: QCalc could not read back the file it would write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true); return; }
     const now = clock.date(), name = 'QCalc-backup-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '.json';
     if (window.QalcNative && QalcNative.saveFile) { savingWhat = 'backup'; store.set('qalc.backup.saving', clock.now()); QalcNative.saveFile(name, 'application/json', text); return; }
     const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });
@@ -461,9 +461,9 @@
     for (const row of document.querySelectorAll('.backup-out-row .lbl')) {
       let last = row.querySelector('.backup-last');
       if (!last) { last = el('div', { class: 's backup-last' }); row.append(last); }
-      last.textContent = trf('Last exported: {0}', '最後に書き出した日時：{0}', fmtTime(now / 1000));
+      last.textContent = trf('t.last-exported.6f4bdb', 'Last exported: {0}', '最後に書き出した日時：{0}', fmtTime(now / 1000));
     }
-    toast(tr('Data exported', 'データを書き出しました'), 2500);
+    toast(tr('t.data-exported.878474', 'Data exported', 'データを書き出しました'), 2500);
   }
   // "Read data…": Android's file picker (the phone reads the file: the event "backupfile"), or the browser's
   let backupPicker = null;
@@ -489,14 +489,14 @@
     // ((2.1.0, B-10 H02) a part that cannot be brought back whole: named, and nothing changed)
     if (e === 'broken') {
       const label = (BACKUP_PARTS().find((x) => x[0] === part) || [part, part])[1];
-      return trf('Not read: "{0}" in this file cannot be brought back as it is (something is missing or damaged, or it is more than QCalc keeps). Nothing was changed.',
+      return trf('t.not-read-in-this-file-cannot.2ea775', 'Not read: "{0}" in this file cannot be brought back as it is (something is missing or damaged, or it is more than QCalc keeps). Nothing was changed.',
         'このファイルの「{0}」は、そのままでは戻せないため読み込みませんでした（欠けている・壊れている、または QCalc が持てる量を超えています）。何も変えていません。', label);
     }
-    if (e === 'big' || e === 'too-big') return tr('The file is too large (16 MB at most)', 'ファイルが大きすぎます（16 MB まで）');
-    if (e === 'newer') return tr('This file was made by a newer version of QCalc. Update QCalc in Google Play, then read it again', 'このファイルは新しい版の QCalc で作られています。Google Play で QCalc を更新してから、もう一度読み込んでください');
-    if (e === 'format' || e === 'json') return tr('This is not a data file of QCalc (one made with "Export data…")', 'QCalc のデータのファイル（「データを書き出す…」で作ったもの）ではありません');
-    if (e === 'empty') return tr('There is nothing in this file to read back', 'このファイルには、戻せるものがありません');
-    return tr('The file could not be read', 'ファイルを読み込めませんでした');
+    if (e === 'big' || e === 'too-big') return tr('t.the-file-is-too-large-16-mb.534176', 'The file is too large (16 MB at most)', 'ファイルが大きすぎます（16 MB まで）');
+    if (e === 'newer') return tr('t.this-file-was-made-by-a.2178b2', 'This file was made by a newer version of QCalc. Update QCalc in Google Play, then read it again', 'このファイルは新しい版の QCalc で作られています。Google Play で QCalc を更新してから、もう一度読み込んでください');
+    if (e === 'format' || e === 'json') return tr('t.this-is-not-a-data-file-of.a3a3f6', 'This is not a data file of QCalc (one made with "Export data…")', 'QCalc のデータのファイル（「データを書き出す…」で作ったもの）ではありません');
+    if (e === 'empty') return tr('t.there-is-nothing-in-this.0d3a9d', 'There is nothing in this file to read back', 'このファイルには、戻せるものがありません');
+    return tr('t.the-file-could-not-be-read.f40929', 'The file could not be read', 'ファイルを読み込めませんでした');
   }
   // the event "backupfile" (from the phone, or from the browser's file picker in the same form)
   function backupArrived(ev) {
@@ -516,17 +516,17 @@
       const i = el('input', { type: 'checkbox', 'data-part': k });
       i.checked = true;
       boxes[k] = i;
-      return el('label', { class: 'reset-row' }, i, el('span', { text: got.counts[k] ? trf('{0} ({1})', '{0}（{1}）', label, got.counts[k]) : label }));
+      return el('label', { class: 'reset-row' }, i, el('span', { text: got.counts[k] ? trf('t.x.4aec5d', '{0} ({1})', '{0}（{1}）', label, got.counts[k]) : label }));
     });
-    const go = el('button', { class: 'danger reset-go backup-go', text: tr('Replace', '置き換える') });
+    const go = el('button', { class: 'danger reset-go backup-go', text: tr('t.replace.a7cf7b', 'Replace', '置き換える') });
     const upd = () => { go.disabled = !Object.values(boxes).some((b) => b.checked); };
     for (const b of Object.values(boxes)) b.addEventListener('change', upd);
     go.addEventListener('click', () => { const chosen = Object.keys(boxes).filter((k) => boxes[k].checked); closeSheet(null); if (chosen.length) backupApply(got, chosen); });
-    const made = got.created ? (got.app ? trf('Made on {0} with QCalc {1}', '{0} に QCalc {1} で作ったファイルです', fmtTime(got.created / 1000), got.app) : trf('Made on {0}', '{0} に作ったファイルです', fmtTime(got.created / 1000))) : '';
-    sh.append(el('div', { class: 'stitle', text: tr('Read data: choose what to bring back', 'データを読み込む：戻すものを選びます') }),
+    const made = got.created ? (got.app ? trf('t.made-on-with-qcalc.cece2b', 'Made on {0} with QCalc {1}', '{0} に QCalc {1} で作ったファイルです', fmtTime(got.created / 1000), got.app) : trf('t.made-on.476009', 'Made on {0}', '{0} に作ったファイルです', fmtTime(got.created / 1000))) : '';
+    sh.append(el('div', { class: 'stitle', text: tr('t.read-data-choose-what-to.caf2db', 'Read data: choose what to bring back', 'データを読み込む：戻すものを選びます') }),
       made ? el('div', { class: 'reset-note backup-made', text: made }) : null, ...rows,
-      el('div', { class: 'reset-note', text: tr('What you choose replaces what is here now (your QCalc Pro purchase stays). Undo shows for a few seconds after.', '選んだものは、今のデータと置き換わります（QCalc Pro の購入はそのまま）。読み込んだあと少しの間「元に戻す」が出ます。') }),
-      go, el('button', { text: tr('Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
+      el('div', { class: 'reset-note', text: tr('t.what-you-choose-replaces.a440e0', 'What you choose replaces what is here now (your QCalc Pro purchase stays). Undo shows for a few seconds after.', '選んだものは、今のデータと置き換わります（QCalc Pro の購入はそのまま）。読み込んだあと少しの間「元に戻す」が出ます。') }),
+      go, el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
     sheetResolve = () => { };
     $('#scrim').classList.add('show', 'over-panels');
     sh.classList.add('open');
@@ -591,13 +591,13 @@
     if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return false;
     if ($('#sheet').classList.contains('open')) return false;
     store.set('qalc.backuptip', clock.date().toISOString().slice(0, 10)); // (once, also when it is not closed)
-    const card = el('div', { class: 'news-card backup-tip', role: 'region', 'aria-label': tr('Keep a copy of your data', 'データの控えを取っておけます') });
-    card.append(el('div', { class: 'news-t' }, el('span', { text: '💾 ' + tr('Keep a copy of your data', 'データの控えを取っておけます') })),
-      el('div', { class: 'backup-tip-s', text: tr('Your history has passed 100 lines. Before you reinstall QCalc or change phones, you can save the history, the notes, your variables and the settings in one file (free).',
+    const card = el('div', { class: 'news-card backup-tip', role: 'region', 'aria-label': tr('t.keep-a-copy-of-your-data.c22307', 'Keep a copy of your data', 'データの控えを取っておけます') });
+    card.append(el('div', { class: 'news-t' }, el('span', { text: '💾 ' + tr('t.keep-a-copy-of-your-data.c22307', 'Keep a copy of your data', 'データの控えを取っておけます') })),
+      el('div', { class: 'backup-tip-s', text: tr('t.your-history-has-passed-100.53f93f', 'Your history has passed 100 lines. Before you reinstall QCalc or change phones, you can save the history, the notes, your variables and the settings in one file (free).',
         '履歴が 100 行を超えました。入れ直しや機種変更の前に、履歴・計算メモ・変数・設定を 1 つのファイルに保存できます（無料）。') }),
       el('div', { class: 'skin-tip-b' },
-        el('button', { class: 'btn primary backup-tip-go', type: 'button', text: tr('Export', '書き出す'), onclick: () => { closeBackupTip(); backupExport(); } }),
-        el('button', { class: 'btn backup-tip-close', type: 'button', text: tr('Close', '閉じる'), onclick: () => closeBackupTip() })));
+        el('button', { class: 'btn primary backup-tip-go', type: 'button', text: tr('t.export.f3e4fa', 'Export', '書き出す'), onclick: () => { closeBackupTip(); backupExport(); } }),
+        el('button', { class: 'btn backup-tip-close', type: 'button', text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeBackupTip() })));
     backupTip = card;
     histEl.append(card);
     histEl.scrollTop = Math.max(0, card.offsetTop - histEl.offsetTop - 4);

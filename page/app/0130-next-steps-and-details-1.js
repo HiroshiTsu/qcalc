@@ -10,31 +10,31 @@
   const UNIT_RES = /^\(?[−-]?\d[\d.]*(?:E[−-]?\d+)?\)?\s+[^\d\s()[\]][^()[\]]*$/u; // ("5 m", "27.78 m/s", "3 mi + 188 yd")
   function nextSteps(h) {
     // ((1.18 ①) an equation the steps can be written for: Steps only; a derivative: Steps after Details, in place of Integral)
-    const sj = stepJob(h), STEP = { id: 'steps', label: tr('Steps', '途中式') };
+    const sj = stepJob(h), STEP = { id: 'steps', label: tr('t.steps.cdde4f', 'Steps', '途中式') };
     if (sj && sj.kind !== 'diff') return [STEP];
     if (!h || h.cut || h.big || h.cmp || typeof h.result !== 'string' || Number(h.base) !== 10) return [];
     let t = insertText(h);
     if (!t) return [];
-    const D = { id: 'details', label: tr('Details', '詳しく') };
+    const D = { id: 'details', label: tr('t.details.dc3dec', 'Details', '詳しく') };
     const mat = parseMatrix(t);
     if (mat) {
       const n = mat.rows.length, m = mat.rows[0].length, out = [];
       if (n === m && n > 1) {
-        out.push({ id: 'det', label: tr('Determinant', '行列式'), expr: `det(${t})` }, { id: 'inv', label: tr('Inverse', '逆行列'), expr: `inverse(${t})` });
-        if (n <= 6) out.push({ id: 'eig', label: tr('Eigenvalues', '固有値'), expr: `solve(det(${t} − x × identity(${n})) = 0)` });
+        out.push({ id: 'det', label: tr('t.determinant.41aa45', 'Determinant', '行列式'), expr: `det(${t})` }, { id: 'inv', label: tr('t.inverse.bbe739', 'Inverse', '逆行列'), expr: `inverse(${t})` });
+        if (n <= 6) out.push({ id: 'eig', label: tr('t.eigenvalues.79c996', 'Eigenvalues', '固有値'), expr: `solve(det(${t} − x × identity(${n})) = 0)` });
       }
-      out.push({ id: 'tr', label: tr('Transpose', '転置'), expr: `transpose(${t})` });
+      out.push({ id: 'tr', label: tr('t.transpose.fa2574', 'Transpose', '転置'), expr: `transpose(${t})` });
       return out;
     }
     const fx = functionOfX(h);
     if (fx) {
       // ((1.22.0, 3) the table of values after the graph)
-      const out = [D, { id: 'graph', label: tr('Graph', 'グラフ') }, { id: 'vtable', label: tr('Table of values', '値の表') }];
+      const out = [D, { id: 'graph', label: tr('t.graph.9a7405', 'Graph', 'グラフ') }, { id: 'vtable', label: tr('t.table-of-values.1ce7f3', 'Table of values', '値の表') }];
       const poly = POLY_X.test(fx);
-      if (poly) out.push(/\)\s*(?:[(\^×*·²³⁴⁵⁶⁷⁸⁹]|$)/u.test(fx) ? { id: 'expand', label: tr('Expand', '展開'), expr: fx, opts: { structuring: 'expand' }, note: tr('Expanded', '展開') } : { id: 'factor', label: tr('Factor', '因数分解'), expr: `(${fx}) to factors` });
-      else out.push({ id: 'taylor', label: tr('Taylor', 'テイラー展開'), expr: `taylor(${fx}, x, 0, 5)` });
-      out.push({ id: 'diff', label: tr('Derivative', '微分'), expr: `diff(${fx})` }, { id: 'int', label: tr('Integral', '積分'), expr: `integrate(${fx})` },
-        { id: 'solve', label: tr('Solve = 0', '= 0 を解く'), expr: `solve(${fx} = 0)` });
+      if (poly) out.push(/\)\s*(?:[(\^×*·²³⁴⁵⁶⁷⁸⁹]|$)/u.test(fx) ? { id: 'expand', label: tr('t.expand.9869e5', 'Expand', '展開'), expr: fx, opts: { structuring: 'expand' }, note: tr('t.expanded.6d1704', 'Expanded', '展開') } : { id: 'factor', label: tr('t.factor.451edd', 'Factor', '因数分解'), expr: `(${fx}) to factors` });
+      else out.push({ id: 'taylor', label: tr('t.taylor.1e5fa7', 'Taylor', 'テイラー展開'), expr: `taylor(${fx}, x, 0, 5)` });
+      out.push({ id: 'diff', label: tr('t.derivative.95562b', 'Derivative', '微分'), expr: `diff(${fx})` }, { id: 'int', label: tr('t.integral.e3b59c', 'Integral', '積分'), expr: `integrate(${fx})` },
+        { id: 'solve', label: tr('t.solve-0.dd3092', 'Solve = 0', '= 0 を解く'), expr: `solve(${fx} = 0)` });
       if (sj) { out.splice(1, 0, STEP); out.splice(out.findIndex((s) => s.id === 'int'), 1); }
       return out.slice(0, 7); // ((1.22.0) 7 with the table of values: the row scrolls sideways)
     }
@@ -42,27 +42,27 @@
     // ((1.17.0, item 6 of the list, the owner's choice of 11-29 00:30) money: to "Split the bill" and "Price: discount and tax"
     // with its value, and to the conversion of currencies (until now a sum of money had no next step at all)
     const money = moneyOf(t);
-    if (money) return [D, { id: 'split', label: tr('Split the bill', '割り勘'), money }, { id: 'price', label: tr('Price: discount and tax', '値段：割引と税'), money }, { id: 'convert', label: tr('Convert…', 'ほかの単位に換算…') }];
-    if (UNIT_RES.test(t) && !/[πℯ]/u.test(t)) return [D, { id: 'convert', label: tr('Convert…', 'ほかの単位に換算…') }];
+    if (money) return [D, { id: 'split', label: tr('t.split-the-bill.44f815', 'Split the bill', '割り勘'), money }, { id: 'price', label: tr('t.price-discount-and-tax.5d36b8', 'Price: discount and tax', '値段：割引と税'), money }, { id: 'convert', label: tr('t.convert.5b50b1', 'Convert…', 'ほかの単位に換算…') }];
+    if (UNIT_RES.test(t) && !/[πℯ]/u.test(t)) return [D, { id: 'convert', label: tr('t.convert.5b50b1', 'Convert…', 'ほかの単位に換算…') }];
     const num = plainNumber(h);
-    const SCI = { id: 'sci', label: tr('Scientific', '指数表記'), expr: t, opts: { notation: 'pure', approx: 'approx', fraction: 'decimal' }, note: tr('Scientific', '指数表記') };
+    const SCI = { id: 'sci', label: tr('t.scientific.f828e4', 'Scientific', '指数表記'), expr: t, opts: { notation: 'pure', approx: 'approx', fraction: 'decimal' }, note: tr('t.scientific.f828e4', 'Scientific', '指数表記') };
     if (num) {
       if (/^-?\d+$/.test(num) && !h.approx) {
         const out = [D];
-        if (Math.abs(Number(num)) > 1) out.push({ id: 'factors', label: tr('Prime factors', '素因数分解'), expr: `${t} to factors` });
-        out.push({ id: 'hex', label: tr('In hex', '16進で'), expr: `${t} to hex` });
+        if (Math.abs(Number(num)) > 1) out.push({ id: 'factors', label: tr('t.prime-factors.733e94', 'Prime factors', '素因数分解'), expr: `${t} to factors` });
+        out.push({ id: 'hex', label: tr('t.in-hex.270ab4', 'In hex', '16進で'), expr: `${t} to hex` });
         return out;
       }
       const out = [D];
       // (1.16.0, R6: also for a decimal that was approximated when its value is a fraction, 2/3 ≈ 0.666…, h.input "2/3")
-      if ((!/ ≈ /.test(h.result) && !h.approx) || (/^\(?[−-]?\d+\/\d+\)?$/.test(t) && !/\//.test(h.result))) out.push({ id: 'frac', label: tr('As a fraction', '分数で'), expr: t, opts: { fraction: 'fraction', approx: 'exact' }, note: tr('As a fraction', '分数で') });
+      if ((!/ ≈ /.test(h.result) && !h.approx) || (/^\(?[−-]?\d+\/\d+\)?$/.test(t) && !/\//.test(h.result))) out.push({ id: 'frac', label: tr('t.as-a-fraction.120a66', 'As a fraction', '分数で'), expr: t, opts: { fraction: 'fraction', approx: 'exact' }, note: tr('t.as-a-fraction.120a66', 'As a fraction', '分数で') });
       // (the scientific notation only where it changes something: from 10 000, and below 0.001)
       const v = Math.abs(Number(num));
       if (v >= 1e4 || (v > 0 && v < 1e-3)) out.push(SCI);
       return out;
     }
     // an exact value without a decimal shown (1/3 with "Always exact", √2, 2π): the decimal
-    if (/^[\d\s+\-−×*/^().·√∛πℯ⁰¹²³⁴⁵⁶⁷⁸⁹=]+$/u.test(h.result) && /\d|π|ℯ/u.test(h.result)) return [D, { id: 'dec', label: tr('As a decimal', '小数で'), expr: t, opts: { approx: 'approx', fraction: 'decimal' }, note: tr('As a decimal', '小数で') }];
+    if (/^[\d\s+\-−×*/^().·√∛πℯ⁰¹²³⁴⁵⁶⁷⁸⁹=]+$/u.test(h.result) && /\d|π|ℯ/u.test(h.result)) return [D, { id: 'dec', label: tr('t.as-a-decimal.13a3fb', 'As a decimal', '小数で'), expr: t, opts: { approx: 'approx', fraction: 'decimal' }, note: tr('t.as-a-decimal.13a3fb', 'As a decimal', '小数で') }];
     return [];
   }
   // (1.17.0, item 6) an amount of money as the engine writes it ("¥1782", "$12.50", "1782 JPY"): { v: '1782', code: 'JPY' } or null
@@ -119,7 +119,7 @@
   async function keepWithOpts(expr, opts, note) {
     const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), opts), timeout: timeLimit() * 1000 });
     const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
-    if (!r.ok || !r.result || r.timeout || err) { toast(tr('Could not calculate', '計算できませんでした'), 2000); return; }
+    if (!r.ok || !r.result || r.timeout || err) { toast(tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 2000); return; }
     keepResult(expr, resultText(r));
     const k = history[history.length - 1];
     if (k && note) { k.note = note; historyChanged(); }
@@ -139,7 +139,7 @@
     if (!h || h !== history[history.length - 1]) return;
     const steps = nextSteps(h);
     if (!steps.length) return;
-    const row = el('div', { class: 'h-steps', role: 'group', 'aria-label': tr('Next steps', '次の操作') });
+    const row = el('div', { class: 'h-steps', role: 'group', 'aria-label': tr('t.next-steps.11fc14', 'Next steps', '次の操作') });
     for (const s of steps) row.append(tapButton({ class: 'step-chip', text: s.label, 'data-step': s.id }, () => runStep(h, s)));
     item.after(row);
   }
@@ -168,23 +168,23 @@
     const a = vtDec(A), b = vtDec(B), st = vtDec(St);
     if (a && b && st) {
       const d = Math.max(a.d, b.d, st.d), na = vtScale(a, d), nb = vtScale(b, d), ns = vtScale(st, d);
-      if (ns === 0n) return { msg: tr('The step must not be 0', 'きざみは 0 以外にしてください'), bad: 'step' };
+      if (ns === 0n) return { msg: tr('t.the-step-must-not-be-0.a54bfa', 'The step must not be 0', 'きざみは 0 以外にしてください'), bad: 'step' };
       const span = nb - na;
-      if (span !== 0n && (span < 0n) !== (ns < 0n)) return { msg: tr('With this step the end is never reached: change the sign of the step', 'このきざみでは終わりに届きません。きざみの符号を変えてください'), bad: 'step' };
+      if (span !== 0n && (span < 0n) !== (ns < 0n)) return { msg: tr('t.with-this-step-the-end-is.4181be', 'With this step the end is never reached: change the sign of the step', 'このきざみでは終わりに届きません。きざみの符号を変えてください'), bad: 'step' };
       const n = span / ns + 1n;
-      if (n > BigInt(VT_MAX)) return { msg: trf('At most {0} rows: make the step larger or the range smaller', '行は {0} 行までです。きざみを大きくするか、範囲を狭くしてください', VT_MAX), bad: 'step' };
+      if (n > BigInt(VT_MAX)) return { msg: trf('t.at-most-rows-make-the-step.eb3043', 'At most {0} rows: make the step larger or the range smaller', '行は {0} 行までです。きざみを大きくするか、範囲を狭くしてください', VT_MAX), bad: 'step' };
       const xs = [];
       for (let k = 0n; k < n; k++) xs.push(vtText(na + k * ns, d));
       return { xs, exact: true };
     }
     // (expressions: π/6 and the like)
     const [na, nb, ns] = [await numValue(A), await numValue(B), await numValue(St)];
-    if (![na, nb, ns].every(Number.isFinite)) return { msg: tr('The start, the end and the step must be numbers (π/6 and the like can be used)', '始め・終わり・きざみは数にしてください（π/6 なども使えます）') };
-    if (ns === 0) return { msg: tr('The step must not be 0', 'きざみは 0 以外にしてください'), bad: 'step' };
+    if (![na, nb, ns].every(Number.isFinite)) return { msg: tr('t.the-start-the-end-and-the.78ff21', 'The start, the end and the step must be numbers (π/6 and the like can be used)', '始め・終わり・きざみは数にしてください（π/6 なども使えます）') };
+    if (ns === 0) return { msg: tr('t.the-step-must-not-be-0.a54bfa', 'The step must not be 0', 'きざみは 0 以外にしてください'), bad: 'step' };
     const q = (nb - na) / ns;
-    if (q < -1e-9) return { msg: tr('With this step the end is never reached: change the sign of the step', 'このきざみでは終わりに届きません。きざみの符号を変えてください'), bad: 'step' };
+    if (q < -1e-9) return { msg: tr('t.with-this-step-the-end-is.4181be', 'With this step the end is never reached: change the sign of the step', 'このきざみでは終わりに届きません。きざみの符号を変えてください'), bad: 'step' };
     const n = Math.floor(q + 1e-9) + 1;
-    if (n > VT_MAX) return { msg: trf('At most {0} rows: make the step larger or the range smaller', '行は {0} 行までです。きざみを大きくするか、範囲を狭くしてください', VT_MAX), bad: 'step' };
+    if (n > VT_MAX) return { msg: trf('t.at-most-rows-make-the-step.eb3043', 'At most {0} rows: make the step larger or the range smaller', '行は {0} 行までです。きざみを大きくするか、範囲を狭くしてください', VT_MAX), bad: 'step' };
     const xs = [];
     for (let k = 0; k < n; k++) xs.push(k ? `(${A}) + ${k} × (${St})` : `${A}`);
     return { xs, exact: false };
@@ -212,16 +212,16 @@
     return { shown, copy, num };
   }
   function openValueTable(fx) {
-    const p = panel('vtable', tr('Table of values', '値の表'), (p) => {
+    const p = panel('vtable', tr('t.table-of-values.1ce7f3', 'Table of values', '値の表'), (p) => {
       const saved = store.get('qalc.tool.vtable', null) || {};
       const field = (k, label, def, wide) => {
         const inp = el('input', { inputmode: wide ? 'text' : 'decimal', autocapitalize: 'off', spellcheck: 'false', 'aria-label': label });
         inp.value = typeof saved[k] === 'string' ? saved[k] : decSign(def);
-        inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); if (k !== 'f') store.set('qalc.tool.vtable', { a: p.in.a.value, b: p.in.b.value, step: p.in.step.value }); p.status.textContent = tr('Calculating…', '計算中…'); p.msg.textContent = ''; run(); });
+        inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); if (k !== 'f') store.set('qalc.tool.vtable', { a: p.in.a.value, b: p.in.b.value, step: p.in.step.value }); p.status.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); p.msg.textContent = ''; run(); });
         inp.addEventListener('focus', () => inp.select());
         return [el('label', { class: 'geo-size' + (wide ? ' vt-f' : ''), 'data-k': k }, el('span', { class: 'geo-lbl', text: label }), inp), inp];
       };
-      const [rf, inF] = field('f', 'f(x) =', '', true), [ra, inA] = field('a', tr('From x =', 'x の始め'), '-5'), [rb, inB] = field('b', tr('To', '終わり'), '5'), [rs, inS] = field('step', tr('Step', 'きざみ'), '1');
+      const [rf, inF] = field('f', 'f(x) =', '', true), [ra, inA] = field('a', tr('t.from-x.926771', 'From x =', 'x の始め'), '-5'), [rb, inB] = field('b', tr('t.to.ae79ea', 'To', '終わり'), '5'), [rs, inS] = field('step', tr('t.step.dc416e', 'Step', 'きざみ'), '1');
       p.in = { f: inF, a: inA, b: inB, step: inS };
       const msg = el('div', { class: 'geo-msg', role: 'alert' });
       p.msg = msg;
@@ -244,44 +244,44 @@
       };
       const proMark = (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : '');
       const btns = el('div', { class: 'tool-tbl-btns vt-btns' },
-        tapButton({ class: 'btn', text: tr('Copy as a table', '表としてコピー') }, () => { const t = tablePart(); copyText([t.head].concat(t.rows).map((r) => r.join('\t')).join('\n')); reviewMoment('tool'); }),
-        tapButton({ class: 'btn', text: tr('Into the notes as a table', '計算メモの表へ') + proMark('notes_table') }, async () => {
+        tapButton({ class: 'btn', text: tr('t.copy-as-a-table.90c99c', 'Copy as a table', '表としてコピー') }, () => { const t = tablePart(); copyText([t.head].concat(t.rows).map((r) => r.join('\t')).join('\n')); reviewMoment('tool'); }),
+        tapButton({ class: 'btn', text: tr('t.into-the-notes-as-a-table.201a4e', 'Into the notes as a table', '計算メモの表へ') + proMark('notes_table') }, async () => {
           const t = tablePart();
           const np = openNotesTool();
-          if (np.importLines) await np.importLines({ lines: [t.head].concat(t.rows).map((r) => r.join(', ')), csv: 'first', rows: [t.head].concat(t.rows), title: trf('Values of {0}', '{0} の値', t.head[1]), name: '', direct: 'table' });
+          if (np.importLines) await np.importLines({ lines: [t.head].concat(t.rows).map((r) => r.join(', ')), csv: 'first', rows: [t.head].concat(t.rows), title: trf('t.values-of.743f69', 'Values of {0}', '{0} の値', t.head[1]), name: '', direct: 'table' });
         }),
-        tapButton({ class: 'btn', text: tr('Draw as points', 'グラフに点で描く') }, async () => {
+        tapButton({ class: 'btn', text: tr('t.draw-as-points.30b058', 'Draw as points', 'グラフに点で描く') }, async () => {
           const pts = await numRows();
-          if (!pts.length) { toast(tr('There is no value to draw', '描ける値がありません'), 2200); return; }
+          if (!pts.length) { toast(tr('t.there-is-no-value-to-draw.73e623', 'There is no value to draw', '描ける値がありません'), 2200); return; }
           openPlotWith([], { points: pts.map(([x, y]) => ({ x, y })) });
         }),
-        tapButton({ class: 'btn', text: tr('Into the statistics', '統計へ') }, () => {
+        tapButton({ class: 'btn', text: tr('t.into-the-statistics.295988', 'Into the statistics', '統計へ') }, () => {
           const rows = p.rows.filter((r) => !r.v.none).map((r) => [decSign(r.x0), r.v.copy]).slice(0, STAT_MAX);
-          if (!rows.length) { toast(tr('There is no value to use', '使える値がありません'), 2200); return; }
+          if (!rows.length) { toast(tr('t.there-is-no-value-to-use.5114c7', 'There is no value to use', '使える値がありません'), 2200); return; }
           statsWith({ cols: 2, rows, mode: 'data' });
         }),
-        tapButton({ class: 'btn', text: tr('Save as CSV', 'CSV で保存') + proMark('tables') }, () => { const t = tablePart(); saveTableCsv({ head: t.head, rows: t.rows, name: 'values', title: tr('Table of values', '値の表') }); }),
+        tapButton({ class: 'btn', text: tr('t.save-as-csv.1d5307', 'Save as CSV', 'CSV で保存') + proMark('tables') }, () => { const t = tablePart(); saveTableCsv({ head: t.head, rows: t.rows, name: 'values', title: tr('t.table-of-values.1ce7f3', 'Table of values', '値の表') }); }),
         // ((1.22.0, 4) the table as shown, as a picture with the small "QCalc")
-        tapButton({ class: 'btn', text: tr('Share as a picture', '画像で共有') }, () => {
+        tapButton({ class: 'btn', text: tr('t.share-as-a-picture.80f67a', 'Share as a picture', '画像で共有') }, () => {
           const head = ['x', inF.value.trim() || 'f(x)'], rows = Array.from(tbody.rows).map((tr) => Array.from(tr.cells).map((c) => c.textContent));
-          shareData(tablePng(trf('Values of {0}', '{0} の値', head[1]), head, rows), 'image/png', trf('Values of {0}', '{0} の値', head[1]) + ' — QCalc', 'QCalc-table');
+          shareData(tablePng(trf('t.values-of.743f69', 'Values of {0}', '{0} の値', head[1]), head, rows), 'image/png', trf('t.values-of.743f69', 'Values of {0}', '{0} の値', head[1]) + ' — QCalc', 'QCalc-table');
         }));
-      const note = el('div', { class: 'form-hint', text: trf('Up to {0} rows. The start, the end and the step can be decimals or values such as π/6; "—": no real value there', '{0} 行まで。始め・終わり・きざみは小数のほか π/6 なども使えます。「—」はその点に実数の値がないことを表します', VT_MAX) });
+      const note = el('div', { class: 'form-hint', text: trf('t.up-to-rows-the-start-the-end.446fac', 'Up to {0} rows. The start, the end and the step can be decimals or values such as π/6; "—": no real value there', '{0} 行まで。始め・終わり・きざみは小数のほか π/6 なども使えます。「—」はその点に実数の値がないことを表します', VT_MAX) });
       p.body.append(el('div', { class: 'tool-fields vt-fields' }, rf, ra, rb, rs), msg, status, el('div', { class: 'tool-table' }, el('div', { class: 'tbl-wrap vt-wrap' }, tbl)), btns, note);
       let seq = 0;
       const run = debounce(async () => {
         const my = ++seq, live = () => my === seq && panelStack.indexOf(p) >= 0;
         msg.textContent = ''; status.textContent = '';
         const f = normalizeExpr(inF.value);
-        if (!f || f.length > 2000 || /[[\]=<>≤≥≠]/.test(f) || !/(^|[^\p{L}_])x(?![\p{L}\p{Nd}_])/u.test(f)) { msg.textContent = tr('Enter a function of x', 'x の式を入れてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
+        if (!f || f.length > 2000 || /[[\]=<>≤≥≠]/.test(f) || !/(^|[^\p{L}_])x(?![\p{L}\p{Nd}_])/u.test(f)) { msg.textContent = tr('t.enter-a-function-of-x.162854', 'Enter a function of x', 'x の式を入れてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
         // ((2.0.0, 0-C) another letter (x*y): the table is of x only; until then each row was "—" or "−5 y" without a word)
-        if (/(?<![\p{L}\p{N}_.\\])(?![xei])[a-zA-Z](?![\p{L}\p{N}_(])/u.test(f)) { msg.textContent = tr('Use an expression in x only', 'x だけの式にしてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
+        if (/(?<![\p{L}\p{N}_.\\])(?![xei])[a-zA-Z](?![\p{L}\p{N}_(])/u.test(f)) { msg.textContent = tr('t.use-an-expression-in-x-only.acb078', 'Use an expression in x only', 'x だけの式にしてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
         const X = await vtXs(toInternal(inA.value).trim(), toInternal(inB.value).trim(), toInternal(inS.value).trim());
         if (!live()) return;
         if (X.msg) { msg.textContent = X.msg; if (X.bad && p.in[X.bad]) p.in[X.bad].setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
         tbody.textContent = ''; p.rows = []; btns.hidden = true;
         for (let i = 0; i < X.xs.length; i++) {
-          status.textContent = trf('Calculating {0} / {1}', '計算中 {0} / {1}', i + 1, X.xs.length);
+          status.textContent = trf('t.calculating.ec686b', 'Calculating {0} / {1}', '計算中 {0} / {1}', i + 1, X.xs.length);
           // (the x of a decimal step: as typed, with "−"; of π/6 and the like: as the engine writes it, = and ≈ as in the history)
           let xShown = groupText(toDisplay(X.xs[i])).replace(/^-/, '−'), xNum = Number(X.xs[i]), xCopy = decSign(X.xs[i]);
           if (!X.exact) {
@@ -296,14 +296,14 @@
           if (!live()) return;
           const row = { x: X.xs[i], x0: X.exact ? X.xs[i] : String(xNum), xNum, xCopy, v };
           p.rows.push(row);
-          const slowT = v.big ? tr('Too large to work out', '大きすぎて計算できません') : tr('It took too long, so it was stopped', '時間がかかるので止めました');
+          const slowT = v.big ? tr('t.too-large-to-work-out.f77a5b', 'Too large to work out', '大きすぎて計算できません') : tr('t.it-took-too-long-so-it-was.61629e', 'It took too long, so it was stopped', '時間がかかるので止めました');
           tbody.append(el('tr', {}, el('td', { text: xShown }),
             v.slow ? el('td', { class: 'vt-none vt-slow', text: '…', title: slowT, 'aria-label': slowT })
-              : v.none ? el('td', { class: 'vt-none', text: '—', title: tr('no real value', '実数の値なし'), 'aria-label': tr('no real value', '実数の値なし') }) : el('td', { text: v.shown })));
+              : v.none ? el('td', { class: 'vt-none', text: '—', title: tr('t.no-real-value.6efdc6', 'no real value', '実数の値なし'), 'aria-label': tr('t.no-real-value.6efdc6', 'no real value', '実数の値なし') }) : el('td', { text: v.shown })));
         }
         const slow = p.rows.filter((r) => r.v.slow && !r.v.big).length, big = p.rows.filter((r) => r.v.big).length;
-        status.textContent = trf('{0} rows', '{0} 行', X.xs.length) + (slow ? tr(' ', '') + trf('(“…”: {0} rows took too long, so they were stopped)', '（「…」の {0} 行は時間がかかるので止めました）', slow) : '') +
-          (big ? tr(' ', '') + trf('(“…”: {0} rows too large to work out)', '（「…」の {0} 行は大きすぎて計算できません）', big) : '');
+        status.textContent = trf('t.rows.1b97d0', '{0} rows', '{0} 行', X.xs.length) + (slow ? tr('t.x.b858cb', ' ', '') + trf('t.rows-took-too-long-so-they.81db3b', '(“…”: {0} rows took too long, so they were stopped)', '（「…」の {0} 行は時間がかかるので止めました）', slow) : '') +
+          (big ? tr('t.x.b858cb', ' ', '') + trf('t.rows-too-large-to-work-out.76eb8c', '(“…”: {0} rows too large to work out)', '（「…」の {0} 行は大きすぎて計算できません）', big) : '');
         btns.hidden = false;
       }, 350);
       p.run = run;
@@ -325,33 +325,33 @@
     const rows = [];
     const R = (id, label, expr, opts) => rows.push({ id, label, expr, opts });
     if (fx) {
-      rows.push({ id: 'graph', label: tr('Graph', 'グラフ'), graph: fx });
-      R('zeros', tr('Zeros (= 0)', '零点（= 0 の解）'), `solve(${fx} = 0)`);
-      R('diff', tr('Derivative', '導関数'), `diff(${fx})`);
-      R('int', tr('Integral', '不定積分'), `integrate(${fx})`);
-      R('taylor', tr('Taylor series (x = 0, degree 5)', 'テイラー展開（x = 0、5 次）'), `taylor(${fx}, x, 0, 5)`);
-      if (POLY_X.test(fx)) { R('factor', tr('Factored', '因数分解'), `(${fx}) to factors`); R('expand', tr('Expanded', '展開'), fx, { structuring: 'expand' }); rows[rows.length - 1].note = tr('Expanded', '展開'); }
+      rows.push({ id: 'graph', label: tr('t.graph.9a7405', 'Graph', 'グラフ'), graph: fx });
+      R('zeros', tr('t.zeros-0.7ebd49', 'Zeros (= 0)', '零点（= 0 の解）'), `solve(${fx} = 0)`);
+      R('diff', tr('t.derivative.95562b', 'Derivative', '導関数'), `diff(${fx})`);
+      R('int', tr('t.integral.e3b59c', 'Integral', '不定積分'), `integrate(${fx})`);
+      R('taylor', tr('t.taylor-series-x-0-degree-5.c82d0f', 'Taylor series (x = 0, degree 5)', 'テイラー展開（x = 0、5 次）'), `taylor(${fx}, x, 0, 5)`);
+      if (POLY_X.test(fx)) { R('factor', tr('t.factored.af6fc1', 'Factored', '因数分解'), `(${fx}) to factors`); R('expand', tr('t.expanded.6d1704', 'Expanded', '展開'), fx, { structuring: 'expand' }); rows[rows.length - 1].note = tr('t.expanded.6d1704', 'Expanded', '展開'); }
       return rows;
     }
     let v = t;
     if (outerParens(v) && UNIT_RES.test(v.slice(1, -1))) v = v.slice(1, -1);
     if (UNIT_RES.test(v)) {
-      R('dec', tr('Decimal', '小数'), v, { approx: 'approx', fraction: 'decimal' });
-      R('sci', tr('Scientific', '指数表記'), v, { notation: 'pure', approx: 'approx', fraction: 'decimal' });
-      rows.push({ id: 'units', label: tr('Other units', 'ほかの単位'), units: v });
+      R('dec', tr('t.decimal.e4c3a2', 'Decimal', '小数'), v, { approx: 'approx', fraction: 'decimal' });
+      R('sci', tr('t.scientific.f828e4', 'Scientific', '指数表記'), v, { notation: 'pure', approx: 'approx', fraction: 'decimal' });
+      rows.push({ id: 'units', label: tr('t.other-units.65a0e8', 'Other units', 'ほかの単位'), units: v });
       return rows;
     }
-    R('exact', tr('Exact', '厳密な値'), h.expr, { approx: 'exact', fraction: 'fraction' });
-    R('dec', tr('Decimal', '小数'), t, { approx: 'approx', fraction: 'decimal' });
+    R('exact', tr('t.exact.0cae74', 'Exact', '厳密な値'), h.expr, { approx: 'exact', fraction: 'fraction' });
+    R('dec', tr('t.decimal.e4c3a2', 'Decimal', '小数'), t, { approx: 'approx', fraction: 'decimal' });
     const num = plainNumber(h);
     const isInt = !!num && /^-?\d+$/.test(num) && !h.approx;
     if (!isInt) {
-      R('frac', tr('Fraction', '分数'), t, { fraction: 'fraction', approx: 'exact' });
-      R('mixed', tr('Mixed fraction', '帯分数'), t, { fraction: 'combined', approx: 'exact' });
-      R('sci', tr('Scientific', '指数表記'), t, { notation: 'pure', approx: 'approx', fraction: 'decimal' });
+      R('frac', tr('t.fraction.e3037e', 'Fraction', '分数'), t, { fraction: 'fraction', approx: 'exact' });
+      R('mixed', tr('t.mixed-fraction.8cecb6', 'Mixed fraction', '帯分数'), t, { fraction: 'combined', approx: 'exact' });
+      R('sci', tr('t.scientific.f828e4', 'Scientific', '指数表記'), t, { notation: 'pure', approx: 'approx', fraction: 'decimal' });
     } else {
-      R('bin', tr('Binary', '2 進数'), t, { base: 2 }); R('oct', tr('Octal', '8 進数'), t, { base: 8 }); R('hex', tr('Hexadecimal', '16 進数'), t, { base: 16 });
-      if (Math.abs(Number(num)) > 1) R('factors', tr('Prime factors', '素因数分解'), `${t} to factors`);
+      R('bin', tr('t.binary.66639f', 'Binary', '2 進数'), t, { base: 2 }); R('oct', tr('t.octal.10500e', 'Octal', '8 進数'), t, { base: 8 }); R('hex', tr('t.hexadecimal.54b1a9', 'Hexadecimal', '16 進数'), t, { base: 16 });
+      if (Math.abs(Number(num)) > 1) R('factors', tr('t.prime-factors.733e94', 'Prime factors', '素因数分解'), `${t} to factors`);
     }
     for (const r of rows) if (r.opts && !r.note) r.note = r.label;
     return rows;
@@ -374,11 +374,11 @@
     if (!String(expr || '').trim()) return;
     const seq = ++wholeSeq, live = () => seq === wholeSeq;
     const r0 = hh0 ? null : liveRes;
-    const p = panel('whole', tr('View whole', '全体を見る'), () => {});
+    const p = panel('whole', tr('t.view-whole.2005f8', 'View whole', '全体を見る'), () => {});
     p.body.textContent = '';
     p.body.classList.add('wv-body');
     const zoom = el('div', { class: 'wv-zoom' });
-    const box = el('div', { class: 'wv-box', tabindex: '0', role: 'region', 'aria-label': tr('The expression and its answer', '式と答え') }, zoom);
+    const box = el('div', { class: 'wv-box', tabindex: '0', role: 'region', 'aria-label': tr('t.the-expression-and-its.8c5220', 'The expression and its answer', '式と答え') }, zoom);
     const m = el('div', { class: 'wv-math', 'aria-hidden': 'true' });
     const disp = toDisplay(expr);
     let mathOk = false;
@@ -399,14 +399,14 @@
     // field; "Cancel" and back leave it as it was)
     let ed = null;
     const viewBtns = [
-      tapButton({ class: 'btn wv-edit', type: 'button', text: tr('Edit expression', '式を直す') }, () => startEdit()),
-      tapButton({ class: 'btn', type: 'button', text: tr('Copy expression', '式をコピー') }, () => copyText(expr)),
-      answer ? tapButton({ class: 'btn', type: 'button', text: tr('Copy result', '結果をコピー') }, () => copyText(copyAns)) : null,
-      hh0 ? tapButton({ class: 'btn', type: 'button', text: tr('Edit this line', 'この行を直す') }, () => { closePanel(); if (history.indexOf(h) >= 0) startHistEdit(h); }) : null,
-      tapButton({ class: 'btn wv-x', type: 'button', text: '✕', 'aria-label': tr('Close', '閉じる') }, () => closePanel())].filter(Boolean);
+      tapButton({ class: 'btn wv-edit', type: 'button', text: tr('t.edit-expression.5094b4', 'Edit expression', '式を直す') }, () => startEdit()),
+      tapButton({ class: 'btn', type: 'button', text: tr('t.copy-expression.e3f322', 'Copy expression', '式をコピー') }, () => copyText(expr)),
+      answer ? tapButton({ class: 'btn', type: 'button', text: tr('t.copy-result.23400c', 'Copy result', '結果をコピー') }, () => copyText(copyAns)) : null,
+      hh0 ? tapButton({ class: 'btn', type: 'button', text: tr('t.edit-this-line.95efd4', 'Edit this line', 'この行を直す') }, () => { closePanel(); if (history.indexOf(h) >= 0) startHistEdit(h); }) : null,
+      tapButton({ class: 'btn wv-x', type: 'button', text: '✕', 'aria-label': tr('t.close.bbfa77', 'Close', '閉じる') }, () => closePanel())].filter(Boolean);
     const editBtns = [
-      tapButton({ class: 'btn primary wv-ok', type: 'button', text: tr('Done', '決定') }, () => finishEdit(true)),
-      tapButton({ class: 'btn wv-cancel', type: 'button', text: tr('Cancel', 'やめる') }, () => finishEdit(false))];
+      tapButton({ class: 'btn primary wv-ok', type: 'button', text: tr('t.done.e9b450', 'Done', '決定') }, () => finishEdit(true)),
+      tapButton({ class: 'btn wv-cancel', type: 'button', text: tr('t.cancel.77dfd2', 'Cancel', 'やめる') }, () => finishEdit(false))];
     for (const b of editBtns) b.hidden = true;
     const btns = el('div', { class: 'wv-btns' }, ...viewBtns, ...editBtns);
     p.body.append(box, btns);
@@ -436,7 +436,7 @@
     const onView = () => keep();
     function startEdit() {
       if (ed) return;
-      const ta = el('textarea', { class: 'wv-ta', rows: '1', inputmode: 'text', enterkeyhint: 'done', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': tr('Expression (editing)', '式（直しています）') });
+      const ta = el('textarea', { class: 'wv-ta', rows: '1', inputmode: 'text', enterkeyhint: 'done', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': tr('t.expression-editing.ebea95', 'Expression (editing)', '式（直しています）') });
       ta.value = toDisplay(expr);
       ed = { ta, live: el('div', { class: 'wv-res wv-live', 'aria-live': 'polite' }), lmsg: el('div', { class: 'wv-lmsg' }), seq: 0, timer: null, start: ta.value };
       for (const x of [m, exDiv, res, forms]) x.hidden = true;
@@ -477,7 +477,7 @@
       if (!ok || !txt || txt === e0.start.trim()) { back(); return; }
       closePanel();
       if (hh0) {
-        if (history.indexOf(h) < 0) { toast(tr('This line is no longer in the history', 'この行はもう履歴にありません'), 2200); return; }
+        if (history.indexOf(h) < 0) { toast(tr('t.this-line-is-no-longer-in.305a30', 'This line is no longer in the history', 'この行はもう履歴にありません'), 2200); return; }
         // (as typed in the line and =: worked out again in its place, the lines below asked about, the time it was edited)
         startHistEdit(h);
         exprEl.value = txt;
@@ -544,7 +544,7 @@
           || (row.id === 'exact' && r.approx) || (row.id === 'mixed' && !/ \+ /.test(r.result)) || (row.id === 'frac' && !/\//.test(r.result))
           || (row.id === 'sci' && !/E[−-]?\d/.test(r.result))) continue;
         seen.push(shown);
-        if (!forms.children.length) forms.append(el('div', { class: 'wv-lbl wv-head', text: tr('Other forms', 'ほかの形') }));
+        if (!forms.children.length) forms.append(el('div', { class: 'wv-lbl wv-head', text: tr('t.other-forms.e9b9ac', 'Other forms', 'ほかの形') }));
         const v = el('div', { class: 'wv-val' });
         showResult(v, resultText(r));
         forms.append(el('div', { class: 'wv-row' }, el('div', { class: 'wv-lbl', text: row.label }), v));
@@ -554,7 +554,7 @@
   }
   async function openDetails(h) {
     const t = insertText(h);
-    if (!t) { toast(tr('This result is too long for details', 'この結果は長すぎて詳しく見られません'), 2200); return; }
+    if (!t) { toast(tr('t.this-result-is-too-long-for.8b89a3', 'This result is too long for details', 'この結果は長すぎて詳しく見られません'), 2200); return; }
     const fx = functionOfX(h);
     const rows = detailRows(h, t, fx);
     if (sheetResolve) closeSheet(null);
@@ -564,14 +564,14 @@
     const list = el('div', { class: 'dt-list', 'aria-live': 'polite' });
     const head = el('div', { class: 'dt-head' }, el('div', { class: 'dt-expr', text: clip(prettyExpr(toDisplay(h.expr)), 160) }), el('div', { class: 'dt-res' }));
     showResult(head.lastChild, displayResult(h));
-    sh.append(el('div', { class: 'stitle', text: tr('Details', '詳しく見る') }), head, list, el('button', { text: tr('Close', '閉じる'), onclick: () => closeSheet(null) }));
+    sh.append(el('div', { class: 'stitle', text: tr('t.details.dc3dec', 'Details', '詳しく見る') }), head, list, el('button', { text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
     const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
     done.then(() => detailGen.end(seq));
     const live = () => detailGen.current(seq);
     const shownOf = (r) => resultText(r).replace(/^= /, '');
     const same = (a, b) => toDisplay(String(a || '')).replace(/\s+/g, '') === toDisplay(String(b || '')).replace(/\s+/g, '');
     const nodes = rows.map((row) => {
-      const val = el('div', { class: 'dt-val', text: tr('Calculating…', '計算中…') });
+      const val = el('div', { class: 'dt-val', text: tr('t.calculating.c57377', 'Calculating…', '計算中…') });
       const n = tapButton({ class: 'dt-row', 'data-row': row.id }, () => rowActions(row));
       n.append(el('div', { class: 'dt-lbl', text: row.label }), val);
       list.append(n);
@@ -583,7 +583,7 @@
       try {
         if (row.graph) {
           const ok = await detailGraph(val, row.graph, live);
-          if (!ok) n.remove(); else { n.setAttribute('aria-label', tr('Graph (opens the 2D graph)', 'グラフ（2D グラフを開く）')); n.onclick = null; }
+          if (!ok) n.remove(); else { n.setAttribute('aria-label', tr('t.graph-opens-the-2d-graph.c2abef', 'Graph (opens the 2D graph)', 'グラフ（2D グラフを開く）')); n.onclick = null; }
           continue;
         }
         if (row.units) {
@@ -614,7 +614,7 @@
         n.setAttribute('aria-label', row.label + ': ' + shown);
       } catch (e) { n.remove(); }
     }
-    if (live() && !list.children.length) list.append(el('div', { class: 'dt-none', text: tr('Nothing more to show for this result', 'この結果について出せるものはありません') }));
+    if (live() && !list.children.length) list.append(el('div', { class: 'dt-none', text: tr('t.nothing-more-to-show-for.8f7580', 'Nothing more to show for this result', 'この結果について出せるものはありません') }));
   }
   // a small graph of f(x) from −10 to 10 (the engine's values); a tap opens the 2D graph
   async function detailGraph(box, fx, live) {
@@ -671,7 +671,7 @@
   }
   async function rowActions(row) {
     if (!row || !row.expr || !row.shown) return;
-    const a = await sheet(row.label + '\n' + clip(row.shown, 200), [['ins', tr('Put the expression in the field', '式を入力欄に入れる')], ['keep', tr('Keep it in the history', '履歴に残す')], ['copy', tr('Copy result', '結果をコピー')]]);
+    const a = await sheet(row.label + '\n' + clip(row.shown, 200), [['ins', tr('t.put-the-expression-in-the.9c0dfa', 'Put the expression in the field', '式を入力欄に入れる')], ['keep', tr('t.keep-it-in-the-history.a41ced', 'Keep it in the history', '履歴に残す')], ['copy', tr('t.copy-result.23400c', 'Copy result', '結果をコピー')]]);
     if (a === 'ins') { setExpr(row.expr); focusExpr(); }
     else if (a === 'keep') { if (row.opts) await keepWithOpts(row.expr, row.opts, row.note); else { setExpr(row.expr); commit(); } }
     else if (a === 'copy') copyText(ungroupText(row.shown)); // (1.16.0, R8)

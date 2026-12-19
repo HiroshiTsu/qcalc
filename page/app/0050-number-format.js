@@ -155,17 +155,17 @@
       // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
       const tok = (/(?<!\d)\d[\d.,]*\.\d[\d.,]*/.exec(r0) || ['1.5'])[0]; // ((2.2.0) never from inside a run of digits: one try per run)
       const ex = /,/.test(tok) || /^\d{1,3}(?:\.\d{3})+$/.test(tok) ? tok.replace(/\./g, '') : tok.replace(/\./g, ',');
-      return trf('The decimal sign is "," in your number format: type {0}, and no "." between digits (Settings → Number format)', '数の書き方の設定で、小数点は「,」です。{0} のように入れてください（数字の間に「.」は使えません。設定 →「数の書き方」）', clip(ex, 24));
+      return trf('t.the-decimal-sign-is-in-your.0d9e5f', 'The decimal sign is "," in your number format: type {0}, and no "." between digits (Settings → Number format)', '数の書き方の設定で、小数点は「,」です。{0} のように入れてください（数字の間に「.」は使えません。設定 →「数の書き方」）', clip(ex, 24));
     }
     // "1 234" would be 1 × 234: digit groups are not typed
     if (NF.group === '\u202f' && /\d[ \u00a0\u202f]\d{3}(?![\d,])/.test(raw)) {
-      return tr('A space between digits would multiply them: type 1234,5 without spaces', '数字の間の空白は掛け算になります。1234,5 のように空白なしで入れてください');
+      return tr('t.a-space-between-digits-would.75489b', 'A space between digits would multiply them: type 1234,5 without spaces', '数字の間の空白は掛け算になります。1234,5 のように空白なしで入れてください');
     }
     // ((2.2.0, D-054 ⑧, D-058 ④) a symbol for writing, not for working out (≈ ≒ ∀ ⊥ ℝ …) stops the calculation, with why; in quotes (a
     // note) it does not. The tools of sets and logic were asked before this (itKindOf), so ∪ ⇒ … do not come here; ∠ and ∖ are the engine's
     const st = QalcCore.symbols.stopSymbol(raw);
     // (the reason from the ledger, in the 10 languages: core/src/symbols.ts, its why)
-    if (st) return trf('{0} cannot be used in a calculation: {1}', '{0} は計算には使えません。{1}', st.char, QalcCore.symbols.textIn(st.sym.why, LANG));
+    if (st) return trf('t.cannot-be-used-in-a.97f723', '{0} cannot be used in a calculation: {1}', '{0} は計算には使えません。{1}', st.char, QalcCore.symbols.textIn(st.sym.why, LANG));
     return '';
   }
 

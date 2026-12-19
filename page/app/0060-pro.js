@@ -93,7 +93,7 @@
   function proGate(k) {
     if (PRO_GATES[k] !== 'pro' || hasPro()) return true;
     const info = PRO_INFO()[k];
-    proPrompt(info ? trf('{0} is a QCalc Pro feature', '{0}は QCalc Pro の機能です', info[1]) : tr('This is a QCalc Pro feature', 'これは QCalc Pro の機能です'), k);
+    proPrompt(info ? trf('t.is-a-qcalc-pro-feature.e851c6', '{0} is a QCalc Pro feature', '{0}は QCalc Pro の機能です', info[1]) : tr('t.this-is-a-qcalc-pro-feature.934428', 'This is a QCalc Pro feature', 'これは QCalc Pro の機能です'), k);
     return false;
   }
   function maxPrecision() { return hasPro() ? MAX_PRECISION : FREE_MAX_PRECISION; }
@@ -112,7 +112,7 @@
   }
   function can3d() { return hasPro() || TRY3D.on || (TRYCAD.on && !!(Q3.model && Q3.model.k === 'cad')); }
   // ((1.17.0, item 8) the line of the Pro panel and of the Pro sheet while the trial is left)
-  const TRY3D_LINE = () => tr('The 3D graphs can be tried once for free: ⟳ 3D in a graph, or “View in 3D” of the shapes', '3D グラフは 1 回無料で試せます（グラフの「⟳ 3D」や、図形の「3D で見る」から）');
+  const TRY3D_LINE = () => tr('t.the-3d-graphs-can-be-tried.548cb7', 'The 3D graphs can be tried once for free: ⟳ 3D in a graph, or “View in 3D” of the shapes', '3D グラフは 1 回無料で試せます（グラフの「⟳ 3D」や、図形の「3D で見る」から）');
   // (a door that opens the 3D view only after more work, which may still fail: whether it may open)
   function may3d() { return can3d() || try3dLeft(); }
   // a door into the 3D view: true when it may open now (Pro, the trial going on, or the trial starting here)
@@ -126,14 +126,14 @@
     TRY3D.on = true; TRY3D.used = true;
     store.set('qalc.try3d', clock.date().toISOString().slice(0, 10));
     showTry3d();
-    setTimeout(() => toast(tr('A free trial of 3D, once only. It ends when you close the 3D view.', '1 回だけの無料のお試しです。3D を閉じると終わります'), 6000), 300);
+    setTimeout(() => toast(tr('t.a-free-trial-of-3d-once-only.b81074', 'A free trial of 3D, once only. It ends when you close the 3D view.', '1 回だけの無料のお試しです。3D を閉じると終わります'), 6000), 300);
   }
   // the 3D view of the trial was closed: the trial is over, and the Pro sheet follows
   function endTry3d() {
     if (!TRY3D.on) return false;
     TRY3D.on = false;
     showTry3d();
-    setTimeout(() => proPrompt(tr('The free trial of 3D is over. 3D graphs are a QCalc Pro feature', '3D のお試しは終わりました。3D グラフは QCalc Pro の機能です'), '3d'), 400);
+    setTimeout(() => proPrompt(tr('t.the-free-trial-of-3d-is-over.da8079', 'The free trial of 3D is over. 3D graphs are a QCalc Pro feature', '3D のお試しは終わりました。3D グラフは QCalc Pro の機能です'), '3d'), 400);
     return true;
   }
   function showTry3d() { if (Q3.tryRow) Q3.tryRow.hidden = !TRY3D.on; }
@@ -153,17 +153,17 @@
       TRYCAD.on = true;
       store.set('qalc.trycad', clock.date().toISOString().slice(0, 10));
       trycadMark();
-      setTimeout(() => toast(tr('A free trial of the CAD tool, once only. It ends when you close the tool.', 'CAD の道具の 1 回だけの無料のお試しです。道具を閉じると終わります'), 6000), 300);
+      setTimeout(() => toast(tr('t.a-free-trial-of-the-cad-tool.472749', 'A free trial of the CAD tool, once only. It ends when you close the tool.', 'CAD の道具の 1 回だけの無料のお試しです。道具を閉じると終わります'), 6000), 300);
       return true;
     }
-    proPrompt(trf('{0} is a QCalc Pro feature', '{0}は QCalc Pro の機能です', PRO_INFO().cad[1]), 'cad');
+    proPrompt(trf('t.is-a-qcalc-pro-feature.e851c6', '{0} is a QCalc Pro feature', '{0}は QCalc Pro の機能です', PRO_INFO().cad[1]), 'cad');
     return false;
   }
   function endTrycad() {
     if (!TRYCAD.on) return;
     TRYCAD.on = false;
     store.set('qalc.trycadon', 0);
-    setTimeout(() => proPrompt(tr('The free trial of the CAD tool is over. Opening and measuring CAD files is a QCalc Pro feature', 'CAD の道具のお試しは終わりました。CAD ファイルを開いて測るのは QCalc Pro の機能です'), 'cad'), 400);
+    setTimeout(() => proPrompt(tr('t.the-free-trial-of-the-cad.b3ec18', 'The free trial of the CAD tool is over. Opening and measuring CAD files is a QCalc Pro feature', 'CAD の道具のお試しは終わりました。CAD ファイルを開いて測るのは QCalc Pro の機能です'), 'cad'), 400);
   }
   // the 3D view was left (back to 2D, the graph closed): the end of a trial; with Pro, after a look of 10 s or more, a
   // moment for the review sheet (In-App Review, below)
@@ -269,9 +269,9 @@
   function reviewDone(ev) {
     if (!REVIEW.test) return;
     REVIEW.test = false;
-    toast(ev.state === 'done' ? tr('Google Play went through the request (it decides whether the sheet is shown)', 'Google Play が要求を処理しました（シートを出すかは Google Play が決めます）')
-      : ev.state === 'none' ? tr('This build has no in-app review (the build for Google Play has it)', 'このビルドにはアプリ内レビューがありません（Google Play 版にあります）')
-        : tr('Google Play did not take the request (as when the app is not installed from Google Play)', 'Google Play は要求を受けませんでした（Google Play から入れていないときなど）'), 6000);
+    toast(ev.state === 'done' ? tr('t.google-play-went-through-the.3ffe96', 'Google Play went through the request (it decides whether the sheet is shown)', 'Google Play が要求を処理しました（シートを出すかは Google Play が決めます）')
+      : ev.state === 'none' ? tr('t.this-build-has-no-in-app.36fc9b', 'This build has no in-app review (the build for Google Play has it)', 'このビルドにはアプリ内レビューがありません（Google Play 版にあります）')
+        : tr('t.google-play-did-not-take-the.369b52', 'Google Play did not take the request (as when the app is not installed from Google Play)', 'Google Play は要求を受けませんでした（Google Play から入れていないときなど）'), 6000);
   }
   // (1.16.0, the review of 11-24, C3) "… to mi" with one unit: the result in that unit as a decimal (≈ 3.106 86 mi), not split into
   // mixed units (3 mi + 188 yd + 2.39 in), as the converter gives it
@@ -329,10 +329,10 @@
     return Math.max(MIN_TIME_LIMIT, Math.min(MAX_TIME_LIMIT, Math.round(Number(S.time_limit)) || DEFAULT_TIME_LIMIT));
   }
   const ANGLE_LABEL = { rad: 'RAD', deg: 'DEG', gra: 'GRA' };
-  const APPROX_LABEL = { auto: tr('AUTO', '自動'), exact: tr('EXACT', '厳密'), approx: tr('APPROX', '近似') };
-  const BASE_LABEL = { 10: tr('DEC', '10進'), 16: tr('HEX', '16進'), 2: tr('BIN', '2進'), 8: tr('OCT', '8進'), 12: tr('DUO', '12進'), '-1': tr('ROMAN', 'ローマ') };
+  const APPROX_LABEL = { auto: tr('t.auto.50c3f1', 'AUTO', '自動'), exact: tr('t.exact.2f0113', 'EXACT', '厳密'), approx: tr('t.approx.a56972', 'APPROX', '近似') };
+  const BASE_LABEL = { 10: tr('t.dec.ca3a45', 'DEC', '10進'), 16: tr('t.hex.887bb1', 'HEX', '16進'), 2: tr('t.bin.688325', 'BIN', '2進'), 8: tr('t.oct.aa5816', 'OCT', '8進'), 12: tr('t.duo.bd84b1', 'DUO', '12進'), '-1': tr('t.roman.5eedf2', 'ROMAN', 'ローマ') };
   const BASE_NAME = {
-    10: tr('decimal', '10進数'), 16: tr('hexadecimal', '16進数'), 2: tr('binary', '2進数'), 8: tr('octal', '8進数'),
-    12: tr('duodecimal', '12進数'), '-1': tr('Roman numerals', 'ローマ数字')
+    10: tr('t.decimal.45932d', 'decimal', '10進数'), 16: tr('t.hexadecimal.c3c370', 'hexadecimal', '16進数'), 2: tr('t.binary.7e57cf', 'binary', '2進数'), 8: tr('t.octal.8eb277', 'octal', '8進数'),
+    12: tr('t.duodecimal.683509', 'duodecimal', '12進数'), '-1': tr('t.roman-numerals.36ae8a', 'Roman numerals', 'ローマ数字')
   };
 

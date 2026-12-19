@@ -18,7 +18,8 @@ function experiment(js){
  sub('function saveTableCsv(', 'full ? cell(csvNum', "t.name==='statistics' && Number.isFinite(statVal(c)) ? cell(String(statVal(c)).replace('.',NF.dec)) : full ? cell(csvNum");
  // 03: local format experiment only. Explicit noans flag and unsigned integer fraction.
  // No expression from an external file is executed. Non-matching values are never treated as expressions.
- sub('function historyCsv()', "tr('Tool', '道具')].map", "tr('Tool', '道具'),'q6_skip','q6_fraction'].map");
+ // ((2.2.0, D-060【１】) the calls of tr carry the ID of their sentence first)
+ sub('function historyCsv()', "tr('t.tool.9a830c', 'Tool', '道具')].map", "tr('t.tool.9a830c', 'Tool', '道具'),'q6_skip','q6_fraction'].map");
  sub('function historyCsv()', "h.n || '', h.tool || ''].map",String.raw`h.n || '', h.tool || '',h.noans?'1':'',h.noans&&/^\d{1,15}\/[1-9]\d{0,14}$/.test(h.input||'')?'r:'+h.input:''].map`);
  sub('function parseHistoryFile(', 'const h = { expr, result: res, approx, base: 10, angle: S.angle, msgs: [], t: t || now - (rows.length - i) };',
   String.raw`const h = { expr, result: res, approx, base: 10, angle: S.angle, msgs: [], t: t || now - (rows.length - i) };
@@ -126,7 +127,7 @@ function setup(locale='ja-JP',numfmt='dot',lang='ja',history=[]){
  "if(input){Object.assign(D,input);save()}return D},",
  "statcsv:async(D,mode)=>{let text; const proGate=()=>true; S.digits={csv:mode}; QalcNative.saveFile=(n,m,v)=>{text=v};",
  cut("  function saveTableCsv(t)","\n  }","let savingWhat =")+"\n  }",
- cut("        const rows = D.rows.filter((r) =>","\n      });","const csvSave = tapButton({ class: 'btn', text: tr('Save as CSV'"),
+ cut("        const rows = D.rows.filter((r) =>","\n      });","const csvSave = tapButton({ class: 'btn', text: tr('t.save-as-csv.1d5307', 'Save as CSV'"),
  "let parsed=null;const replaceTable=(cols,r)=>parsed=r,messageSheet=msg=>{throw Error(msg)},readSheet=async o=>{",
  "const isNum=c=>isFinite(statVal(c)),rows=o.rows,cs=o.numeric.slice(0,o.cols),headTouched=false,headRow={},headBox={},headText={};let use=[];",
  cut("          const first = rows.length > 1 ? cs.map(", "          const lines = [trf(", "const readSheet = (o) =>"),
