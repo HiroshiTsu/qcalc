@@ -39,6 +39,7 @@
   // a value typed or pasted into the table (the number format, also 1.5e3); NaN if it is not a number
   // ((2.1.0, fix/stats-table-format, B-10 R6-01) nf: read in another number format than that of now (a table kept with its format)
   // ((2.2.0, refactor/field-policy) the number of statPlain, the one reading of a value of the statistics
+  /** @param {unknown} t @param {import('../../core/src/numbers.ts').NumberFormat} [nf] @returns {number} */
   function statVal(t, nf) {
     const p = statPlain(t, nf);
     return p ? Number(p) : NaN;
@@ -49,6 +50,7 @@
   // ((2.2.0, refactor/field-policy, D-056) read by QalcCore.numbers.readAmount with the policy of the statistics' data (a number, 3万,
   // 1500円, 100株; not a %): every digit kept, a space only between groups of three ("2 3" is not 23); else a number with an exponent
   // (1.5e3, 2,5e-3 with a decimal comma) or with a point when the decimal sign is a comma, as the table took them before
+  /** @param {unknown} t @param {import('../../core/src/numbers.ts').NumberFormat} [nf] @returns {string | null} */
   function statPlain(t, nf) {
     nf = nf || NF;
     const s = String(t || '').trim();

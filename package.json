@@ -17,7 +17,8 @@
     "ratchet": "node core/tools/ratchet.mjs",
     "test:ratchet-guard": "node tests/refactor/ratchet-guard.mjs .",
     "map": "node core/tools/function-map.mjs",
-    "check:map": "node core/tools/function-map.mjs --check"
+    "check:map": "node core/tools/function-map.mjs --check",
+    "check:types": "node core/tools/types.mjs"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

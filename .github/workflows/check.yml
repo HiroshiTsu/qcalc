@@ -70,6 +70,12 @@ jobs:
         run: node tests/refactor/result-fixes.cjs .
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
         run: node core/tools/ratchet.mjs
+      - name: The TypeScript errors of app.js (checkJs) may not go up (2.2.0)
+        run: node core/tools/types.mjs
+      - name: The guard of the type check (a new error stops it)
+        run: node tests/refactor/types-guard.mjs .
+      - name: The map of the functions (handoff/refactor/function-map.md) is that of app.js
+        run: node core/tools/function-map.mjs --check
       - name: The ratchet refuses what it should (a Number, ?. ?? #, a shared setting, a text not translated, each added once)
         run: node tests/refactor/ratchet-guard.mjs .
       - name: The core build refuses every import and export it does not know
