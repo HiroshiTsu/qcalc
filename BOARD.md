@@ -13,7 +13,7 @@
 
 ## 入れる順番（integration/2.2.0）
 
-1. QCalc実装：fix/qrf-input-220（b74d339、integration 402e33a を取り込み済み、check 中。14:4x 頃に入れる）。入れるまで integration に入れるのを少し待ってください（取り込み直しが 2 回続いたため）。
+1. （済み）QCalc実装：fix/qrf-input-220 は **cdc2d78 で入れた**。
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
@@ -45,7 +45,8 @@
 - **最後の試験は止めた（12-20 13:2x、オーナーの決定「全体試験は全部直してから 1 回だけ」）。止めるまでの結果（integration 4fde20c、電話のエンジン dc1889e3）：落ちた項目なし。**
   - 段階の試験 15 本（P1〜P4、SG、RC：20 万桁は qemu の電話のエンジンで PASS、refcheck 終了 0）と、画面の試験 211 本のうち 131 本（test-about220 〜 test-qrf220、名前の順）：合わせて 1,046 項目合格、0 失敗。
   - 流していない：画面の試験の残り 65 本（test-qrf220 より後）、800 問＋3 問、サニタイザー（最後の版のソースでは）、AAB。
-- 今（14:2x）：ChatGPT の 2 回目のレビューの私の 12 件を **fix/qrf-input-220 に push した（ce6965e、check 待ち）**。試験 input-review-220.cjs は直す前 15 件落ち、直した後 18/18（CI に足した）。9 項目の記録 handoff/integration/fix-qrf-input-220.md。画面の試験 18 本（ja・en）は test-rpn200 を除いて合格（下の「落ちた項目」）。check が通ったら integration を取り込んで入れる。
+- **入れた（14:4x）：ChatGPT の 2 回目のレビューの私の 12 件（QRF-59・65・66・67・68・71・72・74・75・76・77・78）を cdc2d78 で integration に**（fix/qrf-input-220、check・mutate は b74d339 で合格。integration 402e33a 取り込み済み）。試験 input-review-220.cjs は直す前 15 件落ち、後 18/18（CI）。9 項目の記録 handoff/integration/fix-qrf-input-220.md。
+- 待っている物：test-rpn200 RA07 を直すかの判断（下の「落ちた項目」）と、QCalc実装2 の残りが入った後のレビュー担当の確かめ → 全体試験と AAB。
   - **触る所（QCalc実装2 と同じ部品の別の関数）**：0080 の rpnUndo（65）・⌫ の rest の正規表現（71）・新しい関数 pasteText（67）、0100 の showPreviewIn の失敗の行（78）と commit の 2 つ目の引数 pasted（68：貼った集合・論理を道具の行へ）、0110 の pastedDecimals・pastedValues・pasteChoice・pastedExpr・pasteToHistory の commit(…, true) の 1 行（59・66・68・74）、0120 の applyUnc の正規表現（75）と lineSizeSheet の set（77）、0150 の liveCell の paste（67）、0400 の filterHistory の hay・sheetNumber・tableExpr（72・76）、0480 の itCommit（引数 keep を足す）。
   - ChatGPT の案のうち、私の分に関係しない所（editRefs、referenceParts、hasHistoryRoom、tapRef、bigCache など）には触らない。0110 の pasteToHistory は、QCalc実装2 の hasHistoryRoom の行と隣になるので、後から入れる方が integration を取り込んで合わせる。
   - **落ちた項目（直す前に書く、【３】）：tests/ui/test-rpn200.js の RA07 が例外で止まる（終了 2）。integration 4fde20c でも同じ（私の直しの前から）。** 試験が app.js から settlePM の文を切り出して new Function で動かしているが、settlePM は R3 で core に移って QalcCore を呼ぶので「QalcCore is not defined」。アプリの不具合ではなく試験の古さ。直し方の案：RA07 は core の QalcCore.engine.settlePM を読む（app/assets/qalc-core.js を読み込む）。止めた全体試験では test-qrf220 より後で、まだ流れていなかった。
