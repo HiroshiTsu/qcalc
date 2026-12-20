@@ -934,6 +934,8 @@
       }
       if (r.kind === 'not-logic') return trf('t.is-worked-out-as-not-1-true.30a43d', '¬{0} is worked out as “not” (1 true, 0 false)', '¬{0} は論理の否定（not）として計算しました（1 は真、0 は偽）', p);
       if (r.kind === 'not-bits') return trf('t.inverts-the-bits-5-6-for-not.04c643', '¬{0} inverts the bits (¬5 = −6). For “not”: ¬(1 > 2)', '¬{0} はビットの反転です（¬5 = −6）。論理の否定は ¬(1 > 2) の形で', p);
+      // ((K-3 of the reviewer's second review) n nCr r read as comb(n, r))
+      if (r.kind === 'ncr') return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name));
       if (r.kind === 'spaced-div') return trf('t.from-the-left-a-b-c-because.ef4352', '{0}: from the left, (a÷b) × c, because of the space after the division', '{0}：割り算のあとの空白で、左から (a÷b) × c と計算しました', p);
       return trf('t.is-the-logarithm-to-base-2.0cc13b', '{0} is the logarithm to base 2 (lb after a number is the pound: 5 lb)', '{0} は 2 を底とする対数です（数のあとの lb はポンド：5 lb）', p);
     }).join(' ');

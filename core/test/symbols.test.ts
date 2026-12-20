@@ -499,3 +499,39 @@ test('QRF-32: Γ( is gamma( only when Γ is not part of a name (a_Γ, xΓ, x1Γ,
   assert.equal(readSymbols('(1)Γ(2)'), '(1)gamma(2)'); assert.equal(readSymbols('1 + Γ (3)'), '1 + gamma (3)'); assert.equal(readSymbols('Γ(Γ(3))'), 'gamma(gamma(3))');
 });
 
+// QRF-46 (ChatGPT's review, MEDIUM) and R-2 (the reviewer's second review; the owner 12-20 09:4x): n nCr r and n nPr r are read only when
+// both sides are numbers alone (digits, a decimal point) between the start or the end, a space, + − × ÷ (+ - * /) or a bracket. Else the
+// calculation stops with "write comb(n, r)" (calculators read 2^5 nCr 2 in different ways: QCalc sent 2^comb(5, 2) without a word), and
+// no part of a number or a name is taken (∜1E4 and 1E3 nCr 2 cut 1E3; x1 nCr 2 was xcomb(1, 2), #1 nCr 2 lost its #1). K-3: the reading said.
+test('QRF-46, R-2: n nCr r only between numbers alone; else stopped with "write comb(n, r)"; the reading said (K-3)', () => {
+  const ok: [string, string][] = [['5 nCr 2', 'comb(5, 2)'], ['5nCr2', 'comb(5, 2)'], ['−5 nCr 2', '−comb(5, 2)'], ['2 × 5 nCr 2', '2 × comb(5, 2)'],
+    ['(5 nCr 2) + 1', '(comb(5, 2)) + 1'], ['5 nCr 2.5', 'comb(5, 2.5)'], ['10 nPr 3/2', 'perm(10, 3)/2'], ['1+5 nCr 2', '1+comb(5, 2)'], ['5 nCr 2 ÷ 2', 'comb(5, 2) ÷ 2']];
+  for (const [x, y] of ok) { assert.equal(readSymbols(x), y, x); assert.equal(stopSymbol(x), null, x); }
+  const stop = ['2^5 nCr 2', '6 nCr 2²', '10 nCr 3!', 'x1 nCr 2', 'a_1 nCr 2', '3 + #1 nCr 2', '0x10 nCr 2', '1,000 nCr 2', '1E3 nCr 2', '5 nCr 1E3', '5 nCr x', '5 nCr', 'nCr 2', '5 nPr 2²', 'xnCr 2'];
+  for (const x of stop) {
+    const st = stopSymbol(x);
+    assert.ok(st, x);
+    const why = textIn(st!.sym.why!, 'en');
+    assert.ok(new RegExp(/nPr/.test(x) ? 'perm\\(n, r\\)' : 'comb\\(n, r\\)').test(why), x + ': ' + why);
+    assert.ok(textIn(st!.sym.why!, 'ja').includes('と書いてください'), x);
+    // (its symbol, and the way to write it in every language)
+    assert.equal(st!.sym.id, /nPr/.test(x) ? 'permutation' : 'combination', x);
+    for (const l of LANGS) assert.ok(textIn(st!.sym.why!, l).includes(/nPr/.test(x) ? 'perm(n, r)' : 'comb(n, r)') && (l === 'en' || textIn(st!.sym.why!, l) !== textIn(st!.sym.why!, 'en')), x + ' ' + l);
+    // (nothing of it read: no part of a number or a name taken)
+    assert.ok(!/comb|perm/.test(readSymbols(x)), x + ' → ' + readSymbols(x));
+  }
+  assert.equal(stopSymbol('2^5 nCr 2')?.char, '2^5 nCr 2'); assert.equal(stopSymbol('3 + #1 nCr 2')?.char, '#1 nCr 2');
+  // (quoted text is a note)
+  assert.equal(stopSymbol('5 "2^5 nCr 2"'), null);
+  // K-3: the reading
+  assert.deepEqual(readings('5 nCr 2 + 1').filter((r) => r.kind === 'ncr'), [{ kind: 'ncr', part: '5 nCr 2', name: 'comb(5, 2)' }]);
+  assert.deepEqual(readings('10nPr3').filter((r) => r.kind === 'ncr'), [{ kind: 'ncr', part: '10nPr3', name: 'perm(10, 3)' }]);
+  assert.deepEqual(readings('5nCr2').filter((r) => r.kind === 'ncr'), [{ kind: 'ncr', part: '5nCr2', name: 'comb(5, 2)' }]);
+  assert.equal(textIn(stopSymbol('5 nCr x')!.sym.why!, 'ko').endsWith('(으)로 쓰십시오'), true);
+  assert.deepEqual(readings('2^5 nCr 2').filter((r) => r.kind === 'ncr'), []);
+  // the other readings of QRF-46: ∜ and log₂ take a whole number with its exponent, or nothing of it
+  assert.equal(readSymbols('∜(1E4)'), 'root((1E4), 4)');
+  assert.equal(readSymbols('∜1E4'), 'root(1E4, 4)'); assert.equal(readSymbols('log₂ 1E3'), 'log(1E3, 2)'); assert.equal(readSymbols('log₂ 1E-3'), 'log(1E-3, 2)');
+  assert.equal(readSymbols('log₂ 2.5e−3'), 'log(2.5e−3, 2)'); assert.equal(readSymbols('∜1.5E3'), 'root(1.5E3, 4)'); assert.equal(readSymbols('∜2e'), 'root(2, 4)e');
+});
+
