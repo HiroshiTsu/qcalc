@@ -717,9 +717,10 @@
         // the share with 3 significant digits ("about" when rounded), under 0.01 % said so; none when they are the same. ((QRF-45) both from
         // the decimals: the difference |X1 − X2| / (q1 × q2) and the share |X1 − X2| / max(X1, X2) × 100)
         const gapD = cmp < 0 ? decAdd(X2, decNeg(X1)) : decAdd(X1, decNeg(X2)), dearD = cmp < 0 ? X2 : X1;
-        const dT = cmp === 0 ? '0' : QalcCore.numbers.decQuotText(gapD, decMul(U1.d, U2.d), 40), dn0 = MONEY().dec + (decCmp(gapD, decMul(U1.d, U2.d)) < 0 ? 2 : 1);
+        // (QalcCore.numbers.dec: the page's decimals given to the core as its own Dec)
+        const CN = QalcCore.numbers, dT = cmp === 0 ? '0' : CN.decQuotText(CN.dec(gapD.m, gapD.e), CN.dec(decMul(U1.d, U2.d).m, decMul(U1.d, U2.d).e), 40), dn0 = MONEY().dec + (decCmp(gapD, decMul(U1.d, U2.d)) < 0 ? 2 : 1);
         const lead = /^0\.(0*)[1-9]/.exec(dT), dn = /[1-9]/.test(roundDigits(dT, 'dec', dn0, false)) || !lead ? dn0 : Math.min(12, lead[1].length + 2);
-        const H = { m: 100n, e: 0 }, pT = cmp === 0 ? '0' : QalcCore.numbers.decQuotText(decMul(gapD, H), dearD, 40);
+        const H = { m: 100n, e: 0 }, pT = cmp === 0 ? '0' : CN.decQuotText(CN.dec(gapD.m * H.m, gapD.e), CN.dec(dearD.m, dearD.e), 40);
         const pn = decCmp(decMul(gapD, H), decMul(dearD, { m: 10n, e: 0 })) >= 0 ? 1 : 2, pText = groupedNum(roundDigits(pT, 'dec', pn, false));
         const dText = groupedNum(roundDigits(dT, 'dec', dn, false)) + unitWord(), pRounded = !QalcCore.numbers.decEq(roundDigits(pT, 'dec', pn, false), pT);
         const perU = JA && /[a-zA-Z]$/.test(unit) ? unit + ' ' : unit; // (「100 g あたり」, 「1 個あたり」)
