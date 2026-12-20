@@ -57,6 +57,10 @@
     "t.pinned-to-my-symbols-came.462740": "Épinglé à « Mes symboles » : {0}. {1} a été retiré (20 au plus)",
     "t.symbol-keys-and-a-dictionary.652677": "Touches de symboles par domaine (≦∈α), et 📖 Apprendre › Symboles explique 183 signes",
     // (end of D-054 S1)
+    // 2.2.0 fix/qrf-52-78 (ChatGPT's 2nd review, QRF-69 and QRF-70): the room in the history
+    "t.the-history-has-given-its.61b36e": "L’historique a donné son dernier numéro (#{0}) : une nouvelle ligne ne peut plus en avoir. Effacer tout l’historique fait repartir de #1",
+    "t.there-is-no-room-the-history.8b730f": "Il n’y a pas de place : l’historique garde {0} lignes, et {1} d’entre elles sont épinglées avec ★. Désépinglez quelques lignes (⋯ › ★ Désépingler) et réessayez",
+    // (end of fix/qrf-52-78)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Saisie manuel (MathLive) : fractions, puissances et racines saisies comme dans un manuel",
     "t.above-the-field-the.85b67c": "Au-dessus du champ, l’expression se saisit avec les touches sous sa forme de manuel (fraction : maintenir ÷ ; ◀ ▶ s’y déplacent) ; le champ en dessous montre ce qui est calculé. Remplace l’affichage naturel",

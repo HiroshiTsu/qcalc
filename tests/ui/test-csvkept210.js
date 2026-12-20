@@ -6,7 +6,8 @@
 // engine.
 //   CK01 (R6-03) 7, then a unit price kept (100 for 3: 33.3): exported, read into an empty history: the line keeps 100/3 and noans; #2 × 3
 //        is 100; ans + 1 is 8 (ans the 7)
-//   CK02 (R6-03) the file: the headings "QCalc 2.1 kind", "QCalc 2.1 value"; the unit price's row "noans" and 100/3
+//   CK02 (R6-03) the file: the headings "QCalc 2.1 kind", "QCalc 2.1 value" (and "QCalc 2.2 context", QRF-54); the unit price's row "noans",
+//        100/3 and "r" (shown rounded)
 //   CK03 (R6-03) the same file added at the end of that history: nothing new
 //   CK04 (R6-03) values not taken from a file: an expression that is not plain arithmetic (factorial(10^9)), a value that is not the
 //        answer's (5 for 33.3): the line has no value of its own (#n uses its answer)
@@ -100,8 +101,9 @@ const csvCells = (line) => { const out = []; let cur = '', q = false; for (let i
     await P.ctx.close();
     const lines = text.replace(/^﻿/, '').split(/\r?\n/).filter((l) => l.trim()).map(csvCells);
     const kept = lines.find((r) => r[1] && /100 \/ 3|100\/3/.test(r[1])) || [];
-    check('CK02', 'the file: headings ' + JSON.stringify(lines[0].slice(-2)) + ', the unit price ' + JSON.stringify(kept.slice(-2)) + ' (kept in the history: ' + JSON.stringify(h0.map((l) => [l.n, l.expr, l.result, l.input, !!l.noans])) + ')',
-      lines[0].slice(-2).join('|') === 'QCalc 2.1 kind|QCalc 2.1 value' && kept[kept.length - 2] === 'noans' && /^100\/3$/.test(kept[kept.length - 1].replace(/\s/g, '')), { lines: lines.map((r) => r.join(' | ')) });
+    check('CK02', 'the file: headings ' + JSON.stringify(lines[0].slice(-3)) + ', the unit price ' + JSON.stringify(kept.slice(-3)) + ' (kept in the history: ' + JSON.stringify(h0.map((l) => [l.n, l.expr, l.result, l.input, !!l.noans])) + ')',
+      // ((fix/qrf-52-78, QRF-54) the column "QCalc 2.2 context" after them: the columns found by their headings; the unit price shown rounded: r)
+      (() => { const H = lines[0], ki = H.indexOf('QCalc 2.1 kind'), vi = H.indexOf('QCalc 2.1 value'), ci = H.indexOf('QCalc 2.2 context'); return ki >= 0 && vi === ki + 1 && ci === vi + 1 && kept[ki] === 'noans' && /^100\/3$/.test(String(kept[vi]).replace(/\s/g, '')) && /^v1\|[a-z]*\|[^|]*\|r$/.test(kept[ci]); })(), { lines: lines.map((r) => r.join(' | ')) });
   }
   // CK01, CK03: read into an empty history
   {

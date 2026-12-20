@@ -57,6 +57,10 @@
     "t.pinned-to-my-symbols-came.462740": "Disematkan ke \"Simbolku\": {0}. {1} dilepas (paling banyak 20)",
     "t.symbol-keys-and-a-dictionary.652677": "Tombol simbol menurut bidang (≦∈α), dan 📖 Belajar › Simbol menjelaskan 183 tanda",
     // (end of D-054 S1)
+    // 2.2.0 fix/qrf-52-78 (ChatGPT's 2nd review, QRF-69 and QRF-70): the room in the history
+    "t.the-history-has-given-its.61b36e": "Riwayat sudah memberikan nomor terakhirnya (#{0}): baris baru tidak bisa diberi nomor. Menghapus seluruh riwayat memulai lagi dari #1",
+    "t.there-is-no-room-the-history.8b730f": "Tidak ada tempat: riwayat menyimpan {0} baris, dan {1} di antaranya disematkan dengan ★. Lepas sematan beberapa baris (⋯ › ★ Lepas sematan) lalu coba lagi",
+    // (end of fix/qrf-52-78)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Input buku pelajaran (MathLive): pecahan, pangkat, dan akar diketik seperti di buku pelajaran",
     "t.above-the-field-the.85b67c": "Di atas kolom, ekspresi diketik dengan tombol dalam bentuk buku pelajaran (pecahan: tahan ÷; ◀ ▶ bergerak di dalamnya); kolom di bawahnya menunjukkan yang dihitung. Dipakai sebagai pengganti tampilan alami",

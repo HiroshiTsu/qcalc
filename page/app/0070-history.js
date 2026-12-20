@@ -35,14 +35,35 @@
     /** the line at i taken out */
     removeAt(i) { history.splice(i, 1); },
     /** a line put at i (at the end when the list is shorter) */
-    insertAt(i, row) { history.splice(Math.min(i, history.length), 0, row); }
+    insertAt(i, row) { history.splice(Math.min(i, history.length), 0, row); },
+    /** ((2.2.0, QRF-69, QRF-70) whether count new lines have room and numbers (hasHistoryRoom, 0150: said when not) */
+    room(count, replacing, last) { return hasHistoryRoom(count, replacing, last); }
   });
   if (!Array.isArray(history)) histStore.set([]);
   // ((2.0.0, 0-A-1, the review of 12-06) the lines checked at the start, so that a line broken while it was saved never stops the start:
   // a line that is not an object, or whose expression or answer is not a text (nor a number, made a text), is left out; the other
   // parts that should be texts and are not are taken away). histLineCheck(h): 0 (left out), 1 (kept as it is) or 2 (kept, set right)
   // ((R1, 2.2.0) moved as it was to the core: core/src/history.ts checkRow, with the type of a line, HistoryRow)
-  const histLineCheck = (h) => QalcCore.history.checkRow(h);
+  // ((2.2.0, ChatGPT's 2nd review, QRF-61) and the parts of a line that would stop its drawing: a note that is not { type, text }, a text size that is not a
+  // number, an ans … ans5 that is not a list of numbers of lines (made 0: "that line is no longer in the history", in its place). Until then
+  // a line restored with msgs [null] stopped the drawing of the history
+  function histLineCheck(h) {
+    const status = QalcCore.history.checkRow(h);
+    if (!status) return 0;
+    let fixed = false;
+    if ('msgs' in h) {
+      const a = Array.isArray(h.msgs) ? h.msgs.filter((m) => m && typeof m.type === 'string' && typeof m.text === 'string') : [];
+      if (!Array.isArray(h.msgs) || a.length !== h.msgs.length) { h.msgs = a; fixed = true; }
+    }
+    if ('fs' in h && (!Number.isFinite(h.fs) || h.fs <= 0)) { delete h.fs; fixed = true; }
+    if ('ansAt' in h && (!Array.isArray(h.ansAt) || h.ansAt.length > 5 || !h.ansAt.every(validAnsNo))) {
+      const a = Array.isArray(h.ansAt) ? h.ansAt : [];
+      h.ansAt = Array.from({ length: 5 }, (_, i) => validAnsNo(a[i]) ? a[i] : 0);
+      fixed = true;
+    }
+    return fixed ? 2 : status;
+  }
+  function validAnsNo(n) { return Number.isSafeInteger(n) && Math.abs(n) <= QalcCore.history.MAX_LINE_NO; }
   {
     const n0 = history.length;
     let fixed = false;
@@ -57,13 +78,15 @@
   // (deleted, or past 300 lines), the others keep theirs (qalc.histno: the last number given). Lines of earlier versions
   // get theirs in order at the first start.
   // ((2.2.0, QRF-39) the numbers of the lines are whole numbers up to MAX_LINE_NO (checkRow); a last number given above it is not one
-  // (a broken storage or file: the lines' own numbers count); at MAX_LINE_NO a number no line has (nextNumber). Until then 2^53 was given
+  // (a broken storage or file: the lines' own numbers count); at MAX_LINE_NO stop allocating until a clear. Until then 2^53 was given
   // again to every new line, and #2^53 had no line)
-  const histNoOf = (v) => { const x = Math.floor(Number(v)); return Number.isSafeInteger(x) && x > 0 && x <= QalcCore.history.MAX_LINE_NO ? x : 0; }; // num-ok: count
+  // ((2.2.0, ChatGPT's 2nd review, QRF-61) only a number or a text is read as the last number given: {"toString": 0} stopped the start (TypeError)
+  const histNoOf = (v) => { const x = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN; return Number.isSafeInteger(x) && x > 0 && x <= QalcCore.history.MAX_LINE_NO ? x : 0; }; // num-ok: count
   let histNo = Math.max(histNoOf(store.get('qalc.histno', 0)), ...history.map((h) => (h && h.n) || 0));
+  // ((2.2.0, ChatGPT's 2nd review, QRF-70) no number past MAX_LINE_NO: a line without one waits (hasHistoryRoom says why), a number is never given again
   function numberLines() {
     let changed = false;
-    for (const h of history) if (h && typeof h === 'object' && !h.n) { h.n = QalcCore.history.nextNumber(histNo, history); if (h.n > histNo) histNo = h.n; changed = true; }
+    for (const h of history) if (h && typeof h === 'object' && !h.n && histNo < QalcCore.history.MAX_LINE_NO) { h.n = QalcCore.history.nextNumber(histNo, history); if (h.n > histNo) histNo = h.n; changed = true; }
     if (changed) store.set('qalc.histno', histNo);
     return changed;
   }

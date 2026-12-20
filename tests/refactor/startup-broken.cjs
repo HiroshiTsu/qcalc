@@ -6,8 +6,11 @@
 //   SB38b the data file with qalc.touched {} is read without it (the other settings kept); with ["precision"] it is taken
 //   SB39a a line of a tool with n { "toString": 0 }: the start runs and the line gets a number
 //   SB39b a line with n 2^53 and two new lines: three different numbers, each 9 digits at most, #n of the new ones found
-//   SB39c two lines with the same number: the later one gets a new number; 999,999,999 is kept (9 digits), 1,000,000,000 is not
-//   SB39d qalc.histno 10^11: the next number is not above 999,999,999; at 999,999,999 a new line takes a number no line has
+//   SB39c two lines with the same number: the later one loses it; 999,999,999 is kept (9 digits), 1,000,000,000 is not. ((fix/qrf-52-78,
+//         QRF-70 of ChatGPT's 2nd review) the last number is then 999,999,999: no number is given any more until the history is cleared, so
+//         the later 5 and the line of 10 digits have none ("#?"); until then a number no line had was given again, as #1 to a new line)
+//   SB39d qalc.histno 10^11: the next number is not above 999,999,999; at 999,999,999 a new line gets no number (QRF-70: none is given
+//         twice; = says before that the numbers ran out, histStore.room)
 //   SB39e the data file: a line of a tool with n {}, two lines with the same n, and histno 10^11: read, n taken away and the histno left out
 // Usage: node tests/refactor/startup-broken.cjs [checkout]     exit 0 only when every case gives what it should
 'use strict';
@@ -57,7 +60,7 @@ const BACKUP = (keys) => JSON.stringify({ format: 'qcalc-backup', version: 1, ke
 {
   const q = start([{ expr: '1', result: '1', n: 5 }, { expr: '2', result: '2', n: 5 }, { expr: '3', result: '3', n: 999999999 }, { expr: '4', result: '4', n: 1000000000 }]);
   const ns = q.error ? null : q.history().map((h) => h.n);
-  check('SB39c', 'the same number on two lines: the later renumbered; 999,999,999 kept, 1,000,000,000 not', !!ns && ns[0] === 5 && ns[1] !== 5 && ns[2] === 999999999 && ns[3] !== 1000000000 && new Set(ns).size === 4 && ns.every((n) => n <= 999999999), q.error || ns);
+  check('SB39c', 'the same number on two lines: the later loses it; 999,999,999 kept, 1,000,000,000 not; no number given past it (QRF-70)', !!ns && ns[0] === 5 && !ns[1] && ns[2] === 999999999 && !ns[3], q.error || ns);
 }
 // SB39d
 {
@@ -67,7 +70,7 @@ const BACKUP = (keys) => JSON.stringify({ format: 'qcalc-backup', version: 1, ke
   const q2 = start([{ expr: '1', result: '1', n: 1 }, { expr: '2', result: '2', n: 999999999 }], { 'qalc.histno': 999999999 });
   let n2 = null;
   if (!q2.error) { q2.history().push({ expr: '3', result: '3' }, { expr: '4', result: '4' }); q2.numberLines(); n2 = q2.history().map((h) => h.n); }
-  check('SB39d', 'histno 10^11: the next number 9 digits at most; at 999,999,999 the new lines take numbers no line has', n1 !== null && n1 <= 999999999 && n1 > 3 && !!n2 && new Set(n2).size === 4 && n2.every((n) => n <= 999999999), [q1.error || n1, q2.error || n2]);
+  check('SB39d', 'histno 10^11: the next number 9 digits at most; at 999,999,999 the new lines get none (QRF-70)', n1 !== null && n1 <= 999999999 && n1 > 3 && !!n2 && n2[0] === 1 && n2[1] === 999999999 && !n2[2] && !n2[3], [q1.error || n1, q2.error || n2]);
 }
 // SB39e
 {
