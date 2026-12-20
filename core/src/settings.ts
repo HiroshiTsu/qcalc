@@ -47,3 +47,15 @@ export function snapshot(src: SettingsSource): SettingsSnapshot {
     pro: src.pro === true
   });
 }
+
+/**
+ * The names of the settings the user changed (qalc.touched, 1.15.0) as they may be kept (2.2.0, QRF-38): the texts of the list that are
+ * names of settings (known), once each; null when it is not a list (the key is then cleared, the other settings kept). A file or a
+ * storage with {} there stopped the start (new Set({})).
+ */
+export function touchedNames(v: unknown, known: readonly string[]): string[] | null {
+  if (!Array.isArray(v)) return null;
+  const out: string[] = [];
+  for (const k of v) if (typeof k === 'string' && known.includes(k) && !out.includes(k)) out.push(k);
+  return out;
+}

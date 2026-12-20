@@ -20,10 +20,12 @@ function fixZone() {
 }
 fixZone();
 
-function pageVm(root, locale, numfmt, lang, history, hook) {
+// ((2.2.0, QRF-38/39) more: other keys of the storage at the start ({ 'qalc.touched': {} }), written as the page writes them (JSON)
+function pageVm(root, locale, numfmt, lang, history, hook, more) {
   fixZone(); // (again: something run in between may have changed TZ)
   const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
   const values = new Map(Object.entries({ lang, news: '9.99', moved112: true, defaults115: true, settings: { natural: false, auto_rates: false, angle: 'rad', numfmt }, history: history || [] }).map(([k, v]) => ['qalc.' + k, JSON.stringify(v)]));
+  for (const [k, v] of Object.entries(more || {})) values.set(k, JSON.stringify(v));
   const none = () => {};
   const nodes = new Map();
   const fake = () => ({ parentNode: { append: none, insertBefore: none }, style: { setProperty: none, removeProperty: none }, classList: { add: none, remove: none, toggle: none, contains: () => false }, dataset: {}, value: '', textContent: '', children: [], listeners: {}, addEventListener(k, f) { (this.listeners[k] = this.listeners[k] || []).push(f); }, removeEventListener: none, insertBefore: none, prepend: none, replaceChildren: none, after: none, before: none, append: none, remove: none, appendChild: none, setAttribute: none, removeAttribute: none, getAttribute: () => null, querySelector: () => null, querySelectorAll: () => [], getBoundingClientRect: () => ({ width: 400, height: 40 }), setSelectionRange: none, focus: none, blur: none, closest: () => null });

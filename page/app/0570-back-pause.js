@@ -252,9 +252,15 @@
       // and the answer of a tool), and no more than the 300 kept; else none, and the file is not read (backupCheck). Until then a line
       // without its answer was taken, then left out at the start: the history of the file and that of before both gone)
       if (!Array.isArray(v) || v.length > 300 || !v.every((h) => histLineCheck(h) > 0 && h.expr.length <= MAX_RESULT)) return undefined;
+      // ((2.2.0, QRF-39) a number that is not one of a line was taken away by histLineCheck (the line gets a new one at the start); a
+      // number on two lines of the file is kept on the first only
+      QalcCore.history.uniqueNumbers(v);
       return v;
     }
-    if (k === 'qalc.histno') { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= 0 && n < 1e12 ? n : undefined; }
+    // ((2.2.0, QRF-39) the last number given, as a number of a line can be (9 digits, MAX_LINE_NO); until then up to 10^12
+    if (k === 'qalc.histno') { const n = Math.floor(Number(v)); return Number.isSafeInteger(n) && n >= 0 && n <= QalcCore.history.MAX_LINE_NO ? n : undefined; } // num-ok: count
+    // ((2.2.0, QRF-38) the names of the settings changed: a list of names of settings, as the start reads them; else left out
+    if (k === 'qalc.touched') { const ok = QalcCore.settings.touchedNames(v, Object.keys(DEFAULTS)); return ok && ok.length === v.length ? ok : undefined; }
     if (k === 'qalc.draft' || k === 'qalc.memory') return typeof v === 'string' && v.length <= MAX_INPUT ? v : undefined;
     if (k === 'qalc.lang') return LANGS.indexOf(v) >= 0 ? v : undefined;
     if (k === 'qalc.notes') {
