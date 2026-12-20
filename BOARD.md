@@ -35,12 +35,14 @@
   - **入れた：K-1・K-2（b462ac3、10:38）**。fix/k1-typed-before（check・mutate は 5fe8339 で合格。CI で release/2.1.1 を取り出して流れた：20 万・10 万・5 万式とも違いは nCr・nPr だけ、名前 58 で変わったもの 0）= K-1（typed-before.cjs を CI に：release/2.1.1 の app/assets を git archive、20 万・10 万・5 万式。違いは nCr・nPr だけ）と K-2（engine-names.cjs を CI に：R-1 の後、58 の名前で変わったもの 0）と、800 問に足す 3 問（handoff/reviews/problems/development-extra-220.json、ε0・μ0、採点は 2.1.1 と同じ答えか）。check が通ったら入れる。
   - 自分のレビュー（review/qcalc-impl-symbols-220、d3a7127）は、ChatGPT にないもの（SB-D1・SY-2 は直した、SY-3・SY-4）だけにした。
   - **（11:0x〜11:5x）オーナーの決定「全て今回のリリースに組み込んでください」（11:05）を受けて：**
-    - **push した（check 待ち）：fix/qrf-41-save-anywhere（cde421d、integration 8309e5c 取り込み済み）**
+    - **入れた：fix/qrf-41-save-anywhere（3ddb905、check・mutate は cde421d で合格）**
       - ページ：式の途中の save(…) も定義になる（エンジンで `1 + save(5, "s9")` が 6 を出して s9 を定義）。core の definitionLength はすべての save( を見る。test-deflen220 10/10（DN09 を足した）。
-      - エンジン：cmd_calc にも 2 万文字の上限（ページと同じ読み方、libqalculate の expression_contains_save_function で確かめる。プレビューと方程式は断らない）。電話のエンジンを作り直した（SHA-256 dc1889e3…。前のソースでは同じ手順でコミット済みのものと同じ SHA になることを確かめた）。engine-defs.py SD11〜SD18 を足して PC と qemu で 23/23、20 万桁 PASS、engine.py PASS、サニタイザー 0/0/0、refcheck は前と同じ。記録 fix-qrf-41.md の「続き」。
-    - **push した（check 待ち）：fix/tests-qrf39-numbers（7b107b7）**：①test-histexport220 を QRF-39 に合わせた（レビュー担当の知らせ①。HE02・HE03 は合わない残した値の行で問い、HE04 は 10 桁の番号が起動で新しい番号になる。6/6）、②test-ansonce210：知らせ②は 5 回とも再現しない（x86 と qemu、私の枝と integration 8309e5c）。待ち時間切れの時に画面の状態を出す FAIL にした（90 秒）、③K-3：names-languages.cjs を CI に（183 の記号、10 言語、足りないもの 0）、④typed-before の ALLOWED を R-2 に合わせた（両側が数だけ。6 通りで決めていない違い 0、CI に fr/comma を足した）。
-  - 次：この 2 つの check が通ったら入れる → レビュー担当の再現の後、最後の試験（800 問＋3 問、20 万桁、サニタイザー、全体試験。試験用のサーバーは新しいエンジンで）と AAB。
-- 待っている物：fix/qrf-41-save-anywhere と fix/tests-qrf39-numbers の check（予約はしない）。
+      - エンジン：cmd_calc にも 2 万文字の上限（ページと同じ読み方、libqalculate の expression_contains_save_function で確かめる。プレビューと方程式は断らない）。**電話のエンジンを作り直した（app/jniLibs、SHA-256 dc1889e3…）**。前のソースでは同じ手順でコミット済みのものと同じ SHA になることを確かめた。engine-defs.py SD11〜SD18 を足して PC と qemu で 23/23、20 万桁 PASS、engine.py PASS、サニタイザー 0/0/0、refcheck は前と同じ。記録 fix-qrf-41.md の「続き」。
+    - **入れた：fix/tests-qrf39-numbers（edae7af、check・mutate は cd9fc64 で合格）**：①test-histexport220 を QRF-39 に合わせた（6/6）、②test-ansonce210 は 5 回とも再現しない（x86・qemu、私の枝・integration 8309e5c）。待ち時間切れの時に画面の状態を出す FAIL にした（90 秒）、③K-3：names-languages.cjs を CI に（183 の記号、10 言語、足りないもの 0）、④typed-before の ALLOWED を R-2 に合わせた（両側が数だけ。6 通りで決めていない違い 0、CI に fr/comma）。
+  - **これで私の分（ChatGPT の 11 件、K-1〜K-3、ε0・μ0 の 3 問、QRF-41 のエンジン、レビュー担当の知らせ①②）は全部入った。**
+  - 次：QCalc実装2 の QRF-47・48・50 が入り、レビュー担当が再現で確かめたら、最後の試験（800 問＋3 問、20 万桁、サニタイザー、全体試験。試験用のサーバーは新しいエンジン）と AAB を 1 回。
+- 待っている物：QCalc実装2 の QRF-47・48・50 と、レビュー担当の再現（最後の試験の合図）。
+- 次に板を見る時刻：12-20 12:31（send_later、30 分ごと、最大 2 回。見るのはこの板の QCalc実装2 とレビュー担当の欄だけ）。
 - 触る所：tr・trf の呼び出し（機械の移し替え、済み）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、manual/build.py の訳の読み方（ID → 英語）、道具の script の訳の呼び出し（it*.js・cad.js・ar.js・tech.js の T・TF・TC・SetErr・err）、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID と説明書の段
 - 次の仕事：fix/tool-texts → refactor/tools-decimal の続き → 最後の試験・リリースノート（D-054 の入力と辞典を足す）・AAB
 - QCalc実装2 から（12-20 06:5x）：**feature/symbols-d054 を integration に入れた（4f787cf）**。check・mutate とも 63e85ed で合格。文の ID の手順どおりに合わせてある。
