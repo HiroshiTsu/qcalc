@@ -87,9 +87,19 @@
 8. 効果確認：アプリのエンジン（英語）で前 FAIL、後 PASS。ほかの 8 言語は文を読んで確かめただけ。
 9. 残存リスク：ほかの複数形の文。
 
-## 流した試験
+## 流した試験（アプリのエンジン、qemu。前＝integration 5d5bde6b、後＝このブランチ）
 
-（下に追記する）
+| 試験 | 前 | 後 |
+|---|---|---|
+| tests/ui/test-histtable220.js | 2 合格・6 不合格（exit 1） | 8/8（exit 0） |
+| core/test/histtable.test.ts | pmLost がなく失敗 | 4/4 |
+| CI の check の 31 段（手元） | — | すべて exit 0 |
+| test-histcsvrefs210・csvappend210・csvkept210・csvresults210・histshade・unithist210・ansafter210・rpnedit200・toolcsv210・notecsv210・priceshown210・qrf220 | 合格 | 合格 |
+| test-histexport220 | 合格（5d5bde6b） | HE02 で止まる：**QRF-39（基点に入った）の影響**。HE02 が置く行の番号 1234567890 が 9 桁を超え、起動時に外れる。試験を QRF-39 に合わせる必要あり（QCalc実装） |
+| test-ansonce210 | AO04 の後で待ち時間切れ（exit 2） | 同じ（直しと関係なし。原因は未確認） |
+| test-hp200k（20 万桁） | exit 0 | exit 0 |
+| test-num200 | 12/12 | 12/12 |
+| test-prec200 | 5 合格・2 不合格（PB03・PB06：qemu で時間の上限を過ぎる） | 同じ 5 合格・2 不合格 |
 
 ## 担当解除
 
