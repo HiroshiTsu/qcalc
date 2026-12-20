@@ -1,24 +1,27 @@
 <en-US>
-• Symbol keys by field (relations, sets, logic, calculus, Greek…), with My symbols: the pinned and the recent ones
-• Type a name such as integral for ∫; <= becomes ≤ as you type
-• Textbook signs in the field: ₅C₂, log₂ 8, ≦, ∜, ¬; where calculators differ, as in 6÷2(1+2), QCalc says how it reads it
-• Learn › Symbols: a dictionary of what each symbol means and how it is read
+• Symbol keys by field (relations, sets, logic, calculus, Greek…) and My symbols: pinned and recent
+• Type a name such as integral for ∫; <= becomes ≤
+• Textbook signs: ₅C₂, log₂ 8, ≦, ∜, ¬; where calculators differ (6÷2(1+2)), QCalc says how it reads it
+• Learn › Symbols: what each symbol means and how it is read
+• History: sum lines as a formula that follows edits; select all search results; stop recalculating
 • Fixed: answers of 200,000 digits could freeze the app
 • Many fixes
 </en-US>
 <en-GB>
-• Symbol keys by field (relations, sets, logic, calculus, Greek…), with My symbols: the pinned and the recent ones
-• Type a name such as integral for ∫; <= becomes ≤ as you type
-• Textbook signs in the field: ₅C₂, log₂ 8, ≦, ∜, ¬; where calculators differ, as in 6÷2(1+2), QCalc says how it reads it
-• Learn › Symbols: a dictionary of what each symbol means and how it is read
+• Symbol keys by field (relations, sets, logic, calculus, Greek…) and My symbols: pinned and recent
+• Type a name such as integral for ∫; <= becomes ≤
+• Textbook signs: ₅C₂, log₂ 8, ≦, ∜, ¬; where calculators differ (6÷2(1+2)), QCalc says how it reads it
+• Learn › Symbols: what each symbol means and how it is read
+• History: sum lines as a formula that follows edits; select all search results; stop recalculating
 • Fixed: answers of 200,000 digits could freeze the app
 • Many fixes
 </en-GB>
 <en-AU>
-• Symbol keys by field (relations, sets, logic, calculus, Greek…), with My symbols: the pinned and the recent ones
-• Type a name such as integral for ∫; <= becomes ≤ as you type
-• Textbook signs in the field: ₅C₂, log₂ 8, ≦, ∜, ¬; where calculators differ, as in 6÷2(1+2), QCalc says how it reads it
-• Learn › Symbols: a dictionary of what each symbol means and how it is read
+• Symbol keys by field (relations, sets, logic, calculus, Greek…) and My symbols: pinned and recent
+• Type a name such as integral for ∫; <= becomes ≤
+• Textbook signs: ₅C₂, log₂ 8, ≦, ∜, ¬; where calculators differ (6÷2(1+2)), QCalc says how it reads it
+• Learn › Symbols: what each symbol means and how it is read
+• History: sum lines as a formula that follows edits; select all search results; stop recalculating
 • Fixed: answers of 200,000 digits could freeze the app
 • Many fixes
 </en-AU>
@@ -27,55 +30,62 @@
 ・integral や せきぶん と名前を打つと ∫ の候補。<= は打つと ≤ に
 ・入力欄で教科書の記号：₅C₂、log₂ 8、≦、∜、¬。電卓によって答えが違う式（6÷2(1+2) など）は、QCalc の読み方を表示
 ・学ぶ › 記号：記号の意味と読み方の辞典
+・履歴：選んだ行の合計を式で入力（元の行を直すと合計も計算し直し）。検索で見つけた行をまとめて選択。計算し直しは途中で中止できます
 ・20 万桁の答えで止まることがある不具合を直しました
 ・道具の欄に % などのボタン。数でない欄は名前を出して知らせます
 ・そのほか多くの修正
 </ja-JP>
 <de-DE>
-• Symboltasten nach Gebiet (Relationen, Mengen, Logik, Analysis, Griechisch …) mit Meine Zeichen: angeheftete und zuletzt genutzte
-• Namen tippen, z. B. integral für ∫; <= wird beim Tippen zu ≤
-• Schulbuchzeichen im Feld: ₅C₂, log₂ 8, ≦, ∜, ¬; wo Rechner sich unterscheiden (6÷2(1+2)), zeigt QCalc seine Lesart
-• Lernen › Symbole: was jedes Symbol bedeutet und wie man es liest
-• Behoben: Ergebnisse mit 200.000 Stellen konnten die App einfrieren
+• Symboltasten nach Gebiet (Relationen, Mengen, Logik, Analysis, Griechisch …) und Meine Zeichen
+• Namen tippen, z. B. integral für ∫; <= wird zu ≤
+• Schulbuchzeichen: ₅C₂, log₂ 8, ≦, ∜, ¬; wo Rechner abweichen (6÷2(1+2)), zeigt QCalc seine Lesart
+• Lernen › Symbole: Bedeutung und Lesart jedes Symbols
+• Verlauf: Summe, die sich mit ihren Zeilen ändert; alle Suchtreffer wählen; Neuberechnung abbrechen
+• Behoben: 200.000-stellige Ergebnisse konnten die App einfrieren
 • Viele Korrekturen
 </de-DE>
 <es-ES>
-• Teclas de símbolos por tema (relaciones, conjuntos, lógica, cálculo, griego…) con Mis símbolos: los fijados y los recientes
-• Escriba un nombre como integral para ∫; <= se vuelve ≤ al escribir
-• Signos de libro de texto: ₅C₂, log₂ 8, ≦, ∜, ¬; donde las calculadoras difieren (6÷2(1+2)), QCalc dice cómo lo lee
-• Lección › Símbolos: qué significa cada símbolo y cómo se lee
+• Teclas de símbolos por tema (relaciones, conjuntos, lógica, griego…) y Mis símbolos
+• Escriba un nombre como integral para ∫; <= se vuelve ≤
+• Signos escolares: ₅C₂, log₂ 8, ≦, ∜, ¬; en casos ambiguos (6÷2(1+2)), QCalc dice cómo lo lee
+• Lección › Símbolos: significado y lectura de cada símbolo
+• Historial: suma que se actualiza con sus líneas; elegir lo hallado al buscar; detener el recálculo
 • Corregido: respuestas de 200.000 dígitos podían bloquear la app
 • Muchas correcciones
 </es-ES>
 <es-419>
-• Teclas de símbolos por tema (relaciones, conjuntos, lógica, cálculo, griego…) con Mis símbolos: los fijados y los recientes
-• Escriba un nombre como integral para ∫; <= se vuelve ≤ al escribir
-• Signos de libro de texto: ₅C₂, log₂ 8, ≦, ∜, ¬; donde las calculadoras difieren (6÷2(1+2)), QCalc dice cómo lo lee
-• Lección › Símbolos: qué significa cada símbolo y cómo se lee
+• Teclas de símbolos por tema (relaciones, conjuntos, lógica, griego…) y Mis símbolos
+• Escriba un nombre como integral para ∫; <= se vuelve ≤
+• Signos escolares: ₅C₂, log₂ 8, ≦, ∜, ¬; en casos ambiguos (6÷2(1+2)), QCalc dice cómo lo lee
+• Lección › Símbolos: significado y lectura de cada símbolo
+• Historial: suma que se actualiza con sus líneas; elegir lo hallado al buscar; detener el recálculo
 • Corregido: respuestas de 200.000 dígitos podían bloquear la app
 • Muchas correcciones
 </es-419>
 <fr-FR>
-• Touches de symboles par domaine (relations, ensembles, logique, analyse, grec…) avec Mes symboles : épinglés et récents
-• Tapez un nom comme integral pour ∫ ; <= devient ≤ en tapant
-• Signes des manuels : ₅C₂, log₂ 8, ≦, ∜, ¬ ; là où les calculatrices diffèrent (6÷2(1+2)), QCalc indique sa lecture
-• Leçon › Symboles : le sens de chaque symbole et sa lecture
-• Corrigé : des résultats de 200 000 chiffres pouvaient figer l’app
-• Nombreuses corrections
+• Touches de symboles par domaine (relations, ensembles, logique, grec…) et Mes symboles
+• Tapez un nom comme integral pour ∫ ; <= devient ≤
+• Signes des manuels : ₅C₂, log₂ 8, ≦, ∜, ¬ ; QCalc indique sa lecture des cas ambigus (6÷2(1+2))
+• Leçon › Symboles : sens et lecture de chaque symbole
+• Historique : somme qui suit ses lignes modifiées ; tout choisir après une recherche ; arrêter le recalcul
+• Corrigé : un résultat de 200 000 chiffres pouvait figer l’app
+• Autres corrections
 </fr-FR>
 <fr-CA>
-• Touches de symboles par domaine (relations, ensembles, logique, analyse, grec…) avec Mes symboles : épinglés et récents
-• Tapez un nom comme integral pour ∫ ; <= devient ≤ en tapant
-• Signes des manuels : ₅C₂, log₂ 8, ≦, ∜, ¬ ; là où les calculatrices diffèrent (6÷2(1+2)), QCalc indique sa lecture
-• Leçon › Symboles : le sens de chaque symbole et sa lecture
-• Corrigé : des résultats de 200 000 chiffres pouvaient figer l’app
-• Nombreuses corrections
+• Touches de symboles par domaine (relations, ensembles, logique, grec…) et Mes symboles
+• Tapez un nom comme integral pour ∫ ; <= devient ≤
+• Signes des manuels : ₅C₂, log₂ 8, ≦, ∜, ¬ ; QCalc indique sa lecture des cas ambigus (6÷2(1+2))
+• Leçon › Symboles : sens et lecture de chaque symbole
+• Historique : somme qui suit ses lignes modifiées ; tout choisir après une recherche ; arrêter le recalcul
+• Corrigé : un résultat de 200 000 chiffres pouvait figer l’app
+• Autres corrections
 </fr-CA>
 <ko-KR>
 • 분야별 기호 키(관계·집합·논리·해석·그리스 문자 등)와 고정한 기호·최근 기호의 「내 기호」
 • integral 같은 이름을 입력하면 ∫ 후보, <= 는 입력하면 ≤ 로
 • 입력란에서 교과서 기호: ₅C₂, log₂ 8, ≦, ∜, ¬. 계산기마다 답이 다른 식(6÷2(1+2) 등)은 QCalc가 읽는 방법을 표시
 • 배우기 › 기호: 기호의 뜻과 읽는 법 사전
+• 계산 기록: 고른 줄의 합계를 식으로 넣기(원래 줄을 고치면 합계도 다시 계산), 검색으로 찾은 줄을 한꺼번에 선택, 다시 계산 중지
 • 20만 자리 답에서 앱이 멈출 수 있던 문제 수정
 • 그 밖의 많은 수정
 </ko-KR>
@@ -84,6 +94,7 @@
 • 輸入 integral 等名稱即可選 ∫；輸入 <= 會變成 ≤
 • 輸入欄可用課本符號：₅C₂、log₂ 8、≦、∜、¬；各計算機答案不同的式子（如 6÷2(1+2)），QCalc 會說明如何讀取
 • 學習 › 符號：每個符號的意義與讀法辭典
+• 計算歷史紀錄：把選取列的總和以算式放入（修改原來的列後，總和也會重新計算）；一次選取搜尋找到的列；可中止重新計算
 • 修正：200,000 位數的答案可能使 App 停止回應
 • 多項修正
 </zh-TW>
@@ -92,30 +103,34 @@
 • 輸入 integral 等名稱即可選 ∫；輸入 <= 會變成 ≤
 • 輸入欄可用課本符號：₅C₂、log₂ 8、≦、∜、¬；各計算機答案不同的式子（如 6÷2(1+2)），QCalc 會說明如何讀取
 • 學習 › 符號：每個符號的意義與讀法辭典
+• 計算歷史紀錄：把選取列的總和以算式放入（修改原來的列後，總和也會重新計算）；一次選取搜尋找到的列；可中止重新計算
 • 修正：200,000 位數的答案可能使 App 停止回應
 • 多項修正
 </zh-HK>
 <it-IT>
-• Tasti dei simboli per ambito (relazioni, insiemi, logica, analisi, greco…) con Miei simboli: fissati e recenti
-• Scrivi un nome come integral per ∫; <= diventa ≤ mentre scrivi
-• Segni dei libri di testo: ₅C₂, log₂ 8, ≦, ∜, ¬; dove le calcolatrici differiscono (6÷2(1+2)), QCalc dice come lo legge
-• Impara › Simboli: cosa significa ogni simbolo e come si legge
+• Tasti dei simboli per ambito (relazioni, insiemi, logica, greco…) e Miei simboli
+• Scrivi un nome come integral per ∫; <= diventa ≤
+• Segni scolastici: ₅C₂, log₂ 8, ≦, ∜, ¬; nei casi ambigui (6÷2(1+2)) QCalc dice come lo legge
+• Impara › Simboli: significato e lettura di ogni simbolo
+• Cronologia: somma che segue le righe modificate; scegli tutti i risultati di una ricerca; ferma il ricalcolo
 • Corretto: risultati di 200.000 cifre potevano bloccare l’app
 • Molte correzioni
 </it-IT>
 <pt-BR>
-• Teclas de símbolos por área (relações, conjuntos, lógica, cálculo, grego…) com Meus símbolos: fixados e recentes
-• Digite um nome como integral para ∫; <= vira ≤ ao digitar
-• Sinais dos livros no campo: ₅C₂, log₂ 8, ≦, ∜, ¬; onde as calculadoras diferem (6÷2(1+2)), o QCalc diz como lê
+• Teclas de símbolos por área (relações, conjuntos, lógica, grego…) e Meus símbolos
+• Digite um nome como integral para ∫; <= vira ≤
+• Sinais dos livros: ₅C₂, log₂ 8, ≦, ∜, ¬; onde as calculadoras diferem (6÷2(1+2)), o QCalc diz como lê
 • Aprender › Símbolos: o que cada símbolo significa e como se lê
+• Histórico: soma que acompanha as linhas editadas; escolher tudo o que a busca achar; parar o recálculo
 • Corrigido: respostas de 200.000 dígitos podiam travar o app
 • Muitas correções
 </pt-BR>
 <id>
-• Tombol simbol per bidang (relasi, himpunan, logika, kalkulus, Yunani…) dengan Simbolku: yang disematkan dan terbaru
-• Ketik nama seperti integral untuk ∫; <= menjadi ≤ saat diketik
-• Tanda buku pelajaran di kolom: ₅C₂, log₂ 8, ≦, ∜, ¬; jika kalkulator berbeda (6÷2(1+2)), QCalc menjelaskan cara membacanya
+• Tombol simbol per bidang (relasi, himpunan, logika, Yunani…) dan Simbolku
+• Ketik nama seperti integral untuk ∫; <= menjadi ≤
+• Tanda buku pelajaran: ₅C₂, log₂ 8, ≦, ∜, ¬; jika kalkulator berbeda (6÷2(1+2)), QCalc menjelaskan bacaannya
 • Belajar › Simbol: arti tiap simbol dan cara membacanya
+• Riwayat: jumlah yang ikut berubah saat barisnya diedit; pilih semua hasil pencarian; hentikan hitung ulang
 • Diperbaiki: jawaban 200.000 digit bisa membuat aplikasi macet
 • Banyak perbaikan
 </id>
