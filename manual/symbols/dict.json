@@ -2656,7 +2656,19 @@
      "input": "log(8, 2)",
      "expect": "3"
     }
-   ]
+   ],
+   "trap": {
+    "en": "QCalc computes log without a base as the natural logarithm (ln), as upper secondary and university books do. The common logarithm: log₁₀ or lg.",
+    "ja": "QCalc は底のない log を自然対数（ln）として計算します（高校・大学の本と同じ）。常用対数は log₁₀ か lg。",
+    "de": "QCalc rechnet log ohne Basis als natürlichen Logarithmus (ln), wie Bücher der Oberstufe und der Hochschule. Den Zehnerlogarithmus: log₁₀ oder lg.",
+    "es": "QCalc calcula log sin base como logaritmo natural (ln), como los libros de bachillerato y universidad. El logaritmo decimal: log₁₀ o lg.",
+    "fr": "QCalc calcule log sans base comme logarithme népérien (ln), comme les livres du lycée et de l’université. Le logarithme décimal : log₁₀ ou lg.",
+    "it": "QCalc calcola log senza base come logaritmo naturale (ln), come i libri delle superiori e dell’università. Il logaritmo decimale: log₁₀ o lg.",
+    "pt-BR": "O QCalc calcula log sem base como logaritmo natural (ln), como os livros do ensino médio e da universidade. O logaritmo decimal: log₁₀ ou lg.",
+    "id": "QCalc menghitung log tanpa basis sebagai logaritma natural (ln), seperti buku SMA dan universitas. Logaritma basis 10: log₁₀ atau lg.",
+    "ko": "QCalc는 밑이 없는 log를 자연로그(ln)로 계산합니다(고등학교·대학교 책과 같음). 상용로그는 log₁₀ 또는 lg입니다.",
+    "zh-TW": "QCalc 將沒有底的 log 當作自然對數（ln）計算，與高中、大學的書相同。常用對數請用 log₁₀ 或 lg。"
+   }
   },
   "ln": {
    "summary": {
@@ -3844,8 +3856,8 @@
   },
   "greek-iota": {
    "summary": {
-    "en": "A Greek letter; often rarely used (looks like i).",
-    "ja": "ギリシャ文字。よく使う意味：あまり使わない（i に似る）。",
+    "en": "A Greek letter, rarely used in mathematics (looks like i).",
+    "ja": "ギリシャ文字。数学ではあまり使わない（i に似る）。",
     "de": "Ein griechischer Buchstabe; selten benutzt (sieht aus wie i).",
     "es": "Una letra griega; poco usada (parece una i).",
     "fr": "Une lettre grecque ; peu utilisée (ressemble à i).",
@@ -3940,8 +3952,8 @@
   },
   "greek-omicron": {
    "summary": {
-    "en": "A Greek letter; often rarely used (looks like o).",
-    "ja": "ギリシャ文字。よく使う意味：あまり使わない（o に似る）。",
+    "en": "A Greek letter, rarely used in mathematics (looks like o).",
+    "ja": "ギリシャ文字。数学ではあまり使わない（o に似る）。",
     "de": "Ein griechischer Buchstabe; selten benutzt (sieht aus wie o).",
     "es": "Una letra griega; poco usada (parece una o).",
     "fr": "Une lettre grecque ; peu utilisée (ressemble à o).",
@@ -4004,8 +4016,8 @@
   },
   "greek-upsilon": {
    "summary": {
-    "en": "A Greek letter; often rarely used.",
-    "ja": "ギリシャ文字。よく使う意味：あまり使わない。",
+    "en": "A Greek letter, rarely used in mathematics.",
+    "ja": "ギリシャ文字。数学ではあまり使わない。",
     "de": "Ein griechischer Buchstabe; selten benutzt.",
     "es": "Una letra griega; poco usada.",
     "fr": "Une lettre grecque ; peu utilisée.",
@@ -4116,8 +4128,8 @@
   },
   "greek-xi-capital": {
    "summary": {
-    "en": "A Greek letter; often rarely used.",
-    "ja": "ギリシャ文字。よく使う意味：あまり使わない。",
+    "en": "A Greek letter, rarely used in mathematics.",
+    "ja": "ギリシャ文字。数学ではあまり使わない。",
     "de": "Ein griechischer Buchstabe; selten benutzt.",
     "es": "Una letra griega; poco usada.",
     "fr": "Une lettre grecque ; peu utilisée.",
