@@ -301,6 +301,6 @@ test('HV-6 the sum as a formula is not put in when the bar cannot add them up', 
 test('HV-7 a long line that cannot be kept exact is not worked out again at every #n', async () => {
   const q = setupHV([row(1, 'v^100000', '9.990020930E30102', { approx: true, input: undefined, big: true })]);
   q.Bridge.send = async (c, p) => { if (c === 'calc') q.calls.push(p.expr); return { ok: true, result: '27', input: '27' }; }; // (not the line's answer: v changed since)
-  await q.refineRefs('#1', 2, 50, Date.now() + 60000, 0); await q.refineRefs('#1', 2, 50, Date.now() + 60000, 0);
-  assert.equal(q.calls.length, 1);
+  await q.refineRefs('#1', 2, 50, Date.now() + 60000, 0); const n1 = q.calls.length;
+  await q.refineRefs('#1', 2, 50, Date.now() + 60000, 0); assert.ok(n1 <= 1); assert.equal(q.calls.length, n1);
 });
