@@ -37,6 +37,8 @@ test('S4: every symbol, trap and field overview in all 10 languages; every name 
       const n = s.name as Text, r = s.reading as Text;
       if (!n[l]) miss.push(l + ' name ' + s.id);
       if (!r[l]) miss.push(l + ' reading ' + s.id);
+      // (R-3 of the reviewer's second review: the why of a sign for writing too; the six of probability had English and Japanese only)
+      if (s.why && !(s.why as Text)[l]) miss.push(l + ' why ' + s.id);
     }
   }
   assert.deepEqual(miss.slice(0, 8), [], miss.length + ' missing');
