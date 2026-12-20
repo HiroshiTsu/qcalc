@@ -501,7 +501,7 @@
     // as they are worked out again
     const deps = editDependents(i, new Set(names));
     const depLines = deps.map((j) => history[j]);
-    let done = 0, stopped = 0, a = null;
+    let done = 0, stopped = 0, a = null, loopToast = false;
     if (deps.length) {
       // ((fix/hist-table-220, HT-6) one line below: said as one line ("1 lines below" until then, in the languages with a plural)
       const one = deps.length === 1;
@@ -547,7 +547,7 @@
         const stopNow = () => { stop = true; const N = window.QalcNative || window.QalcDev; if (N && N.cancel) N.cancel(); if (Bridge.giacBusy()) Bridge.giacCancel(); };
         const workingText = tr('t.working-out-the-lines-below.af032d', 'Working out the lines below again…', '下の行を計算し直しています…');
         const working = () => toast(workingText, 600000, [tr('t.stop.9e2534', 'Stop', '中止'), stopNow]);
-        if (depLines.length > 1) working();
+        if (depLines.length > 1) { working(); loopToast = true; }
         for (const d of depLines) {
           k++;
           const j = history.indexOf(d);
@@ -582,8 +582,8 @@
           done++;
         }
         $('#status').textContent = '';
-        const tEl = $('#toast'); // ((HV-4) the toast with Stop goes with the loop; another one stays)
-        if (tEl.classList.contains('show') && tEl.firstChild && tEl.firstChild.nodeValue === workingText) tEl.classList.remove('show');
+        const own = $('#toast'); // ((HV-4) the toast with Stop goes with the loop; another one stays)
+        if (own.classList.contains('show') && own.firstChild && own.firstChild.nodeValue === workingText) own.classList.remove('show');
         saveHistory();
         redrawEntries(new Set(before.keys()));
         flashLines(Array.from(before.keys()).filter((x) => x !== h && history.indexOf(x) >= 0));
@@ -605,9 +605,11 @@
     const said = stopped ? (stopped === 1 ? tr('t.stopped-the-line-below-was.195c84', 'Stopped: the line below was not worked out again (its answer may be out of date)', '止めました（下の 1 行は計算し直していません。答えは古いかもしれません）')
       : trf('t.stopped-lines-below-were-not.62eda0', 'Stopped: {0} lines below were not worked out again (their answers may be out of date)', '止めました（下の {0} 行は計算し直していません。答えは古いかもしれません）', stopped))
       : done === 1 ? tr('t.edited-and-the-line-below.cdc403', 'Edited, and the line below worked out again', '直しました（下の 1 行も計算し直しました）') : done ? trf('t.edited-and-lines-below.0a5f50', 'Edited, and {0} lines below worked out again', '直しました（下の {0} 行も計算し直しました）', done) : tr('t.edited.978e8c', 'Edited', '直しました');
-    // ((HV-4) the toast of the edit waits, 10 s at most, while another toast with a button is up (the Undo of a line deleted meanwhile, which
-    // the edit's toast took away until then): both Undos stay)
-    for (let w = 0; w < 40 && $('#toast').classList.contains('show') && $('#toast').classList.contains('with-action'); w++) await new Promise((r) => setTimeout(r, 250));
+    // ((HV-4) after the lines below were worked out again with Stop up, a toast with a button shown meanwhile (the Undo of a line deleted)
+    // stays for its time, 10 s at most, before the toast of the edit takes its place (it took it away until then); only that toast: one
+    // shown before the edit, or after it, is not waited for
+    const tEl = $('#toast'), other = loopToast && tEl.classList.contains('show') && tEl.classList.contains('with-action') ? tEl.textContent : null;
+    for (let w = 0; other !== null && w < 40 && tEl.classList.contains('show') && tEl.textContent === other; w++) await new Promise((r) => setTimeout(r, 250));
     toast(said + still, still ? 9000 : 7000,
       [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
         for (const [x, snap] of before) if (history.indexOf(x) >= 0) putEntry(x, snap);
