@@ -12,8 +12,8 @@
     "t.worked-out-as.f40234": "{0} : calculé comme {1}",
     "t.is-a-letter-times-the.a53597": "{0} vaut {1} × {2} (une lettre fois la parenthèse). La fonction : {3}",
     "t.is-a-letter-times-the.41667f": "{0} vaut {1} × {2} (une lettre fois la parenthèse)",
-    "t.signs-of-mathematics-as.7aef04": "Signes mathématiques comme dans les manuels : ≦ ≧, ₅C₂, log₂ 8, ∜16 ; α, β et θ sont des lettres (les constantes par leur nom : fine_structure) ; la lecture de chacun s’affiche sous le résultat",
-    "t.readings-shown-where.e32b3c": "Lectures affichées là où les calculatrices diffèrent : log sans base est le logarithme naturel (log₁₀ ou lg pour le décimal), 6÷2 (1+2) avec une espace après la division est calculé de gauche à droite, 0⁰ reste tel quel avec la raison, et ≈ arrête le calcul avec la raison",
+    "t.signs-of-mathematics-as.7aef04": "Les signes comme dans les manuels sont calculés : ≦ ≧, ₅C₂, log₂ 8, ∜16",
+    "t.readings-shown-where.e32b3c": "Là où les calculatrices diffèrent, la lecture s’affiche sous le résultat : log, 6 ÷ 2(1 + 2), 0⁰, ≈",
     "t.what-is-new-in-2-2-user.d21376": "Nouveautés de la 2.2 (manuel) ›",
     "t.textbook-input-mathlive.75afa6": "Saisie manuel (MathLive) : fractions, puissances et racines saisies avec les touches de QCalc comme dans un manuel. Désactivée au départ : « Essayer » l’active (Paramètres › Saisie pour la désactiver)",
     "t.symbolic-calculations-free.3a1545": "Calcul symbolique (gratuit, avec Giac) : transformées de Laplace, valeurs et vecteurs propres, fractions partielles et formes exactes des intégrales, sommes et limites ; une réponse qui ne passe pas sa vérification n’est pas affichée",
@@ -54,7 +54,8 @@
     "t.practice-them-again.2bbd2f": "S'entraîner encore",
     "t.start-over.51dd91": "Recommencer",
     "t.the-record-of-the-symbols.d662d8": "Le suivi des symboles appris a été effacé",
-    "t.symbol-keys-and-a-dictionary.652677": "Touches de symboles et un dictionnaire des symboles : la page ≦∈α a les signes par domaine (appui long pour en épingler un), un nom tapé (leq, alpha) propose son signe, et 📖 Apprendre › Symboles a une carte pour chacun des 183 signes",
+    "t.pinned-to-my-symbols-came.462740": "Épinglé à « Mes symboles » : {0}. {1} a été retiré (20 au plus)",
+    "t.symbol-keys-and-a-dictionary.652677": "Touches de symboles par domaine (≦∈α), et 📖 Apprendre › Symboles explique 183 signes",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Saisie manuel (MathLive) : fractions, puissances et racines saisies comme dans un manuel",

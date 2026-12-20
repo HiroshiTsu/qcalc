@@ -12,8 +12,8 @@
     "t.worked-out-as.f40234": "{0}: calcolato come {1}",
     "t.is-a-letter-times-the.a53597": "{0} è {1} × {2} (una lettera per la parentesi). La funzione: {3}",
     "t.is-a-letter-times-the.41667f": "{0} è {1} × {2} (una lettera per la parentesi)",
-    "t.signs-of-mathematics-as.7aef04": "Segni matematici come nei libri di testo: ≦ ≧, ₅C₂, log₂ 8, ∜16; α, β e θ sono lettere (le costanti con il nome: fine_structure); come è stato letto ciascuno compare sotto il risultato",
-    "t.readings-shown-where.e32b3c": "Letture mostrate dove le calcolatrici differiscono: log senza base è il logaritmo naturale (log₁₀ o lg per quello decimale), 6÷2 (1+2) con uno spazio dopo la divisione si calcola da sinistra, 0⁰ resta com’è con il motivo, e ≈ ferma il calcolo con il motivo",
+    "t.signs-of-mathematics-as.7aef04": "I segni come nei libri di testo vengono calcolati: ≦ ≧, ₅C₂, log₂ 8, ∜16",
+    "t.readings-shown-where.e32b3c": "Dove le calcolatrici differiscono, la lettura appare sotto il risultato: log, 6 ÷ 2(1 + 2), 0⁰, ≈",
     "t.what-is-new-in-2-2-user.d21376": "Novità della 2.2 (manuale) ›",
     "t.textbook-input-mathlive.75afa6": "Inserimento da libro di testo (MathLive): frazioni, potenze e radici con i tasti di QCalc, come in un libro di testo. Spento all’inizio: «Prova» lo accende (si spegne in Impostazioni › Inserimento)",
     "t.symbolic-calculations-free.3a1545": "Calcolo simbolico (gratis, con Giac): trasformate di Laplace, autovalori e autovettori, fratti semplici e forme esatte di integrali, somme e limiti; una risposta che non supera la verifica non viene mostrata",
@@ -54,7 +54,8 @@
     "t.practice-them-again.2bbd2f": "Esercitarsi di nuovo",
     "t.start-over.51dd91": "Ricominciare",
     "t.the-record-of-the-symbols.d662d8": "Il registro dei simboli imparati è stato cancellato",
-    "t.symbol-keys-and-a-dictionary.652677": "Tasti dei simboli e un dizionario dei simboli: la pagina ≦∈α ha i segni per campo (tieni premuto per fissarne uno), un nome digitato (leq, alpha) propone il suo segno, e 📖 Impara › Simboli ha una scheda per ciascuno dei 183 segni",
+    "t.pinned-to-my-symbols-came.462740": "Fissato in «Miei simboli»: {0}. {1} è stato tolto (al massimo 20)",
+    "t.symbol-keys-and-a-dictionary.652677": "Tasti dei simboli per campo (≦∈α), e 📖 Impara › Simboli spiega 183 segni",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Inserimento da libro di testo (MathLive): frazioni, potenze e radici come in un libro di testo",
