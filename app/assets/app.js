@@ -650,7 +650,6 @@
   //   shown  3,75; 1.234,5 or 1 234,5 with digit grouping; root(8; 3)
   // The history, the variables, the functions and the expression being typed are kept in the
   // engine's form, so changing the setting changes nothing that was saved.
-  const NUMFMT_SAMPLE = { dot: '1,234.5', comma: '1.234,5', space: '1 234,5' };
   const NUMFMTS = { dot: { dec: '.', group: ',' }, comma: { dec: ',', group: '.' }, space: { dec: ',', group: '\u202f' } };
   function deviceLocale() {
     try { if (window.QalcNative && QalcNative.deviceLocale) { const t = QalcNative.deviceLocale(); if (t) return t; } } catch (e) { }
@@ -924,8 +923,6 @@
     return !store.get('qalc.try3d', '');
   }
   function can3d() { return hasPro() || TRY3D.on || (TRYCAD.on && !!(Q3.model && Q3.model.k === 'cad')); }
-  // ((1.17.0, item 8) the line of the Pro panel and of the Pro sheet while the trial is left)
-  const TRY3D_LINE = () => tr('t.the-3d-graphs-can-be-tried.548cb7', 'The 3D graphs can be tried once for free: ⟳ 3D in a graph, or “View in 3D” of the shapes', '3D グラフは 1 回無料で試せます（グラフの「⟳ 3D」や、図形の「3D で見る」から）');
   // (a door that opens the 3D view only after more work, which may still fail: whether it may open)
   function may3d() { return can3d() || try3dLeft(); }
   // a door into the 3D view: true when it may open now (Pro, the trial going on, or the trial starting here)
@@ -1141,8 +1138,6 @@
   function timeLimit() {
     return Math.max(MIN_TIME_LIMIT, Math.min(MAX_TIME_LIMIT, Math.round(Number(S.time_limit)) || DEFAULT_TIME_LIMIT));
   }
-  const ANGLE_LABEL = { rad: 'RAD', deg: 'DEG', gra: 'GRA' };
-  const APPROX_LABEL = { auto: tr('t.auto.50c3f1', 'AUTO', '自動'), exact: tr('t.exact.2f0113', 'EXACT', '厳密'), approx: tr('t.approx.a56972', 'APPROX', '近似') };
   const BASE_LABEL = { 10: tr('t.dec.ca3a45', 'DEC', '10進'), 16: tr('t.hex.887bb1', 'HEX', '16進'), 2: tr('t.bin.688325', 'BIN', '2進'), 8: tr('t.oct.aa5816', 'OCT', '8進'), 12: tr('t.duo.bd84b1', 'DUO', '12進'), '-1': tr('t.roman.5eedf2', 'ROMAN', 'ローマ') };
   const BASE_NAME = {
     10: tr('t.decimal.45932d', 'decimal', '10進数'), 16: tr('t.hexadecimal.c3c370', 'hexadecimal', '16進数'), 2: tr('t.binary.7e57cf', 'binary', '2進数'), 8: tr('t.octal.8eb277', 'octal', '8進数'),
@@ -2229,9 +2224,9 @@
     let v = r && r.ok && !r.timeout && !r.deferred && Number(r.base === undefined ? S.base : r.base) === 10 ? progInt(r.result, r.approx) : null;
     if (v === null && r && r.ok && Number(r.base === undefined ? S.base : r.base) !== 10 && exprEl.value.trim()) {
       const seq = ++progSeq, raw = exprEl.value.trim();
-      const rx = expandHistRefs(withoutOpenTo(normalizeExpr(raw)), histNo + 1);
+      const rx = editRefs(withoutOpenTo(normalizeExpr(raw)), histEdit && histEdit.h);
       if (!rx.error) {
-        const q = await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(engineOpts(), { base: 10 }), timeout: 1500 });
+        const q = await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(lineOpts(histEdit && histEdit.h), { base: 10 }), timeout: 1500 });
         if (seq !== progSeq || exprEl.value.trim() !== raw) return;
         v = q && q.ok && !q.timeout ? progInt(q.result, q.approx) : null;
       }
@@ -3123,9 +3118,8 @@
     if (fp) return { note: fp, error: true };
     if (expr.indexOf('□') >= 0) return { note: tr('t.fill-in-the-boxes.d376fb', 'Fill in the boxes □', '□ の欄を埋めてください'), error: true };
     const edH = h && history.indexOf(h) >= 0 ? h : null;
-    const rx = expandHistRefs(expr, edH ? edH.n : histNo + 1);
+    const rx = editRefs(expr, edH);
     if (rx.error) return { note: rx.error, error: true };
-    if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
     const r = lossPreview(addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes), rx.expr, po); // ((fix/interval-answer) as the preview under the field
     if (!edH) { const hint = casHint(rx.expr, r); if (hint) return { note: hint }; } // ((2.1.0, feature/cas-giac)
@@ -3155,20 +3149,19 @@
       return;
     }
     // (1.16.0, feature/hist-excel: "#12" as the answer of line 12; the line being edited sees only the lines above it)
-    const rx = expandHistRefs(expr, histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h.n : histNo + 1);
+    const edH = histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h : null;
+    const rx = editRefs(expr, edH);
     if (rx.error) { showPreview(null); msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
     previewBusy = true;
     // (1.16.0, R3: the line being edited is previewed with the angle unit it keeps, as = works it out; until then the preview of
     // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
-    const edH = histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h : null;
-    if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
     const cg = commitGen; // ((fix/preview-after-eq) = pressed while this preview is worked out: its answer is not shown
     let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes);
     r = lossPreview(r, rx.expr, po); // ((2.1.0, fix/interval-answer) an answer whose digits are lost: not shown ("…"), = works it out again
     if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
     previewBusy = false;
-    if (exprEl.value.trim() === raw && !committing && cg === commitGen) showPreview(r);
+    if (exprEl.value.trim() === raw && !committing && cg === commitGen && edH === (histEdit ? histEdit.h : null)) showPreview(r);
     if (previewAgain) { previewAgain = false; runPreview(); }
   }
   // Result text as shown: dates without the quotes the engine puts around them, and digit groups.
@@ -3224,7 +3217,7 @@
     const one = (t) => { const r = QMath.toTeX(t, { nf: NF }); return r ? fix(r.tex) : null; };
     // ((2.0.0, 0-C) "#12" of the expression: the value of line 12 (its exact form), or its expression when the value cannot be put in; the
     // LaTeX is read without the history)
-    const ex0 = String(h.expr).replace(LINE_REF, (all, k) => {
+    const ex0 = replaceRefs(String(h.expr), (all, k) => {
       const l = k === '?' ? null : history.find((x) => x && x.n === Number(k)), v = l ? insertText(l) : null;
       return v && v.length <= 300 ? v : l && l.expr.length <= 300 ? '(' + l.expr + ')' : all;
     });
@@ -5350,12 +5343,12 @@
     let i = history.indexOf(h);
     if (i < 0) i = history.length; // (the line is added after its text came)
     let ok = true;
-    const out = input.replace(new RegExp(ANS_WORD.source, 'gu'), (m, pre, d) => {
+    const out = referenceParts(input, (t) => t.replace(new RegExp(ANS_WORD.source, 'gu'), (m, pre, d) => {
       const a = ansOf(h, i, d ? Number(d) : 1), p = a && a.k !== undefined ? history[a.k] : null; // ((2.1.0, B-10 A02) as the engine had it)
       const v = p && ((typeof p.input === 'string' && p.input && !ANS_WORD.test(p.input)) || (!p.input && !p.approx)) ? insertText(p) : null;
       if (!v) { ok = false; return m; }
       return pre + (/^[−-]/.test(v) ? '(' + v + ')' : v); // (insertText() gave one term or one in parentheses; −2 in parentheses too)
-    });
+    }));
     return ok ? out : null;
   }
   // The engine reports the exact text of each new ans after the result (see qalc-engine.cc).
@@ -6985,13 +6978,24 @@
   // ((2.1.0, fix/hist-csv-refs, B-10 A05) numbers of up to 9 digits: the history's numbers keep growing (the lines go, their numbers stay),
   // and #1000000 was left as it was until then, sent to the engine, which reads "#" as the start of a comment (2 + #1000000 was 2 +)
   const LINE_REF = /#(\d{1,9}|\?)(?!\d)/g;
-  const lineRefs = (e) => Array.from(String(e || '').matchAll(LINE_REF)).map((m) => (m[1] === '?' ? '?' : Number(m[1])));
+  // ((2.2.0, ChatGPT's 2nd review, QRF-64) what is in quotes ("…", '…') is text, not a reference: "#1" and "ans" in a text stay as they
+  // are when #n and ans are found, put in, renumbered (clear and its Undo, a file read, the notes) or said to be gone. Until then
+  // "ans" + "#1" + #1 was "(23)" + "(23)" + (23), and "#99" alone said that there is no line #99. referenceParts(s, f): f on the parts
+  // outside quotes; referenceText(s): s with what is in quotes made spaces (for finding); replaceRefs(s, f): #n outside quotes replaced
+  function referenceParts(s, convert) {
+    const text = String(s == null ? '' : s);
+    if (!/["']/.test(text)) return convert(text);
+    return text.split(/("[^"]*"|'[^']*')/).map((t, i) => i % 2 ? t : convert(t)).join('');
+  }
+  function referenceText(s) { return String(s == null ? '' : s).replace(/"[^"]*"|'[^']*'/g, ' '); }
+  function replaceRefs(s, f) { return referenceParts(s, (t) => t.replace(LINE_REF, f)); }
+  const lineRefs = (e) => Array.from(referenceText(e).matchAll(LINE_REF)).map((m) => (m[1] === '?' ? '?' : Number(m[1])));
   function expandLineRefs(expr, get) {
     // ((2.1.0, B-10 A05) "#" with more digits than a number of a line can have: no such line, never sent to the engine as a comment)
-    const long = /#(\d{10,})/.exec(String(expr));
+    const long = /#(\d{10,})/.exec(referenceText(expr));
     if (long) return { expr: String(expr), error: trf('t.there-is-no-line-numbered.d1d0b5', 'There is no line numbered #{0}', '#{0} という番号の行はありません', long[1]), notes: [] };
     let error = '';
-    const out = String(expr).replace(LINE_REF, (all, k, at, str) => {
+    const out = replaceRefs(String(expr), (all, k, at, str) => {
       if (error) return '0';
       // (1.16.0, the review of 11-24 (4), H6) "#1.5" was (100).5 = 50 without a word. ((2.1.0, A04) The expression here is in the
       // engine's form (normalizeExpr: toInternal), where the decimal sign is always "." and "," is between arguments: max(#1;2) typed
@@ -7308,6 +7312,8 @@
   const bigCache = new WeakMap();
   const bigGet = (h) => { const c = h && bigCache.get(h); return c && c.src === h.result ? c.ex : ''; };
   const hpGet = (h, prec) => { const c = hpCache.get(h); return c && c.p >= prec && c.src === h.result ? c.v : ''; };
+  // ((QRF-53) whether the answer of line h can be put into a calculation (exact, its long exact form kept, or a decimal of it)
+  function lineUsable(h) { return !!(h && (bigGet(h) || insertText(h) || bigDecimal(h))); }
   // the decimal of a line too long to be put in whole, from its answer (not one cut with "…")
   function bigDecimal(h) {
     return h.big ? shownDecimal(h) : '';
@@ -7345,7 +7351,10 @@
       const left = deadline - clock.now();
       if (left < 300 || stopping) return;
       try {
-        const ex = applyUnc(withAns(h.cas && h.cas.expr ? h.cas.expr : h.expr, i, prec + 5), h.unc); // ((2.1.0) a line of Giac: its answer as the engine reads it
+        // ((QRF-53) the line's own ans and approximate decimals (editRefs); a line deleted meanwhile is not worked out)
+        const rx = editRefs(h.cas && h.cas.expr ? h.cas.expr : h.expr, h, prec + 5);
+        if (rx.error || !history.includes(h)) continue;
+        const ex = rx.expr;
         const r = settleUnc(await lineAgain(ex, Object.assign(lineOpts(h), { precision: prec + 5 }), Math.min(left, 8000)), ex, h.expr); // (5 digits more, so that the answer has all its digits)
         if (!r || !r.ok || r.timeout || !r.result || r.deferred || r.comparison) continue;
         const got = approxDecimal(typeof r.input === 'string' && r.input ? r.input : String(r.result).split(/ [=≈] /).pop(), true);
@@ -7575,7 +7584,7 @@
     // ((fix/hist-table-220, HT-4) and ans (ans2 …) of a line no longer in the history (deleted, cleared or past 300 lines), as #12 of one: the
     // answer is the one from before (until then nothing was said, and working it out again said "#5: that line is no longer in the history")
     if (!gone.length && Array.isArray(h.ansAt)) {
-      for (const m of String(h.expr || '').matchAll(/(^|[^\p{L}\p{N}_])ans([1-5]?)(?![\p{L}\p{N}_])/gu)) {
+      for (const m of referenceText(h.expr).matchAll(/(^|[^\p{L}\p{N}_])ans([1-5]?)(?![\p{L}\p{N}_])/gu)) {
         const no = h.ansAt[(m[2] ? +m[2] : 1) - 1]; // num-ok: index (ans2 … ans5)
         if (no !== undefined && no !== null && !(no > 0 && history.some((x) => x && x.n === no))) { gone.push(no > 0 ? no : '?'); break; }
       }
@@ -10329,7 +10338,7 @@
   const defName = (e) => { const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(e || ''); return m && !/^ans\d?$/.test(m[1]) ? m[1] : null; };
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const usesName = (e, name) => new RegExp('(^|[^\\p{L}\\p{N}_])' + escRe(name) + '(?![\\p{L}\\p{N}_])', 'u').test(e || '');
-  const ansUses = (e) => Array.from(String(e || '').matchAll(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu)).map((m) => (m[2] ? Number(m[2]) : 1));
+  const ansUses = (e) => Array.from(referenceText(e).matchAll(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu)).map((m) => (m[2] ? Number(m[2]) : 1));
   // the expression of line i with ans (ans2 …) as the results of the lines above it then (not the newest ans)
   // (1.16.0, feature/hist-excel) "#12" in the expression of line i: the answer of line 12 as the history has it now, or the
   // error (a line that is gone, or not above line i)
@@ -10339,7 +10348,10 @@
   function ansGone(expr, i) {
     for (const d of ansUses(expr)) {
       const a = ansOf(history[i], i, d);
-      if (a && a.gone !== undefined) return trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', a.gone);
+      if (!a || a.gone !== undefined) return trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', a ? a.gone : '?');
+      const p = history[a.k];
+      // ((QRF-53) a line whose answer cannot be put in (text, or too long): said, not left to the engine as "ans", its ans of now)
+    if (!lineUsable(p)) return trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', p ? p.n : '?');
     }
     return null;
   }
@@ -10348,11 +10360,23 @@
   function withAns(expr, i, prec) {
     const rx = refsAt(expr, i, prec);
     if (!rx.error) expr = rx.expr;
-    return String(expr).replace(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu, (m, pre, d) => {
+    return referenceParts(expr, (t) => t.replace(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu, (m, pre, d) => {
       const at = ansIdx(i, d ? Number(d) : 1), p = at >= 0 ? history[at] : null, v = p ? insertText(p) : null; // ((2.1.0, B-10 A02) as the engine had it)
       const a = p ? refApprox(p, v, prec || curPrecision()) : null; // ((2.0.0, 0-B) an approximate line: with its uncertainty, as #n)
       return a ? pre + '(' + a.text + ')' : v ? pre + '(' + v + ')' : m;
-    });
+    }));
+  }
+  // ((2.2.0, ChatGPT's 2nd review, QRF-53) the references (#n, ans … ans5) of an expression worked out as line h, or as a new line (h null):
+  // the preview of a line being edited, its = , "Work it out with other digits" and the decimal of the programmer's view all read them as the
+  // line's own (ansAt, its approximate decimals: unc), and an ans whose line is gone stops them ("#5: that line is no longer in the
+  // history") before anything is sent. Until then the preview and the digits sent "ans" itself, the engine's ans of now (102, not 4)
+  function editRefs(expr, h, prec) {
+    if (!h) return expandHistRefs(expr, histNo + 1, prec);
+    const i = history.indexOf(h);
+    const rx = expandHistRefs(expr, h.n, prec);
+    rx.error = rx.error || ansGone(expr, i);
+    if (!rx.error) rx.expr = applyUnc(ansUses(expr).length ? withAns(expr, i, prec) : rx.expr, h.unc);
+    return rx;
   }
   // ((2.1.0, LOW-5) and cas: a line of Giac edited into one of the engine kept "Calculated with Giac" and Giac's old answer, which #n with
   // more digits then used; ign and units likewise: an edited line kept the operator the engine had ignored and the units of its old answer)
@@ -10410,7 +10434,8 @@
     for (const nm of names) {
       let k = -1;
       for (let j = history.length - 1; j >= 0; j--) if (defName(history[j].expr) === nm) { k = j; break; }
-      if (k >= 0) await Bridge.send('calc', { expr: withAns(history[k].expr, k), opts: lineOpts(history[k]), timeout: timeLimit() * 1000, store: false, preview: false });
+      // ((QRF-53) a definition whose ans or #n is gone is not given to the engine again: it would read the engine's ans of now)
+      if (k >= 0 && !ansGone(history[k].expr, k) && !refsAt(history[k].expr, k).error) await Bridge.send('calc', { expr: withAns(history[k].expr, k), opts: lineOpts(history[k]), timeout: timeLimit() * 1000, store: false, preview: false });
     }
     if (names.size) { invalidateCatalogs(); await refreshDefined(); }
   }
@@ -10768,7 +10793,7 @@
       for (const h of added) {
         if (!h || !h.n) continue;
         h.n = map.get(h.n);
-        if (lineRefs(h.expr).length) h.expr = h.expr.replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+        if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
         if (Array.isArray(h.ansAt)) h.ansAt = h.ansAt.map(backNo);
       }
       setAnsNos(ansNos.map(backNo));
@@ -10786,7 +10811,7 @@
   }
   // "#12" outside the history (the field, its Undo, the drafts of the forms): to the new number of that line, or "#?"
   function remapRefsOutside(map) {
-    const f = (t) => String(t).replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+    const f = (t) => replaceRefs(String(t), (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
     if (!kept && lineRefs(exprEl.value).length) { exprEl.value = f(exprEl.value); exprChanged(); }
     if (undoText !== null && lineRefs(undoText).length) undoText = f(undoText);
     let changed = false;
@@ -11276,22 +11301,6 @@
     psi: '重量ポンド毎平方インチ', ksi: '重量キロポンド毎平方インチ', Torr: 'トル', inHg: '水銀柱インチ', mTorr_c: 'ミリトル', mWC: '水柱メートル',
     mmWC_c: '水柱ミリメートル', cmWC_c: '水柱センチメートル', inWC: '水柱インチ', bel: 'ベル'
   };
-  // (1.16.0, the review of 11-24, T6) units left out of the lists of the converter, in every language: units of physics in natural or
-  // atomic units, of astronomy and old French measures, and the quantities of another kind in a list (flows among the volumes,
-  // accelerations among the speeds, densities among the masses); they can still be typed in an expression
-  const CONV_HIDE = new Set(('pied_du_roi pouce ligne toise planck_length bohr_unit rack_unit planck_c_p_eV l_N solar_radius US_rd ' +
-    'pfund zentner planck_mass electron_unit eV_p_sqc kg_p_kg solar_mass kg_p_cum g_p_cudm g_p_cucm g_p_mol ' +
-    'imperial_minim imperial_fluid_scruple UK_fl_dr minim fl_dr sverdrup cum_p_kg l_p_km l_p_s l_p_min l_p_h cum_p_s cucm_p_min cuf_p_min cfm cuf_p_s cfs gpm gph gal_p_s acre_ft_p_d mpg US_dessertspoon dessertspoon ' +
-    'cmil kcmil b section township darcy millidarcy planck_temperature eV_p_kB ' +
-    'c_unit m_p_sqs Gal gee m_p_scu gee_p_s m_p_sfourth m_p_sfifth m_p_ssixth bohr_Ha_p_planck ' +
-    'planck_time planck_p_Ha planck_p_electron_sqc planck_p_eV a_g a_t ' +
-    'electron_sqc Ha Ry foe boltzmann_unit planck_unit J_p_K J_p_kg_K W_p_m_K J_p_cum J_p_mol J_p_mol_K J_s erg_p_s solar_luminosity cal_fifteen cal_mean therm_ISO therm_US thermie kcal_p_g J_p_kg ton_refrigaration ' +
-    'sqdeg sr rad_p_sqs rad_p_s tex_scaled_point agate ata_pica new_didot didot cicero ' +
-    'erg_p_sqcm_p_s W_p_sqm_sr sb lambert foot_lambert ph planck_p_e_sqbohr e_planck_p_electron kayser recm A_sqm ' +
-    'tribble nonet declet octal_digit hartley trit nat ' +
-    'abampere abcoulomb statcoulomb planck_charge e_unit C_p_cum C_m D C_p_sqm statvolt abvolt Ha_p_e V_p_C recF daraf abohm statohm Ha_p_e_bohr F_p_m abhenry H_p_m A_p_sqm ' +
-    'einstein einstein_p_sqm_p_s microeinstein_p_sqm_p_s micromol_p_sqm_p_s mol_p_sqm_p_s kat_p_cum Rd rad_radioactivity erg_p_g ' +
-    'electron_c Ha_p_bohr eV_p_c planck_p_bohr kg_m_p_s poundal Ba sqm_p_s N_p_m Pa_s P cP_c St cSt_c N_m Np').split(' '));
   // functions and variables (constants): the first word is shown, all words are found by the search
   const FUNC_JA = {
     solve: '方程式を解く', multisolve: '連立方程式を解く', solve2: '2元連立方程式を解く', dsolve: '微分方程式を解く',
@@ -28379,11 +28388,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the numbers of the lines are shown beside them. When a line is inserted, deleted or moved, the numbers written in
   // the lines follow (noteRenumber: map(n) gives the new number of line n, or 0 when it is gone: "#?", which says so).
   // A line that starts with "#" and a digit is a reference, not a note (a note: "#" and anything else, or "//").
-  const NOTE_REF = LINE_REF; // (the same "#n" as in the history, expandLineRefs)
   // ((2.1.0, fix/notes-csv-table, B-10 R3-11) a line that is a note (# …, // …) is left as it is: its "#123" is not a line of the memo (a line
   // put in at the top made "# receipt #123" "# receipt #124" until then)
   const NOTE_COMMENT = /^\s*(#(?![\d?])|\/\/)/;
-  const noteRenumber = (lines, map) => lines.map((l) => (NOTE_COMMENT.test(String(l)) ? String(l) : String(l).replace(NOTE_REF, (all, k) => { if (k === '?') return all; const n = map(Number(k)); return n ? '#' + n : '#?'; })));
+  const noteRenumber = (lines, map) => lines.map((l) => (NOTE_COMMENT.test(String(l)) ? String(l) : replaceRefs(l, (all, k) => { if (k === '?') return all; const n = map(Number(k)); return n ? '#' + n : '#?'; })));
   // A memo as a table (QCalc Pro, 'notes_table'): columns with names, the cells typed (numbers with units or currencies,
   // or words, as the name of an item), and columns worked out by a formula of the others ("Qty × Price"); under them the
   // total and the average of each column of values. The table is kept with its memo ({ kind: 'table', table: { cols:
@@ -29095,6 +29103,23 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     return Math.exp(x * Math.log(P.lam) - P.lam - lg(x + 1));
   }
+  // ((2.2.0, refactor/parts-cross-220) moved as it was from 0170: only this part uses it)
+  // (1.16.0, the review of 11-24, T6) units left out of the lists of the converter, in every language: units of physics in natural or
+  // atomic units, of astronomy and old French measures, and the quantities of another kind in a list (flows among the volumes,
+  // accelerations among the speeds, densities among the masses); they can still be typed in an expression
+  const CONV_HIDE = new Set(('pied_du_roi pouce ligne toise planck_length bohr_unit rack_unit planck_c_p_eV l_N solar_radius US_rd ' +
+    'pfund zentner planck_mass electron_unit eV_p_sqc kg_p_kg solar_mass kg_p_cum g_p_cudm g_p_cucm g_p_mol ' +
+    'imperial_minim imperial_fluid_scruple UK_fl_dr minim fl_dr sverdrup cum_p_kg l_p_km l_p_s l_p_min l_p_h cum_p_s cucm_p_min cuf_p_min cfm cuf_p_s cfs gpm gph gal_p_s acre_ft_p_d mpg US_dessertspoon dessertspoon ' +
+    'cmil kcmil b section township darcy millidarcy planck_temperature eV_p_kB ' +
+    'c_unit m_p_sqs Gal gee m_p_scu gee_p_s m_p_sfourth m_p_sfifth m_p_ssixth bohr_Ha_p_planck ' +
+    'planck_time planck_p_Ha planck_p_electron_sqc planck_p_eV a_g a_t ' +
+    'electron_sqc Ha Ry foe boltzmann_unit planck_unit J_p_K J_p_kg_K W_p_m_K J_p_cum J_p_mol J_p_mol_K J_s erg_p_s solar_luminosity cal_fifteen cal_mean therm_ISO therm_US thermie kcal_p_g J_p_kg ton_refrigaration ' +
+    'sqdeg sr rad_p_sqs rad_p_s tex_scaled_point agate ata_pica new_didot didot cicero ' +
+    'erg_p_sqcm_p_s W_p_sqm_sr sb lambert foot_lambert ph planck_p_e_sqbohr e_planck_p_electron kayser recm A_sqm ' +
+    'tribble nonet declet octal_digit hartley trit nat ' +
+    'abampere abcoulomb statcoulomb planck_charge e_unit C_p_cum C_m D C_p_sqm statvolt abvolt Ha_p_e V_p_C recF daraf abohm statohm Ha_p_e_bohr F_p_m abhenry H_p_m A_p_sqm ' +
+    'einstein einstein_p_sqm_p_s microeinstein_p_sqm_p_s micromol_p_sqm_p_s mol_p_sqm_p_s kat_p_cum Rd rad_radioactivity erg_p_g ' +
+    'electron_c Ha_p_bohr eV_p_c planck_p_bohr kg_m_p_s poundal Ba sqm_p_s N_p_m Pa_s P cP_c St cSt_c N_m Np').split(' '));
   // the mean and the variance; the range drawn
   function distMoments(k, P) {
     if (k === 'norm') return [P.mu, P.sd * P.sd];
@@ -32402,7 +32427,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // number of digits, shown in the sheet of the tools' results (into the field, keep it in the history, copy); the
   // precision of the settings and the line stay as they are
   async function recalcWithDigits(h) {
-    const i = history.indexOf(h);
+    let i = history.indexOf(h);
     if (i < 0) return;
     const k = await sheet(tr('t.work-it-out-with-other.1a4960', 'Work it out with other digits', '桁数を変えて計算し直す'), [30, 50, 100].map((n) => [String(n), trf('t.digits.bce715', '{0} digits', '{0} 桁', n)]).concat([['other', tr('t.other.10cf91', 'Other…', 'その他…')]]));
     if (!k) return;
@@ -32418,13 +32443,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // the settings of now with the digits chosen (as a line edited in place); nothing is defined or kept: a line that
     // defines a value ("a := 2/3") gives its value, a line that defines a function or changes something else is not worked out
     let expr = h.expr;
-    const rx0 = refsAt(expr, i, n);
+    i = history.indexOf(h);
+    if (i < 0) return;
+    const rx0 = editRefs(expr, h, n);
     if (rx0.error) { toast(rx0.error, 3500); return; } // (1.16.0: "#12" of a line that is gone)
     // ((2.0.0, 0-B) the approximate lines it uses worked out again with n digits first, when they can be; the answer the digits that are right)
     if (lineRefs(expr).length) await refineRefs(expr, h.n, n, clock.now() + Math.min(timeLimit() * 1000, 15000), 0);
     const calc = async (e) => { // ((2.1.0, LOW-5) and Giac
-      const ex = applyUnc(withAns(e, i, n), h.unc), opts = Object.assign(lineOpts(h), { precision: n });
-      return withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, refsAt(e, i, n).approx, n));
+      const rx = editRefs(e, h, n);
+      if (rx.error || !history.includes(h)) return { ok: false, error: rx.error };
+      const ex = rx.expr, opts = Object.assign(lineOpts(h), { precision: n });
+      return withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, rx.approx, n));
     };
     let r = await calc(expr);
     const vd = /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)\s*(.+)$/su.exec(expr);
@@ -32536,6 +32565,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
 
   // ------------------------------------------------------------ settings
+  // ((2.2.0, refactor/parts-cross-220) moved as it was from 0050 (NUMFMT_SAMPLE) and 0060 (ANGLE_LABEL, APPROX_LABEL): only this part uses it)
+  const NUMFMT_SAMPLE = { dot: '1,234.5', comma: '1.234,5', space: '1 234,5' };
+  const ANGLE_LABEL = { rad: 'RAD', deg: 'DEG', gra: 'GRA' };
+  const APPROX_LABEL = { auto: tr('t.auto.50c3f1', 'AUTO', '自動'), exact: tr('t.exact.2f0113', 'EXACT', '厳密'), approx: tr('t.approx.a56972', 'APPROX', '近似') };
   // color themes (QCalc Pro): the colors of the keys and the highlights (style.css)
   const THEMES = [['blue', tr('t.blue.7d44bc', 'Blue', 'ブルー')], ['green', tr('t.green.933bf2', 'Green', 'グリーン')], ['teal', tr('t.teal.df0ad3', 'Teal', 'ティール')],
     ['purple', tr('t.purple.32576f', 'Purple', 'パープル')], ['rose', tr('t.rose.51ad0e', 'Rose', 'ローズ')], ['orange', tr('t.orange.09fb6a', 'Orange', 'オレンジ')], ['graphite', tr('t.graphite.220c98', 'Graphite', 'グラファイト')]];
@@ -33076,6 +33109,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
 
   // ----------------------------------------------------------------- Pro
+  // ((2.2.0, refactor/parts-cross-220) moved as it was from 0060: only this part uses it)
+  // ((1.17.0, item 8) the line of the Pro panel and of the Pro sheet while the trial is left)
+  const TRY3D_LINE = () => tr('t.the-3d-graphs-can-be-tried.548cb7', 'The 3D graphs can be tried once for free: ⟳ 3D in a graph, or “View in 3D” of the shapes', '3D グラフは 1 回無料で試せます（グラフの「⟳ 3D」や、図形の「3D で見る」から）');
   // The Pro sheet (1.12.0): what a locked feature does, the price and "Buy" on one sheet, so that the
   // purchase needs no other screen; "About QCalc Pro" shows everything. what: the title (the feature
   // is a Pro feature), key: the feature (PRO_INFO) or one of the fixed Pro features.
@@ -33589,7 +33625,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const nos = new Map(), same = new Map(), taken = new Set(), differ = new Set();
     for (const h of lines) {
       let ok = true;
-      const e = h.tool !== undefined ? histKeyExpr(h) : String(h.expr).replace(LINE_REF, (all, k) => {
+      const e = h.tool !== undefined ? histKeyExpr(h) : replaceRefs(String(h.expr), (all, k) => {
         const to = k === '?' || !numbered ? undefined : nos.get(Number(k));
         if (to === undefined) { ok = false; return all; }
         return '#' + to;
@@ -33630,7 +33666,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const [old, n] of kept) if (numbered && !map.has(old)) map.set(old, n);
     store.set('qalc.histno', histNo);
     for (const h of added) {
-      if (lineRefs(h.expr).length) h.expr = h.expr.replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+      if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
       delete h.old;
       delete h.ansAt; // ((2.1.0, B-10 A02) the numbers of another history: its ans as the lines above it the engine kept
       delete h.kindKnown; // ((B-10 R6-03) only for the comparison
