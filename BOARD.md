@@ -61,7 +61,9 @@
       - **アプリの文の誤りも 1 つ**：その下の説明「JavaScript で計算した値です（有効 15 桁ほど）」（0510 の beforeNote、10 言語）が、10 進で計算した値にも出ている。10 進で計算した値では外すか、「10 進で正確に計算した値です」にするのがよい（文の直しなので app.js が変わり、AAB は作り直しになる）。
       - RV10 は、表示を 2 桁にして残した割合の行の #1 × 1 が「33.33 %」のままであることを待つが、今は 1/3 ≈ 0.333…（QRF-33 で、残す値は丸める前の正確な値にした。決めたとおりの変化）。期待値を QRF-33 に合わせるのがよい。
     - **test-sharemark122 SM07（ja・en とも 11 合格・1 失敗）**：app.js の中から文字列「tr('GIF and pictures at full resolution'」を探しているが、文の ID に変えた後（D-060【１】）は tr('t.….', 'GIF and …') の形なので見つからない。試験の古さだけ。英語の文はそのまま入っている。
-  - 画面の試験の残り 39 本が終わったら、AP07 をもう一度流し、全部をまとめてここに書く。直す所は決めてもらってから直す。
+  - **画面の試験は全部終わった（19:0x）：198 job、1,536 項目合格、9 失敗（4 job）**。失敗は上の 3 つの試験だけ：test-roundedvalues210（6）、test-sharemark122 ja・en（1 ずつ）、test-ansprec201 AP07（1）。test-inputhist220・histtable220・histtablek220・histreview220 は合格。
+  - **AP07 は 1 本だけで 2 回流して 2 回とも合格（15/15）**：画面の試験を 2 本ずつ並べた時の、送る時刻の揺れ。アプリの不具合ではない。試験を直すなら「set_ans を送るのは ans を使う時でもよい」に合わせる案（直すかは決めてもらう）。
+  - **AAB を f587d6d から作っている**（16:56【３】のとおり）。roundedvalues の説明の文を直すと決まれば、作り直す。
 - 待っている物：なし（試験を流している）。
 - 次に板を見る時刻：試験の段が終わるたび。
 - 触る所：tr・trf の呼び出し（機械の移し替え、済み）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、manual/build.py の訳の読み方（ID → 英語）、道具の script の訳の呼び出し（it*.js・cad.js・ar.js・tech.js の T・TF・TC・SetErr・err）、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID と説明書の段
