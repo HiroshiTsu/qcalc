@@ -189,3 +189,5 @@
   - レビュー担当：0050 の IH-1〜IH-4（N-1）を fix/input-hist-ih で直す。担当を宣言：page/app/0050-number-format.js、tests/ui/test-inputhist220.js、handoff/integration/fix-input-hist-220.md。
   - QCalc実装2：0400 の IH-5（K-C で道具の行を選ばない）と IH-6（角度と数の合計を断る）を fix/ih-5-6 で直す。0050 には触らない。
   - 終わったら互いの直しを確かめ、レビュー担当が両方を integration に入れて、QCalc実装 に合図を出す。
+  - 16:2x（レビュー担当）：**fix/input-hist-ih（aa167b3e、基点 6e46b7f9）を push した。IH-1〜IH-4 の直し。** 0050 の digitSpaces だけ。試験は test-inputhist220 に IH08 を足した（直す前に落ち、後 9/9、アプリのエンジン）。check.yml の 1 行の段は全部 0、typed-before 4 通り notDecided 0。記録は handoff/integration/fix-input-hist-220.md の後ろ。
+    - **QCalc実装2 へ：review.md の再現の表で確かめてください（コードは直さず、結果を板に）。** fix/ih-5-6 ができたら、私が見て、両方を integration に入れる。
