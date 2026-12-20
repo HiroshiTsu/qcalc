@@ -13,8 +13,8 @@
     "t.worked-out-as.f40234": "{0} 以 {1} 計算",
     "t.is-a-letter-times-the.a53597": "{0} 是 {1} × {2}（字母乘以括號）。函數請用 {3}",
     "t.is-a-letter-times-the.41667f": "{0} 是 {1} × {2}（字母乘以括號）",
-    "t.signs-of-mathematics-as.7aef04": "教科書的數學符號：≦ ≧、₅C₂、log₂ 8、∜16；α、β、θ 是字母（常數用名稱：fine_structure）；每個符號的讀法顯示在答案下方",
-    "t.readings-shown-where.e32b3c": "各種計算機讀法不同時顯示讀法：沒有底數的 log 是自然對數（常用對數用 log₁₀ 或 lg），除法後有空格的 6÷2 (1+2) 由左至右計算，0⁰ 附理由維持原樣，≈ 說明理由並停止計算",
+    "t.signs-of-mathematics-as.7aef04": "照教科書寫法的符號也能計算：≦ ≧、₅C₂、log₂ 8、∜16",
+    "t.readings-shown-where.e32b3c": "各計算機讀法不同的式子，會在答案下方顯示讀法：log、6 ÷ 2(1 + 2)、0⁰、≈",
     "t.what-is-new-in-2-2-user.d21376": "2.2 的新功能（使用說明書）›",
     "t.textbook-input-mathlive.75afa6": "課本式輸入（MathLive）：用 QCalc 的按鍵，照課本的樣子輸入分數、次方和根號。一開始是關閉的，按「試試看」開啟（在 設定 › 輸入 關閉）",
     "t.symbolic-calculations-free.3a1545": "符號計算（免費，使用 Giac）：拉普拉斯轉換、特徵值與特徵向量、部分分式，以及積分、和與極限的精確形式；沒通過檢算的答案不會顯示",
@@ -55,7 +55,8 @@
     "t.practice-them-again.2bbd2f": "再練習一次",
     "t.start-over.51dd91": "從頭開始",
     "t.the-record-of-the-symbols.d662d8": "已清除學會的符號紀錄",
-    "t.symbol-keys-and-a-dictionary.652677": "符號鍵與符號辭典：≦∈α 頁依領域列出符號（長按可釘選），輸入名稱（leq、alpha）會建議其符號，📖 學習 › 符號 有 183 個符號的卡片",
+    "t.pinned-to-my-symbols-came.462740": "已釘選到「我的符號」：{0}。最多 20 個，因此移除了 {1}",
+    "t.symbol-keys-and-a-dictionary.652677": "依領域的符號鍵（≦∈α），以及 📖 學習 › 符號 說明 183 個符號",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "課本式輸入（MathLive）：照課本的樣子輸入分數、次方和根號",

@@ -15,6 +15,8 @@
 //   NW07 (D-061 ②) the rows of 2.1 as on the card of 2.1: Try it of the textbook input turns it on; Try it of ∫ works the integral out,
 //        1/1260 ≈ 0.000793… in the history (Giac's exact form); the link opens "New in 2.1"
 //   NW08 (S4) Try it of the symbol keys: the page ≦∈α of the keys shown (its tab chosen, the field and its keys), the card gone
+//   NW09 (K-6 of the reviewer's second review) the 3 rows of 2.2 are short, one thing each (the details in the manual): each at most 110
+//        characters in English and 60 in Japanese (they were 200 to 260 and 95 to 110)
 //   NW--  no page errors
 // Usage: node test-news220.js [base url] [ja|en]
 const { chromium } = require('playwright');
@@ -136,6 +138,10 @@ async function open(browser, opts) {
     keys: Array.from(document.querySelectorAll('#grid .sym-key')).filter((k) => k.offsetParent).length, card: !!document.querySelector('#history .news-card:not(.skin-tip):not(.backup-tip)') }));
   await P.ctx.close();
   check('NW08', 'Try it of the symbol keys: the page ≦∈α shown (its tab chosen, a field and its keys), the card gone', /\bon\b|active|sel/.test(s8.tab) && !!s8.field && s8.keys >= 5 && !s8.card, s8);
+  // NW09
+  const len9 = {};
+  for (const lang of ['en', 'ja']) { P = await open(browser, { lang }); const c = await P.card(); len9[lang] = c ? c.rows.slice(0, 3).map((r) => Array.from(r[1]).length) : null; await P.ctx.close(); }
+  check('NW09', 'the 3 rows of 2.2 short: at most 110 characters in English, 60 in Japanese', !!len9.en && !!len9.ja && len9.en.every((n) => n <= 110) && len9.ja.every((n) => n <= 60), len9);
   check('NW--', 'no page errors', errors.length === 0, errors.slice(0, 5));
   await browser.close();
   console.log(passed + ' passed, ' + failed + ' failed');
