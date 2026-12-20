@@ -2057,11 +2057,16 @@ function pinned(list, id) {
     const now = idsOf(list, PINS_MAX);
     return now.includes(id) ? now.filter((x) => x !== id) : idsOf([id].concat(now), PINS_MAX);
 }
+/** (R-4 of the reviewer's second review) The pinned symbol that comes off when id is pinned (20 at most: the oldest), or null. */
+function pinDropped(list, id) {
+    const now = idsOf(list, PINS_MAX), after = pinned(now, id);
+    return now.find((x) => x !== id && !after.includes(x)) || null;
+}
 /** The keys offered under the field for a name being typed (integral → ∫, せきぶん → ∫, le → ≤): the symbols found by their names that
  *  QCalc computes with (a sign only for writing, ∇, is not offered in the calculation field), at most max. */
 function candidates(typed, lang, max) {
     return findSymbols(typed, lang, max * 4).filter(keyable).slice(0, max).map((s) => keyOf(s, lang));
 }
-return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, closeOf, hasTopComma, operandAt, readSymbols, useDefined, toEngine, readings, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, latexSymbol, KEY_FIELDS, fieldName, keyOf, keysOf, used, pinned, candidates });
+return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, closeOf, hasTopComma, operandAt, readSymbols, useDefined, toEngine, readings, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, latexSymbol, KEY_FIELDS, fieldName, keyOf, keysOf, used, pinned, pinDropped, candidates });
 })();
 })();

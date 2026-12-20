@@ -54,6 +54,7 @@
     "t.practice-them-again.2bbd2f": "Berlatih lagi",
     "t.start-over.51dd91": "Mulai dari awal",
     "t.the-record-of-the-symbols.d662d8": "Catatan simbol yang sudah dipelajari dihapus",
+    "t.pinned-to-my-symbols-came.462740": "Disematkan ke \"Simbolku\": {0}. {1} dilepas (paling banyak 20)",
     "t.symbol-keys-and-a-dictionary.652677": "Tombol simbol dan kamus simbol: halaman ≦∈α berisi tanda menurut bidang (sentuh lama untuk menyematkan), nama yang diketik (leq, alpha) menyarankan tandanya, dan 📖 Belajar › Simbol berisi kartu untuk setiap tanda dari 183 tanda",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"

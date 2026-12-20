@@ -1018,6 +1018,11 @@ export function pinned(list: unknown, id: string): string[] {
   const now = idsOf(list, PINS_MAX);
   return now.includes(id) ? now.filter((x) => x !== id) : idsOf([id].concat(now), PINS_MAX);
 }
+/** (R-4 of the reviewer's second review) The pinned symbol that comes off when id is pinned (20 at most: the oldest), or null. */
+export function pinDropped(list: unknown, id: string): string | null {
+  const now = idsOf(list, PINS_MAX), after = pinned(now, id);
+  return now.find((x) => x !== id && !after.includes(x)) || null;
+}
 /** The keys offered under the field for a name being typed (integral → ∫, せきぶん → ∫, le → ≤): the symbols found by their names that
  *  QCalc computes with (a sign only for writing, ∇, is not offered in the calculation field), at most max. */
 export function candidates(typed: string, lang: string, max: number): readonly SymKey[] {

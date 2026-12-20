@@ -54,6 +54,7 @@
     "t.practice-them-again.2bbd2f": "Noch einmal üben",
     "t.start-over.51dd91": "Neu beginnen",
     "t.the-record-of-the-symbols.d662d8": "Die gelernten Zeichen wurden zurückgesetzt",
+    "t.pinned-to-my-symbols-came.462740": "An „Meine Zeichen“ angeheftet: {0}. {1} wurde gelöst (höchstens 20)",
     "t.symbol-keys-and-a-dictionary.652677": "Symboltasten und ein Wörterbuch der Zeichen: Die Seite ≦∈α hat die Zeichen nach Gebiet (gedrückt halten heftet eines an), ein getippter Name (leq, alpha) schlägt sein Zeichen vor, und 📖 Lernen › Symbole hat eine Karte für jedes der 183 Zeichen",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"

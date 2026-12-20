@@ -66,6 +66,7 @@
     "t.practice-them-again.2bbd2f": "Practicar de nuevo",
     "t.start-over.51dd91": "Empezar de nuevo",
     "t.the-record-of-the-symbols.d662d8": "Se borró el registro de los símbolos aprendidos",
+    "t.pinned-to-my-symbols-came.462740": "Fijado en «Mis símbolos»: {0}. Se quitó {1} (20 como máximo)",
     "t.symbol-keys-and-a-dictionary.652677": "Teclas de símbolos y un diccionario de símbolos: la página ≦∈α tiene los signos por campo (mantén pulsado uno para fijarlo), un nombre escrito (leq, alpha) sugiere su signo, y 📖 Aprender › Símbolos tiene una tarjeta para cada uno de los 183 signos",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
