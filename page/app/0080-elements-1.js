@@ -858,7 +858,7 @@
     if (rpnBusy) return;
     const s = RPN.undo.pop();
     if (s === undefined) { toast(tr('t.nothing-to-take-back.5faf9e', 'Nothing to take back', '取り消すものはありません'), 1400); return; }
-    try { RPN.stack = JSON.parse(s).filter((x) => x && typeof x.v === 'string').map(rpnClean); } catch (e) { }
+    try { RPN.stack = JSON.parse(s).filter((x) => x && typeof x.v === 'string').map(rpnClean).map((it) => { const h = rpnLine(it); return h ? rpnItem(h) : it; }); } catch (e) { } // ((QRF-65) a value whose line is there: as the line has it now (its value, exact form and ≈ when the line goes))
     rpnSave(); rpnPaint();
   }
   // a value as the stack shows it, as its line of the history does ((1.22.0, the review of 12-06): until then the decimal without ≈ and
@@ -1242,7 +1242,9 @@
           let n = 1;
           const before = v.slice(0, s);
           const m = before.match(/(?:[\p{L}_][\p{L}\p{N}_]*|[√∛∜])\($/u);
-          const rest = m && /^(?:, [^(),;[\]]*)*\)/.exec(v.slice(s));
+          // ((2.2.0, ChatGPT's 2nd review QRF-71) only the empty places of the function with it: separators, spaces and □; a typed argument
+          // after them stays (1+comb(, 123) lost its 123 until then: any text after ", " was taken as empty)
+          const rest = m && /^(?:[,;]\s*(?:□\s*)?)*\)/.exec(v.slice(s));
           if (rest) { n = m[0].length; f.value = v.slice(0, s - n) + v.slice(s + rest[0].length); f.setSelectionRange(s - n, s - n); targetChanged(); break; }
           if (/[\uDC00-\uDFFF]/.test(v[s - 1] || '')) n = 2;
           f.value = v.slice(0, s - n) + v.slice(e);
