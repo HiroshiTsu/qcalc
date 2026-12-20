@@ -12,6 +12,8 @@
 //          −0 and 0, 1.50 and 1.5 are one element; the numbers shown as written (not 9007199254740992 for …993)
 //   QRF-46 / R-2 the page: 2^5 nCr 2 stopped before the engine with "write comb(n, r)" (English and German); in the German number format
 //          1,5 nCr 2 is read (its comma is the decimal sign, looked at as the engine gets it), 1.000 … not taken apart; 5 nCr 2 said as comb(5, 2)
+//   QRF-47 the note under the answer reads the expression as it is worked out: with the decimal comma β(1,5) is β × (1,5) (one argument,
+//          1.5), not beta; ψ(1,5) is digamma(1,5); ¬(1≦2) is not (1≤2), not the inversion of the bits
 // Usage: node tests/refactor/qrf-symbols.cjs [checkout]     exit 0 only when every case gives what it should
 'use strict';
 const path = require('node:path');
@@ -41,6 +43,13 @@ const check = (id, name, ok, detail) => { if (ok) passed++; else failed++; conso
     const g = { en: en.formatProblem('2^5 nCr 2'), en2: en.formatProblem('5 nCr 2'), de: de.formatProblem('2^5 nCr 2'), de2: de.formatProblem('1,5 nCr 2'), note: en.symbolNote('5 nCr 2 + 1') };
     check('QRF-46', 'the page stops 2^5 nCr 2 with "write comb(n, r)" (en, de), reads 1,5 nCr 2 in German, says 5 nCr 2 as comb(5, 2)',
       /2\^5 nCr 2/.test(g.en) && /comb\(n, r\)/.test(g.en) && g.en2 === '' && /comb\(n, r\)/.test(g.de) && g.de2 === '' && /5 nCr 2/.test(g.note) && /comb\(5, 2\)/.test(g.note), g);
+  }
+  // QRF-47 (the page: symbolNote, in German with the decimal comma)
+  {
+    const de = pageVm(root, 'de-DE', 'comma', 'de', [], 'engineReady = true; userDefs = async () => ({ ok: true, variables: [], functions: [] }); window.qa = { symbolNote, normalizeExpr };');
+    const n = { beta: de.symbolNote('β(1,5)'), psi: de.symbolNote('ψ(1,5)'), not: de.symbolNote('¬(1≦2)'), sentBeta: de.normalizeExpr('β(1,5)'), sentPsi: de.normalizeExpr('ψ(1,5)') };
+    check('QRF-47', 'the note reads as the calculation: β(1,5) a letter times (1,5), ψ(1,5) digamma, ¬(1≦2) not (German, decimal comma)',
+      n.sentBeta === '\\β(1.5)' && /×/.test(n.beta) && !/beta/.test(n.beta) && n.sentPsi === 'digamma(1.5)' && /digamma/.test(n.psi) && /„nicht“|nicht/.test(n.not) && !/Bits/.test(n.not), n);
   }
   // QRF-31 and QRF-37: the tool of sets, each case in a process of its own with a time limit
   const sets = (x) => { const r = spawnSync(process.execPath, [path.join(__dirname, 'qrf-sets-case.cjs'), root, x], { encoding: 'utf8', timeout: 5000 });
