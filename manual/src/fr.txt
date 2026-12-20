@@ -28,6 +28,13 @@ QCalc est une calculatrice où vous tapez un calcul comme sur papier et obtenez 
 :tip: Touchez un résultat de l'historique : il entre dans le champ de saisie, à la position du curseur ([Insérer un résultat d'un toucher](#tap-insert)).
 :mistake: La lettre x est une variable, pas « fois ». Multipliez avec la touche × (ou *).
 
+## new-2-2 | Nouveautés de la 2.2
+QCalc 2.2 lit davantage de signes mathématiques tels que les manuels les écrivent, et indique comment il a lu une expression là où les calculatrices diffèrent.
+- **Signes des manuels** : `≦` et `≧`, `₅C₂`, `₅P₂` et `₃H₂`, `log₂ 8`, `∜16`, `‖v‖` et `ℯ` sont calculés. Les lettres grecques minuscules sauf π (α, β, θ, σ…) sont des lettres, comme dans un manuel ; les constantes ont leur nom (`fine_structure`, `golden`) ([Comment les expressions sont lues](#reading)).
+- **Lectures affichées** : log sans base est le logarithme naturel (la touche log₁₀ et `lg` donnent le logarithme décimal), `6÷2 (1+2)`, avec une espace après la division, est calculé de gauche à droite, `¬(1 > 2)` est le « non » logique, et 0⁰ reste tel quel, avec la raison.
+- **Signes pour écrire** : ≈, ≒ et les autres signes qui ne servent pas au calcul arrêtent le calcul, avec la raison ; dans une note (entre guillemets), on peut les écrire.
+- **Touches de symboles et dictionnaire** : la page ≦∈α des touches a les signes par domaine, d'abord « Mes symboles » ; un nom tapé (`leq`, `alpha`, `sum`) propose son signe ; [[Learn: the math of each calculation]] › [[Symbols]] a une carte pour chacun des 183 signes ([Touches de symboles et dictionnaire](#symbol-keys)).
+
 ## new-2-1 | Nouveautés de la 2.1
 QCalc 2.1 ajoute un second moteur pour les mathématiques symboliques, une façon de saisir les formules comme dans un manuel, et plus de soin pour vos données.
 - **Calcul symbolique** (gratuit, avec le moteur Giac à côté du moteur habituel) : transformées de Laplace (`laplace(sin(t), t, s)`), valeurs et vecteurs propres, fractions partielles, et les formes exactes des intégrales, sommes et limites que le moteur habituel ne donne qu’en décimales (`integrate(x^4 (1 − x)^5, 0, 1)` → `= 1/1260 ≈ 0,000793650793650794`). Chaque réponse de Giac est d’abord vérifiée : celle qui ne passe pas sa vérification n’est pas affichée. Une intégrale définie avec un pôle dans son intervalle est dite divergente.
@@ -94,7 +101,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 
 ## new-1-17 | Nouveautés de la 1.17.1
 - **Après =, le calcul et sa réponse restent dans le champ** : [[!=]] laisse le calcul dans le champ sur une ligne grise (précédé du numéro de sa ligne, comme « #12 ») et sa réponse en grand dessous. La ligne entre aussitôt dans l'historique et apparaît à sa fin quand on quitte le champ. Un nombre ou une fonction tapé ensuite commence un nouveau calcul ; + − × ÷ et les autres continuent depuis la réponse (ans). Modifié avec ⌫ ou en touchant le calcul, [[!=]] crée une nouvelle ligne. Désactivez [[After =, keep the expression in the field with its answer]] dans les réglages pour que le champ se vide comme avant ([Vos trois premiers calculs](#first-steps)).
-- **Plus de place à l'écran** : un calcul court dont le calcul et la réponse tiennent sur une rangée s'affiche sur une rangée dans l'historique (#12  12 × 7 = 84) ([Historique et mémoire](#history)). Dans un outil avec une carte de résultats, la réponse principale s'affiche sur une ligne en bas de l'écran tant que la carte n'est pas visible (un toucher mène à la carte ; [Trouver un outil](#find-tools)). En remontant l'historique d'un écran ou plus avec le doigt, les touches se masquent ([[Hide the keys when scrolling back the history]] dans les réglages). Sur un grand écran de 840 dp de large ou plus, « 123 » et une page de fonctions s'affichent côte à côte ([Les quatre pages de touches](#key-pages)).
+- **Plus de place à l'écran** : un calcul court dont le calcul et la réponse tiennent sur une rangée s'affiche sur une rangée dans l'historique (#12  12 × 7 = 84) ([Historique et mémoire](#history)). Dans un outil avec une carte de résultats, la réponse principale s'affiche sur une ligne en bas de l'écran tant que la carte n'est pas visible (un toucher mène à la carte ; [Trouver un outil](#find-tools)). En remontant l'historique d'un écran ou plus avec le doigt, les touches se masquent ([[Hide the keys when scrolling back the history]] dans les réglages). Sur un grand écran de 840 dp de large ou plus, « 123 » et une page de fonctions s'affichent côte à côte ([Les pages de touches](#key-pages)).
 - **Lire un fichier d'historique (CSV)** (QCalc Pro) : [[Read a history file (CSV file)]] dans 🕘 lit un fichier exporté, et vous choisissez d'ajouter ses lignes à la fin ou de les mettre à la place de l'historique. Le fichier exporté a aussi des colonnes pour ★, les notes et # (le numéro de la ligne) ([Exporter et lire l'historique (CSV)](#export)).
 - **Arrêter de modifier une ligne** : [[Cancel]] en toutes lettres à droite de la bande. Le bouton Retour, AC et Échap l'arrêtent aussi (l'historique reste comme il était ; [Modifier une ligne de l’historique](#edit-line)).
 - **Corrigé** : dans les lieux avec un décalage horaire et l'heure d'été, un calcul d'heures pouvait être décalé d'une heure. Avec TalkBack, la relecture de l'historique pouvait revenir à la fin. Avec des réponses de 200 000 chiffres dans l'historique, changer la taille du texte à deux doigts était lent. Avec une virgule décimale, la somme des lignes choisies s'affichait comme « 8;25 ». Un exemple du premier écran touché au milieu d'un autre calcul pouvait donner la réponse suivante en décimal.
@@ -180,7 +187,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 | 3 | 🕘 (menu de l'historique) | Rechercher dans l'historique, choisir des lignes, exporter, effacer |
 | 4 | Historique | Les calculs et leurs résultats, le plus récent en bas |
 | 5 | Champ de saisie | Là où vous tapez ; dessous, le résultat pendant la saisie (l'aperçu) |
-| 6 | Pages de touches | Passent d'une des quatre pages 123, Fonctions, Analyse et Matrice à l'autre |
+| 6 | Pages de touches | Passent d'une des cinq pages 123, Fonctions, Analyse, Matrice et ≦∈α (symboles) à l'autre |
 | 7 | Touches | Chiffres, opérateurs et fonctions |
 | 8 | Touche = | Calcule et garde le calcul et le résultat dans l'historique |
 :shot: main | L'écran principal (les numéros sont ceux du tableau)
@@ -203,6 +210,19 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :tip: Une colonne ou un tableau copié dans un tableur (Excel, Google Sheets), deux valeurs ou plus sur des lignes ou séparées par des tabulations, collé dans le champ de saisie demande quoi en faire : les additionner avec +, les mettre en lignes dans les notes de calcul, en faire les données des statistiques ou une matrice (à partir de deux colonnes). Les cellules de mots seuls (titres) sont laissées de côté. Une seule ligne se colle comme avant.
 :tip: [[Make them lines of the history (worked out one by one)]] prend une expression de chaque ligne et les calcule depuis le haut comme si chacune était tapée puis [[!=]] appuyé, en les ajoutant à l’historique (depuis [[Copy as a table]] de QCalc, la colonne des expressions). Les lignes qui ne peuvent pas être calculées sont laissées de côté et indiquées ; [[⤶ Undo]] retire toutes les lignes ajoutées.
 :mistake: Des parenthèses qui ne vont pas par paires donnent une erreur. Le message dit quoi corriger.
+:mistake: Une espace entre des chiffres (`2 3/4`, `1 2`) n’est pas calculée : un message montre comment l’écrire (`2 + 3/4`, `1 × 2`). Les groupes de trois, comme `1 000`, sont lus comme un seul nombre.
+:tip: Un `=` tapé en premier, comme dans un tableur, est laissé de côté : `=2+3` → `= 5`
+
+## reading | Comment les expressions sont lues
+:what: Là où les calculatrices lisent une expression de façons différentes, QCalc suit les règles ci-dessous. La façon dont elle a été lue s'affiche en petit au-dessus du champ (telle que le moteur de calcul la lit) et sous le résultat.
+- **log** : `log(x)` sans base est le logarithme naturel ln, comme dans les manuels du lycée et de l'université. Le logarithme décimal est la touche log₁₀ de la page des fonctions, `lg(x)` ou `log₁₀(x)` ; le logarithme en base 2 est `lb(x)` ou `log₂ x`. lb après un nombre est la livre : `5 lb to kg`.
+- **Une division et une multiplication sans signe** : `6 ÷ 2(1 + 2)` vaut 1, lu comme 6 ÷ (2(1 + 2)) : la multiplication sans signe entre un nombre et une parenthèse passe d'abord, et un avertissement le dit. Seulement quand la division est écrite sans espace et suivie d'une espace, comme dans `6÷2 (1+2)`, le calcul se fait de gauche à droite : (6 ÷ 2) × (1 + 2) = 9 ; avec des espaces autour de ÷, `6 ÷ 2 (1 + 2)` vaut de nouveau 1. De même, `1/2π` vaut 1/(2π), `1/2 π` vaut π/2 et `1 / 2 π` vaut 1/(2π). Les parenthèses lèvent le doute.
+- **Lettres grecques minuscules** : toutes sauf π (α, β, γ, θ, σ, φ…) sont des lettres (inconnues) : `α + β`, `sin(θ)`. Les constantes s'écrivent par leur nom ou se choisissent dans la liste des constantes : la constante de structure fine `fine_structure`, le nombre d'or `golden`, la constante d'Euler `euler`, la constante de Stefan-Boltzmann `stefan`. Après `α = 0,5`, α vaut 0,5. Les unités restent : Ω, et μ devant une unité (μm, μs). Σ et Π aussi. Devant une parenthèse, une lettre est la lettre fois la parenthèse : `θ(x)` vaut θ × (x), `σ(12)` vaut 12σ ; la fonction de Heaviside, la distribution de Dirac et l'indicatrice d'Euler ont leur nom : `heaviside(x)`, `dirac(x)` et `totient(n)`. Seules `ζ(s)`, `ψ(x)`, `β(a, b)` et `Γ(x)` sont calculées comme des fonctions : `zeta`, `digamma`, `beta` et `gamma`. Sous le résultat, QCalc indique comment chacune a été lue.
+- **0⁰** : n'est pas calculé. 0⁰ n'a pas de valeur fixée : le a⁰ = 1 des manuels vaut pour a ≠ 0, et certaines règles, comme dans la formule du binôme, conviennent de le prendre égal à 1.
+- **¬** : devant une parenthèse qui contient une comparaison ou de la logique, c'est le « non » logique : `¬(1 > 2)` = 1 (vrai). Devant un nombre, il inverse les bits : `¬5` = −6. Avec des lettres (`¬p ∨ q`), l'outil de logique le calcule.
+- **Signes pour écrire** : ≈, ≒, ∀, ⊥ et les autres signes qui ne servent pas au calcul arrêtent le calcul, avec la raison. Entre guillemets (une note), on peut les écrire : `1/3 "≈ 0,333"`.
+- **Écritures des manuels** : `≦` et `≧` sont ≤ et ≥ ; `₅C₂`, `₅P₂` et `₃H₂` sont les combinaisons, les arrangements et les combinaisons avec répétition ; `log₂ 8` est le logarithme en base 2 ; `∜16` la racine quatrième ; `‖v‖` la norme d'un vecteur ; `ℯ` est e.
+:example: `6÷2 (1+2)` → `= 9`, avec « 6÷2 (1+2) : de gauche à droite, (a÷b) × c, à cause de l’espace après la division » dessous
 
 ## results | Lire le résultat : exact, approché, fractions
 :what: Un résultat qui commence par « = » est exact ; un résultat qui commence par « ≈ » est approché. Les résultats avec des fractions ou √ affichent aussi la valeur décimale, sur la ligne suivante.
@@ -271,6 +291,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :tip: Les autres réglages (base et autres) sont les réglages actuels. Une ligne calculée dans une autre base le signale dans la bande et prend la base actuelle.
 :tip: Supprimer la ligne en cours de modification, ou effacer l’historique, met fin à la modification ; l’expression du champ est alors calculée comme une nouvelle ligne.
 :tip: Toucher le résultat d’une ligne le met dans le champ de saisie ([Insérer un résultat d'un toucher](#tap-insert)).
+:step: Pendant le recalcul des lignes en dessous, l’état montre l’avancement. [[Stop]] l’arrête : les lignes non atteintes gardent leur résultat, avec la note qu’il est peut-être périmé. [[Undo]] annule tout.
 
 ## hist-refs | Numéros de ligne et #12
 :what: Chaque ligne de l'historique a un numéro (le petit « #12 » sous son ⋯). `#12` dans une expression est le résultat de la ligne 12, comme une référence à une cellule dans un tableur.
@@ -295,6 +316,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Dans 🕘, [[Search the history]] n'affiche que les lignes dont le calcul, le résultat ou la note contient les mots tapés.
 :example: Une ligne avec la note « loyer » apparaît quand vous cherchez « loyer ».
 :tip: Écartez ou rapprochez deux doigts sur l’historique ou sur le champ de saisie pour agrandir ou réduire son texte (chacun à part ; [[Text size: history]] et [[Text size: input field and result]] dans les réglages le remettent). Pour une seule ligne, [[Text size of this line]] dans son ⋯.
+:step: Pendant la recherche, [[Select]] (avec le nombre trouvé) choisit toutes les lignes trouvées et montre leur somme et leur moyenne.
 
 ## select-sum | Additionner des lignes
 :step: Choisissez [[Select lines: sum, average, copy]] dans 🕘. [[Select: sum and average]] dans le ⋯ d'une ligne commence avec cette ligne choisie et affiche la somme tout de suite.
@@ -305,6 +327,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Le ⋯ de la barre envoie les réponses des lignes choisies vers [[See them in the statistics (the answers as data)]] (une colonne de données, avec un histogramme), [[Draw them in a graph (the number of each line and its answer)]] (deux lignes ou plus : le numéro de la ligne en abscisse, la réponse en ordonnée) ou [[Send them to the calculation notes]] (ligne par ligne ; une ligne qui utilise ans ou #12 envoie sa réponse). Les statistiques et le graphique prennent les nombres sans leur unité (si les unités diffèrent, la raison s'affiche). [[Text size]] pour les lignes choisies s'y trouve aussi.
 :tip: [[Copy as a table]] est gratuit. Enregistrer tout l'historique dans un fichier CSV ([Exporter l'historique](#export)) est une fonction de QCalc Pro.
 :mistake: Des lignes d'unités différentes (m et kg) ne s'additionnent pas ; la raison s'affiche.
+:step: Dans le ⋯ de la barre, [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] met la somme des lignes choisies dans le champ sous la forme #3 + #4 + …. Après [[!=]], modifier l’une de ces lignes permet de recalculer la somme.
 
 ## export | Exporter et lire l'historique (CSV)
 :pro:
@@ -324,18 +347,32 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 
 # keys | Touches et aides à la saisie
 
-## key-pages | Les quatre pages de touches
-:what: Les touches sont sur quatre pages qui se changent avec les onglets du haut.
+## key-pages | Les pages de touches
+:what: Les touches sont sur cinq pages qui se changent avec les onglets du haut.
 | Page | Touches principales |
 | 123 | Chiffres, + − × ÷, parenthèses, %, ^, √ |
 | [[Functions]] | sin, cos, tan, log, ln, valeur absolue, factorielle et plus |
 | [[Calculus]] | Dérivée d/dx, intégrale ∫, limite lim, somme Σ, produit Π, équations |
 | [[Matrix]] | Matrice ▦, déterminant det, transposée, inverse |
+| ≦∈α | Signes par domaine : relations, ensembles, logique, analyse, lettres grecques et plus ; d'abord « Mes symboles » ([Touches de symboles et dictionnaire](#symbol-keys)) |
 :tip: Si vous ne connaissez pas le nom d'une fonction, cherchez-le dans [[Lists: functions, units, constants]] ([Listes](#lists)).
 :tip: Pour voir plus d’historique, repliez les touches avec ⌄ à droite des onglets, ou glissez vers le bas sur la rangée d’onglets. ⌃, un glissement vers le haut ou un toucher dans le champ de saisie les fait revenir (elles sont de retour à la prochaine ouverture).
 :tip: En remontant l’historique d’un écran ou plus avec le doigt, les touches se replient d’elles-mêmes (comme avec ⌄). Elles reviennent en bas de l’historique (aussi après un geste rapide, ou en faisant glisser le doigt vers le haut en bas), en touchant le champ de saisie, avec ⌃ ou en mettant une réponse de l’historique dans le champ. Pas en paysage ni avec deux colonnes. [[Hide the keys when scrolling back the history]] dans les réglages le désactive.
 :tip: Sur un écran de 840 dp de large ou plus où, avec deux pages, chaque touche garde 48 dp ou plus (une tablette, un pliable ouvert, une fenêtre large d’un Chromebook), « 123 » et une page de fonctions s’affichent côte à côte. Les onglets ne changent que le côté des fonctions.
-:tip: Une cinquième page, [[Bits]], vient avec [[Show the Bits page of keys (for programmers)]] dans [[More settings]] ([Touches pour programmeurs](#programmer)).
+:tip: Une sixième page, [[Bits]], vient avec [[Show the Bits page of keys (for programmers)]] dans [[More settings]] ([Touches pour programmeurs](#programmer)).
+
+## symbol-keys | Touches de symboles et dictionnaire des symboles
+:what: La page ≦∈α des touches a les signes des mathématiques par domaine : relations (≤ ≠ ≈), ensembles (∈ ∪ ∩), logique (∧ ∨ ¬), analyse (∫ Σ lim), lettres grecques et plus. Le dictionnaire de [[Learn: the math of each calculation]] dit pour chacun des 183 signes comment il se lit, ce qu'il veut dire et comment QCalc le calcule.
+:step: Touchez l'onglet ≦∈α. ◀ et ▶ passent au domaine précédent et au suivant ; le nom du domaine ouvre la liste de tous les domaines.
+:step: Touchez un signe pour le taper. ∫, Σ, ∏, lim et d/dx ouvrent leurs formulaires, comme sur la page [[Calculus]] ; |x|, ⌊x⌋ et ‖v‖ tapent les deux signes avec le curseur entre eux.
+:step: Touchez longuement un signe pour l'épingler à « Mes symboles », le premier domaine (touchez-le longuement à nouveau pour le retirer). Là, les signes utilisés en dernier suivent les épinglés.
+:example: Dans le domaine « Relations », touchez ≤ → `x ≤ 3` est tapé sans le clavier du téléphone
+:tip: Un nom tapé montre le signe parmi les suggestions : `leq` donne ≤, `alpha` donne α, `sum` donne Σ, et aussi des noms en français comme `racine`. Le toucher met le signe à la place du nom.
+:tip: Tapés avec le clavier du téléphone, <= >= != -> deviennent ≤ ≥ ≠ → ; 5!=120 reste une factorielle et un signe égal. Pour les garder tels quels, désactivez [[Replace <= >= != -> with ≤ ≥ ≠ → as you type]] dans [[More settings]].
+:step: Pour le dictionnaire, ouvrez [[Learn: the math of each calculation]] dans le menu (☰) et choisissez le niveau [[Symbols]]. Sous [[Symbol of the day]], les signes sont rangés par domaine, chaque domaine avec un aperçu.
+:step: Touchez un signe. Sa carte dit comment il se lit ; si QCalc calcule avec lui, a choisi une lecture ou le garde pour écrire ; une erreur fréquente ; des exemples calculés par le moteur (un toucher en met un dans le champ de saisie) et des signes proches. ∫ et Σ ont un curseur. [[Pin to My symbols]] le met sur le premier domaine des touches.
+:tip: [[Practice with cards]] montre un signe ; [[Show]] donne son nom et son sens. Un signe marqué [[I knew it]] ne revient que quand tous sont appris.
+:note: Les signes pour écrire (≈, ∀, ⊥ …) arrêtent un calcul avec la raison ; entre guillemets, comme note, on peut les écrire ([Comment les expressions sont lues](#reading)).
 
 ## boxes | Cases □ (les formulaires)
 :what: Les touches d'intégrale et de limite ouvrent un formulaire avec des cases □. Remplissez les cases et le calcul est écrit.

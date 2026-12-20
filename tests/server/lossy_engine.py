@@ -11,13 +11,15 @@ Every other request and reply passes as it is. Usage: DEV_QEMU=$PWD/tests/server
 (its full path: the server starts the engine in the session's own folder, where a relative path is not found and the page never gets
 its engine; release/2.1.0)
 """
-import json, os, shutil, subprocess, sys, threading
+import json, os, platform, shutil, subprocess, sys, threading
 
-QEMU = os.environ.get('LOSSY_QEMU') or shutil.which('qemu-aarch64-static') or shutil.which('qemu-aarch64')
+# ((ci/full-test) on an arm64 computer (the arm64 runner of GitHub Actions) the engine runs as it is, as in dev_server.py)
+NATIVE = platform.machine() in ('aarch64', 'arm64') and not os.environ.get('LOSSY_QEMU')
+QEMU = None if NATIVE else (os.environ.get('LOSSY_QEMU') or shutil.which('qemu-aarch64-static') or shutil.which('qemu-aarch64'))
 RULES = {'integrate(x^60*e^x, 0, 1)': {'result': '−1.1E37±2.2E37', 'approx': True},
          'integrate(x^90*ln(1+x), 0, 1)': {'result': '0', 'approx': True},
          'integrate(x^80*cos(x), 0, 1)': {'result': '', 'timeout': True}}
-proc = subprocess.Popen([QEMU] + sys.argv[1:], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
+proc = subprocess.Popen(([QEMU] if QEMU else []) + sys.argv[1:], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
 changed = {}  # the id of a request whose reply is changed: the change
 
 

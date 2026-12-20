@@ -1,0 +1,66 @@
+  // ------------------------------------------------------------- bridge
+  const Bridge = window.QalcEngineBridge(tr);
+  // ((2.1.0, fix/ans-restore, MEDIUM-1 of the review of 12-12) While ans waits to be given back to a new engine (ansLater, see ansBack),
+  // the first request that uses ans sends it first: set_ans, then the request, in this order (the engine takes them one after the other,
+  // so the request is not held back here). A calculation kept in the history gives the engine a new ans: nothing is given back then.
+  let ansLater = null; // (see ansBack)
+  // ((2.1.0, fix/cas-wrong, B-10 H08) ansLater given up by a calculation of = whose answer gave the engine a new ans: { id, a }. When that
+  // answer is not kept (ansAgain) and the engine takes it back (unstore), the engine's ans is as before it, without the held-back value:
+  // ansLater is needed again)
+  let ansLaterGiven = null;
+  // ((2.1.0, fix/ans-restore) true from the moment the newest line was edited or its edit undone (engineAsHistory) until the engine
+  // gives the event "ans" again (a calculation, or the set_ans of the page with "keep"). The app keeps the ans of that event for its
+  // next start (Engine.java): until 2.1.0 set_ans gave none, and after such an edit the app started again with the ans from before it
+  // (2 + 3 edited to 2 + 4: ans 5). While it is true (an exact form held back, ansLater, and not used yet) the page gives ans again at
+  // the start, as when the app kept none.
+  let ansFromPage = false;
+  try { ansFromPage = store.get('qalc.ansFromPage', false) === true; } catch (e) { }
+  // ((2.1.0, fix/ans-after-restore, B-10 H04 of ChatGPT's review of 12-13) ans as a new engine has it (undefined: "ans + 1" is "1 + undefined"),
+  // when the history the page starts with has no line that is ans (after Reset everything, a data file with no history or only lines of
+  // tools) or the answer of that line cannot be given: until then the engine kept the ans of the history of before (5 after 9 was read in)
+  const ANS_NONE = { expr: 'undefined', keep: true };
+  const setAnsFromPage = (v) => { if (v === ansFromPage) return; ansFromPage = v; try { if (v) store.set('qalc.ansFromPage', true); else store.del('qalc.ansFromPage'); } catch (e) { } };
+  {
+    const send = Bridge.send, ANS = /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u;
+    // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
+    const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));
+    let gate = null; // (while the set_ans of a line's decimal may still have to follow: the requests that use ans wait for it)
+    Bridge.send = (cmd, p) => {
+      if (gate && cmd !== 'set_ans' && usesAns(p)) return gate.then(() => Bridge.send(cmd, p));
+      if (ansLater && cmd !== 'set_ans') {
+        if (usesAns(p)) {
+          const a = ansLater; ansLater = null;
+          // (stopped with the request after it (the engine started again): given again before the next one that uses ans)
+          const again = (r) => { if (r && r.ok === false && r.code === 'cancelled' && !ansLater) ansLater = a; };
+          const exact = Promise.resolve(send('set_ans', { expr: a.expr, precision: a.precision, keep: true }));
+          if (!a.or) { exact.then(again, () => { }); return send(cmd, p); }
+          // (when the exact form was not worked out within the 15 s set_ans may take (a slow phone: e^π with 200,000 digits took 4 s on
+          // a PC, 18 s under qemu), the engine stopped it and started again without ans: then the decimal the line keeps, with "approx",
+          // before the request)
+          const g = exact.then((r) => {
+            again(r);
+            if (!(r && r.set === true) && !(r && r.code === 'cancelled')) return Promise.resolve(send('set_ans', a.or)).then(again, () => { });
+          }, () => { });
+          gate = g;
+          g.then(() => { if (gate === g) gate = null; });
+          return g.then(() => Bridge.send(cmd, p)); // (in the order sent: the gate is opened first, then this, then the ones that waited)
+        } else if (cmd === 'calc' && p && p.store) {
+          // ((2.1.0, LOW-4 of the review of 12-13) the calculation of = gives the engine a new ans when its reply has a value: ansLater
+          // is given up then, not when it is sent (when it fails, stopped, past the time limit, the engine has no new ans and ansLater
+          // is still needed; an answer that is not kept gives the newest line's ans again: ansAgain). Meanwhile the requests that use
+          // ans wait (the set_ans of ansLater sent before the reply would follow the calculation and replace its ans).
+          const a = ansLater, res = Promise.resolve(send(cmd, p));
+          const g = res.then((r) => { if (ansLater === a && r && r.ok && !r.timeout && r.result) { ansLater = null; ansLaterGiven = { id: r.id, a }; } }, () => { });
+          gate = g;
+          g.then(() => { if (gate === g) gate = null; });
+          return res;
+        }
+      }
+      return send(cmd, p);
+    };
+  }
+  window.QalcBridge = {
+    receive: (r) => Bridge.receive(r), receiveText: (t) => Bridge.receiveText(t), receiveEvent: (t) => Bridge.receiveEvent(t),
+    receiveGiac: (t) => Bridge.receiveGiac(t) // ((2.1.0, feature/cas-giac) the replies of Giac)
+  };
+

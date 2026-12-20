@@ -28,6 +28,13 @@ QCalc adalah kalkulator tempat Anda mengetik ekspresi seperti menuliskannya di k
 :tip: Ketuk jawaban di riwayat: jawaban itu masuk ke kolom input di posisi kursor ([Ketuk untuk menyisipkan hasil](#tap-insert)).
 :mistake: Huruf x adalah variabel, bukan “kali”. Kalikan dengan tombol × (atau *).
 
+## new-2-2 | Yang baru di 2.2
+QCalc 2.2 membaca lebih banyak tanda matematika seperti yang ditulis buku pelajaran, dan menunjukkan cara sebuah ekspresi dibaca bila kalkulator berbeda-beda membacanya.
+- **Tanda buku pelajaran**: `≦` dan `≧`, `₅C₂`, `₅P₂` dan `₃H₂`, `log₂ 8`, `∜16`, `‖v‖`, dan `ℯ` dihitung. Huruf Yunani kecil kecuali π (α, β, θ, σ …) adalah huruf, seperti di buku pelajaran; konstanta punya namanya (`fine_structure`, `golden`) ([Cara ekspresi dibaca](#reading)).
+- **Cara baca ditampilkan**: log tanpa basis adalah logaritma natural (tombol log₁₀ dan `lg` memberi logaritma basis 10), `6÷2 (1+2)` dengan spasi setelah pembagian dihitung dari kiri, `¬(1 > 2)` adalah “bukan” logika, dan 0⁰ dibiarkan apa adanya, dengan alasannya.
+- **Tanda untuk menulis**: ≈, ≒, dan tanda lain yang bukan untuk menghitung menghentikan perhitungan, dengan alasannya; di dalam catatan (dalam tanda kutip) tanda itu boleh ditulis.
+- **Tombol simbol dan kamus**: halaman tombol ≦∈α berisi tanda menurut bidang, diawali "Simbolku"; nama yang diketik (`leq`, `alpha`, `sum`) menyarankan tandanya; [[Learn: the math of each calculation]] › [[Symbols]] berisi kartu untuk setiap tanda dari 183 tanda ([Tombol simbol dan kamus](#symbol-keys)).
+
 ## new-2-1 | Yang baru di 2.1
 QCalc 2.1 menambahkan mesin kedua untuk matematika simbolik, cara mengetik rumus seperti di buku pelajaran, dan penanganan data Anda yang lebih hati-hati.
 - **Perhitungan simbolik** (gratis, dengan mesin Giac di samping mesin biasa): transformasi Laplace (`laplace(sin(t), t, s)`), nilai eigen dan vektor eigen, pecahan parsial, serta bentuk eksak integral, jumlah, dan limit yang oleh mesin biasa hanya diberikan sebagai desimal (`integrate(x^4 (1 − x)^5, 0, 1)` → `= 1/1260 ≈ 0,000793650793650794`). Setiap jawaban Giac diperiksa lebih dulu: jawaban yang tidak lolos pemeriksaannya tidak ditampilkan. Integral tentu dengan kutub di dalam selangnya dinyatakan divergen.
@@ -94,7 +101,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 
 ## new-1-17 | Yang baru di 1.17.1
 - **Setelah =, ekspresi dan jawabannya tetap di kolom**: [[!=]] membiarkan ekspresi di kolom sebagai satu baris abu-abu (dengan nomor barisnya di depan, seperti “#12”) dan jawabannya besar di bawahnya. Baris langsung masuk ke riwayat dan tampil di akhir riwayat saat Anda meninggalkan kolom. Angka atau fungsi yang diketik sesudahnya memulai perhitungan baru; + − × ÷ dan sejenisnya melanjutkan dari jawaban (ans). Jika diubah dengan ⌫ atau dengan mengetuk ekspresinya, [[!=]] membuat baris baru. Matikan [[After =, keep the expression in the field with its answer]] di setelan agar kolom dikosongkan seperti dulu ([Tiga perhitungan pertama Anda](#first-steps)).
-- **Ruang layar lebih luas**: perhitungan pendek yang ekspresi dan jawabannya muat dalam satu baris tampil dalam satu baris di riwayat (#12  12 × 7 = 84) ([Riwayat dan memori](#history)). Di alat yang punya kartu hasil, jawaban utama tampil dalam satu baris di bawah layar selama kartunya tidak terlihat (ketukan membawa ke kartu; [Menemukan alat](#find-tools)). Menggulir riwayat ke belakang satu layar atau lebih dengan jari menyembunyikan tombol ([[Hide the keys when scrolling back the history]] di setelan). Di layar besar selebar 840 dp atau lebih, “123” dan satu halaman fungsi tampil berdampingan ([Empat halaman tombol](#key-pages)).
+- **Ruang layar lebih luas**: perhitungan pendek yang ekspresi dan jawabannya muat dalam satu baris tampil dalam satu baris di riwayat (#12  12 × 7 = 84) ([Riwayat dan memori](#history)). Di alat yang punya kartu hasil, jawaban utama tampil dalam satu baris di bawah layar selama kartunya tidak terlihat (ketukan membawa ke kartu; [Menemukan alat](#find-tools)). Menggulir riwayat ke belakang satu layar atau lebih dengan jari menyembunyikan tombol ([[Hide the keys when scrolling back the history]] di setelan). Di layar besar selebar 840 dp atau lebih, “123” dan satu halaman fungsi tampil berdampingan ([Halaman tombol](#key-pages)).
 - **Membaca file riwayat (CSV)** (QCalc Pro): [[Read a history file (CSV file)]] di 🕘 membaca file yang Anda ekspor, lalu Anda memilih untuk menambahkan barisnya di akhir atau memakainya sebagai pengganti riwayat. File ekspor juga punya kolom untuk ★, catatan, dan # (nomor baris) ([Mengekspor dan membaca riwayat (CSV)](#export)).
 - **Berhenti mengedit baris**: [[Cancel]] dalam bentuk kata di ujung kanan pita. Tombol kembali, AC, dan Esc juga menghentikannya (riwayat tetap seperti semula; [Mengedit baris riwayat](#edit-line)).
 - **Perbaikan**: di tempat yang punya selisih waktu dan waktu musim panas, perhitungan waktu bisa meleset satu jam. Dengan TalkBack, membaca ulang riwayat bisa melompat kembali ke ujungnya. Dengan jawaban 200.000 digit di riwayat, mengubah ukuran teks dengan dua jari terasa lambat. Dengan koma desimal, jumlah baris yang dipilih tampil seperti “8;25”. Contoh di layar pertama yang diketuk di tengah perhitungan lain bisa membuat jawaban berikutnya menjadi desimal.
@@ -180,7 +187,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 | 3 | 🕘 (menu riwayat) | Mencari di riwayat, memilih baris, mengekspor, menghapus |
 | 4 | Riwayat | Ekspresi dan jawabannya, yang terbaru di bawah |
 | 5 | Kolom input | Tempat Anda mengetik. Jawaban selama mengetik (pratinjau) tampil di bawahnya |
-| 6 | Halaman tombol | Berpindah di antara empat halaman 123, Fungsi, Kalkulus, dan Matriks |
+| 6 | Halaman tombol | Berpindah di antara lima halaman 123, Fungsi, Kalkulus, Matriks, dan ≦∈α (simbol) |
 | 7 | Tombol | Digit, operator, dan fungsi |
 | 8 | Tombol = | Menghitung dan menyimpan ekspresi serta jawabannya di riwayat |
 :shot: main | Layar utama (nomornya sesuai tabel)
@@ -203,6 +210,19 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :tip: Kolom atau tabel yang disalin dari spreadsheet (Excel, Google Spreadsheet) — dua nilai atau lebih dalam baris atau dipisah tab — yang ditempel di kolom input akan menanyakan apa yang dilakukan: menjumlahkannya dengan +, memasukkannya ke catatan perhitungan sebagai baris, memakainya sebagai data statistik, atau membuat matriks (dua kolom atau lebih). Sel yang hanya berisi kata (judul kolom) diabaikan. Satu baris saja ditempel apa adanya.
 :tip: [[Make them lines of the history (worked out one by one)]] mengambil satu ekspresi dari setiap baris dan menghitungnya dari atas seolah masing-masing diketik lalu [[!=]] ditekan, sambil menambahkannya ke riwayat (dari [[Copy as a table]] di QCalc, kolom ekspresinya). Baris yang tidak bisa dihitung dilewati dan disebutkan; [[⤶ Undo]] menghapus semua baris yang dimasukkan.
 :mistake: Tanda kurung yang tidak berpasangan menghasilkan galat. Pesannya menjelaskan apa yang perlu diperbaiki.
+:mistake: Spasi di antara angka (`2 3/4`, `1 2`) tidak dihitung: sebuah pesan menunjukkan cara menulisnya (`2 + 3/4`, `1 × 2`). Kelompok tiga angka seperti `1 000` dibaca sebagai satu bilangan.
+:tip: Tanda `=` di awal, seperti di spreadsheet, diabaikan: `=2+3` → `= 5`
+
+## reading | Cara ekspresi dibaca
+:what: Bila kalkulator membaca sebuah ekspresi dengan cara yang berbeda-beda, QCalc mengikuti aturan di bawah. Cara ekspresi dibaca ditampilkan kecil di atas kolom (seperti mesin hitung membacanya) dan di bawah jawaban.
+- **log**: `log(x)` tanpa basis adalah logaritma natural ln, seperti di buku SMA dan perguruan tinggi. Logaritma basis 10 adalah tombol log₁₀ di halaman fungsi, `lg(x)`, atau `log₁₀(x)`; logaritma basis 2 adalah `lb(x)` atau `log₂ x`. lb setelah bilangan adalah pon: `5 lb to kg`.
+- **Pembagian dan perkalian tanpa tanda**: `6 ÷ 2(1 + 2)` adalah 1, dibaca 6 ÷ (2(1 + 2)): perkalian tanpa tanda antara bilangan dan kurung didahulukan, dan sebuah peringatan menyebutkannya. Hanya bila pembagian ditulis tanpa spasi lalu diikuti spasi, seperti `6÷2 (1+2)`, perhitungan dilakukan dari kiri: (6 ÷ 2) × (1 + 2) = 9; dengan spasi di sekitar ÷, `6 ÷ 2 (1 + 2)` kembali menjadi 1. Begitu juga `1/2π` adalah 1/(2π), `1/2 π` adalah π/2, dan `1 / 2 π` adalah 1/(2π). Tanda kurung membuatnya pasti.
+- **Huruf Yunani kecil**: semua kecuali π (α, β, γ, θ, σ, φ …) adalah huruf (variabel yang tidak diketahui): `α + β`, `sin(θ)`. Konstanta diketik dengan namanya atau dipilih dari daftar konstanta: konstanta struktur halus `fine_structure`, rasio emas `golden`, konstanta Euler `euler`, konstanta Stefan–Boltzmann `stefan`. Setelah `α = 0,5`, α bernilai 0,5. Satuan tetap seperti adanya: Ω, dan μ di depan satuan (μm, μs). Σ dan Π juga. Sebelum tanda kurung, huruf adalah huruf kali tanda kurung: `θ(x)` adalah θ × (x), `σ(12)` adalah 12σ; fungsi tangga Heaviside, delta Dirac, dan fungsi φ Euler punya namanya: `heaviside(x)`, `dirac(x)`, dan `totient(n)`. Hanya `ζ(s)`, `ψ(x)`, `β(a, b)`, dan `Γ(x)` yang dihitung sebagai fungsi: `zeta`, `digamma`, `beta`, dan `gamma`. Di bawah jawaban QCalc menampilkan cara tiap huruf dibaca.
+- **0⁰**: tidak dihitung. 0⁰ tidak punya nilai yang tetap: a⁰ = 1 di buku pelajaran berlaku untuk a ≠ 0, dan beberapa aturan, seperti teorema binomial, menyepakatinya sebagai 1.
+- **¬**: di depan kurung yang berisi perbandingan atau logika, artinya “bukan” logika: `¬(1 > 2)` = 1 (benar). Di depan bilangan, tanda ini membalik bit: `¬5` = −6. Dengan huruf (`¬p ∨ q`), alat logika yang menghitungnya.
+- **Tanda untuk menulis**: ≈, ≒, ∀, ⊥, dan tanda lain yang bukan untuk menghitung menghentikan perhitungan, dengan alasannya. Di dalam tanda kutip (catatan) tanda itu boleh ditulis: `1/3 "≈ 0,333"`.
+- **Bentuk buku pelajaran**: `≦` dan `≧` adalah ≤ dan ≥; `₅C₂`, `₅P₂`, dan `₃H₂` adalah kombinasi, permutasi, dan kombinasi dengan pengulangan; `log₂ 8` adalah logaritma basis 2; `∜16` akar pangkat empat; `‖v‖` panjang vektor; `ℯ` adalah e.
+:example: `6÷2 (1+2)` → `= 9`, dengan “6÷2 (1+2): dari kiri, (a÷b) × c, karena ada spasi setelah pembagian” di bawahnya
 
 ## results | Membaca jawaban: eksak, pendekatan, pecahan
 :what: Jawaban yang diawali “=” adalah eksak; yang diawali “≈” adalah pendekatan. Jawaban dengan pecahan atau √ juga menampilkan desimalnya di baris berikutnya.
@@ -271,6 +291,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :tip: Setelan lain (basis dan sejenisnya) adalah setelan saat ini. Baris yang dihitung dalam basis lain memberitahukannya di pita dan memakai basis saat ini.
 :tip: Menghapus baris yang sedang diedit, atau menghapus riwayat, mengakhiri pengeditan; ekspresi di kolom lalu dihitung sebagai baris baru.
 :tip: Ketukan pada jawaban suatu baris menaruhnya di kolom input ([Ketuk untuk menyisipkan hasil](#tap-insert)).
+:step: Selama baris di bawah dihitung ulang, status menunjukkan kemajuannya. [[Stop]] menghentikannya: baris yang belum tercapai tetap dengan hasilnya, dengan catatan bahwa mungkin sudah usang. [[Undo]] mengembalikan semuanya.
 
 ## hist-refs | Nomor baris dan #12
 :what: Setiap baris riwayat punya nomor (“#12” kecil di bawah ⋯-nya). `#12` dalam ekspresi adalah jawaban baris 12, seperti rujukan ke sel di spreadsheet.
@@ -295,6 +316,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Di 🕘, [[Search the history]] hanya menampilkan baris yang ekspresi, jawaban, atau catatannya memuat kata yang Anda ketik.
 :example: Baris dengan catatan “sewa” ditemukan dengan mencari “sewa”.
 :tip: Rentangkan atau cubit dua jari pada riwayat atau kolom input untuk memperbesar atau memperkecil teksnya (masing-masing sendiri; [[Text size: history]] dan [[Text size: input field and result]] di setelan mengembalikannya). Untuk satu baris, [[Text size of this line]] di ⋯ baris itu.
+:step: Saat mencari, [[Select]] (dengan jumlah yang ditemukan) memilih semua baris yang ditemukan dan menampilkan jumlah serta rata-ratanya.
 
 ## select-sum | Menjumlahkan baris
 :step: Pilih [[Select lines: sum, average, copy]] di 🕘. [[Select: sum and average]] di ⋯ suatu baris dimulai dengan baris itu terpilih dan langsung menampilkan jumlahnya.
@@ -305,6 +327,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: ⋯ di bilah membawa jawaban baris terpilih ke [[See them in the statistics (the answers as data)]] (satu kolom data, dengan histogram), [[Draw them in a graph (the number of each line and its answer)]] (dua baris atau lebih: nomor baris mendatar, jawaban tegak), atau [[Send them to the calculation notes]] (baris demi baris; baris yang memakai ans atau #12 mengirim jawabannya). Statistik dan grafik mengambil angkanya tanpa satuan (jika satuannya berbeda, alasannya ditampilkan). [[Text size]] untuk baris terpilih juga ada di sana.
 :tip: [[Copy as a table]] gratis. Menyimpan seluruh riwayat sebagai file CSV ([Mengekspor riwayat](#export)) adalah fitur QCalc Pro.
 :mistake: Baris dengan satuan berbeda (m dan kg) tidak bisa dijumlahkan; alasannya ditampilkan.
+:step: Di ⋯ pada bilah, [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] memasukkan jumlah baris yang dipilih ke kolom sebagai #3 + #4 + …. Setelah [[!=]], jika salah satu baris itu diedit, jumlahnya dapat dihitung ulang.
 
 ## export | Mengekspor dan membaca riwayat (CSV)
 :pro:
@@ -324,18 +347,32 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 
 # keys | Tombol dan bantuan mengetik
 
-## key-pages | Empat halaman tombol
-:what: Tombol-tombol ada di empat halaman, yang diganti dengan tab di atasnya.
+## key-pages | Halaman tombol
+:what: Tombol-tombol ada di lima halaman, yang diganti dengan tab di atasnya.
 | Halaman | Tombol utama |
 | 123 | Digit, + − × ÷, tanda kurung, %, ^, √ |
 | [[Functions]] | sin, cos, tan, log, ln, nilai mutlak, faktorial, dan lainnya |
 | [[Calculus]] | Turunan d/dx, integral ∫, limit lim, jumlah Σ, perkalian Π, persamaan |
 | [[Matrix]] | Matriks ▦, determinan det, transpos, invers |
+| ≦∈α | Tanda menurut bidang: relasi, himpunan, logika, kalkulus, huruf Yunani, dan lainnya; diawali "Simbolku" ([Tombol simbol dan kamus](#symbol-keys)) |
 :tip: Jika Anda tidak tahu nama suatu fungsi, cari di [[Lists: functions, units, constants]] ([Daftar](#lists)).
 :tip: Untuk melihat lebih banyak riwayat, lipat tombol dengan ⌄ di ujung kanan tab, atau geser ke bawah pada baris tab. ⌃, geser ke atas, atau ketukan pada kolom input memunculkannya kembali (tombol muncul lagi saat aplikasi dibuka kembali).
 :tip: Menggulir riwayat ke belakang satu layar atau lebih dengan jari melipat tombol dengan sendirinya (seperti ⌄). Tombol kembali di ujung riwayat (juga setelah gulir cepat, atau dengan menggeser jari ke atas di sana), dengan ketukan pada kolom input, ⌃, atau saat jawaban dari riwayat dimasukkan ke kolom. Tidak berlaku dalam posisi miring atau dengan dua kolom. [[Hide the keys when scrolling back the history]] di setelan mematikannya.
 :tip: Di layar selebar 840 dp atau lebih tempat setiap tombol tetap berukuran 48 dp atau lebih dengan dua halaman (tablet, ponsel lipat yang terbuka, jendela lebar di Chromebook), “123” dan satu halaman fungsi tampil berdampingan. Tab hanya mengganti sisi fungsi.
-:tip: Halaman kelima, [[Bits]], muncul dengan [[Show the Bits page of keys (for programmers)]] di [[More settings]] ([Tombol pemrogram](#programmer)).
+:tip: Halaman keenam, [[Bits]], muncul dengan [[Show the Bits page of keys (for programmers)]] di [[More settings]] ([Tombol pemrogram](#programmer)).
+
+## symbol-keys | Tombol simbol dan kamus simbol
+:what: Halaman tombol ≦∈α berisi tanda-tanda matematika menurut bidang: relasi (≤ ≠ ≈), himpunan (∈ ∪ ∩), logika (∧ ∨ ¬), kalkulus (∫ Σ lim), huruf Yunani, dan lainnya. Kamus di [[Learn: the math of each calculation]] menjelaskan untuk setiap tanda dari 183 tanda cara membacanya, artinya, dan cara QCalc menghitungnya.
+:step: Ketuk tab ≦∈α. ◀ dan ▶ pindah ke bidang sebelum dan sesudahnya; nama bidang membuka daftar semua bidang.
+:step: Ketuk sebuah tanda untuk mengetiknya. ∫, Σ, ∏, lim, dan d/dx membuka formulirnya, seperti di halaman [[Calculus]]; |x|, ⌊x⌋, dan ‖v‖ mengetik kedua tanda dengan kursor di antaranya.
+:step: Sentuh lama sebuah tanda untuk menyematkannya ke "Simbolku", bidang pertama (sentuh lama lagi untuk melepasnya). Di sana, tanda yang terakhir dipakai menyusul tanda yang disematkan.
+:example: Di bidang "Relasi", ketuk ≤ → `x ≤ 3` terketik tanpa papan ketik ponsel
+:tip: Nama yang diketik menampilkan tandanya di antara saran: `leq` memberi ≤, `alpha` memberi α, `sum` memberi Σ, juga nama dalam bahasa Indonesia seperti `akar`. Ketukan menaruh tanda di tempat nama itu.
+:tip: Diketik dengan papan ketik ponsel, <= >= != -> menjadi ≤ ≥ ≠ →; 5!=120 tetap faktorial dan tanda sama dengan. Agar tetap seperti yang diketik, matikan [[Replace <= >= != -> with ≤ ≥ ≠ → as you type]] di [[More settings]].
+:step: Untuk kamus, buka [[Learn: the math of each calculation]] di menu (☰) dan pilih tingkat [[Symbols]]. Di bawah [[Symbol of the day]], tanda-tanda tersusun menurut bidang, tiap bidang dengan ringkasannya.
+:step: Ketuk sebuah tanda. Kartunya menjelaskan cara membacanya; apakah QCalc menghitung dengannya, memilih satu cara baca, atau menyimpannya untuk menulis; kesalahan yang sering terjadi; contoh yang dihitung mesin (ketukan menaruh satu contoh ke kolom input) dan tanda yang berkaitan. ∫ dan Σ punya penggeser. [[Pin to My symbols]] menaruhnya di bidang pertama tombol.
+:tip: [[Practice with cards]] menampilkan sebuah tanda; [[Show]] memberi nama dan artinya. Tanda yang ditandai [[I knew it]] baru muncul lagi setelah semua dipelajari.
+:note: Tanda untuk menulis (≈, ∀, ⊥ …) menghentikan perhitungan dengan alasannya; di dalam tanda kutip, sebagai catatan, tanda itu dapat ditulis ([Cara ekspresi dibaca](#reading)).
 
 ## boxes | Kotak □ (formulir)
 :what: Tombol integral dan limit membuka formulir dengan kotak □. Isi kotaknya dan ekspresi pun terbentuk.

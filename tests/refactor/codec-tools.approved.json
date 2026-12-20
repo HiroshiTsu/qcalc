@@ -1,0 +1,88 @@
+{
+ "codec/backup/brokenline": {
+  "reasons": [
+   "CD2"
+  ],
+  "value": {
+   "ok": false,
+   "why": "broken (history)"
+  }
+ },
+ "codec/backup/cut": {
+  "reasons": [
+   "CD2"
+  ],
+  "value": {
+   "ok": false,
+   "why": "json"
+  }
+ },
+ "codec/backup/whole": {
+  "reasons": [
+   "CD2"
+  ],
+  "value": true
+ },
+ "codec/kinds": {
+  "reasons": [
+   "CD2"
+  ],
+  "value": [
+   "backup",
+   "history-csv",
+   "stats-csv",
+   "table-csv"
+  ]
+ },
+ "codec/stats/values": {
+  "reasons": [
+   "CD2"
+  ],
+  "value": {
+   "ok": true,
+   "text": "﻿\"x\",\"y\"\r\n\"1234\",\"2\"\r\n\"1.500\",\"-0\"\r\n\"30000\",\"1500\"\r\n\"1.5e3\",\"abc\"\r\n\"\",\"0.1\"\r\n"
+  }
+ },
+ "codec/table/cr": {
+  "reasons": [
+   "CD2"
+  ],
+  "value": {
+   "ok": false,
+   "why": "differs",
+   "at": 1,
+   "detail": "item 1"
+  }
+ },
+ "codec/table/random": {
+  "reasons": [
+   "CD2"
+  ],
+  "value": {
+   "ok": 300,
+   "bad": []
+  }
+ },
+ "table/comma/newline": {
+  "reasons": [
+   "CD1"
+  ],
+  "value": {
+   "saved": [],
+   "said": [
+    "Nicht gespeichert: Zeile 3, Spalte 1 der Tabelle würde aus der CSV-Datei nicht so zurückgelesen"
+   ]
+  }
+ },
+ "table/dot/newline": {
+  "reasons": [
+   "CD1"
+  ],
+  "value": {
+   "saved": [],
+   "said": [
+    "Not saved: row 3, column 1 of the table would not be read back from the CSV file as it is"
+   ]
+  }
+ }
+}

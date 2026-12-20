@@ -1,0 +1,1264 @@
+  async function formGraph() {
+    if (!formGraphable()) return;
+    const id = CF.id, F = FORMS[id], g = formValue;
+    const sorry = (id, en, ja) => toast(tr(id, en, ja), 2600);
+    if (F.matrix) {
+      const M = CF.mat, m = matrixExpr();
+      const cell = (i, j) => boxText('c' + i + '_' + j) || '0';
+      if (M.op === 'sys') {
+        const vs = ['x', 'y', 'z'].slice(0, M.rows);
+        const eqs = [];
+        for (let i = 0; i < M.rows; i++) eqs.push(vs.map((v, j) => `(${cell(i, j)}) × ${v}`).join(' + ') + ` = (${boxText('b' + i) || '0'})`);
+        return plotSystem(eqs, await resultNumbers(m));
+      }
+      if (M.op === 'eig') {
+        const rows = [];
+        for (let i = 0; i < M.rows; i++) { const r = []; for (let j = 0; j < M.cols; j++) r.push(cell(i, j)); rows.push(r.join(', ')); }
+        const p = await exactText(`det([${rows.join('; ')}] − x × identity(${M.rows}))`);
+        if (!p || !hasX(p)) return sorry('t.could-not-draw-the.415b23', 'Could not draw the characteristic polynomial', '固有多項式を描けませんでした');
+        const ev = await resultNumbers(m);
+        return openPlotWith([p], { zeros: true, range: ev ? around(ev, Math.max(2, (Math.max(...ev) - Math.min(...ev)) * 0.3)) : null });
+      }
+      // the rows as points
+      const rows = [];
+      for (let i = 0; i < M.rows; i++) { const r = []; for (let j = 0; j < M.cols; j++) r.push(cell(i, j)); rows.push(r); }
+      return plotMatrixRows(rows);
+    }
+    if (F.eqs) {
+      const E = CF.eq, v = (k) => eqSide(k);
+      if (E.n > 1) {
+        const eqs = [];
+        for (let i = 0; i < E.n; i++) eqs.push(v('l' + i) + ' = ' + (v('r' + i) || '0'));
+        return plotSystem(eqs, await resultNumbers(solveExpr()));
+      }
+      const L = v('l0'), R = v('r0') || '0';
+      const roots = await resultNumbers(solveExpr());
+      const range = roots ? around(roots, Math.max(3, (Math.max(...roots) - Math.min(...roots)) * 0.3)) : null;
+      return R === '0' ? openPlotWith([L], { zeros: true, range }) : openPlotWith([L, R], { roots: true, range });
+    }
+    const f = CF.boxes.f ? g('f') : '';
+    const near = async (a, w) => { const x = await numValue(a); return isFinite(x) ? { x, range: around([x], w) } : null; };
+    if (id === 'int') {
+      const a = g('a'), b = g('b');
+      if (!a && !b) return openPlotWith([f, `integrate(${f})`]);
+      const an = await numValue(a), bn = await numValue(b);
+      if (!isFinite(an) || !isFinite(bn)) return openPlotWith([f]);
+      const w = Math.abs(bn - an) * 0.4 || 1;
+      return openPlotWith([f], { area: { a, b }, range: around([an, bn], w) });
+    }
+    if (id === 'diff') {
+      const n = g('n'), at = g('at');
+      const exprs = [f, n === '1' ? `diff(${f})` : `diff(${f}, x, ${n})`];
+      if (!at) return openPlotWith(exprs);
+      const p = await near(at, 3);
+      if (n === '1') return openPlotWith(exprs, { tangentAt: at, range: p && p.range });
+      return openPlotWith(exprs, { marks: [{ x: at, label: 'x = ' + at }], range: p && p.range });
+    }
+    if (id === 'taylor') {
+      // f and its Taylor polynomial (the polynomial as the engine writes it to be typed in), around the center
+      const r = await Bridge.send('calc', { expr: F.build(g), opts: Object.assign(engineOpts(), { grouping: false }), timeout: timeLimit() * 1000, input: true });
+      const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
+      if (!r.ok || r.timeout || err || !r.input) return toast(err ? localMessage(err.text) : r.timeout ? tr('t.the-taylor-series-took-too.cfe6a8', 'The Taylor series took too long: try a lower degree', 'テイラー展開に時間がかかりすぎました。次数を下げてみてください') : tr('t.could-not-draw-the-taylor.739939', 'Could not draw the Taylor polynomial', 'テイラー多項式を描けませんでした'), 3200);
+      const p = await near(g('a'), 3);
+      // (the polynomial from its lowest degree up, as the result shows it, without O(…); else as the engine writes it)
+      const asc = String(r.result || '').replace(/ \+ O\(.*\)$/, '');
+      return openPlotWith([f, asc && asc !== r.result ? asc : r.input], { range: p && p.range });
+    }
+    if (id === 'lim' || id === 'subst') {
+      const a = g('a');
+      const inf = /∞|infinity|inf\b/.test(a);
+      if (inf) return openPlotWith([f], { range: /^[−-]/.test(a) ? ['-60', '0'] : ['0', '60'] });
+      const p = await near(a, 5);
+      const y = await numValue(F.build(g, CF.dir));
+      const lbl = id === 'lim' ? tr('t.limit.a69610', 'limit ', '極限 ') + (isFinite(y) ? short(y) : '') : pairText(p ? p.x : a, y);
+      return openPlotWith([f], { range: p && p.range, pts: p && isFinite(y) ? [{ x: p.x, y, label: lbl }] : null, marks: p && !isFinite(y) ? [{ x: a }] : null });
+    }
+    if (id === 'dsolve') {
+      const sol = await exactText(F.build(g));
+      if (!sol || /dsolve|diff\(|[=|]/.test(sol) || hasVar(sol, 'y')) return sorry('t.could-not-draw-the-solution.ef6954', 'Could not draw the solution', '解をグラフにできませんでした');
+      if (/(^|[^\p{L}_])C(?![\p{L}\p{Nd}_])/u.test(sol)) return sorry('t.enter-y-0-to-draw-the.33e64d', 'Enter y(0) to draw the solution (the general solution has a constant C)', 'y(0) を入れると解をグラフにできます（一般解は定数 C を含むため）');
+      const y0 = await numValue(g('y0'));
+      return openPlotWith([sol], { range: ['-4', '4'], pts: isFinite(y0) ? [{ x: 0, y: y0, label: 'y(0) = ' + short(y0) }] : null });
+    }
+  }
+  // the rows of a matrix (2 or 3 columns) as points in the 2D or 3D graph
+  async function plotMatrixRows(rows) {
+    const pts = [];
+    for (const r of rows) {
+      const v = [];
+      for (const c of r) v.push(await numValue(c));
+      if (!v.every(isFinite)) { toast(tr('t.all-elements-must-be-numbers.4decc3', 'All elements must be numbers', 'すべての要素が数値のときに描けます'), 2400); return; }
+      pts.push(r.length === 2 ? { x: v[0], y: v[1] } : { x: v[0], y: v[1], z: v[2] });
+    }
+    if (rows[0].length === 2) openPlotWith([], { points: pts });
+    else openPlot3dWith([], { points: pts });
+  }
+  // the equations of a system in x, y (lines in 2D) or x, y, z (planes in 3D), with the solution
+  async function plotSystem(eqs, sol) {
+    const v = eqs.length === 2 ? 'y' : 'z';
+    const fs = [];
+    for (const e of eqs) {
+      const t = await exactText(`solve(${e}, ${v})`);
+      if (!t || /[=|[\]]|solve/.test(t) || hasVar(t, v)) {
+        return toast(eqs.length === 2 ? tr('t.an-equation-cannot-be.c84d28', 'An equation cannot be written as y = …, so it cannot be drawn (a vertical line x = c)', 'y = … の形にできない式（縦の直線 x = 一定 など）があるため描けません')
+          : tr('t.an-equation-cannot-be.c40150', 'An equation cannot be written as z = …, so it cannot be drawn', 'z = … の形にできない式があるため描けません'), 3000);
+      }
+      fs.push(t);
+    }
+    const ok = sol && sol.length === eqs.length;
+    if (eqs.length === 2) return openPlotWith(fs, { range: ok ? around([sol[0]], 5) : null, pts: ok ? [{ x: sol[0], y: sol[1], label: pairText(sol[0], sol[1]) }] : null });
+    openPlot3dWith(fs, { range: ok ? around([sol[0]], 3).concat(around([sol[1]], 3)) : null, points: ok ? [{ x: sol[0], y: sol[1], z: sol[2], label: pairText(sol[0], sol[1], sol[2]) }] : null });
+  }
+
+  // ---- graphs from everywhere (1.8.4): an expression, an equation, a function or a matrix made in
+  // the input field, in the history, in the user's functions or in a form goes to the graph that
+  // fits it. graphRoute(text) says what would be drawn (null: nothing), graphOf(text) draws it.
+  //  - an expression in x: the 2D graph; in y (with or without x): the 3D graph z = f(x, y)
+  //  - y = f(x), f(x) = … (also the other way round): 2D; z = f(x, y), f(x, y) = …: 3D
+  //  - an equation in x: its two sides in 2D with their crossing points (as the equation form does)
+  //  - an equation in x and y (x² + y² = 4): solved for y by the engine, every solution in 2D;
+  //    with z as well (x + y + z = 1): solved for z, in 3D
+  //  - a matrix of numbers with 2 or 3 columns ([1 2; 3 4], [[1, 2], [3, 4]]): its rows as points
+  // Several functions in one line (sin(x), cos(x)) are drawn together, as in the graph itself.
+  function matrixRows(t) {
+    const m = parseMatrix(t);
+    // typed with single spaces ([1 2; 3 4]): numbers apart by spaces are the columns
+    const num = /^[−-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[−-]?\d+)?$/i;
+    if (m && m.rows[0].length === 1 && m.rows.every((r) => r[0].split(/\s+/).every((c) => num.test(c)))) {
+      const rows = m.rows.map((r) => r[0].split(/\s+/));
+      return rows.every((r) => r.length === rows[0].length) ? rows : null;
+    }
+    if (m) return m.rows;
+    if (!/^\[\s*\[/.test(t) || !/\]\s*\]$/.test(t)) return null; // [[1, 2], [3, 4]]: a list of rows
+    const rows = splitTop(t.slice(1, -1), ',');
+    if (!rows || !rows.every((r) => /^\[[^[\]]*\]$/.test(r))) return null;
+    const out = rows.map((r) => (splitTop(r.slice(1, -1), ',') || []).map((c) => c.trim()));
+    return out.length && out[0].length && out.every((r) => r.length === out[0].length) ? out : null;
+  }
+  function graphRoute(text) {
+    let t = normalizeExpr(text || '');
+    if (!t || t.length > 500 || t.indexOf('□') >= 0 || /[<>≤≥≠]| to |→|\bsolve\(|dsolve|integrate\([^)]*,|diff\([^)]*,[^)]*,[^)]*,/.test(t)) return null;
+    if (outerParens(t)) t = t.slice(1, -1).trim();
+    const rows = matrixRows(t);
+    if (rows) return (rows[0].length === 2 || rows[0].length === 3) && rows.every((r) => r.every((c) => !/[xyz]/.test(c.replace(/[\p{L}_]{2,}/gu, '')))) ? { kind: 'points', rows, three: rows[0].length === 3 } : null;
+    if (/[[\]]/.test(t)) return null;
+    const vx = (s) => hasVar(s, 'x'), vy = (s) => hasVar(s, 'y'), vz = (s) => hasVar(s, 'z');
+    const sides = splitTop(t.replace(/:=/g, '='), '=');
+    if (!sides) return null;
+    if (sides.length === 1) {
+      if (vz(t)) return null;
+      if (vy(t)) return { kind: 'f', exprs: [t], three: true };
+      return vx(t) ? { kind: 'f', exprs: [t] } : null;
+    }
+    if (sides.length !== 2 || !sides[0] || !sides[1]) return null;
+    const [L, R] = sides;
+    // one side names the other: y = …, z = …, f(x) = …, f(x, y) = …
+    const named = (a, b) => {
+      const head = /^[\p{L}_][\p{L}\p{Nd}_]*\(\s*x\s*(,\s*y\s*)?\)$/u.exec(a);
+      if (a === 'y' && vx(b) && !vy(b) && !vz(b)) return { kind: 'f', exprs: [b] };
+      if (a === 'z' && (vx(b) || vy(b)) && !vz(b)) return { kind: 'f', exprs: [b], three: true };
+      if (head && !vz(b) && (head[1] || !vy(b)) && (vx(b) || vy(b))) return { kind: 'f', exprs: [b], three: !!head[1] };
+      return null;
+    };
+    const n = named(L, R) || named(R, L);
+    if (n) return n;
+    const e = L + ' = ' + R;
+    if (vz(e)) return (vx(e) || vy(e)) ? { kind: 'solve', eq: e, v: 'z', three: true } : null;
+    if (vy(e)) return { kind: 'solve', eq: e, v: 'y' };
+    return vx(e) ? { kind: 'sides', L, R } : null;
+  }
+  async function graphOf(text) {
+    const g = graphRoute(text);
+    if (!g) return false;
+    if (g.kind === 'points') { await plotMatrixRows(g.rows); return true; }
+    if (g.kind === 'f') { if (g.three) openPlot3dWith(g.exprs); else openPlotWith(g.exprs); return true; }
+    if (g.kind === 'sides') {
+      const roots = await resultNumbers(`solve(${g.L} = ${g.R}, x)`);
+      const range = roots ? around(roots, Math.max(3, (Math.max(...roots) - Math.min(...roots)) * 0.3)) : null;
+      if (g.R === '0') openPlotWith([g.L], { zeros: true, range }); else openPlotWith([g.L, g.R], { roots: true, range });
+      return true;
+    }
+    // solved for y (2D) or z (3D): one solution, or a list of them ("[√(4 − x²)  −√(4 − x²)]")
+    const s = await exactText(`solve(${g.eq}, ${g.v})`);
+    const m = s && parseMatrix(s);
+    const fs = !s || /solve|[=|<>]/.test(s) ? null : m ? [].concat(...m.rows) : [s];
+    if (!fs || !fs.length || fs.some((f) => hasVar(f, g.v))) {
+      toast(g.three ? tr('t.this-equation-cannot-be.9e0bef', 'This equation cannot be written as z = …, so it cannot be drawn', 'z = … の形にできない式なので描けません')
+        : tr('t.this-equation-cannot-be.d46d78', 'This equation cannot be written as y = …, so it cannot be drawn (a vertical line x = c, for example)', 'y = … の形にできない式なので描けません（縦の直線 x = 一定 など）'), 3000);
+      return true;
+    }
+    if (g.three) openPlot3dWith(fs.slice(0, 4)); else openPlotWith(fs.slice(0, 6));
+    return true;
+  }
+  // the name of the graph that graphRoute chose, for a menu
+  const graphLabel = (g) => (g.kind === 'points' ? (g.three ? tr('t.draw-as-points-3d-graph.557153', 'Draw as points (3D graph)', '点としてグラフに描く（3D）') : tr('t.draw-as-points-2d-graph.112811', 'Draw as points (2D graph)', '点としてグラフに描く（2D）'))
+    : g.three ? tr('t.draw-a-3d-graph.c279f5', 'Draw a 3D graph', '3D グラフにする') : tr('t.draw-a-graph.aa4cd0', 'Draw a graph', 'グラフにする'));
+
+  // ---- 📈 next to the input field: the graph of what is typed (graphRoute)
+  const plotBtnEl = $('#plotbtn');
+  plotBtnEl.addEventListener('pointerdown', (e) => e.preventDefault());
+  plotBtnEl.addEventListener('click', () => { vibrate(); graphOf(exprEl.value); });
+  function plottable(t) {
+    return !!graphRoute(t);
+  }
+
+  // ---- □: a box of a template to be filled in, in the input field ("Next box" goes to the next one)
+  const nextBoxEl = $('#nextbox');
+  nextBoxEl.addEventListener('pointerdown', (e) => e.preventDefault());
+  nextBoxEl.addEventListener('click', () => { vibrate(); selectBox(true); });
+  // "Next box ▶" is shown when there is a □ to fill in, or when the caret can step out of parentheses
+  function updateNextBox() { nextBoxEl.hidden = exprEl.value.indexOf('□') < 0 && !beforeClose(); }
+  // the caret is right before a ")" (the last box of a template was filled in: (1)/(3|))
+  function beforeClose() {
+    const p = exprEl.selectionEnd;
+    return exprEl.selectionStart === p && /^\s*\)/.test(exprEl.value.slice(p));
+  }
+  // selects the next □ after the caret (from the end back to the start); with no □ left, the caret
+  // goes out of the parentheses it is in, so that what follows comes after the fraction (or function)
+  function selectBox(fromCaret) {
+    const v = exprEl.value;
+    let i = v.indexOf('□', fromCaret ? exprEl.selectionEnd : 0);
+    if (i < 0) i = v.indexOf('□');
+    if (i < 0) {
+      if (!fromCaret || !beforeClose()) return false;
+      const p = exprEl.selectionEnd + /^\s*\)/.exec(v.slice(exprEl.selectionEnd))[0].length;
+      exprEl.setSelectionRange(p, p);
+      exprChanged();
+      focusExpr();
+      return true;
+    }
+    exprEl.setSelectionRange(i, i + 1);
+    exprChanged();
+    focusExpr();
+    return true;
+  }
+
+  // ============================================================ history
+  function firstPart(result) {
+    // "π² − 4 ≈ 5.869604401" -> "π² − 4",  "1/2 = 0.5" -> "1/2"
+    const cut = result.split(/ [≈=] /)[0];
+    return cut || result;
+  }
+  // (1.16.0) "#n" in an expression: the answer of line n, in the calculation notes (n: the line's place, feature/notes-table)
+  // and in the history (n: the line's own number, feature/hist-excel). get(n) gives the value in the engine's form, or
+  // { error } (n is "?" for a line of the notes that was deleted). The engine itself reads "#" as the start of a comment, so
+  // every expression with a reference is expanded before it goes to the engine.
+  // ((2.1.0, fix/hist-csv-refs, B-10 A05) numbers of up to 9 digits: the history's numbers keep growing (the lines go, their numbers stay),
+  // and #1000000 was left as it was until then, sent to the engine, which reads "#" as the start of a comment (2 + #1000000 was 2 +)
+  const LINE_REF = /#(\d{1,9}|\?)(?!\d)/g;
+  // ((2.2.0, ChatGPT's 2nd review, QRF-64) what is in quotes ("…", '…') is text, not a reference: "#1" and "ans" in a text stay as they
+  // are when #n and ans are found, put in, renumbered (clear and its Undo, a file read, the notes) or said to be gone. Until then
+  // "ans" + "#1" + #1 was "(23)" + "(23)" + (23), and "#99" alone said that there is no line #99. referenceParts(s, f): f on the parts
+  // outside quotes; referenceText(s): s with what is in quotes made spaces (for finding); replaceRefs(s, f): #n outside quotes replaced
+  function referenceParts(s, convert) {
+    const text = String(s == null ? '' : s);
+    if (!/["']/.test(text)) return convert(text);
+    return text.split(/("[^"]*"|'[^']*')/).map((t, i) => i % 2 ? t : convert(t)).join('');
+  }
+  function referenceText(s) { return String(s == null ? '' : s).replace(/"[^"]*"|'[^']*'/g, ' '); }
+  function replaceRefs(s, f) { return referenceParts(s, (t) => t.replace(LINE_REF, f)); }
+  const lineRefs = (e) => Array.from(referenceText(e).matchAll(LINE_REF)).map((m) => (m[1] === '?' ? '?' : Number(m[1])));
+  function expandLineRefs(expr, get) {
+    // ((2.1.0, B-10 A05) "#" with more digits than a number of a line can have: no such line, never sent to the engine as a comment)
+    const long = /#(\d{10,})/.exec(referenceText(expr));
+    if (long) return { expr: String(expr), error: trf('t.there-is-no-line-numbered.d1d0b5', 'There is no line numbered #{0}', '#{0} という番号の行はありません', long[1]), notes: [] };
+    let error = '';
+    const out = replaceRefs(String(expr), (all, k, at, str) => {
+      if (error) return '0';
+      // (1.16.0, the review of 11-24 (4), H6) "#1.5" was (100).5 = 50 without a word. ((2.1.0, A04) The expression here is in the
+      // engine's form (normalizeExpr: toInternal), where the decimal sign is always "." and "," is between arguments: max(#1;2) typed
+      // with the decimal comma is max(#1,2) here, and was refused as "#1 has “,” right after it". The sign said is the one typed)
+      const nx = str[at + all.length];
+      if (nx === '.' && /\d/.test(str[at + all.length + 1] || '')) { error = trf('t.has-right-after-it.0c2f47', '#{0} has “{1}” right after it', '#{0} のすぐ後に「{1}」があります', k, NF.dec); return '0'; }
+      const v = get(k === '?' ? '?' : Number(k));
+      if (v && typeof v === 'object') { error = v.error; return '0'; }
+      return '(' + v + ')';
+    });
+    if (error) return { expr: out, error, notes: [] };
+    const ef = engineForm(out); // (1.16.0, the reviews of 11-24 (5), (6): G2, G5, G6, G7, G9, W1–W5)
+    return { expr: ef.expr, error: ef.error, notes: ef.notes };
+  }
+  // in the history: the line with that number, above the line own (the number of the line being worked out)
+  // ((2.0.0, 0-B) prec: the digits it is worked out with (the setting); rx.approx: the approximate lines it used, for settleUnc)
+  function expandHistRefs(expr, own, prec) {
+    const used = [], pr = prec || curPrecision();
+    const rx = expandLineRefs(expr, (n) => {
+      const line = n === '?' ? null : history.find((x) => x && x.n === n);
+      // (1.16.0, H7) a number never given (#999): no line has that number; one given before: the line was deleted
+      if (!line && n !== '?' && n > histNo) return { error: trf('t.there-is-no-line-numbered.d1d0b5', 'There is no line numbered #{0}', '#{0} という番号の行はありません', n) };
+      if (!line) return { error: trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', n === '?' ? '?' : n) };
+      if (own && n >= own) return { error: trf('t.is-not-a-line-above-this-one.4729a8', '#{0} is not a line above this one', '#{0} はこの行より上の行ではありません', n) };
+      const bx = bigGet(line); // ((HT-2) a long exact answer: its expression, worked out again with the same answer
+      if (bx) return bx;
+      const v = insertText(line);
+      const a = refApprox(line, v, pr); // ((2.0.0, 0-B) an approximate line with no exact form: with its uncertainty)
+      if (a) { if (!used.some((x) => x.label === a.label)) used.push(a); return a.text; }
+      return v ? v.replace(/^\((.*)\)$/, '$1') : { error: trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) };
+    });
+    rx.approx = used;
+    return rx;
+  }
+  // Text to insert when a history result is reused. Normally the engine's exact text ("7/3"
+  // where the screen shows "2 + 1/3 ≈ 2.333333333", "255" for a result shown as 0xFF), in
+  // parentheses unless it is a single number or name. Returns null when it cannot be reused.
+  function insertText(h) {
+    if (h.big || h.cut || h.tool) return null; // ((2.0.0) a line of a tool of IT: its answer is text)
+    // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]; ((2.0.1, fix/ans-input) not a text
+    // that names ans, saved before 2.0.1: the line's decimals, see ansResolved())
+    if (h.input && !ANS_WORD.test(h.input)) return wrapValue(h.input.replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
+    return legacyInsertText(h);
+  }
+  function wrapValue(t) {
+    if (/^[−-]?(?:\d[\d.]*(?:E[−-]?\d+)?|[\p{L}_][\p{L}\p{N}_]*|\[[^\]]*\]|"[^"]*")$/u.test(t)) return t;
+    // (1.16.0, fix/insert-exact) one call of a function, as the exact form of an answer often is (cbrt(2), ln(2), sin(1 rad)):
+    // without more parentheses around it
+    const f = /^[\p{L}_][\p{L}\p{N}_]*\(/u.exec(t);
+    if (f && t[t.length - 1] === ')') {
+      let d = 0, i = f[0].length - 1;
+      for (; i < t.length; i++) { if (t[i] === '(') d++; else if (t[i] === ')' && --d === 0) break; }
+      if (i === t.length - 1) return t;
+    }
+    return '(' + t + ')';
+  }
+  // ((2.1.0, fix/price-shown-value, B-10 R6-06, J6-02) a line kept from a tool shown rounded: what is shown, what the next calculations use
+  // (#n), and how the amount was rounded as its purpose ("Shown 1,600円 · the next calculations use 1,648円 · 1円未満は切り捨て")
+  function shownRoundNote(h) {
+    if (!h || !h.shownRound || !h.input) return '';
+    const unit = /円$/.test(String(h.result)) ? '円' : '';
+    const used = (APPROX_DEC.test(h.input) ? groupedNum(h.input.replace(/^−/, '-')) : toDisplay(h.input)) + unit;
+    const how = roundHowText(h.round);
+    return '\n' + trf('t.shown-the-next-calculations.14984a', 'Shown {0} · the next calculations use {1}', '表示 {0} ／ 次の計算 {1}', displayText(h.result), used) + (how ? (LANG === 'ja' ? ' ／ ' : ' · ') + how : '');
+  }
+  // how an amount kept was rounded as its purpose, in the language of now: { m: 'down' | 'near' | 'up', step: '1' | '0.01', cur: 'JPY' }
+  function roundHowText(r) {
+    if (!r || !/^(down|near|up)$/.test(r.m) || !/^(1|0\.0{0,5}1)$/.test(String(r.step)) || !/^[A-Z]{3}$/.test(String(r.cur))) return '';
+    const s = toDisplay(String(r.step)) + (r.cur === 'JPY' && LANG === 'ja' ? '円' : ' ' + r.cur);
+    return r.m === 'down' ? trf('t.rounded-down-to.271f8d', 'Rounded down to {0}', '{0}未満は切り捨て', s) : r.m === 'up' ? trf('t.rounded-up-to.146e30', 'Rounded up to {0}', '{0}未満は切り上げ', s) : trf('t.rounded-to-the-nearest.e5ad90', 'Rounded to the nearest {0}', '{0}未満は四捨五入', s);
+  }
+  // for history saved by older versions, which has only the displayed text
+  function legacyInsertText(h) {
+    let t = h.result;
+    if (/^[−-]?0[xbo][0-9A-Fa-f.\s]+$/.test(t)) return t.replace(/\s/g, '');  // already has a base prefix
+    if (h.base !== undefined && Number(h.base) !== 10) {
+      const pre = { 16: '0x', 2: '0b', 8: '0o' }[h.base];
+      const digits = t.replace(/\s/g, '');
+      if (!pre || !/^[−-]?[0-9A-F.]+$/.test(digits)) return null;
+      t = digits.replace(/^([−-]?)/, '$1' + pre);
+    } else if (h.cmp) {
+      const m = /^[\p{L}_][\p{L}\p{N}_]* = ([^|&<>≤≥≠=]+)$/u.exec(t);
+      if (!m || / or | and /.test(m[1])) return null;
+      t = m[1];
+    } else {
+      t = firstPart(t);
+      // ((2.0.1, fix/ans-input) "ans \u2248 1.414\u2026" (ans \u00d7 1 after \u221a2, saved before 2.0.1 with the text "ans"): the decimal, not ans)
+      if (ANS_WORD.test(t)) { const parts = String(h.result).split(/ [\u2248=] /); t = parts.length > 1 ? parts[parts.length - 1] : ''; }
+      if (!t || ANS_WORD.test(t)) return null;
+    }
+    return wrapValue(t.replace(/[\u202f\u2009]/g, ''));
+  }
+  // ((2.0.0, 0-A-2) an approximate value with no exact form (a numerical integral, a root found by search …: the engine gives its decimal,
+  // with only the digits it is sure of) is used as that decimal give or take half a unit of its last digit, so that an answer made from it
+  // is ≈ and shows no more digits than it can be sure of. The expression shown keeps the plain decimal; the engine gets "(0.78343051±5E-9)".
+  const APPROX_DEC = /^[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?$/;
+  // the decimal of a value that is approximate with no exact form, or '' ("0.78343051" for "0.78343051", '' for "3/7", "√(2)" or "5")
+  function approxDecimal(text, approx) {
+    const t = String(text || '').replace(/^\((.*)\)$/, '$1').replace(/[\s\u202f\u2009]/g, '');
+    return approx && APPROX_DEC.test(t) ? t.replace(/^-/, '−') : '';
+  }
+  // half a unit of the last digit of a decimal: "0.78343051" → "5E-9", "12" → "5E-1", "1.25E7" → "5E4"
+  function halfUlp(dec) {
+    const m = /^[−-]?\d+(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(String(dec));
+    if (!m) return '';
+    return '5E' + ((m[2] ? Number(m[2].replace('−', '-')) : 0) - (m[1] ? m[1].length : 0) - 1);
+  }
+  // the expression for the engine with each approximate decimal of the list given its uncertainty (a decimal that is a whole number token,
+  // not a part of a longer number or of a name)
+  function applyUnc(expr, unc) {
+    let e = String(expr);
+    if (!Array.isArray(unc) || !unc.length) return e;
+    for (const d of new Set(unc.map((x) => String(x || '').replace(/^[−-]/, '')).filter((x) => APPROX_DEC.test(x)))) {
+      // ((2.2.0, QRF-75) the decimal as it is, every sign escaped: the "+" of 1.23E+4 was a repetition of the pattern, so it was not found)
+      const re = new RegExp('(?<![\\p{L}\\p{N}_.±])' + d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{N}.]|E[−+-]?\\d)(?!\\s*±)', 'gu');
+      e = e.replace(re, () => '(' + d + '±' + halfUlp(d) + ')');
+    }
+    return e;
+  }
+  // "1.566861020±0.000000010" → "1.5668610": each "a±b" in an answer (also the parts of a complex number) as the digits that are right
+  // whatever the value is in a − b … a + b (rounded there, they all give the same digits), one digit at least; with its exponent if it has one
+  // ((R3, 2.2.0) moved as it was to the core: QalcCore.engine.settlePM (core/src/engine.ts, with PM_NUM): each "a±b" as its digits that
+  // are right
+  function settlePM(text) { return QalcCore.engine.settlePM(text); }
+  // an answer of the engine to an expression that got uncertainties from the app (not typed: "±" is not in the expression shown): its
+  // digits that are right, and ≈ (as the engine's interval display writes "a±b" when the expression has ±)
+  // ((2.0.0, 0-B) refs: the approximate values it used ({ label: "#12", p: the digits it was worked out with, low: fewer than now }): the
+  // note "#12 was worked out with 15 digits, so the answer is right to about 15 digits" when the answer has fewer digits than the setting)
+  function settleUnc(r, engineExpr, shownExpr, refs, prec) {
+    if (!r || !r.ok || String(engineExpr || '').indexOf('±') < 0 || String(shownExpr || '').indexOf('±') >= 0) return r;
+    // ((fix/hist-table-220, HT-1: the reviewer's review of the history table of 12-20) no digit of the answer is right (an "a±b" with
+    // pmRight 0, or the engine's "interval(lo, hi)"): no answer, and why. Until then "3.5±3.5" was shown "≈ 4" (#1 × 1E30 mod 7 of a
+    // numerical integral, #1 mod 7 of 2^100000: the answer is 2) and the interval as it was written ("interval(−500000.000000001, …)")
+    if (r.result && !r.comparison && QalcCore.engine.pmLost(String(r.result)) && !/(^|[^\p{L}\p{N}_])interval\s*\(/u.test(String(shownExpr || ''))) {
+      const label = (refs || []).map((x) => x && x.label).filter(Boolean).slice(0, 2).join(', ') || 'ans';
+      return { ok: true, result: '', lossDone: true, lossFail: true, messages: [{ type: 'error', text: trf('t.no-digit-of-this-answer-is.470b4c', 'No digit of this answer is sure: {0} is an approximate value, and this calculation lost its digits (⋯ of {0} › Work it out with other digits may give them)', '確かな桁が残りませんでした（{0} は近似値で、この計算でその桁が失われました。{0} の ⋯ ›「桁数を変えて計算し直す」で出ることがあります）', label) }] };
+    }
+    if (typeof r.result === 'string' && r.result.indexOf('±') >= 0) r.result = settlePM(r.result);
+    if (r.result && !r.comparison) r.approx = true; // (made from an approximate value: ≈, also when the engine's digits hide the uncertainty)
+    if (typeof r.input === 'string' && r.input.indexOf('±') >= 0) r.input = settlePM(r.input);
+    const low = (refs || []).filter((x) => x && x.low);
+    if (low.length && r.result && !r.comparison) {
+      const m = /[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?/.exec(String(r.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, ''));
+      const got = m ? sigDigits(m[0]) : 0;
+      if (got && got < (prec || curPrecision())) r.messages = (r.messages || []).concat(low.slice(0, 2).map((x) => ({ type: 'warning',
+        text: trf('t.was-worked-out-with-digits.3d00ee', '{0} was worked out with {1} digits, so the answer is right to about {2} digits', '{0} は {1} 桁で計算した値なので、答えは約 {2} 桁まで正しい', x.label, x.p, got) })));
+    }
+    return r;
+  }
+  // ((2.1.0, fix/interval-answer, the final evaluation of 12-14: 3 wrong answers of 200) An answer the engine lost its digits in: it
+  // works an exact value out (a definite integral F(b) − F(a), a sum …) with the digits of the setting, and when its terms are large and
+  // cancel, no digit is left that it is sure of. It then gives an interval "a±b" with b over a (∫₀¹ x⁶⁰·eˣ dx: −1.1E37±2.2E37, the value
+  // 0.0438…), or "0" (≈, ∫₀¹ x⁹⁰·ln(1 + x) dx, the value 0.00755…), or a few digits (∫₀¹ x⁸⁰·ln(1 + x) dx: 0.0084816 of 15). The page
+  // showed them as the answer. Such an answer is worked out again with more digits (4 × + 20, three times at most, within the time
+  // limit, no more than the digits allowed now: free 1,000), with the settings of a new phone, and shown with the digits of the setting:
+  // the exact form when the engine gives one, beside the decimal; else "Could not calculate exactly". The engine is not changed.
+  //   'interval'  an "a±b" of the engine (none typed, none given by the page: settleUnc) with fewer digits right than the setting
+  //   'settle'    the same with all the digits of the setting right: those digits, ≈ (as settleUnc), no new calculation
+  //   'zero'      ≈ 0, in an expression with integrate, sum, product, limit or diff, the answer not a numerical integral of the engine
+  //               ("Definite integral was approximated": its own 0 of an odd function is right, and with more digits it takes minutes);
+  //               with "Always approximate", ≈ 0 with 80 and 340 digits too is taken as 0 (an exact 0 is ≈ 0 there)
+  //   'short'     the same expressions, ≈ a decimal with 5 digits or more fewer than the setting (its digits are right: if no more are
+  //               found, it stays as it was)
+  // 'zero' and 'short' only with the settings that show the engine's digits as they are (no fixed decimals, base 10 …: casShownPlain)
+  const LOSS_FN = /(^|[^\p{L}\p{N}_])(integrate|sum|product|limit|diff|derivative)\s*\(/u;
+  // the significant digits right in each "a±b" of a text, the fewest of them (0 when one has none: "−1.1E37±2.2E37", "0±2048")
+  // ((R3) moved as it was to the core: QalcCore.engine.pmRight)
+  function pmRight(text) { return QalcCore.engine.pmRight(text); }
+  const NUM_APPROXED = (r) => (r.messages || []).some((m) => /^Definite integral was approximated/.test(String(m.text || '')));
+  function lossKind(r, expr, opts) {
+    if (!r || !r.ok || r.timeout || !r.result || r.comparison || r.cas || r.lossDone) return '';
+    if (String(expr || '').indexOf('±') >= 0) return '';
+    // ((2.2.0, D-053) montecarlo: its ± is the spread of a random sample (a new one at each =), not digits lost: more digits never make
+    // it smaller, and the answer was "could not calculate exactly". Shown as the engine gives it, 0.3416±0.0096)
+    if (/(^|[^\p{L}\p{N}_])montecarlo\s*\(/u.test(String(expr || ''))) return '';
+    const o = opts || engineOpts(), prec = Number(o.precision) || curPrecision(), t = String(r.result);
+    if (t.indexOf('±') >= 0) return pmRight(t) >= prec ? 'settle' : 'interval';
+    if (!r.approx || !casShownPlain(o) || !LOSS_FN.test(String(expr || '')) || NUM_APPROXED(r)) return '';
+    const last = t.split(/ [=≈] /).pop().replace(/[\s\u202f\u2009]/g, '');
+    if (/^[−-]?0(?:\.0+)?$/.test(last)) return 'zero';
+    if (APPROX_DEC.test(last) && sigDigits(last) <= prec - 5) return 'short';
+    return '';
+  }
+  // a decimal with no 0 at the end of its digits after the point, as the engine writes it ("0.43850" → "0.4385", "1.20E5" → "1.2E5")
+  const decNoEndZeros = (d) => String(d).replace(/(\.\d*?)0+(?=E|$)/, '$1').replace(/\.(?=E|$)/, '');
+  // what a reply worked out with more digits gives, with prec digits right: { exact, dec } (dec: a decimal with prec digits at least, or
+  // '' when the exact form is all), { zero: true } (≈ 0 again), or null
+  function lossFound(q, prec) {
+    if (!q || !q.ok || q.timeout || !q.result || q.comparison || (q.messages || []).some((m) => m.type === 'error')) return null;
+    const t = String(q.result).trim();
+    if (t.indexOf('±') >= 0) {
+      const one = /^[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?±\d+(?:\.\d+)?(?:E[−+-]?\d+)?$/.test(t.replace(/^≈\s*/, '').replace(/[\s\u202f\u2009]/g, ''));
+      return one && pmRight(t) >= prec ? { exact: '', dec: settlePM(t.replace(/^≈\s*/, '').replace(/[\s\u202f\u2009]/g, '')) } : null;
+    }
+    const forms = t.split(' ≈ '), last = forms[forms.length - 1].replace(/[\s\u202f\u2009]/g, '');
+    if (!q.approx) {
+      const exact = forms[0].split(' = ')[0].trim();
+      if (APPROX_DEC.test(exact.replace(/[\s\u202f\u2009]/g, ''))) return { exact: '', dec: exact.replace(/[\s\u202f\u2009]/g, ''), whole: true }; // (an exact decimal)
+      if (forms.length < 2) return { exact, dec: '' };
+      return APPROX_DEC.test(last) && sigDigits(last) >= prec ? { exact, dec: last } : null;
+    }
+    if (/^[−-]?0(?:\.0+)?$/.test(last)) return { zero: true };
+    return APPROX_DEC.test(last) && sigDigits(last) >= prec ? { exact: '', dec: last } : null;
+  }
+  // r worked out again (see LOSS_FN): r as it was when nothing is wrong; else a new reply: settled (lossP: the digits it was worked out
+  // with, lossAns: the expression of its value for set_ans), or, for 'interval' and 'zero' not settled, no answer and the message why
+  async function settleLoss(r, expr, opts, limitMs, stopped) {
+    const kind = lossKind(r, expr, opts);
+    if (!kind) return r;
+    const o = opts || engineOpts(), prec = Number(o.precision) || curPrecision(), t0 = clock.now();
+    if (kind === 'settle') return Object.assign({}, r, { result: settlePM(String(r.result)), approx: true, lossDone: true });
+    // ((R3, 2.2.0) the loop moved as it was to the core: QalcCore.engine.raiseDigits (4 × P + 20 at a time, at most 3 times, within the
+    // time), with the engine given to it. (≈ 0 again: with "Always approximate" an exact 0 is ≈ 0 too (∫₀^{2π} sin x dx), and 0 with 80
+    // and 340 digits is taken; with "Automatic" an exact 0 is "0" (not ≈), so it goes on to more digits, and with none found it is not shown)
+    const raised = await QalcCore.engine.raiseDigits({ prec, max: maxPrecision(), limitMs, start: t0, now: () => clock.now(), stopped,
+      ask: (P, left) => Bridge.send('calc', { expr, opts: casPlain(o, { precision: P }), timeout: left, store: false, preview: true, input: true, max_chars: MAX_RESULT }),
+      read: (q) => lossFound(q, prec), zeroSettles: kind === 'zero' && o.approx === 'approx' });
+    const P = raised.P, found = raised.found, timedOut = raised.timedOut;
+    if (found && found.zero) return Object.assign({}, r, { lossDone: true, lossP: P, lossAns: '' }); // (≈ 0 with 80 and 340 digits too: 0)
+    if (!found) {
+      if (kind === 'short' || (stopped && stopped())) return Object.assign({}, r, { lossDone: true });
+      return { ok: true, result: '', lossDone: true, lossFail: true, srcExpr: expr, messages: [{ type: 'error', text: timedOut
+        ? tr('t.could-not-calculate-exactly.84072e', 'Could not calculate exactly: the answer lost its digits, and working it out with more digits took longer than the time limit', '正確に計算できませんでした（桁を上げた計算が制限時間内に終わりませんでした）')
+        : trf('t.could-not-calculate-exactly.2facc8', 'Could not calculate exactly: the answer lost its digits, also with {0} digits', '正確に計算できませんでした（{0} 桁まで上げても、確かな桁が残りませんでした）', P) }] };
+    }
+    const dec = found.dec ? (found.whole ? found.dec : decNoEndZeros(roundSig(found.dec, prec).text)) : '';
+    let result = found.exact ? found.exact + (dec ? ' ≈ ' + dec : '') : dec, approx = !found.exact && !found.whole;
+    if (!casShownPlain(o) && dec) {
+      // (fixed decimals, another base …: the decimal shown as the settings show it, worked out by the engine from its digits)
+      const left = limitMs - (clock.now() - t0);
+      // (fraction 'decimal': a decimal typed is exact to the engine, and would come back as 438544883412709/10^16)
+      const v = left > 200 ? await Bridge.send('calc', { expr: dec.replace(/^−/, '-'), opts: Object.assign({}, o, { approx: 'approx', fraction: 'decimal' }), timeout: left, store: false, preview: true, max_chars: MAX_RESULT }) : null;
+      if (!v || !v.ok || v.timeout || !v.result) return Object.assign({}, r, { lossDone: true });
+      result = String(v.result).split(' ≈ ').pop(); approx = true;
+    }
+    return Object.assign({}, r, { result, approx, input: undefined, lossDone: true, lossP: P, lossAns: found.input || found.exact || found.dec });
+  }
+  // the preview under the field (1.5 s, while typing): an answer whose digits are lost is not shown ("…", as one that takes longer); one
+  // whose interval has the digits of the setting right shows them; = works it out again (settleLoss)
+  function lossPreview(r, expr, opts) {
+    const k = lossKind(r, expr, opts);
+    if (k === 'interval' || k === 'zero') return Object.assign({}, r, { result: '', timeout: true });
+    if (k === 'settle') return Object.assign({}, r, { result: settlePM(String(r.result)), approx: true });
+    return r;
+  }
+
+  // ((2.0.0, 0-B) decimals as whole numbers: "1.25E7" → { d: 125n, x: 5 } (125 × 10^5))
+  function decParts(dec) {
+    const m = /^([−-]?)(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(String(dec || '').trim());
+    if (!m) return null;
+    const f = m[3] || '';
+    return { d: (m[1] ? -1n : 1n) * BigInt(m[2] + f), x: (m[4] ? Number(m[4].replace('−', '-')) : 0) - f.length, e: m[4] };
+  }
+  // the significant digits of a decimal: "0.7834305107" → 10, "1.25E7" → 3, "120" → 3
+  function sigDigits(dec) { const p = decParts(dec); if (!p) return 0; const t = (p.d < 0n ? -p.d : p.d).toString(); return p.d === 0n ? 1 : t.length; }
+  // a decimal rounded to k significant digits, and one unit of its last digit: { text, ulp } (as it was when it has k or fewer)
+  function roundSig(dec, k) {
+    const p = decParts(dec);
+    if (!p) return { text: dec, ulp: halfUlp(dec) };
+    const neg = p.d < 0n, t = (neg ? -p.d : p.d).toString();
+    if (t.length <= k) return { text: dec, ulp: halfUlp(dec) };
+    const drop = t.length - k, q = 10n ** BigInt(drop), r = ((neg ? -p.d : p.d) + q / 2n) / q, x = p.x + drop;
+    const E = p.e ? Number(p.e.replace('−', '-')) : 0, z = x - E, s0 = r.toString();
+    let s;
+    if (z >= 0) s = s0 + '0'.repeat(z);
+    else { const s1 = s0.padStart(-z + 1, '0'); s = s1.slice(0, s1.length + z) + '.' + s1.slice(s1.length + z); }
+    return { text: (neg ? '−' : '') + s + (p.e ? 'E' + p.e : ''), ulp: '1E' + x };
+  }
+  // two approximate decimals that can be the same value (each give or take half a unit of its last digit)
+  function decAgree(a, b) {
+    const A = decParts(a), B = decParts(b);
+    if (!A || !B || Math.abs(A.x - B.x) > 4000) return false;
+    const x = Math.min(A.x, B.x) - 1, k = (v, vx) => v * 10n ** BigInt(vx - x);
+    const diff = k(A.d, A.x) - k(B.d, B.x);
+    return (diff < 0n ? -diff : diff) <= k(5n, A.x - 1) + k(5n, B.x - 1);
+  }
+  // ((2.0.0, 0-B) the digits of the setting now, as the engine gets them
+  const curPrecision = () => Math.min(Number(S.precision) || DEFAULTS.precision, maxPrecision());
+  // ((2.0.1, fix/ans-precision, D-012) the digits ans is given back with in a new engine (set_ans): those the line was worked out with
+  // (h.prec, from 2.0.0; else the precision of now), no more than the precision allowed now (free: 1000). Until 2.0.1 the engine used
+  // its own (about 40 digits): √2 with 200,000 digits, the app started again, ans had about 40)
+  const ansPrecision = (h) => Math.min(Number(h && h.prec) || curPrecision(), maxPrecision());
+  // ((2.1.0, fix/ans-restore, MEDIUM-1 of the review of 12-12, and the line of ln 2) What a new engine gets as ans, from the newest line
+  // (set_ans with the line's digits): { expr, precision } to send now, or null.
+  //  - an exact value (1/3, 6, 2/3): its text, now (no long work);
+  //  - an approximate value with an exact form (√2, e^π): its exact text, kept in ansLater and sent before the first request that uses
+  //    ans (Bridge.send), so that the first calculations after a start do not wait for e^π worked out again with 200,000 digits (4.2 s on
+  //    a PC before 2.1.0), and ans is still the value of the exact form with the line's digits (ln(ans) after e^π is π); when the exact
+  //    form took longer than set_ans may (15 s), the decimal the line keeps, with "approx";
+  //  - an approximate value without one (ln 2 with 200,000 digits, whose text is too long to keep: big; a numerical integral): its saved
+  //    decimal as it is shown, now, with "approx" (the engine makes it a floating-point number with the line's digits again, as ans was;
+  //    the digits stay text, no Number). Not as an exact decimal (until 2.1.0 for a line that was not big: with 200,000 digits the next
+  //    answers took minutes) nor with "±" half a unit of the last digit (as #n has it: one or two digits fewer). Until 2.1.0 a big line
+  //    gave nothing, and ans was "undefined" after a start.
+  // Each with "keep": the engine then gives the event "ans" with the value, and the app keeps it for a new engine (after a calculation
+  // stopped by force: a preview that took too long) and for its next start, as after a calculation (until 2.1.0 the value the page gave
+  // was lost then).
+  function ansBack(h) {
+    ansLater = null;
+    if (!h) return null;
+    const p = ansPrecision(h), t = insertText(h);
+    if (t && !h.approx) return { expr: t, precision: p, keep: true };
+    if (t && !approxDecimal(t, true)) { const d = shownDecimal(h); ansLater = { expr: t, precision: p, or: d ? { expr: d, precision: p, approx: true, keep: true } : null }; return null; }
+    const d = (t && approxDecimal(t, true)) || bigDecimal(h);
+    if (d) return { expr: d, precision: p, approx: true, keep: true };
+    return t ? { expr: t, precision: p, keep: true } : null;
+  }
+  // An approximate line with no exact form, used as #n: its decimal give or take half a unit of its last digit (the answer ≈, its digits
+  // the right ones); worked out again with the digits of now when it had fewer and can be (refineRefs: hpCache); a decimal with many
+  // more digits than now rounded to the digits of now and 10 more (also a line too long to be put in whole, 20,000 characters: big)
+  const hpCache = new WeakMap();
+  // ((fix/hist-table-220, HT-2) a line whose exact answer is too long to keep (h.big: over MAX_INPUT characters, 2^100000; or its text taken
+  // away by fitHistory): its expression, worked out again now and giving the same answer as the line, is what #n uses, exact (as the engine's
+  // ans keeps it). Until then #n was the decimal shown with 10 digits, give or take half a unit of its last digit: #1 mod 7 was ≈ 4 (2), and
+  // #1 − 2^100000 ≈ 5 × 10³⁰⁰⁸⁷ (0). Kept for this session only (not saved: the history stays small)
+  const bigCache = new WeakMap();
+  const bigGet = (h) => { const c = h && bigCache.get(h); return c && c.src === h.result ? c.ex : ''; };
+  // ((2.2.0, ChatGPT's 2nd review, QRF-57) what was worked out again from an answer, forgotten when the line gets another (putEntry): the
+  // same text shown can be another value (2^100000 edited to 2^100000 + 1 shows the same 15 digits)
+  function forgetWorked(h) { bigCache.delete(h); hpCache.delete(h); }
+  const bigTried = (h) => { const c = h && bigCache.get(h); return !!c && c.src === h.result; }; // ((HV-7) kept, or marked as not to be kept)
+  const hpGet = (h, prec) => { const c = hpCache.get(h); return c && c.p >= prec && c.src === h.result ? c.v : ''; };
+  // ((2.2.0, ChatGPT's 2nd review, QRF-58) the values of the lines selected (vals: insertText of each, changed in place) with the uncertainty
+  // of an approximate line, as #n puts them in (refApprox), and settle(r, sum): the answer of their sum settled as #n's (settleUnc: "no digit
+  // is sure" when it lost every digit). For the bar of the lines selected (0400)
+  function selUnc(list, vals) {
+    const refs = [], prec = curPrecision(), shown = list.map((h) => '#' + h.n).join(' + ');
+    list.forEach((h, i) => { const a = refApprox(h, vals[i], prec); if (a) { refs.push(a); vals[i] = a.text; } });
+    return { settle: (r, sum) => settleUnc(r, sum, shown, refs, prec) };
+  }
+  // ((QRF-53) whether the answer of line h can be put into a calculation (exact, its long exact form kept, or a decimal of it)
+  function lineUsable(h) { return !!(h && (bigGet(h) || insertText(h) || bigDecimal(h))); }
+  // the decimal of a line too long to be put in whole, from its answer (not one cut with "…")
+  function bigDecimal(h) {
+    return h.big ? shownDecimal(h) : '';
+  }
+  // ((2.1.0, fix/ans-restore) the decimal of a line's answer as it is kept (not one cut with "…", base 10), or ''
+  function shownDecimal(h) {
+    if (h.cut || h.base !== undefined && Number(h.base) !== 10) return '';
+    const t = String(h.result || '').split(/ [=≈] /).pop().replace(/[\s\u202f\u2009]/g, '');
+    return APPROX_DEC.test(t) ? t : '';
+  }
+  // #n of an approximate line: { text: "0.7834305107±5E-11", label, p, low } or null (exact: as it is)
+  function refApprox(h, v, prec) {
+    if (h.shownRound && h.input) return null; // ((2.1.0, B-10 R6-06) shown rounded, its value exact: 1648, not 1648 ± 0.5
+    let d = v ? approxDecimal(v, h.approx) : '';
+    if (!d) d = bigDecimal(h);
+    if (!d) return null;
+    const p = Number(h.prec) || sigDigits(d), hp = hpGet(h, prec);
+    let use = hp || d, u = halfUlp(use);
+    if (sigDigits(use) > prec + 10) { const r = roundSig(use, prec + 10); use = r.text; u = r.ulp; }
+    return { text: use + '±' + u, label: '#' + h.n, p, low: !hp && p < prec };
+  }
+  // (what is never the same worked out again: random numbers, the time of now)
+  const NO_AGAIN = /(?<![\p{L}\p{N}_])(?:rand\w*|now|today|yesterday|tomorrow|timestamp|time|date)(?![\p{L}\p{N}_])/iu;
+  // the approximate lines that expr uses as #n, worked out again with prec digits when they were worked out with fewer (the lines they use
+  // first), in the time left; kept only when the new value agrees with the old one (a value that changed: rates, a variable defined again)
+  async function refineRefs(expr, own, prec, deadline, depth) {
+    for (const n of new Set(lineRefs(expr))) {
+      if (n === '?' || (own && n >= own) || stopping || clock.now() > deadline - 300) continue;
+      const i = history.findIndex((x) => x && x.n === n), h = history[i];
+      if (!h || h.cmp) continue;
+      if (h.big && !h.cut && !h.tool && !h.noans) { if (!bigTried(h) && !NO_AGAIN.test(h.expr)) await bigExact(h, i, deadline, depth); continue; } // ((HT-2, HV-7)
+      const d = approxDecimal(insertText(h), h.approx);
+      if (!d || hpGet(h, prec) || (Number(h.prec) || sigDigits(d)) >= prec || NO_AGAIN.test(h.expr)) continue;
+      if ((depth || 0) < 4) await refineRefs(h.expr, h.n, prec + 5, deadline, (depth || 0) + 1);
+      const left = deadline - clock.now();
+      if (left < 300 || stopping) return;
+      try {
+        // ((QRF-53) the line's own ans and approximate decimals (editRefs); a line deleted meanwhile is not worked out)
+        const rx = editRefs(h.cas && h.cas.expr ? h.cas.expr : h.expr, h, prec + 5);
+        if (rx.error || !history.includes(h)) continue;
+        const ex = rx.expr;
+        const r = settleUnc(await lineAgain(ex, Object.assign(lineOpts(h), { precision: prec + 5 }), Math.min(left, 8000)), ex, h.expr); // (5 digits more, so that the answer has all its digits)
+        if (!r || !r.ok || r.timeout || !r.result || r.deferred || r.comparison) continue;
+        const got = approxDecimal(typeof r.input === 'string' && r.input ? r.input : String(r.result).split(/ [=≈] /).pop(), true);
+        if (got && decAgree(got, d)) hpCache.set(h, { p: prec + 5, v: got, src: h.result });
+      } catch (e) { try { console.warn('history: #' + n + ' not worked out again', e && e.message); } catch (e2) { } }
+    }
+  }
+  // ((HT-2) line h (at i) worked out again from its expression with the digits and the angle it was worked out with: kept for #n when the
+  // answer is the same as the line's (not when a value it used has changed since, or it used an approximate value: "±")
+  // a line of the history worked out again for #n (refineRefs, bigExact): its exact form asked too, not kept as ans
+  const lineAgain = (expr, opts, ms) => Bridge.send('calc', { expr, opts, timeout: ms, store: false, preview: false, input: true, max_chars: MAX_RESULT });
+  async function bigExact(h, i, deadline, depth) {
+    // ((fix/qrf-52-78, HV-7: QCalc実装2's review of the history table, 12-20) a line that cannot be kept is marked so (ex ''), and is not worked
+    // out again at every #n of it (until then up to 8 s at each =, and at each line below worked out again); a time limit is not a mark
+    const never = () => { bigCache.set(h, { src: h.result, ex: '' }); };
+    try {
+      const prec = Number(h.prec) || curPrecision(); // num-ok: count (the digits it was worked out with)
+      if ((depth || 0) < 4 && lineRefs(h.expr).length) await refineRefs(h.expr, h.n, prec, deadline, (depth || 0) + 1);
+      const left = deadline - clock.now();
+      if (left < 300 || stopping) return;
+      const rx = expandHistRefs(h.cas && h.cas.expr ? h.cas.expr : h.expr, h.n, prec);
+      if (rx.error) { never(); return; }
+      const ex = withAns(h.cas && h.cas.expr ? h.cas.expr : h.expr, i, prec);
+      // (not from an approximate value, and no ans left to the engine: an ans whose line is gone would be the engine's ans of now)
+      if (ex.indexOf('±') >= 0 || lineRefs(ex).length || /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u.test(ex)) { never(); return; }
+      // ((fix/qrf-52-78, QRF-55: ChatGPT's 2nd review) what is kept must not read anything that can change later (a variable, a function of
+      // the user, a currency, the angle, the time): the whole integer when the line shows it and the engine gives the same digits again
+      // (frozen), or an expression of numbers and + − × ÷ ^ ( ) only (2^100000). Anything else stays the decimal of the line with its ± (or
+      // "no digit is sure"). Until then the expression was kept when it gave the same 15 digits shown: #2 mod 7 of 2^100000 + myv was
+      // worked out with the myv of now (= 2 for 0), and #2 of 2^n after n = 3 was 2^3
+      const literal = String(h.result).replace(/[\u202f\u2009]/g, '');
+      const canFreeze = !h.approx && /^[−-]?\d+$/.test(literal), plain = /^[0-9+−*/×÷^()\s-]+$/.test(ex);
+      if (!canFreeze && !plain) { never(); return; }
+      const r = await lineAgain(ex, Object.assign(lineOpts(h), { precision: prec }), Math.min(left, 8000));
+      if (!r || !r.ok || r.timeout) return;
+      if (r.truncated || r.comparison || r.result !== h.result) { never(); return; }
+      const frozen = canFreeze && r.input === literal;
+      if (frozen || plain) bigCache.set(h, { src: h.result, ex: frozen ? literal : ex }); else never();
+    } catch (e) { try { console.warn('history: #' + h.n + ' not worked out again', e && e.message); } catch (e2) { } }
+  }
+
+  // (1.16.0, fix/hist-tap, the owner's report of 11-24 05:50) A tap on an answer works as a click on a cell while a formula
+  // is typed in a spreadsheet:
+  //  - the answer's value goes in at the caret; a tap on another answer with nothing typed since takes the place of the
+  //    value the tap before put in (until 1.15.0 each tap was added after the last: [7 15; 10 22](1/5523)[7 15; 10 22] …,
+  //    hidden multiplications);
+  //  - after an operator (+, ×, "(", ",", "to" …) it goes after it; right after a number, a name, ")" or "]" a × is put in
+  //    first, as it is seen in the field (and before a number, a name or "(" right after the caret, a × after it);
+  //  - into an empty field (and so right after "=") as before;
+  //  - the lines whose answers are in the expression are marked in color, as the cells a formula refers to (tapMarks).
+  // (tapRef, the last value put in by a tap, and tapMarks are declared with histPinned, above)
+  const TAP_OPS = /^(?:to|mod|rem|per|and|or|xor|not)$/i; // (the words that are operators; "in" is the inch)
+  // the expression up to the caret ends with a value (so a value put after it would be multiplied without a sign)
+  function endsWithValue(t) {
+    const b = t.replace(/\s+$/, '');
+    if (!b) return false;
+    const w = /([\p{L}_][\p{L}\p{N}_]*)$/u.exec(b);
+    if (w) {
+      if (TAP_OPS.test(w[1]) && (b.length === w[1].length || /\s$/.test(b.slice(0, -w[1].length)))) return false;
+      if (isFunctionName(w[1])) return false; // "sqrt" typed: the value is its argument, in parentheses (insertResult)
+      return true;
+    }
+    return /[\p{N})\]}!%‰°′″'"π∞⁰¹²³⁴⁵⁶⁷⁸⁹]$/u.test(b);
+  }
+  // the text after the caret begins with a value (so a value put before it would be multiplied without a sign)
+  function startsWithValue(t) {
+    if (!t || /^\s/.test(t)) return false;
+    const w = /^([\p{L}_][\p{L}\p{N}_]*)/u.exec(t);
+    if (w) return !TAP_OPS.test(w[1]);
+    return /^[\p{N}(\[√∛∜π∞]/u.test(t);
+  }
+  function isFunctionName(n) {
+    if (own(ARG_FUNCS(), n) || own(ARG_ALIAS, n)) return true;
+    return !!(catalogs.functions && catalogs.functions.some((it) => it.name === n));
+  }
+  // (asRef, 1.16.0 feature/hist-excel: "#12", the line by its number, instead of its value; the same taps and marks)
+  function insertResult(h, asRef) {
+    if (kept && tgt() === exprEl) releaseKept('clear'); // ((1.17.1) an answer tapped after =: a new calculation with its value)
+    if (autoFolded && keysFolded) foldKeys(false); // ((1.17.1, C④) the keys folded by scrolling back come back to go on)
+    // ((2.2.0, ChatGPT's 2nd review, QRF-70) a line without a number (the numbers ran out): said, not "#undefined"
+    if (asRef && !h.n) { histStore.room(); return; }
+    const t = asRef ? '#' + h.n : insertText(h);
+    if (t === null) { toast(tr('t.this-result-is-too-long-to.1e10d4', 'This result is too long to insert (use the ans key)', 'この結果はそのまま挿入できません（ans キーで使えます）'), 2600); return; }
+    const f = tgt(), text = asRef ? t : toDisplay(t);
+    if (f === exprEl) dropUndo();
+    // the value of the tap before, with nothing typed and the caret not moved since: the field as it was before it
+    let replaced = null;
+    if (tapRef && tapRef.f === f && f.value === tapRef.after && f.selectionStart === tapRef.end && f.selectionEnd === tapRef.end) {
+      replaced = tapRef.h;
+      f.value = tapRef.before;
+      // ((2.2.0, ChatGPT's 2nd review, QRF-62) the same selection as the first tap takes the place of the value: "12" of "12 + 3" chosen, answers 5 then 7:
+      // "7 + 3" (it was "7×12 + 3": the 12 came back)
+      f.setSelectionRange(tapRef.at, tapRef.until);
+    } else if (boxSelected(f)) f.value = ''; // (a box of a form chosen as a whole: the value takes its place, as insert does)
+    const before = f.value;
+    let s = f.selectionStart, e = f.selectionEnd;
+    if (s === undefined || s === null) { s = e = before.length; }
+    const pre = before.trim() && endsWithValue(before.slice(0, s)) ? '×' : '', post = startsWithValue(before.slice(e)) ? '×' : '';
+    const fn = /([\p{L}_][\p{L}\p{N}_]*)$/u.exec(before.slice(0, s)), arg = fn && isFunctionName(fn[1]) && !/^[(#]/.test(text) ? '(' + text + ')' : fn && isFunctionName(fn[1]) ? '(' + text + ')' : text;
+    // (a selection is replaced; the caret ends right after the value, before the × that may follow it)
+    f.value = before.slice(0, s) + pre + arg + post + before.slice(e);
+    const pos = s + pre.length + arg.length;
+    f.setSelectionRange(pos, pos);
+    tapRef = { f, before, at: s, until: e, after: f.value, end: pos, h };
+    // ((1.16.2, M1) the answer's value into the empty field, not while a line is edited: the band says a new line is made)
+    if (f === exprEl && !asRef && !histEdit && !before.trim()) showFromBand(h, f.value);
+    targetChanged();
+    if (f === exprEl) {
+      if (replaced && replaced !== h) dropTapMark(replaced);
+      addTapMark(h, text);
+    }
+  }
+  // ---- the marks in color of the lines whose answers are in the expression (tapMarks)
+  const TAP_COLORS = ['#2563eb', '#dc2626', '#7c3aed', '#059669', '#d97706', '#db2777'];
+  function addTapMark(h, text) {
+    const m = tapMarks.find((x) => x.h === h);
+    if (m) m.text = text;
+    else {
+      const used = new Set(tapMarks.map((x) => x.color));
+      tapMarks.push({ h, text, color: TAP_COLORS.find((c) => !used.has(c)) || TAP_COLORS[tapMarks.length % TAP_COLORS.length] });
+    }
+    paintTapMarks();
+  }
+  function dropTapMark(h) { tapMarks = tapMarks.filter((x) => x.h !== h); paintTapMarks(); }
+  // (after each change of the field: a value that is no longer in it, or a line no longer in the history, loses its mark)
+  function pruneTapMarks() {
+    if (!tapMarks.length) return;
+    const v = exprEl.value;
+    const keep = tapMarks.filter((x) => v.indexOf(x.text) >= 0 && history.indexOf(x.h) >= 0);
+    if (keep.length !== tapMarks.length) { tapMarks = keep; paintTapMarks(); }
+  }
+  function tapMarkOf(h) { return tapMarks.find((x) => x.h === h) || null; }
+  function paintTapMark(it) {
+    const m = tapMarkOf(it._h);
+    it.classList.toggle('h-ref', !!m);
+    if (m) it.style.setProperty('--ref', m.color); else it.style.removeProperty('--ref');
+    let tag = it.querySelector(':scope > .h-ref-tag');
+    if (m && !tag) { tag = el('span', { class: 'sr-only h-ref-tag', text: tr('t.its-answer-is-in-the.b79174', '(its answer is in the expression)', '（この答えを式で使っています）') }); it.append(tag); }
+    else if (!m && tag) tag.remove();
+  }
+  function paintTapMarks() { for (const it of histEl.querySelectorAll('.h-item')) paintTapMark(it); }
+  // The history is drawn in chunks (1.12.0): the newest HIST_CHUNK lines at once, then the older
+  // ones a chunk at a time, at the top, when the page is idle, keeping what is on the screen in
+  // place. Drawing all 300 lines (fractions and roots in math notation) took about a second on a
+  // phone at every start, and again after every result once the history was full, as the oldest
+  // line then went and the whole history was drawn again. olderLeft: the oldest lines not drawn yet.
+  const HIST_CHUNK = 40;
+  let olderLeft = 0, olderJob = 0;
+  function renderHistory(scroll) {
+    histEl.textContent = '';
+    olderLeft = 0;
+    olderJob++;
+    if (!history.length) {
+      // nothing calculated yet: say what to do and offer a few examples to try
+      const chips = el('div', { class: 'ex-chips' });
+      for (const x of STARTERS().filter((x) => !x.more)) chips.append(tapButton(Object.assign({ class: 'ex-chip' + (x.expr ? '' : ' ex-open'), text: x.expr ? toDisplay(x.expr) : x.label }, x.say ? { 'aria-label': x.say + ' (' + toDisplay(x.expr) + ')', title: x.say } : {}), () => runStarter(x)));
+      histEl.append(el('div', { class: 'empty' },
+        el('div', { class: 'empty-t', html: tr('t.type-an-expression-and-press.da50c6', 'Type an expression and press <b>=</b>: the results stay here', '式を入力して <b>=</b> を押すと、ここに結果が残ります') }),
+        el('div', { class: 'empty-sub', text: tr('t.tap-a-result-to-insert-it.b1fec6', 'Tap a result to insert it into the expression, or touch and hold it to copy it.', '結果をタップで式に挿入、長押しでコピーできます。') }),
+        el('div', { class: 'empty-try', text: tr('t.tap-an-example-to-try-it.fb6471', 'Tap an example to try it', '例をタップして試す') }), chips,
+        tapButton({ class: 'btn ex-more', text: tr('t.examples-and-tips.8ac652', 'Examples and tips', '使い方と例を見る') }, () => openExamples()),
+        // ((1.22.0, 1) the natural display is on for a new user: where to turn it off, one tap to its row in Settings)
+        S.natural ? el('div', { class: 'empty-nat' }, tapButton({ class: 'linkish', text: tr('t.to-type-on-one-line-settings.4f7e8e', 'To type on one line: Settings › Input › Natural display', '1 行で入れたいときは：設定 › 操作 › 自然表示') }, () => openSettingAt('natural'))) : null));
+      histEl.scrollTop = 0; // read from the top (results are followed at the bottom)
+      histPinned = false;
+      markHistScrolled();
+      return;
+    }
+    // lines pinned with a star (1.12.0): at the top, in the order they were calculated
+    const pinned = history.filter((h) => h && h.star);
+    if (pinned.length) {
+      const sec = el('div', { class: 'h-pinned', role: 'group', 'aria-label': tr('t.pinned.f93121', 'Pinned', '固定') }, el('div', { class: 'h-pin-t', text: tr('t.pinned.9bd1be', '★ Pinned', '★ 固定') }));
+      for (const h of pinned) sec.append(historyItem(h));
+      histEl.append(sec);
+    }
+    const first = Math.max(0, history.length - HIST_CHUNK);
+    const frag = document.createDocumentFragment();
+    for (let i = first; i < history.length; i++) if (!history[i].star) frag.append(historyItem(history[i]));
+    histEl.append(frag);
+    if (newsCard) histEl.append(newsCard);
+    refreshSteps(); // (1.15.0: the next steps under the newest answer)
+    fitMatrices(histEl);
+    if (scroll) { histEl.scrollTop = histEl.scrollHeight; histPinned = true; }
+    olderLeft = first;
+    if (olderLeft) drawOlderLater(olderJob);
+    markHistScrolled();
+  }
+  function drawOlderLater(job) {
+    if (window.requestIdleCallback) window.requestIdleCallback(() => drawOlder(job), { timeout: 400 });
+    else setTimeout(() => drawOlder(job), 30);
+  }
+  function drawOlder(job) {
+    if (job !== olderJob || olderLeft <= 0) return;
+    const to = Math.min(olderLeft, history.length), from = Math.max(0, to - HIST_CHUNK);
+    const items = [];
+    for (let i = from; i < to; i++) if (!history[i].star) items.push(historyItem(history[i]));
+    const fromBottom = histEl.scrollHeight - histEl.scrollTop;
+    const firstItem = histEl.querySelector(':scope > .h-item');
+    for (const it of items) histEl.insertBefore(it, firstItem); // (below the pinned lines)
+    for (const it of items) fitMatrices(it);
+    histEl.scrollTop = histEl.scrollHeight - fromBottom; // the lines on the screen stay where they were
+    olderLeft = from;
+    if (olderLeft) drawOlderLater(job);
+    if (histFiltered()) filterHistory();
+  }
+  // all lines drawn now (to search them)
+  function drawAllOlder() { while (olderLeft > 0) drawOlder(olderJob); }
+  // (1.15.0) the expression of a line of the history written as above the input field: × for *, √ for sqrt, π for pi,
+  // and a simple power raised (x^2 → x², 10^-3 → 10⁻³); what is in quotes stays. Only the display: touching the line
+  // puts back the expression as typed
+  function prettyExpr(s) {
+    if (!s || s.length > 2000) return s;
+    return s.split(/("[^"]*"|'[^']*')/).map((part, i) => (i % 2 ? part : part
+      .replace(/\*\*/g, '^')
+      .replace(/ *\* */g, ' × ')
+      .replace(/(^|[^\p{L}\p{N}_])sqrt\(/gu, '$1√(')
+      .replace(/(^|[^\p{L}\p{N}_])cbrt\(/gu, '$1∛(')
+      .replace(/(^|[^\p{L}\p{N}_])pi(?![\p{L}\p{N}_])/gu, '$1π')
+      // ((1.18.0) 4^2) also: a ")" that closes an outer group is not taken as part of the power)
+      .replace(/\^(?:\(([−-]?)(\d{1,4})\)|([−-]?)(\d{1,4}))(?![\d.,(])/g, (m, s1, d1, s2, d2) => supText(d1 !== undefined ? s1 + d1 : s2 + d2))
+    )).join('');
+  }
+  // one line of the history: the expression, the result and its warnings
+  function historyItem(h) {
+    const res = el('div', { class: 'h-res' });
+    // ((2.0.0, the review of 12-06) a line kept by a tool of IT: its mark, what was put in and the answer, as text; a tap opens the tool)
+    if (h.tool) {
+      res.append(el('span', { class: 'h-tool-ans', text: h.result }));
+      // (the small picture: a Venn diagram, the rows of a truth table; drawn by the tools of IT once they are read)
+      if (h.mini) { const ph = el('span', { class: 'h-mini' }); res.append(ph); loadIT().then((IT) => { const e = IT.mini(h.mini, itApi()); if (e) ph.append(e); }).catch(() => { }); }
+    }
+    else showResult(res, displayResult(h));
+    // ((1.16.2, R3) the expression with the groups of digits of the answers, 17,400,353,377,512 / 3: only as shown)
+    const item = el('div', { class: 'h-item' + (h.tool ? ' h-tool' : '') + (h.star ? ' starred' : '') + (histEdit && histEdit.h === h ? ' editing' : '') }, el('div', { class: 'h-expr' }, h.tool ? el('span', { class: 'wr' }, el('span', { class: 'h-tool-ico', text: h.icon || '◆' }), el('span', { text: ' ' + clip(h.tin || '', 300) })) : el('span', { class: 'wr', text: groupText(prettyExpr(toDisplay(h.expr)), true) })), res);
+    item._h = h;
+    if (kept && kept.h === h) { item.hidden = true; item.classList.add('h-kept'); } // ((1.17.1) in the field for now)
+    if (h.fs && h.fs !== 1) item.style.setProperty('--lfs', String(h.fs)); // (1.16.2, Z4: the size of this line)
+    placeNumbers(); // (1.16.2, R4)
+    if (histEdit && histEdit.h === h) queueLive(); // (1.16.2, E)
+    // (1.16.0, feature/hist-excel) its number, and a line it refers to (#12) that is no longer in the history
+    if (!h.n) numberLines();
+    // (1.16.0, feature/hist-ux, U1) the number is a button: a tap puts "#12" into the expression, as pointing at a cell in a
+    // spreadsheet (a tap on the answer puts its value); touching and holding it opens the menu of the line as elsewhere
+    // ((2.2.0, ChatGPT's 2nd review, QRF-70) a line without a number: "#?", not a button that puts "#undefined" in
+    item.append(el('button', { class: 'h-no', type: 'button', ...(h.n ? {} : { disabled: true }), text: '#' + (h.n || '?'), 'aria-label': trf('t.put-it-into-the-expression.78ff73', '#{0}: put it into the expression (this line by its number)', '#{0}：式に入れる（番号でこの行を使う）', h.n || '?') }));
+    const gone = lineRefs(h.expr).filter((n) => n === '?' || !history.some((x) => x && x.n === n));
+    // ((fix/hist-table-220, HT-4) and ans (ans2 …) of a line no longer in the history (deleted, cleared or past 300 lines), as #12 of one: the
+    // answer is the one from before (until then nothing was said, and working it out again said "#5: that line is no longer in the history")
+    if (!gone.length && Array.isArray(h.ansAt)) {
+      for (const m of referenceText(h.expr).matchAll(/(^|[^\p{L}\p{N}_])ans([1-5]?)(?![\p{L}\p{N}_])/gu)) {
+        const no = h.ansAt[(m[2] ? +m[2] : 1) - 1]; // num-ok: index (ans2 … ans5)
+        if (no !== undefined && no !== null && !(no > 0 && history.some((x) => x && x.n === no))) { gone.push(no > 0 ? no : '?'); break; }
+      }
+    }
+    if (gone.length) item.append(el('div', { class: 'h-msg warning h-gone', text: trf('t.is-no-longer-in-the-history.f7943d', '#{0} is no longer in the history: this answer is the one from before', '#{0} の行は消されました（この答えは消える前の値です）', gone[0]) }));
+    if (tapMarks.length) paintTapMark(item);
+    if (histFlash.size && histFlash.get(h) > clock.now()) item.classList.add('h-flash');
+    if (h.note) item.insertBefore(el('div', { class: 'h-note', text: h.note }), item.firstChild);
+    for (const m of h.msgs || []) item.append(isMisplaced(m) ? el('div', { class: 'h-msg warning h-ignored', role: 'note', text: '⚠ ' + ignoredNote([m], h.ign) }) : el('div', { class: 'h-msg ' + m.type, text: localMessage(m.text) }));
+    if (h.cas && h.cas.by === 'giac') item.append(el('div', { class: 'h-msg h-cas', text: tr('t.calculated-with-giac.cf468f', 'Calculated with Giac', 'Giac で計算') })); // ((2.1.0, feature/cas-giac, D-021)
+    if (h.expr && !h.tool && / in /.test(h.expr)) { const inch = inchNote(h.expr); if (inch) item.append(el('div', { class: 'h-msg note' }, inch)); }
+    // ⋯ opens the same menu as touching and holding the line (1.12.0: nothing only by a long touch);
+    // the dots are drawn by style.css, so that the text of the line stays the expression and the result
+    item.append(el('button', { class: 'h-more', type: 'button', 'aria-label': tr('t.menu-of-this-result.3fd714', 'Menu of this result', 'この結果のメニュー') }));
+    // ((1.16.3, W2, the owner's choice of 11-25 06:02) ⤢ "View whole" in the left column, only where there is room for it (a
+    // line high enough) or where something goes past the edge (math, a matrix): placeNumbers shows it; a short line keeps
+    // its height, and "View whole" in its ⋯ as before)
+    item.append(el('button', { class: 'h-wv', type: 'button', text: '⤢', tabindex: '-1', 'aria-label': trf('t.view-whole.dd7512', '#{0}: view whole', '#{0}：全体を見る', h.n) }));
+    // (1.16.0, feature/hist-excel: while choosing lines, touching and holding one chooses all the lines from the one chosen
+    // last to it, as a range of cells)
+    bindLongPress(item, () => { if (!histSel) historyMenu(h); else selectRange(item); }, (target) => {
+      if (histSel) { toggleSelected(item); return; }
+      if (target.closest('.h-more')) { historyMenu(h); return; }
+      if (target.closest('.h-wv')) { openWhole(h); return; } // (1.16.3, W2)
+      if (target.closest('.h-no')) { if (h.tool) { openToolLine(h); return; } insertResult(h, true); focusExpr(); return; } // (U1)
+      if (h.tool) { openToolLine(h); return; } // ((2.0.0) the tool, with what was put in)
+      // ((1.16.2, E2) a tap on the line being edited, beside its box: the caret into the box)
+      if (target.closest('.h-live')) { const c = histEdit && histEdit.cell; if (c) { try { c.focus({ preventScroll: true }); } catch (e) { c.focus(); } } return; }
+      if (target.closest('.h-expr')) startHistEdit(h); // (1.15.0: the line edited in place)
+      else insertResult(h);
+      focusExpr();
+    });
+    return item;
+  }
+  // A very long result (thousands of digits) scrolls inside a box at most 70 % as high as the
+  // history, so that the history can still be scrolled past it (.h-res in style.css).
+  function fitResultBox() {
+    const hh = histEl.clientHeight;
+    if (!(hh > 0)) return;
+    const v = Math.max(96, Math.round(hh * 0.7)) + 'px';
+    if (document.documentElement.style.getPropertyValue('--res-max') === v) return;
+    // ((1.16.5) while older lines are read, the line in the middle of the history stays where it is when the boxes of long
+    // answers follow the history's height (the result under the field, the phone's keyboard): the browser does not keep it, a
+    // change of max-height stops its scroll anchoring, and the lines moved by 9 px for each long answer above. At the end of
+    // the history, keepHistEnd keeps the end; a line kept in sight (histReveal) is kept by its own run)
+    let keep = null;
+    if (!histPinned && !(histReveal && performance.now() < histReveal.until)) {
+      const top = histEl.getBoundingClientRect().top, mid = top + histEl.clientHeight / 2;
+      const it = Array.from(histEl.querySelectorAll(':scope > .h-item')).find((x) => x.getBoundingClientRect().bottom > mid);
+      if (it) keep = [it, it.getBoundingClientRect().top - top];
+    }
+    document.documentElement.style.setProperty('--res-max', v);
+    if (keep && keep[0].isConnected) {
+      const d = keep[0].getBoundingClientRect().top - histEl.getBoundingClientRect().top - keep[1];
+      if (Math.abs(d) >= 1) histEl.scrollTop += d;
+    }
+  }
+  if (window.ResizeObserver) new ResizeObserver(fitResultBox).observe(histEl);
+  else window.addEventListener('resize', fitResultBox);
+  fitResultBox();
+  // A matrix that is wider than the place it is shown in gets smaller characters (down to 60 %);
+  // if it is still too wide it can be moved sideways.
+  function fitMatrices(root) {
+    const inHist = root === histEl || !!(root.closest && root.closest('#history'));
+    if (inHist) oneLinesOff(root); // ((1.17.1, C①) measured in two rows first)
+    fitLines(root); // (1.15.0: and the lines of the results)
+    for (const g of root.querySelectorAll('.mx')) {
+      g.style.fontSize = '';
+      let scale = 1;
+      for (let i = 0; i < 4 && scale > 0.6 && g.clientWidth > 0 && g.scrollWidth > g.clientWidth + 1; i++) {
+        scale = Math.max(0.6, scale * g.clientWidth / g.scrollWidth - 0.01);
+        g.style.fontSize = (0.84 * scale).toFixed(3) + 'em'; // 0.84em is the size in style.css
+      }
+    }
+    if (inHist) oneLines(root);
+    fadesIn(root); // (1.16.2, S2, S3)
+    if (inHist) placeNumbers(); // ((1.16.3, W2) ⤢ where something goes past the edge)
+  }
+  // ((1.17.1, the owner's request of 11-29 16:03 (C①)) a short line of the history in one row: "#12  12 × 7 = 84", when its expression
+  // and its answer fit in one row at the size of now (nothing made smaller for it). Two rows as before for a line that does not
+  // fit, a matrix or math notation, the exact and the approximate answers, a note, a message, the line being edited (and the line
+  // kept in the field, until it is drawn). Taps, touching and holding, the number, the menu, a star, searching and choosing lines
+  // are those of the line as before (style.css: the expression takes the room left of the answer)
+  const oneItems = (root) => (root.classList && root.classList.contains('h-item') ? [root] : Array.from(root.querySelectorAll('.h-item')));
+  function oneLinesOff(root) { for (const it of oneItems(root)) if (it.classList.contains('h-one')) it.classList.remove('h-one'); }
+  function oneLineMay(it) {
+    const h = it._h;
+    if (!h || h.note || it.hidden || it.classList.contains('editing') || it.classList.contains('live') || !it.offsetParent) return false;
+    if (it.querySelector(':scope > .h-msg, :scope > .h-note, :scope > .h-live, .mx, .math, .katex')) return false;
+    const res = it.querySelector(':scope > .h-res');
+    if (!res || res.classList.contains('two') || res.classList.contains('brk')) return false;
+    const lines = res.querySelectorAll(':scope > .r-line');
+    if (lines.length !== 1 || lines[0].textContent.length > 60) return false;
+    const base = lines[0].classList.contains('r-ap') ? 0.86 : 1, f = lines[0].style.fontSize ? parseFloat(lines[0].style.fontSize) : 1;
+    return f >= base - 0.001; // (an answer made smaller to fit the width is a long one)
+  }
+  function oneLines(root) {
+    const cand = oneItems(root).filter(oneLineMay);
+    if (!cand.length) return;
+    for (const it of cand) it.classList.add('h-one');
+    // (the expression gives way to the answer: an answer too wide leaves it cut)
+    // (measured by the width of its text: what goes past the left edge of a box aligned right is not in its scrollWidth)
+    const no = cand.filter((it) => {
+      const ex = it.querySelector(':scope > .h-expr'), wr = ex && ex.querySelector(':scope > .wr');
+      if (!ex || !wr || ex.clientWidth < 8) return true;
+      const star = it.classList.contains('starred') ? parseFloat(getComputedStyle(ex).fontSize) * 1.3 : 0;
+      return wr.getBoundingClientRect().width + star > ex.clientWidth + 0.5;
+    });
+    for (const it of no) it.classList.remove('h-one');
+  }
+  // (1.16.2, S2 and S3, the review of 11-24 22:22) what is wider than the screen (a matrix, an answer or an expression in math
+  // notation) scrolls sideways with a finger, and a soft edge shows on the side where more is hidden (cut-l, cut-r)
+  function edgeFade(b) {
+    if (!b || !b.isConnected) return;
+    const more = b.scrollWidth - b.clientWidth > 2;
+    b.classList.toggle('cut-l', more && b.scrollLeft > 2);
+    b.classList.toggle('cut-r', more && b.scrollLeft < b.scrollWidth - b.clientWidth - 2);
+  }
+  const FADE_SEL0 = '#mathview, .mx, .h-res.math, .preview.math, .wv-box, .entry.kept #expr';
+  // ((1.16.3, F1) with "after N characters" and "never": also the expressions, the answers, the result under the field and the
+  // boxes to type in)
+  const FADE_SEL1 = FADE_SEL0 + ', .h-expr, .h-res, .preview, .r-line.math, .wscroll, #expr, .h-cell';
+  const fadeSel = () => (wrapMode() === 'edge' ? FADE_SEL0 : FADE_SEL1);
+  function fadesIn(root) {
+    if (!root) return;
+    const sel = fadeSel();
+    if (root.matches && root.matches(sel)) edgeFade(root);
+    for (const b of root.querySelectorAll(sel)) edgeFade(b);
+  }
+  document.addEventListener('scroll', (e) => { const b = e.target; if (b && b.matches && b.matches(fadeSel())) edgeFade(b); }, true);
+  window.addEventListener('resize', () => { fadesIn(histEl); fadesIn($('.entry')); });
+  // ((1.18.0, found by the independent test of 11-30) a tap handled on pointerup that opens something (the menu of ⋯, a view): the
+  // click the browser sends after a finger's tap goes to what is under the finger then, the dimmed background of the menu, which
+  // closed the menu at once (a mouse's click goes to what was pressed). The first click within 0.7 s, when it lands on the dimmed
+  // background, is dropped; any other click goes on as before (found by the full suite f118c: a click on the menu soon after a tap
+  // with no click of its own, as some tests send, was dropped too)
+  function dropStrayClick(node) {
+    const t0 = performance.now();
+    const once = (ev) => {
+      window.removeEventListener('click', once, true);
+      if (performance.now() - t0 < 700 && ev.target && ev.target.id === 'scrim' && !node.contains(ev.target)) { ev.stopPropagation(); ev.preventDefault(); }
+    };
+    window.addEventListener('click', once, true);
+    setTimeout(() => window.removeEventListener('click', once, true), 700);
+  }
+  function bindLongPress(node, onLong, onTap) {
+    let timer = null, sx = 0, sy = 0, long = false;
+    node.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); // keep the focus (and the caret) in the expression field
+      sx = e.clientX; sy = e.clientY; long = false;
+      timer = setTimeout(() => { timer = null; if (pinchBusy()) return; long = true; vibrate(); onLong(); }, 480); // (1.16.2, Z: not in a pinch)
+    });
+    node.addEventListener('pointermove', (e) => {
+      if (timer && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) { clearTimeout(timer); timer = null; }
+    });
+    node.addEventListener('pointerup', (e) => {
+      if (timer) { clearTimeout(timer); timer = null; if (!long && !pinchBusy()) { onTap(e.target); dropStrayClick(node); } }
+      if (long) {
+        // the browser may still send a click, which would land on the menu's dimmed background
+        const kill = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+        window.addEventListener('click', kill, true);
+        setTimeout(() => window.removeEventListener('click', kill, true), 500);
+      }
+    });
+    node.addEventListener('pointercancel', () => { clearTimeout(timer); timer = null; });
+    node.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  // (1.16.2, R4, the review of 11-24 21:43) The number of a line beside the first line of its answer, as the numbers of the
+  // rows of a spreadsheet (it was 42 px from the top, beside the expression when that took two lines or the text was larger):
+  // all read first, then all set, once a frame
+  let numQ = false;
+  function placeNumbers() {
+    if (numQ) return;
+    numQ = true;
+    requestAnimationFrame(() => {
+      numQ = false;
+      const spots = [], over = wrapMode() === 'edge' ? '.mx, .r-line.math' : '.mx, .r-line.math, .h-expr, .h-res';
+      for (const it of histEl.querySelectorAll('.h-item')) {
+        const no = it.querySelector(':scope > .h-no'), res = it.querySelector(':scope > .h-res');
+        if (!no || !res || !res.offsetParent) continue;
+        // ((1.17.1, C①) a line in one row: its number in the row, nothing to place)
+        if (it.classList.contains('h-one') && !it.classList.contains('editing') && !it.classList.contains('live')) { if (no.style.top) no.style.top = ''; it.classList.remove('wv-on'); if (it.style.minHeight) it.style.minHeight = ''; continue; }
+        const line1 = res.querySelector('.r-line') || res;
+        let first = line1.getClientRects()[0];
+        if (!first) continue;
+        // ((1.16.4) a line of an answer higher than its box, which scrolls (thousands of digits that wrap): beside its first line,
+        // from its first character. The middle of the whole line went 10,000 px down for 30,000 digits, and the line of the history
+        // grew as high, empty, its answer out of sight. A line that fits its box (a matrix too) is placed as before)
+        if (line1 !== res && first.height > res.clientHeight + 1) {
+          const tw = document.createTreeWalker(line1, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeValue.trim() && !n.parentNode.closest('.katex-mathml, .sr-only') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) });
+          const tn = tw.nextNode();
+          if (tn) { const rg = document.createRange(); rg.setStart(tn, 0); rg.setEnd(tn, 1); const c = rg.getClientRects()[0]; if (c && c.height) first = c; }
+        }
+        const q = it.getBoundingClientRect(), top = q.top, more = it.querySelector(':scope > .h-more'), wv = it.querySelector(':scope > .h-wv');
+        // (under the ⋯, so that a tap on the number is the number's)
+        const y = Math.max(first.top - top + (first.height - no.offsetHeight) / 2, more ? more.getBoundingClientRect().bottom - top + 1 : 0);
+        // ((1.16.3, W2, the owner's choice of 11-25 06:02 and wish of 06:04) ⤢ under the number in every line that is more than
+        // the shortest: its expression or its answer on two lines or more (wrapped, or two answers), or something going past the
+        // edge (math, a matrix). Where the left column has no room for it, that line only gets a little higher (min-height);
+        // the shortest lines (one line of expression, one of answer) have none and keep their height)
+        const nh = no.offsetHeight, ex = it.querySelector(':scope > .h-expr');
+        const tall = (b) => { const r = b && b.getBoundingClientRect(); return !!r && r.height > parseFloat(getComputedStyle(b).fontSize) * 1.75; };
+        const want = !!wv && (tall(ex) || tall(res) || Array.from(it.querySelectorAll(over)).some((b) => b.scrollWidth > b.clientWidth + 2));
+        spots.push([no, y, wv, want, nh]);
+      }
+      for (const [no, y, wv, want, nh] of spots) {
+        const it = no.parentNode;
+        it.classList.toggle('wv-on', want);
+        no.style.top = Math.max(0, Math.round(y)) + 'px';
+        if (!want) { if (it.style.minHeight) it.style.minHeight = ''; continue; }
+        const t = Math.round(y + nh + 4), hgt = 36;
+        wv.style.top = t + 'px'; wv.style.height = hgt + 'px';
+        it.style.minHeight = (t + hgt + 2) + 'px'; // (no effect on a line that is already as high)
+      }
+    });
+  }
+  window.addEventListener('resize', () => placeNumbers());
+  // (1.16.2, Z4, the owner's wish of 11-24 21:38) The text of one line, or of the lines selected, larger or smaller: a factor
+  // on the size of the history, kept with the line (h.fs: when the app is opened again and after Delete → Undo; copying, the
+  // table and the CSV file do not have it), shown at once as the slider moves, with "Back (the size of the history)". The
+  // box of the line when it is edited has its size too. 0.6 to 2 times, and not over 2.5 times the normal size with the size
+  // of the history (nothing wider than the screen: the lines wrap).
+  const LINE_FS_MIN = 0.6, lineFsMax = () => Math.max(1, Math.min(2, 2.5 / histScale()));
+  function lineFsApply(h) {
+    for (const it of histEl.querySelectorAll('.h-item')) {
+      if (it._h !== h) continue;
+      if (h.fs && h.fs !== 1) it.style.setProperty('--lfs', String(h.fs)); else it.style.removeProperty('--lfs');
+      fitLines(it); // ((1.17.0) its answer made to fit its new size)
+    }
+    placeNumbers();
+  }
+  function lineSizeSheet(list) {
+    list = list.filter((h) => history.indexOf(h) >= 0);
+    if (!list.length) return;
+    if (sheetResolve) closeSheet(null);
+    const sh = $('#sheet'), max = lineFsMax(), lo = Math.round(LINE_FS_MIN * 100), hi = Math.floor(max * 100);
+    sh.textContent = '';
+    const title = list.length === 1 ? trf('t.text-size-of.832be8', 'Text size of #{0}', '#{0} の文字の大きさ', list[0].n) : trf('t.text-size-of-lines.da93bb', 'Text size of {0} lines', '{0} 行の文字の大きさ', list.length);
+    const val = el('span', { class: 'ts-val', 'aria-hidden': 'true' });
+    const range = el('input', { type: 'range', class: 'ts-range', min: String(lo), max: String(hi), step: '1', 'aria-label': title });
+    const back = el('button', { class: 'btn ts-reset', type: 'button', text: tr('t.back-the-size-of-the-history.4225d0', 'Back (the size of the history)', '元に戻す（履歴の大きさに合わせる）') });
+    // ((2.2.0, QRF-77) show: only the controls (the sheet opened); the lines change when the slider is moved or Back is tapped. Until then
+    // opening and closing the sheet gave every line chosen the size of the first)
+    const set = (n, show) => {
+      const f = Math.max(lo, Math.min(hi, n)) / 100;
+      if (!show) for (const h of list) { if (Math.abs(f - 1) < 0.005) delete h.fs; else h.fs = f; lineFsApply(h); }
+      range.value = String(Math.round(f * 100)); val.textContent = Math.round(f * 100) + '%'; range.setAttribute('aria-valuetext', Math.round(f * 100) + '%');
+      back.hidden = list.every((h) => !h.fs || Math.abs(h.fs - 1) < 0.005);
+      if (histEdit && list.indexOf(histEdit.h) >= 0) syncLiveRow();
+    };
+    range.addEventListener('input', () => set(Number(range.value)));
+    range.addEventListener('change', () => saveHistory());
+    back.addEventListener('click', () => { set(100); saveHistory(); });
+    sh.append(el('div', { class: 'stitle', text: title }), el('div', { class: 'ts-box line-ts' }, el('div', { class: 'ts-row' }, range, val), back),
+      el('button', { text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
+    set(Math.round((list[0].fs || 1) * 100), true);
+    // (the first line in sight above the sheet)
+    const it = Array.from(histEl.querySelectorAll('.h-item')).find((x) => x._h === list[0]);
+    if (it) { it.scrollIntoView({ block: 'start' }); pinHistHere(); } // ((1.16.5) the app's own scroll: the end no longer followed if it left it)
+    sheetResolve = () => { saveHistory(); };
+    $('#scrim').classList.add('show', 'over-panels');
+    sh.classList.add('open');
+    sh.inert = false;
+    range.focus({ preventScroll: true });
+  }
+  async function historyMenu(h) {
+    if (history.indexOf(h) < 0) return;
+    // when it was calculated, the expression and the result (the time first: the title shows 4 lines at most)
+    // a result with x (a function of x): differentiate, integrate, draw it or put in a value for x
+    const fx = functionOfX(h);
+    // the graph that fits the result, or else the expression (1.8.4: also in x and y, equations, functions)
+    const gsrc = [insertText(h), h.expr].find((s) => s && graphRoute(s)) || null, groute = gsrc ? graphRoute(gsrc) : null;
+    const gItem = groute ? ['g-plot', graphLabel(groute)] : null;
+    const more = fx ? [['f-diff', tr('t.differentiate.b1ed3c', 'Differentiate', '微分する')], ['f-int', tr('t.integrate.23d639', 'Integrate', '積分する')],
+      gItem || ['f-plot', tr('t.draw-a-graph.aa4cd0', 'Draw a graph', 'グラフにする')], ['f-table', tr('t.table-of-values.1ce7f3', 'Table of values', '値の表')], ['f-subst', tr('t.substitute-a-value-for-x.8c3afc', 'Substitute a value for x', 'x に値を代入する')],
+      ['f-solve', tr('t.solve-0-for-x.c633c0', 'Solve = 0 for x', '= 0 として x を求める')]] : [];
+    if (!fx && gItem && !(groute.kind === 'points' && !h.cut && insertText(h) && parseMatrix(insertText(h)))) more.push(gItem);
+    // a matrix result: edit it and calculate with it in the matrix form
+    const mx = !h.cut && insertText(h);
+    const mat = mx && parseMatrix(mx) ? mx : null;
+    if (mat) more.push(['m-edit', tr('t.matrix-edit-and-calculate.0b8269', 'Matrix: edit and calculate', '行列を編集・計算する')]);
+    const mcols = mat ? parseMatrix(mat).rows[0].length : 0;
+    if (stepJob(h)) more.unshift(['steps', tr('t.steps-of-the-working.bc80d1', 'Steps of the working', '途中式を見る')]); // (1.18 ①)
+    // ((1.18.0, 11-30 06:43) the card of the math of the line)
+    const lcard = cardForLine(h), lco = lcard && cardOf(lcard);
+    if (lco) more.splice(stepJob(h) ? 1 : 0, 0, ['card', '📖 ' + trf('t.the-math-of-this.94e06d', 'The math of this: {0}', 'この計算の数学：{0}', lco.t)]);
+    if (mcols === 2) more.push(['m-plot', tr('t.draw-the-rows-as-points-2d.161b74', 'Draw the rows as points (2D graph)', '各行を点としてグラフに描く（2D）')]);
+    else if (mcols === 3) more.push(['m-plot', tr('t.draw-the-rows-as-points-3d.339072', 'Draw the rows as points (3D graph)', '各行を点としてグラフに描く（3D）')]);
+    const a = h.tool ? await sheet((h.t ? fmtTime(h.t / 1000) + '\n' : '') + (h.icon || '') + ' ' + clip(h.tin || '', 300) + '\n' + clip(h.result || '', 300), [
+      ['open', tr('t.open-in-the-tool.713f5e', 'Open in the tool', '道具で開く'), 'accent'], ['copy-res', tr('t.copy-the-answer.346e2c', 'Copy the answer', '答えをコピー')], ['copy-expr', tr('t.copy-what-was-put-in.b4a757', 'Copy what was put in', '入力をコピー')],
+      ['star', h.star ? tr('t.unpin.37752a', '★ Unpin', '★ 固定を外す') : tr('t.pin-at-the-top.737de8', '☆ Pin at the top', '☆ 上に固定')], ['note', h.note ? tr('t.change-the-note.1b2f12', 'Change the note', 'メモを変える') : tr('t.add-a-short-note.9cd96b', 'Add a short note', 'ひとことメモ')],
+      ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']]) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf('t.edited.809283', ' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result), 300) + shownRoundNote(h), more.concat([
+      ['details', tr('t.details.dc3dec', 'Details', '詳しく見る')],
+      ['whole', tr('t.view-whole.2005f8', 'View whole', '全体を見る')],
+      ['copy-res', tr('t.copy-result.23400c', 'Copy result', '結果をコピー')], ['copy-expr', tr('t.copy-expression.e3f322', 'Copy expression', '式をコピー')],
+      ['copy-tex', tr('t.copy-as-latex.d637cb', 'Copy as LaTeX', 'LaTeX でコピー')], // ((1.22.0, 2) the expression and its answer, from the TeX of the math notation)
+      ['share-img', tr('t.share-as-a-picture.80f67a', 'Share as a picture', '画像で共有')], // ((1.22.0, 4) with the small "QCalc" in the corner (setting))
+      ['edit', tr('t.edit-expression.5094b4', 'Edit expression', '式を編集')],
+      ['digits', tr('t.work-it-out-with-other.1a4960', 'Work it out with other digits', '桁数を変えて計算し直す')],
+      ['ins-ans', tr('t.insert-result.1f7337', 'Insert result', '結果を式に挿入')],
+      ['ins-ref', trf('t.insert-this-line-by-its.67b5f2', 'Insert #{0} (this line by its number)', '#{0} を式に入れる（番号でこの行を使う）', h.n)],
+      ['select', tr('t.select-sum-and-average.3e76b5', 'Select: sum and average', '選ぶ（合計・平均）')],
+      ['star', h.star ? tr('t.unpin.37752a', '★ Unpin', '★ 固定を外す') : tr('t.pin-at-the-top.737de8', '☆ Pin at the top', '☆ 上に固定')],
+      ['note', h.note ? tr('t.change-the-note.1b2f12', 'Change the note', 'メモを変える') : tr('t.add-a-short-note.9cd96b', 'Add a short note', 'ひとことメモ')],
+      ['l-size', tr('t.text-size-of-this-line.4c8f38', 'Text size of this line', 'この行の文字の大きさ')],
+      ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']
+    ]), !!shownRoundNote(h)); // ((B-10 R6-06, J6-02) with what the next calculations use: read whole, not cut after 4 lines
+    if (a === 'open') openToolLine(h);
+    else if (a === 'steps') openSteps(h);
+    else if (a === 'card') openCard(lcard);
+    else if (a === 'm-edit') openForm('mat', { matrix: mat });
+    else if (a === 'm-plot') plotMatrixRows(parseMatrix(mat).rows);
+    else if (a === 'f-diff') openForm('diff', { f: fx });
+    else if (a === 'f-int') openForm('int', { f: fx });
+    else if (a === 'f-plot') { if (!(await graphOf(fx))) openPlotWith(fx); }
+    else if (a === 'g-plot') graphOf(gsrc);
+    else if (a === 'f-solve') openForm('solve', { eqs: [fx + ' = 0'] });
+    else if (a === 'f-subst') openForm('subst', { f: fx, focus: 'a' });
+    else if (a === 'f-table') openValueTable(fx);
+    else if (a === 'details') openDetails(h);
+    else if (a === 'whole') openWhole(h);
+    else if (a === 'copy-res') { copyText(h.tool ? h.result : copyResultText(h)); reviewMoment('copy'); } // ((1.17.0, item 2) a moment that worked: the review)
+    else if (a === 'copy-expr') copyText(h.tool ? h.tin || '' : h.expr);
+    else if (a === 'share-img') shareData(answerPng(h), 'image/png', 'QCalc', 'QCalc-answer');
+    else if (a === 'copy-tex') { const t = latexOf(h); if (t) { copyText(t); toast(tr('t.copied-as-latex.5e3ebf', 'Copied as LaTeX', 'LaTeX でコピーしました'), 1600); } }
+    else if (a === 'edit') startHistEdit(h);
+    else if (a === 'digits') recalcWithDigits(h);
+    else if (a === 'ins-ans') insertResult(h);
+    else if (a === 'ins-ref') { insertResult(h, true); focusExpr(); }
+    else if (a === 'select') openHistSelect(h);
+    else if (a === 'l-size') lineSizeSheet([h]);
+    else if (a === 'del') {
+      const i = history.indexOf(h);
+      if (i < 0) return; // the history changed while the menu was open
+      // (1.16.0, the review of 11-24, R7: the line being edited is deleted: the editing ends, its expression stays in the field
+      // as a new line; Undo brings the line back, not the editing)
+      if (histEdit && histEdit.h === h) endHistEdit(true);
+      histStore.removeAt(i);
+      historyChanged();
+      toast(tr('t.line-deleted.78af59', 'Line deleted', '1 行を削除しました'), 5000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => {
+        histStore.insertAt(i, h);
+        histStore.keep(history);
+        historyChanged();
+      }]);
+    }
+    else if ((a === 'star' || a === 'note') && !proGate('history_tools')) return;
+    else if (a === 'star') { h.star = !h.star; if (!h.star) delete h.star; historyChanged(); if (h.star) toast(tr('t.pinned-at-the-top-of-the.84dbea', 'Pinned at the top of the history', '履歴のいちばん上に固定しました'), 1800); }
+    else if (a === 'note') {
+      const t = await promptSheet(tr('t.a-short-note-for-this-line.7abed2', 'A short note for this line', 'この行のひとことメモ'), h.note || '', tr('t.e-g-rent-of-march.3533ed', 'e.g. rent of March', '例：3 月の家賃'));
+      if (t === null) return;
+      if (t.trim()) h.note = t.trim().slice(0, 120); else delete h.note;
+      historyChanged();
+    }
+  }
+  // The result of a history line as an expression in x (x³ − 3x, 3x² + C), or null: not for numbers,
+  // equations, comparisons, matrices or results that cannot be inserted. "+ C" of an indefinite
+  // integral is left out.
+  function functionOfX(h) {
+    if (h.cmp || h.cut) return null;
+    let t = insertText(h);
+    if (t === null || t.length > 2000 || /[[\]=<>≤≥≠]/.test(t) || / (?:or|and) /.test(t)) return null;
+    if (outerParens(t)) t = t.slice(1, -1);
+    t = t.replace(/\s*\+\s*C$/, '');
+    return /(^|[^\p{L}_])x(?![\p{L}\p{Nd}_])/u.test(t) ? t : null; // 3x and x³ count, x2 is another name
+  }
+  // "(x + 1)" but not "(x + 1)(x − 1)": the first parenthesis is closed by the last character
+  function outerParens(t) {
+    if (t[0] !== '(' || t[t.length - 1] !== ')') return false;
+    let d = 0;
+    for (let i = 0; i < t.length; i++) {
+      if (t[i] === '(') d++;
+      else if (t[i] === ')' && --d === 0) return i === t.length - 1;
+    }
+    return false;
+  }

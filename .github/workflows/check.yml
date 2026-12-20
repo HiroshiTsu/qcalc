@@ -1,0 +1,140 @@
+# The quick checks of QCalc on every push (D-045, D-046; refactor/pilot-price-split, 12-15). Only the checks that take seconds: the type
+# check, the core built again by tsc and compared with the committed app/assets/qalc-core.js (and its syntax level), the unit tests of
+# the core (with the property tests of 1 to 200,000 digits, R1), the net of the price and split tools, the same tools with numbers of 17 to 200,000 digits, the guard of the core build,
+# and check6-strict. The mutation test of the core is the job "mutate", in parallel (D-061 ③, the owner 12-20 05:3x: the quick checks
+# kept quick). The full test, the engine, the 200,000 digits and the 800 problems stay with the development chat.
+# Safety (design-review-4 #9): read-only permissions, every action pinned to the full commit SHA (the tag in the comment, checked
+# with git ls-remote on 12-15), no secrets and no signing keys, the credentials of the checkout not kept. Turning on Actions and the
+# setting that blocks actions not pinned by SHA is done with the owner.
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    # (2.2.0, D-054, 12-20: 10 → 15. The job took 5 min 42 s on c62a175c; the mutation test of symbols.ts (198 mutants) made it 7 min 51 s on
+    # the branch, and the same commit was cancelled at 10 min 14 s on integration/2.2.0 on a slower runner. 15 approved by the owner (D-061 ③),
+    # and the mutation test moved to the job "mutate" below, in parallel)
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+      - name: Install the development tools (package-lock.json, no install scripts)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Type check (strict, erasableSyntaxOnly)
+        run: npm run typecheck
+      - name: The committed qalc-core.js is what tsc gives from core/src (and an ES2020 script without ?. ?? #)
+        run: npm run check:core
+      - name: The committed app.js is the join of its parts in page/app (R4), each at most 1,500 lines, and a script
+        run: npm run check:app
+      - name: The build of app.js refuses what it should and puts an older change of app.js back into the parts
+        run: node tests/refactor/build-app-guard.mjs .
+      - name: Unit tests of the core
+        run: npm test
+      - name: The net of the price and split tools (golden)
+        run: node tests/refactor/price-split.cjs .
+      - name: The price and split tools with numbers of 17 to 200,000 digits (expected values worked out apart)
+        run: node tests/refactor/price-split-sizes.cjs .
+      - name: The 13 other money tools and the statistics' readers against their golden net (FieldPolicy, 2.2.0)
+        run: node tests/refactor/money-tools.cjs .
+      - name: The CSV of the tables and the data file, and their forms (Codec, 2.2.0)
+        run: node tests/refactor/codec-tools.cjs .
+      - name: The tools' questions to the engine through the gate (EngineGate, 2.2.0)
+        run: node tests/refactor/engine-tools.cjs .
+      - name: engineForm with numbers of 200,000 digits (the same matches as before, in time)
+        run: node tests/refactor/engineform-long.cjs .
+      - name: A 200,000-digit answer used again with #n, saved, read and written as CSV, in time (every regular expression timed)
+        run: node tests/perf/long-answer.cjs .
+      - name: No regular expression of the page whose time grows with the square of a run of digits
+        run: node tests/perf/regex-scan.cjs .
+      - name: The patterns made linear give what the old ones gave (30,000 random texts each)
+        run: node tests/perf/regex-same.cjs .
+      - name: When QCalc asks Google Play for its review sheet (the rules of 2.1.2, exit code)
+        run: node tests/retention/review-rules.cjs .
+      - name: The history's CSV as a form of the core (R2) - files of 1.12.0 to 2.0.0 read back, 300 random lines written and read the same, a form that loses a line refused
+        run: node tests/refactor/history-csv.cjs .
+      - name: The changes of behaviour of R2 - the history file written only when it reads back the same, a sum of yen kept with every digit
+        run: node tests/refactor/r2-fixes.cjs .
+      - name: The answers kept with how they were rounded (QRF-30) - the history file reads the value back
+        run: node tests/refactor/result-fixes.cjs .
+      - name: The settings of the page of symbols in the data file (2.2.0) - written, read back, a wrong kind or length left out, cleared with the settings
+        run: node tests/refactor/backup-symbols.cjs .
+      - name: The money tools against ChatGPT's review of 2.2.0 (QRF-34, 35, 42, 43, 44, 45) and the values they keep in the history and its CSV file (QRF-33)
+        run: node tests/refactor/money-review220.cjs . && node tests/refactor/keep-exact.cjs .
+      - name: The line "Worked out in JavaScript" under "Before rounding" only for a value worked out with JavaScript's numbers, not for a decimal of a tool (2.2.0, the owner's decision of 12-20)
+        run: node tests/refactor/before-note.cjs .
+      - name: A broken storage or data file never stops the start, and the numbers of the lines stay unique (2.2.0, QRF-38, QRF-39)
+        run: node tests/refactor/startup-broken.cjs .
+      - name: What the keys of 2.1.1 typed is read the same (the reviewer's K-1, 2.2.0) - random expressions in the page of release/2.1.1 and in this one, a difference only where decided (ALLOWED)
+        run: |
+          git fetch --no-tags --depth=1 origin release/2.1.1
+          mkdir -p "$RUNNER_TEMP/prev211" && git archive FETCH_HEAD app/assets | tar -x -C "$RUNNER_TEMP/prev211"
+          node tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 200000 1 dot en
+          node tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 100000 2 comma de
+          node tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 50000 3 dot ja
+          node tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 100000 7 comma fr
+      - name: The names of the engine with a Greek letter (ε0, μ0, λC …, from the data of libqalculate in third_party) stay as typed (the reviewer's K-2, R-1, 2.2.0)
+        run: node tests/refactor/engine-names.cjs .
+      - name: Every name, reading and why of the ledger of symbols in the 10 languages (the reviewer's K-3, R-3, 2.2.0)
+        run: node tests/refactor/names-languages.cjs .
+      - name: Defining again after a time limit, a file not saved or a delete that failed is a failure (2.2.0, QRF-40)
+        run: node tests/refactor/redefine.cjs .
+      - name: ChatGPT's second review of 2.2.0, the items of QCalc実装 (paste, RPN, ⌫, Copy as a table, search, text size, readings) - each failed before its fix
+        run: node tests/refactor/input-review-220.cjs
+      - name: ChatGPT's review of 2.2.0, the items of QCalc実装2 (symbols, sets and logic) - each failed before its fix
+        run: node tests/refactor/qrf-symbols.cjs .
+      - name: ChatGPT's 2nd review of 2.2.0 (QRF-52–78), the history and its references (QCalc実装2's items) - each failed before its fix
+        run: node --test tests/refactor/history-review-220.cjs
+      - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
+        run: node core/tools/ratchet.mjs
+      - name: The TypeScript errors of app.js (checkJs) may not go up (2.2.0)
+        run: node core/tools/types.mjs
+      - name: The guard of the type check (a new error stops it)
+        run: node tests/refactor/types-guard.mjs .
+      - name: The map of the functions (handoff/refactor/function-map.md) is that of app.js
+        run: node core/tools/function-map.mjs --check
+      - name: The parts of app.js and the names they take from each other may not go up (2.2.0, parts.md)
+        run: node core/tools/parts.mjs --check
+      - name: The ratchet refuses what it should (a Number, ?. ?? #, a shared setting, a text not translated, each added once)
+        run: node tests/refactor/ratchet-guard.mjs .
+      - name: The texts are called and translated by the IDs of their sentences (2.2.0, D-060【１】) - no call or key without its ID, no ID with two English texts
+        run: node core/tools/i18n-ids.mjs --check
+      - name: The check of the IDs refuses what it should (a call and a key without their ID, one ID for two texts)
+        run: node tests/refactor/i18n-ids-guard.mjs .
+      - name: The manual reads the texts of the app in every language (its labels [[…]] through the IDs of the sentences, 2.2.0)
+        run: python3 -I manual/build.py --check
+      - name: The core build refuses every import and export it does not know
+        run: node tests/refactor/build-core-guard.mjs .
+      - name: check6-strict (ChatGPT's sixth review, exit code)
+        run: node tests/review6/check6-strict.cjs .
+
+  # (2.2.0, D-061 ③, the owner's decision of 12-20 05:3x) the mutation test of the core, a job of its own beside "check": the slowest step
+  # (symbols.ts: about 2 to 4 minutes) no longer holds up the quick checks. The same safety: pinned actions, read-only, no credentials kept.
+  mutate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+      - name: Install the development tools (package-lock.json, no install scripts)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: The mutation test of the core (every mutant caught or listed as the same behaviour with why)
+        run: node tests/refactor/mutate-core.mjs

@@ -69,6 +69,8 @@ static long now_ms() {
 static std::mutex out_mutex;
 static std::atomic<long> wd_deadline(0);
 static string wd_id = "null";
+// ((2.2.0, SAN-01, D-060) the error of the reply for a command that is not a calculation (empty: the reply of a calculation stopped)
+static string wd_error;
 // Replies go to a private copy of stdout; anything libqalculate prints by itself (it has a few
 // debug prints) goes to stderr instead, so that it can never mix with the replies (see main()).
 static FILE *proto = stdout;
@@ -100,11 +102,19 @@ static void watchdog() {
 		if(d <= 0 || now_ms() < d) continue;
 		std::lock_guard<std::mutex> lock(out_mutex);
 		if(wd_deadline.load() != d) continue;
-		string s = "{\"id\":" + wd_id + ",\"ok\":true,\"result\":\"\",\"parsed\":\"\",\"approx\":false,\"comparison\":false,\"timeout\":true,\"restart\":true,\"messages\":[]}\n";
+		string s = wd_error.empty()
+		           ? "{\"id\":" + wd_id + ",\"ok\":true,\"result\":\"\",\"parsed\":\"\",\"approx\":false,\"comparison\":false,\"timeout\":true,\"restart\":true,\"messages\":[]}\n"
+		           : "{\"id\":" + wd_id + ",\"ok\":false,\"error\":\"" + wd_error + "\",\"code\":\"timeout\",\"timeout\":true,\"restart\":true}\n";
 		fwrite(s.data(), 1, s.size(), proto);
 		fflush(proto);
 		_exit(3);
 	}
+}
+
+// The commands under the watchdog. ((2.2.0, SAN-01, D-060【２】) the definitions and the lists too: a long definition took minutes and
+// the engine answered nothing else meanwhile)
+static bool watched_command(const string &cmd) {
+	return cmd == "calc" || cmd == "plot" || cmd == "plot3d" || cmd == "set_ans" || cmd == "define_var" || cmd == "define_func" || cmd == "catalog" || cmd == "user_defs" || cmd == "delete_def";
 }
 
 // ---------------------------------------------------------------- JSON input
@@ -433,6 +443,13 @@ static const int MAX_PRECISION = 200000;
 // Longest time limit of a calculation (the app's setting "Time limit" goes up to one hour).
 // Graphs keep their own limit of two minutes.
 static const int MAX_CALC_TIMEOUT = 3600000, MAX_PLOT_TIMEOUT = 120000;
+// ((2.2.0, SAN-01, D-060【２】) Longest name, value or title of a definition, in characters (not bytes): the page's MAX_INPUT
+// (page/app/0070-history.js; tests/phase1/engine-defs.py checks that they are the same). A function of 20,000 x (xxx…x) took 7.9 s
+// on a computer to define, 100,000 took 160 s, the engine answering nothing else meanwhile; past the limit it is refused at once.
+static const size_t MAX_DEF_INPUT = 20000;
+// the time limit of the commands that are not calculations (define_var, define_func, catalog, user_defs, delete_def) when the
+// request gives none: the watchdog answers 3 s after it, before the app's own limit of 30 s (Engine.java)
+static const int DEF_TIMEOUT = 20000, MAX_DEF_TIMEOUT = 60000;
 
 struct Opts {
 	EvaluationOptions eo;
@@ -1228,6 +1245,74 @@ static void unit_info(const CalcResult &r, const EvaluationOptions &eo, PrintOpt
 	out.raw("units", "{\"base\":" + jstr(base) + ",\"dim\":" + jstr(dim) + ",\"approx\":" + string(ap || mb.isApproximate() ? "true" : "false") + "}");
 }
 
+// ((2.2.0, ChatGPT's review QRF-41, the owner's decision of 12-20 11:05) The definitions a calculation makes have the limit of define_var and
+// define_func (MAX_DEF_INPUT characters): "name := body", "name(args) := body", "name = body" at the start and every save(body, …), read from
+// the text as the page reads them (definitionLength in core/src/engine.ts), so that a calculation that does not come through the page's
+// check (a new caller, a bug) is held too. The text is read generously (a byte from 0x80 counts as a letter of a name); libqalculate's
+// expression_contains_save_function then says whether the expression really defines something, so that an equation is never refused.
+static bool name_byte(unsigned char c) { return c == '_' || (c < 0x80 && isalnum(c)) || c >= 0x80; }
+static long first_arg_chars(const string &t, size_t from) {
+	int depth = 0;
+	char quote = 0;
+	for(size_t i = from; i < t.size(); i++) {
+		char c = t[i];
+		if(quote) { if(c == quote) quote = 0; continue; }
+		if(c == '"' || c == '\'') quote = c;
+		else if(c == '(' || c == '[' || c == '{') depth++;
+		else if(c == ')' || c == ']' || c == '}') { if(depth == 0) return -1; depth--; }
+		else if(c == ',' && depth == 0) {
+			size_t a = from, b = i;
+			while(a < b && isspace((unsigned char) t[a])) a++;
+			while(b > a && isspace((unsigned char) t[b - 1])) b--;
+			return (long) utf8_chars(t.substr(a, b - a));
+		}
+	}
+	return -1;
+}
+static long definition_chars(const string &e) {
+	size_t a = 0, b = e.size();
+	while(a < b && isspace((unsigned char) e[a])) a++;
+	while(b > a && isspace((unsigned char) e[b - 1])) b--;
+	const string t = e.substr(a, b - a);
+	long longest = -1;
+	size_t i = 0;
+	if(!t.empty() && name_byte(t[0]) && !isdigit((unsigned char) t[0])) {
+		while(i < t.size() && name_byte(t[i])) i++;
+		const string name = t.substr(0, i);
+		size_t j = i;
+		while(j < t.size() && isspace((unsigned char) t[j])) j++;
+		bool ok = true;
+		if(j < t.size() && t[j] == '(') {
+			size_t k = t.find_first_of("()", j + 1);
+			if(k != string::npos && t[k] == ')') j = k + 1; else ok = false;
+		}
+		if(ok) {
+			while(j < t.size() && isspace((unsigned char) t[j])) j++;
+			if(j < t.size() && t[j] == ':') j++;
+			bool ans = name == "ans" || (name.size() == 4 && name.compare(0, 3, "ans") == 0 && isdigit((unsigned char) name[3]));
+			if(j < t.size() && t[j] == '=' && (j + 1 >= t.size() || t[j + 1] != '=') && !ans) {
+				size_t c = j + 1, d = t.size();
+				while(c < d && isspace((unsigned char) t[c])) c++;
+				longest = (long) utf8_chars(t.substr(c, d - c));
+			}
+		}
+	}
+	char quote = 0;
+	for(size_t p = 0; p < t.size(); p++) {
+		char c = t[p];
+		if(quote) { if(c == quote) quote = 0; continue; }
+		if(c == '"' || c == '\'') { quote = c; continue; }
+		// (a byte from 0x80 before "save" is not taken as a letter here: "×save(" is a save; the parse decides)
+		if(c != 's' || (p > 0 && (unsigned char) t[p - 1] < 0x80 && name_byte(t[p - 1])) || t.compare(p, 4, "save") != 0) continue;
+		size_t q = p + 4;
+		while(q < t.size() && isspace((unsigned char) t[q])) q++;
+		if(q >= t.size() || t[q] != '(') continue;
+		long n = first_arg_chars(t, q + 1);
+		if(n > longest) longest = n;
+	}
+	return longest;
+}
+
 static string cmd_calc(const JVal &req, JOut &out) {
 	string expr = req.str("expr");
 	int timeout = req.integer("timeout", 3000, 100, MAX_CALC_TIMEOUT);
@@ -1241,6 +1326,11 @@ static string cmd_calc(const JVal &req, JOut &out) {
 	CALCULATOR->clearMessages();
 	if(too_deeply_nested(expr)) return "The expression is nested too deeply";
 	string uexpr = CALCULATOR->unlocalizeExpression(expr, op.eo.parse_options);
+	// ((2.2.0, QRF-41) a definition longer than MAX_DEF_INPUT: refused before it is worked out, as define_var and define_func refuse it.
+	// Only when the calculation is run (not a preview, which changes nothing), and only when libqalculate's own test says that it defines
+	// something (expression_contains_save_function: ":=", "name = …" or a save( that the parse finds), so that an equation is never refused)
+	if(!preview && definition_chars(expr) > (long) MAX_DEF_INPUT && expression_contains_save_function(uexpr, op.eo.parse_options))
+		return "The definition is too long (at most 20,000 characters)";
 	// A live preview must not change anything: while "a = a + 1" is being typed it would
 	// otherwise run again after every key press. It runs when "=" is pressed.
 	if(preview) {
@@ -1849,6 +1939,7 @@ static string cmd_define(const JVal &req, JOut &out, bool is_function) {
 	string name = req.str("name");
 	string value = req.str(is_function ? "expr" : "value");
 	string title = req.str("title");
+	if(utf8_chars(name) > MAX_DEF_INPUT || utf8_chars(value) > MAX_DEF_INPUT || utf8_chars(title) > MAX_DEF_INPUT) return "The definition is too long (at most 20,000 characters)";
 	remove_blank_ends(name);
 	remove_blank_ends(value);
 	if(name.empty() || value.empty()) return "Enter a name and a value";
@@ -2066,14 +2157,19 @@ int main() {
 			string cmd = req.str("cmd");
 			// ((1.17.0, the ECC review of 1.16.5) set_ans too: the value the app gives back to a new engine; Engine.java forgets it when
 			// it is not set)
-			if(cmd == "calc" || cmd == "plot" || cmd == "plot3d" || cmd == "set_ans") {
+			if(watched_command(cmd)) {
 				// Time limit + 3 s. libqalculate's own abort() would wait 5 s + ∛precision s and then
 				// cancel the calculation thread, after which the engine must be restarted anyway;
 				// answering and restarting sooner keeps the app responsive.
+				// ((2.2.0, SAN-01) a definition or a list stopped so is not a result: "ok" false, with its error; a definition stopped
+				// is not saved, and the new engine reads the definitions from the file)
+				bool calcs = cmd == "calc" || cmd == "plot" || cmd == "plot3d" || cmd == "set_ans";
 				std::lock_guard<std::mutex> lock(out_mutex);
 				wd_id = id_json;
-				wd_deadline = now_ms() + req.integer("timeout", cmd == "calc" ? 3000 : (cmd == "plot" ? 8000 : 15000), 100,
-				                                     cmd == "calc" ? MAX_CALC_TIMEOUT : MAX_PLOT_TIMEOUT) + 3000;
+				wd_error = calcs ? "" : (cmd == "define_var" || cmd == "define_func" ? "The definition took too long and was stopped" : "The calculation took too long and was stopped");
+				wd_deadline = now_ms() + (calcs ? req.integer("timeout", cmd == "calc" ? 3000 : (cmd == "plot" ? 8000 : 15000), 100,
+				                                              cmd == "calc" ? MAX_CALC_TIMEOUT : MAX_PLOT_TIMEOUT)
+				                                : req.integer("timeout", DEF_TIMEOUT, 100, MAX_DEF_TIMEOUT)) + 3000;
 			}
 			string err;
 			JOut body;

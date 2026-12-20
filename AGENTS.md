@@ -7,6 +7,7 @@
 - 20万桁、精度、UI、10言語、課金境界、Android 16 のデバイス保護 ON を維持する。保護を解除しない。エンジンやパッチの変更はオーナー判断。不要な依存追加を避け、端末・Play Console の確認はオーナーと行う。
 - 開発用 WORK-IN-PROGRESS.md と ui-review/ は公開用 main から除外する。UI変更時は既存手順に沿って問題、対策、前後の画面とタップ数を記録する。
 - 基準試験と作業記録は [tests/phase1/README.md](tests/phase1/README.md) を参照する。
+- 画面のコード app/assets/app.js は page/app/ の部品（1 つ 1,500 行以下）をつないで作る（2.2.0 の R4）。直すのは部品で、`npm run build:app` で app.js を作り、両方をコミットする。CI が同じかを確かめる。[page/app/README.md](page/app/README.md)
 - コミットは全員 HiroshiTsu <HiroshiTsu@users.noreply.github.com> の名前で、署名なし（git -c commit.gpgsign=false）で作る。Co-Authored-By、Claude-Session などの行は付けない。
 - 製品のブランチ（integration/、release/、main）に入れてよいライブラリは、オーナーが承認した ARCore、occt-import-js（OpenCASCADE）、Giac、MathLive、MathJax 4、Filament だけ（[handoff/plan/decisions.md](handoff/plan/decisions.md) の D-004、D-013、D-014）。承認済みのものも、まず spike/ で PoC の基準（容量、デバイス保護 ON、20 万桁、10 言語、既存機能、ライセンス）を通し、関門 G1・G2 を通ってから integration に入れる。SymPy、SymEngine、Cortex Compute Engine、Pyodide は製品に入れない。そのほかのライブラリは比較のための試作（spike/）にだけ置いてよい。アップロード鍵（keystore）とパスワードはコミットも表示もしない。AAB の Play へのアップロードはオーナーが行う。
 - Codex と Claude の成果を統合した記録は [handoff/integration/claude-integration.md](handoff/integration/claude-integration.md) を参照する。
@@ -23,6 +24,17 @@ QCalc は最大 200,000 桁の高精度計算に対応している。どの変�
 - 速度、メモリ、誤差の保証、特殊関数の範囲を良くする。
 - Android 16 のデバイス保護 ON を保つ。
 - 数値や表示に触れる変更では、変更の前の版と後の版を 20 万桁の回帰試験（tests/phase4/precision.sh ほか）で比べ、精度が落ちていないことを示す。
+
+## 不具合と再発防止（全員、2026-12-15、D-042・D-043）
+
+詳しくは [handoff/quality/](handoff/quality/)。
+
+- 不具合を直したら、[defect-record-template.md](handoff/quality/defect-record-template.md) の 9 項目を記録に書く。個人の責任ではなく、設計・仕様・試験のどこで防げたかを書き、追えないことは「未確認」と書く。
+- 新しい機能・道具は、[checklist-new-feature.md](handoff/quality/checklist-new-feature.md) を記録に写して答える。理由のない「いいえ」は統合しない。
+- 数の欄は共通の読み方の関数で読み、「空欄」「数」「数でない」を分ける。数でないものを空欄として扱わず、代わりにその欄の誤りとして知らせる。
+- 保存する値は表示の文字ではなく内部の形にし、表示は読み込んだ後に作る。保存と読み込みには「書く → 読む → #n・ans で次の計算」の試験を付ける。#n が指す値は表示の桁の設定で変えない。
+- 自動の試験は終了コードで判定し、全部の項目がそろって例外がないときだけ成功にする（例：tests/review6/check6-strict.cjs）。出力の文字だけで合格にしない。
+- 作り直し（リファクタリング）は、移すだけのコミットと動きを変えるコミットを分け、移す前後で同じ試験が通ることを示す。
 
 ## 担当（2026-12-12 から）
 

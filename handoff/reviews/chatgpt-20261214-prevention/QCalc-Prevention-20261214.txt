@@ -1,0 +1,105 @@
+QCalc 2.1.0　発生原因・見逃した原因・再発防止の確認依頼
+2026年12月14日　Claude 指示役・実装担当へ
+
+■ 依頼
+
+第6回の修正15件の再試験は通っています。既存の修正を繰り返す必要はありません。新しい機能や別の道具で同じ原因の問題を防ぐため、次の確認をお願いします。
+
+重大なものから、既存の管理表・試験へのリンクを使って各 ID に次の情報を残してください。開発者個人の責任を推測せず、設計・仕様・試験のどこを変えれば防げたかを書いてください。
+
+1. 発生原因　どの入力と操作で、何がどの処理で変わったか。
+2. 見逃した原因　どの試験が何を確認しておらず、修正前のコードを通したか。資料で追えない点は「未確認」とする。
+3. 恒久対策　誤った値が作られない仕組み、作られても確定・保存を止める仕組み、同じ不具合の回帰試験を区別する。
+4. 横展開　同じ処理がある他の機能と確認結果を列挙し、未対応なら担当・対象版を決める。
+5. 効果確認　旧版で失敗し修正版で合格する試験名、正常な対照例、前後の値、対象コミット、未実施の環境を記録する。
+
+■ 優先して確認する例
+
+・R6-02　1.5 が統計の CSV の2列目で15になる。数値の解釈と書き出しの規則が違った。両列の書出し統一と保存前の再読込検算は実装済み。他の数表でも、書出しから再読込までのセルの値を比較する。桁数の多い原文は JS の Number 同士が等しいだけでは判定せず、正規化した十進文字列でも比較する。
+・R6-04　同じ分の ans+1 で、2 と9を同一視し参照が変わった。結果・近似表示・行種別等の照合を追加済み。同じ表示でも保持している値が異なる例や、追加・置換・Undo 後の参照先を検査する。
+・R6-06　表示のために丸めた1,600円を計算に渡していた。端数処理後の1,648円を保持する修正済み。他の道具でも「表示桁だけ変えても #n が指す値は変わらない」を確認する。利用者が指示した切り捨て等は維持する。
+・R6-12　下限の入力ミスを空欄と同じ扱いにした。空欄・有効値・不正値の区別を追加済み。省略可能な数値欄にも同じ試験を広げる。
+
+直ちに全機能の書き直しを行う必要はありません。現行の D-037 の関係試験に、影響する経路の確認を追加し、全道具の共通化や大きな変更は別に計画してください。単位、言語、式と数値の違いを保ち、共通化の前後で互換性を検証してください。
+
+■ 追加確認　独立レビュー用の試験の判定方法
+
+対象　integration/2.0.1-codex　3482914ca3d57abfa99bf0b487741c6303a4f17c
+比較　ab2deaa024fc9575ab6c8d0eb9a23c4eee5f018e
+対象資料　handoff/reviews/chatgpt-20261214-qcalc-review6/check6.cjs
+原本 SHA-256　5d74fcc0e5d0e09a2361e63c30bcc16a7b2bcfb86bc8142ca2871415c677b52d
+
+このファイルは前回 ChatGPT が渡した調査用原本です。原本は pass の出力を読む方式であり、終了コードだけを自動判定に使えません。QCalc本体の不具合とは区別してください。既存の全体試験がこの終了コードを利用しているかは未確認です。
+
+今回 Node.js v24.24.0 で独立に確認した結果
+・旧版に原本を実行　15件とも pass:false で終了コード0。
+・修正版に原本を実行　15件とも pass:true。C1 を出力した後、221行目の C2 で rows[0] が読めず TypeError、終了コード1。C2 の仕様変更で rows の代わりに choices が返るため。
+・下記の試案で旧版を確認　15件と C1・C2 の不一致を報告して終了コード1。
+・下記の試案で修正版を確認　15件と C1・C2 の全判定が一致し終了コード0。C1 は合成した履歴の挿入値、C2 は選択肢の値と明示的な時刻の計算を検査。
+・修正版の試験側で R6-13 の欠落、重複、失敗を各1回模擬し、いずれも終了コード1を確認。
+
+原本は保存し、下の差分を別の作業用コピーに適用するか、既存の自動試験へ同等の検査を移してください。製品のコードは変更不要です。自動判定は全IDがそろい、全項目一致、例外なし、実行完了の場合のみ成功とします。--trial は旧版の限定実験用なので使わないでください。
+
+試案は製品の JS を使う模擬試験です。DOM、端末保存、ネイティブ応答は模擬です。実エンジン、実機、800問、非公開200問、20万桁は今回再実行していません。既存の UI 試験は引き続き必要です。非公開問題は共有しないでください。
+
+記録の参照先
+https://github.com/HiroshiTsu/qcalc/blob/3482914ca3d57abfa99bf0b487741c6303a4f17c/handoff/integration/review-tracker.md
+https://github.com/HiroshiTsu/qcalc/blob/3482914ca3d57abfa99bf0b487741c6303a4f17c/handoff/integration/merge-20261214g.md
+https://github.com/HiroshiTsu/qcalc/blob/3482914ca3d57abfa99bf0b487741c6303a4f17c/handoff/plan/decisions.md
+
+■ 試験用コピーへの差分　原本は上書きしない
+適用後の試案 SHA-256　c9e116e4f02723eaa81539aecc374bef09e928db53575872d5618e8877d5e985
+
+BEGIN check6.diff
+--- a/check6.cjs
++++ b/check6.cjs
+@@ -135,10 +135,17 @@
+ const log=(id,o)=>console.log(id,JSON.stringify(o));
+ const defaults=spec=>Object.fromEntries(spec.fields.map(f=>[f.k,typeof f.def==='function'?f.def():f.def??'']));
+ const run=(spec,v)=>spec.run({...defaults(spec),...v});
++process.exitCode=1; // Fail closed on early exit.
+ (async()=>{
+  const a=setup(), c=setup('ja-JP','comma'), b=setup('en-US','dot','en');
+  const row=(n,expr,result,extra={})=>({expr,result,t:Date.UTC(2026,11,14,0,12)+n*1000,n,base:10,angle:'rad',msgs:[],...extra});
+- const check=(id,pass,values)=>log('R6-'+id,{pass,...values});
++ const pending=new Set(Array.from({length:15},(_,i)=>String(i+1).padStart(2,'0')));
++ const failures=[];
++ const check=(id,pass,values)=>{
++   assert(pending.delete(id),'Unknown or duplicate R6-'+id);
++   log('R6-'+id,{pass,...values});
++   if(pass!==true) failures.push('R6-'+id);
++ };
+  const stats=[[a,['1,234','2,345'],'comma'],[c,['1,234','2,345'],'dot']];
+  const moved=stats.map(([api,v,fmt])=>{
+    const sums=()=>api.statSum(api.stats().rows.map(r=>api.statVal(r[0])));
+@@ -216,8 +223,26 @@
+  for(const line of [row(1,'[1 2 3]','[1 2 3]',{input:'[1 2 3]'}),row(1,'[1 2;3 4]','[1 2;3 4]'),row(1,'x+1=3','x = 2',{cmp:true,input:'2'}),row(1,'1234','1\u202f234')]){
+    a.reset([line]);const back=a.parseHistoryFile(a.historyCsv()).lines[0];synthetic.push([line.result,a.insertText(line),a.insertText(back)]);
+  }
+- log('C1',synthetic);
++ const c1=synthetic.length===4 && synthetic.every(([,before,after],i)=>
++   before===['[1 2 3]','[1 2;3 4]','2','1234'][i] && after===before);
++ log('C1',{pass:c1,synthetic});
++ if(!c1)failures.push('C1');
+  const clock=[];
+- for(const t1 of ['午前12時','午後12時','0:00','12:00'])clock.push([t1,(await run(a.time,{t1,t2:'1:00',brk:'0:00'})).rows[0].value]);
+- log('C2',clock);
++ const time=t1=>run(a.time,{t1,t2:'1:00',brk:'0:00'});
++ for(const t1 of ['午前12時','午後12時','0:00','12:00']){
++   const r=await time(t1);
++   const choices=Array.from(r.choices||[],c=>[c[1],c[2]]);
++   const actual=r.rows?.[0]?.value;
++   const ok=t1.startsWith('午')?
++     (r.bad==='t1' && !r.rows?.length && !!r.msg &&
++      JSON.stringify(choices)===JSON.stringify([['t1','0:00'],['t1','12:00']])) :
++     (!choices.length && actual===(t1==='0:00'?'1:00':'13:00'));
++   clock.push({t1,choices,actual,ok});
++ }
++ const c2=clock.length===4 && clock.every(x=>x.ok===true);
++ log('C2',{pass:c2,clock});
++ if(!c2)failures.push('C2');
++ const complete=pending.size===0 && failures.length===0;
++ log('SUMMARY',{complete,missing:[...pending],failed:failures});
++ process.exitCode=complete?0:1;
+ })().catch(e=>{console.error(e);process.exitCode=1});
+END check6.diff

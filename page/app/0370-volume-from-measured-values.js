@@ -1,0 +1,231 @@
+  // ------------------------------------------ volume from measured values (1.11.0)
+  // Two ways that are used on site, from values typed or pasted from a spreadsheet:
+  // - a table of cross sections (the distance along the axis and the area of the section there):
+  //   the average end area method (trapezoids) V = Σ (Aᵢ + Aᵢ₊₁)/2 · (xᵢ₊₁ − xᵢ), and Simpson's rule
+  //   V = h/3 (A₀ + 4A₁ + 2A₂ + … + 4Aₙ₋₁ + Aₙ) when the steps are equal and their number is even
+  //   (otherwise the reason is given, and for an odd number of equal steps the last three are taken
+  //   with Simpson's 3/8 rule);
+  // - heights at the corners of a grid of a × b cells (the method of point heights): every point
+  //   counts as often as the cells it is a corner of, V = (ab/4)(Σh₁ + 2Σh₂ + 3Σh₃ + 4Σh₄). A cell
+  //   is a cell when its four corners have heights (empty boxes are no points).
+  // The values are exact when they are typed exactly (2.5, 1/3): the engine adds them. The lengths
+  // have one unit; the volume is given in it cubed, in m³ and in L. The tables are remembered.
+  const SEC_UNITS = ['m', 'cm', 'mm', 'km', 'ft', 'in', 'yd'];
+  function openSections() {
+    if (!proGate('sections')) return null;
+    const p = panel('sections', tr('t.volume-from-measured-values.19beec', 'Volume from measured values', '測った値から体積'), (p) => {
+      const saved = store.get('qalc.sections', null) || {};
+      const M = { mode: saved.mode === 'grid' ? 'grid' : 'sec', unit: SEC_UNITS.indexOf(saved.unit) >= 0 ? saved.unit : 'm', seq: 0,
+        rows: Array.isArray(saved.rows) && saved.rows.length ? saved.rows : [['0', '0'], ['1', '1'], ['2', '4'], ['3', '9'], ['4', '16']],
+        a: typeof saved.a === 'string' ? saved.a : '10', b: typeof saved.b === 'string' ? saved.b : '10',
+        grid: Array.isArray(saved.grid) && saved.grid.length ? saved.grid : [['1', '1', '1'], ['1', '1', '1'], ['1', '1', '1']] };
+      const save = () => store.set('qalc.sections', { mode: M.mode, unit: M.unit, rows: M.rows, a: M.a, b: M.b, grid: M.grid });
+      const bSec = tapButton({ text: tr('t.cross-sections.4c3692', 'Cross sections', '断面積の表') }, () => setMode('sec')), bGrid = tapButton({ text: tr('t.grid-of-heights.2c9fe4', 'Grid of heights', '点高法（格子の高さ）') }, () => setMode('grid'));
+      const unit = el('select', { 'aria-label': tr('t.unit-of-the-lengths.5cf9f2', 'Unit of the lengths', '長さの単位') });
+      for (const u of SEC_UNITS) unit.append(el('option', { value: u, text: u }));
+      unit.value = M.unit;
+      const table = el('div', { class: 'sec-table', role: 'table' });
+      const tools = el('div', { class: 'sec-tools' });
+      const msg = el('div', { class: 'geo-msg', role: 'alert' });
+      const outs = el('div', { class: 'geo-out', 'aria-live': 'polite' });
+      const how = el('div', { class: 'form-hint sec-how' });
+      const ab = el('div', { class: 'sec-ab' });
+      // a value box of the table; r, c: its place; on paste of several values (tabs, commas, lines) they fill the table from there
+      const cell = (list, r, c, ph, label) => {
+        const inp = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: ph, 'aria-label': label, value: list[r][c] || '' });
+        inp.addEventListener('input', () => { list[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
+        inp.addEventListener('paste', (e) => {
+          const t = (e.clipboardData || window.clipboardData).getData('text');
+          if (!/[\t\n,;]/.test(t.trim())) return;
+          e.preventDefault();
+          const lines = t.replace(/\r/g, '').split('\n').filter((l) => l.trim() !== '');
+          // (a first row of headings, such as "distance, area", without any number in it, is left out)
+          if (lines.length > 1 && !/\d/.test(lines[0])) lines.shift();
+          // (pasted into the first box: the table is the pasted one, the rows below it go)
+          if (r === 0 && c === 0 && lines.length >= 2) list.length = Math.min(list.length, lines.length);
+          const table = pastedDecimals(lines.map((l) => (/\t/.test(l) ? l.split('\t') : /;/.test(l) ? l.split(';') : !commaMode && /,/.test(l) ? l.split(',') : l.trim().split(/\s+/)).map((s) => s.trim())));
+          lines.forEach((l, i) => {
+            const vals = table[i];
+            while (list.length <= r + i) list.push(new Array(list[0].length).fill(''));
+            vals.forEach((v, j) => { if (M.mode === 'sec' ? c + j < 2 : true) { while (list[r + i].length <= c + j) { for (const row of list) row.push(''); } list[r + i][c + j] = v; } });
+          });
+          save(); build(); run();
+        });
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); inp.blur(); } });
+        return inp;
+      };
+      const btn = (text, label, f) => tapButton({ class: 'btn sec-btn', text, 'aria-label': label }, () => { f(); save(); build(); run(); });
+      const build = () => {
+        table.textContent = ''; tools.textContent = ''; ab.textContent = '';
+        const u = M.unit;
+        if (M.mode === 'sec') {
+          table.className = 'sec-table sec-2';
+          table.append(el('div', { class: 'sec-h', role: 'columnheader', text: tr('t.distance-x.104379', 'Distance x', '距離 x') + ' (' + u + ')' }), el('div', { class: 'sec-h', role: 'columnheader', text: tr('t.area-a.ef7695', 'Area A', '断面積 A') + ' (' + u + '²)' }));
+          M.rows.forEach((row, r) => table.append(cell(M.rows, r, 0, 'x', trf('t.distance-row.d01d6b', 'Distance, row {0}', '{0} 行目の距離', r + 1)), cell(M.rows, r, 1, 'A', trf('t.area-row.b1a309', 'Area, row {0}', '{0} 行目の断面積', r + 1))));
+          tools.append(btn(tr('t.row.8fc568', '+ Row', '+ 行'), tr('t.add-a-row.e00e3f', 'Add a row', '行を追加'), () => M.rows.push(['', ''])),
+            btn(tr('t.row.9bac89', '− Row', '− 行'), tr('t.delete-the-last-row.eb328c', 'Delete the last row', '最後の行を削除'), () => { if (M.rows.length > 2) M.rows.pop(); }));
+        } else {
+          const nc = M.grid[0].length;
+          table.className = 'sec-table sec-grid';
+          table.style.gridTemplateColumns = 'repeat(' + nc + ', minmax(0, 1fr))';
+          M.grid.forEach((row, r) => row.forEach((v, c) => table.append(cell(M.grid, r, c, 'h', trf('t.height-row-column.0c7e10', 'Height, row {0}, column {1}', '{0} 行 {1} 列の高さ', r + 1, c + 1)))));
+          tools.append(btn(tr('t.row.8fc568', '+ Row', '+ 行'), tr('t.add-a-row.e00e3f', 'Add a row', '行を追加'), () => M.grid.push(new Array(nc).fill(''))),
+            btn(tr('t.row.9bac89', '− Row', '− 行'), tr('t.delete-the-last-row.eb328c', 'Delete the last row', '最後の行を削除'), () => { if (M.grid.length > 2) M.grid.pop(); }),
+            btn(tr('t.column.5a7f40', '+ Column', '+ 列'), tr('t.add-a-column.46dd84', 'Add a column', '列を追加'), () => { for (const row of M.grid) row.push(''); }),
+            btn(tr('t.column.67f06d', '− Column', '− 列'), tr('t.delete-the-last-column.4424f3', 'Delete the last column', '最後の列を削除'), () => { if (M.grid[0].length > 2) for (const row of M.grid) row.pop(); }));
+          const ia = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: M.a, 'aria-label': tr('t.spacing-a-across.7ecf68', 'Spacing a (across)', '間隔 a（横）') });
+          const ib = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: M.b, 'aria-label': tr('t.spacing-b-down.1ead88', 'Spacing b (down)', '間隔 b（縦）') });
+          ia.addEventListener('input', () => { M.a = ia.value; ia.removeAttribute('aria-invalid'); save(); run(); });
+          ib.addEventListener('input', () => { M.b = ib.value; ib.removeAttribute('aria-invalid'); save(); run(); });
+          M.ia = ia; M.ib = ib;
+          ab.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.spacing-a-across.7ecf68', 'Spacing a (across)', '間隔 a（横）') }), ia, el('span', { class: 'geo-unit', text: u })),
+            el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.spacing-b-down.1ead88', 'Spacing b (down)', '間隔 b（縦）') }), ib, el('span', { class: 'geo-unit', text: u })));
+        }
+      };
+      const setMode = (m) => {
+        M.mode = m; bSec.classList.toggle('on', m === 'sec'); bGrid.classList.toggle('on', m === 'grid');
+        bSec.setAttribute('aria-pressed', String(m === 'sec')); bGrid.setAttribute('aria-pressed', String(m === 'grid'));
+        save(); build(); run();
+      };
+      unit.addEventListener('change', () => { M.unit = unit.value; save(); build(); run(); });
+      // a result row: tap to put the expression into the input field or to copy the result
+      const row = (name, small) => {
+        const val = el('span', { class: 'geo-val', text: '…' });
+        const r = { val, expr: '', result: '' };
+        r.node = tapButton({ class: 'geo-row' }, async () => {
+          // ((1.18.1, found by the search for buttons that do nothing) a row without a value (Simpson's rule with two sections) did
+          // nothing when tapped: it says its reason again)
+          if (!r.expr) { const t = val.textContent.trim(); if (t && t !== '…') toast(name + tr('t.x.ceca32', ': ', '：') + t, 3500); return; }
+          resultSheet(name, r.expr, r.result);
+        });
+        r.node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
+        outs.append(r.node);
+        return r;
+      };
+      // the volume of the expression e (in the unit cubed): "= 64/3 m³ ≈ 21.33333333 m³ = 21333.33333 L"
+      // (in m³ too when the unit is another one); the expression for the input field has the unit
+      const show = async (r, e, seq) => {
+        const u = M.unit, withUnit = `(${e}) × 1 ${u}^3`;
+        const v = await Bridge.send('calc', { expr: e, opts: iOpts({ precision: digitsPrecision('sections', digitsAuto('sections')) }), timeout: 3000 });
+        if (seq !== M.seq) return false;
+        if (!v.ok || !v.result || v.timeout || (v.messages || []).some((m) => m.type === 'error')) { r.val.textContent = tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); return false; }
+        const exact = v.result.split(' ≈ ')[0].split(' = ')[0].trim(), dec = numberPart(v.result).replace(/-/g, '−');
+        let text = '= ' + exact + ' ' + u + '³';
+        if (dec !== exact) text += (v.result.indexOf(' ≈ ') >= 0 || v.approx ? ' ≈ ' : ' = ') + dec + ' ' + u + '³';
+        for (const to of (u === 'm' ? [] : ['m^3']).concat(['L'])) {
+          const c = await Bridge.send('calc', { expr: `${withUnit} to ${to}`, opts: iOpts({ approx: 'approx', precision: digitsPrecision('sections', digitsAuto('sections')) }), timeout: 3000 });
+          if (seq !== M.seq) return false;
+          // ("21333.33333 L", "0.0000025 m³": the number and its unit)
+          if (c.ok && c.result) text += (c.result.indexOf('≈') >= 0 || v.approx || v.result.indexOf(' ≈ ') >= 0 ? ' ≈ ' : ' = ') + numberPart(c.result).replace(/-/g, '−').replace(/^([−\d.Ee+×^]+)(.*)$/, (all, n, un) => n + ' ' + (un || (to === 'L' ? 'L' : 'm³')));
+        }
+        // (as plain text: the math notation would put the unit into the fraction; BG13: in the number format)
+        r.val.textContent = valueShown(text, 'sections');
+        r.result = valueShown(text, 'sections'); r.expr = withUnit.replace(`(${e})`, '(' + exact + ')');
+        return true;
+      };
+      const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: await numValue(s) } : null; };
+      const bad = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; how.textContent = ''; };
+      const inputAt = (r, c) => table.querySelectorAll('input')[M.mode === 'sec' ? r * 2 + c : r * M.grid[0].length + c];
+      const run = async () => {
+        const seq = ++M.seq;
+        msg.textContent = ''; outs.textContent = ''; how.textContent = '';
+        if (M.mode === 'sec') {
+          // the rows with both values, in order of x
+          const pts = [];
+          for (let r = 0; r < M.rows.length; r++) {
+            const [x, A] = M.rows[r];
+            if (!String(x || '').trim() && !String(A || '').trim()) continue;
+            const nx = await num(x), nA = await num(A);
+            if (seq !== M.seq) return;
+            if (!nx || !isFinite(nx.v)) return bad(inputAt(r, 0), trf('t.row-enter-the-distance-as-a.a9b930', 'Row {0}: enter the distance as a number', '{0} 行目：距離を数で入れてください', r + 1));
+            if (!nA || !isFinite(nA.v)) return bad(inputAt(r, 1), trf('t.row-enter-the-area-as-a.01c41d', 'Row {0}: enter the area as a number', '{0} 行目：断面積を数で入れてください', r + 1));
+            if (nA.v < 0) return bad(inputAt(r, 1), trf('t.row-an-area-cannot-be.83f3c8', 'Row {0}: an area cannot be negative', '{0} 行目：断面積は負にできません', r + 1));
+            pts.push({ x: nx, A: nA, r });
+          }
+          if (pts.length < 2) return bad(null, tr('t.enter-at-least-two-sections.08d1fc', 'Enter at least two sections', '断面を 2 つ以上入れてください'));
+          for (let i = 1; i < pts.length; i++) if (!(pts[i].x.v > pts[i - 1].x.v)) return bad(inputAt(pts[i].r, 0), trf('t.row-the-distances-must-grow.3b3d08', 'Row {0}: the distances must grow from row to row', '{0} 行目：距離は行ごとに大きくしてください', pts[i].r + 1));
+          const n = pts.length - 1, P = (q) => '(' + q.t + ')';
+          const trap = pts.slice(1).map((q, i) => `(${P(pts[i].A)} + ${P(q.A)}) / 2 × (${P(q.x)} − ${P(pts[i].x)})`).join(' + ');
+          const r1 = row(tr('t.average-end-area-trapezoids.cb1e72', 'Average end area (trapezoids)', '平均断面法（台形）'), 'Σ (Aᵢ + Aᵢ₊₁)/2 · Δx');
+          if (!(await show(r1, trap, seq))) return;
+          // Simpson: equal steps and an even number of them
+          const h0 = pts[1].x.v - pts[0].x.v, even = pts.every((q, i) => i === 0 || Math.abs((q.x.v - pts[i - 1].x.v) - h0) <= 1e-9 * Math.max(1, Math.abs(h0)));
+          const h = `((${P(pts[n].x)} − ${P(pts[0].x)}) / ${n})`;
+          const simp = (from, to) => { const t = []; for (let i = from; i <= to; i++) t.push((i === from || i === to ? '' : (i - from) % 2 ? '4 × ' : '2 × ') + P(pts[i].A)); return `${h} / 3 × (${t.join(' + ')})`; };
+          const r2 = row(tr('t.simpson-s-rule.5cd8cb', "Simpson's rule", 'シンプソンの公式'), 'h/3 (A₀ + 4A₁ + 2A₂ + … + Aₙ)');
+          if (n < 2) { r2.val.textContent = tr('t.needs-three-sections-or-more.f212cc', 'needs three sections or more', '断面が 3 つ以上必要です'); }
+          else if (!even) { r2.val.textContent = tr('t.not-usable-the-steps-are-not.7ea771', 'not usable: the steps are not equal', '使えません：間隔が等しくありません'); how.textContent = tr('t.simpson-s-rule-needs-equal.9aabc7', "Simpson's rule needs equal steps between the sections: use the average end area value, or measure at equal steps.", 'シンプソンの公式には等しい間隔が必要です。平均断面法の値を使うか、等しい間隔で測ってください。'); }
+          else if (n % 2) {
+            r2.val.textContent = trf('t.not-usable-the-number-of.dc8598', 'not usable: the number of steps ({0}) is odd', '使えません：区間の数（{0}）が奇数です', n);
+            if (n >= 3) {
+              // the last three steps by Simpson's 3/8 rule, the others by Simpson's rule
+              const k = n - 3, t38 = `3 × ${h} / 8 × (${P(pts[k].A)} + 3 × ${P(pts[k + 1].A)} + 3 × ${P(pts[k + 2].A)} + ${P(pts[n].A)})`;
+              const r3 = row(tr('t.simpson-s-rule-with-the-3-8.db24ba', "Simpson's rule with the 3/8 rule for the last three steps", 'シンプソン（最後の 3 区間は 3/8 公式）'), k ? '1/3 + 3/8' : '3h/8 (A₀ + 3A₁ + 3A₂ + A₃)');
+              if (!(await show(r3, k ? `${simp(0, k)} + ${t38}` : t38, seq))) return;
+              how.textContent = tr('t.simpson-s-rule-needs-an-even.098e27', "Simpson's rule needs an even number of steps. Instead the last three steps are taken by Simpson's 3/8 rule; or add or drop one section.", 'シンプソンの公式には偶数個の区間が必要です。代わりに最後の 3 区間をシンプソンの 3/8 公式で計算しました（断面を 1 つ足すか減らしても使えます）。');
+            }
+          } else if (!(await show(r2, simp(0, n), seq))) return;
+          return;
+        }
+        // the grid of heights
+        const na = await num(M.a), nb = await num(M.b);
+        if (seq !== M.seq) return;
+        if (!na || !(na.v > 0)) return bad(M.ia, tr('t.enter-the-spacing-a-as-a.249bf5', 'Enter the spacing a as a positive number', '間隔 a を正の数で入れてください'));
+        if (!nb || !(nb.v > 0)) return bad(M.ib, tr('t.enter-the-spacing-b-as-a.c65215', 'Enter the spacing b as a positive number', '間隔 b を正の数で入れてください'));
+        const R = M.grid.length, C = M.grid[0].length, H = [];
+        for (let r = 0; r < R; r++) {
+          H.push([]);
+          for (let c = 0; c < C; c++) {
+            const t = String(M.grid[r][c] || '').trim();
+            if (!t) { H[r].push(null); continue; }
+            const v = await num(t);
+            if (seq !== M.seq) return;
+            if (!v || !isFinite(v.v)) return bad(inputAt(r, c), trf('t.row-column-enter-the-height.48dbcb', 'Row {0}, column {1}: enter the height as a number', '{0} 行 {1} 列：高さを数で入れてください', r + 1, c + 1));
+            H[r].push(v);
+          }
+        }
+        // how many cells each point is a corner of
+        const w = H.map((row) => row.map(() => 0));
+        let cells = 0;
+        for (let r = 0; r + 1 < R; r++) for (let c = 0; c + 1 < C; c++) {
+          if (H[r][c] && H[r][c + 1] && H[r + 1][c] && H[r + 1][c + 1]) { cells++; w[r][c]++; w[r][c + 1]++; w[r + 1][c]++; w[r + 1][c + 1]++; }
+        }
+        if (!cells) return bad(null, tr('t.no-cell-has-heights-at-its.1c4324', 'No cell has heights at its four corners', '4 つの角に高さがあるマスがありません'));
+        const sums = [[], [], [], []];
+        for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (w[r][c]) sums[w[r][c] - 1].push('(' + H[r][c].t + ')');
+        const S = sums.map((s) => (s.length ? '(' + s.join(' + ') + ')' : '0'));
+        const e = `(${na.t}) × (${nb.t}) / 4 × (${S[0]} + 2 × ${S[1]} + 3 × ${S[2]} + 4 × ${S[3]})`;
+        const r1 = row(tr('t.volume-method-of-point.8edcca', 'Volume (method of point heights)', '体積（点高法）'), 'ab/4 (Σh₁ + 2Σh₂ + 3Σh₃ + 4Σh₄)');
+        if (!(await show(r1, e, seq))) return;
+        how.textContent = trf('t.cells-points-that-are.f9c2eb', '{0} cells; points that are corners of 1, 2, 3, 4 cells: {1}, {2}, {3}, {4}', 'マス {0} 個。1・2・3・4 つのマスの角になる点：{1}・{2}・{3}・{4} 個', cells, sums[0].length, sums[1].length, sums[2].length, sums[3].length);
+      };
+      // one tap: examples
+      const EX = [
+        [tr('t.sections-x-0-to-4.699884', 'Sections x² (0 to 4)', '断面 x²（0〜4）'), () => { M.mode = 'sec'; M.unit = 'm'; M.rows = [['0', '0'], ['1', '1'], ['2', '4'], ['3', '9'], ['4', '16']]; }],
+        [tr('t.constant-10-m-over-5-m.1891aa', 'Constant 10 m² over 5 m', '一定 10 m²・5 m'), () => { M.mode = 'sec'; M.unit = 'm'; M.rows = [['0', '10'], ['5', '10']]; }],
+        [tr('t.3-3-points-10-m-squares.b20146', '3 × 3 points, 10 m squares', '3 × 3 点・10 m のマス'), () => { M.mode = 'grid'; M.unit = 'm'; M.a = '10'; M.b = '10'; M.grid = [['1', '1', '1'], ['1', '1', '1'], ['1', '1', '1']]; }]
+      ];
+      const ex = el('div', { class: 'rev-ex' }, el('span', { class: 'area-lbl', text: tr('t.examples.2b8a0d', 'Examples: ', '例：') }),
+        ...EX.map(([label, f]) => tapButton({ class: 'area-chip', text: label }, () => { f(); unit.value = M.unit; setMode(M.mode); })));
+      p.body.append(el('div', { class: 'seg', role: 'group', 'aria-label': tr('t.method.883069', 'Method', '方法') }, bSec, bGrid),
+        el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.unit-of-the-lengths.5cf9f2', 'Unit of the lengths', '長さの単位') }), unit),
+        ab, table, tools, msg, outs, how,
+        // the note under the results (A7): between the measured values the shape is filled in by the formulas
+        cautionLine(tr('t.between-the-measured-values.681d33', 'Between the measured values the shape is filled in by the formulas shown.', '前提：測った値の間は、表示した公式で補っています。')), ex,
+        el('div', { class: 'form-hint', text: tr('t.type-the-values-or-paste-a.1e3187', 'Type the values or paste a table from a spreadsheet (columns separated by tabs or commas) into a box: it fills the table from there. Tap a result to put its expression into the input field or to copy it. The tables are kept for the next time.', '値を入れるか、表計算ソフトの表（タブかカンマ区切り）を欄に貼り付けると、そこから表に入ります。結果をタップすると、式を入力欄に入れたりコピーしたりできます。表は次回のために残ります。') }));
+      p.run = run;
+      digitsButton(p, 'sections'); digitsRefresh.sections = () => run();
+      setMode(M.mode);
+    });
+    return p;
+  }
+  // a sphere of radius r in the 3D graph, with its volume and surface area (a QCalc Pro feature)
+  async function showSphere(r) {
+    if (!open3dOk(tr('t.3d-graphs-are-a-qcalc-pro.ee2039', '3D graphs are a QCalc Pro feature', '3D グラフは QCalc Pro の機能です'))) return;
+    const built = !!panels.plot;
+    if (!built) { store.set('qalc.plot.mode', '3d'); store.set('qalc.plot3d.ok', false); }
+    openPlot();
+    if (built) P.setMode('3d');
+    drawSphere(r);
+  }
+

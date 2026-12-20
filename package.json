@@ -1,0 +1,30 @@
+{
+  "name": "qcalc-dev",
+  "private": true,
+  "description": "Development tools of QCalc only (type check, unit tests, the core build): nothing here goes into the app",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build:core": "node core/build-core.mjs",
+    "check:core": "node core/build-core.mjs --check",
+    "build:app": "node core/tools/build-app.mjs",
+    "check:app": "node core/tools/build-app.mjs --check",
+    "test": "node --test \"core/test/*.test.ts\"",
+    "test:net": "node tests/refactor/price-split.cjs .",
+    "test:sizes": "node tests/refactor/price-split-sizes.cjs .",
+    "test:build-guard": "node tests/refactor/build-core-guard.mjs .",
+    "test:mutation": "node tests/refactor/mutate-core.mjs",
+    "test:engineform": "node tests/refactor/engineform-long.cjs .",
+    "ratchet": "node core/tools/ratchet.mjs",
+    "test:ratchet-guard": "node tests/refactor/ratchet-guard.mjs .",
+    "map": "node core/tools/function-map.mjs",
+    "check:map": "node core/tools/function-map.mjs --check",
+    "check:types": "node core/tools/types.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

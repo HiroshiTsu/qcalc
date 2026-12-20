@@ -13,7 +13,7 @@
 //   NL06 the units and currencies: the kinds and categories in the language; the converter's currency starts from the region's (BRL, IDR,
 //        EUR)
 //   NL07 the examples of the first screen: Brazil 80 + 10% = 88, Indonesia 150000 − 10% = 135.000, Italy 80 − 15% = 68; the loan opens
-//        the loan tool with its amount
+//        the loan tool with its amount ((feature/retention-2612) the price is the 2nd of 3 examples, the loan is in Examples and tips)
 //   NL08 a message of the engine in the language: log(100) says that log() without a base is the natural logarithm
 //   NL09 the calculation notes: the example memo in the language ("totale", "total") adds the lines above it: 94.300 JPY
 //   NL10 (found by the full suite of 12-06) a user of 1.10.1 or earlier (history and settings saved, no language chosen) on a phone in
@@ -28,12 +28,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, 1200) : '')); }
-// the texts of a language, read as the page reads them
+// the texts of a language, read as the page reads them ((2.2.0, D-060【１】) keyed by the sentences' IDs: keyed by their English again
+// here, from the calls of the sources, for the checks of English left on the screen)
+const { catalog, byEnglish } = require('../lib/i18n-catalog.cjs');
+let CAT = null;
 function texts(lang) {
   global.window = {};
   delete require.cache[require.resolve(path.join(ASSETS, 'i18n-' + lang + '.js'))];
   require(path.join(ASSETS, 'i18n-' + lang + '.js'));
-  return window.QCALC_I18N[lang]();
+  const o = window.QCALC_I18N[lang]();
+  if (!CAT) CAT = catalog(path.join(ASSETS, '..', '..'));
+  return Object.assign({}, o, { texts: byEnglish(o.texts, CAT) });
 }
 
 async function open(browser, o) {
@@ -212,11 +217,13 @@ async function overflow(page) {
     await page.evaluate(() => { localStorage.setItem('qalc.history', '[]'); });
     await page.reload(); await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 }); await sleep(700);
     const loanLabel = { it: 'Loan 200,000 · 25 years', 'pt-BR': 'Loan 300,000 · 30 years', id: 'Loan 500,000,000 · 20 years' }[lang];
-    await page.evaluate((t) => { Array.from(document.querySelectorAll('.ex-chip')).find((c) => c.textContent.trim() === t).click(); }, word(loanLabel));
+    // ((feature/retention-2612) 3 examples on the first screen (a fraction, the price, a graph): the loan is in Examples and tips)
+    await page.evaluate(async (t) => { document.querySelector('.empty .ex-more').click(); await new Promise((r) => setTimeout(r, 800));
+      Array.from(document.querySelectorAll('.panel.open .ex-row.ex-open')).find((c) => (c.querySelector('.ex-expr') || c).textContent.trim() === t).click(); }, word(loanLabel));
     await sleep(1500);
     const loan = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return p ? Array.from(p.querySelectorAll('input')).map((i) => i.value).slice(0, 4) : null; });
     const amount = { it: '200.000', 'pt-BR': '300.000', id: '500.000.000' }[lang].replace(/\./g, '');
-    check('NL07 ' + lang, 'the first screen: ' + want[0] + ' ' + want[1] + ', and "' + word(loanLabel) + '" opens the loan tool with its amount', chips[0] === want[0] && ex === want[1] && !!loan && loan.some((v) => v.replace(/[.\s]/g, '') === amount), { chips, ex, loan });
+    check('NL07 ' + lang, 'the first screen: ' + want[0] + ' ' + want[1] + ', and "' + word(loanLabel) + '" opens the loan tool with its amount', chips.length === 3 && chips[1] === want[0] && ex === want[1] && !!loan && loan.some((v) => v.replace(/[.\s]/g, '') === amount), { chips, ex, loan });
     await H.closeAll();
     // NL04
     let opened = [];

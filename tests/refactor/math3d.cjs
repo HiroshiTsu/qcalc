@@ -40,7 +40,9 @@ check('M02', 'app.js takes all eight from window.QalcMath3d and defines none; ma
   const m = /const \{ ([^}]*) \} = window\.QalcMath3d;/.exec(newApp);
   assert(m, 'no destructuring of window.QalcMath3d');
   assert.deepEqual(m[1].split(',').map((s) => s.trim()).sort(), NAMES.slice().sort());
-  assert.match(html, /src="engine-bridge\.js"><\/script>\s*<script src="math3d\.js"><\/script>\s*<script src="app\.js">/);
+  // ((refactor/pilot-price-split, 12-15) the core, qalc-core.js, may come between: math3d.js is still loaded before app.js
+  // ((2.2.0, refactor/parts-qc) and qc-num.js, the page's own script under QC, after the core
+  assert.match(html, /src="engine-bridge\.js"><\/script>\s*<script src="math3d\.js"><\/script>\s*(?:<script src="qalc-core\.js"><\/script>\s*)?(?:<script src="qc-num\.js"><\/script>\s*)?<script src="app\.js">/);
 });
 // the functions before (from the old app.js) and after (math3d.js run as the page runs it)
 const old = vm.runInNewContext(NAMES.map((n) => piece(oldApp, n)).join('\n') + '\n({' + NAMES.join(',') + '})');

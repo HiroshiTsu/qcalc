@@ -1,0 +1,380 @@
+  // ------------------------------------------- history: search, selection (1.12.0)
+  // From the history's menu (🕘): "Search" puts a search box into the top bar and shows only the
+  // lines whose expression, result or note has the words; "Select" lets lines be tapped to choose
+  // them, and a bar at the bottom gives their sum and average (with the unit when they have the
+  // same kind of unit) and copies them.
+  const histFiltered = () => !!histQuery.trim();
+  const hsInput = el('input', { type: 'search', class: 'hs-input', autocomplete: 'off', spellcheck: 'false', placeholder: tr('t.search-the-history.7d2510', 'Search the history', '履歴を検索'), 'aria-label': tr('t.search-the-history.7d2510', 'Search the history', '履歴を検索') });
+  const hsCount = el('span', { class: 'hs-count', 'aria-live': 'polite' });
+  // ((fix/input-hist-220, K-C, D-072) "Select" beside the number found: the lines found are selected, with their sum and average at once (the
+  // rent of every month: search "rent", Select). Until then selecting closed the search and began with no line chosen
+  const hsSel = el('button', { class: 'btn hs-sel', type: 'button', hidden: true, text: tr('t.select.859822', 'Select', '選ぶ'), 'aria-label': tr('t.select-lines-sum-average.f08ccb', 'Select lines: sum, average, copy', '行を選んで合計・平均・コピー'),
+    onclick: () => selectFound() });
+  // ((fix/ih-5-6, IH-5: QCalc実装2's review of fix/input-hist-220, 12-20) the lines found, without the lines of tools (their answers are text,
+  // and the bar adds nothing up when one of them is selected: the rent of every month and a line of a tool with the note "rent" gave no
+  // sum); the lines left out are said, with the words of "the sum as a formula" (K-A)
+  const foundLines = () => Array.from(histEl.querySelectorAll('.h-item')).filter((it) => !it.hidden && it._h).map((it) => it._h);
+  function selectFound() {
+    const found = foundLines(), use = found.filter((h) => !h.tool), left = found.filter((h) => h.tool);
+    if (use.length) openHistSelect(null, use);
+    if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は入れていません（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
+  }
+  const hsBar = el('div', { class: 'hsearch', hidden: true }, hsInput, hsCount, hsSel,
+    el('button', { class: 'icon-btn', type: 'button', 'aria-label': tr('t.close-the-search.9c897f', 'Close the search', '検索を閉じる'), text: '×', onclick: () => closeHistSearch() }));
+  $('.bar').append(hsBar);
+  hsInput.addEventListener('input', () => { histQuery = hsInput.value; filterHistory(); });
+  function openHistSearch() {
+    if (!proGate('history_tools')) return;
+    if (kept) releaseKept('clear');
+    closeHistSelect();
+    drawAllOlder();
+    document.body.classList.add('hsearching');
+    hsBar.hidden = false;
+    hsInput.value = ''; histQuery = '';
+    filterHistory();
+    setTimeout(() => hsInput.focus(), 50);
+  }
+  function closeHistSearch() {
+    if (hsBar.hidden) return false;
+    hsBar.hidden = true;
+    document.body.classList.remove('hsearching');
+    histQuery = '';
+    filterHistory();
+    histEl.scrollTop = histEl.scrollHeight;
+    focusExpr();
+    return true;
+  }
+  function filterHistory() {
+    const words = toolNorm(histQuery).split(' ').filter(Boolean);
+    let n = 0;
+    for (const it of histEl.querySelectorAll('.h-item')) {
+      const h = it._h;
+      if (!h) continue;
+      // ((2.2.0, QRF-76) a line of a tool by the input it shows (its expression is empty))
+      const hay = toolNorm((h.tool ? String(h.tin || '') : toDisplay(h.expr)) + ' ' + displayResult(h) + ' ' + (h.note || ''));
+      // ((fix/input-hist-220, N-5) a number typed as the answers show it, with its groups (1,234,567): looked for without them too
+      const ok = !words.length || words.every((w) => hay.indexOf(w) >= 0 || (/\d/.test(w) && hay.indexOf(ungroupText(w)) >= 0));
+      it.hidden = !ok;
+      if (ok) n++;
+    }
+    // ((K-C) the lines found can be selected: the number found is said on the button ("Select (2)"), and its own text is left to the
+    // screen reader, so that the box to type in keeps its width on a narrow phone (German at 320 px: 64 px were left with both)
+    // ((IH-5) the lines that "Select" takes: not the lines of tools)
+    const m = words.length ? foundLines().filter((h) => !h.tool).length : 0, some = words.length > 0 && m > 0;
+    hsSel.hidden = !some;
+    hsSel.textContent = tr('t.select.859822', 'Select', '選ぶ') + (some ? ' (' + m + ')' : '');
+    hsCount.classList.toggle('hs-count-sr', some);
+    const sec = histEl.querySelector('.h-pinned');
+    if (sec) sec.hidden = !Array.from(sec.querySelectorAll('.h-item')).some((x) => !x.hidden);
+    hsCount.textContent = words.length ? trf('t.found.292990', '{0} found', '{0} 件', n) : '';
+    refreshSteps(); // (1.15.0: no next steps while searching)
+  }
+  const selBar = el('div', { class: 'hselbar', hidden: true, role: 'region', 'aria-label': tr('t.selected-lines.dab2e3', 'Selected lines', '選んだ行') });
+  const selInfo = el('div', { class: 'hs-info', 'aria-live': 'polite' });
+  // (1.16.0, feature/hist-excel) "Copy as a table": the expression and the answer of each line in two columns (tab between),
+  // to paste into a spreadsheet (Excel, Google Sheets); free (the owner's decision of 11-24: copying is free and saving a file
+  // is Pro everywhere, as Copy the table of the tools and Copy as a table of the matrix form; exporting the history stays Pro)
+  const tblBtn = el('button', { class: 'btn', type: 'button', text: tr('t.copy-as-a-table.90c99c', 'Copy as a table', '表でコピー'), onclick: () => copySelectedTable() });
+  selBar.append(selInfo, el('div', { class: 'hs-btns' },
+    el('button', { class: 'btn', type: 'button', text: tr('t.copy.af74f7', 'Copy', 'コピー'), onclick: () => copySelected() }),
+    tblBtn,
+    // ((1.17.0, items 4 and 7 of the list for 1.17, the owner's choice of 11-29 00:30) ⋯: the lines selected to the statistics, to
+    // a graph and to the calculation notes, and the text size of 1.16.2 (Z4): four buttons as before, which fit in German too)
+    el('button', { class: 'btn hs-more', type: 'button', text: '⋯', 'aria-label': tr('t.more-statistics-graph.834c4a', 'More: statistics, graph, calculation notes, text size', 'その他：統計・グラフ・計算メモ・文字の大きさ'), onclick: () => selMore() }),
+    el('button', { class: 'btn primary', type: 'button', text: tr('t.done.e9b450', 'Done', '終わる'), onclick: () => closeHistSelect() })));
+  document.body.append(selBar);
+  // (1.16.0, fix/hist-selbar) the history ends above the bar however high it is (its buttons beside the numbers or under them,
+  // the text size): until then 150 px, and the last line stayed under a bar 220 px high
+  if (window.ResizeObserver) new ResizeObserver(() => { if (!selBar.hidden) histEl.style.setProperty('--selbar-h', selBar.offsetHeight + 'px'); }).observe(selBar);
+  // first: a line to choose at once (1.16.0, feature/hist-excel: ⋯ "Select" of a line: its sum and average at once)
+  let selLast = null;
+  function openHistSelect(first, many) {
+    if (!proGate('history_tools')) return;
+    if (kept) releaseKept('clear');
+    selLast = null;
+    closeHistSearch();
+    endHistEdit(true); // (1.15.0: selecting lines ends the editing of one; its expression stays in the field)
+    drawAllOlder();
+    histSel = new Set();
+    document.body.classList.add('hselect');
+    selBar.hidden = false;
+    for (const it of histEl.querySelectorAll('.h-item')) it.classList.remove('sel');
+    refreshSteps();
+    // ((K-C) many: the lines found by the search, all selected at once
+    if (many) {
+      for (const it of histEl.querySelectorAll('.h-item')) if (many.indexOf(it._h) >= 0) { histSel.add(it._h); it.classList.add('sel'); it.setAttribute('aria-selected', 'true'); }
+      selLast = many[many.length - 1];
+    }
+    const it0 = first ? Array.from(histEl.querySelectorAll('.h-item')).find((x) => x._h === first) : null;
+    if (it0) toggleSelected(it0); else updateSelected();
+  }
+  function closeHistSelect() {
+    if (!histSel) return false;
+    histSel = null;
+    selSeq++;
+    document.body.classList.remove('hselect');
+    selBar.hidden = true;
+    for (const it of histEl.querySelectorAll('.h-item.sel')) { it.classList.remove('sel'); it.removeAttribute('aria-selected'); }
+    refreshSteps();
+    focusExpr();
+    return true;
+  }
+  function toggleSelected(item) {
+    const h = item._h;
+    if (!h || !histSel) return;
+    if (histSel.has(h)) histSel.delete(h); else histSel.add(h);
+    item.classList.toggle('sel', histSel.has(h));
+    item.setAttribute('aria-selected', String(histSel.has(h)));
+    selLast = h;
+    vibrate();
+    updateSelected();
+  }
+  // all the lines from the one chosen last to this one, in the order they are shown ((fix/hist-table-220, HT-3) the lines pinned with ★ at
+  // the top, then the others: until then in the order of the history, and a pinned line, shown at the top, was chosen too when it was
+  // between them there: #2, then #4 held, added #3 pinned at the top: 9, not 6)
+  function selectRange(item) {
+    const h = item._h;
+    if (!h || !histSel) return;
+    const shown = history.filter((x) => x && x.star).concat(history.filter((x) => x && !x.star));
+    const a = selLast ? shown.indexOf(selLast) : -1, b = shown.indexOf(h);
+    if (a < 0 || b < 0) { toggleSelected(item); return; }
+    for (let k = Math.min(a, b); k <= Math.max(a, b); k++) histSel.add(shown[k]);
+    for (const it of histEl.querySelectorAll('.h-item')) { const on = histSel.has(it._h); it.classList.toggle('sel', on); it.setAttribute('aria-selected', String(on)); }
+    selLast = h;
+    updateSelected();
+  }
+  // (1.16.0, the review of 11-24 (4), H4) the kind of an answer for adding up: 'matrix', 'money' or 'other' ((fix/qrf-52-78, HV-6) shared by
+  // the bar and "the sum as a formula")
+  const selKindOf = (h) => { const t = String(h.result || '').split(/ [=≈] /).pop(); return /^\s*\[/.test(t) ? 'matrix' : /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(t) ? 'money' : 'other'; };
+  async function updateSelected() {
+    const list = history.filter((h) => histSel && histSel.has(h));
+    const seq = ++selSeq;
+    selInfo.textContent = '';
+    const head = el('div', { class: 'hs-n', text: list.length ? trf('t.selected.e5084b', '{0} selected', '{0} 行を選択', list.length) : tr('t.tap-the-lines-to-add-up.885cb9', 'Tap the lines to add up', '合計する行をタップしてください') });
+    selInfo.append(head);
+    if (!list.length) return;
+    const vals = list.map((h) => insertText(h));
+    if (vals.some((v) => !v)) { selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.a-result-that-cannot-be-used.2e2db5', 'A result that cannot be used in a calculation is selected (too long, or text)', '計算に使えない結果（長すぎる・文字）が選ばれています') })); return; }
+    // ((2.2.0, ChatGPT's 2nd review, QRF-58) an approximate line with its uncertainty, as #n and "the sum as a formula" use it, and the answer
+    // settled the same way (selUnc, 0120): a sum that lost every digit says so, and the average is not worked out. Until then (1.414) + (−1.4141)
+    // showed −0.0001 although 1.414 is only right to ±0.0005
+    const unc = selUnc(list, vals);
+    // (1.16.0, the review of 11-24 (4), H4) money with numbers or units, matrices with anything but matrices: not added up (until
+    // then "= (¥2050 + 1) (¥2050 + 2)" or "≈ €1.200 + 1.230,67": the check of the units saw only letters)
+    if (new Set(list.map(selKindOf)).size > 1) { selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') })); return; }
+    const sum = vals.map((v) => '(' + v + ')').join(' + ');
+    // (1.16.0, feature/hist-excel: lines shown as decimals add up to a decimal, as in a spreadsheet: 52.8, not 52 + 4/5)
+    const dec = list.every((h) => !/\//.test(String(h.result || '')));
+    const r = unc.settle(await Bridge.send('calc', { expr: sum, opts: Object.assign(engineOpts(), dec ? { fraction: 'decimal' } : {}), timeout: 3000 }), sum);
+    if (seq !== selSeq) return;
+    if (r.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: r.messages[0].text })); return; }
+    if (!r.ok || !r.result || r.timeout) { selInfo.append(el('div', { class: 'form-hint warn', text: localMessage(r.error) || tr('t.could-not-add-them-up.106be2', 'Could not add them up', '合計を計算できませんでした') })); return; }
+    // a sum of different kinds of units stays a sum ("5 km + 3 kg"): said, not given as a total
+    const exact = r.result.split(' ≈ ')[0];
+    if (undoneMessage(r.result, r.messages)) { selInfo.append(el('div', { class: 'form-hint warn', text: undoneMessage(r.result, r.messages) })); return; }
+    // ((fix/input-hist-220, N-4, D-072) not when the engine says the sum is one quantity (r.units: 3 h and 20 min are "3 h + 20 min", 7 d + 3 h),
+    // and not when no line selected has a unit (2 + i, 1 + sin(1), 3x + 1 are sums as they are written): until then all of these were
+    // refused as units that do not match. A line knows its unit since 2.0.0 (h.prec is there, h.units when it has one); with an older line,
+    // or one read from a file, it is as before
+    // ((fix/ih-5-6, IH-6: QCalc実装2's review of fix/input-hist-220) an angle is a unit too, although the engine gives it no "units" (an angle has
+    // no SI dimension): a line of an angle (30°, 0.52 rad, 50 gon) makes the check look, and ° ′ ″ are seen as units. Until then 30° and 5
+    // gave "Sum = 30° + 5" (also before N-4: ° is not a letter)
+    const ANGLE = /[°′″]|(?:^|[\s\d])(?:rad|gon|gra|arcmin|arcsec|turn)\b/;
+    const known = list.every((h) => 'prec' in h), anyUnit = list.some((h) => !!h.units || ANGLE.test(String(h.result || '')));
+    if (!r.units && (!known || anyUnit) && /[A-Za-z¥$€£₩₹°′″]/.test(exact) && /\s[+−]\s/.test(exact.replace(/\([^()]*\)/g, ''))) {
+      selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-do-not-match-so.22c9c7', 'The units do not match, so they cannot be added up', '単位がそろっていないので、合計できません') }));
+      return;
+    }
+    // the average as a decimal (9/2 = 4 + 1/2 = 4.5 is more than the bar needs)
+    const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum);
+    if (seq !== selSeq) return;
+    const row = (name, rr, cls) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el('div', { class: 'hs-row ' + (cls || '') }, el('span', { class: 'hs-l', text: name }), v); };
+    selInfo.append(row(tr('t.sum.fc9ce1', 'Sum', '合計'), r, 'sum'));
+    if (avg.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: avg.messages[0].text })); return; }
+    if (avg.ok && avg.result && !avg.timeout) selInfo.append(row(tr('t.average.15f86c', 'Average', '平均'), avg, 'avg'));
+  }
+  // (1.17.0, items 4 and 7) the value of an answer as a number for the statistics and a graph: { v (as the engine writes it), unit }
+  // or null. A fraction as a decimal (as tableAnswer); money and a unit apart ("¥1,782": 1782 and ¥); not a matrix, a text, a
+  // comparison, an answer shortened or of another base.
+  async function answerNumber(h) {
+    if (!h || typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return null;
+    let t = h.result.split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
+    if (/\d\s*\/\s*\d/.test(t) && !/^\[/.test(t)) {
+      const src = insertText(h);
+      const r = src ? await Bridge.send('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000, store: false, preview: false }) : null;
+      if (!r || !r.ok || !r.result || r.timeout) return null;
+      t = String(r.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
+    }
+    const m = /^([¥$€£₩₹]?)\s*(-?\d+(?:\.\d+)?(?:E-?\d+)?)\s*([A-Za-zµ°Ω′″'"][\w°µΩ²³/·⋅^′″'"]*)?$/.exec(t);
+    return m ? { v: m[2], unit: m[1] || m[3] || '' } : null;
+  }
+  // the same for a value of the calculation notes (a cell of a table: what is typed, or the expression of its formula)
+  async function valueNumber(expr) {
+    const r = await Bridge.send('calc', { expr: String(expr), opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal', grouping: false, base: 10 }), timeout: 2000, store: false, preview: false });
+    if (!r || !r.ok || !r.result || r.timeout) return null;
+    return answerNumber({ result: String(r.result), base: 10 });
+  }
+  // the numbers of some items (the lines selected, the cells of a column): { vals: [{ x: item, v }], unit, note } (or { msg } when
+  // there are none, or their units differ)
+  async function numbersOf(items, get) {
+    const vals = [], units = new Set();
+    let skipped = 0;
+    for (const it of items) { const x = await get(it); if (x) { vals.push({ x: it, v: x.v }); units.add(x.unit); } else skipped++; }
+    if (!vals.length) return { msg: tr('t.none-of-the-answers-selected.9ae373', 'None of the answers selected is a number', '選んだ答えに数がありません') };
+    if (units.size > 1) return { msg: tr('t.the-units-of-the-answers-do.cb2b26', 'The units of the answers do not match', '答えの単位がそろっていません') };
+    const unit = Array.from(units)[0] || '';
+    const notes = [];
+    if (skipped) notes.push(trf('t.answers-that-are-not-numbers.673317', '{0} answers that are not numbers were left out', '数でない答え {0} 個は入れていません', skipped));
+    if (unit) notes.push(trf('t.without-the-unit.f99521', 'Without the unit ({0})', '単位（{0}）は外しました', unit));
+    return { vals, unit, note: notes.join('. ') };
+  }
+  async function selMore() {
+    const list = history.filter((h) => histSel && histSel.has(h));
+    if (!list.length) { toast(tr('t.nothing-is-selected.44b455', 'Nothing is selected', '何も選ばれていません'), 1500); return; }
+    const k = await sheet(trf('t.selected.e5084b', '{0} selected', '{0} 行を選択', list.length), [
+      ['stats', tr('t.see-them-in-the-statistics.edac42', 'See them in the statistics (the answers as data)', '統計で見る（答えをデータに）')],
+      ['graph', tr('t.draw-them-in-a-graph-the.a98432', 'Draw them in a graph (the number of each line and its answer)', 'グラフに描く（行の番号と答え）')],
+      ['notes', tr('t.send-them-to-the-calculation.a367d1', 'Send them to the calculation notes', '計算メモに送る')],
+      ['formula', tr('t.put-the-sum-into-the-field.881aa2', 'Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited', '合計を式で入力欄に入れる（#3 + #4 + …。行を直すと計算し直せます）')],
+      ['size', tr('t.text-size.3cc6e1', 'Text size', '文字の大きさ')]]);
+    if (!k) return;
+    if (k === 'size') { lineSizeSheet(list); return; }
+    if (k === 'formula') {
+      // ((feature/hist-table-k, K-A, D-068 ②: the owner's choice of 12-20) the sum as a formula of the lines, as SUM of a spreadsheet: "#3 + #4 +
+      // #5" in the field (in parentheses at the caret when the field has something). When one of the lines is edited, the line made from it is
+      // one of the lines below that use it (#n), worked out again with them. A line of a tool (its answer a text) is left out, and said
+      const use = list.filter((h) => !h.tool && h.n), left = list.filter((h) => h.tool);
+      // ((fix/qrf-52-78, HV-6: QCalc実装2's review of the history table, 12-20) nothing put in when the bar cannot add them up: a result that
+      // cannot be used (too long, or text), or kinds that do not match (money and numbers, matrices). Until then 2050 JPY and 1 gave the line
+      // "= ¥2050 + 1" with no word, which the bar refuses (H4)
+      const refuse = use.some((h) => !insertText(h)) ? tr('t.a-result-that-cannot-be-used.2e2db5', 'A result that cannot be used in a calculation is selected (too long, or text)', '計算に使えない結果（長すぎる・文字）が選ばれています')
+        : new Set(use.map(selKindOf)).size > 1 ? tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') : '';
+      if (refuse) { toast(refuse, 3200); return; } // (the lines stay selected, to be chosen again)
+      closeHistSelect();
+      if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は入れていません（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
+      if (!use.length) return;
+      const text = use.map((h) => '#' + h.n).join(' + ');
+      const f = /** @type {HTMLTextAreaElement} */ (document.getElementById('expr')), v = f.value, a = f.selectionStart === null ? v.length : f.selectionStart, b = f.selectionEnd === null ? v.length : f.selectionEnd;
+      const put = v.trim() ? '(' + text + ')' : text;
+      f.value = v.trim() ? v.slice(0, a) + put + v.slice(b) : put;
+      f.dispatchEvent(new Event('input', { bubbles: true }));
+      focusExpr();
+      const at = v.trim() ? a + put.length : put.length;
+      f.setSelectionRange(at, at);
+      reviewMoment('select');
+      return;
+    }
+    if (k === 'notes') {
+      // each line as a line of the memo: its expression, or its answer when the expression uses other lines (ans, #12), which
+      // the memo does not have
+      const inner = (t) => { let d = 0; for (const c of t) { if (c === '(') d++; else if (c === ')' && --d < 0) return false; } return d === 0; };
+      const bare = (t) => (/^\(.*\)$/.test(t) && inner(t.slice(1, -1)) ? t.slice(1, -1) : t); // ("(6 kg)", as it is inserted: 6 kg)
+      // ((2.2.0, ChatGPT's 2nd review, QRF-73) a line that uses another (ans, #n, also #? of a line gone) gives its answer, found as the history finds them:
+      // "#?+1" went to the notes as it was; the lines that cannot go are said
+      // (#n, #?, ans … ans5 outside quotes: the syntax of lineRefs and ansUses (0120, 0150), checked here)
+      const usesLine = (e) => /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])|#(?:\d|\?)/u.test(String(e || '').replace(/"[^"]*"|'[^']*'/g, ' '));
+      const lines = list.slice(0, NOTE_MAX).map((h) => (usesLine(h.expr) || !h.expr ? toDisplay(bare(insertText(h) || '')) : toDisplay(h.expr))).filter((l) => l.trim());
+      if (lines.length < list.length) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+      if (!lines.length) return;
+      closeHistSelect();
+      const p = openNotesTool();
+      if (p.importLines) await p.importLines({ lines, csv: '', rows: null, title: tr('t.from-the-history.7efb7f', 'From the history', '履歴から'), name: '' });
+      reviewMoment('select');
+      return;
+    }
+    const got = await numbersOf(list, answerNumber);
+    if (got.msg) { toast(got.msg, 2600); return; }
+    if (k === 'graph' && got.vals.length < 2) { toast(tr('t.select-two-lines-or-more-to.7195ae', 'Select two lines or more to draw them', '描くには 2 行以上を選んでください'), 2400); return; }
+    closeHistSelect();
+    await numbersTo(k, got, (x) => x.n);
+    reviewMoment('select');
+  }
+  // the numbers to the statistics (one column) or to a graph (points: the number of the line or of the row, and the value)
+  async function numbersTo(k, got, xOf) {
+    if (k === 'stats') statsWith({ cols: 1, rows: got.vals.slice(0, STAT_MAX).map((q) => [toDisplay(q.v)]), mode: 'data', chart: 'hist' });
+    else await plotMatrixRows(got.vals.map((q) => [String(xOf(q.x)), q.v]));
+    if (got.note) toast(got.note, 3200);
+  }
+  function copySelected() {
+    const list = history.filter((h) => histSel && histSel.has(h));
+    if (!list.length) { toast(tr('t.nothing-is-selected.44b455', 'Nothing is selected', '何も選ばれていません'), 1500); return; }
+    copyText(list.map((h) => toDisplay(h.expr) + ' ' + copyDisplayResult(h)).join('\n'));
+    reviewMoment('select'); // ((1.17.0, item 2) a moment that worked: the review)
+  }
+  // the answer of a line as a cell of a spreadsheet: the decimal value when there is one (1/5523 ≈ 0.000181… → 0.000181…, as
+  // a spreadsheet would read 1/5523 as a date), without the groups of digits, with the decimal sign of the number format.
+  // (1.16.0, the review of 11-24 (4)) H3: a fraction (1234 + 1/2, the answer of 1234.5 typed) worked out as a decimal by the
+  // engine; H1: the minus sign "-" (Excel and Google Sheets read −5 with U+2212 as text) and 1.2E+20 for 1.2 × 10^20
+  const SHEET_SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+', '−': '-' };
+  const sheetNumber = (t) => String(t)
+    // ((2.2.0, QRF-72) a power of ten only as 10^3 or 10³: "1.5 × 100 m" is a product (its last 0 was read as the power, 1.5E+0 m)
+    .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g, (m, plain, sup) => { const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺−]/g, (c) => SHEET_SUP[c]); return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, ''); })
+    .replace(/(\d)E([−+-]?)(\d+)/g, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d)
+    .replace(/−/g, '-');
+  async function tableAnswer(h) {
+    const t = h.cut ? shownText(h) : String(h.result || '');
+    let last = t.split(/ [=≈] /).pop().replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');
+    // ((fix/input-hist-220, N-6) the answer of an equation that is not one "name = value" (x = 2 or x = −2, 1 < x < 3) is the cell as it is
+    // shown: until then its last part alone, "-2"
+    const whole = !!h.cmp && !h.cut && !/^[\p{L}_][\p{L}\p{N}_]* = [^=<>≤≥≠]+$/u.test(t) && / [=≈] /.test(t);
+    if (whole) last = t.replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');
+    if (!whole && !h.cut && /\d\s*\/\s*\d/.test(last) && !/^\s*\[/.test(last)) {
+      const src = insertText(h);
+      const r = src ? await Bridge.send('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000, store: false, preview: false }) : null;
+      if (r && r.ok && r.result && !r.timeout) last = String(r.result).split(/ [=≈] /).pop().replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');
+    }
+    return sheetNumber(displayText(last).replace(/(\d)[\u202f\u2009](?=\d)/g, '$1').replace(/[\t\n]+/g, ' '));
+  }
+  // the expression as a cell: not read as a formula by the spreadsheet (a minus sign first as −, "=" or "+" first with ').
+  // (1.16.0, H2) only digits with / - : (1/2, 3-4, 12:30): with the signs of the screen, ÷ and −, and ∶ for the colon, so that
+  // the spreadsheet reads text, not the date 2 January or the time 12:30 (LibreOffice: 1/2 a date, 12:30 a time, 1 ÷ 2 text)
+  const tableExpr = (h) => {
+    let t = (h.tool ? String(h.tin || '') : toDisplay(String(h.expr || ''))).replace(/[\t\n]+/g, ' '); // ((QRF-76) a tool's line: its input)
+    if (/^[\d\s.,:\/÷−-]+$/.test(t) && !/^[−-]?\d+(?:[.,]\d+)?$/.test(t.trim())) t = t.replace(/\s*\/\s*/g, ' ÷ ').replace(/(\S)\s*[−-]\s*/g, '$1 − ').replace(/\s*:\s*/g, '∶');
+    return /^-/.test(t) ? '−' + t.slice(1) : /^[=+@]/.test(t) ? "'" + t : t;
+  };
+  async function copySelectedTable() {
+    const list = history.filter((h) => histSel && histSel.has(h));
+    if (!list.length) { toast(tr('t.nothing-is-selected.44b455', 'Nothing is selected', '何も選ばれていません'), 1500); return; }
+    // (1.16.0, feature/hist-ux, U2) the expressions and the answers, or the answers only (one column of numbers to paste); the
+    // choice made last comes first
+    const last = store.get('qalc.tablecopy', 'both');
+    const ch = [['both', tr('t.expression-and-answer-2.5d528f', 'Expression and answer (2 columns)', '式と答え（2 列）')], ['ans', tr('t.answers-only-1-column.482216', 'Answers only (1 column)', '答えだけ（1 列）')]];
+    const how = await sheet(trf('t.copy-lines-as-a-table.4cbf1b', 'Copy {0} lines as a table', '{0} 行を表でコピー', list.length), last === 'ans' ? ch.reverse() : ch);
+    if (!how) return;
+    store.set('qalc.tablecopy', how);
+    if (how === 'ans') {
+      const col = [];
+      for (const h of list) col.push(await tableAnswer(h));
+      copyText(col.join('\n'));
+      toast(trf('t.answers-copied-as-a-column.7f51d4', '{0} answers copied as a column: paste them into a spreadsheet', '{0} 個の答えを 1 列でコピーしました（表計算ソフトに貼れます）', list.length), 2500);
+      reviewMoment('select');
+      return;
+    }
+    const rows = [];
+    for (const h of list) rows.push(tableExpr(h) + '\t' + await tableAnswer(h));
+    copyText(rows.join('\n'));
+    toast(trf('t.lines-copied-as-a-table.f5fda6', '{0} lines copied as a table: paste them into a spreadsheet', '{0} 行を表としてコピーしました（表計算ソフトに貼れます）', list.length), 2500);
+    reviewMoment('select');
+  }
+  // a dialog with one line of text: the text, or null when cancelled
+  function promptSheet(title, value, placeholder, okText, numeric) {
+    if (sheetResolve) closeSheet(null);
+    return new Promise((resolve) => {
+      const sh = $('#sheet');
+      sh.textContent = '';
+      const inp = el('input', { type: 'text', class: 'sheet-input', value: value || '', placeholder: placeholder || '', 'aria-label': title, maxlength: '120' });
+      if (numeric) inp.setAttribute('inputmode', 'numeric'); // (1.15.0: a number of digits)
+      const done = (v) => { sheetResolve = null; closeSheet(null); resolve(v); };
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); done(inp.value); } });
+      sh.append(el('div', { class: 'stitle', text: title }), inp,
+        el('button', { class: 'accent', text: okText || tr('t.save.efc007', 'Save', '保存'), onclick: () => done(inp.value) }),
+        el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => done(null) }));
+      sheetResolve = () => resolve(null);
+      $('#scrim').classList.add('show', 'over-panels');
+      sh.classList.add('open');
+      sh.inert = false;
+      setTimeout(() => { inp.focus(); inp.select(); }, 60);
+    });
+  }
+

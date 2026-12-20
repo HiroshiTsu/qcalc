@@ -189,7 +189,10 @@ const digits = (s) => String(s).split(/ ≈ /).pop().replace(/[^0-9.]/g, '');
     { head: digits(a6.l.result).slice(0, 20), sent: a6.sent });
   // AP07
   const t7 = await ctx3(200000, true, async (X) => { await X.open(true); await X.calc('ln(2)'); await X.open(true); return X.timed('1+1'); });
-  const a7 = await ctx3(200000, true, async (X) => { await X.open(true); const l = await X.calc('ln(2)'); await X.open(true); const st = await X.sent(); return { l, st, r: await X.calc('ans') }; });
+  // ((2.2.0, 12-20, the owner's decision of 18:56) the ans of the line may be given at the start or when ans is first used, as for AP01,
+  // AP04 and AP05: what was sent is read after "ans" (one set_ans with 200,000 digits). Until then it was read before "ans" only, and with
+  // two page tests at a time the set_ans came when ans was used and AP07 failed once (passed alone, twice), the value of ans right)
+  const a7 = await ctx3(200000, true, async (X) => { await X.open(true); const l = await X.calc('ln(2)'); await X.open(true); const r = await X.calc('ans'); return { l, r, st: await X.sent() }; });
   check('AP07', 'ln 2, 200,000 digits (no exact form), started again: the first 1 + 1 in ' + t7.ms + ' ms; ans ' + (digits(a7.r.result).length - 1) + ' digits, the line\'s: ' + (digits(a7.r.result) === digits(a7.l.result)),
     t7.ms >= 0 && t7.ms < 1000 && t7.result === '2' && digits(a7.r.result) === digits(a7.l.result) && digits(a7.l.result).length > 199990 && a7.st.length === 1 && a7.st[0].precision === 200000,
     { head: digits(a7.r.result).slice(0, 20), tail: digits(a7.r.result).slice(-12), line: digits(a7.l.result).slice(-12), sent: a7.st });

@@ -43,6 +43,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: The test of the table of results (tests/ci/test-merge.py)
+        run: python3 tests/ci/test-merge.py
       - name: The jobs and their groups (tests/ci/plan.py)
         id: plan
         env:

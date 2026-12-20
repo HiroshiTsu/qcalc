@@ -1,0 +1,33 @@
+'use strict';
+/* QCalc: QC.num, the decimals of the page's tools as { m, e } (m × 10^e, BigInt), the first part of app.js made a script of its own
+ * (2.2.0, refactor/parts-qc, D-056 【３】; design-review-20261214 #1: plain scripts and one namespace QC, as math3d.js). Moved as they
+ * were from app.js (page/app/0440-everyday-calculations.js): they use nothing of the page's function, only BigInt. The page's function
+ * takes them back under the same names (page/app/0020-helpers.js, the top of start()). No JavaScript Number for a value here. */
+(function () {
+  const QC = window.QC = window.QC || {};
+  // ((2.1.0, fix/margin-line, R5-01) exact decimals for the comparisons of the tools: sums, products and comparisons of { m, e } with
+  // BigInt. A comparison worked out with these says "=" when the decimals are equal (29 % of 100 is 29: 29 / 100 × 100 was 28.999… below 29)
+  const decAlign = (a, b) => { const e = Math.min(a.e, b.e); return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e]; };
+  const decAdd = (...xs) => xs.reduce((a, b) => { const [x, y, e] = decAlign(a, b); return { m: x + y, e }; });
+  const decMul = (...xs) => xs.reduce((a, b) => ({ m: a.m * b.m, e: a.e + b.e }));
+  const decNeg = (a) => ({ m: -a.m, e: a.e });
+  const decCmp = (a, b) => { const [x, y] = decAlign(a, b); return x < y ? -1 : x > y ? 1 : 0; };
+  // ((2.1.0, fix/avg-target, R5-02) a / b (b a whole number above 0) as a decimal text with n decimals, cut towards 0, and a last digit 1
+  // after them when something is left over: rounded down or up to fewer decimals (roundDigits), it gives the exact rounding of a / b
+  function decDivText(a, b, n) {
+    let num = a.m < 0n ? -a.m : a.m, den = BigInt(b);
+    const k = a.e + n;
+    if (k >= 0) num *= 10n ** BigInt(k); else den *= 10n ** BigInt(-k);
+    const q = (num / den).toString().padStart(n + 1, '0'), left = num % den !== 0n;
+    return (a.m < 0n ? '-' : '') + q.slice(0, q.length - n) + '.' + q.slice(q.length - n) + (left ? '1' : '');
+  }
+  // ((2.1.0, fix/money-tables, J5-06) a decimal written out in the engine's form (−1.25 → "-1.25"), and a number as shown in a box or a
+  // table (the number format, groups, −) read as one, or null
+  function decText(a) {
+    const neg = a.m < 0n, d = (neg ? -a.m : a.m).toString();
+    if (a.e >= 0) return (neg ? '-' : '') + d + '0'.repeat(a.e);
+    const k = -a.e, t = d.padStart(k + 1, '0');
+    return (neg ? '-' : '') + t.slice(0, t.length - k) + '.' + t.slice(t.length - k);
+  }
+  QC.num = Object.freeze({ decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
+})();

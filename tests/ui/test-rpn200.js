@@ -210,10 +210,12 @@ const near = (t, v, eps) => { const m = /([\d.]+)\s*$/.exec(String(t || '').repl
     check('RA06', '√2 with 3,000 digits ENTER: the value kept is ≤ 2,001 characters (the stack kept ' + len + ' characters), its exact form (√(2)); 1 × → "#n × 1" with the 3,000 digits; after a clear "(√(2)) × 1"',
       s0.length === 1 && s0[0].v.length <= 2001 && s0[0].x === '(√(2))' && len < 2200 && !!l1 && /^#\d+ × 1$/.test(l1.expr) && l1.result.replace(/\D/g, '').length >= 2990 && !!l2 && l2.expr === '(√(2)) × 1' && l2.result.replace(/\D/g, '').length >= 2990,
       { v: s0[0] && s0[0].v.length, x: s0[0] && s0[0].x, len, l1: l1 && { expr: l1.expr, n: l1.result.length }, l2: l2 && { expr: l2.expr, n: l2.result.length } });
-    // RA07 (the functions of the page, read from app.js)
-    const src = fs.readFileSync(path.join(__dirname, '..', '..', 'app', 'assets', 'app.js'), 'utf8');
-    const a = src.indexOf('  const APPROX_DEC ='), b = src.indexOf('  // an answer of the engine to an expression that got uncertainties');
-    const settlePM = new Function(src.slice(a, b).replace(/^  const /gm, 'var ') + '; return settlePM;')();
+    // RA07 (settlePM, as the page has it: since R3 of 2.2.0 the page's settlePM calls the core's QalcCore.engine.settlePM, so the core
+    // (app/assets/qalc-core.js) is read; until 12-20 the text of the function was cut out of app.js and run alone, which stopped with
+    // "QalcCore is not defined")
+    const core = {};
+    new Function('window', fs.readFileSync(path.join(__dirname, '..', '..', 'app', 'assets', 'qalc-core.js'), 'utf8'))(core);
+    const settlePM = (t) => core.QalcCore.engine.settlePM(t);
     const got7 = [['1.566861020±0.000000010', '1.5668610'], ['0.86418987081105446±0.00000000000000029', '0.86418987081105'], ['7.834305100E19±0.000000050E19', '7.834305E19'],
       ['−1.566861020±0.000000010', '−1.5668610'], ['3.0±1.0', '3']].map(([i, w]) => [i, settlePM(i), w]);
     check('RA07', 'settlePM: the digits of "a±b" that are right whatever the value in a − b … a + b', got7.every((g) => g[1] === g[2]), got7);

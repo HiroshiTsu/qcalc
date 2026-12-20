@@ -77,8 +77,12 @@ def app_texts():
     """{lang: set of texts shown}: tr(en, ja) of app.js, and the translations of the i18n files"""
     js = open(os.path.join(ASSETS, 'app.js'), encoding='utf-8').read()
     lit = r"'((?:[^'\\]|\\.)*)'"
+    # ((2.2.0, D-060【１】) a call carries the ID of its sentence before its English, tr('t.words.3f2a9c', 'English', '日本語'), and the
+    # languages' files are keyed by that ID: read the English of every ID, to key them by the English again as the labels [[…]] are)
+    sid = r"(?:'t\.[a-z0-9-]+\.[0-9a-f]{6}'\s*,\s*)?"
+    ids = id_english([js] + [open(os.path.join(ASSETS, n), encoding='utf-8').read() for n in sorted(os.listdir(ASSETS)) if re.match(r'^(it(-[a-z]+)?|cad|ar|tech|engine-bridge)\.js$', n)])
     en, ja = set(), set()
-    for m in re.finditer(r"\btrf?\(\s*" + lit + r"\s*,\s*" + lit, js):
+    for m in re.finditer(r"\btrf?\(\s*" + sid + lit + r"\s*,\s*" + lit, js):
         en.add(unesc(m.group(1))); ja.add(unesc(m.group(2)))
     for m in re.finditer(lit, js):  # other literal texts (key labels, names)
         en.add(unesc(m.group(1)))
@@ -88,7 +92,7 @@ def app_texts():
         if not (name.endswith('.js') and (name.startswith('it') or name in ('cad.js', 'ar.js'))):
             continue
         src = open(os.path.join(ASSETS, name), encoding='utf-8').read()
-        for m in re.finditer(r"\b(?:T|TF|SetErr|Err|E)\(\s*" + lit + r"\s*,\s*" + lit, src):
+        for m in re.finditer(r"\b(?:T|TF|SetErr|Err|E)\(\s*" + sid + lit + r"\s*,\s*" + lit, src):
             en.add(unesc(m.group(1))); ja.add(unesc(m.group(2)))
     out = {'en': en, 'ja': ja | {t for t in en if not re.search('[A-Za-z]{3}', t)}}
     maps = {}
@@ -117,9 +121,25 @@ def app_texts():
                 if rest.startswith(':'):
                     v, _ = json.JSONDecoder().raw_decode(rest[1:].lstrip())
                     m[k] = v
-        maps[l] = m
+        maps[l] = m = {english(k, ids): v for k, v in m.items()}
         out[l] = set(m.values()) | {t for t in en if not re.search('[A-Za-z]{3}', t)}
     return out, maps
+
+
+def id_english(sources):
+    """{ID: English} of the calls of the scripts: the ID of a sentence and the English after it (strings joined with + are one text)"""
+    lit = r"'(?:[^'\\]|\\.)*'"
+    out = {}
+    for src in sources:
+        for m in re.finditer(r"'(t\.[a-z0-9-]+\.[0-9a-f]{6})'\s*,\s*(" + lit + r"(?:\s*\+\s*" + lit + r")*)", src):
+            out.setdefault(m.group(1), ''.join(unesc(x[1:-1]) for x in re.findall(lit, m.group(2))))
+    return out
+
+
+def english(key, ids):
+    """the key of a language's file as its English: an ID, or an ID with its context "<ID> (trace)"; any other key as it is"""
+    m = re.match(r'^(t\.[a-z0-9-]+\.[0-9a-f]{6})( \([^()]+\))?$', key)
+    return ids[m.group(1)] + (m.group(2) or '') if m and m.group(1) in ids else key
 
 
 def unesc(s):

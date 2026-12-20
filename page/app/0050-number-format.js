@@ -1,0 +1,203 @@
+  // ------------------------------------------------------- number format
+  // 1.12.0: how numbers are written, setting "Number format": 1,234.5, 1.234,5 or 1 234,5, or
+  // automatically as in the region of the device (not its language: es-ES writes 1.234,5, es-MX
+  // 1,234.5; the app gives the device's first locale, QalcNative.deviceLocale). The engine always
+  // works with "." as the decimal point and "," between arguments; the page changes only what is
+  // typed and what is shown. With a decimal comma:
+  //   typed  1,5 is 1.5; ";" separates arguments, max(1,5; 2); in [ ] it ends a row of a matrix and
+  //          the elements are separated by spaces, [1,5 2; 3 4]; "1.5" is not taken (formatProblem)
+  //   shown  3,75; 1.234,5 or 1 234,5 with digit grouping; root(8; 3)
+  // The history, the variables, the functions and the expression being typed are kept in the
+  // engine's form, so changing the setting changes nothing that was saved.
+  const NUMFMTS = { dot: { dec: '.', group: ',' }, comma: { dec: ',', group: '.' }, space: { dec: ',', group: '\u202f' } };
+  function deviceLocale() {
+    try { if (window.QalcNative && QalcNative.deviceLocale) { const t = QalcNative.deviceLocale(); if (t) return t; } } catch (e) { }
+    return (navigator.languages && navigator.languages[0]) || navigator.language || 'en-US';
+  }
+  // the format of a locale ("de-DE" → comma), from the separators Intl gives for it
+  // (F: the first Intl.NumberFormat loads the data of the locale, about 45 ms of the start at a quarter of the
+  // CPU speed, at every start; the answer for the phone's locale is kept in qalc.nfcache)
+  function localeFormat(tag) {
+    try { const c = JSON.parse(localStorage.getItem('qalc.nfcache') || 'null'); if (c && c.tag === tag && own(NUMFMTS, c.k)) return c.k; } catch (e) { }
+    let k = 'dot';
+    try {
+      const parts = new Intl.NumberFormat(tag).formatToParts(1234567.5);
+      const dec = (parts.find((x) => x.type === 'decimal') || {}).value, group = (parts.find((x) => x.type === 'group') || {}).value || '';
+      k = dec !== ',' ? 'dot' : /^[\s\u00a0\u202f\u2009]$/.test(group) ? 'space' : 'comma';
+    } catch (e) { return 'dot'; }
+    try { localStorage.setItem('qalc.nfcache', JSON.stringify({ tag, k })); } catch (e) { }
+    return k;
+  }
+  let NF = NUMFMTS.dot, commaMode = false;
+  // ((2.2.0, fix/hp200k-freeze) the digit grouping of the patterns \B(?=(\d{3})+(?!\d)), \B(?=(\d{3})+$) and \B(?=([0-9A-F]{4})+$)
+  // (all with g), without their time. Those look ahead to the end of the run from every digit: their time grows with the
+  // square of the run (16,000 digits: 0.2 to 0.6 s; 200,000: about a minute on a PC). These put the mark at the same places, worked
+  // out in one pass: before a character of the run when the characters from it to the end of the run (toEnd: to the end of the text,
+  // all of the run) make a whole number of groups, and the character before it is a letter, a digit or "_" (what \B asks there).
+  // Used as the pattern of replace (Symbol.replace): s.replace(GROUP3, mark), as the patterns were; the mark is a plain text (no $).
+  const groupLike = (size, hex, toEnd) => ({
+    [Symbol.replace](text, mark) {
+      const s = String(text), n = s.length, isG = hex ? (c) => (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') : (c) => c >= '0' && c <= '9';
+      const word = (c) => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c === '_';
+      const at = [];
+      const run = (a, b) => { for (let p = a + (b - a) % size; p < b; p += size) if (p > a || (a > 0 && word(s[a - 1]))) at.push(p); };
+      if (toEnd) { let a = n; while (a > 0 && isG(s[a - 1])) a--; run(a, n); }
+      else for (let i = 0; i < n;) { if (!isG(s[i])) { i++; continue; } let b = i; while (b < n && isG(s[b])) b++; run(i, b); i = b; }
+      if (!at.length) return s;
+      let out = '', last = 0;
+      for (const p of at) { out += s.slice(last, p) + mark; last = p; }
+      return out + s.slice(last);
+    },
+  });
+  const GROUP3 = groupLike(3, false, false), GROUP3_END = groupLike(3, false, true), GROUP4_HEX_END = groupLike(4, true, true);
+  function applyNumFmt() {
+    const k = S.numfmt === 'auto' || !own(NUMFMTS, S.numfmt) ? localeFormat(deviceLocale()) : S.numfmt;
+    NF = NUMFMTS[k];
+    commaMode = NF.dec === ',';
+  }
+  applyNumFmt();
+  // ((2.1.0, B-10 A03-a) the values the tools kept before 2.1.0 have no number format with them (f): they were typed in that of the first
+  // start of this version, kept once (toolSaved reads them in it after the format is changed); only when there are some
+  try {
+    if (store.get('qalc.tool.fmt0', null) == null && Object.keys(localStorage).some((k) => /^qalc\.tool\.(?!fmt0$)/.test(k))) store.set('qalc.tool.fmt0', NF.dec + NF.group);
+  } catch (e) { }
+  // ((2.1.0, fix/stats-table-format, B-10 R6-01) the same for the table of the statistics (fmt): kept with that of the first start of this
+  // version; when a cell of it is read as two numbers in two formats (1,234), asked once when the statistics are opened (fmtAsk)
+  try {
+    const st = store.get('qalc.stats', null);
+    if (st && typeof st === 'object' && !st.fmt) { st.fmt = NF.dec + NF.group; if (statsAmbiguous(st)) st.fmtAsk = true; store.set('qalc.stats', st); }
+  } catch (e) { }
+  // Goes through a text, outside quotes, knowing for each place whether it is inside [ ] (the
+  // innermost bracket); fn(char, i, inBracket) gives the replacement of a character.
+  function mapSeps(t, fn) {
+    let out = '', q = '';
+    const stack = [];
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (q) { out += c; if (c === q) q = ''; continue; }
+      if (c === '"' || c === "'") { q = c; out += c; continue; }
+      if (c === '(' || c === '[' || c === '{') stack.push(c);
+      else if ((c === ')' || c === ']' || c === '}') && stack.length) stack.pop();
+      out += fn(c, i, stack.length && stack[stack.length - 1] === '[');
+    }
+    return out;
+  }
+  const isDigit = (c) => c >= '0' && c <= '9';
+  // typed (with a decimal comma) → the engine's form
+  // ((2.0.0, 0-C, the review of 12-06) with the decimal comma and "." between the groups of digits, as the answers are shown (1.000.000,25),
+  // a number whose reading is certain is taken: groups of three digits after each "." and a decimal comma (1.000,5), or two "." or more
+  // (1.000.000); its "." go. 1.000 alone (1000 or 1,000?) and 1.5 are still refused (formatProblem)
+  const GROUP_DOTS = /(?<![\p{L}\p{N}_.,])(\d{1,3})((?:\.\d{3})+)(,\d+)?(?![\p{N}.])/gu;
+  function ungroupDots(t) {
+    if (!commaMode || NF.group !== '.' || !t || String(t).indexOf('.') < 0) return t;
+    return String(t).split(/("[^"]*"|'[^']*')/).map((p, i) => (i % 2 ? p : p.replace(GROUP_DOTS, (all, a, g, c) => (c || g.split('.').length > 2 ? a + g.replace(/\./g, '') + (c || '') : all)))).join('');
+  }
+  function toInternal(t) {
+    if (!commaMode || !t) return t;
+    t = ungroupDots(t);
+    return mapSeps(t, (c, i, inB) => {
+      if (c === ',') return (isDigit(t[i + 1] || '') && (isDigit(t[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(t[i - 1] || ''))) ? '.' : ',';
+      if (c === ';') return inB ? ';' : ',';
+      if ((c === '\u202f' || c === '\u00a0') && NF.group === '\u202f' && isDigit(t[i - 1] || '') && isDigit(t[i + 1] || '')) return '';
+      return c;
+    });
+  }
+  // the engine's form → as typed and shown (decimal comma, ";" between arguments, spaces in [ ])
+  function toDisplay(t) {
+    if (!commaMode || !t) return t;
+    return mapSeps(t, (c, i, inB) => {
+      if (c === '.') return isDigit(t[i + 1] || '') ? ',' : '.';
+      if (c === ',') return inB ? (t[i + 1] === ' ' ? ' ' : '  ') : ';';
+      return c;
+    });
+  }
+  // a result as shown → the engine's form, for the math notation (mathview.js reads the engine's syntax). (1.15.0)
+  // The groups of digits are kept as narrow spaces, as the engine writes them: mathview.js draws them with the signs
+  // of the number format (render's opts.nf)
+  function mathSource(t) {
+    if (NF.group !== '\u202f') {
+      const g = NF.group === '.' ? '\\.' : NF.group === ',' ? ',' : null;
+      if (g) t = t.replace(new RegExp('(\\d)' + g + '(?=\\d{3}(?!\\d))', 'g'), '$1\u202f');
+    }
+    if (!commaMode) return t;
+    // (as toInternal, but the narrow spaces between groups stay)
+    return mapSeps(t, (c, i, inB) => {
+      if (c === ',') return (isDigit(t[i + 1] || '') && (isDigit(t[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(t[i - 1] || ''))) ? '.' : ',';
+      if (c === ';') return inB ? ';' : ',';
+      return c;
+    });
+  }
+  // the numbers drawn by KaTeX with a decimal comma (and ";" between arguments)
+  function commaMath(node, final) {
+    if (!commaMode || !node) return;
+    // (1.15.0: the numbers drawn with their own signs by mathview.js) only "," between arguments becomes ";"
+    if (final) {
+      const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue === ',' && n.parentNode && n.parentNode.closest && n.parentNode.closest('.mpunct, mo[separator]')) n.nodeValue = ';';
+      return;
+    }
+    // (BG11: the MathML read by TalkBack holds a number as one text node per digit and sign — KaTeX
+    // joins its <mn> parts so — and a "." alone was not changed: one text node per number first)
+    node.normalize();
+    const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      const v = n.nodeValue;
+      if (v.indexOf('.') >= 0 || v === ',') n.nodeValue = v === ',' ? ';' : v.replace(/(\d)\.(?=\d)|^\.(?=\d)/g, (m, d) => (d || '') + ',');
+    }
+  }
+  // a number made by the page (a value in a graph, a size): its decimal sign
+  const decSign = (t) => (commaMode ? String(t).replace(/(\d)\.(?=\d)/g, '$1,') : String(t));
+  // ((fix/input-hist-220, N-1) digits with a space between them that are not a number written with its groups of three: { typed, joined,
+  // write, frac } of the first, or null. Not looked at: what is in quotes, what is in [ ] (the elements of a matrix or a vector are written
+  // with spaces: [1 2; 3 4], as the answers are), and digits right after a letter, a digit or "_" (a1 2)
+  // ((fix/input-hist-ih, QCalc実装2's review IH-1 to IH-4, D-073) nor, as before N-1: a [ not yet closed, to the end ([1 2; 3 4 and
+  // det([1 2; 3 4 are worked out, the engine closes them; while a matrix is typed nothing is said), a number of base 16, 2 or 8 with all its
+  // groups (0x12 34 56, 0b1010 1010 1111: the third group was looked at as decimal digits), a line's #n (#1 2 is #1 × 2). Digits after a
+  // decimal sign are quoted with the number they belong to: "1.5 2" would be 1.52, or 1.5 × 2 (it said "5 2" would be 52)
+  function digitSpaces(raw) {
+    let t = String(raw).replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g, ' ').replace(/"[^"]*"|'[^']*'/g, '§'); // num-ok: index (a character's code)
+    for (let k = 0; k < 20 && /\[[^[\]]*\]/.test(t); k++) t = t.replace(/\[[^[\]]*\]/g, '§');
+    t = t.replace(/\[[\s\S]*$/, '§').replace(/(?<![\p{L}\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*/giu, '§').replace(/#(?:\d+|\?)/g, '§');
+    for (const m of t.matchAll(/(?<![\p{L}\p{N}_])\d+(?: +\d+)+/gu)) {
+      const g = m[0].split(/ +/), at = m.index || 0; // num-ok: index
+      const dec = t[at - 1] === NF.dec && /\d/.test(t[at - 2] || ''); // (the digits after the decimal sign: 0.333 333 3)
+      if (dec ? g.slice(0, -1).every((x) => x.length === 3) && g[g.length - 1].length <= 3 : g[0].length <= 3 && g.slice(1).every((x) => x.length === 3)) continue;
+      const fr = g.length === 2 && !dec ? /^ *\/ *\d+/.exec(t.slice(at + m[0].length)) : null; // ("2 3/4": a mixed number as it is often written)
+      if (fr) return { typed: m[0] + fr[0], joined: g.join('') + fr[0].replace(/ /g, ''), write: g[0] + ' + ' + g[1] + fr[0].replace(/ /g, ''), frac: true };
+      // (after a decimal sign: the number from its first digit, 1.5 2)
+      let b = at - 1;
+      while (dec && b > 0 && /\d/.test(t[b - 1])) b--;
+      const lead = dec ? t.slice(b, at) : '', all = lead + m[0];
+      const typed = all.length > 40 ? all.slice(0, 40) + '…' : all;
+      return { typed, joined: (lead + g.join('')).slice(0, 40), write: lead + g.slice(0, 6).join(' × ') + (g.length > 6 ? ' × …' : ''), frac: false };
+    }
+    return null;
+  }
+  // input that would mean something else than meant with a decimal comma: "1.5" (or 1.234 grouped)
+  function formatProblem(raw) {
+    const r0 = commaMode ? ungroupDots(raw.replace(/"[^"]*"|'[^']*'/g, '')) : '';
+    if (commaMode && /\d\.\d/.test(r0)) {
+      // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
+      const tok = (/(?<!\d)\d[\d.,]*\.\d[\d.,]*/.exec(r0) || ['1.5'])[0]; // ((2.2.0) never from inside a run of digits: one try per run)
+      const ex = /,/.test(tok) || /^\d{1,3}(?:\.\d{3})+$/.test(tok) ? tok.replace(/\./g, '') : tok.replace(/\./g, ',');
+      return trf('t.the-decimal-sign-is-in-your.0d9e5f', 'The decimal sign is "," in your number format: type {0}, and no "." between digits (Settings → Number format)', '数の書き方の設定で、小数点は「,」です。{0} のように入れてください（数字の間に「.」は使えません。設定 →「数の書き方」）', clip(ex, 24));
+    }
+    // ((fix/input-hist-220, N-1 and N-2: the reviewer's third review of 12-20, the owner's decision D-072) a space between digits. The engine
+    // joins the digits: "2 3/4" was 23/4 = 5.75 without a word (as a mixed number it is 2.75), "1 2" was 12, "5 3/4 in" 13.25 in. Groups of
+    // three are a number written with its groups (1 000, 1 234 567.5, and decimals as the answers show them, 0.333 333 3): read as before,
+    // in every number format. Anything else stops, with how to write it (digitSpaces). Until then only the format 1 234,5 said anything,
+    // and what it said was not so ("a space between digits would multiply them"): it refused 1 234 567,5 and let 1 234,5 through
+    const sp = digitSpaces(raw);
+    if (sp) {
+      return sp.frac ? trf('t.a-space-between-digits-joins.ae2b30', 'A space between digits joins them: “{0}” would be {1}. For a whole number and a fraction, type {2}', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。帯分数は {2} と書いてください', sp.typed, sp.joined, sp.write)
+        : trf('t.a-space-between-digits-joins.8ade4c', 'A space between digits joins them: “{0}” would be {1}. Type {1} without the space, or {2} to multiply', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。{1} と続けて書くか、掛け算は {2} と書いてください', sp.typed, sp.joined, sp.write);
+    }
+    // ((2.2.0, D-054 ⑧, D-058 ④) a symbol for writing, not for working out (≈ ≒ ∀ ⊥ ℝ …) stops the calculation, with why; in quotes (a
+    // note) it does not. The tools of sets and logic were asked before this (itKindOf), so ∪ ⇒ … do not come here; ∠ and ∖ are the engine's
+    // ((QRF-46, R-2) looked at as the engine gets it: in the decimal comma's format 1,5 nCr 2 is 1.5 nCr 2, read; the text said as typed)
+    const st = QalcCore.symbols.stopSymbol(toInternal(raw)); // (toInternal: as it is in the decimal point's format)
+    // (the reason from the ledger, in the 10 languages: core/src/symbols.ts, its why)
+    if (st) return trf('t.cannot-be-used-in-a.97f723', '{0} cannot be used in a calculation: {1}', '{0} は計算には使えません。{1}', toDisplay(st.char), QalcCore.symbols.textIn(st.sym.why, LANG));
+    return '';
+  }
+

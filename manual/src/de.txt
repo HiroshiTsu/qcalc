@@ -28,6 +28,13 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 :tip: Tippen Sie auf ein Ergebnis im Verlauf: Es kommt an der Cursorposition ins Eingabefeld ([Ergebnis durch Tippen einfügen](#tap-insert)).
 :mistake: Der Buchstabe x ist eine Variable, kein „mal“. Multiplizieren Sie mit der Taste × (oder *).
 
+## new-2-2 | Neu in 2.2
+QCalc 2.2 liest mehr Zeichen der Mathematik so, wie Schulbücher sie schreiben, und zeigt, wie ein Ausdruck gelesen wurde, wo Rechner ihn verschieden lesen.
+- **Zeichen der Schulbücher**: `≦` und `≧`, `₅C₂`, `₅P₂` und `₃H₂`, `log₂ 8`, `∜16`, `‖v‖` und `ℯ` werden berechnet. Kleine griechische Buchstaben außer π (α, β, θ, σ …) sind Buchstaben wie im Schulbuch; die Konstanten haben ihre Namen (`fine_structure`, `golden`) ([Wie Ausdrücke gelesen werden](#reading)).
+- **Lesarten angezeigt**: log ohne Basis ist der natürliche Logarithmus (die Taste log₁₀ und `lg` geben den Zehnerlogarithmus), `6÷2 (1+2)` mit Leerzeichen nach der Division wird von links gerechnet, `¬(1 > 2)` ist „nicht“, und 0⁰ bleibt stehen, mit dem Grund.
+- **Zeichen zum Schreiben**: ≈, ≒ und andere Zeichen, die nicht zum Rechnen sind, halten eine Rechnung an, mit dem Grund; in einer Notiz (in Anführungszeichen) dürfen sie stehen.
+- **Symboltasten und Wörterbuch**: die Tastenseite ≦∈α hat die Zeichen nach Gebiet, zuerst „Meine Zeichen“; ein getippter Name (`leq`, `alpha`, `sum`) schlägt sein Zeichen vor; [[Learn: the math of each calculation]] › [[Symbols]] hat eine Karte für jedes der 183 Zeichen ([Symboltasten und Wörterbuch](#symbol-keys)).
+
 ## new-2-1 | Neu in 2.1
 QCalc 2.1 bringt eine zweite Rechen-Engine für symbolische Mathematik, eine Eingabe von Formeln wie im Lehrbuch und mehr Sorgfalt mit Ihren Daten.
 - **Symbolisches Rechnen** (kostenlos, mit der Engine Giac neben der gewohnten): Laplace-Transformationen (`laplace(sin(t), t, s)`), Eigenwerte und Eigenvektoren, Partialbrüche und die exakten Formen von Integralen, Summen und Grenzwerten, die die gewohnte Engine nur als Dezimalzahl liefert (`integrate(x^4 (1 − x)^5, 0, 1)` → `= 1/1260 ≈ 0,000793650793650794`). Jedes Ergebnis von Giac wird zuerst geprüft: Eines, das die Probe nicht besteht, wird nicht angezeigt. Bei einem bestimmten Integral mit einem Pol im Intervall wird gesagt, dass es divergiert.
@@ -94,7 +101,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 
 ## new-1-17 | Neu in 1.17.1
 - **Nach = bleiben Ausdruck und Antwort im Feld**: [[!=]] lässt den Ausdruck als eine graue Zeile im Feld (davor die Nummer seiner Zeile, etwa „#12“) und die Antwort groß darunter. Die Zeile kommt sofort in den Verlauf und erscheint an seinem Ende, wenn das Feld verlassen wird. Eine Zahl oder Funktion beginnt dann eine neue Rechnung; + − × ÷ und Ähnliches rechnen mit der Antwort (ans) weiter. Mit ⌫ oder einem Tippen auf den Ausdruck geändert, macht [[!=]] eine neue Zeile. Schalten Sie [[After =, keep the expression in the field with its answer]] in den Einstellungen aus, damit das Feld wie bisher geleert wird ([Die ersten drei Rechnungen](#first-steps)).
-- **Mehr Platz auf dem Bildschirm**: eine kurze Rechnung, deren Ausdruck und Antwort in eine Reihe passen, steht im Verlauf in einer Reihe (#12  12 × 7 = 84) ([Verlauf und Speicher](#history)). In einem Werkzeug mit einer Ergebniskarte steht die Hauptantwort in einer Zeile unten auf dem Bildschirm, solange die Karte nicht zu sehen ist (ein Tippen führt zur Karte; [Ein Werkzeug finden](#find-tools)). Wird der Verlauf mit dem Finger einen Bildschirm oder mehr zurückgeblättert, werden die Tasten ausgeblendet ([[Hide the keys when scrolling back the history]] in den Einstellungen). Auf großen Bildschirmen ab 840 dp Breite stehen „123“ und eine Funktionsseite nebeneinander ([Die vier Tastenseiten](#key-pages)).
+- **Mehr Platz auf dem Bildschirm**: eine kurze Rechnung, deren Ausdruck und Antwort in eine Reihe passen, steht im Verlauf in einer Reihe (#12  12 × 7 = 84) ([Verlauf und Speicher](#history)). In einem Werkzeug mit einer Ergebniskarte steht die Hauptantwort in einer Zeile unten auf dem Bildschirm, solange die Karte nicht zu sehen ist (ein Tippen führt zur Karte; [Ein Werkzeug finden](#find-tools)). Wird der Verlauf mit dem Finger einen Bildschirm oder mehr zurückgeblättert, werden die Tasten ausgeblendet ([[Hide the keys when scrolling back the history]] in den Einstellungen). Auf großen Bildschirmen ab 840 dp Breite stehen „123“ und eine Funktionsseite nebeneinander ([Die Tastenseiten](#key-pages)).
 - **Eine Verlaufsdatei (CSV) einlesen** (QCalc Pro): [[Read a history file (CSV file)]] in 🕘 liest eine exportierte Datei; Sie wählen, ob ihre Zeilen ans Ende kommen oder den Verlauf ersetzen. Die exportierte Datei hat auch Spalten für ★, Notizen und # (die Nummer der Zeile) ([Den Verlauf exportieren und einlesen (CSV)](#export)).
 - **Das Bearbeiten einer Zeile beenden**: [[Cancel]] in Worten rechts im Band. Auch die Zurück-Taste, AC und Esc beenden es (der Verlauf bleibt, wie er war; [Eine Zeile des Verlaufs bearbeiten](#edit-line)).
 - **Korrigiert**: an Orten mit Zeitverschiebung und Sommerzeit konnte eine Zeitrechnung um eine Stunde abweichen. Mit TalkBack konnte das Zurücklesen des Verlaufs an sein Ende zurückspringen. Mit Antworten von 200.000 Ziffern im Verlauf war das Ändern der Textgröße mit zwei Fingern langsam. Mit Dezimalkomma stand die Summe der ausgewählten Zeilen wie „8;25“ da. Ein Beispiel des ersten Bildschirms, mitten in einer anderen Rechnung angetippt, konnte die nächste Antwort zur Dezimalzahl machen.
@@ -180,7 +187,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 | 3 | 🕘 (Verlaufsmenü) | Verlauf durchsuchen, Zeilen auswählen, exportieren, löschen |
 | 4 | Verlauf | Die Ausdrücke mit ihren Ergebnissen, das neueste unten |
 | 5 | Eingabefeld | Hier wird getippt; darunter das Ergebnis beim Tippen (Vorschau) |
-| 6 | Tastenseiten | Wechsel zwischen den Seiten 123, Funktionen, Analysis und Matrix |
+| 6 | Tastenseiten | Wechsel zwischen den fünf Seiten 123, Funktionen, Analysis, Matrix und ≦∈α (Zeichen) |
 | 7 | Tasten | Ziffern, Operatoren und Funktionen |
 | 8 | Taste = | Rechnet und legt Ausdruck und Ergebnis im Verlauf ab |
 :shot: main | Der Hauptbildschirm (die Nummern entsprechen der Tabelle)
@@ -203,6 +210,19 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :tip: Eine in einer Tabellenkalkulation (Excel, Google Tabellen) kopierte Spalte oder Tabelle – zwei oder mehr Werte in Zeilen oder mit Tabs – fragt beim Einfügen ins Eingabefeld, was damit geschehen soll: mit + addieren, als Zeilen in die Rechennotizen, als Daten der Statistik oder als Matrix (ab zwei Spalten). Zellen nur mit Wörtern (Überschriften) werden weggelassen. Eine Zeile wird wie bisher eingefügt.
 :tip: [[Make them lines of the history (worked out one by one)]] nimmt aus jeder Zeile einen Ausdruck und berechnet sie von oben, als würde jeder eingetippt und [[!=]] gedrückt, und fügt sie dem Verlauf hinzu (bei [[Copy as a table]] von QCalc die Spalte der Ausdrücke). Zeilen, die sich nicht berechnen lassen, werden weggelassen und genannt; [[⤶ Undo]] nimmt alle eingefügten Zeilen zurück.
 :mistake: Klammern, die nicht paarweise stehen, führen zu einem Fehler. Die Meldung sagt, was zu korrigieren ist.
+:mistake: Ein Leerzeichen zwischen Ziffern (`2 3/4`, `1 2`) wird nicht berechnet: Eine Meldung zeigt die Schreibweise (`2 + 3/4`, `1 × 2`). Dreiergruppen wie `1 000` werden als eine Zahl gelesen.
+:tip: Ein `=` am Anfang, wie in einer Tabellenkalkulation, wird weggelassen: `=2+3` → `= 5`
+
+## reading | Wie Ausdrücke gelesen werden
+:what: Wo Rechner einen Ausdruck verschieden lesen, folgt QCalc den Regeln unten. Wie er gelesen wurde, steht klein über dem Eingabefeld (so liest ihn die Engine) und unter dem Ergebnis.
+- **log**: `log(x)` ohne Basis ist der natürliche Logarithmus ln, wie in Büchern der Oberstufe und der Hochschule. Der Zehnerlogarithmus ist die Taste log₁₀ auf der Seite Funktionen, `lg(x)` oder `log₁₀(x)`; der Logarithmus zur Basis 2 ist `lb(x)` oder `log₂ x`. lb nach einer Zahl ist das Pfund: `5 lb to kg`.
+- **Division und Multiplikation ohne Zeichen**: `6 ÷ 2(1 + 2)` ist 1, gelesen als 6 ÷ (2(1 + 2)): Die Multiplikation ohne Zeichen zwischen einer Zahl und Klammern kommt zuerst, und ein Hinweis sagt es. Nur wenn die Division ohne Leerzeichen geschrieben ist und danach ein Leerzeichen folgt, wie in `6÷2 (1+2)`, wird von links gerechnet: (6 ÷ 2) × (1 + 2) = 9; mit Leerzeichen um ÷ ist `6 ÷ 2 (1 + 2)` wieder 1. Ebenso ist `1/2π` gleich 1/(2π), `1/2 π` gleich π/2 und `1 / 2 π` gleich 1/(2π). Klammern machen es eindeutig.
+- **Kleine griechische Buchstaben**: alle außer π (α, β, γ, θ, σ, φ …) sind Buchstaben (Unbekannte): `α + β`, `sin(θ)`. Konstanten gibt man mit ihrem Namen ein oder wählt sie aus der Liste der Konstanten: die Feinstrukturkonstante `fine_structure`, der Goldene Schnitt `golden`, die Euler-Mascheroni-Konstante `euler`, die Stefan-Boltzmann-Konstante `stefan`. Nach `α = 0,5` ist α gleich 0,5. Einheiten bleiben: Ω, und μ vor einer Einheit (μm, μs). Σ und Π bleiben auch. Vor Klammern ist ein Buchstabe ein Buchstabe mal die Klammer: `θ(x)` ist θ × (x), `σ(12)` ist 12σ; Heaviside-Funktion, Dirac-Delta und Eulersche Phi-Funktion haben ihre Namen `heaviside(x)`, `dirac(x)` und `totient(n)`. Nur `ζ(s)`, `ψ(x)`, `β(a, b)` und `Γ(x)` werden als Funktionen gerechnet: `zeta`, `digamma`, `beta` und `gamma`. Unter dem Ergebnis steht, wie alles gelesen wurde.
+- **0⁰**: wird nicht berechnet. 0⁰ hat keinen festen Wert: Das a⁰ = 1 der Schulbücher gilt für a ≠ 0, und manche Regeln, etwa im binomischen Lehrsatz, setzen es als 1 fest.
+- **¬**: Vor Klammern mit einem Vergleich oder mit Logik ist es „nicht“: `¬(1 > 2)` = 1 (wahr). Vor einer Zahl kehrt es die Bits um: `¬5` = −6. Mit Buchstaben (`¬p ∨ q`) rechnet das Werkzeug für Logik.
+- **Zeichen zum Schreiben**: ≈, ≒, ∀, ⊥ und andere Zeichen, die nicht zum Rechnen sind, halten die Rechnung an, mit dem Grund. In Anführungszeichen (einer Notiz) dürfen sie stehen: `1/3 "≈ 0,333"`.
+- **Schreibweisen der Schulbücher**: `≦` und `≧` sind ≤ und ≥; `₅C₂`, `₅P₂` und `₃H₂` sind Kombinationen, Variationen und Kombinationen mit Wiederholung; `log₂ 8` ist der Logarithmus zur Basis 2; `∜16` die vierte Wurzel; `‖v‖` die Länge eines Vektors; `ℯ` ist e.
+:example: `6÷2 (1+2)` → `= 9`, darunter „6÷2 (1+2): von links gerechnet, (a÷b) × c, wegen des Leerzeichens nach der Division“
 
 ## results | Das Ergebnis lesen: exakt, genähert, Brüche
 :what: Ein Ergebnis mit „=“ ist exakt, eines mit „≈“ genähert. Ergebnisse mit Brüchen oder √ zeigen auch die Dezimalzahl, in der nächsten Zeile.
@@ -271,6 +291,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :tip: Die anderen Einstellungen (Zahlensystem und Ähnliches) sind die von jetzt. Eine Zeile aus einem anderen Zahlensystem sagt das im Band und bekommt das Zahlensystem von jetzt.
 :tip: Wird die bearbeitete Zeile gelöscht oder der ganze Verlauf geleert, endet das Bearbeiten; der Ausdruck im Feld wird dann als neue Zeile gerechnet.
 :tip: Ein Tippen auf das Ergebnis einer Zeile setzt es ins Eingabefeld ([Ergebnis durch Tippen einfügen](#tap-insert)).
+:step: Während die Zeilen darunter neu berechnet werden, zeigt der Status den Fortschritt. [[Stop]] hält an: Die noch nicht erreichten Zeilen behalten ihr Ergebnis, mit dem Hinweis, dass es veraltet sein kann. [[Undo]] nimmt alles zurück.
 
 ## hist-refs | Zeilennummern und #12
 :what: Jede Zeile des Verlaufs hat eine Nummer (das kleine „#12“ unter ihrem ⋯). `#12` in einem Ausdruck ist das Ergebnis von Zeile 12, wie ein Bezug auf eine Zelle in einer Tabellenkalkulation.
@@ -295,6 +316,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: In 🕘 zeigt [[Search the history]] nur die Zeilen, deren Ausdruck, Ergebnis oder Notiz die eingegebenen Wörter enthält.
 :example: Eine Zeile mit der Notiz „Miete“ findet die Suche nach „Miete“.
 :tip: Zwei Finger auf dem Verlauf oder dem Eingabefeld spreizen oder zusammenziehen ändert dort die Schriftgröße (jeweils für sich; [[Text size: history]] und [[Text size: input field and result]] in den Einstellungen stellen sie zurück). Für eine Zeile: [[Text size of this line]] in ihrem ⋯.
+:step: Beim Suchen wählt [[Select]] (mit der Zahl der Treffer) alle gefundenen Zeilen und zeigt ihre Summe und ihren Mittelwert.
 
 ## select-sum | Zeilen addieren
 :step: Wählen Sie [[Select lines: sum, average, copy]] in 🕘. [[Select: sum and average]] im ⋯ einer Zeile beginnt mit dieser Zeile ausgewählt und zeigt sofort die Summe.
@@ -305,6 +327,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Das ⋯ der Leiste bringt die Antworten der ausgewählten Zeilen zu [[See them in the statistics (the answers as data)]] (eine Datenspalte mit Histogramm), [[Draw them in a graph (the number of each line and its answer)]] (ab zwei Zeilen: die Nummer der Zeile nach rechts, die Antwort nach oben) oder [[Send them to the calculation notes]] (Zeile für Zeile; eine Zeile mit ans oder #12 sendet ihre Antwort). Statistik und Graph nehmen die Zahlen ohne ihre Einheit (passen die Einheiten nicht, wird der Grund angezeigt). Auch [[Text size]] für die ausgewählten Zeilen steht dort.
 :tip: [[Copy as a table]] ist kostenlos. Den ganzen Verlauf als CSV-Datei zu speichern ([Den Verlauf exportieren](#export)) ist eine Funktion von QCalc Pro.
 :mistake: Zeilen mit verschiedenen Einheiten (m und kg) lassen sich nicht addieren; der Grund wird angezeigt.
+:step: Im ⋯ der Leiste setzt [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] die Summe der gewählten Zeilen als #3 + #4 + … ins Eingabefeld. Nach [[!=]] kann die Summe neu berechnet werden, wenn eine dieser Zeilen bearbeitet wird.
 
 ## export | Den Verlauf exportieren und einlesen (CSV)
 :pro:
@@ -324,18 +347,32 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 
 # keys | Tasten und Eingabehilfen
 
-## key-pages | Die vier Tastenseiten
-:what: Die Tasten liegen auf vier Seiten, die mit den Reitern darüber gewechselt werden.
+## key-pages | Die Tastenseiten
+:what: Die Tasten liegen auf fünf Seiten, die mit den Reitern darüber gewechselt werden.
 | Seite | Wichtigste Tasten |
 | 123 | Ziffern, + − × ÷, Klammern, %, ^, √ |
 | [[Functions]] | sin, cos, tan, log, ln, Betrag, Fakultät und mehr |
 | [[Calculus]] | Ableitung d/dx, Integral ∫, Grenzwert lim, Summe Σ, Produkt Π, Gleichungen |
 | [[Matrix]] | Matrix ▦, Determinante det, Transponierte, Inverse |
+| ≦∈α | Zeichen nach Gebiet: Relationen, Mengen, Logik, Analysis, griechische Buchstaben und mehr; zuerst „Meine Zeichen“ ([Symboltasten und Wörterbuch](#symbol-keys)) |
 :tip: Wenn Sie den Namen einer Funktion nicht kennen, suchen Sie in [[Lists: functions, units, constants]] ([Listen](#lists)).
 :tip: Für mehr Verlauf die Tasten einklappen: ⌄ rechts neben den Reitern, oder auf der Reiterzeile nach unten wischen. ⌃, nach oben wischen oder ein Tippen ins Eingabefeld holt sie zurück (beim nächsten Öffnen sind sie wieder da).
 :tip: Wird der Verlauf mit dem Finger einen Bildschirm oder mehr zurückgeblättert, klappen die Tasten von selbst weg (wie mit ⌄). Sie kommen zurück am Ende des Verlaufs (auch nach einem Wischen, oder wenn der Finger dort nach oben gleitet), mit einem Tippen ins Eingabefeld, mit ⌃ oder wenn eine Antwort des Verlaufs ins Feld gesetzt wird. Nicht im Querformat oder mit zwei Spalten. [[Hide the keys when scrolling back the history]] in den Einstellungen schaltet es aus.
 :tip: Auf einem Bildschirm ab 840 dp Breite, auf dem mit zwei Seiten jede Taste 48 dp oder mehr behält (ein Tablet, ein aufgeklapptes Foldable, ein breites Fenster eines Chromebooks), stehen „123“ und eine Funktionsseite nebeneinander. Die Reiter wechseln nur die Funktionsseite.
-:tip: Eine fünfte Seite, [[Bits]], kommt mit [[Show the Bits page of keys (for programmers)]] in [[More settings]] ([Tasten für Programmierer](#programmer)).
+:tip: Eine sechste Seite, [[Bits]], kommt mit [[Show the Bits page of keys (for programmers)]] in [[More settings]] ([Tasten für Programmierer](#programmer)).
+
+## symbol-keys | Symboltasten und das Wörterbuch der Zeichen
+:what: Die Tastenseite ≦∈α hat die Zeichen der Mathematik nach Gebiet: Relationen (≤ ≠ ≈), Mengen (∈ ∪ ∩), Logik (∧ ∨ ¬), Analysis (∫ Σ lim), griechische Buchstaben und mehr. Das Wörterbuch in [[Learn: the math of each calculation]] sagt zu jedem der 183 Zeichen, wie es gelesen wird, was es bedeutet und wie QCalc damit rechnet.
+:step: Tippen Sie auf den Reiter ≦∈α. ◀ und ▶ wechseln zum Gebiet davor und danach; der Name des Gebiets öffnet die Liste aller Gebiete.
+:step: Tippen Sie auf ein Zeichen, um es einzugeben. ∫, Σ, ∏, lim und d/dx öffnen ihre Formulare wie auf der Seite [[Calculus]]; |x|, ⌊x⌋ und ‖v‖ geben beide Zeichen ein, mit dem Cursor dazwischen.
+:step: Halten Sie ein Zeichen gedrückt, um es an „Meine Zeichen“, das erste Gebiet, anzuheften (nochmals gedrückt halten löst es). Dort folgen die zuletzt benutzten Zeichen den angehefteten.
+:example: Im Gebiet „Relationen“ ≤ tippen → `x ≤ 3` ist ohne die Tastatur des Telefons eingegeben
+:tip: Ein getippter Name zeigt das Zeichen unter den Vorschlägen: `leq` gibt ≤, `alpha` gibt α, `sum` gibt Σ, auch deutsche Namen wie `Wurzel`. Ein Tipp setzt das Zeichen an die Stelle des Namens.
+:tip: Mit der Tastatur des Telefons getippt, werden <= >= != -> zu ≤ ≥ ≠ →; 5!=120 bleibt Fakultät und Gleichheitszeichen. Um sie so zu lassen, wie sie getippt sind, schalten Sie [[Replace <= >= != -> with ≤ ≥ ≠ → as you type]] in [[More settings]] aus.
+:step: Für das Wörterbuch öffnen Sie [[Learn: the math of each calculation]] im Menü (☰) und wählen die Stufe [[Symbols]]. Unter [[Symbol of the day]] stehen die Zeichen nach Gebiet, jedes Gebiet mit einem Überblick.
+:step: Tippen Sie auf ein Zeichen. Seine Karte sagt, wie es gelesen wird; ob QCalc damit rechnet, eine Lesart gewählt hat oder es nur zum Schreiben führt; einen häufigen Fehler; von der Engine berechnete Beispiele (ein Tipp setzt eines ins Eingabefeld) und verwandte Zeichen. ∫ und Σ haben einen Schieberegler. [[Pin to My symbols]] legt es auf das erste Gebiet der Tasten.
+:tip: [[Practice with cards]] zeigt ein Zeichen; [[Show]] nennt Name und Bedeutung. Ein mit [[I knew it]] markiertes Zeichen kommt erst wieder, wenn alle gelernt sind.
+:note: Zeichen zum Schreiben (≈, ∀, ⊥ …) halten eine Rechnung mit dem Grund an; in Anführungszeichen, als Notiz, können sie geschrieben werden ([Wie Ausdrücke gelesen werden](#reading)).
 
 ## boxes | Kästchen □ (die Formulare)
 :what: Die Tasten für Integral und Grenzwert öffnen ein Formular mit Kästchen □. Kästchen ausfüllen, und der Ausdruck ist fertig.

@@ -1,0 +1,56 @@
+{
+ "exactText/intervalBad": {
+  "reasons": [
+   "EG1"
+  ],
+  "value": {
+   "value": "",
+   "asked": 1
+  }
+ },
+ "exactText/intervalExp": {
+  "reasons": [
+   "EG1"
+  ],
+  "value": {
+   "value": "1.2345678901234567890E-5",
+   "asked": 1
+  }
+ },
+ "exactText/intervalGood": {
+  "reasons": [
+   "EG1"
+  ],
+  "value": {
+   "value": "0.0438656984755187120",
+   "asked": 1
+  }
+ },
+ "numValue/intervalExp": {
+  "reasons": [
+   "EG1"
+  ],
+  "value": {
+   "value": "0.000012345678901234568",
+   "asked": 1
+  }
+ },
+ "numValue/intervalGood": {
+  "reasons": [
+   "EG1"
+  ],
+  "value": {
+   "value": "0.04386569847551871",
+   "asked": 1
+  }
+ },
+ "numValue/intervalInText": {
+  "reasons": [
+   "EG1"
+  ],
+  "value": {
+   "value": "2",
+   "asked": 1
+  }
+ }
+}

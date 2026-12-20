@@ -1,0 +1,37 @@
+// The names the page's script app/assets/app.js takes from the other scripts of index.html and from the Android app (2.2.0, D-056
+// 【２】: app.js checked by TypeScript with checkJs, core/tools/types.mjs). The core's modules are typed from their sources.
+declare const QalcCore: {
+  numbers: typeof import('../../core/src/numbers.ts');
+  shop: typeof import('../../core/src/shop.ts');
+  settings: typeof import('../../core/src/settings.ts');
+  history: typeof import('../../core/src/history.ts');
+  codec: typeof import('../../core/src/codec.ts');
+  result: typeof import('../../core/src/result.ts');
+  engine: typeof import('../../core/src/engine.ts');
+  async: typeof import('../../core/src/async.ts');
+  clock: typeof import('../../core/src/clock.ts');
+  symbols: typeof import('../../core/src/symbols.ts'); // (2.2.0, D-054)
+};
+// (2.2.0, refactor/parts-qc) the page's own scripts under the namespace QC (app/assets/qc-num.js)
+type QcDec = { m: bigint; e: number };
+declare const QC: {
+  num: {
+    decAlign(a: QcDec, b: QcDec): [bigint, bigint, number];
+    decAdd(...xs: QcDec[]): QcDec;
+    decMul(...xs: QcDec[]): QcDec;
+    decNeg(a: QcDec): QcDec;
+    decCmp(a: QcDec, b: QcDec): number;
+    decDivText(a: QcDec, b: bigint | number | string, n: number): string;
+    decText(a: QcDec): string;
+  };
+};
+// (the Android app's objects and the scripts of the page without types yet)
+declare const QalcNative: any;
+declare const QalcDev: any;
+declare const QMath: any;
+declare const katex: any;
+declare const MathJax: any;
+declare const MathLive: any;
+declare const occtimportjs: any;
+declare const Filament: any;
+interface Window { [name: string]: any }

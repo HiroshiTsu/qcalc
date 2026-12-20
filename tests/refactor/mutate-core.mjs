@@ -1,0 +1,144 @@
+// Mutation test of the core (fix/pilot-price-split-reading, ChatGPT's review of 12-15): how strong the unit tests are. Each mutant changes one
+// operator of core/src/numbers.ts or core/src/shop.ts (found with the TypeScript scanner, so not in a comment or a string): < and <=, >
+// and >=, === and !==, + and −, * and /, && and ||, a BigInt literal n and n + 1, true and false, 'up' 'down' 'near'. A mutant is
+// "killed" when the unit tests (core/test/numbers.test.ts, shop.test.ts; r1.test.ts for history.ts and settings.ts, R1) fail with it; one that survives is a change the tests do not see.
+// No library: a copy of core/ in a temporary folder (node_modules linked), node --test on each mutant, a few at a time.
+// Usage: node tests/refactor/mutate-core.mjs [--max N] [--jobs J] [--list]
+//   exit 0 only when every mutant is killed or is listed as equivalent below (with why)
+import { createRequire } from 'node:module';
+import { mkdtempSync, mkdirSync, cpSync, writeFileSync, readFileSync, symlinkSync, rmSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
+
+const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const ts = createRequire(join(repo, 'package.json'))('typescript');
+const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? Number(args[i + 1]) : d; };
+const MAX = opt('--max', 100000), JOBS = opt('--jobs', 4), LIST = args.includes('--list');
+const FILES = ['numbers.ts', 'shop.ts', 'history.ts', 'settings.ts', 'codec.ts', 'result.ts', 'async.ts', 'engine.ts', 'clock.ts', 'symbols.ts'];
+// the unit tests run on a mutant of each file ((R1) history.ts and settings.ts: core/test/r1.test.ts)
+const TESTS = { 'numbers.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts', 'core/test/rounding.test.ts'], 'shop.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts'], 'history.ts': ['core/test/r1.test.ts'], 'settings.ts': ['core/test/r1.test.ts'], 'codec.ts': ['core/test/r2.test.ts'], 'result.ts': ['core/test/r2.test.ts', 'core/test/rounding.test.ts'], 'async.ts': ['core/test/r3.test.ts'], 'engine.ts': ['core/test/r3.test.ts', 'core/test/gate.test.ts', 'core/test/histtable.test.ts'], 'clock.ts': ['core/test/clock.test.ts'], 'symbols.ts': ['core/test/symbols.test.ts'] };
+// mutants that cannot change an answer (equivalent), by file, the text of the line and the mutation: each with why
+const EQUIVALENT = [
+  // ((2.2.0, QRF-41) definitionLength: one step more reads rest[rest.length], undefined, which is none of the characters looked at)
+  ['engine.ts', 'for (let i = 0; i < rest.length; i++) {', '<→<=', '(definitionLength) the step i = rest.length reads undefined: no quote, bracket or comma, the loop ends with -1 as before'],
+  ['engine.ts', 'if (n > longest) longest = n;', '>→>=', '(definitionLength) an equal length put in its own place: the same number'],
+  ['engine.ts', 'for (let i = 0; i < t.length; i++) {', '<→<=', '(definitionLength) the step i = t.length reads undefined, which is not "s": the loop ends as before'],
+  // ((2.2.0, D-060【３】) decQuotText: a = 0 is written without a sign whatever neg is, b = 0 was refused before, k = 0 multiplies by 1
+  ['numbers.ts', 'const neg = (a.m < 0n) !== (b.m < 0n);', '<→<=', '(decQuotText) a.m = 0: the quotient is 0, written without a sign (neg is used only when a digit or a remainder is not 0); b.m = 0 was refused before'],
+  ['numbers.ts', 'const neg = (a.m < 0n) !== (b.m < 0n);', '0n→1n', '(decQuotText) for a BigInt m < 1 is m ≤ 0: as the line above'],
+  ['numbers.ts', 'let num = a.m < 0n ? -a.m : a.m, den = b.m < 0n ? -b.m : b.m;', '<→<=', '(decQuotText) at a.m = 0, −0 is 0; b.m = 0 was refused before'],
+  ['numbers.ts', 'let num = a.m < 0n ? -a.m : a.m, den = b.m < 0n ? -b.m : b.m;', '0n→1n', '(decQuotText) for a BigInt m < 1 is m ≤ 0: as the line above'],
+  ['numbers.ts', 'if (k >= 0) num *= 10n ** BigInt(k); else den *= 10n ** BigInt(-k);', '>=→>', '(decQuotText) at k = 0 the other branch multiplies by 10^0 = 1'],
+  ['symbols.ts', "letter[i + 1] = letter[i] + (/[\\p{L}_]/u.test(s[i]) ? 1 : 0);", '+→-', '(D-054, the merge of toEngine) letter[i] − 1 for a letter: the counts go down, not up; only whether the brackets of a ¬ hold none (a difference of 0) is used, and that is the same. (The other +→- of the line, letter[i − 1] =, is killed by ¬(55x).)'],
+  ['symbols.ts', 'if (c === -1) continue;', '-→', '(D-054) c = 1 never happens (the bracket that closes comes after ¬ and its "(", at 2 or later); for c = −1 the counts read logic[−1] (undefined), and NaN > 0 is false: nothing is pushed, as with continue'],
+  ['symbols.ts', 'if (logic[c] - logic[k + 1] > 0)', '+→-', '(D-054) logic[k − 1] counts from k − 1 and k as well: ¬ (or a space) and "(", where no sign or word of logic starts'],
+  ['symbols.ts', 'else if (digit[c] - digit[k + 1] > 0 && letter[c] - letter[k + 1] === 0)', '+→-', '(D-054) digit[k − 1], letter[k − 1]: k − 1 and k are ¬ (or a space) and "(", as the line above: no digit, no letter'],
+  ['symbols.ts', 'return n[i < 0 ? 0 : i];', '<→<=', '(D-054 S2) i = 0 (English) gives n[0] either way'],
+  ['symbols.ts', 'if (!src || !NEEDS.test(src)) return src;', '||→&&', '(D-054) the quick way out only: without a character of NEEDS readPart changes nothing (every rule of readPart starts at one of them; the table, the random ASCII and the 200,000 digits of symbols.test.ts check it), and "" stays ""'],
+  ['numbers.ts', "const neg = d.m < 0n, all = d.m.toString().replace(/^-/, '')", '<→<=', 'd.m = 0 returned "0" before'],
+  ['numbers.ts', "const neg = d.m < 0n, all = d.m.toString().replace(/^-/, '')", '0n→1n', 'for a BigInt d.m < 1 is d.m ≤ 0, and d.m = 0 returned before'],
+  ['numbers.ts', "cut = d.e < 0 ? Math.min(all.length - b, -d.e) : 0;", '<→<=', 'at d.e = 0, Math.min(…, 0) is 0: the same cut'],
+  ['numbers.ts', 'return (d < 0n ? [-n, -d] : [n, d]) as unknown as Fraction;', '<→<=', 'd = 0 was refused one line before (a RangeError): at d ≠ 0, d < 0 and d ≤ 0 are the same'],
+  ['numbers.ts', 'return (d < 0n ? [-n, -d] : [n, d]) as unknown as Fraction;', '0n→1n', 'for a BigInt d < 1 is d ≤ 0, and d = 0 was refused before: as the line above'],
+  ['numbers.ts', 'while (a < b && digits.charCodeAt(a) === 48) a++;', '<→<=', 'at a = b the character at b is not a leading zero of the span (NaN or a digit already stripped): the length b − a is the same'],
+  ['numbers.ts', 'while (b > a && digits.charCodeAt(b - 1) === 48) b--;', '>→>=', 'at b = a, b − a can only go below 0, which is below the limit as 0 is'],
+  ['numbers.ts', 'if (x > 0) n *= 10n ** BigInt(x); else if (x < 0) d *= 10n ** BigInt(-x);', '>→>=', 'at x = 0 it multiplies by 10^0 = 1'],
+  ['numbers.ts', 'if (x > 0) n *= 10n ** BigInt(x); else if (x < 0) d *= 10n ** BigInt(-x);', '<→<=', 'at x = 0 it multiplies by 10^0 = 1'],
+  ['numbers.ts', 'ad = d.m < 0n ? mk(-d.m, d.e) : d;', '<→<=', 'at d.m = 0, −0 is 0: the same |d|'],
+  ['numbers.ts', 'ad = d.m < 0n ? mk(-d.m, d.e) : d;', '0n→1n', 'for a BigInt d.m < 1 is d.m ≤ 0: as the line above'],
+  ['numbers.ts', 'const neg = N < 0n, A = neg ? -N : N;', '<→<=', 'N is a BigInt: N = 0 gives A = 0 and r = 0 = −0 either way'],
+  ['numbers.ts', 'const neg = N < 0n, A = neg ? -N : N;', '0n→1n', 'for a BigInt N < 1 is N ≤ 0: as the line above'],
+  ['numbers.ts', 'if (!sep || digits.length <= 3) return digits;', '||→&&', 'with no separator the groups are joined with nothing: the same digits'],
+  ['numbers.ts', 'if (!sep || digits.length <= 3) return digits;', '<=→<', 'three digits make one group: the same digits'],
+  ['shop.ts', "if (!c) throw new RangeError('money: decimals 0 to 4, not ' + JSON.stringify(m));", '+→-', 'the words of the error only (the test checks that it is a RangeError)'],
+  ['numbers.ts', "if (/[ \\u00a0\\u1680\\u2000-\\u200a\\u202f\\u205f\\u3000]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return null;", '||→&&', 'a space, a second decimal sign or a separator of groups after the decimal sign is refused again by the last pattern of plainDec (digits only)'],
+  ['numbers.ts', "if (/[ \\u00a0\\u1680\\u2000-\\u200a\\u202f\\u205f\\u3000]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return null;", '>=→>', 'a sign at the very start of the decimals (position 0) is refused again by the last pattern of plainDec'],
+  ['numbers.ts', "if (ip.indexOf(grp) >= 0 || !/^-?\\d{1,3}(?:[ \\u00a0\\u1680\\u2000-\\u200a\\u202f\\u205f\\u3000]\\d{3})+$/.test(ip)) return null;", '>=→>', 'a separator at the start of the whole part does not match the pattern of groups that follows'],
+  ['numbers.ts', '} else if (ip.indexOf(grp) >= 0) {', '>=→>', 'a separator at the start of the whole part is left in it and refused by the last pattern of plainDec'],
+  ['shop.ts', 'if (k < 0 && d.m % (10n ** BigInt(-k)) !== 0n) return null;', '<→<=', 'at k = 0, d.m % 10^0 = 0: no difference'],
+  ['shop.ts', 'const big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k);', '>=→>', 'at k = 0 both multiply or divide by 10^0 = 1'],
+  ['codec.ts', "if (!c || typeof c.kind !== 'string' || !c.kind || !Number.isSafeInteger(c.version) || c.version < 1) throw new TypeError", '||→&&', '(R2) the first: with c null the && reads c.kind of null, a TypeError all the same (the test checks a TypeError); the others are killed by a kind, a version 0 and a version 1.5'],
+  ['codec.ts', "for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return { ok: false, why: 'differs'", '<→<=', '(R2) the counts are the same here (checked one line before): at i = a.length both are undefined, the same'],
+  ['engine.ts', 'if (k <= 0) return v * 10n ** BigInt(-k);', '<=→<', '(R3) k = p − x is never below 0 (p starts at the first digit of b, at x or above): at k = 0 both branches give v'],
+  ['engine.ts', 'if (k <= 0) return v * 10n ** BigInt(-k);', '*→/', '(R3) k is 0 there (never below): v × 10^0 and v / 10^0 are v'],
+  ['engine.ts', 'if (k <= 0) return v * 10n ** BigInt(-k);', '10n→11n', '(R3) k is 0 there: 10^0 and 11^0 are 1'],
+  ['engine.ts', 'if (k <= 0) return v * 10n ** BigInt(-k);', '-→', '(R3) k is 0 there: 10^-0 is 10^0'],
+  ['engine.ts', 'return v >= 0n ? (v + h) / q : -((-v + h) / q);', '>=→>', '(R3) at v = 0 both branches give 0 (h < q)'],
+  ['engine.ts', 'return v >= 0n ? (v + h) / q : -((-v + h) / q);', '0n→1n', '(R3) v ≥ 1 is v > 0: at v = 0 both branches give 0'],
+  ['engine.ts', 'const lead = (v: bigint): number => (v < 0n ? -v : v).toString().length - 1 + x;', '<→<=', '(R3, settlePM and pmRight) at v = 0, −0 is 0'],
+  ['engine.ts', 'const lead = (v: bigint): number => (v < 0n ? -v : v).toString().length - 1 + x;', '0n→1n', '(R3) v < 1 is v ≤ 0: at v = 0, −0 is 0'],
+  ['engine.ts', 'const lb = lead(b), top = a === 0n ? lb : Math.max(lb, lead(a));', '0n→1n', '(R3) lead(0) and lead(1) are x, and lb ≥ x: top is lb either way'],
+  ['engine.ts', 'const top = a === 0n ? lead(b) : Math.max(lead(b), lead(a));', '0n→1n', '(R3) as in settlePM: lead(0) and lead(1) are x ≤ lead(b)'],
+  ['engine.ts', 'for (; p <= top; p++) { const lo = roundTo(a - b, p, x); if (lo === roundTo(a + b, p, x)) { got = lo; break; } }', '<=→<', '(R3) not found below top: got is then roundTo(a, top), which is the value a − b and a + b round to at top when they round the same (rounding keeps the order)'],
+  ['engine.ts', 'const x = Math.min(A.x, B.x), a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);', '-→', '(R3, pmRight) the count of digits right is the same for −a ± b and a ± b (roundTo is odd: half away from 0)'],
+  ['engine.ts', 'for (let p = lead(b); p <= top; p++) { const lo = roundTo(a - b, p, x); if (lo === roundTo(a + b, p, x)) { n = lo === 0n', '<→<=', '(R3, pmRight) lo < 0 or ≤ 0: lo = 0 gave n = 0 before it'],
+  ['engine.ts', 'for (let p = lead(b); p <= top; p++) { const lo = roundTo(a - b, p, x); if (lo === roundTo(a + b, p, x)) { n = lo === 0n', '0n→1n', '(R3, pmRight) the 0n of lo < 0n: lo = 0 gave n = 0 before it (the 0n of lo === 0n is killed)'],
+  ['numbers.ts', 'if (r.m !== 0n && (v.m < 0n) !== (r.m < 0n)) return false;', '<→<=', '(QRF-30) v.m ≤ 0 differs from v.m < 0 only at v = 0, which then goes on to the sizes: 0 is not within a unit of a number shown that is not 0 (it is a unit or more); r.m ≤ 0 differs only at r = 0, which the first test left out'],
+  ['numbers.ts', 'if (r.m !== 0n && (v.m < 0n) !== (r.m < 0n)) return false;', '0n→1n', '(QRF-30) m < 1 is m ≤ 0 for a BigInt: as <→<='],
+  ['numbers.ts', 'const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;', '<→<=', '(QRF-30) at m = 0, −0 is 0: the same size'],
+  ['numbers.ts', 'const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;', '0n→1n', '(QRF-30) m < 1 is m ≤ 0 for a BigInt: as <→<='],
+  ['result.ts', 'if (s === null || !parseDec(value)) return null;', '||→&&', '(QRF-30) with the number shown not a decimal, or the value not one, every fitsShown after it is false: null all the same'],
+  ['history.ts', 'if (Number.isSafeInteger(last) && last >= 0 && last < MAX_LINE_NO && !used.has(last + 1)) return last + 1;', '>=→>', '(2.2.0, QRF-39) last = 0: last + 1 is 1, and when no line has 1 the smallest number no line has is 1 too (the same); when a line has it, both go on to the smallest'],
+  ['settings.ts', "if (!src || !src.nf || typeof src.nf.dec !== 'string' || typeof src.nf.group !== 'string') throw new TypeError('snapshot", '||→&&', '(R1) the first two: with src null or src.nf missing, the && reads a property of null or undefined, a TypeError all the same (the test checks a TypeError); the third is killed by a number format whose dec is not a text']
+];
+
+const K = ts.SyntaxKind;
+const SWAP = new Map([
+  [K.LessThanToken, ['<=']], [K.LessThanEqualsToken, ['<']], [K.GreaterThanToken, ['>=']], [K.GreaterThanEqualsToken, ['>']],
+  [K.EqualsEqualsEqualsToken, ['!==']], [K.ExclamationEqualsEqualsToken, ['===']], [K.PlusToken, ['-']], [K.MinusToken, ['+']],
+  [K.AsteriskToken, ['/']], [K.SlashToken, ['*']], [K.PercentToken, ['*']], [K.AmpersandAmpersandToken, ['||']], [K.BarBarToken, ['&&']],
+  [K.TrueKeyword, ['false']], [K.FalseKeyword, ['true']]
+]);
+const WORDS = { "'up'": ["'down'"], "'down'": ["'up'"], "'near'": ["'up'"] };
+
+// the mutants of a file, found on its syntax tree: the operators of binary expressions, a minus in front of a value, BigInt literals,
+// true and false, the words of the rounding; never in a type, a comment, a regular expression or a string of a message
+function mutants(file) {
+  const text = readFileSync(join(repo, 'core', 'src', file), 'utf8');
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.ES2020, true, ts.ScriptKind.TS);
+  const out = [];
+  const add = (node, from, to) => {
+    const at = node.getStart(sf);
+    const line = text.slice(text.lastIndexOf('\n', at) + 1, text.indexOf('\n', at));
+    out.push({ file, at, from, to, line: line.trim(), text: text.slice(0, at) + to + text.slice(at + from.length) });
+  };
+  (function walk(n) {
+    if (ts.isTypeNode(n) || ts.isTypeAliasDeclaration(n) || ts.isInterfaceDeclaration(n) || ts.isImportDeclaration(n)) return;
+    if (ts.isBinaryExpression(n) && SWAP.has(n.operatorToken.kind)) for (const t of SWAP.get(n.operatorToken.kind)) add(n.operatorToken, n.operatorToken.getText(sf), t);
+    if (ts.isPrefixUnaryExpression(n) && n.operator === K.MinusToken) add(n, '-', '');
+    if (n.kind === K.BigIntLiteral) add(n, n.getText(sf), String(BigInt(n.getText(sf).slice(0, -1)) + 1n) + 'n');
+    if (n.kind === K.TrueKeyword || n.kind === K.FalseKeyword) for (const t of SWAP.get(n.kind)) add(n, n.getText(sf), t);
+    if (ts.isStringLiteral(n) && WORDS[n.getText(sf)]) for (const t of WORDS[n.getText(sf)]) add(n, n.getText(sf), t);
+    ts.forEachChild(n, walk);
+  })(sf);
+  return out;
+}
+
+const all = FILES.flatMap(mutants).slice(0, MAX);
+if (LIST) { for (const m of all) console.log(m.file, m.from + '→' + m.to, m.line.slice(0, 100)); console.log(all.length + ' mutants'); process.exit(0); }
+const root = mkdtempSync(join(tmpdir(), 'qcalc-mutants-'));
+const runOne = (m, i) => new Promise((done) => {
+  const dir = join(root, String(i));
+  mkdirSync(join(dir, 'core'), { recursive: true });
+  cpSync(join(repo, 'core', 'src'), join(dir, 'core', 'src'), { recursive: true });
+  cpSync(join(repo, 'core', 'test'), join(dir, 'core', 'test'), { recursive: true });
+  cpSync(join(repo, 'core', 'package.json'), join(dir, 'core', 'package.json'));
+  symlinkSync(join(repo, 'node_modules'), join(dir, 'node_modules'));
+  writeFileSync(join(dir, 'core', 'src', m.file), m.text);
+  const p = spawn(process.execPath, ['--test', '--test-timeout=20000'].concat(TESTS[m.file]), { cwd: dir, stdio: 'ignore' });
+  const timer = setTimeout(() => p.kill('SIGKILL'), 60000);
+  p.on('exit', (code, sig) => { clearTimeout(timer); rmSync(dir, { recursive: true, force: true }); done(code !== 0 || sig ? 'killed' : 'survived'); });
+});
+const results = new Array(all.length);
+let next = 0;
+await Promise.all(Array.from({ length: JOBS }, async () => { while (next < all.length) { const i = next++; results[i] = await runOne(all[i], i); } }));
+rmSync(root, { recursive: true, force: true });
+const survived = all.filter((m, i) => results[i] === 'survived');
+const isEq = (m) => EQUIVALENT.some(([f, l, mu]) => f === m.file && m.line.indexOf(l) >= 0 && mu === m.from + '→' + m.to);
+const real = survived.filter((m) => !isEq(m));
+for (const m of real) console.log('SURVIVED ' + m.file + ' ' + m.from + '→' + m.to + '  ' + m.line.slice(0, 120));
+const killed = results.filter((r) => r === 'killed').length;
+console.log(JSON.stringify({ mutants: all.length, killed, survived: survived.length, equivalent: survived.length - real.length, score: Math.round(1000 * killed / all.length) / 10, ok: real.length === 0 }));
+process.exitCode = real.length === 0 ? 0 : 1;
