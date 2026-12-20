@@ -27,6 +27,14 @@
 //   RV12 I-04 (b) the statistics: the mean of 1, 2, 2 (1.67 shown: the data's decimals + 2) says "Before rounding: 1.66666666666667"; the
 //        mean of 1, 2, 3 (2.00) has none
 //   RV--  no page errors
+// ((2.2.0, 12-20, the owner's decision of 18:56) the expected values after the decisions of 2.2.0, each with its reason:
+//   - the percentages are worked out in decimals since D-060【３】 (refactor/tools-decimal): the value before rounding has every digit the
+//     tool keeps (33.333333333333333333 %, 20 significant digits; the tiny value 0.0000033333333333333333333 %), not JavaScript's 15
+//     (33.3333333333333 %), and the line "Worked out in JavaScript (about 15 significant digits)" is not under it (RV04, RV05, RV08, RV09);
+//     a value worked out with JavaScript's numbers still has the line (the statistics, RV12)
+//   - a value of a tool kept in the history keeps the value before rounding since QRF-33 (ChatGPT's review of 2.2.0): 1 of 3 kept with 2
+//     decimals (33.33 % shown) keeps (100)/(3) %, so #1 × 1 is 1/3 (its exact value, shown as a fraction), not 0.3333 (RV10); the line kept
+//     stays as kept when the digits change, as before
 // Usage: node tests/ui/test-roundedvalues210.js http://127.0.0.1:8787/
 const { chromium } = require('playwright');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
@@ -138,8 +146,8 @@ const main = (r) => (Array.isArray(r) && r[0] ? r[0].value : JSON.stringify(r));
     // RV04
     await fill(page, { mode: 'of', a: '1', b: '3' });
     const s4 = await rowSheet(page, 'A is');
-    check('RV04', 'a value shown rounded (1 of 3: 33.333 %), tapped: "Before rounding: 33.3333333333333 %" (JavaScript), copy as shown or before rounding',
-      !s4.err && /33\.333 %/.test(s4.title) && s4.title.includes('Before rounding: 33.3333333333333 %') && /JavaScript/.test(s4.title)
+    check('RV04', 'a value shown rounded (1 of 3: 33.333 %), tapped: "Before rounding: 33.333333333333333333 %" (decimals: no line about JavaScript), copy as shown or before rounding',
+      !s4.err && /33\.333 %/.test(s4.title) && s4.title.includes('Before rounding: 33.333333333333333333 %') && !/JavaScript/.test(s4.title)
         && s4.buttons.includes('Copy as shown') && s4.buttons.includes('Copy the value before rounding') && !s4.buttons.includes('Copy the result'), s4);
     const k4a = await sheetTap(page, 'Copy the value before rounding');
     await shut(page);
@@ -147,8 +155,8 @@ const main = (r) => (Array.isArray(r) && r[0] ? r[0].value : JSON.stringify(r));
     await fill(page, { mode: 'of', a: '1', b: '30000000' });
     const r8 = await page.evaluate(new Function('return (' + ROWS + ')()'));
     const s8 = await rowSheet(page, 'A is');
-    check('RV08', 'a tiny value: "0.00000333 %" shown (3 significant digits), "Before rounding: 0.00000333333333333333 %" (15)',
-      main(r8) === '0.00000333 %' && !s8.err && s8.title.includes('Before rounding: 0.00000333333333333333 %'), { shown: main(r8), s8 });
+    check('RV08', 'a tiny value: "0.00000333 %" shown (3 significant digits), "Before rounding: 0.0000033333333333333333333 %" (20, decimals)',
+      main(r8) === '0.00000333 %' && !s8.err && s8.title.includes('Before rounding: 0.0000033333333333333333333 %') && !/JavaScript/.test(s8.title), { shown: main(r8), s8 });
     await shut(page);
     // RV06
     await fill(page, { mode: 'of', a: '30', b: '120' });
@@ -185,7 +193,7 @@ const main = (r) => (Array.isArray(r) && r[0] ? r[0].value : JSON.stringify(r));
       !s7.err && s7.title.includes(li.value) && /Before rounding: [\d,]+\.\d{3,}/.test(s7.title) && s7.buttons.includes('Copy the value before rounding'), { li, s7 });
     await shut(page);
     await ctx.close();
-    check('RV05-pre', '(the copy of RV04: before rounding, with its %)', Array.isArray(k4a.copied) && k4a.copied[0] === '33.3333333333333 %', k4a);
+    check('RV05-pre', '(the copy of RV04: before rounding, with its %)', Array.isArray(k4a.copied) && k4a.copied[0] === '33.333333333333333333 %', k4a);
   }
   // RV05: digits chosen
   {
@@ -196,8 +204,8 @@ const main = (r) => (Array.isArray(r) && r[0] ? r[0].value : JSON.stringify(r));
     const k1 = await sheetTap(page, 'Copy as shown');
     await rowSheet(page, 'A is');
     const k2 = await sheetTap(page, 'Copy the value before rounding');
-    check('RV05', 'digits chosen (2 decimals): 33.33 % shown; "Copy as shown" 33.33 %, "Copy the value before rounding" 33.3333333333333 %',
-      main(r) === '33.33 %' && !s.err && s.title.includes('Before rounding: 33.3333333333333 %') && k1.copied && k1.copied[0] === '33.33 %' && k2.copied && k2.copied[0] === '33.3333333333333 %', { shown: main(r), s, k1, k2 });
+    check('RV05', 'digits chosen (2 decimals): 33.33 % shown; "Copy as shown" 33.33 %, "Copy the value before rounding" 33.333333333333333333 %',
+      main(r) === '33.33 %' && !s.err && s.title.includes('Before rounding: 33.333333333333333333 %') && !/JavaScript/.test(s.title) && k1.copied && k1.copied[0] === '33.33 %' && k2.copied && k2.copied[0] === '33.333333333333333333 %', { shown: main(r), s, k1, k2 });
     // RV10: kept, then the digits changed
     await page.evaluate(async () => {
       const P = Array.from(document.querySelectorAll('.panel.open')).pop();
@@ -216,8 +224,8 @@ const main = (r) => (Array.isArray(r) && r[0] ? r[0].value : JSON.stringify(r));
     await page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((b) => b.textContent.trim() === '='); k.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); k.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); });
     await page.waitForFunction(() => { const t = localStorage.getItem('qalc.history'); const h = JSON.parse(t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t || '[]'); return h.length >= 2; }, null, { timeout: 60000 }).catch(() => { });
     const h3 = await page.evaluate(() => { const t = localStorage.getItem('qalc.history'); const h = JSON.parse(t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t || '[]'); return h.map((x) => [x.n, x.expr, x.result]); });
-    check('RV10', 'kept with 2 decimals (33.33 %), then 4 chosen (33.3333 % shown): the line kept and #1 × 1 are the same as kept',
-      h1.length === 1 && /33\.33 %$/.test(h1[0][2]) && main(r4) === '33.3333 %' && JSON.stringify(h2) === JSON.stringify(h1) && h3.length === 2 && /0\.3333\b|33\.33 %/.test(h3[1][2]) && !/33\.3333/.test(h3[1][2]), { h1, r4: main(r4), h2, h3 });
+    check('RV10', 'kept with 2 decimals (33.33 %), then 4 chosen (33.3333 % shown): the line kept stays as kept; #1 × 1 is its exact value 1/3 (QRF-33)',
+      h1.length === 1 && /33\.33 %$/.test(h1[0][2]) && main(r4) === '33.3333 %' && JSON.stringify(h2) === JSON.stringify(h1) && h3.length === 2 && /^1\/3\b/.test(h3[1][2]), { h1, r4: main(r4), h2, h3 });
     await ctx.close();
   }
   // RV12: the statistics
@@ -231,8 +239,8 @@ const main = (r) => (Array.isArray(r) && r[0] ? r[0].value : JSON.stringify(r));
       return { mean: (r.find((x) => x.name === 'Mean') || {}).value, s };
     };
     const a = await rs([['1'], ['2'], ['2']]), b = await rs([['1'], ['2'], ['3']]);
-    check('RV12', 'the statistics: the mean of 1, 2, 2 (1.67) says "Before rounding: 1.66666666666667"; of 1, 2, 3 (2.00) none',
-      a.mean === '1.67' && !a.s.err && a.s.title.includes('Before rounding: 1.66666666666667') && a.s.buttons.includes('Copy the value before rounding')
+    check('RV12', 'the statistics: the mean of 1, 2, 2 (1.67) says "Before rounding: 1.66666666666667", worked out in JavaScript (said); of 1, 2, 3 (2.00) none',
+      a.mean === '1.67' && !a.s.err && a.s.title.includes('Before rounding: 1.66666666666667') && /JavaScript/.test(a.s.title) && a.s.buttons.includes('Copy the value before rounding')
         && b.mean === '2.00' && !b.s.err && !/Before rounding/.test(b.s.title) && b.s.buttons.includes('Copy the result'), { a, b });
   }
   // RV14, RV15: with R5-12 (the value kept) and J5-01 (the sentence copied)
@@ -293,8 +301,8 @@ const main = (r) => (Array.isArray(r) && r[0] ? r[0].value : JSON.stringify(r));
     await tool(page, '割合');
     await fill(page, { mode: 'of', a: '1', b: '3' });
     const s = await rowSheet(page, 'A は');
-    check('RV09', 'Japanese: 丸める前：33.3333333333333 %, 表示のとおりコピー, 丸める前の値をコピー',
-      !s.err && s.title.includes('丸める前：33.3333333333333 %') && s.buttons.includes('表示のとおりコピー') && s.buttons.includes('丸める前の値をコピー'), s);
+    check('RV09', 'Japanese: 丸める前：33.333333333333333333 %（10 進：JavaScript の行なし）, 表示のとおりコピー, 丸める前の値をコピー',
+      !s.err && s.title.includes('丸める前：33.333333333333333333 %') && !/JavaScript/.test(s.title) && s.buttons.includes('表示のとおりコピー') && s.buttons.includes('丸める前の値をコピー'), s);
     await ctx.close();
   }
   check('RV--', 'no page errors', errors.length === 0, errors.slice(0, 5));
