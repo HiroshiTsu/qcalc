@@ -5,7 +5,8 @@
 // [123]); elsewhere the spaces of groups are taken out as before (1 234 is 1234). On the page, with the engine.
 //   CR01 (C1) [1, 2, 3], [1, 2; 3, 4], x^2 = 4, x + 1 = 3, 1234 + 0 exported and read into an empty history: #n + 0 gives [1  2  3],
 //        [1  2; 3  4], [2  −2] (it was x), 2 (it was x), 1234; the equations' lines are of the kind cmp again
-//   CR02 (C1) the file: the equations' rows "cmp" with their values [2  −2] and 2; the others no kind
+//   CR02 (C1) the file: the equations' rows "cmp" with their values [2  −2] and 2; the others no kind; every row ends with the
+//        column "QCalc 2.2 context" (QRF-54)
 //   CR03 (C1) a file made by hand: [1 2 3], [1 2; 3 4] (one space) and 1 234: #n + 0 gives [1  2  3], [1  2; 3  4], 1234
 //   CR04 (C1) an equation's row whose value is not its solutions ([5  6] for x = 2 or x = −2): not taken (#n cannot be used, it does not
 //        give 5 and 6 or x)
@@ -103,7 +104,9 @@ const HEAD = '\ufeff"Date","Expression","Result","Number","★","Memo","#","Tool
       JSON.stringify(got) === JSON.stringify(['[1 2 3]', '[1 2; 3 4]', '[2 −2]', '2', '1234']) && JSON.stringify(h.map((l) => !!l.cmp)) === '[false,false,true,true,false]', { h, got });
     await G.ctx.close();
     const rows = text.split('\r\n');
-    check('CR02', 'the file: ' + JSON.stringify(rows.slice(3, 5)), /"cmp","\[2  −2\]"$/.test(rows[3]) && /"cmp","2"$/.test(rows[4]) && /,"",""$/.test(rows[1]) && /,"","1234"$/.test(rows[5]), rows);
+    // ((fix/qrf-52-78, QRF-54) each row ends with the column "QCalc 2.2 context" (v1|angle|ans … ans5|r): checked, then left out for the rest)
+    const noCtx = (r) => String(r).replace(/,"v1\|(?:deg|gra|rad|)\|[^"|]*\|r?"$/, '');
+    check('CR02', 'the file: ' + JSON.stringify(rows.slice(3, 5)), [1, 3, 4, 5].every((i) => noCtx(rows[i]) !== rows[i]) && /"cmp","\[2  −2\]"$/.test(noCtx(rows[3])) && /"cmp","2"$/.test(noCtx(rows[4])) && /,"",""$/.test(noCtx(rows[1])) && /,"","1234"$/.test(noCtx(rows[5])), rows);
   }
   {
     const hand = HEAD + ['"2026-12-14 09:12","[1, 2, 3]","[1 2 3]","","","",1,"","",""', '"2026-12-14 09:12","[1, 2; 3, 4]","[1 2; 3 4]","","","",2,"","",""', '"2026-12-14 09:12","1234 + 0","1 234","","","",3,"","",""'].join('\r\n') + '\r\n';
