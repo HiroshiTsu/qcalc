@@ -454,8 +454,11 @@
     const deps = editDependents(i, new Set(names));
     let done = 0;
     if (deps.length) {
-      const a = await sheet(trf('t.lines-below-go-on-from-this.05ae9e', '{0} lines below go on from this line (its ans, #{1} or its variable). Work them out again too?', '下の {0} 行は、この行の答え（ans や #{1}）や変数を使っています。計算し直しますか？', deps.length, h.n),
-        [['all', trf('t.also-the-lines-below.daf227', 'Also the {0} lines below', '下の {0} 行も計算し直す', deps.length)], ['one', tr('t.only-this-line.79b152', 'Only this line', 'この行だけ')]]);
+      // ((fix/hist-table-220, HT-6) one line below: said as one line ("1 lines below" until then, in the languages with a plural)
+      const one = deps.length === 1;
+      const a = await sheet(one ? trf('t.the-line-below-goes-on-from.686cf6', 'The line below goes on from this line (its ans, #{0} or its variable). Work it out again too?', '下の 1 行は、この行の答え（ans や #{0}）や変数を使っています。計算し直しますか？', h.n)
+        : trf('t.lines-below-go-on-from-this.05ae9e', '{0} lines below go on from this line (its ans, #{1} or its variable). Work them out again too?', '下の {0} 行は、この行の答え（ans や #{1}）や変数を使っています。計算し直しますか？', deps.length, h.n),
+        [['all', one ? tr('t.also-the-line-below.2d342a', 'Also the line below', '下の 1 行も計算し直す') : trf('t.also-the-lines-below.daf227', 'Also the {0} lines below', '下の {0} 行も計算し直す', deps.length)], ['one', tr('t.only-this-line.79b152', 'Only this line', 'この行だけ')]]);
       if (a === null) {
         // (1.16.0, the review of 11-24, R4) Cancel: nothing changes, as before "=", and the line is being edited again with the new
         // expression in the field (until then the line stayed edited, its variable changed, and the lines below were not
@@ -485,9 +488,16 @@
         // (1.16.0, the review of 11-24 (4), H5) a line that could not be worked out again: the lines that use it (its #, its ans,
         // its variable) are not worked out again with its old answer, as #REF! in a spreadsheet; they keep their answers, marked
         const failIdx = new Set(), failNo = new Map(), failNames = new Map();
-        for (const j of deps) {
-          const d = history[j];
-          if (!d) continue;
+        // ((fix/hist-table-220, HT-5) the lines themselves, not their places: a line deleted (or the history cleared) while they are worked out
+        // again moved the places, and a line below was then left with its old answer and no word (the next line was worked out twice).
+        // While they are worked out, the status says how far ("Working out again: 120 of 299")
+        const depLines = deps.map((j) => history[j]);
+        let k = 0;
+        for (const d of depLines) {
+          k++;
+          const j = history.indexOf(d);
+          if (!d || j < 0) continue;
+          $('#status').textContent = trf('t.working-out-again-of.0f4317', 'Working out again: {0} of {1}', '計算し直しています：{0} / {1} 行', k, depLines.length);
           if (!before.has(d)) before.set(d, snapEntry(d));
           const dn0 = defName(d.expr), body = dn0 ? String(d.expr).replace(/^[^=]*=/, '') : d.expr;
           const viaA = ansUses(d.expr).map((k) => ansIdx(j, k)).find((x) => failIdx.has(x)), via = viaA === undefined ? -1 : viaA; // ((2.1.0, B-10 A02))
@@ -507,6 +517,7 @@
           putEntry(d, Object.assign(n, { edited: clock.now() }));
           done++;
         }
+        $('#status').textContent = '';
         saveHistory();
         redrawEntries(new Set(before.keys()));
         flashLines(Array.from(before.keys()).filter((x) => x !== h && history.indexOf(x) >= 0));
@@ -517,7 +528,7 @@
     announce(h);
     refreshSteps(); // (the next steps under the newest answer again, when it was the line edited)
     revealHistLine(h); // (again with the toast up: the line not under it)
-    toast(done ? trf('t.edited-and-lines-below.0a5f50', 'Edited, and {0} lines below worked out again', '直しました（下の {0} 行も計算し直しました）', done) : tr('t.edited.978e8c', 'Edited', '直しました'), 7000,
+    toast(done === 1 ? tr('t.edited-and-the-line-below.cdc403', 'Edited, and the line below worked out again', '直しました（下の 1 行も計算し直しました）') : done ? trf('t.edited-and-lines-below.0a5f50', 'Edited, and {0} lines below worked out again', '直しました（下の {0} 行も計算し直しました）', done) : tr('t.edited.978e8c', 'Edited', '直しました'), 7000,
       [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
         for (const [x, snap] of before) if (history.indexOf(x) >= 0) putEntry(x, snap);
         saveHistory();
