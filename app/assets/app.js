@@ -26736,6 +26736,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.2.0, D-060【３】 continued) the same for an exact decimal { m, e }, or a quotient { n, d } of two (fmtDigitsDec), and its sign
   const moneyD = (id, d) => fmtDigitsDec(id, d) + unitWord(), signedD = (s, d) => (d.m > 0n ? '+' : '') + s, HUNDRED = { m: 100n, e: 0 }, ONE = { m: 1n, e: 0 };
   const shares = (n) => seenExact(fmtNum(n), n) + tr('t.x.da39a3', '', ' 株');
+  // ((2.2.0, QRF-35, QRF-43) a count of shares from an exact decimal (a whole number), with every digit: 2^53 + 1 shares were 2^53
+  const sharesD = (d) => seenExact(groupedNum(decText(d)), decText(d)) + tr('t.x.da39a3', '', ' 株');
   // a money amount rounded down to the smallest unit of the currency, as an expression
   const floorMoneyE = (e) => (MONEY().dec ? `floor((${e}) × ${Math.pow(10, MONEY().dec)}) / ${Math.pow(10, MONEY().dec)}` : `floor(${e})`);
   const floorMoney = (x) => Math.floor(x * Math.pow(10, MONEY().dec) + 1e-7) / Math.pow(10, MONEY().dec);
@@ -26902,54 +26904,57 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (countRatio(v.n0)) return countMsg(tr('t.shares-held.d88627', 'Shares held', '持っている株数'), '100', 'n0');
         if (!shareCount(N, v.n0)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n0' };
         if (!(A > 0)) return { msg: tr('t.the-average-must-be-a-number.a8ea3f', 'The average must be a number above 0', '平均は 0 より大きい数にしてください'), bad: 'a0' };
-        if (!(Tg > 0) || Tg === A) return { msg: tr('t.the-target-must-be-a-number.84aed2', 'The target must be a number above 0, other than the average now', '目標は 0 より大きく、今の平均と違う数にしてください'), bad: 'goal' };
-        const down = Tg < A;
+        // ((2.2.0, QRF-35) the average, the target and the price compared, and the shares and the bound worked out, from the decimals typed
+        // (boxDec): an average of 1200.00000000000001 was 1,200 in JavaScript, and 200 shares were said to reach 1,000 (300 do)
+        const ND = boxDec(v.n0, FP.shares), AD = boxDec(v.a0, FP.money), TD = boxDec(v.goal, FP.money);
+        if (!(Tg > 0) || decCmp(TD, AD) === 0) return { msg: tr('t.the-target-must-be-a-number.84aed2', 'The target must be a number above 0, other than the average now', '目標は 0 より大きく、今の平均と違う数にしてください'), bad: 'goal' };
+        const down = decCmp(TD, AD) < 0;
         if (v.find === 'n') {
           if (!v.p) return { msg: tr('t.enter-the-price-to-buy-at.1247f0', 'Enter the price to buy at', '買値を入れてください') };
           const P = boxAmount(v.p, FP.money), lot = v.lot === '' ? 1 : boxAmount(v.lot, FP.shares);
           if (!(P > 0)) return { msg: tr('t.the-price-must-be-a-number.890cc4', 'The price must be a number above 0', '買値は 0 より大きい数にしてください'), bad: 'p' };
           if (countRatio(v.lot)) return countMsg(tr('t.trading-unit-shares.9e8bcf', 'Trading unit (shares)', '単元（株）'), '100', 'lot');
           if (!shareCount(lot, v.lot === '' ? undefined : v.lot)) return { msg: tr('t.the-trading-unit-must-be-a.6dc787', 'The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
-          if (down ? !(P < Tg) : !(P > Tg)) return { msg: down ? tr('t.to-bring-the-average-down-to.549e18', 'To bring the average down to the target, buy below the target', '平均を目標まで下げるには、目標より安い買値にしてください') : tr('t.to-bring-the-average-up-to.9658d0', 'To bring the average up to the target, buy above the target', '平均を目標まで上げるには、目標より高い買値にしてください'), bad: 'p' };
+          const PD = boxDec(v.p, FP.money), lotD = v.lot === '' ? ONE : boxDec(v.lot, FP.shares);
+          if (down ? decCmp(PD, TD) >= 0 : decCmp(PD, TD) <= 0) return { msg: down ? tr('t.to-bring-the-average-down-to.549e18', 'To bring the average down to the target, buy below the target', '平均を目標まで下げるには、目標より安い買値にしてください') : tr('t.to-bring-the-average-up-to.9658d0', 'To bring the average up to the target, buy above the target', '平均を目標まで上げるには、目標より高い買値にしてください'), bad: 'p' };
           // ((2.1.0, fix/avg-target, R5-02) whole units that reach the target, with the decimals as typed: ⌈N(A − T) / ((T − P) × unit)⌉
           // (a margin of 10⁻⁹ took 1.000000000003 as 1: 3 at 100 to 90 buying at 60.0000000001 said 1 share, whose average is 90.000000000025)
-          const x = N * (A - Tg) / (Tg - P), X_ = decOf;
-          const [qa, qb] = decAlign(decMul(X_(N), decAdd(X_(A), decNeg(X_(Tg)))), decMul(decAdd(X_(Tg), decNeg(X_(P))), X_(lot)));
+          // (the units: ⌈N × (A − T) / ((T − P) × lot)⌉, whole numbers of the decimals aligned)
+          const [qa, qb] = decAlign(decMul(ND, decAdd(AD, decNeg(TD))), decMul(decAdd(TD, decNeg(PD)), lotD));
           const ua = qa < 0n ? -qa : qa, ub = qb < 0n ? -qb : qb, units = ua / ub + (ua % ub !== 0n ? 1n : 0n);
-          const xr = Number(units) * lot;
           // ((2.2.0, D-060【３】) the boxes as typed, and the shares to buy exactly (units × the trading unit)
           const NE = boxExpr(v.n0, FP.shares), AE = boxExpr(v.a0, FP.money), TE = boxExpr(v.goal, FP.money), PE = boxExpr(v.p, FP.money), lotE = v.lot === '' ? '1' : boxExpr(v.lot, FP.shares);
-          const xrD = decMul({ m: units, e: 0 }, v.lot === '' ? ONE : boxDec(v.lot, FP.shares)), xrE = decExpr(xrD);
+          const xrD = decMul({ m: units, e: 0 }, lotD), xrE = decExpr(xrD), costD = decMul(xrD, PD);
           // ((2.2.0, D-060【３】 continued) the cost and the average after it from the decimals typed
-          const ND = boxDec(v.n0, FP.shares), PD = boxDec(v.p, FP.money), costD = decMul(xrD, PD);
-          return { rows: [{ name: tr('t.shares-to-buy.5d600c', 'Shares to buy', '買う株数'), small: lot > 1 ? trf('t.rounded-up-to-shares.223282', 'rounded up to {0} shares', '{0} 株単位で切り上げ', fmtNum(lot)) : '', value: shares(xr), expr: `ceil(${NE} × (${AE} − ${TE}) / (${TE} − ${PE}) / ${lotE}) × ${lotE}` },
+          return { rows: [{ name: tr('t.shares-to-buy.5d600c', 'Shares to buy', '買う株数'), small: lot > 1 ? trf('t.rounded-up-to-shares.223282', 'rounded up to {0} shares', '{0} 株単位で切り上げ', fmtNum(lot)) : '', value: sharesD(xrD), expr: `ceil(${NE} × (${AE} − ${TE}) / (${TE} − ${PE}) / ${lotE}) × ${lotE}` },
             { name: tr('t.cost-of-the-buy.c1cbf3', 'Cost of the buy', '買う額'), value: moneyD('avgcost', costD), expr: `${xrE} × ${PE}` },
-            { name: tr('t.average-after-it.a043c4', 'Average after it', '買ったあとの平均'), value: fmtDigitsDec('avgcost', { n: decAdd(decMul(ND, boxDec(v.a0, FP.money)), costD), d: decAdd(ND, xrD) }, priceAuto()), expr: `(${NE} × ${AE} + ${xrE} × ${PE}) / (${NE} + ${xrE})` },
-            { name: tr('t.shares-after-it.a9c5b7', 'Shares after it', '買ったあとの株数'), value: shares(N + xr), expr: '' }] };
+            { name: tr('t.average-after-it.a043c4', 'Average after it', '買ったあとの平均'), value: fmtDigitsDec('avgcost', { n: decAdd(decMul(ND, AD), costD), d: decAdd(ND, xrD) }, priceAuto()), expr: `(${NE} × ${AE} + ${xrE} × ${PE}) / (${NE} + ${xrE})` },
+            { name: tr('t.shares-after-it.a9c5b7', 'Shares after it', '買ったあとの株数'), value: sharesD(decAdd(ND, xrD)), expr: '' }] };
         }
         if (!v.x) return { msg: tr('t.enter-the-shares-to-buy.9ac86a', 'Enter the shares to buy', '買う株数を入れてください') };
         const X = boxAmount(v.x, FP.shares);
         if (countRatio(v.x)) return countMsg(tr('t.shares-to-buy.5d600c', 'Shares to buy', '買う株数'), '100', 'x');
         if (!shareCount(X, v.x)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'x' };
-        const P = Tg - N * (A - Tg) / X;
+        // ((2.2.0, QRF-35) the bound of the price from the decimals: T × (N + X) − N × A, over X)
+        const XD = boxDec(v.x, FP.shares), bound = decAdd(decMul(TD, decAdd(ND, XD)), decNeg(decMul(ND, AD)));
         const noPrice = { msg: tr('t.with-these-shares-no-price.afe931', 'With these shares no price above 0 reaches the target: buy more shares', 'この株数では、0 より大きい買値で目標に届きません。株数を増やしてください'), bad: 'x' };
-        if (!(P > 0)) return noPrice;
+        if (bound.m <= 0n) return noPrice;
         // ((2.1.0, fix/avg-target, R5-02) the price shown reaches the target when it is put back: the boundary (T(N + X) − N·A) / X with the
         // decimals as typed, rounded down ("at or below") or up ("at or above") at the digits shown, not to the nearest (86.666… for 90
         // was 86.67, and 1 at 100 with 3 at 86.67 is 90.0025; 773 of 2,000 such prices missed). The row says from what it was rounded; the
         // cost, the average after it and the history use the price shown. None above 0 at those digits: said so
-        const X_ = decOf, bound = decAdd(decMul(X_(Tg), decAdd(X_(N), X_(X))), decNeg(decMul(X_(N), X_(A)))), rule = digitsRule('avgcost', priceAuto(), null, 'js');
-        const exactT = decDivText(bound, X, 40), shownE = roundDigits(exactT, rule.m, rule.n, rule.zeros, rule.minDec, false, down ? 'down' : 'up'), Ps = Number(shownE);
-        if (!(Ps > 0)) return noPrice;
+        const X_ = decOf, rule = digitsRule('avgcost', priceAuto(), null, 'js');
+        const exactT = QalcCore.numbers.decQuotText(bound, XD, 40), shownE = roundDigits(exactT, rule.m, rule.n, rule.zeros, rule.minDec, false, down ? 'down' : 'up');
+        if (!/[1-9]/.test(shownE) || shownE[0] === '-') return noPrice;
         const shownD = shownE.indexOf('.') < 0 ? 0 : shownE.length - shownE.indexOf('.') - 1, onIt = decCmp(decMul(X_(shownE), X_(X)), bound) === 0;
         const more = roundDigits(exactT, 'dec', shownD + 4, false, 0, true, 'down'), moreText = groupedNum(more) + (decCmp(decMul(X_(more), X_(X)), bound) === 0 ? '' : '…');
         const NE = boxExpr(v.n0, FP.shares), AE = boxExpr(v.a0, FP.money), XE = boxExpr(v.x, FP.shares); // ((2.2.0, D-060【３】) as typed
         // ((2.2.0, D-060【３】 continued) the cost and the average after it from the decimals typed and the price shown
-        const ND = boxDec(v.n0, FP.shares), XD = boxDec(v.x, FP.shares), costD = decMul(XD, X_(shownE));
-        return { rows: [{ name: down ? tr('t.buy-at-or-below.8bdd5e', 'Buy at or below', 'この株価以下で買う') : tr('t.buy-at-or-above.b4ebd7', 'Buy at or above', 'この株価以上で買う'), small: onIt ? '' : down ? trf('t.rounded-down-from-to-reach.36ba1f', 'rounded down from {0} to reach the target', '{0} から切り捨て（目標に届くように）', moreText) : trf('t.rounded-up-from-to-reach-the.df6079', 'rounded up from {0} to reach the target', '{0} から切り上げ（目標に届くように）', moreText), value: seenExact(groupedNum(shownE), Ps), expr: shownE },
+        const costD = decMul(XD, X_(shownE));
+        return { rows: [{ name: down ? tr('t.buy-at-or-below.8bdd5e', 'Buy at or below', 'この株価以下で買う') : tr('t.buy-at-or-above.b4ebd7', 'Buy at or above', 'この株価以上で買う'), small: onIt ? '' : down ? trf('t.rounded-down-from-to-reach.36ba1f', 'rounded down from {0} to reach the target', '{0} から切り捨て（目標に届くように）', moreText) : trf('t.rounded-up-from-to-reach-the.df6079', 'rounded up from {0} to reach the target', '{0} から切り上げ（目標に届くように）', moreText), value: seenExact(groupedNum(shownE), shownE), expr: shownE },
           { name: tr('t.cost-of-the-buy.c1cbf3', 'Cost of the buy', '買う額'), value: moneyD('avgcost', costD), expr: `${XE} × ${shownE}` },
-          { name: tr('t.average-after-it.a043c4', 'Average after it', '買ったあとの平均'), value: fmtDigitsDec('avgcost', { n: decAdd(decMul(ND, boxDec(v.a0, FP.money)), costD), d: decAdd(ND, XD) }, priceAuto()), expr: `(${NE} × ${AE} + ${XE} × ${shownE}) / (${NE} + ${XE})` },
-          { name: tr('t.shares-after-it.a9c5b7', 'Shares after it', '買ったあとの株数'), value: shares(N + X), expr: '' }] };
+          { name: tr('t.average-after-it.a043c4', 'Average after it', '買ったあとの平均'), value: fmtDigitsDec('avgcost', { n: decAdd(decMul(ND, AD), costD), d: decAdd(ND, XD) }, priceAuto()), expr: `(${NE} × ${AE} + ${XE} × ${shownE}) / (${NE} + ${XE})` },
+          { name: tr('t.shares-after-it.a9c5b7', 'Shares after it', '買ったあとの株数'), value: sharesD(decAdd(ND, XD)), expr: '' }] };
       }
     });
   }

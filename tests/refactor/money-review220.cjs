@@ -56,7 +56,7 @@ const plain = (s) => String(s || '').replace(/[,\s\u202f]/g, '').replace(/−/g,
       const r = await run('avg', { mode: 'target', n0: '100', a0, goal: '1000', find: 'n', p: '900', lot: '100' });
       const x = row(r, 'Shares to buy'), xs = x ? BigInt(plain(x.value).replace(/[^\d]/g, '')) : -1n;
       // (reaches the target: (100 × a0 + xs × 900) / (100 + xs) ≤ 1000, in tenths of 10^-14: a0 × 10^14 whole)
-      const A = BigInt(a0.replace('.', '').padEnd(a0.indexOf('.') < 0 ? a0.length : a0.indexOf('.') + 15, '0')) * (a0.indexOf('.') < 0 ? 10n ** 14n : 1n);
+      const A = BigInt(a0.replace('.', '').padEnd(a0.indexOf('.') < 0 ? a0.length : a0.indexOf('.') + 14, '0')) * (a0.indexOf('.') < 0 ? 10n ** 14n : 1n);
       const reach = (k) => 100n * A + k * 900n * 10n ** 14n <= 1000n * 10n ** 14n * (100n + k);
       if (xs < 0n || !reach(xs) || reach(xs - 100n)) out.push({ a0, shown: x && x.value, threw: r.threw });
     }
