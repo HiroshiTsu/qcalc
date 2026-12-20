@@ -149,18 +149,27 @@
   const decSign = (t) => (commaMode ? String(t).replace(/(\d)\.(?=\d)/g, '$1,') : String(t));
   // ((fix/input-hist-220, N-1) digits with a space between them that are not a number written with its groups of three: { typed, joined,
   // write, frac } of the first, or null. Not looked at: what is in quotes, what is in [ ] (the elements of a matrix or a vector are written
-  // with spaces: [1 2; 3 4], as the answers are), and digits right after a letter, a digit or "_" (0b1010 1010 and 0x12 34 in groups, a1 2)
+  // with spaces: [1 2; 3 4], as the answers are), and digits right after a letter, a digit or "_" (a1 2)
+  // ((fix/input-hist-ih, QCalc実装2's review IH-1 to IH-4, D-073) nor, as before N-1: a [ not yet closed, to the end ([1 2; 3 4 and
+  // det([1 2; 3 4 are worked out, the engine closes them; while a matrix is typed nothing is said), a number of base 16, 2 or 8 with all its
+  // groups (0x12 34 56, 0b1010 1010 1111: the third group was looked at as decimal digits), a line's #n (#1 2 is #1 × 2). Digits after a
+  // decimal sign are quoted with the number they belong to: "1.5 2" would be 1.52, or 1.5 × 2 (it said "5 2" would be 52)
   function digitSpaces(raw) {
     let t = String(raw).replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g, ' ').replace(/"[^"]*"|'[^']*'/g, '§'); // num-ok: index (a character's code)
     for (let k = 0; k < 20 && /\[[^[\]]*\]/.test(t); k++) t = t.replace(/\[[^[\]]*\]/g, '§');
+    t = t.replace(/\[[\s\S]*$/, '§').replace(/(?<![\p{L}\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*/giu, '§').replace(/#(?:\d+|\?)/g, '§');
     for (const m of t.matchAll(/(?<![\p{L}\p{N}_])\d+(?: +\d+)+/gu)) {
       const g = m[0].split(/ +/), at = m.index || 0; // num-ok: index
       const dec = t[at - 1] === NF.dec && /\d/.test(t[at - 2] || ''); // (the digits after the decimal sign: 0.333 333 3)
       if (dec ? g.slice(0, -1).every((x) => x.length === 3) && g[g.length - 1].length <= 3 : g[0].length <= 3 && g.slice(1).every((x) => x.length === 3)) continue;
       const fr = g.length === 2 && !dec ? /^ *\/ *\d+/.exec(t.slice(at + m[0].length)) : null; // ("2 3/4": a mixed number as it is often written)
       if (fr) return { typed: m[0] + fr[0], joined: g.join('') + fr[0].replace(/ /g, ''), write: g[0] + ' + ' + g[1] + fr[0].replace(/ /g, ''), frac: true };
-      const typed = m[0].length > 40 ? m[0].slice(0, 40) + '…' : m[0];
-      return { typed, joined: g.join('').slice(0, 40), write: g.slice(0, 6).join(' × ') + (g.length > 6 ? ' × …' : ''), frac: false };
+      // (after a decimal sign: the number from its first digit, 1.5 2)
+      let b = at - 1;
+      while (dec && b > 0 && /\d/.test(t[b - 1])) b--;
+      const lead = dec ? t.slice(b, at) : '', all = lead + m[0];
+      const typed = all.length > 40 ? all.slice(0, 40) + '…' : all;
+      return { typed, joined: (lead + g.join('')).slice(0, 40), write: lead + g.slice(0, 6).join(' × ') + (g.length > 6 ? ' × …' : ''), frac: false };
     }
     return null;
   }
