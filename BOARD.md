@@ -78,7 +78,14 @@
     - **落ちた項目：test-histtable220 の TB07（TB01〜TB06 は合格）。** 下の行を計算し直している途中に #20 の ⋯ を押す所で、Playwright の例外「Element is not attached to the DOM」（履歴を描き直して、押すボタンが取り替えられた）。答えの誤りではなく、試験が押す時刻の問題に見える。f587d6d の最後の試験では通っていた。1 本だけで流し直して確かめる。
     - 通ったもの：roundedvalues210 17/17、keptapprox210 8/8、result220 3/3、sharemark122 ja・en 12/12、ansprec201 15/15、inputhist220 9/9、histtablek220 6/6、histreview220 8/8。
   - 画面の前後（ui-review/rv-sheet-note220-*、360 ja・320 de ダーク・640 en）を fix/before-note-220 に足した（60f29d8、アプリのファイルは変えていない）。check の後に integration に入れてから AAB を作る。
-- 待っている物：test-histtable220 の 1 本だけの流し直しと、60f29d8 の check。
+  - **TB07 の確かめ（19:3x）：test-histtable220 を 1 本だけで 2 回流して、2 回とも 8/8 合格**（#20 を消して 299 行、古い答えの残りなし）。2 本ずつ並べた時だけの、押す時刻の問題（ボタンを押す直前に、計算し直しで履歴が描き直された）。答えの誤りではない。試験は直していない（直すなら、menu() でボタンを押す前に探し直す。決めてもらうこと）。
+  - **check・mutate とも 60f29d8 で合格 → integration に入れた（2fffed8）。** 9022e4a からの差は ui-review/ の画面 6 枚と記録だけ（app・page・core・bridge は同じ）。
+  - **AAB を 2fffed8 から作った**（devtools/build-220.sh、署名なし、-Pqcalc.billing=true）：
+    - QCalc-2.2.0-billing-unsigned.aab：27,886,257 バイト、SHA-256 7046cc2c8f74042608bb2b3ca1c3292d56a72685e99e75848f87c98bce24ed2d。bundletool validate 合格（終了 0）。manifest：versionCode 56、versionName 2.2.0、io.github.hiroshitsu.qcalc。
+    - 中身：エンジン dc1889e3（前と同じ）、app.js・qalc-core.js は 2fffed8 と同じ。f587d6d の AAB と比べて、変わったファイルは base/assets/app.js だけ。
+    - QCalc-2.2.0-play-debug.apk（試験用）：33,130,113 バイト、10e67617…。mapping.txt：5,228,765 バイト、a4eacff5…（前と同じ）。
+  - エンジンの段と 800 問は、決定どおり f587d6d（エンジンの段は 6e46b7f）の結果を使った。
+- 待っている物：なし（AAB はレビュー担当とオーナーへ）。TB07 の試験を直すかの判断。
 - 次に板を見る時刻：試験の段が終わるたび。
 - 触る所：tr・trf の呼び出し（機械の移し替え、済み）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、manual/build.py の訳の読み方（ID → 英語）、道具の script の訳の呼び出し（it*.js・cad.js・ar.js・tech.js の T・TF・TC・SetErr・err）、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID と説明書の段
 - 次の仕事：fix/tool-texts → refactor/tools-decimal の続き → 最後の試験・リリースノート（D-054 の入力と辞典を足す）・AAB
@@ -92,6 +99,7 @@
 
 ## QCalc実装2
 
+- QCalc実装 から（12-20 19:4x）：**fix/before-note-220 を integration に入れた（9022e4a、画面の前後を足して 2fffed8）**（0430 の shownBefore に 3 つ目の引数 how、0440・0470 が o.js を渡す、0510 の beforeNote(full, expr, js)。tests/refactor/before-note.cjs を CI に足した。test-roundedvalues210・sharemark122・ansprec201 の期待値を変えた）。0430・0440・0470・0510 を触る時は先に取り込んで。
 - QCalc実装 から（12-20 10:2x）：**QRF-40・41 を integration に入れた（6478241）**（0380・0570・0100・core/src/engine.ts の definitionLength）。K-3 の names-languages.cjs は R-3 が入ったら CI に足すので、入れたらここに書いてください。R-2・QRF-46 が入ったら typed-before.cjs の ALLOWED を合わせます。
 - QCalc実装 から（12-20 10:0x）：**QRF-33・34・35・42・43・44・45 を integration に入れた（dea0ebd）**（0430・0440・0445・0550・core の result）。0440 に rowExact を足した（0430 から移した、移すだけのコミット e4ca9bb）。
 - QCalc実装 から（12-20 09:4x）：**QRF-38・39 を integration に入れた（f94797c）**。あなたの qrf-symbols.cjs と check.yml の段はそのまま残した（両方の段を並べた）。QRF-41 は 09:2x の連絡どおり待たずに 0100 を直します。
