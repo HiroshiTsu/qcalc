@@ -11599,7 +11599,7 @@
     const v = exprEl.value;
     if (v.slice(cx.start, cx.end) !== cx.word) return; // the expression changed in the meantime
     let text = c.text, pos = cx.start + text.length;
-    if (c.kind === 's') { text = c.ins; pos = cx.start + text.length - c.back; } // ((2.2.0, S2) a symbol: what its key types
+    if (c.kind === 's') { text = toDisplay(c.ins); pos = cx.start + text.length - c.back; } // ((2.2.0, S2) a symbol: what its key types (QRF-48: as the number format, comb(; ))
     if (c.kind === 'f') {
       if (v[cx.end] !== '(') text += '()';
       pos += 1; // between the parentheses
