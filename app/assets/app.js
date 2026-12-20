@@ -10490,7 +10490,7 @@
     revealHistLine(h);
     // the lines below that went on from it
     const deps = editDependents(i, new Set(names));
-    let done = 0;
+    let done = 0, stopped = 0;
     if (deps.length) {
       // ((fix/hist-table-220, HT-6) one line below: said as one line ("1 lines below" until then, in the languages with a plural)
       const one = deps.length === 1;
@@ -10531,10 +10531,20 @@
         // While they are worked out, the status says how far ("Working out again: 120 of 299")
         const depLines = deps.map((j) => history[j]);
         let k = 0;
+        // ((feature/hist-table-k, K-B, D-068 ②) Stop while they are worked out again: the lines not reached keep their answers, with the note
+        // that they may be out of date (as "Only this line"); Undo takes back all of it
+        let stop = false;
+        if (depLines.length > 1) toast(tr('t.working-out-the-lines-below.af032d', 'Working out the lines below again…', '下の行を計算し直しています…'), 600000, [tr('t.stop.9e2534', 'Stop', '中止'), () => { stop = true; }]);
         for (const d of depLines) {
           k++;
           const j = history.indexOf(d);
           if (!d || j < 0) continue;
+          if (stop) {
+            if (!before.has(d)) before.set(d, snapEntry(d));
+            d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
+            stopped++;
+            continue;
+          }
           $('#status').textContent = trf('t.working-out-again-of.0f4317', 'Working out again: {0} of {1}', '計算し直しています：{0} / {1} 行', k, depLines.length);
           if (!before.has(d)) before.set(d, snapEntry(d));
           const dn0 = defName(d.expr), body = dn0 ? String(d.expr).replace(/^[^=]*=/, '') : d.expr;
@@ -10563,10 +10573,21 @@
       }
     }
     await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched);
+    // ((feature/hist-table-k, L-1, D-068 ②) a name the line defined before and no line defines now (y = 3 edited to 8): the engine still has it
+    // (a definition stays in Lists › Your definitions), with its value from before; said, so that y + 1 below is not taken for a mistake
+    let still = '';
+    const was = defName(before.get(h).expr);
+    if (was && was !== defName(h.expr) && !history.some((x) => x && defName(x.expr) === was)) {
+      const u = await Bridge.send('user_defs');
+      if (u && u.ok && (u.variables || []).concat(u.functions || []).some((v) => v && v.name === was)) still = ' ' + trf('t.is-still-defined-with-its.d9b771', '{0} is still defined with its value from before (Lists › Your definitions).', '{0} は前の値のまま定義に残っています（一覧 › 自分の定義）。', was);
+    }
     announce(h);
     refreshSteps(); // (the next steps under the newest answer again, when it was the line edited)
     revealHistLine(h); // (again with the toast up: the line not under it)
-    toast(done === 1 ? tr('t.edited-and-the-line-below.cdc403', 'Edited, and the line below worked out again', '直しました（下の 1 行も計算し直しました）') : done ? trf('t.edited-and-lines-below.0a5f50', 'Edited, and {0} lines below worked out again', '直しました（下の {0} 行も計算し直しました）', done) : tr('t.edited.978e8c', 'Edited', '直しました'), 7000,
+    const said = stopped ? (stopped === 1 ? tr('t.stopped-the-line-below-was.195c84', 'Stopped: the line below was not worked out again (its answer may be out of date)', '止めました（下の 1 行は計算し直していません。答えは古いかもしれません）')
+      : trf('t.stopped-lines-below-were-not.62eda0', 'Stopped: {0} lines below were not worked out again (their answers may be out of date)', '止めました（下の {0} 行は計算し直していません。答えは古いかもしれません）', stopped))
+      : done === 1 ? tr('t.edited-and-the-line-below.cdc403', 'Edited, and the line below worked out again', '直しました（下の 1 行も計算し直しました）') : done ? trf('t.edited-and-lines-below.0a5f50', 'Edited, and {0} lines below worked out again', '直しました（下の {0} 行も計算し直しました）', done) : tr('t.edited.978e8c', 'Edited', '直しました');
+    toast(said + still, still ? 9000 : 7000,
       [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
         for (const [x, snap] of before) if (history.indexOf(x) >= 0) putEntry(x, snap);
         saveHistory();
@@ -25236,9 +25257,29 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ['stats', tr('t.see-them-in-the-statistics.edac42', 'See them in the statistics (the answers as data)', '統計で見る（答えをデータに）')],
       ['graph', tr('t.draw-them-in-a-graph-the.a98432', 'Draw them in a graph (the number of each line and its answer)', 'グラフに描く（行の番号と答え）')],
       ['notes', tr('t.send-them-to-the-calculation.a367d1', 'Send them to the calculation notes', '計算メモに送る')],
+      ['formula', tr('t.put-the-sum-into-the-field.881aa2', 'Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited', '合計を式で入力欄に入れる（#3 + #4 + …。行を直すと計算し直せます）')],
       ['size', tr('t.text-size.3cc6e1', 'Text size', '文字の大きさ')]]);
     if (!k) return;
     if (k === 'size') { lineSizeSheet(list); return; }
+    if (k === 'formula') {
+      // ((feature/hist-table-k, K-A, D-068 ②: the owner's choice of 12-20) the sum as a formula of the lines, as SUM of a spreadsheet: "#3 + #4 +
+      // #5" in the field (in parentheses at the caret when the field has something). When one of the lines is edited, the line made from it is
+      // one of the lines below that use it (#n), worked out again with them. A line of a tool (its answer a text) is left out, and said
+      const use = list.filter((h) => !h.tool && h.n), left = list.filter((h) => h.tool);
+      closeHistSelect();
+      if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は入れていません（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
+      if (!use.length) return;
+      const text = use.map((h) => '#' + h.n).join(' + ');
+      const f = /** @type {HTMLTextAreaElement} */ (document.getElementById('expr')), v = f.value, a = f.selectionStart === null ? v.length : f.selectionStart, b = f.selectionEnd === null ? v.length : f.selectionEnd;
+      const put = v.trim() ? '(' + text + ')' : text;
+      f.value = v.trim() ? v.slice(0, a) + put + v.slice(b) : put;
+      f.dispatchEvent(new Event('input', { bubbles: true }));
+      focusExpr();
+      const at = v.trim() ? a + put.length : put.length;
+      f.setSelectionRange(at, at);
+      reviewMoment('select');
+      return;
+    }
     if (k === 'notes') {
       // each line as a line of the memo: its expression, or its answer when the expression uses other lines (ans, #12), which
       // the memo does not have

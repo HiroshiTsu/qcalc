@@ -452,7 +452,7 @@
     revealHistLine(h);
     // the lines below that went on from it
     const deps = editDependents(i, new Set(names));
-    let done = 0;
+    let done = 0, stopped = 0;
     if (deps.length) {
       // ((fix/hist-table-220, HT-6) one line below: said as one line ("1 lines below" until then, in the languages with a plural)
       const one = deps.length === 1;
@@ -493,10 +493,20 @@
         // While they are worked out, the status says how far ("Working out again: 120 of 299")
         const depLines = deps.map((j) => history[j]);
         let k = 0;
+        // ((feature/hist-table-k, K-B, D-068 ②) Stop while they are worked out again: the lines not reached keep their answers, with the note
+        // that they may be out of date (as "Only this line"); Undo takes back all of it
+        let stop = false;
+        if (depLines.length > 1) toast(tr('t.working-out-the-lines-below.af032d', 'Working out the lines below again…', '下の行を計算し直しています…'), 600000, [tr('t.stop.9e2534', 'Stop', '中止'), () => { stop = true; }]);
         for (const d of depLines) {
           k++;
           const j = history.indexOf(d);
           if (!d || j < 0) continue;
+          if (stop) {
+            if (!before.has(d)) before.set(d, snapEntry(d));
+            d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
+            stopped++;
+            continue;
+          }
           $('#status').textContent = trf('t.working-out-again-of.0f4317', 'Working out again: {0} of {1}', '計算し直しています：{0} / {1} 行', k, depLines.length);
           if (!before.has(d)) before.set(d, snapEntry(d));
           const dn0 = defName(d.expr), body = dn0 ? String(d.expr).replace(/^[^=]*=/, '') : d.expr;
@@ -525,10 +535,21 @@
       }
     }
     await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched);
+    // ((feature/hist-table-k, L-1, D-068 ②) a name the line defined before and no line defines now (y = 3 edited to 8): the engine still has it
+    // (a definition stays in Lists › Your definitions), with its value from before; said, so that y + 1 below is not taken for a mistake
+    let still = '';
+    const was = defName(before.get(h).expr);
+    if (was && was !== defName(h.expr) && !history.some((x) => x && defName(x.expr) === was)) {
+      const u = await Bridge.send('user_defs');
+      if (u && u.ok && (u.variables || []).concat(u.functions || []).some((v) => v && v.name === was)) still = ' ' + trf('t.is-still-defined-with-its.d9b771', '{0} is still defined with its value from before (Lists › Your definitions).', '{0} は前の値のまま定義に残っています（一覧 › 自分の定義）。', was);
+    }
     announce(h);
     refreshSteps(); // (the next steps under the newest answer again, when it was the line edited)
     revealHistLine(h); // (again with the toast up: the line not under it)
-    toast(done === 1 ? tr('t.edited-and-the-line-below.cdc403', 'Edited, and the line below worked out again', '直しました（下の 1 行も計算し直しました）') : done ? trf('t.edited-and-lines-below.0a5f50', 'Edited, and {0} lines below worked out again', '直しました（下の {0} 行も計算し直しました）', done) : tr('t.edited.978e8c', 'Edited', '直しました'), 7000,
+    const said = stopped ? (stopped === 1 ? tr('t.stopped-the-line-below-was.195c84', 'Stopped: the line below was not worked out again (its answer may be out of date)', '止めました（下の 1 行は計算し直していません。答えは古いかもしれません）')
+      : trf('t.stopped-lines-below-were-not.62eda0', 'Stopped: {0} lines below were not worked out again (their answers may be out of date)', '止めました（下の {0} 行は計算し直していません。答えは古いかもしれません）', stopped))
+      : done === 1 ? tr('t.edited-and-the-line-below.cdc403', 'Edited, and the line below worked out again', '直しました（下の 1 行も計算し直しました）') : done ? trf('t.edited-and-lines-below.0a5f50', 'Edited, and {0} lines below worked out again', '直しました（下の {0} 行も計算し直しました）', done) : tr('t.edited.978e8c', 'Edited', '直しました');
+    toast(said + still, still ? 9000 : 7000,
       [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
         for (const [x, snap] of before) if (history.indexOf(x) >= 0) putEntry(x, snap);
         saveHistory();

@@ -191,9 +191,29 @@
       ['stats', tr('t.see-them-in-the-statistics.edac42', 'See them in the statistics (the answers as data)', '統計で見る（答えをデータに）')],
       ['graph', tr('t.draw-them-in-a-graph-the.a98432', 'Draw them in a graph (the number of each line and its answer)', 'グラフに描く（行の番号と答え）')],
       ['notes', tr('t.send-them-to-the-calculation.a367d1', 'Send them to the calculation notes', '計算メモに送る')],
+      ['formula', tr('t.put-the-sum-into-the-field.881aa2', 'Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited', '合計を式で入力欄に入れる（#3 + #4 + …。行を直すと計算し直せます）')],
       ['size', tr('t.text-size.3cc6e1', 'Text size', '文字の大きさ')]]);
     if (!k) return;
     if (k === 'size') { lineSizeSheet(list); return; }
+    if (k === 'formula') {
+      // ((feature/hist-table-k, K-A, D-068 ②: the owner's choice of 12-20) the sum as a formula of the lines, as SUM of a spreadsheet: "#3 + #4 +
+      // #5" in the field (in parentheses at the caret when the field has something). When one of the lines is edited, the line made from it is
+      // one of the lines below that use it (#n), worked out again with them. A line of a tool (its answer a text) is left out, and said
+      const use = list.filter((h) => !h.tool && h.n), left = list.filter((h) => h.tool);
+      closeHistSelect();
+      if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は入れていません（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
+      if (!use.length) return;
+      const text = use.map((h) => '#' + h.n).join(' + ');
+      const f = /** @type {HTMLTextAreaElement} */ (document.getElementById('expr')), v = f.value, a = f.selectionStart === null ? v.length : f.selectionStart, b = f.selectionEnd === null ? v.length : f.selectionEnd;
+      const put = v.trim() ? '(' + text + ')' : text;
+      f.value = v.trim() ? v.slice(0, a) + put + v.slice(b) : put;
+      f.dispatchEvent(new Event('input', { bubbles: true }));
+      focusExpr();
+      const at = v.trim() ? a + put.length : put.length;
+      f.setSelectionRange(at, at);
+      reviewMoment('select');
+      return;
+    }
     if (k === 'notes') {
       // each line as a line of the memo: its expression, or its answer when the expression uses other lines (ans, #12), which
       // the memo does not have
