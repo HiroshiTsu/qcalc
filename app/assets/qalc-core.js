@@ -1595,7 +1595,9 @@ function readPart(s0, keep, from) {
     // only, not from each (200,000 digits: once, not 200,000 times)
     s = s.replace(/(?<![\d.])(\d+)\s*n([CP])r\s*(\d+)/g, (m, n, k, r) => (k === 'C' ? 'comb(' : 'perm(') + n + ', ' + r + ')');
     s = logBase(s);
-    s = s.replace(/Γ(?=[ \u00a0]*\()/g, 'gamma');
+    // ((QRF-32 of ChatGPT's review) Γ( is the gamma function only when Γ begins a name: in a_Γ(x), xΓ(2), x1Γ(2) it is part of the user's
+    // name (a_Γ(x) := … was sent as a_gamma(x)). The run of name characters before it: none, or digits alone (2Γ(5): 2 × Γ(5)))
+    s = s.replace(/Γ(?=[ \u00a0]*\()/g, (g, at, whole) => (/[\p{L}\p{M}_\\][\p{N}]*$/u.test(whole.slice(Math.max(0, at - 64), at)) ? g : 'gamma'));
     s = fourthRoot(s);
     s = letters(s);
     s = norms(s);

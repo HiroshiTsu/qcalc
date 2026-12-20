@@ -490,3 +490,12 @@ test('R-1: the names of the engine typed without underscore stay (ε0, μ0, mμ,
   assert.ok(readings('ε + 1').some((r) => r.kind === 'greek'));
 });
 
+// QRF-32 (ChatGPT's review of 2.2.0, HIGH): Γ( became gamma( also at the end of a name: a_Γ(x) := x + 1 was sent as a_gamma(x) := …, and
+// a_Γ(2) called a_gamma (2.1.1 kept the name). Γ is the gamma function only when it is not in a name: after a letter, a mark, "_" or "\",
+// or after digits that follow a letter (x1Γ), it is part of the name; after a number alone (2Γ(5)) or a sign, the function.
+test('QRF-32: Γ( is gamma( only when Γ is not part of a name (a_Γ, xΓ, x1Γ, \\Γ stay); Γ(5), 2Γ(5), (1)Γ(2) are the function', () => {
+  for (const x of ['a_Γ(x) := x + 1', 'a_Γ(2)', 'xΓ(2)', 'x1Γ(2)', 'ΓΓ(2)', 'a_Γ (2)']) assert.equal(readSymbols(x), x, x);
+  assert.equal(readSymbols('Γ(5)'), 'gamma(5)'); assert.equal(readSymbols('2Γ(5)'), '2gamma(5)'); assert.equal(readSymbols('2.5 Γ(5)'), '2.5 gamma(5)');
+  assert.equal(readSymbols('(1)Γ(2)'), '(1)gamma(2)'); assert.equal(readSymbols('1 + Γ (3)'), '1 + gamma (3)'); assert.equal(readSymbols('Γ(Γ(3))'), 'gamma(gamma(3))');
+});
+
