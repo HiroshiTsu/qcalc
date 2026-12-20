@@ -46,17 +46,14 @@
   - 段階の試験 15 本（P1〜P4、SG、RC：20 万桁は qemu の電話のエンジンで PASS、refcheck 終了 0）と、画面の試験 211 本のうち 131 本（test-about220 〜 test-qrf220、名前の順）：合わせて 1,046 項目合格、0 失敗。
   - 流していない：画面の試験の残り 65 本（test-qrf220 より後）、800 問＋3 問、サニタイザー（最後の版のソースでは）、AAB。
 - **入れた（14:2x）：ChatGPT の 2 回目のレビューの私の 12 件（QRF-59・65・66・67・68・71・72・74・75・76・77・78）を cdc2d78 で integration に**（fix/qrf-input-220、check・mutate は b74d339 で合格。integration 402e33a 取り込み済み）。試験 input-review-220.cjs は直す前 15 件落ち、後 18/18（CI）。9 項目の記録 handoff/integration/fix-qrf-input-220.md。
-- **今（15:4x〜）：最後の試験を流している（レビュー担当 15:36 の合図、D-071）。** 対象：integration 08f90fb（RA07 の試験の直しを入れた後の先端。アプリと電話のエンジン dc1889e3 は 08f90fb と同じ）。
-  - ① RA07：fix/test-rpn200-ra07（c430fbc、08f90fb 取り込み済み、試験の 1 ファイルだけの差）を check 中。通ったら入れる。
-  - ② エンジンだけの段を先に：サニタイザー（流している）→ 段階の試験（run_all --only phase：20 万桁、エンジン、refcheck など）→ 800 問＋3 問。③ 画面の試験（run_all --only ui、test-inputhist220・histtable220・histtablek220・histreview220 を含む）→ ④ AAB。
-  - /tmp の古い試験用フォルダは消した（オーナーの了承）。空き 6.0 GB。
-- 待っている物：なし（試験を流している）。直す所の知らせが来たら止めて合わせる。
-  - **触る所（QCalc実装2 と同じ部品の別の関数）**：0080 の rpnUndo（65）・⌫ の rest の正規表現（71）・新しい関数 pasteText（67）、0100 の showPreviewIn の失敗の行（78）と commit の 2 つ目の引数 pasted（68：貼った集合・論理を道具の行へ）、0110 の pastedDecimals・pastedValues・pasteChoice・pastedExpr・pasteToHistory の commit(…, true) の 1 行（59・66・68・74）、0120 の applyUnc の正規表現（75）と lineSizeSheet の set（77）、0150 の liveCell の paste（67）、0400 の filterHistory の hay・sheetNumber・tableExpr（72・76）、0480 の itCommit（引数 keep を足す）。
-  - ChatGPT の案のうち、私の分に関係しない所（editRefs、referenceParts、hasHistoryRoom、tapRef、bigCache など）には触らない。0110 の pasteToHistory は、QCalc実装2 の hasHistoryRoom の行と隣になるので、後から入れる方が integration を取り込んで合わせる。
-  - **落ちた項目（直す前に書く、【３】）：tests/ui/test-rpn200.js の RA07 が例外で止まる（終了 2）。integration 4fde20c でも同じ（私の直しの前から）。** 試験が app.js から settlePM の文を切り出して new Function で動かしているが、settlePM は R3 で core に移って QalcCore を呼ぶので「QalcCore is not defined」。アプリの不具合ではなく試験の古さ。直し方の案：RA07 は core の QalcCore.engine.settlePM を読む（app/assets/qalc-core.js を読み込む）。止めた全体試験では test-qrf220 より後で、まだ流れていなかった。
-    - （15:0x）直しの案を **fix/test-rpn200-ra07（ca8ff59）に用意した（入れていない）**：RA07 は app/assets/qalc-core.js を読み、QalcCore.engine.settlePM を試す。試験だけの直しで、アプリは変えない。試験用のサーバーで test-rpn200 8/8。判断が出たら check の後に入れる。
-- 待っている物：なし（直しを進めている）。
-- 次に板を見る時刻：試験の段が終わるたび。
+- **今（16:1x）：最後の試験のエンジンだけの段は済んだ。ページを読む段と AAB は、IH-1〜IH-6 の直しが入るまで待つ（レビュー担当 15:53【３】【４】）。**
+  - 対象：integration **6e46b7f**（08f90fb ＋ test-rpn200 RA07 の試験の直し。RA07 は c430fbc で check・mutate 合格、6e46b7f で入れた）。電話のエンジン dc1889e3（PC の試験用は同じソースの x86-new）。
+  - サニタイザー（ASan・UBSan、依頼 74）：メモリの誤り 0、未定義動作 0、リーク 0。refcheck 693 件のうち 690 正しい、3 件は前から分かっているもの（F07・F08 limit、F23 libqalculate）。
+  - 段階の試験（run_all --only phase、電話のエンジンを qemu で）：15 job、73 項目合格、0 失敗。20 万桁 PASS（2.07 秒、31.6 MB）。engine-defs.py 23/23（qemu）。
+  - 800 問（run-eval.js、x86-new と Giac）：**800/800 correct**、ページの誤り 0、674.6 秒、エンジンの最大 19.6 MB・Giac 16.4 MB。判定・答えの文字・メッセージ・Giac・検算は、12-20 02:37 の 2.2.0 の回と 800 問すべて同じ。**違うのは「行が残す正確な形（input）」だけで 251 問**：不定積分などで前は空、今は入る（例 I01：2 × sin(x rad) × x + (2 − x²) × cos(x rad) + C）。2.2.0 の途中の直し（#n の値の持ち方）によるものと思うが、どの直しかはまだ見ていない。落ちた項目ではないが、レビュー担当に見てほしい。800 問はページを通すので、IH の直しが入った後にもう一度流す。
+  - ε0・μ0 の 3 問：2.1.1 のページとエンジン（8945）と今（8787）で 3 問とも同じ答え。
+- 待っている物：IH-1〜IH-6 の直しが integration に入った知らせ（16:40 めど）。来たら、800 問（もう一度）→ 画面の試験（test-inputhist220・histtable220・histtablek220・histreview220 を含む）→ AAB。今は流せる段がない。
+- 次に板を見る時刻：知らせが届いた時（チャットと板）。
 - 触る所：tr・trf の呼び出し（機械の移し替え、済み）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、manual/build.py の訳の読み方（ID → 英語）、道具の script の訳の呼び出し（it*.js・cad.js・ar.js・tech.js の T・TF・TC・SetErr・err）、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID と説明書の段
 - 次の仕事：fix/tool-texts → refactor/tools-decimal の続き → 最後の試験・リリースノート（D-054 の入力と辞典を足す）・AAB
 - QCalc実装2 から（12-20 06:5x）：**feature/symbols-d054 を integration に入れた（4f787cf）**。check・mutate とも 63e85ed で合格。文の ID の手順どおりに合わせてある。
