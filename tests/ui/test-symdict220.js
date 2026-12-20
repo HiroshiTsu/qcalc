@@ -11,6 +11,9 @@
 //        (not 184); "You know all 183 symbols" with Practice them again and Start over; again: "I knew it" keeps 183 (no symbol twice);
 //        Start over: 0 of 183, Undo brings the 183 back
 //   SD08 (SY-2) the symbol of the day by the day of the phone (Asia/Tokyo): the same at 08:59 and 09:01, another at 23:59 and 00:01
+//   SD09 (QRF-49 of ChatGPT's review) the slider of Σ: the last n at 1, 3 and 10 gives 1, 14 and 385 (it sent sum(k^2, k, 1, n), the order
+//        of QCalc's field, to the engine, which said "k is not a valid variable" and the row was not shown); a tap puts the expression into
+//        the field, where it gives the same answer
 //   SD--  no page errors
 // Before S3 (feature/symbols-d054 0d06e15, the data only): there is no level Symbols in Learn: SD01 fails and the test stops.
 // Usage: node test-symdict220.js <url>
@@ -138,6 +141,21 @@ async function open(browser, o) {
   const day8 = async (iso) => { const Q = await open(browser, { tz: 'Asia/Tokyo', time: new Date(iso) }); await Q.page.waitForSelector('.sd-day .sd-big', { timeout: 15000 }).catch(() => {}); const s = await Q.page.evaluate(() => (document.querySelector('.sd-day .sd-big') || {}).textContent || ''); await Q.ctx.close(); return s; };
   const d8 = { a: await day8('2026-12-20T08:59:00+09:00'), b: await day8('2026-12-20T09:01:00+09:00'), c: await day8('2026-12-20T23:59:00+09:00'), d: await day8('2026-12-21T00:01:00+09:00') };
   check('SD08', 'the symbol of the day in Tokyo: the same at 08:59 and 09:01, another after midnight', !!d8.a && d8.a === d8.b && d8.b === d8.c && d8.c !== d8.d, d8);
+  // SD09 the slider of Σ
+  P = await open(browser, {});
+  await P.sym('∑');
+  const at9 = async (n) => {
+    await P.page.evaluate((n) => { const r = Array.from(document.querySelectorAll('.sd-slide input[type=range]')).pop(); r.value = String(n); r.dispatchEvent(new Event('input', { bubbles: true })); }, n);
+    await P.page.waitForFunction(() => { const v = Array.from(document.querySelectorAll('.sd-slide-v')).pop(); return v && /\d/.test((v.querySelector('.lc-ex-v') || {}).textContent || ''); }, null, { timeout: 15000 }).catch(() => {});
+    return P.page.evaluate(() => { const v = Array.from(document.querySelectorAll('.sd-slide-v')).pop(); return v ? v.textContent.replace(/\s+/g, ' ').trim() : ''; });
+  };
+  const s9 = { one: await at9(1), three: await at9(3), ten: await at9(10) };
+  await at9(3);
+  await P.page.evaluate(() => { const r = Array.from(document.querySelectorAll('.sd-slide-v .lc-ex')).pop(); if (r) r.click(); }); await sleep(2500);
+  s9.field = await P.page.evaluate(() => ({ expr: document.getElementById('expr').value, pv: document.getElementById('preview').textContent.replace(/\s+/g, ' ').trim() }));
+  await P.ctx.close();
+  check('SD09', 'the slider of Σ: 1, 14, 385 at 1, 3, 10; a tap puts it into the field, = 14 there too', /= ?1$|\b1$/.test(s9.one) && /14$/.test(s9.three) && /385$/.test(s9.ten) &&
+    /^sum\(k\^2, k, 1, 3\)$/.test(s9.field.expr) && /= 14$/.test(s9.field.pv), s9);
   check('SD--', 'no page errors', errors.length === 0, errors);
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);
