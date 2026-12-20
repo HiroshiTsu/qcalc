@@ -196,10 +196,10 @@
     });
     c.addEventListener('paste', (e) => {
       e.preventDefault();
-      const t = String((e.clipboardData && e.clipboardData.getData('text')) || '').replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t+/g, ' ').trim();
-      if (!t) return;
+      const raw = String((e.clipboardData && e.clipboardData.getData('text')) || '');
+      if (!raw.trim()) return;
       exprEl.setSelectionRange(c.selectionStart, c.selectionEnd);
-      insert(t);
+      pasteText(raw); // ((2.2.0, QRF-67) values asked about as in the field)
     });
     return c;
   }

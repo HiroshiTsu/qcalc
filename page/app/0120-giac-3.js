@@ -377,7 +377,8 @@
     let e = String(expr);
     if (!Array.isArray(unc) || !unc.length) return e;
     for (const d of new Set(unc.map((x) => String(x || '').replace(/^[−-]/, '')).filter((x) => APPROX_DEC.test(x)))) {
-      const re = new RegExp('(?<![\\p{L}\\p{N}_.±])' + d.replace(/[.]/g, '\\.') + '(?![\\p{N}.]|E[−+-]?\\d)(?!\\s*±)', 'gu');
+      // ((2.2.0, QRF-75) the decimal as it is, every sign escaped: the "+" of 1.23E+4 was a repetition of the pattern, so it was not found)
+      const re = new RegExp('(?<![\\p{L}\\p{N}_.±])' + d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{N}.]|E[−+-]?\\d)(?!\\s*±)', 'gu');
       e = e.replace(re, () => '(' + d + '±' + halfUlp(d) + ')');
     }
     return e;
@@ -1094,11 +1095,13 @@
     const val = el('span', { class: 'ts-val', 'aria-hidden': 'true' });
     const range = el('input', { type: 'range', class: 'ts-range', min: String(lo), max: String(hi), step: '1', 'aria-label': title });
     const back = el('button', { class: 'btn ts-reset', type: 'button', text: tr('t.back-the-size-of-the-history.4225d0', 'Back (the size of the history)', '元に戻す（履歴の大きさに合わせる）') });
-    const set = (n) => {
+    // ((2.2.0, QRF-77) show: only the controls (the sheet opened); the lines change when the slider is moved or Back is tapped. Until then
+    // opening and closing the sheet gave every line chosen the size of the first)
+    const set = (n, show) => {
       const f = Math.max(lo, Math.min(hi, n)) / 100;
-      for (const h of list) { if (Math.abs(f - 1) < 0.005) delete h.fs; else h.fs = f; lineFsApply(h); }
+      if (!show) for (const h of list) { if (Math.abs(f - 1) < 0.005) delete h.fs; else h.fs = f; lineFsApply(h); }
       range.value = String(Math.round(f * 100)); val.textContent = Math.round(f * 100) + '%'; range.setAttribute('aria-valuetext', Math.round(f * 100) + '%');
-      back.hidden = Math.abs(f - 1) < 0.005;
+      back.hidden = list.every((h) => !h.fs || Math.abs(h.fs - 1) < 0.005);
       if (histEdit && list.indexOf(histEdit.h) >= 0) syncLiveRow();
     };
     range.addEventListener('input', () => set(Number(range.value)));
@@ -1106,7 +1109,7 @@
     back.addEventListener('click', () => { set(100); saveHistory(); });
     sh.append(el('div', { class: 'stitle', text: title }), el('div', { class: 'ts-box line-ts' }, el('div', { class: 'ts-row' }, range, val), back),
       el('button', { text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
-    set(Math.round((list[0].fs || 1) * 100));
+    set(Math.round((list[0].fs || 1) * 100), true);
     // (the first line in sight above the sheet)
     const it = Array.from(histEl.querySelectorAll('.h-item')).find((x) => x._h === list[0]);
     if (it) { it.scrollIntoView({ block: 'start' }); pinHistHere(); } // ((1.16.5) the app's own scroll: the end no longer followed if it left it)
