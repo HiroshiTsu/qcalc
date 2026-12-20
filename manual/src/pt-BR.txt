@@ -210,6 +210,8 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :tip: Uma coluna ou uma tabela copiada de uma planilha (Excel, Planilhas Google) — dois ou mais valores em linhas ou separados por tabulação — colada no campo de entrada pergunta o que fazer: somá-los com +, colocá-los como linhas nas notas de cálculo, usá-los como dados da estatística ou montar uma matriz (duas ou mais colunas). Células só de palavras (os cabeçalhos) ficam de fora. Uma linha só é colada como está.
 :tip: [[Make them lines of the history (worked out one by one)]] pega uma expressão de cada linha e as calcula de cima para baixo como se cada uma fosse digitada e [[!=]] pressionado, adicionando-as ao histórico (do [[Copy as a table]] do QCalc, a coluna das expressões). Linhas que não podem ser calculadas ficam de fora e são indicadas; [[⤶ Undo]] retira todas as linhas colocadas.
 :mistake: Parênteses que não fecham dão erro. A mensagem diz o que corrigir.
+:mistake: Um espaço entre algarismos (`2 3/4`, `1 2`) não é calculado: uma mensagem mostra como escrever (`2 + 3/4`, `1 × 2`). Grupos de três, como `1 000`, são lidos como um só número.
+:tip: Um `=` digitado no início, como em uma planilha, é deixado de fora: `=2+3` → `= 5`
 
 ## reading | Como as expressões são lidas
 :what: Quando as calculadoras leem uma expressão de formas diferentes, o QCalc segue as regras abaixo. A forma como ela foi lida aparece pequena acima do campo (como o motor de cálculo a lê) e abaixo do resultado.
@@ -289,6 +291,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :tip: As outras configurações (a base e parecidas) são as de agora. Uma linha calculada em outra base avisa na faixa e recebe a base de agora.
 :tip: Apagar a linha em edição, ou apagar o histórico, encerra a edição; a expressão no campo é então calculada como uma nova linha.
 :tip: Um toque na resposta de uma linha a coloca no campo de entrada ([Tocar para inserir um resultado](#tap-insert)).
+:step: Enquanto as linhas abaixo são recalculadas, o estado mostra o andamento. [[Stop]] interrompe: as linhas não alcançadas mantêm o resultado, com a nota de que pode estar desatualizado. [[Undo]] desfaz tudo.
 
 ## hist-refs | Números das linhas e #12
 :what: Cada linha do histórico tem um número (o pequeno “#12” embaixo do ⋯ dela). `#12` em uma expressão é a resposta da linha 12, como uma referência a uma célula numa planilha.
@@ -313,6 +316,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :step: Em 🕘, [[Search the history]] mostra só as linhas cuja expressão, resposta ou nota tem as palavras que você digita.
 :example: Uma linha com a nota “aluguel” é encontrada buscando “aluguel”.
 :tip: Afaste ou aproxime dois dedos sobre o histórico ou o campo de entrada para aumentar ou diminuir o texto (cada um por conta própria; [[Text size: history]] e [[Text size: input field and result]] nas configurações voltam ao normal). Para uma linha só, [[Text size of this line]] no ⋯ dela.
+:step: Durante a busca, [[Select]] (com o número encontrado) escolhe todas as linhas encontradas e mostra a soma e a média.
 
 ## select-sum | Somar linhas
 :step: Escolha [[Select lines: sum, average, copy]] em 🕘. [[Select: sum and average]] no ⋯ de uma linha começa com essa linha escolhida e mostra a soma na hora.
@@ -323,6 +327,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :step: O ⋯ da barra leva as respostas das linhas selecionadas para [[See them in the statistics (the answers as data)]] (uma coluna de dados, com um histograma), [[Draw them in a graph (the number of each line and its answer)]] (duas linhas ou mais: o número da linha na horizontal, a resposta na vertical) ou [[Send them to the calculation notes]] (linha por linha; uma linha que usa ans ou #12 envia sua resposta). A estatística e o gráfico pegam os números sem a unidade (quando as unidades são diferentes, o motivo aparece). Ali também está [[Text size]] para as linhas selecionadas.
 :tip: [[Copy as a table]] é grátis. Salvar todo o histórico como arquivo CSV ([Exportar o histórico](#export)) é um recurso do QCalc Pro.
 :mistake: Linhas em unidades diferentes (m e kg) não podem ser somadas; o motivo aparece.
+:step: No ⋯ da barra, [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] põe a soma das linhas escolhidas no campo como #3 + #4 + …. Depois de [[!=]], ao editar uma dessas linhas a soma pode ser recalculada.
 
 ## export | Exportar e ler o histórico (CSV)
 :pro:

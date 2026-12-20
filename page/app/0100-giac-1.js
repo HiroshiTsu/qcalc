@@ -961,7 +961,6 @@
     const size = digits && digits >= chars * 0.6 ? ' (' + n(digits) + ' digits)' : chars ? ' (' + n(chars) + ' characters)' : '';
     return 'The middle of this long result is not shown' + size;
   }
-
   // ============================================================ commit
   let committing = false, stopping = false, busyTimer = null, commitWaiting = false;
   // ((2.1.0, fix/preview-after-eq) the number of = pressed: a preview asked before the last = is not shown when its answer comes after
@@ -1000,6 +999,7 @@
     // calculated as soon as the engine is ready (startEngine); until 1.11.0 it only said so
     if (!engineReady && given !== undefined) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
     // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT, a line of theirs)
+    if ((given !== undefined || !histEdit) && !histStore.room()) return; // ((2.2.0, QRF-69, QRF-70) no room or number for a new line: said first
     if (given === undefined && !histEdit && itKindOf(raw)) { await itCommit(itKindOf(raw), raw); return; }
     // ((2.2.0, QRF-68) lines pasted into the history (pasted): sets and logic by their tools too, the field left as it is)
     if (pasted && itKindOf(raw)) { await itCommit(itKindOf(raw), raw, true); return; }
@@ -1072,7 +1072,15 @@
       else if (s1.lossFail) ansAgain(r1);
       return s1;
     };
-    const engineNow = async () => settleEq(addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: rx.expr, opts: casOpts, timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, expr, refs), rx.expr), rx.expr, casOpts), rx.notes));
+    // ((fix/qrf-52-78, HV-2) no line for no sure digit (HT-1): the engine's ans taken back; a name not given it (its value first, nameless)
+    const engineNow = async () => {
+      const vd = rx.expr.indexOf('±') >= 0 && /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)\s*/u.exec(rx.expr), body = vd ? rx.expr.slice(vd[0].length) : '';
+      const ask = (e, keep) => Bridge.send('calc', Object.assign({ expr: e, opts: casOpts, timeout: limit * 1000, store: keep, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }, keep ? {} : { preview: false }));
+      const pre = vd ? settleUnc(await ask(body, false), body, expr, refs) : null; if (pre && pre.lossFail) return pre; // (no name given it)
+      const raw0 = await ask(rx.expr, true), u = settleUnc(raw0, rx.expr, expr, refs);
+      if (u && u.lossFail) ansAgain(raw0); // (the ans it kept, taken back)
+      return settleEq(addNotes(await fixIntegral(plainerForms(u, rx.expr), rx.expr, casOpts), rx.notes));
+    };
     let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
       : casK === 'only' || casK === 'rule' ? null
       : await engineNow();
@@ -1113,8 +1121,7 @@
     }
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
-      if (r.error) { previewEl.textContent = ''; msgEl.textContent = r.error; msgEl.className = 'msg error'; return; }
-      await applyHistEdit(editing, r);
+      await applyHistEdit(editing, r, raw, expr); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
       return;
     }
     if (r.ok && r.result && !r.timeout) await withNotes(r, rx.expr);
@@ -1411,7 +1418,6 @@
     if (history.indexOf(kept.h) < 0) { kept.h = null; releaseKept('clear', true); return; }
     if (history[history.length - 1] !== kept.h) releaseKept('clear');
   }
-
   // "x = 5" and "f(x) := x^2" define a variable or a function. From then on every expression uses
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
@@ -1483,7 +1489,6 @@
       if (CF.id) formChanged(); else exprChanged();
     }]);
   }
-
   function setInput(h, input) {
     if (typeof input !== 'string' || !input) return;
     input = ansResolved(h, input);

@@ -57,6 +57,10 @@
     "t.pinned-to-my-symbols-came.462740": "Épinglé à « Mes symboles » : {0}. {1} a été retiré (20 au plus)",
     "t.symbol-keys-and-a-dictionary.652677": "Touches de symboles par domaine (≦∈α), et 📖 Apprendre › Symboles explique 183 signes",
     // (end of D-054 S1)
+    // 2.2.0 fix/qrf-52-78 (ChatGPT's 2nd review, QRF-69 and QRF-70): the room in the history
+    "t.the-history-has-given-its.61b36e": "L’historique a donné son dernier numéro (#{0}) : une nouvelle ligne ne peut plus en avoir. Effacer tout l’historique fait repartir de #1",
+    "t.there-is-no-room-the-history.8b730f": "Il n’y a pas de place : l’historique garde {0} lignes, et {1} d’entre elles sont épinglées avec ★. Désépinglez quelques lignes (⋯ › ★ Désépingler) et réessayez",
+    // (end of fix/qrf-52-78)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Saisie manuel (MathLive) : fractions, puissances et racines saisies comme dans un manuel",
     "t.above-the-field-the.85b67c": "Au-dessus du champ, l’expression se saisit avec les touches sous sa forme de manuel (fraction : maintenir ÷ ; ◀ ▶ s’y déplacent) ; le champ en dessous montre ce qui est calculé. Remplace l’affichage naturel",
@@ -3882,7 +3886,9 @@
     "t.number-format.ebe7cb": "Format des nombres",
     "t.automatic-as-in-your-region.1025af": "Automatique : comme dans votre région ({0})",
     "t.the-decimal-sign-of-the.6c8668": "Le séparateur décimal des nombres saisis et affichés. Avec 1,5, les arguments sont séparés par « ; » : max(1,5; 2)",
-    "t.a-space-between-digits-would.75489b": "Une espace entre des chiffres les multiplierait : saisissez 1234,5 sans espace",
+    "t.a-space-between-digits-joins.ae2b30": "Une espace entre des chiffres les réunit : « {0} » serait {1}. Pour un entier avec une fraction, tapez {2}",
+    "t.a-space-between-digits-joins.8ade4c": "Une espace entre des chiffres les réunit : « {0} » serait {1}. Tapez {1} sans espace, ou {2} pour multiplier",
+    "t.select.859822": "Choisir",
     "t.decimal-comma.2daba9": "Virgule décimale",
     "t.separator-of-the-arguments.b72bb9": "Séparateur des arguments (;)",
     "t.with-a-decimal-comma.7ae6fe": "Avec la virgule décimale (Paramètres → Format des nombres : 1.234,5 ou 1 234,5, ou automatique dans une telle région), saisissez 1,5 et séparez les arguments par « ; » : max(1,5; 2). Dans une matrice, les éléments sont séparés par des espaces : [1,5 2; 3 4]. L’historique reste tel quel quand le réglage change.",

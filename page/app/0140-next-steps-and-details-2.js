@@ -1368,6 +1368,8 @@
           note: clip(j === 0 ? trf('t.steps.d9fdb0', 'Steps: {0}', '途中式：{0}', NAMES[way] || lines[j].why) : lines[j].why, 120) });
       }
       if (!add.length) { toast(tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 2000); return; }
+      // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) room and numbers for the lines of the steps
+      if (!histStore.room(add.length)) return;
       if (live()) closeSheet(null);
       if (kept) releaseKept('clear');
       histStore.add(...add);

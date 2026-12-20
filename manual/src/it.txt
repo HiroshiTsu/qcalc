@@ -210,6 +210,8 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :tip: Una colonna o una tabella copiata in un foglio di calcolo (Excel, Fogli Google) — due o più valori su righe o separati da tabulazioni — incollata nel campo di inserimento chiede che cosa fare: sommarli con +, metterli come righe nelle note di calcolo, usarli come dati della statistica o farne una matrice (due o più colonne). Le celle di sole parole (le intestazioni) vengono tralasciate. Una sola riga si incolla così com'è.
 :tip: [[Make them lines of the history (worked out one by one)]] prende un'espressione da ogni riga e le calcola dall'alto come se ognuna fosse stata scritta premendo [[!=]], aggiungendole alla cronologia (dal [[Copy as a table]] di QCalc, la colonna delle espressioni). Le righe che non si possono calcolare vengono tralasciate e nominate; [[⤶ Undo]] toglie tutte le righe inserite.
 :mistake: Le parentesi che non fanno coppia danno un errore. Il messaggio dice che cosa correggere.
+:mistake: Uno spazio tra le cifre (`2 3/4`, `1 2`) non viene calcolato: un messaggio mostra come scriverlo (`2 + 3/4`, `1 × 2`). I gruppi di tre, come `1 000`, sono letti come un solo numero.
+:tip: Un `=` scritto all’inizio, come in un foglio di calcolo, viene tralasciato: `=2+3` → `= 5`
 
 ## reading | Come vengono lette le espressioni
 :what: Dove le calcolatrici leggono un'espressione in modi diversi, QCalc segue le regole qui sotto. Il modo in cui è stata letta compare in piccolo sopra il campo (come la legge il motore di calcolo) e sotto il risultato.
@@ -289,6 +291,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :tip: Le altre impostazioni (la base e simili) sono quelle attuali. Una riga calcolata in un'altra base lo dice nella fascia e prende la base attuale.
 :tip: Eliminare la riga in modifica, o cancellare la cronologia, termina la modifica; l'espressione nel campo viene allora calcolata come una nuova riga.
 :tip: Un tocco sulla risposta di una riga la mette nel campo di inserimento ([Toccare per inserire un risultato](#tap-insert)).
+:step: Mentre le righe sotto vengono ricalcolate, lo stato mostra l’avanzamento. [[Stop]] lo ferma: le righe non raggiunte tengono il loro risultato, con la nota che potrebbe non essere aggiornato. [[Undo]] annulla tutto.
 
 ## hist-refs | Numeri delle righe e #12
 :what: Ogni riga della cronologia ha un numero (il piccolo “#12” sotto il suo ⋯). `#12` in un'espressione è la risposta della riga 12, come un riferimento a una cella in un foglio di calcolo.
@@ -313,6 +316,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: In 🕘, [[Search the history]] mostra solo le righe la cui espressione, risposta o nota contiene le parole che scrivi.
 :example: Una riga con la nota “affitto” si trova cercando “affitto”.
 :tip: Allarga o stringi due dita sulla cronologia o sul campo di inserimento per ingrandirne o rimpicciolirne il testo (ciascuno per conto suo; [[Text size: history]] e [[Text size: input field and result]] nelle impostazioni lo riportano come prima). Per una sola riga, [[Text size of this line]] nel suo ⋯.
+:step: Durante la ricerca, [[Select]] (con il numero trovato) sceglie tutte le righe trovate e ne mostra somma e media.
 
 ## select-sum | Sommare righe
 :step: Scegli [[Select lines: sum, average, copy]] in 🕘. [[Select: sum and average]] nel ⋯ di una riga parte con quella riga scelta e mostra subito la somma.
@@ -323,6 +327,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: Il ⋯ della barra porta le risposte delle righe selezionate a [[See them in the statistics (the answers as data)]] (una colonna di dati, con un istogramma), [[Draw them in a graph (the number of each line and its answer)]] (due righe o più: il numero della riga in orizzontale, la risposta in verticale) o [[Send them to the calculation notes]] (riga per riga; una riga che usa ans o #12 manda la sua risposta). La statistica e il grafico prendono i numeri senza la loro unità (quando le unità sono diverse, se ne mostra il motivo). Lì c'è anche [[Text size]] per le righe selezionate.
 :tip: [[Copy as a table]] è gratis. Salvare tutta la cronologia come file CSV ([Esportare la cronologia](#export)) è una funzione di QCalc Pro.
 :mistake: Righe in unità diverse (m e kg) non si possono sommare; se ne mostra il motivo.
+:step: Nel ⋯ della barra, [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] mette la somma delle righe scelte nel campo come #3 + #4 + …. Dopo [[!=]], modificando una di quelle righe la somma si può ricalcolare.
 
 ## export | Esportare e leggere la cronologia (CSV)
 :pro:

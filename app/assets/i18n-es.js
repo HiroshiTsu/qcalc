@@ -69,6 +69,10 @@
     "t.pinned-to-my-symbols-came.462740": "Fijado en «Mis símbolos»: {0}. Se quitó {1} (20 como máximo)",
     "t.symbol-keys-and-a-dictionary.652677": "Teclas de símbolos por campo (≦∈α), y 📖 Aprender › Símbolos explica 183 signos",
     // (end of D-054 S1)
+    // 2.2.0 fix/qrf-52-78 (ChatGPT's 2nd review, QRF-69 and QRF-70): the room in the history
+    "t.the-history-has-given-its.61b36e": "El historial ya dio su último número (#{0}): las líneas nuevas no pueden tener uno. Si borras todo el historial, vuelve a empezar en #1",
+    "t.there-is-no-room-the-history.8b730f": "No hay espacio: el historial guarda {0} líneas y {1} de ellas están fijadas con ★. Deja de fijar algunas líneas (⋯ › ★ Dejar de fijar) y vuelve a intentarlo",
+    // (end of fix/qrf-52-78)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Entrada de libro de texto (MathLive): fracciones, potencias y raíces como en un libro de texto",
     "t.above-the-field-the.85b67c": "Sobre el campo, la expresión se escribe con las teclas en su forma de libro de texto (fracción: mantén pulsado ÷; ◀ ▶ se mueven por ella); el campo de abajo muestra lo que se calcula. Se usa en lugar de la presentación natural",
@@ -3894,7 +3898,9 @@
     "t.number-format.ebe7cb": "Formato de números",
     "t.automatic-as-in-your-region.1025af": "Automático: como en tu región ({0})",
     "t.the-decimal-sign-of-the.6c8668": "El signo decimal de los números que escribes y ves. Con 1,5 los argumentos se separan con \";\": max(1,5; 2)",
-    "t.a-space-between-digits-would.75489b": "Un espacio entre cifras las multiplicaría: escribe 1234,5 sin espacios",
+    "t.a-space-between-digits-joins.ae2b30": "Un espacio entre cifras las une: «{0}» sería {1}. Para un entero con fracción, escribe {2}",
+    "t.a-space-between-digits-joins.8ade4c": "Un espacio entre cifras las une: «{0}» sería {1}. Escribe {1} sin espacio, o {2} para multiplicar",
+    "t.select.859822": "Elegir",
     "t.decimal-comma.2daba9": "Coma decimal",
     "t.separator-of-the-arguments.b72bb9": "Separador de los argumentos (;)",
     "t.with-a-decimal-comma.7ae6fe": "Con coma decimal (Ajustes → Formato de números: 1.234,5 o 1 234,5, o automático en una región así) escribe 1,5 y separa los argumentos con \";\": max(1,5; 2). En una matriz los elementos se separan con espacios: [1,5 2; 3 4]. El historial no cambia al cambiar el ajuste.",

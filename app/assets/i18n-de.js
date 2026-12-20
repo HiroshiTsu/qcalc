@@ -57,6 +57,10 @@
     "t.pinned-to-my-symbols-came.462740": "An „Meine Zeichen“ angeheftet: {0}. {1} wurde gelöst (höchstens 20)",
     "t.symbol-keys-and-a-dictionary.652677": "Symboltasten nach Gebiet (≦∈α), und 📖 Lernen › Symbole erklärt 183 Zeichen",
     // (end of D-054 S1)
+    // 2.2.0 fix/qrf-52-78 (ChatGPT's 2nd review, QRF-69 and QRF-70): the room in the history
+    "t.the-history-has-given-its.61b36e": "Der Verlauf hat seine letzte Nummer vergeben (#{0}): Neue Zeilen können keine mehr bekommen. Wird der ganze Verlauf gelöscht, beginnt er wieder bei #1",
+    "t.there-is-no-room-the-history.8b730f": "Kein Platz: Der Verlauf behält {0} Zeilen, und {1} davon sind mit ★ angeheftet. Hefte einige Zeilen ab (⋯ › ★ Nicht mehr anheften) und versuche es erneut",
+    // (end of fix/qrf-52-78)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Lehrbuch-Eingabe (MathLive): Brüche, Potenzen und Wurzeln wie im Lehrbuch eingeben",
     "t.above-the-field-the.85b67c": "Über dem Eingabefeld wird der Ausdruck in Lehrbuchform mit den Tasten eingegeben (Bruch: ÷ gedrückt halten; ◀ ▶ bewegen sich darin); das Feld darunter zeigt, was berechnet wird. Ersetzt die natürliche Anzeige",
@@ -3882,7 +3886,9 @@
     "t.number-format.ebe7cb": "Zahlenformat",
     "t.automatic-as-in-your-region.1025af": "Automatisch: wie in deiner Region ({0})",
     "t.the-decimal-sign-of-the.6c8668": "Das Dezimalzeichen der Zahlen, die du eingibst und siehst. Bei 1,5 werden die Argumente mit „;“ getrennt: max(1,5; 2)",
-    "t.a-space-between-digits-would.75489b": "Ein Leerzeichen zwischen Ziffern würde sie multiplizieren: Gib 1234,5 ohne Leerzeichen ein",
+    "t.a-space-between-digits-joins.ae2b30": "Ein Leerzeichen zwischen Ziffern verbindet sie: „{0}“ wäre {1}. Für eine ganze Zahl mit Bruch {2} eingeben",
+    "t.a-space-between-digits-joins.8ade4c": "Ein Leerzeichen zwischen Ziffern verbindet sie: „{0}“ wäre {1}. {1} ohne Leerzeichen eingeben, oder {2} zum Multiplizieren",
+    "t.select.859822": "Wählen",
     "t.decimal-comma.2daba9": "Dezimalkomma",
     "t.separator-of-the-arguments.b72bb9": "Trennzeichen der Argumente (;)",
     "t.with-a-decimal-comma.7ae6fe": "Mit Dezimalkomma (Einstellungen → Zahlenformat: 1.234,5 oder 1 234,5, oder automatisch in einer solchen Region) gibst du 1,5 ein und trennst die Argumente mit „;“: max(1,5; 2). In einer Matrix werden die Elemente durch Leerzeichen getrennt: [1,5 2; 3 4]. Der Verlauf bleibt erhalten, wenn die Einstellung geändert wird.",

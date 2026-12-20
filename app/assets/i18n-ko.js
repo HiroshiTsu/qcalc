@@ -57,6 +57,10 @@
     "t.pinned-to-my-symbols-came.462740": "'내 기호'에 고정했습니다: {0}. 최대 20개라서 {1}을(를) 뺐습니다",
     "t.symbol-keys-and-a-dictionary.652677": "분야별 기호 키(≦∈α)와 📖 배우기 › 기호에서 183개 기호 설명",
     // (end of D-054 S1)
+    // 2.2.0 fix/qrf-52-78 (ChatGPT's 2nd review, QRF-69 and QRF-70): the room in the history
+    "t.the-history-has-given-its.61b36e": "기록의 번호가 마지막 번호(#{0})까지 와서 새 줄에 번호를 붙일 수 없습니다. 기록을 모두 지우면 #1부터 다시 시작합니다",
+    "t.there-is-no-room-the-history.8b730f": "자리가 없습니다. 기록은 {0}줄까지이고 그중 {1}줄이 ★로 고정되어 있습니다. 몇 줄의 고정을 풀고(⋯ › ★ 고정 해제) 다시 시도하세요",
+    // (end of fix/qrf-52-78)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "교과서 입력(MathLive): 분수, 거듭제곱, 근호를 교과서 모양대로 입력",
     "t.above-the-field-the.85b67c": "입력란 위에서 키로 식을 교과서 모양대로 입력합니다(분수: ÷ 길게 누르기, ◀ ▶ 로 안에서 이동). 아래 입력란에는 계산할 식이 나옵니다. 자연 표시 대신 씁니다",
@@ -3885,7 +3889,9 @@
     "t.number-format.ebe7cb": "숫자 표기",
     "t.automatic-as-in-your-region.1025af": "자동: 지역의 표기({0})",
     "t.the-decimal-sign-of-the.6c8668": "입력하고 표시하는 수의 소수점입니다. 1,5 표기에서는 인수를 ‘;’로 구분합니다: max(1,5; 2)",
-    "t.a-space-between-digits-would.75489b": "숫자 사이의 공백은 곱셈이 됩니다. 1234,5처럼 공백 없이 입력하세요",
+    "t.a-space-between-digits-joins.ae2b30": "숫자 사이의 공백은 이어서 읽습니다(“{0}”은(는) {1}). 대분수는 {2}(으)로 쓰세요",
+    "t.a-space-between-digits-joins.8ade4c": "숫자 사이의 공백은 이어서 읽습니다(“{0}”은(는) {1}). {1}처럼 붙여 쓰거나, 곱셈은 {2}(으)로 쓰세요",
+    "t.select.859822": "선택",
     "t.decimal-comma.2daba9": "소수점(,)",
     "t.separator-of-the-arguments.b72bb9": "인수 구분(;)",
     "t.with-a-decimal-comma.7ae6fe": "소수점을 ‘,’로 쓰는 경우(설정 → 숫자 표기에서 1.234,5나 1 234,5, 또는 그런 지역에서 자동)에는 1,5처럼 입력하고 인수는 ‘;’로 구분합니다: max(1,5; 2). 행렬의 원소는 공백으로 구분합니다: [1,5 2; 3 4]. 설정을 바꿔도 기록은 그대로입니다.",

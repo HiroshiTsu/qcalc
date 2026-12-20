@@ -58,6 +58,10 @@
     "t.pinned-to-my-symbols-came.462740": "已釘選到「我的符號」：{0}。最多 20 個，因此移除了 {1}",
     "t.symbol-keys-and-a-dictionary.652677": "依領域的符號鍵（≦∈α），以及 📖 學習 › 符號 說明 183 個符號",
     // (end of D-054 S1)
+    // 2.2.0 fix/qrf-52-78 (ChatGPT's 2nd review, QRF-69 and QRF-70): the room in the history
+    "t.the-history-has-given-its.61b36e": "紀錄的編號已用到最後一個（#{0}），新的一行無法再編號。清除全部紀錄後會從 #1 重新開始",
+    "t.there-is-no-room-the-history.8b730f": "沒有空間：紀錄最多保留 {0} 行，其中 {1} 行以 ★ 固定。請取消部分行的固定（⋯ › ★ 取消固定）後再試一次",
+    // (end of fix/qrf-52-78)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "課本式輸入（MathLive）：照課本的樣子輸入分數、次方和根號",
     "t.above-the-field-the.85b67c": "在輸入欄上方，用按鍵照課本的樣子輸入算式（分數：長按 ÷；◀ ▶ 在其中移動）；下方的輸入欄顯示要計算的算式。代替自然顯示使用",
@@ -3886,7 +3890,9 @@
     "t.number-format.ebe7cb": "數字格式",
     "t.automatic-as-in-your-region.1025af": "自動：依所在地區（{0}）",
     "t.the-decimal-sign-of-the.6c8668": "輸入與顯示的數字所用的小數點。使用 1,5 時，引數以「;」分隔：max(1,5; 2)",
-    "t.a-space-between-digits-would.75489b": "數字之間的空格會變成乘法：請輸入 1234,5，不要加空格",
+    "t.a-space-between-digits-joins.ae2b30": "數字之間的空白會被連在一起讀（「{0}」會是 {1}）。帶分數請寫成 {2}",
+    "t.a-space-between-digits-joins.8ade4c": "數字之間的空白會被連在一起讀（「{0}」會是 {1}）。請連續寫成 {1}，乘法請寫成 {2}",
+    "t.select.859822": "選取",
     "t.decimal-comma.2daba9": "小數點（,）",
     "t.separator-of-the-arguments.b72bb9": "引數分隔（;）",
     "t.with-a-decimal-comma.7ae6fe": "使用小數逗號時（設定 → 數字格式：1.234,5 或 1 234,5，或在這類地區自動），請輸入 1,5，並以「;」分隔引數：max(1,5; 2)。矩陣的元素以空格分隔：[1,5 2; 3 4]。變更設定時，記錄保持不變。",

@@ -51,6 +51,8 @@
   // 100/3): the line keeps input, the value before rounding, for #n (it used 33.3: #n × 3 was 99.9); the line says ≈ when what it
   // shows is not that value. A row rounded as its purpose (a price with tax: floor(…)) gives none and keeps its result
   function keepResult(expr, shown, note, exact) {
+    // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the same
+    if (!histStore.room()) return;
     if (kept) releaseKept('clear');
     let t = String(shown || '').trim(), approx = false, input = '';
     if (t.indexOf('= ') === 0) t = t.slice(2);

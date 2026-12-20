@@ -158,3 +158,149 @@ test('control: currency mismatch in stats and 20-digit decimal kept as text',asy
   const q=setup([row(1,'1 USD'),row(2,'3 EUR')]);assert.ok((await q.numbersOf(q.get(),q.answerNumber)).msg);
   const t='12345678901234567890';assert.equal((await q.answerNumber(row(3,t))).v,t);
 });
+// The other items of QCalc実装2 in ChatGPT's proposal (fix/qrf-52-78)
+test('52 Ctrl-Z after clear',()=>{
+  const q=setup([row(1,'2')]);
+  q.input('#1+1');q.noteField();q.fieldSteps.t=0;q.input('');q.noteField();
+  q.clearAllHistory();q.keepResult('9','9');q.stepField(true);
+  assert.equal(q.exprEl.value,'#?+1');assert.ok(q.expandHistRefs(q.exprEl.value,2).error);
+});
+test('54 CSV deleted ans, live ans2 and angle',async()=>{
+  const q=setup([row(1,'2'),row(3,'ans+1','101',{ansAt:[2,1]}),row(4,'sin(30)','0.5',{angle:'deg'})]);
+  const csv=q.historyFileText();assert.ok(csv.ok);
+  const p=setup([row(7,'77')]);p.choose('add');await p.readHistoryFile(csv.text);
+  assert.ok(p.ansGone('ans+1',2));assert.equal(p.withAns('ans2+1',2),'(2)+1');
+  assert.equal(p.get()[3].angle,'deg');
+});
+test('54 angle also survives a round trip to an empty history',async()=>{
+  const p=setup();await p.readHistoryFile(setup([row(1,'sin(30)','0.5',{angle:'deg'})]).historyFileText().text);
+  assert.equal(p.get()[0].angle,'deg');
+});
+test('55 cached long answer must not be a live variable',async()=>{
+  const v=(2n**100000n).toString(), q=setup([row(1,'v^100000',v,{input:undefined,big:true})]);
+  q.Bridge.send=async()=>({ok:true,result:v,input:v});
+  await q.refineRefs('#1',2,50,Date.now()+60000,0);
+  assert.equal(q.expandHistRefs('#1',2).expr==='('+v+')',true);
+});
+test('55 no mutable expression retained behind a short display',async()=>{
+  const q=setup([row(1,'v^100000','9.990020930E30102',{approx:true,input:undefined,big:true})]);
+  q.Bridge.send=async()=>({ok:true,result:'9.990020930E30102',input:(2n**100000n).toString()});
+  await q.refineRefs('#1',2,50,Date.now()+60000,0);
+  assert.ok(!q.expandHistRefs('#1',2).expr.includes('v^'));
+});
+test('56 preceding row removed while first dependent fails',async()=>{
+  const q=setup([row(1,'9'),row(2,'2'),row(3,'1/#2','0.5'),row(4,'ans+1','1.5',{ansAt:[3]})]);
+  q.edit(q.get()[1]); q.input('0'); q.choose('all');
+  q.Bridge.send=async(c,p)=>{
+    if (c==='calc') {
+      q.calls.push(p.expr);
+      if (q.calls.length===1) {q.histStore.removeAt(0);return {ok:false,error:'probe'};}
+      return {ok:true,result:'1.5',input:'1.5'};
+    }
+    return {ok:true};
+  };
+  await q.applyHistEdit(q.get()[1],row(2,'0'));
+  same(q.calls,['1/(0)']);assert.ok(q.get()[2].msgs.some(m=>m.notAgain));
+});
+test('57 a rounded tool line becomes an approximate edit',()=>{
+  const q=setup([row(1,'1/3','0.33',{input:'1/3',noans:true,shownRound:true,shownHow:'down'})]);
+  q.putEntry(q.get()[0],{expr:'sqrt(2)',result:'1.414',input:'1.414',base:10,approx:true});
+  assert.match(q.expandHistRefs('#1',2).expr,/±/);assert.ok(q.get()[0].noans);
+});
+test('58 selection and #n carry the same uncertainty',async()=>{
+  const q=setup(approx());q.select();await q.updateSelected();
+  assert.equal(q.calls[0],q.expandHistRefs('#1 + #2',3).expr);
+});
+test('58 lost digits stop before averaging',async()=>{
+  const q=setup(approx());q.select();
+  q.Bridge.send=async(c,p)=>{q.calls.push(p.expr);return {ok:true,result:'−0.0001±0.0005'};};
+  await q.updateSelected();assert.equal(q.calls.length,1);
+});
+test('60 storage while sheet is open and on cancel',async()=>{
+  const q=setup(two());q.edit(q.get()[0]);q.input('4');q.pending();
+  const p=q.applyHistEdit(q.get()[0],row(1,'4'));await tick();
+  const atPrompt=q.store.get('qalc.history')[0].result;
+  assert.equal(typeof q.data.resolve,'function');q.data.resolve(null);
+  await p;assert.equal(atPrompt,'2');assert.equal(q.exprEl.value,'4');assert.equal(q.get()[0].result,'2');
+});
+test('61 last issued number is not an object',()=>{
+  const q=setup([],{'qalc.histno':{toString:0}});
+  assert.equal(q.backupValue('qalc.histno',{toString:0}),undefined);
+});
+test('61 drawing a restored line with malformed metadata',()=>{
+  for(const props of [{msgs:[null]},{fs:{toString:0}},{ansAt:[{toString:0}]}]){
+    const q=setup([row(2,'ans','2',props)]);
+    const ok=q.backupValue('qalc.history',[row(2,'ans','2',props)]);
+    if(ok) assert.doesNotThrow(()=>q.historyItem(ok[0]));
+    assert.doesNotThrow(()=>q.historyItem(q.get()[0]));
+  }
+});
+test('62 consecutive answer taps replace one selection',()=>{
+  for(const ref of [false,true]){
+    const q=setup([row(1,'5'),row(2,'7')]);q.input('12 + 3',0,2);
+    q.insertResult(q.get()[0],ref);q.insertResult(q.get()[1],ref);
+    assert.equal(q.exprEl.value,ref?'#2 + 3':'7 + 3');
+  }
+});
+test('63 typed while an edit is pending',async()=>{
+  const q=setup([row(1,'2')]);q.edit(q.get()[0]);q.input('4');let resolve;
+  q.Bridge.send=async c=>c==='calc'?new Promise(r=>{resolve=r;}):{ok:true};
+  const p=q.commitWork();await tick();q.input('99');resolve({ok:true,result:'4',input:'4'});await p;
+  assert.equal(q.exprEl.value,'99');assert.equal(q.get()[0].result,'2');
+});
+test('69 no false success with 300 pins',()=>{
+  const q=setup(Array.from({length:300},(_,i)=>row(i+1,'1','1',{star:true})));
+  q.keepResult('3','3');assert.equal(q.get().length,300);assert.match(q.data.toast[0],/300/);
+});
+test('70 never allocate a previously deleted or ten-digit number',async()=>{
+  const q=setup([row(999999999,'#1+1','3')]);q.keepResult('9','9');q.choose('add');
+  await q.readHistoryFile(setup([row(3,'4')]).historyFileText().text);
+  same(q.get().map(h=>h.n),[999999999]);assert.ok(q.expandHistRefs('#1',999999999).error);
+});
+test('73 send the answer of a deleted reference to notes',async()=>{
+  const q=setup([row(1,'#?+1','7')]);q.select();q.choose('notes');await q.selMore();same(q.data.notes,['7']);
+});
+// QCalc実装2's review of the history table (handoff/reviews/qcalc-impl2-20261220-histtable/review.md, 12-20): HV-2, HV-5, HV-6, HV-7.
+// HV-1 is QRF-55 and HV-3 QRF-56 above; HV-4 (the real toast) is tests/ui/test-histreview220.js with the app's engine.
+const hookHV = hook.replace('window.qa = {', 'QalcNative.cancel = () => { data.cancelled = (data.cancelled || 0) + 1; };\nwindow.qa = {');
+function setupHV(history = []) {
+  const q = pageVm(root, 'ja-JP', 'dot', 'ja', history, hookHV, {});
+  q.calls = []; q.cmds = [];
+  q.Bridge.send = async (c, p) => { q.cmds.push(c); if (c === 'calc') { q.calls.push(p.expr); return { ok: false, error: 'probe' }; } return { ok: true }; };
+  return q;
+}
+const lostRows = () => [row(1, 'integrate(e^(x^3), 0, 1)', '1.34190441797742', { approx: true, prec: 15 })];
+const lostReply = (q) => async (c, p) => { q.cmds.push(c); if (c === 'calc') { q.calls.push(p); return { ok: true, id: 7, result: '3.5±3.5', input: '3.5±3.5' }; } return { ok: true }; };
+test('HV-2 no line for an answer with no sure digit: the ans the engine kept is taken back', async () => {
+  const q = setupHV(lostRows()); q.Bridge.send = lostReply(q);
+  q.input('#1*1E30 mod 7'); await q.commitWork();
+  assert.equal(q.get().length, 1); assert.ok(q.cmds.includes('unstore'), JSON.stringify(q.cmds));
+});
+test('HV-2 a definition whose value lost its digits is not given to the engine', async () => {
+  const q = setupHV(lostRows()); q.Bridge.send = lostReply(q);
+  q.input('y = #1*1E30 mod 7'); await q.commitWork();
+  assert.equal(q.get().length, 1);
+  same(q.calls.filter((p) => /^\s*y\s*:?=/.test(p.expr)).map((p) => p.expr), []);
+});
+test('HV-5 Stop stops the line being worked out too, which keeps its answer with the note', async () => {
+  const q = setupHV([...two(), row(3, '#2+1', '4')]); q.edit(q.get()[0]); q.input('4'); q.choose('all');
+  q.Bridge.send = async (c) => {
+    if (c !== 'calc') return { ok: true };
+    q.data.toast[2][1](); return { ok: false, error: 'cancelled' };
+  };
+  await q.applyHistEdit(q.get()[0], row(1, '4'));
+  assert.ok(q.data.cancelled >= 1, 'no cancel sent to the engine');
+  assert.ok(q.get()[1].msgs.some((m) => m.stale) && !q.get()[1].msgs.some((m) => m.notAgain), JSON.stringify(q.get()[1].msgs));
+});
+test('HV-6 the sum as a formula is not put in when the bar cannot add them up', async () => {
+  for (const rows of [[row(1, '2050 JPY', '¥2050'), row(2, '1')], [row(1, '2'), row(2, '7', '7', { big: true, input: undefined })]]) {
+    const q = setupHV(rows); q.select(); q.choose('formula'); q.input(''); await q.selMore();
+    assert.equal(q.exprEl.value, ''); assert.ok(q.data.toast && /そろっていない|計算に使えない/.test(q.data.toast[0]), JSON.stringify(q.data.toast));
+  }
+});
+test('HV-7 a long line that cannot be kept exact is not worked out again at every #n', async () => {
+  const q = setupHV([row(1, 'v^100000', '9.990020930E30102', { approx: true, input: undefined, big: true })]);
+  q.Bridge.send = async (c, p) => { if (c === 'calc') q.calls.push(p.expr); return { ok: true, result: '27', input: '27' }; }; // (not the line's answer: v changed since)
+  await q.refineRefs('#1', 2, 50, Date.now() + 60000, 0); const n1 = q.calls.length;
+  await q.refineRefs('#1', 2, 50, Date.now() + 60000, 0); assert.ok(n1 <= 1); assert.equal(q.calls.length, n1);
+});

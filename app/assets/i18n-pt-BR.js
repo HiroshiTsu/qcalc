@@ -57,6 +57,10 @@
     "t.pinned-to-my-symbols-came.462740": "Fixado em \"Meus símbolos\": {0}. {1} foi removido (no máximo 20)",
     "t.symbol-keys-and-a-dictionary.652677": "Teclas de símbolos por área (≦∈α), e 📖 Aprender › Símbolos explica 183 sinais",
     // (end of D-054 S1)
+    // 2.2.0 fix/qrf-52-78 (ChatGPT's 2nd review, QRF-69 and QRF-70): the room in the history
+    "t.the-history-has-given-its.61b36e": "O histórico já deu o seu último número (#{0}): uma linha nova não pode ter um. Apagar todo o histórico recomeça em #1",
+    "t.there-is-no-room-the-history.8b730f": "Não há espaço: o histórico guarda {0} linhas, e {1} delas estão fixadas com ★. Desafixe algumas linhas (⋯ › ★ Desafixar) e tente de novo",
+    // (end of fix/qrf-52-78)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Entrada de livro didático (MathLive): frações, potências e raízes como num livro didático",
     "t.above-the-field-the.85b67c": "Acima do campo, a expressão é digitada com as teclas na forma do livro didático (fração: segure ÷; ◀ ▶ movem dentro dela); o campo abaixo mostra o que é calculado. Usado no lugar da exibição natural",
@@ -3873,7 +3877,9 @@
     "t.number-format.ebe7cb": "Formato dos números",
     "t.automatic-as-in-your-region.1025af": "Automático: como na sua região ({0})",
     "t.the-decimal-sign-of-the.6c8668": "O separador decimal dos números que você digita e vê. Com 1,5 os argumentos são separados por “;”: max(1,5; 2)",
-    "t.a-space-between-digits-would.75489b": "Um espaço entre algarismos os multiplicaria: digite 1234,5 sem espaços",
+    "t.a-space-between-digits-joins.ae2b30": "Um espaço entre algarismos junta-os: “{0}” seria {1}. Para um inteiro com fração, digite {2}",
+    "t.a-space-between-digits-joins.8ade4c": "Um espaço entre algarismos junta-os: “{0}” seria {1}. Digite {1} sem espaço, ou {2} para multiplicar",
+    "t.select.859822": "Escolher",
     "t.decimal-comma.2daba9": "Vírgula decimal",
     "t.separator-of-the-arguments.b72bb9": "Separador dos argumentos (;)",
     "t.with-a-decimal-comma.7ae6fe": "Com vírgula decimal (Configurações → Formato dos números: 1.234,5 ou 1 234,5, ou automaticamente numa região assim) digite 1,5 e separe os argumentos com “;”: max(1,5; 2). Numa matriz os elementos são separados por espaços: [1,5 2; 3 4]. O histórico fica como estava quando a configuração muda.",

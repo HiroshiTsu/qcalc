@@ -57,6 +57,10 @@
     "t.pinned-to-my-symbols-came.462740": "Fissato in «Miei simboli»: {0}. {1} è stato tolto (al massimo 20)",
     "t.symbol-keys-and-a-dictionary.652677": "Tasti dei simboli per campo (≦∈α), e 📖 Impara › Simboli spiega 183 segni",
     // (end of D-054 S1)
+    // 2.2.0 fix/qrf-52-78 (ChatGPT's 2nd review, QRF-69 and QRF-70): the room in the history
+    "t.the-history-has-given-its.61b36e": "La cronologia ha dato il suo ultimo numero (#{0}): una nuova riga non può averne uno. Cancellando tutta la cronologia si riparte da #1",
+    "t.there-is-no-room-the-history.8b730f": "Non c’è spazio: la cronologia tiene {0} righe e {1} sono fissate in alto con ★. Togli dall’alto alcune righe (⋯ › ★ Togli dall’alto) e riprova",
+    // (end of fix/qrf-52-78)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Inserimento da libro di testo (MathLive): frazioni, potenze e radici come in un libro di testo",
     "t.above-the-field-the.85b67c": "Sopra il campo, l’espressione si inserisce con i tasti nella forma del libro di testo (frazione: tieni premuto ÷; ◀ ▶ ci si muovono dentro); il campo sotto mostra ciò che viene calcolato. Usato al posto della visualizzazione naturale",
@@ -3878,7 +3882,9 @@
     "t.number-format.ebe7cb": "Formato dei numeri",
     "t.automatic-as-in-your-region.1025af": "Automatico: come nella tua zona ({0})",
     "t.the-decimal-sign-of-the.6c8668": "Il separatore decimale dei numeri che scrivi e vedi. Con 1,5 gli argomenti sono separati da «;»: max(1,5; 2)",
-    "t.a-space-between-digits-would.75489b": "Uno spazio tra le cifre le moltiplicherebbe: scrivi 1234,5 senza spazi",
+    "t.a-space-between-digits-joins.ae2b30": "Uno spazio tra le cifre le unisce: «{0}» sarebbe {1}. Per un intero con una frazione, scrivi {2}",
+    "t.a-space-between-digits-joins.8ade4c": "Uno spazio tra le cifre le unisce: «{0}» sarebbe {1}. Scrivi {1} senza spazio, oppure {2} per moltiplicare",
+    "t.select.859822": "Scegli",
     "t.decimal-comma.2daba9": "Virgola decimale",
     "t.separator-of-the-arguments.b72bb9": "Separatore degli argomenti (;)",
     "t.with-a-decimal-comma.7ae6fe": "Con la virgola decimale (Impostazioni → Formato dei numeri: 1.234,5 o 1 234,5, o automaticamente in una zona così) scrivi 1,5 e separa gli argomenti con «;»: max(1,5; 2). In una matrice gli elementi sono separati da spazi: [1,5 2; 3 4]. La cronologia resta com’era quando si cambia l’impostazione.",

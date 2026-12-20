@@ -258,7 +258,8 @@
       return v;
     }
     // ((2.2.0, QRF-39) the last number given, as a number of a line can be (9 digits, MAX_LINE_NO); until then up to 10^12
-    if (k === 'qalc.histno') { const n = Math.floor(Number(v)); return Number.isSafeInteger(n) && n >= 0 && n <= QalcCore.history.MAX_LINE_NO ? n : undefined; } // num-ok: count
+    // ((2.2.0, ChatGPT's 2nd review, QRF-61) a number or a text only, as the start reads it
+    if (k === 'qalc.histno') { const n = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN; return Number.isSafeInteger(n) && n >= 0 && n <= QalcCore.history.MAX_LINE_NO ? n : undefined; } // num-ok: count
     // ((2.2.0, QRF-38) the names of the settings changed: a list of names of settings, as the start reads them; else left out
     if (k === 'qalc.touched') { const ok = QalcCore.settings.touchedNames(v, Object.keys(DEFAULTS)); return ok && ok.length === v.length ? ok : undefined; }
     if (k === 'qalc.draft' || k === 'qalc.memory') return typeof v === 'string' && v.length <= MAX_INPUT ? v : undefined;

@@ -23,7 +23,9 @@ const B = pageVm(path.join(root, 'app/assets'), loc, fmt, lang, [], hook);
 // must read as before. In the format with the decimal comma both signs: "1,000 nPr 12" in German is 1.000 nPr 12, and "2.5" stays 2.5 in
 // the expression sent, numbers alone both)
 const NCR_B = '[\\s+\\-−×÷*/()[\\]{}]', NUM = '\\d+(?:' + (fmt === 'comma' ? '[.,]' : '\\.') + '\\d+)?';
-const ALLOWED = [['n nCr r, n nPr r typed as other calculators do (numbers alone on both sides)', new RegExp('(?:^|' + NCR_B + ')' + NUM + '[ \\u00a0]*n[CP]r[ \\u00a0]*' + NUM + '(?=$|' + NCR_B + ')'), 'D-054, QRF-46, R-2 (2.2.0): read as comb(n, r), perm(n, r)']];
+const ALLOWED = [['n nCr r, n nPr r typed as other calculators do (numbers alone on both sides)', new RegExp('(?:^|' + NCR_B + ')' + NUM + '[ \\u00a0]*n[CP]r[ \\u00a0]*' + NUM + '(?=$|' + NCR_B + ')'), 'D-054, QRF-46, R-2 (2.2.0): read as comb(n, r), perm(n, r)'],
+  // ((fix/input-hist-220, N-3) a "=" first with something after it that is not "=": left out (it was read 0 = …, "false")
+  ['a "=" first is left out, as a formula is begun in a spreadsheet', /^[\s\u3000]*[=＝][\s\u3000]*[^=＝\s\u3000]/, 'D-072 (2.2.0): =2+3 is 2+3']];
 let seed = Number(process.argv[5] || 12345) >>> 0;
 const rnd = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const pick = (a) => a[Math.floor(rnd() * a.length)];
