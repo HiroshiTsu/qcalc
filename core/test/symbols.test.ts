@@ -535,3 +535,11 @@ test('QRF-46, R-2: n nCr r only between numbers alone; else stopped with "write 
   assert.equal(readSymbols('log₂ 2.5e−3'), 'log(2.5e−3, 2)'); assert.equal(readSymbols('∜1.5E3'), 'root(1.5E3, 4)'); assert.equal(readSymbols('∜2e'), 'root(2, 4)e');
 });
 
+// QRF-50 (ChatGPT's review, MEDIUM): <= -> typed inside a note in quotes became ≤ → (5 "a<=b" → 5 "a≤b"), though = and the paste keep
+// notes as typed. Not replaced while the caret is inside quotes, closed or not yet; after a closed note, as anywhere.
+test('QRF-50: typedReplace leaves the text inside quotes (" and \', open or closed before the caret)', () => {
+  for (const b of ['5 "a<=', "5 'a->", '"<=', '1 "x" + "a!=', '2 "a\'s->']) assert.equal(typedReplace(b), null, b);
+  assert.equal(typedReplace('5 "a<=b" + 2<='), '5 "a<=b" + 2≤'); assert.equal(typedReplace("'a' ->"), "'a' →"); assert.equal(typedReplace('2<='), '2≤');
+  assert.equal(typedReplace('5!='), null); assert.equal(typedReplace('a "x" != '.trimEnd()), 'a "x" ≠');
+});
+
