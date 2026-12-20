@@ -4,6 +4,11 @@
 //       ¬5 = −6 (the inversion of the bits, D-059 ②), ¬(π>2) = 0 and ¬(1>2) = 1 (not), by the engine; ¬p and 1∧0 by the tool of logic
 //   Q46 (QRF-46, R-2, K-3) 5 nCr 2 = 10 with "5 nCr 2: worked out as comb(5, 2)" under it; 2^5 nCr 2 and x1 nCr 2 are not worked out:
 //       "… write comb(n, r)", no line in the history; ∜1E4 = 10 and log₂ 1E3 ≈ 9.966 (the whole number with its exponent)
+//   Q48 (QRF-48) the keys of the page of symbols type as the number format: with the decimal comma, the key of the decimal mark (pinned:
+//       My symbols) shown "," types "," (1,5 = 1,5), the key of combinations types comb(; ); with the decimal point "." (1.5). Before: "."
+//       typed and refused ("type 1,5")
+//   Q48b (the same for the chips under the field) "combinations" typed with the decimal comma: its chip ₙCᵣ types comb(; )
+//   Q50 (QRF-50) typed with the keyboard: 5 "a<=b" and 5 'a->b' stay as typed in the note; 2<=3 becomes 2≤3 outside; 5!=120 stays
 //   Q--  no page errors
 // Usage: node test-qrf220.js <url>
 const { chromium } = require('playwright');
@@ -73,6 +78,47 @@ async function open(browser, o) {
   check('Q46', '5 nCr 2 = 10 said as comb(5, 2); 2^5 nCr 2 and x1 nCr 2 stopped with "write comb(n, r)", not kept; ∜1E4 = 10, log₂ 1E3 ≈ 9.966',
     /= 10$/.test(g46['5 nCr 2'].pv) && /comb\(5, 2\)/.test(g46['5 nCr 2'].msg) && g46['5 nCr 2'].kept && ['2^5 nCr 2', 'x1 nCr 2'].every((x) => /comb\(n, r\)/.test(g46[x].msg) && !g46[x].kept) &&
     /= 10$/.test(g46['∜1E4'].pv) && /9[.,]96/.test(g46['log₂ 1E3'].pv), g46);
+  // Q48
+  const g48 = {};
+  for (const fmt of ['comma', 'dot']) {
+    const Q = await open(browser, { settings: { natural: false, numfmt: fmt } });
+    await Q.page.evaluate(() => { localStorage.setItem('qalc.sympins', JSON.stringify(['decimal-mark', 'combination'])); localStorage.setItem('qalc.symfield', JSON.stringify('mine')); });
+    await Q.type('1');
+    await Q.page.evaluate(() => document.getElementById('tab-sym').click()); await sleep(500);
+    const keys = await Q.page.evaluate(() => Array.from(document.querySelectorAll('#grid .sym-key')).map((k) => k.textContent));
+    await Q.page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .sym-key')).find((x) => x.textContent === ',' || x.textContent === '.'); k.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); k.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); k.click(); });
+    await sleep(300);
+    await Q.page.evaluate(() => { const e = document.getElementById('expr'); e.value += '5'; e.setSelectionRange(e.value.length, e.value.length); e.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(1500);
+    const s = await Q.page.evaluate(() => ({ expr: document.getElementById('expr').value, pv: document.getElementById('preview').textContent.replace(/\s+/g, ' ').trim(), msg: document.getElementById('msg').textContent }));
+    await Q.type('');
+    await Q.page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .sym-key')).find((x) => /C/.test(x.textContent)); if (k) { k.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); k.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); k.click(); } });
+    await sleep(300);
+    s.comb = await Q.page.evaluate(() => document.getElementById('expr').value);
+    s.keys = keys;
+    g48[fmt] = s;
+    await Q.ctx.close();
+  }
+  check('Q48', 'the keys of symbols as the number format: "," with the decimal comma (1,5 = 1,5; comb(; )), "." with the point (1.5; comb(, ))',
+    g48.comma.expr === '1,5' && /= 1,5$/.test(g48.comma.pv) && !g48.comma.msg && /comb\(; \)/.test(g48.comma.comb) && g48.dot.expr === '1.5' && /= 1\.5$/.test(g48.dot.pv) && /comb\(, \)/.test(g48.dot.comb), g48);
+  // Q48b
+  const Qb = await open(browser, { settings: { natural: false, numfmt: 'comma' } });
+  await Qb.page.focus('#expr'); await Qb.page.keyboard.type('combinations', { delay: 20 });
+  let chip = -1;
+  for (let i = 0; i < 25 && chip < 0; i++) { await sleep(200); chip = await Qb.page.evaluate(() => Array.from(document.querySelectorAll('#suggest .sug')).findIndex((c) => /ₙCᵣ/.test(c.textContent))); }
+  if (chip >= 0) await Qb.page.evaluate((i) => document.querySelectorAll('#suggest .sug')[i].click(), chip);
+  await sleep(300);
+  const b48 = await Qb.page.evaluate(() => document.getElementById('expr').value);
+  await Qb.ctx.close();
+  check('Q48b', 'with the decimal comma the chip ₙCᵣ types comb(; )', chip >= 0 && b48 === 'comb(; )', { chip, b48 });
+  // Q50
+  const Q50 = await open(browser);
+  const typed = {};
+  for (const x of ['5 "a<=b"', "5 'a->b'", '2<=3', '5!=120']) {
+    await Q50.type(''); await Q50.page.focus('#expr'); await Q50.page.keyboard.type(x, { delay: 20 }); await sleep(300);
+    typed[x] = await Q50.page.evaluate(() => document.getElementById('expr').value);
+  }
+  await Q50.ctx.close();
+  check('Q50', 'typed: 5 "a<=b" and 5 \'a->b\' stay in the note; 2<=3 → 2≤3; 5!=120 stays', typed['5 "a<=b"'] === '5 "a<=b"' && typed["5 'a->b'"] === "5 'a->b'" && typed['2<=3'] === '2≤3' && typed['5!=120'] === '5!=120', typed);
   check('Q--', 'no page errors', errors.length === 0, errors.slice(0, 5));
   await browser.close();
   console.log(passed + ' passed, ' + failed + ' failed');

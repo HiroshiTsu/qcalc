@@ -1986,6 +1986,9 @@ const REPLACE = SYMBOLS.flatMap((s) => s.ascii.map((a) => [a, s.chars[0]]));
  * the caret, or null.
  */
 function typedReplace(before) {
+    // ((QRF-50 of ChatGPT's review) not inside a note: the text before the caret, its closed notes taken out, has a quote still open)
+    if (/["']/.test(before) && /["']/.test(partsOf(before).filter((p) => !p.quoted).map((p) => p.s).join('')))
+        return null;
     for (const [a, c] of REPLACE) {
         if (!before.endsWith(a))
             continue;
