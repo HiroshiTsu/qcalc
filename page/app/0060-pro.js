@@ -111,8 +111,6 @@
     return !store.get('qalc.try3d', '');
   }
   function can3d() { return hasPro() || TRY3D.on || (TRYCAD.on && !!(Q3.model && Q3.model.k === 'cad')); }
-  // ((1.17.0, item 8) the line of the Pro panel and of the Pro sheet while the trial is left)
-  const TRY3D_LINE = () => tr('t.the-3d-graphs-can-be-tried.548cb7', 'The 3D graphs can be tried once for free: ⟳ 3D in a graph, or “View in 3D” of the shapes', '3D グラフは 1 回無料で試せます（グラフの「⟳ 3D」や、図形の「3D で見る」から）');
   // (a door that opens the 3D view only after more work, which may still fail: whether it may open)
   function may3d() { return can3d() || try3dLeft(); }
   // a door into the 3D view: true when it may open now (Pro, the trial going on, or the trial starting here)
@@ -328,8 +326,6 @@
   function timeLimit() {
     return Math.max(MIN_TIME_LIMIT, Math.min(MAX_TIME_LIMIT, Math.round(Number(S.time_limit)) || DEFAULT_TIME_LIMIT));
   }
-  const ANGLE_LABEL = { rad: 'RAD', deg: 'DEG', gra: 'GRA' };
-  const APPROX_LABEL = { auto: tr('t.auto.50c3f1', 'AUTO', '自動'), exact: tr('t.exact.2f0113', 'EXACT', '厳密'), approx: tr('t.approx.a56972', 'APPROX', '近似') };
   const BASE_LABEL = { 10: tr('t.dec.ca3a45', 'DEC', '10進'), 16: tr('t.hex.887bb1', 'HEX', '16進'), 2: tr('t.bin.688325', 'BIN', '2進'), 8: tr('t.oct.aa5816', 'OCT', '8進'), 12: tr('t.duo.bd84b1', 'DUO', '12進'), '-1': tr('t.roman.5eedf2', 'ROMAN', 'ローマ') };
   const BASE_NAME = {
     10: tr('t.decimal.45932d', 'decimal', '10進数'), 16: tr('t.hexadecimal.c3c370', 'hexadecimal', '16進数'), 2: tr('t.binary.7e57cf', 'binary', '2進数'), 8: tr('t.octal.8eb277', 'octal', '8進数'),

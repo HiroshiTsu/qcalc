@@ -1,4 +1,7 @@
   // ----------------------------------------------------------------- Pro
+  // ((2.2.0, refactor/parts-cross-220) moved as it was from 0060: only this part uses it)
+  // ((1.17.0, item 8) the line of the Pro panel and of the Pro sheet while the trial is left)
+  const TRY3D_LINE = () => tr('t.the-3d-graphs-can-be-tried.548cb7', 'The 3D graphs can be tried once for free: ⟳ 3D in a graph, or “View in 3D” of the shapes', '3D グラフは 1 回無料で試せます（グラフの「⟳ 3D」や、図形の「3D で見る」から）');
   // The Pro sheet (1.12.0): what a locked feature does, the price and "Buy" on one sheet, so that the
   // purchase needs no other screen; "About QCalc Pro" shows everything. what: the title (the feature
   // is a Pro feature), key: the feature (PRO_INFO) or one of the fixed Pro features.
