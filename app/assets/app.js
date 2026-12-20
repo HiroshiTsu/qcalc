@@ -6988,11 +6988,11 @@
   // "ans" + "#1" + #1 was "(23)" + "(23)" + (23), and "#99" alone said that there is no line #99. referenceParts(s, f): f on the parts
   // outside quotes; referenceText(s): s with what is in quotes made spaces (for finding); replaceRefs(s, f): #n outside quotes replaced
   function referenceParts(s, convert) {
-    const text = String(s ?? '');
+    const text = String(s == null ? '' : s);
     if (!/["']/.test(text)) return convert(text);
     return text.split(/("[^"]*"|'[^']*')/).map((t, i) => i % 2 ? t : convert(t)).join('');
   }
-  function referenceText(s) { return String(s ?? '').replace(/"[^"]*"|'[^']*'/g, ' '); }
+  function referenceText(s) { return String(s == null ? '' : s).replace(/"[^"]*"|'[^']*'/g, ' '); }
   function replaceRefs(s, f) { return referenceParts(s, (t) => t.replace(LINE_REF, f)); }
   const lineRefs = (e) => Array.from(referenceText(e).matchAll(LINE_REF)).map((m) => (m[1] === '?' ? '?' : Number(m[1])));
   function expandLineRefs(expr, get) {
