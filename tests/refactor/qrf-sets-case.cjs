@@ -1,0 +1,18 @@
+// One case of the tool of sets, run alone (tests/refactor/qrf-symbols.cjs starts it as a child process with a time limit: QRF-31 hung the
+// thread for ever). it.js in a Node vm with a stand-in for the page's helpers (English texts, no storage). Prints one line of JSON:
+// { answer } or { error }.  Usage: node qrf-sets-case.cjs <assets folder> <expression>
+'use strict';
+const vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
+const [dir, expr] = process.argv.slice(2);
+const s = { console };
+s.window = s;
+vm.createContext(s);
+vm.runInContext(fs.readFileSync(path.join(dir, 'it.js'), 'utf8'), s, { filename: 'it.js' });
+const fill = (en, p) => String(en).replace(/\{(\d)\}/g, (a, i) => (Number(i) < p.length ? String(p[i]) : a));
+const api = { tr: (id, en) => en, trf: (id, en, ja, ...p) => fill(en, p), store: { get: (k, d) => d, set() {} }, commaMode: () => false, sym: () => 'math', el: () => ({}) };
+try {
+  const r = s.QIT.calc('sets', expr, api, true);
+  console.log(JSON.stringify({ answer: r.answer }));
+} catch (e) {
+  console.log(JSON.stringify({ error: e && e.user ? fill(e.en, e.p || []) : String(e && e.message || e) }));
+}
