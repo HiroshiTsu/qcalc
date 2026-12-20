@@ -1245,6 +1245,74 @@ static void unit_info(const CalcResult &r, const EvaluationOptions &eo, PrintOpt
 	out.raw("units", "{\"base\":" + jstr(base) + ",\"dim\":" + jstr(dim) + ",\"approx\":" + string(ap || mb.isApproximate() ? "true" : "false") + "}");
 }
 
+// ((2.2.0, ChatGPT's review QRF-41, the owner's decision of 12-20 11:05) The definitions a calculation makes have the limit of define_var and
+// define_func (MAX_DEF_INPUT characters): "name := body", "name(args) := body", "name = body" at the start and every save(body, …), read from
+// the text as the page reads them (definitionLength in core/src/engine.ts), so that a calculation that does not come through the page's
+// check (a new caller, a bug) is held too. The text is read generously (a byte from 0x80 counts as a letter of a name); libqalculate's
+// expression_contains_save_function then says whether the expression really defines something, so that an equation is never refused.
+static bool name_byte(unsigned char c) { return c == '_' || (c < 0x80 && isalnum(c)) || c >= 0x80; }
+static long first_arg_chars(const string &t, size_t from) {
+	int depth = 0;
+	char quote = 0;
+	for(size_t i = from; i < t.size(); i++) {
+		char c = t[i];
+		if(quote) { if(c == quote) quote = 0; continue; }
+		if(c == '"' || c == '\'') quote = c;
+		else if(c == '(' || c == '[' || c == '{') depth++;
+		else if(c == ')' || c == ']' || c == '}') { if(depth == 0) return -1; depth--; }
+		else if(c == ',' && depth == 0) {
+			size_t a = from, b = i;
+			while(a < b && isspace((unsigned char) t[a])) a++;
+			while(b > a && isspace((unsigned char) t[b - 1])) b--;
+			return (long) utf8_chars(t.substr(a, b - a));
+		}
+	}
+	return -1;
+}
+static long definition_chars(const string &e) {
+	size_t a = 0, b = e.size();
+	while(a < b && isspace((unsigned char) e[a])) a++;
+	while(b > a && isspace((unsigned char) e[b - 1])) b--;
+	const string t = e.substr(a, b - a);
+	long longest = -1;
+	size_t i = 0;
+	if(!t.empty() && name_byte(t[0]) && !isdigit((unsigned char) t[0])) {
+		while(i < t.size() && name_byte(t[i])) i++;
+		const string name = t.substr(0, i);
+		size_t j = i;
+		while(j < t.size() && isspace((unsigned char) t[j])) j++;
+		bool ok = true;
+		if(j < t.size() && t[j] == '(') {
+			size_t k = t.find_first_of("()", j + 1);
+			if(k != string::npos && t[k] == ')') j = k + 1; else ok = false;
+		}
+		if(ok) {
+			while(j < t.size() && isspace((unsigned char) t[j])) j++;
+			if(j < t.size() && t[j] == ':') j++;
+			bool ans = name == "ans" || (name.size() == 4 && name.compare(0, 3, "ans") == 0 && isdigit((unsigned char) name[3]));
+			if(j < t.size() && t[j] == '=' && (j + 1 >= t.size() || t[j + 1] != '=') && !ans) {
+				size_t c = j + 1, d = t.size();
+				while(c < d && isspace((unsigned char) t[c])) c++;
+				longest = (long) utf8_chars(t.substr(c, d - c));
+			}
+		}
+	}
+	char quote = 0;
+	for(size_t p = 0; p < t.size(); p++) {
+		char c = t[p];
+		if(quote) { if(c == quote) quote = 0; continue; }
+		if(c == '"' || c == '\'') { quote = c; continue; }
+		// (a byte from 0x80 before "save" is not taken as a letter here: "×save(" is a save; the parse decides)
+		if(c != 's' || (p > 0 && (unsigned char) t[p - 1] < 0x80 && name_byte(t[p - 1])) || t.compare(p, 4, "save") != 0) continue;
+		size_t q = p + 4;
+		while(q < t.size() && isspace((unsigned char) t[q])) q++;
+		if(q >= t.size() || t[q] != '(') continue;
+		long n = first_arg_chars(t, q + 1);
+		if(n > longest) longest = n;
+	}
+	return longest;
+}
+
 static string cmd_calc(const JVal &req, JOut &out) {
 	string expr = req.str("expr");
 	int timeout = req.integer("timeout", 3000, 100, MAX_CALC_TIMEOUT);
@@ -1258,6 +1326,11 @@ static string cmd_calc(const JVal &req, JOut &out) {
 	CALCULATOR->clearMessages();
 	if(too_deeply_nested(expr)) return "The expression is nested too deeply";
 	string uexpr = CALCULATOR->unlocalizeExpression(expr, op.eo.parse_options);
+	// ((2.2.0, QRF-41) a definition longer than MAX_DEF_INPUT: refused before it is worked out, as define_var and define_func refuse it.
+	// Only when the calculation is run (not a preview, which changes nothing), and only when libqalculate's own test says that it defines
+	// something (expression_contains_save_function: ":=", "name = …" or a save( that the parse finds), so that an equation is never refused)
+	if(!preview && definition_chars(expr) > (long) MAX_DEF_INPUT && expression_contains_save_function(uexpr, op.eo.parse_options))
+		return "The definition is too long (at most 20,000 characters)";
 	// A live preview must not change anything: while "a = a + 1" is being typed it would
 	// otherwise run again after every key press. It runs when "=" is pressed.
 	if(preview) {
