@@ -351,14 +351,15 @@
         // 10⁻⁹ took a quotient of 2.9999999999 units as 3, a loss at the stop above the one allowed); the expressions from the boxes as typed
         const capD = boxDec(v.capital, FP.money), rD = boxDec(v.risk, FP.rate), eD = boxDec(v.entry, FP.money), stD = boxDec(v.stop, FP.money), lotD = v.lot === '' ? { m: 1n, e: 0 } : boxDec(v.lot, FP.shares);
         const perD = decAbs(decAdd(eD, decNeg(stD))), unitsD = floorDivDec(decMul(capD, decPct(rD)), decMul(perD, lotD)), shD = decMul(unitsD, lotD);
-        const sh = Number(decExpr(shD)), capE = boxExpr(v.capital, FP.money), rE = boxExpr(v.risk, FP.rate), lotE = v.lot === '' ? '1' : boxExpr(v.lot, FP.shares), shE = decExpr(shD), perE = decExpr(perD);
-        if (!sh) return { msg: trf('t.one-trading-unit-already.3405b5', 'One trading unit already loses {0} at the stop, more than the {1} allowed', '1 単元でも損切りで {0} の損失になり、許す損失 {1} を超えます', money('possize', per * lot), money('possize', riskAmt)) };
-        const pos = sh * e;
+        // ((2.2.0, QRF-43) the shares as the exact whole number (shD), shown with every digit (sharesD), and the checks of none and of more
+        // than the capital from the decimals: 2^53 + 1 shares were shown 2^53 beside a loss of 2^53 + 1)
+        const capE = boxExpr(v.capital, FP.money), rE = boxExpr(v.risk, FP.rate), lotE = v.lot === '' ? '1' : boxExpr(v.lot, FP.shares), shE = decExpr(shD), perE = decExpr(perD);
+        if (shD.m === 0n) return { msg: trf('t.one-trading-unit-already.3405b5', 'One trading unit already loses {0} at the stop, more than the {1} allowed', '1 単元でも損切りで {0} の損失になり、許す損失 {1} を超えます', moneyD('possize', decMul(perD, lotD)), moneyD('possize', decMul(capD, decPct(rD)))) };
         // ((2.2.0, D-060【３】 continued) the values shown from the same decimals
-        const posD = decMul(shD, eD);
-        const rows = [{ name: tr('t.shares.d15dcb', 'Shares', '株数'), small: long ? tr('t.a-buy-the-stop-below.b32cb5', 'a buy (the stop below)', '買い（損切りは下）') : tr('t.a-short-the-stop-above.0f2185', 'a short (the stop above)', '売り（損切りは上）'), value: shares(sh), expr: `floor(${capE} × ${rE}% / ${perE} / ${lotE}) × ${lotE}` },
+        const posD = decMul(shD, eD), overCap = decCmp(posD, capD) > 0;
+        const rows = [{ name: tr('t.shares.d15dcb', 'Shares', '株数'), small: long ? tr('t.a-buy-the-stop-below.b32cb5', 'a buy (the stop below)', '買い（損切りは下）') : tr('t.a-short-the-stop-above.0f2185', 'a short (the stop above)', '売り（損切りは上）'), value: sharesD(shD), expr: `floor(${capE} × ${rE}% / ${perE} / ${lotE}) × ${lotE}` },
           { name: tr('t.loss-at-the-stop.c668b9', 'Loss at the stop', '損切りでの損失'), small: trf('t.allowed.e62880', 'allowed: {0}', '許す損失 {0}', moneyD('possize', decMul(capD, decPct(rD)))), value: moneyD('possize', decMul(shD, perD)), expr: `${shE} × ${perE}` },
-          { name: tr('t.value-of-the-position.d929f5', 'Value of the position', '建てる額'), small: pos > cap ? trf('t.times-the-capital-margin.149194', '{0} times the capital (margin)', '資金の {0} 倍（信用取引）', fmtDigitsDec('possize', { n: posD, d: capD }, pctAuto, null, true)) : trf('t.of-the-capital.444bca', '{0} % of the capital', '資金の {0} %', fmtDigitsDec('possize', { n: decMul(posD, HUNDRED), d: capD }, { m: 'dec', n: 1, zeros: true }, null, true)), value: moneyD('possize', posD), expr: `${shE} × ${boxExpr(v.entry, FP.money)}` }];
+          { name: tr('t.value-of-the-position.d929f5', 'Value of the position', '建てる額'), small: overCap ? trf('t.times-the-capital-margin.149194', '{0} times the capital (margin)', '資金の {0} 倍（信用取引）', fmtDigitsDec('possize', { n: posD, d: capD }, pctAuto, null, true)) : trf('t.of-the-capital.444bca', '{0} % of the capital', '資金の {0} %', fmtDigitsDec('possize', { n: decMul(posD, HUNDRED), d: capD }, { m: 'dec', n: 1, zeros: true }, null, true)), value: moneyD('possize', posD), expr: `${shE} × ${boxExpr(v.entry, FP.money)}` }];
         if (v.tp !== '') {
           const rewD = decAbs(decAdd(boxDec(v.tp, FP.money), decNeg(eD))), rewE = decExpr(rewD);
           rows.push({ name: tr('t.risk-reward.49da03', 'Risk : reward', 'リスクリワード'), value: '1 : ' + fmtDigitsDec('possize', { n: rewD, d: perD }, pctAuto, null, true), expr: `${rewE} / ${perE}` },
