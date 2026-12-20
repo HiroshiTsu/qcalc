@@ -304,3 +304,35 @@ test('HV-7 a long line that cannot be kept exact is not worked out again at ever
   await q.refineRefs('#1', 2, 50, Date.now() + 60000, 0); const n1 = q.calls.length;
   await q.refineRefs('#1', 2, 50, Date.now() + 60000, 0); assert.ok(n1 <= 1); assert.equal(q.calls.length, n1);
 });
+// QCalc実装2's review of fix/input-hist-220 (handoff/reviews/qcalc-impl2-20261220-inputhist/review.md, 12-20): IH-5 and IH-6 (fix/ih-5-6).
+// The lines of the history as items of the page (renderHistory draws none here), the search and the bar of the lines selected.
+const hookIH = hookHV + `
+Object.assign(window.qa, { filterHistory, hsSel: () => hsSel, histSel: () => histSel, setQuery: (t) => { histQuery = t; },
+  items: () => { const its = history.map((h) => ({ _h: h, hidden: false, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, setAttribute() {}, removeAttribute() {} })); histEl.querySelectorAll = () => its; return its; },
+  selectFound: typeof selectFound === 'function' ? selectFound : () => hsSel.onclick && hsSel.onclick() });`;
+function setupIH(history = []) {
+  const q = pageVm(root, 'en-US', 'dot', 'en', history, hookIH, {});
+  q.calls = [];
+  q.Bridge.send = async (c, p) => { if (c === 'calc') { q.calls.push(p.expr); return { ok: false, error: 'probe' }; } return { ok: true }; };
+  return q;
+}
+test('IH-5 the lines found by the search are selected without the lines of tools, which are said', async () => {
+  const q = setupIH([row(1, '1200', '1200', { note: 'rent', prec: 15 }), { n: 2, tool: 'sets', tin: '1 ∈ {1}', expr: '', result: 'true', note: 'rent' }, row(3, '1300', '1300', { note: 'rent', prec: 15 })]);
+  q.items(); q.setQuery('rent'); q.filterHistory();
+  assert.match(String(q.hsSel().textContent), /\(2\)/);
+  await q.selectFound();
+  same([...q.histSel()].map((h) => h.n).sort(), [1, 3]);
+  assert.ok(q.data.toast && /#2/.test(q.data.toast[0]), JSON.stringify(q.data.toast));
+});
+test('IH-6 an angle and a number are not given as a sum ("30° + 5"), and no average is asked', async () => {
+  for (const [rows, reply, sums] of [
+    [[row(1, '30°', '30°', { prec: 15 }), row(2, '5', '5', { prec: 15 })], '30° + 5', false],
+    [[row(1, '30°', '0.5235987756 rad', { prec: 15 }), row(2, '5', '5', { prec: 15 })], '0.5235987756 rad + 5', false],
+    [[row(1, '30°', '30°', { prec: 15 }), row(2, '2 rad', '2 rad', { prec: 15 })], '2.523598776 rad', true], // (control: one angle)
+    [[row(1, '2 + 3i', '2 + 3i', { prec: 15 }), row(2, '7', '7', { prec: 15 })], '9 + 3i', true]]) { // (control: N-4, a sum as it is written)
+    const q = setupIH(rows); q.select();
+    q.Bridge.send = async (c, p) => { if (c === 'calc') { q.calls.push(p.expr); return { ok: true, result: reply }; } return { ok: true }; };
+    await q.updateSelected();
+    assert.equal(q.calls.length, sums ? 2 : 1, reply + ': ' + JSON.stringify(q.calls));
+  }
+});
