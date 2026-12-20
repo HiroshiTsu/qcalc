@@ -75,6 +75,8 @@ jobs:
         run: node tests/refactor/backup-symbols.cjs .
       - name: The money tools against ChatGPT's review of 2.2.0 (QRF-34, 35, 42, 43, 44, 45) and the values they keep in the history and its CSV file (QRF-33)
         run: node tests/refactor/money-review220.cjs . && node tests/refactor/keep-exact.cjs .
+      - name: The line "Worked out in JavaScript" under "Before rounding" only for a value worked out with JavaScript's numbers, not for a decimal of a tool (2.2.0, the owner's decision of 12-20)
+        run: node tests/refactor/before-note.cjs .
       - name: A broken storage or data file never stops the start, and the numbers of the lines stay unique (2.2.0, QRF-38, QRF-39)
         run: node tests/refactor/startup-broken.cjs .
       - name: What the keys of 2.1.1 typed is read the same (the reviewer's K-1, 2.2.0) - random expressions in the page of release/2.1.1 and in this one, a difference only where decided (ALLOWED)

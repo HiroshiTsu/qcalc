@@ -255,7 +255,9 @@
     if (!QalcCore.result.isShownRounded(toInternal(m[0]).replace(/[\s\u202f\u00a0']/g, '').replace(/,/g, ''), value)) return null;
     return t.slice(0, at) + groupedNum(value) + rest.slice(m[0].length);
   }
-  function shownBefore(text, seen) {
+  // ((2.2.0, fix/before-note-220, the owner's decision of 12-20) how: an object told how the value before rounding was worked out:
+  // how.js true for a JavaScript number (its sheet says "Worked out in JavaScript (about 15 significant digits)"), left unset for a decimal
+  function shownBefore(text, seen, how) {
     const t = String(text || ''), at = /^(?:[=≈]\s*)?\+?(?:1 : )?/.exec(t)[0].length, rest = t.slice(at); // ("1 : 2.5": risk to reward)
     const hits = (seen || []).filter((e) => e.s && rest.indexOf(e.s) === 0 && !/^(?:\d|[.,'\u202f\u00a0 ]\d| × 10\^)/.test(rest.slice(e.s.length)));
     if (!hits.length || hits.some((e) => e.v !== hits[0].v)) return null;
@@ -267,6 +269,7 @@
     }
     const full = roundDigits(jsDigits(hits[0].v), 'sig', 15, false);
     if (full === null || Number(full) === hits[0].n) return null;
+    if (how) how.js = true;
     return t.slice(0, at) + groupedNum(full) + rest.slice(hits[0].s.length);
   }
   // a number put in a row by other means (a number of shares, a price worked out exactly), noted as shown as it is: a number of fmtDigits

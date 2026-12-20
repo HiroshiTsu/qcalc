@@ -26038,7 +26038,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!QalcCore.result.isShownRounded(toInternal(m[0]).replace(/[\s\u202f\u00a0']/g, '').replace(/,/g, ''), value)) return null;
     return t.slice(0, at) + groupedNum(value) + rest.slice(m[0].length);
   }
-  function shownBefore(text, seen) {
+  // ((2.2.0, fix/before-note-220, the owner's decision of 12-20) how: an object told how the value before rounding was worked out:
+  // how.js true for a JavaScript number (its sheet says "Worked out in JavaScript (about 15 significant digits)"), left unset for a decimal
+  function shownBefore(text, seen, how) {
     const t = String(text || ''), at = /^(?:[=≈]\s*)?\+?(?:1 : )?/.exec(t)[0].length, rest = t.slice(at); // ("1 : 2.5": risk to reward)
     const hits = (seen || []).filter((e) => e.s && rest.indexOf(e.s) === 0 && !/^(?:\d|[.,'\u202f\u00a0 ]\d| × 10\^)/.test(rest.slice(e.s.length)));
     if (!hits.length || hits.some((e) => e.v !== hits[0].v)) return null;
@@ -26050,6 +26052,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     const full = roundDigits(jsDigits(hits[0].v), 'sig', 15, false);
     if (full === null || Number(full) === hits[0].n) return null;
+    if (how) how.js = true;
     return t.slice(0, at) + groupedNum(full) + rest.slice(hits[0].s.length);
   }
   // a number put in a row by other means (a number of shares, a price worked out exactly), noted as shown as it is: a number of fmtDigits
@@ -26700,8 +26703,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((2.2.0, fix/result-rounding, QRF-27) a row with its exact value (the price, the split: row.exact) says its own value before
           // rounding; until then it was looked up by the text shown, and two rows shown the same (3,000円 of 3,400 and of 3,300) said none
           const own = row.copy == null && row.exact && typeof row.exact.value === 'string' ? shownBeforeValue(row.value, row.exact.value) : undefined;
-          const full = row.copy != null ? null : own !== undefined ? own : shownBefore(row.value, seen);
-          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (!gen.current(my)) return; if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value, undefined, undefined, undefined, undefined, row.exact || rowExact(row.value, seen), { full }); else valueSheet(row.name, row.value, row.copy, { full }); });
+          const how = {}, full = row.copy != null ? null : own !== undefined ? own : shownBefore(row.value, seen, how);
+          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (!gen.current(my)) return; if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value, undefined, undefined, undefined, undefined, row.exact || rowExact(row.value, seen), { full, js: how.js }); else valueSheet(row.name, row.value, row.copy, { full, js: how.js }); });
           node.append(el('span', { class: 'geo-name' }, row.name, row.small ? el('small', { text: row.small }) : ''), el('span', { class: 'geo-val', text: row.value }));
           outs.append(node);
           // ((1.17.0, item 10 of the list, the owner's choice of 11-29 00:30) under the main answer, what a tap on it offers, in sight:
@@ -29746,9 +29749,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // regression ("y = 2x", its expression 2x): kept in the history, the line keeps its kind and its right side for #n ((2x) + 1); it kept
       // the answer "y = 2x", and #n gave the engine y (another value once a variable y is made)
       const row = (box, name, small, shown, expr, main) => {
-        const val = el('span', { class: 'geo-val', text: shown }), full = shownBefore(shown, seen);
+        const how = {}, val = el('span', { class: 'geo-val', text: shown }), full = shownBefore(shown, seen, how);
         const exact = main === 'formula' && expr ? { input: expr, formula: true } : undefined;
-        const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet(name, expr, shown.replace(/^(?![=≈])/, '= '), undefined, undefined, undefined, undefined, undefined, exact, { full }); else if (shown) valueSheet(name, shown, undefined, { full }); }); // ((1.18.1) without an expression: its value to copy)
+        const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet(name, expr, shown.replace(/^(?![=≈])/, '= '), undefined, undefined, undefined, undefined, undefined, exact, { full, js: how.js }); else if (shown) valueSheet(name, shown, undefined, { full, js: how.js }); }); // ((1.18.1) without an expression: its value to copy)
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
         box.append(node);
         if (window.QalcDev && window.QalcDev.rows) window.QalcDev.rows.push({ tool: 'stats', name, value: shown, expr }); // ((2.2.0) the test server only: tests/ui/test-exprrows220.js
@@ -29762,8 +29765,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const row2 = (box, name, small, a, b) => {
         const both = a[1] + ' / ' + b[1];
         const part = (p) => {
-          const full = shownBefore(p[1], seen);
-          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet(name + ' — ' + p[0], p[2], '= ' + p[1], undefined, undefined, undefined, undefined, both, undefined, { full }); else valueSheet(name, p[1], undefined, { full }); });
+          const how = {}, full = shownBefore(p[1], seen, how);
+          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet(name + ' — ' + p[0], p[2], '= ' + p[1], undefined, undefined, undefined, undefined, both, undefined, { full, js: how.js }); else valueSheet(name, p[1], undefined, { full, js: how.js }); });
           btn.append(el('small', { text: p[0] }), el('span', { text: p[1] }));
           if (window.QalcDev && window.QalcDev.rows) window.QalcDev.rows.push({ tool: 'stats', name: name + ' ' + p[0], value: p[1], expr: p[2] }); // ((2.2.0) the test server only
           return btn;
@@ -32730,12 +32733,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // was rounded for the screen (shownBefore), said under it (worked out in JavaScript, about 15 significant digits: the expression in the
   // field gives the digits of the precision setting), with "Copy as shown" and "Copy the value before rounding" in place of "Copy the
   // result")
-  const beforeNote = (full, expr) => (full ? '\n' + trf('t.before-rounding.caea86', 'Before rounding: {0}', '丸める前：{0}', full) + '\n' + tr('t.worked-out-in-javascript.3805d5', 'Worked out in JavaScript (about 15 significant digits).', 'JavaScript で計算した値です（有効 15 桁ほど）。')
+  // ((2.2.0, fix/before-note-220, the owner's decision of 12-20) js: the value was worked out with JavaScript's numbers (o.js, from
+  // shownBefore): only then the line about JavaScript; a value a tool worked out in decimals (D-060【３】) has every digit it keeps
+  const beforeNote = (full, expr, js) => (full ? '\n' + trf('t.before-rounding.caea86', 'Before rounding: {0}', '丸める前：{0}', full) + (js ? '\n' + tr('t.worked-out-in-javascript.3805d5', 'Worked out in JavaScript (about 15 significant digits).', 'JavaScript で計算した値です（有効 15 桁ほど）。') : '')
     + (expr ? '\n' + tr('t.for-the-digits-of-the.168169', 'For the digits of the precision setting, put the expression into the input field.', '設定の有効桁数で求めるには、式を入力欄に入れてください。') : '') : '');
   const copyActs = (full, first) => (full ? [['copy', tr('t.copy-as-shown.a8eb6a', 'Copy as shown', '表示のとおりコピー'), first], ['full', tr('t.copy-the-value-before.8dbf79', 'Copy the value before rounding', '丸める前の値をコピー')]] : [['copy', tr('t.copy-the-result.bbc040', 'Copy the result', '結果をコピー'), first]]);
   async function valueSheet(title, value, text, o) {
     const full = (o && o.full) || null;
-    const k = await sheet(title + '  ' + clip(String(value || ''), 60) + beforeNote(full, false), copyActs(full, 'accent'), !!full);
+    const k = await sheet(title + '  ' + clip(String(value || ''), 60) + beforeNote(full, false, o && o.js), copyActs(full, 'accent'), !!full);
     if (k === 'copy') { copyText(text != null ? text : ungroupText(value)); reviewMoment('tool'); }
     else if (k === 'full') { copyText(ungroupText(full)); reviewMoment('tool'); }
   }
@@ -32745,7 +32750,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const full = (o && o.full) || null;
     const shown = String(result || '');
     if (copy === undefined) copy = shown.replace(/^[=≈]\s*/, '');
-    const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60) + beforeNote(full, true), [['use', tr('t.put-the-expression-into-the.405eb2', 'Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
+    const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60) + beforeNote(full, true, o && o.js), [['use', tr('t.put-the-expression-into-the.405eb2', 'Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
       ['keep', tr('t.keep-it-in-the-history.a41ced', 'Keep it in the history', '履歴に残す')]].concat(copyActs(full), both ? [['both', tr('t.copy-both-values.4a83d1', 'Copy both values', '両方の値をコピー')]] : []), !!full);
     if (k === 'use') useExample(expr);
     else if (k === 'keep') { keepResult(expr, shownToEngine(plain || shown), note, exact); reviewMoment('tool'); }
