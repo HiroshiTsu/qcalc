@@ -448,11 +448,12 @@
     if (w.ok) { previewEl.textContent = (/=/.test(w.r.answer) ? '' : '= ') + w.r.answer; msgEl.textContent = w.r.note || ''; msgEl.className = 'msg'; }
     else { msgEl.textContent = w.error; msgEl.className = 'msg error'; }
   }
-  async function itCommit(kind, raw) {
+  // ((2.2.0, QRF-68) keep: a line pasted into the history, the field and its message left as they are; a failure is counted by the paste)
+  async function itCommit(kind, raw, keep) {
     const w = await itWork(kind, raw, false);
-    if (!w.ok) { msgEl.textContent = w.error; msgEl.className = 'msg error'; return; }
+    if (!w.ok) { if (!keep) { msgEl.textContent = w.error; msgEl.className = 'msg error'; } return; }
     addToolLine(Object.assign({}, w.r, { mini: w.r.mini || null }));
-    exprEl.value = ''; exprChanged(); showPreview(null); msgEl.textContent = '';
+    if (!keep) { exprEl.value = ''; exprChanged(); showPreview(null); msgEl.textContent = ''; }
   }
   // the band of the signs of sets or of logic above the field, while such an expression is typed
   // (made when first needed: exprChanged may come before this part of the file has run)

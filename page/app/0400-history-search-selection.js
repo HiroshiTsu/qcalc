@@ -41,7 +41,8 @@
     for (const it of histEl.querySelectorAll('.h-item')) {
       const h = it._h;
       if (!h) continue;
-      const hay = toolNorm(toDisplay(h.expr) + ' ' + displayResult(h) + ' ' + (h.note || ''));
+      // ((2.2.0, QRF-76) a line of a tool by the input it shows (its expression is empty))
+      const hay = toolNorm((h.tool ? String(h.tin || '') : toDisplay(h.expr)) + ' ' + displayResult(h) + ' ' + (h.note || ''));
       // ((fix/input-hist-220, N-5) a number typed as the answers show it, with its groups (1,234,567): looked for without them too
       const ok = !words.length || words.every((w) => hay.indexOf(w) >= 0 || (/\d/.test(w) && hay.indexOf(ungroupText(w)) >= 0));
       it.hidden = !ok;
@@ -272,7 +273,8 @@
   // engine; H1: the minus sign "-" (Excel and Google Sheets read −5 with U+2212 as text) and 1.2E+20 for 1.2 × 10^20
   const SHEET_SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+', '−': '-' };
   const sheetNumber = (t) => String(t)
-    .replace(/\s*×\s*10\^?\s*([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|[−+-]?\d+)/g, (m, e) => { const d = e.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺−]/g, (c) => SHEET_SUP[c]); return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, ''); })
+    // ((2.2.0, QRF-72) a power of ten only as 10^3 or 10³: "1.5 × 100 m" is a product (its last 0 was read as the power, 1.5E+0 m)
+    .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g, (m, plain, sup) => { const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺−]/g, (c) => SHEET_SUP[c]); return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, ''); })
     .replace(/(\d)E([−+-]?)(\d+)/g, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d)
     .replace(/−/g, '-');
   async function tableAnswer(h) {
@@ -293,7 +295,7 @@
   // (1.16.0, H2) only digits with / - : (1/2, 3-4, 12:30): with the signs of the screen, ÷ and −, and ∶ for the colon, so that
   // the spreadsheet reads text, not the date 2 January or the time 12:30 (LibreOffice: 1/2 a date, 12:30 a time, 1 ÷ 2 text)
   const tableExpr = (h) => {
-    let t = toDisplay(String(h.expr || '')).replace(/[\t\n]+/g, ' ');
+    let t = (h.tool ? String(h.tin || '') : toDisplay(String(h.expr || ''))).replace(/[\t\n]+/g, ' '); // ((QRF-76) a tool's line: its input)
     if (/^[\d\s.,:\/÷−-]+$/.test(t) && !/^[−-]?\d+(?:[.,]\d+)?$/.test(t.trim())) t = t.replace(/\s*\/\s*/g, ' ÷ ').replace(/(\S)\s*[−-]\s*/g, '$1 − ').replace(/\s*:\s*/g, '∶');
     return /^-/.test(t) ? '−' + t.slice(1) : /^[=+@]/.test(t) ? "'" + t : t;
   };

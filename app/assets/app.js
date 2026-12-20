@@ -2177,7 +2177,7 @@
     if (rpnBusy) return;
     const s = RPN.undo.pop();
     if (s === undefined) { toast(tr('t.nothing-to-take-back.5faf9e', 'Nothing to take back', '取り消すものはありません'), 1400); return; }
-    try { RPN.stack = JSON.parse(s).filter((x) => x && typeof x.v === 'string').map(rpnClean); } catch (e) { }
+    try { RPN.stack = JSON.parse(s).filter((x) => x && typeof x.v === 'string').map(rpnClean).map((it) => { const h = rpnLine(it); return h ? rpnItem(h) : it; }); } catch (e) { } // ((QRF-65) a value whose line is there: as the line has it now (its value, exact form and ≈ when the line goes))
     rpnSave(); rpnPaint();
   }
   // a value as the stack shows it, as its line of the history does ((1.22.0, the review of 12-06): until then the decimal without ≈ and
@@ -2561,7 +2561,9 @@
           let n = 1;
           const before = v.slice(0, s);
           const m = before.match(/(?:[\p{L}_][\p{L}\p{N}_]*|[√∛∜])\($/u);
-          const rest = m && /^(?:, [^(),;[\]]*)*\)/.exec(v.slice(s));
+          // ((2.2.0, ChatGPT's 2nd review QRF-71) only the empty places of the function with it: separators, spaces and □; a typed argument
+          // after them stays (1+comb(, 123) lost its 123 until then: any text after ", " was taken as empty)
+          const rest = m && /^(?:[,;]\s*(?:□\s*)?)*\)/.exec(v.slice(s));
           if (rest) { n = m[0].length; f.value = v.slice(0, s - n) + v.slice(s + rest[0].length); f.setSelectionRange(s - n, s - n); targetChanged(); break; }
           if (/[\uDC00-\uDFFF]/.test(v[s - 1] || '')) n = 2;
           f.value = v.slice(0, s - n) + v.slice(e);
@@ -4744,7 +4746,8 @@
     if (!r) { parsedEl.textContent = ''; previewEl.textContent = ''; return; }
     // ((2.1.0, feature/cas-giac) for Giac: said, not the engine's answer (= asks Giac)
     if (r.casHint) { parsedEl.textContent = ''; previewEl.textContent = ''; msgEl.textContent = r.casHint; return; }
-    if (!r.ok) { previewEl.textContent = ''; msgEl.textContent = localMessage(r.error) || ''; msgEl.className = 'msg error'; return; }
+    // ((2.2.0, QRF-78) the reading of the expression before is not left above an error of this one)
+    if (!r.ok) { parsedEl.textContent = ''; previewEl.textContent = ''; msgEl.textContent = localMessage(r.error) || ''; msgEl.className = 'msg error'; return; }
     parsedEl.textContent = groupText(toDisplay(r.parsed || ''), true); // (1.16.2, R3)
     // ((1.17.1, the owner's request of 11-29 15:48 ⑤) the way the engine reads the expression, small above the field, only when it
     // says more than the field: "6 × 7" read as "6 × 7" was there twice. It keeps its place (no jump while typing), and its text)
@@ -4841,8 +4844,8 @@
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
   // translation for Giac could not read) left "committing" on, and every = after it said "still working out the calculation before"
   // until the app was started again. Now the busy state and its timers are let go, it is said, and the next = works out as before
-  async function commit(given) {
-    try { return await commitWork(given); }
+  async function commit(given, pasted) {
+    try { return await commitWork(given, pasted); }
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
       if (!committing) throw e;
@@ -4853,7 +4856,7 @@
       msgEl.className = 'msg error';
     }
   }
-  async function commitWork(given) {
+  async function commitWork(given, pasted) {
     const raw = given !== undefined ? String(given).trim() : exprEl.value.trim();
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
@@ -4868,6 +4871,8 @@
     if (!engineReady && given !== undefined) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
     // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT, a line of theirs)
     if (given === undefined && !histEdit && itKindOf(raw)) { await itCommit(itKindOf(raw), raw); return; }
+    // ((2.2.0, QRF-68) lines pasted into the history (pasted): sets and logic by their tools too, the field left as it is)
+    if (pasted && itKindOf(raw)) { await itCommit(itKindOf(raw), raw, true); return; }
     if (!engineReady) { commitWaiting = true; previewEl.textContent = tr('t.starting-the-calculation.6f307d', 'Starting the calculation engine… the result follows', '計算エンジンを準備中です。準備ができたら計算します'); return; }
     const expr = withoutOpenTo(normalizeExpr(raw));
     if (!expr) { msgEl.textContent = tr('t.nothing-to-calculate-yet.0db0a8', 'Nothing to calculate yet', 'まだ計算する式がありません'); msgEl.className = 'msg error'; return; }
@@ -6434,7 +6439,8 @@
   // is not three digits long (3,5, 12,25, not 1,000), the "," is the decimal sign
   function pastedDecimals(rows) {
     if (commaMode) return rows;
-    const cells = [].concat(...rows).filter((x) => /^[−+-]?\d+,\d+$/.test(x));
+    // ((2.2.0, QRF-74) flat, not [].concat(...rows): 130,000 rows were 130,000 arguments of a call, past what JavaScript takes)
+    const cells = rows.flat().filter((x) => /^[−+-]?\d+,\d+$/.test(x));
     if (!cells.length || cells.some((x) => /,\d{3}$/.test(x))) return rows;
     return rows.map((r) => r.map((x) => (/^[−+-]?\d+,\d+$/.test(x) ? x.replace(',', '.') : x)));
   }
@@ -6464,14 +6470,22 @@
     if (!/[\n\t]/.test(t)) return null;
     const rows = pastedDecimals(t.split('\n').filter((l) => l.trim() !== '').map((l) => l.split('\t').map((c) => c.trim())));
     const vals = rows.map((r) => r.map(pasteValue));
-    const n = [].concat(...vals).filter((v) => v !== null).length;
+    const n = vals.flat().filter((v) => v !== null).length;
     if (n < 2) return null;
     // the columns that hold values (a heading row and the names of the items left out)
-    const valCols = Math.max(...vals.map((r) => r.filter((v) => v !== null).length));
+    const valCols = vals.reduce((w, r) => Math.max(w, r.filter((v) => v !== null).length), 0);
     return { rows, vals, n, valCols };
   }
+  // ((2.2.0, ChatGPT's 2nd review QRF-67) a paste into the box of a line being edited: two or more values are asked about as in the field;
+  // one line goes in as it is, its line breaks and tabs as spaces (until then always so: 12 and 345 pasted became "12 345")
+  function pasteText(raw) {
+    const P = pastedValues(raw);
+    if (P) { pasteChoice(P); return; }
+    const t = String(raw || '').replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t+/g, ' ').trim();
+    if (t) insert(t);
+  }
   async function pasteChoice(P) {
-    const flat = [].concat(...P.vals).filter((v) => v !== null);
+    const flat = P.vals.flat().filter((v) => v !== null);
     const peek = clip(flat.slice(0, 4).map(toDisplay).join(', ') + (flat.length > 4 ? ', …' : ''), 60);
     const acts = [['sum', tr('t.add-them-up-with-headings.dd3555', 'Add them up with + (headings and other words left out)', '＋でつないで合計（見出しなどの文字は飛ばす）'), 'accent'],
       ['notes', tr('t.put-them-into-the.61d0c9', 'Put them into the calculation notes as lines (a new memo)', '計算メモに行として入れる（新しいメモ）')],
@@ -6486,22 +6500,34 @@
       // 1200 + 850 + (−300): a value with a sign or a space (12 kg) in parentheses
       const sum = flat.map((v, i) => (/^[−+-]|\s/.test(v) && (i > 0 || /\s/.test(v)) ? '(' + v + ')' : v)).join(' + ');
       exprEl.focus();
-      insert(toDisplay(sum));
+      // ((2.2.0, QRF-66) into an expression (text left outside what is chosen): the sum in brackets, as the sum of lines chosen goes in
+      // (K-A): 2×(3 + 4), not 2×3 + 4)
+      const outside = exprEl.value.slice(0, exprEl.selectionStart) + exprEl.value.slice(exprEl.selectionEnd);
+      insert(toDisplay(outside.trim() && flat.length > 1 ? '(' + sum + ')' : sum));
       exprChanged(true);
       return;
     }
-    // the rows with values only (a heading row left out); in each row its values
-    const valueRows = P.vals.map((r) => r.filter((v) => v !== null)).filter((r) => r.length);
+    // ((2.2.0, ChatGPT's 2nd review QRF-59) the columns of the table as they are: the columns that hold a value somewhere (a column of
+    // names left out as a whole) and the rows that hold one (a heading row left out). An empty cell keeps its place: in a matrix a 0 there,
+    // in the statistics its row left out (said), so that a value never moves into another column. Until then the values of each row were
+    // taken from the left, and "1, empty, 3" gave the pair (1, 3) and the row [1, 3, 0])
+    const used = [];
+    for (const r of P.vals) r.forEach((v, j) => { if (v !== null && used.indexOf(j) < 0) used.push(j); });
+    const cols = used.sort((a, b) => a - b), data = P.vals.filter((r) => r.some((v) => v !== null)), at = (r, j) => (r[j] === null || r[j] === undefined ? null : r[j]);
     if (k === 'stats') {
-      const two = P.valCols >= 2;
-      const rows = (two ? valueRows.filter((r) => r.length >= 2).map((r) => [r[0], r[1]]) : [].concat(...valueRows).map((v) => [v])).slice(0, STAT_MAX).map((r) => r.map(toDisplay));
+      const two = cols.length >= 2;
+      const pairs = two ? data.map((r) => [at(r, cols[0]), at(r, cols[1])]).filter((r) => r[0] !== null && r[1] !== null) : flat.map((v) => [v]);
+      const rows = pairs.slice(0, STAT_MAX).map((r) => r.map(toDisplay));
+      if (two && pairs.length < data.length) toast(trf('t.rows-with-an-empty-cell-were.79e994', 'Rows with an empty cell were left out ({0}): the two values of a row stay together', '空欄のある行は入れていません（{0} 行）。同じ行の 2 つの値を組にします', data.length - pairs.length), 3500);
+      else if (pairs.length > STAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+      if (!rows.length) return;
       statsWith({ cols: two ? 2 : 1, rows, mode: 'data' });
       return;
     }
     if (k === 'mat') {
-      const w = Math.min(MAT_MAX, P.valCols), rows = valueRows.slice(0, MAT_MAX).map((r) => { const a = r.slice(0, w); while (a.length < w) a.push('0'); return a; });
+      const fields = cols.slice(0, MAT_MAX), rows = data.slice(0, MAT_MAX).map((r) => fields.map((j) => (at(r, j) === null ? '0' : r[j])));
       openForm('mat', { matrix: '[' + rows.map((r) => r.join(', ')).join('; ') + ']' });
-      if (valueRows.length > MAT_MAX || P.valCols > MAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+      if (data.length > MAT_MAX || cols.length > MAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
       return;
     }
     // the notes: a line for each row; a row of words (a heading) as a note ("# Item Amount"), the name of an item and its value
@@ -6526,7 +6552,8 @@
   // the end says which; Undo takes all the lines put in away, and the variables they defined back as they were. When the
   // history (300 lines) is too short for them, it says first that older lines go (those with ★ stay).
   function pastedExpr(c) {
-    let s = String(c || '').trim();
+    // ((2.2.0, QRF-68) full-width digits made ASCII first, as the field and pastedValues read them: "１２" was no expression)
+    let s = normalizeJa(String(c || '')).trim();
     if (s[0] === "'") s = s.slice(1).trim(); // (a cell kept as text by "Copy as a table": = + @ first)
     s = s.replace(/∶/g, ':'); // (the colon of 12:30 written as ∶ by "Copy as a table", so that it is not a time)
     if (!s || !/[0-9√∛π∞#]/.test(s)) return null;
@@ -6546,7 +6573,7 @@
     for (let k = 0; k < items.length && !stop; k++) {
       toast(trf('t.calculating.ec686b', 'Calculating {0} / {1}', '計算中 {0} / {1}', k + 1, items.length), 120000, [tr('t.stop.9e2534', 'Stop', '中止'), () => { stop = true; }]);
       const last0 = history[history.length - 1];
-      await commit(items[k].expr);
+      await commit(items[k].expr, true); // ((QRF-68) pasted: sets and logic by their tools, as = takes them)
       const last = history[history.length - 1];
       if (last && last !== last0) added.push(last); else failed.push(items[k].row);
     }
@@ -7134,7 +7161,8 @@
     let e = String(expr);
     if (!Array.isArray(unc) || !unc.length) return e;
     for (const d of new Set(unc.map((x) => String(x || '').replace(/^[−-]/, '')).filter((x) => APPROX_DEC.test(x)))) {
-      const re = new RegExp('(?<![\\p{L}\\p{N}_.±])' + d.replace(/[.]/g, '\\.') + '(?![\\p{N}.]|E[−+-]?\\d)(?!\\s*±)', 'gu');
+      // ((2.2.0, QRF-75) the decimal as it is, every sign escaped: the "+" of 1.23E+4 was a repetition of the pattern, so it was not found)
+      const re = new RegExp('(?<![\\p{L}\\p{N}_.±])' + d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{N}.]|E[−+-]?\\d)(?!\\s*±)', 'gu');
       e = e.replace(re, () => '(' + d + '±' + halfUlp(d) + ')');
     }
     return e;
@@ -7851,11 +7879,13 @@
     const val = el('span', { class: 'ts-val', 'aria-hidden': 'true' });
     const range = el('input', { type: 'range', class: 'ts-range', min: String(lo), max: String(hi), step: '1', 'aria-label': title });
     const back = el('button', { class: 'btn ts-reset', type: 'button', text: tr('t.back-the-size-of-the-history.4225d0', 'Back (the size of the history)', '元に戻す（履歴の大きさに合わせる）') });
-    const set = (n) => {
+    // ((2.2.0, QRF-77) show: only the controls (the sheet opened); the lines change when the slider is moved or Back is tapped. Until then
+    // opening and closing the sheet gave every line chosen the size of the first)
+    const set = (n, show) => {
       const f = Math.max(lo, Math.min(hi, n)) / 100;
-      for (const h of list) { if (Math.abs(f - 1) < 0.005) delete h.fs; else h.fs = f; lineFsApply(h); }
+      if (!show) for (const h of list) { if (Math.abs(f - 1) < 0.005) delete h.fs; else h.fs = f; lineFsApply(h); }
       range.value = String(Math.round(f * 100)); val.textContent = Math.round(f * 100) + '%'; range.setAttribute('aria-valuetext', Math.round(f * 100) + '%');
-      back.hidden = Math.abs(f - 1) < 0.005;
+      back.hidden = list.every((h) => !h.fs || Math.abs(h.fs - 1) < 0.005);
       if (histEdit && list.indexOf(histEdit.h) >= 0) syncLiveRow();
     };
     range.addEventListener('input', () => set(Number(range.value)));
@@ -7863,7 +7893,7 @@
     back.addEventListener('click', () => { set(100); saveHistory(); });
     sh.append(el('div', { class: 'stitle', text: title }), el('div', { class: 'ts-box line-ts' }, el('div', { class: 'ts-row' }, range, val), back),
       el('button', { text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
-    set(Math.round((list[0].fs || 1) * 100));
+    set(Math.round((list[0].fs || 1) * 100), true);
     // (the first line in sight above the sheet)
     const it = Array.from(histEl.querySelectorAll('.h-item')).find((x) => x._h === list[0]);
     if (it) { it.scrollIntoView({ block: 'start' }); pinHistHere(); } // ((1.16.5) the app's own scroll: the end no longer followed if it left it)
@@ -10268,10 +10298,10 @@
     });
     c.addEventListener('paste', (e) => {
       e.preventDefault();
-      const t = String((e.clipboardData && e.clipboardData.getData('text')) || '').replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t+/g, ' ').trim();
-      if (!t) return;
+      const raw = String((e.clipboardData && e.clipboardData.getData('text')) || '');
+      if (!raw.trim()) return;
       exprEl.setSelectionRange(c.selectionStart, c.selectionEnd);
-      insert(t);
+      pasteText(raw); // ((2.2.0, QRF-67) values asked about as in the field)
     });
     return c;
   }
@@ -25141,7 +25171,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const it of histEl.querySelectorAll('.h-item')) {
       const h = it._h;
       if (!h) continue;
-      const hay = toolNorm(toDisplay(h.expr) + ' ' + displayResult(h) + ' ' + (h.note || ''));
+      // ((2.2.0, QRF-76) a line of a tool by the input it shows (its expression is empty))
+      const hay = toolNorm((h.tool ? String(h.tin || '') : toDisplay(h.expr)) + ' ' + displayResult(h) + ' ' + (h.note || ''));
       // ((fix/input-hist-220, N-5) a number typed as the answers show it, with its groups (1,234,567): looked for without them too
       const ok = !words.length || words.every((w) => hay.indexOf(w) >= 0 || (/\d/.test(w) && hay.indexOf(ungroupText(w)) >= 0));
       it.hidden = !ok;
@@ -25372,7 +25403,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // engine; H1: the minus sign "-" (Excel and Google Sheets read −5 with U+2212 as text) and 1.2E+20 for 1.2 × 10^20
   const SHEET_SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+', '−': '-' };
   const sheetNumber = (t) => String(t)
-    .replace(/\s*×\s*10\^?\s*([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|[−+-]?\d+)/g, (m, e) => { const d = e.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺−]/g, (c) => SHEET_SUP[c]); return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, ''); })
+    // ((2.2.0, QRF-72) a power of ten only as 10^3 or 10³: "1.5 × 100 m" is a product (its last 0 was read as the power, 1.5E+0 m)
+    .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g, (m, plain, sup) => { const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺−]/g, (c) => SHEET_SUP[c]); return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, ''); })
     .replace(/(\d)E([−+-]?)(\d+)/g, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d)
     .replace(/−/g, '-');
   async function tableAnswer(h) {
@@ -25393,7 +25425,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1.16.0, H2) only digits with / - : (1/2, 3-4, 12:30): with the signs of the screen, ÷ and −, and ∶ for the colon, so that
   // the spreadsheet reads text, not the date 2 January or the time 12:30 (LibreOffice: 1/2 a date, 12:30 a time, 1 ÷ 2 text)
   const tableExpr = (h) => {
-    let t = toDisplay(String(h.expr || '')).replace(/[\t\n]+/g, ' ');
+    let t = (h.tool ? String(h.tin || '') : toDisplay(String(h.expr || ''))).replace(/[\t\n]+/g, ' '); // ((QRF-76) a tool's line: its input)
     if (/^[\d\s.,:\/÷−-]+$/.test(t) && !/^[−-]?\d+(?:[.,]\d+)?$/.test(t.trim())) t = t.replace(/\s*\/\s*/g, ' ÷ ').replace(/(\S)\s*[−-]\s*/g, '$1 − ').replace(/\s*:\s*/g, '∶');
     return /^-/.test(t) ? '−' + t.slice(1) : /^[=+@]/.test(t) ? "'" + t : t;
   };
@@ -30660,11 +30692,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (w.ok) { previewEl.textContent = (/=/.test(w.r.answer) ? '' : '= ') + w.r.answer; msgEl.textContent = w.r.note || ''; msgEl.className = 'msg'; }
     else { msgEl.textContent = w.error; msgEl.className = 'msg error'; }
   }
-  async function itCommit(kind, raw) {
+  // ((2.2.0, QRF-68) keep: a line pasted into the history, the field and its message left as they are; a failure is counted by the paste)
+  async function itCommit(kind, raw, keep) {
     const w = await itWork(kind, raw, false);
-    if (!w.ok) { msgEl.textContent = w.error; msgEl.className = 'msg error'; return; }
+    if (!w.ok) { if (!keep) { msgEl.textContent = w.error; msgEl.className = 'msg error'; } return; }
     addToolLine(Object.assign({}, w.r, { mini: w.r.mini || null }));
-    exprEl.value = ''; exprChanged(); showPreview(null); msgEl.textContent = '';
+    if (!keep) { exprEl.value = ''; exprChanged(); showPreview(null); msgEl.textContent = ''; }
   }
   // the band of the signs of sets or of logic above the field, while such an expression is typed
   // (made when first needed: exprChanged may come before this part of the file has run)

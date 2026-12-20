@@ -3372,6 +3372,7 @@
     "t.second-derivative-the-third.b080c7": "二階導數（第三個引數是階數；d²/dx² 鍵）",
     "t.sector.39fd20": "扇形",
     "t.set-but-it-could-not-be.d1fee5": "已設定，但無法儲存到檔案",
+    "t.rows-with-an-empty-cell-were.79e994": "有空白儲存格的列未放入（{0} 列）：同一列的兩個值保持成對",
     "t.was-deleted-but-this-could.6064ba": "已刪除 {0}，但無法儲存到檔案：重新啟動 QCalc 後 {0} 會回來",
     "t.settings.c7f73b": "設定",
     "t.seven-colors-for-the-keys.ef7621": "按鍵與強調顯示有七種顏色可選（淺色與深色主題皆可）",
