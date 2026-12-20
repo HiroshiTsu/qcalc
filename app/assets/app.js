@@ -25258,7 +25258,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((fix/input-hist-220, K-C, D-072) "Select" beside the number found: the lines found are selected, with their sum and average at once (the
   // rent of every month: search "rent", Select). Until then selecting closed the search and began with no line chosen
   const hsSel = el('button', { class: 'btn hs-sel', type: 'button', hidden: true, text: tr('t.select.859822', 'Select', '選ぶ'), 'aria-label': tr('t.select-lines-sum-average.f08ccb', 'Select lines: sum, average, copy', '行を選んで合計・平均・コピー'),
-    onclick: () => { const found = Array.from(histEl.querySelectorAll('.h-item')).filter((it) => !it.hidden && it._h).map((it) => it._h); if (found.length) openHistSelect(null, found); } });
+    onclick: () => selectFound() });
+  // ((fix/ih-5-6, IH-5: QCalc実装2's review of fix/input-hist-220, 12-20) the lines found, without the lines of tools (their answers are text,
+  // and the bar adds nothing up when one of them is selected: the rent of every month and a line of a tool with the note "rent" gave no
+  // sum); the lines left out are said, with the words of "the sum as a formula" (K-A)
+  const foundLines = () => Array.from(histEl.querySelectorAll('.h-item')).filter((it) => !it.hidden && it._h).map((it) => it._h);
+  function selectFound() {
+    const found = foundLines(), use = found.filter((h) => !h.tool), left = found.filter((h) => h.tool);
+    if (use.length) openHistSelect(null, use);
+    if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は入れていません（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
+  }
   const hsBar = el('div', { class: 'hsearch', hidden: true }, hsInput, hsCount, hsSel,
     el('button', { class: 'icon-btn', type: 'button', 'aria-label': tr('t.close-the-search.9c897f', 'Close the search', '検索を閉じる'), text: '×', onclick: () => closeHistSearch() }));
   $('.bar').append(hsBar);
@@ -25299,9 +25308,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     // ((K-C) the lines found can be selected: the number found is said on the button ("Select (2)"), and its own text is left to the
     // screen reader, so that the box to type in keeps its width on a narrow phone (German at 320 px: 64 px were left with both)
-    const some = words.length > 0 && n > 0;
+    // ((IH-5) the lines that "Select" takes: not the lines of tools)
+    const m = words.length ? foundLines().filter((h) => !h.tool).length : 0, some = words.length > 0 && m > 0;
     hsSel.hidden = !some;
-    hsSel.textContent = tr('t.select.859822', 'Select', '選ぶ') + (some ? ' (' + n + ')' : '');
+    hsSel.textContent = tr('t.select.859822', 'Select', '選ぶ') + (some ? ' (' + m + ')' : '');
     hsCount.classList.toggle('hs-count-sr', some);
     const sec = histEl.querySelector('.h-pinned');
     if (sec) sec.hidden = !Array.from(sec.querySelectorAll('.h-item')).some((x) => !x.hidden);
@@ -25415,8 +25425,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // and not when no line selected has a unit (2 + i, 1 + sin(1), 3x + 1 are sums as they are written): until then all of these were
     // refused as units that do not match. A line knows its unit since 2.0.0 (h.prec is there, h.units when it has one); with an older line,
     // or one read from a file, it is as before
-    const known = list.every((h) => 'prec' in h), anyUnit = list.some((h) => !!h.units);
-    if (!r.units && (!known || anyUnit) && /[A-Za-z¥$€£₩₹]/.test(exact) && /\s[+−]\s/.test(exact.replace(/\([^()]*\)/g, ''))) {
+    // ((fix/ih-5-6, IH-6: QCalc実装2's review of fix/input-hist-220) an angle is a unit too, although the engine gives it no "units" (an angle has
+    // no SI dimension): a line of an angle (30°, 0.52 rad, 50 gon) makes the check look, and ° ′ ″ are seen as units. Until then 30° and 5
+    // gave "Sum = 30° + 5" (also before N-4: ° is not a letter)
+    const ANGLE = /[°′″]|(?:^|[\s\d])(?:rad|gon|gra|arcmin|arcsec|turn)\b/;
+    const known = list.every((h) => 'prec' in h), anyUnit = list.some((h) => !!h.units || ANGLE.test(String(h.result || '')));
+    if (!r.units && (!known || anyUnit) && /[A-Za-z¥$€£₩₹°′″]/.test(exact) && /\s[+−]\s/.test(exact.replace(/\([^()]*\)/g, ''))) {
       selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-do-not-match-so.22c9c7', 'The units do not match, so they cannot be added up', '単位がそろっていないので、合計できません') }));
       return;
     }
