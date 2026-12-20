@@ -1,9 +1,13 @@
 // "Export the history" with the read-back check (2.2.0, fix/r2-safestore, SS-01 and SS-02), in the page (Playwright):
 //   HE01  a history that reads back the same (a price kept in yen 1 600円 with its value 1648, grouped answers): the file is written at
 //         once (no question), and read back gives the value 1648 for #n
-//   HE02  a line numbered 1234567890 (the file reads numbers of 9 digits): the question "Line #1234567890 would not come back the same …
-//         Export anyway?" before anything is written; closed: nothing written; "Export anyway": the file is written
+//   HE02  a line whose kept value (the value #n uses, 5) does not fit its answer shown (4): the file cannot keep that value, so the question
+//         "Line #7 would not come back the same … Export anyway?" before anything is written; closed: nothing written; "Export anyway": the
+//         file is written. ((2.2.0, QRF-39) until then a line numbered 1234567890 was used (the file reads numbers of 9 digits): since QRF-39
+//         a number of more than 9 digits is taken away at the start (the line gets a new number), so no such line is in the history: HE04)
 //   HE03  the same in English and German (the question translated, the button "Export anyway" / "Trotzdem exportieren")
+//   HE04  (QRF-39) a line numbered 1234567890 in the storage: at the start it gets a new number of at most 9 digits, keeps its answer, and
+//         the history is exported at once (no question)
 //   HE--  no page errors
 // Usage: node tests/ui/test-histexport220.js [url]   (exit 0 only when every case ran and passed)
 const { chromium } = require('playwright');
@@ -51,8 +55,8 @@ async function open(browser, lang, locale, history) {
       await P.ctx.close();
     }
     // HE02, HE03
-    for (const [id, lang, locale, word, button] of [['HE02', 'ja', 'ja-JP', /#1234567890 の行が同じに戻りません/, 'このまま書き出す'], ['HE03', 'en', 'en-US', /Line #1234567890 would not come back the same/, 'Export anyway'], ['HE03', 'de', 'de-DE', /Die Zeile #1234567890 käme aus dieser Datei nicht gleich zurück/, 'Trotzdem exportieren']]) {
-      const P = await open(browser, lang, locale, [line(1, {}), line(1234567890, { expr: '2+2', result: '4' })]);
+    for (const [id, lang, locale, word, button] of [['HE02', 'ja', 'ja-JP', /#7 の行が同じに戻りません/, 'このまま書き出す'], ['HE03', 'en', 'en-US', /Line #7 would not come back the same/, 'Export anyway'], ['HE03', 'de', 'de-DE', /Die Zeile #7 käme aus dieser Datei nicht gleich zurück/, 'Trotzdem exportieren']]) {
+      const P = await open(browser, lang, locale, [line(1, {}), line(7, { expr: '2+2', result: '4', input: '5', noans: true })]);
       let early = null;
       const first = P.page.waitForEvent('download', { timeout: 4000 }).then(() => { early = true; }).catch(() => { early = false; });
       await P.tapExport();
@@ -70,12 +74,25 @@ async function open(browser, lang, locale, history) {
       const q2 = await P.sheet();
       const [dl] = await Promise.all([P.page.waitForEvent('download', { timeout: 15000 }), P.page.evaluate((b) => { Array.from(document.querySelectorAll('#sheet.open button')).find((x) => x.textContent.trim() === b).click(); }, button)]);
       const text = require('fs').readFileSync(await dl.path(), 'utf8');
-      check(id, lang + ': the question before anything is written, nothing when closed, the file with "' + button + '"', early === false && q && word.test(q.title) && q.buttons.indexOf(button) >= 0 && none === true && q2 && /1234567890/.test(text), { early, q, none, text: text.slice(0, 200) });
+      check(id, lang + ': the question before anything is written, nothing when closed, the file with "' + button + '"', early === false && q && word.test(q.title) && q.buttons.indexOf(button) >= 0 && none === true && q2 && /"2\+2"/.test(text), { early, q, none, text: text.slice(0, 200) });
+      await P.ctx.close();
+    }
+    // HE04
+    {
+      const P = await open(browser, 'en', 'en-US', [line(1, {}), line(1234567890, { expr: '3+3', result: '6' })]);
+      const nos = await P.page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').map((h) => [h.n, h.result]));
+      let text = null, asked = null;
+      try {
+        const [dl] = await Promise.all([P.page.waitForEvent('download', { timeout: 15000 }), P.tapExport()]);
+        text = require('fs').readFileSync(await dl.path(), 'utf8');
+      } catch (e) { asked = await P.sheet(); }
+      const six = nos.find((x) => x[1] === '6');
+      check('HE04', 'a line numbered 1234567890: numbered ' + JSON.stringify(nos) + ' at the start, exported at once', six && six[0] >= 1 && six[0] <= 999999999 && new Set(nos.map((x) => x[0])).size === nos.length && text && /"3\+3"/.test(text) && !/1234567890/.test(text), { nos, asked, text: text && text.slice(0, 300) });
       await P.ctx.close();
     }
   } finally { await browser.close(); }
   check('HE--', 'no page errors', errors.length === 0, errors);
   const failed = results.filter((r) => !r.ok).length;
   console.log(results.length - failed + ' passed, ' + failed + ' failed');
-  process.exit(failed || results.length !== 5 ? 1 : 0);
+  process.exit(failed || results.length !== 6 ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
