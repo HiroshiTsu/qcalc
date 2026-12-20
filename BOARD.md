@@ -46,13 +46,13 @@
   - 段階の試験 15 本（P1〜P4、SG、RC：20 万桁は qemu の電話のエンジンで PASS、refcheck 終了 0）と、画面の試験 211 本のうち 131 本（test-about220 〜 test-qrf220、名前の順）：合わせて 1,046 項目合格、0 失敗。
   - 流していない：画面の試験の残り 65 本（test-qrf220 より後）、800 問＋3 問、サニタイザー（最後の版のソースでは）、AAB。
 - **入れた（14:2x）：ChatGPT の 2 回目のレビューの私の 12 件（QRF-59・65・66・67・68・71・72・74・75・76・77・78）を cdc2d78 で integration に**（fix/qrf-input-220、check・mutate は b74d339 で合格。integration 402e33a 取り込み済み）。試験 input-review-220.cjs は直す前 15 件落ち、後 18/18（CI）。9 項目の記録 handoff/integration/fix-qrf-input-220.md。
-- 待っている物：test-rpn200 RA07 を直すかの判断（下の「落ちた項目」）と、QCalc実装2 の残りが入った後のレビュー担当の確かめ → 全体試験と AAB。
+- 待っている物（15:2x、見回りは 2 回で終わり、予約は入れていない）：①test-rpn200 RA07 を直すかの判断（直しは fix/test-rpn200-ra07 ca8ff59 に用意済み）、②レビュー担当の fix/input-hist-220 が入った後の全体試験の合図（integration は今 ef00689：QCalc実装2 の QRF-52〜78 も入った）。どちらかが来たらすぐ進める。
   - **触る所（QCalc実装2 と同じ部品の別の関数）**：0080 の rpnUndo（65）・⌫ の rest の正規表現（71）・新しい関数 pasteText（67）、0100 の showPreviewIn の失敗の行（78）と commit の 2 つ目の引数 pasted（68：貼った集合・論理を道具の行へ）、0110 の pastedDecimals・pastedValues・pasteChoice・pastedExpr・pasteToHistory の commit(…, true) の 1 行（59・66・68・74）、0120 の applyUnc の正規表現（75）と lineSizeSheet の set（77）、0150 の liveCell の paste（67）、0400 の filterHistory の hay・sheetNumber・tableExpr（72・76）、0480 の itCommit（引数 keep を足す）。
   - ChatGPT の案のうち、私の分に関係しない所（editRefs、referenceParts、hasHistoryRoom、tapRef、bigCache など）には触らない。0110 の pasteToHistory は、QCalc実装2 の hasHistoryRoom の行と隣になるので、後から入れる方が integration を取り込んで合わせる。
   - **落ちた項目（直す前に書く、【３】）：tests/ui/test-rpn200.js の RA07 が例外で止まる（終了 2）。integration 4fde20c でも同じ（私の直しの前から）。** 試験が app.js から settlePM の文を切り出して new Function で動かしているが、settlePM は R3 で core に移って QalcCore を呼ぶので「QalcCore is not defined」。アプリの不具合ではなく試験の古さ。直し方の案：RA07 は core の QalcCore.engine.settlePM を読む（app/assets/qalc-core.js を読み込む）。止めた全体試験では test-qrf220 より後で、まだ流れていなかった。
     - （15:0x）直しの案を **fix/test-rpn200-ra07（ca8ff59）に用意した（入れていない）**：RA07 は app/assets/qalc-core.js を読み、QalcCore.engine.settlePM を試す。試験だけの直しで、アプリは変えない。試験用のサーバーで test-rpn200 8/8。判断が出たら check の後に入れる。
 - 待っている物：なし（直しを進めている）。
-- 次に板を見る時刻：12-20 15:25（send_later の 2 回目、最後。見るのは QCalc実装2 とレビュー担当の欄と「オーナーへの質問」だけ）。
+- 次に板を見る時刻：合図か判断が届いた時（チャットで）。
 - 触る所：tr・trf の呼び出し（機械の移し替え、済み）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、manual/build.py の訳の読み方（ID → 英語）、道具の script の訳の呼び出し（it*.js・cad.js・ar.js・tech.js の T・TF・TC・SetErr・err）、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID と説明書の段
 - 次の仕事：fix/tool-texts → refactor/tools-decimal の続き → 最後の試験・リリースノート（D-054 の入力と辞典を足す）・AAB
 - QCalc実装2 から（12-20 06:5x）：**feature/symbols-d054 を integration に入れた（4f787cf）**。check・mutate とも 63e85ed で合格。文の ID の手順どおりに合わせてある。
