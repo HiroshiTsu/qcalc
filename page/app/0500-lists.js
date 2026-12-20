@@ -21,7 +21,7 @@
   // number of digits, shown in the sheet of the tools' results (into the field, keep it in the history, copy); the
   // precision of the settings and the line stay as they are
   async function recalcWithDigits(h) {
-    const i = history.indexOf(h);
+    let i = history.indexOf(h);
     if (i < 0) return;
     const k = await sheet(tr('t.work-it-out-with-other.1a4960', 'Work it out with other digits', '桁数を変えて計算し直す'), [30, 50, 100].map((n) => [String(n), trf('t.digits.bce715', '{0} digits', '{0} 桁', n)]).concat([['other', tr('t.other.10cf91', 'Other…', 'その他…')]]));
     if (!k) return;
@@ -37,13 +37,17 @@
     // the settings of now with the digits chosen (as a line edited in place); nothing is defined or kept: a line that
     // defines a value ("a := 2/3") gives its value, a line that defines a function or changes something else is not worked out
     let expr = h.expr;
-    const rx0 = refsAt(expr, i, n);
+    i = history.indexOf(h);
+    if (i < 0) return;
+    const rx0 = editRefs(expr, h, n);
     if (rx0.error) { toast(rx0.error, 3500); return; } // (1.16.0: "#12" of a line that is gone)
     // ((2.0.0, 0-B) the approximate lines it uses worked out again with n digits first, when they can be; the answer the digits that are right)
     if (lineRefs(expr).length) await refineRefs(expr, h.n, n, clock.now() + Math.min(timeLimit() * 1000, 15000), 0);
     const calc = async (e) => { // ((2.1.0, LOW-5) and Giac
-      const ex = applyUnc(withAns(e, i, n), h.unc), opts = Object.assign(lineOpts(h), { precision: n });
-      return withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, refsAt(e, i, n).approx, n));
+      const rx = editRefs(e, h, n);
+      if (rx.error || !history.includes(h)) return { ok: false, error: rx.error };
+      const ex = rx.expr, opts = Object.assign(lineOpts(h), { precision: n });
+      return withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, rx.approx, n));
     };
     let r = await calc(expr);
     const vd = /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)\s*(.+)$/su.exec(expr);

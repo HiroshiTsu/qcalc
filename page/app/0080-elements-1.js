@@ -928,9 +928,9 @@
     let v = r && r.ok && !r.timeout && !r.deferred && Number(r.base === undefined ? S.base : r.base) === 10 ? progInt(r.result, r.approx) : null;
     if (v === null && r && r.ok && Number(r.base === undefined ? S.base : r.base) !== 10 && exprEl.value.trim()) {
       const seq = ++progSeq, raw = exprEl.value.trim();
-      const rx = expandHistRefs(withoutOpenTo(normalizeExpr(raw)), histNo + 1);
+      const rx = editRefs(withoutOpenTo(normalizeExpr(raw)), histEdit && histEdit.h);
       if (!rx.error) {
-        const q = await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(engineOpts(), { base: 10 }), timeout: 1500 });
+        const q = await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(lineOpts(histEdit && histEdit.h), { base: 10 }), timeout: 1500 });
         if (seq !== progSeq || exprEl.value.trim() !== raw) return;
         v = q && q.ok && !q.timeout ? progInt(q.result, q.approx) : null;
       }
