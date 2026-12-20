@@ -10,6 +10,7 @@
 //   RD6 the definitions of a data file, the third stopped by the time limit: 3 not brought back (the first two were made in an engine
 //       that started again, so they are gone too), and the list has none of them
 //   RD7 the same with all answered: 0 not brought back, all three listed
+//   RD8 (QRF-41) a temporary definition of 20,001 characters (an astral letter counts 1): refused before anything is sent; 20,000 sent
 // Usage: node tests/refactor/redefine.cjs [checkout]     exit 0 only when every case gives what it should
 'use strict';
 const path = require('node:path');
@@ -102,6 +103,12 @@ const fnDef = (name, expr, temporary) => ({ name, sig: name + '(x)', expr, tempo
     check(id, stop ? 'a data file whose third definition was stopped: 3 not brought back, none listed' : 'the same answered: 0 not brought back, all three listed',
       stop ? n === 3 && JSON.stringify(list) === '[]' : n === 0 && JSON.stringify(list) === JSON.stringify(['f:a', 'f:b', 'f:c']), { n, list, missing: q.defineAll ? null : 'defineAll' });
   }
+  {
+    const { q, asked } = fresh();
+    const e1 = await q.defineAgain('variable', 'k', 'k', '1'.repeat(20001), true), n1 = asked('calc').length;
+    const e2 = await q.defineAgain('function', 'f', 'f(x)', '\u{1d465}'.repeat(20000), true), n2 = asked('calc').length;
+    check('RD8', 'a temporary definition of 20,001 characters: refused, nothing sent; 20,000 (astral letters) sent', /too long/.test(e1) && n1 === 0 && e2 === '' && n2 === 1, { e1, n1, e2, n2 });
+  }
   console.log(passed + ' passed, ' + failed + ' failed');
-  process.exit(failed || passed !== 7 ? 1 : 0);
+  process.exit(failed || passed !== 8 ? 1 : 0);
 })().catch((e) => { console.log('FAIL threw ' + String(e && e.stack || e).slice(0, 600)); process.exit(1); });

@@ -21,6 +21,8 @@ const FILES = ['numbers.ts', 'shop.ts', 'history.ts', 'settings.ts', 'codec.ts',
 const TESTS = { 'numbers.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts', 'core/test/rounding.test.ts'], 'shop.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts'], 'history.ts': ['core/test/r1.test.ts'], 'settings.ts': ['core/test/r1.test.ts'], 'codec.ts': ['core/test/r2.test.ts'], 'result.ts': ['core/test/r2.test.ts', 'core/test/rounding.test.ts'], 'async.ts': ['core/test/r3.test.ts'], 'engine.ts': ['core/test/r3.test.ts', 'core/test/gate.test.ts'], 'clock.ts': ['core/test/clock.test.ts'], 'symbols.ts': ['core/test/symbols.test.ts'] };
 // mutants that cannot change an answer (equivalent), by file, the text of the line and the mutation: each with why
 const EQUIVALENT = [
+  // ((2.2.0, QRF-41) definitionLength: one step more reads rest[rest.length], undefined, which is none of the characters looked at)
+  ['engine.ts', 'for (let i = 0; i < rest.length; i++) {', '<→<=', '(definitionLength) the step i = rest.length reads undefined: no quote, bracket or comma, the loop ends with -1 as before'],
   // ((2.2.0, D-060【３】) decQuotText: a = 0 is written without a sign whatever neg is, b = 0 was refused before, k = 0 multiplies by 1
   ['numbers.ts', 'const neg = (a.m < 0n) !== (b.m < 0n);', '<→<=', '(decQuotText) a.m = 0: the quotient is 0, written without a sign (neg is used only when a digit or a remainder is not 0); b.m = 0 was refused before'],
   ['numbers.ts', 'const neg = (a.m < 0n) !== (b.m < 0n);', '0n→1n', '(decQuotText) for a BigInt m < 1 is m ≤ 0: as the line above'],
