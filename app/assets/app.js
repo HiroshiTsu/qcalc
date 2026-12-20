@@ -4940,10 +4940,10 @@
     // ((fix/qrf-52-78, HV-2) no line for no sure digit (HT-1): the engine's ans taken back; a name not given it (its value first, nameless)
     const engineNow = async () => {
       const vd = rx.expr.indexOf('±') >= 0 && /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)\s*/u.exec(rx.expr), body = vd ? rx.expr.slice(vd[0].length) : '';
-      const pre = vd ? settleUnc(await Bridge.send('calc', { expr: body, opts: casOpts, timeout: limit * 1000, store: false, preview: false, max_chars: MAX_RESULT }), body, expr, refs) : null;
-      if (pre && pre.lossFail) return pre; // (a value with no sure digit: no name given)
-      const raw0 = await Bridge.send('calc', { expr: rx.expr, opts: casOpts, timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), u = settleUnc(raw0, rx.expr, expr, refs);
-      if (u && u.lossFail) ansAgain(raw0);
+      const ask = (e, keep) => Bridge.send('calc', Object.assign({ expr: e, opts: casOpts, timeout: limit * 1000, store: keep, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }, keep ? {} : { preview: false }));
+      const pre = vd ? settleUnc(await ask(body, false), body, expr, refs) : null; if (pre && pre.lossFail) return pre; // (no name given it)
+      const raw0 = await ask(rx.expr, true), u = settleUnc(raw0, rx.expr, expr, refs);
+      if (u && u.lossFail) ansAgain(raw0); // (the ans it kept, taken back)
       return settleEq(addNotes(await fixIntegral(plainerForms(u, rx.expr), rx.expr, casOpts), rx.notes));
     };
     let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
