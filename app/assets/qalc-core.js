@@ -1578,6 +1578,21 @@ function greekAt(s, i) {
 // each small Greek letter read as an unknown, in the runs of a name (letters, digits, "_") without other Greek letters (each run read once:
 // linear). A run with "_" is a name, as typed (H1, the review of 12-20: ε_0, μ_B, sin2θ_W, m_μ are the engine's constants, x_α the user's;
 // \ε_0 was an unknown named ε_0); so is a run that is the name of one of the user's variables (αβ = 2, then αβ is theirs)
+// R-1 (the reviewer's second review, the owner 12-20 09:4x): the names of the engine with a Greek letter that are typed without their
+// underscore (the engine reads ε0 as ε_0, the electric constant; mμ the mass of the muon; σ0 … σ3 Pauli's matrices): kept as typed,
+// wherever they are in a run of letters (2ε0, ε0μ0, ε0x: 2 × ε0, ε0 × μ0, ε0 × x), as 2.1.1 sent them. From the data of libqalculate
+// 5.13.2 (variables, units, functions, prefixes: a name with a Greek letter and the flag s, without its underscore, and the other names
+// of more than one character); tests/engine-names.cjs checks this list against that data.
+const ENGINE_GREEK = Object.freeze(['ε0', 'μ0', 'µ0', 'μB', 'µB', 'Φ0', 'μN', 'µN', 'mτ', 'mμ', 'mµ', 'mα', 'λC', 'λCμ', 'ƛCμ',
+    'λCn', 'λCp', 'λCτ', 'ƛCτ', 'σt', 'sin2θW', 'σ0', 'σ1', 'σ2', 'σ3', 'abΩ', 'statΩ', 'primeπ']);
+// the places of a run that are in a name of the engine (every place of every name found: overlapping names, λCμ and λC, cover the same)
+function engineNameAt(run) {
+    const inName = new Uint8Array(run.length);
+    for (const name of ENGINE_GREEK)
+        for (let at = run.indexOf(name); at !== -1; at = run.indexOf(name, at + 1))
+            inName.fill(1, at, at + name.length);
+    return inName;
+}
 function greekLetters(s, keep, from) {
     const out = [];
     if (!GREEK.test(s))
@@ -1586,9 +1601,10 @@ function greekLetters(s, keep, from) {
         const run = m[0];
         if (!GREEK.test(run) || OTHER_GREEK.test(run) || run.includes('_') || keep(run, from + m.index))
             continue;
+        const inName = engineNameAt(run);
         let i = m.index;
         for (const c of run) {
-            if (GREEK.test(c) && greekAt(s, i) && !keep(c, from + i))
+            if (GREEK.test(c) && inName[i - m.index] === 0 && greekAt(s, i) && !keep(c, from + i))
                 out.push(i);
             i += c.length;
         }
