@@ -73,7 +73,12 @@
   - ② 古い期待値の 3 本：roundedvalues210（20 桁の 10 進と QRF-33）17/17、sharemark122 SM07（ID のある形）12/12、ansprec201 AP07（ans の後に読む）15/15。理由と根拠は handoff/integration/fix-before-note-220.md（9 項目つき）。
   - vm：money-review220 6/6、keep-exact 2/2、input-review-220 18/18、history-review-220 40/40。ratchet・parts（行の範囲だけ）・types は上がっていない。
   - 次：check が通ったら integration に入れる → 決定 【５】の画面の試験だけ流し直す → その先端で AAB。
-- 待っている物：fix/before-note-220 の check。
+  - **（19:1x）check・mutate とも c7d76e7 で合格 → integration に入れた（9022e4a）。** 先端は e9fc8f7 のままだった。
+  - **画面の試験の流し直し（9022e4a、決定 【５】の 10 job、2 本ずつ）：96 合格・1 失敗。直す前に書く。**
+    - **落ちた項目：test-histtable220 の TB07（TB01〜TB06 は合格）。** 下の行を計算し直している途中に #20 の ⋯ を押す所で、Playwright の例外「Element is not attached to the DOM」（履歴を描き直して、押すボタンが取り替えられた）。答えの誤りではなく、試験が押す時刻の問題に見える。f587d6d の最後の試験では通っていた。1 本だけで流し直して確かめる。
+    - 通ったもの：roundedvalues210 17/17、keptapprox210 8/8、result220 3/3、sharemark122 ja・en 12/12、ansprec201 15/15、inputhist220 9/9、histtablek220 6/6、histreview220 8/8。
+  - 画面の前後（ui-review/rv-sheet-note220-*、360 ja・320 de ダーク・640 en）を fix/before-note-220 に足した（60f29d8、アプリのファイルは変えていない）。check の後に integration に入れてから AAB を作る。
+- 待っている物：test-histtable220 の 1 本だけの流し直しと、60f29d8 の check。
 - 次に板を見る時刻：試験の段が終わるたび。
 - 触る所：tr・trf の呼び出し（機械の移し替え、済み）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、manual/build.py の訳の読み方（ID → 英語）、道具の script の訳の呼び出し（it*.js・cad.js・ar.js・tech.js の T・TF・TC・SetErr・err）、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID と説明書の段
 - 次の仕事：fix/tool-texts → refactor/tools-decimal の続き → 最後の試験・リリースノート（D-054 の入力と辞典を足す）・AAB
