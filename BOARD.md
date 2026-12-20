@@ -48,6 +48,7 @@
 - 今（13:3x〜）：ChatGPT の 2 回目のレビューの私の 12 件を **fix/qrf-input-220**（基点 integration 4fde20c）で。試験 tests/refactor/input-review-220.cjs を先に入れた（38b7bb2：ChatGPT の 13 件と私の 2 件が落ちる、対照 3 件は通る）。
   - **触る所（QCalc実装2 と同じ部品の別の関数）**：0080 の rpnUndo（65）・⌫ の rest の正規表現（71）・新しい関数 pasteText（67）、0100 の showPreviewIn の失敗の行（78）と commit の 2 つ目の引数 pasted（68：貼った集合・論理を道具の行へ）、0110 の pastedDecimals・pastedValues・pasteChoice・pastedExpr・pasteToHistory の commit(…, true) の 1 行（59・66・68・74）、0120 の applyUnc の正規表現（75）と lineSizeSheet の set（77）、0150 の liveCell の paste（67）、0400 の filterHistory の hay・sheetNumber・tableExpr（72・76）、0480 の itCommit（引数 keep を足す）。
   - ChatGPT の案のうち、私の分に関係しない所（editRefs、referenceParts、hasHistoryRoom、tapRef、bigCache など）には触らない。0110 の pasteToHistory は、QCalc実装2 の hasHistoryRoom の行と隣になるので、後から入れる方が integration を取り込んで合わせる。
+  - **落ちた項目（直す前に書く、【３】）：tests/ui/test-rpn200.js の RA07 が例外で止まる（終了 2）。integration 4fde20c でも同じ（私の直しの前から）。** 試験が app.js から settlePM の文を切り出して new Function で動かしているが、settlePM は R3 で core に移って QalcCore を呼ぶので「QalcCore is not defined」。アプリの不具合ではなく試験の古さ。直し方の案：RA07 は core の QalcCore.engine.settlePM を読む（app/assets/qalc-core.js を読み込む）。止めた全体試験では test-qrf220 より後で、まだ流れていなかった。
 - 待っている物：なし（直しを進めている）。
 - 次に板を見る時刻：push のたび。
 - 触る所：tr・trf の呼び出し（機械の移し替え、済み）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、manual/build.py の訳の読み方（ID → 英語）、道具の script の訳の呼び出し（it*.js・cad.js・ar.js・tech.js の T・TF・TC・SetErr・err）、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID と説明書の段
