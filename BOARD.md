@@ -13,8 +13,8 @@
 
 ## 入れる順番（integration/2.2.0）
 
-5. QCalc実装2：S3（辞典・§7）→ S4（10 言語・説明書）
-6. QCalc実装：最後の試験と AAB（全部入った後に 1 回）
+1. QCalc実装：fix/qrf-input-220（b74d339、integration 402e33a を取り込み済み、check 中。14:4x 頃に入れる）。入れるまで integration に入れるのを少し待ってください（取り込み直しが 2 回続いたため）。
+2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
 
