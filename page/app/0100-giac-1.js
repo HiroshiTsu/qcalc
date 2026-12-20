@@ -876,7 +876,8 @@
     if (!r) { parsedEl.textContent = ''; previewEl.textContent = ''; return; }
     // ((2.1.0, feature/cas-giac) for Giac: said, not the engine's answer (= asks Giac)
     if (r.casHint) { parsedEl.textContent = ''; previewEl.textContent = ''; msgEl.textContent = r.casHint; return; }
-    if (!r.ok) { previewEl.textContent = ''; msgEl.textContent = localMessage(r.error) || ''; msgEl.className = 'msg error'; return; }
+    // ((2.2.0, QRF-78) the reading of the expression before is not left above an error of this one)
+    if (!r.ok) { parsedEl.textContent = ''; previewEl.textContent = ''; msgEl.textContent = localMessage(r.error) || ''; msgEl.className = 'msg error'; return; }
     parsedEl.textContent = groupText(toDisplay(r.parsed || ''), true); // (1.16.2, R3)
     // ((1.17.1, the owner's request of 11-29 15:48 ⑤) the way the engine reads the expression, small above the field, only when it
     // says more than the field: "6 × 7" read as "6 × 7" was there twice. It keeps its place (no jump while typing), and its text)
@@ -960,7 +961,6 @@
     const size = digits && digits >= chars * 0.6 ? ' (' + n(digits) + ' digits)' : chars ? ' (' + n(chars) + ' characters)' : '';
     return 'The middle of this long result is not shown' + size;
   }
-
   // ============================================================ commit
   let committing = false, stopping = false, busyTimer = null, commitWaiting = false;
   // ((2.1.0, fix/preview-after-eq) the number of = pressed: a preview asked before the last = is not shown when its answer comes after
@@ -973,8 +973,8 @@
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
   // translation for Giac could not read) left "committing" on, and every = after it said "still working out the calculation before"
   // until the app was started again. Now the busy state and its timers are let go, it is said, and the next = works out as before
-  async function commit(given) {
-    try { return await commitWork(given); }
+  async function commit(given, pasted) {
+    try { return await commitWork(given, pasted); }
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
       if (!committing) throw e;
@@ -985,7 +985,7 @@
       msgEl.className = 'msg error';
     }
   }
-  async function commitWork(given) {
+  async function commitWork(given, pasted) {
     const raw = given !== undefined ? String(given).trim() : exprEl.value.trim();
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
@@ -999,9 +999,10 @@
     // calculated as soon as the engine is ready (startEngine); until 1.11.0 it only said so
     if (!engineReady && given !== undefined) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
     // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT, a line of theirs)
-    // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) no room or number for a new line: said before it is worked out (no ans without a line)
-    if ((given !== undefined || !histEdit) && !histStore.room()) return;
+    if ((given !== undefined || !histEdit) && !histStore.room()) return; // ((2.2.0, QRF-69, QRF-70) no room or number for a new line: said first
     if (given === undefined && !histEdit && itKindOf(raw)) { await itCommit(itKindOf(raw), raw); return; }
+    // ((2.2.0, QRF-68) lines pasted into the history (pasted): sets and logic by their tools too, the field left as it is)
+    if (pasted && itKindOf(raw)) { await itCommit(itKindOf(raw), raw, true); return; }
     if (!engineReady) { commitWaiting = true; previewEl.textContent = tr('t.starting-the-calculation.6f307d', 'Starting the calculation engine… the result follows', '計算エンジンを準備中です。準備ができたら計算します'); return; }
     const expr = withoutOpenTo(normalizeExpr(raw));
     if (!expr) { msgEl.textContent = tr('t.nothing-to-calculate-yet.0db0a8', 'Nothing to calculate yet', 'まだ計算する式がありません'); msgEl.className = 'msg error'; return; }
@@ -1417,7 +1418,6 @@
     if (history.indexOf(kept.h) < 0) { kept.h = null; releaseKept('clear', true); return; }
     if (history[history.length - 1] !== kept.h) releaseKept('clear');
   }
-
   // "x = 5" and "f(x) := x^2" define a variable or a function. From then on every expression uses
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
@@ -1489,7 +1489,6 @@
       if (CF.id) formChanged(); else exprChanged();
     }]);
   }
-
   function setInput(h, input) {
     if (typeof input !== 'string' || !input) return;
     input = ansResolved(h, input);

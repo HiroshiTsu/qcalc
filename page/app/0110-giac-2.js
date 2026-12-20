@@ -1075,7 +1075,8 @@
   // is not three digits long (3,5, 12,25, not 1,000), the "," is the decimal sign
   function pastedDecimals(rows) {
     if (commaMode) return rows;
-    const cells = [].concat(...rows).filter((x) => /^[−+-]?\d+,\d+$/.test(x));
+    // ((2.2.0, QRF-74) flat, not [].concat(...rows): 130,000 rows were 130,000 arguments of a call, past what JavaScript takes)
+    const cells = rows.flat().filter((x) => /^[−+-]?\d+,\d+$/.test(x));
     if (!cells.length || cells.some((x) => /,\d{3}$/.test(x))) return rows;
     return rows.map((r) => r.map((x) => (/^[−+-]?\d+,\d+$/.test(x) ? x.replace(',', '.') : x)));
   }
@@ -1105,14 +1106,22 @@
     if (!/[\n\t]/.test(t)) return null;
     const rows = pastedDecimals(t.split('\n').filter((l) => l.trim() !== '').map((l) => l.split('\t').map((c) => c.trim())));
     const vals = rows.map((r) => r.map(pasteValue));
-    const n = [].concat(...vals).filter((v) => v !== null).length;
+    const n = vals.flat().filter((v) => v !== null).length;
     if (n < 2) return null;
     // the columns that hold values (a heading row and the names of the items left out)
-    const valCols = Math.max(...vals.map((r) => r.filter((v) => v !== null).length));
+    const valCols = vals.reduce((w, r) => Math.max(w, r.filter((v) => v !== null).length), 0);
     return { rows, vals, n, valCols };
   }
+  // ((2.2.0, ChatGPT's 2nd review QRF-67) a paste into the box of a line being edited: two or more values are asked about as in the field;
+  // one line goes in as it is, its line breaks and tabs as spaces (until then always so: 12 and 345 pasted became "12 345")
+  function pasteText(raw) {
+    const P = pastedValues(raw);
+    if (P) { pasteChoice(P); return; }
+    const t = String(raw || '').replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t+/g, ' ').trim();
+    if (t) insert(t);
+  }
   async function pasteChoice(P) {
-    const flat = [].concat(...P.vals).filter((v) => v !== null);
+    const flat = P.vals.flat().filter((v) => v !== null);
     const peek = clip(flat.slice(0, 4).map(toDisplay).join(', ') + (flat.length > 4 ? ', …' : ''), 60);
     const acts = [['sum', tr('t.add-them-up-with-headings.dd3555', 'Add them up with + (headings and other words left out)', '＋でつないで合計（見出しなどの文字は飛ばす）'), 'accent'],
       ['notes', tr('t.put-them-into-the.61d0c9', 'Put them into the calculation notes as lines (a new memo)', '計算メモに行として入れる（新しいメモ）')],
@@ -1127,22 +1136,34 @@
       // 1200 + 850 + (−300): a value with a sign or a space (12 kg) in parentheses
       const sum = flat.map((v, i) => (/^[−+-]|\s/.test(v) && (i > 0 || /\s/.test(v)) ? '(' + v + ')' : v)).join(' + ');
       exprEl.focus();
-      insert(toDisplay(sum));
+      // ((2.2.0, QRF-66) into an expression (text left outside what is chosen): the sum in brackets, as the sum of lines chosen goes in
+      // (K-A): 2×(3 + 4), not 2×3 + 4)
+      const outside = exprEl.value.slice(0, exprEl.selectionStart) + exprEl.value.slice(exprEl.selectionEnd);
+      insert(toDisplay(outside.trim() && flat.length > 1 ? '(' + sum + ')' : sum));
       exprChanged(true);
       return;
     }
-    // the rows with values only (a heading row left out); in each row its values
-    const valueRows = P.vals.map((r) => r.filter((v) => v !== null)).filter((r) => r.length);
+    // ((2.2.0, ChatGPT's 2nd review QRF-59) the columns of the table as they are: the columns that hold a value somewhere (a column of
+    // names left out as a whole) and the rows that hold one (a heading row left out). An empty cell keeps its place: in a matrix a 0 there,
+    // in the statistics its row left out (said), so that a value never moves into another column. Until then the values of each row were
+    // taken from the left, and "1, empty, 3" gave the pair (1, 3) and the row [1, 3, 0])
+    const used = [];
+    for (const r of P.vals) r.forEach((v, j) => { if (v !== null && used.indexOf(j) < 0) used.push(j); });
+    const cols = used.sort((a, b) => a - b), data = P.vals.filter((r) => r.some((v) => v !== null)), at = (r, j) => (r[j] === null || r[j] === undefined ? null : r[j]);
     if (k === 'stats') {
-      const two = P.valCols >= 2;
-      const rows = (two ? valueRows.filter((r) => r.length >= 2).map((r) => [r[0], r[1]]) : [].concat(...valueRows).map((v) => [v])).slice(0, STAT_MAX).map((r) => r.map(toDisplay));
+      const two = cols.length >= 2;
+      const pairs = two ? data.map((r) => [at(r, cols[0]), at(r, cols[1])]).filter((r) => r[0] !== null && r[1] !== null) : flat.map((v) => [v]);
+      const rows = pairs.slice(0, STAT_MAX).map((r) => r.map(toDisplay));
+      if (two && pairs.length < data.length) toast(trf('t.rows-with-an-empty-cell-were.79e994', 'Rows with an empty cell were left out ({0}): the two values of a row stay together', '空欄のある行は入れていません（{0} 行）。同じ行の 2 つの値を組にします', data.length - pairs.length), 3500);
+      else if (pairs.length > STAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+      if (!rows.length) return;
       statsWith({ cols: two ? 2 : 1, rows, mode: 'data' });
       return;
     }
     if (k === 'mat') {
-      const w = Math.min(MAT_MAX, P.valCols), rows = valueRows.slice(0, MAT_MAX).map((r) => { const a = r.slice(0, w); while (a.length < w) a.push('0'); return a; });
+      const fields = cols.slice(0, MAT_MAX), rows = data.slice(0, MAT_MAX).map((r) => fields.map((j) => (at(r, j) === null ? '0' : r[j])));
       openForm('mat', { matrix: '[' + rows.map((r) => r.join(', ')).join('; ') + ']' });
-      if (valueRows.length > MAT_MAX || P.valCols > MAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+      if (data.length > MAT_MAX || cols.length > MAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
       return;
     }
     // the notes: a line for each row; a row of words (a heading) as a note ("# Item Amount"), the name of an item and its value
@@ -1167,7 +1188,8 @@
   // the end says which; Undo takes all the lines put in away, and the variables they defined back as they were. When the
   // history (300 lines) is too short for them, it says first that older lines go (those with ★ stay).
   function pastedExpr(c) {
-    let s = String(c || '').trim();
+    // ((2.2.0, QRF-68) full-width digits made ASCII first, as the field and pastedValues read them: "１２" was no expression)
+    let s = normalizeJa(String(c || '')).trim();
     if (s[0] === "'") s = s.slice(1).trim(); // (a cell kept as text by "Copy as a table": = + @ first)
     s = s.replace(/∶/g, ':'); // (the colon of 12:30 written as ∶ by "Copy as a table", so that it is not a time)
     if (!s || !/[0-9√∛π∞#]/.test(s)) return null;
@@ -1189,7 +1211,7 @@
     for (let k = 0; k < items.length && !stop; k++) {
       toast(trf('t.calculating.ec686b', 'Calculating {0} / {1}', '計算中 {0} / {1}', k + 1, items.length), 120000, [tr('t.stop.9e2534', 'Stop', '中止'), () => { stop = true; }]);
       const last0 = history[history.length - 1];
-      await commit(items[k].expr);
+      await commit(items[k].expr, true); // ((QRF-68) pasted: sets and logic by their tools, as = takes them)
       const last = history[history.length - 1];
       if (last && last !== last0) added.push(last); else failed.push(items[k].row);
     }
