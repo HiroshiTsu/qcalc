@@ -788,6 +788,23 @@
   }
   // a number made by the page (a value in a graph, a size): its decimal sign
   const decSign = (t) => (commaMode ? String(t).replace(/(\d)\.(?=\d)/g, '$1,') : String(t));
+  // ((fix/input-hist-220, N-1) digits with a space between them that are not a number written with its groups of three: { typed, joined,
+  // write, frac } of the first, or null. Not looked at: what is in quotes, what is in [ ] (the elements of a matrix or a vector are written
+  // with spaces: [1 2; 3 4], as the answers are), and digits right after a letter, a digit or "_" (0b1010 1010 and 0x12 34 in groups, a1 2)
+  function digitSpaces(raw) {
+    let t = String(raw).replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g, ' ').replace(/"[^"]*"|'[^']*'/g, '§'); // num-ok: index (a character's code)
+    for (let k = 0; k < 20 && /\[[^[\]]*\]/.test(t); k++) t = t.replace(/\[[^[\]]*\]/g, '§');
+    for (const m of t.matchAll(/(?<![\p{L}\p{N}_])\d+(?: +\d+)+/gu)) {
+      const g = m[0].split(/ +/), at = m.index || 0; // num-ok: index
+      const dec = t[at - 1] === NF.dec && /\d/.test(t[at - 2] || ''); // (the digits after the decimal sign: 0.333 333 3)
+      if (dec ? g.slice(0, -1).every((x) => x.length === 3) && g[g.length - 1].length <= 3 : g[0].length <= 3 && g.slice(1).every((x) => x.length === 3)) continue;
+      const fr = g.length === 2 && !dec ? /^ *\/ *\d+/.exec(t.slice(at + m[0].length)) : null; // ("2 3/4": a mixed number as it is often written)
+      if (fr) return { typed: m[0] + fr[0], joined: g.join('') + fr[0].replace(/ /g, ''), write: g[0] + ' + ' + g[1] + fr[0].replace(/ /g, ''), frac: true };
+      const typed = m[0].length > 40 ? m[0].slice(0, 40) + '…' : m[0];
+      return { typed, joined: g.join('').slice(0, 40), write: g.slice(0, 6).join(' × ') + (g.length > 6 ? ' × …' : ''), frac: false };
+    }
+    return null;
+  }
   // input that would mean something else than meant with a decimal comma: "1.5" (or 1.234 grouped)
   function formatProblem(raw) {
     const r0 = commaMode ? ungroupDots(raw.replace(/"[^"]*"|'[^']*'/g, '')) : '';
@@ -797,9 +814,15 @@
       const ex = /,/.test(tok) || /^\d{1,3}(?:\.\d{3})+$/.test(tok) ? tok.replace(/\./g, '') : tok.replace(/\./g, ',');
       return trf('t.the-decimal-sign-is-in-your.0d9e5f', 'The decimal sign is "," in your number format: type {0}, and no "." between digits (Settings → Number format)', '数の書き方の設定で、小数点は「,」です。{0} のように入れてください（数字の間に「.」は使えません。設定 →「数の書き方」）', clip(ex, 24));
     }
-    // "1 234" would be 1 × 234: digit groups are not typed
-    if (NF.group === '\u202f' && /\d[ \u00a0\u202f]\d{3}(?![\d,])/.test(raw)) {
-      return tr('t.a-space-between-digits-would.75489b', 'A space between digits would multiply them: type 1234,5 without spaces', '数字の間の空白は掛け算になります。1234,5 のように空白なしで入れてください');
+    // ((fix/input-hist-220, N-1 and N-2: the reviewer's third review of 12-20, the owner's decision D-072) a space between digits. The engine
+    // joins the digits: "2 3/4" was 23/4 = 5.75 without a word (as a mixed number it is 2.75), "1 2" was 12, "5 3/4 in" 13.25 in. Groups of
+    // three are a number written with its groups (1 000, 1 234 567.5, and decimals as the answers show them, 0.333 333 3): read as before,
+    // in every number format. Anything else stops, with how to write it (digitSpaces). Until then only the format 1 234,5 said anything,
+    // and what it said was not so ("a space between digits would multiply them"): it refused 1 234 567,5 and let 1 234,5 through
+    const sp = digitSpaces(raw);
+    if (sp) {
+      return sp.frac ? trf('t.a-space-between-digits-joins.ae2b30', 'A space between digits joins them: “{0}” would be {1}. For a whole number and a fraction, type {2}', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。帯分数は {2} と書いてください', sp.typed, sp.joined, sp.write)
+        : trf('t.a-space-between-digits-joins.8ade4c', 'A space between digits joins them: “{0}” would be {1}. Type {1} without the space, or {2} to multiply', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。{1} と続けて書くか、掛け算は {2} と書いてください', sp.typed, sp.joined, sp.write);
     }
     // ((2.2.0, D-054 ⑧, D-058 ④) a symbol for writing, not for working out (≈ ≒ ∀ ⊥ ℝ …) stops the calculation, with why; in quotes (a
     // note) it does not. The tools of sets and logic were asked before this (itKindOf), so ∪ ⇒ … do not come here; ∠ and ∖ are the engine's
@@ -2848,7 +2871,9 @@
   function normalizeExpr(s, name) {
     const plain = toInternal(normalizeJa(s)).trim().replace(/(^|[^\p{L}\p{N}_])n([PC])r\s*\(/gu, (m, p, k) => p + (k === 'P' ? 'perm(' : 'comb('));
     if (name) return plain;
-    return QalcCore.symbols.readSymbols(plain); // ((2.2.0, S2) the user's variables: given to the core once by 0100 (useDefined))
+    // ((fix/input-hist-220, N-3, D-072) a "=" first, as a formula is begun in a spreadsheet, is left out: "=2+3" is 2+3 (it was read 0 = 2 + 3,
+    // "false"). "==" and a "=" alone are left as they are
+    return QalcCore.symbols.readSymbols(plain.replace(/^=\s*(?=[^=\s])/, '')); // ((2.2.0, S2) the user's variables: given to the core once by 0100 (useDefined))
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
@@ -25081,7 +25106,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const histFiltered = () => !!histQuery.trim();
   const hsInput = el('input', { type: 'search', class: 'hs-input', autocomplete: 'off', spellcheck: 'false', placeholder: tr('t.search-the-history.7d2510', 'Search the history', '履歴を検索'), 'aria-label': tr('t.search-the-history.7d2510', 'Search the history', '履歴を検索') });
   const hsCount = el('span', { class: 'hs-count', 'aria-live': 'polite' });
-  const hsBar = el('div', { class: 'hsearch', hidden: true }, hsInput, hsCount,
+  // ((fix/input-hist-220, K-C, D-072) "Select" beside the number found: the lines found are selected, with their sum and average at once (the
+  // rent of every month: search "rent", Select). Until then selecting closed the search and began with no line chosen
+  const hsSel = el('button', { class: 'btn hs-sel', type: 'button', hidden: true, text: tr('t.select.859822', 'Select', '選ぶ'), 'aria-label': tr('t.select-lines-sum-average.f08ccb', 'Select lines: sum, average, copy', '行を選んで合計・平均・コピー'),
+    onclick: () => { const found = Array.from(histEl.querySelectorAll('.h-item')).filter((it) => !it.hidden && it._h).map((it) => it._h); if (found.length) openHistSelect(null, found); } });
+  const hsBar = el('div', { class: 'hsearch', hidden: true }, hsInput, hsCount, hsSel,
     el('button', { class: 'icon-btn', type: 'button', 'aria-label': tr('t.close-the-search.9c897f', 'Close the search', '検索を閉じる'), text: '×', onclick: () => closeHistSearch() }));
   $('.bar').append(hsBar);
   hsInput.addEventListener('input', () => { histQuery = hsInput.value; filterHistory(); });
@@ -25113,10 +25142,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const h = it._h;
       if (!h) continue;
       const hay = toolNorm(toDisplay(h.expr) + ' ' + displayResult(h) + ' ' + (h.note || ''));
-      const ok = !words.length || words.every((w) => hay.indexOf(w) >= 0);
+      // ((fix/input-hist-220, N-5) a number typed as the answers show it, with its groups (1,234,567): looked for without them too
+      const ok = !words.length || words.every((w) => hay.indexOf(w) >= 0 || (/\d/.test(w) && hay.indexOf(ungroupText(w)) >= 0));
       it.hidden = !ok;
       if (ok) n++;
     }
+    // ((K-C) the lines found can be selected: the number found is said on the button ("Select (2)"), and its own text is left to the
+    // screen reader, so that the box to type in keeps its width on a narrow phone (German at 320 px: 64 px were left with both)
+    const some = words.length > 0 && n > 0;
+    hsSel.hidden = !some;
+    hsSel.textContent = tr('t.select.859822', 'Select', '選ぶ') + (some ? ' (' + n + ')' : '');
+    hsCount.classList.toggle('hs-count-sr', some);
     const sec = histEl.querySelector('.h-pinned');
     if (sec) sec.hidden = !Array.from(sec.querySelectorAll('.h-item')).some((x) => !x.hidden);
     hsCount.textContent = words.length ? trf('t.found.292990', '{0} found', '{0} 件', n) : '';
@@ -25141,7 +25177,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   if (window.ResizeObserver) new ResizeObserver(() => { if (!selBar.hidden) histEl.style.setProperty('--selbar-h', selBar.offsetHeight + 'px'); }).observe(selBar);
   // first: a line to choose at once (1.16.0, feature/hist-excel: ⋯ "Select" of a line: its sum and average at once)
   let selLast = null;
-  function openHistSelect(first) {
+  function openHistSelect(first, many) {
     if (!proGate('history_tools')) return;
     if (kept) releaseKept('clear');
     selLast = null;
@@ -25153,6 +25189,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     selBar.hidden = false;
     for (const it of histEl.querySelectorAll('.h-item')) it.classList.remove('sel');
     refreshSteps();
+    // ((K-C) many: the lines found by the search, all selected at once
+    if (many) {
+      for (const it of histEl.querySelectorAll('.h-item')) if (many.indexOf(it._h) >= 0) { histSel.add(it._h); it.classList.add('sel'); it.setAttribute('aria-selected', 'true'); }
+      selLast = many[many.length - 1];
+    }
     const it0 = first ? Array.from(histEl.querySelectorAll('.h-item')).find((x) => x._h === first) : null;
     if (it0) toggleSelected(it0); else updateSelected();
   }
@@ -25213,7 +25254,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // a sum of different kinds of units stays a sum ("5 km + 3 kg"): said, not given as a total
     const exact = r.result.split(' ≈ ')[0];
     if (undoneMessage(r.result, r.messages)) { selInfo.append(el('div', { class: 'form-hint warn', text: undoneMessage(r.result, r.messages) })); return; }
-    if (/[A-Za-z¥$€£₩₹]/.test(exact) && /\s[+−]\s/.test(exact.replace(/\([^()]*\)/g, ''))) {
+    // ((fix/input-hist-220, N-4, D-072) not when the engine says the sum is one quantity (r.units: 3 h and 20 min are "3 h + 20 min", 7 d + 3 h),
+    // and not when no line selected has a unit (2 + i, 1 + sin(1), 3x + 1 are sums as they are written): until then all of these were
+    // refused as units that do not match. A line knows its unit since 2.0.0 (h.prec is there, h.units when it has one); with an older line,
+    // or one read from a file, it is as before
+    const known = list.every((h) => 'prec' in h), anyUnit = list.some((h) => !!h.units);
+    if (!r.units && (!known || anyUnit) && /[A-Za-z¥$€£₩₹]/.test(exact) && /\s[+−]\s/.test(exact.replace(/\([^()]*\)/g, ''))) {
       selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-do-not-match-so.22c9c7', 'The units do not match, so they cannot be added up', '単位がそろっていないので、合計できません') }));
       return;
     }
@@ -25332,7 +25378,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   async function tableAnswer(h) {
     const t = h.cut ? shownText(h) : String(h.result || '');
     let last = t.split(/ [=≈] /).pop().replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');
-    if (!h.cut && /\d\s*\/\s*\d/.test(last) && !/^\s*\[/.test(last)) {
+    // ((fix/input-hist-220, N-6) the answer of an equation that is not one "name = value" (x = 2 or x = −2, 1 < x < 3) is the cell as it is
+    // shown: until then its last part alone, "-2"
+    const whole = !!h.cmp && !h.cut && !/^[\p{L}_][\p{L}\p{N}_]* = [^=<>≤≥≠]+$/u.test(t) && / [=≈] /.test(t);
+    if (whole) last = t.replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');
+    if (!whole && !h.cut && /\d\s*\/\s*\d/.test(last) && !/^\s*\[/.test(last)) {
       const src = insertText(h);
       const r = src ? await Bridge.send('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000, store: false, preview: false }) : null;
       if (r && r.ok && r.result && !r.timeout) last = String(r.result).split(/ [=≈] /).pop().replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');

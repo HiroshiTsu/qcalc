@@ -147,6 +147,23 @@
   }
   // a number made by the page (a value in a graph, a size): its decimal sign
   const decSign = (t) => (commaMode ? String(t).replace(/(\d)\.(?=\d)/g, '$1,') : String(t));
+  // ((fix/input-hist-220, N-1) digits with a space between them that are not a number written with its groups of three: { typed, joined,
+  // write, frac } of the first, or null. Not looked at: what is in quotes, what is in [ ] (the elements of a matrix or a vector are written
+  // with spaces: [1 2; 3 4], as the answers are), and digits right after a letter, a digit or "_" (0b1010 1010 and 0x12 34 in groups, a1 2)
+  function digitSpaces(raw) {
+    let t = String(raw).replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g, ' ').replace(/"[^"]*"|'[^']*'/g, '§'); // num-ok: index (a character's code)
+    for (let k = 0; k < 20 && /\[[^[\]]*\]/.test(t); k++) t = t.replace(/\[[^[\]]*\]/g, '§');
+    for (const m of t.matchAll(/(?<![\p{L}\p{N}_])\d+(?: +\d+)+/gu)) {
+      const g = m[0].split(/ +/), at = m.index || 0; // num-ok: index
+      const dec = t[at - 1] === NF.dec && /\d/.test(t[at - 2] || ''); // (the digits after the decimal sign: 0.333 333 3)
+      if (dec ? g.slice(0, -1).every((x) => x.length === 3) && g[g.length - 1].length <= 3 : g[0].length <= 3 && g.slice(1).every((x) => x.length === 3)) continue;
+      const fr = g.length === 2 && !dec ? /^ *\/ *\d+/.exec(t.slice(at + m[0].length)) : null; // ("2 3/4": a mixed number as it is often written)
+      if (fr) return { typed: m[0] + fr[0], joined: g.join('') + fr[0].replace(/ /g, ''), write: g[0] + ' + ' + g[1] + fr[0].replace(/ /g, ''), frac: true };
+      const typed = m[0].length > 40 ? m[0].slice(0, 40) + '…' : m[0];
+      return { typed, joined: g.join('').slice(0, 40), write: g.slice(0, 6).join(' × ') + (g.length > 6 ? ' × …' : ''), frac: false };
+    }
+    return null;
+  }
   // input that would mean something else than meant with a decimal comma: "1.5" (or 1.234 grouped)
   function formatProblem(raw) {
     const r0 = commaMode ? ungroupDots(raw.replace(/"[^"]*"|'[^']*'/g, '')) : '';
@@ -156,9 +173,15 @@
       const ex = /,/.test(tok) || /^\d{1,3}(?:\.\d{3})+$/.test(tok) ? tok.replace(/\./g, '') : tok.replace(/\./g, ',');
       return trf('t.the-decimal-sign-is-in-your.0d9e5f', 'The decimal sign is "," in your number format: type {0}, and no "." between digits (Settings → Number format)', '数の書き方の設定で、小数点は「,」です。{0} のように入れてください（数字の間に「.」は使えません。設定 →「数の書き方」）', clip(ex, 24));
     }
-    // "1 234" would be 1 × 234: digit groups are not typed
-    if (NF.group === '\u202f' && /\d[ \u00a0\u202f]\d{3}(?![\d,])/.test(raw)) {
-      return tr('t.a-space-between-digits-would.75489b', 'A space between digits would multiply them: type 1234,5 without spaces', '数字の間の空白は掛け算になります。1234,5 のように空白なしで入れてください');
+    // ((fix/input-hist-220, N-1 and N-2: the reviewer's third review of 12-20, the owner's decision D-072) a space between digits. The engine
+    // joins the digits: "2 3/4" was 23/4 = 5.75 without a word (as a mixed number it is 2.75), "1 2" was 12, "5 3/4 in" 13.25 in. Groups of
+    // three are a number written with its groups (1 000, 1 234 567.5, and decimals as the answers show them, 0.333 333 3): read as before,
+    // in every number format. Anything else stops, with how to write it (digitSpaces). Until then only the format 1 234,5 said anything,
+    // and what it said was not so ("a space between digits would multiply them"): it refused 1 234 567,5 and let 1 234,5 through
+    const sp = digitSpaces(raw);
+    if (sp) {
+      return sp.frac ? trf('t.a-space-between-digits-joins.ae2b30', 'A space between digits joins them: “{0}” would be {1}. For a whole number and a fraction, type {2}', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。帯分数は {2} と書いてください', sp.typed, sp.joined, sp.write)
+        : trf('t.a-space-between-digits-joins.8ade4c', 'A space between digits joins them: “{0}” would be {1}. Type {1} without the space, or {2} to multiply', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。{1} と続けて書くか、掛け算は {2} と書いてください', sp.typed, sp.joined, sp.write);
     }
     // ((2.2.0, D-054 ⑧, D-058 ④) a symbol for writing, not for working out (≈ ≒ ∀ ⊥ ℝ …) stops the calculation, with why; in quotes (a
     // note) it does not. The tools of sets and logic were asked before this (itKindOf), so ∪ ⇒ … do not come here; ∠ and ∖ are the engine's

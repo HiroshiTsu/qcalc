@@ -210,6 +210,8 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :tip: Eine in einer Tabellenkalkulation (Excel, Google Tabellen) kopierte Spalte oder Tabelle – zwei oder mehr Werte in Zeilen oder mit Tabs – fragt beim Einfügen ins Eingabefeld, was damit geschehen soll: mit + addieren, als Zeilen in die Rechennotizen, als Daten der Statistik oder als Matrix (ab zwei Spalten). Zellen nur mit Wörtern (Überschriften) werden weggelassen. Eine Zeile wird wie bisher eingefügt.
 :tip: [[Make them lines of the history (worked out one by one)]] nimmt aus jeder Zeile einen Ausdruck und berechnet sie von oben, als würde jeder eingetippt und [[!=]] gedrückt, und fügt sie dem Verlauf hinzu (bei [[Copy as a table]] von QCalc die Spalte der Ausdrücke). Zeilen, die sich nicht berechnen lassen, werden weggelassen und genannt; [[⤶ Undo]] nimmt alle eingefügten Zeilen zurück.
 :mistake: Klammern, die nicht paarweise stehen, führen zu einem Fehler. Die Meldung sagt, was zu korrigieren ist.
+:mistake: Ein Leerzeichen zwischen Ziffern (`2 3/4`, `1 2`) wird nicht berechnet: Eine Meldung zeigt die Schreibweise (`2 + 3/4`, `1 × 2`). Dreiergruppen wie `1 000` werden als eine Zahl gelesen.
+:tip: Ein `=` am Anfang, wie in einer Tabellenkalkulation, wird weggelassen: `=2+3` → `= 5`
 
 ## reading | Wie Ausdrücke gelesen werden
 :what: Wo Rechner einen Ausdruck verschieden lesen, folgt QCalc den Regeln unten. Wie er gelesen wurde, steht klein über dem Eingabefeld (so liest ihn die Engine) und unter dem Ergebnis.
@@ -289,6 +291,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :tip: Die anderen Einstellungen (Zahlensystem und Ähnliches) sind die von jetzt. Eine Zeile aus einem anderen Zahlensystem sagt das im Band und bekommt das Zahlensystem von jetzt.
 :tip: Wird die bearbeitete Zeile gelöscht oder der ganze Verlauf geleert, endet das Bearbeiten; der Ausdruck im Feld wird dann als neue Zeile gerechnet.
 :tip: Ein Tippen auf das Ergebnis einer Zeile setzt es ins Eingabefeld ([Ergebnis durch Tippen einfügen](#tap-insert)).
+:step: Während die Zeilen darunter neu berechnet werden, zeigt der Status den Fortschritt. [[Stop]] hält an: Die noch nicht erreichten Zeilen behalten ihr Ergebnis, mit dem Hinweis, dass es veraltet sein kann. [[Undo]] nimmt alles zurück.
 
 ## hist-refs | Zeilennummern und #12
 :what: Jede Zeile des Verlaufs hat eine Nummer (das kleine „#12“ unter ihrem ⋯). `#12` in einem Ausdruck ist das Ergebnis von Zeile 12, wie ein Bezug auf eine Zelle in einer Tabellenkalkulation.
@@ -313,6 +316,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: In 🕘 zeigt [[Search the history]] nur die Zeilen, deren Ausdruck, Ergebnis oder Notiz die eingegebenen Wörter enthält.
 :example: Eine Zeile mit der Notiz „Miete“ findet die Suche nach „Miete“.
 :tip: Zwei Finger auf dem Verlauf oder dem Eingabefeld spreizen oder zusammenziehen ändert dort die Schriftgröße (jeweils für sich; [[Text size: history]] und [[Text size: input field and result]] in den Einstellungen stellen sie zurück). Für eine Zeile: [[Text size of this line]] in ihrem ⋯.
+:step: Beim Suchen wählt [[Select]] (mit der Zahl der Treffer) alle gefundenen Zeilen und zeigt ihre Summe und ihren Mittelwert.
 
 ## select-sum | Zeilen addieren
 :step: Wählen Sie [[Select lines: sum, average, copy]] in 🕘. [[Select: sum and average]] im ⋯ einer Zeile beginnt mit dieser Zeile ausgewählt und zeigt sofort die Summe.
@@ -323,6 +327,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Das ⋯ der Leiste bringt die Antworten der ausgewählten Zeilen zu [[See them in the statistics (the answers as data)]] (eine Datenspalte mit Histogramm), [[Draw them in a graph (the number of each line and its answer)]] (ab zwei Zeilen: die Nummer der Zeile nach rechts, die Antwort nach oben) oder [[Send them to the calculation notes]] (Zeile für Zeile; eine Zeile mit ans oder #12 sendet ihre Antwort). Statistik und Graph nehmen die Zahlen ohne ihre Einheit (passen die Einheiten nicht, wird der Grund angezeigt). Auch [[Text size]] für die ausgewählten Zeilen steht dort.
 :tip: [[Copy as a table]] ist kostenlos. Den ganzen Verlauf als CSV-Datei zu speichern ([Den Verlauf exportieren](#export)) ist eine Funktion von QCalc Pro.
 :mistake: Zeilen mit verschiedenen Einheiten (m und kg) lassen sich nicht addieren; der Grund wird angezeigt.
+:step: Im ⋯ der Leiste setzt [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] die Summe der gewählten Zeilen als #3 + #4 + … ins Eingabefeld. Nach [[!=]] kann die Summe neu berechnet werden, wenn eine dieser Zeilen bearbeitet wird.
 
 ## export | Den Verlauf exportieren und einlesen (CSV)
 :pro:

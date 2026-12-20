@@ -209,6 +209,8 @@ QCalc 1.18 是也能學數學和物理的計算機。全部免費；列印練習
 :tip: 在試算表（Excel、Google 試算表）複製的欄或表格（以換行或 Tab 分隔的 2 個以上的值）貼到輸入欄時，可以選擇「用 + 連起來加總」「以行放進計算筆記」「作為統計的資料」「做成矩陣」（2 欄以上時）。只有標題等文字的格子會略過。一行的算式照原樣貼上。
 :tip: 選 [[Make them lines of the history (worked out one by one)]] 時，會從每一行取出一個算式，由上而下像按 [[!=]] 一樣計算並加入歷史紀錄（QCalc 的 [[Copy as a table]] 則取算式那一欄）。無法計算的行不會放入並會告知，按 [[⤶ Undo]] 可取消全部放入的行。
 :mistake: 括號沒有成對會出現錯誤。訊息會說明要修正的地方。
+:mistake: 數字之間有空白時（`2 3/4`、`1 2`）不會計算，而是提示寫法（`2 + 3/4`、`1 × 2`）。像 `1 000` 這樣的三位一組，會讀成一個數。
+:tip: 像試算表那樣從 `=` 開始輸入時，會略過這個 `=`：`=2+3` → `= 5`
 
 ## reading | 式子的讀法
 :what: 各種計算機讀法不同的式子，QCalc 依下列規則讀取。讀法會以小字顯示在輸入欄上方（計算引擎的讀法）與答案下方。
@@ -288,6 +290,7 @@ QCalc 1.18 是也能學數學和物理的計算機。全部免費；列印練習
 :tip: 進位制等其他設定使用現在的設定。以前用其他進位制計算的行，橫條上會註明，並以現在的進位制重新計算。
 :tip: 刪除正在修改的行，或清除全部歷史紀錄時，修改就會結束，輸入欄的算式會算成新的一行。
 :tip: 點一下某行的結果，會把結果放入輸入欄（[點一下插入結果](#tap-insert)）。
+:step: 重新計算下方各列時，會顯示進度。用 [[Stop]] 停止後，還沒算到的列會保留結果，並附上「可能是舊的」的提醒。[[Undo]] 可全部復原。
 
 ## hist-refs | 歷史紀錄的行號與 #12
 :what: 歷史紀錄的每一行都有編號（⋯ 下方的小字「#12」）。算式中的 `#12` 就是第 12 行的結果，和試算表參照儲存格一樣。
@@ -312,6 +315,7 @@ QCalc 1.18 是也能學數學和物理的計算機。全部免費；列印練習
 :step: 🕘 的 [[Search the history]] 只顯示算式、結果或備註中含有所輸入文字的行。
 :example: 備註為「房租」的行，搜尋「房租」就會出現。
 :tip: 在歷史紀錄或輸入欄上張開或捏合兩指，就能放大或縮小那裡的文字（各自分開；設定中的 [[Text size: history]] 與 [[Text size: input field and result]] 可以還原）。只改一列時，用那一列 ⋯ 中的 [[Text size of this line]]。
+:step: 搜尋時的 [[Select]]（附找到的數量）會選取所有找到的列，並顯示總和與平均。
 
 ## select-sum | 加總多行
 :step: 在 🕘 中選 [[Select lines: sum, average, copy]]。在一行的 ⋯ 中選 [[Select: sum and average]]，會從選好那一行開始，並立刻顯示合計。
@@ -322,6 +326,7 @@ QCalc 1.18 是也能學數學和物理的計算機。全部免費；列印練習
 :step: 選取時的 ⋯ 可以把選取行的答案用於 [[See them in the statistics (the answers as data)]]（1 欄資料與直方圖）、[[Draw them in a graph (the number of each line and its answer)]]（2 行以上：橫軸是行號，縱軸是答案）、[[Send them to the calculation notes]]（一行一行；使用 ans 或 #12 的行會送出答案）。統計與圖形會去掉單位，只用數字（單位不一致時會顯示原因）。選取行的 [[Text size]] 也在這裡調整。
 :tip: [[Copy as a table]] 是免費的。把整個歷史紀錄存成 CSV 檔（[匯出歷史紀錄](#export)）是 QCalc Pro 的功能。
 :mistake: 單位不同的行（m 和 kg）無法相加；會顯示原因。
+:step: 選取列的 ⋯ 中的 [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] 會把所選各列的總和以 #3 + #4 + … 的算式放進輸入欄。[[!=]] 之後，修改其中一列，總和那一列也可以重新計算。
 
 ## export | 匯出與讀入歷史紀錄（CSV）
 :pro:
