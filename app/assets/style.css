@@ -1182,6 +1182,7 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .sd-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 12px; margin: 10px 0; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); text-align: center; }
 .sd-front { font-size: 64px; }
 .sd-marks { display: flex; gap: 10px; }
+.sd-all { margin: 12px 0 4px; font-size: 16px; font-weight: 600; } /* (fix/symdict-practice) all symbols learned */
 .sd-marks .btn, .sd-card > .btn { min-height: 48px; min-width: 120px; }
 /* a form's variable box: letters to choose */
 .cf-vars { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 420px; }

@@ -50,6 +50,10 @@
     "t.learned-of.e3e402": "익힌 기호: {1}개 중 {0}개",
     "t.again.fcd761": "다시",
     "t.i-knew-it.fcc281": "알고 있었어요",
+    "t.you-know-all-symbols.73c87e": "기호 {0}개를 모두 익혔습니다",
+    "t.practice-them-again.2bbd2f": "다시 연습하기",
+    "t.start-over.51dd91": "처음부터",
+    "t.the-record-of-the-symbols.d662d8": "익힌 기호의 기록을 지웠습니다",
     "t.symbol-keys-and-a-dictionary.652677": "기호 키와 기호 사전: 페이지 ≦∈α에 분야별 기호(길게 눌러 고정), 이름(leq, alpha)을 입력하면 기호를 제안, 📖 배우기 › 기호에 183개 기호의 카드",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"

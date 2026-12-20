@@ -50,6 +50,10 @@
     "t.learned-of.e3e402": "Appris : {0} sur {1}",
     "t.again.fcd761": "Encore",
     "t.i-knew-it.fcc281": "Je le savais",
+    "t.you-know-all-symbols.73c87e": "Vous connaissez les {0} symboles",
+    "t.practice-them-again.2bbd2f": "S'entraîner encore",
+    "t.start-over.51dd91": "Recommencer",
+    "t.the-record-of-the-symbols.d662d8": "Le suivi des symboles appris a été effacé",
     "t.symbol-keys-and-a-dictionary.652677": "Touches de symboles et un dictionnaire des symboles : la page ≦∈α a les signes par domaine (appui long pour en épingler un), un nom tapé (leq, alpha) propose son signe, et 📖 Apprendre › Symboles a une carte pour chacun des 183 signes",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
