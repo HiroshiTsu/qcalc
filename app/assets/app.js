@@ -25356,17 +25356,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1.16.0, 11-24: first the tools of stocks and investing, and the notes with "#3" and tables: Try it opens "Stock profit
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
+  // ((K-6 of the reviewer's second review, 12-20) each row one thing, short; the details in the manual (the link under them); the IDs kept)
   const NEWS = () => [
     // ((2.2.0, D-054 S1) Try it: the signs typed in the field, not yet worked out: the answer and how each was read under it)
-    ['α', tr('t.signs-of-mathematics-as.7aef04', 'Signs of mathematics as textbooks write them: ≦ ≧, ₅C₂, log₂ 8, ∜16; α, β and θ are letters (the constants by name: fine_structure); how each was read is shown under the answer',
-      '教科書の数学の記号：≦ ≧、₅C₂、log₂ 8、∜16。α・β・θ は文字（定数は名前で：fine_structure）。どう読んだかを答えの下に出します'),
+    ['α', tr('t.signs-of-mathematics-as.7aef04', 'Signs as textbooks write them are worked out: ≦ ≧, ₅C₂, log₂ 8, ∜16',
+      '教科書の書き方の記号を計算：≦ ≧、₅C₂、log₂ 8、∜16'),
       () => { if (kept) releaseKept('clear'); setExpr('₅C₂ + log₂ 8 + α'); focusExpr(); }],
-    ['÷', tr('t.readings-shown-where.e32b3c', 'Readings shown where calculators differ: log without a base is the natural logarithm (log₁₀ or lg for the common one), 6÷2 (1+2) with a space after the division is worked out from the left, 0⁰ is left with why, and ≈ stops a calculation with why',
-      '電卓で読み方が分かれる式は読み方を表示：底のない log は自然対数（常用対数は log₁₀ か lg）、割り算のあとに空白を入れた 6÷2 (1+2) は左から計算、0⁰ は理由つきでそのまま、≈ は理由を出して止めます'),
+    ['÷', tr('t.readings-shown-where.e32b3c', 'Where calculators differ, how it was read is shown under the answer: log, 6 ÷ 2(1 + 2), 0⁰, ≈',
+      '電卓で読み方が分かれる式は、読み方を答えの下に表示：log、6 ÷ 2(1 + 2)、0⁰、≈'),
       () => { if (kept) releaseKept('clear'); setExpr('6÷2 (1+2)'); focusExpr(); }],
     // ((2.2.0, D-054 S4) the symbol keys and the dictionary: Try it shows the page ≦∈α, as a tap on its tab (no name of another part))
-    ['≦∈α', tr('t.symbol-keys-and-a-dictionary.652677', 'Symbol keys and a dictionary of symbols: the page ≦∈α has the signs by field (touch and hold one to pin it), a name typed (leq, alpha) offers its sign, and 📖 Learn › Symbols has a card for each of 183 signs',
-      '記号のキーと記号の辞典：ページ ≦∈α に分野ごとの記号（長押しで留める）。名前（leq・alpha）を打つと記号が候補に。📖 学ぶの「記号」に 183 個の記号のカード'),
+    ['≦∈α', tr('t.symbol-keys-and-a-dictionary.652677', 'Symbol keys by field (≦∈α), and 📖 Learn › Symbols explains 183 signs',
+      '分野ごとの記号のキー（≦∈α）と、📖 学ぶの「記号」で 183 個の記号の説明'),
       () => { const t = document.getElementById('tab-sym'); if (t) t.click(); }]
   ].filter(Boolean);
   // ((2.2.0, D-061 ②, the owner's decision of 12-20 05:3x) the rows of the card of 2.1, as they were (c0b1698c), under the rows of 2.2 for

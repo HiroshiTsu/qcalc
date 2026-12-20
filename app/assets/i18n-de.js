@@ -12,8 +12,8 @@
     "t.worked-out-as.f40234": "{0}: gerechnet als {1}",
     "t.is-a-letter-times-the.a53597": "{0} ist {1} × {2} (ein Buchstabe mal die Klammer). Die Funktion: {3}",
     "t.is-a-letter-times-the.41667f": "{0} ist {1} × {2} (ein Buchstabe mal die Klammer)",
-    "t.signs-of-mathematics-as.7aef04": "Zeichen der Mathematik wie im Schulbuch: ≦ ≧, ₅C₂, log₂ 8, ∜16; α, β und θ sind Buchstaben (Konstanten mit Namen: fine_structure); wie alles gelesen wurde, steht unter dem Ergebnis",
-    "t.readings-shown-where.e32b3c": "Lesarten angezeigt, wo Rechner sich unterscheiden: log ohne Basis ist der natürliche Logarithmus (log₁₀ oder lg für den Zehnerlogarithmus), 6÷2 (1+2) mit Leerzeichen nach der Division wird von links gerechnet, 0⁰ bleibt mit Grund stehen, und ≈ hält eine Rechnung mit Grund an",
+    "t.signs-of-mathematics-as.7aef04": "Zeichen wie im Schulbuch werden berechnet: ≦ ≧, ₅C₂, log₂ 8, ∜16",
+    "t.readings-shown-where.e32b3c": "Wo Rechner sich unterscheiden, steht die Lesart unter dem Ergebnis: log, 6 ÷ 2(1 + 2), 0⁰, ≈",
     "t.what-is-new-in-2-2-user.d21376": "Neu in 2.2 (Handbuch) ›",
     "t.textbook-input-mathlive.75afa6": "Lehrbuch-Eingabe (MathLive): Brüche, Potenzen und Wurzeln mit den Tasten von QCalc wie im Lehrbuch eingeben. Anfangs aus: „Ausprobieren“ schaltet sie ein (ausschalten unter Einstellungen › Eingabe)",
     "t.symbolic-calculations-free.3a1545": "Symbolisches Rechnen (kostenlos, mit Giac): Laplace-Transformationen, Eigenwerte und Eigenvektoren, Partialbrüche und exakte Formen von Integralen, Summen und Grenzwerten; ein Ergebnis, das die Probe nicht besteht, wird nicht angezeigt",
@@ -55,7 +55,7 @@
     "t.start-over.51dd91": "Neu beginnen",
     "t.the-record-of-the-symbols.d662d8": "Die gelernten Zeichen wurden zurückgesetzt",
     "t.pinned-to-my-symbols-came.462740": "An „Meine Zeichen“ angeheftet: {0}. {1} wurde gelöst (höchstens 20)",
-    "t.symbol-keys-and-a-dictionary.652677": "Symboltasten und ein Wörterbuch der Zeichen: Die Seite ≦∈α hat die Zeichen nach Gebiet (gedrückt halten heftet eines an), ein getippter Name (leq, alpha) schlägt sein Zeichen vor, und 📖 Lernen › Symbole hat eine Karte für jedes der 183 Zeichen",
+    "t.symbol-keys-and-a-dictionary.652677": "Symboltasten nach Gebiet (≦∈α), und 📖 Lernen › Symbole erklärt 183 Zeichen",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Lehrbuch-Eingabe (MathLive): Brüche, Potenzen und Wurzeln wie im Lehrbuch eingeben",

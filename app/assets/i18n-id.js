@@ -12,8 +12,8 @@
     "t.worked-out-as.f40234": "{0}: dihitung sebagai {1}",
     "t.is-a-letter-times-the.a53597": "{0} adalah {1} × {2} (huruf kali tanda kurung). Fungsinya: {3}",
     "t.is-a-letter-times-the.41667f": "{0} adalah {1} × {2} (huruf kali tanda kurung)",
-    "t.signs-of-mathematics-as.7aef04": "Tanda matematika seperti di buku pelajaran: ≦ ≧, ₅C₂, log₂ 8, ∜16; α, β, dan θ adalah huruf (konstanta dengan nama: fine_structure); cara tiap tanda dibaca tampil di bawah jawaban",
-    "t.readings-shown-where.e32b3c": "Cara baca ditampilkan bila kalkulator berbeda: log tanpa basis adalah logaritma natural (log₁₀ atau lg untuk basis 10), 6÷2 (1+2) dengan spasi setelah pembagian dihitung dari kiri, 0⁰ dibiarkan dengan alasannya, dan ≈ menghentikan perhitungan dengan alasannya",
+    "t.signs-of-mathematics-as.7aef04": "Tanda seperti di buku pelajaran dihitung: ≦ ≧, ₅C₂, log₂ 8, ∜16",
+    "t.readings-shown-where.e32b3c": "Jika kalkulator berbeda, cara baca ditampilkan di bawah hasil: log, 6 ÷ 2(1 + 2), 0⁰, ≈",
     "t.what-is-new-in-2-2-user.d21376": "Yang baru di 2.2 (panduan) ›",
     "t.textbook-input-mathlive.75afa6": "Input buku pelajaran (MathLive): pecahan, pangkat, dan akar diketik dengan tombol QCalc seperti di buku pelajaran. Mati di awal: Coba menyalakannya (matikan di Setelan › Input)",
     "t.symbolic-calculations-free.3a1545": "Perhitungan simbolik (gratis, dengan Giac): transformasi Laplace, nilai eigen dan vektor eigen, pecahan parsial, serta bentuk eksak integral, jumlah, dan limit; jawaban yang tidak lolos pemeriksaannya tidak ditampilkan",
@@ -55,7 +55,7 @@
     "t.start-over.51dd91": "Mulai dari awal",
     "t.the-record-of-the-symbols.d662d8": "Catatan simbol yang sudah dipelajari dihapus",
     "t.pinned-to-my-symbols-came.462740": "Disematkan ke \"Simbolku\": {0}. {1} dilepas (paling banyak 20)",
-    "t.symbol-keys-and-a-dictionary.652677": "Tombol simbol dan kamus simbol: halaman ≦∈α berisi tanda menurut bidang (sentuh lama untuk menyematkan), nama yang diketik (leq, alpha) menyarankan tandanya, dan 📖 Belajar › Simbol berisi kartu untuk setiap tanda dari 183 tanda",
+    "t.symbol-keys-and-a-dictionary.652677": "Tombol simbol menurut bidang (≦∈α), dan 📖 Belajar › Simbol menjelaskan 183 tanda",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Input buku pelajaran (MathLive): pecahan, pangkat, dan akar diketik seperti di buku pelajaran",

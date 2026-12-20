@@ -12,8 +12,8 @@
     "t.worked-out-as.f40234": "{0}: calculado como {1}",
     "t.is-a-letter-times-the.a53597": "{0} é {1} × {2} (uma letra vezes o parêntese). A função: {3}",
     "t.is-a-letter-times-the.41667f": "{0} é {1} × {2} (uma letra vezes o parêntese)",
-    "t.signs-of-mathematics-as.7aef04": "Sinais matemáticos como nos livros didáticos: ≦ ≧, ₅C₂, log₂ 8, ∜16; α, β e θ são letras (as constantes pelo nome: fine_structure); como cada um foi lido aparece abaixo do resultado",
-    "t.readings-shown-where.e32b3c": "Leituras mostradas onde as calculadoras diferem: log sem base é o logaritmo natural (log₁₀ ou lg para o decimal), 6÷2 (1+2) com um espaço depois da divisão é calculado da esquerda para a direita, 0⁰ fica como está com o motivo, e ≈ interrompe o cálculo com o motivo",
+    "t.signs-of-mathematics-as.7aef04": "Sinais como nos livros didáticos são calculados: ≦ ≧, ₅C₂, log₂ 8, ∜16",
+    "t.readings-shown-where.e32b3c": "Onde as calculadoras divergem, a leitura aparece sob o resultado: log, 6 ÷ 2(1 + 2), 0⁰, ≈",
     "t.what-is-new-in-2-2-user.d21376": "Novidades da 2.2 (manual) ›",
     "t.textbook-input-mathlive.75afa6": "Entrada de livro didático (MathLive): frações, potências e raízes digitadas com as teclas do QCalc, como num livro didático. Desligada no início: “Experimentar” a liga (desligue em Configurações › Entrada)",
     "t.symbolic-calculations-free.3a1545": "Cálculo simbólico (grátis, com Giac): transformadas de Laplace, autovalores e autovetores, frações parciais e formas exatas de integrais, somas e limites; uma resposta que não passa na verificação não é mostrada",
@@ -55,7 +55,7 @@
     "t.start-over.51dd91": "Recomeçar",
     "t.the-record-of-the-symbols.d662d8": "O registro dos símbolos aprendidos foi apagado",
     "t.pinned-to-my-symbols-came.462740": "Fixado em \"Meus símbolos\": {0}. {1} foi removido (no máximo 20)",
-    "t.symbol-keys-and-a-dictionary.652677": "Teclas de símbolos e um dicionário de símbolos: a página ≦∈α tem os sinais por área (toque e segure um para fixá-lo), um nome digitado (leq, alpha) sugere o seu sinal, e 📖 Aprender › Símbolos tem um cartão para cada um dos 183 sinais",
+    "t.symbol-keys-and-a-dictionary.652677": "Teclas de símbolos por área (≦∈α), e 📖 Aprender › Símbolos explica 183 sinais",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Entrada de livro didático (MathLive): frações, potências e raízes como num livro didático",
