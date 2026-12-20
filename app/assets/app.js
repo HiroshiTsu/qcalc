@@ -26994,16 +26994,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!isFinite(oPl)) return { msg: tr('t.the-profit-or-loss-must-be-a.3711d7', 'The profit or loss must be a number', '評価損益は数にしてください'), bad: 'oPl' };
         if (!(oAmt >= 0)) return { msg: tr('t.the-value-must-be-a-number.442176', 'The value must be a number', '建玉金額は数にしてください'), bad: 'oAmt' };
         const sg = v.side === 'short' ? -1 : 1, gains = v.gains === 'yes';
-        const pl = sg * (now - e) * n, counted = (x) => (gains ? x : Math.min(0, x));
-        const C = e * n + oAmt, base = cash + coll - cost + counted(oPl);
-        // ((2.1.0, fix/margin-line, R5-01) the ratio against the line, and the room to the line, with the decimals as typed: exactly on
-        // the line is "on the line", not below it, in the first row and in the margin-call price alike (with the cash and the line both
-        // 29, 29 / 100 × 100 was below 29; and 96 of 1 … 99 said "below whatever the price": the room was −1e−15, or 0 taken as below)
-        const X = (x) => decOf(x), Xc = (x) => (gains || x < 0 ? X(x) : X(0));
-        const xPl = decMul(X(sg), decAdd(X(now), decNeg(X(e))), X(n)), xC = decAdd(decMul(X(e), X(n)), X(oAmt));
-        const xBase = decAdd(X(cash), X(coll), decNeg(X(cost)), Xc(oPl)), xM = decAdd(xBase, gains || pl < 0 ? xPl : X(0));
-        const vsLine = decCmp(decMul(X(100), xM), decMul(X(th), xC)); // (−1 below, 0 on the line, 1 above)
-        const roomSign = decCmp(decMul(X(100), xBase), decMul(X(th), xC)); // (the room to the line at the price of no loss)
         // ((2.2.0, D-060【３】) the expressions from the boxes as typed; the profit or loss of the position as an exact decimal
         const E0 = (t, p) => (t === '' ? '' : boxExpr(t, p)), D_ = (t, p) => (t === '' ? D0 : boxDec(t, p));
         const cashE = boxExpr(v.cash, FP.money), eE = boxExpr(v.entry, FP.money), nE = boxExpr(v.n, FP.shares), nowE = boxExpr(v.now, FP.money), thE = v.th === '' ? '20' : boxExpr(v.th, FP.rate);
@@ -27015,19 +27005,25 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const eD = boxDec(v.entry, FP.money), nD = boxDec(v.n, FP.shares), nowD = boxDec(v.now, FP.money), thD = v.th === '' ? { m: 20n, e: 0 } : boxDec(v.th, FP.rate);
         const cD = decAdd(decMul(eD, nD), oAmtD), baseD = decAdd(boxDec(v.cash, FP.money), collD, decNeg(costD), countedD(oPlD)), mD = decAdd(baseD, countedD(plD));
         const lineD = decMul(decPct(thD), cD), roomD = decAdd(baseD, decNeg(lineD));
+        // ((2.1.0, fix/margin-line, R5-01) the ratio against the line, and the room to the line, with the decimals: exactly on the line is
+        // "on the line", not below it, in the first row and in the margin-call price alike. ((2.2.0, QRF-34) from the same decimals as the
+        // values shown, typed (boxDec): until then from the JavaScript numbers of the boxes made decimals again, so that 10000000000000200
+        // − 10000000000000001 was 200 for the line and 199 for the ratio shown, 19.90 % said "on the line")
+        const vsLine = decCmp(mD, lineD); // (−1 below, 0 on the line, 1 above)
+        const roomSign = decCmp(baseD, lineD); // (the room to the line at the price of no loss)
         const ratioE = `(${cashE}${collE ? ' + ' + collE : ''}${signedDecE(countedD(plD))}${costE ? ' − ' + costE : ''}${signedDecE(countedD(oPlD))}) / (${eE} × ${nE}${oAmtE ? ' + ' + oAmtE : ''}) to %`;
         const rows = [{ name: tr('t.maintenance-ratio.8df313', 'Maintenance ratio', '委託保証金維持率'), small: vsLine < 0 ? tr('t.below-the-line-a-margin-call.66702e', 'below the line: a margin call', 'ラインを下回っています（追証）') : vsLine === 0 ? trf('t.on-the-line-any-loss-means-a.43bd9f', 'on the line ({0} %): any loss means a margin call', 'ライン上（{0} %）：損失が出ると追証', fmtNum(th, 3)) : trf('t.the-line.bc584d', 'the line: {0} %', 'ライン {0} %', fmtNum(th, 3)), value: fmtDigitsDec('margin', { n: decMul(mD, HUNDRED), d: cD }, pctAuto) + ' %', expr: ratioE },
-          { name: tr('t.profit-or-loss-of-the.ac8cef', 'Profit or loss of the position', '建玉の評価損益'), small: !gains && pl > 0 ? tr('t.the-gain-is-not-counted.3c08e3', 'the gain is not counted', '評価益は維持率に含めない') : '', value: signedD(moneyD('margin', plD), plD), expr: `${sg > 0 ? `(${nowE} − ${eE})` : `(${eE} − ${nowE})`} × ${nE}` }];
+          { name: tr('t.profit-or-loss-of-the.ac8cef', 'Profit or loss of the position', '建玉の評価損益'), small: !gains && plD.m > 0n ? tr('t.the-gain-is-not-counted.3c08e3', 'the gain is not counted', '評価益は維持率に含めない') : '', value: signedD(moneyD('margin', plD), plD), expr: `${sg > 0 ? `(${nowE} − ${eE})` : `(${eE} − ${nowE})`} × ${nE}` }];
         // the price of the margin call: on the side of a loss (with gains counted, a gain may also hold the ratio up)
         if (roomSign < 0 && !gains) rows.push({ name: tr('t.margin-call-price.a97b58', 'Margin-call price', '追証の株価'), small: tr('t.below-the-line-whatever-the.874573', 'below the line whatever the price (the costs and losses are larger than the margin allows)', '株価によらずラインを下回ります（諸経費と損失が保証金を超えています）'), value: '—', expr: '' });
         else {
           // ((R5-01) on the line at the price of no loss: the entry price itself; else e − s × room / n, as a quotient of decimals
           // (e × n − s × room) / n
           const cNum = roomSign === 0 ? decMul(eD, nD) : decAdd(decMul(eD, nD), decNeg(decMul({ m: BigInt(sg), e: 0 }, roomD)));
-          if (sg > 0 && decCmp(decMul(X(100), X(e), X(n)), decAdd(decMul(X(100), xBase), decNeg(decMul(X(th), xC)))) <= 0) rows.push({ name: tr('t.margin-call-price.a97b58', 'Margin-call price', '追証の株価'), small: tr('t.none-even-at-0-the-ratio.47c996', 'none: even at 0 the ratio stays above the line', 'なし：株価が 0 でもラインを下回りません'), value: '—', expr: '' });
+          if (sg > 0 && decCmp(decMul(eD, nD), roomD) <= 0) rows.push({ name: tr('t.margin-call-price.a97b58', 'Margin-call price', '追証の株価'), small: tr('t.none-even-at-0-the-ratio.47c996', 'none: even at 0 the ratio stays above the line', 'なし：株価が 0 でもラインを下回りません'), value: '—', expr: '' });
           else {
             const moveN = decAdd(cNum, decNeg(decMul(nowD, nD))); // ((c − now) / now, × n above and below)
-            rows.push({ name: tr('t.margin-call-price.a97b58', 'Margin-call price', '追証の株価'), small: now > 0 ? trf('t.from-now.b9bf0a', '{0} % from now', '現在値から {0} %', (moveN.m > 0n ? '+' : '') + fmtDigitsDec('margin', { n: decMul(moveN, HUNDRED), d: decMul(nowD, nD) }, pctAuto)) : '', value: fmtDigitsDec('margin', { n: cNum, d: nD }, priceAuto()), expr: `${eE} ${sg > 0 ? '−' : '+'} (${cashE}${collE ? ' + ' + collE : ''}${costE ? ' − ' + costE : ''}${signedDecE(countedD(oPlD))} − ${thE}% × (${eE} × ${nE}${oAmtE ? ' + ' + oAmtE : ''})) / ${nE}` });
+            rows.push({ name: tr('t.margin-call-price.a97b58', 'Margin-call price', '追証の株価'), small: nowD.m > 0n ? trf('t.from-now.b9bf0a', '{0} % from now', '現在値から {0} %', (moveN.m > 0n ? '+' : '') + fmtDigitsDec('margin', { n: decMul(moveN, HUNDRED), d: decMul(nowD, nD) }, pctAuto)) : '', value: fmtDigitsDec('margin', { n: cNum, d: nD }, priceAuto()), expr: `${eE} ${sg > 0 ? '−' : '+'} (${cashE}${collE ? ' + ' + collE : ''}${costE ? ' − ' + costE : ''}${signedDecE(countedD(oPlD))} − ${thE}% × (${eE} × ${nE}${oAmtE ? ' + ' + oAmtE : ''})) / ${nE}` });
           }
           rows.push({ name: tr('t.loss-it-can-still-take.4b1a04', 'Loss it can still take', '追証まで耐えられる損失'), small: tr('t.from-the-price-now.abd38b', 'from the price now', '現在値から'), value: moneyD('margin', vsLine <= 0 || decCmp(mD, lineD) <= 0 ? D0 : decAdd(mD, decNeg(lineD))), expr: '' });
         }
