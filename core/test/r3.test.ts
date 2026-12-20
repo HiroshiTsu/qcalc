@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { latest, once } from '../src/async.ts';
 import { settlePM, pmRight, raiseDigits } from '../src/engine.ts';
+import * as engineMod from '../src/engine.ts';
 import type { Found, Reply } from '../src/engine.ts';
 import { rand } from './gen.ts';
 
@@ -183,4 +184,31 @@ test('once: one load for all who ask; a failure goes to them and the next ask lo
   assert.equal(await two(), 'second');
   assert.equal(await two(), 'second');
   assert.equal(k, 2);
+});
+
+// ((2.2.0, ChatGPT's review of 12-20, QRF-41) the right side of a definition the engine makes on =, in characters (code points, as the
+// engine's utf8_chars counts): -1 for an expression that defines nothing
+test('QRF-41 definitionLength: the right side of name := …, f(x) := …, name = … and save(…, "name"), in characters; -1 otherwise', () => {
+  const L = (engineMod as Record<string, unknown>).definitionLength as ((e: string) => number) | undefined;
+  assert.equal(typeof L, 'function');
+  const f = L as (e: string) => number;
+  assert.equal(f('k := ' + '1'.repeat(20000)), 20000);
+  assert.equal(f('k:=' + '1'.repeat(20001)), 20001);
+  assert.equal(f('myf(x) := ' + 'x+'.repeat(10000) + '1'), 20001);
+  assert.equal(f('f(x, y) := x + y'), 5);
+  assert.equal(f('x = 5'), 1);
+  assert.equal(f('  r = 5 cm '), 4);
+  assert.equal(f('save(' + '1'.repeat(20001) + ', "s21")'), 20001);
+  assert.equal(f("save((2+3), 'k', \"Temporary\")"), 5);
+  assert.equal(f('save(f(1, 2), "g")'), 7);
+  // (the first argument up to the comma outside quotes and brackets of every kind)
+  assert.equal(f('save("a,b", "k")'), 5);
+  assert.equal(f("save('a,b', 'k')"), 5);
+  assert.equal(f('save([1, 2], "v")'), 6);
+  assert.equal(f('save({1, 2}, "s")'), 6);
+  assert.equal(f('save([1, (2)], "v")'), 8);
+  assert.equal(f('k := ' + '\u{1d465}'.repeat(10001)), 10001); // (an astral letter: 2 UTF-16 units, 1 character)
+  assert.equal(f('k := ' + 'π'.repeat(20001)), 20001);
+  for (const e of ['save(1) + f(2, 3)', 'save(1)', 'x^2 = 4', 'a == b', 'a <= b', '1 + save(2, "k")', '2 x = 4', '', 'ans = 5', 'ans2 := 3', 'save(1', '5 + 3', '#1 := 2'])
+    assert.equal(f(e), -1, e);
 });

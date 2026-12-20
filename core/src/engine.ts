@@ -141,3 +141,33 @@ export function toolAnswer(r: ToolReply | null | undefined, want: number): ToolA
   if (pmRight(t) < want) return { ok: false, why: 'interval' };
   return { ok: true, text: settlePM(t), approx: true };
 }
+
+/** ((2.2.0, QRF-41) the longest right side of a definition, in characters: the engine's MAX_DEF_INPUT (bridge/qalc-engine.cc, SAN-01),
+ * the same number as the page's MAX_INPUT */
+export const MAX_DEF_INPUT = 20000;
+/**
+ * ((2.2.0, ChatGPT's review of 12-20, QRF-41) the length of the right side of a definition the engine makes when it works out expr, in
+ * characters (code points, as the engine's utf8_chars counts them: the limit of define_var and define_func, MAX_DEF_INPUT): "name := body",
+ * "name(args) := body", "name = body" (a name alone on the left: the engine defines it) and "save(body, …)" at the start; -1 for an
+ * expression that defines nothing ("x^2 = 4", "a == b", "1 + save(…)", "ans = 5"). Until then a definition on = had no limit of
+ * length: the page and the engine checked only "Save variable" and "Save function"
+ */
+export function definitionLength(expr: string): number {
+  const t = String(expr).trim();
+  const m = /^([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(t);
+  if (m) return /^ans\d?$/.test(m[1]) ? -1 : Array.from(t.slice(m[0].length).trim()).length;
+  const s = /^save\s*\(/.exec(t);
+  if (!s) return -1;
+  // (the first argument: up to the first comma outside brackets and quotes)
+  let depth = 0, quote = '';
+  const rest = t.slice(s[0].length);
+  for (let i = 0; i < rest.length; i++) {
+    const c = rest[i];
+    if (quote) { if (c === quote) quote = ''; continue; }
+    if (c === '"' || c === "'") quote = c;
+    else if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') { if (depth === 0) return -1; depth--; }
+    else if (c === ',' && depth === 0) return Array.from(rest.slice(0, i).trim()).length;
+  }
+  return -1;
+}
