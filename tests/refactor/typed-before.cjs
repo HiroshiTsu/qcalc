@@ -18,7 +18,12 @@ const loc = LOCALE[lang] || lang + '-' + lang.toUpperCase();
 const A = pageVm(before, loc, fmt, lang, [], hook);
 const B = pageVm(path.join(root, 'app/assets'), loc, fmt, lang, [], hook);
 // the changes decided, by what the source has: [name, test of the source, the decision]
-const ALLOWED = [['n nCr r, n nPr r typed as other calculators do', /\d\s*n[CP]r\s*\d/, 'D-054 (2.2.0): read as comb(n, r), perm(n, r)']];
+// ((2.2.0, after QRF-46 and R-2, b4e3408) narrowed to what R-2 reads: numbers alone (digits and a decimal point) on both sides, between the
+// start or the end, a space, + − × ÷ (+ - * /) or a bracket (ncrsOf in core/src/symbols.ts); 2^5 nCr 2, x1 nCr 2 … are not read so, and
+// must read as before. In the format with the decimal comma both signs: "1,000 nPr 12" in German is 1.000 nPr 12, and "2.5" stays 2.5 in
+// the expression sent, numbers alone both)
+const NCR_B = '[\\s+\\-−×÷*/()[\\]{}]', NUM = '\\d+(?:' + (fmt === 'comma' ? '[.,]' : '\\.') + '\\d+)?';
+const ALLOWED = [['n nCr r, n nPr r typed as other calculators do (numbers alone on both sides)', new RegExp('(?:^|' + NCR_B + ')' + NUM + '[ \\u00a0]*n[CP]r[ \\u00a0]*' + NUM + '(?=$|' + NCR_B + ')'), 'D-054, QRF-46, R-2 (2.2.0): read as comb(n, r), perm(n, r)']];
 let seed = Number(process.argv[5] || 12345) >>> 0;
 const rnd = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const pick = (a) => a[Math.floor(rnd() * a.length)];

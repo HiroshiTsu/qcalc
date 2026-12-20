@@ -84,6 +84,7 @@ jobs:
           node tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 200000 1 dot en
           node tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 100000 2 comma de
           node tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 50000 3 dot ja
+          node tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 100000 7 comma fr
       - name: The names of the engine with a Greek letter (ε0, μ0, λC …, from the data of libqalculate in third_party) stay as typed (the reviewer's K-2, R-1, 2.2.0)
         run: node tests/refactor/engine-names.cjs .
       - name: Every name, reading and why of the ledger of symbols in the 10 languages (the reviewer's K-3, R-3, 2.2.0)
