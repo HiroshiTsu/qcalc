@@ -75,6 +75,13 @@ jobs:
         run: node tests/refactor/backup-symbols.cjs .
       - name: A broken storage or data file never stops the start, and the numbers of the lines stay unique (2.2.0, QRF-38, QRF-39)
         run: node tests/refactor/startup-broken.cjs .
+      - name: What the keys of 2.1.1 typed is read the same (the reviewer's K-1, 2.2.0) - random expressions in the page of release/2.1.1 and in this one, a difference only where decided (ALLOWED)
+        run: |
+          git fetch --no-tags --depth=1 origin release/2.1.1
+          mkdir -p "$RUNNER_TEMP/prev211" && git archive FETCH_HEAD app/assets | tar -x -C "$RUNNER_TEMP/prev211"
+          node tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 200000 1 dot en
+          node tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 100000 2 comma de
+          node tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 50000 3 dot ja
       - name: ChatGPT's review of 2.2.0, the items of QCalc実装2 (symbols, sets and logic) - each failed before its fix
         run: node tests/refactor/qrf-symbols.cjs .
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
