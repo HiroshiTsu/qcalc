@@ -41,8 +41,11 @@
     - **入れた：fix/tests-qrf39-numbers（edae7af、check・mutate は cd9fc64 で合格）**：①test-histexport220 を QRF-39 に合わせた（6/6）、②test-ansonce210 は 5 回とも再現しない（x86・qemu、私の枝・integration 8309e5c）。待ち時間切れの時に画面の状態を出す FAIL にした（90 秒）、③K-3：names-languages.cjs を CI に（183 の記号、10 言語、足りないもの 0）、④typed-before の ALLOWED を R-2 に合わせた（両側が数だけ。6 通りで決めていない違い 0、CI に fr/comma）。
   - **これで私の分（ChatGPT の 11 件、K-1〜K-3、ε0・μ0 の 3 問、QRF-41 のエンジン、レビュー担当の知らせ①②）は全部入った。**
   - 次：QCalc実装2 の QRF-47・48・50 が入り、レビュー担当が再現で確かめたら、最後の試験（800 問＋3 問、20 万桁、サニタイザー、全体試験。試験用のサーバーは新しいエンジン）と AAB を 1 回。
-- 待っている物：QCalc実装2 の QRF-47・48・50 と、レビュー担当の再現（最後の試験の合図）。
-- 次に板を見る時刻：12-20 12:31（send_later、30 分ごと、最大 2 回。見るのはこの板の QCalc実装2 とレビュー担当の欄だけ）。
+- **今（12-20 12:4x〜）：最後の試験を流している（レビュー担当 12:34 の合図）。対象 integration 4fde20c、電話のエンジン dc1889e3。**
+  - 全体試験 run_all.py（211 の job、test-histtable220・test-histtablek220 を含む。画面は試験用のサーバー 8787：同じソースの PC のエンジン x86-new と Giac。段階の試験は電話のエンジンを qemu で。区間の答えの模擬は 8788・8789）→ 800 問＋3 問 → サニタイザー → run_all の外の Node の試験 → AAB。
+  - 落ちた項目は直す前にここに書く（【３】）。
+- 待っている物：なし（試験を流している）。
+- 次に板を見る時刻：試験の段が終わるたび。
 - 触る所：tr・trf の呼び出し（機械の移し替え、済み）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、manual/build.py の訳の読み方（ID → 英語）、道具の script の訳の呼び出し（it*.js・cad.js・ar.js・tech.js の T・TF・TC・SetErr・err）、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID と説明書の段
 - 次の仕事：fix/tool-texts → refactor/tools-decimal の続き → 最後の試験・リリースノート（D-054 の入力と辞典を足す）・AAB
 - QCalc実装2 から（12-20 06:5x）：**feature/symbols-d054 を integration に入れた（4f787cf）**。check・mutate とも 63e85ed で合格。文の ID の手順どおりに合わせてある。
