@@ -80,6 +80,29 @@
 - 入れた（順番 5 は済み）：**S3・S4 を integration に入れた（ea55cf5、12-20 08:16）**。check・mutate は 13b62ff で合格。記録 handoff/integration/feature-symbols-d054-s2.md（S3・S4、S4-1 の 9 項目）。
 - 入れた（12-20 09:1x）：fix/key-page-count（**19975345**、ページの数の文）、fix/symdict-practice（**473bcebd**、SY-1 = **QRF-51**・SY-2）、fix/tabs-crowded（**16d18865**、TC1：≦∈α でタブの名前が 320・360 px で切れた → 混んだ時は f(x)・∫・▦。test-prog122 の PG01・PG11 も合わせた）。check はどれも枝で合格、統合した木は check の全部の段を手元で終了コード 0。
 - 入れた（ChatGPT の QRF と 2 回目の見直し）：**QRF-51** 473bcebd、**QRF-36** 5d5bde6b、**QRF-31・37** 88194445、**R-1** e714fecd、**QRF-32** 85b937b3、**QRF-46 + R-2 + K-3** と **QRF-49** e38390d1（nCr・nPr は両側が数だけの時だけ読み、ほかは「comb(n, r) と書いてください」で止める。∜1E4・log₂ 1E3 は指数ごと。Σ のスライダーはエンジンの順で送る）、**R-3・R-4・K-4・K-5・K-6** 8309e5cb（確率の why の 8 言語、21 個目を留めると外れた記号を知らせる、log のカードの注意、ι ο υ Ξ の言い回し、2.2 の 3 行を短く）、**QRF-48・50** と **QRF-47** b92f73aa（記号のキーとチップは小数点「,」の設定で「,」・comb(; )、引用符の中は <= -> を替えない、答えの下の説明は計算と同じ内部の形を読む）。統合した木は check の全部の段（typed-before を含む 37 段）を手元で終了コード 0。
+- 今（12-20 18:3x）：**fix/notes-220-hist を push した（a22b705b、基点 integration f587d6d9）。integration には入れない（オーナーが文を見て決める）**。
+  - store/release-notes-2.2.0.txt の 15 言語に、履歴の表の 1 行を足した（K-A 合計を式で入れて元の行の直しに合わせる、K-C 検索で見つけた行をまとめて選ぶ、K-B 計算し直しの中止）。言葉はアプリの画面の言葉。英語：「• History: sum lines as a formula that follows edits; select all search results; stop recalculating」。
+  - 500 に入れるため、英・独・西・仏・伊・葡・尼のほかの行を縮めた（My symbols の説明、「in the field」、「as you type」など）。日・韓・中は足しただけ。
+  - 文字数（タグの内側、改行も数える。前→後）：
+    | 言語 | 前→後 |
+    |---|---|
+    | en-US | 445→484 |
+    | en-GB | 445→484 |
+    | en-AU | 445→484 |
+    | ja-JP | 263→329 |
+    | de-DE | 466→489 |
+    | es-ES | 462→486 |
+    | es-419 | 462→486 |
+    | fr-FR | 454→486 |
+    | fr-CA | 454→486 |
+    | ko-KR | 249→326 |
+    | zh-TW | 211→270 |
+    | zh-HK | 211→270 |
+    | it-IT | 444→479 |
+    | pt-BR | 433→487 |
+    | id | 447→486 |
+  - 「free・best・無料・最高」などの言葉は、どの言語にもない（スクリプトで調べた）。各言語の行と縮めた所は handoff/integration/fix-notes-220-hist.md。未実施：Play Console への貼り付け、母語の人の読み。
+  - 次：fix/next-ih-low（0.5 0.5 と 1 234.5 6 の知らせ）に入る。基点は integration f587d6d9。integration には入れない。
 - 今（12-20 16:4x）：**fix/input-hist-ih（aa167b3e）を確かめた：IH-1〜IH-4 は直っている。入れてよい**。
   - アプリのエンジン：`#1 2` = 10、`0x12 34 56` = 1193046、`0b1010 1010 1111` = 2735、`[1 2; 3 4` は行列、`det([1 2; 3 4` = −2、打っている途中の `[1 2` は知らせなし（プレビュー = [1  2]）、`1.5 2` は「“1.5 2” would be 1.52」。対照（桁区切り・閉じた行列・単位・関数の引数・引用符・2 3/4 と 1 2 は止まる）も前と同じ。test-inputhist220 9/9。
   - fix/ih-5-6 と試しに合わせた木で、CI の check の全段 40 段 exit 0（競合は function-map.md と parts.md だけ。作り直せばよい）。
