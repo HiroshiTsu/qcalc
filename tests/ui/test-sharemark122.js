@@ -180,7 +180,9 @@ const noUrl = (t) => !/https?:|www\.|play\.google|\.com\b/i.test(t || '');
   }
   {
     const H = await open(browser, { settings: { natural: false } });
-    const txt = await H.page.evaluate(async () => { const r = await fetch('app.js'); const s = await r.text(); return { old: s.indexOf("tr('GIF and pictures without the mark'") >= 0, now: s.indexOf("tr('GIF and pictures at full resolution'") >= 0 }; });
+    // ((2.2.0, 12-20) the texts are written tr('t.<id>', 'English', '日本語') since the IDs of D-060【１】 (refactor/i18n-ids): the English is
+    // looked for after an ID, or first as before (until then only tr('GIF … found it, and SM07 failed with the text there)
+    const txt = await H.page.evaluate(async () => { const r = await fetch('app.js'); const s = await r.text(); const has = (en) => new RegExp("tr\\((?:'t\\.[a-z0-9.-]+', )?'" + en + "'").test(s); return { old: has('GIF and pictures without the mark'), now: has('GIF and pictures at full resolution') }; });
     check('SM07', 'QCalc Pro: "GIF and pictures at full resolution" (no "without the mark")', !txt.old && txt.now, txt);
     await H.ctx.close();
   }
