@@ -101,7 +101,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 
 ## new-1-17 | Nouveautés de la 1.17.1
 - **Après =, le calcul et sa réponse restent dans le champ** : [[!=]] laisse le calcul dans le champ sur une ligne grise (précédé du numéro de sa ligne, comme « #12 ») et sa réponse en grand dessous. La ligne entre aussitôt dans l'historique et apparaît à sa fin quand on quitte le champ. Un nombre ou une fonction tapé ensuite commence un nouveau calcul ; + − × ÷ et les autres continuent depuis la réponse (ans). Modifié avec ⌫ ou en touchant le calcul, [[!=]] crée une nouvelle ligne. Désactivez [[After =, keep the expression in the field with its answer]] dans les réglages pour que le champ se vide comme avant ([Vos trois premiers calculs](#first-steps)).
-- **Plus de place à l'écran** : un calcul court dont le calcul et la réponse tiennent sur une rangée s'affiche sur une rangée dans l'historique (#12  12 × 7 = 84) ([Historique et mémoire](#history)). Dans un outil avec une carte de résultats, la réponse principale s'affiche sur une ligne en bas de l'écran tant que la carte n'est pas visible (un toucher mène à la carte ; [Trouver un outil](#find-tools)). En remontant l'historique d'un écran ou plus avec le doigt, les touches se masquent ([[Hide the keys when scrolling back the history]] dans les réglages). Sur un grand écran de 840 dp de large ou plus, « 123 » et une page de fonctions s'affichent côte à côte ([Les quatre pages de touches](#key-pages)).
+- **Plus de place à l'écran** : un calcul court dont le calcul et la réponse tiennent sur une rangée s'affiche sur une rangée dans l'historique (#12  12 × 7 = 84) ([Historique et mémoire](#history)). Dans un outil avec une carte de résultats, la réponse principale s'affiche sur une ligne en bas de l'écran tant que la carte n'est pas visible (un toucher mène à la carte ; [Trouver un outil](#find-tools)). En remontant l'historique d'un écran ou plus avec le doigt, les touches se masquent ([[Hide the keys when scrolling back the history]] dans les réglages). Sur un grand écran de 840 dp de large ou plus, « 123 » et une page de fonctions s'affichent côte à côte ([Les pages de touches](#key-pages)).
 - **Lire un fichier d'historique (CSV)** (QCalc Pro) : [[Read a history file (CSV file)]] dans 🕘 lit un fichier exporté, et vous choisissez d'ajouter ses lignes à la fin ou de les mettre à la place de l'historique. Le fichier exporté a aussi des colonnes pour ★, les notes et # (le numéro de la ligne) ([Exporter et lire l'historique (CSV)](#export)).
 - **Arrêter de modifier une ligne** : [[Cancel]] en toutes lettres à droite de la bande. Le bouton Retour, AC et Échap l'arrêtent aussi (l'historique reste comme il était ; [Modifier une ligne de l’historique](#edit-line)).
 - **Corrigé** : dans les lieux avec un décalage horaire et l'heure d'été, un calcul d'heures pouvait être décalé d'une heure. Avec TalkBack, la relecture de l'historique pouvait revenir à la fin. Avec des réponses de 200 000 chiffres dans l'historique, changer la taille du texte à deux doigts était lent. Avec une virgule décimale, la somme des lignes choisies s'affichait comme « 8;25 ». Un exemple du premier écran touché au milieu d'un autre calcul pouvait donner la réponse suivante en décimal.
@@ -187,7 +187,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 | 3 | 🕘 (menu de l'historique) | Rechercher dans l'historique, choisir des lignes, exporter, effacer |
 | 4 | Historique | Les calculs et leurs résultats, le plus récent en bas |
 | 5 | Champ de saisie | Là où vous tapez ; dessous, le résultat pendant la saisie (l'aperçu) |
-| 6 | Pages de touches | Passent d'une des quatre pages 123, Fonctions, Analyse et Matrice à l'autre |
+| 6 | Pages de touches | Passent d'une des cinq pages 123, Fonctions, Analyse, Matrice et ≦∈α (symboles) à l'autre |
 | 7 | Touches | Chiffres, opérateurs et fonctions |
 | 8 | Touche = | Calcule et garde le calcul et le résultat dans l'historique |
 :shot: main | L'écran principal (les numéros sont ceux du tableau)
@@ -342,18 +342,19 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 
 # keys | Touches et aides à la saisie
 
-## key-pages | Les quatre pages de touches
-:what: Les touches sont sur quatre pages qui se changent avec les onglets du haut.
+## key-pages | Les pages de touches
+:what: Les touches sont sur cinq pages qui se changent avec les onglets du haut.
 | Page | Touches principales |
 | 123 | Chiffres, + − × ÷, parenthèses, %, ^, √ |
 | [[Functions]] | sin, cos, tan, log, ln, valeur absolue, factorielle et plus |
 | [[Calculus]] | Dérivée d/dx, intégrale ∫, limite lim, somme Σ, produit Π, équations |
 | [[Matrix]] | Matrice ▦, déterminant det, transposée, inverse |
+| ≦∈α | Signes par domaine : relations, ensembles, logique, analyse, lettres grecques et plus ; d'abord « Mes symboles » ([Touches de symboles et dictionnaire](#symbol-keys)) |
 :tip: Si vous ne connaissez pas le nom d'une fonction, cherchez-le dans [[Lists: functions, units, constants]] ([Listes](#lists)).
 :tip: Pour voir plus d’historique, repliez les touches avec ⌄ à droite des onglets, ou glissez vers le bas sur la rangée d’onglets. ⌃, un glissement vers le haut ou un toucher dans le champ de saisie les fait revenir (elles sont de retour à la prochaine ouverture).
 :tip: En remontant l’historique d’un écran ou plus avec le doigt, les touches se replient d’elles-mêmes (comme avec ⌄). Elles reviennent en bas de l’historique (aussi après un geste rapide, ou en faisant glisser le doigt vers le haut en bas), en touchant le champ de saisie, avec ⌃ ou en mettant une réponse de l’historique dans le champ. Pas en paysage ni avec deux colonnes. [[Hide the keys when scrolling back the history]] dans les réglages le désactive.
 :tip: Sur un écran de 840 dp de large ou plus où, avec deux pages, chaque touche garde 48 dp ou plus (une tablette, un pliable ouvert, une fenêtre large d’un Chromebook), « 123 » et une page de fonctions s’affichent côte à côte. Les onglets ne changent que le côté des fonctions.
-:tip: Une cinquième page, [[Bits]], vient avec [[Show the Bits page of keys (for programmers)]] dans [[More settings]] ([Touches pour programmeurs](#programmer)).
+:tip: Une sixième page, [[Bits]], vient avec [[Show the Bits page of keys (for programmers)]] dans [[More settings]] ([Touches pour programmeurs](#programmer)).
 
 ## symbol-keys | Touches de symboles et dictionnaire des symboles
 :what: La page ≦∈α des touches a les signes des mathématiques par domaine : relations (≤ ≠ ≈), ensembles (∈ ∪ ∩), logique (∧ ∨ ¬), analyse (∫ Σ lim), lettres grecques et plus. Le dictionnaire de [[Learn: the math of each calculation]] dit pour chacun des 183 signes comment il se lit, ce qu'il veut dire et comment QCalc le calcule.

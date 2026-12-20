@@ -1054,7 +1054,7 @@
     "t.the-band-shows-whole-numbers.9e838c": "Pita ini hanya menampilkan bilangan bulat",
     "t.not-within-bits-the-lowest.adc169": "Tidak muat dalam {0} bit: {0} bit terendah yang ditampilkan",
     "t.show-the-bits-page-of-keys.3178ec": "Tampilkan halaman tombol Bit (untuk pemrogram)",
-    "t.a-fifth-tab-and-or-xor-not.9877e8": "Tab kelima: AND, OR, XOR, NOT, geser, dan A–F; hasil dalam basis 16, 10, 8, dan 2 beserta bitnya, 8 sampai 64 bit, bertanda atau tidak",
+    "t.a-fifth-tab-and-or-xor-not.9877e8": "Tab keenam: AND, OR, XOR, NOT, geser, dan A–F; hasil dalam basis 16, 10, 8, dan 2 beserta bitnya, 8 sampai 64 bit, bertanda atau tidak",
     "t.programmer-keys-bits.8af075": "Tombol pemrogram (bit)",
     "t.and-or-xor-not-shifts-the.edd8f0": "AND, OR, XOR, NOT, geser; hasil dalam basis 16, 10, 8, dan 2 beserta bitnya",
     "t.the-bits-page-is-on-settings.2844b6": "Halaman Bit aktif (Setelan › Setelan lainnya)",

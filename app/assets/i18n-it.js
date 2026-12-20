@@ -1062,7 +1062,7 @@
     "t.the-band-shows-whole-numbers.9e838c": "La fascia mostra solo numeri interi",
     "t.not-within-bits-the-lowest.adc169": "Non sta in {0} bit: sono mostrati i {0} bit più bassi",
     "t.show-the-bits-page-of-keys.3178ec": "Mostra la pagina di tasti Bit (per programmatori)",
-    "t.a-fifth-tab-and-or-xor-not.9877e8": "Una quinta scheda: AND, OR, XOR, NOT, scorrimenti e A–F; il risultato in base 16, 10, 8 e 2 con i suoi bit, da 8 a 64 bit, con o senza segno",
+    "t.a-fifth-tab-and-or-xor-not.9877e8": "Una sesta scheda: AND, OR, XOR, NOT, scorrimenti e A–F; il risultato in base 16, 10, 8 e 2 con i suoi bit, da 8 a 64 bit, con o senza segno",
     "t.programmer-keys-bits.8af075": "Tasti per programmatori (bit)",
     "t.and-or-xor-not-shifts-the.edd8f0": "AND, OR, XOR, NOT, scorrimenti; il risultato in base 16, 10, 8 e 2 con i suoi bit",
     "t.the-bits-page-is-on-settings.2844b6": "La pagina Bit è attiva (Impostazioni › Altre impostazioni)",

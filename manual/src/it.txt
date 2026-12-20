@@ -101,7 +101,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 
 ## new-1-17 | Novità della 1.17.1
 - **Dopo =, l'espressione e la sua risposta restano nel campo**: [[!=]] lascia l'espressione nel campo come una riga grigia (preceduta dal numero della sua riga, come “#12”) e sotto la sua risposta in grande. La riga va subito nella cronologia e compare alla fine della cronologia quando lasci il campo. Un numero o una funzione scritti allora iniziano un nuovo calcolo; + − × ÷ e simili continuano dalla risposta (ans). Se la cambi con ⌫ o con un tocco sull'espressione, [[!=]] crea una nuova riga. Disattiva [[After =, keep the expression in the field with its answer]] nelle impostazioni per far svuotare il campo come prima ([I tuoi primi tre calcoli](#first-steps)).
-- **Più spazio sullo schermo**: un calcolo breve la cui espressione e risposta stanno in una riga si mostra in una riga nella cronologia (#12  12 × 7 = 84) ([Cronologia e memoria](#history)). In uno strumento con una scheda di risultati, la risposta principale si mostra in una riga in fondo allo schermo mentre la scheda è fuori vista (un tocco porta alla scheda; [Trovare uno strumento](#find-tools)). Scorrere la cronologia indietro di uno schermo o più con un dito nasconde i tasti ([[Hide the keys when scrolling back the history]] nelle impostazioni). Su uno schermo grande, largo 840 dp o più, “123” e una pagina di funzioni si mostrano affiancate ([Le quattro pagine di tasti](#key-pages)).
+- **Più spazio sullo schermo**: un calcolo breve la cui espressione e risposta stanno in una riga si mostra in una riga nella cronologia (#12  12 × 7 = 84) ([Cronologia e memoria](#history)). In uno strumento con una scheda di risultati, la risposta principale si mostra in una riga in fondo allo schermo mentre la scheda è fuori vista (un tocco porta alla scheda; [Trovare uno strumento](#find-tools)). Scorrere la cronologia indietro di uno schermo o più con un dito nasconde i tasti ([[Hide the keys when scrolling back the history]] nelle impostazioni). Su uno schermo grande, largo 840 dp o più, “123” e una pagina di funzioni si mostrano affiancate ([Le pagine di tasti](#key-pages)).
 - **Leggere un file della cronologia (CSV)** (QCalc Pro): [[Read a history file (CSV file)]] in 🕘 legge un file che hai esportato, e scegli se aggiungere le sue righe alla fine o usarle al posto della cronologia. Il file esportato ha anche le colonne per ★, le note e # (il numero della riga) ([Esportare e leggere la cronologia (CSV)](#export)).
 - **Smettere di modificare una riga**: [[Cancel]] in parole all'estremità destra della fascia. Anche il tasto Indietro, AC ed Esc la interrompono (la cronologia resta com'era; [Modificare una riga della cronologia](#edit-line)).
 - **Correzioni**: nei luoghi con fuso orario e ora legale, un calcolo di orari poteva sbagliare di un'ora. Con TalkBack, rileggere la cronologia poteva saltare di nuovo alla fine. Con risposte di 200.000 cifre nella cronologia, cambiare la dimensione del testo con due dita era lento. Con la virgola decimale, la somma delle righe selezionate si mostrava come “8;25”. Un esempio della prima schermata toccato nel mezzo di un altro calcolo poteva rendere decimale la risposta successiva.
@@ -187,7 +187,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 | 3 | 🕘 (menu della cronologia) | Cerca nella cronologia, seleziona righe, esporta, cancella |
 | 4 | Cronologia | Le espressioni e le loro risposte, le più recenti in basso |
 | 5 | Campo di inserimento | Dove scrivi. La risposta mentre scrivi (l'anteprima) compare sotto |
-| 6 | Pagine di tasti | Passano tra le quattro pagine 123, Funzioni, Analisi e Matrice |
+| 6 | Pagine di tasti | Passano tra le cinque pagine 123, Funzioni, Analisi, Matrice e ≦∈α (simboli) |
 | 7 | Tasti | Cifre, operatori e funzioni |
 | 8 | Tasto = | Calcola e tiene l'espressione e la risposta nella cronologia |
 :shot: main | La schermata principale (i numeri sono quelli della tabella)
@@ -342,18 +342,19 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 
 # keys | Tasti e aiuti alla scrittura
 
-## key-pages | Le quattro pagine di tasti
-:what: I tasti stanno su quattro pagine, che si cambiano con le schede sopra di essi.
+## key-pages | Le pagine di tasti
+:what: I tasti stanno su cinque pagine, che si cambiano con le schede sopra di essi.
 | Pagina | Tasti principali |
 | 123 | Cifre, + − × ÷, parentesi, %, ^, √ |
 | [[Functions]] | sin, cos, tan, log, ln, valore assoluto, fattoriale e altro |
 | [[Calculus]] | Derivata d/dx, integrale ∫, limite lim, somma Σ, prodotto Π, equazioni |
 | [[Matrix]] | Matrice ▦, determinante det, trasposta, inversa |
+| ≦∈α | Segni per campo: relazioni, insiemi, logica, analisi, lettere greche e altro; prima «Miei simboli» ([Tasti dei simboli e dizionario](#symbol-keys)) |
 :tip: Quando non conosci il nome di una funzione, cercalo in [[Lists: functions, units, constants]] ([Elenchi](#lists)).
 :tip: Per vedere più cronologia, ripiega i tasti con ⌄ all'estremità destra delle schede, o scorri verso il basso sulla riga delle schede. ⌃, uno scorrimento verso l'alto o un tocco sul campo di inserimento li riportano (alla successiva apertura dell'app sono di nuovo fuori).
 :tip: Scorrere la cronologia indietro di uno schermo o più con un dito ripiega i tasti da solo (come ⌄). Tornano alla fine della cronologia (anche dopo uno scorrimento rapido, o facendo scorrere lì il dito verso l'alto), con un tocco sul campo di inserimento, con ⌃ o mettendo nel campo una risposta della cronologia. Non in orizzontale né con due colonne. [[Hide the keys when scrolling back the history]] nelle impostazioni lo disattiva.
 :tip: Su uno schermo largo 840 dp o più, dove ogni tasto resta di 48 dp o più con due pagine (un tablet, un pieghevole aperto, una finestra larga di un Chromebook), “123” e una pagina di funzioni si mostrano affiancate. Le schede cambiano solo il lato delle funzioni.
-:tip: Una quinta pagina, [[Bits]], arriva con [[Show the Bits page of keys (for programmers)]] in [[More settings]] ([Tasti per programmatori](#programmer)).
+:tip: Una sesta pagina, [[Bits]], arriva con [[Show the Bits page of keys (for programmers)]] in [[More settings]] ([Tasti per programmatori](#programmer)).
 
 ## symbol-keys | Tasti dei simboli e dizionario dei simboli
 :what: La pagina ≦∈α dei tasti ha i segni della matematica per campo: relazioni (≤ ≠ ≈), insiemi (∈ ∪ ∩), logica (∧ ∨ ¬), analisi (∫ Σ lim), lettere greche e altro. Il dizionario di [[Learn: the math of each calculation]] dice per ciascuno dei 183 segni come si legge, che cosa significa e come QCalc lo calcola.
