@@ -113,11 +113,21 @@ async function open(browser, o) {
   const ex = await P.page.$$('.h-expr'); await ex[ex.length - 1].click(); await sleep(500);
   await P.page.evaluate(() => { const e = document.getElementById('expr'); e.value = 'integrate(x^4*(1-x)^6,0,1)'; e.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(300);
   await P.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click());
-  await P.page.waitForFunction(() => { try { const t = localStorage.getItem('qalc.history') || '[]'; const h = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); return h.length === 2 && /x\^4\*\(1-x\)\^6/.test(String(h[1].input || h[1].expr || '')); } catch (e) { return false; } }, null, { timeout: 60000 });
+  // ((2.2.0, 12-20: the reviewer saw this wait run out after AO04 under qemu, not seen again here in 5 runs) a wait that runs out is a
+  // FAIL of AO05 with what the page shows (the field, the message, the lines, whether a line is being edited), not an exception that
+  // stops the test without saying why
+  let waited = null;
+  try {
+    await P.page.waitForFunction(() => { try { const t = localStorage.getItem('qalc.history') || '[]'; const h = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); return h.length === 2 && /x\^4\*\(1-x\)\^6/.test(String(h[1].input || h[1].expr || '')); } catch (e) { return false; } }, null, { timeout: 90000 });
+    waited = true;
+  } catch (e) {
+    waited = await P.page.evaluate(() => ({ expr: (document.getElementById('expr') || {}).value, msg: ((document.getElementById('msg') || {}).textContent || '').slice(0, 200),
+      editing: !!document.querySelector('.h-item.editing, .hist-edit, [data-editing]'), lines: (localStorage.getItem('qalc.history') || '').slice(-400) })).catch((x) => String(x));
+  }
   await sleep(1500);
-  const E = await ansv(P);
+  const E = waited === true ? await ansv(P) : [];
   await P.ctx.close();
-  check('AO05', 'the newest line edited: ans, ans2 = ' + E.slice(0, 2).join(', '), /^1\/2310$|^0\.000432900432900433$/.test(E[0]) && E[1] === '7', E);
+  check('AO05', 'the newest line edited: ans, ans2 = ' + E.slice(0, 2).join(', '), waited === true && /^1\/2310$|^0\.000432900432900433$/.test(E[0]) && E[1] === '7', waited === true ? E : { waited });
   check('AO--', 'no page errors', errors.length === 0, errors);
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);
