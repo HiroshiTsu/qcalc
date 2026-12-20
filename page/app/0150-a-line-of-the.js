@@ -304,7 +304,7 @@
       if (!a || a.gone !== undefined) return trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', a ? a.gone : '?');
       const p = history[a.k];
       // ((QRF-53) a line whose answer cannot be put in (text, or too long): said, not left to the engine as "ans", its ans of now)
-    if (!p || !(bigGet(p) || insertText(p) || bigDecimal(p))) return trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', p ? p.n : '?');
+    if (!lineUsable(p)) return trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', p ? p.n : '?');
     }
     return null;
   }

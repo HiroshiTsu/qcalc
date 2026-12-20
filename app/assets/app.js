@@ -7317,6 +7317,8 @@
   const bigCache = new WeakMap();
   const bigGet = (h) => { const c = h && bigCache.get(h); return c && c.src === h.result ? c.ex : ''; };
   const hpGet = (h, prec) => { const c = hpCache.get(h); return c && c.p >= prec && c.src === h.result ? c.v : ''; };
+  // ((QRF-53) whether the answer of line h can be put into a calculation (exact, its long exact form kept, or a decimal of it)
+  function lineUsable(h) { return !!(h && (bigGet(h) || insertText(h) || bigDecimal(h))); }
   // the decimal of a line too long to be put in whole, from its answer (not one cut with "…")
   function bigDecimal(h) {
     return h.big ? shownDecimal(h) : '';
@@ -10354,7 +10356,7 @@
       if (!a || a.gone !== undefined) return trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', a ? a.gone : '?');
       const p = history[a.k];
       // ((QRF-53) a line whose answer cannot be put in (text, or too long): said, not left to the engine as "ans", its ans of now)
-    if (!p || !(bigGet(p) || insertText(p) || bigDecimal(p))) return trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', p ? p.n : '?');
+    if (!lineUsable(p)) return trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', p ? p.n : '?');
     }
     return null;
   }

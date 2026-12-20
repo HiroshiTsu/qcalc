@@ -580,6 +580,8 @@
   const bigCache = new WeakMap();
   const bigGet = (h) => { const c = h && bigCache.get(h); return c && c.src === h.result ? c.ex : ''; };
   const hpGet = (h, prec) => { const c = hpCache.get(h); return c && c.p >= prec && c.src === h.result ? c.v : ''; };
+  // ((QRF-53) whether the answer of line h can be put into a calculation (exact, its long exact form kept, or a decimal of it)
+  function lineUsable(h) { return !!(h && (bigGet(h) || insertText(h) || bigDecimal(h))); }
   // the decimal of a line too long to be put in whole, from its answer (not one cut with "…")
   function bigDecimal(h) {
     return h.big ? shownDecimal(h) : '';
