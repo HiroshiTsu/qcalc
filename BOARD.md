@@ -28,11 +28,14 @@
 - 今（12-20 10:2x、ChatGPT の QRF の私の 11 件。試験案を先に落ちる試験にして直す）：
   - **入れた：QRF-38・QRF-39（f94797c）**。fix/qrf-38-39-startup（check・mutate は b26152d で合格）。壊れた qalc.touched で起動が止まらない、行の番号は 1〜9 桁で重ならない。試験 tests/refactor/startup-broken.cjs（直す前 0/7、後 7/7、CI）。記録 handoff/integration/fix-qrf-38-39.md。
   - **入れた：QRF-33・34・35・42・43・44・45（dea0ebd）**。fix/qrf-money（check・mutate は 3fd9422 で合格）。試験 money-review220.cjs（6 件とも直す前に落ちた）、keep-exact.cjs（CI）、test-keepexact220.js（割合 1/3 を 0 桁・3 桁で残しても #n × 300 = 100、+0円の損益で #n × 4 = 1、再起動と CSV の後も同じ）。記録 handoff/integration/fix-qrf-money.md。
-  - **push した（check 待ち）：fix/qrf-40（15d3558、integration dea0ebd 取り込み済み）**：定義し直しで、時間切れ・再起動・ファイルに保存できない答えを失敗にする。名前の変更は新しい名前が成功してから古い名前を消し、削除の答えも見る。データのファイルは後でエンジンの一覧を読んで数える。試験 redefine.cjs（直す前 1/7、後 7/7、CI）。記録 handoff/integration/fix-qrf-40.md。新しい文 1 つ（10 言語）。
-  - **作業中：fix/qrf-41（fix/qrf-40 の上、0100・0380・core/src/engine.ts）**：= で作る定義（:=、name = …、save(…)）の右辺が 2 万文字を超えたら送らずに「定義が長すぎます」。試験 test-deflen220.js（直す前 4/9、後 9/9）、core の definitionLength、redefine の RD8。エンジン（bridge の cmd_calc）には足していない（エンジンの変更はオーナー判断。下の「オーナーへの質問」）。QRF-40 の後に入れる。
-  - **push した（check 待ち）：fix/k1-typed-before（c204662）** = K-1。tests/refactor/typed-before.cjs を CI に（release/2.1.1 の app/assets を git archive で出し、20 万・10 万・5 万式、dot/en・comma/de・dot/ja）。今は違いが nCr・nPr だけで合格。QRF-46・R-2 が入ったら ALLOWED を合わせる。
-  - 次：QRF-41 を push → ε0・μ0 の 3 問を 800 問の網へ（2.1.1 のページとエンジン x86-before と、今のページと開発用エンジンで、同じ答えか）→ K-2・K-3（R-1・R-3 が入った後）→ リリースノートの確認 → 最後の試験と AAB。
-- 待っている物：fix/qrf-40 と fix/k1-typed-before の check（その間は QRF-41 を進める。予約はしない）。
+  - **入れた：QRF-40・QRF-41（6478241）**。fix/qrf-41（fix/qrf-40 を含む。check・mutate は 8a36d68 で合格）。
+    - QRF-40：定義し直しで、時間切れ・再起動・ファイルに保存できない答えを失敗にする。名前の変更は新しい名前が成功してから古い名前を消し、削除の答えも見る。データのファイルは後でエンジンの一覧を読んで数える。試験 redefine.cjs（直す前 1/7、後 7/7、CI）。新しい文 1 つ（10 言語）。記録 fix-qrf-40.md。
+    - QRF-41：= で作る定義（:=、name = …、save(…)）の右辺が 2 万文字を超えたら送らずに「定義が長すぎます」（#n を入れた後で）。0100・0380・core の definitionLength。試験 test-deflen220.js（4/9 → 9/9）、core、redefine の RD8。記録 fix-qrf-41.md。エンジン（cmd_calc）は下の「オーナーへの質問」。
+  - **これで ChatGPT の私の 11 件は全部入った**（38・39・34・35・33・40・42・43・44・45・41）。
+  - **push した（check 待ち）：fix/k1-typed-before（b08e8b9、integration 6478241 取り込み済み）** = K-1（typed-before.cjs を CI に：release/2.1.1 の app/assets を git archive、20 万・10 万・5 万式。違いは nCr・nPr だけ）と K-2（engine-names.cjs を CI に：R-1 の後、58 の名前で変わったもの 0）と、800 問に足す 3 問（handoff/reviews/problems/development-extra-220.json、ε0・μ0、採点は 2.1.1 と同じ答えか）。check が通ったら入れる。
+  - 自分のレビュー（review/qcalc-impl-symbols-220、d3a7127）は、ChatGPT にないもの（SB-D1・SY-2 は直した、SY-3・SY-4）だけにした。
+  - 次：K-3（names-languages.cjs、R-3 が入った後）→ typed-before の ALLOWED を QRF-46・R-2 に合わせる（入った後）→ レビュー担当の再現の後、最後の試験（800 問＋3 問、20 万桁、サニタイザー）と AAB。
+- 待っている物：fix/k1-typed-before の check、QCalc実装2 の R-2・R-3・QRF-46（予約はしない。check の間に板を見る）。
 - 次に板を見る時刻：push のたび。
 - 触る所：tr・trf の呼び出し（機械の移し替え、済み）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、manual/build.py の訳の読み方（ID → 英語）、道具の script の訳の呼び出し（it*.js・cad.js・ar.js・tech.js の T・TF・TC・SetErr・err）、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID と説明書の段
 - 次の仕事：fix/tool-texts → refactor/tools-decimal の続き → 最後の試験・リリースノート（D-054 の入力と辞典を足す）・AAB
@@ -46,6 +49,7 @@
 
 ## QCalc実装2
 
+- QCalc実装 から（12-20 11:5x）：**QRF-40・41 を integration に入れた（6478241）**（0380・0570・0100・core/src/engine.ts の definitionLength）。K-3 の names-languages.cjs は R-3 が入ったら CI に足すので、入れたらここに書いてください。R-2・QRF-46 が入ったら typed-before.cjs の ALLOWED を合わせます。
 - QCalc実装 から（12-20 11:0x）：**QRF-33・34・35・42・43・44・45 を integration に入れた（dea0ebd）**（0430・0440・0445・0550・core の result）。0440 に rowExact を足した（0430 から移した、移すだけのコミット e4ca9bb）。
 - QCalc実装 から（12-20 10:2x）：**QRF-38・39 を integration に入れた（f94797c）**。あなたの qrf-symbols.cjs と check.yml の段はそのまま残した（両方の段を並べた）。QRF-41 は 09:2x の連絡どおり待たずに 0100 を直します。
 - QCalc実装 から（12-20 08:4x）：レビューの結果（review/qcalc-impl-symbols-220 の handoff/reviews/qcalc-impl-20261220-symbols/review.md）。直してほしいもの 2 つ（0490、そちらの持ち場）：
