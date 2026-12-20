@@ -1,0 +1,1255 @@
+--- a/page/app/0070-history.js
++++ b/page/app/0070-history.js
+@@ -42,7 +42,23 @@
+   // a line that is not an object, or whose expression or answer is not a text (nor a number, made a text), is left out; the other
+   // parts that should be texts and are not are taken away). histLineCheck(h): 0 (left out), 1 (kept as it is) or 2 (kept, set right)
+   // ((R1, 2.2.0) moved as it was to the core: core/src/history.ts checkRow, with the type of a line, HistoryRow)
+-  const histLineCheck = (h) => QalcCore.history.checkRow(h);
++  function histLineCheck(h) {
++    const status = QalcCore.history.checkRow(h);
++    if (!status) return 0;
++    let fixed = false;
++    if ('msgs' in h) {
++      const a = Array.isArray(h.msgs) ? h.msgs.filter((m) => m && typeof m.type === 'string' && typeof m.text === 'string') : [];
++      if (!Array.isArray(h.msgs) || a.length !== h.msgs.length) { h.msgs = a; fixed = true; }
++    }
++    if ('fs' in h && (!Number.isFinite(h.fs) || h.fs <= 0)) { delete h.fs; fixed = true; }
++    if ('ansAt' in h && (!Array.isArray(h.ansAt) || h.ansAt.length > 5 || !h.ansAt.every(validAnsNo))) {
++      const a = Array.isArray(h.ansAt) ? h.ansAt : [];
++      h.ansAt = Array.from({ length: 5 }, (_, i) => validAnsNo(a[i]) ? a[i] : 0);
++      fixed = true;
++    }
++    return fixed ? 2 : status;
++  }
++  function validAnsNo(n) { return Number.isSafeInteger(n) && Math.abs(n) <= QalcCore.history.MAX_LINE_NO; }
+   {
+     const n0 = history.length;
+     let fixed = false;
+@@ -57,13 +73,25 @@
+   // (deleted, or past 300 lines), the others keep theirs (qalc.histno: the last number given). Lines of earlier versions
+   // get theirs in order at the first start.
+   // ((2.2.0, QRF-39) the numbers of the lines are whole numbers up to MAX_LINE_NO (checkRow); a last number given above it is not one
+-  // (a broken storage or file: the lines' own numbers count); at MAX_LINE_NO a number no line has (nextNumber). Until then 2^53 was given
++  // (a broken storage or file: the lines' own numbers count); at MAX_LINE_NO stop allocating until a clear. Until then 2^53 was given
+   // again to every new line, and #2^53 had no line)
+-  const histNoOf = (v) => { const x = Math.floor(Number(v)); return Number.isSafeInteger(x) && x > 0 && x <= QalcCore.history.MAX_LINE_NO ? x : 0; }; // num-ok: count
++  const histNoOf = (v) => { const x = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN; return Number.isSafeInteger(x) && x > 0 && x <= QalcCore.history.MAX_LINE_NO ? x : 0; }; // num-ok: count
+   let histNo = Math.max(histNoOf(store.get('qalc.histno', 0)), ...history.map((h) => (h && h.n) || 0));
++  function hasHistoryRoom(count = 1, replacing = false, last = histNo) {
++    if (count + last > QalcCore.history.MAX_LINE_NO) {
++      toast(tr('t.history.90ccd6', 'History', '履歴') + '  #' + last + ' / #' + QalcCore.history.MAX_LINE_NO, 4000);
++      return false;
++    }
++    const pins = replacing ? 0 : history.filter((h) => h.star).length;
++    if (pins && count + pins > 300) {
++      toast(tr('t.history.90ccd6', 'History', '履歴') + '  ★ ' + pins + ' + ' + count + ' > 300 · ' + tr('t.unpin.37752a', '★ Unpin', '★ 固定を外す'), 4000);
++      return false;
++    }
++    return true;
++  }
+   function numberLines() {
+     let changed = false;
+-    for (const h of history) if (h && typeof h === 'object' && !h.n) { h.n = QalcCore.history.nextNumber(histNo, history); if (h.n > histNo) histNo = h.n; changed = true; }
++    for (const h of history) if (h && typeof h === 'object' && !h.n && histNo < QalcCore.history.MAX_LINE_NO) { h.n = QalcCore.history.nextNumber(histNo, history); if (h.n > histNo) histNo = h.n; changed = true; }
+     if (changed) store.set('qalc.histno', histNo);
+     return changed;
+   }
+--- a/page/app/0080-elements-1.js
++++ b/page/app/0080-elements-1.js
+@@ -858,7 +858,7 @@
+     if (rpnBusy) return;
+     const s = RPN.undo.pop();
+     if (s === undefined) { toast(tr('t.nothing-to-take-back.5faf9e', 'Nothing to take back', '取り消すものはありません'), 1400); return; }
+-    try { RPN.stack = JSON.parse(s).filter((x) => x && typeof x.v === 'string').map(rpnClean); } catch (e) { }
++    try { RPN.stack = JSON.parse(s).filter((x) => x && typeof x.v === 'string').map(rpnClean).map((it) => { const h = rpnLine(it); return h ? rpnItem(h) : it; }); } catch (e) { }
+     rpnSave(); rpnPaint();
+   }
+   // a value as the stack shows it, as its line of the history does ((1.22.0, the review of 12-06): until then the decimal without ≈ and
+@@ -928,9 +928,9 @@
+     let v = r && r.ok && !r.timeout && !r.deferred && Number(r.base === undefined ? S.base : r.base) === 10 ? progInt(r.result, r.approx) : null;
+     if (v === null && r && r.ok && Number(r.base === undefined ? S.base : r.base) !== 10 && exprEl.value.trim()) {
+       const seq = ++progSeq, raw = exprEl.value.trim();
+-      const rx = expandHistRefs(withoutOpenTo(normalizeExpr(raw)), histNo + 1);
++      const rx = editRefs(withoutOpenTo(normalizeExpr(raw)), histEdit && histEdit.h);
+       if (!rx.error) {
+-        const q = await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(engineOpts(), { base: 10 }), timeout: 1500 });
++        const q = await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(lineOpts(histEdit && histEdit.h), { base: 10 }), timeout: 1500 });
+         if (seq !== progSeq || exprEl.value.trim() !== raw) return;
+         v = q && q.ok && !q.timeout ? progInt(q.result, q.approx) : null;
+       }
+@@ -1242,7 +1242,7 @@
+           let n = 1;
+           const before = v.slice(0, s);
+           const m = before.match(/(?:[\p{L}_][\p{L}\p{N}_]*|[√∛∜])\($/u);
+-          const rest = m && /^(?:, [^(),;[\]]*)*\)/.exec(v.slice(s));
++          const rest = m && /^(?:[,;]\s*(?:□\s*)?)*\)/.exec(v.slice(s));
+           if (rest) { n = m[0].length; f.value = v.slice(0, s - n) + v.slice(s + rest[0].length); f.setSelectionRange(s - n, s - n); targetChanged(); break; }
+           if (/[\uDC00-\uDFFF]/.test(v[s - 1] || '')) n = 2;
+           f.value = v.slice(0, s - n) + v.slice(e);
+--- a/page/app/0090-elements-2.js
++++ b/page/app/0090-elements-2.js
+@@ -290,9 +290,8 @@
+     if (fp) return { note: fp, error: true };
+     if (expr.indexOf('□') >= 0) return { note: tr('t.fill-in-the-boxes.d376fb', 'Fill in the boxes □', '□ の欄を埋めてください'), error: true };
+     const edH = h && history.indexOf(h) >= 0 ? h : null;
+-    const rx = expandHistRefs(expr, edH ? edH.n : histNo + 1);
++    const rx = editRefs(expr, edH);
+     if (rx.error) return { note: rx.error, error: true };
+-    if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
+     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
+     const r = lossPreview(addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes), rx.expr, po); // ((fix/interval-answer) as the preview under the field
+     if (!edH) { const hint = casHint(rx.expr, r); if (hint) return { note: hint }; } // ((2.1.0, feature/cas-giac)
+@@ -322,20 +321,19 @@
+       return;
+     }
+     // (1.16.0, feature/hist-excel: "#12" as the answer of line 12; the line being edited sees only the lines above it)
+-    const rx = expandHistRefs(expr, histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h.n : histNo + 1);
++    const edH = histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h : null;
++    const rx = editRefs(expr, edH);
+     if (rx.error) { showPreview(null); msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
+     previewBusy = true;
+     // (1.16.0, R3: the line being edited is previewed with the angle unit it keeps, as = works it out; until then the preview of
+     // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
+-    const edH = histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h : null;
+-    if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
+     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
+     const cg = commitGen; // ((fix/preview-after-eq) = pressed while this preview is worked out: its answer is not shown
+     let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes);
+     r = lossPreview(r, rx.expr, po); // ((2.1.0, fix/interval-answer) an answer whose digits are lost: not shown ("…"), = works it out again
+     if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
+     previewBusy = false;
+-    if (exprEl.value.trim() === raw && !committing && cg === commitGen) showPreview(r);
++    if (exprEl.value.trim() === raw && !committing && cg === commitGen && edH === (histEdit ? histEdit.h : null)) showPreview(r);
+     if (previewAgain) { previewAgain = false; runPreview(); }
+   }
+   // Result text as shown: dates without the quotes the engine puts around them, and digit groups.
+@@ -391,7 +389,7 @@
+     const one = (t) => { const r = QMath.toTeX(t, { nf: NF }); return r ? fix(r.tex) : null; };
+     // ((2.0.0, 0-C) "#12" of the expression: the value of line 12 (its exact form), or its expression when the value cannot be put in; the
+     // LaTeX is read without the history)
+-    const ex0 = String(h.expr).replace(LINE_REF, (all, k) => {
++    const ex0 = replaceRefs(String(h.expr), (all, k) => {
+       const l = k === '?' ? null : history.find((x) => x && x.n === Number(k)), v = l ? insertText(l) : null;
+       return v && v.length <= 300 ? v : l && l.expr.length <= 300 ? '(' + l.expr + ')' : all;
+     });
+--- a/page/app/0100-giac-1.js
++++ b/page/app/0100-giac-1.js
+@@ -876,7 +876,7 @@
+     if (!r) { parsedEl.textContent = ''; previewEl.textContent = ''; return; }
+     // ((2.1.0, feature/cas-giac) for Giac: said, not the engine's answer (= asks Giac)
+     if (r.casHint) { parsedEl.textContent = ''; previewEl.textContent = ''; msgEl.textContent = r.casHint; return; }
+-    if (!r.ok) { previewEl.textContent = ''; msgEl.textContent = localMessage(r.error) || ''; msgEl.className = 'msg error'; return; }
++    if (!r.ok) { parsedEl.textContent = ''; previewEl.textContent = ''; msgEl.textContent = localMessage(r.error) || ''; msgEl.className = 'msg error'; return; }
+     parsedEl.textContent = groupText(toDisplay(r.parsed || ''), true); // (1.16.2, R3)
+     // ((1.17.1, the owner's request of 11-29 15:48 ⑤) the way the engine reads the expression, small above the field, only when it
+     // says more than the field: "6 × 7" read as "6 × 7" was there twice. It keeps its place (no jump while typing), and its text)
+@@ -999,6 +999,7 @@
+     // calculated as soon as the engine is ready (startEngine); until 1.11.0 it only said so
+     if (!engineReady && given !== undefined) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
+     // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT, a line of theirs)
++    if ((given !== undefined || !histEdit) && !hasHistoryRoom()) return;
+     if (given === undefined && !histEdit && itKindOf(raw)) { await itCommit(itKindOf(raw), raw); return; }
+     if (!engineReady) { commitWaiting = true; previewEl.textContent = tr('t.starting-the-calculation.6f307d', 'Starting the calculation engine… the result follows', '計算エンジンを準備中です。準備ができたら計算します'); return; }
+     const expr = withoutOpenTo(normalizeExpr(raw));
+@@ -1110,6 +1111,10 @@
+     }
+     if (editing) {
+       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
++      if (!histEdit || histEdit.h !== editing || !history.includes(editing) || exprEl.value.trim() !== raw) {
++        await engineAsHistory(false, new Set([defName(editing.expr), defName(expr)].filter(Boolean)));
++        return;
++      }
+       if (r.error) { previewEl.textContent = ''; msgEl.textContent = r.error; msgEl.className = 'msg error'; return; }
+       await applyHistEdit(editing, r);
+       return;
+--- a/page/app/0110-giac-2.js
++++ b/page/app/0110-giac-2.js
+@@ -9,12 +9,12 @@
+     let i = history.indexOf(h);
+     if (i < 0) i = history.length; // (the line is added after its text came)
+     let ok = true;
+-    const out = input.replace(new RegExp(ANS_WORD.source, 'gu'), (m, pre, d) => {
++    const out = referenceParts(input, (t) => t.replace(new RegExp(ANS_WORD.source, 'gu'), (m, pre, d) => {
+       const a = ansOf(h, i, d ? Number(d) : 1), p = a && a.k !== undefined ? history[a.k] : null; // ((2.1.0, B-10 A02) as the engine had it)
+       const v = p && ((typeof p.input === 'string' && p.input && !ANS_WORD.test(p.input)) || (!p.input && !p.approx)) ? insertText(p) : null;
+       if (!v) { ok = false; return m; }
+       return pre + (/^[−-]/.test(v) ? '(' + v + ')' : v); // (insertText() gave one term or one in parentheses; −2 in parentheses too)
+-    });
++    }));
+     return ok ? out : null;
+   }
+   // The engine reports the exact text of each new ans after the result (see qalc-engine.cc).
+@@ -1075,7 +1075,7 @@
+   // is not three digits long (3,5, 12,25, not 1,000), the "," is the decimal sign
+   function pastedDecimals(rows) {
+     if (commaMode) return rows;
+-    const cells = [].concat(...rows).filter((x) => /^[−+-]?\d+,\d+$/.test(x));
++    const cells = rows.flat().filter((x) => /^[−+-]?\d+,\d+$/.test(x));
+     if (!cells.length || cells.some((x) => /,\d{3}$/.test(x))) return rows;
+     return rows.map((r) => r.map((x) => (/^[−+-]?\d+,\d+$/.test(x) ? x.replace(',', '.') : x)));
+   }
+@@ -1105,14 +1105,14 @@
+     if (!/[\n\t]/.test(t)) return null;
+     const rows = pastedDecimals(t.split('\n').filter((l) => l.trim() !== '').map((l) => l.split('\t').map((c) => c.trim())));
+     const vals = rows.map((r) => r.map(pasteValue));
+-    const n = [].concat(...vals).filter((v) => v !== null).length;
++    const n = vals.flat().filter((v) => v !== null).length;
+     if (n < 2) return null;
+     // the columns that hold values (a heading row and the names of the items left out)
+-    const valCols = Math.max(...vals.map((r) => r.filter((v) => v !== null).length));
++    const valCols = vals.reduce((w, r) => Math.max(w, r.filter((v) => v !== null).length), 0);
+     return { rows, vals, n, valCols };
+   }
+   async function pasteChoice(P) {
+-    const flat = [].concat(...P.vals).filter((v) => v !== null);
++    const flat = P.vals.flat().filter((v) => v !== null);
+     const peek = clip(flat.slice(0, 4).map(toDisplay).join(', ') + (flat.length > 4 ? ', …' : ''), 60);
+     const acts = [['sum', tr('t.add-them-up-with-headings.dd3555', 'Add them up with + (headings and other words left out)', '＋でつないで合計（見出しなどの文字は飛ばす）'), 'accent'],
+       ['notes', tr('t.put-them-into-the.61d0c9', 'Put them into the calculation notes as lines (a new memo)', '計算メモに行として入れる（新しいメモ）')],
+@@ -1127,22 +1127,31 @@
+       // 1200 + 850 + (−300): a value with a sign or a space (12 kg) in parentheses
+       const sum = flat.map((v, i) => (/^[−+-]|\s/.test(v) && (i > 0 || /\s/.test(v)) ? '(' + v + ')' : v)).join(' + ');
+       exprEl.focus();
+-      insert(toDisplay(sum));
++      const keep = exprEl.value.slice(0, exprEl.selectionStart) + exprEl.value.slice(exprEl.selectionEnd);
++      insert(toDisplay(keep.trim() ? '(' + sum + ')' : sum));
+       exprChanged(true);
+       return;
+     }
+     // the rows with values only (a heading row left out); in each row its values
+-    const valueRows = P.vals.map((r) => r.filter((v) => v !== null)).filter((r) => r.length);
++    // Drop a heading or label column as a whole. Never slide z into an empty y.
++    const usedCols = new Set();
++    for (const r of P.vals) r.forEach((v, i) => { if (v !== null) usedCols.add(i); });
++    const cols = Array.from(usedCols).sort((a, b) => a - b);
++    const data = P.vals.filter((r) => r.some((v) => v !== null));
+     if (k === 'stats') {
+       const two = P.valCols >= 2;
+-      const rows = (two ? valueRows.filter((r) => r.length >= 2).map((r) => [r[0], r[1]]) : [].concat(...valueRows).map((v) => [v])).slice(0, STAT_MAX).map((r) => r.map(toDisplay));
++      const pairs = two ? data.map((r) => [r[cols[0]], r[cols[1]]]).filter((r) => r.every((v) => v != null)) : flat.map((v) => [v]);
++      const rows = pairs.slice(0, STAT_MAX).map((r) => r.map(toDisplay));
++      if (rows.length < data.length) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
++      if (!rows.length) return;
+       statsWith({ cols: two ? 2 : 1, rows, mode: 'data' });
+       return;
+     }
+     if (k === 'mat') {
+-      const w = Math.min(MAT_MAX, P.valCols), rows = valueRows.slice(0, MAT_MAX).map((r) => { const a = r.slice(0, w); while (a.length < w) a.push('0'); return a; });
++      const fields = cols.slice(0, MAT_MAX);
++      const rows = data.slice(0, MAT_MAX).map((r) => fields.map((j) => r[j] ?? '0'));
+       openForm('mat', { matrix: '[' + rows.map((r) => r.join(', ')).join('; ') + ']' });
+-      if (valueRows.length > MAT_MAX || P.valCols > MAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
++      if (data.length > MAT_MAX || cols.length > MAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+       return;
+     }
+     // the notes: a line for each row; a row of words (a heading) as a note ("# Item Amount"), the name of an item and its value
+@@ -1167,7 +1176,7 @@
+   // the end says which; Undo takes all the lines put in away, and the variables they defined back as they were. When the
+   // history (300 lines) is too short for them, it says first that older lines go (those with ★ stay).
+   function pastedExpr(c) {
+-    let s = String(c || '').trim();
++    let s = normalizeJa(String(c || '')).trim();
+     if (s[0] === "'") s = s.slice(1).trim(); // (a cell kept as text by "Copy as a table": = + @ first)
+     s = s.replace(/∶/g, ':'); // (the colon of 12:30 written as ∶ by "Copy as a table", so that it is not a time)
+     if (!s || !/[0-9√∛π∞#]/.test(s)) return null;
+@@ -1180,6 +1189,7 @@
+     if (!items.length) { toast(tr('t.there-is-no-expression-to.4bb248', 'There is no expression to work out', '計算する式がありません'), 2200); return; }
+     if (!engineReady) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
+     const MAXH = 300, stars = history.filter((x) => x && x.star).length, over = history.length + items.length - MAXH;
++    if (!hasHistoryRoom(items.length, true) || !hasHistoryRoom()) return;
+     if (over > 0 && !(await confirmSheet(trf('t.the-history-keeps-lines.082522', 'The history keeps {0} lines: {1} older lines will go (lines with ★ stay). Put them in?', '履歴は {0} 行までなので、古い行が {1} 行消えます（★ の行は残ります）。入れますか？', MAXH, Math.min(over, Math.max(0, history.length - stars))), tr('t.put-them-in.b8bc8d', 'Put them in', '入れる')))) { focusExpr(); return; }
+     const before = history.slice(), defs0 = await userDefs();
+     const added = [], failed = [];
+@@ -1187,14 +1197,18 @@
+     for (let k = 0; k < items.length && !stop; k++) {
+       toast(trf('t.calculating.ec686b', 'Calculating {0} / {1}', '計算中 {0} / {1}', k + 1, items.length), 120000, [tr('t.stop.9e2534', 'Stop', '中止'), () => { stop = true; }]);
+       const last0 = history[history.length - 1];
+-      await commit(items[k].expr);
++      const raw = items[k].expr, kind = itKindOf(raw);
++      if (kind) {
++        const w = await itWork(kind, raw, false);
++        if (w.ok) addToolLine(w.r);
++      } else await commit(raw);
+       const last = history[history.length - 1];
+       if (last && last !== last0) added.push(last); else failed.push(items[k].row);
+     }
+     // (the field as it was: the error of a row that failed is not left under it)
+     if (exprEl.value.trim()) exprChanged(); else showPreview(null);
+     const left = items.length - added.length - failed.length;
+-    let msg = trf('t.lines-put-into-the-history.a50d67', '{0} lines put into the history', '{0} 行を履歴に入れました', added.length);
++    let msg = trf('t.lines-put-into-the-history.a50d67', '{0} lines put into the history', '{0} 行を履歴に入れました', added.filter((h) => history.includes(h)).length);
+     if (failed.length) msg += ' ' + trf('t.rows-could-not-be-worked-out.6c6c0c', '{0} rows could not be worked out and were not put in (row {1}{2})', '{0} 行は計算できなかったので入れていません（{1} 行目{2}）', failed.length, failed.slice(0, 6).join(tr('t.x.d3bc9a', ', ', ' 行目、')), failed.length > 6 ? tr('t.x.34942e', ', …', 'など') : '');
+     if (left > 0) msg += ' ' + trf('t.stopped-rows-not-worked-out.862b70', 'Stopped: {0} rows not worked out', '中止しました（{0} 行は計算していません）', left);
+     if (!added.length) { toast(msg, 6000); return; }
+--- a/page/app/0120-giac-3.js
++++ b/page/app/0120-giac-3.js
+@@ -246,13 +246,20 @@
+   // ((2.1.0, fix/hist-csv-refs, B-10 A05) numbers of up to 9 digits: the history's numbers keep growing (the lines go, their numbers stay),
+   // and #1000000 was left as it was until then, sent to the engine, which reads "#" as the start of a comment (2 + #1000000 was 2 +)
+   const LINE_REF = /#(\d{1,9}|\?)(?!\d)/g;
+-  const lineRefs = (e) => Array.from(String(e || '').matchAll(LINE_REF)).map((m) => (m[1] === '?' ? '?' : Number(m[1])));
++  function referenceParts(s, convert) {
++    const text = String(s ?? '');
++    if (!/["']/.test(text)) return convert(text);
++    return text.split(/("[^"]*"|'[^']*')/).map((t, i) => i % 2 ? t : convert(t)).join('');
++  }
++  function referenceText(s) { return String(s ?? '').replace(/"[^"]*"|'[^']*'/g, ' '); }
++  function replaceRefs(s, f) { return referenceParts(s, (t) => t.replace(LINE_REF, f)); }
++  const lineRefs = (e) => Array.from(referenceText(e).matchAll(LINE_REF)).map((m) => (m[1] === '?' ? '?' : Number(m[1])));
+   function expandLineRefs(expr, get) {
+     // ((2.1.0, B-10 A05) "#" with more digits than a number of a line can have: no such line, never sent to the engine as a comment)
+-    const long = /#(\d{10,})/.exec(String(expr));
++    const long = /#(\d{10,})/.exec(referenceText(expr));
+     if (long) return { expr: String(expr), error: trf('t.there-is-no-line-numbered.d1d0b5', 'There is no line numbered #{0}', '#{0} という番号の行はありません', long[1]), notes: [] };
+     let error = '';
+-    const out = String(expr).replace(LINE_REF, (all, k, at, str) => {
++    const out = replaceRefs(String(expr), (all, k, at, str) => {
+       if (error) return '0';
+       // (1.16.0, the review of 11-24 (4), H6) "#1.5" was (100).5 = 50 without a word. ((2.1.0, A04) The expression here is in the
+       // engine's form (normalizeExpr: toInternal), where the decimal sign is always "." and "," is between arguments: max(#1;2) typed
+@@ -366,7 +373,7 @@
+     let e = String(expr);
+     if (!Array.isArray(unc) || !unc.length) return e;
+     for (const d of new Set(unc.map((x) => String(x || '').replace(/^[−-]/, '')).filter((x) => APPROX_DEC.test(x)))) {
+-      const re = new RegExp('(?<![\\p{L}\\p{N}_.±])' + d.replace(/[.]/g, '\\.') + '(?![\\p{N}.]|E[−+-]?\\d)(?!\\s*±)', 'gu');
++      const re = new RegExp('(?<![\\p{L}\\p{N}_.±])' + escRe(d) + '(?![\\p{N}.]|E[−+-]?\\d)(?!\\s*±)', 'gu');
+       e = e.replace(re, () => '(' + d + '±' + halfUlp(d) + ')');
+     }
+     return e;
+@@ -606,7 +613,9 @@
+       const left = deadline - clock.now();
+       if (left < 300 || stopping) return;
+       try {
+-        const ex = applyUnc(withAns(h.cas && h.cas.expr ? h.cas.expr : h.expr, i, prec + 5), h.unc); // ((2.1.0) a line of Giac: its answer as the engine reads it
++        const rx = editRefs(h.cas && h.cas.expr ? h.cas.expr : h.expr, h, prec + 5);
++        if (rx.error || !history.includes(h)) continue;
++        const ex = rx.expr;
+         const r = settleUnc(await lineAgain(ex, Object.assign(lineOpts(h), { precision: prec + 5 }), Math.min(left, 8000)), ex, h.expr); // (5 digits more, so that the answer has all its digits)
+         if (!r || !r.ok || r.timeout || !r.result || r.deferred || r.comparison) continue;
+         const got = approxDecimal(typeof r.input === 'string' && r.input ? r.input : String(r.result).split(/ [=≈] /).pop(), true);
+@@ -630,7 +639,11 @@
+       // (not from an approximate value, and no ans left to the engine: an ans whose line is gone would be the engine's ans of now)
+       if (ex.indexOf('±') >= 0 || lineRefs(ex).length || /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u.test(ex)) return;
+       const r = await lineAgain(ex, Object.assign(lineOpts(h), { precision: prec }), Math.min(left, 8000));
+-      if (r && r.ok && !r.timeout && !r.truncated && !r.comparison && r.result === h.result) bigCache.set(h, { src: h.result, ex });
++      if (!r || !r.ok || r.timeout || r.truncated || r.comparison || r.result !== h.result) return;
++      // A cached expression must not depend on a later definition, currency or angle.
++      const literal = String(h.result).replace(/[\u202f\u2009]/g, '');
++      const frozen = !h.approx && /^[−-]?\d+$/.test(literal) && r.input === literal;
++      if (frozen || /^[0-9+−*/×÷^()\s-]+$/.test(ex)) bigCache.set(h, { src: h.result, ex: frozen ? literal : ex });
+     } catch (e) { try { console.warn('history: #' + h.n + ' not worked out again', e && e.message); } catch (e2) { } }
+   }
+   // (1.16.0, fix/hist-tap, the owner's report of 11-24 05:50) A tap on an answer works as a click on a cell while a formula
+@@ -671,6 +684,7 @@
+   function insertResult(h, asRef) {
+     if (kept && tgt() === exprEl) releaseKept('clear'); // ((1.17.1) an answer tapped after =: a new calculation with its value)
+     if (autoFolded && keysFolded) foldKeys(false); // ((1.17.1, C④) the keys folded by scrolling back come back to go on)
++    if (asRef && !h.n) { hasHistoryRoom(); return; }
+     const t = asRef ? '#' + h.n : insertText(h);
+     if (t === null) { toast(tr('t.this-result-is-too-long-to.1e10d4', 'This result is too long to insert (use the ans key)', 'この結果はそのまま挿入できません（ans キーで使えます）'), 2600); return; }
+     const f = tgt(), text = asRef ? t : toDisplay(t);
+@@ -680,7 +694,7 @@
+     if (tapRef && tapRef.f === f && f.value === tapRef.after && f.selectionStart === tapRef.end && f.selectionEnd === tapRef.end) {
+       replaced = tapRef.h;
+       f.value = tapRef.before;
+-      f.setSelectionRange(tapRef.at, tapRef.at);
++      f.setSelectionRange(tapRef.at, tapRef.until);
+     } else if (boxSelected(f)) f.value = ''; // (a box of a form chosen as a whole: the value takes its place, as insert does)
+     const before = f.value;
+     let s = f.selectionStart, e = f.selectionEnd;
+@@ -691,7 +705,7 @@
+     f.value = before.slice(0, s) + pre + arg + post + before.slice(e);
+     const pos = s + pre.length + arg.length;
+     f.setSelectionRange(pos, pos);
+-    tapRef = { f, before, at: s, after: f.value, end: pos, h };
++    tapRef = { f, before, at: s, until: e, after: f.value, end: pos, h };
+     // ((1.16.2, M1) the answer's value into the empty field, not while a line is edited: the band says a new line is made)
+     if (f === exprEl && !asRef && !histEdit && !before.trim()) showFromBand(h, f.value);
+     targetChanged();
+@@ -831,12 +845,12 @@
+     if (!h.n) numberLines();
+     // (1.16.0, feature/hist-ux, U1) the number is a button: a tap puts "#12" into the expression, as pointing at a cell in a
+     // spreadsheet (a tap on the answer puts its value); touching and holding it opens the menu of the line as elsewhere
+-    item.append(el('button', { class: 'h-no', type: 'button', text: '#' + h.n, 'aria-label': trf('t.put-it-into-the-expression.78ff73', '#{0}: put it into the expression (this line by its number)', '#{0}：式に入れる（番号でこの行を使う）', h.n) }));
++    item.append(el('button', { class: 'h-no', type: 'button', ...(h.n ? {} : { disabled: true }), text: '#' + (h.n || '?'), 'aria-label': trf('t.put-it-into-the-expression.78ff73', '#{0}: put it into the expression (this line by its number)', '#{0}：式に入れる（番号でこの行を使う）', h.n || '?') }));
+     const gone = lineRefs(h.expr).filter((n) => n === '?' || !history.some((x) => x && x.n === n));
+     // ((fix/hist-table-220, HT-4) and ans (ans2 …) of a line no longer in the history (deleted, cleared or past 300 lines), as #12 of one: the
+     // answer is the one from before (until then nothing was said, and working it out again said "#5: that line is no longer in the history")
+     if (!gone.length && Array.isArray(h.ansAt)) {
+-      for (const m of String(h.expr || '').matchAll(/(^|[^\p{L}\p{N}_])ans([1-5]?)(?![\p{L}\p{N}_])/gu)) {
++      for (const m of referenceText(h.expr).matchAll(/(^|[^\p{L}\p{N}_])ans([1-5]?)(?![\p{L}\p{N}_])/gu)) {
+         const no = h.ansAt[(m[2] ? +m[2] : 1) - 1]; // num-ok: index (ans2 … ans5)
+         if (no !== undefined && no !== null && !(no > 0 && history.some((x) => x && x.n === no))) { gone.push(no > 0 ? no : '?'); break; }
+       }
+@@ -1078,11 +1092,11 @@
+     const val = el('span', { class: 'ts-val', 'aria-hidden': 'true' });
+     const range = el('input', { type: 'range', class: 'ts-range', min: String(lo), max: String(hi), step: '1', 'aria-label': title });
+     const back = el('button', { class: 'btn ts-reset', type: 'button', text: tr('t.back-the-size-of-the-history.4225d0', 'Back (the size of the history)', '元に戻す（履歴の大きさに合わせる）') });
+-    const set = (n) => {
++    const set = (n, init = false) => {
+       const f = Math.max(lo, Math.min(hi, n)) / 100;
+-      for (const h of list) { if (Math.abs(f - 1) < 0.005) delete h.fs; else h.fs = f; lineFsApply(h); }
++      if (!init) for (const h of list) { if (Math.abs(f - 1) < 0.005) delete h.fs; else h.fs = f; lineFsApply(h); }
+       range.value = String(Math.round(f * 100)); val.textContent = Math.round(f * 100) + '%'; range.setAttribute('aria-valuetext', Math.round(f * 100) + '%');
+-      back.hidden = Math.abs(f - 1) < 0.005;
++      back.hidden = list.every((h) => !h.fs || h.fs === 1);
+       if (histEdit && list.indexOf(histEdit.h) >= 0) syncLiveRow();
+     };
+     range.addEventListener('input', () => set(Number(range.value)));
+@@ -1090,7 +1104,7 @@
+     back.addEventListener('click', () => { set(100); saveHistory(); });
+     sh.append(el('div', { class: 'stitle', text: title }), el('div', { class: 'ts-box line-ts' }, el('div', { class: 'ts-row' }, range, val), back),
+       el('button', { text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
+-    set(Math.round((list[0].fs || 1) * 100));
++    set(Math.round((list[0].fs || 1) * 100), true);
+     // (the first line in sight above the sheet)
+     const it = Array.from(histEl.querySelectorAll('.h-item')).find((x) => x._h === list[0]);
+     if (it) { it.scrollIntoView({ block: 'start' }); pinHistHere(); } // ((1.16.5) the app's own scroll: the end no longer followed if it left it)
+--- a/page/app/0140-next-steps-and-details-2.js
++++ b/page/app/0140-next-steps-and-details-2.js
+@@ -1368,6 +1368,7 @@
+           note: clip(j === 0 ? trf('t.steps.d9fdb0', 'Steps: {0}', '途中式：{0}', NAMES[way] || lines[j].why) : lines[j].why, 120) });
+       }
+       if (!add.length) { toast(tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 2000); return; }
++      if (!hasHistoryRoom(add.length)) return;
+       if (live()) closeSheet(null);
+       if (kept) releaseKept('clear');
+       histStore.add(...add);
+--- a/page/app/0150-a-line-of-the.js
++++ b/page/app/0150-a-line-of-the.js
+@@ -196,10 +196,12 @@
+     });
+     c.addEventListener('paste', (e) => {
+       e.preventDefault();
+-      const t = String((e.clipboardData && e.clipboardData.getData('text')) || '').replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t+/g, ' ').trim();
+-      if (!t) return;
++      const raw = String((e.clipboardData && e.clipboardData.getData('text')) || '');
+       exprEl.setSelectionRange(c.selectionStart, c.selectionEnd);
+-      insert(t);
++      const block = pastedValues(raw);
++      if (block) { pasteChoice(block); return; }
++      const t = raw.replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t+/g, ' ').trim();
++      if (t) insert(t);
+     });
+     return c;
+   }
+@@ -291,7 +293,7 @@
+   const defName = (e) => { const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(e || ''); return m && !/^ans\d?$/.test(m[1]) ? m[1] : null; };
+   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+   const usesName = (e, name) => new RegExp('(^|[^\\p{L}\\p{N}_])' + escRe(name) + '(?![\\p{L}\\p{N}_])', 'u').test(e || '');
+-  const ansUses = (e) => Array.from(String(e || '').matchAll(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu)).map((m) => (m[2] ? Number(m[2]) : 1));
++  const ansUses = (e) => Array.from(referenceText(e).matchAll(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu)).map((m) => (m[2] ? Number(m[2]) : 1));
+   // the expression of line i with ans (ans2 …) as the results of the lines above it then (not the newest ans)
+   // (1.16.0, feature/hist-excel) "#12" in the expression of line i: the answer of line 12 as the history has it now, or the
+   // error (a line that is gone, or not above line i)
+@@ -301,7 +303,9 @@
+   function ansGone(expr, i) {
+     for (const d of ansUses(expr)) {
+       const a = ansOf(history[i], i, d);
+-      if (a && a.gone !== undefined) return trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', a.gone);
++      if (!a || a.gone !== undefined) return trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', a ? a.gone : '?');
++      const p = history[a.k];
++      if (!p || !(bigGet(p) || insertText(p) || bigDecimal(p))) return trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', p ? p.n : '?');
+     }
+     return null;
+   }
+@@ -310,21 +314,34 @@
+   function withAns(expr, i, prec) {
+     const rx = refsAt(expr, i, prec);
+     if (!rx.error) expr = rx.expr;
+-    return String(expr).replace(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu, (m, pre, d) => {
++    return referenceParts(expr, (t) => t.replace(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu, (m, pre, d) => {
+       const at = ansIdx(i, d ? Number(d) : 1), p = at >= 0 ? history[at] : null, v = p ? insertText(p) : null; // ((2.1.0, B-10 A02) as the engine had it)
++      if (p && bigGet(p)) return pre + '(' + bigGet(p) + ')';
+       const a = p ? refApprox(p, v, prec || curPrecision()) : null; // ((2.0.0, 0-B) an approximate line: with its uncertainty, as #n)
+       return a ? pre + '(' + a.text + ')' : v ? pre + '(' + v + ')' : m;
+-    });
++    }));
++  }
++
++  function editRefs(expr, h, prec) {
++    if (!h) return expandHistRefs(expr, histNo + 1, prec);
++    const i = history.indexOf(h);
++    const rx = expandHistRefs(expr, h.n, prec);
++    rx.error = rx.error || ansGone(expr, i);
++    if (!rx.error) rx.expr = applyUnc(ansUses(expr).length ? withAns(expr, i, prec) : rx.expr, h.unc);
++    return rx;
+   }
+   // ((2.1.0, LOW-5) and cas: a line of Giac edited into one of the engine kept "Calculated with Giac" and Giac's old answer, which #n with
+   // more digits then used; ign and units likewise: an edited line kept the operator the engine had ignored and the units of its old answer)
+-  const ENTRY_KEYS = ['expr', 'result', 'approx', 'cmp', 'base', 'angle', 'msgs', 'cut', 'tail', 'input', 'big', 'edited', 'prec', 'cas', 'ign', 'units'];
++  const ENTRY_KEYS = ['expr', 'result', 'approx', 'cmp', 'base', 'angle', 'msgs', 'cut', 'tail', 'input', 'big', 'edited', 'prec', 'cas', 'ign', 'units', 'shownRound', 'shownHow', 'round', 'formula'];
+   const snapEntry = (h) => { const s = {}; for (const k of ENTRY_KEYS) if (k in h) s[k] = h[k]; return s; };
+-  function putEntry(h, s) { for (const k of ENTRY_KEYS) delete h[k]; Object.assign(h, s); rpnFill(h); } // ((2.0.0, 0-A-2) the RPN stack follows)
++  function putEntry(h, s) { bigCache.delete(h); hpCache.delete(h); for (const k of ENTRY_KEYS) delete h[k]; Object.assign(h, s); rpnFill(h); } // ((2.0.0, 0-A-2) the RPN stack follows)
+   // a line worked out again in place (the settings of now): its new fields, or { error }
+   async function recalcLine(i, expr) {
+     const prec = curPrecision(), own = history[i] ? history[i].n : histNo + 1;
++    const target = history[i];
+     if (lineRefs(expr).length) await refineRefs(expr, own, prec, clock.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
++    i = history.indexOf(target);
++    if (i < 0) return { error: trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', own) };
+     const rx = refsAt(expr, i, prec);
+     if (rx.error) return { error: rx.error };
+     const gone = ansGone(expr, i); // ((2.1.0, B-10 A02))
+@@ -337,11 +354,11 @@
+       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
+       return { error: r.timeout ? tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') : localMessage(err ? err.text : r.error) || tr('t.check-the-expression.aaff70', 'Check the expression', '式を確認してください') };
+     }
+-    const und = undoneMessage(r.result, r.messages, withAns(expr, i));
++    const und = undoneMessage(r.result, r.messages, ex);
+     if (und) return { error: und }; // (1.16.0, H8, F1, G)
+-    const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: (history[i] && history[i].angle) || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec };
++    const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: target.angle || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec };
+     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
+-    const inp = typeof r.input === 'string' && r.input ? ansResolved(history[i] || {}, r.input) : null; // ((2.0.1, fix/ans-input))
++    const inp = typeof r.input === 'string' && r.input ? ansResolved(target, r.input) : null; // ((2.0.1, fix/ans-input))
+     if (inp) { if (inp.length > MAX_INPUT) s.big = true; else s.input = inp; }
+     if (r.parsed && (r.messages || []).some(isMisplaced)) s.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15)
+     if (r.cas) s.cas = r.cas; // ((2.1.0, LOW-5) "Calculated with Giac" under it, as after =
+@@ -372,7 +389,7 @@
+     for (const nm of names) {
+       let k = -1;
+       for (let j = history.length - 1; j >= 0; j--) if (defName(history[j].expr) === nm) { k = j; break; }
+-      if (k >= 0) await Bridge.send('calc', { expr: withAns(history[k].expr, k), opts: lineOpts(history[k]), timeout: timeLimit() * 1000, store: false, preview: false });
++      if (k >= 0 && !ansGone(history[k].expr, k) && !refsAt(history[k].expr, k).error) await Bridge.send('calc', { expr: withAns(history[k].expr, k), opts: lineOpts(history[k]), timeout: timeLimit() * 1000, store: false, preview: false });
+     }
+     if (names.size) { invalidateCatalogs(); await refreshDefined(); }
+   }
+@@ -436,62 +453,47 @@
+   }
+   // "=" while a line is edited: that line gets the new expression and result (s: the fields of recalcLine)
+   async function applyHistEdit(h, s) {
+-    const i = history.indexOf(h), keepField = histEdit ? histEdit.keep : '';
++    const i = history.indexOf(h);
++    if (i < 0) return;
+     const before = new Map([[h, snapEntry(h)]]);
+     const names = new Set([defName(h.expr), defName(s.expr)].filter(Boolean));
+     const touched = new Set(names);
++    // the lines below that went on from it
++    const deps = editDependents(i, new Set(names));
++    const depLines = deps.map((j) => history[j]);
++    let done = 0, stopped = 0, a = null;
++    if (deps.length) {
++      // ((fix/hist-table-220, HT-6) one line below: said as one line ("1 lines below" until then, in the languages with a plural)
++      const one = deps.length === 1;
++      a = await sheet(one ? trf('t.the-line-below-goes-on-from.686cf6', 'The line below goes on from this line (its ans, #{0} or its variable). Work it out again too?', '下の 1 行は、この行の答え（ans や #{0}）や変数を使っています。計算し直しますか？', h.n)
++        : trf('t.lines-below-go-on-from-this.05ae9e', '{0} lines below go on from this line (its ans, #{1} or its variable). Work them out again too?', '下の {0} 行は、この行の答え（ans や #{1}）や変数を使っています。計算し直しますか？', deps.length, h.n),
++        [['all', one ? tr('t.also-the-line-below.2d342a', 'Also the line below', '下の 1 行も計算し直す') : trf('t.also-the-lines-below.daf227', 'Also the {0} lines below', '下の {0} 行も計算し直す', deps.length)], ['one', tr('t.only-this-line.79b152', 'Only this line', 'この行だけ')]]);
++      if (!a || history.indexOf(h) !== i || depLines.some((x, k) => history[deps[k]] !== x)) {
++        await engineAsHistory(isAnsNow(h), touched);
++        toast(tr('t.nothing-changed-still.47ff6e', 'Nothing changed: still editing the line', '何も変えていません（直している途中に戻しました）'), 2500);
++        return;
++      }
++      for (const d of depLines) {
++        before.set(d, snapEntry(d));
++        d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
++      }
++    }
+     putEntry(h, Object.assign(s, { edited: clock.now() }));
+     histEdit = null; editBand.hidden = true;
+     exprEl.value = ''; showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
+     updateMathView(); // ((1.16.4, the owner's choice of 11-25 12:20) the math notation above the field goes with the expression, as after
+     // = on a new line: it stayed, showing the expression of the line just edited, over the empty field (since 1.15.0)
+     saveHistoryNow(); // ((1.18.0) at once, as a new line)
+-    redrawEntries(new Set([h]));
+-    // (1.16.0, fix/hist-edit-scroll: as a cell after Enter, the line and its answer stay in sight while the band goes, the
+-    // field gets small and the history grows; until then it could go to the end of the history, out of sight)
++    redrawEntries(new Set(before.keys()));
+     revealHistLine(h);
+-    // the lines below that went on from it
+-    const deps = editDependents(i, new Set(names));
+-    let done = 0, stopped = 0;
+     if (deps.length) {
+-      // ((fix/hist-table-220, HT-6) one line below: said as one line ("1 lines below" until then, in the languages with a plural)
+-      const one = deps.length === 1;
+-      const a = await sheet(one ? trf('t.the-line-below-goes-on-from.686cf6', 'The line below goes on from this line (its ans, #{0} or its variable). Work it out again too?', '下の 1 行は、この行の答え（ans や #{0}）や変数を使っています。計算し直しますか？', h.n)
+-        : trf('t.lines-below-go-on-from-this.05ae9e', '{0} lines below go on from this line (its ans, #{1} or its variable). Work them out again too?', '下の {0} 行は、この行の答え（ans や #{1}）や変数を使っています。計算し直しますか？', deps.length, h.n),
+-        [['all', one ? tr('t.also-the-line-below.2d342a', 'Also the line below', '下の 1 行も計算し直す') : trf('t.also-the-lines-below.daf227', 'Also the {0} lines below', '下の {0} 行も計算し直す', deps.length)], ['one', tr('t.only-this-line.79b152', 'Only this line', 'この行だけ')]]);
+-      if (a === null) {
+-        // (1.16.0, the review of 11-24, R4) Cancel: nothing changes, as before "=", and the line is being edited again with the new
+-        // expression in the field (until then the line stayed edited, its variable changed, and the lines below were not
+-        // worked out again, while the toast said "Edited")
+-        putEntry(h, before.get(h));
+-        saveHistory();
+-        redrawEntries(new Set([h]));
+-        await engineAsHistory(isAnsNow(h), touched);
+-        histEdit = { h, keep: keepField };
+-        startHistEdit(h);
+-        exprEl.value = toDisplay(s.expr); exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length); exprChanged();
+-        toast(tr('t.nothing-changed-still.47ff6e', 'Nothing changed: still editing the line', '何も変えていません（直している途中に戻しました）'), 2500);
+-        return;
+-      }
+-      if (a === 'one') {
+-        // (R4) the lines below that were not worked out again: a note that their answers may be out of date
+-        for (const j of deps) {
+-          const d = history[j];
+-          if (!d) continue;
+-          if (!before.has(d)) before.set(d, snapEntry(d));
+-          d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
+-        }
+-        saveHistory();
+-        redrawEntries(new Set(before.keys()));
+-      }
+       if (a === 'all') {
+         // (1.16.0, the review of 11-24 (4), H5) a line that could not be worked out again: the lines that use it (its #, its ans,
+         // its variable) are not worked out again with its old answer, as #REF! in a spreadsheet; they keep their answers, marked
+-        const failIdx = new Set(), failNo = new Map(), failNames = new Map();
++        const failedRows = new Set(), failNo = new Map(), failNames = new Map();
+         // ((fix/hist-table-220, HT-5) the lines themselves, not their places: a line deleted (or the history cleared) while they are worked out
+         // again moved the places, and a line below was then left with its old answer and no word (the next line was worked out twice).
+         // While they are worked out, the status says how far ("Working out again: 120 of 299")
+-        const depLines = deps.map((j) => history[j]);
+         let k = 0;
+         // ((feature/hist-table-k, K-B, D-068 ②) Stop while they are worked out again: the lines not reached keep their answers, with the note
+         // that they may be out of date (as "Only this line"); Undo takes back all of it
+@@ -510,7 +512,7 @@
+           $('#status').textContent = trf('t.working-out-again-of.0f4317', 'Working out again: {0} of {1}', '計算し直しています：{0} / {1} 行', k, depLines.length);
+           if (!before.has(d)) before.set(d, snapEntry(d));
+           const dn0 = defName(d.expr), body = dn0 ? String(d.expr).replace(/^[^=]*=/, '') : d.expr;
+-          const viaA = ansUses(d.expr).map((k) => ansIdx(j, k)).find((x) => failIdx.has(x)), via = viaA === undefined ? -1 : viaA; // ((2.1.0, B-10 A02))
++          const viaA = ansUses(d.expr).map((k) => ansIdx(j, k)).find((x) => failedRows.has(history[x])), via = viaA === undefined ? -1 : viaA; // ((2.1.0, B-10 A02))
+           const viaNo = lineRefs(d.expr).find((k) => failNo.has(k));
+           const viaName = Array.from(failNames.keys()).find((nm) => usesName(body, nm));
+           const from = viaNo !== undefined ? viaNo : via >= 0 ? history[via].n : viaName !== undefined ? failNames.get(viaName) : null;
+@@ -518,11 +520,12 @@
+             // (the line that could not be worked out first is named, also through a line in between: #5 = ans of #4 = #3 × 2)
+             const root = failNo.get(from) || from;
+             d.msgs = (d.msgs || []).filter((m) => !m.stale && !m.notAgain).concat([{ type: 'error', text: trf('t.not-worked-out-again-could.933a0b', 'Not worked out again (#{0} could not be worked out again)', '計算し直せませんでした（#{0} が計算し直せないため）', root), notAgain: true }]);
+-            failIdx.add(j); failNo.set(d.n, root); if (dn0) failNames.set(dn0, d.n);
++            failedRows.add(d); failNo.set(d.n, root); if (dn0) failNames.set(dn0, d.n);
+             continue;
+           }
+           const n = await recalcLine(j, d.expr);
+-          if (n.error) { d.msgs = [{ type: 'error', text: trf('t.not-worked-out-again.638fc4', 'Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failIdx.add(j); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
++          if (!history.includes(d)) continue;
++          if (n.error) { d.msgs = [{ type: 'error', text: trf('t.not-worked-out-again.638fc4', 'Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failedRows.add(d); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
+           const dn = defName(d.expr); if (dn) touched.add(dn);
+           putEntry(d, Object.assign(n, { edited: clock.now() }));
+           done++;
+@@ -723,6 +726,7 @@
+       clearUndo = null;
+       const added = history.filter((h) => old.indexOf(h) < 0), map = new Map();
+       let no = Math.max(oldNo, ...old.map((h) => (h && Number(h.n)) || 0));
++      if (!hasHistoryRoom(added.length, true, no)) { clearUndo = { undo, until: clock.now() + 5000 }; return; }
+       for (const h of added) if (h && h.n) map.set(h.n, ++no);
+       const moves = added.filter((h) => h && h.n).map((h) => ({ from: h.n, t: Number(h.t) || 0, to: map.get(h.n) })); // ((2.0.0, 0-A-2) for the RPN stack)
+       // ((2.1.0, B-10 A02) ans … ans5: the lines cleared are back (−n to n), those made since have their new numbers
+@@ -730,7 +734,7 @@
+       for (const h of added) {
+         if (!h || !h.n) continue;
+         h.n = map.get(h.n);
+-        if (lineRefs(h.expr).length) h.expr = h.expr.replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
++        if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+         if (Array.isArray(h.ansAt)) h.ansAt = h.ansAt.map(backNo);
+       }
+       setAnsNos(ansNos.map(backNo));
+@@ -748,7 +752,11 @@
+   }
+   // "#12" outside the history (the field, its Undo, the drafts of the forms): to the new number of that line, or "#?"
+   function remapRefsOutside(map) {
+-    const f = (t) => String(t).replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
++    const f = (t) => replaceRefs(String(t), (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
++    fieldSteps.past = fieldSteps.past.map(f);
++    fieldSteps.future = fieldSteps.future.map(f);
++    fieldSteps.last = f(fieldSteps.last);
++    tapRef = null;
+     if (!kept && lineRefs(exprEl.value).length) { exprEl.value = f(exprEl.value); exprChanged(); }
+     if (undoText !== null && lineRefs(undoText).length) undoText = f(undoText);
+     let changed = false;
+--- a/page/app/0400-history-search-selection.js
++++ b/page/app/0400-history-search-selection.js
+@@ -37,7 +37,7 @@
+     for (const it of histEl.querySelectorAll('.h-item')) {
+       const h = it._h;
+       if (!h) continue;
+-      const hay = toolNorm(toDisplay(h.expr) + ' ' + displayResult(h) + ' ' + (h.note || ''));
++      const hay = toolNorm((h.tool ? h.tin : toDisplay(h.expr)) + ' ' + displayResult(h) + ' ' + (h.note || ''));
+       const ok = !words.length || words.every((w) => hay.indexOf(w) >= 0);
+       it.hidden = !ok;
+       if (ok) n++;
+@@ -125,6 +125,12 @@
+     if (!list.length) return;
+     const vals = list.map((h) => insertText(h));
+     if (vals.some((v) => !v)) { selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.a-result-that-cannot-be-used.2e2db5', 'A result that cannot be used in a calculation is selected (too long, or text)', '計算に使えない結果（長すぎる・文字）が選ばれています') })); return; }
++    const refs = [];
++    const prec = curPrecision();
++    list.forEach((h, i) => {
++      const a = refApprox(h, vals[i], prec);
++      if (a) { refs.push(a); vals[i] = a.text; }
++    });
+     // (1.16.0, the review of 11-24 (4), H4) money with numbers or units, matrices with anything but matrices: not added up (until
+     // then "= (¥2050 + 1) (¥2050 + 2)" or "≈ €1.200 + 1.230,67": the check of the units saw only letters)
+     const kindOf = (h) => { const t = String(h.result || '').split(/ [=≈] /).pop(); return /^\s*\[/.test(t) ? 'matrix' : /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(t) ? 'money' : 'other'; };
+@@ -132,8 +138,10 @@
+     const sum = vals.map((v) => '(' + v + ')').join(' + ');
+     // (1.16.0, feature/hist-excel: lines shown as decimals add up to a decimal, as in a spreadsheet: 52.8, not 52 + 4/5)
+     const dec = list.every((h) => !/\//.test(String(h.result || '')));
+-    const r = await Bridge.send('calc', { expr: sum, opts: Object.assign(engineOpts(), dec ? { fraction: 'decimal' } : {}), timeout: 3000 });
++    const selectionExpr = list.map((h) => '#' + h.n).join(' + ');
++    const r = settleUnc(await Bridge.send('calc', { expr: sum, opts: Object.assign(engineOpts(), dec ? { fraction: 'decimal' } : {}), timeout: 3000 }), sum, selectionExpr, refs, prec);
+     if (seq !== selSeq) return;
++    if (r.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: r.messages[0].text })); return; }
+     if (!r.ok || !r.result || r.timeout) { selInfo.append(el('div', { class: 'form-hint warn', text: localMessage(r.error) || tr('t.could-not-add-them-up.106be2', 'Could not add them up', '合計を計算できませんでした') })); return; }
+     // a sum of different kinds of units stays a sum ("5 km + 3 kg"): said, not given as a total
+     const exact = r.result.split(' ≈ ')[0];
+@@ -143,10 +151,11 @@
+       return;
+     }
+     // the average as a decimal (9/2 = 4 + 1/2 = 4.5 is more than the bar needs)
+-    const avg = await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal' }), timeout: 3000 });
++    const avg = settleUnc(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum, selectionExpr, refs, prec);
+     if (seq !== selSeq) return;
+     const row = (name, rr, cls) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el('div', { class: 'hs-row ' + (cls || '') }, el('span', { class: 'hs-l', text: name }), v); };
+     selInfo.append(row(tr('t.sum.fc9ce1', 'Sum', '合計'), r, 'sum'));
++    if (avg.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: avg.messages[0].text })); return; }
+     if (avg.ok && avg.result && !avg.timeout) selInfo.append(row(tr('t.average.15f86c', 'Average', '平均'), avg, 'avg'));
+   }
+   // (1.17.0, items 4 and 7) the value of an answer as a number for the statistics and a graph: { v (as the engine writes it), unit }
+@@ -219,7 +228,9 @@
+       // the memo does not have
+       const inner = (t) => { let d = 0; for (const c of t) { if (c === '(') d++; else if (c === ')' && --d < 0) return false; } return d === 0; };
+       const bare = (t) => (/^\(.*\)$/.test(t) && inner(t.slice(1, -1)) ? t.slice(1, -1) : t); // ("(6 kg)", as it is inserted: 6 kg)
+-      const lines = list.slice(0, NOTE_MAX).map((h) => (/(^|[^\w])(ans\d?|#\d+)\b/.test(String(h.expr)) || !h.expr ? toDisplay(bare(insertText(h) || '')) : toDisplay(h.expr))).filter((l) => l.trim());
++      const lines = list.slice(0, NOTE_MAX).map((h) => (ansUses(h.expr).length || lineRefs(h.expr).length || !h.expr ? toDisplay(bare(insertText(h) || '')) : toDisplay(h.expr))).filter((l) => l.trim());
++      if (lines.length < list.length) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
++      if (!lines.length) return;
+       closeHistSelect();
+       const p = openNotesTool();
+       if (p.importLines) await p.importLines({ lines, csv: '', rows: null, title: tr('t.from-the-history.7efb7f', 'From the history', '履歴から'), name: '' });
+@@ -251,7 +262,7 @@
+   // engine; H1: the minus sign "-" (Excel and Google Sheets read −5 with U+2212 as text) and 1.2E+20 for 1.2 × 10^20
+   const SHEET_SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+', '−': '-' };
+   const sheetNumber = (t) => String(t)
+-    .replace(/\s*×\s*10\^?\s*([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|[−+-]?\d+)/g, (m, e) => { const d = e.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺−]/g, (c) => SHEET_SUP[c]); return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, ''); })
++    .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g, (m, plain, sup) => { const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺−]/g, (c) => SHEET_SUP[c]); return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, ''); })
+     .replace(/(\d)E([−+-]?)(\d+)/g, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d)
+     .replace(/−/g, '-');
+   async function tableAnswer(h) {
+@@ -268,7 +279,7 @@
+   // (1.16.0, H2) only digits with / - : (1/2, 3-4, 12:30): with the signs of the screen, ÷ and −, and ∶ for the colon, so that
+   // the spreadsheet reads text, not the date 2 January or the time 12:30 (LibreOffice: 1/2 a date, 12:30 a time, 1 ÷ 2 text)
+   const tableExpr = (h) => {
+-    let t = toDisplay(String(h.expr || '')).replace(/[\t\n]+/g, ' ');
++    let t = (h.tool ? String(h.tin || '') : toDisplay(String(h.expr || ''))).replace(/[\t\n]+/g, ' ');
+     if (/^[\d\s.,:\/÷−-]+$/.test(t) && !/^[−-]?\d+(?:[.,]\d+)?$/.test(t.trim())) t = t.replace(/\s*\/\s*/g, ' ÷ ').replace(/(\S)\s*[−-]\s*/g, '$1 − ').replace(/\s*:\s*/g, '∶');
+     return /^-/.test(t) ? '−' + t.slice(1) : /^[=+@]/.test(t) ? "'" + t : t;
+   };
+--- a/page/app/0460-statistics-1.js
++++ b/page/app/0460-statistics-1.js
+@@ -732,11 +732,10 @@
+   // the numbers of the lines are shown beside them. When a line is inserted, deleted or moved, the numbers written in
+   // the lines follow (noteRenumber: map(n) gives the new number of line n, or 0 when it is gone: "#?", which says so).
+   // A line that starts with "#" and a digit is a reference, not a note (a note: "#" and anything else, or "//").
+-  const NOTE_REF = LINE_REF; // (the same "#n" as in the history, expandLineRefs)
+   // ((2.1.0, fix/notes-csv-table, B-10 R3-11) a line that is a note (# …, // …) is left as it is: its "#123" is not a line of the memo (a line
+   // put in at the top made "# receipt #123" "# receipt #124" until then)
+   const NOTE_COMMENT = /^\s*(#(?![\d?])|\/\/)/;
+-  const noteRenumber = (lines, map) => lines.map((l) => (NOTE_COMMENT.test(String(l)) ? String(l) : String(l).replace(NOTE_REF, (all, k) => { if (k === '?') return all; const n = map(Number(k)); return n ? '#' + n : '#?'; })));
++  const noteRenumber = (lines, map) => lines.map((l) => (NOTE_COMMENT.test(String(l)) ? String(l) : replaceRefs(l, (all, k) => { if (k === '?') return all; const n = map(Number(k)); return n ? '#' + n : '#?'; })));
+   // A memo as a table (QCalc Pro, 'notes_table'): columns with names, the cells typed (numbers with units or currencies,
+   // or words, as the name of an item), and columns worked out by a formula of the others ("Qty × Price"); under them the
+   // total and the average of each column of values. The table is kept with its memo ({ kind: 'table', table: { cols:
+--- a/page/app/0480-tools-1.js
++++ b/page/app/0480-tools-1.js
+@@ -405,6 +405,7 @@
+   // ((2.0.0, the review of 12-06) a line of the history kept by a tool of IT: { tool, icon, input, answer, state }; its expression is
+   // empty for the engine (nothing refers to it, it is never worked out again), its answer text (not a value: #12 of it says so)
+   function addToolLine(o) {
++    if (!hasHistoryRoom()) return;
+     if (histEdit) endHistEdit(true);
+     if (kept) releaseKept('clear');
+     const t = TOOLS.find((x) => x[0] === o.tool);
+--- a/page/app/0500-lists.js
++++ b/page/app/0500-lists.js
+@@ -21,7 +21,7 @@
+   // number of digits, shown in the sheet of the tools' results (into the field, keep it in the history, copy); the
+   // precision of the settings and the line stay as they are
+   async function recalcWithDigits(h) {
+-    const i = history.indexOf(h);
++    let i = history.indexOf(h);
+     if (i < 0) return;
+     const k = await sheet(tr('t.work-it-out-with-other.1a4960', 'Work it out with other digits', '桁数を変えて計算し直す'), [30, 50, 100].map((n) => [String(n), trf('t.digits.bce715', '{0} digits', '{0} 桁', n)]).concat([['other', tr('t.other.10cf91', 'Other…', 'その他…')]]));
+     if (!k) return;
+@@ -37,13 +37,17 @@
+     // the settings of now with the digits chosen (as a line edited in place); nothing is defined or kept: a line that
+     // defines a value ("a := 2/3") gives its value, a line that defines a function or changes something else is not worked out
+     let expr = h.expr;
+-    const rx0 = refsAt(expr, i, n);
++    i = history.indexOf(h);
++    if (i < 0) return;
++    const rx0 = editRefs(expr, h, n);
+     if (rx0.error) { toast(rx0.error, 3500); return; } // (1.16.0: "#12" of a line that is gone)
+     // ((2.0.0, 0-B) the approximate lines it uses worked out again with n digits first, when they can be; the answer the digits that are right)
+     if (lineRefs(expr).length) await refineRefs(expr, h.n, n, clock.now() + Math.min(timeLimit() * 1000, 15000), 0);
+     const calc = async (e) => { // ((2.1.0, LOW-5) and Giac
+-      const ex = applyUnc(withAns(e, i, n), h.unc), opts = Object.assign(lineOpts(h), { precision: n });
+-      return withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, refsAt(e, i, n).approx, n));
++      const rx = editRefs(e, h, n);
++      if (rx.error || !history.includes(h)) return { ok: false, error: rx.error };
++      const ex = rx.expr, opts = Object.assign(lineOpts(h), { precision: n });
++      return withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, rx.approx, n));
+     };
+     let r = await calc(expr);
+     const vd = /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)\s*(.+)$/su.exec(expr);
+--- a/page/app/0510-result-actions.js
++++ b/page/app/0510-result-actions.js
+@@ -51,6 +51,7 @@
+   // 100/3): the line keeps input, the value before rounding, for #n (it used 33.3: #n × 3 was 99.9); the line says ≈ when what it
+   // shows is not that value. A row rounded as its purpose (a price with tax: floor(…)) gives none and keeps its result
+   function keepResult(expr, shown, note, exact) {
++    if (!hasHistoryRoom()) return;
+     if (kept) releaseKept('clear');
+     let t = String(shown || '').trim(), approx = false, input = '';
+     if (t.indexOf('= ') === 0) t = t.slice(2);
+--- a/page/app/0550-export.js
++++ b/page/app/0550-export.js
+@@ -23,12 +23,12 @@
+     // kind of a line ("noans": a value kept from a tool, not the engine's ans) and the value it gives #n when it is shown rounded (its
+     // input, 100/3 of a unit price shown 33.3), when it is plain arithmetic of numbers (histValueOk); read back by "Read a history file"
+     // (until then a unit price kept and read back was 33.3 for #n and became ans)
+-    const rows = [[tr('t.date.eb9a4b', 'Date', '日時'), tr('t.expression.97b695', 'Expression', '式'), tr('t.result.5faa59', 'Result', '結果'), tr('t.number.b7baa1', 'Number', '数値'), '★', tr('t.memo.1fd79b', 'Memo', 'メモ'), '#', tr('t.tool.9a830c', 'Tool', '道具'), HIST_KIND, HIST_VALUE].map((x) => cell(x)).join(sep)];
++    const rows = [[tr('t.date.eb9a4b', 'Date', '日時'), tr('t.expression.97b695', 'Expression', '式'), tr('t.result.5faa59', 'Result', '結果'), tr('t.number.b7baa1', 'Number', '数値'), '★', tr('t.memo.1fd79b', 'Memo', 'メモ'), '#', tr('t.tool.9a830c', 'Tool', '道具'), HIST_KIND, HIST_VALUE, HIST_CONTEXT].map((x) => cell(x)).join(sep)];
+     for (const h of rows0 || history) {
+       if (!h || typeof h !== 'object' || typeof h.expr !== 'string') continue;
+       const shown = displayResult(h).replace(/^= /, '');
+       const value = !h.tool && typeof h.input === 'string' && (histDec(h.input) || histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '';
+-      rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), h.tool ? '' : decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || '', h.tool || '', histKindCell(h), cell(value, true)].map((x, i) => (i === 1 || i === 2 || i === 5 || i === 9 ? x : cell(x))).join(sep));
++      rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), h.tool ? '' : decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || '', h.tool || '', histKindCell(h), cell(value, true), csvContext(h)].map((x, i) => (i === 1 || i === 2 || i === 5 || i === 9 ? x : cell(x))).join(sep));
+     }
+     return '\ufeff' + rows.join('\r\n') + '\r\n';
+   }
+@@ -66,6 +66,27 @@
+   // point, an exponent of a number, + − × / and parentheses), 2,000 characters at most; nothing else of a file is used as an expression
+   // for #n (a file's text is not worked out on its own)
+   const HIST_KIND = 'QCalc 2.1 kind', HIST_VALUE = 'QCalc 2.1 value';
++  const HIST_CONTEXT = 'QCalc 2.2 context';
++  function csvContext(h) {
++    if (h.tool) return '';
++    const angle = ['deg', 'gra', 'rad'].includes(h.angle) ? h.angle : '';
++    const ids = Array.isArray(h.ansAt) ? h.ansAt.join(':') : '-';
++    return 'v1|' + angle + '|' + ids + '|' + (h.shownRound ? 'r' : '');
++  }
++  function readContext(h, t) {
++    const m = /^v1\|(deg|gra|rad|)\|([^|]*)\|(r?)$/.exec(t);
++    if (!m) return false;
++    if (m[2] !== '-') {
++      const ids = m[2] ? m[2].split(':') : [];
++      if (ids.length > 5 || ids.some((n) => !/^-?\d{1,9}$/.test(n))) return false;
++      h.ansAt = ids.map(Number);
++    }
++    if (m[1]) h.angle = m[1]; else delete h.angle;
++    if (m[3] && h.noans && h.approx && h.input) h.shownRound = true;
++    else delete h.shownRound;
++    return true;
++  }
++  function mapSnapshot(a, map) { return a.map((n) => n > 0 ? map.get(n) || 0 : 0); }
+   const HIST_FORM = /^qcalc (\d+)\.(\d+) (kind|value)$/;
+   // ((2.1.0, fix/fit-formula, B-10 R6-05) the expression of a line of the kind "formula" (a line or curve of a regression: 2x, 1.5 + 0.3x,
+   // 2 e^(0.69x), 3 + 2 ln(x)) taken from a file for #n: numbers, x, + − × / ^, parentheses, e and ln only, 600 characters at most
+@@ -196,16 +217,19 @@
+     const byKey = new Map();
+     for (const h of hist) { const k = histMinute(h) + '|' + histKeyExpr(h); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(h); }
+     const nos = new Map(), same = new Map(), taken = new Set(), differ = new Set();
++    const present = new Map(hist.map((x) => [x.n, x.n]));
+     for (const h of lines) {
+       let ok = true;
+-      const e = h.tool !== undefined ? histKeyExpr(h) : String(h.expr).replace(LINE_REF, (all, k) => {
++      const e = h.tool !== undefined ? histKeyExpr(h) : replaceRefs(String(h.expr), (all, k) => {
+         const to = k === '?' || !numbered ? undefined : nos.get(Number(k));
+         if (to === undefined) { ok = false; return all; }
+         return '#' + to;
+       });
+       if (!ok) continue;
+       const cands = (byKey.get(histMinute(h) + '|' + e) || []).filter((x) => !taken.has(x));
+-      const c = cands.find((x) => histSameLine(x, h));
++      const snapshot = Array.isArray(h.ansAt) ? mapSnapshot(h.ansAt, nos) : null;
++      const c = cands.find((x) => histSameLine(x, h) && (!h.contextKnown || !h.angle || h.tool || h.angle === x.angle)
++        && (!snapshot || (Array.isArray(x.ansAt) && JSON.stringify(mapSnapshot(x.ansAt, present)) === JSON.stringify(snapshot))));
+       if (!c) { if (cands.length) differ.add(h); continue; }
+       taken.add(c); same.set(h, c);
+       if (h.old) nos.set(h.old, c.n);
+@@ -239,9 +263,10 @@
+     for (const [old, n] of kept) if (numbered && !map.has(old)) map.set(old, n);
+     store.set('qalc.histno', histNo);
+     for (const h of added) {
+-      if (lineRefs(h.expr).length) h.expr = h.expr.replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
++      if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+       delete h.old;
+-      delete h.ansAt; // ((2.1.0, B-10 A02) the numbers of another history: its ans as the lines above it the engine kept
++      if (Array.isArray(h.ansAt)) h.ansAt = mapSnapshot(h.ansAt, map);
++      delete h.contextKnown;
+       delete h.kindKnown; // ((B-10 R6-03) only for the comparison
+     }
+   }
+@@ -265,6 +290,7 @@
+     if (col.expr < 0 || col.result < 0) return { error: 'histformat' };
+     // ((2.1.0, B-10 R6-03) the columns of the form of 2.1, by their headings (a form of 2.1 or later of 2.x); none: written before 2.1
+     for (const k of ['kind', 'value']) col[k] = head.findIndex((c) => { const m = HIST_FORM.exec(c); return !!m && m[3] === k && +m[1] === 2 && +m[2] >= 1; });
++    col.context = head.indexOf(HIST_CONTEXT.toLowerCase());
+     const unguard = (c) => String(c || '').trim().replace(/^'(?=[=+\-@\t\r])/, ''); // (the ' written before =, +, - and @ for spreadsheets)
+     const lines = [];
+     let bad = 0;
+@@ -310,6 +336,8 @@
+       }
+       const val = col.value >= 0 ? unguard(r[col.value]) : '';
+       if (val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res, h.shownHow))) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
++      if (col.context >= 0 && !readContext(h, String(r[col.context] || ''))) return { error: 'histformat' };
++      if (col.context >= 0) h.contextKnown = true;
+       if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
+       const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
+       if (note) h.note = note;
+@@ -326,11 +354,11 @@
+   // is found before the file is written (saveChecked)
+   // ((fix/r2-safestore, SS-02) the answer shown without the separators of the groups of three (ungroupText, and a space between digits):
+   // "1 600円" is read back "1600円", 1,234,567.5 as 1234567.5, the same numbers; how an answer is grouped is not what it is)
+-  const histCsvKey = (h) => JSON.stringify([!!h.tool, h.tool ? h.tool + '\u0001' + h.tin : h.expr, ungroupText(displayResult(h)).replace(/(\d)[\s\u202f\u2009\u00a0]+(?=\d)/g, '$1'), !!h.star, String(h.note || '').trim(), h.n || h.old || 0, h.noans && typeof h.input === 'string' ? h.input : '']);
++  const histCsvKey = (h) => JSON.stringify([!!h.tool, h.tool ? h.tool + '\u0001' + h.tin : h.expr, ungroupText(displayResult(h)).replace(/(\d)[\s\u202f\u2009\u00a0]+(?=\d)/g, '$1'), !!h.star, String(h.note || '').trim(), h.n || h.old || 0, h.noans && typeof h.input === 'string' ? h.input : '', csvContext(h)]);
+   // (fix/r2-safestore: what else the reading found, by the lines read: the lines it could not read, whether the file has numbers, its form)
+   const HIST_READ = new WeakMap();
+   const HIST_CSV = CODECS.add({
+-    kind: 'history-csv', version: 21,
++    kind: 'history-csv', version: 22,
+     encode: (rows) => historyCsv(rows),
+     decode: (text) => { const g = parseHistoryFile(text); if (g.error) return { ok: false, why: g.error }; HIST_READ.set(g.lines, g); return { ok: true, value: g.lines }; },
+     keys: (rows) => rows.filter((h) => h && typeof h === 'object' && typeof h.expr === 'string').map(histCsvKey)
+@@ -368,6 +396,8 @@
+       if (!how) return;
+       if (how === 'add' && !fresh.length) { toast(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）'), 2600); return; }
+     }
++    if (!hasHistoryRoom(how === 'replace' ? got.lines.length : fresh.length, true)) return;
++    if (how !== 'replace' && !hasHistoryRoom()) return;
+     if (histEdit) endHistEdit(true);
+     if (kept) releaseKept('clear', true);
+     const old = history, oldNos = ansNos.slice();
+--- a/page/app/0570-back-pause.js
++++ b/page/app/0570-back-pause.js
+@@ -258,7 +258,7 @@
+       return v;
+     }
+     // ((2.2.0, QRF-39) the last number given, as a number of a line can be (9 digits, MAX_LINE_NO); until then up to 10^12
+-    if (k === 'qalc.histno') { const n = Math.floor(Number(v)); return Number.isSafeInteger(n) && n >= 0 && n <= QalcCore.history.MAX_LINE_NO ? n : undefined; } // num-ok: count
++    if (k === 'qalc.histno') { const n = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN; return Number.isSafeInteger(n) && n >= 0 && n <= QalcCore.history.MAX_LINE_NO ? n : undefined; } // num-ok: count
+     // ((2.2.0, QRF-38) the names of the settings changed: a list of names of settings, as the start reads them; else left out
+     if (k === 'qalc.touched') { const ok = QalcCore.settings.touchedNames(v, Object.keys(DEFAULTS)); return ok && ok.length === v.length ? ok : undefined; }
+     if (k === 'qalc.draft' || k === 'qalc.memory') return typeof v === 'string' && v.length <= MAX_INPUT ? v : undefined;
+--- /dev/null
++++ b/tests/refactor/history-review-220.cjs
+@@ -0,0 +1,317 @@
++// Run from the QCalc repository root with Node 24:
++// node --test tests/refactor/history-review-220.cjs
++// Page contracts only. No native arithmetic, browser layout or real user data.
++'use strict';
++const fs = require('node:fs');
++const path = require('node:path');
++const vm = require('node:vm');
++const {test} = require('node:test');
++const assert = require('node:assert/strict');
++const read = f => fs.readFileSync(f, 'utf8');
++const root = path.resolve('app/assets');
++const page = fs.readdirSync('page/app').filter(f => f.endsWith('.js')).sort()
++  .map(f => read('page/app/' + f)).join('').replace('const statsWith =', 'let statsWith =');
++const core = Object.fromEntries(fs.readdirSync('core/src').filter(f => f.endsWith('.ts'))
++  .map(f => [f.split('.')[0], require(path.resolve('core/src', f))]));
++// Use the stock fake DOM. Give it selectionStart/End, load source parts instead of generated bundles.
++const vmCode = read('tests/lib/page-vm.cjs')
++  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','math3d.js','it.js','app.js']}")
++  .replace("const js = read('app.js');", "const js = page;")
++  .replace('s.window = s;', 's.QalcCore=core; s.window=s;')
++  .replace('setSelectionRange: none', 'setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b}');
++const pageVm = vm.compileFunction(vmCode+';return pageVm', ['require','page','core','module'])(require,page,core,{});
++const hook = `
++engineReady = true; editBand.querySelector = () => document.createElement('span');
++const data = {};
++renderHistory = () => numberLines();
++toast = (...args) => { data.toast = args; };
++sheet = async () => data.choice;
++exprChanged = () => noteField();
++showPreview = () => {};
++refreshSteps = () => {};
++statsWith = o => data.stats = o;
++openForm = (id,o) => data.form = o;
++openNotesTool = () => ({importLines: o => data.notes = o.lines});
++copyText = s => data.copy = s;
++userDefs = async () => null;
++itWork = async (kind,raw) => ({ok:true,r:{tool:kind,input:raw,answer:'1'}});
++window.Event = class {};
++exprEl.dispatchEvent = () => {};
++window.qa = {
++  data, exprEl, store, S, histStore, Bridge, insertResult, runPreview, recalcLine, withAns, ansGone,
++  applyHistEdit, historyFileText, readHistoryFile, action, normalizeExpr, liveCell, pastedExpr,
++  pastedValues, pasteChoice, pasteToHistory, putEntry, expandHistRefs, updateSelected, tableAnswer,
++  keepResult, backupValue, refineRefs, historyItem, clearAllHistory, recalcWithDigits, commitWork,
++  showPreviewIn,parsedEl,msgEl,lineSizeSheet,closeSheet,saveHistoryNow,applyUnc, historyMenu, stepField, noteField, fieldSteps, selMore, copySelectedTable, rpnItem, rpnDrop, rpnUndo, RPN, rpnArg,
++  rpnShown, progParts, progInt, PROG, mlTidy, itKindOf, lineRefs, numbersOf, answerNumber, selectRange,
++  get: () => history, edit: h => histEdit = {h,keep:''}, select: () => histSel = new Set(history),
++  choose: c => data.choice = c, undoClear: () => clearUndo.undo(),
++  pending: () => { sheet = () => new Promise(r => data.resolve = r); },
++  input: (t,a=t.length,b=a) => { exprEl.value=t; exprEl.setSelectionRange(a,b); },
++  search: (h,t) => { const it = {_h:h}; histEl.querySelectorAll = () => [it]; histQuery=t; filterHistory(); return !it.hidden; },
++  range: (a,b) => { histSel=new Set([a]); selLast=a; selectRange({_h:b}); return [...histSel].map(h=>h.n); },
++  kept: h => { kept={h, raw:exprEl.value,opts:keptOpts()}; S.keep_eq=true; }
++};`;
++function setup(history=[], extra={}, format='dot') {
++  const q=pageVm(root,'ja-JP',format,'ja',history,hook,extra);
++  q.calls=[];
++  q.Bridge.send=async(c,p)=>{
++    if (c==='calc') { q.calls.push(p.expr); return {ok:false,error:'probe'}; }
++    return {ok:true};
++  };
++  return q;
++}
++const row=(n,expr,result=expr,props={})=>({n,expr,result,input:result,base:10,angle:'rad',msgs:[],t:1797303600000+n*60000,...props});
++const tick=()=>new Promise(r=>setImmediate(r));
++const same=(a,b)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b);
++const two=()=>[row(1,'2'),row(2,'#1+1','3')];
++const approx=()=>[row(1,'sqrt(2)','1.414',{approx:true}),row(2,'-1.4141')];
++test('52 Ctrl-Z after clear',()=>{
++  const q=setup([row(1,'2')]);
++  q.input('#1+1');q.noteField();q.fieldSteps.t=0;q.input('');q.noteField();
++  q.clearAllHistory();q.keepResult('9','9');q.stepField(true);
++  assert.equal(q.exprEl.value,'#?+1');assert.ok(q.expandHistRefs(q.exprEl.value,2).error);
++});
++test('53 editing preview and commit bind the same ans',async()=>{
++  const q=setup([row(1,'2'),row(2,'ans+1','3',{ansAt:[1]}),row(3,'100')]);
++  q.edit(q.get()[1]);q.input('ans+2');await q.runPreview();await q.recalcLine(1,'ans+2');
++  same(q.calls,['(2)+2','(2)+2']);
++});
++test('53 more digits after deletion cannot use current ans',async()=>{
++  const q=setup([row(2,'ans+1','3',{ansAt:[1]}),row(3,'100')]);
++  q.choose('30');await q.recalcWithDigits(q.get()[0]);same(q.calls,[]);
++});
++test('54 CSV deleted ans, live ans2 and angle',async()=>{
++  const q=setup([row(1,'2'),row(3,'ans+1','101',{ansAt:[2,1]}),row(4,'sin(30)','0.5',{angle:'deg'})]);
++  const csv=q.historyFileText();assert.ok(csv.ok);
++  const p=setup([row(7,'77')]);p.choose('add');await p.readHistoryFile(csv.text);
++  assert.ok(p.ansGone('ans+1',2));assert.equal(p.withAns('ans2+1',2),'(2)+1');
++  assert.equal(p.get()[3].angle,'deg');
++});
++test('54 angle also survives a round trip to an empty history',async()=>{
++  const p=setup();await p.readHistoryFile(setup([row(1,'sin(30)','0.5',{angle:'deg'})]).historyFileText().text);
++  assert.equal(p.get()[0].angle,'deg');
++});
++test('55 cached long answer must not be a live variable',async()=>{
++  const v=(2n**100000n).toString(), q=setup([row(1,'v^100000',v,{input:undefined,big:true})]);
++  q.Bridge.send=async()=>({ok:true,result:v,input:v});
++  await q.refineRefs('#1',2,50,Date.now()+60000,0);
++  assert.equal(q.expandHistRefs('#1',2).expr==='('+v+')',true);
++});
++test('56 preceding row removed while first dependent fails',async()=>{
++  const q=setup([row(1,'9'),row(2,'2'),row(3,'1/#2','0.5'),row(4,'ans+1','1.5',{ansAt:[3]})]);
++  q.edit(q.get()[1]); q.input('0'); q.choose('all');
++  q.Bridge.send=async(c,p)=>{
++    if (c==='calc') {
++      q.calls.push(p.expr);
++      if (q.calls.length===1) {q.histStore.removeAt(0);return {ok:false,error:'probe'};}
++      return {ok:true,result:'1.5',input:'1.5'};
++    }
++    return {ok:true};
++  };
++  await q.applyHistEdit(q.get()[1],row(2,'0'));
++  same(q.calls,['1/(0)']);assert.ok(q.get()[2].msgs.some(m=>m.notAgain));
++});
++test('57 a rounded tool line becomes an approximate edit',()=>{
++  const q=setup([row(1,'1/3','0.33',{input:'1/3',noans:true,shownRound:true,shownHow:'down'})]);
++  q.putEntry(q.get()[0],{expr:'sqrt(2)',result:'1.414',input:'1.414',base:10,approx:true});
++  assert.match(q.expandHistRefs('#1',2).expr,/±/);assert.ok(q.get()[0].noans);
++});
++test('58 selection and #n carry the same uncertainty',async()=>{
++  const q=setup(approx());q.select();await q.updateSelected();
++  assert.equal(q.calls[0],q.expandHistRefs('#1 + #2',3).expr);
++});
++test('58 lost digits stop before averaging',async()=>{
++  const q=setup(approx());q.select();
++  q.Bridge.send=async(c,p)=>{q.calls.push(p.expr);return {ok:true,result:'−0.0001±0.0005'};};
++  await q.updateSelected();assert.equal(q.calls.length,1);
++});
++test('59 keep matrix coordinates and pair the same two columns',async()=>{
++  const q=setup(), p=q.pastedValues('1\t\t3\n4\t5\t6');
++  q.choose('mat');await q.pasteChoice(p);q.choose('stats');await q.pasteChoice(p);
++  same([q.data.form.matrix,q.data.stats.rows],['[1, 0, 3; 4, 5, 6]',[['4','5']]]);
++});
++test('60 storage while sheet is open and on cancel',async()=>{
++  const q=setup(two());q.edit(q.get()[0]);q.input('4');q.pending();
++  const p=q.applyHistEdit(q.get()[0],row(1,'4'));await tick();
++  const atPrompt=q.store.get('qalc.history')[0].result;
++  assert.equal(typeof q.data.resolve,'function');q.data.resolve(null);
++  await p;assert.equal(atPrompt,'2');assert.equal(q.exprEl.value,'4');assert.equal(q.get()[0].result,'2');
++});
++test('61 last issued number is not an object',()=>{
++  const q=setup([],{'qalc.histno':{toString:0}});
++  assert.equal(q.backupValue('qalc.histno',{toString:0}),undefined);
++});
++test('61 drawing a restored line with malformed metadata',()=>{
++  for(const props of [{msgs:[null]},{fs:{toString:0}},{ansAt:[{toString:0}]}]){
++    const q=setup([row(2,'ans','2',props)]);
++    const ok=q.backupValue('qalc.history',[row(2,'ans','2',props)]);
++    if(ok) assert.doesNotThrow(()=>q.historyItem(ok[0]));
++    assert.doesNotThrow(()=>q.historyItem(q.get()[0]));
++  }
++});
++test('62 consecutive answer taps replace one selection',()=>{
++  for(const ref of [false,true]){
++    const q=setup([row(1,'5'),row(2,'7')]);q.input('12 + 3',0,2);
++    q.insertResult(q.get()[0],ref);q.insertResult(q.get()[1],ref);
++    assert.equal(q.exprEl.value,ref?'#2 + 3':'7 + 3');
++  }
++});
++test('63 typed while an edit is pending',async()=>{
++  const q=setup([row(1,'2')]);q.edit(q.get()[0]);q.input('4');let resolve;
++  q.Bridge.send=async c=>c==='calc'?new Promise(r=>{resolve=r;}):{ok:true};
++  const p=q.commitWork();await tick();q.input('99');resolve({ok:true,result:'4',input:'4'});await p;
++  assert.equal(q.exprEl.value,'99');assert.equal(q.get()[0].result,'2');
++});
++test('64 do not resolve quoted references',()=>{
++  const q=setup([row(1,'23'),row(2,'1')]);
++  assert.equal(q.withAns('"ans" + "#1" + #1',1),'"ans" + "#1" + (23)');
++  assert.ok(!q.expandHistRefs('"#99"',3).error);
++});
++test('65 RPN Undo retains the displayed value when the row goes away',()=>{
++  const q=setup([row(1,'2')]), h=q.get()[0];
++  q.RPN.stack.push(q.rpnItem(h));q.rpnDrop();q.putEntry(h,{expr:'7',result:'7',input:'7'});q.rpnUndo();
++  const it=q.RPN.stack[0];assert.equal(q.rpnShown(it),'7');q.histStore.removeAt(0);assert.equal(q.rpnArg(it,[]),'7');
++});
++test('66 sum pasted inside an expression',async()=>{
++  const q=setup();q.choose('sum');q.input('2×');await q.pasteChoice(q.pastedValues('3\n4'));
++  assert.equal(q.exprEl.value,'2×(3 + 4)');
++});
++test('67 paste into the live cell',async()=>{
++  const q=setup(two());q.edit(q.get()[0]);q.input('');q.choose('sum');
++  const c=q.liveCell();c.setSelectionRange(0,0);
++  c.listeners.paste[0]({preventDefault(){},clipboardData:{getData:()=> '12\n345'}});await tick();
++  assert.equal(q.exprEl.value,'12 + 345');
++});
++test('68 fullwidth pasted values',()=>{
++  const q=setup();assert.equal(q.pastedValues('１２\n３４').n,2);assert.equal(q.pastedExpr('１２'),'12');
++});
++test('68 pasted sets must use the same route as =',async()=>{
++  const q=setup();assert.equal(q.itKindOf('1 ∈ {1,2}'),'sets');
++  await q.pasteToHistory(q.pastedValues('1 ∈ {1,2}\n2 ∈ {1,2}'));
++  same(q.calls,[]);same(q.get().map(h=>h.tool),['sets','sets']);
++});
++test('69 no false success with 300 pins',()=>{
++  const q=setup(Array.from({length:300},(_,i)=>row(i+1,'1','1',{star:true})));
++  q.keepResult('3','3');assert.equal(q.get().length,300);assert.match(q.data.toast[0],/300/);
++});
++test('70 never allocate a previously deleted or ten-digit number',async()=>{
++  const q=setup([row(999999999,'#1+1','3')]);q.keepResult('9','9');q.choose('add');
++  await q.readHistoryFile(setup([row(3,'4')]).historyFileText().text);
++  same(q.get().map(h=>h.n),[999999999]);assert.ok(q.expandHistRefs('#1',999999999).error);
++});
++test('71 DEL respects nonempty arguments',()=>{
++  const q=setup();q.input('1+comb(, 123)',7);q.action('del');assert.ok(q.exprEl.value.includes('123'));
++  q.input('1+comb(, )',7);q.action('del');assert.equal(q.exprEl.value,'1+');
++});
++test('72 separate multiplication and scientific notation',async()=>{
++  const q=setup();for(const [s,t] of [['1.5 × 100 m','1.5 × 100 m'],['1.5 × 10^3','1.5E+3'],['1.5 × 10³','1.5E+3']])
++    assert.equal(await q.tableAnswer(row(1,s)),t);
++});
++test('73 send the answer of a deleted reference to notes',async()=>{
++  const q=setup([row(1,'#?+1','7')]);q.select();q.choose('notes');await q.selMore();same(q.data.notes,['7']);
++});
++test('74 many short rows are not positional arguments',()=>{
++  assert.equal(setup().pastedValues('1\n'.repeat(130000)).n,130000);
++});
++test('76 search and copy the visible tool input',async()=>{
++  const h={n:1,tool:'sets',tin:'1 ∈ {1,2}',expr:'',result:'true'},q=setup([h]);
++  q.select();q.choose('both');await q.copySelectedTable();
++  same([q.search(q.get()[0],'1'),q.data.copy],[true,'1 ∈ {1,2}\ttrue']);
++});
++// Controls independent of the proposed changes.
++test('control: repeat = with keep_eq and undo of clear',async()=>{
++  const q=setup([row(1,'2'),row(2,'3')]);q.input('3');q.kept(q.get()[1]);await q.commitWork();
++  same(q.calls,[]);assert.equal(q.get().length,2);
++  const p=setup([row(1,'2'),row(2,'3')]);p.clearAllHistory();p.keepResult('9','9');p.keepResult('#1+1','10');p.undoClear();
++  same(p.get().map(h=>[h.n,h.expr]),[[1,'2'],[2,'3'],[3,'9'],[4,'#3+1']]);
++});
++test('control: range excludes the pin between two unpinned numbers',()=>{
++  const q=setup([row(1,'1'),row(2,'2','2',{star:true}),row(3,'3')]);
++  same(q.range(q.get()[0],q.get()[2]),[1,3]);
++});
++test('control: K-A uses a parenthesized formula, tool rows excluded',async()=>{
++  const q=setup([row(1,'2'),row(2,'3'),{n:3,tool:'sets',tin:'x',expr:'',result:'t'}]);
++  q.select();q.choose('formula');q.input('2×');await q.selMore();assert.equal(q.exprEl.value,'2×(#1 + #2)');
++});
++test('control: units and money',async()=>{
++  const q=setup([row(1,'1 USD'),row(2,'1 kg')]);q.select();await q.updateSelected();same(q.calls,[]);
++  assert.ok((await q.numbersOf(q.get(),q.answerNumber)).msg);
++});
++test('control: 64-bit programmer, symbols and textbook conversion',()=>{
++  const q=setup();q.PROG.w=64;q.PROG.signed=false;
++  assert.equal(q.progParts(q.progInt('18446744073709551615',false)).copy[16],'0xFFFFFFFFFFFFFFFF');
++  assert.equal(q.normalizeExpr('２≦３'),'2≤3');assert.equal(q.normalizeExpr('ε_0'),'ε_0');
++  assert.equal(q.normalizeExpr('θ(x)'),'\\θ(x)');assert.equal(q.normalizeExpr('π'),'π');
++  const ctx={window:{}};vm.runInNewContext(read('app/assets/mltex.js'),ctx);
++  assert.equal(q.mlTidy(ctx.window.QalcLatex.toExpr('\\frac{1}{2}').expr),'(1/2)');
++});
++test('control: 200,000 decimal digits and fitHistory',()=>{
++  const v='7'.repeat(200000);
++  const q=setup(Array.from({length:6},(_,j)=>row(j+1,'7',v,{input:undefined,big:true})));
++  assert.equal(q.get()[5].result.length,200000);assert.equal(q.get()[0].cut,true);
++});
++test('control: old CSV and the #? rule',async()=>{
++  const q=setup();q.choose('add');await q.readHistoryFile('"式","結果"\r\n"#1+1","2"\r\n');
++  assert.equal(q.get()[0].expr,'#?+1');
++});
++test('control: constant exact long powers remain reusable',async()=>{
++  const q=setup([row(1,'2^100000','9.990020930E30102',{approx:true,input:undefined,big:true})]);
++  q.Bridge.send=async()=>({ok:true,result:'9.990020930E30102',input:(2n**100000n).toString()});
++  await q.refineRefs('#1',2,50,Date.now()+60000,0);
++  assert.equal(q.expandHistRefs('#1',2).expr,'(2^100000)');
++});
++test('75 RPN detached approximate exponent',()=>{
++  const q=setup();const unc=[];
++  const t=q.rpnArg({a:true,v:'1.23E+4',x:'1.23E+4'},unc);
++  assert.equal(q.applyUnc(t,unc.map(o=>o.d)),'(1.23E+4±5E1)');
++});
++test('control: stop a multi-row recalculation then undo as a group',async()=>{
++  const q=setup([...two(),row(3,'#2+1','4')]);q.edit(q.get()[0]);q.input('4');q.choose('all');
++  let count=0;
++  q.Bridge.send=async c=>{
++    if(c!=='calc')return {ok:true};
++    count++;q.data.toast[2][1]();return {ok:true,result:'5',input:'5'};
++  };
++  await q.applyHistEdit(q.get()[0],row(1,'4'));assert.equal(count,1);
++  assert.ok(q.get()[2].msgs.some(m=>m.stale));
++  await q.data.toast[2][1]();same(q.get().map(h=>h.result),['2','3','4']);
++  assert.ok(!q.get()[2].msgs.length);
++});
++test('control: delete one row then undo keeps number, star and note',async()=>{
++  const q=setup([row(6,'2','2',{note:'memo',star:true}),row(8,'4')]);
++  q.choose('del');await q.historyMenu(q.get()[0]);same(q.get().map(h=>h.n),[8]);
++  await q.data.toast[2][1]();same(q.get().map(h=>h.n),[6,8]);
++  assert.equal(q.get()[0].note,'memo');assert.ok(q.get()[0].star);
++});
++test('control: ans2 through ans5 on a saved row',()=>{
++  const q=setup([...Array.from({length:5},(_,i)=>row(i+1,String(i+1))),row(6,'ans','5',{ansAt:[5,4,3,2,1]})]);
++  assert.equal(q.withAns('ans+ans2+ans3+ans4+ans5',5),'(5)+(4)+(3)+(2)+(1)');
++});
++test('control: CSV decimal comma and duplicate detection',async()=>{
++  const q=setup([row(1,'1.2'),row(2,'ans+1','2.2',{ansAt:[1],star:true,note:'memo'})],{},'comma');
++  const out=q.historyFileText();assert.ok(out.ok);
++  const p=setup([],{},'comma');p.choose('add');await p.readHistoryFile(out.text);await p.readHistoryFile(out.text);
++  assert.equal(p.get().length,2);assert.equal(p.get()[1].note,'memo');
++  assert.equal(p.withAns('ans+1',1),'(1.2)+1');
++});
++test('control: currency mismatch in stats and 20-digit decimal kept as text',async()=>{
++  const q=setup([row(1,'1 USD'),row(2,'3 EUR')]);assert.ok((await q.numbersOf(q.get(),q.answerNumber)).msg);
++  const t='12345678901234567890';assert.equal((await q.answerNumber(row(3,t))).v,t);
++});
++test('77 opening and closing text size must not edit different sizes',()=>{
++  const q=setup([row(1,'2','2',{fs:0.9}),row(2,'4','4',{fs:1.1})]);
++  q.lineSizeSheet(q.get());q.closeSheet(null);q.saveHistoryNow();
++  same(q.store.get('qalc.history').map(h=>h.fs),[0.9,1.1]);
++});
++test('78 stale reading after an error',()=>{
++  const q=setup();q.input('2(3)');q.showPreviewIn({ok:true,parsed:'2 × 3',deferred:true});
++  assert.equal(q.parsedEl.textContent,'2 × 3');q.input('x+');q.showPreviewIn({ok:false,error:'probe'});
++  assert.equal(q.msgEl.textContent,'probe');assert.equal(q.parsedEl.textContent,'');
++});
++test('55 no mutable expression retained behind a short display',async()=>{
++  const q=setup([row(1,'v^100000','9.990020930E30102',{approx:true,input:undefined,big:true})]);
++  q.Bridge.send=async()=>({ok:true,result:'9.990020930E30102',input:(2n**100000n).toString()});
++  await q.refineRefs('#1',2,50,Date.now()+60000,0);
++  assert.ok(!q.expandHistRefs('#1',2).expr.includes('v^'));
++});
