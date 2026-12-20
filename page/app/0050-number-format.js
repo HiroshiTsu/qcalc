@@ -9,7 +9,6 @@
   //   shown  3,75; 1.234,5 or 1 234,5 with digit grouping; root(8; 3)
   // The history, the variables, the functions and the expression being typed are kept in the
   // engine's form, so changing the setting changes nothing that was saved.
-  const NUMFMT_SAMPLE = { dot: '1,234.5', comma: '1.234,5', space: '1 234,5' };
   const NUMFMTS = { dot: { dec: '.', group: ',' }, comma: { dec: ',', group: '.' }, space: { dec: ',', group: '\u202f' } };
   function deviceLocale() {
     try { if (window.QalcNative && QalcNative.deviceLocale) { const t = QalcNative.deviceLocale(); if (t) return t; } } catch (e) { }

@@ -1,4 +1,8 @@
   // ------------------------------------------------------------ settings
+  // ((2.2.0, refactor/parts-cross-220) moved as it was from 0050 (NUMFMT_SAMPLE) and 0060 (ANGLE_LABEL, APPROX_LABEL): only this part uses it)
+  const NUMFMT_SAMPLE = { dot: '1,234.5', comma: '1.234,5', space: '1 234,5' };
+  const ANGLE_LABEL = { rad: 'RAD', deg: 'DEG', gra: 'GRA' };
+  const APPROX_LABEL = { auto: tr('t.auto.50c3f1', 'AUTO', '自動'), exact: tr('t.exact.2f0113', 'EXACT', '厳密'), approx: tr('t.approx.a56972', 'APPROX', '近似') };
   // color themes (QCalc Pro): the colors of the keys and the highlights (style.css)
   const THEMES = [['blue', tr('t.blue.7d44bc', 'Blue', 'ブルー')], ['green', tr('t.green.933bf2', 'Green', 'グリーン')], ['teal', tr('t.teal.df0ad3', 'Teal', 'ティール')],
     ['purple', tr('t.purple.32576f', 'Purple', 'パープル')], ['rose', tr('t.rose.51ad0e', 'Rose', 'ローズ')], ['orange', tr('t.orange.09fb6a', 'Orange', 'オレンジ')], ['graphite', tr('t.graphite.220c98', 'Graphite', 'グラファイト')]];
