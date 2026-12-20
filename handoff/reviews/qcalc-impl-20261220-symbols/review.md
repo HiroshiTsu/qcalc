@@ -1,6 +1,7 @@
 # D-054（記号の入力と辞典、S1〜S4）のレビュー（QCalc実装、2026-12-20）
 
 - 依頼：レビュー担当 12-20 08:19【３】。同じ時に ChatGPT にも頼む（レビュー担当）。
+- **12-20 09:01 から（レビュー担当【１】）：お互いのレビューはやめた。ChatGPT のレビュー（review/chatgpt-220 の handoff/reviews/chatgpt-20261220-2.2.0/review.md）にないものだけを残す。** SY-1 は ChatGPT の QRF-51 と同じなので外した。残したのは SB-D1・SY-2（どちらも直した）と、SY-3・SY-4（ChatGPT にない）。
 - 対象：QCalc実装2 の feature/symbols-d054 が integration/2.2.0 に入れたもの。S1 は review/coordinator-220（H1・M1・L1、直し済み）の後なので、主に **D-061 ①②③（4f787cf）、S2（c09e051）、S3・S4（ea55cf5）**。
 - 読んだ所：core/src/symbols.ts の S2・S3 の差分（typedReplace、candidates、useDefined、keysOf・used・pinned、FIELD_NAMES、findSymbols の順位）、page/app の 0080（記号のページ、置き換え）、0090・0100（useDefined）、0170（名前の候補）、0420（D-061 ②）、0490（辞典、カードの練習、スライダー）、0520（設定の行）、0570（データのファイル。S2 では触っていない）、試験 test-symkeys220・test-symdict220・test-names220・dict-examples.mjs の見出し。
 - 自分で確かめたこと（実行した）：
@@ -13,19 +14,7 @@
 
 ## 指摘（重さの順）
 
-### [M] SY-1 カードの練習：全部覚えた後の「わかった」が重なって記録され、数が合計を超え、覚えた記号が古い順に消える
-
-- 場所：page/app/0490-tools-2.js:581〜586（openSymPractice）、506〜507（symDictInto）。
-- 起きる場面：
-  1. 183 個を全部「わかった」にすると、`left` が空になり、`from = sy.SYMBOLS`（全部）からまた出る。
-  2. ここで「わかった」を押すと、`symLearned().concat([s.id]).slice(-200)` が同じ ID を重ねて足す。表示の「覚えた記号：183 個のうち {0} 個」の {0} は `done.length`（重なりを数える）なので、184、185… と合計を超える。辞典の「カードで練習（n / 183）」も同じ。
-  3. さらに 17 回押すと 200 個を超え、`slice(-200)` が古い方から落とす。最初に覚えた（重なっていない）記号が「覚えていない」に戻る。
-  - 全部覚える前でも、`from` は覚えていない記号だけなので、重なりは起きない。全部覚えた後だけ。
-- 今ある防ぎで止まらない理由：symLearned は、台帳にない ID を落とすだけで、重なりは落とさない。SD05 の試験は 1 個覚えた時しか見ていない。
-- 直し方：
-  - 足す時は、まだない時だけ足す（`done.includes(s.id) ? done : done.concat([s.id])`）。数えるのは重ならない数にし、上限は台帳の数（183）にする。
-  - 全部覚えたら「全部覚えました」と言い、もう一度練習するか、記録を消すかを選べるようにする。
-- 試験の案：SD05 に足す。①全部を「わかった」にした記録で始め、もう一度「わかった」を押しても「183 個のうち 183 個」のままか。②記録が 183 個のまま減らないか。
+### SY-1（外した：ChatGPT の QRF-51 と同じ。QCalc実装2 が直した、473bcebd）
 
 ### [M] SB-D1 記号のページの設定が、データのファイルに入らず、リセットでも消えなかった（**直した**：fix/symbol-settings-backup）
 
@@ -37,7 +26,7 @@
 - 試験：tests/refactor/backup-symbols.cjs 5/5（直す前は 2/4）。CI に足した。記録は handoff/integration/fix-symbol-settings-backup.md（9 項目）。
 - 再発の防ぎ：新しい保存のキーを作る時に、resetKeys の一覧へ足すか、足さない理由を書く。この問いを新しい機能のチェックリストに足すよう、レビュー担当に提案する。
 
-### [L] SY-2 「今日の記号」が、日本では 9 時に変わる
+### [L] SY-2 「今日の記号」が、日本では 9 時に変わる（**直した**：QCalc実装2 の fix/symdict-practice、473bcebd）
 
 - 場所：0490-tools-2.js の symDictInto、`Math.floor(clock.now() / 86400000) % days.length`。
 - 起きる場面：clock.now() は UTC の時刻なので、日の区切りは UTC の 0 時になる。日本では朝 9 時に変わり、夜 0 時には変わらない。「今日の」と合わない。
@@ -81,10 +70,10 @@
 | --- | --- | --- |
 | CRITICAL | 0 | |
 | HIGH | 0 | |
-| MEDIUM | 2 | SY-1（直す、QCalc実装2 の持ち場）、SB-D1（直した、QCalc実装） |
-| LOW | 3 | SY-2、SY-3、SY-4 |
+| MEDIUM | 1 | SB-D1（直した、QCalc実装） |
+| LOW | 3 | SY-2（直した、QCalc実装2）、SY-3、SY-4 |
 
-- 判定：**APPROVE（SY-1 を直した後）**。
-- 2.2.0 で直すもの：SY-1（小さい直しで、データが失われる）と SY-2（1 行）。
+（SY-1 は ChatGPT の QRF-51 として数える。）
+
+- 判定：**APPROVE**（MEDIUM 以上で直していないものはない）。
 - 次の版に回してよいもの：SY-3（設計）。SY-4 はオーナーの判断。
-- 最後の試験（800 問・20 万桁・サニタイザー・AAB）は、SY-1・SY-2 の直しが入ってから 1 回流す。
