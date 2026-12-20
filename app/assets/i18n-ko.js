@@ -57,6 +57,10 @@
     "t.pinned-to-my-symbols-came.462740": "'내 기호'에 고정했습니다: {0}. 최대 20개라서 {1}을(를) 뺐습니다",
     "t.symbol-keys-and-a-dictionary.652677": "분야별 기호 키(≦∈α)와 📖 배우기 › 기호에서 183개 기호 설명",
     // (end of D-054 S1)
+    // 2.2.0 fix/qrf-52-78 (ChatGPT's 2nd review, QRF-69 and QRF-70): the room in the history
+    "t.the-history-has-given-its.61b36e": "기록의 번호가 마지막 번호(#{0})까지 와서 새 줄에 번호를 붙일 수 없습니다. 기록을 모두 지우면 #1부터 다시 시작합니다",
+    "t.there-is-no-room-the-history.8b730f": "자리가 없습니다. 기록은 {0}줄까지이고 그중 {1}줄이 ★로 고정되어 있습니다. 몇 줄의 고정을 풀고(⋯ › ★ 고정 해제) 다시 시도하세요",
+    // (end of fix/qrf-52-78)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "교과서 입력(MathLive): 분수, 거듭제곱, 근호를 교과서 모양대로 입력",
     "t.above-the-field-the.85b67c": "입력란 위에서 키로 식을 교과서 모양대로 입력합니다(분수: ÷ 길게 누르기, ◀ ▶ 로 안에서 이동). 아래 입력란에는 계산할 식이 나옵니다. 자연 표시 대신 씁니다",

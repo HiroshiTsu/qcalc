@@ -23,12 +23,12 @@
     // kind of a line ("noans": a value kept from a tool, not the engine's ans) and the value it gives #n when it is shown rounded (its
     // input, 100/3 of a unit price shown 33.3), when it is plain arithmetic of numbers (histValueOk); read back by "Read a history file"
     // (until then a unit price kept and read back was 33.3 for #n and became ans)
-    const rows = [[tr('t.date.eb9a4b', 'Date', '日時'), tr('t.expression.97b695', 'Expression', '式'), tr('t.result.5faa59', 'Result', '結果'), tr('t.number.b7baa1', 'Number', '数値'), '★', tr('t.memo.1fd79b', 'Memo', 'メモ'), '#', tr('t.tool.9a830c', 'Tool', '道具'), HIST_KIND, HIST_VALUE].map((x) => cell(x)).join(sep)];
+    const rows = [[tr('t.date.eb9a4b', 'Date', '日時'), tr('t.expression.97b695', 'Expression', '式'), tr('t.result.5faa59', 'Result', '結果'), tr('t.number.b7baa1', 'Number', '数値'), '★', tr('t.memo.1fd79b', 'Memo', 'メモ'), '#', tr('t.tool.9a830c', 'Tool', '道具'), HIST_KIND, HIST_VALUE, HIST_CONTEXT].map((x) => cell(x)).join(sep)];
     for (const h of rows0 || history) {
       if (!h || typeof h !== 'object' || typeof h.expr !== 'string') continue;
       const shown = displayResult(h).replace(/^= /, '');
       const value = !h.tool && typeof h.input === 'string' && (histDec(h.input) || histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '';
-      rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), h.tool ? '' : decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || '', h.tool || '', histKindCell(h), cell(value, true)].map((x, i) => (i === 1 || i === 2 || i === 5 || i === 9 ? x : cell(x))).join(sep));
+      rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), h.tool ? '' : decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || '', h.tool || '', histKindCell(h), cell(value, true), csvContext(h)].map((x, i) => (i === 1 || i === 2 || i === 5 || i === 9 ? x : cell(x))).join(sep));
     }
     return '\ufeff' + rows.join('\r\n') + '\r\n';
   }
@@ -66,6 +66,31 @@
   // point, an exponent of a number, + − × / and parentheses), 2,000 characters at most; nothing else of a file is used as an expression
   // for #n (a file's text is not worked out on its own)
   const HIST_KIND = 'QCalc 2.1 kind', HIST_VALUE = 'QCalc 2.1 value';
+  // ((2.2.0, ChatGPT's 2nd review, QRF-54) a column at the end that 2.2 writes and reads: v1|angle|ans … ans5 of the line (its numbers, ":" between)|r
+  // (shown rounded). Read back, ans … ans5 go to the new numbers of those lines, or 0 ("no longer in the history") for a line not read,
+  // and the angle is the line's own: until then a deleted ans became the line above it (#2 = 101 read as (2) + 1) and sin(30) worked out
+  // in degrees took the angle of now. A file without the column is read as before; the column takes part in finding lines already there
+  const HIST_CONTEXT = 'QCalc 2.2 context';
+  function csvContext(h) {
+    if (h.tool) return '';
+    const angle = ['deg', 'gra', 'rad'].includes(h.angle) ? h.angle : '';
+    const ids = Array.isArray(h.ansAt) ? h.ansAt.join(':') : '-';
+    return 'v1|' + angle + '|' + ids + '|' + (h.shownRound ? 'r' : '');
+  }
+  function readContext(h, t) {
+    const m = /^v1\|(deg|gra|rad|)\|([^|]*)\|(r?)$/.exec(t);
+    if (!m) return false;
+    if (m[2] !== '-') {
+      const ids = m[2] ? m[2].split(':') : [];
+      if (ids.length > 5 || ids.some((n) => !/^-?\d{1,9}$/.test(n))) return false;
+      h.ansAt = ids.map(Number);
+    }
+    if (m[1]) h.angle = m[1]; else delete h.angle;
+    if (m[3] && h.noans && h.approx && h.input) h.shownRound = true;
+    else delete h.shownRound;
+    return true;
+  }
+  function mapSnapshot(a, map) { return a.map((n) => n > 0 ? map.get(n) || 0 : 0); }
   const HIST_FORM = /^qcalc (\d+)\.(\d+) (kind|value)$/;
   // ((2.1.0, fix/fit-formula, B-10 R6-05) the expression of a line of the kind "formula" (a line or curve of a regression: 2x, 1.5 + 0.3x,
   // 2 e^(0.69x), 3 + 2 ln(x)) taken from a file for #n: numbers, x, + − × / ^, parentheses, e and ln only, 600 characters at most
@@ -196,6 +221,7 @@
     const byKey = new Map();
     for (const h of hist) { const k = histMinute(h) + '|' + histKeyExpr(h); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(h); }
     const nos = new Map(), same = new Map(), taken = new Set(), differ = new Set();
+    const present = new Map(hist.map((x) => [x.n, x.n]));
     for (const h of lines) {
       let ok = true;
       const e = h.tool !== undefined ? histKeyExpr(h) : replaceRefs(String(h.expr), (all, k) => {
@@ -205,7 +231,9 @@
       });
       if (!ok) continue;
       const cands = (byKey.get(histMinute(h) + '|' + e) || []).filter((x) => !taken.has(x));
-      const c = cands.find((x) => histSameLine(x, h));
+      const snapshot = Array.isArray(h.ansAt) ? mapSnapshot(h.ansAt, nos) : null;
+      const c = cands.find((x) => histSameLine(x, h) && (!h.contextKnown || !h.angle || h.tool || h.angle === x.angle)
+        && (!snapshot || (Array.isArray(x.ansAt) && JSON.stringify(mapSnapshot(x.ansAt, present)) === JSON.stringify(snapshot))));
       if (!c) { if (cands.length) differ.add(h); continue; }
       taken.add(c); same.set(h, c);
       if (h.old) nos.set(h.old, c.n);
@@ -241,7 +269,8 @@
     for (const h of added) {
       if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
       delete h.old;
-      delete h.ansAt; // ((2.1.0, B-10 A02) the numbers of another history: its ans as the lines above it the engine kept
+      if (Array.isArray(h.ansAt)) h.ansAt = mapSnapshot(h.ansAt, map);
+      delete h.contextKnown;
       delete h.kindKnown; // ((B-10 R6-03) only for the comparison
     }
   }
@@ -265,6 +294,7 @@
     if (col.expr < 0 || col.result < 0) return { error: 'histformat' };
     // ((2.1.0, B-10 R6-03) the columns of the form of 2.1, by their headings (a form of 2.1 or later of 2.x); none: written before 2.1
     for (const k of ['kind', 'value']) col[k] = head.findIndex((c) => { const m = HIST_FORM.exec(c); return !!m && m[3] === k && +m[1] === 2 && +m[2] >= 1; });
+    col.context = head.indexOf(HIST_CONTEXT.toLowerCase());
     const unguard = (c) => String(c || '').trim().replace(/^'(?=[=+\-@\t\r])/, ''); // (the ' written before =, +, - and @ for spreadsheets)
     const lines = [];
     let bad = 0;
@@ -310,6 +340,8 @@
       }
       const val = col.value >= 0 ? unguard(r[col.value]) : '';
       if (val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res, h.shownHow))) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
+      if (col.context >= 0 && !readContext(h, String(r[col.context] || ''))) return { error: 'histformat' };
+      if (col.context >= 0) h.contextKnown = true;
       if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
       const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
       if (note) h.note = note;
@@ -326,11 +358,11 @@
   // is found before the file is written (saveChecked)
   // ((fix/r2-safestore, SS-02) the answer shown without the separators of the groups of three (ungroupText, and a space between digits):
   // "1 600円" is read back "1600円", 1,234,567.5 as 1234567.5, the same numbers; how an answer is grouped is not what it is)
-  const histCsvKey = (h) => JSON.stringify([!!h.tool, h.tool ? h.tool + '\u0001' + h.tin : h.expr, ungroupText(displayResult(h)).replace(/(\d)[\s\u202f\u2009\u00a0]+(?=\d)/g, '$1'), !!h.star, String(h.note || '').trim(), h.n || h.old || 0, h.noans && typeof h.input === 'string' ? h.input : '']);
+  const histCsvKey = (h) => JSON.stringify([!!h.tool, h.tool ? h.tool + '\u0001' + h.tin : h.expr, ungroupText(displayResult(h)).replace(/(\d)[\s\u202f\u2009\u00a0]+(?=\d)/g, '$1'), !!h.star, String(h.note || '').trim(), h.n || h.old || 0, h.noans && typeof h.input === 'string' ? h.input : '', csvContext(h)]);
   // (fix/r2-safestore: what else the reading found, by the lines read: the lines it could not read, whether the file has numbers, its form)
   const HIST_READ = new WeakMap();
   const HIST_CSV = CODECS.add({
-    kind: 'history-csv', version: 21,
+    kind: 'history-csv', version: 22,
     encode: (rows) => historyCsv(rows),
     decode: (text) => { const g = parseHistoryFile(text); if (g.error) return { ok: false, why: g.error }; HIST_READ.set(g.lines, g); return { ok: true, value: g.lines }; },
     keys: (rows) => rows.filter((h) => h && typeof h === 'object' && typeof h.expr === 'string').map(histCsvKey)
@@ -368,6 +400,9 @@
       if (!how) return;
       if (how === 'add' && !fresh.length) { toast(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）'), 2600); return; }
     }
+    // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the numbers for the lines read, and room beside the lines with ★ when they are added
+    if (!histStore.room(how === 'replace' ? got.lines.length : fresh.length, true)) return;
+    if (how !== 'replace' && !histStore.room()) return;
     if (histEdit) endHistEdit(true);
     if (kept) releaseKept('clear', true);
     const old = history, oldNos = ansNos.slice();

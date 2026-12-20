@@ -1202,6 +1202,8 @@
     if (!items.length) { toast(tr('t.there-is-no-expression-to.4bb248', 'There is no expression to work out', '計算する式がありません'), 2200); return; }
     if (!engineReady) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
     const MAXH = 300, stars = history.filter((x) => x && x.star).length, over = history.length + items.length - MAXH;
+    // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the numbers for all the rows, and room beside the lines with ★
+    if (!histStore.room(items.length, true) || !histStore.room()) return;
     if (over > 0 && !(await confirmSheet(trf('t.the-history-keeps-lines.082522', 'The history keeps {0} lines: {1} older lines will go (lines with ★ stay). Put them in?', '履歴は {0} 行までなので、古い行が {1} 行消えます（★ の行は残ります）。入れますか？', MAXH, Math.min(over, Math.max(0, history.length - stars))), tr('t.put-them-in.b8bc8d', 'Put them in', '入れる')))) { focusExpr(); return; }
     const before = history.slice(), defs0 = await userDefs();
     const added = [], failed = [];
@@ -1216,7 +1218,8 @@
     // (the field as it was: the error of a row that failed is not left under it)
     if (exprEl.value.trim()) exprChanged(); else showPreview(null);
     const left = items.length - added.length - failed.length;
-    let msg = trf('t.lines-put-into-the-history.a50d67', '{0} lines put into the history', '{0} 行を履歴に入れました', added.length);
+    // ((2.2.0, ChatGPT's 2nd review, QRF-69) the lines that are still in the history (a line taken away at once by the 300 is not counted as put in)
+    let msg = trf('t.lines-put-into-the-history.a50d67', '{0} lines put into the history', '{0} 行を履歴に入れました', added.filter((h) => history.includes(h)).length);
     if (failed.length) msg += ' ' + trf('t.rows-could-not-be-worked-out.6c6c0c', '{0} rows could not be worked out and were not put in (row {1}{2})', '{0} 行は計算できなかったので入れていません（{1} 行目{2}）', failed.length, failed.slice(0, 6).join(tr('t.x.d3bc9a', ', ', ' 行目、')), failed.length > 6 ? tr('t.x.34942e', ', …', 'など') : '');
     if (left > 0) msg += ' ' + trf('t.stopped-rows-not-worked-out.862b70', 'Stopped: {0} rows not worked out', '中止しました（{0} 行は計算していません）', left);
     if (!added.length) { toast(msg, 6000); return; }

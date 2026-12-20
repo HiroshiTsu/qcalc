@@ -57,6 +57,10 @@
     "t.pinned-to-my-symbols-came.462740": "An „Meine Zeichen“ angeheftet: {0}. {1} wurde gelöst (höchstens 20)",
     "t.symbol-keys-and-a-dictionary.652677": "Symboltasten nach Gebiet (≦∈α), und 📖 Lernen › Symbole erklärt 183 Zeichen",
     // (end of D-054 S1)
+    // 2.2.0 fix/qrf-52-78 (ChatGPT's 2nd review, QRF-69 and QRF-70): the room in the history
+    "t.the-history-has-given-its.61b36e": "Der Verlauf hat seine letzte Nummer vergeben (#{0}): Neue Zeilen können keine mehr bekommen. Wird der ganze Verlauf gelöscht, beginnt er wieder bei #1",
+    "t.there-is-no-room-the-history.8b730f": "Kein Platz: Der Verlauf behält {0} Zeilen, und {1} davon sind mit ★ angeheftet. Hefte einige Zeilen ab (⋯ › ★ Nicht mehr anheften) und versuche es erneut",
+    // (end of fix/qrf-52-78)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Lehrbuch-Eingabe (MathLive): Brüche, Potenzen und Wurzeln wie im Lehrbuch eingeben",
     "t.above-the-field-the.85b67c": "Über dem Eingabefeld wird der Ausdruck in Lehrbuchform mit den Tasten eingegeben (Bruch: ÷ gedrückt halten; ◀ ▶ bewegen sich darin); das Feld darunter zeigt, was berechnet wird. Ersetzt die natürliche Anzeige",

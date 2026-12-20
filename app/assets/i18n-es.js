@@ -69,6 +69,10 @@
     "t.pinned-to-my-symbols-came.462740": "Fijado en «Mis símbolos»: {0}. Se quitó {1} (20 como máximo)",
     "t.symbol-keys-and-a-dictionary.652677": "Teclas de símbolos por campo (≦∈α), y 📖 Aprender › Símbolos explica 183 signos",
     // (end of D-054 S1)
+    // 2.2.0 fix/qrf-52-78 (ChatGPT's 2nd review, QRF-69 and QRF-70): the room in the history
+    "t.the-history-has-given-its.61b36e": "El historial ya dio su último número (#{0}): las líneas nuevas no pueden tener uno. Si borras todo el historial, vuelve a empezar en #1",
+    "t.there-is-no-room-the-history.8b730f": "No hay espacio: el historial guarda {0} líneas y {1} de ellas están fijadas con ★. Deja de fijar algunas líneas (⋯ › ★ Dejar de fijar) y vuelve a intentarlo",
+    // (end of fix/qrf-52-78)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Entrada de libro de texto (MathLive): fracciones, potencias y raíces como en un libro de texto",
     "t.above-the-field-the.85b67c": "Sobre el campo, la expresión se escribe con las teclas en su forma de libro de texto (fracción: mantén pulsado ÷; ◀ ▶ se mueven por ella); el campo de abajo muestra lo que se calcula. Se usa en lugar de la presentación natural",
