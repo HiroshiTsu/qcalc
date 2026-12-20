@@ -7,3 +7,10 @@
   - CI（check.yml）：release/2.1.1 を `git fetch --depth=1` し、`git archive` で app/assets を取り出して、3 通り流す（20 万式・dot・en、10 万式・comma・de、5 万式・dot・ja）。
 - 結果（手元、integration 8819444）：3 通りとも終了コード 0。違いは nCr・nPr だけ（91・48・19 件、ALLOWED の D-054）。例外は前の版も今の版も 0。1 回 1〜3 秒。
 - 残り：QCalc実装2 の QRF-46 と R-2（n nCr r は両側が数だけ）が入ったら、ALLOWED をそれに合わせる（レビュー担当の【１】）。
+
+## K-2（engine-names.cjs、12-20 11:3x）
+
+- R-1（QCalc実装2 の fix/r1-engine-names）が integration に入った（e714fec）ので、レビュー担当の tests/engine-names.cjs を tests/refactor/engine-names.cjs に移し、CI に足した。third_party の libqalculate 5.13.2 のデータから、ギリシャ文字の入ったエンジンの名前（下線なしの ε0 なども）を読み、readSymbols が変えないことを見る。
+- 変えた所：読めた名前が 50 未満なら落ちる（データが読めないのに「変わったものなし」としないため）。
+- 結果（手元、integration e714fec を取り込んだ木）：名前 58、変わったもの 0、終了コード 0（R-1 の前は 18 が変わった：レビュー担当の記録）。
+- K-3（names-languages.cjs）は、R-3（QCalc実装2 の 8 言語の訳）が入った後に同じように足す。
