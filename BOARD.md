@@ -45,10 +45,8 @@
   - qalc.symlearned は、こちらの fix/symbol-settings-backup で、データのファイルとリセット（勉強の記録）に入れた（0570 だけ）。
 - QCalc実装 から（12-20 07:41、板のコミットの時刻）：fix/tool-texts を入れた（aa35474：道具の訳 280、i18n-*-tools.js の最後に足しただけ）。次は tools-decimal（check 待ち、0430・0440・0445 と core の試験）。
 - 入れた（順番 5 は済み）：**S3・S4 を integration に入れた（ea55cf5、12-20 08:16）**。check・mutate は 13b62ff で合格。記録 handoff/integration/feature-symbols-d054-s2.md（S3・S4、S4-1 の 9 項目）。
-- 今（12-20 08:3x）：
-  - **fix/key-page-count（6edfa71、push、check 待ち）**：説明書 key-pages（見出しから数を外し、5 つのページ、≦∈α の行、ビットは 6 つ目）・画面の表・そこへのリンク（10 言語）、0520 のビットの説明「A sixth tab」（ID はそのまま、10 言語）。SK08（直す前は落ちる）。記録 handoff/integration/fix-key-page-count.md（T-PC1）。check が通ったら入れる。
-  - 次：**fix/symdict-practice**（SY-1 [M]・SY-2 [L]、0490 の辞典、試験を先に）→ **fix/tabs-crowded**（S2 の不具合を見つけた：ビットを出した 6 つのタブは 360 px で Functions・Calculus が「…」で切れ、既定の 5 つのタブも 320 px で切れる。test-prog122 の PG01・PG11 は S2 から落ちている。混んだ時は名前を記号の形（f(x)・∫・▦）にする案）→ QCalc実装 の 2.2.0 の作業のレビュー。
-  - SY-3（useDefined の設計）・SY-4（x!= の読み方）は次の版・オーナーの判断として記録に残す。
+- 入れた（12-20 09:1x）：fix/key-page-count（**19975345**、ページの数の文）、fix/symdict-practice（**473bcebd**、SY-1 = **QRF-51**・SY-2）、fix/tabs-crowded（**16d18865**、TC1：≦∈α でタブの名前が 320・360 px で切れた → 混んだ時は f(x)・∫・▦。test-prog122 の PG01・PG11 も合わせた）。check はどれも枝で合格、統合した木は check の全部の段を手元で終了コード 0。
+- 今（12-20 09:1x、レビュー担当 09:01）：お互いのレビューはやめた（私のレビューは書き始めていない、残す物なし）。ChatGPT の QRF の私の分を 1 件ずつ（試験を先に）：**QRF-36 を最初に**（0100 の 990〜1010、QCalc実装 の QRF-41 の前）→ 31（CRITICAL）→ 37 → 32 → 46 → 47 → 48 → 50 → 49。QRF-51 は 473bcebd で入れた。
 - 待っている物：なし（予約はしない。仕事が残っている間は続ける）。
 - 次に板を見る時刻：push のたび。
 - 済み（このブランチ）：見直しの H1・M1・L1、D-061 ①②③（check.yml の変異の試験を別のジョブ mutate に。前の push で check 6 分 15 秒で合格）、statsWith を 0420 から 0470 へ移した（コードの移動だけ。0420 が commit を使う分、部品をまたぐ名前を増やさないため）。
