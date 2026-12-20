@@ -248,6 +248,24 @@ function pmRight(text) {
     return least;
 }
 /**
+ * (fix/hist-table-220, HT-1: the reviewer's review of the history table, 12-20) Whether an answer made from approximate values that the page
+ * gave the engine ("#1" of an approximate line, as "a±b") has no digit to show: an "a±b" whose a is not 0 and of which no digit is right
+ * (pmRight 0: "3.5±3.5", the interval [0, 7] of #1 × 1E30 mod 7), or an interval the engine wrote as "interval(lo, hi)". Until then such an
+ * answer was shown as a's first digit ("≈ 4"; the answer is 2). "0±b" is not lost (≈ 0, as #1 − #1 of an approximate line).
+ */
+function pmLost(text) {
+    const t = String(text);
+    if (/(^|[^\p{L}\p{N}_])interval\s*\(/u.test(t))
+        return true;
+    let lost = false;
+    t.replace(PM_NUM, (all, sg, am) => {
+        if (!lost && /[1-9]/.test(am) && pmRight(all) === 0)
+            lost = true;
+        return all;
+    });
+    return lost;
+}
+/**
  * The answer worked out again with more digits: 4 × P + 20 at a time (not above max), at most 3 times, while more than 200 ms are left
  * and the request is not stopped. Gives what was found (or null), the digits of the last try (P) and whether the time ran out.
  * (The loop of settleLoss of app.js, moved as it was.)
@@ -303,7 +321,7 @@ function toolAnswer(r, want) {
         return { ok: false, why: 'interval' };
     return { ok: true, text: settlePM(t), approx: true };
 }
-return Object.freeze({ settlePM, pmRight, raiseDigits, toolAnswer });
+return Object.freeze({ settlePM, pmRight, pmLost, raiseDigits, toolAnswer });
 })();
 // ---- core/src/history.ts
 core.history = (function () {

@@ -68,6 +68,23 @@ export function pmRight(text: string): number {
   return least;
 }
 
+/**
+ * (fix/hist-table-220, HT-1: the reviewer's review of the history table, 12-20) Whether an answer made from approximate values that the page
+ * gave the engine ("#1" of an approximate line, as "a±b") has no digit to show: an "a±b" whose a is not 0 and of which no digit is right
+ * (pmRight 0: "3.5±3.5", the interval [0, 7] of #1 × 1E30 mod 7), or an interval the engine wrote as "interval(lo, hi)". Until then such an
+ * answer was shown as a's first digit ("≈ 4"; the answer is 2). "0±b" is not lost (≈ 0, as #1 − #1 of an approximate line).
+ */
+export function pmLost(text: string): boolean {
+  const t = String(text);
+  if (/(^|[^\p{L}\p{N}_])interval\s*\(/u.test(t)) return true;
+  let lost = false;
+  t.replace(PM_NUM, (all: string, sg: string, am: string) => {
+    if (!lost && /[1-9]/.test(am) && pmRight(all) === 0) lost = true;
+    return all;
+  });
+  return lost;
+}
+
 /** A reply of the engine, as far as the gate reads it. */
 export type Reply = { readonly timeout?: boolean; readonly input?: string };
 /** What a reply worked out with more digits gave: its exact form and decimal, or ≈ 0 (zero). */
