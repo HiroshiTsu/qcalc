@@ -90,9 +90,10 @@
       // ((1.22.0, 7) RPN: ENTER and a stack (QCalc Pro as proposed to the owner)
       ['rpn', tr('t.rpn-numbers-onto-a-stack.28b596', 'RPN: numbers onto a stack with ENTER (QCalc Pro)', 'RPN：ENTER で数をスタックに（QCalc Pro）'), 'bool',
         tr('t.becomes-enter-x-take-the.ef8155', '= becomes ENTER; + − × ÷ xʸ take the last two numbers, a function the last one. The stack (X, Y, Z, T …) is shown above the field, with x↔y, Drop and ↶. Each step is a line of the history', '= が ENTER に。+ − × ÷ xʸ は最後の 2 つの数に、関数は最後の数に。スタック（X・Y・Z・T …）を入力欄の上に、x↔y・ドロップ・↶ と出します。1 回ごとに履歴の行になります')],
-      // ((1.22.0, 6) the programmer's page of keys, a fifth tab: off at first, so that the four tabs keep their room)
+      // ((1.22.0, 6) the programmer's page of keys, a fifth tab: off at first, so that the four tabs keep their room; (2.2.0, D-054 S2) the
+      // sixth tab since the page of symbols ≦∈α: its text says so, its ID kept, fix/key-page-count)
       ['prog_keys', tr('t.show-the-bits-page-of-keys.3178ec', 'Show the Bits page of keys (for programmers)', 'ビットのページ（プログラマー向けのキー）を出す'), 'bool',
-        tr('t.a-fifth-tab-and-or-xor-not.9877e8', 'A fifth tab: AND, OR, XOR, NOT, shifts and A–F; the answer in 16, 10, 8 and 2 with its bits, in 8 to 64 bits, signed or not', '5 つ目のタブ：AND・OR・XOR・NOT・シフトと A〜F。答えを 16・10・8・2 進とビットの並びで（8〜64 ビット、符号あり・なし）')],
+        tr('t.a-fifth-tab-and-or-xor-not.9877e8', 'A sixth tab: AND, OR, XOR, NOT, shifts and A–F; the answer in 16, 10, 8 and 2 with its bits, in 8 to 64 bits, signed or not', '6 つ目のタブ：AND・OR・XOR・NOT・シフトと A〜F。答えを 16・10・8・2 進とビットの並びで（8〜64 ビット、符号あり・なし）')],
       ['next_steps', tr('t.suggest-the-next-steps-under.906370', 'Suggest the next steps under the newest answer', '次の操作の候補を出す'), 'bool',
         tr('t.buttons-under-the-newest.146155', 'Buttons under the newest answer for what is often done next: details, graph, factor, derivative and the like', 'いちばん新しい答えの下に、次によく使う操作（詳しく・グラフ・因数分解・微分など）のボタンを出します')],
       // ((2.2.0, D-054 ⑥ S2) the replacement of what is typed with the keyboard; kept in its own storage key, not in S

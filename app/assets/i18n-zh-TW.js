@@ -51,6 +51,10 @@
     "t.learned-of.e3e402": "已學會：{1} 個中的 {0} 個",
     "t.again.fcd761": "再一次",
     "t.i-knew-it.fcc281": "我知道",
+    "t.you-know-all-symbols.73c87e": "{0} 個符號全部學會了",
+    "t.practice-them-again.2bbd2f": "再練習一次",
+    "t.start-over.51dd91": "從頭開始",
+    "t.the-record-of-the-symbols.d662d8": "已清除學會的符號紀錄",
     "t.symbol-keys-and-a-dictionary.652677": "符號鍵與符號辭典：≦∈α 頁依領域列出符號（長按可釘選），輸入名稱（leq、alpha）會建議其符號，📖 學習 › 符號 有 183 個符號的卡片",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
@@ -1063,7 +1067,7 @@
     "t.the-band-shows-whole-numbers.9e838c": "此列只顯示整數",
     "t.not-within-bits-the-lowest.adc169": "超出 {0} 位元：顯示最低的 {0} 位元",
     "t.show-the-bits-page-of-keys.3178ec": "顯示「位元」按鍵頁（程式設計師用）",
-    "t.a-fifth-tab-and-or-xor-not.9877e8": "第五個分頁：AND、OR、XOR、NOT、移位與 A–F；結果以 16、10、8、2 進位和位元顯示（8 到 64 位元，有號或無號）",
+    "t.a-fifth-tab-and-or-xor-not.9877e8": "第六個分頁：AND、OR、XOR、NOT、移位與 A–F；結果以 16、10、8、2 進位和位元顯示（8 到 64 位元，有號或無號）",
     "t.programmer-keys-bits.8af075": "程式設計師用按鍵（位元）",
     "t.and-or-xor-not-shifts-the.edd8f0": "AND、OR、XOR、NOT、移位；結果以 16、10、8、2 進位和位元顯示",
     "t.the-bits-page-is-on-settings.2844b6": "已開啟「位元」頁（設定 › 更多設定）",
