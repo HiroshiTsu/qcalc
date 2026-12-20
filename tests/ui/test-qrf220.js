@@ -7,6 +7,7 @@
 //   Q48 (QRF-48) the keys of the page of symbols type as the number format: with the decimal comma, the key of the decimal mark (pinned:
 //       My symbols) shown "," types "," (1,5 = 1,5), the key of combinations types comb(; ); with the decimal point "." (1.5). Before: "."
 //       typed and refused ("type 1,5")
+//   Q48b (the same for the chips under the field) "combinations" typed with the decimal comma: its chip ₙCᵣ types comb(; )
 //   Q50 (QRF-50) typed with the keyboard: 5 "a<=b" and 5 'a->b' stay as typed in the note; 2<=3 becomes 2≤3 outside; 5!=120 stays
 //   Q--  no page errors
 // Usage: node test-qrf220.js <url>
@@ -99,6 +100,16 @@ async function open(browser, o) {
   }
   check('Q48', 'the keys of symbols as the number format: "," with the decimal comma (1,5 = 1,5; comb(; )), "." with the point (1.5; comb(, ))',
     g48.comma.expr === '1,5' && /= 1,5$/.test(g48.comma.pv) && !g48.comma.msg && /comb\(; \)/.test(g48.comma.comb) && g48.dot.expr === '1.5' && /= 1\.5$/.test(g48.dot.pv) && /comb\(, \)/.test(g48.dot.comb), g48);
+  // Q48b
+  const Qb = await open(browser, { settings: { natural: false, numfmt: 'comma' } });
+  await Qb.page.focus('#expr'); await Qb.page.keyboard.type('combinations', { delay: 20 });
+  let chip = -1;
+  for (let i = 0; i < 25 && chip < 0; i++) { await sleep(200); chip = await Qb.page.evaluate(() => Array.from(document.querySelectorAll('#suggest .sug')).findIndex((c) => /ₙCᵣ/.test(c.textContent))); }
+  if (chip >= 0) await Qb.page.evaluate((i) => document.querySelectorAll('#suggest .sug')[i].click(), chip);
+  await sleep(300);
+  const b48 = await Qb.page.evaluate(() => document.getElementById('expr').value);
+  await Qb.ctx.close();
+  check('Q48b', 'with the decimal comma the chip ₙCᵣ types comb(; )', chip >= 0 && b48 === 'comb(; )', { chip, b48 });
   // Q50
   const Q50 = await open(browser);
   const typed = {};
