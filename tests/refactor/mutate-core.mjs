@@ -76,6 +76,7 @@ const EQUIVALENT = [
   ['numbers.ts', 'const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;', '<→<=', '(QRF-30) at m = 0, −0 is 0: the same size'],
   ['numbers.ts', 'const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;', '0n→1n', '(QRF-30) m < 1 is m ≤ 0 for a BigInt: as <→<='],
   ['result.ts', 'if (s === null || !parseDec(value)) return null;', '||→&&', '(QRF-30) with the number shown not a decimal, or the value not one, every fitsShown after it is false: null all the same'],
+  ['history.ts', 'if (Number.isSafeInteger(last) && last >= 0 && last < MAX_LINE_NO && !used.has(last + 1)) return last + 1;', '>=→>', '(2.2.0, QRF-39) last = 0: last + 1 is 1, and when no line has 1 the smallest number no line has is 1 too (the same); when a line has it, both go on to the smallest'],
   ['settings.ts', "if (!src || !src.nf || typeof src.nf.dec !== 'string' || typeof src.nf.group !== 'string') throw new TypeError('snapshot", '||→&&', '(R1) the first two: with src null or src.nf missing, the && reads a property of null or undefined, a TypeError all the same (the test checks a TypeError); the third is killed by a number format whose dec is not a text']
 ];
 

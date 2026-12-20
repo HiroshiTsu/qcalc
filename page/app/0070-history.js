@@ -47,6 +47,8 @@
     const n0 = history.length;
     let fixed = false;
     histStore.set(history.filter((h) => { const c = histLineCheck(h); if (c === 2) fixed = true; return c > 0; }));
+    // ((2.2.0, QRF-39) a number on two lines: the later ones get new numbers (numberLines below)
+    if (QalcCore.history.uniqueNumbers(history)) fixed = true;
     if (fixed || history.length !== n0) { try { console.warn('history: ' + (n0 - history.length) + ' broken line(s) left out'); } catch (e) { } store.set('qalc.history', history); }
   }
   fitHistory();
@@ -54,10 +56,14 @@
   // and written "#12" in an expression for its answer (expandHistRefs). A number is never given twice: when old lines go
   // (deleted, or past 300 lines), the others keep theirs (qalc.histno: the last number given). Lines of earlier versions
   // get theirs in order at the first start.
-  let histNo = Math.max(Number(store.get('qalc.histno', 0)) || 0, ...history.map((h) => (h && Number(h.n)) || 0));
+  // ((2.2.0, QRF-39) the numbers of the lines are whole numbers up to MAX_LINE_NO (checkRow); a last number given above it is not one
+  // (a broken storage or file: the lines' own numbers count); at MAX_LINE_NO a number no line has (nextNumber). Until then 2^53 was given
+  // again to every new line, and #2^53 had no line)
+  const histNoOf = (v) => { const x = Math.floor(Number(v)); return Number.isSafeInteger(x) && x > 0 && x <= QalcCore.history.MAX_LINE_NO ? x : 0; }; // num-ok: count
+  let histNo = Math.max(histNoOf(store.get('qalc.histno', 0)), ...history.map((h) => (h && h.n) || 0));
   function numberLines() {
     let changed = false;
-    for (const h of history) if (h && typeof h === 'object' && !h.n) { h.n = ++histNo; changed = true; }
+    for (const h of history) if (h && typeof h === 'object' && !h.n) { h.n = QalcCore.history.nextNumber(histNo, history); if (h.n > histNo) histNo = h.n; changed = true; }
     if (changed) store.set('qalc.histno', histNo);
     return changed;
   }
