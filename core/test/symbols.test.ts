@@ -470,3 +470,23 @@ test('S4: among names that begin with the word typed, the symbol learned first c
   // the kind of match still comes before the stage: an exact name before a longer one, a name before a reading
   assert.equal(findSymbols('sum', 'en', 1)[0].id, 'sum'); assert.equal(findSymbols('le', 'en', 1)[0].id, 'le');
 });
+
+// R-1 (the reviewer's second review, HIGH; the owner 12-20 09:4x): the names of the engine with a Greek letter typed without their
+// underscore (ε0 the electric constant, μ0, mμ, λC, σt, sin2θW, σ0 … σ3) went as \ε0 (ε × 0 = 0: μ0 × 2 A/(2π × 1 m) was 0 A/m, 400 nT in
+// 2.1.1). They are kept as typed wherever they are in a run of letters (2ε0, ε0μ0, ε0x: the engine reads 2 × ε0, ε0 × μ0, ε0 × x), as
+// 2.1.1 sent them; ε alone, 2ε, ε x and a name that is not the engine's (ε1, σ4) stay letters. tests/engine-names.cjs checks the list
+// against the data of libqalculate.
+test('R-1: the names of the engine typed without underscore stay (ε0, μ0, mμ, λC, λCμ, σt, sin2θW, σ0 … σ3); ε, 2ε, ε x, ε1, σ4 are letters', () => {
+  for (const x of ['ε0', 'μ0', 'µ0', 'Φ0', 'mτ', 'mμ', 'mα', 'λC', 'λCμ', 'ƛCμ', 'λCn', 'λCp', 'λCτ', 'ƛCτ', 'σt', 'sin2θW', 'σ0', 'σ1', 'σ2', 'σ3', 'abΩ', 'statΩ', 'primeπ'])
+    assert.equal(readSymbols(x), x, x);
+  assert.equal(readSymbols('1/(4π ε0)'), '1/(4π ε0)'); assert.equal(readSymbols('μ0 × 2 A/(2π × 1 m)'), 'μ0 × 2 A/(2π × 1 m)');
+  assert.ok(!readSymbols('1/√(ε0 μ0)').includes('\\'), readSymbols('1/√(ε0 μ0)'));
+  assert.equal(readSymbols('2ε0'), '2ε0'); assert.equal(readSymbols('ε0μ0'), 'ε0μ0'); assert.equal(readSymbols('ε0x'), 'ε0x'); assert.equal(readSymbols('λCx'), 'λCx');
+  // (letters still: alone, after a number, before a space, a name the engine does not have; one beside a name: ε0ε → ε0\ε)
+  assert.equal(readSymbols('ε'), '\\ε'); assert.equal(readSymbols('2ε'), '2\\ε'); assert.equal(readSymbols('ε x'), '\\ε x');
+  assert.equal(readSymbols('ε1'), '\\ε1'); assert.equal(readSymbols('σ4'), '\\σ4'); assert.equal(readSymbols('ε0ε'), 'ε0\\ε');
+  // the readings: no "ε is a letter" for ε0
+  assert.deepEqual(readings('ε0 + 1').filter((r) => r.kind === 'greek'), []);
+  assert.ok(readings('ε + 1').some((r) => r.kind === 'greek'));
+});
+

@@ -7,6 +7,9 @@
 //        variable); x_α = 5 typed in the field and =, then x_α + 1 = 6. (The review's example was α: α γ ρ σ τ φ are the engine's built-in
 //        constants and refused as names by the engine itself, as in 2.1.1: measured 12-20.) The variables are deleted on the server after
 //        (the dev server keeps them in its DEV_HOME for the other tests)
+//   NM03 (R-1 of the reviewer's second review, 12-20) the same names typed without "_": ε0, μ0, mμ, λC, λCμ, σt, sin2θW, σ0, 1/(4π ε0),
+//        μ0 × 2 A/(2π × 1 m) (400 nT), 1/√(ε0 μ0), 2ε0: the same answers, readings and messages as 2.1.1 (it sent them as typed); ε + 1 is
+//        still said as an unknown. Before the fix: \ε0 = ε × 0, 0 A/m
 //   NM--  no page errors
 // Before the change (feature/symbols-d054 c75a1ba5) NM01 and NM02 failed: ε_0 was sent as \ε_0, an unknown named "ε_0"; the name was
 // sent as \β and not saved.
@@ -61,6 +64,16 @@ async function open(browser, base, tag) {
   // (x_α + 1 has no answer in either: the engine reads an unknown x_α as x × _ × α; the constants each have one)
   const differ = rows.filter(([e, a, b]) => a.pv !== b.pv || a.parsed !== b.parsed || a.msg !== b.msg || /unknown/i.test(a.msg) || (!a.pv && !/^x_α/.test(e)));
   check('NM01', 'ε_0, μ_0, μ_B, λ_C, σ_t, m_μ, sin2θ_W …: the same answers, readings and messages as 2.1.1', differ.length === 0 && rows.length === EXPRS.length, differ);
+  // NM03
+  const EXPRS3 = ['ε0', 'μ0', 'mμ', 'λC', 'λCμ', 'σt', 'sin2θW', 'σ0', '1/(4π ε0)', 'μ0 × 2 A/(2π × 1 m)', '1/√(ε0 μ0)', '2ε0'];
+  const A3 = await open(browser, BASE, '2.2.0'), B3 = await open(browser, BASE211, '2.1.1');
+  const rows3 = [];
+  for (const e of EXPRS3) rows3.push([e, await A3.type(e), await B3.type(e)]);
+  const eps = await A3.type('ε + 1');
+  await A3.ctx.close(); await B3.ctx.close();
+  const differ3 = rows3.filter(([e, a, b]) => a.pv !== b.pv || a.parsed !== b.parsed || a.msg !== b.msg || !a.pv);
+  check('NM03', 'ε0, μ0, mμ, λC, σt, sin2θW, σ0 … typed without "_": the same answers, readings and messages as 2.1.1; ε + 1 still an unknown',
+    differ3.length === 0 && rows3.length === EXPRS3.length && /400 nT/.test(rows3[9][1].pv) && /ε/.test(eps.msg), { differ3, eps });
   // NM02
   await clean();
   const C = await open(browser, BASE, '2.2.0 defs');

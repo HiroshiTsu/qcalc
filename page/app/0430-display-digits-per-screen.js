@@ -225,7 +225,8 @@
     const p3 = tiny ? roundDigits(t, 'sig', SMALL_SIG, false, 0, false, 'half') : null;
     const out = tiny ? decSmall(p3) : groupedNum(p);
     // ((fix/pilot-price-split-reading, QRF-02) the value and the number shown noted as decimals (texts), not as JavaScript numbers
-    if (digitsSeen.length < 4000) digitsSeen.push({ s: out, v: cut ? roundDigits(t, 'sig', 20, false, 0, true, 'half') : t, n: tiny ? p3 : p });
+    // ((2.2.0, QRF-33) and a quotient as its two decimals (q), for the history: rowExact keeps it as an expression, exactly)
+    if (digitsSeen.length < 4000) digitsSeen.push({ s: out, v: cut ? roundDigits(t, 'sig', 20, false, 0, true, 'half') : t, n: tiny ? p3 : p, q: typeof x !== 'string' && x.d ? { n: decText(x.n), d: decText(x.d) } : null });
     return out;
   }
   // a decimal of a few significant digits (roundDigits) shown as statNum shows a JavaScript number: "0.00001", "1.23 × 10^−7" below 10^−6

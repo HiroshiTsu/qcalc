@@ -73,6 +73,8 @@ jobs:
         run: node tests/refactor/result-fixes.cjs .
       - name: The settings of the page of symbols in the data file (2.2.0) - written, read back, a wrong kind or length left out, cleared with the settings
         run: node tests/refactor/backup-symbols.cjs .
+      - name: The money tools against ChatGPT's review of 2.2.0 (QRF-34, 35, 42, 43, 44, 45) and the values they keep in the history and its CSV file (QRF-33)
+        run: node tests/refactor/money-review220.cjs . && node tests/refactor/keep-exact.cjs .
       - name: A broken storage or data file never stops the start, and the numbers of the lines stay unique (2.2.0, QRF-38, QRF-39)
         run: node tests/refactor/startup-broken.cjs .
       - name: What the keys of 2.1.1 typed is read the same (the reviewer's K-1, 2.2.0) - random expressions in the page of release/2.1.1 and in this one, a difference only where decided (ALLOWED)
