@@ -25622,7 +25622,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const p3 = tiny ? roundDigits(t, 'sig', SMALL_SIG, false, 0, false, 'half') : null;
     const out = tiny ? decSmall(p3) : groupedNum(p);
     // ((fix/pilot-price-split-reading, QRF-02) the value and the number shown noted as decimals (texts), not as JavaScript numbers
-    if (digitsSeen.length < 4000) digitsSeen.push({ s: out, v: cut ? roundDigits(t, 'sig', 20, false, 0, true, 'half') : t, n: tiny ? p3 : p });
+    // ((2.2.0, QRF-33) and a quotient as its two decimals (q), for the history: rowExact keeps it as an expression, exactly)
+    if (digitsSeen.length < 4000) digitsSeen.push({ s: out, v: cut ? roundDigits(t, 'sig', 20, false, 0, true, 'half') : t, n: tiny ? p3 : p, q: typeof x !== 'string' && x.d ? { n: decText(x.n), d: decText(x.d) } : null });
     return out;
   }
   // a decimal of a few significant digits (roundDigits) shown as statNum shows a JavaScript number: "0.00001", "1.23 × 10^−7" below 10^−6
@@ -25892,6 +25893,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // [[label, values]], fields: [{ k, label, def, ph, opts, more, kind }], run(v) → { rows: [{ name,
   // small, value (shown), expr }], msg, table: { head, rows, name } }, hint, caution }
   // A number of money or a count, grouped in the number format (1,500 / 1.500 / 1 500)
+  // ((2.2.0, QRF-33) the value a row of a tool keeps in the history when the row gives none of its own (row.exact): the number shown as
+  // fmtDigitsDec noted it, every digit (a decimal; a quotient written as (n)/(d)), with " %" when the row is a % (33.333 % keeps (100)/(3) %,
+  // 1/3); null when the number was not worked out in decimals or two values were shown the same. Until then such a row kept the number
+  // as shown (33.333 %, +0 for a profit of 0.25), and #n × 300 changed with the digits chosen
+  function rowExact(text, seen) {
+    const t = String(text || ''), at = /^(?:[=≈]\s*)?\+?(?:1 : )?/.exec(t)[0].length, rest = t.slice(at);
+    const hits = (seen || []).filter((e) => e.s && rest.indexOf(e.s) === 0 && !/^(?:\d|[.,'\u202f\u00a0 ]\d| × 10\^)/.test(rest.slice(e.s.length)));
+    if (!hits.length || typeof hits[0].v !== 'string' || hits.some((e) => e.v !== hits[0].v)) return null;
+    const h = hits[0];
+    return { input: (h.q ? '(' + h.q.n + ')/(' + h.q.d + ')' : h.v) + (/%\s*$/.test(t) ? ' %' : ''), value: h.v };
+  }
   function fmtNum(v, dec) {
     if (!isFinite(v)) return '';
     const neg = v < 0, t = Math.abs(v).toFixed(dec === undefined ? 0 : dec);
@@ -26303,14 +26315,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // rounding; until then it was looked up by the text shown, and two rows shown the same (3,000円 of 3,400 and of 3,300) said none
           const own = row.copy == null && row.exact && typeof row.exact.value === 'string' ? shownBeforeValue(row.value, row.exact.value) : undefined;
           const full = row.copy != null ? null : own !== undefined ? own : shownBefore(row.value, seen);
-          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (!gen.current(my)) return; if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value, undefined, undefined, undefined, undefined, row.exact, { full }); else valueSheet(row.name, row.value, row.copy, { full }); });
+          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (!gen.current(my)) return; if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value, undefined, undefined, undefined, undefined, row.exact || rowExact(row.value, seen), { full }); else valueSheet(row.name, row.value, row.copy, { full }); });
           node.append(el('span', { class: 'geo-name' }, row.name, row.small ? el('small', { text: row.small }) : ''), el('span', { class: 'geo-val', text: row.value }));
           outs.append(node);
           // ((1.17.0, item 10 of the list, the owner's choice of 11-29 00:30) under the main answer, what a tap on it offers, in sight:
           // Keep it in the history and Copy (the other rows keep it behind a tap, as before)
           if (i === 0 && row.expr) {
             outs.append(el('div', { class: 'tool-acts' },
-              tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す'), 'aria-label': trf('t.keep-in-the-history.804b06', 'Keep “{0}” in the history', '「{0}」を履歴に残す', row.name) }, () => { if (!gen.current(my)) return; keepResult(row.expr, shownToEngine('= ' + row.value), undefined, row.exact); reviewMoment('tool'); }),
+              tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す'), 'aria-label': trf('t.keep-in-the-history.804b06', 'Keep “{0}” in the history', '「{0}」を履歴に残す', row.name) }, () => { if (!gen.current(my)) return; keepResult(row.expr, shownToEngine('= ' + row.value), undefined, row.exact || rowExact(row.value, seen)); reviewMoment('tool'); }),
               tapButton({ class: 'btn', text: tr('t.copy.af74f7', 'Copy', 'コピー'), 'aria-label': trf('t.copy.af6367', 'Copy “{0}”', '「{0}」をコピー', row.name) }, () => { if (!gen.current(my)) return; copyText(ungroupText(row.value)); reviewMoment('tool'); })));
           }
         });
@@ -26519,16 +26531,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       run: async (v) => {
         const a = boxAmount(v.a, FP.money), b = boxAmount(v.b, FP.money), aE = boxExpr(v.a, FP.money), bE = boxExpr(v.b, FP.money);
         if (!v.a || !v.b) return { msg: tr('t.enter-a-and-b.2139de', 'Enter A and B', 'A と B を入れてください') };
-        if (!isFinite(a)) return { msg: tr('t.a-must-be-a-number.516e5c', 'A must be a number', 'A は数にしてください'), bad: 'a' };
-        if (!isFinite(b)) return { msg: tr('t.b-must-be-a-number.87282e', 'B must be a number', 'B は数にしてください'), bad: 'b' };
         // ((2.2.0, D-060【３】 continued) the values worked out from the decimals typed (boxDec), with BigInt: a / b × 100 was a JavaScript
-        // number of about 15 digits)
+        // number of about 15 digits. ((QRF-42) a number and 0 told from the same decimals too: 309 nines were Infinity, "not a number", and
+        // 0.(324 zeros)1 was 0, "B must not be 0")
         const aD = boxDec(v.a, FP.money), bD = boxDec(v.b, FP.money), H = { m: 100n, e: 0 };
+        if (!aD) return { msg: tr('t.a-must-be-a-number.516e5c', 'A must be a number', 'A は数にしてください'), bad: 'a' };
+        if (!bD) return { msg: tr('t.b-must-be-a-number.87282e', 'B must be a number', 'B は数にしてください'), bad: 'b' };
         if (v.mode === 'of') {
-          if (b === 0) return { msg: tr('t.b-must-not-be-0.998ab8', 'B must not be 0', 'B は 0 以外にしてください'), bad: 'b' };
+          if (bD.m === 0n) return { msg: tr('t.b-must-not-be-0.998ab8', 'B must not be 0', 'B は 0 以外にしてください'), bad: 'b' };
           return { rows: [{ name: tr('t.a-is-of-b.fe792c', 'A is … % of B', 'A は B の'), value: fmtDigitsDec('percent', { n: decMul(aD, H), d: bD }, null, null, true) + ' %', expr: `${aE} / ${bE} to %` }] };
         }
-        if (a === 0) return { msg: tr('t.a-must-not-be-0-a-change.7f5d62', 'A must not be 0 (a change from 0 has no rate)', 'A は 0 以外にしてください（0 からの増減率はありません）'), bad: 'a' };
+        if (aD.m === 0n) return { msg: tr('t.a-must-not-be-0-a-change.7f5d62', 'A must not be 0 (a change from 0 has no rate)', 'A は 0 以外にしてください（0 からの増減率はありません）'), bad: 'a' };
         const diffD = decAdd(bD, decNeg(aD)), up = diffD.m !== 0n && (diffD.m > 0n) === (aD.m > 0n);
         return { rows: [{ name: tr('t.change.64fbd9', 'Change', '増減率'), value: (up ? '+' : '') + fmtDigitsDec('percent', { n: decMul(diffD, H), d: aD }, null, null, true) + ' %', expr: `(${bE} − ${aE}) / ${aE} to %` },
           { name: tr('t.difference.b16f1f', 'Difference', '差'), value: (diffD.m > 0n ? '+' : '') + fmtDigitsDec('percent', diffD, { m: 'dec', n: Math.max(decimalsOf(v.a), decimalsOf(v.b)) }), expr: `${bE} − ${aE}` }] };
@@ -26593,17 +26606,26 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((2.2.0, D-060【３】 continued) the unit prices worked out from the decimals: the price typed and the amount (the box, or the engine's
         // decimal of grams or mL), with BigInt
         const perD = { m: BigInt(per), e: 0 }, uD = (pt, a) => ({ n: decMul(boxDec(pt, FP.money), perD), d: QalcCore.numbers.parseDec(a.t.replace('−', '-')) });
-        const better = Math.abs(u1 - u2) <= 1e-12 * Math.max(u1, u2) ? tr('t.the-same.ba4b69', 'The same', '同じ') : u1 < u2 ? tr('t.a-is-cheaper.a7fdae', 'A is cheaper', 'A が安い') : tr('t.b-is-cheaper.9bf2e3', 'B is cheaper', 'B が安い');
+        // ((2.2.0, QRF-45) which is cheaper, and by how much, from the same decimals as the unit prices shown: the prices × the amounts
+        // crossed (p1 × q2 against p2 × q1), exactly. Until then the JavaScript quotients within 10^-12 of each other were "the same":
+        // 1000000000001 and 1000000000000 for 1 piece, with the prices shown 1 apart)
+        const U1 = uD(v.p1, a1), U2 = uD(v.p2, a2), X1 = decMul(U1.n, U2.d), X2 = decMul(U2.n, U1.d), cmp = decCmp(X1, X2);
+        const better = cmp === 0 ? tr('t.the-same.ba4b69', 'The same', '同じ') : cmp < 0 ? tr('t.a-is-cheaper.a7fdae', 'A is cheaper', 'A が安い') : tr('t.b-is-cheaper.9bf2e3', 'B is cheaper', 'B が安い');
         // ((2.1.0, feature/unit-diff, B-10 J5-02, D-038) how much cheaper, as the amount per unit and the share of the dearer one: "0 %
         // cheaper" was shown for 2,000 against 2,001. The amount with the digits of the unit prices, more when they would show 0 (0.004);
-        // the share with 3 significant digits ("about" when rounded), under 0.01 % said so; none when they are the same
-        const d = Math.abs(u1 - u2), diff = d / Math.max(u1, u2) * 100;
-        const dn = Number(d.toFixed(upAuto(d).n)) === 0 && d > 0 ? Math.min(12, Math.ceil(-Math.log10(d)) + 1) : upAuto(d).n;
-        const pn = diff >= 10 ? 1 : 2, pr = Number(diff.toFixed(pn)), dText = fmtNum(d, dn) + unitWord();
+        // the share with 3 significant digits ("about" when rounded), under 0.01 % said so; none when they are the same. ((QRF-45) both from
+        // the decimals: the difference |X1 − X2| / (q1 × q2) and the share |X1 − X2| / max(X1, X2) × 100)
+        const gapD = cmp < 0 ? decAdd(X2, decNeg(X1)) : decAdd(X1, decNeg(X2)), dearD = cmp < 0 ? X2 : X1;
+        // (QalcCore.numbers.dec: the page's decimals given to the core as its own Dec)
+        const CN = QalcCore.numbers, dT = cmp === 0 ? '0' : CN.decQuotText(CN.dec(gapD.m, gapD.e), CN.dec(decMul(U1.d, U2.d).m, decMul(U1.d, U2.d).e), 40), dn0 = MONEY().dec + (decCmp(gapD, decMul(U1.d, U2.d)) < 0 ? 2 : 1);
+        const lead = /^0\.(0*)[1-9]/.exec(dT), dn = /[1-9]/.test(roundDigits(dT, 'dec', dn0, false)) || !lead ? dn0 : Math.min(12, lead[1].length + 2);
+        const H = { m: 100n, e: 0 }, pT = cmp === 0 ? '0' : CN.decQuotText(CN.dec(gapD.m * H.m, gapD.e), CN.dec(dearD.m, dearD.e), 40);
+        const pn = decCmp(decMul(gapD, H), decMul(dearD, { m: 10n, e: 0 })) >= 0 ? 1 : 2, pText = groupedNum(roundDigits(pT, 'dec', pn, false));
+        const dText = groupedNum(roundDigits(dT, 'dec', dn, false)) + unitWord(), pRounded = !QalcCore.numbers.decEq(roundDigits(pT, 'dec', pn, false), pT);
         const perU = JA && /[a-zA-Z]$/.test(unit) ? unit + ' ' : unit; // (「100 g あたり」, 「1 個あたり」)
-        const less = better === tr('t.the-same.ba4b69', 'The same', '同じ') ? '' : diff < 0.01 ? trf('t.less-per-under-0-01.7d15b7', '{0} less per {1} (under 0.01 %)', '{1}あたり {0}安い（0.01 % 未満）', dText, perU)
-          : Math.abs(pr - diff) > 1e-9 * diff ? trf('t.less-per-about.f31775', '{0} less per {1} (about {2} %)', '{1}あたり {0}安い（約 {2} %）', dText, perU, fmtNum(diff, pn))
-            : trf('t.less-per.7641ec', '{0} less per {1} ({2} %)', '{1}あたり {0}安い（{2} %）', dText, perU, fmtNum(diff, pn));
+        const less = cmp === 0 ? '' : decCmp(decMul(gapD, H, H), dearD) < 0 ? trf('t.less-per-under-0-01.7d15b7', '{0} less per {1} (under 0.01 %)', '{1}あたり {0}安い（0.01 % 未満）', dText, perU)
+          : pRounded ? trf('t.less-per-about.f31775', '{0} less per {1} (about {2} %)', '{1}あたり {0}安い（約 {2} %）', dText, perU, pText)
+            : trf('t.less-per.7641ec', '{0} less per {1} ({2} %)', '{1}あたり {0}安い（{2} %）', dText, perU, pText);
         return { rows: [
           { name: better, small: less, value: '', expr: '' },
           { name: tr('t.a-per.e3fc9e', 'A per ', 'A の単価（') + unit + tr('t.x.da39a3', '', '）'), value: fmtDigitsDec('unitprice', uD(v.p1, a1), upAuto(u1)), expr: `${p1E} / ${a1.t} × ${per}`, exact: exactOf(p1E, a1.t, u1) },
@@ -26780,6 +26802,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.2.0, D-060【３】 continued) the same for an exact decimal { m, e }, or a quotient { n, d } of two (fmtDigitsDec), and its sign
   const moneyD = (id, d) => fmtDigitsDec(id, d) + unitWord(), signedD = (s, d) => (d.m > 0n ? '+' : '') + s, HUNDRED = { m: 100n, e: 0 }, ONE = { m: 1n, e: 0 };
   const shares = (n) => seenExact(fmtNum(n), n) + tr('t.x.da39a3', '', ' 株');
+  // ((2.2.0, QRF-35, QRF-43) a count of shares from an exact decimal (a whole number), with every digit: 2^53 + 1 shares were 2^53
+  const sharesD = (d) => seenExact(groupedNum(decText(d)), decText(d)) + tr('t.x.da39a3', '', ' 株');
   // a money amount rounded down to the smallest unit of the currency, as an expression
   const floorMoneyE = (e) => (MONEY().dec ? `floor((${e}) × ${Math.pow(10, MONEY().dec)}) / ${Math.pow(10, MONEY().dec)}` : `floor(${e})`);
   const floorMoney = (x) => Math.floor(x * Math.pow(10, MONEY().dec) + 1e-7) / Math.pow(10, MONEY().dec);
@@ -26858,12 +26882,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const pl = (s - b) * n - feeB - feeS;
         // (1.16.0, the owner's note of 11-24, L2) at 20.315 % the income tax with the special income tax for reconstruction
         // (15.315 %) and the resident tax (5 %) are each rounded down, as a broker withholds them: a profit of 19 yen pays 2, not 3
-        const jp = Math.abs(rate - 20.315) < 1e-9;
+        // ((2.2.0, QRF-44) the rate of Japan (its two parts, each rounded down) only for 20.315 exactly as typed: 20.315000000000001 was taken
+        // for it within 10^-9 (a tax of 2 for 3); the rate shown as typed
+        const rateD = v.account === 'taxed' ? boxDec(v.tax, FP.rate) : D0, jp = decCmp(rateD, { m: 20315n, e: -3 }) === 0;
         // ((2.2.0, D-060【３】) the expressions from the boxes as typed; the fees, the profit and the tax worked out as exact decimals
         const bE = boxExpr(v.buy, FP.money), sE = boxExpr(v.sell, FP.money), nE = boxExpr(v.n, FP.shares), bD = boxDec(v.buy, FP.money), sD = boxDec(v.sell, FP.money), nD = boxDec(v.n, FP.shares);
         const feeBD = decAdd(fb.amtD, decMul(decPct(fb.pctD), bD, nD)), feeSD = decAdd(fs.amtD, decMul(decPct(fs.pctD), sD, nD));
         const plD = decAdd(decMul(decAdd(sD, decNeg(bD)), nD), decNeg(feeBD), decNeg(feeSD));
-        const taxD = v.account !== 'taxed' || decCmp(plD, D0) <= 0 ? D0 : jp ? decAdd(floorMoneyDec(decMul(plD, { m: 15315n, e: -5 })), floorMoneyDec(decMul(plD, { m: 5n, e: -2 }))) : floorMoneyDec(decMul(plD, decPct(boxDec(v.tax, FP.rate))));
+        const taxD = v.account !== 'taxed' || decCmp(plD, D0) <= 0 ? D0 : jp ? decAdd(floorMoneyDec(decMul(plD, { m: 15315n, e: -5 })), floorMoneyDec(decMul(plD, { m: 5n, e: -2 }))) : floorMoneyDec(decMul(plD, decPct(rateD)));
         const plE = `(${sE} − ${bE}) × ${nE}${feeBD.m ? ' − ' + decExpr(feeBD) : ''}${feeSD.m ? ' − ' + decExpr(feeSD) : ''}`;
         // ((2.2.0, D-060【３】 continued) the values shown worked out from the same decimals: what was paid, after tax, the break-even price
         const costD = decAdd(decMul(bD, nD), feeBD), netD = decAdd(plD, decNeg(taxD));
@@ -26873,7 +26899,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const rows = [
           { name: tr('t.profit-or-loss.43e48d', 'Profit or loss', '損益'), small: tr('t.before-tax-after-the-fees.fa3483', 'before tax, after the fees', '税引前・手数料を引いたあと'), value: signedD(moneyD('pnl', plD), plD), expr: plE },
           { name: tr('t.profit-or-loss-in.ead000', 'Profit or loss in %', '損益率'), small: tr('t.of-what-was-paid-with-the.fb8fd7', 'of what was paid (with the fee)', '買った額（手数料込み）に対して'), value: signedD(fmtDigitsDec('pnl', { n: decMul(plD, HUNDRED), d: costD }, pctAuto, null, /[1-9]/.test(fmtDigitsDec('pnl', plD))) + ' %', plD), expr: `(${plE}) / (${bE} × ${nE}${feeBD.m ? ' + ' + decExpr(feeBD) : ''}) to %` }];
-        if (v.account === 'taxed') rows.push({ name: tr('t.tax.9be70f', 'Tax', '税'), small: pl > 0 ? (jp ? tr('t.15-315-and-5-of-the-profit.36c3b7', '15.315 % and 5 % of the profit, each rounded down', '利益の 15.315 % と 5 %（それぞれ切り捨て）') : trf('t.of-the-profit-rounded-down.a1c199', '{0} % of the profit, rounded down', '利益の {0} %（切り捨て）', fmtNum(rate, 4))) : tr('t.none-on-a-loss.8dace6', 'none on a loss', '損失のため 0'), value: moneyD('pnl', taxD), expr: pl > 0 ? (jp ? floorMoneyE(`(${plE}) × 15.315%`) + ' + ' + floorMoneyE(`(${plE}) × 5%`) : floorMoneyE(`(${plE}) × ${boxExpr(v.tax, FP.rate)}%`)) : '' });
+        if (v.account === 'taxed') rows.push({ name: tr('t.tax.9be70f', 'Tax', '税'), small: plD.m > 0n ? (jp ? tr('t.15-315-and-5-of-the-profit.36c3b7', '15.315 % and 5 % of the profit, each rounded down', '利益の 15.315 % と 5 %（それぞれ切り捨て）') : trf('t.of-the-profit-rounded-down.a1c199', '{0} % of the profit, rounded down', '利益の {0} %（切り捨て）', groupedNum(decText(rateD)))) : tr('t.none-on-a-loss.8dace6', 'none on a loss', '損失のため 0'), value: moneyD('pnl', taxD), expr: plD.m > 0n ? (jp ? floorMoneyE(`(${plE}) × 15.315%`) + ' + ' + floorMoneyE(`(${plE}) × 5%`) : floorMoneyE(`(${plE}) × ${boxExpr(v.tax, FP.rate)}%`)) : '' });
         rows.push({ name: tr('t.after-tax.8e9873', 'After tax', '税引後の損益（手取り）'), value: signedD(moneyD('pnl', netD), netD), expr: taxD.m ? `${decExpr(plD)} − ${decExpr(taxD)}` : plE },
           { name: tr('t.received-from-the-sale.70ef9f', 'Received from the sale', '売って受け取る額'), small: tr('t.after-the-fee-and-the-tax.ee909a', 'after the fee and the tax', '手数料と税を引いたあと'), value: moneyD('pnl', decAdd(decMul(sD, nD), decNeg(feeSD), decNeg(taxD))), expr: `${sE} × ${nE}${feeSD.m ? ' − ' + decExpr(feeSD) : ''}${taxD.m ? ' − ' + decExpr(taxD) : ''}` },
           { name: tr('t.break-even-price.f05a5b', 'Break-even price', '損益ゼロの売値'), small: tr('t.the-fees-paid-back.55ea6e', 'the fees paid back', '手数料の分を取り戻す売値'), value: beD.d.m ? fmtDigitsDec('pnl', beD, priceAuto()) : '', expr: `(${bE} × ${nE}${feeBD.m ? ' + ' + decExpr(feeBD) : ''}${fs.amtD.m ? ' + ' + decExpr(fs.amtD) : ''}) / (${nE}${fs.pctD.m ? ' × (1 − ' + decExpr(fs.pctD) + '%)' : ''})` });
@@ -26946,54 +26972,57 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (countRatio(v.n0)) return countMsg(tr('t.shares-held.d88627', 'Shares held', '持っている株数'), '100', 'n0');
         if (!shareCount(N, v.n0)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n0' };
         if (!(A > 0)) return { msg: tr('t.the-average-must-be-a-number.a8ea3f', 'The average must be a number above 0', '平均は 0 より大きい数にしてください'), bad: 'a0' };
-        if (!(Tg > 0) || Tg === A) return { msg: tr('t.the-target-must-be-a-number.84aed2', 'The target must be a number above 0, other than the average now', '目標は 0 より大きく、今の平均と違う数にしてください'), bad: 'goal' };
-        const down = Tg < A;
+        // ((2.2.0, QRF-35) the average, the target and the price compared, and the shares and the bound worked out, from the decimals typed
+        // (boxDec): an average of 1200.00000000000001 was 1,200 in JavaScript, and 200 shares were said to reach 1,000 (300 do)
+        const ND = boxDec(v.n0, FP.shares), AD = boxDec(v.a0, FP.money), TD = boxDec(v.goal, FP.money);
+        if (!(Tg > 0) || decCmp(TD, AD) === 0) return { msg: tr('t.the-target-must-be-a-number.84aed2', 'The target must be a number above 0, other than the average now', '目標は 0 より大きく、今の平均と違う数にしてください'), bad: 'goal' };
+        const down = decCmp(TD, AD) < 0;
         if (v.find === 'n') {
           if (!v.p) return { msg: tr('t.enter-the-price-to-buy-at.1247f0', 'Enter the price to buy at', '買値を入れてください') };
           const P = boxAmount(v.p, FP.money), lot = v.lot === '' ? 1 : boxAmount(v.lot, FP.shares);
           if (!(P > 0)) return { msg: tr('t.the-price-must-be-a-number.890cc4', 'The price must be a number above 0', '買値は 0 より大きい数にしてください'), bad: 'p' };
           if (countRatio(v.lot)) return countMsg(tr('t.trading-unit-shares.9e8bcf', 'Trading unit (shares)', '単元（株）'), '100', 'lot');
           if (!shareCount(lot, v.lot === '' ? undefined : v.lot)) return { msg: tr('t.the-trading-unit-must-be-a.6dc787', 'The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
-          if (down ? !(P < Tg) : !(P > Tg)) return { msg: down ? tr('t.to-bring-the-average-down-to.549e18', 'To bring the average down to the target, buy below the target', '平均を目標まで下げるには、目標より安い買値にしてください') : tr('t.to-bring-the-average-up-to.9658d0', 'To bring the average up to the target, buy above the target', '平均を目標まで上げるには、目標より高い買値にしてください'), bad: 'p' };
+          const PD = boxDec(v.p, FP.money), lotD = v.lot === '' ? ONE : boxDec(v.lot, FP.shares);
+          if (down ? decCmp(PD, TD) >= 0 : decCmp(PD, TD) <= 0) return { msg: down ? tr('t.to-bring-the-average-down-to.549e18', 'To bring the average down to the target, buy below the target', '平均を目標まで下げるには、目標より安い買値にしてください') : tr('t.to-bring-the-average-up-to.9658d0', 'To bring the average up to the target, buy above the target', '平均を目標まで上げるには、目標より高い買値にしてください'), bad: 'p' };
           // ((2.1.0, fix/avg-target, R5-02) whole units that reach the target, with the decimals as typed: ⌈N(A − T) / ((T − P) × unit)⌉
           // (a margin of 10⁻⁹ took 1.000000000003 as 1: 3 at 100 to 90 buying at 60.0000000001 said 1 share, whose average is 90.000000000025)
-          const x = N * (A - Tg) / (Tg - P), X_ = decOf;
-          const [qa, qb] = decAlign(decMul(X_(N), decAdd(X_(A), decNeg(X_(Tg)))), decMul(decAdd(X_(Tg), decNeg(X_(P))), X_(lot)));
+          // (the units: ⌈N × (A − T) / ((T − P) × lot)⌉, whole numbers of the decimals aligned)
+          const [qa, qb] = decAlign(decMul(ND, decAdd(AD, decNeg(TD))), decMul(decAdd(TD, decNeg(PD)), lotD));
           const ua = qa < 0n ? -qa : qa, ub = qb < 0n ? -qb : qb, units = ua / ub + (ua % ub !== 0n ? 1n : 0n);
-          const xr = Number(units) * lot;
           // ((2.2.0, D-060【３】) the boxes as typed, and the shares to buy exactly (units × the trading unit)
           const NE = boxExpr(v.n0, FP.shares), AE = boxExpr(v.a0, FP.money), TE = boxExpr(v.goal, FP.money), PE = boxExpr(v.p, FP.money), lotE = v.lot === '' ? '1' : boxExpr(v.lot, FP.shares);
-          const xrD = decMul({ m: units, e: 0 }, v.lot === '' ? ONE : boxDec(v.lot, FP.shares)), xrE = decExpr(xrD);
+          const xrD = decMul({ m: units, e: 0 }, lotD), xrE = decExpr(xrD), costD = decMul(xrD, PD);
           // ((2.2.0, D-060【３】 continued) the cost and the average after it from the decimals typed
-          const ND = boxDec(v.n0, FP.shares), PD = boxDec(v.p, FP.money), costD = decMul(xrD, PD);
-          return { rows: [{ name: tr('t.shares-to-buy.5d600c', 'Shares to buy', '買う株数'), small: lot > 1 ? trf('t.rounded-up-to-shares.223282', 'rounded up to {0} shares', '{0} 株単位で切り上げ', fmtNum(lot)) : '', value: shares(xr), expr: `ceil(${NE} × (${AE} − ${TE}) / (${TE} − ${PE}) / ${lotE}) × ${lotE}` },
+          return { rows: [{ name: tr('t.shares-to-buy.5d600c', 'Shares to buy', '買う株数'), small: lot > 1 ? trf('t.rounded-up-to-shares.223282', 'rounded up to {0} shares', '{0} 株単位で切り上げ', fmtNum(lot)) : '', value: sharesD(xrD), expr: `ceil(${NE} × (${AE} − ${TE}) / (${TE} − ${PE}) / ${lotE}) × ${lotE}` },
             { name: tr('t.cost-of-the-buy.c1cbf3', 'Cost of the buy', '買う額'), value: moneyD('avgcost', costD), expr: `${xrE} × ${PE}` },
-            { name: tr('t.average-after-it.a043c4', 'Average after it', '買ったあとの平均'), value: fmtDigitsDec('avgcost', { n: decAdd(decMul(ND, boxDec(v.a0, FP.money)), costD), d: decAdd(ND, xrD) }, priceAuto()), expr: `(${NE} × ${AE} + ${xrE} × ${PE}) / (${NE} + ${xrE})` },
-            { name: tr('t.shares-after-it.a9c5b7', 'Shares after it', '買ったあとの株数'), value: shares(N + xr), expr: '' }] };
+            { name: tr('t.average-after-it.a043c4', 'Average after it', '買ったあとの平均'), value: fmtDigitsDec('avgcost', { n: decAdd(decMul(ND, AD), costD), d: decAdd(ND, xrD) }, priceAuto()), expr: `(${NE} × ${AE} + ${xrE} × ${PE}) / (${NE} + ${xrE})` },
+            { name: tr('t.shares-after-it.a9c5b7', 'Shares after it', '買ったあとの株数'), value: sharesD(decAdd(ND, xrD)), expr: '' }] };
         }
         if (!v.x) return { msg: tr('t.enter-the-shares-to-buy.9ac86a', 'Enter the shares to buy', '買う株数を入れてください') };
         const X = boxAmount(v.x, FP.shares);
         if (countRatio(v.x)) return countMsg(tr('t.shares-to-buy.5d600c', 'Shares to buy', '買う株数'), '100', 'x');
         if (!shareCount(X, v.x)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'x' };
-        const P = Tg - N * (A - Tg) / X;
+        // ((2.2.0, QRF-35) the bound of the price from the decimals: T × (N + X) − N × A, over X)
+        const XD = boxDec(v.x, FP.shares), bound = decAdd(decMul(TD, decAdd(ND, XD)), decNeg(decMul(ND, AD)));
         const noPrice = { msg: tr('t.with-these-shares-no-price.afe931', 'With these shares no price above 0 reaches the target: buy more shares', 'この株数では、0 より大きい買値で目標に届きません。株数を増やしてください'), bad: 'x' };
-        if (!(P > 0)) return noPrice;
+        if (bound.m <= 0n) return noPrice;
         // ((2.1.0, fix/avg-target, R5-02) the price shown reaches the target when it is put back: the boundary (T(N + X) − N·A) / X with the
         // decimals as typed, rounded down ("at or below") or up ("at or above") at the digits shown, not to the nearest (86.666… for 90
         // was 86.67, and 1 at 100 with 3 at 86.67 is 90.0025; 773 of 2,000 such prices missed). The row says from what it was rounded; the
         // cost, the average after it and the history use the price shown. None above 0 at those digits: said so
-        const X_ = decOf, bound = decAdd(decMul(X_(Tg), decAdd(X_(N), X_(X))), decNeg(decMul(X_(N), X_(A)))), rule = digitsRule('avgcost', priceAuto(), null, 'js');
-        const exactT = decDivText(bound, X, 40), shownE = roundDigits(exactT, rule.m, rule.n, rule.zeros, rule.minDec, false, down ? 'down' : 'up'), Ps = Number(shownE);
-        if (!(Ps > 0)) return noPrice;
+        const X_ = decOf, rule = digitsRule('avgcost', priceAuto(), null, 'js');
+        const CN = QalcCore.numbers, exactT = CN.decQuotText(CN.dec(bound.m, bound.e), CN.dec(XD.m, XD.e), 40), shownE = roundDigits(exactT, rule.m, rule.n, rule.zeros, rule.minDec, false, down ? 'down' : 'up');
+        if (!/[1-9]/.test(shownE) || shownE[0] === '-') return noPrice;
         const shownD = shownE.indexOf('.') < 0 ? 0 : shownE.length - shownE.indexOf('.') - 1, onIt = decCmp(decMul(X_(shownE), X_(X)), bound) === 0;
         const more = roundDigits(exactT, 'dec', shownD + 4, false, 0, true, 'down'), moreText = groupedNum(more) + (decCmp(decMul(X_(more), X_(X)), bound) === 0 ? '' : '…');
         const NE = boxExpr(v.n0, FP.shares), AE = boxExpr(v.a0, FP.money), XE = boxExpr(v.x, FP.shares); // ((2.2.0, D-060【３】) as typed
         // ((2.2.0, D-060【３】 continued) the cost and the average after it from the decimals typed and the price shown
-        const ND = boxDec(v.n0, FP.shares), XD = boxDec(v.x, FP.shares), costD = decMul(XD, X_(shownE));
-        return { rows: [{ name: down ? tr('t.buy-at-or-below.8bdd5e', 'Buy at or below', 'この株価以下で買う') : tr('t.buy-at-or-above.b4ebd7', 'Buy at or above', 'この株価以上で買う'), small: onIt ? '' : down ? trf('t.rounded-down-from-to-reach.36ba1f', 'rounded down from {0} to reach the target', '{0} から切り捨て（目標に届くように）', moreText) : trf('t.rounded-up-from-to-reach-the.df6079', 'rounded up from {0} to reach the target', '{0} から切り上げ（目標に届くように）', moreText), value: seenExact(groupedNum(shownE), Ps), expr: shownE },
+        const costD = decMul(XD, X_(shownE));
+        return { rows: [{ name: down ? tr('t.buy-at-or-below.8bdd5e', 'Buy at or below', 'この株価以下で買う') : tr('t.buy-at-or-above.b4ebd7', 'Buy at or above', 'この株価以上で買う'), small: onIt ? '' : down ? trf('t.rounded-down-from-to-reach.36ba1f', 'rounded down from {0} to reach the target', '{0} から切り捨て（目標に届くように）', moreText) : trf('t.rounded-up-from-to-reach-the.df6079', 'rounded up from {0} to reach the target', '{0} から切り上げ（目標に届くように）', moreText), value: seenExact(groupedNum(shownE), shownE), expr: shownE },
           { name: tr('t.cost-of-the-buy.c1cbf3', 'Cost of the buy', '買う額'), value: moneyD('avgcost', costD), expr: `${XE} × ${shownE}` },
-          { name: tr('t.average-after-it.a043c4', 'Average after it', '買ったあとの平均'), value: fmtDigitsDec('avgcost', { n: decAdd(decMul(ND, boxDec(v.a0, FP.money)), costD), d: decAdd(ND, XD) }, priceAuto()), expr: `(${NE} × ${AE} + ${XE} × ${shownE}) / (${NE} + ${XE})` },
-          { name: tr('t.shares-after-it.a9c5b7', 'Shares after it', '買ったあとの株数'), value: shares(N + X), expr: '' }] };
+          { name: tr('t.average-after-it.a043c4', 'Average after it', '買ったあとの平均'), value: fmtDigitsDec('avgcost', { n: decAdd(decMul(ND, AD), costD), d: decAdd(ND, XD) }, priceAuto()), expr: `(${NE} × ${AE} + ${XE} × ${shownE}) / (${NE} + ${XE})` },
+          { name: tr('t.shares-after-it.a9c5b7', 'Shares after it', '買ったあとの株数'), value: sharesD(decAdd(ND, XD)), expr: '' }] };
       }
     });
   }
@@ -27038,16 +27067,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!isFinite(oPl)) return { msg: tr('t.the-profit-or-loss-must-be-a.3711d7', 'The profit or loss must be a number', '評価損益は数にしてください'), bad: 'oPl' };
         if (!(oAmt >= 0)) return { msg: tr('t.the-value-must-be-a-number.442176', 'The value must be a number', '建玉金額は数にしてください'), bad: 'oAmt' };
         const sg = v.side === 'short' ? -1 : 1, gains = v.gains === 'yes';
-        const pl = sg * (now - e) * n, counted = (x) => (gains ? x : Math.min(0, x));
-        const C = e * n + oAmt, base = cash + coll - cost + counted(oPl);
-        // ((2.1.0, fix/margin-line, R5-01) the ratio against the line, and the room to the line, with the decimals as typed: exactly on
-        // the line is "on the line", not below it, in the first row and in the margin-call price alike (with the cash and the line both
-        // 29, 29 / 100 × 100 was below 29; and 96 of 1 … 99 said "below whatever the price": the room was −1e−15, or 0 taken as below)
-        const X = (x) => decOf(x), Xc = (x) => (gains || x < 0 ? X(x) : X(0));
-        const xPl = decMul(X(sg), decAdd(X(now), decNeg(X(e))), X(n)), xC = decAdd(decMul(X(e), X(n)), X(oAmt));
-        const xBase = decAdd(X(cash), X(coll), decNeg(X(cost)), Xc(oPl)), xM = decAdd(xBase, gains || pl < 0 ? xPl : X(0));
-        const vsLine = decCmp(decMul(X(100), xM), decMul(X(th), xC)); // (−1 below, 0 on the line, 1 above)
-        const roomSign = decCmp(decMul(X(100), xBase), decMul(X(th), xC)); // (the room to the line at the price of no loss)
         // ((2.2.0, D-060【３】) the expressions from the boxes as typed; the profit or loss of the position as an exact decimal
         const E0 = (t, p) => (t === '' ? '' : boxExpr(t, p)), D_ = (t, p) => (t === '' ? D0 : boxDec(t, p));
         const cashE = boxExpr(v.cash, FP.money), eE = boxExpr(v.entry, FP.money), nE = boxExpr(v.n, FP.shares), nowE = boxExpr(v.now, FP.money), thE = v.th === '' ? '20' : boxExpr(v.th, FP.rate);
@@ -27059,19 +27078,25 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const eD = boxDec(v.entry, FP.money), nD = boxDec(v.n, FP.shares), nowD = boxDec(v.now, FP.money), thD = v.th === '' ? { m: 20n, e: 0 } : boxDec(v.th, FP.rate);
         const cD = decAdd(decMul(eD, nD), oAmtD), baseD = decAdd(boxDec(v.cash, FP.money), collD, decNeg(costD), countedD(oPlD)), mD = decAdd(baseD, countedD(plD));
         const lineD = decMul(decPct(thD), cD), roomD = decAdd(baseD, decNeg(lineD));
+        // ((2.1.0, fix/margin-line, R5-01) the ratio against the line, and the room to the line, with the decimals: exactly on the line is
+        // "on the line", not below it, in the first row and in the margin-call price alike. ((2.2.0, QRF-34) from the same decimals as the
+        // values shown, typed (boxDec): until then from the JavaScript numbers of the boxes made decimals again, so that 10000000000000200
+        // − 10000000000000001 was 200 for the line and 199 for the ratio shown, 19.90 % said "on the line")
+        const vsLine = decCmp(mD, lineD); // (−1 below, 0 on the line, 1 above)
+        const roomSign = decCmp(baseD, lineD); // (the room to the line at the price of no loss)
         const ratioE = `(${cashE}${collE ? ' + ' + collE : ''}${signedDecE(countedD(plD))}${costE ? ' − ' + costE : ''}${signedDecE(countedD(oPlD))}) / (${eE} × ${nE}${oAmtE ? ' + ' + oAmtE : ''}) to %`;
         const rows = [{ name: tr('t.maintenance-ratio.8df313', 'Maintenance ratio', '委託保証金維持率'), small: vsLine < 0 ? tr('t.below-the-line-a-margin-call.66702e', 'below the line: a margin call', 'ラインを下回っています（追証）') : vsLine === 0 ? trf('t.on-the-line-any-loss-means-a.43bd9f', 'on the line ({0} %): any loss means a margin call', 'ライン上（{0} %）：損失が出ると追証', fmtNum(th, 3)) : trf('t.the-line.bc584d', 'the line: {0} %', 'ライン {0} %', fmtNum(th, 3)), value: fmtDigitsDec('margin', { n: decMul(mD, HUNDRED), d: cD }, pctAuto) + ' %', expr: ratioE },
-          { name: tr('t.profit-or-loss-of-the.ac8cef', 'Profit or loss of the position', '建玉の評価損益'), small: !gains && pl > 0 ? tr('t.the-gain-is-not-counted.3c08e3', 'the gain is not counted', '評価益は維持率に含めない') : '', value: signedD(moneyD('margin', plD), plD), expr: `${sg > 0 ? `(${nowE} − ${eE})` : `(${eE} − ${nowE})`} × ${nE}` }];
+          { name: tr('t.profit-or-loss-of-the.ac8cef', 'Profit or loss of the position', '建玉の評価損益'), small: !gains && plD.m > 0n ? tr('t.the-gain-is-not-counted.3c08e3', 'the gain is not counted', '評価益は維持率に含めない') : '', value: signedD(moneyD('margin', plD), plD), expr: `${sg > 0 ? `(${nowE} − ${eE})` : `(${eE} − ${nowE})`} × ${nE}` }];
         // the price of the margin call: on the side of a loss (with gains counted, a gain may also hold the ratio up)
         if (roomSign < 0 && !gains) rows.push({ name: tr('t.margin-call-price.a97b58', 'Margin-call price', '追証の株価'), small: tr('t.below-the-line-whatever-the.874573', 'below the line whatever the price (the costs and losses are larger than the margin allows)', '株価によらずラインを下回ります（諸経費と損失が保証金を超えています）'), value: '—', expr: '' });
         else {
           // ((R5-01) on the line at the price of no loss: the entry price itself; else e − s × room / n, as a quotient of decimals
           // (e × n − s × room) / n
           const cNum = roomSign === 0 ? decMul(eD, nD) : decAdd(decMul(eD, nD), decNeg(decMul({ m: BigInt(sg), e: 0 }, roomD)));
-          if (sg > 0 && decCmp(decMul(X(100), X(e), X(n)), decAdd(decMul(X(100), xBase), decNeg(decMul(X(th), xC)))) <= 0) rows.push({ name: tr('t.margin-call-price.a97b58', 'Margin-call price', '追証の株価'), small: tr('t.none-even-at-0-the-ratio.47c996', 'none: even at 0 the ratio stays above the line', 'なし：株価が 0 でもラインを下回りません'), value: '—', expr: '' });
+          if (sg > 0 && decCmp(decMul(eD, nD), roomD) <= 0) rows.push({ name: tr('t.margin-call-price.a97b58', 'Margin-call price', '追証の株価'), small: tr('t.none-even-at-0-the-ratio.47c996', 'none: even at 0 the ratio stays above the line', 'なし：株価が 0 でもラインを下回りません'), value: '—', expr: '' });
           else {
             const moveN = decAdd(cNum, decNeg(decMul(nowD, nD))); // ((c − now) / now, × n above and below)
-            rows.push({ name: tr('t.margin-call-price.a97b58', 'Margin-call price', '追証の株価'), small: now > 0 ? trf('t.from-now.b9bf0a', '{0} % from now', '現在値から {0} %', (moveN.m > 0n ? '+' : '') + fmtDigitsDec('margin', { n: decMul(moveN, HUNDRED), d: decMul(nowD, nD) }, pctAuto)) : '', value: fmtDigitsDec('margin', { n: cNum, d: nD }, priceAuto()), expr: `${eE} ${sg > 0 ? '−' : '+'} (${cashE}${collE ? ' + ' + collE : ''}${costE ? ' − ' + costE : ''}${signedDecE(countedD(oPlD))} − ${thE}% × (${eE} × ${nE}${oAmtE ? ' + ' + oAmtE : ''})) / ${nE}` });
+            rows.push({ name: tr('t.margin-call-price.a97b58', 'Margin-call price', '追証の株価'), small: nowD.m > 0n ? trf('t.from-now.b9bf0a', '{0} % from now', '現在値から {0} %', (moveN.m > 0n ? '+' : '') + fmtDigitsDec('margin', { n: decMul(moveN, HUNDRED), d: decMul(nowD, nD) }, pctAuto)) : '', value: fmtDigitsDec('margin', { n: cNum, d: nD }, priceAuto()), expr: `${eE} ${sg > 0 ? '−' : '+'} (${cashE}${collE ? ' + ' + collE : ''}${costE ? ' − ' + costE : ''}${signedDecE(countedD(oPlD))} − ${thE}% × (${eE} × ${nE}${oAmtE ? ' + ' + oAmtE : ''})) / ${nE}` });
           }
           rows.push({ name: tr('t.loss-it-can-still-take.4b1a04', 'Loss it can still take', '追証まで耐えられる損失'), small: tr('t.from-the-price-now.abd38b', 'from the price now', '現在値から'), value: moneyD('margin', vsLine <= 0 || decCmp(mD, lineD) <= 0 ? D0 : decAdd(mD, decNeg(lineD))), expr: '' });
         }
@@ -27112,14 +27137,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // 10⁻⁹ took a quotient of 2.9999999999 units as 3, a loss at the stop above the one allowed); the expressions from the boxes as typed
         const capD = boxDec(v.capital, FP.money), rD = boxDec(v.risk, FP.rate), eD = boxDec(v.entry, FP.money), stD = boxDec(v.stop, FP.money), lotD = v.lot === '' ? { m: 1n, e: 0 } : boxDec(v.lot, FP.shares);
         const perD = decAbs(decAdd(eD, decNeg(stD))), unitsD = floorDivDec(decMul(capD, decPct(rD)), decMul(perD, lotD)), shD = decMul(unitsD, lotD);
-        const sh = Number(decExpr(shD)), capE = boxExpr(v.capital, FP.money), rE = boxExpr(v.risk, FP.rate), lotE = v.lot === '' ? '1' : boxExpr(v.lot, FP.shares), shE = decExpr(shD), perE = decExpr(perD);
-        if (!sh) return { msg: trf('t.one-trading-unit-already.3405b5', 'One trading unit already loses {0} at the stop, more than the {1} allowed', '1 単元でも損切りで {0} の損失になり、許す損失 {1} を超えます', money('possize', per * lot), money('possize', riskAmt)) };
-        const pos = sh * e;
+        // ((2.2.0, QRF-43) the shares as the exact whole number (shD), shown with every digit (sharesD), and the checks of none and of more
+        // than the capital from the decimals: 2^53 + 1 shares were shown 2^53 beside a loss of 2^53 + 1)
+        const capE = boxExpr(v.capital, FP.money), rE = boxExpr(v.risk, FP.rate), lotE = v.lot === '' ? '1' : boxExpr(v.lot, FP.shares), shE = decExpr(shD), perE = decExpr(perD);
+        if (shD.m === 0n) return { msg: trf('t.one-trading-unit-already.3405b5', 'One trading unit already loses {0} at the stop, more than the {1} allowed', '1 単元でも損切りで {0} の損失になり、許す損失 {1} を超えます', moneyD('possize', decMul(perD, lotD)), moneyD('possize', decMul(capD, decPct(rD)))) };
         // ((2.2.0, D-060【３】 continued) the values shown from the same decimals
-        const posD = decMul(shD, eD);
-        const rows = [{ name: tr('t.shares.d15dcb', 'Shares', '株数'), small: long ? tr('t.a-buy-the-stop-below.b32cb5', 'a buy (the stop below)', '買い（損切りは下）') : tr('t.a-short-the-stop-above.0f2185', 'a short (the stop above)', '売り（損切りは上）'), value: shares(sh), expr: `floor(${capE} × ${rE}% / ${perE} / ${lotE}) × ${lotE}` },
+        const posD = decMul(shD, eD), overCap = decCmp(posD, capD) > 0;
+        const rows = [{ name: tr('t.shares.d15dcb', 'Shares', '株数'), small: long ? tr('t.a-buy-the-stop-below.b32cb5', 'a buy (the stop below)', '買い（損切りは下）') : tr('t.a-short-the-stop-above.0f2185', 'a short (the stop above)', '売り（損切りは上）'), value: sharesD(shD), expr: `floor(${capE} × ${rE}% / ${perE} / ${lotE}) × ${lotE}` },
           { name: tr('t.loss-at-the-stop.c668b9', 'Loss at the stop', '損切りでの損失'), small: trf('t.allowed.e62880', 'allowed: {0}', '許す損失 {0}', moneyD('possize', decMul(capD, decPct(rD)))), value: moneyD('possize', decMul(shD, perD)), expr: `${shE} × ${perE}` },
-          { name: tr('t.value-of-the-position.d929f5', 'Value of the position', '建てる額'), small: pos > cap ? trf('t.times-the-capital-margin.149194', '{0} times the capital (margin)', '資金の {0} 倍（信用取引）', fmtDigitsDec('possize', { n: posD, d: capD }, pctAuto, null, true)) : trf('t.of-the-capital.444bca', '{0} % of the capital', '資金の {0} %', fmtDigitsDec('possize', { n: decMul(posD, HUNDRED), d: capD }, { m: 'dec', n: 1, zeros: true }, null, true)), value: moneyD('possize', posD), expr: `${shE} × ${boxExpr(v.entry, FP.money)}` }];
+          { name: tr('t.value-of-the-position.d929f5', 'Value of the position', '建てる額'), small: overCap ? trf('t.times-the-capital-margin.149194', '{0} times the capital (margin)', '資金の {0} 倍（信用取引）', fmtDigitsDec('possize', { n: posD, d: capD }, pctAuto, null, true)) : trf('t.of-the-capital.444bca', '{0} % of the capital', '資金の {0} %', fmtDigitsDec('possize', { n: decMul(posD, HUNDRED), d: capD }, { m: 'dec', n: 1, zeros: true }, null, true)), value: moneyD('possize', posD), expr: `${shE} × ${boxExpr(v.entry, FP.money)}` }];
         if (v.tp !== '') {
           const rewD = decAbs(decAdd(boxDec(v.tp, FP.money), decNeg(eD))), rewE = decExpr(rewD);
           rows.push({ name: tr('t.risk-reward.49da03', 'Risk : reward', 'リスクリワード'), value: '1 : ' + fmtDigitsDec('possize', { n: rewD, d: perD }, pctAuto, null, true), expr: `${rewE} / ${perE}` },
@@ -33300,7 +33326,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const FIT_FORM = /^(?:[0-9.xEe+\-−×*·\/^()\s]|ln)+$/;
   const fitFormOk = (t) => typeof t === 'string' && t.length <= 600 && /x/.test(t) && FIT_FORM.test(t);
   function histArith(t) {
-    const s = String(t || '').replace(/[\s\u202f]/g, '').replace(/−/g, '-').replace(/[×*]/g, '*').replace(/÷/g, '/');
+    // ((2.2.0, QRF-33) a value kept from a row of a % ends with "%" ((100)/(3) %): it is compared in the unit shown (33.333 %)
+    const s = String(t || '').replace(/[\s\u202f]/g, '').replace(/−/g, '-').replace(/[×*]/g, '*').replace(/÷/g, '/').replace(/%$/, '');
     if (!s || s.length > 2000) return NaN;
     let i = 0;
     const num = () => { const m = /^(\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?/i.exec(s.slice(i)); if (!m) return NaN; i += m[0].length; return Number(m[0]); };
@@ -33347,7 +33374,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function histValueFits(t, res, how) {
     // ((QRF-22) an exact decimal: compared with the answer shown exactly (its rounding, digit by digit; "m × 10^e" read as the decimal)
     if (histDec(t)) {
-      const sh = String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/[^\d.E+\-^]+$/i, '').replace(/×10\^([+-]?\d+)$/, 'E$1');
+      // ((2.2.0, QRF-33) a profit shown with its sign, "+0円": the "+" is not part of the number)
+      const sh = String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/^\+/, '').replace(/[^\d.E+\-^]+$/i, '').replace(/×10\^([+-]?\d+)$/, 'E$1');
       return QalcCore.numbers.fitsShown(t.replace(/^−/, '-'), sh, how === 'down' || how === 'up' ? how : 'near');
     }
     const v = histArith(t), m = /^-?(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?$/i.exec(String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/[^\d.E+-]+$/i, ''));
