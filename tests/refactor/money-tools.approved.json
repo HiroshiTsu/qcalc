@@ -9108,7 +9108,8 @@
  },
  "en-comma/unitprice.p1/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -9116,7 +9117,7 @@
    "rows": [
     {
      "name": "B is cheaper",
-     "small": "246.913.577.974,8 less per 100 g (100 %)",
+     "small": "246.913.577.974,8 less per 100 g (about 100 %)",
      "value": "",
      "expr": "",
      "exact": null
@@ -9148,7 +9149,8 @@
  "en-comma/unitprice.p1/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -9156,7 +9158,7 @@
    "rows": [
     {
      "name": "B is cheaper",
-     "small": "2.469.135.780.246.863,5 less per 100 g (100 %)",
+     "small": "2.469.135.780.246.863,6 less per 100 g (about 100 %)",
      "value": "",
      "expr": "",
      "exact": null
@@ -9231,7 +9233,8 @@
  },
  "en-comma/unitprice.p2/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -9239,7 +9242,7 @@
    "rows": [
     {
      "name": "A is cheaper",
-     "small": "123.456.788.952,7 less per 100 g (100 %)",
+     "small": "123.456.788.952,7 less per 100 g (about 100 %)",
      "value": "",
      "expr": "",
      "exact": null
@@ -9271,7 +9274,8 @@
  "en-comma/unitprice.p2/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -9279,7 +9283,7 @@
    "rows": [
     {
      "name": "A is cheaper",
-     "small": "1.234.567.890.123.397,25 less per 100 g (100 %)",
+     "small": "1.234.567.890.123.397,1 less per 100 g (about 100 %)",
      "value": "",
      "expr": "",
      "exact": null
@@ -19704,7 +19708,8 @@
  },
  "en-dot/unitprice.p1/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -19712,7 +19717,7 @@
    "rows": [
     {
      "name": "B is cheaper",
-     "small": "246,913,577,974.8 less per 100 g (100 %)",
+     "small": "246,913,577,974.8 less per 100 g (about 100 %)",
      "value": "",
      "expr": "",
      "exact": null
@@ -19744,7 +19749,8 @@
  "en-dot/unitprice.p1/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -19752,7 +19758,7 @@
    "rows": [
     {
      "name": "B is cheaper",
-     "small": "2,469,135,780,246,863.5 less per 100 g (100 %)",
+     "small": "2,469,135,780,246,863.6 less per 100 g (about 100 %)",
      "value": "",
      "expr": "",
      "exact": null
@@ -19827,7 +19833,8 @@
  },
  "en-dot/unitprice.p2/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -19835,7 +19842,7 @@
    "rows": [
     {
      "name": "A is cheaper",
-     "small": "123,456,788,952.7 less per 100 g (100 %)",
+     "small": "123,456,788,952.7 less per 100 g (about 100 %)",
      "value": "",
      "expr": "",
      "exact": null
@@ -19867,7 +19874,8 @@
  "en-dot/unitprice.p2/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -19875,7 +19883,7 @@
    "rows": [
     {
      "name": "A is cheaper",
-     "small": "1,234,567,890,123,397.25 less per 100 g (100 %)",
+     "small": "1,234,567,890,123,397.1 less per 100 g (about 100 %)",
      "value": "",
      "expr": "",
      "exact": null
@@ -29613,7 +29621,8 @@
  },
  "ja-comma/unitprice.p1/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -29621,7 +29630,7 @@
    "rows": [
     {
      "name": "B が安い",
-     "small": "100 g あたり 246.913.577.974,8円安い（100 %）",
+     "small": "100 g あたり 246.913.577.974,8円安い（約 100 %）",
      "value": "",
      "expr": "",
      "exact": null
@@ -29653,7 +29662,8 @@
  "ja-comma/unitprice.p1/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -29661,7 +29671,7 @@
    "rows": [
     {
      "name": "B が安い",
-     "small": "100 g あたり 2.469.135.780.246.863,5円安い（100 %）",
+     "small": "100 g あたり 2.469.135.780.246.863,6円安い（約 100 %）",
      "value": "",
      "expr": "",
      "exact": null
@@ -29712,6 +29722,84 @@
    "table": null
   }
  },
+ "ja-comma/unitprice.p2/1,5": {
+  "reasons": [
+   "QRF45"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "B が安い",
+     "small": "100 g あたり 59,5円安い（約 99,7 %）",
+     "value": "",
+     "expr": "",
+     "exact": null
+    },
+    {
+     "name": "A の単価（100 g）",
+     "small": "",
+     "value": "59,6",
+     "expr": "298 / 500 × 100",
+     "exact": {
+      "input": "298/500×100",
+      "value": "59.599999999999994"
+     }
+    },
+    {
+     "name": "B の単価（100 g）",
+     "small": "",
+     "value": "0,15",
+     "expr": "1.5 / 1000 × 100",
+     "exact": {
+      "input": "1.5/1000×100",
+      "value": "0.15"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/unitprice.p2/1,500": {
+  "reasons": [
+   "QRF45"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "B が安い",
+     "small": "100 g あたり 59,5円安い（約 99,7 %）",
+     "value": "",
+     "expr": "",
+     "exact": null
+    },
+    {
+     "name": "A の単価（100 g）",
+     "small": "",
+     "value": "59,6",
+     "expr": "298 / 500 × 100",
+     "exact": {
+      "input": "298/500×100",
+      "value": "59.599999999999994"
+     }
+    },
+    {
+     "name": "B の単価（100 g）",
+     "small": "",
+     "value": "0,15",
+     "expr": "1.5 / 1000 × 100",
+     "exact": {
+      "input": "1.5/1000×100",
+      "value": "0.15"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-comma/unitprice.p2/10%": {
   "reasons": [
    "FP2"
@@ -29736,7 +29824,8 @@
  },
  "ja-comma/unitprice.p2/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -29744,7 +29833,7 @@
    "rows": [
     {
      "name": "A が安い",
-     "small": "100 g あたり 123.456.788.952,7円安い（100 %）",
+     "small": "100 g あたり 123.456.788.952,7円安い（約 100 %）",
      "value": "",
      "expr": "",
      "exact": null
@@ -29776,7 +29865,8 @@
  "ja-comma/unitprice.p2/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -29784,7 +29874,7 @@
    "rows": [
     {
      "name": "A が安い",
-     "small": "100 g あたり 1.234.567.890.123.397,3円安い（100 %）",
+     "small": "100 g あたり 1.234.567.890.123.397,1円安い（約 100 %）",
      "value": "",
      "expr": "",
      "exact": null
@@ -40205,7 +40295,8 @@
  },
  "ja-dot/unitprice.p1/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -40213,7 +40304,7 @@
    "rows": [
     {
      "name": "B が安い",
-     "small": "100 g あたり 246,913,577,974.8円安い（100 %）",
+     "small": "100 g あたり 246,913,577,974.8円安い（約 100 %）",
      "value": "",
      "expr": "",
      "exact": null
@@ -40245,7 +40336,8 @@
  "ja-dot/unitprice.p1/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -40253,7 +40345,7 @@
    "rows": [
     {
      "name": "B が安い",
-     "small": "100 g あたり 2,469,135,780,246,863.5円安い（100 %）",
+     "small": "100 g あたり 2,469,135,780,246,863.6円安い（約 100 %）",
      "value": "",
      "expr": "",
      "exact": null
@@ -40304,6 +40396,84 @@
    "table": null
   }
  },
+ "ja-dot/unitprice.p2/1.5": {
+  "reasons": [
+   "QRF45"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "B が安い",
+     "small": "100 g あたり 59.5円安い（約 99.7 %）",
+     "value": "",
+     "expr": "",
+     "exact": null
+    },
+    {
+     "name": "A の単価（100 g）",
+     "small": "",
+     "value": "59.6",
+     "expr": "298 / 500 × 100",
+     "exact": {
+      "input": "298/500×100",
+      "value": "59.599999999999994"
+     }
+    },
+    {
+     "name": "B の単価（100 g）",
+     "small": "",
+     "value": "0.15",
+     "expr": "1.5 / 1000 × 100",
+     "exact": {
+      "input": "1.5/1000×100",
+      "value": "0.15"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/unitprice.p2/1.500": {
+  "reasons": [
+   "QRF45"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "B が安い",
+     "small": "100 g あたり 59.5円安い（約 99.7 %）",
+     "value": "",
+     "expr": "",
+     "exact": null
+    },
+    {
+     "name": "A の単価（100 g）",
+     "small": "",
+     "value": "59.6",
+     "expr": "298 / 500 × 100",
+     "exact": {
+      "input": "298/500×100",
+      "value": "59.599999999999994"
+     }
+    },
+    {
+     "name": "B の単価（100 g）",
+     "small": "",
+     "value": "0.15",
+     "expr": "1.5 / 1000 × 100",
+     "exact": {
+      "input": "1.5/1000×100",
+      "value": "0.15"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-dot/unitprice.p2/10%": {
   "reasons": [
    "FP2"
@@ -40328,7 +40498,8 @@
  },
  "ja-dot/unitprice.p2/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -40336,7 +40507,7 @@
    "rows": [
     {
      "name": "A が安い",
-     "small": "100 g あたり 123,456,788,952.7円安い（100 %）",
+     "small": "100 g あたり 123,456,788,952.7円安い（約 100 %）",
      "value": "",
      "expr": "",
      "exact": null
@@ -40368,7 +40539,8 @@
  "ja-dot/unitprice.p2/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -40376,7 +40548,7 @@
    "rows": [
     {
      "name": "A が安い",
-     "small": "100 g あたり 1,234,567,890,123,397.3円安い（100 %）",
+     "small": "100 g あたり 1,234,567,890,123,397.1円安い（約 100 %）",
      "value": "",
      "expr": "",
      "exact": null
@@ -50114,7 +50286,8 @@
  },
  "ja-space/unitprice.p1/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -50122,7 +50295,7 @@
    "rows": [
     {
      "name": "B が安い",
-     "small": "100 g あたり 246 913 577 974,8円安い（100 %）",
+     "small": "100 g あたり 246 913 577 974,8円安い（約 100 %）",
      "value": "",
      "expr": "",
      "exact": null
@@ -50154,7 +50327,8 @@
  "ja-space/unitprice.p1/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -50162,7 +50336,7 @@
    "rows": [
     {
      "name": "B が安い",
-     "small": "100 g あたり 2 469 135 780 246 863,5円安い（100 %）",
+     "small": "100 g あたり 2 469 135 780 246 863,6円安い（約 100 %）",
      "value": "",
      "expr": "",
      "exact": null
@@ -50213,6 +50387,84 @@
    "table": null
   }
  },
+ "ja-space/unitprice.p2/1,5": {
+  "reasons": [
+   "QRF45"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "B が安い",
+     "small": "100 g あたり 59,5円安い（約 99,7 %）",
+     "value": "",
+     "expr": "",
+     "exact": null
+    },
+    {
+     "name": "A の単価（100 g）",
+     "small": "",
+     "value": "59,6",
+     "expr": "298 / 500 × 100",
+     "exact": {
+      "input": "298/500×100",
+      "value": "59.599999999999994"
+     }
+    },
+    {
+     "name": "B の単価（100 g）",
+     "small": "",
+     "value": "0,15",
+     "expr": "1.5 / 1000 × 100",
+     "exact": {
+      "input": "1.5/1000×100",
+      "value": "0.15"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/unitprice.p2/1,500": {
+  "reasons": [
+   "QRF45"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "B が安い",
+     "small": "100 g あたり 59,5円安い（約 99,7 %）",
+     "value": "",
+     "expr": "",
+     "exact": null
+    },
+    {
+     "name": "A の単価（100 g）",
+     "small": "",
+     "value": "59,6",
+     "expr": "298 / 500 × 100",
+     "exact": {
+      "input": "298/500×100",
+      "value": "59.599999999999994"
+     }
+    },
+    {
+     "name": "B の単価（100 g）",
+     "small": "",
+     "value": "0,15",
+     "expr": "1.5 / 1000 × 100",
+     "exact": {
+      "input": "1.5/1000×100",
+      "value": "0.15"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-space/unitprice.p2/10%": {
   "reasons": [
    "FP2"
@@ -50237,7 +50489,8 @@
  },
  "ja-space/unitprice.p2/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -50245,7 +50498,7 @@
    "rows": [
     {
      "name": "A が安い",
-     "small": "100 g あたり 123 456 788 952,7円安い（100 %）",
+     "small": "100 g あたり 123 456 788 952,7円安い（約 100 %）",
      "value": "",
      "expr": "",
      "exact": null
@@ -50277,7 +50530,8 @@
  "ja-space/unitprice.p2/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "QRF45"
   ],
   "value": {
    "msg": null,
@@ -50285,7 +50539,7 @@
    "rows": [
     {
      "name": "A が安い",
-     "small": "100 g あたり 1 234 567 890 123 397,3円安い（100 %）",
+     "small": "100 g あたり 1 234 567 890 123 397,1円安い（約 100 %）",
      "value": "",
      "expr": "",
      "exact": null

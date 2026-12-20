@@ -72,7 +72,8 @@
   const FIT_FORM = /^(?:[0-9.xEe+\-−×*·\/^()\s]|ln)+$/;
   const fitFormOk = (t) => typeof t === 'string' && t.length <= 600 && /x/.test(t) && FIT_FORM.test(t);
   function histArith(t) {
-    const s = String(t || '').replace(/[\s\u202f]/g, '').replace(/−/g, '-').replace(/[×*]/g, '*').replace(/÷/g, '/');
+    // ((2.2.0, QRF-33) a value kept from a row of a % ends with "%" ((100)/(3) %): it is compared in the unit shown (33.333 %)
+    const s = String(t || '').replace(/[\s\u202f]/g, '').replace(/−/g, '-').replace(/[×*]/g, '*').replace(/÷/g, '/').replace(/%$/, '');
     if (!s || s.length > 2000) return NaN;
     let i = 0;
     const num = () => { const m = /^(\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?/i.exec(s.slice(i)); if (!m) return NaN; i += m[0].length; return Number(m[0]); };
@@ -119,7 +120,8 @@
   function histValueFits(t, res, how) {
     // ((QRF-22) an exact decimal: compared with the answer shown exactly (its rounding, digit by digit; "m × 10^e" read as the decimal)
     if (histDec(t)) {
-      const sh = String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/[^\d.E+\-^]+$/i, '').replace(/×10\^([+-]?\d+)$/, 'E$1');
+      // ((2.2.0, QRF-33) a profit shown with its sign, "+0円": the "+" is not part of the number)
+      const sh = String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/^\+/, '').replace(/[^\d.E+\-^]+$/i, '').replace(/×10\^([+-]?\d+)$/, 'E$1');
       return QalcCore.numbers.fitsShown(t.replace(/^−/, '-'), sh, how === 'down' || how === 'up' ? how : 'near');
     }
     const v = histArith(t), m = /^-?(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?$/i.exec(String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/[^\d.E+-]+$/i, ''));
