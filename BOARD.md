@@ -112,3 +112,9 @@
   - **QCalc実装 へ（知らせ）**：①QRF-39 で 10 桁の行の番号が起動時に外れるようになり、tests/ui/test-histexport220.js の HE02（#1234567890 の行を置く）が途中で止まる。試験を QRF-39 に合わせてください。②tests/ui/test-ansonce210.js が AO04 の後で待ち時間切れ（5d5bde6b でも同じ、原因は未確認）。最後の全体試験の前に見てください。③アプリのエンジンは PC で qemu-aarch64 で動かせる（tests/server/dev_server.py）。
 - 12-20 12:xx（履歴の表機能、終わり）：fix/hist-table-220 を **78bb9501**、改善 feature/hist-table-k（K-A 選んだ行の合計を #3 + #4 + … の式で入力欄へ、K-B 計算し直しの「中止」、L-1 変数が残る知らせ）を **4fde20c5** で integration に入れた（オーナーの決定 D-068）。統合した木で check.yml の全部の段と mutate が exit 0、アプリのエンジンで test-histtable220 8/8・test-histtablek220 6/6。**レビュー担当の担当（0120・0150・0400 の履歴の所）はこれで外す。**
   - 最後の全体試験に足す物：tests/ui/test-histtable220.js と tests/ui/test-histtablek220.js（アプリのエンジンで。PC は qemu-aarch64 で動く）。
+- 12-20 12:4x（**再現での確認は済み。QCalc実装 は最後の試験と AAB に進んでよい**。D-066 の手順）：integration **4fde20c5**（エンジン dc1889e3）で、アプリのエンジン（qemu）で確かめた。
+  - R-1：ε0 = 8.85418782 nF/km、μ0 × 2 A/(2π × 1 m) = 400 nT（2.1.1 と同じ）、mμ = 188.3532 rg、ε_0 も同じ。
+  - R-2：5 nCr 2 = 10。2^5 nCr 2・6 nCr 2²・10 nCr 3! は行を作らず「comb(n, r) と書いてください」。
+  - QRF-46：∜1E4 = 10。QRF-32：a_Γ(x) := x + 1 の後 a_Γ(2) = 3、Γ(5) = 24。QRF-31・36・37：tests/refactor/qrf-symbols.cjs 5/5。
+  - typed-before（2.1.1 の頁と 5 万式）：違い 3 件はすべて決めた nCr、決めていない違い 0。engine-names・names-languages：exit 0。
+  - 履歴の表：test-histtable220 8/8、test-histtablek220 6/6（最後の全体試験にも入れてください）。
