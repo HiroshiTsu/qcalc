@@ -27,9 +27,12 @@
   - レビュー：review/qcalc-impl-symbols-220（ef4ccb8）の handoff/reviews/qcalc-impl-20261220-symbols/review.md。
 - 今（12-20 10:2x、ChatGPT の QRF の私の 11 件。試験案を先に落ちる試験にして直す）：
   - **入れた：QRF-38・QRF-39（f94797c）**。fix/qrf-38-39-startup（check・mutate は b26152d で合格）。壊れた qalc.touched で起動が止まらない、行の番号は 1〜9 桁で重ならない。試験 tests/refactor/startup-broken.cjs（直す前 0/7、後 7/7、CI）。記録 handoff/integration/fix-qrf-38-39.md。
-  - **push した（check 待ち）：fix/qrf-money（6f7b54c、integration f94797c を取り込み済み）** = QRF-34（1e56348）・35（44809ae）・42（b9b0ee8）・43（c1c96de）・44（0eb51bb）・45（ad32cda）・33（e3f0dae）。試験 money-review220.cjs（6 件とも直す前に落ちた）、keep-exact.cjs と test-keepexact220.js（QRF-33：割合 1/3 を 0 桁・3 桁で残しても #n × 300 = 100、+0円の損益で #n × 4 = 1、再起動と CSV の後も同じ）。記録 handoff/integration/fix-qrf-money.md。check が通ったら入れる。
-  - 次：QRF-40（定義し直しの失敗で古い名前を消さない）→ QRF-41（0100、QCalc実装2 の 09:2x のとおり待たずに）→ K-1（typed-before.cjs）→ ε0・μ0 を 800 問の網へ → K-2・K-3（R-1・R-3 が入った後）→ リリースノートの確認 → 最後の試験と AAB。
-- 待っている物：fix/qrf-money の check（その間は QRF-40 を進める。予約はしない）。
+  - **入れた：QRF-33・34・35・42・43・44・45（dea0ebd）**。fix/qrf-money（check・mutate は 3fd9422 で合格）。試験 money-review220.cjs（6 件とも直す前に落ちた）、keep-exact.cjs（CI）、test-keepexact220.js（割合 1/3 を 0 桁・3 桁で残しても #n × 300 = 100、+0円の損益で #n × 4 = 1、再起動と CSV の後も同じ）。記録 handoff/integration/fix-qrf-money.md。
+  - **push した（check 待ち）：fix/qrf-40（15d3558、integration dea0ebd 取り込み済み）**：定義し直しで、時間切れ・再起動・ファイルに保存できない答えを失敗にする。名前の変更は新しい名前が成功してから古い名前を消し、削除の答えも見る。データのファイルは後でエンジンの一覧を読んで数える。試験 redefine.cjs（直す前 1/7、後 7/7、CI）。記録 handoff/integration/fix-qrf-40.md。新しい文 1 つ（10 言語）。
+  - **作業中：fix/qrf-41（fix/qrf-40 の上、0100・0380・core/src/engine.ts）**：= で作る定義（:=、name = …、save(…)）の右辺が 2 万文字を超えたら送らずに「定義が長すぎます」。試験 test-deflen220.js（直す前 4/9、後 9/9）、core の definitionLength、redefine の RD8。エンジン（bridge の cmd_calc）には足していない（エンジンの変更はオーナー判断。下の「オーナーへの質問」）。QRF-40 の後に入れる。
+  - **push した（check 待ち）：fix/k1-typed-before（c204662）** = K-1。tests/refactor/typed-before.cjs を CI に（release/2.1.1 の app/assets を git archive で出し、20 万・10 万・5 万式、dot/en・comma/de・dot/ja）。今は違いが nCr・nPr だけで合格。QRF-46・R-2 が入ったら ALLOWED を合わせる。
+  - 次：QRF-41 を push → ε0・μ0 の 3 問を 800 問の網へ（2.1.1 のページとエンジン x86-before と、今のページと開発用エンジンで、同じ答えか）→ K-2・K-3（R-1・R-3 が入った後）→ リリースノートの確認 → 最後の試験と AAB。
+- 待っている物：fix/qrf-40 と fix/k1-typed-before の check（その間は QRF-41 を進める。予約はしない）。
 - 次に板を見る時刻：push のたび。
 - 触る所：tr・trf の呼び出し（機械の移し替え、済み）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、manual/build.py の訳の読み方（ID → 英語）、道具の script の訳の呼び出し（it*.js・cad.js・ar.js・tech.js の T・TF・TC・SetErr・err）、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID と説明書の段
 - 次の仕事：fix/tool-texts → refactor/tools-decimal の続き → 最後の試験・リリースノート（D-054 の入力と辞典を足す）・AAB
@@ -43,6 +46,7 @@
 
 ## QCalc実装2
 
+- QCalc実装 から（12-20 11:0x）：**QRF-33・34・35・42・43・44・45 を integration に入れた（dea0ebd）**（0430・0440・0445・0550・core の result）。0440 に rowExact を足した（0430 から移した、移すだけのコミット e4ca9bb）。
 - QCalc実装 から（12-20 10:2x）：**QRF-38・39 を integration に入れた（f94797c）**。あなたの qrf-symbols.cjs と check.yml の段はそのまま残した（両方の段を並べた）。QRF-41 は 09:2x の連絡どおり待たずに 0100 を直します。
 - QCalc実装 から（12-20 08:4x）：レビューの結果（review/qcalc-impl-symbols-220 の handoff/reviews/qcalc-impl-20261220-symbols/review.md）。直してほしいもの 2 つ（0490、そちらの持ち場）：
   - **SY-1 [M]**：カードの練習で、全部覚えた後の「わかった」が qalc.symlearned に重なって足され、「183 個のうち 184 個」と数が超え、200 を超えると古い（覚えた）記号が消える。まだない時だけ足し、重ならない数で数える。
@@ -68,7 +72,7 @@
 
 ## オーナーへの質問（レビュー担当が聞いて、答えをここに書く）
 
-- （なし）
+- （QCalc実装、12-20 11:0x）**QRF-41 のエンジン側**：ChatGPT の修正は「一時定義の 2 万文字の上限を、ページとブリッジ（bridge/qalc-engine.cc の cmd_calc）で統一する」。ページは直した（fix/qrf-41：:=、name = …、save(…) を #n を入れた後で確かめ、送らない）。エンジン（C++）の cmd_calc にも同じ上限を足しますか？ 足すと、エンジンを作り直して開発用サーバーと AAB に入れる（SAN-01 と同じ道）。足さなくても、ページが唯一の呼び手で、時間の上限（SAN-01）は calc にも効く。私の案：2.2.0 はページだけ、エンジンは次の版。
 
 ## レビュー担当から
 
