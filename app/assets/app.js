@@ -31828,14 +31828,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return true;
   }
   // an example row: the expression and the engine's answer (as the calculator works it out); a tap puts it into the input field
-  function cardExample(list, expr, live) {
+  // ((2.2.0, QRF-49 of ChatGPT's review) sent: the expression for the engine when it is not the one shown and put into the field (the
+  // slider of Σ: sum(k^2, k, 1, n) in the field, which engineForm sends as sum(\k^2, 1, n, \k))
+  function cardExample(list, expr, live, sent) {
     const val = el('span', { class: 'lc-ex-v', text: tr('t.calculating.c57377', 'Calculating…', '計算中…') });
     const row = tapButton({ class: 'lc-ex', 'data-ex': expr }, () => useExample(toDisplay(expr)));
     // shown with the real minus sign (−); the input field gets the expression as it is
     const shown = prettyExpr(toDisplay(expr)).replace(/(^|[\s(])-(?=[\s\d(\p{L}])/gu, '$1−');
     row.append(el('span', { class: 'lc-ex-e', text: shown }), val);
     list.append(row);
-    return Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { mixed_units: false }), timeout: 4000 }).then((r) => {
+    return Bridge.send('calc', { expr: sent || expr, opts: Object.assign(engineOpts(), { mixed_units: false }), timeout: 4000 }).then((r) => {
       if (!live()) return false;
       const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
       if (!r || !r.ok || !r.result || r.timeout || err) { row.remove(); return false; }
@@ -31903,9 +31905,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const range = el('input', { type: 'range', min: '1', max: '10', step: '1', value: '3', 'aria-label': isInt ? tr('t.the-upper-bound-b.d0b8ee', 'The upper bound b', '上端 b') : tr('t.the-last-n.15c560', 'The last n', '最後の n') });
     let gen = 0;
     const draw = () => {
+      // ((QRF-49) Σ: QCalc's form sum(k^2, k, 1, n) shown and put into the field, the engine's order sum(\k^2, 1, n, \k) sent, as engineForm
+      // sends what is typed in the field (the engine had said "k is not a valid variable", and the row was not shown))
       const n = range.valueAsNumber, expr = isInt ? 'integrate(x^2, 0, ' + range.value + ')' : 'sum(k^2, k, 1, ' + range.value + ')', g0 = ++gen;
       out.textContent = '';
-      cardExample(out, expr, () => g0 === gen); // (the answer of the newest position only)
+      cardExample(out, expr, () => g0 === gen, isInt ? undefined : 'sum(\\k^2, 1, ' + range.value + ', \\k)'); // (the answer of the newest position only)
       const W = c.clientWidth || 280, H = 110, dpr = window.devicePixelRatio || 1, g = c.getContext('2d'), col = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#2563eb';
       c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); g.scale(dpr, dpr); g.fillStyle = col; g.strokeStyle = col; // num-ok: draw
       const X = (x) => W * x / 10, Y = (y) => H - H * y / 100; // num-ok: draw
