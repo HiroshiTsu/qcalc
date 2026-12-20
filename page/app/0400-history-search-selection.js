@@ -102,13 +102,16 @@
     vibrate();
     updateSelected();
   }
-  // all the lines from the one chosen last to this one (in the order of the history)
+  // all the lines from the one chosen last to this one, in the order they are shown ((fix/hist-table-220, HT-3) the lines pinned with ★ at
+  // the top, then the others: until then in the order of the history, and a pinned line, shown at the top, was chosen too when it was
+  // between them there: #2, then #4 held, added #3 pinned at the top: 9, not 6)
   function selectRange(item) {
     const h = item._h;
     if (!h || !histSel) return;
-    const a = selLast ? history.indexOf(selLast) : -1, b = history.indexOf(h);
+    const shown = history.filter((x) => x && x.star).concat(history.filter((x) => x && !x.star));
+    const a = selLast ? shown.indexOf(selLast) : -1, b = shown.indexOf(h);
     if (a < 0 || b < 0) { toggleSelected(item); return; }
-    for (let k = Math.min(a, b); k <= Math.max(a, b); k++) histSel.add(history[k]);
+    for (let k = Math.min(a, b); k <= Math.max(a, b); k++) histSel.add(shown[k]);
     for (const it of histEl.querySelectorAll('.h-item')) { const on = histSel.has(it._h); it.classList.toggle('sel', on); it.setAttribute('aria-selected', String(on)); }
     selLast = h;
     updateSelected();

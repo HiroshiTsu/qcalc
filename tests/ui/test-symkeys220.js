@@ -14,6 +14,8 @@
 //   SK07 German at 360 px: the tabs fit (none cut), nothing wider than the screen; the keys of the page of symbols 44 px high or more
 //   SK08 (fix/key-page-count, 12-20) the texts count the page ≦∈α: the manual's key-pages in English and Japanese says five pages, has a
 //        row ≦∈α and calls Bits the sixth page; the setting of Bits says "A sixth tab" (6 つ目のタブ). Before the fix: four pages, fifth
+//   SK10 (R-4 of the reviewer's second review) with 20 symbols pinned, ≥ held: pinned, and the message names the one that came off (the
+//        oldest, the last of the list), "(20 at most)"; still 20 pinned. Before: "Pinned to My symbols" only, the oldest gone without a word
 //   SK--  no page errors
 // Before S2 (feature/symbols-d054 63e85ed, run 12-20): SK01 failed (no tab) and the test stopped at SK02 (no page of symbols to open).
 // Usage: node test-symkeys220.js <url>
@@ -35,6 +37,7 @@ async function open(browser, o) {
       localStorage.setItem('qalc.defaults115', 'true'); localStorage.setItem('qalc.try3d', '"2026-11-01"');
       localStorage.setItem('qalc.settings', JSON.stringify({ natural: false }));
       if (o.noReplace) localStorage.setItem('qalc.symreplace', 'false');
+      if (o.pins) localStorage.setItem('qalc.sympins', JSON.stringify(o.pins));
     } catch (e) { }
   }, o);
   const page = await ctx.newPage();
@@ -161,6 +164,25 @@ async function open(browser, o) {
     ja: /5 つのページ/.test(m8ja) && /≦∈α/.test(m8ja) && /6 つ目のページ/.test(m8ja) && !/4 つのページ|5 つ目のページ/.test(m8ja),
     set: /'A sixth tab: AND/.test(app8) && /'6 つ目のタブ：/.test(app8) && !/'A fifth tab: AND/.test(app8) };
   check('SK08', 'the manual (en, ja) counts five pages with ≦∈α, Bits the sixth; the setting of Bits says "A sixth tab"', s8.en && s8.ja && s8.set, s8);
+  // SK10
+  {
+    const H0 = await open(browser);
+    const ids0 = await H0.page.evaluate(() => { const sy = QalcCore.symbols, out = []; for (const f of sy.KEY_FIELDS) if (f !== 'mine') for (const k of sy.keysOf(f, { pins: [], recent: [] }, 'en')) if (!out.includes(k.id) && k.id !== 'ge') out.push(k.id); return out.slice(0, 20); });
+    const last = await H0.page.evaluate((id) => QalcCore.symbols.keyOf(QalcCore.symbols.symbolById(id), 'en').label, ids0[19]);
+    await H0.ctx.close();
+    const H10 = await open(browser, { pins: ids0 });
+    await H10.page.evaluate(() => document.getElementById('tab-sym').click()); await sleep(500);
+    if (!(await H10.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).some((k) => k.textContent === '≥')))) {
+      await H10.page.evaluate(() => { const f = Array.from(document.querySelectorAll('#grid .key')).find((k) => /▾/.test(k.textContent)); f.click(); }); await sleep(400);
+      await H10.page.evaluate(() => { const b = Array.from(document.querySelectorAll('.varpop.sym-fields button')).find((x) => /Relations/.test(x.textContent)); if (b) b.click(); }); await sleep(500);
+    }
+    await H10.holdKey('≥');
+    const s10 = await H10.state();
+    const pins10 = JSON.parse(J(await H10.page.evaluate(() => localStorage.getItem('qalc.sympins'))) || '[]');
+    await H10.ctx.close();
+    check('SK10', '20 pinned, ≥ held: pinned, and the oldest named as come off (20 at most)', pins10.length === 20 && pins10[0] === 'ge' && !pins10.includes(ids0[19]) &&
+      s10.toast.includes('came off') && s10.toast.includes(last) && /20/.test(s10.toast), { toast: s10.toast, last, pins10: pins10.slice(0, 3) });
+  }
   check('SK--', 'no page errors', errors.length === 0, errors);
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);
