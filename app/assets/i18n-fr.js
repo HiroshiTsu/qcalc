@@ -50,6 +50,10 @@
     "t.learned-of.e3e402": "Appris : {0} sur {1}",
     "t.again.fcd761": "Encore",
     "t.i-knew-it.fcc281": "Je le savais",
+    "t.you-know-all-symbols.73c87e": "Vous connaissez les {0} symboles",
+    "t.practice-them-again.2bbd2f": "S'entraîner encore",
+    "t.start-over.51dd91": "Recommencer",
+    "t.the-record-of-the-symbols.d662d8": "Le suivi des symboles appris a été effacé",
     "t.symbol-keys-and-a-dictionary.652677": "Touches de symboles et un dictionnaire des symboles : la page ≦∈α a les signes par domaine (appui long pour en épingler un), un nom tapé (leq, alpha) propose son signe, et 📖 Apprendre › Symboles a une carte pour chacun des 183 signes",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
@@ -1062,7 +1066,7 @@
     "t.the-band-shows-whole-numbers.9e838c": "Le bandeau n’affiche que des nombres entiers",
     "t.not-within-bits-the-lowest.adc169": "Ne tient pas sur {0} bits : les {0} bits de poids faible sont affichés",
     "t.show-the-bits-page-of-keys.3178ec": "Afficher la page de touches Bits (pour programmeurs)",
-    "t.a-fifth-tab-and-or-xor-not.9877e8": "Un cinquième onglet : ET, OU, XOR, NON, décalages et A–F ; le résultat en base 16, 10, 8 et 2 avec ses bits, sur 8 à 64 bits, signé ou non",
+    "t.a-fifth-tab-and-or-xor-not.9877e8": "Un sixième onglet : ET, OU, XOR, NON, décalages et A–F ; le résultat en base 16, 10, 8 et 2 avec ses bits, sur 8 à 64 bits, signé ou non",
     "t.programmer-keys-bits.8af075": "Touches pour programmeurs (bits)",
     "t.and-or-xor-not-shifts-the.edd8f0": "ET, OU, XOR, NON, décalages ; le résultat en base 16, 10, 8 et 2 avec ses bits",
     "t.the-bits-page-is-on-settings.2844b6": "La page Bits est activée (Paramètres › Plus de paramètres)",

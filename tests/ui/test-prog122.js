@@ -1,4 +1,6 @@
 // QCalc 1.22.0 (the owner's request of 12-05, 6): the programmer's page of keys
+//   (fix/tabs-crowded, 12-20: the page of symbols ≦∈α of D-054 S2 made Bits the sixth tab: PG01 and PG11 count 6 and 5 tabs, not 5 and 4;
+//   at 360 px the names of words show the signs f(x), ∫, ▦ when they would be cut — test-tabs220.js)
 //   PG01 a fifth tab "Bits" (the setting on): at 360 px the five tabs fit in English, German, Italian and Japanese (at 320 px a long
 //        name may end in "…"); the page has 30 keys in 6
 //        columns (AND OR XOR NOT ⌫ AC, << >> ( ) A–F, the digits, × − + =), every key 48 px high or more, and the band above them
@@ -84,8 +86,8 @@ async function open(browser, o) {
       out[lang + w] = m;
       await H.ctx.close();
     }
-    const ok = Object.entries(out).every(([k, m]) => m.tabs.length === 5 && (m.cut.length === 0 || k.slice(-3) === '320') && m.n === 30 && m.cols === 6 && m.minH >= 47.5 && m.minW >= 44 && m.band && m.on && m.sw <= +k.slice(-3));
-    check('PG01', 'a fifth tab; the five tabs fit at 360 px (en, de, it, ja; at 320 px "…" may cut a long name); 30 keys in 6 columns, 48 px high or more; the band', ok, out);
+    const ok = Object.entries(out).every(([k, m]) => m.tabs.length === 6 && (m.cut.length === 0 || k.slice(-3) === '320') && m.n === 30 && m.cols === 6 && m.minH >= 47.5 && m.minW >= 44 && m.band && m.on && m.sw <= +k.slice(-3));
+    check('PG01', 'a sixth tab (after ≦∈α, D-054 S2); the six tabs fit at 360 px (en, de, it, ja; at 320 px "…" may cut a long name); 30 keys in 6 columns, 48 px high or more; the band', ok, out);
   }
   const H = await open(browser, {});
   const { page } = H;
@@ -193,7 +195,7 @@ async function open(browser, o) {
     await G.page.evaluate(() => { const t = Array.from(document.querySelectorAll('.panel.open .tool-list > *')).find((b) => /Programmer keys/.test(b.textContent)); t.click(); });
     await sleep(1200);
     const after = await G.page.evaluate(() => ({ tabs: Array.from(document.querySelectorAll('#pages .ptab')).map((t) => t.textContent), on: (document.querySelector('#pages .ptab.on') || {}).textContent, panels: document.querySelectorAll('.panel.open').length, band: !!document.getElementById('progbar') && !document.getElementById('progbar').hidden, saved: JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.settings'))).prog_keys }));
-    check('PG11', 'off at first: four tabs; Tools → "Programmer keys" (found by "hex") turns the setting on and opens the page', t0.length === 4 && found >= 1 && after.tabs.length === 5 && after.on === 'Bits' && after.panels === 0 && after.band && after.saved === true, { t0, found, after });
+    check('PG11', 'off at first: five tabs (with ≦∈α); Tools → "Programmer keys" (found by "hex") turns the setting on and opens the page', t0.length === 5 && found >= 1 && after.tabs.length === 6 && after.on === 'Bits' && after.panels === 0 && after.band && after.saved === true, { t0, found, after });
     await G.ctx.close();
   }
   check('PG--', 'no page errors', errors.length === 0, errors.slice(0, 5));

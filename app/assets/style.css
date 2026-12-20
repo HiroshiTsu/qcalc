@@ -425,6 +425,13 @@ input, select, textarea { font: inherit; color: inherit; }
    (::before), 38 px high instead of 48 */
 .pages-row .ptab { padding: 0 4px; min-width: 0; }
 .ptab-t { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ((2.2.0, fix/tabs-crowded) a name that would be cut: the tabs of words show the signs of their pages (0085 fitKeyTabs) */
+.ptab-s { display: none; }
+#pages.tabs-signs .ptab:has(.ptab-s) .ptab-t { display: none; }
+#pages.tabs-signs .ptab-s { display: block; white-space: nowrap; font-size: 15px; }
+#pages.tabs-tight { gap: 1px; grid-auto-columns: minmax(0, 1fr); } /* (six tabs at 320 px: the tabs share the room, little inside them) */
+.pages-row #pages.tabs-tight.tabs-signs .ptab { padding: 0 1px; }
+#pages.tabs-tight .ptab#tab-sym .ptab-t { letter-spacing: 0; }
 /* ((1.22.0, 6) with the fifth tab (Bits) a little less room inside the tabs: "Funktionen" lacked 1 px at 360 px and ended in "…") */
 .pages-row .pages:has(#tab-prog) .ptab, .keypad.kb-compact .pages:has(#tab-prog) .ptab,
 .pages-row .pages:has(#tab-sym) .ptab, .keypad.kb-compact .pages:has(#tab-sym) .ptab { padding: 0 3px; } /* ((2.2.0, S2) the tab of symbols too */
@@ -1182,6 +1189,7 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .sd-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 12px; margin: 10px 0; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); text-align: center; }
 .sd-front { font-size: 64px; }
 .sd-marks { display: flex; gap: 10px; }
+.sd-all { margin: 12px 0 4px; font-size: 16px; font-weight: 600; } /* (fix/symdict-practice) all symbols learned */
 .sd-marks .btn, .sd-card > .btn { min-height: 48px; min-width: 120px; }
 /* a form's variable box: letters to choose */
 .cf-vars { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 420px; }

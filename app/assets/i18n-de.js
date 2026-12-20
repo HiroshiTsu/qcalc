@@ -50,6 +50,10 @@
     "t.learned-of.e3e402": "Gelernt: {0} von {1}",
     "t.again.fcd761": "Noch einmal",
     "t.i-knew-it.fcc281": "Gewusst",
+    "t.you-know-all-symbols.73c87e": "Du kennst alle {0} Zeichen",
+    "t.practice-them-again.2bbd2f": "Noch einmal üben",
+    "t.start-over.51dd91": "Neu beginnen",
+    "t.the-record-of-the-symbols.d662d8": "Die gelernten Zeichen wurden zurückgesetzt",
     "t.symbol-keys-and-a-dictionary.652677": "Symboltasten und ein Wörterbuch der Zeichen: Die Seite ≦∈α hat die Zeichen nach Gebiet (gedrückt halten heftet eines an), ein getippter Name (leq, alpha) schlägt sein Zeichen vor, und 📖 Lernen › Symbole hat eine Karte für jedes der 183 Zeichen",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
@@ -1062,7 +1066,7 @@
     "t.the-band-shows-whole-numbers.9e838c": "Das Band zeigt nur ganze Zahlen",
     "t.not-within-bits-the-lowest.adc169": "Passt nicht in {0} Bit: die untersten {0} Bit werden gezeigt",
     "t.show-the-bits-page-of-keys.3178ec": "Die Tastenseite „Bits“ zeigen (für Programmierer)",
-    "t.a-fifth-tab-and-or-xor-not.9877e8": "Ein fünfter Reiter: UND, ODER, XOR, NICHT, Verschiebungen und A–F; das Ergebnis zur Basis 16, 10, 8 und 2 mit seinen Bits, in 8 bis 64 Bit, mit oder ohne Vorzeichen",
+    "t.a-fifth-tab-and-or-xor-not.9877e8": "Ein sechster Reiter: UND, ODER, XOR, NICHT, Verschiebungen und A–F; das Ergebnis zur Basis 16, 10, 8 und 2 mit seinen Bits, in 8 bis 64 Bit, mit oder ohne Vorzeichen",
     "t.programmer-keys-bits.8af075": "Tasten für Programmierer (Bits)",
     "t.and-or-xor-not-shifts-the.edd8f0": "UND, ODER, XOR, NICHT, Verschiebungen; das Ergebnis zur Basis 16, 10, 8 und 2 mit seinen Bits",
     "t.the-bits-page-is-on-settings.2844b6": "Die Seite „Bits“ ist an (Einstellungen › Weitere Einstellungen)",

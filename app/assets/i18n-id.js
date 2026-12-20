@@ -50,6 +50,10 @@
     "t.learned-of.e3e402": "Sudah dipelajari: {0} dari {1}",
     "t.again.fcd761": "Lagi",
     "t.i-knew-it.fcc281": "Saya tahu",
+    "t.you-know-all-symbols.73c87e": "Anda sudah mengenal semua {0} simbol",
+    "t.practice-them-again.2bbd2f": "Berlatih lagi",
+    "t.start-over.51dd91": "Mulai dari awal",
+    "t.the-record-of-the-symbols.d662d8": "Catatan simbol yang sudah dipelajari dihapus",
     "t.symbol-keys-and-a-dictionary.652677": "Tombol simbol dan kamus simbol: halaman ≦∈α berisi tanda menurut bidang (sentuh lama untuk menyematkan), nama yang diketik (leq, alpha) menyarankan tandanya, dan 📖 Belajar › Simbol berisi kartu untuk setiap tanda dari 183 tanda",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
@@ -1054,7 +1058,7 @@
     "t.the-band-shows-whole-numbers.9e838c": "Pita ini hanya menampilkan bilangan bulat",
     "t.not-within-bits-the-lowest.adc169": "Tidak muat dalam {0} bit: {0} bit terendah yang ditampilkan",
     "t.show-the-bits-page-of-keys.3178ec": "Tampilkan halaman tombol Bit (untuk pemrogram)",
-    "t.a-fifth-tab-and-or-xor-not.9877e8": "Tab kelima: AND, OR, XOR, NOT, geser, dan A–F; hasil dalam basis 16, 10, 8, dan 2 beserta bitnya, 8 sampai 64 bit, bertanda atau tidak",
+    "t.a-fifth-tab-and-or-xor-not.9877e8": "Tab keenam: AND, OR, XOR, NOT, geser, dan A–F; hasil dalam basis 16, 10, 8, dan 2 beserta bitnya, 8 sampai 64 bit, bertanda atau tidak",
     "t.programmer-keys-bits.8af075": "Tombol pemrogram (bit)",
     "t.and-or-xor-not-shifts-the.edd8f0": "AND, OR, XOR, NOT, geser; hasil dalam basis 16, 10, 8, dan 2 beserta bitnya",
     "t.the-bits-page-is-on-settings.2844b6": "Halaman Bit aktif (Setelan › Setelan lainnya)",

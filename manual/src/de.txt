@@ -101,7 +101,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 
 ## new-1-17 | Neu in 1.17.1
 - **Nach = bleiben Ausdruck und Antwort im Feld**: [[!=]] lässt den Ausdruck als eine graue Zeile im Feld (davor die Nummer seiner Zeile, etwa „#12“) und die Antwort groß darunter. Die Zeile kommt sofort in den Verlauf und erscheint an seinem Ende, wenn das Feld verlassen wird. Eine Zahl oder Funktion beginnt dann eine neue Rechnung; + − × ÷ und Ähnliches rechnen mit der Antwort (ans) weiter. Mit ⌫ oder einem Tippen auf den Ausdruck geändert, macht [[!=]] eine neue Zeile. Schalten Sie [[After =, keep the expression in the field with its answer]] in den Einstellungen aus, damit das Feld wie bisher geleert wird ([Die ersten drei Rechnungen](#first-steps)).
-- **Mehr Platz auf dem Bildschirm**: eine kurze Rechnung, deren Ausdruck und Antwort in eine Reihe passen, steht im Verlauf in einer Reihe (#12  12 × 7 = 84) ([Verlauf und Speicher](#history)). In einem Werkzeug mit einer Ergebniskarte steht die Hauptantwort in einer Zeile unten auf dem Bildschirm, solange die Karte nicht zu sehen ist (ein Tippen führt zur Karte; [Ein Werkzeug finden](#find-tools)). Wird der Verlauf mit dem Finger einen Bildschirm oder mehr zurückgeblättert, werden die Tasten ausgeblendet ([[Hide the keys when scrolling back the history]] in den Einstellungen). Auf großen Bildschirmen ab 840 dp Breite stehen „123“ und eine Funktionsseite nebeneinander ([Die vier Tastenseiten](#key-pages)).
+- **Mehr Platz auf dem Bildschirm**: eine kurze Rechnung, deren Ausdruck und Antwort in eine Reihe passen, steht im Verlauf in einer Reihe (#12  12 × 7 = 84) ([Verlauf und Speicher](#history)). In einem Werkzeug mit einer Ergebniskarte steht die Hauptantwort in einer Zeile unten auf dem Bildschirm, solange die Karte nicht zu sehen ist (ein Tippen führt zur Karte; [Ein Werkzeug finden](#find-tools)). Wird der Verlauf mit dem Finger einen Bildschirm oder mehr zurückgeblättert, werden die Tasten ausgeblendet ([[Hide the keys when scrolling back the history]] in den Einstellungen). Auf großen Bildschirmen ab 840 dp Breite stehen „123“ und eine Funktionsseite nebeneinander ([Die Tastenseiten](#key-pages)).
 - **Eine Verlaufsdatei (CSV) einlesen** (QCalc Pro): [[Read a history file (CSV file)]] in 🕘 liest eine exportierte Datei; Sie wählen, ob ihre Zeilen ans Ende kommen oder den Verlauf ersetzen. Die exportierte Datei hat auch Spalten für ★, Notizen und # (die Nummer der Zeile) ([Den Verlauf exportieren und einlesen (CSV)](#export)).
 - **Das Bearbeiten einer Zeile beenden**: [[Cancel]] in Worten rechts im Band. Auch die Zurück-Taste, AC und Esc beenden es (der Verlauf bleibt, wie er war; [Eine Zeile des Verlaufs bearbeiten](#edit-line)).
 - **Korrigiert**: an Orten mit Zeitverschiebung und Sommerzeit konnte eine Zeitrechnung um eine Stunde abweichen. Mit TalkBack konnte das Zurücklesen des Verlaufs an sein Ende zurückspringen. Mit Antworten von 200.000 Ziffern im Verlauf war das Ändern der Textgröße mit zwei Fingern langsam. Mit Dezimalkomma stand die Summe der ausgewählten Zeilen wie „8;25“ da. Ein Beispiel des ersten Bildschirms, mitten in einer anderen Rechnung angetippt, konnte die nächste Antwort zur Dezimalzahl machen.
@@ -187,7 +187,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 | 3 | 🕘 (Verlaufsmenü) | Verlauf durchsuchen, Zeilen auswählen, exportieren, löschen |
 | 4 | Verlauf | Die Ausdrücke mit ihren Ergebnissen, das neueste unten |
 | 5 | Eingabefeld | Hier wird getippt; darunter das Ergebnis beim Tippen (Vorschau) |
-| 6 | Tastenseiten | Wechsel zwischen den Seiten 123, Funktionen, Analysis und Matrix |
+| 6 | Tastenseiten | Wechsel zwischen den fünf Seiten 123, Funktionen, Analysis, Matrix und ≦∈α (Zeichen) |
 | 7 | Tasten | Ziffern, Operatoren und Funktionen |
 | 8 | Taste = | Rechnet und legt Ausdruck und Ergebnis im Verlauf ab |
 :shot: main | Der Hauptbildschirm (die Nummern entsprechen der Tabelle)
@@ -342,18 +342,19 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 
 # keys | Tasten und Eingabehilfen
 
-## key-pages | Die vier Tastenseiten
-:what: Die Tasten liegen auf vier Seiten, die mit den Reitern darüber gewechselt werden.
+## key-pages | Die Tastenseiten
+:what: Die Tasten liegen auf fünf Seiten, die mit den Reitern darüber gewechselt werden.
 | Seite | Wichtigste Tasten |
 | 123 | Ziffern, + − × ÷, Klammern, %, ^, √ |
 | [[Functions]] | sin, cos, tan, log, ln, Betrag, Fakultät und mehr |
 | [[Calculus]] | Ableitung d/dx, Integral ∫, Grenzwert lim, Summe Σ, Produkt Π, Gleichungen |
 | [[Matrix]] | Matrix ▦, Determinante det, Transponierte, Inverse |
+| ≦∈α | Zeichen nach Gebiet: Relationen, Mengen, Logik, Analysis, griechische Buchstaben und mehr; zuerst „Meine Zeichen“ ([Symboltasten und Wörterbuch](#symbol-keys)) |
 :tip: Wenn Sie den Namen einer Funktion nicht kennen, suchen Sie in [[Lists: functions, units, constants]] ([Listen](#lists)).
 :tip: Für mehr Verlauf die Tasten einklappen: ⌄ rechts neben den Reitern, oder auf der Reiterzeile nach unten wischen. ⌃, nach oben wischen oder ein Tippen ins Eingabefeld holt sie zurück (beim nächsten Öffnen sind sie wieder da).
 :tip: Wird der Verlauf mit dem Finger einen Bildschirm oder mehr zurückgeblättert, klappen die Tasten von selbst weg (wie mit ⌄). Sie kommen zurück am Ende des Verlaufs (auch nach einem Wischen, oder wenn der Finger dort nach oben gleitet), mit einem Tippen ins Eingabefeld, mit ⌃ oder wenn eine Antwort des Verlaufs ins Feld gesetzt wird. Nicht im Querformat oder mit zwei Spalten. [[Hide the keys when scrolling back the history]] in den Einstellungen schaltet es aus.
 :tip: Auf einem Bildschirm ab 840 dp Breite, auf dem mit zwei Seiten jede Taste 48 dp oder mehr behält (ein Tablet, ein aufgeklapptes Foldable, ein breites Fenster eines Chromebooks), stehen „123“ und eine Funktionsseite nebeneinander. Die Reiter wechseln nur die Funktionsseite.
-:tip: Eine fünfte Seite, [[Bits]], kommt mit [[Show the Bits page of keys (for programmers)]] in [[More settings]] ([Tasten für Programmierer](#programmer)).
+:tip: Eine sechste Seite, [[Bits]], kommt mit [[Show the Bits page of keys (for programmers)]] in [[More settings]] ([Tasten für Programmierer](#programmer)).
 
 ## symbol-keys | Symboltasten und das Wörterbuch der Zeichen
 :what: Die Tastenseite ≦∈α hat die Zeichen der Mathematik nach Gebiet: Relationen (≤ ≠ ≈), Mengen (∈ ∪ ∩), Logik (∧ ∨ ¬), Analysis (∫ Σ lim), griechische Buchstaben und mehr. Das Wörterbuch in [[Learn: the math of each calculation]] sagt zu jedem der 183 Zeichen, wie es gelesen wird, was es bedeutet und wie QCalc damit rechnet.

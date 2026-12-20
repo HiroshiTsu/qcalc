@@ -101,7 +101,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 
 ## new-1-17 | Novedades de 1.17.1
 - **Tras =, la expresión y su respuesta se quedan en el campo**: [[!=]] deja la expresión en el campo como una línea gris (con el número de su línea delante, como «#12») y su respuesta grande debajo. La línea entra en el historial enseguida y aparece al final del historial cuando se deja el campo. Un número o una función empiezan entonces un cálculo nuevo; + − × ÷ y similares siguen desde la respuesta (ans). Si la cambias con ⌫ o tocando la expresión, [[!=]] crea una línea nueva. Desactiva [[After =, keep the expression in the field with its answer]] en los ajustes para que el campo se vacíe como antes ([Tus tres primeros cálculos](#first-steps)).
-- **Más espacio en la pantalla**: un cálculo corto cuya expresión y respuesta caben en una fila aparece en una fila en el historial (#12  12 × 7 = 84) ([Historial y memoria](#history)). En una herramienta con una tarjeta de resultados, la respuesta principal aparece en una línea abajo mientras la tarjeta no se ve (al tocarla vas a la tarjeta; [Encontrar una herramienta](#find-tools)). Al volver atrás en el historial una pantalla o más con el dedo, las teclas se ocultan ([[Hide the keys when scrolling back the history]] en los ajustes). En pantallas grandes de 840 dp de ancho o más, «123» y una página de funciones aparecen una junto a otra ([Las cuatro páginas de teclas](#key-pages)).
+- **Más espacio en la pantalla**: un cálculo corto cuya expresión y respuesta caben en una fila aparece en una fila en el historial (#12  12 × 7 = 84) ([Historial y memoria](#history)). En una herramienta con una tarjeta de resultados, la respuesta principal aparece en una línea abajo mientras la tarjeta no se ve (al tocarla vas a la tarjeta; [Encontrar una herramienta](#find-tools)). Al volver atrás en el historial una pantalla o más con el dedo, las teclas se ocultan ([[Hide the keys when scrolling back the history]] en los ajustes). En pantallas grandes de 840 dp de ancho o más, «123» y una página de funciones aparecen una junto a otra ([Las páginas de teclas](#key-pages)).
 - **Leer un archivo del historial (CSV)** (QCalc Pro): [[Read a history file (CSV file)]] en 🕘 lee un archivo que exportaste, y eliges añadir sus líneas al final o usarlas en lugar del historial. El archivo exportado tiene también columnas para ★, notas y # (el número de la línea) ([Exportar y leer el historial (CSV)](#export)).
 - **Dejar de editar una línea**: [[Cancel]] en palabras a la derecha de la banda. El botón Atrás, AC y Esc también la detienen (el historial queda como estaba; [Editar una línea del historial](#edit-line)).
 - **Corregido**: en lugares con diferencia horaria y horario de verano, un cálculo de horas podía desviarse una hora. Con TalkBack, al leer el historial hacia atrás podía saltar al final. Con respuestas de 200 000 dígitos en el historial, cambiar el tamaño del texto con dos dedos era lento. Con coma decimal, la suma de las líneas elegidas aparecía como «8;25». Un ejemplo de la primera pantalla tocado en medio de otro cálculo podía dar la siguiente respuesta en decimal.
@@ -187,7 +187,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 | 3 | 🕘 (menú del historial) | Buscar en el historial, elegir líneas, exportar, borrar |
 | 4 | Historial | Las expresiones y sus resultados, la más nueva abajo |
 | 5 | Campo de entrada | Donde escribes; debajo, el resultado mientras escribes (la vista previa) |
-| 6 | Páginas de teclas | Cambian entre las cuatro páginas 123, Funciones, Cálculo y Matriz |
+| 6 | Páginas de teclas | Cambian entre las cinco páginas 123, Funciones, Cálculo, Matriz y ≦∈α (símbolos) |
 | 7 | Teclas | Dígitos, operadores y funciones |
 | 8 | Tecla = | Calcula y guarda la expresión y el resultado en el historial |
 :shot: main | La pantalla principal (los números son los de la tabla)
@@ -342,18 +342,19 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 
 # keys | Teclas y ayudas para escribir
 
-## key-pages | Las cuatro páginas de teclas
-:what: Las teclas están en cuatro páginas que se cambian con las pestañas de arriba.
+## key-pages | Las páginas de teclas
+:what: Las teclas están en cinco páginas que se cambian con las pestañas de arriba.
 | Página | Teclas principales |
 | 123 | Dígitos, + − × ÷, paréntesis, %, ^, √ |
 | [[Functions]] | sin, cos, tan, log, ln, valor absoluto, factorial y más |
 | [[Calculus]] | Derivada d/dx, integral ∫, límite lim, suma Σ, producto Π, ecuaciones |
 | [[Matrix]] | Matriz ▦, determinante det, traspuesta, inversa |
+| ≦∈α | Signos por campo: relaciones, conjuntos, lógica, cálculo, letras griegas y más; primero «Mis símbolos» ([Teclas de símbolos y diccionario](#symbol-keys)) |
 :tip: Si no sabes el nombre de una función, búscalo en [[Lists: functions, units, constants]] ([Listas](#lists)).
 :tip: Para ver más historial, pliega las teclas con ⌄ a la derecha de las pestañas, o desliza hacia abajo sobre la fila de pestañas. ⌃, deslizar hacia arriba o tocar el campo de entrada las devuelve (al volver a abrir la app vuelven a estar).
 :tip: Al volver atrás en el historial una pantalla o más con el dedo, las teclas se pliegan solas (como con ⌄). Vuelven al llegar al final del historial (también tras deslizarlo con impulso, o al deslizar el dedo hacia arriba allí), al tocar el campo de entrada, con ⌃ o al poner una respuesta del historial en el campo. No en horizontal ni con dos columnas. [[Hide the keys when scrolling back the history]] en los ajustes lo desactiva.
 :tip: En una pantalla de 840 dp de ancho o más en la que, con dos páginas, cada tecla sigue midiendo 48 dp o más (una tableta, un plegable abierto, una ventana ancha de un Chromebook), «123» y una página de funciones aparecen una junto a otra. Las pestañas cambian solo el lado de las funciones.
-:tip: Una quinta página, [[Bits]], aparece con [[Show the Bits page of keys (for programmers)]] en [[More settings]] ([Teclas para programadores](#programmer)).
+:tip: Una sexta página, [[Bits]], aparece con [[Show the Bits page of keys (for programmers)]] en [[More settings]] ([Teclas para programadores](#programmer)).
 
 ## symbol-keys | Teclas de símbolos y diccionario de símbolos
 :what: La página ≦∈α de las teclas tiene los signos de las matemáticas por campo: relaciones (≤ ≠ ≈), conjuntos (∈ ∪ ∩), lógica (∧ ∨ ¬), cálculo (∫ Σ lim), letras griegas y más. El diccionario de [[Learn: the math of each calculation]] dice de cada uno de los 183 signos cómo se lee, qué significa y cómo lo calcula QCalc.

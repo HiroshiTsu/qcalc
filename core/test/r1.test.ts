@@ -3,20 +3,21 @@
 // 20,000 random lines; they must give the same answer and leave the line the same.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { snapshot } from '../src/settings.ts';
-import { checkRow, FORMAT } from '../src/history.ts';
+import { snapshot, touchedNames } from '../src/settings.ts';
+import { checkRow, FORMAT, MAX_LINE_NO, uniqueNumbers, nextNumber } from '../src/history.ts';
 import { rand } from './gen.ts';
 
-// app/assets/app.js of release/2.1.1 (99d4fe8), lines 1165–1176, as they were
+// app/assets/app.js of release/2.1.1 (99d4fe8), lines 1165–1176, as they were, but for the number of a line ((2.2.0, QRF-39): checked
+// before the line of a tool returns, a whole number from 1 to 999,999,999; it was any whole number above 0, and none for a tool)
 function histLineCheck(h: any): 0 | 1 | 2 { // eslint-disable-line @typescript-eslint/no-explicit-any
   if (!(h && typeof h === 'object' && !Array.isArray(h))) return 0;
   let fixed = false;
   for (const k of ['expr', 'result']) if (typeof h[k] === 'number' && isFinite(h[k])) { h[k] = String(h[k]); fixed = true; }
+  if ('n' in h && !(Number.isSafeInteger(h.n) && h.n > 0 && h.n <= 999999999)) { delete h.n; fixed = true; }
   // ((2.0.0) a line of a tool of IT: no expression, its input and its answer texts)
   if (h.tool !== undefined) { if (typeof h.tool !== 'string' || typeof h.tin !== 'string' || typeof h.result !== 'string') return 0; h.expr = ''; return fixed ? 2 : 1; }
   if (typeof h.expr !== 'string' || !h.expr.trim() || typeof h.result !== 'string') return 0;
   for (const k of ['input', 'tail', 'note']) if (k in h && typeof h[k] !== 'string') { delete h[k]; fixed = true; }
-  if ('n' in h && !(Number.isInteger(h.n) && h.n > 0)) { delete h.n; fixed = true; }
   if ('msgs' in h && !Array.isArray(h.msgs)) { delete h.msgs; fixed = true; }
   return fixed ? 2 : 1;
 }
@@ -89,3 +90,49 @@ test('snapshot: each check of the number format and the money on its own; the de
   assert.equal(mk({ settings: { precision: '20' } })().calc.precision, 15);
   assert.equal(mk({ settings: { max_decimals: 0 } })().display.maxDecimals, 0);
 });
+
+test('QRF-39 checkRow: the number of a line, of a tool too, a whole number from 1 to 999,999,999', () => {
+  assert.equal(MAX_LINE_NO, 999999999);
+  for (const n of [{ toString: 0 }, {}, '5', 0, -3, 1.5, 1e9, 9007199254740992, NaN, Infinity, null, true]) {
+    const t: { [k: string]: unknown } = { tool: 'sets', tin: '', result: '1', n };
+    assert.equal(checkRow(t), 2, 'tool ' + JSON.stringify(n)); assert.ok(!('n' in t));
+    const e: { [k: string]: unknown } = { expr: '1', result: '1', n };
+    assert.equal(checkRow(e), 2, 'line ' + JSON.stringify(n)); assert.ok(!('n' in e));
+  }
+  for (const n of [1, 7, 999999999]) {
+    const t: { [k: string]: unknown } = { tool: 'sets', tin: '', result: '1', n };
+    assert.equal(checkRow(t), 1); assert.equal(t.n, n);
+    const e: { [k: string]: unknown } = { expr: '1', result: '1', n };
+    assert.equal(checkRow(e), 1); assert.equal(e.n, n);
+  }
+});
+
+test('QRF-39 uniqueNumbers: a number on two lines is kept on the first; lines without one and others left as they are', () => {
+  const rows: { [k: string]: unknown }[] = [{ n: 5 }, { n: 6 }, { n: 5 }, {}, { n: 6 }, { n: 7 }];
+  assert.equal(uniqueNumbers([null, 3, 'x', ...rows]), true);
+  assert.deepEqual(rows, [{ n: 5 }, { n: 6 }, {}, {}, {}, { n: 7 }]);
+  assert.equal(uniqueNumbers(rows), false);
+  assert.equal(uniqueNumbers([]), false);
+});
+
+test('QRF-39 nextNumber: the next after the last one given; at 999,999,999 (or a last that is not one) the smallest no line has', () => {
+  assert.equal(nextNumber(0, []), 1);
+  assert.equal(nextNumber(41, [{ n: 41 }]), 42);
+  assert.equal(nextNumber(999999998, []), 999999999);
+  assert.equal(nextNumber(999999999, [{ n: 1 }, { n: 2 }, { n: 4 }, null, { x: 3 }]), 3);
+  assert.equal(nextNumber(999999999, []), 1);
+  assert.equal(nextNumber(1e12, [{ n: 1 }]), 2);
+  assert.equal(nextNumber(-1, [{ n: 2 }]), 1);
+  assert.equal(nextNumber(1.5, [{ n: 1 }]), 2);
+  assert.equal(nextNumber(0, [{ n: 1 }, { n: 2 }]), 3); // (a line has last + 1 already: never twice)
+  assert.equal(nextNumber(4, [{ n: 5 }, { n: 1 }]), 2);
+});
+
+test('QRF-38 touchedNames: names of settings only, once each; null when not a list', () => {
+  const known = ['precision', 'grouping', 'angle'];
+  for (const v of [{}, 42, 'precision', null, undefined, true]) assert.equal(touchedNames(v, known), null, String(v));
+  assert.deepEqual(touchedNames([], known), []);
+  assert.deepEqual(touchedNames(['precision', 5, {}, 'nope', 'precision', 'angle'], known), ['precision', 'angle']);
+  assert.deepEqual(touchedNames(['angle', 'grouping'], known), ['angle', 'grouping']);
+});
+

@@ -50,6 +50,10 @@
     "t.learned-of.e3e402": "Aprendidos: {0} de {1}",
     "t.again.fcd761": "De novo",
     "t.i-knew-it.fcc281": "Eu sabia",
+    "t.you-know-all-symbols.73c87e": "Você conhece todos os {0} símbolos",
+    "t.practice-them-again.2bbd2f": "Praticar de novo",
+    "t.start-over.51dd91": "Recomeçar",
+    "t.the-record-of-the-symbols.d662d8": "O registro dos símbolos aprendidos foi apagado",
     "t.symbol-keys-and-a-dictionary.652677": "Teclas de símbolos e um dicionário de símbolos: a página ≦∈α tem os sinais por área (toque e segure um para fixá-lo), um nome digitado (leq, alpha) sugere o seu sinal, e 📖 Aprender › Símbolos tem um cartão para cada um dos 183 sinais",
     // (end of D-054 S1)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
@@ -1054,7 +1058,7 @@
     "t.the-band-shows-whole-numbers.9e838c": "A faixa mostra só números inteiros",
     "t.not-within-bits-the-lowest.adc169": "Não cabe em {0} bits: são mostrados os {0} bits mais baixos",
     "t.show-the-bits-page-of-keys.3178ec": "Mostrar a página de teclas Bits (para programadores)",
-    "t.a-fifth-tab-and-or-xor-not.9877e8": "Uma quinta aba: AND, OR, XOR, NOT, deslocamentos e A–F; o resultado em base 16, 10, 8 e 2 com os bits, de 8 a 64 bits, com ou sem sinal",
+    "t.a-fifth-tab-and-or-xor-not.9877e8": "Uma sexta aba: AND, OR, XOR, NOT, deslocamentos e A–F; o resultado em base 16, 10, 8 e 2 com os bits, de 8 a 64 bits, com ou sem sinal",
     "t.programmer-keys-bits.8af075": "Teclas para programadores (bits)",
     "t.and-or-xor-not-shifts-the.edd8f0": "AND, OR, XOR, NOT, deslocamentos; o resultado em base 16, 10, 8 e 2 com os bits",
     "t.the-bits-page-is-on-settings.2844b6": "A página Bits está ativada (Configurações › Mais configurações)",

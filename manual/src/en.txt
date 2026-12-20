@@ -101,7 +101,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 
 ## new-1-17 | New in 1.17.1
 - **After =, the expression and its answer stay in the field**: [[!=]] leaves the expression in the field as one gray line (with the number of its line before it, such as "#12") and its answer large under it. The line goes into the history at once and shows at the end of the history when the field is left. A number or a function typed then starts a new calculation; + − × ÷ and the like go on from the answer (ans). Changed with ⌫ or a tap on the expression, [[!=]] makes a new line. Turn [[After =, keep the expression in the field with its answer]] off in the settings to have the field emptied as before ([Your first three calculations](#first-steps)).
-- **More room on the screen**: a short calculation whose expression and answer fit in one row shows in one row in the history (#12  12 × 7 = 84) ([History and memory](#history)). In a tool with a card of results, the main answer shows in one line at the bottom of the screen while the card is out of sight (a tap goes to the card; [Finding a tool](#find-tools)). Scrolling the history back a screen or more with a finger hides the keys ([[Hide the keys when scrolling back the history]] in the settings). On a large screen 840 dp wide or more, "123" and a page of functions show side by side ([The four pages of keys](#key-pages)).
+- **More room on the screen**: a short calculation whose expression and answer fit in one row shows in one row in the history (#12  12 × 7 = 84) ([History and memory](#history)). In a tool with a card of results, the main answer shows in one line at the bottom of the screen while the card is out of sight (a tap goes to the card; [Finding a tool](#find-tools)). Scrolling the history back a screen or more with a finger hides the keys ([[Hide the keys when scrolling back the history]] in the settings). On a large screen 840 dp wide or more, "123" and a page of functions show side by side ([The pages of keys](#key-pages)).
 - **Reading a history file (CSV)** (QCalc Pro): [[Read a history file (CSV file)]] in 🕘 reads a file you exported, and you choose to add its lines at the end or to use them in place of the history. The exported file has columns for ★, notes and # (the number of the line) too ([Exporting and reading the history (CSV)](#export)).
 - **Stopping the editing of a line**: [[Cancel]] in words at the right end of the band. The back button, AC and Esc stop it too (the history stays as it was; [Editing a line of the history](#edit-line)).
 - **Fixed**: in places with a time difference and summer time, a calculation of times could be one hour off. With TalkBack, reading back the history could jump back to its end. With answers of 200,000 digits in the history, two fingers changing the text size were slow. With a decimal comma, the sum of the lines selected showed like "8;25". An example of the first screen tapped in the middle of another calculation could make the next answer a decimal.
@@ -187,7 +187,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 | 3 | 🕘 (history menu) | Search the history, select lines, export, clear |
 | 4 | History | The expressions and their answers, the newest at the bottom |
 | 5 | Input field | Where you type. The answer while you type (the preview) shows under it |
-| 6 | Key pages | Switch between the four pages 123, Functions, Calculus and Matrix |
+| 6 | Key pages | Switch between the five pages 123, Functions, Calculus, Matrix and ≦∈α (symbols) |
 | 7 | Keys | Digits, operators and functions |
 | 8 | = key | Calculates and keeps the expression and the answer in the history |
 :shot: main | The main screen (the numbers are those of the table)
@@ -342,18 +342,19 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 
 # keys | Keys and typing help
 
-## key-pages | The four pages of keys
-:what: The keys are on four pages, switched with the tabs above them.
+## key-pages | The pages of keys
+:what: The keys are on five pages, switched with the tabs above them.
 | Page | Main keys |
 | 123 | Digits, + − × ÷, parentheses, %, ^, √ |
 | [[Functions]] | sin, cos, tan, log, ln, absolute value, factorial and more |
 | [[Calculus]] | Derivative d/dx, integral ∫, limit lim, sum Σ, product Π, equations |
 | [[Matrix]] | Matrix ▦, determinant det, transpose, inverse |
+| ≦∈α | Signs by field: relations, sets, logic, calculus, Greek letters and more; My symbols first ([Symbol keys and the dictionary](#symbol-keys)) |
 :tip: When you do not know the name of a function, look in [[Lists: functions, units, constants]] ([Lists](#lists)).
 :tip: To see more of the history, fold the keys away with ⌄ at the right end of the tabs, or swipe down on the row of tabs. ⌃, a swipe up or a tap on the input field brings them back (they are out again when the app is opened again).
 :tip: Scrolling the history back a screen or more with a finger folds the keys away by itself (as ⌄). They come back at the end of the history (after a fling too, or with the finger slid up there), with a tap on the input field, ⌃, or an answer of the history put into the field. Not in landscape or with two columns. [[Hide the keys when scrolling back the history]] in the settings turns it off.
 :tip: On a screen 840 dp wide or more where every key stays 48 dp or more with two pages (a tablet, a foldable opened, a wide window of a Chromebook), "123" and a page of functions show side by side. The tabs change the functions side only.
-:tip: A fifth page, [[Bits]], comes with [[Show the Bits page of keys (for programmers)]] in [[More settings]] ([Programmer keys](#programmer)).
+:tip: A sixth page, [[Bits]], comes with [[Show the Bits page of keys (for programmers)]] in [[More settings]] ([Programmer keys](#programmer)).
 
 ## symbol-keys | Symbol keys and the dictionary of symbols
 :what: The page ≦∈α of the keys has the signs of mathematics by field: relations (≤ ≠ ≈), sets (∈ ∪ ∩), logic (∧ ∨ ¬), calculus (∫ Σ lim), Greek letters and more. The dictionary in [[Learn: the math of each calculation]] says for each of 183 signs how it is read, what it means and how QCalc works it out.

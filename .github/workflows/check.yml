@@ -75,6 +75,10 @@ jobs:
         run: node tests/refactor/backup-symbols.cjs .
       - name: The money tools against ChatGPT's review of 2.2.0 (QRF-34, 35, 42, 43, 44, 45) and the values they keep in the history and its CSV file (QRF-33)
         run: node tests/refactor/money-review220.cjs . && node tests/refactor/keep-exact.cjs .
+      - name: A broken storage or data file never stops the start, and the numbers of the lines stay unique (2.2.0, QRF-38, QRF-39)
+        run: node tests/refactor/startup-broken.cjs .
+      - name: ChatGPT's review of 2.2.0, the items of QCalc実装2 (symbols, sets and logic) - each failed before its fix
+        run: node tests/refactor/qrf-symbols.cjs .
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
         run: node core/tools/ratchet.mjs
       - name: The TypeScript errors of app.js (checkJs) may not go up (2.2.0)
