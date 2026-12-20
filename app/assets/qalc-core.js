@@ -717,7 +717,8 @@ function shownDec(shown) {
 }
 // the text of a number shown, as keepResult of 2.1.1 read it (moved as it was): the yen at the end, the spaces of the groups, U+2212 and
 // "× 10^e" taken off
-const plain = (shown) => String(shown == null ? '' : shown).replace(/\s*円$/, '').replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/×10\^([+-]?\d+)$/, 'e$1');
+// ((2.2.0, QRF-33) and a % at the end: the number shown of a row of a %, compared with its value in % (33.333 % with 33.333…))
+const plain = (shown) => String(shown == null ? '' : shown).replace(/\s*(?:円|%)$/, '').replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/×10\^([+-]?\d+)$/, 'e$1');
 /**
  * Whether the number shown is not the value: true when the value is a decimal and the number shown is another decimal, or not a decimal
  * at all (only a number proved the same is "="). A value that is not a decimal text gives true too (it cannot be proved the same).
