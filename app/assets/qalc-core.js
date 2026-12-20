@@ -314,6 +314,46 @@ core.history = (function () {
 //
 // The version of the form: FORMAT.history. A line has no version of its own (none was written before 2.2.0), so the version is that
 // of the form these types describe; a later change of the form adds a version and the reading of the old one (R2, the codecs).
+/** The largest number of a line (2.2.0, QRF-39): 9 digits, as "#n" and the CSV file read a number of a line (B-10 A05). */
+const MAX_LINE_NO = 999999999;
+const lineNoOk = (n) => Number.isSafeInteger(n) && n > 0 && n <= MAX_LINE_NO;
+/**
+ * The numbers of the lines made unique (2.2.0, QRF-39): a number a line before has is taken away from the later ones, which then get new
+ * ones (as a line without a number does). Changes the lines; true when one was changed.
+ */
+function uniqueNumbers(rows) {
+    const seen = new Set();
+    let changed = false;
+    for (const h of rows) {
+        if (!h || typeof h !== 'object' || !('n' in h))
+            continue;
+        const r = h;
+        if (seen.has(r.n)) {
+            delete r.n;
+            changed = true;
+        }
+        else
+            seen.add(r.n);
+    }
+    return changed;
+}
+/**
+ * The number for a new line (2.2.0, QRF-39), the last number given being `last`: last + 1 when no line has it; at MAX_LINE_NO (a history
+ * of a billion lines, or a file or a backup that says so), or when a line has last + 1, the smallest number no line has: a number is
+ * never on two lines.
+ */
+function nextNumber(last, rows) {
+    const used = new Set();
+    for (const h of rows)
+        if (h && typeof h === 'object' && 'n' in h)
+            used.add(h.n);
+    if (Number.isSafeInteger(last) && last >= 0 && last < MAX_LINE_NO && !used.has(last + 1))
+        return last + 1;
+    let k = 1;
+    while (used.has(k))
+        k++;
+    return k;
+}
 /** The version of the forms of the core (2.2.0: the form of a history line as HistoryRow describes it). */
 const FORMAT = Object.freeze({ history: 1 });
 /**
@@ -334,6 +374,13 @@ function checkRow(h) {
             fixed = true;
         }
     }
+    // ((2.2.0, QRF-39) the number of the line, before the line of a tool returns: a whole number from 1 to MAX_LINE_NO, else taken away (the
+    // line gets a new one). Until then a line of a tool kept any n ({ toString: 0 } stopped the start), and 2^53 was kept, given again
+    // to the next lines)
+    if ('n' in r && !lineNoOk(r.n)) {
+        delete r.n;
+        fixed = true;
+    }
     if (r.tool !== undefined) {
         if (typeof r.tool !== 'string' || typeof r.tin !== 'string' || typeof r.result !== 'string')
             return 0;
@@ -347,17 +394,13 @@ function checkRow(h) {
             delete r[k];
             fixed = true;
         }
-    if ('n' in r && !(Number.isInteger(r.n) && r.n > 0)) {
-        delete r.n;
-        fixed = true;
-    }
     if ('msgs' in r && !Array.isArray(r.msgs)) {
         delete r.msgs;
         fixed = true;
     }
     return fixed ? 2 : 1;
 }
-return Object.freeze({ FORMAT, checkRow });
+return Object.freeze({ MAX_LINE_NO, uniqueNumbers, nextNumber, FORMAT, checkRow });
 })();
 // ---- core/src/numbers.ts
 core.numbers = (function () {
@@ -739,7 +782,21 @@ function snapshot(src) {
         pro: src.pro === true
     });
 }
-return Object.freeze({ snapshot });
+/**
+ * The names of the settings the user changed (qalc.touched, 1.15.0) as they may be kept (2.2.0, QRF-38): the texts of the list that are
+ * names of settings (known), once each; null when it is not a list (the key is then cleared, the other settings kept). A file or a
+ * storage with {} there stopped the start (new Set({})).
+ */
+function touchedNames(v, known) {
+    if (!Array.isArray(v))
+        return null;
+    const out = [];
+    for (const k of v)
+        if (typeof k === 'string' && known.includes(k) && !out.includes(k))
+            out.push(k);
+    return out;
+}
+return Object.freeze({ snapshot, touchedNames });
 })();
 // ---- core/src/shop.ts
 core.shop = (function () {

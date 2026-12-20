@@ -63,6 +63,39 @@ export type HistoryRow = {
   mini?: unknown;
 };
 
+/** The largest number of a line (2.2.0, QRF-39): 9 digits, as "#n" and the CSV file read a number of a line (B-10 A05). */
+export const MAX_LINE_NO = 999999999;
+const lineNoOk = (n: unknown): boolean => Number.isSafeInteger(n) && (n as number) > 0 && (n as number) <= MAX_LINE_NO;
+
+/**
+ * The numbers of the lines made unique (2.2.0, QRF-39): a number a line before has is taken away from the later ones, which then get new
+ * ones (as a line without a number does). Changes the lines; true when one was changed.
+ */
+export function uniqueNumbers(rows: readonly unknown[]): boolean {
+  const seen = new Set<unknown>();
+  let changed = false;
+  for (const h of rows) {
+    if (!h || typeof h !== 'object' || !('n' in h)) continue;
+    const r = h as { n?: unknown };
+    if (seen.has(r.n)) { delete r.n; changed = true; } else seen.add(r.n);
+  }
+  return changed;
+}
+
+/**
+ * The number for a new line (2.2.0, QRF-39), the last number given being `last`: last + 1 when no line has it; at MAX_LINE_NO (a history
+ * of a billion lines, or a file or a backup that says so), or when a line has last + 1, the smallest number no line has: a number is
+ * never on two lines.
+ */
+export function nextNumber(last: number, rows: readonly unknown[]): number {
+  const used = new Set<unknown>();
+  for (const h of rows) if (h && typeof h === 'object' && 'n' in h) used.add((h as { n?: unknown }).n);
+  if (Number.isSafeInteger(last) && last >= 0 && last < MAX_LINE_NO && !used.has(last + 1)) return last + 1;
+  let k = 1;
+  while (used.has(k)) k++;
+  return k;
+}
+
 /** The version of the forms of the core (2.2.0: the form of a history line as HistoryRow describes it). */
 export const FORMAT = Object.freeze({ history: 1 });
 
@@ -77,10 +110,13 @@ export function checkRow(h: unknown): 0 | 1 | 2 {
   const r = h as { [k: string]: unknown };
   let fixed = false;
   for (const k of ['expr', 'result']) { const v = r[k]; if (typeof v === 'number' && isFinite(v)) { r[k] = String(v); fixed = true; } }
+  // ((2.2.0, QRF-39) the number of the line, before the line of a tool returns: a whole number from 1 to MAX_LINE_NO, else taken away (the
+  // line gets a new one). Until then a line of a tool kept any n ({ toString: 0 } stopped the start), and 2^53 was kept, given again
+  // to the next lines)
+  if ('n' in r && !lineNoOk(r.n)) { delete r.n; fixed = true; }
   if (r.tool !== undefined) { if (typeof r.tool !== 'string' || typeof r.tin !== 'string' || typeof r.result !== 'string') return 0; r.expr = ''; return fixed ? 2 : 1; }
   if (typeof r.expr !== 'string' || !r.expr.trim() || typeof r.result !== 'string') return 0;
   for (const k of ['input', 'tail', 'note']) if (k in r && typeof r[k] !== 'string') { delete r[k]; fixed = true; }
-  if ('n' in r && !(Number.isInteger(r.n) && (r.n as number) > 0)) { delete r.n; fixed = true; }
   if ('msgs' in r && !Array.isArray(r.msgs)) { delete r.msgs; fixed = true; }
   return fixed ? 2 : 1;
 }

@@ -73,6 +73,8 @@ jobs:
         run: node tests/refactor/result-fixes.cjs .
       - name: The settings of the page of symbols in the data file (2.2.0) - written, read back, a wrong kind or length left out, cleared with the settings
         run: node tests/refactor/backup-symbols.cjs .
+      - name: A broken storage or data file never stops the start, and the numbers of the lines stay unique (2.2.0, QRF-38, QRF-39)
+        run: node tests/refactor/startup-broken.cjs .
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
         run: node core/tools/ratchet.mjs
       - name: The TypeScript errors of app.js (checkJs) may not go up (2.2.0)

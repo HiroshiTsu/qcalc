@@ -627,7 +627,9 @@
     store.set('qalc.defaults115', true);
   }
   // (1.15.0) the settings the user has changed (qalc.touched): a later change of a default can leave those alone
-  const touched = new Set(store.get('qalc.touched', []));
+  // ((2.2.0, QRF-38) read as a list of names of settings (QalcCore.settings.touchedNames); anything else cleared, the other settings kept:
+  // {} there (a backup or a storage broken) stopped every start at new Set({}), before the start's own catches)
+  const touched = new Set(((t) => { const ok = QalcCore.settings.touchedNames(t, Object.keys(DEFAULTS)); if (ok === null || ok.length !== t.length) { if (ok && ok.length) store.set('qalc.touched', ok); else store.del('qalc.touched'); } return ok || []; })(store.get('qalc.touched', [])));
   let lastSaved = Object.assign({}, S);
   function saveSettings() {
     if (kept && S.keep_eq === false) releaseKept('clear');
@@ -1195,6 +1197,8 @@
     const n0 = history.length;
     let fixed = false;
     histStore.set(history.filter((h) => { const c = histLineCheck(h); if (c === 2) fixed = true; return c > 0; }));
+    // ((2.2.0, QRF-39) a number on two lines: the later ones get new numbers (numberLines below)
+    if (QalcCore.history.uniqueNumbers(history)) fixed = true;
     if (fixed || history.length !== n0) { try { console.warn('history: ' + (n0 - history.length) + ' broken line(s) left out'); } catch (e) { } store.set('qalc.history', history); }
   }
   fitHistory();
@@ -1202,10 +1206,14 @@
   // and written "#12" in an expression for its answer (expandHistRefs). A number is never given twice: when old lines go
   // (deleted, or past 300 lines), the others keep theirs (qalc.histno: the last number given). Lines of earlier versions
   // get theirs in order at the first start.
-  let histNo = Math.max(Number(store.get('qalc.histno', 0)) || 0, ...history.map((h) => (h && Number(h.n)) || 0));
+  // ((2.2.0, QRF-39) the numbers of the lines are whole numbers up to MAX_LINE_NO (checkRow); a last number given above it is not one
+  // (a broken storage or file: the lines' own numbers count); at MAX_LINE_NO a number no line has (nextNumber). Until then 2^53 was given
+  // again to every new line, and #2^53 had no line)
+  const histNoOf = (v) => { const x = Math.floor(Number(v)); return Number.isSafeInteger(x) && x > 0 && x <= QalcCore.history.MAX_LINE_NO ? x : 0; }; // num-ok: count
+  let histNo = Math.max(histNoOf(store.get('qalc.histno', 0)), ...history.map((h) => (h && h.n) || 0));
   function numberLines() {
     let changed = false;
-    for (const h of history) if (h && typeof h === 'object' && !h.n) { h.n = ++histNo; changed = true; }
+    for (const h of history) if (h && typeof h === 'object' && !h.n) { h.n = QalcCore.history.nextNumber(histNo, history); if (h.n > histNo) histNo = h.n; changed = true; }
     if (changed) store.set('qalc.histno', histNo);
     return changed;
   }
@@ -33984,9 +33992,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // and the answer of a tool), and no more than the 300 kept; else none, and the file is not read (backupCheck). Until then a line
       // without its answer was taken, then left out at the start: the history of the file and that of before both gone)
       if (!Array.isArray(v) || v.length > 300 || !v.every((h) => histLineCheck(h) > 0 && h.expr.length <= MAX_RESULT)) return undefined;
+      // ((2.2.0, QRF-39) a number that is not one of a line was taken away by histLineCheck (the line gets a new one at the start); a
+      // number on two lines of the file is kept on the first only
+      QalcCore.history.uniqueNumbers(v);
       return v;
     }
-    if (k === 'qalc.histno') { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= 0 && n < 1e12 ? n : undefined; }
+    // ((2.2.0, QRF-39) the last number given, as a number of a line can be (9 digits, MAX_LINE_NO); until then up to 10^12
+    if (k === 'qalc.histno') { const n = Math.floor(Number(v)); return Number.isSafeInteger(n) && n >= 0 && n <= QalcCore.history.MAX_LINE_NO ? n : undefined; } // num-ok: count
+    // ((2.2.0, QRF-38) the names of the settings changed: a list of names of settings, as the start reads them; else left out
+    if (k === 'qalc.touched') { const ok = QalcCore.settings.touchedNames(v, Object.keys(DEFAULTS)); return ok && ok.length === v.length ? ok : undefined; }
     if (k === 'qalc.draft' || k === 'qalc.memory') return typeof v === 'string' && v.length <= MAX_INPUT ? v : undefined;
     if (k === 'qalc.lang') return LANGS.indexOf(v) >= 0 ? v : undefined;
     if (k === 'qalc.notes') {
