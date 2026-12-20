@@ -130,18 +130,40 @@
   // (an error to show: its English and Japanese texts with {0} … for the parts, translated when shown: errText)
   const SetErr = (id, en, ja, ...p) => { const e = new Error(en); e.id = id; e.en = en; e.ja = ja; e.p = p; e.user = true; return e; };
   const errText = (e) => (e && e.user ? TF(e.id, e.en, e.ja, ...(e.p || [])) : T('t.not-understood.29262d', 'Not understood', '読めません'));
+  // ((2.2.0, QRF-37 of ChatGPT's review) a number is the same element as another only when it is the same number: its key and its text
+  // are its exact decimal (the sign, the digits without leading zeros, the fraction without trailing zeros: 1.0 = 1, −0 = 0, 1.50 = 1.5).
+  // The key was made from Number, and 9007199254740993 was the same element as 9007199254740992, 1 as 1.0000000000000001. n (Number) is
+  // kept for the rules of a set built by a rule ({x ∈ U | x mod 2 = 0}); d is the exact decimal.
+  function decOf(t) {
+    const m = /^([−-]?)(\d+)(?:\.(\d+))?$/.exec(t);
+    if (!m) return null;
+    const i = m[2].replace(/^0+(?=\d)/, ''), f = (m[3] || '').replace(/0+$/, '');
+    return (m[1] && (i !== '0' || f) ? '-' : '') + i + (f ? '.' + f : '');
+  }
   function elemOf(t) {
     t = String(t).trim();
-    const n = /^[−-]?\d+(?:\.\d+)?$/.test(t) ? Number(t.replace('−', '-')) : NaN;
-    if (Number.isFinite(n)) return { k: 'n:' + n, t: String(n).replace('-', '−'), n };
+    const d = decOf(t);
+    if (d !== null) return { k: 'n:' + d, t: d.replace('-', '−'), n: Number(d), d };
     return { k: 's:' + t, t };
   }
+  // two exact decimals compared (−1, 0, 1)
+  function decCmp(a, b) {
+    const sa = a[0] === '-', sb = b[0] === '-';
+    if (sa !== sb) return sa ? -1 : 1;
+    const [ai, af = ''] = (sa ? a.slice(1) : a).split('.'), [bi, bf = ''] = (sb ? b.slice(1) : b).split('.');
+    const w = Math.max(af.length, bf.length), x = ai.length - bi.length || (ai + af.padEnd(w, '0') < bi + bf.padEnd(w, '0') ? -1 : ai + af.padEnd(w, '0') > bi + bf.padEnd(w, '0') ? 1 : 0);
+    return sa ? -Math.sign(x) : Math.sign(x);
+  }
+  // ((QRF-31) an exact decimal as a whole number of 10^-s, and back: the steps of "…" without the rounding of Number)
+  const scaled = (d, s) => { const neg = d[0] === '-', [i, f = ''] = (neg ? d.slice(1) : d).split('.'); const v = BigInt(i + f.padEnd(s, '0')); return neg ? -v : v; };
+  const unscaled = (v, s) => { const neg = v < 0n, a = (neg ? -v : v).toString().padStart(s + 1, '0'); return decOf((neg ? '-' : '') + (s ? a.slice(0, -s) + '.' + a.slice(-s) : a)); };
+  const fracLen = (d) => (d.indexOf('.') < 0 ? 0 : d.length - d.indexOf('.') - 1);
   const mkSet = (elems) => { const m = new Map(); for (const e of elems) if (!m.has(e.k)) m.set(e.k, e); if (m.size > SET_MAX) throw SetErr('t.a-set-has-more-than-elements.7dfc11', 'A set has more than {0} elements', '要素が {0} 個を超える集合です', SET_MAX); return { set: m }; };
   const setKey = (s) => '{' + sortElems(Array.from(s.set.values())).map((e) => e.k).join(',') + '}';
   function sortElems(a) {
     return a.slice().sort((x, y) => {
       const nx = x.n !== undefined, ny = y.n !== undefined;
-      if (nx && ny) return x.n - y.n;
+      if (nx && ny) return x.d !== undefined && y.d !== undefined ? decCmp(x.d, y.d) : x.n - y.n; // ((QRF-37) exact: 2^53 + 1 after 2^53)
       if (nx !== ny) return nx ? -1 : 1;
       return x.t < y.t ? -1 : x.t > y.t ? 1 : 0;
     });
@@ -169,21 +191,28 @@
       const it = items[i];
       const rng = /^([−-]?\d+)\s*(?:\.\.|…|〜|~)\s*([−-]?\d+)$/.exec(it);
       if (rng) {
-        const a = Number(rng[1].replace('−', '-')), b = Number(rng[2].replace('−', '-'));
-        if (Math.abs(b - a) > SET_MAX) throw SetErr('t.a-range-of-more-than-numbers.d02264', 'A range of more than {0} numbers', '{0} 個を超える範囲です', SET_MAX);
-        for (let x = a; a <= b ? x <= b : x >= b; x += a <= b ? 1 : -1) out.push(elemOf(String(x)));
+        // ((2.2.0, QRF-31 of ChatGPT's review) the ends as BigInt, the count of numbers fixed first, then that many made: with Number,
+        // {2^53..2^53} added the same element for ever (2^53 + 1 is 2^53), and the thread of the page stopped)
+        const a = BigInt(rng[1].replace('−', '-')), b = BigInt(rng[2].replace('−', '-')), up = a <= b, count = (up ? b - a : a - b) + 1n;
+        if (count > BigInt(SET_MAX)) throw SetErr('t.a-range-of-more-than-numbers.d02264', 'A range of more than {0} numbers', '{0} 個を超える範囲です', SET_MAX);
+        for (let k = 0n, x = a; k < count; k++, x += up ? 1n : -1n) out.push(elemOf(x.toString()));
         continue;
       }
       if (/^(?:…|\.\.\.?|⋯)$/.test(it)) {
         // 1, 2, …, 10: the step of the two before, up to the one after
         // ((2.0.0, the review of 12-07 16:10, 28) one number before: a step of 1 ({1, …, 10} as {1, 2, …, 10})
-        const end = items[i + 1] !== undefined ? elemOf(items[i + 1]).n : undefined, last = out.length ? out[out.length - 1].n : undefined;
-        const two = out.length >= 2 && out[out.length - 2].n !== undefined && last !== undefined && out[out.length - 2].n !== last;
-        const p = two ? [out[out.length - 2].n, last] : last !== undefined && end !== undefined && end !== last ? [last - Math.sign(end - last), last] : null;
+        // ((QRF-31) the numbers exact (d), the steps as BigInt of the smallest decimal place: with Number, x + step could stay x past 2^53)
+        const end = items[i + 1] !== undefined ? elemOf(items[i + 1]).d : undefined, last = out.length ? out[out.length - 1].d : undefined;
+        const two = out.length >= 2 && out[out.length - 2].d !== undefined && last !== undefined && out[out.length - 2].d !== last;
+        const sc = Math.max(fracLen(last || '0'), fracLen(end || '0'), two ? fracLen(out[out.length - 2].d) : 0);
+        const p = two ? [scaled(out[out.length - 2].d, sc), scaled(last, sc)] : last !== undefined && end !== undefined && end !== last ?
+          [scaled(last, sc) - (decCmp(end, last) > 0 ? 1n : -1n) * 10n ** BigInt(sc), scaled(last, sc)] : null; // (one number before: a step of 1)
         if (!p || p.some((x) => x === undefined) || end === undefined || p[1] === p[0]) throw SetErr('t.needs-a-number-before-it-and.2592fb', '“…” needs a number before it and one after it (1, …, 10 or 1, 3, …, 9)', '「…」の前と後に数が要ります（1, …, 10 や 1, 3, …, 9）');
-        const step = p[1] - p[0];
-        if (Math.abs((end - p[1]) / step) > SET_MAX) throw SetErr('t.a-range-of-more-than-numbers.d02264', 'A range of more than {0} numbers', '{0} 個を超える範囲です', SET_MAX);
-        for (let x = p[1] + step; step > 0 ? x < end : x > end; x += step) out.push(elemOf(String(Math.round(x * 1e9) / 1e9)));
+        const step = p[1] - p[0], E = scaled(end, sc), span = E - p[1];
+        // (the numbers strictly between the last and the end, each step; none when the end is not ahead)
+        const n = (span > 0n) === (step > 0n) && span !== 0n ? (span - (step > 0n ? 1n : -1n)) / step : 0n;
+        if (n > BigInt(SET_MAX)) throw SetErr('t.a-range-of-more-than-numbers.d02264', 'A range of more than {0} numbers', '{0} 個を超える範囲です', SET_MAX);
+        for (let k = 1n; k <= n; k++) out.push(elemOf(unscaled(p[1] + k * step, sc)));
         continue;
       }
       if (/^\{.*\}$/.test(it)) { const s = mkSet(parseElems(it.slice(1, -1))); out.push({ k: setKey(s), t: setText(s), sub: s }); continue; }
@@ -397,7 +426,7 @@
           if (typeof a !== 'number' || typeof b !== 'number') return false;
           return c.o === '<' ? a < b : c.o === '≤' ? a <= b : c.o === '>' ? a > b : a >= b;
         }
-        case 'in': { const x = cv(c.a, e), s = need(ev(c.set), '∈'); const has = s.set.has(elemOf(typeof x === 'number' ? String(x) : String(x)).k); return c.neg ? !has : has; }
+        case 'in': { const x = cv(c.a, e), s = need(ev(c.set), '∈'); const has = s.set.has(c.a.op === 'var' ? e.k : elemOf(String(x)).k); return c.neg ? !has : has; } // ((QRF-37) the element itself, not its Number)
         case 'and': return !!cv(c.a, e) && !!cv(c.b, e);
         case 'or': return !!cv(c.a, e) || !!cv(c.b, e);
         case 'not': return !cv(c.a, e);
@@ -645,7 +674,7 @@
     const tree = outB(tree0);
     const names = order.filter((n) => setNames(tree0).indexOf(n) >= 0 || n === 'U');
     const lit = (n) => { try { return sortElems(Array.from(mkSet(parseElems(n.v)).set.values())); } catch (e) { return []; } };
-    const pyEl = (e) => (e.n !== undefined ? String(e.n) : JSON.stringify(e.t));
+    const pyEl = (e) => (e.d !== undefined ? e.d : e.n !== undefined ? String(e.n) : JSON.stringify(e.t)); // ((QRF-37) the exact number)
     const py = (n) => {
       switch (n.op) {
         case 'name': return n.v; case 'el': return pyEl(elemOf(n.v));
