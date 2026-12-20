@@ -1,0 +1,71 @@
+[
+ {
+  "id": "K4-01",
+  "split": "development-extra-220",
+  "category": "constants",
+  "family": "engine_names",
+  "difficulty": "basic",
+  "operation": "eval",
+  "args": [
+   "1/(4π ε0)"
+  ],
+  "domain": "R",
+  "expected": {
+   "kind": "same_as_release",
+   "release": "2.1.1",
+   "engine_answer": "8.9875518 km/μF",
+   "engine_note": "release/2.1.1 のエンジン（x86、bridge は SAN-01 の前）と 2.2.0 のエンジンに直接送った答え（既定の設定、12-20）。ページを通した答えも 2.1.1 と同じであること"
+  },
+  "rationale_ja": "クーロン定数。ε0（真空の誘電率）を下線なしで打つ（R-1：2.2.0 の途中で ε0 が \\ε0 ＝ 0 になった）",
+  "qcalc_candidate": "1/(4π ε0)",
+  "qcalc_options": {},
+  "conditions": [],
+  "origin": "レビュー担当の 2 回目の見直し（coordinator-20261220-2.2.0b）【４】、12-20 09:26"
+ },
+ {
+  "id": "K4-02",
+  "split": "development-extra-220",
+  "category": "constants",
+  "family": "engine_names",
+  "difficulty": "basic",
+  "operation": "eval",
+  "args": [
+   "μ0 × 2 A/(2π × 1 m)"
+  ],
+  "domain": "R",
+  "expected": {
+   "kind": "same_as_release",
+   "release": "2.1.1",
+   "engine_answer": "400 nT",
+   "engine_note": "release/2.1.1 のエンジン（x86、bridge は SAN-01 の前）と 2.2.0 のエンジンに直接送った答え（既定の設定、12-20）。ページを通した答えも 2.1.1 と同じであること"
+  },
+  "rationale_ja": "2 A の直線電流から 1 m の磁束密度。μ0 を下線なしで打つ（R-1）",
+  "qcalc_candidate": "μ0 × 2 A/(2π × 1 m)",
+  "qcalc_options": {},
+  "conditions": [],
+  "origin": "レビュー担当の 2 回目の見直し（coordinator-20261220-2.2.0b）【４】、12-20 09:26"
+ },
+ {
+  "id": "K4-03",
+  "split": "development-extra-220",
+  "category": "constants",
+  "family": "engine_names",
+  "difficulty": "basic",
+  "operation": "eval",
+  "args": [
+   "1/√(ε0 μ0)"
+  ],
+  "domain": "R",
+  "expected": {
+   "kind": "same_as_release",
+   "release": "2.1.1",
+   "engine_answer": "299.792458 km/ms",
+   "engine_note": "release/2.1.1 のエンジン（x86、bridge は SAN-01 の前）と 2.2.0 のエンジンに直接送った答え（既定の設定、12-20）。ページを通した答えも 2.1.1 と同じであること"
+  },
+  "rationale_ja": "光の速さ。ε0 と μ0 の両方（R-1）",
+  "qcalc_candidate": "1/√(ε0 μ0)",
+  "qcalc_options": {},
+  "conditions": [],
+  "origin": "レビュー担当の 2 回目の見直し（coordinator-20261220-2.2.0b）【４】、12-20 09:26"
+ }
+]

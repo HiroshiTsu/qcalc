@@ -77,6 +77,15 @@ jobs:
         run: node tests/refactor/money-review220.cjs . && node tests/refactor/keep-exact.cjs .
       - name: A broken storage or data file never stops the start, and the numbers of the lines stay unique (2.2.0, QRF-38, QRF-39)
         run: node tests/refactor/startup-broken.cjs .
+      - name: What the keys of 2.1.1 typed is read the same (the reviewer's K-1, 2.2.0) - random expressions in the page of release/2.1.1 and in this one, a difference only where decided (ALLOWED)
+        run: |
+          git fetch --no-tags --depth=1 origin release/2.1.1
+          mkdir -p "$RUNNER_TEMP/prev211" && git archive FETCH_HEAD app/assets | tar -x -C "$RUNNER_TEMP/prev211"
+          node tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 200000 1 dot en
+          node tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 100000 2 comma de
+          node tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 50000 3 dot ja
+      - name: The names of the engine with a Greek letter (ε0, μ0, λC …, from the data of libqalculate in third_party) stay as typed (the reviewer's K-2, R-1, 2.2.0)
+        run: node tests/refactor/engine-names.cjs .
       - name: Defining again after a time limit, a file not saved or a delete that failed is a failure (2.2.0, QRF-40)
         run: node tests/refactor/redefine.cjs .
       - name: ChatGPT's review of 2.2.0, the items of QCalc実装2 (symbols, sets and logic) - each failed before its fix
