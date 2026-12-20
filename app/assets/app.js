@@ -804,9 +804,10 @@
     }
     // ((2.2.0, D-054 ⑧, D-058 ④) a symbol for writing, not for working out (≈ ≒ ∀ ⊥ ℝ …) stops the calculation, with why; in quotes (a
     // note) it does not. The tools of sets and logic were asked before this (itKindOf), so ∪ ⇒ … do not come here; ∠ and ∖ are the engine's
-    const st = QalcCore.symbols.stopSymbol(raw);
+    // ((QRF-46, R-2) looked at as the engine gets it: in the decimal comma's format 1,5 nCr 2 is 1.5 nCr 2, read; the text said as typed)
+    const st = QalcCore.symbols.stopSymbol(toInternal(raw)); // (toInternal: as it is in the decimal point's format)
     // (the reason from the ledger, in the 10 languages: core/src/symbols.ts, its why)
-    if (st) return trf('t.cannot-be-used-in-a.97f723', '{0} cannot be used in a calculation: {1}', '{0} は計算には使えません。{1}', st.char, QalcCore.symbols.textIn(st.sym.why, LANG));
+    if (st) return trf('t.cannot-be-used-in-a.97f723', '{0} cannot be used in a calculation: {1}', '{0} は計算には使えません。{1}', toDisplay(st.char), QalcCore.symbols.textIn(st.sym.why, LANG));
     return '';
   }
 
@@ -4783,6 +4784,8 @@
       }
       if (r.kind === 'not-logic') return trf('t.is-worked-out-as-not-1-true.30a43d', '¬{0} is worked out as “not” (1 true, 0 false)', '¬{0} は論理の否定（not）として計算しました（1 は真、0 は偽）', p);
       if (r.kind === 'not-bits') return trf('t.inverts-the-bits-5-6-for-not.04c643', '¬{0} inverts the bits (¬5 = −6). For “not”: ¬(1 > 2)', '¬{0} はビットの反転です（¬5 = −6）。論理の否定は ¬(1 > 2) の形で', p);
+      // ((K-3 of the reviewer's second review) n nCr r read as comb(n, r))
+      if (r.kind === 'ncr') return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name));
       if (r.kind === 'spaced-div') return trf('t.from-the-left-a-b-c-because.ef4352', '{0}: from the left, (a÷b) × c, because of the space after the division', '{0}：割り算のあとの空白で、左から (a÷b) × c と計算しました', p);
       return trf('t.is-the-logarithm-to-base-2.0cc13b', '{0} is the logarithm to base 2 (lb after a number is the pound: 5 lb)', '{0} は 2 を底とする対数です（数のあとの lb はポンド：5 lb）', p);
     }).join(' ');

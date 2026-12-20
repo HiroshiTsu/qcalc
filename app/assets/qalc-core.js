@@ -1364,7 +1364,9 @@ function hasTopComma(s, i, j) {
     return false;
 }
 // the end of a run of re from i (i itself when there is none): sticky patterns, so that the scan stops where the run does
-const RUN_SPACE = /[ \u00a0]*/y, RUN_NUM = /[\d.]+/y, RUN_NAME = /[\p{L}\p{N}_]+/uy, RUN_SUB = /[₀-₉]*/y;
+// ((QRF-46 of ChatGPT's review) a number with its exponent, 1E4, 2.5e−3: ∜1E4 was root(1, 4)E4, log₂ 1E3 log(1, 2)E3; the engine reads
+// 2e3 and 2E3 as 2 × 10³. An e or E not followed by digits is not part of the number: ∜2e is root(2, 4)e)
+const RUN_SPACE = /[ \u00a0]*/y, RUN_NUM = /[\d.]+(?:[eE][+\-−]?\d+)?/y, RUN_NAME = /[\p{L}\p{N}_]+/uy, RUN_SUB = /[₀-₉]*/y;
 const runEnd = (re, s, i) => { re.lastIndex = i; return re.test(s) ? re.lastIndex : i; };
 /** The operand that starts at i (spaces skipped): a group in brackets, a number, or a name with its arguments; [start, end) or null.
  *  (close: the closers of s, when the caller has them: the brackets in one step.) */
@@ -1540,6 +1542,41 @@ function kept(src, defined) {
     const def = /^\s*([α-ορ-ωϕϑϵϱ])\s*(?::=|=(?!=))/u.exec(src), defAt = def ? def[0].indexOf(def[1]) : -1;
     return (c, i) => names.has(c) || i === defAt;
 }
+// n nCr r and n nPr r (QRF-46 of ChatGPT's review, R-2 of the reviewer's second review; the owner 12-20 09:4x): read as comb(n, r) and
+// perm(n, r) only when both sides are numbers alone (digits and a decimal point), between the start or the end, a space, + − × ÷ (+ - * /)
+// or a bracket. Otherwise (2^5 nCr 2, 6 nCr 2², 10 nCr 3!, x1 nCr 2, #1 nCr 2, 0x10 nCr 2, 1,000 nCr 2, 1E3 nCr 2) calculators read it in
+// different ways, and a part of a number or a name was taken (xcomb(1, 2)): not read (ok false), stopSymbol stops it with how to write it.
+// The operands: the runs of characters between such boundaries, each looked at once (linear, also beside 200,000 digits).
+const NCR_BOUND = /[\s+\-−×÷*/()[\]{}]/, NCR_RUN = /[^\s+\-−×÷*/()[\]{}]*/y;
+function ncrsOf(s) {
+    const out = [];
+    for (const m of s.matchAll(/n([CP])r/g)) {
+        // (spaces: charAt gives '' before the start and after the end, which stops them)
+        let a = m.index;
+        while (/[ \u00a0]/.test(s.charAt(a - 1)))
+            a--;
+        const b = runEnd(RUN_SPACE, s, m.index + 3), b0 = runEnd(NCR_RUN, s, b);
+        let a0 = a;
+        while (a0 > 0 && !NCR_BOUND.test(s[a0 - 1]))
+            a0--;
+        const n = s.slice(a0, a), r = s.slice(b, b0), k = m[1], num = /^\d+(?:\.\d+)?$/;
+        out.push({ at: a0, end: b0, name: (k === 'C' ? 'comb(' : 'perm(') + n + ', ' + r + ')', ok: num.test(n) && num.test(r), k });
+    }
+    return out;
+}
+// the why of a stopped n nCr r (in the 10 languages: shown as "{0} cannot be used in a calculation: {1}")
+const ncrWhy = (f) => deepFreeze({
+    en: 'beside it is more than a number (a power, a factorial, a name or a part of a number), which calculators read in different ways: write ' + f,
+    ja: '隣が数だけではありません（べき・階乗・名前・数の一部）。電卓によって読み方が違うので、' + f + ' と書いてください',
+    de: 'daneben steht mehr als eine Zahl (eine Potenz, eine Fakultät, ein Name oder ein Teil einer Zahl), was Rechner unterschiedlich lesen: schreiben Sie ' + f,
+    es: 'a su lado hay más que un número (una potencia, un factorial, un nombre o parte de un número), que las calculadoras leen de formas distintas: escribe ' + f,
+    fr: 'à côté se trouve plus qu’un nombre (une puissance, une factorielle, un nom ou une partie de nombre), que les calculatrices lisent différemment : écrivez ' + f,
+    it: 'accanto c’è più di un numero (una potenza, un fattoriale, un nome o parte di un numero), che le calcolatrici leggono in modi diversi: scrivi ' + f,
+    'pt-BR': 'ao lado há mais que um número (uma potência, um fatorial, um nome ou parte de um número), que as calculadoras leem de formas diferentes: escreva ' + f,
+    id: 'di sebelahnya ada lebih dari sekadar angka (pangkat, faktorial, nama, atau bagian dari angka), yang dibaca berbeda oleh kalkulator: tulis ' + f,
+    ko: '옆에 수만 있지 않습니다(거듭제곱, 계승, 이름, 수의 일부). 계산기마다 읽는 방법이 다르므로 ' + f + '(으)로 쓰십시오',
+    'zh-TW': '旁邊不只是數（次方、階乘、名稱或數的一部分），各計算機的讀法不同：請寫成 ' + f,
+});
 function readPart(s0, keep, from) {
     let s = s0.replace(/[≦≧]/g, (c) => (c === '≦' ? '≤' : '≥'));
     if (s.indexOf('¬') !== -1)
@@ -1549,9 +1586,10 @@ function readPart(s0, keep, from) {
         const N = subDigits(n), R = subDigits(r), pre = isWord(whole[at - 1]) ? ' ' : '';
         return pre + (k === 'C' ? 'comb(' + N + ', ' + R + ')' : k === 'P' ? 'perm(' + N + ', ' + R + ')' : 'comb(' + N + ' + ' + R + ' - 1, ' + R + ')');
     });
-    // 5 nCr 2, 5 nPr 2 (the keys of other calculators; the engine read nanocoulombs). (?<!…): a run of digits is tried from its first digit
-    // only, not from each (200,000 digits: once, not 200,000 times)
-    s = s.replace(/(?<![\d.])(\d+)\s*n([CP])r\s*(\d+)/g, (m, n, k, r) => (k === 'C' ? 'comb(' : 'perm(') + n + ', ' + r + ')');
+    // 5 nCr 2, 5 nPr 2 (the keys of other calculators; the engine read nanocoulombs): only those with numbers alone on both sides (QRF-46,
+    // R-2: ncrsOf); the others are stopped by stopSymbol
+    if (s.indexOf('n') !== -1)
+        s = apply(s, ncrsOf(s).filter((x) => x.ok).map((x) => ({ at: x.at, del: x.end - x.at, ins: x.name })));
     s = logBase(s);
     // ((QRF-32 of ChatGPT's review) Γ( is the gamma function only when Γ begins a name: in a_Γ(x), xΓ(2), x1Γ(2) it is part of the user's
     // name (a_Γ(x) := … was sent as a_gamma(x)). The run of name characters before it: none, or digits alone (2Γ(5): 2 × Γ(5)))
@@ -1679,7 +1717,7 @@ const LB_LOG = /(?<![\p{L}\p{N}_])lb[ \t]*\(/gu;
  * (log without a base and 6 ÷ 2(1 + 2) are said by the engine's own messages; 0⁰ by hasZeroPow on the answer.) Linear, as readSymbols.
  */
 function readings(src, defined) {
-    const greek = [], calls = [], said = new Set(), nots = [], divs = [], lbs = [];
+    const greek = [], calls = [], said = new Set(), nots = [], divs = [], lbs = [], ncrs = [];
     const keep = kept(src, defined);
     for (const { s, from, quoted } of partsOf(src)) {
         if (quoted)
@@ -1709,9 +1747,14 @@ function readings(src, defined) {
             const c = cl()[m.index + m[0].length - 1];
             lbs.push({ kind: 'lb-log', part: s.slice(m.index, c === -1 ? s.length : c + 1) });
         }
+        // (K-3 of the reviewer's second review) n nCr r read as comb(n, r): said, as the other readings
+        if (s.indexOf('n') !== -1)
+            for (const x of ncrsOf(s))
+                if (x.ok)
+                    ncrs.push({ kind: 'ncr', part: s.slice(x.at, x.end), name: x.name });
     }
     const out = greek.length ? [{ kind: 'greek', part: greek.join(', ') }] : [];
-    return out.concat(calls, nots, divs, lbs);
+    return out.concat(calls, nots, divs, lbs, ncrs);
 }
 /** Whether an answer of the engine has 0⁰ in it, left as it is: the page says why (D-058 ③, as corrected: 0⁰ has no set value). */
 function hasZeroPow(result) {
@@ -1734,6 +1777,14 @@ function stopSymbol(src) {
                 if (s)
                     return { sym: s, char: c };
             }
+    // ((QRF-46, R-2) n nCr r with more than numbers beside it: its symbol with the why of how to write it, and the text, 2^5 nCr 2)
+    for (const p of partsOf(src))
+        if (!p.quoted && p.s.indexOf('n') !== -1)
+            for (const x of ncrsOf(p.s))
+                if (!x.ok) {
+                    const sym = symbolById(x.k === 'C' ? 'combination' : 'permutation');
+                    return { sym: Object.freeze(Object.assign({}, sym, { why: ncrWhy(x.k === 'C' ? 'comb(n, r)' : 'perm(n, r)') })), char: p.s.slice(x.at, x.end).trim() };
+                }
     return null;
 }
 // ---- names, candidates and replacements --------------------------------------------------------------------------------------------
