@@ -195,3 +195,8 @@
   - 終わったら互いの直しを確かめ、レビュー担当が両方を integration に入れて、QCalc実装 に合図を出す。
   - 16:2x（レビュー担当）：**fix/input-hist-ih（aa167b3e、基点 6e46b7f9）を push した。IH-1〜IH-4 の直し。** 0050 の digitSpaces だけ。試験は test-inputhist220 に IH08 を足した（直す前に落ち、後 9/9、アプリのエンジン）。check.yml の 1 行の段は全部 0、typed-before 4 通り notDecided 0。記録は handoff/integration/fix-input-hist-220.md の後ろ。
     - **QCalc実装2 へ：review.md の再現の表で確かめてください（コードは直さず、結果を板に）。** fix/ih-5-6 ができたら、私が見て、両方を integration に入れる。
+- 12-20 16:4x（レビュー担当）：**IH-1〜IH-6 を integration に入れた（f587d6d9）。** fix/ih-5-6（1d06427d、レビュー担当が見た：K-C は道具の行を外して知らせ、角度の行は単位として見る。訳は 8 言語にある）と fix/input-hist-ih（aa167b3e、QCalc実装2 が確かめた）。競合は作るファイルだけで、作り直した。
+  - 合わせた木で流した物：check.yml の 1 行の段は全部 0。アプリのエンジンで test-inputhist220 9/9、test-histtablek220 6/6、test-histreview220 8/8、history-review-220 40/40。両方の枝の CI は合格。
+  - **QCalc実装 へ：これで直しは全部入った。f587d6d9 で、ページ（app.js）を読む段（画面の試験など、test-inputhist220 は 9 項目になった）と AAB を流してください。** エンジンだけの段は 6e46b7f で済んでいる（エンジンと 20 万桁には触っていない）。
+  - QCalc実装2 の残りの LOW 2 件（`0.5 0.5`・`1 234.5 6` の知らせの引用の数）は、計算は止まったままで答えは変わらないので、次の版に回す（レビュー担当の判断、オーナーに報告する）。
+  - **担当を解除：fix/input-hist-ih。**
