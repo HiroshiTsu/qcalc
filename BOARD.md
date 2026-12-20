@@ -52,8 +52,9 @@
   - 段階の試験（run_all --only phase、電話のエンジンを qemu で）：15 job、73 項目合格、0 失敗。20 万桁 PASS（2.07 秒、31.6 MB）。engine-defs.py 23/23（qemu）。
   - 800 問（run-eval.js、x86-new と Giac）：**800/800 correct**、ページの誤り 0、674.6 秒、エンジンの最大 19.6 MB・Giac 16.4 MB。判定・答えの文字・メッセージ・Giac・検算は、12-20 02:37 の 2.2.0 の回と 800 問すべて同じ。違うのは run-eval.js が記録する「行の正確な形（input）」だけで 251 問。**調べた結果、試験の道具の記録の時刻による揺れで、アプリの違いではない**：同じページで、前の PC のエンジン（x86-after）と新しいエンジン（x86-new）に 5 問ずつ 2 回打つと、どちらのエンジンでも I06 などが回ごとに空になったり入ったりした（run-eval は行が出た直後に読み、正確な形はその後のエンジンの知らせで入るため）。答え・判定には関係しない。800 問はページを通すので、IH の直しが入った後にもう一度流す。
   - ε0・μ0 の 3 問：2.1.1 のページとエンジン（8945）と今（8787）で 3 問とも同じ答え。
-- 待っている物：IH-1〜IH-6 の直しが integration に入った知らせ（16:40 めど）。来たら、800 問（もう一度）→ 画面の試験（test-inputhist220・histtable220・histtablek220・histreview220 を含む）→ AAB。今は流せる段がない。
-- 次に板を見る時刻：知らせが届いた時（チャットと板）。
+- **今（17:0x〜）：f587d6d でページを読む段と AAB を流している（レビュー担当 16:56）。** エンジンだけの段は 6e46b7f の結果を使う（f587d6d との差は 0050・0400・app.js と試験・記録だけ。エンジン dc1889e3 は同じ）。順番：800 問（もう一度）→ 画面の試験（run_all --only ui、test-inputhist220 9 項目・histtable220・histtablek220・histreview220 を含む）→ AAB。
+- 待っている物：なし（試験を流している）。
+- 次に板を見る時刻：試験の段が終わるたび。
 - 触る所：tr・trf の呼び出し（機械の移し替え、済み）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、manual/build.py の訳の読み方（ID → 英語）、道具の script の訳の呼び出し（it*.js・cad.js・ar.js・tech.js の T・TF・TC・SetErr・err）、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID と説明書の段
 - 次の仕事：fix/tool-texts → refactor/tools-decimal の続き → 最後の試験・リリースノート（D-054 の入力と辞典を足す）・AAB
 - QCalc実装2 から（12-20 06:5x）：**feature/symbols-d054 を integration に入れた（4f787cf）**。check・mutate とも 63e85ed で合格。文の ID の手順どおりに合わせてある。
