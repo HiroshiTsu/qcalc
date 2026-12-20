@@ -9,6 +9,8 @@
 //   DN05 save(20,001 ones, "s21"): the same
 //   DN06 #n put in: a line of 10^19999 (20,000 digits), then kh := #n + 1: refused (20,000 digits and more after #n is put in)
 //   DN07 a calculation of a number of 25,000 digits + 1 (no definition): worked out, no message of length
+//   DN09 (12-20 11:1x) 1 + save(20,001 ones, "s22"): a save(…) inside the expression defines too (the engine gives 1 + … and defines s22):
+//        refused the same
 //   DN08 English: "The definition is too long (at most 20,000 characters)"
 //   DN-- no page errors
 // Usage: node tests/ui/test-deflen220.js http://127.0.0.1:8787/      exit code 0 only when every item passed
@@ -54,6 +56,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await sent(J);
     if (big.added === 1 && n) await refused('DN06', 'kh := #' + n + ' + 1 (#' + n + ' = 10^19999)', 'kh := #' + n + ' + 1', null);
     else check('DN06', 'the line 10^19999 was not made', false, big);
+    await refused('DN09', '1 + save(20,001 ones, "s22")', '1 + save(' + ones(20001) + ', "s22")', 's22');
     const c7 = await J.calc('9'.repeat(25000) + '+1');
     check('DN07', 'a number of 25,000 digits + 1: added ' + c7.added + ', msg "' + c7.msg + '", result ' + String(c7.result).slice(0, 12) + '… (' + String(c7.result || '').replace(/\D/g, '').length + ' digits)',
       c7.added === 1 && c7.msg !== TOO && /^1/.test(String(c7.result)), { added: c7.added, msg: c7.msg });
@@ -67,5 +70,5 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('DN--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();
   C.done();
-  process.exitCode = C.failed === 0 && C.passed === 9 ? 0 : 1;
+  process.exitCode = C.failed === 0 && C.passed === 10 ? 0 : 1;
 })();

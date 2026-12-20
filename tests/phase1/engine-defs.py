@@ -9,6 +9,11 @@ characters, not bytes) and (2) puts define_var, define_func, catalog, user_defs 
 "timeout" (20 s when not given) + 3 s it answers {"ok": false, "code": "timeout", "restart": true} and ends, so that the app starts a
 new engine (the definition is not saved).
 
+(2.2.0, ChatGPT's review QRF-41, the owner's decision of 12-20 11:05: "all in this release") The same limit for the definitions a
+calculation makes (calc): "name := …", "f(x) := …", "name = …" and every save(…), as the page's definitionLength (core/src/engine.ts)
+reads them and the engine's parse confirms (a save in it): SD11–SD18. A preview changes nothing and is not refused; a calculation that
+defines nothing has no such limit.
+
 Linux: python3 -I tests/phase1/engine-defs.py [engine command …]
   (default: the app's engine app/jniLibs/arm64-v8a/libqalcengine.so, under qemu-aarch64-static when this computer is not arm64)
 """
@@ -171,6 +176,28 @@ def main():
     check('SD10b', r and r.get('ok'), 'delete_def qsq', r)
     r, s = e.ask('user_defs', {})
     check('SD10c', r and r.get('ok') and 'qsq' not in [f.get('name') for f in r.get('functions', [])], 'user_defs without qsq', r and r.get('functions'))
+
+    # SD11–SD18 (QRF-41): the definitions made by a calculation
+    ones = lambda n: '1' * n
+    too = lambda r: r and r.get('ok') is False and 'at most 20,000 characters' in (r.get('error') or '') and not r.get('restart')
+    r, s = e.ask('calc', {'expr': 'k21 := ' + ones(LIMIT + 1), 'store': True, 'timeout': 5000})
+    check('SD11', too(r) and s < 1 + SLACK, 'calc k21 := 20,001 ones refused at once (%.2f s)' % s, r)
+    r, s = e.ask('calc', {'expr': '1 + save(' + ones(LIMIT + 1) + ', "s22")', 'store': True, 'timeout': 5000})
+    check('SD12', too(r) and s < 1 + SLACK, 'calc 1 + save(20,001 ones, "s22") refused at once (%.2f s)' % s, r)
+    r, s = e.ask('calc', {'expr': 'save((' + 'x+' * (LIMIT // 2) + '1), "g21(x)")', 'store': False, 'preview': False, 'timeout': 5000})
+    check('SD13', too(r), 'calc save((x+…+1: 20,003 characters), "g21(x)") as the page sends a temporary function: refused', r)
+    r, s = e.ask('calc', {'expr': 'k20 := ' + ones(LIMIT), 'store': True, 'timeout': 5000})
+    check('SD14', r and r.get('ok') and not r.get('error') and s < 3 + SLACK, 'calc k20 := 20,000 ones not refused (%.2f s)' % s, r)
+    r, s = e.ask('calc', {'expr': 'k23 := ' + ones(LIMIT + 1), 'timeout': 5000})
+    check('SD15', r and r.get('ok') and 'at most 20,000' not in (r.get('error') or ''), 'a preview of k23 := 20,001 ones: not refused (it changes nothing)', r)
+    r, s = e.ask('calc', {'expr': '9' * 25000 + '+1', 'store': True, 'timeout': 5000})
+    check('SD16', r and r.get('ok') and r.get('result') and 'at most 20,000' not in (r.get('error') or ''), 'calc of 25,000 nines + 1: worked out, no limit (%s…)' % str((r or {}).get('result'))[:12], r)
+    r, s = e.ask('calc', {'expr': 'x = ' + ones(LIMIT + 1) + ' + y', 'store': True, 'timeout': 5000})
+    r2, s2 = e.ask('calc', {'expr': '(z + 1) = ' + ones(LIMIT + 1), 'store': True, 'timeout': 5000})
+    check('SD17', too(r) and r2 and r2.get('ok') and 'at most 20,000' not in (r2.get('error') or ''), 'x = 20,001… + y refused; (z + 1) = 20,001 ones (an equation, no definition) not refused', [r, r2])
+    r, s = e.ask('user_defs', {})
+    names = [v.get('name') for v in (r or {}).get('variables', [])] + [f.get('name') for f in (r or {}).get('functions', [])]
+    check('SD18', r and r.get('ok') and 'k20' in names and not any(n in names for n in ('k21', 's22', 'g21', 'k23', 'x', 'z')), 'user_defs: k20 there, k21, s22, g21, k23, x and z not', names)
 
     e.stop()
     shutil.rmtree(home, ignore_errors=True)

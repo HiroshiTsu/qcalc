@@ -165,19 +165,34 @@ export const MAX_DEF_INPUT = 20000;
 /**
  * ((2.2.0, ChatGPT's review of 12-20, QRF-41) the length of the right side of a definition the engine makes when it works out expr, in
  * characters (code points, as the engine's utf8_chars counts them: the limit of define_var and define_func, MAX_DEF_INPUT): "name := body",
- * "name(args) := body", "name = body" (a name alone on the left: the engine defines it) and "save(body, …)" at the start; -1 for an
- * expression that defines nothing ("x^2 = 4", "a == b", "1 + save(…)", "ans = 5"). Until then a definition on = had no limit of
- * length: the page and the engine checked only "Save variable" and "Save function"
+ * "name(args) := body", "name = body" (a name alone on the left: the engine defines it) and every "save(body, …)" in the expression (the
+ * engine works out 1 + save(5, "s9") as 6 and defines s9; two save(…) define two): the longest of them. -1 for an expression that defines
+ * nothing ("x^2 = 4", "a == b", "ans = 5", "mysave(…)", "save" in quotes). Until then a definition on = had no limit of length: the page
+ * and the engine checked only "Save variable" and "Save function"; ((12-20 11:1x) and first only a save(…) at the start was seen)
  */
 export function definitionLength(expr: string): number {
   const t = String(expr).trim();
+  let longest = -1;
   const m = /^([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(t);
-  if (m) return /^ans\d?$/.test(m[1]) ? -1 : Array.from(t.slice(m[0].length).trim()).length;
-  const s = /^save\s*\(/.exec(t);
-  if (!s) return -1;
-  // (the first argument: up to the first comma outside brackets and quotes)
+  if (m && !/^ans\d?$/.test(m[1])) longest = Array.from(t.slice(m[0].length).trim()).length;
+  // every save( outside quotes, not the end of a longer name
+  let quote = '';
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (quote) { if (c === quote) quote = ''; continue; }
+    if (c === '"' || c === "'") { quote = c; continue; }
+    if (c !== 's' || (i > 0 && /[\p{L}\p{N}_]/u.test(t[i - 1]))) continue;
+    const s = /^save\s*\(/.exec(t.slice(i, i + 40));
+    if (!s) continue;
+    const n = firstArgLength(t.slice(i + s[0].length));
+    if (n > longest) longest = n;
+  }
+  return longest;
+}
+// the characters of the first argument of a call, from just after its "(": up to the first comma outside quotes and brackets; -1 when the
+// call ends before one
+function firstArgLength(rest: string): number {
   let depth = 0, quote = '';
-  const rest = t.slice(s[0].length);
   for (let i = 0; i < rest.length; i++) {
     const c = rest[i];
     if (quote) { if (c === quote) quote = ''; continue; }
