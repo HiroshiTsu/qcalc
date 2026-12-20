@@ -95,6 +95,8 @@ jobs:
         run: node tests/refactor/input-review-220.cjs
       - name: ChatGPT's review of 2.2.0, the items of QCalc実装2 (symbols, sets and logic) - each failed before its fix
         run: node tests/refactor/qrf-symbols.cjs .
+      - name: ChatGPT's 2nd review of 2.2.0 (QRF-52–78), the history and its references (QCalc実装2's items) - each failed before its fix
+        run: node --test tests/refactor/history-review-220.cjs
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
         run: node core/tools/ratchet.mjs
       - name: The TypeScript errors of app.js (checkJs) may not go up (2.2.0)

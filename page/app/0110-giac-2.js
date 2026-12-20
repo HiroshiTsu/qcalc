@@ -9,12 +9,12 @@
     let i = history.indexOf(h);
     if (i < 0) i = history.length; // (the line is added after its text came)
     let ok = true;
-    const out = input.replace(new RegExp(ANS_WORD.source, 'gu'), (m, pre, d) => {
+    const out = referenceParts(input, (t) => t.replace(new RegExp(ANS_WORD.source, 'gu'), (m, pre, d) => {
       const a = ansOf(h, i, d ? Number(d) : 1), p = a && a.k !== undefined ? history[a.k] : null; // ((2.1.0, B-10 A02) as the engine had it)
       const v = p && ((typeof p.input === 'string' && p.input && !ANS_WORD.test(p.input)) || (!p.input && !p.approx)) ? insertText(p) : null;
       if (!v) { ok = false; return m; }
       return pre + (/^[−-]/.test(v) ? '(' + v + ')' : v); // (insertText() gave one term or one in parentheses; −2 in parentheses too)
-    });
+    }));
     return ok ? out : null;
   }
   // The engine reports the exact text of each new ans after the result (see qalc-engine.cc).

@@ -246,13 +246,24 @@
   // ((2.1.0, fix/hist-csv-refs, B-10 A05) numbers of up to 9 digits: the history's numbers keep growing (the lines go, their numbers stay),
   // and #1000000 was left as it was until then, sent to the engine, which reads "#" as the start of a comment (2 + #1000000 was 2 +)
   const LINE_REF = /#(\d{1,9}|\?)(?!\d)/g;
-  const lineRefs = (e) => Array.from(String(e || '').matchAll(LINE_REF)).map((m) => (m[1] === '?' ? '?' : Number(m[1])));
+  // ((2.2.0, ChatGPT's 2nd review, QRF-64) what is in quotes ("…", '…') is text, not a reference: "#1" and "ans" in a text stay as they
+  // are when #n and ans are found, put in, renumbered (clear and its Undo, a file read, the notes) or said to be gone. Until then
+  // "ans" + "#1" + #1 was "(23)" + "(23)" + (23), and "#99" alone said that there is no line #99. referenceParts(s, f): f on the parts
+  // outside quotes; referenceText(s): s with what is in quotes made spaces (for finding); replaceRefs(s, f): #n outside quotes replaced
+  function referenceParts(s, convert) {
+    const text = String(s == null ? '' : s);
+    if (!/["']/.test(text)) return convert(text);
+    return text.split(/("[^"]*"|'[^']*')/).map((t, i) => i % 2 ? t : convert(t)).join('');
+  }
+  function referenceText(s) { return String(s == null ? '' : s).replace(/"[^"]*"|'[^']*'/g, ' '); }
+  function replaceRefs(s, f) { return referenceParts(s, (t) => t.replace(LINE_REF, f)); }
+  const lineRefs = (e) => Array.from(referenceText(e).matchAll(LINE_REF)).map((m) => (m[1] === '?' ? '?' : Number(m[1])));
   function expandLineRefs(expr, get) {
     // ((2.1.0, B-10 A05) "#" with more digits than a number of a line can have: no such line, never sent to the engine as a comment)
-    const long = /#(\d{10,})/.exec(String(expr));
+    const long = /#(\d{10,})/.exec(referenceText(expr));
     if (long) return { expr: String(expr), error: trf('t.there-is-no-line-numbered.d1d0b5', 'There is no line numbered #{0}', '#{0} という番号の行はありません', long[1]), notes: [] };
     let error = '';
-    const out = String(expr).replace(LINE_REF, (all, k, at, str) => {
+    const out = replaceRefs(String(expr), (all, k, at, str) => {
       if (error) return '0';
       // (1.16.0, the review of 11-24 (4), H6) "#1.5" was (100).5 = 50 without a word. ((2.1.0, A04) The expression here is in the
       // engine's form (normalizeExpr: toInternal), where the decimal sign is always "." and "," is between arguments: max(#1;2) typed
@@ -570,6 +581,8 @@
   const bigCache = new WeakMap();
   const bigGet = (h) => { const c = h && bigCache.get(h); return c && c.src === h.result ? c.ex : ''; };
   const hpGet = (h, prec) => { const c = hpCache.get(h); return c && c.p >= prec && c.src === h.result ? c.v : ''; };
+  // ((QRF-53) whether the answer of line h can be put into a calculation (exact, its long exact form kept, or a decimal of it)
+  function lineUsable(h) { return !!(h && (bigGet(h) || insertText(h) || bigDecimal(h))); }
   // the decimal of a line too long to be put in whole, from its answer (not one cut with "…")
   function bigDecimal(h) {
     return h.big ? shownDecimal(h) : '';
@@ -607,7 +620,10 @@
       const left = deadline - clock.now();
       if (left < 300 || stopping) return;
       try {
-        const ex = applyUnc(withAns(h.cas && h.cas.expr ? h.cas.expr : h.expr, i, prec + 5), h.unc); // ((2.1.0) a line of Giac: its answer as the engine reads it
+        // ((QRF-53) the line's own ans and approximate decimals (editRefs); a line deleted meanwhile is not worked out)
+        const rx = editRefs(h.cas && h.cas.expr ? h.cas.expr : h.expr, h, prec + 5);
+        if (rx.error || !history.includes(h)) continue;
+        const ex = rx.expr;
         const r = settleUnc(await lineAgain(ex, Object.assign(lineOpts(h), { precision: prec + 5 }), Math.min(left, 8000)), ex, h.expr); // (5 digits more, so that the answer has all its digits)
         if (!r || !r.ok || r.timeout || !r.result || r.deferred || r.comparison) continue;
         const got = approxDecimal(typeof r.input === 'string' && r.input ? r.input : String(r.result).split(/ [=≈] /).pop(), true);
@@ -837,7 +853,7 @@
     // ((fix/hist-table-220, HT-4) and ans (ans2 …) of a line no longer in the history (deleted, cleared or past 300 lines), as #12 of one: the
     // answer is the one from before (until then nothing was said, and working it out again said "#5: that line is no longer in the history")
     if (!gone.length && Array.isArray(h.ansAt)) {
-      for (const m of String(h.expr || '').matchAll(/(^|[^\p{L}\p{N}_])ans([1-5]?)(?![\p{L}\p{N}_])/gu)) {
+      for (const m of referenceText(h.expr).matchAll(/(^|[^\p{L}\p{N}_])ans([1-5]?)(?![\p{L}\p{N}_])/gu)) {
         const no = h.ansAt[(m[2] ? +m[2] : 1) - 1]; // num-ok: index (ans2 … ans5)
         if (no !== undefined && no !== null && !(no > 0 && history.some((x) => x && x.n === no))) { gone.push(no > 0 ? no : '?'); break; }
       }
