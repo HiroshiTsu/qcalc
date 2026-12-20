@@ -707,17 +707,25 @@
         // ((2.2.0, D-060【３】 continued) the unit prices worked out from the decimals: the price typed and the amount (the box, or the engine's
         // decimal of grams or mL), with BigInt
         const perD = { m: BigInt(per), e: 0 }, uD = (pt, a) => ({ n: decMul(boxDec(pt, FP.money), perD), d: QalcCore.numbers.parseDec(a.t.replace('−', '-')) });
-        const better = Math.abs(u1 - u2) <= 1e-12 * Math.max(u1, u2) ? tr('t.the-same.ba4b69', 'The same', '同じ') : u1 < u2 ? tr('t.a-is-cheaper.a7fdae', 'A is cheaper', 'A が安い') : tr('t.b-is-cheaper.9bf2e3', 'B is cheaper', 'B が安い');
+        // ((2.2.0, QRF-45) which is cheaper, and by how much, from the same decimals as the unit prices shown: the prices × the amounts
+        // crossed (p1 × q2 against p2 × q1), exactly. Until then the JavaScript quotients within 10^-12 of each other were "the same":
+        // 1000000000001 and 1000000000000 for 1 piece, with the prices shown 1 apart)
+        const U1 = uD(v.p1, a1), U2 = uD(v.p2, a2), X1 = decMul(U1.n, U2.d), X2 = decMul(U2.n, U1.d), cmp = decCmp(X1, X2);
+        const better = cmp === 0 ? tr('t.the-same.ba4b69', 'The same', '同じ') : cmp < 0 ? tr('t.a-is-cheaper.a7fdae', 'A is cheaper', 'A が安い') : tr('t.b-is-cheaper.9bf2e3', 'B is cheaper', 'B が安い');
         // ((2.1.0, feature/unit-diff, B-10 J5-02, D-038) how much cheaper, as the amount per unit and the share of the dearer one: "0 %
         // cheaper" was shown for 2,000 against 2,001. The amount with the digits of the unit prices, more when they would show 0 (0.004);
-        // the share with 3 significant digits ("about" when rounded), under 0.01 % said so; none when they are the same
-        const d = Math.abs(u1 - u2), diff = d / Math.max(u1, u2) * 100;
-        const dn = Number(d.toFixed(upAuto(d).n)) === 0 && d > 0 ? Math.min(12, Math.ceil(-Math.log10(d)) + 1) : upAuto(d).n;
-        const pn = diff >= 10 ? 1 : 2, pr = Number(diff.toFixed(pn)), dText = fmtNum(d, dn) + unitWord();
+        // the share with 3 significant digits ("about" when rounded), under 0.01 % said so; none when they are the same. ((QRF-45) both from
+        // the decimals: the difference |X1 − X2| / (q1 × q2) and the share |X1 − X2| / max(X1, X2) × 100)
+        const gapD = cmp < 0 ? decAdd(X2, decNeg(X1)) : decAdd(X1, decNeg(X2)), dearD = cmp < 0 ? X2 : X1;
+        const dT = cmp === 0 ? '0' : QalcCore.numbers.decQuotText(gapD, decMul(U1.d, U2.d), 40), dn0 = MONEY().dec + (decCmp(gapD, decMul(U1.d, U2.d)) < 0 ? 2 : 1);
+        const lead = /^0\.(0*)[1-9]/.exec(dT), dn = /[1-9]/.test(roundDigits(dT, 'dec', dn0, false)) || !lead ? dn0 : Math.min(12, lead[1].length + 2);
+        const H = { m: 100n, e: 0 }, pT = cmp === 0 ? '0' : QalcCore.numbers.decQuotText(decMul(gapD, H), dearD, 40);
+        const pn = decCmp(decMul(gapD, H), decMul(dearD, { m: 10n, e: 0 })) >= 0 ? 1 : 2, pText = groupedNum(roundDigits(pT, 'dec', pn, false));
+        const dText = groupedNum(roundDigits(dT, 'dec', dn, false)) + unitWord(), pRounded = !QalcCore.numbers.decEq(roundDigits(pT, 'dec', pn, false), pT);
         const perU = JA && /[a-zA-Z]$/.test(unit) ? unit + ' ' : unit; // (「100 g あたり」, 「1 個あたり」)
-        const less = better === tr('t.the-same.ba4b69', 'The same', '同じ') ? '' : diff < 0.01 ? trf('t.less-per-under-0-01.7d15b7', '{0} less per {1} (under 0.01 %)', '{1}あたり {0}安い（0.01 % 未満）', dText, perU)
-          : Math.abs(pr - diff) > 1e-9 * diff ? trf('t.less-per-about.f31775', '{0} less per {1} (about {2} %)', '{1}あたり {0}安い（約 {2} %）', dText, perU, fmtNum(diff, pn))
-            : trf('t.less-per.7641ec', '{0} less per {1} ({2} %)', '{1}あたり {0}安い（{2} %）', dText, perU, fmtNum(diff, pn));
+        const less = cmp === 0 ? '' : decCmp(decMul(gapD, H, H), dearD) < 0 ? trf('t.less-per-under-0-01.7d15b7', '{0} less per {1} (under 0.01 %)', '{1}あたり {0}安い（0.01 % 未満）', dText, perU)
+          : pRounded ? trf('t.less-per-about.f31775', '{0} less per {1} (about {2} %)', '{1}あたり {0}安い（約 {2} %）', dText, perU, pText)
+            : trf('t.less-per.7641ec', '{0} less per {1} ({2} %)', '{1}あたり {0}安い（{2} %）', dText, perU, pText);
         return { rows: [
           { name: better, small: less, value: '', expr: '' },
           { name: tr('t.a-per.e3fc9e', 'A per ', 'A の単価（') + unit + tr('t.x.da39a3', '', '）'), value: fmtDigitsDec('unitprice', uD(v.p1, a1), upAuto(u1)), expr: `${p1E} / ${a1.t} × ${per}`, exact: exactOf(p1E, a1.t, u1) },
