@@ -61,9 +61,14 @@ async function open(browser, o = {}) {
   };
   const item = (n) => page.evaluateHandle((n) => Array.from(document.querySelectorAll('#history .h-item, .h-item')).find((x) => x._h && x._h.n === n) || null, n);
   // the menu ⋯ of line n, and an action of it
+  // ((fix/test-tb07, D-074) the ⋯ of line n looked for again just before the tap: while lines below are worked out again the history
+  // is drawn again and the button found before may be another one by then ("Element is not attached to the DOM", TB07 with two tests
+  // at a time). Up to 5 tries; the line's answer is not looked at here)
   const menu = async (n, re) => {
-    const el = (await page.evaluateHandle((n) => { const it = Array.from(document.querySelectorAll('.h-item')).find((x) => x._h && x._h.n === n); return it && it.querySelector('.h-more'); }, n)).asElement();
-    await el.scrollIntoViewIfNeeded(); await el.click();
+    for (let k = 0; ; k++) {
+      const el = (await page.evaluateHandle((n) => { const it = Array.from(document.querySelectorAll('.h-item')).find((x) => x._h && x._h.n === n); return it && it.querySelector('.h-more'); }, n)).asElement();
+      try { await el.scrollIntoViewIfNeeded(); await el.click(); break; } catch (e) { if (k >= 4 || !/not attached|detached/i.test(String(e && e.message))) throw e; await sleep(300); }
+    }
     await waitSheet();
     const t = await sheetText();
     const b = await clickSheet(re);
