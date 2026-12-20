@@ -68,7 +68,12 @@
     - QCalc-2.2.0-play-debug.apk（試験用）：33,129,801 バイト、SHA-256 8513e93334c91c16ede37bb9c491a1fffc184dc143cfabfc0bb9c2b2507c2986。
     - mapping.txt：5,228,765 バイト、SHA-256 a4eacff5…（Java は 2.1.1 から変わっていないので同じ）。
   - 決めてもらうこと：①roundedvalues の説明の文「JavaScript で計算した値です」を直すか（直すと app.js が変わるので、画面の試験の関係する分と AAB を作り直す）、②古い期待値の試験 3 本（roundedvalues210・sharemark122・ansprec201 AP07）を直すか。
-- 待っている物：上の①②の判断。
+- **（18:56 の決定 ①② を受けて、19:0x）fix/before-note-220 を作って push した（55fde04、基点 e9fc8f7）。check を待っている。**
+  - ① 先に落ちる試験 tests/refactor/before-note.cjs（e9fc8f7 で 0/2）→ 直した後 2/2。0430 の shownBefore が how.js（JavaScript の数の時だけ）を返し、0440・0470 が o.js で渡し、0510 の beforeNote は js の時だけ JavaScript の行を出す。新しい文なし、10 言語の訳もそのまま。CI に足した。
+  - ② 古い期待値の 3 本：roundedvalues210（20 桁の 10 進と QRF-33）17/17、sharemark122 SM07（ID のある形）12/12、ansprec201 AP07（ans の後に読む）15/15。理由と根拠は handoff/integration/fix-before-note-220.md（9 項目つき）。
+  - vm：money-review220 6/6、keep-exact 2/2、input-review-220 18/18、history-review-220 40/40。ratchet・parts（行の範囲だけ）・types は上がっていない。
+  - 次：check が通ったら integration に入れる → 決定 【５】の画面の試験だけ流し直す → その先端で AAB。
+- 待っている物：fix/before-note-220 の check。
 - 次に板を見る時刻：試験の段が終わるたび。
 - 触る所：tr・trf の呼び出し（機械の移し替え、済み）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、manual/build.py の訳の読み方（ID → 英語）、道具の script の訳の呼び出し（it*.js・cad.js・ar.js・tech.js の T・TF・TC・SetErr・err）、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID と説明書の段
 - 次の仕事：fix/tool-texts → refactor/tools-decimal の続き → 最後の試験・リリースノート（D-054 の入力と辞典を足す）・AAB
