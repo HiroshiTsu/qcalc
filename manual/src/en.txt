@@ -210,6 +210,8 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :tip: A column or a table copied in a spreadsheet (Excel, Google Sheets) — two or more values on lines or with tabs — pasted into the input field asks what to do: add them up with +, put them into the calculation notes as lines, use them as data of the statistics, or make a matrix (two or more columns). Cells of words only (headings) are left out. One line pastes as it is.
 :tip: [[Make them lines of the history (worked out one by one)]] takes one expression from each row and works them out from the top as if each were typed and [[!=]] pressed, adding them to the history (from QCalc's [[Copy as a table]], the column of the expressions). Rows that cannot be worked out are left out and named; [[⤶ Undo]] takes all the lines put in away.
 :mistake: Parentheses that do not pair up give an error. The message says what to fix.
+:mistake: A space between digits (`2 3/4`, `1 2`) is not worked out: a message shows how to write it (`2 + 3/4`, `1 × 2`). Groups of three, as `1 000`, are read as one number.
+:tip: A `=` typed first, as in a spreadsheet, is left out: `=2+3` → `= 5`
 
 ## reading | How expressions are read
 :what: Where calculators read an expression in different ways, QCalc follows the rules below. The way it was read is shown small above the field (as the engine reads it) and under the answer.
@@ -289,6 +291,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :tip: The other settings (base and the like) are those of now. A line worked out in another base says so in the band and gets the base of now.
 :tip: Deleting the line being edited, or clearing the history, ends the editing; the expression in the field is then worked out as a new line.
 :tip: A tap on the answer of a line puts it into the input field ([Tap to insert a result](#tap-insert)).
+:step: While the lines below are worked out again, the status shows how far it is. [[Stop]] stops: the lines not reached keep their answers, with a note that they may be out of date. [[Undo]] takes everything back.
 
 ## hist-refs | Line numbers and #12
 :what: Every line of the history has a number (the small "#12" under its ⋯). `#12` in an expression is the answer of line 12, as a reference to a cell in a spreadsheet.
@@ -313,6 +316,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :step: In 🕘, [[Search the history]] shows only the lines whose expression, answer or note has the words you type.
 :example: A line noted "rent" is found by searching for "rent".
 :tip: Spread or pinch two fingers on the history or on the input field to make its text larger or smaller (each on its own; [[Text size: history]] and [[Text size: input field and result]] in the settings set it back). For one line, [[Text size of this line]] in its ⋯.
+:step: While searching, [[Select]] (with the number found) chooses all the lines found and shows their sum and average.
 
 ## select-sum | Adding up lines
 :step: Choose [[Select lines: sum, average, copy]] in 🕘. [[Select: sum and average]] in the ⋯ of a line starts with that line chosen and shows the sum at once.
@@ -323,6 +327,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :step: The ⋯ of the bar takes the answers of the lines selected to [[See them in the statistics (the answers as data)]] (one column of data, with a histogram), [[Draw them in a graph (the number of each line and its answer)]] (two lines or more: the number of the line across, the answer up) or [[Send them to the calculation notes]] (line by line; a line that uses ans or #12 sends its answer). The statistics and the graph take the numbers without their unit (when the units differ, the reason is shown). [[Text size]] for the lines selected is there too.
 :tip: [[Copy as a table]] is free. Saving the whole history as a CSV file ([Exporting the history](#export)) is a QCalc Pro feature.
 :mistake: Lines in different units (m and kg) cannot be added; the reason is shown.
+:step: In the ⋯ of the bar, [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] puts the sum of the chosen lines into the input field as #3 + #4 + …. After [[!=]], editing one of those lines can work the sum out again.
 
 ## export | Exporting and reading the history (CSV)
 :pro:

@@ -6,7 +6,11 @@
   const histFiltered = () => !!histQuery.trim();
   const hsInput = el('input', { type: 'search', class: 'hs-input', autocomplete: 'off', spellcheck: 'false', placeholder: tr('t.search-the-history.7d2510', 'Search the history', '履歴を検索'), 'aria-label': tr('t.search-the-history.7d2510', 'Search the history', '履歴を検索') });
   const hsCount = el('span', { class: 'hs-count', 'aria-live': 'polite' });
-  const hsBar = el('div', { class: 'hsearch', hidden: true }, hsInput, hsCount,
+  // ((fix/input-hist-220, K-C, D-072) "Select" beside the number found: the lines found are selected, with their sum and average at once (the
+  // rent of every month: search "rent", Select). Until then selecting closed the search and began with no line chosen
+  const hsSel = el('button', { class: 'btn hs-sel', type: 'button', hidden: true, text: tr('t.select.859822', 'Select', '選ぶ'), 'aria-label': tr('t.select-lines-sum-average.f08ccb', 'Select lines: sum, average, copy', '行を選んで合計・平均・コピー'),
+    onclick: () => { const found = Array.from(histEl.querySelectorAll('.h-item')).filter((it) => !it.hidden && it._h).map((it) => it._h); if (found.length) openHistSelect(null, found); } });
+  const hsBar = el('div', { class: 'hsearch', hidden: true }, hsInput, hsCount, hsSel,
     el('button', { class: 'icon-btn', type: 'button', 'aria-label': tr('t.close-the-search.9c897f', 'Close the search', '検索を閉じる'), text: '×', onclick: () => closeHistSearch() }));
   $('.bar').append(hsBar);
   hsInput.addEventListener('input', () => { histQuery = hsInput.value; filterHistory(); });
@@ -39,10 +43,17 @@
       if (!h) continue;
       // ((2.2.0, QRF-76) a line of a tool by the input it shows (its expression is empty))
       const hay = toolNorm((h.tool ? String(h.tin || '') : toDisplay(h.expr)) + ' ' + displayResult(h) + ' ' + (h.note || ''));
-      const ok = !words.length || words.every((w) => hay.indexOf(w) >= 0);
+      // ((fix/input-hist-220, N-5) a number typed as the answers show it, with its groups (1,234,567): looked for without them too
+      const ok = !words.length || words.every((w) => hay.indexOf(w) >= 0 || (/\d/.test(w) && hay.indexOf(ungroupText(w)) >= 0));
       it.hidden = !ok;
       if (ok) n++;
     }
+    // ((K-C) the lines found can be selected: the number found is said on the button ("Select (2)"), and its own text is left to the
+    // screen reader, so that the box to type in keeps its width on a narrow phone (German at 320 px: 64 px were left with both)
+    const some = words.length > 0 && n > 0;
+    hsSel.hidden = !some;
+    hsSel.textContent = tr('t.select.859822', 'Select', '選ぶ') + (some ? ' (' + n + ')' : '');
+    hsCount.classList.toggle('hs-count-sr', some);
     const sec = histEl.querySelector('.h-pinned');
     if (sec) sec.hidden = !Array.from(sec.querySelectorAll('.h-item')).some((x) => !x.hidden);
     hsCount.textContent = words.length ? trf('t.found.292990', '{0} found', '{0} 件', n) : '';
@@ -67,7 +78,7 @@
   if (window.ResizeObserver) new ResizeObserver(() => { if (!selBar.hidden) histEl.style.setProperty('--selbar-h', selBar.offsetHeight + 'px'); }).observe(selBar);
   // first: a line to choose at once (1.16.0, feature/hist-excel: ⋯ "Select" of a line: its sum and average at once)
   let selLast = null;
-  function openHistSelect(first) {
+  function openHistSelect(first, many) {
     if (!proGate('history_tools')) return;
     if (kept) releaseKept('clear');
     selLast = null;
@@ -79,6 +90,11 @@
     selBar.hidden = false;
     for (const it of histEl.querySelectorAll('.h-item')) it.classList.remove('sel');
     refreshSteps();
+    // ((K-C) many: the lines found by the search, all selected at once
+    if (many) {
+      for (const it of histEl.querySelectorAll('.h-item')) if (many.indexOf(it._h) >= 0) { histSel.add(it._h); it.classList.add('sel'); it.setAttribute('aria-selected', 'true'); }
+      selLast = many[many.length - 1];
+    }
     const it0 = first ? Array.from(histEl.querySelectorAll('.h-item')).find((x) => x._h === first) : null;
     if (it0) toggleSelected(it0); else updateSelected();
   }
@@ -146,7 +162,12 @@
     // a sum of different kinds of units stays a sum ("5 km + 3 kg"): said, not given as a total
     const exact = r.result.split(' ≈ ')[0];
     if (undoneMessage(r.result, r.messages)) { selInfo.append(el('div', { class: 'form-hint warn', text: undoneMessage(r.result, r.messages) })); return; }
-    if (/[A-Za-z¥$€£₩₹]/.test(exact) && /\s[+−]\s/.test(exact.replace(/\([^()]*\)/g, ''))) {
+    // ((fix/input-hist-220, N-4, D-072) not when the engine says the sum is one quantity (r.units: 3 h and 20 min are "3 h + 20 min", 7 d + 3 h),
+    // and not when no line selected has a unit (2 + i, 1 + sin(1), 3x + 1 are sums as they are written): until then all of these were
+    // refused as units that do not match. A line knows its unit since 2.0.0 (h.prec is there, h.units when it has one); with an older line,
+    // or one read from a file, it is as before
+    const known = list.every((h) => 'prec' in h), anyUnit = list.some((h) => !!h.units);
+    if (!r.units && (!known || anyUnit) && /[A-Za-z¥$€£₩₹]/.test(exact) && /\s[+−]\s/.test(exact.replace(/\([^()]*\)/g, ''))) {
       selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-do-not-match-so.22c9c7', 'The units do not match, so they cannot be added up', '単位がそろっていないので、合計できません') }));
       return;
     }
@@ -279,7 +300,11 @@
   async function tableAnswer(h) {
     const t = h.cut ? shownText(h) : String(h.result || '');
     let last = t.split(/ [=≈] /).pop().replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');
-    if (!h.cut && /\d\s*\/\s*\d/.test(last) && !/^\s*\[/.test(last)) {
+    // ((fix/input-hist-220, N-6) the answer of an equation that is not one "name = value" (x = 2 or x = −2, 1 < x < 3) is the cell as it is
+    // shown: until then its last part alone, "-2"
+    const whole = !!h.cmp && !h.cut && !/^[\p{L}_][\p{L}\p{N}_]* = [^=<>≤≥≠]+$/u.test(t) && / [=≈] /.test(t);
+    if (whole) last = t.replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');
+    if (!whole && !h.cut && /\d\s*\/\s*\d/.test(last) && !/^\s*\[/.test(last)) {
       const src = insertText(h);
       const r = src ? await Bridge.send('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000, store: false, preview: false }) : null;
       if (r && r.ok && r.result && !r.timeout) last = String(r.result).split(/ [=≈] /).pop().replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');

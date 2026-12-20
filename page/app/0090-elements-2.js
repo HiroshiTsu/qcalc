@@ -20,7 +20,9 @@
   function normalizeExpr(s, name) {
     const plain = toInternal(normalizeJa(s)).trim().replace(/(^|[^\p{L}\p{N}_])n([PC])r\s*\(/gu, (m, p, k) => p + (k === 'P' ? 'perm(' : 'comb('));
     if (name) return plain;
-    return QalcCore.symbols.readSymbols(plain); // ((2.2.0, S2) the user's variables: given to the core once by 0100 (useDefined))
+    // ((fix/input-hist-220, N-3, D-072) a "=" first, as a formula is begun in a spreadsheet, is left out: "=2+3" is 2+3 (it was read 0 = 2 + 3,
+    // "false"). "==" and a "=" alone are left as they are
+    return QalcCore.symbols.readSymbols(plain.replace(/^=\s*(?=[^=\s])/, '')); // ((2.2.0, S2) the user's variables: given to the core once by 0100 (useDefined))
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);

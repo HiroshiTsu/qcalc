@@ -210,6 +210,8 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :tip: Kolom atau tabel yang disalin dari spreadsheet (Excel, Google Spreadsheet) — dua nilai atau lebih dalam baris atau dipisah tab — yang ditempel di kolom input akan menanyakan apa yang dilakukan: menjumlahkannya dengan +, memasukkannya ke catatan perhitungan sebagai baris, memakainya sebagai data statistik, atau membuat matriks (dua kolom atau lebih). Sel yang hanya berisi kata (judul kolom) diabaikan. Satu baris saja ditempel apa adanya.
 :tip: [[Make them lines of the history (worked out one by one)]] mengambil satu ekspresi dari setiap baris dan menghitungnya dari atas seolah masing-masing diketik lalu [[!=]] ditekan, sambil menambahkannya ke riwayat (dari [[Copy as a table]] di QCalc, kolom ekspresinya). Baris yang tidak bisa dihitung dilewati dan disebutkan; [[⤶ Undo]] menghapus semua baris yang dimasukkan.
 :mistake: Tanda kurung yang tidak berpasangan menghasilkan galat. Pesannya menjelaskan apa yang perlu diperbaiki.
+:mistake: Spasi di antara angka (`2 3/4`, `1 2`) tidak dihitung: sebuah pesan menunjukkan cara menulisnya (`2 + 3/4`, `1 × 2`). Kelompok tiga angka seperti `1 000` dibaca sebagai satu bilangan.
+:tip: Tanda `=` di awal, seperti di spreadsheet, diabaikan: `=2+3` → `= 5`
 
 ## reading | Cara ekspresi dibaca
 :what: Bila kalkulator membaca sebuah ekspresi dengan cara yang berbeda-beda, QCalc mengikuti aturan di bawah. Cara ekspresi dibaca ditampilkan kecil di atas kolom (seperti mesin hitung membacanya) dan di bawah jawaban.
@@ -289,6 +291,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :tip: Setelan lain (basis dan sejenisnya) adalah setelan saat ini. Baris yang dihitung dalam basis lain memberitahukannya di pita dan memakai basis saat ini.
 :tip: Menghapus baris yang sedang diedit, atau menghapus riwayat, mengakhiri pengeditan; ekspresi di kolom lalu dihitung sebagai baris baru.
 :tip: Ketukan pada jawaban suatu baris menaruhnya di kolom input ([Ketuk untuk menyisipkan hasil](#tap-insert)).
+:step: Selama baris di bawah dihitung ulang, status menunjukkan kemajuannya. [[Stop]] menghentikannya: baris yang belum tercapai tetap dengan hasilnya, dengan catatan bahwa mungkin sudah usang. [[Undo]] mengembalikan semuanya.
 
 ## hist-refs | Nomor baris dan #12
 :what: Setiap baris riwayat punya nomor (“#12” kecil di bawah ⋯-nya). `#12` dalam ekspresi adalah jawaban baris 12, seperti rujukan ke sel di spreadsheet.
@@ -313,6 +316,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Di 🕘, [[Search the history]] hanya menampilkan baris yang ekspresi, jawaban, atau catatannya memuat kata yang Anda ketik.
 :example: Baris dengan catatan “sewa” ditemukan dengan mencari “sewa”.
 :tip: Rentangkan atau cubit dua jari pada riwayat atau kolom input untuk memperbesar atau memperkecil teksnya (masing-masing sendiri; [[Text size: history]] dan [[Text size: input field and result]] di setelan mengembalikannya). Untuk satu baris, [[Text size of this line]] di ⋯ baris itu.
+:step: Saat mencari, [[Select]] (dengan jumlah yang ditemukan) memilih semua baris yang ditemukan dan menampilkan jumlah serta rata-ratanya.
 
 ## select-sum | Menjumlahkan baris
 :step: Pilih [[Select lines: sum, average, copy]] di 🕘. [[Select: sum and average]] di ⋯ suatu baris dimulai dengan baris itu terpilih dan langsung menampilkan jumlahnya.
@@ -323,6 +327,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: ⋯ di bilah membawa jawaban baris terpilih ke [[See them in the statistics (the answers as data)]] (satu kolom data, dengan histogram), [[Draw them in a graph (the number of each line and its answer)]] (dua baris atau lebih: nomor baris mendatar, jawaban tegak), atau [[Send them to the calculation notes]] (baris demi baris; baris yang memakai ans atau #12 mengirim jawabannya). Statistik dan grafik mengambil angkanya tanpa satuan (jika satuannya berbeda, alasannya ditampilkan). [[Text size]] untuk baris terpilih juga ada di sana.
 :tip: [[Copy as a table]] gratis. Menyimpan seluruh riwayat sebagai file CSV ([Mengekspor riwayat](#export)) adalah fitur QCalc Pro.
 :mistake: Baris dengan satuan berbeda (m dan kg) tidak bisa dijumlahkan; alasannya ditampilkan.
+:step: Di ⋯ pada bilah, [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] memasukkan jumlah baris yang dipilih ke kolom sebagai #3 + #4 + …. Setelah [[!=]], jika salah satu baris itu diedit, jumlahnya dapat dihitung ulang.
 
 ## export | Mengekspor dan membaca riwayat (CSV)
 :pro:
