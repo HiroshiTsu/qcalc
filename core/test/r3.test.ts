@@ -209,6 +209,14 @@ test('QRF-41 definitionLength: the right side of name := …, f(x) := …, name 
   assert.equal(f('save([1, (2)], "v")'), 8);
   assert.equal(f('k := ' + '\u{1d465}'.repeat(10001)), 10001); // (an astral letter: 2 UTF-16 units, 1 character)
   assert.equal(f('k := ' + 'π'.repeat(20001)), 20001);
-  for (const e of ['save(1) + f(2, 3)', 'save(1)', 'x^2 = 4', 'a == b', 'a <= b', '1 + save(2, "k")', '2 x = 4', '', 'ans = 5', 'ans2 := 3', 'save(1', '5 + 3', '#1 := 2'])
+  // ((12-20 11:1x) a save(…) anywhere in the expression defines too (the engine: 1 + save(5, "s9") gives 6 and defines s9; two save(…)
+  // define two): the longest of their first arguments
+  assert.equal(f('1 + save(' + '1'.repeat(20001) + ', "s")'), 20001);
+  assert.equal(f('2 × save(3, "s7") + save(' + '1'.repeat(20001) + ', "s6")'), 20001);
+  assert.equal(f('1 + save(2, "k")'), 1);
+  assert.equal(f('(save((1+2), "k") + 1)'), 5);
+  for (const e of ['mysave(' + '1'.repeat(20001) + ', "x")', 'save2(1, "x")', 'saved(1, "x")', '"save(1, 2)"', '"x save(1, 2)"', "f('a, save(1, 2)')"])
+    assert.equal(f(e), -1, e);
+  for (const e of ['save(1) + f(2, 3)', 'save(1)', 'x^2 = 4', 'a == b', 'a <= b', '2 x = 4', '', 'ans = 5', 'ans2 := 3', 'save(1', '5 + 3', '#1 := 2'])
     assert.equal(f(e), -1, e);
 });
