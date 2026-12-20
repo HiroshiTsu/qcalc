@@ -3356,6 +3356,7 @@
     "t.second-derivative-the-third.b080c7": "Zweite Ableitung (das dritte Argument ist die Ordnung; Taste d²/dx²)",
     "t.sector.39fd20": "Kreissektor",
     "t.set-but-it-could-not-be.d1fee5": "Festgelegt, aber nicht in einer Datei gespeichert",
+    "t.was-deleted-but-this-could.6064ba": "{0} wurde gelöscht, aber das konnte nicht in einer Datei gespeichert werden: {0} kommt beim nächsten Start von QCalc zurück",
     "t.settings.c7f73b": "Einstellungen",
     "t.seven-colors-for-the-keys.ef7621": "Sieben Farben für die Tasten und Hervorhebungen, im hellen und im dunklen Design",
     "t.shape.ea5c1a": "Figur",

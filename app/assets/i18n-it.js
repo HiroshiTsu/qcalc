@@ -3352,6 +3352,7 @@
     "t.second-derivative-the-third.b080c7": "Derivata seconda (il terzo argomento è l’ordine; tasto d²/dx²)",
     "t.sector.39fd20": "Settore",
     "t.set-but-it-could-not-be.d1fee5": "Impostato, ma non è stato possibile salvarlo in un file",
+    "t.was-deleted-but-this-could.6064ba": "{0} è stato eliminato, ma non è stato possibile salvarlo in un file: {0} tornerà al prossimo avvio di QCalc",
     "t.settings.c7f73b": "Impostazioni",
     "t.seven-colors-for-the-keys.ef7621": "Sette colori per i tasti e le evidenziazioni, nel tema chiaro e scuro",
     "t.shape.ea5c1a": "Forma",
