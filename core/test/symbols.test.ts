@@ -546,3 +546,11 @@ test('R-4: pinDropped — the oldest of 20 pinned comes off when a 21st is pinne
   assert.equal(pinDropped(twenty.slice(0, 19), ids[20]), null); assert.equal(pinDropped(twenty, twenty[3]), null); assert.equal(pinDropped([], 'sum'), null);
 });
 
+// QRF-47 (ChatGPT's review, MEDIUM): the note under the answer said another reading than the one worked out. ¬(1≦2) was sent as !(1≤2)
+// (≦ read as ≤ first) but said as the inversion of the bits: readings reads ≦ ≧ as ≤ ≥ too.
+test('QRF-47: readings says ¬(1≦2) and ¬(1≧2) as not, as readSymbols sends them', () => {
+  assert.equal(readSymbols('¬(1≦2)'), '!(1≤2)');
+  assert.deepEqual(readings('¬(1≦2)').map((r) => r.kind), ['not-logic']); assert.deepEqual(readings('¬(2≧1)').map((r) => r.kind), ['not-logic']);
+  assert.deepEqual(readings('¬(12)').map((r) => r.kind), ['not-bits']);
+});
+
