@@ -63,8 +63,12 @@
     - **test-sharemark122 SM07（ja・en とも 11 合格・1 失敗）**：app.js の中から文字列「tr('GIF and pictures at full resolution'」を探しているが、文の ID に変えた後（D-060【１】）は tr('t.….', 'GIF and …') の形なので見つからない。試験の古さだけ。英語の文はそのまま入っている。
   - **画面の試験は全部終わった（19:0x）：198 job、1,536 項目合格、9 失敗（4 job）**。失敗は上の 3 つの試験だけ：test-roundedvalues210（6）、test-sharemark122 ja・en（1 ずつ）、test-ansprec201 AP07（1）。test-inputhist220・histtable220・histtablek220・histreview220 は合格。
   - **AP07 は 1 本だけで 2 回流して 2 回とも合格（15/15）**：画面の試験を 2 本ずつ並べた時の、送る時刻の揺れ。アプリの不具合ではない。試験を直すなら「set_ans を送るのは ans を使う時でもよい」に合わせる案（直すかは決めてもらう）。
-  - **AAB を f587d6d から作っている**（16:56【３】のとおり）。roundedvalues の説明の文を直すと決まれば、作り直す。
-- 待っている物：なし（試験を流している）。
+  - **AAB を f587d6d から作った**（devtools/build-220.sh：git archive、Gradle 9.9.3、bundleRelease と assembleDebug、-Pqcalc.billing=true。署名なし）：
+    - QCalc-2.2.0-billing-unsigned.aab：27,885,962 バイト、SHA-256 13ede48f2c336230182d1b6258f03cb0fe6f455c000e9f4d7d76c7e728c12109。bundletool validate 合格（終了 0）。manifest：versionCode 56、versionName 2.2.0、io.github.hiroshitsu.qcalc。中の libqalcengine.so は dc1889e3…、app.js と qalc-core.js は f587d6d のコミットと同じ SHA-256。
+    - QCalc-2.2.0-play-debug.apk（試験用）：33,129,801 バイト、SHA-256 8513e93334c91c16ede37bb9c491a1fffc184dc143cfabfc0bb9c2b2507c2986。
+    - mapping.txt：5,228,765 バイト、SHA-256 a4eacff5…（Java は 2.1.1 から変わっていないので同じ）。
+  - 決めてもらうこと：①roundedvalues の説明の文「JavaScript で計算した値です」を直すか（直すと app.js が変わるので、画面の試験の関係する分と AAB を作り直す）、②古い期待値の試験 3 本（roundedvalues210・sharemark122・ansprec201 AP07）を直すか。
+- 待っている物：上の①②の判断。
 - 次に板を見る時刻：試験の段が終わるたび。
 - 触る所：tr・trf の呼び出し（機械の移し替え、済み）、i18n-*.js 16、core/tools/ratchet.mjs・i18n-ids.mjs、manual/build.py の訳の読み方（ID → 英語）、道具の script の訳の呼び出し（it*.js・cad.js・ar.js・tech.js の T・TF・TC・SetErr・err）、core/src の numbers・result・codec・engine・history・settings・async・clock、道具の部品（0440〜0490 ほか）、check.yml の文の ID と説明書の段
 - 次の仕事：fix/tool-texts → refactor/tools-decimal の続き → 最後の試験・リリースノート（D-054 の入力と辞典を足す）・AAB
