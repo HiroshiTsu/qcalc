@@ -30396,7 +30396,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (/[∪∩∈∉⊆⊂⊇⊃ᶜ]/.test(t) || /[}\p{L})]\s*Δ\s*[{(\p{L}]/u.test(t) || /\}\s*[−-]\s*\{/.test(t) || /^\s*\|\s*\{.*\}\s*\|\s*$/.test(t) || /^\s*P\(\s*\{/.test(t) ||
       /^\s*[\p{L}_][\p{L}\p{N}_]*\s*=\s*\{[^{}]*\}\s*$/u.test(t)) return 'sets';
     const words = t.replace(/\b(and|or|not|xor|nand|nor|AND|OR|NOT|XOR|NAND|NOR)\b/g, '');
-    if (/[∧∨¬⊕↔⇔⇒↑↓]/.test(t) && (/\p{L}/u.test(words) || /^[\s01()∧∨¬⊕↔⇔⇒↑↓→]+$/.test(t))) return 'logic';
+    // ((2.2.0, QRF-36 of ChatGPT's review) comparisons (π > 2, 1 ≦ 2) are worked out by the engine, which reads ¬ ∧ ∨ with them; the tool
+    // could not read > and said so. π and ℯ are numbers, not names of propositions. Only 0 and 1: joined by an operator of logic, an
+    // expression of logic (1 ∧ 0); ¬ alone before them is the inversion of the bits, as before any number (D-059 ②: ¬1 = −2, ¬(10) = −11),
+    // the tool had read 1 as true and 10 as two bits)
+    if (/[<>≤≥≦≧≠=]/.test(t.replace(/[⇔⇒↔→]/g, ''))) return null;
+    if (/[∧∨¬⊕↔⇔⇒↑↓]/.test(t) && (/\p{L}/u.test(words.replace(/[πℯ]/g, '')) || (/^[\s01()∧∨¬⊕↔⇔⇒↑↓→]+$/.test(t) && /[∧∨⊕↔⇔⇒↑↓→]/.test(t)))) return 'logic';
     if (/→/.test(t) && /^[\s()A-Za-z¬→↔∧∨]+$/.test(t) && !/[A-Za-z]{2}/.test(t)) return 'logic';
     return null;
   }
