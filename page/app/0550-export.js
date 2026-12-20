@@ -198,7 +198,7 @@
     const nos = new Map(), same = new Map(), taken = new Set(), differ = new Set();
     for (const h of lines) {
       let ok = true;
-      const e = h.tool !== undefined ? histKeyExpr(h) : String(h.expr).replace(LINE_REF, (all, k) => {
+      const e = h.tool !== undefined ? histKeyExpr(h) : replaceRefs(String(h.expr), (all, k) => {
         const to = k === '?' || !numbered ? undefined : nos.get(Number(k));
         if (to === undefined) { ok = false; return all; }
         return '#' + to;
@@ -239,7 +239,7 @@
     for (const [old, n] of kept) if (numbered && !map.has(old)) map.set(old, n);
     store.set('qalc.histno', histNo);
     for (const h of added) {
-      if (lineRefs(h.expr).length) h.expr = h.expr.replace(LINE_REF, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+      if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
       delete h.old;
       delete h.ansAt; // ((2.1.0, B-10 A02) the numbers of another history: its ans as the lines above it the engine kept
       delete h.kindKnown; // ((B-10 R6-03) only for the comparison

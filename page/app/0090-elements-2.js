@@ -290,9 +290,8 @@
     if (fp) return { note: fp, error: true };
     if (expr.indexOf('□') >= 0) return { note: tr('t.fill-in-the-boxes.d376fb', 'Fill in the boxes □', '□ の欄を埋めてください'), error: true };
     const edH = h && history.indexOf(h) >= 0 ? h : null;
-    const rx = expandHistRefs(expr, edH ? edH.n : histNo + 1);
+    const rx = editRefs(expr, edH);
     if (rx.error) return { note: rx.error, error: true };
-    if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
     const r = lossPreview(addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes), rx.expr, po); // ((fix/interval-answer) as the preview under the field
     if (!edH) { const hint = casHint(rx.expr, r); if (hint) return { note: hint }; } // ((2.1.0, feature/cas-giac)
@@ -322,20 +321,19 @@
       return;
     }
     // (1.16.0, feature/hist-excel: "#12" as the answer of line 12; the line being edited sees only the lines above it)
-    const rx = expandHistRefs(expr, histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h.n : histNo + 1);
+    const edH = histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h : null;
+    const rx = editRefs(expr, edH);
     if (rx.error) { showPreview(null); msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
     previewBusy = true;
     // (1.16.0, R3: the line being edited is previewed with the angle unit it keeps, as = works it out; until then the preview of
     // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
-    const edH = histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h : null;
-    if (edH && edH.unc) rx.expr = applyUnc(rx.expr, edH.unc); // ((2.0.0, 0-A-2))
     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
     const cg = commitGen; // ((fix/preview-after-eq) = pressed while this preview is worked out: its answer is not shown
     let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes);
     r = lossPreview(r, rx.expr, po); // ((2.1.0, fix/interval-answer) an answer whose digits are lost: not shown ("…"), = works it out again
     if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
     previewBusy = false;
-    if (exprEl.value.trim() === raw && !committing && cg === commitGen) showPreview(r);
+    if (exprEl.value.trim() === raw && !committing && cg === commitGen && edH === (histEdit ? histEdit.h : null)) showPreview(r);
     if (previewAgain) { previewAgain = false; runPreview(); }
   }
   // Result text as shown: dates without the quotes the engine puts around them, and digit groups.
@@ -391,7 +389,7 @@
     const one = (t) => { const r = QMath.toTeX(t, { nf: NF }); return r ? fix(r.tex) : null; };
     // ((2.0.0, 0-C) "#12" of the expression: the value of line 12 (its exact form), or its expression when the value cannot be put in; the
     // LaTeX is read without the history)
-    const ex0 = String(h.expr).replace(LINE_REF, (all, k) => {
+    const ex0 = replaceRefs(String(h.expr), (all, k) => {
       const l = k === '?' ? null : history.find((x) => x && x.n === Number(k)), v = l ? insertText(l) : null;
       return v && v.length <= 300 ? v : l && l.expr.length <= 300 ? '(' + l.expr + ')' : all;
     });

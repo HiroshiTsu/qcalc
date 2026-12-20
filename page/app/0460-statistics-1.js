@@ -732,11 +732,10 @@
   // the numbers of the lines are shown beside them. When a line is inserted, deleted or moved, the numbers written in
   // the lines follow (noteRenumber: map(n) gives the new number of line n, or 0 when it is gone: "#?", which says so).
   // A line that starts with "#" and a digit is a reference, not a note (a note: "#" and anything else, or "//").
-  const NOTE_REF = LINE_REF; // (the same "#n" as in the history, expandLineRefs)
   // ((2.1.0, fix/notes-csv-table, B-10 R3-11) a line that is a note (# …, // …) is left as it is: its "#123" is not a line of the memo (a line
   // put in at the top made "# receipt #123" "# receipt #124" until then)
   const NOTE_COMMENT = /^\s*(#(?![\d?])|\/\/)/;
-  const noteRenumber = (lines, map) => lines.map((l) => (NOTE_COMMENT.test(String(l)) ? String(l) : String(l).replace(NOTE_REF, (all, k) => { if (k === '?') return all; const n = map(Number(k)); return n ? '#' + n : '#?'; })));
+  const noteRenumber = (lines, map) => lines.map((l) => (NOTE_COMMENT.test(String(l)) ? String(l) : replaceRefs(l, (all, k) => { if (k === '?') return all; const n = map(Number(k)); return n ? '#' + n : '#?'; })));
   // A memo as a table (QCalc Pro, 'notes_table'): columns with names, the cells typed (numbers with units or currencies,
   // or words, as the name of an item), and columns worked out by a formula of the others ("Qty × Price"); under them the
   // total and the average of each column of values. The table is kept with its memo ({ kind: 'table', table: { cols:
