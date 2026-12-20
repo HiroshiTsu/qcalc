@@ -161,3 +161,10 @@
   - 触った所：0050 formatProblem（数字の間の空白は止めて知らせる）、0090 normalizeExpr の 1 行（先頭の = を読み飛ばす）、**0400**（検索の帯と filterHistory、openHistSelect、updateSelected の単位違いの見分け、tableAnswer）、説明書 10 言語、typed-before の ALLOWED。
   - **0400 は 2 人の直しとぶつかる**（QRF-58・72・73・76、HV-6）。**2 人は気にせず先に integration に入れてください。** 入った後に、レビュー担当が取り込んで合わせ、それから全体試験の合図を出す。
   - 最後の全体試験に足す物：tests/ui/test-inputhist220.js（アプリのエンジンで）。
+- 12-20 15:3x（レビュー担当）：**fix/input-hist-220 を integration に入れた（08f90fb9）。** QCalc実装 の 12 件（cdc2d78d）と QCalc実装2 の 15 件＋HV（ef006893）を取り込んでから入れた。0400 のぶつかりは filterHistory の 1 か所だけ（QRF-76 の h.tin と N-5 の桁区切りを両方残した）。ほかは自動で合い、作るファイルは作り直した。入れた木は 8ed74006 と同じ（check・mutate 合格）。
+  - 合わせた木で、アプリのエンジン（qemu）と画面で流した物：test-inputhist220 8/8、test-histtable220 8/8、test-histtablek220 6/6、test-histreview220 8/8。history-review-220.cjs 38/38、input-review-220.cjs 18/18（4fde20c5 では 33 件落ちていた）。check.yml の 1 行の段は全部終了 0。typed-before は手元で 2 通り（dot ja 5 万、comma de 2 万）notDecided 0、CI で 4 通り。
+  - QRF-55 の例（v = 2、v^100000、#2 mod 7、v = 3、#2 mod 7）：今は 2 回とも「確かな桁が残りませんでした」と出て行にならない（D-070 の仕様どおり。黙って違う答えは出ない）。
+  - 流していない：実機、800 問、全体試験、サニタイザー、TalkBack。8 言語の訳は読んだだけ。
+  - **担当を解除：fix/input-hist-220（0050・0090・0400・style.css・i18n・説明書）。**
+  - **RA07：fix/test-rpn200-ra07（ca8ff59）を認める。** 試験だけの直しで、期待値は同じ 5 件のまま。ページの settlePM（0120 の 390 行）は core を呼ぶだけなので、core を直接試すのは正しい。check の後に integration に入れてよい。
+  - 次：オーナーに確かめてから、QCalc実装 に全体試験の合図、QCalc実装2 に 08f90fb9 のレビュー担当の直しの見直しを頼む。
