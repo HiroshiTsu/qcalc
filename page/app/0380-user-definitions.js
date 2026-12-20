@@ -41,16 +41,23 @@
   }
   // a variable or function defined (again): '' when it worked, else the message. temp: with save(), as := does (shadow:
   // a built-in name may be hidden, as x = 5 hides the unknown x: only to bring back what was deleted)
+  // ((2.2.0, ChatGPT's review of 12-20, QRF-40) only an answer of success is a success. A saved definition not written to the file
+  // (saved false: gone when QCalc starts again), and a save() stopped by the time limit or answered by an engine that then starts again
+  // (ok with timeout or restart: the new engine has only the file, not the temporary definitions) are failures, with their message.
+  // Until then they gave '' as a success: a rename then deleted the old name, and a data file counted them as brought back)
   async function defineAgain(kind, name, sig, value, temp, shadow) {
     if (!temp) {
       const r = await Bridge.send(kind === 'function' ? 'define_func' : 'define_var', kind === 'function' ? { name, expr: value, timeout: DEF_TIMEOUT } : { name, value, timeout: DEF_TIMEOUT });
       if (!r.ok) return localMessage(r.error) || tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした');
       const err = (r.messages || []).find((m) => m.type === 'error');
-      return err ? localMessage(err.text) : '';
+      if (err) return localMessage(err.text);
+      return r.saved === false ? tr('t.set-but-it-could-not-be.d1fee5', 'Set, but it could not be saved to a file', '設定しましたが、ファイルに保存できませんでした') : '';
     }
     if (/["'\\]/.test(sig) || /"/.test(value)) return tr('t.the-name-cannot-have-quotes.cefde7', 'The name cannot have quotes', '名前に引用符は使えません');
     const r = await Bridge.send('calc', { expr: 'save((' + value + '), "' + sig + '")', opts: engineOpts(), timeout: 3000, store: false, preview: false });
     if (!r.ok) return localMessage(r.error) || tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした');
+    if (r.timeout) return localMessage('The definition took too long and was stopped');
+    if (r.restart) return tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした');
     const msgs = r.messages || [];
     if (!shadow && msgs.some((m) => /deactivated/.test(m.text))) {
       await Bridge.send('delete_def', { kind, name });
@@ -61,6 +68,20 @@
     if (kind === 'function') tempFuncs.set(name, { sig, expr: value });
     return '';
   }
+  // ((2.2.0, QRF-40) a rename: the new name defined first, and the old one deleted only when that worked; the delete's answer checked too.
+  // { made: the new name is there, error: '' or what to tell }: made false when nothing was changed (the old name not asked to be deleted),
+  // made with an error when the old name could not be deleted (it stays, listed beside the new one) or was deleted but not written to the
+  // file (it comes back when QCalc starts again). Until then the old name was deleted after any answer of the define without an error)
+  async function renameDef(kind, d, to, sig, shadow) {
+    const fn = kind === 'function';
+    const e = await defineAgain(kind, to, sig, fn ? d.expr : d.value, d.temporary, shadow);
+    if (e) return { made: false, error: e };
+    const r = await Bridge.send('delete_def', { kind, name: d.name });
+    if (!r.ok) return { made: true, error: localMessage(r.error) || tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした') };
+    if (fn) tempFuncs.delete(d.name);
+    return { made: true, error: r.saved === false ? deletedNotSaved(d.name) : '' };
+  }
+  const deletedNotSaved = (name) => trf('t.was-deleted-but-this-could.6064ba', '{0} was deleted, but this could not be saved to a file: {0} comes back when QCalc starts again', '{0} を削除しましたが、ファイルに保存できませんでした。QCalc を起動し直すと {0} が戻ります', name);
   function openDefs() {
     const p = panel('defs', tr('t.your-variables-and-functions.b7027d', 'Your variables and functions', '自分の変数と関数'), (p) => {
       const list = el('div', { class: 'dv-list' });
@@ -94,7 +115,7 @@
           const nv = await promptSheet(fn ? trf('t.expression-of.c1ddd2', 'Expression of {0}', '{0} の式', shown) : trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', d.name), toDisplay(old), fn ? tr('t.e-g-x-2-1.dc1c14', 'e.g. x^2 + 1', '例：x^2 + 1') : tr('t.e-g-5-cm-2.b9db08', 'e.g. 5 cm, 2 π', '例：5 cm、2 π'), tr('t.change.64fbd9', 'Change', '変える'));
           if (nv === null || !nv.trim() || normalizeExpr(nv) === old) return;
           const e = await defineAgain(kind, d.name, d.sig || d.name, normalizeExpr(nv), d.temporary);
-          if (e) { toast(e, 4000); return; }
+          if (e) { toast(e, 4000); await changed(); return; }
           await changed();
           toast(trf('t.is-now.2b95ad', '{0} is now {1}', '{0} を {1} にしました', shown, clip(nv.trim(), 24)), 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
             const e2 = await defineAgain(kind, d.name, d.sig || d.name, old, d.temporary, true);
@@ -109,24 +130,22 @@
           if (all.ok && (fn ? all.functions : all.variables).some((x) => x.name === to)
             && !(await confirmSheet(trf('t.exists-already-replace-it.3d224d', '"{0}" exists already. Replace it?', '「{0}」はもうあります。置き換えますか？', to), tr('t.replace.a7cf7b', 'Replace', '置き換える')))) return;
           const sig = fn ? to + d.sig.slice(d.sig.indexOf('(')) : to;
-          const e = await defineAgain(kind, to, sig, fn ? d.expr : d.value, d.temporary);
-          if (e) { toast(e, 4500); return; }
-          await Bridge.send('delete_def', { kind, name: d.name });
-          if (fn) tempFuncs.delete(d.name);
+          const rn = await renameDef(kind, d, to, sig);
+          if (!rn.made) { toast(rn.error, 4500); await changed(); return; }
           await changed();
+          if (rn.error) { toast(rn.error, 6000); return; }
           toast(trf('t.is-now-called.de43ef', '{0} is now called {1}', '{0} の名前を {1} にしました', shown, fn ? sig : to), 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
-            const e2 = await defineAgain(kind, d.name, d.sig || d.name, fn ? d.expr : d.value, d.temporary, true);
-            if (e2) { toast(e2, 4000); return; }
-            await Bridge.send('delete_def', { kind, name: to });
-            if (fn) tempFuncs.delete(to);
-            await changed();
+            const back = await renameDef(kind, Object.assign({}, d, { name: to, sig }), d.name, d.sig || d.name, true);
+            if (back.made) await changed();
+            if (back.error) toast(back.error, 4000);
           }]);
         } else if (k === 'del') {
           const d0 = await Bridge.send('delete_def', { kind, name: d.name });
           if (!d0.ok) { toast(localMessage(d0.error)); return; }
           if (fn) tempFuncs.delete(d.name);
           await changed();
-          toast(trf('t.was-deleted.9145e0', '{0} was deleted', '{0} を削除しました', shown), 7000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
+          // ((2.2.0, QRF-40) deleted, but not written to the file: said, as it comes back when QCalc starts again)
+          toast(d0.saved === false ? deletedNotSaved(shown) : trf('t.was-deleted.9145e0', '{0} was deleted', '{0} を削除しました', shown), 7000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
             const e2 = await defineAgain(kind, d.name, d.sig || d.name, fn ? d.expr : d.value, d.temporary, true);
             if (e2) toast(e2, 4000); else { await changed(); toast(trf('t.is-back.cc3dd7', '{0} is back', '{0} を元に戻しました', shown), 2000); }
           }]);

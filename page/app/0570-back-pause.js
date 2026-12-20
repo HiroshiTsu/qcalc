@@ -555,6 +555,22 @@
     sh.inert = false;
   }
   // the parts chosen replaced by those of the file; what was here is kept first for Undo (as Reset everything keeps it), and the page starts again
+  // ((2.2.0, ChatGPT's review of 12-20, QRF-40) the variables and functions of a data file defined again: how many did not come back. A
+  // definition that failed, and one made before the engine started again (a time limit: the new engine has only the file of definitions,
+  // not the temporary ones made before), so the engine's list is read after them. Until then only the answers were counted, and a save()
+  // stopped by the time limit counted as brought back
+  async function defineAll(defs) {
+    const bad = new Set();
+    for (const v of defs.variables) if (await defineAgain('variable', v.name, v.name, v.value, v.temporary, true)) bad.add('v:' + v.name);
+    for (const f of defs.functions) if (await defineAgain('function', f.name, f.sig, f.expr, f.temporary, true)) bad.add('f:' + f.name);
+    invalidateCatalogs();
+    const now = await userDefs();
+    if (now.ok) {
+      for (const v of defs.variables) if (!now.variables.some((x) => x.name === v.name)) bad.add('v:' + v.name);
+      for (const f of defs.functions) if (!now.functions.some((x) => x.name === f.name)) bad.add('f:' + f.name);
+    }
+    return bad.size;
+  }
   async function backupApply(got, chosen) {
     for (let i = 0; i < 100 && !engineReady; i++) await new Promise((r) => setTimeout(r, 100));
     const all = [];
@@ -574,8 +590,7 @@
     if (!undoKept(ru)) { messageSheet(UNDO_FULL(), true); return; }
     if (defs && got.defs) {
       await deleteUserDefs(now);
-      for (const v of got.defs.variables) if (await defineAgain('variable', v.name, v.name, v.value, v.temporary, true)) ru.failed++;
-      for (const f of got.defs.functions) if (await defineAgain('function', f.name, f.sig, f.expr, f.temporary, true)) ru.failed++;
+      ru.failed += await defineAll(got.defs);
       invalidateCatalogs();
     }
     const held = quietly(() => keys.reduce((ok, k) => {
