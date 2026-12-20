@@ -61,3 +61,12 @@ test('the scripts of the page are what the source gives (python3 -I manual/symdi
     }
   }
 });
+
+// K-4 and K-5 (the reviewer's second review): the card of log says why log(100) is 4.605… (no base: the natural logarithm, D-058 ①), in
+// the 10 languages; the rare Greek letters are not said "often rarely used" (「よく使う意味：あまり使わない」)
+test('K-4, K-5: the trap of log names lg in the 10 languages; no "often rarely used"', () => {
+  for (const l of LANGS) assert.ok((d.symbols.log.trap || {})[l] && /lg/.test((d.symbols.log.trap as Text)[l]) && /ln/.test((d.symbols.log.trap as Text)[l]), 'log ' + l);
+  const odd = Object.entries(d.symbols).filter(([, e]) => /often rarely|よく使う意味：あまり使わない/.test(e.summary.en + e.summary.ja)).map(([id]) => id);
+  assert.deepEqual(odd, []);
+});
+

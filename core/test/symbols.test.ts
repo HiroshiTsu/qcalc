@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SYMBOLS, LANGS, FIELDS, STAGES, readSymbols, toEngine, readings, stopSymbol, hasZeroPow, typedReplace, findSymbols, nameIndex, latexSymbol, textIn, symbolById, closeOf, hasTopComma, operandAt,
-  KEY_FIELDS, fieldName, keysOf, keyOf, used, pinned, useDefined, candidates } from '../src/symbols.ts';
+  KEY_FIELDS, fieldName, keysOf, keyOf, used, pinned, pinDropped, useDefined, candidates } from '../src/symbols.ts';
 import { rand } from './gen.ts';
 
 test('the ledger: ids and characters once, names in English and Japanese, fields and stages known, a reason only where it stops', () => {
@@ -533,5 +533,16 @@ test('QRF-46, R-2: n nCr r only between numbers alone; else stopped with "write 
   assert.equal(readSymbols('∜(1E4)'), 'root((1E4), 4)');
   assert.equal(readSymbols('∜1E4'), 'root(1E4, 4)'); assert.equal(readSymbols('log₂ 1E3'), 'log(1E3, 2)'); assert.equal(readSymbols('log₂ 1E-3'), 'log(1E-3, 2)');
   assert.equal(readSymbols('log₂ 2.5e−3'), 'log(2.5e−3, 2)'); assert.equal(readSymbols('∜1.5E3'), 'root(1.5E3, 4)'); assert.equal(readSymbols('∜2e'), 'root(2, 4)e');
+});
+
+// R-4 (the reviewer's second review, LOW): with 20 symbols pinned, a 21st pushed the oldest off without a word. pinDropped says which one
+// comes off (the page names it in its message), null when none does (fewer than 20, or the symbol unpinned).
+test('R-4: pinDropped — the oldest of 20 pinned comes off when a 21st is pinned; none with fewer, or when it is unpinned', () => {
+  const ids: string[] = [];
+  for (const f of KEY_FIELDS) if (f !== 'mine') for (const k of keysOf(f, { pins: [], recent: [] }, 'en')) if (!ids.includes(k.id)) ids.push(k.id);
+  const twenty = ids.slice(0, 20);
+  assert.equal(pinDropped(twenty, ids[20]), twenty[19]);
+  assert.deepEqual(pinned(twenty, ids[20]).length, 20); assert.ok(!pinned(twenty, ids[20]).includes(twenty[19]));
+  assert.equal(pinDropped(twenty.slice(0, 19), ids[20]), null); assert.equal(pinDropped(twenty, twenty[3]), null); assert.equal(pinDropped([], 'sum'), null);
 });
 
