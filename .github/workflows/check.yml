@@ -97,6 +97,8 @@ jobs:
         run: node tests/refactor/qrf-symbols.cjs .
       - name: ChatGPT's 2nd review of 2.2.0 (QRF-52–78), the history and its references (QCalc実装2's items) - each failed before its fix
         run: node --test tests/refactor/history-review-220.cjs
+      - name: The notice of a space between digits quotes the whole number and the value the engine reads (QCalc実装2's two LOW notes on fix/input-hist-220) - failed before its fix
+        run: node --test tests/refactor/input-hist-low.cjs
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
         run: node core/tools/ratchet.mjs
       - name: The TypeScript errors of app.js (checkJs) may not go up (2.2.0)
