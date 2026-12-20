@@ -1186,14 +1186,35 @@
     /** the line at i taken out */
     removeAt(i) { history.splice(i, 1); },
     /** a line put at i (at the end when the list is shorter) */
-    insertAt(i, row) { history.splice(Math.min(i, history.length), 0, row); }
+    insertAt(i, row) { history.splice(Math.min(i, history.length), 0, row); },
+    /** ((2.2.0, QRF-69, QRF-70) whether count new lines have room and numbers (hasHistoryRoom, 0150: said when not) */
+    room(count, replacing, last) { return hasHistoryRoom(count, replacing, last); }
   });
   if (!Array.isArray(history)) histStore.set([]);
   // ((2.0.0, 0-A-1, the review of 12-06) the lines checked at the start, so that a line broken while it was saved never stops the start:
   // a line that is not an object, or whose expression or answer is not a text (nor a number, made a text), is left out; the other
   // parts that should be texts and are not are taken away). histLineCheck(h): 0 (left out), 1 (kept as it is) or 2 (kept, set right)
   // ((R1, 2.2.0) moved as it was to the core: core/src/history.ts checkRow, with the type of a line, HistoryRow)
-  const histLineCheck = (h) => QalcCore.history.checkRow(h);
+  // ((2.2.0, ChatGPT's 2nd review, QRF-61) and the parts of a line that would stop its drawing: a note that is not { type, text }, a text size that is not a
+  // number, an ans … ans5 that is not a list of numbers of lines (made 0: "that line is no longer in the history", in its place). Until then
+  // a line restored with msgs [null] stopped the drawing of the history
+  function histLineCheck(h) {
+    const status = QalcCore.history.checkRow(h);
+    if (!status) return 0;
+    let fixed = false;
+    if ('msgs' in h) {
+      const a = Array.isArray(h.msgs) ? h.msgs.filter((m) => m && typeof m.type === 'string' && typeof m.text === 'string') : [];
+      if (!Array.isArray(h.msgs) || a.length !== h.msgs.length) { h.msgs = a; fixed = true; }
+    }
+    if ('fs' in h && (!Number.isFinite(h.fs) || h.fs <= 0)) { delete h.fs; fixed = true; }
+    if ('ansAt' in h && (!Array.isArray(h.ansAt) || h.ansAt.length > 5 || !h.ansAt.every(validAnsNo))) {
+      const a = Array.isArray(h.ansAt) ? h.ansAt : [];
+      h.ansAt = Array.from({ length: 5 }, (_, i) => validAnsNo(a[i]) ? a[i] : 0);
+      fixed = true;
+    }
+    return fixed ? 2 : status;
+  }
+  function validAnsNo(n) { return Number.isSafeInteger(n) && Math.abs(n) <= QalcCore.history.MAX_LINE_NO; }
   {
     const n0 = history.length;
     let fixed = false;
@@ -1208,13 +1229,15 @@
   // (deleted, or past 300 lines), the others keep theirs (qalc.histno: the last number given). Lines of earlier versions
   // get theirs in order at the first start.
   // ((2.2.0, QRF-39) the numbers of the lines are whole numbers up to MAX_LINE_NO (checkRow); a last number given above it is not one
-  // (a broken storage or file: the lines' own numbers count); at MAX_LINE_NO a number no line has (nextNumber). Until then 2^53 was given
+  // (a broken storage or file: the lines' own numbers count); at MAX_LINE_NO stop allocating until a clear. Until then 2^53 was given
   // again to every new line, and #2^53 had no line)
-  const histNoOf = (v) => { const x = Math.floor(Number(v)); return Number.isSafeInteger(x) && x > 0 && x <= QalcCore.history.MAX_LINE_NO ? x : 0; }; // num-ok: count
+  // ((2.2.0, ChatGPT's 2nd review, QRF-61) only a number or a text is read as the last number given: {"toString": 0} stopped the start (TypeError)
+  const histNoOf = (v) => { const x = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN; return Number.isSafeInteger(x) && x > 0 && x <= QalcCore.history.MAX_LINE_NO ? x : 0; }; // num-ok: count
   let histNo = Math.max(histNoOf(store.get('qalc.histno', 0)), ...history.map((h) => (h && h.n) || 0));
+  // ((2.2.0, ChatGPT's 2nd review, QRF-70) no number past MAX_LINE_NO: a line without one waits (hasHistoryRoom says why), a number is never given again
   function numberLines() {
     let changed = false;
-    for (const h of history) if (h && typeof h === 'object' && !h.n) { h.n = QalcCore.history.nextNumber(histNo, history); if (h.n > histNo) histNo = h.n; changed = true; }
+    for (const h of history) if (h && typeof h === 'object' && !h.n && histNo < QalcCore.history.MAX_LINE_NO) { h.n = QalcCore.history.nextNumber(histNo, history); if (h.n > histNo) histNo = h.n; changed = true; }
     if (changed) store.set('qalc.histno', histNo);
     return changed;
   }
@@ -4847,6 +4870,8 @@
     // calculated as soon as the engine is ready (startEngine); until 1.11.0 it only said so
     if (!engineReady && given !== undefined) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
     // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT, a line of theirs)
+    // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) no room or number for a new line: said before it is worked out (no ans without a line)
+    if ((given !== undefined || !histEdit) && !histStore.room()) return;
     if (given === undefined && !histEdit && itKindOf(raw)) { await itCommit(itKindOf(raw), raw); return; }
     if (!engineReady) { commitWaiting = true; previewEl.textContent = tr('t.starting-the-calculation.6f307d', 'Starting the calculation engine… the result follows', '計算エンジンを準備中です。準備ができたら計算します'); return; }
     const expr = withoutOpenTo(normalizeExpr(raw));
@@ -4917,7 +4942,15 @@
       else if (s1.lossFail) ansAgain(r1);
       return s1;
     };
-    const engineNow = async () => settleEq(addNotes(await fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: rx.expr, opts: casOpts, timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, expr, refs), rx.expr), rx.expr, casOpts), rx.notes));
+    // ((fix/qrf-52-78, HV-2) no line for no sure digit (HT-1): the engine's ans taken back; a name not given it (its value first, nameless)
+    const engineNow = async () => {
+      const vd = rx.expr.indexOf('±') >= 0 && /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)\s*/u.exec(rx.expr), body = vd ? rx.expr.slice(vd[0].length) : '';
+      const pre = vd ? settleUnc(await Bridge.send('calc', { expr: body, opts: casOpts, timeout: limit * 1000, store: false, preview: false, max_chars: MAX_RESULT }), body, expr, refs) : null;
+      if (pre && pre.lossFail) return pre; // (a value with no sure digit: no name given)
+      const raw0 = await Bridge.send('calc', { expr: rx.expr, opts: casOpts, timeout: limit * 1000, store: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), u = settleUnc(raw0, rx.expr, expr, refs);
+      if (u && u.lossFail) ansAgain(raw0);
+      return settleEq(addNotes(await fixIntegral(plainerForms(u, rx.expr), rx.expr, casOpts), rx.notes));
+    };
     let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
       : casK === 'only' || casK === 'rule' ? null
       : await engineNow();
@@ -4958,8 +4991,7 @@
     }
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
-      if (r.error) { previewEl.textContent = ''; msgEl.textContent = r.error; msgEl.className = 'msg error'; return; }
-      await applyHistEdit(editing, r);
+      await applyHistEdit(editing, r, raw, expr); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
       return;
     }
     if (r.ok && r.result && !r.timeout) await withNotes(r, rx.expr);
@@ -6519,6 +6551,8 @@
     if (!items.length) { toast(tr('t.there-is-no-expression-to.4bb248', 'There is no expression to work out', '計算する式がありません'), 2200); return; }
     if (!engineReady) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
     const MAXH = 300, stars = history.filter((x) => x && x.star).length, over = history.length + items.length - MAXH;
+    // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the numbers for all the rows, and room beside the lines with ★
+    if (!histStore.room(items.length, true) || !histStore.room()) return;
     if (over > 0 && !(await confirmSheet(trf('t.the-history-keeps-lines.082522', 'The history keeps {0} lines: {1} older lines will go (lines with ★ stay). Put them in?', '履歴は {0} 行までなので、古い行が {1} 行消えます（★ の行は残ります）。入れますか？', MAXH, Math.min(over, Math.max(0, history.length - stars))), tr('t.put-them-in.b8bc8d', 'Put them in', '入れる')))) { focusExpr(); return; }
     const before = history.slice(), defs0 = await userDefs();
     const added = [], failed = [];
@@ -6533,7 +6567,8 @@
     // (the field as it was: the error of a row that failed is not left under it)
     if (exprEl.value.trim()) exprChanged(); else showPreview(null);
     const left = items.length - added.length - failed.length;
-    let msg = trf('t.lines-put-into-the-history.a50d67', '{0} lines put into the history', '{0} 行を履歴に入れました', added.length);
+    // ((2.2.0, ChatGPT's 2nd review, QRF-69) the lines that are still in the history (a line taken away at once by the 300 is not counted as put in)
+    let msg = trf('t.lines-put-into-the-history.a50d67', '{0} lines put into the history', '{0} 行を履歴に入れました', added.filter((h) => history.includes(h)).length);
     if (failed.length) msg += ' ' + trf('t.rows-could-not-be-worked-out.6c6c0c', '{0} rows could not be worked out and were not put in (row {1}{2})', '{0} 行は計算できなかったので入れていません（{1} 行目{2}）', failed.length, failed.slice(0, 6).join(tr('t.x.d3bc9a', ', ', ' 行目、')), failed.length > 6 ? tr('t.x.34942e', ', …', 'など') : '');
     if (left > 0) msg += ' ' + trf('t.stopped-rows-not-worked-out.862b70', 'Stopped: {0} rows not worked out', '中止しました（{0} 行は計算していません）', left);
     if (!added.length) { toast(msg, 6000); return; }
@@ -7245,6 +7280,7 @@
     if (k === 'settle') return Object.assign({}, r, { result: settlePM(String(r.result)), approx: true });
     return r;
   }
+
   // ((2.0.0, 0-B) decimals as whole numbers: "1.25E7" → { d: 125n, x: 5 } (125 × 10^5))
   function decParts(dec) {
     const m = /^([−-]?)(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(String(dec || '').trim());
@@ -7316,7 +7352,19 @@
   // #1 − 2^100000 ≈ 5 × 10³⁰⁰⁸⁷ (0). Kept for this session only (not saved: the history stays small)
   const bigCache = new WeakMap();
   const bigGet = (h) => { const c = h && bigCache.get(h); return c && c.src === h.result ? c.ex : ''; };
+  // ((2.2.0, ChatGPT's 2nd review, QRF-57) what was worked out again from an answer, forgotten when the line gets another (putEntry): the
+  // same text shown can be another value (2^100000 edited to 2^100000 + 1 shows the same 15 digits)
+  function forgetWorked(h) { bigCache.delete(h); hpCache.delete(h); }
+  const bigTried = (h) => { const c = h && bigCache.get(h); return !!c && c.src === h.result; }; // ((HV-7) kept, or marked as not to be kept)
   const hpGet = (h, prec) => { const c = hpCache.get(h); return c && c.p >= prec && c.src === h.result ? c.v : ''; };
+  // ((2.2.0, ChatGPT's 2nd review, QRF-58) the values of the lines selected (vals: insertText of each, changed in place) with the uncertainty
+  // of an approximate line, as #n puts them in (refApprox), and settle(r, sum): the answer of their sum settled as #n's (settleUnc: "no digit
+  // is sure" when it lost every digit). For the bar of the lines selected (0400)
+  function selUnc(list, vals) {
+    const refs = [], prec = curPrecision(), shown = list.map((h) => '#' + h.n).join(' + ');
+    list.forEach((h, i) => { const a = refApprox(h, vals[i], prec); if (a) { refs.push(a); vals[i] = a.text; } });
+    return { settle: (r, sum) => settleUnc(r, sum, shown, refs, prec) };
+  }
   // ((QRF-53) whether the answer of line h can be put into a calculation (exact, its long exact form kept, or a decimal of it)
   function lineUsable(h) { return !!(h && (bigGet(h) || insertText(h) || bigDecimal(h))); }
   // the decimal of a line too long to be put in whole, from its answer (not one cut with "…")
@@ -7349,7 +7397,7 @@
       if (n === '?' || (own && n >= own) || stopping || clock.now() > deadline - 300) continue;
       const i = history.findIndex((x) => x && x.n === n), h = history[i];
       if (!h || h.cmp) continue;
-      if (h.big && !h.cut && !h.tool && !h.noans) { if (!bigGet(h) && !NO_AGAIN.test(h.expr)) await bigExact(h, i, deadline, depth); continue; } // ((HT-2)
+      if (h.big && !h.cut && !h.tool && !h.noans) { if (!bigTried(h) && !NO_AGAIN.test(h.expr)) await bigExact(h, i, deadline, depth); continue; } // ((HT-2, HV-7)
       const d = approxDecimal(insertText(h), h.approx);
       if (!d || hpGet(h, prec) || (Number(h.prec) || sigDigits(d)) >= prec || NO_AGAIN.test(h.expr)) continue;
       if ((depth || 0) < 4) await refineRefs(h.expr, h.n, prec + 5, deadline, (depth || 0) + 1);
@@ -7372,20 +7420,35 @@
   // a line of the history worked out again for #n (refineRefs, bigExact): its exact form asked too, not kept as ans
   const lineAgain = (expr, opts, ms) => Bridge.send('calc', { expr, opts, timeout: ms, store: false, preview: false, input: true, max_chars: MAX_RESULT });
   async function bigExact(h, i, deadline, depth) {
+    // ((fix/qrf-52-78, HV-7: QCalc実装2's review of the history table, 12-20) a line that cannot be kept is marked so (ex ''), and is not worked
+    // out again at every #n of it (until then up to 8 s at each =, and at each line below worked out again); a time limit is not a mark
+    const never = () => { bigCache.set(h, { src: h.result, ex: '' }); };
     try {
       const prec = Number(h.prec) || curPrecision(); // num-ok: count (the digits it was worked out with)
       if ((depth || 0) < 4 && lineRefs(h.expr).length) await refineRefs(h.expr, h.n, prec, deadline, (depth || 0) + 1);
       const left = deadline - clock.now();
       if (left < 300 || stopping) return;
       const rx = expandHistRefs(h.cas && h.cas.expr ? h.cas.expr : h.expr, h.n, prec);
-      if (rx.error) return;
+      if (rx.error) { never(); return; }
       const ex = withAns(h.cas && h.cas.expr ? h.cas.expr : h.expr, i, prec);
       // (not from an approximate value, and no ans left to the engine: an ans whose line is gone would be the engine's ans of now)
-      if (ex.indexOf('±') >= 0 || lineRefs(ex).length || /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u.test(ex)) return;
+      if (ex.indexOf('±') >= 0 || lineRefs(ex).length || /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u.test(ex)) { never(); return; }
+      // ((fix/qrf-52-78, QRF-55: ChatGPT's 2nd review) what is kept must not read anything that can change later (a variable, a function of
+      // the user, a currency, the angle, the time): the whole integer when the line shows it and the engine gives the same digits again
+      // (frozen), or an expression of numbers and + − × ÷ ^ ( ) only (2^100000). Anything else stays the decimal of the line with its ± (or
+      // "no digit is sure"). Until then the expression was kept when it gave the same 15 digits shown: #2 mod 7 of 2^100000 + myv was
+      // worked out with the myv of now (= 2 for 0), and #2 of 2^n after n = 3 was 2^3
+      const literal = String(h.result).replace(/[\u202f\u2009]/g, '');
+      const canFreeze = !h.approx && /^[−-]?\d+$/.test(literal), plain = /^[0-9+−*/×÷^()\s-]+$/.test(ex);
+      if (!canFreeze && !plain) { never(); return; }
       const r = await lineAgain(ex, Object.assign(lineOpts(h), { precision: prec }), Math.min(left, 8000));
-      if (r && r.ok && !r.timeout && !r.truncated && !r.comparison && r.result === h.result) bigCache.set(h, { src: h.result, ex });
+      if (!r || !r.ok || r.timeout) return;
+      if (r.truncated || r.comparison || r.result !== h.result) { never(); return; }
+      const frozen = canFreeze && r.input === literal;
+      if (frozen || plain) bigCache.set(h, { src: h.result, ex: frozen ? literal : ex }); else never();
     } catch (e) { try { console.warn('history: #' + h.n + ' not worked out again', e && e.message); } catch (e2) { } }
   }
+
   // (1.16.0, fix/hist-tap, the owner's report of 11-24 05:50) A tap on an answer works as a click on a cell while a formula
   // is typed in a spreadsheet:
   //  - the answer's value goes in at the caret; a tap on another answer with nothing typed since takes the place of the
@@ -7424,6 +7487,8 @@
   function insertResult(h, asRef) {
     if (kept && tgt() === exprEl) releaseKept('clear'); // ((1.17.1) an answer tapped after =: a new calculation with its value)
     if (autoFolded && keysFolded) foldKeys(false); // ((1.17.1, C④) the keys folded by scrolling back come back to go on)
+    // ((2.2.0, ChatGPT's 2nd review, QRF-70) a line without a number (the numbers ran out): said, not "#undefined"
+    if (asRef && !h.n) { histStore.room(); return; }
     const t = asRef ? '#' + h.n : insertText(h);
     if (t === null) { toast(tr('t.this-result-is-too-long-to.1e10d4', 'This result is too long to insert (use the ans key)', 'この結果はそのまま挿入できません（ans キーで使えます）'), 2600); return; }
     const f = tgt(), text = asRef ? t : toDisplay(t);
@@ -7433,7 +7498,9 @@
     if (tapRef && tapRef.f === f && f.value === tapRef.after && f.selectionStart === tapRef.end && f.selectionEnd === tapRef.end) {
       replaced = tapRef.h;
       f.value = tapRef.before;
-      f.setSelectionRange(tapRef.at, tapRef.at);
+      // ((2.2.0, ChatGPT's 2nd review, QRF-62) the same selection as the first tap takes the place of the value: "12" of "12 + 3" chosen, answers 5 then 7:
+      // "7 + 3" (it was "7×12 + 3": the 12 came back)
+      f.setSelectionRange(tapRef.at, tapRef.until);
     } else if (boxSelected(f)) f.value = ''; // (a box of a form chosen as a whole: the value takes its place, as insert does)
     const before = f.value;
     let s = f.selectionStart, e = f.selectionEnd;
@@ -7444,7 +7511,7 @@
     f.value = before.slice(0, s) + pre + arg + post + before.slice(e);
     const pos = s + pre.length + arg.length;
     f.setSelectionRange(pos, pos);
-    tapRef = { f, before, at: s, after: f.value, end: pos, h };
+    tapRef = { f, before, at: s, until: e, after: f.value, end: pos, h };
     // ((1.16.2, M1) the answer's value into the empty field, not while a line is edited: the band says a new line is made)
     if (f === exprEl && !asRef && !histEdit && !before.trim()) showFromBand(h, f.value);
     targetChanged();
@@ -7584,7 +7651,8 @@
     if (!h.n) numberLines();
     // (1.16.0, feature/hist-ux, U1) the number is a button: a tap puts "#12" into the expression, as pointing at a cell in a
     // spreadsheet (a tap on the answer puts its value); touching and holding it opens the menu of the line as elsewhere
-    item.append(el('button', { class: 'h-no', type: 'button', text: '#' + h.n, 'aria-label': trf('t.put-it-into-the-expression.78ff73', '#{0}: put it into the expression (this line by its number)', '#{0}：式に入れる（番号でこの行を使う）', h.n) }));
+    // ((2.2.0, ChatGPT's 2nd review, QRF-70) a line without a number: "#?", not a button that puts "#undefined" in
+    item.append(el('button', { class: 'h-no', type: 'button', ...(h.n ? {} : { disabled: true }), text: '#' + (h.n || '?'), 'aria-label': trf('t.put-it-into-the-expression.78ff73', '#{0}: put it into the expression (this line by its number)', '#{0}：式に入れる（番号でこの行を使う）', h.n || '?') }));
     const gone = lineRefs(h.expr).filter((n) => n === '?' || !history.some((x) => x && x.n === n));
     // ((fix/hist-table-220, HT-4) and ans (ans2 …) of a line no longer in the history (deleted, cleared or past 300 lines), as #12 of one: the
     // answer is the one from before (until then nothing was said, and working it out again said "#5: that line is no longer in the history")
@@ -10022,6 +10090,8 @@
           note: clip(j === 0 ? trf('t.steps.d9fdb0', 'Steps: {0}', '途中式：{0}', NAMES[way] || lines[j].why) : lines[j].why, 120) });
       }
       if (!add.length) { toast(tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 2000); return; }
+      // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) room and numbers for the lines of the steps
+      if (!histStore.room(add.length)) return;
       if (live()) closeSheet(null);
       if (kept) releaseKept('clear');
       histStore.add(...add);
@@ -10367,6 +10437,8 @@
     if (!rx.error) expr = rx.expr;
     return referenceParts(expr, (t) => t.replace(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu, (m, pre, d) => {
       const at = ansIdx(i, d ? Number(d) : 1), p = at >= 0 ? history[at] : null, v = p ? insertText(p) : null; // ((2.1.0, B-10 A02) as the engine had it)
+      // ((2.2.0, ChatGPT's 2nd review, QRF-55) ans of a long exact line: its exact form kept for this session (bigExact), as #n of it
+      if (p && bigGet(p)) return pre + '(' + bigGet(p) + ')';
       const a = p ? refApprox(p, v, prec || curPrecision()) : null; // ((2.0.0, 0-B) an approximate line: with its uncertainty, as #n)
       return a ? pre + '(' + a.text + ')' : v ? pre + '(' + v + ')' : m;
     }));
@@ -10385,13 +10457,20 @@
   }
   // ((2.1.0, LOW-5) and cas: a line of Giac edited into one of the engine kept "Calculated with Giac" and Giac's old answer, which #n with
   // more digits then used; ign and units likewise: an edited line kept the operator the engine had ignored and the units of its old answer)
-  const ENTRY_KEYS = ['expr', 'result', 'approx', 'cmp', 'base', 'angle', 'msgs', 'cut', 'tail', 'input', 'big', 'edited', 'prec', 'cas', 'ign', 'units'];
+  // ((2.2.0, ChatGPT's 2nd review, QRF-57) and how a value kept from a tool was rounded (shownRound, shownHow, round, formula): a line of a tool edited
+  // into an expression kept them, and #n of its new approximate answer had no ± ((1.414), not (1.414±5E-4)); putEntry forgets what was
+  // worked out again from the old answer (bigCache, hpCache)
+  const ENTRY_KEYS = ['expr', 'result', 'approx', 'cmp', 'base', 'angle', 'msgs', 'cut', 'tail', 'input', 'big', 'edited', 'prec', 'cas', 'ign', 'units', 'shownRound', 'shownHow', 'round', 'formula'];
   const snapEntry = (h) => { const s = {}; for (const k of ENTRY_KEYS) if (k in h) s[k] = h[k]; return s; };
-  function putEntry(h, s) { for (const k of ENTRY_KEYS) delete h[k]; Object.assign(h, s); rpnFill(h); } // ((2.0.0, 0-A-2) the RPN stack follows)
+  function putEntry(h, s) { forgetWorked(h); for (const k of ENTRY_KEYS) delete h[k]; Object.assign(h, s); rpnFill(h); } // ((2.0.0, 0-A-2) the RPN stack follows)
   // a line worked out again in place (the settings of now): its new fields, or { error }
   async function recalcLine(i, expr) {
     const prec = curPrecision(), own = history[i] ? history[i].n : histNo + 1;
+    // ((2.2.0, ChatGPT's 2nd review, QRF-56) the line itself: a line above deleted while the lines it uses are worked out again moves its place
+    const target = history[i];
     if (lineRefs(expr).length) await refineRefs(expr, own, prec, clock.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
+    i = history.indexOf(target);
+    if (i < 0) return { error: trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', own) };
     const rx = refsAt(expr, i, prec);
     if (rx.error) return { error: rx.error };
     const gone = ansGone(expr, i); // ((2.1.0, B-10 A02))
@@ -10404,16 +10483,35 @@
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
       return { error: r.timeout ? tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') : localMessage(err ? err.text : r.error) || tr('t.check-the-expression.aaff70', 'Check the expression', '式を確認してください') };
     }
-    const und = undoneMessage(r.result, r.messages, withAns(expr, i));
+    const und = undoneMessage(r.result, r.messages, ex);
     if (und) return { error: und }; // (1.16.0, H8, F1, G)
-    const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: (history[i] && history[i].angle) || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec };
+    const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: target.angle || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec };
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
-    const inp = typeof r.input === 'string' && r.input ? ansResolved(history[i] || {}, r.input) : null; // ((2.0.1, fix/ans-input))
+    const inp = typeof r.input === 'string' && r.input ? ansResolved(target, r.input) : null; // ((2.0.1, fix/ans-input))
     if (inp) { if (inp.length > MAX_INPUT) s.big = true; else s.input = inp; }
     if (r.parsed && (r.messages || []).some(isMisplaced)) s.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15)
     if (r.cas) s.cas = r.cas; // ((2.1.0, LOW-5) "Calculated with Giac" under it, as after =
     if (r.units && typeof r.units === 'object' && r.units.base) s.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // ((2.1.0) as after = (1.18.0, ④)
     return s;
+  }
+  // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) whether count new lines can be put into the history (replacing: the history is replaced,
+  // so its ★ lines do not stay; last: the last number given): not when their numbers would go past MAX_LINE_NO (no number is given twice,
+  // and a number of 10 digits is not one #n can be: until then #1 was given again, and a #? became the new #1), nor when the lines kept
+  // with ★ leave no room for them in the 300 (until then a new line was put in and taken away at once, while "Kept in the history" was
+  // said). Said, and nothing is done: the caller stops before anything is worked out or kept
+  function hasHistoryRoom(count, replacing, last) {
+    if (count === undefined) count = 1;
+    if (last === undefined) last = histNo;
+    if (count + last > QalcCore.history.MAX_LINE_NO) {
+      toast(trf('t.the-history-has-given-its.61b36e', 'The history has given its last number (#{0}): no new line can have one. Clearing the whole history starts again from #1', '履歴の番号が最後の番号（#{0}）まで進んだので、新しい行に番号を付けられません。履歴を全部消すと #1 から始まります', QalcCore.history.MAX_LINE_NO), 6000);
+      return false;
+    }
+    const pins = replacing ? 0 : history.filter((h) => h.star).length;
+    if (pins && count + pins > 300) { // (the 300 lines of trimHistory)
+      toast(trf('t.there-is-no-room-the-history.8b730f', 'There is no room: the history keeps {0} lines, and {1} of them are pinned with ★. Unpin some lines (⋯ › ★ Unpin) and try again', '入る場所がありません（履歴は {0} 行までで、そのうち {1} 行が ★ で固定されています）。いくつかの行の固定を外してから（⋯ ›「★ 固定を外す」）、もう一度試してください', 300, pins), 6000);
+      return false;
+    }
+    return true;
   }
   // the lines below line i that go on from it (or from a line that does): ans of a changed line above, or a name that a
   // changed line defines (until a line defines it again)
@@ -10503,68 +10601,75 @@
     }, 3050);
   }
   // "=" while a line is edited: that line gets the new expression and result (s: the fields of recalcLine)
-  async function applyHistEdit(h, s) {
-    const i = history.indexOf(h), keepField = histEdit ? histEdit.keep : '';
+  // (raw, typed: the field and its expression when = was pressed, from commit)
+  async function applyHistEdit(h, s, raw, typed) {
+    // ((2.2.0, ChatGPT's 2nd review, QRF-63) the answer comes back after the field was typed in again, the line deleted or another one
+    // edited: the history and what was typed stay, and the names it touched are as the history has them (until then the field was emptied,
+    // and 99 typed meanwhile was lost)
+    if (raw !== undefined && (!histEdit || histEdit.h !== h || !history.includes(h) || exprEl.value.trim() !== raw)) {
+      await engineAsHistory(false, new Set([defName(h.expr), defName(typed)].filter(Boolean)));
+      return;
+    }
+    if (s.error) { previewEl.textContent = ''; msgEl.textContent = s.error; msgEl.className = 'msg error'; return; }
+    const i = history.indexOf(h);
+    if (i < 0) return;
     const before = new Map([[h, snapEntry(h)]]);
     const names = new Set([defName(h.expr), defName(s.expr)].filter(Boolean));
     const touched = new Set(names);
+    // the lines below that went on from it
+    // ((2.2.0, ChatGPT's 2nd review, QRF-60) the question about the lines below first, then the line and its answer kept: until then the new answer and the old
+    // lines below were saved while the question was open (closed then: 4 and 3, with no note). Cancel: nothing changes, the line is still
+    // edited with the new expression in the field; the history changed meanwhile: the same. The lines below get the note first, and lose it
+    // as they are worked out again
+    const deps = editDependents(i, new Set(names));
+    const depLines = deps.map((j) => history[j]);
+    let done = 0, stopped = 0, a = null;
+    if (deps.length) {
+      // ((fix/hist-table-220, HT-6) one line below: said as one line ("1 lines below" until then, in the languages with a plural)
+      const one = deps.length === 1;
+      a = await sheet(one ? trf('t.the-line-below-goes-on-from.686cf6', 'The line below goes on from this line (its ans, #{0} or its variable). Work it out again too?', '下の 1 行は、この行の答え（ans や #{0}）や変数を使っています。計算し直しますか？', h.n)
+        : trf('t.lines-below-go-on-from-this.05ae9e', '{0} lines below go on from this line (its ans, #{1} or its variable). Work them out again too?', '下の {0} 行は、この行の答え（ans や #{1}）や変数を使っています。計算し直しますか？', deps.length, h.n),
+        [['all', one ? tr('t.also-the-line-below.2d342a', 'Also the line below', '下の 1 行も計算し直す') : trf('t.also-the-lines-below.daf227', 'Also the {0} lines below', '下の {0} 行も計算し直す', deps.length)], ['one', tr('t.only-this-line.79b152', 'Only this line', 'この行だけ')]]);
+      if (!a || history.indexOf(h) !== i || depLines.some((x, k) => history[deps[k]] !== x)) {
+        await engineAsHistory(isAnsNow(h), touched);
+        toast(tr('t.nothing-changed-still.47ff6e', 'Nothing changed: still editing the line', '何も変えていません（直している途中に戻しました）'), 2500);
+        return;
+      }
+      for (const d of depLines) {
+        before.set(d, snapEntry(d));
+        d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
+      }
+    }
     putEntry(h, Object.assign(s, { edited: clock.now() }));
     histEdit = null; editBand.hidden = true;
     exprEl.value = ''; showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
     updateMathView(); // ((1.16.4, the owner's choice of 11-25 12:20) the math notation above the field goes with the expression, as after
     // = on a new line: it stayed, showing the expression of the line just edited, over the empty field (since 1.15.0)
     saveHistoryNow(); // ((1.18.0) at once, as a new line)
-    redrawEntries(new Set([h]));
-    // (1.16.0, fix/hist-edit-scroll: as a cell after Enter, the line and its answer stay in sight while the band goes, the
-    // field gets small and the history grows; until then it could go to the end of the history, out of sight)
+    redrawEntries(new Set(before.keys()));
     revealHistLine(h);
-    // the lines below that went on from it
-    const deps = editDependents(i, new Set(names));
-    let done = 0, stopped = 0;
     if (deps.length) {
-      // ((fix/hist-table-220, HT-6) one line below: said as one line ("1 lines below" until then, in the languages with a plural)
-      const one = deps.length === 1;
-      const a = await sheet(one ? trf('t.the-line-below-goes-on-from.686cf6', 'The line below goes on from this line (its ans, #{0} or its variable). Work it out again too?', '下の 1 行は、この行の答え（ans や #{0}）や変数を使っています。計算し直しますか？', h.n)
-        : trf('t.lines-below-go-on-from-this.05ae9e', '{0} lines below go on from this line (its ans, #{1} or its variable). Work them out again too?', '下の {0} 行は、この行の答え（ans や #{1}）や変数を使っています。計算し直しますか？', deps.length, h.n),
-        [['all', one ? tr('t.also-the-line-below.2d342a', 'Also the line below', '下の 1 行も計算し直す') : trf('t.also-the-lines-below.daf227', 'Also the {0} lines below', '下の {0} 行も計算し直す', deps.length)], ['one', tr('t.only-this-line.79b152', 'Only this line', 'この行だけ')]]);
-      if (a === null) {
-        // (1.16.0, the review of 11-24, R4) Cancel: nothing changes, as before "=", and the line is being edited again with the new
-        // expression in the field (until then the line stayed edited, its variable changed, and the lines below were not
-        // worked out again, while the toast said "Edited")
-        putEntry(h, before.get(h));
-        saveHistory();
-        redrawEntries(new Set([h]));
-        await engineAsHistory(isAnsNow(h), touched);
-        histEdit = { h, keep: keepField };
-        startHistEdit(h);
-        exprEl.value = toDisplay(s.expr); exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length); exprChanged();
-        toast(tr('t.nothing-changed-still.47ff6e', 'Nothing changed: still editing the line', '何も変えていません（直している途中に戻しました）'), 2500);
-        return;
-      }
-      if (a === 'one') {
-        // (R4) the lines below that were not worked out again: a note that their answers may be out of date
-        for (const j of deps) {
-          const d = history[j];
-          if (!d) continue;
-          if (!before.has(d)) before.set(d, snapEntry(d));
-          d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
-        }
-        saveHistory();
-        redrawEntries(new Set(before.keys()));
-      }
       if (a === 'all') {
         // (1.16.0, the review of 11-24 (4), H5) a line that could not be worked out again: the lines that use it (its #, its ans,
         // its variable) are not worked out again with its old answer, as #REF! in a spreadsheet; they keep their answers, marked
-        const failIdx = new Set(), failNo = new Map(), failNames = new Map();
+        // ((2.2.0, ChatGPT's 2nd review, QRF-56 = HV-3) the lines that could not be worked out again, by the lines themselves: they were kept by their places, and
+        // a line deleted meanwhile made ans of one of them read its old answer with no word (6/5 from 1/5)
+        const failedRows = new Set(), failNo = new Map(), failNames = new Map();
         // ((fix/hist-table-220, HT-5) the lines themselves, not their places: a line deleted (or the history cleared) while they are worked out
         // again moved the places, and a line below was then left with its old answer and no word (the next line was worked out twice).
         // While they are worked out, the status says how far ("Working out again: 120 of 299")
-        const depLines = deps.map((j) => history[j]);
         let k = 0;
         // ((feature/hist-table-k, K-B, D-068 ②) Stop while they are worked out again: the lines not reached keep their answers, with the note
         // that they may be out of date (as "Only this line"); Undo takes back all of it
         let stop = false;
-        if (depLines.length > 1) toast(tr('t.working-out-the-lines-below.af032d', 'Working out the lines below again…', '下の行を計算し直しています…'), 600000, [tr('t.stop.9e2534', 'Stop', '中止'), () => { stop = true; }]);
+        // ((fix/qrf-52-78, HV-4: QCalc実装2's review of the history table, 12-20) the toast with Stop is shown again when another one has
+        // gone (a line deleted meanwhile shows its Undo for its whole time): until then that toast took Stop away for good. ((HV-5)) Stop
+        // also stops the engine on the line it is working out, as the stop of = does (the engine is started again): until then that line
+        // was waited for, up to the time limit; it keeps its answer with the note, as the lines not reached
+        const stopNow = () => { stop = true; const N = window.QalcNative || window.QalcDev; if (N && N.cancel) N.cancel(); if (Bridge.giacBusy()) Bridge.giacCancel(); };
+        const workingText = tr('t.working-out-the-lines-below.af032d', 'Working out the lines below again…', '下の行を計算し直しています…');
+        const working = () => toast(workingText, 600000, [tr('t.stop.9e2534', 'Stop', '中止'), stopNow]);
+        if (depLines.length > 1) working();
         for (const d of depLines) {
           k++;
           const j = history.indexOf(d);
@@ -10576,9 +10681,10 @@
             continue;
           }
           $('#status').textContent = trf('t.working-out-again-of.0f4317', 'Working out again: {0} of {1}', '計算し直しています：{0} / {1} 行', k, depLines.length);
+          if (depLines.length > 1 && !$('#toast').classList.contains('show')) working(); // ((HV-4))
           if (!before.has(d)) before.set(d, snapEntry(d));
           const dn0 = defName(d.expr), body = dn0 ? String(d.expr).replace(/^[^=]*=/, '') : d.expr;
-          const viaA = ansUses(d.expr).map((k) => ansIdx(j, k)).find((x) => failIdx.has(x)), via = viaA === undefined ? -1 : viaA; // ((2.1.0, B-10 A02))
+          const viaA = ansUses(d.expr).map((k) => ansIdx(j, k)).find((x) => failedRows.has(history[x])), via = viaA === undefined ? -1 : viaA; // ((2.1.0, B-10 A02))
           const viaNo = lineRefs(d.expr).find((k) => failNo.has(k));
           const viaName = Array.from(failNames.keys()).find((nm) => usesName(body, nm));
           const from = viaNo !== undefined ? viaNo : via >= 0 ? history[via].n : viaName !== undefined ? failNames.get(viaName) : null;
@@ -10586,16 +10692,20 @@
             // (the line that could not be worked out first is named, also through a line in between: #5 = ans of #4 = #3 × 2)
             const root = failNo.get(from) || from;
             d.msgs = (d.msgs || []).filter((m) => !m.stale && !m.notAgain).concat([{ type: 'error', text: trf('t.not-worked-out-again-could.933a0b', 'Not worked out again (#{0} could not be worked out again)', '計算し直せませんでした（#{0} が計算し直せないため）', root), notAgain: true }]);
-            failIdx.add(j); failNo.set(d.n, root); if (dn0) failNames.set(dn0, d.n);
+            failedRows.add(d); failNo.set(d.n, root); if (dn0) failNames.set(dn0, d.n);
             continue;
           }
           const n = await recalcLine(j, d.expr);
-          if (n.error) { d.msgs = [{ type: 'error', text: trf('t.not-worked-out-again.638fc4', 'Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failIdx.add(j); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
+          if (!history.includes(d)) continue;
+          if (stop && n.error) { d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]); stopped++; continue; } // ((HV-5) stopped on it)
+          if (n.error) { d.msgs = [{ type: 'error', text: trf('t.not-worked-out-again.638fc4', 'Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failedRows.add(d); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
           const dn = defName(d.expr); if (dn) touched.add(dn);
           putEntry(d, Object.assign(n, { edited: clock.now() }));
           done++;
         }
         $('#status').textContent = '';
+        const tEl = $('#toast'); // ((HV-4) the toast with Stop goes with the loop; another one stays)
+        if (tEl.classList.contains('show') && tEl.firstChild && tEl.firstChild.nodeValue === workingText) tEl.classList.remove('show');
         saveHistory();
         redrawEntries(new Set(before.keys()));
         flashLines(Array.from(before.keys()).filter((x) => x !== h && history.indexOf(x) >= 0));
@@ -10617,6 +10727,9 @@
     const said = stopped ? (stopped === 1 ? tr('t.stopped-the-line-below-was.195c84', 'Stopped: the line below was not worked out again (its answer may be out of date)', '止めました（下の 1 行は計算し直していません。答えは古いかもしれません）')
       : trf('t.stopped-lines-below-were-not.62eda0', 'Stopped: {0} lines below were not worked out again (their answers may be out of date)', '止めました（下の {0} 行は計算し直していません。答えは古いかもしれません）', stopped))
       : done === 1 ? tr('t.edited-and-the-line-below.cdc403', 'Edited, and the line below worked out again', '直しました（下の 1 行も計算し直しました）') : done ? trf('t.edited-and-lines-below.0a5f50', 'Edited, and {0} lines below worked out again', '直しました（下の {0} 行も計算し直しました）', done) : tr('t.edited.978e8c', 'Edited', '直しました');
+    // ((HV-4) the toast of the edit waits, 10 s at most, while another toast with a button is up (the Undo of a line deleted meanwhile, which
+    // the edit's toast took away until then): both Undos stay)
+    for (let w = 0; w < 40 && $('#toast').classList.contains('show') && $('#toast').classList.contains('with-action'); w++) await new Promise((r) => setTimeout(r, 250));
     toast(said + still, still ? 9000 : 7000,
       [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
         for (const [x, snap] of before) if (history.indexOf(x) >= 0) putEntry(x, snap);
@@ -10791,6 +10904,8 @@
       clearUndo = null;
       const added = history.filter((h) => old.indexOf(h) < 0), map = new Map();
       let no = Math.max(oldNo, ...old.map((h) => (h && Number(h.n)) || 0));
+      // ((2.2.0, ChatGPT's 2nd review, QRF-70) the lines made since the clear get new numbers: not past MAX_LINE_NO (the Undo stays for 5 s more)
+      if (!histStore.room(added.length, true, no)) { clearUndo = { undo, until: clock.now() + 5000 }; return; }
       for (const h of added) if (h && h.n) map.set(h.n, ++no);
       const moves = added.filter((h) => h && h.n).map((h) => ({ from: h.n, t: Number(h.t) || 0, to: map.get(h.n) })); // ((2.0.0, 0-A-2) for the RPN stack)
       // ((2.1.0, B-10 A02) ans … ans5: the lines cleared are back (−n to n), those made since have their new numbers
@@ -10817,6 +10932,12 @@
   // "#12" outside the history (the field, its Undo, the drafts of the forms): to the new number of that line, or "#?"
   function remapRefsOutside(map) {
     const f = (t) => replaceRefs(String(t), (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+    // ((2.2.0, ChatGPT's 2nd review, QRF-52) and the steps of Undo and Redo of the field (Ctrl+Z, Ctrl+Y), (a tap waiting to take its place has its text
+    // remapped with the field, so it no longer matches): "#1+1" typed
+    // before a clear came back with Ctrl+Z as #1 of the new history (9 for 2)
+    fieldSteps.past = fieldSteps.past.map(f);
+    fieldSteps.future = fieldSteps.future.map(f);
+    fieldSteps.last = f(fieldSteps.last);
     if (!kept && lineRefs(exprEl.value).length) { exprEl.value = f(exprEl.value); exprChanged(); }
     if (undoText !== null && lineRefs(undoText).length) undoText = f(undoText);
     let changed = false;
@@ -25212,6 +25333,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     selLast = h;
     updateSelected();
   }
+  // (1.16.0, the review of 11-24 (4), H4) the kind of an answer for adding up: 'matrix', 'money' or 'other' ((fix/qrf-52-78, HV-6) shared by
+  // the bar and "the sum as a formula")
+  const selKindOf = (h) => { const t = String(h.result || '').split(/ [=≈] /).pop(); return /^\s*\[/.test(t) ? 'matrix' : /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(t) ? 'money' : 'other'; };
   async function updateSelected() {
     const list = history.filter((h) => histSel && histSel.has(h));
     const seq = ++selSeq;
@@ -25221,15 +25345,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!list.length) return;
     const vals = list.map((h) => insertText(h));
     if (vals.some((v) => !v)) { selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.a-result-that-cannot-be-used.2e2db5', 'A result that cannot be used in a calculation is selected (too long, or text)', '計算に使えない結果（長すぎる・文字）が選ばれています') })); return; }
+    // ((2.2.0, ChatGPT's 2nd review, QRF-58) an approximate line with its uncertainty, as #n and "the sum as a formula" use it, and the answer
+    // settled the same way (selUnc, 0120): a sum that lost every digit says so, and the average is not worked out. Until then (1.414) + (−1.4141)
+    // showed −0.0001 although 1.414 is only right to ±0.0005
+    const unc = selUnc(list, vals);
     // (1.16.0, the review of 11-24 (4), H4) money with numbers or units, matrices with anything but matrices: not added up (until
     // then "= (¥2050 + 1) (¥2050 + 2)" or "≈ €1.200 + 1.230,67": the check of the units saw only letters)
-    const kindOf = (h) => { const t = String(h.result || '').split(/ [=≈] /).pop(); return /^\s*\[/.test(t) ? 'matrix' : /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(t) ? 'money' : 'other'; };
-    if (new Set(list.map(kindOf)).size > 1) { selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') })); return; }
+    if (new Set(list.map(selKindOf)).size > 1) { selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') })); return; }
     const sum = vals.map((v) => '(' + v + ')').join(' + ');
     // (1.16.0, feature/hist-excel: lines shown as decimals add up to a decimal, as in a spreadsheet: 52.8, not 52 + 4/5)
     const dec = list.every((h) => !/\//.test(String(h.result || '')));
-    const r = await Bridge.send('calc', { expr: sum, opts: Object.assign(engineOpts(), dec ? { fraction: 'decimal' } : {}), timeout: 3000 });
+    const r = unc.settle(await Bridge.send('calc', { expr: sum, opts: Object.assign(engineOpts(), dec ? { fraction: 'decimal' } : {}), timeout: 3000 }), sum);
     if (seq !== selSeq) return;
+    if (r.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: r.messages[0].text })); return; }
     if (!r.ok || !r.result || r.timeout) { selInfo.append(el('div', { class: 'form-hint warn', text: localMessage(r.error) || tr('t.could-not-add-them-up.106be2', 'Could not add them up', '合計を計算できませんでした') })); return; }
     // a sum of different kinds of units stays a sum ("5 km + 3 kg"): said, not given as a total
     const exact = r.result.split(' ≈ ')[0];
@@ -25239,10 +25367,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       return;
     }
     // the average as a decimal (9/2 = 4 + 1/2 = 4.5 is more than the bar needs)
-    const avg = await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal' }), timeout: 3000 });
+    const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum);
     if (seq !== selSeq) return;
     const row = (name, rr, cls) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el('div', { class: 'hs-row ' + (cls || '') }, el('span', { class: 'hs-l', text: name }), v); };
     selInfo.append(row(tr('t.sum.fc9ce1', 'Sum', '合計'), r, 'sum'));
+    if (avg.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: avg.messages[0].text })); return; }
     if (avg.ok && avg.result && !avg.timeout) selInfo.append(row(tr('t.average.15f86c', 'Average', '平均'), avg, 'avg'));
   }
   // (1.17.0, items 4 and 7) the value of an answer as a number for the statistics and a graph: { v (as the engine writes it), unit }
@@ -25296,6 +25425,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // #5" in the field (in parentheses at the caret when the field has something). When one of the lines is edited, the line made from it is
       // one of the lines below that use it (#n), worked out again with them. A line of a tool (its answer a text) is left out, and said
       const use = list.filter((h) => !h.tool && h.n), left = list.filter((h) => h.tool);
+      // ((fix/qrf-52-78, HV-6: QCalc実装2's review of the history table, 12-20) nothing put in when the bar cannot add them up: a result that
+      // cannot be used (too long, or text), or kinds that do not match (money and numbers, matrices). Until then 2050 JPY and 1 gave the line
+      // "= ¥2050 + 1" with no word, which the bar refuses (H4)
+      const refuse = use.some((h) => !insertText(h)) ? tr('t.a-result-that-cannot-be-used.2e2db5', 'A result that cannot be used in a calculation is selected (too long, or text)', '計算に使えない結果（長すぎる・文字）が選ばれています')
+        : new Set(use.map(selKindOf)).size > 1 ? tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') : '';
+      if (refuse) { toast(refuse, 3200); return; } // (the lines stay selected, to be chosen again)
       closeHistSelect();
       if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は入れていません（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
       if (!use.length) return;
@@ -25315,7 +25450,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // the memo does not have
       const inner = (t) => { let d = 0; for (const c of t) { if (c === '(') d++; else if (c === ')' && --d < 0) return false; } return d === 0; };
       const bare = (t) => (/^\(.*\)$/.test(t) && inner(t.slice(1, -1)) ? t.slice(1, -1) : t); // ("(6 kg)", as it is inserted: 6 kg)
-      const lines = list.slice(0, NOTE_MAX).map((h) => (/(^|[^\w])(ans\d?|#\d+)\b/.test(String(h.expr)) || !h.expr ? toDisplay(bare(insertText(h) || '')) : toDisplay(h.expr))).filter((l) => l.trim());
+      // ((2.2.0, ChatGPT's 2nd review, QRF-73) a line that uses another (ans, #n, also #? of a line gone) gives its answer, found as the history finds them:
+      // "#?+1" went to the notes as it was; the lines that cannot go are said
+      // (#n, #?, ans … ans5 outside quotes: the syntax of lineRefs and ansUses (0120, 0150), checked here)
+      const usesLine = (e) => /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])|#(?:\d|\?)/u.test(String(e || '').replace(/"[^"]*"|'[^']*'/g, ' '));
+      const lines = list.slice(0, NOTE_MAX).map((h) => (usesLine(h.expr) || !h.expr ? toDisplay(bare(insertText(h) || '')) : toDisplay(h.expr))).filter((l) => l.trim());
+      if (lines.length < list.length) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+      if (!lines.length) return;
       closeHistSelect();
       const p = openNotesTool();
       if (p.importLines) await p.importLines({ lines, csv: '', rows: null, title: tr('t.from-the-history.7efb7f', 'From the history', '履歴から'), name: '' });
@@ -30571,6 +30712,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.0.0, the review of 12-06) a line of the history kept by a tool of IT: { tool, icon, input, answer, state }; its expression is
   // empty for the engine (nothing refers to it, it is never worked out again), its answer text (not a value: #12 of it says so)
   function addToolLine(o) {
+    // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) room and a number for the line, said before (until then "Kept" while 300 ★ lines took it away)
+    if (!histStore.room()) return;
     if (histEdit) endHistEdit(true);
     if (kept) releaseKept('clear');
     const t = TOOLS.find((x) => x[0] === o.tool);
@@ -32525,6 +32668,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // 100/3): the line keeps input, the value before rounding, for #n (it used 33.3: #n × 3 was 99.9); the line says ≈ when what it
   // shows is not that value. A row rounded as its purpose (a price with tax: floor(…)) gives none and keeps its result
   function keepResult(expr, shown, note, exact) {
+    // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the same
+    if (!histStore.room()) return;
     if (kept) releaseKept('clear');
     let t = String(shown || '').trim(), approx = false, input = '';
     if (t.indexOf('= ') === 0) t = t.slice(2);
@@ -33447,12 +33592,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // kind of a line ("noans": a value kept from a tool, not the engine's ans) and the value it gives #n when it is shown rounded (its
     // input, 100/3 of a unit price shown 33.3), when it is plain arithmetic of numbers (histValueOk); read back by "Read a history file"
     // (until then a unit price kept and read back was 33.3 for #n and became ans)
-    const rows = [[tr('t.date.eb9a4b', 'Date', '日時'), tr('t.expression.97b695', 'Expression', '式'), tr('t.result.5faa59', 'Result', '結果'), tr('t.number.b7baa1', 'Number', '数値'), '★', tr('t.memo.1fd79b', 'Memo', 'メモ'), '#', tr('t.tool.9a830c', 'Tool', '道具'), HIST_KIND, HIST_VALUE].map((x) => cell(x)).join(sep)];
+    const rows = [[tr('t.date.eb9a4b', 'Date', '日時'), tr('t.expression.97b695', 'Expression', '式'), tr('t.result.5faa59', 'Result', '結果'), tr('t.number.b7baa1', 'Number', '数値'), '★', tr('t.memo.1fd79b', 'Memo', 'メモ'), '#', tr('t.tool.9a830c', 'Tool', '道具'), HIST_KIND, HIST_VALUE, HIST_CONTEXT].map((x) => cell(x)).join(sep)];
     for (const h of rows0 || history) {
       if (!h || typeof h !== 'object' || typeof h.expr !== 'string') continue;
       const shown = displayResult(h).replace(/^= /, '');
       const value = !h.tool && typeof h.input === 'string' && (histDec(h.input) || histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '';
-      rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), h.tool ? '' : decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || '', h.tool || '', histKindCell(h), cell(value, true)].map((x, i) => (i === 1 || i === 2 || i === 5 || i === 9 ? x : cell(x))).join(sep));
+      rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), h.tool ? '' : decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || '', h.tool || '', histKindCell(h), cell(value, true), csvContext(h)].map((x, i) => (i === 1 || i === 2 || i === 5 || i === 9 ? x : cell(x))).join(sep));
     }
     return '\ufeff' + rows.join('\r\n') + '\r\n';
   }
@@ -33490,6 +33635,31 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // point, an exponent of a number, + − × / and parentheses), 2,000 characters at most; nothing else of a file is used as an expression
   // for #n (a file's text is not worked out on its own)
   const HIST_KIND = 'QCalc 2.1 kind', HIST_VALUE = 'QCalc 2.1 value';
+  // ((2.2.0, ChatGPT's 2nd review, QRF-54) a column at the end that 2.2 writes and reads: v1|angle|ans … ans5 of the line (its numbers, ":" between)|r
+  // (shown rounded). Read back, ans … ans5 go to the new numbers of those lines, or 0 ("no longer in the history") for a line not read,
+  // and the angle is the line's own: until then a deleted ans became the line above it (#2 = 101 read as (2) + 1) and sin(30) worked out
+  // in degrees took the angle of now. A file without the column is read as before; the column takes part in finding lines already there
+  const HIST_CONTEXT = 'QCalc 2.2 context';
+  function csvContext(h) {
+    if (h.tool) return '';
+    const angle = ['deg', 'gra', 'rad'].includes(h.angle) ? h.angle : '';
+    const ids = Array.isArray(h.ansAt) ? h.ansAt.join(':') : '-';
+    return 'v1|' + angle + '|' + ids + '|' + (h.shownRound ? 'r' : '');
+  }
+  function readContext(h, t) {
+    const m = /^v1\|(deg|gra|rad|)\|([^|]*)\|(r?)$/.exec(t);
+    if (!m) return false;
+    if (m[2] !== '-') {
+      const ids = m[2] ? m[2].split(':') : [];
+      if (ids.length > 5 || ids.some((n) => !/^-?\d{1,9}$/.test(n))) return false;
+      h.ansAt = ids.map(Number);
+    }
+    if (m[1]) h.angle = m[1]; else delete h.angle;
+    if (m[3] && h.noans && h.approx && h.input) h.shownRound = true;
+    else delete h.shownRound;
+    return true;
+  }
+  function mapSnapshot(a, map) { return a.map((n) => n > 0 ? map.get(n) || 0 : 0); }
   const HIST_FORM = /^qcalc (\d+)\.(\d+) (kind|value)$/;
   // ((2.1.0, fix/fit-formula, B-10 R6-05) the expression of a line of the kind "formula" (a line or curve of a regression: 2x, 1.5 + 0.3x,
   // 2 e^(0.69x), 3 + 2 ln(x)) taken from a file for #n: numbers, x, + − × / ^, parentheses, e and ln only, 600 characters at most
@@ -33620,6 +33790,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const byKey = new Map();
     for (const h of hist) { const k = histMinute(h) + '|' + histKeyExpr(h); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(h); }
     const nos = new Map(), same = new Map(), taken = new Set(), differ = new Set();
+    const present = new Map(hist.map((x) => [x.n, x.n]));
     for (const h of lines) {
       let ok = true;
       const e = h.tool !== undefined ? histKeyExpr(h) : replaceRefs(String(h.expr), (all, k) => {
@@ -33629,7 +33800,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       });
       if (!ok) continue;
       const cands = (byKey.get(histMinute(h) + '|' + e) || []).filter((x) => !taken.has(x));
-      const c = cands.find((x) => histSameLine(x, h));
+      const snapshot = Array.isArray(h.ansAt) ? mapSnapshot(h.ansAt, nos) : null;
+      const c = cands.find((x) => histSameLine(x, h) && (!h.contextKnown || !h.angle || h.tool || h.angle === x.angle)
+        && (!snapshot || (Array.isArray(x.ansAt) && JSON.stringify(mapSnapshot(x.ansAt, present)) === JSON.stringify(snapshot))));
       if (!c) { if (cands.length) differ.add(h); continue; }
       taken.add(c); same.set(h, c);
       if (h.old) nos.set(h.old, c.n);
@@ -33665,7 +33838,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const h of added) {
       if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
       delete h.old;
-      delete h.ansAt; // ((2.1.0, B-10 A02) the numbers of another history: its ans as the lines above it the engine kept
+      if (Array.isArray(h.ansAt)) h.ansAt = mapSnapshot(h.ansAt, map);
+      delete h.contextKnown;
       delete h.kindKnown; // ((B-10 R6-03) only for the comparison
     }
   }
@@ -33689,6 +33863,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (col.expr < 0 || col.result < 0) return { error: 'histformat' };
     // ((2.1.0, B-10 R6-03) the columns of the form of 2.1, by their headings (a form of 2.1 or later of 2.x); none: written before 2.1
     for (const k of ['kind', 'value']) col[k] = head.findIndex((c) => { const m = HIST_FORM.exec(c); return !!m && m[3] === k && +m[1] === 2 && +m[2] >= 1; });
+    col.context = head.indexOf(HIST_CONTEXT.toLowerCase());
     const unguard = (c) => String(c || '').trim().replace(/^'(?=[=+\-@\t\r])/, ''); // (the ' written before =, +, - and @ for spreadsheets)
     const lines = [];
     let bad = 0;
@@ -33734,6 +33909,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       }
       const val = col.value >= 0 ? unguard(r[col.value]) : '';
       if (val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res, h.shownHow))) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
+      if (col.context >= 0 && !readContext(h, String(r[col.context] || ''))) return { error: 'histformat' };
+      if (col.context >= 0) h.contextKnown = true;
       if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
       const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
       if (note) h.note = note;
@@ -33750,11 +33927,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // is found before the file is written (saveChecked)
   // ((fix/r2-safestore, SS-02) the answer shown without the separators of the groups of three (ungroupText, and a space between digits):
   // "1 600円" is read back "1600円", 1,234,567.5 as 1234567.5, the same numbers; how an answer is grouped is not what it is)
-  const histCsvKey = (h) => JSON.stringify([!!h.tool, h.tool ? h.tool + '\u0001' + h.tin : h.expr, ungroupText(displayResult(h)).replace(/(\d)[\s\u202f\u2009\u00a0]+(?=\d)/g, '$1'), !!h.star, String(h.note || '').trim(), h.n || h.old || 0, h.noans && typeof h.input === 'string' ? h.input : '']);
+  const histCsvKey = (h) => JSON.stringify([!!h.tool, h.tool ? h.tool + '\u0001' + h.tin : h.expr, ungroupText(displayResult(h)).replace(/(\d)[\s\u202f\u2009\u00a0]+(?=\d)/g, '$1'), !!h.star, String(h.note || '').trim(), h.n || h.old || 0, h.noans && typeof h.input === 'string' ? h.input : '', csvContext(h)]);
   // (fix/r2-safestore: what else the reading found, by the lines read: the lines it could not read, whether the file has numbers, its form)
   const HIST_READ = new WeakMap();
   const HIST_CSV = CODECS.add({
-    kind: 'history-csv', version: 21,
+    kind: 'history-csv', version: 22,
     encode: (rows) => historyCsv(rows),
     decode: (text) => { const g = parseHistoryFile(text); if (g.error) return { ok: false, why: g.error }; HIST_READ.set(g.lines, g); return { ok: true, value: g.lines }; },
     keys: (rows) => rows.filter((h) => h && typeof h === 'object' && typeof h.expr === 'string').map(histCsvKey)
@@ -33792,6 +33969,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (!how) return;
       if (how === 'add' && !fresh.length) { toast(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）'), 2600); return; }
     }
+    // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the numbers for the lines read, and room beside the lines with ★ when they are added
+    if (!histStore.room(how === 'replace' ? got.lines.length : fresh.length, true)) return;
+    if (how !== 'replace' && !histStore.room()) return;
     if (histEdit) endHistEdit(true);
     if (kept) releaseKept('clear', true);
     const old = history, oldNos = ansNos.slice();
@@ -34254,7 +34434,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       return v;
     }
     // ((2.2.0, QRF-39) the last number given, as a number of a line can be (9 digits, MAX_LINE_NO); until then up to 10^12
-    if (k === 'qalc.histno') { const n = Math.floor(Number(v)); return Number.isSafeInteger(n) && n >= 0 && n <= QalcCore.history.MAX_LINE_NO ? n : undefined; } // num-ok: count
+    // ((2.2.0, ChatGPT's 2nd review, QRF-61) a number or a text only, as the start reads it
+    if (k === 'qalc.histno') { const n = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN; return Number.isSafeInteger(n) && n >= 0 && n <= QalcCore.history.MAX_LINE_NO ? n : undefined; } // num-ok: count
     // ((2.2.0, QRF-38) the names of the settings changed: a list of names of settings, as the start reads them; else left out
     if (k === 'qalc.touched') { const ok = QalcCore.settings.touchedNames(v, Object.keys(DEFAULTS)); return ok && ok.length === v.length ? ok : undefined; }
     if (k === 'qalc.draft' || k === 'qalc.memory') return typeof v === 'string' && v.length <= MAX_INPUT ? v : undefined;

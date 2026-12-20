@@ -508,6 +508,7 @@
     if (k === 'settle') return Object.assign({}, r, { result: settlePM(String(r.result)), approx: true });
     return r;
   }
+
   // ((2.0.0, 0-B) decimals as whole numbers: "1.25E7" → { d: 125n, x: 5 } (125 × 10^5))
   function decParts(dec) {
     const m = /^([−-]?)(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(String(dec || '').trim());
@@ -579,7 +580,19 @@
   // #1 − 2^100000 ≈ 5 × 10³⁰⁰⁸⁷ (0). Kept for this session only (not saved: the history stays small)
   const bigCache = new WeakMap();
   const bigGet = (h) => { const c = h && bigCache.get(h); return c && c.src === h.result ? c.ex : ''; };
+  // ((2.2.0, ChatGPT's 2nd review, QRF-57) what was worked out again from an answer, forgotten when the line gets another (putEntry): the
+  // same text shown can be another value (2^100000 edited to 2^100000 + 1 shows the same 15 digits)
+  function forgetWorked(h) { bigCache.delete(h); hpCache.delete(h); }
+  const bigTried = (h) => { const c = h && bigCache.get(h); return !!c && c.src === h.result; }; // ((HV-7) kept, or marked as not to be kept)
   const hpGet = (h, prec) => { const c = hpCache.get(h); return c && c.p >= prec && c.src === h.result ? c.v : ''; };
+  // ((2.2.0, ChatGPT's 2nd review, QRF-58) the values of the lines selected (vals: insertText of each, changed in place) with the uncertainty
+  // of an approximate line, as #n puts them in (refApprox), and settle(r, sum): the answer of their sum settled as #n's (settleUnc: "no digit
+  // is sure" when it lost every digit). For the bar of the lines selected (0400)
+  function selUnc(list, vals) {
+    const refs = [], prec = curPrecision(), shown = list.map((h) => '#' + h.n).join(' + ');
+    list.forEach((h, i) => { const a = refApprox(h, vals[i], prec); if (a) { refs.push(a); vals[i] = a.text; } });
+    return { settle: (r, sum) => settleUnc(r, sum, shown, refs, prec) };
+  }
   // ((QRF-53) whether the answer of line h can be put into a calculation (exact, its long exact form kept, or a decimal of it)
   function lineUsable(h) { return !!(h && (bigGet(h) || insertText(h) || bigDecimal(h))); }
   // the decimal of a line too long to be put in whole, from its answer (not one cut with "…")
@@ -612,7 +625,7 @@
       if (n === '?' || (own && n >= own) || stopping || clock.now() > deadline - 300) continue;
       const i = history.findIndex((x) => x && x.n === n), h = history[i];
       if (!h || h.cmp) continue;
-      if (h.big && !h.cut && !h.tool && !h.noans) { if (!bigGet(h) && !NO_AGAIN.test(h.expr)) await bigExact(h, i, deadline, depth); continue; } // ((HT-2)
+      if (h.big && !h.cut && !h.tool && !h.noans) { if (!bigTried(h) && !NO_AGAIN.test(h.expr)) await bigExact(h, i, deadline, depth); continue; } // ((HT-2, HV-7)
       const d = approxDecimal(insertText(h), h.approx);
       if (!d || hpGet(h, prec) || (Number(h.prec) || sigDigits(d)) >= prec || NO_AGAIN.test(h.expr)) continue;
       if ((depth || 0) < 4) await refineRefs(h.expr, h.n, prec + 5, deadline, (depth || 0) + 1);
@@ -635,20 +648,35 @@
   // a line of the history worked out again for #n (refineRefs, bigExact): its exact form asked too, not kept as ans
   const lineAgain = (expr, opts, ms) => Bridge.send('calc', { expr, opts, timeout: ms, store: false, preview: false, input: true, max_chars: MAX_RESULT });
   async function bigExact(h, i, deadline, depth) {
+    // ((fix/qrf-52-78, HV-7: QCalc実装2's review of the history table, 12-20) a line that cannot be kept is marked so (ex ''), and is not worked
+    // out again at every #n of it (until then up to 8 s at each =, and at each line below worked out again); a time limit is not a mark
+    const never = () => { bigCache.set(h, { src: h.result, ex: '' }); };
     try {
       const prec = Number(h.prec) || curPrecision(); // num-ok: count (the digits it was worked out with)
       if ((depth || 0) < 4 && lineRefs(h.expr).length) await refineRefs(h.expr, h.n, prec, deadline, (depth || 0) + 1);
       const left = deadline - clock.now();
       if (left < 300 || stopping) return;
       const rx = expandHistRefs(h.cas && h.cas.expr ? h.cas.expr : h.expr, h.n, prec);
-      if (rx.error) return;
+      if (rx.error) { never(); return; }
       const ex = withAns(h.cas && h.cas.expr ? h.cas.expr : h.expr, i, prec);
       // (not from an approximate value, and no ans left to the engine: an ans whose line is gone would be the engine's ans of now)
-      if (ex.indexOf('±') >= 0 || lineRefs(ex).length || /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u.test(ex)) return;
+      if (ex.indexOf('±') >= 0 || lineRefs(ex).length || /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u.test(ex)) { never(); return; }
+      // ((fix/qrf-52-78, QRF-55: ChatGPT's 2nd review) what is kept must not read anything that can change later (a variable, a function of
+      // the user, a currency, the angle, the time): the whole integer when the line shows it and the engine gives the same digits again
+      // (frozen), or an expression of numbers and + − × ÷ ^ ( ) only (2^100000). Anything else stays the decimal of the line with its ± (or
+      // "no digit is sure"). Until then the expression was kept when it gave the same 15 digits shown: #2 mod 7 of 2^100000 + myv was
+      // worked out with the myv of now (= 2 for 0), and #2 of 2^n after n = 3 was 2^3
+      const literal = String(h.result).replace(/[\u202f\u2009]/g, '');
+      const canFreeze = !h.approx && /^[−-]?\d+$/.test(literal), plain = /^[0-9+−*/×÷^()\s-]+$/.test(ex);
+      if (!canFreeze && !plain) { never(); return; }
       const r = await lineAgain(ex, Object.assign(lineOpts(h), { precision: prec }), Math.min(left, 8000));
-      if (r && r.ok && !r.timeout && !r.truncated && !r.comparison && r.result === h.result) bigCache.set(h, { src: h.result, ex });
+      if (!r || !r.ok || r.timeout) return;
+      if (r.truncated || r.comparison || r.result !== h.result) { never(); return; }
+      const frozen = canFreeze && r.input === literal;
+      if (frozen || plain) bigCache.set(h, { src: h.result, ex: frozen ? literal : ex }); else never();
     } catch (e) { try { console.warn('history: #' + h.n + ' not worked out again', e && e.message); } catch (e2) { } }
   }
+
   // (1.16.0, fix/hist-tap, the owner's report of 11-24 05:50) A tap on an answer works as a click on a cell while a formula
   // is typed in a spreadsheet:
   //  - the answer's value goes in at the caret; a tap on another answer with nothing typed since takes the place of the
@@ -687,6 +715,8 @@
   function insertResult(h, asRef) {
     if (kept && tgt() === exprEl) releaseKept('clear'); // ((1.17.1) an answer tapped after =: a new calculation with its value)
     if (autoFolded && keysFolded) foldKeys(false); // ((1.17.1, C④) the keys folded by scrolling back come back to go on)
+    // ((2.2.0, ChatGPT's 2nd review, QRF-70) a line without a number (the numbers ran out): said, not "#undefined"
+    if (asRef && !h.n) { histStore.room(); return; }
     const t = asRef ? '#' + h.n : insertText(h);
     if (t === null) { toast(tr('t.this-result-is-too-long-to.1e10d4', 'This result is too long to insert (use the ans key)', 'この結果はそのまま挿入できません（ans キーで使えます）'), 2600); return; }
     const f = tgt(), text = asRef ? t : toDisplay(t);
@@ -696,7 +726,9 @@
     if (tapRef && tapRef.f === f && f.value === tapRef.after && f.selectionStart === tapRef.end && f.selectionEnd === tapRef.end) {
       replaced = tapRef.h;
       f.value = tapRef.before;
-      f.setSelectionRange(tapRef.at, tapRef.at);
+      // ((2.2.0, ChatGPT's 2nd review, QRF-62) the same selection as the first tap takes the place of the value: "12" of "12 + 3" chosen, answers 5 then 7:
+      // "7 + 3" (it was "7×12 + 3": the 12 came back)
+      f.setSelectionRange(tapRef.at, tapRef.until);
     } else if (boxSelected(f)) f.value = ''; // (a box of a form chosen as a whole: the value takes its place, as insert does)
     const before = f.value;
     let s = f.selectionStart, e = f.selectionEnd;
@@ -707,7 +739,7 @@
     f.value = before.slice(0, s) + pre + arg + post + before.slice(e);
     const pos = s + pre.length + arg.length;
     f.setSelectionRange(pos, pos);
-    tapRef = { f, before, at: s, after: f.value, end: pos, h };
+    tapRef = { f, before, at: s, until: e, after: f.value, end: pos, h };
     // ((1.16.2, M1) the answer's value into the empty field, not while a line is edited: the band says a new line is made)
     if (f === exprEl && !asRef && !histEdit && !before.trim()) showFromBand(h, f.value);
     targetChanged();
@@ -847,7 +879,8 @@
     if (!h.n) numberLines();
     // (1.16.0, feature/hist-ux, U1) the number is a button: a tap puts "#12" into the expression, as pointing at a cell in a
     // spreadsheet (a tap on the answer puts its value); touching and holding it opens the menu of the line as elsewhere
-    item.append(el('button', { class: 'h-no', type: 'button', text: '#' + h.n, 'aria-label': trf('t.put-it-into-the-expression.78ff73', '#{0}: put it into the expression (this line by its number)', '#{0}：式に入れる（番号でこの行を使う）', h.n) }));
+    // ((2.2.0, ChatGPT's 2nd review, QRF-70) a line without a number: "#?", not a button that puts "#undefined" in
+    item.append(el('button', { class: 'h-no', type: 'button', ...(h.n ? {} : { disabled: true }), text: '#' + (h.n || '?'), 'aria-label': trf('t.put-it-into-the-expression.78ff73', '#{0}: put it into the expression (this line by its number)', '#{0}：式に入れる（番号でこの行を使う）', h.n || '?') }));
     const gone = lineRefs(h.expr).filter((n) => n === '?' || !history.some((x) => x && x.n === n));
     // ((fix/hist-table-220, HT-4) and ans (ans2 …) of a line no longer in the history (deleted, cleared or past 300 lines), as #12 of one: the
     // answer is the one from before (until then nothing was said, and working it out again said "#5: that line is no longer in the history")
