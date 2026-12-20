@@ -26475,16 +26475,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       run: async (v) => {
         const a = boxAmount(v.a, FP.money), b = boxAmount(v.b, FP.money), aE = boxExpr(v.a, FP.money), bE = boxExpr(v.b, FP.money);
         if (!v.a || !v.b) return { msg: tr('t.enter-a-and-b.2139de', 'Enter A and B', 'A と B を入れてください') };
-        if (!isFinite(a)) return { msg: tr('t.a-must-be-a-number.516e5c', 'A must be a number', 'A は数にしてください'), bad: 'a' };
-        if (!isFinite(b)) return { msg: tr('t.b-must-be-a-number.87282e', 'B must be a number', 'B は数にしてください'), bad: 'b' };
         // ((2.2.0, D-060【３】 continued) the values worked out from the decimals typed (boxDec), with BigInt: a / b × 100 was a JavaScript
-        // number of about 15 digits)
+        // number of about 15 digits. ((QRF-42) a number and 0 told from the same decimals too: 309 nines were Infinity, "not a number", and
+        // 0.(324 zeros)1 was 0, "B must not be 0")
         const aD = boxDec(v.a, FP.money), bD = boxDec(v.b, FP.money), H = { m: 100n, e: 0 };
+        if (!aD) return { msg: tr('t.a-must-be-a-number.516e5c', 'A must be a number', 'A は数にしてください'), bad: 'a' };
+        if (!bD) return { msg: tr('t.b-must-be-a-number.87282e', 'B must be a number', 'B は数にしてください'), bad: 'b' };
         if (v.mode === 'of') {
-          if (b === 0) return { msg: tr('t.b-must-not-be-0.998ab8', 'B must not be 0', 'B は 0 以外にしてください'), bad: 'b' };
+          if (bD.m === 0n) return { msg: tr('t.b-must-not-be-0.998ab8', 'B must not be 0', 'B は 0 以外にしてください'), bad: 'b' };
           return { rows: [{ name: tr('t.a-is-of-b.fe792c', 'A is … % of B', 'A は B の'), value: fmtDigitsDec('percent', { n: decMul(aD, H), d: bD }, null, null, true) + ' %', expr: `${aE} / ${bE} to %` }] };
         }
-        if (a === 0) return { msg: tr('t.a-must-not-be-0-a-change.7f5d62', 'A must not be 0 (a change from 0 has no rate)', 'A は 0 以外にしてください（0 からの増減率はありません）'), bad: 'a' };
+        if (aD.m === 0n) return { msg: tr('t.a-must-not-be-0-a-change.7f5d62', 'A must not be 0 (a change from 0 has no rate)', 'A は 0 以外にしてください（0 からの増減率はありません）'), bad: 'a' };
         const diffD = decAdd(bD, decNeg(aD)), up = diffD.m !== 0n && (diffD.m > 0n) === (aD.m > 0n);
         return { rows: [{ name: tr('t.change.64fbd9', 'Change', '増減率'), value: (up ? '+' : '') + fmtDigitsDec('percent', { n: decMul(diffD, H), d: aD }, null, null, true) + ' %', expr: `(${bE} − ${aE}) / ${aE} to %` },
           { name: tr('t.difference.b16f1f', 'Difference', '差'), value: (diffD.m > 0n ? '+' : '') + fmtDigitsDec('percent', diffD, { m: 'dec', n: Math.max(decimalsOf(v.a), decimalsOf(v.b)) }), expr: `${bE} − ${aE}` }] };
