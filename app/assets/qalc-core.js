@@ -1471,7 +1471,8 @@ const GREEK = /[α-ορ-ωϕϑϵϱ]/u;
 // not of the bits (¬5 = −6: 2.0.0, IN05 of test-input200); before a letter it stays for the tool of logic (x ∨ ¬x). The signs and words of
 // logic, the digits and the letters are counted once (prefix sums): whether the brackets of each ¬ hold one is a subtraction, so that
 // ¬(¬(¬(…))) stays linear.
-const LOGIC = /[<>≤≥=≠∧∨⊻⊕⇒⇔↔]|(?<![\p{L}\p{N}_])(?:and|or|xor|not|true|false)(?![\p{L}\p{N}_])/gu;
+// ((QRF-47) ≦ ≧ too: readings looks at the text as typed, readSymbols after ≦ ≧ became ≤ ≥; the same ¬ the same way)
+const LOGIC = /[<>≤≥≦≧=≠∧∨⊻⊕⇒⇔↔]|(?<![\p{L}\p{N}_])(?:and|or|xor|not|true|false)(?![\p{L}\p{N}_])/gu;
 function notsOf(s, close) {
     const out = [], n = s.length;
     const logic = new Int32Array(n + 1), digit = new Int32Array(n + 1), letter = new Int32Array(n + 1);

@@ -4770,8 +4770,10 @@
   // once; the part it is about in the text. (log without a base and 6÷2(1+2) are said by the engine's messages, 0⁰ by undoneMessage)
   // ((2.2.0) an answer left as 0⁰: its reason is whole (3 lines in German), not cut at 2 lines as the other messages: .has-sym)
   function zeroPowIn(r) { return QalcCore.symbols.hasZeroPow(String((r && r.result) || '').split(/ [=≈] /).pop()); }
+  // ((QRF-47 of ChatGPT's review) read as the calculation reads it: in the engine's form (normalizeExpr(…, true): the decimal comma as ".",
+  // ";" as ","), so that β(1,5) with the decimal comma is one argument, 1.5, as worked out (it was said as beta(1;5)); shown as typed (toDisplay))
   function symbolNote(expr) {
-    return QalcCore.symbols.readings(expr).map((r) => {
+    return QalcCore.symbols.readings(normalizeExpr(expr, true)).map((r) => {
       const p = toDisplay(r.part);
       if (r.kind === 'greek') return trf('t.letters-unknowns-not.0d7890', '{0}: letters (unknowns), not constants. Constants by name: fine_structure, golden …', '{0} は文字（未知数）です。定数は名前で入れます（fine_structure、golden など）', r.part);
       // (D-061 ①, the owner's decision of 12-20 05:3x) a Greek letter alone before brackets: ζ(2) worked out as zeta(2) (ψ digamma, β(a, b)
