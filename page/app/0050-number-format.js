@@ -163,9 +163,10 @@
     }
     // ((2.2.0, D-054 ⑧, D-058 ④) a symbol for writing, not for working out (≈ ≒ ∀ ⊥ ℝ …) stops the calculation, with why; in quotes (a
     // note) it does not. The tools of sets and logic were asked before this (itKindOf), so ∪ ⇒ … do not come here; ∠ and ∖ are the engine's
-    const st = QalcCore.symbols.stopSymbol(raw);
+    // ((QRF-46, R-2) looked at as the engine gets it: in the decimal comma's format 1,5 nCr 2 is 1.5 nCr 2, read; the text said as typed)
+    const st = QalcCore.symbols.stopSymbol(toInternal(raw)); // (toInternal: as it is in the decimal point's format)
     // (the reason from the ledger, in the 10 languages: core/src/symbols.ts, its why)
-    if (st) return trf('t.cannot-be-used-in-a.97f723', '{0} cannot be used in a calculation: {1}', '{0} は計算には使えません。{1}', st.char, QalcCore.symbols.textIn(st.sym.why, LANG));
+    if (st) return trf('t.cannot-be-used-in-a.97f723', '{0} cannot be used in a calculation: {1}', '{0} は計算には使えません。{1}', toDisplay(st.char), QalcCore.symbols.textIn(st.sym.why, LANG));
     return '';
   }
 

@@ -321,7 +321,49 @@ function toolAnswer(r, want) {
         return { ok: false, why: 'interval' };
     return { ok: true, text: settlePM(t), approx: true };
 }
-return Object.freeze({ settlePM, pmRight, pmLost, raiseDigits, toolAnswer });
+/** ((2.2.0, QRF-41) the longest right side of a definition, in characters: the engine's MAX_DEF_INPUT (bridge/qalc-engine.cc, SAN-01),
+ * the same number as the page's MAX_INPUT */
+const MAX_DEF_INPUT = 20000;
+/**
+ * ((2.2.0, ChatGPT's review of 12-20, QRF-41) the length of the right side of a definition the engine makes when it works out expr, in
+ * characters (code points, as the engine's utf8_chars counts them: the limit of define_var and define_func, MAX_DEF_INPUT): "name := body",
+ * "name(args) := body", "name = body" (a name alone on the left: the engine defines it) and "save(body, …)" at the start; -1 for an
+ * expression that defines nothing ("x^2 = 4", "a == b", "1 + save(…)", "ans = 5"). Until then a definition on = had no limit of
+ * length: the page and the engine checked only "Save variable" and "Save function"
+ */
+function definitionLength(expr) {
+    const t = String(expr).trim();
+    const m = /^([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(t);
+    if (m)
+        return /^ans\d?$/.test(m[1]) ? -1 : Array.from(t.slice(m[0].length).trim()).length;
+    const s = /^save\s*\(/.exec(t);
+    if (!s)
+        return -1;
+    // (the first argument: up to the first comma outside brackets and quotes)
+    let depth = 0, quote = '';
+    const rest = t.slice(s[0].length);
+    for (let i = 0; i < rest.length; i++) {
+        const c = rest[i];
+        if (quote) {
+            if (c === quote)
+                quote = '';
+            continue;
+        }
+        if (c === '"' || c === "'")
+            quote = c;
+        else if (c === '(' || c === '[' || c === '{')
+            depth++;
+        else if (c === ')' || c === ']' || c === '}') {
+            if (depth === 0)
+                return -1;
+            depth--;
+        }
+        else if (c === ',' && depth === 0)
+            return Array.from(rest.slice(0, i).trim()).length;
+    }
+    return -1;
+}
+return Object.freeze({ settlePM, pmRight, pmLost, raiseDigits, toolAnswer, MAX_DEF_INPUT, definitionLength });
 })();
 // ---- core/src/history.ts
 core.history = (function () {
@@ -735,7 +777,8 @@ function shownDec(shown) {
 }
 // the text of a number shown, as keepResult of 2.1.1 read it (moved as it was): the yen at the end, the spaces of the groups, U+2212 and
 // "× 10^e" taken off
-const plain = (shown) => String(shown == null ? '' : shown).replace(/\s*円$/, '').replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/×10\^([+-]?\d+)$/, 'e$1');
+// ((2.2.0, QRF-33) and a % at the end: the number shown of a row of a %, compared with its value in % (33.333 % with 33.333…))
+const plain = (shown) => String(shown == null ? '' : shown).replace(/\s*(?:円|%)$/, '').replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/×10\^([+-]?\d+)$/, 'e$1');
 /**
  * Whether the number shown is not the value: true when the value is a decimal and the number shown is another decimal, or not a decimal
  * at all (only a number proved the same is "="). A value that is not a decimal text gives true too (it cannot be proved the same).
@@ -1381,7 +1424,9 @@ function hasTopComma(s, i, j) {
     return false;
 }
 // the end of a run of re from i (i itself when there is none): sticky patterns, so that the scan stops where the run does
-const RUN_SPACE = /[ \u00a0]*/y, RUN_NUM = /[\d.]+/y, RUN_NAME = /[\p{L}\p{N}_]+/uy, RUN_SUB = /[₀-₉]*/y;
+// ((QRF-46 of ChatGPT's review) a number with its exponent, 1E4, 2.5e−3: ∜1E4 was root(1, 4)E4, log₂ 1E3 log(1, 2)E3; the engine reads
+// 2e3 and 2E3 as 2 × 10³. An e or E not followed by digits is not part of the number: ∜2e is root(2, 4)e)
+const RUN_SPACE = /[ \u00a0]*/y, RUN_NUM = /[\d.]+(?:[eE][+\-−]?\d+)?/y, RUN_NAME = /[\p{L}\p{N}_]+/uy, RUN_SUB = /[₀-₉]*/y;
 const runEnd = (re, s, i) => { re.lastIndex = i; return re.test(s) ? re.lastIndex : i; };
 /** The operand that starts at i (spaces skipped): a group in brackets, a number, or a name with its arguments; [start, end) or null.
  *  (close: the closers of s, when the caller has them: the brackets in one step.) */
@@ -1557,6 +1602,41 @@ function kept(src, defined) {
     const def = /^\s*([α-ορ-ωϕϑϵϱ])\s*(?::=|=(?!=))/u.exec(src), defAt = def ? def[0].indexOf(def[1]) : -1;
     return (c, i) => names.has(c) || i === defAt;
 }
+// n nCr r and n nPr r (QRF-46 of ChatGPT's review, R-2 of the reviewer's second review; the owner 12-20 09:4x): read as comb(n, r) and
+// perm(n, r) only when both sides are numbers alone (digits and a decimal point), between the start or the end, a space, + − × ÷ (+ - * /)
+// or a bracket. Otherwise (2^5 nCr 2, 6 nCr 2², 10 nCr 3!, x1 nCr 2, #1 nCr 2, 0x10 nCr 2, 1,000 nCr 2, 1E3 nCr 2) calculators read it in
+// different ways, and a part of a number or a name was taken (xcomb(1, 2)): not read (ok false), stopSymbol stops it with how to write it.
+// The operands: the runs of characters between such boundaries, each looked at once (linear, also beside 200,000 digits).
+const NCR_BOUND = /[\s+\-−×÷*/()[\]{}]/, NCR_RUN = /[^\s+\-−×÷*/()[\]{}]*/y;
+function ncrsOf(s) {
+    const out = [];
+    for (const m of s.matchAll(/n([CP])r/g)) {
+        // (spaces: charAt gives '' before the start and after the end, which stops them)
+        let a = m.index;
+        while (/[ \u00a0]/.test(s.charAt(a - 1)))
+            a--;
+        const b = runEnd(RUN_SPACE, s, m.index + 3), b0 = runEnd(NCR_RUN, s, b);
+        let a0 = a;
+        while (a0 > 0 && !NCR_BOUND.test(s[a0 - 1]))
+            a0--;
+        const n = s.slice(a0, a), r = s.slice(b, b0), k = m[1], num = /^\d+(?:\.\d+)?$/;
+        out.push({ at: a0, end: b0, name: (k === 'C' ? 'comb(' : 'perm(') + n + ', ' + r + ')', ok: num.test(n) && num.test(r), k });
+    }
+    return out;
+}
+// the why of a stopped n nCr r (in the 10 languages: shown as "{0} cannot be used in a calculation: {1}")
+const ncrWhy = (f) => deepFreeze({
+    en: 'beside it is more than a number (a power, a factorial, a name or a part of a number), which calculators read in different ways: write ' + f,
+    ja: '隣が数だけではありません（べき・階乗・名前・数の一部）。電卓によって読み方が違うので、' + f + ' と書いてください',
+    de: 'daneben steht mehr als eine Zahl (eine Potenz, eine Fakultät, ein Name oder ein Teil einer Zahl), was Rechner unterschiedlich lesen: schreiben Sie ' + f,
+    es: 'a su lado hay más que un número (una potencia, un factorial, un nombre o parte de un número), que las calculadoras leen de formas distintas: escribe ' + f,
+    fr: 'à côté se trouve plus qu’un nombre (une puissance, une factorielle, un nom ou une partie de nombre), que les calculatrices lisent différemment : écrivez ' + f,
+    it: 'accanto c’è più di un numero (una potenza, un fattoriale, un nome o parte di un numero), che le calcolatrici leggono in modi diversi: scrivi ' + f,
+    'pt-BR': 'ao lado há mais que um número (uma potência, um fatorial, um nome ou parte de um número), que as calculadoras leem de formas diferentes: escreva ' + f,
+    id: 'di sebelahnya ada lebih dari sekadar angka (pangkat, faktorial, nama, atau bagian dari angka), yang dibaca berbeda oleh kalkulator: tulis ' + f,
+    ko: '옆에 수만 있지 않습니다(거듭제곱, 계승, 이름, 수의 일부). 계산기마다 읽는 방법이 다르므로 ' + f + '(으)로 쓰십시오',
+    'zh-TW': '旁邊不只是數（次方、階乘、名稱或數的一部分），各計算機的讀法不同：請寫成 ' + f,
+});
 function readPart(s0, keep, from) {
     let s = s0.replace(/[≦≧]/g, (c) => (c === '≦' ? '≤' : '≥'));
     if (s.indexOf('¬') !== -1)
@@ -1566,11 +1646,14 @@ function readPart(s0, keep, from) {
         const N = subDigits(n), R = subDigits(r), pre = isWord(whole[at - 1]) ? ' ' : '';
         return pre + (k === 'C' ? 'comb(' + N + ', ' + R + ')' : k === 'P' ? 'perm(' + N + ', ' + R + ')' : 'comb(' + N + ' + ' + R + ' - 1, ' + R + ')');
     });
-    // 5 nCr 2, 5 nPr 2 (the keys of other calculators; the engine read nanocoulombs). (?<!…): a run of digits is tried from its first digit
-    // only, not from each (200,000 digits: once, not 200,000 times)
-    s = s.replace(/(?<![\d.])(\d+)\s*n([CP])r\s*(\d+)/g, (m, n, k, r) => (k === 'C' ? 'comb(' : 'perm(') + n + ', ' + r + ')');
+    // 5 nCr 2, 5 nPr 2 (the keys of other calculators; the engine read nanocoulombs): only those with numbers alone on both sides (QRF-46,
+    // R-2: ncrsOf); the others are stopped by stopSymbol
+    if (s.indexOf('n') !== -1)
+        s = apply(s, ncrsOf(s).filter((x) => x.ok).map((x) => ({ at: x.at, del: x.end - x.at, ins: x.name })));
     s = logBase(s);
-    s = s.replace(/Γ(?=[ \u00a0]*\()/g, 'gamma');
+    // ((QRF-32 of ChatGPT's review) Γ( is the gamma function only when Γ begins a name: in a_Γ(x), xΓ(2), x1Γ(2) it is part of the user's
+    // name (a_Γ(x) := … was sent as a_gamma(x)). The run of name characters before it: none, or digits alone (2Γ(5): 2 × Γ(5)))
+    s = s.replace(/Γ(?=[ \u00a0]*\()/g, (g, at, whole) => (/[\p{L}\p{M}_\\][\p{N}]*$/u.test(whole.slice(Math.max(0, at - 64), at)) ? g : 'gamma'));
     s = fourthRoot(s);
     s = letters(s);
     s = norms(s);
@@ -1595,6 +1678,21 @@ function greekAt(s, i) {
 // each small Greek letter read as an unknown, in the runs of a name (letters, digits, "_") without other Greek letters (each run read once:
 // linear). A run with "_" is a name, as typed (H1, the review of 12-20: ε_0, μ_B, sin2θ_W, m_μ are the engine's constants, x_α the user's;
 // \ε_0 was an unknown named ε_0); so is a run that is the name of one of the user's variables (αβ = 2, then αβ is theirs)
+// R-1 (the reviewer's second review, the owner 12-20 09:4x): the names of the engine with a Greek letter that are typed without their
+// underscore (the engine reads ε0 as ε_0, the electric constant; mμ the mass of the muon; σ0 … σ3 Pauli's matrices): kept as typed,
+// wherever they are in a run of letters (2ε0, ε0μ0, ε0x: 2 × ε0, ε0 × μ0, ε0 × x), as 2.1.1 sent them. From the data of libqalculate
+// 5.13.2 (variables, units, functions, prefixes: a name with a Greek letter and the flag s, without its underscore, and the other names
+// of more than one character); tests/engine-names.cjs checks this list against that data.
+const ENGINE_GREEK = Object.freeze(['ε0', 'μ0', 'µ0', 'μB', 'µB', 'Φ0', 'μN', 'µN', 'mτ', 'mμ', 'mµ', 'mα', 'λC', 'λCμ', 'ƛCμ',
+    'λCn', 'λCp', 'λCτ', 'ƛCτ', 'σt', 'sin2θW', 'σ0', 'σ1', 'σ2', 'σ3', 'abΩ', 'statΩ', 'primeπ']);
+// the places of a run that are in a name of the engine (every place of every name found: overlapping names, λCμ and λC, cover the same)
+function engineNameAt(run) {
+    const inName = new Uint8Array(run.length);
+    for (const name of ENGINE_GREEK)
+        for (let at = run.indexOf(name); at !== -1; at = run.indexOf(name, at + 1))
+            inName.fill(1, at, at + name.length);
+    return inName;
+}
 function greekLetters(s, keep, from) {
     const out = [];
     if (!GREEK.test(s))
@@ -1603,9 +1701,10 @@ function greekLetters(s, keep, from) {
         const run = m[0];
         if (!GREEK.test(run) || OTHER_GREEK.test(run) || run.includes('_') || keep(run, from + m.index))
             continue;
+        const inName = engineNameAt(run);
         let i = m.index;
         for (const c of run) {
-            if (GREEK.test(c) && greekAt(s, i) && !keep(c, from + i))
+            if (GREEK.test(c) && inName[i - m.index] === 0 && greekAt(s, i) && !keep(c, from + i))
                 out.push(i);
             i += c.length;
         }
@@ -1678,7 +1777,7 @@ const LB_LOG = /(?<![\p{L}\p{N}_])lb[ \t]*\(/gu;
  * (log without a base and 6 ÷ 2(1 + 2) are said by the engine's own messages; 0⁰ by hasZeroPow on the answer.) Linear, as readSymbols.
  */
 function readings(src, defined) {
-    const greek = [], calls = [], said = new Set(), nots = [], divs = [], lbs = [];
+    const greek = [], calls = [], said = new Set(), nots = [], divs = [], lbs = [], ncrs = [];
     const keep = kept(src, defined);
     for (const { s, from, quoted } of partsOf(src)) {
         if (quoted)
@@ -1708,9 +1807,14 @@ function readings(src, defined) {
             const c = cl()[m.index + m[0].length - 1];
             lbs.push({ kind: 'lb-log', part: s.slice(m.index, c === -1 ? s.length : c + 1) });
         }
+        // (K-3 of the reviewer's second review) n nCr r read as comb(n, r): said, as the other readings
+        if (s.indexOf('n') !== -1)
+            for (const x of ncrsOf(s))
+                if (x.ok)
+                    ncrs.push({ kind: 'ncr', part: s.slice(x.at, x.end), name: x.name });
     }
     const out = greek.length ? [{ kind: 'greek', part: greek.join(', ') }] : [];
-    return out.concat(calls, nots, divs, lbs);
+    return out.concat(calls, nots, divs, lbs, ncrs);
 }
 /** Whether an answer of the engine has 0⁰ in it, left as it is: the page says why (D-058 ③, as corrected: 0⁰ has no set value). */
 function hasZeroPow(result) {
@@ -1733,6 +1837,14 @@ function stopSymbol(src) {
                 if (s)
                     return { sym: s, char: c };
             }
+    // ((QRF-46, R-2) n nCr r with more than numbers beside it: its symbol with the why of how to write it, and the text, 2^5 nCr 2)
+    for (const p of partsOf(src))
+        if (!p.quoted && p.s.indexOf('n') !== -1)
+            for (const x of ncrsOf(p.s))
+                if (!x.ok) {
+                    const sym = symbolById(x.k === 'C' ? 'combination' : 'permutation');
+                    return { sym: Object.freeze(Object.assign({}, sym, { why: ncrWhy(x.k === 'C' ? 'comb(n, r)' : 'perm(n, r)') })), char: p.s.slice(x.at, x.end).trim() };
+                }
     return null;
 }
 // ---- names, candidates and replacements --------------------------------------------------------------------------------------------

@@ -3373,6 +3373,7 @@
     "t.second-derivative-the-third.b080c7": "Segunda derivada (el tercer argumento es el orden; tecla d²/dx²)",
     "t.sector.39fd20": "Sector circular",
     "t.set-but-it-could-not-be.d1fee5": "Definido, pero no se pudo guardar en un archivo",
+    "t.was-deleted-but-this-could.6064ba": "{0} se eliminó, pero no se pudo guardar en un archivo: {0} volverá cuando QCalc se inicie de nuevo",
     "t.settings.c7f73b": "Ajustes",
     "t.seven-colors-for-the-keys.ef7621": "Siete colores para las teclas y los resaltados, en el tema claro y en el oscuro",
     "t.shape.ea5c1a": "Figura",

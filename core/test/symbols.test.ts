@@ -470,3 +470,68 @@ test('S4: among names that begin with the word typed, the symbol learned first c
   // the kind of match still comes before the stage: an exact name before a longer one, a name before a reading
   assert.equal(findSymbols('sum', 'en', 1)[0].id, 'sum'); assert.equal(findSymbols('le', 'en', 1)[0].id, 'le');
 });
+
+// R-1 (the reviewer's second review, HIGH; the owner 12-20 09:4x): the names of the engine with a Greek letter typed without their
+// underscore (ε0 the electric constant, μ0, mμ, λC, σt, sin2θW, σ0 … σ3) went as \ε0 (ε × 0 = 0: μ0 × 2 A/(2π × 1 m) was 0 A/m, 400 nT in
+// 2.1.1). They are kept as typed wherever they are in a run of letters (2ε0, ε0μ0, ε0x: the engine reads 2 × ε0, ε0 × μ0, ε0 × x), as
+// 2.1.1 sent them; ε alone, 2ε, ε x and a name that is not the engine's (ε1, σ4) stay letters. tests/engine-names.cjs checks the list
+// against the data of libqalculate.
+test('R-1: the names of the engine typed without underscore stay (ε0, μ0, mμ, λC, λCμ, σt, sin2θW, σ0 … σ3); ε, 2ε, ε x, ε1, σ4 are letters', () => {
+  for (const x of ['ε0', 'μ0', 'µ0', 'Φ0', 'mτ', 'mμ', 'mα', 'λC', 'λCμ', 'ƛCμ', 'λCn', 'λCp', 'λCτ', 'ƛCτ', 'σt', 'sin2θW', 'σ0', 'σ1', 'σ2', 'σ3', 'abΩ', 'statΩ', 'primeπ'])
+    assert.equal(readSymbols(x), x, x);
+  assert.equal(readSymbols('1/(4π ε0)'), '1/(4π ε0)'); assert.equal(readSymbols('μ0 × 2 A/(2π × 1 m)'), 'μ0 × 2 A/(2π × 1 m)');
+  assert.ok(!readSymbols('1/√(ε0 μ0)').includes('\\'), readSymbols('1/√(ε0 μ0)'));
+  assert.equal(readSymbols('2ε0'), '2ε0'); assert.equal(readSymbols('ε0μ0'), 'ε0μ0'); assert.equal(readSymbols('ε0x'), 'ε0x'); assert.equal(readSymbols('λCx'), 'λCx');
+  // (letters still: alone, after a number, before a space, a name the engine does not have; one beside a name: ε0ε → ε0\ε)
+  assert.equal(readSymbols('ε'), '\\ε'); assert.equal(readSymbols('2ε'), '2\\ε'); assert.equal(readSymbols('ε x'), '\\ε x');
+  assert.equal(readSymbols('ε1'), '\\ε1'); assert.equal(readSymbols('σ4'), '\\σ4'); assert.equal(readSymbols('ε0ε'), 'ε0\\ε');
+  // the readings: no "ε is a letter" for ε0
+  assert.deepEqual(readings('ε0 + 1').filter((r) => r.kind === 'greek'), []);
+  assert.ok(readings('ε + 1').some((r) => r.kind === 'greek'));
+});
+
+// QRF-32 (ChatGPT's review of 2.2.0, HIGH): Γ( became gamma( also at the end of a name: a_Γ(x) := x + 1 was sent as a_gamma(x) := …, and
+// a_Γ(2) called a_gamma (2.1.1 kept the name). Γ is the gamma function only when it is not in a name: after a letter, a mark, "_" or "\",
+// or after digits that follow a letter (x1Γ), it is part of the name; after a number alone (2Γ(5)) or a sign, the function.
+test('QRF-32: Γ( is gamma( only when Γ is not part of a name (a_Γ, xΓ, x1Γ, \\Γ stay); Γ(5), 2Γ(5), (1)Γ(2) are the function', () => {
+  for (const x of ['a_Γ(x) := x + 1', 'a_Γ(2)', 'xΓ(2)', 'x1Γ(2)', 'ΓΓ(2)', 'a_Γ (2)']) assert.equal(readSymbols(x), x, x);
+  assert.equal(readSymbols('Γ(5)'), 'gamma(5)'); assert.equal(readSymbols('2Γ(5)'), '2gamma(5)'); assert.equal(readSymbols('2.5 Γ(5)'), '2.5 gamma(5)');
+  assert.equal(readSymbols('(1)Γ(2)'), '(1)gamma(2)'); assert.equal(readSymbols('1 + Γ (3)'), '1 + gamma (3)'); assert.equal(readSymbols('Γ(Γ(3))'), 'gamma(gamma(3))');
+});
+
+// QRF-46 (ChatGPT's review, MEDIUM) and R-2 (the reviewer's second review; the owner 12-20 09:4x): n nCr r and n nPr r are read only when
+// both sides are numbers alone (digits, a decimal point) between the start or the end, a space, + − × ÷ (+ - * /) or a bracket. Else the
+// calculation stops with "write comb(n, r)" (calculators read 2^5 nCr 2 in different ways: QCalc sent 2^comb(5, 2) without a word), and
+// no part of a number or a name is taken (∜1E4 and 1E3 nCr 2 cut 1E3; x1 nCr 2 was xcomb(1, 2), #1 nCr 2 lost its #1). K-3: the reading said.
+test('QRF-46, R-2: n nCr r only between numbers alone; else stopped with "write comb(n, r)"; the reading said (K-3)', () => {
+  const ok: [string, string][] = [['5 nCr 2', 'comb(5, 2)'], ['5nCr2', 'comb(5, 2)'], ['−5 nCr 2', '−comb(5, 2)'], ['2 × 5 nCr 2', '2 × comb(5, 2)'],
+    ['(5 nCr 2) + 1', '(comb(5, 2)) + 1'], ['5 nCr 2.5', 'comb(5, 2.5)'], ['10 nPr 3/2', 'perm(10, 3)/2'], ['1+5 nCr 2', '1+comb(5, 2)'], ['5 nCr 2 ÷ 2', 'comb(5, 2) ÷ 2']];
+  for (const [x, y] of ok) { assert.equal(readSymbols(x), y, x); assert.equal(stopSymbol(x), null, x); }
+  const stop = ['2^5 nCr 2', '6 nCr 2²', '10 nCr 3!', 'x1 nCr 2', 'a_1 nCr 2', '3 + #1 nCr 2', '0x10 nCr 2', '1,000 nCr 2', '1E3 nCr 2', '5 nCr 1E3', '5 nCr x', '5 nCr', 'nCr 2', '5 nPr 2²', 'xnCr 2'];
+  for (const x of stop) {
+    const st = stopSymbol(x);
+    assert.ok(st, x);
+    const why = textIn(st!.sym.why!, 'en');
+    assert.ok(new RegExp(/nPr/.test(x) ? 'perm\\(n, r\\)' : 'comb\\(n, r\\)').test(why), x + ': ' + why);
+    assert.ok(textIn(st!.sym.why!, 'ja').includes('と書いてください'), x);
+    // (its symbol, and the way to write it in every language)
+    assert.equal(st!.sym.id, /nPr/.test(x) ? 'permutation' : 'combination', x);
+    for (const l of LANGS) assert.ok(textIn(st!.sym.why!, l).includes(/nPr/.test(x) ? 'perm(n, r)' : 'comb(n, r)') && (l === 'en' || textIn(st!.sym.why!, l) !== textIn(st!.sym.why!, 'en')), x + ' ' + l);
+    // (nothing of it read: no part of a number or a name taken)
+    assert.ok(!/comb|perm/.test(readSymbols(x)), x + ' → ' + readSymbols(x));
+  }
+  assert.equal(stopSymbol('2^5 nCr 2')?.char, '2^5 nCr 2'); assert.equal(stopSymbol('3 + #1 nCr 2')?.char, '#1 nCr 2');
+  // (quoted text is a note)
+  assert.equal(stopSymbol('5 "2^5 nCr 2"'), null);
+  // K-3: the reading
+  assert.deepEqual(readings('5 nCr 2 + 1').filter((r) => r.kind === 'ncr'), [{ kind: 'ncr', part: '5 nCr 2', name: 'comb(5, 2)' }]);
+  assert.deepEqual(readings('10nPr3').filter((r) => r.kind === 'ncr'), [{ kind: 'ncr', part: '10nPr3', name: 'perm(10, 3)' }]);
+  assert.deepEqual(readings('5nCr2').filter((r) => r.kind === 'ncr'), [{ kind: 'ncr', part: '5nCr2', name: 'comb(5, 2)' }]);
+  assert.equal(textIn(stopSymbol('5 nCr x')!.sym.why!, 'ko').endsWith('(으)로 쓰십시오'), true);
+  assert.deepEqual(readings('2^5 nCr 2').filter((r) => r.kind === 'ncr'), []);
+  // the other readings of QRF-46: ∜ and log₂ take a whole number with its exponent, or nothing of it
+  assert.equal(readSymbols('∜(1E4)'), 'root((1E4), 4)');
+  assert.equal(readSymbols('∜1E4'), 'root(1E4, 4)'); assert.equal(readSymbols('log₂ 1E3'), 'log(1E3, 2)'); assert.equal(readSymbols('log₂ 1E-3'), 'log(1E-3, 2)');
+  assert.equal(readSymbols('log₂ 2.5e−3'), 'log(2.5e−3, 2)'); assert.equal(readSymbols('∜1.5E3'), 'root(1.5E3, 4)'); assert.equal(readSymbols('∜2e'), 'root(2, 4)e');
+});
+

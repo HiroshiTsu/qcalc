@@ -2,6 +2,8 @@
 // engine (the others are in tests/refactor/qrf-symbols.cjs, in CI). Each case failed before its fix.
 //   Q36 ¬ and comparisons in the calculation field: the preview and = give the same answer by the same way: ¬0 = −1, ¬1 = −2, ¬(10) = −11,
 //       ¬5 = −6 (the inversion of the bits, D-059 ②), ¬(π>2) = 0 and ¬(1>2) = 1 (not), by the engine; ¬p and 1∧0 by the tool of logic
+//   Q46 (QRF-46, R-2, K-3) 5 nCr 2 = 10 with "5 nCr 2: worked out as comb(5, 2)" under it; 2^5 nCr 2 and x1 nCr 2 are not worked out:
+//       "… write comb(n, r)", no line in the history; ∜1E4 = 10 and log₂ 1E3 ≈ 9.966 (the whole number with its exponent)
 //   Q--  no page errors
 // Usage: node test-qrf220.js <url>
 const { chromium } = require('playwright');
@@ -56,6 +58,21 @@ async function open(browser, o) {
   const viaTool = (x) => got[x].tool === 'logic';
   check('Q36', '¬ before numbers: the inversion of the bits; ¬(comparison): not; by the engine in the preview and with =; ¬p and 1∧0 by the tool of logic',
     Object.values(got).every((g) => g.ok) && ['¬0', '¬1', '¬(10)', '¬5', '¬(π>2)', '¬(1>2)'].every((x) => !viaTool(x)) && viaTool('¬p') && viaTool('1∧0'), got);
+  // Q46
+  const P46 = await open(browser);
+  const g46 = {};
+  for (const x of ['5 nCr 2', '2^5 nCr 2', 'x1 nCr 2', '∜1E4', 'log₂ 1E3']) {
+    await P46.type(x); await sleep(1500);
+    const n0 = await P46.page.evaluate(() => (localStorage.getItem('qalc.history') || '').length);
+    const st = await P46.page.evaluate(() => ({ pv: document.getElementById('preview').textContent.replace(/\s+/g, ' ').trim(), msg: document.getElementById('msg').textContent }));
+    await P46.commit(); await sleep(1800);
+    const n1 = await P46.page.evaluate(() => (localStorage.getItem('qalc.history') || '').length);
+    g46[x] = Object.assign(st, { kept: n1 !== n0 });
+  }
+  await P46.ctx.close();
+  check('Q46', '5 nCr 2 = 10 said as comb(5, 2); 2^5 nCr 2 and x1 nCr 2 stopped with "write comb(n, r)", not kept; ∜1E4 = 10, log₂ 1E3 ≈ 9.966',
+    /= 10$/.test(g46['5 nCr 2'].pv) && /comb\(5, 2\)/.test(g46['5 nCr 2'].msg) && g46['5 nCr 2'].kept && ['2^5 nCr 2', 'x1 nCr 2'].every((x) => /comb\(n, r\)/.test(g46[x].msg) && !g46[x].kept) &&
+    /= 10$/.test(g46['∜1E4'].pv) && /9[.,]96/.test(g46['log₂ 1E3'].pv), g46);
   check('Q--', 'no page errors', errors.length === 0, errors.slice(0, 5));
   await browser.close();
   console.log(passed + ' passed, ' + failed + ' failed');

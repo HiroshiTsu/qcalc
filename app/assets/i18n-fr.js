@@ -3361,6 +3361,7 @@
     "t.second-derivative-the-third.b080c7": "Dérivée seconde (le troisième argument est l’ordre ; touche d²/dx²)",
     "t.sector.39fd20": "Secteur circulaire",
     "t.set-but-it-could-not-be.d1fee5": "Défini, mais impossible de l’enregistrer dans un fichier",
+    "t.was-deleted-but-this-could.6064ba": "{0} a été supprimé, mais impossible de l’enregistrer dans un fichier : {0} reviendra au prochain démarrage de QCalc",
     "t.settings.c7f73b": "Paramètres",
     "t.seven-colors-for-the-keys.ef7621": "Sept couleurs pour les touches et les surlignages, en thème clair et sombre",
     "t.shape.ea5c1a": "Forme",

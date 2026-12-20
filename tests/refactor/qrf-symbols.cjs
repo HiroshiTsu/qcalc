@@ -10,6 +10,8 @@
 //          numbers past 2^53 and with decimals, exactly
 //   QRF-37 elements are the same only when their numbers are: 9007199254740993 ∉ {9007199254740992}, 1 ∉ {1.0000000000000001}; 1 and 1.0,
 //          −0 and 0, 1.50 and 1.5 are one element; the numbers shown as written (not 9007199254740992 for …993)
+//   QRF-46 / R-2 the page: 2^5 nCr 2 stopped before the engine with "write comb(n, r)" (English and German); in the German number format
+//          1,5 nCr 2 is read (its comma is the decimal sign, looked at as the engine gets it), 1.000 … not taken apart; 5 nCr 2 said as comb(5, 2)
 // Usage: node tests/refactor/qrf-symbols.cjs [checkout]     exit 0 only when every case gives what it should
 'use strict';
 const path = require('node:path');
@@ -32,6 +34,14 @@ const check = (id, name, ok, detail) => { if (ok) passed++; else failed++; conso
   check('QRF-36', '¬ before numbers and comparisons of numbers go to the engine; names of propositions and 0, 1 joined by logic stay with the tool',
     engine.every((x) => got[x] === null) && logic.every((x) => got[x] === 'logic') && sent['¬(π>2)'] === '!(π>2)' && sent['¬(1≦2)'] === '!(1≤2)' && sent['¬(10)'] === '¬(10)',
     { wrong: Object.entries(got).filter(([x, k]) => (engine.includes(x) ? k !== null : k !== 'logic')), sent });
+  // QRF-46, R-2 (the page: formatProblem, symbolNote)
+  {
+    const H46 = 'engineReady = true; userDefs = async () => ({ ok: true, variables: [], functions: [] }); window.qa = { formatProblem, symbolNote };';
+    const en = pageVm(root, 'en-US', 'dot', 'en', [], H46), de = pageVm(root, 'de-DE', 'comma', 'de', [], H46);
+    const g = { en: en.formatProblem('2^5 nCr 2'), en2: en.formatProblem('5 nCr 2'), de: de.formatProblem('2^5 nCr 2'), de2: de.formatProblem('1,5 nCr 2'), note: en.symbolNote('5 nCr 2 + 1') };
+    check('QRF-46', 'the page stops 2^5 nCr 2 with "write comb(n, r)" (en, de), reads 1,5 nCr 2 in German, says 5 nCr 2 as comb(5, 2)',
+      /2\^5 nCr 2/.test(g.en) && /comb\(n, r\)/.test(g.en) && g.en2 === '' && /comb\(n, r\)/.test(g.de) && g.de2 === '' && /5 nCr 2/.test(g.note) && /comb\(5, 2\)/.test(g.note), g);
+  }
   // QRF-31 and QRF-37: the tool of sets, each case in a process of its own with a time limit
   const sets = (x) => { const r = spawnSync(process.execPath, [path.join(__dirname, 'qrf-sets-case.cjs'), root, x], { encoding: 'utf8', timeout: 5000 });
     return r.error || r.status !== 0 ? { hung: true } : JSON.parse(r.stdout.trim().split('\n').pop()); };

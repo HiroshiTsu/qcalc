@@ -142,3 +142,12 @@ test('codec: the words of each refusal (what a person or a log reads), and a thr
   assert.throws(() => r.add(Object.assign({}, lines, { kind: 'z', keys: undefined }) as unknown as Codec<string[]>), /^TypeError: codec z: encode, decode and keys$/);
   assert.throws(() => r.add(Object.assign({}, lines, { kind: '' })), /^TypeError: codec: a kind and a version from 1$/);
 });
+
+test('QRF-33 isShownRounded: a % shown is compared in % with its value (50 % and 50: not rounded; 33.333 % and 33.333…: rounded)', () => {
+  assert.equal(isShownRounded('50 %', '50'), false);
+  assert.equal(isShownRounded('50%', '50'), false);
+  assert.equal(isShownRounded('33.333 %', '33.333333333333333333'), true);
+  assert.equal(isShownRounded('1 600円', '1600'), false);
+  assert.equal(isShownRounded('50 %', '0.5'), true);
+  assert.equal(isShownRounded('% 50', '50'), true);
+});
