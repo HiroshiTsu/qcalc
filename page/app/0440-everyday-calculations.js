@@ -5,6 +5,17 @@
   // [[label, values]], fields: [{ k, label, def, ph, opts, more, kind }], run(v) → { rows: [{ name,
   // small, value (shown), expr }], msg, table: { head, rows, name } }, hint, caution }
   // A number of money or a count, grouped in the number format (1,500 / 1.500 / 1 500)
+  // ((2.2.0, QRF-33) the value a row of a tool keeps in the history when the row gives none of its own (row.exact): the number shown as
+  // fmtDigitsDec noted it, every digit (a decimal; a quotient written as (n)/(d)), with " %" when the row is a % (33.333 % keeps (100)/(3) %,
+  // 1/3); null when the number was not worked out in decimals or two values were shown the same. Until then such a row kept the number
+  // as shown (33.333 %, +0 for a profit of 0.25), and #n × 300 changed with the digits chosen
+  function rowExact(text, seen) {
+    const t = String(text || ''), at = /^(?:[=≈]\s*)?\+?(?:1 : )?/.exec(t)[0].length, rest = t.slice(at);
+    const hits = (seen || []).filter((e) => e.s && rest.indexOf(e.s) === 0 && !/^(?:\d|[.,'\u202f\u00a0 ]\d| × 10\^)/.test(rest.slice(e.s.length)));
+    if (!hits.length || typeof hits[0].v !== 'string' || hits.some((e) => e.v !== hits[0].v)) return null;
+    const h = hits[0];
+    return { input: (h.q ? '(' + h.q.n + ')/(' + h.q.d + ')' : h.v) + (/%\s*$/.test(t) ? ' %' : ''), value: h.v };
+  }
   function fmtNum(v, dec) {
     if (!isFinite(v)) return '';
     const neg = v < 0, t = Math.abs(v).toFixed(dec === undefined ? 0 : dec);

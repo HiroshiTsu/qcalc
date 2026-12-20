@@ -1385,26 +1385,26 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | fmtDigitsDec | 25564 | 21 | — | 0430-display-digits-per-screen.js |
 | decSmall | 25586 | 12 | — | 0430-display-digits-per-screen.js |
 | shownBeforeValue | 25604 | 7 | — | 0430-display-digits-per-screen.js |
-| rowExact | 25615 | 7 | — | 0430-display-digits-per-screen.js |
-| shownBefore | 25622 | 14 | — | 0430-display-digits-per-screen.js |
-| seenExact | 25638 | 1 | — | 0430-display-digits-per-screen.js |
-| rowDigits | 25641 | 1 | — | 0430-display-digits-per-screen.js |
-| decimalsOf | 25647 | 5 | — | 0430-display-digits-per-screen.js |
-| digitsPrecision | 25656 | 9 | — | 0430-display-digits-per-screen.js |
-| shownRule | 25666 | 5 | — | 0430-display-digits-per-screen.js |
-| digitsText | 25677 | 21 | — | 0430-display-digits-per-screen.js |
-| digitsAuto | 25700 | 21 | — | 0430-display-digits-per-screen.js |
-| digitsDesc | 25721 | 1 | — | 0430-display-digits-per-screen.js |
-| digitsNow | 25722 | 13 | — | 0430-display-digits-per-screen.js |
-| digitsClearAll | 25736 | 4 | — | 0430-display-digits-per-screen.js |
-| screenDigitsChanged | 25742 | 5 | — | 0430-display-digits-per-screen.js |
-| digitsButton | 25748 | 11 | — | 0430-display-digits-per-screen.js |
-| digitsSheet | 25763 | 93 | sheetResolve | 0430-display-digits-per-screen.js |
+| shownBefore | 25611 | 14 | — | 0430-display-digits-per-screen.js |
+| seenExact | 25627 | 1 | — | 0430-display-digits-per-screen.js |
+| rowDigits | 25630 | 1 | — | 0430-display-digits-per-screen.js |
+| decimalsOf | 25636 | 5 | — | 0430-display-digits-per-screen.js |
+| digitsPrecision | 25645 | 9 | — | 0430-display-digits-per-screen.js |
+| shownRule | 25655 | 5 | — | 0430-display-digits-per-screen.js |
+| digitsText | 25666 | 21 | — | 0430-display-digits-per-screen.js |
+| digitsAuto | 25689 | 21 | — | 0430-display-digits-per-screen.js |
+| digitsDesc | 25710 | 1 | — | 0430-display-digits-per-screen.js |
+| digitsNow | 25711 | 13 | — | 0430-display-digits-per-screen.js |
+| digitsClearAll | 25725 | 4 | — | 0430-display-digits-per-screen.js |
+| screenDigitsChanged | 25731 | 5 | — | 0430-display-digits-per-screen.js |
+| digitsButton | 25737 | 11 | — | 0430-display-digits-per-screen.js |
+| digitsSheet | 25752 | 93 | sheetResolve | 0430-display-digits-per-screen.js |
 
 ### everyday calculations (1.12.0, C1)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
+| rowExact | 25856 | 7 | — | 0440-everyday-calculations.js |
 | fmtNum | 25863 | 8 | — | 0440-everyday-calculations.js |
 | boxAmount | 25891 | 4 | — | 0440-everyday-calculations.js |
 | readBox | 25897 | 4 | — | 0440-everyday-calculations.js |
