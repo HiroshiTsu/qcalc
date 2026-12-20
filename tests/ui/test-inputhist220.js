@@ -9,6 +9,9 @@
 //   IH05 N-5  the search finds an answer typed as it is shown, "1,234,567"
 //   IH06 N-6  "Copy as a table": the answer of x² = 4 is "x = 2 or x = -2" (it was "-2"); the answer of 2x = 10 is still 5
 //   IH07 K-C  "Select" in the search: the lines found are selected, with their sum
+//   IH08 IH-1…IH-4 (QCalc実装2's review of N-1, D-073): what N-1 stopped and was read before is read again — a matrix not closed
+//             ([1 2; 3 4, det([1 2; 3 4 = −2) and no notice while it is typed, 0x12 34 56 and 0b1010 1010 1111 in groups, #1 2 (#1 × 2);
+//             1.5 2 is still stopped, but the notice quotes the number typed ("1.5 2" would be 1.52), also with the decimal comma
 //   IH--      no page errors
 // Usage: node tests/ui/test-inputhist220.js http://127.0.0.1:8787/   (Playwright; exit 0 only when all pass)
 const { chromium } = require('playwright');
@@ -120,6 +123,7 @@ const find = async (P, q) => {
   // IH02
   P = await open(browser, { settings: { natural: false, auto_rates: false, keep_eq: false, numfmt: 'space' } });
   const s1 = await P.calc('1 234 567,5'), s2 = await P.calc('1 234,5'), s3 = await P.calc('2 3/4');
+  const s4 = await P.calc('1,5 2'); // (IH08)
   check('IH02', 'format 1 234,5 — 1 234 567,5: ' + res(s1) + ' | 1 234,5: ' + res(s2) + ' | 2 3/4: ' + res(s3), s1.result === '1234567.5' && s2.result === '1234.5' && s3.result === undefined && /space between digits/.test(s3.msg || ''), { s1, s3 });
   await P.ctx.close();
   // IH03
@@ -157,8 +161,21 @@ const find = async (P, q) => {
   check('IH07', 'found by "00+1": ' + JSON.stringify(f3) + '; button ' + btn + '; selected ' + JSON.stringify(chosen) + '; ' + bar.slice(0, 40) + '; search still open: ' + searching,
     JSON.stringify(f3) === '[2,3]' && btn && JSON.stringify(chosen) === '[2,3]' && /2 selected/.test(bar) && /Sum\s*=\s*302/.test(bar) && !searching, { f3, chosen, bar });
   await P.ctx.close();
+  // IH08
+  P = await open(browser);
+  const d1 = await P.calc('[1 2; 3 4'), d2 = await P.calc('det([1 2; 3 4'), d3 = await P.calc('0x12 34 56'), d4 = await P.calc('0b1010 1010 1111');
+  const d5 = await P.calc('5'), n5 = Math.max(...(await P.hist()).map((x) => x.n));
+  const d6 = await P.calc('#' + n5 + ' 2');
+  await P.setExpr('[1 2'); await sleep(1500); const typing = await P.msg(); await P.key('AC'); await sleep(300);
+  const d7 = await P.calc('1.5 2');
+  check('IH08', '[1 2; 3 4: ' + res(d1) + ' | det([1 2; 3 4: ' + res(d2) + ' | 0x12 34 56: ' + res(d3) + ' | 0b1010 1010 1111: ' + res(d4) + ' | #' + n5 + ' 2: ' + res(d6)
+    + ' | typing [1 2: "' + typing + '" | 1.5 2: ' + res(d7) + ' | (format 1 234,5) 1,5 2: ' + res(s4),
+    /^\[1\s+2; 3\s+4\]$/.test(d1.result || '') && /^[−-]2$/.test(d2.result || '') && d3.result === '1193046' && d4.result === '2735' && d5.result === '5' && d6.result === '10'
+    && !/space between digits/.test(typing) && d7.result === undefined && /“1\.5 2” would be 1\.52/.test(d7.msg || '') && /1\.5 × 2/.test(d7.msg || '')
+    && s4.result === undefined && /“1,5 2” would be 1,52/.test(s4.msg || '') && /1,5 × 2/.test(s4.msg || ''), { d1, d2, d3, d4, d6, typing, d7, s4 });
+  await P.ctx.close();
   check('IH--', 'no page errors', errors.length === 0, errors);
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);
-  process.exit(failed || passed !== 8 ? 1 : 0);
+  process.exit(failed || passed !== 9 ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
