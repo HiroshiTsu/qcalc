@@ -4,6 +4,9 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
 
+// ((2.2.1, the full test of d545fd6f) the page's store and Bridge use the core since stage 3 (QalcCore.persist, QalcCore.fresh): the core
+// script is run first, as the page loads qalc-core.js before app.js
+const coreOf = () => { const w = {}; vm.runInNewContext(fs.readFileSync('app/assets/qalc-core.js', 'utf8'), { window: w }); return w.QalcCore; };
 async function test(ref) {
   const read = file => ref
     ? execFileSync('git', ['show', ref + ':app/assets/' + file], { encoding: 'utf8', maxBuffer: 8000000 })
@@ -15,6 +18,7 @@ async function test(ref) {
   const timers = new Map(), sent = [];
   let seq = 0;
   const ctx = vm.createContext({
+    QalcCore: coreOf(),
     window: { QalcNative: { send: msg => sent.push(JSON.parse(msg)), autoRatesAllowed: () => false } },
     tr: en => en,
     setTimeout(fn, ms) { timers.set(++seq, { fn, ms }); return seq; },
