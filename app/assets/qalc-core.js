@@ -666,10 +666,8 @@ return Object.freeze({ MAX_LINE_NO, uniqueNumbers, nextNumber, FORMAT, checkRow 
 })();
 // ---- core/src/lex.ts
 core.lex = (function () {
-// QCalc core: the one reading of the words of an expression (2.2.1 stage 4, K7: until then each reader of the page had its own
-// regular expressions). No Number for a value.
+// QCalc core: the one reading of the words of an expression (2.2.1, K7). No Number for a value.
 const NAME_START = /[\p{L}_]/u, NAME_PART = /[\p{L}\p{N}_]/u, DIGIT = /[0-9０-９]/, SPACE = /\s/u;
-// (a quote right after these is a unit: 5'3", x')
 const VALUE_END = /[\p{L}\p{N}_)\]'"′″]/u;
 // the end of a number at i (0x1F, .5, 1.5E+3)
 function numberEnd(s, i) {
@@ -698,8 +696,7 @@ function numberEnd(s, i) {
     }
     return j;
 }
-/** The tokens of s. A quote starts a text (to the same quote, or the end) as the engine reads it, unless right after a value (a unit:
- * 5'3", x'); 2'm' is a text. */
+/** A quote starts a text (to the same quote or the end), but after a value a unit (5'3", x'), as the engine. */
 function scan(s) {
     const t = String(s == null ? '' : s), out = [];
     let i = 0;
@@ -752,11 +749,15 @@ function scan(s) {
 /** s with each text as one space. */
 function outsideTexts(s) {
     const t = String(s == null ? '' : s);
+    if (!/["']/.test(t))
+        return t;
     return scan(t).map((k) => (k.k === 'text' ? ' ' : t.slice(k.a, k.b))).join('');
 }
 /** f on each part outside the texts. */
 function mapOutsideTexts(s, f) {
     const t = String(s == null ? '' : s), out = [];
+    if (!/["']/.test(t))
+        return f(t);
     let part = '';
     for (const k of scan(t)) {
         if (k.k === 'text') {
@@ -780,17 +781,21 @@ function namesIn(s) {
         }
     return seen;
 }
-/** The #n outside the texts: their digits as texts, '?' for #?. */
+/** The #n outside the texts (digits, or '?'). */
 function refsIn(s) {
     const t = String(s == null ? '' : s), out = [];
+    if (t.indexOf('#') < 0)
+        return out;
     for (const k of scan(t))
         if (k.k === 'ref')
             out.push(t.slice(k.a + 1, k.b));
     return out;
 }
-/** ans, ans2 … ans9 outside the texts: 1, 2 … 9 (counts). */
+/** ans … ans9 outside the texts: 1 … 9. */
 function ansIn(s) {
     const t = String(s == null ? '' : s), out = [];
+    if (t.indexOf('ans') < 0)
+        return out;
     for (const k of scan(t)) {
         if (k.k !== 'name')
             continue;
