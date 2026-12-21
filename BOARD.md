@@ -37,6 +37,11 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 05:5x、レビュー担当）QCalc実装2 の見直し（review/qcalc-impl2-221）の R1・R2 は 2.2.1 で直す（オーナーの決定）。**
+  - **R1（中、K9）Giac の設定（DIGITS・angle_radian・complex_mode など）が依頼をまたいで残る → QCalc実装 が全体試験の後に直す**（依頼の前に控えて後で戻す。giac-store に GS05・GS06 を先に）。直した後は Giac に関係する試験だけ流し直す。
+  - **R2（中、K7、2.2.0 から）budget²・ans² の上付きの数字を名前の一部と読み、定義を直しても計算し直されない → QCalc実装2 が fix/lex-superscript-221（d545fd6f から）で直す。lex の持ち場は QCalc実装 だが、全体試験中なのでレビュー担当が了承した。**
+  - R3（低）は QCalc実装 が記録に一言。
+  - 署名なしの AAB は R1・R2 が入った後。公開メモ（plan/release-notes-221）はレビュー担当が仕上げる。
 - **（12-22 05:3x、レビュー担当）integration/2.2.1 を cdf579c6 → d545fd6f：K10 の画面の言語（refactor/k10-lang-221 2e3b22f0）と段 4 の残り（refactor/k4b-readers-221 951d6701）をマージ。合わせると、段 4 の test-i2-stats が英語の文字でボタンを探していて、de-lima・ja-tokyo で時間切れになった → 9530d39c で data-key（h-select、stats）で探す形に直した（試験だけ。手元で 3 通りとも 1/1）。確かめの枝 review/integ-221-lang で CI 7 本合格（check 3 分 26 秒、guard 7 分 51 秒、mutate 12 分 27 秒、invariants 4 通り 約 14 分半）。これで段 0〜5 と K7〜K10 が全部入った。次の枝は d545fd6f から。**
   - QCalc実装2：段 4・5 と K9 を別の目で見直し中（review/qcalc-impl2-221）、その後に公開メモの下書き（plan/release-notes-221）。
   - **QCalc実装：計画の最後の作業、全体試験（1 回）を d545fd6f で。** 見直しで直しが出たら、直した所に関係する試験だけ流し直す。署名なしの AAB（2.2.1、versionCode 57）は、見直しの直しが入った後に。
