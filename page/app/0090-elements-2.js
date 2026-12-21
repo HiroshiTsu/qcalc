@@ -334,7 +334,7 @@
     let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes);
     r = lossPreview(r, rx.expr, po); // ((2.1.0, fix/interval-answer) an answer whose digits are lost: not shown ("…"), = works it out again
     if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
-    previewBusy = false;
+    previewBusy = false; // await-ok: the busy mark of this preview, let go when its answer is back (what is shown is checked on the next line)
     if (exprEl.value.trim() === raw && !committing && commitGen.current(cg) && edH === (histEdit ? histEdit.h : null)) showPreview(r);
     if (previewAgain) { previewAgain = false; runPreview(); }
   }
@@ -733,7 +733,7 @@
     const w = l.clientWidth, src = l._mathSrc;
     if (!src || !w || l._mjw === w || MJ.error) return;
     l._mjw = w;
-    mjChain = mjChain.then(async () => {
+    mjChain = mjChain.then(async () => { // await-ok: checked after its wait: the element is still there with the same source and width
       let J;
       try { J = await mjLoad(); } catch (e) { return; }
       if (!l.isConnected || l._mathSrc !== src || l._mjw !== w) return;

@@ -832,7 +832,7 @@
           Q3.slDraws = (Q3.slDraws || 0) + 1;
           await compute3d(!fin);
         } while (Q3.slAgain);
-      } finally { Q3.slJob = null; }
+      } finally { Q3.slJob = null; } // await-ok: the mark of this redraw, let go when it ends
     })();
     return Q3.slJob;
   }

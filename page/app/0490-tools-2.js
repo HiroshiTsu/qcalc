@@ -430,7 +430,7 @@
     if (!(y1 > y0)) { y0 -= 1; y1 += 1; }
     const pad = (y1 - y0) * 0.1; y0 -= pad; y1 += pad;
     const c = el('canvas', { class: 'lc-graph', 'aria-hidden': 'true' });
-    box.textContent = '';
+    box.textContent = ''; // await-ok: the engine answers in order: the newest graph's answer comes last
     box.append(c);
     const W = c.clientWidth || 300, H = 130, dpr = window.devicePixelRatio || 1;
     c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);

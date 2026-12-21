@@ -126,7 +126,7 @@
       const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: await numValue(s) } : null; };
       const bad = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; how.textContent = ''; };
       const inputAt = (r, c) => table.querySelectorAll('input')[M.mode === 'sec' ? r * 2 + c : r * M.grid[0].length + c];
-      const run = async () => {
+      const run = async () => { // await-ok: after each wait a check of M.gen, or show(…, seq), which gives false when this run is old
         const seq = M.gen.next();
         msg.textContent = ''; outs.textContent = ''; how.textContent = '';
         if (M.mode === 'sec') {

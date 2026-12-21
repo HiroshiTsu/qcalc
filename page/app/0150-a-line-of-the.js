@@ -492,7 +492,7 @@
       await engineAsHistory(false, new Set([defName(h.expr), defName(typed)].filter(Boolean)));
       return;
     }
-    if (s.error) { previewEl.textContent = ''; msgEl.textContent = s.error; msgEl.className = 'msg error'; return; }
+    if (s.error) { previewEl.textContent = ''; msgEl.textContent = s.error; msgEl.className = 'msg error'; return; } // await-ok: the wait above ends this call (return)
     const i = history.indexOf(h);
     if (i < 0) return;
     const before = new Map([[h, snapEntry(h)]]);

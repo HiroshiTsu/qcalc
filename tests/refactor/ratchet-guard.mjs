@@ -51,6 +51,10 @@ const cases = [
   ['RG32', 'the same as x = x + 1 (fooSeq = fooSeq + 1) in app.js', ['app.js', '\n;(function () { let fooSeq = 0; fooSeq = fooSeq + 1; return fooSeq; })();\n'], 1],
   ['RG33', 'a sum that is not a counter (fooGen = barGen + 1, total = total + 1) → not counted', ['app.js', '\n;(function (barGen) { let fooGen = 0, total = 0; fooGen = barGen + 1; total = total + 1; return fooGen + total; })(1);\n'], 0],
   ['RG34', 'a generation of QalcCore.async.latest(lane) → not counted', ['app.js', "\n;(function (QalcCore) { const fooGen = QalcCore.async.latest('memory'); return fooGen.next(); })(window.QalcCore);\n"], 0],
+  // ((2.2.1, stage 2) the mark of awaitWrites on the line where a function starts: that whole function, and no other
+  ['RG35', 'RG28 with "// await-ok:" on the line where its function starts → not counted', ['app.js', "\n;(function () { async function guardLate() { // await-ok: runs alone (the guard's case)\n await Bridge.send('user_defs'); P.guard = 1; } return guardLate; })();\n"], 0],
+  ['RG36', 'the same mark on another function → the write is still counted', ['app.js', "\n;(function () { function other() { return 1; } // await-ok: not this one\n async function guardLate() { await Bridge.send('user_defs'); P.guard = 1; } return [other, guardLate]; })();\n"], 1],
+  ['RG37', 'the mark on the line of the await, not of the write → still counted', ['app.js', "\n;(function () { async function guardLate() {\n await Bridge.send('user_defs'); // await-ok: the wrong line\n P.guard = 1; } return guardLate; })();\n"], 1],
 ];
 const dir = mkdtempSync(join(tmpdir(), 'ratchet-guard-'));
 const fails = [];

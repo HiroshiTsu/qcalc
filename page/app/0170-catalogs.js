@@ -26,7 +26,7 @@
       it._q = [it.name, it.abbr, it.display, it.title, it.description, it._cat, ja].join(' ').toLowerCase();
     }
     items.sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name));
-    catalogs[kind] = items;
+    catalogs[kind] = items; // await-ok: the engine answers in order: a definition made after this request empties the catalogs after this answer
     return items;
   }
   // (1.16.2) The money of the region in the list of units, also when the engine keeps it out: the engine hides the

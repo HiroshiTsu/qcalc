@@ -778,7 +778,7 @@
   async function rpnWork(expr, unc) {
     const last = history[history.length - 1];
     commitUnc = unc && unc.length ? unc.slice() : null;
-    try { await commit(expr); } finally { commitUnc = null; }
+    try { await commit(expr); } finally { commitUnc = null; } // await-ok: the decimals of this step, let go when its = has ended
     const h = history[history.length - 1];
     if (!h || h === last || !h.result || (h.msgs || []).some((m) => m && m.type === 'error')) return null;
     return rpnItem(h);

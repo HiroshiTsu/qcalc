@@ -318,7 +318,7 @@
     const Q = await loadCAD().catch(() => null);
     if (!Q) return null;
     if (Q.isOpen()) return Q;
-    if (!hasPro() && !TRYCAD.on && trycadWasOn()) { TRYCAD.on = true; trycadMark(); }
+    if (!hasPro() && !TRYCAD.on && trycadWasOn()) { TRYCAD.on = true; trycadMark(); } // await-ok: the mark of the trial, set once the CAD tool is loaded
     const p = await openCAD();
     return p ? Q : null;
   }

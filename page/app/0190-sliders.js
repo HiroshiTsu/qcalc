@@ -205,7 +205,7 @@
           else if (v && P.exprs.length) { const pad = (v.x1 - v.x0) * 0.5; await compute(engineNum(v.x0 - pad), engineNum(v.x1 + pad), true, !fin); }
           else await compute(...P.xr(), !!v, !fin);
         } while (P.slAgain);
-      } finally { P.slJob = null; }
+      } finally { P.slJob = null; } // await-ok: the mark of this redraw, let go when it ends
     })();
     return P.slJob;
   }

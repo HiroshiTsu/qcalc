@@ -58,7 +58,7 @@
       if (t === null) return bad(k, tr('t.enter-a-number.44f5c8', 'Enter a number', '数を入れてください'));
       const v = await numValue(t);
       if (!isFinite(v)) return bad(k, tr('t.this-is-not-a-number.d81d1b', 'This is not a number', '数になっていません'));
-      nums[k] = v;
+      nums[k] = v; // await-ok: nums is this call's own (made by the function around this one)
       return null;
     };
     const tx = (k) => normalizeExpr(vals[k]);

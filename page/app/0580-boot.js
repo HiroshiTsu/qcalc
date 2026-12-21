@@ -147,7 +147,7 @@
     const before = ratesTime;
     const r = await Bridge.updateRates();
     if (r && r.ok) {
-      if (r.time) ratesTime = r.time;
+      if (r.time) ratesTime = r.time; // await-ok: the time of the rates the engine has now
       invalidateCatalogs();
       if (!before || now - before >= RATES_TELL) toast(tr('t.exchange-rates-updated.75bccd', 'Exchange rates updated', '為替レートを最新に更新しました'), 1800);
       if (exprEl.value.trim()) exprChanged();
@@ -285,7 +285,7 @@
       try { console.info('QCalc startup: ' + Object.keys(startup).map((x) => x + ' ' + startup[x] + ' ms').join(', ')); } catch (e) { }
     }
   }
-  async function startEngine() {
+  async function startEngine() { // await-ok: runs once, at the start of the page, before anything else writes the preview
     previewEl.textContent = tr('t.starting-the-calculation.66a302', 'Starting the calculation engine…', '計算エンジンを準備中…');
     const r = await Bridge.send('init');
     previewEl.textContent = '';

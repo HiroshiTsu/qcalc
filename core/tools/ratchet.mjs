@@ -42,7 +42,8 @@
 //               their own, the text or the value of an element) with no check of a generation (a condition with seq, gen, current,
 //               stale, live, latest, alive) between the await and the write: a late answer can overwrite a newer operation (WW-1,
 //               CW-2, CW-3, A9, A10). A list made from the syntax tree; marked "// await-ok: <why>" on the line of the write when the
-//               write is right whatever came after (stage 2 makes it a channel of QalcCore.async.latest).
+//               write is right whatever came after, or on the line where the function starts when the whole function runs alone by its
+//               making (stage 2, 2.2.1: a wait of a lane is checked with current(g) of QalcCore.async.latest(lane)).
 // Usage: node core/tools/ratchet.mjs            check against core/tools/ratchet-limits.json; exit 1 when a count went up
 //        node core/tools/ratchet.mjs --update   write the counts of now as the new limits (only when none went up; the first time, when
 //                                               there is no limits file, any count but syntax)
@@ -300,6 +301,9 @@ function awaitWrites() {
   const names = (b, into) => { if (ts.isIdentifier(b)) into.add(b.text); else if (ts.isObjectBindingPattern(b) || ts.isArrayBindingPattern(b)) for (const e of b.elements) if (!ts.isOmittedExpression(e)) names(e.name, into); };
   const check = (f) => {
     if (!f.body || !(f.modifiers || []).some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)) return;
+    // ((2.2.1, stage 2) "// await-ok: <why>" on the line where the function starts: the whole function, for one that runs alone by its
+    // making (= with its busy mark, the start of the engine, a reset the user confirmed); its why says so)
+    if (AWAIT_OK.test(lines[sf.getLineAndCharacterOfPosition(f.getStart(sf)).line])) return;
     const own = new Set(), ev = [];
     for (const p of f.parameters) names(p.name, own);
     (function walk(n) {
