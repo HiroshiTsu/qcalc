@@ -1,6 +1,6 @@
   // -------------------------------------------------------------- plot
   const COLORS = ['#2563eb', '#e11d48', '#059669', '#d97706', '#7c3aed', '#0891b2'];
-  const P = { series: [], view: null, dataX: null, exprs: [], curves: [] };
+  const P = { series: [], view: null, dataX: null, exprs: [], curves: [], drawGen: QalcCore.async.latest('plot') };
   // ---- (1.15.0, feature/graph-kinds) four kinds of lines in the 2D graph, each line of the box told from its form:
   //   y = f(x)              sin(x), y = x^2 (as before: the engine's plot over the range of x)
   //   parametric            x = cos(t), y = sin(2t)  (or (cos(t), sin(2t))): t over its range, 0 to 2π at first

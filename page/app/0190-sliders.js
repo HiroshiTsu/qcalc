@@ -658,7 +658,7 @@
       digitsButton(p, 'graph');
       digitsRefresh.graph = () => {
         if (P.areaUI && !P.areaUI.box.hidden) computeArea(true);
-        if (Q3.volUI && !Q3.volUI.box.hidden) volumeAndSurface(++Q3.volUI.seq);
+        if (Q3.volUI && !Q3.volUI.box.hidden) volumeAndSurface(Q3.volUI.gen.next());
       };
       setMode(store.get('qalc.plot.mode', '2d') === '3d' ? '3d' : '2d');
     });
@@ -765,7 +765,7 @@
     // ((1.18.1, found by the search for buttons that do nothing: a page error) the values of an older drawing that came back after a
     // newer one had begun (a sample tapped, then another line drawn at once) were taken with the newer functions: their lines had no
     // expression (undefined), the older picture was drawn over the newer one, and "Make a solid" stopped on them. Only the newest counts
-    const gen = P.drawGen = (P.drawGen || 0) + 1;
+    const gen = P.drawGen.next();
     if (!P.exprs.length && !(P.curves && P.curves.length)) {
       // only points (the rows of a matrix)
       if (P.points && P.points.length) {
@@ -792,7 +792,7 @@
     const typedAtDraw = P.areaUI ? Object.assign({ a: 0, b: 0 }, P.areaUI.typed) : null;
     const exprs = P.exprs.slice(), key = QalcCore.settings.sampleKey(engineOpts()); // ((2.2.1, WW-5) the settings these samples are made with
     const r = exprs.length ? await Bridge.send('plot', { exprs, min: String(min), max: String(max), steps: 600, var: 'x', opts: engineOpts(), timeout: 12000 }) : { ok: true, series: [], messages: [] };
-    if (gen !== P.drawGen) return;
+    if (!P.drawGen.current(gen)) return;
     if (!r.ok && r.error === 'invalid range' && !keepView && !P.swapped) {
       // the range the wrong way round ("5 to 1"): the two ends change places
       const a = await numValue(min), b = await numValue(max);
@@ -813,7 +813,7 @@
     // (1.15.0) the parametric, polar and implicit lines
     if (!keepView) { P.view = null; P.viewByUser = false; }
     if (P.curves && P.curves.length) await computeCurves(min, max, quick);
-    if (gen !== P.drawGen) return;
+    if (!P.drawGen.current(gen)) return;
     const err = (r.messages || []).find((m) => m.type === 'error');
     const curveNotes = (P.curves || []).map((C) => (C.error ? C.error : C.kind === 'implicit' && C.empty ? trf('t.no-curve-of-in-the-view-try.29e769', 'No curve of {0} in the view: try another range', '{0}の曲線は表示範囲にありません（範囲を変えてみてください）', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : (C.kind !== 'implicit' && !(C.xs || []).some((x) => x !== null)) ? trf('t.no-values-for-check-the.648e7d', 'No values for {0}: check the expression and the range', '{0}は値が出ません。式と範囲を確認してください', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : '')).filter(Boolean);
     P.msg.textContent = [P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : '', plotNote(err, P.exprs, P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr), 6, false)].concat(curveNotes).filter(Boolean).join(' ');

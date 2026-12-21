@@ -335,8 +335,8 @@
     const S = volumeSetup();
     if (!S) { setVolumeShade(null); return; }
     const { U } = S, C = U.cus;
-    if (seq === undefined) { clearTimeout(U.timer); seq = ++U.seq; }
-    const stale = () => seq !== U.seq;
+    if (seq === undefined) { clearTimeout(U.timer); seq = U.gen.next(); }
+    const stale = () => !U.gen.current(seq);
     C.clearErr();
     U.ins.hidden = true;
     U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');

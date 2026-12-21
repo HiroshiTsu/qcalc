@@ -103,7 +103,7 @@
         el('div', { class: 'form-row' }, el('label', { text: tr('t.expression.97b695', 'Expression', '式') }), fExpr,
           el('div', { class: 'form-hint', text: tr('t.write-the-arguments-as-x-y.ffaef3', 'Write the arguments as x, y and z. Example: save sqrt(x^2 + y^2) as "hyp", and hyp(3, 4) = 5.', '引数は x, y, z で書きます。例：「hyp」に sqrt(x^2 + y^2) を保存すると hyp(3, 4) = 5。') })), addFn,
         el('div', { class: 'form-hint', text: tr('t.a-tap-on-a-name-puts-it-into.76c7c7', 'A tap on a name puts it into the input field; ⋯ changes, renames or deletes it. What k := 2 or f(x) := … makes is temporary: it is gone when the app is closed. What is saved here stays.', '名前をタップすると入力欄に入ります。⋯ で値の変更・名前の変更・削除ができます。k := 2 や f(x) := … で決めたものは一時的で、アプリを閉じると消えます。ここで保存したものは残ります。') }));
-      let seq = 0;
+      const defsGen = QalcCore.async.latest('definitions');
       const changed = async () => { invalidateCatalogs(); await refreshDefined(); refresh(); if (CF.id) formChanged(); else exprChanged(); };
       // ⋯ of a variable or a function
       const actions = async (kind, d) => {
@@ -167,9 +167,9 @@
         return { node: r, val };
       };
       const refresh = async () => {
-        const my = ++seq;
+        const my = defsGen.next();
         const r = await userDefs();
-        if (my !== seq) return;
+        if (!defsGen.current(my)) return;
         list.textContent = '';
         if (!r.ok) { list.append(el('div', { class: 'card muted', text: localMessage(r.error) })); return; }
         if (!r.variables.length && !r.functions.length) {
@@ -187,7 +187,7 @@
           // the value worked out (2 π ≈ 6.28…, a value that has other names in it), one at a time
           for (const [v, node] of vals) {
             const c = await Bridge.send('calc', { expr: v.name, opts: engineOpts(), timeout: 1500 });
-            if (my !== seq) return;
+            if (!defsGen.current(my)) return;
             if (!c.ok || !c.result || c.timeout || c.deferred || (c.messages || []).some((m) => m.type === 'error')) continue;
             const flat = (t) => String(t).replace(/[\s\u202f\u2009()]/g, '');
             if (flat(c.result) !== flat(toDisplay(v.value)) && flat(c.result) !== flat(v.value)) node.textContent = '= ' + displayText(v.value) + '  ' + (c.approx ? '≈ ' : '= ') + displayText(clip(c.result, 40));
