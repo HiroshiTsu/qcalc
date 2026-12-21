@@ -6,6 +6,11 @@
 // or more, opened 5 times, no error, not in the first minute, not asked in the last 30 days (3 a year), not after a Pro sheet …
 // ((feature/retention-2612, 12-16) the first two changed: installed 2 days or more, used on 2 days with 3 successes or more (qalc.review:
 // useDays, good). The records of the tests have them (2 days, 5 successes), and RW08 is installed 1 day ago (2 days now may ask))
+// ((2.2.1, D-088) 1 day since the install is enough now (G1 of feature/growth-221): RW08 is installed 12 hours ago. Installed "1 day ago"
+// (Date.now() − 1 day in the stand-in) was exactly the limit: the page reads its clock, then installTime() reads Date.now() again, so the
+// time since the install was 1 day less the milliseconds between the two reads, under the limit when they differed and not when they were
+// the same millisecond; RW08 asked (failed) in 2 of 3 runs (QCalc実装, stage 2; the reviewer 12-21 20:19). Not a wait of the app: the
+// test's own time, put 12 hours from the limit)
 //   RW01 IT (Logic and truth tables): Copy asks for the sheet once ('tool'), and a second copy does not ask again (the month)
 //   RW02 IT: Keep in the history asks (and the line is kept)
 //   RW03 IT: To the notes asks once the lines went into a memo (As a new memo on the sheet of the notes), not when the sheet was
@@ -16,7 +21,7 @@
 //   RW07 the ruler and the protractor (the review of 12-08 15:26): a point let go does not ask (still being set), nor arrow keys; the
 //        tool closed after a measurement asks, Copy asks, Add to the total asks; opened and closed only does not (three arrows move
 //        the point three steps: the point keeps the focus, 2.0.1)
-//   RW08 the conditions unchanged: installed 2 days ago, a copy in IT does not ask; asked 10 days ago, an AR result does not ask; without
+//   RW08 the conditions unchanged: installed 12 hours ago (D-088: 1 day is enough now), a copy in IT does not ask; asked 10 days ago, an AR result does not ask; without
 //        Pro, Save as CSV shows the Pro sheet and does not ask (nothing saved)
 //   RW09 not every use is a moment: a tool only opened, a set worked out in the input field ({1,2,3} ∪ {3,4}, a line of the tool), a
 //        mode of CAD chosen without measuring: not asked
@@ -292,7 +297,7 @@ const RULER = { ppm: 6.3, mode: 'ruler', unit: 'mm', ref: 'yen1', refName: '1-ye
   }
   // RW08
   {
-    const a = await itAction(L.copy, { inst: 1, rec: { first: NOW - 1 * DAY, opens: 9, last: NOW - 2 * 3600000 } });
+    const a = await itAction(L.copy, { inst: 0.5, rec: { first: NOW - 0.5 * DAY, opens: 9, last: NOW - 2 * 3600000 } });
     const base = { first: NOW - 90 * DAY, opens: 30, last: NOW - 2 * 3600000 };
     const b = await one({ inst: 90, rec: Object.assign({ asked: [NOW - 10 * DAY] }, base) }, async (H) => {
       await H.ff(61000);
@@ -309,7 +314,7 @@ const RULER = { ppm: 6.3, mode: 'ruler', unit: 'mm', ref: 'yen1', refName: '1-ye
       const name = await dl; await H.wait();
       return { ok, sheet, name, rev: await H.rev() };
     });
-    check('RW08', 'the conditions: installed 1 day ago, a copy in IT does not ask; asked 10 days ago, an AR result does not ask; without Pro, Save as CSV (the Pro sheet, nothing saved) does not ask',
+    check('RW08', 'the conditions: installed 12 hours ago, a copy in IT does not ask; asked 10 days ago, an AR result does not ask; without Pro, Save as CSV (the Pro sheet, nothing saved) does not ask',
       a.ok && a.rev.length === 0 && b.rev.length === 0 && c.ok && !c.name && c.rev.length === 0, { a: { ok: a.ok, rev: a.rev }, b, c });
   }
   // RW09
