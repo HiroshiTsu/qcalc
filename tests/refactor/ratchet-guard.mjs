@@ -1,8 +1,8 @@
 // The ratchet refuses what it should (R1): a copy of app/assets in a temporary folder, changed one way at a time, checked by
 // core/tools/ratchet.mjs against the committed limits. Exit 0 only when every case gives the exit code it should.
 // Usage: node tests/refactor/ratchet-guard.mjs [checkout]
-import { mkdtempSync, mkdirSync, readdirSync, copyFileSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { mkdtempSync, mkdirSync, readdirSync, copyFileSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { join, resolve, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
@@ -95,6 +95,11 @@ const cases = [
   // ((2.2.1 stage 4, K7) exprRegex: a regular expression of its own that reads a name or a number
   ['RG71', 'a regular expression that reads a name (exprRegex, K7)', ['app.js', "\n;(function (s) { return /[\\p{L}_][\\p{L}\\p{N}_]*/u.test(s); })('a');\n"], 1],
   ['RG72', 'the same marked // regex-ok: on its line → not counted', ['app.js', "\n;(function (s) { return /[\\p{L}_][\\p{L}\\p{N}_]*/u.test(s); })('a'); // regex-ok: the guard's case\n"], 0],
+  // ((2.2.1, T4 of appendix C) testTree: a new test of tests/refactor that reads the working folder, not the tree it is given (R3 of
+  // handoff/reviews/qcalc-impl2-221.md: "fails before the fix" was then checked on the tree of now)
+  ['RG73', 'a new test of tests/refactor that reads the working folder (path.resolve(\'app/assets\')) (testTree, T4)', ['tests/refactor/guard-new.cjs', "'use strict';\nconst path = require('node:path');\nconst root = path.resolve('app/assets');\n"], 1],
+  ['RG74', 'the same test taking its tree from tests/lib/tree.cjs (treeOf) → not counted', ['tests/refactor/guard-new.cjs', "'use strict';\nconst { treeOf } = require('../lib/tree.cjs');\nconst root = treeOf().at('app/assets');\n"], 0],
+  ['RG75', 'a tool of the tests that reads no tree, marked // tree-ok: → not counted', ['tests/refactor/guard-tool.mjs', "// tree-ok: the guard's tool, it reads no tree\nexport const x = 1;\n"], 0],
 ];
 // ((2.2.1, T3 of appendix C, M4) no number of cases to write again with each case: every id once, and at least FLOOR cases (raised on
 // purpose, not with each case added; two branches that each add cases no longer clash here)
@@ -113,8 +118,16 @@ const run = (id, what, change, want) => new Promise((done) => {
   const a = join(dir, id, 'app', 'assets');
   mkdirSync(a, { recursive: true });
   for (const f of readdirSync(src)) if (f.endsWith('.js')) copyFileSync(join(src, f), join(a, f));
-  // (a change: [file, text added at its end], or a list of them)
-  for (const [f, t] of change ? (Array.isArray(change[0]) ? change : [change]) : []) writeFileSync(join(a, f), readFileSync(join(a, f), 'utf8') + t);
+  // ((T4) the tests of tests/refactor, for testTree)
+  const t = join(dir, id, 'tests', 'refactor');
+  mkdirSync(t, { recursive: true });
+  for (const f of readdirSync(join(root, 'tests', 'refactor'))) if (/\.(c|m)?js$/.test(f)) copyFileSync(join(root, 'tests', 'refactor', f), join(t, f));
+  // (a change: [file, text added at its end], or a list of them; a file of app/assets, or tests/… from the top of the copy, new or not)
+  for (const [f, t] of change ? (Array.isArray(change[0]) ? change : [change]) : []) {
+    const p = f.startsWith('tests/') ? join(dir, id, f) : join(a, f);
+    mkdirSync(dirname(p), { recursive: true });
+    writeFileSync(p, (existsSync(p) ? readFileSync(p, 'utf8') : '') + t);
+  }
   const p = spawn(process.execPath, [tool], { env: Object.assign({}, process.env, { QCALC_REPO: join(dir, id) }) });
   let out = '';
   p.stdout.on('data', (d) => { out += d; });

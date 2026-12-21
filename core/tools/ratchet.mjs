@@ -659,10 +659,25 @@ function literals() {
   return out;
 }
 
+// ((2.2.1, T4 of appendix C; R3 of handoff/reviews/qcalc-impl2-221.md) testTree: a test of tests/refactor that does not take the tree
+// it tests from tests/lib/tree.cjs (treeOf: the first argument, else the working folder). Such a test reads the working folder, and
+// "fails before the fix" was checked on the tree of now. "// tree-ok: <why>" in a file that reads no tree (a tool of the tests).
+// Counted under "tests", as testTexts; a tree given by QCALC_REPO with no tests/refactor has none
+const TREE_OK = /\/\/\s*tree-ok:\s*\S/;
+const USES_TREE = /(require\(\s*['"][^'"]*lib\/tree\.cjs['"]\s*\)|from\s+['"][^'"]*lib\/tree\.cjs['"])[\s\S]*\btreeOf\(/;
+function testTree() {
+  const dir = join(repo, 'tests', 'refactor');
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter((f) => /\.(c|m)?js$/.test(f)).sort()
+    .filter((f) => { const t = readFileSync(join(dir, f), 'utf8'); return !USES_TREE.test(t) && !TREE_OK.test(t); })
+    .map((f) => ({ what: f }));
+}
+
 // ((2.2.1, T3 of appendix C of handoff/plan/refactor-prevention-221.md, the owner 12-22 06:1x) the kinds of the ratchet in one table:
 // measure, the check, the summary and --update are made from it. They were five lists written by hand, and two branches that each
-// added a kind clashed in all five (M4). A new kind: one line here (and its function above).
-const APP_KINDS = [['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['rowLists', rowLists], ['numCompare', numCompare], ['exprRegex', exprRegex]];
+// added a kind clashed in all five (M4). A new kind: one line here (and its function above); a third item names what it is counted
+// under (app.js when none).
+const APP_KINDS = [['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['rowLists', rowLists], ['numCompare', numCompare], ['exprRegex', exprRegex], ['testTree', testTree, 'tests']];
 const KINDS = ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 'engine'].concat(APP_KINDS.map(([k]) => k), ['testTexts', 'texts', 'orphans', 'tools']);
 // (kinds that must be 0 everywhere; tools: written to the limits file never, as before)
 const ZERO = new Set(['syntax', 'stores', 'clock', 'tools', 'rowLists']);
@@ -697,7 +712,7 @@ function measure() {
   counts.engine = { 'app.js': ra.length }; places.engine = { 'app.js': ra };
   const hs = handSeq();
   counts.latest = { 'app.js': hs.length }; places.latest = { 'app.js': hs };
-  for (const [k, f] of APP_KINDS) { const l = f(); counts[k] = { 'app.js': l.length }; places[k] = { 'app.js': l }; }
+  for (const [k, f, name = 'app.js'] of APP_KINDS) { const l = f(); counts[k] = { [name]: l.length }; places[k] = { [name]: l }; }
   const tt = testTexts();
   counts.testTexts = { tests: tt.length }; places.testTexts = { tests: tt };
   const sw = storeWrites();

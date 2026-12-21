@@ -110,6 +110,9 @@
  "exprRegex": {
   "app.js": 162
  },
+ "testTree": {
+  "tests": 44
+ },
  "testTexts": {
   "tests": 5
  },
