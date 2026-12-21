@@ -33976,7 +33976,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((2.1.0, B-10 R6-03) the columns of the form of 2.1, by their headings (a form of 2.1 or later of 2.x); none: written before 2.1
     for (const k of ['kind', 'value']) col[k] = head.findIndex((c) => { const m = HIST_FORM.exec(c); return !!m && m[3] === k && +m[1] === 2 && +m[2] >= 1; });
     col.context = head.indexOf(HIST_CONTEXT.toLowerCase());
-    const unguard = (c) => String(c || '').trim().replace(/^'(?=[=+\-@\t\r])/, ''); // (the ' written before =, +, - and @ for spreadsheets)
+    // ((2.2.1, ChatGPT's 3rd review, A3, D-077) a number given to two lines of the file (1 and 01 are one number) is a file made or changed
+    // by hand: refused whole, before anything is read, matched or numbered (the history and its next number stay as they are). Until
+    // then the later line took the number: "#1 + 1" of the file used the line numbered 01 (7), not the line 1
+    if (col.no >= 0) {
+      const seen = new Set();
+      for (let i = 1; i < rows.length; i++) {
+        const id = String(rows[i][col.no] || '').trim().replace(/^0+(?=\d)/, '');
+        if (!/^\d{1,9}$/.test(id) || id === '0') continue;
+        if (seen.has(id)) return { error: 'histformat' };
+        seen.add(id);
+      }
+    }
+    const unguard =(c) => String(c || '').trim().replace(/^'(?=[=+\-@\t\r])/, ''); // (the ' written before =, +, - and @ for spreadsheets)
     const lines = [];
     let bad = 0;
     const now = clock.now();
