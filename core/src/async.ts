@@ -9,12 +9,14 @@ export type Latest = { next(): number; current(g: number): boolean; end(g: numbe
 /**
  * ((2.2.1, refactor-prevention-221 stage 2, K3) The table of the lanes: each way of the page that asks something, waits for the answer
  * and then writes the page or its state, with what it is. Each takes its generations from latest(lane), so a newer request makes the
- * older ones old and their answers are dropped (current(g) is false). Until then each had a counter of its own made by hand (39 "++seq"
- * in 23 places). A lane is a name, not one counter: each panel or tool that is made again gets a new latest(lane) of its own.
+ * older ones old and their answers are dropped (current(g) is false). Until then each had a counter of its own made by hand (the 39
+ * "++seq" the ratchet counted, and 7 more such as "P.drawGen = (P.drawGen || 0) + 1"). A lane is a name, not one counter: each panel or
+ * tool that is made again gets a new latest(lane) of its own.
  * tests/refactor/async-lanes.cjs checks that every lane here is used by the page and that the page uses no other.
  */
 export const LANES = Object.freeze({
   programmer: 'the band of the programmer\'s page: the answer in bits, worked out for a base other than 10',
+  commitPreview: 'the preview of the input field (= pressed makes the one on its way old)',
   suggest: 'the suggestions under the input field (a line that is done makes the ones on their way old)',
   formCard: 'the form of a calculus or matrix card and the expression it makes',
   valueTable: 'the table of values of a function',
@@ -22,7 +24,12 @@ export const LANES = Object.freeze({
   wholeAnswer: 'the sheet of the whole answer of a line',
   wholeEdit: 'the live answer of the field in the sheet of the whole answer',
   steps: 'the steps of a line',
+  olderLines: 'the older lines of the history, drawn a few at a time after the start',
+  plot: 'the samples of the 2D graph',
+  areaRange: 'the range a to b of the area tool of the graph, found from the crossing points of its pair of functions',
+  areaLength: 'the length of a curve of the area tool of the graph',
   revolution: 'the solids of revolution of the area tool of the graph',
+  plot3d: 'the samples of the 3D graph',
   volume: 'the volume and the surface area of a 3D graph, its regions given by formulas too',
   shapes: 'the shapes and tanks: area, length, volume, weight',
   profile: 'the solid from a profile',
@@ -39,7 +46,8 @@ export const LANES = Object.freeze({
   cad: 'a CAD file read in parts',
   itPreview: 'the preview of the IT tools',
   physics: 'the physics formulas',
-  practice: 'the practice problems'
+  practice: 'the practice problems',
+  cardExample: 'the example of a tool card, worked out for the place of its slider'
 });
 
 /** The name of a lane of LANES. */

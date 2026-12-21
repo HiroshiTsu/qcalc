@@ -166,7 +166,7 @@ test('latest: only the newest generation is current; end makes it old; now is th
 test('latest(lane): a lane of LANES only; each call a counter of its own; LANES frozen, with what each lane is', () => {
   assert.ok(Object.isFrozen(LANES));
   assert.ok(Object.keys(LANES).length >= 20);
-  for (const [k, v] of Object.entries(LANES)) { assert.match(k, /^[a-z][A-Za-z]+$/); assert.equal(typeof v, 'string'); assert.ok(v.length > 10, k); }
+  for (const [k, v] of Object.entries(LANES)) { assert.match(k, /^[a-z][A-Za-z0-9]+$/); assert.equal(typeof v, 'string'); assert.ok(v.length > 10, k); }
   for (const k of Object.keys(LANES)) assert.doesNotThrow(() => latest(k as keyof typeof LANES));
   assert.throws(() => latest('memroy' as keyof typeof LANES), /"memroy" is not a lane of LANES/);
   assert.throws(() => latest(undefined as unknown as keyof typeof LANES), TypeError);
