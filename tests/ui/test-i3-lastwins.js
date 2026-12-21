@@ -5,6 +5,7 @@
 //   I3-01 M+ of 1 + i3slow, then at once M+ of 2: M = 3          I3-02 M+ of 5 + i3slow, then at once MC: no memory
 //   I3-03 "Zeros and extrema" of sin(x) + i3slow, then at once x^2 + 1 drawn: no zero or extremum of sin(x) on the graph of x^2 + 1
 //   I3-04 sin(x) + i3slow drawn, then at once x^2 drawn: the graph and its legend are those of x^2
+//   I3-05 (2.2.1, stage 2) the tangent of sin(x) + i3slow at x = 1, then at once x^2 + 1 drawn: no tangent of sin(x) added (WW-1 too)
 // Before the fixes: 2fffed86 fails I3-01 and I3-02 (CW-2); 780b83fe fails I3-03 (WW-1, left for the next version).
 // Not here yet (未実施): the edit of a history line confirmed (A9), the line of an IT tool confirmed (CW-3), the measure tool.
 // Run: (the test server with DEV_QEMU=$PWD/tests/server/slow_engine.py) BASE=http://127.0.0.1:8816/ node tests/ui/test-i3-lastwins.js
@@ -55,6 +56,22 @@ const settle = async (H) => { await H.defs(); await sleep(1500); };
       await settle(H); await sleep(3000);
       const l = await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return Array.from(p.querySelectorAll('.legend span')).filter((x) => x.offsetParent).map((x) => x.textContent); });
       C.check('I3-04', 'sin(x) + i3slow drawn, then at once x^2: the graph of x^2', l.join() === 'x^2', { legend: l });
+      // ((2.2.1, stage 2, K3: QCalc実装) the tangent of WW-1: asked for sin(x) + i3slow, then x^2 + 1 drawn at once: no tangent of sin(x)
+      // put into the box and drawn with x^2 + 1 (until the fix it was added as a second line when its answers came)
+      await H.draw('sin(x) + i3slow', null, 14000);
+      const asked = await H.page.evaluate(() => {
+        const p = Array.from(document.querySelectorAll('.panel.open')).pop();
+        const row = Array.from(p.querySelectorAll('.area-box .plot-range')).find((r) => /Tangent at x/.test(r.textContent) && r.offsetParent);
+        if (!row) return false;
+        const inp = row.querySelector('input'); inp.value = '1'; inp.dispatchEvent(new InputEvent('input', { bubbles: true }));
+        row.querySelector('button.btn.primary').click();
+        return true;
+      });
+      await sleep(300);
+      await H.draw('x^2 + 1', null, 1000);
+      await sleep(25000); await settle(H); await sleep(3000);
+      const t5 = await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return { box: p.querySelector('.plot-mode textarea') ? Array.from(p.querySelectorAll('.plot-mode textarea')).filter((x) => x.offsetParent).map((x) => x.value).join(' | ') : '', legend: Array.from(p.querySelectorAll('.legend span')).filter((x) => x.offsetParent).map((x) => x.textContent) }; });
+      C.check('I3-05', 'the tangent of sin(x) + i3slow at x = 1 asked, then at once x^2 + 1 drawn: no tangent of sin(x) on it', asked && t5.legend.join() === 'x^2 + 1' && !/\n/.test(t5.box), Object.assign({ asked }, t5));
       await H.ctx.close();
     }
   } finally {
