@@ -835,6 +835,24 @@ function readCell(t, nf) {
     const m = s.replace(/[−–]/g, '-'), e = nf.dec === ',' ? m.replace(',', '.') : m;
     return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
 }
+// ---- (2.2.1 stage 4, §4 of ChatGPT's plan, K7) a number as an answer or a table writes it, read one way by the table copy (sheetNumber),
+// the CSV's column of numbers (plainNumber) and the statistics (readCell): until then two copies of the same regular expressions
+const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+/** The powers of ten of t written E-3 / E+5: × 10^−3, × 10³, × 10⁻³ (not × 100: a product), and E3, E−3 with a sign; − as -. */
+function writtenPowers(t) {
+    return String(t)
+        .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g, (m, plain, sup) => {
+        const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => String(SUPS.indexOf(c))).replace(/[⁻−]/, '-').replace('⁺', '+');
+        return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, '');
+    })
+        .replace(/(\d)E([−+-]?)(\d+)/g, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d)
+        .replace(/−/g, '-');
+}
+/** t as one number in the engine's form (-1.5, 1.0E+5), or null: a unit, a text, another base (0x10), a product. */
+function writtenNumber(t) {
+    const s = writtenPowers(String(t == null ? '' : t).replace(/[\u202f\u2009]/g, '').trim());
+    return /^-?\d+(?:\.\d+)?(?:E[+-]\d+)?$/.test(s) ? s : null;
+}
 /** A decimal of the engine's form written for an expression ("−1.5"). */
 function exprText(dec) { return dec.replace('-', '−'); }
 // ---- (fix/pilot-price-split-reading, ChatGPT's review of 12-15, QRF-01, QRF-02) exact comparisons and the groups of long numbers
@@ -888,7 +906,7 @@ function fitsShown(value, shown, how = 'near') {
     const d = how === 'down' ? decAdd(av, mk(-ar.m, ar.e)) : decAdd(ar, mk(-av.m, av.e));
     return d.m >= 0n && decCmp(d, unit) < 0;
 }
-return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, readCell, exprText, parseDec, decEq, groupThree, fitsShown });
+return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, readCell, writtenPowers, writtenNumber, exprText, parseDec, decEq, groupThree, fitsShown });
 })();
 // ---- core/src/history.ts
 core.history = (function () {

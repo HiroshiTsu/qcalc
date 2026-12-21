@@ -36,16 +36,10 @@
   // ((2.2.1, ChatGPT's 3rd review, A11) written as the table copy writes a number (sheetNumber, 0400): an exponent with its sign (1.50E+8;
   // 4.2E7 as 4.2E+7) and a power of ten shown 1.0 × 10⁵ or 2.5 × 10^−3 (1.0E+5, 2.5E-3). Until then the column was empty for them (only
   // "E-" was taken); "1.5 × 100 m" is still a product with a unit, not a number
-  const PLAIN_SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  // ((2.2.1 stage 4, §4) read as the core reads a written number (QalcCore.numbers.writtenNumber), as the table copy and the statistics)
   function plainNumber(h) {
     if (typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return '';
-    const t = h.result.split(/ [≈=] /).pop().replace(/[\u202f\u2009]/g, '')
-      .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))$/, (m, plain, sup) => {
-        const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => String(PLAIN_SUP.indexOf(c))).replace(/[⁻−]/, '-').replace('⁺', '+');
-        return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, '');
-      })
-      .replace(/(\d)E([−+-]?)(\d+)$/, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d).replace(/−/g, '-');
-    return /^-?\d+(?:\.\d+)?(?:E[+-]\d+)?$/.test(t) ? t : '';
+    return QalcCore.numbers.writtenNumber(h.result.split(/ [≈=] /).pop()) || '';
   }
   // ---- (1.17.1, item 13 of the list for 1.17: the owner's wish of 11-24, the choice of 11-29) a history file read back, QCalc Pro as
   // exporting. A CSV file of "Export the history" in any of the 10 languages (its header, 1.22.0), "," between the cells or ";" with the decimal

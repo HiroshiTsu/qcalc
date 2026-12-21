@@ -25960,12 +25960,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // a spreadsheet would read 1/5523 as a date), without the groups of digits, with the decimal sign of the number format.
   // (1.16.0, the review of 11-24 (4)) H3: a fraction (1234 + 1/2, the answer of 1234.5 typed) worked out as a decimal by the
   // engine; H1: the minus sign "-" (Excel and Google Sheets read −5 with U+2212 as text) and 1.2E+20 for 1.2 × 10^20
-  const SHEET_SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+', '−': '-' };
-  const sheetNumber = (t) => String(t)
-    // ((2.2.0, QRF-72) a power of ten only as 10^3 or 10³: "1.5 × 100 m" is a product (its last 0 was read as the power, 1.5E+0 m)
-    .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g, (m, plain, sup) => { const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺−]/g, (c) => SHEET_SUP[c]); return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, ''); })
-    .replace(/(\d)E([−+-]?)(\d+)/g, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d)
-    .replace(/−/g, '-');
+  // ((2.2.1 stage 4, §4) the powers of ten and the signs as the core writes them, one way for the table copy, the CSV and the statistics;
+  // QRF-72 kept: a power of ten only as 10^3 or 10³, "1.5 × 100 m" is a product)
+  const sheetNumber = (t) => QalcCore.numbers.writtenPowers(t);
   async function tableAnswer(h) {
     const t = h.cut ? shownText(h) : String(h.result || '');
     let last = t.split(/ [=≈] /).pop().replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');
@@ -34279,16 +34276,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.2.1, ChatGPT's 3rd review, A11) written as the table copy writes a number (sheetNumber, 0400): an exponent with its sign (1.50E+8;
   // 4.2E7 as 4.2E+7) and a power of ten shown 1.0 × 10⁵ or 2.5 × 10^−3 (1.0E+5, 2.5E-3). Until then the column was empty for them (only
   // "E-" was taken); "1.5 × 100 m" is still a product with a unit, not a number
-  const PLAIN_SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  // ((2.2.1 stage 4, §4) read as the core reads a written number (QalcCore.numbers.writtenNumber), as the table copy and the statistics)
   function plainNumber(h) {
     if (typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return '';
-    const t = h.result.split(/ [≈=] /).pop().replace(/[\u202f\u2009]/g, '')
-      .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))$/, (m, plain, sup) => {
-        const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => String(PLAIN_SUP.indexOf(c))).replace(/[⁻−]/, '-').replace('⁺', '+');
-        return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, '');
-      })
-      .replace(/(\d)E([−+-]?)(\d+)$/, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d).replace(/−/g, '-');
-    return /^-?\d+(?:\.\d+)?(?:E[+-]\d+)?$/.test(t) ? t : '';
+    return QalcCore.numbers.writtenNumber(h.result.split(/ [≈=] /).pop()) || '';
   }
   // ---- (1.17.1, item 13 of the list for 1.17: the owner's wish of 11-24, the choice of 11-29) a history file read back, QCalc Pro as
   // exporting. A CSV file of "Export the history" in any of the 10 languages (its header, 1.22.0), "," between the cells or ";" with the decimal

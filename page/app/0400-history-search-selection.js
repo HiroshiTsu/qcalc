@@ -373,12 +373,9 @@
   // a spreadsheet would read 1/5523 as a date), without the groups of digits, with the decimal sign of the number format.
   // (1.16.0, the review of 11-24 (4)) H3: a fraction (1234 + 1/2, the answer of 1234.5 typed) worked out as a decimal by the
   // engine; H1: the minus sign "-" (Excel and Google Sheets read −5 with U+2212 as text) and 1.2E+20 for 1.2 × 10^20
-  const SHEET_SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+', '−': '-' };
-  const sheetNumber = (t) => String(t)
-    // ((2.2.0, QRF-72) a power of ten only as 10^3 or 10³: "1.5 × 100 m" is a product (its last 0 was read as the power, 1.5E+0 m)
-    .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g, (m, plain, sup) => { const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺−]/g, (c) => SHEET_SUP[c]); return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, ''); })
-    .replace(/(\d)E([−+-]?)(\d+)/g, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d)
-    .replace(/−/g, '-');
+  // ((2.2.1 stage 4, §4) the powers of ten and the signs as the core writes them, one way for the table copy, the CSV and the statistics;
+  // QRF-72 kept: a power of ten only as 10^3 or 10³, "1.5 × 100 m" is a product)
+  const sheetNumber = (t) => QalcCore.numbers.writtenPowers(t);
   async function tableAnswer(h) {
     const t = h.cut ? shownText(h) : String(h.result || '');
     let last = t.split(/ [=≈] /).pop().replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');
