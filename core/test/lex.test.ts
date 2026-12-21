@@ -89,3 +89,27 @@ test('GIAC_APART: each writing of the table is refused, alone in an expression',
   for (const [w] of GIAC_APART) for (const x of w.split(' ')) assert.equal(giacRefused('integrate(x ' + x + ' 2, x)'), true, x);
   assert.equal(giacRefused('integrate(total, x)'), false);
 });
+
+// ((2.2.1, R2 of QCalc実装2's review of 12-22, the owner's decision) a superscript after a name is a power, as the engine reads it: a name
+// ends before ⁰…⁹. The engine of the app (dev_server /engine, d545fd6f), with budget := 3 and ans 3: budget² → parsed "budget²", 9;
+// budget² + 1 → 10; 2budget² → "2 × budget²", 18; budget³ → 27; ans² → "ans²", 9; x2² (x2 := 4) → 16; budget²yy (yy := 5) → "budget² × yy", 45;
+// and, nothing defined, x³ + 1 → "x³ + 1". Until then
+// the page read "budget²" as a name of its own, and a line budget² + 1 was not worked out again when budget was edited (nor ans² + 0)
+const SUPERSCRIPTS: [string, string, string[], number[]][] = [
+  // [expression, the engine's parsed text, the names the page reads, the ans it reads]
+  ['budget²', 'budget²', ['budget'], []],
+  ['budget² + 1', 'budget² + 1', ['budget'], []],
+  ['2budget²', '2 × budget²', ['budget'], []],
+  ['budget³', 'budget³', ['budget'], []],
+  ['x³ + 1', 'x³ + 1', ['x'], []],
+  ['ans²', 'ans²', ['ans'], [1]],
+  ['ans2² + ans⁰', 'ans2² + ans⁰', ['ans2', 'ans'], [2, 1]],
+  ['x2²', 'x2²', ['x2'], []],
+  ['budget²yy', 'budget² × yy', ['budget', 'yy'], []]
+];
+test('I5 a superscript after a name is a power: the name ends before it, as the engine reads it (R2)', () => {
+  for (const [s, parsed, names, ans] of SUPERSCRIPTS) {
+    assert.deepEqual(namesIn(s), names, s + ' (the engine: ' + parsed + ')');
+    assert.deepEqual(ansIn(s), ans, s + ' (the engine: ' + parsed + ')');
+  }
+});
