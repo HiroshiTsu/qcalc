@@ -451,7 +451,7 @@
     else { msgEl.textContent = w.error; msgEl.className = 'msg error'; }
   }
   // ((2.2.0, QRF-68) keep: a line pasted into the history, the field and its message left as they are; a failure is counted by the paste)
-  async function itCommit(kind, raw, keep) {
+  async function itCommit(kind, raw, keep) { // await-ok: part of = (committing): the field is emptied only when its lane did not move (CW-3)
     const edits = exprEl.gen.now(), w = await itWork(kind, raw, false);
     if (!w.ok) { if (!keep) { msgEl.textContent = w.error; msgEl.className = 'msg error'; } return; }
     addToolLine(Object.assign({}, w.r, { mini: w.r.mini || null }));
@@ -746,7 +746,7 @@
     if (unitDims.has(u)) return unitDims.get(u);
     const r = await Bridge.send('calc', { expr: '1 ' + u, opts: Object.assign(engineOpts(), { units: 'none' }), timeout: 1500 });
     const d = r.ok && r.units ? String(r.units.dim || '') : null;
-    if (d !== null) unitDims.set(u, d);
+    if (d !== null) unitDims.set(u, d); // await-ok: the dimension of a unit, the same whenever it is asked
     return d;
   }
   // a value typed for a quantity → an expression for the engine: a number alone gets the unit shown; a temperature is made kelvins

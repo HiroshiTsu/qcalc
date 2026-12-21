@@ -356,7 +356,7 @@
       p.body.classList.add('manual-body');
       p.body.append(el('div', { class: 'muted', text: '…' }));
       p.ready = loadManual().then((m) => renderManual(p, m), () => {
-        p.body.textContent = '';
+        p.body.textContent = ''; // await-ok: the manual's own panel, written when its file has come
         p.body.append(el('div', { class: 'form-hint', text: tr('t.the-manual-could-not-be.e81d82', 'The manual could not be opened.', '説明書を開けませんでした。') }));
       });
     });
@@ -484,7 +484,7 @@
             if (!(r && r.set === true) && !(r && r.code === 'cancelled')) return Promise.resolve(send('set_ans', a.or)).then(again, () => { });
           }, () => { });
           gate = g;
-          g.then(() => { if (gate === g) gate = null; });
+          g.then(() => { if (gate === g) gate = null; }); // await-ok: the bridge's own gate, opened only by the promise that set it (gate === g)
           return g.then(() => Bridge.send(cmd, p)); // (in the order sent: the gate is opened first, then this, then the ones that waited)
         } else if (cmd === 'calc' && p && p.store) {
           // ((2.1.0, LOW-4 of the review of 12-13) the calculation of = gives the engine a new ans when its reply has a value: ansLater
@@ -492,9 +492,9 @@
           // is still needed; an answer that is not kept gives the newest line's ans again: ansAgain). Meanwhile the requests that use
           // ans wait (the set_ans of ansLater sent before the reply would follow the calculation and replace its ans).
           const a = ansLater, res = Promise.resolve(send(cmd, p));
-          const g = res.then((r) => { if (ansLater === a && r && r.ok && !r.timeout && r.result) { ansLater = null; ansLaterGiven = { id: r.id, a }; } }, () => { });
+          const g = res.then((r) => { if (ansLater === a && r && r.ok && !r.timeout && r.result) { ansLater = null; ansLaterGiven = { id: r.id, a }; } }, () => { }); // await-ok: checked on the same line: ansLater === a
           gate = g;
-          g.then(() => { if (gate === g) gate = null; });
+          g.then(() => { if (gate === g) gate = null; }); // await-ok: the bridge's own gate, opened only by the promise that set it (gate === g)
           return res;
         }
       }
@@ -2218,11 +2218,11 @@
     if (/^−?(?:\d+(?:\.\d*)?|\.\d+)$/.test(t)) { RPN.stack.push({ v: t.replace(/\.$/, '') }); setExpr(''); return true; }
     const edits = exprEl.gen.now(), it = await rpnWork(raw);
     if (!it) return false;
-    RPN.stack.push(it);
+    RPN.stack.push(it); // await-ok: the answer of this ENTER is recorded whatever was typed since; only emptying the field looks at the field's lane
     if (exprEl.gen.current(edits) && !histEditing()) setExpr(''); // ((2.2.0, fix/review7-stats-input, A9) only when not edited meanwhile (it was lost)
     return true;
   }
-  async function rpnOp(make, n) {
+  async function rpnOp(make, n) { // await-ok: one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
     if (rpnBusy) return;
     rpnBusy = true;
     try {
@@ -2247,7 +2247,7 @@
       rpnSave();
     } finally { rpnBusy = false; rpnSave(); rpnPaint(); }
   }
-  async function rpnEnter() {
+  async function rpnEnter() { // await-ok: one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
     if (rpnBusy) return;
     rpnBusy = true;
     try {
@@ -2258,7 +2258,7 @@
       rpnSave();
     } finally { rpnBusy = false; rpnSave(); rpnPaint(); }
   }
-  async function rpnSwap() {
+  async function rpnSwap() { // await-ok: one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
     if (rpnBusy) return;
     rpnBusy = true;
     try {
@@ -2519,7 +2519,7 @@
       return;
     }
     if (ML.el) return;
-    mlLoad().then(() => {
+    mlLoad().then(() => { // await-ok: MathLive's field, made once when its script has come
       if (!S.textbook || ML.el) return;
       const M = window.MathfieldElement;
       M.fontsDirectory = null; // (the KaTeX fonts of katex.min.css: the same letters as the math view)
@@ -3176,7 +3176,7 @@
           const r = await Bridge.send('calc', { expr: n + '()', opts: engineOpts(), timeout: 800 });
           fn = !r.ok || !!r.timeout || !(r.messages || []).some((x) => /Empty expression in parentheses/.test(x.text));
         }
-        callKind.set(n, fn);
+        callKind.set(n, fn); // await-ok: the engine answers in order: a definition made after this request empties callKind after this answer
       }
       // (1.16.0, G8: marked, so that = does not make a line of the letters multiplied: prime(10^15) = 0)
       // ((2.1.0, M03) "split": the name is not one unit or variable either (kg(3), pi(2) are), so the engine reads it as units and
@@ -4955,7 +4955,7 @@
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
   // translation for Giac could not read) left "committing" on, and every = after it said "still working out the calculation before"
   // until the app was started again. Now the busy state and its timers are let go, it is said, and the next = works out as before
-  async function commit(given, pasted) {
+  async function commit(given, pasted) { // await-ok: one = at a time (committing): its writes are its own answer; the field is checked by its lane
     try { return await commitWork(given, pasted); }
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
@@ -4967,7 +4967,7 @@
       msgEl.className = 'msg error';
     }
   }
-  async function commitWork(given, pasted) {
+  async function commitWork(given, pasted) { // await-ok: one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move
     const raw = given !== undefined ? String(given).trim() : exprEl.value.trim(), fg = exprEl.gen.now(); // ((2.2.1, stage 2) the field as = found it: its lane
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
@@ -5151,7 +5151,7 @@
       if (typeof r.tail === 'string' && r.tail) entry.tail = r.tail;
       entry.msgs.push({ type: 'warning', text: cutMessage(r) });
     }
-    if (earlyInputs.has(r.id)) { setInput(entry, earlyInputs.get(r.id)); earlyInputs.delete(r.id); }
+    if (earlyInputs.has(r.id)) { setInput(entry, earlyInputs.get(r.id)); earlyInputs.delete(r.id); } // await-ok: the record of this request's own early input
     else {
       sessionEntries.set(r.id, entry);
       if (sessionEntries.size > 20) sessionEntries.delete(sessionEntries.keys().next().value);
@@ -5418,10 +5418,10 @@
       set: (k, v) => { m.set(k, v); keep(); }, delete: (k) => { m.delete(k); keep(); } };
   })();
   let defCount = 0; // variables and functions of the user (the button "Variables" above the input field)
-  async function refreshDefined() {
+  async function refreshDefined() { // await-ok: the engine answers in order: the answer of the newest request comes last
     const r = await Bridge.send('user_defs');
     if (!r.ok) return;
-    definedVars.clear();
+    definedVars.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
     for (const v of r.variables || []) definedVars.add(v.name);
     defCount = (r.variables || []).length + (r.functions || []).filter((f) => !tempFuncs.has(f.name)).length + tempFuncs.size; // await-ok: the engine answers in order: the answer of the newest request comes last
     updateVarsBtn();
@@ -5464,7 +5464,7 @@
     [tr('t.undo.39fc72', 'Undo', '取り消す'), async () => {
       const d = await Bridge.send('delete_def', { kind, name });
       if (!d.ok) { toast(localMessage(d.error)); return; }
-      if (kind === 'function') tempFuncs.delete(name);
+      if (kind === 'function') tempFuncs.delete(name); // await-ok: after the engine's answer to this deletion, in the order sent
       invalidateCatalogs();
       await refreshDefined();
       toast(trf('t.the-definition-of-was-taken.6f83a1', 'The definition of {0} was taken back', '{0} の定義を取り消しました', shown));
@@ -6728,7 +6728,7 @@
         else {
           await Bridge.send('delete_def', { kind: 'variable', name: nm });
           await Bridge.send('delete_def', { kind: 'function', name: nm });
-          tempFuncs.delete(nm);
+          tempFuncs.delete(nm); // await-ok: after the engine's answer to this deletion, in the order sent
         }
       }
     }
@@ -10182,7 +10182,7 @@
     const kp = $('#keypad'), kt = kp && kp.offsetParent ? kp.getBoundingClientRect().top : 0;
     if (kt > 0) sh.style.minHeight = Math.round(Math.min(window.innerHeight - kt, window.innerHeight * 0.8)) + 'px';
     const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
-    done.then(() => { stepGen.end(seq); sh.style.minHeight = ''; });
+    done.then(() => { stepGen.end(seq); sh.style.minHeight = ''; }); // await-ok: the sheet's own height, let go when its steps have ended
     // the engine's reading ("parsed": × and the parentheses written out), read again here
     const r0 = await Bridge.send('calc', { expr: h.expr, opts: Object.assign(engineOpts(), { angle: 'rad' }), timeout: 4000 });
     if (!live()) return;
@@ -10556,7 +10556,7 @@
     requestAnimationFrame(run);
     setTimeout(run, 250);
   }
-  const queueLive = () => { if (liveQ) return; liveQ = true; Promise.resolve().then(() => { liveQ = false; if (histEdit) syncLiveRow(); }); };
+  const queueLive = () => { if (liveQ) return; liveQ = true; Promise.resolve().then(() => { liveQ = false; if (histEdit) syncLiveRow(); }); }; // await-ok: the mark of this queued run, let go when it runs
   // (the errors the preview writes itself: a wrong decimal sign, □ to fill, a #12 that is not there)
   new MutationObserver(() => { if (histEdit && !livePending) queueLive(); }).observe(msgEl, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   // asNew: "As a new line" (the expression stays in the field, = adds a line); otherwise ✕ or back: nothing changes, the
@@ -10770,7 +10770,7 @@
   // "=" while a line is edited: that line gets the new expression and result (s: the fields of recalcLine)
   // (raw, typed: the field and its expression when = was pressed, from commit; fg: the generation of the field's lane then, 2.2.1 stage 2:
   // the field typed in after = is told by it, also when the same text is typed again)
-  async function applyHistEdit(h, s, raw, typed, fg) {
+  async function applyHistEdit(h, s, raw, typed, fg) { // await-ok: part of = (committing): after its wait it checks the line edited and the field's lane
     // ((2.2.0, ChatGPT's 2nd review, QRF-63) the answer comes back after the field was typed in again, the line deleted or another one
     // edited: the history and what was typed stay, and the names it touched are as the history has them (until then the field was emptied,
     // and 99 typed meanwhile was lost)
@@ -18681,7 +18681,7 @@
   // those sent (Filament's box against the box sent), it could not open, or the setting asks for the frames per second
   function realArrived(ev) {
     if (ev.backend === 'vulkan' || ev.backend === 'opengl') realLast = { backend: ev.backend, vulkanWhy: String(ev.vulkanWhy || '') };
-    loadReal().then((Q) => {
+    loadReal().then((Q) => { // await-ok: the 3D view's own box, written when its script has come
       const r = Q.result(ev), out = Q3.realOut;
       if (!out) return;
       if (ev.error) { out.hidden = false; out.textContent = tr('t.could-not-open-the-realistic.3cc0d9', 'Could not open the realistic view', 'リアル表示を開けませんでした'); return; }
@@ -23318,7 +23318,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const e = ctx.base ? `(${geoValue(v[n], '', ctx.unit)}) / (1 ${ctx.base})` : geoValue(v[n], '', ''); // (BG22: a number without a unit)
       s[n] = await numValue(e);
     }
-    if (headCache.size > 40) headCache.clear();
+    if (headCache.size > 40) headCache.clear(); // await-ok: the cache's own size kept down; its entries are keyed by the sizes and units
     headCache.set(key, s);
     return s;
   }
@@ -25191,7 +25191,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       let cat = null;
       try { cat = await loadCatalog('functions'); } catch (e) { }
       for (const [name, t] of tempFuncs.entries()) {
-        if (cat && !cat.some((it) => it.name === name && it.local)) { tempFuncs.delete(name); continue; }
+        if (cat && !cat.some((it) => it.name === name && it.local)) { tempFuncs.delete(name); continue; } // await-ok: after the engine's answer, in the order sent
         if (!functions.some((f) => f.name === name)) functions.push({ name, sig: t.sig, expr: t.expr, temporary: true });
       }
     }
@@ -25237,7 +25237,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     const err = msgs.find((m) => m.type === 'error');
     if (err) return localMessage(err.text);
-    if (kind === 'function') tempFuncs.set(name, { sig, expr: value });
+    if (kind === 'function') tempFuncs.set(name, { sig, expr: value }); // await-ok: after the engine's answer to this definition, in the order sent
     return '';
   }
   // ((2.2.0, QRF-40) a rename: the new name defined first, and the old one deleted only when that worked; the delete's answer checked too.
@@ -25250,7 +25250,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (e) return { made: false, error: e };
     const r = await Bridge.send('delete_def', { kind, name: d.name });
     if (!r.ok) return { made: true, error: localMessage(r.error) || tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした') };
-    if (fn) tempFuncs.delete(d.name);
+    if (fn) tempFuncs.delete(d.name); // await-ok: after the engine's answer to this renaming, in the order sent
     return { made: true, error: r.saved === false ? deletedNotSaved(d.name) : '' };
   }
   const deletedNotSaved = (name) => trf('t.was-deleted-but-this-could.6064ba', '{0} was deleted, but this could not be saved to a file: {0} comes back when QCalc starts again', '{0} を削除しましたが、ファイルに保存できませんでした。QCalc を起動し直すと {0} が戻ります', name);
@@ -25314,7 +25314,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         } else if (k === 'del') {
           const d0 = await Bridge.send('delete_def', { kind, name: d.name });
           if (!d0.ok) { toast(localMessage(d0.error)); return; }
-          if (fn) tempFuncs.delete(d.name);
+          if (fn) tempFuncs.delete(d.name); // await-ok: after the engine's answer to this deletion, in the order sent
           await changed();
           // ((2.2.0, QRF-40) deleted, but not written to the file: said, as it comes back when QCalc starts again)
           toast(d0.saved === false ? deletedNotSaved(shown) : trf('t.was-deleted.9145e0', '{0} was deleted', '{0} を削除しました', shown), 7000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
@@ -25388,7 +25388,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const err = (r.messages || []).find((m) => m.type === 'error');
         toast(err ? localMessage(err.text) : (r.saved === false ? tr('t.set-but-it-could-not-be.d1fee5', 'Set, but it could not be saved to a file', '設定しましたが、ファイルに保存できませんでした') : tr('t.saved.c0ae8f', 'Saved', '保存しました')));
         clear.forEach((i) => { i.value = ''; });
-        if (cmd === 'define_func') tempFuncs.delete(params.name); // (saved now: no longer temporary)
+        if (cmd === 'define_func') tempFuncs.delete(params.name); // (saved now: no longer temporary) // await-ok: after the engine's answer to this definition, in the order sent
         invalidateCatalogs();
         await refreshDefined();
         refresh();
@@ -29194,7 +29194,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr) : ''; // ((2.1.0) as a line of the notes
         const v = r.ok && r.result && !r.timeout && !und && !(r.messages || []).some((q) => q.type === 'error') ? { ok: true, expr, shown: groupText(resultText(r)).replace(/^=\s*/, '') }
           : { ok: false, err: r.timeout ? tr('t.took-too-long.e9ef5d', 'took too long', '時間がかかりすぎました') : und || localMessage(((r.messages || []).find((q) => q.type === 'error') || {}).text || r.error) || tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした') };
-        if (TB.calc.size > 3000) TB.calc.clear();
+        if (TB.calc.size > 3000) TB.calc.clear(); // await-ok: the cache's own size kept down; each run of the table checks TB.gen
         TB.calc.set(key, v);
         return v;
       };
@@ -29354,7 +29354,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (v === null) return;
           let n = 1; while (t.cols.some((o) => o.n === trf('t.column.9d9f12', 'Column {0}', '列{0}', n))) n++;
           const m = NOTE_ASSIGN.exec(v);
-          t.cols.push(m ? { n: m[1], f: m[2].trim() } : { n: v.trim().slice(0, 24) || trf('t.column.9d9f12', 'Column {0}', '列{0}', n), f: '' }); t.rows.forEach((r) => r.push(''));
+          t.cols.push(m ? { n: m[1], f: m[2].trim() } : { n: v.trim().slice(0, 24) || trf('t.column.9d9f12', 'Column {0}', '列{0}', n), f: '' }); t.rows.forEach((r) => r.push('')); // await-ok: the column the user named in the sheet
           save(); build(); runTable();
         });
         tbox.append(wrap, el('div', { class: 'tool-tbl-btns' }, addRow, addCol),
@@ -30756,7 +30756,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       other.addEventListener('change', () => { if (other.value) { setKind(other.value); C.from = 'a'; convert(); } });
       msg.textContent = tr('t.loading-the-units.542677', 'Loading the units…', '単位を読み込み中…');
       loadCatalog('units').then(() => {
-        msg.textContent = '';
+        msg.textContent = ''; // await-ok: the converter's own message, when the units have come
         for (const [k, name] of CONV_KINDS()) {
           if (k !== 'fuel' && !unitsOf(k).length) continue;
           kinds.append(tapButton({ class: 'geo-chip', 'data-kind': k, 'aria-pressed': 'false', text: name }, () => { setKind(k); C.from = 'a'; convert(); }));
@@ -31225,7 +31225,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     else { msgEl.textContent = w.error; msgEl.className = 'msg error'; }
   }
   // ((2.2.0, QRF-68) keep: a line pasted into the history, the field and its message left as they are; a failure is counted by the paste)
-  async function itCommit(kind, raw, keep) {
+  async function itCommit(kind, raw, keep) { // await-ok: part of = (committing): the field is emptied only when its lane did not move (CW-3)
     const edits = exprEl.gen.now(), w = await itWork(kind, raw, false);
     if (!w.ok) { if (!keep) { msgEl.textContent = w.error; msgEl.className = 'msg error'; } return; }
     addToolLine(Object.assign({}, w.r, { mini: w.r.mini || null }));
@@ -31520,7 +31520,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (unitDims.has(u)) return unitDims.get(u);
     const r = await Bridge.send('calc', { expr: '1 ' + u, opts: Object.assign(engineOpts(), { units: 'none' }), timeout: 1500 });
     const d = r.ok && r.units ? String(r.units.dim || '') : null;
-    if (d !== null) unitDims.set(u, d);
+    if (d !== null) unitDims.set(u, d); // await-ok: the dimension of a unit, the same whenever it is asked
     return d;
   }
   // a value typed for a quantity → an expression for the engine: a number alone gets the unit shown; a temperature is made kelvins
@@ -32648,7 +32648,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     list.append(wait);
     symDictLoad().then((D) => {
       if (!list.contains(wait)) return; // (another level chosen in the meantime)
-      list.textContent = '';
+      list.textContent = ''; // await-ok: the dictionary's own list, when its file has come
       // the symbol of the day: one of the symbols QCalc computes with, a new one each day (the same all day). (fix/symdict-practice, SY-2)
       // the day of the phone, not of UTC (in Japan it changed at 9 in the morning): the number of the local date
       const d0 = clock.date(), today = Math.floor(Date.UTC(d0.getFullYear(), d0.getMonth(), d0.getDate()) / 86400000); // num-ok: index
@@ -32665,7 +32665,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         for (const s of syms) row.append(tapButton({ class: 'sd-sym' + (done.includes(s.id) ? ' learned' : ''), text: s.chars[0], 'aria-label': sy.textIn(s.name, lang) }, () => openSymCard(s.id)));
         list.append(el('section', { class: 'sd-field' }, el('h3', { class: 'lc-h', text: sy.fieldName(f, lang) }), el('p', { class: 'sd-over', text: D.f[f] || '' }), row));
       }
-    }, () => { wait.textContent = tr('t.the-dictionary-could-not-be.776108', 'The dictionary could not be opened', '辞典を開けませんでした'); });
+    }, () => { wait.textContent = tr('t.the-dictionary-could-not-be.776108', 'The dictionary could not be opened', '辞典を開けませんでした'); }); // await-ok: the dictionary's own message, when its file failed
   }
   // an example of a symbol: worked out as the field sends it (readSymbols) by cardExample, with the angle of the settings as in the field,
   // shown as typed in the dictionary ("(in radians)" for the examples of angles); a tap puts it into the field (as the engine reads it)
@@ -34890,7 +34890,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (the user's variables and functions all deleted in the engine: before a reset, and before those of a data file or of Undo go in)
   async function deleteUserDefs(d) {
     for (const v of d.variables || []) await Bridge.send('delete_def', { kind: 'variable', name: v.name });
-    for (const f of d.functions || []) { await Bridge.send('delete_def', { kind: 'function', name: f.name }); tempFuncs.delete(f.name); }
+    for (const f of d.functions || []) { await Bridge.send('delete_def', { kind: 'function', name: f.name }); tempFuncs.delete(f.name); } // await-ok: after the engine's answer, in the order sent
     invalidateCatalogs();
   }
   // the variables and functions of before a reset or a data file made again (ru: the copy for Undo); false when the engine did not start

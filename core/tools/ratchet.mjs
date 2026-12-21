@@ -345,7 +345,8 @@ function awaitWrites() {
 //               (o.preview = false), outside engineCommit: written in a request that is there already, no other count went up
 //   lateWrites  (K3) a shared state written in the callback of .then(…) with no check of a generation before it (awaitWrites looks at
 //               await only), and a method that changes a shared array, map or set (push, splice, set, add, delete, clear, sort …) after
-//               an await or in such a callback with no check before it (awaitWrites looks at = only). "// await-ok: <why>" on the line
+//               an await or in such a callback with no check before it (awaitWrites looks at = only); not on what a call gives back
+//               (split(…).pop()). "// await-ok: <why>" on the line (or, as for awaitWrites, on the line where the function starts)
 //   plainCaches (K4) a kept answer that is no Map or Set: {}, [] or Object.create(…) given to a name or a property with "cache" in it
 //               (the notes' N.cache), outside the registry; "// cache-ok: <why>" on the line when nothing it keeps depends on a
 //               definition or a setting
@@ -384,6 +385,8 @@ function lateWrites() {
   // (after its first await))
   const check = (f, inThen) => {
     if (!f.body) return;
+    // ((2.2.1, stage 2) as awaitWrites: "// await-ok: <why>" on the line where the function starts, for one that runs alone by its making
+    if (AWAIT_OK.test(lines[sf.getLineAndCharacterOfPosition(f.getStart(sf)).line])) return;
     const own = new Set(), ev = [];
     for (const p of f.parameters) names(p.name, own);
     (function walk(n) {
@@ -399,7 +402,8 @@ function lateWrites() {
         const element = ts.isPropertyAccessExpression(n.left) && ELEMENT.test(n.left.name.text);
         if ((ts.isIdentifier(root) && !own.has(root.text)) || element) ev.push({ k: 'write', at: n.getStart(sf), n });
       }
-      if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && LATE_MUTATORS.test(n.expression.name.text)) {
+      // ((2.2.1, stage 2) not on what a call gives back (String(r.result).split(…).pop(): a new array, nobody else's)
+      if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && LATE_MUTATORS.test(n.expression.name.text) && !ts.isCallExpression(n.expression.expression)) {
         const root = rootOf(n.expression.expression);
         if (ts.isIdentifier(root) && !own.has(root.text) && !/^(store|history|console|Math|Object|Array|JSON|Promise|el|tr|trf|QalcCore|Bridge|window|document)$/.test(root.text))
           ev.push({ k: 'write', at: n.getStart(sf), n });

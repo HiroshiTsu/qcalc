@@ -220,7 +220,7 @@
           const r = await Bridge.send('calc', { expr: n + '()', opts: engineOpts(), timeout: 800 });
           fn = !r.ok || !!r.timeout || !(r.messages || []).some((x) => /Empty expression in parentheses/.test(x.text));
         }
-        callKind.set(n, fn);
+        callKind.set(n, fn); // await-ok: the engine answers in order: a definition made after this request empties callKind after this answer
       }
       // (1.16.0, G8: marked, so that = does not make a line of the letters multiplied: prime(10^15) = 0)
       // ((2.1.0, M03) "split": the name is not one unit or variable either (kg(3), pi(2) are), so the engine reads it as units and

@@ -136,7 +136,7 @@
   // (the user's variables and functions all deleted in the engine: before a reset, and before those of a data file or of Undo go in)
   async function deleteUserDefs(d) {
     for (const v of d.variables || []) await Bridge.send('delete_def', { kind: 'variable', name: v.name });
-    for (const f of d.functions || []) { await Bridge.send('delete_def', { kind: 'function', name: f.name }); tempFuncs.delete(f.name); }
+    for (const f of d.functions || []) { await Bridge.send('delete_def', { kind: 'function', name: f.name }); tempFuncs.delete(f.name); } // await-ok: after the engine's answer, in the order sent
     invalidateCatalogs();
   }
   // the variables and functions of before a reset or a data file made again (ru: the copy for Undo); false when the engine did not start

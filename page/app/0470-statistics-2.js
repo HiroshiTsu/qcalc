@@ -1121,7 +1121,7 @@
       other.addEventListener('change', () => { if (other.value) { setKind(other.value); C.from = 'a'; convert(); } });
       msg.textContent = tr('t.loading-the-units.542677', 'Loading the units…', '単位を読み込み中…');
       loadCatalog('units').then(() => {
-        msg.textContent = '';
+        msg.textContent = ''; // await-ok: the converter's own message, when the units have come
         for (const [k, name] of CONV_KINDS()) {
           if (k !== 'fuel' && !unitsOf(k).length) continue;
           kinds.append(tapButton({ class: 'geo-chip', 'data-kind': k, 'aria-pressed': 'false', text: name }, () => { setKind(k); C.from = 'a'; convert(); }));

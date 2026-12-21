@@ -1247,7 +1247,7 @@
         else {
           await Bridge.send('delete_def', { kind: 'variable', name: nm });
           await Bridge.send('delete_def', { kind: 'function', name: nm });
-          tempFuncs.delete(nm);
+          tempFuncs.delete(nm); // await-ok: after the engine's answer to this deletion, in the order sent
         }
       }
     }

@@ -501,7 +501,7 @@
     list.append(wait);
     symDictLoad().then((D) => {
       if (!list.contains(wait)) return; // (another level chosen in the meantime)
-      list.textContent = '';
+      list.textContent = ''; // await-ok: the dictionary's own list, when its file has come
       // the symbol of the day: one of the symbols QCalc computes with, a new one each day (the same all day). (fix/symdict-practice, SY-2)
       // the day of the phone, not of UTC (in Japan it changed at 9 in the morning): the number of the local date
       const d0 = clock.date(), today = Math.floor(Date.UTC(d0.getFullYear(), d0.getMonth(), d0.getDate()) / 86400000); // num-ok: index
@@ -518,7 +518,7 @@
         for (const s of syms) row.append(tapButton({ class: 'sd-sym' + (done.includes(s.id) ? ' learned' : ''), text: s.chars[0], 'aria-label': sy.textIn(s.name, lang) }, () => openSymCard(s.id)));
         list.append(el('section', { class: 'sd-field' }, el('h3', { class: 'lc-h', text: sy.fieldName(f, lang) }), el('p', { class: 'sd-over', text: D.f[f] || '' }), row));
       }
-    }, () => { wait.textContent = tr('t.the-dictionary-could-not-be.776108', 'The dictionary could not be opened', '辞典を開けませんでした'); });
+    }, () => { wait.textContent = tr('t.the-dictionary-could-not-be.776108', 'The dictionary could not be opened', '辞典を開けませんでした'); }); // await-ok: the dictionary's own message, when its file failed
   }
   // an example of a symbol: worked out as the field sends it (readSymbols) by cardExample, with the angle of the settings as in the field,
   // shown as typed in the dictionary ("(in radians)" for the examples of angles); a tap puts it into the field (as the engine reads it)

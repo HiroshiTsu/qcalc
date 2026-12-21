@@ -87,13 +87,13 @@
   "app.js": 153
  },
  "awaitWrites": {
-  "app.js": 18
+  "app.js": 11
  },
  "effectForms": {
   "app.js": 0
  },
  "lateWrites": {
-  "app.js": 49
+  "app.js": 11
  },
  "plainCaches": {
   "app.js": 10

@@ -22,7 +22,7 @@
       let cat = null;
       try { cat = await loadCatalog('functions'); } catch (e) { }
       for (const [name, t] of tempFuncs.entries()) {
-        if (cat && !cat.some((it) => it.name === name && it.local)) { tempFuncs.delete(name); continue; }
+        if (cat && !cat.some((it) => it.name === name && it.local)) { tempFuncs.delete(name); continue; } // await-ok: after the engine's answer, in the order sent
         if (!functions.some((f) => f.name === name)) functions.push({ name, sig: t.sig, expr: t.expr, temporary: true });
       }
     }
@@ -68,7 +68,7 @@
     }
     const err = msgs.find((m) => m.type === 'error');
     if (err) return localMessage(err.text);
-    if (kind === 'function') tempFuncs.set(name, { sig, expr: value });
+    if (kind === 'function') tempFuncs.set(name, { sig, expr: value }); // await-ok: after the engine's answer to this definition, in the order sent
     return '';
   }
   // ((2.2.0, QRF-40) a rename: the new name defined first, and the old one deleted only when that worked; the delete's answer checked too.
@@ -81,7 +81,7 @@
     if (e) return { made: false, error: e };
     const r = await Bridge.send('delete_def', { kind, name: d.name });
     if (!r.ok) return { made: true, error: localMessage(r.error) || tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした') };
-    if (fn) tempFuncs.delete(d.name);
+    if (fn) tempFuncs.delete(d.name); // await-ok: after the engine's answer to this renaming, in the order sent
     return { made: true, error: r.saved === false ? deletedNotSaved(d.name) : '' };
   }
   const deletedNotSaved = (name) => trf('t.was-deleted-but-this-could.6064ba', '{0} was deleted, but this could not be saved to a file: {0} comes back when QCalc starts again', '{0} を削除しましたが、ファイルに保存できませんでした。QCalc を起動し直すと {0} が戻ります', name);
@@ -145,7 +145,7 @@
         } else if (k === 'del') {
           const d0 = await Bridge.send('delete_def', { kind, name: d.name });
           if (!d0.ok) { toast(localMessage(d0.error)); return; }
-          if (fn) tempFuncs.delete(d.name);
+          if (fn) tempFuncs.delete(d.name); // await-ok: after the engine's answer to this deletion, in the order sent
           await changed();
           // ((2.2.0, QRF-40) deleted, but not written to the file: said, as it comes back when QCalc starts again)
           toast(d0.saved === false ? deletedNotSaved(shown) : trf('t.was-deleted.9145e0', '{0} was deleted', '{0} を削除しました', shown), 7000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
@@ -219,7 +219,7 @@
         const err = (r.messages || []).find((m) => m.type === 'error');
         toast(err ? localMessage(err.text) : (r.saved === false ? tr('t.set-but-it-could-not-be.d1fee5', 'Set, but it could not be saved to a file', '設定しましたが、ファイルに保存できませんでした') : tr('t.saved.c0ae8f', 'Saved', '保存しました')));
         clear.forEach((i) => { i.value = ''; });
-        if (cmd === 'define_func') tempFuncs.delete(params.name); // (saved now: no longer temporary)
+        if (cmd === 'define_func') tempFuncs.delete(params.name); // (saved now: no longer temporary) // await-ok: after the engine's answer to this definition, in the order sent
         invalidateCatalogs();
         await refreshDefined();
         refresh();

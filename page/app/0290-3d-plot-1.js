@@ -449,7 +449,7 @@
   // those sent (Filament's box against the box sent), it could not open, or the setting asks for the frames per second
   function realArrived(ev) {
     if (ev.backend === 'vulkan' || ev.backend === 'opengl') realLast = { backend: ev.backend, vulkanWhy: String(ev.vulkanWhy || '') };
-    loadReal().then((Q) => {
+    loadReal().then((Q) => { // await-ok: the 3D view's own box, written when its script has come
       const r = Q.result(ev), out = Q3.realOut;
       if (!out) return;
       if (ev.error) { out.hidden = false; out.textContent = tr('t.could-not-open-the-realistic.3cc0d9', 'Could not open the realistic view', 'リアル表示を開けませんでした'); return; }

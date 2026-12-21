@@ -70,6 +70,10 @@ const cases = [
   ['RG49', 'RG28 with "// await-ok:" on the line where its function starts → not counted', ['app.js', "\n;(function () { async function guardLate() { // await-ok: runs alone (the guard's case)\n await Bridge.send('user_defs'); P.guard = 1; } return guardLate; })();\n"], 0],
   ['RG50', 'the same mark on another function → the write is still counted', ['app.js', "\n;(function () { function other() { return 1; } // await-ok: not this one\n async function guardLate() { await Bridge.send('user_defs'); P.guard = 1; } return [other, guardLate]; })();\n"], 1],
   ['RG51', 'the mark on the line of the await, not of the write → still counted', ['app.js', "\n;(function () { async function guardLate() {\n await Bridge.send('user_defs'); // await-ok: the wrong line\n P.guard = 1; } return guardLate; })();\n"], 1],
+  // ((2.2.1, stage 2) lateWrites: not on what a call gives back; the mark on the line where the function starts
+  ['RG52', 'lateWrites: pop() of split(…) after an await (a new array) → not counted', ['app.js', "\n;(function () { async function guardLate(r) { await Bridge.send('user_defs'); return String(r).split(' ').pop(); } return guardLate; })();\n"], 0],
+  ['RG53', 'lateWrites: pop() of a shared array after an await → counted', ['app.js', "\n;(function () { async function guardLate() { await Bridge.send('user_defs'); return P.guardList.pop(); } return guardLate; })();\n"], 1],
+  ['RG54', 'lateWrites: the same with "// await-ok:" on the line where its function starts → not counted', ['app.js', "\n;(function () { async function guardLate() { // await-ok: runs alone (the guard's case)\n await Bridge.send('user_defs'); return P.guardList.pop(); } return guardLate; })();\n"], 0],
 ];
 const dir = mkdtempSync(join(tmpdir(), 'ratchet-guard-'));
 const fails = [];
