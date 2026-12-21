@@ -664,6 +664,144 @@ function checkRow(h) {
 }
 return Object.freeze({ MAX_LINE_NO, uniqueNumbers, nextNumber, FORMAT, checkRow });
 })();
+// ---- core/src/lex.ts
+core.lex = (function () {
+// QCalc core: the one reading of the words of an expression (2.2.1 stage 4, K7: until then each reader of the page had its own
+// regular expressions). No Number for a value.
+const NAME_START = /[\p{L}_]/u, NAME_PART = /[\p{L}\p{N}_]/u, DIGIT = /[0-9０-９]/, SPACE = /\s/u;
+// (a quote right after these is a unit: 5'3", x')
+const VALUE_END = /[\p{L}\p{N}_)\]'"′″]/u;
+// the end of a number at i: 0x1F, 0b101, 0o17, 1.5, .5, 1.5E+3, 2e−7
+function numberEnd(s, i) {
+    const base = /^0([xbo])/i.exec(s.slice(i, i + 2));
+    if (base) {
+        const digits = base[1].toLowerCase() === 'x' ? /[0-9A-Fa-f]/ : base[1].toLowerCase() === 'b' ? /[01]/ : /[0-7]/;
+        let j = i + 2;
+        while (j < s.length && digits.test(s[j]))
+            j++;
+        if (j > i + 2)
+            return j;
+    }
+    let j = i;
+    while (j < s.length && DIGIT.test(s[j]))
+        j++;
+    if (s[j] === '.' && (DIGIT.test(s[j + 1] || '') || j > i)) {
+        j++;
+        while (j < s.length && DIGIT.test(s[j]))
+            j++;
+    }
+    const e = /^[eE][+\-−]?[0-9]/.exec(s.slice(j, j + 3));
+    if (e && j > i) {
+        j += e[0].length;
+        while (j < s.length && DIGIT.test(s[j]))
+            j++;
+    }
+    return j;
+}
+/** The tokens of s. A quote starts a text (to the same quote, or the end) as the engine reads it, unless right after a value (a unit:
+ * 5'3", x'); 2'm' is a text. */
+function scan(s) {
+    const t = String(s == null ? '' : s), out = [];
+    let i = 0;
+    const push = (k, b) => { out.push({ k, a: i, b }); i = b; };
+    while (i < t.length) {
+        const c = t[i];
+        if (SPACE.test(c)) {
+            let j = i + 1;
+            while (j < t.length && SPACE.test(t[j]))
+                j++;
+            push('space', j);
+            continue;
+        }
+        if (c === '"' || c === "'") {
+            const close = t.indexOf(c, i + 1), adj = i > 0 && VALUE_END.test(t[i - 1]);
+            if (!adj || (close > i + 1 && NAME_START.test(t[i + 1]))) {
+                push('text', close < 0 ? t.length : close + 1);
+                continue;
+            }
+            push('op', i + 1);
+            continue;
+        }
+        if (c === '#') {
+            let j = i + 1;
+            if (t[j] === '?')
+                j++;
+            else
+                while (j < t.length && /[0-9]/.test(t[j]))
+                    j++;
+            if (j > i + 1) {
+                push('ref', j);
+                continue;
+            }
+        }
+        if (DIGIT.test(c) || (c === '.' && DIGIT.test(t[i + 1] || ''))) {
+            push('num', numberEnd(t, i));
+            continue;
+        }
+        if (NAME_START.test(c)) {
+            let j = i + 1;
+            while (j < t.length && NAME_PART.test(t[j]))
+                j++;
+            push('name', j);
+            continue;
+        }
+        push('op', i + 1);
+    }
+    return out;
+}
+/** s with each text as one space. */
+function outsideTexts(s) {
+    const t = String(s == null ? '' : s);
+    return scan(t).map((k) => (k.k === 'text' ? ' ' : t.slice(k.a, k.b))).join('');
+}
+/** s with f applied to each part outside its texts. */
+function mapOutsideTexts(s, f) {
+    const t = String(s == null ? '' : s), out = [];
+    let part = '';
+    for (const k of scan(t)) {
+        if (k.k === 'text') {
+            out.push(f(part), t.slice(k.a, k.b));
+            part = '';
+        }
+        else
+            part += t.slice(k.a, k.b);
+    }
+    out.push(f(part));
+    return out.join('');
+}
+/** The names outside the texts, each once (2budget uses budget; 'budget' is a text). */
+function namesIn(s) {
+    const t = String(s == null ? '' : s), seen = [];
+    for (const k of scan(t))
+        if (k.k === 'name') {
+            const n = t.slice(k.a, k.b);
+            if (seen.indexOf(n) < 0)
+                seen.push(n);
+        }
+    return seen;
+}
+/** The #n outside the texts: their digits as texts, '?' for #?. */
+function refsIn(s) {
+    const t = String(s == null ? '' : s), out = [];
+    for (const k of scan(t))
+        if (k.k === 'ref')
+            out.push(t.slice(k.a + 1, k.b));
+    return out;
+}
+/** ans, ans2 … ans9 outside the texts: 1, 2 … 9 (counts). */
+function ansIn(s) {
+    const t = String(s == null ? '' : s), out = [];
+    for (const k of scan(t)) {
+        if (k.k !== 'name')
+            continue;
+        const m = /^ans([1-9]?)$/.exec(t.slice(k.a, k.b));
+        if (m)
+            out.push(m[1] ? m[1].charCodeAt(0) - 48 : 1);
+    }
+    return out;
+}
+return Object.freeze({ scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn });
+})();
 // ---- core/src/numbers.ts
 core.numbers = (function () {
 // QCalc core: reading the number boxes of the tools, and exact decimals and fractions (refactor/pilot-price-split, 12-15).
@@ -907,11 +1045,8 @@ function readAmount(text, nf, policy = POLICY.any) {
     return { kind: 'num', dec: decText(mk(v.m, v.e + shift)) };
 }
 /**
- * (2.2.1 stage 4a, K1・K5: moved from statPlain of the page as it was) a cell of a table of data (the statistics, a profile, the values
- * of a distribution) as the decimal typed: '' for an empty cell, null for one that is not a number. Read by readAmount with POLICY.data
- * (a number, 3万, 1500円, 100株; not a %); the decimal as it was typed when it is one, its groups taken out (1.500 keeps its three
- * decimals, which are the decimals of the data shown, and −0 its sign), else the value read (3万 as 30000); else a number with an
- * exponent (1.5e3, 2,5e-3 with a decimal comma) or with a point when the decimal sign is a comma, as the table took them before.
+ * (2.2.1 stage 4a: statPlain of the page, moved) a cell of a table of data as the decimal typed: '' empty, null not a number. readAmount
+ * with POLICY.data; the decimal as typed (1.500, −0) when it is one, else the value read (3万); else a number with an exponent.
  */
 function readCell(t, nf) {
     const s = String(t || '').trim();
@@ -1255,14 +1390,14 @@ function roundingOf(value, shown) {
     return null;
 }
 const SIGNED_DEC = /^[−-]?\d+(?:\.\d+)?(?:[eE][−+-]?\d+)?$/;
-/** An exact value as an Operand: a decimal when it is one ("1649", "−0.5", "1.5E8"), else the exact form; none (text) when empty. */
+/** An exact value: a decimal when it is one, else the exact form; none when empty. */
 function exactOperand(t) {
     const s = String(t == null ? '' : t).trim();
     if (!s)
         return { kind: 'unavailable', reason: 'text' };
     return SIGNED_DEC.test(s) ? { kind: 'decimal', text: s } : { kind: 'exactExpr', engineText: s };
 }
-/** An approximate decimal give or take radius (both in the engine's form), worked out with digits significant digits. */
+/** center ± radius, worked out with digits significant digits. */
 function approxOperand(center, radius, digits) {
     if (!SIGNED_DEC.test(center) || !SIGNED_DEC.test(radius))
         throw new RangeError('approxOperand: two decimals, not ' + JSON.stringify([center, radius]));
@@ -1270,11 +1405,11 @@ function approxOperand(center, radius, digits) {
 }
 /** No value, with its reason. */
 function noOperand(reason) { return { kind: 'unavailable', reason }; }
-/** What the engine is given for the Operand: the decimal, the exact form, "center±radius"; null when there is none. */
+/** What the engine is given; null for none. */
 function operandText(op) {
     return op.kind === 'decimal' ? op.text : op.kind === 'exactExpr' ? op.engineText : op.kind === 'approx' ? op.center + '±' + op.radius : null;
 }
-/** The decimal of the Operand in the engine's form ("-0.5"; the center of an approximate one), or null when it is an exact form or none. */
+/** The decimal (the center of an approximate one), or null. */
 function operandDecimal(op) {
     const t = op.kind === 'decimal' ? op.text : op.kind === 'approx' ? op.center : null;
     return t === null ? null : t.replace(/−/g, '-');

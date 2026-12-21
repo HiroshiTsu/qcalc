@@ -231,11 +231,8 @@ export function readAmount(text: unknown, nf: NumberFormat, policy: FieldPolicy 
 }
 
 /**
- * (2.2.1 stage 4a, K1・K5: moved from statPlain of the page as it was) a cell of a table of data (the statistics, a profile, the values
- * of a distribution) as the decimal typed: '' for an empty cell, null for one that is not a number. Read by readAmount with POLICY.data
- * (a number, 3万, 1500円, 100株; not a %); the decimal as it was typed when it is one, its groups taken out (1.500 keeps its three
- * decimals, which are the decimals of the data shown, and −0 its sign), else the value read (3万 as 30000); else a number with an
- * exponent (1.5e3, 2,5e-3 with a decimal comma) or with a point when the decimal sign is a comma, as the table took them before.
+ * (2.2.1 stage 4a: statPlain of the page, moved) a cell of a table of data as the decimal typed: '' empty, null not a number. readAmount
+ * with POLICY.data; the decimal as typed (1.500, −0) when it is one, else the value read (3万); else a number with an exponent.
  */
 export function readCell(t: unknown, nf: NumberFormat): string | null {
   const s = String(t || '').trim();
