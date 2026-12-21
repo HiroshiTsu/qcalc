@@ -30951,10 +30951,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // ((2.2.0, QRF-68) keep: a line pasted into the history, the field and its message left as they are; a failure is counted by the paste)
   async function itCommit(kind, raw, keep) {
-    const w = await itWork(kind, raw, false);
+    const edits = exprEl.edits, w = await itWork(kind, raw, false);
     if (!w.ok) { if (!keep) { msgEl.textContent = w.error; msgEl.className = 'msg error'; } return; }
     addToolLine(Object.assign({}, w.r, { mini: w.r.mini || null }));
-    if (!keep) { exprEl.value = ''; exprChanged(); showPreview(null); msgEl.textContent = ''; }
+    // ((2.2.1, fix/review7-it, CW-3 of the reviewer's whole review of 12-21) the field emptied only when it was not edited while it.js
+    // loaded (its edits counted as for RPN's ENTER, A9): until then what was typed meanwhile was lost, also the same text typed again
+    if (!keep) { if (exprEl.edits === edits) { exprEl.value = ''; exprChanged(); showPreview(null); } msgEl.textContent = ''; }
   }
   // the band of the signs of sets or of logic above the field, while such an expression is typed
   // (made when first needed: exprChanged may come before this part of the file has run)

@@ -1,6 +1,6 @@
 # app.js の関数の地図（自動で作る：node core/tools/function-map.mjs）
 
-R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 35,469、ページの関数の一番上の関数 1,556、共有の変数（let）133。
+R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 35,471、ページの関数の一番上の関数 1,556、共有の変数（let）133。
 
 - 「書く変数」は、その関数（中の関数も含む）が代入する共有の変数。同じ名前を中で宣言した関数の分は数えない（簡単な決まり）。
 - 部分は app.js の「// ------- 名前」の区切り。行は今の app.js の行。
@@ -20,11 +20,11 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | simpleTool | 26596 | 213 | everyday calculations (1.12.0, C1) | 0440-everyday-calculations.js |
 | openSections | 24780 | 208 | volume from measured values (1.11.0) | 0370-volume-from-measured-values.js |
 | curveSolidShape | 15590 | 204 | solids of revolution (2D graph, 1.11.0) | 0240-solids-of-revolution.js |
-| openSettings | 33032 | 202 | settings | 0520-settings.js |
+| openSettings | 33034 | 202 | settings | 0520-settings.js |
 | liquidPaint | 20820 | 195 | 3D plot | 0310-3d-plot-3.js |
 | openProfileTool | 24000 | 193 | solid from a profile (1.12.0, D2; QCalc Pro) | 0340-solid-from-a-profile.js |
 | openWhole | 8482 | 189 | next steps and details (1.15.0) | 0130-next-steps-and-details-1.js |
-| openPhysicsTool | 31310 | 189 | tools | 0480-tools-1.js |
+| openPhysicsTool | 31312 | 189 | tools | 0480-tools-1.js |
 | surfacePaint | 19814 | 177 | 3D plot | 0300-3d-plot-2.js |
 | openPlot | 12833 | 174 | sliders (1.15.0) | 0190-sliders.js |
 | build3d | 18153 | 174 | 3D plot | 0290-3d-plot-1.js |
@@ -34,7 +34,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | openConverter | 30342 | 157 | statistics (1.12.0, C4) | 0470-statistics-2.js |
 | notePasteRead | 28342 | 155 | statistics (1.12.0, C4) | 0460-statistics-1.js |
 | openDefs | 25085 | 146 | user definitions | 0380-user-definitions.js |
-| PHYS | 31068 | 144 | tools | 0480-tools-1.js |
+| PHYS | 31070 | 144 | tools | 0480-tools-1.js |
 | buildVolume3d | 16376 | 141 | volume (3D graph) | 0260-volume.js |
 | applyHistEdit | 10692 | 139 | a line of the history edited in place (1.15.0) | 0150-a-line-of-the.js |
 | buildRevolution | 15337 | 139 | solids of revolution (2D graph, 1.11.0) | 0240-solids-of-revolution.js |
@@ -65,13 +65,13 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | liveCellOn | 1396 | 7 | 2 | liveCell, liveCellOff |
 | page | 1678 | 7 | 2 | setPage, settingsChanged |
 | sugData | 11717 | 6 | 2 | buildSugData, invalidateCatalogs |
-| backupTip | 35097 | 5 | 2 | closeBackupTip, maybeBackupTip |
+| backupTip | 35099 | 5 | 2 | closeBackupTip, maybeBackupTip |
 | newsCard | 1367 | 4 | 2 | closeNews, showNews |
 | fromBand | 1397 | 4 | 2 | hideFromBand, showFromBand |
 | ansLater | 448 | 3 | 2 | ansAgain, ansBack |
 | committing | 4890 | 3 | 2 | commit, commitWork |
 | stopping | 4890 | 3 | 2 | commit, commitWork |
-| skinTip | 35162 | 3 | 2 | closeSkinTip, maybeSkinTip |
+| skinTip | 35164 | 3 | 2 | closeSkinTip, maybeSkinTip |
 | histQuery | 1367 | 2 | 2 | closeHistSearch, openHistSearch |
 | liveComposing | 1396 | 2 | 2 | liveCell, liveCellOff |
 | autoFolded | 1467 | 2 | 2 | autoFold, foldKeys |
@@ -83,7 +83,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | nextOpts | 11179 | 1 | 2 | runStarter, takeNextOpts |
 | sugLoading | 11717 | 1 | 2 | invalidateCatalogs, loadSugData |
 | sugSeq | 11717 | 1 | 2 | keepLine, updateSuggest |
-| histImport | 33826 | 1 | 2 | clearHistImport, importHistory |
+| histImport | 33828 | 1 | 2 | clearHistImport, importHistory |
 | S | 601 | 79 | 1 | openSettings |
 | NF | 672 | 46 | 1 | applyNumFmt |
 | commaMode | 672 | 36 | 1 | applyNumFmt |
@@ -98,7 +98,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | histReveal | 1400 | 3 | 1 | revealHistLine |
 | pinch | 1527 | 3 | 1 | bindPinch |
 | olderJob | 7639 | 3 | 1 | renderHistory |
-| engineName | 33333 | 3 | 1 | startEngine |
+| engineName | 33335 | 3 | 1 | startEngine |
 | toastTimer | 289 | 2 | 1 | toast |
 | ansFromPage | 458 | 2 | 1 | setAnsFromPage |
 | memory | 1369 | 2 | 1 | memOp |
@@ -1626,282 +1626,282 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | itKindOf | 30924 | 15 | — | 0480-tools-1.js |
 | itWork | 30939 | 4 | — | 0480-tools-1.js |
 | itPreview | 30944 | 8 | itSeq | 0480-tools-1.js |
-| itCommit | 30953 | 6 | — | 0480-tools-1.js |
-| updateItBand | 30962 | 16 | itBand, itBandKind | 0480-tools-1.js |
-| openIT | 30978 | 3 | — | 0480-tools-1.js |
-| useTool | 30981 | 11 | — | 0480-tools-1.js |
-| toolRow | 30992 | 5 | — | 0480-tools-1.js |
-| openTools | 30997 | 34 | — | 0480-tools-1.js |
-| PH_CATS | 31040 | 2 | — | 0480-tools-1.js |
-| PV | 31043 | 23 | — | 0480-tools-1.js |
-| PHYS | 31068 | 144 | — | 0480-tools-1.js |
-| sigDigits | 31213 | 8 | — | 0480-tools-1.js |
-| sigRound | 31223 | 13 | — | 0480-tools-1.js |
-| unitShow | 31237 | 1 | — | 0480-tools-1.js |
-| supNum | 31238 | 1 | — | 0480-tools-1.js |
-| unitDim | 31241 | 8 | — | 0480-tools-1.js |
-| physValue | 31251 | 11 | — | 0480-tools-1.js |
-| physParse | 31263 | 6 | — | 0480-tools-1.js |
-| physSolve | 31270 | 40 | — | 0480-tools-1.js |
-| openPhysicsTool | 31310 | 189 | — | 0480-tools-1.js |
-| PR_UNITS | 31507 | 1 | — | 0480-tools-1.js |
-| PR_LEVELS | 31508 | 1 | — | 0480-tools-1.js |
-| prRng | 31511 | 5 | — | 0480-tools-1.js |
-| prGcd | 31516 | 1 | — | 0480-tools-1.js |
-| prQ | 31517 | 1 | — | 0480-tools-1.js |
-| prQtext | 31518 | 1 | — | 0480-tools-1.js |
-| prPoly | 31521 | 9 | — | 0480-tools-1.js |
-| prMake | 31531 | 75 | — | 0480-tools-1.js |
-| prSteps | 31607 | 1 | — | 0480-tools-1.js |
-| prAsk | 31608 | 6 | — | 0480-tools-1.js |
-| prAnswer | 31615 | 8 | — | 0480-tools-1.js |
-| prParts | 31624 | 7 | — | 0480-tools-1.js |
-| prJudge | 31632 | 23 | — | 0480-tools-1.js |
-| prHint | 31656 | 11 | — | 0480-tools-1.js |
-| prRedo | 31667 | 1 | — | 0480-tools-1.js |
-| prRedoAdd | 31668 | 1 | — | 0480-tools-1.js |
-| prRedoDel | 31669 | 1 | — | 0480-tools-1.js |
-| PR_IT_UNITS | 31673 | 2 | — | 0480-tools-1.js |
-| prIsIT | 31675 | 1 | — | 0480-tools-1.js |
-| prSub | 31676 | 1 | — | 0480-tools-1.js |
-| prGroup4 | 31677 | 1 | — | 0480-tools-1.js |
-| prMakeIT | 31678 | 76 | — | 0480-tools-1.js |
-| prAskIT | 31754 | 26 | — | 0480-tools-1.js |
-| prAnswerIT | 31780 | 12 | — | 0480-tools-1.js |
-| prJudgeIT | 31792 | 18 | — | 0480-tools-1.js |
-| prHintIT | 31811 | 25 | — | 0480-tools-1.js |
-| IT_FIELDS | 31839 | 32 | — | 0480-tools-1.js |
-| itGoName | 31987 | 6 | — | 0490-tools-2.js |
-| itGo | 31993 | 4 | — | 0490-tools-2.js |
-| itIndexInto | 31998 | 23 | — | 0490-tools-2.js |
-| openITIndex | 32021 | 12 | — | 0490-tools-2.js |
-| prPrintPage | 32035 | 13 | — | 0490-tools-2.js |
-| prPrint | 32048 | 10 | prLastPrint | 0490-tools-2.js |
-| openPracticeTool | 32058 | 107 | — | 0490-tools-2.js |
-| LEARN_CARDS | 32168 | 74 | — | 0490-tools-2.js |
-| LEARN_LEVELS | 32252 | 1 | — | 0490-tools-2.js |
-| cardOf | 32261 | 1 | — | 0490-tools-2.js |
-| levelName | 32262 | 1 | — | 0490-tools-2.js |
-| openLearn | 32263 | 30 | — | 0490-tools-2.js |
-| cardGraph | 32294 | 34 | — | 0490-tools-2.js |
-| cardExample | 32331 | 18 | — | 0490-tools-2.js |
-| cardSection | 32349 | 1 | — | 0490-tools-2.js |
-| symLearned | 32366 | 1 | — | 0490-tools-2.js |
-| symDictInto | 32367 | 26 | — | 0490-tools-2.js |
-| symExample | 32395 | 5 | — | 0490-tools-2.js |
-| symSlider | 32401 | 25 | — | 0490-tools-2.js |
-| openSymCard | 32427 | 25 | — | 0490-tools-2.js |
-| openSymPractice | 32454 | 33 | — | 0490-tools-2.js |
-| openCard | 32488 | 34 | — | 0490-tools-2.js |
-| autoArgs | 32523 | 10 | — | 0490-tools-2.js |
-| openAutoCard | 32533 | 27 | — | 0490-tools-2.js |
-| keyWhere | 32564 | 8 | — | 0490-tools-2.js |
-| howShown | 32572 | 1 | — | 0490-tools-2.js |
-| howGo | 32573 | 1 | — | 0490-tools-2.js |
-| howRow | 32574 | 9 | — | 0490-tools-2.js |
-| cardForLine | 32584 | 24 | — | 0490-tools-2.js |
-| cardKeys | 32609 | 1 | — | 0490-tools-2.js |
-| cardHow | 32614 | 7 | — | 0490-tools-2.js |
-| lsE | 32622 | 1 | — | 0490-tools-2.js |
-| lsS | 32623 | 1 | — | 0490-tools-2.js |
-| lessonFill | 32634 | 10 | — | 0490-tools-2.js |
-| prHow | 32645 | 1 | — | 0490-tools-2.js |
-| unitSheet | 32648 | 10 | — | 0490-tools-2.js |
-| newestLine | 32661 | 1 | — | 0490-tools-2.js |
-| openToolId | 32662 | 1 | — | 0490-tools-2.js |
-| open3dTry | 32663 | 7 | — | 0490-tools-2.js |
-| needLine | 32670 | 1 | — | 0490-tools-2.js |
-| APP_CARDS | 32671 | 36 | — | 0490-tools-2.js |
-| openAppCard | 32707 | 9 | — | 0490-tools-2.js |
-| ownFormulas | 32726 | 4 | — | 0490-tools-2.js |
-| openAreaTool | 32731 | 7 | — | 0490-tools-2.js |
-| openRevolutionTool | 32739 | 7 | — | 0490-tools-2.js |
+| itCommit | 30953 | 8 | — | 0480-tools-1.js |
+| updateItBand | 30964 | 16 | itBand, itBandKind | 0480-tools-1.js |
+| openIT | 30980 | 3 | — | 0480-tools-1.js |
+| useTool | 30983 | 11 | — | 0480-tools-1.js |
+| toolRow | 30994 | 5 | — | 0480-tools-1.js |
+| openTools | 30999 | 34 | — | 0480-tools-1.js |
+| PH_CATS | 31042 | 2 | — | 0480-tools-1.js |
+| PV | 31045 | 23 | — | 0480-tools-1.js |
+| PHYS | 31070 | 144 | — | 0480-tools-1.js |
+| sigDigits | 31215 | 8 | — | 0480-tools-1.js |
+| sigRound | 31225 | 13 | — | 0480-tools-1.js |
+| unitShow | 31239 | 1 | — | 0480-tools-1.js |
+| supNum | 31240 | 1 | — | 0480-tools-1.js |
+| unitDim | 31243 | 8 | — | 0480-tools-1.js |
+| physValue | 31253 | 11 | — | 0480-tools-1.js |
+| physParse | 31265 | 6 | — | 0480-tools-1.js |
+| physSolve | 31272 | 40 | — | 0480-tools-1.js |
+| openPhysicsTool | 31312 | 189 | — | 0480-tools-1.js |
+| PR_UNITS | 31509 | 1 | — | 0480-tools-1.js |
+| PR_LEVELS | 31510 | 1 | — | 0480-tools-1.js |
+| prRng | 31513 | 5 | — | 0480-tools-1.js |
+| prGcd | 31518 | 1 | — | 0480-tools-1.js |
+| prQ | 31519 | 1 | — | 0480-tools-1.js |
+| prQtext | 31520 | 1 | — | 0480-tools-1.js |
+| prPoly | 31523 | 9 | — | 0480-tools-1.js |
+| prMake | 31533 | 75 | — | 0480-tools-1.js |
+| prSteps | 31609 | 1 | — | 0480-tools-1.js |
+| prAsk | 31610 | 6 | — | 0480-tools-1.js |
+| prAnswer | 31617 | 8 | — | 0480-tools-1.js |
+| prParts | 31626 | 7 | — | 0480-tools-1.js |
+| prJudge | 31634 | 23 | — | 0480-tools-1.js |
+| prHint | 31658 | 11 | — | 0480-tools-1.js |
+| prRedo | 31669 | 1 | — | 0480-tools-1.js |
+| prRedoAdd | 31670 | 1 | — | 0480-tools-1.js |
+| prRedoDel | 31671 | 1 | — | 0480-tools-1.js |
+| PR_IT_UNITS | 31675 | 2 | — | 0480-tools-1.js |
+| prIsIT | 31677 | 1 | — | 0480-tools-1.js |
+| prSub | 31678 | 1 | — | 0480-tools-1.js |
+| prGroup4 | 31679 | 1 | — | 0480-tools-1.js |
+| prMakeIT | 31680 | 76 | — | 0480-tools-1.js |
+| prAskIT | 31756 | 26 | — | 0480-tools-1.js |
+| prAnswerIT | 31782 | 12 | — | 0480-tools-1.js |
+| prJudgeIT | 31794 | 18 | — | 0480-tools-1.js |
+| prHintIT | 31813 | 25 | — | 0480-tools-1.js |
+| IT_FIELDS | 31841 | 32 | — | 0480-tools-1.js |
+| itGoName | 31989 | 6 | — | 0490-tools-2.js |
+| itGo | 31995 | 4 | — | 0490-tools-2.js |
+| itIndexInto | 32000 | 23 | — | 0490-tools-2.js |
+| openITIndex | 32023 | 12 | — | 0490-tools-2.js |
+| prPrintPage | 32037 | 13 | — | 0490-tools-2.js |
+| prPrint | 32050 | 10 | prLastPrint | 0490-tools-2.js |
+| openPracticeTool | 32060 | 107 | — | 0490-tools-2.js |
+| LEARN_CARDS | 32170 | 74 | — | 0490-tools-2.js |
+| LEARN_LEVELS | 32254 | 1 | — | 0490-tools-2.js |
+| cardOf | 32263 | 1 | — | 0490-tools-2.js |
+| levelName | 32264 | 1 | — | 0490-tools-2.js |
+| openLearn | 32265 | 30 | — | 0490-tools-2.js |
+| cardGraph | 32296 | 34 | — | 0490-tools-2.js |
+| cardExample | 32333 | 18 | — | 0490-tools-2.js |
+| cardSection | 32351 | 1 | — | 0490-tools-2.js |
+| symLearned | 32368 | 1 | — | 0490-tools-2.js |
+| symDictInto | 32369 | 26 | — | 0490-tools-2.js |
+| symExample | 32397 | 5 | — | 0490-tools-2.js |
+| symSlider | 32403 | 25 | — | 0490-tools-2.js |
+| openSymCard | 32429 | 25 | — | 0490-tools-2.js |
+| openSymPractice | 32456 | 33 | — | 0490-tools-2.js |
+| openCard | 32490 | 34 | — | 0490-tools-2.js |
+| autoArgs | 32525 | 10 | — | 0490-tools-2.js |
+| openAutoCard | 32535 | 27 | — | 0490-tools-2.js |
+| keyWhere | 32566 | 8 | — | 0490-tools-2.js |
+| howShown | 32574 | 1 | — | 0490-tools-2.js |
+| howGo | 32575 | 1 | — | 0490-tools-2.js |
+| howRow | 32576 | 9 | — | 0490-tools-2.js |
+| cardForLine | 32586 | 24 | — | 0490-tools-2.js |
+| cardKeys | 32611 | 1 | — | 0490-tools-2.js |
+| cardHow | 32616 | 7 | — | 0490-tools-2.js |
+| lsE | 32624 | 1 | — | 0490-tools-2.js |
+| lsS | 32625 | 1 | — | 0490-tools-2.js |
+| lessonFill | 32636 | 10 | — | 0490-tools-2.js |
+| prHow | 32647 | 1 | — | 0490-tools-2.js |
+| unitSheet | 32650 | 10 | — | 0490-tools-2.js |
+| newestLine | 32663 | 1 | — | 0490-tools-2.js |
+| openToolId | 32664 | 1 | — | 0490-tools-2.js |
+| open3dTry | 32665 | 7 | — | 0490-tools-2.js |
+| needLine | 32672 | 1 | — | 0490-tools-2.js |
+| APP_CARDS | 32673 | 36 | — | 0490-tools-2.js |
+| openAppCard | 32709 | 9 | — | 0490-tools-2.js |
+| ownFormulas | 32728 | 4 | — | 0490-tools-2.js |
+| openAreaTool | 32733 | 7 | — | 0490-tools-2.js |
+| openRevolutionTool | 32741 | 7 | — | 0490-tools-2.js |
 
 ### lists
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| listTabs | 32751 | 8 | — | 0500-lists.js |
-| openLists | 32759 | 6 | — | 0500-lists.js |
-| recalcWithDigits | 32769 | 42 | — | 0500-lists.js |
+| listTabs | 32753 | 8 | — | 0500-lists.js |
+| openLists | 32761 | 6 | — | 0500-lists.js |
+| recalcWithDigits | 32771 | 42 | — | 0500-lists.js |
 
 ### result actions
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| beforeNote | 32828 | 2 | — | 0510-result-actions.js |
-| copyActs | 32830 | 1 | — | 0510-result-actions.js |
-| valueSheet | 32831 | 6 | — | 0510-result-actions.js |
-| resultSheet | 32839 | 12 | — | 0510-result-actions.js |
-| shownToEngine | 32853 | 7 | — | 0510-result-actions.js |
-| keepResult | 32865 | 45 | histPinned | 0510-result-actions.js |
+| beforeNote | 32830 | 2 | — | 0510-result-actions.js |
+| copyActs | 32832 | 1 | — | 0510-result-actions.js |
+| valueSheet | 32833 | 6 | — | 0510-result-actions.js |
+| resultSheet | 32841 | 12 | — | 0510-result-actions.js |
+| shownToEngine | 32855 | 7 | — | 0510-result-actions.js |
+| keepResult | 32867 | 45 | histPinned | 0510-result-actions.js |
 
 ### settings
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| openSettings | 33032 | 202 | S, lastSaved | 0520-settings.js |
-| settingsChanged | 33234 | 31 | groupShown, mathShown, page, page2, wrapShown | 0520-settings.js |
-| updateChips | 33267 | 10 | — | 0520-settings.js |
-| fitBar | 33281 | 8 | — | 0520-settings.js |
-| setPrecisionNow | 33292 | 10 | — | 0520-settings.js |
-| precisionSheet | 33303 | 14 | — | 0520-settings.js |
-| cycle | 33317 | 7 | — | 0520-settings.js |
+| openSettings | 33034 | 202 | S, lastSaved | 0520-settings.js |
+| settingsChanged | 33236 | 31 | groupShown, mathShown, page, page2, wrapShown | 0520-settings.js |
+| updateChips | 33269 | 10 | — | 0520-settings.js |
+| fitBar | 33283 | 8 | — | 0520-settings.js |
+| setPrecisionNow | 33294 | 10 | — | 0520-settings.js |
+| precisionSheet | 33305 | 14 | — | 0520-settings.js |
+| cycle | 33319 | 7 | — | 0520-settings.js |
 
 ### about
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| rateApp | 33343 | 5 | — | 0530-about.js |
-| shareApp | 33349 | 6 | — | 0530-about.js |
-| sendFeedback | 33357 | 9 | — | 0530-about.js |
-| openAbout | 33366 | 51 | — | 0530-about.js |
-| loadLicenses | 33418 | 10 | — | 0530-about.js |
-| openLicenses | 33428 | 26 | — | 0530-about.js |
+| rateApp | 33345 | 5 | — | 0530-about.js |
+| shareApp | 33351 | 6 | — | 0530-about.js |
+| sendFeedback | 33359 | 9 | — | 0530-about.js |
+| openAbout | 33368 | 51 | — | 0530-about.js |
+| loadLicenses | 33420 | 10 | — | 0530-about.js |
+| openLicenses | 33430 | 26 | — | 0530-about.js |
 
 ### Pro
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| TRY3D_LINE | 33458 | 1 | — | 0540-pro.js |
-| proPrompt | 33464 | 36 | sheetResolve | 0540-pro.js |
-| termsNotice | 33501 | 5 | — | 0540-pro.js |
-| openTerms | 33509 | 1 | — | 0540-pro.js |
-| cautionLine | 33515 | 4 | — | 0540-pro.js |
-| joinSentences | 33520 | 4 | — | 0540-pro.js |
-| PRO_FIXED | 33525 | 7 | — | 0540-pro.js |
-| PRO_PHOTO_LANG | 33537 | 1 | — | 0540-pro.js |
-| PRO_LINE | 33539 | 24 | — | 0540-pro.js |
-| PRO_INFO | 33564 | 32 | — | 0540-pro.js |
-| proFeatures | 33600 | 7 | — | 0540-pro.js |
-| proIco | 33630 | 6 | — | 0540-pro.js |
-| freeFeatures | 33637 | 6 | — | 0540-pro.js |
-| openPro | 33643 | 7 | — | 0540-pro.js |
-| proStrip | 33654 | 18 | — | 0540-pro.js |
-| fillPro | 33672 | 78 | — | 0540-pro.js |
-| buyPro | 33750 | 4 | — | 0540-pro.js |
-| restorePro | 33754 | 5 | — | 0540-pro.js |
-| proChanged | 33760 | 11 | PRO | 0540-pro.js |
+| TRY3D_LINE | 33460 | 1 | — | 0540-pro.js |
+| proPrompt | 33466 | 36 | sheetResolve | 0540-pro.js |
+| termsNotice | 33503 | 5 | — | 0540-pro.js |
+| openTerms | 33511 | 1 | — | 0540-pro.js |
+| cautionLine | 33517 | 4 | — | 0540-pro.js |
+| joinSentences | 33522 | 4 | — | 0540-pro.js |
+| PRO_FIXED | 33527 | 7 | — | 0540-pro.js |
+| PRO_PHOTO_LANG | 33539 | 1 | — | 0540-pro.js |
+| PRO_LINE | 33541 | 24 | — | 0540-pro.js |
+| PRO_INFO | 33566 | 32 | — | 0540-pro.js |
+| proFeatures | 33602 | 7 | — | 0540-pro.js |
+| proIco | 33632 | 6 | — | 0540-pro.js |
+| freeFeatures | 33639 | 6 | — | 0540-pro.js |
+| openPro | 33645 | 7 | — | 0540-pro.js |
+| proStrip | 33656 | 18 | — | 0540-pro.js |
+| fillPro | 33674 | 78 | — | 0540-pro.js |
+| buyPro | 33752 | 4 | — | 0540-pro.js |
+| restorePro | 33756 | 5 | — | 0540-pro.js |
+| proChanged | 33762 | 11 | PRO | 0540-pro.js |
 
 ### export
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| historyCsv | 33776 | 30 | — | 0550-export.js |
-| plainNumber | 33811 | 10 | — | 0550-export.js |
-| clearHistImport | 33829 | 4 | histImport | 0550-export.js |
-| importHistory | 33833 | 6 | histImport | 0550-export.js |
-| csvContext | 33854 | 6 | — | 0550-export.js |
-| readContext | 33860 | 13 | — | 0550-export.js |
-| mapSnapshot | 33873 | 1 | — | 0550-export.js |
-| fitFormOk | 33878 | 1 | — | 0550-export.js |
-| histArith | 33884 | 28 | — | 0550-export.js |
-| histValueOk | 33912 | 1 | — | 0550-export.js |
-| histDec | 33920 | 1 | — | 0550-export.js |
-| histKindCell | 33928 | 1 | — | 0550-export.js |
-| histValueCell | 33935 | 1 | — | 0550-export.js |
-| histSolFits | 33938 | 9 | — | 0550-export.js |
-| histValueFits | 33950 | 21 | — | 0550-export.js |
-| histToolFromFile | 33975 | 15 | — | 0550-export.js |
-| histKeyExpr | 33991 | 1 | — | 0550-export.js |
-| histFromComma | 33993 | 7 | — | 0550-export.js |
-| histFromFile | 34004 | 6 | — | 0550-export.js |
-| histExprFromFile | 34013 | 4 | — | 0550-export.js |
-| histMinute | 34019 | 1 | — | 0550-export.js |
-| histFileSame | 34032 | 24 | — | 0550-export.js |
-| histAnswerKey | 34059 | 6 | — | 0550-export.js |
-| histSameLine | 34065 | 13 | — | 0550-export.js |
-| histMergeOk | 34081 | 1 | — | 0550-export.js |
-| renumberRead | 34086 | 14 | histNo | 0550-export.js |
-| histTimeFromFile | 34101 | 6 | — | 0550-export.js |
-| parseHistoryFile | 34108 | 91 | — | 0550-export.js |
-| histLoss | 34212 | 1 | — | 0550-export.js |
-| histCsvKey | 34213 | 1 | — | 0550-export.js |
-| readHistoryFile | 34222 | 85 | histPinned | 0550-export.js |
-| historyFileText | 34311 | 1 | — | 0550-export.js |
-| exportHistory | 34314 | 25 | — | 0550-export.js |
+| historyCsv | 33778 | 30 | — | 0550-export.js |
+| plainNumber | 33813 | 10 | — | 0550-export.js |
+| clearHistImport | 33831 | 4 | histImport | 0550-export.js |
+| importHistory | 33835 | 6 | histImport | 0550-export.js |
+| csvContext | 33856 | 6 | — | 0550-export.js |
+| readContext | 33862 | 13 | — | 0550-export.js |
+| mapSnapshot | 33875 | 1 | — | 0550-export.js |
+| fitFormOk | 33880 | 1 | — | 0550-export.js |
+| histArith | 33886 | 28 | — | 0550-export.js |
+| histValueOk | 33914 | 1 | — | 0550-export.js |
+| histDec | 33922 | 1 | — | 0550-export.js |
+| histKindCell | 33930 | 1 | — | 0550-export.js |
+| histValueCell | 33937 | 1 | — | 0550-export.js |
+| histSolFits | 33940 | 9 | — | 0550-export.js |
+| histValueFits | 33952 | 21 | — | 0550-export.js |
+| histToolFromFile | 33977 | 15 | — | 0550-export.js |
+| histKeyExpr | 33993 | 1 | — | 0550-export.js |
+| histFromComma | 33995 | 7 | — | 0550-export.js |
+| histFromFile | 34006 | 6 | — | 0550-export.js |
+| histExprFromFile | 34015 | 4 | — | 0550-export.js |
+| histMinute | 34021 | 1 | — | 0550-export.js |
+| histFileSame | 34034 | 24 | — | 0550-export.js |
+| histAnswerKey | 34061 | 6 | — | 0550-export.js |
+| histSameLine | 34067 | 13 | — | 0550-export.js |
+| histMergeOk | 34083 | 1 | — | 0550-export.js |
+| renumberRead | 34088 | 14 | histNo | 0550-export.js |
+| histTimeFromFile | 34103 | 6 | — | 0550-export.js |
+| parseHistoryFile | 34110 | 91 | — | 0550-export.js |
+| histLoss | 34214 | 1 | — | 0550-export.js |
+| histCsvKey | 34215 | 1 | — | 0550-export.js |
+| readHistoryFile | 34224 | 85 | histPinned | 0550-export.js |
+| historyFileText | 34313 | 1 | — | 0550-export.js |
+| exportHistory | 34316 | 25 | — | 0550-export.js |
 
 ### quick ways into the app (1.12.0, C3)
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| quickApi | 34345 | 5 | — | 0560-quick-ways-into-the.js |
-| quickLabels | 34350 | 7 | — | 0560-quick-ways-into-the.js |
-| syncWidget | 34358 | 9 | widgetSent | 0560-quick-ways-into-the.js |
-| syncQuick | 34368 | 5 | — | 0560-quick-ways-into-the.js |
-| quickRow | 34374 | 6 | — | 0560-quick-ways-into-the.js |
-| quickMatches | 34383 | 5 | — | 0560-quick-ways-into-the.js |
-| openQuickSheet | 34401 | 29 | sheetResolve | 0560-quick-ways-into-the.js |
-| quickSteps | 34431 | 22 | sheetResolve | 0560-quick-ways-into-the.js |
-| quickAnswer | 34454 | 7 | — | 0560-quick-ways-into-the.js |
-| fileSaved | 34461 | 14 | savingWhat | 0560-quick-ways-into-the.js |
+| quickApi | 34347 | 5 | — | 0560-quick-ways-into-the.js |
+| quickLabels | 34352 | 7 | — | 0560-quick-ways-into-the.js |
+| syncWidget | 34360 | 9 | widgetSent | 0560-quick-ways-into-the.js |
+| syncQuick | 34370 | 5 | — | 0560-quick-ways-into-the.js |
+| quickRow | 34376 | 6 | — | 0560-quick-ways-into-the.js |
+| quickMatches | 34385 | 5 | — | 0560-quick-ways-into-the.js |
+| openQuickSheet | 34403 | 29 | sheetResolve | 0560-quick-ways-into-the.js |
+| quickSteps | 34433 | 22 | sheetResolve | 0560-quick-ways-into-the.js |
+| quickAnswer | 34456 | 7 | — | 0560-quick-ways-into-the.js |
+| fileSaved | 34463 | 14 | savingWhat | 0560-quick-ways-into-the.js |
 
 ### back/pause
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| RESET_PARTS | 34496 | 7 | — | 0570-back-pause.js |
-| resetKeys | 34507 | 20 | — | 0570-back-pause.js |
-| resetSheet | 34527 | 23 | sheetResolve | 0570-back-pause.js |
-| undoKept | 34552 | 12 | — | 0570-back-pause.js |
-| undoReady | 34566 | 4 | — | 0570-back-pause.js |
-| UNDO_FULL | 34570 | 2 | — | 0570-back-pause.js |
-| ENGINE_WAIT | 34572 | 1 | — | 0570-back-pause.js |
-| undoAfterFailure | 34575 | 7 | — | 0570-back-pause.js |
-| resetAll | 34582 | 29 | histNo | 0570-back-pause.js |
-| deleteUserDefs | 34612 | 5 | — | 0570-back-pause.js |
-| putBackDefs | 34618 | 10 | — | 0570-back-pause.js |
-| resetUndo | 34628 | 20 | — | 0570-back-pause.js |
-| BACKUP_PARTS | 34688 | 7 | — | 0570-back-pause.js |
-| backupPartOf | 34697 | 9 | — | 0570-back-pause.js |
-| plainObj | 34706 | 1 | — | 0570-back-pause.js |
-| nameOk | 34708 | 1 | — | 0570-back-pause.js |
-| textOk | 34709 | 1 | — | 0570-back-pause.js |
-| defVarOk | 34710 | 1 | — | 0570-back-pause.js |
-| defFuncOk | 34711 | 1 | — | 0570-back-pause.js |
-| symIdsOk | 34714 | 2 | — | 0570-back-pause.js |
-| backupValue | 34717 | 51 | — | 0570-back-pause.js |
-| backupCheck | 34771 | 45 | — | 0570-back-pause.js |
-| backupDefsOf | 34820 | 4 | — | 0570-back-pause.js |
-| utf8Size | 34845 | 10 | — | 0570-back-pause.js |
-| megabytes | 34855 | 1 | — | 0570-back-pause.js |
-| groupedInt | 34856 | 1 | — | 0570-back-pause.js |
-| backupOver | 34858 | 35 | — | 0570-back-pause.js |
-| backupData | 34894 | 23 | — | 0570-back-pause.js |
-| backupExport | 34917 | 36 | savingWhat | 0570-back-pause.js |
-| backupSaved | 34954 | 12 | — | 0570-back-pause.js |
-| backupImportPick | 34968 | 18 | backupPicker | 0570-back-pause.js |
-| backupFailText | 34986 | 13 | — | 0570-back-pause.js |
-| backupArrived | 35000 | 7 | — | 0570-back-pause.js |
-| backupSheet | 35008 | 25 | sheetResolve | 0570-back-pause.js |
-| defineAll | 35038 | 12 | — | 0570-back-pause.js |
-| backupApply | 35050 | 44 | — | 0570-back-pause.js |
-| closeBackupTip | 35098 | 1 | backupTip | 0570-back-pause.js |
-| maybeBackupTip | 35099 | 21 | backupTip | 0570-back-pause.js |
+| RESET_PARTS | 34498 | 7 | — | 0570-back-pause.js |
+| resetKeys | 34509 | 20 | — | 0570-back-pause.js |
+| resetSheet | 34529 | 23 | sheetResolve | 0570-back-pause.js |
+| undoKept | 34554 | 12 | — | 0570-back-pause.js |
+| undoReady | 34568 | 4 | — | 0570-back-pause.js |
+| UNDO_FULL | 34572 | 2 | — | 0570-back-pause.js |
+| ENGINE_WAIT | 34574 | 1 | — | 0570-back-pause.js |
+| undoAfterFailure | 34577 | 7 | — | 0570-back-pause.js |
+| resetAll | 34584 | 29 | histNo | 0570-back-pause.js |
+| deleteUserDefs | 34614 | 5 | — | 0570-back-pause.js |
+| putBackDefs | 34620 | 10 | — | 0570-back-pause.js |
+| resetUndo | 34630 | 20 | — | 0570-back-pause.js |
+| BACKUP_PARTS | 34690 | 7 | — | 0570-back-pause.js |
+| backupPartOf | 34699 | 9 | — | 0570-back-pause.js |
+| plainObj | 34708 | 1 | — | 0570-back-pause.js |
+| nameOk | 34710 | 1 | — | 0570-back-pause.js |
+| textOk | 34711 | 1 | — | 0570-back-pause.js |
+| defVarOk | 34712 | 1 | — | 0570-back-pause.js |
+| defFuncOk | 34713 | 1 | — | 0570-back-pause.js |
+| symIdsOk | 34716 | 2 | — | 0570-back-pause.js |
+| backupValue | 34719 | 51 | — | 0570-back-pause.js |
+| backupCheck | 34773 | 45 | — | 0570-back-pause.js |
+| backupDefsOf | 34822 | 4 | — | 0570-back-pause.js |
+| utf8Size | 34847 | 10 | — | 0570-back-pause.js |
+| megabytes | 34857 | 1 | — | 0570-back-pause.js |
+| groupedInt | 34858 | 1 | — | 0570-back-pause.js |
+| backupOver | 34860 | 35 | — | 0570-back-pause.js |
+| backupData | 34896 | 23 | — | 0570-back-pause.js |
+| backupExport | 34919 | 36 | savingWhat | 0570-back-pause.js |
+| backupSaved | 34956 | 12 | — | 0570-back-pause.js |
+| backupImportPick | 34970 | 18 | backupPicker | 0570-back-pause.js |
+| backupFailText | 34988 | 13 | — | 0570-back-pause.js |
+| backupArrived | 35002 | 7 | — | 0570-back-pause.js |
+| backupSheet | 35010 | 25 | sheetResolve | 0570-back-pause.js |
+| defineAll | 35040 | 12 | — | 0570-back-pause.js |
+| backupApply | 35052 | 44 | — | 0570-back-pause.js |
+| closeBackupTip | 35100 | 1 | backupTip | 0570-back-pause.js |
+| maybeBackupTip | 35101 | 21 | backupTip | 0570-back-pause.js |
 
 ### boot
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| SKINS | 35132 | 3 | — | 0580-boot.js |
-| activeSkin | 35135 | 1 | — | 0580-boot.js |
-| skinFace | 35137 | 6 | — | 0580-boot.js |
-| openSettingAt | 35144 | 8 | — | 0580-boot.js |
-| openThemes | 35153 | 5 | — | 0580-boot.js |
-| closeSkinTip | 35163 | 1 | skinTip | 0580-boot.js |
-| maybeSkinTip | 35164 | 21 | skinTip | 0580-boot.js |
-| tellBars | 35188 | 8 | barsTold | 0580-boot.js |
-| applyKeyHints | 35198 | 7 | — | 0580-boot.js |
-| addKeyHint | 35206 | 4 | — | 0580-boot.js |
-| syncKeyHints | 35210 | 6 | — | 0580-boot.js |
-| fitKeyHints | 35218 | 13 | — | 0580-boot.js |
-| applyTheme | 35232 | 23 | appearanceTold, skinShown | 0580-boot.js |
-| autoUpdateRates | 35263 | 17 | ratesTime | 0580-boot.js |
-| localizeStatic | 35287 | 20 | — | 0580-boot.js |
-| chooseLanguage | 35310 | 5 | — | 0580-boot.js |
-| langAutoLabel | 35316 | 5 | — | 0580-boot.js |
-| langAutoNote | 35321 | 1 | — | 0580-boot.js |
-| setLanguage | 35322 | 25 | — | 0580-boot.js |
-| boot | 35371 | 28 | — | 0580-boot.js |
-| startupMark | 35404 | 8 | — | 0580-boot.js |
-| startEngine | 35412 | 41 | commitWaiting, engineError, engineName, engineReady, ratesTime | 0580-boot.js |
+| SKINS | 35134 | 3 | — | 0580-boot.js |
+| activeSkin | 35137 | 1 | — | 0580-boot.js |
+| skinFace | 35139 | 6 | — | 0580-boot.js |
+| openSettingAt | 35146 | 8 | — | 0580-boot.js |
+| openThemes | 35155 | 5 | — | 0580-boot.js |
+| closeSkinTip | 35165 | 1 | skinTip | 0580-boot.js |
+| maybeSkinTip | 35166 | 21 | skinTip | 0580-boot.js |
+| tellBars | 35190 | 8 | barsTold | 0580-boot.js |
+| applyKeyHints | 35200 | 7 | — | 0580-boot.js |
+| addKeyHint | 35208 | 4 | — | 0580-boot.js |
+| syncKeyHints | 35212 | 6 | — | 0580-boot.js |
+| fitKeyHints | 35220 | 13 | — | 0580-boot.js |
+| applyTheme | 35234 | 23 | appearanceTold, skinShown | 0580-boot.js |
+| autoUpdateRates | 35265 | 17 | ratesTime | 0580-boot.js |
+| localizeStatic | 35289 | 20 | — | 0580-boot.js |
+| chooseLanguage | 35312 | 5 | — | 0580-boot.js |
+| langAutoLabel | 35318 | 5 | — | 0580-boot.js |
+| langAutoNote | 35323 | 1 | — | 0580-boot.js |
+| setLanguage | 35324 | 25 | — | 0580-boot.js |
+| boot | 35373 | 28 | — | 0580-boot.js |
+| startupMark | 35406 | 8 | — | 0580-boot.js |
+| startEngine | 35414 | 41 | commitWaiting, engineError, engineName, engineReady, ratesTime | 0580-boot.js |
