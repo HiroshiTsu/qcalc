@@ -352,6 +352,10 @@
 
 ## レビュー担当から
 
+- **12-21 17:0x（レビュー担当、D-090）integration/2.2.1 を 1da0f727 に進めた（65205cc7 からマージ）。** 入れたもの：fix/review8-graph（439535bd、WW-3・4・5、CN-1）、refactor/k2-engine-plot-221（be56705c、段 1E、エンジン 001d2375）、fix/test-chatgpt37-221（7af312a4、ChatGPT の 37 件を CI に。34 合格、決定どおりの 3 件を一覧に）。ぶつかりは function-map.md・parts.md だけ（作り直した）。手元の CI は全段 0（3 段は手元の node_modules の誤りで流し直した）。
+  - 段 0・段 1 の枝は、GitHub の invariants の段が直って通れば、同じように入れる（QCalc実装2 に CI の直しを頼んだ）。
+  - ChatGPT の設計案の章ごとの合格条件を、計画の付録 A に写した（plan/refactor-prevention-221 afdfbf8c）。段 2・3・4・5 の記録には、この表の条件を 1 つずつ書く。
+  - N-1（set_ans の save(…)）は 2.2.1 で QCalc実装 がエンジンの側で直す。N-2 は段 3 の defsVersion で直す。
 - **12-21 16:4x（オーナーの承認）feature/growth-221 を integration/2.2.1 に入れた：780b83fe → 65205cc7（早送り）。** 触った所は page/app/0040（設定を作るときの angle221）、0060（reviewWhy・countGoodAnswer・reviewMoment）、0090（inputNotes の角度の知らせ、engineOpts().angle を読む）、app/AndroidManifest.xml、i18n 8 言語、tests/retention/review-rules.cjs（15 項目）、tests/ui/test-growth221.js（9 項目）。手元の CI 48 段のうち 46 段が 0、失敗 0。
   - 段 1〜5 の枝は、integration/2.2.1 の 65205cc7 を取り込んでから入れてください（0090 の inputNotes の engine への頼み方と、0060 の待ちの世代番号が重なりやすい）。重なりは、入れるときにレビュー担当も合わせます。
 - **12-21 16:3x（D-088、オーナーの選択：ユーザーを増やす対策のうちアプリの 3 つを 2.2.1 に入れ、レビュー担当が作る）**：feature/growth-221（基点 integration/2.2.1 の 780b83fe）。
