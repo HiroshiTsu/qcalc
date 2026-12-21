@@ -85,6 +85,15 @@ const cases = [
   ['RG52', 'lateWrites: pop() of split(…) after an await (a new array) → not counted', ['app.js', "\n;(function () { async function guardLate(r) { await Bridge.send('user_defs'); return String(r).split(' ').pop(); } return guardLate; })();\n"], 0],
   ['RG53', 'lateWrites: pop() of a shared array after an await → counted', ['app.js', "\n;(function () { async function guardLate() { await Bridge.send('user_defs'); return P.guardList.pop(); } return guardLate; })();\n"], 1],
   ['RG54', 'lateWrites: the same with "// await-ok:" on the line where its function starts → not counted', ['app.js', "\n;(function () { async function guardLate() { // await-ok: runs alone (the guard's case)\n await Bridge.send('user_defs'); return P.guardList.pop(); } return guardLate; })();\n"], 0],
+  // ((2.2.1 stage 4a, K5) numCompare: a value compared or looked up as a Number (the reader on a line of its own, marked, so that only this
+  // count can see it)
+  ['RG67', 'a value compared as a Number (a === statVal(x)), the reader marked for numbers (numCompare, K5)', ['app.js', "\n;(function (a, x) { return a ===\n statVal(x); // num-ok: count\n })(1, '1');\n"], 1],
+  ['RG68', 'a set asked with a Number (m.has(Number(k)), numCompare, K5)', ['app.js', "\n;(function (m, k) { return m.has(\n Number(k)); // num-ok: index\n })(window.guardSet, '1');\n"], 1],
+  ['RG69', 'two decimals compared with QalcCore.numbers.decEq → not counted', ['app.js', "\n;(function (a, b) { return QalcCore.numbers.decEq(a, b); })('1', '1');\n"], 0],
+  ['RG70', 'a base compared as a Number, marked on its line // num-ok: count → not counted', ['app.js', "\n;(function (h) { return Number(h.base) !== 10; // num-ok: count\n })({ base: 10 });\n"], 0],
+  // ((2.2.1 stage 4, K7) exprRegex: a regular expression of its own that reads a name or a number
+  ['RG71', 'a regular expression that reads a name (exprRegex, K7)', ['app.js', "\n;(function (s) { return /[\\p{L}_][\\p{L}\\p{N}_]*/u.test(s); })('a');\n"], 1],
+  ['RG72', 'the same marked // regex-ok: on its line → not counted', ['app.js', "\n;(function (s) { return /[\\p{L}_][\\p{L}\\p{N}_]*/u.test(s); })('a'); // regex-ok: the guard's case\n"], 0],
 ];
 const dir = mkdtempSync(join(tmpdir(), 'ratchet-guard-'));
 const fails = [];
@@ -102,4 +111,4 @@ try {
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 console.log((cases.length - fails.length) + ' passed, ' + fails.length + ' failed');
-process.exit(fails.length || cases.length !== 63 ? 1 : 0);
+process.exit(fails.length || cases.length !== 69 ? 1 : 0);

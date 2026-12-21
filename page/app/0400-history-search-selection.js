@@ -162,12 +162,10 @@
     // then "= (¥2050 + 1) (¥2050 + 2)" or "≈ €1.200 + 1.230,67": the check of the units saw only letters)
     if (new Set(list.map(selKindOf)).size > 1) { selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') })); return; }
     // ((A10) the sum worked out and judged once for the bar and "the sum as a formula" (selJudge)
-    const { r, sum, unc, why } = await selJudge(list);
+    // ((2.2.1 stage 4, §5) its reason and text as the formula has them: no sum shown for any reason)
+    const j = await selJudge(list), { r, sum, unc } = j;
     if (!selGen.current(seq)) return;
-    if (r.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: r.messages[0].text })); return; }
-    if (!r.ok || !r.result || r.timeout) { selInfo.append(el('div', { class: 'form-hint warn', text: localMessage(r.error) || tr('t.could-not-add-them-up.106be2', 'Could not add them up', '合計を計算できませんでした') })); return; }
-    if (undoneMessage(r.result, r.messages)) { selInfo.append(el('div', { class: 'form-hint warn', text: undoneMessage(r.result, r.messages) })); return; }
-    if (why) { selInfo.append(el('div', { class: 'form-hint warn', text: why })); return; }
+    if (j.reason) { selInfo.append(el('div', { class: 'form-hint warn', text: j.text })); return; }
     // the average as a decimal (9/2 = 4 + 1/2 = 4.5 is more than the bar needs)
     const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum);
     if (!selGen.current(seq)) return;
@@ -180,7 +178,7 @@
   // (updateSelected) and "the sum as a formula" (selMore): for the same lines in the same versions (number, expression, answer, value, unit)
   // with the same settings one request, waited for by both; it gives { r, sum, unc, why } (why: the reason the units cannot be added up, or
   // ''). Until then the formula did not look at the bar's answer: 30° and 5, 5 km and 3 kg, refused by the bar, went in as #1 + #2
-  const selJudged = { key: '', done: null };
+  const selJudged = { key: '', done: null, state: '' };
   const selKey = (list) => JSON.stringify([engineOpts(), list.map((h) => [h.n, h.expr, h.result, h.input, h.units || null, h.prec])]);
   function selJudge(list) {
     const key = selKey(list);
@@ -188,11 +186,21 @@
     const vals = list.map((h) => insertText(h)), unc = selUnc(list, vals), sum = vals.map((v) => '(' + v + ')').join(' + ');
     // (1.16.0, feature/hist-excel: lines shown as decimals add up to a decimal, as in a spreadsheet: 52.8, not 52 + 4/5)
     const dec = list.every((h) => !/\//.test(String(h.result || '')));
+    // ((2.2.1 stage 4, §5 of ChatGPT's plan: the judgement with its state and its reason) state: 'allowed' or 'refused' ('processing' in
+    // selJudged.state while it is asked); reason: '' (added up), 'timeout' (it took too long), 'loss' (the sum lost its digits), 'error'
+    // (the engine gave no sum), 'undone' (an answer it could not give), 'units' (units that cannot be added up). Only the units refuse
+    // the formula (A10, the owner's decision of 12-21: a sum the engine did not give is put in as before, = works it out); the bar says
+    // every reason. text: what is said. key: the lines' versions it was judged for
     const done = (async () => {
       const r = unc.settle(await Bridge.send('calc', { expr: sum, opts: Object.assign(engineOpts(), dec ? { fraction: 'decimal' } : {}), timeout: 3000 }), sum);
-      return { r, sum, unc, why: selUnitsWhy(list, r) };
+      const why = selUnitsWhy(list, r), undone = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages) : '';
+      const reason = r.lossFail ? 'loss' : r.timeout ? 'timeout' : !r.ok || !r.result ? 'error' : undone ? 'undone' : why ? 'units' : '';
+      const text = reason === 'loss' ? r.messages[0].text : reason === 'error' || reason === 'timeout' ? localMessage(r.error) || tr('t.could-not-add-them-up.106be2', 'Could not add them up', '合計を計算できませんでした') : reason === 'undone' ? undone : why;
+      const j = { r, sum, unc, why, key, reason, text, state: reason === 'units' ? 'refused' : 'allowed' };
+      if (selJudged.key === key) selJudged.state = j.state; // await-ok: only while the judgement asked is that of these lines' versions (key)
+      return j;
     })();
-    selJudged.key = key; selJudged.done = done;
+    selJudged.key = key; selJudged.done = done; selJudged.state = 'processing';
     return done;
   }
   // the reason the units of the lines cannot be added up, from the engine's answer of their sum, or ''
@@ -220,26 +228,40 @@
   // ((2.2.1, stage 1, K2) the value of a line as a decimal (a fraction of its answer worked out again): one request for answerNumber and
   // tableAnswer, with a request that changes nothing, and not a value that would define something (CN-1: the value of a line read from a
   // file may be any text). The engine's reply, or null
-  async function lineDecimal(h) {
-    const src = insertText(h);
-    return src && QalcCore.engine.isAutoSafe(src) ? Bridge.ask('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000 }) : null;
+  // ((2.2.1 stage 4, K1) digits: at least this many significant digits, whatever the precision set (the value of a line, not as shown)
+  async function lineDecimal(h, digits) {
+    const src = insertText(h), o = Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' });
+    if (digits) o.precision = Math.max(Number(o.precision) || 0, digits); // num-ok: count (a number of digits)
+    return src && QalcCore.engine.isAutoSafe(src) ? Bridge.ask('calc', { expr: src, opts: o, timeout: 2000 }) : null;
   }
+  // ((2.2.1 stage 4, K1: ChatGPT's first rule, I2) the digits of the value of a line given to the statistics and a graph: as many as
+  // the value has when it is a decimal, else its exact form worked out with 20 significant digits or the precision set when it is more
+  const VALUE_DIGITS = 20;
   async function answerNumber(h) {
     if (!h || typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return null;
-    let t = h.result.split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
-    if (/\d\s*\/\s*\d/.test(t) && !/^\[/.test(t)) {
-      const r = await lineDecimal(h);
-      if (!r || !r.ok || !r.result || r.timeout) return null;
-      t = String(r.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
-    }
+    const last = (s) => String(s).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
+    // ((2.2.1 stage 4, K1: ChatGPT's first rule, I2) a line of the history with the exact form the engine gave: that value (insertText,
+    // as #n takes it), not the answer shown, which the precision and the display round (1/7 was 0.142857142857 with 12 digits and 0.1429
+    // with 4; a tool's 1649 shown 1600 was 1600). A decimal as it is (every digit, no engine); another exact form (1/7, √2, 12 kg)
+    // worked out to VALUE_DIGITS. A line without one (from an older version or a file) as before: the answer shown, a fraction of it
+    // worked out again. A line whose value is none (shortened, a text) gives none
+    const own = h.n !== undefined && typeof h.input === 'string' && !!h.input;
+    let t = own ? last(String(insertText(h) || '').replace(/^\((.*)\)$/, '$1')) : last(h.result);
+    if (own && !t) return null;
     // ((2.2.0, fix/review7-stats-input, A11: ChatGPT's review of 12-21) a number with a positive exponent (1.50E+8) or written with × 10
     // (1.0 × 10⁵, 1.5 × 10^−3: sheetNumber, as "Copy as a table") is a number; 0x10, 0b101, 0o77 (another base, also read from a file) are
     // not the number 0 with the unit x10. Until then those were left out of the statistics and graphs, and 0x10 was 0
     if (/^-?0[xbo][\dA-Fa-f]/.test(t)) return null;
-    t = sheetNumber(t);
-    const m = /^([¥$€£₩₹]?)\s*(-?\d+(?:\.\d+)?(?:E[+-]?\d+)?)\s*([A-Za-zµ°Ω′″'"][\w°µΩ²³/·⋅^′″'"]*)?$/.exec(t);
+    const NUM = /^([¥$€£₩₹]?)\s*(-?\d+(?:\.\d+)?(?:E[+-]?\d+)?)\s*([A-Za-zµ°Ω′″'"][\w°µΩ²³/·⋅^′″'"]*)?$/;
+    let m = NUM.exec(sheetNumber(t));
+    if (!m && (own || (/\d\s*\/\s*\d/.test(t) && !/^\[/.test(t)))) {
+      const r = await lineDecimal(h, own ? VALUE_DIGITS : 0);
+      if (!r || !r.ok || !r.result || r.timeout) return null;
+      m = NUM.exec(sheetNumber(last(r.result)));
+    }
     return m ? { v: m[2], unit: m[1] || m[3] || '' } : null;
   }
+
   // the same for a value of the calculation notes (a cell of a table: what is typed, or the expression of its formula)
   // ((2.2.1, the reviewer's CN-1 of 12-21) a cell that defines or changes something (k := 5, 2 + save(9, "k")) is not a number, and it is
   // not worked out: its column seen in the statistics or drawn defined k (asked with preview false). The same check as the graphs (QalcCore.engine.isAutoSafe)
@@ -264,9 +286,9 @@
     return { vals, unit, note: notes.join('. ') };
   }
   async function selMore() {
-    const list = history.filter((h) => histSel && histSel.has(h)), key0 = selKey(list);
-    // ((A10) the same lines still selected, in the same versions: what the menu was opened for (not after the lines were chosen again)
-    const same = () => { const now = history.filter((h) => histSel && histSel.has(h)); return now.length === list.length && now.every((h, i) => h === list[i]) && selKey(list) === key0; };
+    const list = history.filter((h) => histSel && histSel.has(h));
+    // ((A10) the same lines still selected: what the menu was opened for (not after the lines were chosen again; their versions: selJudge)
+    const sameLines = () => { const now = history.filter((h) => histSel && histSel.has(h)); return now.length === list.length && now.every((h, i) => h === list[i]); };
     if (!list.length) { toast(tr('t.nothing-is-selected.44b455', 'Nothing is selected', '何も選ばれていません'), 1500); return; }
     const k = await sheet(trf('t.selected.e5084b', '{0} selected', '{0} 行を選択', list.length), [
       ['stats', tr('t.see-them-in-the-statistics.edac42', 'See them in the statistics (the answers as data)', '統計で見る（答えをデータに）')],
@@ -288,18 +310,21 @@
         : new Set(use.map(selKindOf)).size > 1 ? tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') : '';
       if (refuse) { toast(refuse, 3200); return; } // (the lines stay selected, to be chosen again)
       // ((2.2.0, fix/review7-stats-input, A10) the bar's judgement of these lines waited for (one request, selJudge), its reason said when
-      // the units cannot be added up; nothing put in when the lines changed or were chosen again meanwhile
-      if (!same()) return;
-      const j = use.length ? await selJudge(use) : null;
-      if (!same()) return;
-      if (j && j.why) { toast(j.why, 3200); return; }
+      // the units cannot be added up; nothing put in when the lines were chosen again meanwhile
+      // ((2.2.1 stage 4, §5) the same lines edited meanwhile (other versions): judged again for what they are now (until then nothing was
+      // put in, with no word); refused when the judgement refuses (the units)
+      if (!sameLines()) return;
+      let j = use.length ? await selJudge(use) : null;
+      for (let n = 0; n < 3 && j && sameLines() && j.key !== selKey(use); n++) j = await selJudge(use);
+      if (!sameLines() || (j && j.key !== selKey(use))) return;
+      if (j && j.state === 'refused') { toast(j.text, 3200); return; }
       closeHistSelect();
       if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は入れていません（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
       if (!use.length) return;
       const text = use.map((h) => '#' + h.n).join(' + ');
       const f = /** @type {HTMLTextAreaElement} */ (document.getElementById('expr')), v = f.value, a = f.selectionStart === null ? v.length : f.selectionStart, b = f.selectionEnd === null ? v.length : f.selectionEnd;
       const put = v.trim() ? '(' + text + ')' : text;
-      f.value = v.trim() ? v.slice(0, a) + put + v.slice(b) : put; // await-ok: checked by same() after the wait (A10)
+      f.value = v.trim() ? v.slice(0, a) + put + v.slice(b) : put; // await-ok: checked by sameLines() and the judgement's key after the wait (A10)
       f.dispatchEvent(new Event('input', { bubbles: true }));
       focusExpr();
       const at = v.trim() ? a + put.length : put.length;
@@ -334,7 +359,7 @@
   }
   // the numbers to the statistics (one column) or to a graph (points: the number of the line or of the row, and the value)
   async function numbersTo(k, got, xOf) {
-    if (k === 'stats') statsWith({ cols: 1, rows: got.vals.slice(0, STAT_MAX).map((q) => [toDisplay(q.v)]), mode: 'data', chart: 'hist' });
+    if (k === 'stats') statsWith({ cols: 1, rows: got.vals.slice(0, STAT_MAX).map((q) => [q.v]), mode: 'data', chart: 'hist' });
     else await plotMatrixRows(got.vals.map((q) => [String(xOf(q.x)), q.v]));
     if (got.note) toast(got.note, 3200);
   }

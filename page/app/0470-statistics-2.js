@@ -200,7 +200,11 @@
   // ((A15) the table kept in another number format first written in this one, then the rows sent, which are in this one (numbersTo of the
   // history, pasteChoice). Until then the rows went in beside the fmt of the table kept, and openStatsTool wrote them again from that
   // format too: 1.234 and 2.345 sent after the format became 1,5 were 1234 and 2345)
+  // ((2.2.1 stage 4a, §2.2 of ChatGPT's plan of 12-21) the one way into the statistics from another place (the lines selected, a paste,
+  // the table of values): o.rows are values in the engine's form ("1.234", "-5", "1.5E8"), written here, once, as cells of the table in
+  // the number format of now (until then each of the three places wrote them, two with toDisplay and one with the text it copies)
   const statsWith = (o) => {
+    if (o.rows) o = Object.assign({}, o, { rows: o.rows.map((r) => r.map(toDisplay)) });
     const s = statsNow(store.get('qalc.stats', null) || {}), was = { cols: s.cols, rows: s.rows };
     if (o.rows && statTableOk(was) && was.rows.some((r) => r.some((c) => c.trim()))) s.prev = was;
     store.persist('qalc.stats', Object.assign(s, o));
@@ -313,8 +317,9 @@
         if (D.fmtAsk && !D.trying && !amb) { D.fmtAsk = false; save(); }
         askBar.hidden = !amb;
         if (!amb) return;
-        const plain = (v) => statNumAll(v).split(NF.group).join(''), vals = new Set();
-        const opts = amb.other.filter(([, v]) => !vals.has(v) && vals.add(v));
+        // ((2.2.1 stage 4a, K5) the values are decimals (statsAmbiguous): written with the decimal sign, two the same decimal shown once
+        const Q = QalcCore.numbers, plain = (v) => Q.decText(Q.parseDec(v)).replace('-', '−').replace('.', NF.dec), vals = new Set();
+        const opts = amb.other.filter(([, v]) => !vals.has(plain(v)) && vals.add(plain(v)));
         askBar.append(el('div', { class: 'stat-try-t', text: trf('t.this-table-was-kept-before.b20b6b', 'This table was kept before its number format was kept with it. “{0}” is read as {1}: is that right?', 'この表は、数の書き方を一緒に保存する前のものです。「{0}」を {1} と読んでいます。これで正しいですか？', amb.cell, plain(amb.as)) }),
           el('div', { class: 'stat-try-b' },
             tapButton({ class: 'btn stat-ask-yes', text: tr('t.yes-it-is-right.11ca08', 'Yes, it is right', 'はい、正しい') }, () => { D.fmtAsk = false; save(); showAsk(); }),
@@ -834,7 +839,9 @@
       // value kept that is still that of before in the engine's form and read otherwise now is put right)
       const dAt = () => {
         const k = D.dist.k, def = DIST_DEF[k], at = Object.assign({}, D.dist.at[k] || {});
-        for (const f of Object.keys(def)) if (at[f] === undefined || (at[f] === def[f] && statVal(def[f]) !== Number(def[f]))) at[f] = decSign(def[f]);
+        // ((2.2.1 stage 4a, K5) a default kept as it was written that is not read as the same decimal in the number format of now)
+        const sameDec = (t) => { const p = statPlain(t); return !!p && QalcCore.numbers.decEq(p, t); };
+        for (const f of Object.keys(def)) if (at[f] === undefined || (at[f] === def[f] && !sameDec(def[f]))) at[f] = decSign(def[f]);
         D.dist.at[k] = at;
         return at;
       };

@@ -6698,7 +6698,7 @@
     if (k === 'stats') {
       const two = cols.length >= 2;
       const pairs = two ? data.map((r) => [at(r, cols[0]), at(r, cols[1])]).filter((r) => r[0] !== null && r[1] !== null) : flat.map((v) => [v]);
-      const rows = pairs.slice(0, STAT_MAX).map((r) => r.map(toDisplay));
+      const rows = pairs.slice(0, STAT_MAX); // (in the engine's form: statsWith writes them)
       if (two && pairs.length < data.length) toast(trf('t.rows-with-an-empty-cell-were.79e994', 'Rows with an empty cell were left out ({0}): the two values of a row stay together', '空欄のある行は入れていません（{0} 行）。同じ行の 2 つの値を組にします', data.length - pairs.length), 3500);
       else if (pairs.length > STAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
       if (!rows.length) return;
@@ -7218,14 +7218,13 @@
   // are when #n and ans are found, put in, renumbered (clear and its Undo, a file read, the notes) or said to be gone. Until then
   // "ans" + "#1" + #1 was "(23)" + "(23)" + (23), and "#99" alone said that there is no line #99. referenceParts(s, f): f on the parts
   // outside quotes; referenceText(s): s with what is in quotes made spaces (for finding); replaceRefs(s, f): #n outside quotes replaced
-  function referenceParts(s, convert) {
-    const text = String(s == null ? '' : s);
-    if (!/["']/.test(text)) return convert(text);
-    return text.split(/("[^"]*"|'[^']*')/).map((t, i) => i % 2 ? t : convert(t)).join('');
-  }
-  function referenceText(s) { return String(s == null ? '' : s).replace(/"[^"]*"|'[^']*'/g, ' '); }
+  // ((2.2.1 stage 4, K7) the texts in quotes as the one reading of the core reads them (QalcCore.lex, as the engine: a quote right after a
+  // value is the unit of feet or inches, 5'3" and x'). Until then any two quotes made a text here: in 5'3" + #1 + 2' the #1 was hidden)
+  function referenceParts(s, convert) { return QalcCore.lex.mapOutsideTexts(s, convert); }
+  function referenceText(s) { return QalcCore.lex.outsideTexts(s); }
   function replaceRefs(s, f) { return referenceParts(s, (t) => t.replace(LINE_REF, f)); }
-  const lineRefs = (e) => Array.from(referenceText(e).matchAll(LINE_REF)).map((m) => (m[1] === '?' ? '?' : Number(m[1])));
+  // ((K7) the references of the core's reading: #n with at most 9 digits, as LINE_REF; a longer one is no line (expandLineRefs says so))
+  const lineRefs = (e) => QalcCore.lex.refsIn(e).filter((n) => n === '?' || n.length <= 9).map((n) => (n === '?' ? '?' : Number(n))); // num-ok: index (the number of a line)
   function expandLineRefs(expr, get) {
     // ((2.1.0, B-10 A05) "#" with more digits than a number of a line can have: no such line, never sent to the engine as a comment)
     const long = /#(\d{10,})/.exec(referenceText(expr));
@@ -7256,15 +7255,25 @@
       if (!line && n !== '?' && n > histNo) return { error: trf('t.there-is-no-line-numbered.d1d0b5', 'There is no line numbered #{0}', '#{0} という番号の行はありません', n) };
       if (!line) return { error: trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', n === '?' ? '?' : n) };
       if (own && n >= own) return { error: trf('t.is-not-a-line-above-this-one.4729a8', '#{0} is not a line above this one', '#{0} はこの行より上の行ではありません', n) };
-      const bx = bigGet(line); // ((HT-2) a long exact answer: its expression, worked out again with the same answer
-      if (bx) return bx;
-      const v = insertText(line);
-      const a = refApprox(line, v, pr); // ((2.0.0, 0-B) an approximate line with no exact form: with its uncertainty)
+      const rv = rowValue(line, pr), a = rv.approx;
       if (a) { if (!used.some((x) => x.label === a.label)) used.push(a); return a.text; }
-      return v ? v.replace(/^\((.*)\)$/, '$1') : { error: trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) };
+      const v = QalcCore.result.operandText(rv.op);
+      return v !== null ? v : { error: trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) };
     });
     rx.approx = used;
     return rx;
+  }
+  // ((2.2.1 stage 4, K1: §2.1 of ChatGPT's plan, moved out of expandHistRefs as it was) what a line gives the next calculation, one
+  // decision: op, a QalcCore.result Operand. A long exact answer: its expression, worked out again with the same answer (HT-2); an
+  // approximate line with no exact form: its decimal with its uncertainty (0-B; approx: what refApprox gives, for settleUnc); else the
+  // exact form the engine gave (insertText), as a decimal when it is one; none when the line is shortened or its answer is a text
+  /** @returns {{ op: import('../../core/src/result.ts').Operand, approx: ReturnType<typeof refApprox> }} */
+  function rowValue(line, pr) {
+    const R = QalcCore.result, bx = bigGet(line);
+    if (bx) return { op: R.exactOperand(bx), approx: null };
+    const v = insertText(line), a = refApprox(line, v, pr);
+    if (a) { const [center, radius] = a.text.split('±'); return { op: { kind: 'approx', center, radius, digits: a.p }, approx: a }; }
+    return { op: v ? R.exactOperand(v.replace(/^\((.*)\)$/, '$1')) : R.noOperand(line.cut || line.big ? 'cut' : 'text'), approx: null };
   }
   // Text to insert when a history result is reused. Normally the engine's exact text ("7/3"
   // where the screen shows "2 + 1/3 ≈ 2.333333333", "255" for a result shown as 0xFF), in
@@ -8514,7 +8523,7 @@
           openPlotWith([], { points: pts.map(([x, y]) => ({ x, y })) });
         }),
         tapButton({ class: 'btn', text: tr('t.into-the-statistics.295988', 'Into the statistics', '統計へ') }, () => {
-          const rows = p.rows.filter((r) => !r.v.none).map((r) => [decSign(r.x0), r.v.copy]).slice(0, STAT_MAX);
+          const rows = p.rows.filter((r) => !r.v.none).map((r) => [r.x0, toInternal(r.v.copy)]).slice(0, STAT_MAX); // (in the engine's form: statsWith writes them)
           if (!rows.length) { toast(tr('t.there-is-no-value-to-use.5114c7', 'There is no value to use', '使える値がありません'), 2200); return; }
           statsWith({ cols: 2, rows, mode: 'data' });
         }),
@@ -10637,9 +10646,9 @@
   // the names an expression defines ("x = 5", "x := 5", "f(x) := x^2") and whether it uses a name or ans
   const defName = (e) => { const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(e || ''); return m && !/^ans\d?$/.test(m[1]) ? m[1] : null; };
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const quoted = (e) => String(e || '').replace(/(^|[^\d'′])"[^"]*"/g, '$1 '); // ((A14) the texts in "" left out; 3" after a number is inches
   const usesName = (e, name) => new RegExp('(^|[^\\p{L}\\p{N}_])' + escRe(name) + '(?![\\p{L}\\p{N}_])', 'u').test(e || '');
-  const ansUses = (e) => Array.from(referenceText(e).matchAll(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu)).map((m) => (m[2] ? Number(m[2]) : 1));
+  // ((2.2.1 stage 4, K7) ans, ans2 … of an expression as the core reads them (QalcCore.lex: not in a text)
+  const ansUses = (e) => QalcCore.lex.ansIn(e);
   // the expression of line i with ans (ans2 …) as the results of the lines above it then (not the newest ans)
   // (1.16.0, feature/hist-excel) "#12" in the expression of line i: the answer of line 12 as the history has it now, or the
   // error (a line that is gone, or not above line i)
@@ -10747,11 +10756,12 @@
     // (1.16.0, feature/hist-excel: and "#12" of a changed line, by its number)
     const changedNo = new Set([history[i] && history[i].n]);
     for (let j = i + 1; j < history.length; j++) {
-      // ((2.2.0, fix/review7-stats-input, A14: ChatGPT's review of 12-21) a name inside "" is a text, not the variable (quoted): len("budget")
-      // is not worked out again when budget changes, nor the lines that go on from it. Inside '' it still counts, and " after a number is not a
-      // text (' and " are also feet and inches, minutes and seconds, 5'3": a line left out would keep its old answer)
-      const e = history[j].expr, dn = defName(e), body = quoted(dn ? String(e).replace(/^[^=]*=/, '') : e);
-      const dep = ansUses(e).some((n) => changed.has(ansIdx(j, n))) || Array.from(names).some((nm) => usesName(body, nm)) || lineRefs(e).some((n) => changedNo.has(n)); // ((2.1.0, B-10 A02) ans as the engine had it
+      // ((2.2.0, fix/review7-stats-input, A14: ChatGPT's review of 12-21) a name inside "" is a text, not the variable: len("budget") is not
+      // worked out again when budget changes, nor the lines that go on from it. ((2.2.1 stage 4, K7) the names as the core reads them
+      // (QalcCore.lex.namesIn), as the engine: inside '' a text too ('budget' is the text "budget"), a quote right after a value a unit
+      // (5'3": what follows is not hidden), and 2budget uses budget (until then the name had to follow a character that is no digit)
+      const e = history[j].expr, dn = defName(e), used = QalcCore.lex.namesIn(dn ? String(e).replace(/^[^=]*=/, '') : e);
+      const dep = ansUses(e).some((n) => changed.has(ansIdx(j, n))) || Array.from(names).some((nm) => used.indexOf(nm) >= 0) || lineRefs(e).some((n) => changedNo.has(n)); // ((2.1.0, B-10 A02) ans as the engine had it
       if (dep) changedNo.add(history[j].n);
       if (dep) { changed.add(j); list.push(j); if (dn) names.add(dn); } else if (dn) names.delete(dn);
     }
@@ -10914,10 +10924,10 @@
           $('#status').textContent = trf('t.working-out-again-of.0f4317', 'Working out again: {0} of {1}', '計算し直しています：{0} / {1} 行', k, depLines.length);
           if (depLines.length > 1 && !$('#toast').classList.contains('show')) working(); // ((HV-4))
           if (!before.has(d)) before.set(d, snapEntry(d));
-          const dn0 = defName(d.expr), body = quoted(dn0 ? String(d.expr).replace(/^[^=]*=/, '') : d.expr); // ((A14))
+          const dn0 = defName(d.expr), used = QalcCore.lex.namesIn(dn0 ? String(d.expr).replace(/^[^=]*=/, '') : d.expr); // ((A14, K7) as editDependents
           const viaA = ansUses(d.expr).map((k) => ansIdx(j, k)).find((x) => failedRows.has(history[x])), via = viaA === undefined ? -1 : viaA; // ((2.1.0, B-10 A02))
           const viaNo = lineRefs(d.expr).find((k) => failNo.has(k));
-          const viaName = Array.from(failNames.keys()).find((nm) => usesName(body, nm));
+          const viaName = Array.from(failNames.keys()).find((nm) => used.indexOf(nm) >= 0);
           const from = viaNo !== undefined ? viaNo : via >= 0 ? history[via].n : viaName !== undefined ? failNames.get(viaName) : null;
           if (from !== null && from !== undefined) {
             // (the line that could not be worked out first is named, also through a line in between: #5 = ans of #4 = #3 × 2)
@@ -25739,12 +25749,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // then "= (¥2050 + 1) (¥2050 + 2)" or "≈ €1.200 + 1.230,67": the check of the units saw only letters)
     if (new Set(list.map(selKindOf)).size > 1) { selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') })); return; }
     // ((A10) the sum worked out and judged once for the bar and "the sum as a formula" (selJudge)
-    const { r, sum, unc, why } = await selJudge(list);
+    // ((2.2.1 stage 4, §5) its reason and text as the formula has them: no sum shown for any reason)
+    const j = await selJudge(list), { r, sum, unc } = j;
     if (!selGen.current(seq)) return;
-    if (r.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: r.messages[0].text })); return; }
-    if (!r.ok || !r.result || r.timeout) { selInfo.append(el('div', { class: 'form-hint warn', text: localMessage(r.error) || tr('t.could-not-add-them-up.106be2', 'Could not add them up', '合計を計算できませんでした') })); return; }
-    if (undoneMessage(r.result, r.messages)) { selInfo.append(el('div', { class: 'form-hint warn', text: undoneMessage(r.result, r.messages) })); return; }
-    if (why) { selInfo.append(el('div', { class: 'form-hint warn', text: why })); return; }
+    if (j.reason) { selInfo.append(el('div', { class: 'form-hint warn', text: j.text })); return; }
     // the average as a decimal (9/2 = 4 + 1/2 = 4.5 is more than the bar needs)
     const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum);
     if (!selGen.current(seq)) return;
@@ -25757,7 +25765,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (updateSelected) and "the sum as a formula" (selMore): for the same lines in the same versions (number, expression, answer, value, unit)
   // with the same settings one request, waited for by both; it gives { r, sum, unc, why } (why: the reason the units cannot be added up, or
   // ''). Until then the formula did not look at the bar's answer: 30° and 5, 5 km and 3 kg, refused by the bar, went in as #1 + #2
-  const selJudged = { key: '', done: null };
+  const selJudged = { key: '', done: null, state: '' };
   const selKey = (list) => JSON.stringify([engineOpts(), list.map((h) => [h.n, h.expr, h.result, h.input, h.units || null, h.prec])]);
   function selJudge(list) {
     const key = selKey(list);
@@ -25765,11 +25773,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const vals = list.map((h) => insertText(h)), unc = selUnc(list, vals), sum = vals.map((v) => '(' + v + ')').join(' + ');
     // (1.16.0, feature/hist-excel: lines shown as decimals add up to a decimal, as in a spreadsheet: 52.8, not 52 + 4/5)
     const dec = list.every((h) => !/\//.test(String(h.result || '')));
+    // ((2.2.1 stage 4, §5 of ChatGPT's plan: the judgement with its state and its reason) state: 'allowed' or 'refused' ('processing' in
+    // selJudged.state while it is asked); reason: '' (added up), 'timeout' (it took too long), 'loss' (the sum lost its digits), 'error'
+    // (the engine gave no sum), 'undone' (an answer it could not give), 'units' (units that cannot be added up). Only the units refuse
+    // the formula (A10, the owner's decision of 12-21: a sum the engine did not give is put in as before, = works it out); the bar says
+    // every reason. text: what is said. key: the lines' versions it was judged for
     const done = (async () => {
       const r = unc.settle(await Bridge.send('calc', { expr: sum, opts: Object.assign(engineOpts(), dec ? { fraction: 'decimal' } : {}), timeout: 3000 }), sum);
-      return { r, sum, unc, why: selUnitsWhy(list, r) };
+      const why = selUnitsWhy(list, r), undone = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages) : '';
+      const reason = r.lossFail ? 'loss' : r.timeout ? 'timeout' : !r.ok || !r.result ? 'error' : undone ? 'undone' : why ? 'units' : '';
+      const text = reason === 'loss' ? r.messages[0].text : reason === 'error' || reason === 'timeout' ? localMessage(r.error) || tr('t.could-not-add-them-up.106be2', 'Could not add them up', '合計を計算できませんでした') : reason === 'undone' ? undone : why;
+      const j = { r, sum, unc, why, key, reason, text, state: reason === 'units' ? 'refused' : 'allowed' };
+      if (selJudged.key === key) selJudged.state = j.state; // await-ok: only while the judgement asked is that of these lines' versions (key)
+      return j;
     })();
-    selJudged.key = key; selJudged.done = done;
+    selJudged.key = key; selJudged.done = done; selJudged.state = 'processing';
     return done;
   }
   // the reason the units of the lines cannot be added up, from the engine's answer of their sum, or ''
@@ -25797,26 +25815,40 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.2.1, stage 1, K2) the value of a line as a decimal (a fraction of its answer worked out again): one request for answerNumber and
   // tableAnswer, with a request that changes nothing, and not a value that would define something (CN-1: the value of a line read from a
   // file may be any text). The engine's reply, or null
-  async function lineDecimal(h) {
-    const src = insertText(h);
-    return src && QalcCore.engine.isAutoSafe(src) ? Bridge.ask('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000 }) : null;
+  // ((2.2.1 stage 4, K1) digits: at least this many significant digits, whatever the precision set (the value of a line, not as shown)
+  async function lineDecimal(h, digits) {
+    const src = insertText(h), o = Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' });
+    if (digits) o.precision = Math.max(Number(o.precision) || 0, digits); // num-ok: count (a number of digits)
+    return src && QalcCore.engine.isAutoSafe(src) ? Bridge.ask('calc', { expr: src, opts: o, timeout: 2000 }) : null;
   }
+  // ((2.2.1 stage 4, K1: ChatGPT's first rule, I2) the digits of the value of a line given to the statistics and a graph: as many as
+  // the value has when it is a decimal, else its exact form worked out with 20 significant digits or the precision set when it is more
+  const VALUE_DIGITS = 20;
   async function answerNumber(h) {
     if (!h || typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return null;
-    let t = h.result.split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
-    if (/\d\s*\/\s*\d/.test(t) && !/^\[/.test(t)) {
-      const r = await lineDecimal(h);
-      if (!r || !r.ok || !r.result || r.timeout) return null;
-      t = String(r.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
-    }
+    const last = (s) => String(s).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
+    // ((2.2.1 stage 4, K1: ChatGPT's first rule, I2) a line of the history with the exact form the engine gave: that value (insertText,
+    // as #n takes it), not the answer shown, which the precision and the display round (1/7 was 0.142857142857 with 12 digits and 0.1429
+    // with 4; a tool's 1649 shown 1600 was 1600). A decimal as it is (every digit, no engine); another exact form (1/7, √2, 12 kg)
+    // worked out to VALUE_DIGITS. A line without one (from an older version or a file) as before: the answer shown, a fraction of it
+    // worked out again. A line whose value is none (shortened, a text) gives none
+    const own = h.n !== undefined && typeof h.input === 'string' && !!h.input;
+    let t = own ? last(String(insertText(h) || '').replace(/^\((.*)\)$/, '$1')) : last(h.result);
+    if (own && !t) return null;
     // ((2.2.0, fix/review7-stats-input, A11: ChatGPT's review of 12-21) a number with a positive exponent (1.50E+8) or written with × 10
     // (1.0 × 10⁵, 1.5 × 10^−3: sheetNumber, as "Copy as a table") is a number; 0x10, 0b101, 0o77 (another base, also read from a file) are
     // not the number 0 with the unit x10. Until then those were left out of the statistics and graphs, and 0x10 was 0
     if (/^-?0[xbo][\dA-Fa-f]/.test(t)) return null;
-    t = sheetNumber(t);
-    const m = /^([¥$€£₩₹]?)\s*(-?\d+(?:\.\d+)?(?:E[+-]?\d+)?)\s*([A-Za-zµ°Ω′″'"][\w°µΩ²³/·⋅^′″'"]*)?$/.exec(t);
+    const NUM = /^([¥$€£₩₹]?)\s*(-?\d+(?:\.\d+)?(?:E[+-]?\d+)?)\s*([A-Za-zµ°Ω′″'"][\w°µΩ²³/·⋅^′″'"]*)?$/;
+    let m = NUM.exec(sheetNumber(t));
+    if (!m && (own || (/\d\s*\/\s*\d/.test(t) && !/^\[/.test(t)))) {
+      const r = await lineDecimal(h, own ? VALUE_DIGITS : 0);
+      if (!r || !r.ok || !r.result || r.timeout) return null;
+      m = NUM.exec(sheetNumber(last(r.result)));
+    }
     return m ? { v: m[2], unit: m[1] || m[3] || '' } : null;
   }
+
   // the same for a value of the calculation notes (a cell of a table: what is typed, or the expression of its formula)
   // ((2.2.1, the reviewer's CN-1 of 12-21) a cell that defines or changes something (k := 5, 2 + save(9, "k")) is not a number, and it is
   // not worked out: its column seen in the statistics or drawn defined k (asked with preview false). The same check as the graphs (QalcCore.engine.isAutoSafe)
@@ -25841,9 +25873,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return { vals, unit, note: notes.join('. ') };
   }
   async function selMore() {
-    const list = history.filter((h) => histSel && histSel.has(h)), key0 = selKey(list);
-    // ((A10) the same lines still selected, in the same versions: what the menu was opened for (not after the lines were chosen again)
-    const same = () => { const now = history.filter((h) => histSel && histSel.has(h)); return now.length === list.length && now.every((h, i) => h === list[i]) && selKey(list) === key0; };
+    const list = history.filter((h) => histSel && histSel.has(h));
+    // ((A10) the same lines still selected: what the menu was opened for (not after the lines were chosen again; their versions: selJudge)
+    const sameLines = () => { const now = history.filter((h) => histSel && histSel.has(h)); return now.length === list.length && now.every((h, i) => h === list[i]); };
     if (!list.length) { toast(tr('t.nothing-is-selected.44b455', 'Nothing is selected', '何も選ばれていません'), 1500); return; }
     const k = await sheet(trf('t.selected.e5084b', '{0} selected', '{0} 行を選択', list.length), [
       ['stats', tr('t.see-them-in-the-statistics.edac42', 'See them in the statistics (the answers as data)', '統計で見る（答えをデータに）')],
@@ -25865,18 +25897,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         : new Set(use.map(selKindOf)).size > 1 ? tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') : '';
       if (refuse) { toast(refuse, 3200); return; } // (the lines stay selected, to be chosen again)
       // ((2.2.0, fix/review7-stats-input, A10) the bar's judgement of these lines waited for (one request, selJudge), its reason said when
-      // the units cannot be added up; nothing put in when the lines changed or were chosen again meanwhile
-      if (!same()) return;
-      const j = use.length ? await selJudge(use) : null;
-      if (!same()) return;
-      if (j && j.why) { toast(j.why, 3200); return; }
+      // the units cannot be added up; nothing put in when the lines were chosen again meanwhile
+      // ((2.2.1 stage 4, §5) the same lines edited meanwhile (other versions): judged again for what they are now (until then nothing was
+      // put in, with no word); refused when the judgement refuses (the units)
+      if (!sameLines()) return;
+      let j = use.length ? await selJudge(use) : null;
+      for (let n = 0; n < 3 && j && sameLines() && j.key !== selKey(use); n++) j = await selJudge(use);
+      if (!sameLines() || (j && j.key !== selKey(use))) return;
+      if (j && j.state === 'refused') { toast(j.text, 3200); return; }
       closeHistSelect();
       if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は入れていません（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
       if (!use.length) return;
       const text = use.map((h) => '#' + h.n).join(' + ');
       const f = /** @type {HTMLTextAreaElement} */ (document.getElementById('expr')), v = f.value, a = f.selectionStart === null ? v.length : f.selectionStart, b = f.selectionEnd === null ? v.length : f.selectionEnd;
       const put = v.trim() ? '(' + text + ')' : text;
-      f.value = v.trim() ? v.slice(0, a) + put + v.slice(b) : put; // await-ok: checked by same() after the wait (A10)
+      f.value = v.trim() ? v.slice(0, a) + put + v.slice(b) : put; // await-ok: checked by sameLines() and the judgement's key after the wait (A10)
       f.dispatchEvent(new Event('input', { bubbles: true }));
       focusExpr();
       const at = v.trim() ? a + put.length : put.length;
@@ -25911,7 +25946,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // the numbers to the statistics (one column) or to a graph (points: the number of the line or of the row, and the value)
   async function numbersTo(k, got, xOf) {
-    if (k === 'stats') statsWith({ cols: 1, rows: got.vals.slice(0, STAT_MAX).map((q) => [toDisplay(q.v)]), mode: 'data', chart: 'hist' });
+    if (k === 'stats') statsWith({ cols: 1, rows: got.vals.slice(0, STAT_MAX).map((q) => [q.v]), mode: 'data', chart: 'hist' });
     else await plotMatrixRows(got.vals.map((q) => [String(xOf(q.x)), q.v]));
     if (got.note) toast(got.note, 3200);
   }
@@ -28328,7 +28363,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // shown as 1,700,000,007)
   function statNumAll(v) {
     if (!isFinite(v)) return '';
-    for (let d = 10; d < 17; d++) if (+v.toPrecision(d) === v) return statNum(v, d);
+    for (let d = 10; d < 17; d++) if (+v.toPrecision(d) === v) return statNum(v, d); // num-ok: approx (the shortest digits of a double)
     return statNum(v, 17);
   }
   // a value typed or pasted into the table (the number format, also 1.5e3); NaN if it is not a number
@@ -28346,36 +28381,27 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // 1500円, 100株; not a %): every digit kept, a space only between groups of three ("2 3" is not 23); else a number with an exponent
   // (1.5e3, 2,5e-3 with a decimal comma) or with a point when the decimal sign is a comma, as the table took them before
   /** @param {unknown} t @param {import('../../core/src/numbers.ts').NumberFormat} [nf] @returns {string | null} */
+  // ((2.2.1 stage 4a) moved to the core as it was: QalcCore.numbers.readCell, cells.golden.json)
   function statPlain(t, nf) {
-    nf = nf || NF;
-    const s = String(t || '').trim();
-    if (!s) return '';
-    const Q = QalcCore.numbers, r = Q.readAmount(s, nf, Q.POLICY.data); // (not FP: read also at the start, by 0050, before FP is set)
-    if (r.kind === 'num') {
-      // (the decimal as it was typed when it is one, its groups taken out: 1.500 keeps its three decimals, which are the decimals of the
-      // data shown, and −0 its sign; else the value read, 3万 as 30000)
-      const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−–]/g, '-');
-      const dec = nf.dec === ',' ? ',' : '.', at = x.indexOf(dec), ip = at < 0 ? x : x.slice(0, at);
-      const typed = ip.split(dec === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
-      return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && Q.decEq(typed, r.dec) ? typed : r.dec;
-    }
-    const e = s.replace(/[−–]/g, '-').replace(nf.dec === ',' ? ',' : /^$/, '.');
-    return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
+    return QalcCore.numbers.readCell(t, nf || NF); // (not FP: read also at the start, by 0050, before FP is set)
   }
+
   // ((2.1.0, fix/stats-table-format, B-10 R6-01: ChatGPT's sixth review of 12-14) a text of the statistics (a cell, x to predict, a value
   // of a distribution) written again from the number format it was typed in into another, so that it is read as the same value: the
   // decimal sign and the groups swapped (1,234 → 1.234), or without the groups, or the decimal written plainly with the new sign; an
   // empty text, or one that is not a number, as it is. Until then the table was read again in the new format: 1,234 and 2,345 (sum
   // 3,579) became 1.234 and 2.345 (3.579) once a decimal comma was set
+  // ((2.2.1 stage 4a, K5) the values compared as the decimals read (QalcCore.numbers.decEq), not as JavaScript numbers: a text written
+  // again is taken only when it is the same decimal, every digit)
   function statTextTo(t, from, to) {
     const s = String(t == null ? '' : t);
     if (!from || !to || nfKey(from) === nfKey(to) || !s.trim()) return s;
-    const a = statVal(s, from);
-    if (!Number.isFinite(a)) return s;
-    for (const c of [swapNumFmt(s, from, to), swapNumFmt(s, from, to, true)]) if (statVal(c, to) === a) return c;
-    const p = statPlain(s, from);
-    const w = p ? p.replace('.', to.dec) : s;
-    return statVal(w, to) === a ? w : s;
+    const a = statPlain(s, from);
+    if (!a) return s;
+    const same = (c) => { const p = statPlain(c, to); return !!p && QalcCore.numbers.decEq(p, a); };
+    for (const c of [swapNumFmt(s, from, to), swapNumFmt(s, from, to, true)]) if (same(c)) return c;
+    const w = a.replace('.', to.dec);
+    return same(w) ? w : s;
   }
   // the texts of a kept state of the statistics (the table, the table of before, your table while an example is tried, x to predict, the
   // values of the distributions) written again from one format into another; o is changed
@@ -28390,12 +28416,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return o;
   }
   // (an old table, kept without its format: a cell read as two numbers in two formats (1,234: 1234 or 1.234), the first; else null)
+  // ((2.2.1 stage 4a, K5) { cell, as, other: [[format, value]] } with the values as the decimals read (statPlain), compared with decEq)
   function statsAmbiguous(o) {
     const cells = [].concat(...[o, o.prev].filter((t) => t && Array.isArray(t.rows)).map((t) => [].concat(...t.rows.filter(Array.isArray))));
     for (const c of cells) {
-      const a = statVal(c, NF);
-      if (!Number.isFinite(a)) continue;
-      const other = Object.values(NUMFMTS).filter((f) => f.dec + f.group !== NF.dec + NF.group).map((f) => [f, statVal(c, f)]).filter((x) => Number.isFinite(x[1]) && x[1] !== a); // (not nfKey: also at the start)
+      const a = statPlain(c, NF);
+      if (!a) continue;
+      const other = Object.values(NUMFMTS).filter((f) => f.dec + f.group !== NF.dec + NF.group).map((f) => /** @type {[typeof NF, string | null]} */ ([f, statPlain(c, f)])).filter((x) => !!x[1] && !QalcCore.numbers.decEq(x[1], a)); // (not nfKey: also at the start)
       if (other.length) return { cell: c, as: a, other };
     }
     return null;
@@ -29961,7 +29988,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((A15) the table kept in another number format first written in this one, then the rows sent, which are in this one (numbersTo of the
   // history, pasteChoice). Until then the rows went in beside the fmt of the table kept, and openStatsTool wrote them again from that
   // format too: 1.234 and 2.345 sent after the format became 1,5 were 1234 and 2345)
+  // ((2.2.1 stage 4a, §2.2 of ChatGPT's plan of 12-21) the one way into the statistics from another place (the lines selected, a paste,
+  // the table of values): o.rows are values in the engine's form ("1.234", "-5", "1.5E8"), written here, once, as cells of the table in
+  // the number format of now (until then each of the three places wrote them, two with toDisplay and one with the text it copies)
   const statsWith = (o) => {
+    if (o.rows) o = Object.assign({}, o, { rows: o.rows.map((r) => r.map(toDisplay)) });
     const s = statsNow(store.get('qalc.stats', null) || {}), was = { cols: s.cols, rows: s.rows };
     if (o.rows && statTableOk(was) && was.rows.some((r) => r.some((c) => c.trim()))) s.prev = was;
     store.persist('qalc.stats', Object.assign(s, o));
@@ -30074,8 +30105,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (D.fmtAsk && !D.trying && !amb) { D.fmtAsk = false; save(); }
         askBar.hidden = !amb;
         if (!amb) return;
-        const plain = (v) => statNumAll(v).split(NF.group).join(''), vals = new Set();
-        const opts = amb.other.filter(([, v]) => !vals.has(v) && vals.add(v));
+        // ((2.2.1 stage 4a, K5) the values are decimals (statsAmbiguous): written with the decimal sign, two the same decimal shown once
+        const Q = QalcCore.numbers, plain = (v) => Q.decText(Q.parseDec(v)).replace('-', '−').replace('.', NF.dec), vals = new Set();
+        const opts = amb.other.filter(([, v]) => !vals.has(plain(v)) && vals.add(plain(v)));
         askBar.append(el('div', { class: 'stat-try-t', text: trf('t.this-table-was-kept-before.b20b6b', 'This table was kept before its number format was kept with it. “{0}” is read as {1}: is that right?', 'この表は、数の書き方を一緒に保存する前のものです。「{0}」を {1} と読んでいます。これで正しいですか？', amb.cell, plain(amb.as)) }),
           el('div', { class: 'stat-try-b' },
             tapButton({ class: 'btn stat-ask-yes', text: tr('t.yes-it-is-right.11ca08', 'Yes, it is right', 'はい、正しい') }, () => { D.fmtAsk = false; save(); showAsk(); }),
@@ -30595,7 +30627,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // value kept that is still that of before in the engine's form and read otherwise now is put right)
       const dAt = () => {
         const k = D.dist.k, def = DIST_DEF[k], at = Object.assign({}, D.dist.at[k] || {});
-        for (const f of Object.keys(def)) if (at[f] === undefined || (at[f] === def[f] && statVal(def[f]) !== Number(def[f]))) at[f] = decSign(def[f]);
+        // ((2.2.1 stage 4a, K5) a default kept as it was written that is not read as the same decimal in the number format of now)
+        const sameDec = (t) => { const p = statPlain(t); return !!p && QalcCore.numbers.decEq(p, t); };
+        for (const f of Object.keys(def)) if (at[f] === undefined || (at[f] === def[f] && !sameDec(def[f]))) at[f] = decSign(def[f]);
         D.dist.at[k] = at;
         return at;
       };

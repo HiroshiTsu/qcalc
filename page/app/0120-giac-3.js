@@ -250,14 +250,13 @@
   // are when #n and ans are found, put in, renumbered (clear and its Undo, a file read, the notes) or said to be gone. Until then
   // "ans" + "#1" + #1 was "(23)" + "(23)" + (23), and "#99" alone said that there is no line #99. referenceParts(s, f): f on the parts
   // outside quotes; referenceText(s): s with what is in quotes made spaces (for finding); replaceRefs(s, f): #n outside quotes replaced
-  function referenceParts(s, convert) {
-    const text = String(s == null ? '' : s);
-    if (!/["']/.test(text)) return convert(text);
-    return text.split(/("[^"]*"|'[^']*')/).map((t, i) => i % 2 ? t : convert(t)).join('');
-  }
-  function referenceText(s) { return String(s == null ? '' : s).replace(/"[^"]*"|'[^']*'/g, ' '); }
+  // ((2.2.1 stage 4, K7) the texts in quotes as the one reading of the core reads them (QalcCore.lex, as the engine: a quote right after a
+  // value is the unit of feet or inches, 5'3" and x'). Until then any two quotes made a text here: in 5'3" + #1 + 2' the #1 was hidden)
+  function referenceParts(s, convert) { return QalcCore.lex.mapOutsideTexts(s, convert); }
+  function referenceText(s) { return QalcCore.lex.outsideTexts(s); }
   function replaceRefs(s, f) { return referenceParts(s, (t) => t.replace(LINE_REF, f)); }
-  const lineRefs = (e) => Array.from(referenceText(e).matchAll(LINE_REF)).map((m) => (m[1] === '?' ? '?' : Number(m[1])));
+  // ((K7) the references of the core's reading: #n with at most 9 digits, as LINE_REF; a longer one is no line (expandLineRefs says so))
+  const lineRefs = (e) => QalcCore.lex.refsIn(e).filter((n) => n === '?' || n.length <= 9).map((n) => (n === '?' ? '?' : Number(n))); // num-ok: index (the number of a line)
   function expandLineRefs(expr, get) {
     // ((2.1.0, B-10 A05) "#" with more digits than a number of a line can have: no such line, never sent to the engine as a comment)
     const long = /#(\d{10,})/.exec(referenceText(expr));
@@ -288,15 +287,25 @@
       if (!line && n !== '?' && n > histNo) return { error: trf('t.there-is-no-line-numbered.d1d0b5', 'There is no line numbered #{0}', '#{0} という番号の行はありません', n) };
       if (!line) return { error: trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', n === '?' ? '?' : n) };
       if (own && n >= own) return { error: trf('t.is-not-a-line-above-this-one.4729a8', '#{0} is not a line above this one', '#{0} はこの行より上の行ではありません', n) };
-      const bx = bigGet(line); // ((HT-2) a long exact answer: its expression, worked out again with the same answer
-      if (bx) return bx;
-      const v = insertText(line);
-      const a = refApprox(line, v, pr); // ((2.0.0, 0-B) an approximate line with no exact form: with its uncertainty)
+      const rv = rowValue(line, pr), a = rv.approx;
       if (a) { if (!used.some((x) => x.label === a.label)) used.push(a); return a.text; }
-      return v ? v.replace(/^\((.*)\)$/, '$1') : { error: trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) };
+      const v = QalcCore.result.operandText(rv.op);
+      return v !== null ? v : { error: trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) };
     });
     rx.approx = used;
     return rx;
+  }
+  // ((2.2.1 stage 4, K1: §2.1 of ChatGPT's plan, moved out of expandHistRefs as it was) what a line gives the next calculation, one
+  // decision: op, a QalcCore.result Operand. A long exact answer: its expression, worked out again with the same answer (HT-2); an
+  // approximate line with no exact form: its decimal with its uncertainty (0-B; approx: what refApprox gives, for settleUnc); else the
+  // exact form the engine gave (insertText), as a decimal when it is one; none when the line is shortened or its answer is a text
+  /** @returns {{ op: import('../../core/src/result.ts').Operand, approx: ReturnType<typeof refApprox> }} */
+  function rowValue(line, pr) {
+    const R = QalcCore.result, bx = bigGet(line);
+    if (bx) return { op: R.exactOperand(bx), approx: null };
+    const v = insertText(line), a = refApprox(line, v, pr);
+    if (a) { const [center, radius] = a.text.split('±'); return { op: { kind: 'approx', center, radius, digits: a.p }, approx: a }; }
+    return { op: v ? R.exactOperand(v.replace(/^\((.*)\)$/, '$1')) : R.noOperand(line.cut || line.big ? 'cut' : 'text'), approx: null };
   }
   // Text to insert when a history result is reused. Normally the engine's exact text ("7/3"
   // where the screen shows "2 + 1/3 ≈ 2.333333333", "255" for a result shown as 0xFF), in

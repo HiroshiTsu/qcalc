@@ -33,7 +33,7 @@
   // shown as 1,700,000,007)
   function statNumAll(v) {
     if (!isFinite(v)) return '';
-    for (let d = 10; d < 17; d++) if (+v.toPrecision(d) === v) return statNum(v, d);
+    for (let d = 10; d < 17; d++) if (+v.toPrecision(d) === v) return statNum(v, d); // num-ok: approx (the shortest digits of a double)
     return statNum(v, 17);
   }
   // a value typed or pasted into the table (the number format, also 1.5e3); NaN if it is not a number
@@ -51,36 +51,27 @@
   // 1500円, 100株; not a %): every digit kept, a space only between groups of three ("2 3" is not 23); else a number with an exponent
   // (1.5e3, 2,5e-3 with a decimal comma) or with a point when the decimal sign is a comma, as the table took them before
   /** @param {unknown} t @param {import('../../core/src/numbers.ts').NumberFormat} [nf] @returns {string | null} */
+  // ((2.2.1 stage 4a) moved to the core as it was: QalcCore.numbers.readCell, cells.golden.json)
   function statPlain(t, nf) {
-    nf = nf || NF;
-    const s = String(t || '').trim();
-    if (!s) return '';
-    const Q = QalcCore.numbers, r = Q.readAmount(s, nf, Q.POLICY.data); // (not FP: read also at the start, by 0050, before FP is set)
-    if (r.kind === 'num') {
-      // (the decimal as it was typed when it is one, its groups taken out: 1.500 keeps its three decimals, which are the decimals of the
-      // data shown, and −0 its sign; else the value read, 3万 as 30000)
-      const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−–]/g, '-');
-      const dec = nf.dec === ',' ? ',' : '.', at = x.indexOf(dec), ip = at < 0 ? x : x.slice(0, at);
-      const typed = ip.split(dec === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
-      return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && Q.decEq(typed, r.dec) ? typed : r.dec;
-    }
-    const e = s.replace(/[−–]/g, '-').replace(nf.dec === ',' ? ',' : /^$/, '.');
-    return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
+    return QalcCore.numbers.readCell(t, nf || NF); // (not FP: read also at the start, by 0050, before FP is set)
   }
+
   // ((2.1.0, fix/stats-table-format, B-10 R6-01: ChatGPT's sixth review of 12-14) a text of the statistics (a cell, x to predict, a value
   // of a distribution) written again from the number format it was typed in into another, so that it is read as the same value: the
   // decimal sign and the groups swapped (1,234 → 1.234), or without the groups, or the decimal written plainly with the new sign; an
   // empty text, or one that is not a number, as it is. Until then the table was read again in the new format: 1,234 and 2,345 (sum
   // 3,579) became 1.234 and 2.345 (3.579) once a decimal comma was set
+  // ((2.2.1 stage 4a, K5) the values compared as the decimals read (QalcCore.numbers.decEq), not as JavaScript numbers: a text written
+  // again is taken only when it is the same decimal, every digit)
   function statTextTo(t, from, to) {
     const s = String(t == null ? '' : t);
     if (!from || !to || nfKey(from) === nfKey(to) || !s.trim()) return s;
-    const a = statVal(s, from);
-    if (!Number.isFinite(a)) return s;
-    for (const c of [swapNumFmt(s, from, to), swapNumFmt(s, from, to, true)]) if (statVal(c, to) === a) return c;
-    const p = statPlain(s, from);
-    const w = p ? p.replace('.', to.dec) : s;
-    return statVal(w, to) === a ? w : s;
+    const a = statPlain(s, from);
+    if (!a) return s;
+    const same = (c) => { const p = statPlain(c, to); return !!p && QalcCore.numbers.decEq(p, a); };
+    for (const c of [swapNumFmt(s, from, to), swapNumFmt(s, from, to, true)]) if (same(c)) return c;
+    const w = a.replace('.', to.dec);
+    return same(w) ? w : s;
   }
   // the texts of a kept state of the statistics (the table, the table of before, your table while an example is tried, x to predict, the
   // values of the distributions) written again from one format into another; o is changed
@@ -95,12 +86,13 @@
     return o;
   }
   // (an old table, kept without its format: a cell read as two numbers in two formats (1,234: 1234 or 1.234), the first; else null)
+  // ((2.2.1 stage 4a, K5) { cell, as, other: [[format, value]] } with the values as the decimals read (statPlain), compared with decEq)
   function statsAmbiguous(o) {
     const cells = [].concat(...[o, o.prev].filter((t) => t && Array.isArray(t.rows)).map((t) => [].concat(...t.rows.filter(Array.isArray))));
     for (const c of cells) {
-      const a = statVal(c, NF);
-      if (!Number.isFinite(a)) continue;
-      const other = Object.values(NUMFMTS).filter((f) => f.dec + f.group !== NF.dec + NF.group).map((f) => [f, statVal(c, f)]).filter((x) => Number.isFinite(x[1]) && x[1] !== a); // (not nfKey: also at the start)
+      const a = statPlain(c, NF);
+      if (!a) continue;
+      const other = Object.values(NUMFMTS).filter((f) => f.dec + f.group !== NF.dec + NF.group).map((f) => /** @type {[typeof NF, string | null]} */ ([f, statPlain(c, f)])).filter((x) => !!x[1] && !QalcCore.numbers.decEq(x[1], a)); // (not nfKey: also at the start)
       if (other.length) return { cell: c, as: a, other };
     }
     return null;

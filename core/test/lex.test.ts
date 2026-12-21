@@ -1,0 +1,72 @@
+// Unit tests of core/src/lex.ts (2.2.1 stage 4, K7): the one reading of the words of an expression, and I5 (the readers read as the
+// engine reads). The engine's readings below were asked of the engine of the app (bridge/qalc-engine.cc, libqalculate 5.13.2, the PC
+// build of refactor/k9-engine-table-221) with preview: its "parsed" text shows a text in quotes as "…" or '…'.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn } from '../src/lex.ts';
+
+const kinds = (s: string): string => scan(s).filter((k) => k.k !== 'space').map((k) => k.k + ':' + s.slice(k.a, k.b)).join(' ');
+
+test('scan: numbers, names, references, operators, every character covered once', () => {
+  assert.equal(kinds('1.5E+3 + 0x1F − .5 * 2e−7'), 'num:1.5E+3 op:+ num:0x1F op:− num:.5 op:* num:2e−7');
+  assert.equal(kinds('a_b + ans2 + 2budget'), 'name:a_b op:+ name:ans2 op:+ num:2 name:budget');
+  assert.equal(kinds('#12 + #? + # 3'), 'ref:#12 op:+ ref:#? op:+ op:# num:3');
+  assert.equal(kinds('１２＋３'), 'num:１２ op:＋ num:３');
+  assert.equal(kinds('2e'), 'num:2 name:e');
+  assert.equal(kinds('0x 0b 0o7 0b102 0o78 0xG'), 'num:0 name:x num:0 name:b num:0o7 num:0b10 num:2 num:0o7 num:8 num:0 name:xG');
+  assert.equal(kinds("2'' + 1. + .5e"), "num:2 op:' op:' op:+ num:1. op:+ num:.5 name:e");
+  for (const s of ['', 'x', '5\'3"', "max(1, 'a')", '"unclosed + #1', 'f(x) := x^2']) {
+    const t = scan(s);
+    assert.equal(t.map((k) => s.slice(k.a, k.b)).join(''), s);
+    t.forEach((k, i) => assert.ok(k.b > k.a && (i === 0 ? k.a === 0 : k.a === t[i - 1].b)));
+  }
+});
+
+// I5: the texts in quotes as the engine reads them ("parsed" of the engine for each expression, asked 12-21)
+const ENGINE: [string, string, string[]][] = [
+  // [expression, the engine's parsed text, the texts the page reads]
+  ["'budget' + 1", '"budget" + 1', ["'budget'"]],
+  ['"budget" + 1', '"budget" + 1', ['"budget"']],
+  ['len("budget")', 'len("budget")', ['"budget"']],
+  ["5'3\"", '(5 feet) + (3 inches)', []],
+  ["x'", 'x feet', []],
+  ["(2)'", '2 feet', []],
+  ['2"', '2 inches', []],
+  ["2'm'", "2 × 'm'", ["'m'"]],
+  ["2 'm'", "2 × 'm'", ["'m'"]],
+  ["x 'y'", "x × 'y'", ["'y'"]],
+  ["(2) '3'", "2 × '3'", ["'3'"]],
+  ['2 "abc"', '2 × "abc"', ['"abc"']],
+  ["max(1, 'a')", "max([1  'a'])", ["'a'"]],
+  ["'#1' + 2", '"#1" + 2', ["'#1'"]],
+  ['"#1" + 2', '"#1" + 2', ['"#1"']],
+  ["'ans' + 1", '"ans" + 1', ["'ans'"]],
+  ["'x' + 'y'", "'x' + 'y'", ["'x'", "'y'"]],
+  ["3 + 'abc def'", '3 + "abc def"', ["'abc def'"]],
+  ["'#3 + 1", '"#3 + 1"', ["'#3 + 1"]],
+  ["'a' + 5'", "'a' + 5", ["'a'"]]
+];
+test('I5 the texts in quotes are those the engine reads (20 expressions)', () => {
+  for (const [s, parsed, texts] of ENGINE) {
+    assert.deepEqual(scan(s).filter((k) => k.k === 'text').map((k) => s.slice(k.a, k.b)), texts, s + ' (the engine: ' + parsed + ')');
+  }
+});
+// (where the engine's own reading is odd, the page reads the quote after a value as a unit, so that what follows is not hidden in a text:
+// a dependency is counted, a reference kept. The engine: 5' + 2' → 5 × " + 2"; x' + 'y' → x × " + " × y; 5'3" + 'a' → feet, inches, and
+// 'a' as foot·are·foot; 1 + 'unterminated → units)
+test('I5 the quotes the engine reads oddly: a unit after a value, the rest outside a text', () => {
+  assert.deepEqual(refsIn("5' + #2 + 2'"), ['2']);
+  assert.deepEqual(namesIn("x' + 'y'"), ['x']);
+  assert.deepEqual(namesIn('5\'3" + budget'), ['budget']);
+});
+
+test('the readers: references, ans, names, the parts outside the texts', () => {
+  assert.deepEqual(refsIn('#1 + "#2" + \'#3\' + #4 + #?'), ['1', '4', '?']);
+  assert.deepEqual(refsIn('#12345678901'), ['12345678901']);
+  assert.deepEqual(ansIn('ans + ans2 + "ans3" + ans12 + answer + ans0'), [1, 2]);
+  assert.deepEqual(namesIn('len("budget") + 2budget + budget_2 + f(x)'), ['len', 'budget', 'budget_2', 'f', 'x']);
+  assert.deepEqual(namesIn('a + b + a'), ['a', 'b']);
+  assert.equal(outsideTexts('a + "b c" + \'d\''), 'a +   +  ');
+  assert.equal(mapOutsideTexts('#1 + "#1"', (p) => p.replace(/#1/g, '(5)')), '(5) + "#1"');
+  assert.equal(mapOutsideTexts('', (p) => p + 'x'), 'x');
+});

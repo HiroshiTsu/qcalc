@@ -230,6 +230,24 @@ export function readAmount(text: unknown, nf: NumberFormat, policy: FieldPolicy 
   return { kind: 'num', dec: decText(mk(v.m, v.e + shift)) };
 }
 
+/**
+ * (2.2.1 stage 4a: statPlain of the page, moved) a cell of a table of data as the decimal typed: '' empty, null not a number. readAmount
+ * with POLICY.data; the decimal as typed (1.500, −0) when it is one, else the value read (3万); else a number with an exponent.
+ */
+export function readCell(t: unknown, nf: NumberFormat): string | null {
+  const s = String(t || '').trim();
+  if (!s) return '';
+  const r = readAmount(s, nf, POLICY.data);
+  if (r.kind === 'num') {
+    const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-');
+    const sign = nf.dec === ',' ? ',' : '.', at = x.indexOf(sign), ip = at < 0 ? x : x.slice(0, at);
+    const typed = ip.split(sign === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
+    return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && decEq(typed, r.dec) ? typed : r.dec;
+  }
+  const m = s.replace(/[−–]/g, '-'), e = nf.dec === ',' ? m.replace(',', '.') : m;
+  return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
+}
+
 /** A decimal of the engine's form written for an expression ("−1.5"). */
 export function exprText(dec: string): string { return dec.replace('-', '−'); }
 

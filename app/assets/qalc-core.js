@@ -817,6 +817,24 @@ function readAmount(text, nf, policy = POLICY.any) {
     }
     return { kind: 'num', dec: decText(mk(v.m, v.e + shift)) };
 }
+/**
+ * (2.2.1 stage 4a: statPlain of the page, moved) a cell of a table of data as the decimal typed: '' empty, null not a number. readAmount
+ * with POLICY.data; the decimal as typed (1.500, −0) when it is one, else the value read (3万); else a number with an exponent.
+ */
+function readCell(t, nf) {
+    const s = String(t || '').trim();
+    if (!s)
+        return '';
+    const r = readAmount(s, nf, POLICY.data);
+    if (r.kind === 'num') {
+        const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-');
+        const sign = nf.dec === ',' ? ',' : '.', at = x.indexOf(sign), ip = at < 0 ? x : x.slice(0, at);
+        const typed = ip.split(sign === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
+        return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && decEq(typed, r.dec) ? typed : r.dec;
+    }
+    const m = s.replace(/[−–]/g, '-'), e = nf.dec === ',' ? m.replace(',', '.') : m;
+    return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
+}
 /** A decimal of the engine's form written for an expression ("−1.5"). */
 function exprText(dec) { return dec.replace('-', '−'); }
 // ---- (fix/pilot-price-split-reading, ChatGPT's review of 12-15, QRF-01, QRF-02) exact comparisons and the groups of long numbers
@@ -870,7 +888,7 @@ function fitsShown(value, shown, how = 'near') {
     const d = how === 'down' ? decAdd(av, mk(-ar.m, ar.e)) : decAdd(ar, mk(-av.m, av.e));
     return d.m >= 0n && decCmp(d, unit) < 0;
 }
-return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, exprText, parseDec, decEq, groupThree, fitsShown });
+return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, readCell, exprText, parseDec, decEq, groupThree, fitsShown });
 })();
 // ---- core/src/history.ts
 core.history = (function () {
@@ -1057,6 +1075,149 @@ function checkRow(h) {
     return fixed ? 2 : 1;
 }
 return Object.freeze({ MAX_LINE_NO, uniqueNumbers, nextNumber, FILE_COLUMNS, ROW_FIELDS, EDIT_KEYS, ROW_KINDS, TRANSIENT, FILE_KEY, lossOf, sameRow, FORMAT, checkRow });
+})();
+// ---- core/src/lex.ts
+core.lex = (function () {
+// QCalc core: the one reading of the words of an expression (2.2.1, K7). No Number for a value.
+const NAME_START = /[\p{L}_]/u, NAME_PART = /[\p{L}\p{N}_]/u, DIGIT = /[0-9０-９]/, SPACE = /\s/u;
+const VALUE_END = /[\p{L}\p{N}_)\]'"′″]/u;
+// the end of a number at i (0x1F, .5, 1.5E+3)
+function numberEnd(s, i) {
+    const base = /^0([xbo])/i.exec(s.slice(i, i + 2));
+    if (base) {
+        const digits = base[1].toLowerCase() === 'x' ? /[0-9A-Fa-f]/ : base[1].toLowerCase() === 'b' ? /[01]/ : /[0-7]/;
+        let j = i + 2;
+        while (j < s.length && digits.test(s.charAt(j)))
+            j++;
+        if (j > i + 2)
+            return j;
+    }
+    let j = i;
+    while (j < s.length && DIGIT.test(s.charAt(j)))
+        j++;
+    if (s[j] === '.' && (DIGIT.test(s.charAt(j + 1)) || j > i)) {
+        j++;
+        while (j < s.length && DIGIT.test(s.charAt(j)))
+            j++;
+    }
+    const e = /^[eE][+\-−]?[0-9]/.exec(s.slice(j, j + 3));
+    if (e && j > i) {
+        j += e[0].length;
+        while (j < s.length && DIGIT.test(s.charAt(j)))
+            j++;
+    }
+    return j;
+}
+/** A quote starts a text (to the same quote or the end), but after a value a unit (5'3", x'), as the engine. */
+function scan(s) {
+    const t = String(s == null ? '' : s), out = [];
+    let i = 0;
+    const push = (k, b) => { out.push({ k, a: i, b }); i = b; };
+    while (i < t.length) {
+        const c = t[i];
+        if (SPACE.test(c)) {
+            let j = i + 1;
+            while (j < t.length && SPACE.test(t.charAt(j)))
+                j++;
+            push('space', j);
+            continue;
+        }
+        if (c === '"' || c === "'") {
+            const close = t.indexOf(c, i + 1), adj = i > 0 && VALUE_END.test(t[i - 1]);
+            if (!adj || (close > i + 1 && NAME_START.test(t.charAt(i + 1)))) {
+                push('text', close < 0 ? t.length : close + 1);
+                continue;
+            }
+            push('op', i + 1);
+            continue;
+        }
+        if (c === '#') {
+            let j = i + 1;
+            if (t[j] === '?')
+                j++;
+            else
+                while (j < t.length && /[0-9]/.test(t.charAt(j)))
+                    j++;
+            if (j > i + 1) {
+                push('ref', j);
+                continue;
+            }
+        }
+        if (DIGIT.test(c) || (c === '.' && DIGIT.test(t.charAt(i + 1)))) {
+            push('num', numberEnd(t, i));
+            continue;
+        }
+        if (NAME_START.test(c)) {
+            let j = i + 1;
+            while (j < t.length && NAME_PART.test(t.charAt(j)))
+                j++;
+            push('name', j);
+            continue;
+        }
+        push('op', i + 1);
+    }
+    return out;
+}
+/** s with each text as one space. */
+function outsideTexts(s) {
+    const t = String(s == null ? '' : s);
+    if (!/["']/.test(t))
+        return t;
+    return scan(t).map((k) => (k.k === 'text' ? ' ' : t.slice(k.a, k.b))).join('');
+}
+/** f on each part outside the texts. */
+function mapOutsideTexts(s, f) {
+    const t = String(s == null ? '' : s), out = [];
+    if (!/["']/.test(t))
+        return f(t);
+    let part = '';
+    for (const k of scan(t)) {
+        if (k.k === 'text') {
+            out.push(f(part), t.slice(k.a, k.b));
+            part = '';
+        }
+        else
+            part += t.slice(k.a, k.b);
+    }
+    out.push(f(part));
+    return out.join('');
+}
+/** The names outside the texts, once each (2budget: budget). */
+function namesIn(s) {
+    const t = String(s == null ? '' : s), seen = [];
+    for (const k of scan(t))
+        if (k.k === 'name') {
+            const n = t.slice(k.a, k.b);
+            if (seen.indexOf(n) < 0)
+                seen.push(n);
+        }
+    return seen;
+}
+/** The #n outside the texts (digits, or '?'). */
+function refsIn(s) {
+    const t = String(s == null ? '' : s), out = [];
+    if (t.indexOf('#') < 0)
+        return out;
+    for (const k of scan(t))
+        if (k.k === 'ref')
+            out.push(t.slice(k.a + 1, k.b));
+    return out;
+}
+/** ans … ans9 outside the texts: 1 … 9. */
+function ansIn(s) {
+    const t = String(s == null ? '' : s), out = [];
+    if (t.indexOf('ans') < 0)
+        return out;
+    for (const k of scan(t)) {
+        if (k.k !== 'name')
+            continue;
+        const m = /^ans([1-9]?)$/.exec(t.slice(k.a, k.b));
+        if (m)
+            out.push(m[1] ? m[1].charCodeAt(0) - 48 : 1);
+    }
+    return out;
+}
+return Object.freeze({ scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn });
 })();
 // ---- core/src/persist.ts
 core.persist = (function () {
@@ -1324,7 +1485,32 @@ function roundingOf(value, shown) {
             return how;
     return null;
 }
-return Object.freeze({ shownDec, isShownRounded, valueForNext, roundingOf });
+const SIGNED_DEC = /^[−-]?\d+(?:\.\d+)?(?:[eE][−+-]?\d+)?$/;
+/** An exact value: a decimal when it is one, else the exact form; none when empty. */
+function exactOperand(t) {
+    const s = String(t == null ? '' : t).trim();
+    if (!s)
+        return { kind: 'unavailable', reason: 'text' };
+    return SIGNED_DEC.test(s) ? { kind: 'decimal', text: s } : { kind: 'exactExpr', engineText: s };
+}
+/** center ± radius, worked out with digits significant digits. */
+function approxOperand(center, radius, digits) {
+    if (!SIGNED_DEC.test(center) || !SIGNED_DEC.test(radius))
+        throw new RangeError('approxOperand: two decimals, not ' + JSON.stringify([center, radius]));
+    return { kind: 'approx', center, radius, digits };
+}
+/** No value, with its reason. */
+function noOperand(reason) { return { kind: 'unavailable', reason }; }
+/** What the engine is given; null for none. */
+function operandText(op) {
+    return op.kind === 'decimal' ? op.text : op.kind === 'exactExpr' ? op.engineText : op.kind === 'approx' ? op.center + '±' + op.radius : null;
+}
+/** The decimal (the center of an approximate one), or null. */
+function operandDecimal(op) {
+    const t = op.kind === 'decimal' ? op.text : op.kind === 'approx' ? op.center : null;
+    return t === null ? null : t.replace(/−/g, '-');
+}
+return Object.freeze({ shownDec, isShownRounded, valueForNext, roundingOf, exactOperand, approxOperand, noOperand, operandText, operandDecimal });
 })();
 // ---- core/src/settings.ts
 core.settings = (function () {

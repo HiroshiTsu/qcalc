@@ -34,7 +34,7 @@ V=${INV_VARIANT:+-$INV_VARIANT}
 echo "invariants: variant ${INV_VARIANT:-(none)}, Giac ${GIAC:-(none: I1-E5 未実施)}"
 fail=0
 # ((2.2.1, stage 4, K8) and the history file written and read back over every part of the table of a line
-for t in i1-noeffects i2-display i4-fresh k8-rows; do
+for t in i1-noeffects i2-display i2-stats i4-fresh k8-rows; do
   BASE="http://127.0.0.1:$P1/" node "tests/ui/test-$t.js" > "$OUT/$t$V.log" 2>&1 || fail=1
   tail -4 "$OUT/$t$V.log"
   grep -m3 -E "Error:|Cannot find|not found" "$OUT/$t$V.log" || true

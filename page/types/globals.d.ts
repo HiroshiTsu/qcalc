@@ -11,6 +11,7 @@ declare const QalcCore: {
   async: typeof import('../../core/src/async.ts');
   clock: typeof import('../../core/src/clock.ts');
   symbols: typeof import('../../core/src/symbols.ts'); // (2.2.0, D-054)
+  lex: typeof import('../../core/src/lex.ts'); // (2.2.1 stage 4, K7: the one reading of the words of an expression)
   fresh: typeof import('../../core/src/fresh.ts'); // (2.2.1, stage 3, K4)
   persist: typeof import('../../core/src/persist.ts'); // (2.2.1, stage 3, K4)
 };

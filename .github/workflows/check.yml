@@ -63,6 +63,8 @@ jobs:
         run: node tests/perf/regex-scan.cjs .
       - name: The patterns made linear give what the old ones gave (30,000 random texts each)
         run: node tests/perf/regex-same.cjs .
+      - name: 2.2.1 stage 5, the paths of a long input grow with the length, not its square (tests/perf/input-paths.cjs)
+        run: node tests/perf/input-paths.cjs
       - name: When QCalc asks Google Play for its review sheet (the rules of 2.1.2, exit code)
         run: node tests/retention/review-rules.cjs .
       - name: The history's CSV as a form of the core (R2) - files of 1.12.0 to 2.0.0 read back, 300 random lines written and read the same, a form that loses a line refused
@@ -101,6 +103,12 @@ jobs:
         run: node --test tests/refactor/history-review-220.cjs
       - name: ChatGPT's review of 12-21 (the field, the table and the statistics; QCalc実装's items A7-A10, A11 of the statistics, A12, A14-A16) - each failed before its fix
         run: node --test tests/refactor/review7-stats-input.cjs
+      - name: 2.2.1 stage 4a, the one way into the statistics (tests/refactor/k4-stats-entry.cjs)
+        run: node --test tests/refactor/k4-stats-entry.cjs
+      - name: 2.2.1 stage 4, K7 the readers of the page read with the core's one reading (tests/refactor/k7-readers.cjs)
+        run: node --test tests/refactor/k7-readers.cjs
+      - name: 2.2.1 stage 4, the waits of §5 (the judgement of a sum of lines, tests/refactor/k4-waits.cjs)
+        run: node --test tests/refactor/k4-waits.cjs
       - name: The history's CSV file and the history kept (ChatGPT's 3rd review of 2.2.0, A1-A6, A13, A11 of the CSV; QCalc実装2) - failed before its fix
         run: node --test tests/refactor/csv-hist-review7.cjs
       - name: ChatGPT's 37 cases of its 3rd review of 2.2.0 (A1-A16) as written; the 3 the owner decided otherwise are listed with their reasons (D-078, D-080), any other failure stops (step 0 of ChatGPT's plan of refactoring)

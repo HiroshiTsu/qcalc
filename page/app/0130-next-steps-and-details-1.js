@@ -259,7 +259,7 @@
           openPlotWith([], { points: pts.map(([x, y]) => ({ x, y })) });
         }),
         tapButton({ class: 'btn', text: tr('t.into-the-statistics.295988', 'Into the statistics', '統計へ') }, () => {
-          const rows = p.rows.filter((r) => !r.v.none).map((r) => [decSign(r.x0), r.v.copy]).slice(0, STAT_MAX);
+          const rows = p.rows.filter((r) => !r.v.none).map((r) => [r.x0, toInternal(r.v.copy)]).slice(0, STAT_MAX); // (in the engine's form: statsWith writes them)
           if (!rows.length) { toast(tr('t.there-is-no-value-to-use.5114c7', 'There is no value to use', '使える値がありません'), 2200); return; }
           statsWith({ cols: 2, rows, mode: 'data' });
         }),
