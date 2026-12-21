@@ -158,6 +158,11 @@ REQS = [
     ('plot := long', {'cmd': 'plot', 'exprs': ['p := ' + 'x+' * 10000 + 'x'], 'min': '-1', 'max': '1', 'steps': 10, 'var': 'x'}),
     ('plot3d save', {'cmd': 'plot3d', 'exprs': ['x + y + save(9, "pw")'], 'nx': 3, 'ny': 3}),
     ('plot3d save in a bound', {'cmd': 'plot3d', 'exprs': ['x y'], 'xmin': 'save(-2, "pb")', 'nx': 3, 'ny': 3}),
+    # ((2.2.1, N-1) set_ans defines and saves nothing either: a save, a := , one with 200,000 digits before it, one not closed
+    ('set_ans save', {'cmd': 'set_ans', 'expr': '2 + save(5, "sb")', 'keep': True}),
+    ('set_ans :=', {'cmd': 'set_ans', 'expr': 'sc := 3'}),
+    ('set_ans long then save', {'cmd': 'set_ans', 'expr': '1.' + '3' * 200000 + ' + save(1, "sd")', 'precision': 200000}, 600),
+    ('set_ans save not closed', {'cmd': 'set_ans', 'expr': 'save(4, "se"'}),
     ('catalog with a limit', {'cmd': 'catalog', 'kind': 'units', 'timeout': 60000}),
     ('delete_def', {'cmd': 'delete_def', 'kind': 'variable', 'name': 'r'}),
     ('delete_def missing', {'cmd': 'delete_def', 'kind': 'function', 'name': 'nope'}),
