@@ -14,7 +14,8 @@ const { sleep } = lib;
 const KNOWN_FILE = path.join(__dirname, 'invariants-known.json');
 function counter(test) {
   let known = {};
-  try { known = process.env.KNOWN === 'none' ? {} : (JSON.parse(fs.readFileSync(KNOWN_FILE, 'utf8'))[test] || {}); } catch (e) { known = {}; }
+  // ((K10) and, in a variant, the cases known to fail there: "I1@de-lima" beside "I1")
+  try { const f = process.env.KNOWN === 'none' ? {} : JSON.parse(fs.readFileSync(KNOWN_FILE, 'utf8')); known = Object.assign({}, f[test] || {}, (process.env.INV_VARIANT && f[test + '@' + process.env.INV_VARIANT]) || {}); } catch (e) { known = {}; }
   const C = { passed: 0, failed: 0, errors: [], fails: [], knownFails: [], fixed: [] };
   C.check = (id, name, ok, detail) => {
     if (ok) C.passed++; else { C.failed++; C.fails.push(id); }
@@ -38,8 +39,14 @@ function counter(test) {
   return C;
 }
 // the page with a setting or a store of its own (lib-review210's open): o.settings are put over its settings
+// ((2.2.1, K10, the review of 12-21 18:26 【３】) the same tests where the phone is elsewhere: INV_VARIANT=de-lima (the browser in German,
+// the time of Lima), ja-tokyo (Japanese, the time of Tokyo), new (a first use: nothing kept before). The language of the page stays the
+// test's (English): the tests find their buttons by their English words
+const VARIANTS = { 'de-lima': { locale: 'de-DE', tz: 'America/Lima' }, 'ja-tokyo': { locale: 'ja-JP', tz: 'Asia/Tokyo' }, new: { fresh: true } };
+const VARIANT = process.env.INV_VARIANT || '';
+if (VARIANT && !VARIANTS[VARIANT]) throw new Error('INV_VARIANT: not one of ' + Object.keys(VARIANTS).join(', '));
 async function open(browser, BASE, C, o) {
-  o = Object.assign({}, o || {});
+  o = Object.assign({}, VARIANTS[VARIANT] || {}, o || {});
   // (settings of its own: put in by the init script of lib-review210 with its own, as qalc.settings)
   if (o.settings) o.store = Object.assign({}, o.store, { settings: Object.assign({ natural: false, auto_rates: false, numfmt: o.numfmt || 'dot' }, o.settings) });
   const H = await lib.open(browser, BASE, C, o);

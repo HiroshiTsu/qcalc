@@ -19,17 +19,28 @@ DEV_HOME=$(mktemp -d) python3 tests/server/dev_server.py "$P1" > "$OUT/server.lo
 S1=$!
 DEV_HOME=$(mktemp -d) DEV_QEMU="$ROOT/tests/server/slow_engine.py" python3 tests/server/dev_server.py "$P2" > "$OUT/server-slow.log" 2>&1 &
 S2=$!
-trap 'kill $S1 $S2 2>/dev/null' EXIT
-for p in "$P1" "$P2"; do for i in $(seq 1 60); do curl -s -o /dev/null "http://127.0.0.1:$p/" && break; sleep 1; done; done
+# ((2.2.1, the review of 12-21 18:26 【４】) a third server with Giac for I1-E5 (RF-1): the app's Giac (app/jniLibs/arm64-v8a) as it is on
+# arm64, under qemu-aarch64-static elsewhere; without either, I1-E5 says 未実施 (SKIP)
+P3=$((P1 + 2)); S3=; GIAC_BIN="$ROOT/app/jniLibs/arm64-v8a/libgiacengine.so"; GIAC=
+if [ -f "$GIAC_BIN" ]; then
+  if [ "$(uname -m)" = aarch64 ]; then GIAC="$GIAC_BIN"
+  elif command -v qemu-aarch64-static > /dev/null; then GIAC="$OUT/giac-under-qemu.sh"; printf '#!/bin/sh\nexec %s %s "$@"\n' "$(command -v qemu-aarch64-static)" "$GIAC_BIN" > "$GIAC"; chmod +x "$GIAC"; fi
+fi
+if [ -n "$GIAC" ]; then DEV_HOME=$(mktemp -d) DEV_GIAC="$GIAC" python3 tests/server/dev_server.py "$P3" > "$OUT/server-giac.log" 2>&1 & S3=$!; export GIAC_BASE="http://127.0.0.1:$P3/"; fi
+trap 'kill $S1 $S2 $S3 2>/dev/null' EXIT
+for p in "$P1" "$P2" ${S3:+"$P3"}; do for i in $(seq 1 60); do curl -s -o /dev/null "http://127.0.0.1:$p/" && break; sleep 1; done; done
+# ((K10) INV_VARIANT (de-lima, ja-tokyo, new: tests/ui/lib-invariants.js) is passed on; the logs have its name
+V=${INV_VARIANT:+-$INV_VARIANT}
+echo "invariants: variant ${INV_VARIANT:-(none)}, Giac ${GIAC:-(none: I1-E5 未実施)}"
 fail=0
 # ((2.2.1, stage 4, K8) and the history file written and read back over every part of the table of a line
 for t in i1-noeffects i2-display i4-fresh k8-rows; do
-  BASE="http://127.0.0.1:$P1/" node "tests/ui/test-$t.js" > "$OUT/$t.log" 2>&1 || fail=1
-  tail -4 "$OUT/$t.log"
-  grep -m3 -E "Error:|Cannot find|not found" "$OUT/$t.log" || true
+  BASE="http://127.0.0.1:$P1/" node "tests/ui/test-$t.js" > "$OUT/$t$V.log" 2>&1 || fail=1
+  tail -4 "$OUT/$t$V.log"
+  grep -m3 -E "Error:|Cannot find|not found" "$OUT/$t$V.log" || true
 done
-BASE="http://127.0.0.1:$P2/" node tests/ui/test-i3-lastwins.js > "$OUT/i3-lastwins.log" 2>&1 || fail=1
-tail -4 "$OUT/i3-lastwins.log"
-grep -m3 -E "Error:|Cannot find|not found" "$OUT/i3-lastwins.log" || true
+BASE="http://127.0.0.1:$P2/" node tests/ui/test-i3-lastwins.js > "$OUT/i3-lastwins$V.log" 2>&1 || fail=1
+tail -4 "$OUT/i3-lastwins$V.log"
+grep -m3 -E "Error:|Cannot find|not found" "$OUT/i3-lastwins$V.log" || true
 echo "invariants: exit $fail (logs in $OUT)"
 exit $fail
