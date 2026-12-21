@@ -166,3 +166,9 @@
 - tests/ui/test-inputhist220.js（アプリのエンジン）：直す前 8 通る・IH08 が落ちる、直した後 9/9。
 - check.yml の 1 行の段は全部終了 0（regex-scan、ratchet、ratchet-guard 21/21 を含む）。typed-before は手元で 4 通り（dot ja 5 万、comma de 3 万、space fr 2 万）notDecided 0。
 - 流していない：実機、全体試験（QCalc実装 がこの後に流す）、TalkBack。
+
+## fix/test-tb07（試験だけ、レビュー担当、12-20 20:5x）
+
+- 理由：QCalc実装 の流し直し（9022e4a、2 本ずつ）で test-histtable220 の TB07 が「Element is not attached to the DOM」で落ちた。1 本だけでは 2 回とも 8/8。下の行の計算し直しで履歴が描き直され、先に探した ⋯ のボタンが取り替えられた時の、試験の押す時刻の問題（答えの誤りではない）。
+- 直し：menu() で、押す直前にボタンを探し直す。「not attached / detached」の時だけ 0.3 秒おいて 5 回まで。期待値は変えていない。アプリのファイルは変えていない（AAB 7046cc2c に関わらない）。
+- 流した試験：test-histtable220（アプリのエンジン、1 本）8/8。2 本ずつ並べた時の再現は、手元では試していない。
