@@ -17,7 +17,8 @@
 //   clock     the time read in app.js without the clock (R5): Date.now() and new Date() with nothing in it. 0, and it stays 0 (the
 //             page reads the time through clock.now() and clock.date(), QalcCore.clock).
 //   engine    the questions of app.js to the engine that do not go through the gate of the tools, askEngine (2.2.0, D-056 EngineGate):
-//             Bridge.send('calc', …) outside askEngine. Code moved to askEngine (or to a helper that uses it) makes it go down.
+//             Bridge.send('calc', …) outside askEngine ((2.2.1, stage 1) and Bridge.ask('calc', …) and Bridge.commit('calc', …): the two
+//             ways of K2 are not a gate of the tools). Code moved to askEngine (or to a helper that uses it) makes it go down.
 //   orphans   the translations (the page's file and the tools' file of each of the 8 languages) whose English is no text of QCalc's
 //             scripts any more: left when an English text was changed or its code taken out (2.2.0, design-review-20261214 #6). With
 //             "texts", a changed English text stops CI until its translations follow it.
@@ -30,9 +31,10 @@
 //             as no check saw them: err() of it-trace, the table of names of cad.js, the look of it.js chosen by a condition).
 // The guards of stage 0 of the refactoring against the faults of 2.2.1 (handoff/plan/refactor-prevention-221.md §3; the owner's decision
 // of 12-21 14:37: in CI with the counts of now as their limits, made to go down by stages 1 to 3):
-//   effects     (K2) a request to the engine that may change something, written in app.js: an object with preview: false or store: true,
-//               outside the one function that may (commit, stage 1). A tool, the preview, a graph, a value worked out again, the
-//               statistics or a CSV ask with preview (WW-3, CN-1, CW-4, MK04 were such requests).
+//   effects     (K2) a request to the engine that may change something, written in app.js: an object with a preview that is not the
+//               literal true or a store that is not the literal false (preview: false, store: true, preview: !x, store: keep …),
+//               outside the one function that may (engineCommit, Bridge.commit of 0030; stage 1). A tool, the preview, a graph, a value
+//               worked out again, the statistics or a CSV ask with Bridge.ask (WW-3, CN-1, CW-4, MK04 were such requests).
 //   caches      (K4) a new Map() or new Set() in app.js that is not made through the registry of kept answers (QalcCore.engine.defCache,
 //               later derivedCache) and not marked on its line "// cache-ok: <why>" (a table of the page's elements, a set of an
 //               algorithm …): a kept answer that a change of a definition or a setting does not empty (WW-4, WW-5).
@@ -236,21 +238,21 @@ function rawAsks() {
   (function walk(n, inGate) {
     const gate = inGate || (ts.isFunctionDeclaration(n) && !!n.name && n.name.text === 'askEngine');
     const hit = ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === 'Bridge'
-      && n.expression.name.text === 'send' && n.arguments.length > 0 && ts.isStringLiteral(n.arguments[0]) && n.arguments[0].text === 'calc';
-    if (hit && !gate) out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: "Bridge.send('calc')" });
+      && /^(send|ask|commit)$/.test(n.expression.name.text) && n.arguments.length > 0 && ts.isStringLiteral(n.arguments[0]) && n.arguments[0].text === 'calc';
+    if (hit && !gate) out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: 'Bridge.' + n.expression.name.text + "('calc')" });
     ts.forEachChild(n, (c) => walk(c, gate));
   })(sf, false);
   return out;
 }
 
-// ((2.2.1, stage 0, K2) the requests that may change something, outside commit
+// ((2.2.1, stage 0, K2) the requests that may change something, outside engineCommit ((stage 1) any preview but true, any store but false)
 function effects() {
   const { sf } = parse('app.js');
   const out = [];
   (function walk(n, inCommit) {
-    const gate = inCommit || (ts.isFunctionDeclaration(n) && !!n.name && n.name.text === 'commit');
+    const gate = inCommit || ((ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n)) && !!n.name && n.name.text === 'engineCommit');
     if (ts.isPropertyAssignment(n) && ts.isIdentifier(n.name) && !gate
-      && ((n.name.text === 'preview' && n.initializer.kind === ts.SyntaxKind.FalseKeyword) || (n.name.text === 'store' && n.initializer.kind === ts.SyntaxKind.TrueKeyword)))
+      && ((n.name.text === 'preview' && n.initializer.kind !== ts.SyntaxKind.TrueKeyword) || (n.name.text === 'store' && n.initializer.kind !== ts.SyntaxKind.FalseKeyword)))
       out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.getText(sf) + ' in ' + ownerName(n, sf) });
     ts.forEachChild(n, (c) => walk(c, gate));
   })(sf, false);
@@ -337,6 +339,127 @@ function awaitWrites() {
   return out;
 }
 
+// ((2.2.1, the review of 12-21 17:4x, the guards of stage 0 tried with other ways to write the same faults) four more counts. The
+// counts of stage 0 stay as they are (stages 2 and 3 take them down); these count what they did not see:
+//   effectForms (K2) preview and store given as a shorthand ({ preview }), a computed name (['store']: …) or set afterwards
+//               (o.preview = false), outside engineCommit: written in a request that is there already, no other count went up
+//   lateWrites  (K3) a shared state written in the callback of .then(…) with no check of a generation before it (awaitWrites looks at
+//               await only), and a method that changes a shared array, map or set (push, splice, set, add, delete, clear, sort …) after
+//               an await or in such a callback with no check before it (awaitWrites looks at = only). "// await-ok: <why>" on the line
+//   plainCaches (K4) a kept answer that is no Map or Set: {}, [] or Object.create(…) given to a name or a property with "cache" in it
+//               (the notes' N.cache), outside the registry; "// cache-ok: <why>" on the line when nothing it keeps depends on a
+//               definition or a setting
+//   rawStorage  (K4) localStorage, sessionStorage written directly and store['set'](…): kept outside store.set and persist (rawStores
+//               looks at store.set only); "// storage-ok: <why>" on the line (the store itself)
+const STORAGE_OK = /\/\/\s*storage-ok:\s*\S/;
+function effectForms() {
+  const { sf } = parse('app.js');
+  const out = [];
+  const key = (n) => (ts.isIdentifier(n) ? n.text : ts.isComputedPropertyName(n) && ts.isStringLiteralLike(n.expression) ? n.expression.text : '');
+  const risky = (name, v) => (name === 'preview' && (!v || v.kind !== ts.SyntaxKind.TrueKeyword)) || (name === 'store' && (!v || v.kind !== ts.SyntaxKind.FalseKeyword));
+  (function walk(n, inCommit) {
+    const gate = inCommit || ((ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n)) && !!n.name && n.name.text === 'engineCommit');
+    let hit = false;
+    // (a shorthand store is also the page's store given to a tool ({ el, tr, store }): only in an object that asks the engine something)
+    const asks = (o) => o.properties.some((q) => q.name && ts.isIdentifier(q.name) && /^(expr|exprs|input|precision|cmd)$/.test(q.name.text));
+    if (!gate && ts.isShorthandPropertyAssignment(n) && (n.name.text === 'preview' || (n.name.text === 'store' && ts.isObjectLiteralExpression(n.parent) && asks(n.parent)))) hit = true;
+    if (!gate && ts.isPropertyAssignment(n) && ts.isComputedPropertyName(n.name) && risky(key(n.name), n.initializer)) hit = true;
+    if (!gate && ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isPropertyAccessExpression(n.left)
+      && risky(n.left.name.text, n.right)) hit = true;
+    if (!gate && ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isElementAccessExpression(n.left)
+      && ts.isStringLiteralLike(n.left.argumentExpression) && risky(n.left.argumentExpression.text, n.right)) hit = true;
+    if (hit) out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.getText(sf).slice(0, 40) + ' in ' + ownerName(n, sf) });
+    ts.forEachChild(n, (c) => walk(c, gate));
+  })(sf, false);
+  return out;
+}
+const LATE_MUTATORS = /^(push|pop|shift|unshift|splice|sort|reverse|fill|copyWithin|set|add|delete|clear)$/;
+function lateWrites() {
+  const { sf, lines } = parse('app.js');
+  const out = [];
+  const isFn = (n) => ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) || ts.isArrowFunction(n) || ts.isMethodDeclaration(n);
+  const names = (b, into) => { if (ts.isIdentifier(b)) into.add(b.text); else if (ts.isObjectBindingPattern(b) || ts.isArrayBindingPattern(b)) for (const e of b.elements) if (!ts.isOmittedExpression(e)) names(e.name, into); };
+  const rootOf = (e) => { while (ts.isPropertyAccessExpression(e) || ts.isElementAccessExpression(e) || ts.isCallExpression(e) || ts.isParenthesizedExpression(e) || ts.isNonNullExpression(e)) e = e.expression; return e; };
+  // (body: the statements looked at; startAfter: true in a callback of .then (all of it is after the answer), false in an async function
+  // (after its first await))
+  const check = (f, inThen) => {
+    if (!f.body) return;
+    const own = new Set(), ev = [];
+    for (const p of f.parameters) names(p.name, own);
+    (function walk(n) {
+      if (n !== f.body && isFn(n)) return;
+      if (ts.isVariableDeclaration(n)) names(n.name, own);
+      if (ts.isAwaitExpression(n)) ev.push({ k: 'await', at: n.getEnd() });
+      if ((ts.isIfStatement(n) && GEN.test(n.expression.getText(sf))) || (ts.isConditionalExpression(n) && GEN.test(n.condition.getText(sf)))
+        || (ts.isBinaryExpression(n) && (n.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken || n.operatorToken.kind === ts.SyntaxKind.BarBarToken) && GEN.test(n.left.getText(sf))))
+        ev.push({ k: 'check', at: n.getStart(sf) });
+      // (in a callback of .then: the assignments awaitWrites does not see; in both: the methods that change a shared array or map)
+      if (inThen && ts.isBinaryExpression(n) && n.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && n.operatorToken.kind <= ts.SyntaxKind.LastAssignment) {
+        const root = rootOf(n.left);
+        const element = ts.isPropertyAccessExpression(n.left) && ELEMENT.test(n.left.name.text);
+        if ((ts.isIdentifier(root) && !own.has(root.text)) || element) ev.push({ k: 'write', at: n.getStart(sf), n });
+      }
+      if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && LATE_MUTATORS.test(n.expression.name.text)) {
+        const root = rootOf(n.expression.expression);
+        if (ts.isIdentifier(root) && !own.has(root.text) && !/^(store|history|console|Math|Object|Array|JSON|Promise|el|tr|trf|QalcCore|Bridge|window|document)$/.test(root.text))
+          ev.push({ k: 'write', at: n.getStart(sf), n });
+      }
+      ts.forEachChild(n, walk);
+    })(f.body);
+    ev.sort((a, b) => a.at - b.at);
+    let after = inThen, checked = false;
+    for (const e of ev) {
+      if (e.k === 'await') { after = true; checked = false; } else if (e.k === 'check') checked = true;
+      else if (after && !checked) {
+        const line = sf.getLineAndCharacterOfPosition(e.n.getStart(sf)).line + 1;
+        if (AWAIT_OK.test(lines[line - 1])) continue;
+        out.push({ line, what: ownerName(e.n, sf) + ': ' + e.n.getText(sf).slice(0, 40) });
+        return;
+      }
+    }
+  };
+  (function walk(n) {
+    if (isFn(n) && (n.modifiers || []).some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)) check(n, false);
+    if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'then')
+      for (const a of n.arguments) if (ts.isArrowFunction(a) || ts.isFunctionExpression(a)) check(a, true);
+    ts.forEachChild(n, walk);
+  })(sf);
+  return out;
+}
+function plainCaches() {
+  const { sf, lines } = parse('app.js');
+  const out = [];
+  const plain = (v) => !!v && (ts.isObjectLiteralExpression(v) || ts.isArrayLiteralExpression(v)
+    || (ts.isCallExpression(v) && /^Object\.create$/.test(v.expression.getText(sf))));
+  (function walk(n) {
+    let name = '', v = null;
+    if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name)) { name = n.name.text; v = n.initializer; }
+    else if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken) { name = ts.isPropertyAccessExpression(n.left) ? n.left.name.text : ts.isIdentifier(n.left) ? n.left.text : ''; v = n.right; }
+    else if (ts.isPropertyAssignment(n) && ts.isIdentifier(n.name)) { name = n.name.text; v = n.initializer; }
+    if (/cache/i.test(name) && plain(v)) {
+      const line = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
+      if (!CACHE_OK.test(lines[line - 1])) out.push({ line, what: name + ' in ' + ownerName(n, sf) });
+    }
+    ts.forEachChild(n, walk);
+  })(sf);
+  return out;
+}
+function rawStorage() {
+  const { sf, lines } = parse('app.js');
+  const out = [];
+  (function walk(n) {
+    if (ts.isCallExpression(n)) {
+      const t = n.expression.getText(sf);
+      if (/^(window\.)?(localStorage|sessionStorage)\.(setItem|removeItem|clear)$/.test(t) || /^store\[\s*['"](set|del)['"]\s*\]$/.test(t)) {
+        const line = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
+        if (!STORAGE_OK.test(lines[line - 1])) out.push({ line, what: t + ' in ' + ownerName(n, sf) });
+      }
+    }
+    ts.forEachChild(n, walk);
+  })(sf);
+  return out;
+}
+
 function translations() {
   const langs = readdirSync(ASSETS).map((f) => /^i18n-([A-Za-z-]+?)\.js$/.exec(f)).filter((m) => m && !/-tools$/.test(m[1])).map((m) => m[1]).sort();
   const out = {};
@@ -377,7 +500,7 @@ function measure() {
   counts.engine = { 'app.js': ra.length }; places.engine = { 'app.js': ra };
   const hs = handSeq();
   counts.latest = { 'app.js': hs.length }; places.latest = { 'app.js': hs };
-  for (const [k, f] of [['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites]]) { const l = f(); counts[k] = { 'app.js': l.length }; places[k] = { 'app.js': l }; }
+  for (const [k, f] of [['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage]]) { const l = f(); counts[k] = { 'app.js': l.length }; places[k] = { 'app.js': l }; }
   const sw = storeWrites();
   counts.stores['history'] = sw.length; places.stores['history'] = sw;
   // (one count for the three together: settingsNow, the one place that makes a snapshot, reads them all)
@@ -418,7 +541,7 @@ const first = !limits;
 if (first) limits = {};
 const up = [], down = [];
 const ZERO = new Set(['syntax', 'stores', 'clock', 'tools']);
-for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 'engine', 'effects', 'caches', 'rawStores', 'awaitWrites', 'texts', 'orphans', 'tools']) {
+for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 'engine', 'effects', 'caches', 'rawStores', 'awaitWrites', 'effectForms', 'lateWrites', 'plainCaches', 'rawStorage', 'texts', 'orphans', 'tools']) {
   for (const [name, n] of Object.entries(m.counts[kind])) {
     // a new file starts at 0 (a new file has no Number without a mark, no ?. ?? #, and a new language has every text)
     const lim = ZERO.has(kind) ? 0 : ((limits[kind] || {})[name] !== undefined ? limits[kind][name] : 0);
@@ -427,14 +550,14 @@ for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 
   }
 }
 const total = (k) => Object.values(m.counts[k]).reduce((a, b) => a + b, 0);
-const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), stores: total('stores'), latest: total('latest'), clock: total('clock'), engine: total('engine'), effects: total('effects'), caches: total('caches'), rawStores: total('rawStores'), awaitWrites: total('awaitWrites'), texts: total('texts'), orphans: total('orphans'), tools: total('tools'), trKeys: m.keys, files: OWN.length };
+const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), stores: total('stores'), latest: total('latest'), clock: total('clock'), engine: total('engine'), effects: total('effects'), caches: total('caches'), rawStores: total('rawStores'), awaitWrites: total('awaitWrites'), effectForms: total('effectForms'), lateWrites: total('lateWrites'), plainCaches: total('plainCaches'), rawStorage: total('rawStorage'), texts: total('texts'), orphans: total('orphans'), tools: total('tools'), trKeys: m.keys, files: OWN.length };
 if (up.length && !(first && !up.some((u) => u.startsWith('syntax')))) {
   console.error('ratchet: went up (move the new place to the core, or mark it // num-ok: draw|count|index|approx when it is one of those; translate the new text):\n  ' + up.join('\n  '));
   console.error(JSON.stringify(summary));
   process.exit(1);
 }
 if (args[0] === '--update') {
-  const out = { about: 'Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).', numbers: m.counts.numbers, syntax: m.counts.syntax, shared: m.counts.shared, stores: m.counts.stores, latest: m.counts.latest, clock: m.counts.clock, engine: m.counts.engine, effects: m.counts.effects, caches: m.counts.caches, rawStores: m.counts.rawStores, awaitWrites: m.counts.awaitWrites, texts: m.counts.texts, orphans: m.counts.orphans };
+  const out = { about: 'Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).', numbers: m.counts.numbers, syntax: m.counts.syntax, shared: m.counts.shared, stores: m.counts.stores, latest: m.counts.latest, clock: m.counts.clock, engine: m.counts.engine, effects: m.counts.effects, caches: m.counts.caches, rawStores: m.counts.rawStores, awaitWrites: m.counts.awaitWrites, effectForms: m.counts.effectForms, lateWrites: m.counts.lateWrites, plainCaches: m.counts.plainCaches, rawStorage: m.counts.rawStorage, texts: m.counts.texts, orphans: m.counts.orphans };
   writeFileSync(LIMITS, JSON.stringify(out, null, 1) + '\n');
   console.log(JSON.stringify(Object.assign({ written: 'core/tools/ratchet-limits.json' }, summary)));
 } else {

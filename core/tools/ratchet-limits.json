@@ -78,7 +78,7 @@
   "app.js": 93
  },
  "effects": {
-  "app.js": 14
+  "app.js": 0
  },
  "caches": {
   "app.js": 122
@@ -88,6 +88,18 @@
  },
  "awaitWrites": {
   "app.js": 18
+ },
+ "effectForms": {
+  "app.js": 0
+ },
+ "lateWrites": {
+  "app.js": 49
+ },
+ "plainCaches": {
+  "app.js": 10
+ },
+ "rawStorage": {
+  "app.js": 5
  },
  "texts": {
   "de": 14,

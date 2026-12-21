@@ -89,10 +89,10 @@
     out.more = all.length - out.length;
     return out;
   }
-  // ((2.2.1, the whole review of 12-21, WW-3) a line of the box that defines or changes something (QalcCore.engine.changesSomething), in
+  // ((2.2.1, the whole review of 12-21, WW-3) a line of the box that defines or changes something (not QalcCore.engine.isAutoSafe), in
   // the expressions it is sent as (y = x^2 as x^2, an equation as the difference of its sides): not drawn (P.refused, noted). Bridge.send
   // refuses it too (0030), as everything the graphs and their tools send
-  const itemDefines = (q) => [q.f, q.x, q.y, q.r, q.F].some((e) => !!e && QalcCore.engine.changesSomething(e));
+  const itemDefines = (q) => [q.f, q.x, q.y, q.r, q.F].some((e) => !!e && !QalcCore.engine.isAutoSafe(e));
   // ((2.2.1, the whole review of 12-21, WW-5) the settings the samples of a graph were made with (QalcCore.settings.sampleKey: the angle
   // unit, complex numbers, units), kept with them (P.sampleKey, Q3.sampleKey). A graph made with others is drawn again before anything is
   // worked out on it: with the angle changed to degrees, sin(x) stayed drawn in radians and "Zeros and extrema" worked out in degrees gave

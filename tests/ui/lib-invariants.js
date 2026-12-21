@@ -76,6 +76,34 @@ async function open(browser, BASE, C, o) {
     }, [box, range || null]);
     await sleep(ms || 9000);
   };
+  // the history written as a CSV file (History › Export the history: the download of the page), and a CSV file read (History › Read a
+  // history file; into a history that has lines, "Add them at the end"): the text of the toast
+  H.exportCsv = async () => {
+    const [dl] = await Promise.all([H.page.waitForEvent('download', { timeout: 30000 }), H.page.evaluate(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 8 && document.querySelector('.panel.open'); i++) { window.qalcBack(); await wait(250); }
+      document.getElementById('btn-hist').click(); await wait(600);
+      Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Export the history/.test(x.textContent)).click();
+    })]);
+    return fs.readFileSync(await dl.path(), 'utf8');
+  };
+  H.readCsv = async (text) => {
+    const [fc] = await Promise.all([H.page.waitForEvent('filechooser', { timeout: 30000 }), H.page.evaluate(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 8 && document.querySelector('.panel.open'); i++) { window.qalcBack(); await wait(250); }
+      document.getElementById('btn-hist').click(); await wait(600);
+      Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Read a history file/.test(x.textContent)).click();
+    })]);
+    await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(text, 'utf8') });
+    await sleep(1500);
+    await H.page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add them at the end/.test(x.textContent)); if (b) b.click(); });
+    let toast = '';
+    for (let i = 0; i < 60 && !toast; i++) { await sleep(300); toast = await H.page.evaluate(() => { const t = document.querySelector('#toast'); return t && t.classList.contains('show') ? t.textContent : ''; }); }
+    await sleep(1500);
+    return toast;
+  };
+  // the lines of the history as kept (the generation of the store taken off)
+  H.lines = () => H.page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); });
   // a button of the open panel by its text, or of the sheet
   H.tap = (re) => H.page.evaluate((src) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop() || document; const b = Array.from(p.querySelectorAll('button')).find((x) => new RegExp(src).test(x.textContent.trim()) && x.offsetParent); if (!b) return false; b.click(); return true; }, re.source);
   H.sheetTap = (re) => H.page.evaluate((src) => { const b = Array.from(document.querySelectorAll('#sheet button')).find((x) => new RegExp(src).test(x.textContent)); if (!b) return false; b.click(); return true; }, re.source);

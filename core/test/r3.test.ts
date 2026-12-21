@@ -296,3 +296,14 @@ test('WW-4 defCache and clearDefCaches: every registered map emptied, the same m
   clear();
   assert.equal(a.size, 0);
 });
+// ((2.2.1, stage 1 of the refactoring, K2) isAutoSafe: whether an expression may be worked out on its own, not after "=" (the opposite
+// of changesSomething): the one test of the page for refineRefs, the values of the notes and the history, the graphs and their boxes
+test('K2 isAutoSafe: true where changesSomething is false', () => {
+  const m = engineMod as Record<string, unknown>;
+  assert.equal(typeof m.isAutoSafe, 'function');
+  const I = m.isAutoSafe as (e: string) => boolean, C = m.changesSomething as (e: string) => boolean;
+  for (const e of ['x^2', 'sqrt(2)', '(y) − (x^2)', 'a == b', '"save(1)"', 'a := 2', 'x + (b := 2)', '2save(1, "c")', 'save(1, "d")', 'k = 5', ''])
+    assert.equal(I(e), !C(e), e);
+  assert.equal(I('x^2'), true);
+  assert.equal(I('a := 2'), false);
+});
