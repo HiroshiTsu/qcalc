@@ -121,3 +121,30 @@ test('replaceAns gives each ans word (also ans², ans2) to f and leaves the rest
   assert.equal(replaceAns("'ans' + answer + ans0 + ans10", f), "'ans' + answer + ans0 + ans10");
   assert.equal(replaceAns('1 + 2', f), '1 + 2');
 });
+
+// ((2.2.1, T2b of refactor-prevention-221 appendix C, the owner's decision of 12-22) what a kept line uses: the core's reading of its text
+// and the engine's, asked once when the line was kept (the command "uses"), together
+test('defName: the name a line defines (x = 5, x := 5, f(x) := x^2), not ans; usesText: the right side, each #n as (1)', async () => {
+  const L = await import('../src/lex.ts') as Record<string, unknown> & { defName: (s: string) => string | null; usesText: (s: string) => string };
+  assert.equal(L.defName('zq := 7'), 'zq');
+  assert.equal(L.defName('f(x) := x^2'), 'f');
+  assert.equal(L.defName(' y = 3'), 'y');
+  assert.equal(L.defName('x == 3'), null);
+  assert.equal(L.defName('ans := 3'), null);
+  assert.equal(L.defName('2 + 3'), null);
+  assert.equal(L.usesText('zq := 7 + zqπ'), ' 7 + zqπ');
+  assert.equal(L.usesText('#3 × zq + #?'), '(1) × zq + (1)');
+  assert.equal(L.usesText('"#3" + 1'), '"#3" + 1');
+  assert.equal(L.usesText('ans := 3'), 'ans := 3');
+});
+
+test('lineUses: the core reading and the engine kept with the line, together; hidden: the ans the engine reads that the text does not show', async () => {
+  const L = await import('../src/lex.ts') as Record<string, unknown> & { lineUses: (s: string, kept?: unknown) => { names: string[]; ans: number[]; refs: string[]; hidden: number[] } };
+  assert.deepEqual(L.lineUses('zqπ + bq', null), { names: ['zqπ', 'bq'], ans: [], refs: [], hidden: [] });
+  assert.deepEqual(L.lineUses('zqπ + bq', { names: ['zq', 'π', 'pi', 'bq'], ans: [] }), { names: ['zqπ', 'bq', 'zq', 'π', 'pi'], ans: [], refs: [], hidden: [] });
+  assert.deepEqual(L.lineUses('ansα + ans2 + #4', { names: ['α'], ans: [1, 2] }), { names: ['ansα', 'ans2', 'α'], ans: [2, 1], refs: ['4'], hidden: [1] });
+  // (what is not the engine's answer is left: not a list, not a name, not ans 1 to 5)
+  assert.deepEqual(L.lineUses('zq', { names: 'zq', ans: [0, 6, '1', 1.5] }), { names: ['zq'], ans: [], refs: [], hidden: [] });
+  assert.deepEqual(L.lineUses('zq', false), { names: ['zq'], ans: [], refs: [], hidden: [] });
+  assert.deepEqual(L.lineUses('zq', { names: [7, 'q'] }), { names: ['zq', 'q'], ans: [], refs: [], hidden: [] });
+});

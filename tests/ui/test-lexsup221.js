@@ -20,7 +20,7 @@ const C = counter('LS');
     await e1.scrollIntoViewIfNeeded(); await e1.click(); await sleep(800);
     await H.page.evaluate(() => { const x = document.getElementById('expr'); x.value = 'bq := 5'; x.dispatchEvent(new InputEvent('input', { bubbles: true })); });
     await sleep(1200);
-    await H.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click());
+    await H.page.evaluate(() => document.querySelector('#grid .key.eq').click()); // ((T3's testTexts) the key = by its class, not its label)
     let asked = false;
     for (let i = 0; i < 20 && !asked; i++) { await sleep(300); asked = !!(await H.sheetKey('all')); }
     let after = [];

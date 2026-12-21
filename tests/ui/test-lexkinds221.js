@@ -6,6 +6,10 @@
 // worked out again after an edit follow) must say the same for each row.
 //   LK-<target>-<before|after>-<kind>  e.g. LK-name-after-sup2: "zq²" (the engine: zq squared, uses zq)
 // On d545fd6f the rows of the superscripts fail (R2: "zq²" read as a name of its own, "ans²" as no ans).
+// ((2.2.1, T2b, the owner's decision of 12-22: case (a)) the page's reading is that of a kept line, as the lines worked out again after an
+// edit read it: each row of a name or ans that the engine answered is kept (=), and read with QalcCore.lex.lineUses (the core's reading
+// and the engine's answer kept with the line: the command "uses"). Before T2b (no lineUses) the core's reading alone: the 21 rows of a word
+// the engine reads as the known names in it (zqπ, ansα, Ａzq …) fail.
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-lexkinds221.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const BASE = process.env.BASE || 'http://127.0.0.1:8877/';
@@ -53,11 +57,22 @@ for (const [k, c] of KINDS) {
       return out;
     };
     const A = await pass(7), B = await pass(11);
-    const reads = await H.page.evaluate((rows) => rows.map(([id, a, b, target]) => {
+    // ((T2b) the rows of a name or ans that the engine answered, kept: their place among the lines)
+    const keptAt = {};
+    for (const r of ROWS) {
+      if (r.target === 'ref' || (!A[r.id].shown && !B[r.id].shown)) continue;
+      const k = await H.calc(B[r.id].typed);
+      if (k.added > 0) keptAt[r.id] = (await H.lines()).length - 1;
+    }
+    await sleep(2500); // (the engine asked what the kept lines use)
+    const lines = await H.lines();
+    const reads = await H.page.evaluate(([rows, lines]) => rows.map(([id, a, b, target, at]) => {
       const L = window.QalcCore.lex;
-      const one = (t) => (target === 'name' ? L.namesIn(t).indexOf('zq') >= 0 : target === 'ans' ? L.ansIn(t).length > 0 : L.refsIn(t).length > 0);
-      return [id, one(a), one(b)];
-    }), ROWS.map((r) => [r.id, A[r.id].text, B[r.id].text, r.target]));
+      const read = (t, kept) => (L.lineUses ? L.lineUses(t, kept) : { names: L.namesIn(t), ans: L.ansIn(t), refs: L.refsIn(t) });
+      const one = (t, line) => { const u = line ? read(line.expr, line.uses) : read(t); return target === 'name' ? u.names.indexOf('zq') >= 0 : target === 'ans' ? u.ans.length > 0 : u.refs.length > 0; };
+      const line = at === undefined ? null : lines[at];
+      return [id, one(a, line), one(b, line)];
+    }), [ROWS.map((r) => [r.id, A[r.id].text, B[r.id].text, r.target, keptAt[r.id]]), lines]);
     for (const [id, pa, pb] of reads) {
       const a = A[id], b = B[id], engineUses = a.shown !== b.shown && !!(a.shown || b.shown);
       // (no answer either time: the engine reads nothing there to keep, so a line of it is never in the history to work out again)

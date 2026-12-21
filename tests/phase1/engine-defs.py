@@ -28,6 +28,10 @@ from it (every command answered; each "pure" command refuses := and save(…) in
 of a "pure" command (usual ones, and those of SD27) and after "calc" of every function of the catalog but save (name(1), run as "=" runs
 it); a definition by calc changes the names by its own only, its preview nothing (SD28).
 
+(2.2.1, T2b of refactor-prevention-221 appendix C, the owner's decision of 12-22) The engine says which names a text uses as it reads it
+("uses", a pure command of the table): a word it does not know is read as the known names in it (zq29π is zq29 × π, ans2x ans2 × x), which
+the page's lexer cannot read alone; the page asks once when a line is kept (SD29).
+
 Linux: python3 -I tests/phase1/engine-defs.py [engine command …]
   (default: the app's engine app/jniLibs/arm64-v8a/libqalcengine.so, under qemu-aarch64-static when this computer is not arm64)
 """
@@ -134,7 +138,8 @@ def main():
     # watched), which the watchdog reads: until then from the list watched_command in the source, which the table replaced)
     tab0, _ = e.ask('commands', {})
     watched = sorted(c.get('name') for c in (tab0 or {}).get('commands', []) if c.get('watched'))
-    want = ['calc', 'plot', 'plot3d', 'set_ans', 'define_var', 'define_func', 'catalog', 'user_defs', 'delete_def']
+    # ((2.2.1, T2b) and uses: it reads the user's text, which may be long (20,000 characters), so it is under the watchdog as calc)
+    want = ['calc', 'plot', 'plot3d', 'set_ans', 'define_var', 'define_func', 'catalog', 'user_defs', 'delete_def', 'uses']
     check('SD01', watched == sorted(want), 'watched: ' + ', '.join(want), watched)
 
     # SD02: a short definition as before, at once ("sq" is a built-in name of the engine)
@@ -267,7 +272,7 @@ def main():
         r, s = e.ask(n, {'timeout': 3000}) if n not in ('init',) else e.ask(n, {})
         if r and (r.get('error') or '') == 'unknown command': unknown.append(n)
     want = {'calc', 'set_ans', 'unstore', 'set_tz', 'plot', 'plot3d', 'catalog', 'rates_info', 'rates_reload', 'define_var', 'define_func',
-            'delete_def', 'user_defs', 'init', 'commands', 'state'}
+            'delete_def', 'user_defs', 'init', 'commands', 'state', 'uses'}
     check('SD26', tab and tab.get('ok') and set(names) == want and not unknown and all(c.get('text') in ('none', 'pure', 'calc', 'defines') for c in rows),
           'the table of the commands: every command of the engine in it, each answered, each with what it does with the text', [names, unknown])
     pure = [c for c in rows if c.get('text') == 'pure']
@@ -341,6 +346,30 @@ def main():
           and control == ["variables: ['k28def']"],
           'the state (settings, the names of the variables, functions and units) is the same after each "pure" request and after calc of '
           'every function (%d requests); a definition by calc adds its name only, its preview nothing' % asked, [changed[:6], preview, control])
+
+    # SD29 ((2.2.1, T2b) the names a text uses, as the engine reads it: zq29 and f29 defined, then the words of the engine's own reading
+    # (zq29π, 2zq29, zq29x, ans2x, f29(2)), a text (no name), a power of a name (zq29²) and a reference left to the page (#3 is a comment
+    # for the engine: the page sends (1) for it); the state as before, and := refused as by every pure command
+    e.ask('define_var', {'name': 'zq29', 'value': '7'})
+    e.ask('define_func', {'name': 'f29', 'expr': 'x + 1'})
+    before = state()
+    cases = [('zq29π', ['zq29', 'π'], []), ('2zq29 + 1', ['zq29'], []), ('zq29x', ['zq29', 'x'], []), ('ans2x', ['x'], [2]), ('f29(2) + ans', ['f29'], [1]),
+             ('"zq29" + 1', [], []), ('zq29² + 1', ['zq29'], []), ('(1) + zq29', ['zq29'], [])]
+    got, wrong = [], []
+    for text, names, ans in cases:
+        r, s = e.ask('uses', {'expr': text, 'timeout': 5000})
+        got.append([text, r])
+        rn = (r or {}).get('names') or []
+        if not (r and r.get('ok') and all(n in rn for n in names) and sorted((r or {}).get('ans') or []) == ans
+                and (names or not [n for n in rn if n.startswith('zq29') or n.startswith('f29')])):
+            wrong.append([text, r])
+    refused, s = e.ask('uses', {'expr': 'k29 := 3'})
+    after = differences(before, state())
+    e.ask('delete_def', {'name': 'zq29', 'kind': 'variable'})
+    e.ask('delete_def', {'name': 'f29', 'kind': 'function'})
+    check('SD29', not wrong and refused and refused.get('ok') is False and 'cannot define or save' in (refused.get('error') or '') and not after,
+          'uses: the names and ans a text uses as the engine reads it (zq29π, 2zq29, zq29x, ans2x, f29(2) + ans; none in a text); := refused; '
+          'the state as before', [wrong[:3], refused, after])
 
     e.stop()
     shutil.rmtree(home, ignore_errors=True)
