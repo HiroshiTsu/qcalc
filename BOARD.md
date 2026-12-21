@@ -57,6 +57,10 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 08:4x、レビュー担当）QCalc実装2 の見直し b（review/qcalc-impl2-221b 6d2eca08）で見つけたものは全部 2.2.1 で直す（オーナーの決定）。**
+  - **QCalc実装2：ページ側の T2b-1（高：計算し直しの後に ans が古い値）・T2b-2（中、案 (a)：直したとき、下の uses のない行を聞く）・T2b-3・T2b-4（失敗の後に聞き直す）・T2b-5（行の設定で読む）を fix/engine-uses-221（ab9aecb1 から）で。0150・0070 の持ち場は QCalc実装 だが、Giac の作業中なのでレビュー担当が了承した。**
+  - **QCalc実装：今の Giac の作業（止める 37・終わらない 31 の関数を断る）と一緒に R1-a（プロセス全体の設定：グラフの範囲・gbasis_max_pairs・modgcd_cachesize・debug などを戻すか断る、GS07 に引数の形を足す）と R1-b（試しの作り方を記録に）。**
+  - 署名なしの AAB は、両方が入った後。
 - **（12-22 08:2x、レビュー担当）integration/2.2.1 を 2b97fc22 → ab9aecb1：fix/engine-names-221（fd5228c1、T2b）、fix/giac-settings-221（e96896bc、R1・T1）、fix/full-test-harness-221（c00245ab、全体試験の試験の作りの直し）、refactor/t4-tree-arg-221（b63d266e、T4）、plan/release-notes-221（a2180b72、公開メモ 15 言語、D-099 の書き方、どれも 500 文字以内）をマージ。ぶつかりなし。確かめの枝 review/integ-221-final で CI 全部合格（invariants は約 20 分／45 分）。core は 288,106 バイト（上限 290,000 の 99.3 %）。これで 2.2.1 の予定は全部入った。**
   - **QCalc実装：先に Giac の止める 37 個・終わらない 31 個の関数を断る（オーナーの決定 08:3x、D-101）。その後に署名なしの AAB（2.2.1、versionCode 57）。**QCalc実装2 が R1・T1・T2b を見直し中（review/qcalc-impl2-221b）。直しが出たら、直して関係する試験を流し、AAB を作り直す（versionCode は Play に上げるまで使われない）。
   - core に足すものは、上限まで 1,894 バイトしかない。足す前に板に書いてください。
