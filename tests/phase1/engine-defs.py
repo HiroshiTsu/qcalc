@@ -20,6 +20,9 @@ saves nothing: plot and plot3d refuse an expression or a bound with ":=" or save
 (2.2.1, N-1 of stage 0, the owner's decision of 12-21) The value given back as ans defines and saves nothing either: set_ans refuses a value
 with ":=" or save(…) before working it out; the value of a line is set as before (SD23–SD25).
 
+(2.2.1, K9) The engine's table of its commands ("commands") gives what each does with the user's text and its limits: SD26 and SD27 are made
+from it (every command answered; each "pure" command refuses := and save(…) in each of its fields).
+
 Linux: python3 -I tests/phase1/engine-defs.py [engine command …]
   (default: the app's engine app/jniLibs/arm64-v8a/libqalcengine.so, under qemu-aarch64-static when this computer is not arm64)
 """
@@ -245,6 +248,37 @@ def main():
     check('SD25', r1 and r1.get('ok') and r1.get('set') is True and c1 and c1.get('result') == '1' and r3 and r3.get('ok') and r3.get('set') is True
           and c3 and (c3.get('result') or '').startswith(big[:1000]),
           'the value of a line as before: 1/3 (ans × 3 = 1), a decimal of 2,000 digits (its first 1,000 shown)', [r1, c1, r3, (c3 or {}).get('result', '')[:60]])
+
+    # SD26–SD27 ((2.2.1, K9 of refactor-prevention-221, the owner's decision) the engine's table of its commands ("commands"): what each does
+    # with the user's text and its limits, in one place. The cases come from the table: every command in it is answered (none is "unknown"),
+    # and each one that works out the user's text without keeping anything ("pure") refuses := and save(…) in every field of that text
+    tab, _ = e.ask('commands', {})
+    rows = (tab or {}).get('commands') or []
+    names = [c.get('name') for c in rows]
+    unknown = []
+    for n in names:
+        r, s = e.ask(n, {'timeout': 3000}) if n not in ('init',) else e.ask(n, {})
+        if r and (r.get('error') or '') == 'unknown command': unknown.append(n)
+    want = {'calc', 'set_ans', 'unstore', 'set_tz', 'plot', 'plot3d', 'catalog', 'rates_info', 'rates_reload', 'define_var', 'define_func',
+            'delete_def', 'user_defs', 'init', 'commands'}
+    check('SD26', tab and tab.get('ok') and set(names) == want and not unknown and all(c.get('text') in ('none', 'pure', 'calc', 'defines') for c in rows),
+          'the table of the commands: every command of the engine in it, each answered, each with what it does with the text', [names, unknown])
+    pure = [c for c in rows if c.get('text') == 'pure']
+    bad, tried = [], 0
+    for c in pure:
+        for f in c.get('fields') or []:
+            for v in ('save(4, "k9%s%s")' % (c['name'][:3], f[:4]), 'k9z%s := 2' % f[:4]):
+                q = {'timeout': 8000, 'nx': 3, 'ny': 3, 'steps': 10}
+                q[f] = [v] if f == 'exprs' else v
+                if c['name'] == 'plot' and f != 'exprs': q['exprs'] = ['x']
+                if c['name'] == 'plot3d' and f != 'exprs': q['exprs'] = ['x y']
+                r, s = e.ask(c['name'], q)
+                tried += 1
+                if not (r and r.get('ok') is False and 'cannot define or save' in (r.get('error') or '')): bad.append([c['name'], f, v, r])
+    r, s = e.ask('user_defs', {})
+    left = [v.get('name') for v in (r or {}).get('variables', []) if str(v.get('name', '')).startswith('k9')]
+    check('SD27', len(pure) >= 3 and tried >= 18 and not bad and not left,
+          'every command that works out the text and keeps nothing refuses := and save(…) in each of its fields (from the table)', [tried, bad[:3], left])
 
     e.stop()
     shutil.rmtree(home, ignore_errors=True)
