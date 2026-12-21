@@ -25,7 +25,7 @@
   const ANS_NONE = { expr: 'undefined', keep: true };
   const setAnsFromPage = (v) => { if (v === ansFromPage) return; ansFromPage = v; try { if (v) store.persist('qalc.ansFromPage', true); else store.del('qalc.ansFromPage'); } catch (e) { } };
   {
-    const send = Bridge.send, ANS = /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u;
+    const send = Bridge.send, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
     const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));
     let gate = null; // (while the set_ans of a line's decimal may still have to follow: the requests that use ans wait for it)

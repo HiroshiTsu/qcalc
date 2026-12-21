@@ -314,7 +314,7 @@
     if (h.big || h.cut || h.tool) return null; // ((2.0.0) a line of a tool of IT: its answer is text)
     // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]; ((2.0.1, fix/ans-input) not a text
     // that names ans, saved before 2.0.1: the line's decimals, see ansResolved())
-    if (h.input && !ANS_WORD.test(h.input)) return wrapValue(h.input.replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
+    if (h.input && !hasAns(h.input)) return wrapValue(h.input.replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
     return legacyInsertText(h);
   }
   function wrapValue(t) {
@@ -360,8 +360,8 @@
     } else {
       t = firstPart(t);
       // ((2.0.1, fix/ans-input) "ans \u2248 1.414\u2026" (ans \u00d7 1 after \u221a2, saved before 2.0.1 with the text "ans"): the decimal, not ans)
-      if (ANS_WORD.test(t)) { const parts = String(h.result).split(/ [\u2248=] /); t = parts.length > 1 ? parts[parts.length - 1] : ''; }
-      if (!t || ANS_WORD.test(t)) return null;
+      if (hasAns(t)) { const parts = String(h.result).split(/ [\u2248=] /); t = parts.length > 1 ? parts[parts.length - 1] : ''; }
+      if (!t || hasAns(t)) return null;
     }
     return wrapValue(t.replace(/[\u202f\u2009]/g, ''));
   }
@@ -390,7 +390,7 @@
   function keptValue(r, engineExpr, shownExpr) {
     settleUnc(r, engineExpr, shownExpr, [], curPrecision());
     if (!r || !r.ok || !r.result) return '';
-    const t = typeof r.input === 'string' && r.input && !ANS_WORD.test(r.input) ? r.input : legacyInsertText({ result: r.result, base: 10 }) || '';
+    const t = typeof r.input === 'string' && r.input && !hasAns(r.input) ? r.input : legacyInsertText({ result: r.result, base: 10 }) || '';
     const d = approxDecimal(t, r.approx);
     return d ? d + '±' + halfUlp(d) : t.replace(/^\((.*)\)$/, '$1');
   }
@@ -693,7 +693,7 @@
       if (rx.error) { never(); return; }
       const ex = withAns(h.cas && h.cas.expr ? h.cas.expr : h.expr, i, prec);
       // (not from an approximate value, and no ans left to the engine: an ans whose line is gone would be the engine's ans of now)
-      if (ex.indexOf('±') >= 0 || lineRefs(ex).length || /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u.test(ex)) { never(); return; }
+      if (ex.indexOf('±') >= 0 || lineRefs(ex).length || hasAns(ex)) { never(); return; }
       // ((fix/qrf-52-78, QRF-55: ChatGPT's 2nd review) what is kept must not read anything that can change later (a variable, a function of
       // the user, a currency, the angle, the time): the whole integer when the line shows it and the engine gives the same digits again
       // (frozen), or an expression of numbers and + − × ÷ ^ ( ) only (2^100000). Anything else stays the decimal of the line with its ± (or

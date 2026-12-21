@@ -314,8 +314,10 @@
   function withAns(expr, i, prec) {
     const rx = refsAt(expr, i, prec);
     if (!rx.error) expr = rx.expr;
-    return referenceParts(expr, (t) => t.replace(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu, (m, pre, d) => {
-      const at = ansIdx(i, d ? Number(d) : 1), p = at >= 0 ? history[at] : null, v = p ? insertText(p) : null; // ((2.1.0, B-10 A02) as the engine had it)
+    // ((2.2.1, R2 of the review of 12-22) the ans words read by QalcCore.lex, as the engine reads them: ans² is ans squared (until then the
+    // regular expression here left ans² to the engine's ans of now: a line ans² + 0 worked out again gave 16² for 6²)
+    return referenceParts(expr, (t) => QalcCore.lex.replaceAns(t, (n, m) => {
+      const pre = '', at = ansIdx(i, n), p = at >= 0 ? history[at] : null, v = p ? insertText(p) : null; // ((2.1.0, B-10 A02) as the engine had it)
       // ((2.2.0, ChatGPT's 2nd review, QRF-55) ans of a long exact line: its exact form kept for this session (bigExact), as #n of it
       if (p && bigGet(p)) return pre + '(' + bigGet(p) + ')';
       const a = p ? refApprox(p, v, prec || curPrecision()) : null; // ((2.0.0, 0-B) an approximate line: with its uncertainty, as #n)
