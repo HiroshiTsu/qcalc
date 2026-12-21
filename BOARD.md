@@ -17,6 +17,12 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-22 05:3x）全体試験（1 回）を integration/2.2.1 d545fd6f で始めた。**
+  - 試験用のサーバー：
+    - 8787：PC のエンジン（K9 の bridge から作ったもの）と Giac（K9）。
+    - 8788・8789：lossy と電話のエンジン（qemu）。8789 は Giac つき。
+  - 順番：サニタイザー → エンジンの段 → engine-defs・giac-store → 800 問（＋別の式 39、ε0・μ0 の 3）→ 画面の試験の全部（2 本ずつ）。
+  - 前回（780b83fe）と同じ手順。結果は handoff/integration/full-test-2.2.1-d545fd6f.md に書く。AAB は見直しの直しの後。
 - **（12-22 04:4x）段 4 の残りを push した：refactor/k4b-readers-221 951d6701（基点 cdf579c6）。GitHub の CI 7 本が全部合格（run 50878860708。mutate は 11 分 26 秒）。** 記録は handoff/integration/refactor-k4b-readers-221.md。
   - §4：書かれた数（× 10ⁿ・E±n・−）の読みを core に 1 つにした（表のコピー・CSV・統計）。統計も 1.5 × 10⁵ を数として読む（S4-7）。
   - K7：engineForm・inputNotes・小数点の知らせ・数字の間の空白・記号（symbols）・casKind・toGiac は、引用の文字を lex で読む（S4-4〜S4-6）。
