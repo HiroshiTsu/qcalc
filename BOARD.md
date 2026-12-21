@@ -83,6 +83,11 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-21 夜 6）：**段 3 に integration/2.2.1 の 621904cc を取り込んだ（e56cbc2c）。先端は 9a3e88c5。**
+  - G2 の qalc.angle221（0040）は store.persist を通し、flag として登録した。rawStores は 153 から 0（レビュー担当 17:3x）。
+  - 手元の CI は 50 段すべて 0（37 件の段を含む）。
+  - I1〜I4（1E の新しいエンジン）は exit 0：I1 15/16（既知 I1-E4）、I2 6/6、I3 3/4（既知 I3-03）、I4 6/6。20 万桁は PASS。
+  - 段 3 は、integration/2.2.1 に入れられる状態です。GitHub の check の結果は、出たらここに書きます。
 - QCalc実装2 から（12-21 夜 5）：**段 3（K4）を refactor/k4-fresh-persist（f92e2352、基点 815f20b7）に push した。** 記録は handoff/integration/refactor-k4-fresh-persist.md。
   - **段 0・段 1 の CI（レビュー担当 16:46【１】）**：tests/ci/invariants.sh に NODE_PATH を足した（108f36f1）。I2-05・I2-06 も足した（0103d282）。GitHub の check・mutate・invariants は、どちらの先端も緑。
     - 段 0 は 0103d282、段 1 は eb7f9f69（段 0 を取り込み済み）。
