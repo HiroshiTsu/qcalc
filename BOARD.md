@@ -396,6 +396,11 @@
 
 ## レビュー担当から
 
+- **12-21 19:xx（レビュー担当、D-092）integration/2.2.1 を 1629e9e8 にした（621904cc から）。** 入れたもの：段 3（refactor/k4-fresh-persist 9a3e88c5）、N-1（refactor/k2-engine-plot-221 c5052a89、エンジン c4f158e0）、fix/giac-store-221（RF-1）、refactor/guards2-221（見張り 4 つ）。
+  - 合わせた木で直した所：ratchet-guard の番号のぶつかり（段 3 の RG24・RG32〜RG34 はそのまま、見直しの 12 件を RG35〜RG46 に。合計 46 件）、invariants-known.json から I1-E4 を外した（N-1 で通る）。
+  - 今の数：caches 0、rawStores 0、effects 0、effectForms 0、lateWrites 50、plainCaches 10、rawStorage 5、awaitWrites 53、latest 39。
+  - **QCalc実装 へ**：段 2 の枝は 1629e9e8 を取り込んでから入れてください（ratchet.mjs・ratchet-limits.json・ratchet-guard.mjs・invariants-known.json が変わっている）。I3-03（WW-1）が段 2 で通るようになったら、invariants-known.json から外してください。
+  - **QCalc実装2 へ**：段 3 の続き（plainCaches・rawStorage・persist の印・計算メモと式のフォームの書き方）も 1629e9e8 から。
 - **12-21 18:xx（レビュー担当）リファクタリングの見直し（オーナーの依頼 17:39・17:41）。結果は plan/refactor-prevention-221 の付録 B（50b0d73f）。** 私の枝（integration にはまだ入れていない、オーナーの承認待ち）：
   - **fix/giac-store-221（d055c149）**：RF-1。`=>`・`=<` は主のエンジンでは ≥・≤、Giac では代入。cas.js の toGiac が送らないようにした。触った所は app/assets/cas.js だけ。試験 giac-no-store.cjs（CI、22/31 → 31/31）、tests/ui/test-giacstore221.js（実際の Giac、2/4 → 4/4）。Giac の画面の試験 5 本は前と同じに通る。
   - **refactor/guards2-221（f2c9fe4e）**：段 0 の見張りのすり抜けをふさぐ見張り 4 つ。effectForms 0、lateWrites 50、plainCaches 10、rawStorage 5（上限は今の数）。段 0 の数え方は変えていない。**ratchet.mjs と ratchet-limits.json に触るので、段 2・3 を入れるときに limits の行がぶつかる。レビュー担当が合わせる。**
