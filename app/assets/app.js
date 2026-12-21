@@ -34110,7 +34110,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // is found before the file is written (saveChecked)
   // ((fix/r2-safestore, SS-02) the answer shown without the separators of the groups of three (ungroupText, and a space between digits):
   // "1 600円" is read back "1600円", 1,234,567.5 as 1234567.5, the same numbers; how an answer is grouped is not what it is)
-  const histCsvKey = (h) => JSON.stringify([!!h.tool, h.tool ? h.tool + '\u0001' + h.tin : h.expr, ungroupText(displayResult(h)).replace(/(\d)[\s\u202f\u2009\u00a0]+(?=\d)/g, '$1'), !!h.star, String(h.note || '').trim(), h.n || h.old || 0, h.noans && typeof h.input === 'string' ? h.input : '', csvContext(h)]);
+  // ((2.2.1, ChatGPT's 3rd review, A5, D-077) and what a file cannot keep of a line, so that such a line is said before the file is written
+  // ("Export anyway", at that line): the approximate decimals of its expression (unc: worked out again with their ± (1.414 ± 0.0005 + 1);
+  // read back they were exact, 1.414 + 1), and an answer in another base without its prefix (10 in base 16 came back the decimal 10). A
+  // line cut with … comes back cut (A6). What is compared is what changes a value: not how an answer is written (its groups, the 円 of a
+  // price kept, RF03), nor an exact value behind a decimal shown (√2 ≈ 1.414 comes back approximate: its digits and their width, nothing
+  // made up)
+  const histLoss = (h) => (h.tool ? '' : (Array.isArray(h.unc) && h.unc.length ? 'unc' : '') + '|' + (h.base !== undefined && String(h.base) !== '10' && !/^[−-]?0[xbo]/.test(String(h.result || '')) ? 'base ' + h.base : '') + '|' + (h.cut ? 'cut' : ''));
+  const histCsvKey = (h) => JSON.stringify([!!h.tool, h.tool ? h.tool + '\u0001' + h.tin : h.expr, ungroupText(displayResult(h)).replace(/(\d)[\s\u202f\u2009\u00a0]+(?=\d)/g, '$1'), !!h.star, String(h.note || '').trim(), h.n || h.old || 0, h.noans && typeof h.input === 'string' ? h.input : '', csvContext(h), histLoss(h)]);
   // (fix/r2-safestore: what else the reading found, by the lines read: the lines it could not read, whether the file has numbers, its form)
   const HIST_READ = new WeakMap();
   const HIST_CSV = CODECS.add({
