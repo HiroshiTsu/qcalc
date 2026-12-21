@@ -8,7 +8,8 @@
 //   GR07      (WW-5) sin(x) drawn in radians, the angle chip to DEG, the graph opened again: drawn again in degrees, and "Zeros and
 //             extrema" gives the one zero x = 0 of sin(x°) on −10..10 (it gave "zero x = 0" 7 times and min (−5π/2, −0.13665)…)
 //   GR08      (WW-5) the 3D graph is drawn again in degrees too
-//   GR09      (WW-5) the solid of revolution of sin(x) on 0..1 worked out again in degrees: π∫sin²(x°) dx ≈ 0.000318975 (≈ 0.8566 in radians)
+//   GR09      (WW-5) the solid of revolution of sin(x) on 0..1 worked out again in degrees: π∫sin²(x°) dx ≈ 0.000318975 (≈ 0.8566 in radians),
+//             and the crossing points of the area tools those of sin(x°) (they stayed −3π … 3π of radians until fix/review8-graph's second step)
 //   GR10      (CN-1, the reviewer's of 12-21 14:30) a table of the calculation notes with the cells qn7 := 5, 2 + save(9, "qn8"), 3, 4: its
 //             column seen in the statistics defines neither qn7 nor qn8 (they were 5 and 9)
 // Run: BASE=http://127.0.0.1:8877/ node tests/ui/test-review8graph.js   (NODE_PATH with playwright; ONLY=CN-1 or WW-3, WW-4, WW-5: those alone)
@@ -145,8 +146,9 @@ const defined = async (H, name) => { const r = await H.calc(name); return r.resu
       await H.page.evaluate(() => document.getElementById('chip-angle').click()); await sleep(800);
       await H.tool('revolution'); await sleep(15000);
       const v2 = await vol();
+      const cross = await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return Array.from(p.querySelectorAll('.area-cross')).map((x) => x.textContent).join(' | '); });
       const num = (s) => { const m = /^([\d .]+\d)(?:\s*×\s*10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+))?/.exec(String(s)); if (!m) return NaN; const e = m[2] ? Number(Array.from(m[2], (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c) >= 0 ? '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c) : '-').join('')) : 0; return Number(m[1].replace(/ /g, '')) * 10 ** e; };
-      C.check('GR09', 'the angle to DEG: the solid of revolution of sin(x) on 0..1 worked out again in degrees', Math.abs(num(v1) - 0.85663580) < 1e-6 && Math.abs(num(v2) - 0.000318975182) < 1e-9, { v1, v2 });
+      C.check('GR09', 'the angle to DEG: the solid of revolution of sin(x) on 0..1 worked out again in degrees', Math.abs(num(v1) - 0.85663580) < 1e-6 && Math.abs(num(v2) - 0.000318975182) < 1e-9 && !/3[.,]1416/.test(cross), { v1, v2, cross });
       await H.ctx.close();
     }
     // ---- CN-1
