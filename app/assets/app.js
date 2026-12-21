@@ -13054,7 +13054,8 @@
       });
       // ((2.2.1, the whole review of 12-21, WW-5) drawn again for other settings (P.fresh): the lines drawn, the view and the range of the
       // area kept ("Draw" would put the range of the area back to its own: 0..1 typed became −10..10); what was worked out on the graph
-      // before (the marks of the zeros, a measure) goes, and the area and solid tools are worked out again
+      // before (the marks of the zeros, a measure) goes, and the area and solid tools are worked out again from the new samples: their
+      // crossing points too (they stayed those of radians, −3π … 3π, test-i4-fresh I4-03), the range kept (typedBase: as if typed after)
       P.drawAgain = async () => {
         P.marks = []; P.meas = null;
         if (P.calcUI) P.calcUI.out.textContent = '';
@@ -13062,7 +13063,7 @@
         const keep = !!P.view;
         await compute(...P.xr(), keep);
         if (keep && !P.viewByUser) { P.view = null; draw(); } // (the view fitted to the new values, unless moved by hand)
-        if (keep && P.areaUI && !P.areaUI.box.hidden) await computeArea(true);
+        if (keep && P.areaUI && !P.areaUI.box.hidden) { P.areaUI.auto = true; P.areaUI.typedBase = { a: -1, b: -1 }; areaFunctionsChanged(); P.areaUI.typedBase = null; }
       };
       setupPlotGestures(wrap);
       window.addEventListener('resize', debounce(() => { draw(); draw3d(); }, 120));
