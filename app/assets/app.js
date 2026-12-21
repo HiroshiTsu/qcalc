@@ -138,15 +138,24 @@
     // persist is the only place that writes a key (the guard rawStores of core/tools/ratchet.mjs); a key not registered or a value that
     // does not fit its kind is noted (misfits: none, tests/refactor/k4-fresh-persist.cjs). asKept: the value is what was kept (a data
     // file read again, a reset taken back), put back as it is
+    // An expression typed (expr) and a table of typed texts (table) are kept in the engine's form with the number format they were typed in,
+    // and read in the format of now (WW-2: the box and the range of a graph and the value of the converter kept with "," were read with
+    // "." as they were shown: x^2 + 1,5 was drawn as x^2 + 1 and 5). form: that format and its two ways (toInternal, toDisplay), given by
+    // 0050; until then (the settings read at the start) nothing of those kinds is written or read
     saved: QalcCore.persist.registry(QalcCore.persist.PAGE_KEYS),
     misfits: [],
+    /** @type {null | (() => { nf: string, toEngine: (t: string) => string, toShown: (t: string) => string })} */
+    form: null,
     persist(k, v, asKept) {
       const e = store.saved.entry(k);
       if (!e || (!asKept && !store.saved.fits(k, v))) { store.misfits.push(k); try { console.warn('persist: ' + k + (e ? ' is not a ' + e.kind : ' is not registered')); } catch (err) { } }
-      store.set(k, v);
+      store.set(k, asKept || !e || !store.form ? v : store.saved.encode(k, v, store.form()));
     },
-    // a key as the page uses it
-    kept(k, d) { return store.get(k, d); }
+    // a key as the page uses it (what was kept before 2.2.1 as it was)
+    kept(k, d) {
+      const v = store.get(k, undefined);
+      return v === undefined ? d : store.form ? store.saved.decode(k, v, store.form()) : v;
+    }
   };
   // ((1.18.0) what Reset everything and Read data… change, kept a few seconds for Undo: see resetAll)
   const RESET_UNDO = 'qalc.resetundo';
@@ -793,6 +802,8 @@
       return c;
     });
   }
+  // ((2.2.1, stage 3, K4) the number format of now, for the expressions and the tables of typed texts the page keeps (store.persist, store.kept)
+  store.form = () => ({ nf: NF.dec + NF.group, toEngine: toInternal, toShown: toDisplay });
   // a result as shown → the engine's form, for the math notation (mathview.js reads the engine's syntax). (1.15.0)
   // The groups of digits are kept as narrow spaces, as the engine writes them: mathview.js draws them with the signs
   // of the number format (render's opts.nf)

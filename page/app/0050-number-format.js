@@ -111,6 +111,8 @@
       return c;
     });
   }
+  // ((2.2.1, stage 3, K4) the number format of now, for the expressions and the tables of typed texts the page keeps (store.persist, store.kept)
+  store.form = () => ({ nf: NF.dec + NF.group, toEngine: toInternal, toShown: toDisplay });
   // a result as shown → the engine's form, for the math notation (mathview.js reads the engine's syntax). (1.15.0)
   // The groups of digits are kept as narrow spaces, as the engine writes them: mathview.js draws them with the signs
   // of the number format (render's opts.nf)
