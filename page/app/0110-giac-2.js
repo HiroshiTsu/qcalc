@@ -3,15 +3,16 @@
   // ans + 1 (2.414…), 10, #2 gave 11. ans (and ans2 …) is the line before this one (two before …), as withAns() reads it: the text
   // of that line in its place when that line has an exact text, or no text (the line's decimals are used, as for an approximate
   // line without an exact form). Lines saved with such a text before 2.0.1: insertText() leaves it.
-  const ANS_WORD = /(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/u;
+  // ((2.2.1, R2 of the review of 12-22) ans … ans9 as the engine reads them (QalcCore.lex: also ans², outside texts in quotes)
+  const hasAns = (s) => QalcCore.lex.ansIn(String(s == null ? '' : s)).length > 0;
   function ansResolved(h, input) {
-    if (!ANS_WORD.test(input)) return input;
+    if (!hasAns(input)) return input;
     let i = history.indexOf(h);
     if (i < 0) i = history.length; // (the line is added after its text came)
     let ok = true;
-    const out = referenceParts(input, (t) => t.replace(new RegExp(ANS_WORD.source, 'gu'), (m, pre, d) => {
-      const a = ansOf(h, i, d ? Number(d) : 1), p = a && a.k !== undefined ? history[a.k] : null; // ((2.1.0, B-10 A02) as the engine had it)
-      const v = p && ((typeof p.input === 'string' && p.input && !ANS_WORD.test(p.input)) || (!p.input && !p.approx)) ? insertText(p) : null;
+    const out = referenceParts(input, (t) => QalcCore.lex.replaceAns(t, (n, m) => {
+      const pre = '', a = ansOf(h, i, n), p = a && a.k !== undefined ? history[a.k] : null; // ((2.1.0, B-10 A02) as the engine had it)
+      const v = p && ((typeof p.input === 'string' && p.input && !hasAns(p.input)) || (!p.input && !p.approx)) ? insertText(p) : null;
       if (!v) { ok = false; return m; }
       return pre + (/^[−-]/.test(v) ? '(' + v + ')' : v); // (insertText() gave one term or one in parentheses; −2 in parentheses too)
     }));

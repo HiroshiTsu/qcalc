@@ -4,7 +4,10 @@
 export type TokenKind = 'num' | 'name' | 'text' | 'ref' | 'space' | 'op';
 export type Token = { readonly k: TokenKind; readonly a: number; readonly b: number };
 
-const NAME_START = /[\p{L}_]/u, NAME_PART = /[\p{L}\p{N}_]/u, DIGIT = /[0-9０-９]/, SPACE = /\s/u;
+// ((R2, T2) a name ends as libqalculate 5.13.2 reads it: Calculator::parseSigns (Calculator-parse.cc) makes ⁰…⁹ ⁺ ⁻ a power before
+// names are read (budget² is budget squared); ILLEGAL_IN_NAMES (Calculator.cc) ends one. Not followed here (T2b, test-lexkinds221): a word
+// the engine does not know is read as the known names in it (zqπ = zq × π), which needs its list of names. handoff/integration/fix-lex-superscript-221.md
+const NAME_START = /[\p{L}_]/u, NAME_PART = /[\p{L}\p{N}_]/u, SUPERSCRIPT = /[⁰¹²³⁴⁵⁶⁷⁸⁹]/u, DIGIT = /[0-9０-９]/, SPACE = /\s/u;
 const VALUE_END = /[\p{L}\p{N}_)\]'"′″]/u;
 
 // the end of a number at i (0x1F, .5, 1.5E+3)
@@ -39,7 +42,7 @@ export function scan(s: string): Token[] {
     }
     if (c === '#') { let j = i + 1; if (t[j] === '?') j++; else while (j < t.length && /[0-9]/.test(t.charAt(j))) j++; if (j > i + 1) { push('ref', j); continue; } }
     if (DIGIT.test(c) || (c === '.' && DIGIT.test(t.charAt(i + 1)))) { push('num', numberEnd(t, i)); continue; }
-    if (NAME_START.test(c)) { let j = i + 1; while (j < t.length && NAME_PART.test(t.charAt(j))) j++; push('name', j); continue; }
+    if (NAME_START.test(c)) { let j = i + 1; while (j < t.length && NAME_PART.test(t.charAt(j)) && !SUPERSCRIPT.test(t.charAt(j))) j++; push('name', j); continue; }
     push('op', i + 1);
   }
   return out;
@@ -111,4 +114,19 @@ export const GIAC_APART: readonly (readonly [string, string, string])[] = Object
 export function giacRefused(s: string): boolean {
   const t = String(s == null ? '' : s).trim().replace(/\\([A-Za-z])(?![A-Za-z0-9_])/g, '$1'), g = t.replace(/\s+/g, '');
   return GIAC_APART.some(([w]) => w.split(' ').some((x) => (x === 'to' ? /\bto\b/.test(t) : g.indexOf(x) >= 0))) || scan(t).some((k) => k.k === 'text');
+}
+
+/** s with each ans … ans9 (a word of its own as the engine reads it, also ans² …: R2 of 12-22) given by f(n, word); texts in quotes kept. */
+export function replaceAns(s: string, f: (n: number, word: string) => string): string {
+  const t = String(s == null ? '' : s);
+  if (t.indexOf('ans') < 0) return t;
+  let out = '', at = 0;
+  for (const k of scan(t)) {
+    if (k.k !== 'name') continue;
+    const w = t.slice(k.a, k.b), m = /^ans([1-9]?)$/.exec(w);
+    if (!m) continue;
+    out += t.slice(at, k.a) + f(m[1] ? m[1].charCodeAt(0) - 48 : 1, w);
+    at = k.b;
+  }
+  return out + t.slice(at);
 }
