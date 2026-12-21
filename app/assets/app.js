@@ -819,7 +819,10 @@
     const r0 = commaMode ? ungroupDots(raw.replace(/"[^"]*"|'[^']*'/g, '')) : '';
     if (commaMode && /\d\.\d/.test(r0)) {
       // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
-      const tok = (/(?<!\d)\d[\d.,]*\.\d[\d.,]*/.exec(r0) || ['1.5'])[0]; // ((2.2.0) never from inside a run of digits: one try per run)
+      // ((2.2.0, fix/review7-stats-input, A12: ChatGPT's review of 12-21) each run of digits, points and commas read once (match with g), the
+      // first with a point before a digit: the regular expression tried again from each digit after a comma of the run, 1,1,1,…+1.2 of 16,000
+      // groups took 0.2 s (the square of its length)
+      const tok = (r0.match(/\d[\d.,]*/g) || []).find((x) => /\.\d/.test(x)) || '1.5';
       const ex = /,/.test(tok) || /^\d{1,3}(?:\.\d{3})+$/.test(tok) ? tok.replace(/\./g, '') : tok.replace(/\./g, ',');
       return trf('t.the-decimal-sign-is-in-your.0d9e5f', 'The decimal sign is "," in your number format: type {0}, and no "." between digits (Settings → Number format)', '数の書き方の設定で、小数点は「,」です。{0} のように入れてください（数字の間に「.」は使えません。設定 →「数の書き方」）', clip(ex, 24));
     }
@@ -2054,7 +2057,7 @@
   // start the numbers again at #1, and a value never takes the line that has its number now), a an approximation, x its exact form (the
   // engine's text, at most SHORT_RESULT characters). A value whose line is gone is used as x (3/7 stays 3/7); an approximate value with no
   // exact form as its decimal give or take half a unit of its last digit, so that the answer is ≈ and has no more digits than it had.
-  const RPN = { stack: [], undo: [] };
+  const RPN = { stack: [], undo: [], edits: 0 }; // ((2.2.0, A9) edits: the field edited (typed, a key, pasted, undone, replaced), counted for ENTER
   try { const o = store.get('qalc.rpn', null); if (o && Array.isArray(o.stack)) RPN.stack = o.stack.filter((x) => x && typeof x === 'object' && typeof x.v === 'string').map(rpnClean).slice(-50); } catch (e) { }
   // a value of the stack as it may be kept (from the phone: only the fields and kinds the app writes, v and x not too long)
   function rpnClean(x) {
@@ -2146,10 +2149,10 @@
     if (fp) { msgEl.textContent = fp; msgEl.className = 'msg error'; return false; }
     const t = toInternal(raw).replace(/^-/, '−');
     if (/^−?(?:\d+(?:\.\d*)?|\.\d+)$/.test(t)) { RPN.stack.push({ v: t.replace(/\.$/, '') }); setExpr(''); return true; }
-    const it = await rpnWork(raw);
+    const edits = RPN.edits, it = await rpnWork(raw);
     if (!it) return false;
     RPN.stack.push(it);
-    setExpr('');
+    if (RPN.edits === edits && !histEditing()) setExpr(''); // ((2.2.0, fix/review7-stats-input, A9) only when not edited meanwhile (it was lost)
     return true;
   }
   async function rpnOp(make, n) {
@@ -2334,7 +2337,7 @@
     const t = undoText;
     dropUndo();
     vibrate();
-    exprEl.value = t;
+    exprEl.value = t; RPN.edits++; // ((A9))
     exprEl.setSelectionRange(t.length, t.length);
     exprChanged();
     focusExpr();
@@ -2344,7 +2347,7 @@
   function setExpr(text) {
     text = toDisplay(text);
     const prev = exprEl.value;
-    exprEl.value = text;
+    exprEl.value = text; RPN.edits++; // ((A9))
     exprEl.setSelectionRange(text.length, text.length);
     if (prev.trim() && prev !== text) offerUndo(prev);
     exprChanged();
@@ -2360,7 +2363,7 @@
   function insert(text, back, isOp) {
     const f = tgt();
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
-    if (f === exprEl) dropUndo();
+    if (f === exprEl) { dropUndo(); RPN.edits++; } // ((A9))
     // (as in a cell of a spreadsheet, what is typed takes the place of what the box held)
     if (boxSelected(f)) f.value = '';
     // ((1.17.1) after =: a number or a function starts a new calculation, an operator goes on from the answer)
@@ -2489,7 +2492,7 @@
   }
   // the math-field changed (a key, a physical keyboard): the field gets the expression mltex.js reads from it
   function mlChanged() {
-    if (ML.sync || !ML.el) return;
+    if (ML.sync || !ML.el) return; RPN.edits++; // ((A9))
     const latex = ML.el.getValue('latex');
     let expr = '', bad = '';
     if (latex.trim()) { try { expr = window.QalcLatex.toExpr(latex).expr; } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
@@ -2558,7 +2561,7 @@
   }
   function action(a) {
     if (a === 'eq' && rpnKeys && !editTarget && !histEdit) { rpnEnter(); return; } // ((1.22.0, 7) RPN: ENTER)
-    const f = tgt();
+    const f = tgt(); if (f === exprEl && (a === 'del' || a === 'clear')) RPN.edits++; // ((A9) ⌫ and AC edit it)
     // ((1.17.1) the owner's choices of 11-29 14:43: = again does nothing; ⌫ takes the last character away and the expression can be
     // changed (= then makes a new line), as ◀ ▶; AC empties the field; the line goes back to the history)
     if (kept && f === exprEl && !editTarget) {
@@ -2592,7 +2595,8 @@
           // is right after its "name(":  sin(|)  integrate(|, 0, 1)  diff(|, x, 2)
           let n = 1;
           const before = v.slice(0, s);
-          const m = before.match(/(?:[\p{L}_][\p{L}\p{N}_]*|[√∛∜])\($/u);
+          let w = s - 1; while (v[s - 1] === '(' && w > 0) { const c = /[\uDC00-\uDFFF]/.test(v[w - 1]) && w > 1 ? v.slice(w - 2, w) : v[w - 1]; if (!/^[\p{L}\p{N}_]$/u.test(c)) break; w -= c.length; }
+          const m = v[s - 1] === '(' && before.slice(Math.max(0, w - 1)).match(/(?:[\p{L}_][\p{L}\p{N}_]*|[√∛∜])\($/u); // ((A12) the name before "(" from its start found once, from the end
           // ((2.2.0, ChatGPT's 2nd review QRF-71) only the empty places of the function with it: separators, spaces and □; a typed argument
           // after them stays (1+comb(, 123) lost its 123 until then: any text after ", " was taken as empty)
           const rest = m && /^(?:[,;]\s*(?:□\s*)?)*\)/.exec(v.slice(s));
@@ -2685,8 +2689,8 @@
     }
     if (!(e.ctrlKey || e.metaKey) || e.altKey || !inField) return;
     const k = e.key.toLowerCase();
-    if (k === 'z' && !e.shiftKey) { if (stepField(true)) e.preventDefault(); }
-    else if (k === 'y' || (k === 'z' && e.shiftKey)) { if (stepField(false)) e.preventDefault(); }
+    if (k === 'z' && !e.shiftKey) { if (stepField(true)) { e.preventDefault(); RPN.edits++; } } // ((A9))
+    else if (k === 'y' || (k === 'z' && e.shiftKey)) { if (stepField(false)) { e.preventDefault(); RPN.edits++; } }
     else if (k === 'c' && exprEl.selectionStart === exprEl.selectionEnd) {
       const pv = previewEl.textContent.trim(), last = history.length ? displayResult(history[history.length - 1]) : '';
       const t = /^[=≈]/.test(pv) ? pv : last;
@@ -2730,7 +2734,7 @@
     e.preventDefault();
     pasteChoice(P);
   });
-  exprEl.addEventListener('input', (e) => {
+  exprEl.addEventListener('input', (e) => { RPN.edits++; // ((2.2.0, A9) typed, pasted, an IME, undone by the keyboard
     if (kept && exprEl.value.trim() !== kept.raw) releaseKept('type'); // ((1.17.1) the field changed by other means)
     dropUndo();
     if (!e.isComposing) normalizeField();
@@ -6476,6 +6480,10 @@
   // is not three digits long (3,5, 12,25, not 1,000), the "," is the decimal sign
   function pastedDecimals(rows) {
     if (commaMode) return rows;
+    // ((2.2.0, fix/review7-stats-input, A8: ChatGPT's review of 12-21) a cell of full-width digits and a comma (３，０) made half-width first,
+    // so that it is looked at with the others: until then it was made half-width later (pasteValue), after this choice, and ３，０ and
+    // １，５０ went in as 3,0 and 1,50 (3.0 and 1.50 half-width). The other cells (the headings) as they are
+    rows = rows.map((r) => r.map((x) => (/^[−+\-＋－]?[0-9０-９]+[,，][0-9０-９]+$/.test(x) ? normalizeJa(x) : x)));
     // ((2.2.0, QRF-74) flat, not [].concat(...rows): 130,000 rows were 130,000 arguments of a call, past what JavaScript takes)
     const cells = rows.flat().filter((x) => /^[−+-]?\d+,\d+$/.test(x));
     if (!cells.length || cells.some((x) => /,\d{3}$/.test(x))) return rows;
@@ -6503,7 +6511,8 @@
   }
   // (P1) text pasted into the input field: its rows and cells (lines and tabs), when it holds two or more values; else null
   function pastedValues(text) {
-    const t = String(text || '').replace(/\r\n?/g, '\n').replace(/^\n+/, '').replace(/[\s]+$/, '');
+    // ((2.2.0, A12) trimEnd: /\s+$/ looked again from each space of a long run of spaces inside the text (7, 16,000 spaces, 2: 0.09 s)
+    const t = String(text || '').replace(/\r\n?/g, '\n').replace(/^\n+/, '').trimEnd();
     if (!/[\n\t]/.test(t)) return null;
     const rows = pastedDecimals(t.split('\n').filter((l) => l.trim() !== '').map((l) => l.split('\t').map((c) => c.trim())));
     const vals = rows.map((r) => r.map(pasteValue));
@@ -10467,6 +10476,7 @@
   // the names an expression defines ("x = 5", "x := 5", "f(x) := x^2") and whether it uses a name or ans
   const defName = (e) => { const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(e || ''); return m && !/^ans\d?$/.test(m[1]) ? m[1] : null; };
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const quoted = (e) => String(e || '').replace(/(^|[^\d'′])"[^"]*"/g, '$1 '); // ((A14) the texts in "" left out; 3" after a number is inches
   const usesName = (e, name) => new RegExp('(^|[^\\p{L}\\p{N}_])' + escRe(name) + '(?![\\p{L}\\p{N}_])', 'u').test(e || '');
   const ansUses = (e) => Array.from(referenceText(e).matchAll(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu)).map((m) => (m[2] ? Number(m[2]) : 1));
   // the expression of line i with ans (ans2 …) as the results of the lines above it then (not the newest ans)
@@ -10575,7 +10585,10 @@
     // (1.16.0, feature/hist-excel: and "#12" of a changed line, by its number)
     const changedNo = new Set([history[i] && history[i].n]);
     for (let j = i + 1; j < history.length; j++) {
-      const e = history[j].expr, dn = defName(e), body = dn ? String(e).replace(/^[^=]*=/, '') : e;
+      // ((2.2.0, fix/review7-stats-input, A14: ChatGPT's review of 12-21) a name inside "" is a text, not the variable (quoted): len("budget")
+      // is not worked out again when budget changes, nor the lines that go on from it. Inside '' it still counts, and " after a number is not a
+      // text (' and " are also feet and inches, minutes and seconds, 5'3": a line left out would keep its old answer)
+      const e = history[j].expr, dn = defName(e), body = quoted(dn ? String(e).replace(/^[^=]*=/, '') : e);
       const dep = ansUses(e).some((n) => changed.has(ansIdx(j, n))) || Array.from(names).some((nm) => usesName(body, nm)) || lineRefs(e).some((n) => changedNo.has(n)); // ((2.1.0, B-10 A02) ans as the engine had it
       if (dep) changedNo.add(history[j].n);
       if (dep) { changed.add(j); list.push(j); if (dn) names.add(dn); } else if (dn) names.delete(dn);
@@ -10738,7 +10751,7 @@
           $('#status').textContent = trf('t.working-out-again-of.0f4317', 'Working out again: {0} of {1}', '計算し直しています：{0} / {1} 行', k, depLines.length);
           if (depLines.length > 1 && !$('#toast').classList.contains('show')) working(); // ((HV-4))
           if (!before.has(d)) before.set(d, snapEntry(d));
-          const dn0 = defName(d.expr), body = dn0 ? String(d.expr).replace(/^[^=]*=/, '') : d.expr;
+          const dn0 = defName(d.expr), body = quoted(dn0 ? String(d.expr).replace(/^[^=]*=/, '') : d.expr); // ((A14))
           const viaA = ansUses(d.expr).map((k) => ansIdx(j, k)).find((x) => failedRows.has(history[x])), via = viaA === undefined ? -1 : viaA; // ((2.1.0, B-10 A02))
           const viaNo = lineRefs(d.expr).find((k) => failNo.has(k));
           const viaName = Array.from(failNames.keys()).find((nm) => usesName(body, nm));
@@ -11753,7 +11766,12 @@
     if (s === undefined || s === null || s !== exprEl.selectionEnd) return null;
     if (/^[\p{L}\p{N}_]/u.test(v.slice(s))) return null; // in the middle of a name or a number
     const before = v.slice(0, s);
-    const m = /[\p{L}_][\p{L}\p{N}_]*$/u.exec(before);
+    // ((2.2.0, fix/review7-stats-input, A12: ChatGPT's review of 12-21) the letters, digits and _ before the caret found once from the end, and
+    // the name in them (from its first letter): the regular expression on the whole text tried again from each letter of a long run that
+    // ends in an operator (a1a1…+ of 16,000 characters: 0.06 s at each change of the field)
+    let w = before.length;
+    while (w > 0) { const c = /[\uDC00-\uDFFF]/.test(before[w - 1]) && w > 1 ? before.slice(w - 2, w) : before[w - 1]; if (!/^[\p{L}\p{N}_]$/u.test(c)) break; w -= c.length; }
+    const m = /[\p{L}_][\p{L}\p{N}_]*$/u.exec(before.slice(w));
     const word = m ? m[0] : '';
     const head = before.slice(0, before.length - word.length);
     const to = /(?:^|\s)(?:to|→|->)\s+$/i.exec(head);
@@ -25369,7 +25387,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function closeHistSelect() {
     if (!histSel) return false;
     histSel = null;
-    selSeq++;
+    selSeq++; selJudged.done = null; // ((A10))
     document.body.classList.remove('hselect');
     selBar.hidden = true;
     for (const it of histEl.querySelectorAll('.h-item.sel')) { it.classList.remove('sel'); it.removeAttribute('aria-selected'); }
@@ -25416,20 +25434,48 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((2.2.0, ChatGPT's 2nd review, QRF-58) an approximate line with its uncertainty, as #n and "the sum as a formula" use it, and the answer
     // settled the same way (selUnc, 0120): a sum that lost every digit says so, and the average is not worked out. Until then (1.414) + (−1.4141)
     // showed −0.0001 although 1.414 is only right to ±0.0005
-    const unc = selUnc(list, vals);
     // (1.16.0, the review of 11-24 (4), H4) money with numbers or units, matrices with anything but matrices: not added up (until
     // then "= (¥2050 + 1) (¥2050 + 2)" or "≈ €1.200 + 1.230,67": the check of the units saw only letters)
     if (new Set(list.map(selKindOf)).size > 1) { selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') })); return; }
-    const sum = vals.map((v) => '(' + v + ')').join(' + ');
-    // (1.16.0, feature/hist-excel: lines shown as decimals add up to a decimal, as in a spreadsheet: 52.8, not 52 + 4/5)
-    const dec = list.every((h) => !/\//.test(String(h.result || '')));
-    const r = unc.settle(await Bridge.send('calc', { expr: sum, opts: Object.assign(engineOpts(), dec ? { fraction: 'decimal' } : {}), timeout: 3000 }), sum);
+    // ((A10) the sum worked out and judged once for the bar and "the sum as a formula" (selJudge)
+    const { r, sum, unc, why } = await selJudge(list);
     if (seq !== selSeq) return;
     if (r.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: r.messages[0].text })); return; }
     if (!r.ok || !r.result || r.timeout) { selInfo.append(el('div', { class: 'form-hint warn', text: localMessage(r.error) || tr('t.could-not-add-them-up.106be2', 'Could not add them up', '合計を計算できませんでした') })); return; }
-    // a sum of different kinds of units stays a sum ("5 km + 3 kg"): said, not given as a total
-    const exact = r.result.split(' ≈ ')[0];
     if (undoneMessage(r.result, r.messages)) { selInfo.append(el('div', { class: 'form-hint warn', text: undoneMessage(r.result, r.messages) })); return; }
+    if (why) { selInfo.append(el('div', { class: 'form-hint warn', text: why })); return; }
+    // the average as a decimal (9/2 = 4 + 1/2 = 4.5 is more than the bar needs)
+    const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum);
+    if (seq !== selSeq) return;
+    const row = (name, rr, cls) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el('div', { class: 'hs-row ' + (cls || '') }, el('span', { class: 'hs-l', text: name }), v); };
+    selInfo.append(row(tr('t.sum.fc9ce1', 'Sum', '合計'), r, 'sum'));
+    if (avg.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: avg.messages[0].text })); return; }
+    if (avg.ok && avg.result && !avg.timeout) selInfo.append(row(tr('t.average.15f86c', 'Average', '平均'), avg, 'avg'));
+  }
+  // ((2.2.0, fix/review7-stats-input, A10: ChatGPT's review of 12-21, the owner's decision) the judgement of a sum of lines, one for the bar
+  // (updateSelected) and "the sum as a formula" (selMore): for the same lines in the same versions (number, expression, answer, value, unit)
+  // with the same settings one request, waited for by both; it gives { r, sum, unc, why } (why: the reason the units cannot be added up, or
+  // ''). Until then the formula did not look at the bar's answer: 30° and 5, 5 km and 3 kg, refused by the bar, went in as #1 + #2
+  const selJudged = { key: '', done: null };
+  const selKey = (list) => JSON.stringify([engineOpts(), list.map((h) => [h.n, h.expr, h.result, h.input, h.units || null, h.prec])]);
+  function selJudge(list) {
+    const key = selKey(list);
+    if (selJudged.done && selJudged.key === key) return selJudged.done;
+    const vals = list.map((h) => insertText(h)), unc = selUnc(list, vals), sum = vals.map((v) => '(' + v + ')').join(' + ');
+    // (1.16.0, feature/hist-excel: lines shown as decimals add up to a decimal, as in a spreadsheet: 52.8, not 52 + 4/5)
+    const dec = list.every((h) => !/\//.test(String(h.result || '')));
+    const done = (async () => {
+      const r = unc.settle(await Bridge.send('calc', { expr: sum, opts: Object.assign(engineOpts(), dec ? { fraction: 'decimal' } : {}), timeout: 3000 }), sum);
+      return { r, sum, unc, why: selUnitsWhy(list, r) };
+    })();
+    selJudged.key = key; selJudged.done = done;
+    return done;
+  }
+  // the reason the units of the lines cannot be added up, from the engine's answer of their sum, or ''
+  function selUnitsWhy(list, r) {
+    // a sum of different kinds of units stays a sum ("5 km + 3 kg"): said, not given as a total
+    if (!r.ok || !r.result || r.timeout || r.lossFail || undoneMessage(r.result, r.messages)) return '';
+    const exact = r.result.split(' ≈ ')[0];
     // ((fix/input-hist-220, N-4, D-072) not when the engine says the sum is one quantity (r.units: 3 h and 20 min are "3 h + 20 min", 7 d + 3 h),
     // and not when no line selected has a unit (2 + i, 1 + sin(1), 3x + 1 are sums as they are written): until then all of these were
     // refused as units that do not match. A line knows its unit since 2.0.0 (h.prec is there, h.units when it has one); with an older line,
@@ -25440,16 +25486,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const ANGLE = /[°′″]|(?:^|[\s\d])(?:rad|gon|gra|arcmin|arcsec|turn)\b/;
     const known = list.every((h) => 'prec' in h), anyUnit = list.some((h) => !!h.units || ANGLE.test(String(h.result || '')));
     if (!r.units && (!known || anyUnit) && /[A-Za-z¥$€£₩₹°′″]/.test(exact) && /\s[+−]\s/.test(exact.replace(/\([^()]*\)/g, ''))) {
-      selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-do-not-match-so.22c9c7', 'The units do not match, so they cannot be added up', '単位がそろっていないので、合計できません') }));
-      return;
+      return tr('t.the-units-do-not-match-so.22c9c7', 'The units do not match, so they cannot be added up', '単位がそろっていないので、合計できません');
     }
-    // the average as a decimal (9/2 = 4 + 1/2 = 4.5 is more than the bar needs)
-    const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum);
-    if (seq !== selSeq) return;
-    const row = (name, rr, cls) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el('div', { class: 'hs-row ' + (cls || '') }, el('span', { class: 'hs-l', text: name }), v); };
-    selInfo.append(row(tr('t.sum.fc9ce1', 'Sum', '合計'), r, 'sum'));
-    if (avg.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: avg.messages[0].text })); return; }
-    if (avg.ok && avg.result && !avg.timeout) selInfo.append(row(tr('t.average.15f86c', 'Average', '平均'), avg, 'avg'));
+    return '';
   }
   // (1.17.0, items 4 and 7) the value of an answer as a number for the statistics and a graph: { v (as the engine writes it), unit }
   // or null. A fraction as a decimal (as tableAnswer); money and a unit apart ("¥1,782": 1782 and ¥); not a matrix, a text, a
@@ -25463,7 +25502,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (!r || !r.ok || !r.result || r.timeout) return null;
       t = String(r.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
     }
-    const m = /^([¥$€£₩₹]?)\s*(-?\d+(?:\.\d+)?(?:E-?\d+)?)\s*([A-Za-zµ°Ω′″'"][\w°µΩ²³/·⋅^′″'"]*)?$/.exec(t);
+    // ((2.2.0, fix/review7-stats-input, A11: ChatGPT's review of 12-21) a number with a positive exponent (1.50E+8) or written with × 10
+    // (1.0 × 10⁵, 1.5 × 10^−3: sheetNumber, as "Copy as a table") is a number; 0x10, 0b101, 0o77 (another base, also read from a file) are
+    // not the number 0 with the unit x10. Until then those were left out of the statistics and graphs, and 0x10 was 0
+    if (/^-?0[xbo][\dA-Fa-f]/.test(t)) return null;
+    t = sheetNumber(t);
+    const m = /^([¥$€£₩₹]?)\s*(-?\d+(?:\.\d+)?(?:E[+-]?\d+)?)\s*([A-Za-zµ°Ω′″'"][\w°µΩ²³/·⋅^′″'"]*)?$/.exec(t);
     return m ? { v: m[2], unit: m[1] || m[3] || '' } : null;
   }
   // the same for a value of the calculation notes (a cell of a table: what is typed, or the expression of its formula)
@@ -25487,7 +25531,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return { vals, unit, note: notes.join('. ') };
   }
   async function selMore() {
-    const list = history.filter((h) => histSel && histSel.has(h));
+    const list = history.filter((h) => histSel && histSel.has(h)), key0 = selKey(list);
+    // ((A10) the same lines still selected, in the same versions: what the menu was opened for (not after the lines were chosen again)
+    const same = () => { const now = history.filter((h) => histSel && histSel.has(h)); return now.length === list.length && now.every((h, i) => h === list[i]) && selKey(list) === key0; };
     if (!list.length) { toast(tr('t.nothing-is-selected.44b455', 'Nothing is selected', '何も選ばれていません'), 1500); return; }
     const k = await sheet(trf('t.selected.e5084b', '{0} selected', '{0} 行を選択', list.length), [
       ['stats', tr('t.see-them-in-the-statistics.edac42', 'See them in the statistics (the answers as data)', '統計で見る（答えをデータに）')],
@@ -25508,6 +25554,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const refuse = use.some((h) => !insertText(h)) ? tr('t.a-result-that-cannot-be-used.2e2db5', 'A result that cannot be used in a calculation is selected (too long, or text)', '計算に使えない結果（長すぎる・文字）が選ばれています')
         : new Set(use.map(selKindOf)).size > 1 ? tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') : '';
       if (refuse) { toast(refuse, 3200); return; } // (the lines stay selected, to be chosen again)
+      // ((2.2.0, fix/review7-stats-input, A10) the bar's judgement of these lines waited for (one request, selJudge), its reason said when
+      // the units cannot be added up; nothing put in when the lines changed or were chosen again meanwhile
+      if (!same()) return;
+      const j = use.length ? await selJudge(use) : null;
+      if (!same()) return;
+      if (j && j.why) { toast(j.why, 3200); return; }
       closeHistSelect();
       if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は入れていません（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
       if (!use.length) return;
@@ -25589,6 +25641,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const tableExpr = (h) => {
     let t = (h.tool ? String(h.tin || '') : toDisplay(String(h.expr || ''))).replace(/[\t\n]+/g, ' '); // ((QRF-76) a tool's line: its input)
     if (/^[\d\s.,:\/÷−-]+$/.test(t) && !/^[−-]?\d+(?:[.,]\d+)?$/.test(t.trim())) t = t.replace(/\s*\/\s*/g, ' ÷ ').replace(/(\S)\s*[−-]\s*/g, '$1 − ').replace(/\s*:\s*/g, '∶');
+    // ((2.2.0, fix/review7-stats-input, A7: ChatGPT's review of 12-21, the owner's decision) a number alone in parentheses, (2), as ((2)):
+    // pasted back (pastedExpr, ungroupPasted) (2) is −2 as in an accounting table, which stays so for a table from elsewhere. Until then
+    // (2) and (3) copied as a table and made lines of the history again were −2 and −3
+    if (!h.tool && /^\(\s*[¥$€£₩]?\s*\d[\d.,\s]*\)$/.test(t.trim())) t = '(' + t.trim() + ')';
     return /^-/.test(t) ? '−' + t.slice(1) : /^[=+@]/.test(t) ? "'" + t : t;
   };
   async function copySelectedTable() {
@@ -29543,8 +29599,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the statistics tool opened with a table of values (the next steps, the selected lines of the history; until 2.2.0 in 0420, the card
   // of what is new, where it was first used: moved here beside openStatsTool, as it was)
   // ((2.1.0, feature/stats-input-guard) the table there before kept as the table of before ("↶ Previous table" in the statistics)
+  // ((2.2.0, fix/review7-stats-input, A15: ChatGPT's review of 12-21) a kept state of the statistics written in the number format of now,
+  // once, its fmt with it (openStatsTool, and statsWith before new rows go in)
+  const statsNow = (s) => { const now = nfKey(NF); if (typeof s.fmt === 'string' && s.fmt !== now) { const was = nfOf(s.fmt); if (was) statsTextsTo(s, was, NF); s.fmt = now; } return s; };
+  // ((A15) the table kept in another number format first written in this one, then the rows sent, which are in this one (numbersTo of the
+  // history, pasteChoice). Until then the rows went in beside the fmt of the table kept, and openStatsTool wrote them again from that
+  // format too: 1.234 and 2.345 sent after the format became 1,5 were 1234 and 2345)
   const statsWith = (o) => {
-    const s = store.get('qalc.stats', null) || {}, was = { cols: s.cols, rows: s.rows };
+    const s = statsNow(store.get('qalc.stats', null) || {}), was = { cols: s.cols, rows: s.rows };
     if (o.rows && statTableOk(was) && was.rows.some((r) => r.some((c) => c.trim()))) s.prev = was;
     store.set('qalc.stats', Object.assign(s, o));
     openStatsTool();
@@ -29556,7 +29618,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // in (fmt): kept in another one, its texts are written again in this one first, read as the same values (statsTextsTo). Until then
       // they were read again: 1,234 and 2,345 (sum 3,579) were 1.234 and 2.345 (3.579) once a decimal comma was set. fmtAsk: a table kept
       // before its format was, with a cell read as two numbers in two formats (1,234): asked once (askBar)
-      if (typeof saved.fmt === 'string' && saved.fmt !== nfKey(NF) && nfOf(saved.fmt)) statsTextsTo(saved, nfOf(saved.fmt), NF);
+      statsNow(saved);
       const ex0 = STAT_EX()[0];
       const D = { cols: saved.cols === 2 ? 2 : 1, rows: Array.isArray(saved.rows) && saved.rows.length ? saved.rows.slice(0, STAT_MAX) : ex0[2].map((r) => r.slice()), px: typeof saved.px === 'string' ? saved.px : '',
         // (1.16.0) the part shown (data or distributions), the curve chosen for two columns, the chart of one column and
@@ -29780,14 +29842,24 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const fail = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; moreOut.textContent = ''; more.hidden = true; D.fit = null; };
       // ((2.1.0, fix/stats-review6, B-10 R6-07) a list of the values for the engine's expressions (the history, the field, the copy) with
       // every digit typed (statPlain: 1000000000001 and −1000000000000), not 12 significant digits (exprNum): total([1000000000000,
-      // −1000000000000]) was 0 while the sum shown was 1. plainOf: a value's text as typed (the first cell with it), for the halves of the
-      // sorted values too; a value with none (not from a cell) every digit of its number (exprIn)
+      // −1000000000000]) was 0 while the sum shown was 1. (plainOf, a value's text found by its number, until A16 below)
       const list = (vs) => '[' + vs.map(plainNum).join(', ') + ']';
-      let plainOf = new Map();
-      // ((2.2.0, D-060【３】) a value that is not in a cell: the numbers of the rows left out, whole numbers)
-      const plainNum = (v) => { const t = plainOf.get(v); return t ? t.replace(/^-/, '−') : String(v); };
+      // ((2.2.0, fix/review7-stats-input, A16: ChatGPT's review of 12-21, the owner's decision) the texts of the cells as typed (statPlain:
+      // every digit), in the order of the table (tx, ty): the engine's expressions are made of them, and the halves of the quartiles are
+      // sorted by those decimals (decOrder), the same values in the order typed. Until then each number found a text again by its number
+      // of JavaScript (plainOf, the first cell with it): 9007199254740993 and 9007199254740992 are one number there, and the sum kept in the
+      // history was total([9007199254740993, 9007199254740993]). near: a value typed that a number of JavaScript does not give back (the
+      // results on the screen, worked out with those numbers, are then shown with ≈). A value given as a number (not from a cell): its digits
+      let tx = [], ty = [], near = false;
+      const plainNum = (v) => String(v).replace(/^-/, '−');
+      const decOf = (t) => QalcCore.numbers.parseDec(String(t).replace(/^(-?)\./, '$10.'));
+      // (vs: the numbers of the same values, for a text past what a decimal can hold, 1e-2000000)
+      const decOrder = (ts, vs) => ts.map((t, i) => [t, i, decOf(t), vs[i]]).sort((a, b) => (a[2] && b[2] ? QalcCore.numbers.decCmp(a[2], b[2]) : a[3] - b[3]) || a[1] - b[1]).map((e) => e[0]);
+      const halves = (ts, vs) => { const o = decOrder(ts, vs), h = Math.floor(o.length / 2); return { lower: o.slice(0, h), upper: o.slice(o.length - h) }; };
+      const lost = (t, v) => { const d = decOf(t), e = decOf(String(v)); return !d || !e || QalcCore.numbers.decCmp(d, e) !== 0; };
+      const nearly = (t) => (near && /\d/.test(t) ? '≈ ' + t : t);
       const run = () => {
-        plainOf = new Map();
+        tx = []; ty = []; near = false;
         seen = digitsMark();
         msg.textContent = ''; outs.textContent = ''; moreOut.textContent = ''; more.hidden = false; D.fit = null;
         chartBox.hidden = true; modelRow.hidden = true; modelRow.textContent = '';
@@ -29801,13 +29873,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!isFinite(va)) return fail(inputAt(r, 0), trf('t.row-enter-a-number-such-as.43bd77', 'Row {0}: enter a number, such as 12.5', '{0} 行目：数を入れてください（例：12.5）', r + 1).replace('12.5', toDisplay('12.5')));
           // ((B-10 R6-01) the decimals of a value as it is read (statPlain): 1.234 with a decimal comma is 1234, no decimals (it was 3: the
           // sum of 1.234 and 2.345 shown 3.579,000)
-          xs.push(va); dx = Math.max(dx, decimalsOf(statPlain(a) || a));
-          if (!plainOf.has(va)) plainOf.set(va, statPlain(a) || '');
+          xs.push(va); dx = Math.max(dx, decimalsOf(statPlain(a) || a)); tx.push(statPlain(a) || String(va)); near = near || lost(tx[tx.length - 1], va);
           if (D.cols === 2) {
             const vb = statVal(b);
             if (!isFinite(vb)) return fail(inputAt(r, 1), trf('t.row-enter-a-number-such-as.43bd77', 'Row {0}: enter a number, such as 12.5', '{0} 行目：数を入れてください（例：12.5）', r + 1).replace('12.5', toDisplay('12.5')));
-            ys.push(vb); dy = Math.max(dy, decimalsOf(statPlain(b) || b));
-            if (!plainOf.has(vb)) plainOf.set(vb, statPlain(b) || '');
+            ys.push(vb); dy = Math.max(dy, decimalsOf(statPlain(b) || b)); ty.push(statPlain(b) || String(vb)); near = near || lost(ty[ty.length - 1], vb);
           }
         }
         if (!xs.length) return fail(null, tr('t.enter-the-values-in-the.6ae8d2', 'Enter the values in the table, one in each row (or paste them)', '表に値を 1 行に 1 つずつ入れてください（貼り付けもできます）'));
@@ -29817,12 +29887,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((2.1.0, fix/stats-numbers, B-10 R4-03) with the recommended digits, a value that is not 0 is never shown as 0: with its
         // significant digits and × 10^ (as statNum), not rounded away silently; digits chosen in ⋯ as they are)
         const chosenD = !!digitsRule('stats', { m: 'dec', n: 2 }).chosen;
-        const nz = (v, t) => (!chosenD && isFinite(v) && v !== 0 && !/[1-9]/.test(t) ? statNum(v) : t);
+        const nz = (v, t) => nearly(!chosenD && isFinite(v) && v !== 0 && !/[1-9]/.test(t) ? statNum(v) : t);
         const A = (v, d) => nz(v, fmtDigits('stats', v, { m: 'dec', n: (d === undefined ? dx : d) + 2, zeros: true }));
         const Bd = (v, d) => nz(v, fmtDigits('stats', v, { m: 'dec', n: d === undefined ? dx : d, zeros: true }));
-        const R4 = (v) => fmtDigits('stats', v, { m: 'dec', n: 4, zeros: true });
+        const R4 = (v) => nearly(fmtDigits('stats', v, { m: 'dec', n: 4, zeros: true }));
         if (D.cols === 1) {
-          const s = statOne(xs), L = list(xs), dash = '—';
+          // (tx: as many as xs, or none when only the numbers are given)
+          const T = tx.length === xs.length ? tx : xs, s = statOne(xs), H = halves(T, xs), L = list(T), dash = '—';
           row(outs, tr('t.mean.51cda5', 'Mean', '平均'), 'x̄', A(s.mean), 'mean(' + L + ')', true);
           row(outs, tr('t.count.66e129', 'Count', '個数'), 'n', String(s.n), String(s.n));
           row(outs, tr('t.sum.fc9ce1', 'Sum', '合計'), 'Σx', Bd(s.sum), 'total(' + L + ')');
@@ -29831,11 +29902,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!s.modes.length) mo.querySelector('.geo-val').classList.add('geo-val-text'); // (words, not a number)
           row(outs, tr('t.standard-deviation-sample.bcd0c3', 'Standard deviation (sample)', '標準偏差（標本）'), tr('t.s-divided-by-n-1.6a0ff3', 's, divided by n − 1', 's、n − 1 で割る'), s.n > 1 ? A(Math.sqrt(s.vs)) : dash, s.n > 1 ? 'stdev(' + L + ')' : '');
           row(outs, tr('t.standard-deviation.0f6b78', 'Standard deviation (population)', '標準偏差（母集団）'), tr('t.divided-by-n.a37545', 'σ, divided by n', 'σ、n で割る'), A(Math.sqrt(s.vp)), 'stdevp(' + L + ')');
-          if (s.n > 1) row2(outs, tr('t.quartiles.a666c9', 'Quartiles', '四分位数'), '', ['Q1', A(s.q1), 'median(' + list(s.lower) + ')'], ['Q3', A(s.q3), 'median(' + list(s.upper) + ')']);
+          if (s.n > 1) row2(outs, tr('t.quartiles.a666c9', 'Quartiles', '四分位数'), '', ['Q1', A(s.q1), 'median(' + list(H.lower) + ')'], ['Q3', A(s.q3), 'median(' + list(H.upper) + ')']);
           else row(outs, tr('t.quartiles.a666c9', 'Quartiles', '四分位数'), 'Q1 / Q3', dash, '');
           row2(moreOut, tr('t.smallest-largest.36fd8d', 'Smallest / largest', '最小値 / 最大値'), '', ['min', Bd(s.min), 'min(' + L + ')'], ['max', Bd(s.max), 'max(' + L + ')']);
           row(moreOut, tr('t.range.a16c5b', 'Range', '範囲'), tr('t.largest-smallest.7717d2', 'largest − smallest', '最大 − 最小'), Bd(s.max - s.min), 'max(' + L + ') − min(' + L + ')');
-          if (s.n > 1) row(moreOut, tr('t.interquartile-range.e032ad', 'Interquartile range', '四分位範囲'), 'Q3 − Q1', A(s.q3 - s.q1), 'median(' + list(s.upper) + ') − median(' + list(s.lower) + ')');
+          if (s.n > 1) row(moreOut, tr('t.interquartile-range.e032ad', 'Interquartile range', '四分位範囲'), 'Q3 − Q1', A(s.q3 - s.q1), 'median(' + list(H.upper) + ') − median(' + list(H.lower) + ')');
           if (s.n > 1) row2(moreOut, tr('t.variance-sample-population.dadc77', 'Variance (sample / population)', '分散（標本 / 母集団）'), '', ['s²', A(s.vs), 'var(' + L + ')'], ['σ²', A(s.vp), 'stdevp(' + L + ')^2']);
           row2(moreOut, tr('t.quartiles-as-in-spreadsheets.f55dcd', 'Quartiles as in spreadsheets', '表計算ソフトの四分位数'), 'QUARTILE.INC', ['Q1', A(s.inc1), 'quartile(' + L + ', 1)'], ['Q3', A(s.inc3), 'quartile(' + L + ', 3)']);
           drawChart(xs, s, dx);
@@ -29896,7 +29967,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           row(moreOut, m[1], 'R² = ' + (isFinite(m[5]) ? R4(m[5]) : '—') + at, m[2], m[3]);
         }
         const xm = statSum(xs) / xs.length, ym = statSum(ys) / ys.length; // (B-10 R4-08)
-        row2(moreOut, tr('t.means-of-x-and-y.53080c', 'Means of x and y', 'x と y の平均'), '', ['x̄', A(xm, dx), 'mean(' + list(xs) + ')'], ['ȳ', A(ym, dy), 'mean(' + list(ys) + ')']);
+        row2(moreOut, tr('t.means-of-x-and-y.53080c', 'Means of x and y', 'x と y の平均'), '', ['x̄', A(xm, dx), 'mean(' + list(tx.length === xs.length ? tx : xs) + ')'], ['ȳ', A(ym, dy), 'mean(' + list(ty.length === ys.length ? ty : ys) + ')']);
         // ((2.2.0, J6-05 of ChatGPT's sixth review) each point with the y of the line or curve chosen (ŷ) and the difference y − ŷ (the
         // residual): how far each observed y is from what the fit predicts there, as a table (Copy, CSV, picture: showTable), under "More".
         // x and y with the decimals of the data, ŷ and y − ŷ with two more (as the means). Worked out with the numbers of the fit

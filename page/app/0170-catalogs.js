@@ -402,7 +402,12 @@
     if (s === undefined || s === null || s !== exprEl.selectionEnd) return null;
     if (/^[\p{L}\p{N}_]/u.test(v.slice(s))) return null; // in the middle of a name or a number
     const before = v.slice(0, s);
-    const m = /[\p{L}_][\p{L}\p{N}_]*$/u.exec(before);
+    // ((2.2.0, fix/review7-stats-input, A12: ChatGPT's review of 12-21) the letters, digits and _ before the caret found once from the end, and
+    // the name in them (from its first letter): the regular expression on the whole text tried again from each letter of a long run that
+    // ends in an operator (a1a1…+ of 16,000 characters: 0.06 s at each change of the field)
+    let w = before.length;
+    while (w > 0) { const c = /[\uDC00-\uDFFF]/.test(before[w - 1]) && w > 1 ? before.slice(w - 2, w) : before[w - 1]; if (!/^[\p{L}\p{N}_]$/u.test(c)) break; w -= c.length; }
+    const m = /[\p{L}_][\p{L}\p{N}_]*$/u.exec(before.slice(w));
     const word = m ? m[0] : '';
     const head = before.slice(0, before.length - word.length);
     const to = /(?:^|\s)(?:to|→|->)\s+$/i.exec(head);
