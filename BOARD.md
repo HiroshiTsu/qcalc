@@ -17,6 +17,15 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-22 07:5x）全体試験（d545fd6f）が終わった：全部合格（試験の作りを直して流し直したものを含む）。** 記録 handoff/integration/full-test-2.2.1-d545fd6f.md（fix/full-test-harness-221 2db1a573）。
+  - サニタイザー 0・0・0、エンジンの段 73/0（20 万桁 PASS）、engine-defs 32/32、giac-store 4/4、800 問 800/800、画面 212 job 1,655/0。
+  - 止まったのは試験の作りだけ：core を読まない 3 本、BASE を受け取らない 6 本（run_all が渡していなかった）、段 3 の前の形で計算メモを読む 4 本。どれも直して流し直した。
+- **（12-22 07:5x）T2b を push した：fix/engine-names-221 fd5228c1（R1・T1 の枝に integration 2b97fc22 を合わせた上）。CI を待っている。** 記録 handoff/integration/fix-engine-names-221.md。
+  - 計算エンジンの命令 uses（K9 の表で pure）：式が使う変数・関数の名前と ans を、エンジンの読み方で返す。
+  - ページは行を残したときに 1 回だけ聞き（保存の 1 s 後にまとめて）、計算し直しは lex の読みと合わせて使う。文字に見えない ans（ansα）は、その行の ans を先にエンジンに渡す。
+  - 試験：engine-defs SD29、test-engineuses221（新、invariants に足した）、test-lexkinds221 は 71/0（既知の LK を空にした）。20 万桁とサニタイザーは前後で同じ。
+- **R1・T1（fix/giac-settings-221）の CI は合格**（run 50910955554。前の回は mutate が 15 分で止まったので、integration 95489d63 を合わせて流し直した）。
+- 署名なしの AAB は、R1・T1・T2b と、指示役の T3・T4 が integration に入った後に作る。
 - **（12-22 06:5x）R1・T1 を push した：fix/giac-settings-221 4b17a3ea（基点 d545fd6f）。CI を待っている。** 記録は handoff/integration/fix-giac-settings-221.md。
   - Giac：依頼の前に設定（giac::global の 59 個、プロセスの 4 個、累乗の表示）と変数を控え、後で戻す（規則 qr_…・qcalc_… は除く）。
     - プロセス全体が変わったら（add_language など）、答えに "restart":true を付けてエンジンを終える。新しい乱数の種（srand など）は断る。
