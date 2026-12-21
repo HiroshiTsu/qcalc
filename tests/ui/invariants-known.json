@@ -3,6 +3,7 @@
  "I1": {},
  "I2": {},
  "I3": {
+  "I3-07": { "why": "= takes the field for its own line when the text typed after it is the same again (a comparison of the text; the test of stage 2, before the field's own lane)", "who": "stage 2 (K3, the lanes)" }
  },
  "I4": {
   "I4-01": { "why": "after a definition changed (ff(x) := x, then 2x), the graph opened again keeps the samples and the solid of the old ff (found by stage 0: the samples have no version of the definitions)", "who": "stage 3 (K4, defsVersion)" },

@@ -7,6 +7,9 @@
 //   I3-04 sin(x) + i3slow drawn, then at once x^2 drawn: the graph and its legend are those of x^2
 //   I3-05 (2.2.1, stage 2) the tangent of sin(x) + i3slow at x = 1, then at once x^2 + 1 drawn: no tangent of sin(x) added (WW-1 too)
 //   I3-06 then the tangent of x^2 + 1 at x = 1 with nothing drawn in the meantime: still added (y = 2x)
+//   I3-07 (2.2.1, stage 2) = on 1 + i3slow, then 789, then 1 + i3slow typed again while it waits: the field stays as typed, not kept as its line
+//   I3-08 the control: = on 2 + i3slow, then 789 while it waits: 789 stays
+//   I3-09 RPN: ENTER on 1 + i3slow, then 789, then 1 + i3slow again while it waits: 1 on the stack, the field as typed
 // Before the fixes: 2fffed86 fails I3-01 and I3-02 (CW-2); 780b83fe fails I3-03 (WW-1, left for the next version).
 // Not here yet (未実施): the edit of a history line confirmed (A9), the line of an IT tool confirmed (CW-3), the measure tool.
 // Run: (the test server with DEV_QEMU=$PWD/tests/server/slow_engine.py) BASE=http://127.0.0.1:8816/ node tests/ui/test-i3-lastwins.js
@@ -78,6 +81,37 @@ const settle = async (H) => { await H.defs(); await sleep(1500); };
       await sleep(8000); await settle(H);
       const t6 = await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return Array.from(p.querySelectorAll('.legend span')).filter((x) => x.offsetParent).map((x) => x.textContent); });
       C.check('I3-06', 'the tangent of x^2 + 1 at x = 1 with nothing drawn in the meantime: added (y = 2x)', t6.length === 2 && t6[0] === 'x^2 + 1' && /^2 ?(×|·|\*)? ?x$/.test(t6[1]), { legend: t6 });
+      await H.ctx.close();
+    }
+    {
+      // ((2.2.1, stage 2, K3, appendix A §5: QCalc実装) the field's own operations while = or ENTER waits: what is typed after it stays, also
+      // the same text typed again (1 + i3slow, then 789, then 1 + i3slow: until then = took the field for its own line again, as its text
+      // was the same)
+      const H = await open(browser, BASE, C, {});
+      await H.calc('i3slow := 0');
+      const state = () => H.page.evaluate(() => ({ field: document.getElementById('expr').value, kept: !!document.querySelector('.entry.kept'), lines: Array.from(document.querySelectorAll('#history .h-item .h-expr')).map((x) => x.textContent).slice(-3) }));
+      await type(H, '1 + i3slow'); await sleep(300); await key(H, '=');
+      await sleep(400); await type(H, '789'); await sleep(300); await type(H, '1 + i3slow');
+      await settle(H); await sleep(2000);
+      const s7 = await state();
+      C.check('I3-07', '= on 1 + i3slow, then 789, then 1 + i3slow again while it waits: the field stays as typed after =, not the line kept', s7.field === '1 + i3slow' && !s7.kept, s7);
+      await type(H, ''); await settle(H);
+      await type(H, '2 + i3slow'); await sleep(300); await key(H, '=');
+      await sleep(400); await type(H, '789');
+      await settle(H); await sleep(2000);
+      const s8 = await state();
+      C.check('I3-08', '= on 2 + i3slow, then 789 while it waits: 789 stays (the control)', s8.field === '789' && !s8.kept, s8);
+      await H.ctx.close();
+    }
+    {
+      const H = await open(browser, BASE, C, { settings: { rpn: true } });
+      // (no = in RPN: the name defined by ENTER, its 0 put on the stack)
+      await type(H, 'i3slow := 0'); await sleep(300); await key(H, 'ENTER'); await settle(H);
+      await type(H, '1 + i3slow'); await sleep(300); await key(H, 'ENTER');
+      await sleep(400); await type(H, '789'); await sleep(300); await type(H, '1 + i3slow');
+      await settle(H); await sleep(2000);
+      const s9 = await H.page.evaluate(() => ({ field: document.getElementById('expr').value, stack: Array.from(document.querySelectorAll('#rpnstack .rpn-row .rpn-v')).map((x) => x.textContent.trim()) }));
+      C.check('I3-09', 'RPN: ENTER on 1 + i3slow, then 789, then 1 + i3slow again while it waits: 1 on the stack, the field as typed', s9.field === '1 + i3slow' && s9.stack[s9.stack.length - 1] === '1', s9);
       await H.ctx.close();
     }
   } finally {
