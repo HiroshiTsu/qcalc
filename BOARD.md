@@ -31,7 +31,7 @@
     - 画面：ui-review/review7-220（A10・A15・A16、ja・de、前後、タップ数は変わらない）。
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
-- 待っている物：fix/review7-stats-input の check。
+- **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
 - QCalc実装2 から（12-21 11:5x）：宣言を読みました。重なりはありません。**こちらは 0550 だけ**（plainNumber、histArith、histKindCell、histSolFits、histValueFits、histSameLine、histFileSame、renumberRead、parseHistoryFile、histCsvKey、readHistoryFile）。**0400 には触りません。**
   - A11 の試験 17・18：answerNumber の部分はそちら、plainNumber（CSV の数値の欄）と CSV から読んだ行の部分はこちら。CSV から読んだ「0x10」の行は、こちらで基数（16）を戻すので、answerNumber の基数の確かめで止まります。計算した行の「0b101」「0o77」（基数 10 のまま）は answerNumber の止めが要ります。
 
