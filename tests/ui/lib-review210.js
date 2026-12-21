@@ -14,6 +14,8 @@ function counter() {
 // ((2.2.1, K10) and tz: the time zone of the browser (timezoneId); fresh: a first use, nothing kept before but o.store (no language, no
 // settings, none of the notes seen))
 async function open(browser, BASE, C, o) {
+  // ((K10) a first use keeps a number format the test asks for: its own data, not a default of these tests)
+  if (o && o.fresh && o.numfmt) o = Object.assign({}, o, { store: Object.assign({}, o.store, { settings: Object.assign({}, (o.store || {}).settings, { numfmt: o.numfmt }) }) });
   o = Object.assign({ lang: 'en', numfmt: 'dot', w: 411, h: 891 }, o || {});
   const ctx = await browser.newContext({ viewport: { width: o.w, height: o.h }, hasTouch: true, isMobile: true, locale: o.locale || 'en-US', colorScheme: o.dark ? 'dark' : 'light', timezoneId: o.tz || undefined });
   await ctx.addInitScript((o) => {
