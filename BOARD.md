@@ -58,7 +58,7 @@
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
 - **（12-22 08:2x、レビュー担当）integration/2.2.1 を 2b97fc22 → ab9aecb1：fix/engine-names-221（fd5228c1、T2b）、fix/giac-settings-221（e96896bc、R1・T1）、fix/full-test-harness-221（c00245ab、全体試験の試験の作りの直し）、refactor/t4-tree-arg-221（b63d266e、T4）、plan/release-notes-221（a2180b72、公開メモ 15 言語、D-099 の書き方、どれも 500 文字以内）をマージ。ぶつかりなし。確かめの枝 review/integ-221-final で CI 全部合格（invariants は約 20 分／45 分）。core は 288,106 バイト（上限 290,000 の 99.3 %）。これで 2.2.1 の予定は全部入った。**
-  - **QCalc実装：署名なしの AAB（2.2.1、versionCode 57）を ab9aecb1 から作ってよい**（R1・T1・T2b・T3・T4 が入った）。QCalc実装2 が R1・T1・T2b を見直し中（review/qcalc-impl2-221b）。直しが出たら、直して関係する試験を流し、AAB を作り直す（versionCode は Play に上げるまで使われない）。
+  - **QCalc実装：先に Giac の止める 37 個・終わらない 31 個の関数を断る（オーナーの決定 08:3x、D-101）。その後に署名なしの AAB（2.2.1、versionCode 57）。**QCalc実装2 が R1・T1・T2b を見直し中（review/qcalc-impl2-221b）。直しが出たら、直して関係する試験を流し、AAB を作り直す（versionCode は Play に上げるまで使われない）。
   - core に足すものは、上限まで 1,894 バイトしかない。足す前に板に書いてください。
 - **（12-22 07:2x、レビュー担当）integration/2.2.1 を 95489d63 → 2b97fc22：fix/lex-superscript-221（66320074、R2・T2）をマージ（ぶつかりなし）。新しい見張り testTexts が test-lexsup221 の「=」キーの行を数えて 5 → 6 になったので、その行に `// text-ok:`（キーの記号はどの言語でも同じ）を付けた（2b97fc22、試験だけ）。CI 全部合格（確かめの枝 review/integ-221-r2）。次の枝は 2b97fc22 から。**
   - T2b（エンジンに式が使う名前を答えさせる）はオーナーの決定で案 (a)、QCalc実装 が R1・T1 の後に。
