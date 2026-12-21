@@ -2147,6 +2147,7 @@
     "t.a-table-has-up-to-columns.4dd1e6": "Tabel punya paling banyak {0} kolom dan {1} baris: bagian yang tidak muat dilewati",
     "t.put-into-lines.001c54": "Dimasukkan ke “{0}”: {1} baris",
     "t.is-not-a-function-check-the.abf508": "“{0}” bukan fungsi: periksa ejaannya",
+    "t.angle-in-radians-is-not-for.376e9f": "Sudut dalam radian: {0} bukan {1}°. Untuk derajat, ketuk RAD di atas atau tulis {1}°",
     "t.could-not-calculate-is-for.deb111": "Tidak dapat dihitung: !! hanya untuk bilangan bulat mulai −1",
     "t.could-not-calculate-check.3f897f": "Tidak dapat dihitung: periksa ekspresinya",
     // (2.1.0, fix/interval-answer) an answer the engine lost its digits in

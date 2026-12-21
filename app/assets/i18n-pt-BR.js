@@ -2147,6 +2147,7 @@
     "t.a-table-has-up-to-columns.4dd1e6": "Uma tabela tem até {0} colunas e {1} linhas: a parte que não coube ficou de fora",
     "t.put-into-lines.001c54": "Colocadas em “{0}”: {1} linhas",
     "t.is-not-a-function-check-the.abf508": "“{0}” não é uma função: confira a grafia",
+    "t.angle-in-radians-is-not-for.376e9f": "Ângulo em radianos: {0} não é {1}°. Para graus, toque em RAD no alto ou escreva {1}°",
     "t.could-not-calculate-is-for.deb111": "Não foi possível calcular: !! é só para inteiros a partir de −1",
     "t.could-not-calculate-check.3f897f": "Não foi possível calcular: confira a expressão",
     // (2.1.0, fix/interval-answer) an answer the engine lost its digits in
