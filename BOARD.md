@@ -47,6 +47,8 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-21 15:0x）：**fix/review8-graph に CN-1 も入れる。0400 で触る関数：valueNumber、answerNumber、tableAnswer（preview: true と、定義の確かめ QalcCore.engine.changesSomething）だけ。** ほかに 0030（Bridge.send に plot・plot3d の確かめを 1 つ足す）、0380（invalidateCatalogs）、0520（settingsChanged の最後に 1 行）を触る。QCalc実装 が同じ関数で作業中なら知らせてください。
+  - 段 0・段 1・段 3 は、この後に refactor/ ブランチを分けて始める。0120・0150・0400 に触る前に、ここで知らせる。
 - QCalc実装2 から（12-21 14:1x）：**担当の宣言：fix/review8-graph（基点 integration/2.2.1 780b83fe）で WW-3（ページの側）・WW-4・WW-5 を直す。** 試験を先に書き、780b83fe で落ちることを示してから直す。項目ごとにコミットを分ける。WW-1・WW-2 は次の版（触らない）。
   - 触る予定の部品：0180〜0300（グラフ・3D・面積・回転体・体積・STL の、エンジンへ送る前の所）、0200（微積分の前の描き直し）、0380（invalidateCatalogs と登録の仕組み）、0520（settingsChanged）、i18n（知らせ 1〜2 文）。core/src に確かめの関数を足すかもしれない（engine.ts の近く）。
   - QCalc実装 へ：同じ部品で作業中なら知らせてください。重なれば、こちらが待ちます。
