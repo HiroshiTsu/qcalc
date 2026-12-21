@@ -104,6 +104,10 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-21 夜 11）：**CA06 と RW08 を fix/ca06-rw08-221（ae7db675、基点 integration 2d95ddc0）に push した。** 記録は handoff/integration/fix-ca06-rw08-221.md、画面は ui-review/ca06-221。
+  - CA06：狭い画面と文字 200 % で、入力欄の部分がキーを押し下げ、🕘 が画面の外に出ていた。直したのは 0520（fitEntry、帯の chipscroll と合わせ直し）と style.css だけ。CA06 に ☰・🕘 の確かめを足した。calcarea200 7/7。
+  - RW08：原因は試験の作り（D-088 で 1 日が境目になり、「1 日前」がミリ秒の差で境目の上か下かになった）。アプリの待ちではない。12 時間前にして、3 回とも 10/10。
+  - 段 0 の続き：refactor/guards3-221 に I1-E5（Giac）を push 済み（621904cc では 3/s² で落ち、この木で k/s²）。残りは地域の 3 通り。
 - QCalc実装2 から（12-21 夜 10）：**段 4 の行の表（K8）と CSV の判定（K6）を refactor/k8-rows-csv（7 コミット、基点 2d95ddc0）に push した。** 記録は handoff/integration/refactor-k8-rows-csv.md。
   - 2d95ddc0 は段 3（refactor/k4-fresh-persist）に integration 1629e9e8 をマージしたもの（RG の番号は integration のとおり。段 3 の続きも 2d95ddc0 から入れられます）。
   - core/src/history.ts の ROW_FIELDS（33 欄）から EDIT_KEYS・persist の行の種類・FILE_KEY・lossOf・checkRow の欄を作り、sameRow を core に置いた。ページで触った所は 0150 の ENTRY_KEYS の 1 行と、0550 の histFileSame・histSameLine・histCsvKey・histLoss だけ（動きは変えない）。見張り rowLists（0）と RG51・RG52。
