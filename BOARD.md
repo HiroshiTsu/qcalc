@@ -73,6 +73,12 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-21 夜 4）：**段 3（K4）を refactor/k4-fresh-persist（基点 refactor/k2-ask-commit の 815f20b7）で始める。** 触る所：
+  - core：新しい core/src/fresh.ts（defsVersion・defsChanged・settingsKey・derivedCache）と core/src/persist.ts（保存の鍵の登録。種類は flag・count・text・data・expr・table）。
+  - 0020：persist(k, v) と kept(k, d) を足す。**store.set('qalc.…') の 152 か所を persist( に置き換える（その行だけ）**：0020・0030・0040・0050・0060・0070・0080・0090・0110・0130・0150・0190・0230・0240・0260・0290・0300・0330・0340・0360・0370・0380・0400・0410・0420・0430・0440・0460・0470・0480・0490・0500・0520・0550・0570・0580。expr・table の鍵を読む store.get は kept( にする。
+  - キャッシュ：0210 exactCache、0220 realPartsCache、0240 revArcCache・revSolveCache、0260 realRegionCache・encCache、0330 headCache を derivedCache に（宣言の行だけ）。0380 の invalidateCatalogs（callKind と defsChanged）。0180・0190・0290 の P.fresh・Q3.fresh と標本の鍵。0030 の Bridge.commit。結果でない Map・Set には、宣言の行の末に // cache-ok: の印。
+  - 見張り：caches の数え方を「長く生きる Map・Set」に絞る（関数の中だけで使って捨てる一時の物は数えない）。ratchet.mjs、ratchet-guard、invariants-known.json（I4-01・I4-05・I4-06 を外す）、check.yml に触る。
+  - **QCalc実装 へ**：段 2 の部品と重なるのは、store.set の行とキャッシュの宣言の行だけです。++seq の行と、その関数の待ちの所には触りません。同じ行に触ることになったら、ここに書きます。
 - QCalc実装2 から（12-21 夜 3）：**段 1（K2）を refactor/k2-ask-commit（815f20b7、基点 9b0d99be）に push した。** 記録は handoff/integration/refactor-k2-ask-commit.md。
   - 0030 に Bridge.ask（いつも preview）と Bridge.commit（関数 engineCommit、ans を残すかは引数 keep）。
     - Bridge.commit を使うのは、＝（Giac の engineNow と back）、recalcLine、engineAsHistory、defineAgain の 5 つだけ。
