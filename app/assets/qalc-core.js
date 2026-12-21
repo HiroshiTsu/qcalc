@@ -671,29 +671,29 @@ core.lex = (function () {
 const NAME_START = /[\p{L}_]/u, NAME_PART = /[\p{L}\p{N}_]/u, DIGIT = /[0-9０-９]/, SPACE = /\s/u;
 // (a quote right after these is a unit: 5'3", x')
 const VALUE_END = /[\p{L}\p{N}_)\]'"′″]/u;
-// the end of a number at i: 0x1F, 0b101, 0o17, 1.5, .5, 1.5E+3, 2e−7
+// the end of a number at i (0x1F, .5, 1.5E+3)
 function numberEnd(s, i) {
     const base = /^0([xbo])/i.exec(s.slice(i, i + 2));
     if (base) {
         const digits = base[1].toLowerCase() === 'x' ? /[0-9A-Fa-f]/ : base[1].toLowerCase() === 'b' ? /[01]/ : /[0-7]/;
         let j = i + 2;
-        while (j < s.length && digits.test(s[j]))
+        while (j < s.length && digits.test(s.charAt(j)))
             j++;
         if (j > i + 2)
             return j;
     }
     let j = i;
-    while (j < s.length && DIGIT.test(s[j]))
+    while (j < s.length && DIGIT.test(s.charAt(j)))
         j++;
-    if (s[j] === '.' && (DIGIT.test(s[j + 1] || '') || j > i)) {
+    if (s[j] === '.' && (DIGIT.test(s.charAt(j + 1)) || j > i)) {
         j++;
-        while (j < s.length && DIGIT.test(s[j]))
+        while (j < s.length && DIGIT.test(s.charAt(j)))
             j++;
     }
     const e = /^[eE][+\-−]?[0-9]/.exec(s.slice(j, j + 3));
     if (e && j > i) {
         j += e[0].length;
-        while (j < s.length && DIGIT.test(s[j]))
+        while (j < s.length && DIGIT.test(s.charAt(j)))
             j++;
     }
     return j;
@@ -708,14 +708,14 @@ function scan(s) {
         const c = t[i];
         if (SPACE.test(c)) {
             let j = i + 1;
-            while (j < t.length && SPACE.test(t[j]))
+            while (j < t.length && SPACE.test(t.charAt(j)))
                 j++;
             push('space', j);
             continue;
         }
         if (c === '"' || c === "'") {
             const close = t.indexOf(c, i + 1), adj = i > 0 && VALUE_END.test(t[i - 1]);
-            if (!adj || (close > i + 1 && NAME_START.test(t[i + 1]))) {
+            if (!adj || (close > i + 1 && NAME_START.test(t.charAt(i + 1)))) {
                 push('text', close < 0 ? t.length : close + 1);
                 continue;
             }
@@ -727,20 +727,20 @@ function scan(s) {
             if (t[j] === '?')
                 j++;
             else
-                while (j < t.length && /[0-9]/.test(t[j]))
+                while (j < t.length && /[0-9]/.test(t.charAt(j)))
                     j++;
             if (j > i + 1) {
                 push('ref', j);
                 continue;
             }
         }
-        if (DIGIT.test(c) || (c === '.' && DIGIT.test(t[i + 1] || ''))) {
+        if (DIGIT.test(c) || (c === '.' && DIGIT.test(t.charAt(i + 1)))) {
             push('num', numberEnd(t, i));
             continue;
         }
         if (NAME_START.test(c)) {
             let j = i + 1;
-            while (j < t.length && NAME_PART.test(t[j]))
+            while (j < t.length && NAME_PART.test(t.charAt(j)))
                 j++;
             push('name', j);
             continue;
@@ -754,7 +754,7 @@ function outsideTexts(s) {
     const t = String(s == null ? '' : s);
     return scan(t).map((k) => (k.k === 'text' ? ' ' : t.slice(k.a, k.b))).join('');
 }
-/** s with f applied to each part outside its texts. */
+/** f on each part outside the texts. */
 function mapOutsideTexts(s, f) {
     const t = String(s == null ? '' : s), out = [];
     let part = '';
@@ -769,7 +769,7 @@ function mapOutsideTexts(s, f) {
     out.push(f(part));
     return out.join('');
 }
-/** The names outside the texts, each once (2budget uses budget; 'budget' is a text). */
+/** The names outside the texts, once each (2budget: budget). */
 function namesIn(s) {
     const t = String(s == null ? '' : s), seen = [];
     for (const k of scan(t))

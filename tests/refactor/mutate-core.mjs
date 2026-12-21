@@ -16,11 +16,30 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ts = createRequire(join(repo, 'package.json'))('typescript');
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? Number(args[i + 1]) : d; };
 const MAX = opt('--max', 100000), JOBS = opt('--jobs', 4), LIST = args.includes('--list');
-const FILES = ['numbers.ts', 'shop.ts', 'history.ts', 'settings.ts', 'codec.ts', 'result.ts', 'async.ts', 'engine.ts', 'clock.ts', 'symbols.ts', 'fresh.ts', 'persist.ts'];
+// ((2.2.1 stage 4) --file x.ts: only the mutants of that file (to try the tests of one file here; CI runs them all)
+const ONLY = args.indexOf('--file') >= 0 ? args[args.indexOf('--file') + 1] : '';
+const FILES = ['numbers.ts', 'shop.ts', 'history.ts', 'settings.ts', 'codec.ts', 'result.ts', 'async.ts', 'engine.ts', 'clock.ts', 'symbols.ts', 'fresh.ts', 'persist.ts', 'lex.ts'].filter((f) => !ONLY || f === ONLY);
 // the unit tests run on a mutant of each file ((R1) history.ts and settings.ts: core/test/r1.test.ts)
-const TESTS = { 'numbers.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts', 'core/test/rounding.test.ts'], 'shop.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts'], 'history.ts': ['core/test/r1.test.ts'], 'settings.ts': ['core/test/r1.test.ts'], 'codec.ts': ['core/test/r2.test.ts'], 'result.ts': ['core/test/r2.test.ts', 'core/test/rounding.test.ts'], 'async.ts': ['core/test/r3.test.ts'], 'engine.ts': ['core/test/r3.test.ts', 'core/test/gate.test.ts', 'core/test/histtable.test.ts'], 'clock.ts': ['core/test/clock.test.ts'], 'symbols.ts': ['core/test/symbols.test.ts'] , 'fresh.ts': ['core/test/k4.test.ts'], 'persist.ts': ['core/test/k4.test.ts']};
+const TESTS = { 'numbers.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts', 'core/test/rounding.test.ts', 'core/test/cells.test.ts'], 'shop.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts'], 'history.ts': ['core/test/r1.test.ts'], 'settings.ts': ['core/test/r1.test.ts'], 'codec.ts': ['core/test/r2.test.ts'], 'result.ts': ['core/test/r2.test.ts', 'core/test/rounding.test.ts', 'core/test/operand.test.ts'], 'async.ts': ['core/test/r3.test.ts'], 'engine.ts': ['core/test/r3.test.ts', 'core/test/gate.test.ts', 'core/test/histtable.test.ts'], 'clock.ts': ['core/test/clock.test.ts'], 'symbols.ts': ['core/test/symbols.test.ts'] , 'fresh.ts': ['core/test/k4.test.ts'], 'persist.ts': ['core/test/k4.test.ts'], 'lex.ts': ['core/test/lex.test.ts']};
 // mutants that cannot change an answer (equivalent), by file, the text of the line and the mutation: each with why
 const EQUIVALENT = [
+  // ((2.2.1 stage 4, K7) lex.ts: a loop that reads one character more reads charAt(length), '', which no class matches
+  ['lex.ts', 'while (j < s.length && digits.test(s.charAt(j))) j++;', '<→<=', '(numberEnd) the step j = length reads "", no digit: the loop ends where it did'],
+  ['lex.ts', 'while (j < s.length && DIGIT.test(s.charAt(j))) j++;', '<→<=', '(numberEnd) the step j = length reads "", no digit: the loop ends where it did'],
+  ['lex.ts', "if (SPACE.test(c)) { let j = i + 1; while (j < t.length && SPACE.test(t.charAt(j))) j++;", '<→<=', '(scan) "" is no space: the loop ends where it did'],
+  ['lex.ts', "else while (j < t.length && /[0-9]/.test(t.charAt(j))) j++;", '<→<=', '(scan) "" is no digit: the reference ends where it did'],
+  ['lex.ts', 'while (j < t.length && NAME_PART.test(t.charAt(j))) j++;', '<→<=', '(scan) "" is no letter: the name ends where it did'],
+  // (numberEnd is called at a digit, or at "." before a digit: j > i is true whenever it is asked with j = i (the "." before a digit), and
+  // an exponent follows only digits read, j > i)
+  ['lex.ts', "if (s[j] === '.' && (DIGIT.test(s.charAt(j + 1)) || j > i))", '>→>=', '(numberEnd) j = i only at "." before a digit, where the first test is true already'],
+  ['lex.ts', 'if (e && j > i) { j += e[0].length;', '>→>=', '(numberEnd) at the exponent j > i always: a number starts with a digit or ".digit", which is read before'],
+  // (a quote right after a value: close is −1 or after i + 1; close = i + 1 is the quote itself next, which is no letter)
+  ['lex.ts', 'if (!adj || (close > i + 1 && NAME_START.test(t.charAt(i + 1))))', '>→>=', "(scan) close = i + 1: the next character is the closing quote, no letter: an op either way"],
+  ['lex.ts', 'if (!adj || (close > i + 1 && NAME_START.test(t.charAt(i + 1))))', '+→-', "(scan) close is −1 (false either way, i > 0 after a value) or at least i + 1 (as for >=)"],
+  ['lex.ts', "push('text', close < 0 ? t.length : close + 1)", '<→<=', '(scan) close is never 0: it is searched from i + 1'],
+  // ((2.2.1 stage 4a) readCell: the decimal sign first (".5"): ip "" or the whole text gives no typed decimal that decEq takes either way)
+  ['numbers.ts', "at = x.indexOf(sign), ip = at < 0 ? x : x.slice(0, at);", '<→<=', '(readCell) at = 0 (".5"): typed is ".5" (not a decimal for decEq: no digit before the point) or ".5.5" (not one at all): r.dec either way'],
+  ['numbers.ts', "(at < 0 ? '' : '.' + x.slice(at + 1))", '<→<=', '(readCell) at = 0: typed ".5" or "" (neither one decEq takes): r.dec either way'],
   // ((2.2.0, QRF-41) definitionLength: one step more reads rest[rest.length], undefined, which is none of the characters looked at)
   ['engine.ts', 'for (let i = 0; i < rest.length; i++) {', '<→<=', '(definitionLength) the step i = rest.length reads undefined: no quote, bracket or comma, the loop ends with -1 as before'],
   ['engine.ts', 'if (n > longest) longest = n;', '>→>=', '(definitionLength) an equal length put in its own place: the same number'],

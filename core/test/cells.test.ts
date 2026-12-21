@@ -17,5 +17,8 @@ test('readCell keeps every digit: two integers one number of JavaScript apart, 2
   assert.equal(readCell('9007199254740993', DOT), '9007199254740993');
   assert.notEqual(readCell('9007199254740993', DOT), readCell('9007199254740992', DOT));
   assert.equal(readCell('9'.repeat(200), DOT), '9'.repeat(200));
+  // (the decimals typed kept with their zeros once the groups are taken out, in both formats)
+  assert.equal(readCell('1,234.50', DOT), '1234.50');
+  assert.equal(readCell('1.234,50', { dec: ',', group: '.' }), '1234.50');
   assert.ok(decEq(readCell('1.50E+8', DOT) as string, '150000000'));
 });

@@ -13,6 +13,8 @@ test('scan: numbers, names, references, operators, every character covered once'
   assert.equal(kinds('#12 + #? + # 3'), 'ref:#12 op:+ ref:#? op:+ op:# num:3');
   assert.equal(kinds('１２＋３'), 'num:１２ op:＋ num:３');
   assert.equal(kinds('2e'), 'num:2 name:e');
+  assert.equal(kinds('0x 0b 0o7 0b102 0o78 0xG'), 'num:0 name:x num:0 name:b num:0o7 num:0b10 num:2 num:0o7 num:8 num:0 name:xG');
+  assert.equal(kinds("2'' + 1. + .5e"), "num:2 op:' op:' op:+ num:1. op:+ num:.5 name:e");
   for (const s of ['', 'x', '5\'3"', "max(1, 'a')", '"unclosed + #1', 'f(x) := x^2']) {
     const t = scan(s);
     assert.equal(t.map((k) => s.slice(k.a, k.b)).join(''), s);
@@ -63,6 +65,7 @@ test('the readers: references, ans, names, the parts outside the texts', () => {
   assert.deepEqual(refsIn('#12345678901'), ['12345678901']);
   assert.deepEqual(ansIn('ans + ans2 + "ans3" + ans12 + answer + ans0'), [1, 2]);
   assert.deepEqual(namesIn('len("budget") + 2budget + budget_2 + f(x)'), ['len', 'budget', 'budget_2', 'f', 'x']);
+  assert.deepEqual(namesIn('a + b + a'), ['a', 'b']);
   assert.equal(outsideTexts('a + "b c" + \'d\''), 'a +   +  ');
   assert.equal(mapOutsideTexts('#1 + "#1"', (p) => p.replace(/#1/g, '(5)')), '(5) + "#1"');
   assert.equal(mapOutsideTexts('', (p) => p + 'x'), 'x');

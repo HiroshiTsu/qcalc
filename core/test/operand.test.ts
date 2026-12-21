@@ -18,4 +18,5 @@ test('operandText and operandDecimal: none is null, never 0 or a text shown', ()
   assert.equal(operandText(noOperand('cut')), null);
   assert.equal(operandDecimal(noOperand('text')), null);
   assert.throws(() => approxOperand('≈ 1.5', '5E-2', 2), RangeError);
+  assert.throws(() => approxOperand('1.5', '± 5E-2', 2), /approxOperand: two decimals, not \["1.5","± 5E-2"\]/);
 });
