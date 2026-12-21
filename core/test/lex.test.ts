@@ -3,7 +3,7 @@
 // build of refactor/k9-engine-table-221) with preview: its "parsed" text shows a text in quotes as "…" or '…'.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, GIAC_APART } from '../src/lex.ts';
+import { scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, GIAC_APART, replaceAns } from '../src/lex.ts';
 
 const kinds = (s: string): string => scan(s).filter((k) => k.k !== 'space').map((k) => k.k + ':' + s.slice(k.a, k.b)).join(' ');
 
@@ -112,4 +112,12 @@ test('I5 a superscript after a name is a power: the name ends before it, as the 
     assert.deepEqual(namesIn(s), names, s + ' (the engine: ' + parsed + ')');
     assert.deepEqual(ansIn(s), ans, s + ' (the engine: ' + parsed + ')');
   }
+});
+
+// ((R2) replaceAns: the ans words given by f, as ansIn reads them; the texts in quotes and other words as they are)
+test('replaceAns gives each ans word (also ans², ans2) to f and leaves the rest', () => {
+  const f = (n: number, w: string): string => '<' + n + ':' + w + '>';
+  assert.equal(replaceAns('ans² + ans2 + 2ans', f), '<1:ans>² + <2:ans2> + 2<1:ans>');
+  assert.equal(replaceAns("'ans' + answer + ans0 + ans10", f), "'ans' + answer + ans0 + ans10");
+  assert.equal(replaceAns('1 + 2', f), '1 + 2');
 });
