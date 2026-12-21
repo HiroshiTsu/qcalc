@@ -33714,10 +33714,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return '\ufeff' + rows.join('\r\n') + '\r\n';
   }
   // The value of a decimal result as a number that spreadsheets read ("-0.6666666667"), or "".
+  // ((2.2.1, ChatGPT's 3rd review, A11) written as the table copy writes a number (sheetNumber, 0400): an exponent with its sign (1.50E+8;
+  // 4.2E7 as 4.2E+7) and a power of ten shown 1.0 × 10⁵ or 2.5 × 10^−3 (1.0E+5, 2.5E-3). Until then the column was empty for them (only
+  // "E-" was taken); "1.5 × 100 m" is still a product with a unit, not a number
+  const PLAIN_SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
   function plainNumber(h) {
     if (typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return '';
-    const t = h.result.split(/ [≈=] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-');
-    return /^-?\d+(?:\.\d+)?(?:E-?\d+)?$/.test(t) ? t : '';
+    const t = h.result.split(/ [≈=] /).pop().replace(/[\u202f\u2009]/g, '')
+      .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))$/, (m, plain, sup) => {
+        const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => String(PLAIN_SUP.indexOf(c))).replace(/[⁻−]/, '-').replace('⁺', '+');
+        return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, '');
+      })
+      .replace(/(\d)E([−+-]?)(\d+)$/, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d).replace(/−/g, '-');
+    return /^-?\d+(?:\.\d+)?(?:E[+-]\d+)?$/.test(t) ? t : '';
   }
   // ---- (1.17.1, item 13 of the list for 1.17: the owner's wish of 11-24, the choice of 11-29) a history file read back, QCalc Pro as
   // exporting. A CSV file of "Export the history" in any of the 10 languages (its header, 1.22.0), "," between the cells or ";" with the decimal
@@ -34024,6 +34033,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // ((2.2.1, ChatGPT's 3rd review, A6) an answer cut with … ("123…", or its beginning and its end "123 … 789"): cut as it was, so not a value
       // for #n; until then the text came back as a line of its own, and #n put "(777…)" in a calculation
       if (/…$| … /.test(res)) h.cut = true;
+      // ((2.2.1, A11) an answer with the prefix of a base (0x10, 0b101, −0o77): read in that base, as it was shown (#n gives 0x10, and the
+      // statistics and the number column do not take it for a decimal: the statistics took 0x10 as 0 with the unit x10)
+      const bp = /^[−-]?0([xbo])[0-9A-Fa-f.]+$/.exec(res);
+      if (bp) h.base = bp[1] === 'x' ? 16 : bp[1] === 'b' ? 2 : 8;
       // ((2.1.0, B-10 R6-03) a value kept from a tool (not ans), and the value of a line for #n: plain arithmetic of numbers that is within
       // the rounding of the answer shown (a value that is not that of its answer is not taken: the answer stays what #n uses)
       if (col.kind >= 0) {
