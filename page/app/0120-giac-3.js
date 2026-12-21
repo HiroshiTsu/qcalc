@@ -371,6 +371,20 @@
     if (!m) return '';
     return '5E' + ((m[2] ? Number(m[2].replace('−', '-')) : 0) - (m[1] ? m[1].length : 0) - 1);
   }
+  // ((2.2.1, the reviewer's whole review of 12-21, CW-1) the value to keep of an answer of the engine (the memory keys): what the next
+  // calculation needs, as a line of the history keeps it, not the answer shown. Its exact form (r.input: 2^(3/10), 1/3), or the decimal of
+  // an approximate value give or take half a unit of its last digit (0.78343051±5E-9, as #n puts an approximate line in); only without
+  // r.input (an exact form not worked out in time), the answer shown, with its ± when approximate. An answer to an expression with the
+  // ± of such a value has its digits that are right (settleUnc). '' when there is no value. Until then the memory kept the answer shown:
+  // 2^0.3 M+ kept 1.23114441334492, and MR^10 was ≈ 8.00000000000024 (8 with #n); an approximate value had no ±, and what was worked
+  // out from it was shown "="
+  function keptValue(r, engineExpr, shownExpr) {
+    settleUnc(r, engineExpr, shownExpr, [], curPrecision());
+    if (!r || !r.ok || !r.result) return '';
+    const t = typeof r.input === 'string' && r.input && !ANS_WORD.test(r.input) ? r.input : legacyInsertText({ result: r.result, base: 10 }) || '';
+    const d = approxDecimal(t, r.approx);
+    return d ? d + '±' + halfUlp(d) : t.replace(/^\((.*)\)$/, '$1');
+  }
   // the expression for the engine with each approximate decimal of the list given its uncertainty (a decimal that is a whole number token,
   // not a part of a longer number or of a name)
   function applyUnc(expr, unc) {

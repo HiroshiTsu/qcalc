@@ -7223,6 +7223,20 @@
     if (!m) return '';
     return '5E' + ((m[2] ? Number(m[2].replace('−', '-')) : 0) - (m[1] ? m[1].length : 0) - 1);
   }
+  // ((2.2.1, the reviewer's whole review of 12-21, CW-1) the value to keep of an answer of the engine (the memory keys): what the next
+  // calculation needs, as a line of the history keeps it, not the answer shown. Its exact form (r.input: 2^(3/10), 1/3), or the decimal of
+  // an approximate value give or take half a unit of its last digit (0.78343051±5E-9, as #n puts an approximate line in); only without
+  // r.input (an exact form not worked out in time), the answer shown, with its ± when approximate. An answer to an expression with the
+  // ± of such a value has its digits that are right (settleUnc). '' when there is no value. Until then the memory kept the answer shown:
+  // 2^0.3 M+ kept 1.23114441334492, and MR^10 was ≈ 8.00000000000024 (8 with #n); an approximate value had no ±, and what was worked
+  // out from it was shown "="
+  function keptValue(r, engineExpr, shownExpr) {
+    settleUnc(r, engineExpr, shownExpr, [], curPrecision());
+    if (!r || !r.ok || !r.result) return '';
+    const t = typeof r.input === 'string' && r.input && !ANS_WORD.test(r.input) ? r.input : legacyInsertText({ result: r.result, base: 10 }) || '';
+    const d = approxDecimal(t, r.approx);
+    return d ? d + '±' + halfUlp(d) : t.replace(/^\((.*)\)$/, '$1');
+  }
   // the expression for the engine with each approximate decimal of the list given its uncertainty (a decimal that is a whole number token,
   // not a part of a longer number or of a name)
   function applyUnc(expr, unc) {
@@ -25730,25 +25744,49 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   function showMemory() {
     const v = $('#mem-val');
-    if (v) v.textContent = memory ? 'M = ' + clip(displayText(memory), 24) : tr('t.m-empty.578f5d', 'M: empty', 'M：空');
+    // ((2.2.1, CW-1) an approximate value kept with its ± (0.78343051±5E-9): shown ≈ with its digits)
+    const pm = /^([^±]*)±[^±]*$/.exec(memory);
+    if (v) v.textContent = memory ? (pm ? 'M ≈ ' + clip(displayText(pm[1]), 24) : 'M = ' + clip(displayText(memory), 24)) : tr('t.m-empty.578f5d', 'M: empty', 'M：空');
   }
-  async function memOp(op) {
-    if (!proGate('memkeys')) return;
-    if (op === 'MC') { memory = ''; store.set('qalc.memory', memory); showMemory(); return; }
-    if (op === 'MR') { if (memory) insert(toDisplay(wrapValue(memory)), 0, false); else toast(tr('t.the-memory-is-empty.8632ff', 'The memory is empty', 'メモリーは空です'), 1500); return; }
-    const raw = exprEl.value.trim();
-    const v = raw ? withoutOpenTo(normalizeExpr(raw)) : (history.length ? insertText(history[history.length - 1]) : '');
-    if (!v || v.indexOf('□') >= 0) { toast(tr('t.type-a-value-or-calculate.7d2aad', 'Type a value or calculate one first', '先に値を入れるか、計算してください'), 2000); return; }
-    if (!engineReady) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
-    const r = await Bridge.send('calc', { expr: '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + v + ')', opts: Object.assign(engineOpts(), { base: 10 }), timeout: 3000 });
-    if (!r.ok || !r.result || r.timeout || (r.messages || []).some((m) => m.type === 'error')) { toast(localMessage(r.error) || tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
-    const t = legacyInsertText({ result: r.result, base: 10 });
-    if (!t) { toast(tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
-    memory = t.replace(/^\((.*)\)$/, '$1');
+  // ((2.2.1, the reviewer's whole review of 12-21, CW-2) the operations of the memory one after another: each starts when the one before it
+  // has ended (an M+ adds to the memory as the M+ before it left it; MR puts in the memory as it is then), and MC makes the operations
+  // pressed before it old: one still waiting or on its way changes nothing (its answer is dropped). Until then each M+ added to the
+  // memory as it was when pressed, and its answer was kept as it came: 1 M+ and 2 M+ at once gave 2, and 5 M+ and MC gave 5 back
+  const memQueue = { last: Promise.resolve(), waiting: 0 };
+  const memGen = QalcCore.async.latest();
+  function memOp(op) {
+    if (!proGate('memkeys')) return Promise.resolve();
+    if (op === 'MC') { memGen.next(); memory = ''; store.set('qalc.memory', memory); showMemory(); return Promise.resolve(); }
+    let v = '';
+    if (op !== 'MR') {
+      // (what M+ and M− add: the field as it is when pressed, or else the newest result)
+      const raw = exprEl.value.trim();
+      v = raw ? withoutOpenTo(normalizeExpr(raw)) : (history.length ? insertText(history[history.length - 1]) : '');
+      if (!v || v.indexOf('□') >= 0) { toast(tr('t.type-a-value-or-calculate.7d2aad', 'Type a value or calculate one first', '先に値を入れるか、計算してください'), 2000); return Promise.resolve(); }
+      if (!engineReady) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return Promise.resolve(); }
+    }
+    const g = memGen.now();
+    if (op === 'MR' && !memQueue.waiting) { memRecall(); return Promise.resolve(); } // (nothing on its way: at once)
+    memQueue.waiting++;
+    memQueue.last = memQueue.last.then(() => (memGen.current(g) ? (op === 'MR' ? memRecall() : memAdd(op, v, g)) : null)).catch(() => {}).then(() => { memQueue.waiting--; });
+    return memQueue.last;
+  }
+  function memRecall() {
+    if (memory) insert(toDisplay(wrapValue(memory)), 0, false); else toast(tr('t.the-memory-is-empty.8632ff', 'The memory is empty', 'メモリーは空です'), 1500);
+  }
+  async function memAdd(op, v, g) {
+    // ((2.2.1, CW-1) with input: true, the value as a line of the history keeps it (keptValue: its exact form, or an approximate decimal with
+    // its ±), not the answer shown
+    const ex = '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + v + ')';
+    const r = await Bridge.send('calc', { expr: ex, opts: Object.assign(engineOpts(), { base: 10 }), timeout: 3000, store: false, preview: false, input: true });
+    if (!memGen.current(g)) return; // ((CW-2) MC meanwhile
+    const t = r.ok && !r.timeout ? keptValue(r, ex, v) : '';
+    const err = (r.messages || []).find((m) => m.type === 'error');
+    if (!t || err) { toast(localMessage(r.error || (err && err.text)) || tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
+    memory = t;
     store.set('qalc.memory', memory);
     showMemory();
   }
-
   // ------------------------------------------------------- what is new
   // On the first start of a new version, a card with what is new, once (1.12.0): to those who used
   // an earlier version, each with "Try it". Closed, it does not come again.
