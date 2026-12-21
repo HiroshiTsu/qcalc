@@ -67,6 +67,12 @@ export function mapOutsideTexts(s: string, f: (part: string) => string): string 
   return out.join('');
 }
 
+/** The name a line defines (x = 5, x := 5, f(x) := x^2; not ans), or null. */
+export function defName(s: string): string | null {
+  const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(String(s == null ? '' : s));
+  return m && !/^ans\d?$/.test(m[1]) ? m[1] : null;
+}
+
 /** The names outside the texts, once each (2budget: budget). */
 export function namesIn(s: string): string[] {
   const t = String(s == null ? '' : s), seen: string[] = [];
@@ -129,4 +135,28 @@ export function replaceAns(s: string, f: (n: number, word: string) => string): s
     at = k.b;
   }
   return out + t.slice(at);
+}
+
+// ---- ((2.2.1, T2b, the owner's decision of 12-22) what a kept line uses: this reading and the engine's ("uses", asked once when kept).
+// The engine reads a word it does not know as the known names in it (zqπ = zq × π, ansα = ans × α), which needs its list of names.
+
+/** The text the engine is asked about: a definition's right side, each #n as (1) (# begins a comment there). */
+export function usesText(s: string): string {
+  let t = String(s == null ? '' : s);
+  if (defName(t)) t = t.replace(/^[^=]*=/, '');
+  if (t.indexOf('#') < 0) return t;
+  let out = '', at = 0;
+  for (const k of scan(t)) if (k.k === 'ref') { out += t.slice(at, k.a) + '(1)'; at = k.b; }
+  return out + t.slice(at);
+}
+
+export type KeptUses = { names?: unknown; ans?: unknown } | null | undefined | false;
+
+/** Both readings together; hidden: the ans the engine reads that the text does not show (no value can be put in the text for them). */
+export function lineUses(s: string, kept?: KeptUses): { names: string[]; ans: number[]; refs: string[]; hidden: number[] } {
+  const names = namesIn(s), ans = ansIn(s), hidden: number[] = [];
+  const k = kept && typeof kept === 'object' ? kept : {};
+  for (const n of Array.isArray(k.names) ? k.names : []) if (typeof n === 'string' && n && names.indexOf(n) < 0) names.push(n);
+  for (const a of Array.isArray(k.ans) ? k.ans : []) if ([1, 2, 3, 4, 5].indexOf(a) >= 0 && ans.indexOf(a) < 0) { ans.push(a); hidden.push(a); }
+  return { names, ans, refs: refsIn(s), hidden };
 }

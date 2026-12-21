@@ -988,6 +988,7 @@ const ROW_FIELDS = Object.freeze({
     shownHow: f({ kind: 'text', file: 'kind', why: 'down or up of the kind (QRF-30)' }),
     round: f({ kind: 'data', file: 'lost', why: 'the value and down or up are kept' }),
     formula: f({ kind: 'flag', file: 'kind' }),
+    uses: f({ kind: 'data', file: 'lost', why: 'asked of the engine again (T2b)' }),
     // ---- the parts a line keeps through an edit in place
     n: f({ kind: 'count', edit: 'keep', file: 'no', why: 'given once; a new one when read back' }),
     t: f({ kind: 'count', edit: 'keep', file: 'date', why: 'kept to the minute' }),
@@ -1204,6 +1205,11 @@ function mapOutsideTexts(s, f) {
     out.push(f(part));
     return out.join('');
 }
+/** The name a line defines (x = 5, x := 5, f(x) := x^2; not ans), or null. */
+function defName(s) {
+    const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(String(s == null ? '' : s));
+    return m && !/^ans\d?$/.test(m[1]) ? m[1] : null;
+}
 /** The names outside the texts, once each (2budget: budget). */
 function namesIn(s) {
     const t = String(s == null ? '' : s), seen = [];
@@ -1278,7 +1284,38 @@ function replaceAns(s, f) {
     }
     return out + t.slice(at);
 }
-return Object.freeze({ scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, GIAC_APART, giacRefused, replaceAns });
+// ---- ((2.2.1, T2b, the owner's decision of 12-22) what a kept line uses: this reading and the engine's ("uses", asked once when kept).
+// The engine reads a word it does not know as the known names in it (zqπ = zq × π, ansα = ans × α), which needs its list of names.
+/** The text the engine is asked about: a definition's right side, each #n as (1) (# begins a comment there). */
+function usesText(s) {
+    let t = String(s == null ? '' : s);
+    if (defName(t))
+        t = t.replace(/^[^=]*=/, '');
+    if (t.indexOf('#') < 0)
+        return t;
+    let out = '', at = 0;
+    for (const k of scan(t))
+        if (k.k === 'ref') {
+            out += t.slice(at, k.a) + '(1)';
+            at = k.b;
+        }
+    return out + t.slice(at);
+}
+/** Both readings together; hidden: the ans the engine reads that the text does not show (no value can be put in the text for them). */
+function lineUses(s, kept) {
+    const names = namesIn(s), ans = ansIn(s), hidden = [];
+    const k = kept && typeof kept === 'object' ? kept : {};
+    for (const n of Array.isArray(k.names) ? k.names : [])
+        if (typeof n === 'string' && n && names.indexOf(n) < 0)
+            names.push(n);
+    for (const a of Array.isArray(k.ans) ? k.ans : [])
+        if ([1, 2, 3, 4, 5].indexOf(a) >= 0 && ans.indexOf(a) < 0) {
+            ans.push(a);
+            hidden.push(a);
+        }
+    return { names, ans, refs: refsIn(s), hidden };
+}
+return Object.freeze({ scan, outsideTexts, mapOutsideTexts, defName, namesIn, refsIn, ansIn, hideTexts, GIAC_APART, giacRefused, replaceAns, usesText, lineUses });
 })();
 // ---- core/src/persist.ts
 core.persist = (function () {

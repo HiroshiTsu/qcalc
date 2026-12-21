@@ -154,7 +154,33 @@
   // (1.12.0) and the widget on the home screen shows the newest line (syncWidget)
   // ((1.18.0, found by the table of states × operations of 11-30) a line made or changed by "=" is stored at once (saveHistoryNow):
   // the number shown in the field (#n) is in the stored history from the moment it shows; other changes 0.3 s after the last one)
-  function saveHistoryNow() { keptStillNewest(); numberLines(); store.persist('qalc.history', trimHistory(history)); syncWidget(); }
+  // ((2.2.1, T2b, the owner's decision of 12-22) the names, ans and #n a line uses as the engine reads it (zqπ is zq × π and ansα ans × α
+  // to it, one word to QalcCore.lex, which has not the engine's names): asked once when a line is kept, made or changed (not at each key),
+  // kept with it (uses: false when the engine gave none) and read with the core's reading by the lines worked out again after an edit
+  // (QalcCore.lex.lineUses). The lines of before this start, unchanged: the core's reading alone (they are not all asked at once). Asked
+  // 1 s after the last save (askUsesSoon), not between the lines worked out again after an edit, and saved once when all are answered
+  // (a save per answer, through the debounce, put off the save of the history until the last answer: test-histtablek220 TK03)
+  const keptBefore = new WeakMap(history.filter((h) => h && typeof h === 'object').map((h) => [h, h.expr + '\u0000' + h.result]));
+  const asking = { uses: false, got: false }; // (one asking at a time; got: an answer kept, to save)
+  const toAsk = () => history.find((h) => h && h.uses === undefined && !h.tool && typeof h.expr === 'string' && h.expr && typeof h.result === 'string' && keptBefore.get(h) !== h.expr + '\u0000' + h.result);
+  async function askUses() {
+    if (asking.uses) return;
+    asking.uses = true;
+    try {
+      for (let h = toAsk(); h; h = toAsk()) {
+        const expr = h.expr;
+        let r = null;
+        try { r = await Bridge.send('uses', { expr: QalcCore.lex.usesText(expr), timeout: 5000 }); } catch (e) { r = null; }
+        const stale = history.indexOf(h) < 0 || h.expr !== expr || h.uses !== undefined; // (changed meanwhile: asked again for what it is now)
+        if (stale) continue;
+        h.uses = r && r.ok && Array.isArray(r.names) ? { names: r.names.filter((n) => typeof n === 'string').slice(0, 200), ans: (Array.isArray(r.ans) ? r.ans : []).filter((a) => [1, 2, 3, 4, 5].indexOf(a) >= 0) } : false;
+        asking.got = true;
+      }
+      if (asking.got) { asking.got = false; saveHistoryNow(); }
+    } finally { asking.uses = false; }
+  }
+  const askUsesSoon = debounce(() => { askUses(); }, 1000);
+  function saveHistoryNow() { keptStillNewest(); numberLines(); store.persist('qalc.history', trimHistory(history)); syncWidget(); askUsesSoon(); }
   const saveHistory = debounce(saveHistoryNow, 300);
   // the history cut to 300 lines: the oldest lines go, but not those pinned with a star (1.12.0)
   function trimHistory(list) {

@@ -288,11 +288,14 @@
     return true;
   }
   // the names an expression defines ("x = 5", "x := 5", "f(x) := x^2") and whether it uses a name or ans
-  const defName = (e) => { const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(e || ''); return m && !/^ans\d?$/.test(m[1]) ? m[1] : null; };
+  const defName = (e) => QalcCore.lex.defName(e); // ((2.2.1, T2b) moved as it was to the core (lex.defName): lex.usesText reads it too
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const usesName = (e, name) => new RegExp('(^|[^\\p{L}\\p{N}_])' + escRe(name) + '(?![\\p{L}\\p{N}_])', 'u').test(e || '');
   // ((2.2.1 stage 4, K7) ans, ans2 … of an expression as the core reads them (QalcCore.lex: not in a text)
   const ansUses = (e) => QalcCore.lex.ansIn(e);
+  // ((2.2.1, T2b, the owner's decision of 12-22) what line i uses: the core's reading of its text and the engine's, asked when the line was
+  // kept (askUses, 0070; when e is still its text): zqπ uses zq and ansα ans, which the core reads as one word each
+  const keptUses = (e, i) => QalcCore.lex.lineUses(e, history[i] && history[i].expr === e ? history[i].uses : null);
   // the expression of line i with ans (ans2 …) as the results of the lines above it then (not the newest ans)
   // (1.16.0, feature/hist-excel) "#12" in the expression of line i: the answer of line 12 as the history has it now, or the
   // error (a line that is gone, or not above line i)
@@ -300,7 +303,7 @@
   // ((2.1.0, fix/ans-tool-lines, B-10 A02) the error when ans (ans2 …) of line i is a line no longer in the history (deleted, cleared or
   // gone past 300 lines): it is not worked out again with the ans of now, as "#12" of a line deleted; or null
   function ansGone(expr, i) {
-    for (const d of ansUses(expr)) {
+    for (const d of keptUses(expr, i).ans) { // ((T2b) also an ans the engine reads in a word: ansα
       const a = ansOf(history[i], i, d);
       if (!a || a.gone !== undefined) return trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', a ? a.gone : '?');
       const p = history[a.k];
@@ -358,6 +361,9 @@
     const gone = ansGone(expr, i); // ((2.1.0, B-10 A02))
     if (gone) return { error: gone };
     const ex = applyUnc(withAns(expr, i, prec), history[i] && history[i].unc); // ((2.0.0, 0-A-2) its approximate decimals, as when it was made)
+    // ((2.2.1, T2b) an ans the engine reads in a word of the line (ansα: ans × α), which its text cannot show: no value can be put in
+    // the text for it, so the engine's ans is made that of the line's own first (ans only: set_ans); until then it took the ans of now
+    if (keptUses(expr, i).hidden.indexOf(1) >= 0) { const k = ansIdx(i, 1), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
     const opts = optsFor(expr, lineOpts(history[i]));
     const r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.commit('calc', { expr: ex, opts, timeout: timeLimit() * 1000, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts)), rx.notes); // ((2.1.0, LOW-5) and Giac
     if (r.ok && r.result && !r.timeout) await withNotes(r, expr);
@@ -406,8 +412,9 @@
       // worked out again when budget changes, nor the lines that go on from it. ((2.2.1 stage 4, K7) the names as the core reads them
       // (QalcCore.lex.namesIn), as the engine: inside '' a text too ('budget' is the text "budget"), a quote right after a value a unit
       // (5'3": what follows is not hidden), and 2budget uses budget (until then the name had to follow a character that is no digit)
-      const e = history[j].expr, dn = defName(e), used = QalcCore.lex.namesIn(dn ? String(e).replace(/^[^=]*=/, '') : e);
-      const dep = ansUses(e).some((n) => changed.has(ansIdx(j, n))) || Array.from(names).some((nm) => used.indexOf(nm) >= 0) || lineRefs(e).some((n) => changedNo.has(n)); // ((2.1.0, B-10 A02) ans as the engine had it
+      // ((2.2.1, T2b) and the engine's reading of the line when it was kept: zqπ uses zq, ansα ans (QalcCore.lex.lineUses)
+      const e = history[j].expr, dn = defName(e), u = QalcCore.lex.lineUses(dn ? String(e).replace(/^[^=]*=/, '') : e, history[j].uses), used = u.names;
+      const dep = u.ans.some((n) => changed.has(ansIdx(j, n))) || Array.from(names).some((nm) => used.indexOf(nm) >= 0) || lineRefs(e).some((n) => changedNo.has(n)); // ((2.1.0, B-10 A02) ans as the engine had it
       if (dep) changedNo.add(history[j].n);
       if (dep) { changed.add(j); list.push(j); if (dn) names.add(dn); } else if (dn) names.delete(dn);
     }
@@ -570,8 +577,8 @@
           $('#status').textContent = trf('t.working-out-again-of.0f4317', 'Working out again: {0} of {1}', '計算し直しています：{0} / {1} 行', k, depLines.length);
           if (depLines.length > 1 && !$('#toast').classList.contains('show')) working(); // ((HV-4))
           if (!before.has(d)) before.set(d, snapEntry(d));
-          const dn0 = defName(d.expr), used = QalcCore.lex.namesIn(dn0 ? String(d.expr).replace(/^[^=]*=/, '') : d.expr); // ((A14, K7) as editDependents
-          const viaA = ansUses(d.expr).map((k) => ansIdx(j, k)).find((x) => failedRows.has(history[x])), via = viaA === undefined ? -1 : viaA; // ((2.1.0, B-10 A02))
+          const dn0 = defName(d.expr), u0 = QalcCore.lex.lineUses(dn0 ? String(d.expr).replace(/^[^=]*=/, '') : d.expr, d.uses), used = u0.names; // ((A14, K7, T2b) as editDependents
+          const viaA = u0.ans.map((k) => ansIdx(j, k)).find((x) => failedRows.has(history[x])), via = viaA === undefined ? -1 : viaA; // ((2.1.0, B-10 A02))
           const viaNo = lineRefs(d.expr).find((k) => failNo.has(k));
           const viaName = Array.from(failNames.keys()).find((nm) => used.indexOf(nm) >= 0);
           const from = viaNo !== undefined ? viaNo : via >= 0 ? history[via].n : viaName !== undefined ? failNames.get(viaName) : null;

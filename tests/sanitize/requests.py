@@ -165,6 +165,12 @@ REQS = [
     ('set_ans save not closed', {'cmd': 'set_ans', 'expr': 'save(4, "se"'}),
     # ((2.2.1, K9) the table of the commands, and a pure command's field that is not a string (left alone)
     ('commands', {'cmd': 'commands'}),
+    # ((2.2.1, T1) the state the tests compare before and after a request
+    ('state', {'cmd': 'state'}),
+    # ((2.2.1, T2b) the names a text uses (read only): a word of known names, ans, a long text, one with := (refused)
+    ('uses', {'cmd': 'uses', 'expr': 'xπ + ans2 + f(2)'}),
+    ('uses long', {'cmd': 'uses', 'expr': '+'.join(['x'] * 5000)}),
+    ('uses :=', {'cmd': 'uses', 'expr': 'k := 3'}),
     ('plot3d bound not a string', {'cmd': 'plot3d', 'exprs': ['x y'], 'ymax': 5, 'nx': 3, 'ny': 3}),
     ('catalog with a limit', {'cmd': 'catalog', 'kind': 'units', 'timeout': 60000}),
     ('delete_def', {'cmd': 'delete_def', 'kind': 'variable', 'name': 'r'}),

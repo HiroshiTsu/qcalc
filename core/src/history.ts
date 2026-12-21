@@ -60,6 +60,8 @@ export type HistoryRow = {
   shownHow?: 'down' | 'up';
   formula?: boolean;
   round?: { m: string; step: string; cur: string };
+  /** (2.2.1, T2b) the names and ans the engine read in it when it was kept (lex.lineUses); false: it gave none */
+  uses?: { names: string[]; ans: number[] } | false;
   /** a line of a tool of IT (2.0.0): its name, icon, input, state and small picture */
   tool?: string;
   icon?: string;
@@ -150,6 +152,7 @@ export const ROW_FIELDS: { readonly [part: string]: RowField } = Object.freeze({
   shownHow: f({ kind: 'text', file: 'kind', why: 'down or up of the kind (QRF-30)' }),
   round: f({ kind: 'data', file: 'lost', why: 'the value and down or up are kept' }),
   formula: f({ kind: 'flag', file: 'kind' }),
+  uses: f({ kind: 'data', file: 'lost', why: 'asked of the engine again (T2b)' }),
   // ---- the parts a line keeps through an edit in place
   n: f({ kind: 'count', edit: 'keep', file: 'no', why: 'given once; a new one when read back' }),
   t: f({ kind: 'count', edit: 'keep', file: 'date', why: 'kept to the minute' }),
