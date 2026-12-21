@@ -123,7 +123,7 @@
 | ratchet・parts・function-map・types・unused | — | 通る（lateWrites 10、cross 2,463 のまま） |
 | tsc -p tsconfig.json | — | 誤りなし |
 
-- 関係する画面の試験（histtable220・histreview220・anstool210・inputhist220・histshade・histtablek220）の結果は、下に足す。
+| 関係する画面の試験 6 本（行を直して下の行も計算し直すもの） | — | histtable220 8/8、histreview220 8/8、anstool210 7/7、inputhist220 9/9、histshade 6/6、histtablek220 6/6 |
 
 ## 流していないもの
 
