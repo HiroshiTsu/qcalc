@@ -5,6 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scope, settingsKey, SAMPLES } from '../src/fresh.ts';
 import { registry, PAGE_KEYS } from '../src/persist.ts';
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
 import { snapshot } from '../src/settings.ts';
 import type { SettingsSnapshot } from '../src/settings.ts';
 
@@ -286,4 +288,54 @@ test('persist: words of a table kept as typed; the rest of its texts in the engi
   assert.throws(() => registry({ 'qalc.a': { kind: 'table', fields: ['x'], words: '(' } }), SyntaxError);
   assert.equal(registry(PAGE_KEYS).entry('qalc.notes')!.words, '^\\s*(#(?![\\d?])|\\/\\/)');
   assert.deepEqual((registry(PAGE_KEYS).encode('qalc.forms', { int: { vals: { a: '0,5', f: 'x^2' }, dir: '' } }, COMMA) as { t: unknown }).t, { int: { vals: { a: '0.5', f: 'x^2' }, dir: '' } });
+});
+// ---- K8 (appendix B of the plan): every key with its part of the reset and of the data file; the history's fields with their kinds
+test('K8 every key of the page says its part of the reset and of the data file (null: neither); file false only where the reset alone takes it', () => {
+  const R = registry(PAGE_KEYS);
+  const missing = Object.keys(PAGE_KEYS).filter((key) => PAGE_KEYS[key].part === undefined);
+  assert.deepEqual(missing, []);
+  assert.deepEqual(Object.keys(PAGE_KEYS).filter((key) => PAGE_KEYS[key].file === false).sort(), ['qalc.histimport', 'qalc.langsys']);
+  assert.deepEqual(R.resetKeys('history', []).sort(), ['qalc.ansnos', 'qalc.draft', 'qalc.histimport', 'qalc.histno', 'qalc.history', 'qalc.memory']);
+  assert.deepEqual(R.resetKeys('notes', []), ['qalc.notes']);
+  assert.deepEqual(R.resetKeys('study', []).sort(), ['qalc.learn', 'qalc.physics.own', 'qalc.practice.redo', 'qalc.symlearned', 'qalc.tool.physics', 'qalc.tool.practice']);
+  const set = R.resetKeys('settings', ['qalc.digits.price', 'qalc.tool.loan', 'qalc.tool.physics', 'qalc.plot.ok', 'qalc.dev.gl3d', 'qalc.other', 5 as never]);
+  for (const key of ['qalc.settings', 'qalc.langsys', 'qalc.rev', 'qalc.forms', 'qalc.plot.exprs', 'qalc.plot3d.ymax', 'qalc.digits.price', 'qalc.tool.loan', 'qalc.tool.fmt0']) assert.ok(set.includes(key), key);
+  for (const key of ['qalc.tool.physics', 'qalc.plot.ok', 'qalc.dev.gl3d', 'qalc.other', 'qalc.notes', 'qalc.history']) assert.ok(!set.includes(key), key);
+  assert.equal(set.length, new Set(set).size, 'each once');
+  assert.equal(R.filePart('qalc.history'), 'history');
+  assert.equal(R.filePart('qalc.histimport'), '');
+  assert.equal(R.filePart('qalc.langsys'), '');
+  assert.equal(R.filePart('qalc.rev'), 'settings');
+  assert.equal(R.filePart('qalc.digits.loan'), 'settings');
+  assert.equal(R.filePart('qalc.tool.practice'), 'study');
+  assert.equal(R.filePart('qalc.plot.ok'), '');
+  assert.equal(R.filePart('qalc.other'), '');
+});
+test('K8 a part not known, a file without a part, rows not on a list of data or with a kind not known: TypeError', () => {
+  assert.throws(() => registry({ 'qalc.a': { kind: 'flag', part: 'tools' as never } }), /^TypeError: persist: "tools" of "qalc.a" is not a part$/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'flag', part: null, file: false } }), /^TypeError: persist: the file of "qalc.a" needs its part$/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'flag', part: 'history', file: 0 as never } }), /^TypeError: persist: the file of "qalc.a" needs its part$/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'text', rows: { a: 'text' } } }), /^TypeError: persist: the rows of "qalc.a" need the kind data and a kind for each field$/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'data', rows: { a: 'number' as never } } }), /need the kind data/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'data', rows: null as never } }), /need the kind data/);
+  assert.doesNotThrow(() => registry({ 'qalc.a': { kind: 'data', part: 'history', file: true, rows: { a: 'engine' } }, 'qalc.b': { kind: 'flag', part: null } }));
+  const R = registry({ 'qalc.a': { kind: 'flag', part: 'history' }, 'qalc.p.*': { kind: 'data', part: 'history' }, 'qalc.b': { kind: 'flag' } });
+  assert.deepEqual(R.resetKeys('history', ['qalc.p.x', 'qalc.a', 'qalc.p.x']), ['qalc.a', 'qalc.p.x']);
+  assert.equal(R.filePart('qalc.b'), '');
+  assert.deepEqual(R.resetKeys('notes', ['qalc.p.x']), []);
+});
+// the fields of a line of the history: those of its type (core/src/history.ts HistoryRow) and those the page keeps through an edit
+// (ENTRY_KEYS of app.js); the expression's own approximate decimals (unc) and the answer apart, each in the engine's form (§2.1 of appendix A)
+test('K8 the fields of a line of the history are registered with their kinds: those of its type', () => {
+  const rows = PAGE_KEYS['qalc.history'].rows as { [f: string]: string };
+  assert.ok(rows);
+  const sf = ts.createSourceFile('history.ts', readFileSync(new URL('../src/history.ts', import.meta.url), 'utf8'), ts.ScriptTarget.ES2022, true);
+  const typed: string[] = [];
+  sf.forEachChild((n) => { if (ts.isTypeAliasDeclaration(n) && n.name.text === 'HistoryRow' && ts.isTypeLiteralNode(n.type)) for (const m of n.type.members) if (m.name) typed.push(m.name.getText(sf)); });
+  assert.ok(typed.length >= 30, String(typed.length));
+  assert.deepEqual(typed.filter((f) => !rows[f]), []); // (and ENTRY_KEYS of the page: tests/refactor/k4-fresh-persist.cjs, K8)
+  assert.equal(rows.expr, 'engine');
+  assert.equal(rows.unc, 'engine');
+  assert.equal(rows.result, 'engine');
+  assert.equal(rows.approx, 'flag');
 });

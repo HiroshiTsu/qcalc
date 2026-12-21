@@ -11,6 +11,9 @@
 //          before its tools work on it (I4-01: the solid of revolution of ff(x) stayed that of the old ff)
 //   K4-08  (the owner 12-21 18:30) the calculation notes (their lines and tables; a comment as typed) and the drafts of the forms, kept with
 //          "," and read with ".": the same expressions; and a page whose format changes writes again what it shows (store.onFormat)
+//   K8     (appendix B) the parts of "Reset everything…" and of the data file come from the registry (resetKeys, backupPartOf): as before
+//          for every key, but qalc.rev (the solid of revolution: in neither before) and a key that is no key of the page; the fields an edit
+//          of a line keeps (ENTRY_KEYS) are registered fields of the history
 //   K4-07  the kept answers of the page are its derived caches, emptied by the version or the settings they depend on; each made once, in
 //          start() (a cache named twice stops the page: one made in a function run again would)
 // Each fails before stage 3 (815f20b7, refactor/k2-ask-commit). The engine is a stand-in; with the app's engine:
@@ -44,6 +47,7 @@ engineReady = true;
 window.qa = { Bridge, P, Q3, S, invalidateCatalogs, revSolve, revArc, store, values: window.__values,
   persist: store.persist && store.persist.bind(store), kept: store.kept && store.kept.bind(store), saved: store.saved, misfits: store.misfits,
   fresh: Bridge.fresh, sampleStamp: Bridge.fresh && (() => Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES)),
+  resetKeys: ${has('resetKeys')}, backupPartOf: ${has('backupPartOf')}, ENTRY_KEYS: ${has('ENTRY_KEYS')},
   formDrafts, applyNumFmt, formBefore: store.formBefore && store.formBefore.bind(store), formAfter: store.formAfter && store.formAfter.bind(store) };`;
 function setup(numfmt, more) {
   const q = pageVm(root, 'en-US', numfmt || 'dot', 'en', [], hook, more || {});
@@ -255,4 +259,32 @@ test('K4-08 the number format changed on the page: what it shows of the drafts o
   assert.equal(a.formDrafts.int.vals.a, '0.5');
   assert.equal(a.formDrafts.int.vals.f, 'max(1.5, 2)');
   assert.deepEqual(plain(a.kept('qalc.forms', null)).int.vals, { a: '0.5', f: 'max(1.5, 2)' }, 'and kept so');
+});
+
+// ---- K8
+test('K8 the parts of the reset and of the data file are the registry\'s, as before but qalc.rev; the fields an edit keeps are registered', () => {
+  const q = setup('dot', { 'qalc.digits.price': { m: 'sig', n: 2 }, 'qalc.tool.loan': { f: '.,' }, 'qalc.plot.foo': 1, 'qalc.langsys': 'de' });
+  const keys = Object.keys(core.persist.PAGE_KEYS).filter((k) => k.indexOf('*') < 0).concat(['qalc.digits.price', 'qalc.tool.loan', 'qalc.plot.foo', 'qalc.dev.gl3d']).sort();
+  const reset = (part) => Array.from(q.resetKeys(part)).filter((k) => keys.includes(k)).sort();
+  assert.deepEqual(reset('history'), ['qalc.ansnos', 'qalc.draft', 'qalc.histimport', 'qalc.histno', 'qalc.history', 'qalc.memory']);
+  assert.deepEqual(reset('notes'), ['qalc.notes']);
+  assert.deepEqual(reset('study'), ['qalc.learn', 'qalc.physics.own', 'qalc.practice.redo', 'qalc.symlearned', 'qalc.tool.physics', 'qalc.tool.practice']);
+  // (the settings as at 9a3e88c5, with qalc.rev; qalc.plot.foo, no key of the page, out; qalc.tool.fmt0 and qalc.tool.vtable whether here or not)
+  assert.deepEqual(reset('settings'), ['qalc.area.mode', 'qalc.conv', 'qalc.conv.recent', 'qalc.digits.price', 'qalc.forms', 'qalc.lang', 'qalc.langsys',
+    'qalc.lists.tab', 'qalc.plot.equal', 'qalc.plot.equalFor', 'qalc.plot.exprs', 'qalc.plot.max', 'qalc.plot.min', 'qalc.plot.mode', 'qalc.plot.param.max',
+    'qalc.plot.param.min', 'qalc.plot.polar.max', 'qalc.plot.polar.min', 'qalc.plot.sliders', 'qalc.plot3d.equal', 'qalc.plot3d.exprs', 'qalc.plot3d.res',
+    'qalc.plot3d.rims', 'qalc.plot3d.see', 'qalc.plot3d.sliders', 'qalc.plot3d.xmax', 'qalc.plot3d.xmin', 'qalc.plot3d.ymax', 'qalc.plot3d.ymin', 'qalc.prog',
+    'qalc.profile', 'qalc.rev', 'qalc.sections', 'qalc.settings', 'qalc.shapes', 'qalc.stats', 'qalc.stl', 'qalc.symfield', 'qalc.sympins', 'qalc.symrecent',
+    'qalc.symreplace', 'qalc.tablecopy', 'qalc.tbopen', 'qalc.tool.fmt0', 'qalc.tool.loan', 'qalc.tool.vtable', 'qalc.tools.recent', 'qalc.touched',
+    'qalc.vol.custom', 'qalc.vol.signed'].sort());
+  const file = Object.fromEntries(keys.map((k) => [k, q.backupPartOf(k)]));
+  assert.equal(file['qalc.rev'], 'settings');
+  assert.equal(file['qalc.plot.foo'], '');
+  assert.equal(file['qalc.histimport'], '');
+  assert.equal(file['qalc.langsys'], '');
+  assert.equal(file['qalc.plot.ok'], '');
+  for (const k of keys) if (file[k]) assert.ok(reset(file[k]).includes(k), 'a key of the file is reset with its part: ' + k);
+  assert.ok(Array.isArray(Array.from(q.ENTRY_KEYS)) && q.ENTRY_KEYS.length >= 15);
+  const rows = core.persist.PAGE_KEYS['qalc.history'].rows;
+  assert.deepEqual(Array.from(q.ENTRY_KEYS).filter((f) => !rows[f]), []);
 });

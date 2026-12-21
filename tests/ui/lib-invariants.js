@@ -24,8 +24,12 @@ function counter(test) {
     console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (!ok && k ? '  [known: ' + k.why + ']' : '') + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, ok ? 300 : 1200) : ''));
   };
   C.skip = (id, name, why) => console.log('SKIP ' + id + '  ' + name + '  | ' + why);
+  // ((2.2.1, stage 3, K8) the keys a page left in its storage that the page's registry does not know (QalcCore.persist.PAGE_KEYS): a key
+  // saved without its kind and its part of the reset and the data file stops the test (a page with no registry, before stage 3: none)
+  C.unregistered = new Set();
   C.done = () => {
-    const fresh = C.fails.filter((id) => !known[id]);
+    if (C.unregistered.size) console.log('KEYS NOT REGISTERED (QalcCore.persist.PAGE_KEYS): ' + Array.from(C.unregistered).join(', '));
+    const fresh = C.fails.filter((id) => !known[id]).concat(C.unregistered.size ? ['K8'] : []);
     console.log('\n' + C.passed + ' passed, ' + C.failed + ' failed' + (C.knownFails.length ? ' (known: ' + C.knownFails.join(', ') + ')' : ''));
     if (fresh.length) console.log('NEW FAULTS (not in tests/ui/invariants-known.json): ' + fresh.join(', '));
     if (C.fixed.length) console.log('PASSING NOW (take them out of tests/ui/invariants-known.json): ' + C.fixed.join(', '));
@@ -39,6 +43,20 @@ async function open(browser, BASE, C, o) {
   // (settings of its own: put in by the init script of lib-review210 with its own, as qalc.settings)
   if (o.settings) o.store = Object.assign({}, o.store, { settings: Object.assign({ natural: false, auto_rates: false, numfmt: o.numfmt || 'dot' }, o.settings) });
   const H = await lib.open(browser, BASE, C, o);
+  const close = H.ctx.close.bind(H.ctx);
+  H.ctx.close = async () => {
+    try {
+      const keys = await H.page.evaluate(() => {
+        const P = window.QalcCore && window.QalcCore.persist;
+        if (!P || !P.PAGE_KEYS) return [];
+        const R = P.registry(P.PAGE_KEYS), out = [];
+        for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('qalc.') === 0 && !R.entry(k)) out.push(k); }
+        return out;
+      });
+      for (const k of keys) C.unregistered.add(k);
+    } catch (e) { }
+    return close();
+  };
   // what is asked of the engine (the requests of the page, as sent): window.__asks
   await H.page.evaluate(() => {
     window.__asks = [];
