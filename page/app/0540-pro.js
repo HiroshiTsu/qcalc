@@ -278,7 +278,7 @@
         '3D のお試し：{0}。レビュー：入れて {1} 日、使った日 {2} 日（うまくいった回数 {5}）、最後に出した日 {3}、今：{4}',
         store.get('qalc.try3d', '') ? tr('t.used.192a56', 'used', '使用済み') : tr('t.not-used.487f8b', 'not used', '未使用'),
         Math.floor((clock.now() - (inst || R.first || clock.now())) / DAY_MS), Array.isArray(R.useDays) ? R.useDays.length : 0,
-        (R.asked || []).length ? new Date(R.asked[R.asked.length - 1]).toISOString().slice(0, 10) : '—', why || tr('t.it-may-be-asked-for.556048', 'it may be asked for', '出せる'), Number(R.good) || 0);
+        (R.asked || []).length ? QalcCore.clock.localDay(new Date(R.asked[R.asked.length - 1])) : '—', why || tr('t.it-may-be-asked-for.556048', 'it may be asked for', '出せる'), Number(R.good) || 0);
       body.append(
         el('button', { class: 'btn dev-try3d', text: tr('t.give-the-free-trial-of-3d.0207fc', 'Give the free trial of 3D again', '3D のお試しを元に戻す'), onclick: () => {
           store.del('qalc.try3d'); TRY3D.used = false; TRY3D.on = false;

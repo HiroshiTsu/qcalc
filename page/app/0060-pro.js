@@ -122,7 +122,7 @@
   }
   function startTry3d() {
     TRY3D.on = true; TRY3D.used = true;
-    store.persist('qalc.try3d', clock.date().toISOString().slice(0, 10));
+    store.persist('qalc.try3d', QalcCore.clock.localDay(clock.date()));
     showTry3d();
     setTimeout(() => toast(tr('t.a-free-trial-of-3d-once-only.b81074', 'A free trial of 3D, once only. It ends when you close the 3D view.', '1 回だけの無料のお試しです。3D を閉じると終わります'), 6000), 300);
   }
@@ -149,7 +149,7 @@
     if (hasPro() || TRYCAD.on) return true;
     if (trycadLeft()) {
       TRYCAD.on = true;
-      store.persist('qalc.trycad', clock.date().toISOString().slice(0, 10));
+      store.persist('qalc.trycad', QalcCore.clock.localDay(clock.date()));
       trycadMark();
       setTimeout(() => toast(tr('t.a-free-trial-of-the-cad-tool.472749', 'A free trial of the CAD tool, once only. It ends when you close the tool.', 'CAD の道具の 1 回だけの無料のお試しです。道具を閉じると終わります'), 6000), 300);
       return true;

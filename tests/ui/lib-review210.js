@@ -11,12 +11,17 @@ function counter() {
   return c;
 }
 // o: { lang, numfmt ('dot', 'comma', 'space' or 'auto'), locale, w, h, dark, big (text 200 %), store: { key: value } (qalc.<key>) }
+// ((2.2.1, K10) and tz: the time zone of the browser (timezoneId); fresh: a first use, nothing kept before but o.store (no language, no
+// settings, none of the notes seen))
 async function open(browser, BASE, C, o) {
+  // ((K10) a first use keeps a number format the test asks for: its own data, not a default of these tests)
+  if (o && o.fresh && o.numfmt) o = Object.assign({}, o, { store: Object.assign({}, o.store, { settings: Object.assign({}, (o.store || {}).settings, { numfmt: o.numfmt }) }) });
   o = Object.assign({ lang: 'en', numfmt: 'dot', w: 411, h: 891 }, o || {});
-  const ctx = await browser.newContext({ viewport: { width: o.w, height: o.h }, hasTouch: true, isMobile: true, locale: o.locale || 'en-US', colorScheme: o.dark ? 'dark' : 'light' });
+  const ctx = await browser.newContext({ viewport: { width: o.w, height: o.h }, hasTouch: true, isMobile: true, locale: o.locale || 'en-US', colorScheme: o.dark ? 'dark' : 'light', timezoneId: o.tz || undefined });
   await ctx.addInitScript((o) => {
     try {
       if (sessionStorage.getItem('r210')) return; sessionStorage.setItem('r210', '1'); localStorage.clear();
+      if (o.fresh) { for (const [k, v] of Object.entries(o.store || {})) localStorage.setItem('qalc.' + k, JSON.stringify(v)); return; }
       localStorage.setItem('qalc.lang', JSON.stringify(o.lang)); localStorage.setItem('qalc.moved112', 'true'); localStorage.setItem('qalc.news', '"9.99"');
       localStorage.setItem('qalc.defaults115', 'true'); localStorage.setItem('qalc.try3d', '"2026-11-01"');
       localStorage.setItem('qalc.settings', JSON.stringify(Object.assign({ natural: false, auto_rates: false, numfmt: o.numfmt }, o.dark ? { appearance: 'dark' } : {})));

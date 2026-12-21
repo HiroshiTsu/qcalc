@@ -6,6 +6,9 @@
 // The version of the form: FORMAT.history. A line has no version of its own (none was written before 2.2.0), so the version is that
 // of the form these types describe; a later change of the form adds a version and the reading of the old one (R2, the codecs).
 
+import { decEq } from './numbers.ts';
+import type { RowKind } from './persist.ts';
+
 /** A message under an answer (the engine's or the page's): its kind and its text. */
 export type RowMessage = { type: string; text: string };
 
@@ -40,6 +43,8 @@ export type HistoryRow = {
   /** the input as typed when it differs from expr (1.17.0); big: the input was too long to keep (2.0.0) */
   input?: string;
   big?: boolean;
+  /** when it was last edited in place (1.15.0: the time, clock.now()) */
+  edited?: number;
   /** a star (kept past 300 lines), a note (1.16.0), the size of its text (1.16.2) */
   star?: boolean;
   note?: string;
@@ -96,6 +101,109 @@ export function nextNumber(last: number, rows: readonly unknown[]): number {
   return k;
 }
 
+// ---- (2.2.1, stage 4, K8) the parts of a line in one table, and the lists made from it: EDIT_KEYS, the store's kinds, the file's columns
+// and key, lossOf, checkRow (until then a list each, and a part added to one was missed by the others: QRF-52 to QRF-78, A6, A1, A5).
+
+/** The columns of the history file (historyCsv writes them in this order; parseHistoryFile reads them by their headings). */
+export const FILE_COLUMNS = Object.freeze(['date', 'expr', 'result', 'number', 'star', 'note', 'no', 'tool', 'kind', 'value', 'context'] as const);
+export type FileColumn = typeof FILE_COLUMNS[number];
+
+/** A part of a line: see ROW_FIELDS. */
+export type RowField = {
+  /** its kind in the store (the rows of qalc.history in persist) */
+  readonly kind: RowKind;
+  /** an edit in place: 'new' the part is taken away and comes from the new working out (EDIT_KEYS), 'keep' the line keeps its own */
+  readonly edit: 'new' | 'keep';
+  /** the history file: the column that keeps it, 'lost' (not kept: lossOf says the lines where that changes a value), 'none' (not a value) */
+  readonly file: FileColumn | 'lost' | 'none';
+  /** what of it the file cannot keep and changes a value: said before the file is written (lossOf) */
+  readonly loss?: 'unc' | 'base' | 'cut';
+  /** checkRow: a text taken away when it is not one, a list taken away when it is not one */
+  readonly check?: 'text' | 'list';
+  /** why the file does not keep it, or why an edit keeps it */
+  readonly why?: string;
+};
+
+const NEW: RowField = Object.freeze({ kind: 'engine', edit: 'new', file: 'none' });
+const f = (base: Partial<RowField>): RowField => Object.freeze(Object.assign({}, NEW, base));
+
+/** Every part of a line (HistoryRow): the edit's parts (EDIT_KEYS, unc among them for lossOf's order), then the parts kept. */
+export const ROW_FIELDS: { readonly [part: string]: RowField } = Object.freeze({
+  expr: f({ file: 'expr' }),
+  result: f({ file: 'result' }),
+  unc: f({ edit: 'keep', file: 'lost', loss: 'unc', why: 'put on the edited expression again; lost (A5)' }),
+  approx: f({ kind: 'flag', file: 'result', why: '≈ before the answer' }),
+  cmp: f({ kind: 'data', file: 'kind' }),
+  base: f({ kind: 'count', file: 'result', loss: 'base', why: 'the answer\'s prefix (0x, 0b, 0o); none: lost (A11)' }),
+  angle: f({ kind: 'text', file: 'context' }),
+  msgs: f({ kind: 'data', file: 'none', check: 'list', why: 'made again with the line' }),
+  cut: f({ kind: 'flag', file: 'kind', loss: 'cut', why: 'comes back cut: not a value for #n (A6)' }),
+  tail: f({ file: 'result', check: 'text', why: 'after " … " in the answer' }),
+  input: f({ file: 'value', check: 'text', why: 'when it is the value #n takes' }),
+  big: f({ kind: 'flag', file: 'none', why: 'a mark, not a value' }),
+  edited: f({ kind: 'count', file: 'none', why: 'a time, not a value' }),
+  prec: f({ kind: 'count', file: 'lost', why: 'worked out again with the digits of now' }),
+  cas: f({ kind: 'data', file: 'lost', why: 'the engine\'s answer as shown' }),
+  ign: f({ file: 'lost', why: 'made again with the line' }),
+  units: f({ kind: 'data', file: 'lost', why: 'made again with the line' }),
+  shownRound: f({ kind: 'flag', file: 'context', why: 'r of the context' }),
+  shownHow: f({ kind: 'text', file: 'kind', why: 'down or up of the kind (QRF-30)' }),
+  round: f({ kind: 'data', file: 'lost', why: 'the value and down or up are kept' }),
+  formula: f({ kind: 'flag', file: 'kind' }),
+  // ---- the parts a line keeps through an edit in place
+  n: f({ kind: 'count', edit: 'keep', file: 'no', why: 'given once; a new one when read back' }),
+  t: f({ kind: 'count', edit: 'keep', file: 'date', why: 'kept to the minute' }),
+  ansAt: f({ kind: 'data', edit: 'keep', file: 'context', why: 'the edited line is worked out with them' }),
+  noans: f({ kind: 'flag', edit: 'keep', file: 'kind', why: 'noans of the kind' }),
+  star: f({ kind: 'flag', edit: 'keep', file: 'star', why: 'the user\'s mark' }),
+  note: f({ kind: 'text', edit: 'keep', file: 'note', check: 'text', why: 'the user\'s memo' }),
+  fs: f({ kind: 'count', edit: 'keep', file: 'none', why: 'chosen by the user' }),
+  tool: f({ kind: 'text', edit: 'keep', file: 'tool', why: 'opened in its tool, not edited' }),
+  icon: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'before the input' }),
+  tin: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'the tool\'s input' }),
+  state: f({ kind: 'data', edit: 'keep', file: 'lost', why: 'lost: the tool opens empty' }),
+  mini: f({ kind: 'data', edit: 'keep', file: 'none', why: 'the small picture of a tool\'s answer: drawn again' })
+});
+
+/** The parts an edit in place takes away (putEntry, snapEntry). */
+export const EDIT_KEYS: readonly string[] = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].edit === 'new'));
+/** The kind of each part in the store (persist registers qalc.history with them). */
+export const ROW_KINDS: { readonly [part: string]: RowKind } = Object.freeze(Object.keys(ROW_FIELDS).reduce((o, k) => { o[k] = ROW_FIELDS[k].kind; return o; }, {} as { [part: string]: RowKind }));
+/** The parts a file's line has only while it is read (renumberRead takes them away). */
+export const TRANSIENT: readonly string[] = Object.freeze(['old', 'contextKnown', 'kindKnown', 'fileVal']);
+/** The columns compared before a file is written (saveChecked), with lossOf. */
+export const FILE_KEY: readonly FileColumn[] = Object.freeze(['tool', 'expr', 'result', 'star', 'note', 'no', 'value', 'context'] as FileColumn[]);
+const LOSSES = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].loss).map((k) => ROW_FIELDS[k].loss as string));
+const CHECK_TEXT = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'text'));
+const CHECK_LIST = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'list'));
+
+/** What a history file cannot keep of a line that changes a value (K6; A5, A6, A11): unc, a base without its prefix, a cut answer. */
+export function lossOf(h: { readonly [part: string]: unknown; tool?: unknown; unc?: unknown; base?: unknown; result?: unknown; cut?: unknown }): string {
+  if (h.tool) return '';
+  const one = (loss: string): string => {
+    if (loss === 'unc') return Array.isArray(h.unc) && h.unc.length ? 'unc' : '';
+    if (loss === 'base') return h.base !== undefined && String(h.base) !== '10' && !/^[−-]?0[xbo]/.test(String(h.result || '')) ? 'base ' + h.base : '';
+    return h.cut ? 'cut' : '';
+  };
+  return LOSSES.map(one).join('|');
+}
+
+/** A line of the history or of a file, as sameRow compares them. */
+export type SameLine = { readonly [part: string]: unknown; tool?: unknown; result?: unknown; approx?: unknown; noans?: unknown; note?: unknown; angle?: unknown; kindKnown?: unknown; contextKnown?: unknown; fileVal?: unknown };
+/** Whether a file's line is the line there of the same minute and expression (K6): answer, kind, value, memo, angle and ans. */
+export function sameRow(there: SameLine, file: SameLine, shown: { answer: string; value: string; ans?: readonly [readonly number[] | null, readonly number[]] | null }): boolean {
+  if ((there.tool !== undefined) !== (file.tool !== undefined)) return false;
+  const fa = file.tool !== undefined ? 'tool|' + String(file.result || '') : (file.approx ? '≈|' : '=|') + String(file.result || '');
+  const sameAns = shown.answer === fa || (file.tool === undefined && String(there.result) === String(file.result) && !!there.approx === !!file.approx);
+  if (!sameAns || (file.kindKnown && !!file.noans !== !!there.noans)) return false;
+  const v = file.fileVal ? shown.value : '', fv = String(file.fileVal || '');
+  if (v && v !== fv && !decEq(v.replace(/^−/, '-'), fv.replace(/^−/, '-'))) return false;
+  if (file.note && file.note !== (there.note || '')) return false;
+  if (file.contextKnown && file.angle && !file.tool && file.angle !== there.angle) return false;
+  if (shown.ans && (!shown.ans[0] || JSON.stringify(shown.ans[0]) !== JSON.stringify(shown.ans[1]))) return false;
+  return true;
+}
+
 /** The version of the forms of the core (2.2.0: the form of a history line as HistoryRow describes it). */
 export const FORMAT = Object.freeze({ history: 1 });
 
@@ -116,7 +224,8 @@ export function checkRow(h: unknown): 0 | 1 | 2 {
   if ('n' in r && !lineNoOk(r.n)) { delete r.n; fixed = true; }
   if (r.tool !== undefined) { if (typeof r.tool !== 'string' || typeof r.tin !== 'string' || typeof r.result !== 'string') return 0; r.expr = ''; return fixed ? 2 : 1; }
   if (typeof r.expr !== 'string' || !r.expr.trim() || typeof r.result !== 'string') return 0;
-  for (const k of ['input', 'tail', 'note']) if (k in r && typeof r[k] !== 'string') { delete r[k]; fixed = true; }
-  if ('msgs' in r && !Array.isArray(r.msgs)) { delete r.msgs; fixed = true; }
+  // ((2.2.1, K8) the parts the table checks: texts (input, tail, note) and lists (msgs))
+  for (const k of CHECK_TEXT) if (k in r && typeof r[k] !== 'string') { delete r[k]; fixed = true; }
+  for (const k of CHECK_LIST) if (k in r && !Array.isArray(r[k])) { delete r[k]; fixed = true; }
   return fixed ? 2 : 1;
 }

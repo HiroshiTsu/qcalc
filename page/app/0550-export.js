@@ -273,8 +273,7 @@
       if (!ok) continue;
       const cands = (byKey.get(histMinute(h) + '|' + e) || []).filter((x) => !taken.has(x));
       const snapshot = Array.isArray(h.ansAt) ? mapSnapshot(h.ansAt, nos) : null;
-      const c = cands.find((x) => histSameLine(x, h) && histMergeOk(x, h) && (!h.contextKnown || !h.angle || h.tool || h.angle === x.angle)
-        && (!snapshot || (Array.isArray(x.ansAt) && JSON.stringify(mapSnapshot(x.ansAt, present)) === JSON.stringify(snapshot))));
+      const c = cands.find((x) => histSameLine(x, h, snapshot, present));
       if (!c) { if (cands.length) differ.add(h); continue; }
       taken.add(c); same.set(h, c);
       if (h.old) nos.set(h.old, c.n);
@@ -291,23 +290,11 @@
     if (/^≈\s*/.test(res)) { approx = true; res = res.replace(/^≈\s*/, ''); } else res = res.replace(/^=\s+/, '');
     return (approx ? '≈|' : '=|') + histFromFile(res, commaMode);
   }
-  function histSameLine(h, f) {
-    if ((h.tool !== undefined) !== (f.tool !== undefined)) return false;
-    const fa = f.tool !== undefined ? 'tool|' + String(f.result || '') : (f.approx ? '≈|' : '=|') + String(f.result || '');
-    const sameAns = histAnswerKey(h) === fa || (f.tool === undefined && String(h.result) === String(f.result) && !!h.approx === !!f.approx);
-    // ((B-10 R6-03) a file of the form of 2.1 says the kind: a value kept from a tool is not a calculation of the same answer)
-    if (!sameAns || (f.kindKnown && !!f.noans !== !!h.noans)) return false;
-    // ((2.2.1, ChatGPT's 3rd review, A1) and the value #n takes, when the file gives one (taken: within the answer shown) and the line there
-    // has one: two prices shown 1,600 of 1,648 and 1,649 are two lines. Until then the file's line was taken for the line there, and the
-    // file's "#1 + 1" (1650) became (1648) + 1 when worked out again. A value on one side only is not a difference (a file of before, a
-    // value that did not fit its answer): as before
-    const there = f.fileVal ? histValueCell(h) : '';
-    return !there || there === f.fileVal || QalcCore.numbers.decEq(there.replace(/^−/, '-'), f.fileVal.replace(/^−/, '-'));
-  }
-  // ((2.2.1, ChatGPT's 3rd review, A2, D-077) whether the line of the file and the line there, the same line (histSameLine), are one line
-  // with the memos and ★ of both: the memo of the file none or the same (another memo: a line of its own, the memo there kept). ★ only on
-  // the file's line is put on the line there when the file is added (readHistoryFile); ★ only on the line there stays
-  const histMergeOk = (h, f) => !f.note || f.note === (h.note || '');
+  // ((2.2.1, stage 4, K6) the line of the file and the line there: one judgement in the core (QalcCore.history.sameRow: the answer, a value kept
+  // from a tool, the value #n takes (A1), the memo (A2), the angle (QRF-54), ans (B-10 A02)); the page gives what it shows of the line there.
+  // ★ only on the file's line is put on the line there when the file is added (readHistoryFile); ★ only on the line there stays
+  const histSameLine = (x, h, snapshot, present) => QalcCore.history.sameRow(x, h, { answer: histAnswerKey(x), value: h.fileVal ? histValueCell(x) : '',
+    ans: snapshot ? [Array.isArray(x.ansAt) ? mapSnapshot(x.ansAt, present) : null, snapshot] : null });
   // ((1.17.1, the review of 11-29 18:44, M3) the lines read get numbers of their own (never given twice, as always), and "#12" in their
   // expressions is changed to the new number of the line that was #12 in the file (or of the same line already in the history). A
   // reference to a line that is not in the file, or any reference in a file without the column "#" (written before 1.17.1), becomes
@@ -438,8 +425,19 @@
   // line cut with … comes back cut (A6). What is compared is what changes a value: not how an answer is written (its groups, the 円 of a
   // price kept, RF03), nor an exact value behind a decimal shown (√2 ≈ 1.414 comes back approximate: its digits and their width, nothing
   // made up)
-  const histLoss = (h) => (h.tool ? '' : (Array.isArray(h.unc) && h.unc.length ? 'unc' : '') + '|' + (h.base !== undefined && String(h.base) !== '10' && !/^[−-]?0[xbo]/.test(String(h.result || '')) ? 'base ' + h.base : '') + '|' + (h.cut ? 'cut' : ''));
-  const histCsvKey = (h) => JSON.stringify([!!h.tool, h.tool ? h.tool + '\u0001' + h.tin : h.expr, ungroupText(displayResult(h)).replace(/(\d)[\s\u202f\u2009\u00a0]+(?=\d)/g, '$1'), !!h.star, String(h.note || '').trim(), h.n || h.old || 0, h.noans && typeof h.input === 'string' ? h.input : '', csvContext(h), histLoss(h)]);
+  // ((2.2.1, stage 4, K8 and K6) the cells compared: the columns of QalcCore.history.FILE_KEY, each as the page compares it, then what the file
+  // cannot keep (QalcCore.history.lossOf). A column of the key without its cell here stops the page (KEY_CELL[c] is not a function)
+  const KEY_CELL = Object.freeze({
+    tool: (h) => !!h.tool,
+    expr: (h) => (h.tool ? h.tool + '\u0001' + h.tin : h.expr),
+    result: (h) => ungroupText(displayResult(h)).replace(/(\d)[\s\u202f\u2009\u00a0]+(?=\d)/g, '$1'),
+    star: (h) => !!h.star,
+    note: (h) => String(h.note || '').trim(),
+    no: (h) => h.n || h.old || 0,
+    value: (h) => (h.noans && typeof h.input === 'string' ? h.input : ''),
+    context: (h) => csvContext(h)
+  });
+  const histCsvKey = (h) => JSON.stringify(QalcCore.history.FILE_KEY.map((c) => KEY_CELL[c](h)).concat([QalcCore.history.lossOf(h)]));
   // (fix/r2-safestore: what else the reading found, by the lines read: the lines it could not read, whether the file has numbers, its form)
   const HIST_READ = new WeakMap();
   const HIST_CSV = CODECS.add({

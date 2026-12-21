@@ -57,6 +57,14 @@ const cases = [
   ['RG44', 'localStorage written directly (rawStorage, K4)', ['app.js', "\n;(function () { localStorage.setItem('qalc.guard', '1'); })();\n"], 1],
   ['RG45', "store['set'](…) (rawStorage, K4)", ['app.js', "\n;(function (store) { store['set']('qalc.guard', 1); })({ set() {} });\n"], 1],
   ['RG46', 'localStorage written in the store itself, marked // storage-ok: the store → not counted', ['app.js', "\n;(function () { localStorage.setItem('qalc.guard', '1'); })(); // storage-ok: the store\n"], 0],
+  // ((2.2.1, stage 4, K8) a list of the parts of a history line written by hand: ENTRY_KEYS as 2.2.0 had it
+  ['RG61', 'a list of the parts of a line written by hand in the page (rowLists, K8)', ['app.js', "\n;(function () { return ['expr', 'result', 'approx', 'cmp', 'base', 'msgs']; })();\n"], 1],
+  ['RG62', 'the same marked // rows-ok: the few parts a tool sets → not counted; a list of four other words → not counted', ['app.js', "\n;(function () { return [['expr', 'result', 'tool', 'tin'], ['alpha', 'beta', 'gamma', 'expr']]; })(); // rows-ok: the parts of a tool's line\n;(function () { return ['alpha', 'beta', 'gamma', 'expr']; })();\n"], 0],
+  // ((2.2.1, the review of 12-21 18:26, K10) a day or a time read in UTC where the page means the user's own
+  ['RG63', 'getUTCDate() in app.js (clock, K10)', ['app.js', '\n;(function (d) { return d.getUTCDate(); })(new Date(0));\n'], 1],
+  ['RG64', 'toISOString().slice(0, 10) for a day in app.js (clock, K10)', ['app.js', "\n;(function (d) { return d.toISOString().slice(0, 10); })(new Date(0));\n"], 1],
+  ['RG65', 'the same marked // clock-ok: calendar → not counted', ['app.js', "\n;(function (d) { return d.getUTCFullYear(); })(new Date(0)); // clock-ok: calendar\n"], 0],
+  ['RG66', 'toISOString() whole (a time with its zone, for a file) → not counted', ['app.js', "\n;(function (d) { return d.toISOString(); })(new Date(0));\n"], 0],
   ['RG25', 'a new Set() marked // cache-ok: dom → not counted', ['app.js', '\n;(function () { return new Set(); })(); // cache-ok: dom\n'], 0],
   ['RG26', 'a cache made through Bridge.fresh.derivedCache (stage 3) → not counted', ['app.js', "\n;(function (Bridge) { return Bridge.fresh.derivedCache('guard', { defs: true }); })({ fresh: { derivedCache: () => null } });\n"], 0],
   ['RG27', "store.set('qalc.…') outside persist (rawStores, K4)", ['app.js', "\n;(function (store) { store.set('qalc.guard', 1); })({ set() {} });\n"], 1],
@@ -94,4 +102,4 @@ try {
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 console.log((cases.length - fails.length) + ' passed, ' + fails.length + ' failed');
-process.exit(fails.length || cases.length !== 57 ? 1 : 0);
+process.exit(fails.length || cases.length !== 63 ? 1 : 0);
