@@ -5,8 +5,8 @@
   // secantsolve(); tapping one of the ranges between them puts it into a and b.
   function buildArea2d() {
     const f1 = el('select', { 'aria-label': tr('t.function.f1e410', 'Function', '関数') }), f2 = el('select', { 'aria-label': tr('t.and.cffa50', 'and', 'と') });
-    const a = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'a', 'aria-label': tr('t.from-x.4db63b', 'from x =', 'x の始め') });
-    const b = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'b', 'aria-label': tr('t.to-x.ac5921', 'to x =', 'x の終わり') });
+    const a = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'a', 'aria-label': tr('t.from-x.4db63b', 'from x =', 'x の始め'), 'data-range': 'a' });
+    const b = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'b', 'aria-label': tr('t.to-x.ac5921', 'to x =', 'x の終わり'), 'data-range': 'b' });
     const cross = el('div', { class: 'area-cross' });
     const out = el('div', { class: 'area-out', 'aria-live': 'polite' });
     const ins = el('button', { class: 'btn', text: tr('t.put-into-the-input-field.ac9626', 'Put into the input field', '式を入力欄に入れる'), hidden: true });
@@ -36,7 +36,7 @@
     const box = el('div', { class: 'area-box' }, common, areaOnly, rev.box);
     areaOnly.hidden = true;
     box.hidden = true;
-    const toggle = el('button', { class: 'btn area-toggle', text: tr('t.area-and-length.7598bf', 'Area and length ▾', '面積・長さ ▾') });
+    const toggle = el('button', { class: 'btn area-toggle', text: tr('t.area-and-length.7598bf', 'Area and length ▾', '面積・長さ ▾'), 'data-act': 'area' });
     // opened: the area between the first function and the x axis (or the second function) is shown at once
     toggle.setAttribute('aria-expanded', 'false');
     toggle.addEventListener('click', () => setAreaOpen(!P.areaUI.areaOpen));

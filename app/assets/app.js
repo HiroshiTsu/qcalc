@@ -5924,7 +5924,7 @@
     }
     CF.hist = []; CF.hi = -1; CF.typing = false; CF.navSel = null; CF.base = null;
     const next = tapButton({ class: 'cf-next', text: tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶') }, () => formNext());
-    const close = tapButton({ class: 'icon-btn', 'aria-label': tr('t.close.bbfa77', 'Close', '閉じる'), html: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>' }, () => closeForm());
+    const close = tapButton({ class: 'icon-btn', 'aria-label': tr('t.close.bbfa77', 'Close', '閉じる'), 'data-act': 'close-form', html: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>' }, () => closeForm());
     // undo and redo of what was done in the form, and a menu (clear; rows and columns of a matrix)
     const arrow = (d) => '<svg viewBox="0 0 24 24" width="20" height="20"' + (d > 0 ? ' style="transform:scaleX(-1)"' : '') + '><path d="M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-3" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
     CF.nodes.undo = tapButton({ class: 'icon-btn cf-ic', 'aria-label': tr('t.undo.39fc72', 'Undo', '元に戻す'), title: tr('t.undo.39fc72', 'Undo', '元に戻す'), html: arrow(-1) }, () => formStep(-1));
@@ -10990,9 +10990,10 @@
       sh.textContent = '';
       if (title) sh.append(el('div', { class: 'stitle' + (long ? ' stitle-long' : ''), text: title }));
       for (const [key, label, cls] of actions) {
-        sh.append(el('button', { class: cls || '', text: label, onclick: () => closeSheet(key) }));
+        // ((2.2.1, K10) its key on the button too: the tests find it in any language)
+        sh.append(el('button', { class: cls || '', text: label, 'data-key': key, onclick: () => closeSheet(key) }));
       }
-      sh.append(el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
+      sh.append(el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), 'data-key': 'cancel', onclick: () => closeSheet(null) }));
       sheetResolve = resolve;
       $('#scrim').classList.add('show', 'over-panels');
       sh.classList.add('open');
@@ -11052,7 +11053,7 @@
       if (o.when && !o.when()) continue;
       const label = el('span', { text: m[2] });
       if (o.pro) label.dataset.pro = '';
-      d.append(el('button', { onclick: () => { closeDrawer(); menuAction(m[0]); } },
+      d.append(el('button', { 'data-menu': m[0], onclick: () => { closeDrawer(); menuAction(m[0]); } },
         el('span', { class: 'ico', text: m[1] }), label));
     }
   }
@@ -13863,8 +13864,8 @@
       el('div', { class: 'calc-btns' },
         tapButton({ class: 'btn', text: tr('t.draw-f.64ae2a', "Draw f′", 'f′（導関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`diff(${s1.expr})`); }),
         tapButton({ class: 'btn', text: tr('t.draw-f.35221d', 'Draw ∫f', '∫f（原始関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`integrate(${s1.expr})`); }),
-        tapButton({ class: 'btn', text: tr('t.zeros-and-extrema.0b0485', 'Zeros and extrema', '零点・極値を表示') }, async () => { const s1 = await needFresh(); if (s1) markFeatures(s1, out); })),
-      el('div', { class: 'plot-range' }, el('span', { text: tr('t.tangent-at-x.234ff2', 'Tangent at x =', '接線 x =') }), at,
+        tapButton({ class: 'btn', text: tr('t.zeros-and-extrema.0b0485', 'Zeros and extrema', '零点・極値を表示'), 'data-act': 'zeros' }, async () => { const s1 = await needFresh(); if (s1) markFeatures(s1, out); })),
+      el('div', { class: 'plot-range', 'data-row': 'tangent' }, el('span', { text: tr('t.tangent-at-x.234ff2', 'Tangent at x =', '接線 x =') }), at,
         tapButton({ class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描く') }, async () => {
           const s1 = await needFresh();
           if (!s1) return;
@@ -13874,7 +13875,7 @@
         })),
       out);
     box.hidden = true;
-    const toggle = el('button', { class: 'btn area-toggle', text: tr('t.calculus.1803c8', 'Calculus ▾', '微分・接線・極値 ▾') });
+    const toggle = el('button', { class: 'btn area-toggle', text: tr('t.calculus.1803c8', 'Calculus ▾', '微分・接線・極値 ▾'), 'data-act': 'calculus' });
     toggle.setAttribute('aria-expanded', 'false');
     toggle.addEventListener('click', () => { box.hidden = !box.hidden; toggle.classList.toggle('on', !box.hidden); toggle.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) calcFunctionsChanged(); });
     P.calcUI = { f, out, box, toggle };
@@ -14522,8 +14523,8 @@
   // secantsolve(); tapping one of the ranges between them puts it into a and b.
   function buildArea2d() {
     const f1 = el('select', { 'aria-label': tr('t.function.f1e410', 'Function', '関数') }), f2 = el('select', { 'aria-label': tr('t.and.cffa50', 'and', 'と') });
-    const a = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'a', 'aria-label': tr('t.from-x.4db63b', 'from x =', 'x の始め') });
-    const b = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'b', 'aria-label': tr('t.to-x.ac5921', 'to x =', 'x の終わり') });
+    const a = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'a', 'aria-label': tr('t.from-x.4db63b', 'from x =', 'x の始め'), 'data-range': 'a' });
+    const b = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'b', 'aria-label': tr('t.to-x.ac5921', 'to x =', 'x の終わり'), 'data-range': 'b' });
     const cross = el('div', { class: 'area-cross' });
     const out = el('div', { class: 'area-out', 'aria-live': 'polite' });
     const ins = el('button', { class: 'btn', text: tr('t.put-into-the-input-field.ac9626', 'Put into the input field', '式を入力欄に入れる'), hidden: true });
@@ -14553,7 +14554,7 @@
     const box = el('div', { class: 'area-box' }, common, areaOnly, rev.box);
     areaOnly.hidden = true;
     box.hidden = true;
-    const toggle = el('button', { class: 'btn area-toggle', text: tr('t.area-and-length.7598bf', 'Area and length ▾', '面積・長さ ▾') });
+    const toggle = el('button', { class: 'btn area-toggle', text: tr('t.area-and-length.7598bf', 'Area and length ▾', '面積・長さ ▾'), 'data-act': 'area' });
     // opened: the area between the first function and the x axis (or the second function) is shown at once
     toggle.setAttribute('aria-expanded', 'false');
     toggle.addEventListener('click', () => setAreaOpen(!P.areaUI.areaOpen));
@@ -23957,7 +23958,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         sh.p.forEach(([n, label0, kind, sym0, dl], i) => {
           // (a size of a round shape typed as a diameter: its label and its letter, D for R and d for r)
           const label = G.dia && dl ? dl : label0, sym = G.dia && dl ? ((sym0 || n) === 'R' ? 'D' : 'd') : sym0;
-          inputs[n] = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: old[i] !== undefined ? old[i] : '', placeholder: toDisplay(sh.def[i]), 'aria-label': label });
+          inputs[n] = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: old[i] !== undefined ? old[i] : '', placeholder: toDisplay(sh.def[i]), 'aria-label': label, 'data-p': n });
           inputs[n].addEventListener('input', run);
           inputs[n].addEventListener('focus', () => inputs[n].select());
           sizes.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl' }, label, kind === 'n' ? '' : el('i', { text: ' ' + (sym || n) })), inputs[n],
@@ -30153,7 +30154,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // a value box: on paste of several values (tabs, commas, lines) the table becomes the pasted one from there
       const cell = (r, c) => {
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: (D.rows[r] || [])[c] || '',
-          placeholder: D.cols === 1 ? tr('t.value.f32b67', 'value', '値') : c ? 'y' : 'x', 'aria-label': D.cols === 1 ? trf('t.value-row.9240fa', 'Value, row {0}', '{0} 行目の値', r + 1) : trf('t.row.56c521', '{0}, row {1}', '{1} 行目の {0}', c ? 'y' : 'x', r + 1) });
+          placeholder: D.cols === 1 ? tr('t.value.f32b67', 'value', '値') : c ? 'y' : 'x', 'aria-label': D.cols === 1 ? trf('t.value-row.9240fa', 'Value, row {0}', '{0} 行目の値', r + 1) : trf('t.row.56c521', '{0}, row {1}', '{1} 行目の {0}', c ? 'y' : 'x', r + 1), 'data-cell': r + ',' + c });
         inp.addEventListener('input', () => { while (D.rows[r].length <= c) D.rows[r].push(''); D.rows[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
         inp.addEventListener('paste', async (e) => { // await-ok: the table the user pasted, after the sheet
           const t = (e.clipboardData || window.clipboardData).getData('text');

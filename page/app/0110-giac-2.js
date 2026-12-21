@@ -392,7 +392,7 @@
     }
     CF.hist = []; CF.hi = -1; CF.typing = false; CF.navSel = null; CF.base = null;
     const next = tapButton({ class: 'cf-next', text: tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶') }, () => formNext());
-    const close = tapButton({ class: 'icon-btn', 'aria-label': tr('t.close.bbfa77', 'Close', '閉じる'), html: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>' }, () => closeForm());
+    const close = tapButton({ class: 'icon-btn', 'aria-label': tr('t.close.bbfa77', 'Close', '閉じる'), 'data-act': 'close-form', html: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>' }, () => closeForm());
     // undo and redo of what was done in the form, and a menu (clear; rows and columns of a matrix)
     const arrow = (d) => '<svg viewBox="0 0 24 24" width="20" height="20"' + (d > 0 ? ' style="transform:scaleX(-1)"' : '') + '><path d="M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-3" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
     CF.nodes.undo = tapButton({ class: 'icon-btn cf-ic', 'aria-label': tr('t.undo.39fc72', 'Undo', '元に戻す'), title: tr('t.undo.39fc72', 'Undo', '元に戻す'), html: arrow(-1) }, () => formStep(-1));

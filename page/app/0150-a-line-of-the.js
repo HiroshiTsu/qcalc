@@ -643,9 +643,10 @@
       sh.textContent = '';
       if (title) sh.append(el('div', { class: 'stitle' + (long ? ' stitle-long' : ''), text: title }));
       for (const [key, label, cls] of actions) {
-        sh.append(el('button', { class: cls || '', text: label, onclick: () => closeSheet(key) }));
+        // ((2.2.1, K10) its key on the button too: the tests find it in any language)
+        sh.append(el('button', { class: cls || '', text: label, 'data-key': key, onclick: () => closeSheet(key) }));
       }
-      sh.append(el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
+      sh.append(el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), 'data-key': 'cancel', onclick: () => closeSheet(null) }));
       sheetResolve = resolve;
       $('#scrim').classList.add('show', 'over-panels');
       sh.classList.add('open');
@@ -705,7 +706,7 @@
       if (o.when && !o.when()) continue;
       const label = el('span', { text: m[2] });
       if (o.pro) label.dataset.pro = '';
-      d.append(el('button', { onclick: () => { closeDrawer(); menuAction(m[0]); } },
+      d.append(el('button', { 'data-menu': m[0], onclick: () => { closeDrawer(); menuAction(m[0]); } },
         el('span', { class: 'ico', text: m[1] }), label));
     }
   }

@@ -29,8 +29,8 @@
       el('div', { class: 'calc-btns' },
         tapButton({ class: 'btn', text: tr('t.draw-f.64ae2a', "Draw f′", 'f′（導関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`diff(${s1.expr})`); }),
         tapButton({ class: 'btn', text: tr('t.draw-f.35221d', 'Draw ∫f', '∫f（原始関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`integrate(${s1.expr})`); }),
-        tapButton({ class: 'btn', text: tr('t.zeros-and-extrema.0b0485', 'Zeros and extrema', '零点・極値を表示') }, async () => { const s1 = await needFresh(); if (s1) markFeatures(s1, out); })),
-      el('div', { class: 'plot-range' }, el('span', { text: tr('t.tangent-at-x.234ff2', 'Tangent at x =', '接線 x =') }), at,
+        tapButton({ class: 'btn', text: tr('t.zeros-and-extrema.0b0485', 'Zeros and extrema', '零点・極値を表示'), 'data-act': 'zeros' }, async () => { const s1 = await needFresh(); if (s1) markFeatures(s1, out); })),
+      el('div', { class: 'plot-range', 'data-row': 'tangent' }, el('span', { text: tr('t.tangent-at-x.234ff2', 'Tangent at x =', '接線 x =') }), at,
         tapButton({ class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描く') }, async () => {
           const s1 = await needFresh();
           if (!s1) return;
@@ -40,7 +40,7 @@
         })),
       out);
     box.hidden = true;
-    const toggle = el('button', { class: 'btn area-toggle', text: tr('t.calculus.1803c8', 'Calculus ▾', '微分・接線・極値 ▾') });
+    const toggle = el('button', { class: 'btn area-toggle', text: tr('t.calculus.1803c8', 'Calculus ▾', '微分・接線・極値 ▾'), 'data-act': 'calculus' });
     toggle.setAttribute('aria-expanded', 'false');
     toggle.addEventListener('click', () => { box.hidden = !box.hidden; toggle.classList.toggle('on', !box.hidden); toggle.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) calcFunctionsChanged(); });
     P.calcUI = { f, out, box, toggle };
