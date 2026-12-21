@@ -47,6 +47,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- ((2.2.1, G8 of handoff/growth-1221) the calculator of the phone: a calculator key, or an app that opens "the calculator"
+                 (Intent.makeMainSelectorActivity(ACTION_MAIN, CATEGORY_APP_CALCULATOR)), may open QCalc. DEFAULT: an intent that is not
+                 explicit gets that category when it is started -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.APP_CALCULATOR" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
             <!-- 1.15.0: text, or a .txt or .csv file, shared to QCalc from another app goes into the calculation
                  notes (NotesImport.java). Only read, as text; no permission is needed for it. -->
             <intent-filter>

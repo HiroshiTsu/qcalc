@@ -1,7 +1,9 @@
 // When QCalc asks Google Play for its review sheet (feature/retention-2612, the owner's request of 12-16 05:38: ask people who keep using
 // QCalc, right after something worked, within Google Play's rules). The page runs in a Node vm (tests/lib/page-vm.cjs); reviewWhy and
 // countGoodAnswer are called with records of use set by hand, and reviewMoment is watched (replaced by a spy).
-//   RV01 installed 1 day ago, used on 2 days: not yet (days)         RV02 installed 2 days ago, used on 1 day: not yet (use)
+//   RV01 installed 1 day ago, used on 2 days: may ask ((2.2.1, G1, D-088) until then "not yet (days)": the 2 days since the install kept
+//        almost everyone out, as 4 of 48 phones that opened QCalc in 28 days still used it 7 days later; 1 day is enough with 2 days
+//        of use)                                                     RV02 installed 2 days ago, used on 1 day: not yet (use)
 //   RV03 installed 2 days ago, used on 2 days, no error: may ask      RV04 an error in this session: no (error)
 //   RV05 asked 10 days ago: no (month); 3 times in the year: no (year); once 40 days ago: may
 //   RV06 rated on Google Play 100 days ago: no (rated)               RV07 a bug report 3 days ago: no (report)
@@ -13,6 +15,8 @@
 //        of use; the 5th answer is not counted twice (countGoodAnswer counted it)
 //   RV13 (QCalc実装2's review of 12-19, R-2) a record kept by 2.1.1 (installed 60 days ago, opened 40 times, no useDays or good): not
 //        yet (use); 3 good answers today: still not (one day of use); one more on a second day: may ask
+//   RV14 ((2.2.1, G1) one long first day) installed 3 hours ago, used on 1 day: 9 good answers not yet (days); 10 may ask
+//   RV15 ((2.2.1, G1) the 10th answer of a day is a moment that worked too (tenth), as the 5th; the answer is counted once)
 // Usage: node tests/retention/review-rules.cjs [checkout]      exit code 0 only when every item passed
 'use strict';
 const path = require('node:path');
@@ -28,7 +32,7 @@ try {
   const D = q.DAY, now = q.pageNow(), day = (k) => new Date(now - k * D).toDateString();
   const set = (r) => { q.store.set('qalc.review', r); q.REVIEW.err = false; q.REVIEW.calcErr = false; q.REVIEW.at = now - 3600000; q.REVIEW.proAt = 0; };
   const why = () => q.reviewWhy(now);
-  set({ first: now - 1 * D, useDays: [day(1), day(0)], good: 5 }); check('RV01', 'installed 1 day ago, used on 2 days: not yet', why() === 'days', why());
+  set({ first: now - 1 * D, useDays: [day(1), day(0)], good: 5 }); check('RV01', 'installed 1 day ago, used on 2 days: may ask (2.2.1, G1)', why() === '', why());
   set({ first: now - 2 * D, useDays: [day(0)], good: 5 }); check('RV02', 'installed 2 days ago, used on 1 day: not yet', why() === 'use', why());
   set({ first: now - 2 * D, useDays: [day(2), day(0)], good: 5 }); check('RV03', 'installed 2 days ago, used on 2 days, no error: may ask', why() === '', why());
   set({ first: now - 9 * D, useDays: [day(2), day(0)], good: 5 }); q.REVIEW.err = true; check('RV04', 'an error in this session: no', why() === 'error', why());
@@ -59,6 +63,16 @@ try {
   q.countGoodAnswer(); q.countGoodAnswer(); q.countGoodAnswer(); const old1 = why();
   { const r = q.reviewRec(); r.useDays = [day(1)].concat(r.useDays || []); q.store.set('qalc.review', r); } const old2 = why();
   check('RV13', 'a record of 2.1.1 (60 days, opened 40 times): not yet; 3 answers today: not yet; a second day of use: may ask', old0 === 'use' && old1 === 'use' && old2 === '', [old0, old1, old2]);
+  set({ first: now - 3 * 3600000, useDays: [day(0)], good: 9 }); const h9 = why();
+  set({ first: now - 3 * 3600000, useDays: [day(0)], good: 10 }); const h10 = why();
+  check('RV14', 'installed 3 hours ago, one day: 9 good answers not yet (days); 10 may ask', h9 === 'days' && h10 === '', [h9, h10]);
+  set({ first: now - 30 * D, useDays: [day(2)] });
+  { const r = q.reviewRec(); delete r.day; delete r.eqs; q.store.set('qalc.review', r); }
+  const seen10 = [], rm0 = q.rm().length;
+  for (let i = 1; i <= 10; i++) { const before = q.rm().length; q.countGoodAnswer(); seen10.push(q.rm().length - before); }
+  const kinds = q.rm().slice(rm0), g10 = q.reviewRec().good;
+  check('RV15', 'the 5th and the 10th answers of a day are moments (fifth, tenth); each answer counted once',
+    JSON.stringify(seen10) === '[0,0,0,0,1,0,0,0,0,1]' && kinds[0] === 'fifth' && kinds[1] === 'tenth' && g10 === 10, { seen10, kinds, g10 });
 } catch (e) { failed++; console.log('FAIL RV--  ' + String(e && e.stack || e).slice(0, 400)); }
-console.log(JSON.stringify({ passed, failed, ok: failed === 0 && passed === 13 }));
-process.exitCode = failed === 0 && passed === 13 ? 0 : 1;
+console.log(JSON.stringify({ passed, failed, ok: failed === 0 && passed === 15 }));
+process.exitCode = failed === 0 && passed === 15 ? 0 : 1;

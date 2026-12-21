@@ -617,7 +617,21 @@
     if (!preset) S[ck] = f;
     return f;
   }
-  let S = Object.assign({}, DEFAULTS, store.get('qalc.settings', {}));
+  // ((2.2.1, G2 of handoff/growth-1221, D-088: the owner's choice of 12-21) degrees from the start for those who install QCalc now, as on
+  // the calculators of school (in radians sin(30) was ≈ −0.988 at the first try); settings saved before stay as they were. Decided once,
+  // at the first start (qalc.angle221), as the natural display below. In the tests a new page stays in radians (the other tests work in
+  // radians) unless it is opened with ?newuser=1, which stands for the app's first start (tests/ui/test-growth221.js). Given to the
+  // settings as they are made, before what is saved (which wins)
+  const angle221 = (() => {
+    let deg = store.get('qalc.angle221', null);
+    if (deg === null) {
+      const fresh = store.get('qalc.settings', null) === null && store.get('qalc.history', null) === null;
+      deg = fresh && (!!window.QalcNative || (!!window.QalcDev && /[?&]newuser=1(?:&|$)/.test(location.search)));
+      store.set('qalc.angle221', deg);
+    }
+    return deg === true ? { angle: 'deg' } : {};
+  })();
+  let S = Object.assign({}, DEFAULTS, angle221, store.get('qalc.settings', {}));
   // ((1.22.0, the owner's choice of 12-05, 1) the natural display on from the start for those who install QCalc now; settings saved
   // before stay as they were (off, unless it was turned on), as on a phone with a history and no settings saved. Decided once, at the
   // first start of 1.22 or later (qalc.natural122: true for a new user), so that a new user's history does not turn it off later)
@@ -1102,8 +1116,13 @@
   function reviewWhy(now) {
     now = now || clock.now();
     const r = reviewRec(), since = installTime() || r.first || now;
-    if (now - since < 2 * DAY_MS) return 'days';
-    if ((Array.isArray(r.useDays) ? r.useDays.length : 0) < 2 || (Number(r.good) || 0) < 3) return 'use';
+    // ((2.2.1, G1 of handoff/growth-1221, D-088) 1 day since the install, not 2, with 2 days of use and 3 successes; or 10 successes,
+    // also on the first day (one long first use). In 28 days of Play Console (12-21) 4 of 48 phones still used QCalc 7 days later, and
+    // 2 days kept almost everyone from being asked; QCalc had 1 rating. Google Play's rules stay: after the app has worked, never
+    // before the first use, Google Play keeps its own limit, no question before the sheet)
+    const good = Number(r.good) || 0, many = good >= 10;
+    if (now - since < DAY_MS && !many) return 'days';
+    if (!many && ((Array.isArray(r.useDays) ? r.useDays.length : 0) < 2 || good < 3)) return 'use';
     if (REVIEW.err || REVIEW.calcErr) return 'error';
     if (r.report && now - r.report < 7 * DAY_MS) return 'report';
     const asked = (r.asked || []).filter((t) => now - t < 365 * DAY_MS);
@@ -1119,7 +1138,7 @@
   // something has just worked: ask for the sheet, a moment later, if everything above holds
   function reviewMoment(kind) {
     // (a moment that worked is a success of its day: a tool's result kept, copied…; the 5th answer was counted by countGoodAnswer)
-    if (kind !== 'fifth') { const r = reviewRec(); noteUse(r); store.set('qalc.review', r); }
+    if (kind !== 'fifth' && kind !== 'tenth') { const r = reviewRec(); noteUse(r); store.set('qalc.review', r); }
     if (!reviewApi() || (window.QalcNative && PRO.billing === 'debug')) return;
     setTimeout(() => { const api = reviewApi(); if (api && !reviewWhy()) askReview(api, kind); }, 1500);
   }
@@ -1147,6 +1166,7 @@
     noteUse(r);
     store.set('qalc.review', r);
     if (r.eqs === 5) reviewMoment('fifth');
+    else if (r.eqs === 10) reviewMoment('tenth'); // ((2.2.1, G1) the 10 successes of one long first day reach the sheet
   }
   // the app reports the end of a request (only the test button says anything about it)
   function reviewDone(ev) {
@@ -3161,6 +3181,14 @@
         }
         notes.push(Object.assign(new String(trf('t.is-not-a-function-check-the.abf508', '"{0}" is not a function: check the spelling', '「{0}」という関数はありません。つづりを確認してください', n)), { unknownFn: n, split: !one }));
       }
+    }
+    // ((2.2.1, G2 of handoff/growth-1221) a sine, cosine or tangent of an angle written as in degrees (30, 45, 90 …) with radians set:
+    // one line that says so and how to have degrees. The engine answers it in radians without a word (sin(30) ≈ −0.988); an angle with a
+    // unit (30°, 45 deg) or any other number is not noted
+    if (engineOpts().angle === 'rad') {
+      const dm = /(^|[^\p{L}\p{N}_\\])((?:sin|cos|tan|sec|csc|cot)\s*\(\s*([−-]?)\s*(15|30|45|60|75|90|105|120|135|150|165|180|210|225|240|270|300|315|330|360)\s*\))/u.exec(expr);
+      if (dm) notes.push(trf('t.angle-in-radians-is-not-for.376e9f', 'Angle in radians: {0} is not {1}°. For degrees, tap RAD at the top or type {1}°', '角度はラジアンです。{0} は {1}° ではありません。度にするには、上の RAD をタップするか {1}° と書いてください',
+        dm[2].replace(/\s+/g, '').replace(/-/g, '−'), (dm[3] ? '−' : '') + dm[4]));
     }
     // (1.16.0, the review of 11-24, C2) a negative number to the power 1/odd: its principal value is complex ((−8)^(1/3) = 1 + 1.73…i);
     // the real root is cbrt or root
