@@ -345,3 +345,4 @@
   - 手元の結果：CI の全手順が終了コード 0。typed-before は notDecided 0。ChatGPT の 37 件は 34/37 で、残る 3 件は決定どおり（7：√2 の行は警告しない、D-080／9：big は戻さない、D-080／13：A9 は編集の世代で判定、試験の値を直接書く形では消える側）。
   - 指示役のレビュー：2 つの直しのコードを読んだ。止める問題はなし。
   - これから入るもの：fix/review7-memory（CW-1・CW-2、QCalc実装2 が作業中）、fix/review7-refine（CW-4、その後）。そろったら版を 2.2.1（versionCode 57）にし、全体試験を 1 回流す。
+- 12-21 13:3x（レビュー担当、D-084）：**2.2.1 の直しが全部そろった。integration/2.2.1 は 780b83fe。** 加えたもの：fix/review7-memory（CW-1・CW-2 と preview: true の続き）、fix/review7-refine（CW-4）、fix/review7-stats-input の続き（A16 の残り）、fix/review7-it（CW-3）、fix/release-221（2.2.1・versionCode 57、15 言語のリリースノート）。手元で CI 全 48 段が通り、実エンジンで test-memkeys221・test-refine221 が通った。QCalc実装 が最後の全体試験と AAB に入る。QCalc実装2 は、アプリ全体の見直しのうち、まだ見ていない所を調べている（報告だけ、直しは次の版）。
