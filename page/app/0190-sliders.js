@@ -761,9 +761,14 @@
         P.view = null;
         P.legend.textContent = '';
         P.legend.append(el('span', { style: '--c:' + COLORS[0], text: tr('t.points.dffb35', 'Points: ', '点：') + P.points.length }));
-        P.msg.textContent = '';
+        P.msg.textContent = P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : '';
         draw();
         applyPending();
+      } else if (P.refused && P.refused.length) {
+        // ((2.2.1, WW-3) every line defines something: none drawn, and the lines of before are not left on the graph
+        P.series = []; P.dataX = null; P.view = null; P.area = null; P.marks = []; P.legend.textContent = '';
+        P.msg.textContent = Bridge.refusedNote(P.refused);
+        draw();
       } else P.msg.textContent = tr('t.enter-a-function-for-example.d37d98', 'Enter a function (for example sin(x)), or tap a sample', '関数を入れてください（例：sin(x)）。下のサンプルもタップで描けます');
       return;
     }
@@ -795,7 +800,7 @@
     if (gen !== P.drawGen) return;
     const err = (r.messages || []).find((m) => m.type === 'error');
     const curveNotes = (P.curves || []).map((C) => (C.error ? C.error : C.kind === 'implicit' && C.empty ? trf('t.no-curve-of-in-the-view-try.29e769', 'No curve of {0} in the view: try another range', '{0}の曲線は表示範囲にありません（範囲を変えてみてください）', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : (C.kind !== 'implicit' && !(C.xs || []).some((x) => x !== null)) ? trf('t.no-values-for-check-the.648e7d', 'No values for {0}: check the expression and the range', '{0}は値が出ません。式と範囲を確認してください', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : '')).filter(Boolean);
-    P.msg.textContent = [plotNote(err, P.exprs, P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr), 6, false)].concat(curveNotes).filter(Boolean).join(' ');
+    P.msg.textContent = [P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : '', plotNote(err, P.exprs, P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr), 6, false)].concat(curveNotes).filter(Boolean).join(' ');
     let x0 = Infinity, x1 = -Infinity;
     for (const s of P.series) for (const x of s.x) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
     const cb = curvesBox();

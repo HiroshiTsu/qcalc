@@ -501,6 +501,25 @@
       return send(cmd, p);
     };
   }
+  // ((2.2.1, the whole review of 12-21, WW-3) the one check of what the graphs and their tools send for samples (plot, plot3d): the engine
+  // works them out without the check of the calc preview (deferred), so that a line of a graph with a definition ran it (zv := x^2 drawn:
+  // zv was 99.55…, the value at the last point; x + save(7, "zq"): zq was 7; a range save(2, "zr") too). An expression or a range that
+  // defines or changes something (QalcCore.engine.changesSomething) is not sent: the answer is refused, with Bridge.refusedNote as its error
+  {
+    const send = Bridge.send;
+    const texts = (p) => [].concat(p.exprs || [], ['min', 'max', 'xmin', 'xmax', 'ymin', 'ymax'].map((k) => p[k])).filter((t) => typeof t === 'string');
+    // what is said of lines that are not drawn (as they are given: a box gives them as typed)
+    /** @param {string[]} lines */
+    Bridge.refusedNote = (lines) => tr('t.not-drawn-a-graph-does-not.394bf7', 'Not drawn: {0}. A graph does not define names or change anything: define them in the input field, and write only the function here', '描きません：{0}。グラフでは名前を定義したり、何かを変えたりできません。定義は計算の欄でして、ここには関数だけを書いてください')
+      .replace('{0}', lines.map((t) => (t.length > 40 ? t.slice(0, 39) + '…' : t)).join(', '));
+    Bridge.send = (cmd, p) => {
+      if ((cmd === 'plot' || cmd === 'plot3d') && p) {
+        const bad = texts(p).filter((t) => QalcCore.engine.changesSomething(t));
+        if (bad.length) return Promise.resolve({ ok: false, refused: true, error: Bridge.refusedNote(bad), messages: [] });
+      }
+      return send(cmd, p);
+    };
+  }
   window.QalcBridge = {
     receive: (r) => Bridge.receive(r), receiveText: (t) => Bridge.receiveText(t), receiveEvent: (t) => Bridge.receiveEvent(t),
     receiveGiac: (t) => Bridge.receiveGiac(t) // ((2.1.0, feature/cas-giac) the replies of Giac)
@@ -12209,6 +12228,10 @@
     out.more = all.length - out.length;
     return out;
   }
+  // ((2.2.1, the whole review of 12-21, WW-3) a line of the box that defines or changes something (QalcCore.engine.changesSomething), in
+  // the expressions it is sent as (y = x^2 as x^2, an equation as the difference of its sides): not drawn (P.refused, noted). Bridge.send
+  // refuses it too (0030), as everything the graphs and their tools send
+  const itemDefines = (q) => [q.f, q.x, q.y, q.r, q.F].some((e) => !!e && QalcCore.engine.changesSomething(e));
   // the kind of the box: that of its first line (y = f(x) when empty)
   const boxKind = (text) => { const it = plotItems(text, 1); return it.length ? it[0].kind : 'fx'; };
   // the range of t (parametric) and θ (polar), kept apart from the range of x
@@ -12353,7 +12376,10 @@
   const shownExpr = (e) => (P.slLabels && P.slLabels.get(e)) || e;
   function setItems(text) {
     P.itemsText = text;
-    const items = plotItems(text, 6);
+    // ((2.2.1, WW-3) a line that defines or changes something is not drawn: P.refused, noted under the graph)
+    const all = /** @type {any[] & { more?: number }} */ (plotItems(text, 6)), items = /** @type {any[] & { more?: number }} */ (all.filter((q) => !itemDefines(q)));
+    items.more = all.more;
+    P.refused = all.filter(itemDefines).map((q) => q.text);
     items.forEach((q, n) => { q.color = COLORS[n % COLORS.length]; });
     // (1.15.0) the letters with a slider, and their values put in their place (in this graph only); the formulas as
     // written stay for what is shown (P.slLabels: the formula with the values → as written)
@@ -13139,9 +13165,14 @@
         P.view = null;
         P.legend.textContent = '';
         P.legend.append(el('span', { style: '--c:' + COLORS[0], text: tr('t.points.dffb35', 'Points: ', '点：') + P.points.length }));
-        P.msg.textContent = '';
+        P.msg.textContent = P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : '';
         draw();
         applyPending();
+      } else if (P.refused && P.refused.length) {
+        // ((2.2.1, WW-3) every line defines something: none drawn, and the lines of before are not left on the graph
+        P.series = []; P.dataX = null; P.view = null; P.area = null; P.marks = []; P.legend.textContent = '';
+        P.msg.textContent = Bridge.refusedNote(P.refused);
+        draw();
       } else P.msg.textContent = tr('t.enter-a-function-for-example.d37d98', 'Enter a function (for example sin(x)), or tap a sample', '関数を入れてください（例：sin(x)）。下のサンプルもタップで描けます');
       return;
     }
@@ -13173,7 +13204,7 @@
     if (gen !== P.drawGen) return;
     const err = (r.messages || []).find((m) => m.type === 'error');
     const curveNotes = (P.curves || []).map((C) => (C.error ? C.error : C.kind === 'implicit' && C.empty ? trf('t.no-curve-of-in-the-view-try.29e769', 'No curve of {0} in the view: try another range', '{0}の曲線は表示範囲にありません（範囲を変えてみてください）', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : (C.kind !== 'implicit' && !(C.xs || []).some((x) => x !== null)) ? trf('t.no-values-for-check-the.648e7d', 'No values for {0}: check the expression and the range', '{0}は値が出ません。式と範囲を確認してください', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : '')).filter(Boolean);
-    P.msg.textContent = [plotNote(err, P.exprs, P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr), 6, false)].concat(curveNotes).filter(Boolean).join(' ');
+    P.msg.textContent = [P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : '', plotNote(err, P.exprs, P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr), 6, false)].concat(curveNotes).filter(Boolean).join(' ');
     let x0 = Infinity, x1 = -Infinity;
     for (const s of P.series) for (const x of s.x) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
     const cb = curvesBox();
@@ -18166,6 +18197,14 @@
     b.setAttribute('aria-expanded', 'true');
   }
   const Q3 = Object.assign({ exprs: [], range: [], res: 41, data: null, mark: null, raf: 0, started: false, rot: rotAzEl(VIEW3D.az, VIEW3D.el), pan: [0, 0] }, VIEW3D);
+  // ((2.2.1, WW-3) the lines of the 3D box that define or change something left out: .refused (.more as given)
+  /** @param {string[] & { more?: number }} list @returns {string[] & { refused: string[], more?: number }} */
+  function keptLines(list) {
+    const out = /** @type {string[] & { refused: string[], more?: number }} */ (list.filter((e) => !QalcCore.engine.changesSomething(e)));
+    out.refused = list.filter((e) => QalcCore.engine.changesSomething(e));
+    out.more = list.more;
+    return out;
+  }
   const VIRIDIS = [[68, 1, 84], [65, 68, 135], [42, 120, 142], [34, 168, 132], [122, 209, 81], [253, 231, 37]];
   function viridis(t) {
     t = Math.max(0, Math.min(1, t)) * (VIRIDIS.length - 1);
@@ -18298,7 +18337,8 @@
     const realRow = el('div', { class: 'plot-range rev-angle real-row', hidden: true }, realBtn, realOut);
     Object.assign(Q3, { realRow, realBtn, realOut });
     const read = () => {
-      Q3.exprs = plotExprs(ta.value, 4);
+      const kept = keptLines(plotExprs(ta.value, 4)); // ((2.2.1, WW-3) a line that defines or changes something is not drawn: noted
+      Q3.exprs = kept; Q3.refused = kept.refused.map(toDisplay);
       Q3.range = [xmin, xmax, ymin, ymax].map((e) => normalizeExpr(e.value));
       Q3.res = Number(res.value) || 41;
       // (1.12.0, BG21: the formulas of a solid made elsewhere, as read the first time; others drawn later end it)
@@ -18960,6 +19000,7 @@
       draw3d();
       return;
     }
+    if (!Q3.exprs.length && Q3.refused && Q3.refused.length) { Q3.sl.set([]); Q3.data = null; Q3.msg.textContent = Bridge.refusedNote(Q3.refused); draw3d(); return; }
     if (!Q3.exprs.length) { Q3.sl.set([]); Q3.msg.textContent = tr('t.enter-a-function-for-example.5deb83', 'Enter a function (for example sin(x) cos(y)), or tap a sample', '関数を入れてください（例：sin(x) cos(y)）。下のサンプルもタップで描けます'); return; }
     // (1.15.0) the letters with a slider: their values put in for the engine (the formulas as written stay in Q3.exprs)
     const slLetters = sliderLetters(Q3.exprs, true);
@@ -19013,10 +19054,10 @@
     { const tz = (z1 - z0) * 1e-9 || 1e-12; let most = 0; for (let a = 0; a < series.length; a++) for (let b = a + 1; b < series.length; b++) { let n = 0; const za = series[a].z, zb = series[b].z; for (let k = 0; k < za.length; k++) if (za[k] === za[k] && Math.abs(za[k] - zb[k]) <= tz) n++; most = Math.max(most, n); } data.same = most; }
     solidColors(data);
     const err = (r.messages || []).find((m) => m.type === 'error');
-    const note = err ? localMessage(err.text)
+    const note = (Q3.refused && Q3.refused.length ? Bridge.refusedNote(Q3.refused) + ' ' : '') + (err ? localMessage(err.text)
       : series.some((s) => !s.complete) ? tr('t.the-calculation-took-too.f10935', 'The calculation took too long: only part of the graph was calculated', '時間がかかりすぎたため、途中までしか計算できませんでした')
       : !vals.length ? tr('t.there-are-no-real-values.f1f144', 'There are no real values (check the expression and the ranges of x and y)', '実数の値がありません（式と、x と y の範囲を確認してください）')
-      : plotNote(null, Q3.exprs, series.filter((q) => !q.z.some((v) => v === v)).map((q) => q.label), 4, true);
+      : plotNote(null, Q3.exprs, series.filter((q) => !q.z.some((v) => v === v)).map((q) => q.label), 4, true));
     let shown = false;
     const show = () => {
       if (shown || seq !== Q3.seq) return;

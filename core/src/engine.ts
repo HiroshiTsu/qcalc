@@ -189,6 +189,18 @@ export function definitionLength(expr: string): number {
   }
   return longest;
 }
+/**
+ * ((2.2.1, the whole review of 12-21, WW-3) whether working out expr would change something in the engine, as the graphs must not: the
+ * engine's plot and plot3d work out what they are given without the check of the calc preview (deferred), so that a line of a graph
+ * with a definition ran it (zv := x^2 drawn: zv was 99.55…; x + save(7, "zq"): zq was 7). True for a definition (definitionLength ≥ 0),
+ * a := anywhere outside quotes, and a call of a function that the engine counts as changing something (changes_something in
+ * bridge/qalc-engine.cc: save, export, command, register, stack, plot), also after a number (2save(1, "a") is 2 × save(…) and defines a).
+ * Text in closed quotes is not read. A line y = f(x) is sent as f(x) and an equation as the difference of its sides: neither is caught
+ */
+export function changesSomething(expr: string): boolean {
+  const t = String(expr).replace(/"[^"]*"|'[^']*'/g, '""');
+  return definitionLength(expr) >= 0 || /:=/.test(t) || /(?<![\p{L}_])(?:save|export|command|register|stack|plot)\s*\(/u.test(t);
+}
 // the characters of the first argument of a call, from just after its "(": up to the first comma outside quotes and brackets; -1 when the
 // call ends before one
 function firstArgLength(rest: string): number {

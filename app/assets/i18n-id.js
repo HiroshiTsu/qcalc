@@ -65,6 +65,9 @@
     "t.put-on-1-line-already-in-the.017e9a": "(★ dipasang pada 1 baris yang sudah ada di riwayat)",
     "t.put-on-lines-already-in-the.7a66f2": "(★ dipasang pada {0} baris yang sudah ada di riwayat)",
     // (end of fix/review7-csv-hist)
+    // 2.2.1 fix/review8-graph (the whole review of 12-21, WW-3): a line of a graph that defines
+    "t.not-drawn-a-graph-does-not.394bf7": "Tidak digambar: {0}. Grafik tidak mendefinisikan nama atau mengubah apa pun: definisikan di kolom input, dan tulis hanya fungsinya di sini",
+    // (end of fix/review8-graph)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Input buku pelajaran (MathLive): pecahan, pangkat, dan akar diketik seperti di buku pelajaran",
     "t.above-the-field-the.85b67c": "Di atas kolom, ekspresi diketik dengan tombol dalam bentuk buku pelajaran (pecahan: tahan ÷; ◀ ▶ bergerak di dalamnya); kolom di bawahnya menunjukkan yang dihitung. Dipakai sebagai pengganti tampilan alami",

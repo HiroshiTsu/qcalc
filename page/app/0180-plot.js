@@ -89,6 +89,10 @@
     out.more = all.length - out.length;
     return out;
   }
+  // ((2.2.1, the whole review of 12-21, WW-3) a line of the box that defines or changes something (QalcCore.engine.changesSomething), in
+  // the expressions it is sent as (y = x^2 as x^2, an equation as the difference of its sides): not drawn (P.refused, noted). Bridge.send
+  // refuses it too (0030), as everything the graphs and their tools send
+  const itemDefines = (q) => [q.f, q.x, q.y, q.r, q.F].some((e) => !!e && QalcCore.engine.changesSomething(e));
   // the kind of the box: that of its first line (y = f(x) when empty)
   const boxKind = (text) => { const it = plotItems(text, 1); return it.length ? it[0].kind : 'fx'; };
   // the range of t (parametric) and θ (polar), kept apart from the range of x
@@ -233,7 +237,10 @@
   const shownExpr = (e) => (P.slLabels && P.slLabels.get(e)) || e;
   function setItems(text) {
     P.itemsText = text;
-    const items = plotItems(text, 6);
+    // ((2.2.1, WW-3) a line that defines or changes something is not drawn: P.refused, noted under the graph)
+    const all = /** @type {any[] & { more?: number }} */ (plotItems(text, 6)), items = /** @type {any[] & { more?: number }} */ (all.filter((q) => !itemDefines(q)));
+    items.more = all.more;
+    P.refused = all.filter(itemDefines).map((q) => q.text);
     items.forEach((q, n) => { q.color = COLORS[n % COLORS.length]; });
     // (1.15.0) the letters with a slider, and their values put in their place (in this graph only); the formulas as
     // written stay for what is shown (P.slLabels: the formula with the values → as written)

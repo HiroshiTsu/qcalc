@@ -65,6 +65,9 @@
     "t.put-on-1-line-already-in-the.017e9a": "(★ mis sur 1 ligne déjà dans l’historique)",
     "t.put-on-lines-already-in-the.7a66f2": "(★ mis sur {0} lignes déjà dans l’historique)",
     // (end of fix/review7-csv-hist)
+    // 2.2.1 fix/review8-graph (the whole review of 12-21, WW-3): a line of a graph that defines
+    "t.not-drawn-a-graph-does-not.394bf7": "Non tracé : {0}. Un graphique ne définit pas de noms et ne modifie rien : définissez-les dans le champ de saisie et n’écrivez ici que la fonction",
+    // (end of fix/review8-graph)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Saisie manuel (MathLive) : fractions, puissances et racines saisies comme dans un manuel",
     "t.above-the-field-the.85b67c": "Au-dessus du champ, l’expression se saisit avec les touches sous sa forme de manuel (fraction : maintenir ÷ ; ◀ ▶ s’y déplacent) ; le champ en dessous montre ce qui est calculé. Remplace l’affichage naturel",
