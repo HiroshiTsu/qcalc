@@ -23,6 +23,11 @@ with ":=" or save(…) before working it out; the value of a line is set as befo
 (2.2.1, K9) The engine's table of its commands ("commands") gives what each does with the user's text and its limits: SD26 and SD27 are made
 from it (every command answered; each "pure" command refuses := and save(…) in each of its fields).
 
+(2.2.1, T1 of refactor-prevention-221 appendix C, the owner's decision) Not only the forms: what a request leaves is compared. The engine's
+"state" (its settings, and the names of its variables, functions and units with their numbers) is the same before and after each request
+of a "pure" command (usual ones, and those of SD27) and after "calc" of every function of the catalog but save (name(1), run as "=" runs
+it); a definition by calc changes the names by its own only, its preview nothing (SD28).
+
 Linux: python3 -I tests/phase1/engine-defs.py [engine command …]
   (default: the app's engine app/jniLibs/arm64-v8a/libqalcengine.so, under qemu-aarch64-static when this computer is not arm64)
 """
@@ -262,7 +267,7 @@ def main():
         r, s = e.ask(n, {'timeout': 3000}) if n not in ('init',) else e.ask(n, {})
         if r and (r.get('error') or '') == 'unknown command': unknown.append(n)
     want = {'calc', 'set_ans', 'unstore', 'set_tz', 'plot', 'plot3d', 'catalog', 'rates_info', 'rates_reload', 'define_var', 'define_func',
-            'delete_def', 'user_defs', 'init', 'commands'}
+            'delete_def', 'user_defs', 'init', 'commands', 'state'}
     check('SD26', tab and tab.get('ok') and set(names) == want and not unknown and all(c.get('text') in ('none', 'pure', 'calc', 'defines') for c in rows),
           'the table of the commands: every command of the engine in it, each answered, each with what it does with the text', [names, unknown])
     pure = [c for c in rows if c.get('text') == 'pure']
@@ -281,6 +286,61 @@ def main():
     left = [v.get('name') for v in (r or {}).get('variables', []) if str(v.get('name', '')).startswith('k9')]
     check('SD27', len(pure) >= 3 and tried >= 18 and not bad and not left,
           'every command that works out the text and keeps nothing refuses := and save(…) in each of its fields (from the table)', [tried, bad[:3], left])
+
+    # SD28 ((2.2.1, T1 of refactor-prevention-221 appendix C) the state before and after: each "pure" command of the table with a usual
+    # request and with those of SD27; "calc" (store, as "=" runs it) with every function of the catalog (name(1)), but save, which
+    # defines; the control: a definition by calc adds its name only, its preview nothing
+    def state():
+        r, s = e.ask('state', {})
+        r = r or {}
+        return {k: r.get(k) for k in ('ok', 'settings', 'variables', 'functions', 'units')}
+
+    def differences(a, b):
+        out = [k for k in ('ok',) if a.get(k) != b.get(k)]
+        x, y = a.get('settings') or {}, b.get('settings') or {}
+        out += ['settings.' + k for k in sorted(set(x) | set(y)) if x.get(k) != y.get(k)]
+        for k in ('variables', 'functions', 'units'):
+            p, q = set((a.get(k) or {}).get('names') or []), set((b.get(k) or {}).get('names') or [])
+            if (a.get(k) or {}).get('count') != (b.get(k) or {}).get('count') or p != q:
+                out.append('%s: %s' % (k, sorted(p ^ q)[:6]))
+        return out
+
+    usual = {'expr': '2', 'exprs': ['x^2'], 'min': '0', 'max': '1', 'xmin': '0', 'xmax': '1', 'ymin': '0', 'ymax': '1'}
+    base = state()
+    changed, asked = [], 0
+    for c in pure:
+        q = {'timeout': 8000, 'nx': 3, 'ny': 3, 'steps': 10}
+        q.update({f: usual[f] for f in c.get('fields') or [] if f in usual})
+        if c['name'] == 'plot3d': q['exprs'] = ['x y']
+        tries = [dict(q)]
+        for f in c.get('fields') or []:
+            for v in ('save(4, "k28%s%s")' % (c['name'][:3], f[:4]), 'k28z%s := 2' % f[:4]):
+                tries.append(dict(q, **{f: [v] if f == 'exprs' else v}))
+        for q in tries:
+            e.ask(c['name'], q)
+            asked += 1
+            d = differences(base, state())
+            if d:
+                changed.append([c['name'], q, d])
+                base = state()
+    funcs, s = e.ask('catalog', {'kind': 'functions'})
+    fnames = [f.get('name') for f in (funcs or {}).get('items') or [] if f.get('name') != 'save']
+    for n in fnames:
+        e.ask('calc', {'expr': n + '(1)', 'store': True, 'timeout': 3000})
+        asked += 1
+        d = differences(base, state())
+        if d:
+            changed.append(['calc', n + '(1)', d])
+            base = state()
+    e.ask('calc', {'expr': 'k28pv := 3', 'timeout': 3000})  # (a preview: nothing)
+    preview = differences(base, state())
+    e.ask('calc', {'expr': 'k28def := 3', 'store': True, 'timeout': 3000})
+    control = differences(base, state())
+    e.ask('delete_def', {'name': 'k28def', 'kind': 'variable'})
+    check('SD28', base.get('ok') and base.get('settings') and len(fnames) > 300 and not changed and not preview
+          and control == ["variables: ['k28def']"],
+          'the state (settings, the names of the variables, functions and units) is the same after each "pure" request and after calc of '
+          'every function (%d requests); a definition by calc adds its name only, its preview nothing' % asked, [changed[:6], preview, control])
 
     e.stop()
     shutil.rmtree(home, ignore_errors=True)
