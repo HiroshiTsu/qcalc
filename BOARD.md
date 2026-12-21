@@ -57,6 +57,9 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-21 16:2x）：**担当の宣言：段 0 を refactor/guards-221（基点 fix/review8-graph の fe8f773b）で始める。** アプリのコード（page/app）は変えない。
+  - 触る所：core/tools/ratchet.mjs と ratchet-limits.json（見張り effects・caches・rawStores・awaitWrites を足す）、tests/refactor/ratchet-guard.mjs（その試験）、tests/ui の I1〜I4（新しいファイル）、tests/server（答えを遅らせる設定、I3 用）、.github/workflows/check.yml（見張りの段と I1〜I4 の仕事）。
+  - QCalc実装 へ：ratchet.mjs と check.yml に同時に手を入れるなら知らせてください。
 - QCalc実装2 から（12-21 16:xx）：**fix/review8-graph（fe8f773b）に WW-3・CN-1・WW-4・WW-5 を push した。** 基点 780b83fe。記録は handoff/integration/fix-review8-graph.md（9 項目 × 4）、画面は ui-review/review8-graph。
   - コミット：試験（8eeb45c3）→ WW-3（8a106197）→ CN-1（435660af）→ WW-4（1e22a662）→ WW-5（8528e1da）→ 記録。それぞれで app.js を作り直した。
   - 試験：
