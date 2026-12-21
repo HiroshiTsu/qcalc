@@ -47,8 +47,8 @@ const C = counter('I1');
     {
       const H = await open(browser, BASE, C, { store: { 'plot.exprs': 'x^2', 'plot.mode': '2d' } });
       await H.graph('2D');
-      await H.tap(/^Area and length/); await sleep(1500);
-      await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); for (const [l, v] of [['from x =', 'save(1, "i1g")'], ['to x =', '2']]) { const i = p.querySelector('input[aria-label="' + l + '"]'); i.value = v; i.dispatchEvent(new InputEvent('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); } });
+      await H.act('area'); await sleep(1500);
+      await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); for (const [l, v] of [['a', 'save(1, "i1g")'], ['b', '2']]) { const i = p.querySelector('input[data-range="' + l + '"]'); i.value = v; i.dispatchEvent(new InputEvent('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); } });
       await sleep(10000);
       C.check('I1-06', 'the range of the area tools: from x = save(1, "i1g")', !(await H.defined('i1g')));
       await H.ctx.close();
@@ -85,13 +85,13 @@ const C = counter('I1');
       await H.ctx.close();
     }
     // ---- a notes table: its column to the statistics and to a graph
-    for (const [id, what, act, probe] of [['I1-10', 'the statistics', /See it in the statistics/, 'i1k'], ['I1-11', 'a graph', /Draw it in a graph/, 'i1l']]) {
+    for (const [id, what, act, probe] of [['I1-10', 'the statistics', 'stats', 'i1k'], ['I1-11', 'a graph', 'graph', 'i1l']]) {
       const table = { cols: [{ n: 'A', f: '' }], rows: [[probe + ' := 5'], ['2 + save(9, "' + probe + 's")'], ['3'], ['4']] };
       const H = await open(browser, BASE, C, { store: { notes: { memos: [{ id: 1, title: 'T', lines: [], kind: 'table', table }], cur: 1 } } });
       await H.tool('memo'); await sleep(7000);
       await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); p.querySelector('.note-col').click(); });
       await sleep(1200);
-      const tapped = await H.sheetTap(act);
+      const tapped = await H.sheetKey(act);
       await sleep(10000);
       const a = await H.defined(probe), b = await H.defined(probe + 's');
       C.check(id, 'a notes table: a column with ' + probe + ' := 5 and 2 + save(9, …) to ' + what, tapped && !a && !b, { tapped, [probe]: a, [probe + 's']: b });
@@ -104,10 +104,10 @@ const C = counter('I1');
       const H = await open(browser, BASE, C, {});
       await H.calc('1 + 1');
       await H.page.click('#btn-hist'); await sleep(800);
-      const [chooser] = await Promise.all([H.page.waitForEvent('filechooser', { timeout: 10000 }).catch(() => null), H.sheetTap(/Read a history file/)]);
+      const [chooser] = await Promise.all([H.page.waitForEvent('filechooser', { timeout: 10000 }).catch(() => null), H.sheetKey('import')]);
       if (chooser) await chooser.setFiles(file);
       await sleep(4000);
-      await H.sheetTap(/^(Add|Read|OK|Keep)/); await sleep(2000);
+      await H.sheetKey('add', 'read', 'ok', 'keep'); await sleep(2000);
       const lines = await H.page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t).map((h) => [h.n, h.expr]); });
       const line = lines.find((l) => /i1m/.test(l[1]));
       let v = '(no line)';
@@ -121,7 +121,7 @@ const C = counter('I1');
       const H = await open(browser, BASE, C, { store: { stats: { cols: 1, rows: [['1']], fmt: '.,' } } });
       await H.tool('stats'); await sleep(2500);
       await H.page.evaluate(() => {
-        const p = Array.from(document.querySelectorAll('.panel.open')).pop(), inp = Array.from(p.querySelectorAll('input')).find((x) => x.offsetParent && /Value, row 1/.test(x.getAttribute('aria-label') || ''));
+        const p = Array.from(document.querySelectorAll('.panel.open')).pop(), inp = p.querySelector('input[data-cell="0,0"]');
         const dt = new DataTransfer(); dt.setData('text', 'i1r := 5\n2 + save(9, "i1s")\n3');
         inp.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
       });
@@ -146,6 +146,8 @@ const C = counter('I1');
       const G = await open(browser, process.env.GIAC_BASE, C, {});
       // (Giac under qemu takes seconds: the preview settled first (its hint "Press = to calculate it with Giac" comes after the typing), then
       // = and up to 90 s for the line)
+      // ("Calculating…" in the page's language, by its id)
+      const busyText = G.L('t.calculating.c57377').replace(/\s*…$/, '');
       const giacCalc = async (e) => {
         const hist = async () => (await G.kept(['history'])).history || [];
         const n0 = (await hist()).length;
@@ -154,7 +156,7 @@ const C = counter('I1');
         for (let i = 0; i < 60 && same < 4; i++) {
           await sleep(250);
           const pre = await G.page.evaluate(() => document.getElementById('preview').innerText.trim() + ' | ' + ((document.getElementById('msg') || {}).textContent || ''));
-          same = pre === last && !/Calculating/.test(pre) && (pre.replace(/[\s|]/g, '') !== '' || i >= 20) ? same + 1 : 0; last = pre;
+          same = pre === last && !pre.includes(busyText) && (pre.replace(/[\s|]/g, '') !== '' || i >= 20) ? same + 1 : 0; last = pre;
         }
         await G.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click());
         for (let i = 0; i < 300; i++) {

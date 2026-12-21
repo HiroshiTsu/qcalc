@@ -31,9 +31,9 @@ async function exportCsv(H) {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let i = 0; i < 8 && document.querySelector('.panel.open'); i++) { window.qalcBack(); await wait(250); }
     document.getElementById('btn-hist').click(); await wait(600);
-    Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Export the history/.test(x.textContent)).click();
+    document.querySelector('#sheet.open button[data-key="export"]').click();
     await wait(1200);
-    const anyway = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Export anyway/.test(x.textContent));
+    const anyway = document.querySelector('#sheet.open button[data-key="anyway"]');
     if (anyway) { window.__anyway = true; anyway.click(); }
   })]);
   const anyway = await H.page.evaluate(() => !!window.__anyway);
@@ -53,7 +53,7 @@ const kept = async (H) => (await H.kept(['history'])).history || [];
     C.check('K8-00', 'the history file is written without "Export anyway" (no line of these loses what the table keeps)', !out.anyway && lines.length === ROWS.length + 1, { anyway: out.anyway, lines: lines.length });
     const toast = await A.readCsv(out.text);
     const after = await kept(A);
-    C.check('K8-01', 'the file read into the same history adds no line', after.length === ROWS.length && /Nothing new to add/.test(toast), { toast, lines: after.length });
+    C.check('K8-01', 'the file read into the same history adds no line', after.length === ROWS.length && toast.includes(A.L('t.nothing-new-to-add-all-the.174a9e')), { toast, lines: after.length });
     await A.ctx.close();
 
     const B = await open(browser, BASE, C, { store: {} });

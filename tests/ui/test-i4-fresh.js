@@ -23,7 +23,7 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8877/';
 const C = counter('I4');
 // (ONLY=I4-07,I4-08: those cases only)
 const only = (...ids) => !process.env.ONLY || ids.some((id) => process.env.ONLY.split(',').includes(id));
-const rangeAB = (H, a, b) => H.page.evaluate(([a, b]) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); for (const [l, v] of [['from x =', a], ['to x =', b]]) { const i = p.querySelector('input[aria-label="' + l + '"]'); i.value = v; i.dispatchEvent(new InputEvent('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); } }, [a, b]);
+const rangeAB = (H, a, b) => H.page.evaluate(([a, b]) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); for (const [l, v] of [['a', a], ['b', b]]) { const i = p.querySelector('input[data-range="' + l + '"]'); i.value = v; i.dispatchEvent(new InputEvent('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); } }, [a, b]);
 // the results of the solid of revolution: its rows when they have values ("≈ …")
 async function revRows(H) {
   let t = [];
@@ -36,10 +36,10 @@ async function revRows(H) {
 }
 const angleTo = async (H, want) => { for (let i = 0; i < 3; i++) { const t = await H.page.evaluate(() => document.getElementById('chip-angle').textContent); if (t === want) return; await H.back(); await H.page.evaluate(() => document.getElementById('chip-angle').click()); await sleep(800); } };
 async function zeros(H) {
-  await H.tap(/^Calculus/); await sleep(600);
-  await H.tap(/^Zeros and extrema$/);
+  await H.act('calculus'); await sleep(600);
+  await H.act('zeros');
   let t = '';
-  for (let i = 0; i < 90; i++) { await sleep(1000); t = await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return Array.from(p.querySelectorAll('.area-cross')).map((x) => x.textContent).join(' | '); }); if (t && !/Calculating/.test(t)) break; }
+  for (let i = 0; i < 90; i++) { await sleep(1000); t = await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return Array.from(p.querySelectorAll('.area-cross')).map((x) => x.textContent).join(' | '); }); if (t && !t.includes(H.L('t.calculating.c57377').replace(/\s*…$/, ''))) break; }
   return t;
 }
 
@@ -86,10 +86,10 @@ async function zeros(H) {
       const H = await open(browser, BASE, C, { numfmt: 'comma', store: { stats: { cols: 1, rows: [['4.500']], fmt: '.,' } } });
       await H.calc('1,234'); await H.calc('2,345');
       const part = async (n, sel) => { const e = (await H.page.evaluateHandle((a) => { const it = Array.from(document.querySelectorAll('.h-item')).find((x) => x._h && x._h.n === a[0]); return it && it.querySelector(a[1]); }, [n, sel])).asElement(); if (!e) return false; await e.scrollIntoViewIfNeeded(); await e.click(); return true; };
-      await part(1, '.h-more'); await sleep(600); await H.sheetTap(/Select: sum and average/); await sleep(800);
+      await part(1, '.h-more'); await sleep(600); await H.sheetKey('select'); await sleep(800);
       await part(2, '.h-expr'); await sleep(2500);
       await H.page.evaluate(() => { const b = document.querySelector('.hselbar .hs-more'); if (b) b.click(); }); await sleep(600);
-      await H.sheetTap(/See them in the statistics/); await sleep(2500);
+      await H.sheetKey('stats'); await sleep(2500);
       const cells = await H.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open input')).map((i) => i.value).filter(Boolean).slice(0, 4));
       C.check('I4-04', 'a table of the statistics kept with "." read with ",": 1,234 and 2,345 of the history are 1,234 and 2,345', cells.indexOf('1,234') >= 0 && cells.indexOf('2,345') >= 0, { cells });
       await H.ctx.close();
@@ -163,7 +163,7 @@ async function zeros(H) {
     if (only('I4-08')) {
       const openInt = (H) => H.page.evaluate(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-        const tab = Array.from(document.querySelectorAll('#keypad [role=tab], .kp-tab, .tab')).find((t) => t.textContent.trim() === 'Calculus');
+        const tab = document.getElementById('tab-calc');
         if (tab) { tab.click(); await wait(500); }
         const k = Array.from(document.querySelectorAll('.key')).find((b) => b.textContent.trim() === '∫');
         if (!k) return false;
@@ -172,7 +172,7 @@ async function zeros(H) {
       });
       const boxes = (H) => H.page.evaluate(() => Object.fromEntries(Array.from(document.querySelectorAll('.cf-box')).map((b) => [b.dataset.k, b.value])));
       const setBox = (H, k, v) => H.page.evaluate(([k, v]) => { const b = document.querySelector('.cf-box[data-k="' + k + '"]'); b.focus(); b.value = v; b.dispatchEvent(new InputEvent('input', { bubbles: true })); }, [k, v]);
-      const closeIt = (H) => H.page.evaluate(() => { const b = Array.from(document.querySelectorAll('button[aria-label="Close"]')).find((x) => x.offsetParent && x.closest('.cf, #form, .cform, [class*="cf"]')); if (b) b.click(); return !!b; });
+      const closeIt = (H) => H.page.evaluate(() => { const b = Array.from(document.querySelectorAll('button[data-act="close-form"]')).find((x) => x.offsetParent); if (b) b.click(); return !!b; });
       const H = await open(browser, BASE, C, { numfmt: 'comma' });
       const opened = await openInt(H); await sleep(800);
       await setBox(H, 'f', 'x'); await sleep(300); await setBox(H, 'a', '0,5'); await sleep(300); await setBox(H, 'b', '1,5'); await sleep(1200);
@@ -215,11 +215,11 @@ async function zeros(H) {
     }
     // ---- I4-10: a size of the shapes, the format changed in the running page
     if (only('I4-10')) {
-      const size = (H) => H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const i = Array.from(p.querySelectorAll('input')).find((x) => x.offsetParent && /radius|Radius/.test(x.getAttribute('aria-label') || '')); return i ? i.value : null; });
+      const size = (H) => H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const i = Array.from(p.querySelectorAll('input[data-p="r"]')).find((x) => x.offsetParent); return i ? i.value : null; });
       const rows = (H) => H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return Array.from(p.querySelectorAll('.geo-row')).map((r) => r.textContent.replace(/\s+/g, ' ').trim()).slice(0, 2); });
       const H = await open(browser, BASE, C, { numfmt: 'comma', store: { shapes: { k: 'circle' } } });
       await H.tool('flat'); await sleep(1500);
-      await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const i = Array.from(p.querySelectorAll('input')).find((x) => x.offsetParent && /radius|Radius/.test(x.getAttribute('aria-label') || '')); i.value = '1,5'; i.dispatchEvent(new InputEvent('input', { bubbles: true })); });
+      await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const i = Array.from(p.querySelectorAll('input[data-p="r"]')).find((x) => x.offsetParent); i.value = '1,5'; i.dispatchEvent(new InputEvent('input', { bubbles: true })); });
       await sleep(5000);
       const before = [await size(H), await rows(H)];
       const fmt = await H.numfmt('dot');
