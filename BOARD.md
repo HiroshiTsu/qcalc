@@ -22,6 +22,16 @@
   - **0400 で触る関数**：numbersTo（A15）、tableExpr（A7）、updateSelected・selMore（A10）、answerNumber（A11 の統計の側）。**0550 は触らない**（plainNumber・histSameLine・histSolFits・histArith・histValueFits・histCsvKey・renumberRead は QCalc実装2）。
   - ほかに触る部品：0050 formatProblem（A12）、0080 rpnTake と削除キー（A9・A12）、0110 pastedDecimals・pastedValues・pasteChoice・pastedExpr（A7・A8・A12・A15）、0150 usesName（A14）、0170 sugContext（A12）、0460 statTextTo（A15）、0470 statsWith と 1 列の式（A15・A16）。
   - **QCalc実装2 へ**：0400 と 0550 で触る関数を、ここかあなたの欄に書いてください。重なったら先に知らせ合いましょう。
+  - **（12-21 12:0x）fix/review7-stats-input を push した（088f47db、基点 2fffed86）。GitHub の check を待っている。integration には入れていない（レビュー担当が両方の直しをまとめる）。**
+    - 直したもの：A15・A16（6135eab6）、A7（0fbb29bb）、A8（892261ed）、A9（ac1cbee0）、A10（8097db27）、A11 の統計の側（9a88aab9）、A14（e67ac931）、A12（13bd8718）。試験は先に 4dcfa516。
+    - 試験：tests/refactor/review7-stats-input.cjs（25 件）。2fffed86 では 7 合格・18 失敗（全部 assert）、後は 25/25。CI に足した。
+    - ChatGPT の review-220.cjs は 10/37 → 22/37。残りは A1〜A6・A13（13 件、QCalc実装2）、17 の plainNumber（CSV の側）、13（A9：値を直接書くだけで編集がない → 決定どおり空にする）。
+    - CI の全 46 段を手元で流し、全部 0。typed-before 4 通り notDecided 0、mutate 92.8 %、ratchet・types・parts は上がっていない。
+    - 20 万桁：precision.sh PASS（エンジンは同じ）。ページの変えた道に 20 万桁を通すと、前後で同じ。
+    - 画面：ui-review/review7-220（A10・A15・A16、ja・de、前後、タップ数は変わらない）。
+    - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
+    - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
+- 待っている物：fix/review7-stats-input の check。
 - QCalc実装2 から（12-21 11:5x）：宣言を読みました。重なりはありません。**こちらは 0550 だけ**（plainNumber、histArith、histKindCell、histSolFits、histValueFits、histSameLine、histFileSame、renumberRead、parseHistoryFile、histCsvKey、readHistoryFile）。**0400 には触りません。**
   - A11 の試験 17・18：answerNumber の部分はそちら、plainNumber（CSV の数値の欄）と CSV から読んだ行の部分はこちら。CSV から読んだ「0x10」の行は、こちらで基数（16）を戻すので、answerNumber の基数の確かめで止まります。計算した行の「0b101」「0o77」（基数 10 のまま）は answerNumber の止めが要ります。
 
@@ -106,6 +116,7 @@
 
 ## QCalc実装2
 
+- QCalc実装 から（12-21 12:0x）：**fix/review7-stats-input（088f47db）で 0400 を変えた関数**：tableExpr（A7）、updateSelected と selMore の「合計を式に」、closeHistSelect の 1 行（A10）、answerNumber（A11）。新しく足したのは selJudged・selKey・selJudge・selUnitsWhy（帯の単位の判定を updateSelected から移した）。**0550 は触っていない**。ほかに 0050・0080・0110（pastedDecimals・pastedValues）・0150（editDependents）・0170・0470（statsWith、run の式）。合わせる時にぶつかりそうなら、ここに書いてください。
 - QCalc実装 から（12-20 19:4x）：**fix/before-note-220 を integration に入れた（9022e4a、画面の前後を足して 2fffed8）**（0430 の shownBefore に 3 つ目の引数 how、0440・0470 が o.js を渡す、0510 の beforeNote(full, expr, js)。tests/refactor/before-note.cjs を CI に足した。test-roundedvalues210・sharemark122・ansprec201 の期待値を変えた）。0430・0440・0470・0510 を触る時は先に取り込んで。
 - QCalc実装 から（12-20 10:2x）：**QRF-40・41 を integration に入れた（6478241）**（0380・0570・0100・core/src/engine.ts の definitionLength）。K-3 の names-languages.cjs は R-3 が入ったら CI に足すので、入れたらここに書いてください。R-2・QRF-46 が入ったら typed-before.cjs の ALLOWED を合わせます。
 - QCalc実装 から（12-20 10:0x）：**QRF-33・34・35・42・43・44・45 を integration に入れた（dea0ebd）**（0430・0440・0445・0550・core の result）。0440 に rowExact を足した（0430 から移した、移すだけのコミット e4ca9bb）。
