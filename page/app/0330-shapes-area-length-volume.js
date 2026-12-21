@@ -886,6 +886,8 @@
       const msg = el('div', { class: 'geo-msg', role: 'status' });
       const exNote = el('div', { class: 'form-hint geo-ex-note', text: tr('t.gray-numbers-are-examples.ef6d19', 'Gray numbers are examples: the results use them until you type your own sizes.', '薄い字は例です。大きさを入れるまでは、例の値で計算しています。'), hidden: true });
       const typed = () => { G.vals[G.k] = cur().p.map(([n]) => inputs[n].value); };
+      // ((2.2.1, stage 3, K4) another number format: the sizes, the amounts and the density typed, written in it (as they are kept)
+      store.onFormat('qalc.shapes', () => { typed(); return { v: G.vals, amt: G.amt, dv: G.dv }; }, (v) => { G.vals = v.v || {}; G.amt = v.amt || {}; G.dv = v.dv || ''; densIn.value = G.dv; save(); choose(G.k); });
       unit.addEventListener('change', () => { G.unit = unit.value; typed(); choose(G.k); });
       b2.addEventListener('click', () => { if (cur().d !== 2) { typed(); choose(G.last[2] || 'circle'); } });
       b3.addEventListener('click', () => { if (cur().d !== 3) { typed(); choose(G.last[3] || 'sphere'); } });

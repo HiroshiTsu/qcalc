@@ -155,6 +155,20 @@
     kept(k, d) {
       const v = store.get(k, undefined);
       return v === undefined ? d : store.form ? store.saved.decode(k, v, store.form()) : v;
+    },
+    // ((2.2.1, stage 3, K4; the owner 12-21 18:30) the values on screen that hold typed texts (the notes, the drafts of the forms, the box
+    // and the range of the graphs, the converter, the solid's k), written again when the number format changes (settingsChanged): through
+    // the fields of their key as it is kept, so that what is on screen and what is kept are read alike. get() gives the value as shown,
+    // set(v) shows it; formBefore() takes each in the engine's form before the format changes, formAfter(them) shows them in the new one
+    formHooks: [],
+    onFormat(k, get, set) { store.formHooks.push({ k, get, set }); },
+    formBefore() {
+      const f = store.form ? store.form() : null;
+      return store.formHooks.map((h) => { try { return f ? store.saved.encode(h.k, h.get(), f) : undefined; } catch (e) { return undefined; } });
+    },
+    formAfter(them) {
+      const f = store.form ? store.form() : null;
+      store.formHooks.forEach((h, i) => { if (f && them[i] !== undefined) try { h.set(store.saved.decode(h.k, them[i], f)); } catch (e) { } });
     }
   };
   // ((1.18.0) what Reset everything and Read data… change, kept a few seconds for Undo: see resetAll)
@@ -6450,8 +6464,16 @@
   // form that was used ("Insert", "Calculate") starts empty the next time; the matrix form keeps
   // its matrix, so that the determinant, the inverse… of the same matrix can follow one another
   // ("Clear all boxes" in the ⋯ menu empties it). Every change is also a step of Undo and Redo.
-  const formDrafts = (() => { const d = store.get('qalc.forms', {}); return d && typeof d === 'object' ? d : {}; })();
+  const formDrafts = (() => { const d = store.kept('qalc.forms', {}); return d && typeof d === 'object' ? d : {}; })();
   const saveDrafts = debounce(() => store.persist('qalc.forms', formDrafts), 400);
+  // ((2.2.1, the owner 12-21 18:30) another number format: the drafts written in it, and the boxes of the form that is open
+  store.onFormat('qalc.forms', () => formDrafts, (v) => {
+    if (!v || typeof v !== 'object') return;
+    for (const k of Object.keys(formDrafts)) delete formDrafts[k];
+    Object.assign(formDrafts, v);
+    store.persist('qalc.forms', formDrafts);
+    if (CF.id && formDrafts[CF.id]) { formRestore(formDrafts[CF.id]); CF.hist = [JSON.stringify(formDrafts[CF.id])]; CF.hi = 0; }
+  });
   function formSnapshot() {
     const F = FORMS[CF.id], vals = {};
     const keep = (src) => { for (const k of Object.keys(src)) if (src[k]) vals[k] = src[k]; };
@@ -8456,6 +8478,9 @@
       };
       const [rf, inF] = field('f', 'f(x) =', '', true), [ra, inA] = field('a', tr('t.from-x.926771', 'From x =', 'x の始め'), '-5'), [rb, inB] = field('b', tr('t.to.ae79ea', 'To', '終わり'), '5'), [rs, inS] = field('step', tr('t.step.dc416e', 'Step', 'きざみ'), '1');
       p.in = { f: inF, a: inA, b: inB, step: inS };
+      // ((2.2.1, stage 3, K4) another number format: the range and the step typed, and the function (as an expression of the graph), written in it
+      store.onFormat('qalc.tool.vtable', () => ({ a: inA.value, b: inB.value, step: inS.value }), (v) => { inA.value = v.a; inB.value = v.b; inS.value = v.step; });
+      store.onFormat('qalc.plot.exprs', () => inF.value, (v) => { inF.value = v; });
       const msg = el('div', { class: 'geo-msg', role: 'alert' });
       p.msg = msg;
       const status = el('div', { class: 'vt-status', 'aria-live': 'polite' });
@@ -13108,6 +13133,10 @@
       p.body.append(el('div', { class: 'seg', role: 'group', 'aria-label': tr('t.type-of-graph.3718c8', 'Type of graph', 'グラフの種類') }, b2, b3), f2, f3);
       P.canvas = canvas; P.tip = tip; P.legend = legend; P.msg = msg; P.wrap = wrap;
       P.ta = ta; P.go = go; P.setMode = setMode; P.xmin = xmin; P.xmax = xmax;
+      // ((2.2.1, stage 3, K4) another number format: the box and the range written in it (as they are kept)
+      store.onFormat('qalc.plot.exprs', () => ta.value, (v) => { ta.value = v; });
+      store.onFormat('qalc.plot.min', () => xmin.value, (v) => { xmin.value = v; });
+      store.onFormat('qalc.plot.max', () => xmax.value, (v) => { xmax.value = v; });
       go.addEventListener('click', () => {
         if (P.sl) P.sl.stop(true);
         store.persist('qalc.plot.exprs', ta.value);
@@ -15585,6 +15614,8 @@
     const skIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: R.sk, 'aria-label': tr('t.k-of-the-rectangle-height-k.8ad2f0', 'k of the rectangle (height k·s)', '長方形の k（高さ k·s）') });
     const ownIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: R.own, placeholder: 's^2/2', 'aria-label': tr('t.area-a-s-of-one-cross.cace52', 'Area A(s) of one cross section, in s', '断面 1 枚の面積 A(s)（s の式）') });
     for (const inp of [skIn, ownIn]) inp.addEventListener('change', () => { save(); computeRevolution(); });
+    // ((2.2.1, stage 3, K4) another number format: k and the cross sections written in it (as they are kept)
+    store.onFormat('qalc.rev', () => ({ k: k.value, sk: skIn.value, own: ownIn.value }), (v) => { k.value = v.k; skIn.value = v.sk; ownIn.value = v.own; });
     const secMore = el('details', { class: 'sec-more' }, el('summary', { text: tr('t.more-shapes.918dc5', 'More shapes ▾', '詳しく：ほかの形 ▾') }),
       el('div', { class: 'sec-shapes' }, shapeBtns.rect, shapeBtns.rl, shapeBtns.rh, shapeBtns.own),
       el('label', { class: 'plot-range' }, el('span', { text: tr('t.rectangle-k.2fadfe', 'Rectangle: k =', '長方形：k =') }), skIn),
@@ -16570,6 +16601,8 @@
     const bDeg = tapButton({ text: tr('t.degrees.a63788', 'degrees', '度') }, () => setUnit('deg')), bRad = tapButton({ text: tr('t.radians.75a9c8', 'radians', 'ラジアン') }, () => setUnit('rad'));
     // ((1.18.1, found by the search for buttons that do nothing) with aria-pressed, as the other choices: the one chosen is said)
     const setUnit = (u) => { C.unit = u; bDeg.classList.toggle('on', u === 'deg'); bRad.classList.toggle('on', u === 'rad'); bDeg.setAttribute('aria-pressed', String(u === 'deg')); bRad.setAttribute('aria-pressed', String(u === 'rad')); saveC(); if (Q3.volUI && Q3.volUI.region === 'custom') volumeAuto(); };
+    // ((2.2.1, stage 3, K4) another number format: the formulas and values of the regions typed, written in it (as they are kept)
+    store.onFormat('qalc.vol.custom', () => ({ vals: C.vals }), (v) => { if (v && v.vals) { C.vals = v.vals; saveC(); buildFields(); } });
     const buildFields = () => {
       cusFields.textContent = ''; C.inputs = {};
       const v = C.vals[C.kind];
@@ -18341,6 +18374,9 @@
     const input = (key, def) => el('input', { value: store.kept(key, def), inputmode: 'text', autocapitalize: 'off' });
     const xmin = input('qalc.plot3d.xmin', '-5'), xmax = input('qalc.plot3d.xmax', '5');
     const ymin = input('qalc.plot3d.ymin', '-5'), ymax = input('qalc.plot3d.ymax', '5');
+    // ((2.2.1, stage 3, K4) another number format: the box and the ranges written in it (as they are kept)
+    store.onFormat('qalc.plot3d.exprs', () => ta.value, (v) => { ta.value = v; });
+    for (const [k, i] of [['xmin', xmin], ['xmax', xmax], ['ymin', ymin], ['ymax', ymax]]) store.onFormat('qalc.plot3d.' + k, () => i.value, (v) => { i.value = v; });
     const res = el('select', { 'aria-label': tr('t.grid.701c48', 'Grid', '細かさ') },
       el('option', { value: '25', text: tr('t.coarse-25-25.036f22', 'Coarse (25×25)', '粗い（25×25）') }), el('option', { value: '41', text: tr('t.normal-41-41.9cb61b', 'Normal (41×41)', '標準（41×41）') }), el('option', { value: '61', text: tr('t.fine-61-61.ab94f5', 'Fine (61×61)', '細かい（61×61）') }));
     res.value = String(store.get('qalc.plot3d.res', '41'));
@@ -24016,6 +24052,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const msg = el('div', { class: 'geo-msg', role: 'status' });
       const exNote = el('div', { class: 'form-hint geo-ex-note', text: tr('t.gray-numbers-are-examples.ef6d19', 'Gray numbers are examples: the results use them until you type your own sizes.', '薄い字は例です。大きさを入れるまでは、例の値で計算しています。'), hidden: true });
       const typed = () => { G.vals[G.k] = cur().p.map(([n]) => inputs[n].value); };
+      // ((2.2.1, stage 3, K4) another number format: the sizes, the amounts and the density typed, written in it (as they are kept)
+      store.onFormat('qalc.shapes', () => { typed(); return { v: G.vals, amt: G.amt, dv: G.dv }; }, (v) => { G.vals = v.v || {}; G.amt = v.amt || {}; G.dv = v.dv || ''; densIn.value = G.dv; save(); choose(G.k); });
       unit.addEventListener('change', () => { G.unit = unit.value; typed(); choose(G.k); });
       b2.addEventListener('click', () => { if (cur().d !== 2) { typed(); choose(G.last[2] || 'circle'); } });
       b3.addEventListener('click', () => { if (cur().d !== 3) { typed(); choose(G.last[3] || 'sphere'); } });
@@ -24286,6 +24324,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           btn(tr('t.clear.719ea3', 'Clear', 'すべて消す'), tr('t.clear-the-table.de65dd', 'Clear the table', '表をすべて消す'), () => { L.length = 0; if (!inner) L.push(['', ''], ['', '']); }));
       };
       const build = () => { fillTable(table, tools, () => D.rows, false); fillTable(itable, itools, () => D.inner, true); };
+      // ((2.2.1, stage 3, K4) another number format: the rows, the shrinkage and the density typed, written in it (as they are kept)
+      store.onFormat('qalc.profile', () => ({ shrink: D.shrink, rows: D.rows, inner: D.inner, dv: D.dv }), (v) => { D.shrink = v.shrink; shrinkIn.value = D.shrink; D.rows = v.rows; D.inner = v.inner; D.dv = v.dv; densIn.value = D.dv; save(); build(); run(); });
       const row = (name, small, shown, expr) => {
         const node = tapButton({ class: 'geo-row' }, () => { if (expr) resultSheet(name, expr, shown); else if (shown) valueSheet(name, shown); }); // ((1.18.1) without an expression: its value to copy)
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), el('span', { class: 'geo-val', text: shown }));
@@ -25082,6 +25122,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: await numValue(s) } : null; };
       const bad = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; how.textContent = ''; };
       const inputAt = (r, c) => table.querySelectorAll('input')[M.mode === 'sec' ? r * 2 + c : r * M.grid[0].length + c];
+      // ((2.2.1, stage 3, K4) another number format: the rows, the spacings and the grid typed, written in it (as they are kept)
+      store.onFormat('qalc.sections', () => ({ rows: M.rows, a: M.a, b: M.b, grid: M.grid }), (v) => { M.rows = v.rows; M.a = v.a; M.b = v.b; M.grid = v.grid; save(); build(); run(); });
       const run = async () => {
         const seq = ++M.seq;
         msg.textContent = ''; outs.textContent = ''; how.textContent = '';
@@ -25217,7 +25259,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // the names in the calculation notes, memo by memo: [{ id, title, names: [{ name, expr, line }] }]
   function noteNames() {
-    const saved = store.get('qalc.notes', null) || {};
+    const saved = store.kept('qalc.notes', null) || {};
     const out = [];
     for (const m of Array.isArray(saved.memos) ? saved.memos : []) {
       const names = [];
@@ -28966,7 +29008,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const notesCalc = Bridge.fresh.derivedCache('notesTable', NOTES_FRESH);
   function openNotesTool() {
     const p = panel('notes', tr('t.calculation-notes.3f9344', 'Calculation notes', '計算メモ'), (p) => {
-      const saved = store.get('qalc.notes', null) || {};
+      const saved = store.kept('qalc.notes', null) || {};
       // ((2.1.0, fix/notes-memo-limit) every memo saved (until then the first 50: a 51st was lost at the next save)
       const N = { memos: Array.isArray(saved.memos) && saved.memos.length ? saved.memos.slice() : [{ id: 1, title: tr('t.memo-1.ba745a', 'Memo 1', 'メモ 1'), lines: NOTE_EX()[0][1].map(decSign) }], cur: saved.cur || 1, seq: 0, cache: [], focus: null }; // cache-ok: the results of the lines of the memo shown (N.forget, N.stamp below)
       // ((2.2.1, stage 3, K4) the results of the lines (N.cache) are kept for the lines above the one worked out, for one version of the
@@ -29616,6 +29658,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       fillPick(); build(); run(0);
       // (opened again: worked out again when the definitions or the settings changed meanwhile)
       p.fresh = () => { if (N.stamp !== Bridge.fresh.freshKey(NOTES_FRESH)) run(0); };
+      // ((2.2.1, the owner 12-21 18:30) another number format: the lines and the tables written in it (their comments as typed)
+      store.onFormat('qalc.notes', () => ({ memos: N.memos, cur: N.cur }), (v) => { if (!v || !Array.isArray(v.memos)) return; N.memos = v.memos; save(); N.forget(); fillPick(); build(); run(0); });
     });
     if (p.fresh) p.fresh();
     return p;
@@ -30655,6 +30699,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const saved = store.kept('qalc.conv', null) || {};
       const C = { kind: saved.kind || 'Length', a: saved.a || '', b: saved.b || '', from: 'a', seq: 0, units: [] };
       const save = () => store.persist('qalc.conv', { kind: C.kind, a: uA.value, b: uB.value, va: vA.value });
+      // ((2.2.1, stage 3, K4) another number format: the value written in it, and converted again
+      store.onFormat('qalc.conv', () => ({ va: vA.value }), (v) => { vA.value = v.va; vA.dispatchEvent(new Event('input', { bubbles: true })); });
       const vA = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', value: typeof saved.va === 'string' ? saved.va : '1', 'aria-label': tr('t.value-to-convert.99202d', 'Value to convert', '換算する値') });
       const vB = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', 'aria-label': tr('t.converted-value.448b80', 'Converted value', '換算した値') });
       const uA = el('select', { 'aria-label': tr('t.unit-of-the-first-value.8fa59c', 'Unit of the first value', '1 つめの単位') }), uB = el('select', { 'aria-label': tr('t.unit-of-the-second-value.a15dbc', 'Unit of the second value', '2 つめの単位') });
@@ -31625,6 +31671,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const saved = store.kept('qalc.tool.physics', null) || {};
       const st = { id: typeof saved.id === 'string' ? saved.id : 'uam3', find: saved.find && typeof saved.find === 'object' ? saved.find : {}, vals: saved.vals && typeof saved.vals === 'object' ? saved.vals : {} };
       const save = () => store.persist('qalc.tool.physics', st);
+      // ((2.2.1, stage 3, K4) another number format: the values and the own formula typed, written in it (as they are kept)
+      store.onFormat('qalc.tool.physics', () => st, (v) => { Object.assign(st, v); save(); fill(); build(); run(); });
       const sel = el('select', { class: 'phys-sel', 'aria-label': tr('t.formula.720f58', 'Formula', '公式') });
       const fill = () => {
         sel.textContent = '';
@@ -33549,7 +33597,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (S.lang !== (LANG_AUTO ? 'auto' : LANG)) { setLanguage(S.lang); return; }
     // another number format: the expression being typed is written again in it, the keys and the
     // history follow (what is saved is in the engine's form and does not change)
-    const field = toInternal(exprEl.value), wasNF = NF;
+    const field = toInternal(exprEl.value), wasNF = NF, typed = store.formBefore();
     applyNumFmt();
     if (!!$('#memrow') && $('#memrow').hidden === !!S.memkeys) buildKeypad(); // the memory keys shown or hidden
     else if (rpnKeys !== !!S.rpn) buildKeypad(); // ((1.22.0, 7) = or ENTER
@@ -33561,6 +33609,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (NF !== wasNF) {
       numFmtTools(wasNF); // ((2.1.0, B-10 A03) the boxes of the tools too
       if (statsFmtTo) statsFmtTo(wasNF); // ((2.1.0, B-10 R6-01) and the table of the statistics
+      store.formAfter(typed); // ((2.2.1, stage 3, K4) and the notes, the forms, the graphs' boxes and ranges, the converter, the solid's k
       exprEl.value = toDisplay(field);
       buildKeypad();
       renderHistory(false);
@@ -35019,6 +35068,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return '';
   }
   const plainObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  // ((2.2.1, stage 3, K4) a table kept with its number format ({ kept: 1, nf, t }, QalcCore.persist: the notes): what is inside
+  const keptInner = (v) => (plainObj(v) && v.kept === 1 && typeof v.nf === 'string' ? v.t : v);
   // (the names and the expressions or values of the variables and functions of a file)
   const nameOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= 100;
   const textOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= MAX_INPUT;
@@ -35057,8 +35108,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (k === 'qalc.notes') {
       // ((2.1.0, B-10 H02) every memo whole (its lines texts), and no more than BACKUP_MEMOS_MAX; else none. (fix/notes-memo-limit) The
       // notes make 50 at most and open all that are saved: 51 or more, made before that limit, are read back too)
-      if (!plainObj(v) || !Array.isArray(v.memos) || v.memos.length > BACKUP_MEMOS_MAX) return undefined;
-      if (!v.memos.every((m) => plainObj(m) && (m.lines === undefined || (Array.isArray(m.lines) && m.lines.every((l) => typeof l === 'string'))))) return undefined;
+      // ((2.2.1, stage 3, K4) kept with its number format since 2.2.1: its memos checked inside)
+      const n = keptInner(v);
+      if (!plainObj(n) || !Array.isArray(n.memos) || n.memos.length > BACKUP_MEMOS_MAX) return undefined;
+      if (!n.memos.every((m) => plainObj(m) && (m.lines === undefined || (Array.isArray(m.lines) && m.lines.every((l) => typeof l === 'string'))))) return undefined;
       return v;
     }
     if (k === 'qalc.settings') {
@@ -35118,7 +35171,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const n = (o) => Object.keys(o).length;
     const has = { history: n(keys.history) > 0, notes: n(keys.notes) > 0, defs: !!defs, settings: n(keys.settings) > 0, study: n(keys.study) > 0 };
     if (!Object.values(has).some(Boolean)) return { error: 'empty' };
-    const lines = (keys.history['qalc.history'] || []).length, memos = keys.notes['qalc.notes'] ? keys.notes['qalc.notes'].memos.length : 0;
+    const lines = (keys.history['qalc.history'] || []).length, memos = keys.notes['qalc.notes'] ? keptInner(keys.notes['qalc.notes']).memos.length : 0;
     const counts = {
       history: has.history ? trf('t.lines.d83212', 'lines: {0}', '{0} 行', lines) : '',
       notes: has.notes ? trf('t.memos.b8382f', 'memos: {0}', 'メモ {0} 件', memos) : '',
@@ -35179,8 +35232,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // (taken out, the whole part: a history without its lines would not be read either)
       const drop = () => { for (const x of Object.keys(data.keys)) if (backupPartOf(x) === part) delete data.keys[x]; };
       if (n > BACKUP_KEY_MAX) out.push({ text: trf('t.characters-at-most.f4c888', '{0}: {1} characters ({2} at most)', '{0}：{1} 文字（{2} 文字まで）', label(part), groupedInt(n), groupedInt(BACKUP_KEY_MAX)), drop });
-      else if (k === 'qalc.notes' && v && Array.isArray(v.memos) && v.memos.length > BACKUP_MEMOS_MAX) {
-        out.push({ text: trf('t.memos-at-most.515b43', '{0}: {1} memos ({2} at most)', '{0}：メモ {1} 個（{2} 個まで）', label(part), v.memos.length, BACKUP_MEMOS_MAX), drop });
+      else if (k === 'qalc.notes' && keptInner(v) && Array.isArray(keptInner(v).memos) && keptInner(v).memos.length > BACKUP_MEMOS_MAX) {
+        out.push({ text: trf('t.memos-at-most.515b43', '{0}: {1} memos ({2} at most)', '{0}：メモ {1} 個（{2} 個まで）', label(part), keptInner(v).memos.length, BACKUP_MEMOS_MAX), drop });
       }
     }
     const d = data.defs;

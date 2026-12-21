@@ -617,6 +617,10 @@
       p.body.append(el('div', { class: 'seg', role: 'group', 'aria-label': tr('t.type-of-graph.3718c8', 'Type of graph', 'グラフの種類') }, b2, b3), f2, f3);
       P.canvas = canvas; P.tip = tip; P.legend = legend; P.msg = msg; P.wrap = wrap;
       P.ta = ta; P.go = go; P.setMode = setMode; P.xmin = xmin; P.xmax = xmax;
+      // ((2.2.1, stage 3, K4) another number format: the box and the range written in it (as they are kept)
+      store.onFormat('qalc.plot.exprs', () => ta.value, (v) => { ta.value = v; });
+      store.onFormat('qalc.plot.min', () => xmin.value, (v) => { xmin.value = v; });
+      store.onFormat('qalc.plot.max', () => xmax.value, (v) => { xmax.value = v; });
       go.addEventListener('click', () => {
         if (P.sl) P.sl.stop(true);
         store.persist('qalc.plot.exprs', ta.value);

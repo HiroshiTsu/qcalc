@@ -815,6 +815,8 @@
       const saved = store.kept('qalc.tool.physics', null) || {};
       const st = { id: typeof saved.id === 'string' ? saved.id : 'uam3', find: saved.find && typeof saved.find === 'object' ? saved.find : {}, vals: saved.vals && typeof saved.vals === 'object' ? saved.vals : {} };
       const save = () => store.persist('qalc.tool.physics', st);
+      // ((2.2.1, stage 3, K4) another number format: the values and the own formula typed, written in it (as they are kept)
+      store.onFormat('qalc.tool.physics', () => st, (v) => { Object.assign(st, v); save(); fill(); build(); run(); });
       const sel = el('select', { class: 'phys-sel', 'aria-label': tr('t.formula.720f58', 'Formula', '公式') });
       const fill = () => {
         sel.textContent = '';

@@ -762,7 +762,7 @@
   const notesCalc = Bridge.fresh.derivedCache('notesTable', NOTES_FRESH);
   function openNotesTool() {
     const p = panel('notes', tr('t.calculation-notes.3f9344', 'Calculation notes', '計算メモ'), (p) => {
-      const saved = store.get('qalc.notes', null) || {};
+      const saved = store.kept('qalc.notes', null) || {};
       // ((2.1.0, fix/notes-memo-limit) every memo saved (until then the first 50: a 51st was lost at the next save)
       const N = { memos: Array.isArray(saved.memos) && saved.memos.length ? saved.memos.slice() : [{ id: 1, title: tr('t.memo-1.ba745a', 'Memo 1', 'メモ 1'), lines: NOTE_EX()[0][1].map(decSign) }], cur: saved.cur || 1, seq: 0, cache: [], focus: null }; // cache-ok: the results of the lines of the memo shown (N.forget, N.stamp below)
       // ((2.2.1, stage 3, K4) the results of the lines (N.cache) are kept for the lines above the one worked out, for one version of the
@@ -1412,6 +1412,8 @@
       fillPick(); build(); run(0);
       // (opened again: worked out again when the definitions or the settings changed meanwhile)
       p.fresh = () => { if (N.stamp !== Bridge.fresh.freshKey(NOTES_FRESH)) run(0); };
+      // ((2.2.1, the owner 12-21 18:30) another number format: the lines and the tables written in it (their comments as typed)
+      store.onFormat('qalc.notes', () => ({ memos: N.memos, cur: N.cur }), (v) => { if (!v || !Array.isArray(v.memos)) return; N.memos = v.memos; save(); N.forget(); fillPick(); build(); run(0); });
     });
     if (p.fresh) p.fresh();
     return p;

@@ -326,7 +326,7 @@
     if (S.lang !== (LANG_AUTO ? 'auto' : LANG)) { setLanguage(S.lang); return; }
     // another number format: the expression being typed is written again in it, the keys and the
     // history follow (what is saved is in the engine's form and does not change)
-    const field = toInternal(exprEl.value), wasNF = NF;
+    const field = toInternal(exprEl.value), wasNF = NF, typed = store.formBefore();
     applyNumFmt();
     if (!!$('#memrow') && $('#memrow').hidden === !!S.memkeys) buildKeypad(); // the memory keys shown or hidden
     else if (rpnKeys !== !!S.rpn) buildKeypad(); // ((1.22.0, 7) = or ENTER
@@ -338,6 +338,7 @@
     if (NF !== wasNF) {
       numFmtTools(wasNF); // ((2.1.0, B-10 A03) the boxes of the tools too
       if (statsFmtTo) statsFmtTo(wasNF); // ((2.1.0, B-10 R6-01) and the table of the statistics
+      store.formAfter(typed); // ((2.2.1, stage 3, K4) and the notes, the forms, the graphs' boxes and ranges, the converter, the solid's k
       exprEl.value = toDisplay(field);
       buildKeypad();
       renderHistory(false);

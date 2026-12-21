@@ -91,6 +91,9 @@
     const input = (key, def) => el('input', { value: store.kept(key, def), inputmode: 'text', autocapitalize: 'off' });
     const xmin = input('qalc.plot3d.xmin', '-5'), xmax = input('qalc.plot3d.xmax', '5');
     const ymin = input('qalc.plot3d.ymin', '-5'), ymax = input('qalc.plot3d.ymax', '5');
+    // ((2.2.1, stage 3, K4) another number format: the box and the ranges written in it (as they are kept)
+    store.onFormat('qalc.plot3d.exprs', () => ta.value, (v) => { ta.value = v; });
+    for (const [k, i] of [['xmin', xmin], ['xmax', xmax], ['ymin', ymin], ['ymax', ymax]]) store.onFormat('qalc.plot3d.' + k, () => i.value, (v) => { i.value = v; });
     const res = el('select', { 'aria-label': tr('t.grid.701c48', 'Grid', '細かさ') },
       el('option', { value: '25', text: tr('t.coarse-25-25.036f22', 'Coarse (25×25)', '粗い（25×25）') }), el('option', { value: '41', text: tr('t.normal-41-41.9cb61b', 'Normal (41×41)', '標準（41×41）') }), el('option', { value: '61', text: tr('t.fine-61-61.ab94f5', 'Fine (61×61)', '細かい（61×61）') }));
     res.value = String(store.get('qalc.plot3d.res', '41'));

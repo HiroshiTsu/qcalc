@@ -30,7 +30,7 @@
   }
   // the names in the calculation notes, memo by memo: [{ id, title, names: [{ name, expr, line }] }]
   function noteNames() {
-    const saved = store.get('qalc.notes', null) || {};
+    const saved = store.kept('qalc.notes', null) || {};
     const out = [];
     for (const m of Array.isArray(saved.memos) ? saved.memos : []) {
       const names = [];

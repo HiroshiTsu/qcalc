@@ -229,6 +229,8 @@
     return '';
   }
   const plainObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  // ((2.2.1, stage 3, K4) a table kept with its number format ({ kept: 1, nf, t }, QalcCore.persist: the notes): what is inside
+  const keptInner = (v) => (plainObj(v) && v.kept === 1 && typeof v.nf === 'string' ? v.t : v);
   // (the names and the expressions or values of the variables and functions of a file)
   const nameOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= 100;
   const textOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= MAX_INPUT;
@@ -267,8 +269,10 @@
     if (k === 'qalc.notes') {
       // ((2.1.0, B-10 H02) every memo whole (its lines texts), and no more than BACKUP_MEMOS_MAX; else none. (fix/notes-memo-limit) The
       // notes make 50 at most and open all that are saved: 51 or more, made before that limit, are read back too)
-      if (!plainObj(v) || !Array.isArray(v.memos) || v.memos.length > BACKUP_MEMOS_MAX) return undefined;
-      if (!v.memos.every((m) => plainObj(m) && (m.lines === undefined || (Array.isArray(m.lines) && m.lines.every((l) => typeof l === 'string'))))) return undefined;
+      // ((2.2.1, stage 3, K4) kept with its number format since 2.2.1: its memos checked inside)
+      const n = keptInner(v);
+      if (!plainObj(n) || !Array.isArray(n.memos) || n.memos.length > BACKUP_MEMOS_MAX) return undefined;
+      if (!n.memos.every((m) => plainObj(m) && (m.lines === undefined || (Array.isArray(m.lines) && m.lines.every((l) => typeof l === 'string'))))) return undefined;
       return v;
     }
     if (k === 'qalc.settings') {
@@ -328,7 +332,7 @@
     const n = (o) => Object.keys(o).length;
     const has = { history: n(keys.history) > 0, notes: n(keys.notes) > 0, defs: !!defs, settings: n(keys.settings) > 0, study: n(keys.study) > 0 };
     if (!Object.values(has).some(Boolean)) return { error: 'empty' };
-    const lines = (keys.history['qalc.history'] || []).length, memos = keys.notes['qalc.notes'] ? keys.notes['qalc.notes'].memos.length : 0;
+    const lines = (keys.history['qalc.history'] || []).length, memos = keys.notes['qalc.notes'] ? keptInner(keys.notes['qalc.notes']).memos.length : 0;
     const counts = {
       history: has.history ? trf('t.lines.d83212', 'lines: {0}', '{0} 行', lines) : '',
       notes: has.notes ? trf('t.memos.b8382f', 'memos: {0}', 'メモ {0} 件', memos) : '',
@@ -389,8 +393,8 @@
       // (taken out, the whole part: a history without its lines would not be read either)
       const drop = () => { for (const x of Object.keys(data.keys)) if (backupPartOf(x) === part) delete data.keys[x]; };
       if (n > BACKUP_KEY_MAX) out.push({ text: trf('t.characters-at-most.f4c888', '{0}: {1} characters ({2} at most)', '{0}：{1} 文字（{2} 文字まで）', label(part), groupedInt(n), groupedInt(BACKUP_KEY_MAX)), drop });
-      else if (k === 'qalc.notes' && v && Array.isArray(v.memos) && v.memos.length > BACKUP_MEMOS_MAX) {
-        out.push({ text: trf('t.memos-at-most.515b43', '{0}: {1} memos ({2} at most)', '{0}：メモ {1} 個（{2} 個まで）', label(part), v.memos.length, BACKUP_MEMOS_MAX), drop });
+      else if (k === 'qalc.notes' && keptInner(v) && Array.isArray(keptInner(v).memos) && keptInner(v).memos.length > BACKUP_MEMOS_MAX) {
+        out.push({ text: trf('t.memos-at-most.515b43', '{0}: {1} memos ({2} at most)', '{0}：メモ {1} 個（{2} 個まで）', label(part), keptInner(v).memos.length, BACKUP_MEMOS_MAX), drop });
       }
     }
     const d = data.defs;

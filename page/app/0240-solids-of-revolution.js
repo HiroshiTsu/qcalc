@@ -518,6 +518,8 @@
     const skIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: R.sk, 'aria-label': tr('t.k-of-the-rectangle-height-k.8ad2f0', 'k of the rectangle (height k·s)', '長方形の k（高さ k·s）') });
     const ownIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: R.own, placeholder: 's^2/2', 'aria-label': tr('t.area-a-s-of-one-cross.cace52', 'Area A(s) of one cross section, in s', '断面 1 枚の面積 A(s)（s の式）') });
     for (const inp of [skIn, ownIn]) inp.addEventListener('change', () => { save(); computeRevolution(); });
+    // ((2.2.1, stage 3, K4) another number format: k and the cross sections written in it (as they are kept)
+    store.onFormat('qalc.rev', () => ({ k: k.value, sk: skIn.value, own: ownIn.value }), (v) => { k.value = v.k; skIn.value = v.sk; ownIn.value = v.own; });
     const secMore = el('details', { class: 'sec-more' }, el('summary', { text: tr('t.more-shapes.918dc5', 'More shapes ▾', '詳しく：ほかの形 ▾') }),
       el('div', { class: 'sec-shapes' }, shapeBtns.rect, shapeBtns.rl, shapeBtns.rh, shapeBtns.own),
       el('label', { class: 'plot-range' }, el('span', { text: tr('t.rectangle-k.2fadfe', 'Rectangle: k =', '長方形：k =') }), skIn),

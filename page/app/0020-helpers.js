@@ -149,6 +149,20 @@
     kept(k, d) {
       const v = store.get(k, undefined);
       return v === undefined ? d : store.form ? store.saved.decode(k, v, store.form()) : v;
+    },
+    // ((2.2.1, stage 3, K4; the owner 12-21 18:30) the values on screen that hold typed texts (the notes, the drafts of the forms, the box
+    // and the range of the graphs, the converter, the solid's k), written again when the number format changes (settingsChanged): through
+    // the fields of their key as it is kept, so that what is on screen and what is kept are read alike. get() gives the value as shown,
+    // set(v) shows it; formBefore() takes each in the engine's form before the format changes, formAfter(them) shows them in the new one
+    formHooks: [],
+    onFormat(k, get, set) { store.formHooks.push({ k, get, set }); },
+    formBefore() {
+      const f = store.form ? store.form() : null;
+      return store.formHooks.map((h) => { try { return f ? store.saved.encode(h.k, h.get(), f) : undefined; } catch (e) { return undefined; } });
+    },
+    formAfter(them) {
+      const f = store.form ? store.form() : null;
+      store.formHooks.forEach((h, i) => { if (f && them[i] !== undefined) try { h.set(store.saved.decode(h.k, them[i], f)); } catch (e) { } });
     }
   };
   // ((1.18.0) what Reset everything and Read data… change, kept a few seconds for Undo: see resetAll)

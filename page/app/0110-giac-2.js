@@ -932,8 +932,16 @@
   // form that was used ("Insert", "Calculate") starts empty the next time; the matrix form keeps
   // its matrix, so that the determinant, the inverse… of the same matrix can follow one another
   // ("Clear all boxes" in the ⋯ menu empties it). Every change is also a step of Undo and Redo.
-  const formDrafts = (() => { const d = store.get('qalc.forms', {}); return d && typeof d === 'object' ? d : {}; })();
+  const formDrafts = (() => { const d = store.kept('qalc.forms', {}); return d && typeof d === 'object' ? d : {}; })();
   const saveDrafts = debounce(() => store.persist('qalc.forms', formDrafts), 400);
+  // ((2.2.1, the owner 12-21 18:30) another number format: the drafts written in it, and the boxes of the form that is open
+  store.onFormat('qalc.forms', () => formDrafts, (v) => {
+    if (!v || typeof v !== 'object') return;
+    for (const k of Object.keys(formDrafts)) delete formDrafts[k];
+    Object.assign(formDrafts, v);
+    store.persist('qalc.forms', formDrafts);
+    if (CF.id && formDrafts[CF.id]) { formRestore(formDrafts[CF.id]); CF.hist = [JSON.stringify(formDrafts[CF.id])]; CF.hi = 0; }
+  });
   function formSnapshot() {
     const F = FORMS[CF.id], vals = {};
     const keep = (src) => { for (const k of Object.keys(src)) if (src[k]) vals[k] = src[k]; };

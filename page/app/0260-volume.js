@@ -49,6 +49,8 @@
     const bDeg = tapButton({ text: tr('t.degrees.a63788', 'degrees', '度') }, () => setUnit('deg')), bRad = tapButton({ text: tr('t.radians.75a9c8', 'radians', 'ラジアン') }, () => setUnit('rad'));
     // ((1.18.1, found by the search for buttons that do nothing) with aria-pressed, as the other choices: the one chosen is said)
     const setUnit = (u) => { C.unit = u; bDeg.classList.toggle('on', u === 'deg'); bRad.classList.toggle('on', u === 'rad'); bDeg.setAttribute('aria-pressed', String(u === 'deg')); bRad.setAttribute('aria-pressed', String(u === 'rad')); saveC(); if (Q3.volUI && Q3.volUI.region === 'custom') volumeAuto(); };
+    // ((2.2.1, stage 3, K4) another number format: the formulas and values of the regions typed, written in it (as they are kept)
+    store.onFormat('qalc.vol.custom', () => ({ vals: C.vals }), (v) => { if (v && v.vals) { C.vals = v.vals; saveC(); buildFields(); } });
     const buildFields = () => {
       cusFields.textContent = ''; C.inputs = {};
       const v = C.vals[C.kind];

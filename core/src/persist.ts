@@ -17,8 +17,11 @@
 
 /** The kind of a key. */
 export type Kind = 'flag' | 'count' | 'text' | 'data' | 'expr' | 'table';
-/** A key's entry: its kind; for a table, the paths of its typed texts, or own (the field where it keeps its number format itself). */
-export type Entry = { readonly kind: Kind; readonly fields?: readonly string[]; readonly own?: string };
+/**
+ * A key's entry: its kind; for a table, the paths of its typed texts, or own (the field where it keeps its number format itself), and words:
+ * the source of a regular expression of the texts at those paths that are words, kept as typed (the comments of the notes).
+ */
+export type Entry = { readonly kind: Kind; readonly fields?: readonly string[]; readonly own?: string; readonly words?: string };
 /** The page's number format now: its name (dec + group), and its two ways of writing a text typed (toInternal and toDisplay of app.js). */
 export type Form = { readonly nf: string; toEngine(t: string): string; toShown(t: string): string };
 /** The keys of one page. */
@@ -69,8 +72,10 @@ export function registry(table: { readonly [key: string]: Kind | Entry }): Saved
     if (e.kind === 'table') {
       if (!(Array.isArray(e.fields) && e.fields.length) === !(typeof e.own === 'string' && e.own)) throw new TypeError('persist: the table "' + key + '" needs its fields or own (one of them)');
       for (const p of e.fields || []) if (!p || !p.split('.').every((q) => q === '*' || PART.test(q))) throw new TypeError('persist: "' + p + '" of "' + key + '" is not a path');
-    } else if (e.fields !== undefined || e.own !== undefined) throw new TypeError('persist: "' + key + '" is not a table (fields, own)');
-    const frozen: Entry = Object.freeze({ kind: e.kind, fields: e.fields ? Object.freeze(e.fields.slice()) : undefined, own: e.own });
+    } else if (e.fields !== undefined || e.own !== undefined || e.words !== undefined) throw new TypeError('persist: "' + key + '" is not a table (fields, own, words)');
+    if (e.words !== undefined && (typeof e.words !== 'string' || !e.fields)) throw new TypeError('persist: the words of "' + key + '" need fields');
+    if (e.words !== undefined) new RegExp(e.words); // (a source that is not one throws here)
+    const frozen: Entry = Object.freeze({ kind: e.kind, fields: e.fields ? Object.freeze(e.fields.slice()) : undefined, own: e.own, words: e.words });
     if (parts.indexOf('*') < 0) exact.set(key, frozen);
     else patterns.push({ re: new RegExp('^' + parts.map((p) => (p === '*' ? '[A-Za-z0-9_]+' : p)).join('\\.') + '$'), key, e: frozen });
   }
@@ -83,7 +88,9 @@ export function registry(table: { readonly [key: string]: Kind | Entry }): Saved
   };
   const texts = (e: Entry, v: unknown, f: (t: string) => string): unknown => {
     let out = copy(v);
-    for (const p of e.fields || []) out = mapPath(out, p.split('.'), f);
+    const words = e.words !== undefined ? new RegExp(e.words) : null;
+    const g = words ? (t: string): string => (words.test(t) ? t : f(t)) : f;
+    for (const p of e.fields || []) out = mapPath(out, p.split('.'), g);
     return out;
   };
   return Object.freeze({
@@ -116,8 +123,7 @@ export function registry(table: { readonly [key: string]: Kind | Entry }): Saved
 const t = (...fields: string[]): Entry => Object.freeze({ kind: 'table', fields: Object.freeze(fields) });
 /**
  * Every key app.js saves (the page's registry: QalcCore.persist.registry(PAGE_KEYS)). An expression typed and the tables of typed texts
- * keep their number format from 2.2.1 (WW-2). Kept as they are, with their texts as typed and no format (未実施, the next step): the
- * calculation notes (lines of words and calculations together, which toInternal would change) and the drafts of the forms.
+ * keep their number format from 2.2.1 (WW-2; the calculation notes and the drafts of the forms too, the owner 12-21 18:30).
  */
 export const PAGE_KEYS: { readonly [key: string]: Kind | Entry } = Object.freeze({
   // flags
@@ -137,7 +143,7 @@ export const PAGE_KEYS: { readonly [key: string]: Kind | Entry } = Object.freeze
   'qalc.rpn': 'data', 'qalc.prog': 'data', 'qalc.learn': 'data', 'qalc.review': 'data', 'qalc.sympins': 'data', 'qalc.symrecent': 'data',
   'qalc.symlearned': 'data', 'qalc.conv.recent': 'data', 'qalc.tools.recent': 'data', 'qalc.tool.practice': 'data', 'qalc.practice.redo': 'data',
   'qalc.resetundo': 'data', 'qalc.resetstep': 'data', 'qalc.digits.*': 'data', 'qalc.plot.sliders': 'data', 'qalc.plot3d.sliders': 'data',
-  'qalc.plot3d.see': 'data', 'qalc.plot3d.rims': 'data', 'qalc.notes': 'data', 'qalc.forms': 'data',
+  'qalc.plot3d.see': 'data', 'qalc.plot3d.rims': 'data',
   // written straight to localStorage, not to the app's file: the format of the phone's locale found at a start (localeFormat), and the
   // switches of the developer's screen
   'qalc.nfcache': 'data', 'qalc.dev.*': 'text',
@@ -150,6 +156,10 @@ export const PAGE_KEYS: { readonly [key: string]: Kind | Entry } = Object.freeze
   'qalc.rev': t('k', 'sk', 'own'), 'qalc.vol.custom': t('vals.*.*'), 'qalc.shapes': t('v.*.*', 'amt.*', 'dv'),
   'qalc.profile': t('shrink', 'rows.*.*', 'inner.*.*', 'dv'), 'qalc.sections': t('rows.*.*', 'a', 'b', 'grid.*.*'),
   'qalc.tool.physics': t('vals.*.*', 'own.eq', 'own.vals.*'), 'qalc.physics.own': t('*.eq'),
+  // ((2.2.1, the owner 12-21 18:30) the calculation notes: their lines and the cells and formulas of their tables; a line that is a comment
+  // (# or //, NOTE_COMMENT of app.js) is words and kept as typed; the titles and the names of the columns are words. The drafts of the forms
+  'qalc.notes': Object.freeze({ kind: 'table', fields: Object.freeze(['memos.*.lines.*', 'memos.*.table.rows.*.*', 'memos.*.table.cols.*.f']), words: '^\\s*(#(?![\\d?])|\\/\\/)' }),
+  'qalc.forms': t('*.vals.*'),
   // tables that keep their number format themselves: the statistics (fmt) and the tools (f, src, hold: toolSaved of app.js)
   'qalc.stats': Object.freeze({ kind: 'table', own: 'fmt' }), 'qalc.tool.*': Object.freeze({ kind: 'table', own: 'f' })
 });
