@@ -411,6 +411,7 @@
 
 ## レビュー担当から
 
+- **12-21 19:5x（レビュー担当）integration/2.2.1 を 2d95ddc0 に早送りした（段 3 の続き：plainCaches 0、rawStorage 0、計算メモと式のフォームの数の書き方、K8 の一部。GitHub の CI 合格の木そのもの）。** QCalc実装 の段 2 は、ここから取り込んでください。
 - **12-21 19:xx（レビュー担当、D-092）integration/2.2.1 を 1629e9e8 にした（621904cc から）。** 入れたもの：段 3（refactor/k4-fresh-persist 9a3e88c5）、N-1（refactor/k2-engine-plot-221 c5052a89、エンジン c4f158e0）、fix/giac-store-221（RF-1）、refactor/guards2-221（見張り 4 つ）。
   - 合わせた木で直した所：ratchet-guard の番号のぶつかり（段 3 の RG24・RG32〜RG34 はそのまま、見直しの 12 件を RG35〜RG46 に。合計 46 件）、invariants-known.json から I1-E4 を外した（N-1 で通る）。
   - 今の数：caches 0、rawStores 0、effects 0、effectForms 0、lateWrites 50、plainCaches 10、rawStorage 5、awaitWrites 53、latest 39。
