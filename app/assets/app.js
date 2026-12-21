@@ -7449,7 +7449,10 @@
     for (const n of new Set(lineRefs(expr))) {
       if (n === '?' || (own && n >= own) || stopping || clock.now() > deadline - 300) continue;
       const i = history.findIndex((x) => x && x.n === n), h = history[i];
-      if (!h || h.cmp) continue;
+      // ((2.2.1, the reviewer's whole review of 12-21, CW-4) not a line that defines something (a := …, f(x) := …, name = …, save(…)): worked
+      // out again it defined it again (a := 5, then #1 + 0 of the line a := sqrt(2): a was √2 again, with nothing said). Its digits with
+      // their ± are what #n uses
+      if (!h || h.cmp || QalcCore.engine.definitionLength(String(h.expr || '')) >= 0) continue;
       if (h.big && !h.cut && !h.tool && !h.noans) { if (!bigTried(h) && !NO_AGAIN.test(h.expr)) await bigExact(h, i, deadline, depth); continue; } // ((HT-2, HV-7)
       const d = approxDecimal(insertText(h), h.approx);
       if (!d || hpGet(h, prec) || (Number(h.prec) || sigDigits(d)) >= prec || NO_AGAIN.test(h.expr)) continue;
