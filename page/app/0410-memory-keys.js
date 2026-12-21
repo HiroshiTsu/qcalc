@@ -49,9 +49,10 @@
   }
   async function memAdd(op, v, g) {
     // ((2.2.1, CW-1) with input: true, the value as a line of the history keeps it (keptValue: its exact form, or an approximate decimal with
-    // its ±), not the answer shown
+    // its ±), not the answer shown; as a preview, which changes nothing (a definition in the field, save(7, "zz"), is not run: the engine
+    // says it is deferred, and nothing is added, as before)
     const ex = '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + v + ')';
-    const r = await Bridge.send('calc', { expr: ex, opts: Object.assign(engineOpts(), { base: 10 }), timeout: 3000, store: false, preview: false, input: true });
+    const r = await Bridge.send('calc', { expr: ex, opts: Object.assign(engineOpts(), { base: 10 }), timeout: 3000, store: false, preview: true, input: true });
     if (!memGen.current(g)) return; // ((CW-2) MC meanwhile
     const t = r.ok && !r.timeout ? keptValue(r, ex, v) : '';
     const err = (r.messages || []).find((m) => m.type === 'error');
