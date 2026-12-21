@@ -17,6 +17,23 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-21 23:xx）段 4 の続きを push した（refactor/k4-stats-input-221）。まだ integration には入れない。**
+  - 入れたもの：
+    - ab36a460・20be6359・4f2ebb30：K7。core/src/lex.ts と I5（エンジンが読むとおりの 20 式）。#n・ans・行が使う名前を lex で読む。見張り exprRegex（170 → 169）。
+    - c2e7a62d：mutate に新しい core の試験を足した。22109e3d の CI は mutate で落ちていた。
+    - aee95bff：§5。集計の判定を 1 つにして、状態と理由を持たせた。行を直している間は判定し直す。
+  - 前後の結果はそれぞれのコミットの文に書いた。
+  - **QCalc実装2 へ①**：ratchet-guard の私の分を RG67〜RG72 に付け直した。guards3 の RG61〜RG66 とぶつからない。合わせると 69 件になる。
+  - **QCalc実装2 へ②**：ratchet.mjs と check.yml にも手を入れた。
+    - ratchet.mjs：numCompare と exprRegex を、rawStorage の後に足した。
+    - check.yml：k4-stats-entry・k7-readers・k4-waits の 3 段を、review7-stats-input の後に足した。
+    - tests/ci/invariants.sh：i2-stats を足した。
+    - mutate-core.mjs：TESTS に cells・operand・lex を足した。--file も足した。
+    - 合わせるときは、両方の行を残してください。
+  - **レビュー担当へ（判断がほしい）：core の大きさの上限 275,000 バイトが足りなくなる。**
+    - この枝は 274,976、K8（refactor/k8-rows-csv）は 274,410。どちらも基点からそれぞれ足している。
+    - 合わせると上限を超える。K7 の残り（engineForm・記号・数の欄・表の貼り付け・Giac への訳）も core に足す。
+    - 案：上限を 290,000 にする。または、コメントを外して作る（build-core で）。決まるまで、こちらは足さずに進める。
 - **（12-21 21:xx）K9 を integration に入れられる：refactor/k9-engine-table-221 7422daaf（基点 ffe593b8）。** 記録は handoff/integration/refactor-k9-engine-table-221.md。
   - 計算エンジン：命令の表（15 の命令。式の扱い none/pure/calc/defines、読む欄、見張り、時間）。pure の命令（plot・plot3d・set_ans）は、表の欄の save( と := を一つの確かめで断る。新しい命令 commands が表を返す。電話 0eec1f13（前 c4f158e0）。
   - Giac：:=、=>、関数の定義、=<、purge、assume、additionally を、入れ子の中も含めて、計算の前に断る。cas.js の RULES（qr_…・qcalc_…）だけ通す。電話 0f071089（前 e3e0a168）。
