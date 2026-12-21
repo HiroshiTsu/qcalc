@@ -181,11 +181,7 @@ const LOSSES = Object.freeze(['unc', 'base', 'cut'].filter((l) => Object.keys(RO
 const CHECK_TEXT = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'text'));
 const CHECK_LIST = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'list'));
 
-/**
- * What a history file cannot keep of a line and that changes a value (K6; A5, A6, A11 of ChatGPT's 3rd review): the approximate decimals
- * of its expression (unc: worked out again with their ±, read back exact), an answer in another base without its prefix (10 in base 16
- * comes back the decimal 10), a cut answer (comes back cut). A text compared before the file is written ('' for a line of a tool).
- */
+/** What a history file cannot keep of a line that changes a value (K6; A5, A6, A11): unc, a base without its prefix, a cut answer. */
 export function lossOf(h: { tool?: unknown; unc?: unknown; base?: unknown; result?: unknown; cut?: unknown }): string {
   if (h.tool) return '';
   const one = (loss: string): string => {
@@ -199,13 +195,9 @@ export function lossOf(h: { tool?: unknown; unc?: unknown; base?: unknown; resul
 /** A line of the history or of a file, as sameRow compares them. */
 export type SameLine = { tool?: unknown; result?: unknown; approx?: unknown; noans?: unknown; note?: unknown; angle?: unknown; kindKnown?: unknown; contextKnown?: unknown; fileVal?: unknown };
 /**
- * Whether a line of a history file is the line there of the same minute and expression (K6: the one judgement of "the same line", for the
- * lines read, ★ and the memo; until then in histSameLine, histMergeOk and the loop of histFileSame). What the page shows of the line there
- * is given: answer, its answer as the file writes it ('≈|' or '=|' and the answer, 'tool|' and the answer of a tool); value, the value #n
- * takes of it when the file gives one; ans, the numbers of ans of the line there and of the file's line through the lines found, when the
- * file gives them. The same: a line of a tool or not on both; the same answer (or the same answer kept and ≈); a value kept from a tool on
- * both or neither when the file says (2.1); the value #n takes the same as a decimal (A1); the file's memo none or the same (A2); the file's
- * angle none or the same (QRF-54); ans the same (B-10 A02).
+ * Whether a file's line is the line there of the same minute and expression (K6; until then histSameLine, histMergeOk and histFileSame).
+ * shown: of the line there, its answer as the file writes it ('≈|', '=|' or 'tool|' and the answer), the value #n takes (when the file
+ * gives one), and ans of both lines through the lines found. The same answer, kind (2.1), value (A1), memo (A2), angle (QRF-54) and ans.
  */
 export function sameRow(there: SameLine, file: SameLine, shown: { answer: string; value: string; ans?: readonly [readonly number[] | null, readonly number[]] | null }): boolean {
   if ((there.tool !== undefined) !== (file.tool !== undefined)) return false;
