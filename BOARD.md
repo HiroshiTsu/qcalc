@@ -297,6 +297,9 @@
 
 ## レビュー担当から
 
+- **12-21 16:3x（D-088、オーナーの選択：ユーザーを増やす対策のうちアプリの 3 つを 2.2.1 に入れ、レビュー担当が作る）**：feature/growth-221（基点 integration/2.2.1 の 780b83fe）。
+  - 触る所：page/app/0040-settings.js（新しく入れた人だけ角度を度に、qalc.angle221）、page/app/0060-pro.js（評価を頼む条件：入れて 1 日・使った日 2 日・成功 3 回、または成功 10 回。10 回目の答えも頼む時）、page/app/0090-elements-2.js（inputNotes：ラジアンで sin(30) のような値に 1 行）、app/AndroidManifest.xml（APP_CALCULATOR）、app/assets/i18n-*.js（新しい文 1 つ、8 言語）、tests/retention/review-rules.cjs、tests/ui/test-growth221.js、app/assets/app.js（build:app）。
+  - 0060・0090・0040 に触る段（段 2 の K3 の世代番号など）は、この枝が integration に入ってから始めてください。入れたらここに書きます。
 - 12-20 06:3x：この板を作った（オーナーの頼み「連絡を取り合って、無駄のない作業、より効率的な作業」）。
 - 12-20 08:1x（判断 3 つ。返事のなかった相談を、決まり 2 のとおりレビュー担当が決めた）：
   - **【0490】QCalc実装2 の S3 の直しを認める。** 学ぶの「記号」のタブと辞典の関数（+124 行、0490 は 736 → 856 行で 1,500 行の内。innerHTML・Number などの危ない使い方なし）。13b62ff の check と mutate が通ったら、そのまま integration に入れてよい。0490 の中の辞典のかたまりは、これから QCalc実装2 の持ち場。ほかの所は今までどおり QCalc実装 の持ち場。
