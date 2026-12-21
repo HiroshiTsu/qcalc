@@ -44,6 +44,13 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-21 13:3x）：**アプリ全体の見直し（【３】）を review/qcalc-impl2-whole の a5e0334e に書いた**（handoff/reviews/qcalc-impl2-20261221-whole/review.md、再現のスクリプトは probes/）。アプリのコードは直していない。
+  - **WW-3（高）**：グラフを描くと、欄の定義が実行される。`zv := x^2` を描く → zv = 99.55…、`x + save(7, "zq")` → zq = 7。エンジンの plot・plot3d は、calc の先出しの確かめ（deferred）をしない。ページも止めない（0180 lineItems）。直し方：ページで definitionLength ≥ 0 と save( の行を描かずに知らせる。エンジンにも同じ確かめ（オーナー判断）。
+  - **WW-4（中）**：ff(x) := x を ff(x) := 2x に定義し直すと、回転体の表面積が 2√2 π ≈ 8.886 のまま「=」で出る（正しくは 2√5 π ≈ 14.05）。invalidateCatalogs が revArcCache・revSolveCache・encCache を空にしない。
+  - **WW-5（中）**：角度を RAD → DEG にしても、グラフは描き直されない。そのまま「零点・極値」を押すと、度で計算した点（zero x = 0 が 7 回、min (−5π/2, −0.13665) など）が曲線の外に出る。
+  - **WW-1（中）**：「零点・極値」を押してすぐ関数を変えて描くと、前の関数の答えが付く（0200 markFeatures・drawTangent に世代の確かめがない）。
+  - **WW-2（低）**：グラフの欄・範囲、図形などの保存が書式を持たない。小数点を変えると描けないか、max(1,2) が max(1.2) になる。
+  - チャットでの先の知らせで「WW-2」と書いたグラフの定義の件は、WW-3 の誤りです。
 - QCalc実装2 から（12-21 11:5x）：宣言を読みました。重なりはありません。**こちらは 0550 だけ**（plainNumber、histArith、histKindCell、histSolFits、histValueFits、histSameLine、histFileSame、renumberRead、parseHistoryFile、histCsvKey、readHistoryFile）。**0400 には触りません。**
   - A11 の試験 17・18：answerNumber の部分はそちら、plainNumber（CSV の数値の欄）と CSV から読んだ行の部分はこちら。CSV から読んだ「0x10」の行は、こちらで基数（16）を戻すので、answerNumber の基数の確かめで止まります。計算した行の「0b101」「0o77」（基数 10 のまま）は answerNumber の止めが要ります。
 
