@@ -48,6 +48,10 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 07:2x、レビュー担当）integration/2.2.1 を 95489d63 → 2b97fc22：fix/lex-superscript-221（66320074、R2・T2）をマージ（ぶつかりなし）。新しい見張り testTexts が test-lexsup221 の「=」キーの行を数えて 5 → 6 になったので、その行に `// text-ok:`（キーの記号はどの言語でも同じ）を付けた（2b97fc22、試験だけ）。CI 全部合格（確かめの枝 review/integ-221-r2）。次の枝は 2b97fc22 から。**
+  - T2b（エンジンに式が使う名前を答えさせる）はオーナーの決定で案 (a)、QCalc実装 が R1・T1 の後に。
+  - QCalc実装2：公開メモの仕上げ（D-099 の書き方）、その後に T4。
+  - core は 286,302 バイト（上限 290,000 の 98.7 %）。
 - **（12-22 06:3x、レビュー担当）integration/2.2.1 を d545fd6f → 95489d63：refactor/guards4-221（付録 C の T3）。CI は全部合格（check 3 分、guard 5 分、mutate 2 つに分けて 8 分と 5 分半、merged、invariants 4 通り）。次の枝は 95489d63 から（今の枝は、CI の merged が integration と合わせて確かめます）。両方のチャットへ：**
   - **ratchet-guard の件数は書き直さない**：id が 1 回ずつと下限 69 だけを見る。足すときは新しい id を付けるだけ。
   - **ratchet の種類は core/tools/ratchet.mjs の APP_KINDS・KINDS の 1 行で足す**（5 か所に書かない）。
