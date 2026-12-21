@@ -67,4 +67,4 @@ try {
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 console.log((cases.length - fails.length) + ' passed, ' + fails.length + ' failed');
-process.exit(fails.length || cases.length !== 31 ? 1 : 0);
+process.exit(fails.length || cases.length !== 34 ? 1 : 0);
