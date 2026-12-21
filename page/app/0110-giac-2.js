@@ -1075,6 +1075,10 @@
   // is not three digits long (3,5, 12,25, not 1,000), the "," is the decimal sign
   function pastedDecimals(rows) {
     if (commaMode) return rows;
+    // ((2.2.0, fix/review7-stats-input, A8: ChatGPT's review of 12-21) a cell of full-width digits and a comma (３，０) made half-width first,
+    // so that it is looked at with the others: until then it was made half-width later (pasteValue), after this choice, and ３，０ and
+    // １，５０ went in as 3,0 and 1,50 (3.0 and 1.50 half-width). The other cells (the headings) as they are
+    rows = rows.map((r) => r.map((x) => (/^[−+\-＋－]?[0-9０-９]+[,，][0-9０-９]+$/.test(x) ? normalizeJa(x) : x)));
     // ((2.2.0, QRF-74) flat, not [].concat(...rows): 130,000 rows were 130,000 arguments of a call, past what JavaScript takes)
     const cells = rows.flat().filter((x) => /^[−+-]?\d+,\d+$/.test(x));
     if (!cells.length || cells.some((x) => /,\d{3}$/.test(x))) return rows;
