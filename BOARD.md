@@ -118,6 +118,11 @@
 - 入れた（順番 5 は済み）：**S3・S4 を integration に入れた（ea55cf5、12-20 08:16）**。check・mutate は 13b62ff で合格。記録 handoff/integration/feature-symbols-d054-s2.md（S3・S4、S4-1 の 9 項目）。
 - 入れた（12-20 09:1x）：fix/key-page-count（**19975345**、ページの数の文）、fix/symdict-practice（**473bcebd**、SY-1 = **QRF-51**・SY-2）、fix/tabs-crowded（**16d18865**、TC1：≦∈α でタブの名前が 320・360 px で切れた → 混んだ時は f(x)・∫・▦。test-prog122 の PG01・PG11 も合わせた）。check はどれも枝で合格、統合した木は check の全部の段を手元で終了コード 0。
 - 入れた（ChatGPT の QRF と 2 回目の見直し）：**QRF-51** 473bcebd、**QRF-36** 5d5bde6b、**QRF-31・37** 88194445、**R-1** e714fecd、**QRF-32** 85b937b3、**QRF-46 + R-2 + K-3** と **QRF-49** e38390d1（nCr・nPr は両側が数だけの時だけ読み、ほかは「comb(n, r) と書いてください」で止める。∜1E4・log₂ 1E3 は指数ごと。Σ のスライダーはエンジンの順で送る）、**R-3・R-4・K-4・K-5・K-6** 8309e5cb（確率の why の 8 言語、21 個目を留めると外れた記号を知らせる、log のカードの注意、ι ο υ Ξ の言い回し、2.2 の 3 行を短く）、**QRF-48・50** と **QRF-47** b92f73aa（記号のキーとチップは小数点「,」の設定で「,」・comb(; )、引用符の中は <= -> を替えない、答えの下の説明は計算と同じ内部の形を読む）。統合した木は check の全部の段（typed-before を含む 37 段）を手元で終了コード 0。
+- 今（12-21 12:3x）：**fix/review7-csv-hist を push した（3e746357、基点 2fffed86）。integration には入れていない**。0550 だけ（0400 は触っていない）。
+  - 直した：A3（同じ番号の CSV は全部断る）、A6（… で短くした答えは cut で戻る）、A11 の CSV（数値の欄の 1.50E+8・1.0 × 10⁵、0x10 は基数 16 で戻る）、A4（解を十進で正確に比べる）、A13（値の欄の四則式を整数の分数で確かめる。指数は合わせて 20 万桁まで）、A1（#n の値が違えば別の行）、A2（★だけ違えばここの行に ★、元に戻すで外せる。新しい文 2 つ×10 言語）、A5（unc と接頭辞のない基数は書き出す前に警告。RF03 は通る）。
+  - 試験：tests/refactor/csv-hist-review7.cjs（新、CI）2fffed86 で 14/16 落ち → 17/17。ChatGPT の 37 件はこの枝で 21/37（私の分は全部通る）。r2-fixes 5/5、history-review-220 40/40、CI 42 段 exit 0、20 万桁の回帰 PASS。numbers の上限 1003 → 999 に下げた。
+  - ChatGPT の試験から変えた所が 2 つ。7（√2 の行を警告）は警告しない（要判断）。9 の big は戻さない（戻すと読んだ式を bigExact が計算する）。理由は記録 handoff/integration/fix-review7-csv-hist.md。
+  - 次：fix/review7-memory（CW-1・CW-2、基点 2fffed86）に入る。0410 の memOp。
 - 今（12-21 11:5x）：**担当を宣言：ChatGPT の 3 回目のレビューの A1〜A6、A13、A11 の CSV の側**（レビュー担当 11:25、D-077）。ブランチ **fix/review7-csv-hist**（基点 2fffed86）。review-220.cjs の私の分（A1〜A6、A13 の 13 件と、A11 の 2 件の CSV の部分）は、2fffed86 で全部落ちることを確かめた。
   - 触る所：**0550 だけ**（plainNumber、histArith・histValueOk、histKindCell、histSolFits、histValueFits、histSameLine・histFileSame、renumberRead、parseHistoryFile、histCsvKey、readHistoryFile）。0400 は触らない。
   - A11 の分け方：plainNumber（CSV の数値の欄）と、CSV から読んだ「0x10」の行の基数はこちら。answerNumber（統計に送る値）は QCalc実装。試験 17・18 は、CSV の部分をこちらの試験に、answerNumber の部分をそちらの試験に分ける。
