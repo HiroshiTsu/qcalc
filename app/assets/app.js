@@ -7474,7 +7474,9 @@
   // ((HT-2) line h (at i) worked out again from its expression with the digits and the angle it was worked out with: kept for #n when the
   // answer is the same as the line's (not when a value it used has changed since, or it used an approximate value: "±")
   // a line of the history worked out again for #n (refineRefs, bigExact): its exact form asked too, not kept as ans
-  const lineAgain = (expr, opts, ms) => Bridge.send('calc', { expr, opts, timeout: ms, store: false, preview: false, input: true, max_chars: MAX_RESULT });
+  // ((2.2.1, CW-4) as a preview, which changes nothing: a definition (a save(…) inside, a := …) is not run, the engine says it is deferred
+  // and the line keeps its digits; until then it was run again)
+  const lineAgain = (expr, opts, ms) => Bridge.send('calc', { expr, opts, timeout: ms, store: false, preview: true, input: true, max_chars: MAX_RESULT });
   async function bigExact(h, i, deadline, depth) {
     // ((fix/qrf-52-78, HV-7: QCalc実装2's review of the history table, 12-20) a line that cannot be kept is marked so (ex ''), and is not worked
     // out again at every #n of it (until then up to 8 s at each =, and at each line below worked out again); a time limit is not a mark
