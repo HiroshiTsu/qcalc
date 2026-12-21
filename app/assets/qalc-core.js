@@ -518,103 +518,6 @@ function scope() {
 }
 return Object.freeze({ SAMPLES, settingsKey, scope });
 })();
-// ---- core/src/history.ts
-core.history = (function () {
-// QCalc core: a line of the history (R1, refactor-design.md version 7 §6.1: "HistoryRow の型と版"). The page keeps its lines in the
-// store under qalc.history (an array of these objects, written as JSON), numbered by qalc.histno. This file gives the type of a line
-// (every part the page writes, from 1.10.0 to 2.2.0, with the version that added it) and the check of a line read back (checkRow,
-// moved as it was from histLineCheck of app.js, 2.0.0 0-A-1). R2 builds HistoryStore and the codecs of the history on it.
-//
-// The version of the form: FORMAT.history. A line has no version of its own (none was written before 2.2.0), so the version is that
-// of the form these types describe; a later change of the form adds a version and the reading of the old one (R2, the codecs).
-/** The largest number of a line (2.2.0, QRF-39): 9 digits, as "#n" and the CSV file read a number of a line (B-10 A05). */
-const MAX_LINE_NO = 999999999;
-const lineNoOk = (n) => Number.isSafeInteger(n) && n > 0 && n <= MAX_LINE_NO;
-/**
- * The numbers of the lines made unique (2.2.0, QRF-39): a number a line before has is taken away from the later ones, which then get new
- * ones (as a line without a number does). Changes the lines; true when one was changed.
- */
-function uniqueNumbers(rows) {
-    const seen = new Set();
-    let changed = false;
-    for (const h of rows) {
-        if (!h || typeof h !== 'object' || !('n' in h))
-            continue;
-        const r = h;
-        if (seen.has(r.n)) {
-            delete r.n;
-            changed = true;
-        }
-        else
-            seen.add(r.n);
-    }
-    return changed;
-}
-/**
- * The number for a new line (2.2.0, QRF-39), the last number given being `last`: last + 1 when no line has it; at MAX_LINE_NO (a history
- * of a billion lines, or a file or a backup that says so), or when a line has last + 1, the smallest number no line has: a number is
- * never on two lines.
- */
-function nextNumber(last, rows) {
-    const used = new Set();
-    for (const h of rows)
-        if (h && typeof h === 'object' && 'n' in h)
-            used.add(h.n);
-    if (Number.isSafeInteger(last) && last >= 0 && last < MAX_LINE_NO && !used.has(last + 1))
-        return last + 1;
-    let k = 1;
-    while (used.has(k))
-        k++;
-    return k;
-}
-/** The version of the forms of the core (2.2.0: the form of a history line as HistoryRow describes it). */
-const FORMAT = Object.freeze({ history: 1 });
-/**
- * The check of a line read back at the start (2.0.0, 0-A-1): 0 when it is left out, 1 kept as it is, 2 kept and set right in place.
- * A line that is not an object, or whose expression or answer is not a text (nor a finite number, made a text), is left out; the
- * other parts that should be texts and are not are taken away. A line of a tool of IT has no expression (set to '') and needs its
- * name, input and answer as texts. (Moved as it was from histLineCheck of app.js: it changes the line it is given.)
- */
-function checkRow(h) {
-    if (!(h && typeof h === 'object' && !Array.isArray(h)))
-        return 0;
-    const r = h;
-    let fixed = false;
-    for (const k of ['expr', 'result']) {
-        const v = r[k];
-        if (typeof v === 'number' && isFinite(v)) {
-            r[k] = String(v);
-            fixed = true;
-        }
-    }
-    // ((2.2.0, QRF-39) the number of the line, before the line of a tool returns: a whole number from 1 to MAX_LINE_NO, else taken away (the
-    // line gets a new one). Until then a line of a tool kept any n ({ toString: 0 } stopped the start), and 2^53 was kept, given again
-    // to the next lines)
-    if ('n' in r && !lineNoOk(r.n)) {
-        delete r.n;
-        fixed = true;
-    }
-    if (r.tool !== undefined) {
-        if (typeof r.tool !== 'string' || typeof r.tin !== 'string' || typeof r.result !== 'string')
-            return 0;
-        r.expr = '';
-        return fixed ? 2 : 1;
-    }
-    if (typeof r.expr !== 'string' || !r.expr.trim() || typeof r.result !== 'string')
-        return 0;
-    for (const k of ['input', 'tail', 'note'])
-        if (k in r && typeof r[k] !== 'string') {
-            delete r[k];
-            fixed = true;
-        }
-    if ('msgs' in r && !Array.isArray(r.msgs)) {
-        delete r.msgs;
-        fixed = true;
-    }
-    return fixed ? 2 : 1;
-}
-return Object.freeze({ MAX_LINE_NO, uniqueNumbers, nextNumber, FORMAT, checkRow });
-})();
 // ---- core/src/numbers.ts
 core.numbers = (function () {
 // QCalc core: reading the number boxes of the tools, and exact decimals and fractions (refactor/pilot-price-split, 12-15).
@@ -912,6 +815,200 @@ function fitsShown(value, shown, how = 'near') {
 }
 return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, exprText, parseDec, decEq, groupThree, fitsShown });
 })();
+// ---- core/src/history.ts
+core.history = (function () {
+// QCalc core: a line of the history (R1, refactor-design.md version 7 §6.1: "HistoryRow の型と版"). The page keeps its lines in the
+// store under qalc.history (an array of these objects, written as JSON), numbered by qalc.histno. This file gives the type of a line
+// (every part the page writes, from 1.10.0 to 2.2.0, with the version that added it) and the check of a line read back (checkRow,
+// moved as it was from histLineCheck of app.js, 2.0.0 0-A-1). R2 builds HistoryStore and the codecs of the history on it.
+//
+// The version of the form: FORMAT.history. A line has no version of its own (none was written before 2.2.0), so the version is that
+// of the form these types describe; a later change of the form adds a version and the reading of the old one (R2, the codecs).
+var decEq = core.numbers.decEq;
+/** The largest number of a line (2.2.0, QRF-39): 9 digits, as "#n" and the CSV file read a number of a line (B-10 A05). */
+const MAX_LINE_NO = 999999999;
+const lineNoOk = (n) => Number.isSafeInteger(n) && n > 0 && n <= MAX_LINE_NO;
+/**
+ * The numbers of the lines made unique (2.2.0, QRF-39): a number a line before has is taken away from the later ones, which then get new
+ * ones (as a line without a number does). Changes the lines; true when one was changed.
+ */
+function uniqueNumbers(rows) {
+    const seen = new Set();
+    let changed = false;
+    for (const h of rows) {
+        if (!h || typeof h !== 'object' || !('n' in h))
+            continue;
+        const r = h;
+        if (seen.has(r.n)) {
+            delete r.n;
+            changed = true;
+        }
+        else
+            seen.add(r.n);
+    }
+    return changed;
+}
+/**
+ * The number for a new line (2.2.0, QRF-39), the last number given being `last`: last + 1 when no line has it; at MAX_LINE_NO (a history
+ * of a billion lines, or a file or a backup that says so), or when a line has last + 1, the smallest number no line has: a number is
+ * never on two lines.
+ */
+function nextNumber(last, rows) {
+    const used = new Set();
+    for (const h of rows)
+        if (h && typeof h === 'object' && 'n' in h)
+            used.add(h.n);
+    if (Number.isSafeInteger(last) && last >= 0 && last < MAX_LINE_NO && !used.has(last + 1))
+        return last + 1;
+    let k = 1;
+    while (used.has(k))
+        k++;
+    return k;
+}
+// ---- (2.2.1, stage 4 of handoff/plan/refactor-prevention-221.md, K8) the parts of a line in one table. Each place that goes through every
+// part of a line takes its list from here: the parts an edit in place takes away (EDIT_KEYS, until then ENTRY_KEYS of app.js), the kinds
+// the store registers (persist: qalc.history), what the history file (CSV) keeps (FILE_COLUMNS, FILE_KEY, lossOf), and the parts checkRow
+// checks. Until then each place had a list of its own, and a part added to one was missed by the others (QRF-52 to QRF-78, A6, A1, A5).
+// A part of the type HistoryRow not in the table stops the tests (core/test/rows.test.ts, tests/ui/test-k8-rows.js).
+/** The columns of the history file (historyCsv writes them in this order; parseHistoryFile reads them by their headings). */
+const FILE_COLUMNS = Object.freeze(['date', 'expr', 'result', 'number', 'star', 'note', 'no', 'tool', 'kind', 'value', 'context']);
+const NEW = Object.freeze({ kind: 'engine', edit: 'new', file: 'none' });
+const f = (base, more) => Object.freeze(Object.assign({}, NEW, base, more || {}));
+/** Every part of a line (the type HistoryRow), in the order of EDIT_KEYS and then of the parts a line keeps through an edit. */
+const ROW_FIELDS = Object.freeze({
+    expr: f({ file: 'expr' }),
+    result: f({ file: 'result' }),
+    approx: f({ kind: 'flag', file: 'result', why: 'written as ≈ before the answer' }),
+    cmp: f({ kind: 'data', file: 'kind' }),
+    base: f({ kind: 'count', file: 'result', loss: 'base', why: 'the prefix of the answer (0x10, 0b101, 0o17): an answer in another base without one is lost (A11)' }),
+    angle: f({ kind: 'text', file: 'context' }),
+    msgs: f({ kind: 'data', file: 'none', check: 'list', why: 'the messages under the answer: made again when the line is worked out again' }),
+    cut: f({ kind: 'flag', file: 'kind', loss: 'cut', why: 'an answer cut with …: comes back cut, so not a value for #n (A6)' }),
+    tail: f({ file: 'result', check: 'text', why: 'the end of a cut answer, written after " … " in the answer' }),
+    input: f({ file: 'value', check: 'text', why: 'kept when it is the value #n takes (plain arithmetic, a decimal, the solutions, a formula); else made again from the expression' }),
+    big: f({ kind: 'flag', file: 'none', why: 'the input was too long to keep: a mark, not a value' }),
+    edited: f({ kind: 'count', file: 'none', why: 'the time of the last edit in place: not a value' }),
+    prec: f({ kind: 'count', file: 'lost', why: 'the digits it was worked out with: a line read back is worked out again with the digits of now' }),
+    cas: f({ kind: 'data', file: 'lost', why: 'Giac\'s answer and its note: a line read back is the engine\'s answer as shown' }),
+    ign: f({ file: 'lost', why: 'what the engine read when it ignored an operator: made again when the line is worked out again' }),
+    units: f({ kind: 'data', file: 'lost', why: 'the units of the answer: made again when the line is worked out again' }),
+    shownRound: f({ kind: 'flag', file: 'context', why: 'the r of the context: a value kept from a tool shown rounded' }),
+    shownHow: f({ kind: 'text', file: 'kind', why: 'the word down or up of the kind (QRF-30)' }),
+    round: f({ kind: 'data', file: 'lost', why: 'how a kept value was rounded (its mode, step and currency): the file keeps the value and down or up' }),
+    formula: f({ kind: 'flag', file: 'kind' }),
+    // ---- the parts a line keeps through an edit in place
+    n: f({ kind: 'count', edit: 'keep', file: 'no', why: 'its number, given once and never again: read back, it gets a new one and #n of the file follows it' }),
+    t: f({ kind: 'count', edit: 'keep', file: 'date', why: 'when it was made: the file keeps the minute' }),
+    unc: f({ edit: 'keep', file: 'lost', loss: 'unc', why: 'the approximate decimals of its expression, put on the edited expression again (recalcLine): the file keeps the expression only (A5)' }),
+    ansAt: f({ kind: 'data', edit: 'keep', file: 'context', why: 'ans … ans5 as the engine had them at =: the edited line is worked out with them' }),
+    noans: f({ kind: 'flag', edit: 'keep', file: 'kind', why: 'a value kept from a tool, not ans: the word noans of the kind' }),
+    star: f({ kind: 'flag', edit: 'keep', file: 'star', why: 'the user\'s mark' }),
+    note: f({ kind: 'text', edit: 'keep', file: 'note', check: 'text', why: 'the user\'s memo' }),
+    fs: f({ kind: 'count', edit: 'keep', file: 'none', why: 'the size of its text, chosen by the user: not a value' }),
+    tool: f({ kind: 'text', edit: 'keep', file: 'tool', why: 'a line of a tool is opened in its tool, not edited as an expression' }),
+    icon: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'written before the tool\'s input in the expression column' }),
+    tin: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'the tool\'s input, in the expression column' }),
+    state: f({ kind: 'data', edit: 'keep', file: 'lost', why: 'what was put in the tool: its tool opens empty from a file (said when it is read)' }),
+    mini: f({ kind: 'data', edit: 'keep', file: 'none', why: 'the small picture of a tool\'s answer: drawn again' })
+});
+/** The parts an edit in place takes away before it puts the new working out (putEntry, snapEntry of app.js). */
+const EDIT_KEYS = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].edit === 'new'));
+/** The kind of each part in the store (persist registers qalc.history with them). */
+const ROW_KINDS = Object.freeze(Object.keys(ROW_FIELDS).reduce((o, k) => { o[k] = ROW_FIELDS[k].kind; return o; }, {}));
+/** The parts a line of a file has only while it is read (taken away before the line is kept: renumberRead of app.js). */
+const TRANSIENT = Object.freeze(['old', 'contextKnown', 'kindKnown', 'fileVal']);
+/** The columns compared when a file is checked before it is written (saveChecked: the line read back the same), with lossOf. */
+const FILE_KEY = Object.freeze(['tool', 'expr', 'result', 'star', 'note', 'no', 'value', 'context']);
+// (in the order of the text 2.2.1 wrote: unc, the base, cut; each only when a part of the table says it)
+const LOSSES = Object.freeze(['unc', 'base', 'cut'].filter((l) => Object.keys(ROW_FIELDS).some((k) => ROW_FIELDS[k].loss === l)));
+const CHECK_TEXT = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'text'));
+const CHECK_LIST = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'list'));
+/** What a history file cannot keep of a line that changes a value (K6; A5, A6, A11): unc, a base without its prefix, a cut answer. */
+function lossOf(h) {
+    if (h.tool)
+        return '';
+    const one = (loss) => {
+        if (loss === 'unc')
+            return Array.isArray(h.unc) && h.unc.length ? 'unc' : '';
+        if (loss === 'base')
+            return h.base !== undefined && String(h.base) !== '10' && !/^[−-]?0[xbo]/.test(String(h.result || '')) ? 'base ' + h.base : '';
+        return h.cut ? 'cut' : '';
+    };
+    return LOSSES.map(one).join('|');
+}
+/**
+ * Whether a file's line is the line there of the same minute and expression (K6; until then histSameLine, histMergeOk and histFileSame).
+ * shown: of the line there, its answer as the file writes it ('≈|', '=|' or 'tool|' and the answer), the value #n takes (when the file
+ * gives one), and ans of both lines through the lines found. The same answer, kind (2.1), value (A1), memo (A2), angle (QRF-54) and ans.
+ */
+function sameRow(there, file, shown) {
+    if ((there.tool !== undefined) !== (file.tool !== undefined))
+        return false;
+    const fa = file.tool !== undefined ? 'tool|' + String(file.result || '') : (file.approx ? '≈|' : '=|') + String(file.result || '');
+    const sameAns = shown.answer === fa || (file.tool === undefined && String(there.result) === String(file.result) && !!there.approx === !!file.approx);
+    if (!sameAns || (file.kindKnown && !!file.noans !== !!there.noans))
+        return false;
+    const v = file.fileVal ? shown.value : '', fv = String(file.fileVal || '');
+    if (v && v !== fv && !decEq(v.replace(/^−/, '-'), fv.replace(/^−/, '-')))
+        return false;
+    if (file.note && file.note !== (there.note || ''))
+        return false;
+    if (file.contextKnown && file.angle && !file.tool && file.angle !== there.angle)
+        return false;
+    if (shown.ans && (!shown.ans[0] || JSON.stringify(shown.ans[0]) !== JSON.stringify(shown.ans[1])))
+        return false;
+    return true;
+}
+/** The version of the forms of the core (2.2.0: the form of a history line as HistoryRow describes it). */
+const FORMAT = Object.freeze({ history: 1 });
+/**
+ * The check of a line read back at the start (2.0.0, 0-A-1): 0 when it is left out, 1 kept as it is, 2 kept and set right in place.
+ * A line that is not an object, or whose expression or answer is not a text (nor a finite number, made a text), is left out; the
+ * other parts that should be texts and are not are taken away. A line of a tool of IT has no expression (set to '') and needs its
+ * name, input and answer as texts. (Moved as it was from histLineCheck of app.js: it changes the line it is given.)
+ */
+function checkRow(h) {
+    if (!(h && typeof h === 'object' && !Array.isArray(h)))
+        return 0;
+    const r = h;
+    let fixed = false;
+    for (const k of ['expr', 'result']) {
+        const v = r[k];
+        if (typeof v === 'number' && isFinite(v)) {
+            r[k] = String(v);
+            fixed = true;
+        }
+    }
+    // ((2.2.0, QRF-39) the number of the line, before the line of a tool returns: a whole number from 1 to MAX_LINE_NO, else taken away (the
+    // line gets a new one). Until then a line of a tool kept any n ({ toString: 0 } stopped the start), and 2^53 was kept, given again
+    // to the next lines)
+    if ('n' in r && !lineNoOk(r.n)) {
+        delete r.n;
+        fixed = true;
+    }
+    if (r.tool !== undefined) {
+        if (typeof r.tool !== 'string' || typeof r.tin !== 'string' || typeof r.result !== 'string')
+            return 0;
+        r.expr = '';
+        return fixed ? 2 : 1;
+    }
+    if (typeof r.expr !== 'string' || !r.expr.trim() || typeof r.result !== 'string')
+        return 0;
+    // ((2.2.1, K8) the parts the table checks: texts (input, tail, note) and lists (msgs))
+    for (const k of CHECK_TEXT)
+        if (k in r && typeof r[k] !== 'string') {
+            delete r[k];
+            fixed = true;
+        }
+    for (const k of CHECK_LIST)
+        if (k in r && !Array.isArray(r[k])) {
+            delete r[k];
+            fixed = true;
+        }
+    return fixed ? 2 : 1;
+}
+return Object.freeze({ MAX_LINE_NO, uniqueNumbers, nextNumber, FILE_COLUMNS, ROW_FIELDS, EDIT_KEYS, ROW_KINDS, TRANSIENT, FILE_KEY, lossOf, sameRow, FORMAT, checkRow });
+})();
 // ---- core/src/persist.ts
 core.persist = (function () {
 // QCalc core: what the page saves, by its key (2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4; WW-2). Every key the page
@@ -930,6 +1027,7 @@ core.persist = (function () {
 // A value kept before 2.2.1 (with no "kept") is read as it was: its texts as shown in the format of now.
 // The keys: exact names, or patterns with * for one part between dots (qalc.tool.*); an exact name is looked up first, then the patterns
 // in their order.
+var LINE_KINDS = core.history.ROW_KINDS;
 const KINDS = ['flag', 'count', 'text', 'data', 'expr', 'table'];
 const PARTS = ['history', 'notes', 'settings', 'study'];
 const ROW_KINDS = ['engine', 'text', 'flag', 'count', 'data'];
@@ -1064,15 +1162,10 @@ function registry(table) {
 // an entry of the page: its kind and its part of the reset and the data file (null: neither), and more
 const k = (kind, part, more) => Object.freeze(Object.assign({ kind, part }, more || {}));
 const t = (part, ...fields) => k('table', part, { fields: Object.freeze(fields) });
-const ROW = Object.freeze({
-    // ((§2.1 of appendix A) the expression and its own approximate decimals (unc) apart from the answer: each in the engine's form; the width
-    // of an approximate answer is not kept (stage 4, the Operand's approx; its column in the CSV is for the next version)
-    expr: 'engine', input: 'engine', unc: 'engine', result: 'engine', tail: 'engine', ign: 'engine',
-    note: 'text', angle: 'text', tool: 'text', icon: 'text', tin: 'text', shownHow: 'text',
-    approx: 'flag', cut: 'flag', big: 'flag', star: 'flag', noans: 'flag', shownRound: 'flag', formula: 'flag', edited: 'flag',
-    n: 'count', base: 'count', t: 'count', prec: 'count', fs: 'count',
-    cmp: 'data', msgs: 'data', ansAt: 'data', units: 'data', cas: 'data', round: 'data', state: 'data', mini: 'data'
-});
+// ((§2.1 of appendix A; K8, stage 4) the parts of a line of the history with their kinds: from the one table of the parts (history.ts
+// ROW_FIELDS). The expression and its own approximate decimals (unc) apart from the answer, each in the engine's form; the width of an
+// approximate answer is not kept (stage 4, the Operand's approx; its column in the CSV is for the next version)
+const ROW = LINE_KINDS;
 /**
  * Every key app.js saves (the page's registry: QalcCore.persist.registry(PAGE_KEYS)), with its kind and ((K8) its part of "Reset
  * everything…" and of the data file: a key added without them stops the tests). An expression typed and the tables of typed texts keep

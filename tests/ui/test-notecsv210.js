@@ -12,6 +12,7 @@
 //   NC--  no page errors
 // Usage: node tests/ui/test-notecsv210.js http://127.0.0.1:8787/
 const { chromium } = require('playwright');
+// ((2.2.1, stage 3: the owner 12-21 18:30) the notes are kept with their number format, { kept: 1, nf, t }: read inside it
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
@@ -57,7 +58,7 @@ async function read(browser, csv, o) {
   await page.evaluate((src) => { const re = new RegExp(src); const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => re.test(x.textContent.trim())); if (b) b.click(); }, o.choose.source);
   await sleep(1500);
   const after = await page.evaluate(() => { const s = document.querySelector('#sheet.open'); return s ? s.textContent.replace(/\s+/g, ' ') : ((document.getElementById('toast') || {}).textContent || ''); });
-  const table = await page.evaluate(() => { const t = localStorage.getItem('qalc.notes') || '{}', o = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); const m = o.memos.find((x) => x.id === o.cur) || o.memos[0]; return m.kind === 'table' ? { cols: m.table.cols.map((c) => c.n), rows: m.table.rows } : null; });
+  const table = await page.evaluate(() => { const t = localStorage.getItem('qalc.notes') || '{}', o0 = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t), o = o0 && o0.kept ? o0.t : o0; const m = o.memos.find((x) => x.id === o.cur) || o.memos[0]; return m.kind === 'table' ? { cols: m.table.cols.map((c) => c.n), rows: m.table.rows } : null; });
   const extra = o.after ? await o.after(page) : null;
   await ctx.close();
   return { table, opts, msg, after, extra };
@@ -107,7 +108,7 @@ async function read(browser, csv, o) {
       Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Insert a line above/.test(x.textContent)).click(); await wait(800);
     });
     await sleep(1500);
-    return page.evaluate(() => { const t = localStorage.getItem('qalc.notes') || '{}', o = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); return o.memos[0].lines; });
+    return page.evaluate(() => { const t = localStorage.getItem('qalc.notes') || '{}', o0 = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t), o = o0 && o0.kept ? o0.t : o0; return o.memos[0].lines; });
   } });
   check('NC06', 'a line put in above line 1: ' + JSON.stringify(ins.extra), JSON.stringify(ins.extra) === JSON.stringify(['', '# receipt #123', '// order #12', '5', '#4 + 1']), ins.extra);
   check('NC--', 'no page errors', errors.length === 0, errors);

@@ -17,6 +17,9 @@ defines nothing has no such limit.
 (2.2.1, refactor/k2-engine-plot-221: WW-3 of QCalc実装2's whole review of 12-21, stage 1E of refactor-prevention-221.md) A graph defines and
 saves nothing: plot and plot3d refuse an expression or a bound with ":=" or save(…) before any point (SD19–SD22).
 
+(2.2.1, N-1 of stage 0, the owner's decision of 12-21) The value given back as ans defines and saves nothing either: set_ans refuses a value
+with ":=" or save(…) before working it out; the value of a line is set as before (SD23–SD25).
+
 Linux: python3 -I tests/phase1/engine-defs.py [engine command …]
   (default: the app's engine app/jniLibs/arm64-v8a/libqalcengine.so, under qemu-aarch64-static when this computer is not arm64)
 """
@@ -223,6 +226,25 @@ def main():
     ys = (r1 or {}).get('series') or []
     check('SD22', r1 and r1.get('ok') and len(ys) == 2 and abs(ys[0]['y'][0] + 0.8414709848) < 1e-6 and r2 and r2.get('ok') and len((r2.get('series') or [{}])[0].get('z') or []) == 4,
           'an ordinary plot (sin x, and the equation x^2 = 2 point by point) and plot3d (sin x cos y) as before', [r1, r2])
+
+    # SD23–SD25 ((2.2.1, N-1 of stage 0, the owner's decision of 12-21) the value given back as ans defines and saves nothing: set_ans refuses
+    # a value with ":=" or save(…) ("… cannot define or save …"), before working it out; a value of a line is set as before
+    tries = [{'expr': 'save(7, "sa")'}, {'expr': '2 + save(5, "sb")'}, {'expr': 'sc := 3'}, {'expr': 'sf(x) := x', 'keep': True}]
+    got = [e.ask('set_ans', dict(q, timeout=8000))[0] for q in tries]
+    check('SD23', all(defines(r) for r in got), 'set_ans refuses save(…), := and f(x) := in the value', got)
+    r, s = e.ask('user_defs', {})
+    names = [v.get('name') for v in (r or {}).get('variables', [])] + [f.get('name') for f in (r or {}).get('functions', [])]
+    r2, s2 = e.ask('calc', {'expr': 'sa + sb', 'opts': {'precision': 15}, 'timeout': 3000})
+    check('SD24', r and r.get('ok') and not any(n in names for n in ('sa', 'sb', 'sc', 'sf')) and r2 and r2.get('ok') and r2.get('result') != '12',
+          'user_defs: none of sa, sb, sc, sf; sa + sb is not 7 + 5', [names, r2])
+    big = '1.' + '3' * 2000
+    r1, s1 = e.ask('set_ans', {'expr': '1/3', 'timeout': 8000})
+    c1, _ = e.ask('calc', {'expr': 'ans × 3', 'opts': {'precision': 15}, 'timeout': 3000})
+    r3, s3 = e.ask('set_ans', {'expr': big, 'precision': 2010, 'approx': True, 'timeout': 8000})
+    c3, _ = e.ask('calc', {'expr': 'ans', 'opts': {'precision': 2010, 'max_decimals': 2000}, 'timeout': 8000, 'max_chars': 5000})
+    check('SD25', r1 and r1.get('ok') and r1.get('set') is True and c1 and c1.get('result') == '1' and r3 and r3.get('ok') and r3.get('set') is True
+          and c3 and (c3.get('result') or '').startswith(big[:1000]),
+          'the value of a line as before: 1/3 (ans × 3 = 1), a decimal of 2,000 digits (its first 1,000 shown)', [r1, c1, r3, (c3 or {}).get('result', '')[:60]])
 
     e.stop()
     shutil.rmtree(home, ignore_errors=True)
