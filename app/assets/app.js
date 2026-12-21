@@ -33806,12 +33806,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const p = 10n ** BigInt(d.e < 0 ? -d.e : d.e); // num-ok: count (the places of a power of ten, bounded above)
       return d.e < 0 ? frac(d.m, p) : frac(d.m * p, 1n);
     };
+    /** @type {() => readonly [bigint, bigint]} */
     const atom = () => {
       if (s[i] === '-' || s[i] === '+') { const neg = s[i++] === '-', v = atom(); return neg ? frac(-v[0], v[1]) : v; }
       if (s[i] === '(') { i++; const v = sum(); if (s[i] !== ')') throw BAD; i++; return v; }
       return num();
     };
+    /** @type {() => readonly [bigint, bigint]} */
     const prod = () => { let v = atom(); while (s[i] === '*' || s[i] === '/') { const o = s[i++], w = atom(); v = o === '*' ? frac(v[0] * w[0], v[1] * w[1]) : frac(v[0] * w[1], v[1] * w[0]); } return v; };
+    /** @type {() => readonly [bigint, bigint]} */
     const sum = () => { let v = prod(); while (s[i] === '+' || s[i] === '-') { const o = s[i++], w = prod(); v = frac(v[0] * w[1] + (o === '+' ? w[0] : -w[0]) * v[1], v[1] * w[1]); } return v; };
     // (a division by 0: frac's RangeError; another error is not of the file, so it is not hidden)
     try { const v = sum(); return i === s.length ? v : null; } catch (e) { if (e === BAD || (e && e.name === 'RangeError')) return null; throw e; }
