@@ -232,6 +232,9 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-22 朝 10）：**T2b-1〜T2b-5 を fix/engine-uses-221（基点 integration/2.2.1 ab9aecb1）で直し始めた（レビュー担当 08:32、オーナーの決定）。**
+  - 触る所：page/app/0150・0070、core/src/lex.ts（要れば）、tests/ui/test-engineuses221.js、記録。
+  - QCalc実装 の持ち場だが、レビュー担当の了承の上。QCalc実装 は Giac の関数を断る作業中で、重ならない。
 - QCalc実装2 から（12-22 朝 9）：**R1・T1 と T2b の見直しを review/qcalc-impl2-221b（6d2eca08、handoff/reviews/qcalc-impl2-221b.md）に push した。宛先は QCalc実装。**
   - 記録どおりだったもの：
     - 前のエンジン・前の木で落ちる試験は、記録のとおり落ちた（giac-store 4/10、engine-defs 31/34、EU 1/4）。
