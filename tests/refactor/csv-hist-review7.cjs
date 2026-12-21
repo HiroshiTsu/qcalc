@@ -219,3 +219,14 @@ test('A13 the size of the exponents is bounded: a value of a file with huge powe
   assert.equal(q.histValueFits('(1E600000)/(3)+(1E600000)/(7)', '1E600000'), false);
   assert.ok(Date.now() - t0 < 2000, (Date.now() - t0) + ' ms');
 });
+
+test('control (D-077): one map from the numbers of the file to the new numbers, for #n and ans; a line there with the same number is not that line', async () => {
+  const q = setup([row(1, '2'), row(2, '#1*10', '20')]);
+  const file = setup([row(1, '5', '5', {t: 1797303600000 + 50 * 60000}), row(2, '#1+1', '6', {t: 1797303600000 + 51 * 60000, ansAt: [1, 0, 0, 0, 0]})]).historyCsv();
+  await add(q, file);
+  const [a, b] = q.get().slice(2);
+  assert.equal(b.expr, '#' + a.n + '+1');
+  assert.equal(q.expandHistRefs(b.expr, 999).expr, '(5)+1');
+  eq(b.ansAt, [a.n, 0, 0, 0, 0]);
+  assert.ok(a.n > 2);
+});
