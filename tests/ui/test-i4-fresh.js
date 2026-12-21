@@ -181,7 +181,7 @@ async function zeros(H) {
       const fmt = await H.numfmt('dot');
       await openInt(H); await sleep(800);
       const read = await boxes(H);
-      await H.page.evaluate(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => x.offsetParent && /^Insert$/.test(x.textContent.trim())); if (b) b.click(); });
+      await H.page.evaluate(() => { const b = Array.from(document.querySelectorAll('button[data-act="insert-form"]')).find((x) => x.offsetParent); if (b) b.click(); });
       await sleep(800);
       const field = await H.page.evaluate(() => document.getElementById('expr').value);
       const r = await H.calc(field);
