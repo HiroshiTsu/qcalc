@@ -61,6 +61,10 @@
     "t.the-history-has-given-its.61b36e": "Riwayat sudah memberikan nomor terakhirnya (#{0}): baris baru tidak bisa diberi nomor. Menghapus seluruh riwayat memulai lagi dari #1",
     "t.there-is-no-room-the-history.8b730f": "Tidak ada tempat: riwayat menyimpan {0} baris, dan {1} di antaranya disematkan dengan ★. Lepas sematan beberapa baris (⋯ › ★ Lepas sematan) lalu coba lagi",
     // (end of fix/qrf-52-78)
+    // 2.2.1 fix/review7-csv-hist (ChatGPT's 3rd review, A2): ★ of a history file
+    "t.put-on-1-line-already-in-the.017e9a": "(★ dipasang pada 1 baris yang sudah ada di riwayat)",
+    "t.put-on-lines-already-in-the.7a66f2": "(★ dipasang pada {0} baris yang sudah ada di riwayat)",
+    // (end of fix/review7-csv-hist)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Input buku pelajaran (MathLive): pecahan, pangkat, dan akar diketik seperti di buku pelajaran",
     "t.above-the-field-the.85b67c": "Di atas kolom, ekspresi diketik dengan tombol dalam bentuk buku pelajaran (pecahan: tahan ÷; ◀ ▶ bergerak di dalamnya); kolom di bawahnya menunjukkan yang dihitung. Dipakai sebagai pengganti tampilan alami",

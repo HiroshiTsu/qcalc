@@ -27,16 +27,25 @@
     for (const h of rows0 || history) {
       if (!h || typeof h !== 'object' || typeof h.expr !== 'string') continue;
       const shown = displayResult(h).replace(/^= /, '');
-      const value = !h.tool && typeof h.input === 'string' && (histDec(h.input) || histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '';
+      const value = histValueCell(h);
       rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), h.tool ? '' : decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || '', h.tool || '', histKindCell(h), cell(value, true), csvContext(h)].map((x, i) => (i === 1 || i === 2 || i === 5 || i === 9 ? x : cell(x))).join(sep));
     }
     return '\ufeff' + rows.join('\r\n') + '\r\n';
   }
   // The value of a decimal result as a number that spreadsheets read ("-0.6666666667"), or "".
+  // ((2.2.1, ChatGPT's 3rd review, A11) written as the table copy writes a number (sheetNumber, 0400): an exponent with its sign (1.50E+8;
+  // 4.2E7 as 4.2E+7) and a power of ten shown 1.0 × 10⁵ or 2.5 × 10^−3 (1.0E+5, 2.5E-3). Until then the column was empty for them (only
+  // "E-" was taken); "1.5 × 100 m" is still a product with a unit, not a number
+  const PLAIN_SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
   function plainNumber(h) {
     if (typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return '';
-    const t = h.result.split(/ [≈=] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-');
-    return /^-?\d+(?:\.\d+)?(?:E-?\d+)?$/.test(t) ? t : '';
+    const t = h.result.split(/ [≈=] /).pop().replace(/[\u202f\u2009]/g, '')
+      .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))$/, (m, plain, sup) => {
+        const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => String(PLAIN_SUP.indexOf(c))).replace(/[⁻−]/, '-').replace('⁺', '+');
+        return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, '');
+      })
+      .replace(/(\d)E([−+-]?)(\d+)$/, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d).replace(/−/g, '-');
+    return /^-?\d+(?:\.\d+)?(?:E[+-]\d+)?$/.test(t) ? t : '';
   }
   // ---- (1.17.1, item 13 of the list for 1.17: the owner's wish of 11-24, the choice of 11-29) a history file read back, QCalc Pro as
   // exporting. A CSV file of "Export the history" in any of the 10 languages (its header, 1.22.0), "," between the cells or ";" with the decimal
@@ -96,23 +105,40 @@
   // 2 e^(0.69x), 3 + 2 ln(x)) taken from a file for #n: numbers, x, + − × / ^, parentheses, e and ln only, 600 characters at most
   const FIT_FORM = /^(?:[0-9.xEe+\-−×*·\/^()\s]|ln)+$/;
   const fitFormOk = (t) => typeof t === 'string' && t.length <= 600 && /x/.test(t) && FIT_FORM.test(t);
+  // ((2.2.1, ChatGPT's 3rd review, A13, D-077) the value as a fraction of whole numbers (BigInt), [numerator, denominator], or null:
+  // worked out exactly, so that it is compared with the answer exactly (histValueFits). Until then in JavaScript numbers: (2^53 + 1) − 2^53
+  // was 0, so a file's value 0.00 was taken for an answer of 1.00; (2E400)/2 was Infinity, so a value of 1E400 was not. The powers of ten
+  // of its numbers are bounded (their exponents together at most LIMITS.input, 200,000 places): beyond, not a value (1e900000 × 1e900000
+  // would make numbers of millions of digits). The grammar is the same: numbers, + − × / and parentheses, 2,000 characters
   function histArith(t) {
     // ((2.2.0, QRF-33) a value kept from a row of a % ends with "%" ((100)/(3) %): it is compared in the unit shown (33.333 %)
     const s = String(t || '').replace(/[\s\u202f]/g, '').replace(/−/g, '-').replace(/[×*]/g, '*').replace(/÷/g, '/').replace(/%$/, '');
-    if (!s || s.length > 2000) return NaN;
-    let i = 0;
-    const num = () => { const m = /^(\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?/i.exec(s.slice(i)); if (!m) return NaN; i += m[0].length; return Number(m[0]); };
+    if (!s || s.length > 2000) return null;
+    const { frac, parseDec, LIMITS } = QalcCore.numbers, BAD = { bad: true };
+    let i = 0, places = 0;
+    const num = () => {
+      const m = /^(\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?/i.exec(s.slice(i)), d = m ? parseDec((m[0][0] === '.' ? '0' : '') + m[0]) : null;
+      if (!d) throw BAD;
+      places += d.e < 0 ? -d.e : d.e;
+      if (places > LIMITS.input) throw BAD;
+      i += m[0].length;
+      const p = 10n ** BigInt(d.e < 0 ? -d.e : d.e); // num-ok: count (the places of a power of ten, bounded above)
+      return d.e < 0 ? frac(d.m, p) : frac(d.m * p, 1n);
+    };
+    /** @type {() => readonly [bigint, bigint]} */
     const atom = () => {
-      if (s[i] === '-' || s[i] === '+') { const neg = s[i++] === '-'; const v = atom(); return neg ? -v : v; }
-      if (s[i] === '(') { i++; const v = sum(); if (s[i] !== ')') return NaN; i++; return v; }
+      if (s[i] === '-' || s[i] === '+') { const neg = s[i++] === '-', v = atom(); return neg ? frac(-v[0], v[1]) : v; }
+      if (s[i] === '(') { i++; const v = sum(); if (s[i] !== ')') throw BAD; i++; return v; }
       return num();
     };
-    const prod = () => { let v = atom(); while (s[i] === '*' || s[i] === '/') { const o = s[i++], w = atom(); v = o === '*' ? v * w : v / w; } return v; };
-    const sum = () => { let v = prod(); while (s[i] === '+' || s[i] === '-') { const o = s[i++], w = prod(); v = o === '+' ? v + w : v - w; } return v; };
-    const v = sum();
-    return i === s.length && Number.isFinite(v) ? v : NaN;
+    /** @type {() => readonly [bigint, bigint]} */
+    const prod = () => { let v = atom(); while (s[i] === '*' || s[i] === '/') { const o = s[i++], w = atom(); v = o === '*' ? frac(v[0] * w[0], v[1] * w[1]) : frac(v[0] * w[1], v[1] * w[0]); } return v; };
+    /** @type {() => readonly [bigint, bigint]} */
+    const sum = () => { let v = prod(); while (s[i] === '+' || s[i] === '-') { const o = s[i++], w = prod(); v = frac(v[0] * w[1] + (o === '+' ? w[0] : -w[0]) * v[1], v[1] * w[1]); } return v; };
+    // (a division by 0: frac's RangeError; another error is not of the file, so it is not hidden)
+    try { const v = sum(); return i === s.length ? v : null; } catch (e) { if (e === BAD || (e && e.name === 'RangeError')) return null; throw e; }
   }
-  const histValueOk = (t) => Number.isFinite(histArith(t));
+  const histValueOk = (t) => !!histArith(t);
   // ((ChatGPT's 2.1.1 review of 12-15, QRF-28) the longest expression a tool writes, so that every line it keeps is read back from the file:
   // the price with its four boxes (price, tax, two discounts), each with the most a box takes (QalcCore.numbers.LIMITS.input significant
   // digits, written with zeros at most twice that, a sign and a decimal point), and the words around them
@@ -126,35 +152,50 @@
   // value: its solutions [2  −2]); "" for a calculation
   // ((2.2.0, fix/result-rounding, QRF-30) and how a kept value was shown rounded when not to the nearest: "down" or "up" (read back by
   // parseHistoryFile; a file of 2.1 has neither: to the nearest, as before)
-  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : 'noans') : '', h.cmp ? 'cmp' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : ''].filter(Boolean).join(' '));
+  // ((2.2.1, ChatGPT's 3rd review, A6) and "cut": an answer cut with … (fitHistory, an answer too long), which #n cannot use (read back, a
+  // file without the word, written before 2.2.1, is known by its …)
+  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : 'noans') : '', h.cmp ? 'cmp' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : '', h.cut ? 'cut' : ''].filter(Boolean).join(' '));
   // a list of numbers in brackets, the value of an equation's answer ([2  −2]; a matrix [1  2; 3  4])
   const HIST_NUM = '[−-]?\\d+(?:\\.\\d+)?(?:E[+−-]?\\d+)?';
   const HIST_VEC = new RegExp('^\\[\\s*' + HIST_NUM + '(?:(?:\\s+|\\s*;\\s*)' + HIST_NUM + ')*\\s*\\]$', 'i');
+  // the value of a line that the file writes in its column "QCalc 2.1 value" (what #n takes: a value kept from a tool, the exact value of an
+  // answer when it is plain arithmetic or a decimal, the solutions of an equation), or ''. ((2.2.1, A1) also what the lines of a file and of
+  // the history are compared by, histSameLine)
+  const histValueCell = (h) => (!h.tool && typeof h.input === 'string' && (histDec(h.input) || histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '');
   // the value of an equation's answer ("x = 2", "x = 2 or x = −2"): its solutions (2, [2  −2]), each the number after an "=" of the
   // answer, in order (a value that is not so is not taken)
   function histSolFits(t, res) {
     const want = String(res).split('=').slice(1).map((p) => (new RegExp('^\\s*(' + HIST_NUM + ')(?:\\s|$)', 'i').exec(p) || [])[1]);
     if (!want.length || want.some((x) => !x) || String(t).length > 2000) return false;
     const v = /^\[(.*)\]$/.exec(String(t).trim()), got = v ? v[1].trim().split(/\s*;\s*|\s+/) : [String(t).trim()];
-    const num = (x) => Number(String(x).replace(/−/g, '-'));
-    return (v ? HIST_VEC.test(String(t).trim()) : new RegExp('^' + HIST_NUM + '$', 'i').test(got[0])) && got.length === want.length && got.every((g, i) => num(g) === num(want[i]));
+    // ((2.2.1, ChatGPT's 3rd review, A4) compared as decimals, exactly (1.50E+2 is 150): until then as JavaScript numbers, so a solution
+    // changed by one at 2^53 (9007199254740993 for 9007199254740992) was taken, and 1E400 was 2E400 (both Infinity)
+    const num = (x) => String(x).replace(/−/g, '-');
+    return (v ? HIST_VEC.test(String(t).trim()) : new RegExp('^' + HIST_NUM + '$', 'i').test(got[0])) && got.length === want.length && got.every((g, i) => QalcCore.numbers.decEq(num(g), num(want[i])));
   }
   // (the value v of a file's line and its answer as kept (res: "33.3", "1458", "0.3333333333"): v is within half a unit of the last
-  // digit shown of the answer, or equal to it at 12 significant digits)
+  // digit shown of the answer)
   // (how: how the answer was shown rounded, 'down' or 'up' (QRF-30); else to the nearest)
   function histValueFits(t, res, how) {
+    // ((2.2.0, QRF-33) a profit shown with its sign, "+0円": the "+" is not part of the number)
+    const sh = String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/^\+/, '').replace(/[^\d.E+\-^]+$/i, '').replace(/×10\^([+-]?\d+)$/, 'E$1');
+    const mode = how === 'down' || how === 'up' ? how : 'near';
     // ((QRF-22) an exact decimal: compared with the answer shown exactly (its rounding, digit by digit; "m × 10^e" read as the decimal)
-    if (histDec(t)) {
-      // ((2.2.0, QRF-33) a profit shown with its sign, "+0円": the "+" is not part of the number)
-      const sh = String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/^\+/, '').replace(/[^\d.E+\-^]+$/i, '').replace(/×10\^([+-]?\d+)$/, 'E$1');
-      return QalcCore.numbers.fitsShown(t.replace(/^−/, '-'), sh, how === 'down' || how === 'up' ? how : 'near');
-    }
-    const v = histArith(t), m = /^-?(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?$/i.exec(String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/[^\d.E+-]+$/i, ''));
-    if (!Number.isFinite(v) || !m) return false;
-    // ((2.1.0, B-10 R6-06) an integer shown with fewer significant digits ends in zeros: 1,600 of 1,648 (2 digits) is within 50
-    const z = m[2] ? 0 : /0*$/.exec(m[1])[0].length;
-    const r = Number(m[0]), unit = Math.pow(10, -((m[2] || '').length) + (m[3] ? Number(m[3]) : 0) + (z < m[1].length ? z : 0));
-    return Math.abs(v - r) <= unit / 2 * (1 + 1e-9) || Math.abs(v - r) <= 1e-12 * Math.max(1, Math.abs(r));
+    if (histDec(t)) return QalcCore.numbers.fitsShown(t.replace(/^−/, '-'), sh, mode);
+    // ((2.2.1, A13) arithmetic: its fraction n/d (histArith) against the decimal shown r and the unit u of its last digit, as whole numbers
+    // (the rule of fitsShown: to the nearest |v − r| ≤ u/2; down and up the size of v from that of r by less than u, the signs the same).
+    // ((2.1.0, B-10 R6-06) an integer shown with fewer significant digits ends in zeros: 1,600 of 1,648 (2 digits) is within 50)
+    const v = histArith(t), m = /^-?(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?$/i.exec(sh), r = m ? QalcCore.numbers.parseDec(sh) : null;
+    if (!v || !r) return false;
+    const zeros = m[2] || !/[1-9]/.test(m[1]) ? 0 : /0*$/.exec(m[1])[0].length, ue = r.e + zeros, low = r.e < 0 ? r.e : 0;
+    if (-low > QalcCore.numbers.LIMITS.input || ue - low > QalcCore.numbers.LIMITS.input) return false; // (a power of ten too large to make)
+    const p10 = (k) => 10n ** BigInt(k); // num-ok: count (places, bounded above)
+    const a = v[0] * p10(-low), b = r.m * p10(r.e - low) * v[1], u = p10(ue - low) * v[1];
+    const abs = (x) => (x < 0n ? -x : x);
+    if (mode === 'near') return 2n * abs(a - b) <= u;
+    if (r.m !== 0n && (a < 0n) !== (r.m < 0n)) return false;
+    const d = mode === 'down' ? abs(a) - abs(b) : abs(b) - abs(a);
+    return d >= 0n && d < u;
   }
   // ((2.1.0, fix/tool-lines-csv, B-10 A06) a line of a tool read from a history file: { tool, icon, tin } from the tool's column (its id, the
   // icon and the input from the expression's cell "🔢 255"), or, in a file written before that column (2.0.0 to 2.1.0), from the icon of a
@@ -232,7 +273,7 @@
       if (!ok) continue;
       const cands = (byKey.get(histMinute(h) + '|' + e) || []).filter((x) => !taken.has(x));
       const snapshot = Array.isArray(h.ansAt) ? mapSnapshot(h.ansAt, nos) : null;
-      const c = cands.find((x) => histSameLine(x, h) && (!h.contextKnown || !h.angle || h.tool || h.angle === x.angle)
+      const c = cands.find((x) => histSameLine(x, h) && histMergeOk(x, h) && (!h.contextKnown || !h.angle || h.tool || h.angle === x.angle)
         && (!snapshot || (Array.isArray(x.ansAt) && JSON.stringify(mapSnapshot(x.ansAt, present)) === JSON.stringify(snapshot))));
       if (!c) { if (cands.length) differ.add(h); continue; }
       taken.add(c); same.set(h, c);
@@ -255,8 +296,18 @@
     const fa = f.tool !== undefined ? 'tool|' + String(f.result || '') : (f.approx ? '≈|' : '=|') + String(f.result || '');
     const sameAns = histAnswerKey(h) === fa || (f.tool === undefined && String(h.result) === String(f.result) && !!h.approx === !!f.approx);
     // ((B-10 R6-03) a file of the form of 2.1 says the kind: a value kept from a tool is not a calculation of the same answer)
-    return sameAns && (!f.note || f.note === (h.note || '')) && (!f.kindKnown || !!f.noans === !!h.noans);
+    if (!sameAns || (f.kindKnown && !!f.noans !== !!h.noans)) return false;
+    // ((2.2.1, ChatGPT's 3rd review, A1) and the value #n takes, when the file gives one (taken: within the answer shown) and the line there
+    // has one: two prices shown 1,600 of 1,648 and 1,649 are two lines. Until then the file's line was taken for the line there, and the
+    // file's "#1 + 1" (1650) became (1648) + 1 when worked out again. A value on one side only is not a difference (a file of before, a
+    // value that did not fit its answer): as before
+    const there = f.fileVal ? histValueCell(h) : '';
+    return !there || there === f.fileVal || QalcCore.numbers.decEq(there.replace(/^−/, '-'), f.fileVal.replace(/^−/, '-'));
   }
+  // ((2.2.1, ChatGPT's 3rd review, A2, D-077) whether the line of the file and the line there, the same line (histSameLine), are one line
+  // with the memos and ★ of both: the memo of the file none or the same (another memo: a line of its own, the memo there kept). ★ only on
+  // the file's line is put on the line there when the file is added (readHistoryFile); ★ only on the line there stays
+  const histMergeOk = (h, f) => !f.note || f.note === (h.note || '');
   // ((1.17.1, the review of 11-29 18:44, M3) the lines read get numbers of their own (never given twice, as always), and "#12" in their
   // expressions is changed to the new number of the line that was #12 in the file (or of the same line already in the history). A
   // reference to a line that is not in the file, or any reference in a file without the column "#" (written before 1.17.1), becomes
@@ -272,6 +323,7 @@
       if (Array.isArray(h.ansAt)) h.ansAt = mapSnapshot(h.ansAt, map);
       delete h.contextKnown;
       delete h.kindKnown; // ((B-10 R6-03) only for the comparison
+      delete h.fileVal; // ((2.2.1, A1) the same
     }
   }
   // "2026-11-29 14:28" (as written), also "2026/11/29 14:28" and with seconds; the time of the phone
@@ -295,7 +347,19 @@
     // ((2.1.0, B-10 R6-03) the columns of the form of 2.1, by their headings (a form of 2.1 or later of 2.x); none: written before 2.1
     for (const k of ['kind', 'value']) col[k] = head.findIndex((c) => { const m = HIST_FORM.exec(c); return !!m && m[3] === k && +m[1] === 2 && +m[2] >= 1; });
     col.context = head.indexOf(HIST_CONTEXT.toLowerCase());
-    const unguard = (c) => String(c || '').trim().replace(/^'(?=[=+\-@\t\r])/, ''); // (the ' written before =, +, - and @ for spreadsheets)
+    // ((2.2.1, ChatGPT's 3rd review, A3, D-077) a number given to two lines of the file (1 and 01 are one number) is a file made or changed
+    // by hand: refused whole, before anything is read, matched or numbered (the history and its next number stay as they are). Until
+    // then the later line took the number: "#1 + 1" of the file used the line numbered 01 (7), not the line 1
+    if (col.no >= 0) {
+      const seen = new Set();
+      for (let i = 1; i < rows.length; i++) {
+        const id = String(rows[i][col.no] || '').trim().replace(/^0+(?=\d)/, '');
+        if (!/^\d{1,9}$/.test(id) || id === '0') continue;
+        if (seen.has(id)) return { error: 'histformat' };
+        seen.add(id);
+      }
+    }
+    const unguard =(c) => String(c || '').trim().replace(/^'(?=[=+\-@\t\r])/, ''); // (the ' written before =, +, - and @ for spreadsheets)
     const lines = [];
     let bad = 0;
     const now = clock.now();
@@ -326,6 +390,13 @@
       if (!expr || !res || expr.length > HIST_EXPR_MAX || res.length > MAX_RESULT + 100) { bad++; continue; }
       const t = col.date >= 0 ? histTimeFromFile(r[col.date]) : null;
       const h = { expr, result: res, approx, base: 10, angle: S.angle, msgs: [], t: t || now - (rows.length - i) };
+      // ((2.2.1, ChatGPT's 3rd review, A6) an answer cut with … ("123…", or its beginning and its end "123 … 789"): cut as it was, so not a value
+      // for #n; until then the text came back as a line of its own, and #n put "(777…)" in a calculation
+      if (/…$| … /.test(res)) h.cut = true;
+      // ((2.2.1, A11) an answer with the prefix of a base (0x10, 0b101, −0o77): read in that base, as it was shown (#n gives 0x10, and the
+      // statistics and the number column do not take it for a decimal: the statistics took 0x10 as 0 with the unit x10)
+      const bp = /^[−-]?0([xbo])[0-9A-Fa-f.]+$/.exec(res);
+      if (bp) h.base = bp[1] === 'x' ? 16 : bp[1] === 'b' ? 2 : 8;
       // ((2.1.0, B-10 R6-03) a value kept from a tool (not ans), and the value of a line for #n: plain arithmetic of numbers that is within
       // the rounding of the answer shown (a value that is not that of its answer is not taken: the answer stays what #n uses)
       if (col.kind >= 0) {
@@ -336,10 +407,13 @@
         if (kinds.indexOf('formula') >= 0 && fitFormOk(expr)) { h.formula = true; h.input = expr; }
         // ((2.1.0, B-10 C1) the answer of an equation or a comparison: so again (it came back as a calculation: "= x = 2", #n gave x)
         if (kinds.indexOf('cmp') >= 0) h.cmp = true;
+        if (kinds.indexOf('cut') >= 0) h.cut = true; // ((2.2.1, A6)
         if (kinds.indexOf('down') >= 0) h.shownHow = 'down'; else if (kinds.indexOf('up') >= 0) h.shownHow = 'up'; // ((QRF-30)
       }
       const val = col.value >= 0 ? unguard(r[col.value]) : '';
-      if (val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res, h.shownHow))) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
+      const took = !!val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res, h.shownHow));
+      if (took) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
+      if (took) h.fileVal = val; // ((2.2.1, A1) the value taken, for histSameLine (taken out when the line is read: renumberRead)
       if (col.context >= 0 && !readContext(h, String(r[col.context] || ''))) return { error: 'histformat' };
       if (col.context >= 0) h.contextKnown = true;
       if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
@@ -358,7 +432,14 @@
   // is found before the file is written (saveChecked)
   // ((fix/r2-safestore, SS-02) the answer shown without the separators of the groups of three (ungroupText, and a space between digits):
   // "1 600円" is read back "1600円", 1,234,567.5 as 1234567.5, the same numbers; how an answer is grouped is not what it is)
-  const histCsvKey = (h) => JSON.stringify([!!h.tool, h.tool ? h.tool + '\u0001' + h.tin : h.expr, ungroupText(displayResult(h)).replace(/(\d)[\s\u202f\u2009\u00a0]+(?=\d)/g, '$1'), !!h.star, String(h.note || '').trim(), h.n || h.old || 0, h.noans && typeof h.input === 'string' ? h.input : '', csvContext(h)]);
+  // ((2.2.1, ChatGPT's 3rd review, A5, D-077) and what a file cannot keep of a line, so that such a line is said before the file is written
+  // ("Export anyway", at that line): the approximate decimals of its expression (unc: worked out again with their ± (1.414 ± 0.0005 + 1);
+  // read back they were exact, 1.414 + 1), and an answer in another base without its prefix (10 in base 16 came back the decimal 10). A
+  // line cut with … comes back cut (A6). What is compared is what changes a value: not how an answer is written (its groups, the 円 of a
+  // price kept, RF03), nor an exact value behind a decimal shown (√2 ≈ 1.414 comes back approximate: its digits and their width, nothing
+  // made up)
+  const histLoss = (h) => (h.tool ? '' : (Array.isArray(h.unc) && h.unc.length ? 'unc' : '') + '|' + (h.base !== undefined && String(h.base) !== '10' && !/^[−-]?0[xbo]/.test(String(h.result || '')) ? 'base ' + h.base : '') + '|' + (h.cut ? 'cut' : ''));
+  const histCsvKey = (h) => JSON.stringify([!!h.tool, h.tool ? h.tool + '\u0001' + h.tin : h.expr, ungroupText(displayResult(h)).replace(/(\d)[\s\u202f\u2009\u00a0]+(?=\d)/g, '$1'), !!h.star, String(h.note || '').trim(), h.n || h.old || 0, h.noans && typeof h.input === 'string' ? h.input : '', csvContext(h), histLoss(h)]);
   // (fix/r2-safestore: what else the reading found, by the lines read: the lines it could not read, whether the file has numbers, its form)
   const HIST_READ = new WeakMap();
   const HIST_CSV = CODECS.add({
@@ -376,6 +457,11 @@
     const there = histFileSame(got.lines, history, got.numbered); // ((2.1.0, B-10 A01) with the references
     const fresh = got.lines.filter((h) => !there.has(h));
     const same = got.lines.length - fresh.length;
+    // ((2.2.1, ChatGPT's 3rd review, A2, D-077) ★ only on a line of the file that is a line there: put on that line when the file is added, so
+    // that it is one line with ★ (until then the file's ★ was lost). Put on with the lines added, after every check; taken back with Undo
+    const stars = [...new Set(got.lines.filter((f) => f.star && there.has(f) && !there.get(f).star).map((f) => there.get(f)))];
+    const starNote = () => (stars.length === 1 ? tr('t.put-on-1-line-already-in-the.017e9a', '(★ put on 1 line already in the history)', '（履歴にある 1 行に ★ を付けました）')
+      : trf('t.put-on-lines-already-in-the.7a66f2', '(★ put on {0} lines already in the history)', '（履歴にある {0} 行に ★ を付けました）', stars.length));
     // ((2.1.0, R6-04, J6-01 in part) the lines with another answer than a line of the same minute and expression: said before and after)
     const differ = there.differ.size;
     let how = 'add';
@@ -398,11 +484,19 @@
           : trf('t.lines-with-a-different.4b99f9', '({0} lines with a different answer will be added as new lines)', '（答えの違う {0} 行は別の行として足します）', differ)) : '') + old21 + (toolNote ? '\n' + toolNote : '');
       how = await sheet(title, [['add', trf('t.add-them-at-the-end-lines.9cbb23', 'Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('t.use-them-in-place-of-the.96ee1e', 'Use them in place of the history', '今の履歴と置き換える')]], !!(old21 || toolNote));
       if (!how) return;
-      if (how === 'add' && !fresh.length) { toast(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）'), 2600); return; }
+      if (how === 'add' && !fresh.length) {
+        if (!stars.length) { toast(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）'), 2600); return; }
+        // ((A2) nothing new but ★: put on, with Undo
+        if (!histStore.room(stars.length)) return;
+        for (const c of stars) c.star = true;
+        historyChanged();
+        toast(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）') + ' ' + starNote(), 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { for (const c of stars) delete c.star; historyChanged(); }]);
+        return;
+      }
     }
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the numbers for the lines read, and room beside the lines with ★ when they are added
     if (!histStore.room(how === 'replace' ? got.lines.length : fresh.length, true)) return;
-    if (how !== 'replace' && !histStore.room()) return;
+    if (how !== 'replace' && !histStore.room(stars.length + 1)) return; // ((A2) with the lines that get ★
     if (histEdit) endHistEdit(true);
     if (kept) releaseKept('clear', true);
     const old = history, oldNos = ansNos.slice();
@@ -410,6 +504,7 @@
     // (M3: the lines of the file already in the history keep their number there, for the references to them)
     const keptNos = how === 'replace' ? [] : got.lines.filter((h) => h.old && there.has(h)).map((h) => [h.old, there.get(h).n]);
     renumberRead(added, keptNos, got.numbered);
+    if (how !== 'replace') for (const c of stars) c.star = true; // ((A2)
     histStore.keep(how === 'replace' ? added.slice() : history.concat(added));
     const lost = added.filter((h) => history.indexOf(h) < 0).length;
     historyChanged();
@@ -426,9 +521,11 @@
       + (diffAdded ? ' ' + (diffAdded === 1 ? tr('t.1-line-with-a-different.f31f7a', '(1 line with a different answer was added with a new number)', '（答えの違う 1 行を新しい番号で足しました）')
         : trf('t.lines-with-a-different.0c0d56', '({0} lines with a different answer were added with new numbers)', '（答えの違う {0} 行を新しい番号で足しました）', diffAdded)) : '')
       + (lost ? ' ' + trf('t.the-oldest-were-not-kept-300.e25c45', '(the oldest {0} were not kept: 300 lines at most)', '（古い {0} 行は残しません。履歴は 300 行まで）', lost) : '')
+      + (how !== 'replace' && stars.length ? ' ' + starNote() : '')
       + (got.bad ? ' ' + trf('t.lines-could-not-be-read.351c00', '({0} lines could not be read)', '（読めない行が {0} 行ありました）', got.bad) : '')
       + (toolNote && !old.length && !old21 ? ' ' + toolNote : ''); // (read into an empty history with no sheet before it: said now)
     toast(msg, toolNote && !old.length && !old21 ? 9000 : 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => {
+      if (how !== 'replace') for (const c of stars) delete c.star; // ((A2)
       histStore.keep(old.concat(history.filter((h) => added.indexOf(h) < 0 && old.indexOf(h) < 0))); // (with anything calculated meanwhile)
       historyChanged();
       histEl.scrollTop = histEl.scrollHeight;

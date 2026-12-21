@@ -62,6 +62,10 @@
     "t.the-history-has-given-its.61b36e": "紀錄的編號已用到最後一個（#{0}），新的一行無法再編號。清除全部紀錄後會從 #1 重新開始",
     "t.there-is-no-room-the-history.8b730f": "沒有空間：紀錄最多保留 {0} 行，其中 {1} 行以 ★ 固定。請取消部分行的固定（⋯ › ★ 取消固定）後再試一次",
     // (end of fix/qrf-52-78)
+    // 2.2.1 fix/review7-csv-hist (ChatGPT's 3rd review, A2): ★ of a history file
+    "t.put-on-1-line-already-in-the.017e9a": "（已在紀錄中的 1 行加上 ★）",
+    "t.put-on-lines-already-in-the.7a66f2": "（已在紀錄中的 {0} 行加上 ★）",
+    // (end of fix/review7-csv-hist)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "課本式輸入（MathLive）：照課本的樣子輸入分數、次方和根號",
     "t.above-the-field-the.85b67c": "在輸入欄上方，用按鍵照課本的樣子輸入算式（分數：長按 ÷；◀ ▶ 在其中移動）；下方的輸入欄顯示要計算的算式。代替自然顯示使用",

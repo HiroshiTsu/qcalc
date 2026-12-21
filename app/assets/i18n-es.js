@@ -73,6 +73,10 @@
     "t.the-history-has-given-its.61b36e": "El historial ya dio su último número (#{0}): las líneas nuevas no pueden tener uno. Si borras todo el historial, vuelve a empezar en #1",
     "t.there-is-no-room-the-history.8b730f": "No hay espacio: el historial guarda {0} líneas y {1} de ellas están fijadas con ★. Deja de fijar algunas líneas (⋯ › ★ Dejar de fijar) y vuelve a intentarlo",
     // (end of fix/qrf-52-78)
+    // 2.2.1 fix/review7-csv-hist (ChatGPT's 3rd review, A2): ★ of a history file
+    "t.put-on-1-line-already-in-the.017e9a": "(★ puesta en 1 línea que ya estaba en el historial)",
+    "t.put-on-lines-already-in-the.7a66f2": "(★ puesta en {0} líneas que ya estaban en el historial)",
+    // (end of fix/review7-csv-hist)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Entrada de libro de texto (MathLive): fracciones, potencias y raíces como en un libro de texto",
     "t.above-the-field-the.85b67c": "Sobre el campo, la expresión se escribe con las teclas en su forma de libro de texto (fracción: mantén pulsado ÷; ◀ ▶ se mueven por ella); el campo de abajo muestra lo que se calcula. Se usa en lugar de la presentación natural",
