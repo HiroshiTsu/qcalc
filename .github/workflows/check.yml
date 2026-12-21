@@ -99,6 +99,8 @@ jobs:
         run: node tests/refactor/qrf-symbols.cjs .
       - name: ChatGPT's 2nd review of 2.2.0 (QRF-52–78), the history and its references (QCalc実装2's items) - each failed before its fix
         run: node --test tests/refactor/history-review-220.cjs
+      - name: The history's CSV file and the history kept (ChatGPT's 3rd review of 2.2.0, A1-A6, A13, A11 of the CSV; QCalc実装2) - failed before its fix
+        run: node --test tests/refactor/csv-hist-review7.cjs
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
         run: node core/tools/ratchet.mjs
       - name: The TypeScript errors of app.js (checkJs) may not go up (2.2.0)
