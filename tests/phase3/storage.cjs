@@ -7,6 +7,9 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
+// ((2.2.1, the full test of d545fd6f) the page's store and Bridge use the core since stage 3 (QalcCore.persist, QalcCore.fresh): the core
+// script is run first, as the page loads qalc-core.js before app.js
+const coreOf = () => { const w = {}; vm.runInNewContext(fs.readFileSync('app/assets/qalc-core.js', 'utf8'), { window: w }); return w.QalcCore; };
 const source = fs.readFileSync('app/assets/app.js', 'utf8');
 const a = source.indexOf('  const nativeState =');
 const b = source.indexOf('  // The language of the user interface', a);
@@ -17,6 +20,7 @@ const genOf = (t) => (t && t.charCodeAt(0) === 1 ? Number(t.slice(2, t.indexOf('
 let native, local, full = false;
 // (StateStore.save: a text longer than MAX_CHARS becomes the deletion of its generation)
 const store = vm.runInNewContext(source.slice(a,b) + '\nstore', {
+  QalcCore: coreOf(),
   window: {QalcNative: {loadState: () => native, saveState: (_,v) => {native = v && v.length > max ? mark(genOf(v)) : v;}}},
   localStorage: {getItem: () => local, setItem: (_,v) => {if (full) throw Error('quota'); local=v;}},
   // ((2.2.0, R5) the store reads the time through the clock of the page: the slice is given one)
