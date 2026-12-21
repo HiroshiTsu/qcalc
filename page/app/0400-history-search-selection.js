@@ -331,6 +331,10 @@
   const tableExpr = (h) => {
     let t = (h.tool ? String(h.tin || '') : toDisplay(String(h.expr || ''))).replace(/[\t\n]+/g, ' '); // ((QRF-76) a tool's line: its input)
     if (/^[\d\s.,:\/÷−-]+$/.test(t) && !/^[−-]?\d+(?:[.,]\d+)?$/.test(t.trim())) t = t.replace(/\s*\/\s*/g, ' ÷ ').replace(/(\S)\s*[−-]\s*/g, '$1 − ').replace(/\s*:\s*/g, '∶');
+    // ((2.2.0, fix/review7-stats-input, A7: ChatGPT's review of 12-21, the owner's decision) a number alone in parentheses, (2), as ((2)):
+    // pasted back (pastedExpr, ungroupPasted) (2) is −2 as in an accounting table, which stays so for a table from elsewhere. Until then
+    // (2) and (3) copied as a table and made lines of the history again were −2 and −3
+    if (!h.tool && /^\(\s*[¥$€£₩]?\s*\d[\d.,\s]*\)$/.test(t.trim())) t = '(' + t.trim() + ')';
     return /^-/.test(t) ? '−' + t.slice(1) : /^[=+@]/.test(t) ? "'" + t : t;
   };
   async function copySelectedTable() {
