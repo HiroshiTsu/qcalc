@@ -2,7 +2,8 @@
 // takes the values in the engine's form and writes them, once, as cells of the table in the number format of now; the lines selected, a
 // paste and the table of values send the values so. Each value sent reads back from its cell as the same decimal, in both formats.
 // (K5) a table written again in another number format, and the question about an old table, compare the decimals read, not Numbers.
-// Run from the QCalc repository root: node --test tests/refactor/k4-stats-entry.cjs
+// Run from the QCalc repository root: node --test tests/refactor/k4-stats-entry.cjs; on another tree (the code before a fix, with the test
+// of now): node tests/refactor/k4-stats-entry.cjs <tree> (tests/lib/tree.cjs, T4)
 // Page contracts only (a Node vm of the page, the harness of review7-stats-input.cjs): no engine, no browser, no user data.
 'use strict';
 const fs = require('node:fs');
@@ -10,14 +11,15 @@ const path = require('node:path');
 const vm = require('node:vm');
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const read = f => fs.readFileSync(f, 'utf8');
-const root = path.resolve('app/assets');
+const {treeOf} = require('../lib/tree.cjs');
+const tree = treeOf(), read = f => fs.readFileSync(f, 'utf8');
+const root = tree.at('app/assets');
 // (A15) the kept state the statistics open with, after it was written in the number format of now: openStatsTool stops there
-const page0 = fs.readdirSync('page/app').filter(f => f.endsWith('.js')).sort().map(f => read('page/app/' + f)).join('').replace('const statsWith =', 'let statsWith =');
+const page0 = tree.list('page/app', '.js').map(f => tree.read('page/app', f)).join('').replace('const statsWith =', 'let statsWith =');
 const page = page0.replace('const ex0 = STAT_EX()[0];', 'if (window.statsProbe) { window.statsProbe.result = saved; return; } const ex0 = STAT_EX()[0];');
 assert.notEqual(page, page0, 'openStatsTool: const ex0 not found');
-const core = Object.fromEntries(fs.readdirSync('core/src').filter(f => f.endsWith('.ts')).map(f => [f.split('.')[0], require(path.resolve('core/src', f))]));
-const vmCode = read('tests/lib/page-vm.cjs')
+const core = Object.fromEntries(tree.list('core/src', '.ts').map(f => [f.split('.')[0], require(tree.at('core/src', f))]));
+const vmCode = read(path.join(__dirname, '..', 'lib', 'page-vm.cjs'))
   .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','math3d.js','it.js','app.js']}")
   .replace("const js = read('app.js');", 'const js = page;')
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;')
