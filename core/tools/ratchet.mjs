@@ -15,7 +15,8 @@
 //   clock     the time read in app.js without the clock (R5): Date.now() and new Date() with nothing in it. 0, and it stays 0 (the
 //             page reads the time through clock.now() and clock.date(), QalcCore.clock).
 //   engine    the questions of app.js to the engine that do not go through the gate of the tools, askEngine (2.2.0, D-056 EngineGate):
-//             Bridge.send('calc', …) outside askEngine. Code moved to askEngine (or to a helper that uses it) makes it go down.
+//             Bridge.send('calc', …) outside askEngine ((2.2.1, stage 1) and Bridge.ask('calc', …) and Bridge.commit('calc', …): the two
+//             ways of K2 are not a gate of the tools). Code moved to askEngine (or to a helper that uses it) makes it go down.
 //   orphans   the translations (the page's file and the tools' file of each of the 8 languages) whose English is no text of QCalc's
 //             scripts any more: left when an English text was changed or its code taken out (2.2.0, design-review-20261214 #6). With
 //             "texts", a changed English text stops CI until its translations follow it.
@@ -28,9 +29,10 @@
 //             as no check saw them: err() of it-trace, the table of names of cad.js, the look of it.js chosen by a condition).
 // The guards of stage 0 of the refactoring against the faults of 2.2.1 (handoff/plan/refactor-prevention-221.md §3; the owner's decision
 // of 12-21 14:37: in CI with the counts of now as their limits, made to go down by stages 1 to 3):
-//   effects     (K2) a request to the engine that may change something, written in app.js: an object with preview: false or store: true,
-//               outside the one function that may (commit, stage 1). A tool, the preview, a graph, a value worked out again, the
-//               statistics or a CSV ask with preview (WW-3, CN-1, CW-4, MK04 were such requests).
+//   effects     (K2) a request to the engine that may change something, written in app.js: an object with a preview that is not the
+//               literal true or a store that is not the literal false (preview: false, store: true, preview: !x, store: keep …),
+//               outside the one function that may (engineCommit, Bridge.commit of 0030; stage 1). A tool, the preview, a graph, a value
+//               worked out again, the statistics or a CSV ask with Bridge.ask (WW-3, CN-1, CW-4, MK04 were such requests).
 //   caches      (K4) a new Map() or new Set() in app.js that is not made through the registry of kept answers (QalcCore.engine.defCache,
 //               later derivedCache) and not marked on its line "// cache-ok: <why>" (a table of the page's elements, a set of an
 //               algorithm …): a kept answer that a change of a definition or a setting does not empty (WW-4, WW-5).
@@ -222,21 +224,21 @@ function rawAsks() {
   (function walk(n, inGate) {
     const gate = inGate || (ts.isFunctionDeclaration(n) && !!n.name && n.name.text === 'askEngine');
     const hit = ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === 'Bridge'
-      && n.expression.name.text === 'send' && n.arguments.length > 0 && ts.isStringLiteral(n.arguments[0]) && n.arguments[0].text === 'calc';
-    if (hit && !gate) out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: "Bridge.send('calc')" });
+      && /^(send|ask|commit)$/.test(n.expression.name.text) && n.arguments.length > 0 && ts.isStringLiteral(n.arguments[0]) && n.arguments[0].text === 'calc';
+    if (hit && !gate) out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: 'Bridge.' + n.expression.name.text + "('calc')" });
     ts.forEachChild(n, (c) => walk(c, gate));
   })(sf, false);
   return out;
 }
 
-// ((2.2.1, stage 0, K2) the requests that may change something, outside commit
+// ((2.2.1, stage 0, K2) the requests that may change something, outside engineCommit ((stage 1) any preview but true, any store but false)
 function effects() {
   const { sf } = parse('app.js');
   const out = [];
   (function walk(n, inCommit) {
-    const gate = inCommit || (ts.isFunctionDeclaration(n) && !!n.name && n.name.text === 'commit');
+    const gate = inCommit || ((ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n)) && !!n.name && n.name.text === 'engineCommit');
     if (ts.isPropertyAssignment(n) && ts.isIdentifier(n.name) && !gate
-      && ((n.name.text === 'preview' && n.initializer.kind === ts.SyntaxKind.FalseKeyword) || (n.name.text === 'store' && n.initializer.kind === ts.SyntaxKind.TrueKeyword)))
+      && ((n.name.text === 'preview' && n.initializer.kind !== ts.SyntaxKind.TrueKeyword) || (n.name.text === 'store' && n.initializer.kind !== ts.SyntaxKind.FalseKeyword)))
       out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.getText(sf) + ' in ' + ownerName(n, sf) });
     ts.forEachChild(n, (c) => walk(c, gate));
   })(sf, false);

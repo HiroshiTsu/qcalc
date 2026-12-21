@@ -38,7 +38,9 @@ const cases = [
   ['RG21', "a text of a tool with no word to translate ('?') → not counted", ['cad.js', "\n;(function (T) { return [T('t.x.5bab61', '?', '?'), ['t.x.0a0b0c', ' / ', ' / ']]; })(String);\n"], 0],
   // ((2.2.1, stage 0 of handoff/plan/refactor-prevention-221.md) the four guards against the faults of 2.2.1
   ['RG22', 'a request with preview: false outside commit (effects, K2)', ['app.js', "\n;(function () { function askEngine() { return Bridge.send('calc', { expr: 'x', preview: false }); } return askEngine; })();\n"], 1],
-  ['RG23', 'the same request inside a function commit → not counted', ['app.js', "\n;(function () { function commit() { return Bridge.send('set_ans', { store: true }); } return commit; })();\n"], 0],
+  ['RG23', 'the same request inside the function engineCommit (Bridge.commit) → not counted', ['app.js', "\n;(function () { return function engineCommit() { return Bridge.send('set_ans', { store: true }); }; })();\n"], 0],
+  ['RG30', 'a request with a preview that is not the literal true (preview: !x) outside engineCommit (effects, stage 1)', ['app.js', "\n;(function (x) { return Bridge.send('set_ans', { preview: !x }); })(1);\n"], 1],
+  ['RG31', "Bridge.ask('calc') outside askEngine (engine, stage 1)", ['app.js', "\n;(function () { return Bridge.ask('calc', {}); })();\n"], 1],
   ['RG24', 'a new Map() made outside the registry of kept answers (caches, K4)', ['app.js', '\n;(function () { return new Map(); })();\n'], 1],
   ['RG25', 'a new Set() marked // cache-ok: dom → not counted', ['app.js', '\n;(function () { return new Set(); })(); // cache-ok: dom\n'], 0],
   ['RG26', 'a new Map() made through QalcCore.engine.defCache → not counted', ['app.js', '\n;(function (QalcCore) { return QalcCore.engine.defCache(new Map()); })({ engine: { defCache: (m) => m } });\n'], 0],
@@ -62,4 +64,4 @@ try {
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 console.log((cases.length - fails.length) + ' passed, ' + fails.length + ' failed');
-process.exit(fails.length || cases.length !== 29 ? 1 : 0);
+process.exit(fails.length || cases.length !== 31 ? 1 : 0);
