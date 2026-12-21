@@ -111,7 +111,7 @@
   function closeHistSelect() {
     if (!histSel) return false;
     histSel = null;
-    selSeq++;
+    selSeq++; selJudged.done = null; // ((A10))
     document.body.classList.remove('hselect');
     selBar.hidden = true;
     for (const it of histEl.querySelectorAll('.h-item.sel')) { it.classList.remove('sel'); it.removeAttribute('aria-selected'); }
@@ -158,20 +158,48 @@
     // ((2.2.0, ChatGPT's 2nd review, QRF-58) an approximate line with its uncertainty, as #n and "the sum as a formula" use it, and the answer
     // settled the same way (selUnc, 0120): a sum that lost every digit says so, and the average is not worked out. Until then (1.414) + (−1.4141)
     // showed −0.0001 although 1.414 is only right to ±0.0005
-    const unc = selUnc(list, vals);
     // (1.16.0, the review of 11-24 (4), H4) money with numbers or units, matrices with anything but matrices: not added up (until
     // then "= (¥2050 + 1) (¥2050 + 2)" or "≈ €1.200 + 1.230,67": the check of the units saw only letters)
     if (new Set(list.map(selKindOf)).size > 1) { selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') })); return; }
-    const sum = vals.map((v) => '(' + v + ')').join(' + ');
-    // (1.16.0, feature/hist-excel: lines shown as decimals add up to a decimal, as in a spreadsheet: 52.8, not 52 + 4/5)
-    const dec = list.every((h) => !/\//.test(String(h.result || '')));
-    const r = unc.settle(await Bridge.send('calc', { expr: sum, opts: Object.assign(engineOpts(), dec ? { fraction: 'decimal' } : {}), timeout: 3000 }), sum);
+    // ((A10) the sum worked out and judged once for the bar and "the sum as a formula" (selJudge)
+    const { r, sum, unc, why } = await selJudge(list);
     if (seq !== selSeq) return;
     if (r.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: r.messages[0].text })); return; }
     if (!r.ok || !r.result || r.timeout) { selInfo.append(el('div', { class: 'form-hint warn', text: localMessage(r.error) || tr('t.could-not-add-them-up.106be2', 'Could not add them up', '合計を計算できませんでした') })); return; }
-    // a sum of different kinds of units stays a sum ("5 km + 3 kg"): said, not given as a total
-    const exact = r.result.split(' ≈ ')[0];
     if (undoneMessage(r.result, r.messages)) { selInfo.append(el('div', { class: 'form-hint warn', text: undoneMessage(r.result, r.messages) })); return; }
+    if (why) { selInfo.append(el('div', { class: 'form-hint warn', text: why })); return; }
+    // the average as a decimal (9/2 = 4 + 1/2 = 4.5 is more than the bar needs)
+    const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum);
+    if (seq !== selSeq) return;
+    const row = (name, rr, cls) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el('div', { class: 'hs-row ' + (cls || '') }, el('span', { class: 'hs-l', text: name }), v); };
+    selInfo.append(row(tr('t.sum.fc9ce1', 'Sum', '合計'), r, 'sum'));
+    if (avg.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: avg.messages[0].text })); return; }
+    if (avg.ok && avg.result && !avg.timeout) selInfo.append(row(tr('t.average.15f86c', 'Average', '平均'), avg, 'avg'));
+  }
+  // ((2.2.0, fix/review7-stats-input, A10: ChatGPT's review of 12-21, the owner's decision) the judgement of a sum of lines, one for the bar
+  // (updateSelected) and "the sum as a formula" (selMore): for the same lines in the same versions (number, expression, answer, value, unit)
+  // with the same settings one request, waited for by both; it gives { r, sum, unc, why } (why: the reason the units cannot be added up, or
+  // ''). Until then the formula did not look at the bar's answer: 30° and 5, 5 km and 3 kg, refused by the bar, went in as #1 + #2
+  const selJudged = { key: '', done: null };
+  const selKey = (list) => JSON.stringify([engineOpts(), list.map((h) => [h.n, h.expr, h.result, h.input, h.units || null, h.prec])]);
+  function selJudge(list) {
+    const key = selKey(list);
+    if (selJudged.done && selJudged.key === key) return selJudged.done;
+    const vals = list.map((h) => insertText(h)), unc = selUnc(list, vals), sum = vals.map((v) => '(' + v + ')').join(' + ');
+    // (1.16.0, feature/hist-excel: lines shown as decimals add up to a decimal, as in a spreadsheet: 52.8, not 52 + 4/5)
+    const dec = list.every((h) => !/\//.test(String(h.result || '')));
+    const done = (async () => {
+      const r = unc.settle(await Bridge.send('calc', { expr: sum, opts: Object.assign(engineOpts(), dec ? { fraction: 'decimal' } : {}), timeout: 3000 }), sum);
+      return { r, sum, unc, why: selUnitsWhy(list, r) };
+    })();
+    selJudged.key = key; selJudged.done = done;
+    return done;
+  }
+  // the reason the units of the lines cannot be added up, from the engine's answer of their sum, or ''
+  function selUnitsWhy(list, r) {
+    // a sum of different kinds of units stays a sum ("5 km + 3 kg"): said, not given as a total
+    if (!r.ok || !r.result || r.timeout || r.lossFail || undoneMessage(r.result, r.messages)) return '';
+    const exact = r.result.split(' ≈ ')[0];
     // ((fix/input-hist-220, N-4, D-072) not when the engine says the sum is one quantity (r.units: 3 h and 20 min are "3 h + 20 min", 7 d + 3 h),
     // and not when no line selected has a unit (2 + i, 1 + sin(1), 3x + 1 are sums as they are written): until then all of these were
     // refused as units that do not match. A line knows its unit since 2.0.0 (h.prec is there, h.units when it has one); with an older line,
@@ -182,16 +210,9 @@
     const ANGLE = /[°′″]|(?:^|[\s\d])(?:rad|gon|gra|arcmin|arcsec|turn)\b/;
     const known = list.every((h) => 'prec' in h), anyUnit = list.some((h) => !!h.units || ANGLE.test(String(h.result || '')));
     if (!r.units && (!known || anyUnit) && /[A-Za-z¥$€£₩₹°′″]/.test(exact) && /\s[+−]\s/.test(exact.replace(/\([^()]*\)/g, ''))) {
-      selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-do-not-match-so.22c9c7', 'The units do not match, so they cannot be added up', '単位がそろっていないので、合計できません') }));
-      return;
+      return tr('t.the-units-do-not-match-so.22c9c7', 'The units do not match, so they cannot be added up', '単位がそろっていないので、合計できません');
     }
-    // the average as a decimal (9/2 = 4 + 1/2 = 4.5 is more than the bar needs)
-    const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum);
-    if (seq !== selSeq) return;
-    const row = (name, rr, cls) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el('div', { class: 'hs-row ' + (cls || '') }, el('span', { class: 'hs-l', text: name }), v); };
-    selInfo.append(row(tr('t.sum.fc9ce1', 'Sum', '合計'), r, 'sum'));
-    if (avg.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: avg.messages[0].text })); return; }
-    if (avg.ok && avg.result && !avg.timeout) selInfo.append(row(tr('t.average.15f86c', 'Average', '平均'), avg, 'avg'));
+    return '';
   }
   // (1.17.0, items 4 and 7) the value of an answer as a number for the statistics and a graph: { v (as the engine writes it), unit }
   // or null. A fraction as a decimal (as tableAnswer); money and a unit apart ("¥1,782": 1782 and ¥); not a matrix, a text, a
@@ -229,7 +250,9 @@
     return { vals, unit, note: notes.join('. ') };
   }
   async function selMore() {
-    const list = history.filter((h) => histSel && histSel.has(h));
+    const list = history.filter((h) => histSel && histSel.has(h)), key0 = selKey(list);
+    // ((A10) the same lines still selected, in the same versions: what the menu was opened for (not after the lines were chosen again)
+    const same = () => { const now = history.filter((h) => histSel && histSel.has(h)); return now.length === list.length && now.every((h, i) => h === list[i]) && selKey(list) === key0; };
     if (!list.length) { toast(tr('t.nothing-is-selected.44b455', 'Nothing is selected', '何も選ばれていません'), 1500); return; }
     const k = await sheet(trf('t.selected.e5084b', '{0} selected', '{0} 行を選択', list.length), [
       ['stats', tr('t.see-them-in-the-statistics.edac42', 'See them in the statistics (the answers as data)', '統計で見る（答えをデータに）')],
@@ -250,6 +273,12 @@
       const refuse = use.some((h) => !insertText(h)) ? tr('t.a-result-that-cannot-be-used.2e2db5', 'A result that cannot be used in a calculation is selected (too long, or text)', '計算に使えない結果（長すぎる・文字）が選ばれています')
         : new Set(use.map(selKindOf)).size > 1 ? tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') : '';
       if (refuse) { toast(refuse, 3200); return; } // (the lines stay selected, to be chosen again)
+      // ((2.2.0, fix/review7-stats-input, A10) the bar's judgement of these lines waited for (one request, selJudge), its reason said when
+      // the units cannot be added up; nothing put in when the lines changed or were chosen again meanwhile
+      if (!same()) return;
+      const j = use.length ? await selJudge(use) : null;
+      if (!same()) return;
+      if (j && j.why) { toast(j.why, 3200); return; }
       closeHistSelect();
       if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は入れていません（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
       if (!use.length) return;

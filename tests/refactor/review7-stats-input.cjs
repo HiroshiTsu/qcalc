@@ -182,7 +182,8 @@ test('A10 a line changed after the judgement: its old judgement is not used', as
   await q.updateSelected();
   Object.assign(q.get()[1], {expr: '3 kg', result: '3 kg', input: '3 kg', units: {base: 'kg'}});
   await q.selMore();
-  assert.equal(q.exprEl.value, ''); assert.match(q.data.toast[0], /単位/); assert.equal(q.calls.length, 2);
+  // (the requests of the sum: the bar's, then the formula's for the line changed; the bar's average not counted)
+  assert.equal(q.exprEl.value, ''); assert.match(q.data.toast[0], /単位/); assert.equal(q.calls.filter(e => !/\) \/ \d+$/.test(e)).length, 2, q.calls.join(' | '));
 });
 test('A10 a line gone while the menu was open: no formula of the old lines', async () => {
   const q = setup([row(1, '2', '2', {prec: 15}), row(2, '3', '3', {prec: 15})]); q.select(); q.input(''); q.pending();
