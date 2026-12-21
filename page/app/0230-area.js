@@ -373,6 +373,7 @@
   async function computeArea(auto) {
     const U = P.areaUI;
     if (!U) return;
+    if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
     if (!U.areaOpen) await computeAreaOnly(auto, true); // only "Make a solid" open: the shaded region (B0a)
     else if (U.mode === 'len') { await computeAreaOnly(auto, true); await computeLength(); }
     else await computeAreaOnly(auto);

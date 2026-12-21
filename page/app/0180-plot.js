@@ -93,6 +93,17 @@
   // the expressions it is sent as (y = x^2 as x^2, an equation as the difference of its sides): not drawn (P.refused, noted). Bridge.send
   // refuses it too (0030), as everything the graphs and their tools send
   const itemDefines = (q) => [q.f, q.x, q.y, q.r, q.F].some((e) => !!e && QalcCore.engine.changesSomething(e));
+  // ((2.2.1, the whole review of 12-21, WW-5) the settings the samples of a graph were made with (QalcCore.settings.sampleKey: the angle
+  // unit, complex numbers, units), kept with them (P.sampleKey, Q3.sampleKey). A graph made with others is drawn again before anything is
+  // worked out on it: with the angle changed to degrees, sin(x) stayed drawn in radians and "Zeros and extrema" worked out in degrees gave
+  // "zero x = 0" 7 times and min (−5π/2, −0.13665) off the curve. P.fresh() draws the 2D graph again (P.drawAgain) when its samples were
+  // made with other settings, one drawing at a time (the one going on is the answer); null when they were not (or none is drawn).
+  // Q3.fresh() the same for the 3D graph (0290)
+  P.fresh = () => {
+    if (!P.sampleKey || P.sampleKey === QalcCore.settings.sampleKey(engineOpts()) || !P.drawAgain) return null;
+    if (!P.freshJob) P.freshJob = Promise.resolve(P.drawAgain()).finally(() => { P.freshJob = null; });
+    return P.freshJob;
+  };
   // the kind of the box: that of its first line (y = f(x) when empty)
   const boxKind = (text) => { const it = plotItems(text, 1); return it.length ? it[0].kind : 'fx'; };
   // the range of t (parametric) and θ (polar), kept apart from the range of x

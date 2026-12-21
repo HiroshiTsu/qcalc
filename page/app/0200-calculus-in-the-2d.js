@@ -13,6 +13,9 @@
       if (!s1) toast(tr('t.these-tools-are-for-lines-y.8e3efb', 'These tools are for lines y = f(x): draw one first (not for parametric, polar or implicit lines)', 'この道具は y = f(x) の線に使えます。先に y = f(x) の線を描いてください（媒介変数・極座標・陰関数の線には使えません）'), 3500);
       return s1;
     };
+    // ((2.2.1, WW-5) a graph made with other settings (the angle unit …) drawn again first: its zeros and extrema were worked out in degrees
+    // on a curve drawn in radians
+    const needFresh = async () => { const j = P.fresh(); if (j) await j; return need(); };
     const addLine = (expr) => {
       const lines = P.ta.value.split('\n').map((t) => t.trim()).filter(Boolean);
       if (lines.indexOf(expr) >= 0) return;
@@ -26,10 +29,10 @@
       el('div', { class: 'calc-btns' },
         tapButton({ class: 'btn', text: tr('t.draw-f.64ae2a', "Draw f′", 'f′（導関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`diff(${s1.expr})`); }),
         tapButton({ class: 'btn', text: tr('t.draw-f.35221d', 'Draw ∫f', '∫f（原始関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`integrate(${s1.expr})`); }),
-        tapButton({ class: 'btn', text: tr('t.zeros-and-extrema.0b0485', 'Zeros and extrema', '零点・極値を表示') }, () => { const s1 = need(); if (s1) markFeatures(s1, out); })),
+        tapButton({ class: 'btn', text: tr('t.zeros-and-extrema.0b0485', 'Zeros and extrema', '零点・極値を表示') }, async () => { const s1 = await needFresh(); if (s1) markFeatures(s1, out); })),
       el('div', { class: 'plot-range' }, el('span', { text: tr('t.tangent-at-x.234ff2', 'Tangent at x =', '接線 x =') }), at,
         tapButton({ class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描く') }, async () => {
-          const s1 = need();
+          const s1 = await needFresh();
           if (!s1) return;
           if (!at.value.trim()) { toast(tr('t.type-the-x-of-the-tangent.4e3d5a', 'Type the x of the tangent first', '先に接線の x を入れてください'), 2500); at.focus(); return; }
           const line = await drawTangent(s1, normalizeExpr(at.value));

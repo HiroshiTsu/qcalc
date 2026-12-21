@@ -178,6 +178,7 @@
   // and the vertical sides at a and b, which are 0 when the curves meet there, as for a circle).
   // 1.9.3: only where the functions have real values (on each such part of the range)
   async function computeLength() {
+    if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
     const U = P.areaUI, f = P.series[Number(U.f1.value)];
     if (!f) return;
     const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);

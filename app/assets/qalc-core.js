@@ -908,7 +908,16 @@ function touchedNames(v, known) {
             out.push(k);
     return out;
 }
-return Object.freeze({ snapshot, touchedNames });
+/**
+ * ((2.2.1, the whole review of 12-21, WW-5) the settings that change the values the engine samples for a graph: the angle unit (sin(x)
+ * in degrees), complex numbers (which values are real) and units. A graph sampled with other ones is drawn again before anything is
+ * worked out on it (its zeros and extrema were worked out in degrees on a curve drawn in radians). The digits, the notation, fractions
+ * and the base shown change only how an answer is written
+ */
+function sampleKey(o) {
+    return JSON.stringify([o.angle, o.complex, o.units]);
+}
+return Object.freeze({ snapshot, touchedNames, sampleKey });
 })();
 // ---- core/src/shop.ts
 core.shop = (function () {
