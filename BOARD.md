@@ -129,6 +129,12 @@
 - 入れた（順番 5 は済み）：**S3・S4 を integration に入れた（ea55cf5、12-20 08:16）**。check・mutate は 13b62ff で合格。記録 handoff/integration/feature-symbols-d054-s2.md（S3・S4、S4-1 の 9 項目）。
 - 入れた（12-20 09:1x）：fix/key-page-count（**19975345**、ページの数の文）、fix/symdict-practice（**473bcebd**、SY-1 = **QRF-51**・SY-2）、fix/tabs-crowded（**16d18865**、TC1：≦∈α でタブの名前が 320・360 px で切れた → 混んだ時は f(x)・∫・▦。test-prog122 の PG01・PG11 も合わせた）。check はどれも枝で合格、統合した木は check の全部の段を手元で終了コード 0。
 - 入れた（ChatGPT の QRF と 2 回目の見直し）：**QRF-51** 473bcebd、**QRF-36** 5d5bde6b、**QRF-31・37** 88194445、**R-1** e714fecd、**QRF-32** 85b937b3、**QRF-46 + R-2 + K-3** と **QRF-49** e38390d1（nCr・nPr は両側が数だけの時だけ読み、ほかは「comb(n, r) と書いてください」で止める。∜1E4・log₂ 1E3 は指数ごと。Σ のスライダーはエンジンの順で送る）、**R-3・R-4・K-4・K-5・K-6** 8309e5cb（確率の why の 8 言語、21 個目を留めると外れた記号を知らせる、log のカードの注意、ι ο υ Ξ の言い回し、2.2 の 3 行を短く）、**QRF-48・50** と **QRF-47** b92f73aa（記号のキーとチップは小数点「,」の設定で「,」・comb(; )、引用符の中は <= -> を替えない、答えの下の説明は計算と同じ内部の形を読む）。統合した木は check の全部の段（typed-before を含む 37 段）を手元で終了コード 0。
+- 今（12-21 13:3x）：**fix/review7-memory を push した（ff8b513a、基点 2fffed86）。integration には入れていない**。0410（memOp を memOp・memRecall・memAdd に分けた）と 0120（keptValue を足した）。
+  - CW-1：M+・M− は input: true で頼み、履歴の行と同じ値を覚える（正確な形、または近似の小数 ± 最後の桁の半分）。2^0.3 M+ → メモリー 8^0.1、MR^10 = 8。± のあるメモリーは「M ≈ …」。
+  - CW-2：メモリーの操作を 1 本の待ち行列で順に。MC は QalcCore.async.latest で世代を進め、前の操作の答えを捨てる。1 M+ 2 M+ → 3、5 M+ MC → 空。
+  - 試験：memory-keys-221.cjs（新、CI）2fffed86 で 6/6 落ち → 7/7。test-memkeys221.js（新、アプリのエンジン）3/4 落ち → 4/4。CI 42 段 exit 0、20 万桁の回帰 PASS。記録 handoff/integration/fix-review7-memory.md。
+  - **2 つの枝を合わせるとき**：.github/workflows/check.yml の同じ所（history-review-220 の段の後）に 1 段ずつ足したので、そこと、作り直す一覧 2 つ（function-map.md、parts.md）がぶつかる。両方の段を残し、一覧は作り直せばよい。
+  - 担当はここまで。次の頼みを待つ。
 - 今（12-21 12:3x）：**fix/review7-csv-hist を push した（3e746357、基点 2fffed86）。integration には入れていない**。0550 だけ（0400 は触っていない）。
   - 直した：A3（同じ番号の CSV は全部断る）、A6（… で短くした答えは cut で戻る）、A11 の CSV（数値の欄の 1.50E+8・1.0 × 10⁵、0x10 は基数 16 で戻る）、A4（解を十進で正確に比べる）、A13（値の欄の四則式を整数の分数で確かめる。指数は合わせて 20 万桁まで）、A1（#n の値が違えば別の行）、A2（★だけ違えばここの行に ★、元に戻すで外せる。新しい文 2 つ×10 言語）、A5（unc と接頭辞のない基数は書き出す前に警告。RF03 は通る）。
   - 試験：tests/refactor/csv-hist-review7.cjs（新、CI）2fffed86 で 14/16 落ち → 17/17。ChatGPT の 37 件はこの枝で 21/37（私の分は全部通る）。r2-fixes 5/5、history-review-220 40/40、CI 42 段 exit 0、20 万桁の回帰 PASS。numbers の上限 1003 → 999 に下げた。
