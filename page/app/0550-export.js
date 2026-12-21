@@ -161,8 +161,10 @@
     const want = String(res).split('=').slice(1).map((p) => (new RegExp('^\\s*(' + HIST_NUM + ')(?:\\s|$)', 'i').exec(p) || [])[1]);
     if (!want.length || want.some((x) => !x) || String(t).length > 2000) return false;
     const v = /^\[(.*)\]$/.exec(String(t).trim()), got = v ? v[1].trim().split(/\s*;\s*|\s+/) : [String(t).trim()];
-    const num = (x) => Number(String(x).replace(/−/g, '-'));
-    return (v ? HIST_VEC.test(String(t).trim()) : new RegExp('^' + HIST_NUM + '$', 'i').test(got[0])) && got.length === want.length && got.every((g, i) => num(g) === num(want[i]));
+    // ((2.2.1, ChatGPT's 3rd review, A4) compared as decimals, exactly (1.50E+2 is 150): until then as JavaScript numbers, so a solution
+    // changed by one at 2^53 (9007199254740993 for 9007199254740992) was taken, and 1E400 was 2E400 (both Infinity)
+    const num = (x) => String(x).replace(/−/g, '-');
+    return (v ? HIST_VEC.test(String(t).trim()) : new RegExp('^' + HIST_NUM + '$', 'i').test(got[0])) && got.length === want.length && got.every((g, i) => QalcCore.numbers.decEq(num(g), num(want[i])));
   }
   // (the value v of a file's line and its answer as kept (res: "33.3", "1458", "0.3333333333"): v is within half a unit of the last
   // digit shown of the answer)
