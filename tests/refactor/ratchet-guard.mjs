@@ -58,6 +58,11 @@ const cases = [
   // ((2.2.1, stage 3) the caches counted only when they outlive their call (RG24 above: kept by a function given back)
   ['RG44', 'a new Set() for the work of one call, dropped at its end (stage 3) → not counted', ['app.js', '\n;(function (xs) { const seen = new Set(); return xs.filter((x) => !seen.has(x) && seen.add(x)); })([]);\n'], 0],
   ['RG45', 'a new Map() put on an object (P.guard = new Map()) → counted', ['app.js', '\n;(function (P) { P.guardKept = new Map(); })({});\n'], 1],
+  // ((2.2.1, the review of 12-21 18:26, K10) a day or a time read in UTC where the page means the user's own
+  ['RG47', 'getUTCDate() in app.js (clock, K10)', ['app.js', '\n;(function (d) { return d.getUTCDate(); })(new Date(0));\n'], 1],
+  ['RG48', 'toISOString().slice(0, 10) for a day in app.js (clock, K10)', ['app.js', "\n;(function (d) { return d.toISOString().slice(0, 10); })(new Date(0));\n"], 1],
+  ['RG49', 'the same marked // clock-ok: calendar → not counted', ['app.js', "\n;(function (d) { return d.getUTCFullYear(); })(new Date(0)); // clock-ok: calendar\n"], 0],
+  ['RG50', 'toISOString() whole (a time with its zone, for a file) → not counted', ['app.js', "\n;(function (d) { return d.toISOString(); })(new Date(0));\n"], 0],
   ['RG25', 'a new Set() marked // cache-ok: dom → not counted', ['app.js', '\n;(function () { return new Set(); })(); // cache-ok: dom\n'], 0],
   ['RG26', 'a cache made through Bridge.fresh.derivedCache (stage 3) → not counted', ['app.js', "\n;(function (Bridge) { return Bridge.fresh.derivedCache('guard', { defs: true }); })({ fresh: { derivedCache: () => null } });\n"], 0],
   ['RG27', "store.set('qalc.…') outside persist (rawStores, K4)", ['app.js', "\n;(function (store) { store.set('qalc.guard', 1); })({ set() {} });\n"], 1],
@@ -81,4 +86,4 @@ try {
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 console.log((cases.length - fails.length) + ' passed, ' + fails.length + ' failed');
-process.exit(fails.length || cases.length !== 46 ? 1 : 0);
+process.exit(fails.length || cases.length !== 50 ? 1 : 0);

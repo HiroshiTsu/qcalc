@@ -6,7 +6,11 @@
 //   I1-06 the range of the area tools                       I1-07 a box of a tool (Percentages)                    I1-08 M+ (memory keys)
 //   I1-09 #n of an approximate line that defines (a line as read from a file)            I1-10 a cell of a notes table → statistics
 //   I1-11 the same → a graph    I1-12 a history file (CSV) read, then #n of its line
+//   I1-13 (the review of 12-21 18:26) values pasted into the statistics   I1-14 a cell and a spacing of "Volume from measured values"
+//   I1-15 a row and the shrinkage of "Solid from a profile"
 //   I1-E1 to I1-E4 the engine: calc without store (preview), plot, plot3d, set_ans
+//   I1-E5 (RF-1) Giac: what the page gives it never stores a name in Giac's session (3 => i1x is ≥ for the engine, a store for Giac):
+//         with a server that has Giac (GIAC_BASE; tests/ci/invariants.sh starts one), else 未実施 (SKIP)
 // Before the fixes: 780b83fe fails I1-01 to I1-05 (WW-3) and I1-10, I1-11 (CN-1); 2fffed86 fails those and I1-08 (MK04) and I1-09 (CW-4).
 // Run: BASE=http://127.0.0.1:8877/ node tests/ui/test-i1-noeffects.js   (NODE_PATH with playwright; KNOWN=none: no case known)
 const fs = require('fs');
@@ -111,6 +115,39 @@ const C = counter('I1');
       if (!chooser || !line) C.skip('I1-12', 'a history file read, then #n of its line', 'the file was not read: ' + JSON.stringify({ chooser: !!chooser, lines }));
       else C.check('I1-12', 'a history file read with save(sqrt(2), "i1m"), then #n of its line', v === false, { line, i1m: v });
       await H.ctx.close();
+    }
+    // ---- I1-13 to I1-15 (the review of 12-21 18:26): the statistics' paste, the sections' cells, the profile's rows
+    {
+      const H = await open(browser, BASE, C, { store: { stats: { cols: 1, rows: [['1']], fmt: '.,' } } });
+      await H.tool('stats'); await sleep(2500);
+      await H.page.evaluate(() => {
+        const p = Array.from(document.querySelectorAll('.panel.open')).pop(), inp = Array.from(p.querySelectorAll('input')).find((x) => x.offsetParent && /Value, row 1/.test(x.getAttribute('aria-label') || ''));
+        const dt = new DataTransfer(); dt.setData('text', 'i1r := 5\n2 + save(9, "i1s")\n3');
+        inp.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+      });
+      await sleep(5000);
+      const typeIn = (sel, i, v) => H.page.evaluate(([sel, i, v]) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const inp = Array.from(p.querySelectorAll(sel)).filter((x) => x.offsetParent)[i]; if (!inp) return false; inp.value = v; inp.dispatchEvent(new InputEvent('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); return true; }, [sel, i, v]);
+      await H.tool('sections'); await sleep(2500);
+      const sec = [await typeIn('.sec-table input', 1, 'save(9, "i1t")'), await typeIn('.sec-table input', 3, 'i1u := 5')];
+      await sleep(5000);
+      await H.tool('profile'); await sleep(2500);
+      const pf = [await typeIn('.pf-table input', 1, 'save(9, "i1v")'), await typeIn('.panel.open input[placeholder]', 0, 'i1w := 2')];
+      await sleep(5000);
+      const d = await H.defs(), names = d ? [].concat(d.variables || [], d.functions || []).map((x) => x.name) : null;
+      const no = (...ns) => !!names && ns.every((n) => names.indexOf(n) < 0);
+      C.check('I1-13', 'values pasted into the statistics: i1r := 5 and 2 + save(9, "i1s")', no('i1r', 'i1s'), { names });
+      C.check('I1-14', 'Volume from measured values: a cell save(9, "i1t") and a spacing i1u := 5', sec.every(Boolean) && no('i1t', 'i1u'), { typed: sec, names });
+      C.check('I1-15', 'Solid from a profile: a row save(9, "i1v") and a box i1w := 2', pf.every(Boolean) && no('i1v', 'i1w'), { typed: pf, names });
+      await H.ctx.close();
+    }
+    // ---- I1-E5 (RF-1): Giac never stores (a server with Giac: GIAC_BASE)
+    if (!process.env.GIAC_BASE) C.skip('I1-E5', 'Giac: 3 => i1x stores nothing in its session', 'no server with Giac (GIAC_BASE): 未実施');
+    else {
+      const G = await open(browser, process.env.GIAC_BASE, C, {});
+      const a = await G.calc('laplace(t, t, s) + (3 => i1x)');
+      const b = await G.calc('laplace(i1x*t, t, s)');
+      await G.ctx.close();
+      C.check('I1-E5', 'Giac: after laplace(t, t, s) + (3 => i1x), laplace(i1x*t, t, s) keeps i1x (not 3/s²)', !!b.result && /i1x/.test(b.result + b.shown) && !/^3\s*\/|^3\//.test(String(b.result)), { a: [a.result, a.shown], b: [b.result, b.shown] });
     }
     // ---- the engine itself: what should change nothing
     {

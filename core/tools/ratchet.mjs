@@ -205,16 +205,28 @@ function handSeq() {
 
 // the time read without the clock in app.js
 function rawTime() {
-  const { sf } = parse('app.js');
+  const { sf, lines } = parse('app.js');
   const out = [];
   (function walk(n) {
     const isNow = ts.isCallExpression(n) && n.arguments.length === 0 && ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === 'Date' && n.expression.name.text === 'now';
     const isNew = ts.isNewExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'Date' && (!n.arguments || n.arguments.length === 0);
     if (isNow || isNew) out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: isNow ? 'Date.now()' : 'new Date()' });
+    // ((2.2.1, the review of 12-21 18:26, K10) a day or a time read in UTC where the page means the user's own: getUTC…() and
+    // toISOString().slice(0, 10) ("today" was the day of UTC: before 9:00 in Tokyo, yesterday). A calendar worked out on UTC days on
+    // purpose is marked // clock-ok: <why>; the local day is QalcCore.clock.localDay(clock.date())
+    const call = ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) ? n.expression : null;
+    const utc = !!call && /^getUTC[A-Za-z]+$/.test(call.name.text);
+    const isoDay = !!call && call.name.text === 'slice' && ts.isCallExpression(call.expression) && ts.isPropertyAccessExpression(call.expression.expression)
+      && call.expression.expression.name.text === 'toISOString' && n.arguments.length === 2 && n.arguments[0].getText(sf) === '0' && n.arguments[1].getText(sf) === '10';
+    if (utc || isoDay) {
+      const line = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
+      if (!CLOCK_OK.test(lines[line - 1])) out.push({ line, what: utc ? call.name.text + '()' : 'toISOString().slice(0, 10)' });
+    }
     ts.forEachChild(n, walk);
   })(sf);
   return out;
 }
+const CLOCK_OK = /\/\/\s*clock-ok:\s*\S/;
 
 // ((2.2.0, D-056 【１】 EngineGate) the questions of app.js to the engine that do not go through the gate of the tools (askEngine):
 // Bridge.send('calc', …) outside the function askEngine

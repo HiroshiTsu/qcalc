@@ -1080,7 +1080,7 @@
   }
   function startTry3d() {
     TRY3D.on = true; TRY3D.used = true;
-    store.persist('qalc.try3d', clock.date().toISOString().slice(0, 10));
+    store.persist('qalc.try3d', QalcCore.clock.localDay(clock.date()));
     showTry3d();
     setTimeout(() => toast(tr('t.a-free-trial-of-3d-once-only.b81074', 'A free trial of 3D, once only. It ends when you close the 3D view.', '1 回だけの無料のお試しです。3D を閉じると終わります'), 6000), 300);
   }
@@ -1107,7 +1107,7 @@
     if (hasPro() || TRYCAD.on) return true;
     if (trycadLeft()) {
       TRYCAD.on = true;
-      store.persist('qalc.trycad', clock.date().toISOString().slice(0, 10));
+      store.persist('qalc.trycad', QalcCore.clock.localDay(clock.date()));
       trycadMark();
       setTimeout(() => toast(tr('t.a-free-trial-of-the-cad-tool.472749', 'A free trial of the CAD tool, once only. It ends when you close the tool.', 'CAD の道具の 1 回だけの無料のお試しです。道具を閉じると終わります'), 6000), 300);
       return true;
@@ -28097,19 +28097,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (!era || era.name !== (JA ? ERAS[k][0] : ERAS[k][1])) return { bad: 'era' };
     }
     const dt = new Date(Date.UTC(y, mo - 1, d));
-    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null; // clock-ok: calendar (whole days counted from 1970 in UTC, not the time now)
     return { y, m: mo, d };
   }
   const dayNum = (o) => Math.round(Date.UTC(o.y, o.m - 1, o.d) / 86400000);
-  const fromDay = (n) => { const d = new Date(n * 86400000); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() }; };
+  const fromDay = (n) => { const d = new Date(n * 86400000); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() }; }; // clock-ok: calendar (whole days counted from 1970 in UTC, not the time now)
   const WEEK = () => [tr('t.sun.48c98c', 'Sun', '日'), tr('t.mon.24b2a0', 'Mon', '月'), tr('t.tue.529541', 'Tue', '火'), tr('t.wed.23408b', 'Wed', '水'), tr('t.thu.3593cc', 'Thu', '木'), tr('t.fri.bbd6e3', 'Fri', '金'), tr('t.sat.6b782d', 'Sat', '土')];
   // ((2.1.0, A09) the year with four digits (0500-06-15), as a date box reads it again)
-  const dateText = (o) => { const w = WEEK()[new Date(Date.UTC(o.y, o.m - 1, o.d)).getUTCDay()]; const z = (n) => String(n).padStart(2, '0'); return JA ? `${o.y}年${o.m}月${o.d}日（${w}）` : `${String(o.y).padStart(4, '0')}-${z(o.m)}-${z(o.d)} (${w})`; };
+  const dateText = (o) => { const w = WEEK()[new Date(Date.UTC(o.y, o.m - 1, o.d)).getUTCDay()]; const z = (n) => String(n).padStart(2, '0'); return JA ? `${o.y}年${o.m}月${o.d}日（${w}）` : `${String(o.y).padStart(4, '0')}-${z(o.m)}-${z(o.d)} (${w})`; }; // clock-ok: calendar (whole days counted from 1970 in UTC, not the time now)
   // ((2.1.0, A09) the dates a date box reads (the years 100 to 9999: four digits; Date.UTC takes 0–99 as 1900–1999): a date worked out
   // outside them is said, not shown as "NaN-NaN-NaN (undefined)" (2026-12-13 + 100,000,000 days, past what a Date holds) or as "0-11-24")
   const dateIn = (o) => !!o && Number.isInteger(o.y) && o.y >= 100 && o.y <= 9999;
   function openDateTool() {
-    const today = () => { const d = clock.date(), z = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
+    const today = () => QalcCore.clock.localDay(clock.date()); // ((2.2.1, K10) the day of the phone's own zone, as the core writes it
     const modes = [['after', tr('t.n-days-after.f6b1b5', 'n days after', '○日後')], ['between', tr('t.days-between.866a32', 'Days between', '日数の差')], ['age', tr('t.age.ff9f1f', 'Age', '年齢')]].concat(JA ? [['era', '和暦・干支']] : []);
     return simpleTool('date', tr('t.dates.842b7b', 'Dates', '日付'), {
       chips: [[tr('t.100-days-from-today.db4141', '100 days from today', '今日から 100 日後'), { mode: 'after', d1: today(), n: '100' }], [tr('t.days-to-2027-01-01.2f0e79', 'Days to 2027-01-01', '2027 年 1 月 1 日までの日数'), { mode: 'between', d1: today(), d2: '2027-01-01' }]].concat(JA ? [['昭和64年1月7日', { mode: 'era', d1: '1989-01-07' }]] : []),
@@ -28134,7 +28134,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         if (v.mode === 'era') {
           const e = eraOf(a.y, a.m, a.d), k = ((a.y - 4) % 12 + 12) % 12, k10 = ((a.y - 4) % 10 + 10) % 10;
-          return { rows: [{ name: '和暦', value: e ? e.text + a.m + '月' + a.d + '日' : '明治より前', expr: '' }, { name: '干支（その年）', small: '1 月 1 日で替わるものとします', value: ETO10[k10] + ETO[k] + '（' + ETO[k] + '年）', expr: '' }, { name: '曜日', value: WEEK()[new Date(Date.UTC(a.y, a.m - 1, a.d)).getUTCDay()] + '曜日', expr: '' }] };
+          return { rows: [{ name: '和暦', value: e ? e.text + a.m + '月' + a.d + '日' : '明治より前', expr: '' }, { name: '干支（その年）', small: '1 月 1 日で替わるものとします', value: ETO10[k10] + ETO[k] + '（' + ETO[k] + '年）', expr: '' }, { name: '曜日', value: WEEK()[new Date(Date.UTC(a.y, a.m - 1, a.d)).getUTCDay()] + '曜日', expr: '' }] }; // clock-ok: calendar (whole days counted from 1970 in UTC, not the time now)
         }
         const b = v.d2 ? parseDate(v.d2) : v.mode === 'age' ? parseDate('today') : null;
         if (!v.d2 && v.mode === 'between') return { msg: tr('t.enter-the-second-date.3beeee', 'Enter the second date', 'もう 1 つの日付を入れてください') };
@@ -34096,7 +34096,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         '3D のお試し：{0}。レビュー：入れて {1} 日、使った日 {2} 日（うまくいった回数 {5}）、最後に出した日 {3}、今：{4}',
         store.get('qalc.try3d', '') ? tr('t.used.192a56', 'used', '使用済み') : tr('t.not-used.487f8b', 'not used', '未使用'),
         Math.floor((clock.now() - (inst || R.first || clock.now())) / DAY_MS), Array.isArray(R.useDays) ? R.useDays.length : 0,
-        (R.asked || []).length ? new Date(R.asked[R.asked.length - 1]).toISOString().slice(0, 10) : '—', why || tr('t.it-may-be-asked-for.556048', 'it may be asked for', '出せる'), Number(R.good) || 0);
+        (R.asked || []).length ? QalcCore.clock.localDay(new Date(R.asked[R.asked.length - 1])) : '—', why || tr('t.it-may-be-asked-for.556048', 'it may be asked for', '出せる'), Number(R.good) || 0);
       body.append(
         el('button', { class: 'btn dev-try3d', text: tr('t.give-the-free-trial-of-3d.0207fc', 'Give the free trial of 3D again', '3D のお試しを元に戻す'), onclick: () => {
           store.del('qalc.try3d'); TRY3D.used = false; TRY3D.on = false;
@@ -35451,7 +35451,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const r = reviewRec(), today = clock.date().toDateString();
     if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return false;
     if ($('#sheet').classList.contains('open')) return false;
-    store.persist('qalc.backuptip', clock.date().toISOString().slice(0, 10)); // (once, also when it is not closed)
+    store.persist('qalc.backuptip', QalcCore.clock.localDay(clock.date())); // (once, also when it is not closed)
     const card = el('div', { class: 'news-card backup-tip', role: 'region', 'aria-label': tr('t.keep-a-copy-of-your-data.c22307', 'Keep a copy of your data', 'データの控えを取っておけます') });
     card.append(el('div', { class: 'news-t' }, el('span', { text: '💾 ' + tr('t.keep-a-copy-of-your-data.c22307', 'Keep a copy of your data', 'データの控えを取っておけます') })),
       el('div', { class: 'backup-tip-s', text: tr('t.your-history-has-passed-100.53f93f', 'Your history has passed 100 lines. Before you reinstall QCalc or change phones, you can save the history, the notes, your variables and the settings in one file (free).',
@@ -35517,7 +35517,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if ((Number(r.opens) || 0) < 3) return;
     if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return;
     if ($('#sheet').classList.contains('open')) return;
-    store.persist('qalc.skintip', clock.date().toISOString().slice(0, 10)); // (once, also when it is not closed)
+    store.persist('qalc.skintip', QalcCore.clock.localDay(clock.date())); // (once, also when it is not closed)
     const card = el('div', { class: 'news-card skin-tip', role: 'region', 'aria-label': tr('t.you-can-choose-a-theme.19fcff', 'You can choose a theme', 'テーマを選べます') });
     card.append(el('div', { class: 'skin-tip-row' }, skinFace('black'),
       el('div', { class: 'skin-tip-t' }, el('div', { class: 'news-t' }, el('span', { text: tr('t.you-can-choose-a-theme.19fcff', 'You can choose a theme', 'テーマを選べます') })),

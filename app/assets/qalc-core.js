@@ -70,7 +70,15 @@ function fixed(ms) {
             throw new TypeError('clock: a whole number of ms'); t = x; }
     });
 }
-return Object.freeze({ system, fixed });
+/**
+ * ((2.2.1, the review of 12-21 18:26, K10) the day of a date on the user's own calendar (the zone of the phone), as YYYY-MM-DD: "today" is
+ * this of clock.date(). toISOString().slice(0, 10) is the day in UTC: before 9:00 in Tokyo, yesterday; after 19:00 in Lima, tomorrow.
+ */
+function localDay(d) {
+    const z = (n, w) => String(n).padStart(w, '0');
+    return z(d.getFullYear(), 4) + '-' + z(d.getMonth() + 1, 2) + '-' + z(d.getDate(), 2);
+}
+return Object.freeze({ system, fixed, localDay });
 })();
 // ---- core/src/codec.ts
 core.codec = (function () {
