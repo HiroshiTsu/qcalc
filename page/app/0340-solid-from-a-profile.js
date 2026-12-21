@@ -128,7 +128,7 @@
       const saved = store.kept('qalc.profile', null) || {};
       const ex = PF_EX()[0][1];
       const D = { unit: PF_UNITS.indexOf(saved.unit) >= 0 ? saved.unit : ex.unit, dia: saved.dia !== false, smooth: !!saved.smooth, shrink: saved.shrink || '',
-        rows: Array.isArray(saved.rows) && saved.rows.length ? saved.rows : ex.rows.map((r) => r.map(decSign)), inner: Array.isArray(saved.inner) ? saved.inner : [], dens: saved.dens !== undefined ? saved.dens : ex.dens, dv: saved.dv || '', seq: 0, q: '' };
+        rows: Array.isArray(saved.rows) && saved.rows.length ? saved.rows : ex.rows.map((r) => r.map(decSign)), inner: Array.isArray(saved.inner) ? saved.inner : [], dens: saved.dens !== undefined ? saved.dens : ex.dens, dv: saved.dv || '', gen: QalcCore.async.latest('profile'), q: '' };
       const save = () => store.persist('qalc.profile', { unit: D.unit, dia: D.dia, smooth: D.smooth, shrink: D.shrink, rows: D.rows, inner: D.inner, dens: D.dens, dv: D.dv });
       const chips = el('div', { class: 'rev-ex tool-chips' }, el('span', { class: 'area-lbl', text: tr('t.examples.2b8a0d', 'Examples: ', '例：') }),
         ...PF_EX().map(([label, e]) => tapButton({ class: 'area-chip', text: label }, () => {
@@ -250,7 +250,7 @@
         pic.innerHTML = `<svg viewBox="0 0 200 150" role="img" aria-label="${tr('t.the-profile-turned-about-its.304500', 'The profile turned about its axis', '軸のまわりに回した輪郭')}">${t}</svg>`;
       };
       const run = async () => {
-        const seq = ++D.seq;
+        const seq = D.gen.next();
         msg.textContent = ''; outs.textContent = ''; quickBox.textContent = ''; view.hidden = true; D.three = null; stlBtn.hidden = true; D.stl = null; D.vals = [];
         const o = pfPoints(D.rows, D.dia);
         if (o.error) { if (o.row !== undefined) mark(table, o.row, o.col); msg.textContent = o.error; pic.textContent = ''; return; }
@@ -268,7 +268,7 @@
         let outerText = '≈ ' + pk(so.volume, 'vol') + u3, outerExpr = approxExpr(so.volume) + ' ' + u + '^3';
         if (!D.smooth) {
           const r = await Bridge.send('calc', { expr: pfExact(o), opts: engineOpts(), timeout: 4000 });
-          if (seq !== D.seq) return;
+          if (!D.gen.current(seq)) return;
           if (r.ok && r.result && !r.timeout) { const ex = r.result.split(' ≈ ')[0].split(' = ')[0].trim(); outerText = '= ' + ex + u3 + (/π|√/.test(ex) ? ' ≈ ' + pk(so.volume, 'vol') + u3 : ''); outerExpr = '(' + pfExact(o) + ') ' + u + '^3'; }
         }
         row(tr('t.outer-volume.47c938', 'Outer volume', '外側の体積'), inCm3(so.volume), outerText, outerExpr).classList.add('tool-main');

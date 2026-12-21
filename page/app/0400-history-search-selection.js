@@ -111,7 +111,7 @@
   function closeHistSelect() {
     if (!histSel) return false;
     histSel = null;
-    selSeq++; selJudged.done = null; // ((A10))
+    selGen.next(); selJudged.done = null; // ((A10))
     document.body.classList.remove('hselect');
     selBar.hidden = true;
     for (const it of histEl.querySelectorAll('.h-item.sel')) { it.classList.remove('sel'); it.removeAttribute('aria-selected'); }
@@ -148,7 +148,7 @@
   const selKindOf = (h) => { const t = String(h.result || '').split(/ [=≈] /).pop(); return /^\s*\[/.test(t) ? 'matrix' : /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(t) ? 'money' : 'other'; };
   async function updateSelected() {
     const list = history.filter((h) => histSel && histSel.has(h));
-    const seq = ++selSeq;
+    const seq = selGen.next();
     selInfo.textContent = '';
     const head = el('div', { class: 'hs-n', text: list.length ? trf('t.selected.e5084b', '{0} selected', '{0} 行を選択', list.length) : tr('t.tap-the-lines-to-add-up.885cb9', 'Tap the lines to add up', '合計する行をタップしてください') });
     selInfo.append(head);
@@ -163,14 +163,14 @@
     if (new Set(list.map(selKindOf)).size > 1) { selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') })); return; }
     // ((A10) the sum worked out and judged once for the bar and "the sum as a formula" (selJudge)
     const { r, sum, unc, why } = await selJudge(list);
-    if (seq !== selSeq) return;
+    if (!selGen.current(seq)) return;
     if (r.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: r.messages[0].text })); return; }
     if (!r.ok || !r.result || r.timeout) { selInfo.append(el('div', { class: 'form-hint warn', text: localMessage(r.error) || tr('t.could-not-add-them-up.106be2', 'Could not add them up', '合計を計算できませんでした') })); return; }
     if (undoneMessage(r.result, r.messages)) { selInfo.append(el('div', { class: 'form-hint warn', text: undoneMessage(r.result, r.messages) })); return; }
     if (why) { selInfo.append(el('div', { class: 'form-hint warn', text: why })); return; }
     // the average as a decimal (9/2 = 4 + 1/2 = 4.5 is more than the bar needs)
     const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum);
-    if (seq !== selSeq) return;
+    if (!selGen.current(seq)) return;
     const row = (name, rr, cls) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el('div', { class: 'hs-row ' + (cls || '') }, el('span', { class: 'hs-l', text: name }), v); };
     selInfo.append(row(tr('t.sum.fc9ce1', 'Sum', '合計'), r, 'sum'));
     if (avg.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: avg.messages[0].text })); return; }
@@ -299,7 +299,7 @@
       const text = use.map((h) => '#' + h.n).join(' + ');
       const f = /** @type {HTMLTextAreaElement} */ (document.getElementById('expr')), v = f.value, a = f.selectionStart === null ? v.length : f.selectionStart, b = f.selectionEnd === null ? v.length : f.selectionEnd;
       const put = v.trim() ? '(' + text + ')' : text;
-      f.value = v.trim() ? v.slice(0, a) + put + v.slice(b) : put;
+      f.value = v.trim() ? v.slice(0, a) + put + v.slice(b) : put; // await-ok: checked by same() after the wait (A10)
       f.dispatchEvent(new Event('input', { bubbles: true }));
       focusExpr();
       const at = v.trim() ? a + put.length : put.length;

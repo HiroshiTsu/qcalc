@@ -795,20 +795,20 @@
     return el('div', { class: 'area-wrap' }, toggle, box);
   }
   async function measTap3d(best) {
-    const M = Q3.meas, U = Q3.measUI, D = Q3.data;
+    const M = Q3.meas, U = Q3.measUI, D = Q3.data, live = () => Q3.meas === M && Q3.data === D; // ((2.2.1, stage 2) the measure of this graph
     if (M.pts.length >= 2) { M.pts = []; U.out.textContent = ''; }
     const i = best.k % D.nx, j = Math.floor(best.k / D.nx);
     const x = measRound(D.xs[i], D.xs[D.nx - 1] - D.xs[0]), y = measRound(D.ys[j], D.ys[D.ys.length - 1] - D.ys[0]);
     const ez = String(best.s.expr).replace(MEAS_X, '(' + x + ')').replace(MEAS_Y, '(' + y + ')');
     const z = await exactText(ez);
-    if (!z) return;
+    if (!z || !live()) return;
     M.pts.push({ label: M.pts.length ? 'B' : 'A', x, y, z, k: best.k, s: best.s });
     U.info.textContent = M.pts.map((q) => q.label + ' (' + toDisplay(q.x) + ', ' + toDisplay(q.y) + ', ' + toDisplay(q.z) + ')').join('   ') + (M.pts.length < 2 ? '   ' + tr('t.now-tap-point-b.f42643', 'Now tap point B', '次に点 B をタップ') : '');
     Q3.mark = best; draw3d();
     if (M.pts.length === 2) {
       U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
       const rows = await measAnswer(M.pts[0], M.pts[1], true);
-      if (Q3.meas !== M) return;
+      if (!live()) return;
       U.out.textContent = '';
       for (const [name, expr, val] of rows) U.out.append(el('div', { class: 'meas-row' }, el('span', { class: 'meas-n', text: name + ' ' }), el('span', { class: 'meas-v', text: val || '—' }),
         tapButton({ class: 'chip meas-use', text: tr('t.into-the-history.89b3ad', 'Into the history', '履歴へ'), 'aria-label': name + ': ' + tr('t.into-the-history.9f5573', 'into the history', '履歴へ') }, () => { closePanel(); commit(toDisplay(expr)); })));

@@ -15,7 +15,7 @@
     if (!proGate('sections')) return null;
     const p = panel('sections', tr('t.volume-from-measured-values.19beec', 'Volume from measured values', '測った値から体積'), (p) => {
       const saved = store.kept('qalc.sections', null) || {};
-      const M = { mode: saved.mode === 'grid' ? 'grid' : 'sec', unit: SEC_UNITS.indexOf(saved.unit) >= 0 ? saved.unit : 'm', seq: 0,
+      const M = { mode: saved.mode === 'grid' ? 'grid' : 'sec', unit: SEC_UNITS.indexOf(saved.unit) >= 0 ? saved.unit : 'm', gen: QalcCore.async.latest('measured'),
         rows: Array.isArray(saved.rows) && saved.rows.length ? saved.rows : [['0', '0'], ['1', '1'], ['2', '4'], ['3', '9'], ['4', '16']],
         a: typeof saved.a === 'string' ? saved.a : '10', b: typeof saved.b === 'string' ? saved.b : '10',
         grid: Array.isArray(saved.grid) && saved.grid.length ? saved.grid : [['1', '1', '1'], ['1', '1', '1'], ['1', '1', '1']] };
@@ -107,14 +107,14 @@
       const show = async (r, e, seq) => {
         const u = M.unit, withUnit = `(${e}) × 1 ${u}^3`;
         const v = await Bridge.send('calc', { expr: e, opts: iOpts({ precision: digitsPrecision('sections', digitsAuto('sections')) }), timeout: 3000 });
-        if (seq !== M.seq) return false;
+        if (!M.gen.current(seq)) return false;
         if (!v.ok || !v.result || v.timeout || (v.messages || []).some((m) => m.type === 'error')) { r.val.textContent = tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); return false; }
         const exact = v.result.split(' ≈ ')[0].split(' = ')[0].trim(), dec = numberPart(v.result).replace(/-/g, '−');
         let text = '= ' + exact + ' ' + u + '³';
         if (dec !== exact) text += (v.result.indexOf(' ≈ ') >= 0 || v.approx ? ' ≈ ' : ' = ') + dec + ' ' + u + '³';
         for (const to of (u === 'm' ? [] : ['m^3']).concat(['L'])) {
           const c = await Bridge.send('calc', { expr: `${withUnit} to ${to}`, opts: iOpts({ approx: 'approx', precision: digitsPrecision('sections', digitsAuto('sections')) }), timeout: 3000 });
-          if (seq !== M.seq) return false;
+          if (!M.gen.current(seq)) return false;
           // ("21333.33333 L", "0.0000025 m³": the number and its unit)
           if (c.ok && c.result) text += (c.result.indexOf('≈') >= 0 || v.approx || v.result.indexOf(' ≈ ') >= 0 ? ' ≈ ' : ' = ') + numberPart(c.result).replace(/-/g, '−').replace(/^([−\d.Ee+×^]+)(.*)$/, (all, n, un) => n + ' ' + (un || (to === 'L' ? 'L' : 'm³')));
         }
@@ -128,8 +128,8 @@
       const inputAt = (r, c) => table.querySelectorAll('input')[M.mode === 'sec' ? r * 2 + c : r * M.grid[0].length + c];
       // ((2.2.1, stage 3, K4) another number format: the rows, the spacings and the grid typed, written in it (as they are kept)
       store.onFormat('qalc.sections', () => ({ rows: M.rows, a: M.a, b: M.b, grid: M.grid }), (v) => { M.rows = v.rows; M.a = v.a; M.b = v.b; M.grid = v.grid; save(); build(); run(); });
-      const run = async () => {
-        const seq = ++M.seq;
+      const run = async () => { // await-ok: after each wait a check of M.gen, or show(…, seq), which gives false when this run is old
+        const seq = M.gen.next();
         msg.textContent = ''; outs.textContent = ''; how.textContent = '';
         if (M.mode === 'sec') {
           // the rows with both values, in order of x
@@ -138,7 +138,7 @@
             const [x, A] = M.rows[r];
             if (!String(x || '').trim() && !String(A || '').trim()) continue;
             const nx = await num(x), nA = await num(A);
-            if (seq !== M.seq) return;
+            if (!M.gen.current(seq)) return;
             if (!nx || !isFinite(nx.v)) return bad(inputAt(r, 0), trf('t.row-enter-the-distance-as-a.a9b930', 'Row {0}: enter the distance as a number', '{0} 行目：距離を数で入れてください', r + 1));
             if (!nA || !isFinite(nA.v)) return bad(inputAt(r, 1), trf('t.row-enter-the-area-as-a.01c41d', 'Row {0}: enter the area as a number', '{0} 行目：断面積を数で入れてください', r + 1));
             if (nA.v < 0) return bad(inputAt(r, 1), trf('t.row-an-area-cannot-be.83f3c8', 'Row {0}: an area cannot be negative', '{0} 行目：断面積は負にできません', r + 1));
@@ -171,7 +171,7 @@
         }
         // the grid of heights
         const na = await num(M.a), nb = await num(M.b);
-        if (seq !== M.seq) return;
+        if (!M.gen.current(seq)) return;
         if (!na || !(na.v > 0)) return bad(M.ia, tr('t.enter-the-spacing-a-as-a.249bf5', 'Enter the spacing a as a positive number', '間隔 a を正の数で入れてください'));
         if (!nb || !(nb.v > 0)) return bad(M.ib, tr('t.enter-the-spacing-b-as-a.c65215', 'Enter the spacing b as a positive number', '間隔 b を正の数で入れてください'));
         const R = M.grid.length, C = M.grid[0].length, H = [];
@@ -181,7 +181,7 @@
             const t = String(M.grid[r][c] || '').trim();
             if (!t) { H[r].push(null); continue; }
             const v = await num(t);
-            if (seq !== M.seq) return;
+            if (!M.gen.current(seq)) return;
             if (!v || !isFinite(v.v)) return bad(inputAt(r, c), trf('t.row-column-enter-the-height.48dbcb', 'Row {0}, column {1}: enter the height as a number', '{0} 行 {1} 列：高さを数で入れてください', r + 1, c + 1));
             H[r].push(v);
           }

@@ -357,7 +357,7 @@
   async function computeSections(auto) {
     if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
     const U = P.areaUI, R = U.rev;
-    const seq = ++R.seq, stale = () => seq !== R.seq; R.failText = ''; revLit(R); // ((1.18.3) lit again while it is worked out)
+    const seq = R.gen.next(), stale = () => !R.gen.current(seq); R.failText = ''; revLit(R); // ((1.18.3) lit again while it is worked out)
     R.view.hidden = true; R.three = null; R.kErr.textContent = ''; R.outs.textContent = ''; R.method.textContent = ''; R.moreOuts.textContent = ''; R.more.hidden = true;
     R.stlBtn.hidden = true; R.stlSpec = null;
     P.revVolText = ''; P.revAxis = null; draw();
@@ -436,7 +436,7 @@
   // The axis and k are remembered (qalc.rev)
   function buildRevolution() {
     const saved = store.kept('qalc.rev', null) || {};
-    const R = { axis: REV_AXES.some((x) => x[0] === saved.axis) ? saved.axis : 'x', seq: 0, three: null,
+    const R = { axis: REV_AXES.some((x) => x[0] === saved.axis) ? saved.axis : 'x', gen: QalcCore.async.latest('revolution'), three: null,
       // 1.12.0 (B1): the kind of solid ('rev' turned around an axis, 'sec' cross sections standing on
       // the region) and the shape of the cross sections, with k of the rectangle and A(s) of one's own
       kind: saved.kind === 'sec' ? 'sec' : 'rev', slices: saved.slices !== false, nSlices: Math.max(1, Math.min(40, Number(saved.n) || 8)), shape: SEC_SHAPES.some((x) => x[0] === saved.shape) ? saved.shape : 'sq',
@@ -562,7 +562,7 @@
       if (box.hidden && !R.opening && !canTurn()) { toast(noFnReason(true), 4000); return; }
       if (box.hidden && !proGate('revolution')) return;
       box.hidden = !box.hidden; toggle.classList.toggle('on', !box.hidden); toggle.setAttribute('aria-expanded', String(!box.hidden)); save();
-      if (box.hidden) { R.seq++; R.go3d = 0; proRow.hidden = true; }
+      if (box.hidden) { R.gen.next(); R.go3d = 0; proRow.hidden = true; }
       revToggled(!box.hidden);
       if (!box.hidden) revHint();
     });
@@ -914,7 +914,7 @@
   // the solid of a parametric or polar line (with "Make a solid" open and no function drawn)
   async function computeCurveSolid(auto) {
     const U = P.areaUI, R = U.rev;
-    const seq = ++R.seq, stale = () => seq !== R.seq; R.failText = ''; revLit(R); // ((1.18.3) lit again while it is worked out)
+    const seq = R.gen.next(), stale = () => !R.gen.current(seq); R.failText = ''; revLit(R); // ((1.18.3) lit again while it is worked out)
     R.view.hidden = true; R.three = null; R.curveModel = null; R.kErr.textContent = ''; R.k.removeAttribute('aria-invalid'); R.outs.textContent = ''; R.method.textContent = '';
     R.stlBtn.hidden = true; R.stlSpec = null; R.moreOuts.textContent = ''; R.curveMore = false; R.more.hidden = true; R.pappus.textContent = ''; P.revVolText = ''; P.area = null;
     const fail = (text) => { if (stale()) return; R.go3d = 0; P.revCurve = null; R.msg.textContent = text || tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '回転体を計算できませんでした'); R.outs.textContent = ''; R.moreOuts.textContent = ''; R.curveMore = false; R.more.hidden = true; draw(); revFailed(R, text); };
@@ -1262,7 +1262,7 @@
     if (!(P.series && P.series.length)) return computeCurveSolid(auto); // ((1.18.1) a parametric or polar line)
     P.revCurve = null;
     if (R.kind === 'sec') return computeSections(auto);
-    const seq = ++R.seq, stale = () => seq !== R.seq; R.failText = ''; revLit(R); // ((1.18.3) lit again while it is worked out)
+    const seq = R.gen.next(), stale = () => !R.gen.current(seq); R.failText = ''; revLit(R); // ((1.18.3) lit again while it is worked out)
     R.view.hidden = true; R.three = null; R.kErr.textContent = ''; R.k.removeAttribute('aria-invalid'); R.outs.textContent = ''; R.method.textContent = '';
     R.stlBtn.hidden = true; R.stlSpec = null;
     // ((1.18.1, found by the search for buttons that do nothing) "More: surface areas ▾" opened while the solid is calculated showed

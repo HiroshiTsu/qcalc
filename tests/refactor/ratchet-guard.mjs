@@ -58,14 +58,28 @@ const cases = [
   ['RG45', "store['set'](…) (rawStorage, K4)", ['app.js', "\n;(function (store) { store['set']('qalc.guard', 1); })({ set() {} });\n"], 1],
   ['RG46', 'localStorage written in the store itself, marked // storage-ok: the store → not counted', ['app.js', "\n;(function () { localStorage.setItem('qalc.guard', '1'); })(); // storage-ok: the store\n"], 0],
   // ((2.2.1, stage 4, K8) a list of the parts of a history line written by hand: ENTRY_KEYS as 2.2.0 had it
-  ['RG51', 'a list of the parts of a line written by hand in the page (rowLists, K8)', ['app.js', "\n;(function () { return ['expr', 'result', 'approx', 'cmp', 'base', 'msgs']; })();\n"], 1],
-  ['RG52', 'the same marked // rows-ok: the few parts a tool sets → not counted; a list of four other words → not counted', ['app.js', "\n;(function () { return [['expr', 'result', 'tool', 'tin'], ['alpha', 'beta', 'gamma', 'expr']]; })(); // rows-ok: the parts of a tool's line\n;(function () { return ['alpha', 'beta', 'gamma', 'expr']; })();\n"], 0],
+  ['RG61', 'a list of the parts of a line written by hand in the page (rowLists, K8)', ['app.js', "\n;(function () { return ['expr', 'result', 'approx', 'cmp', 'base', 'msgs']; })();\n"], 1],
+  ['RG62', 'the same marked // rows-ok: the few parts a tool sets → not counted; a list of four other words → not counted', ['app.js', "\n;(function () { return [['expr', 'result', 'tool', 'tin'], ['alpha', 'beta', 'gamma', 'expr']]; })(); // rows-ok: the parts of a tool's line\n;(function () { return ['alpha', 'beta', 'gamma', 'expr']; })();\n"], 0],
   ['RG25', 'a new Set() marked // cache-ok: dom → not counted', ['app.js', '\n;(function () { return new Set(); })(); // cache-ok: dom\n'], 0],
   ['RG26', 'a cache made through Bridge.fresh.derivedCache (stage 3) → not counted', ['app.js', "\n;(function (Bridge) { return Bridge.fresh.derivedCache('guard', { defs: true }); })({ fresh: { derivedCache: () => null } });\n"], 0],
   ['RG27', "store.set('qalc.…') outside persist (rawStores, K4)", ['app.js', "\n;(function (store) { store.set('qalc.guard', 1); })({ set() {} });\n"], 1],
   ['RG32', "store.set inside the method persist of the store (stage 3) → not counted", ['app.js', "\n;(function () { const store = { set() {}, persist(k, v) { store.set(k, v); } }; return store; })();\n"], 0],
   ['RG28', 'a shared state written after an await with no check of a generation (awaitWrites, K3)', ['app.js', "\n;(function () { async function guardLate() { await Bridge.send('user_defs'); P.guard = 1; } return guardLate; })();\n"], 1],
   ['RG29', 'the same with a check of its generation between them → not counted', ['app.js', "\n;(function () { async function guardLate() { const g = P.seqG; await Bridge.send('user_defs'); if (g !== P.seqG) return; P.guard = 1; } return guardLate; })();\n"], 0],
+  // ((2.2.1, stage 2, K3) the counters made by hand that the rule latest did not see until then: named gen or job, x = (x || 0) + 1
+  ['RG58', 'a generation counted by hand named gen (++fooGen) in app.js', ['app.js', '\n;(function () { let fooGen = 0; return ++fooGen; })();\n'], 1],
+  ['RG59', 'a generation counted by hand as P.barJob = (P.barJob || 0) + 1 in app.js', ['app.js', '\n;(function (P) { return P.barJob = (P.barJob || 0) + 1; })({});\n'], 1],
+  ['RG60', 'the same as x = x + 1 (fooSeq = fooSeq + 1) in app.js', ['app.js', '\n;(function () { let fooSeq = 0; fooSeq = fooSeq + 1; return fooSeq; })();\n'], 1],
+  ['RG47', 'a sum that is not a counter (fooGen = barGen + 1, total = total + 1) → not counted', ['app.js', '\n;(function (barGen) { let fooGen = 0, total = 0; fooGen = barGen + 1; total = total + 1; return fooGen + total; })(1);\n'], 0],
+  ['RG48', 'a generation of QalcCore.async.latest(lane) → not counted', ['app.js', "\n;(function (QalcCore) { const fooGen = QalcCore.async.latest('memory'); return fooGen.next(); })(window.QalcCore);\n"], 0],
+  // ((2.2.1, stage 2) the mark of awaitWrites on the line where a function starts: that whole function, and no other
+  ['RG49', 'RG28 with "// await-ok:" on the line where its function starts → not counted', ['app.js', "\n;(function () { async function guardLate() { // await-ok: runs alone (the guard's case)\n await Bridge.send('user_defs'); P.guard = 1; } return guardLate; })();\n"], 0],
+  ['RG50', 'the same mark on another function → the write is still counted', ['app.js', "\n;(function () { function other() { return 1; } // await-ok: not this one\n async function guardLate() { await Bridge.send('user_defs'); P.guard = 1; } return [other, guardLate]; })();\n"], 1],
+  ['RG51', 'the mark on the line of the await, not of the write → still counted', ['app.js', "\n;(function () { async function guardLate() {\n await Bridge.send('user_defs'); // await-ok: the wrong line\n P.guard = 1; } return guardLate; })();\n"], 1],
+  // ((2.2.1, stage 2) lateWrites: not on what a call gives back; the mark on the line where the function starts
+  ['RG52', 'lateWrites: pop() of split(…) after an await (a new array) → not counted', ['app.js', "\n;(function () { async function guardLate(r) { await Bridge.send('user_defs'); return String(r).split(' ').pop(); } return guardLate; })();\n"], 0],
+  ['RG53', 'lateWrites: pop() of a shared array after an await → counted', ['app.js', "\n;(function () { async function guardLate() { await Bridge.send('user_defs'); return P.guardList.pop(); } return guardLate; })();\n"], 1],
+  ['RG54', 'lateWrites: the same with "// await-ok:" on the line where its function starts → not counted', ['app.js', "\n;(function () { async function guardLate() { // await-ok: runs alone (the guard's case)\n await Bridge.send('user_defs'); return P.guardList.pop(); } return guardLate; })();\n"], 0],
 ];
 const dir = mkdtempSync(join(tmpdir(), 'ratchet-guard-'));
 const fails = [];
@@ -83,4 +97,4 @@ try {
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 console.log((cases.length - fails.length) + ' passed, ' + fails.length + ' failed');
-process.exit(fails.length || cases.length !== 48 ? 1 : 0);
+process.exit(fails.length || cases.length !== 59 ? 1 : 0);

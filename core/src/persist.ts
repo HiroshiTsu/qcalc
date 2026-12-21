@@ -156,9 +156,7 @@ export function registry(table: { readonly [key: string]: Kind | Entry }): Saved
 // an entry of the page: its kind and its part of the reset and the data file (null: neither), and more
 const k = (kind: Kind, part: Part | null, more?: Partial<Entry>): Entry => Object.freeze(Object.assign({ kind, part }, more || {}));
 const t = (part: Part | null, ...fields: string[]): Entry => k('table', part, { fields: Object.freeze(fields) });
-// ((§2.1 of appendix A; K8, stage 4) the parts of a line of the history with their kinds: from the one table of the parts (history.ts
-// ROW_FIELDS). The expression and its own approximate decimals (unc) apart from the answer, each in the engine's form; the width of an
-// approximate answer is not kept (stage 4, the Operand's approx; its column in the CSV is for the next version)
+// ((§2.1 of appendix A; K8) the parts of a history line and their kinds: from history.ts ROW_FIELDS (unc apart from the answer)
 const ROW = LINE_KINDS;
 /**
  * Every key app.js saves (the page's registry: QalcCore.persist.registry(PAGE_KEYS)), with its kind and ((K8) its part of "Reset

@@ -54,7 +54,7 @@
     // a tap on the result offers the three actions of every tool
     out.addEventListener('click', () => { const U = P.areaUI; if (P.areaExpr && U.areaText && U.areaKey) resultSheet(tr('t.area.2745de', 'Area', '面積'), P.areaExpr, U.areaText); });
     len.addEventListener('click', () => { const U = P.areaUI; if (P.lenExpr && U.lenText && U.lenKey) resultSheet(U.lenName || tr('t.length.3bade3', 'Length', '長さ・周'), P.lenExpr, valueShown(U.lenText, 'graph', 'len')); });
-    P.areaUI = { f1, f2, a, b, cross, out, ins, box, common, areaOnly, areaOpen: false, len, rev, toggle, go, lenBtn, mode: store.get('qalc.area.mode', 'area') === 'len' ? 'len' : 'area' };
+    P.areaUI = { f1, f2, a, b, cross, out, ins, box, common, areaOnly, areaOpen: false, len, rev, toggle, go, lenBtn, mode: store.get('qalc.area.mode', 'area') === 'len' ? 'len' : 'area', pairGen: QalcCore.async.latest('areaRange'), lenGen: QalcCore.async.latest('areaLength') };
     showAreaMode();
     syncAreaBox(); // "Make a solid" open since the last time (qalc.rev, also of 1.11.0)
     return el('div', { class: 'area-wrap' }, el('div', { class: 'area-toggles' }, toggle, rev.toggle), box);
@@ -78,7 +78,7 @@
     syncAreaBox();
     if (on && !wasShown) { U.auto = true; areaFunctionsChanged(); }
     else if (on) computeArea();
-    else if (U.box.hidden) { P.area = null; P.revAxis = null; P.revCurve = null; U.rev.seq++; draw(); }
+    else if (U.box.hidden) { P.area = null; P.revAxis = null; P.revCurve = null; U.rev.gen.next(); draw(); }
     else draw(); // the solid stays: the graph no longer shows the area's value
   }
   // "Make a solid ▾" opened or closed (buildRevolution): opened alone, the region is chosen as for the
@@ -230,7 +230,7 @@
     const typed0 = U.typedBase ? { a: U.typedBase.a, b: U.typedBase.b } : { a: U.typed.a, b: U.typed.b };
     // a newer call (another graph, another pair, an example) makes this one stop before it writes
     // a and b, whatever order the engine answers in (1.8.2)
-    const seq = U.pairSeq = (U.pairSeq || 0) + 1;
+    const seq = U.pairGen.next();
     P.area = null; U.out.textContent = ''; U.ins.hidden = true; U.len.textContent = ''; U.lenShown = false; U.areaKey = U.lenKey = '';
     U.cross.textContent = '';
     draw();
@@ -238,7 +238,7 @@
     if (!f) { if (U.areaOpen) U.out.textContent = U.len.textContent = noFnReason(false); if (U.rev && !U.rev.box.hidden) computeRevolution(true); return; }
     P.revCurve = null;
     const pts = await findCrossings(f, g);
-    if (seq !== U.pairSeq || U.f1.value !== String(P.series.indexOf(f))) return; // changed in the meantime
+    if (!U.pairGen.current(seq) || U.f1.value !== String(P.series.indexOf(f))) return; // changed in the meantime
     // 1.9.3: the part of the range on the screen where the functions have real values. Where both
     // stop together at the same height (the two halves of a circle at ±2), the curves meet without
     // crossing: that point is a crossing point too, and the range to start with is the part with
@@ -249,7 +249,7 @@
       const v = P.view || {}, lo = Math.max(P.dataX[0], isFinite(v.x0) ? v.x0 : -Infinity), hi = Math.min(P.dataX[1], isFinite(v.x1) ? v.x1 : Infinity);
       view = { lo: +lo.toPrecision(6), hi: +hi.toPrecision(6) };
       if (view.hi > view.lo) real = await realParts(g ? [f.expr, g.expr] : [f.expr], engineNum(view.lo), engineNum(view.hi), view.lo, view.hi);
-      if (seq !== U.pairSeq || U.f1.value !== String(P.series.indexOf(f))) return;
+      if (!U.pairGen.current(seq) || U.f1.value !== String(P.series.indexOf(f))) return;
       if (real && real.clipped) {
         const span = P.view ? Math.abs(P.view.y1 - P.view.y0) : 1;
         for (const p of real.parts) for (const [x, t] of [[p.lo, p.a], [p.hi, p.b]]) {
@@ -258,7 +258,7 @@
           if (isFinite(dv) && dv <= 1e-9 * Math.max(1, span)) pts.push({ x, text: t });
         }
         pts.sort((p, q) => p.x - q.x);
-        if (seq !== U.pairSeq || U.f1.value !== String(P.series.indexOf(f))) return;
+        if (!U.pairGen.current(seq) || U.f1.value !== String(P.series.indexOf(f))) return;
       }
     }
     P.areaCross = pts;
@@ -419,7 +419,7 @@
     if (!f) { if (!shadeOnly || U.areaOpen) U.out.textContent = U.len.textContent = noFnReason(false); return; } // ((1.18.1) said, not nothing)
     const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
     if (!a || !b) { (shadeOnly ? U.len : U.out).textContent = tr('t.enter-the-range-of-x-a-and-b.cc12e6', 'Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'); return; }
-    const g = areaG(), key = areaKey();
+    const g = areaG(), key = areaKey(), live = () => areaKey() === key; // (another range or other functions meanwhile: that run writes, 1.12.0)
     if (!shadeOnly) { U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); U.areaKey = ''; U.ins.hidden = true; }
     // the limits as numbers, for the shading and to find the crossing points between them
     const lim = await Bridge.send('calc', { expr: `[${a}, ${b}]`, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false }), timeout: 1500 });
@@ -432,7 +432,7 @@
     if (nums.length === 2 && nums.every(isFinite) && nums[0] !== nums[1]) {
       const lo = Math.min(nums[0], nums[1]), hi = Math.max(nums[0], nums[1]);
       real = await realParts(g ? [f.expr, g.expr] : [f.expr], nums[0] < nums[1] ? a : b, nums[0] < nums[1] ? b : a, lo, hi);
-      if (areaKey() !== key) return;
+      if (!live()) return;
       if (real && !real.parts.length) { if (!shadeOnly) { U.out.textContent = noRealText(); U.areaKey = key; } P.area = null; draw(); return; }
       if (real && !real.clipped) real = null;
     }
@@ -463,7 +463,7 @@
     const expr = pieces.length <= 8 ? pieces.join(' + ') : real ? real.parts.map((p) => `integrate(abs(${d}), ${p.a}, ${p.b})`).join(' + ') : `integrate(abs(${d}), ${a}, ${b})`;
     // (the engine works with the digits shown + 4: 12 when recommended, 24 at most; feature/screen-digits)
     const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { precision: digitsPrecision('graph', null, null, 'area') }), timeout: auto ? Math.min(5000, timeLimit() * 1000) : timeLimit() * 1000 });
-    if (areaKey() !== key) return; // (another range or other functions meanwhile: that run writes, 1.12.0)
+    if (!live()) return;
     const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
     // a result the engine could not integrate exactly still has its approximate value after ≈
     if (r.ok && r.result && /∫|integrate\(/.test(r.result) && r.result.indexOf('≈') > 0) r.result = '≈ ' + r.result.split('≈').pop().trim();

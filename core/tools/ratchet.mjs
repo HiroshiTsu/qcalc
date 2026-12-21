@@ -10,8 +10,10 @@
 //             take a SettingsSnapshot (core/src/settings.ts) passed in makes it go down (one count for the three together).
 //   stores    the changes of the list of the history outside its one writer histStore (R2, §5.2 row 4): history = …, and
 //             history.push, splice, unshift, pop, shift, sort, reverse, fill, copyWithin. 0, and it stays 0.
-//   latest    the generations counted by hand in app.js (R3, §5.2 row 5): ++x, x++, x += 1 of a name or a property ending in "seq" or
-//             "Seq" (cadSeq, U.seq …). Code moved to QalcCore.async.latest makes it go down.
+//   latest    the generations counted by hand in app.js (R3, §5.2 row 5): ++x, x++, x += 1 of a name or a property ending in "seq",
+//             "gen" or "job" (any case: cadSeq, U.seq, commitGen, olderJob …), and x = (x || 0) + 1 or x = x + 1 of such a name (P.drawGen
+//             = (P.drawGen || 0) + 1). 0 since 2.2.1 stage 2 (K3): a generation comes from QalcCore.async.latest(lane), whose lane is a
+//             name of the table QalcCore.async.LANES (tests/refactor/async-lanes.cjs).
 //   clock     the time read in app.js without the clock (R5): Date.now() and new Date() with nothing in it. 0, and it stays 0 (the
 //             page reads the time through clock.now() and clock.date(), QalcCore.clock).
 //   engine    the questions of app.js to the engine that do not go through the gate of the tools, askEngine (2.2.0, D-056 EngineGate):
@@ -42,7 +44,8 @@
 //               their own, the text or the value of an element) with no check of a generation (a condition with seq, gen, current,
 //               stale, live, latest, alive) between the await and the write: a late answer can overwrite a newer operation (WW-1,
 //               CW-2, CW-3, A9, A10). A list made from the syntax tree; marked "// await-ok: <why>" on the line of the write when the
-//               write is right whatever came after (stage 2 makes it a channel of QalcCore.async.latest).
+//               write is right whatever came after, or on the line where the function starts when the whole function runs alone by its
+//               making (stage 2, 2.2.1: a wait of a lane is checked with current(g) of QalcCore.async.latest(lane)).
 // Usage: node core/tools/ratchet.mjs            check against core/tools/ratchet-limits.json; exit 1 when a count went up
 //        node core/tools/ratchet.mjs --update   write the counts of now as the new limits (only when none went up; the first time, when
 //                                               there is no limits file, any count but syntax)
@@ -193,10 +196,21 @@ function storeWrites() {
 function handSeq() {
   const { sf } = parse('app.js');
   const out = [];
-  const isSeq = (e) => (ts.isIdentifier(e) && /seq$/i.test(e.text)) || (ts.isPropertyAccessExpression(e) && /seq$/i.test(e.name.text));
+  const NAME = /(?:seq|gen|job)$/i;
+  const isSeq = (e) => (ts.isIdentifier(e) && NAME.test(e.text)) || (ts.isPropertyAccessExpression(e) && NAME.test(e.name.text));
+  // ((2.2.1, stage 2) x = (x || 0) + 1 and x = x + 1: the counters the rule did not see until then (P.drawGen, U.pairSeq, Q3.seq))
+  const strip = (e) => { while (ts.isParenthesizedExpression(e)) e = e.expression; return e; };
+  const same = (a, b) => a.getText(sf) === b.getText(sf);
+  const plusOne = (e, x) => {
+    e = strip(e);
+    if (!ts.isBinaryExpression(e) || e.operatorToken.kind !== ts.SyntaxKind.PlusToken || !ts.isNumericLiteral(strip(e.right)) || strip(e.right).text !== '1') return false;
+    const l = strip(e.left);
+    return same(l, x) || (ts.isBinaryExpression(l) && l.operatorToken.kind === ts.SyntaxKind.BarBarToken && same(strip(l.left), x));
+  };
   (function walk(n) {
     const hit = ((ts.isPrefixUnaryExpression(n) || ts.isPostfixUnaryExpression(n)) && n.operator === ts.SyntaxKind.PlusPlusToken && isSeq(n.operand))
-      || (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusEqualsToken && isSeq(n.left));
+      || (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusEqualsToken && isSeq(n.left))
+      || (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken && isSeq(n.left) && plusOne(n.right, n.left));
     if (hit) out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.getText(sf).slice(0, 40) });
     ts.forEachChild(n, walk);
   })(sf);
@@ -366,6 +380,9 @@ function awaitWrites() {
   const names = (b, into) => { if (ts.isIdentifier(b)) into.add(b.text); else if (ts.isObjectBindingPattern(b) || ts.isArrayBindingPattern(b)) for (const e of b.elements) if (!ts.isOmittedExpression(e)) names(e.name, into); };
   const check = (f) => {
     if (!f.body || !(f.modifiers || []).some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)) return;
+    // ((2.2.1, stage 2) "// await-ok: <why>" on the line where the function starts: the whole function, for one that runs alone by its
+    // making (= with its busy mark, the start of the engine, a reset the user confirmed); its why says so)
+    if (AWAIT_OK.test(lines[sf.getLineAndCharacterOfPosition(f.getStart(sf)).line])) return;
     const own = new Set(), ev = [];
     for (const p of f.parameters) names(p.name, own);
     (function walk(n) {
@@ -405,7 +422,8 @@ function awaitWrites() {
 //               (o.preview = false), outside engineCommit: written in a request that is there already, no other count went up
 //   lateWrites  (K3) a shared state written in the callback of .then(…) with no check of a generation before it (awaitWrites looks at
 //               await only), and a method that changes a shared array, map or set (push, splice, set, add, delete, clear, sort …) after
-//               an await or in such a callback with no check before it (awaitWrites looks at = only). "// await-ok: <why>" on the line
+//               an await or in such a callback with no check before it (awaitWrites looks at = only); not on what a call gives back
+//               (split(…).pop()). "// await-ok: <why>" on the line (or, as for awaitWrites, on the line where the function starts)
 //   plainCaches (K4) a kept answer that is no Map or Set: {}, [] or Object.create(…) given to a name or a property with "cache" in it
 //               (the notes' N.cache), outside the registry; "// cache-ok: <why>" on the line when nothing it keeps depends on a
 //               definition or a setting
@@ -444,6 +462,8 @@ function lateWrites() {
   // (after its first await))
   const check = (f, inThen) => {
     if (!f.body) return;
+    // ((2.2.1, stage 2) as awaitWrites: "// await-ok: <why>" on the line where the function starts, for one that runs alone by its making
+    if (AWAIT_OK.test(lines[sf.getLineAndCharacterOfPosition(f.getStart(sf)).line])) return;
     const own = new Set(), ev = [];
     for (const p of f.parameters) names(p.name, own);
     (function walk(n) {
@@ -459,7 +479,8 @@ function lateWrites() {
         const element = ts.isPropertyAccessExpression(n.left) && ELEMENT.test(n.left.name.text);
         if ((ts.isIdentifier(root) && !own.has(root.text)) || element) ev.push({ k: 'write', at: n.getStart(sf), n });
       }
-      if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && LATE_MUTATORS.test(n.expression.name.text)) {
+      // ((2.2.1, stage 2) not on what a call gives back (String(r.result).split(…).pop(): a new array, nobody else's)
+      if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && LATE_MUTATORS.test(n.expression.name.text) && !ts.isCallExpression(n.expression.expression)) {
         const root = rootOf(n.expression.expression);
         if (ts.isIdentifier(root) && !own.has(root.text) && !/^(store|history|console|Math|Object|Array|JSON|Promise|el|tr|trf|QalcCore|Bridge|window|document)$/.test(root.text))
           ev.push({ k: 'write', at: n.getStart(sf), n });

@@ -58,7 +58,7 @@
       if (t === null) return bad(k, tr('t.enter-a-number.44f5c8', 'Enter a number', '数を入れてください'));
       const v = await numValue(t);
       if (!isFinite(v)) return bad(k, tr('t.this-is-not-a-number.d81d1b', 'This is not a number', '数になっていません'));
-      nums[k] = v;
+      nums[k] = v; // await-ok: nums is this call's own (made by the function around this one)
       return null;
     };
     const tx = (k) => normalizeExpr(vals[k]);
@@ -320,8 +320,9 @@
   }
   // the region shown in the graph: d at the points of the drawn grid
   async function cusShade(S, dExpr) {
-    const D = Q3.data;
+    const D = Q3.data, live = () => Q3.data === D; // ((2.2.1, stage 2) the shade of the surfaces drawn now (other ones meanwhile: none)
     const r = await Bridge.send('plot3d', { exprs: [dExpr], xmin: S.x0, xmax: S.x1, ymin: S.y0, ymax: S.y1, nx: D.nx, ny: D.ny, opts: sampleOpts(), timeout: 15000 });
+    if (!live()) return false;
     if (!r.ok || !r.series || !r.series[0] || r.x.length !== D.nx || r.y.length !== D.ny) { Q3.volShade = null; requestDraw3d(); return false; }
     const z = r.series[0].z, d = new Float64Array(z.length);
     for (let k = 0; k < z.length; k++) d[k] = typeof z[k] === 'number' && isFinite(z[k]) ? z[k] : NaN;
@@ -335,8 +336,8 @@
     const S = volumeSetup();
     if (!S) { setVolumeShade(null); return; }
     const { U } = S, C = U.cus;
-    if (seq === undefined) { clearTimeout(U.timer); seq = ++U.seq; }
-    const stale = () => seq !== U.seq;
+    if (seq === undefined) { clearTimeout(U.timer); seq = U.gen.next(); }
+    const stale = () => !U.gen.current(seq);
     C.clearErr();
     U.ins.hidden = true;
     U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
