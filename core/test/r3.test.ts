@@ -190,7 +190,8 @@ test('countValue: the accessor of the prototype wrapped; a change is a generatio
   el.value = '1+2'; el.value = '789'; el.value = '1+2';
   assert.equal(el.value, '1+2'); assert.equal(g.now(), 3); assert.equal(g.current(at), false);
   el.value = '1+2\r'; assert.equal(el.value, '1+2'); assert.equal(g.now(), 3); // (the accessor's own reading: no change of the text)
-  assert.ok(Object.getOwnPropertyDescriptor(el, 'value')!.get);
+  const own = Object.getOwnPropertyDescriptor(el, 'value')!;
+  assert.ok(own.get); assert.equal(own.configurable, true); assert.equal(own.enumerable, true); // (it can be made again; it is listed as the text was)
   assert.equal(Object.getOwnPropertyDescriptor(Box.prototype, 'value')!.get!.call(el), '1+2');
 });
 test('countValue: a plain property of its own (the tests\' stand-in) kept here; numbers as text', () => {
@@ -201,6 +202,9 @@ test('countValue: a plain property of its own (the tests\' stand-in) kept here; 
   el.value = 'b'; assert.equal(g.now(), 1);
   (el as unknown as { value: unknown }).value = 7; assert.equal(el.value, '7'); assert.equal(g.now(), 2);
   el.value = ''; assert.equal(el.value, ''); assert.equal(g.now(), 3);
+  assert.deepEqual(Object.keys(el), ['value']); // (the stand-in's text still among its own keys)
+  countValue(el, latest('field')); // (made again over itself: configurable)
+  assert.equal(el.value, '');
 });
 
 test('once: one load for all who ask; a failure goes to them and the next ask loads again; a throw at the start is a failure', async () => {
