@@ -7,6 +7,7 @@
   - handoff/plan/refactor-prevention-221.md の K6・K7、付録 B.4。
   - ChatGPT の案（handoff/reviews/chatgpt-20261221-input-stats/refactoring-plan.md）の §4。
 - 前の記録：handoff/integration/refactor-k4-stats-input-221.md（S4-1〜S4-3）。
+- 「〜で落ちる」の確かめ方（R3、QCalc実装2 の見直し）：段 4 の試験は作業フォルダの木を試すので、作業フォルダを前の木にして流した（`cd 前の木 && node 今の木/tests/refactor/x.cjs`）。引数で木を受ける形は T4（指示役）。
 
 ## コミット
 
