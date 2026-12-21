@@ -47,11 +47,11 @@ const settle = async (H) => { await H.defs(); await sleep(1500); };
       await H.calc('i3slow := 0');
       await H.graph('2D');
       await H.draw('sin(x) + i3slow', ['-10', '10'], 14000);
-      await H.tap(/^Calculus/); await sleep(500);
-      await H.tap(/^Zeros and extrema$/); await sleep(300);
+      await H.act('calculus'); await sleep(500);
+      await H.act('zeros'); await sleep(300);
       await H.draw('x^2 + 1', null, 1000);
       // (until "Zeros and extrema" has said its last: no "Calculating…" for 10 s running, 3 minutes at most)
-      for (let i = 0, quiet = 0; i < 180 && quiet < 10; i++) { await sleep(1000); const busy = await H.page.evaluate(() => /Calculating/.test((Array.from(document.querySelectorAll('.panel.open')).pop() || document.body).textContent)); quiet = busy ? 0 : quiet + 1; }
+      for (let i = 0, quiet = 0; i < 180 && quiet < 10; i++) { await sleep(1000); const busy = await H.page.evaluate((w) => ((Array.from(document.querySelectorAll('.panel.open')).pop() || document.body).textContent).includes(w), H.L('t.calculating.c57377').replace(/\s*…$/, '')); quiet = busy ? 0 : quiet + 1; }
       await settle(H);
       const r = await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return { chips: Array.from(p.querySelectorAll('.area-cross')).map((x) => x.textContent).join(' | '), legend: Array.from(p.querySelectorAll('.legend span')).filter((x) => x.offsetParent).map((x) => x.textContent) }; });
       C.check('I3-03', '"Zeros and extrema" of sin(x) + i3slow, then at once x^2 + 1 drawn: nothing of sin(x) on it', !/π|zero x = 0/.test(r.chips) && r.legend.join() === 'x^2 + 1', r);
@@ -65,7 +65,7 @@ const settle = async (H) => { await H.defs(); await sleep(1500); };
       await H.draw('sin(x) + i3slow', null, 14000);
       const asked = await H.page.evaluate(() => {
         const p = Array.from(document.querySelectorAll('.panel.open')).pop();
-        const row = Array.from(p.querySelectorAll('.area-box .plot-range')).find((r) => /Tangent at x/.test(r.textContent) && r.offsetParent);
+        const row = Array.from(p.querySelectorAll('.area-box [data-row="tangent"]')).find((r) => r.offsetParent);
         if (!row) return false;
         const inp = row.querySelector('input'); inp.value = '1'; inp.dispatchEvent(new InputEvent('input', { bubbles: true }));
         row.querySelector('button.btn.primary').click();
@@ -77,7 +77,7 @@ const settle = async (H) => { await H.defs(); await sleep(1500); };
       const t5 = await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return { box: p.querySelector('.plot-mode textarea') ? Array.from(p.querySelectorAll('.plot-mode textarea')).filter((x) => x.offsetParent).map((x) => x.value).join(' | ') : '', legend: Array.from(p.querySelectorAll('.legend span')).filter((x) => x.offsetParent).map((x) => x.textContent) }; });
       C.check('I3-05', 'the tangent of sin(x) + i3slow at x = 1 asked, then at once x^2 + 1 drawn: no tangent of sin(x) on it', asked && t5.legend.join() === 'x^2 + 1' && !/\n/.test(t5.box), Object.assign({ asked }, t5));
       // (and with nothing drawn in the meantime the tangent is still added: of x^2 + 1 at x = 1, y = 2x)
-      await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const row = Array.from(p.querySelectorAll('.area-box .plot-range')).find((r) => /Tangent at x/.test(r.textContent) && r.offsetParent); row.querySelector('button.btn.primary').click(); });
+      await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const row = Array.from(p.querySelectorAll('.area-box [data-row="tangent"]')).find((r) => r.offsetParent); row.querySelector('button.btn.primary').click(); });
       await sleep(8000); await settle(H);
       const t6 = await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return Array.from(p.querySelectorAll('.legend span')).filter((x) => x.offsetParent).map((x) => x.textContent); });
       C.check('I3-06', 'the tangent of x^2 + 1 at x = 1 with nothing drawn in the meantime: added (y = 2x)', t6.length === 2 && t6[0] === 'x^2 + 1' && /^2 ?(×|·|\*)? ?x$/.test(t6[1]), { legend: t6 });

@@ -11,6 +11,32 @@ const path = require('path');
 const lib = require('./lib-review210.js');
 const { sleep } = lib;
 
+// ((K10) a text of the page in a language by its id: tr('<id>', English, Japanese) in app.js, the other languages in i18n-<lang>.js and
+// i18n-<lang>-tools.js; the English text when the language has none)
+const ASSETS = path.join(__dirname, '..', '..', 'app', 'assets');
+const textCache = {};
+function textOf(id, lang) {
+  const key = (lang || 'en') + ' ' + id;
+  if (key in textCache) return textCache[key];
+  const src = textCache.app || (textCache.app = fs.readFileSync(path.join(ASSETS, 'app.js'), 'utf8'));
+  const q = "'(?:[^'\\\\]|\\\\.)*'|\"(?:[^\"\\\\]|\\\\.)*\"";
+  const m = new RegExp("trf?\\('" + id.replace(/\./g, '\\.') + "',\\s*(" + q + "),\\s*(" + q + ")").exec(src);
+  const un = (x) => (x ? eval(x) : ''); // (a quoted text of the page's own source)
+  let t = m ? un(m[1]) : '';
+  if (m && lang === 'ja') t = un(m[2]);
+  else if (lang && lang !== 'en') {
+    for (const f of ['i18n-' + lang + '.js', 'i18n-' + lang + '-tools.js']) {
+      const file = path.join(ASSETS, f);
+      if (!fs.existsSync(file)) continue;
+      const window = {};
+      new Function('window', fs.readFileSync(file, 'utf8'))(window);
+      const all = Object.assign({}, ((window.QCALC_I18N || {})[lang] || (() => ({})))().texts || {}, ((window.QCALC_I18N_TOOLS || {})[lang] || (() => ({})))());
+      if (all[id]) { t = all[id]; break; }
+    }
+  }
+  return (textCache[key] = t);
+}
+
 const KNOWN_FILE = path.join(__dirname, 'invariants-known.json');
 function counter(test) {
   let known = {};
@@ -40,9 +66,10 @@ function counter(test) {
 }
 // the page with a setting or a store of its own (lib-review210's open): o.settings are put over its settings
 // ((2.2.1, K10, the review of 12-21 18:26 【３】) the same tests where the phone is elsewhere: INV_VARIANT=de-lima (the browser in German,
-// the time of Lima), ja-tokyo (Japanese, the time of Tokyo), new (a first use: nothing kept before). The language of the page stays the
-// test's (English): the tests find their buttons by their English words
-const VARIANTS = { 'de-lima': { locale: 'de-DE', tz: 'America/Lima' }, 'ja-tokyo': { locale: 'ja-JP', tz: 'Asia/Tokyo' }, new: { fresh: true } };
+// the time of Lima), ja-tokyo (Japanese, the time of Tokyo), new (a first use: nothing kept before). ((2.2.1, the owner 12-22) the page in
+// German and in Japanese too: the tests find what they tap by its data-* (data-key of a sheet's button, data-menu of the menu, data-act of
+// a button of a panel …) and read a text of the page by its id (textOf), not by its English words)
+const VARIANTS = { 'de-lima': { lang: 'de', locale: 'de-DE', tz: 'America/Lima' }, 'ja-tokyo': { lang: 'ja', locale: 'ja-JP', tz: 'Asia/Tokyo' }, new: { fresh: true } };
 const VARIANT = process.env.INV_VARIANT || '';
 if (VARIANT && !VARIANTS[VARIANT]) throw new Error('INV_VARIANT: not one of ' + Object.keys(VARIANTS).join(', '));
 async function open(browser, BASE, C, o) {
@@ -86,7 +113,7 @@ async function open(browser, BASE, C, o) {
   // the graph (2D or 3D): its box, a range, Draw
   H.graph = async (mode) => {
     await H.back();
-    await H.page.evaluate(() => Array.from(document.querySelectorAll('#drawer button')).find((x) => /Graph|グラフ/.test(x.textContent)).click());
+    await H.menu('plot');
     await sleep(6000);
     await H.page.evaluate((mode) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const b = Array.from(p.querySelectorAll('.seg button')).find((x) => new RegExp('^' + mode).test(x.textContent.trim())); if (b && !b.classList.contains('on')) b.click(); }, mode || '2D');
     await sleep(2500);
@@ -119,7 +146,7 @@ async function open(browser, BASE, C, o) {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       for (let i = 0; i < 8 && document.querySelector('.panel.open'); i++) { window.qalcBack(); await wait(250); }
       document.getElementById('btn-hist').click(); await wait(600);
-      Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Export the history/.test(x.textContent)).click();
+      document.querySelector('#sheet.open button[data-key="export"]').click();
     })]);
     return fs.readFileSync(await dl.path(), 'utf8');
   };
@@ -128,11 +155,11 @@ async function open(browser, BASE, C, o) {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       for (let i = 0; i < 8 && document.querySelector('.panel.open'); i++) { window.qalcBack(); await wait(250); }
       document.getElementById('btn-hist').click(); await wait(600);
-      Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Read a history file/.test(x.textContent)).click();
+      document.querySelector('#sheet.open button[data-key="import"]').click();
     })]);
     await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(text, 'utf8') });
     await sleep(1500);
-    await H.page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add them at the end/.test(x.textContent)); if (b) b.click(); });
+    await H.sheetKey('add');
     let toast = '';
     for (let i = 0; i < 60 && !toast; i++) { await sleep(300); toast = await H.page.evaluate(() => { const t = document.querySelector('#toast'); return t && t.classList.contains('show') ? t.textContent : ''; }); }
     await sleep(1500);
@@ -141,7 +168,7 @@ async function open(browser, BASE, C, o) {
   // the number format changed in the running page (Settings › Number format: 'dot', 'comma', 'space'), back to the calculator
   H.numfmt = async (v) => {
     await H.back();
-    await H.page.evaluate(() => Array.from(document.querySelectorAll('#drawer button')).find((x) => /Settings|設定|Einstellungen/.test(x.textContent)).click());
+    await H.menu('settings');
     await sleep(1500);
     const ok = await H.page.evaluate((v) => {
       const p = Array.from(document.querySelectorAll('.panel.open')).pop();
@@ -156,6 +183,13 @@ async function open(browser, BASE, C, o) {
   };
   // the lines of the history as kept (the generation of the store taken off)
   H.lines = () => H.page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); });
+  // ((K10) by what does not change with the language) an item of the menu (data-menu: plot, settings, tools …); a button of the open sheet
+  // by its key (data-key; the first of the keys given that is there); a button of the open panel (data-act); a text of the page by its id
+  H.lang = o.fresh ? 'en' : o.lang || 'en';
+  H.menu = (key) => H.page.evaluate((key) => { const b = document.querySelector('#drawer button[data-menu="' + key + '"]'); if (!b) throw new Error('no menu item ' + key); b.click(); }, key);
+  H.sheetKey = (...keys) => H.page.evaluate((keys) => { for (const k of keys) { const b = document.querySelector('#sheet.open button[data-key="' + k + '"]'); if (b) { b.click(); return k; } } return false; }, keys);
+  H.act = (name) => H.page.evaluate((name) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop() || document; const b = Array.from(p.querySelectorAll('[data-act="' + name + '"]')).find((x) => x.offsetParent); if (!b) return false; b.click(); return true; }, name);
+  H.L = (id) => textOf(id, H.lang);
   // a button of the open panel by its text, or of the sheet
   H.tap = (re) => H.page.evaluate((src) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop() || document; const b = Array.from(p.querySelectorAll('button')).find((x) => new RegExp(src).test(x.textContent.trim()) && x.offsetParent); if (!b) return false; b.click(); return true; }, re.source);
   H.sheetTap = (re) => H.page.evaluate((src) => { const b = Array.from(document.querySelectorAll('#sheet button')).find((x) => new RegExp(src).test(x.textContent)); if (!b) return false; b.click(); return true; }, re.source);
@@ -167,4 +201,4 @@ async function engine(BASE, req) {
   const r = await fetch(BASE.replace(/\/$/, '') + '/engine', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ id: Math.floor(Math.random() * 1e9) }, req)) });
   return r.json();
 }
-module.exports = { chromium: lib.chromium, sleep, counter, open, engine, engineDefined };
+module.exports = { chromium: lib.chromium, sleep, counter, open, engine, engineDefined, textOf };
