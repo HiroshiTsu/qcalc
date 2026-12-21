@@ -4,7 +4,8 @@
 import { mkdtempSync, mkdirSync, readdirSync, copyFileSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 
 const root = resolve(process.argv[2] || '.');
 const tool = join(root, 'core', 'tools', 'ratchet.mjs');
@@ -88,17 +89,29 @@ const cases = [
 ];
 const dir = mkdtempSync(join(tmpdir(), 'ratchet-guard-'));
 const fails = [];
+// ((2.2.1, D-096) the cases run side by side, as many at once as the computer has cores: each has its own copy and its own run of the
+// ratchet, so the result is the same; the lines are printed in the order of the cases. 63 cases one after another took 11 min 26 s on CI)
+const run = (id, what, change, want) => new Promise((done) => {
+  const a = join(dir, id, 'app', 'assets');
+  mkdirSync(a, { recursive: true });
+  for (const f of readdirSync(src)) if (f.endsWith('.js')) copyFileSync(join(src, f), join(a, f));
+  // (a change: [file, text added at its end], or a list of them)
+  for (const [f, t] of change ? (Array.isArray(change[0]) ? change : [change]) : []) writeFileSync(join(a, f), readFileSync(join(a, f), 'utf8') + t);
+  const p = spawn(process.execPath, [tool], { env: Object.assign({}, process.env, { QCALC_REPO: join(dir, id) }) });
+  let out = '';
+  p.stdout.on('data', (d) => { out += d; });
+  p.stderr.on('data', (d) => { out += d; });
+  p.on('close', (status) => { rmSync(join(dir, id), { recursive: true, force: true }); done({ id, what, want, status, out }); });
+});
 try {
-  for (const [id, what, change, want] of cases) {
-    const a = join(dir, id, 'app', 'assets');
-    mkdirSync(a, { recursive: true });
-    for (const f of readdirSync(src)) if (f.endsWith('.js')) copyFileSync(join(src, f), join(a, f));
-    // (a change: [file, text added at its end], or a list of them)
-    for (const [f, t] of change ? (Array.isArray(change[0]) ? change : [change]) : []) writeFileSync(join(a, f), readFileSync(join(a, f), 'utf8') + t);
-    const r = spawnSync(process.execPath, [tool], { env: Object.assign({}, process.env, { QCALC_REPO: join(dir, id) }), encoding: 'utf8' });
-    const ok = r.status === want;
-    console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + what + ' → exit ' + r.status + ' (want ' + want + ')');
-    if (!ok) { fails.push(id); console.log(r.stdout + r.stderr); }
+  const results = new Array(cases.length);
+  let next = 0;
+  const worker = async () => { while (next < cases.length) { const i = next++; results[i] = await run(...cases[i]); } };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(availableParallelism(), cases.length)) }, worker));
+  for (const { id, what, want, status, out } of results) {
+    const ok = status === want;
+    console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + what + ' → exit ' + status + ' (want ' + want + ')');
+    if (!ok) { fails.push(id); console.log(out); }
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 console.log((cases.length - fails.length) + ' passed, ' + fails.length + ' failed');
