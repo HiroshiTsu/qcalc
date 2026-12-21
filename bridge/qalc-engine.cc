@@ -1562,6 +1562,27 @@ static double to_double(const MathStructure &m, bool &ok) {
 	return 0;
 }
 
+// ((2.2.1, refactor/k2-engine-plot-221: WW-3 of QCalc実装2's whole review of 12-21, stage 1E of handoff/plan/refactor-prevention-221.md,
+// the owner's decision) a graph only computes. An expression of plot or plot3d, or a bound of its range, that defines or saves something
+// is refused before any point is worked out, with the checks of calc's live preview: ":=" that libqalculate takes for a definition
+// (expression_contains_save_function: "zv := x^2", "f(x) := x"), and save(…) and the other functions of changes_something, also inside a
+// user function. Until then plot ["zv := x^2"] left zv the value of its last point, and plot ["x + save(7, \"zq\")"] made zq 7, with no
+// word. An equation with "=" is not refused here: a plot works it out point by point as a comparison and defines nothing (zz2 = x: zz2
+// stays undefined), and the page sends "x = 2" or "y = …" for lines of its own
+static const char *PLOT_DEFINES = "A graph cannot define or save anything: define it in the calculation field";
+static bool plot_changes_something(const string &text, const EvaluationOptions &eo) {
+	if(too_deeply_nested(text)) return false;  // (refused by the plot itself)
+	string s = CALCULATOR->unlocalizeExpression(text, eo.parse_options);
+	if(s.find(":=") != string::npos && expression_contains_save_function(s, eo.parse_options)) return true;
+	string from_str = s, to_str;
+	CALCULATOR->parseComments(from_str, eo.parse_options);
+	CALCULATOR->separateToExpression(from_str, to_str, eo, true);
+	MathStructure m;
+	CALCULATOR->beginTemporaryStopMessages();
+	CALCULATOR->parse(&m, from_str, eo.parse_options);
+	CALCULATOR->endTemporaryStopMessages();
+	return changes_something(m);
+}
 static string cmd_plot(const JVal &req, JOut &out) {
 	const JVal *exprs = req.get("exprs");
 	if(!exprs || exprs->t != JVal::ARR) return "exprs missing";
@@ -1573,6 +1594,9 @@ static string cmd_plot(const JVal &req, JOut &out) {
 	EvaluationOptions eo = op.eo;
 	eo.approximation = APPROXIMATION_APPROXIMATE;
 	CALCULATOR->clearMessages();
+	// ((WW-3) nothing defined or saved by a graph)
+	for(size_t i = 0; i < exprs->a.size(); i++) if(exprs->a[i].t == JVal::STR && plot_changes_something(exprs->a[i].s, eo)) return PLOT_DEFINES;
+	if(plot_changes_something(req.str("min", "-10"), eo) || plot_changes_something(req.str("max", "10"), eo)) return PLOT_DEFINES;
 	// the points are sent as doubles: do not compute them with up to 100000 digits
 	int save_prec = CALCULATOR->getPrecision();
 	if(save_prec > 20) CALCULATOR->setPrecision(20);
@@ -1653,6 +1677,9 @@ static string cmd_plot3d(const JVal &req, JOut &out) {
 	eo.allow_complex = true;
 	eo.parse_options.read_precision = DONT_READ_PRECISION;
 	CALCULATOR->clearMessages();
+	// ((WW-3) nothing defined or saved by a graph: the expressions and the four bounds)
+	for(size_t i = 0; i < exprs->a.size(); i++) if(exprs->a[i].t == JVal::STR && plot_changes_something(exprs->a[i].s, eo)) return PLOT_DEFINES;
+	{ const char *bk[4] = {"xmin", "xmax", "ymin", "ymax"}, *bd[4] = {"-5", "5", "-5", "5"}; for(int k = 0; k < 4; k++) if(plot_changes_something(req.str(bk[k], bd[k]), eo)) return PLOT_DEFINES; }
 	// the points are sent as doubles: do not compute them with up to 100000 digits
 	int save_prec = CALCULATOR->getPrecision();
 	if(save_prec > 20) CALCULATOR->setPrecision(20);

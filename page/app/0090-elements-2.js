@@ -236,6 +236,14 @@
         notes.push(Object.assign(new String(trf('t.is-not-a-function-check-the.abf508', '"{0}" is not a function: check the spelling', '「{0}」という関数はありません。つづりを確認してください', n)), { unknownFn: n, split: !one }));
       }
     }
+    // ((2.2.1, G2 of handoff/growth-1221) a sine, cosine or tangent of an angle written as in degrees (30, 45, 90 …) with radians set:
+    // one line that says so and how to have degrees. The engine answers it in radians without a word (sin(30) ≈ −0.988); an angle with a
+    // unit (30°, 45 deg) or any other number is not noted
+    if (engineOpts().angle === 'rad') {
+      const dm = /(^|[^\p{L}\p{N}_\\])((?:sin|cos|tan|sec|csc|cot)\s*\(\s*([−-]?)\s*(15|30|45|60|75|90|105|120|135|150|165|180|210|225|240|270|300|315|330|360)\s*\))/u.exec(expr);
+      if (dm) notes.push(trf('t.angle-in-radians-is-not-for.376e9f', 'Angle in radians: {0} is not {1}°. For degrees, tap RAD at the top or type {1}°', '角度はラジアンです。{0} は {1}° ではありません。度にするには、上の RAD をタップするか {1}° と書いてください',
+        dm[2].replace(/\s+/g, '').replace(/-/g, '−'), (dm[3] ? '−' : '') + dm[4]));
+    }
     // (1.16.0, the review of 11-24, C2) a negative number to the power 1/odd: its principal value is complex ((−8)^(1/3) = 1 + 1.73…i);
     // the real root is cbrt or root
     const neg = /\(\s*[−-]\s*(\d+(?:\.\d+)?)\s*\)\s*\^\s*\(\s*1\s*\/\s*(\d*[13579])\s*\)/.exec(expr);

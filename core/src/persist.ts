@@ -123,7 +123,7 @@ export const PAGE_KEYS: { readonly [key: string]: Kind | Entry } = Object.freeze
   // flags
   'qalc.ansFromPage': 'flag', 'qalc.defaults115': 'flag', 'qalc.hedittip': 'flag', 'qalc.moved112': 'flag', 'qalc.natural122': 'flag',
   'qalc.plot.ok': 'flag', 'qalc.plot3d.ok': 'flag', 'qalc.plot.equal': 'flag', 'qalc.rev3dfree': 'flag', 'qalc.revhint': 'flag',
-  'qalc.shape3dfree': 'flag', 'qalc.tbopen': 'flag', 'qalc.symreplace': 'flag', 'qalc.vol.signed': 'flag',
+  'qalc.shape3dfree': 'flag', 'qalc.tbopen': 'flag', 'qalc.symreplace': 'flag', 'qalc.vol.signed': 'flag', 'qalc.angle221': 'flag',
   // numbers: counts and times
   'qalc.histno': 'count', 'qalc.histimport': 'count', 'qalc.langinit': 'count', 'qalc.rates.try': 'count', 'qalc.backup.last': 'count',
   'qalc.backup.saving': 'count', 'qalc.trycadon': 'count',

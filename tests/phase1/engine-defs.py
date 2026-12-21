@@ -14,6 +14,9 @@ calculation makes (calc): "name := …", "f(x) := …", "name = …" and every s
 reads them and the engine's parse confirms (a save in it): SD11–SD18. A preview changes nothing and is not refused; a calculation that
 defines nothing has no such limit.
 
+(2.2.1, refactor/k2-engine-plot-221: WW-3 of QCalc実装2's whole review of 12-21, stage 1E of refactor-prevention-221.md) A graph defines and
+saves nothing: plot and plot3d refuse an expression or a bound with ":=" or save(…) before any point (SD19–SD22).
+
 Linux: python3 -I tests/phase1/engine-defs.py [engine command …]
   (default: the app's engine app/jniLibs/arm64-v8a/libqalcengine.so, under qemu-aarch64-static when this computer is not arm64)
 """
@@ -198,6 +201,28 @@ def main():
     r, s = e.ask('user_defs', {})
     names = [v.get('name') for v in (r or {}).get('variables', [])] + [f.get('name') for f in (r or {}).get('functions', [])]
     check('SD18', r and r.get('ok') and 'k20' in names and not any(n in names for n in ('k21', 's22', 'g21', 'k23', 'x', 'z')), 'user_defs: k20 there, k21, s22, g21, k23, x and z not', names)
+
+    # SD19–SD22 ((2.2.1, refactor/k2-engine-plot-221: WW-3, stage 1E) a graph defines and saves nothing: plot and plot3d refuse an expression
+    # or a bound that would ("A graph cannot define …"), before any point; an ordinary plot and an equation are drawn as before)
+    defines = lambda r: r and r.get('ok') is False and 'cannot define or save' in (r.get('error') or '')
+    tries = [('plot', {'exprs': ['pv := x^2'], 'min': '-1', 'max': '2', 'steps': 36, 'var': 'x'}),
+             ('plot', {'exprs': ['x + save(7, "pq")'], 'min': '-1', 'max': '1', 'steps': 10, 'var': 'x'}),
+             ('plot', {'exprs': ['pf(x) := x'], 'min': '-1', 'max': '1', 'steps': 10, 'var': 'x'}),
+             ('plot', {'exprs': ['x'], 'min': 'save(1, "pr")', 'max': '2', 'steps': 10, 'var': 'x'}),
+             ('plot3d', {'exprs': ['x + y + save(9, "pw")'], 'nx': 3, 'ny': 3}),
+             ('plot3d', {'exprs': ['x y'], 'xmin': 'save(-2, "pb")', 'nx': 3, 'ny': 3})]
+    got = [e.ask(c, dict(q, timeout=8000))[0] for c, q in tries]
+    check('SD19', all(defines(r) for r in got), 'plot and plot3d refuse := , f(x) := , save(…) in an expression or a bound', got)
+    r, s = e.ask('user_defs', {})
+    names = [v.get('name') for v in (r or {}).get('variables', [])] + [f.get('name') for f in (r or {}).get('functions', [])]
+    check('SD20', r and r.get('ok') and not any(n in names for n in ('pv', 'pq', 'pf', 'pr', 'pw', 'pb')), 'user_defs: none of pv, pq, pf, pr, pw, pb', names)
+    r, s = e.ask('calc', {'expr': 'pq + pw', 'opts': {'precision': 15}, 'timeout': 3000})
+    check('SD21', r and r.get('ok') and r.get('result') not in ('16',), 'pq + pw is not 7 + 9 (they were not saved)', r)
+    r1, s1 = e.ask('plot', {'exprs': ['sin(x)', 'x^2 = 2'], 'min': '-1', 'max': '1', 'steps': 4, 'var': 'x', 'timeout': 8000})
+    r2, s2 = e.ask('plot3d', {'exprs': ['sin(x) cos(y)'], 'nx': 2, 'ny': 2, 'timeout': 8000})
+    ys = (r1 or {}).get('series') or []
+    check('SD22', r1 and r1.get('ok') and len(ys) == 2 and abs(ys[0]['y'][0] + 0.8414709848) < 1e-6 and r2 and r2.get('ok') and len((r2.get('series') or [{}])[0].get('z') or []) == 4,
+          'an ordinary plot (sin x, and the equation x^2 = 2 point by point) and plot3d (sin x cos y) as before', [r1, r2])
 
     e.stop()
     shutil.rmtree(home, ignore_errors=True)
