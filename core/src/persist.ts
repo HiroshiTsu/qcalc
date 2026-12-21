@@ -15,6 +15,8 @@
 // The keys: exact names, or patterns with * for one part between dots (qalc.tool.*); an exact name is looked up first, then the patterns
 // in their order.
 
+import { ROW_KINDS as LINE_KINDS } from './history.ts';
+
 /** The kind of a key. */
 export type Kind = 'flag' | 'count' | 'text' | 'data' | 'expr' | 'table';
 /**
@@ -154,15 +156,8 @@ export function registry(table: { readonly [key: string]: Kind | Entry }): Saved
 // an entry of the page: its kind and its part of the reset and the data file (null: neither), and more
 const k = (kind: Kind, part: Part | null, more?: Partial<Entry>): Entry => Object.freeze(Object.assign({ kind, part }, more || {}));
 const t = (part: Part | null, ...fields: string[]): Entry => k('table', part, { fields: Object.freeze(fields) });
-const ROW: { readonly [field: string]: RowKind } = Object.freeze({
-  // ((§2.1 of appendix A) the expression and its own approximate decimals (unc) apart from the answer: each in the engine's form; the width
-  // of an approximate answer is not kept (stage 4, the Operand's approx; its column in the CSV is for the next version)
-  expr: 'engine', input: 'engine', unc: 'engine', result: 'engine', tail: 'engine', ign: 'engine',
-  note: 'text', angle: 'text', tool: 'text', icon: 'text', tin: 'text', shownHow: 'text',
-  approx: 'flag', cut: 'flag', big: 'flag', star: 'flag', noans: 'flag', shownRound: 'flag', formula: 'flag', edited: 'flag',
-  n: 'count', base: 'count', t: 'count', prec: 'count', fs: 'count',
-  cmp: 'data', msgs: 'data', ansAt: 'data', units: 'data', cas: 'data', round: 'data', state: 'data', mini: 'data'
-});
+// ((§2.1 of appendix A; K8) the parts of a history line and their kinds: from history.ts ROW_FIELDS (unc apart from the answer)
+const ROW = LINE_KINDS;
 /**
  * Every key app.js saves (the page's registry: QalcCore.persist.registry(PAGE_KEYS)), with its kind and ((K8) its part of "Reset
  * everything…" and of the data file: a key added without them stops the tests). An expression typed and the tables of typed texts keep

@@ -45,7 +45,7 @@
     if ((Number(r.opens) || 0) < 3) return;
     if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return;
     if ($('#sheet').classList.contains('open')) return;
-    store.persist('qalc.skintip', clock.date().toISOString().slice(0, 10)); // (once, also when it is not closed)
+    store.persist('qalc.skintip', QalcCore.clock.localDay(clock.date())); // (once, also when it is not closed)
     const card = el('div', { class: 'news-card skin-tip', role: 'region', 'aria-label': tr('t.you-can-choose-a-theme.19fcff', 'You can choose a theme', 'テーマを選べます') });
     card.append(el('div', { class: 'skin-tip-row' }, skinFace('black'),
       el('div', { class: 'skin-tip-t' }, el('div', { class: 'news-t' }, el('span', { text: tr('t.you-can-choose-a-theme.19fcff', 'You can choose a theme', 'テーマを選べます') })),
