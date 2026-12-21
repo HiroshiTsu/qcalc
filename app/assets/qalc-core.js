@@ -832,7 +832,8 @@ function readCell(t, nf) {
         const typed = ip.split(sign === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
         return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && decEq(typed, r.dec) ? typed : r.dec;
     }
-    const m = s.replace(/[−–]/g, '-'), e = nf.dec === ',' ? m.replace(',', '.') : m;
+    // ((§4) a power of ten written as the table copy reads it: 1.5 × 10⁵, 4.2E7 → 1.5E+5, 4.2E+7)
+    const m = s.replace(/[−–]/g, '-'), e = writtenPowers(nf.dec === ',' ? m.replace(',', '.') : m);
     return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
 }
 // ---- (2.2.1 stage 4, §4 of ChatGPT's plan, K7) a number as an answer or a table writes it, read one way by the table copy (sheetNumber),
