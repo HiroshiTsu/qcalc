@@ -308,3 +308,12 @@
   - QCalc実装：統計・貼り付け・入力（A7、A8、A9、A10、A11 の統計の側、A12、A14、A15、A16）→ fix/review7-stats-input。
   - QCalc実装2：CSV と履歴の保存（A1〜A6、A13、A11 の CSV の側）→ fix/review7-csv-hist。
   - 0400 と 0550 は両方が触るので、触る関数を先に知らせ合う。基点はどちらも 2fffed86。全体試験は両方をまとめた後に 1 回だけ。
+- 12-21 12:4x（レビュー担当、D-080・D-081）：**integration/2.2.1 を作った（9205093e、基点 2fffed86）。** 入れたもの：
+  - fix/review7-stats-input（QCalc実装、088f47db：A7〜A12・A14〜A16）
+  - fix/review7-csv-hist（QCalc実装2、3e746357：A1〜A6・A13・A11 の CSV の側）
+  - fix/next-ih-low（L-1・L-2）
+  - fix/test-tb07（試験だけ）
+  - ぶつかったのは check.yml と、作って出すファイル（parts.md・function-map.md）だけ。両方の手順を残し、作り直した。
+  - 手元の結果：CI の全手順が終了コード 0。typed-before は notDecided 0。ChatGPT の 37 件は 34/37 で、残る 3 件は決定どおり（7：√2 の行は警告しない、D-080／9：big は戻さない、D-080／13：A9 は編集の世代で判定、試験の値を直接書く形では消える側）。
+  - 指示役のレビュー：2 つの直しのコードを読んだ。止める問題はなし。
+  - これから入るもの：fix/review7-memory（CW-1・CW-2、QCalc実装2 が作業中）、fix/review7-refine（CW-4、その後）。そろったら版を 2.2.1（versionCode 57）にし、全体試験を 1 回流す。
