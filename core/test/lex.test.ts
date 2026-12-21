@@ -147,4 +147,7 @@ test('lineUses: the core reading and the engine kept with the line, together; hi
   assert.deepEqual(L.lineUses('zq', { names: 'zq', ans: [0, 6, '1', 1.5] }), { names: ['zq'], ans: [], refs: [], hidden: [] });
   assert.deepEqual(L.lineUses('zq', false), { names: ['zq'], ans: [], refs: [], hidden: [] });
   assert.deepEqual(L.lineUses('zq', { names: [7, 'q'] }), { names: ['zq', 'q'], ans: [], refs: [], hidden: [] });
+  // (a name or an ans both readings have, the first of the list among them: once)
+  assert.deepEqual(L.lineUses('zq + 1', { names: ['zq', 'q'] }), { names: ['zq', 'q'], ans: [], refs: [], hidden: [] });
+  assert.deepEqual(L.lineUses('ans + 1', { names: [], ans: [1] }), { names: ['ans'], ans: [1], refs: [], hidden: [] });
 });
