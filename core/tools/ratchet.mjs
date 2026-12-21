@@ -479,6 +479,28 @@ function numCompare() {
   })(sf);
   return out;
 }
+// ((2.2.1 stage 4, K7) the regular expressions that read the words of an expression themselves:
+//   exprRegex   a regular expression literal or new RegExp(…) in app.js whose pattern reads a name (\p{L}, [A-Za-z_ …) or a decimal
+//               number (\d+(?:\.\d+), \d*\.?\d+, \d+(?:[.,]\d+)): a reading of its own beside the core's (QalcCore.lex, numbers). It goes
+//               down as the readers move to the core; "// regex-ok: <why>" on the line for one that reads no expression (an answer of
+//               the engine's own form, a file name, a setting)
+const REGEX_OK = /\/\/\s*regex-ok:\s*\S/;
+const EXPR_NAME = /\\p\{L\}|\[A-Za-z_|\[a-zA-Z_/, EXPR_NUM = /\\d\+\(\?:\\\.\\d\+\)|\\d\*\\\.\?\\d\+|\\d\+\(\?:\[\.,\]\\d\+\)/;
+function exprRegex() {
+  const { sf, lines } = parse('app.js');
+  const out = [];
+  (function walk(n) {
+    let src = null;
+    if (n.kind === ts.SyntaxKind.RegularExpressionLiteral) src = n.getText(sf);
+    else if (ts.isNewExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'RegExp' && n.arguments && n.arguments.length) src = n.arguments[0].getText(sf).replace(/\\\\/g, '\\');
+    if (src !== null && (EXPR_NAME.test(src) || EXPR_NUM.test(src))) {
+      const l = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line;
+      if (!REGEX_OK.test(lines[l])) out.push({ line: l + 1, what: src.slice(0, 60) + ' in ' + ownerName(n, sf) });
+    }
+    ts.forEachChild(n, walk);
+  })(sf);
+  return out;
+}
 const LATE_MUTATORS = /^(push|pop|shift|unshift|splice|sort|reverse|fill|copyWithin|set|add|delete|clear)$/;
 function lateWrites() {
   const { sf, lines } = parse('app.js');
@@ -609,7 +631,7 @@ function measure() {
   counts.engine = { 'app.js': ra.length }; places.engine = { 'app.js': ra };
   const hs = handSeq();
   counts.latest = { 'app.js': hs.length }; places.latest = { 'app.js': hs };
-  for (const [k, f] of [['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['numCompare', numCompare]]) { const l = f(); counts[k] = { 'app.js': l.length }; places[k] = { 'app.js': l }; }
+  for (const [k, f] of [['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['numCompare', numCompare], ['exprRegex', exprRegex]]) { const l = f(); counts[k] = { 'app.js': l.length }; places[k] = { 'app.js': l }; }
   const sw = storeWrites();
   counts.stores['history'] = sw.length; places.stores['history'] = sw;
   // (one count for the three together: settingsNow, the one place that makes a snapshot, reads them all)
@@ -650,7 +672,7 @@ const first = !limits;
 if (first) limits = {};
 const up = [], down = [];
 const ZERO = new Set(['syntax', 'stores', 'clock', 'tools']);
-for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 'engine', 'effects', 'caches', 'rawStores', 'awaitWrites', 'effectForms', 'lateWrites', 'plainCaches', 'rawStorage', 'numCompare', 'texts', 'orphans', 'tools']) {
+for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 'engine', 'effects', 'caches', 'rawStores', 'awaitWrites', 'effectForms', 'lateWrites', 'plainCaches', 'rawStorage', 'numCompare', 'exprRegex', 'texts', 'orphans', 'tools']) {
   for (const [name, n] of Object.entries(m.counts[kind])) {
     // a new file starts at 0 (a new file has no Number without a mark, no ?. ?? #, and a new language has every text)
     const lim = ZERO.has(kind) ? 0 : ((limits[kind] || {})[name] !== undefined ? limits[kind][name] : 0);
@@ -659,14 +681,14 @@ for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 
   }
 }
 const total = (k) => Object.values(m.counts[k]).reduce((a, b) => a + b, 0);
-const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), stores: total('stores'), latest: total('latest'), clock: total('clock'), engine: total('engine'), effects: total('effects'), caches: total('caches'), rawStores: total('rawStores'), awaitWrites: total('awaitWrites'), effectForms: total('effectForms'), lateWrites: total('lateWrites'), plainCaches: total('plainCaches'), rawStorage: total('rawStorage'), numCompare: total('numCompare'), texts: total('texts'), orphans: total('orphans'), tools: total('tools'), trKeys: m.keys, files: OWN.length };
+const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), stores: total('stores'), latest: total('latest'), clock: total('clock'), engine: total('engine'), effects: total('effects'), caches: total('caches'), rawStores: total('rawStores'), awaitWrites: total('awaitWrites'), effectForms: total('effectForms'), lateWrites: total('lateWrites'), plainCaches: total('plainCaches'), rawStorage: total('rawStorage'), numCompare: total('numCompare'), exprRegex: total('exprRegex'), texts: total('texts'), orphans: total('orphans'), tools: total('tools'), trKeys: m.keys, files: OWN.length };
 if (up.length && !(first && !up.some((u) => u.startsWith('syntax')))) {
   console.error('ratchet: went up (move the new place to the core, or mark it // num-ok: draw|count|index|approx when it is one of those; translate the new text):\n  ' + up.join('\n  '));
   console.error(JSON.stringify(summary));
   process.exit(1);
 }
 if (args[0] === '--update') {
-  const out = { about: 'Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).', numbers: m.counts.numbers, syntax: m.counts.syntax, shared: m.counts.shared, stores: m.counts.stores, latest: m.counts.latest, clock: m.counts.clock, engine: m.counts.engine, effects: m.counts.effects, caches: m.counts.caches, rawStores: m.counts.rawStores, awaitWrites: m.counts.awaitWrites, effectForms: m.counts.effectForms, lateWrites: m.counts.lateWrites, plainCaches: m.counts.plainCaches, rawStorage: m.counts.rawStorage, numCompare: m.counts.numCompare, texts: m.counts.texts, orphans: m.counts.orphans };
+  const out = { about: 'Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).', numbers: m.counts.numbers, syntax: m.counts.syntax, shared: m.counts.shared, stores: m.counts.stores, latest: m.counts.latest, clock: m.counts.clock, engine: m.counts.engine, effects: m.counts.effects, caches: m.counts.caches, rawStores: m.counts.rawStores, awaitWrites: m.counts.awaitWrites, effectForms: m.counts.effectForms, lateWrites: m.counts.lateWrites, plainCaches: m.counts.plainCaches, rawStorage: m.counts.rawStorage, numCompare: m.counts.numCompare, exprRegex: m.counts.exprRegex, texts: m.counts.texts, orphans: m.counts.orphans };
   writeFileSync(LIMITS, JSON.stringify(out, null, 1) + '\n');
   console.log(JSON.stringify(Object.assign({ written: 'core/tools/ratchet-limits.json' }, summary)));
 } else {
