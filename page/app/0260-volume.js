@@ -327,7 +327,7 @@
   // coordinates, between radii found exactly along the x axis. Else a rectangle counts only the
   // points where the surfaces are real (about 4 digits), and a disk is not measured.
   // Returns null (the region as it is), { rings, note }, { mask: true } or { error }.
-  const realRegionCache = new Map();
+  const realRegionCache = QalcCore.engine.defCache(new Map());
   async function realRegion(S) {
     const key = JSON.stringify([S.es, S.disk, S.disk ? S.R : [S.x0, S.x1, S.y0, S.y1], iOpts()]);
     if (realRegionCache.has(key)) return realRegionCache.get(key);
@@ -811,7 +811,7 @@
   }
   // the parts of the enclosed region with their shapes: { sign, G, lab, d, parts: [{ id, shape, cut }],
   // dExpr, scale } or { error }. Kept for the same surfaces, range and settings
-  const encCache = new Map();
+  const encCache = QalcCore.engine.defCache(new Map());
   async function encRegion(S) {
     const key = JSON.stringify([S.es, S.x0, S.x1, S.y0, S.y1, iOpts()]);
     if (encCache.has(key)) return encCache.get(key);

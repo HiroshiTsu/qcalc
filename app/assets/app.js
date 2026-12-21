@@ -13904,7 +13904,7 @@
   // exact values already looked for (1.8.2): drawing a surface again, or going back to a region,
   // shows them at once. Emptied when the user's definitions change (invalidateCatalogs); the
   // settings are part of the key. The oldest go when there are more than EXACT_CACHE_MAX.
-  const exactCache = new Map(), EXACT_CACHE_MAX = 200;
+  const exactCache = QalcCore.engine.defCache(new Map()), EXACT_CACHE_MAX = 200;
   // the exact value of an integral: { text: "8π ≈ 25.13274123", v }, or null
   async function exactIntegral(expr, ms) {
     ms = ms || 6000;
@@ -14198,7 +14198,7 @@
   // the parts of the range a..b (lo < hi as numbers) where all the functions es are real:
   // { parts, clipped } (no parts: no real value at all), or null when it cannot be told
   // (kept for the same functions and range: the area, the length and the range to start with ask alike)
-  const realPartsCache = new Map();
+  const realPartsCache = QalcCore.engine.defCache(new Map());
   async function realParts(es, a, b, lo, hi) {
     const key = JSON.stringify([es, a, b, iOpts()]);
     if (realPartsCache.has(key)) return realPartsCache.get(key);
@@ -14979,7 +14979,7 @@
   // x^2 as x² in a text that is read (not one that is calculated)
   const revPretty = (t) => String(t).replace(/\^2(?![\d.])/g, '²').replace(/\^3(?![\d.])/g, '³');
   // √(1 + f′²) of a curve, and the points where it is infinite (kept: each curve is asked once)
-  const revArcCache = new Map();
+  const revArcCache = QalcCore.engine.defCache(new Map());
   async function revArc(e) {
     if (revArcCache.has(e)) return revArcCache.get(e);
     const s = await symInfo(`√(1 + (diff(${e}, x))^2)`);
@@ -14991,7 +14991,7 @@
   // the values of the expressions es (in x) at one point t: [numbers], or null
   const revAt = (es, t) => sumVector('[' + es.map((e) => subXY(e, '(' + t + ')', 'y')).join(', ') + ']', 20);
   // the exact roots of e = 0 that the engine finds (kept), as [{ v, text }]
-  const revSolveCache = new Map();
+  const revSolveCache = QalcCore.engine.defCache(new Map());
   async function revSolve(e) {
     if (revSolveCache.has(e)) return revSolveCache.get(e);
     const rs = await Bridge.send('calc', { expr: `solve((${e}) = 0)`, opts: Object.assign(engineOpts(), { precision: 15, grouping: false }), timeout: 1500 });
@@ -16734,7 +16734,7 @@
   // coordinates, between radii found exactly along the x axis. Else a rectangle counts only the
   // points where the surfaces are real (about 4 digits), and a disk is not measured.
   // Returns null (the region as it is), { rings, note }, { mask: true } or { error }.
-  const realRegionCache = new Map();
+  const realRegionCache = QalcCore.engine.defCache(new Map());
   async function realRegion(S) {
     const key = JSON.stringify([S.es, S.disk, S.disk ? S.R : [S.x0, S.x1, S.y0, S.y1], iOpts()]);
     if (realRegionCache.has(key)) return realRegionCache.get(key);
@@ -17218,7 +17218,7 @@
   }
   // the parts of the enclosed region with their shapes: { sign, G, lab, d, parts: [{ id, shape, cut }],
   // dExpr, scale } or { error }. Kept for the same surfaces, range and settings
-  const encCache = new Map();
+  const encCache = QalcCore.engine.defCache(new Map());
   async function encRegion(S) {
     const key = JSON.stringify([S.es, S.x0, S.x1, S.y0, S.y1, iOpts()]);
     if (encCache.has(key)) return encCache.get(key);
@@ -23201,7 +23201,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // a row of a tank with heads worked out here: the sizes as numbers in the unit of the panel (or the
   // unit they have), then the volume; ≈ with 10 digits, in the volume unit chosen
-  const headCache = new Map();
+  const headCache = QalcCore.engine.defCache(new Map());
   async function headSizes(k, v, ctx) {
     const key = JSON.stringify([k, v, ctx.unit, ctx.base]);
     if (headCache.has(key)) return headCache.get(key);
@@ -25303,8 +25303,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   if ($('#varsbtn')) $('#varsbtn').addEventListener('click', () => { vibrate(); store.set('qalc.lists.tab', 'defs'); openDefs(); });
   function invalidateCatalogs() {
     callKind.clear();
-    exactCache.clear(); // (a name in a kept integral may mean something else now)
-    realRegionCache.clear(); realPartsCache.clear(); // (and a name in a function or a surface)
+    // ((2.2.1, the whole review of 12-21, WW-4) every kept answer made through QalcCore.engine.defCache (a name in a kept integral, function,
+    // surface or solid may mean something else now): until then three of them were not emptied (the solids of revolution, the regions)
+    QalcCore.engine.clearDefCaches();
     refreshDefined(); // (the user's variables may have changed)
     for (const k of Object.keys(catalogs)) delete catalogs[k];
     sugData = null; sugLoading = null; // the suggestions read the lists again when they are needed

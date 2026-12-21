@@ -20,7 +20,7 @@
   // x^2 as x² in a text that is read (not one that is calculated)
   const revPretty = (t) => String(t).replace(/\^2(?![\d.])/g, '²').replace(/\^3(?![\d.])/g, '³');
   // √(1 + f′²) of a curve, and the points where it is infinite (kept: each curve is asked once)
-  const revArcCache = new Map();
+  const revArcCache = QalcCore.engine.defCache(new Map());
   async function revArc(e) {
     if (revArcCache.has(e)) return revArcCache.get(e);
     const s = await symInfo(`√(1 + (diff(${e}, x))^2)`);
@@ -32,7 +32,7 @@
   // the values of the expressions es (in x) at one point t: [numbers], or null
   const revAt = (es, t) => sumVector('[' + es.map((e) => subXY(e, '(' + t + ')', 'y')).join(', ') + ']', 20);
   // the exact roots of e = 0 that the engine finds (kept), as [{ v, text }]
-  const revSolveCache = new Map();
+  const revSolveCache = QalcCore.engine.defCache(new Map());
   async function revSolve(e) {
     if (revSolveCache.has(e)) return revSolveCache.get(e);
     const rs = await Bridge.send('calc', { expr: `solve((${e}) = 0)`, opts: Object.assign(engineOpts(), { precision: 15, grouping: false }), timeout: 1500 });
