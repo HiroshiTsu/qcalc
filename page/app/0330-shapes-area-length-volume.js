@@ -276,7 +276,7 @@
     return `<path class="g" d="M40 15H120L80 95Z"/><path class="liq" d="M${80 - w} ${y}H${80 + w}L80 95Z"/><path class="d" d="M128 95V${y}"/><text x="132" y="${mid}">h</text><path class="d r" d="M80 15H120"/><text x="96" y="11">R</text><path class="d r" d="M140 95V15"/><text x="144" y="58">H</text>`;
   }
   // the nodes and weights of the Gauss–Legendre rule with n points on [−1, 1]
-  const glCache = {};
+  const glCache = {}; // cache-ok: math (the nodes and weights of the rule, the same for every n)
   function gaussLegendre(n) {
     if (glCache[n]) return glCache[n];
     const x = [], w = [];

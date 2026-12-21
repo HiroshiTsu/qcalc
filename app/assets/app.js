@@ -77,7 +77,7 @@
   function genWrite(k, g, line) {
     let fileQueued = false, localOk = false;
     if (nativeState) { try { nativeState.saveState(stateName(k), line); fileQueued = true; } catch (e) { } }
-    try { localStorage.setItem(k, line); localOk = true; } catch (e) { }
+    try { localStorage.setItem(k, line); localOk = true; } catch (e) { } // storage-ok: the store itself
     genNames.set(stateName(k), k);
     // (the file is written later: its failure comes as the event "statefail"; until then only localStorage is known)
     if (localOk) genPending.delete(k);
@@ -112,7 +112,7 @@
       // StateStore.MAX_CHARS is measured in UTF-16 units. A larger value is kept in localStorage only, and the file gets a deletion of
       // the same generation (the value is read before it) once localStorage has the value; else the last committed copies stay
       if (nativeState && line.length > STATE_MAX) {
-        try { localStorage.setItem(k, line); } catch (e) { unsaved(); return; }
+        try { localStorage.setItem(k, line); } catch (e) { unsaved(); return; } // storage-ok: the store itself
         try { nativeState.saveState(stateName(k), genText(g)); } catch (e) { }
         genPending.delete(k);
         return;
@@ -5450,7 +5450,7 @@
   const tempFuncs = (() => {
     const m = new Map(); // cache-ok: state (the functions of the session)
     try { for (const [k, v] of JSON.parse(sessionStorage.getItem('qalc.tempfuncs') || '[]')) if (v && typeof v.sig === 'string' && typeof v.expr === 'string') m.set(String(k), v); } catch (e) { }
-    const keep = () => { try { sessionStorage.setItem('qalc.tempfuncs', JSON.stringify(Array.from(m))); } catch (e) { } };
+    const keep = () => { try { sessionStorage.setItem('qalc.tempfuncs', JSON.stringify(Array.from(m))); } catch (e) { } }; // storage-ok: as long as the engine's session (a new start has neither)
     return { get size() { return m.size; }, has: (k) => m.has(k), get: (k) => m.get(k), entries: () => Array.from(m),
       set: (k, v) => { m.set(k, v); keep(); }, delete: (k) => { m.delete(k); keep(); } };
   })();
@@ -10232,7 +10232,7 @@
       : R.kind === 'int' ? [R.a !== undefined ? 'integrate(' + R.F + ', ' + R.a + ', ' + R.b + ')' : 'integrate(' + R.F + ')', R.a !== undefined ? '∫ₐᵇ' : '∫'] : [R.F, built.kind === 'frac' ? 'a/b' : ''];
     sh.insertBefore(howRow(how[0], how[1] ? keyWhere(how[1]) : '', ({ lin: 'eqlin', quad: 'quad', diff: 'diff', int: 'int', frac: 'frac', expand: 'expand', factor: 'expand' })[built.kind]), row1);
     const NAMES = { factor: tr('t.factoring.9642a1', 'Factoring', '因数分解'), formula: tr('t.quadratic-formula.f4977e', 'Quadratic formula', '解の公式'), complete: tr('t.completing-the-square.76a371', 'Completing the square', '平方完成') };
-    const cache = {};
+    const cache = {}; // cache-ok: work (the steps of each way, while the sheet of this expression is open)
     let way = built.order[0], vis = [], shown = 0;
     const deg = (job.kind === 'diff' || job.kind === 'int') && h.angle && h.angle !== 'rad' && /\b(?:sin|cos|tan)\b/.test(h.expr);
     function render() {
@@ -23406,7 +23406,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return `<path class="g" d="M40 15H120L80 95Z"/><path class="liq" d="M${80 - w} ${y}H${80 + w}L80 95Z"/><path class="d" d="M128 95V${y}"/><text x="132" y="${mid}">h</text><path class="d r" d="M80 15H120"/><text x="96" y="11">R</text><path class="d r" d="M140 95V15"/><text x="144" y="58">H</text>`;
   }
   // the nodes and weights of the Gauss–Legendre rule with n points on [−1, 1]
-  const glCache = {};
+  const glCache = {}; // cache-ok: math (the nodes and weights of the rule, the same for every n)
   function gaussLegendre(n) {
     if (glCache[n]) return glCache[n];
     const x = [], w = [];
@@ -28962,28 +28962,30 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.2.1, stage 3, K4) the values of the cells of the tables of the notes, kept for the definitions and the settings they were worked out
   // with: until then a table kept a cell with k worked out before k := 5, or sin(30) in radians after the angle was changed to degrees, while
   // the notes stayed open (one cache of the page: the tables are built again when the notes are)
-  const notesCalc = Bridge.fresh.derivedCache('notesTable', { defs: true, settings: ['angle', 'precision', 'approx', 'complex', 'units', 'fraction', 'numfmt'] });
+  const NOTES_FRESH = Object.freeze({ defs: true, settings: Object.freeze(['angle', 'precision', 'approx', 'complex', 'units', 'fraction', 'numfmt']) });
+  const notesCalc = Bridge.fresh.derivedCache('notesTable', NOTES_FRESH);
   function openNotesTool() {
     const p = panel('notes', tr('t.calculation-notes.3f9344', 'Calculation notes', '計算メモ'), (p) => {
       const saved = store.get('qalc.notes', null) || {};
       // ((2.1.0, fix/notes-memo-limit) every memo saved (until then the first 50: a 51st was lost at the next save)
-      const N = { memos: Array.isArray(saved.memos) && saved.memos.length ? saved.memos.slice() : [{ id: 1, title: tr('t.memo-1.ba745a', 'Memo 1', 'メモ 1'), lines: NOTE_EX()[0][1].map(decSign) }], cur: saved.cur || 1, seq: 0, cache: [], focus: null };
+      const N = { memos: Array.isArray(saved.memos) && saved.memos.length ? saved.memos.slice() : [{ id: 1, title: tr('t.memo-1.ba745a', 'Memo 1', 'メモ 1'), lines: NOTE_EX()[0][1].map(decSign) }], cur: saved.cur || 1, seq: 0, cache: [], focus: null }; // cache-ok: the results of the lines of the memo shown (emptied by N.forget)
+      N.forget = () => { N.cache = []; }; // cache-ok: (as N.cache)
       if (!N.memos.some((m) => m.id === N.cur)) N.cur = N.memos[0].id;
       const memo = () => N.memos.find((m) => m.id === N.cur) || N.memos[0];
       const isTable = () => memo().kind === 'table' && memo().table && Array.isArray(memo().table.cols);
       const save = () => store.persist('qalc.notes', { memos: N.memos, cur: N.cur });
       const chips = el('div', { class: 'rev-ex tool-chips' }, el('span', { class: 'area-lbl', text: tr('t.examples.2b8a0d', 'Examples: ', '例：') }),
-        ...NOTE_EX().map(([label, lines]) => tapButton({ class: 'area-chip', text: label }, () => { memo().kind = ''; memo().lines = lines.map(decSign); N.cache = []; save(); build(); run(0); }))); // (BG17: 3,6 m with a decimal comma)
+        ...NOTE_EX().map(([label, lines]) => tapButton({ class: 'area-chip', text: label }, () => { memo().kind = ''; memo().lines = lines.map(decSign); N.forget(); save(); build(); run(0); }))); // (BG17: 3,6 m with a decimal comma)
       const pick = el('select', { 'aria-label': tr('t.memo.1fd79b', 'Memo', 'メモ') });
       const fillPick = () => { pick.textContent = ''; for (const m of N.memos) pick.append(el('option', { value: String(m.id), text: m.title })); pick.value = String(N.cur); };
-      pick.addEventListener('change', () => { N.cur = Number(pick.value); N.cache = []; save(); build(); run(0); });
+      pick.addEventListener('change', () => { N.cur = Number(pick.value); N.forget(); save(); build(); run(0); });
       const addBtn = tapButton({ class: 'btn', text: tr('t.new-memo.617a34', '+ New memo', '＋ 新しいメモ') + (PRO_GATES.notes === 'pro' && !hasPro() && N.memos.length >= 1 ? '  ⭐ Pro' : ''), 'aria-label': tr('t.new-memo.18fa5b', 'New memo', '新しいメモ') }, () => {
         // ((2.1.0, fix/notes-memo-limit) 50 memos at most, as a memo read from a file or pasted (until then a 51st could be made here,
         // and it was lost when the notes were opened again: the first 50 were opened, then saved)
         if (N.memos.length >= 50) { messageSheet(tr('t.there-can-be-up-to-50-memos.98398f', 'There can be up to 50 memos', 'メモは 50 個までです')); return; }
         if (N.memos.length >= 1 && !proGate('notes')) return;
         const id = Math.max(...N.memos.map((m) => m.id)) + 1;
-        N.memos.push({ id, title: trf('t.memo.711a21', 'Memo {0}', 'メモ {0}', N.memos.length + 1), lines: [''] }); N.cur = id; N.cache = []; save(); fillPick(); build(); run(0);
+        N.memos.push({ id, title: trf('t.memo.711a21', 'Memo {0}', 'メモ {0}', N.memos.length + 1), lines: [''] }); N.cur = id; N.forget(); save(); fillPick(); build(); run(0);
         const f = list.querySelector('input'); if (f) f.focus();
       });
       // (1.16.0) lines or a table: a switch above the memo
@@ -29507,7 +29509,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (k !== 'del') return;
         N.memos = N.memos.filter((m) => m.id !== N.cur);
         if (!N.memos.length) N.memos.push({ id: 1, title: tr('t.memo-1.ba745a', 'Memo 1', 'メモ 1'), lines: [''] });
-        N.cur = N.memos[0].id; N.cache = []; save(); fillPick(); titleIn.value = memo().title; build(); run(0);
+        N.cur = N.memos[0].id; N.forget(); save(); fillPick(); titleIn.value = memo().title; build(); run(0);
       });
       // (1.15.0) what was read: as a new memo (an empty memo takes it; a second memo is QCalc Pro), at the end of this memo,
       // or one line into the input field; (1.16.0) a CSV file with two columns or more also as a table (its first row: the
@@ -29559,7 +29561,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             const id = Math.max(...N.memos.map((m) => m.id)) + 1;
             N.memos.push({ id, title: got.title || trf('t.memo.711a21', 'Memo {0}', 'メモ {0}', N.memos.length + 1), lines: [''], kind: 'table', table: tbl }); N.cur = id;
           }
-          N.cache = []; save(); fillPick(); titleIn.value = memo().title; build(); run(0);
+          N.forget(); save(); fillPick(); titleIn.value = memo().title; build(); run(0);
           toast(trf('t.read-into-as-a-table-rows.0d428f', 'Read into “{0}” as a table: {1} rows, {2} columns', '「{0}」に表として読み込みました（{1} 行、{2} 列）', memo().title, tbl.rows.length, cols.length), 2500);
           return true;
         }
@@ -29571,7 +29573,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             const id = Math.max(...N.memos.map((m) => m.id)) + 1;
             N.memos.push({ id, title: got.title || trf('t.memo.711a21', 'Memo {0}', 'メモ {0}', N.memos.length + 1), lines: got.lines.slice() }); N.cur = id;
           }
-          N.cache = []; save(); fillPick(); titleIn.value = memo().title; build(); run(0);
+          N.forget(); save(); fillPick(); titleIn.value = memo().title; build(); run(0);
           toast(got.pasted ? trf('t.put-into-lines.001c54', 'Put into “{0}”: {1} lines', '「{0}」に {1} 行を入れました', memo().title, n) : trf('t.read-into-lines.6fc440', 'Read into “{0}”: {1} lines', '「{0}」に {1} 行を読み込みました', memo().title, n), 2500);
           return true;
         }
@@ -29593,7 +29595,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // (1.16.0) from the list of variables: a memo shown at one of its lines
       p.showMemo = (id, line) => {
         if (!N.memos.some((m) => m.id === id)) return;
-        if (N.cur !== id) { N.cur = id; N.cache = []; save(); fillPick(); titleIn.value = memo().title; build(); run(0); }
+        if (N.cur !== id) { N.cur = id; N.forget(); save(); fillPick(); titleIn.value = memo().title; build(); run(0); }
         if (isTable()) { memo().kind = ''; save(); build(); run(0); }
         setTimeout(() => { const f = list.querySelectorAll('input')[line]; if (f) { f.scrollIntoView({ block: 'center' }); f.classList.add('note-flash'); setTimeout(() => f.classList.remove('note-flash'), 1800); } }, 150);
       };
@@ -34022,7 +34024,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const flag = (k, label, def) => {
         const b = el('input', { type: 'checkbox' });
         try { const v = localStorage.getItem('qalc.dev.' + k); b.checked = v === null ? def : v === 'true'; } catch (e) { b.checked = def; }
-        b.addEventListener('change', () => { try { localStorage.setItem('qalc.dev.' + k, String(b.checked)); } catch (e) { } });
+        b.addEventListener('change', () => { try { localStorage.setItem('qalc.dev.' + k, String(b.checked)); } catch (e) { } }); // storage-ok: the developer's switches, this browser only
         return el('label', { class: 'setting' }, el('div', { class: 'lbl' }, el('div', { text: label })), b);
       };
       body.append(el('div', { class: 'section-title', text: tr('t.test-build.8d191f', 'Test build', 'テスト版') }),

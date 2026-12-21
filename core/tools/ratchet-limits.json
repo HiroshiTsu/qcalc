@@ -89,6 +89,18 @@
  "awaitWrites": {
   "app.js": 53
  },
+ "effectForms": {
+  "app.js": 0
+ },
+ "lateWrites": {
+  "app.js": 50
+ },
+ "plainCaches": {
+  "app.js": 10
+ },
+ "rawStorage": {
+  "app.js": 5
+ },
  "texts": {
   "de": 14,
   "es": 14,

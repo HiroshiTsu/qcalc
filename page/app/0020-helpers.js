@@ -71,7 +71,7 @@
   function genWrite(k, g, line) {
     let fileQueued = false, localOk = false;
     if (nativeState) { try { nativeState.saveState(stateName(k), line); fileQueued = true; } catch (e) { } }
-    try { localStorage.setItem(k, line); localOk = true; } catch (e) { }
+    try { localStorage.setItem(k, line); localOk = true; } catch (e) { } // storage-ok: the store itself
     genNames.set(stateName(k), k);
     // (the file is written later: its failure comes as the event "statefail"; until then only localStorage is known)
     if (localOk) genPending.delete(k);
@@ -106,7 +106,7 @@
       // StateStore.MAX_CHARS is measured in UTF-16 units. A larger value is kept in localStorage only, and the file gets a deletion of
       // the same generation (the value is read before it) once localStorage has the value; else the last committed copies stay
       if (nativeState && line.length > STATE_MAX) {
-        try { localStorage.setItem(k, line); } catch (e) { unsaved(); return; }
+        try { localStorage.setItem(k, line); } catch (e) { unsaved(); return; } // storage-ok: the store itself
         try { nativeState.saveState(stateName(k), genText(g)); } catch (e) { }
         genPending.delete(k);
         return;
