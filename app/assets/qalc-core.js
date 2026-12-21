@@ -906,6 +906,27 @@ function readAmount(text, nf, policy = POLICY.any) {
     }
     return { kind: 'num', dec: decText(mk(v.m, v.e + shift)) };
 }
+/**
+ * (2.2.1 stage 4a, K1・K5: moved from statPlain of the page as it was) a cell of a table of data (the statistics, a profile, the values
+ * of a distribution) as the decimal typed: '' for an empty cell, null for one that is not a number. Read by readAmount with POLICY.data
+ * (a number, 3万, 1500円, 100株; not a %); the decimal as it was typed when it is one, its groups taken out (1.500 keeps its three
+ * decimals, which are the decimals of the data shown, and −0 its sign), else the value read (3万 as 30000); else a number with an
+ * exponent (1.5e3, 2,5e-3 with a decimal comma) or with a point when the decimal sign is a comma, as the table took them before.
+ */
+function readCell(t, nf) {
+    const s = String(t || '').trim();
+    if (!s)
+        return '';
+    const r = readAmount(s, nf, POLICY.data);
+    if (r.kind === 'num') {
+        const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-');
+        const sign = nf.dec === ',' ? ',' : '.', at = x.indexOf(sign), ip = at < 0 ? x : x.slice(0, at);
+        const typed = ip.split(sign === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
+        return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && decEq(typed, r.dec) ? typed : r.dec;
+    }
+    const m = s.replace(/[−–]/g, '-'), e = nf.dec === ',' ? m.replace(',', '.') : m;
+    return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
+}
 /** A decimal of the engine's form written for an expression ("−1.5"). */
 function exprText(dec) { return dec.replace('-', '−'); }
 // ---- (fix/pilot-price-split-reading, ChatGPT's review of 12-15, QRF-01, QRF-02) exact comparisons and the groups of long numbers
@@ -959,7 +980,7 @@ function fitsShown(value, shown, how = 'near') {
     const d = how === 'down' ? decAdd(av, mk(-ar.m, ar.e)) : decAdd(ar, mk(-av.m, av.e));
     return d.m >= 0n && decCmp(d, unit) < 0;
 }
-return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, exprText, parseDec, decEq, groupThree, fitsShown });
+return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, readCell, exprText, parseDec, decEq, groupThree, fitsShown });
 })();
 // ---- core/src/persist.ts
 core.persist = (function () {
