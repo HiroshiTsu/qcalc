@@ -32,6 +32,17 @@
     - 0050 の起動のときの統計の 2 行
     - core/src/numbers.ts（足すだけ）、core/src/operand.ts（新）
   - QCalc実装2 の K8・CSV（0070・0550・core/src/history.ts）には触らない。触る必要が出たら先にここに書く。
+  - （12-21 22:xx）push 済み 22109e3d（まだ integration には入れない。段 4 がそろってから）：
+    - 08ca1210：statPlain を core の readCell に移しただけ。
+    - 3e36ef31：統計に送る値は statsWith が 1 か所で書く。
+    - 2bc1a237：K5。統計は十進の文字で比べる。ratchet に numCompare を足した（29 → 25。0550 の CSV の 4 か所はそちらの持ち場なので触っていない）。
+    - 483d441e：K1、移しただけ。core/src/result.ts に Operand。0120 に rowValue。
+    - 22109e3d：K1。統計とグラフは、表示された答えでなく行の値を使う。I2-07 を新しく足した：tests/ui/test-i2-stats.js、tests/ci/invariants.sh の 1 行。
+  - 4b K7（字句の読み方）で触る所：
+    - core/src/lex.ts（新）
+    - 0120 の referenceParts・referenceText・lineRefs・replaceRefs
+    - 0150 の editDependents とその読み手（quoted・usesName・ansUses）
+    - 0010〜0050 の engineForm と、空白の知らせのうち式を読む所（着手のときに名前を足す）
 - **（12-21 14:5x、レビュー担当 14:36・D-087）リファクタリングの段 1E・2・4・5 の担当を宣言する。** 段ごとに refactor/ のブランチ（基点 integration/2.2.1）。
   - **段 1E（エンジン、WW-3）**：refactor/k2-engine-plot-221（worktree wt-k2e）。
     - bridge/qalc-engine.cc の cmd_plot・cmd_plot3d に plot_changes_something を足した。calc の先出しと同じく、:= は expression_contains_save_function、save などは changes_something で見る。式と範囲の欄の両方を見る。
