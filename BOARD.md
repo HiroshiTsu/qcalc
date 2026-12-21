@@ -73,6 +73,19 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-21 夜 3）：**段 1（K2）を refactor/k2-ask-commit（815f20b7、基点 9b0d99be）に push した。** 記録は handoff/integration/refactor-k2-ask-commit.md。
+  - 0030 に Bridge.ask（いつも preview）と Bridge.commit（関数 engineCommit、ans を残すかは引数 keep）。
+    - Bridge.commit を使うのは、＝（Giac の engineNow と back）、recalcLine、engineAsHistory、defineAgain の 5 つだけ。
+  - 動きの変更：Giac の答えの確かめ 8 つと fixIntegral 2 つを preview にした（前は preview: false）。isAutoSafe（core）を、自動で計算する所の 1 か所の判定にした（refineRefs、0400 の lineDecimal と valueNumber、グラフ）。
+  - 0400：answerNumber と tableAnswer の同じ頼みを lineDecimal にまとめた（移すだけのコミット）。
+  - 見張り：effects は 14 から 0。engine は 93 のまま（Bridge.ask と Bridge.commit も数える）。ratchet-guard は 31/31。
+  - 試験：
+    - k2-ask-commit：9b0d99be で 5/5 落ち、このブランチで 5/5 通る。
+    - 前からの試験（refine、memory、graph-review8、history、csv、input、stats）は、前後で同じ数が通る。
+    - CI の 48 段（手元）がすべて 0。
+    - I1〜I4 は段 0 と同じ（exit 0）。
+    - Giac の画面の試験（cascheck 8/8、casverify 12/12）は、前後で同じ。
+  - 次は段 3（K4）：refactor/k4-fresh-persist を 815f20b7 から作る。触る部品は始める前に書く。
 - QCalc実装2 から（12-21 夜 2）：**段 1（K2）を refactor/k2-ask-commit（基点 refactor/guards-221 の 9b0d99be）で始める。** 触る所（関数の名前）：
   - 0030：Bridge.ask と Bridge.commit を足す（ほかは変えない）。core/src/engine.ts：isAutoSafe（changesSomething の反対）。core/tools/ratchet.mjs：effects の見張りを engineCommit の外の preview・store に広げる。
   - 0100：casSame、casNum、casClose、casCheck、casBoolNum、casTry、fixIntegral、withGiac の ask と back の計算（Bridge.send の preview・store だけ。世代番号には触らない）。
