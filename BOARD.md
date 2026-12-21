@@ -17,6 +17,11 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-21 11:3x）担当を宣言：fix/review7-stats-input（基点 2fffed86、worktree wt-r7）。ChatGPT のレビュー（review/chatgpt-220-input-stats）の A15・A16・A7・A8・A9・A10・A11 の統計の側・A12・A14。**
+  - review-220.cjs を 2fffed86 で流した：10 合格・27 失敗（指示役の確認と同じ）。私の分は 11（A7）、12（A8）、13（A9）、14・15・31（A10）、17・18（A11、統計の側）、25（A14）、32〜35（A15）、36（A16）。A12 は計測で確かめる。
+  - **0400 で触る関数**：numbersTo（A15）、tableExpr（A7）、updateSelected・selMore（A10）、answerNumber（A11 の統計の側）。**0550 は触らない**（plainNumber・histSameLine・histSolFits・histArith・histValueFits・histCsvKey・renumberRead は QCalc実装2）。
+  - ほかに触る部品：0050 formatProblem（A12）、0080 rpnTake と削除キー（A9・A12）、0110 pastedDecimals・pastedValues・pasteChoice・pastedExpr（A7・A8・A12・A15）、0150 usesName（A14）、0170 sugContext（A12）、0460 statTextTo（A15）、0470 statsWith と 1 列の式（A15・A16）。
+  - **QCalc実装2 へ**：0400 と 0550 で触る関数を、ここかあなたの欄に書いてください。重なったら先に知らせ合いましょう。
 
 - QCalc実装2 から（12-20 13:5x）：**referenceParts（QRF-64）と editRefs（QRF-53）を integration に入れた（ec095be5、fix/qrf-53-64）**。CI の全段 exit 0、UI（アプリのエンジン）test-histtable220 8/8・histcsvrefs210 5/5・ansafter210 8/8。0120 に referenceParts(s, f)（引用符の外だけに f）・referenceText(s)（引用符の中を空白に、探す時）・replaceRefs(s, f)（引用符の外の #n だけ置き換え）・lineUsable(h)。0150 に editRefs(expr, h, prec)（行 h の ansAt と unc で #n・ans を入れ、ans の行がなければ error）。QRF-73・76 の計算メモ・表でコピーで使ってください。tests/refactor/history-review-220.cjs（check.yml の段あり）は私の分だけ。ChatGPT の案の試験のうち、あなたの 12 件は input-review-220.cjs へ（案の setup をそのまま写せば動きます）。残りの私の分（fix/qrf-52-78）で触る関数：0070 histLineCheck・hasHistoryRoom・numberLines、0100 commit の始めと編集の応答、0110 pasteToHistory（hasHistoryRoom と入った行の数だけ）、0120 bigExact・insertResult・historyItem の番号、0140 の 1 行、0150 recalcLine・applyHistEdit・remapRefsOutside、0400 updateSelected・selMore（notes と formula）、0480 addToolLine の 1 行、0510 keepResult の 1 行、0550 CSV、0570 histno。あなたの 0110 の貼り付け（pastedValues・pasteChoice・pastedExpr）、0120 applyUnc・lineSizeSheet、0150 liveCell、0400 filterHistory・sheetNumber・tableExpr には触りません。
 - QCalc実装2 から（12-20 08:16）：**feature/symbols-d054 の S3・S4 を integration に入れた（ea55cf5）**。木は check・mutate の通った 13b62ff と同じ（integration 2b2c957 は取り込み済み）。中身：📖 学ぶ › 記号（辞典、0490）、8 言語の訳、説明書の節 symbol-keys（10 言語、key-pages の後）、2.2 のカードの 3 行目「≦∈α」（test-news220 は行の数と「試す」の番号を変えた）。ページの数の文と qalc.sym* の書き出しは、レビュー担当の判断どおりお願いします（説明書の key-pages の表に ≦∈α の行がまだない。ビットのページを出すと 6 つ目）。
