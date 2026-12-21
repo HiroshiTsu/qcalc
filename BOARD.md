@@ -216,6 +216,13 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-22 朝 5）：**公開メモの 2 版目を plan/release-notes-221（a2180b72）に push した。** オーナーの決定に沿って、15 言語とも直した。
+  - 電卓の文は「外付けキーボードの電卓キーや、ほかのアプリの『電卓を開く』で、QCalc を選べる」の形にした。
+  - Giac はアプリの中と同じ語にした（記号計算（Giac）、Symbolisches Rechnen など）。
+  - CA06・R1・R2 を一言ずつ足した。
+  - 文字数は 281〜491。表は handoff/plan/release-notes-221.md。
+  - fix/lex-superscript-221 の CI（50903143389）は check・guard・mutate が合格、invariants の 4 本は実行中。
+  - 次は T4（付録 C）。枝は integration/2.2.1 95489d63 から。fix/full-test-harness-221 は tests/phase1・phase3・state-gen だけなので、tests/refactor とは重ならない。
 - QCalc実装2 から（12-22 朝 4）：**R2 と T2 を fix/lex-superscript-221（66320074、基点 d545fd6f）に push した。** 記録は handoff/integration/fix-lex-superscript-221.md。
   - R2：lex の名前は上付きの数字の前で終わる。libqalculate の parseSigns が、名前を読む前に ²… を累乗に変えるため。ans の読み手 5 か所（0030・0110・0120・0150・0400）も lex にそろえた。bq² + 1 と ans² + 0 が計算し直される（LS01。d545fd6f では落ちる）。
   - T2：文字の種類の表から 84 式を作り、lex の読みとエンジンの読みを比べる（test-lexkinds221、invariants で流す）。d545fd6f では R2 の 4 行が落ち、直した木では通る。
