@@ -131,8 +131,6 @@ jobs:
         run: node core/tools/function-map.mjs --check
       - name: The parts of app.js and the names they take from each other may not go up (2.2.0, parts.md)
         run: node core/tools/parts.mjs --check
-      - name: The ratchet refuses what it should (a Number, ?. ?? #, a shared setting, a text not translated, each added once)
-        run: node tests/refactor/ratchet-guard.mjs .
       - name: The texts are called and translated by the IDs of their sentences (2.2.0, D-060【１】) - no call or key without its ID, no ID with two English texts
         run: node core/tools/i18n-ids.mjs --check
       - name: The check of the IDs refuses what it should (a call and a key without their ID, one ID for two texts)
@@ -160,6 +158,25 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: The mutation test of the core (every mutant caught or listed as the same behaviour with why)
         run: node tests/refactor/mutate-core.mjs
+
+  # (2.2.1, D-096, the owner's decision of 12-21 21:4x) the test of the ratchet's guards, a job of its own beside "check" as "mutate" is
+  # (D-061 ③): with 63 cases it took 11 min 26 s and "check" stopped at its 15 minutes (review/integ-221-g3 a0dc5400, refactor/k5-perf-221
+  # 73c4d88e) with no test failed. The same test and the same limit of 15 minutes for each job; the same safety: pinned actions, read-only,
+  # no credentials kept.
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+      - name: Install the development tools (package-lock.json, no install scripts)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: The ratchet refuses what it should (a Number, ?. ?? #, a shared setting, a text not translated, each added once)
+        run: node tests/refactor/ratchet-guard.mjs .
 
   # ((2.2.1, stage 0 of handoff/plan/refactor-prevention-221.md, the owner's decision of 12-21 14:37) the invariant tests I1 to I4 with
   # the app's engine and its page: no side effects (I1), the same value whatever the display (I2), the last operation wins (I3, the engine
