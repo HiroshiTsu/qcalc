@@ -1,0 +1,90 @@
+// 2.2.1 stage 4a (handoff/plan/refactor-prevention-221.md, §2.2 of ChatGPT's plan of 12-21): the one way into the statistics. statsWith
+// takes the values in the engine's form and writes them, once, as cells of the table in the number format of now; the lines selected, a
+// paste and the table of values send the values so. Each value sent reads back from its cell as the same decimal, in both formats.
+// Run from the QCalc repository root: node --test tests/refactor/k4-stats-entry.cjs
+// Page contracts only (a Node vm of the page, the harness of review7-stats-input.cjs): no engine, no browser, no user data.
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const read = f => fs.readFileSync(f, 'utf8');
+const root = path.resolve('app/assets');
+// (A15) the kept state the statistics open with, after it was written in the number format of now: openStatsTool stops there
+const page0 = fs.readdirSync('page/app').filter(f => f.endsWith('.js')).sort().map(f => read('page/app/' + f)).join('').replace('const statsWith =', 'let statsWith =');
+const page = page0.replace('const ex0 = STAT_EX()[0];', 'if (window.statsProbe) { window.statsProbe.result = saved; return; } const ex0 = STAT_EX()[0];');
+assert.notEqual(page, page0, 'openStatsTool: const ex0 not found');
+const core = Object.fromEntries(fs.readdirSync('core/src').filter(f => f.endsWith('.ts')).map(f => [f.split('.')[0], require(path.resolve('core/src', f))]));
+const vmCode = read('tests/lib/page-vm.cjs')
+  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','math3d.js','it.js','app.js']}")
+  .replace("const js = read('app.js');", 'const js = page;')
+  .replace('s.window = s;', 's.QalcCore=core; s.window=s;')
+  .replace('setSelectionRange: none', 'setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b}');
+const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page', 'core', 'module'])(require, page, core, {});
+const hook = `
+engineReady = true; editBand.querySelector = () => document.createElement('span');
+const data = {};
+renderHistory = () => numberLines();
+toast = (...args) => { data.toast = args; };
+sheet = async () => data.choice;
+exprChanged = () => noteField();
+showPreview = () => {};
+refreshSteps = () => {};
+const realStats = statsWith;
+statsWith = o => data.stats = o;
+openForm = (id,o) => data.form = o;
+openNotesTool = () => ({importLines: o => data.notes = o.lines});
+copyText = s => data.copy = s;
+userDefs = async () => null;
+window.Event = class {};
+exprEl.dispatchEvent = () => {};
+window.qa = {
+  data, exprEl, store, S, histStore, Bridge, RPN, action, insert, rpnEnter, pastedValues, pastedExpr, pasteChoice, pasteToHistory,
+  copySelectedTable, updateSelected, selMore, answerNumber, editDependents, formatProblem, sugContext, statPlain, statVal, statOne, fmtDigits, decimalsOf,
+  toDisplay, toInternal, decSign, send: (o) => statsWith(o),
+  statOneDec: typeof statOneDec === 'function' ? statOneDec : undefined,
+  get: () => history, select: () => histSel = new Set(history), choose: c => data.choice = c,
+  pending: () => { sheet = () => new Promise(r => data.resolve = r); },
+  input: (t,a=t.length,b=a) => { exprEl.value=t; exprEl.setSelectionRange(a,b); },
+  probeStats: () => { window.statsProbe = data; panel = (id,title,fill) => fill({}); statsWith = realStats; }
+};`;
+function setup(history = [], extra = {}, format = 'dot') {
+  const q = pageVm(root, 'ja-JP', format, 'ja', history, hook, extra);
+  q.calls = [];
+  q.Bridge.send = async (c, p) => {
+    if (c === 'calc') { q.calls.push(p.expr); return {ok: false, error: 'probe'}; }
+    return {ok: true};
+  };
+  return q;
+}
+const row = (n, expr, result = expr, props = {}) => ({n, expr, result, input: result, base: 10, angle: 'rad', msgs: [], t: 1797303600000 + n * 60000, ...props});
+const tick = () => new Promise(r => setImmediate(r));
+const same = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
+
+const SENT = ['-5', '−2.5', '0.5', '1.5E8', '1.50E+8', '9007199254740993', '9007199254740992', '1' + '0'.repeat(30) + '.25', '-0.000001', '7'];
+for (const nf of ['dot', 'comma']) {
+  test('E1 ' + nf + ': each value sent to statsWith in the engine\'s form reads back from its cell as the same decimal', () => {
+    const q = setup([], {}, nf);
+    q.probeStats(); q.send({ cols: 1, rows: SENT.map((v) => [v]), mode: 'data' });
+    const got = q.data.result.rows.map((r) => q.statPlain(r[0]));
+    SENT.forEach((v, i) => assert.ok(got[i] !== null && core.numbers.decEq(got[i], v.replace('−', '-')), nf + ' ' + v + ' read back as ' + got[i]));
+  });
+  test('E2 ' + nf + ': two columns sent stay pairs, in the order sent', () => {
+    const q = setup([], {}, nf);
+    q.probeStats(); q.send({ cols: 2, rows: [['1.5', '-2'], ['3', '4.25']], mode: 'data' });
+    same(q.data.result.rows.map((r) => r.map((c) => q.statPlain(c))), [['1.5', '-2'], ['3', '4.25']]);
+  });
+}
+test('E3 comma: the table of values sends its x and the text it copies in the engine\'s form; written again they are what it showed', () => {
+  const q = setup([], {}, 'comma');
+  for (const c of ['1,5', '−2,25', '3', '1,5 × 10^8', '0,000001']) assert.equal(q.toDisplay(q.toInternal(c)), c);
+  for (const x of ['-5', '0.5', '2.25', '1e-7', '10']) assert.equal(q.toDisplay(x), q.decSign(x));
+});
+test('E4 the lines selected go to the statistics in the engine\'s form, a decimal comma or not', async () => {
+  for (const nf of ['dot', 'comma']) {
+    const q = setup([row(1, '1.234'), row(2, '-2.5')], {}, nf);
+    q.select(); q.choose('stats'); await q.selMore();
+    same(q.data.stats.rows, [['1.234'], ['-2.5']]);
+  }
+});

@@ -200,7 +200,11 @@
   // ((A15) the table kept in another number format first written in this one, then the rows sent, which are in this one (numbersTo of the
   // history, pasteChoice). Until then the rows went in beside the fmt of the table kept, and openStatsTool wrote them again from that
   // format too: 1.234 and 2.345 sent after the format became 1,5 were 1234 and 2345)
+  // ((2.2.1 stage 4a, §2.2 of ChatGPT's plan of 12-21) the one way into the statistics from another place (the lines selected, a paste,
+  // the table of values): o.rows are values in the engine's form ("1.234", "-5", "1.5E8"), written here, once, as cells of the table in
+  // the number format of now (until then each of the three places wrote them, two with toDisplay and one with the text it copies)
   const statsWith = (o) => {
+    if (o.rows) o = Object.assign({}, o, { rows: o.rows.map((r) => r.map(toDisplay)) });
     const s = statsNow(store.get('qalc.stats', null) || {}), was = { cols: s.cols, rows: s.rows };
     if (o.rows && statTableOk(was) && was.rows.some((r) => r.some((c) => c.trim()))) s.prev = was;
     store.persist('qalc.stats', Object.assign(s, o));

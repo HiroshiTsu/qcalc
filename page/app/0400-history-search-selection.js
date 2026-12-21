@@ -334,7 +334,7 @@
   }
   // the numbers to the statistics (one column) or to a graph (points: the number of the line or of the row, and the value)
   async function numbersTo(k, got, xOf) {
-    if (k === 'stats') statsWith({ cols: 1, rows: got.vals.slice(0, STAT_MAX).map((q) => [toDisplay(q.v)]), mode: 'data', chart: 'hist' });
+    if (k === 'stats') statsWith({ cols: 1, rows: got.vals.slice(0, STAT_MAX).map((q) => [q.v]), mode: 'data', chart: 'hist' });
     else await plotMatrixRows(got.vals.map((q) => [String(xOf(q.x)), q.v]));
     if (got.note) toast(got.note, 3200);
   }

@@ -1166,7 +1166,7 @@
     if (k === 'stats') {
       const two = cols.length >= 2;
       const pairs = two ? data.map((r) => [at(r, cols[0]), at(r, cols[1])]).filter((r) => r[0] !== null && r[1] !== null) : flat.map((v) => [v]);
-      const rows = pairs.slice(0, STAT_MAX).map((r) => r.map(toDisplay));
+      const rows = pairs.slice(0, STAT_MAX); // (in the engine's form: statsWith writes them)
       if (two && pairs.length < data.length) toast(trf('t.rows-with-an-empty-cell-were.79e994', 'Rows with an empty cell were left out ({0}): the two values of a row stay together', '空欄のある行は入れていません（{0} 行）。同じ行の 2 つの値を組にします', data.length - pairs.length), 3500);
       else if (pairs.length > STAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
       if (!rows.length) return;

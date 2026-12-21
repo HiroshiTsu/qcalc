@@ -6698,7 +6698,7 @@
     if (k === 'stats') {
       const two = cols.length >= 2;
       const pairs = two ? data.map((r) => [at(r, cols[0]), at(r, cols[1])]).filter((r) => r[0] !== null && r[1] !== null) : flat.map((v) => [v]);
-      const rows = pairs.slice(0, STAT_MAX).map((r) => r.map(toDisplay));
+      const rows = pairs.slice(0, STAT_MAX); // (in the engine's form: statsWith writes them)
       if (two && pairs.length < data.length) toast(trf('t.rows-with-an-empty-cell-were.79e994', 'Rows with an empty cell were left out ({0}): the two values of a row stay together', '空欄のある行は入れていません（{0} 行）。同じ行の 2 つの値を組にします', data.length - pairs.length), 3500);
       else if (pairs.length > STAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
       if (!rows.length) return;
@@ -8514,7 +8514,7 @@
           openPlotWith([], { points: pts.map(([x, y]) => ({ x, y })) });
         }),
         tapButton({ class: 'btn', text: tr('t.into-the-statistics.295988', 'Into the statistics', '統計へ') }, () => {
-          const rows = p.rows.filter((r) => !r.v.none).map((r) => [decSign(r.x0), r.v.copy]).slice(0, STAT_MAX);
+          const rows = p.rows.filter((r) => !r.v.none).map((r) => [r.x0, toInternal(r.v.copy)]).slice(0, STAT_MAX); // (in the engine's form: statsWith writes them)
           if (!rows.length) { toast(tr('t.there-is-no-value-to-use.5114c7', 'There is no value to use', '使える値がありません'), 2200); return; }
           statsWith({ cols: 2, rows, mode: 'data' });
         }),
@@ -25910,7 +25910,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // the numbers to the statistics (one column) or to a graph (points: the number of the line or of the row, and the value)
   async function numbersTo(k, got, xOf) {
-    if (k === 'stats') statsWith({ cols: 1, rows: got.vals.slice(0, STAT_MAX).map((q) => [toDisplay(q.v)]), mode: 'data', chart: 'hist' });
+    if (k === 'stats') statsWith({ cols: 1, rows: got.vals.slice(0, STAT_MAX).map((q) => [q.v]), mode: 'data', chart: 'hist' });
     else await plotMatrixRows(got.vals.map((q) => [String(xOf(q.x)), q.v]));
     if (got.note) toast(got.note, 3200);
   }
@@ -29949,7 +29949,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((A15) the table kept in another number format first written in this one, then the rows sent, which are in this one (numbersTo of the
   // history, pasteChoice). Until then the rows went in beside the fmt of the table kept, and openStatsTool wrote them again from that
   // format too: 1.234 and 2.345 sent after the format became 1,5 were 1234 and 2345)
+  // ((2.2.1 stage 4a, §2.2 of ChatGPT's plan of 12-21) the one way into the statistics from another place (the lines selected, a paste,
+  // the table of values): o.rows are values in the engine's form ("1.234", "-5", "1.5E8"), written here, once, as cells of the table in
+  // the number format of now (until then each of the three places wrote them, two with toDisplay and one with the text it copies)
   const statsWith = (o) => {
+    if (o.rows) o = Object.assign({}, o, { rows: o.rows.map((r) => r.map(toDisplay)) });
     const s = statsNow(store.get('qalc.stats', null) || {}), was = { cols: s.cols, rows: s.rows };
     if (o.rows && statTableOk(was) && was.rows.some((r) => r.some((c) => c.trim()))) s.prev = was;
     store.persist('qalc.stats', Object.assign(s, o));
