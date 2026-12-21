@@ -443,21 +443,21 @@
   }
   const itGen = QalcCore.async.latest('itPreview');
   async function itPreview(kind, raw) {
-    const my = itGen.next();
+    const my = itGen.next(), fg = exprEl.gen.now();
     const w = await itWork(kind, raw, true);
-    if (!itGen.current(my) || exprEl.value.trim() !== raw) return;
+    if (!itGen.current(my) || !exprEl.gen.current(fg)) return;
     showPreview(null);
     if (w.ok) { previewEl.textContent = (/=/.test(w.r.answer) ? '' : '= ') + w.r.answer; msgEl.textContent = w.r.note || ''; msgEl.className = 'msg'; }
     else { msgEl.textContent = w.error; msgEl.className = 'msg error'; }
   }
   // ((2.2.0, QRF-68) keep: a line pasted into the history, the field and its message left as they are; a failure is counted by the paste)
   async function itCommit(kind, raw, keep) {
-    const edits = exprEl.edits, w = await itWork(kind, raw, false);
+    const edits = exprEl.gen.now(), w = await itWork(kind, raw, false);
     if (!w.ok) { if (!keep) { msgEl.textContent = w.error; msgEl.className = 'msg error'; } return; }
     addToolLine(Object.assign({}, w.r, { mini: w.r.mini || null }));
     // ((2.2.1, fix/review7-it, CW-3 of the reviewer's whole review of 12-21) the field emptied only when it was not edited while it.js
     // loaded (its edits counted as for RPN's ENTER, A9): until then what was typed meanwhile was lost, also the same text typed again
-    if (!keep) { if (exprEl.edits === edits) { exprEl.value = ''; exprChanged(); showPreview(null); } msgEl.textContent = ''; }
+    if (!keep) { if (exprEl.gen.current(edits)) { exprEl.value = ''; exprChanged(); showPreview(null); } msgEl.textContent = ''; }
   }
   // the band of the signs of sets or of logic above the field, while such an expression is typed
   // (made when first needed: exprChanged may come before this part of the file has run)

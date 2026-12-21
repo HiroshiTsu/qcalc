@@ -967,7 +967,7 @@
   // that = was worked out. Until then an = that was decided at once (in degrees, laplace(…): "Giac works in radians") was followed by
   // the reply of the slower preview, which replaced its message (seen with the engine under qemu; on a phone with an engine slower
   // than the hand)
-  const commitGen = QalcCore.async.latest('commitPreview');
+  const previewGen = QalcCore.async.latest('preview');
   // given (1.16.0, the review of 11-24, R5): an expression worked out as a new line without the field being read or changed
   // (the next steps under an answer); until then they were put into the field and what was being typed was lost
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
@@ -986,7 +986,7 @@
     }
   }
   async function commitWork(given, pasted) {
-    const raw = given !== undefined ? String(given).trim() : exprEl.value.trim();
+    const raw = given !== undefined ? String(given).trim() : exprEl.value.trim(), fg = exprEl.gen.now(); // ((2.2.1, stage 2) the field as = found it: its lane
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
       if (raw === kept.raw && !keptStale()) { toast(trf('t.already-in-the-history-as.7eca6e', 'Already in the history as #{0}', '履歴の #{0} に記録してあります', kept.h.n), 1800); return; }
@@ -1015,7 +1015,7 @@
       return;
     }
     committing = true;
-    commitGen.next();
+    previewGen.next();
     stopping = false;
     if (given === undefined) hideFromBand(); // (1.16.2, M1)
     clearTimeout(previewTimer);
@@ -1121,7 +1121,7 @@
     }
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
-      await applyHistEdit(editing, r, raw, expr); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
+      await applyHistEdit(editing, r, raw, expr, fg); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
       return;
     }
     if (r.ok && r.result && !r.timeout) await withNotes(r, rx.expr);
@@ -1192,7 +1192,7 @@
     if (given !== undefined) {
       // (the field as it was: its own preview again)
       if (exprEl.value.trim()) exprChanged(); else previewEl.textContent = '';
-    } else if (exprEl.value.trim() === raw && S.keep_eq !== false) {
+    } else if (exprEl.gen.current(fg) && S.keep_eq !== false) {
       keepLine(entry, raw, optsAt); // ((1.17.1) the expression and the answer stay in the field)
       if (keptStale()) {
         // ((1.18.0) a setting changed while it was worked out: the line goes into the history as worked out, the expression stays as
@@ -1200,7 +1200,7 @@
         releaseKept('edit', false);
         toast(trf('t.was-worked-out-with-the.5793c2', '#{0} was worked out with the settings before the change; = works it out again', '#{0} は変える前の設定で計算しました。もう一度 = で今の設定で計算します', entry.n), 3000);
       } else flashRecorded(entry); // ((1.18.0, the owner's choice of 11-30) "✓ #12 recorded" for a moment: the line is in the history)
-    } else if (exprEl.value.trim() === raw) {
+    } else if (exprEl.gen.current(fg)) {
       exprEl.value = '';
       showPreview(null);
       autosize();

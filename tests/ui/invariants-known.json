@@ -2,9 +2,7 @@
  "about": "The cases of the invariant tests I1 to I4 (tests/ui/test-i1-noeffects.js … test-i4-fresh.js, stage 0 of handoff/plan/refactor-prevention-221.md) that fail on the tip of 2.2.1 and are known: why, and who fixes them. Their number is the limit (the owner's decision of 12-21 14:37): a case not here that fails, or a case here that passes, stops CI. Take a case out when it passes.",
  "I1": {},
  "I2": {},
- "I3": {
-  "I3-07": { "why": "= takes the field for its own line when the text typed after it is the same again (a comparison of the text; the test of stage 2, before the field's own lane)", "who": "stage 2 (K3, the lanes)" }
- },
+ "I3": {},
  "I4": {
   "I4-01": { "why": "after a definition changed (ff(x) := x, then 2x), the graph opened again keeps the samples and the solid of the old ff (found by stage 0: the samples have no version of the definitions)", "who": "stage 3 (K4, defsVersion)" },
   "I4-05": { "why": "WW-2: the box and the range of the graph are kept without their number format (left for the next version by the owner)", "who": "stage 3 (K4, persist)" },

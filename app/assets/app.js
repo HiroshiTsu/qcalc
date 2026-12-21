@@ -2115,7 +2115,7 @@
   // start the numbers again at #1, and a value never takes the line that has its number now), a an approximation, x its exact form (the
   // engine's text, at most SHORT_RESULT characters). A value whose line is gone is used as x (3/7 stays 3/7); an approximate value with no
   // exact form as its decimal give or take half a unit of its last digit, so that the answer is ≈ and has no more digits than it had.
-  const RPN = { stack: [], undo: [] }; exprEl.edits = 0; // ((2.2.0, A9; CW-3) the field edited (typed, a key, pasted, undone, replaced), counted for ENTER and IT
+  const RPN = { stack: [], undo: [] }; exprEl.gen = QalcCore.async.latest('field'); QalcCore.async.countValue(exprEl, exprEl.gen); // ((2.2.0, A9; CW-3; 2.2.1, stage 2: its lane) the field edited (typed, a key, pasted, an IME, undone, replaced: every change of its text), counted for =, ENTER and IT
   try { const o = store.get('qalc.rpn', null); if (o && Array.isArray(o.stack)) RPN.stack = o.stack.filter((x) => x && typeof x === 'object' && typeof x.v === 'string').map(rpnClean).slice(-50); } catch (e) { }
   // a value of the stack as it may be kept (from the phone: only the fields and kinds the app writes, v and x not too long)
   function rpnClean(x) {
@@ -2207,10 +2207,10 @@
     if (fp) { msgEl.textContent = fp; msgEl.className = 'msg error'; return false; }
     const t = toInternal(raw).replace(/^-/, '−');
     if (/^−?(?:\d+(?:\.\d*)?|\.\d+)$/.test(t)) { RPN.stack.push({ v: t.replace(/\.$/, '') }); setExpr(''); return true; }
-    const edits = exprEl.edits, it = await rpnWork(raw);
+    const edits = exprEl.gen.now(), it = await rpnWork(raw);
     if (!it) return false;
     RPN.stack.push(it);
-    if (exprEl.edits === edits && !histEditing()) setExpr(''); // ((2.2.0, fix/review7-stats-input, A9) only when not edited meanwhile (it was lost)
+    if (exprEl.gen.current(edits) && !histEditing()) setExpr(''); // ((2.2.0, fix/review7-stats-input, A9) only when not edited meanwhile (it was lost)
     return true;
   }
   async function rpnOp(make, n) {
@@ -2339,11 +2339,11 @@
     if ((!r || !r.ok) && kept && kept.h) r = { ok: true, result: kept.h.result, approx: kept.h.approx, base: kept.h.base };
     let v = r && r.ok && !r.timeout && !r.deferred && Number(r.base === undefined ? S.base : r.base) === 10 ? progInt(r.result, r.approx) : null;
     if (v === null && r && r.ok && Number(r.base === undefined ? S.base : r.base) !== 10 && exprEl.value.trim()) {
-      const seq = progGen.next(), raw = exprEl.value.trim();
+      const seq = progGen.next(), raw = exprEl.value.trim(), fg = exprEl.gen.now();
       const rx = editRefs(withoutOpenTo(normalizeExpr(raw)), histEdit && histEdit.h);
       if (!rx.error) {
         const q = await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(lineOpts(histEdit && histEdit.h), { base: 10 }), timeout: 1500 });
-        if (!progGen.current(seq) || exprEl.value.trim() !== raw) return;
+        if (!progGen.current(seq) || !exprEl.gen.current(fg)) return;
         v = q && q.ok && !q.timeout ? progInt(q.result, q.approx) : null;
       }
     }
@@ -2395,7 +2395,7 @@
     const t = undoText;
     dropUndo();
     vibrate();
-    exprEl.value = t; exprEl.edits++; // ((A9))
+    exprEl.value = t; exprEl.gen.next(); // ((A9))
     exprEl.setSelectionRange(t.length, t.length);
     exprChanged();
     focusExpr();
@@ -2405,7 +2405,7 @@
   function setExpr(text) {
     text = toDisplay(text);
     const prev = exprEl.value;
-    exprEl.value = text; exprEl.edits++; // ((A9))
+    exprEl.value = text; exprEl.gen.next(); // ((A9))
     exprEl.setSelectionRange(text.length, text.length);
     if (prev.trim() && prev !== text) offerUndo(prev);
     exprChanged();
@@ -2421,7 +2421,7 @@
   function insert(text, back, isOp) {
     const f = tgt();
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
-    if (f === exprEl) { dropUndo(); exprEl.edits++; } // ((A9))
+    if (f === exprEl) { dropUndo(); exprEl.gen.next(); } // ((A9))
     // (as in a cell of a spreadsheet, what is typed takes the place of what the box held)
     if (boxSelected(f)) f.value = '';
     // ((1.17.1) after =: a number or a function starts a new calculation, an operator goes on from the answer)
@@ -2550,7 +2550,7 @@
   }
   // the math-field changed (a key, a physical keyboard): the field gets the expression mltex.js reads from it
   function mlChanged() {
-    if (ML.sync || !ML.el) return; exprEl.edits++; // ((A9))
+    if (ML.sync || !ML.el) return; exprEl.gen.next(); // ((A9))
     const latex = ML.el.getValue('latex');
     let expr = '', bad = '';
     if (latex.trim()) { try { expr = window.QalcLatex.toExpr(latex).expr; } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
@@ -2619,7 +2619,7 @@
   }
   function action(a) {
     if (a === 'eq' && rpnKeys && !editTarget && !histEdit) { rpnEnter(); return; } // ((1.22.0, 7) RPN: ENTER)
-    const f = tgt(); if (f === exprEl && (a === 'del' || a === 'clear')) exprEl.edits++; // ((A9) ⌫ and AC edit it)
+    const f = tgt(); if (f === exprEl && (a === 'del' || a === 'clear')) exprEl.gen.next(); // ((A9) ⌫ and AC edit it)
     // ((1.17.1) the owner's choices of 11-29 14:43: = again does nothing; ⌫ takes the last character away and the expression can be
     // changed (= then makes a new line), as ◀ ▶; AC empties the field; the line goes back to the history)
     if (kept && f === exprEl && !editTarget) {
@@ -2747,8 +2747,8 @@
     }
     if (!(e.ctrlKey || e.metaKey) || e.altKey || !inField) return;
     const k = e.key.toLowerCase();
-    if (k === 'z' && !e.shiftKey) { if (stepField(true)) { e.preventDefault(); exprEl.edits++; } } // ((A9))
-    else if (k === 'y' || (k === 'z' && e.shiftKey)) { if (stepField(false)) { e.preventDefault(); exprEl.edits++; } }
+    if (k === 'z' && !e.shiftKey) { if (stepField(true)) { e.preventDefault(); exprEl.gen.next(); } } // ((A9))
+    else if (k === 'y' || (k === 'z' && e.shiftKey)) { if (stepField(false)) { e.preventDefault(); exprEl.gen.next(); } }
     else if (k === 'c' && exprEl.selectionStart === exprEl.selectionEnd) {
       const pv = previewEl.textContent.trim(), last = history.length ? displayResult(history[history.length - 1]) : '';
       const t = /^[=≈]/.test(pv) ? pv : last;
@@ -2792,7 +2792,7 @@
     e.preventDefault();
     pasteChoice(P);
   });
-  exprEl.addEventListener('input', (e) => { exprEl.edits++; // ((2.2.0, A9) typed, pasted, an IME, undone by the keyboard
+  exprEl.addEventListener('input', (e) => { exprEl.gen.next(); // ((2.2.0, A9) typed, pasted, an IME, undone by the keyboard
     if (kept && exprEl.value.trim() !== kept.raw) releaseKept('type'); // ((1.17.1) the field changed by other means)
     dropUndo();
     if (!e.isComposing) normalizeField();
@@ -3285,12 +3285,12 @@
     // (1.16.0, R3: the line being edited is previewed with the angle unit it keeps, as = works it out; until then the preview of
     // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
-    const cg = commitGen.now(); // ((fix/preview-after-eq) = pressed while this preview is worked out: its answer is not shown
+    const cg = previewGen.next(), fg = exprEl.gen.now(); // ((fix/preview-after-eq) = pressed while this preview is worked out: its answer is not shown; (2.2.1, stage 2) the lanes of the preview and of the field
     let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes);
     r = lossPreview(r, rx.expr, po); // ((2.1.0, fix/interval-answer) an answer whose digits are lost: not shown ("…"), = works it out again
     if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
     previewBusy = false; // await-ok: the busy mark of this preview, let go when its answer is back (what is shown is checked on the next line)
-    if (exprEl.value.trim() === raw && !committing && commitGen.current(cg) && edH === (histEdit ? histEdit.h : null)) showPreview(r);
+    if (exprEl.gen.current(fg) && !committing && previewGen.current(cg) && edH === (histEdit ? histEdit.h : null)) showPreview(r);
     if (previewAgain) { previewAgain = false; runPreview(); }
   }
   // Result text as shown: dates without the quotes the engine puts around them, and digit groups.
@@ -4939,7 +4939,7 @@
   // that = was worked out. Until then an = that was decided at once (in degrees, laplace(…): "Giac works in radians") was followed by
   // the reply of the slower preview, which replaced its message (seen with the engine under qemu; on a phone with an engine slower
   // than the hand)
-  const commitGen = QalcCore.async.latest('commitPreview');
+  const previewGen = QalcCore.async.latest('preview');
   // given (1.16.0, the review of 11-24, R5): an expression worked out as a new line without the field being read or changed
   // (the next steps under an answer); until then they were put into the field and what was being typed was lost
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
@@ -4958,7 +4958,7 @@
     }
   }
   async function commitWork(given, pasted) {
-    const raw = given !== undefined ? String(given).trim() : exprEl.value.trim();
+    const raw = given !== undefined ? String(given).trim() : exprEl.value.trim(), fg = exprEl.gen.now(); // ((2.2.1, stage 2) the field as = found it: its lane
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
       if (raw === kept.raw && !keptStale()) { toast(trf('t.already-in-the-history-as.7eca6e', 'Already in the history as #{0}', '履歴の #{0} に記録してあります', kept.h.n), 1800); return; }
@@ -4987,7 +4987,7 @@
       return;
     }
     committing = true;
-    commitGen.next();
+    previewGen.next();
     stopping = false;
     if (given === undefined) hideFromBand(); // (1.16.2, M1)
     clearTimeout(previewTimer);
@@ -5093,7 +5093,7 @@
     }
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
-      await applyHistEdit(editing, r, raw, expr); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
+      await applyHistEdit(editing, r, raw, expr, fg); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
       return;
     }
     if (r.ok && r.result && !r.timeout) await withNotes(r, rx.expr);
@@ -5164,7 +5164,7 @@
     if (given !== undefined) {
       // (the field as it was: its own preview again)
       if (exprEl.value.trim()) exprChanged(); else previewEl.textContent = '';
-    } else if (exprEl.value.trim() === raw && S.keep_eq !== false) {
+    } else if (exprEl.gen.current(fg) && S.keep_eq !== false) {
       keepLine(entry, raw, optsAt); // ((1.17.1) the expression and the answer stay in the field)
       if (keptStale()) {
         // ((1.18.0) a setting changed while it was worked out: the line goes into the history as worked out, the expression stays as
@@ -5172,7 +5172,7 @@
         releaseKept('edit', false);
         toast(trf('t.was-worked-out-with-the.5793c2', '#{0} was worked out with the settings before the change; = works it out again', '#{0} は変える前の設定で計算しました。もう一度 = で今の設定で計算します', entry.n), 3000);
       } else flashRecorded(entry); // ((1.18.0, the owner's choice of 11-30) "✓ #12 recorded" for a moment: the line is in the history)
-    } else if (exprEl.value.trim() === raw) {
+    } else if (exprEl.gen.current(fg)) {
       exprEl.value = '';
       showPreview(null);
       autosize();
@@ -10758,12 +10758,13 @@
     }, 3050);
   }
   // "=" while a line is edited: that line gets the new expression and result (s: the fields of recalcLine)
-  // (raw, typed: the field and its expression when = was pressed, from commit)
-  async function applyHistEdit(h, s, raw, typed) {
+  // (raw, typed: the field and its expression when = was pressed, from commit; fg: the generation of the field's lane then, 2.2.1 stage 2:
+  // the field typed in after = is told by it, also when the same text is typed again)
+  async function applyHistEdit(h, s, raw, typed, fg) {
     // ((2.2.0, ChatGPT's 2nd review, QRF-63) the answer comes back after the field was typed in again, the line deleted or another one
     // edited: the history and what was typed stay, and the names it touched are as the history has them (until then the field was emptied,
     // and 99 typed meanwhile was lost)
-    if (raw !== undefined && (!histEdit || histEdit.h !== h || !history.includes(h) || exprEl.value.trim() !== raw)) {
+    if (raw !== undefined && (!histEdit || histEdit.h !== h || !history.includes(h) || !exprEl.gen.current(fg))) {
       await engineAsHistory(false, new Set([defName(h.expr), defName(typed)].filter(Boolean)));
       return;
     }
@@ -31203,21 +31204,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   const itGen = QalcCore.async.latest('itPreview');
   async function itPreview(kind, raw) {
-    const my = itGen.next();
+    const my = itGen.next(), fg = exprEl.gen.now();
     const w = await itWork(kind, raw, true);
-    if (!itGen.current(my) || exprEl.value.trim() !== raw) return;
+    if (!itGen.current(my) || !exprEl.gen.current(fg)) return;
     showPreview(null);
     if (w.ok) { previewEl.textContent = (/=/.test(w.r.answer) ? '' : '= ') + w.r.answer; msgEl.textContent = w.r.note || ''; msgEl.className = 'msg'; }
     else { msgEl.textContent = w.error; msgEl.className = 'msg error'; }
   }
   // ((2.2.0, QRF-68) keep: a line pasted into the history, the field and its message left as they are; a failure is counted by the paste)
   async function itCommit(kind, raw, keep) {
-    const edits = exprEl.edits, w = await itWork(kind, raw, false);
+    const edits = exprEl.gen.now(), w = await itWork(kind, raw, false);
     if (!w.ok) { if (!keep) { msgEl.textContent = w.error; msgEl.className = 'msg error'; } return; }
     addToolLine(Object.assign({}, w.r, { mini: w.r.mini || null }));
     // ((2.2.1, fix/review7-it, CW-3 of the reviewer's whole review of 12-21) the field emptied only when it was not edited while it.js
     // loaded (its edits counted as for RPN's ENTER, A9): until then what was typed meanwhile was lost, also the same text typed again
-    if (!keep) { if (exprEl.edits === edits) { exprEl.value = ''; exprChanged(); showPreview(null); } msgEl.textContent = ''; }
+    if (!keep) { if (exprEl.gen.current(edits)) { exprEl.value = ''; exprChanged(); showPreview(null); } msgEl.textContent = ''; }
   }
   // the band of the signs of sets or of logic above the field, while such an expression is typed
   // (made when first needed: exprChanged may come before this part of the file has run)
