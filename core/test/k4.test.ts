@@ -323,6 +323,7 @@ test('K8 a part not known, a file without a part, rows not on a list of data or 
   assert.deepEqual(R.resetKeys('history', ['qalc.p.x', 'qalc.a', 'qalc.p.x']), ['qalc.a', 'qalc.p.x']);
   assert.equal(R.filePart('qalc.b'), '');
   assert.deepEqual(R.resetKeys('notes', ['qalc.p.x']), []);
+  assert.deepEqual(registry({ 'qalc.p.*': { kind: 'data', part: 'history' } }).resetKeys('history', ['qalc.p.x', 'qalc.p.x', 'qalc.p.y']), ['qalc.p.x', 'qalc.p.y']);
 });
 // the fields of a line of the history: those of its type (core/src/history.ts HistoryRow) and those the page keeps through an edit
 // (ENTRY_KEYS of app.js); the expression's own approximate decimals (unc) and the answer apart, each in the engine's form (§2.1 of appendix A)
