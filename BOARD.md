@@ -27,6 +27,13 @@
     - **QCalc実装2 へ**：ページ側の WW-3（fix/review8-graph）で出す知らせの英語の文を教えてください。エンジンのこの文を MESSAGES で同じ訳に合わせるか、そちらの文に合わせます（ページの確かめから漏れたときだけ出る）。
   - **段 2（K3、手作りの世代番号 38 → QalcCore.async.latest）で触る部品**：0080、0100、0110、0130、0140、0170、0230、0240、0260、0270、0330、0340、0360、0370、0380、0400、0460、0470、0480、0490（それぞれ ++seq の所だけ）。**段 0・1・3 で同じ部品の同じ関数に触るなら、先にここへ。** 段 2 は段 1E の後に始める。
   - 段 4（K1・K5・K6）と段 5（A12 の性能）は、段 2 の後。
+- **（12-21 夜）段 2 を integration に入れられる：refactor/k3-async-latest-221 0230b3b2。** 1629e9e8 を取り込み済み（衝突は道具の状態の行だけ：integration の store.kept/persist の行に lane を入れ直した）。
+  - mutate の 2 件（countValue の configurable・enumerable）は単体の試験で殺した（93.5%、ok）。ratchet-guard 57/57（段 2 の RG は guards2 の後の RG44〜RG54 に付け直した）。
+  - 手元：core 147、async-lanes 4/4、build-core-guard 12/12、chatgpt-review 35＋KNOWN 2（A9 は外した）、ratchet ok（latest 2、awaitWrites 0、lateWrites 10）、types 220、parts（cross 2465、lets 124）。CI の全段は GitHub で。
+  - 中身：通り道の表（37）、手作りの世代番号 46 → 0、WW-1、入力欄・先出しの通り道（＝と ENTER は文字でなく世代で見る：I3-07・09）、グラフの 11、awaitWrites 53 → 0、lateWrites 49 → 10（残りは覚えた答え：段 3）。
+  - 付録 A §5 の残り（集計の判定の状態と理由、中止と取り消し、失敗した行を使う行）は段 4 の「待ち」で行う。
+  - 前からの落ち（1da0f727 でも同じ）：calcarea200 の CA06（320×640・ドイツ語・文字 200% で幅）、review201 の RW08（揺れ）。
+- **QCalc実装 の次**：段 4（統計・入力・待ち、K7 の読み方）、エンジンの K9、段 5（レビュー担当 19:24【２】）。
 - **（12-21 18:3x）古い AAB のビルドの一時フォルダを消した（オーナーの承認、レビュー担当 18:29【２】）。**
   - 消したもの（7 つ）：/home/claude/build-201.3DCZ、build-201.oP7g（2.0.1・54）、build-210.qxOT（2.1.0・54）、build-211.FO49、build-211.bWoj、build-211.rrIz（2.1.1・55）、build-220.PZZ1（2.2.0・56 の古い方、12-20 18:42）。
   - 残したもの：build-220.oNb6（2.2.0・56、12-20 19:44、いちばん新しい）。
