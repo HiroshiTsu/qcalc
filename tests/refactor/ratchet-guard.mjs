@@ -41,6 +41,19 @@ const cases = [
   ['RG23', 'the same request inside the function engineCommit (Bridge.commit) → not counted', ['app.js', "\n;(function () { return function engineCommit() { return Bridge.send('set_ans', { store: true }); }; })();\n"], 0],
   ['RG30', 'a request with a preview that is not the literal true (preview: !x) outside engineCommit (effects, stage 1)', ['app.js', "\n;(function (x) { return Bridge.send('set_ans', { preview: !x }); })(1);\n"], 1],
   ['RG31', "Bridge.ask('calc') outside askEngine (engine, stage 1)", ['app.js', "\n;(function () { return Bridge.ask('calc', {}); })();\n"], 1],
+  // ((2.2.1, the review of 12-21 17:4x) the same faults written other ways: each was let through by the counts of stage 0
+  ['RG32', 'preview given as a shorthand ({ preview }) in a request (effectForms, K2)', ['app.js', "\n;(function () { const preview = false; return { expr: 'x', preview }; })();\n"], 1],
+  ['RG33', 'preview set afterwards (o.preview = false) (effectForms, K2)', ['app.js', "\n;(function () { const o = { expr: 'x' }; o.preview = false; return o; })();\n"], 1],
+  ['RG34', "store with a computed name (['store']: true) (effectForms, K2)", ['app.js', "\n;(function () { return { expr: 'x', ['store']: true }; })();\n"], 1],
+  ['RG35', 'the page store given to a tool as { el, store } → not counted', ['app.js', "\n;(function (el, store) { return { el, store }; })();\n"], 0],
+  ['RG36', 'a shared state written in a callback of .then with no check of a generation (lateWrites, K3)', ['app.js', "\n;(function () { return Promise.resolve(1).then((r) => { P.guardThen = r; }); })();\n"], 1],
+  ['RG37', 'the same with a check of its generation first → not counted', ['app.js', "\n;(function () { const g = P.seqG; return Promise.resolve(1).then((r) => { if (g !== P.seqG) return; P.guardThen = r; }); })();\n"], 0],
+  ['RG38', 'a shared array changed with push after an await, no check (lateWrites, K3)', ['app.js', "\n;(function () { async function guardPush() { await Promise.resolve(); P.guardList.push(1); } return guardPush; })();\n"], 1],
+  ['RG39', 'a kept answer in a plain object named …Cache (plainCaches, K4)', ['app.js', "\n;(function () { const answerCache = {}; return answerCache; })();\n"], 1],
+  ['RG40', 'the same marked // cache-ok: math → not counted', ['app.js', "\n;(function () { const nodeCache = {}; return nodeCache; })(); // cache-ok: math\n"], 0],
+  ['RG41', 'localStorage written directly (rawStorage, K4)', ['app.js', "\n;(function () { localStorage.setItem('qalc.guard', '1'); })();\n"], 1],
+  ['RG42', "store['set'](…) (rawStorage, K4)", ['app.js', "\n;(function (store) { store['set']('qalc.guard', 1); })({ set() {} });\n"], 1],
+  ['RG43', 'localStorage written in the store itself, marked // storage-ok: the store → not counted', ['app.js', "\n;(function () { localStorage.setItem('qalc.guard', '1'); })(); // storage-ok: the store\n"], 0],
   ['RG24', 'a new Map() made outside the registry of kept answers (caches, K4)', ['app.js', '\n;(function () { return new Map(); })();\n'], 1],
   ['RG25', 'a new Set() marked // cache-ok: dom → not counted', ['app.js', '\n;(function () { return new Set(); })(); // cache-ok: dom\n'], 0],
   ['RG26', 'a new Map() made through QalcCore.engine.defCache → not counted', ['app.js', '\n;(function (QalcCore) { return QalcCore.engine.defCache(new Map()); })({ engine: { defCache: (m) => m } });\n'], 0],
@@ -64,4 +77,4 @@ try {
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 console.log((cases.length - fails.length) + ' passed, ' + fails.length + ' failed');
-process.exit(fails.length || cases.length !== 31 ? 1 : 0);
+process.exit(fails.length || cases.length !== 43 ? 1 : 0);
