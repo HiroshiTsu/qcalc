@@ -79,7 +79,7 @@
     // not on an empty history (the first screen with its examples stays whole): shown when there is one
     const seen = store.get('qalc.news', '');
     if (!usedBefore || !history.length || seen === NEWS_VERSION) return;
-    store.set('qalc.news', NEWS_VERSION); // once: also when it is not closed
+    store.persist('qalc.news', NEWS_VERSION); // once: also when it is not closed
     newsShown = true;
     const card = el('div', { class: 'news-card', role: 'region', 'aria-label': tr('t.what-is-new.d5afe7', 'What is new', '新しい機能') });
     card.append(el('div', { class: 'news-t' }, el('span', { text: tr('t.new-in-this-version.7c260d', 'New in this version', 'この版の新しい機能') }),

@@ -41,10 +41,13 @@ const cases = [
   ['RG23', 'the same request inside the function engineCommit (Bridge.commit) → not counted', ['app.js', "\n;(function () { return function engineCommit() { return Bridge.send('set_ans', { store: true }); }; })();\n"], 0],
   ['RG30', 'a request with a preview that is not the literal true (preview: !x) outside engineCommit (effects, stage 1)', ['app.js', "\n;(function (x) { return Bridge.send('set_ans', { preview: !x }); })(1);\n"], 1],
   ['RG31', "Bridge.ask('calc') outside askEngine (engine, stage 1)", ['app.js', "\n;(function () { return Bridge.ask('calc', {}); })();\n"], 1],
-  ['RG24', 'a new Map() made outside the registry of kept answers (caches, K4)', ['app.js', '\n;(function () { return new Map(); })();\n'], 1],
+  ['RG24', 'a new Map() made outside the registry of kept answers, kept by a function given back (caches, K4)', ['app.js', '\n;(function () { const guardKept = new Map(); return (k) => guardKept.get(k); })();\n'], 1],
+  ['RG33', 'a new Set() for the work of one call, dropped at its end (stage 3) → not counted', ['app.js', '\n;(function (xs) { const seen = new Set(); return xs.filter((x) => !seen.has(x) && seen.add(x)); })([]);\n'], 0],
+  ['RG34', 'a new Map() put on an object (P.guard = new Map()) → counted', ['app.js', '\n;(function (P) { P.guardKept = new Map(); })({});\n'], 1],
   ['RG25', 'a new Set() marked // cache-ok: dom → not counted', ['app.js', '\n;(function () { return new Set(); })(); // cache-ok: dom\n'], 0],
-  ['RG26', 'a new Map() made through QalcCore.engine.defCache → not counted', ['app.js', '\n;(function (QalcCore) { return QalcCore.engine.defCache(new Map()); })({ engine: { defCache: (m) => m } });\n'], 0],
+  ['RG26', 'a cache made through Bridge.fresh.derivedCache (stage 3) → not counted', ['app.js', "\n;(function (Bridge) { return Bridge.fresh.derivedCache('guard', { defs: true }); })({ fresh: { derivedCache: () => null } });\n"], 0],
   ['RG27', "store.set('qalc.…') outside persist (rawStores, K4)", ['app.js', "\n;(function (store) { store.set('qalc.guard', 1); })({ set() {} });\n"], 1],
+  ['RG32', "store.set inside the method persist of the store (stage 3) → not counted", ['app.js', "\n;(function () { const store = { set() {}, persist(k, v) { store.set(k, v); } }; return store; })();\n"], 0],
   ['RG28', 'a shared state written after an await with no check of a generation (awaitWrites, K3)', ['app.js', "\n;(function () { async function guardLate() { await Bridge.send('user_defs'); P.guard = 1; } return guardLate; })();\n"], 1],
   ['RG29', 'the same with a check of its generation between them → not counted', ['app.js', "\n;(function () { async function guardLate() { const g = P.seqG; await Bridge.send('user_defs'); if (g !== P.seqG) return; P.guard = 1; } return guardLate; })();\n"], 0],
 ];
@@ -64,4 +67,4 @@ try {
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 console.log((cases.length - fails.length) + ' passed, ' + fails.length + ' failed');
-process.exit(fails.length || cases.length !== 31 ? 1 : 0);
+process.exit(fails.length || cases.length !== 34 ? 1 : 0);

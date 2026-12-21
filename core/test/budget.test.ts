@@ -3,14 +3,17 @@
 // the start, the median of 5 loads, the same before and after S2 (the page of symbols is made when it is shown). S4 (12-20) put the names
 // and readings of the 183 symbols in 8 more languages into the ledger (the keys' titles, screen readers and the search by name use them
 // before any file is loaded): 225,933 bytes, the keys drawn at 274 and 263 ms (two runs of 5): the budget 200,000 → 250,000.
+// ((2.2.1, stage 3 of the refactoring, K4, QCalc実装2 12-21) fresh.ts and persist.ts (the caches that empty themselves, the keys the page
+// saves and their kinds): 246,959 → 260,821 bytes. The keys drawn (PC, the page under the test server, the median of 5): 426 and 354 ms
+// before (815f20b7 with stage 0), 345 and 374 ms after: no difference above the noise. The budget 250,000 → 275,000.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { nameIndex, LANGS } from '../src/symbols.ts';
 
-test('the core script app/assets/qalc-core.js stays under 250,000 bytes', () => {
+test('the core script app/assets/qalc-core.js stays under 275,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 250000, n + ' bytes');
+  assert.ok(n < 275000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {

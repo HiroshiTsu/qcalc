@@ -18,10 +18,10 @@
     return ok ? out : null;
   }
   // The engine reports the exact text of each new ans after the result (see qalc-engine.cc).
-  const sessionEntries = new Map(), earlyInputs = new Map();
+  const sessionEntries = new Map(), earlyInputs = new Map(); // cache-ok: state (the session)
   // ((2.1.0, found with LOW-4) the calculations of = whose answer was not kept in the history (1/0, sqrt(, foo(3) …): the engine took it
   // as ans all the same (the event "ans" with its id); the page gives the newest line's ans again (ansAgain)
-  const unkeptAns = new Set();
+  const unkeptAns = new Set(); // cache-ok: state (the session)
   function ansAgain(r) {
     if (!r || !r.ok || r.timeout || !r.result) return; // (the engine kept no new ans)
     unkeptAns.add(r.id);
@@ -933,7 +933,7 @@
   // its matrix, so that the determinant, the inverse… of the same matrix can follow one another
   // ("Clear all boxes" in the ⋯ menu empties it). Every change is also a step of Undo and Redo.
   const formDrafts = (() => { const d = store.get('qalc.forms', {}); return d && typeof d === 'object' ? d : {}; })();
-  const saveDrafts = debounce(() => store.set('qalc.forms', formDrafts), 400);
+  const saveDrafts = debounce(() => store.persist('qalc.forms', formDrafts), 400);
   function formSnapshot() {
     const F = FORMS[CF.id], vals = {};
     const keep = (src) => { for (const k of Object.keys(src)) if (src[k]) vals[k] = src[k]; };

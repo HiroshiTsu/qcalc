@@ -20,10 +20,11 @@
   // x^2 as x² in a text that is read (not one that is calculated)
   const revPretty = (t) => String(t).replace(/\^2(?![\d.])/g, '²').replace(/\^3(?![\d.])/g, '³');
   // √(1 + f′²) of a curve, and the points where it is infinite (kept: each curve is asked once)
-  const revArcCache = QalcCore.engine.defCache(new Map());
-  // ((2.2.1, WW-5) kept for the settings too: diff(sin(x)) in degrees is π/180 cos(x), and the roots of sin(x) are others)
+  const revArcCache = Bridge.fresh.derivedCache('revArc', QalcCore.fresh.SAMPLES);
+  // ((2.2.1, WW-5; stage 3, K4) kept for the definitions and the settings of the samples (QalcCore.fresh.SAMPLES): diff(sin(x)) in degrees is
+  // π/180 cos(x), and the roots of sin(x) are others
   async function revArc(e) {
-    const key = QalcCore.settings.sampleKey(engineOpts()) + '\n' + e;
+    const key = e;
     if (revArcCache.has(key)) return revArcCache.get(key);
     const s = await symInfo(`√(1 + (diff(${e}, x))^2)`);
     const res = s ? { L: recipSqrt(s.text), points: s.points } : null;
@@ -34,9 +35,9 @@
   // the values of the expressions es (in x) at one point t: [numbers], or null
   const revAt = (es, t) => sumVector('[' + es.map((e) => subXY(e, '(' + t + ')', 'y')).join(', ') + ']', 20);
   // the exact roots of e = 0 that the engine finds (kept), as [{ v, text }]
-  const revSolveCache = QalcCore.engine.defCache(new Map());
+  const revSolveCache = Bridge.fresh.derivedCache('revSolve', QalcCore.fresh.SAMPLES);
   async function revSolve(e) {
-    const key = QalcCore.settings.sampleKey(engineOpts()) + '\n' + e;
+    const key = e;
     if (revSolveCache.has(key)) return revSolveCache.get(key);
     const rs = await Bridge.send('calc', { expr: `solve((${e}) = 0)`, opts: Object.assign(engineOpts(), { precision: 15, grouping: false }), timeout: 1500 });
     const res = rs.ok && rs.result && !rs.timeout && !/solve\(/.test(rs.result) ? splitRoots(rs.result) : [];
@@ -434,7 +435,7 @@
   // integral into the input field or to copy it), the formula used, the 3D view and examples.
   // The axis and k are remembered (qalc.rev)
   function buildRevolution() {
-    const saved = store.get('qalc.rev', null) || {};
+    const saved = store.kept('qalc.rev', null) || {};
     const R = { axis: REV_AXES.some((x) => x[0] === saved.axis) ? saved.axis : 'x', seq: 0, three: null,
       // 1.12.0 (B1): the kind of solid ('rev' turned around an axis, 'sec' cross sections standing on
       // the region) and the shape of the cross sections, with k of the rectangle and A(s) of one's own
@@ -444,7 +445,7 @@
     const kErr = el('div', { class: 'form-hint warn', role: 'alert' });
     const kRow = el('span', { class: 'rev-k' }, el('span', { class: 'rev-k-lbl', text: 'k =' }), k);
     const btns = REV_AXES.map(([key, label]) => tapButton({ text: label, 'aria-label': tr('t.axis.23e13c', 'Axis: ', '軸：') + label }, () => { if (key !== R.axis) { revUndoable(); setAxis(key); } }));
-    const save = () => store.set('qalc.rev', { axis: R.axis, k: k.value, open: !box.hidden, kind: R.kind, shape: R.shape, sk: skIn.value, own: ownIn.value, slices: !!R.slices, n: R.nSlices });
+    const save = () => store.persist('qalc.rev', { axis: R.axis, k: k.value, open: !box.hidden, kind: R.kind, shape: R.shape, sk: skIn.value, own: ownIn.value, slices: !!R.slices, n: R.nSlices });
     const setAxis = (key, quiet) => {
       R.axis = key;
       btns.forEach((b, i) => { const on = REV_AXES[i][0] === key; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });

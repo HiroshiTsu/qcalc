@@ -188,11 +188,11 @@
   function openPracticeTool(unit) {
     // (2.0.0, item 27: a unit of IT math chosen from the index)
     const existed = !!panels.practice;
-    if (unit && prIsIT(unit)) store.set('qalc.tool.practice', Object.assign({}, store.get('qalc.tool.practice', null) || {}, { u: unit }));
+    if (unit && prIsIT(unit)) store.persist('qalc.tool.practice', Object.assign({}, store.get('qalc.tool.practice', null) || {}, { u: unit }));
     const p = panel('practice', tr('t.practice-problems.deb54a', 'Practice problems', '練習問題'), (p) => {
       const saved = store.get('qalc.tool.practice', null) || {};
       const st = { u: ['lin', 'quad', 'diff'].indexOf(saved.u) >= 0 || prIsIT(saved.u) ? saved.u : 'lin', lv: [1, 2, 3].indexOf(saved.lv) >= 0 ? saved.lv : 1 };
-      const save = () => store.set('qalc.tool.practice', st);
+      const save = () => store.persist('qalc.tool.practice', st);
       let P = null, served = 0, tried = false, right = 0, done = 0, seq = 0;
       const seg = (items, get, set, label) => {
         const box = el('span', { class: 'seg mini', role: 'group', 'aria-label': label });
@@ -413,7 +413,7 @@
           list.append(b);
         }
       };
-      for (const [k, name] of LEARN_LEVELS()) seg.append(tapButton({ 'data-lv': k, text: name }, () => { lv = k; search.value = ''; store.set('qalc.learn', { lv }); draw(); }));
+      for (const [k, name] of LEARN_LEVELS()) seg.append(tapButton({ 'data-lv': k, text: name }, () => { lv = k; search.value = ''; store.persist('qalc.learn', { lv }); draw(); }));
       search.addEventListener('input', debounce(draw, 120));
       p.body.append(search, seg, count, list, el('div', { class: 'form-hint learn-hint', text: tr('t.a-card-also-opens-when-you.78941a', 'A card also opens when you touch and hold a key (sin, √, ∫ …), from 📖 in the lists, and from "?" in a tool.', 'キー（sin・√・∫ など）の長押し、一覧の 📖、道具の「？」からもカードが開きます。') }));
       draw();
@@ -573,7 +573,7 @@
         // pinned to "My symbols" of the page of symbols (only a symbol with a key)
         if (sy.used([], id).length) {
           const label = () => (sy.pinned(store.get('qalc.sympins', []), id).includes(id) ? tr('t.pin-to-my-symbols.15d2c9', 'Pin to My symbols', '「よく使う記号」に留める') : tr('t.unpin-from-my-symbols.1cf7bc', 'Unpin from My symbols', '「よく使う記号」から外す'));
-          const pin = tapButton({ class: 'btn', text: label() }, () => { store.set('qalc.sympins', sy.pinned(store.get('qalc.sympins', []), id)); pin.textContent = label(); });
+          const pin = tapButton({ class: 'btn', text: label() }, () => { store.persist('qalc.sympins', sy.pinned(store.get('qalc.sympins', []), id)); pin.textContent = label(); });
           p.body.append(pin);
         }
       });
@@ -593,8 +593,8 @@
           card.textContent = '';
           if (!left.length && !again) {
             const over = () => {
-              store.set('qalc.symlearned', []); next();
-              toast(tr('t.the-record-of-the-symbols.d662d8', 'The record of the symbols learned was cleared', '覚えた記号の記録を消しました'), 8000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { store.set('qalc.symlearned', done); next(); }]);
+              store.persist('qalc.symlearned', []); next();
+              toast(tr('t.the-record-of-the-symbols.d662d8', 'The record of the symbols learned was cleared', '覚えた記号の記録を消しました'), 8000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { store.persist('qalc.symlearned', done); next(); }]);
             };
             card.append(el('p', { class: 'sd-all', text: trf('t.you-know-all-symbols.73c87e', 'You know all {0} symbols', '{0} 個の記号を全部覚えました', sy.SYMBOLS.length) }),
               el('div', { class: 'sd-marks' }, tapButton({ class: 'btn', text: tr('t.start-over.51dd91', 'Start over', '最初から') }, over),
@@ -604,7 +604,7 @@
           const s = from[Math.floor(Math.random() * from.length)]; // num-ok: index
           const back = el('div', { class: 'sd-back' }, el('div', { class: 'sd-read', text: sy.textIn(s.name, lang) + ' — ' + sy.textIn(s.reading, lang) }), el('p', { text: (D.s[s.id] || [''])[0] }));
           const marks = el('div', { class: 'sd-marks' }, tapButton({ class: 'btn', text: tr('t.again.fcd761', 'Again', 'もう一度') }, next),
-            tapButton({ class: 'btn primary', text: tr('t.i-knew-it.fcc281', 'I knew it', 'わかった') }, () => { const d = symLearned(); store.set('qalc.symlearned', d.includes(s.id) ? d : d.concat([s.id])); next(); }));
+            tapButton({ class: 'btn primary', text: tr('t.i-knew-it.fcc281', 'I knew it', 'わかった') }, () => { const d = symLearned(); store.persist('qalc.symlearned', d.includes(s.id) ? d : d.concat([s.id])); next(); }));
           const show = tapButton({ class: 'btn primary', text: tr('t.show.d97d1e', 'Show', '答えを見る') }, () => { back.hidden = false; marks.hidden = false; show.hidden = true; });
           back.hidden = true; marks.hidden = true;
           card.append(el('div', { class: 'sd-big sd-front', text: s.chars[0] }), back, show, marks);
@@ -793,7 +793,7 @@
   function open3dTry() {
     if (!open3dOk(tr('t.3d-graphs-are-a-qcalc-pro.ee2039', '3D graphs are a QCalc Pro feature', '3D グラフは QCalc Pro の機能です'))) return;
     const built = !!panels.plot;
-    store.set('qalc.plot.mode', '3d');
+    store.persist('qalc.plot.mode', '3d');
     openPlot();
     if (built && P.setMode) P.setMode('3d');
   }
@@ -854,7 +854,7 @@
   if (window.QalcDev && !window.QalcNative) window.QalcPhysics = { list: () => PHYS(), solve: (F, find, vals) => physSolve(F, find, vals) };
   // your saved formulas (QCalc Pro): [{ name, eq }]
   function ownFormulas() {
-    const l = store.get('qalc.physics.own', []);
+    const l = store.kept('qalc.physics.own', []);
     return Array.isArray(l) ? l.filter((o) => o && typeof o.eq === 'string' && typeof o.name === 'string') : [];
   }
   // the area and the solid of revolution of a 2D graph, opened from "Tools"

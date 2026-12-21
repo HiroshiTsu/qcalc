@@ -76,6 +76,17 @@ async function open(browser, BASE, C, o) {
     }, [box, range || null]);
     await sleep(ms || 9000);
   };
+  // what the page kept under the keys named (without "qalc."), as the next start of the app reads them: for the store of open()
+  H.kept = (keys) => H.page.evaluate((keys) => {
+    const out = {};
+    for (const k of keys) {
+      const line = localStorage.getItem('qalc.' + k);
+      if (line === null) continue;
+      const m = /^\u0001g\d+\u0001/.exec(line);
+      try { out[k] = JSON.parse(m ? line.slice(m[0].length) : line); } catch (e) { }
+    }
+    return out;
+  }, keys);
   // the history written as a CSV file (History › Export the history: the download of the page), and a CSV file read (History › Read a
   // history file; into a history that has lines, "Add them at the end"): the text of the toast
   H.exportCsv = async () => {

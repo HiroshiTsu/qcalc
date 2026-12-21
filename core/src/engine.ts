@@ -209,20 +209,8 @@ export function changesSomething(expr: string): boolean {
 export function isAutoSafe(expr: string): boolean {
   return !changesSomething(expr);
 }
-// ((2.2.1, the whole review of 12-21, WW-4) the kept answers the page works out from expressions, in which a name may mean something else
-// after a definition: each made through defCache, so that clearDefCaches (invalidateCatalogs of the page, on every change of a definition)
-// empties them all. Until then each was emptied by name, and three were missed: the surface of a solid of revolution of ff(x) stayed that of
-// the old ff (revArcCache), and so could its roots (revSolveCache) and the regions between two surfaces (encCache)
-const defCaches: Array<{ clear(): void }> = [];
-/** A kept answer of the page (a Map), registered to be emptied when a definition changes. */
-export function defCache<K, V>(map: Map<K, V>): Map<K, V> {
-  defCaches.push(map);
-  return map;
-}
-/** Every kept answer registered with defCache emptied. */
-export function clearDefCaches(): void {
-  for (const m of defCaches) m.clear();
-}
+// ((2.2.1, the whole review of 12-21, WW-4) defCache and clearDefCaches, the registry of the kept answers emptied on a change of a definition,
+// were replaced by stage 3 (K4) with the page's Bridge.fresh (core/src/fresh.ts: derivedCache, emptied by the version of the definitions)
 // the characters of the first argument of a call, from just after its "(": up to the first comma outside quotes and brackets; -1 when the
 // call ends before one
 function firstArgLength(rest: string): number {

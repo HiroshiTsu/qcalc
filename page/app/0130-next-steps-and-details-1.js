@@ -82,7 +82,7 @@
     o.src = Object.assign({}, o.src && typeof o.src === 'object' ? o.src : {});
     o.hold = Object.assign({}, o.hold && typeof o.hold === 'object' ? o.hold : {});
     for (const [k, v] of Object.entries(vals)) { o[k] = v; if (typeof v === 'string') o.src[k] = [cur, v]; else delete o.src[k]; delete o.hold[k]; }
-    store.set('qalc.tool.' + id, o);
+    store.persist('qalc.tool.' + id, o);
     toolFresh.add(id);
     open();
   }
@@ -96,8 +96,8 @@
     const it = units.find((u) => u.name === x.unit || u.abbr === x.unit || u.display === x.unit);
     if (!it) { openConverter(); return; }
     const kind = JP_UNIT_KIND[it.name] || JP_UNIT_KIND[it.abbr] || Object.keys(KIND_ALIASES).find((k) => KIND_ALIASES[k].indexOf(it._top) >= 0) || it._top;
-    const saved = store.get('qalc.conv', null) || {};
-    store.set('qalc.conv', Object.assign({}, saved, { kind, a: it.name, b: saved.kind === kind && saved.b !== it.name ? saved.b : '', va: toDisplay(x.v) }));
+    const saved = store.kept('qalc.conv', null) || {};
+    store.persist('qalc.conv', Object.assign({}, saved, { kind, a: it.name, b: saved.kind === kind && saved.b !== it.name ? saved.b : '', va: toDisplay(x.v) }));
     openConverter();
   }
   async function runStep(h, s) {
@@ -213,11 +213,11 @@
   }
   function openValueTable(fx) {
     const p = panel('vtable', tr('t.table-of-values.1ce7f3', 'Table of values', '値の表'), (p) => {
-      const saved = store.get('qalc.tool.vtable', null) || {};
+      const saved = store.kept('qalc.tool.vtable', null) || {};
       const field = (k, label, def, wide) => {
         const inp = el('input', { inputmode: wide ? 'text' : 'decimal', autocapitalize: 'off', spellcheck: 'false', 'aria-label': label });
         inp.value = typeof saved[k] === 'string' ? saved[k] : decSign(def);
-        inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); if (k !== 'f') store.set('qalc.tool.vtable', { a: p.in.a.value, b: p.in.b.value, step: p.in.step.value }); p.status.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); p.msg.textContent = ''; run(); });
+        inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); if (k !== 'f') store.persist('qalc.tool.vtable', { a: p.in.a.value, b: p.in.b.value, step: p.in.step.value }); p.status.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); p.msg.textContent = ''; run(); });
         inp.addEventListener('focus', () => inp.select());
         return [el('label', { class: 'geo-size' + (wide ? ' vt-f' : ''), 'data-k': k }, el('span', { class: 'geo-lbl', text: label }), inp), inp];
       };

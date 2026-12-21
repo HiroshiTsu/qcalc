@@ -29,8 +29,8 @@
       const saved = store.get('qalc.settings', null);
       const earlier = saved !== null || store.get('qalc.history', null) !== null;
       const off = earlier && hasPro() && !(saved && own(saved, 'share_mark'));
-      if (off) { S.share_mark = false; lastSaved.share_mark = false; store.set('qalc.settings', S); }
-      store.set('qalc.mark122', off ? 'off' : 'on');
+      if (off) { S.share_mark = false; lastSaved.share_mark = false; store.persist('qalc.settings', S); }
+      store.persist('qalc.mark122', off ? 'off' : 'on');
     }
   }
   // Which features need QCalc Pro: 'free' or 'pro' (proGate asks for Pro where a 'pro' key is used,
@@ -122,7 +122,7 @@
   }
   function startTry3d() {
     TRY3D.on = true; TRY3D.used = true;
-    store.set('qalc.try3d', clock.date().toISOString().slice(0, 10));
+    store.persist('qalc.try3d', clock.date().toISOString().slice(0, 10));
     showTry3d();
     setTimeout(() => toast(tr('t.a-free-trial-of-3d-once-only.b81074', 'A free trial of 3D, once only. It ends when you close the 3D view.', '1 回だけの無料のお試しです。3D を閉じると終わります'), 6000), 300);
   }
@@ -143,13 +143,13 @@
   // ((2.0.0, the review of 12-07 14:38, 2) the trial going on, kept with the time (qalc.trycadon): the page may be loaded again while the
   // phone's file picker is open (the activity made again); the file that comes then within 30 minutes reopens the tool, and the trial goes
   // on until the tool is closed. Nothing else starts it again)
-  const trycadMark = () => store.set('qalc.trycadon', clock.now());
+  const trycadMark = () => store.persist('qalc.trycadon', clock.now());
   function trycadWasOn() { const t = Number(store.get('qalc.trycadon', 0)) || 0; return t > 0 && clock.now() - t < 1800000; }
   function cadOk() {
     if (hasPro() || TRYCAD.on) return true;
     if (trycadLeft()) {
       TRYCAD.on = true;
-      store.set('qalc.trycad', clock.date().toISOString().slice(0, 10));
+      store.persist('qalc.trycad', clock.date().toISOString().slice(0, 10));
       trycadMark();
       setTimeout(() => toast(tr('t.a-free-trial-of-the-cad-tool.472749', 'A free trial of the CAD tool, once only. It ends when you close the tool.', 'CAD の道具の 1 回だけの無料のお試しです。道具を閉じると終わります'), 6000), 300);
       return true;
@@ -160,7 +160,7 @@
   function endTrycad() {
     if (!TRYCAD.on) return;
     TRYCAD.on = false;
-    store.set('qalc.trycadon', 0);
+    store.persist('qalc.trycadon', 0);
     setTimeout(() => proPrompt(tr('t.the-free-trial-of-the-cad.b3ec18', 'The free trial of the CAD tool is over. Opening and measuring CAD files is a QCalc Pro feature', 'CAD の道具のお試しは終わりました。CAD ファイルを開いて測るのは QCalc Pro の機能です'), 'cad'), 400);
   }
   // the 3D view was left (back to 2D, the graph closed): the end of a trial; with Pro, after a look of 10 s or more, a
@@ -204,7 +204,7 @@
     const r = reviewRec(), now = clock.now();
     if (!r.first) r.first = now;
     if (!r.last || now - r.last >= 30 * 60000 || now < r.last) { r.opens = (Number(r.opens) || 0) + 1; r.last = now; }
-    store.set('qalc.review', r);
+    store.persist('qalc.review', r);
   })();
   window.addEventListener('error', () => { REVIEW.err = true; });
   function installTime() {
@@ -239,17 +239,17 @@
   // something has just worked: ask for the sheet, a moment later, if everything above holds
   function reviewMoment(kind) {
     // (a moment that worked is a success of its day: a tool's result kept, copied…; the 5th answer was counted by countGoodAnswer)
-    if (kind !== 'fifth' && kind !== 'tenth') { const r = reviewRec(); noteUse(r); store.set('qalc.review', r); }
+    if (kind !== 'fifth' && kind !== 'tenth') { const r = reviewRec(); noteUse(r); store.persist('qalc.review', r); }
     if (!reviewApi() || (window.QalcNative && PRO.billing === 'debug')) return;
     setTimeout(() => { const api = reviewApi(); if (api && !reviewWhy()) askReview(api, kind); }, 1500);
   }
   function askReview(api, kind) {
     const r = reviewRec(), now = clock.now();
     r.asked = (r.asked || []).filter((t) => now - t < 365 * DAY_MS).concat([now]);
-    store.set('qalc.review', r);
+    store.persist('qalc.review', r);
     try { api.requestReview(kind || ''); } catch (e) { }
   }
-  function reviewNote(k) { const r = reviewRec(); r[k] = clock.now(); store.set('qalc.review', r); }
+  function reviewNote(k) { const r = reviewRec(); r[k] = clock.now(); store.persist('qalc.review', r); }
   // ((1.17.0, item 2 of the list, the owner's choice of 11-29 00:30) the answers of a day without an error: the 10th is a moment
   // that worked, for the review (until then only the 3D view and the results of the tools were: who uses the calculator alone
   // was never asked). Kept with the rest (qalc.review: day, eqs)
@@ -265,7 +265,7 @@
     if (r.day !== day) { r.day = day; r.eqs = 0; }
     r.eqs = (Number(r.eqs) || 0) + 1;
     noteUse(r);
-    store.set('qalc.review', r);
+    store.persist('qalc.review', r);
     if (r.eqs === 5) reviewMoment('fifth');
     else if (r.eqs === 10) reviewMoment('tenth'); // ((2.2.1, G1) the 10 successes of one long first day reach the sheet
   }

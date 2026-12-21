@@ -52,9 +52,9 @@
     return /integrate|∫|diff\(|=/.test(t) ? '' : t;
   }
   // exact values already looked for (1.8.2): drawing a surface again, or going back to a region,
-  // shows them at once. Emptied when the user's definitions change (invalidateCatalogs); the
+  // shows them at once. Emptied when the user's definitions change (Bridge.fresh); the
   // settings are part of the key. The oldest go when there are more than EXACT_CACHE_MAX.
-  const exactCache = QalcCore.engine.defCache(new Map()), EXACT_CACHE_MAX = 200;
+  const exactCache = Bridge.fresh.derivedCache('exact', { defs: true }), EXACT_CACHE_MAX = 200;
   // the exact value of an integral: { text: "8π ≈ 25.13274123", v }, or null
   async function exactIntegral(expr, ms) {
     ms = ms || 6000;

@@ -1,0 +1,273 @@
+// Unit tests of core/src/fresh.ts and core/src/persist.ts (2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4).
+//   fresh    the version of the definitions, the key of the settings, the caches that empty themselves (WW-4, WW-5, I4-01)
+//   persist  the keys the page saves and their kinds; an expression typed is kept in the engine's form with its number format (WW-2)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { scope, settingsKey, SAMPLES } from '../src/fresh.ts';
+import { registry, PAGE_KEYS } from '../src/persist.ts';
+import { snapshot } from '../src/settings.ts';
+import type { SettingsSnapshot } from '../src/settings.ts';
+
+const snap = (settings: { [k: string]: unknown }, nf = { dec: '.', group: ',' }): SettingsSnapshot => snapshot({ settings, nf, money: { cur: 'JPY', dec: 0 }, lang: 'en', pro: false });
+
+// ---- fresh: settingsKey
+test('settingsKey: the settings named, read from the snapshot; another setting changes nothing', () => {
+  const a = snap({ angle: 'rad', precision: 15, fraction: 'auto' });
+  assert.equal(settingsKey(['angle'], a), '[["angle","rad"]]');
+  assert.equal(settingsKey(['angle', 'precision', 'numfmt', 'fraction', 'units', 'complex', 'approx'], a),
+    '[["angle","rad"],["precision",15],["numfmt",".,"],["fraction","auto"],["units","optimal"],["complex","rect"],["approx","auto"]]');
+  assert.notEqual(settingsKey(['angle'], a), settingsKey(['angle'], snap({ angle: 'deg' })));
+  assert.equal(settingsKey(['angle'], a), settingsKey(['angle'], snap({ angle: 'rad', precision: 40 })));
+  assert.notEqual(settingsKey(['precision'], a), settingsKey(['precision'], snap({ precision: 40 })));
+  assert.notEqual(settingsKey(['numfmt'], a), settingsKey(['numfmt'], snap({}, { dec: ',', group: '.' })));
+  assert.notEqual(settingsKey(['fraction'], a), settingsKey(['fraction'], snap({ fraction: 'off' })));
+  assert.notEqual(settingsKey(['units'], a), settingsKey(['units'], snap({ units: 'none' })));
+  assert.notEqual(settingsKey(['complex'], a), settingsKey(['complex'], snap({ complex: 'off' })));
+  assert.notEqual(settingsKey(['approx'], a), settingsKey(['approx'], snap({ approx: 'exact' })));
+  assert.equal(settingsKey([], a), '[]');
+  assert.throws(() => settingsKey(['digits' as never], a), /"digits" is not a setting/);
+  assert.throws(() => settingsKey(['toString' as never], a), /is not a setting/);
+});
+
+// ---- fresh: the version of the definitions and freshKey
+test('scope: the version of the definitions grows by one at each change, and each page has its own', () => {
+  const f = scope(), g = scope();
+  assert.equal(f.defsVersion(), 0);
+  assert.equal(f.defsChanged(), 1);
+  assert.equal(f.defsChanged(), 2);
+  assert.equal(f.defsVersion(), 2);
+  assert.equal(g.defsVersion(), 0);
+  assert.ok(Object.isFrozen(f));
+});
+test('freshKey: the version of the definitions and the key of the settings; settings before useSettings or not known: TypeError', () => {
+  const f = scope();
+  assert.equal(f.freshKey({ defs: true }), 'd0|');
+  assert.equal(f.freshKey({}), '|');
+  f.defsChanged();
+  assert.equal(f.freshKey({ defs: true }), 'd1|');
+  assert.equal(f.freshKey({ defs: false }), '|');
+  assert.throws(() => f.freshKey({ settings: ['angle'] }), /useSettings/);
+  assert.equal(f.freshKey({ settings: [] }), '|');
+  let s = snap({ angle: 'rad' });
+  f.useSettings(() => s);
+  assert.equal(f.freshKey({ defs: true, settings: ['angle'] }), 'd1|[["angle","rad"]]');
+  s = snap({ angle: 'deg' });
+  assert.equal(f.freshKey({ settings: ['angle'] }), '|[["angle","deg"]]');
+  assert.throws(() => f.freshKey({ settings: ['digits' as never] }), /"digits" is not a setting/);
+  assert.throws(() => f.freshKey({ settings: 'angle' as never }), /must be a list/);
+  assert.throws(() => f.freshKey(null as never), /deps/);
+  assert.throws(() => f.useSettings('rad' as never), /a function is needed/);
+});
+
+// ---- fresh: derivedCache
+test('derivedCache: emptied when the definitions change (defs), kept when they do not', () => {
+  const f = scope();
+  const c = f.derivedCache<string, number>('exact', { defs: true });
+  c.set('a', 1); c.set('b', 2);
+  assert.equal(c.get('a'), 1);
+  assert.equal(c.size, 2);
+  assert.equal(c.has('b'), true);
+  f.defsChanged();
+  assert.equal(c.size, 0);
+  assert.equal(c.get('a'), undefined);
+  assert.equal(c.has('b'), false);
+  c.set('a', 3);
+  assert.equal(c.get('a'), 3);
+  assert.equal(c.get('a'), 3, 'read twice under the same version: kept');
+  f.defsChanged();
+  assert.deepEqual([...c.keys()], []);
+  c.set('x', 9); f.defsChanged();
+  assert.deepEqual([...c.values()], []);
+  c.set('x', 9); f.defsChanged();
+  assert.deepEqual([...c.entries()], []);
+  c.set('x', 9); f.defsChanged();
+  assert.deepEqual([...c], []);
+  c.set('x', 9); f.defsChanged();
+  const seen: string[] = []; c.forEach((v, k) => seen.push(k));
+  assert.deepEqual(seen, []);
+  c.set('x', 9); f.defsChanged();
+  assert.equal(c.delete('x'), false);
+  c.set('y', 1);
+  assert.equal(c.delete('y'), true);
+  assert.ok(c instanceof Map);
+});
+test('derivedCache: emptied when a setting it depends on changes, not when another one changes or the definitions change', () => {
+  const f = scope();
+  let s = snap({ angle: 'rad', precision: 15 });
+  f.useSettings(() => s);
+  const c = f.derivedCache<string, string>('arc', { settings: ['angle', 'complex', 'units'] });
+  c.set('sin(x)', 'r');
+  s = snap({ angle: 'rad', precision: 40 });
+  assert.equal(c.get('sin(x)'), 'r', 'the precision is not one of its settings');
+  f.defsChanged();
+  assert.equal(c.get('sin(x)'), 'r', 'it does not depend on the definitions');
+  s = snap({ angle: 'deg', precision: 40 });
+  assert.equal(c.get('sin(x)'), undefined);
+  c.set('sin(x)', 'd');
+  s = snap({ angle: 'deg', complex: 'off' });
+  assert.equal(c.size, 0);
+  const both = f.derivedCache<string, number>('both', { defs: true, settings: ['angle'] });
+  both.set('k', 1);
+  f.defsChanged();
+  assert.equal(both.get('k'), undefined);
+  both.set('k', 2);
+  s = snap({ angle: 'rad' });
+  assert.equal(both.get('k'), undefined);
+});
+test('derivedCache: a name once; deps that name nothing or a setting not known: TypeError; the list of caches', () => {
+  const f = scope(), g = scope();
+  f.derivedCache('one', { defs: true });
+  g.derivedCache('one', { defs: true });
+  assert.throws(() => f.derivedCache('one', { defs: true }), /^TypeError: derivedCache: "one" is registered twice$/);
+  assert.throws(() => f.derivedCache('none', {}), /^TypeError: derivedCache: "none" depends on nothing$/);
+  assert.throws(() => f.derivedCache('none2', { defs: false, settings: [] }), /depends on nothing/);
+  assert.throws(() => f.derivedCache('', { defs: true }), /a name is needed/);
+  assert.throws(() => f.derivedCache('bad', { settings: ['digits' as never] }), /"digits" is not a setting/);
+  f.derivedCache('arc', { settings: ['angle'] });
+  assert.deepEqual(JSON.parse(JSON.stringify(f.caches())), [{ name: 'arc', deps: { defs: false, settings: ['angle'] } }, { name: 'one', deps: { defs: true, settings: [] } }]);
+  assert.equal(g.caches().length, 1);
+});
+
+// ---- persist
+// the page's two ways with "," as the decimal sign (as toInternal and toDisplay of app.js, for numbers)
+const COMMA = { nf: ',.', toEngine: (t: string) => t.replace(/(\d),(\d)/g, '$1.$2').replace(/;/g, ','), toShown: (t: string) => t.replace(/,/g, ';').replace(/(\d)\.(\d)/g, '$1,$2') };
+const DOT = { nf: '.,', toEngine: (t: string) => t, toShown: (t: string) => t };
+const KEYS = registry({
+  'qalc.plot.ok': 'flag', 'qalc.histno': 'count', 'qalc.lang': 'text', 'qalc.history': 'data',
+  'qalc.plot.exprs': 'expr', 'qalc.plot.*.min': 'expr',
+  'qalc.conv': { kind: 'table', fields: ['va'] },
+  'qalc.sections': { kind: 'table', fields: ['rows.*.*', 'a'] },
+  'qalc.shapes': { kind: 'table', fields: ['v.*.*', 'amt.*'] },
+  'qalc.physics.own': { kind: 'table', fields: ['*.eq'] },
+  'qalc.tool.fmt0': 'text', 'qalc.tool.*': { kind: 'table', own: 'f' }
+});
+test('persist: an exact name first, then the patterns in their order; * is one part', () => {
+  assert.equal(KEYS.entry('qalc.tool.fmt0')!.kind, 'text');
+  assert.equal(KEYS.entry('qalc.tool.loan')!.own, 'f');
+  assert.equal(KEYS.entry('qalc.plot.t.min')!.kind, 'expr');
+  assert.equal(KEYS.entry('qalc.plot.t.u.min'), null);
+  assert.equal(KEYS.entry('qalc.plot.min'), null);
+  assert.equal(KEYS.entry('qalc.tool.'), null);
+  assert.equal(KEYS.entry('qalc.toolx.loan'), null);
+  assert.equal(KEYS.entry('xqalc.plot.ok'), null);
+  assert.equal(KEYS.entry('qalc.plot.okk'), null);
+  assert.equal(KEYS.entry(5 as never), null);
+  assert.deepEqual(KEYS.keys().slice(0, 3), ['qalc.plot.ok', 'qalc.histno', 'qalc.lang']);
+  assert.ok(Object.isFrozen(KEYS.entry('qalc.conv')));
+});
+test('persist: a key that is not one, a kind not known, a table without fields or own, fields on another kind: TypeError', () => {
+  assert.throws(() => registry({ 'qalc.a b': 'flag' }), /^TypeError: persist: "qalc.a b" is not a key$/);
+  assert.throws(() => registry({ 'qalc..a': 'flag' }), /is not a key/);
+  assert.throws(() => registry({ 'qalc.a': 'number' as never }), /^TypeError: persist: "qalc.a" has no kind$/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'table' } }), /^TypeError: persist: the table "qalc.a" needs its fields or own \(one of them\)$/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'table', own: '' } }), /needs its fields or own/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'table', fields: [] } }), /needs its fields or own/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'table', fields: ['va'], own: 'f' } }), /needs its fields or own/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'table', fields: ['rows..x'] } }), /^TypeError: persist: "rows..x" of "qalc.a" is not a path$/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'table', fields: [''] } }), /is not a path/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'expr', fields: ['va'] } }), /^TypeError: persist: "qalc.a" is not a table \(fields, own\)$/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'data', own: 'f' } }), /is not a table/);
+  assert.doesNotThrow(() => registry({ 'qalc.a': { kind: 'table', own: 'fmt' }, 'qalc.b': { kind: 'table', fields: ['*'] } }));
+  // (a pattern whose first part is *)
+  assert.equal(registry({ '*.ok': 'flag' }).entry('qalc.ok')!.kind, 'flag');
+});
+test('persist: fits, by kind', () => {
+  assert.equal(KEYS.fits('qalc.plot.ok', true), true);
+  assert.equal(KEYS.fits('qalc.plot.ok', 'true'), false);
+  assert.equal(KEYS.fits('qalc.histno', 3), true);
+  assert.equal(KEYS.fits('qalc.histno', NaN), false);
+  assert.equal(KEYS.fits('qalc.histno', '3'), false);
+  assert.equal(KEYS.fits('qalc.lang', 'de'), true);
+  assert.equal(KEYS.fits('qalc.lang', 1), false);
+  assert.equal(KEYS.fits('qalc.plot.exprs', 'x^2'), true);
+  assert.equal(KEYS.fits('qalc.plot.exprs', ['x^2']), false);
+  assert.equal(KEYS.fits('qalc.conv', { va: '1' }), true);
+  assert.equal(KEYS.fits('qalc.conv', 'auto'), true);
+  assert.equal(KEYS.fits('qalc.conv', null), true);
+  assert.equal(KEYS.fits('qalc.conv', 5), false);
+  assert.equal(KEYS.fits('qalc.conv', undefined), false);
+  assert.equal(KEYS.fits('qalc.history', []), true);
+  assert.equal(KEYS.fits('qalc.history', null), true);
+  assert.equal(KEYS.fits('qalc.history', undefined), false);
+  assert.equal(KEYS.fits('qalc.nothing', true), false);
+});
+test('persist: an expression typed with "," is kept in the engine\'s form with its format, and read with "." (WW-2)', () => {
+  const kept = KEYS.encode('qalc.plot.exprs', 'x^2 + 1,5', COMMA);
+  assert.deepEqual(kept, { kept: 1, nf: ',.', e: 'x^2 + 1.5' });
+  assert.equal(KEYS.decode('qalc.plot.exprs', kept, DOT), 'x^2 + 1.5');
+  assert.equal(KEYS.decode('qalc.plot.exprs', kept, COMMA), 'x^2 + 1,5');
+  assert.equal(KEYS.decode('qalc.plot.t.min', KEYS.encode('qalc.plot.t.min', '-0,5', COMMA), DOT), '-0.5');
+  // kept before 2.2.1: as it was
+  assert.equal(KEYS.decode('qalc.plot.exprs', 'x^2 + 1,5', DOT), 'x^2 + 1,5');
+  assert.deepEqual(KEYS.decode('qalc.plot.exprs', { kept: 2, nf: ',.', e: 'x' }, DOT), { kept: 2, nf: ',.', e: 'x' });
+  assert.deepEqual(KEYS.decode('qalc.plot.exprs', { kept: 1, e: 'x' }, DOT), { kept: 1, e: 'x' });
+  assert.deepEqual(KEYS.decode('qalc.plot.exprs', { kept: 1, nf: ',.', e: 5 }, DOT), { kept: 1, nf: ',.', e: 5 });
+  assert.deepEqual(KEYS.decode('qalc.plot.exprs', [1], DOT), [1]);
+  // not a text: kept as it is given
+  assert.deepEqual(KEYS.encode('qalc.plot.exprs', ['x'], COMMA), ['x']);
+  assert.deepEqual(KEYS.encode('qalc.plot.exprs', '', COMMA), { kept: 1, nf: ',.', e: '' });
+});
+test('persist: a table keeps the texts of its fields in the engine\'s form; the rest, and the value given, as they are', () => {
+  const conv = { kind: 'Length', a: 'm', b: 'ft', va: '1,5' };
+  const kept = KEYS.encode('qalc.conv', conv, COMMA) as { kept: number; nf: string; t: { [k: string]: unknown } };
+  assert.deepEqual(kept, { kept: 1, nf: ',.', t: { kind: 'Length', a: 'm', b: 'ft', va: '1.5' } });
+  assert.equal(conv.va, '1,5', 'the value given is not changed');
+  assert.deepEqual(KEYS.decode('qalc.conv', kept, DOT), { kind: 'Length', a: 'm', b: 'ft', va: '1.5' });
+  assert.deepEqual(KEYS.decode('qalc.conv', kept, COMMA), conv);
+  assert.equal((kept.t as { va: string }).va, '1.5', 'what is kept is not changed by a reading');
+  const sec = { mode: 'sec', rows: [['0', '1,5'], ['2,25', '3']], a: '10,5', b: '7,5' };
+  assert.deepEqual(KEYS.decode('qalc.sections', KEYS.encode('qalc.sections', sec, COMMA), DOT), { mode: 'sec', rows: [['0', '1.5'], ['2.25', '3']], a: '10.5', b: '7,5' });
+  const sh = { k: 'cyl', v: { cyl: ['1,5', '2'], box: ['3,5', 4, null] }, amt: { cyl: '0,5' }, dv: '7,8' };
+  assert.deepEqual(KEYS.decode('qalc.shapes', KEYS.encode('qalc.shapes', sh, COMMA), DOT), { k: 'cyl', v: { cyl: ['1.5', '2'], box: ['3.5', 4, null] }, amt: { cyl: '0.5' }, dv: '7,8' });
+  assert.deepEqual(KEYS.decode('qalc.physics.own', KEYS.encode('qalc.physics.own', [{ name: 'a', eq: 'v = 1,5 t' }, { name: 'b' }], COMMA), DOT), [{ name: 'a', eq: 'v = 1.5 t' }, { name: 'b' }]);
+  assert.deepEqual(KEYS.decode('qalc.sections', KEYS.encode('qalc.sections', { rows: 'none', a: 5 }, COMMA), DOT), { rows: 'none', a: 5 });
+  // kept before 2.2.1, or not an object: as it is
+  assert.deepEqual(KEYS.decode('qalc.conv', conv, DOT), conv);
+  assert.equal(KEYS.encode('qalc.conv', '1,5', COMMA), '1,5');
+  assert.equal(KEYS.encode('qalc.conv', null, COMMA), null);
+  assert.deepEqual(KEYS.decode('qalc.conv', { kept: 1, nf: ',.', t: 'x' }, DOT), { kept: 1, nf: ',.', t: 'x' });
+});
+test('persist: a table with its own format, and the other kinds, as they are given', () => {
+  const tool = { f: ',.', amount: '1,5' };
+  assert.equal(KEYS.encode('qalc.tool.loan', tool, COMMA), tool);
+  assert.equal(KEYS.decode('qalc.tool.loan', tool, DOT), tool);
+  const kept = { kept: 1, nf: ',.', t: { f: ',.' } };
+  assert.equal(KEYS.decode('qalc.tool.loan', kept, DOT), kept);
+  for (const [k, v] of [['qalc.plot.ok', true], ['qalc.histno', 5], ['qalc.lang', 'de'], ['qalc.history', [{ expr: '1,5' }]], ['qalc.nothing', '1,5']] as [string, unknown][]) {
+    assert.equal(KEYS.encode(k, v, COMMA), v, k);
+    assert.equal(KEYS.decode(k, v, DOT), v, k);
+  }
+  assert.deepEqual(KEYS.decode('qalc.history', { kept: 1, nf: ',.', t: 1 }, DOT), { kept: 1, nf: ',.', t: 1 });
+});
+test('PAGE_KEYS: the page\'s keys make a registry; each is a key of QCalc; SAMPLES: the definitions and three settings', () => {
+  const r = registry(PAGE_KEYS);
+  assert.ok(r.keys().length >= 85, String(r.keys().length));
+  assert.ok(r.keys().every((k) => /^qalc\./.test(k)));
+  assert.ok(Object.isFrozen(PAGE_KEYS));
+  assert.equal(r.entry('qalc.plot.exprs')!.kind, 'expr');
+  assert.equal(r.entry('qalc.tool.loan')!.own, 'f');
+  assert.equal(r.entry('qalc.tool.vtable')!.kind, 'table');
+  assert.equal(r.entry('qalc.digits.calc')!.kind, 'data');
+  assert.deepEqual(JSON.parse(JSON.stringify(SAMPLES)), { defs: true, settings: ['angle', 'complex', 'units'] });
+  assert.ok(Object.isFrozen(SAMPLES) && Object.isFrozen(SAMPLES.settings));
+});
+// ((2.2.1, WW-5, from r1.test.ts with sampleKey) the settings that change the values the engine samples for a graph: the angle unit, complex
+// numbers, units. The others (digits, notation, fractions, approximation, decimals) change only how an answer is written, not the samples
+test('WW-5 SAMPLES: the angle unit, complex numbers and units change the samples\' key; not the digits or the notation', () => {
+  const f = scope();
+  let s = snap({ angle: 'rad', complex: 'rect', units: 'optimal', precision: 10, notation: 'auto', fraction: 'decimal', approx: 'auto', max_decimals: -1 });
+  f.useSettings(() => s);
+  const base = f.freshKey(SAMPLES);
+  for (const [k, v] of [['angle', 'deg'], ['angle', 'gra'], ['complex', 'off'], ['units', 'none']] as const) {
+    s = snap({ angle: 'rad', complex: 'rect', units: 'optimal', [k]: v });
+    assert.notEqual(f.freshKey(SAMPLES), base, k + ' ' + v);
+  }
+  for (const [k, v] of [['precision', 50], ['notation', 'sci'], ['fraction', 'exact'], ['approx', 'exact'], ['max_decimals', 2], ['grouping', false]] as const) {
+    s = snap({ angle: 'rad', complex: 'rect', units: 'optimal', precision: 10, notation: 'auto', fraction: 'decimal', approx: 'auto', max_decimals: -1, [k]: v });
+    assert.equal(f.freshKey(SAMPLES), base, k + ' ' + String(v));
+  }
+  s = snap({ angle: 'rad', complex: 'rect', units: 'optimal', precision: 10, notation: 'auto', fraction: 'decimal', approx: 'auto', max_decimals: -1 }, { dec: ',', group: '.' });
+  assert.equal(f.freshKey(SAMPLES), base, 'the number format');
+  f.defsChanged();
+  assert.notEqual(f.freshKey(SAMPLES), base, 'a new version of the definitions');
+});

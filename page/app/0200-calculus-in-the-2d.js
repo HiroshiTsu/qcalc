@@ -135,7 +135,7 @@
     if (isFinite(x) && isFinite(y)) P.marks.push({ x, y, label: 'y = ' + (eq || line), tangent: true });
     // the simplified line (9x − 16) is drawn; it does not count for the y range of the view
     const drawn = eq && !/[=≈]/.test(eq) ? eq : line;
-    (P.guides = P.guides || new Set()).add(normalizeExpr(drawn));
+    (P.guides = P.guides || new Set()).add(normalizeExpr(drawn)); // cache-ok: state (the guides drawn)
     draw();
     return drawn;
   }

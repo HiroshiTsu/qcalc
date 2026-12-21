@@ -214,11 +214,11 @@
   const moneyStepText = () => QalcCore.shop.moneyStepText(coreMoney());
   // ((2.1.0, fix/tool-numbers, B-10 A03) the boxes of the tools built in this session: written again in another number format when it
   // is chosen (numFmtTools), as the expression being typed is
-  const toolBoxes = new Map();
+  const toolBoxes = new Map(); // cache-ok: elements on screen
   // ((2.1.0, found with B-10 R5-03) the tools whose values were set from outside (toolWith: the example "Loan" of the first screen, the
   // next steps of a sum of money): read again when the tool opens. A tool opened before kept the boxes it showed, and calculated with
   // them: the example "Loan" showed the amount typed before (5), not 30,000,000, and wrote it back at the next change)
-  const toolFresh = new Set();
+  const toolFresh = new Set(); // cache-ok: state (the tools to read again)
   // ((B-10 A03-a) as toolSaved: from the text as typed (src) or that of the box, line by line; the dates and times as they are)
   // ((2.1.0, fix/stats-table-format, B-10 R6-01) the statistics, once opened: their texts written again in another number format (was → now)
   let statsFmtTo = null;
@@ -261,7 +261,7 @@
         }
         if (Object.keys(src).length) o.src = src;
         if (Object.keys(hold).length) o.hold = hold;
-        store.set('qalc.tool.' + id, o);
+        store.persist('qalc.tool.' + id, o);
       };
       toolBoxes.set(id, { p, fields: spec.fields, inputs, save, src, hold, shown, extra: () => showExtra(), trying: () => trying });
       const box = (f) => {

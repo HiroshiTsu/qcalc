@@ -75,7 +75,7 @@
   const equal2dKey = (text) => plotItems(text, 6).map((q) => q.text).join('\n');
   function equal2dFor(text) {
     if (store.get('qalc.plot.equal', false) === true) return true;
-    const kf = store.get('qalc.plot.equalFor', null);
+    const kf = store.kept('qalc.plot.equalFor', null);
     if (kf && typeof kf === 'object' && typeof kf.exprs === 'string' && kf.exprs === equal2dKey(text)) return kf.on === true;
     // ((1.18.1, the review of 11-30) parametric, polar and implicit lines alone: the same scale unless 1:1 was turned off for them, as
     // they were always drawn; until 1.18.0 autoView made them 1:1 whatever the button said, so that 1:1 did nothing for them)
@@ -93,21 +93,22 @@
   // the expressions it is sent as (y = x^2 as x^2, an equation as the difference of its sides): not drawn (P.refused, noted). Bridge.send
   // refuses it too (0030), as everything the graphs and their tools send
   const itemDefines = (q) => [q.f, q.x, q.y, q.r, q.F].some((e) => !!e && !QalcCore.engine.isAutoSafe(e));
-  // ((2.2.1, the whole review of 12-21, WW-5) the settings the samples of a graph were made with (QalcCore.settings.sampleKey: the angle
-  // unit, complex numbers, units), kept with them (P.sampleKey, Q3.sampleKey). A graph made with others is drawn again before anything is
+  // ((2.2.1, the whole review of 12-21, WW-5; stage 3, K4) the version of the definitions and the settings the samples of a graph were made
+  // with (Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES): the angle unit, complex numbers, units), kept with them (P.sampleKey, Q3.sampleKey).
+  // (I4-01: after ff(x) := 2x a graph of ff drawn before stayed that of the old ff.) A graph made with others is drawn again before anything is
   // worked out on it: with the angle changed to degrees, sin(x) stayed drawn in radians and "Zeros and extrema" worked out in degrees gave
   // "zero x = 0" 7 times and min (−5π/2, −0.13665) off the curve. P.fresh() draws the 2D graph again (P.drawAgain) when its samples were
   // made with other settings, one drawing at a time (the one going on is the answer); null when they were not (or none is drawn).
   // Q3.fresh() the same for the 3D graph (0290)
   P.fresh = () => {
-    if (!P.sampleKey || P.sampleKey === QalcCore.settings.sampleKey(engineOpts()) || !P.drawAgain) return null;
+    if (!P.sampleKey || P.sampleKey === Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES) || !P.drawAgain) return null;
     if (!P.freshJob) P.freshJob = Promise.resolve(P.drawAgain()).finally(() => { P.freshJob = null; });
     return P.freshJob;
   };
   // the kind of the box: that of its first line (y = f(x) when empty)
   const boxKind = (text) => { const it = plotItems(text, 1); return it.length ? it[0].kind : 'fx'; };
   // the range of t (parametric) and θ (polar), kept apart from the range of x
-  const tRange = (kind) => [store.get('qalc.plot.' + kind + '.min', '0'), store.get('qalc.plot.' + kind + '.max', '2π')];
+  const tRange = (kind) => [store.kept('qalc.plot.' + kind + '.min', '0'), store.kept('qalc.plot.' + kind + '.max', '2π')];
   // sampled lines: parametric and polar, as polylines (null between pieces)
   async function sampleCurve(C) {
     const [a, b] = tRange(C.kind);
@@ -257,7 +258,7 @@
     // written stay for what is shown (P.slLabels: the formula with the values → as written)
     const letters = sliderLetters(items.flatMap((q) => [q.f, q.x, q.y, q.r, q.F].filter(Boolean)), false);
     const vals = letters.length ? sliderValues(SL_KEY2D, letters) : null;
-    P.slLabels = new Map();
+    P.slLabels = new Map(); // cache-ok: elements on screen
     if (vals) {
       for (const q of items) {
         const raw = q.f;

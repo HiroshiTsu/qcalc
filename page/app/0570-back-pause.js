@@ -76,9 +76,9 @@
   // nothing changed and neither left, when one of them is not held (the storage full)
   function undoKept(ru) {
     return quietly(() => {
-      store.set(RESET_UNDO, ru);
+      store.persist(RESET_UNDO, ru);
       if (storeHeld(RESET_UNDO)) {
-        store.set(RESET_STEP, { at: ru.at, open: true });
+        store.persist(RESET_STEP, { at: ru.at, open: true });
         if (storeHeld(RESET_STEP)) return true;
       }
       store.del(RESET_STEP);
@@ -89,7 +89,7 @@
   // the change done: the 10 s of Undo begin now (the mark that cannot be written is taken away: not one left open, which would put
   // back at the next start what was done)
   function undoReady(ru) {
-    store.set(RESET_STEP, { at: ru.at, open: false, shown: clock.now(), failed: ru.failed || 0 });
+    store.persist(RESET_STEP, { at: ru.at, open: false, shown: clock.now(), failed: ru.failed || 0 });
     if (!storeHeld(RESET_STEP)) store.del(RESET_STEP);
   }
   const UNDO_FULL = () => tr('t.nothing-was-changed-there-is.5143a4', 'Nothing was changed: there is no room to keep a copy for Undo (the storage of QCalc is full). Delete some long lines of the history or of the notes, then try again.',
@@ -152,7 +152,7 @@
   }
   async function resetUndo(ru) {
     // ((2.1.0, B-10 H01) the mark open again while Undo works: the app ended in the middle, its next start finishes it)
-    store.set(RESET_STEP, { at: ru.at, open: true });
+    store.persist(RESET_STEP, { at: ru.at, open: true });
     let ok = putBackKeys(ru);
     if (ru.defs && !(await putBackDefs(ru))) ok = false;
     if ((ru.parts || []).indexOf('settings') >= 0) {
@@ -468,7 +468,7 @@
     const back = QalcCore.codec.saveChecked(BACKUP_FILE, data);
     if (!back.ok || back.text !== text) { messageSheet(tr('t.not-written-qcalc-could-not.d16a59', 'Not written: QCalc could not read back the file it would write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true); return; }
     const now = clock.date(), name = 'QCalc-backup-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '.json';
-    if (window.QalcNative && QalcNative.saveFile) { savingWhat = 'backup'; store.set('qalc.backup.saving', clock.now()); QalcNative.saveFile(name, 'application/json', text); return; }
+    if (window.QalcNative && QalcNative.saveFile) { savingWhat = 'backup'; store.persist('qalc.backup.saving', clock.now()); QalcNative.saveFile(name, 'application/json', text); return; }
     const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });
     document.body.append(a);
     a.click();
@@ -478,7 +478,7 @@
   // the file written: when (shown under "Export data…"; the card that suggests it no longer comes)
   function backupSaved() {
     const now = clock.now();
-    store.set('qalc.backup.last', now);
+    store.persist('qalc.backup.last', now);
     store.del('qalc.backup.saving');
     // (the row in the settings, when they are open: the time now)
     for (const row of document.querySelectorAll('.backup-out-row .lbl')) {
@@ -596,7 +596,7 @@
     }
     const held = quietly(() => keys.reduce((ok, k) => {
       const fk = got.keys[backupPartOf(k)] || {}, has = Object.prototype.hasOwnProperty.call(fk, k);
-      if (has) store.set(k, fk[k]); else store.del(k);
+      if (has) store.persist(k, fk[k], true); else store.del(k);
       return storeHeld(k, !has) && ok;
     }, true));
     if (!held) { await undoAfterFailure(ru); return; }
@@ -628,7 +628,7 @@
     const r = reviewRec(), today = clock.date().toDateString();
     if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return false;
     if ($('#sheet').classList.contains('open')) return false;
-    store.set('qalc.backuptip', clock.date().toISOString().slice(0, 10)); // (once, also when it is not closed)
+    store.persist('qalc.backuptip', clock.date().toISOString().slice(0, 10)); // (once, also when it is not closed)
     const card = el('div', { class: 'news-card backup-tip', role: 'region', 'aria-label': tr('t.keep-a-copy-of-your-data.c22307', 'Keep a copy of your data', 'データの控えを取っておけます') });
     card.append(el('div', { class: 'news-t' }, el('span', { text: '💾 ' + tr('t.keep-a-copy-of-your-data.c22307', 'Keep a copy of your data', 'データの控えを取っておけます') })),
       el('div', { class: 'backup-tip-s', text: tr('t.your-history-has-passed-100.53f93f', 'Your history has passed 100 lines. Before you reinstall QCalc or change phones, you can save the history, the notes, your variables and the settings in one file (free).',
@@ -643,7 +643,7 @@
     return true;
   }
   window.qalcPause = function () {
-    store.set('qalc.history', trimHistory(history));
-    store.set('qalc.draft', toInternal(exprEl.value));
+    store.persist('qalc.history', trimHistory(history));
+    store.persist('qalc.draft', toInternal(exprEl.value));
   };
 
