@@ -20,8 +20,9 @@ const C = counter('EU');
   try {
     const H = await open(browser, BASE, C, {});
     for (const e of ['ub := 10', 'bq := 3', 'bqub + 0', '7', 'ansub + bq', 'bq + 1']) await H.calc(e);
-    await sleep(1500); // (the engine asked what the lines use, after they were kept)
-    const kept = await H.lines();
+    // (the engine asked what the lines use, 1 s after they were kept: up to 20 s for an engine under qemu)
+    let kept = [];
+    for (let i = 0; i < 80; i++) { await sleep(250); kept = await H.lines(); if (kept.length === 6 && kept.every((h) => h.uses !== undefined)) break; }
     const before = kept.map((h) => h.result);
     // the line edited in place: its expression tapped, the field changed, =, then the lines below worked out again (the sheet's key "all")
     const e2 = (await H.page.evaluateHandle(() => { const it = Array.from(document.querySelectorAll('.h-item')).find((x) => x._h && x._h.n === 2); return it && it.querySelector('.h-expr'); })).asElement();

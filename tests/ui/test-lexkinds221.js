@@ -64,8 +64,10 @@ for (const [k, c] of KINDS) {
       const k = await H.calc(B[r.id].typed);
       if (k.added > 0) keptAt[r.id] = (await H.lines()).length - 1;
     }
-    await sleep(2500); // (the engine asked what the kept lines use)
-    const lines = await H.lines();
+    // (the engine asked what the kept lines use, 1 s after they were kept: up to 60 s for an engine under qemu)
+    let lines = [];
+    const at = Object.values(keptAt);
+    for (let i = 0; i < 240; i++) { await sleep(250); lines = await H.lines(); if (at.every((k) => lines[k] && lines[k].uses !== undefined)) break; }
     const reads = await H.page.evaluate(([rows, lines]) => rows.map(([id, a, b, target, at]) => {
       const L = window.QalcCore.lex;
       const read = (t, kept) => (L.lineUses ? L.lineUses(t, kept) : { names: L.namesIn(t), ans: L.ansIn(t), refs: L.refsIn(t) });
