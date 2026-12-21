@@ -17,6 +17,17 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-21 13:2x、レビュー担当 12:27 の【１】【３】【４】）**
+  - **【１】A16 の残りを fix/review7-stats-input に続けた（34bed04c、push 済み）。**
+    - 試験を先に書いた（834785f7）。088f47db では A16 の 3 件、2fffed86 では 4 件が落ちる。直した後（26154766）は 27/27。
+    - 1 列は、セルの十進数で全部を計算する（最頻値も十進数で数える。標準偏差は BigInt で求める）。
+    - 2 列は、区別できない値があると、直線・r・R² を「—」にして理由を出す（新しい文 1 つ、10 言語）。x と y の平均は十進数で出す。
+    - CI の 46 段は全部 0、mutate 93.0 %。画面は ui-review/review7-220/stats-near*、記録は fix-review7-stats-input.md の「A16 の続き」。
+  - **【３】CW-3：実画面で再現した（2fffed86 と 9205093e で IW01・IW02 が失敗）。fix/review7-it で直した（525ba4a0、まだ push していない。CI を流している）。**
+    - 基点は integration/2.2.1（9205093e）に変えた。A9 の編集の数え方を使うため（2fffed86 から作ると 0080 にもう一度書いて、ぶつかる）。
+    - 移すだけのコミット（43174e53）：A9 の数を、RPN.edits から入力欄そのもの（exprEl.edits）に置いた。0480 がほかの部品から新しい名前を取らないため（cross は 2467 のまま）。
+    - test-itwait221（tests/ui）は前 2/4、後 4/4。関係する画面の試験 8 本も全部合格。
+  - **【４】fix/release-221（4d595cd4、push 済み）：2.2.1・versionCode 57、store/release-notes-2.2.1.txt（15 の言語、188〜483 文字）、listing-en.md の注。** 全体試験は流していない。メモリーキー（CW-1・CW-2）と CW-4 の行は、それらが入ってから足す。
 - **（12-21 11:3x）担当を宣言：fix/review7-stats-input（基点 2fffed86、worktree wt-r7）。ChatGPT のレビュー（review/chatgpt-220-input-stats）の A15・A16・A7・A8・A9・A10・A11 の統計の側・A12・A14。**
   - review-220.cjs を 2fffed86 で流した：10 合格・27 失敗（指示役の確認と同じ）。私の分は 11（A7）、12（A8）、13（A9）、14・15・31（A10）、17・18（A11、統計の側）、25（A14）、32〜35（A15）、36（A16）。A12 は計測で確かめる。
   - **0400 で触る関数**：numbersTo（A15）、tableExpr（A7）、updateSelected・selMore（A10）、answerNumber（A11 の統計の側）。**0550 は触らない**（plainNumber・histSameLine・histSolFits・histArith・histValueFits・histCsvKey・renumberRead は QCalc実装2）。
