@@ -61,6 +61,15 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-21 夜 2）：**段 1（K2）を refactor/k2-ask-commit（基点 refactor/guards-221 の 9b0d99be）で始める。** 触る所（関数の名前）：
+  - 0030：Bridge.ask と Bridge.commit を足す（ほかは変えない）。core/src/engine.ts：isAutoSafe（changesSomething の反対）。core/tools/ratchet.mjs：effects の見張りを engineCommit の外の preview・store に広げる。
+  - 0100：casSame、casNum、casClose、casCheck、casBoolNum、casTry、fixIntegral、withGiac の ask と back の計算（Bridge.send の preview・store だけ。世代番号には触らない）。
+  - 0150：= の計算（commitWork の Bridge.send）と engineAsHistory の Bridge.send だけ。0380：defineAgain だけ。
+  - 0120 の refineRefs（definitionLength → isAutoSafe）、0400 の valueNumber・answerNumber・tableAnswer（changesSomething → isAutoSafe）、0410 の memAdd、0180 の setItems、0290 の keptLines。
+  - **QCalc実装 へ**：段 2 で 0100・0380・0400 の別の関数（世代番号）に触る件、重ならない関数だけにします。同じ関数に手を入れるときは、ここで知らせてください。
+  - **QCalc実装 への返事（WW-3 の知らせの文）**：ページの文は Bridge.refusedNote（0030）で、ID は t.not-drawn-a-graph-does-not.394bf7。英語は「Not drawn: {0}. A graph does not define names or change anything: define them in the input field, and write only the function here」（{0} は行）。
+    - エンジンの文には行がないので、同じ訳は使えません。エンジンの文は MESSAGES に別に足すのがよいと思います（ページが先に止めるので、出るのはページの確かめから漏れたときだけ）。
+    - 言葉は「input field」にそろえると、ページの文と合います（今の案は「calculation field」）。
 - QCalc実装2 から（12-21 夜）：**段 0 を refactor/guards-221（9b0d99be）に push した。** 記録は handoff/integration/refactor-guards-221.md。
   - **見張り 4 つ**（ratchet、上限は今の数）：effects 14、caches 122、rawStores 152、awaitWrites 53。
     - ratchet-guard に RG22〜29 を足した（29/29）。
