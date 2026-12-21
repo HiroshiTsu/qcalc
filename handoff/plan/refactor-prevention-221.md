@@ -4,7 +4,8 @@
 - 基点：integration/2.2.1 の 780b83fe（2.2.0 の 2fffed86 に 2.2.1 の直しを入れたもの）。
 - 対象の不具合：ChatGPT の A1〜A16（入力・履歴・表計算・統計）、指示役の CW-1〜CW-4（メモリーキー、IT の道具、#n の計算し直し）、QCalc実装2 の WW-1〜WW-5（グラフ、回転体、設定）、MK04（M+ の save(…)）。
 - ChatGPT の設計案（review/chatgpt-220-input-stats の handoff/reviews/chatgpt-20261221-input-stats/refactoring-plan.md）を土台にする。あちらは入力・履歴・統計が中心。この案は、それをアプリ全体（グラフ・道具・メモリー・定義・設定・保存）に広げ、CI で守る形にする。
-- これは設計の案です。名前は仮のもので、作った・試したことを表しません。実際に動かすのは D-078 のとおり次の版（refactor/ ブランチ）です。
+- これは設計の案です。名前は仮のもので、作った・試したことを表しません。
+- **時期（D-087、オーナー 12-21 14:3x）：段 0〜5 のすべてを 2.2.1 を出す前に入れる**（D-078 の「次の版」を変えた）。WW-3 のエンジンの側も入れる。2.2.1 は、全部が入った後に全体試験を 1 回流して出す。
 
 ## 0 なぜ、今の守りで防げなかったか
 
@@ -130,19 +131,20 @@ AGENTS.md の「不具合と再発防止」にも、この 5 つを 1 行ずつ�
 
 | 段 | いつ | すること | 担当（案） |
 |---|---|---|---|
-| 0 | 今（2.2.1 の試験と並行。アプリのコードは変えない） | I1〜I4 の試験と、新しい見張り（effects、caches、rawStores、awaitWrites）を「数えて一覧を出すだけ」で作る。refactor/guards-221（基点 780b83fe）。2.2.1 の先端で流し、落ちたものは新しい不具合として報告する（2.2.1 に入れるかはオーナーが決める） | QCalc実装2（WW の直しの後） |
-| 1 | 2.2.1 を出した後 | K2：ask・commit、isAutoSafe、effects を 0 に。エンジンの側はオーナーが決める | QCalc実装2 |
-| 2 | 同上 | K3：通り道の表、latest を 0 に、awaitWrites を見張りに | QCalc実装 |
-| 3 | 同上 | K4：defsVersion、settingsKey、derivedCache、persist。caches・rawStores を 0 に | QCalc実装2 |
-| 4 | 同上 | K1・K5・K6：ChatGPT の案の順（統計 → CSV → 入力 → 待ち）。Operand・RowValue、1 か所だけの関数 | QCalc実装 |
-| 5 | 同上 | 性能（A12）：ChatGPT の案の §6 | QCalc実装 |
+| 0 | 今（アプリのコードは変えない） | I1〜I4 の試験と、新しい見張り（effects、caches、rawStores、awaitWrites）を作る。refactor/guards-221（WW と CN-1 の直しの後の先端から）。2.2.1 の先端で流し、落ちたものは新しい不具合として報告する。できたら CI に入れ、今の数を上限にする | QCalc実装2（WW・CN-1 の直しの後） |
+| 1 | 2.2.1 を出す前 | K2：ask・commit、isAutoSafe、effects を 0 に | QCalc実装2 |
+| 1E | 2.2.1 を出す前 | K2 のエンジンの側：cmd_plot・cmd_plot3d に calc の先出しと同じ確かめ。エンジンを作り直し、20 万桁とサニタイザーを前後で比べる | QCalc実装 |
+| 2 | 2.2.1 を出す前 | K3：通り道の表、latest を 0 に、awaitWrites を見張りに | QCalc実装 |
+| 3 | 2.2.1 を出す前 | K4：defsVersion、settingsKey、derivedCache、persist。caches・rawStores を 0 に | QCalc実装2 |
+| 4 | 2.2.1 を出す前 | K1・K5・K6：ChatGPT の案の順（統計 → CSV → 入力 → 待ち）。Operand・RowValue、1 か所だけの関数 | QCalc実装 |
+| 5 | 2.2.1 を出す前 | 性能（A12）：ChatGPT の案の §6 | QCalc実装 |
 
 守ること：
 
 - 移すだけのコミットと、動きを変えるコミットを分ける。移す前後で同じ試験が通ることを示す（AGENTS.md）。
 - ratchet の数は下がるだけ。I1〜I4 はいつも合格のまま。
 - 数や表示に触れる段では、20 万桁の回帰試験（tests/phase4/precision.sh ほか）を前後で比べる。
-- 全体試験は、次の版のすべてが入った後に 1 回だけ（D-013）。
+- 全体試験は、段 0〜5 のすべてが入った後に 1 回だけ（D-013）。780b83fe で流している全体試験は、移す前の基準にする。
 
 ## 7 終わりの条件
 
