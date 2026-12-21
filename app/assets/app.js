@@ -33786,23 +33786,37 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // 2 e^(0.69x), 3 + 2 ln(x)) taken from a file for #n: numbers, x, + − × / ^, parentheses, e and ln only, 600 characters at most
   const FIT_FORM = /^(?:[0-9.xEe+\-−×*·\/^()\s]|ln)+$/;
   const fitFormOk = (t) => typeof t === 'string' && t.length <= 600 && /x/.test(t) && FIT_FORM.test(t);
+  // ((2.2.1, ChatGPT's 3rd review, A13, D-077) the value as a fraction of whole numbers (BigInt), [numerator, denominator], or null:
+  // worked out exactly, so that it is compared with the answer exactly (histValueFits). Until then in JavaScript numbers: (2^53 + 1) − 2^53
+  // was 0, so a file's value 0.00 was taken for an answer of 1.00; (2E400)/2 was Infinity, so a value of 1E400 was not. The powers of ten
+  // of its numbers are bounded (their exponents together at most LIMITS.input, 200,000 places): beyond, not a value (1e900000 × 1e900000
+  // would make numbers of millions of digits). The grammar is the same: numbers, + − × / and parentheses, 2,000 characters
   function histArith(t) {
     // ((2.2.0, QRF-33) a value kept from a row of a % ends with "%" ((100)/(3) %): it is compared in the unit shown (33.333 %)
     const s = String(t || '').replace(/[\s\u202f]/g, '').replace(/−/g, '-').replace(/[×*]/g, '*').replace(/÷/g, '/').replace(/%$/, '');
-    if (!s || s.length > 2000) return NaN;
-    let i = 0;
-    const num = () => { const m = /^(\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?/i.exec(s.slice(i)); if (!m) return NaN; i += m[0].length; return Number(m[0]); };
+    if (!s || s.length > 2000) return null;
+    const { frac, parseDec, LIMITS } = QalcCore.numbers, BAD = { bad: true };
+    let i = 0, places = 0;
+    const num = () => {
+      const m = /^(\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?/i.exec(s.slice(i)), d = m ? parseDec((m[0][0] === '.' ? '0' : '') + m[0]) : null;
+      if (!d) throw BAD;
+      places += d.e < 0 ? -d.e : d.e;
+      if (places > LIMITS.input) throw BAD;
+      i += m[0].length;
+      const p = 10n ** BigInt(d.e < 0 ? -d.e : d.e); // num-ok: count (the places of a power of ten, bounded above)
+      return d.e < 0 ? frac(d.m, p) : frac(d.m * p, 1n);
+    };
     const atom = () => {
-      if (s[i] === '-' || s[i] === '+') { const neg = s[i++] === '-'; const v = atom(); return neg ? -v : v; }
-      if (s[i] === '(') { i++; const v = sum(); if (s[i] !== ')') return NaN; i++; return v; }
+      if (s[i] === '-' || s[i] === '+') { const neg = s[i++] === '-', v = atom(); return neg ? frac(-v[0], v[1]) : v; }
+      if (s[i] === '(') { i++; const v = sum(); if (s[i] !== ')') throw BAD; i++; return v; }
       return num();
     };
-    const prod = () => { let v = atom(); while (s[i] === '*' || s[i] === '/') { const o = s[i++], w = atom(); v = o === '*' ? v * w : v / w; } return v; };
-    const sum = () => { let v = prod(); while (s[i] === '+' || s[i] === '-') { const o = s[i++], w = prod(); v = o === '+' ? v + w : v - w; } return v; };
-    const v = sum();
-    return i === s.length && Number.isFinite(v) ? v : NaN;
+    const prod = () => { let v = atom(); while (s[i] === '*' || s[i] === '/') { const o = s[i++], w = atom(); v = o === '*' ? frac(v[0] * w[0], v[1] * w[1]) : frac(v[0] * w[1], v[1] * w[0]); } return v; };
+    const sum = () => { let v = prod(); while (s[i] === '+' || s[i] === '-') { const o = s[i++], w = prod(); v = frac(v[0] * w[1] + (o === '+' ? w[0] : -w[0]) * v[1], v[1] * w[1]); } return v; };
+    // (a division by 0: frac's RangeError; another error is not of the file, so it is not hidden)
+    try { const v = sum(); return i === s.length ? v : null; } catch (e) { if (e === BAD || (e && e.name === 'RangeError')) return null; throw e; }
   }
-  const histValueOk = (t) => Number.isFinite(histArith(t));
+  const histValueOk = (t) => !!histArith(t);
   // ((ChatGPT's 2.1.1 review of 12-15, QRF-28) the longest expression a tool writes, so that every line it keeps is read back from the file:
   // the price with its four boxes (price, tax, two discounts), each with the most a box takes (QalcCore.numbers.LIMITS.input significant
   // digits, written with zeros at most twice that, a sign and a decimal point), and the words around them
@@ -33832,21 +33846,28 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return (v ? HIST_VEC.test(String(t).trim()) : new RegExp('^' + HIST_NUM + '$', 'i').test(got[0])) && got.length === want.length && got.every((g, i) => num(g) === num(want[i]));
   }
   // (the value v of a file's line and its answer as kept (res: "33.3", "1458", "0.3333333333"): v is within half a unit of the last
-  // digit shown of the answer, or equal to it at 12 significant digits)
+  // digit shown of the answer)
   // (how: how the answer was shown rounded, 'down' or 'up' (QRF-30); else to the nearest)
   function histValueFits(t, res, how) {
+    // ((2.2.0, QRF-33) a profit shown with its sign, "+0円": the "+" is not part of the number)
+    const sh = String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/^\+/, '').replace(/[^\d.E+\-^]+$/i, '').replace(/×10\^([+-]?\d+)$/, 'E$1');
+    const mode = how === 'down' || how === 'up' ? how : 'near';
     // ((QRF-22) an exact decimal: compared with the answer shown exactly (its rounding, digit by digit; "m × 10^e" read as the decimal)
-    if (histDec(t)) {
-      // ((2.2.0, QRF-33) a profit shown with its sign, "+0円": the "+" is not part of the number)
-      const sh = String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/^\+/, '').replace(/[^\d.E+\-^]+$/i, '').replace(/×10\^([+-]?\d+)$/, 'E$1');
-      return QalcCore.numbers.fitsShown(t.replace(/^−/, '-'), sh, how === 'down' || how === 'up' ? how : 'near');
-    }
-    const v = histArith(t), m = /^-?(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?$/i.exec(String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/[^\d.E+-]+$/i, ''));
-    if (!Number.isFinite(v) || !m) return false;
-    // ((2.1.0, B-10 R6-06) an integer shown with fewer significant digits ends in zeros: 1,600 of 1,648 (2 digits) is within 50
-    const z = m[2] ? 0 : /0*$/.exec(m[1])[0].length;
-    const r = Number(m[0]), unit = Math.pow(10, -((m[2] || '').length) + (m[3] ? Number(m[3]) : 0) + (z < m[1].length ? z : 0));
-    return Math.abs(v - r) <= unit / 2 * (1 + 1e-9) || Math.abs(v - r) <= 1e-12 * Math.max(1, Math.abs(r));
+    if (histDec(t)) return QalcCore.numbers.fitsShown(t.replace(/^−/, '-'), sh, mode);
+    // ((2.2.1, A13) arithmetic: its fraction n/d (histArith) against the decimal shown r and the unit u of its last digit, as whole numbers
+    // (the rule of fitsShown: to the nearest |v − r| ≤ u/2; down and up the size of v from that of r by less than u, the signs the same).
+    // ((2.1.0, B-10 R6-06) an integer shown with fewer significant digits ends in zeros: 1,600 of 1,648 (2 digits) is within 50)
+    const v = histArith(t), m = /^-?(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?$/i.exec(sh), r = m ? QalcCore.numbers.parseDec(sh) : null;
+    if (!v || !r) return false;
+    const zeros = m[2] || !/[1-9]/.test(m[1]) ? 0 : /0*$/.exec(m[1])[0].length, ue = r.e + zeros, low = r.e < 0 ? r.e : 0;
+    if (-low > QalcCore.numbers.LIMITS.input || ue - low > QalcCore.numbers.LIMITS.input) return false; // (a power of ten too large to make)
+    const p10 = (k) => 10n ** BigInt(k); // num-ok: count (places, bounded above)
+    const a = v[0] * p10(-low), b = r.m * p10(r.e - low) * v[1], u = p10(ue - low) * v[1];
+    const abs = (x) => (x < 0n ? -x : x);
+    if (mode === 'near') return 2n * abs(a - b) <= u;
+    if (r.m !== 0n && (a < 0n) !== (r.m < 0n)) return false;
+    const d = mode === 'down' ? abs(a) - abs(b) : abs(b) - abs(a);
+    return d >= 0n && d < u;
   }
   // ((2.1.0, fix/tool-lines-csv, B-10 A06) a line of a tool read from a history file: { tool, icon, tin } from the tool's column (its id, the
   // icon and the input from the expression's cell "🔢 255"), or, in a file written before that column (2.0.0 to 2.1.0), from the icon of a
