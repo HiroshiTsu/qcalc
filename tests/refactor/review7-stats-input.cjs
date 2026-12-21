@@ -42,7 +42,8 @@ window.Event = class {};
 exprEl.dispatchEvent = () => {};
 window.qa = {
   data, exprEl, store, S, histStore, Bridge, RPN, action, insert, rpnEnter, pastedValues, pastedExpr, pasteChoice, pasteToHistory,
-  copySelectedTable, updateSelected, selMore, answerNumber, editDependents, formatProblem, sugContext, statPlain, statVal, statOne,
+  copySelectedTable, updateSelected, selMore, answerNumber, editDependents, formatProblem, sugContext, statPlain, statVal, statOne, fmtDigits, decimalsOf,
+  statOneDec: typeof statOneDec === 'function' ? statOneDec : undefined,
   get: () => history, select: () => histSel = new Set(history), choose: c => data.choice = c,
   pending: () => { sheet = () => new Promise(r => data.resolve = r); },
   input: (t,a=t.length,b=a) => { exprEl.value=t; exprEl.setSelectionRange(a,b); },
@@ -79,38 +80,61 @@ test('A15 control: a table kept in the format of now is not written again', asyn
   same(s.rows.map(r => r[0]), ['1.5', '2.5']); same(s.prev.rows, [['4.5']]);
 });
 
-// ---- A16: the expressions of the statistics from the texts of the cells (the part of run() of 0470 that makes them, in a vm of its own)
-function oneColumn(q, rows) {
+// ---- A16: the statistics from the texts of the cells (the part of run() of 0470 that makes the results, up to the curves, in a vm of its
+// own: the rows it would show, with their names, small words, values shown and expressions)
+function statsRun(q, rows, cols = 1) {
   const src = read('page/app/0470-statistics-2.js');
-  const start = src.indexOf('      const list = (vs) =>'), end = src.indexOf('          drawChart(xs, s, dx);', start);
+  const start = src.indexOf('      const list = (vs) =>'), end = src.indexOf('        const models = statModels(xs, ys)', start);
   assert.ok(start >= 0 && end > start, '0470: the part of run() not found');
-  const fake = `const D={rows,cols:1},msg={},outs={},moreOut={},more={},chartBox={},modelRow={},captured=[];
-  let seen;const fmtDigits=(k,v)=>String(v),digitsMark=()=>0,decimalsOf=()=>0,digitsRule=()=>({chosen:true}),tr=(id,en)=>en,trf=tr,statNum=String;
-  const row=(box,name,label,text,expr)=>{captured.push([label,expr,String(text)]);return {querySelector:()=>({classList:{add(){}}})}};
-  const row2=(box,name,label,a,b)=>{captured.push([a[0],a[2],String(a[1])],[b[0],b[2],String(b[1])])};`;
-  return vm.compileFunction(fake + src.slice(start, end) + 'return captured;}};return run();', ['rows', 'statVal', 'statPlain', 'statOne', 'QalcCore'])(rows, q.statVal, q.statPlain, q.statOne, {numbers: core.numbers});
+  const fake = `const D={rows,cols},msg={textContent:''},outs={},moreOut={},more={},chartBox={},modelRow={},hint={},captured=[];
+  let seen;const digitsMark=()=>0,digitsRule=()=>({chosen:true}),tr=(id,en)=>(/^t\\./.test(id)?en:id),trf=(id,en,ja,...a)=>en.replace(/\\{(\\d)\\}/g,(m,i)=>String(a[i])),statNum=String,drawChart=()=>{},toDisplay=String,inputAt=()=>null;
+  const fail=(inp,text)=>{msg.textContent=text;};
+  const row=(box,name,small,text,expr)=>{captured.push({name,small,text:String(text),expr});return {querySelector:()=>({classList:{add(){}}})}};
+  const row2=(box,name,small,a,b)=>{captured.push({name:name+' '+a[0],small:a[0],text:String(a[1]),expr:a[2]},{name:name+' '+b[0],small:b[0],text:String(b[1]),expr:b[2]})};`;
+  const out = vm.compileFunction(fake + src.slice(start, end) + 'return captured;}; run(); return {rows: captured, msg: msg.textContent};',
+    ['rows', 'cols', 'statVal', 'statPlain', 'statOne', 'QalcCore', 'statOneDec', 'fmtDigits', 'decimalsOf'])(rows, cols, q.statVal, q.statPlain, q.statOne, {numbers: core.numbers}, q.statOneDec, q.fmtDigits, q.decimalsOf);
+  out.at = (name) => out.rows.find(x => x.name === name) || {};
+  return out;
 }
 test('A16 two values JavaScript cannot tell apart: the sum, the quartiles and the list keep both, in the order typed', async () => {
   const a = '9007199254740993', b = '9007199254740992', q = setup([row(1, a), row(2, b)]);
   q.select(); q.choose('stats'); await q.selMore(); same(q.data.stats.rows, [[a], [b]]);
-  const r = oneColumn(q, q.data.stats.rows), at = l => r.find(x => x[0] === l);
-  assert.equal(at('Σx')[1], 'total([' + a + ', ' + b + '])');
-  assert.equal(at('Q1')[1], 'median([' + b + '])'); assert.equal(at('Q3')[1], 'median([' + a + '])');
+  const r = statsRun(q, q.data.stats.rows);
+  assert.equal(r.at('Sum').expr, 'total([' + a + ', ' + b + '])');
+  assert.equal(r.at('Quartiles Q1').expr, 'median([' + b + '])'); assert.equal(r.at('Quartiles Q3').expr, 'median([' + a + '])');
   // (each cell with its own text: 0.10 is not the 0.1 of the cell before, found again by its number)
-  const t = oneColumn(q, [['0.1'], ['0.10'], ['1e-3'], ['3']]), tt = l => t.find(x => x[0] === l);
-  assert.equal(tt('Σx')[1], 'total([0.1, 0.10, 1e-3, 3])'); assert.equal(tt('Q1')[1], 'median([1e-3, 0.1])');
-  assert.ok(t.every(x => !/^≈/.test(x[2])), JSON.stringify(t));
+  const t = statsRun(q, [['0.1'], ['0.10'], ['1e-3'], ['3']]);
+  assert.equal(t.at('Sum').expr, 'total([0.1, 0.10, 1e-3, 3])'); assert.equal(t.at('Quartiles Q1').expr, 'median([1e-3, 0.1])');
 });
-test('A16 those values worked out on the screen are said to be near (≈), the count is not', () => {
-  const r = oneColumn(setup(), [['9007199254740993'], ['9007199254740992']]), at = l => r.find(x => x[0] === l);
-  for (const l of ['x̄', 'Σx', 'min', 'max']) assert.match(at(l)[2], /^≈ /, l);
-  assert.equal(at('n')[2], '2');
+test('A16 (12-21 12:27) those values shown worked out in decimals: the mean, the sum, the standard deviations, no ≈', () => {
+  const q = setup(), r = statsRun(q, [['9007199254740993'], ['9007199254740992']]);
+  assert.equal(r.at('Mean').text, '9,007,199,254,740,992.50'); assert.equal(r.at('Sum').text, '18,014,398,509,481,985');
+  assert.equal(r.at('Standard deviation (sample)').text, '0.71'); assert.equal(r.at('Standard deviation (population)').text, '0.50');
+  assert.equal(r.at('Variance (sample / population) s²').text, '0.50'); assert.equal(r.at('Variance (sample / population) σ²').text, '0.25');
+  assert.equal(r.at('Mode').text, 'none (every value once)'); assert.equal(r.at('Range').text, '1'); assert.equal(r.at('Count').text, '2');
+  assert.ok(r.rows.every(x => !/≈/.test(x.text)), JSON.stringify(r.rows));
+  const t = statsRun(q, [['0.1'], ['0.2'], ['0.30000000000000001']]);
+  assert.equal(t.at('Sum').text, '0.60000000000000001'); assert.equal(t.at('Smallest / largest max').text, '0.30000000000000001');
 });
-test('A16 controls: ordinary values keep their order and halves, and no ≈', () => {
-  const r = oneColumn(setup(), [['2.5'], ['1.25'], ['-3'], ['4']]), at = l => r.find(x => x[0] === l);
-  assert.equal(at('Σx')[1], 'total([2.5, 1.25, −3, 4])');
-  assert.equal(at('Q1')[1], 'median([−3, 1.25])'); assert.equal(at('Q3')[1], 'median([2.5, 4])');
-  assert.ok(r.every(x => !/^≈/.test(x[2])), JSON.stringify(r));
+test('A16 (12-21 12:27) the mode counted on the decimals typed: 9007199254740993 twice, not the number 9007199254740992 three times', () => {
+  const r = statsRun(setup(), [['9007199254740993'], ['9007199254740993'], ['9007199254740992']]);
+  assert.equal(r.at('Mode').text, '9,007,199,254,740,993'); assert.equal(r.at('Mode').small, '2 times');
+  assert.equal(r.at('Quartiles as in spreadsheets Q1').text, '9,007,199,254,740,992.50'); assert.equal(r.at('Median').text, '9,007,199,254,740,993.00');
+});
+test('A16 (12-21 12:27) two columns with such values: the line, r and R² are "—" with the reason, the means in decimals', () => {
+  const r = statsRun(setup(), [['9007199254740993', '1'], ['9007199254740992', '2'], ['1', '3']], 2);
+  assert.match(r.msg, /15 to 17 digits/);
+  for (const n of ['Regression line', 'Correlation coefficient', 'Coefficient of determination']) assert.equal(r.at(n).text, '—', n);
+  assert.equal(r.at('Means of x and y x̄').text, '6,004,799,503,160,662.00'); assert.equal(r.at('Means of x and y ȳ').text, '2.00');
+  assert.equal(r.at('Means of x and y x̄').expr, 'mean([9007199254740993, 9007199254740992, 1])');
+});
+test('A16 controls: ordinary values keep their order, halves and screen values, with no ≈, and two ordinary columns go on to the curves', () => {
+  const q = setup(), r = statsRun(q, [['2.5'], ['1.25'], ['-3'], ['4']]);
+  assert.equal(r.at('Sum').expr, 'total([2.5, 1.25, −3, 4])');
+  assert.equal(r.at('Quartiles Q1').expr, 'median([−3, 1.25])'); assert.equal(r.at('Quartiles Q3').expr, 'median([2.5, 4])');
+  assert.equal(r.at('Sum').text, '4.75'); assert.ok(r.rows.every(x => !/≈/.test(x.text)), JSON.stringify(r.rows));
+  const two = statsRun(q, [['1', '2'], ['2', '4'], ['3', '7']], 2);
+  assert.equal(two.msg, ''); assert.equal(two.rows.length, 0);
 });
 
 // ---- A7: "Copy as a table" and the table pasted back as lines of the history

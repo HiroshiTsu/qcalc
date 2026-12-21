@@ -4,6 +4,8 @@
 //                        after, the same reason as the bar and nothing in the field
 //   stats-near    (A16)  the statistics of 9007199254740993 and 9007199254740992: before, the results as if exact (the sum 18014398509481984);
 //                        after, with ≈
+//   stats-near2   (A16, 12-21 12:27) two columns with such values: before, "every x is the same" or a line from the numbers; after, the line,
+//                        r and R² "—" with the reason, the means in decimals
 //   stats-format  (A15)  a table kept with the decimal point (4.500), the format made "1,5", then 1,234 and 2,345 of the history sent to the
 //                        statistics: before, 1234 and 2345; after, 1,234 and 2,345
 // Usage: node tests/ui/shots-review7-220.js <url> <before|after> [folder, default ui-review/review7-220]
@@ -72,6 +74,17 @@ const shot = (page, name) => page.screenshot({ path: path.join(DIR, name + '-' +
       await sleep(400);
       await shot(H.page, 'stats-near-' + lang);
       console.log(lang, 'A16 rows:', await H.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .geo-row')).slice(0, 4).map((r) => r.textContent.replace(/\s+/g, ' ')).join(' | ')));
+      await H.ctx.close();
+    }
+    // A16, two columns (12-21 12:27)
+    {
+      const H = await open(b, lang, { store: { stats: { cols: 2, rows: [['9007199254740993', '1'], ['9007199254740992', '2'], ['1', '3']], fmt: lang === 'de' ? ',.' : '.,' } }, numfmt: lang === 'de' ? 'comma' : 'dot' });
+      await H.page.evaluate(async () => { window.qalcOpen('tools'); await new Promise((r) => setTimeout(r, 700)); document.querySelector('.panel.open .tool-row[data-tool="stats"]').click(); });
+      await sleep(1500);
+      await H.page.evaluate(() => { const o = document.querySelector('.panel.open .stat-msg, .panel.open .msg, .panel.open .geo-row'); if (o) o.scrollIntoView({ block: 'center' }); });
+      await sleep(400);
+      await shot(H.page, 'stats-near2-' + lang);
+      console.log(lang, 'A16 two columns:', await H.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .geo-row')).slice(0, 4).map((r) => r.textContent.replace(/\s+/g, ' ')).join(' | ')));
       await H.ctx.close();
     }
     // A15

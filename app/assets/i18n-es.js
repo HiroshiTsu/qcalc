@@ -3390,6 +3390,7 @@
     "t.set-but-it-could-not-be.d1fee5": "Definido, pero no se pudo guardar en un archivo",
     "t.rows-with-an-empty-cell-were.79e994": "Se omitieron las filas con una celda vacía ({0}): los dos valores de una fila van juntos",
     "t.was-deleted-but-this-could.6064ba": "{0} se eliminó, pero no se pudo guardar en un archivo: {0} volverá cuando QCalc se inicie de nuevo",
+    "t.some-values-differ-only-past.01bcb0": "Algunos valores solo difieren más allá de los 15 a 17 dígitos con los que trabaja este cálculo, por lo que no puede distinguirlos: no se muestran la recta, r ni R² (—)",
     "t.settings.c7f73b": "Ajustes",
     "t.seven-colors-for-the-keys.ef7621": "Siete colores para las teclas y los resaltados, en el tema claro y en el oscuro",
     "t.shape.ea5c1a": "Figura",

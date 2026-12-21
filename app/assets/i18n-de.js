@@ -3378,6 +3378,7 @@
     "t.set-but-it-could-not-be.d1fee5": "Festgelegt, aber nicht in einer Datei gespeichert",
     "t.rows-with-an-empty-cell-were.79e994": "Zeilen mit einer leeren Zelle wurden ausgelassen ({0}): die zwei Werte einer Zeile bleiben zusammen",
     "t.was-deleted-but-this-could.6064ba": "{0} wurde gelöscht, aber das konnte nicht in einer Datei gespeichert werden: {0} kommt beim nächsten Start von QCalc zurück",
+    "t.some-values-differ-only-past.01bcb0": "Einige Werte unterscheiden sich erst nach den 15 bis 17 Stellen, mit denen diese Rechnung arbeitet, und sind hier nicht zu unterscheiden: Gerade, r und R² werden nicht angezeigt (—)",
     "t.settings.c7f73b": "Einstellungen",
     "t.seven-colors-for-the-keys.ef7621": "Sieben Farben für die Tasten und Hervorhebungen, im hellen und im dunklen Design",
     "t.shape.ea5c1a": "Figur",

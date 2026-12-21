@@ -3381,6 +3381,7 @@
     "t.set-but-it-could-not-be.d1fee5": "설정했지만 파일에 저장하지 못했습니다",
     "t.rows-with-an-empty-cell-were.79e994": "빈 칸이 있는 행은 넣지 않았습니다({0}행). 같은 행의 두 값을 한 쌍으로 씁니다",
     "t.was-deleted-but-this-could.6064ba": "{0}을(를) 삭제했지만 파일에 저장하지 못했습니다. QCalc를 다시 시작하면 {0}이(가) 돌아옵니다",
+    "t.some-values-differ-only-past.01bcb0": "일부 값은 이 계산이 다루는 15~17자리 뒤에서만 달라서 구별할 수 없습니다. 직선, r, R²는 표시하지 않습니다(—)",
     "t.settings.c7f73b": "설정",
     "t.seven-colors-for-the-keys.ef7621": "키와 강조 표시의 색을 7가지 중에서 고를 수 있습니다(밝게·어둡게 모두)",
     "t.shape.ea5c1a": "도형",

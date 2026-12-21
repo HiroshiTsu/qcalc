@@ -3378,6 +3378,7 @@
     "t.set-but-it-could-not-be.d1fee5": "Défini, mais impossible de l’enregistrer dans un fichier",
     "t.rows-with-an-empty-cell-were.79e994": "Les lignes avec une cellule vide ont été laissées de côté ({0}) : les deux valeurs d’une ligne restent ensemble",
     "t.was-deleted-but-this-could.6064ba": "{0} a été supprimé, mais impossible de l’enregistrer dans un fichier : {0} reviendra au prochain démarrage de QCalc",
+    "t.some-values-differ-only-past.01bcb0": "Certaines valeurs ne diffèrent qu’au-delà des 15 à 17 chiffres de ce calcul, qui ne peut donc pas les distinguer : la droite, r et R² ne sont pas affichés (—)",
     "t.settings.c7f73b": "Paramètres",
     "t.seven-colors-for-the-keys.ef7621": "Sept couleurs pour les touches et les surlignages, en thème clair et sombre",
     "t.shape.ea5c1a": "Forme",
