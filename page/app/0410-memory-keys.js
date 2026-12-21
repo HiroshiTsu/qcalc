@@ -17,7 +17,9 @@
   }
   function showMemory() {
     const v = $('#mem-val');
-    if (v) v.textContent = memory ? 'M = ' + clip(displayText(memory), 24) : tr('t.m-empty.578f5d', 'M: empty', 'M：空');
+    // ((2.2.1, CW-1) an approximate value kept with its ± (0.78343051±5E-9): shown ≈ with its digits)
+    const pm = /^([^±]*)±[^±]*$/.exec(memory);
+    if (v) v.textContent = memory ? (pm ? 'M ≈ ' + clip(displayText(pm[1]), 24) : 'M = ' + clip(displayText(memory), 24)) : tr('t.m-empty.578f5d', 'M: empty', 'M：空');
   }
   async function memOp(op) {
     if (!proGate('memkeys')) return;
@@ -27,11 +29,14 @@
     const v = raw ? withoutOpenTo(normalizeExpr(raw)) : (history.length ? insertText(history[history.length - 1]) : '');
     if (!v || v.indexOf('□') >= 0) { toast(tr('t.type-a-value-or-calculate.7d2aad', 'Type a value or calculate one first', '先に値を入れるか、計算してください'), 2000); return; }
     if (!engineReady) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
-    const r = await Bridge.send('calc', { expr: '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + v + ')', opts: Object.assign(engineOpts(), { base: 10 }), timeout: 3000 });
-    if (!r.ok || !r.result || r.timeout || (r.messages || []).some((m) => m.type === 'error')) { toast(localMessage(r.error) || tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
-    const t = legacyInsertText({ result: r.result, base: 10 });
-    if (!t) { toast(tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
-    memory = t.replace(/^\((.*)\)$/, '$1');
+    // ((2.2.1, CW-1) with input: true, the value as a line of the history keeps it (keptValue: its exact form, or an approximate decimal with
+    // its ±), not the answer shown
+    const ex = '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + v + ')';
+    const r = await Bridge.send('calc', { expr: ex, opts: Object.assign(engineOpts(), { base: 10 }), timeout: 3000, store: false, preview: false, input: true });
+    const t = r.ok && !r.timeout ? keptValue(r, ex, v) : '';
+    const err = (r.messages || []).find((m) => m.type === 'error');
+    if (!t || err) { toast(localMessage(r.error || (err && err.text)) || tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
+    memory = t;
     store.set('qalc.memory', memory);
     showMemory();
   }
