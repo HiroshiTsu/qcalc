@@ -9,9 +9,5 @@
  "I3": {
   "I3-03": { "why": "WW-1: the zeros and extrema of a function drawn before are put on a newer graph (left for the next version by the owner)", "who": "stage 2 (K3, the channels)" }
  },
- "I4": {
-  "I4-01": { "why": "after a definition changed (ff(x) := x, then 2x), the graph opened again keeps the samples and the solid of the old ff (found by stage 0: the samples have no version of the definitions)", "who": "stage 3 (K4, defsVersion)" },
-  "I4-05": { "why": "WW-2: the box and the range of the graph are kept without their number format (left for the next version by the owner)", "who": "stage 3 (K4, persist)" },
-  "I4-06": { "why": "WW-2: the value of the converter is kept without its number format", "who": "stage 3 (K4, persist)" }
- }
+ "I4": {}
 }

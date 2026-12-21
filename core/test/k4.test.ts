@@ -118,8 +118,8 @@ test('derivedCache: a name once; deps that name nothing or a setting not known: 
   const f = scope(), g = scope();
   f.derivedCache('one', { defs: true });
   g.derivedCache('one', { defs: true });
-  assert.throws(() => f.derivedCache('one', { defs: true }), /registered twice/);
-  assert.throws(() => f.derivedCache('none', {}), /depends on nothing/);
+  assert.throws(() => f.derivedCache('one', { defs: true }), /^TypeError: derivedCache: "one" is registered twice$/);
+  assert.throws(() => f.derivedCache('none', {}), /^TypeError: derivedCache: "none" depends on nothing$/);
   assert.throws(() => f.derivedCache('none2', { defs: false, settings: [] }), /depends on nothing/);
   assert.throws(() => f.derivedCache('', { defs: true }), /a name is needed/);
   assert.throws(() => f.derivedCache('bad', { settings: ['digits' as never] }), /"digits" is not a setting/);
@@ -156,17 +156,20 @@ test('persist: an exact name first, then the patterns in their order; * is one p
   assert.ok(Object.isFrozen(KEYS.entry('qalc.conv')));
 });
 test('persist: a key that is not one, a kind not known, a table without fields or own, fields on another kind: TypeError', () => {
-  assert.throws(() => registry({ 'qalc.a b': 'flag' }), /is not a key/);
+  assert.throws(() => registry({ 'qalc.a b': 'flag' }), /^TypeError: persist: "qalc.a b" is not a key$/);
   assert.throws(() => registry({ 'qalc..a': 'flag' }), /is not a key/);
-  assert.throws(() => registry({ 'qalc.a': 'number' as never }), /has no kind/);
-  assert.throws(() => registry({ 'qalc.a': { kind: 'table' } }), /needs its fields or own/);
+  assert.throws(() => registry({ 'qalc.a': 'number' as never }), /^TypeError: persist: "qalc.a" has no kind$/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'table' } }), /^TypeError: persist: the table "qalc.a" needs its fields or own \(one of them\)$/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'table', own: '' } }), /needs its fields or own/);
   assert.throws(() => registry({ 'qalc.a': { kind: 'table', fields: [] } }), /needs its fields or own/);
   assert.throws(() => registry({ 'qalc.a': { kind: 'table', fields: ['va'], own: 'f' } }), /needs its fields or own/);
-  assert.throws(() => registry({ 'qalc.a': { kind: 'table', fields: ['rows..x'] } }), /is not a path/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'table', fields: ['rows..x'] } }), /^TypeError: persist: "rows..x" of "qalc.a" is not a path$/);
   assert.throws(() => registry({ 'qalc.a': { kind: 'table', fields: [''] } }), /is not a path/);
-  assert.throws(() => registry({ 'qalc.a': { kind: 'expr', fields: ['va'] } }), /is not a table/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'expr', fields: ['va'] } }), /^TypeError: persist: "qalc.a" is not a table \(fields, own\)$/);
   assert.throws(() => registry({ 'qalc.a': { kind: 'data', own: 'f' } }), /is not a table/);
   assert.doesNotThrow(() => registry({ 'qalc.a': { kind: 'table', own: 'fmt' }, 'qalc.b': { kind: 'table', fields: ['*'] } }));
+  // (a pattern whose first part is *)
+  assert.equal(registry({ '*.ok': 'flag' }).entry('qalc.ok')!.kind, 'flag');
 });
 test('persist: fits, by kind', () => {
   assert.equal(KEYS.fits('qalc.plot.ok', true), true);
