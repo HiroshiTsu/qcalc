@@ -34,6 +34,14 @@
     - この枝は 274,976、K8（refactor/k8-rows-csv）は 274,410。どちらも基点からそれぞれ足している。
     - 合わせると上限を超える。K7 の残り（engineForm・記号・数の欄・表の貼り付け・Giac への訳）も core に足す。
     - 案：上限を 290,000 にする。または、コメントを外して作る（build-core で）。決まるまで、こちらは足さずに進める。
+  - **レビュー担当へ（判断がほしい②）：§4 の「QCalc の括弧と会計の負の数を両立」のやり方。**
+    - 今の動き：入力欄に貼った表の (300) は、いつも −300 になる（ungroupPasted）。QCalc の表のコピーは負の数を "-5" と書くので、QCalc 同士ではぶつからない。
+    - ぶつかるのは、QCalc の式の列（計算メモの式など）に、(2) のようなかっこだけの値があるときだけ。
+    - 案 A：今のまま（表の (2) は負）にして、記録に書く。
+    - 案 B：貼り付けのときに「(2) は −2（会計）／2（式）」を 1 回聞く。新しい文と画面の変更になる。
+    - 私の推し：A（2.2.1 では A、B は 2.2.2）。
+  - 記録（途中）：handoff/integration/refactor-k4-stats-input-221.md（a0bf1864）。S4-1〜S4-3 の 9 項目と、付録 A の表。
+  - 次：段 5（性能、A12）を refactor/k5-perf-221 で始める（core の大きさに関係しない）。段 4 の残り（§4 の readField、K7 の残りの読み手）は、上の 2 つが決まってから。
 - **（12-21 21:xx）K9 を integration に入れられる：refactor/k9-engine-table-221 7422daaf（基点 ffe593b8）。** 記録は handoff/integration/refactor-k9-engine-table-221.md。
   - 計算エンジン：命令の表（15 の命令。式の扱い none/pure/calc/defines、読む欄、見張り、時間）。pure の命令（plot・plot3d・set_ans）は、表の欄の save( と := を一つの確かめで断る。新しい命令 commands が表を返す。電話 0eec1f13（前 c4f158e0）。
   - Giac：:=、=>、関数の定義、=<、purge、assume、additionally を、入れ子の中も含めて、計算の前に断る。cas.js の RULES（qr_…・qcalc_…）だけ通す。電話 0f071089（前 e3e0a168）。
