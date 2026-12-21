@@ -125,10 +125,12 @@ def main():
     check('SD00', m and int(m.group(1)) == page_max_input() == LIMIT, 'the engine\'s MAX_DEF_INPUT is the page\'s MAX_INPUT (20,000)',
           (m and m.group(1), page_max_input()))
 
-    # SD01: the commands of definitions are under the watchdog (the list in main())
-    w = re.search(r'static bool watched_command\(const string &cmd\) \{([^}]*)\}', src)
+    # SD01: the commands of definitions are under the watchdog. ((2.2.1, K9) read from the engine's table of its commands ("commands",
+    # watched), which the watchdog reads: until then from the list watched_command in the source, which the table replaced)
+    tab0, _ = e.ask('commands', {})
+    watched = sorted(c.get('name') for c in (tab0 or {}).get('commands', []) if c.get('watched'))
     want = ['calc', 'plot', 'plot3d', 'set_ans', 'define_var', 'define_func', 'catalog', 'user_defs', 'delete_def']
-    check('SD01', w and all('"%s"' % c in w.group(1) for c in want), 'watched: ' + ', '.join(want), w and w.group(1).strip())
+    check('SD01', watched == sorted(want), 'watched: ' + ', '.join(want), watched)
 
     # SD02: a short definition as before, at once ("sq" is a built-in name of the engine)
     r, s = e.ask('define_func', {'name': 'qsq', 'expr': 'x^2', 'timeout': 2000})

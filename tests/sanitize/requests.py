@@ -163,6 +163,9 @@ REQS = [
     ('set_ans :=', {'cmd': 'set_ans', 'expr': 'sc := 3'}),
     ('set_ans long then save', {'cmd': 'set_ans', 'expr': '1.' + '3' * 200000 + ' + save(1, "sd")', 'precision': 200000}, 600),
     ('set_ans save not closed', {'cmd': 'set_ans', 'expr': 'save(4, "se"'}),
+    # ((2.2.1, K9) the table of the commands, and a pure command's field that is not a string (left alone)
+    ('commands', {'cmd': 'commands'}),
+    ('plot3d bound not a string', {'cmd': 'plot3d', 'exprs': ['x y'], 'ymax': 5, 'nx': 3, 'ny': 3}),
     ('catalog with a limit', {'cmd': 'catalog', 'kind': 'units', 'timeout': 60000}),
     ('delete_def', {'cmd': 'delete_def', 'kind': 'variable', 'name': 'r'}),
     ('delete_def missing', {'cmd': 'delete_def', 'kind': 'function', 'name': 'nope'}),
