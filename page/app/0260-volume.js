@@ -220,10 +220,11 @@
   // the solid that is measured, for draw3d (1.8.4): the chosen surfaces of this graph and the
   // region, with the radius of a disk as a number (the engine is asked when it is an expression)
   async function setVolumeShade(S) {
-    const D = Q3.data;
+    const D = Q3.data, live = () => Q3.data === D; // ((2.2.1, stage 2) the shade of the surfaces drawn now (other ones meanwhile: none)
     if (!S || !D) { Q3.volShade = null; requestDraw3d(); return; }
     let R = 0;
     if (S.disk) { R = Number(S.R); if (!isFinite(R)) R = await numValue(S.R); }
+    if (!live()) return;
     Q3.volShade = S.disk && !(R > 0) ? null : { D, fi: D.series.indexOf(S.f), gi: S.g ? D.series.indexOf(S.g) : -1, disk: S.disk, R };
     // 1.11.0: the enclosed part: d (above 0 inside, with the sign found) at the points of the drawn grid
     if (Q3.volShade && S.enc) {

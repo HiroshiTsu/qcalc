@@ -17,6 +17,7 @@ export const LANES = Object.freeze({
   steps: 'the steps of a line',
   olderLines: 'the older history lines',
   plot: 'the samples of the 2D graph',
+  implicit: 'the implicit lines of the 2D graph',
   graphZeros: 'the zeros and extrema of the 2D graph',
   graphTangent: 'the tangent of the 2D graph',
   areaRange: 'the area tool\'s range',

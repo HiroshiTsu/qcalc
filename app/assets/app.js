@@ -12178,7 +12178,7 @@
 
   // -------------------------------------------------------------- plot
   const COLORS = ['#2563eb', '#e11d48', '#059669', '#d97706', '#7c3aed', '#0891b2'];
-  const P = { series: [], view: null, dataX: null, exprs: [], curves: [], drawGen: QalcCore.async.latest('plot'), zerosGen: QalcCore.async.latest('graphZeros'), tangentGen: QalcCore.async.latest('graphTangent') };
+  const P = { series: [], view: null, dataX: null, exprs: [], curves: [], drawGen: QalcCore.async.latest('plot'), implicitGen: QalcCore.async.latest('implicit'), zerosGen: QalcCore.async.latest('graphZeros'), tangentGen: QalcCore.async.latest('graphTangent') };
   // ---- (1.15.0, feature/graph-kinds) four kinds of lines in the 2D graph, each line of the box told from its form:
   //   y = f(x)              sin(x), y = x^2 (as before: the engine's plot over the range of x)
   //   parametric            x = cos(t), y = sin(2t)  (or (cos(t), sin(2t))): t over its range, 0 to 2π at first
@@ -12368,10 +12368,14 @@
   // the implicit lines over a window: a grid over it, then a finer grid in the blocks the curves cross (busy ones first)
   async function computeImplicit(items, win, quick) {
     if (!items.length) return;
+    // ((2.2.1, stage 2, K3) the lane implicit: a newer call (another view, other lines) makes this one stop after its waits; until then an
+    // older one that ended later put the lines of the view before back, or mixed them with the newer ones)
+    const g = P.implicitGen.next(), live = () => P.implicitGen.current(g);
     const t0 = clock.now();
     const W = Math.max(1, (P.canvas && P.canvas.clientWidth) || 360), H = Math.max(1, (P.canvas && P.canvas.clientHeight) || 300);
     const nx = 97, ny = Math.max(41, Math.min(121, Math.round(97 * H / W)));
     const r = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(win.x0), xmax: engineNum(win.x1), ymin: engineNum(win.y0), ymax: engineNum(win.y1), nx, ny, opts: engineOpts(), timeout: 6000 });
+    if (!live()) return;
     for (const C of items) { C.segs = []; C.win = Object.assign({}, win); }
     if (!r.ok || !Array.isArray(r.series)) { for (const C of items) C.error = r.ok ? '' : localMessage(r.error); return; }
     const xs = r.x, ys = r.y;
@@ -12393,6 +12397,7 @@
       const i0 = o.bi * B, j0 = o.bj * B, i1 = Math.min(nx - 1, i0 + B), j1 = Math.min(ny - 1, j0 + B);
       const m = (i1 - i0) * 4 + 1, n2 = (j1 - j0) * 4 + 1;
       const rr = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(xs[i0]), xmax: engineNum(xs[i1]), ymin: engineNum(ys[j0]), ymax: engineNum(ys[j1]), nx: m, ny: n2, opts: engineOpts(), timeout: 1500 });
+      if (!live()) return;
       if (!rr.ok || !Array.isArray(rr.series)) break;
       fine.push({ x0: xs[i0], x1: xs[i1], y0: ys[j0], y1: ys[j1], segs: items.map((C, k) => marchCells(rr.series[k].z, rr.x, rr.y, m, n2, null)) });
     }
@@ -12856,7 +12861,7 @@
     const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { angle: 'rad', grouping: false }, what === 'len' ? { approx: 'approx', precision: 12 } : {}), timeout: 5000 });
     const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
     const name = what === 'area' ? tr('t.area.2745de', 'Area', '面積') : tr('t.length.3bade3', 'Length', '長さ');
-    out.textContent = !r.ok || r.timeout || err || !r.result || /integrate|diff/.test(r.result) ? name + tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした') : shortValue(name, resultText(r), r.approx);
+    out.textContent = !r.ok || r.timeout || err || !r.result || /integrate|diff/.test(r.result) ? name + tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした') : shortValue(name, resultText(r), r.approx); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
   }
   function curveToolsChanged() {
     const box = P.curveTools;
@@ -13100,7 +13105,11 @@
         if (P.calcUI) P.calcUI.out.textContent = '';
         if (P.measUI) { P.measUI.out.textContent = ''; P.measUI.info.textContent = ''; }
         const keep = !!P.view;
-        await compute(...P.xr(), keep);
+        // ((2.2.1, stage 2) compute takes its generation of the lane plot before its first wait: a newer drawing meanwhile leaves its view
+        // and its area tools as they are)
+        const job = compute(...P.xr(), keep), gen = P.drawGen.now();
+        await job;
+        if (!P.drawGen.current(gen)) return;
         if (keep && !P.viewByUser) { P.view = null; draw(); } // (the view fitted to the new values, unless moved by hand)
         if (keep && P.areaUI && !P.areaUI.box.hidden) { P.areaUI.auto = true; P.areaUI.typedBase = { a: -1, b: -1 }; areaFunctionsChanged(); P.areaUI.typedBase = null; }
       };
@@ -13185,22 +13194,30 @@
     P.pending = null;
     if (!o) return;
     const f = P.series[0];
+    // ((2.2.1, stage 2, K3) the marks, the zeros and the solid asked with the graph (a card, the notes) belong to the functions drawn then:
+    // other functions drawn meanwhile (P.items made again) take none of them; until then they were put on the new graph)
+    const items0 = P.items, live = () => P.items === items0;
     if (o.marks && f) {
       for (const m of o.marks) {
         const x = await numValue(m.x);
+        if (!live()) return;
         if (isFinite(x)) P.marks.push({ x, y: seriesY(f, x), label: m.label || '' });
       }
     }
     for (const p of o.pts || []) if (isFinite(p.x) && isFinite(p.y)) P.marks.push({ x: p.x, y: p.y, label: p.label || '' });
     if (o.zeros && f) {
-      for (const z of await findCrossings(f, null)) P.marks.push({ x: z.x, y: 0, label: 'x = ' + (z.text.length < 12 ? z.text : short(z.x)) });
+      const zs = await findCrossings(f, null);
+      if (!live()) return;
+      for (const z of zs) P.marks.push({ x: z.x, y: 0, label: 'x = ' + (z.text.length < 12 ? z.text : short(z.x)) });
     }
     if (o.roots && P.series.length >= 2) {
-      for (const p of await findCrossings(P.series[0], P.series[1])) P.marks.push({ x: p.x, y: seriesY(P.series[0], p.x), label: 'x = ' + short(p.x) });
+      const ps = await findCrossings(P.series[0], P.series[1]);
+      if (!live()) return;
+      for (const p of ps) P.marks.push({ x: p.x, y: seriesY(P.series[0], p.x), label: 'x = ' + short(p.x) });
     }
     if (o.tangentAt !== undefined && o.tangentAt !== null && o.tangentAt !== '' && f) {
       const line = await drawTangent(f, String(o.tangentAt));
-      if (line) { P.ta.value = P.ta.value.trim() + '\n' + toDisplay(line); P.keep = true; P.go.click(); return; }
+      if (line && live()) { P.ta.value = P.ta.value.trim() + '\n' + toDisplay(line); P.keep = true; P.go.click(); return; }
     }
     if (o.area && f && P.areaUI) {
       const U = P.areaUI;
@@ -13210,8 +13227,10 @@
       areaFunctionsChanged();
       U.f1.value = '0'; U.f2.value = o.area.between && P.series.length > 1 ? '1' : 'axis';
       await areaPairChanged();
+      if (!live()) return;
       U.a.value = toDisplay(String(o.area.a)); U.b.value = toDisplay(String(o.area.b));
       await computeArea(); // the result the switch shows (the area or the length/perimeter)
+      if (!live()) return;
     }
     draw();
   }
@@ -13250,13 +13269,15 @@
     if (!r.ok && r.error === 'invalid range' && !keepView && !P.swapped) {
       // the range the wrong way round ("5 to 1"): the two ends change places
       const a = await numValue(min), b = await numValue(max);
+      if (!P.drawGen.current(gen)) return;
       if (isFinite(a) && isFinite(b) && a > b && P.xmin) {
         const t = P.xmin.value; P.xmin.value = P.xmax.value; P.xmax.value = t;
         store.set('qalc.plot.min', P.xmin.value); store.set('qalc.plot.max', P.xmax.value);
         P.swapped = true;
-        try { await compute(max, min); } finally { P.swapped = false; }
+        try { await compute(max, min); } finally { P.swapped = false; } // await-ok: the mark of this swap, let go when the drawing it asked for ends
         return;
       }
+      if (!P.drawGen.current(gen)) return; // (the guard reads the wait of the swapped drawing above, which returns)
     }
     if (!r.ok) { P.msg.textContent = r.error === 'invalid range' ? tr('t.check-the-range-of-x.2c4676', 'Check the range of x', 'x の範囲を確認してください') : (localMessage(r.error) || tr('t.could-not-calculate-the.b1e144', 'Could not calculate the graph', 'グラフを計算できませんでした')); return; }
     if (!Array.isArray(r.series)) { P.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
@@ -13838,15 +13859,16 @@
   }
   // a tap while measuring: point A, then B, then the answer (a third tap starts again)
   async function measTap(best, d) {
-    const M = P.meas, U = P.measUI, v = P.view;
+    const M = P.meas, U = P.measUI, v = P.view, live = () => P.meas === M; // ((2.2.1, stage 2) the measure of this drawing (a new one: P.meas made again)
     if (!M || !U) return false;
     if (M.pts.length >= 2) { M.pts = []; U.out.textContent = ''; }
     const pt = { label: M.pts.length ? 'B' : 'A' };
     if (best && best.expr && best.t === undefined && !best.kind) {
       pt.x = measRound(best.x, v.x1 - v.x0);
       const ye = await exactText(`(${best.expr}) where x = (${pt.x})`);
-      if (!ye || /where/.test(ye)) return true;
+      if (!ye || /where/.test(ye) || !live()) return true;
       pt.y = ye; pt.nx = Number(pt.x); pt.ny = await numValue(ye); pt.on = toDisplay(shownExpr(best.expr));
+      if (!live()) return true;
     } else if (best) { pt.x = measRound(best.x, v.x1 - v.x0); pt.y = measRound(best.y, v.y1 - v.y0); pt.nx = Number(pt.x); pt.ny = Number(pt.y); }
     else { pt.x = measRound(d.x, v.x1 - v.x0); pt.y = measRound(d.y, v.y1 - v.y0); pt.nx = Number(pt.x); pt.ny = Number(pt.y); }
     M.pts.push(pt);
@@ -13855,7 +13877,7 @@
     if (M.pts.length === 2) {
       U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
       const [A0, B0] = M.pts, rows = await measAnswer({ x: A0.x, y: A0.y }, { x: B0.x, y: B0.y }, false);
-      if (P.meas !== M) return true;
+      if (!live()) return true;
       U.out.textContent = '';
       for (const [name, expr, val] of rows) U.out.append(el('div', { class: 'meas-row' }, el('span', { class: 'meas-n', text: name + ' ' }), el('span', { class: 'meas-v', text: val || '—' }),
         expr ? tapButton({ class: 'chip meas-use', text: tr('t.into-the-history.89b3ad', 'Into the history', '履歴へ'), 'aria-label': name + ': ' + tr('t.into-the-history.9f5573', 'into the history', '履歴へ') }, () => { closePanel(); commit(toDisplay(expr)); }) : null));
@@ -16466,11 +16488,12 @@
   function buildPartial3d() {
     const f = el('select', { 'aria-label': tr('t.surface.cda05c', 'Surface', '曲面') });
     const add = async (v) => {
-      const s1 = Q3.data && Q3.data.series[Number(f.value)];
+      const D0 = Q3.data, s1 = D0 && D0.series[Number(f.value)], live = () => Q3.data === D0; // ((2.2.1, stage 2) of the surfaces drawn now
       if (!s1) return;
       // worked out first: the 3D graph puts numbers for y into the expression before diff() could
       // see y, so diff(f, y) would be drawn wrong
       const d = await partialOf(s1.label || s1.expr, v);
+      if (!live()) return;
       if (!d || /diff\(|undefined/.test(d)) { toast(tr('t.could-not-find-the-partial.09125e', 'Could not find the partial derivative', '偏導関数を求められませんでした'), 2200); return; }
       const expr = normalizeExpr(d);
       const lines = Q3.ta.value.split('\n').map((t) => t.trim()).filter(Boolean);
@@ -16723,10 +16746,11 @@
   // the solid that is measured, for draw3d (1.8.4): the chosen surfaces of this graph and the
   // region, with the radius of a disk as a number (the engine is asked when it is an expression)
   async function setVolumeShade(S) {
-    const D = Q3.data;
+    const D = Q3.data, live = () => Q3.data === D; // ((2.2.1, stage 2) the shade of the surfaces drawn now (other ones meanwhile: none)
     if (!S || !D) { Q3.volShade = null; requestDraw3d(); return; }
     let R = 0;
     if (S.disk) { R = Number(S.R); if (!isFinite(R)) R = await numValue(S.R); }
+    if (!live()) return;
     Q3.volShade = S.disk && !(R > 0) ? null : { D, fi: D.series.indexOf(S.f), gi: S.g ? D.series.indexOf(S.g) : -1, disk: S.disk, R };
     // 1.11.0: the enclosed part: d (above 0 inside, with the sign found) at the points of the drawn grid
     if (Q3.volShade && S.enc) {
@@ -17746,8 +17770,9 @@
   }
   // the region shown in the graph: d at the points of the drawn grid
   async function cusShade(S, dExpr) {
-    const D = Q3.data;
+    const D = Q3.data, live = () => Q3.data === D; // ((2.2.1, stage 2) the shade of the surfaces drawn now (other ones meanwhile: none)
     const r = await Bridge.send('plot3d', { exprs: [dExpr], xmin: S.x0, xmax: S.x1, ymin: S.y0, ymax: S.y1, nx: D.nx, ny: D.ny, opts: sampleOpts(), timeout: 15000 });
+    if (!live()) return false;
     if (!r.ok || !r.series || !r.series[0] || r.x.length !== D.nx || r.y.length !== D.ny) { Q3.volShade = null; requestDraw3d(); return false; }
     const z = r.series[0].z, d = new Float64Array(z.length);
     for (let k = 0; k < z.length; k++) d[k] = typeof z[k] === 'number' && isFinite(z[k]) ? z[k] : NaN;
@@ -19123,6 +19148,7 @@
     const [x0, x1, y0, y1] = Q3.range;
     const key = QalcCore.settings.sampleKey(engineOpts()); // ((2.2.1, WW-5) the settings these samples are made with
     const r = await Bridge.send('plot3d', { exprs, xmin: x0 || '-5', xmax: x1 || '5', ymin: y0 || '-5', ymax: y1 || '5', nx: Q3.res, ny: Q3.res, opts: engineOpts(), timeout: 15000 });
+    if (!Q3.gen.current(seq)) return; // ((2.2.1, stage 2) a newer 3D graph meanwhile: nothing of this one (its error, its swapped range)
     if (!r.ok && /^invalid [xy] range$/.test(r.error || '') && !Q3.swapped) {
       const k = r.error === 'invalid x range' ? 0 : 2;
       const a = await numValue(Q3.range[k] || '-5'), b = await numValue(Q3.range[k + 1] || '5');
@@ -19131,9 +19157,10 @@
         const q = Q3.range[k]; Q3.range[k] = Q3.range[k + 1]; Q3.range[k + 1] = q;
         ['xmin', 'xmax', 'ymin', 'ymax'].forEach((n, i) => store.set('qalc.plot3d.' + n, Q3.inputs[i].value));
         Q3.swapped = true;
-        try { await compute3d(); } finally { Q3.swapped = false; }
+        try { await compute3d(); } finally { Q3.swapped = false; } // await-ok: the mark of this swap, let go when the drawing it asked for ends
         return;
       }
+      if (!Q3.gen.current(seq)) return; // (the guard reads the wait of the swapped drawing above, which returns)
     }
     if (!r.ok) {
       Q3.msg.textContent = r.error === 'invalid x range' ? tr('t.check-the-range-of-x.2c4676', 'Check the range of x', 'x の範囲を確認してください') : r.error === 'invalid y range' ? tr('t.check-the-range-of-y.15403d', 'Check the range of y', 'y の範囲を確認してください') : (localMessage(r.error) || tr('t.could-not-calculate-the.b1e144', 'Could not calculate the graph', 'グラフを計算できませんでした'));
@@ -22956,20 +22983,20 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return el('div', { class: 'area-wrap' }, toggle, box);
   }
   async function measTap3d(best) {
-    const M = Q3.meas, U = Q3.measUI, D = Q3.data;
+    const M = Q3.meas, U = Q3.measUI, D = Q3.data, live = () => Q3.meas === M && Q3.data === D; // ((2.2.1, stage 2) the measure of this graph
     if (M.pts.length >= 2) { M.pts = []; U.out.textContent = ''; }
     const i = best.k % D.nx, j = Math.floor(best.k / D.nx);
     const x = measRound(D.xs[i], D.xs[D.nx - 1] - D.xs[0]), y = measRound(D.ys[j], D.ys[D.ys.length - 1] - D.ys[0]);
     const ez = String(best.s.expr).replace(MEAS_X, '(' + x + ')').replace(MEAS_Y, '(' + y + ')');
     const z = await exactText(ez);
-    if (!z) return;
+    if (!z || !live()) return;
     M.pts.push({ label: M.pts.length ? 'B' : 'A', x, y, z, k: best.k, s: best.s });
     U.info.textContent = M.pts.map((q) => q.label + ' (' + toDisplay(q.x) + ', ' + toDisplay(q.y) + ', ' + toDisplay(q.z) + ')').join('   ') + (M.pts.length < 2 ? '   ' + tr('t.now-tap-point-b.f42643', 'Now tap point B', '次に点 B をタップ') : '');
     Q3.mark = best; draw3d();
     if (M.pts.length === 2) {
       U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
       const rows = await measAnswer(M.pts[0], M.pts[1], true);
-      if (Q3.meas !== M) return;
+      if (!live()) return;
       U.out.textContent = '';
       for (const [name, expr, val] of rows) U.out.append(el('div', { class: 'meas-row' }, el('span', { class: 'meas-n', text: name + ' ' }), el('span', { class: 'meas-v', text: val || '—' }),
         tapButton({ class: 'chip meas-use', text: tr('t.into-the-history.89b3ad', 'Into the history', '履歴へ'), 'aria-label': name + ': ' + tr('t.into-the-history.9f5573', 'into the history', '履歴へ') }, () => { closePanel(); commit(toDisplay(expr)); })));

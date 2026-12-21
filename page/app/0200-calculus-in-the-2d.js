@@ -93,15 +93,16 @@
   }
   // a tap while measuring: point A, then B, then the answer (a third tap starts again)
   async function measTap(best, d) {
-    const M = P.meas, U = P.measUI, v = P.view;
+    const M = P.meas, U = P.measUI, v = P.view, live = () => P.meas === M; // ((2.2.1, stage 2) the measure of this drawing (a new one: P.meas made again)
     if (!M || !U) return false;
     if (M.pts.length >= 2) { M.pts = []; U.out.textContent = ''; }
     const pt = { label: M.pts.length ? 'B' : 'A' };
     if (best && best.expr && best.t === undefined && !best.kind) {
       pt.x = measRound(best.x, v.x1 - v.x0);
       const ye = await exactText(`(${best.expr}) where x = (${pt.x})`);
-      if (!ye || /where/.test(ye)) return true;
+      if (!ye || /where/.test(ye) || !live()) return true;
       pt.y = ye; pt.nx = Number(pt.x); pt.ny = await numValue(ye); pt.on = toDisplay(shownExpr(best.expr));
+      if (!live()) return true;
     } else if (best) { pt.x = measRound(best.x, v.x1 - v.x0); pt.y = measRound(best.y, v.y1 - v.y0); pt.nx = Number(pt.x); pt.ny = Number(pt.y); }
     else { pt.x = measRound(d.x, v.x1 - v.x0); pt.y = measRound(d.y, v.y1 - v.y0); pt.nx = Number(pt.x); pt.ny = Number(pt.y); }
     M.pts.push(pt);
@@ -110,7 +111,7 @@
     if (M.pts.length === 2) {
       U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
       const [A0, B0] = M.pts, rows = await measAnswer({ x: A0.x, y: A0.y }, { x: B0.x, y: B0.y }, false);
-      if (P.meas !== M) return true;
+      if (!live()) return true;
       U.out.textContent = '';
       for (const [name, expr, val] of rows) U.out.append(el('div', { class: 'meas-row' }, el('span', { class: 'meas-n', text: name + ' ' }), el('span', { class: 'meas-v', text: val || '—' }),
         expr ? tapButton({ class: 'chip meas-use', text: tr('t.into-the-history.89b3ad', 'Into the history', '履歴へ'), 'aria-label': name + ': ' + tr('t.into-the-history.9f5573', 'into the history', '履歴へ') }, () => { closePanel(); commit(toDisplay(expr)); }) : null));
