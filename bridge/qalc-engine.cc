@@ -24,6 +24,7 @@
 //
 // License: GPL-2.0-or-later (same as libqalculate).
 
+#include <functional>
 #include <libqalculate/qalculate.h>
 #include <libxml/parser.h>
 
@@ -2167,6 +2168,37 @@ static string run_define_var(const JVal &r, JOut &o) { return cmd_define(r, o, f
 static string run_define_func(const JVal &r, JOut &o) { return cmd_define(r, o, true); }
 static string run_user_defs(const JVal &, JOut &o) { return cmd_user_defs(o); }
 static string cmd_commands(const JVal &, JOut &o);
+// ((2.2.1, T1 of refactor-prevention-221 appendix C, the owner's decision) "state": what a request could leave behind, for the tests to
+// compare before and after (tests/phase1/engine-defs.py SD28): the calculator's settings, and the names of its variables, functions and
+// units with their numbers (an inactive one marked). Not the values: ans and the definitions of calc are its job.
+static string state_names(const char *key, size_t n, const std::function<ExpressionItem *(size_t)> &at, JOut &o) {
+	string a = "[";
+	for(size_t i = 0; i < n; i++) {
+		ExpressionItem *it = at(i);
+		if(a.size() > 1) a += ",";
+		a += jstr(it->referenceName() + (it->isActive() ? "" : " (inactive)"));
+	}
+	JOut r;
+	r.num("count", (double) n).raw("names", a + "]");
+	o.raw(key, r.done());
+	return "";
+}
+static string cmd_state(const JVal &, JOut &o) {
+	JOut s;
+	Assumptions *as = CALCULATOR->defaultAssumptions();
+	s.num("precision", CALCULATOR->getPrecision()).boolean("interval", CALCULATOR->usesIntervalArithmetic())
+	 .num("binary_prefixes", CALCULATOR->usesBinaryPrefixes()).num("temperature", CALCULATOR->getTemperatureCalculationMode())
+	 .boolean("variable_units", CALCULATOR->variableUnitsEnabled()).boolean("concise_uncertainty", CALCULATOR->conciseUncertaintyInputEnabled())
+	 .num("fixed_denominator", (double) CALCULATOR->fixedDenominator()).boolean("matlab_matrices", CALCULATOR->usesMatlabStyleMatrices())
+	 .boolean("simplified_percentage", CALCULATOR->simplifiedPercentageUsed()).str("input_base", CALCULATOR->customInputBase().print())
+	 .str("output_base", CALCULATOR->customOutputBase().print()).num("assume_type", as ? as->type() : -1).num("assume_sign", as ? as->sign() : -1)
+	 .boolean("rates_warning", CALCULATOR->exchangeRatesWarningEnabled());
+	o.raw("settings", s.done());
+	state_names("variables", CALCULATOR->variables.size(), [](size_t i) { return (ExpressionItem *) CALCULATOR->variables[i]; }, o);
+	state_names("functions", CALCULATOR->functions.size(), [](size_t i) { return (ExpressionItem *) CALCULATOR->functions[i]; }, o);
+	state_names("units", CALCULATOR->units.size(), [](size_t i) { return (ExpressionItem *) CALCULATOR->units[i]; }, o);
+	return "";
+}
 struct CmdRow {
 	const char *name;
 	string (*run)(const JVal &, JOut &);
@@ -2199,6 +2231,7 @@ static const CmdRow COMMANDS[] = {
 	{"user_defs", run_user_defs, CT_NONE, {nullptr}, nullptr, false, false, true, false, DEF_TIMEOUT, MAX_DEF_TIMEOUT, LIST_STOPPED},
 	{"init", cmd_init, CT_NONE, {nullptr}, nullptr, false, false, false, false, 0, 0, nullptr},
 	{"commands", cmd_commands, CT_NONE, {nullptr}, nullptr, false, false, false, false, 0, 0, nullptr},
+	{"state", cmd_state, CT_NONE, {nullptr}, nullptr, false, false, false, false, 0, 0, nullptr},
 };
 static const CmdRow *find_command(const string &name) {
 	for(const CmdRow &c : COMMANDS) if(name == c.name) return &c;
