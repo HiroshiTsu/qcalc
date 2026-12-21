@@ -6,14 +6,19 @@
 // ((2.2.1, stage 3 of the refactoring, K4, QCalc実装2 12-21) fresh.ts and persist.ts (the caches that empty themselves, the keys the page
 // saves and their kinds): 246,959 → 260,821 bytes. The keys drawn (PC, the page under the test server, the median of 5): 426 and 354 ms
 // before (815f20b7 with stage 0), 345 and 374 ms after: no difference above the noise. The budget 250,000 → 275,000.
+// ((2.2.1, stages 4 and 5 merged with K8, QCalc実装 12-22) the Operand (result.ts), readCell (numbers.ts) and the one reading of the
+// words of an expression (lex.ts) beside K8's rows: 274,410 → 281,444 bytes. The keys drawn (tests/perf/start-keys.js: PC, the page
+// under the test server, from the start of the page, the median of 5 loads, two runs, measured twice): 195 191, 205 197 ms before
+// (integration a777c3ff), 171 179, 226 198 ms after: no difference above the noise. The budget 275,000 → 290,000 (the rest of K7's
+// readers goes to the core too).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { nameIndex, LANGS } from '../src/symbols.ts';
 
-test('the core script app/assets/qalc-core.js stays under 275,000 bytes', () => {
+test('the core script app/assets/qalc-core.js stays under 290,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 275000, n + ' bytes');
+  assert.ok(n < 290000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {
