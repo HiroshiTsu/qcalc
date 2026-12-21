@@ -35,6 +35,18 @@
    - 正確な形が式（∫(x^x, 0, 1) など）のときは、使うたびにエンジンが計算する。履歴の行の #n と同じ。重い式では、M+ の 3 秒の制限に当たることがある。前は表示の値だったので速かった。
    - 3 秒は変えていない。
 
+## CW-1 の追加（12-21 13:03、レビュー担当の指摘）M+ が入力欄の定義を実行した
+
+1. 発生原因：CW-1 の直しの後、入力欄に save(7, "zz") を打って M+ を押すと定義が実行された（zz = 7、M = 7）。
+2. 根本原因：CW-1 で頼み方に preview: false を書いた。2fffed86 は preview を書かず、エンジンの既定（store がないので preview）で定義は実行されなかった。
+3. 既存の試験で見つからなかった理由：CW-1 の試験は値だけを見て、頼み方の preview を見ていなかった。
+4. 暫定対策：なし。
+5. 恒久対策：memAdd は preview: true で頼む（input: true は preview でも返る）。定義はエンジンが deferred と答え、メモリーは変わらない（前と同じ）。
+6. 横展開：refineRefs・bigExact の lineAgain も preview: true にした（fix/review7-refine、CW-4）。
+7. 再発防止試験：memory-keys-221 の 8 件目（CI）、test-memkeys221 の MK04（アプリのエンジン）。
+8. 効果確認：ff8b513a で MK04 が落ち（M = 7、zz = 7）、このブランチで通る（M：空、zz は定義されない）。memory-keys-221 は 8 件目が落ち → 8/8。
+9. 残存リスク：なし。
+
 ## CW-2（中）続けて押すと足し算が失われる、MC の後に前の M+ が戻る
 
 1. 発生原因：1 を M+ し、すぐに 2 を M+ すると M = 2 になった（正しくは 3）。5 を M+ し、すぐに MC を押すと M = 5 が戻った。
@@ -57,8 +69,8 @@
 
 | 試験 | 2fffed86 | このブランチ |
 |---|---|---|
-| tests/refactor/memory-keys-221.cjs | 6/6 落ち（7 件目の 20 万桁の対照は後で足した。前も後も通る） | 7/7 |
-| tests/ui/test-memkeys221.js（アプリのエンジン、qemu） | 3/4 落ち（MK01・MK02・MK03） | 4/4 |
+| tests/refactor/memory-keys-221.cjs | 6/6 落ち（7 件目の 20 万桁の対照は後で足した。前も後も通る。8 件目は ff8b513a で落ちる） | 8/8 |
+| tests/ui/test-memkeys221.js（アプリのエンジン、qemu） | 3/4 落ち（MK01・MK02・MK03）。MK04 は ff8b513a で落ちる | 5/5 |
 | レビュー担当の probe-memory-value.js・probe-memory-race.js（2fffed86） | 1.23114441334492 と ≈ 8.00000000000024、M = 2 と M = 5（再現した） | — |
 | CI の check の全段（手元、42 段） | — | すべて exit 0（cross 2,467、lets 133、engine 93、types 221） |
 | 20 万桁の回帰（tests/phase4/precision.sh、qemu） | — | PASS 200000 digits（エンジンは変えていない）。20 万桁の値の M+ は全部の桁で覚える（試験の対照） |
