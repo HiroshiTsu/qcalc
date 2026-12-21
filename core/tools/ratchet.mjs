@@ -451,6 +451,34 @@ function effectForms() {
   })(sf, false);
   return out;
 }
+// ((2.2.1 stage 4a, K5) a value compared or looked up as a JavaScript Number:
+//   numCompare  ===, !==, ==, != with a reader of a Number on one side (Number(…), parseFloat, parseInt, a unary +, statVal, exprNum …),
+//               and a Map or a Set asked with one (.has, .get, .set, .add, .delete): two values one double apart are the same there
+//               (9007199254740993 and 9007199254740992). Compare decimals with QalcCore.numbers.decEq or decCmp; "// num-ok:
+//               draw|count|index|approx" on the line, as for numbers, when the Number is one of those
+function numCompare() {
+  const { sf, lines } = parse('app.js');
+  const out = [];
+  const EQ = new Set([ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken, ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsToken]);
+  const isNum = (e) => {
+    while (ts.isParenthesizedExpression(e)) e = e.expression;
+    if (ts.isPrefixUnaryExpression(e) && e.operator === ts.SyntaxKind.PlusToken) return true;
+    if (!ts.isCallExpression(e)) return false;
+    const c = e.expression, name = ts.isIdentifier(c) ? c.text : ts.isPropertyAccessExpression(c) && ts.isIdentifier(c.expression) && c.expression.text === 'Number' ? 'Number.' + c.name.text : '';
+    return /^(Number|parseFloat|parseInt|Number\.parseFloat|Number\.parseInt)$/.test(name) || NUM_READERS.has(name);
+  };
+  (function walk(n) {
+    let hit = '';
+    if (ts.isBinaryExpression(n) && EQ.has(n.operatorToken.kind) && (isNum(n.left) || isNum(n.right))) hit = 'compare';
+    else if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && /^(has|get|set|add|delete)$/.test(n.expression.name.text) && n.arguments.length && isNum(n.arguments[0])) hit = 'key';
+    if (hit) {
+      const l = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line;
+      if (!MARK.test(lines[l])) out.push({ line: l + 1, what: hit + ': ' + n.getText(sf).slice(0, 60) + ' in ' + ownerName(n, sf) });
+    }
+    ts.forEachChild(n, walk);
+  })(sf);
+  return out;
+}
 const LATE_MUTATORS = /^(push|pop|shift|unshift|splice|sort|reverse|fill|copyWithin|set|add|delete|clear)$/;
 function lateWrites() {
   const { sf, lines } = parse('app.js');
@@ -581,7 +609,7 @@ function measure() {
   counts.engine = { 'app.js': ra.length }; places.engine = { 'app.js': ra };
   const hs = handSeq();
   counts.latest = { 'app.js': hs.length }; places.latest = { 'app.js': hs };
-  for (const [k, f] of [['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage]]) { const l = f(); counts[k] = { 'app.js': l.length }; places[k] = { 'app.js': l }; }
+  for (const [k, f] of [['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['numCompare', numCompare]]) { const l = f(); counts[k] = { 'app.js': l.length }; places[k] = { 'app.js': l }; }
   const sw = storeWrites();
   counts.stores['history'] = sw.length; places.stores['history'] = sw;
   // (one count for the three together: settingsNow, the one place that makes a snapshot, reads them all)
@@ -622,7 +650,7 @@ const first = !limits;
 if (first) limits = {};
 const up = [], down = [];
 const ZERO = new Set(['syntax', 'stores', 'clock', 'tools']);
-for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 'engine', 'effects', 'caches', 'rawStores', 'awaitWrites', 'effectForms', 'lateWrites', 'plainCaches', 'rawStorage', 'texts', 'orphans', 'tools']) {
+for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 'engine', 'effects', 'caches', 'rawStores', 'awaitWrites', 'effectForms', 'lateWrites', 'plainCaches', 'rawStorage', 'numCompare', 'texts', 'orphans', 'tools']) {
   for (const [name, n] of Object.entries(m.counts[kind])) {
     // a new file starts at 0 (a new file has no Number without a mark, no ?. ?? #, and a new language has every text)
     const lim = ZERO.has(kind) ? 0 : ((limits[kind] || {})[name] !== undefined ? limits[kind][name] : 0);
@@ -631,14 +659,14 @@ for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 
   }
 }
 const total = (k) => Object.values(m.counts[k]).reduce((a, b) => a + b, 0);
-const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), stores: total('stores'), latest: total('latest'), clock: total('clock'), engine: total('engine'), effects: total('effects'), caches: total('caches'), rawStores: total('rawStores'), awaitWrites: total('awaitWrites'), effectForms: total('effectForms'), lateWrites: total('lateWrites'), plainCaches: total('plainCaches'), rawStorage: total('rawStorage'), texts: total('texts'), orphans: total('orphans'), tools: total('tools'), trKeys: m.keys, files: OWN.length };
+const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), stores: total('stores'), latest: total('latest'), clock: total('clock'), engine: total('engine'), effects: total('effects'), caches: total('caches'), rawStores: total('rawStores'), awaitWrites: total('awaitWrites'), effectForms: total('effectForms'), lateWrites: total('lateWrites'), plainCaches: total('plainCaches'), rawStorage: total('rawStorage'), numCompare: total('numCompare'), texts: total('texts'), orphans: total('orphans'), tools: total('tools'), trKeys: m.keys, files: OWN.length };
 if (up.length && !(first && !up.some((u) => u.startsWith('syntax')))) {
   console.error('ratchet: went up (move the new place to the core, or mark it // num-ok: draw|count|index|approx when it is one of those; translate the new text):\n  ' + up.join('\n  '));
   console.error(JSON.stringify(summary));
   process.exit(1);
 }
 if (args[0] === '--update') {
-  const out = { about: 'Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).', numbers: m.counts.numbers, syntax: m.counts.syntax, shared: m.counts.shared, stores: m.counts.stores, latest: m.counts.latest, clock: m.counts.clock, engine: m.counts.engine, effects: m.counts.effects, caches: m.counts.caches, rawStores: m.counts.rawStores, awaitWrites: m.counts.awaitWrites, effectForms: m.counts.effectForms, lateWrites: m.counts.lateWrites, plainCaches: m.counts.plainCaches, rawStorage: m.counts.rawStorage, texts: m.counts.texts, orphans: m.counts.orphans };
+  const out = { about: 'Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).', numbers: m.counts.numbers, syntax: m.counts.syntax, shared: m.counts.shared, stores: m.counts.stores, latest: m.counts.latest, clock: m.counts.clock, engine: m.counts.engine, effects: m.counts.effects, caches: m.counts.caches, rawStores: m.counts.rawStores, awaitWrites: m.counts.awaitWrites, effectForms: m.counts.effectForms, lateWrites: m.counts.lateWrites, plainCaches: m.counts.plainCaches, rawStorage: m.counts.rawStorage, numCompare: m.counts.numCompare, texts: m.counts.texts, orphans: m.counts.orphans };
   writeFileSync(LIMITS, JSON.stringify(out, null, 1) + '\n');
   console.log(JSON.stringify(Object.assign({ written: 'core/tools/ratchet-limits.json' }, summary)));
 } else {

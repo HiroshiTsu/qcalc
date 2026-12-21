@@ -1,6 +1,7 @@
 // 2.2.1 stage 4a (handoff/plan/refactor-prevention-221.md, §2.2 of ChatGPT's plan of 12-21): the one way into the statistics. statsWith
 // takes the values in the engine's form and writes them, once, as cells of the table in the number format of now; the lines selected, a
 // paste and the table of values send the values so. Each value sent reads back from its cell as the same decimal, in both formats.
+// (K5) a table written again in another number format, and the question about an old table, compare the decimals read, not Numbers.
 // Run from the QCalc repository root: node --test tests/refactor/k4-stats-entry.cjs
 // Page contracts only (a Node vm of the page, the harness of review7-stats-input.cjs): no engine, no browser, no user data.
 'use strict';
@@ -42,7 +43,7 @@ exprEl.dispatchEvent = () => {};
 window.qa = {
   data, exprEl, store, S, histStore, Bridge, RPN, action, insert, rpnEnter, pastedValues, pastedExpr, pasteChoice, pasteToHistory,
   copySelectedTable, updateSelected, selMore, answerNumber, editDependents, formatProblem, sugContext, statPlain, statVal, statOne, fmtDigits, decimalsOf,
-  toDisplay, toInternal, decSign, send: (o) => statsWith(o),
+  toDisplay, toInternal, decSign, send: (o) => statsWith(o), statTextTo, statsAmbiguous, NUMFMTS,
   statOneDec: typeof statOneDec === 'function' ? statOneDec : undefined,
   get: () => history, select: () => histSel = new Set(history), choose: c => data.choice = c,
   pending: () => { sheet = () => new Promise(r => data.resolve = r); },
@@ -87,4 +88,22 @@ test('E4 the lines selected go to the statistics in the engine\'s form, a decima
     q.select(); q.choose('stats'); await q.selMore();
     same(q.data.stats.rows, [['1.234'], ['-2.5']]);
   }
+});
+
+// ---- K5: decimals, not JavaScript numbers
+const DOTF = { dec: '.', group: ',' }, COMMAF = { dec: ',', group: '.' };
+test('E5 a cell written again in another number format is the same decimal, every digit (both ways)', () => {
+  const q = setup([], {}, 'dot');
+  for (const [s, from, to, want] of [['9.007.199.254.740.993', COMMAF, DOTF, '9007199254740993'], ['9,007,199,254,740,993', DOTF, COMMAF, '9007199254740993'],
+    ['1.234,500000000000000001', COMMAF, DOTF, '1234.500000000000000001'], ['−0,5', COMMAF, DOTF, '-0.5'], ['1,5e3', COMMAF, DOTF, '1500'], ['abc', COMMAF, DOTF, null]]) {
+    const w = q.statTextTo(s, from, to), p = q.statPlain(w, to);
+    if (want === null) assert.equal(w, s); else assert.ok(p && core.numbers.decEq(p, want), s + ' → ' + w + ' read as ' + p);
+  }
+});
+test('E6 the question about an old table: the readings are decimals, and those of the other formats apart', () => {
+  const q = setup([], {}, 'dot');
+  const a = q.statsAmbiguous({ rows: [['1,234']], cols: 1 });
+  assert.equal(a.cell, '1,234'); assert.equal(a.as, '1234');
+  assert.ok(a.other.length >= 1 && a.other.every(([, v]) => core.numbers.decEq(v, '1.234')), JSON.stringify(a.other));
+  assert.equal(q.statsAmbiguous({ rows: [['1234'], ['1.5']], cols: 1 }), null);
 });

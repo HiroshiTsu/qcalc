@@ -317,8 +317,9 @@
         if (D.fmtAsk && !D.trying && !amb) { D.fmtAsk = false; save(); }
         askBar.hidden = !amb;
         if (!amb) return;
-        const plain = (v) => statNumAll(v).split(NF.group).join(''), vals = new Set();
-        const opts = amb.other.filter(([, v]) => !vals.has(v) && vals.add(v));
+        // ((2.2.1 stage 4a, K5) the values are decimals (statsAmbiguous): written with the decimal sign, two the same decimal shown once
+        const Q = QalcCore.numbers, plain = (v) => Q.decText(Q.parseDec(v)).replace('-', '−').replace('.', NF.dec), vals = new Set();
+        const opts = amb.other.filter(([, v]) => !vals.has(plain(v)) && vals.add(plain(v)));
         askBar.append(el('div', { class: 'stat-try-t', text: trf('t.this-table-was-kept-before.b20b6b', 'This table was kept before its number format was kept with it. “{0}” is read as {1}: is that right?', 'この表は、数の書き方を一緒に保存する前のものです。「{0}」を {1} と読んでいます。これで正しいですか？', amb.cell, plain(amb.as)) }),
           el('div', { class: 'stat-try-b' },
             tapButton({ class: 'btn stat-ask-yes', text: tr('t.yes-it-is-right.11ca08', 'Yes, it is right', 'はい、正しい') }, () => { D.fmtAsk = false; save(); showAsk(); }),
@@ -838,7 +839,9 @@
       // value kept that is still that of before in the engine's form and read otherwise now is put right)
       const dAt = () => {
         const k = D.dist.k, def = DIST_DEF[k], at = Object.assign({}, D.dist.at[k] || {});
-        for (const f of Object.keys(def)) if (at[f] === undefined || (at[f] === def[f] && statVal(def[f]) !== Number(def[f]))) at[f] = decSign(def[f]);
+        // ((2.2.1 stage 4a, K5) a default kept as it was written that is not read as the same decimal in the number format of now)
+        const sameDec = (t) => { const p = statPlain(t); return !!p && QalcCore.numbers.decEq(p, t); };
+        for (const f of Object.keys(def)) if (at[f] === undefined || (at[f] === def[f] && !sameDec(def[f]))) at[f] = decSign(def[f]);
         D.dist.at[k] = at;
         return at;
       };

@@ -28327,7 +28327,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // shown as 1,700,000,007)
   function statNumAll(v) {
     if (!isFinite(v)) return '';
-    for (let d = 10; d < 17; d++) if (+v.toPrecision(d) === v) return statNum(v, d);
+    for (let d = 10; d < 17; d++) if (+v.toPrecision(d) === v) return statNum(v, d); // num-ok: approx (the shortest digits of a double)
     return statNum(v, 17);
   }
   // a value typed or pasted into the table (the number format, also 1.5e3); NaN if it is not a number
@@ -28355,15 +28355,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // decimal sign and the groups swapped (1,234 → 1.234), or without the groups, or the decimal written plainly with the new sign; an
   // empty text, or one that is not a number, as it is. Until then the table was read again in the new format: 1,234 and 2,345 (sum
   // 3,579) became 1.234 and 2.345 (3.579) once a decimal comma was set
+  // ((2.2.1 stage 4a, K5) the values compared as the decimals read (QalcCore.numbers.decEq), not as JavaScript numbers: a text written
+  // again is taken only when it is the same decimal, every digit)
   function statTextTo(t, from, to) {
     const s = String(t == null ? '' : t);
     if (!from || !to || nfKey(from) === nfKey(to) || !s.trim()) return s;
-    const a = statVal(s, from);
-    if (!Number.isFinite(a)) return s;
-    for (const c of [swapNumFmt(s, from, to), swapNumFmt(s, from, to, true)]) if (statVal(c, to) === a) return c;
-    const p = statPlain(s, from);
-    const w = p ? p.replace('.', to.dec) : s;
-    return statVal(w, to) === a ? w : s;
+    const a = statPlain(s, from);
+    if (!a) return s;
+    const same = (c) => { const p = statPlain(c, to); return !!p && QalcCore.numbers.decEq(p, a); };
+    for (const c of [swapNumFmt(s, from, to), swapNumFmt(s, from, to, true)]) if (same(c)) return c;
+    const w = a.replace('.', to.dec);
+    return same(w) ? w : s;
   }
   // the texts of a kept state of the statistics (the table, the table of before, your table while an example is tried, x to predict, the
   // values of the distributions) written again from one format into another; o is changed
@@ -28378,12 +28380,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return o;
   }
   // (an old table, kept without its format: a cell read as two numbers in two formats (1,234: 1234 or 1.234), the first; else null)
+  // ((2.2.1 stage 4a, K5) { cell, as, other: [[format, value]] } with the values as the decimals read (statPlain), compared with decEq)
   function statsAmbiguous(o) {
     const cells = [].concat(...[o, o.prev].filter((t) => t && Array.isArray(t.rows)).map((t) => [].concat(...t.rows.filter(Array.isArray))));
     for (const c of cells) {
-      const a = statVal(c, NF);
-      if (!Number.isFinite(a)) continue;
-      const other = Object.values(NUMFMTS).filter((f) => f.dec + f.group !== NF.dec + NF.group).map((f) => [f, statVal(c, f)]).filter((x) => Number.isFinite(x[1]) && x[1] !== a); // (not nfKey: also at the start)
+      const a = statPlain(c, NF);
+      if (!a) continue;
+      const other = Object.values(NUMFMTS).filter((f) => f.dec + f.group !== NF.dec + NF.group).map((f) => [f, statPlain(c, f)]).filter((x) => !!x[1] && !QalcCore.numbers.decEq(x[1], a)); // (not nfKey: also at the start)
       if (other.length) return { cell: c, as: a, other };
     }
     return null;
@@ -30066,8 +30069,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (D.fmtAsk && !D.trying && !amb) { D.fmtAsk = false; save(); }
         askBar.hidden = !amb;
         if (!amb) return;
-        const plain = (v) => statNumAll(v).split(NF.group).join(''), vals = new Set();
-        const opts = amb.other.filter(([, v]) => !vals.has(v) && vals.add(v));
+        // ((2.2.1 stage 4a, K5) the values are decimals (statsAmbiguous): written with the decimal sign, two the same decimal shown once
+        const Q = QalcCore.numbers, plain = (v) => Q.decText(Q.parseDec(v)).replace('-', '−').replace('.', NF.dec), vals = new Set();
+        const opts = amb.other.filter(([, v]) => !vals.has(plain(v)) && vals.add(plain(v)));
         askBar.append(el('div', { class: 'stat-try-t', text: trf('t.this-table-was-kept-before.b20b6b', 'This table was kept before its number format was kept with it. “{0}” is read as {1}: is that right?', 'この表は、数の書き方を一緒に保存する前のものです。「{0}」を {1} と読んでいます。これで正しいですか？', amb.cell, plain(amb.as)) }),
           el('div', { class: 'stat-try-b' },
             tapButton({ class: 'btn stat-ask-yes', text: tr('t.yes-it-is-right.11ca08', 'Yes, it is right', 'はい、正しい') }, () => { D.fmtAsk = false; save(); showAsk(); }),
@@ -30587,7 +30591,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // value kept that is still that of before in the engine's form and read otherwise now is put right)
       const dAt = () => {
         const k = D.dist.k, def = DIST_DEF[k], at = Object.assign({}, D.dist.at[k] || {});
-        for (const f of Object.keys(def)) if (at[f] === undefined || (at[f] === def[f] && statVal(def[f]) !== Number(def[f]))) at[f] = decSign(def[f]);
+        // ((2.2.1 stage 4a, K5) a default kept as it was written that is not read as the same decimal in the number format of now)
+        const sameDec = (t) => { const p = statPlain(t); return !!p && QalcCore.numbers.decEq(p, t); };
+        for (const f of Object.keys(def)) if (at[f] === undefined || (at[f] === def[f] && !sameDec(def[f]))) at[f] = decSign(def[f]);
         D.dist.at[k] = at;
         return at;
       };
