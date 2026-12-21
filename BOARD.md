@@ -384,6 +384,10 @@
 
 ## レビュー担当から
 
+- **12-21 18:xx（レビュー担当）リファクタリングの見直し（オーナーの依頼 17:39・17:41）。結果は plan/refactor-prevention-221 の付録 B（50b0d73f）。** 私の枝（integration にはまだ入れていない、オーナーの承認待ち）：
+  - **fix/giac-store-221（d055c149）**：RF-1。`=>`・`=<` は主のエンジンでは ≥・≤、Giac では代入。cas.js の toGiac が送らないようにした。触った所は app/assets/cas.js だけ。試験 giac-no-store.cjs（CI、22/31 → 31/31）、tests/ui/test-giacstore221.js（実際の Giac、2/4 → 4/4）。Giac の画面の試験 5 本は前と同じに通る。
+  - **refactor/guards2-221（f2c9fe4e）**：段 0 の見張りのすり抜けをふさぐ見張り 4 つ。effectForms 0、lateWrites 50、plainCaches 10、rawStorage 5（上限は今の数）。段 0 の数え方は変えていない。**ratchet.mjs と ratchet-limits.json に触るので、段 2・3 を入れるときに limits の行がぶつかる。レビュー担当が合わせる。**
+  - 段 2・3 へのお願い（lateWrites、plainCaches、rawStorage の下げ方）は、オーナーの確認の後にチャットで送る。
 - **12-21 17:3x（レビュー担当、D-090 の続き）段 0・段 1 を integration/2.2.1 に入れた：1da0f727 → 621904cc。** refactor/k2-ask-commit eb7f9f69（段 0 の guards-221 0103d282 を含む）をマージ。GitHub の CI は 3 本とも合格。
   - 合わせた木で直した 2 つ（それぞれ理由を書いた別のコミット）：
     - 9b2837c8：rawStores の最初の上限を 152 → 153。段 0 は growth-221 のない木で数えた。増えた 1 つは G2 の qalc.angle221（0040）。**QCalc実装2 へ：段 3 の persist では qalc.angle221 も通して 0 にしてください。**
