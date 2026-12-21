@@ -20,7 +20,7 @@
   // x^2 as x² in a text that is read (not one that is calculated)
   const revPretty = (t) => String(t).replace(/\^2(?![\d.])/g, '²').replace(/\^3(?![\d.])/g, '³');
   // √(1 + f′²) of a curve, and the points where it is infinite (kept: each curve is asked once)
-  const revArcCache = QalcCore.engine.defCache(new Map());
+  const revArcCache = Bridge.fresh.derivedCache('revArc', { defs: true });
   // ((2.2.1, WW-5) kept for the settings too: diff(sin(x)) in degrees is π/180 cos(x), and the roots of sin(x) are others)
   async function revArc(e) {
     const key = QalcCore.settings.sampleKey(engineOpts()) + '\n' + e;
@@ -34,7 +34,7 @@
   // the values of the expressions es (in x) at one point t: [numbers], or null
   const revAt = (es, t) => sumVector('[' + es.map((e) => subXY(e, '(' + t + ')', 'y')).join(', ') + ']', 20);
   // the exact roots of e = 0 that the engine finds (kept), as [{ v, text }]
-  const revSolveCache = QalcCore.engine.defCache(new Map());
+  const revSolveCache = Bridge.fresh.derivedCache('revSolve', { defs: true });
   async function revSolve(e) {
     const key = QalcCore.settings.sampleKey(engineOpts()) + '\n' + e;
     if (revSolveCache.has(key)) return revSolveCache.get(key);

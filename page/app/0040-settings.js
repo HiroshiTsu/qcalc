@@ -121,7 +121,7 @@
   // (1.15.0) the settings the user has changed (qalc.touched): a later change of a default can leave those alone
   // ((2.2.0, QRF-38) read as a list of names of settings (QalcCore.settings.touchedNames); anything else cleared, the other settings kept:
   // {} there (a backup or a storage broken) stopped every start at new Set({}), before the start's own catches)
-  const touched = new Set(((t) => { const ok = QalcCore.settings.touchedNames(t, Object.keys(DEFAULTS)); if (ok === null || ok.length !== t.length) { if (ok && ok.length) store.persist('qalc.touched', ok); else store.del('qalc.touched'); } return ok || []; })(store.get('qalc.touched', [])));
+  const touched = new Set(((t) => { const ok = QalcCore.settings.touchedNames(t, Object.keys(DEFAULTS)); if (ok === null || ok.length !== t.length) { if (ok && ok.length) store.persist('qalc.touched', ok); else store.del('qalc.touched'); } return ok || []; })(store.get('qalc.touched', []))); // cache-ok: state (the settings the user changed)
   let lastSaved = Object.assign({}, S);
   function saveSettings() {
     if (kept && S.keep_eq === false) releaseKept('clear');

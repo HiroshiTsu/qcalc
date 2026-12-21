@@ -2,7 +2,7 @@
   // (1.16.0, the review of 11-24, T6) units left out of the lists of the converter, in every language: units of physics in natural or
   // atomic units, of astronomy and old French measures, and the quantities of another kind in a list (flows among the volumes,
   // accelerations among the speeds, densities among the masses); they can still be typed in an expression
-  const CONV_HIDE = new Set(('pied_du_roi pouce ligne toise planck_length bohr_unit rack_unit planck_c_p_eV l_N solar_radius US_rd ' +
+  const CONV_HIDE = new Set(('pied_du_roi pouce ligne toise planck_length bohr_unit rack_unit planck_c_p_eV l_N solar_radius US_rd ' + // cache-ok: constant
     'pfund zentner planck_mass electron_unit eV_p_sqc kg_p_kg solar_mass kg_p_cum g_p_cudm g_p_cucm g_p_mol ' +
     'imperial_minim imperial_fluid_scruple UK_fl_dr minim fl_dr sverdrup cum_p_kg l_p_km l_p_s l_p_min l_p_h cum_p_s cucm_p_min cuf_p_min cfm cuf_p_s cfs gpm gph gal_p_s acre_ft_p_d mpg US_dessertspoon dessertspoon ' +
     'cmil kcmil b section township darcy millidarcy planck_temperature eV_p_kB ' +

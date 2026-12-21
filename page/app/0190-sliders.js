@@ -8,7 +8,7 @@
   // QCalc Pro feature (PRO_GATES.sliders3d), as is the moving picture (GIF) of a slider (share_pro). A letter is one
   // name: "a x" or "a*x", not "ax" (one name of two letters).
   const SL_KEY2D = 'qalc.plot.sliders', SL_KEY3D = 'qalc.plot3d.sliders', SL_MAX = 6;
-  const SL_NOT = new Set(['e', 'i', 't', 'x', 'y', 'E', 'I', 'X', 'Y']);
+  const SL_NOT = new Set(['e', 'i', 't', 'x', 'y', 'E', 'I', 'X', 'Y']); // cache-ok: constant
   const SL_TOKEN = /(?:(?![θπ])[\p{L}_])(?:(?![θπ])[\p{L}\p{N}_])*/gu; // (θ and π end a name: kθ is k times θ)
   const slIsLetter = (w) => w.length === 1 && /^[a-zA-Z]$/.test(w) && !SL_NOT.has(w);
   // the letters of formulas (in their order), for sliders
@@ -1133,7 +1133,7 @@
     }
   }, 350);
   function setupPlotGestures(wrap) {
-    const pts = new Map();
+    const pts = new Map(); // cache-ok: pointers (the fingers on the graph)
     let start = null, moved = false;
     const toData = (cx, cy) => {
       const r = P.canvas.getBoundingClientRect(), v = P.view;
@@ -1177,7 +1177,7 @@
         axisTap = h && h.axis ? h.axis : '';
       } else { kdrag = null; axisTap = ''; }
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      start = { view: Object.assign({}, P.view), pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) };
+      start = { view: Object.assign({}, P.view), pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) }; // cache-ok: pointers
       moved = false;
     });
     wrap.addEventListener('pointermove', (e) => {
@@ -1260,7 +1260,7 @@
         }
       }
       if (!moved && pts.size === 0 && P.view && e.type === 'pointerup') showPoint(toData(e.clientX, e.clientY));
-      if (pts.size) start = { view: Object.assign({}, P.view), pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) };
+      if (pts.size) start = { view: Object.assign({}, P.view), pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) }; // cache-ok: pointers
       else { start = null; if (moved) refetchIfNeeded(); }
     };
     wrap.addEventListener('pointerup', end);

@@ -719,7 +719,7 @@
   const csvNum = (x) => (isFinite(x) ? String(+x.toPrecision(15)).replace('.', commaMode ? ',' : '.') : '');
   // what to work out again when the shared digits change: the tools that are open (their run), the graph's
   // values, the 3D picture, and the list in the settings
-  const digRuns = new Set();
+  const digRuns = new Set(); // cache-ok: state (the runs of digits)
   function digitsChanged() {
     saveSettings();
     for (const c of digUIs) c.sync();
@@ -731,7 +731,7 @@
   // The rows of the shared digits under "More ▾" of their sheet: each kind of quantity on its own, the 3D
   // picture, the rounding and the tables saved as CSV (the digits themselves and the trailing zeros are at
   // the top of the sheet, as for every tool). { body, sync }
-  const digUIs = new Set();
+  const digUIs = new Set(); // cache-ok: state (the runs of digits)
   function digitsGroupRows() {
     const set = (f) => { const d = digits(); f(d); S.digits = d; digitsChanged(); };
     // a number of digits typed: only digits (no minus sign), at most max (at least 1 for significant digits)

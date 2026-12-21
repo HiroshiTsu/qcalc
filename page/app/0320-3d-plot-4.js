@@ -847,7 +847,7 @@
   // finger. Two fingers: pinch to zoom (about the point between them), move them together to shift the picture,
   // twist them to turn it in the screen (after 7° of twist, so that a pinch does not turn it)
   function setup3dGestures(wrap) {
-    const pts = new Map(), last = new Map();
+    const pts = new Map(), last = new Map(); // cache-ok: pointers (the fingers on the 3D view)
     let start = null, moved = false, lv = null, two = null;
     const snapshot = () => ({ zoom: Q3.zoom, pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) });
     wrap.addEventListener('pointerdown', (e) => {

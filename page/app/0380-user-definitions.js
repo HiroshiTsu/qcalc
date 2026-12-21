@@ -241,10 +241,10 @@
   }
   if ($('#varsbtn')) $('#varsbtn').addEventListener('click', () => { vibrate(); store.persist('qalc.lists.tab', 'defs'); openDefs(); });
   function invalidateCatalogs() {
-    callKind.clear();
-    // ((2.2.1, the whole review of 12-21, WW-4) every kept answer made through QalcCore.engine.defCache (a name in a kept integral, function,
-    // surface or solid may mean something else now): until then three of them were not emptied (the solids of revolution, the regions)
-    QalcCore.engine.clearDefCaches();
+    // ((2.2.1, the whole review of 12-21, WW-4; stage 3, K4) a new version of the definitions: every kept answer that depends on them (a name
+    // in a kept integral, function, surface or solid, or before "(", may mean something else now) is old, and emptied when it is next used
+    // (Bridge.fresh.derivedCache). Until WW-4 three of them were not emptied (the solids of revolution, the regions)
+    Bridge.fresh.defsChanged();
     refreshDefined(); // (the user's variables may have changed)
     for (const k of Object.keys(catalogs)) delete catalogs[k];
     sugData = null; sugLoading = null; // the suggestions read the lists again when they are needed

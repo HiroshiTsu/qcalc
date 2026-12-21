@@ -25,7 +25,7 @@
   // (1.16.0, fix/hist-edit-scroll: the line of the history kept in sight for a moment { h, until, run }, revealHistLine; the
   // lines just worked out again, marked for a moment: line → time it ends, flashLines)
   let histReveal = null;
-  const histFlash = new Map();
+  const histFlash = new Map(); // cache-ok: state (lines flashing on screen)
   // ((1.16.5, the owner's report of 11-28 18:07: the newest line half hidden after =, the last line hidden when the result
   // under the field made it taller) The end stays in sight when the lines change their height after the history was taken
   // there: the boxes of long answers follow the height of the history (fitResultBox, after the ResizeObserver of the history

@@ -197,7 +197,7 @@
   }
   // a row of a tank with heads worked out here: the sizes as numbers in the unit of the panel (or the
   // unit they have), then the volume; ≈ with 10 digits, in the volume unit chosen
-  const headCache = QalcCore.engine.defCache(new Map());
+  const headCache = Bridge.fresh.derivedCache('tankHead', { defs: true });
   async function headSizes(k, v, ctx) {
     const key = JSON.stringify([k, v, ctx.unit, ctx.base]);
     if (headCache.has(key)) return headCache.get(key);

@@ -52,7 +52,7 @@
     return e === t.length - 1 ? { g, del: true } : { g, at: e + 1 };
   }
   // the newest generation seen for each key (both copies; also of a copy that could not be read), so that a save is always newer
-  const genSeen = new Map(), genPending = new Map(), genNames = new Map();
+  const genSeen = new Map(), genPending = new Map(), genNames = new Map(); // cache-ok: store (the generations of its keys)
   const seeGen = (k, g) => { if (!genSeen.has(k) || g > genSeen.get(k)) genSeen.set(k, Math.max(0, g)); };
   function copies(k) {
     let n = null, l = null;
@@ -453,7 +453,7 @@
   };
   const FORM_HELP = { int: 'calculus', diff: 'calculus', lim: 'calculus', sum: 'calculus', prod: 'calculus', dsolve: 'calculus', subst: 'calculus', solve: 'equations', mat: 'matrices' };
   // every id the app links to (for the test of the links; '' is the top of the manual)
-  const MANUAL_IDS = Array.from(new Set(['', 'forms', 'pro-features', 'new-1-12', 'graph-3d', 'volume-3d', 'area-length', 'solid', 'tanks', 'stl', 'shapes-3d', 'digits',
+  const MANUAL_IDS = Array.from(new Set(['', 'forms', 'pro-features', 'new-1-12', 'graph-3d', 'volume-3d', 'area-length', 'solid', 'tanks', 'stl', 'shapes-3d', 'digits', // cache-ok: constant
     // ((1.18.0) the cards of Learn → Using QCalc, and the sections of the study features)
     'new-1-18', 'new-1-19', 'study', 'learn', 'steps', 'learn-moving', 'unit-check', 'results', 'hist-refs', 'select-sum', 'edit-line', 'pins-notes', 'notes-table', 'graph-2d', 'invest', 'export', 'key-pages',
     'new-1-22', 'value-table', 'latex', 'share', // ((1.22.0) the card of what is new, the table of values, Copy as LaTeX)
@@ -464,6 +464,10 @@
 
   // ------------------------------------------------------------- bridge
   const Bridge = window.QalcEngineBridge(tr);
+  // ((2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4) the freshness of what the page keeps from the engine (QalcCore.fresh,
+  // core/src/fresh.ts): the version of the user's definitions, and the caches of answers, emptied by themselves when the version or the
+  // settings they depend on are not those they were kept with (until then each was emptied by hand in invalidateCatalogs: WW-4)
+  Bridge.fresh = QalcCore.fresh.scope();
   // ((2.1.0, fix/ans-restore, MEDIUM-1 of the review of 12-12) While ans waits to be given back to a new engine (ansLater, see ansBack),
   // the first request that uses ans sends it first: set_ans, then the request, in this order (the engine takes them one after the other,
   // so the request is not held back here). A calculation kept in the history gives the engine a new ans: nothing is given back then.
@@ -679,7 +683,7 @@
   // (1.15.0) the settings the user has changed (qalc.touched): a later change of a default can leave those alone
   // ((2.2.0, QRF-38) read as a list of names of settings (QalcCore.settings.touchedNames); anything else cleared, the other settings kept:
   // {} there (a backup or a storage broken) stopped every start at new Set({}), before the start's own catches)
-  const touched = new Set(((t) => { const ok = QalcCore.settings.touchedNames(t, Object.keys(DEFAULTS)); if (ok === null || ok.length !== t.length) { if (ok && ok.length) store.persist('qalc.touched', ok); else store.del('qalc.touched'); } return ok || []; })(store.get('qalc.touched', [])));
+  const touched = new Set(((t) => { const ok = QalcCore.settings.touchedNames(t, Object.keys(DEFAULTS)); if (ok === null || ok.length !== t.length) { if (ok && ok.length) store.persist('qalc.touched', ok); else store.del('qalc.touched'); } return ok || []; })(store.get('qalc.touched', []))); // cache-ok: state (the settings the user changed)
   let lastSaved = Object.assign({}, S);
   function saveSettings() {
     if (kept && S.keep_eq === false) releaseKept('clear');
@@ -747,16 +751,19 @@
     commaMode = NF.dec === ',';
   }
   applyNumFmt();
+  // ((2.2.1, stage 3, K4) the number format of now (its name: dec + group), for the expressions and the tables of typed texts the page keeps
+  // (store.persist, store.kept), and the format kept with the tools and the statistics below
+  store.form = () => ({ nf: NF.dec + NF.group, toEngine: toInternal, toShown: toDisplay });
   // ((2.1.0, B-10 A03-a) the values the tools kept before 2.1.0 have no number format with them (f): they were typed in that of the first
   // start of this version, kept once (toolSaved reads them in it after the format is changed); only when there are some
   try {
-    if (store.get('qalc.tool.fmt0', null) == null && Object.keys(localStorage).some((k) => /^qalc\.tool\.(?!fmt0$)/.test(k))) store.persist('qalc.tool.fmt0', NF.dec + NF.group);
+    if (store.get('qalc.tool.fmt0', null) == null && Object.keys(localStorage).some((k) => /^qalc\.tool\.(?!fmt0$)/.test(k))) store.persist('qalc.tool.fmt0', store.form().nf);
   } catch (e) { }
   // ((2.1.0, fix/stats-table-format, B-10 R6-01) the same for the table of the statistics (fmt): kept with that of the first start of this
   // version; when a cell of it is read as two numbers in two formats (1,234), asked once when the statistics are opened (fmtAsk)
   try {
     const st = store.get('qalc.stats', null);
-    if (st && typeof st === 'object' && !st.fmt) { st.fmt = NF.dec + NF.group; if (statsAmbiguous(st)) st.fmtAsk = true; store.persist('qalc.stats', st); }
+    if (st && typeof st === 'object' && !st.fmt) { st.fmt = store.form().nf; if (statsAmbiguous(st)) st.fmtAsk = true; store.persist('qalc.stats', st); }
   } catch (e) { }
   // Goes through a text, outside quotes, knowing for each place whether it is inside [ ] (the
   // innermost bracket); fn(char, i, inBracket) gives the replacement of a character.
@@ -802,8 +809,6 @@
       return c;
     });
   }
-  // ((2.2.1, stage 3, K4) the number format of now, for the expressions and the tables of typed texts the page keeps (store.persist, store.kept)
-  store.form = () => ({ nf: NF.dec + NF.group, toEngine: toInternal, toShown: toDisplay });
   // a result as shown → the engine's form, for the math notation (mathview.js reads the engine's syntax). (1.15.0)
   // The groups of digits are kept as narrow spaces, as the engine writes them: mathview.js draws them with the signs
   // of the number format (render's opts.nf)
@@ -1450,7 +1455,7 @@
   // (1.16.0, fix/hist-edit-scroll: the line of the history kept in sight for a moment { h, until, run }, revealHistLine; the
   // lines just worked out again, marked for a moment: line → time it ends, flashLines)
   let histReveal = null;
-  const histFlash = new Map();
+  const histFlash = new Map(); // cache-ok: state (lines flashing on screen)
   // ((1.16.5, the owner's report of 11-28 18:07: the newest line half hidden after =, the last line hidden when the result
   // under the field made it taller) The end stays in sight when the lines change their height after the history was taken
   // there: the boxes of long answers follow the height of the history (fitResultBox, after the ResizeObserver of the history
@@ -3156,7 +3161,8 @@
   // engine gives no message of its own in these cases:
   //   1,000 + 500      a "," outside parentheses separates values (the result is [1  500])
   //   sni(30)          a name before "(" that is not a function is letters multiplied (s × n × i × 30)
-  const callKind = new Map(); // a name before "(": true when it is a function
+  // a name before "(": true when it is a function (a function defined by the user is one: emptied when a definition changes)
+  const callKind = Bridge.fresh.derivedCache('callKind', { defs: true });
   async function inputNotes(expr) {
     const notes = [];
     let d = 0, top = false;
@@ -5399,7 +5405,7 @@
   // "x = 5" and "f(x) := x^2" define a variable or a function. From then on every expression uses
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
-  const definedVars = new Set(); // the names of the user's variables
+  const definedVars = new Set(); // the names of the user's variables // cache-ok: state (the names the engine has)
   // ((2.2.0, D-054 S2) given to the core once: readSymbols and readings keep these letters without the page passing them (FP-D1: normalizeExpr
   // and symbolNote no longer read definedVars, declared here, from earlier parts in a try/catch)
   QalcCore.symbols.useDefined(() => definedVars);
@@ -5407,7 +5413,7 @@
   // name → { sig: "f(x)" as typed, expr: its expression as the engine wrote it }. Kept for the page's session (a page
   // opened again keeps the engine, and with it these functions; a new start of the app has neither)
   const tempFuncs = (() => {
-    const m = new Map();
+    const m = new Map(); // cache-ok: state (the functions of the session)
     try { for (const [k, v] of JSON.parse(sessionStorage.getItem('qalc.tempfuncs') || '[]')) if (v && typeof v.sig === 'string' && typeof v.expr === 'string') m.set(String(k), v); } catch (e) { }
     const keep = () => { try { sessionStorage.setItem('qalc.tempfuncs', JSON.stringify(Array.from(m))); } catch (e) { } };
     return { get size() { return m.size; }, has: (k) => m.has(k), get: (k) => m.get(k), entries: () => Array.from(m),
@@ -5495,10 +5501,10 @@
     return ok ? out : null;
   }
   // The engine reports the exact text of each new ans after the result (see qalc-engine.cc).
-  const sessionEntries = new Map(), earlyInputs = new Map();
+  const sessionEntries = new Map(), earlyInputs = new Map(); // cache-ok: state (the session)
   // ((2.1.0, found with LOW-4) the calculations of = whose answer was not kept in the history (1/0, sqrt(, foo(3) …): the engine took it
   // as ans all the same (the event "ans" with its id); the page gives the newest line's ans again (ansAgain)
-  const unkeptAns = new Set();
+  const unkeptAns = new Set(); // cache-ok: state (the session)
   function ansAgain(r) {
     if (!r || !r.ok || r.timeout || !r.result) return; // (the engine kept no new ans)
     unkeptAns.add(r.id);
@@ -10776,9 +10782,9 @@
     if (s.error) { previewEl.textContent = ''; msgEl.textContent = s.error; msgEl.className = 'msg error'; return; }
     const i = history.indexOf(h);
     if (i < 0) return;
-    const before = new Map([[h, snapEntry(h)]]);
+    const before = new Map([[h, snapEntry(h)]]); // cache-ok: work (one edit and its Undo)
     const names = new Set([defName(h.expr), defName(s.expr)].filter(Boolean));
-    const touched = new Set(names);
+    const touched = new Set(names); // cache-ok: work (one edit)
     // the lines below that went on from it
     // ((2.2.0, ChatGPT's 2nd review, QRF-60) the question about the lines below first, then the line and its answer kept: until then the new answer and the old
     // lines below were saved while the question was open (closed then: 4 and 3, with no note). Cancel: nothing changes, the line is still
@@ -11067,7 +11073,7 @@
     historyChanged();
     const undo = () => {
       clearUndo = null;
-      const added = history.filter((h) => old.indexOf(h) < 0), map = new Map();
+      const added = history.filter((h) => old.indexOf(h) < 0), map = new Map(); // cache-ok: work (one Undo)
       let no = Math.max(oldNo, ...old.map((h) => (h && Number(h.n)) || 0));
       // ((2.2.0, ChatGPT's 2nd review, QRF-70) the lines made since the clear get new numbers: not past MAX_LINE_NO (the Undo stays for 5 s more)
       if (!histStore.room(added.length, true, no)) { clearUndo = { undo, until: clock.now() + 5000 }; return; }
@@ -11887,7 +11893,7 @@
     }
     return null;
   }
-  const prefixed = new Set(); // units found with a prefix in the expression being looked at (kPa: Pa)
+  const prefixed = new Set(); // units found with a prefix in the expression being looked at (kPa: Pa) // cache-ok: work (the expression being read)
   // the units written in an expression (a name followed by "(" is a function)
   function unitsIn(src) {
     const found = [];
@@ -12430,7 +12436,7 @@
     // written stay for what is shown (P.slLabels: the formula with the values → as written)
     const letters = sliderLetters(items.flatMap((q) => [q.f, q.x, q.y, q.r, q.F].filter(Boolean)), false);
     const vals = letters.length ? sliderValues(SL_KEY2D, letters) : null;
-    P.slLabels = new Map();
+    P.slLabels = new Map(); // cache-ok: elements on screen
     if (vals) {
       for (const q of items) {
         const raw = q.f;
@@ -12457,7 +12463,7 @@
   // QCalc Pro feature (PRO_GATES.sliders3d), as is the moving picture (GIF) of a slider (share_pro). A letter is one
   // name: "a x" or "a*x", not "ax" (one name of two letters).
   const SL_KEY2D = 'qalc.plot.sliders', SL_KEY3D = 'qalc.plot3d.sliders', SL_MAX = 6;
-  const SL_NOT = new Set(['e', 'i', 't', 'x', 'y', 'E', 'I', 'X', 'Y']);
+  const SL_NOT = new Set(['e', 'i', 't', 'x', 'y', 'E', 'I', 'X', 'Y']); // cache-ok: constant
   const SL_TOKEN = /(?:(?![θπ])[\p{L}_])(?:(?![θπ])[\p{L}\p{N}_])*/gu; // (θ and π end a name: kθ is k times θ)
   const slIsLetter = (w) => w.length === 1 && /^[a-zA-Z]$/.test(w) && !SL_NOT.has(w);
   // the letters of formulas (in their order), for sliders
@@ -13582,7 +13588,7 @@
     }
   }, 350);
   function setupPlotGestures(wrap) {
-    const pts = new Map();
+    const pts = new Map(); // cache-ok: pointers (the fingers on the graph)
     let start = null, moved = false;
     const toData = (cx, cy) => {
       const r = P.canvas.getBoundingClientRect(), v = P.view;
@@ -13626,7 +13632,7 @@
         axisTap = h && h.axis ? h.axis : '';
       } else { kdrag = null; axisTap = ''; }
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      start = { view: Object.assign({}, P.view), pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) };
+      start = { view: Object.assign({}, P.view), pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) }; // cache-ok: pointers
       moved = false;
     });
     wrap.addEventListener('pointermove', (e) => {
@@ -13709,7 +13715,7 @@
         }
       }
       if (!moved && pts.size === 0 && P.view && e.type === 'pointerup') showPoint(toData(e.clientX, e.clientY));
-      if (pts.size) start = { view: Object.assign({}, P.view), pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) };
+      if (pts.size) start = { view: Object.assign({}, P.view), pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) }; // cache-ok: pointers
       else { start = null; if (moved) refetchIfNeeded(); }
     };
     wrap.addEventListener('pointerup', end);
@@ -13875,7 +13881,7 @@
     if (isFinite(x) && isFinite(y)) P.marks.push({ x, y, label: 'y = ' + (eq || line), tangent: true });
     // the simplified line (9x − 16) is drawn; it does not count for the y range of the view
     const drawn = eq && !/[=≈]/.test(eq) ? eq : line;
-    (P.guides = P.guides || new Set()).add(normalizeExpr(drawn));
+    (P.guides = P.guides || new Set()).add(normalizeExpr(drawn)); // cache-ok: state (the guides drawn)
     draw();
     return drawn;
   }
@@ -13966,9 +13972,9 @@
     return /integrate|∫|diff\(|=/.test(t) ? '' : t;
   }
   // exact values already looked for (1.8.2): drawing a surface again, or going back to a region,
-  // shows them at once. Emptied when the user's definitions change (invalidateCatalogs); the
+  // shows them at once. Emptied when the user's definitions change (Bridge.fresh); the
   // settings are part of the key. The oldest go when there are more than EXACT_CACHE_MAX.
-  const exactCache = QalcCore.engine.defCache(new Map()), EXACT_CACHE_MAX = 200;
+  const exactCache = Bridge.fresh.derivedCache('exact', { defs: true }), EXACT_CACHE_MAX = 200;
   // the exact value of an integral: { text: "8π ≈ 25.13274123", v }, or null
   async function exactIntegral(expr, ms) {
     ms = ms || 6000;
@@ -14262,7 +14268,7 @@
   // the parts of the range a..b (lo < hi as numbers) where all the functions es are real:
   // { parts, clipped } (no parts: no real value at all), or null when it cannot be told
   // (kept for the same functions and range: the area, the length and the range to start with ask alike)
-  const realPartsCache = QalcCore.engine.defCache(new Map());
+  const realPartsCache = Bridge.fresh.derivedCache('realParts', { defs: true });
   async function realParts(es, a, b, lo, hi) {
     const key = JSON.stringify([es, a, b, iOpts()]);
     if (realPartsCache.has(key)) return realPartsCache.get(key);
@@ -15045,7 +15051,7 @@
   // x^2 as x² in a text that is read (not one that is calculated)
   const revPretty = (t) => String(t).replace(/\^2(?![\d.])/g, '²').replace(/\^3(?![\d.])/g, '³');
   // √(1 + f′²) of a curve, and the points where it is infinite (kept: each curve is asked once)
-  const revArcCache = QalcCore.engine.defCache(new Map());
+  const revArcCache = Bridge.fresh.derivedCache('revArc', { defs: true });
   // ((2.2.1, WW-5) kept for the settings too: diff(sin(x)) in degrees is π/180 cos(x), and the roots of sin(x) are others)
   async function revArc(e) {
     const key = QalcCore.settings.sampleKey(engineOpts()) + '\n' + e;
@@ -15059,7 +15065,7 @@
   // the values of the expressions es (in x) at one point t: [numbers], or null
   const revAt = (es, t) => sumVector('[' + es.map((e) => subXY(e, '(' + t + ')', 'y')).join(', ') + ']', 20);
   // the exact roots of e = 0 that the engine finds (kept), as [{ v, text }]
-  const revSolveCache = QalcCore.engine.defCache(new Map());
+  const revSolveCache = Bridge.fresh.derivedCache('revSolve', { defs: true });
   async function revSolve(e) {
     const key = QalcCore.settings.sampleKey(engineOpts()) + '\n' + e;
     if (revSolveCache.has(key)) return revSolveCache.get(key);
@@ -16806,7 +16812,7 @@
   // coordinates, between radii found exactly along the x axis. Else a rectangle counts only the
   // points where the surfaces are real (about 4 digits), and a disk is not measured.
   // Returns null (the region as it is), { rings, note }, { mask: true } or { error }.
-  const realRegionCache = QalcCore.engine.defCache(new Map());
+  const realRegionCache = Bridge.fresh.derivedCache('realRegion', { defs: true });
   async function realRegion(S) {
     const key = JSON.stringify([S.es, S.disk, S.disk ? S.R : [S.x0, S.x1, S.y0, S.y1], iOpts()]);
     if (realRegionCache.has(key)) return realRegionCache.get(key);
@@ -17290,7 +17296,7 @@
   }
   // the parts of the enclosed region with their shapes: { sign, G, lab, d, parts: [{ id, shape, cut }],
   // dExpr, scale } or { error }. Kept for the same surfaces, range and settings
-  const encCache = QalcCore.engine.defCache(new Map());
+  const encCache = Bridge.fresh.derivedCache('enclosed', { defs: true });
   async function encRegion(S) {
     const key = JSON.stringify([S.es, S.x0, S.x1, S.y0, S.y1, iOpts()]);
     if (encCache.has(key)) return encCache.get(key);
@@ -18926,7 +18932,7 @@
   const csvNum = (x) => (isFinite(x) ? String(+x.toPrecision(15)).replace('.', commaMode ? ',' : '.') : '');
   // what to work out again when the shared digits change: the tools that are open (their run), the graph's
   // values, the 3D picture, and the list in the settings
-  const digRuns = new Set();
+  const digRuns = new Set(); // cache-ok: state (the runs of digits)
   function digitsChanged() {
     saveSettings();
     for (const c of digUIs) c.sync();
@@ -18938,7 +18944,7 @@
   // The rows of the shared digits under "More ▾" of their sheet: each kind of quantity on its own, the 3D
   // picture, the rounding and the tables saved as CSV (the digits themselves and the trailing zeros are at
   // the top of the sheet, as for every tool). { body, sync }
-  const digUIs = new Set();
+  const digUIs = new Set(); // cache-ok: state (the runs of digits)
   function digitsGroupRows() {
     const set = (f) => { const d = digits(); f(d); S.digits = d; digitsChanged(); };
     // a number of digits typed: only digits (no minus sign), at most max (at least 1 for significant digits)
@@ -22983,7 +22989,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // finger. Two fingers: pinch to zoom (about the point between them), move them together to shift the picture,
   // twist them to turn it in the screen (after 7° of twist, so that a pinch does not turn it)
   function setup3dGestures(wrap) {
-    const pts = new Map(), last = new Map();
+    const pts = new Map(), last = new Map(); // cache-ok: pointers (the fingers on the 3D view)
     let start = null, moved = false, lv = null, two = null;
     const snapshot = () => ({ zoom: Q3.zoom, pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) });
     wrap.addEventListener('pointerdown', (e) => {
@@ -23284,7 +23290,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // a row of a tank with heads worked out here: the sizes as numbers in the unit of the panel (or the
   // unit they have), then the volume; ≈ with 10 digits, in the volume unit chosen
-  const headCache = QalcCore.engine.defCache(new Map());
+  const headCache = Bridge.fresh.derivedCache('tankHead', { defs: true });
   async function headSizes(k, v, ctx) {
     const key = JSON.stringify([k, v, ctx.unit, ctx.base]);
     if (headCache.has(key)) return headCache.get(key);
@@ -24059,7 +24065,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function pfShape(pts, smooth) {
     const segs = [];
     for (let i = 1; i < pts.length; i++) if (pts[i].z > pts[i - 1].z) segs.push({ a: pts[i - 1], b: pts[i], i: i - 1 });
-    const slope = new Map();
+    const slope = new Map(); // cache-ok: work (one shape)
     if (smooth) {
       // the runs without a step
       let run = [pts[0]];
@@ -25385,10 +25391,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   if ($('#varsbtn')) $('#varsbtn').addEventListener('click', () => { vibrate(); store.persist('qalc.lists.tab', 'defs'); openDefs(); });
   function invalidateCatalogs() {
-    callKind.clear();
-    // ((2.2.1, the whole review of 12-21, WW-4) every kept answer made through QalcCore.engine.defCache (a name in a kept integral, function,
-    // surface or solid may mean something else now): until then three of them were not emptied (the solids of revolution, the regions)
-    QalcCore.engine.clearDefCaches();
+    // ((2.2.1, the whole review of 12-21, WW-4; stage 3, K4) a new version of the definitions: every kept answer that depends on them (a name
+    // in a kept integral, function, surface or solid, or before "(", may mean something else now) is old, and emptied when it is next used
+    // (Bridge.fresh.derivedCache). Until WW-4 three of them were not emptied (the solids of revolution, the regions)
+    Bridge.fresh.defsChanged();
     refreshDefined(); // (the user's variables may have changed)
     for (const k of Object.keys(catalogs)) delete catalogs[k];
     sugData = null; sugLoading = null; // the suggestions read the lists again when they are needed
@@ -25538,7 +25544,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     closeHistSearch();
     endHistEdit(true); // (1.15.0: selecting lines ends the editing of one; its expression stays in the field)
     drawAllOlder();
-    histSel = new Set();
+    histSel = new Set(); // cache-ok: state (the lines selected)
     document.body.classList.add('hselect');
     selBar.hidden = false;
     for (const it of histEl.querySelectorAll('.h-item')) it.classList.remove('sel');
@@ -26749,11 +26755,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const moneyStepText = () => QalcCore.shop.moneyStepText(coreMoney());
   // ((2.1.0, fix/tool-numbers, B-10 A03) the boxes of the tools built in this session: written again in another number format when it
   // is chosen (numFmtTools), as the expression being typed is
-  const toolBoxes = new Map();
+  const toolBoxes = new Map(); // cache-ok: elements on screen
   // ((2.1.0, found with B-10 R5-03) the tools whose values were set from outside (toolWith: the example "Loan" of the first screen, the
   // next steps of a sum of money): read again when the tool opens. A tool opened before kept the boxes it showed, and calculated with
   // them: the example "Loan" showed the amount typed before (5), not 30,000,000, and wrote it back at the next change)
-  const toolFresh = new Set();
+  const toolFresh = new Set(); // cache-ok: state (the tools to read again)
   // ((B-10 A03-a) as toolSaved: from the text as typed (src) or that of the box, line by line; the dates and times as they are)
   // ((2.1.0, fix/stats-table-format, B-10 R6-01) the statistics, once opened: their texts written again in another number format (was → now)
   let statsFmtTo = null;
@@ -29612,7 +29618,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1.16.0, the review of 11-24, T6) units left out of the lists of the converter, in every language: units of physics in natural or
   // atomic units, of astronomy and old French measures, and the quantities of another kind in a list (flows among the volumes,
   // accelerations among the speeds, densities among the masses); they can still be typed in an expression
-  const CONV_HIDE = new Set(('pied_du_roi pouce ligne toise planck_length bohr_unit rack_unit planck_c_p_eV l_N solar_radius US_rd ' +
+  const CONV_HIDE = new Set(('pied_du_roi pouce ligne toise planck_length bohr_unit rack_unit planck_c_p_eV l_N solar_radius US_rd ' + // cache-ok: constant
     'pfund zentner planck_mass electron_unit eV_p_sqc kg_p_kg solar_mass kg_p_cum g_p_cudm g_p_cucm g_p_mol ' +
     'imperial_minim imperial_fluid_scruple UK_fl_dr minim fl_dr sverdrup cum_p_kg l_p_km l_p_s l_p_min l_p_h cum_p_s cucm_p_min cuf_p_min cfm cuf_p_s cfs gpm gph gal_p_s acre_ft_p_d mpg US_dessertspoon dessertspoon ' +
     'cmil kcmil b section township darcy millidarcy planck_temperature eV_p_kB ' +
@@ -31663,7 +31669,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const ownDel = tapButton({ class: 'btn', text: tr('t.remove-from-the-list.f059d5', 'Remove from the list', '一覧から外す'), hidden: true }, () => { const i = Number(st.id.slice(4)); const l = ownFormulas(); if (l[i]) { l.splice(i, 1); store.persist('qalc.physics.own', l); st.id = 'own:new'; save(); fill(); build(); run(); } });
       ownBox.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.formula.720f58', 'Formula', '公式') }), ownEq), ownFind, ownFields, el('div', { class: 'tool-acts phys-own-acts' }, ownName, ownSave, ownDel),
         el('div', { class: 'form-hint', text: tr('t.letters-and-names-are.537da9', 'Letters and names are quantities (v0, mu); sin, cos, sqrt, ln, pi and e keep their meaning. Values can have units. The engine solves the formula for the quantity you choose.', '文字や名前が量です（v0、mu など）。sin・cos・sqrt・ln・pi・e はそのままの意味です。値には単位もつけられます。選んだ量について、エンジンが式を解きます。') }));
-      const OWN_NOT = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'sinh', 'cosh', 'tanh', 'sqrt', 'cbrt', 'ln', 'log', 'log10', 'exp', 'abs', 'pi', 'π', 'e']);
+      const OWN_NOT = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'sinh', 'cosh', 'tanh', 'sqrt', 'cbrt', 'ln', 'log', 'log10', 'exp', 'abs', 'pi', 'π', 'e']); // cache-ok: constant
       const ownVars = (eq) => { const out = []; for (const m of String(eq).matchAll(/[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g)) { const w = m[0]; if (OWN_NOT.has(w) || /^\s*\(/.test(eq.slice(m.index + w.length)) || out.includes(w)) continue; out.push(w); } return out.slice(0, 8); };
       const ownState = () => (st.own = st.own && typeof st.own === 'object' ? st.own : { eq: '', vals: {}, find: '' });
       const buildOwn = () => {
@@ -34286,7 +34292,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function histFileSame(lines, hist, numbered) {
     const byKey = new Map();
     for (const h of hist) { const k = histMinute(h) + '|' + histKeyExpr(h); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(h); }
-    const nos = new Map(), same = new Map(), taken = new Set(), differ = new Set();
+    const nos = new Map(), same = new Map(), taken = new Set(), differ = new Set(); // cache-ok: work (one file)
     const present = new Map(hist.map((x) => [x.n, x.n]));
     for (const h of lines) {
       let ok = true;
@@ -34338,7 +34344,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // reference to a line that is not in the file, or any reference in a file without the column "#" (written before 1.17.1), becomes
   // "#?": the line then says that the line it used is not in the history, instead of pointing at another line with that number
   function renumberRead(added, kept, numbered) {
-    const map = new Map();
+    const map = new Map(); // cache-ok: work (one file)
     for (const h of added) { h.n = ++histNo; if (numbered && h.old) map.set(h.old, h.n); }
     for (const [old, n] of kept) if (numbered && !map.has(old)) map.set(old, n);
     store.persist('qalc.histno', histNo);

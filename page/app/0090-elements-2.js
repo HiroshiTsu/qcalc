@@ -196,7 +196,8 @@
   // engine gives no message of its own in these cases:
   //   1,000 + 500      a "," outside parentheses separates values (the result is [1  500])
   //   sni(30)          a name before "(" that is not a function is letters multiplied (s × n × i × 30)
-  const callKind = new Map(); // a name before "(": true when it is a function
+  // a name before "(": true when it is a function (a function defined by the user is one: emptied when a definition changes)
+  const callKind = Bridge.fresh.derivedCache('callKind', { defs: true });
   async function inputNotes(expr) {
     const notes = [];
     let d = 0, top = false;

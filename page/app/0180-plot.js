@@ -257,7 +257,7 @@
     // written stay for what is shown (P.slLabels: the formula with the values → as written)
     const letters = sliderLetters(items.flatMap((q) => [q.f, q.x, q.y, q.r, q.F].filter(Boolean)), false);
     const vals = letters.length ? sliderValues(SL_KEY2D, letters) : null;
-    P.slLabels = new Map();
+    P.slLabels = new Map(); // cache-ok: elements on screen
     if (vals) {
       for (const q of items) {
         const raw = q.f;

@@ -63,7 +63,7 @@
   "tech.js": 0
  },
  "shared": {
-  "app.js": 636
+  "app.js": 634
  },
  "stores": {
   "history": 0
@@ -81,7 +81,7 @@
   "app.js": 0
  },
  "caches": {
-  "app.js": 122
+  "app.js": 2
  },
  "rawStores": {
   "app.js": 0

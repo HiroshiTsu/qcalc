@@ -236,24 +236,8 @@ test('WW-3 changesSomething: definitions, := and the functions that change somet
     'saved + 1', 'save2(1)', 'replot(x)', 'plotter + 1', 'x_save(1)', '"save(1, 2)"', "'a := 2'", '"x := 1" + 1', '', 'ans = 5', 'derivative(x^2)', 'commander'])
     assert.equal(f(e), false, e);
 });
-// ((2.2.1, the whole review of 12-21, WW-4) the kept answers of the page registered with defCache are all emptied by clearDefCaches (on a
-// change of a definition): until then each was emptied by name, and the solids of revolution and the regions between surfaces were missed
-test('WW-4 defCache and clearDefCaches: every registered map emptied, the same map given back', () => {
-  const m = engineMod as Record<string, unknown>;
-  assert.equal(typeof m.defCache, 'function');
-  assert.equal(typeof m.clearDefCaches, 'function');
-  const make = m.defCache as <K, V>(x: Map<K, V>) => Map<K, V>, clear = m.clearDefCaches as () => void;
-  const a = new Map([['ff(x)', 1]]), b = new Map([['g', 2], ['h', 3]]), other = new Map([['kept', 4]]);
-  assert.equal(make(a), a);
-  assert.equal(make(b), b);
-  clear();
-  assert.equal(a.size, 0);
-  assert.equal(b.size, 0);
-  assert.equal(other.size, 1);
-  a.set('again', 5);
-  clear();
-  assert.equal(a.size, 0);
-});
+// ((2.2.1, the whole review of 12-21, WW-4) defCache and clearDefCaches went with stage 3 (K4): their test is that of derivedCache and
+// defsChanged in core/test/k4.test.ts, and WW-4 of tests/refactor/graph-review8.cjs on the page
 // ((2.2.1, stage 1 of the refactoring, K2) isAutoSafe: whether an expression may be worked out on its own, not after "=" (the opposite
 // of changesSomething): the one test of the page for refineRefs, the values of the notes and the history, the graphs and their boxes
 test('K2 isAutoSafe: true where changesSomething is false', () => {

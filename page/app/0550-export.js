@@ -261,7 +261,7 @@
   function histFileSame(lines, hist, numbered) {
     const byKey = new Map();
     for (const h of hist) { const k = histMinute(h) + '|' + histKeyExpr(h); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(h); }
-    const nos = new Map(), same = new Map(), taken = new Set(), differ = new Set();
+    const nos = new Map(), same = new Map(), taken = new Set(), differ = new Set(); // cache-ok: work (one file)
     const present = new Map(hist.map((x) => [x.n, x.n]));
     for (const h of lines) {
       let ok = true;
@@ -313,7 +313,7 @@
   // reference to a line that is not in the file, or any reference in a file without the column "#" (written before 1.17.1), becomes
   // "#?": the line then says that the line it used is not in the history, instead of pointing at another line with that number
   function renumberRead(added, kept, numbered) {
-    const map = new Map();
+    const map = new Map(); // cache-ok: work (one file)
     for (const h of added) { h.n = ++histNo; if (numbered && h.old) map.set(h.old, h.n); }
     for (const [old, n] of kept) if (numbered && !map.has(old)) map.set(old, n);
     store.persist('qalc.histno', histNo);

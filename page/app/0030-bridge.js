@@ -1,5 +1,9 @@
   // ------------------------------------------------------------- bridge
   const Bridge = window.QalcEngineBridge(tr);
+  // ((2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4) the freshness of what the page keeps from the engine (QalcCore.fresh,
+  // core/src/fresh.ts): the version of the user's definitions, and the caches of answers, emptied by themselves when the version or the
+  // settings they depend on are not those they were kept with (until then each was emptied by hand in invalidateCatalogs: WW-4)
+  Bridge.fresh = QalcCore.fresh.scope();
   // ((2.1.0, fix/ans-restore, MEDIUM-1 of the review of 12-12) While ans waits to be given back to a new engine (ansLater, see ansBack),
   // the first request that uses ans sends it first: set_ans, then the request, in this order (the engine takes them one after the other,
   // so the request is not held back here). A calculation kept in the history gives the engine a new ans: nothing is given back then.

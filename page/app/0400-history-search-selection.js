@@ -95,7 +95,7 @@
     closeHistSearch();
     endHistEdit(true); // (1.15.0: selecting lines ends the editing of one; its expression stays in the field)
     drawAllOlder();
-    histSel = new Set();
+    histSel = new Set(); // cache-ok: state (the lines selected)
     document.body.classList.add('hselect');
     selBar.hidden = false;
     for (const it of histEl.querySelectorAll('.h-item')) it.classList.remove('sel');

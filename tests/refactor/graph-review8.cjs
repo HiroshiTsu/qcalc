@@ -38,7 +38,8 @@ const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page',
 const plain = (v) => JSON.parse(JSON.stringify(v)); // (arrays of the page's realm compared as plain data)
 // the stamp a graph's samples are kept with. ((2.2.1, stage 3, K4) the page's own (Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES)): the
 // version of the definitions with the settings of WW-5 (I4-01); before stage 3 the settings only (QalcCore.settings.sampleKey))
-const stamp = (q) => (q.Bridge.fresh ? q.Bridge.fresh.freshKey(core.fresh.SAMPLES) : core.settings.sampleKey(q.engineOpts()));
+const NEW_STAMP = page.includes('QalcCore.fresh.SAMPLES');
+const stamp = (q) => (NEW_STAMP ? q.Bridge.fresh.freshKey(core.fresh.SAMPLES) : core.settings.sampleKey(q.engineOpts()));
 const has = (name) => `(typeof ${name} !== 'undefined' ? ${name} : undefined)`;
 const hook = `
 engineReady = true;
@@ -116,7 +117,7 @@ test('WW-4 a definition changed: every kept answer worked out from expressions i
     {exactCache: 0, realPartsCache: 0, realRegionCache: 0, revArcCache: 0, revSolveCache: 0, encCache: 0, headCache: 0});
 });
 
-test('WW-4 the kept answers are made through one registry (QalcCore.engine.defCache): none is a Map of its own that invalidateCatalogs may miss', () => {
+test('WW-4 the kept answers are made through one registry (Bridge.fresh.derivedCache since stage 3; QalcCore.engine.defCache before): none is a Map of its own that invalidateCatalogs may miss', () => {
   const own = [];
   for (const f of parts) {
     const s = read('page/app/' + f);

@@ -38,7 +38,7 @@
   function pfShape(pts, smooth) {
     const segs = [];
     for (let i = 1; i < pts.length; i++) if (pts[i].z > pts[i - 1].z) segs.push({ a: pts[i - 1], b: pts[i], i: i - 1 });
-    const slope = new Map();
+    const slope = new Map(); // cache-ok: work (one shape)
     if (smooth) {
       // the runs without a step
       let run = [pts[0]];

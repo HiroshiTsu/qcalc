@@ -495,9 +495,9 @@
     if (s.error) { previewEl.textContent = ''; msgEl.textContent = s.error; msgEl.className = 'msg error'; return; }
     const i = history.indexOf(h);
     if (i < 0) return;
-    const before = new Map([[h, snapEntry(h)]]);
+    const before = new Map([[h, snapEntry(h)]]); // cache-ok: work (one edit and its Undo)
     const names = new Set([defName(h.expr), defName(s.expr)].filter(Boolean));
-    const touched = new Set(names);
+    const touched = new Set(names); // cache-ok: work (one edit)
     // the lines below that went on from it
     // ((2.2.0, ChatGPT's 2nd review, QRF-60) the question about the lines below first, then the line and its answer kept: until then the new answer and the old
     // lines below were saved while the question was open (closed then: 4 and 3, with no note). Cancel: nothing changes, the line is still
@@ -786,7 +786,7 @@
     historyChanged();
     const undo = () => {
       clearUndo = null;
-      const added = history.filter((h) => old.indexOf(h) < 0), map = new Map();
+      const added = history.filter((h) => old.indexOf(h) < 0), map = new Map(); // cache-ok: work (one Undo)
       let no = Math.max(oldNo, ...old.map((h) => (h && Number(h.n)) || 0));
       // ((2.2.0, ChatGPT's 2nd review, QRF-70) the lines made since the clear get new numbers: not past MAX_LINE_NO (the Undo stays for 5 s more)
       if (!histStore.room(added.length, true, no)) { clearUndo = { undo, until: clock.now() + 5000 }; return; }
