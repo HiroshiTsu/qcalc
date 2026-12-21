@@ -340,7 +340,7 @@
       // ((2.2.0, ChatGPT's 2nd review, QRF-73) a line that uses another (ans, #n, also #? of a line gone) gives its answer, found as the history finds them:
       // "#?+1" went to the notes as it was; the lines that cannot go are said
       // (#n, #?, ans … ans5 outside quotes: the syntax of lineRefs and ansUses (0120, 0150), checked here)
-      const usesLine = (e) => /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])|#(?:\d|\?)/u.test(String(e || '').replace(/"[^"]*"|'[^']*'/g, ' '));
+      const usesLine = (e) => QalcCore.lex.ansIn(String(e || '')).length > 0 || QalcCore.lex.refsIn(String(e || '')).length > 0; // ((R2) also ans²)
       const lines = list.slice(0, NOTE_MAX).map((h) => (usesLine(h.expr) || !h.expr ? toDisplay(bare(insertText(h) || '')) : toDisplay(h.expr))).filter((l) => l.trim());
       if (lines.length < list.length) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
       if (!lines.length) return;

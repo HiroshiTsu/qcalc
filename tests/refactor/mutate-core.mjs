@@ -29,7 +29,7 @@ const EQUIVALENT = [
   ['lex.ts', 'while (j < s.length && DIGIT.test(s.charAt(j))) j++;', '<→<=', '(numberEnd) the step j = length reads "", no digit: the loop ends where it did'],
   ['lex.ts', "if (SPACE.test(c)) { let j = i + 1; while (j < t.length && SPACE.test(t.charAt(j))) j++;", '<→<=', '(scan) "" is no space: the loop ends where it did'],
   ['lex.ts', "else while (j < t.length && /[0-9]/.test(t.charAt(j))) j++;", '<→<=', '(scan) "" is no digit: the reference ends where it did'],
-  ['lex.ts', 'while (j < t.length && NAME_PART.test(t.charAt(j))) j++;', '<→<=', '(scan) "" is no letter: the name ends where it did'],
+  ['lex.ts', 'while (j < t.length && NAME_PART.test(t.charAt(j)) && !SUPERSCRIPT.test(t.charAt(j))) j++;', '<→<=', '(scan) "" is no letter: the name ends where it did (R2: the line with the superscript check)'],
   // (numberEnd is called at a digit, or at "." before a digit: j > i is true whenever it is asked with j = i (the "." before a digit), and
   // an exponent follows only digits read, j > i)
   ['lex.ts', "if (s[j] === '.' && (DIGIT.test(s.charAt(j + 1)) || j > i))", '>→>=', '(numberEnd) j = i only at "." before a digit, where the first test is true already'],
