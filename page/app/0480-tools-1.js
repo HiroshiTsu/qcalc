@@ -740,7 +740,7 @@
   const unitShow = (u) => (u === '°' ? '°' : toDisplay(String(u || '')).replace(/\^\(?-1\)?/g, '⁻¹').replace(/\^2/g, '²').replace(/\^3/g, '³').replace(/\s*[*×]\s*/g, '·'));
   const supNum = (e) => String(e).replace(/-/g, '⁻').replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
   // the dimension of a unit as the engine gives it (cached): "m/s^2" → "m1 s-2"
-  const unitDims = new Map();
+  const unitDims = Bridge.fresh.derivedCache('unitDims', { defs: true }); // (a unit of the user's, or the rates read again)
   async function unitDim(u) {
     if (!u) return '';
     if (unitDims.has(u)) return unitDims.get(u);

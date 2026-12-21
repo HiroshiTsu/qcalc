@@ -790,7 +790,7 @@
     if (!quick) P.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     // (feature/ratings, VR01) what a and b had been changed by the person when this graph was asked for: typed after it, they stay
     const typedAtDraw = P.areaUI ? Object.assign({ a: 0, b: 0 }, P.areaUI.typed) : null;
-    const exprs = P.exprs.slice(), key = QalcCore.settings.sampleKey(engineOpts()); // ((2.2.1, WW-5) the settings these samples are made with
+    const exprs = P.exprs.slice(), key = Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES); // ((2.2.1, WW-5, K4) the definitions and settings these samples are made with
     const r = exprs.length ? await Bridge.send('plot', { exprs, min: String(min), max: String(max), steps: 600, var: 'x', opts: engineOpts(), timeout: 12000 }) : { ok: true, series: [], messages: [] };
     if (gen !== P.drawGen) return;
     if (!r.ok && r.error === 'invalid range' && !keepView && !P.swapped) {

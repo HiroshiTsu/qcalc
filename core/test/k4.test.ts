@@ -248,3 +248,23 @@ test('PAGE_KEYS: the page\'s keys make a registry; each is a key of QCalc; SAMPL
   assert.deepEqual(JSON.parse(JSON.stringify(SAMPLES)), { defs: true, settings: ['angle', 'complex', 'units'] });
   assert.ok(Object.isFrozen(SAMPLES) && Object.isFrozen(SAMPLES.settings));
 });
+// ((2.2.1, WW-5, from r1.test.ts with sampleKey) the settings that change the values the engine samples for a graph: the angle unit, complex
+// numbers, units. The others (digits, notation, fractions, approximation, decimals) change only how an answer is written, not the samples
+test('WW-5 SAMPLES: the angle unit, complex numbers and units change the samples\' key; not the digits or the notation', () => {
+  const f = scope();
+  let s = snap({ angle: 'rad', complex: 'rect', units: 'optimal', precision: 10, notation: 'auto', fraction: 'decimal', approx: 'auto', max_decimals: -1 });
+  f.useSettings(() => s);
+  const base = f.freshKey(SAMPLES);
+  for (const [k, v] of [['angle', 'deg'], ['angle', 'gra'], ['complex', 'off'], ['units', 'none']] as const) {
+    s = snap({ angle: 'rad', complex: 'rect', units: 'optimal', [k]: v });
+    assert.notEqual(f.freshKey(SAMPLES), base, k + ' ' + v);
+  }
+  for (const [k, v] of [['precision', 50], ['notation', 'sci'], ['fraction', 'exact'], ['approx', 'exact'], ['max_decimals', 2], ['grouping', false]] as const) {
+    s = snap({ angle: 'rad', complex: 'rect', units: 'optimal', precision: 10, notation: 'auto', fraction: 'decimal', approx: 'auto', max_decimals: -1, [k]: v });
+    assert.equal(f.freshKey(SAMPLES), base, k + ' ' + String(v));
+  }
+  s = snap({ angle: 'rad', complex: 'rect', units: 'optimal', precision: 10, notation: 'auto', fraction: 'decimal', approx: 'auto', max_decimals: -1 }, { dec: ',', group: '.' });
+  assert.equal(f.freshKey(SAMPLES), base, 'the number format');
+  f.defsChanged();
+  assert.notEqual(f.freshKey(SAMPLES), base, 'a new version of the definitions');
+});

@@ -755,6 +755,10 @@
       return false;
     });
   }
+  // ((2.2.1, stage 3, K4) the values of the cells of the tables of the notes, kept for the definitions and the settings they were worked out
+  // with: until then a table kept a cell with k worked out before k := 5, or sin(30) in radians after the angle was changed to degrees, while
+  // the notes stayed open (one cache of the page: the tables are built again when the notes are)
+  const notesCalc = Bridge.fresh.derivedCache('notesTable', { defs: true, settings: ['angle', 'precision', 'approx', 'complex', 'units', 'fraction', 'numfmt'] });
   function openNotesTool() {
     const p = panel('notes', tr('t.calculation-notes.3f9344', 'Calculation notes', '計算メモ'), (p) => {
       const saved = store.get('qalc.notes', null) || {};
@@ -998,7 +1002,7 @@
         msg.textContent = '';
       };
       // ---- the table (1.16.0): the columns, the cells, the formula columns and the totals worked out
-      const TB = { seq: 0, calc: new Map(), fx: [], foot: [] };
+      const TB = { seq: 0, calc: notesCalc, fx: [], foot: [] };
       // (a cell shows its value without "= "; an average with 8 significant digits at most: 1040 / 3 ≈ 346.66667)
       const calcOne = async (expr, prec, more) => {
         const key = (prec || '') + '|' + (more ? JSON.stringify(more) : '') + '|' + expr;

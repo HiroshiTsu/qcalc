@@ -90,7 +90,14 @@
   // true (the ratchet "effects" counts them anywhere else)
   Bridge.ask = (cmd, p) => Bridge.send(cmd, Object.assign({}, p, { preview: true, store: false }));
   // (keep: the answer kept as the engine's ans; never from the request's own fields)
-  Bridge.commit = function engineCommit(cmd, p, keep) { return Bridge.send(cmd, Object.assign({}, p, { preview: false, store: !!keep })); };
+  // ((2.2.1, stage 3, K4) an expression that changes something (a definition, save(…)) makes a new version of the definitions once it is
+  // answered: the samples and the kept answers of the old ones are old (I4-01: the solid of revolution of ff(x) := x stayed that of the
+  // old ff after ff(x) := 2x). After its answer: what was asked before it is answered before it, and kept with the old version
+  Bridge.commit = function engineCommit(cmd, p, keep) {
+    const r = Bridge.send(cmd, Object.assign({}, p, { preview: false, store: !!keep }));
+    if (QalcCore.engine.isAutoSafe(String((p && p.expr) || ''))) return r;
+    return Promise.resolve(r).finally(() => Bridge.fresh.defsChanged());
+  };
   window.QalcBridge = {
     receive: (r) => Bridge.receive(r), receiveText: (t) => Bridge.receiveText(t), receiveEvent: (t) => Bridge.receiveEvent(t),
     receiveGiac: (t) => Bridge.receiveGiac(t) // ((2.1.0, feature/cas-giac) the replies of Giac)

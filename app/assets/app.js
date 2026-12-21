@@ -554,7 +554,14 @@
   // true (the ratchet "effects" counts them anywhere else)
   Bridge.ask = (cmd, p) => Bridge.send(cmd, Object.assign({}, p, { preview: true, store: false }));
   // (keep: the answer kept as the engine's ans; never from the request's own fields)
-  Bridge.commit = function engineCommit(cmd, p, keep) { return Bridge.send(cmd, Object.assign({}, p, { preview: false, store: !!keep })); };
+  // ((2.2.1, stage 3, K4) an expression that changes something (a definition, save(…)) makes a new version of the definitions once it is
+  // answered: the samples and the kept answers of the old ones are old (I4-01: the solid of revolution of ff(x) := x stayed that of the
+  // old ff after ff(x) := 2x). After its answer: what was asked before it is answered before it, and kept with the old version
+  Bridge.commit = function engineCommit(cmd, p, keep) {
+    const r = Bridge.send(cmd, Object.assign({}, p, { preview: false, store: !!keep }));
+    if (QalcCore.engine.isAutoSafe(String((p && p.expr) || ''))) return r;
+    return Promise.resolve(r).finally(() => Bridge.fresh.defsChanged());
+  };
   window.QalcBridge = {
     receive: (r) => Bridge.receive(r), receiveText: (t) => Bridge.receiveText(t), receiveEvent: (t) => Bridge.receiveEvent(t),
     receiveGiac: (t) => Bridge.receiveGiac(t) // ((2.1.0, feature/cas-giac) the replies of Giac)
@@ -12272,14 +12279,15 @@
   // the expressions it is sent as (y = x^2 as x^2, an equation as the difference of its sides): not drawn (P.refused, noted). Bridge.send
   // refuses it too (0030), as everything the graphs and their tools send
   const itemDefines = (q) => [q.f, q.x, q.y, q.r, q.F].some((e) => !!e && !QalcCore.engine.isAutoSafe(e));
-  // ((2.2.1, the whole review of 12-21, WW-5) the settings the samples of a graph were made with (QalcCore.settings.sampleKey: the angle
-  // unit, complex numbers, units), kept with them (P.sampleKey, Q3.sampleKey). A graph made with others is drawn again before anything is
+  // ((2.2.1, the whole review of 12-21, WW-5; stage 3, K4) the version of the definitions and the settings the samples of a graph were made
+  // with (Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES): the angle unit, complex numbers, units), kept with them (P.sampleKey, Q3.sampleKey).
+  // (I4-01: after ff(x) := 2x a graph of ff drawn before stayed that of the old ff.) A graph made with others is drawn again before anything is
   // worked out on it: with the angle changed to degrees, sin(x) stayed drawn in radians and "Zeros and extrema" worked out in degrees gave
   // "zero x = 0" 7 times and min (−5π/2, −0.13665) off the curve. P.fresh() draws the 2D graph again (P.drawAgain) when its samples were
   // made with other settings, one drawing at a time (the one going on is the answer); null when they were not (or none is drawn).
   // Q3.fresh() the same for the 3D graph (0290)
   P.fresh = () => {
-    if (!P.sampleKey || P.sampleKey === QalcCore.settings.sampleKey(engineOpts()) || !P.drawAgain) return null;
+    if (!P.sampleKey || P.sampleKey === Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES) || !P.drawAgain) return null;
     if (!P.freshJob) P.freshJob = Promise.resolve(P.drawAgain()).finally(() => { P.freshJob = null; });
     return P.freshJob;
   };
@@ -13245,7 +13253,7 @@
     if (!quick) P.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     // (feature/ratings, VR01) what a and b had been changed by the person when this graph was asked for: typed after it, they stay
     const typedAtDraw = P.areaUI ? Object.assign({ a: 0, b: 0 }, P.areaUI.typed) : null;
-    const exprs = P.exprs.slice(), key = QalcCore.settings.sampleKey(engineOpts()); // ((2.2.1, WW-5) the settings these samples are made with
+    const exprs = P.exprs.slice(), key = Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES); // ((2.2.1, WW-5, K4) the definitions and settings these samples are made with
     const r = exprs.length ? await Bridge.send('plot', { exprs, min: String(min), max: String(max), steps: 600, var: 'x', opts: engineOpts(), timeout: 12000 }) : { ok: true, series: [], messages: [] };
     if (gen !== P.drawGen) return;
     if (!r.ok && r.error === 'invalid range' && !keepView && !P.swapped) {
@@ -15051,10 +15059,11 @@
   // x^2 as x² in a text that is read (not one that is calculated)
   const revPretty = (t) => String(t).replace(/\^2(?![\d.])/g, '²').replace(/\^3(?![\d.])/g, '³');
   // √(1 + f′²) of a curve, and the points where it is infinite (kept: each curve is asked once)
-  const revArcCache = Bridge.fresh.derivedCache('revArc', { defs: true });
-  // ((2.2.1, WW-5) kept for the settings too: diff(sin(x)) in degrees is π/180 cos(x), and the roots of sin(x) are others)
+  const revArcCache = Bridge.fresh.derivedCache('revArc', QalcCore.fresh.SAMPLES);
+  // ((2.2.1, WW-5; stage 3, K4) kept for the definitions and the settings of the samples (QalcCore.fresh.SAMPLES): diff(sin(x)) in degrees is
+  // π/180 cos(x), and the roots of sin(x) are others
   async function revArc(e) {
-    const key = QalcCore.settings.sampleKey(engineOpts()) + '\n' + e;
+    const key = e;
     if (revArcCache.has(key)) return revArcCache.get(key);
     const s = await symInfo(`√(1 + (diff(${e}, x))^2)`);
     const res = s ? { L: recipSqrt(s.text), points: s.points } : null;
@@ -15065,9 +15074,9 @@
   // the values of the expressions es (in x) at one point t: [numbers], or null
   const revAt = (es, t) => sumVector('[' + es.map((e) => subXY(e, '(' + t + ')', 'y')).join(', ') + ']', 20);
   // the exact roots of e = 0 that the engine finds (kept), as [{ v, text }]
-  const revSolveCache = Bridge.fresh.derivedCache('revSolve', { defs: true });
+  const revSolveCache = Bridge.fresh.derivedCache('revSolve', QalcCore.fresh.SAMPLES);
   async function revSolve(e) {
-    const key = QalcCore.settings.sampleKey(engineOpts()) + '\n' + e;
+    const key = e;
     if (revSolveCache.has(key)) return revSolveCache.get(key);
     const rs = await Bridge.send('calc', { expr: `solve((${e}) = 0)`, opts: Object.assign(engineOpts(), { precision: 15, grouping: false }), timeout: 1500 });
     const res = rs.ok && rs.result && !rs.timeout && !/solve\(/.test(rs.result) ? splitRoots(rs.result) : [];
@@ -18279,7 +18288,7 @@
   // ((2.2.1, the whole review of 12-21, WW-5) the 3D graph drawn again (Q3.drawAgain) when its samples were made with other settings, one
   // drawing at a time: as P.fresh (0180)
   Q3.fresh = () => {
-    if (!Q3.sampleKey || Q3.sampleKey === QalcCore.settings.sampleKey(engineOpts()) || !Q3.drawAgain || !Q3.data) return null;
+    if (!Q3.sampleKey || Q3.sampleKey === Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES) || !Q3.drawAgain || !Q3.data) return null;
     if (!Q3.freshJob) Q3.freshJob = Promise.resolve(Q3.drawAgain()).finally(() => { Q3.freshJob = null; });
     return Q3.freshJob;
   };
@@ -19102,7 +19111,7 @@
     clearVolume();
     const seq = Q3.seq = (Q3.seq || 0) + 1;
     const [x0, x1, y0, y1] = Q3.range;
-    const key = QalcCore.settings.sampleKey(engineOpts()); // ((2.2.1, WW-5) the settings these samples are made with
+    const key = Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES); // ((2.2.1, WW-5, K4) the definitions and settings these samples are made with
     const r = await Bridge.send('plot3d', { exprs, xmin: x0 || '-5', xmax: x1 || '5', ymin: y0 || '-5', ymax: y1 || '5', nx: Q3.res, ny: Q3.res, opts: engineOpts(), timeout: 15000 });
     if (!r.ok && /^invalid [xy] range$/.test(r.error || '') && !Q3.swapped) {
       const k = r.error === 'invalid x range' ? 0 : 2;
@@ -28922,6 +28931,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       return false;
     });
   }
+  // ((2.2.1, stage 3, K4) the values of the cells of the tables of the notes, kept for the definitions and the settings they were worked out
+  // with: until then a table kept a cell with k worked out before k := 5, or sin(30) in radians after the angle was changed to degrees, while
+  // the notes stayed open (one cache of the page: the tables are built again when the notes are)
+  const notesCalc = Bridge.fresh.derivedCache('notesTable', { defs: true, settings: ['angle', 'precision', 'approx', 'complex', 'units', 'fraction', 'numfmt'] });
   function openNotesTool() {
     const p = panel('notes', tr('t.calculation-notes.3f9344', 'Calculation notes', '計算メモ'), (p) => {
       const saved = store.get('qalc.notes', null) || {};
@@ -29165,7 +29178,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         msg.textContent = '';
       };
       // ---- the table (1.16.0): the columns, the cells, the formula columns and the totals worked out
-      const TB = { seq: 0, calc: new Map(), fx: [], foot: [] };
+      const TB = { seq: 0, calc: notesCalc, fx: [], foot: [] };
       // (a cell shows its value without "= "; an average with 8 significant digits at most: 1040 / 3 ≈ 346.66667)
       const calcOne = async (expr, prec, more) => {
         const key = (prec || '') + '|' + (more ? JSON.stringify(more) : '') + '|' + expr;
@@ -29614,6 +29627,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     return Math.exp(x * Math.log(P.lam) - P.lam - lg(x + 1));
   }
+  // ((2.2.1, stage 3, K4) the settings of now for Bridge.fresh (the samples of the graphs and the kept answers that depend on settings):
+  // settingsNow of 0440, given here where the part knows both
+  Bridge.fresh.useSettings(settingsNow);
   // ((2.2.0, refactor/parts-cross-220) moved as it was from 0170: only this part uses it)
   // (1.16.0, the review of 11-24, T6) units left out of the lists of the converter, in every language: units of physics in natural or
   // atomic units, of astronomy and old French measures, and the quantities of another kind in a list (flows among the volumes,
@@ -31495,7 +31511,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const unitShow = (u) => (u === '°' ? '°' : toDisplay(String(u || '')).replace(/\^\(?-1\)?/g, '⁻¹').replace(/\^2/g, '²').replace(/\^3/g, '³').replace(/\s*[*×]\s*/g, '·'));
   const supNum = (e) => String(e).replace(/-/g, '⁻').replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
   // the dimension of a unit as the engine gives it (cached): "m/s^2" → "m1 s-2"
-  const unitDims = new Map();
+  const unitDims = Bridge.fresh.derivedCache('unitDims', { defs: true }); // (a unit of the user's, or the rates read again)
   async function unitDim(u) {
     if (!u) return '';
     if (unitDims.has(u)) return unitDims.get(u);

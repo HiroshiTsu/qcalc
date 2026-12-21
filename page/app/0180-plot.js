@@ -93,14 +93,15 @@
   // the expressions it is sent as (y = x^2 as x^2, an equation as the difference of its sides): not drawn (P.refused, noted). Bridge.send
   // refuses it too (0030), as everything the graphs and their tools send
   const itemDefines = (q) => [q.f, q.x, q.y, q.r, q.F].some((e) => !!e && !QalcCore.engine.isAutoSafe(e));
-  // ((2.2.1, the whole review of 12-21, WW-5) the settings the samples of a graph were made with (QalcCore.settings.sampleKey: the angle
-  // unit, complex numbers, units), kept with them (P.sampleKey, Q3.sampleKey). A graph made with others is drawn again before anything is
+  // ((2.2.1, the whole review of 12-21, WW-5; stage 3, K4) the version of the definitions and the settings the samples of a graph were made
+  // with (Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES): the angle unit, complex numbers, units), kept with them (P.sampleKey, Q3.sampleKey).
+  // (I4-01: after ff(x) := 2x a graph of ff drawn before stayed that of the old ff.) A graph made with others is drawn again before anything is
   // worked out on it: with the angle changed to degrees, sin(x) stayed drawn in radians and "Zeros and extrema" worked out in degrees gave
   // "zero x = 0" 7 times and min (−5π/2, −0.13665) off the curve. P.fresh() draws the 2D graph again (P.drawAgain) when its samples were
   // made with other settings, one drawing at a time (the one going on is the answer); null when they were not (or none is drawn).
   // Q3.fresh() the same for the 3D graph (0290)
   P.fresh = () => {
-    if (!P.sampleKey || P.sampleKey === QalcCore.settings.sampleKey(engineOpts()) || !P.drawAgain) return null;
+    if (!P.sampleKey || P.sampleKey === Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES) || !P.drawAgain) return null;
     if (!P.freshJob) P.freshJob = Promise.resolve(P.drawAgain()).finally(() => { P.freshJob = null; });
     return P.freshJob;
   };

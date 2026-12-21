@@ -1,3 +1,6 @@
+  // ((2.2.1, stage 3, K4) the settings of now for Bridge.fresh (the samples of the graphs and the kept answers that depend on settings):
+  // settingsNow of 0440, given here where the part knows both
+  Bridge.fresh.useSettings(settingsNow);
   // ((2.2.0, refactor/parts-cross-220) moved as it was from 0170: only this part uses it)
   // (1.16.0, the review of 11-24, T6) units left out of the lists of the converter, in every language: units of physics in natural or
   // atomic units, of astronomy and old French measures, and the quantities of another kind in a list (flows among the volumes,

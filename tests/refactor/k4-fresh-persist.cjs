@@ -9,7 +9,8 @@
 //   K4-06  the version of the definitions (Bridge.fresh, the page's QalcCore.fresh.scope()): advanced by invalidateCatalogs and by Bridge.commit of an
 //          expression that changes something, not by a preview; a graph or a 3D graph sampled under another version is drawn again
 //          before its tools work on it (I4-01: the solid of revolution of ff(x) stayed that of the old ff)
-//   K4-07  the kept answers of the page are its derived caches, emptied by the version or the settings they depend on
+//   K4-07  the kept answers of the page are its derived caches, emptied by the version or the settings they depend on; each made once, in
+//          start() (a cache named twice stops the page: one made in a function run again would)
 // Each fails before stage 3 (815f20b7, refactor/k2-ask-commit). The engine is a stand-in; with the app's engine:
 // tests/ui/test-i4-fresh.js.
 // Run from the QCalc repository root with Node 24:
@@ -205,4 +206,20 @@ test('K4-07 the kept answers are the page\'s derived caches: they depend on the 
   const m = q.asks.length;
   await q.revSolve('ff(x)');
   assert.ok(q.asks.length > m, 'asked again after ff changed');
+});
+test('K4-07 each derived cache is made once, at the start of the page (in start(), not in a function that may run again)', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const asf = ts.createSourceFile('app.js', app, ts.ScriptTarget.ES2022, true, ts.ScriptKind.JS);
+  const isFn = (n) => ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) || ts.isArrowFunction(n) || ts.isMethodDeclaration(n);
+  const made = [];
+  (function walk(n) {
+    if (ts.isCallExpression(n) && /(^|\.)derivedCache$/.test(n.expression.getText(asf))) {
+      let f = n.parent; while (f && !isFn(f)) f = f.parent;
+      made.push({ name: n.arguments[0] && ts.isStringLiteral(n.arguments[0]) ? n.arguments[0].text : '?', in: f && f.name ? f.name.getText(asf) : '(a function with no name)' });
+    }
+    ts.forEachChild(n, walk);
+  })(asf);
+  assert.ok(made.length >= 10, String(made.length));
+  assert.deepEqual(made.filter((m) => m.in !== 'start'), []);
+  assert.equal(new Set(made.map((m) => m.name)).size, made.length, 'each name once');
 });

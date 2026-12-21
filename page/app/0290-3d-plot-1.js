@@ -66,7 +66,7 @@
   // ((2.2.1, the whole review of 12-21, WW-5) the 3D graph drawn again (Q3.drawAgain) when its samples were made with other settings, one
   // drawing at a time: as P.fresh (0180)
   Q3.fresh = () => {
-    if (!Q3.sampleKey || Q3.sampleKey === QalcCore.settings.sampleKey(engineOpts()) || !Q3.drawAgain || !Q3.data) return null;
+    if (!Q3.sampleKey || Q3.sampleKey === Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES) || !Q3.drawAgain || !Q3.data) return null;
     if (!Q3.freshJob) Q3.freshJob = Promise.resolve(Q3.drawAgain()).finally(() => { Q3.freshJob = null; });
     return Q3.freshJob;
   };
@@ -889,7 +889,7 @@
     clearVolume();
     const seq = Q3.seq = (Q3.seq || 0) + 1;
     const [x0, x1, y0, y1] = Q3.range;
-    const key = QalcCore.settings.sampleKey(engineOpts()); // ((2.2.1, WW-5) the settings these samples are made with
+    const key = Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES); // ((2.2.1, WW-5, K4) the definitions and settings these samples are made with
     const r = await Bridge.send('plot3d', { exprs, xmin: x0 || '-5', xmax: x1 || '5', ymin: y0 || '-5', ymax: y1 || '5', nx: Q3.res, ny: Q3.res, opts: engineOpts(), timeout: 15000 });
     if (!r.ok && /^invalid [xy] range$/.test(r.error || '') && !Q3.swapped) {
       const k = r.error === 'invalid x range' ? 0 : 2;

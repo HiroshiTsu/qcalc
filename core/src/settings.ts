@@ -60,12 +60,5 @@ export function touchedNames(v: unknown, known: readonly string[]): string[] | n
   return out;
 }
 
-/**
- * ((2.2.1, the whole review of 12-21, WW-5) the settings that change the values the engine samples for a graph: the angle unit (sin(x)
- * in degrees), complex numbers (which values are real) and units. A graph sampled with other ones is drawn again before anything is
- * worked out on it (its zeros and extrema were worked out in degrees on a curve drawn in radians). The digits, the notation, fractions
- * and the base shown change only how an answer is written
- */
-export function sampleKey(o: { angle?: unknown; complex?: unknown; units?: unknown }): string {
-  return JSON.stringify([o.angle, o.complex, o.units]);
-}
+// ((2.2.1, the whole review of 12-21, WW-5) sampleKey, the settings that change the samples of a graph, went with stage 3 (K4) to
+// QalcCore.fresh.SAMPLES (core/src/fresh.ts), with the version of the definitions

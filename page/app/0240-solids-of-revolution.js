@@ -20,10 +20,11 @@
   // x^2 as x² in a text that is read (not one that is calculated)
   const revPretty = (t) => String(t).replace(/\^2(?![\d.])/g, '²').replace(/\^3(?![\d.])/g, '³');
   // √(1 + f′²) of a curve, and the points where it is infinite (kept: each curve is asked once)
-  const revArcCache = Bridge.fresh.derivedCache('revArc', { defs: true });
-  // ((2.2.1, WW-5) kept for the settings too: diff(sin(x)) in degrees is π/180 cos(x), and the roots of sin(x) are others)
+  const revArcCache = Bridge.fresh.derivedCache('revArc', QalcCore.fresh.SAMPLES);
+  // ((2.2.1, WW-5; stage 3, K4) kept for the definitions and the settings of the samples (QalcCore.fresh.SAMPLES): diff(sin(x)) in degrees is
+  // π/180 cos(x), and the roots of sin(x) are others
   async function revArc(e) {
-    const key = QalcCore.settings.sampleKey(engineOpts()) + '\n' + e;
+    const key = e;
     if (revArcCache.has(key)) return revArcCache.get(key);
     const s = await symInfo(`√(1 + (diff(${e}, x))^2)`);
     const res = s ? { L: recipSqrt(s.text), points: s.points } : null;
@@ -34,9 +35,9 @@
   // the values of the expressions es (in x) at one point t: [numbers], or null
   const revAt = (es, t) => sumVector('[' + es.map((e) => subXY(e, '(' + t + ')', 'y')).join(', ') + ']', 20);
   // the exact roots of e = 0 that the engine finds (kept), as [{ v, text }]
-  const revSolveCache = Bridge.fresh.derivedCache('revSolve', { defs: true });
+  const revSolveCache = Bridge.fresh.derivedCache('revSolve', QalcCore.fresh.SAMPLES);
   async function revSolve(e) {
-    const key = QalcCore.settings.sampleKey(engineOpts()) + '\n' + e;
+    const key = e;
     if (revSolveCache.has(key)) return revSolveCache.get(key);
     const rs = await Bridge.send('calc', { expr: `solve((${e}) = 0)`, opts: Object.assign(engineOpts(), { precision: 15, grouping: false }), timeout: 1500 });
     const res = rs.ok && rs.result && !rs.timeout && !/solve\(/.test(rs.result) ? splitRoots(rs.result) : [];
