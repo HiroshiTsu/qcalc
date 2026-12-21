@@ -217,14 +217,18 @@
   // (1.17.0, items 4 and 7) the value of an answer as a number for the statistics and a graph: { v (as the engine writes it), unit }
   // or null. A fraction as a decimal (as tableAnswer); money and a unit apart ("¥1,782": 1782 and ¥); not a matrix, a text, a
   // comparison, an answer shortened or of another base.
+  // ((2.2.1, stage 1, K2) the value of a line as a decimal (a fraction of its answer worked out again): one request for answerNumber and
+  // tableAnswer, with a request that changes nothing, and not a value that would define something (CN-1: the value of a line read from a
+  // file may be any text). The engine's reply, or null
+  async function lineDecimal(h) {
+    const src = insertText(h);
+    return src && QalcCore.engine.isAutoSafe(src) ? Bridge.ask('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000 }) : null;
+  }
   async function answerNumber(h) {
     if (!h || typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return null;
     let t = h.result.split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
     if (/\d\s*\/\s*\d/.test(t) && !/^\[/.test(t)) {
-      // ((2.2.1, CN-1) with a request that changes nothing, and not a value that would define something: the value of a line read from a
-      // file may be any text)
-      const src = insertText(h);
-      const r = src && QalcCore.engine.isAutoSafe(src) ? await Bridge.ask('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000 }) : null;
+      const r = await lineDecimal(h);
       if (!r || !r.ok || !r.result || r.timeout) return null;
       t = String(r.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
     }
@@ -358,8 +362,7 @@
     const whole = !!h.cmp && !h.cut && !/^[\p{L}_][\p{L}\p{N}_]* = [^=<>≤≥≠]+$/u.test(t) && / [=≈] /.test(t);
     if (whole) last = t.replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');
     if (!whole && !h.cut && /\d\s*\/\s*\d/.test(last) && !/^\s*\[/.test(last)) {
-      const src = insertText(h); // ((2.2.1, CN-1) as in answerNumber)
-      const r = src && QalcCore.engine.isAutoSafe(src) ? await Bridge.ask('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000 }) : null;
+      const r = await lineDecimal(h);
       if (r && r.ok && r.result && !r.timeout) last = String(r.result).split(/ [=≈] /).pop().replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');
     }
     return sheetNumber(displayText(last).replace(/(\d)[\u202f\u2009](?=\d)/g, '$1').replace(/[\t\n]+/g, ' '));
