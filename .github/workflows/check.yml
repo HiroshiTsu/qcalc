@@ -30,6 +30,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: The time the job starts (for the headroom at its end, T3 of appendix C)
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.23.5'
@@ -151,23 +153,35 @@ jobs:
         run: node tests/refactor/build-core-guard.mjs .
       - name: check6-strict (ChatGPT's sixth review, exit code)
         run: node tests/review6/check6-strict.cjs .
+      - name: How near the job is to its 15 minutes, and the core script to its budget (T3 of appendix C)
+        run: node tests/ci/headroom.mjs 15 --core
 
   # (2.2.0, D-061 ③, the owner's decision of 12-20 05:3x) the mutation test of the core, a job of its own beside "check": the slowest step
   # (symbols.ts: about 2 to 4 minutes) no longer holds up the quick checks. The same safety: pinned actions, read-only, no credentials kept.
+  # ((2.2.1, T3 of appendix C, the owner 12-22 06:1x) in two shards side by side: the one job took 12 min 45 s of its 15 (every mutant still
+  # run, each in one shard: --shard i/n of tests/refactor/mutate-core.mjs)
   mutate:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/2', '2/2']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: The time the job starts (for the headroom at its end, T3 of appendix C)
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.23.5'
       - name: Install the development tools (package-lock.json, no install scripts)
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: The mutation test of the core (every mutant caught or listed as the same behaviour with why)
-        run: node tests/refactor/mutate-core.mjs
+        run: node tests/refactor/mutate-core.mjs --shard "${{ matrix.shard }}"
+      - name: How near the job is to its 15 minutes (T3 of appendix C)
+        run: node tests/ci/headroom.mjs 15
 
   # (2.2.1, D-096, the owner's decision of 12-21 21:4x) the test of the ratchet's guards, a job of its own beside "check" as "mutate" is
   # (D-061 ③): with 63 cases it took 11 min 26 s and "check" stopped at its 15 minutes (review/integ-221-g3 a0dc5400, refactor/k5-perf-221
@@ -180,6 +194,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: The time the job starts (for the headroom at its end, T3 of appendix C)
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.23.5'
@@ -187,6 +203,56 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: The ratchet refuses what it should (a Number, ?. ?? #, a shared setting, a text not translated, each added once)
         run: node tests/refactor/ratchet-guard.mjs .
+      - name: How near the job is to its 15 minutes (T3 of appendix C)
+        run: node tests/ci/headroom.mjs 15
+
+  # ((2.2.1, T3 of appendix C of handoff/plan/refactor-prevention-221.md, M1 to M4, the owner's decision of 12-22 06:1x) a branch of work
+  # (fix/, feature/, refactor/) merged with the integration branch here, in the runner only (tests/ci/merge-integration.sh; nothing pushed),
+  # and the quick checks run on the two together: what fails only when they are merged (a budget passed by the two, an id twice, a list or
+  # a built script that no longer agrees) is seen on the branch, before the reviewer merges it. Nothing to do when the integration branch is
+  # already in the branch. The same safety: pinned actions, read-only, no credentials kept (the integration branch is fetched from the public
+  # repository).
+  merged:
+    if: startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'refactor/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      INTEGRATION: integration/2.2.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: The time the job starts (for the headroom at its end, T3 of appendix C)
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+      - name: Install the development tools (package-lock.json, no install scripts)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: The branch merged with the integration branch (here only; the lists and built scripts made again)
+        run: bash tests/ci/merge-integration.sh
+      - name: Type check of the two together
+        if: env.MERGED == '1'
+        run: npm run typecheck
+      - name: The core of the two together is what tsc gives, and app.js the join of its parts
+        if: env.MERGED == '1'
+        run: npm run check:core && npm run check:app
+      - name: Unit tests of the core of the two together (the size budget too)
+        if: env.MERGED == '1'
+        run: npm test
+      - name: The ratchets of the two together (the test texts of the invariant tests too)
+        if: env.MERGED == '1'
+        run: node core/tools/ratchet.mjs
+      - name: The parts, the map of the functions and the ids of the texts of the two together
+        if: env.MERGED == '1'
+        run: node core/tools/parts.mjs --check && node core/tools/function-map.mjs --check && node core/tools/i18n-ids.mjs --check
+      - name: Every case of the ratchet's guard once, and not fewer than its floor, in the two together
+        if: env.MERGED == '1'
+        run: node tests/refactor/ratchet-guard.mjs . --ids
+      - name: How near the job is to its 15 minutes, and the core script of the two together to its budget
+        if: env.MERGED == '1'
+        run: node tests/ci/headroom.mjs 15 --core
 
   # ((2.2.1, stage 0 of handoff/plan/refactor-prevention-221.md, the owner's decision of 12-21 14:37) the invariant tests I1 to I4 with
   # the app's engine and its page: no side effects (I1), the same value whatever the display (I2), the last operation wins (I3, the engine
