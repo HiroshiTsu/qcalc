@@ -18,6 +18,8 @@
 | 5c54e2a4 | 動きを変える（N-2、I4-01） | グラフ・3D の標本と回転体の答えに、定義の版を付けた。式を変える Bridge.commit で版を進める。計算メモの表の値と単位の次元も derivedCache にした（caches 2 → 0） |
 | 795b71ef | 取り込み | 段 0（refactor/guards-221）の CI の直しと I2-05・I2-06 |
 | 36a7cffe | 見張り | invariants-known.json から I4-01・I4-05・I4-06 を外した。k4-fresh-persist を CI の段に足した。fresh.ts と persist.ts を変異試験に入れた |
+| f92e2352 | 記録 | この記録。ratchet-guard の件数の確かめを 34 にした |
+| e56cbc2c | 取り込み | integration/2.2.1 の 621904cc（段 0・1、1E、G2）。G2 の qalc.angle221（0040）を store.persist にして flag で登録した（レビュー担当 17:3x：rawStores 153 → 0）。0060 の評価の行も persist にした |
 
 ## 仕組み
 
@@ -151,6 +153,14 @@
 | types・parts | 220、cross 2,466 | 220、cross 2,465 |
 | CI の check の全段（手元、/tmp/runci.py） | — | 49 段。1 回目は ratchet-guard だけ exit 1（件数の確かめが 31 のままだった）。34 に直して流し直し、exit 0。ほかの 48 段は 1 回目から 0 |
 | 20 万桁（tests/phase4/precision.sh） | — | PASS 200000 digits（エンジンは変えていない） |
+
+### integration/2.2.1（621904cc）を取り込んだ後（e56cbc2c）
+
+- CI の check の全段（手元、50 段。37 件の段を含む）：すべて exit 0。
+- I1〜I4（段 1E の新しいエンジン）：exit 0。I1 15/16（既知 I1-E4）、I2 6/6、I3 3/4（既知 I3-03）、I4 6/6。
+- 20 万桁：PASS。
+- k4-fresh-persist 9/9、core 144/144、graph-review8 10/10、ChatGPT の 37 件は 34 合格・既知 3。
+- ratchet：rawStores 0、caches 0。
 
 ## 付録 A の合格条件（段 3 に関わる行）
 
