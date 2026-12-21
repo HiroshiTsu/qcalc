@@ -2054,7 +2054,7 @@
   // start the numbers again at #1, and a value never takes the line that has its number now), a an approximation, x its exact form (the
   // engine's text, at most SHORT_RESULT characters). A value whose line is gone is used as x (3/7 stays 3/7); an approximate value with no
   // exact form as its decimal give or take half a unit of its last digit, so that the answer is ≈ and has no more digits than it had.
-  const RPN = { stack: [], undo: [] };
+  const RPN = { stack: [], undo: [], edits: 0 }; // ((2.2.0, A9) edits: the field edited (typed, a key, pasted, undone, replaced), counted for ENTER
   try { const o = store.get('qalc.rpn', null); if (o && Array.isArray(o.stack)) RPN.stack = o.stack.filter((x) => x && typeof x === 'object' && typeof x.v === 'string').map(rpnClean).slice(-50); } catch (e) { }
   // a value of the stack as it may be kept (from the phone: only the fields and kinds the app writes, v and x not too long)
   function rpnClean(x) {
@@ -2146,10 +2146,10 @@
     if (fp) { msgEl.textContent = fp; msgEl.className = 'msg error'; return false; }
     const t = toInternal(raw).replace(/^-/, '−');
     if (/^−?(?:\d+(?:\.\d*)?|\.\d+)$/.test(t)) { RPN.stack.push({ v: t.replace(/\.$/, '') }); setExpr(''); return true; }
-    const it = await rpnWork(raw);
+    const edits = RPN.edits, it = await rpnWork(raw);
     if (!it) return false;
     RPN.stack.push(it);
-    setExpr('');
+    if (RPN.edits === edits && !histEditing()) setExpr(''); // ((2.2.0, fix/review7-stats-input, A9) only when not edited meanwhile (it was lost)
     return true;
   }
   async function rpnOp(make, n) {
@@ -2334,7 +2334,7 @@
     const t = undoText;
     dropUndo();
     vibrate();
-    exprEl.value = t;
+    exprEl.value = t; RPN.edits++; // ((A9))
     exprEl.setSelectionRange(t.length, t.length);
     exprChanged();
     focusExpr();
@@ -2344,7 +2344,7 @@
   function setExpr(text) {
     text = toDisplay(text);
     const prev = exprEl.value;
-    exprEl.value = text;
+    exprEl.value = text; RPN.edits++; // ((A9))
     exprEl.setSelectionRange(text.length, text.length);
     if (prev.trim() && prev !== text) offerUndo(prev);
     exprChanged();
@@ -2360,7 +2360,7 @@
   function insert(text, back, isOp) {
     const f = tgt();
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
-    if (f === exprEl) dropUndo();
+    if (f === exprEl) { dropUndo(); RPN.edits++; } // ((A9))
     // (as in a cell of a spreadsheet, what is typed takes the place of what the box held)
     if (boxSelected(f)) f.value = '';
     // ((1.17.1) after =: a number or a function starts a new calculation, an operator goes on from the answer)
@@ -2489,7 +2489,7 @@
   }
   // the math-field changed (a key, a physical keyboard): the field gets the expression mltex.js reads from it
   function mlChanged() {
-    if (ML.sync || !ML.el) return;
+    if (ML.sync || !ML.el) return; RPN.edits++; // ((A9))
     const latex = ML.el.getValue('latex');
     let expr = '', bad = '';
     if (latex.trim()) { try { expr = window.QalcLatex.toExpr(latex).expr; } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
@@ -2558,7 +2558,7 @@
   }
   function action(a) {
     if (a === 'eq' && rpnKeys && !editTarget && !histEdit) { rpnEnter(); return; } // ((1.22.0, 7) RPN: ENTER)
-    const f = tgt();
+    const f = tgt(); if (f === exprEl && (a === 'del' || a === 'clear')) RPN.edits++; // ((A9) ⌫ and AC edit it)
     // ((1.17.1) the owner's choices of 11-29 14:43: = again does nothing; ⌫ takes the last character away and the expression can be
     // changed (= then makes a new line), as ◀ ▶; AC empties the field; the line goes back to the history)
     if (kept && f === exprEl && !editTarget) {
@@ -2685,8 +2685,8 @@
     }
     if (!(e.ctrlKey || e.metaKey) || e.altKey || !inField) return;
     const k = e.key.toLowerCase();
-    if (k === 'z' && !e.shiftKey) { if (stepField(true)) e.preventDefault(); }
-    else if (k === 'y' || (k === 'z' && e.shiftKey)) { if (stepField(false)) e.preventDefault(); }
+    if (k === 'z' && !e.shiftKey) { if (stepField(true)) { e.preventDefault(); RPN.edits++; } } // ((A9))
+    else if (k === 'y' || (k === 'z' && e.shiftKey)) { if (stepField(false)) { e.preventDefault(); RPN.edits++; } }
     else if (k === 'c' && exprEl.selectionStart === exprEl.selectionEnd) {
       const pv = previewEl.textContent.trim(), last = history.length ? displayResult(history[history.length - 1]) : '';
       const t = /^[=≈]/.test(pv) ? pv : last;
@@ -2730,7 +2730,7 @@
     e.preventDefault();
     pasteChoice(P);
   });
-  exprEl.addEventListener('input', (e) => {
+  exprEl.addEventListener('input', (e) => { RPN.edits++; // ((2.2.0, A9) typed, pasted, an IME, undone by the keyboard
     if (kept && exprEl.value.trim() !== kept.raw) releaseKept('type'); // ((1.17.1) the field changed by other means)
     dropUndo();
     if (!e.isComposing) normalizeField();
