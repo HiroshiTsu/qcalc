@@ -10,8 +10,10 @@
 //             take a SettingsSnapshot (core/src/settings.ts) passed in makes it go down (one count for the three together).
 //   stores    the changes of the list of the history outside its one writer histStore (R2, §5.2 row 4): history = …, and
 //             history.push, splice, unshift, pop, shift, sort, reverse, fill, copyWithin. 0, and it stays 0.
-//   latest    the generations counted by hand in app.js (R3, §5.2 row 5): ++x, x++, x += 1 of a name or a property ending in "seq" or
-//             "Seq" (cadSeq, U.seq …). Code moved to QalcCore.async.latest makes it go down.
+//   latest    the generations counted by hand in app.js (R3, §5.2 row 5): ++x, x++, x += 1 of a name or a property ending in "seq",
+//             "gen" or "job" (any case: cadSeq, U.seq, commitGen, olderJob …), and x = (x || 0) + 1 or x = x + 1 of such a name (P.drawGen
+//             = (P.drawGen || 0) + 1). 0 since 2.2.1 stage 2 (K3): a generation comes from QalcCore.async.latest(lane), whose lane is a
+//             name of the table QalcCore.async.LANES (tests/refactor/async-lanes.cjs).
 //   clock     the time read in app.js without the clock (R5): Date.now() and new Date() with nothing in it. 0, and it stays 0 (the
 //             page reads the time through clock.now() and clock.date(), QalcCore.clock).
 //   engine    the questions of app.js to the engine that do not go through the gate of the tools, askEngine (2.2.0, D-056 EngineGate):
@@ -191,10 +193,21 @@ function storeWrites() {
 function handSeq() {
   const { sf } = parse('app.js');
   const out = [];
-  const isSeq = (e) => (ts.isIdentifier(e) && /seq$/i.test(e.text)) || (ts.isPropertyAccessExpression(e) && /seq$/i.test(e.name.text));
+  const NAME = /(?:seq|gen|job)$/i;
+  const isSeq = (e) => (ts.isIdentifier(e) && NAME.test(e.text)) || (ts.isPropertyAccessExpression(e) && NAME.test(e.name.text));
+  // ((2.2.1, stage 2) x = (x || 0) + 1 and x = x + 1: the counters the rule did not see until then (P.drawGen, U.pairSeq, Q3.seq))
+  const strip = (e) => { while (ts.isParenthesizedExpression(e)) e = e.expression; return e; };
+  const same = (a, b) => a.getText(sf) === b.getText(sf);
+  const plusOne = (e, x) => {
+    e = strip(e);
+    if (!ts.isBinaryExpression(e) || e.operatorToken.kind !== ts.SyntaxKind.PlusToken || !ts.isNumericLiteral(strip(e.right)) || strip(e.right).text !== '1') return false;
+    const l = strip(e.left);
+    return same(l, x) || (ts.isBinaryExpression(l) && l.operatorToken.kind === ts.SyntaxKind.BarBarToken && same(strip(l.left), x));
+  };
   (function walk(n) {
     const hit = ((ts.isPrefixUnaryExpression(n) || ts.isPostfixUnaryExpression(n)) && n.operator === ts.SyntaxKind.PlusPlusToken && isSeq(n.operand))
-      || (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusEqualsToken && isSeq(n.left));
+      || (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusEqualsToken && isSeq(n.left))
+      || (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken && isSeq(n.left) && plusOne(n.right, n.left));
     if (hit) out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.getText(sf).slice(0, 40) });
     ts.forEachChild(n, walk);
   })(sf);

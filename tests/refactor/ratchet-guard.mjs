@@ -45,6 +45,12 @@ const cases = [
   ['RG27', "store.set('qalc.…') outside persist (rawStores, K4)", ['app.js', "\n;(function (store) { store.set('qalc.guard', 1); })({ set() {} });\n"], 1],
   ['RG28', 'a shared state written after an await with no check of a generation (awaitWrites, K3)', ['app.js', "\n;(function () { async function guardLate() { await Bridge.send('user_defs'); P.guard = 1; } return guardLate; })();\n"], 1],
   ['RG29', 'the same with a check of its generation between them → not counted', ['app.js', "\n;(function () { async function guardLate() { const g = P.seqG; await Bridge.send('user_defs'); if (g !== P.seqG) return; P.guard = 1; } return guardLate; })();\n"], 0],
+  // ((2.2.1, stage 2, K3) the counters made by hand that the rule latest did not see until then: named gen or job, x = (x || 0) + 1
+  ['RG30', 'a generation counted by hand named gen (++fooGen) in app.js', ['app.js', '\n;(function () { let fooGen = 0; return ++fooGen; })();\n'], 1],
+  ['RG31', 'a generation counted by hand as P.barJob = (P.barJob || 0) + 1 in app.js', ['app.js', '\n;(function (P) { return P.barJob = (P.barJob || 0) + 1; })({});\n'], 1],
+  ['RG32', 'the same as x = x + 1 (fooSeq = fooSeq + 1) in app.js', ['app.js', '\n;(function () { let fooSeq = 0; fooSeq = fooSeq + 1; return fooSeq; })();\n'], 1],
+  ['RG33', 'a sum that is not a counter (fooGen = barGen + 1, total = total + 1) → not counted', ['app.js', '\n;(function (barGen) { let fooGen = 0, total = 0; fooGen = barGen + 1; total = total + 1; return fooGen + total; })(1);\n'], 0],
+  ['RG34', 'a generation of QalcCore.async.latest(lane) → not counted', ['app.js', "\n;(function (QalcCore) { const fooGen = QalcCore.async.latest('memory'); return fooGen.next(); })(window.QalcCore);\n"], 0],
 ];
 const dir = mkdtempSync(join(tmpdir(), 'ratchet-guard-'));
 const fails = [];
