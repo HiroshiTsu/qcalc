@@ -191,7 +191,9 @@
   // is very small), as the statistics do (R4-03): 1 of 10,000,000 was "0 %", it is "0.00001 %". Money keeps its smallest unit (a profit of
   // 0.0000001 is 0 yen), and digits chosen are kept. Each number shown is noted with its value (digitsSeen, for shownBefore)
   const SMALL_SIG = 3;
+  // ((2.2.0, fix/review7-stats-input, A16) v may also be a decimal worked out exactly, { m, e }, or a quotient { n, d }: shown by fmtDigitsDec)
   function fmtDigits(key, v, auto, kind, small) {
+    if (v && typeof v === 'object') return fmtDigitsDec(key, v, auto, kind, small);
     if (!isFinite(v)) return '';
     const r = digitsRule(key, auto, kind, 'js');
     const p = roundDigits(jsDigits(v), r.m, r.n, r.zeros, r.minDec, false, r.round);

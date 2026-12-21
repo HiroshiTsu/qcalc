@@ -3370,6 +3370,7 @@
     "t.set-but-it-could-not-be.d1fee5": "Impostato, ma non è stato possibile salvarlo in un file",
     "t.rows-with-an-empty-cell-were.79e994": "Le righe con una cella vuota sono state escluse ({0}): i due valori di una riga restano insieme",
     "t.was-deleted-but-this-could.6064ba": "{0} è stato eliminato, ma non è stato possibile salvarlo in un file: {0} tornerà al prossimo avvio di QCalc",
+    "t.some-values-differ-only-past.01bcb0": "Alcuni valori differiscono solo oltre le 15-17 cifre usate da questo calcolo, che quindi non li distingue: retta, r e R² non vengono mostrati (—)",
     "t.settings.c7f73b": "Impostazioni",
     "t.seven-colors-for-the-keys.ef7621": "Sette colori per i tasti e le evidenziazioni, nel tema chiaro e scuro",
     "t.shape.ea5c1a": "Forma",

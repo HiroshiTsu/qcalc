@@ -3365,6 +3365,7 @@
     "t.set-but-it-could-not-be.d1fee5": "Sudah diatur, tetapi tidak dapat disimpan ke file",
     "t.rows-with-an-empty-cell-were.79e994": "Baris dengan sel kosong tidak dimasukkan ({0}): dua nilai dalam satu baris tetap berpasangan",
     "t.was-deleted-but-this-could.6064ba": "{0} sudah dihapus, tetapi tidak dapat disimpan ke file: {0} akan kembali saat QCalc dibuka lagi",
+    "t.some-values-differ-only-past.01bcb0": "Beberapa nilai hanya berbeda setelah 15 sampai 17 digit yang dipakai perhitungan ini, sehingga tidak dapat dibedakan: garis, r, dan R² tidak ditampilkan (—)",
     "t.settings.c7f73b": "Setelan",
     "t.seven-colors-for-the-keys.ef7621": "Tujuh warna untuk tombol dan sorotan, dalam tema terang dan gelap",
     "t.shape.ea5c1a": "Bentuk",

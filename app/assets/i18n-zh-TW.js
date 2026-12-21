@@ -3378,6 +3378,7 @@
     "t.set-but-it-could-not-be.d1fee5": "已設定，但無法儲存到檔案",
     "t.rows-with-an-empty-cell-were.79e994": "有空白儲存格的列未放入（{0} 列）：同一列的兩個值保持成對",
     "t.was-deleted-but-this-could.6064ba": "已刪除 {0}，但無法儲存到檔案：重新啟動 QCalc 後 {0} 會回來",
+    "t.some-values-differ-only-past.01bcb0": "部分數值只在本計算所用的 15 至 17 位數之後才有差異，因此無法區分：不顯示直線、r 與 R²（—）",
     "t.settings.c7f73b": "設定",
     "t.seven-colors-for-the-keys.ef7621": "按鍵與強調顯示有七種顏色可選（淺色與深色主題皆可）",
     "t.shape.ea5c1a": "圖形",

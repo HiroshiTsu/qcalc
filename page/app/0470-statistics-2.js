@@ -203,6 +203,48 @@
     store.set('qalc.stats', Object.assign(s, o));
     openStatsTool();
   };
+  // ((2.2.0, fix/review7-stats-input, A16, the owner's decision of 12-21 12:27) the values of one column worked out in decimals from the texts
+  // typed (QalcCore.numbers: every digit), for when a number of JavaScript does not give a typed value back: what statOne gives, the sum,
+  // the median, the quartiles and the extremes exact, the mean and the variances as quotients (n, d: rounded where they are shown, as
+  // fmtDigitsDec rounds them), the standard deviations to 25 digits past their size (statSqrt), the modes counted on the decimals (two
+  // values one number of JavaScript are two values). null when a text is not a decimal (past LIMITS)
+  function statOneDec(ts) {
+    const Q = QalcCore.numbers, ds = ts.map((t) => Q.parseDec(String(t).replace(/^(-?)\./, '$10.')));
+    if (!ds.length || ds.some((d) => !d)) return null;
+    const n = ds.length, N = Q.dec(BigInt(n), 0), add = Q.decAdd, mul = Q.decMul, cmp = Q.decCmp;
+    const minus = (a, b) => add(a, mul(b, Q.dec(-1n, 0))), half = (a, b) => mul(add(a, b), Q.dec(5n, -1));
+    const o = ds.map((d, i) => [d, i]).sort((a, b) => cmp(a[0], b[0]) || a[1] - b[1]).map((e) => e[0]);
+    const med = (v) => (v.length % 2 ? v[(v.length - 1) / 2] : half(v[v.length / 2 - 1], v[v.length / 2]));
+    let sum = Q.dec(0n, 0), sq = Q.dec(0n, 0);
+    for (const d of ds) { sum = add(sum, d); sq = add(sq, mul(d, d)); }
+    const m2n = minus(mul(N, sq), mul(sum, sum)); // (n times the sum of the squares of the differences from the mean)
+    const h = Math.floor(n / 2), lower = o.slice(0, h), upper = o.slice(n - h), runs = [];
+    let top = 0;
+    for (let i = 0; i < n;) { let j = i; while (j < n && cmp(o[j], o[i]) === 0) j++; runs.push([o[i], j - i]); top = Math.max(top, j - i); i = j; }
+    // (QUARTILE.INC: the place (n − 1) p, p a quarter, between two values: its part is 0, 1/4, 1/2 or 3/4)
+    const inc = (p4) => { const at = (n - 1) * p4, lo = Math.floor(at / 4); return add(o[lo], mul(Q.dec(BigInt((at % 4) * 25), -2), minus(o[Math.min(lo + 1, n - 1)], o[lo]))); };
+    const vp = { n: m2n, d: mul(N, N) }, vs = n > 1 ? { n: m2n, d: mul(N, Q.dec(BigInt(n - 1), 0)) } : null;
+    return { n, sum, mean: { n: sum, d: N }, median: med(o), modes: top > 1 ? runs.filter((r) => r[1] === top).map((r) => r[0]) : [], top, vs, vp,
+      sds: vs && statSqrt(vs), sdp: statSqrt(vp), q1: n > 1 ? med(lower) : null, q3: n > 1 ? med(upper) : null, min: o[0], max: o[n - 1],
+      range: minus(o[n - 1], o[0]), iqr: n > 1 ? minus(med(upper), med(lower)) : null, inc1: inc(1), inc3: inc(3) };
+  }
+  // the square root of a quotient { n, d } of decimals (not below 0) as a decimal, cut 25 digits past its size (null past LIMITS): the whole
+  // number √(n · 10^(2k) / d) by Newton's method on BigInt, from a power of two above it
+  /** @param {{ n: { m: bigint, e: number }, d: { m: bigint, e: number } }} x */
+  function statSqrt(x) {
+    const size = (d) => (d.m < 0n ? -d.m : d.m).toString().length + d.e;
+    if (x.n.m === 0n) return QalcCore.numbers.parseDec('0');
+    const k = 25 + Math.max(0, Math.ceil((size(x.d) - size(x.n)) / 2) + 1), sh = x.n.e - x.d.e + 2 * k;
+    let a = x.n.m, b = x.d.m;
+    if (sh >= 0) a *= 10n ** BigInt(sh); else b *= 10n ** BigInt(-sh);
+    if (b < 0n) { a = -a; b = -b; }
+    const v = a / b;
+    if (v <= 0n) return QalcCore.numbers.parseDec('0');
+    let r = 1n << BigInt(Math.ceil(v.toString(2).length / 2));
+    for (;;) { const y = (r + v / r) >> 1n; if (y >= r) break; r = y; }
+    const t = r.toString().padStart(k + 1, '0');
+    return QalcCore.numbers.parseDec(t.slice(0, t.length - k) + '.' + t.slice(t.length - k));
+  }
   function openStatsTool() {
     const p = panel('stats', tr('t.statistics.2086b2', 'Statistics', '統計'), (p) => {
       const saved = store.get('qalc.stats', null) || {};
@@ -450,6 +492,8 @@
       const halves = (ts, vs) => { const o = decOrder(ts, vs), h = Math.floor(o.length / 2); return { lower: o.slice(0, h), upper: o.slice(o.length - h) }; };
       const lost = (t, v) => { const d = decOf(t), e = decOf(String(v)); return !d || !e || QalcCore.numbers.decCmp(d, e) !== 0; };
       const nearly = (t) => (near && /\d/.test(t) ? '≈ ' + t : t);
+      // ((A16, 12-21 12:27) two different values typed in a column that are one number of JavaScript (9007199254740993 and …992)
+      const clashed = (ts, vs) => { const m = new Map(); return ts.some((t, i) => { const d = decOf(t), e = m.get(vs[i]); if (e === undefined) { m.set(vs[i], d); return false; } return !d || !e || QalcCore.numbers.decCmp(d, e) !== 0; }); };
       const run = () => {
         tx = []; ty = []; near = false;
         seen = digitsMark();
@@ -486,27 +530,50 @@
         if (D.cols === 1) {
           // (tx: as many as xs, or none when only the numbers are given)
           const T = tx.length === xs.length ? tx : xs, s = statOne(xs), H = halves(T, xs), L = list(T), dash = '—';
-          row(outs, tr('t.mean.51cda5', 'Mean', '平均'), 'x̄', A(s.mean), 'mean(' + L + ')', true);
-          row(outs, tr('t.count.66e129', 'Count', '個数'), 'n', String(s.n), String(s.n));
-          row(outs, tr('t.sum.fc9ce1', 'Sum', '合計'), 'Σx', Bd(s.sum), 'total(' + L + ')');
-          row(outs, tr('t.median.b887ba', 'Median', '中央値'), '', A(s.median), 'median(' + L + ')');
-          const mo = row(outs, tr('t.mode.a7b93d', 'Mode', '最頻値'), s.modes.length ? trf('t.times.72f0ed', '{0} times', '{0} 回', s.top) : '', s.modes.length ? s.modes.map((x) => Bd(x)).join(', ') : tr('t.none-every-value-once.7daee8', 'none (every value once)', 'なし（どの値も 1 回）'), s.modes.length === 1 ? 'mode(' + L + ')' : '');
-          if (!s.modes.length) mo.querySelector('.geo-val').classList.add('geo-val-text'); // (words, not a number)
-          row(outs, tr('t.standard-deviation-sample.bcd0c3', 'Standard deviation (sample)', '標準偏差（標本）'), tr('t.s-divided-by-n-1.6a0ff3', 's, divided by n − 1', 's、n − 1 で割る'), s.n > 1 ? A(Math.sqrt(s.vs)) : dash, s.n > 1 ? 'stdev(' + L + ')' : '');
-          row(outs, tr('t.standard-deviation.0f6b78', 'Standard deviation (population)', '標準偏差（母集団）'), tr('t.divided-by-n.a37545', 'σ, divided by n', 'σ、n で割る'), A(Math.sqrt(s.vp)), 'stdevp(' + L + ')');
-          if (s.n > 1) row2(outs, tr('t.quartiles.a666c9', 'Quartiles', '四分位数'), '', ['Q1', A(s.q1), 'median(' + list(H.lower) + ')'], ['Q3', A(s.q3), 'median(' + list(H.upper) + ')']);
+          // ((2.2.0, fix/review7-stats-input, A16, the owner's decision of 12-21 12:27) a value typed that a number of JavaScript does not give
+          // back (near): every result worked out in decimals from the texts (statOneDec, shown by fmtDigits as decimals), the modes counted on them;
+          // else with the numbers, as before. Until then the screen showed the numbers' results, marked ≈: 9007199254740993 and …992 had a
+          // mode "2 times" and a standard deviation of 0.00 (it is 0.71)
+          const x = near && tx.length === xs.length ? statOneDec(tx) : null;
+          const Ax = (q) => (q ? fmtDigits('stats', q, { m: 'dec', n: dx + 2, zeros: true }, undefined, true) : dash), Bx = (q) => (q ? fmtDigits('stats', q, { m: 'dec', n: dx, zeros: true }, undefined, true) : dash);
+          const v = x ? { n: x.n, mean: Ax(x.mean), sum: Bx(x.sum), median: Ax(x.median), modes: x.modes.map(Bx), top: x.top, sds: x.vs ? Ax(x.sds) : dash, sdp: Ax(x.sdp),
+            q1: x.n > 1 ? Ax(x.q1) : dash, q3: x.n > 1 ? Ax(x.q3) : dash, min: Bx(x.min), max: Bx(x.max), range: Bx(x.range), iqr: x.n > 1 ? Ax(x.iqr) : dash, vs: x.vs ? Ax(x.vs) : dash, vp: Ax(x.vp), inc1: Ax(x.inc1), inc3: Ax(x.inc3) }
+            : { n: s.n, mean: A(s.mean), sum: Bd(s.sum), median: A(s.median), modes: s.modes.map((m) => Bd(m)), top: s.top, sds: s.n > 1 ? A(Math.sqrt(s.vs)) : dash, sdp: A(Math.sqrt(s.vp)),
+              q1: s.n > 1 ? A(s.q1) : dash, q3: s.n > 1 ? A(s.q3) : dash, min: Bd(s.min), max: Bd(s.max), range: Bd(s.max - s.min), iqr: s.n > 1 ? A(s.q3 - s.q1) : dash, vs: s.n > 1 ? A(s.vs) : dash, vp: A(s.vp), inc1: A(s.inc1), inc3: A(s.inc3) };
+          row(outs, tr('t.mean.51cda5', 'Mean', '平均'), 'x̄', v.mean, 'mean(' + L + ')', true);
+          row(outs, tr('t.count.66e129', 'Count', '個数'), 'n', String(v.n), String(v.n));
+          row(outs, tr('t.sum.fc9ce1', 'Sum', '合計'), 'Σx', v.sum, 'total(' + L + ')');
+          row(outs, tr('t.median.b887ba', 'Median', '中央値'), '', v.median, 'median(' + L + ')');
+          const mo = row(outs, tr('t.mode.a7b93d', 'Mode', '最頻値'), v.modes.length ? trf('t.times.72f0ed', '{0} times', '{0} 回', v.top) : '', v.modes.length ? v.modes.join(', ') : tr('t.none-every-value-once.7daee8', 'none (every value once)', 'なし（どの値も 1 回）'), v.modes.length === 1 ? 'mode(' + L + ')' : '');
+          if (!v.modes.length) mo.querySelector('.geo-val').classList.add('geo-val-text'); // (words, not a number)
+          row(outs, tr('t.standard-deviation-sample.bcd0c3', 'Standard deviation (sample)', '標準偏差（標本）'), tr('t.s-divided-by-n-1.6a0ff3', 's, divided by n − 1', 's、n − 1 で割る'), v.sds, v.n > 1 ? 'stdev(' + L + ')' : '');
+          row(outs, tr('t.standard-deviation.0f6b78', 'Standard deviation (population)', '標準偏差（母集団）'), tr('t.divided-by-n.a37545', 'σ, divided by n', 'σ、n で割る'), v.sdp, 'stdevp(' + L + ')');
+          if (v.n > 1) row2(outs, tr('t.quartiles.a666c9', 'Quartiles', '四分位数'), '', ['Q1', v.q1, 'median(' + list(H.lower) + ')'], ['Q3', v.q3, 'median(' + list(H.upper) + ')']);
           else row(outs, tr('t.quartiles.a666c9', 'Quartiles', '四分位数'), 'Q1 / Q3', dash, '');
-          row2(moreOut, tr('t.smallest-largest.36fd8d', 'Smallest / largest', '最小値 / 最大値'), '', ['min', Bd(s.min), 'min(' + L + ')'], ['max', Bd(s.max), 'max(' + L + ')']);
-          row(moreOut, tr('t.range.a16c5b', 'Range', '範囲'), tr('t.largest-smallest.7717d2', 'largest − smallest', '最大 − 最小'), Bd(s.max - s.min), 'max(' + L + ') − min(' + L + ')');
-          if (s.n > 1) row(moreOut, tr('t.interquartile-range.e032ad', 'Interquartile range', '四分位範囲'), 'Q3 − Q1', A(s.q3 - s.q1), 'median(' + list(H.upper) + ') − median(' + list(H.lower) + ')');
-          if (s.n > 1) row2(moreOut, tr('t.variance-sample-population.dadc77', 'Variance (sample / population)', '分散（標本 / 母集団）'), '', ['s²', A(s.vs), 'var(' + L + ')'], ['σ²', A(s.vp), 'stdevp(' + L + ')^2']);
-          row2(moreOut, tr('t.quartiles-as-in-spreadsheets.f55dcd', 'Quartiles as in spreadsheets', '表計算ソフトの四分位数'), 'QUARTILE.INC', ['Q1', A(s.inc1), 'quartile(' + L + ', 1)'], ['Q3', A(s.inc3), 'quartile(' + L + ', 3)']);
+          row2(moreOut, tr('t.smallest-largest.36fd8d', 'Smallest / largest', '最小値 / 最大値'), '', ['min', v.min, 'min(' + L + ')'], ['max', v.max, 'max(' + L + ')']);
+          row(moreOut, tr('t.range.a16c5b', 'Range', '範囲'), tr('t.largest-smallest.7717d2', 'largest − smallest', '最大 − 最小'), v.range, 'max(' + L + ') − min(' + L + ')');
+          if (v.n > 1) row(moreOut, tr('t.interquartile-range.e032ad', 'Interquartile range', '四分位範囲'), 'Q3 − Q1', v.iqr, 'median(' + list(H.upper) + ') − median(' + list(H.lower) + ')');
+          if (v.n > 1) row2(moreOut, tr('t.variance-sample-population.dadc77', 'Variance (sample / population)', '分散（標本 / 母集団）'), '', ['s²', v.vs, 'var(' + L + ')'], ['σ²', v.vp, 'stdevp(' + L + ')^2']);
+          row2(moreOut, tr('t.quartiles-as-in-spreadsheets.f55dcd', 'Quartiles as in spreadsheets', '表計算ソフトの四分位数'), 'QUARTILE.INC', ['Q1', v.inc1, 'quartile(' + L + ', 1)'], ['Q3', v.inc3, 'quartile(' + L + ', 3)']);
           drawChart(xs, s, dx);
           hint.textContent = tr('t.the-sample-standard.a02537', 'The sample standard deviation divides by n − 1 (for a part of all the data), the population one by n (for all of it). The quartiles are the medians of the lower and the upper half (without the median when n is odd), as in school books.',
             '標本の標準偏差は n − 1 で割ります（全体の一部のデータから全体を推し量るとき）。母集団の標準偏差は n で割ります（データが全体のとき）。四分位数は、下半分と上半分のそれぞれの中央値です（n が奇数のときは中央値を除く。教科書の方法）。');
           return;
         }
         if (xs.length < 2) return fail(null, tr('t.enter-at-least-two-rows-of-x.abf745', 'Enter at least two rows of x and y', 'x と y を 2 行以上入れてください'));
+        // ((2.2.0, fix/review7-stats-input, A16, the owner's decision of 12-21 12:27) two different values of a column that are one number of
+        // JavaScript: the line, the curves, r and R² worked out with those numbers would be wrong ("every x is the same" for 9007199254740993
+        // and …992), so "—" and why; the means worked out in decimals (statOneDec)
+        if (tx.length === xs.length && ty.length === ys.length && (clashed(tx, xs) || clashed(ty, ys))) {
+          msg.textContent = tr('t.some-values-differ-only-past.01bcb0', 'Some values differ only past the 15 to 17 digits this calculation works with, so it cannot tell them apart: the line, r and R² are not shown (—)', '一部の値は、この計算が使う 15〜17 桁より後でしか違わないため、区別できません。直線・r・R² は出しません（—）');
+          row(outs, tr('t.regression-line.85336d', 'Regression line', '回帰直線'), '', '—', '');
+          row(outs, tr('t.correlation-coefficient.1b288f', 'Correlation coefficient', '相関係数'), 'r', '—', '');
+          row(outs, tr('t.coefficient-of-determination.b68c55', 'Coefficient of determination', '決定係数'), 'R²', '—', '');
+          row(outs, tr('t.rows.52d0b3', 'Rows', '行の数'), 'n', String(xs.length), String(xs.length));
+          const mx = statOneDec(tx), my = statOneDec(ty), M = (q, d) => (q ? fmtDigits('stats', q.mean, { m: 'dec', n: d + 2, zeros: true }, undefined, true) : '—');
+          row2(moreOut, tr('t.means-of-x-and-y.53080c', 'Means of x and y', 'x と y の平均'), '', ['x̄', M(mx, dx), 'mean(' + list(tx) + ')'], ['ȳ', M(my, dy), 'mean(' + list(ty) + ')']);
+          return;
+        }
         const models = statModels(xs, ys), lin = models.find((m) => m[0] === 'linear');
         if (!lin) return fail(null, tr('t.every-x-is-the-same-so-no.37002b', 'Every x is the same, so no line can be drawn: enter different x', 'x がすべて同じなので、直線を引けません。違う x を入れてください'));
         // (1.16.0) the curve chosen above the results: the line (free) or another (QCalc Pro); one that cannot be worked
