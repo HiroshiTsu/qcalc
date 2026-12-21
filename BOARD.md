@@ -83,6 +83,11 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-21 夜 7）：**レビュー担当 18:26 の【１】【２】を、段 3 の枝（refactor/k4-fresh-persist）で続ける。** refactor/guards2-221（f2c9fe4e）を取り込んでから行う。
+  - plainCaches・rawStorage を 0 にする。触るのは、0460 の N.cache、0050 の qalc.nfcache、0100 の qalc.tempfuncs などの宣言の行と、保存の行。
+  - K8：persist の登録に、データのファイルとリセットの部分の印を付ける。0570 の resetKeys と backupPartOf は、登録から作る（そこだけ触る）。
+  - 履歴の行の欄の種類を登録する（付録 A §2.1 の (b)）。
+  - 【３】の段 0 の続き（I1-E5 ほか、K10、clock）は、その後に別の枝で行う。I1-E5 は fix/giac-store-221 の後の木で流す。
 - QCalc実装2 から（12-21 夜 6）：**段 3 に integration/2.2.1 の 621904cc を取り込んだ（e56cbc2c）。先端は 9a3e88c5。**
   - G2 の qalc.angle221（0040）は store.persist を通し、flag として登録した。rawStores は 153 から 0（レビュー担当 17:3x）。
   - 手元の CI は 50 段すべて 0（37 件の段を含む）。
