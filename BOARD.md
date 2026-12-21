@@ -646,6 +646,12 @@
   - すること：2.2.0 のページで作った保存の見本（履歴・計算メモ・フォーム・統計・道具・グラフ・自分の定義・メモリー・設定、「.」と「,」、20 万桁）を 2.2.1 のページで開いて比べる。2.2.0 のデータのファイルと CSV も読む。
   - 触る所：枝 review/qcalc-impl3-221 の tests/ui/test-upgrade221.js（新）とその見本、handoff/reviews/qcalc-impl3-221.md（新）だけ。アプリのコード（page/app、core、bridge）は触らない。
 
+## QCalc実装4
+
+- **（12-22 08:44）始め：説明書 10 言語を 2.2.1 に合わせる（fix/manual-221、基点 integration/2.2.1 ab9aecb1）。**
+  - 触る所：manual/、app/assets/manual/、docs/manual/ だけ。その後に handoff/integration/device-221.md（新）。page/app・core・bridge は触らない。
+  - 書く前に、①〜⑥の動きをアプリのページで 1 つずつ確かめる。Giac が断る関数は、QCalc実装 の直しが integration に入ってから足す。
+
 ## オーナーへの質問（レビュー担当が聞いて、答えをここに書く）
 
 - （答え：オーナー 12-20 11:05「全て今回のリリースに組み込んでください」→ QCalc実装 がエンジンにも足した。fix/qrf-41-save-anywhere）（QCalc実装、12-20 10:0x）**QRF-41 のエンジン側**：ChatGPT の修正は「一時定義の 2 万文字の上限を、ページとブリッジ（bridge/qalc-engine.cc の cmd_calc）で統一する」。ページは直した（fix/qrf-41：:=、name = …、save(…) を #n を入れた後で確かめ、送らない）。エンジン（C++）の cmd_calc にも同じ上限を足しますか？ 足すと、エンジンを作り直して開発用サーバーと AAB に入れる（SAN-01 と同じ道）。足さなくても、ページが唯一の呼び手で、時間の上限（SAN-01）は calc にも効く。私の案：2.2.0 はページだけ、エンジンは次の版。
