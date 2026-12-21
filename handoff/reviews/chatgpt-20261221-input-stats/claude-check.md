@@ -42,3 +42,11 @@
 - 試案は参考にとどめる。直すときは、review-220.cjs の試験を tests/refactor/ に移し、失敗から成功への変化を示す。
 - 不具合ごとに 9 項目の記録（handoff/quality/defect-record-template.md）を書く。
 - 数値や表示に触れる変更は、20 万桁の回帰試験で前後を比べる。
+
+## 追加：リファクタリングの設計案（refactoring-plan.md、12-21 11:25 着）
+
+- ChatGPT が、A1〜A16 を繰り返さないための共通化の案を出した。
+  - 中心の決まり：表示を変えても、次の計算に渡る値は変わらない。
+  - 中身：履歴の値の型（Operand、RowValue）、統計の入口を 1 つにする、CSV を読む前に完成形を検査する、式と会計の金額を分ける、操作ごとの世代番号、入力の性能の計測。
+- 案が名前を挙げた関数と npm のスクリプトは、2fffed86 に全部ある（readAmount、parseDec、decEq、decCmp、fitsShown、valueForNext、roundingOf、HistoryRow、checkRow、saveChecked、restoreSafely、latest、uniqueNumbers、ansAt、LIMITS、typecheck、build:core、check:core、check:app、ratchet、test）。
+- 扱い（オーナーの判断待ち）：2.2.1 は小さな直し（fix/）だけにする。共通化は次の版で refactor/ に分ける。案の §7 も、小さな直しを先に出し、その合格を保ったまま共通化する順にしている。
