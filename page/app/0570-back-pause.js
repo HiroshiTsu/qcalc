@@ -26,28 +26,13 @@
     ['study', tr('t.study-records-the-practice.400a15', 'Study records: the practice problems, your own physics formulas', '勉強の記録：練習問題の記録・自分の物理の公式など')]
   ];
   const RESET_UNDO_MS = 10000;
-  const RESET_PLOT = ['qalc.plot.exprs', 'qalc.plot.min', 'qalc.plot.max', 'qalc.plot.mode', 'qalc.plot.equal', 'qalc.plot.equalFor', 'qalc.plot.sliders', 'qalc.plot.param.min', 'qalc.plot.param.max',
-    'qalc.plot.polar.min', 'qalc.plot.polar.max', 'qalc.plot3d.exprs', 'qalc.plot3d.equal', 'qalc.plot3d.res', 'qalc.plot3d.rims', 'qalc.plot3d.see', 'qalc.plot3d.xmin', 'qalc.plot3d.xmax',
-    'qalc.plot3d.ymin', 'qalc.plot3d.ymax', 'qalc.plot3d.sliders'];
+  // ((2.2.1, stage 3, K8) the keys of a part: those registered with it (QalcCore.persist.PAGE_KEYS, part), and the keys here now that match a
+  // pattern of it (qalc.digits.*, qalc.tool.*). Until then the lists were made by hand here and in backupPartOf, and a key added elsewhere
+  // could be left out of both (qalc.rev, the solid of revolution's axis and k, was)
   function resetKeys(part) {
     const ls = [];
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('qalc.') === 0) ls.push(k); } } catch (e) { }
-    const pre = (x) => ls.filter((k) => k.indexOf(x) === 0);
-    // ((2.2.0, fix/symbol-settings-backup) and the symbols marked "I knew it" in the dictionary of symbols (D-054 S3)
-    const study = ['qalc.practice.redo', 'qalc.physics.own', 'qalc.tool.physics', 'qalc.tool.practice', 'qalc.learn', 'qalc.symlearned'];
-    if (part === 'history') return ['qalc.history', 'qalc.histno', 'qalc.draft', 'qalc.memory', 'qalc.histimport', 'qalc.ansnos'];
-    if (part === 'notes') return ['qalc.notes'];
-    if (part === 'study') return study;
-    if (part !== 'settings') return [];
-    const all = ['qalc.settings', 'qalc.touched', 'qalc.lang', 'qalc.langsys', 'qalc.conv', 'qalc.conv.recent', 'qalc.tools.recent', 'qalc.lists.tab', 'qalc.area.mode', 'qalc.stats', 'qalc.shapes',
-      'qalc.sections', 'qalc.profile', 'qalc.stl', 'qalc.vol.custom', 'qalc.vol.signed', 'qalc.forms', 'qalc.tablecopy', 'qalc.tbopen',
-      // ((2.2.0, fix/symbol-settings-backup) the page of symbols (D-054 S2): its field, the pinned and the recent symbols, <= → ≤ as typed;
-      // kept in storage keys of their own, they were neither in the data file nor cleared with the settings)
-      'qalc.symfield', 'qalc.sympins', 'qalc.symrecent', 'qalc.symreplace',
-      // (and the programmer's keys: the base typed, the width and the sign, kept since 1.x on the phone only: found while looking for the others)
-      'qalc.prog']
-      .concat(RESET_PLOT, DIGIT_SCREENS().map((x) => 'qalc.digits.' + x[0]), TOOLS.map((t) => 'qalc.tool.' + t[0]), pre('qalc.digits.'), pre('qalc.tool.'), pre('qalc.plot.'), pre('qalc.plot3d.'));
-    return Array.from(new Set(all)).filter((k) => !/\.ok$/.test(k) && study.indexOf(k) < 0);
+    return part === 'defs' ? [] : store.saved.resetKeys(part, ls);
   }
   function resetSheet() {
     if (sheetResolve) closeSheet(null);
@@ -217,16 +202,11 @@
     ['settings', tr('t.settings-with-what-the-tools.57f3c2', 'Settings, with what the tools and the graph keep', '設定（道具やグラフに残る入力も）')],
     ['study', tr('t.study-records-the-practice.400a15', 'Study records: the practice problems, your own physics formulas', '勉強の記録：練習問題の記録・自分の物理の公式など')]
   ];
-  const BACKUP_HIST = ['qalc.history', 'qalc.histno', 'qalc.draft', 'qalc.memory', 'qalc.ansnos']; // (ansnos: 2.1.0, B-10 A02)
-  // the part a key of the file belongs to, or '' when it is not one that "Export data…" writes
+  // the part a key of the file belongs to, or '' when it is not one that "Export data…" writes ((2.2.1, stage 3, K8) the registry's: the
+  // language of the system (qalc.langsys) and what lasts a moment (qalc.histimport) are reset but not in the file)
   function backupPartOf(k) {
     if (typeof k !== 'string' || k.length > 80 || k.indexOf('qalc.') !== 0) return '';
-    if (BACKUP_HIST.indexOf(k) >= 0) return 'history';
-    if (k === 'qalc.notes') return 'notes';
-    if (resetKeys('study').indexOf(k) >= 0) return 'study';
-    if (k === 'qalc.langsys' || /\.ok$/.test(k)) return '';
-    if (resetKeys('settings').indexOf(k) >= 0 || /^qalc\.(digits|tool|plot|plot3d)\.[A-Za-z0-9_-]{1,40}$/.test(k)) return 'settings';
-    return '';
+    return store.saved.filePart(k);
   }
   const plainObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
   // ((2.2.1, stage 3, K4) a table kept with its number format ({ kept: 1, nf, t }, QalcCore.persist: the notes): what is inside

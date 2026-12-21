@@ -923,6 +923,8 @@ core.persist = (function () {
 // The keys: exact names, or patterns with * for one part between dots (qalc.tool.*); an exact name is looked up first, then the patterns
 // in their order.
 const KINDS = ['flag', 'count', 'text', 'data', 'expr', 'table'];
+const PARTS = ['history', 'notes', 'settings', 'study'];
+const ROW_KINDS = ['engine', 'text', 'flag', 'count', 'data'];
 const PART = /^[A-Za-z0-9_]+$/;
 const isKept = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && x.kept === 1 && typeof x.nf === 'string';
 const isObject = (x) => !!x && typeof x === 'object';
@@ -967,7 +969,14 @@ function registry(table) {
             throw new TypeError('persist: the words of "' + key + '" need fields');
         if (e.words !== undefined)
             new RegExp(e.words); // (a source that is not one throws here)
-        const frozen = Object.freeze({ kind: e.kind, fields: e.fields ? Object.freeze(e.fields.slice()) : undefined, own: e.own, words: e.words });
+        if (e.part !== undefined && e.part !== null && PARTS.indexOf(e.part) < 0)
+            throw new TypeError('persist: "' + String(e.part) + '" of "' + key + '" is not a part');
+        if (e.file !== undefined && (typeof e.file !== 'boolean' || !e.part))
+            throw new TypeError('persist: the file of "' + key + '" needs its part');
+        if (e.rows !== undefined && (e.kind !== 'data' || !e.rows || typeof e.rows !== 'object' || !Object.keys(e.rows).every((f) => ROW_KINDS.indexOf(e.rows[f]) >= 0)))
+            throw new TypeError('persist: the rows of "' + key + '" need the kind data and a kind for each field');
+        const frozen = Object.freeze({ kind: e.kind, fields: e.fields ? Object.freeze(e.fields.slice()) : undefined, own: e.own, words: e.words,
+            part: e.part, file: e.file, rows: e.rows ? Object.freeze(Object.assign({}, e.rows)) : undefined });
         if (parts.indexOf('*') < 0)
             exact.set(key, frozen);
         else
@@ -1017,6 +1026,23 @@ function registry(table) {
                 return typeof v === 'string' ? { kept: 1, nf: form.nf, e: form.toEngine(v) } : v;
             return isObject(v) ? { kept: 1, nf: form.nf, t: texts(e, v, (t) => form.toEngine(t)) } : v;
         },
+        resetKeys(part, present) {
+            const out = [];
+            for (const [key, e] of exact)
+                if (e.part === part)
+                    out.push(key);
+            for (const key of present || [])
+                if (typeof key === 'string' && !exact.has(key) && out.indexOf(key) < 0) {
+                    const e = entry(key);
+                    if (e && e.part === part)
+                        out.push(key);
+                }
+            return out;
+        },
+        filePart(key) {
+            const e = entry(key);
+            return e && e.part && e.file !== false ? e.part : '';
+        },
         decode(key, stored, form) {
             const e = entry(key);
             if (!e || !isKept(stored) || (e.kind !== 'expr' && e.kind !== 'table') || (e.kind === 'table' && e.own))
@@ -1027,48 +1053,69 @@ function registry(table) {
         }
     });
 }
-const t = (...fields) => Object.freeze({ kind: 'table', fields: Object.freeze(fields) });
+// an entry of the page: its kind and its part of the reset and the data file (null: neither), and more
+const k = (kind, part, more) => Object.freeze(Object.assign({ kind, part }, more || {}));
+const t = (part, ...fields) => k('table', part, { fields: Object.freeze(fields) });
+const ROW = Object.freeze({
+    // ((§2.1 of appendix A) the expression and its own approximate decimals (unc) apart from the answer: each in the engine's form; the width
+    // of an approximate answer is not kept (stage 4, the Operand's approx; its column in the CSV is for the next version)
+    expr: 'engine', input: 'engine', unc: 'engine', result: 'engine', tail: 'engine', ign: 'engine',
+    note: 'text', angle: 'text', tool: 'text', icon: 'text', tin: 'text', shownHow: 'text',
+    approx: 'flag', cut: 'flag', big: 'flag', star: 'flag', noans: 'flag', shownRound: 'flag', formula: 'flag', edited: 'flag',
+    n: 'count', base: 'count', t: 'count', prec: 'count', fs: 'count',
+    cmp: 'data', msgs: 'data', ansAt: 'data', units: 'data', cas: 'data', round: 'data', state: 'data', mini: 'data'
+});
 /**
- * Every key app.js saves (the page's registry: QalcCore.persist.registry(PAGE_KEYS)). An expression typed and the tables of typed texts
- * keep their number format from 2.2.1 (WW-2; the calculation notes and the drafts of the forms too, the owner 12-21 18:30).
+ * Every key app.js saves (the page's registry: QalcCore.persist.registry(PAGE_KEYS)), with its kind and ((K8) its part of "Reset
+ * everything…" and of the data file: a key added without them stops the tests). An expression typed and the tables of typed texts keep
+ * their number format from 2.2.1 (WW-2; the calculation notes and the drafts of the forms too, the owner 12-21 18:30).
  */
 const PAGE_KEYS = Object.freeze({
-    // flags
-    'qalc.ansFromPage': 'flag', 'qalc.defaults115': 'flag', 'qalc.hedittip': 'flag', 'qalc.moved112': 'flag', 'qalc.natural122': 'flag',
-    'qalc.plot.ok': 'flag', 'qalc.plot3d.ok': 'flag', 'qalc.plot.equal': 'flag', 'qalc.rev3dfree': 'flag', 'qalc.revhint': 'flag',
-    'qalc.shape3dfree': 'flag', 'qalc.tbopen': 'flag', 'qalc.symreplace': 'flag', 'qalc.vol.signed': 'flag', 'qalc.angle221': 'flag',
-    // numbers: counts and times
-    'qalc.histno': 'count', 'qalc.histimport': 'count', 'qalc.langinit': 'count', 'qalc.rates.try': 'count', 'qalc.backup.last': 'count',
-    'qalc.backup.saving': 'count', 'qalc.trycadon': 'count',
-    // texts: names, choices, dates
-    'qalc.lang': 'text', 'qalc.news': 'text', 'qalc.mark122': 'text', 'qalc.lists.tab': 'text', 'qalc.area.mode': 'text', 'qalc.plot.mode': 'text',
-    'qalc.plot3d.res': 'text', 'qalc.symfield': 'text', 'qalc.tablecopy': 'text', 'qalc.backuptip': 'text', 'qalc.skintip': 'text',
-    'qalc.try3d': 'text', 'qalc.trycad': 'text', 'qalc.tool.fmt0': 'text',
-    // as the page gives them: no number typed in them, or their numbers in the engine's form (the history, the memory, the draft, the RPN
-    // stack); the notes and the forms as typed (未実施, above)
-    'qalc.settings': 'data', 'qalc.touched': 'data', 'qalc.history': 'data', 'qalc.ansnos': 'data', 'qalc.memory': 'data', 'qalc.draft': 'data',
-    'qalc.rpn': 'data', 'qalc.prog': 'data', 'qalc.learn': 'data', 'qalc.review': 'data', 'qalc.sympins': 'data', 'qalc.symrecent': 'data',
-    'qalc.symlearned': 'data', 'qalc.conv.recent': 'data', 'qalc.tools.recent': 'data', 'qalc.tool.practice': 'data', 'qalc.practice.redo': 'data',
-    'qalc.resetundo': 'data', 'qalc.resetstep': 'data', 'qalc.digits.*': 'data', 'qalc.plot.sliders': 'data', 'qalc.plot3d.sliders': 'data',
-    'qalc.plot3d.see': 'data', 'qalc.plot3d.rims': 'data',
-    // written straight to localStorage, not to the app's file: the format of the phone's locale found at a start (localeFormat), and the
-    // switches of the developer's screen
-    'qalc.nfcache': 'data', 'qalc.dev.*': 'text',
+    // ---- the history: its lines (their fields: ROW), its numbers, the input field's draft, the memory; what lasts a moment, reset only
+    'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('data', 'history'),
+    'qalc.memory': k('data', 'history'), 'qalc.ansnos': k('data', 'history'), 'qalc.histimport': k('count', 'history', { file: false }),
+    // ---- the notes: their lines and the cells and formulas of their tables; a line that is a comment (# or //, NOTE_COMMENT of app.js) is
+    // words and kept as typed, as the titles and the names of the columns (the owner 12-21 18:30)
+    'qalc.notes': k('table', 'notes', { fields: Object.freeze(['memos.*.lines.*', 'memos.*.table.rows.*.*', 'memos.*.table.cols.*.f']), words: '^\\s*(#(?![\\d?])|\\/\\/)' }),
+    // ---- study records
+    'qalc.practice.redo': k('data', 'study'), 'qalc.physics.own': t('study', '*.eq'), 'qalc.tool.physics': t('study', 'vals.*.*', 'own.eq', 'own.vals.*'),
+    'qalc.tool.practice': k('data', 'study'), 'qalc.learn': k('data', 'study'), 'qalc.symlearned': k('data', 'study'),
+    // ---- settings, with what the tools and the graphs keep
+    'qalc.settings': k('data', 'settings'), 'qalc.touched': k('data', 'settings'), 'qalc.lang': k('text', 'settings'),
+    'qalc.langsys': k('text', 'settings', { file: false }), // (the language of the system, set by the app: reset, not in the file)
+    'qalc.conv.recent': k('data', 'settings'), 'qalc.tools.recent': k('data', 'settings'), 'qalc.lists.tab': k('text', 'settings'),
+    'qalc.area.mode': k('text', 'settings'), 'qalc.vol.signed': k('flag', 'settings'), 'qalc.tablecopy': k('text', 'settings'),
+    'qalc.tbopen': k('flag', 'settings'), 'qalc.symfield': k('text', 'settings'), 'qalc.sympins': k('data', 'settings'),
+    'qalc.symrecent': k('data', 'settings'), 'qalc.symreplace': k('flag', 'settings'), 'qalc.prog': k('data', 'settings'),
+    'qalc.plot.mode': k('text', 'settings'), 'qalc.plot.equal': k('flag', 'settings'), 'qalc.plot.sliders': k('data', 'settings'),
+    'qalc.plot3d.res': k('text', 'settings'), 'qalc.plot3d.rims': k('data', 'settings'), 'qalc.plot3d.see': k('data', 'settings'),
+    'qalc.plot3d.sliders': k('data', 'settings'), 'qalc.digits.*': k('data', 'settings'), 'qalc.tool.fmt0': k('text', 'settings'),
     // an expression typed: the boxes and the ranges of the graphs
-    'qalc.plot.exprs': 'expr', 'qalc.plot.min': 'expr', 'qalc.plot.max': 'expr', 'qalc.plot.param.min': 'expr', 'qalc.plot.param.max': 'expr',
-    'qalc.plot.polar.min': 'expr', 'qalc.plot.polar.max': 'expr', 'qalc.plot3d.exprs': 'expr', 'qalc.plot3d.xmin': 'expr', 'qalc.plot3d.xmax': 'expr',
-    'qalc.plot3d.ymin': 'expr', 'qalc.plot3d.ymax': 'expr',
-    // tables with typed texts at their fields
-    'qalc.conv': t('va'), 'qalc.plot.equalFor': t('exprs'), 'qalc.plot3d.equal': t('exprs'), 'qalc.tool.vtable': t('a', 'b', 'step'), 'qalc.stl': t('mm'),
-    'qalc.rev': t('k', 'sk', 'own'), 'qalc.vol.custom': t('vals.*.*'), 'qalc.shapes': t('v.*.*', 'amt.*', 'dv'),
-    'qalc.profile': t('shrink', 'rows.*.*', 'inner.*.*', 'dv'), 'qalc.sections': t('rows.*.*', 'a', 'b', 'grid.*.*'),
-    'qalc.tool.physics': t('vals.*.*', 'own.eq', 'own.vals.*'), 'qalc.physics.own': t('*.eq'),
-    // ((2.2.1, the owner 12-21 18:30) the calculation notes: their lines and the cells and formulas of their tables; a line that is a comment
-    // (# or //, NOTE_COMMENT of app.js) is words and kept as typed; the titles and the names of the columns are words. The drafts of the forms
-    'qalc.notes': Object.freeze({ kind: 'table', fields: Object.freeze(['memos.*.lines.*', 'memos.*.table.rows.*.*', 'memos.*.table.cols.*.f']), words: '^\\s*(#(?![\\d?])|\\/\\/)' }),
-    'qalc.forms': t('*.vals.*'),
+    'qalc.plot.exprs': k('expr', 'settings'), 'qalc.plot.min': k('expr', 'settings'), 'qalc.plot.max': k('expr', 'settings'),
+    'qalc.plot.param.min': k('expr', 'settings'), 'qalc.plot.param.max': k('expr', 'settings'), 'qalc.plot.polar.min': k('expr', 'settings'),
+    'qalc.plot.polar.max': k('expr', 'settings'), 'qalc.plot3d.exprs': k('expr', 'settings'), 'qalc.plot3d.xmin': k('expr', 'settings'),
+    'qalc.plot3d.xmax': k('expr', 'settings'), 'qalc.plot3d.ymin': k('expr', 'settings'), 'qalc.plot3d.ymax': k('expr', 'settings'),
+    // tables with typed texts at their fields. ((K8) qalc.rev, the solid of revolution's axis, k and cross sections, was in neither the
+    // reset nor the data file before stage 3 (a list made by hand: the others of the tools were)
+    'qalc.conv': t('settings', 'va'), 'qalc.plot.equalFor': t('settings', 'exprs'), 'qalc.plot3d.equal': t('settings', 'exprs'),
+    'qalc.tool.vtable': t('settings', 'a', 'b', 'step'), 'qalc.stl': t('settings', 'mm'), 'qalc.rev': t('settings', 'k', 'sk', 'own'),
+    'qalc.vol.custom': t('settings', 'vals.*.*'), 'qalc.shapes': t('settings', 'v.*.*', 'amt.*', 'dv'),
+    'qalc.profile': t('settings', 'shrink', 'rows.*.*', 'inner.*.*', 'dv'), 'qalc.sections': t('settings', 'rows.*.*', 'a', 'b', 'grid.*.*'),
+    'qalc.forms': t('settings', '*.vals.*'),
     // tables that keep their number format themselves: the statistics (fmt) and the tools (f, src, hold: toolSaved of app.js)
-    'qalc.stats': Object.freeze({ kind: 'table', own: 'fmt' }), 'qalc.tool.*': Object.freeze({ kind: 'table', own: 'f' })
+    'qalc.stats': k('table', 'settings', { own: 'fmt' }), 'qalc.tool.*': k('table', 'settings', { own: 'f' }),
+    // ---- in neither the reset nor the data file: what was shown or tried once, the purchase and the first starts, the marks of what is
+    // under way, the RPN stack (as before 2.2.1), the caches
+    'qalc.ansFromPage': k('flag', null), 'qalc.defaults115': k('flag', null), 'qalc.hedittip': k('flag', null), 'qalc.moved112': k('flag', null),
+    'qalc.natural122': k('flag', null), 'qalc.plot.ok': k('flag', null), 'qalc.plot3d.ok': k('flag', null), 'qalc.rev3dfree': k('flag', null),
+    'qalc.revhint': k('flag', null), 'qalc.shape3dfree': k('flag', null), 'qalc.angle221': k('flag', null),
+    'qalc.langinit': k('count', null), 'qalc.rates.try': k('count', null), 'qalc.backup.last': k('count', null), 'qalc.backup.saving': k('count', null),
+    'qalc.trycadon': k('count', null), 'qalc.news': k('text', null), 'qalc.mark122': k('text', null), 'qalc.backuptip': k('text', null),
+    'qalc.skintip': k('text', null), 'qalc.try3d': k('text', null), 'qalc.trycad': k('text', null), 'qalc.review': k('data', null),
+    'qalc.rpn': k('data', null), 'qalc.resetundo': k('data', null), 'qalc.resetstep': k('data', null),
+    // written straight to storage: the format of the phone's locale found at a start (localeFormat), the switches of the developer's screen
+    // (localStorage only), the temporary functions of the engine's session (sessionStorage)
+    'qalc.nfcache': k('data', null), 'qalc.dev.*': k('text', null), 'qalc.tempfuncs': k('data', null)
 });
 return Object.freeze({ registry, PAGE_KEYS });
 })();
