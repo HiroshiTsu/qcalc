@@ -9,8 +9,8 @@
 | コミット | 内容 | 動き |
 |---|---|---|
 | b32d592e | 試験を先に：core/test/rows.test.ts、tests/ui/test-k8-rows.js、ratchet-guard の RG51・RG52 | 試験だけ |
-| （次） | core/src/history.ts に ROW_FIELDS（33 欄：種類、編集で消すか、CSV のどの列か・失うか、checkRow の確かめ、理由）。そこから EDIT_KEYS、ROW_KINDS（persist の qalc.history）、FILE_COLUMNS、FILE_KEY、lossOf、checkRow の欄を作る。sameRow（histSameLine・histMergeOk・角度・ans の比べを 1 つに）。ページは 0150 の ENTRY_KEYS、0550 の histFileSame・histCsvKey・histLoss を core に替えた。見張り rowLists（行の欄の手書きの一覧、0 で固定） | 変えない（移すだけ） |
-| （次） | tests/ui/test-notecsv210.js：段 3 で計算メモを数の書式つき（{ kept: 1, nf, t }）で保存するようになったので、中を読む | 試験の直し |
+| 0a80e278 | core/src/history.ts に ROW_FIELDS（33 欄：種類、編集で消すか、CSV のどの列か・失うか、checkRow の確かめ、理由）。そこから EDIT_KEYS、ROW_KINDS（persist の qalc.history）、FILE_COLUMNS、FILE_KEY、lossOf、checkRow の欄を作る。sameRow（histSameLine・histMergeOk・角度・ans の比べを 1 つに）。ページは 0150 の ENTRY_KEYS、0550 の histFileSame・histCsvKey・histLoss を core に替えた。見張り rowLists（行の欄の手書きの一覧、0 で固定） | 変えない（移すだけ） |
+| 9a6a2978 | tests/ui/test-notecsv210.js：段 3 で計算メモを数の書式つき（{ kept: 1, nf, t }）で保存するようになったので、中を読む | 試験の直し |
 
 ## 見つけたこと
 
