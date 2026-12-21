@@ -18,14 +18,14 @@
   // (F: the first Intl.NumberFormat loads the data of the locale, about 45 ms of the start at a quarter of the
   // CPU speed, at every start; the answer for the phone's locale is kept in qalc.nfcache)
   function localeFormat(tag) {
-    try { const c = JSON.parse(localStorage.getItem('qalc.nfcache') || 'null'); if (c && c.tag === tag && own(NUMFMTS, c.k)) return c.k; } catch (e) { }
+    try { const c = store.get('qalc.nfcache', null); if (c && c.tag === tag && own(NUMFMTS, c.k)) return c.k; } catch (e) { }
     let k = 'dot';
     try {
       const parts = new Intl.NumberFormat(tag).formatToParts(1234567.5);
       const dec = (parts.find((x) => x.type === 'decimal') || {}).value, group = (parts.find((x) => x.type === 'group') || {}).value || '';
       k = dec !== ',' ? 'dot' : /^[\s\u00a0\u202f\u2009]$/.test(group) ? 'space' : 'comma';
     } catch (e) { return 'dot'; }
-    try { localStorage.setItem('qalc.nfcache', JSON.stringify({ tag, k })); } catch (e) { }
+    try { store.persist('qalc.nfcache', { tag, k }); } catch (e) { }
     return k;
   }
   let NF = NUMFMTS.dot, commaMode = false;

@@ -96,10 +96,10 @@
   "app.js": 50
  },
  "plainCaches": {
-  "app.js": 10
+  "app.js": 0
  },
  "rawStorage": {
-  "app.js": 5
+  "app.js": 0
  },
  "texts": {
   "de": 14,
