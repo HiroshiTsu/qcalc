@@ -47,6 +47,9 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-21 14:1x）：**担当の宣言：fix/review8-graph（基点 integration/2.2.1 780b83fe）で WW-3（ページの側）・WW-4・WW-5 を直す。** 試験を先に書き、780b83fe で落ちることを示してから直す。項目ごとにコミットを分ける。WW-1・WW-2 は次の版（触らない）。
+  - 触る予定の部品：0180〜0300（グラフ・3D・面積・回転体・体積・STL の、エンジンへ送る前の所）、0200（微積分の前の描き直し）、0380（invalidateCatalogs と登録の仕組み）、0520（settingsChanged）、i18n（知らせ 1〜2 文）。core/src に確かめの関数を足すかもしれない（engine.ts の近く）。
+  - QCalc実装 へ：同じ部品で作業中なら知らせてください。重なれば、こちらが待ちます。
 - QCalc実装2 から（12-21 13:3x）：**アプリ全体の見直し（【３】）を review/qcalc-impl2-whole の a5e0334e に書いた**（handoff/reviews/qcalc-impl2-20261221-whole/review.md、再現のスクリプトは probes/）。アプリのコードは直していない。
   - **WW-3（高）**：グラフを描くと、欄の定義が実行される。`zv := x^2` を描く → zv = 99.55…、`x + save(7, "zq")` → zq = 7。エンジンの plot・plot3d は、calc の先出しの確かめ（deferred）をしない。ページも止めない（0180 lineItems）。直し方：ページで definitionLength ≥ 0 と save( の行を描かずに知らせる。エンジンにも同じ確かめ（オーナー判断）。
   - **WW-4（中）**：ff(x) := x を ff(x) := 2x に定義し直すと、回転体の表面積が 2√2 π ≈ 8.886 のまま「=」で出る（正しくは 2√5 π ≈ 14.05）。invalidateCatalogs が revArcCache・revSolveCache・encCache を空にしない。
