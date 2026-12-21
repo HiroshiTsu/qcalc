@@ -1106,7 +1106,8 @@
   }
   // (P1) text pasted into the input field: its rows and cells (lines and tabs), when it holds two or more values; else null
   function pastedValues(text) {
-    const t = String(text || '').replace(/\r\n?/g, '\n').replace(/^\n+/, '').replace(/[\s]+$/, '');
+    // ((2.2.0, A12) trimEnd: /\s+$/ looked again from each space of a long run of spaces inside the text (7, 16,000 spaces, 2: 0.09 s)
+    const t = String(text || '').replace(/\r\n?/g, '\n').replace(/^\n+/, '').trimEnd();
     if (!/[\n\t]/.test(t)) return null;
     const rows = pastedDecimals(t.split('\n').filter((l) => l.trim() !== '').map((l) => l.split('\t').map((c) => c.trim())));
     const vals = rows.map((r) => r.map(pasteValue));

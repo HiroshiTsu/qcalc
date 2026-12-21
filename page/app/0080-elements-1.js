@@ -1241,7 +1241,8 @@
           // is right after its "name(":  sin(|)  integrate(|, 0, 1)  diff(|, x, 2)
           let n = 1;
           const before = v.slice(0, s);
-          const m = before.match(/(?:[\p{L}_][\p{L}\p{N}_]*|[√∛∜])\($/u);
+          let w = s - 1; while (v[s - 1] === '(' && w > 0) { const c = /[\uDC00-\uDFFF]/.test(v[w - 1]) && w > 1 ? v.slice(w - 2, w) : v[w - 1]; if (!/^[\p{L}\p{N}_]$/u.test(c)) break; w -= c.length; }
+          const m = v[s - 1] === '(' && before.slice(Math.max(0, w - 1)).match(/(?:[\p{L}_][\p{L}\p{N}_]*|[√∛∜])\($/u); // ((A12) the name before "(" from its start found once, from the end
           // ((2.2.0, ChatGPT's 2nd review QRF-71) only the empty places of the function with it: separators, spaces and □; a typed argument
           // after them stays (1+comb(, 123) lost its 123 until then: any text after ", " was taken as empty)
           const rest = m && /^(?:[,;]\s*(?:□\s*)?)*\)/.exec(v.slice(s));

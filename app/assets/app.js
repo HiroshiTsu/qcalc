@@ -819,7 +819,10 @@
     const r0 = commaMode ? ungroupDots(raw.replace(/"[^"]*"|'[^']*'/g, '')) : '';
     if (commaMode && /\d\.\d/.test(r0)) {
       // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
-      const tok = (/(?<!\d)\d[\d.,]*\.\d[\d.,]*/.exec(r0) || ['1.5'])[0]; // ((2.2.0) never from inside a run of digits: one try per run)
+      // ((2.2.0, fix/review7-stats-input, A12: ChatGPT's review of 12-21) each run of digits, points and commas read once (match with g), the
+      // first with a point before a digit: the regular expression tried again from each digit after a comma of the run, 1,1,1,…+1.2 of 16,000
+      // groups took 0.2 s (the square of its length)
+      const tok = (r0.match(/\d[\d.,]*/g) || []).find((x) => /\.\d/.test(x)) || '1.5';
       const ex = /,/.test(tok) || /^\d{1,3}(?:\.\d{3})+$/.test(tok) ? tok.replace(/\./g, '') : tok.replace(/\./g, ',');
       return trf('t.the-decimal-sign-is-in-your.0d9e5f', 'The decimal sign is "," in your number format: type {0}, and no "." between digits (Settings → Number format)', '数の書き方の設定で、小数点は「,」です。{0} のように入れてください（数字の間に「.」は使えません。設定 →「数の書き方」）', clip(ex, 24));
     }
@@ -2592,7 +2595,8 @@
           // is right after its "name(":  sin(|)  integrate(|, 0, 1)  diff(|, x, 2)
           let n = 1;
           const before = v.slice(0, s);
-          const m = before.match(/(?:[\p{L}_][\p{L}\p{N}_]*|[√∛∜])\($/u);
+          let w = s - 1; while (v[s - 1] === '(' && w > 0) { const c = /[\uDC00-\uDFFF]/.test(v[w - 1]) && w > 1 ? v.slice(w - 2, w) : v[w - 1]; if (!/^[\p{L}\p{N}_]$/u.test(c)) break; w -= c.length; }
+          const m = v[s - 1] === '(' && before.slice(Math.max(0, w - 1)).match(/(?:[\p{L}_][\p{L}\p{N}_]*|[√∛∜])\($/u); // ((A12) the name before "(" from its start found once, from the end
           // ((2.2.0, ChatGPT's 2nd review QRF-71) only the empty places of the function with it: separators, spaces and □; a typed argument
           // after them stays (1+comb(, 123) lost its 123 until then: any text after ", " was taken as empty)
           const rest = m && /^(?:[,;]\s*(?:□\s*)?)*\)/.exec(v.slice(s));
@@ -6507,7 +6511,8 @@
   }
   // (P1) text pasted into the input field: its rows and cells (lines and tabs), when it holds two or more values; else null
   function pastedValues(text) {
-    const t = String(text || '').replace(/\r\n?/g, '\n').replace(/^\n+/, '').replace(/[\s]+$/, '');
+    // ((2.2.0, A12) trimEnd: /\s+$/ looked again from each space of a long run of spaces inside the text (7, 16,000 spaces, 2: 0.09 s)
+    const t = String(text || '').replace(/\r\n?/g, '\n').replace(/^\n+/, '').trimEnd();
     if (!/[\n\t]/.test(t)) return null;
     const rows = pastedDecimals(t.split('\n').filter((l) => l.trim() !== '').map((l) => l.split('\t').map((c) => c.trim())));
     const vals = rows.map((r) => r.map(pasteValue));
@@ -11761,7 +11766,12 @@
     if (s === undefined || s === null || s !== exprEl.selectionEnd) return null;
     if (/^[\p{L}\p{N}_]/u.test(v.slice(s))) return null; // in the middle of a name or a number
     const before = v.slice(0, s);
-    const m = /[\p{L}_][\p{L}\p{N}_]*$/u.exec(before);
+    // ((2.2.0, fix/review7-stats-input, A12: ChatGPT's review of 12-21) the letters, digits and _ before the caret found once from the end, and
+    // the name in them (from its first letter): the regular expression on the whole text tried again from each letter of a long run that
+    // ends in an operator (a1a1…+ of 16,000 characters: 0.06 s at each change of the field)
+    let w = before.length;
+    while (w > 0) { const c = /[\uDC00-\uDFFF]/.test(before[w - 1]) && w > 1 ? before.slice(w - 2, w) : before[w - 1]; if (!/^[\p{L}\p{N}_]$/u.test(c)) break; w -= c.length; }
+    const m = /[\p{L}_][\p{L}\p{N}_]*$/u.exec(before.slice(w));
     const word = m ? m[0] : '';
     const head = before.slice(0, before.length - word.length);
     const to = /(?:^|\s)(?:to|→|->)\s+$/i.exec(head);
