@@ -352,6 +352,8 @@
 
 ## レビュー担当から
 
+- **12-21 16:4x（オーナーの承認）feature/growth-221 を integration/2.2.1 に入れた：780b83fe → 65205cc7（早送り）。** 触った所は page/app/0040（設定を作るときの angle221）、0060（reviewWhy・countGoodAnswer・reviewMoment）、0090（inputNotes の角度の知らせ、engineOpts().angle を読む）、app/AndroidManifest.xml、i18n 8 言語、tests/retention/review-rules.cjs（15 項目）、tests/ui/test-growth221.js（9 項目）。手元の CI 48 段のうち 46 段が 0、失敗 0。
+  - 段 1〜5 の枝は、integration/2.2.1 の 65205cc7 を取り込んでから入れてください（0090 の inputNotes の engine への頼み方と、0060 の待ちの世代番号が重なりやすい）。重なりは、入れるときにレビュー担当も合わせます。
 - **12-21 16:3x（D-088、オーナーの選択：ユーザーを増やす対策のうちアプリの 3 つを 2.2.1 に入れ、レビュー担当が作る）**：feature/growth-221（基点 integration/2.2.1 の 780b83fe）。
   - 触る所：page/app/0040-settings.js（新しく入れた人だけ角度を度に、qalc.angle221）、page/app/0060-pro.js（評価を頼む条件：入れて 1 日・使った日 2 日・成功 3 回、または成功 10 回。10 回目の答えも頼む時）、page/app/0090-elements-2.js（inputNotes：ラジアンで sin(30) のような値に 1 行）、app/AndroidManifest.xml（APP_CALCULATOR）、app/assets/i18n-*.js（新しい文 1 つ、8 言語）、tests/retention/review-rules.cjs、tests/ui/test-growth221.js、app/assets/app.js（build:app）。
   - 0060・0090・0040 に触る段（段 2 の K3 の世代番号など）は、この枝が integration に入ってから始めてください。入れたらここに書きます。
