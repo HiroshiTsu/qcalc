@@ -448,7 +448,7 @@
     decode: (text) => { const g = parseHistoryFile(text); if (g.error) return { ok: false, why: g.error }; HIST_READ.set(g.lines, g); return { ok: true, value: g.lines }; },
     keys: (rows) => rows.filter((h) => h && typeof h === 'object' && typeof h.expr === 'string').map(histCsvKey)
   });
-  async function readHistoryFile(text) {
+  async function readHistoryFile(text) { // await-ok: a history file the user chose, put in as one step
     // ((R2, fix/r2-safestore) read with QalcCore.codec.restoreSafely: all of the file or nothing; a file the reading cannot take (it threw)
     // is said as a file that could not be read, instead of an error of the page with nothing said)
     const back = QalcCore.codec.restoreSafely(HIST_CSV, text);

@@ -186,7 +186,7 @@
     const g = areaG(), key = areaKey();
     // (1.12.0: the length follows the range by itself, so an older run that ends later must not
     // write over the newer one; until 1.11.0 it was calculated only with the button)
-    const gen = U.lenGen = (U.lenGen || 0) + 1, live = () => gen === U.lenGen && areaKey() === key;
+    const gen = U.lenGen.next(), live = () => U.lenGen.current(gen) && areaKey() === key;
     U.len.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     U.lenKey = ''; P.lenExpr = ''; showAreaMode();
     const fail = (text) => { if (!live()) return; U.len.textContent = text || tr('t.could-not-calculate-the.5d33d6', 'Could not calculate the length', '長さを計算できませんでした'); U.lenKey = key; };

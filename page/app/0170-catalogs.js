@@ -26,7 +26,7 @@
       it._q = [it.name, it.abbr, it.display, it.title, it.description, it._cat, ja].join(' ').toLowerCase();
     }
     items.sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name));
-    catalogs[kind] = items;
+    catalogs[kind] = items; // await-ok: the engine answers in order: a definition made after this request empties the catalogs after this answer
     return items;
   }
   // (1.16.2) The money of the region in the list of units, also when the engine keeps it out: the engine hides the
@@ -331,7 +331,7 @@
   //    to write a number (fraction, hex, factors).
   // Tapping a chip writes the name; a function gets its parentheses with the caret between them.
   const sugEl = $('#suggest');
-  let sugData = null, sugLoading = null, sugSeq = 0;
+  let sugData = null, sugLoading = null; const sugGen = QalcCore.async.latest('suggest');
   // the units of a category that are used most come first; the rest follow in the engine's order
   const COMMON_UNITS = {
     'Length': ['m', 'km', 'cm', 'mm', 'mi', 'ft', 'in', 'yd', 'nmi'],
@@ -700,13 +700,13 @@
   // typed: the last change was typed with the phone's keyboard. The on-screen keys write whole
   // names, so for them only the conversions after "to" are offered.
   function updateSuggest(typed) {
-    const seq = ++sugSeq;
+    const seq = sugGen.next();
     updateArgHint(); // (1.16.0: the arguments of the function the caret is in)
     const cx = sugContext();
     if (!cx || /^to$/i.test(cx.word) || (!cx.conv && (!typed || cx.word.length < 2))) { showSuggest([]); return; }
     if (!sugData) {
       showSuggest([]);
-      if (engineReady) loadSugData().then(() => { if (seq === sugSeq && sugData) updateSuggest(typed); });
+      if (engineReady) loadSugData().then(() => { if (sugGen.current(seq) && sugData) updateSuggest(typed); });
       return;
     }
     showSuggest(cx.word ? nameChips(cx.word, cx.conv, cx.conv ? unitCategory(cx.src) : '') : conversionChips(cx.src), cx);

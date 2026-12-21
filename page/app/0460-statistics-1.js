@@ -764,7 +764,7 @@
     const p = panel('notes', tr('t.calculation-notes.3f9344', 'Calculation notes', '計算メモ'), (p) => {
       const saved = store.kept('qalc.notes', null) || {};
       // ((2.1.0, fix/notes-memo-limit) every memo saved (until then the first 50: a 51st was lost at the next save)
-      const N = { memos: Array.isArray(saved.memos) && saved.memos.length ? saved.memos.slice() : [{ id: 1, title: tr('t.memo-1.ba745a', 'Memo 1', 'メモ 1'), lines: NOTE_EX()[0][1].map(decSign) }], cur: saved.cur || 1, seq: 0, cache: [], focus: null }; // cache-ok: the results of the lines of the memo shown (N.forget, N.stamp below)
+      const N = { memos: Array.isArray(saved.memos) && saved.memos.length ? saved.memos.slice() : [{ id: 1, title: tr('t.memo-1.ba745a', 'Memo 1', 'メモ 1'), lines: NOTE_EX()[0][1].map(decSign) }], cur: saved.cur || 1, gen: QalcCore.async.latest('notes'), cache: [], focus: null }; // cache-ok: the results of the lines of the memo shown (N.forget, N.stamp below)
       // ((2.2.1, stage 3, K4) the results of the lines (N.cache) are kept for the lines above the one worked out, for one version of the
       // definitions and the settings (N.stamp, NOTES_FRESH): until then the lines above kept results of before a definition or a change of
       // the angle, and the notes opened again showed them (p.fresh below)
@@ -819,7 +819,7 @@
         }
       };
       // the number of a line: what can be done with the line (a reference to it in the line being edited, insert, move, delete)
-      const lineSheet = async (i) => {
+      const lineSheet = async (i) => { // await-ok: what the user chose in the sheet
         const L = memo().lines, f = N.focus, acts = [];
         if (f !== null && f > i && f < L.length) acts.push(['ref', trf('t.write-in-line.b87763', 'Write #{0} in line {1}', '{1} 行目に #{0} を書く', i + 1, f + 1), 'accent']);
         acts.push(['above', tr('t.insert-a-line-above.776fb4', 'Insert a line above', '上に行を入れる')], ['below', tr('t.insert-a-line-below.74fc99', 'Insert a line below', '下に行を入れる')]);
@@ -908,7 +908,7 @@
         const stamp = Bridge.fresh.freshKey(NOTES_FRESH);
         if (N.stamp !== stamp) { N.forget(); N.stamp = stamp; from = 0; }
         if (isTable()) { runTable(); return; }
-        const seq = ++N.seq, L = memo().lines, rows = list.querySelectorAll('.note-line');
+        const seq = N.gen.next(), L = memo().lines, rows = list.querySelectorAll('.note-line');
         // (what the lines above give: their names, the value of the line above, the start of the sum)
         // ((2.1.0, fix/notes-d035, B-10 R3-12, D-035) and the lines in error a line may rely on: prevErr, the line above when it is in error
         // (for ans); errNames, the names whose line is in error; sumErr, the first line in error since the last total (for a total). Such a
@@ -936,7 +936,7 @@
         const DEP = /\u0000(\d+)\u0000/;
         const depErr = (n) => trf('t.fix-the-error-on-line-above.630aaa', 'Fix the error on line {0} above', '上の {0} 行目のエラーを直してください', n);
         for (let i = from; i < L.length; i++) {
-          if (seq !== N.seq) return;
+          if (!N.gen.current(seq)) return;
           const text = String(L[i] || ''), res = rows[i] && rows[i].querySelector('.note-res'), c = { text };
           N.cache[i] = c;
           if (!text.trim() || NOTE_COMMENT.test(text)) { c.done = true; if (res) { res.textContent = ''; res.classList.remove('bad'); } continue; }
@@ -988,7 +988,7 @@
             continue;
           }
           const r = await withGiac(ex.expr, engineOpts(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts(), timeout: 4000 })); // ((2.1.0, LOW-5) and Giac
-          if (seq !== N.seq) return;
+          if (!N.gen.current(seq)) return;
           c.done = true;
           // ((2.1.0) an answer the engine did not work out, as after = (undoneMessage): ∫₀^∞ sin x / x dx was "= Si(x) + C" in the notes)
           const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, ex.expr) : '';
@@ -1010,7 +1010,7 @@
         msg.textContent = '';
       };
       // ---- the table (1.16.0): the columns, the cells, the formula columns and the totals worked out
-      const TB = { seq: 0, calc: notesCalc, fx: [], foot: [] };
+      const TB = { gen: QalcCore.async.latest('notesTable'), calc: notesCalc, fx: [], foot: [] };
       // (a cell shows its value without "= "; an average with 8 significant digits at most: 1040 / 3 ≈ 346.66667)
       const calcOne = async (expr, prec, more) => {
         const key = (prec || '') + '|' + (more ? JSON.stringify(more) : '') + '|' + expr;
@@ -1020,7 +1020,7 @@
         const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr) : ''; // ((2.1.0) as a line of the notes
         const v = r.ok && r.result && !r.timeout && !und && !(r.messages || []).some((q) => q.type === 'error') ? { ok: true, expr, shown: groupText(resultText(r)).replace(/^=\s*/, '') }
           : { ok: false, err: r.timeout ? tr('t.took-too-long.e9ef5d', 'took too long', '時間がかかりすぎました') : und || localMessage(((r.messages || []).find((q) => q.type === 'error') || {}).text || r.error) || tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした') };
-        if (TB.calc.size > 3000) TB.calc.clear();
+        if (TB.calc.size > 3000) TB.calc.clear(); // await-ok: the cache's own size kept down; each run of the table checks TB.gen
         TB.calc.set(key, v);
         return v;
       };
@@ -1180,7 +1180,7 @@
           if (v === null) return;
           let n = 1; while (t.cols.some((o) => o.n === trf('t.column.9d9f12', 'Column {0}', '列{0}', n))) n++;
           const m = NOTE_ASSIGN.exec(v);
-          t.cols.push(m ? { n: m[1], f: m[2].trim() } : { n: v.trim().slice(0, 24) || trf('t.column.9d9f12', 'Column {0}', '列{0}', n), f: '' }); t.rows.forEach((r) => r.push(''));
+          t.cols.push(m ? { n: m[1], f: m[2].trim() } : { n: v.trim().slice(0, 24) || trf('t.column.9d9f12', 'Column {0}', '列{0}', n), f: '' }); t.rows.forEach((r) => r.push('')); // await-ok: the column the user named in the sheet
           save(); build(); runTable();
         });
         tbox.append(wrap, el('div', { class: 'tool-tbl-btns' }, addRow, addCol),
@@ -1199,7 +1199,7 @@
       };
       const runTable = async () => {
         if (!isTable()) return;
-        const seq = ++TB.seq, t = memo().table, nr = t.rows.length, nc = t.cols.length;
+        const seq = TB.gen.next(), t = memo().table, nr = t.rows.length, nc = t.cols.length;
         // the cells as expressions: the cells typed (with their units), the formula cells worked out; null: empty or a word
         const ex = t.rows.map(() => new Array(nc).fill(null));
         for (let j = 0; j < nc; j++) {
@@ -1225,7 +1225,7 @@
             if (blank || !uses.length && !c.f.trim()) { paint(b, null, true); continue; }
             if (word) { paint(b, { ok: false, err: trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', word) }); continue; }
             const v = await calcOne(noteExpand(normalizeExpr(c.f), names, null).expr);
-            if (seq !== TB.seq) return;
+            if (!TB.gen.current(seq)) return;
             ex[i][j] = v.ok ? v.expr : null;
             paint(b, v);
           }
@@ -1237,7 +1237,7 @@
           for (let i = 0; i < nr; i++) if (ex[i][j] !== null) parts.push('(' + ex[i][j] + ')');
           if (!parts.length) { paint(f.tot, null, true); paint(f.avg, null, true); continue; }
           let tot = await calcOne(parts.join(' + '));
-          if (seq !== TB.seq) return;
+          if (!TB.gen.current(seq)) return;
           // (1.16.0, the owner's note of 11-24, P2) a cell with a digit that is not a value ("apples 2 pcs" as the name of an
           // item) made the total "… is not a variable, function or unit": such cells left out of the total and the average
           if (!tot.ok && !t.cols[j].f) {
@@ -1245,12 +1245,12 @@
             for (let i = 0; i < nr; i++) {
               if (ex[i][j] === null) continue;
               const v = await calcOne(ex[i][j]);
-              if (seq !== TB.seq) return;
+              if (!TB.gen.current(seq)) return;
               if (v.ok) parts.push('(' + ex[i][j] + ')');
             }
             if (!parts.length) { paint(f.tot, null, true); paint(f.avg, null, true); continue; }
             tot = await calcOne(parts.join(' + '));
-            if (seq !== TB.seq) return;
+            if (!TB.gen.current(seq)) return;
           }
           // (1.16.0, the owner's note of 11-24, L4) values of different units in a column (3 kg and 2) stay a sum ("3 kg + 2"):
           // said in the total and the average, not shown as their values
@@ -1263,7 +1263,7 @@
           // (L5) the average of money with 2 decimals, as the average cost of the stocks (¥183.33, €1.83)
           const isMoney = tot.ok && /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(top);
           const avg = await calcOne('(' + parts.join(' + ') + ') / ' + parts.length, isMoney ? 0 : 8, isMoney ? { fraction: 'decimal', max_decimals: Math.max(2, MONEY().dec) } : null);
-          if (seq !== TB.seq) return;
+          if (!TB.gen.current(seq)) return;
           paint(f.avg, avg);
         }
         TB.ex = ex;
@@ -1306,7 +1306,7 @@
       const lock = () => (PRO_GATES.notes === 'pro' && !hasPro() ? '  ⭐ Pro' : '');
       const titleIn = el('input', { inputmode: 'text', 'aria-label': tr('t.name-of-the-memo.f0af6e', 'Name of the memo', 'メモの名前') });
       titleIn.addEventListener('input', () => { memo().title = titleIn.value.trim() || tr('t.memo.1fd79b', 'Memo', 'メモ'); save(); fillPick(); });
-      const delBtn = tapButton({ class: 'btn', text: tr('t.delete-this-memo.9cf520', 'Delete this memo', 'このメモを消す') }, async () => {
+      const delBtn = tapButton({ class: 'btn', text: tr('t.delete-this-memo.9cf520', 'Delete this memo', 'このメモを消す') }, async () => { // await-ok: the memo deleted after the user confirmed it
         const k = await sheet(tr('t.delete-this-memo.fe019c', 'Delete this memo?', 'このメモを消しますか？'), [['del', tr('t.delete.f6fdbe', 'Delete', '消す'), 'danger']]);
         if (k !== 'del') return;
         N.memos = N.memos.filter((m) => m.id !== N.cur);
@@ -1317,7 +1317,7 @@
       // or one line into the input field; (1.16.0) a CSV file with two columns or more also as a table (its first row: the
       // names of the columns; QCalc Pro, as tables are); ((2.0.1) true when the lines went into a memo: not when the sheet was
       // closed, a Pro feature was asked for, the memo was full, or the line went into the input field)
-      p.importLines = async (got) => {
+      p.importLines = async (got) => { // await-ok: the lines the user chose to put in, after the sheet
         // (P1: values pasted into the input field go into the example memo of a first start, as into an empty memo)
         const example = got.pasted && N.memos.length === 1 && !isTable() && JSON.stringify(memo().lines) === JSON.stringify(NOTE_EX()[0][1].map(decSign));
         const L = memo().lines, empty = example || (!isTable() && L.every((l) => !String(l).trim())), n = got.lines.length;

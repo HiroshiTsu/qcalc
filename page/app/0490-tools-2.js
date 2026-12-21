@@ -193,7 +193,7 @@
       const saved = store.get('qalc.tool.practice', null) || {};
       const st = { u: ['lin', 'quad', 'diff'].indexOf(saved.u) >= 0 || prIsIT(saved.u) ? saved.u : 'lin', lv: [1, 2, 3].indexOf(saved.lv) >= 0 ? saved.lv : 1 };
       const save = () => store.persist('qalc.tool.practice', st);
-      let P = null, served = 0, tried = false, right = 0, done = 0, seq = 0;
+      let P = null, served = 0, tried = false, right = 0, done = 0; const prGen = QalcCore.async.latest('practice');
       const seg = (items, get, set, label) => {
         const box = el('span', { class: 'seg mini', role: 'group', 'aria-label': label });
         const draw = () => { for (const b of box.children) { const on = String(get()) === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); } };
@@ -229,7 +229,7 @@
         bRedo.textContent = trf('t.try-the-ones-i-got-wrong.8c0547', 'Try the ones I got wrong ({0})', 'まちがえた問題を解く（{0}）', n);
       }
       function next(redo) {
-        const my = ++seq;
+        const my = prGen.next();
         const l = prRedo(), mine = l.filter((x) => x.u === st.u && x.lv === st.lv);
         served++;
         if (redo && l.length) { P = mine[0] || l[0]; st.u = P.u; st.lv = P.lv; save(); }
@@ -249,11 +249,11 @@
       }
       async function check() {
         if (!P) return;
-        const my = seq, Pn = P;
+        const my = prGen.now(), Pn = P;
         res.textContent = tr('t.checking.820d60', 'Checking…', '確かめています…');
         let r;
         try { r = await prJudge(Pn, inp.value); } catch (e) { r = { msg: tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした') }; }
-        if (my !== seq) return;
+        if (!prGen.current(my)) return;
         res.textContent = '';
         if (r.empty) { res.append(el('div', { class: 'pr-msg', text: tr('t.type-your-answer-first.a68172', 'Type your answer first', '先に答えを入れてください') })); inp.focus(); return; }
         if (r.msg) { inp.setAttribute('aria-invalid', 'true'); res.append(el('div', { class: 'pr-msg', text: r.msg })); return; }
@@ -272,7 +272,7 @@
         bSteps.hidden = prIsIT(Pn.u) && !Pn.tool; bShow.hidden = false;
         drawScore();
         const h = await prHint(Pn);
-        if (my !== seq || !h) return;
+        if (!prGen.current(my) || !h) return;
         hint.textContent = '';
         hint.append(el('div', { class: 'pr-hint-h', text: prIsIT(Pn.u) ? tr('t.hint.2284d0', 'Hint', 'ヒント') : tr('t.hint-the-first-line-of-the.1789a4', 'Hint: the first line of the steps', 'ヒント：途中式の最初の 1 行') }), el('div', { class: 'st-why', text: h.why }), el('div', { class: 'pr-hint-m', text: toDisplay(h.text) }));
         hint.hidden = false;
@@ -430,7 +430,7 @@
     if (!(y1 > y0)) { y0 -= 1; y1 += 1; }
     const pad = (y1 - y0) * 0.1; y0 -= pad; y1 += pad;
     const c = el('canvas', { class: 'lc-graph', 'aria-hidden': 'true' });
-    box.textContent = '';
+    box.textContent = ''; // await-ok: the engine answers in order: the newest graph's answer comes last
     box.append(c);
     const W = c.clientWidth || 300, H = 130, dpr = window.devicePixelRatio || 1;
     c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
@@ -501,7 +501,7 @@
     list.append(wait);
     symDictLoad().then((D) => {
       if (!list.contains(wait)) return; // (another level chosen in the meantime)
-      list.textContent = '';
+      list.textContent = ''; // await-ok: the dictionary's own list, when its file has come
       // the symbol of the day: one of the symbols QCalc computes with, a new one each day (the same all day). (fix/symdict-practice, SY-2)
       // the day of the phone, not of UTC (in Japan it changed at 9 in the morning): the number of the local date
       const d0 = clock.date(), today = Math.floor(Date.UTC(d0.getFullYear(), d0.getMonth(), d0.getDate()) / 86400000); // num-ok: index
@@ -518,7 +518,7 @@
         for (const s of syms) row.append(tapButton({ class: 'sd-sym' + (done.includes(s.id) ? ' learned' : ''), text: s.chars[0], 'aria-label': sy.textIn(s.name, lang) }, () => openSymCard(s.id)));
         list.append(el('section', { class: 'sd-field' }, el('h3', { class: 'lc-h', text: sy.fieldName(f, lang) }), el('p', { class: 'sd-over', text: D.f[f] || '' }), row));
       }
-    }, () => { wait.textContent = tr('t.the-dictionary-could-not-be.776108', 'The dictionary could not be opened', '辞典を開けませんでした'); });
+    }, () => { wait.textContent = tr('t.the-dictionary-could-not-be.776108', 'The dictionary could not be opened', '辞典を開けませんでした'); }); // await-ok: the dictionary's own message, when its file failed
   }
   // an example of a symbol: worked out as the field sends it (readSymbols) by cardExample, with the angle of the settings as in the field,
   // shown as typed in the dictionary ("(in radians)" for the examples of angles); a tap puts it into the field (as the engine reads it)
@@ -531,13 +531,13 @@
   function symSlider(id) {
     const isInt = id === 'integral', c = el('canvas', { class: 'sd-canvas', 'aria-hidden': 'true' }), out = el('div', { class: 'sd-slide-v' });
     const range = el('input', { type: 'range', min: '1', max: '10', step: '1', value: '3', 'aria-label': isInt ? tr('t.the-upper-bound-b.d0b8ee', 'The upper bound b', '上端 b') : tr('t.the-last-n.15c560', 'The last n', '最後の n') });
-    let gen = 0;
+    const cardGen = QalcCore.async.latest('cardExample');
     const draw = () => {
       // ((QRF-49) Σ: QCalc's form sum(k^2, k, 1, n) shown and put into the field, the engine's order sum(\k^2, 1, n, \k) sent, as engineForm
       // sends what is typed in the field (the engine had said "k is not a valid variable", and the row was not shown))
-      const n = range.valueAsNumber, expr = isInt ? 'integrate(x^2, 0, ' + range.value + ')' : 'sum(k^2, k, 1, ' + range.value + ')', g0 = ++gen;
+      const n = range.valueAsNumber, expr = isInt ? 'integrate(x^2, 0, ' + range.value + ')' : 'sum(k^2, k, 1, ' + range.value + ')', g0 = cardGen.next();
       out.textContent = '';
-      cardExample(out, expr, () => g0 === gen, isInt ? undefined : 'sum(\\k^2, 1, ' + range.value + ', \\k)'); // (the answer of the newest position only)
+      cardExample(out, expr, () => cardGen.current(g0), isInt ? undefined : 'sum(\\k^2, 1, ' + range.value + ', \\k)'); // (the answer of the newest position only)
       const W = c.clientWidth || 280, H = 110, dpr = window.devicePixelRatio || 1, g = c.getContext('2d'), col = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#2563eb';
       c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); g.scale(dpr, dpr); g.fillStyle = col; g.strokeStyle = col; // num-ok: draw
       const X = (x) => W * x / 10, Y = (y) => H - H * y / 100; // num-ok: draw

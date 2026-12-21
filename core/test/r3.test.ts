@@ -3,7 +3,7 @@
 // finds the digits at the 2nd try, one that is slow, one stopped, one that gives ≈ 0, one that loses the digits every time).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { latest, once } from '../src/async.ts';
+import { latest, once, LANES, countValue } from '../src/async.ts';
 import { settlePM, pmRight, raiseDigits } from '../src/engine.ts';
 import * as engineMod from '../src/engine.ts';
 import type { Found, Reply } from '../src/engine.ts';
@@ -151,7 +151,7 @@ test('raiseDigits: ≈ 0 twice is 0 only when zeroSettles; else it goes on', asy
 });
 
 test('latest: only the newest generation is current; end makes it old; now is the newest', () => {
-  const L = latest();
+  const L = latest('memory');
   assert.equal(L.now(), 0);
   const a = L.next(), b = L.next();
   assert.equal(L.current(a), false); assert.equal(L.current(b), true); assert.equal(L.now(), b);
@@ -159,6 +159,52 @@ test('latest: only the newest generation is current; end makes it old; now is th
   L.end(b); assert.equal(L.current(b), false);
   assert.equal(L.now(), b + 1);
   assert.ok(Object.isFrozen(L));
+});
+
+// ((2.2.1, refactor-prevention-221 stage 2, K3) the table of the lanes: a name that is not in it is refused; each latest(lane) is a
+// counter of its own (a lane is a name, not one counter)
+test('latest(lane): a lane of LANES only; each call a counter of its own; LANES frozen, with what each lane is', () => {
+  assert.ok(Object.isFrozen(LANES));
+  assert.ok(Object.keys(LANES).length >= 20);
+  for (const [k, v] of Object.entries(LANES)) { assert.match(k, /^[a-z][A-Za-z0-9]+$/); assert.equal(typeof v, 'string'); assert.ok(v.length > 10, k); }
+  for (const k of Object.keys(LANES)) assert.doesNotThrow(() => latest(k as keyof typeof LANES));
+  assert.throws(() => latest('memroy' as keyof typeof LANES), /"memroy" is not a lane of LANES/);
+  assert.throws(() => latest(undefined as unknown as keyof typeof LANES), TypeError);
+  assert.throws(() => latest('toString' as keyof typeof LANES), TypeError); // (not a lane, though every object has it)
+  assert.throws(() => latest('__proto__' as keyof typeof LANES), TypeError);
+  const a = latest('selection'), b = latest('selection');
+  const ga = a.next(); b.next(); b.next();
+  assert.equal(a.current(ga), true); assert.equal(b.current(ga), false); assert.equal(a.now(), 1); assert.equal(b.now(), 2);
+});
+
+// ((2.2.1, stage 2, K3) countValue: every change of the text made through the property value is a new generation; the same text again is
+// none; the text is read and written through the accessor the element had (a textarea's), or kept here for a plain property
+test('countValue: the accessor of the prototype wrapped; a change is a generation, the same text none; 1+2 -> 789 -> 1+2 two', () => {
+  class Box { #t = ''; get value(): string { return this.#t; } set value(v: string) { this.#t = String(v).replace(/\r/g, ''); } }
+  const el = new Box(), g = latest('field');
+  el.value = 'x';
+  countValue(el, g);
+  assert.equal(el.value, 'x'); assert.equal(g.now(), 0);
+  el.value = 'x'; assert.equal(g.now(), 0);
+  const at = g.now();
+  el.value = '1+2'; el.value = '789'; el.value = '1+2';
+  assert.equal(el.value, '1+2'); assert.equal(g.now(), 3); assert.equal(g.current(at), false);
+  el.value = '1+2\r'; assert.equal(el.value, '1+2'); assert.equal(g.now(), 3); // (the accessor's own reading: no change of the text)
+  const own = Object.getOwnPropertyDescriptor(el, 'value')!;
+  assert.ok(own.get); assert.equal(own.configurable, true); assert.equal(own.enumerable, true); // (it can be made again; it is listed as the text was)
+  assert.equal(Object.getOwnPropertyDescriptor(Box.prototype, 'value')!.get!.call(el), '1+2');
+});
+test('countValue: a plain property of its own (the tests\' stand-in) kept here; numbers as text', () => {
+  const el: { value: string } = { value: 'a' }, g = latest('field');
+  countValue(el, g);
+  assert.equal(el.value, 'a');
+  el.value = 'a'; assert.equal(g.now(), 0);
+  el.value = 'b'; assert.equal(g.now(), 1);
+  (el as unknown as { value: unknown }).value = 7; assert.equal(el.value, '7'); assert.equal(g.now(), 2);
+  el.value = ''; assert.equal(el.value, ''); assert.equal(g.now(), 3);
+  assert.deepEqual(Object.keys(el), ['value']); // (the stand-in's text still among its own keys)
+  countValue(el, latest('field')); // (made again over itself: configurable)
+  assert.equal(el.value, '');
 });
 
 test('once: one load for all who ask; a failure goes to them and the next ask loads again; a throw at the start is a failure', async () => {

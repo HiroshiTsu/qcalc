@@ -311,14 +311,14 @@
   }
   // ((2.0.0, item 31) a file for the CAD tool read by the phone (CadImport): its parts taken one by one (Base64 of 1 MB each), a part a
   // moment so that the screen goes on (the tool says how much is read), then given to the tool; the phone lets its bytes go
-  let cadSeq = 0;
+  const cadGen = QalcCore.async.latest('cad');
   // ((2.0.0, the review of 12-07 14:38, 2) the tool opened first when it is not (the page loaded again while the picker was open), as the
   // calculation notes are for a file shared: the trial that was going on goes on (trycadWasOn); then the file given to it
   async function cadTool() {
     const Q = await loadCAD().catch(() => null);
     if (!Q) return null;
     if (Q.isOpen()) return Q;
-    if (!hasPro() && !TRYCAD.on && trycadWasOn()) { TRYCAD.on = true; trycadMark(); }
+    if (!hasPro() && !TRYCAD.on && trycadWasOn()) { TRYCAD.on = true; trycadMark(); } // await-ok: the mark of the trial, set once the CAD tool is loaded
     const p = await openCAD();
     return p ? Q : null;
   }
@@ -327,13 +327,13 @@
     const Q = await cadTool();
     if (!Q || ev.cancelled) return;
     if (ev.error) { Q.error({ code: ev.error === 'too-big' ? 'too-big' : 'read' }); return; }
-    const size = Number(ev.size), parts = Number(ev.parts), my = ++cadSeq;
+    const size = Number(ev.size), parts = Number(ev.parts), my = cadGen.next();
     if (!(size > 0) || !(parts > 0) || size > 64 * 1024 * 1024 || !window.QalcNative || !QalcNative.cadPart) { Q.error({ code: 'read' }); return; }
     let bytes;
     try { bytes = new Uint8Array(size); } catch (e) { Q.error({ code: 'too-big' }); return; }
     let at = 0;
     for (let k = 0; k < parts; k++) {
-      if (my !== cadSeq) return;
+      if (!cadGen.current(my)) return;
       Q.progress(trf('t.reading-of-mb.9a3293', 'Reading… {0} of {1} MB', '読み込み中… {1} MB のうち {0} MB', Math.round(at / 1048576), Math.max(1, Math.round(size / 1048576))));
       await new Promise((r) => setTimeout(r, 0));
       let b64 = '';
@@ -441,23 +441,23 @@
     const IT = await loadIT();
     try { return { ok: true, r: IT.calc(kind, raw, itApi(), dry) }; } catch (e) { return { ok: false, error: IT.errText(e, itApi()) }; }
   }
-  let itSeq = 0;
+  const itGen = QalcCore.async.latest('itPreview');
   async function itPreview(kind, raw) {
-    const my = ++itSeq;
+    const my = itGen.next(), fg = exprEl.gen.now();
     const w = await itWork(kind, raw, true);
-    if (my !== itSeq || exprEl.value.trim() !== raw) return;
+    if (!itGen.current(my) || !exprEl.gen.current(fg)) return;
     showPreview(null);
     if (w.ok) { previewEl.textContent = (/=/.test(w.r.answer) ? '' : '= ') + w.r.answer; msgEl.textContent = w.r.note || ''; msgEl.className = 'msg'; }
     else { msgEl.textContent = w.error; msgEl.className = 'msg error'; }
   }
   // ((2.2.0, QRF-68) keep: a line pasted into the history, the field and its message left as they are; a failure is counted by the paste)
-  async function itCommit(kind, raw, keep) {
-    const edits = exprEl.edits, w = await itWork(kind, raw, false);
+  async function itCommit(kind, raw, keep) { // await-ok: part of = (committing): the field is emptied only when its lane did not move (CW-3)
+    const edits = exprEl.gen.now(), w = await itWork(kind, raw, false);
     if (!w.ok) { if (!keep) { msgEl.textContent = w.error; msgEl.className = 'msg error'; } return; }
     addToolLine(Object.assign({}, w.r, { mini: w.r.mini || null }));
     // ((2.2.1, fix/review7-it, CW-3 of the reviewer's whole review of 12-21) the field emptied only when it was not edited while it.js
     // loaded (its edits counted as for RPN's ENTER, A9): until then what was typed meanwhile was lost, also the same text typed again
-    if (!keep) { if (exprEl.edits === edits) { exprEl.value = ''; exprChanged(); showPreview(null); } msgEl.textContent = ''; }
+    if (!keep) { if (exprEl.gen.current(edits)) { exprEl.value = ''; exprChanged(); showPreview(null); } msgEl.textContent = ''; }
   }
   // the band of the signs of sets or of logic above the field, while such an expression is typed
   // (made when first needed: exprChanged may come before this part of the file has run)
@@ -746,7 +746,7 @@
     if (unitDims.has(u)) return unitDims.get(u);
     const r = await Bridge.send('calc', { expr: '1 ' + u, opts: Object.assign(engineOpts(), { units: 'none' }), timeout: 1500 });
     const d = r.ok && r.units ? String(r.units.dim || '') : null;
-    if (d !== null) unitDims.set(u, d);
+    if (d !== null) unitDims.set(u, d); // await-ok: the dimension of a unit, the same whenever it is asked
     return d;
   }
   // a value typed for a quantity → an expression for the engine: a number alone gets the unit shown; a temperature is made kelvins
@@ -874,15 +874,15 @@
         }
         notes.append(el('div', { class: 'phys-cond' }, el('b', { text: tr('t.when-it-may-be-used.3068d2', 'When it may be used: ', '使える条件：') }), F[6]), el('div', { class: 'phys-err' }, el('b', { text: tr('t.a-mistake-often-made.f03bb9', 'A mistake often made: ', 'よくある間違い：') }), F[7]));
       };
-      let seq = 0;
+      const physGen = QalcCore.async.latest('physics');
       const run = debounce(async () => {
-        const my = ++seq;
+        const my = physGen.next();
         if (/^own:/.test(st.id)) { runOwn(my); return; }
         const F = cur(); if (!F) return;
         const f = findOf(F), PVn = PV();
         let res;
         try { res = await physSolve(F, f, vals()); } catch (e) { res = { msg: tr('t.could-not-calculate-this.f27a9a', 'Could not calculate this', '計算できませんでした') }; }
-        if (my !== seq) return;
+        if (!physGen.current(my)) return;
         outs.textContent = ''; msg.textContent = '';
         if (res.msg) { msg.textContent = res.msg; outs.hidden = true; if (res.bad && inputs[res.bad]) inputs[res.bad].setAttribute('aria-invalid', 'true'); return; }
         outs.hidden = false;
@@ -963,7 +963,7 @@
         });
         const expr = 'solve((' + put(normalizeExpr(parts[0])) + ') = (' + put(normalizeExpr(parts[1])) + '), x)';
         const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10 }), timeout: 6000 });
-        if (my !== seq) return;
+        if (!physGen.current(my)) return;
         const err = (r.messages || []).find((m) => m.type === 'error');
         if (!r.ok || r.timeout || err || !r.result || /solve\(/.test(r.result)) { msg.textContent = (err && localMessage(err.text)) || tr('t.the-engine-could-not-solve.ff7a4d', 'The engine could not solve it for this quantity', 'この量についてエンジンで解けませんでした'); return; }
         outs.hidden = false;

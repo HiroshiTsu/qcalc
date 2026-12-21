@@ -391,7 +391,7 @@
       // the calculation starts: until then the answer of before stayed live (Keep in the history, Copy, the table), and an answer of
       // before that came back in that time was shown. The answers of before are dimmed and do nothing (inert) until the new one
       // ((R3, 2.2.0) the generations of QalcCore.async.latest, core/src/async.ts: the newest is the one that lives)
-      const gen = QalcCore.async.latest();
+      const gen = QalcCore.async.latest('everyday');
       const stale = (on) => { outs.inert = on; tableBox.inert = on; };
       const calc = debounce(async () => {
         const my = gen.now();

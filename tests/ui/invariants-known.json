@@ -1,10 +1,7 @@
 {
  "about": "The cases of the invariant tests I1 to I4 (tests/ui/test-i1-noeffects.js … test-i4-fresh.js, stage 0 of handoff/plan/refactor-prevention-221.md) that fail on the tip of 2.2.1 and are known: why, and who fixes them. Their number is the limit (the owner's decision of 12-21 14:37): a case not here that fails, or a case here that passes, stops CI. Take a case out when it passes.",
- "I1": {
- },
+ "I1": {},
  "I2": {},
- "I3": {
-  "I3-03": { "why": "WW-1: the zeros and extrema of a function drawn before are put on a newer graph (left for the next version by the owner)", "who": "stage 2 (K3, the channels)" }
- },
+ "I3": {},
  "I4": {}
 }
