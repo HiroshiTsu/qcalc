@@ -65,6 +65,9 @@
     "t.put-on-1-line-already-in-the.017e9a": "(기록에 이미 있는 1줄에 ★를 붙였습니다)",
     "t.put-on-lines-already-in-the.7a66f2": "(기록에 이미 있는 {0}줄에 ★를 붙였습니다)",
     // (end of fix/review7-csv-hist)
+    // 2.2.1 fix/review8-graph (the whole review of 12-21, WW-3): a line of a graph that defines
+    "t.not-drawn-a-graph-does-not.394bf7": "그리지 않습니다: {0}. 그래프에서는 이름을 정의하거나 무언가를 바꿀 수 없습니다. 정의는 입력란에서 하고, 여기에는 함수만 쓰세요",
+    // (end of fix/review8-graph)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "교과서 입력(MathLive): 분수, 거듭제곱, 근호를 교과서 모양대로 입력",
     "t.above-the-field-the.85b67c": "입력란 위에서 키로 식을 교과서 모양대로 입력합니다(분수: ÷ 길게 누르기, ◀ ▶ 로 안에서 이동). 아래 입력란에는 계산할 식이 나옵니다. 자연 표시 대신 씁니다",

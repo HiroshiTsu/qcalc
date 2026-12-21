@@ -220,3 +220,37 @@ test('QRF-41 definitionLength: the right side of name := …, f(x) := …, name 
   for (const e of ['save(1) + f(2, 3)', 'save(1)', 'x^2 = 4', 'a == b', 'a <= b', '2 x = 4', '', 'ans = 5', 'ans2 := 3', 'save(1', '5 + 3', '#1 := 2'])
     assert.equal(f(e), -1, e);
 });
+// ((2.2.1, the whole review of 12-21, WW-3) what the graphs must not send to the engine: plot and plot3d work out what they are given
+// without the check of the calc preview (deferred), so that a line of a graph with a definition ran it (zv := x^2 drawn: zv was 99.55…,
+// x + save(7, "zq"): zq was 7). True for a definition (definitionLength ≥ 0), a := anywhere outside quotes, and a call of a function
+// that the engine counts as changing something (changes_something in bridge/qalc-engine.cc: save, export, command, register, stack, plot)
+test('WW-3 changesSomething: definitions, := and the functions that change something; not y = f(x), equations or quotes', () => {
+  const C = (engineMod as Record<string, unknown>).changesSomething as ((e: string) => boolean) | undefined;
+  assert.equal(typeof C, 'function');
+  const f = C as (e: string) => boolean;
+  for (const e of ['zv := x^2', 'f(x) := x', 'k:=2', 'x + (a := 2)', '1 + (b:=3) x', 'x + save(7, "zq")', 'save(x, "s")', 'x^2 + SAVE(1, "s")'.toLowerCase(),
+    'export([1, 2], "f.csv")', 'command("ls")', 'register(1)', 'stack(1)', 'plot(x^2)', 'sin(x) + plot (x)', 'x+save(1,"a")', '2save(1, "a")',
+    'r = 5', 'a =', 'k = 1 + x', '"q" + (c := 1)', "x + 'a' + save(1, \"b\")", 'x + "unclosed save(1, 2)'])
+    assert.equal(f(e), true, e);
+  for (const e of ['x^2', 'sin(x) cos(y)', '(x^2 + y^2) − (1)', '(y) − (x^2)', 'x^2 = 4', 'a == b', 'x <= 2', 'x >= 2', 'x ≠ 2', 'mysave(1, "s")',
+    'saved + 1', 'save2(1)', 'replot(x)', 'plotter + 1', 'x_save(1)', '"save(1, 2)"', "'a := 2'", '"x := 1" + 1', '', 'ans = 5', 'derivative(x^2)', 'commander'])
+    assert.equal(f(e), false, e);
+});
+// ((2.2.1, the whole review of 12-21, WW-4) the kept answers of the page registered with defCache are all emptied by clearDefCaches (on a
+// change of a definition): until then each was emptied by name, and the solids of revolution and the regions between surfaces were missed
+test('WW-4 defCache and clearDefCaches: every registered map emptied, the same map given back', () => {
+  const m = engineMod as Record<string, unknown>;
+  assert.equal(typeof m.defCache, 'function');
+  assert.equal(typeof m.clearDefCaches, 'function');
+  const make = m.defCache as <K, V>(x: Map<K, V>) => Map<K, V>, clear = m.clearDefCaches as () => void;
+  const a = new Map([['ff(x)', 1]]), b = new Map([['g', 2], ['h', 3]]), other = new Map([['kept', 4]]);
+  assert.equal(make(a), a);
+  assert.equal(make(b), b);
+  clear();
+  assert.equal(a.size, 0);
+  assert.equal(b.size, 0);
+  assert.equal(other.size, 1);
+  a.set('again', 5);
+  clear();
+  assert.equal(a.size, 0);
+});

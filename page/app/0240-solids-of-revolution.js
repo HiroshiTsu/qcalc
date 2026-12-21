@@ -20,24 +20,27 @@
   // x^2 as x² in a text that is read (not one that is calculated)
   const revPretty = (t) => String(t).replace(/\^2(?![\d.])/g, '²').replace(/\^3(?![\d.])/g, '³');
   // √(1 + f′²) of a curve, and the points where it is infinite (kept: each curve is asked once)
-  const revArcCache = new Map();
+  const revArcCache = QalcCore.engine.defCache(new Map());
+  // ((2.2.1, WW-5) kept for the settings too: diff(sin(x)) in degrees is π/180 cos(x), and the roots of sin(x) are others)
   async function revArc(e) {
-    if (revArcCache.has(e)) return revArcCache.get(e);
+    const key = QalcCore.settings.sampleKey(engineOpts()) + '\n' + e;
+    if (revArcCache.has(key)) return revArcCache.get(key);
     const s = await symInfo(`√(1 + (diff(${e}, x))^2)`);
     const res = s ? { L: recipSqrt(s.text), points: s.points } : null;
-    revArcCache.set(e, res);
+    revArcCache.set(key, res);
     if (revArcCache.size > 60) revArcCache.delete(revArcCache.keys().next().value);
     return res;
   }
   // the values of the expressions es (in x) at one point t: [numbers], or null
   const revAt = (es, t) => sumVector('[' + es.map((e) => subXY(e, '(' + t + ')', 'y')).join(', ') + ']', 20);
   // the exact roots of e = 0 that the engine finds (kept), as [{ v, text }]
-  const revSolveCache = new Map();
+  const revSolveCache = QalcCore.engine.defCache(new Map());
   async function revSolve(e) {
-    if (revSolveCache.has(e)) return revSolveCache.get(e);
+    const key = QalcCore.settings.sampleKey(engineOpts()) + '\n' + e;
+    if (revSolveCache.has(key)) return revSolveCache.get(key);
     const rs = await Bridge.send('calc', { expr: `solve((${e}) = 0)`, opts: Object.assign(engineOpts(), { precision: 15, grouping: false }), timeout: 1500 });
     const res = rs.ok && rs.result && !rs.timeout && !/solve\(/.test(rs.result) ? splitRoots(rs.result) : [];
-    revSolveCache.set(e, res);
+    revSolveCache.set(key, res);
     if (revSolveCache.size > 60) revSolveCache.delete(revSolveCache.keys().next().value);
     return res;
   }
@@ -351,6 +354,7 @@
   // the volume of the solid whose cross sections across x stand on the region of the area tools:
   // V = ∫ A(s(x)) dx, s = f − g (exact when the engine can integrate it); a > b is the same range
   async function computeSections(auto) {
+    if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
     const U = P.areaUI, R = U.rev;
     const seq = ++R.seq, stale = () => seq !== R.seq; R.failText = ''; revLit(R); // ((1.18.3) lit again while it is worked out)
     R.view.hidden = true; R.three = null; R.kErr.textContent = ''; R.outs.textContent = ''; R.method.textContent = ''; R.moreOuts.textContent = ''; R.more.hidden = true;
@@ -1250,6 +1254,7 @@
   async function computeRevolution(auto) {
     const U = P.areaUI, R = U && U.rev;
     if (!R || R.box.hidden || U.box.hidden) return;
+    if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
     syncCurveMode();
     if (!(P.series && P.series.length)) return computeCurveSolid(auto); // ((1.18.1) a parametric or polar line)
     P.revCurve = null;

@@ -63,6 +63,21 @@
     b.setAttribute('aria-expanded', 'true');
   }
   const Q3 = Object.assign({ exprs: [], range: [], res: 41, data: null, mark: null, raf: 0, started: false, rot: rotAzEl(VIEW3D.az, VIEW3D.el), pan: [0, 0] }, VIEW3D);
+  // ((2.2.1, the whole review of 12-21, WW-5) the 3D graph drawn again (Q3.drawAgain) when its samples were made with other settings, one
+  // drawing at a time: as P.fresh (0180)
+  Q3.fresh = () => {
+    if (!Q3.sampleKey || Q3.sampleKey === QalcCore.settings.sampleKey(engineOpts()) || !Q3.drawAgain || !Q3.data) return null;
+    if (!Q3.freshJob) Q3.freshJob = Promise.resolve(Q3.drawAgain()).finally(() => { Q3.freshJob = null; });
+    return Q3.freshJob;
+  };
+  // ((2.2.1, WW-3) the lines of the 3D box that define or change something left out: .refused (.more as given)
+  /** @param {string[] & { more?: number }} list @returns {string[] & { refused: string[], more?: number }} */
+  function keptLines(list) {
+    const out = /** @type {string[] & { refused: string[], more?: number }} */ (list.filter((e) => !QalcCore.engine.changesSomething(e)));
+    out.refused = list.filter((e) => QalcCore.engine.changesSomething(e));
+    out.more = list.more;
+    return out;
+  }
   const VIRIDIS = [[68, 1, 84], [65, 68, 135], [42, 120, 142], [34, 168, 132], [122, 209, 81], [253, 231, 37]];
   function viridis(t) {
     t = Math.max(0, Math.min(1, t)) * (VIRIDIS.length - 1);
@@ -195,7 +210,8 @@
     const realRow = el('div', { class: 'plot-range rev-angle real-row', hidden: true }, realBtn, realOut);
     Object.assign(Q3, { realRow, realBtn, realOut });
     const read = () => {
-      Q3.exprs = plotExprs(ta.value, 4);
+      const kept = keptLines(plotExprs(ta.value, 4)); // ((2.2.1, WW-3) a line that defines or changes something is not drawn: noted
+      Q3.exprs = kept; Q3.refused = kept.refused.map(toDisplay);
       Q3.range = [xmin, xmax, ymin, ymax].map((e) => normalizeExpr(e.value));
       Q3.res = Number(res.value) || 41;
       // (1.12.0, BG21: the formulas of a solid made elsewhere, as read the first time; others drawn later end it)
@@ -204,6 +220,7 @@
       if (Q3.revPending) { Q3.revPending = false; Q3.revExprs = Q3.exprs.join('\n'); }
     };
     Q3.read = read;
+    Q3.drawAgain = () => compute3d(); // ((2.2.1, WW-5) the surfaces drawn, drawn again for other settings (Q3.fresh)
     go.addEventListener('click', () => {
       endModel3d(false); // (a solid of "Shapes", D6: other formulas are drawn now)
       if (!Q3.keep) {
@@ -857,6 +874,7 @@
       draw3d();
       return;
     }
+    if (!Q3.exprs.length && Q3.refused && Q3.refused.length) { Q3.sl.set([]); Q3.data = null; Q3.msg.textContent = Bridge.refusedNote(Q3.refused); draw3d(); return; }
     if (!Q3.exprs.length) { Q3.sl.set([]); Q3.msg.textContent = tr('t.enter-a-function-for-example.5deb83', 'Enter a function (for example sin(x) cos(y)), or tap a sample', '関数を入れてください（例：sin(x) cos(y)）。下のサンプルもタップで描けます'); return; }
     // (1.15.0) the letters with a slider: their values put in for the engine (the formulas as written stay in Q3.exprs)
     const slLetters = sliderLetters(Q3.exprs, true);
@@ -871,6 +889,7 @@
     clearVolume();
     const seq = Q3.seq = (Q3.seq || 0) + 1;
     const [x0, x1, y0, y1] = Q3.range;
+    const key = QalcCore.settings.sampleKey(engineOpts()); // ((2.2.1, WW-5) the settings these samples are made with
     const r = await Bridge.send('plot3d', { exprs, xmin: x0 || '-5', xmax: x1 || '5', ymin: y0 || '-5', ymax: y1 || '5', nx: Q3.res, ny: Q3.res, opts: engineOpts(), timeout: 15000 });
     if (!r.ok && /^invalid [xy] range$/.test(r.error || '') && !Q3.swapped) {
       const k = r.error === 'invalid x range' ? 0 : 2;
@@ -889,6 +908,7 @@
       return;
     }
     if (!Array.isArray(r.series) || !Array.isArray(r.x) || !Array.isArray(r.y)) { Q3.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
+    if (seq === Q3.seq) Q3.sampleKey = key;
     const nx = r.x.length, ny = r.y.length, vals = [];
     const series = r.series.map((s, i) => {
       const z = new Float64Array(nx * ny);
@@ -910,10 +930,10 @@
     { const tz = (z1 - z0) * 1e-9 || 1e-12; let most = 0; for (let a = 0; a < series.length; a++) for (let b = a + 1; b < series.length; b++) { let n = 0; const za = series[a].z, zb = series[b].z; for (let k = 0; k < za.length; k++) if (za[k] === za[k] && Math.abs(za[k] - zb[k]) <= tz) n++; most = Math.max(most, n); } data.same = most; }
     solidColors(data);
     const err = (r.messages || []).find((m) => m.type === 'error');
-    const note = err ? localMessage(err.text)
+    const note = (Q3.refused && Q3.refused.length ? Bridge.refusedNote(Q3.refused) + ' ' : '') + (err ? localMessage(err.text)
       : series.some((s) => !s.complete) ? tr('t.the-calculation-took-too.f10935', 'The calculation took too long: only part of the graph was calculated', '時間がかかりすぎたため、途中までしか計算できませんでした')
       : !vals.length ? tr('t.there-are-no-real-values.f1f144', 'There are no real values (check the expression and the ranges of x and y)', '実数の値がありません（式と、x と y の範囲を確認してください）')
-      : plotNote(null, Q3.exprs, series.filter((q) => !q.z.some((v) => v === v)).map((q) => q.label), 4, true);
+      : plotNote(null, Q3.exprs, series.filter((q) => !q.z.some((v) => v === v)).map((q) => q.label), 4, true));
     let shown = false;
     const show = () => {
       if (shown || seq !== Q3.seq) return;

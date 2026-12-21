@@ -89,6 +89,21 @@
     out.more = all.length - out.length;
     return out;
   }
+  // ((2.2.1, the whole review of 12-21, WW-3) a line of the box that defines or changes something (QalcCore.engine.changesSomething), in
+  // the expressions it is sent as (y = x^2 as x^2, an equation as the difference of its sides): not drawn (P.refused, noted). Bridge.send
+  // refuses it too (0030), as everything the graphs and their tools send
+  const itemDefines = (q) => [q.f, q.x, q.y, q.r, q.F].some((e) => !!e && QalcCore.engine.changesSomething(e));
+  // ((2.2.1, the whole review of 12-21, WW-5) the settings the samples of a graph were made with (QalcCore.settings.sampleKey: the angle
+  // unit, complex numbers, units), kept with them (P.sampleKey, Q3.sampleKey). A graph made with others is drawn again before anything is
+  // worked out on it: with the angle changed to degrees, sin(x) stayed drawn in radians and "Zeros and extrema" worked out in degrees gave
+  // "zero x = 0" 7 times and min (−5π/2, −0.13665) off the curve. P.fresh() draws the 2D graph again (P.drawAgain) when its samples were
+  // made with other settings, one drawing at a time (the one going on is the answer); null when they were not (or none is drawn).
+  // Q3.fresh() the same for the 3D graph (0290)
+  P.fresh = () => {
+    if (!P.sampleKey || P.sampleKey === QalcCore.settings.sampleKey(engineOpts()) || !P.drawAgain) return null;
+    if (!P.freshJob) P.freshJob = Promise.resolve(P.drawAgain()).finally(() => { P.freshJob = null; });
+    return P.freshJob;
+  };
   // the kind of the box: that of its first line (y = f(x) when empty)
   const boxKind = (text) => { const it = plotItems(text, 1); return it.length ? it[0].kind : 'fx'; };
   // the range of t (parametric) and θ (polar), kept apart from the range of x
@@ -233,7 +248,10 @@
   const shownExpr = (e) => (P.slLabels && P.slLabels.get(e)) || e;
   function setItems(text) {
     P.itemsText = text;
-    const items = plotItems(text, 6);
+    // ((2.2.1, WW-3) a line that defines or changes something is not drawn: P.refused, noted under the graph)
+    const all = /** @type {any[] & { more?: number }} */ (plotItems(text, 6)), items = /** @type {any[] & { more?: number }} */ (all.filter((q) => !itemDefines(q)));
+    items.more = all.more;
+    P.refused = all.filter(itemDefines).map((q) => q.text);
     items.forEach((q, n) => { q.color = COLORS[n % COLORS.length]; });
     // (1.15.0) the letters with a slider, and their values put in their place (in this graph only); the formulas as
     // written stay for what is shown (P.slLabels: the formula with the values → as written)

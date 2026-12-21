@@ -59,6 +59,25 @@
       return send(cmd, p);
     };
   }
+  // ((2.2.1, the whole review of 12-21, WW-3) the one check of what the graphs and their tools send for samples (plot, plot3d): the engine
+  // works them out without the check of the calc preview (deferred), so that a line of a graph with a definition ran it (zv := x^2 drawn:
+  // zv was 99.55…, the value at the last point; x + save(7, "zq"): zq was 7; a range save(2, "zr") too). An expression or a range that
+  // defines or changes something (QalcCore.engine.changesSomething) is not sent: the answer is refused, with Bridge.refusedNote as its error
+  {
+    const send = Bridge.send;
+    const texts = (p) => [].concat(p.exprs || [], ['min', 'max', 'xmin', 'xmax', 'ymin', 'ymax'].map((k) => p[k])).filter((t) => typeof t === 'string');
+    // what is said of lines that are not drawn (as they are given: a box gives them as typed)
+    /** @param {string[]} lines */
+    Bridge.refusedNote = (lines) => tr('t.not-drawn-a-graph-does-not.394bf7', 'Not drawn: {0}. A graph does not define names or change anything: define them in the input field, and write only the function here', '描きません：{0}。グラフでは名前を定義したり、何かを変えたりできません。定義は計算の欄でして、ここには関数だけを書いてください')
+      .replace('{0}', lines.map((t) => (t.length > 40 ? t.slice(0, 39) + '…' : t)).join(', '));
+    Bridge.send = (cmd, p) => {
+      if ((cmd === 'plot' || cmd === 'plot3d') && p) {
+        const bad = texts(p).filter((t) => QalcCore.engine.changesSomething(t));
+        if (bad.length) return Promise.resolve({ ok: false, refused: true, error: Bridge.refusedNote(bad), messages: [] });
+      }
+      return send(cmd, p);
+    };
+  }
   window.QalcBridge = {
     receive: (r) => Bridge.receive(r), receiveText: (t) => Bridge.receiveText(t), receiveEvent: (t) => Bridge.receiveEvent(t),
     receiveGiac: (t) => Bridge.receiveGiac(t) // ((2.1.0, feature/cas-giac) the replies of Giac)

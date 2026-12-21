@@ -77,6 +77,9 @@
     "t.put-on-1-line-already-in-the.017e9a": "(★ puesta en 1 línea que ya estaba en el historial)",
     "t.put-on-lines-already-in-the.7a66f2": "(★ puesta en {0} líneas que ya estaban en el historial)",
     // (end of fix/review7-csv-hist)
+    // 2.2.1 fix/review8-graph (the whole review of 12-21, WW-3): a line of a graph that defines
+    "t.not-drawn-a-graph-does-not.394bf7": "No se dibuja: {0}. Un gráfico no define nombres ni cambia nada: defínalos en el campo de entrada y escriba aquí solo la función",
+    // (end of fix/review8-graph)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Entrada de libro de texto (MathLive): fracciones, potencias y raíces como en un libro de texto",
     "t.above-the-field-the.85b67c": "Sobre el campo, la expresión se escribe con las teclas en su forma de libro de texto (fracción: mantén pulsado ÷; ◀ ▶ se mueven por ella); el campo de abajo muestra lo que se calcula. Se usa en lugar de la presentación natural",

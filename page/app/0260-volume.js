@@ -176,6 +176,7 @@
   // 1.12.0 (BG21): the surface area is not looked for when the volume could not be measured for a reason
   // that holds for it too (the region: no real values in part of a disk), so the reason is said once
   async function volumeAndSurface(seq) {
+    { const j = Q3.fresh(); if (j) await j; } // ((2.2.1, WW-5) a 3D graph made with other settings is drawn again first
     const U = Q3.volUI;
     const v = await computeVolume(seq);
     if (seq === U.seq && !U.box.hidden && !(v && v.reason)) await computeSurface(true, seq, v);
@@ -327,7 +328,7 @@
   // coordinates, between radii found exactly along the x axis. Else a rectangle counts only the
   // points where the surfaces are real (about 4 digits), and a disk is not measured.
   // Returns null (the region as it is), { rings, note }, { mask: true } or { error }.
-  const realRegionCache = new Map();
+  const realRegionCache = QalcCore.engine.defCache(new Map());
   async function realRegion(S) {
     const key = JSON.stringify([S.es, S.disk, S.disk ? S.R : [S.x0, S.x1, S.y0, S.y1], iOpts()]);
     if (realRegionCache.has(key)) return realRegionCache.get(key);
@@ -811,7 +812,7 @@
   }
   // the parts of the enclosed region with their shapes: { sign, G, lab, d, parts: [{ id, shape, cut }],
   // dExpr, scale } or { error }. Kept for the same surfaces, range and settings
-  const encCache = new Map();
+  const encCache = QalcCore.engine.defCache(new Map());
   async function encRegion(S) {
     const key = JSON.stringify([S.es, S.x0, S.x1, S.y0, S.y1, iOpts()]);
     if (encCache.has(key)) return encCache.get(key);
@@ -849,6 +850,7 @@
   // "Enclosed": the volume and the surface area, part by part
   async function computeEnclosed(seq) {
     if (!proGate('enclosed')) return;
+    { const j = Q3.fresh(); if (j) await j; } // ((2.2.1, WW-5) a 3D graph made with other settings is drawn again first
     const S = volumeSetup();
     if (!S) { setVolumeShade(null); return; }
     const { U } = S;

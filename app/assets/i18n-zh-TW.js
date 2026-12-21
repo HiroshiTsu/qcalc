@@ -66,6 +66,9 @@
     "t.put-on-1-line-already-in-the.017e9a": "（已在紀錄中的 1 行加上 ★）",
     "t.put-on-lines-already-in-the.7a66f2": "（已在紀錄中的 {0} 行加上 ★）",
     // (end of fix/review7-csv-hist)
+    // 2.2.1 fix/review8-graph (the whole review of 12-21, WW-3): a line of a graph that defines
+    "t.not-drawn-a-graph-does-not.394bf7": "不繪製：{0}。圖表不能定義名稱或變更任何內容：請在輸入欄定義，這裡只寫函數",
+    // (end of fix/review8-graph)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "課本式輸入（MathLive）：照課本的樣子輸入分數、次方和根號",
     "t.above-the-field-the.85b67c": "在輸入欄上方，用按鍵照課本的樣子輸入算式（分數：長按 ÷；◀ ▶ 在其中移動）；下方的輸入欄顯示要計算的算式。代替自然顯示使用",

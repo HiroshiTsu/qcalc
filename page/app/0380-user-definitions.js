@@ -242,8 +242,9 @@
   if ($('#varsbtn')) $('#varsbtn').addEventListener('click', () => { vibrate(); store.set('qalc.lists.tab', 'defs'); openDefs(); });
   function invalidateCatalogs() {
     callKind.clear();
-    exactCache.clear(); // (a name in a kept integral may mean something else now)
-    realRegionCache.clear(); realPartsCache.clear(); // (and a name in a function or a surface)
+    // ((2.2.1, the whole review of 12-21, WW-4) every kept answer made through QalcCore.engine.defCache (a name in a kept integral, function,
+    // surface or solid may mean something else now): until then three of them were not emptied (the solids of revolution, the regions)
+    QalcCore.engine.clearDefCaches();
     refreshDefined(); // (the user's variables may have changed)
     for (const k of Object.keys(catalogs)) delete catalogs[k];
     sugData = null; sugLoading = null; // the suggestions read the lists again when they are needed

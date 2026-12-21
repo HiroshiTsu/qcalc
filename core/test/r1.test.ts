@@ -136,3 +136,19 @@ test('QRF-38 touchedNames: names of settings only, once each; null when not a li
   assert.deepEqual(touchedNames(['angle', 'grouping'], known), ['angle', 'grouping']);
 });
 
+// ((2.2.1, the whole review of 12-21, WW-5) the settings that change the values the engine samples for a graph (the angle unit, complex
+// numbers, units): a graph made with others is drawn again before anything is worked out on it. The other settings (digits, notation,
+// fractions, the base shown) change only how an answer is written, not the samples
+test('WW-5 sampleKey: the angle unit, complex numbers and units; not the digits or the notation', async () => {
+  const mod = await import('../src/settings.ts') as Record<string, unknown>;
+  const K = mod.sampleKey as ((o: Record<string, unknown>) => string) | undefined;
+  assert.equal(typeof K, 'function');
+  const k = K as (o: Record<string, unknown>) => string;
+  const base = { angle: 'rad', complex: 'rect', units: 'optimal', precision: 10, notation: 'auto', fraction: 'decimal', base: 10, approx: 'auto', max_decimals: 6, grouping: false };
+  assert.equal(typeof k(base), 'string');
+  assert.equal(k(base), k({ ...base }));
+  for (const [key, v] of [['angle', 'deg'], ['angle', 'gra'], ['complex', 'off'], ['units', 'none']] as const) assert.notEqual(k({ ...base, [key]: v }), k(base), key + ' ' + v);
+  for (const [key, v] of [['precision', 50], ['notation', 'sci'], ['fraction', 'exact'], ['base', 16], ['approx', 'exact'], ['max_decimals', 2], ['grouping', true]] as const)
+    assert.equal(k({ ...base, [key]: v }), k(base), key + ' ' + String(v));
+  assert.notEqual(k({ angle: 'rad' }), k({ angle: 'deg' }));
+});

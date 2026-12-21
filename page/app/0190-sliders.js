@@ -478,6 +478,8 @@
   function openPlot() {
     // (D6: a solid of "Shapes" in the 3D graph ends when the graph is opened for something else)
     if (Q3.model && !Q3.opening3d) endModel3d(false);
+    // ((2.2.1, WW-5) a graph made with other settings (the angle unit …) is drawn again when it is opened again
+    if (panels.plot) { P.fresh(); Q3.fresh(); }
     const p = panel('plot', tr('t.graph.9a7405', 'Graph', 'グラフ'), (p) => {
       // (D6: and when the graph is closed: "← Back to the shape" and Back)
       // (feature/ratings: and the 3D view is left, which ends the free trial)
@@ -635,6 +637,19 @@
         P.mark = null; P.tip.style.display = 'none'; // the point that was tapped belongs to the graph before
         compute(...P.xr());
       });
+      // ((2.2.1, the whole review of 12-21, WW-5) drawn again for other settings (P.fresh): the lines drawn, the view and the range of the
+      // area kept ("Draw" would put the range of the area back to its own: 0..1 typed became −10..10); what was worked out on the graph
+      // before (the marks of the zeros, a measure) goes, and the area and solid tools are worked out again from the new samples: their
+      // crossing points too (they stayed those of radians, −3π … 3π, test-i4-fresh I4-03), the range kept (typedBase: as if typed after)
+      P.drawAgain = async () => {
+        P.marks = []; P.meas = null;
+        if (P.calcUI) P.calcUI.out.textContent = '';
+        if (P.measUI) { P.measUI.out.textContent = ''; P.measUI.info.textContent = ''; }
+        const keep = !!P.view;
+        await compute(...P.xr(), keep);
+        if (keep && !P.viewByUser) { P.view = null; draw(); } // (the view fitted to the new values, unless moved by hand)
+        if (keep && P.areaUI && !P.areaUI.box.hidden) { P.areaUI.auto = true; P.areaUI.typedBase = { a: -1, b: -1 }; areaFunctionsChanged(); P.areaUI.typedBase = null; }
+      };
       setupPlotGestures(wrap);
       window.addEventListener('resize', debounce(() => { draw(); draw3d(); }, 120));
       setItems(ta.value);
@@ -761,16 +776,21 @@
         P.view = null;
         P.legend.textContent = '';
         P.legend.append(el('span', { style: '--c:' + COLORS[0], text: tr('t.points.dffb35', 'Points: ', '点：') + P.points.length }));
-        P.msg.textContent = '';
+        P.msg.textContent = P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : '';
         draw();
         applyPending();
+      } else if (P.refused && P.refused.length) {
+        // ((2.2.1, WW-3) every line defines something: none drawn, and the lines of before are not left on the graph
+        P.series = []; P.dataX = null; P.view = null; P.area = null; P.marks = []; P.legend.textContent = '';
+        P.msg.textContent = Bridge.refusedNote(P.refused);
+        draw();
       } else P.msg.textContent = tr('t.enter-a-function-for-example.d37d98', 'Enter a function (for example sin(x)), or tap a sample', '関数を入れてください（例：sin(x)）。下のサンプルもタップで描けます');
       return;
     }
     if (!quick) P.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     // (feature/ratings, VR01) what a and b had been changed by the person when this graph was asked for: typed after it, they stay
     const typedAtDraw = P.areaUI ? Object.assign({ a: 0, b: 0 }, P.areaUI.typed) : null;
-    const exprs = P.exprs.slice();
+    const exprs = P.exprs.slice(), key = QalcCore.settings.sampleKey(engineOpts()); // ((2.2.1, WW-5) the settings these samples are made with
     const r = exprs.length ? await Bridge.send('plot', { exprs, min: String(min), max: String(max), steps: 600, var: 'x', opts: engineOpts(), timeout: 12000 }) : { ok: true, series: [], messages: [] };
     if (gen !== P.drawGen) return;
     if (!r.ok && r.error === 'invalid range' && !keepView && !P.swapped) {
@@ -786,6 +806,7 @@
     }
     if (!r.ok) { P.msg.textContent = r.error === 'invalid range' ? tr('t.check-the-range-of-x.2c4676', 'Check the range of x', 'x の範囲を確認してください') : (localMessage(r.error) || tr('t.could-not-calculate-the.b1e144', 'Could not calculate the graph', 'グラフを計算できませんでした')); return; }
     if (!Array.isArray(r.series)) { P.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
+    P.sampleKey = key;
     // moving or zooming the graph only reads its values again: the shaded area and its results stay
     const kept = keepView && P.area ? [P.series.indexOf(P.area.f), P.area.g ? P.series.indexOf(P.area.g) : -1] : null;
     P.series = r.series.map((s, i) => ({ expr: exprs[i], x: s.x, y: s.y, color: (P.exprColors && P.exprColors[i]) || COLORS[i % COLORS.length] }));
@@ -795,7 +816,7 @@
     if (gen !== P.drawGen) return;
     const err = (r.messages || []).find((m) => m.type === 'error');
     const curveNotes = (P.curves || []).map((C) => (C.error ? C.error : C.kind === 'implicit' && C.empty ? trf('t.no-curve-of-in-the-view-try.29e769', 'No curve of {0} in the view: try another range', '{0}の曲線は表示範囲にありません（範囲を変えてみてください）', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : (C.kind !== 'implicit' && !(C.xs || []).some((x) => x !== null)) ? trf('t.no-values-for-check-the.648e7d', 'No values for {0}: check the expression and the range', '{0}は値が出ません。式と範囲を確認してください', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : '')).filter(Boolean);
-    P.msg.textContent = [plotNote(err, P.exprs, P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr), 6, false)].concat(curveNotes).filter(Boolean).join(' ');
+    P.msg.textContent = [P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : '', plotNote(err, P.exprs, P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr), 6, false)].concat(curveNotes).filter(Boolean).join(' ');
     let x0 = Infinity, x1 = -Infinity;
     for (const s of P.series) for (const x of s.x) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
     const cb = curvesBox();

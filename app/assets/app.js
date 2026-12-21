@@ -501,6 +501,25 @@
       return send(cmd, p);
     };
   }
+  // ((2.2.1, the whole review of 12-21, WW-3) the one check of what the graphs and their tools send for samples (plot, plot3d): the engine
+  // works them out without the check of the calc preview (deferred), so that a line of a graph with a definition ran it (zv := x^2 drawn:
+  // zv was 99.55…, the value at the last point; x + save(7, "zq"): zq was 7; a range save(2, "zr") too). An expression or a range that
+  // defines or changes something (QalcCore.engine.changesSomething) is not sent: the answer is refused, with Bridge.refusedNote as its error
+  {
+    const send = Bridge.send;
+    const texts = (p) => [].concat(p.exprs || [], ['min', 'max', 'xmin', 'xmax', 'ymin', 'ymax'].map((k) => p[k])).filter((t) => typeof t === 'string');
+    // what is said of lines that are not drawn (as they are given: a box gives them as typed)
+    /** @param {string[]} lines */
+    Bridge.refusedNote = (lines) => tr('t.not-drawn-a-graph-does-not.394bf7', 'Not drawn: {0}. A graph does not define names or change anything: define them in the input field, and write only the function here', '描きません：{0}。グラフでは名前を定義したり、何かを変えたりできません。定義は計算の欄でして、ここには関数だけを書いてください')
+      .replace('{0}', lines.map((t) => (t.length > 40 ? t.slice(0, 39) + '…' : t)).join(', '));
+    Bridge.send = (cmd, p) => {
+      if ((cmd === 'plot' || cmd === 'plot3d') && p) {
+        const bad = texts(p).filter((t) => QalcCore.engine.changesSomething(t));
+        if (bad.length) return Promise.resolve({ ok: false, refused: true, error: Bridge.refusedNote(bad), messages: [] });
+      }
+      return send(cmd, p);
+    };
+  }
   window.QalcBridge = {
     receive: (r) => Bridge.receive(r), receiveText: (t) => Bridge.receiveText(t), receiveEvent: (t) => Bridge.receiveEvent(t),
     receiveGiac: (t) => Bridge.receiveGiac(t) // ((2.1.0, feature/cas-giac) the replies of Giac)
@@ -12237,6 +12256,21 @@
     out.more = all.length - out.length;
     return out;
   }
+  // ((2.2.1, the whole review of 12-21, WW-3) a line of the box that defines or changes something (QalcCore.engine.changesSomething), in
+  // the expressions it is sent as (y = x^2 as x^2, an equation as the difference of its sides): not drawn (P.refused, noted). Bridge.send
+  // refuses it too (0030), as everything the graphs and their tools send
+  const itemDefines = (q) => [q.f, q.x, q.y, q.r, q.F].some((e) => !!e && QalcCore.engine.changesSomething(e));
+  // ((2.2.1, the whole review of 12-21, WW-5) the settings the samples of a graph were made with (QalcCore.settings.sampleKey: the angle
+  // unit, complex numbers, units), kept with them (P.sampleKey, Q3.sampleKey). A graph made with others is drawn again before anything is
+  // worked out on it: with the angle changed to degrees, sin(x) stayed drawn in radians and "Zeros and extrema" worked out in degrees gave
+  // "zero x = 0" 7 times and min (−5π/2, −0.13665) off the curve. P.fresh() draws the 2D graph again (P.drawAgain) when its samples were
+  // made with other settings, one drawing at a time (the one going on is the answer); null when they were not (or none is drawn).
+  // Q3.fresh() the same for the 3D graph (0290)
+  P.fresh = () => {
+    if (!P.sampleKey || P.sampleKey === QalcCore.settings.sampleKey(engineOpts()) || !P.drawAgain) return null;
+    if (!P.freshJob) P.freshJob = Promise.resolve(P.drawAgain()).finally(() => { P.freshJob = null; });
+    return P.freshJob;
+  };
   // the kind of the box: that of its first line (y = f(x) when empty)
   const boxKind = (text) => { const it = plotItems(text, 1); return it.length ? it[0].kind : 'fx'; };
   // the range of t (parametric) and θ (polar), kept apart from the range of x
@@ -12381,7 +12415,10 @@
   const shownExpr = (e) => (P.slLabels && P.slLabels.get(e)) || e;
   function setItems(text) {
     P.itemsText = text;
-    const items = plotItems(text, 6);
+    // ((2.2.1, WW-3) a line that defines or changes something is not drawn: P.refused, noted under the graph)
+    const all = /** @type {any[] & { more?: number }} */ (plotItems(text, 6)), items = /** @type {any[] & { more?: number }} */ (all.filter((q) => !itemDefines(q)));
+    items.more = all.more;
+    P.refused = all.filter(itemDefines).map((q) => q.text);
     items.forEach((q, n) => { q.color = COLORS[n % COLORS.length]; });
     // (1.15.0) the letters with a slider, and their values put in their place (in this graph only); the formulas as
     // written stay for what is shown (P.slLabels: the formula with the values → as written)
@@ -12884,6 +12921,8 @@
   function openPlot() {
     // (D6: a solid of "Shapes" in the 3D graph ends when the graph is opened for something else)
     if (Q3.model && !Q3.opening3d) endModel3d(false);
+    // ((2.2.1, WW-5) a graph made with other settings (the angle unit …) is drawn again when it is opened again
+    if (panels.plot) { P.fresh(); Q3.fresh(); }
     const p = panel('plot', tr('t.graph.9a7405', 'Graph', 'グラフ'), (p) => {
       // (D6: and when the graph is closed: "← Back to the shape" and Back)
       // (feature/ratings: and the 3D view is left, which ends the free trial)
@@ -13041,6 +13080,19 @@
         P.mark = null; P.tip.style.display = 'none'; // the point that was tapped belongs to the graph before
         compute(...P.xr());
       });
+      // ((2.2.1, the whole review of 12-21, WW-5) drawn again for other settings (P.fresh): the lines drawn, the view and the range of the
+      // area kept ("Draw" would put the range of the area back to its own: 0..1 typed became −10..10); what was worked out on the graph
+      // before (the marks of the zeros, a measure) goes, and the area and solid tools are worked out again from the new samples: their
+      // crossing points too (they stayed those of radians, −3π … 3π, test-i4-fresh I4-03), the range kept (typedBase: as if typed after)
+      P.drawAgain = async () => {
+        P.marks = []; P.meas = null;
+        if (P.calcUI) P.calcUI.out.textContent = '';
+        if (P.measUI) { P.measUI.out.textContent = ''; P.measUI.info.textContent = ''; }
+        const keep = !!P.view;
+        await compute(...P.xr(), keep);
+        if (keep && !P.viewByUser) { P.view = null; draw(); } // (the view fitted to the new values, unless moved by hand)
+        if (keep && P.areaUI && !P.areaUI.box.hidden) { P.areaUI.auto = true; P.areaUI.typedBase = { a: -1, b: -1 }; areaFunctionsChanged(); P.areaUI.typedBase = null; }
+      };
       setupPlotGestures(wrap);
       window.addEventListener('resize', debounce(() => { draw(); draw3d(); }, 120));
       setItems(ta.value);
@@ -13167,16 +13219,21 @@
         P.view = null;
         P.legend.textContent = '';
         P.legend.append(el('span', { style: '--c:' + COLORS[0], text: tr('t.points.dffb35', 'Points: ', '点：') + P.points.length }));
-        P.msg.textContent = '';
+        P.msg.textContent = P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : '';
         draw();
         applyPending();
+      } else if (P.refused && P.refused.length) {
+        // ((2.2.1, WW-3) every line defines something: none drawn, and the lines of before are not left on the graph
+        P.series = []; P.dataX = null; P.view = null; P.area = null; P.marks = []; P.legend.textContent = '';
+        P.msg.textContent = Bridge.refusedNote(P.refused);
+        draw();
       } else P.msg.textContent = tr('t.enter-a-function-for-example.d37d98', 'Enter a function (for example sin(x)), or tap a sample', '関数を入れてください（例：sin(x)）。下のサンプルもタップで描けます');
       return;
     }
     if (!quick) P.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     // (feature/ratings, VR01) what a and b had been changed by the person when this graph was asked for: typed after it, they stay
     const typedAtDraw = P.areaUI ? Object.assign({ a: 0, b: 0 }, P.areaUI.typed) : null;
-    const exprs = P.exprs.slice();
+    const exprs = P.exprs.slice(), key = QalcCore.settings.sampleKey(engineOpts()); // ((2.2.1, WW-5) the settings these samples are made with
     const r = exprs.length ? await Bridge.send('plot', { exprs, min: String(min), max: String(max), steps: 600, var: 'x', opts: engineOpts(), timeout: 12000 }) : { ok: true, series: [], messages: [] };
     if (gen !== P.drawGen) return;
     if (!r.ok && r.error === 'invalid range' && !keepView && !P.swapped) {
@@ -13192,6 +13249,7 @@
     }
     if (!r.ok) { P.msg.textContent = r.error === 'invalid range' ? tr('t.check-the-range-of-x.2c4676', 'Check the range of x', 'x の範囲を確認してください') : (localMessage(r.error) || tr('t.could-not-calculate-the.b1e144', 'Could not calculate the graph', 'グラフを計算できませんでした')); return; }
     if (!Array.isArray(r.series)) { P.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
+    P.sampleKey = key;
     // moving or zooming the graph only reads its values again: the shaded area and its results stay
     const kept = keepView && P.area ? [P.series.indexOf(P.area.f), P.area.g ? P.series.indexOf(P.area.g) : -1] : null;
     P.series = r.series.map((s, i) => ({ expr: exprs[i], x: s.x, y: s.y, color: (P.exprColors && P.exprColors[i]) || COLORS[i % COLORS.length] }));
@@ -13201,7 +13259,7 @@
     if (gen !== P.drawGen) return;
     const err = (r.messages || []).find((m) => m.type === 'error');
     const curveNotes = (P.curves || []).map((C) => (C.error ? C.error : C.kind === 'implicit' && C.empty ? trf('t.no-curve-of-in-the-view-try.29e769', 'No curve of {0} in the view: try another range', '{0}の曲線は表示範囲にありません（範囲を変えてみてください）', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : (C.kind !== 'implicit' && !(C.xs || []).some((x) => x !== null)) ? trf('t.no-values-for-check-the.648e7d', 'No values for {0}: check the expression and the range', '{0}は値が出ません。式と範囲を確認してください', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : '')).filter(Boolean);
-    P.msg.textContent = [plotNote(err, P.exprs, P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr), 6, false)].concat(curveNotes).filter(Boolean).join(' ');
+    P.msg.textContent = [P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : '', plotNote(err, P.exprs, P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr), 6, false)].concat(curveNotes).filter(Boolean).join(' ');
     let x0 = Infinity, x1 = -Infinity;
     for (const s of P.series) for (const x of s.x) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
     const cb = curvesBox();
@@ -13689,6 +13747,9 @@
       if (!s1) toast(tr('t.these-tools-are-for-lines-y.8e3efb', 'These tools are for lines y = f(x): draw one first (not for parametric, polar or implicit lines)', 'この道具は y = f(x) の線に使えます。先に y = f(x) の線を描いてください（媒介変数・極座標・陰関数の線には使えません）'), 3500);
       return s1;
     };
+    // ((2.2.1, WW-5) a graph made with other settings (the angle unit …) drawn again first: its zeros and extrema were worked out in degrees
+    // on a curve drawn in radians
+    const needFresh = async () => { const j = P.fresh(); if (j) await j; return need(); };
     const addLine = (expr) => {
       const lines = P.ta.value.split('\n').map((t) => t.trim()).filter(Boolean);
       if (lines.indexOf(expr) >= 0) return;
@@ -13702,10 +13763,10 @@
       el('div', { class: 'calc-btns' },
         tapButton({ class: 'btn', text: tr('t.draw-f.64ae2a', "Draw f′", 'f′（導関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`diff(${s1.expr})`); }),
         tapButton({ class: 'btn', text: tr('t.draw-f.35221d', 'Draw ∫f', '∫f（原始関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`integrate(${s1.expr})`); }),
-        tapButton({ class: 'btn', text: tr('t.zeros-and-extrema.0b0485', 'Zeros and extrema', '零点・極値を表示') }, () => { const s1 = need(); if (s1) markFeatures(s1, out); })),
+        tapButton({ class: 'btn', text: tr('t.zeros-and-extrema.0b0485', 'Zeros and extrema', '零点・極値を表示') }, async () => { const s1 = await needFresh(); if (s1) markFeatures(s1, out); })),
       el('div', { class: 'plot-range' }, el('span', { text: tr('t.tangent-at-x.234ff2', 'Tangent at x =', '接線 x =') }), at,
         tapButton({ class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描く') }, async () => {
-          const s1 = need();
+          const s1 = await needFresh();
           if (!s1) return;
           if (!at.value.trim()) { toast(tr('t.type-the-x-of-the-tangent.4e3d5a', 'Type the x of the tangent first', '先に接線の x を入れてください'), 2500); at.focus(); return; }
           const line = await drawTangent(s1, normalizeExpr(at.value));
@@ -13901,7 +13962,7 @@
   // exact values already looked for (1.8.2): drawing a surface again, or going back to a region,
   // shows them at once. Emptied when the user's definitions change (invalidateCatalogs); the
   // settings are part of the key. The oldest go when there are more than EXACT_CACHE_MAX.
-  const exactCache = new Map(), EXACT_CACHE_MAX = 200;
+  const exactCache = QalcCore.engine.defCache(new Map()), EXACT_CACHE_MAX = 200;
   // the exact value of an integral: { text: "8π ≈ 25.13274123", v }, or null
   async function exactIntegral(expr, ms) {
     ms = ms || 6000;
@@ -14195,7 +14256,7 @@
   // the parts of the range a..b (lo < hi as numbers) where all the functions es are real:
   // { parts, clipped } (no parts: no real value at all), or null when it cannot be told
   // (kept for the same functions and range: the area, the length and the range to start with ask alike)
-  const realPartsCache = new Map();
+  const realPartsCache = QalcCore.engine.defCache(new Map());
   async function realParts(es, a, b, lo, hi) {
     const key = JSON.stringify([es, a, b, iOpts()]);
     if (realPartsCache.has(key)) return realPartsCache.get(key);
@@ -14271,6 +14332,7 @@
   // and the vertical sides at a and b, which are 0 when the curves meet there, as for a circle).
   // 1.9.3: only where the functions have real values (on each such part of the range)
   async function computeLength() {
+    if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
     const U = P.areaUI, f = P.series[Number(U.f1.value)];
     if (!f) return;
     const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
@@ -14707,6 +14769,7 @@
   async function computeArea(auto) {
     const U = P.areaUI;
     if (!U) return;
+    if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
     if (!U.areaOpen) await computeAreaOnly(auto, true); // only "Make a solid" open: the shaded region (B0a)
     else if (U.mode === 'len') { await computeAreaOnly(auto, true); await computeLength(); }
     else await computeAreaOnly(auto);
@@ -14976,24 +15039,27 @@
   // x^2 as x² in a text that is read (not one that is calculated)
   const revPretty = (t) => String(t).replace(/\^2(?![\d.])/g, '²').replace(/\^3(?![\d.])/g, '³');
   // √(1 + f′²) of a curve, and the points where it is infinite (kept: each curve is asked once)
-  const revArcCache = new Map();
+  const revArcCache = QalcCore.engine.defCache(new Map());
+  // ((2.2.1, WW-5) kept for the settings too: diff(sin(x)) in degrees is π/180 cos(x), and the roots of sin(x) are others)
   async function revArc(e) {
-    if (revArcCache.has(e)) return revArcCache.get(e);
+    const key = QalcCore.settings.sampleKey(engineOpts()) + '\n' + e;
+    if (revArcCache.has(key)) return revArcCache.get(key);
     const s = await symInfo(`√(1 + (diff(${e}, x))^2)`);
     const res = s ? { L: recipSqrt(s.text), points: s.points } : null;
-    revArcCache.set(e, res);
+    revArcCache.set(key, res);
     if (revArcCache.size > 60) revArcCache.delete(revArcCache.keys().next().value);
     return res;
   }
   // the values of the expressions es (in x) at one point t: [numbers], or null
   const revAt = (es, t) => sumVector('[' + es.map((e) => subXY(e, '(' + t + ')', 'y')).join(', ') + ']', 20);
   // the exact roots of e = 0 that the engine finds (kept), as [{ v, text }]
-  const revSolveCache = new Map();
+  const revSolveCache = QalcCore.engine.defCache(new Map());
   async function revSolve(e) {
-    if (revSolveCache.has(e)) return revSolveCache.get(e);
+    const key = QalcCore.settings.sampleKey(engineOpts()) + '\n' + e;
+    if (revSolveCache.has(key)) return revSolveCache.get(key);
     const rs = await Bridge.send('calc', { expr: `solve((${e}) = 0)`, opts: Object.assign(engineOpts(), { precision: 15, grouping: false }), timeout: 1500 });
     const res = rs.ok && rs.result && !rs.timeout && !/solve\(/.test(rs.result) ? splitRoots(rs.result) : [];
-    revSolveCache.set(e, res);
+    revSolveCache.set(key, res);
     if (revSolveCache.size > 60) revSolveCache.delete(revSolveCache.keys().next().value);
     return res;
   }
@@ -15307,6 +15373,7 @@
   // the volume of the solid whose cross sections across x stand on the region of the area tools:
   // V = ∫ A(s(x)) dx, s = f − g (exact when the engine can integrate it); a > b is the same range
   async function computeSections(auto) {
+    if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
     const U = P.areaUI, R = U.rev;
     const seq = ++R.seq, stale = () => seq !== R.seq; R.failText = ''; revLit(R); // ((1.18.3) lit again while it is worked out)
     R.view.hidden = true; R.three = null; R.kErr.textContent = ''; R.outs.textContent = ''; R.method.textContent = ''; R.moreOuts.textContent = ''; R.more.hidden = true;
@@ -16206,6 +16273,7 @@
   async function computeRevolution(auto) {
     const U = P.areaUI, R = U && U.rev;
     if (!R || R.box.hidden || U.box.hidden) return;
+    if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
     syncCurveMode();
     if (!(P.series && P.series.length)) return computeCurveSolid(auto); // ((1.18.1) a parametric or polar line)
     P.revCurve = null;
@@ -16580,6 +16648,7 @@
   // 1.12.0 (BG21): the surface area is not looked for when the volume could not be measured for a reason
   // that holds for it too (the region: no real values in part of a disk), so the reason is said once
   async function volumeAndSurface(seq) {
+    { const j = Q3.fresh(); if (j) await j; } // ((2.2.1, WW-5) a 3D graph made with other settings is drawn again first
     const U = Q3.volUI;
     const v = await computeVolume(seq);
     if (seq === U.seq && !U.box.hidden && !(v && v.reason)) await computeSurface(true, seq, v);
@@ -16731,7 +16800,7 @@
   // coordinates, between radii found exactly along the x axis. Else a rectangle counts only the
   // points where the surfaces are real (about 4 digits), and a disk is not measured.
   // Returns null (the region as it is), { rings, note }, { mask: true } or { error }.
-  const realRegionCache = new Map();
+  const realRegionCache = QalcCore.engine.defCache(new Map());
   async function realRegion(S) {
     const key = JSON.stringify([S.es, S.disk, S.disk ? S.R : [S.x0, S.x1, S.y0, S.y1], iOpts()]);
     if (realRegionCache.has(key)) return realRegionCache.get(key);
@@ -17215,7 +17284,7 @@
   }
   // the parts of the enclosed region with their shapes: { sign, G, lab, d, parts: [{ id, shape, cut }],
   // dExpr, scale } or { error }. Kept for the same surfaces, range and settings
-  const encCache = new Map();
+  const encCache = QalcCore.engine.defCache(new Map());
   async function encRegion(S) {
     const key = JSON.stringify([S.es, S.x0, S.x1, S.y0, S.y1, iOpts()]);
     if (encCache.has(key)) return encCache.get(key);
@@ -17253,6 +17322,7 @@
   // "Enclosed": the volume and the surface area, part by part
   async function computeEnclosed(seq) {
     if (!proGate('enclosed')) return;
+    { const j = Q3.fresh(); if (j) await j; } // ((2.2.1, WW-5) a 3D graph made with other settings is drawn again first
     const S = volumeSetup();
     if (!S) { setVolumeShade(null); return; }
     const { U } = S;
@@ -18194,6 +18264,21 @@
     b.setAttribute('aria-expanded', 'true');
   }
   const Q3 = Object.assign({ exprs: [], range: [], res: 41, data: null, mark: null, raf: 0, started: false, rot: rotAzEl(VIEW3D.az, VIEW3D.el), pan: [0, 0] }, VIEW3D);
+  // ((2.2.1, the whole review of 12-21, WW-5) the 3D graph drawn again (Q3.drawAgain) when its samples were made with other settings, one
+  // drawing at a time: as P.fresh (0180)
+  Q3.fresh = () => {
+    if (!Q3.sampleKey || Q3.sampleKey === QalcCore.settings.sampleKey(engineOpts()) || !Q3.drawAgain || !Q3.data) return null;
+    if (!Q3.freshJob) Q3.freshJob = Promise.resolve(Q3.drawAgain()).finally(() => { Q3.freshJob = null; });
+    return Q3.freshJob;
+  };
+  // ((2.2.1, WW-3) the lines of the 3D box that define or change something left out: .refused (.more as given)
+  /** @param {string[] & { more?: number }} list @returns {string[] & { refused: string[], more?: number }} */
+  function keptLines(list) {
+    const out = /** @type {string[] & { refused: string[], more?: number }} */ (list.filter((e) => !QalcCore.engine.changesSomething(e)));
+    out.refused = list.filter((e) => QalcCore.engine.changesSomething(e));
+    out.more = list.more;
+    return out;
+  }
   const VIRIDIS = [[68, 1, 84], [65, 68, 135], [42, 120, 142], [34, 168, 132], [122, 209, 81], [253, 231, 37]];
   function viridis(t) {
     t = Math.max(0, Math.min(1, t)) * (VIRIDIS.length - 1);
@@ -18326,7 +18411,8 @@
     const realRow = el('div', { class: 'plot-range rev-angle real-row', hidden: true }, realBtn, realOut);
     Object.assign(Q3, { realRow, realBtn, realOut });
     const read = () => {
-      Q3.exprs = plotExprs(ta.value, 4);
+      const kept = keptLines(plotExprs(ta.value, 4)); // ((2.2.1, WW-3) a line that defines or changes something is not drawn: noted
+      Q3.exprs = kept; Q3.refused = kept.refused.map(toDisplay);
       Q3.range = [xmin, xmax, ymin, ymax].map((e) => normalizeExpr(e.value));
       Q3.res = Number(res.value) || 41;
       // (1.12.0, BG21: the formulas of a solid made elsewhere, as read the first time; others drawn later end it)
@@ -18335,6 +18421,7 @@
       if (Q3.revPending) { Q3.revPending = false; Q3.revExprs = Q3.exprs.join('\n'); }
     };
     Q3.read = read;
+    Q3.drawAgain = () => compute3d(); // ((2.2.1, WW-5) the surfaces drawn, drawn again for other settings (Q3.fresh)
     go.addEventListener('click', () => {
       endModel3d(false); // (a solid of "Shapes", D6: other formulas are drawn now)
       if (!Q3.keep) {
@@ -18988,6 +19075,7 @@
       draw3d();
       return;
     }
+    if (!Q3.exprs.length && Q3.refused && Q3.refused.length) { Q3.sl.set([]); Q3.data = null; Q3.msg.textContent = Bridge.refusedNote(Q3.refused); draw3d(); return; }
     if (!Q3.exprs.length) { Q3.sl.set([]); Q3.msg.textContent = tr('t.enter-a-function-for-example.5deb83', 'Enter a function (for example sin(x) cos(y)), or tap a sample', '関数を入れてください（例：sin(x) cos(y)）。下のサンプルもタップで描けます'); return; }
     // (1.15.0) the letters with a slider: their values put in for the engine (the formulas as written stay in Q3.exprs)
     const slLetters = sliderLetters(Q3.exprs, true);
@@ -19002,6 +19090,7 @@
     clearVolume();
     const seq = Q3.seq = (Q3.seq || 0) + 1;
     const [x0, x1, y0, y1] = Q3.range;
+    const key = QalcCore.settings.sampleKey(engineOpts()); // ((2.2.1, WW-5) the settings these samples are made with
     const r = await Bridge.send('plot3d', { exprs, xmin: x0 || '-5', xmax: x1 || '5', ymin: y0 || '-5', ymax: y1 || '5', nx: Q3.res, ny: Q3.res, opts: engineOpts(), timeout: 15000 });
     if (!r.ok && /^invalid [xy] range$/.test(r.error || '') && !Q3.swapped) {
       const k = r.error === 'invalid x range' ? 0 : 2;
@@ -19020,6 +19109,7 @@
       return;
     }
     if (!Array.isArray(r.series) || !Array.isArray(r.x) || !Array.isArray(r.y)) { Q3.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
+    if (seq === Q3.seq) Q3.sampleKey = key;
     const nx = r.x.length, ny = r.y.length, vals = [];
     const series = r.series.map((s, i) => {
       const z = new Float64Array(nx * ny);
@@ -19041,10 +19131,10 @@
     { const tz = (z1 - z0) * 1e-9 || 1e-12; let most = 0; for (let a = 0; a < series.length; a++) for (let b = a + 1; b < series.length; b++) { let n = 0; const za = series[a].z, zb = series[b].z; for (let k = 0; k < za.length; k++) if (za[k] === za[k] && Math.abs(za[k] - zb[k]) <= tz) n++; most = Math.max(most, n); } data.same = most; }
     solidColors(data);
     const err = (r.messages || []).find((m) => m.type === 'error');
-    const note = err ? localMessage(err.text)
+    const note = (Q3.refused && Q3.refused.length ? Bridge.refusedNote(Q3.refused) + ' ' : '') + (err ? localMessage(err.text)
       : series.some((s) => !s.complete) ? tr('t.the-calculation-took-too.f10935', 'The calculation took too long: only part of the graph was calculated', '時間がかかりすぎたため、途中までしか計算できませんでした')
       : !vals.length ? tr('t.there-are-no-real-values.f1f144', 'There are no real values (check the expression and the ranges of x and y)', '実数の値がありません（式と、x と y の範囲を確認してください）')
-      : plotNote(null, Q3.exprs, series.filter((q) => !q.z.some((v) => v === v)).map((q) => q.label), 4, true);
+      : plotNote(null, Q3.exprs, series.filter((q) => !q.z.some((v) => v === v)).map((q) => q.label), 4, true));
     let shown = false;
     const show = () => {
       if (shown || seq !== Q3.seq) return;
@@ -23188,7 +23278,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // a row of a tank with heads worked out here: the sizes as numbers in the unit of the panel (or the
   // unit they have), then the volume; ≈ with 10 digits, in the volume unit chosen
-  const headCache = new Map();
+  const headCache = QalcCore.engine.defCache(new Map());
   async function headSizes(k, v, ctx) {
     const key = JSON.stringify([k, v, ctx.unit, ctx.base]);
     if (headCache.has(key)) return headCache.get(key);
@@ -25290,8 +25380,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   if ($('#varsbtn')) $('#varsbtn').addEventListener('click', () => { vibrate(); store.set('qalc.lists.tab', 'defs'); openDefs(); });
   function invalidateCatalogs() {
     callKind.clear();
-    exactCache.clear(); // (a name in a kept integral may mean something else now)
-    realRegionCache.clear(); realPartsCache.clear(); // (and a name in a function or a surface)
+    // ((2.2.1, the whole review of 12-21, WW-4) every kept answer made through QalcCore.engine.defCache (a name in a kept integral, function,
+    // surface or solid may mean something else now): until then three of them were not emptied (the solids of revolution, the regions)
+    QalcCore.engine.clearDefCaches();
     refreshDefined(); // (the user's variables may have changed)
     for (const k of Object.keys(catalogs)) delete catalogs[k];
     sugData = null; sugLoading = null; // the suggestions read the lists again when they are needed
@@ -25567,8 +25658,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!h || typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return null;
     let t = h.result.split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
     if (/\d\s*\/\s*\d/.test(t) && !/^\[/.test(t)) {
+      // ((2.2.1, CN-1) with a request that changes nothing, and not a value that would define something: the value of a line read from a
+      // file may be any text)
       const src = insertText(h);
-      const r = src ? await Bridge.send('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000, store: false, preview: false }) : null;
+      const r = src && !QalcCore.engine.changesSomething(src) ? await Bridge.send('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000, store: false, preview: true }) : null;
       if (!r || !r.ok || !r.result || r.timeout) return null;
       t = String(r.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
     }
@@ -25581,8 +25674,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return m ? { v: m[2], unit: m[1] || m[3] || '' } : null;
   }
   // the same for a value of the calculation notes (a cell of a table: what is typed, or the expression of its formula)
+  // ((2.2.1, the reviewer's CN-1 of 12-21) a cell that defines or changes something (k := 5, 2 + save(9, "k")) is not a number, and it is
+  // not worked out: its column seen in the statistics or drawn defined k (asked with preview false). The same check as the graphs (askPlot)
   async function valueNumber(expr) {
-    const r = await Bridge.send('calc', { expr: String(expr), opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal', grouping: false, base: 10 }), timeout: 2000, store: false, preview: false });
+    if (QalcCore.engine.changesSomething(String(expr))) return null;
+    const r = await Bridge.send('calc', { expr: String(expr), opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal', grouping: false, base: 10 }), timeout: 2000, store: false, preview: true });
     if (!r || !r.ok || !r.result || r.timeout) return null;
     return answerNumber({ result: String(r.result), base: 10 });
   }
@@ -25699,8 +25795,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const whole = !!h.cmp && !h.cut && !/^[\p{L}_][\p{L}\p{N}_]* = [^=<>≤≥≠]+$/u.test(t) && / [=≈] /.test(t);
     if (whole) last = t.replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');
     if (!whole && !h.cut && /\d\s*\/\s*\d/.test(last) && !/^\s*\[/.test(last)) {
-      const src = insertText(h);
-      const r = src ? await Bridge.send('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000, store: false, preview: false }) : null;
+      const src = insertText(h); // ((2.2.1, CN-1) as in answerNumber)
+      const r = src && !QalcCore.engine.changesSomething(src) ? await Bridge.send('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000, store: false, preview: true }) : null;
       if (r && r.ok && r.result && !r.timeout) last = String(r.result).split(/ [=≈] /).pop().replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');
     }
     return sheetNumber(displayText(last).replace(/(\d)[\u202f\u2009](?=\d)/g, '$1').replace(/[\t\n]+/g, ' '));
@@ -33408,6 +33504,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (CF.id) formChanged();
     if (mathShown !== S.math_view || groupShown !== S.grouping || wrapShown !== wrapMode() + wrapChars()) { mathShown = S.math_view; groupShown = S.grouping; wrapShown = wrapMode() + wrapChars(); renderHistory(false); }
     refreshSteps(); // (1.15.0: "Suggest the next steps")
+    // ((2.2.1, WW-5) a graph made with other settings (the angle unit, complex numbers, units) is drawn again now, open or not
+    P.fresh(); Q3.fresh();
   }
   let mathShown = S.math_view, groupShown = S.grouping; // (1.15.0: the groups of digits are made when shown, groupText)
   let wrapShown = wrapMode() + wrapChars(); // (1.16.3, F1: the history drawn again when the wrapping changes)

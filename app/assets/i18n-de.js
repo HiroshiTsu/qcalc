@@ -65,6 +65,9 @@
     "t.put-on-1-line-already-in-the.017e9a": "(★ an 1 Zeile gesetzt, die schon im Verlauf ist)",
     "t.put-on-lines-already-in-the.7a66f2": "(★ an {0} Zeilen gesetzt, die schon im Verlauf sind)",
     // (end of fix/review7-csv-hist)
+    // 2.2.1 fix/review8-graph (the whole review of 12-21, WW-3): a line of a graph that defines
+    "t.not-drawn-a-graph-does-not.394bf7": "Nicht gezeichnet: {0}. Ein Graph definiert keine Namen und ändert nichts: Definieren Sie sie im Eingabefeld und schreiben Sie hier nur die Funktion",
+    // (end of fix/review8-graph)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Lehrbuch-Eingabe (MathLive): Brüche, Potenzen und Wurzeln wie im Lehrbuch eingeben",
     "t.above-the-field-the.85b67c": "Über dem Eingabefeld wird der Ausdruck in Lehrbuchform mit den Tasten eingegeben (Bruch: ÷ gedrückt halten; ◀ ▶ bewegen sich darin); das Feld darunter zeigt, was berechnet wird. Ersetzt die natürliche Anzeige",

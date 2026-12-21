@@ -65,6 +65,9 @@
     "t.put-on-1-line-already-in-the.017e9a": "(★ colocada em 1 linha que já estava no histórico)",
     "t.put-on-lines-already-in-the.7a66f2": "(★ colocada em {0} linhas que já estavam no histórico)",
     // (end of fix/review7-csv-hist)
+    // 2.2.1 fix/review8-graph (the whole review of 12-21, WW-3): a line of a graph that defines
+    "t.not-drawn-a-graph-does-not.394bf7": "Não desenhado: {0}. Um gráfico não define nomes nem muda nada: defina-os no campo de entrada e escreva aqui só a função",
+    // (end of fix/review8-graph)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Entrada de livro didático (MathLive): frações, potências e raízes como num livro didático",
     "t.above-the-field-the.85b67c": "Acima do campo, a expressão é digitada com as teclas na forma do livro didático (fração: segure ÷; ◀ ▶ movem dentro dela); o campo abaixo mostra o que é calculado. Usado no lugar da exibição natural",

@@ -102,7 +102,7 @@
   // the parts of the range a..b (lo < hi as numbers) where all the functions es are real:
   // { parts, clipped } (no parts: no real value at all), or null when it cannot be told
   // (kept for the same functions and range: the area, the length and the range to start with ask alike)
-  const realPartsCache = new Map();
+  const realPartsCache = QalcCore.engine.defCache(new Map());
   async function realParts(es, a, b, lo, hi) {
     const key = JSON.stringify([es, a, b, iOpts()]);
     if (realPartsCache.has(key)) return realPartsCache.get(key);
@@ -178,6 +178,7 @@
   // and the vertical sides at a and b, which are 0 when the curves meet there, as for a circle).
   // 1.9.3: only where the functions have real values (on each such part of the range)
   async function computeLength() {
+    if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
     const U = P.areaUI, f = P.series[Number(U.f1.value)];
     if (!f) return;
     const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
