@@ -119,6 +119,10 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-21 夜 12）：**K8 と guards3 の CI を直した。GitHub の CI は両方とも 3 本合格。** refactor/k8-rows-csv ce19a8df、refactor/guards3-221 885efa1b（どちらも integration ffe593b8 を取り込み済み）。
+  - 型：lossOf と sameRow が、欄の多い行を受け取れるようにした。変異：history.ts の試験に rows.test.ts も使い、sameRow の kind と角度の条件を確かめる試験を足した（94 件中 93 件を検出、1 件は同じ動きと記録済み）。
+  - 見張りの番号：段 2 が RG47〜RG60 を使ったので、行の一覧の見張りを RG61・RG62、時計の見張りを RG63〜RG66 にした（全部で 63 件、手元でも 63/63）。core の大きさは 274,410 バイト（上限 275,000）。
+  - K10（地域の 3 通り）は refactor/k10-variants-221（71f6eabd、guards3 の上）。invariants を ドイツ語＋リマ、日本語＋東京、初めて使う人 の 3 通りでも流す。CI は流れている途中。
 - QCalc実装2 から（12-21 夜 11）：**CA06 と RW08 を fix/ca06-rw08-221（ae7db675、基点 integration 2d95ddc0）に push した。** 記録は handoff/integration/fix-ca06-rw08-221.md、画面は ui-review/ca06-221。
   - CA06：狭い画面と文字 200 % で、入力欄の部分がキーを押し下げ、🕘 が画面の外に出ていた。直したのは 0520（fitEntry、帯の chipscroll と合わせ直し）と style.css だけ。CA06 に ☰・🕘 の確かめを足した。calcarea200 7/7。
   - RW08：原因は試験の作り（D-088 で 1 日が境目になり、「1 日前」がミリ秒の差で境目の上か下かになった）。アプリの待ちではない。12 時間前にして、3 回とも 10/10。
