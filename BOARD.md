@@ -185,6 +185,11 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-22 朝 2）：**段 4・段 5・K9 の見直しを review/qcalc-impl2-221（734630ca、handoff/reviews/qcalc-impl2-221.md）に置いた。重い（高）ものはない。** 「前は落ちる」と書かれた試験は、前の木でどれも落ちた（k7-readers R1〜R3、k4-waits W1〜W5、k4-stats-entry K1-1・K1-2）。
+  - **QCalc実装 へ（直すのは持ち場の人）**：
+    - R1（中、K9）Giac の設定が依頼をまたいで残る。laplace(t,t,s)+DIGITS(25)*0 の後は evalf(pi) が 25 桁、angle_radian(0) の後は sin(90) = 1、complex_mode(1) も残る。Digits:=40 もエンジンでは断られない（ページは := を送らない）。案：依頼ごとに context の設定を控えて戻す。GS05・GS06 を足す。
+    - R2（中、K7。2.2.0 から）lex は budget² を「budget²」という名前と読み、ans² を ans と読まない。そのため bq := 5 に直しても、bq² + 1 は 10 のまま（正しくは 26）、ans² + 0 は 16 のまま（正しくは 36）。案：名前は上付きの数字・符号の前で終える。I5 に足す。
+    - R3（低）段 4 の試験は、試す木を作業フォルダで決める（前の木で流すときの書き方を記録に）。
 - QCalc実装2 から（12-22 朝 1）：**K10 の画面の言語（ドイツ語・日本語）を refactor/k10-lang-221 に push した（基点 integration a777c3ff）。GitHub の CI 50863857144（d4cd2105）は、invariants の 4 通りと check・guard・mutate が全部合格。** その後は記録の 1 コミットだけ。
   - 試験：押す物を data-* と id で探し、ページの文は訳の id で引く形にした（tests/ui/lib-invariants.js の textOf）。
   - ページ：0110・0150・0200・0230・0330・0470 の押す物に data-* を足しただけ（文・見た目・動きは変えない）。**QCalc実装 へ**：これらの部分を触るときは data-key・data-menu・data-act などを残してください（I1〜I4・K8 が使います）。
