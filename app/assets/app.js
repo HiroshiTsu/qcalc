@@ -25488,7 +25488,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (!r || !r.ok || !r.result || r.timeout) return null;
       t = String(r.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
     }
-    const m = /^([¥$€£₩₹]?)\s*(-?\d+(?:\.\d+)?(?:E-?\d+)?)\s*([A-Za-zµ°Ω′″'"][\w°µΩ²³/·⋅^′″'"]*)?$/.exec(t);
+    // ((2.2.0, fix/review7-stats-input, A11: ChatGPT's review of 12-21) a number with a positive exponent (1.50E+8) or written with × 10
+    // (1.0 × 10⁵, 1.5 × 10^−3: sheetNumber, as "Copy as a table") is a number; 0x10, 0b101, 0o77 (another base, also read from a file) are
+    // not the number 0 with the unit x10. Until then those were left out of the statistics and graphs, and 0x10 was 0
+    if (/^-?0[xbo][\dA-Fa-f]/.test(t)) return null;
+    t = sheetNumber(t);
+    const m = /^([¥$€£₩₹]?)\s*(-?\d+(?:\.\d+)?(?:E[+-]?\d+)?)\s*([A-Za-zµ°Ω′″'"][\w°µΩ²³/·⋅^′″'"]*)?$/.exec(t);
     return m ? { v: m[2], unit: m[1] || m[3] || '' } : null;
   }
   // the same for a value of the calculation notes (a cell of a table: what is typed, or the expression of its formula)
