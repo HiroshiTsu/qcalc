@@ -23,7 +23,8 @@
     - 1 列は、セルの十進数で全部を計算する（最頻値も十進数で数える。標準偏差は BigInt で求める）。
     - 2 列は、区別できない値があると、直線・r・R² を「—」にして理由を出す（新しい文 1 つ、10 言語）。x と y の平均は十進数で出す。
     - CI の 46 段は全部 0、mutate 93.0 %。画面は ui-review/review7-220/stats-near*、記録は fix-review7-stats-input.md の「A16 の続き」。
-  - **【３】CW-3：実画面で再現した（2fffed86 と 9205093e で IW01・IW02 が失敗）。fix/review7-it で直した（525ba4a0、まだ push していない。CI を流している）。**
+  - **（13:5x）GitHub の check・mutate は 3 本とも合格した：fix/review7-stats-input 34bed04c、fix/review7-it e7fb3a2e、fix/release-221 4d595cd4。** integration には入れていない。
+  - **【３】CW-3：実画面で再現した（2fffed86 と 9205093e で IW01・IW02 が失敗）。fix/review7-it で直して push した（e7fb3a2e）。手元の CI 46 段は全部 0。**
     - 基点は integration/2.2.1（9205093e）に変えた。A9 の編集の数え方を使うため（2fffed86 から作ると 0080 にもう一度書いて、ぶつかる）。
     - 移すだけのコミット（43174e53）：A9 の数を、RPN.edits から入力欄そのもの（exprEl.edits）に置いた。0480 がほかの部品から新しい名前を取らないため（cross は 2467 のまま）。
     - test-itwait221（tests/ui）は前 2/4、後 4/4。関係する画面の試験 8 本も全部合格。
