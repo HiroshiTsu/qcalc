@@ -3,6 +3,7 @@
 //   MK01  2^0.3 M+: the memory is its exact value (not the 15 digits shown); MR, ^10, =: 8 (it was ≈ 8.00000000000024)   (CW-1)
 //   MK02  1 M+ and 2 M+ in the same moment: M = 3 (it was 2)                                                               (CW-2)
 //   MK03  5 M+ and MC in the same moment: the memory stays empty (it was M = 5)                                            (CW-2)
+//   MK04  save(7, "zz") in the field, M+: the definition is not run (zz is not 7), the memory stays empty (CW-1 asked with preview)
 //   MK--  no page errors
 // Usage: node tests/ui/test-memkeys221.js http://127.0.0.1:8787/   (Playwright; exit 0 only when all pass)
 const { chromium } = require('playwright');
@@ -53,6 +54,15 @@ function check(id, name, ok, detail) {
   });
   check('MK02', '1 M+ and 2 M+ at once: M = 3', r.twoPlus === 'M = 3', r);
   check('MK03', '5 M+ and MC at once: the memory stays empty', /empty/.test(r.afterMC), r);
+  // MK04
+  await press('MC'); await sleep(500); await setExpr('save(7, "zz")'); await sleep(300); await press('M+'); await sleep(4000);
+  const memAfter = await memText();
+  await setExpr('zz'); await sleep(300);
+  await page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '='); k.click(); });
+  await sleep(4000);
+  const zz = await page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; const a = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); const h = a[a.length - 1]; return h && { expr: h.expr, result: h.result }; });
+  const msg = await page.evaluate(() => (document.getElementById('msg') || {}).textContent || '');
+  check('MK04', 'save(7, "zz") M+: not run (zz is not 7), the memory stays empty', /empty/.test(memAfter) && !(zz && zz.expr === 'zz' && /^7$/.test(String(zz.result))), { memAfter, zz, msg });
   check('MK--', 'no page errors', errs.length === 0, errs);
   console.log(`\n${passed} passed, ${failed} failed`);
   await browser.close();

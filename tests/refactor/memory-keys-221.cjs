@@ -124,3 +124,12 @@ test('control: a value of 200,000 digits is kept whole, every digit (as before)'
   await q.memOp('M+');
   assert.equal(q.memory(), d);
 });
+
+test('CW-1 (12-21 13:03) M+ asks as a preview, which changes nothing: save(7, "zz") in the field is not run (as before CW-1)', async () => {
+  const q = setup(() => ({ok: true, result: '', deferred: true, messages: []}));
+  q.field('save(7, "zz")');
+  await q.memOp('M+');
+  assert.equal(q.asks[0].preview, true);
+  assert.equal(q.asks[0].input, true);
+  assert.equal(q.memory(), '');
+});
