@@ -288,7 +288,7 @@
     return true;
   }
   // the names an expression defines ("x = 5", "x := 5", "f(x) := x^2") and whether it uses a name or ans
-  const defName = (e) => { const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(e || ''); return m && !/^ans\d?$/.test(m[1]) ? m[1] : null; };
+  const defName = (e) => QalcCore.lex.defName(e); // ((2.2.1, T2b) moved as it was to the core (lex.defName): lex.usesText reads it too
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const usesName = (e, name) => new RegExp('(^|[^\\p{L}\\p{N}_])' + escRe(name) + '(?![\\p{L}\\p{N}_])', 'u').test(e || '');
   // ((2.2.1 stage 4, K7) ans, ans2 … of an expression as the core reads them (QalcCore.lex: not in a text)

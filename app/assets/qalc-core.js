@@ -1204,6 +1204,11 @@ function mapOutsideTexts(s, f) {
     out.push(f(part));
     return out.join('');
 }
+/** The name a line defines (x = 5, x := 5, f(x) := x^2; not ans), or null. */
+function defName(s) {
+    const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(String(s == null ? '' : s));
+    return m && !/^ans\d?$/.test(m[1]) ? m[1] : null;
+}
 /** The names outside the texts, once each (2budget: budget). */
 function namesIn(s) {
     const t = String(s == null ? '' : s), seen = [];
@@ -1278,7 +1283,7 @@ function replaceAns(s, f) {
     }
     return out + t.slice(at);
 }
-return Object.freeze({ scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, GIAC_APART, giacRefused, replaceAns });
+return Object.freeze({ scan, outsideTexts, mapOutsideTexts, defName, namesIn, refsIn, ansIn, hideTexts, GIAC_APART, giacRefused, replaceAns });
 })();
 // ---- core/src/persist.ts
 core.persist = (function () {

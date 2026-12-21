@@ -67,6 +67,12 @@ export function mapOutsideTexts(s: string, f: (part: string) => string): string 
   return out.join('');
 }
 
+/** The name a line defines (x = 5, x := 5, f(x) := x^2; not ans), or null. */
+export function defName(s: string): string | null {
+  const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(String(s == null ? '' : s));
+  return m && !/^ans\d?$/.test(m[1]) ? m[1] : null;
+}
+
 /** The names outside the texts, once each (2budget: budget). */
 export function namesIn(s: string): string[] {
   const t = String(s == null ? '' : s), seen: string[] = [];
