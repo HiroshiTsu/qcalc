@@ -21,12 +21,13 @@ async function toStats(set, browser) {
   try {
     const shown = [(await H.calc('1/7')).result, (await H.calc('sqrt(2)')).result];
     const page = H.page;
-    const pick = (re) => page.evaluate((re) => { const x = Array.from(document.querySelectorAll('#sheet button, .sheet button')).find((q) => new RegExp(re).test(q.textContent)); if (x) x.click(); return !!x; }, re);
+    // ((2.2.1, K10) the buttons of a sheet by their key (data-key), not by their English words: the page may be in German or Japanese)
+    const pick = (key) => page.evaluate((key) => { const x = Array.from(document.querySelectorAll('#sheet button, .sheet button')).find((q) => q.dataset.key === key); if (x) x.click(); return !!x; }, key);
     await page.evaluate(() => document.getElementById('btn-hist').click()); await sleep(800);
-    await pick('Select lines'); await sleep(800);
+    await pick('h-select'); await sleep(800);
     for (const i of [0, 1, 2]) { await page.locator('#history .h-item').nth(i).tap({ position: { x: 60, y: 12 } }); await sleep(400); }
     await page.evaluate(() => document.querySelector('.hs-more').click()); await sleep(800);
-    await page.evaluate(() => { const x = Array.from(document.querySelectorAll('button')).find((q) => q.offsetParent && /See them in the statistics/.test(q.textContent)); if (x) x.click(); });
+    await pick('stats');
     for (let i = 0; i < 40; i++) { await sleep(300); const s = JSON.parse(J(await page.evaluate(() => localStorage.getItem('qalc.stats'))) || 'null'); if (s && s.rows && s.rows.length >= 3) break; }
     const st = JSON.parse(J(await page.evaluate(() => localStorage.getItem('qalc.stats'))) || 'null');
     // (the cells read as decimals: the decimal sign of the display taken out)
