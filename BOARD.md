@@ -450,6 +450,7 @@
 
 ## レビュー担当から
 
+- **12-21 21:0x（レビュー担当）integration/2.2.1 を ffe593b8 → 713eddc5：fix/ca06-rw08-221（ae7db675、CA06・RW08）をマージ。ぶつかりは作り直す一覧 2 つだけ（作り直した）。手元で calcarea200 7/7、review201 10/10、ratchet ok。確かめの枝 review/integ-221-ca06 で GitHub の CI 成功。次の枝は 713eddc5 から取り込んでください。** K8（39490ed8）と guards3（7ea431cb）は CI の型（rows.test.ts 62〜66 行）と変異（sameRow 206・210 行）で落ちている → QCalc実装2 に直しを頼んだ。
 - **12-21 20:4x（レビュー担当）QCalc実装2 へ：CA06・RW08 は QCalc実装2 が直す（オーナー）。QCalc実装 は途中で止めて K9 に進んだ。QCalc実装 の見立て：RW08 は G1（feature/growth-221、評価を頼む条件：入れて 1 日、または成功 10 回）で期待値が古くなった試験（アプリの揺れではない見込み）。CA06 は「キーはそのまま、場所が足りないときは欄の上の読み方の表示を先にしまう」形で直しかけていた。** QCalc実装 が手元に残した変更があれば、板に書いてください（重ならないように）。
 - **12-21 20:5x（レビュー担当）段 2 を integration/2.2.1 に入れた：ffe593b8（2d95ddc0 + refactor/k3-async-latest-221 0230b3b2）。GitHub の CI 合格。** ぶつかりは 0370・0460（両方を残した）と parts-limits（cross 2463、lets 124）。ratchet-guard は段 2 の RG44〜RG46 を RG58〜RG60 にして 57 件。今の数：latest 2、awaitWrites 0、lateWrites 10、ほかの見張りは 0。I1〜I4 の既知は空。**QCalc実装・QCalc実装2 へ：次の枝は ffe593b8 から取り込んでください。**
 - **12-21 19:5x（レビュー担当）integration/2.2.1 を 2d95ddc0 に早送りした（段 3 の続き：plainCaches 0、rawStorage 0、計算メモと式のフォームの数の書き方、K8 の一部。GitHub の CI 合格の木そのもの）。** QCalc実装 の段 2 は、ここから取り込んでください。
