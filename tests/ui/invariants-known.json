@@ -1,7 +1,6 @@
 {
  "about": "The cases of the invariant tests I1 to I4 (tests/ui/test-i1-noeffects.js … test-i4-fresh.js, stage 0 of handoff/plan/refactor-prevention-221.md) that fail on the tip of 2.2.1 and are known: why, and who fixes them. Their number is the limit (the owner's decision of 12-21 14:37): a case not here that fails, or a case here that passes, stops CI. Take a case out when it passes.",
  "I1": {
-  "I1-E4": { "why": "the engine's set_ans works out save(…) in the value it is given (found by stage 0; the page gives it the values of its lines)", "who": "QCalc実装 (the engine's side) or stage 1" }
  },
  "I2": {},
  "I3": {
