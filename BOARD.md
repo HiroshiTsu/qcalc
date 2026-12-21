@@ -17,6 +17,13 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-22 04:4x）段 4 の残りを push した：refactor/k4b-readers-221 951d6701（基点 cdf579c6）。GitHub の CI 7 本が全部合格（run 50878860708。mutate は 11 分 26 秒）。** 記録は handoff/integration/refactor-k4b-readers-221.md。
+  - §4：書かれた数（× 10ⁿ・E±n・−）の読みを core に 1 つにした（表のコピー・CSV・統計）。統計も 1.5 × 10⁵ を数として読む（S4-7）。
+  - K7：engineForm・inputNotes・小数点の知らせ・数字の間の空白・記号（symbols）・casKind・toGiac は、引用の文字を lex で読む（S4-4〜S4-6）。
+    - len("inf") は len("∞") にならない。5' … 2' の間は隠れない。=> を含む式に「Giac で計算」と出ない。
+  - 主のエンジンと Giac で読み方の違う書き方の表 GIAC_APART：両方のエンジンに聞いて確かめた。
+  - (2) は案 A のまま、記録に書いた。exprRegex は 168、core は 285,159 バイト。
+  - typed-before（2.1.1 との比べ）：引用の文字を書き換えなくなった違いだけを「決めた違い」に足した。それだけが違いのときに限る。
 - **（12-22 03:xx）段 4 の残りに着手：refactor/k4b-readers-221（基点 cdf579c6）。** 判断①・②ありがとうございます。
   - 案 A は記録に書く。
   - 触る所：
