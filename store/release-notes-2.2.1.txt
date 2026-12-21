@@ -1,0 +1,135 @@
+<en-US>
+• Statistics: exact sums, means and standard deviations, even for values that differ only after 15–17 digits
+• Values sent to the statistics keep their decimals after you change the number format
+• History copied as a table and pasted back keeps its signs; full-width decimals paste right
+• "Sum as a formula" refuses units that do not match, like the sum bar
+• Typing while a calculation or a tool loads is no longer erased
+• Safer history files; faster long inputs
+• Many fixes
+</en-US>
+<en-GB>
+• Statistics: exact sums, means and standard deviations, even for values that differ only after 15–17 digits
+• Values sent to the statistics keep their decimals after you change the number format
+• History copied as a table and pasted back keeps its signs; full-width decimals paste right
+• "Sum as a formula" refuses units that do not match, like the sum bar
+• Typing while a calculation or a tool loads is no longer erased
+• Safer history files; faster long inputs
+• Many fixes
+</en-GB>
+<en-AU>
+• Statistics: exact sums, means and standard deviations, even for values that differ only after 15–17 digits
+• Values sent to the statistics keep their decimals after you change the number format
+• History copied as a table and pasted back keeps its signs; full-width decimals paste right
+• "Sum as a formula" refuses units that do not match, like the sum bar
+• Typing while a calculation or a tool loads is no longer erased
+• Safer history files; faster long inputs
+• Many fixes
+</en-AU>
+<ja-JP>
+・統計：15〜17 桁より後でしか違わない値も、合計・平均・標準偏差を正確に計算します
+・数の書き方を変えた後に、履歴や貼り付けから統計へ送っても、小数が正しく残ります
+・履歴を表でコピーして貼り戻しても、符号が変わりません。全角の小数も正しく貼り付けます
+・「合計を式で入力」は、集計の帯と同じく、単位がそろわない合計を断ります
+・計算や道具の読み込みを待つ間に打った文字が、消えなくなりました
+・履歴のファイルの追加と読み込みを、より安全にしました。長い入力の反応も速くしました
+・そのほか多くの修正
+</ja-JP>
+<de-DE>
+• Statistik: exakte Summe, Mittelwert und Standardabweichung, auch bei Werten, die sich erst nach 15–17 Stellen unterscheiden
+• An die Statistik gesendete Werte behalten ihre Dezimalstellen nach einem Wechsel des Zahlenformats
+• Als Tabelle kopierter Verlauf behält beim Wiedereinfügen seine Vorzeichen
+• „Summe als Formel“ lehnt unpassende Einheiten ab, wie die Summenleiste
+• Eingaben während einer Rechnung bleiben erhalten
+• Sicherere Verlaufsdateien
+• Viele Korrekturen
+</de-DE>
+<es-ES>
+• Estadística: suma, media y desviación estándar exactas aunque los valores solo difieran tras 15–17 dígitos
+• Los valores enviados a la estadística conservan sus decimales tras cambiar el formato de números
+• El historial copiado como tabla conserva sus signos al volver a pegarlo
+• «Suma como fórmula» rechaza unidades distintas, como la barra de suma
+• Lo que escribe durante un cálculo ya no se borra
+• Archivos de historial más seguros
+• Muchas correcciones
+</es-ES>
+<es-419>
+• Estadística: suma, media y desviación estándar exactas aunque los valores solo difieran tras 15–17 dígitos
+• Los valores enviados a la estadística conservan sus decimales tras cambiar el formato de números
+• El historial copiado como tabla conserva sus signos al volver a pegarlo
+• «Suma como fórmula» rechaza unidades distintas, como la barra de suma
+• Lo que escribe durante un cálculo ya no se borra
+• Archivos de historial más seguros
+• Muchas correcciones
+</es-419>
+<fr-FR>
+• Statistiques : somme, moyenne et écart type exacts, même pour des valeurs qui ne diffèrent qu’après 15 à 17 chiffres
+• Les valeurs envoyées aux statistiques gardent leurs décimales après un changement de format des nombres
+• L’historique copié en tableau garde ses signes une fois recollé
+• « Somme en formule » refuse des unités différentes, comme la barre de somme
+• Ce que vous tapez pendant un calcul n’est plus effacé
+• Fichiers d’historique plus sûrs
+• Nombreuses corrections
+</fr-FR>
+<fr-CA>
+• Statistiques : somme, moyenne et écart type exacts, même pour des valeurs qui ne diffèrent qu’après 15 à 17 chiffres
+• Les valeurs envoyées aux statistiques gardent leurs décimales après un changement de format des nombres
+• L’historique copié en tableau garde ses signes une fois recollé
+• « Somme en formule » refuse des unités différentes, comme la barre de somme
+• Ce que vous tapez pendant un calcul n’est plus effacé
+• Fichiers d’historique plus sûrs
+• Nombreuses corrections
+</fr-CA>
+<ko-KR>
+• 통계: 15~17자리 뒤에서만 다른 값도 합계·평균·표준편차를 정확하게 계산합니다
+• 수 표기 방식을 바꾼 뒤 기록에서 보내거나 붙여 넣은 값도 소수점이 그대로 남습니다
+• 기록을 표로 복사해 다시 붙여 넣어도 부호가 바뀌지 않습니다. 전각 소수도 올바르게 붙여 넣습니다
+• '합계를 식으로'는 합계 막대와 같이 단위가 맞지 않는 합계를 거절합니다
+• 계산이나 도구를 불러오는 동안 입력한 내용이 지워지지 않습니다
+• 기록 파일을 더 안전하게, 긴 입력을 더 빠르게
+• 그 밖의 여러 수정
+</ko-KR>
+<zh-TW>
+• 統計：即使數值只在 15 至 17 位數之後才不同，總和、平均與標準差也能精確計算
+• 變更數字格式後，從歷史紀錄傳送或貼上的數值仍保留正確的小數
+• 歷史紀錄以表格複製再貼回時，正負號不再改變；全形小數也能正確貼上
+• 「以算式加總」與加總列一樣，會拒絕單位不一致的加總
+• 計算或工具載入期間輸入的內容不再被清除
+• 歷史紀錄檔更安全，長輸入回應更快
+• 其他多項修正
+</zh-TW>
+<zh-HK>
+• 統計：即使數值只在 15 至 17 位數之後才不同，總和、平均與標準差也能精確計算
+• 變更數字格式後，從歷史紀錄傳送或貼上的數值仍保留正確的小數
+• 歷史紀錄以表格複製再貼回時，正負號不再改變；全形小數也能正確貼上
+• 「以算式加總」與加總列一樣，會拒絕單位不一致的加總
+• 計算或工具載入期間輸入的內容不再被清除
+• 歷史紀錄檔更安全，長輸入回應更快
+• 其他多項修正
+</zh-HK>
+<it-IT>
+• Statistica: somma, media e deviazione standard esatte anche per valori che differiscono solo dopo 15-17 cifre
+• I valori inviati alla statistica mantengono i decimali dopo un cambio del formato dei numeri
+• La cronologia copiata come tabella mantiene i segni quando la incolli di nuovo
+• «Somma come formula» rifiuta unità diverse, come la barra della somma
+• Ciò che scrivi durante un calcolo non viene più cancellato
+• File della cronologia più sicuri
+• Molte correzioni
+</it-IT>
+<pt-BR>
+• Estatística: soma, média e desvio padrão exatos mesmo para valores que só diferem após 15 a 17 dígitos
+• Valores enviados à estatística mantêm as casas decimais após mudar o formato dos números
+• O histórico copiado como tabela mantém os sinais ao ser colado de volta
+• "Soma como fórmula" recusa unidades diferentes, como a barra de soma
+• O que você digita durante um cálculo não é mais apagado
+• Arquivos de histórico mais seguros
+• Muitas correções
+</pt-BR>
+<id>
+• Statistik: jumlah, rata-rata, dan simpangan baku tepat walau nilai hanya berbeda setelah 15 sampai 17 digit
+• Nilai yang dikirim ke statistik tetap menyimpan desimalnya setelah format angka diubah
+• Riwayat yang disalin sebagai tabel tetap menyimpan tandanya saat ditempel kembali
+• "Jumlah sebagai rumus" menolak satuan yang tidak cocok, seperti bilah jumlah
+• Ketikan saat perhitungan tidak lagi terhapus
+• File riwayat lebih aman
+• Banyak perbaikan
+</id>
