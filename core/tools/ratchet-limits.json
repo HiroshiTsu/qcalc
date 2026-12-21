@@ -110,6 +110,9 @@
  "exprRegex": {
   "app.js": 168
  },
+ "testTexts": {
+  "tests": 5
+ },
  "texts": {
   "de": 14,
   "es": 14,

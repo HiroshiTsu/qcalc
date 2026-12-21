@@ -51,7 +51,7 @@
 //                                               there is no limits file, any count but syntax)
 //        node core/tools/ratchet.mjs --list numbers app.js   the places counted, one a line (to choose what to move next)
 import { createRequire } from 'node:module';
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -659,6 +659,36 @@ function literals() {
   return out;
 }
 
+// ((2.2.1, T3 of appendix C of handoff/plan/refactor-prevention-221.md, the owner 12-22 06:1x) the kinds of the ratchet in one table:
+// measure, the check, the summary and --update are made from it. They were five lists written by hand, and two branches that each
+// added a kind clashed in all five (M4). A new kind: one line here (and its function above).
+const APP_KINDS = [['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['rowLists', rowLists], ['numCompare', numCompare], ['exprRegex', exprRegex]];
+const KINDS = ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 'engine'].concat(APP_KINDS.map(([k]) => k), ['testTexts', 'texts', 'orphans', 'tools']);
+// (kinds that must be 0 everywhere; tools: written to the limits file never, as before)
+const ZERO = new Set(['syntax', 'stores', 'clock', 'tools', 'rowLists']);
+const NOT_WRITTEN = new Set(['tools']);
+
+// ((2.2.1, T3, M1) testTexts: in the invariant tests (those that run with the page in German and Japanese, tests/ui/* that use
+// lib-invariants.js), a line that finds a button or a field by its text (.find / .filter / .some with textContent or innerText and
+// .test( / === / includes( / startsWith( ). The page's words change with its language: find it by data-* or id, or read a text by its id
+// (textOf). The key labels (M+, =, ∫) are counted too, as they are now (5); the count may only go down. A line marked // text-ok: with
+// why is not counted
+function testTexts() {
+  const dir = join(repo, 'tests', 'ui');
+  if (!existsSync(dir)) return [];
+  const out = [];
+  const FIND = /(\.find\(|\.filter\(|\.some\().*(textContent|innerText).*(\.test\(|===|includes\(|startsWith\()|(\.find\(|\.filter\(|\.some\().*(\.test\(|===|includes\(|startsWith\().*(textContent|innerText)/;
+  for (const f of readdirSync(dir).filter((x) => /\.js$/.test(x)).sort()) {
+    const text = readFileSync(join(dir, f), 'utf8');
+    if (!/lib-invariants/.test(text)) continue;
+    text.split('\n').forEach((line, i) => {
+      if (/^\s*\/\//.test(line) || /\/\/ text-ok:/.test(line)) return;
+      if (FIND.test(line)) out.push({ line: i + 1, what: f + ': ' + line.trim().slice(0, 100) });
+    });
+  }
+  return out;
+}
+
 function measure() {
   const counts = { numbers: {}, syntax: {}, shared: {}, stores: {}, texts: {} }, places = { numbers: {}, syntax: {}, shared: {}, stores: {}, texts: {} };
   const rt = rawTime();
@@ -667,7 +697,9 @@ function measure() {
   counts.engine = { 'app.js': ra.length }; places.engine = { 'app.js': ra };
   const hs = handSeq();
   counts.latest = { 'app.js': hs.length }; places.latest = { 'app.js': hs };
-  for (const [k, f] of [['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['rowLists', rowLists], ['numCompare', numCompare], ['exprRegex', exprRegex]]) { const l = f(); counts[k] = { 'app.js': l.length }; places[k] = { 'app.js': l }; }
+  for (const [k, f] of APP_KINDS) { const l = f(); counts[k] = { 'app.js': l.length }; places[k] = { 'app.js': l }; }
+  const tt = testTexts();
+  counts.testTexts = { tests: tt.length }; places.testTexts = { tests: tt };
   const sw = storeWrites();
   counts.stores['history'] = sw.length; places.stores['history'] = sw;
   // (one count for the three together: settingsNow, the one place that makes a snapshot, reads them all)
@@ -707,8 +739,7 @@ if (!limits && args[0] !== '--update') { console.error('ratchet: core/tools/ratc
 const first = !limits;
 if (first) limits = {};
 const up = [], down = [];
-const ZERO = new Set(['syntax', 'stores', 'clock', 'tools', 'rowLists']);
-for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 'engine', 'effects', 'caches', 'rawStores', 'awaitWrites', 'effectForms', 'lateWrites', 'plainCaches', 'rawStorage', 'rowLists', 'numCompare', 'exprRegex', 'texts', 'orphans', 'tools']) {
+for (const kind of KINDS) {
   for (const [name, n] of Object.entries(m.counts[kind])) {
     // a new file starts at 0 (a new file has no Number without a mark, no ?. ?? #, and a new language has every text)
     const lim = ZERO.has(kind) ? 0 : ((limits[kind] || {})[name] !== undefined ? limits[kind][name] : 0);
@@ -717,14 +748,14 @@ for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 
   }
 }
 const total = (k) => Object.values(m.counts[k]).reduce((a, b) => a + b, 0);
-const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), stores: total('stores'), latest: total('latest'), clock: total('clock'), engine: total('engine'), effects: total('effects'), caches: total('caches'), rawStores: total('rawStores'), awaitWrites: total('awaitWrites'), effectForms: total('effectForms'), lateWrites: total('lateWrites'), plainCaches: total('plainCaches'), rawStorage: total('rawStorage'), rowLists: total('rowLists'), numCompare: total('numCompare'), exprRegex: total('exprRegex'), texts: total('texts'), orphans: total('orphans'), tools: total('tools'), trKeys: m.keys, files: OWN.length };
+const summary = Object.assign(Object.fromEntries(KINDS.map((k) => [k, total(k)])), { trKeys: m.keys, files: OWN.length });
 if (up.length && !(first && !up.some((u) => u.startsWith('syntax')))) {
   console.error('ratchet: went up (move the new place to the core, or mark it // num-ok: draw|count|index|approx when it is one of those; translate the new text):\n  ' + up.join('\n  '));
   console.error(JSON.stringify(summary));
   process.exit(1);
 }
 if (args[0] === '--update') {
-  const out = { about: 'Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).', numbers: m.counts.numbers, syntax: m.counts.syntax, shared: m.counts.shared, stores: m.counts.stores, latest: m.counts.latest, clock: m.counts.clock, engine: m.counts.engine, effects: m.counts.effects, caches: m.counts.caches, rawStores: m.counts.rawStores, awaitWrites: m.counts.awaitWrites, effectForms: m.counts.effectForms, lateWrites: m.counts.lateWrites, plainCaches: m.counts.plainCaches, rawStorage: m.counts.rawStorage, rowLists: m.counts.rowLists, numCompare: m.counts.numCompare, exprRegex: m.counts.exprRegex, texts: m.counts.texts, orphans: m.counts.orphans };
+  const out = Object.assign({ about: 'Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).' }, Object.fromEntries(KINDS.filter((k) => !NOT_WRITTEN.has(k)).map((k) => [k, m.counts[k]])));
   writeFileSync(LIMITS, JSON.stringify(out, null, 1) + '\n');
   console.log(JSON.stringify(Object.assign({ written: 'core/tools/ratchet-limits.json' }, summary)));
 } else {
