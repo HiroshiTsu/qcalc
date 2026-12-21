@@ -128,12 +128,14 @@ export type RowField = {
 };
 
 const NEW: RowField = Object.freeze({ kind: 'engine', edit: 'new', file: 'none' });
-const f = (base: Partial<RowField>, more?: Partial<RowField>): RowField => Object.freeze(Object.assign({}, NEW, base, more || {}));
+const f = (base: Partial<RowField>): RowField => Object.freeze(Object.assign({}, NEW, base));
 
-/** Every part of a line (the type HistoryRow), in the order of EDIT_KEYS and then of the parts a line keeps through an edit. */
+/** Every part of a line (the type HistoryRow): EDIT_KEYS in their order (unc, kept through an edit, is beside the expression and the
+ * answer: the losses in the order lossOf writes them), then the parts a line keeps through an edit. */
 export const ROW_FIELDS: { readonly [part: string]: RowField } = Object.freeze({
   expr: f({ file: 'expr' }),
   result: f({ file: 'result' }),
+  unc: f({ edit: 'keep', file: 'lost', loss: 'unc', why: 'the approximate decimals of its expression, put on the edited expression again (recalcLine): the file keeps the expression only (A5)' }),
   approx: f({ kind: 'flag', file: 'result', why: 'written as ≈ before the answer' }),
   cmp: f({ kind: 'data', file: 'kind' }),
   base: f({ kind: 'count', file: 'result', loss: 'base', why: 'the prefix of the answer (0x10, 0b101, 0o17): an answer in another base without one is lost (A11)' }),
@@ -155,7 +157,6 @@ export const ROW_FIELDS: { readonly [part: string]: RowField } = Object.freeze({
   // ---- the parts a line keeps through an edit in place
   n: f({ kind: 'count', edit: 'keep', file: 'no', why: 'its number, given once and never again: read back, it gets a new one and #n of the file follows it' }),
   t: f({ kind: 'count', edit: 'keep', file: 'date', why: 'when it was made: the file keeps the minute' }),
-  unc: f({ edit: 'keep', file: 'lost', loss: 'unc', why: 'the approximate decimals of its expression, put on the edited expression again (recalcLine): the file keeps the expression only (A5)' }),
   ansAt: f({ kind: 'data', edit: 'keep', file: 'context', why: 'ans … ans5 as the engine had them at =: the edited line is worked out with them' }),
   noans: f({ kind: 'flag', edit: 'keep', file: 'kind', why: 'a value kept from a tool, not ans: the word noans of the kind' }),
   star: f({ kind: 'flag', edit: 'keep', file: 'star', why: 'the user\'s mark' }),
@@ -176,13 +177,13 @@ export const ROW_KINDS: { readonly [part: string]: RowKind } = Object.freeze(Obj
 export const TRANSIENT: readonly string[] = Object.freeze(['old', 'contextKnown', 'kindKnown', 'fileVal']);
 /** The columns compared when a file is checked before it is written (saveChecked: the line read back the same), with lossOf. */
 export const FILE_KEY: readonly FileColumn[] = Object.freeze(['tool', 'expr', 'result', 'star', 'note', 'no', 'value', 'context'] as FileColumn[]);
-// (in the order of the text 2.2.1 wrote: unc, the base, cut; each only when a part of the table says it)
-const LOSSES = Object.freeze(['unc', 'base', 'cut'].filter((l) => Object.keys(ROW_FIELDS).some((k) => ROW_FIELDS[k].loss === l)));
+// (in the order of the table: unc, the base, cut, as the text of 2.2.1)
+const LOSSES = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].loss).map((k) => ROW_FIELDS[k].loss as string));
 const CHECK_TEXT = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'text'));
 const CHECK_LIST = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'list'));
 
 /** What a history file cannot keep of a line that changes a value (K6; A5, A6, A11): unc, a base without its prefix, a cut answer. */
-export function lossOf(h: { tool?: unknown; unc?: unknown; base?: unknown; result?: unknown; cut?: unknown }): string {
+export function lossOf(h: { readonly [part: string]: unknown; tool?: unknown; unc?: unknown; base?: unknown; result?: unknown; cut?: unknown }): string {
   if (h.tool) return '';
   const one = (loss: string): string => {
     if (loss === 'unc') return Array.isArray(h.unc) && h.unc.length ? 'unc' : '';
@@ -193,7 +194,7 @@ export function lossOf(h: { tool?: unknown; unc?: unknown; base?: unknown; resul
 }
 
 /** A line of the history or of a file, as sameRow compares them. */
-export type SameLine = { tool?: unknown; result?: unknown; approx?: unknown; noans?: unknown; note?: unknown; angle?: unknown; kindKnown?: unknown; contextKnown?: unknown; fileVal?: unknown };
+export type SameLine = { readonly [part: string]: unknown; tool?: unknown; result?: unknown; approx?: unknown; noans?: unknown; note?: unknown; angle?: unknown; kindKnown?: unknown; contextKnown?: unknown; fileVal?: unknown };
 /**
  * Whether a file's line is the line there of the same minute and expression (K6; until then histSameLine, histMergeOk and histFileSame).
  * shown: of the line there, its answer as the file writes it ('≈|', '=|' or 'tool|' and the answer), the value #n takes (when the file
