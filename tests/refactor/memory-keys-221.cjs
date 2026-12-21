@@ -116,3 +116,11 @@ test('CW-2 MR after an M+ still on its way puts in the memory as that M+ leaves 
   assert.equal(q.exprEl.value, '4');
   assert.equal(q.data.toast, undefined);
 });
+
+test('control: a value of 200,000 digits is kept whole, every digit (as before)', async () => {
+  const d = '7'.repeat(200000);
+  const q = setup(() => ({ok: true, result: d, approx: false, input: d, messages: []}));
+  q.field(d);
+  await q.memOp('M+');
+  assert.equal(q.memory(), d);
+});
