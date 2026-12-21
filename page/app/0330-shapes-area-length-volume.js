@@ -422,7 +422,7 @@
   // kind (from "Tools", 1.12.0): 2 flat shapes, 3 solids, 4 tanks; without it the last one used
   function openShapes(kind) {
     const p = panel('shapes', tr('t.shapes-area-length-volume.572616', 'Shapes: area, length, volume', '図形：面積・長さ・体積'), (p) => {
-      const saved = store.get('qalc.shapes', {}) || {};
+      const saved = store.kept('qalc.shapes', {}) || {};
       // (1.11.0: dia, sizes of round shapes typed as diameters; vu and au, the units of the volumes and
       // areas shown; dens, the material for the weight (dv: its density when typed); amt, an amount
       // of liquid whose height is found)
@@ -431,7 +431,7 @@
         dia: !!saved.dia, vu: VOL_UNITS.some((u) => u[0] === saved.vu) ? saved.vu : '', au: AREA_UNITS.some((u) => u[0] === saved.au) ? saved.au : '',
         dens: saved.dens === 'own' || DENSITIES.some((d) => d[0] === saved.dens) ? saved.dens : '', dv: saved.dv || '', amt: saved.amt || {}, more: {} };
       const cur = () => GEO.find((s) => s.k === G.k);
-      const save = () => store.set('qalc.shapes', { k: G.k, unit: G.unit, v: G.vals, dia: G.dia, vu: G.vu, au: G.au, dens: G.dens, dv: G.dv, amt: G.amt, q: G.q, qs: G.qs });
+      const save = () => store.persist('qalc.shapes', { k: G.k, unit: G.unit, v: G.vals, dia: G.dia, vu: G.vu, au: G.au, dens: G.dens, dv: G.dv, amt: G.amt, q: G.q, qs: G.qs });
       const b2 = el('button', { text: tr('t.flat-shapes.1dc81f', 'Flat shapes', '平面の図形') }), b3 = el('button', { text: tr('t.solids.5cbc19', 'Solids', '立体の図形') }), b4 = el('button', { text: tr('t.tanks.ffdb1d', 'Tanks', '容器の液量') });
       // radius or diameter for round shapes (on site a diameter is what is measured)
       const bRad = tapButton({ text: tr('t.radius.e5aaea', 'Radius', '半径') }, () => { if (G.dia) { typed(); G.dia = false; choose(G.k); } });
@@ -812,7 +812,7 @@
         if (sh.d < 3) return;
         if (!may3d()) {
           proRow3d.hidden = false;
-          if (!store.get('qalc.shape3dfree', false)) { store.set('qalc.shape3dfree', true); toast(tr('t.turning-the-solid-in-3d-is-a.0638eb', 'Turning the solid in 3D is a QCalc Pro feature.', '3D で回して見るのは QCalc Pro の機能です'), 4000); }
+          if (!store.get('qalc.shape3dfree', false)) { store.persist('qalc.shape3dfree', true); toast(tr('t.turning-the-solid-in-3d-is-a.0638eb', 'Turning the solid in 3D is a QCalc Pro feature.', '3D で回して見るのは QCalc Pro の機能です'), 4000); }
           return;
         }
         const v = values();

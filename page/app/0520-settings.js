@@ -163,7 +163,7 @@
           } else if (type === 'store') { // ((2.2.0, S2) a switch kept in its own storage key (the row's key), on at first
             input = el('input', { type: 'checkbox' });
             input.checked = store.get(key, true) !== false;
-            input.addEventListener('change', () => store.set(key, input.checked));
+            input.addEventListener('change', () => store.persist(key, input.checked));
           } else if (type === 'bool') {
             input = el('input', { type: 'checkbox' });
             input.checked = !!S[key];

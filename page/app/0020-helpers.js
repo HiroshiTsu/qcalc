@@ -127,7 +127,20 @@
       const k = genNames.get(name);
       if (k !== undefined && genPending.get(k) === g) { genPending.delete(k); unsaved(); }
     },
-    onUnsaved: null
+    onUnsaved: null,
+    // ((2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4) the keys the page saves and their kinds (QalcCore.persist.PAGE_KEYS):
+    // persist is the only place that writes a key (the guard rawStores of core/tools/ratchet.mjs); a key not registered or a value that
+    // does not fit its kind is noted (misfits: none, tests/refactor/k4-fresh-persist.cjs). asKept: the value is what was kept (a data
+    // file read again, a reset taken back), put back as it is
+    saved: QalcCore.persist.registry(QalcCore.persist.PAGE_KEYS),
+    misfits: [],
+    persist(k, v, asKept) {
+      const e = store.saved.entry(k);
+      if (!e || (!asKept && !store.saved.fits(k, v))) { store.misfits.push(k); try { console.warn('persist: ' + k + (e ? ' is not a ' + e.kind : ' is not registered')); } catch (err) { } }
+      store.set(k, v);
+    },
+    // a key as the page uses it
+    kept(k, d) { return store.get(k, d); }
   };
   // ((1.18.0) what Reset everything and Read data… change, kept a few seconds for Undo: see resetAll)
   const RESET_UNDO = 'qalc.resetundo';
@@ -157,7 +170,7 @@
     return quietly(() => {
       let ok = true;
       for (const k of keys) if (!had(k)) { store.del(k); if (!storeHeld(k, true)) ok = false; }
-      for (const k of keys) if (had(k)) { store.set(k, data[k]); if (!storeHeld(k)) ok = false; }
+      for (const k of keys) if (had(k)) { store.persist(k, data[k], true); if (!storeHeld(k)) ok = false; }
       return ok;
     });
   }
@@ -228,8 +241,8 @@
     }
     let chosen = store.get('qalc.lang', '');
     if (!store.get('qalc.langinit', 0)) {
-      store.set('qalc.langinit', 1);
-      if (LANGS.indexOf(chosen) < 0 && had) { chosen = oldDeviceLang(navigator.language); store.set('qalc.lang', chosen); }
+      store.persist('qalc.langinit', 1);
+      if (LANGS.indexOf(chosen) < 0 && had) { chosen = oldDeviceLang(navigator.language); store.persist('qalc.lang', chosen); }
     }
     if (LANGS.indexOf(chosen) >= 0) return chosen;
     const list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];

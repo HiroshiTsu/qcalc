@@ -125,11 +125,11 @@
   }
   function openProfileTool() {
     const p = panel('profile', tr('t.solid-from-a-profile.6abbc0', 'Solid from a profile', '輪郭から回転体'), (p) => {
-      const saved = store.get('qalc.profile', null) || {};
+      const saved = store.kept('qalc.profile', null) || {};
       const ex = PF_EX()[0][1];
       const D = { unit: PF_UNITS.indexOf(saved.unit) >= 0 ? saved.unit : ex.unit, dia: saved.dia !== false, smooth: !!saved.smooth, shrink: saved.shrink || '',
         rows: Array.isArray(saved.rows) && saved.rows.length ? saved.rows : ex.rows.map((r) => r.map(decSign)), inner: Array.isArray(saved.inner) ? saved.inner : [], dens: saved.dens !== undefined ? saved.dens : ex.dens, dv: saved.dv || '', seq: 0, q: '' };
-      const save = () => store.set('qalc.profile', { unit: D.unit, dia: D.dia, smooth: D.smooth, shrink: D.shrink, rows: D.rows, inner: D.inner, dens: D.dens, dv: D.dv });
+      const save = () => store.persist('qalc.profile', { unit: D.unit, dia: D.dia, smooth: D.smooth, shrink: D.shrink, rows: D.rows, inner: D.inner, dens: D.dens, dv: D.dv });
       const chips = el('div', { class: 'rev-ex tool-chips' }, el('span', { class: 'area-lbl', text: tr('t.examples.2b8a0d', 'Examples: ', '例：') }),
         ...PF_EX().map(([label, e]) => tapButton({ class: 'area-chip', text: label }, () => {
           Object.assign(D, { unit: e.unit, dia: e.dia, rows: e.rows.map((r) => r.map(decSign)), inner: e.inner.map((r) => r.map(decSign)), dens: e.dens }); // (BG17: 0,5 with a decimal comma)

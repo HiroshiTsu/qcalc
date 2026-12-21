@@ -273,7 +273,8 @@ function rawStores() {
   const { sf } = parse('app.js');
   const out = [];
   (function walk(n, inPersist) {
-    const gate = inPersist || (ts.isFunctionDeclaration(n) && !!n.name && n.name.text === 'persist');
+    // ((2.2.1, stage 3) persist is the method of the store (store.persist, 0020): a function or a method of that name)
+    const gate = inPersist || ((ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) || ts.isMethodDeclaration(n)) && !!n.name && n.name.getText(sf) === 'persist');
     if (!gate && ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === 'store' && n.expression.name.text === 'set')
       out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.getText(sf).slice(0, 50) });
     ts.forEachChild(n, (c) => walk(c, gate));

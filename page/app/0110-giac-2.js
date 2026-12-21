@@ -933,7 +933,7 @@
   // its matrix, so that the determinant, the inverse… of the same matrix can follow one another
   // ("Clear all boxes" in the ⋯ menu empties it). Every change is also a step of Undo and Redo.
   const formDrafts = (() => { const d = store.get('qalc.forms', {}); return d && typeof d === 'object' ? d : {}; })();
-  const saveDrafts = debounce(() => store.set('qalc.forms', formDrafts), 400);
+  const saveDrafts = debounce(() => store.persist('qalc.forms', formDrafts), 400);
   function formSnapshot() {
     const F = FORMS[CF.id], vals = {};
     const keep = (src) => { for (const k of Object.keys(src)) if (src[k]) vals[k] = src[k]; };

@@ -487,7 +487,7 @@
     if ((t[1] === 'shop' || t[1] === 'money' || t[1] === 'time') && !proGate('everyday')) return;
     const recent = (store.get('qalc.tools.recent', []) || []).filter((id) => id !== t[0] && TOOLS.some((x) => x[0] === id));
     recent.unshift(t[0]);
-    store.set('qalc.tools.recent', recent.slice(0, 4));
+    store.persist('qalc.tools.recent', recent.slice(0, 4));
     t[6]();
     // "Used last" is up to date when Tools is seen again (after the tool's panel has covered it)
     setTimeout(() => { if (panels.tools && panels.tools.refresh) panels.tools.refresh(); }, 400);
@@ -812,9 +812,9 @@
   }
   function openPhysicsTool() {
     const p = panel('physics', tr('t.physics-formulas.bb972f', 'Physics formulas', '物理の公式'), (p) => {
-      const saved = store.get('qalc.tool.physics', null) || {};
+      const saved = store.kept('qalc.tool.physics', null) || {};
       const st = { id: typeof saved.id === 'string' ? saved.id : 'uam3', find: saved.find && typeof saved.find === 'object' ? saved.find : {}, vals: saved.vals && typeof saved.vals === 'object' ? saved.vals : {} };
-      const save = () => store.set('qalc.tool.physics', st);
+      const save = () => store.persist('qalc.tool.physics', st);
       const sel = el('select', { class: 'phys-sel', 'aria-label': tr('t.formula.720f58', 'Formula', '公式') });
       const fill = () => {
         sel.textContent = '';
@@ -911,7 +911,7 @@
       const ownFind = el('div', { class: 'geo-size tool-choice phys-find' });
       const ownFields = el('div', { class: 'tool-fields' });
       const ownSave = tapButton({ class: 'btn', text: tr('t.save-in-the-list.385841', 'Save in the list', '一覧に保存') + (PRO_GATES.physics_own === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => saveOwn());
-      const ownDel = tapButton({ class: 'btn', text: tr('t.remove-from-the-list.f059d5', 'Remove from the list', '一覧から外す'), hidden: true }, () => { const i = Number(st.id.slice(4)); const l = ownFormulas(); if (l[i]) { l.splice(i, 1); store.set('qalc.physics.own', l); st.id = 'own:new'; save(); fill(); build(); run(); } });
+      const ownDel = tapButton({ class: 'btn', text: tr('t.remove-from-the-list.f059d5', 'Remove from the list', '一覧から外す'), hidden: true }, () => { const i = Number(st.id.slice(4)); const l = ownFormulas(); if (l[i]) { l.splice(i, 1); store.persist('qalc.physics.own', l); st.id = 'own:new'; save(); fill(); build(); run(); } });
       ownBox.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.formula.720f58', 'Formula', '公式') }), ownEq), ownFind, ownFields, el('div', { class: 'tool-acts phys-own-acts' }, ownName, ownSave, ownDel),
         el('div', { class: 'form-hint', text: tr('t.letters-and-names-are.537da9', 'Letters and names are quantities (v0, mu); sin, cos, sqrt, ln, pi and e keep their meaning. Values can have units. The engine solves the formula for the quantity you choose.', '文字や名前が量です（v0、mu など）。sin・cos・sqrt・ln・pi・e はそのままの意味です。値には単位もつけられます。選んだ量について、エンジンが式を解きます。') }));
       const OWN_NOT = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'sinh', 'cosh', 'tanh', 'sqrt', 'cbrt', 'ln', 'log', 'log10', 'exp', 'abs', 'pi', 'π', 'e']);
@@ -983,7 +983,7 @@
         const L = ownFormulas(), name = ownName.value.trim() || o.eq.trim().slice(0, 24);
         const i = st.id === 'own:new' ? -1 : Number(st.id.slice(4));
         if (i >= 0 && L[i]) L[i] = { name, eq: o.eq.trim() }; else L.push({ name, eq: o.eq.trim() });
-        store.set('qalc.physics.own', L.slice(0, 50));
+        store.persist('qalc.physics.own', L.slice(0, 50));
         st.id = 'own:' + (i >= 0 ? i : L.length - 1); o.from = i >= 0 ? i : L.length - 1;
         save(); fill(); build(); run();
         toast(tr('t.saved-in-the-list-of.805905', 'Saved in the list of formulas', '公式の一覧に保存しました'), 1800);
@@ -1168,8 +1168,8 @@
     return ok && ok[1] ? { why: lines[1].why, text: STEPS.lineText(lines[1]) } : null;
   }
   const prRedo = () => { const l = store.get(PR_REDO, null); return Array.isArray(l) ? l.filter((P) => P && typeof P.expr === 'string' && P.u && P.ask) : []; };
-  function prRedoAdd(P) { const l = prRedo().filter((x) => x.expr !== P.expr); const o = Object.assign({}, P); delete o.redo; l.push(o); store.set(PR_REDO, l.slice(-PR_REDO_MAX)); }
-  function prRedoDel(P) { store.set(PR_REDO, prRedo().filter((x) => x.expr !== P.expr)); }
+  function prRedoAdd(P) { const l = prRedo().filter((x) => x.expr !== P.expr); const o = Object.assign({}, P); delete o.redo; l.push(o); store.persist(PR_REDO, l.slice(-PR_REDO_MAX)); }
+  function prRedoDel(P) { store.persist(PR_REDO, prRedo().filter((x) => x.expr !== P.expr)); }
   // ---- (2.0.0, group 3, item 27) practice problems of IT math: bases, two's complement, probability, availability, subnets and M/M/1
   // queues at three levels. Each answer is exact (a whole number, a fraction or a decimal; bases in their digits), the answer typed is
   // checked by the engine, and "Steps" opens the tool that works the problem out (the test itmath200 checks every kind with the engine).

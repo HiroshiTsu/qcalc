@@ -133,7 +133,20 @@
       const k = genNames.get(name);
       if (k !== undefined && genPending.get(k) === g) { genPending.delete(k); unsaved(); }
     },
-    onUnsaved: null
+    onUnsaved: null,
+    // ((2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4) the keys the page saves and their kinds (QalcCore.persist.PAGE_KEYS):
+    // persist is the only place that writes a key (the guard rawStores of core/tools/ratchet.mjs); a key not registered or a value that
+    // does not fit its kind is noted (misfits: none, tests/refactor/k4-fresh-persist.cjs). asKept: the value is what was kept (a data
+    // file read again, a reset taken back), put back as it is
+    saved: QalcCore.persist.registry(QalcCore.persist.PAGE_KEYS),
+    misfits: [],
+    persist(k, v, asKept) {
+      const e = store.saved.entry(k);
+      if (!e || (!asKept && !store.saved.fits(k, v))) { store.misfits.push(k); try { console.warn('persist: ' + k + (e ? ' is not a ' + e.kind : ' is not registered')); } catch (err) { } }
+      store.set(k, v);
+    },
+    // a key as the page uses it
+    kept(k, d) { return store.get(k, d); }
   };
   // ((1.18.0) what Reset everything and Read data… change, kept a few seconds for Undo: see resetAll)
   const RESET_UNDO = 'qalc.resetundo';
@@ -163,7 +176,7 @@
     return quietly(() => {
       let ok = true;
       for (const k of keys) if (!had(k)) { store.del(k); if (!storeHeld(k, true)) ok = false; }
-      for (const k of keys) if (had(k)) { store.set(k, data[k]); if (!storeHeld(k)) ok = false; }
+      for (const k of keys) if (had(k)) { store.persist(k, data[k], true); if (!storeHeld(k)) ok = false; }
       return ok;
     });
   }
@@ -234,8 +247,8 @@
     }
     let chosen = store.get('qalc.lang', '');
     if (!store.get('qalc.langinit', 0)) {
-      store.set('qalc.langinit', 1);
-      if (LANGS.indexOf(chosen) < 0 && had) { chosen = oldDeviceLang(navigator.language); store.set('qalc.lang', chosen); }
+      store.persist('qalc.langinit', 1);
+      if (LANGS.indexOf(chosen) < 0 && had) { chosen = oldDeviceLang(navigator.language); store.persist('qalc.lang', chosen); }
     }
     if (LANGS.indexOf(chosen) >= 0) return chosen;
     const list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
@@ -461,7 +474,7 @@
   // when the history the page starts with has no line that is ans (after Reset everything, a data file with no history or only lines of
   // tools) or the answer of that line cannot be given: until then the engine kept the ans of the history of before (5 after 9 was read in)
   const ANS_NONE = { expr: 'undefined', keep: true };
-  const setAnsFromPage = (v) => { if (v === ansFromPage) return; ansFromPage = v; try { if (v) store.set('qalc.ansFromPage', true); else store.del('qalc.ansFromPage'); } catch (e) { } };
+  const setAnsFromPage = (v) => { if (v === ansFromPage) return; ansFromPage = v; try { if (v) store.persist('qalc.ansFromPage', true); else store.del('qalc.ansFromPage'); } catch (e) { } };
   {
     const send = Bridge.send, ANS = /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u;
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
@@ -633,7 +646,7 @@
   {
     const saved = store.get('qalc.settings', null);
     let nat = store.get('qalc.natural122', null);
-    if (nat === null) { nat = saved === null && store.get('qalc.history', null) === null; store.set('qalc.natural122', nat); }
+    if (nat === null) { nat = saved === null && store.get('qalc.history', null) === null; store.persist('qalc.natural122', nat); }
     S.natural = saved ? own(saved, 'natural') === true : !!nat;
   }
   S.lang = LANG_AUTO ? 'auto' : LANG; // the language in use (qalc.lang, or 'auto'), whatever qalc.settings says
@@ -650,21 +663,21 @@
     if (saved && (Number(saved.precision) === 10 || saved.grouping === false)) {
       if (Number(saved.precision) === 10) S.precision = DEFAULTS.precision;
       if (saved.grouping === false) S.grouping = DEFAULTS.grouping;
-      store.set('qalc.settings', S);
+      store.persist('qalc.settings', S);
     }
-    store.set('qalc.defaults115', true);
+    store.persist('qalc.defaults115', true);
   }
   // (1.15.0) the settings the user has changed (qalc.touched): a later change of a default can leave those alone
   // ((2.2.0, QRF-38) read as a list of names of settings (QalcCore.settings.touchedNames); anything else cleared, the other settings kept:
   // {} there (a backup or a storage broken) stopped every start at new Set({}), before the start's own catches)
-  const touched = new Set(((t) => { const ok = QalcCore.settings.touchedNames(t, Object.keys(DEFAULTS)); if (ok === null || ok.length !== t.length) { if (ok && ok.length) store.set('qalc.touched', ok); else store.del('qalc.touched'); } return ok || []; })(store.get('qalc.touched', [])));
+  const touched = new Set(((t) => { const ok = QalcCore.settings.touchedNames(t, Object.keys(DEFAULTS)); if (ok === null || ok.length !== t.length) { if (ok && ok.length) store.persist('qalc.touched', ok); else store.del('qalc.touched'); } return ok || []; })(store.get('qalc.touched', [])));
   let lastSaved = Object.assign({}, S);
   function saveSettings() {
     if (kept && S.keep_eq === false) releaseKept('clear');
     for (const k of Object.keys(DEFAULTS)) if (k !== 'lang' && S[k] !== lastSaved[k]) touched.add(k);
     lastSaved = Object.assign({}, S);
-    store.set('qalc.settings', S);
-    if (touched.size) store.set('qalc.touched', Array.from(touched));
+    store.persist('qalc.settings', S);
+    if (touched.size) store.persist('qalc.touched', Array.from(touched));
   }
 
   // ------------------------------------------------------- number format
@@ -728,13 +741,13 @@
   // ((2.1.0, B-10 A03-a) the values the tools kept before 2.1.0 have no number format with them (f): they were typed in that of the first
   // start of this version, kept once (toolSaved reads them in it after the format is changed); only when there are some
   try {
-    if (store.get('qalc.tool.fmt0', null) == null && Object.keys(localStorage).some((k) => /^qalc\.tool\.(?!fmt0$)/.test(k))) store.set('qalc.tool.fmt0', NF.dec + NF.group);
+    if (store.get('qalc.tool.fmt0', null) == null && Object.keys(localStorage).some((k) => /^qalc\.tool\.(?!fmt0$)/.test(k))) store.persist('qalc.tool.fmt0', NF.dec + NF.group);
   } catch (e) { }
   // ((2.1.0, fix/stats-table-format, B-10 R6-01) the same for the table of the statistics (fmt): kept with that of the first start of this
   // version; when a cell of it is read as two numbers in two formats (1,234), asked once when the statistics are opened (fmtAsk)
   try {
     const st = store.get('qalc.stats', null);
-    if (st && typeof st === 'object' && !st.fmt) { st.fmt = NF.dec + NF.group; if (statsAmbiguous(st)) st.fmtAsk = true; store.set('qalc.stats', st); }
+    if (st && typeof st === 'object' && !st.fmt) { st.fmt = NF.dec + NF.group; if (statsAmbiguous(st)) st.fmtAsk = true; store.persist('qalc.stats', st); }
   } catch (e) { }
   // Goes through a text, outside quotes, knowing for each place whether it is inside [ ] (the
   // innermost bracket); fn(char, i, inBracket) gives the replacement of a character.
@@ -923,8 +936,8 @@
       const saved = store.get('qalc.settings', null);
       const earlier = saved !== null || store.get('qalc.history', null) !== null;
       const off = earlier && hasPro() && !(saved && own(saved, 'share_mark'));
-      if (off) { S.share_mark = false; lastSaved.share_mark = false; store.set('qalc.settings', S); }
-      store.set('qalc.mark122', off ? 'off' : 'on');
+      if (off) { S.share_mark = false; lastSaved.share_mark = false; store.persist('qalc.settings', S); }
+      store.persist('qalc.mark122', off ? 'off' : 'on');
     }
   }
   // Which features need QCalc Pro: 'free' or 'pro' (proGate asks for Pro where a 'pro' key is used,
@@ -1016,7 +1029,7 @@
   }
   function startTry3d() {
     TRY3D.on = true; TRY3D.used = true;
-    store.set('qalc.try3d', clock.date().toISOString().slice(0, 10));
+    store.persist('qalc.try3d', clock.date().toISOString().slice(0, 10));
     showTry3d();
     setTimeout(() => toast(tr('t.a-free-trial-of-3d-once-only.b81074', 'A free trial of 3D, once only. It ends when you close the 3D view.', '1 回だけの無料のお試しです。3D を閉じると終わります'), 6000), 300);
   }
@@ -1037,13 +1050,13 @@
   // ((2.0.0, the review of 12-07 14:38, 2) the trial going on, kept with the time (qalc.trycadon): the page may be loaded again while the
   // phone's file picker is open (the activity made again); the file that comes then within 30 minutes reopens the tool, and the trial goes
   // on until the tool is closed. Nothing else starts it again)
-  const trycadMark = () => store.set('qalc.trycadon', clock.now());
+  const trycadMark = () => store.persist('qalc.trycadon', clock.now());
   function trycadWasOn() { const t = Number(store.get('qalc.trycadon', 0)) || 0; return t > 0 && clock.now() - t < 1800000; }
   function cadOk() {
     if (hasPro() || TRYCAD.on) return true;
     if (trycadLeft()) {
       TRYCAD.on = true;
-      store.set('qalc.trycad', clock.date().toISOString().slice(0, 10));
+      store.persist('qalc.trycad', clock.date().toISOString().slice(0, 10));
       trycadMark();
       setTimeout(() => toast(tr('t.a-free-trial-of-the-cad-tool.472749', 'A free trial of the CAD tool, once only. It ends when you close the tool.', 'CAD の道具の 1 回だけの無料のお試しです。道具を閉じると終わります'), 6000), 300);
       return true;
@@ -1054,7 +1067,7 @@
   function endTrycad() {
     if (!TRYCAD.on) return;
     TRYCAD.on = false;
-    store.set('qalc.trycadon', 0);
+    store.persist('qalc.trycadon', 0);
     setTimeout(() => proPrompt(tr('t.the-free-trial-of-the-cad.b3ec18', 'The free trial of the CAD tool is over. Opening and measuring CAD files is a QCalc Pro feature', 'CAD の道具のお試しは終わりました。CAD ファイルを開いて測るのは QCalc Pro の機能です'), 'cad'), 400);
   }
   // the 3D view was left (back to 2D, the graph closed): the end of a trial; with Pro, after a look of 10 s or more, a
@@ -1098,7 +1111,7 @@
     const r = reviewRec(), now = clock.now();
     if (!r.first) r.first = now;
     if (!r.last || now - r.last >= 30 * 60000 || now < r.last) { r.opens = (Number(r.opens) || 0) + 1; r.last = now; }
-    store.set('qalc.review', r);
+    store.persist('qalc.review', r);
   })();
   window.addEventListener('error', () => { REVIEW.err = true; });
   function installTime() {
@@ -1128,17 +1141,17 @@
   // something has just worked: ask for the sheet, a moment later, if everything above holds
   function reviewMoment(kind) {
     // (a moment that worked is a success of its day: a tool's result kept, copied…; the 5th answer was counted by countGoodAnswer)
-    if (kind !== 'fifth') { const r = reviewRec(); noteUse(r); store.set('qalc.review', r); }
+    if (kind !== 'fifth') { const r = reviewRec(); noteUse(r); store.persist('qalc.review', r); }
     if (!reviewApi() || (window.QalcNative && PRO.billing === 'debug')) return;
     setTimeout(() => { const api = reviewApi(); if (api && !reviewWhy()) askReview(api, kind); }, 1500);
   }
   function askReview(api, kind) {
     const r = reviewRec(), now = clock.now();
     r.asked = (r.asked || []).filter((t) => now - t < 365 * DAY_MS).concat([now]);
-    store.set('qalc.review', r);
+    store.persist('qalc.review', r);
     try { api.requestReview(kind || ''); } catch (e) { }
   }
-  function reviewNote(k) { const r = reviewRec(); r[k] = clock.now(); store.set('qalc.review', r); }
+  function reviewNote(k) { const r = reviewRec(); r[k] = clock.now(); store.persist('qalc.review', r); }
   // ((1.17.0, item 2 of the list, the owner's choice of 11-29 00:30) the answers of a day without an error: the 10th is a moment
   // that worked, for the review (until then only the 3D view and the results of the tools were: who uses the calculator alone
   // was never asked). Kept with the rest (qalc.review: day, eqs)
@@ -1154,7 +1167,7 @@
     if (r.day !== day) { r.day = day; r.eqs = 0; }
     r.eqs = (Number(r.eqs) || 0) + 1;
     noteUse(r);
-    store.set('qalc.review', r);
+    store.persist('qalc.review', r);
     if (r.eqs === 5) reviewMoment('fifth');
   }
   // the app reports the end of a request (only the test button says anything about it)
@@ -1298,7 +1311,7 @@
     histStore.set(history.filter((h) => { const c = histLineCheck(h); if (c === 2) fixed = true; return c > 0; }));
     // ((2.2.0, QRF-39) a number on two lines: the later ones get new numbers (numberLines below)
     if (QalcCore.history.uniqueNumbers(history)) fixed = true;
-    if (fixed || history.length !== n0) { try { console.warn('history: ' + (n0 - history.length) + ' broken line(s) left out'); } catch (e) { } store.set('qalc.history', history); }
+    if (fixed || history.length !== n0) { try { console.warn('history: ' + (n0 - history.length) + ' broken line(s) left out'); } catch (e) { } store.persist('qalc.history', history); }
   }
   fitHistory();
   // (1.16.0, feature/hist-excel, the owner's request of 11-24 05:50) Every line has a number of its own, h.n, shown beside it
@@ -1315,10 +1328,10 @@
   function numberLines() {
     let changed = false;
     for (const h of history) if (h && typeof h === 'object' && !h.n && histNo < QalcCore.history.MAX_LINE_NO) { h.n = QalcCore.history.nextNumber(histNo, history); if (h.n > histNo) histNo = h.n; changed = true; }
-    if (changed) store.set('qalc.histno', histNo);
+    if (changed) store.persist('qalc.histno', histNo);
     return changed;
   }
-  if (numberLines()) store.set('qalc.history', history);
+  if (numberLines()) store.persist('qalc.history', history);
   // ((2.1.0, fix/ans-tool-lines, B-10 A02) ans, ans2 … ans5 are the lines whose answers the engine kept as its ans when = was pressed.
   // ansNos: their numbers (h.n), ans first, as the engine has them now (kept with the history; a number 0 or below: a line no longer
   // in the history, −n for line n cleared, which Undo of the clear brings back); h.ansAt: the same when = made line h. A line of a tool
@@ -1337,7 +1350,7 @@
   })();
   function setAnsNos(a) {
     ansNos = a.filter((n) => Number.isInteger(n)).slice(0, 5);
-    store.set('qalc.ansnos', ansNos);
+    store.persist('qalc.ansnos', ansNos);
   }
   // the line that is ans (d = 1), ans2 … of line h, which is at index i of the history (history.length: a line not in it yet):
   // { k } its index, { gone: n } a line no longer in the history (n: its number, or '?'), or null (none: no line above it)
@@ -1378,11 +1391,11 @@
   // the page was used before this start (a history or settings were saved): the notes on what moved
   // in 1.12.0 are for those users only; a new user is marked as having seen them
   const usedBefore = history.length > 0 || store.get('qalc.settings', null) !== null;
-  if (!usedBefore && !store.get('qalc.moved112', false)) store.set('qalc.moved112', true);
+  if (!usedBefore && !store.get('qalc.moved112', false)) store.persist('qalc.moved112', true);
   // (1.12.0) and the widget on the home screen shows the newest line (syncWidget)
   // ((1.18.0, found by the table of states × operations of 11-30) a line made or changed by "=" is stored at once (saveHistoryNow):
   // the number shown in the field (#n) is in the stored history from the moment it shows; other changes 0.3 s after the last one)
-  function saveHistoryNow() { keptStillNewest(); numberLines(); store.set('qalc.history', trimHistory(history)); syncWidget(); }
+  function saveHistoryNow() { keptStillNewest(); numberLines(); store.persist('qalc.history', trimHistory(history)); syncWidget(); }
   const saveHistory = debounce(saveHistoryNow, 300);
   // the history cut to 300 lines: the oldest lines go, but not those pinned with a star (1.12.0)
   function trimHistory(list) {
@@ -1827,11 +1840,11 @@
     const saved = store.get('qalc.symfield', ''), cur = F.indexOf(saved) > 0 || (saved === 'mine' && sy.keysOf('mine', mine, lang).length) ? saved : sy.keysOf('mine', mine, lang).length ? 'mine' : 'relation';
     // (drawn again: the click that follows the touch would land on the new key under the finger, ▶ twice; swallowed for 400 ms)
     const redraw = () => { const g = $('#grid'), stop = (e) => { e.stopPropagation(); e.preventDefault(); }; g.addEventListener('click', stop, true); setTimeout(() => g.removeEventListener('click', stop, true), 400); renderPage(); };
-    const go = (f) => { store.set('qalc.symfield', f); redraw(); }, step = (d) => go(F[(F.indexOf(cur) + d + F.length) % F.length]);
-    const use = (k, o) => { if (k.form && !editTarget) { if (kept) releaseKept('clear'); openForm(k.form); } else insert(o && o.ins !== undefined ? o.ins : toDisplay(k.ins), k.back, false); store.set('qalc.symrecent', sy.used(store.get('qalc.symrecent', []), k.id)); }; // ((QRF-48) as typed in the number format: the key . as "," (makeKey), comb(; ) with ";")
+    const go = (f) => { store.persist('qalc.symfield', f); redraw(); }, step = (d) => go(F[(F.indexOf(cur) + d + F.length) % F.length]);
+    const use = (k, o) => { if (k.form && !editTarget) { if (kept) releaseKept('clear'); openForm(k.form); } else insert(o && o.ins !== undefined ? o.ins : toDisplay(k.ins), k.back, false); store.persist('qalc.symrecent', sy.used(store.get('qalc.symrecent', []), k.id)); }; // ((QRF-48) as typed in the number format: the key . as "," (makeKey), comb(; ) with ";")
     const pin = (k) => {
       const was = store.get('qalc.sympins', []), now = sy.pinned(was, k.id), on = now.includes(k.id), off = on && sy.pinDropped(was, k.id), gone = off ? sy.keyOf(sy.symbolById(off), lang).label : ''; // ((R-4) the 21st: the oldest comes off, said)
-      store.set('qalc.sympins', now);
+      store.persist('qalc.sympins', now);
       toast(on ? (gone ? trf('t.pinned-to-my-symbols-came.462740', 'Pinned to My symbols: {0}. {1} came off (20 at most)', '「よく使う記号」に留めました：{0}。20 個までなので {1} を外しました', k.label + ' ' + k.title, gone) : trf('t.pinned-to-my-symbols.1f81ca', 'Pinned to My symbols: {0}', '「よく使う記号」に留めました：{0}', k.label + ' ' + k.title)) : trf('t.unpinned.2bc106', 'Unpinned: {0}', '留めるのをやめました：{0}', k.label + ' ' + k.title), 4000);
       if (cur === 'mine') redraw();
     };
@@ -1887,7 +1900,7 @@
       tabs.parentNode.insertBefore(row, tabs);
       row.append(tabs);
       const t = el('button', { class: 'tb-toggle', id: 'tb-toggle', text: '⌨', 'aria-controls': 'toolbar', 'aria-expanded': 'false', 'aria-label': tr('t.show-the-row-of-x-ans-the.0e0e76', 'Show the row of x, ans, the arrows and the keyboard', 'x・ans・矢印・キーボードの段を出す'), hidden: true });
-      bindPress(t, () => { vibrate(); store.set('qalc.tbopen', !$('#keypad').classList.contains('tb-open')); applyCompactKeys(); histEl.scrollTop = histEl.scrollHeight; });
+      bindPress(t, () => { vibrate(); store.persist('qalc.tbopen', !$('#keypad').classList.contains('tb-open')); applyCompactKeys(); histEl.scrollTop = histEl.scrollHeight; });
       row.append(t);
       // (1.16.2, V) ⌄ at the end of the tabs folds the keys away (foldKeys); ⌃ on the thin bar brings them back
       const f = el('button', { class: 'kb-fold', id: 'kb-fold', type: 'button', text: '⌄', 'aria-controls': 'keypad', 'aria-expanded': 'true', 'aria-label': tr('t.hide-the-keys.a78927', 'Hide the keys', 'キーを隠す') });
@@ -2091,7 +2104,7 @@
     progEl.hidden = !on;
     if (on) progPaint();
   }
-  function progSave() { store.set('qalc.prog', { ib: PROG.ib, w: PROG.w, signed: PROG.signed }); }
+  function progSave() { store.persist('qalc.prog', { ib: PROG.ib, w: PROG.w, signed: PROG.signed }); }
   // ---- (1.22.0, 7, the owner's request of 12-05) RPN, a setting (off at first; QCalc Pro as proposed). ENTER puts the number typed
   // onto a stack (an expression typed is worked out first); + − × ÷ xʸ take the last two values (Y, X), a function the last one (X);
   // with a number in the field it goes onto the stack first, as on a calculator with RPN. The stack is kept by the page and each step
@@ -2144,7 +2157,7 @@
   }
   const rpnAllowed = () => PRO_GATES.rpn !== 'pro' || hasPro();
   let rpnBusy = false;
-  function rpnSave() { store.set('qalc.rpn', { stack: RPN.stack.slice(-50) }); }
+  function rpnSave() { store.persist('qalc.rpn', { stack: RPN.stack.slice(-50) }); }
   function rpnSnap() { RPN.undo.push(JSON.stringify(RPN.stack)); if (RPN.undo.length > 30) RPN.undo.shift(); }
   const RPN_BIN = { '+': '+', '−': '−', '×': '×', '÷': '/', 'xʸ': '^' };
   const RPN_POST = { 'x²': '(□)^2', 'x⁻¹': '(□)^(−1)', 'n!': '(□)!', '√': 'sqrt(□)', '%': '(□)/100' };
@@ -2972,7 +2985,7 @@
   // ======================================================= live preview
   let previewBusy = false, previewAgain = false, previewTimer = null, engineReady = false;
   // the expression being typed survives closing the app or the page being reloaded
-  const saveDraft = debounce(() => store.set('qalc.draft', kept ? '' : toInternal(exprEl.value)), 500); // (in the engine's form, 1.12.0; (1.17.1) not a kept line)
+  const saveDraft = debounce(() => store.persist('qalc.draft', kept ? '' : toInternal(exprEl.value)), 500); // (in the engine's form, 1.12.0; (1.17.1) not a kept line)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
   // The steps of the input field, for Ctrl+Z and Ctrl+Y of a hardware keyboard (1.12.0): every
   // change, typing in a row (within 0.7 s) as one step
@@ -6386,7 +6399,7 @@
   // its matrix, so that the determinant, the inverse… of the same matrix can follow one another
   // ("Clear all boxes" in the ⋯ menu empties it). Every change is also a step of Undo and Redo.
   const formDrafts = (() => { const d = store.get('qalc.forms', {}); return d && typeof d === 'object' ? d : {}; })();
-  const saveDrafts = debounce(() => store.set('qalc.forms', formDrafts), 400);
+  const saveDrafts = debounce(() => store.persist('qalc.forms', formDrafts), 400);
   function formSnapshot() {
     const F = FORMS[CF.id], vals = {};
     const keep = (src) => { for (const k of Object.keys(src)) if (src[k]) vals[k] = src[k]; };
@@ -8250,7 +8263,7 @@
     o.src = Object.assign({}, o.src && typeof o.src === 'object' ? o.src : {});
     o.hold = Object.assign({}, o.hold && typeof o.hold === 'object' ? o.hold : {});
     for (const [k, v] of Object.entries(vals)) { o[k] = v; if (typeof v === 'string') o.src[k] = [cur, v]; else delete o.src[k]; delete o.hold[k]; }
-    store.set('qalc.tool.' + id, o);
+    store.persist('qalc.tool.' + id, o);
     toolFresh.add(id);
     open();
   }
@@ -8264,8 +8277,8 @@
     const it = units.find((u) => u.name === x.unit || u.abbr === x.unit || u.display === x.unit);
     if (!it) { openConverter(); return; }
     const kind = JP_UNIT_KIND[it.name] || JP_UNIT_KIND[it.abbr] || Object.keys(KIND_ALIASES).find((k) => KIND_ALIASES[k].indexOf(it._top) >= 0) || it._top;
-    const saved = store.get('qalc.conv', null) || {};
-    store.set('qalc.conv', Object.assign({}, saved, { kind, a: it.name, b: saved.kind === kind && saved.b !== it.name ? saved.b : '', va: toDisplay(x.v) }));
+    const saved = store.kept('qalc.conv', null) || {};
+    store.persist('qalc.conv', Object.assign({}, saved, { kind, a: it.name, b: saved.kind === kind && saved.b !== it.name ? saved.b : '', va: toDisplay(x.v) }));
     openConverter();
   }
   async function runStep(h, s) {
@@ -8381,11 +8394,11 @@
   }
   function openValueTable(fx) {
     const p = panel('vtable', tr('t.table-of-values.1ce7f3', 'Table of values', '値の表'), (p) => {
-      const saved = store.get('qalc.tool.vtable', null) || {};
+      const saved = store.kept('qalc.tool.vtable', null) || {};
       const field = (k, label, def, wide) => {
         const inp = el('input', { inputmode: wide ? 'text' : 'decimal', autocapitalize: 'off', spellcheck: 'false', 'aria-label': label });
         inp.value = typeof saved[k] === 'string' ? saved[k] : decSign(def);
-        inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); if (k !== 'f') store.set('qalc.tool.vtable', { a: p.in.a.value, b: p.in.b.value, step: p.in.step.value }); p.status.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); p.msg.textContent = ''; run(); });
+        inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); if (k !== 'f') store.persist('qalc.tool.vtable', { a: p.in.a.value, b: p.in.b.value, step: p.in.step.value }); p.status.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); p.msg.textContent = ''; run(); });
         inp.addEventListener('focus', () => inp.select());
         return [el('label', { class: 'geo-size' + (wide ? ' vt-f' : ''), 'data-k': k }, el('span', { class: 'geo-lbl', text: label }), inp), inp];
       };
@@ -10333,7 +10346,7 @@
     editBand.querySelector('.hedit-t').textContent = trf('t.editing.18f139', 'Editing #{0}', '#{0} 直しています', h.n);
     // (1.16.0, R9) the first time: what touching an expression does
     const tip = editBand.querySelector('.hedit-tip');
-    if (tip) { tip.hidden = store.get('qalc.hedittip', false) === true; store.set('qalc.hedittip', true); }
+    if (tip) { tip.hidden = store.get('qalc.hedittip', false) === true; store.persist('qalc.hedittip', true); }
     editBand.hidden = false;
     exprEl.value = toDisplay(h.expr);
     exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
@@ -10951,7 +10964,7 @@
       const note = el('div', { class: 'moved-note', role: 'note' },
         el('div', { class: 'moved-t', text: tr('t.the-menu-is-shorter-now.628cbd', 'The menu is shorter now. Moved:', 'メニューを整理しました。移った項目：') }),
         el('ul', {}, ...MOVED().map((t) => el('li', { text: t }))),
-        el('button', { class: 'btn moved-ok', text: tr('t.ok.9ce3bd', 'OK', 'わかった'), onclick: () => { note.remove(); store.set('qalc.moved112', true); } }));
+        el('button', { class: 'btn moved-ok', text: tr('t.ok.9ce3bd', 'OK', 'わかった'), onclick: () => { note.remove(); store.persist('qalc.moved112', true); } }));
       d.append(note);
     }
     for (const m of MENU) {
@@ -10968,7 +10981,7 @@
     if (kept) releaseKept('clear');
     $('#drawer').classList.add('open'); $('#drawer').inert = false; $('#scrim').classList.add('show');
     // the note on the moved items is shown once: seen when the menu is opened with it
-    if ($('#drawer .moved-note')) store.set('qalc.moved112', true);
+    if ($('#drawer .moved-note')) store.persist('qalc.moved112', true);
   }
   function closeDrawer() {
     const d = $('#drawer');
@@ -11036,7 +11049,7 @@
     const old = history, oldNo = histNo;
     histStore.set([]);
     histNo = 0;
-    store.set('qalc.histno', 0);
+    store.persist('qalc.histno', 0);
     // ((2.1.0, B-10 A02) the lines the engine has as ans are gone (−n: line n, brought back by Undo; the numbers start again at 1)
     setAnsNos(ansNos.map((n) => (n > 0 ? -n : n)));
     remapRefsOutside(new Map());
@@ -11059,7 +11072,7 @@
       }
       setAnsNos(ansNos.map(backNo));
       histNo = no;
-      store.set('qalc.histno', histNo);
+      store.persist('qalc.histno', histNo);
       remapRefsOutside(map);
       histStore.keep(old.concat(added)); // with anything calculated in the meantime
       if (kept) keptNoEl.textContent = '#' + kept.h.n;
@@ -12224,7 +12237,7 @@
   const equal2dKey = (text) => plotItems(text, 6).map((q) => q.text).join('\n');
   function equal2dFor(text) {
     if (store.get('qalc.plot.equal', false) === true) return true;
-    const kf = store.get('qalc.plot.equalFor', null);
+    const kf = store.kept('qalc.plot.equalFor', null);
     if (kf && typeof kf === 'object' && typeof kf.exprs === 'string' && kf.exprs === equal2dKey(text)) return kf.on === true;
     // ((1.18.1, the review of 11-30) parametric, polar and implicit lines alone: the same scale unless 1:1 was turned off for them, as
     // they were always drawn; until 1.18.0 autoView made them 1:1 whatever the button said, so that 1:1 did nothing for them)
@@ -12256,7 +12269,7 @@
   // the kind of the box: that of its first line (y = f(x) when empty)
   const boxKind = (text) => { const it = plotItems(text, 1); return it.length ? it[0].kind : 'fx'; };
   // the range of t (parametric) and θ (polar), kept apart from the range of x
-  const tRange = (kind) => [store.get('qalc.plot.' + kind + '.min', '0'), store.get('qalc.plot.' + kind + '.max', '2π')];
+  const tRange = (kind) => [store.kept('qalc.plot.' + kind + '.min', '0'), store.kept('qalc.plot.' + kind + '.max', '2π')];
   // sampled lines: parametric and polar, as polylines (null between pieces)
   async function sampleCurve(C) {
     const [a, b] = tRange(C.kind);
@@ -12470,7 +12483,7 @@
   function sliderSet(key, l, o, keep) {
     if (!SLV[key]) sliderOf(key, l);
     SLV[key][l] = { min: o.min, max: o.max, step: o.step, v: o.v };
-    if (keep) store.set(key, SLV[key]);
+    if (keep) store.persist(key, SLV[key]);
   }
   // a value with the digits of the step (no more), as plain digits
   function sliderNum(v, step) {
@@ -12929,7 +12942,7 @@
         mode3d = m === '3d';
         if (mode3d && !Q3.shownAt) Q3.shownAt = clock.now();
         if (left) left3d();
-        store.set('qalc.plot.mode', m);
+        store.persist('qalc.plot.mode', m);
         b2.classList.toggle('on', m === '2d'); b3.classList.toggle('on', m === '3d');
         b2.setAttribute('aria-pressed', String(m === '2d')); b3.setAttribute('aria-pressed', String(m === '3d'));
         f2.hidden = m !== '2d'; f3.hidden = m !== '3d';
@@ -12946,9 +12959,9 @@
         setMode('3d');
       });
       const ta = el('textarea', { rows: 2, placeholder: tr('t.functions-one-per-line.53b8ac', 'Functions (one per line, variable x)', '関数（1行に1つ、変数は x）'), spellcheck: 'false', autocapitalize: 'off' });
-      ta.value = store.get('qalc.plot.exprs', 'sin(x)\nx^2/10');
-      const xmin = el('input', { value: store.get('qalc.plot.min', '-10'), inputmode: 'text', autocapitalize: 'off', 'aria-label': tr('t.graph-x-from.4460db', 'Graph: x from', 'グラフの x の始め') });
-      const xmax = el('input', { value: store.get('qalc.plot.max', '10'), inputmode: 'text', autocapitalize: 'off', 'aria-label': tr('t.graph-x-to.916310', 'Graph: x to', 'グラフの x の終わり') });
+      ta.value = store.kept('qalc.plot.exprs', 'sin(x)\nx^2/10');
+      const xmin = el('input', { value: store.kept('qalc.plot.min', '-10'), inputmode: 'text', autocapitalize: 'off', 'aria-label': tr('t.graph-x-from.4460db', 'Graph: x from', 'グラフの x の始め') });
+      const xmax = el('input', { value: store.kept('qalc.plot.max', '10'), inputmode: 'text', autocapitalize: 'off', 'aria-label': tr('t.graph-x-to.916310', 'Graph: x to', 'グラフの x の終わり') });
       // (1.15.0) the kind of the lines (that of the first line, told from its form; a tap on another kind puts its example
       // in the box, with Undo), and the range row for x, t (parametric) or θ (polar), each kept apart
       const rangeLbl = el('span', { text: tr('t.x.925900', 'x:', 'x：') });
@@ -12964,11 +12977,11 @@
         const rv = rangeOf(k);
         if (rv !== rangeVar || force) {
           if (rv !== rangeVar) {
-            if (rangeVar === 'x') { store.set('qalc.plot.min', xmin.value); store.set('qalc.plot.max', xmax.value); }
-            else { store.set('qalc.plot.' + rangeVar + '.min', xmin.value); store.set('qalc.plot.' + rangeVar + '.max', xmax.value); }
+            if (rangeVar === 'x') { store.persist('qalc.plot.min', xmin.value); store.persist('qalc.plot.max', xmax.value); }
+            else { store.persist('qalc.plot.' + rangeVar + '.min', xmin.value); store.persist('qalc.plot.' + rangeVar + '.max', xmax.value); }
           }
           rangeVar = rv;
-          const ab = rv === 'x' ? [store.get('qalc.plot.min', '-10'), store.get('qalc.plot.max', '10')] : tRange(rv);
+          const ab = rv === 'x' ? [store.kept('qalc.plot.min', '-10'), store.kept('qalc.plot.max', '10')] : tRange(rv);
           xmin.value = String(ab[0]); xmax.value = String(ab[1]); // (kept as typed, in the number format: BG14)
         }
         const v = rv === 'param' ? 't' : rv === 'polar' ? 'θ' : 'x';
@@ -12992,7 +13005,7 @@
       }
       ta.addEventListener('input', () => syncKind());
       // the range of x for the functions and the implicit lines (from the row when it is for x)
-      P.xr = () => (rangeVar === 'x' ? [xmin.value, xmax.value] : [store.get('qalc.plot.min', '-10'), store.get('qalc.plot.max', '10')]).map((s) => normalizeExpr(String(s)));
+      P.xr = () => (rangeVar === 'x' ? [xmin.value, xmax.value] : [store.kept('qalc.plot.min', '-10'), store.kept('qalc.plot.max', '10')]).map((s) => normalizeExpr(String(s)));
       P.syncKind = syncKind;
       const go = el('button', { class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描画') });
       const canvas = el('canvas', { role: 'img', 'aria-label': tr('t.2d-graph.95acd2', '2D graph', '2D グラフ') });
@@ -13007,11 +13020,11 @@
         // the same length for one unit on both axes (a circle stays round); kept for the next graphs
         P.eqBtn = el('button', { class: 'eq', text: '1:1', 'aria-label': tr('t.the-same-scale-on-the-x-and.d5c57c', 'The same scale on the x and y axes', 'x と y の目盛りの間隔をそろえる'), onclick: () => {
           P.equal = !P.equal;
-          store.set('qalc.plot.equal', P.equal);
+          store.persist('qalc.plot.equal', P.equal);
           // ((1.16.2, B3) and for the functions drawn, when their 1:1 was kept with them: the choice made now)
-          const kf = store.get('qalc.plot.equalFor', null), drawn = (P.items || []).map((q) => q.text).join('\n');
+          const kf = store.kept('qalc.plot.equalFor', null), drawn = (P.items || []).map((q) => q.text).join('\n');
           // ((1.18.1) and for parametric, polar and implicit lines alone, whose 1:1 is on unless turned off for them: equal2dFor)
-          if ((kf && typeof kf === 'object' && kf.exprs === drawn) || ((P.items || []).length && P.items.every((q) => q.kind !== 'fx'))) store.set('qalc.plot.equalFor', { exprs: drawn, on: P.equal });
+          if ((kf && typeof kf === 'object' && kf.exprs === drawn) || ((P.items || []).length && P.items.every((q) => q.kind !== 'fx'))) store.persist('qalc.plot.equalFor', { exprs: drawn, on: P.equal });
           P.view = null; P.mark = null; P.tip.style.display = 'none';
           draw();
         } }),
@@ -13044,9 +13057,9 @@
       P.ta = ta; P.go = go; P.setMode = setMode; P.xmin = xmin; P.xmax = xmax;
       go.addEventListener('click', () => {
         if (P.sl) P.sl.stop(true);
-        store.set('qalc.plot.exprs', ta.value);
-        if (rangeVar === 'x') { store.set('qalc.plot.min', xmin.value); store.set('qalc.plot.max', xmax.value); }
-        else { store.set('qalc.plot.' + rangeVar + '.min', xmin.value); store.set('qalc.plot.' + rangeVar + '.max', xmax.value); }
+        store.persist('qalc.plot.exprs', ta.value);
+        if (rangeVar === 'x') { store.persist('qalc.plot.min', xmin.value); store.persist('qalc.plot.max', xmax.value); }
+        else { store.persist('qalc.plot.' + rangeVar + '.min', xmin.value); store.persist('qalc.plot.' + rangeVar + '.max', xmax.value); }
         document.activeElement && document.activeElement.blur();
         // points and marks belong to the graph they were made for (a matrix, a form), not to one drawn by hand
         if (!P.keep) {
@@ -13104,20 +13117,20 @@
     if (!opts.sample && P.samples) P.samples.clearChoice();
     const list = (Array.isArray(exprs) ? exprs : [exprs]).filter(Boolean).slice(0, 6);
     // (the fields as typed: in the number format, BG14)
-    store.set('qalc.plot.exprs', toDisplay(list.join('\n')));
-    if (opts.range) { store.set('qalc.plot.min', toDisplay(String(opts.range[0]))); store.set('qalc.plot.max', toDisplay(String(opts.range[1]))); }
+    store.persist('qalc.plot.exprs', toDisplay(list.join('\n')));
+    if (opts.range) { store.persist('qalc.plot.min', toDisplay(String(opts.range[0]))); store.persist('qalc.plot.max', toDisplay(String(opts.range[1]))); }
     // (1.15.0) the range of t (parametric) or θ (polar)
-    if (opts.trange) { const k = boxKind(list.join('\n')); if (k === 'param' || k === 'polar') { store.set('qalc.plot.' + k + '.min', toDisplay(String(opts.trange[0]))); store.set('qalc.plot.' + k + '.max', toDisplay(String(opts.trange[1]))); } }
-    store.set('qalc.plot.mode', '2d');
+    if (opts.trange) { const k = boxKind(list.join('\n')); if (k === 'param' || k === 'polar') { store.persist('qalc.plot.' + k + '.min', toDisplay(String(opts.trange[0]))); store.persist('qalc.plot.' + k + '.max', toDisplay(String(opts.trange[1]))); } }
+    store.persist('qalc.plot.mode', '2d');
     P.points = opts.points || null;
     P.marks = [];
     P.guides = null;
     P.equal = !!opts.equal || equal2dFor(toDisplay(list.join('\n'))); // the same scale on both axes (a circle stays round)
     // ((1.16.2, B3) kept with the functions, as the page may be opened again: Android ends it to free memory)
-    if (opts.equal) store.set('qalc.plot.equalFor', { exprs: equal2dKey(toDisplay(list.join('\n'))), on: true });
+    if (opts.equal) store.persist('qalc.plot.equalFor', { exprs: equal2dKey(toDisplay(list.join('\n'))), on: true });
     P.pending = opts;
     const built = !!panels.plot;
-    if (!built) store.set('qalc.plot.ok', true);
+    if (!built) store.persist('qalc.plot.ok', true);
     openPlot();
     if (built && P.ta) {
       P.ta.value = toDisplay(list.join('\n'));
@@ -13223,7 +13236,7 @@
       const a = await numValue(min), b = await numValue(max);
       if (isFinite(a) && isFinite(b) && a > b && P.xmin) {
         const t = P.xmin.value; P.xmin.value = P.xmax.value; P.xmax.value = t;
-        store.set('qalc.plot.min', P.xmin.value); store.set('qalc.plot.max', P.xmax.value);
+        store.persist('qalc.plot.min', P.xmin.value); store.persist('qalc.plot.max', P.xmax.value);
         P.swapped = true;
         try { await compute(max, min); } finally { P.swapped = false; }
         return;
@@ -13271,9 +13284,9 @@
       if (P.areaUI) { P.areaUI.auto = !P.areaUI.box.hidden && !(P.pending && P.pending.area); P.areaUI.typedBase = typedAtDraw; areaFunctionsChanged(); P.areaUI.typedBase = null; }
     }
     if (P.calcUI) calcFunctionsChanged();
-    store.set('qalc.plot.ok', false);
+    store.persist('qalc.plot.ok', false);
     draw();
-    store.set('qalc.plot.ok', true);
+    store.persist('qalc.plot.ok', true);
     applyPending();
   }
   function autoView() {
@@ -14501,12 +14514,12 @@
     // (the hint about the axes, shown the first time "Make a solid" opens, waits for a later time: it is
     // about the 2D graph, which is left at once with Pro, and the line below says more without it)
     const hint = store.get('qalc.revhint', false);
-    if (R.box.hidden) { store.set('qalc.revhint', true); R.open(); store.set('qalc.revhint', hint); }
+    if (R.box.hidden) { store.persist('qalc.revhint', true); R.open(); store.persist('qalc.revhint', hint); }
     if (R.box.hidden) return;
     if (R.failText) { R.asked = 0; toast(R.failText, 4000); return; }
     if (!pro) {
       R.proRow.hidden = false; R.view.hidden = true;
-      if (first) { store.set('qalc.rev3dfree', true); setTimeout(() => toast(tr('t.the-solid-and-its-volume-are.a9af2d', 'The solid and its volume are shown in 2D. Turning it in 3D is a QCalc Pro feature.', '2D で立体の形と体積を出しました。3D で回して見るのは QCalc Pro の機能です'), 6000), 300); }
+      if (first) { store.persist('qalc.rev3dfree', true); setTimeout(() => toast(tr('t.the-solid-and-its-volume-are.a9af2d', 'The solid and its volume are shown in 2D. Turning it in 3D is a QCalc Pro feature.', '2D で立体の形と体積を出しました。3D で回して見るのは QCalc Pro の機能です'), 6000), 300); }
       return;
     }
     if (R.three && !R.view.hidden) R.show3d();
@@ -14516,7 +14529,7 @@
   // from the 3D view, when "⟳ 3D" opened it at once)
   function revHint() {
     if (store.get('qalc.revhint', false)) return;
-    store.set('qalc.revhint', true);
+    store.persist('qalc.revhint', true);
     setTimeout(() => toast(tr('t.tap-an-axis-to-turn-around.be72e7', 'Tap an axis to turn around it. Drag an edge ↔ to change the range.', '軸をタップすると、回す軸が変わります。端の ↔ をドラッグすると、範囲が変わります'), 6000), 400);
   }
   // the solid of "Make a solid" is calculated (the 3D view can be opened): with Pro, "⟳ 3D" pressed before
@@ -14774,7 +14787,7 @@
     const U = P.areaUI;
     if (!U) return;
     U.mode = m;
-    store.set('qalc.area.mode', m);
+    store.persist('qalc.area.mode', m);
     showAreaMode();
     if (P.area) draw(); // the graph shows the value chosen
     const key = areaKey();
@@ -15435,7 +15448,7 @@
   // integral into the input field or to copy it), the formula used, the 3D view and examples.
   // The axis and k are remembered (qalc.rev)
   function buildRevolution() {
-    const saved = store.get('qalc.rev', null) || {};
+    const saved = store.kept('qalc.rev', null) || {};
     const R = { axis: REV_AXES.some((x) => x[0] === saved.axis) ? saved.axis : 'x', seq: 0, three: null,
       // 1.12.0 (B1): the kind of solid ('rev' turned around an axis, 'sec' cross sections standing on
       // the region) and the shape of the cross sections, with k of the rectangle and A(s) of one's own
@@ -15445,7 +15458,7 @@
     const kErr = el('div', { class: 'form-hint warn', role: 'alert' });
     const kRow = el('span', { class: 'rev-k' }, el('span', { class: 'rev-k-lbl', text: 'k =' }), k);
     const btns = REV_AXES.map(([key, label]) => tapButton({ text: label, 'aria-label': tr('t.axis.23e13c', 'Axis: ', '軸：') + label }, () => { if (key !== R.axis) { revUndoable(); setAxis(key); } }));
-    const save = () => store.set('qalc.rev', { axis: R.axis, k: k.value, open: !box.hidden, kind: R.kind, shape: R.shape, sk: skIn.value, own: ownIn.value, slices: !!R.slices, n: R.nSlices });
+    const save = () => store.persist('qalc.rev', { axis: R.axis, k: k.value, open: !box.hidden, kind: R.kind, shape: R.shape, sk: skIn.value, own: ownIn.value, slices: !!R.slices, n: R.nSlices });
     const setAxis = (key, quiet) => {
       R.axis = key;
       btns.forEach((b, i) => { const on = REV_AXES[i][0] === key; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
@@ -16491,7 +16504,7 @@
     // 1.11.0: a region typed as formulas (computeCustom): its kind, its fields, examples. The kind and
     // the values are remembered (qalc.vol.custom)
     const bCus = tapButton({ text: tr('t.custom.081ae3', 'Custom', '指定'), 'aria-label': tr('t.a-region-given-by-formulas.bac187', 'A region given by formulas', '式で指定する範囲') }, () => setRegion('custom'));
-    const cusSaved = store.get('qalc.vol.custom', null) || {};
+    const cusSaved = store.kept('qalc.vol.custom', null) || {};
     const C = { kind: CUS_KINDS.some((k) => k[0] === cusSaved.kind) ? cusSaved.kind : 'xs', vals: CUS_DEF(), unit: cusSaved.unit === 'rad' ? 'rad' : 'deg', inputs: {} };
     for (const [k] of CUS_KINDS) if (cusSaved.vals && cusSaved.vals[k] && typeof cusSaved.vals[k] === 'object') C.vals[k] = Object.assign(C.vals[k], cusSaved.vals[k]);
     const kindSel = el('select', { 'aria-label': tr('t.kind-of-region.b5e0a4', 'Kind of region', '範囲の種類') });
@@ -16499,7 +16512,7 @@
     const cusFields = el('div', { class: 'cus-fields' });
     const cusErr = el('div', { class: 'form-hint warn cus-err', role: 'alert' });
     const cusText = el('div', { class: 'form-hint cus-text', 'aria-live': 'polite' });
-    const saveC = () => store.set('qalc.vol.custom', { kind: C.kind, vals: C.vals, unit: C.unit });
+    const saveC = () => store.persist('qalc.vol.custom', { kind: C.kind, vals: C.vals, unit: C.unit });
     const bDeg = tapButton({ text: tr('t.degrees.a63788', 'degrees', '度') }, () => setUnit('deg')), bRad = tapButton({ text: tr('t.radians.75a9c8', 'radians', 'ラジアン') }, () => setUnit('rad'));
     // ((1.18.1, found by the search for buttons that do nothing) with aria-pressed, as the other choices: the one chosen is said)
     const setUnit = (u) => { C.unit = u; bDeg.classList.toggle('on', u === 'deg'); bRad.classList.toggle('on', u === 'rad'); bDeg.setAttribute('aria-pressed', String(u === 'deg')); bRad.setAttribute('aria-pressed', String(u === 'rad')); saveC(); if (Q3.volUI && Q3.volUI.region === 'custom') volumeAuto(); };
@@ -16567,7 +16580,7 @@
       Q3.volUI.signed = s; bVol.classList.toggle('on', !s); bInt.classList.toggle('on', s);
       bVol.setAttribute('aria-pressed', String(!s)); bInt.setAttribute('aria-pressed', String(s));
       signHint.textContent = s ? tr('t.parts-below-count-as.da335b', 'parts below count as negative', '下の部分はマイナス') : tr('t.parts-below-count-as.22a4e4', 'parts below count as positive', '下の部分もプラス');
-      store.set('qalc.vol.signed', s);
+      store.persist('qalc.vol.signed', s);
       if (!quiet) volumeAuto();
     };
     // quiet: only set (the caller calculates afterwards)
@@ -18270,8 +18283,8 @@
   const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   function build3d() {
     const ta = el('textarea', { rows: 2, placeholder: tr('t.functions-one-per-line-up-to.9dabf7', 'Functions (one per line, up to 4, variables x and y)', '関数（1行に1つ、最大4つ。変数は x と y）'), spellcheck: 'false', autocapitalize: 'off' });
-    ta.value = store.get('qalc.plot3d.exprs', 'sin(x) cos(y)');
-    const input = (key, def) => el('input', { value: store.get(key, def), inputmode: 'text', autocapitalize: 'off' });
+    ta.value = store.kept('qalc.plot3d.exprs', 'sin(x) cos(y)');
+    const input = (key, def) => el('input', { value: store.kept(key, def), inputmode: 'text', autocapitalize: 'off' });
     const xmin = input('qalc.plot3d.xmin', '-5'), xmax = input('qalc.plot3d.xmax', '5');
     const ymin = input('qalc.plot3d.ymin', '-5'), ymax = input('qalc.plot3d.ymax', '5');
     const res = el('select', { 'aria-label': tr('t.grid.701c48', 'Grid', '細かさ') },
@@ -18292,7 +18305,7 @@
       el('button', { class: 'share-g', text: '↗', 'aria-label': tr('t.share-the-graph.13c8af', 'Share the graph', 'グラフを共有'), onclick: () => shareGraph3d() }));
     // (the choice made with 1:1 for the functions it was made for; a value saved before 1.9.3 for all
     // graphs, true or false, counts as no choice)
-    const eq = store.get('qalc.plot3d.equal', 'auto');
+    const eq = store.kept('qalc.plot3d.equal', 'auto');
     Q3.equal = eq && typeof eq === 'object' && typeof eq.on === 'boolean' && typeof eq.exprs === 'string' ? eq : 'auto';
     // ((1.16.2, B2) the edges of the sample drawn last, for its formulas drawn again after the page was opened again)
     if (!Q3.sampleRims) Q3.sampleRims = rimsKept();
@@ -18353,7 +18366,7 @@
     // axes; kept on this phone. Without WebGL 2 the see-through cannot be chosen, and says so
     const sv = store.get('qalc.plot3d.see', null);
     Q3.see = { on: !!(sv && sv.on === true), a: sv && sv.a >= 0.1 && sv.a <= 0.9 ? sv.a : 0.35, box: !(sv && sv.box === false), off: sv && sv.off && typeof sv.off === 'object' ? sv.off : {} };
-    const saveSee = () => store.set('qalc.plot3d.see', Q3.see);
+    const saveSee = () => store.persist('qalc.plot3d.see', Q3.see);
     const seeBtn = tapButton({ class: 'btn see-btn', 'aria-pressed': 'false', text: tr('t.see-through.a09334', 'See-through', '透明') }, () => { if (!gl3dReady()) return; Q3.see.on = !Q3.see.on; if (Q3.see.on) seeSomething(); saveSee(); syncSeeRow(); draw3d(); });
     const seeRange = el('input', { type: 'range', min: '10', max: '90', step: '5', 'aria-label': tr('t.how-opaque.e71c63', 'How opaque (%)', '濃さ（%）') });
     const seeVal = el('span', { class: 'rev-angle-v' });
@@ -18418,9 +18431,9 @@
       // graph. (Until 1.15.0 Q3.keep kept the solid too: its volume stayed above a donut.)
       if (!Q3.revPending && plotExprs(ta.value, 4).join('\n') !== Q3.revExprs) endRev3d();
       Q3.keep = false;
-      store.set('qalc.plot3d.exprs', ta.value); store.set('qalc.plot3d.res', res.value);
-      store.set('qalc.plot3d.xmin', xmin.value); store.set('qalc.plot3d.xmax', xmax.value);
-      store.set('qalc.plot3d.ymin', ymin.value); store.set('qalc.plot3d.ymax', ymax.value);
+      store.persist('qalc.plot3d.exprs', ta.value); store.persist('qalc.plot3d.res', res.value);
+      store.persist('qalc.plot3d.xmin', xmin.value); store.persist('qalc.plot3d.xmax', xmax.value);
+      store.persist('qalc.plot3d.ymin', ymin.value); store.persist('qalc.plot3d.ymax', ymax.value);
       document.activeElement && document.activeElement.blur();
       read();
       compute3d();
@@ -18464,10 +18477,10 @@
     endModel3d(false); // (D6)
     if (Q3.samples) Q3.samples.clearChoice(); // (another graph than a sample, 1.8.2)
     const list = exprs.filter(Boolean).slice(0, 4);
-    store.set('qalc.plot3d.exprs', toDisplay(list.join('\n')));
-    if (opts.range) ['xmin', 'xmax', 'ymin', 'ymax'].forEach((k, i) => store.set('qalc.plot3d.' + k, toDisplay(String(opts.range[i]))));
-    store.set('qalc.plot.mode', '3d');
-    store.set('qalc.plot3d.ok', true);
+    store.persist('qalc.plot3d.exprs', toDisplay(list.join('\n')));
+    if (opts.range) ['xmin', 'xmax', 'ymin', 'ymax'].forEach((k, i) => store.persist('qalc.plot3d.' + k, toDisplay(String(opts.range[i]))));
+    store.persist('qalc.plot.mode', '3d');
+    store.persist('qalc.plot3d.ok', true);
     Q3.points = opts.points || null;
     Q3.equalOnce = !!opts.equal;
     // ((1.16.2, B1, B2) the 1:1 and the edges kept with the formulas, for the page opened again)
@@ -18488,7 +18501,7 @@
     if (opts.solid) closeVolumeBox();
     Q3.pending = null;
     // (1.11.0: a finer grid when asked for, as for a solid of revolution with its round rims)
-    if (opts.res && (Number(store.get('qalc.plot3d.res', '41')) || 41) < opts.res) store.set('qalc.plot3d.res', String(opts.res));
+    if (opts.res && (Number(store.get('qalc.plot3d.res', '41')) || 41) < opts.res) store.persist('qalc.plot3d.res', String(opts.res));
     if (opts.res && Q3.resEl && Number(Q3.resEl.value) < opts.res) Q3.resEl.value = String(opts.res);
     const built = !!panels.plot;
     openPlot();
@@ -18556,7 +18569,7 @@
     resetView3d();
     clearMark3d();
     Q3.data = null;
-    store.set('qalc.plot.mode', '3d');
+    store.persist('qalc.plot.mode', '3d');
     const built = !!panels.plot;
     Q3.opening3d = true;
     try { openPlot(); } finally { Q3.opening3d = false; }
@@ -19068,7 +19081,7 @@
     if (Q3.slDraws) Q3.canvas.dataset.slDraws = String(Q3.slDraws);
     if (!quick) Q3.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     // (the 1:1 chosen for other functions is dropped: these are automatic until 1:1 is pressed, 1.9.3)
-    if (Q3.equal && Q3.equal.exprs !== undefined && Q3.equal.exprs !== Q3.exprs.join('\n')) { Q3.equal = 'auto'; store.set('qalc.plot3d.equal', 'auto'); }
+    if (Q3.equal && Q3.equal.exprs !== undefined && Q3.equal.exprs !== Q3.exprs.join('\n')) { Q3.equal = 'auto'; store.persist('qalc.plot3d.equal', 'auto'); }
     clearVolume();
     const seq = Q3.seq = (Q3.seq || 0) + 1;
     const [x0, x1, y0, y1] = Q3.range;
@@ -19080,7 +19093,7 @@
       if (seq === Q3.seq && isFinite(a) && isFinite(b) && a > b) {
         const t = Q3.inputs[k].value; Q3.inputs[k].value = Q3.inputs[k + 1].value; Q3.inputs[k + 1].value = t;
         const q = Q3.range[k]; Q3.range[k] = Q3.range[k + 1]; Q3.range[k + 1] = q;
-        ['xmin', 'xmax', 'ymin', 'ymax'].forEach((n, i) => store.set('qalc.plot3d.' + n, Q3.inputs[i].value));
+        ['xmin', 'xmax', 'ymin', 'ymax'].forEach((n, i) => store.persist('qalc.plot3d.' + n, Q3.inputs[i].value));
         Q3.swapped = true;
         try { await compute3d(); } finally { Q3.swapped = false; }
         return;
@@ -19131,9 +19144,9 @@
       legend3d(data, vals.length > 0);
       if (!quick && Q3.volUI && !Q3.volUI.box.hidden) volumeSurfacesChanged();
       if (!quick && Q3.partUI && !Q3.partUI.box.hidden) partialSurfacesChanged();
-      store.set('qalc.plot3d.ok', false);
+      store.persist('qalc.plot3d.ok', false);
       draw3d();
-      store.set('qalc.plot3d.ok', true);
+      store.persist('qalc.plot3d.ok', true);
     };
     // The edges of the surfaces (1.12.0, BG09): known at once from the shape of a solid of revolution
     // (specRims, nothing left to the engine), or first guessed for other surfaces (guessRims) and then
@@ -19600,7 +19613,7 @@
   // automatic again, as before.
   function keepEqual3d(text) {
     Q3.equal = { exprs: plotExprs(text, 4).join('\n'), on: true };
-    store.set('qalc.plot3d.equal', Q3.equal);
+    store.persist('qalc.plot3d.equal', Q3.equal);
   }
   // (1.16.2, B2) the exact edges of a sample (a sphere, a doughnut) or of a solid of revolution, kept with their formulas
   // (qalc.plot3d.rims), and given back when the page is opened again (rimsKept): one solid in one color, without saw
@@ -19608,8 +19621,8 @@
   function keepRims3d(spec, clear) {
     let s = '';
     try { s = spec ? JSON.stringify(spec) : ''; } catch (e) { s = ''; }
-    if (s && s.length <= 60000) store.set('qalc.plot3d.rims', JSON.parse(s));
-    else if (clear || s) store.set('qalc.plot3d.rims', null);
+    if (s && s.length <= 60000) store.persist('qalc.plot3d.rims', JSON.parse(s));
+    else if (clear || s) store.persist('qalc.plot3d.rims', null);
   }
   function rimsKept() {
     const k = store.get('qalc.plot3d.rims', null);
@@ -19623,7 +19636,7 @@
   function setEqual3d(on) {
     Q3.equal = { exprs: Q3.exprs.join('\n'), on: !!on };
     Q3.equalOnce = false;
-    store.set('qalc.plot3d.equal', Q3.equal);
+    store.persist('qalc.plot3d.equal', Q3.equal);
   }
   function equal3dNow(rx, ry, rz) {
     if (Q3.equalOnce) return true; // a sphere drawn from the examples
@@ -20200,7 +20213,7 @@
     // ((ア) a see-through on with nothing see-through, as an earlier version could leave it: all of it see-through)
     if (on && !fixed && list.length && !groups.some((g) => g.see > 0) && list.some((it) => off[it.key] !== undefined)) {
       for (const it of list) delete off[it.key];
-      store.set('qalc.plot3d.see', Q3.see);
+      store.persist('qalc.plot3d.see', Q3.see);
       return gl3dGroups(D, MD, true);
     }
     return { list, groups, on };
@@ -23485,7 +23498,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // kind (from "Tools", 1.12.0): 2 flat shapes, 3 solids, 4 tanks; without it the last one used
   function openShapes(kind) {
     const p = panel('shapes', tr('t.shapes-area-length-volume.572616', 'Shapes: area, length, volume', '図形：面積・長さ・体積'), (p) => {
-      const saved = store.get('qalc.shapes', {}) || {};
+      const saved = store.kept('qalc.shapes', {}) || {};
       // (1.11.0: dia, sizes of round shapes typed as diameters; vu and au, the units of the volumes and
       // areas shown; dens, the material for the weight (dv: its density when typed); amt, an amount
       // of liquid whose height is found)
@@ -23494,7 +23507,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         dia: !!saved.dia, vu: VOL_UNITS.some((u) => u[0] === saved.vu) ? saved.vu : '', au: AREA_UNITS.some((u) => u[0] === saved.au) ? saved.au : '',
         dens: saved.dens === 'own' || DENSITIES.some((d) => d[0] === saved.dens) ? saved.dens : '', dv: saved.dv || '', amt: saved.amt || {}, more: {} };
       const cur = () => GEO.find((s) => s.k === G.k);
-      const save = () => store.set('qalc.shapes', { k: G.k, unit: G.unit, v: G.vals, dia: G.dia, vu: G.vu, au: G.au, dens: G.dens, dv: G.dv, amt: G.amt, q: G.q, qs: G.qs });
+      const save = () => store.persist('qalc.shapes', { k: G.k, unit: G.unit, v: G.vals, dia: G.dia, vu: G.vu, au: G.au, dens: G.dens, dv: G.dv, amt: G.amt, q: G.q, qs: G.qs });
       const b2 = el('button', { text: tr('t.flat-shapes.1dc81f', 'Flat shapes', '平面の図形') }), b3 = el('button', { text: tr('t.solids.5cbc19', 'Solids', '立体の図形') }), b4 = el('button', { text: tr('t.tanks.ffdb1d', 'Tanks', '容器の液量') });
       // radius or diameter for round shapes (on site a diameter is what is measured)
       const bRad = tapButton({ text: tr('t.radius.e5aaea', 'Radius', '半径') }, () => { if (G.dia) { typed(); G.dia = false; choose(G.k); } });
@@ -23875,7 +23888,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (sh.d < 3) return;
         if (!may3d()) {
           proRow3d.hidden = false;
-          if (!store.get('qalc.shape3dfree', false)) { store.set('qalc.shape3dfree', true); toast(tr('t.turning-the-solid-in-3d-is-a.0638eb', 'Turning the solid in 3D is a QCalc Pro feature.', '3D で回して見るのは QCalc Pro の機能です'), 4000); }
+          if (!store.get('qalc.shape3dfree', false)) { store.persist('qalc.shape3dfree', true); toast(tr('t.turning-the-solid-in-3d-is-a.0638eb', 'Turning the solid in 3D is a QCalc Pro feature.', '3D で回して見るのは QCalc Pro の機能です'), 4000); }
           return;
         }
         const v = values();
@@ -24122,11 +24135,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   function openProfileTool() {
     const p = panel('profile', tr('t.solid-from-a-profile.6abbc0', 'Solid from a profile', '輪郭から回転体'), (p) => {
-      const saved = store.get('qalc.profile', null) || {};
+      const saved = store.kept('qalc.profile', null) || {};
       const ex = PF_EX()[0][1];
       const D = { unit: PF_UNITS.indexOf(saved.unit) >= 0 ? saved.unit : ex.unit, dia: saved.dia !== false, smooth: !!saved.smooth, shrink: saved.shrink || '',
         rows: Array.isArray(saved.rows) && saved.rows.length ? saved.rows : ex.rows.map((r) => r.map(decSign)), inner: Array.isArray(saved.inner) ? saved.inner : [], dens: saved.dens !== undefined ? saved.dens : ex.dens, dv: saved.dv || '', seq: 0, q: '' };
-      const save = () => store.set('qalc.profile', { unit: D.unit, dia: D.dia, smooth: D.smooth, shrink: D.shrink, rows: D.rows, inner: D.inner, dens: D.dens, dv: D.dv });
+      const save = () => store.persist('qalc.profile', { unit: D.unit, dia: D.dia, smooth: D.smooth, shrink: D.shrink, rows: D.rows, inner: D.inner, dens: D.dens, dv: D.dv });
       const chips = el('div', { class: 'rev-ex tool-chips' }, el('span', { class: 'area-lbl', text: tr('t.examples.2b8a0d', 'Examples: ', '例：') }),
         ...PF_EX().map(([label, e]) => tapButton({ class: 'area-chip', text: label }, () => {
           Object.assign(D, { unit: e.unit, dia: e.dia, rows: e.rows.map((r) => r.map(decSign)), inner: e.inner.map((r) => r.map(decSign)), dens: e.dens }); // (BG17: 0,5 with a decimal comma)
@@ -24835,7 +24848,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   async function openStlSheet(spec, name, mmPerUnit) {
     if (!proGate('stl')) return;
     if (sheetResolve) closeSheet(null);
-    const saved = store.get('qalc.stl', null) || {};
+    const saved = store.kept('qalc.stl', null) || {};
     const st = { q: saved.q === 'fine' ? 'fine' : 'std', mm: mmPerUnit ? String(mmPerUnit) : (saved.mm || '10'), seq: 0, mesh: null };
     const sh = $('#sheet');
     sh.textContent = '';
@@ -24868,8 +24881,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (r.error) { info.textContent = ''; err.textContent = r.error; sh.dataset.mesh = JSON.stringify({ error: r.error }); return; }
       st.mesh = r; show();
     };
-    function setQ(q) { st.q = q; bS.classList.toggle('on', q === 'std'); bF.classList.toggle('on', q === 'fine'); bS.setAttribute('aria-pressed', String(q === 'std')); bF.setAttribute('aria-pressed', String(q === 'fine')); store.set('qalc.stl', { q: st.q, mm: mmIn.value }); build(); }
-    mmIn.addEventListener('input', () => { store.set('qalc.stl', { q: st.q, mm: mmIn.value }); show(); });
+    function setQ(q) { st.q = q; bS.classList.toggle('on', q === 'std'); bF.classList.toggle('on', q === 'fine'); bS.setAttribute('aria-pressed', String(q === 'std')); bF.setAttribute('aria-pressed', String(q === 'fine')); store.persist('qalc.stl', { q: st.q, mm: mmIn.value }); build(); }
+    mmIn.addEventListener('input', () => { store.persist('qalc.stl', { q: st.q, mm: mmIn.value }); show(); });
     save.addEventListener('click', () => {
       if (!st.mesh || !st.mesh.ok || !isFinite(mm())) return;
       const d = clock.date(), z = (q) => String(q).padStart(2, '0');
@@ -24903,12 +24916,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function openSections() {
     if (!proGate('sections')) return null;
     const p = panel('sections', tr('t.volume-from-measured-values.19beec', 'Volume from measured values', '測った値から体積'), (p) => {
-      const saved = store.get('qalc.sections', null) || {};
+      const saved = store.kept('qalc.sections', null) || {};
       const M = { mode: saved.mode === 'grid' ? 'grid' : 'sec', unit: SEC_UNITS.indexOf(saved.unit) >= 0 ? saved.unit : 'm', seq: 0,
         rows: Array.isArray(saved.rows) && saved.rows.length ? saved.rows : [['0', '0'], ['1', '1'], ['2', '4'], ['3', '9'], ['4', '16']],
         a: typeof saved.a === 'string' ? saved.a : '10', b: typeof saved.b === 'string' ? saved.b : '10',
         grid: Array.isArray(saved.grid) && saved.grid.length ? saved.grid : [['1', '1', '1'], ['1', '1', '1'], ['1', '1', '1']] };
-      const save = () => store.set('qalc.sections', { mode: M.mode, unit: M.unit, rows: M.rows, a: M.a, b: M.b, grid: M.grid });
+      const save = () => store.persist('qalc.sections', { mode: M.mode, unit: M.unit, rows: M.rows, a: M.a, b: M.b, grid: M.grid });
       const bSec = tapButton({ text: tr('t.cross-sections.4c3692', 'Cross sections', '断面積の表') }, () => setMode('sec')), bGrid = tapButton({ text: tr('t.grid-of-heights.2c9fe4', 'Grid of heights', '点高法（格子の高さ）') }, () => setMode('grid'));
       const unit = el('select', { 'aria-label': tr('t.unit-of-the-lengths.5cf9f2', 'Unit of the lengths', '長さの単位') });
       for (const u of SEC_UNITS) unit.append(el('option', { value: u, text: u }));
@@ -25112,7 +25125,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   async function showSphere(r) {
     if (!open3dOk(tr('t.3d-graphs-are-a-qcalc-pro.ee2039', '3D graphs are a QCalc Pro feature', '3D グラフは QCalc Pro の機能です'))) return;
     const built = !!panels.plot;
-    if (!built) { store.set('qalc.plot.mode', '3d'); store.set('qalc.plot3d.ok', false); }
+    if (!built) { store.persist('qalc.plot.mode', '3d'); store.persist('qalc.plot3d.ok', false); }
     openPlot();
     if (built) P.setMode('3d');
     drawSphere(r);
@@ -25359,7 +25372,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     b.textContent = trf('t.variables.9ab93c', 'Variables {0}', '変数 {0}', defCount);
     b.setAttribute('aria-label', trf('t.your-variables-and-functions.4da689', 'Your variables and functions ({0})', '自分の変数と関数（{0}）', defCount));
   }
-  if ($('#varsbtn')) $('#varsbtn').addEventListener('click', () => { vibrate(); store.set('qalc.lists.tab', 'defs'); openDefs(); });
+  if ($('#varsbtn')) $('#varsbtn').addEventListener('click', () => { vibrate(); store.persist('qalc.lists.tab', 'defs'); openDefs(); });
   function invalidateCatalogs() {
     callKind.clear();
     // ((2.2.1, the whole review of 12-21, WW-4) every kept answer made through QalcCore.engine.defCache (a name in a kept integral, function,
@@ -25807,7 +25820,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const ch = [['both', tr('t.expression-and-answer-2.5d528f', 'Expression and answer (2 columns)', '式と答え（2 列）')], ['ans', tr('t.answers-only-1-column.482216', 'Answers only (1 column)', '答えだけ（1 列）')]];
     const how = await sheet(trf('t.copy-lines-as-a-table.4cbf1b', 'Copy {0} lines as a table', '{0} 行を表でコピー', list.length), last === 'ans' ? ch.reverse() : ch);
     if (!how) return;
-    store.set('qalc.tablecopy', how);
+    store.persist('qalc.tablecopy', how);
     if (how === 'ans') {
       const col = [];
       for (const h of list) col.push(await tableAnswer(h));
@@ -25874,7 +25887,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const memGen = QalcCore.async.latest();
   function memOp(op) {
     if (!proGate('memkeys')) return Promise.resolve();
-    if (op === 'MC') { memGen.next(); memory = ''; store.set('qalc.memory', memory); showMemory(); return Promise.resolve(); }
+    if (op === 'MC') { memGen.next(); memory = ''; store.persist('qalc.memory', memory); showMemory(); return Promise.resolve(); }
     let v = '';
     if (op !== 'MR') {
       // (what M+ and M− add: the field as it is when pressed, or else the newest result)
@@ -25903,7 +25916,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (!t || err) { toast(localMessage(r.error || (err && err.text)) || tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
     memory = t;
-    store.set('qalc.memory', memory);
+    store.persist('qalc.memory', memory);
     showMemory();
   }
   // ------------------------------------------------------- what is new
@@ -25987,7 +26000,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // not on an empty history (the first screen with its examples stays whole): shown when there is one
     const seen = store.get('qalc.news', '');
     if (!usedBefore || !history.length || seen === NEWS_VERSION) return;
-    store.set('qalc.news', NEWS_VERSION); // once: also when it is not closed
+    store.persist('qalc.news', NEWS_VERSION); // once: also when it is not closed
     newsShown = true;
     const card = el('div', { class: 'news-card', role: 'region', 'aria-label': tr('t.what-is-new.d5afe7', 'What is new', '新しい機能') });
     card.append(el('div', { class: 'news-t' }, el('span', { text: tr('t.new-in-this-version.7c260d', 'New in this version', 'この版の新しい機能') }),
@@ -26430,7 +26443,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (c) { d.mode = c.m; d.n = c.n; if (c.zeros !== undefined) d.zeros = c.zeros; } else d.mode = 'auto';
         S.digits = d; digitsChanged();
       } else {
-        if (c) store.set('qalc.digits.' + key, { m: c.m, n: c.n, zeros: c.zeros !== false }); else store.del('qalc.digits.' + key);
+        if (c) store.persist('qalc.digits.' + key, { m: c.m, n: c.n, zeros: c.zeros !== false }); else store.del('qalc.digits.' + key);
         screenDigitsChanged(key);
       }
       show();
@@ -26772,7 +26785,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         if (Object.keys(src).length) o.src = src;
         if (Object.keys(hold).length) o.hold = hold;
-        store.set('qalc.tool.' + id, o);
+        store.persist('qalc.tool.' + id, o);
       };
       toolBoxes.set(id, { p, fields: spec.fields, inputs, save, src, hold, shown, extra: () => showExtra(), trying: () => trying });
       const box = (f) => {
@@ -28900,7 +28913,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (!N.memos.some((m) => m.id === N.cur)) N.cur = N.memos[0].id;
       const memo = () => N.memos.find((m) => m.id === N.cur) || N.memos[0];
       const isTable = () => memo().kind === 'table' && memo().table && Array.isArray(memo().table.cols);
-      const save = () => store.set('qalc.notes', { memos: N.memos, cur: N.cur });
+      const save = () => store.persist('qalc.notes', { memos: N.memos, cur: N.cur });
       const chips = el('div', { class: 'rev-ex tool-chips' }, el('span', { class: 'area-lbl', text: tr('t.examples.2b8a0d', 'Examples: ', '例：') }),
         ...NOTE_EX().map(([label, lines]) => tapButton({ class: 'area-chip', text: label }, () => { memo().kind = ''; memo().lines = lines.map(decSign); N.cache = []; save(); build(); run(0); }))); // (BG17: 3,6 m with a decimal comma)
       const pick = el('select', { 'aria-label': tr('t.memo.1fd79b', 'Memo', 'メモ') });
@@ -29786,7 +29799,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const statsWith = (o) => {
     const s = statsNow(store.get('qalc.stats', null) || {}), was = { cols: s.cols, rows: s.rows };
     if (o.rows && statTableOk(was) && was.rows.some((r) => r.some((c) => c.trim()))) s.prev = was;
-    store.set('qalc.stats', Object.assign(s, o));
+    store.persist('qalc.stats', Object.assign(s, o));
     openStatsTool();
   };
   // ((2.2.0, fix/review7-stats-input, A16, the owner's decision of 12-21 12:27) the values of one column worked out in decimals from the texts
@@ -29851,7 +29864,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         prev: statTableOk(saved.prev) ? { cols: saved.prev.cols, rows: saved.prev.rows.slice(0, STAT_MAX) } : null, trying: null, fmtAsk: !!saved.fmtAsk };
       const save = () => {
         const t = D.trying ? D.trying.mine : D; // (an example tried is not saved: your table, its columns, x to predict and curve stay)
-        store.set('qalc.stats', { cols: t.cols, rows: t.rows, px: t.px, mode: D.mode, model: t.model, chart: t.chart, bw: t.bw, dist: D.dist, prev: D.prev || undefined, fmt: nfKey(NF), fmtAsk: D.fmtAsk || undefined });
+        store.persist('qalc.stats', { cols: t.cols, rows: t.rows, px: t.px, mode: D.mode, model: t.model, chart: t.chart, bw: t.bw, dist: D.dist, prev: D.prev || undefined, fmt: nfKey(NF), fmtAsk: D.fmtAsk || undefined });
       };
       const snap = () => ({ cols: D.cols, rows: D.rows.map((r) => r.slice()) });
       // the table put in whole: the table of before kept first, and held in the storage (else nothing changes, said); Undo for a while,
@@ -30567,9 +30580,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   function openConverter() {
     const p = panel('convert', tr('t.convert-units-and-currencies.7e4c55', 'Convert units and currencies', '単位・通貨の換算'), (p) => {
-      const saved = store.get('qalc.conv', null) || {};
+      const saved = store.kept('qalc.conv', null) || {};
       const C = { kind: saved.kind || 'Length', a: saved.a || '', b: saved.b || '', from: 'a', seq: 0, units: [] };
-      const save = () => store.set('qalc.conv', { kind: C.kind, a: uA.value, b: uB.value, va: vA.value });
+      const save = () => store.persist('qalc.conv', { kind: C.kind, a: uA.value, b: uB.value, va: vA.value });
       const vA = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', value: typeof saved.va === 'string' ? saved.va : '1', 'aria-label': tr('t.value-to-convert.99202d', 'Value to convert', '換算する値') });
       const vB = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', 'aria-label': tr('t.converted-value.448b80', 'Converted value', '換算した値') });
       const uA = el('select', { 'aria-label': tr('t.unit-of-the-first-value.8fa59c', 'Unit of the first value', '1 つめの単位') }), uB = el('select', { 'aria-label': tr('t.unit-of-the-second-value.a15dbc', 'Unit of the second value', '2 つめの単位') });
@@ -30687,7 +30700,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const pair = { kind: C.kind, a: uA.value, b: uB.value };
         const list = (store.get('qalc.conv.recent', []) || []).filter((q) => !(q.kind === pair.kind && q.a === pair.a && q.b === pair.b));
         list.unshift(pair);
-        store.set('qalc.conv.recent', list.slice(0, 4));
+        store.persist('qalc.conv.recent', list.slice(0, 4));
         showRecent();
       };
       const showRecent = () => {
@@ -31212,7 +31225,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if ((t[1] === 'shop' || t[1] === 'money' || t[1] === 'time') && !proGate('everyday')) return;
     const recent = (store.get('qalc.tools.recent', []) || []).filter((id) => id !== t[0] && TOOLS.some((x) => x[0] === id));
     recent.unshift(t[0]);
-    store.set('qalc.tools.recent', recent.slice(0, 4));
+    store.persist('qalc.tools.recent', recent.slice(0, 4));
     t[6]();
     // "Used last" is up to date when Tools is seen again (after the tool's panel has covered it)
     setTimeout(() => { if (panels.tools && panels.tools.refresh) panels.tools.refresh(); }, 400);
@@ -31537,9 +31550,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   function openPhysicsTool() {
     const p = panel('physics', tr('t.physics-formulas.bb972f', 'Physics formulas', '物理の公式'), (p) => {
-      const saved = store.get('qalc.tool.physics', null) || {};
+      const saved = store.kept('qalc.tool.physics', null) || {};
       const st = { id: typeof saved.id === 'string' ? saved.id : 'uam3', find: saved.find && typeof saved.find === 'object' ? saved.find : {}, vals: saved.vals && typeof saved.vals === 'object' ? saved.vals : {} };
-      const save = () => store.set('qalc.tool.physics', st);
+      const save = () => store.persist('qalc.tool.physics', st);
       const sel = el('select', { class: 'phys-sel', 'aria-label': tr('t.formula.720f58', 'Formula', '公式') });
       const fill = () => {
         sel.textContent = '';
@@ -31636,7 +31649,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const ownFind = el('div', { class: 'geo-size tool-choice phys-find' });
       const ownFields = el('div', { class: 'tool-fields' });
       const ownSave = tapButton({ class: 'btn', text: tr('t.save-in-the-list.385841', 'Save in the list', '一覧に保存') + (PRO_GATES.physics_own === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => saveOwn());
-      const ownDel = tapButton({ class: 'btn', text: tr('t.remove-from-the-list.f059d5', 'Remove from the list', '一覧から外す'), hidden: true }, () => { const i = Number(st.id.slice(4)); const l = ownFormulas(); if (l[i]) { l.splice(i, 1); store.set('qalc.physics.own', l); st.id = 'own:new'; save(); fill(); build(); run(); } });
+      const ownDel = tapButton({ class: 'btn', text: tr('t.remove-from-the-list.f059d5', 'Remove from the list', '一覧から外す'), hidden: true }, () => { const i = Number(st.id.slice(4)); const l = ownFormulas(); if (l[i]) { l.splice(i, 1); store.persist('qalc.physics.own', l); st.id = 'own:new'; save(); fill(); build(); run(); } });
       ownBox.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.formula.720f58', 'Formula', '公式') }), ownEq), ownFind, ownFields, el('div', { class: 'tool-acts phys-own-acts' }, ownName, ownSave, ownDel),
         el('div', { class: 'form-hint', text: tr('t.letters-and-names-are.537da9', 'Letters and names are quantities (v0, mu); sin, cos, sqrt, ln, pi and e keep their meaning. Values can have units. The engine solves the formula for the quantity you choose.', '文字や名前が量です（v0、mu など）。sin・cos・sqrt・ln・pi・e はそのままの意味です。値には単位もつけられます。選んだ量について、エンジンが式を解きます。') }));
       const OWN_NOT = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'sinh', 'cosh', 'tanh', 'sqrt', 'cbrt', 'ln', 'log', 'log10', 'exp', 'abs', 'pi', 'π', 'e']);
@@ -31708,7 +31721,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const L = ownFormulas(), name = ownName.value.trim() || o.eq.trim().slice(0, 24);
         const i = st.id === 'own:new' ? -1 : Number(st.id.slice(4));
         if (i >= 0 && L[i]) L[i] = { name, eq: o.eq.trim() }; else L.push({ name, eq: o.eq.trim() });
-        store.set('qalc.physics.own', L.slice(0, 50));
+        store.persist('qalc.physics.own', L.slice(0, 50));
         st.id = 'own:' + (i >= 0 ? i : L.length - 1); o.from = i >= 0 ? i : L.length - 1;
         save(); fill(); build(); run();
         toast(tr('t.saved-in-the-list-of.805905', 'Saved in the list of formulas', '公式の一覧に保存しました'), 1800);
@@ -31893,8 +31906,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return ok && ok[1] ? { why: lines[1].why, text: STEPS.lineText(lines[1]) } : null;
   }
   const prRedo = () => { const l = store.get(PR_REDO, null); return Array.isArray(l) ? l.filter((P) => P && typeof P.expr === 'string' && P.u && P.ask) : []; };
-  function prRedoAdd(P) { const l = prRedo().filter((x) => x.expr !== P.expr); const o = Object.assign({}, P); delete o.redo; l.push(o); store.set(PR_REDO, l.slice(-PR_REDO_MAX)); }
-  function prRedoDel(P) { store.set(PR_REDO, prRedo().filter((x) => x.expr !== P.expr)); }
+  function prRedoAdd(P) { const l = prRedo().filter((x) => x.expr !== P.expr); const o = Object.assign({}, P); delete o.redo; l.push(o); store.persist(PR_REDO, l.slice(-PR_REDO_MAX)); }
+  function prRedoDel(P) { store.persist(PR_REDO, prRedo().filter((x) => x.expr !== P.expr)); }
   // ---- (2.0.0, group 3, item 27) practice problems of IT math: bases, two's complement, probability, availability, subnets and M/M/1
   // queues at three levels. Each answer is exact (a whole number, a fraction or a decimal; bases in their digits), the answer typed is
   // checked by the engine, and "Steps" opens the tool that works the problem out (the test itmath200 checks every kind with the engine).
@@ -32286,11 +32299,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function openPracticeTool(unit) {
     // (2.0.0, item 27: a unit of IT math chosen from the index)
     const existed = !!panels.practice;
-    if (unit && prIsIT(unit)) store.set('qalc.tool.practice', Object.assign({}, store.get('qalc.tool.practice', null) || {}, { u: unit }));
+    if (unit && prIsIT(unit)) store.persist('qalc.tool.practice', Object.assign({}, store.get('qalc.tool.practice', null) || {}, { u: unit }));
     const p = panel('practice', tr('t.practice-problems.deb54a', 'Practice problems', '練習問題'), (p) => {
       const saved = store.get('qalc.tool.practice', null) || {};
       const st = { u: ['lin', 'quad', 'diff'].indexOf(saved.u) >= 0 || prIsIT(saved.u) ? saved.u : 'lin', lv: [1, 2, 3].indexOf(saved.lv) >= 0 ? saved.lv : 1 };
-      const save = () => store.set('qalc.tool.practice', st);
+      const save = () => store.persist('qalc.tool.practice', st);
       let P = null, served = 0, tried = false, right = 0, done = 0, seq = 0;
       const seg = (items, get, set, label) => {
         const box = el('span', { class: 'seg mini', role: 'group', 'aria-label': label });
@@ -32511,7 +32524,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           list.append(b);
         }
       };
-      for (const [k, name] of LEARN_LEVELS()) seg.append(tapButton({ 'data-lv': k, text: name }, () => { lv = k; search.value = ''; store.set('qalc.learn', { lv }); draw(); }));
+      for (const [k, name] of LEARN_LEVELS()) seg.append(tapButton({ 'data-lv': k, text: name }, () => { lv = k; search.value = ''; store.persist('qalc.learn', { lv }); draw(); }));
       search.addEventListener('input', debounce(draw, 120));
       p.body.append(search, seg, count, list, el('div', { class: 'form-hint learn-hint', text: tr('t.a-card-also-opens-when-you.78941a', 'A card also opens when you touch and hold a key (sin, √, ∫ …), from 📖 in the lists, and from "?" in a tool.', 'キー（sin・√・∫ など）の長押し、一覧の 📖、道具の「？」からもカードが開きます。') }));
       draw();
@@ -32671,7 +32684,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // pinned to "My symbols" of the page of symbols (only a symbol with a key)
         if (sy.used([], id).length) {
           const label = () => (sy.pinned(store.get('qalc.sympins', []), id).includes(id) ? tr('t.pin-to-my-symbols.15d2c9', 'Pin to My symbols', '「よく使う記号」に留める') : tr('t.unpin-from-my-symbols.1cf7bc', 'Unpin from My symbols', '「よく使う記号」から外す'));
-          const pin = tapButton({ class: 'btn', text: label() }, () => { store.set('qalc.sympins', sy.pinned(store.get('qalc.sympins', []), id)); pin.textContent = label(); });
+          const pin = tapButton({ class: 'btn', text: label() }, () => { store.persist('qalc.sympins', sy.pinned(store.get('qalc.sympins', []), id)); pin.textContent = label(); });
           p.body.append(pin);
         }
       });
@@ -32691,8 +32704,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           card.textContent = '';
           if (!left.length && !again) {
             const over = () => {
-              store.set('qalc.symlearned', []); next();
-              toast(tr('t.the-record-of-the-symbols.d662d8', 'The record of the symbols learned was cleared', '覚えた記号の記録を消しました'), 8000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { store.set('qalc.symlearned', done); next(); }]);
+              store.persist('qalc.symlearned', []); next();
+              toast(tr('t.the-record-of-the-symbols.d662d8', 'The record of the symbols learned was cleared', '覚えた記号の記録を消しました'), 8000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { store.persist('qalc.symlearned', done); next(); }]);
             };
             card.append(el('p', { class: 'sd-all', text: trf('t.you-know-all-symbols.73c87e', 'You know all {0} symbols', '{0} 個の記号を全部覚えました', sy.SYMBOLS.length) }),
               el('div', { class: 'sd-marks' }, tapButton({ class: 'btn', text: tr('t.start-over.51dd91', 'Start over', '最初から') }, over),
@@ -32702,7 +32715,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const s = from[Math.floor(Math.random() * from.length)]; // num-ok: index
           const back = el('div', { class: 'sd-back' }, el('div', { class: 'sd-read', text: sy.textIn(s.name, lang) + ' — ' + sy.textIn(s.reading, lang) }), el('p', { text: (D.s[s.id] || [''])[0] }));
           const marks = el('div', { class: 'sd-marks' }, tapButton({ class: 'btn', text: tr('t.again.fcd761', 'Again', 'もう一度') }, next),
-            tapButton({ class: 'btn primary', text: tr('t.i-knew-it.fcc281', 'I knew it', 'わかった') }, () => { const d = symLearned(); store.set('qalc.symlearned', d.includes(s.id) ? d : d.concat([s.id])); next(); }));
+            tapButton({ class: 'btn primary', text: tr('t.i-knew-it.fcc281', 'I knew it', 'わかった') }, () => { const d = symLearned(); store.persist('qalc.symlearned', d.includes(s.id) ? d : d.concat([s.id])); next(); }));
           const show = tapButton({ class: 'btn primary', text: tr('t.show.d97d1e', 'Show', '答えを見る') }, () => { back.hidden = false; marks.hidden = false; show.hidden = true; });
           back.hidden = true; marks.hidden = true;
           card.append(el('div', { class: 'sd-big sd-front', text: s.chars[0] }), back, show, marks);
@@ -32891,7 +32904,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function open3dTry() {
     if (!open3dOk(tr('t.3d-graphs-are-a-qcalc-pro.ee2039', '3D graphs are a QCalc Pro feature', '3D グラフは QCalc Pro の機能です'))) return;
     const built = !!panels.plot;
-    store.set('qalc.plot.mode', '3d');
+    store.persist('qalc.plot.mode', '3d');
     openPlot();
     if (built && P.setMode) P.setMode('3d');
   }
@@ -32952,7 +32965,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   if (window.QalcDev && !window.QalcNative) window.QalcPhysics = { list: () => PHYS(), solve: (F, find, vals) => physSolve(F, find, vals) };
   // your saved formulas (QCalc Pro): [{ name, eq }]
   function ownFormulas() {
-    const l = store.get('qalc.physics.own', []);
+    const l = store.kept('qalc.physics.own', []);
     return Array.isArray(l) ? l.filter((o) => o && typeof o.eq === 'string' && typeof o.name === 'string') : [];
   }
   // the area and the solid of revolution of a 2D graph, opened from "Tools"
@@ -32987,7 +33000,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function openLists(kind) {
     const k = kind || store.get('qalc.lists.tab', 'functions');
     const tab = LIST_TABS.some((t) => t[0] === k) ? k : 'functions';
-    store.set('qalc.lists.tab', tab);
+    store.persist('qalc.lists.tab', tab);
     return tab === 'defs' ? openDefs() : openCatalog(tab);
   }
 
@@ -33301,7 +33314,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           } else if (type === 'store') { // ((2.2.0, S2) a switch kept in its own storage key (the row's key), on at first
             input = el('input', { type: 'checkbox' });
             input.checked = store.get(key, true) !== false;
-            input.addEventListener('change', () => store.set(key, input.checked));
+            input.addEventListener('change', () => store.persist(key, input.checked));
           } else if (type === 'bool') {
             input = el('input', { type: 'checkbox' });
             input.checked = !!S[key];
@@ -34058,12 +34071,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // one, or another "Open a file" / "Read a CSV file" was tapped)
   function clearHistImport() {
     histImport = false;
-    if (store.get('qalc.histimport', 0)) store.set('qalc.histimport', 0);
+    if (store.get('qalc.histimport', 0)) store.persist('qalc.histimport', 0);
   }
   function importHistory() {
     if (!hasPro()) { proPrompt(tr('t.reading-a-history-file-is-a.4a51f0', 'Reading a history file is a QCalc Pro feature', '履歴の読み込みは QCalc Pro の機能です'), 'export'); return; }
     histImport = true;
-    store.set('qalc.histimport', clock.now()); // (the page loaded again while the file picker is open: the file is still for the history)
+    store.persist('qalc.histimport', clock.now()); // (the page loaded again while the file picker is open: the file is still for the history)
     openImportFile();
   }
   const HIST_HEAD = {
@@ -34317,7 +34330,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const map = new Map();
     for (const h of added) { h.n = ++histNo; if (numbered && h.old) map.set(h.old, h.n); }
     for (const [old, n] of kept) if (numbered && !map.has(old)) map.set(old, n);
-    store.set('qalc.histno', histNo);
+    store.persist('qalc.histno', histNo);
     for (const h of added) {
       if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
       delete h.old;
@@ -34781,9 +34794,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // nothing changed and neither left, when one of them is not held (the storage full)
   function undoKept(ru) {
     return quietly(() => {
-      store.set(RESET_UNDO, ru);
+      store.persist(RESET_UNDO, ru);
       if (storeHeld(RESET_UNDO)) {
-        store.set(RESET_STEP, { at: ru.at, open: true });
+        store.persist(RESET_STEP, { at: ru.at, open: true });
         if (storeHeld(RESET_STEP)) return true;
       }
       store.del(RESET_STEP);
@@ -34794,7 +34807,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the change done: the 10 s of Undo begin now (the mark that cannot be written is taken away: not one left open, which would put
   // back at the next start what was done)
   function undoReady(ru) {
-    store.set(RESET_STEP, { at: ru.at, open: false, shown: clock.now(), failed: ru.failed || 0 });
+    store.persist(RESET_STEP, { at: ru.at, open: false, shown: clock.now(), failed: ru.failed || 0 });
     if (!storeHeld(RESET_STEP)) store.del(RESET_STEP);
   }
   const UNDO_FULL = () => tr('t.nothing-was-changed-there-is.5143a4', 'Nothing was changed: there is no room to keep a copy for Undo (the storage of QCalc is full). Delete some long lines of the history or of the notes, then try again.',
@@ -34857,7 +34870,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   async function resetUndo(ru) {
     // ((2.1.0, B-10 H01) the mark open again while Undo works: the app ended in the middle, its next start finishes it)
-    store.set(RESET_STEP, { at: ru.at, open: true });
+    store.persist(RESET_STEP, { at: ru.at, open: true });
     let ok = putBackKeys(ru);
     if (ru.defs && !(await putBackDefs(ru))) ok = false;
     if ((ru.parts || []).indexOf('settings') >= 0) {
@@ -35173,7 +35186,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const back = QalcCore.codec.saveChecked(BACKUP_FILE, data);
     if (!back.ok || back.text !== text) { messageSheet(tr('t.not-written-qcalc-could-not.d16a59', 'Not written: QCalc could not read back the file it would write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true); return; }
     const now = clock.date(), name = 'QCalc-backup-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '.json';
-    if (window.QalcNative && QalcNative.saveFile) { savingWhat = 'backup'; store.set('qalc.backup.saving', clock.now()); QalcNative.saveFile(name, 'application/json', text); return; }
+    if (window.QalcNative && QalcNative.saveFile) { savingWhat = 'backup'; store.persist('qalc.backup.saving', clock.now()); QalcNative.saveFile(name, 'application/json', text); return; }
     const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });
     document.body.append(a);
     a.click();
@@ -35183,7 +35196,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the file written: when (shown under "Export data…"; the card that suggests it no longer comes)
   function backupSaved() {
     const now = clock.now();
-    store.set('qalc.backup.last', now);
+    store.persist('qalc.backup.last', now);
     store.del('qalc.backup.saving');
     // (the row in the settings, when they are open: the time now)
     for (const row of document.querySelectorAll('.backup-out-row .lbl')) {
@@ -35301,7 +35314,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     const held = quietly(() => keys.reduce((ok, k) => {
       const fk = got.keys[backupPartOf(k)] || {}, has = Object.prototype.hasOwnProperty.call(fk, k);
-      if (has) store.set(k, fk[k]); else store.del(k);
+      if (has) store.persist(k, fk[k], true); else store.del(k);
       return storeHeld(k, !has) && ok;
     }, true));
     if (!held) { await undoAfterFailure(ru); return; }
@@ -35333,7 +35346,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const r = reviewRec(), today = clock.date().toDateString();
     if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return false;
     if ($('#sheet').classList.contains('open')) return false;
-    store.set('qalc.backuptip', clock.date().toISOString().slice(0, 10)); // (once, also when it is not closed)
+    store.persist('qalc.backuptip', clock.date().toISOString().slice(0, 10)); // (once, also when it is not closed)
     const card = el('div', { class: 'news-card backup-tip', role: 'region', 'aria-label': tr('t.keep-a-copy-of-your-data.c22307', 'Keep a copy of your data', 'データの控えを取っておけます') });
     card.append(el('div', { class: 'news-t' }, el('span', { text: '💾 ' + tr('t.keep-a-copy-of-your-data.c22307', 'Keep a copy of your data', 'データの控えを取っておけます') })),
       el('div', { class: 'backup-tip-s', text: tr('t.your-history-has-passed-100.53f93f', 'Your history has passed 100 lines. Before you reinstall QCalc or change phones, you can save the history, the notes, your variables and the settings in one file (free).',
@@ -35348,8 +35361,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return true;
   }
   window.qalcPause = function () {
-    store.set('qalc.history', trimHistory(history));
-    store.set('qalc.draft', toInternal(exprEl.value));
+    store.persist('qalc.history', trimHistory(history));
+    store.persist('qalc.draft', toInternal(exprEl.value));
   };
 
   // ---------------------------------------------------------------- boot
@@ -35399,7 +35412,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if ((Number(r.opens) || 0) < 3) return;
     if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return;
     if ($('#sheet').classList.contains('open')) return;
-    store.set('qalc.skintip', clock.date().toISOString().slice(0, 10)); // (once, also when it is not closed)
+    store.persist('qalc.skintip', clock.date().toISOString().slice(0, 10)); // (once, also when it is not closed)
     const card = el('div', { class: 'news-card skin-tip', role: 'region', 'aria-label': tr('t.you-can-choose-a-theme.19fcff', 'You can choose a theme', 'テーマを選べます') });
     card.append(el('div', { class: 'skin-tip-row' }, skinFace('black'),
       el('div', { class: 'skin-tip-t' }, el('div', { class: 'news-t' }, el('span', { text: tr('t.you-can-choose-a-theme.19fcff', 'You can choose a theme', 'テーマを選べます') })),
@@ -35497,7 +35510,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const lastTry = store.get('qalc.rates.try', 0);
     if (now - lastTry < RATES_RETRY) return;
     if (!Bridge.autoRatesAllowed()) return;
-    store.set('qalc.rates.try', now);
+    store.persist('qalc.rates.try', now);
     const before = ratesTime;
     const r = await Bridge.updateRates();
     if (r && r.ok) {
@@ -35565,7 +35578,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       return;
     }
     if (LANGS.indexOf(lang) < 0) return;
-    store.set('qalc.lang', lang); // the user's own choice (see LANG)
+    store.persist('qalc.lang', lang); // the user's own choice (see LANG)
     // on Android 13 and later it becomes the language set for QCalc in the system settings too (1.11.0)
     try { if (window.QalcNative && window.QalcNative.setLang) window.QalcNative.setLang(lang); } catch (e) { }
     S.lang = lang;

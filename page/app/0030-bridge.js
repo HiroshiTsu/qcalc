@@ -19,7 +19,7 @@
   // when the history the page starts with has no line that is ans (after Reset everything, a data file with no history or only lines of
   // tools) or the answer of that line cannot be given: until then the engine kept the ans of the history of before (5 after 9 was read in)
   const ANS_NONE = { expr: 'undefined', keep: true };
-  const setAnsFromPage = (v) => { if (v === ansFromPage) return; ansFromPage = v; try { if (v) store.set('qalc.ansFromPage', true); else store.del('qalc.ansFromPage'); } catch (e) { } };
+  const setAnsFromPage = (v) => { if (v === ansFromPage) return; ansFromPage = v; try { if (v) store.persist('qalc.ansFromPage', true); else store.del('qalc.ansFromPage'); } catch (e) { } };
   {
     const send = Bridge.send, ANS = /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u;
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)

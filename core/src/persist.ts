@@ -138,6 +138,9 @@ export const PAGE_KEYS: { readonly [key: string]: Kind | Entry } = Object.freeze
   'qalc.symlearned': 'data', 'qalc.conv.recent': 'data', 'qalc.tools.recent': 'data', 'qalc.tool.practice': 'data', 'qalc.practice.redo': 'data',
   'qalc.resetundo': 'data', 'qalc.resetstep': 'data', 'qalc.digits.*': 'data', 'qalc.plot.sliders': 'data', 'qalc.plot3d.sliders': 'data',
   'qalc.plot3d.see': 'data', 'qalc.plot3d.rims': 'data', 'qalc.notes': 'data', 'qalc.forms': 'data',
+  // written straight to localStorage, not to the app's file: the format of the phone's locale found at a start (localeFormat), and the
+  // switches of the developer's screen
+  'qalc.nfcache': 'data', 'qalc.dev.*': 'text',
   // an expression typed: the boxes and the ranges of the graphs
   'qalc.plot.exprs': 'expr', 'qalc.plot.min': 'expr', 'qalc.plot.max': 'expr', 'qalc.plot.param.min': 'expr', 'qalc.plot.param.max': 'expr',
   'qalc.plot.polar.min': 'expr', 'qalc.plot.polar.max': 'expr', 'qalc.plot3d.exprs': 'expr', 'qalc.plot3d.xmin': 'expr', 'qalc.plot3d.xmax': 'expr',

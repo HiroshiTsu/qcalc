@@ -200,7 +200,7 @@
   const statsWith = (o) => {
     const s = statsNow(store.get('qalc.stats', null) || {}), was = { cols: s.cols, rows: s.rows };
     if (o.rows && statTableOk(was) && was.rows.some((r) => r.some((c) => c.trim()))) s.prev = was;
-    store.set('qalc.stats', Object.assign(s, o));
+    store.persist('qalc.stats', Object.assign(s, o));
     openStatsTool();
   };
   // ((2.2.0, fix/review7-stats-input, A16, the owner's decision of 12-21 12:27) the values of one column worked out in decimals from the texts
@@ -265,7 +265,7 @@
         prev: statTableOk(saved.prev) ? { cols: saved.prev.cols, rows: saved.prev.rows.slice(0, STAT_MAX) } : null, trying: null, fmtAsk: !!saved.fmtAsk };
       const save = () => {
         const t = D.trying ? D.trying.mine : D; // (an example tried is not saved: your table, its columns, x to predict and curve stay)
-        store.set('qalc.stats', { cols: t.cols, rows: t.rows, px: t.px, mode: D.mode, model: t.model, chart: t.chart, bw: t.bw, dist: D.dist, prev: D.prev || undefined, fmt: nfKey(NF), fmtAsk: D.fmtAsk || undefined });
+        store.persist('qalc.stats', { cols: t.cols, rows: t.rows, px: t.px, mode: D.mode, model: t.model, chart: t.chart, bw: t.bw, dist: D.dist, prev: D.prev || undefined, fmt: nfKey(NF), fmtAsk: D.fmtAsk || undefined });
       };
       const snap = () => ({ cols: D.cols, rows: D.rows.map((r) => r.slice()) });
       // the table put in whole: the table of before kept first, and held in the storage (else nothing changes, said); Undo for a while,
@@ -981,9 +981,9 @@
   }
   function openConverter() {
     const p = panel('convert', tr('t.convert-units-and-currencies.7e4c55', 'Convert units and currencies', '単位・通貨の換算'), (p) => {
-      const saved = store.get('qalc.conv', null) || {};
+      const saved = store.kept('qalc.conv', null) || {};
       const C = { kind: saved.kind || 'Length', a: saved.a || '', b: saved.b || '', from: 'a', seq: 0, units: [] };
-      const save = () => store.set('qalc.conv', { kind: C.kind, a: uA.value, b: uB.value, va: vA.value });
+      const save = () => store.persist('qalc.conv', { kind: C.kind, a: uA.value, b: uB.value, va: vA.value });
       const vA = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', value: typeof saved.va === 'string' ? saved.va : '1', 'aria-label': tr('t.value-to-convert.99202d', 'Value to convert', '換算する値') });
       const vB = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', 'aria-label': tr('t.converted-value.448b80', 'Converted value', '換算した値') });
       const uA = el('select', { 'aria-label': tr('t.unit-of-the-first-value.8fa59c', 'Unit of the first value', '1 つめの単位') }), uB = el('select', { 'aria-label': tr('t.unit-of-the-second-value.a15dbc', 'Unit of the second value', '2 つめの単位') });
@@ -1101,7 +1101,7 @@
         const pair = { kind: C.kind, a: uA.value, b: uB.value };
         const list = (store.get('qalc.conv.recent', []) || []).filter((q) => !(q.kind === pair.kind && q.a === pair.a && q.b === pair.b));
         list.unshift(pair);
-        store.set('qalc.conv.recent', list.slice(0, 4));
+        store.persist('qalc.conv.recent', list.slice(0, 4));
         showRecent();
       };
       const showRecent = () => {

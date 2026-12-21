@@ -239,7 +239,7 @@
     b.textContent = trf('t.variables.9ab93c', 'Variables {0}', '変数 {0}', defCount);
     b.setAttribute('aria-label', trf('t.your-variables-and-functions.4da689', 'Your variables and functions ({0})', '自分の変数と関数（{0}）', defCount));
   }
-  if ($('#varsbtn')) $('#varsbtn').addEventListener('click', () => { vibrate(); store.set('qalc.lists.tab', 'defs'); openDefs(); });
+  if ($('#varsbtn')) $('#varsbtn').addEventListener('click', () => { vibrate(); store.persist('qalc.lists.tab', 'defs'); openDefs(); });
   function invalidateCatalogs() {
     callKind.clear();
     // ((2.2.1, the whole review of 12-21, WW-4) every kept answer made through QalcCore.engine.defCache (a name in a kept integral, function,

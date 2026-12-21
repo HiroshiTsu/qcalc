@@ -45,6 +45,7 @@ const cases = [
   ['RG25', 'a new Set() marked // cache-ok: dom → not counted', ['app.js', '\n;(function () { return new Set(); })(); // cache-ok: dom\n'], 0],
   ['RG26', 'a new Map() made through QalcCore.engine.defCache → not counted', ['app.js', '\n;(function (QalcCore) { return QalcCore.engine.defCache(new Map()); })({ engine: { defCache: (m) => m } });\n'], 0],
   ['RG27', "store.set('qalc.…') outside persist (rawStores, K4)", ['app.js', "\n;(function (store) { store.set('qalc.guard', 1); })({ set() {} });\n"], 1],
+  ['RG32', "store.set inside the method persist of the store (stage 3) → not counted", ['app.js', "\n;(function () { const store = { set() {}, persist(k, v) { store.set(k, v); } }; return store; })();\n"], 0],
   ['RG28', 'a shared state written after an await with no check of a generation (awaitWrites, K3)', ['app.js', "\n;(function () { async function guardLate() { await Bridge.send('user_defs'); P.guard = 1; } return guardLate; })();\n"], 1],
   ['RG29', 'the same with a check of its generation between them → not counted', ['app.js', "\n;(function () { async function guardLate() { const g = P.seqG; await Bridge.send('user_defs'); if (g !== P.seqG) return; P.guard = 1; } return guardLate; })();\n"], 0],
 ];

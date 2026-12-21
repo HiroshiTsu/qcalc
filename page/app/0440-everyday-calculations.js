@@ -261,7 +261,7 @@
         }
         if (Object.keys(src).length) o.src = src;
         if (Object.keys(hold).length) o.hold = hold;
-        store.set('qalc.tool.' + id, o);
+        store.persist('qalc.tool.' + id, o);
       };
       toolBoxes.set(id, { p, fields: spec.fields, inputs, save, src, hold, shown, extra: () => showExtra(), trying: () => trying });
       const box = (f) => {

@@ -75,7 +75,7 @@
   const equal2dKey = (text) => plotItems(text, 6).map((q) => q.text).join('\n');
   function equal2dFor(text) {
     if (store.get('qalc.plot.equal', false) === true) return true;
-    const kf = store.get('qalc.plot.equalFor', null);
+    const kf = store.kept('qalc.plot.equalFor', null);
     if (kf && typeof kf === 'object' && typeof kf.exprs === 'string' && kf.exprs === equal2dKey(text)) return kf.on === true;
     // ((1.18.1, the review of 11-30) parametric, polar and implicit lines alone: the same scale unless 1:1 was turned off for them, as
     // they were always drawn; until 1.18.0 autoView made them 1:1 whatever the button said, so that 1:1 did nothing for them)
@@ -107,7 +107,7 @@
   // the kind of the box: that of its first line (y = f(x) when empty)
   const boxKind = (text) => { const it = plotItems(text, 1); return it.length ? it[0].kind : 'fx'; };
   // the range of t (parametric) and θ (polar), kept apart from the range of x
-  const tRange = (kind) => [store.get('qalc.plot.' + kind + '.min', '0'), store.get('qalc.plot.' + kind + '.max', '2π')];
+  const tRange = (kind) => [store.kept('qalc.plot.' + kind + '.min', '0'), store.kept('qalc.plot.' + kind + '.max', '2π')];
   // sampled lines: parametric and polar, as polylines (null between pieces)
   async function sampleCurve(C) {
     const [a, b] = tRange(C.kind);

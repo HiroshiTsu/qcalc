@@ -57,12 +57,12 @@
   // one, or another "Open a file" / "Read a CSV file" was tapped)
   function clearHistImport() {
     histImport = false;
-    if (store.get('qalc.histimport', 0)) store.set('qalc.histimport', 0);
+    if (store.get('qalc.histimport', 0)) store.persist('qalc.histimport', 0);
   }
   function importHistory() {
     if (!hasPro()) { proPrompt(tr('t.reading-a-history-file-is-a.4a51f0', 'Reading a history file is a QCalc Pro feature', '履歴の読み込みは QCalc Pro の機能です'), 'export'); return; }
     histImport = true;
-    store.set('qalc.histimport', clock.now()); // (the page loaded again while the file picker is open: the file is still for the history)
+    store.persist('qalc.histimport', clock.now()); // (the page loaded again while the file picker is open: the file is still for the history)
     openImportFile();
   }
   const HIST_HEAD = {
@@ -316,7 +316,7 @@
     const map = new Map();
     for (const h of added) { h.n = ++histNo; if (numbered && h.old) map.set(h.old, h.n); }
     for (const [old, n] of kept) if (numbered && !map.has(old)) map.set(old, n);
-    store.set('qalc.histno', histNo);
+    store.persist('qalc.histno', histNo);
     for (const h of added) {
       if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
       delete h.old;

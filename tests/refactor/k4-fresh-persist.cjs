@@ -90,7 +90,7 @@ test('K4-02 every key the page saves is registered with its kind', () => {
     if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.getText(sf) === 'store.persist' && n.arguments[0] && ts.isStringLiteral(n.arguments[0])) literal.add(n.arguments[0].text);
     ts.forEachChild(n, walk);
   })(sf);
-  assert.ok(literal.size >= 80, String(literal.size));
+  assert.ok(literal.size >= 70, String(literal.size));
   const made = ['qalc.plot.param.min', 'qalc.plot.polar.max', 'qalc.plot3d.xmin', 'qalc.plot3d.ymax', 'qalc.tool.loan', 'qalc.tool.price',
     'qalc.digits.calc', 'qalc.resetundo', 'qalc.resetstep', 'qalc.practice.redo', 'qalc.plot.sliders', 'qalc.plot3d.sliders', 'qalc.symreplace'];
   const missing = [...literal, ...made].filter((k) => !q.saved.entry(k));

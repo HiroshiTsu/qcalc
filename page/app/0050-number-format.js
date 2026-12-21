@@ -59,13 +59,13 @@
   // ((2.1.0, B-10 A03-a) the values the tools kept before 2.1.0 have no number format with them (f): they were typed in that of the first
   // start of this version, kept once (toolSaved reads them in it after the format is changed); only when there are some
   try {
-    if (store.get('qalc.tool.fmt0', null) == null && Object.keys(localStorage).some((k) => /^qalc\.tool\.(?!fmt0$)/.test(k))) store.set('qalc.tool.fmt0', NF.dec + NF.group);
+    if (store.get('qalc.tool.fmt0', null) == null && Object.keys(localStorage).some((k) => /^qalc\.tool\.(?!fmt0$)/.test(k))) store.persist('qalc.tool.fmt0', NF.dec + NF.group);
   } catch (e) { }
   // ((2.1.0, fix/stats-table-format, B-10 R6-01) the same for the table of the statistics (fmt): kept with that of the first start of this
   // version; when a cell of it is read as two numbers in two formats (1,234), asked once when the statistics are opened (fmtAsk)
   try {
     const st = store.get('qalc.stats', null);
-    if (st && typeof st === 'object' && !st.fmt) { st.fmt = NF.dec + NF.group; if (statsAmbiguous(st)) st.fmtAsk = true; store.set('qalc.stats', st); }
+    if (st && typeof st === 'object' && !st.fmt) { st.fmt = NF.dec + NF.group; if (statsAmbiguous(st)) st.fmtAsk = true; store.persist('qalc.stats', st); }
   } catch (e) { }
   // Goes through a text, outside quotes, knowing for each place whether it is inside [ ] (the
   // innermost bracket); fn(char, i, inBracket) gives the replacement of a character.

@@ -76,7 +76,7 @@
     editBand.querySelector('.hedit-t').textContent = trf('t.editing.18f139', 'Editing #{0}', '#{0} 直しています', h.n);
     // (1.16.0, R9) the first time: what touching an expression does
     const tip = editBand.querySelector('.hedit-tip');
-    if (tip) { tip.hidden = store.get('qalc.hedittip', false) === true; store.set('qalc.hedittip', true); }
+    if (tip) { tip.hidden = store.get('qalc.hedittip', false) === true; store.persist('qalc.hedittip', true); }
     editBand.hidden = false;
     exprEl.value = toDisplay(h.expr);
     exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
@@ -694,7 +694,7 @@
       const note = el('div', { class: 'moved-note', role: 'note' },
         el('div', { class: 'moved-t', text: tr('t.the-menu-is-shorter-now.628cbd', 'The menu is shorter now. Moved:', 'メニューを整理しました。移った項目：') }),
         el('ul', {}, ...MOVED().map((t) => el('li', { text: t }))),
-        el('button', { class: 'btn moved-ok', text: tr('t.ok.9ce3bd', 'OK', 'わかった'), onclick: () => { note.remove(); store.set('qalc.moved112', true); } }));
+        el('button', { class: 'btn moved-ok', text: tr('t.ok.9ce3bd', 'OK', 'わかった'), onclick: () => { note.remove(); store.persist('qalc.moved112', true); } }));
       d.append(note);
     }
     for (const m of MENU) {
@@ -711,7 +711,7 @@
     if (kept) releaseKept('clear');
     $('#drawer').classList.add('open'); $('#drawer').inert = false; $('#scrim').classList.add('show');
     // the note on the moved items is shown once: seen when the menu is opened with it
-    if ($('#drawer .moved-note')) store.set('qalc.moved112', true);
+    if ($('#drawer .moved-note')) store.persist('qalc.moved112', true);
   }
   function closeDrawer() {
     const d = $('#drawer');
@@ -779,7 +779,7 @@
     const old = history, oldNo = histNo;
     histStore.set([]);
     histNo = 0;
-    store.set('qalc.histno', 0);
+    store.persist('qalc.histno', 0);
     // ((2.1.0, B-10 A02) the lines the engine has as ans are gone (−n: line n, brought back by Undo; the numbers start again at 1)
     setAnsNos(ansNos.map((n) => (n > 0 ? -n : n)));
     remapRefsOutside(new Map());
@@ -802,7 +802,7 @@
       }
       setAnsNos(ansNos.map(backNo));
       histNo = no;
-      store.set('qalc.histno', histNo);
+      store.persist('qalc.histno', histNo);
       remapRefsOutside(map);
       histStore.keep(old.concat(added)); // with anything calculated in the meantime
       if (kept) keptNoEl.textContent = '#' + kept.h.n;

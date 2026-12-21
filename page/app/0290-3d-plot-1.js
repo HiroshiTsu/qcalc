@@ -87,8 +87,8 @@
   const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   function build3d() {
     const ta = el('textarea', { rows: 2, placeholder: tr('t.functions-one-per-line-up-to.9dabf7', 'Functions (one per line, up to 4, variables x and y)', '関数（1行に1つ、最大4つ。変数は x と y）'), spellcheck: 'false', autocapitalize: 'off' });
-    ta.value = store.get('qalc.plot3d.exprs', 'sin(x) cos(y)');
-    const input = (key, def) => el('input', { value: store.get(key, def), inputmode: 'text', autocapitalize: 'off' });
+    ta.value = store.kept('qalc.plot3d.exprs', 'sin(x) cos(y)');
+    const input = (key, def) => el('input', { value: store.kept(key, def), inputmode: 'text', autocapitalize: 'off' });
     const xmin = input('qalc.plot3d.xmin', '-5'), xmax = input('qalc.plot3d.xmax', '5');
     const ymin = input('qalc.plot3d.ymin', '-5'), ymax = input('qalc.plot3d.ymax', '5');
     const res = el('select', { 'aria-label': tr('t.grid.701c48', 'Grid', '細かさ') },
@@ -109,7 +109,7 @@
       el('button', { class: 'share-g', text: '↗', 'aria-label': tr('t.share-the-graph.13c8af', 'Share the graph', 'グラフを共有'), onclick: () => shareGraph3d() }));
     // (the choice made with 1:1 for the functions it was made for; a value saved before 1.9.3 for all
     // graphs, true or false, counts as no choice)
-    const eq = store.get('qalc.plot3d.equal', 'auto');
+    const eq = store.kept('qalc.plot3d.equal', 'auto');
     Q3.equal = eq && typeof eq === 'object' && typeof eq.on === 'boolean' && typeof eq.exprs === 'string' ? eq : 'auto';
     // ((1.16.2, B2) the edges of the sample drawn last, for its formulas drawn again after the page was opened again)
     if (!Q3.sampleRims) Q3.sampleRims = rimsKept();
@@ -170,7 +170,7 @@
     // axes; kept on this phone. Without WebGL 2 the see-through cannot be chosen, and says so
     const sv = store.get('qalc.plot3d.see', null);
     Q3.see = { on: !!(sv && sv.on === true), a: sv && sv.a >= 0.1 && sv.a <= 0.9 ? sv.a : 0.35, box: !(sv && sv.box === false), off: sv && sv.off && typeof sv.off === 'object' ? sv.off : {} };
-    const saveSee = () => store.set('qalc.plot3d.see', Q3.see);
+    const saveSee = () => store.persist('qalc.plot3d.see', Q3.see);
     const seeBtn = tapButton({ class: 'btn see-btn', 'aria-pressed': 'false', text: tr('t.see-through.a09334', 'See-through', '透明') }, () => { if (!gl3dReady()) return; Q3.see.on = !Q3.see.on; if (Q3.see.on) seeSomething(); saveSee(); syncSeeRow(); draw3d(); });
     const seeRange = el('input', { type: 'range', min: '10', max: '90', step: '5', 'aria-label': tr('t.how-opaque.e71c63', 'How opaque (%)', '濃さ（%）') });
     const seeVal = el('span', { class: 'rev-angle-v' });
@@ -235,9 +235,9 @@
       // graph. (Until 1.15.0 Q3.keep kept the solid too: its volume stayed above a donut.)
       if (!Q3.revPending && plotExprs(ta.value, 4).join('\n') !== Q3.revExprs) endRev3d();
       Q3.keep = false;
-      store.set('qalc.plot3d.exprs', ta.value); store.set('qalc.plot3d.res', res.value);
-      store.set('qalc.plot3d.xmin', xmin.value); store.set('qalc.plot3d.xmax', xmax.value);
-      store.set('qalc.plot3d.ymin', ymin.value); store.set('qalc.plot3d.ymax', ymax.value);
+      store.persist('qalc.plot3d.exprs', ta.value); store.persist('qalc.plot3d.res', res.value);
+      store.persist('qalc.plot3d.xmin', xmin.value); store.persist('qalc.plot3d.xmax', xmax.value);
+      store.persist('qalc.plot3d.ymin', ymin.value); store.persist('qalc.plot3d.ymax', ymax.value);
       document.activeElement && document.activeElement.blur();
       read();
       compute3d();
@@ -281,10 +281,10 @@
     endModel3d(false); // (D6)
     if (Q3.samples) Q3.samples.clearChoice(); // (another graph than a sample, 1.8.2)
     const list = exprs.filter(Boolean).slice(0, 4);
-    store.set('qalc.plot3d.exprs', toDisplay(list.join('\n')));
-    if (opts.range) ['xmin', 'xmax', 'ymin', 'ymax'].forEach((k, i) => store.set('qalc.plot3d.' + k, toDisplay(String(opts.range[i]))));
-    store.set('qalc.plot.mode', '3d');
-    store.set('qalc.plot3d.ok', true);
+    store.persist('qalc.plot3d.exprs', toDisplay(list.join('\n')));
+    if (opts.range) ['xmin', 'xmax', 'ymin', 'ymax'].forEach((k, i) => store.persist('qalc.plot3d.' + k, toDisplay(String(opts.range[i]))));
+    store.persist('qalc.plot.mode', '3d');
+    store.persist('qalc.plot3d.ok', true);
     Q3.points = opts.points || null;
     Q3.equalOnce = !!opts.equal;
     // ((1.16.2, B1, B2) the 1:1 and the edges kept with the formulas, for the page opened again)
@@ -305,7 +305,7 @@
     if (opts.solid) closeVolumeBox();
     Q3.pending = null;
     // (1.11.0: a finer grid when asked for, as for a solid of revolution with its round rims)
-    if (opts.res && (Number(store.get('qalc.plot3d.res', '41')) || 41) < opts.res) store.set('qalc.plot3d.res', String(opts.res));
+    if (opts.res && (Number(store.get('qalc.plot3d.res', '41')) || 41) < opts.res) store.persist('qalc.plot3d.res', String(opts.res));
     if (opts.res && Q3.resEl && Number(Q3.resEl.value) < opts.res) Q3.resEl.value = String(opts.res);
     const built = !!panels.plot;
     openPlot();
@@ -373,7 +373,7 @@
     resetView3d();
     clearMark3d();
     Q3.data = null;
-    store.set('qalc.plot.mode', '3d');
+    store.persist('qalc.plot.mode', '3d');
     const built = !!panels.plot;
     Q3.opening3d = true;
     try { openPlot(); } finally { Q3.opening3d = false; }
@@ -885,7 +885,7 @@
     if (Q3.slDraws) Q3.canvas.dataset.slDraws = String(Q3.slDraws);
     if (!quick) Q3.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     // (the 1:1 chosen for other functions is dropped: these are automatic until 1:1 is pressed, 1.9.3)
-    if (Q3.equal && Q3.equal.exprs !== undefined && Q3.equal.exprs !== Q3.exprs.join('\n')) { Q3.equal = 'auto'; store.set('qalc.plot3d.equal', 'auto'); }
+    if (Q3.equal && Q3.equal.exprs !== undefined && Q3.equal.exprs !== Q3.exprs.join('\n')) { Q3.equal = 'auto'; store.persist('qalc.plot3d.equal', 'auto'); }
     clearVolume();
     const seq = Q3.seq = (Q3.seq || 0) + 1;
     const [x0, x1, y0, y1] = Q3.range;
@@ -897,7 +897,7 @@
       if (seq === Q3.seq && isFinite(a) && isFinite(b) && a > b) {
         const t = Q3.inputs[k].value; Q3.inputs[k].value = Q3.inputs[k + 1].value; Q3.inputs[k + 1].value = t;
         const q = Q3.range[k]; Q3.range[k] = Q3.range[k + 1]; Q3.range[k + 1] = q;
-        ['xmin', 'xmax', 'ymin', 'ymax'].forEach((n, i) => store.set('qalc.plot3d.' + n, Q3.inputs[i].value));
+        ['xmin', 'xmax', 'ymin', 'ymax'].forEach((n, i) => store.persist('qalc.plot3d.' + n, Q3.inputs[i].value));
         Q3.swapped = true;
         try { await compute3d(); } finally { Q3.swapped = false; }
         return;
@@ -948,9 +948,9 @@
       legend3d(data, vals.length > 0);
       if (!quick && Q3.volUI && !Q3.volUI.box.hidden) volumeSurfacesChanged();
       if (!quick && Q3.partUI && !Q3.partUI.box.hidden) partialSurfacesChanged();
-      store.set('qalc.plot3d.ok', false);
+      store.persist('qalc.plot3d.ok', false);
       draw3d();
-      store.set('qalc.plot3d.ok', true);
+      store.persist('qalc.plot3d.ok', true);
     };
     // The edges of the surfaces (1.12.0, BG09): known at once from the shape of a solid of revolution
     // (specRims, nothing left to the engine), or first guessed for other surfaces (guessRims) and then
@@ -1417,7 +1417,7 @@
   // automatic again, as before.
   function keepEqual3d(text) {
     Q3.equal = { exprs: plotExprs(text, 4).join('\n'), on: true };
-    store.set('qalc.plot3d.equal', Q3.equal);
+    store.persist('qalc.plot3d.equal', Q3.equal);
   }
   // (1.16.2, B2) the exact edges of a sample (a sphere, a doughnut) or of a solid of revolution, kept with their formulas
   // (qalc.plot3d.rims), and given back when the page is opened again (rimsKept): one solid in one color, without saw
@@ -1425,8 +1425,8 @@
   function keepRims3d(spec, clear) {
     let s = '';
     try { s = spec ? JSON.stringify(spec) : ''; } catch (e) { s = ''; }
-    if (s && s.length <= 60000) store.set('qalc.plot3d.rims', JSON.parse(s));
-    else if (clear || s) store.set('qalc.plot3d.rims', null);
+    if (s && s.length <= 60000) store.persist('qalc.plot3d.rims', JSON.parse(s));
+    else if (clear || s) store.persist('qalc.plot3d.rims', null);
   }
   function rimsKept() {
     const k = store.get('qalc.plot3d.rims', null);
@@ -1440,7 +1440,7 @@
   function setEqual3d(on) {
     Q3.equal = { exprs: Q3.exprs.join('\n'), on: !!on };
     Q3.equalOnce = false;
-    store.set('qalc.plot3d.equal', Q3.equal);
+    store.persist('qalc.plot3d.equal', Q3.equal);
   }
   function equal3dNow(rx, ry, rz) {
     if (Q3.equalOnce) return true; // a sphere drawn from the examples

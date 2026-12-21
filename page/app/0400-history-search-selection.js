@@ -388,7 +388,7 @@
     const ch = [['both', tr('t.expression-and-answer-2.5d528f', 'Expression and answer (2 columns)', '式と答え（2 列）')], ['ans', tr('t.answers-only-1-column.482216', 'Answers only (1 column)', '答えだけ（1 列）')]];
     const how = await sheet(trf('t.copy-lines-as-a-table.4cbf1b', 'Copy {0} lines as a table', '{0} 行を表でコピー', list.length), last === 'ans' ? ch.reverse() : ch);
     if (!how) return;
-    store.set('qalc.tablecopy', how);
+    store.persist('qalc.tablecopy', how);
     if (how === 'ans') {
       const col = [];
       for (const h of list) col.push(await tableAnswer(h));
