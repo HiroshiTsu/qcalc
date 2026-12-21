@@ -1,0 +1,612 @@
+✖ A1 append distinguishes same displayed result and different operand; second append is idempotent (375.037231ms)
+✖ A2 a pin in a file is retained even if the local answer is the same (49.499786ms)
+✖ A3 duplicate numeric ID in the file is rejected before append (42.172433ms)
+✖ A4 a modified solution value differing by one at 2^53 must not override the result (94.027148ms)
+✖ A4 control: equivalent decimal and vector signs still work, unequal exponents do not (38.076175ms)
+✖ A5 stored uncertainty must survive CSV or trigger an explicit export warning (171.277336ms)
+✖ A5 a different exact expression behind a decimal must not pass as lossless (35.201577ms)
+✖ A5 unprefixed hexadecimal result cannot be certified after loss of its base (39.816223ms)
+✖ A6 fitHistory, 6 x 200000 digits: old truncated line remains unusable, last value intact (225.459967ms)
+✖ A6 older file with an ellipsis cannot supply a #n operand (34.566898ms)
+✖ A7 table copy -> paste to history keeps the sign, preserves external accounting convention (83.752909ms)
+✖ A8 decimal inference for a fullwidth column precedes conversion to expressions (54.635263ms)
+✖ A9 while RPN ENTER is waiting for the engine preserve new input and selection (114.297532ms)
+✖ A10 a formula cannot bypass a refused unit sum in the bar (28.196864ms)
+✖ A10 pending sum cannot be bypassed by opening the menu early (56.417147ms)
+✔ A10 control: convertible time and a symbolic sum are permitted (95.129992ms)
+✖ A11 statistics and plain CSV support positive exponents and raised notation (41.374312ms)
+✖ A11 a base-prefixed value from a file is not zero with a unit (71.14509ms)
+✔ A12 controls: decimal diagnostic and trailing whitespace (26.713756ms)
+✔ controls: restart using stored JSON, pin, note, ans and #n (33.39211ms)
+✔ controls: 200000 digit decimal preserved through CSV and #n, no native evaluation (154.575823ms)
+✔ controls: 10 UI languages, 11 device locales, decimal auto detection and localized CSV (515.340449ms)
+✖ A13 no rounded binary arithmetic when verifying a stored expression from a CSV (20.072833ms)
+✖ A13 controls: exact fractions, percentages, rounding, invalid syntax and division by zero (29.57682ms)
+✖ A14 quoted text does not schedule unrelated dependents when a variable changes (23.224247ms)
+✔ A12 controls: deletion after numerical coefficient, original empty parentheses and symbols (21.861081ms)
+✔ controls: apply a symbol suggestion at its caret, preserve suffix and ignore obsolete word (16.741652ms)
+✖ A13 rational boundary controls for coefficient and sign, independently compared as integers (20.791391ms)
+✔ control: 300 rows selected, expression in order at caret and no omissions (34.191111ms)
+✔ control: an unambiguous edited expression sent to preview matches commit (120.583885ms)
+✖ control: avoid stale selection formula if the target disappears before menu reply (31.864082ms)
+✖ A15 history -> stats after a format change to comma: keep new and previous table (38.132559ms)
+✖ A15 paste -> stats after a format change to comma: keep new and previous table (58.502889ms)
+✖ A15 history -> stats after a format change to dot: keep new and previous table (18.937699ms)
+✖ A15 paste -> stats after a format change to dot: keep new and previous table (19.321687ms)
+✖ A16 stats engine list and sorted halves preserve distinct decimals with identical binary64 values (20.244041ms)
+✔ A16 controls: ordinary fractional values keep order and sorted halves (16.271558ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 10
+ℹ fail 27
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3401.492967
+
+✖ failing tests:
+
+test at ../pack/review-220.cjs:21:1
+✖ A1 append distinguishes same displayed result and different operand; second append is idempotent (375.037231ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '(1648)+1'
+  - '(1649)+1'
+         ^
+  
+      at TestContext.<anonymous> (pack/review-220.cjs:26:45)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '(1648)+1',
+    expected: '(1649)+1',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:29:1
+✖ A2 a pin in a file is retained even if the local answer is the same (49.499786ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (pack/review-220.cjs:31:45)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:33:1
+✖ A3 duplicate numeric ID in the file is rejected before append (42.172433ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      '4',
+  +   '1',
+  +   '7',
+  +   '#11+1'
+    ]
+  
+      at eq (pack/review-220.cjs:18:24)
+      at TestContext.<anonymous> (pack/review-220.cjs:35:20)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '4', '1', '7', '#11+1' ],
+    expected: [ '4' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:37:1
+✖ A4 a modified solution value differing by one at 2^53 must not override the result (94.027148ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '(9007199254740993)+1'
+  - '(9007199254740992)+1'
+                     ^
+  
+      at TestContext.<anonymous> (pack/review-220.cjs:40:53)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '(9007199254740993)+1',
+    expected: '(9007199254740992)+1',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:42:1
+✖ A4 control: equivalent decimal and vector signs still work, unequal exponents do not (38.076175ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (pack/review-220.cjs:44:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:46:1
+✖ A5 stored uncertainty must survive CSV or trigger an explicit export warning (171.277336ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '1.414+1'
+  - '(1.414±5E-4)+1'
+  
+      at TestContext.<anonymous> (pack/review-220.cjs:53:31)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '1.414+1',
+    expected: '(1.414±5E-4)+1',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:55:1
+✖ A5 a different exact expression behind a decimal must not pass as lossless (35.201577ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  '1.414' !== 'sqrt(2)'
+  
+      at TestContext.<anonymous> (pack/review-220.cjs:57:19)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '1.414',
+    expected: 'sqrt(2)',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:59:1
+✖ A5 unprefixed hexadecimal result cannot be certified after loss of its base (39.816223ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  '10' !== '16'
+  
+      at TestContext.<anonymous> (pack/review-220.cjs:61:19)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '10',
+    expected: '16',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:63:1
+✖ A6 fitHistory, 6 x 200000 digits: old truncated line remains unusable, last value intact (225.459967ms)
+  AssertionError [ERR_ASSERTION]: ellipsis became an operand
+      at TestContext.<anonymous> (pack/review-220.cjs:67:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:69:1
+✖ A6 older file with an ellipsis cannot supply a #n operand (34.566898ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(q.expandHistRefs('#1+1',3).error)
+  
+      at TestContext.<anonymous> (pack/review-220.cjs:71:40)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:73:1
+✖ A7 table copy -> paste to history keeps the sign, preserves external accounting convention (83.752909ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   '−2',
+  +   '−3'
+  -   '2',
+  -   '3'
+    ]
+  
+      at eq (pack/review-220.cjs:18:24)
+      at TestContext.<anonymous> (pack/review-220.cjs:76:33)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '−2', '−3' ],
+    expected: [ '2', '3' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:78:1
+✖ A8 decimal inference for a fullwidth column precedes conversion to expressions (54.635263ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      [
+  +     '3,0'
+  -     '3.0'
+      ],
+      [
+  +     '1,50'
+  -     '1.50'
+      ]
+    ]
+  
+      at eq (pack/review-220.cjs:18:24)
+      at TestContext.<anonymous> (pack/review-220.cjs:79:18)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ '3,0' ], [ '1,50' ] ],
+    expected: [ [ '3.0' ], [ '1.50' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:82:1
+✖ A9 while RPN ENTER is waiting for the engine preserve new input and selection (114.297532ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  '' !== '789'
+  
+      at TestContext.<anonymous> (pack/review-220.cjs:86:48)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: '789',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:88:1
+✖ A10 a formula cannot bypass a refused unit sum in the bar (28.196864ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  '#1 + #2' !== ''
+  
+      at TestContext.<anonymous> (pack/review-220.cjs:92:53)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '#1 + #2',
+    expected: '',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:95:1
+✖ A10 pending sum cannot be bypassed by opening the menu early (56.417147ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  '#1 + #2' !== ''
+  
+      at TestContext.<anonymous> (pack/review-220.cjs:98:74)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '#1 + #2',
+    expected: '',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:106:1
+✖ A11 statistics and plain CSV support positive exponents and raised notation (41.374312ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - '1.50E+8'
+  
+      at TestContext.<anonymous> (pack/review-220.cjs:108:30)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: '1.50E+8',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:111:1
+✖ A11 a base-prefixed value from a file is not zero with a unit (71.14509ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + {
+  +   unit: 'x10',
+  +   v: '0'
+  + }
+  - null
+  
+      at TestContext.<anonymous> (pack/review-220.cjs:113:74)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { v: '0', unit: 'x10' },
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:136:1
+✖ A13 no rounded binary arithmetic when verifying a stored expression from a CSV (20.072833ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (pack/review-220.cjs:138:25)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:142:1
+✖ A13 controls: exact fractions, percentages, rounding, invalid syntax and division by zero (29.57682ms)
+  AssertionError [ERR_ASSERTION]: (2E400)/2
+      at TestContext.<anonymous> (pack/review-220.cjs:144:135)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:148:1
+✖ A14 quoted text does not schedule unrelated dependents when a variable changes (23.224247ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   1,
+  +   2,
+      3
+    ]
+  
+      at eq (pack/review-220.cjs:18:24)
+      at TestContext.<anonymous> (pack/review-220.cjs:150:2)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 1, 2, 3 ],
+    expected: [ 3 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:164:1
+✖ A13 rational boundary controls for coefficient and sign, independently compared as integers (20.791391ms)
+  AssertionError [ERR_ASSERTION]: -25 3 up -8.4
+  
+  false !== true
+  
+      at TestContext.<anonymous> (pack/review-220.cjs:173:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:186:1
+✖ control: avoid stale selection formula if the target disappears before menu reply (31.864082ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  '#1 + #2' !== ''
+  
+      at TestContext.<anonymous> (pack/review-220.cjs:188:79)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '#1 + #2',
+    expected: '',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:191:2
+✖ A15 history -> stats after a format change to comma: keep new and previous table (38.132559ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   '1234',
+  +   '2345'
+  -   '1.234',
+  -   '2.345'
+    ]
+  
+      at eq (pack/review-220.cjs:18:24)
+      at TestContext.<anonymous> (pack/review-220.cjs:195:24)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '1234', '2345' ],
+    expected: [ '1.234', '2.345' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:191:2
+✖ A15 paste -> stats after a format change to comma: keep new and previous table (58.502889ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   '1234',
+  +   '2345'
+  -   '1.234',
+  -   '2.345'
+    ]
+  
+      at eq (pack/review-220.cjs:18:24)
+      at TestContext.<anonymous> (pack/review-220.cjs:195:24)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '1234', '2345' ],
+    expected: [ '1.234', '2.345' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:191:2
+✖ A15 history -> stats after a format change to dot: keep new and previous table (18.937699ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   '1234',
+  +   '2345'
+  -   '1.234',
+  -   '2.345'
+    ]
+  
+      at eq (pack/review-220.cjs:18:24)
+      at TestContext.<anonymous> (pack/review-220.cjs:195:24)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '1234', '2345' ],
+    expected: [ '1.234', '2.345' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:191:2
+✖ A15 paste -> stats after a format change to dot: keep new and previous table (19.321687ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   '1234',
+  +   '2345'
+  -   '1.234',
+  -   '2.345'
+    ]
+  
+      at eq (pack/review-220.cjs:18:24)
+      at TestContext.<anonymous> (pack/review-220.cjs:195:24)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '1234', '2345' ],
+    expected: [ '1.234', '2.345' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at ../pack/review-220.cjs:211:1
+✖ A16 stats engine list and sorted halves preserve distinct decimals with identical binary64 values (20.244041ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'total([9007199254740993, 9007199254740993])'
+  - 'total([9007199254740993, 9007199254740992])'
+  
+      at TestContext.<anonymous> (pack/review-220.cjs:214:48)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'total([9007199254740993, 9007199254740993])',
+    expected: 'total([9007199254740993, 9007199254740992])',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

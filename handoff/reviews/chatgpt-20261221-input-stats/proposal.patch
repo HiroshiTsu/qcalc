@@ -1,0 +1,521 @@
+diff --git a/page/app/0050-number-format.js b/page/app/0050-number-format.js
+index d21234790381ed37e687a22f44b3859fd24a63cc..39302cf6b7df670b88238043fce6d3e59a6c2b29 100644
+--- a/page/app/0050-number-format.js
++++ b/page/app/0050-number-format.js
+@@ -178,7 +178,8 @@
+     const r0 = commaMode ? ungroupDots(raw.replace(/"[^"]*"|'[^']*'/g, '')) : '';
+     if (commaMode && /\d\.\d/.test(r0)) {
+       // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
+-      const tok = (/(?<!\d)\d[\d.,]*\.\d[\d.,]*/.exec(r0) || ['1.5'])[0]; // ((2.2.0) never from inside a run of digits: one try per run)
++      // Scan each numeric run once, even when a comma is followed by another digit thousands of times.
++      const tok = (r0.match(/\d[\d.,]*/g) || []).find((x) => /\.\d/.test(x)) || '1.5';
+       const ex = /,/.test(tok) || /^\d{1,3}(?:\.\d{3})+$/.test(tok) ? tok.replace(/\./g, '') : tok.replace(/\./g, ',');
+       return trf('t.the-decimal-sign-is-in-your.0d9e5f', 'The decimal sign is "," in your number format: type {0}, and no "." between digits (Settings → Number format)', '数の書き方の設定で、小数点は「,」です。{0} のように入れてください（数字の間に「.」は使えません。設定 →「数の書き方」）', clip(ex, 24));
+     }
+diff --git a/page/app/0080-elements-1.js b/page/app/0080-elements-1.js
+index 27709e832c9ed987817fb6259ba3790e9dd2bda3..a45e60083b7748a37b48cd76ae37e20dbb37390a 100644
+--- a/page/app/0080-elements-1.js
++++ b/page/app/0080-elements-1.js
+@@ -787,7 +787,7 @@
+   // ((2.0.0, 0-C, the review of 12-06) a line of the history being edited: the field is that line, not a value for the stack)
+   const histEditing = () => !!histEdit && history.indexOf(histEdit.h) >= 0;
+   async function rpnTake() {
+-    const raw = exprEl.value.trim();
++    const typed = exprEl.value, raw = typed.trim();
+     if (!raw || histEditing()) return true;
+     if (kept) releaseKept('clear');
+     // ((1.22.0, found while checking the review of 12-06) with the decimal comma "1.5" was taken as 1.5 here, where "=" refuses it)
+@@ -798,7 +798,7 @@
+     const it = await rpnWork(raw);
+     if (!it) return false;
+     RPN.stack.push(it);
+-    setExpr('');
++    if (exprEl.value === typed && !histEditing()) setExpr(''); // the user may already be entering the next value
+     return true;
+   }
+   async function rpnOp(make, n) {
+@@ -1241,11 +1241,12 @@
+           // is right after its "name(":  sin(|)  integrate(|, 0, 1)  diff(|, x, 2)
+           let n = 1;
+           const before = v.slice(0, s);
+-          const m = before.match(/(?:[\p{L}_][\p{L}\p{N}_]*|[√∛∜])\($/u);
++          const m = before.endsWith('(') && before.match(/(?:(?<![\p{L}\p{N}_])[\p{L}\p{N}_]+|[√∛∜])\($/u);
++          const call = m && m[0].replace(/^\p{N}+/u, ''); // leave a numeric coefficient in the field
+           // ((2.2.0, ChatGPT's 2nd review QRF-71) only the empty places of the function with it: separators, spaces and □; a typed argument
+           // after them stays (1+comb(, 123) lost its 123 until then: any text after ", " was taken as empty)
+-          const rest = m && /^(?:[,;]\s*(?:□\s*)?)*\)/.exec(v.slice(s));
+-          if (rest) { n = m[0].length; f.value = v.slice(0, s - n) + v.slice(s + rest[0].length); f.setSelectionRange(s - n, s - n); targetChanged(); break; }
++          const rest = call && call !== '(' && /^(?:[,;]\s*(?:□\s*)?)*\)/.exec(v.slice(s));
++          if (rest) { n = call.length; f.value = v.slice(0, s - n) + v.slice(s + rest[0].length); f.setSelectionRange(s - n, s - n); targetChanged(); break; }
+           if (/[\uDC00-\uDFFF]/.test(v[s - 1] || '')) n = 2;
+           f.value = v.slice(0, s - n) + v.slice(e);
+           f.setSelectionRange(s - n, s - n);
+diff --git a/page/app/0110-giac-2.js b/page/app/0110-giac-2.js
+index ae0c986c4ee99b0880ef2142abed3ccbda5756c9..7ce4d24f6e3b2618466b6d2704d16231b36da325 100644
+--- a/page/app/0110-giac-2.js
++++ b/page/app/0110-giac-2.js
+@@ -1075,6 +1075,8 @@
+   // is not three digits long (3,5, 12,25, not 1,000), the "," is the decimal sign
+   function pastedDecimals(rows) {
+     if (commaMode) return rows;
++    // Include full-width numeric cells in the decision for the entire column set. Leave headings unchanged.
++    rows = rows.map((r) => r.map((s) => /^[−+＋－-]?[0-9０-９]+[,，][0-9０-９]+$/.test(s) ? normalizeJa(s) : s));
+     // ((2.2.0, QRF-74) flat, not [].concat(...rows): 130,000 rows were 130,000 arguments of a call, past what JavaScript takes)
+     const cells = rows.flat().filter((x) => /^[−+-]?\d+,\d+$/.test(x));
+     if (!cells.length || cells.some((x) => /,\d{3}$/.test(x))) return rows;
+@@ -1102,7 +1104,7 @@
+   }
+   // (P1) text pasted into the input field: its rows and cells (lines and tabs), when it holds two or more values; else null
+   function pastedValues(text) {
+-    const t = String(text || '').replace(/\r\n?/g, '\n').replace(/^\n+/, '').replace(/[\s]+$/, '');
++    const t = String(text || '').replace(/\r\n?/g, '\n').replace(/^\n+/, '').trimEnd();
+     if (!/[\n\t]/.test(t)) return null;
+     const rows = pastedDecimals(t.split('\n').filter((l) => l.trim() !== '').map((l) => l.split('\t').map((c) => c.trim())));
+     const vals = rows.map((r) => r.map(pasteValue));
+diff --git a/page/app/0120-giac-3.js b/page/app/0120-giac-3.js
+index 8830334bb0f0c8ec5dba1b251102db6c42ef87b6..cfd245d6c83e3df0e14e6c95f3d8f577c6862e23 100644
+--- a/page/app/0120-giac-3.js
++++ b/page/app/0120-giac-3.js
+@@ -900,7 +900,7 @@
+     if (h.expr && !h.tool && / in /.test(h.expr)) { const inch = inchNote(h.expr); if (inch) item.append(el('div', { class: 'h-msg note' }, inch)); }
+     // ⋯ opens the same menu as touching and holding the line (1.12.0: nothing only by a long touch);
+     // the dots are drawn by style.css, so that the text of the line stays the expression and the result
+-    item.append(el('button', { class: 'h-more', type: 'button', 'aria-label': tr('t.menu-of-this-result.3fd714', 'Menu of this result', 'この結果のメニュー') }));
++    item.append(el('button', { class: 'h-more', type: 'button', 'aria-label': tr('t.menu-of-this-result.3fd714', 'Menu of this result', 'この結果のメニュー') + (h.n ? ' #' + h.n : '') }));
+     // ((1.16.3, W2, the owner's choice of 11-25 06:02) ⤢ "View whole" in the left column, only where there is room for it (a
+     // line high enough) or where something goes past the edge (math, a matrix): placeNumbers shows it; a short line keeps
+     // its height, and "View whole" in its ⋯ as before)
+diff --git a/page/app/0150-a-line-of-the.js b/page/app/0150-a-line-of-the.js
+index e5295a4568ec9015212dc0a2a1a610574c1d5020..6c35f4451db21395fc657b65a21c25211a6ed551 100644
+--- a/page/app/0150-a-line-of-the.js
++++ b/page/app/0150-a-line-of-the.js
+@@ -290,7 +290,7 @@
+   // the names an expression defines ("x = 5", "x := 5", "f(x) := x^2") and whether it uses a name or ans
+   const defName = (e) => { const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(e || ''); return m && !/^ans\d?$/.test(m[1]) ? m[1] : null; };
+   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+-  const usesName = (e, name) => new RegExp('(^|[^\\p{L}\\p{N}_])' + escRe(name) + '(?![\\p{L}\\p{N}_])', 'u').test(e || '');
++  const usesName = (e, name) => new RegExp('(^|[^\\p{L}\\p{N}_])' + escRe(name) + '(?![\\p{L}\\p{N}_])', 'u').test(String(e || '').replace(/"[^"]*"/g, ' '));
+   const ansUses = (e) => Array.from(referenceText(e).matchAll(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu)).map((m) => (m[2] ? Number(m[2]) : 1));
+   // the expression of line i with ans (ans2 …) as the results of the lines above it then (not the newest ans)
+   // (1.16.0, feature/hist-excel) "#12" in the expression of line i: the answer of line 12 as the history has it now, or the
+diff --git a/page/app/0170-catalogs.js b/page/app/0170-catalogs.js
+index 598033cf8b0b41fc584cb5256c1f88042836f4e1..8f0b26b80054c38c85c2106123ce95d34b840081 100644
+--- a/page/app/0170-catalogs.js
++++ b/page/app/0170-catalogs.js
+@@ -402,8 +402,9 @@
+     if (s === undefined || s === null || s !== exprEl.selectionEnd) return null;
+     if (/^[\p{L}\p{N}_]/u.test(v.slice(s))) return null; // in the middle of a name or a number
+     const before = v.slice(0, s);
+-    const m = /[\p{L}_][\p{L}\p{N}_]*$/u.exec(before);
+-    const word = m ? m[0] : '';
++    // A long name followed by an operator should not retry the same suffix at every letter.
++    const m = /(?<![\p{L}\p{N}_])[\p{L}\p{N}_]+$/u.exec(before);
++    const word = m ? m[0].replace(/^\p{N}+/u, '') : '';
+     const head = before.slice(0, before.length - word.length);
+     const to = /(?:^|\s)(?:to|→|->)\s+$/i.exec(head);
+     return { word, start: s - word.length, end: s, conv: !!to, src: to ? head.slice(0, to.index) : '' };
+diff --git a/page/app/0400-history-search-selection.js b/page/app/0400-history-search-selection.js
+index 582e1759dea72eeb438fdec5fc788c5f74802f7c..c19279255d4de1e2a072c7e1bcc678d3020a38e4 100644
+--- a/page/app/0400-history-search-selection.js
++++ b/page/app/0400-history-search-selection.js
+@@ -80,7 +80,7 @@
+     tblBtn,
+     // ((1.17.0, items 4 and 7 of the list for 1.17, the owner's choice of 11-29 00:30) ⋯: the lines selected to the statistics, to
+     // a graph and to the calculation notes, and the text size of 1.16.2 (Z4): four buttons as before, which fit in German too)
+-    el('button', { class: 'btn hs-more', type: 'button', text: '⋯', 'aria-label': tr('t.more-statistics-graph.834c4a', 'More: statistics, graph, calculation notes, text size', 'その他：統計・グラフ・計算メモ・文字の大きさ'), onclick: () => selMore() }),
++    el('button', { class: 'btn hs-more', type: 'button', text: '⋯', 'aria-label': tr('t.more-statistics-graph.834c4a', 'More: statistics, graph, calculation notes, text size', 'その他：統計・グラフ・計算メモ・文字の大きさ') + ' · ' + tr('t.sum.fc9ce1', 'Sum', '合計') + ' (#3 + #4 + …)', onclick: () => selMore() }),
+     el('button', { class: 'btn primary', type: 'button', text: tr('t.done.e9b450', 'Done', '終わる'), onclick: () => closeHistSelect() })));
+   document.body.append(selBar);
+   // (1.16.0, fix/hist-selbar) the history ends above the bar however high it is (its buttons beside the numbers or under them,
+@@ -112,9 +112,10 @@
+     if (!histSel) return false;
+     histSel = null;
+     selSeq++;
++    selCheck = null;
+     document.body.classList.remove('hselect');
+     selBar.hidden = true;
+-    for (const it of histEl.querySelectorAll('.h-item.sel')) { it.classList.remove('sel'); it.removeAttribute('aria-selected'); }
++    for (const it of histEl.querySelectorAll('.h-item[aria-selected], .h-item.sel')) { it.classList.remove('sel'); it.removeAttribute('aria-selected'); }
+     refreshSteps();
+     focusExpr();
+     return true;
+@@ -146,9 +147,11 @@
+   // (1.16.0, the review of 11-24 (4), H4) the kind of an answer for adding up: 'matrix', 'money' or 'other' ((fix/qrf-52-78, HV-6) shared by
+   // the bar and "the sum as a formula")
+   const selKindOf = (h) => { const t = String(h.result || '').split(/ [=≈] /).pop(); return /^\s*\[/.test(t) ? 'matrix' : /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(t) ? 'money' : 'other'; };
++  let selCheck = null;
+   async function updateSelected() {
+     const list = history.filter((h) => histSel && histSel.has(h));
+     const seq = ++selSeq;
++    selCheck = null;
+     selInfo.textContent = '';
+     const head = el('div', { class: 'hs-n', text: list.length ? trf('t.selected.e5084b', '{0} selected', '{0} 行を選択', list.length) : tr('t.tap-the-lines-to-add-up.885cb9', 'Tap the lines to add up', '合計する行をタップしてください') });
+     selInfo.append(head);
+@@ -165,7 +168,10 @@
+     const sum = vals.map((v) => '(' + v + ')').join(' + ');
+     // (1.16.0, feature/hist-excel: lines shown as decimals add up to a decimal, as in a spreadsheet: 52.8, not 52 + 4/5)
+     const dec = list.every((h) => !/\//.test(String(h.result || '')));
+-    const r = unc.settle(await Bridge.send('calc', { expr: sum, opts: Object.assign(engineOpts(), dec ? { fraction: 'decimal' } : {}), timeout: 3000 }), sum);
++    // Share this exact request with the formula action. The menu may be open before the reply.
++    const pending = Bridge.send('calc', { expr: sum, opts: Object.assign(engineOpts(), dec ? { fraction: 'decimal' } : {}), timeout: 3000 });
++    const check = selCheck = { list, pending, reason: '' };
++    const r = unc.settle(await pending, sum);
+     if (seq !== selSeq) return;
+     if (r.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: r.messages[0].text })); return; }
+     if (!r.ok || !r.result || r.timeout) { selInfo.append(el('div', { class: 'form-hint warn', text: localMessage(r.error) || tr('t.could-not-add-them-up.106be2', 'Could not add them up', '合計を計算できませんでした') })); return; }
+@@ -182,7 +188,8 @@
+     const ANGLE = /[°′″]|(?:^|[\s\d])(?:rad|gon|gra|arcmin|arcsec|turn)\b/;
+     const known = list.every((h) => 'prec' in h), anyUnit = list.some((h) => !!h.units || ANGLE.test(String(h.result || '')));
+     if (!r.units && (!known || anyUnit) && /[A-Za-z¥$€£₩₹°′″]/.test(exact) && /\s[+−]\s/.test(exact.replace(/\([^()]*\)/g, ''))) {
+-      selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-do-not-match-so.22c9c7', 'The units do not match, so they cannot be added up', '単位がそろっていないので、合計できません') }));
++      check.reason = tr('t.the-units-do-not-match-so.22c9c7', 'The units do not match, so they cannot be added up', '単位がそろっていないので、合計できません');
++      selInfo.append(el('div', { class: 'form-hint warn', text: check.reason }));
+       return;
+     }
+     // the average as a decimal (9/2 = 4 + 1/2 = 4.5 is more than the bar needs)
+@@ -205,7 +212,9 @@
+       if (!r || !r.ok || !r.result || r.timeout) return null;
+       t = String(r.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
+     }
+-    const m = /^([¥$€£₩₹]?)\s*(-?\d+(?:\.\d+)?(?:E-?\d+)?)\s*([A-Za-zµ°Ω′″'"][\w°µΩ²³/·⋅^′″'"]*)?$/.exec(t);
++    if (/^-?0(?:x[\dA-Fa-f]|b[01]|o[0-7])/.test(t)) return null; // not zero with a unit
++    if (t.includes('×')) t = sheetNumber(t);
++    const m = /^([¥$€£₩₹]?)\s*(-?\d+(?:\.\d+)?(?:E[+-]?\d+)?)\s*([A-Za-zµ°Ω′″'"][\w°µΩ²³/·⋅^′″'"]*)?$/.exec(t);
+     return m ? { v: m[2], unit: m[1] || m[3] || '' } : null;
+   }
+   // the same for a value of the calculation notes (a cell of a table: what is typed, or the expression of its formula)
+@@ -229,6 +238,7 @@
+     return { vals, unit, note: notes.join('. ') };
+   }
+   async function selMore() {
++    const seq = selSeq;
+     const list = history.filter((h) => histSel && histSel.has(h));
+     if (!list.length) { toast(tr('t.nothing-is-selected.44b455', 'Nothing is selected', '何も選ばれていません'), 1500); return; }
+     const k = await sheet(trf('t.selected.e5084b', '{0} selected', '{0} 行を選択', list.length), [
+@@ -250,6 +260,12 @@
+       const refuse = use.some((h) => !insertText(h)) ? tr('t.a-result-that-cannot-be-used.2e2db5', 'A result that cannot be used in a calculation is selected (too long, or text)', '計算に使えない結果（長すぎる・文字）が選ばれています')
+         : new Set(use.map(selKindOf)).size > 1 ? tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') : '';
+       if (refuse) { toast(refuse, 3200); return; } // (the lines stay selected, to be chosen again)
++      const check = selCheck;
++      if (check && check.list.length === use.length && check.list.every((h, i) => h === use[i])) {
++        await check.pending;
++        if (check.reason) { toast(check.reason, 3200); return; }
++      }
++      if (seq !== selSeq || !histSel || !use.every((h) => histSel.has(h) && history.includes(h))) return;
+       closeHistSelect();
+       if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は入れていません（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
+       if (!use.length) return;
+@@ -331,6 +347,8 @@
+   const tableExpr = (h) => {
+     let t = (h.tool ? String(h.tin || '') : toDisplay(String(h.expr || ''))).replace(/[\t\n]+/g, ' '); // ((QRF-76) a tool's line: its input)
+     if (/^[\d\s.,:\/÷−-]+$/.test(t) && !/^[−-]?\d+(?:[.,]\d+)?$/.test(t.trim())) t = t.replace(/\s*\/\s*/g, ' ÷ ').replace(/(\S)\s*[−-]\s*/g, '$1 − ').replace(/\s*:\s*/g, '∶');
++    // A single parenthesized number is a negative accounting amount on paste. Preserve the expression's sign.
++    if (!h.tool && /^\(\s*\d[\d.,\s]*\)$/.test(t.trim())) t = '(' + t.trim() + ')';
+     return /^-/.test(t) ? '−' + t.slice(1) : /^[=+@]/.test(t) ? "'" + t : t;
+   };
+   async function copySelectedTable() {
+diff --git a/page/app/0460-statistics-1.js b/page/app/0460-statistics-1.js
+index 3a95527c4cab35ed40e63f2dfdfe7757a202e8ff..4b1a235628f24789739a44ced336a3b686d25097 100644
+--- a/page/app/0460-statistics-1.js
++++ b/page/app/0460-statistics-1.js
+@@ -75,12 +75,14 @@
+   function statTextTo(t, from, to) {
+     const s = String(t == null ? '' : t);
+     if (!from || !to || nfKey(from) === nfKey(to) || !s.trim()) return s;
+-    const a = statVal(s, from);
+-    if (!Number.isFinite(a)) return s;
+-    for (const c of [swapNumFmt(s, from, to), swapNumFmt(s, from, to, true)]) if (statVal(c, to) === a) return c;
+     const p = statPlain(s, from);
+-    const w = p ? p.replace('.', to.dec) : s;
+-    return statVal(w, to) === a ? w : s;
++    if (!p) return s;
++    const normalized = (v) => v.replace(/^(-?)\./, (m, sign) => sign + '0.');
++    for (const c of [swapNumFmt(s, from, to), swapNumFmt(s, from, to, true), p.replace('.', to.dec)]) {
++      const v = statPlain(c, to);
++      if (v && (p === v || QalcCore.numbers.decEq(normalized(p), normalized(v)))) return c;
++    }
++    return s;
+   }
+   // the texts of a kept state of the statistics (the table, the table of before, your table while an example is tried, x to predict, the
+   // values of the distributions) written again from one format into another; o is changed
+diff --git a/page/app/0470-statistics-2.js b/page/app/0470-statistics-2.js
+index 18095bc2ee018816d6828273d85e5b4ab9416c24..4d0afe3796f2bb327eeb2eff348422a30399972f 100644
+--- a/page/app/0470-statistics-2.js
++++ b/page/app/0470-statistics-2.js
+@@ -192,7 +192,11 @@
+   // of what is new, where it was first used: moved here beside openStatsTool, as it was)
+   // ((2.1.0, feature/stats-input-guard) the table there before kept as the table of before ("↶ Previous table" in the statistics)
+   const statsWith = (o) => {
+-    const s = store.get('qalc.stats', null) || {}, was = { cols: s.cols, rows: s.rows };
++    const s = store.get('qalc.stats', null) || {};
++    // The incoming rows already use NF. Convert the saved rows and parameters before replacing the table.
++    if (s.fmt !== nfKey(NF) && nfOf(s.fmt)) statsTextsTo(s, nfOf(s.fmt), NF);
++    s.fmt = nfKey(NF);
++    const was = { cols: s.cols, rows: s.rows };
+     if (o.rows && statTableOk(was) && was.rows.some((r) => r.some((c) => c.trim()))) s.prev = was;
+     store.set('qalc.stats', Object.assign(s, o));
+     openStatsTool();
+@@ -426,20 +430,19 @@
+       };
+       const inputAt = (r, c) => table.querySelectorAll('input')[r * D.cols + c];
+       const fail = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; moreOut.textContent = ''; more.hidden = true; D.fit = null; };
+-      // ((2.1.0, fix/stats-review6, B-10 R6-07) a list of the values for the engine's expressions (the history, the field, the copy) with
+-      // every digit typed (statPlain: 1000000000001 and −1000000000000), not 12 significant digits (exprNum): total([1000000000000,
+-      // −1000000000000]) was 0 while the sum shown was 1. plainOf: a value's text as typed (the first cell with it), for the halves of the
+-      // sorted values too; a value with none (not from a cell) every digit of its number (exprIn)
+-      const list = (vs) => '[' + vs.map(plainNum).join(', ') + ']';
+-      let plainOf = new Map();
+-      // ((2.2.0, D-060【３】) a value that is not in a cell: the numbers of the rows left out, whole numbers)
+-      const plainNum = (v) => { const t = plainOf.get(v); return t ? t.replace(/^-/, '−') : String(v); };
++      // Keep engine operands by input position. Distinct decimals can share a chart's binary64 value.
++      const list = (vs) => '[' + vs.map((v) => String(v).replace(/^-/, '−')).join(', ') + ']';
++      const orderedData = (texts) => {
++        const Q = QalcCore.numbers;
++        const data = texts.map((t) => ({ t, d: Q.parseDec(t.replace(/^(-?)\./, (m, sign) => sign + '0.')) }));
++        if (data.some((x) => !x.d)) return null;
++        return data.sort((a, b) => Q.decCmp(a.d, b.d)).map((x) => x.t);
++      };
+       const run = () => {
+-        plainOf = new Map();
+         seen = digitsMark();
+         msg.textContent = ''; outs.textContent = ''; moreOut.textContent = ''; more.hidden = false; D.fit = null;
+         chartBox.hidden = true; modelRow.hidden = true; modelRow.textContent = '';
+-        const xs = [], ys = [];
++        const xs = [], ys = [], rawX = [], rawY = [];
+         let dx = 0, dy = 0; // the decimals of the data (feature/screen-digits)
+         for (let r = 0; r < D.rows.length; r++) {
+           const a = String(D.rows[r][0] || '').trim(), b = D.cols === 2 ? String(D.rows[r][1] || '').trim() : '';
+@@ -450,12 +453,12 @@
+           // ((B-10 R6-01) the decimals of a value as it is read (statPlain): 1.234 with a decimal comma is 1234, no decimals (it was 3: the
+           // sum of 1.234 and 2.345 shown 3.579,000)
+           xs.push(va); dx = Math.max(dx, decimalsOf(statPlain(a) || a));
+-          if (!plainOf.has(va)) plainOf.set(va, statPlain(a) || '');
++          rawX.push(statPlain(a));
+           if (D.cols === 2) {
+             const vb = statVal(b);
+             if (!isFinite(vb)) return fail(inputAt(r, 1), trf('t.row-enter-a-number-such-as.43bd77', 'Row {0}: enter a number, such as 12.5', '{0} 行目：数を入れてください（例：12.5）', r + 1).replace('12.5', toDisplay('12.5')));
+             ys.push(vb); dy = Math.max(dy, decimalsOf(statPlain(b) || b));
+-            if (!plainOf.has(vb)) plainOf.set(vb, statPlain(b) || '');
++            rawY.push(statPlain(b));
+           }
+         }
+         if (!xs.length) return fail(null, tr('t.enter-the-values-in-the.6ae8d2', 'Enter the values in the table, one in each row (or paste them)', '表に値を 1 行に 1 つずつ入れてください（貼り付けもできます）'));
+@@ -470,7 +473,10 @@
+         const Bd = (v, d) => nz(v, fmtDigits('stats', v, { m: 'dec', n: d === undefined ? dx : d, zeros: true }));
+         const R4 = (v) => fmtDigits('stats', v, { m: 'dec', n: 4, zeros: true });
+         if (D.cols === 1) {
+-          const s = statOne(xs), L = list(xs), dash = '—';
++          const s = statOne(xs), L = list(rawX), dash = '—';
++          const ordered = orderedData(rawX), count = s.lower.length;
++          const lowerExpr = ordered ? 'median(' + list(ordered.slice(0, count)) + ')' : '';
++          const upperExpr = ordered ? 'median(' + list(ordered.slice(ordered.length - count)) + ')' : '';
+           row(outs, tr('t.mean.51cda5', 'Mean', '平均'), 'x̄', A(s.mean), 'mean(' + L + ')', true);
+           row(outs, tr('t.count.66e129', 'Count', '個数'), 'n', String(s.n), String(s.n));
+           row(outs, tr('t.sum.fc9ce1', 'Sum', '合計'), 'Σx', Bd(s.sum), 'total(' + L + ')');
+@@ -479,11 +485,11 @@
+           if (!s.modes.length) mo.querySelector('.geo-val').classList.add('geo-val-text'); // (words, not a number)
+           row(outs, tr('t.standard-deviation-sample.bcd0c3', 'Standard deviation (sample)', '標準偏差（標本）'), tr('t.s-divided-by-n-1.6a0ff3', 's, divided by n − 1', 's、n − 1 で割る'), s.n > 1 ? A(Math.sqrt(s.vs)) : dash, s.n > 1 ? 'stdev(' + L + ')' : '');
+           row(outs, tr('t.standard-deviation.0f6b78', 'Standard deviation (population)', '標準偏差（母集団）'), tr('t.divided-by-n.a37545', 'σ, divided by n', 'σ、n で割る'), A(Math.sqrt(s.vp)), 'stdevp(' + L + ')');
+-          if (s.n > 1) row2(outs, tr('t.quartiles.a666c9', 'Quartiles', '四分位数'), '', ['Q1', A(s.q1), 'median(' + list(s.lower) + ')'], ['Q3', A(s.q3), 'median(' + list(s.upper) + ')']);
++          if (s.n > 1) row2(outs, tr('t.quartiles.a666c9', 'Quartiles', '四分位数'), '', ['Q1', A(s.q1), lowerExpr], ['Q3', A(s.q3), upperExpr]);
+           else row(outs, tr('t.quartiles.a666c9', 'Quartiles', '四分位数'), 'Q1 / Q3', dash, '');
+           row2(moreOut, tr('t.smallest-largest.36fd8d', 'Smallest / largest', '最小値 / 最大値'), '', ['min', Bd(s.min), 'min(' + L + ')'], ['max', Bd(s.max), 'max(' + L + ')']);
+           row(moreOut, tr('t.range.a16c5b', 'Range', '範囲'), tr('t.largest-smallest.7717d2', 'largest − smallest', '最大 − 最小'), Bd(s.max - s.min), 'max(' + L + ') − min(' + L + ')');
+-          if (s.n > 1) row(moreOut, tr('t.interquartile-range.e032ad', 'Interquartile range', '四分位範囲'), 'Q3 − Q1', A(s.q3 - s.q1), 'median(' + list(s.upper) + ') − median(' + list(s.lower) + ')');
++          if (s.n > 1) row(moreOut, tr('t.interquartile-range.e032ad', 'Interquartile range', '四分位範囲'), 'Q3 − Q1', A(s.q3 - s.q1), ordered ? upperExpr + ' − ' + lowerExpr : '');
+           if (s.n > 1) row2(moreOut, tr('t.variance-sample-population.dadc77', 'Variance (sample / population)', '分散（標本 / 母集団）'), '', ['s²', A(s.vs), 'var(' + L + ')'], ['σ²', A(s.vp), 'stdevp(' + L + ')^2']);
+           row2(moreOut, tr('t.quartiles-as-in-spreadsheets.f55dcd', 'Quartiles as in spreadsheets', '表計算ソフトの四分位数'), 'QUARTILE.INC', ['Q1', A(s.inc1), 'quartile(' + L + ', 1)'], ['Q3', A(s.inc3), 'quartile(' + L + ', 3)']);
+           drawChart(xs, s, dx);
+@@ -544,7 +550,7 @@
+           row(moreOut, m[1], 'R² = ' + (isFinite(m[5]) ? R4(m[5]) : '—') + at, m[2], m[3]);
+         }
+         const xm = statSum(xs) / xs.length, ym = statSum(ys) / ys.length; // (B-10 R4-08)
+-        row2(moreOut, tr('t.means-of-x-and-y.53080c', 'Means of x and y', 'x と y の平均'), '', ['x̄', A(xm, dx), 'mean(' + list(xs) + ')'], ['ȳ', A(ym, dy), 'mean(' + list(ys) + ')']);
++        row2(moreOut, tr('t.means-of-x-and-y.53080c', 'Means of x and y', 'x と y の平均'), '', ['x̄', A(xm, dx), 'mean(' + list(rawX) + ')'], ['ȳ', A(ym, dy), 'mean(' + list(rawY) + ')']);
+         // ((2.2.0, J6-05 of ChatGPT's sixth review) each point with the y of the line or curve chosen (ŷ) and the difference y − ŷ (the
+         // residual): how far each observed y is from what the fit predicts there, as a table (Copy, CSV, picture: showTable), under "More".
+         // x and y with the decimals of the data, ŷ and y − ŷ with two more (as the means). Worked out with the numbers of the fit
+diff --git a/page/app/0550-export.js b/page/app/0550-export.js
+index 471c770cfeee48e5d1d30ba9a946bd09e2252709..fc8f39c54dd9ea0dc99f6eddb0a4798ea7f285fa 100644
+--- a/page/app/0550-export.js
++++ b/page/app/0550-export.js
+@@ -36,7 +36,8 @@
+   function plainNumber(h) {
+     if (typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return '';
+     const t = h.result.split(/ [≈=] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-');
+-    return /^-?\d+(?:\.\d+)?(?:E-?\d+)?$/.test(t) ? t : '';
++    const dec = t.includes('×') ? sheetNumber(t) : t;
++    return /^-?\d+(?:\.\d+)?(?:E[+-]?\d+)?$/.test(dec) ? dec : '';
+   }
+   // ---- (1.17.1, item 13 of the list for 1.17: the owner's wish of 11-24, the choice of 11-29) a history file read back, QCalc Pro as
+   // exporting. A CSV file of "Export the history" in any of the 10 languages (its header, 1.22.0), "," between the cells or ";" with the decimal
+@@ -99,20 +100,48 @@
+   function histArith(t) {
+     // ((2.2.0, QRF-33) a value kept from a row of a % ends with "%" ((100)/(3) %): it is compared in the unit shown (33.333 %)
+     const s = String(t || '').replace(/[\s\u202f]/g, '').replace(/−/g, '-').replace(/[×*]/g, '*').replace(/÷/g, '/').replace(/%$/, '');
+-    if (!s || s.length > 2000) return NaN;
+-    let i = 0;
+-    const num = () => { const m = /^(\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?/i.exec(s.slice(i)); if (!m) return NaN; i += m[0].length; return Number(m[0]); };
++    if (!s || s.length > 2000) return null;
++    // Never round a CSV operand to binary64. Accept only the original, restricted arithmetic grammar.
++    // Bound the aggregate decimal shifts before expanding powers of ten in the rational calculation.
++    const { frac, parseDec, LIMITS } = QalcCore.numbers;
++    let i = 0, shifts = 0;
++    const invalid = () => { throw new RangeError('invalid history operand'); };
++    const num = () => {
++      const m = /^(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?/i.exec(s.slice(i));
++      if (!m) return invalid();
++      const x = parseDec(m[0].replace(/^\./, '0.'));
++      if (!x || (shifts += Math.abs(x.e)) > LIMITS.digits) return invalid();
++      i += m[0].length;
++      return x.e < 0 ? frac(x.m, 10n ** BigInt(-x.e)) : frac(x.m * 10n ** BigInt(x.e), 1n);
++    };
+     const atom = () => {
+-      if (s[i] === '-' || s[i] === '+') { const neg = s[i++] === '-'; const v = atom(); return neg ? -v : v; }
+-      if (s[i] === '(') { i++; const v = sum(); if (s[i] !== ')') return NaN; i++; return v; }
+-      return num();
++      let neg = false;
++      while (s[i] === '-' || s[i] === '+') { if (s[i] === '-') neg = !neg; i++; }
++      let v;
++      if (s[i] === '(') { i++; v = sum(); if (s[i++] !== ')') return invalid(); }
++      else v = num();
++      return neg ? frac(-v[0], v[1]) : v;
++    };
++    const prod = () => {
++      let v = atom();
++      while (s[i] === '*' || s[i] === '/') {
++        const o = s[i++], w = atom();
++        v = o === '*' ? frac(v[0] * w[0], v[1] * w[1]) : frac(v[0] * w[1], v[1] * w[0]);
++      }
++      return v;
++    };
++    const sum = () => {
++      let v = prod();
++      while (s[i] === '+' || s[i] === '-') {
++        const o = s[i++], w = prod();
++        v = frac(v[0] * w[1] + (o === '+' ? w[0] : -w[0]) * v[1], v[1] * w[1]);
++      }
++      return v;
+     };
+-    const prod = () => { let v = atom(); while (s[i] === '*' || s[i] === '/') { const o = s[i++], w = atom(); v = o === '*' ? v * w : v / w; } return v; };
+-    const sum = () => { let v = prod(); while (s[i] === '+' || s[i] === '-') { const o = s[i++], w = prod(); v = o === '+' ? v + w : v - w; } return v; };
+-    const v = sum();
+-    return i === s.length && Number.isFinite(v) ? v : NaN;
++    try { const v = sum(); return i === s.length ? v : null; }
++    catch (e) { if (e instanceof RangeError || e && e.name === 'RangeError') return null; throw e; }
+   }
+-  const histValueOk = (t) => Number.isFinite(histArith(t));
++  const histValueOk = (t) => !!histArith(t);
+   // ((ChatGPT's 2.1.1 review of 12-15, QRF-28) the longest expression a tool writes, so that every line it keeps is read back from the file:
+   // the price with its four boxes (price, tax, two discounts), each with the most a box takes (QalcCore.numbers.LIMITS.input significant
+   // digits, written with zeros at most twice that, a sign and a decimal point), and the words around them
+@@ -126,7 +155,7 @@
+   // value: its solutions [2  −2]); "" for a calculation
+   // ((2.2.0, fix/result-rounding, QRF-30) and how a kept value was shown rounded when not to the nearest: "down" or "up" (read back by
+   // parseHistoryFile; a file of 2.1 has neither: to the nearest, as before)
+-  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : 'noans') : '', h.cmp ? 'cmp' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : ''].filter(Boolean).join(' '));
++  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : 'noans') : '', h.cmp ? 'cmp' : '', h.cut ? 'cut' : '', h.big ? 'big' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : ''].filter(Boolean).join(' '));
+   // a list of numbers in brackets, the value of an equation's answer ([2  −2]; a matrix [1  2; 3  4])
+   const HIST_NUM = '[−-]?\\d+(?:\\.\\d+)?(?:E[+−-]?\\d+)?';
+   const HIST_VEC = new RegExp('^\\[\\s*' + HIST_NUM + '(?:(?:\\s+|\\s*;\\s*)' + HIST_NUM + ')*\\s*\\]$', 'i');
+@@ -136,25 +165,27 @@
+     const want = String(res).split('=').slice(1).map((p) => (new RegExp('^\\s*(' + HIST_NUM + ')(?:\\s|$)', 'i').exec(p) || [])[1]);
+     if (!want.length || want.some((x) => !x) || String(t).length > 2000) return false;
+     const v = /^\[(.*)\]$/.exec(String(t).trim()), got = v ? v[1].trim().split(/\s*;\s*|\s+/) : [String(t).trim()];
+-    const num = (x) => Number(String(x).replace(/−/g, '-'));
+-    return (v ? HIST_VEC.test(String(t).trim()) : new RegExp('^' + HIST_NUM + '$', 'i').test(got[0])) && got.length === want.length && got.every((g, i) => num(g) === num(want[i]));
++    const num = (x) => String(x).replace(/−/g, '-');
++    return (v ? HIST_VEC.test(String(t).trim()) : new RegExp('^' + HIST_NUM + '$', 'i').test(got[0])) && got.length === want.length && got.every((g, i) => QalcCore.numbers.decEq(num(g), num(want[i])));
+   }
+-  // (the value v of a file's line and its answer as kept (res: "33.3", "1458", "0.3333333333"): v is within half a unit of the last
+-  // digit shown of the answer, or equal to it at 12 significant digits)
+-  // (how: how the answer was shown rounded, 'down' or 'up' (QRF-30); else to the nearest)
++  // Compare the fraction in units of the last printed digit. Keep the same rounding policy as fitsShown.
+   function histValueFits(t, res, how) {
+-    // ((QRF-22) an exact decimal: compared with the answer shown exactly (its rounding, digit by digit; "m × 10^e" read as the decimal)
+-    if (histDec(t)) {
+-      // ((2.2.0, QRF-33) a profit shown with its sign, "+0円": the "+" is not part of the number)
+-      const sh = String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/^\+/, '').replace(/[^\d.E+\-^]+$/i, '').replace(/×10\^([+-]?\d+)$/, 'E$1');
+-      return QalcCore.numbers.fitsShown(t.replace(/^−/, '-'), sh, how === 'down' || how === 'up' ? how : 'near');
+-    }
+-    const v = histArith(t), m = /^-?(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?$/i.exec(String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/[^\d.E+-]+$/i, ''));
+-    if (!Number.isFinite(v) || !m) return false;
+-    // ((2.1.0, B-10 R6-06) an integer shown with fewer significant digits ends in zeros: 1,600 of 1,648 (2 digits) is within 50
+-    const z = m[2] ? 0 : /0*$/.exec(m[1])[0].length;
+-    const r = Number(m[0]), unit = Math.pow(10, -((m[2] || '').length) + (m[3] ? Number(m[3]) : 0) + (z < m[1].length ? z : 0));
+-    return Math.abs(v - r) <= unit / 2 * (1 + 1e-9) || Math.abs(v - r) <= 1e-12 * Math.max(1, Math.abs(r));
++    const sh = String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/^\+/, '').replace(/[^\d.E+\-^]+$/i, '').replace(/×10\^([+-]?\d+)$/, 'E$1');
++    if (histDec(t)) return QalcCore.numbers.fitsShown(t.replace(/^−/, '-'), sh, how === 'down' || how === 'up' ? how : 'near');
++    const m = /^-?(\d+)(?:\.(\d+))?(?:E[+-]?\d+)?$/i.exec(sh);
++    const v = m && histArith(t), r = m && QalcCore.numbers.parseDec(sh);
++    if (!v || !r) return false;
++    let end = m[1].length;
++    if (!m[2]) while (end && m[1][end - 1] === '0') end--;
++    const zeros = end ? m[1].length - end : 0;
++    const top = r.e < 0 ? v[0] * 10n ** BigInt(-r.e) : v[0];
++    const den = r.e > 0 ? v[1] * 10n ** BigInt(r.e) : v[1];
++    const target = r.m * den, unit = den * 10n ** BigInt(zeros);
++    const abs = (x) => x < 0n ? -x : x;
++    if (how !== 'down' && how !== 'up') return 2n * abs(top - target) <= unit;
++    if (target && (top < 0n) !== (target < 0n)) return false;
++    const delta = how === 'down' ? abs(top) - abs(target) : abs(target) - abs(top);
++    return delta >= 0n && delta < unit;
+   }
+   // ((2.1.0, fix/tool-lines-csv, B-10 A06) a line of a tool read from a history file: { tool, icon, tin } from the tool's column (its id, the
+   // icon and the input from the expression's cell "🔢 255"), or, in a file written before that column (2.0.0 to 2.1.0), from the icon of a
+@@ -252,6 +283,9 @@
+   }
+   function histSameLine(h, f) {
+     if ((h.tool !== undefined) !== (f.tool !== undefined)) return false;
++    if (f.star && !h.star) return false;
++    if (f.kindKnown && (histKindCell(h) !== histKindCell(f) || insertText(h) !== insertText(f))) return false;
++    if (!!h.cut !== !!f.cut || !!h.big !== !!f.big) return false;
+     const fa = f.tool !== undefined ? 'tool|' + String(f.result || '') : (f.approx ? '≈|' : '=|') + String(f.result || '');
+     const sameAns = histAnswerKey(h) === fa || (f.tool === undefined && String(h.result) === String(f.result) && !!h.approx === !!f.approx);
+     // ((B-10 R6-03) a file of the form of 2.1 says the kind: a value kept from a tool is not a calculation of the same answer)
+@@ -292,6 +326,18 @@
+     const col = {};
+     for (const k of Object.keys(HIST_HEAD)) col[k] = head.findIndex((c) => HIST_HEAD[k].indexOf(c) >= 0);
+     if (col.expr < 0 || col.result < 0) return { error: 'histformat' };
++    // Only one destination per source ID. Check before filtering, matching or allocating any numbers.
++    if (col.no >= 0) {
++      const ids = new Set();
++      for (let i = 1; i < rows.length; i++) {
++        const raw = String(rows[i][col.no] || '').trim();
++        if (!/^\d{1,9}$/.test(raw)) continue;
++        const id = raw.replace(/^0+/, '');
++        if (!id) continue;
++        if (ids.has(id)) return { error: 'histformat' };
++        ids.add(id);
++      }
++    }
+     // ((2.1.0, B-10 R6-03) the columns of the form of 2.1, by their headings (a form of 2.1 or later of 2.x); none: written before 2.1
+     for (const k of ['kind', 'value']) col[k] = head.findIndex((c) => { const m = HIST_FORM.exec(c); return !!m && m[3] === k && +m[1] === 2 && +m[2] >= 1; });
+     col.context = head.indexOf(HIST_CONTEXT.toLowerCase());
+@@ -328,6 +374,7 @@
+       const h = { expr, result: res, approx, base: 10, angle: S.angle, msgs: [], t: t || now - (rows.length - i) };
+       // ((2.1.0, B-10 R6-03) a value kept from a tool (not ans), and the value of a line for #n: plain arithmetic of numbers that is within
+       // the rounding of the answer shown (a value that is not that of its answer is not taken: the answer stays what #n uses)
++      if (res.endsWith('…') || res.includes(' … ')) h.cut = true; // including pre-flag files
+       if (col.kind >= 0) {
+         h.kindKnown = true;
+         const kinds = String(r[col.kind] || '').trim().split(/\s+/);
+@@ -336,6 +383,8 @@
+         if (kinds.indexOf('formula') >= 0 && fitFormOk(expr)) { h.formula = true; h.input = expr; }
+         // ((2.1.0, B-10 C1) the answer of an equation or a comparison: so again (it came back as a calculation: "= x = 2", #n gave x)
+         if (kinds.indexOf('cmp') >= 0) h.cmp = true;
++        if (kinds.includes('cut')) h.cut = true;
++        if (kinds.includes('big')) h.big = true;
+         if (kinds.indexOf('down') >= 0) h.shownHow = 'down'; else if (kinds.indexOf('up') >= 0) h.shownHow = 'up'; // ((QRF-30)
+       }
+       const val = col.value >= 0 ? unguard(r[col.value]) : '';
+@@ -358,7 +407,8 @@
+   // is found before the file is written (saveChecked)
+   // ((fix/r2-safestore, SS-02) the answer shown without the separators of the groups of three (ungroupText, and a space between digits):
+   // "1 600円" is read back "1600円", 1,234,567.5 as 1234567.5, the same numbers; how an answer is grouped is not what it is)
+-  const histCsvKey = (h) => JSON.stringify([!!h.tool, h.tool ? h.tool + '\u0001' + h.tin : h.expr, ungroupText(displayResult(h)).replace(/(\d)[\s\u202f\u2009\u00a0]+(?=\d)/g, '$1'), !!h.star, String(h.note || '').trim(), h.n || h.old || 0, h.noans && typeof h.input === 'string' ? h.input : '', csvContext(h)]);
++  const histCsvKey = (h) => JSON.stringify([!!h.tool, h.tool ? h.tool + '\u0001' + h.tin : h.expr, ungroupText(displayResult(h)).replace(/(\d)[\s\u202f\u2009\u00a0]+(?=\d)/g, '$1'), !!h.star, String(h.note || '').trim(), h.n || h.old || 0, h.noans && typeof h.input === 'string' ? h.input : '', csvContext(h),
++    histKindCell(h), insertText(h), h.unc || [], h.base || 10]);
+   // (fix/r2-safestore: what else the reading found, by the lines read: the lines it could not read, whether the file has numbers, its form)
+   const HIST_READ = new WeakMap();
+   const HIST_CSV = CODECS.add({

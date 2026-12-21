@@ -1,0 +1,6 @@
+300 rows. Interleave original / trial, 4 warmups then median of 21. Node v24.24.0 JS only.
+search 3.758 3.008 ms
+encode 9.086 10.893 ms
+decode 5.814 6.819 ms
+match 2.284 2.013 ms
+checked 17.863 18.104 ms

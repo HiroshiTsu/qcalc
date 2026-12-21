@@ -1,0 +1,45 @@
+✔ A1 append distinguishes same displayed result and different operand; second append is idempotent (431.860506ms)
+✔ A2 a pin in a file is retained even if the local answer is the same (51.484966ms)
+✔ A3 duplicate numeric ID in the file is rejected before append (25.819347ms)
+✔ A4 a modified solution value differing by one at 2^53 must not override the result (135.740954ms)
+✔ A4 control: equivalent decimal and vector signs still work, unequal exponents do not (13.476248ms)
+✔ A5 stored uncertainty must survive CSV or trigger an explicit export warning (73.770262ms)
+✔ A5 a different exact expression behind a decimal must not pass as lossless (37.235665ms)
+✔ A5 unprefixed hexadecimal result cannot be certified after loss of its base (49.253564ms)
+✔ A6 fitHistory, 6 x 200000 digits: old truncated line remains unusable, last value intact (339.399777ms)
+✔ A6 older file with an ellipsis cannot supply a #n operand (61.346906ms)
+✔ A7 table copy -> paste to history keeps the sign, preserves external accounting convention (82.968668ms)
+✔ A8 decimal inference for a fullwidth column precedes conversion to expressions (36.24074ms)
+✔ A9 while RPN ENTER is waiting for the engine preserve new input and selection (62.463565ms)
+✔ A10 a formula cannot bypass a refused unit sum in the bar (86.426678ms)
+✔ A10 pending sum cannot be bypassed by opening the menu early (38.136443ms)
+✔ A10 control: convertible time and a symbolic sum are permitted (102.15844ms)
+✔ A11 statistics and plain CSV support positive exponents and raised notation (45.092575ms)
+✔ A11 a base-prefixed value from a file is not zero with a unit (39.863526ms)
+✔ A12 controls: decimal diagnostic and trailing whitespace (20.420752ms)
+✔ controls: restart using stored JSON, pin, note, ans and #n (53.397295ms)
+✔ controls: 200000 digit decimal preserved through CSV and #n, no native evaluation (145.009069ms)
+✔ controls: 10 UI languages, 11 device locales, decimal auto detection and localized CSV (415.176659ms)
+✔ A13 no rounded binary arithmetic when verifying a stored expression from a CSV (21.583595ms)
+✔ A13 controls: exact fractions, percentages, rounding, invalid syntax and division by zero (17.633464ms)
+✔ A14 quoted text does not schedule unrelated dependents when a variable changes (20.146947ms)
+✔ A12 controls: deletion after numerical coefficient, original empty parentheses and symbols (22.706517ms)
+✔ controls: apply a symbol suggestion at its caret, preserve suffix and ignore obsolete word (25.168929ms)
+✔ A13 rational boundary controls for coefficient and sign, independently compared as integers (109.904493ms)
+✔ control: 300 rows selected, expression in order at caret and no omissions (117.511397ms)
+✔ control: an unambiguous edited expression sent to preview matches commit (101.647214ms)
+✔ control: avoid stale selection formula if the target disappears before menu reply (25.227767ms)
+✔ A15 history -> stats after a format change to comma: keep new and previous table (39.522821ms)
+✔ A15 paste -> stats after a format change to comma: keep new and previous table (27.406221ms)
+✔ A15 history -> stats after a format change to dot: keep new and previous table (34.72512ms)
+✔ A15 paste -> stats after a format change to dot: keep new and previous table (23.209362ms)
+✔ A16 stats engine list and sorted halves preserve distinct decimals with identical binary64 values (25.207085ms)
+✔ A16 controls: ordinary fractional values keep order and sorted halves (23.284423ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3753.608154

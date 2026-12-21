@@ -1,0 +1,10 @@
+v24.24.0 linux x64 milliseconds, warmed median of 3, no engine or rendering
+{"n":2000,"formatLength":4004,"pasteLength":2004,"format":"0.109","paste":"0.042"}
+{"n":4000,"formatLength":8004,"pasteLength":4004,"format":"0.041","paste":"0.028"}
+{"n":8000,"formatLength":16004,"pasteLength":8004,"format":"0.077","paste":"0.040"}
+{"n":16000,"formatLength":32004,"pasteLength":16004,"format":"0.150","paste":"0.031"}
+300 rows {"search":"5.466","csvEncode":"25.071","csvParse":"47.062","compare":"18.286","checked":"32.035"}
+{"n":2000,"del":"0.003","suggest":"0.153"}
+{"n":4000,"del":"0.002","suggest":"0.025"}
+{"n":8000,"del":"0.016","suggest":"0.100"}
+{"n":16000,"del":"0.004","suggest":"0.082"}
