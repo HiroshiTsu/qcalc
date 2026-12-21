@@ -10,10 +10,54 @@
 //   EU04 a line kept has the engine's answer with it (uses: bq and ub for bqub + 0; ans 1 for ansub + bq)
 // Until the fix the page read bqub as a name of its own (bqub + 0 stayed 30) and ansub as no ans (ansub + bq, worked out again for bq,
 // took the engine's ans of now).
+// ((2.2.1, T2b-1 to T2b-5 of QCalc実装2's review handoff/reviews/qcalc-impl2-221b.md, the owner's decision of 12-22: all in 2.2.1)
+//   EU05 5, ansπ, 7, 100; line 1 edited to 6, "Also the lines below": ansπ is 6π, and then ans + 0 is 100 (the newest line). Until the
+//        fix 6: the engine's ans was left at the ans given for ansπ (T2b-1)
+//   EU06 a line with no answer of the engine (an old history: the lines read back with no uses): bq edited, bqub + 0 is asked then and
+//        worked out again (50). Until the fix it stayed 30, with no question about the lines below (T2b-2)
+//   EU07 a question about a line that failed (no reply: timeout) is asked again later: the line then has the engine's answer. Until the
+//        fix it had uses: false for good (T2b-4)
+//   EU08 the question is asked with the line's settings (opts), as its calculation (T2b-5)
+//   EU09 a line whose question has not been answered yet when a line above it is edited: asked then, and worked out again (71). Until
+//        the fix read by the core alone (51) (T2b-3)
+//   EU10 a line edited into ansπ: its ans is the line above it (6π, so 6π²), not the engine's ans of now; ans + 0 stays the newest line
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-engineuses221.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const BASE = process.env.BASE || 'http://127.0.0.1:8877/';
 const C = counter('EU');
+// a line edited in place: its expression tapped, the field changed, =, and "Also the lines below" when it is asked (false: not asked)
+async function edit(H, n, text) {
+  const e = (await H.page.evaluateHandle((n) => { const it = Array.from(document.querySelectorAll('.h-item')).find((x) => x._h && x._h.n === n); return it && it.querySelector('.h-expr'); }, n)).asElement();
+  await e.scrollIntoViewIfNeeded(); await e.click(); await sleep(800);
+  await H.page.evaluate((t) => { const x = document.getElementById('expr'); x.value = t; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, text);
+  await sleep(1200);
+  await H.page.evaluate(() => document.querySelector('#grid .key.eq').click()); // (the key = by its class, not its label)
+  let asked = false;
+  for (let i = 0; i < 20 && !asked; i++) { await sleep(300); asked = !!(await H.sheetKey('all')); }
+  return asked;
+}
+// the kept lines once ok(lines) (or 20 s)
+async function settle(H, ok) { let l = []; for (let i = 0; i < 40; i++) { await sleep(500); l = await H.lines(); if (ok(l) && i > 4) break; } return l; }
+// until every line has the engine's answer (or 20 s: an engine under qemu)
+async function answered(H, n) { let l = []; for (let i = 0; i < 80; i++) { await sleep(250); l = await H.lines(); if (l.length === n && l.every((h) => h.uses !== undefined)) break; } return l; }
+// the questions "uses" sent by the page: held back (window.__holdUses), or answered with the bridge's own "no reply" (window.__failUses)
+const watchUses = (H) => H.page.evaluate(() => {
+  const d = window.QalcDev, send = d.send.bind(d);
+  window.__held = []; window.__holdUses = false; window.__failUses = 0;
+  window.__release = () => { const l = window.__held; window.__held = []; for (const x of l) send(x); };
+  d.send = (line) => {
+    let o = null;
+    try { o = JSON.parse(line); } catch (e) { }
+    if (o && o.cmd === 'uses' && window.__holdUses) { window.__held.push(line); return undefined; }
+    if (o && o.cmd === 'uses' && window.__failUses > 0) {
+      window.__failUses--;
+      setTimeout(() => window.QalcBridge.receiveText(JSON.stringify({ id: o.id, ok: false, code: 'timeout', error: 'No reply from the calculation engine' })), 50);
+      return undefined;
+    }
+    return send(line);
+  };
+});
+const sorted = (o) => JSON.stringify(o && typeof o === 'object' ? Object.keys(o).sort().reduce((a, k) => { a[k] = o[k]; return a; }, {}) : o);
 
 (async () => {
   const browser = await chromium.launch();
@@ -40,7 +84,56 @@ const C = counter('EU');
     const u = (h) => (h && h.uses) || {};
     C.check('EU04', 'a kept line has the engine\'s answer: bqub + 0 uses bq and ub, ansub + bq ans 1', ['bq', 'ub'].every((n) => (u(kept[2]).names || []).indexOf(n) >= 0)
       && (u(kept[4]).ans || []).indexOf(1) >= 0, { uses: kept.map((h) => h.uses) });
+    // (T2b-5) the question about bqub + 0 with the settings its calculation had
+    const asks = await H.asks(), q = asks.find((a) => a.cmd === 'uses' && a.expr === 'bqub + 0'), c = asks.find((a) => a.cmd === 'calc' && a.expr === 'bqub + 0' && !a.preview);
+    C.check('EU08', 'the question about a line has its settings (opts), as its calculation', !!(q && c && q.opts && sorted(q.opts) === sorted(c.opts)), { uses: q, calc: c && c.opts });
     await H.ctx.close();
+
+    // (T2b-1, and the line edited into a hidden ans)
+    const A = await open(browser, BASE, C, {});
+    for (const e of ['5', 'ansπ', '7', '100']) await A.calc(e);
+    await answered(A, 4);
+    const askedA = await edit(A, 1, '6');
+    const la = await settle(A, (l) => l[1] && /^6π/.test(l[1].result));
+    const r5 = await A.calc('ans + 0');
+    C.check('EU05', '5, ansπ, 7, 100; line 1 edited to 6: ansπ is 6π, and ans + 0 is then 100, the newest line', !!(la[1] && /^6π/.test(la[1].result)) && String(r5.result) === '100', { asked: askedA, lines: la.map((h) => [h.expr, h.result]), ans: r5.result });
+    await edit(A, 3, 'ansπ');
+    const l10 = await settle(A, (l) => l[2] && l[2].expr === 'ansπ');
+    const r10 = await A.calc('ans + 0');
+    C.check('EU10', 'line 3 edited into ansπ: its ans is line 2 (6π), so 6π² ≈ 59.2176; ans + 0 is still the newest line (100)', !!(l10[2] && /59\.2176/.test(l10[2].result)) && String(r10.result) === '100', { lines: l10.map((h) => [h.expr, h.result]), ans: r10.result });
+    await A.ctx.close();
+
+    // (T2b-2, T2b-3, T2b-4) the lines of an old history (read back with no uses), a question not answered yet, a question that failed
+    const B = await open(browser, BASE, C, {});
+    for (const e of ['ub := 10', 'bq := 3', 'bqub + 0']) await B.calc(e);
+    await answered(B, 3);
+    await B.page.evaluate(() => { const t = localStorage.getItem('qalc.history'), pre = t.charCodeAt(0) === 1 ? t.slice(0, t.indexOf('\u0001', 2) + 1) : '', l = JSON.parse(t.slice(pre.length)); l.forEach((h) => delete h.uses); localStorage.setItem('qalc.history', pre + JSON.stringify(l)); });
+    await B.page.reload();
+    await sleep(6000);
+    await watchUses(B);
+    const old = (await B.lines()).map((h) => h.uses);
+    const asked6 = await edit(B, 2, 'bq := 5');
+    const l6 = await settle(B, (l) => l[2] && l[2].result === '50');
+    C.check('EU06', 'lines read back with no answer of the engine: bq := 5, bqub + 0 asked then and worked out again (50)', !!(l6[2] && l6[2].result === '50'), { before: old, asked: asked6, lines: l6.map((h) => [h.expr, h.result, h.uses]) });
+    await B.page.evaluate(() => { window.__holdUses = true; });
+    await B.calc('bqub + 1');
+    await sleep(2500); // (its question is sent 1 s after the save, and held back)
+    await B.page.evaluate(() => { window.__holdUses = false; });
+    const held = await B.page.evaluate(() => window.__held.length);
+    const asked9 = await edit(B, 2, 'bq := 7');
+    const l9 = await settle(B, (l) => l[3] && l[3].result === '71');
+    C.check('EU09', 'bqub + 1 not answered yet when bq is edited to 7: asked then and worked out again (71; bqub + 0 70)', held > 0 && !!(l9[3] && l9[3].result === '71' && l9[2].result === '70'), { held, asked: asked9, lines: l9.map((h) => [h.expr, h.result, h.uses]) });
+    await B.page.evaluate(() => window.__release());
+    await sleep(1500);
+    await B.page.evaluate(() => { window.__failUses = 1; });
+    await B.calc('ubbq + 2');
+    await sleep(3000); // (its question failed: no reply)
+    const failed = (await B.lines())[4];
+    await B.calc('1'); // (a line more: the history saved, and the lines with no answer asked again 1 s later)
+    const l7 = await settle(B, (l) => l[4] && l[4].uses && typeof l[4].uses === 'object');
+    const u7 = (l7[4] && l7[4].uses) || {};
+    C.check('EU07', 'a question that failed (no reply) is asked again: ubbq + 2 then has the engine\'s answer (ub and bq)', ['ub', 'bq'].every((n) => (u7.names || []).indexOf(n) >= 0), { afterFail: failed && failed.uses, lines: l7.map((h) => [h.expr, h.uses]) });
+    await B.ctx.close();
   } catch (e) {
     C.check('EU-ERR', 'the test ran', false, String((e && e.stack) || e).slice(0, 600));
   } finally {
