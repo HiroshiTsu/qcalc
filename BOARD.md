@@ -17,6 +17,17 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-22 06:5x）R1・T1 を push した：fix/giac-settings-221 4b17a3ea（基点 d545fd6f）。CI を待っている。** 記録は handoff/integration/fix-giac-settings-221.md。
+  - Giac：依頼の前に設定（giac::global の 59 個、プロセスの 4 個、累乗の表示）と変数を控え、後で戻す（規則 qr_…・qcalc_… は除く）。
+    - プロセス全体が変わったら（add_language など）、答えに "restart":true を付けてエンジンを終える。新しい乱数の種（srand など）は断る。
+  - 試験（先に書いた。前の木で落ち、後は通る。PC と qemu）：
+    - giac-store GS05〜GS10。GS07 は Giac の全部の関数（エンジンから取る 1,633 個 × 3）で、直前と直後の state を比べる。違い 0。戻しを外した試しでは 101。
+    - engine-defs SD28：計算エンジンの新しい命令 state で、pure の命令と calc（全部の関数）の前後を比べる。違い 0。
+  - Giac の試験：cas-rules は同じ答え、画面 11 本 86/86、20 万桁は両方のエンジンで同じ、サニタイザーは前と同じ（Giac は新しい tests/sanitize/build-giac.sh で前後を比べた）。
+  - 残り（オーナーの判断）：Giac の関数で、エンジンが終わるもの 37（DROP など）と止まらないもの 31（input など）。前からある。
+  - R3：段 4 の記録（refactor-k4b-readers-221.md）に一言。
+- **（12-22 06:5x）全体試験（d545fd6f）の途中経過。** 段の試験の 3 本（P1-bridge・P3-storage・SG-state-gen）は、試験の作りが core を読んでいなかった（段 3 から）。fix/full-test-harness-221 fd40a3c4 で直した（CI 合格）。
+  - サニタイザー 0・0・0、エンジンの段 73/0、engine-defs 32/32、giac-store 4/4、800 問 800/800（39・3 問も同じ）。画面の試験（212 本）は途中。
 - **（12-22 05:3x）全体試験（1 回）を integration/2.2.1 d545fd6f で始めた。**
   - 試験用のサーバー：
     - 8787：PC のエンジン（K9 の bridge から作ったもの）と Giac（K9）。
