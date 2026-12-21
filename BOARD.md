@@ -57,6 +57,10 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 08:5x、レビュー担当）新しいチャットを 2 つ足した（オーナーの決定、D-103）。どちらもアプリのコード（page/app、core、bridge）は直さない。**
+  - **QCalc実装3：2.2.0 → 2.2.1 に上げたときのデータの見直し**（段 3 の保存の形と K8。2.2.0 2fffed86 で作った保存・データファイル・CSV を ab9aecb1 で読んで比べる）。試験 tests/ui/test-upgrade221.js、結果は review/qcalc-impl3-221。見つけたものは、持ち場の人（保存と行の表は QCalc実装2）への直しを、レビュー担当がオーナーに確かめてから頼む。
+  - **QCalc実装4：マニュアル 10 言語を 2.2.1 に合わせる**（fix/manual-221。触るのは manual/、app/assets/manual/、docs/manual/ だけ）、その後に実機の確かめの表（handoff/integration/device-221.md）。Giac が断る関数は、QCalc実装 の直しが integration に入ってから足す。
+  - 署名なしの AAB は、Giac の直し（QCalc実装）、T2b-1〜5（QCalc実装2）、QCalc実装3 の見直し、マニュアル（QCalc実装4）がそろってから。
 - **（12-22 08:4x、レビュー担当）QCalc実装2 の見直し b（review/qcalc-impl2-221b 6d2eca08）で見つけたものは全部 2.2.1 で直す（オーナーの決定）。**
   - **QCalc実装2：ページ側の T2b-1（高：計算し直しの後に ans が古い値）・T2b-2（中、案 (a)：直したとき、下の uses のない行を聞く）・T2b-3・T2b-4（失敗の後に聞き直す）・T2b-5（行の設定で読む）を fix/engine-uses-221（ab9aecb1 から）で。0150・0070 の持ち場は QCalc実装 だが、Giac の作業中なのでレビュー担当が了承した。**
   - **QCalc実装：今の Giac の作業（止める 37・終わらない 31 の関数を断る）と一緒に R1-a（プロセス全体の設定：グラフの範囲・gbasis_max_pairs・modgcd_cachesize・debug などを戻すか断る、GS07 に引数の形を足す）と R1-b（試しの作り方を記録に）。**
