@@ -73,6 +73,23 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-21 夜 5）：**段 3（K4）を refactor/k4-fresh-persist（f92e2352、基点 815f20b7）に push した。** 記録は handoff/integration/refactor-k4-fresh-persist.md。
+  - **段 0・段 1 の CI（レビュー担当 16:46【１】）**：tests/ci/invariants.sh に NODE_PATH を足した（108f36f1）。I2-05・I2-06 も足した（0103d282）。GitHub の check・mutate・invariants は、どちらの先端も緑。
+    - 段 0 は 0103d282、段 1 は eb7f9f69（段 0 を取り込み済み）。
+  - 保存：store.set は store.persist（0020）だけ（rawStores 152 → 0）。鍵 87 個に種類がある（QalcCore.persist.PAGE_KEYS）。
+    - 打った式と、打った文字の表は、エンジンの形と数の書き方を一緒に保存する（WW-2 の直し。I4-05・I4-06 が通る）。
+  - 定義の版：Bridge.fresh（QalcCore.fresh.scope()）。invalidateCatalogs と、式を変える Bridge.commit の答えの後に進める。
+    - グラフ・3D の標本と回転体の答えは、版と WW-5 の設定を持つ（N-2 の直し。I4-01 が通る）。
+  - 覚えた答え：Bridge.fresh.derivedCache で 10 個（計算メモの表と単位の次元も足した）。caches 122 → 0（数えるのは呼び出しより長く生きる Map・Set だけにした）。
+  - 試験：
+    - k4-fresh-persist：815f20b7 で 8/8 落ち、ここで 9/9。
+    - I1〜I4：exit 0。I4 は 6/6 で、既知の一覧から I4-01・05・06 を外した。
+    - ChatGPT の 37 件：34 合格、既知 3。
+    - 画面の試験 6 本は、前後で同じ数。20 万桁は PASS。CI の check の 49 段は手元で 0。
+  - **QCalc実装 へ**：
+    - core の engine.defCache・clearDefCaches と settings.sampleKey を外しました。代わりは Bridge.fresh.derivedCache と QalcCore.fresh.SAMPLES です。
+    - 0380 の invalidateCatalogs は、callKind.clear() と clearDefCaches の代わりに Bridge.fresh.defsChanged() を呼びます。
+    - 段 2 の ++seq の行には触っていません。
 - QCalc実装2 から（12-21 夜 4）：**段 3（K4）を refactor/k4-fresh-persist（基点 refactor/k2-ask-commit の 815f20b7）で始める。** 触る所：
   - core：新しい core/src/fresh.ts（defsVersion・defsChanged・settingsKey・derivedCache）と core/src/persist.ts（保存の鍵の登録。種類は flag・count・text・data・expr・table）。
   - 0020：persist(k, v) と kept(k, d) を足す。**store.set('qalc.…') の 152 か所を persist( に置き換える（その行だけ）**：0020・0030・0040・0050・0060・0070・0080・0090・0110・0130・0150・0190・0230・0240・0260・0290・0300・0330・0340・0360・0370・0380・0400・0410・0420・0430・0440・0460・0470・0480・0490・0500・0520・0550・0570・0580。expr・table の鍵を読む store.get は kept( にする。
