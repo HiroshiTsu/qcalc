@@ -1,6 +1,6 @@
 # app.js の部品のつながり（core/tools/parts.mjs で作った。手で直さない）
 
-2.2.0 の D-056【３】：部品を本当の script にするための数。部品の外の名前（ページの関数 start() の名前でほかの部品にあるもの）を使う数 **2463**、start() の let（共有の状態）**124**。どちらも下がるだけ（core/tools/parts-limits.json、CI）。
+2.2.0 の D-056【３】：部品を本当の script にするための数。部品の外の名前（ページの関数 start() の名前でほかの部品にあるもの）を使う数 **2462**、start() の let（共有の状態）**124**。どちらも下がるだけ（core/tools/parts-limits.json、CI）。
 名前空間 QC の script から start() に入る名前（今は 15：decAlign、decAdd、decMul、decNeg、decCmp、decDivText、decText、rotAzEl、rotMul、rotAxis、rotFix、flipZ、rotQuat、quatRot、quatSlerp）は数えない。
 
 ## 部品ごと
@@ -19,10 +19,10 @@
 | 0090-elements-2.js | 3007〜4032 | 69 | 38 | toInternal, exprEl, debounce, kept, releaseKept, ML, mlFromField, pruneTapMarks, wholeBtn, fromBand |
 | 0100-giac-1.js | 4033〜5532 | 130 | 27 | Bridge, S, engineOpts, tr, MAX_RESULT, settleLoss, plainerForms, trf, TAIL_RESULT, ansAgain |
 | 0110-giac-2.js | 5533〜6968 | 86 | 25 | history, referenceParts, ansOf, insertText, setAnsFromPage, ansLaterGiven, ansLater, Bridge, ansNowIndex, setAnsNos |
-| 0120-giac-3.js | 6969〜8265 | 133 | 20 | formGraphable, CF, FORMS, formValue, toast, tr, matrixExpr, boxText, resultNumbers, exactText |
-| 0130-next-steps-and-details-1.js | 8266〜8957 | 82 | 11 | stepJob, tr, insertText, parseMatrix, functionOfX, outerParens, plainNumber, MONEY, nfKey, NF |
-| 0140-next-steps-and-details-2.js | 8958〜10357 | 29 | 8 | STEPX, tr, trf, engineOpts, Bridge, toast, sheetResolve, closeSheet, kept, releaseKept |
-| 0150-a-line-of-the.js | 10358〜11325 | 131 | 44 | tr, fromBand, trf, history, exprEl, exprChanged, engineOpts, S, kept, releaseKept |
+| 0120-giac-3.js | 6969〜8264 | 133 | 20 | formGraphable, CF, FORMS, formValue, toast, tr, matrixExpr, boxText, resultNumbers, exactText |
+| 0130-next-steps-and-details-1.js | 8265〜8956 | 82 | 11 | stepJob, tr, insertText, parseMatrix, functionOfX, outerParens, plainNumber, MONEY, nfKey, NF |
+| 0140-next-steps-and-details-2.js | 8957〜10356 | 29 | 8 | STEPX, tr, trf, engineOpts, Bridge, toast, sheetResolve, closeSheet, kept, releaseKept |
+| 0150-a-line-of-the.js | 10357〜11325 | 130 | 44 | tr, fromBand, trf, history, exprEl, exprChanged, engineOpts, S, kept, releaseKept |
 | 0160-examples.js | 11326〜11536 | 15 | 8 | tr, setExpr, exprEl, commit, toolWith, decSign, openLoanTool, openPlotWith, panelStack, closePanel |
 | 0170-catalogs.js | 11537〜12250 | 28 | 12 | Bridge, tr, own, regionCurrency, fxRate, I18N, panel, listTabs, trf, debounce |
 | 0180-plot.js | 12251〜12532 | 13 | 12 | tr, commaMode, isDigit, normalizeExpr, hasVar, Bridge, engineNum, engineOpts, localMessage, sliderLetters |
@@ -68,7 +68,7 @@
 | 0570-back-pause.js | 34911〜35543 | 52 | 6 | varPopEl, closeVarPop, closeSheet, wvCancel, endHistEdit, closeHistSelect, closeHistSearch, closeDrawer, panelStack, closePanel |
 | 0580-boot.js | 35544〜35887 | 63 | 7 | S, tr, hasPro, openSettings, backupTip, newsCard, kept, exprEl, reviewRec, histEl |
 
-## start() の名前を使わない名前（QC の script に先に移せるもの：1036）
+## start() の名前を使わない名前（QC の script に先に移せるもの：1035）
 
 - 関数と const。let（状態）は入れない。値の const（要素の取得など）は、読み込みの時に動くので、移す前に確かめる。
 
@@ -98,8 +98,8 @@
 | 0240-solids-of-revolution.js | 19 | REV_AXES, revParen, revMinus, revPretty, revArcCache, revSolveCache, revPieces, pieceCuts, SEC_SHAPES, revCurves, canTurn, noFnReason |
 | 0430-display-digits-per-screen.js | 19 | DIGITS_GUARD, ENGINE_GUARD, JS_DIGITS, INT_DIGITS, INT_PRECISION, DIGIT_SCREENS, DIGIT_GROUP, inGroup, digitScreen, DIGITS_MIN, REGION_CURRENCY, regionCurrency |
 | 0540-pro.js | 19 | TRY3D_LINE, TERMS_READY, TERMS_URL, openTerms, cautionLine, joinSentences, PRO_FIXED, PRO_PHOTO, PRO_PHOTO_LANG, PRO_LINE, PRO_INFO, PRO_ORDER |
-| 0150-a-line-of-the.js | 18 | editBand, fromEl, ANGLE_FN, ANGLE_NAME, cellSpot, defName, escRe, quoted, usesName, ansUses, ENTRY_KEYS, snapEntry |
 | 0230-area.js | 18 | syncAreaBox, revLit, PARAM_NAMES, SHAPES2D, areaG, areaTyped, niceNumber, short, numberPart, splitRoots, showAreaMode, revealArea |
+| 0150-a-line-of-the.js | 17 | editBand, fromEl, ANGLE_FN, ANGLE_NAME, cellSpot, defName, escRe, usesName, ansUses, ENTRY_KEYS, snapEntry, flashLines |
 | 0360-stl-for-3d-printers.js | 15 | STL_LIMIT, STL_TURNS, meshNew, meshPt, meshTri, meshRevolve, meshLoft, meshDone, meshVolume, meshCheck, stlText, polySimplify |
 | 0470-statistics-2.js | 14 | CONV_HIDE, distMoments, distRange, distExpr, distDiscreteQuantile, binomExactAtLeast, chartCanvas, niceTicks, binStep, statPoly, STAT_CURVE_SHORT, STAT_PRO_CURVES |
 | 0350-sharing-the-graphs.js | 13 | shareApi, SHARE_FREE_W, GIF_W, GIF_FRAMES, GIF_DELAY, GIF_MAX, legendWords, drawMark, wrapText, cardCanvas, shareData, gifEncode |

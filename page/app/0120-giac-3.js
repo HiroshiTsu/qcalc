@@ -250,14 +250,13 @@
   // are when #n and ans are found, put in, renumbered (clear and its Undo, a file read, the notes) or said to be gone. Until then
   // "ans" + "#1" + #1 was "(23)" + "(23)" + (23), and "#99" alone said that there is no line #99. referenceParts(s, f): f on the parts
   // outside quotes; referenceText(s): s with what is in quotes made spaces (for finding); replaceRefs(s, f): #n outside quotes replaced
-  function referenceParts(s, convert) {
-    const text = String(s == null ? '' : s);
-    if (!/["']/.test(text)) return convert(text);
-    return text.split(/("[^"]*"|'[^']*')/).map((t, i) => i % 2 ? t : convert(t)).join('');
-  }
-  function referenceText(s) { return String(s == null ? '' : s).replace(/"[^"]*"|'[^']*'/g, ' '); }
+  // ((2.2.1 stage 4, K7) the texts in quotes as the one reading of the core reads them (QalcCore.lex, as the engine: a quote right after a
+  // value is the unit of feet or inches, 5'3" and x'). Until then any two quotes made a text here: in 5'3" + #1 + 2' the #1 was hidden)
+  function referenceParts(s, convert) { return QalcCore.lex.mapOutsideTexts(s, convert); }
+  function referenceText(s) { return QalcCore.lex.outsideTexts(s); }
   function replaceRefs(s, f) { return referenceParts(s, (t) => t.replace(LINE_REF, f)); }
-  const lineRefs = (e) => Array.from(referenceText(e).matchAll(LINE_REF)).map((m) => (m[1] === '?' ? '?' : Number(m[1])));
+  // ((K7) the references of the core's reading: #n with at most 9 digits, as LINE_REF; a longer one is no line (expandLineRefs says so))
+  const lineRefs = (e) => QalcCore.lex.refsIn(e).filter((n) => n === '?' || n.length <= 9).map((n) => (n === '?' ? '?' : Number(n))); // num-ok: index (the number of a line)
   function expandLineRefs(expr, get) {
     // ((2.1.0, B-10 A05) "#" with more digits than a number of a line can have: no such line, never sent to the engine as a comment)
     const long = /#(\d{10,})/.exec(referenceText(expr));
