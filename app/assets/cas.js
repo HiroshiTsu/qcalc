@@ -158,7 +158,10 @@
     const s = String(expr || '').trim().replace(/\\([A-Za-z])(?![A-Za-z0-9_])/g, '$1');
     if (!s || s.length > 2000 || /:=|#|"|\bto\b|→|°|%|‰|;|\\/.test(s)) return null;
     const t = tr(s);
-    return t && /[A-Za-z0-9]/.test(t) ? t.replace(/\s+/g, '') : null;
+    // ((2.2.1, RF-1 of the review of 12-21, K2) "=>" and "=<" store in Giac (5=>a: a is 5 for every later request, until Giac starts
+    // again), where the engine reads ≥ and ≤: no request, the engine's answer stands. Looked at in the text Giac would get (no spaces: x = > 2)
+    const g = t ? t.replace(/\s+/g, '') : '';
+    return /[A-Za-z0-9]/.test(g) && !/=>|=</.test(g) ? g : null;
   }
 
   // ((2.1.0, feature/cas-rules, D-024, D-028; PoC-11; R-9 of the review of 12-13) definite integrals Giac leaves as they are, worked out
