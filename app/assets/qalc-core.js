@@ -4,18 +4,12 @@
 var core = window.QalcCore = window.QalcCore || {};
 // ---- core/src/async.ts
 core.async = (function () {
-// QCalc core: the states of waiting (R3, refactor-design.md version 7 §5.2 row 5: Latest and Loader). Two rules written once:
-//   latest: only the newest request lives; an answer of an older one is dropped (M02, R5-11), by its generation, not by hand;
-//   once: a file loaded once for all who ask; a load that failed is tried again by the next who asks (until then each script of the
-//         page had its own "…Loading" with the same lines).
-/**
- * ((2.2.1, stage 2, K3) The table of the lanes: each way of the page that waits for an answer and then writes, with what it is. Its
- * generations come from latest(lane). A lane is a name: each panel made again gets a latest(lane) of its own. tests/refactor/async-lanes.cjs
- */
+// QCalc core: the states of waiting (R3). latest: only the newest request of a lane lives; once: a file loaded once for all who ask.
+/** ((2.2.1, K3) The lanes: each way of the page that waits and then writes (tests/refactor/async-lanes.cjs). */
 const LANES = Object.freeze({
     field: 'the input field: each change of its text',
     preview: 'the live answer (= makes it old too)',
-    programmer: 'the bits of the programmer\'s page',
+    programmer: 'the programmer\'s bits',
     suggest: 'the suggestions under the field',
     formCard: 'a form of a calculus or matrix card',
     valueTable: 'the table of values',
@@ -23,26 +17,26 @@ const LANES = Object.freeze({
     wholeAnswer: 'the sheet of the whole answer',
     wholeEdit: 'the live answer of that sheet',
     steps: 'the steps of a line',
-    olderLines: 'the older lines drawn after the start',
+    olderLines: 'the older history lines',
     plot: 'the samples of the 2D graph',
     graphZeros: 'the zeros and extrema of the 2D graph',
     graphTangent: 'the tangent of the 2D graph',
-    areaRange: 'the range a to b of the area tool',
-    areaLength: 'the length of a curve of the area tool',
+    areaRange: 'the area tool\'s range',
+    areaLength: 'the area tool\'s length',
     revolution: 'the solids of revolution',
     plot3d: 'the samples of the 3D graph',
-    volume: 'the volume and surface of a 3D graph',
+    volume: 'the volume of a 3D graph',
     shapes: 'the shapes and tanks',
     profile: 'the solid from a profile',
     stl: 'the STL file',
     measured: 'the volume from measured values',
-    definitions: 'the list of the user\'s definitions',
+    definitions: 'the user\'s definitions',
     selection: 'the bar of the selected lines',
     memory: 'the memory keys',
     everyday: 'the everyday calculations',
     notes: 'the lines of the notes',
     notesTable: 'the table of the notes',
-    distribution: 'the probability distributions',
+    distribution: 'the distributions',
     convert: 'the unit converter',
     cad: 'a CAD file read in parts',
     itPreview: 'the preview of the IT tools',
@@ -66,11 +60,7 @@ function latest(lane) {
         now() { return g; }
     });
 }
-/**
- * ((2.2.1, stage 2, K3) Every change of el.value through the property is a new generation of gen (the same text again is none): el.value
- * becomes an accessor of el that calls the one it had (a textarea's), or keeps the text for a plain property. Typing, pasting and an IME
- * change the text without it: the page counts them on "input".
- */
+/** ((2.2.1, K3) Each change of el.value through the property is a generation of gen (typing: the page counts "input"). */
 function countValue(el, gen) {
     let proto = Object.getPrototypeOf(el), d;
     while (proto !== null && (d = Object.getOwnPropertyDescriptor(proto, 'value')) === undefined)
