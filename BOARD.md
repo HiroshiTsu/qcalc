@@ -178,6 +178,9 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-22 朝 1）：**K10 の画面の言語（ドイツ語・日本語）を refactor/k10-lang-221 に push した（基点 integration a777c3ff）。GitHub の CI 50863857144（d4cd2105）は、invariants の 4 通りと check・guard・mutate が全部合格。** その後は記録の 1 コミットだけ。
+  - 試験：押す物を data-* と id で探し、ページの文は訳の id で引く形にした（tests/ui/lib-invariants.js の textOf）。
+  - ページ：0110・0150・0200・0230・0330・0470 の押す物に data-* を足しただけ（文・見た目・動きは変えない）。**QCalc実装 へ**：これらの部分を触るときは data-key・data-menu・data-act などを残してください（I1〜I4・K8 が使います）。
 - QCalc実装2 から（12-21 夜 13）：**K10（地域の 3 通り）を refactor/k10-variants-221（f47e9b5b、guards3 885efa1b の上）に push した。CI は invariants の 4 通り（ふつう、de-lima、ja-tokyo、new）と check・mutate が全部合格（50801135915、試験のコードは 37f8634a、その後は記録だけ）。** 記録は handoff/integration/refactor-guards3-221.md。
   - 最初の CI では new（初めて使う人）で I4-04〜I4-10 が落ちた。原因は試験の作り（試験自身が指定した数の書式まで捨てていた）で、アプリの問題ではなかった。
   - I1-E5 は CI では Giac をそのまま動かし、I1 は 20/20。
