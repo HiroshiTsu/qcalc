@@ -27,7 +27,7 @@
     for (const h of rows0 || history) {
       if (!h || typeof h !== 'object' || typeof h.expr !== 'string') continue;
       const shown = displayResult(h).replace(/^= /, '');
-      const value = !h.tool && typeof h.input === 'string' && (histDec(h.input) || histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '';
+      const value = histValueCell(h);
       rows.push([h.t ? when(h.t) : '', cell(h.tool ? (h.icon || '') + ' ' + (h.tin || '') : toDisplay(h.expr), true), cell(shown, true), h.tool ? '' : decSign(plainNumber(h)), h.star ? '★' : '', cell(h.note || '', true), h.n || '', h.tool || '', histKindCell(h), cell(value, true), csvContext(h)].map((x, i) => (i === 1 || i === 2 || i === 5 || i === 9 ? x : cell(x))).join(sep));
     }
     return '\ufeff' + rows.join('\r\n') + '\r\n';
@@ -155,6 +155,9 @@
   // a list of numbers in brackets, the value of an equation's answer ([2  −2]; a matrix [1  2; 3  4])
   const HIST_NUM = '[−-]?\\d+(?:\\.\\d+)?(?:E[+−-]?\\d+)?';
   const HIST_VEC = new RegExp('^\\[\\s*' + HIST_NUM + '(?:(?:\\s+|\\s*;\\s*)' + HIST_NUM + ')*\\s*\\]$', 'i');
+  // the value of a line that the file writes in its column "QCalc 2.1 value" (what #n takes: a value kept from a tool, the exact value of an
+  // answer when it is plain arithmetic or a decimal, the solutions of an equation), or ''
+  const histValueCell = (h) => (!h.tool && typeof h.input === 'string' && (histDec(h.input) || histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '');
   // the value of an equation's answer ("x = 2", "x = 2 or x = −2"): its solutions (2, [2  −2]), each the number after an "=" of the
   // answer, in order (a value that is not so is not taken)
   function histSolFits(t, res) {
@@ -266,7 +269,7 @@
       if (!ok) continue;
       const cands = (byKey.get(histMinute(h) + '|' + e) || []).filter((x) => !taken.has(x));
       const snapshot = Array.isArray(h.ansAt) ? mapSnapshot(h.ansAt, nos) : null;
-      const c = cands.find((x) => histSameLine(x, h) && (!h.contextKnown || !h.angle || h.tool || h.angle === x.angle)
+      const c = cands.find((x) => histSameLine(x, h) && histMergeOk(x, h) && (!h.contextKnown || !h.angle || h.tool || h.angle === x.angle)
         && (!snapshot || (Array.isArray(x.ansAt) && JSON.stringify(mapSnapshot(x.ansAt, present)) === JSON.stringify(snapshot))));
       if (!c) { if (cands.length) differ.add(h); continue; }
       taken.add(c); same.set(h, c);
@@ -289,8 +292,12 @@
     const fa = f.tool !== undefined ? 'tool|' + String(f.result || '') : (f.approx ? '≈|' : '=|') + String(f.result || '');
     const sameAns = histAnswerKey(h) === fa || (f.tool === undefined && String(h.result) === String(f.result) && !!h.approx === !!f.approx);
     // ((B-10 R6-03) a file of the form of 2.1 says the kind: a value kept from a tool is not a calculation of the same answer)
-    return sameAns && (!f.note || f.note === (h.note || '')) && (!f.kindKnown || !!f.noans === !!h.noans);
+    return sameAns && (!f.kindKnown || !!f.noans === !!h.noans);
   }
+  // ((2.2.1, ChatGPT's 3rd review, A2, D-077) whether the line of the file and the line there, the same line (histSameLine), are one line
+  // with the memos and ★ of both: the memo of the file none or the same (another memo: a line of its own, the memo there kept). ★ only on
+  // the file's line is put on the line there when the file is added (readHistoryFile); ★ only on the line there stays
+  const histMergeOk = (h, f) => !f.note || f.note === (h.note || '');
   // ((1.17.1, the review of 11-29 18:44, M3) the lines read get numbers of their own (never given twice, as always), and "#12" in their
   // expressions is changed to the new number of the line that was #12 in the file (or of the same line already in the history). A
   // reference to a line that is not in the file, or any reference in a file without the column "#" (written before 1.17.1), becomes
@@ -393,7 +400,8 @@
         if (kinds.indexOf('down') >= 0) h.shownHow = 'down'; else if (kinds.indexOf('up') >= 0) h.shownHow = 'up'; // ((QRF-30)
       }
       const val = col.value >= 0 ? unguard(r[col.value]) : '';
-      if (val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res, h.shownHow))) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
+      const took = !!val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res, h.shownHow));
+      if (took) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
       if (col.context >= 0 && !readContext(h, String(r[col.context] || ''))) return { error: 'histformat' };
       if (col.context >= 0) h.contextKnown = true;
       if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
