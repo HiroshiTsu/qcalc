@@ -795,24 +795,43 @@
   // det([1 2; 3 4 are worked out, the engine closes them; while a matrix is typed nothing is said), a number of base 16, 2 or 8 with all its
   // groups (0x12 34 56, 0b1010 1010 1111: the third group was looked at as decimal digits), a line's #n (#1 2 is #1 × 2). Digits after a
   // decimal sign are quoted with the number they belong to: "1.5 2" would be 1.52, or 1.5 × 2 (it said "5 2" would be 52)
+  // ((fix/next-ih-low, QCalc実装2's two LOW notes) the run is of whole numbers, each with its decimals and, in the format 1.234,5, its
+  // group dots: what is quoted is what the engine joins. "1 234.5 6" was quoted "234.5 6" (the engine reads 1234.56), "0.5 0.5" as
+  // "0.5 0" would be 0.50 (the engine leaves out a second decimal sign: 0.505), "1234 567.5" without its ".5". To multiply, the numbers
+  // written with their groups stay whole: 1 234.5 × 6
   function digitSpaces(raw) {
     let t = String(raw).replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g, ' ').replace(/"[^"]*"|'[^']*'/g, '§'); // num-ok: index (a character's code)
     for (let k = 0; k < 20 && /\[[^[\]]*\]/.test(t); k++) t = t.replace(/\[[^[\]]*\]/g, '§');
     t = t.replace(/\[[\s\S]*$/, '§').replace(/(?<![\p{L}\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*/giu, '§').replace(/#(?:\d+|\?)/g, '§');
-    for (const m of t.matchAll(/(?<![\p{L}\p{N}_])\d+(?: +\d+)+/gu)) {
+    const { dec, group } = NF, gd = group === '.' ? /\./g : /$^/; // (gd: the group dots of the format 1.234,5)
+    const D = dec === ',' ? ',' : '\\.', num = '(?:\\d+' + (group === '.' ? '(?:\\.\\d{3})*' : '') + '(?:' + D + '\\d+)*|' + D + '\\d+)';
+    for (const m of t.matchAll(new RegExp('(?<![\\p{L}\\p{N}_])(?<!\\d' + D + ')' + num + '(?: +' + num + ')+', 'gu'))) {
       const g = m[0].split(/ +/), at = m.index || 0; // num-ok: index
-      const dec = t[at - 1] === NF.dec && /\d/.test(t[at - 2] || ''); // (the digits after the decimal sign: 0.333 333 3)
-      if (dec ? g.slice(0, -1).every((x) => x.length === 3) && g[g.length - 1].length <= 3 : g[0].length <= 3 && g.slice(1).every((x) => x.length === 3)) continue;
-      const fr = g.length === 2 && !dec ? /^ *\/ *\d+/.exec(t.slice(at + m[0].length)) : null; // ("2 3/4": a mixed number as it is often written)
+      if (groupedRun(g, 0, dec, gd) === g.length) continue;
+      const fr = g.length === 2 && /^\d+ \d+$/.test(m[0]) ? /^ *\/ *\d+/.exec(t.slice(at + m[0].length)) : null; // ("2 3/4": a mixed number as it is often written)
       if (fr) return { typed: m[0] + fr[0], joined: g.join('') + fr[0].replace(/ /g, ''), write: g[0] + ' + ' + g[1] + fr[0].replace(/ /g, ''), frac: true };
-      // (after a decimal sign: the number from its first digit, 1.5 2)
-      let b = at - 1;
-      while (dec && b > 0 && /\d/.test(t[b - 1])) b--;
-      const lead = dec ? t.slice(b, at) : '', all = lead + m[0];
-      const typed = all.length > 40 ? all.slice(0, 40) + '…' : all;
-      return { typed, joined: (lead + g.join('')).slice(0, 40), write: lead + g.slice(0, 6).join(' × ') + (g.length > 6 ? ' × …' : ''), frac: false };
+      // (joined as the engine reads it: without the group dots, and a decimal sign after the first left out)
+      const all = g.join('').replace(gd, ''), p = all.indexOf(dec);
+      const joined = p < 0 ? all : all.slice(0, p + 1) + all.slice(p + 1).split(dec).join('');
+      const nums = [];
+      for (let i = 0; i < g.length && nums.length < 7;) { const k = groupedRun(g, i, dec, gd), w = g.slice(i, i + k).join(' '); nums.push(w.length > 24 ? w.slice(0, 20) + '…' : w); i += k; }
+      return { typed: m[0].length > 40 ? m[0].slice(0, 40) + '…' : m[0], joined: joined.slice(0, 40), write: nums.slice(0, 6).join(' × ') + (nums.length > 6 ? ' × …' : ''), frac: false };
     }
     return null;
+  }
+  // how many of the numbers of a run (g, from i; dec: the decimal sign, gd: the group dots) make one number written with its groups of
+  // three, at least 1: the integer groups (the first of 1 to 3 digits, the others of 3), then the decimals (groups of 3 but the last,
+  // 0.333 333 3). In one pass: an answer of 200,000 digits written with its groups is a run of 66,000 numbers
+  function groupedRun(g, i, dec, gd) {
+    const first = g[i].replace(gd, '').length;
+    let k = i, frac = -1; // (frac: the length of the last group of decimals, -1 before the decimal sign)
+    for (; k < g.length; k++) {
+      const x = g[k].replace(gd, ''), d = x.split(dec);
+      if (d.length > 2) return k === i ? 1 : k - i;
+      if (k > i && !(frac >= 0 ? frac === 3 && d.length === 1 && x.length <= 3 : first <= 3 && d[0].length === 3)) break;
+      if (d.length > 1) frac = d[1].length; else if (frac >= 0) frac = x.length;
+    }
+    return k - i; // (k > i: the first number is always taken)
   }
   // input that would mean something else than meant with a decimal comma: "1.5" (or 1.234 grouped)
   function formatProblem(raw) {
