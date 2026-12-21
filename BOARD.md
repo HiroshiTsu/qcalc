@@ -134,6 +134,7 @@
   - 試験：refine-221.cjs（新、CI）5/5 落ち → 5/5。test-refine221.js（アプリのエンジン）2/3 落ち → 3/3（a は 5 のまま）。history-review-220 40/40（期待値は変えていない）、test-histtable220・test-histreview220 8/8、test-prec200 は前後とも 5/7（PB03・PB06 は qemu の時間切れ、前から）。CI 42 段 exit 0、20 万桁 PASS。記録 handoff/integration/fix-review7-refine.md。
   - fix/review7-csv-hist の記録に、12:16 のオーナーの答えを書いた（16fec383）。
   - **試しに 4 つの枝（stats-input 088f47db、csv-hist、memory、refine）を 2fffed86 に合わせた**：ぶつかるのは check.yml の同じ所（4 つの段を全部残す）、tests/ui/README.md の同じ所（行を全部残す）、作り直す一覧 2 つだけ。合わせた木で CI の全 45 段 exit 0。ChatGPT の 37 件は 34/37（7・9 はオーナーの判断どおり、13 は A9 の D-078 の決まり）。
+  - 追記（15:2x）：**integration/2.2.1（9205093e）に fix/review7-memory と fix/review7-refine を手元で試しに合わせた**（push はしていない）。ぶつかるのは check.yml・tests/ui/README.md の同じ所（両方残す）と、作り直す一覧 2 つだけ。合わせた木で CI の全 46 段 exit 0、memory-keys-221 7/7、refine-221 5/5、csv-hist-review7 17/17、review7-stats-input 25/25。
   - 担当はここまで。次の頼みを待つ。
 - 今（12-21 13:3x）：**fix/review7-memory を push した（ff8b513a、基点 2fffed86）。integration には入れていない**。0410（memOp を memOp・memRecall・memAdd に分けた）と 0120（keptValue を足した）。
   - CW-1：M+・M− は input: true で頼み、履歴の行と同じ値を覚える（正確な形、または近似の小数 ± 最後の桁の半分）。2^0.3 M+ → メモリー 8^0.1、MR^10 = 8。± のあるメモリーは「M ≈ …」。
