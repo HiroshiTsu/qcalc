@@ -26,7 +26,7 @@
   // pressed before it old: one still waiting or on its way changes nothing (its answer is dropped). Until then each M+ added to the
   // memory as it was when pressed, and its answer was kept as it came: 1 M+ and 2 M+ at once gave 2, and 5 M+ and MC gave 5 back
   const memQueue = { last: Promise.resolve(), waiting: 0 };
-  const memGen = QalcCore.async.latest();
+  const memGen = QalcCore.async.latest('memory');
   function memOp(op) {
     if (!proGate('memkeys')) return Promise.resolve();
     if (op === 'MC') { memGen.next(); memory = ''; store.set('qalc.memory', memory); showMemory(); return Promise.resolve(); }

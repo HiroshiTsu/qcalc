@@ -8474,7 +8474,7 @@
   // ("Calculating…"), each with a short time limit; a row that cannot be had is left out, and closing the sheet stops
   // the rest. A tap on a row: put its expression into the field, keep it in the history, or copy its result.
   // ((R3) the generations of the details: QalcCore.async.latest)
-  const detailGen = QalcCore.async.latest();
+  const detailGen = QalcCore.async.latest('details');
   const UNIT_FAMILIES = [
     ['m', 'km', 'cm', 'mm', 'in', 'ft', 'yd', 'mi'], ['kg', 'g', 'lb', 'oz'], ['s', 'min', 'h', 'd'], ['L', 'mL', 'm³', 'gal'],
     ['m²', 'km²', 'ha', 'ft²', 'acre'], ['m/s', 'km/h', 'mph', 'kn'], ['J', 'kJ', 'kWh', 'kcal'], ['°C', '°F', 'K'],
@@ -25858,7 +25858,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // pressed before it old: one still waiting or on its way changes nothing (its answer is dropped). Until then each M+ added to the
   // memory as it was when pressed, and its answer was kept as it came: 1 M+ and 2 M+ at once gave 2, and 5 M+ and MC gave 5 back
   const memQueue = { last: Promise.resolve(), waiting: 0 };
-  const memGen = QalcCore.async.latest();
+  const memGen = QalcCore.async.latest('memory');
   function memOp(op) {
     if (!proGate('memkeys')) return Promise.resolve();
     if (op === 'MC') { memGen.next(); memory = ''; store.set('qalc.memory', memory); showMemory(); return Promise.resolve(); }
@@ -26889,7 +26889,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // the calculation starts: until then the answer of before stayed live (Keep in the history, Copy, the table), and an answer of
       // before that came back in that time was shown. The answers of before are dimmed and do nothing (inert) until the new one
       // ((R3, 2.2.0) the generations of QalcCore.async.latest, core/src/async.ts: the newest is the one that lives)
-      const gen = QalcCore.async.latest();
+      const gen = QalcCore.async.latest('everyday');
       const stale = (on) => { outs.inert = on; tableBox.inert = on; };
       const calc = debounce(async () => {
         const my = gen.now();

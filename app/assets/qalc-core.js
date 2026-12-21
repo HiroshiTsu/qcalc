@@ -9,11 +9,49 @@ core.async = (function () {
 //   once: a file loaded once for all who ask; a load that failed is tried again by the next who asks (until then each script of the
 //         page had its own "…Loading" with the same lines).
 /**
- * A counter of generations. next() makes the requests before it old (current gives false for them); end(g) makes g old too when it is
- * still the newest (a request that finished and must not be taken again). now() is the newest generation, for a request that takes
- * it when it starts and checks it later (as `my = seq` did).
+ * ((2.2.1, refactor-prevention-221 stage 2, K3) The table of the lanes: each way of the page that asks something, waits for the answer
+ * and then writes the page or its state, with what it is. Each takes its generations from latest(lane), so a newer request makes the
+ * older ones old and their answers are dropped (current(g) is false). Until then each had a counter of its own made by hand (39 "++seq"
+ * in 23 places). A lane is a name, not one counter: each panel or tool that is made again gets a new latest(lane) of its own.
+ * tests/refactor/async-lanes.cjs checks that every lane here is used by the page and that the page uses no other.
  */
-function latest() {
+const LANES = Object.freeze({
+    programmer: 'the band of the programmer\'s page: the answer in bits, worked out for a base other than 10',
+    suggest: 'the suggestions under the input field (a line that is done makes the ones on their way old)',
+    formCard: 'the form of a calculus or matrix card and the expression it makes',
+    valueTable: 'the table of values of a function',
+    details: 'the details sheet of a line (the other forms of its answer)',
+    wholeAnswer: 'the sheet of the whole answer of a line',
+    wholeEdit: 'the live answer of the field in the sheet of the whole answer',
+    steps: 'the steps of a line',
+    revolution: 'the solids of revolution of the area tool of the graph',
+    volume: 'the volume and the surface area of a 3D graph, its regions given by formulas too',
+    shapes: 'the shapes and tanks: area, length, volume, weight',
+    profile: 'the solid from a profile',
+    stl: 'the STL file for 3D printers',
+    measured: 'the volume from measured values',
+    definitions: 'the list of the user\'s variables and functions',
+    selection: 'the bar of the lines selected in the history (sum, mean, what can be done with them)',
+    memory: 'the memory keys M+, M−, MR and MC',
+    everyday: 'the everyday calculations',
+    notes: 'the lines of the notes',
+    notesTable: 'the table of the notes',
+    distribution: 'the probability distributions of the statistics',
+    convert: 'the unit converter',
+    cad: 'a CAD file read in parts',
+    itPreview: 'the preview of the IT tools',
+    physics: 'the physics formulas',
+    practice: 'the practice problems'
+});
+/**
+ * A counter of generations of one lane of LANES (a name that is not in the table is refused: a TypeError). next() makes the requests
+ * before it old (current gives false for them); end(g) makes g old too when it is still the newest (a request that finished and must
+ * not be taken again). now() is the newest generation, for a request that takes it when it starts and checks it later (as `my = seq`
+ * did).
+ */
+function latest(lane) {
+    if (!Object.prototype.hasOwnProperty.call(LANES, lane))
+        throw new TypeError('QalcCore.async.latest: "' + String(lane) + '" is not a lane of LANES');
     let g = 0;
     return Object.freeze({
         next() { g++; return g; },
@@ -45,7 +83,7 @@ function once(load) {
         return q;
     };
 }
-return Object.freeze({ latest, once });
+return Object.freeze({ LANES, latest, once });
 })();
 // ---- core/src/clock.ts
 core.clock = (function () {

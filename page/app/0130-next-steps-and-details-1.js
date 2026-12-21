@@ -316,7 +316,7 @@
   // ("Calculating…"), each with a short time limit; a row that cannot be had is left out, and closing the sheet stops
   // the rest. A tap on a row: put its expression into the field, keep it in the history, or copy its result.
   // ((R3) the generations of the details: QalcCore.async.latest)
-  const detailGen = QalcCore.async.latest();
+  const detailGen = QalcCore.async.latest('details');
   const UNIT_FAMILIES = [
     ['m', 'km', 'cm', 'mm', 'in', 'ft', 'yd', 'mi'], ['kg', 'g', 'lb', 'oz'], ['s', 'min', 'h', 'd'], ['L', 'mL', 'm³', 'gal'],
     ['m²', 'km²', 'ha', 'ft²', 'acre'], ['m/s', 'km/h', 'mph', 'kn'], ['J', 'kJ', 'kWh', 'kcal'], ['°C', '°F', 'K'],
