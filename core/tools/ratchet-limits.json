@@ -77,6 +77,18 @@
  "engine": {
   "app.js": 93
  },
+ "effects": {
+  "app.js": 14
+ },
+ "caches": {
+  "app.js": 122
+ },
+ "rawStores": {
+  "app.js": 152
+ },
+ "awaitWrites": {
+  "app.js": 53
+ },
  "texts": {
   "de": 14,
   "es": 14,

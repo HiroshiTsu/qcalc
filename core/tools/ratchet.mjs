@@ -26,6 +26,21 @@
 //             written as a string in them (the ID of a call, of a table of names, one chosen by a condition), but the IDs of a text with
 //             no word to translate ('?'). 0, and it stays 0 (2.2.0, fix/tool-texts: 34 texts of the tools had none in any language,
 //             as no check saw them: err() of it-trace, the table of names of cad.js, the look of it.js chosen by a condition).
+// The guards of stage 0 of the refactoring against the faults of 2.2.1 (handoff/plan/refactor-prevention-221.md §3; the owner's decision
+// of 12-21 14:37: in CI with the counts of now as their limits, made to go down by stages 1 to 3):
+//   effects     (K2) a request to the engine that may change something, written in app.js: an object with preview: false or store: true,
+//               outside the one function that may (commit, stage 1). A tool, the preview, a graph, a value worked out again, the
+//               statistics or a CSV ask with preview (WW-3, CN-1, CW-4, MK04 were such requests).
+//   caches      (K4) a new Map() or new Set() in app.js that is not made through the registry of kept answers (QalcCore.engine.defCache,
+//               later derivedCache) and not marked on its line "// cache-ok: <why>" (a table of the page's elements, a set of an
+//               algorithm …): a kept answer that a change of a definition or a setting does not empty (WW-4, WW-5).
+//   rawStores   (K4) store.set(…) in app.js outside the one writer of what is kept (persist, stage 3): a value kept without its kind and
+//               its number format (WW-2, A15).
+//   awaitWrites (K3) the functions of app.js that, after an await, write a shared state (a property of a name not their own, a name not
+//               their own, the text or the value of an element) with no check of a generation (a condition with seq, gen, current,
+//               stale, live, latest, alive) between the await and the write: a late answer can overwrite a newer operation (WW-1,
+//               CW-2, CW-3, A9, A10). A list made from the syntax tree; marked "// await-ok: <why>" on the line of the write when the
+//               write is right whatever came after (stage 2 makes it a channel of QalcCore.async.latest).
 // Usage: node core/tools/ratchet.mjs            check against core/tools/ratchet-limits.json; exit 1 when a count went up
 //        node core/tools/ratchet.mjs --update   write the counts of now as the new limits (only when none went up; the first time, when
 //                                               there is no limits file, any count but syntax)
@@ -214,6 +229,97 @@ function rawAsks() {
   return out;
 }
 
+// ((2.2.1, stage 0, K2) the requests that may change something, outside commit
+function effects() {
+  const { sf } = parse('app.js');
+  const out = [];
+  (function walk(n, inCommit) {
+    const gate = inCommit || (ts.isFunctionDeclaration(n) && !!n.name && n.name.text === 'commit');
+    if (ts.isPropertyAssignment(n) && ts.isIdentifier(n.name) && !gate
+      && ((n.name.text === 'preview' && n.initializer.kind === ts.SyntaxKind.FalseKeyword) || (n.name.text === 'store' && n.initializer.kind === ts.SyntaxKind.TrueKeyword)))
+      out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.getText(sf) + ' in ' + ownerName(n, sf) });
+    ts.forEachChild(n, (c) => walk(c, gate));
+  })(sf, false);
+  return out;
+}
+// the name of the function a node is in (for the lists)
+function ownerName(n, sf) {
+  for (let p = n.parent; p; p = p.parent) {
+    if ((ts.isFunctionDeclaration(p) || ts.isFunctionExpression(p) || ts.isMethodDeclaration(p)) && p.name) return p.name.getText(sf);
+    if ((ts.isArrowFunction(p) || ts.isFunctionExpression(p)) && p.parent && (ts.isVariableDeclaration(p.parent) || ts.isPropertyAssignment(p.parent))) return p.parent.name.getText(sf);
+    if ((ts.isArrowFunction(p) || ts.isFunctionExpression(p)) && p.parent && ts.isBinaryExpression(p.parent)) return p.parent.left.getText(sf);
+  }
+  return '(top)';
+}
+// ((2.2.1, stage 0, K4) a Map or a Set made outside the registry of kept answers and not marked
+const CACHE_OK = /\/\/\s*cache-ok:\s*\S/;
+function caches() {
+  const { sf, lines } = parse('app.js');
+  const out = [];
+  (function walk(n) {
+    if (ts.isNewExpression(n) && ts.isIdentifier(n.expression) && (n.expression.text === 'Map' || n.expression.text === 'Set')) {
+      const reg = !!n.parent && ts.isCallExpression(n.parent) && /(^|\.)(defCache|derivedCache)$/.test(n.parent.expression.getText(sf));
+      const line = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
+      if (!reg && !CACHE_OK.test(lines[line - 1])) out.push({ line, what: 'new ' + n.expression.text + '() in ' + ownerName(n, sf) });
+    }
+    ts.forEachChild(n, walk);
+  })(sf);
+  return out;
+}
+// ((2.2.1, stage 0, K4) store.set outside persist
+function rawStores() {
+  const { sf } = parse('app.js');
+  const out = [];
+  (function walk(n, inPersist) {
+    const gate = inPersist || (ts.isFunctionDeclaration(n) && !!n.name && n.name.text === 'persist');
+    if (!gate && ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === 'store' && n.expression.name.text === 'set')
+      out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.getText(sf).slice(0, 50) });
+    ts.forEachChild(n, (c) => walk(c, gate));
+  })(sf, false);
+  return out;
+}
+// ((2.2.1, stage 0, K3) the functions that write a shared state after an await with no check of a generation in between
+const GEN = /(seq|Seq|gen|Gen|current|stale|live|latest|alive)/, AWAIT_OK = /\/\/\s*await-ok:\s*\S/, ELEMENT = /^(textContent|innerHTML|value|hidden|className|checked|disabled)$/;
+function awaitWrites() {
+  const { sf, lines } = parse('app.js');
+  const out = [];
+  const isFn = (n) => ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) || ts.isArrowFunction(n) || ts.isMethodDeclaration(n);
+  const names = (b, into) => { if (ts.isIdentifier(b)) into.add(b.text); else if (ts.isObjectBindingPattern(b) || ts.isArrayBindingPattern(b)) for (const e of b.elements) if (!ts.isOmittedExpression(e)) names(e.name, into); };
+  const check = (f) => {
+    if (!f.body || !(f.modifiers || []).some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)) return;
+    const own = new Set(), ev = [];
+    for (const p of f.parameters) names(p.name, own);
+    (function walk(n) {
+      if (n !== f.body && isFn(n)) return;
+      if (ts.isVariableDeclaration(n)) names(n.name, own);
+      if (ts.isAwaitExpression(n)) ev.push({ k: 'await', at: n.getEnd() });
+      if ((ts.isIfStatement(n) && GEN.test(n.expression.getText(sf))) || (ts.isConditionalExpression(n) && GEN.test(n.condition.getText(sf)))) ev.push({ k: 'check', at: n.getStart(sf) });
+      if (ts.isBinaryExpression(n) && n.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && n.operatorToken.kind <= ts.SyntaxKind.LastAssignment) {
+        const l = n.left;
+        let root = l;
+        while (ts.isPropertyAccessExpression(root) || ts.isElementAccessExpression(root)) root = root.expression;
+        const shared = ts.isIdentifier(root) && !own.has(root.text);
+        const element = ts.isPropertyAccessExpression(l) && ELEMENT.test(l.name.text);
+        if (shared || element) ev.push({ k: 'write', at: n.getStart(sf), n });
+      }
+      ts.forEachChild(n, walk);
+    })(f.body);
+    ev.sort((a, b) => a.at - b.at);
+    let after = false, checked = false;
+    for (const e of ev) {
+      if (e.k === 'await') { after = true; checked = false; } else if (e.k === 'check') checked = true;
+      else if (after && !checked) {
+        const line = sf.getLineAndCharacterOfPosition(e.n.getStart(sf)).line + 1;
+        if (AWAIT_OK.test(lines[line - 1])) continue;
+        out.push({ line, what: ownerName(e.n, sf) + ': ' + e.n.left.getText(sf).slice(0, 40) });
+        return;
+      }
+    }
+  };
+  (function walk(n) { if (isFn(n)) check(n); ts.forEachChild(n, walk); })(sf);
+  return out;
+}
+
 function translations() {
   const langs = readdirSync(ASSETS).map((f) => /^i18n-([A-Za-z-]+?)\.js$/.exec(f)).filter((m) => m && !/-tools$/.test(m[1])).map((m) => m[1]).sort();
   const out = {};
@@ -254,6 +360,7 @@ function measure() {
   counts.engine = { 'app.js': ra.length }; places.engine = { 'app.js': ra };
   const hs = handSeq();
   counts.latest = { 'app.js': hs.length }; places.latest = { 'app.js': hs };
+  for (const [k, f] of [['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites]]) { const l = f(); counts[k] = { 'app.js': l.length }; places[k] = { 'app.js': l }; }
   const sw = storeWrites();
   counts.stores['history'] = sw.length; places.stores['history'] = sw;
   // (one count for the three together: settingsNow, the one place that makes a snapshot, reads them all)
@@ -294,7 +401,7 @@ const first = !limits;
 if (first) limits = {};
 const up = [], down = [];
 const ZERO = new Set(['syntax', 'stores', 'clock', 'tools']);
-for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 'engine', 'texts', 'orphans', 'tools']) {
+for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 'engine', 'effects', 'caches', 'rawStores', 'awaitWrites', 'texts', 'orphans', 'tools']) {
   for (const [name, n] of Object.entries(m.counts[kind])) {
     // a new file starts at 0 (a new file has no Number without a mark, no ?. ?? #, and a new language has every text)
     const lim = ZERO.has(kind) ? 0 : ((limits[kind] || {})[name] !== undefined ? limits[kind][name] : 0);
@@ -303,14 +410,14 @@ for (const kind of ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 
   }
 }
 const total = (k) => Object.values(m.counts[k]).reduce((a, b) => a + b, 0);
-const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), stores: total('stores'), latest: total('latest'), clock: total('clock'), engine: total('engine'), texts: total('texts'), orphans: total('orphans'), tools: total('tools'), trKeys: m.keys, files: OWN.length };
+const summary = { numbers: total('numbers'), syntax: total('syntax'), shared: total('shared'), stores: total('stores'), latest: total('latest'), clock: total('clock'), engine: total('engine'), effects: total('effects'), caches: total('caches'), rawStores: total('rawStores'), awaitWrites: total('awaitWrites'), texts: total('texts'), orphans: total('orphans'), tools: total('tools'), trKeys: m.keys, files: OWN.length };
 if (up.length && !(first && !up.some((u) => u.startsWith('syntax')))) {
   console.error('ratchet: went up (move the new place to the core, or mark it // num-ok: draw|count|index|approx when it is one of those; translate the new text):\n  ' + up.join('\n  '));
   console.error(JSON.stringify(summary));
   process.exit(1);
 }
 if (args[0] === '--update') {
-  const out = { about: 'Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).', numbers: m.counts.numbers, syntax: m.counts.syntax, shared: m.counts.shared, stores: m.counts.stores, latest: m.counts.latest, clock: m.counts.clock, engine: m.counts.engine, texts: m.counts.texts, orphans: m.counts.orphans };
+  const out = { about: 'Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).', numbers: m.counts.numbers, syntax: m.counts.syntax, shared: m.counts.shared, stores: m.counts.stores, latest: m.counts.latest, clock: m.counts.clock, engine: m.counts.engine, effects: m.counts.effects, caches: m.counts.caches, rawStores: m.counts.rawStores, awaitWrites: m.counts.awaitWrites, texts: m.counts.texts, orphans: m.counts.orphans };
   writeFileSync(LIMITS, JSON.stringify(out, null, 1) + '\n');
   console.log(JSON.stringify(Object.assign({ written: 'core/tools/ratchet-limits.json' }, summary)));
 } else {
