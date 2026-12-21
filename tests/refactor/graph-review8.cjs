@@ -36,6 +36,9 @@ const vmCode = read('tests/lib/page-vm.cjs')
 const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page', 'core', 'module'])(require, page, core, {});
 // (what is looked up by name only where it is there: before a fix the test fails on what it checks, not on a name not found)
 const plain = (v) => JSON.parse(JSON.stringify(v)); // (arrays of the page's realm compared as plain data)
+// the stamp a graph's samples are kept with. ((2.2.1, stage 3, K4) the page's own (Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES)): the
+// version of the definitions with the settings of WW-5 (I4-01); before stage 3 the settings only (QalcCore.settings.sampleKey))
+const stamp = (q) => (q.Bridge.fresh ? q.Bridge.fresh.freshKey(core.fresh.SAMPLES) : core.settings.sampleKey(q.engineOpts()));
 const has = (name) => `(typeof ${name} !== 'undefined' ? ${name} : undefined)`;
 const hook = `
 engineReady = true;
@@ -144,7 +147,7 @@ test('WW-5 a 2D graph sampled with other settings is drawn again first (once whi
   q.P.drawAgain = () => { draws++; return new Promise((r) => { done = r; }); };
   q.P.series = [{expr: 'sin(x)', x: [0], y: [0]}];
   q.S.angle = 'rad';
-  q.P.sampleKey = core.settings.sampleKey(q.engineOpts());
+  q.P.sampleKey = stamp(q);
   assert.equal(q.P.fresh(), null);
   q.S.precision = 50;
   assert.equal(q.P.fresh(), null, 'the digits do not change the samples');
@@ -153,7 +156,7 @@ test('WW-5 a 2D graph sampled with other settings is drawn again first (once whi
   assert.ok(j && typeof j.then === 'function');
   assert.equal(q.P.fresh(), j, 'one drawing at a time');
   assert.equal(draws, 1);
-  q.P.sampleKey = core.settings.sampleKey(q.engineOpts());
+  q.P.sampleKey = stamp(q);
   done();
   await j;
   assert.equal(q.P.fresh(), null);
@@ -169,7 +172,7 @@ test('WW-5 so is a 3D graph', async () => {
   q.Q3.drawAgain = () => { draws++; return Promise.resolve(); };
   q.Q3.data = {series: []};
   q.S.angle = 'rad';
-  q.Q3.sampleKey = core.settings.sampleKey(q.engineOpts());
+  q.Q3.sampleKey = stamp(q);
   assert.equal(q.Q3.fresh(), null);
   q.S.angle = 'deg';
   await q.Q3.fresh();

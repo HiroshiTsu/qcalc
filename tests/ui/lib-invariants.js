@@ -76,6 +76,17 @@ async function open(browser, BASE, C, o) {
     }, [box, range || null]);
     await sleep(ms || 9000);
   };
+  // what the page kept under the keys named (without "qalc."), as the next start of the app reads them: for the store of open()
+  H.kept = (keys) => H.page.evaluate((keys) => {
+    const out = {};
+    for (const k of keys) {
+      const line = localStorage.getItem('qalc.' + k);
+      if (line === null) continue;
+      const m = /^\u0001g\d+\u0001/.exec(line);
+      try { out[k] = JSON.parse(m ? line.slice(m[0].length) : line); } catch (e) { }
+    }
+    return out;
+  }, keys);
   // a button of the open panel by its text, or of the sheet
   H.tap = (re) => H.page.evaluate((src) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop() || document; const b = Array.from(p.querySelectorAll('button')).find((x) => new RegExp(src).test(x.textContent.trim()) && x.offsetParent); if (!b) return false; b.click(); return true; }, re.source);
   H.sheetTap = (re) => H.page.evaluate((src) => { const b = Array.from(document.querySelectorAll('#sheet button')).find((x) => new RegExp(src).test(x.textContent)); if (!b) return false; b.click(); return true; }, re.source);

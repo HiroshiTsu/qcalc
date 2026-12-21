@@ -5,8 +5,8 @@
 //   I4-02 the angle unit changed to degrees: the volume of the solid of revolution of sin(x) on 0..1
 //   I4-03 the angle unit changed to degrees: "Zeros and extrema" of sin(x) on −10..10
 //   I4-04 a table of the statistics kept with "." read with ",", then 1,234 and 2,345 of the history sent to it (A15)
-//   I4-05 the box and the range of the 2D graph kept with "," read with "." (WW-2)
-//   I4-06 the value of the converter kept with "," read with "." (WW-2)
+//   I4-05 the box and the range of the 2D graph typed with "," (kept by the page), read with "." (WW-2)
+//   I4-06 the value of the converter typed with "," (kept by the page), read with "." (WW-2)
 // Before the fixes: 780b83fe fails I4-01 (WW-4), I4-02 and I4-03 (WW-5), I4-05 and I4-06 (WW-2, left for the next version); 2fffed86
 // fails I4-04 (A15) too.
 // Not here yet (未実施): a change of the precision or the number format on the kept answers of the area, 3D and shape tools; the shapes,
@@ -86,7 +86,10 @@ async function zeros(H) {
       C.check('I4-04', 'a table of the statistics kept with "." read with ",": 1,234 and 2,345 of the history are 1,234 and 2,345', cells.indexOf('1,234') >= 0 && cells.indexOf('2,345') >= 0, { cells });
       await H.ctx.close();
     }
-    // ---- I4-05 (WW-2)
+    // ---- I4-05 (WW-2): the box and the range typed with "," (through the page: what it keeps), then the app started with "."
+    // ((2.2.1, stage 3, K4) until stage 3 the storage was given the values as they were shown with "," (no format with them): no code
+    // can tell "1,5" kept under "," from a list under ".", so the case keeps them through the page, as a user does, and reads what it
+    // kept. 815f20b7 and 780b83fe fail it as before: the page kept them as shown)
     {
       const plot = async (o) => {
         const H = await open(browser, BASE, C, o);
@@ -95,11 +98,16 @@ async function zeros(H) {
         await H.ctx.close();
         return a.length ? a[a.length - 1] : null;
       };
-      const after = await plot({ numfmt: 'dot', store: { 'plot.exprs': 'x^2 + 1,5', 'plot.min': '-0,5', 'plot.max': '2,5', 'plot.mode': '2d' } });
+      const K = await open(browser, BASE, C, { numfmt: 'comma', store: { 'plot.mode': '2d' } });
+      await K.graph('2D');
+      await K.draw('x^2 + 1,5', ['-0,5', '2,5'], 6000);
+      const kept = await K.kept(['plot.exprs', 'plot.min', 'plot.max']);
+      await K.ctx.close();
+      const after = await plot({ numfmt: 'dot', store: Object.assign({ 'plot.mode': '2d' }, kept) });
       const fresh = await plot({ numfmt: 'dot', store: { 'plot.exprs': 'x^2 + 1.5', 'plot.min': '-0.5', 'plot.max': '2.5', 'plot.mode': '2d' } });
-      C.check('I4-05', 'the box and the range of the 2D graph kept with "," read with ".": the same graph', !!after && JSON.stringify(after) === JSON.stringify(fresh), { after, fresh });
+      C.check('I4-05', 'the box and the range of the 2D graph kept with "," read with ".": the same graph', !!after && JSON.stringify(after) === JSON.stringify(fresh), { kept, after, fresh });
     }
-    // ---- I4-06 (WW-2)
+    // ---- I4-06 (WW-2): the value of the converter typed with "," (through the page), read with "." (as I4-05)
     {
       const conv = async (o) => {
         const H = await open(browser, BASE, C, o);
@@ -108,9 +116,15 @@ async function zeros(H) {
         await H.ctx.close();
         return v;
       };
-      const after = await conv({ numfmt: 'dot', store: { conv: { kind: 'Length', va: '1,5' } } });
-      const fresh = await conv({ numfmt: 'dot', store: { conv: { kind: 'Length', va: '1.5' } } });
-      C.check('I4-06', 'the value of the converter kept with "," read with ".": the same conversion', after[1] !== '' && after[1] === fresh[1], { after, fresh });
+      const K = await open(browser, BASE, C, { numfmt: 'comma', store: { conv: { kind: 'Length' } } });
+      await K.tool('convert'); await sleep(6000);
+      await K.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const i = p.querySelector('input'); i.value = '1,5'; i.dispatchEvent(new InputEvent('input', { bubbles: true })); });
+      await sleep(3000);
+      const kept = await K.kept(['conv']);
+      await K.ctx.close();
+      const after = await conv(Object.assign({ numfmt: 'dot' }, { store: kept }));
+      const fresh = await conv({ numfmt: 'dot', store: { conv: Object.assign({}, kept.conv && kept.conv.t ? kept.conv.t : kept.conv, { va: '1.5' }) } });
+      C.check('I4-06', 'the value of the converter kept with "," read with ".": the same conversion', after[1] !== '' && after[1] === fresh[1], { kept, after, fresh });
     }
   } finally {
     await browser.close();
