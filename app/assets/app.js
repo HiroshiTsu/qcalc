@@ -1097,8 +1097,13 @@
   function reviewWhy(now) {
     now = now || clock.now();
     const r = reviewRec(), since = installTime() || r.first || now;
-    if (now - since < 2 * DAY_MS) return 'days';
-    if ((Array.isArray(r.useDays) ? r.useDays.length : 0) < 2 || (Number(r.good) || 0) < 3) return 'use';
+    // ((2.2.1, G1 of handoff/growth-1221, D-088) 1 day since the install, not 2, with 2 days of use and 3 successes; or 10 successes,
+    // also on the first day (one long first use). In 28 days of Play Console (12-21) 4 of 48 phones still used QCalc 7 days later, and
+    // 2 days kept almost everyone from being asked; QCalc had 1 rating. Google Play's rules stay: after the app has worked, never
+    // before the first use, Google Play keeps its own limit, no question before the sheet)
+    const good = Number(r.good) || 0, many = good >= 10;
+    if (now - since < DAY_MS && !many) return 'days';
+    if (!many && ((Array.isArray(r.useDays) ? r.useDays.length : 0) < 2 || good < 3)) return 'use';
     if (REVIEW.err || REVIEW.calcErr) return 'error';
     if (r.report && now - r.report < 7 * DAY_MS) return 'report';
     const asked = (r.asked || []).filter((t) => now - t < 365 * DAY_MS);
@@ -1114,7 +1119,7 @@
   // something has just worked: ask for the sheet, a moment later, if everything above holds
   function reviewMoment(kind) {
     // (a moment that worked is a success of its day: a tool's result kept, copied…; the 5th answer was counted by countGoodAnswer)
-    if (kind !== 'fifth') { const r = reviewRec(); noteUse(r); store.set('qalc.review', r); }
+    if (kind !== 'fifth' && kind !== 'tenth') { const r = reviewRec(); noteUse(r); store.set('qalc.review', r); }
     if (!reviewApi() || (window.QalcNative && PRO.billing === 'debug')) return;
     setTimeout(() => { const api = reviewApi(); if (api && !reviewWhy()) askReview(api, kind); }, 1500);
   }
@@ -1142,6 +1147,7 @@
     noteUse(r);
     store.set('qalc.review', r);
     if (r.eqs === 5) reviewMoment('fifth');
+    else if (r.eqs === 10) reviewMoment('tenth'); // ((2.2.1, G1) the 10 successes of one long first day reach the sheet
   }
   // the app reports the end of a request (only the test button says anything about it)
   function reviewDone(ev) {
