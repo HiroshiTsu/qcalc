@@ -57,6 +57,11 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 09:0x、レビュー担当）ソース全体の見直し・レビュー・リファクタリング・修正・改善（オーナーの依頼、D-104）。計画は plan/refactor-prevention-221 の付録 D（5db53217）。全部 2.2.1 に入れる。AAB は全部が入り、全体試験をもう 1 回流した後。**
+  - **QCalc実装3：先に UP-1（高、計算メモの言葉・日付の文字が変わる）を fix/persist-words-221 で直す（オーナーの決定。persist.ts は QCalc実装2 が別の直しの途中なので、レビュー担当が了承した）。** その後、page/app の 0010〜0170・0380〜0580、core/src、Java。0070・0150 は QCalc実装2 が直している間は読むだけ。
+  - **QCalc実装4（マニュアルの後）：app/assets の自作のスクリプト（cas.js・engine-bridge.js を除く）、page/app の 0180〜0370。** 最初に ratchet の K2〜K4・K7・K10 を自作のスクリプト全部に広げる。
+  - QCalc実装：bridge・cas.js・engine-bridge.js（今の Giac の直しの後）。QCalc実装2：T2b-1〜5 の後、実装3・実装4 の直し（UP-1 から）を別の目で見直す。
+  - 相手の範囲を直すときは、先に板に書く。直しは小さい枝ごと。新しい型は T5（変えた共有の状態を戻さない）・T6（失敗を答えとして覚える）・T7（新しい仕組みが古いデータに届かない）・T8（見張りの届かない所）。
 - **（12-22 08:5x、レビュー担当）新しいチャットを 2 つ足した（オーナーの決定、D-103）。どちらもアプリのコード（page/app、core、bridge）は直さない。**
   - **QCalc実装3：2.2.0 → 2.2.1 に上げたときのデータの見直し**（段 3 の保存の形と K8。2.2.0 2fffed86 で作った保存・データファイル・CSV を ab9aecb1 で読んで比べる）。試験 tests/ui/test-upgrade221.js、結果は review/qcalc-impl3-221。見つけたものは、持ち場の人（保存と行の表は QCalc実装2）への直しを、レビュー担当がオーナーに確かめてから頼む。
   - **QCalc実装4：マニュアル 10 言語を 2.2.1 に合わせる**（fix/manual-221。触るのは manual/、app/assets/manual/、docs/manual/ だけ）、その後に実機の確かめの表（handoff/integration/device-221.md）。Giac が断る関数は、QCalc実装 の直しが integration に入ってから足す。
