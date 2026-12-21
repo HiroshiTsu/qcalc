@@ -3,7 +3,7 @@
 // build of refactor/k9-engine-table-221) with preview: its "parsed" text shows a text in quotes as "…" or '…'.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused } from '../src/lex.ts';
+import { scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, GIAC_APART } from '../src/lex.ts';
 
 const kinds = (s: string): string => scan(s).filter((k) => k.k !== 'space').map((k) => k.k + ':' + s.slice(k.a, k.b)).join(' ');
 
@@ -83,4 +83,9 @@ test('hideTexts: the texts as marks no reading takes, and back the same (the res
 test('giacRefused: what Giac is not asked for (the rule of toGiac and casKind)', () => {
   for (const s of ['a := 3', 'x => 2', 'x = > 2', 'x =< 2', "laplace('t', t, s)", 'len("a")', '#1 + 2', '3 to m', '30°', '5%', 'a; b', '\\alpha + 1', '1 → 2']) assert.equal(giacRefused(s), true, s);
   for (const s of ['integrate(x^2, x)', 'laplace(\\t, \\t, s)', 'x >= 2', "f'(x)", 'eigenvalues([[2,1],[1,2]])', '']) assert.equal(giacRefused(s), false, s);
+});
+test('GIAC_APART: each writing of the table is refused, alone in an expression', () => {
+  assert.ok(Object.isFrozen(GIAC_APART) && GIAC_APART.length === 9);
+  for (const [w] of GIAC_APART) for (const x of w.split(' ')) assert.equal(giacRefused('integrate(x ' + x + ' 2, x)'), true, x);
+  assert.equal(giacRefused('integrate(total, x)'), false);
 });

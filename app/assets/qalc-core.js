@@ -1244,12 +1244,21 @@ function hideTexts(s) {
     const text = scan(t).map((k) => (k.k === 'text' ? '\uE000' + String.fromCharCode(0xE100 + texts.push(t.slice(k.a, k.b)) - 1) : t.slice(k.a, k.b))).join('');
     return { text, back: (x) => String(x).replace(/\uE000([\uE100-\uF8FF])/g, (m, c) => texts[c.charCodeAt(0) - 0xE100]) };
 }
-/** True when Giac is not to be asked for s: a text (in quotes), :=, =>, =< (Giac stores), #, to, →, °, %, ‰, ;, a \ left. */
+/**
+ * (K7) What the engine and Giac read apart: [written, the engine's reading, Giac's]. Asked of both 12-22 (the PC builds of K9): x => 2 is
+ * x ≥ 2 for the engine, 3=>a a store for Giac; 5%3 is 5 % × 3 = 0.15 and −1 % 3 (mod 3); 'x'+1 a text + 1 and x+1. Giac is not asked.
+ */
+const GIAC_APART = Object.freeze([
+    [':=', 'a definition', 'a store'], ['=> =<', '≥ ≤', 'a store'], ['"', 'a text', 'a string'], ['%', 'per cent', 'modulo'],
+    ['#', '#n, a comment', 'a comment'], ['to →', 'a conversion', 'other'], ['° ‰', 'units', 'other'], [';', 'an argument (decimal comma)', 'the end of a command'],
+    ['\\', 'an unknown', 'other']
+]);
+/** True when Giac is not to be asked for s: GIAC_APART, a text in quotes ('x' too: an unevaluated x for Giac; 5' is feet), a \ left. */
 function giacRefused(s) {
-    const t = String(s == null ? '' : s).trim().replace(/\\([A-Za-z])(?![A-Za-z0-9_])/g, '$1');
-    return /:=|#|"|\bto\b|→|°|%|‰|;|\\/.test(t) || /=>|=</.test(t.replace(/\s+/g, '')) || scan(t).some((k) => k.k === 'text');
+    const t = String(s == null ? '' : s).trim().replace(/\\([A-Za-z])(?![A-Za-z0-9_])/g, '$1'), g = t.replace(/\s+/g, '');
+    return GIAC_APART.some(([w]) => w.split(' ').some((x) => (x === 'to' ? /\bto\b/.test(t) : g.indexOf(x) >= 0))) || scan(t).some((k) => k.k === 'text');
 }
-return Object.freeze({ scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused });
+return Object.freeze({ scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, GIAC_APART, giacRefused });
 })();
 // ---- core/src/persist.ts
 core.persist = (function () {
