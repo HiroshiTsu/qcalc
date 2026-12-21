@@ -1,154 +1,150 @@
 <en-US>
-• New phones start in degrees, with a note when sin 30 is worked out in radians
-• You can open QCalc from a calculator key
-• M+ and M− add the exact value, in the order pressed
-• Statistics and graphs use a line's full value, not its rounded display
-• Graphs are redrawn after a setting or definition changes
-• Giac: an expression with => no longer leaves a value behind
-• Exact statistics; decimals stay right after a number format change
+• New phones start in degrees
+• QCalc can now be chosen from an external keyboard's calculator key or another app's "open calculator"
+• M+ and M− add the exact value
+• Statistics and graphs use a line's full value
+• Graphs, and lines using x² or ans², are worked out again after a change
+• Symbolic calculations (Giac) keep nothing between calculations
+• Keys stay in place on narrow screens with large text
 • Safer history files and many fixes
 </en-US>
 <en-GB>
-• New phones start in degrees, with a note when sin 30 is worked out in radians
-• You can open QCalc from a calculator key
-• M+ and M− add the exact value, in the order pressed
-• Statistics and graphs use a line's full value, not its rounded display
-• Graphs are redrawn after a setting or definition changes
-• Giac: an expression with => no longer leaves a value behind
-• Exact statistics; decimals stay right after a number format change
+• New phones start in degrees
+• QCalc can now be chosen from an external keyboard's calculator key or another app's "open calculator"
+• M+ and M− add the exact value
+• Statistics and graphs use a line's full value
+• Graphs, and lines using x² or ans², are worked out again after a change
+• Symbolic calculations (Giac) keep nothing between calculations
+• Keys stay in place on narrow screens with large text
 • Safer history files and many fixes
 </en-GB>
 <en-AU>
-• New phones start in degrees, with a note when sin 30 is worked out in radians
-• You can open QCalc from a calculator key
-• M+ and M− add the exact value, in the order pressed
-• Statistics and graphs use a line's full value, not its rounded display
-• Graphs are redrawn after a setting or definition changes
-• Giac: an expression with => no longer leaves a value behind
-• Exact statistics; decimals stay right after a number format change
+• New phones start in degrees
+• QCalc can now be chosen from an external keyboard's calculator key or another app's "open calculator"
+• M+ and M− add the exact value
+• Statistics and graphs use a line's full value
+• Graphs, and lines using x² or ans², are worked out again after a change
+• Symbolic calculations (Giac) keep nothing between calculations
+• Keys stay in place on narrow screens with large text
 • Safer history files and many fixes
 </en-AU>
 <ja-JP>
-・初めて使う端末は、角度の単位「度」で始まります（今の設定と履歴はそのまま）。ラジアンで sin 30 などを計算すると、一言知らせます
-・電卓のキーから QCalc を開けるようになりました
+・初めて使う端末は、角度の単位「度」で始まります（今の設定と履歴はそのまま）。ラジアンで sin 30 などを計算すると一言知らせます
+・外付けキーボードの電卓キーや、ほかのアプリの「電卓を開く」で、QCalc を選べるようになりました
 ・M+・M− は、答えを丸めて表示していても正確な値を足し、押した順に計算します
-・統計とグラフには、表示の丸めではなく、履歴の行の値をすべての桁で送ります
-・設定や定義を変えた後に、グラフを古い点のまま描かないようにしました
-・Giac：=> を含む式の後に値が残る不具合を直しました
-・合計・平均・標準偏差を正確に計算します。数の書き方を変えても、統計・計算メモ・式のフォームの小数が残ります
-・履歴のファイルをより安全にしました
-・そのほか多くの修正
+・統計とグラフには、表示の丸めではなく、履歴の行の値をすべての桁で送ります。数の書き方を変えても、統計・計算メモ・式のフォームの小数が残ります
+・設定や定義を変えた後、グラフを古い点のまま描きません。行を直したとき、x² や ans² の形で使っている行も計算し直します
+・記号計算（Giac）で、前の計算の値や設定が次の計算に残らなくなりました
+・狭い画面で文字を大きくしても、キーが押し下げられず、上の帯のボタンも画面に収まります
+・履歴のファイルをより安全にしました。そのほか多くの修正
 </ja-JP>
 <de-DE>
-• Neue Geräte starten in Grad, mit Hinweis bei sin 30 im Bogenmaß
-• QCalc öffnet sich über eine Rechner-Taste
-• M+ und M− addieren den genauen Wert, der Reihe nach
-• Statistik und Graphen nutzen den vollen Wert einer Zeile statt der Rundung
-• Graphen werden nach neuen Einstellungen oder Definitionen neu berechnet
-• Giac: => hinterlässt keinen Wert mehr
-• Exakte Statistik; Dezimalstellen bleiben beim Wechsel des Zahlenformats
+• Neue Geräte starten in Grad
+• QCalc ist jetzt über die Rechner-Taste externer Tastaturen oder „Rechner öffnen“ anderer Apps wählbar
+• M+ und M− addieren den genauen Wert
+• Statistik und Graphen nutzen den vollen Wert einer Zeile
+• Graphen und Zeilen mit x² oder ans² werden nach Änderungen neu berechnet
+• Symbolisches Rechnen (Giac) behält nichts zwischen Rechnungen
+• Tasten bleiben bei schmalem Bildschirm und großer Schrift am Platz
 • Sicherere Verlaufsdateien und viele Korrekturen
 </de-DE>
 <es-ES>
-• Los teléfonos nuevos empiezan en grados, con un aviso si sin 30 se calcula en radianes
-• QCalc se abre con una tecla de calculadora
-• M+ y M− suman el valor exacto, en orden
-• Estadística y gráficas usan el valor completo de una línea, no el redondeado
-• Las gráficas se recalculan al cambiar un ajuste o una definición
-• Giac: => ya no deja un valor guardado
-• Estadística exacta; los decimales se mantienen al cambiar el formato de números
+• Los teléfonos nuevos empiezan en grados
+• Ahora puede elegir QCalc con la tecla de calculadora de un teclado externo o con «abrir la calculadora» de otras apps
+• M+ y M− suman el valor exacto
+• Estadística y gráficas usan el valor completo de una línea
+• Gráficas y líneas con x² o ans² se recalculan tras un cambio
+• El cálculo simbólico (Giac) no guarda nada entre cálculos
+• Las teclas no se mueven en pantallas estrechas con texto grande
 • Historial más seguro y muchas correcciones
 </es-ES>
 <es-419>
-• Los teléfonos nuevos empiezan en grados, con un aviso si sin 30 se calcula en radianes
-• QCalc se abre con una tecla de calculadora
-• M+ y M− suman el valor exacto, en orden
-• Estadística y gráficas usan el valor completo de una línea, no el redondeado
-• Las gráficas se recalculan al cambiar un ajuste o una definición
-• Giac: => ya no deja un valor guardado
-• Estadística exacta; los decimales se mantienen al cambiar el formato de números
+• Los teléfonos nuevos empiezan en grados
+• Ahora puede elegir QCalc con la tecla de calculadora de un teclado externo o con «abrir la calculadora» de otras apps
+• M+ y M− suman el valor exacto
+• Estadística y gráficas usan el valor completo de una línea
+• Gráficas y líneas con x² o ans² se recalculan tras un cambio
+• El cálculo simbólico (Giac) no guarda nada entre cálculos
+• Las teclas no se mueven en pantallas estrechas con texto grande
 • Historial más seguro y muchas correcciones
 </es-419>
 <fr-FR>
-• Nouveaux appareils : degrés au départ, avec un avis si sin 30 est calculé en radians
-• QCalc s’ouvre depuis une touche calculatrice
-• M+ et M− ajoutent la valeur exacte, dans l’ordre
-• Statistiques et graphiques : valeur complète d’une ligne, pas l’arrondi
-• Graphiques recalculés après un changement de réglage ou de définition
-• Giac : => ne laisse plus de valeur
-• Statistiques exactes ; les décimales restent si le format des nombres change
+• Les nouveaux appareils démarrent en degrés
+• QCalc peut être choisi via la touche calculatrice d’un clavier externe ou « ouvrir la calculatrice » d’une app
+• M+ et M− ajoutent la valeur exacte
+• Statistiques et graphiques : valeur complète d’une ligne
+• Graphiques et lignes avec x² ou ans² recalculés après un changement
+• Le calcul symbolique (Giac) ne garde rien entre deux calculs
+• Touches à leur place sur écran étroit avec grand texte
 • Historique plus sûr et nombreuses corrections
 </fr-FR>
 <fr-CA>
-• Nouveaux appareils : degrés au départ, avec un avis si sin 30 est calculé en radians
-• QCalc s’ouvre depuis une touche calculatrice
-• M+ et M− ajoutent la valeur exacte, dans l’ordre
-• Statistiques et graphiques : valeur complète d’une ligne, pas l’arrondi
-• Graphiques recalculés après un changement de réglage ou de définition
-• Giac : => ne laisse plus de valeur
-• Statistiques exactes ; les décimales restent si le format des nombres change
+• Les nouveaux appareils démarrent en degrés
+• QCalc peut être choisi via la touche calculatrice d’un clavier externe ou « ouvrir la calculatrice » d’une app
+• M+ et M− ajoutent la valeur exacte
+• Statistiques et graphiques : valeur complète d’une ligne
+• Graphiques et lignes avec x² ou ans² recalculés après un changement
+• Le calcul symbolique (Giac) ne garde rien entre deux calculs
+• Touches à leur place sur écran étroit avec grand texte
 • Historique plus sûr et nombreuses corrections
 </fr-CA>
 <ko-KR>
 • 새 기기는 각도 단위 '도'로 시작합니다(지금의 설정과 기록은 그대로). 라디안으로 sin 30 등을 계산하면 알려 줍니다
-• 계산기 키로 QCalc를 열 수 있습니다
+• 외장 키보드의 계산기 키나 다른 앱의 '계산기 열기'에서 QCalc를 선택할 수 있습니다
 • M+·M−는 답을 반올림해 표시해도 정확한 값을 더하고, 누른 순서대로 계산합니다
-• 통계와 그래프에는 반올림된 표시가 아니라 기록 줄의 전체 값을 보냅니다
-• 설정이나 정의를 바꾼 뒤 그래프를 예전 점으로 그리지 않습니다
-• Giac: => 가 있는 식 뒤에 값이 남는 문제를 고쳤습니다
-• 합계·평균·표준편차를 정확하게 계산하고, 수 표기 방식을 바꿔도 통계·계산 메모·식 양식의 소수가 남습니다
-• 기록 파일을 더 안전하게
-• 그 밖의 여러 수정
+• 통계와 그래프에는 기록 줄의 전체 값을 보냅니다. 수 표기 방식을 바꿔도 소수가 남습니다
+• 설정이나 정의를 바꾸면 그래프를 다시 계산하고, 줄을 고치면 x²나 ans²로 쓰는 줄도 다시 계산합니다
+• 기호 계산(Giac)은 한 계산의 값이나 설정을 다음 계산에 남기지 않습니다
+• 좁은 화면에서 글자를 크게 해도 키가 밀려 내려가지 않습니다
+• 기록 파일을 더 안전하게, 그 밖의 여러 수정
 </ko-KR>
 <zh-TW>
 • 新裝置的角度單位從「度」開始（現有設定與歷史紀錄不變）；以弧度計算 sin 30 等時會提示
-• 可從計算機按鍵開啟 QCalc
+• 現在可從外接鍵盤的計算機鍵或其他 App 的「開啟計算機」選擇 QCalc
 • M+・M− 即使答案以四捨五入顯示，也會加上精確值，並依按下的順序計算
-• 統計與圖表會收到歷史紀錄該行的完整數值，而非四捨五入後的顯示
-• 變更設定或定義後，圖表不再以舊的點繪製
-• Giac：修正含 => 的算式之後留下數值的問題
-• 精確計算總和、平均與標準差；變更數字格式後，統計、計算筆記與算式表單的小數仍保留
-• 歷史紀錄檔更安全
-• 其他多項修正
+• 統計與圖表會收到歷史紀錄該行的完整數值；變更數字格式後，小數仍保留
+• 變更設定或定義後重新計算圖表；修改一行時，以 x² 或 ans² 使用它的行也會重新計算
+• 符號計算（Giac）不再把一次計算的值或設定留到下一次
+• 在窄螢幕放大文字時，按鍵不會被擠到下方
+• 歷史紀錄檔更安全，以及其他多項修正
 </zh-TW>
 <zh-HK>
 • 新裝置的角度單位從「度」開始（現有設定與歷史紀錄不變）；以弧度計算 sin 30 等時會提示
-• 可從計算機按鍵開啟 QCalc
+• 現在可從外接鍵盤的計算機鍵或其他 App 的「開啟計算機」選擇 QCalc
 • M+・M− 即使答案以四捨五入顯示，也會加上精確值，並依按下的順序計算
-• 統計與圖表會收到歷史紀錄該行的完整數值，而非四捨五入後的顯示
-• 變更設定或定義後，圖表不再以舊的點繪製
-• Giac：修正含 => 的算式之後留下數值的問題
-• 精確計算總和、平均與標準差；變更數字格式後，統計、計算筆記與算式表單的小數仍保留
-• 歷史紀錄檔更安全
-• 其他多項修正
+• 統計與圖表會收到歷史紀錄該行的完整數值；變更數字格式後，小數仍保留
+• 變更設定或定義後重新計算圖表；修改一行時，以 x² 或 ans² 使用它的行也會重新計算
+• 符號計算（Giac）不再把一次計算的值或設定留到下一次
+• 在窄螢幕放大文字時，按鍵不會被擠到下方
+• 歷史紀錄檔更安全，以及其他多項修正
 </zh-HK>
 <it-IT>
-• I nuovi dispositivi partono in gradi, con un avviso se sin 30 è calcolato in radianti
-• QCalc si apre da un tasto calcolatrice
-• M+ e M− sommano il valore esatto, in ordine
-• Statistica e grafici usano il valore completo di una riga, non l’arrotondato
-• I grafici si ricalcolano dopo un cambio di impostazione o definizione
-• Giac: => non lascia più un valore
-• Statistica esatta; i decimali restano se cambia il formato dei numeri
+• I nuovi dispositivi partono in gradi
+• Ora puoi scegliere QCalc dal tasto calcolatrice di una tastiera esterna o da «apri calcolatrice» di altre app
+• M+ e M− sommano il valore esatto
+• Statistica e grafici usano il valore completo di una riga
+• Grafici e righe con x² o ans² si ricalcolano dopo una modifica
+• Il calcolo simbolico (Giac) non conserva nulla tra un calcolo e l’altro
+• Tasti al loro posto su schermi stretti con testo grande
 • Cronologia più sicura e molte correzioni
 </it-IT>
 <pt-BR>
-• Aparelhos novos começam em graus, com aviso se sin 30 for calculado em radianos
-• O QCalc abre por uma tecla de calculadora
-• M+ e M− somam o valor exato, na ordem
-• Estatística e gráficos usam o valor completo de uma linha, não o arredondado
-• Gráficos recalculados ao mudar um ajuste ou uma definição
-• Giac: => não deixa mais um valor guardado
-• Estatística exata; as casas decimais continuam ao mudar o formato dos números
+• Aparelhos novos começam em graus
+• Agora você pode escolher o QCalc pela tecla de calculadora de um teclado externo ou por "abrir calculadora" de outros apps
+• M+ e M− somam o valor exato
+• Estatística e gráficos usam o valor completo de uma linha
+• Gráficos e linhas com x² ou ans² são recalculados após mudanças
+• O cálculo simbólico (Giac) não guarda nada entre cálculos
+• Teclas no lugar em telas estreitas com texto grande
 • Histórico mais seguro e muitas correções
 </pt-BR>
 <id>
-• Perangkat baru mulai dengan derajat, dengan pemberitahuan bila sin 30 dihitung dalam radian
-• QCalc bisa dibuka dari tombol kalkulator
-• M+ dan M− menambahkan nilai tepat, secara berurutan
-• Statistik dan grafik memakai nilai penuh sebuah baris, bukan yang dibulatkan
-• Grafik dihitung ulang setelah pengaturan atau definisi diubah
-• Giac: => tidak lagi meninggalkan nilai
-• Statistik tepat; desimal tetap benar saat format angka diubah
+• Perangkat baru mulai dengan derajat
+• Kini QCalc bisa dipilih dari tombol kalkulator keyboard eksternal atau "buka kalkulator" di aplikasi lain
+• M+ dan M− menambahkan nilai tepat
+• Statistik dan grafik memakai nilai penuh sebuah baris
+• Grafik dan baris dengan x² atau ans² dihitung ulang setelah perubahan
+• Perhitungan simbolik (Giac) tidak menyimpan apa pun antarperhitungan
+• Tombol tetap di tempatnya di layar sempit dengan teks besar
 • Riwayat lebih aman dan banyak perbaikan
 </id>
