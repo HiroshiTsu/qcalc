@@ -24,6 +24,7 @@
 //
 // License: GPL-2.0-or-later (same as libqalculate).
 
+#include <algorithm>
 #include <functional>
 #include <libqalculate/qalculate.h>
 #include <libxml/parser.h>
@@ -2183,6 +2184,48 @@ static string state_names(const char *key, size_t n, const std::function<Express
 	o.raw(key, r.done());
 	return "";
 }
+// ((2.2.1, T2b of refactor-prevention-221 appendix C, the owner's decision of 12-22: case (a)) "uses": the names a text uses as the engine
+// reads it, its variables and functions with all their names, and ans … ans5 as their numbers. libqalculate reads a word it does not know
+// as the known names in it (zqπ is zq × π, ansα ans × α: Calculator-parse.cc), which the page's lexer cannot read without the list of
+// names: the page asks once when a line is kept, and works the lines out again after an edit with it (QalcCore.lex.lineUses). Read only,
+// as calc reads its text (the part before "to"): nothing is worked out, nothing kept (a pure command: := and save(…) refused by the table;
+// tests/phase1/engine-defs.py SD29, SD27, SD28).
+static void uses_in(const MathStructure &m, vector<string> &names, vector<int> &ans, int depth) {
+	if(depth > 400) return;
+	ExpressionItem *it = m.isVariable() ? (ExpressionItem *) m.variable() : m.isFunction() ? (ExpressionItem *) m.function() : nullptr;
+	if(it) {
+		int a = 0;
+		for(int i = 0; i < 5; i++) if(it == (ExpressionItem *) vans[i]) a = i + 1;
+		if(a) { if(std::find(ans.begin(), ans.end(), a) == ans.end()) ans.push_back(a); }
+		else for(size_t i = 1; i <= it->countNames(); i++) {
+			const string &n = it->getName(i).name;
+			if(!n.empty() && std::find(names.begin(), names.end(), n) == names.end()) names.push_back(n);
+		}
+	}
+	for(size_t i = 0; i < m.size(); i++) uses_in(m[i], names, ans, depth + 1);
+}
+static string cmd_uses(const JVal &req, JOut &out) {
+	string expr = req.str("expr");
+	if(too_deeply_nested(expr)) return "The expression is nested too deeply";
+	int save_prec = CALCULATOR->getPrecision();  // (make_opts sets the precision: put back, as nothing is worked out)
+	Opts op = make_opts(req.get("opts"));
+	string from = CALCULATOR->unlocalizeExpression(expr, op.eo.parse_options), to;
+	CALCULATOR->parseComments(from, op.eo.parse_options);
+	CALCULATOR->separateToExpression(from, to, op.eo, true);
+	MathStructure m;
+	CALCULATOR->beginTemporaryStopMessages();
+	CALCULATOR->parse(&m, from, op.eo.parse_options);
+	CALCULATOR->endTemporaryStopMessages();
+	if(CALCULATOR->getPrecision() != save_prec) CALCULATOR->setPrecision(save_prec);
+	vector<string> names;
+	vector<int> ans;
+	uses_in(m, names, ans, 0);
+	string n = "[", a = "[";
+	for(const string &s : names) { if(n.size() > 1) n += ","; n += jstr(s); }
+	for(int i : ans) { if(a.size() > 1) a += ","; a += std::to_string(i); }
+	out.raw("names", n + "]").raw("ans", a + "]");
+	return "";
+}
 static string cmd_state(const JVal &, JOut &o) {
 	JOut s;
 	Assumptions *as = CALCULATOR->defaultAssumptions();
@@ -2215,6 +2258,7 @@ struct CmdRow {
 static const char *const PLOT_DEFINES = "A graph cannot define or save anything: define it in the calculation field";
 static const char *const ANS_DEFINES = "A value given back as ans cannot define or save anything";
 static const char *const DEF_STOPPED = "The definition took too long and was stopped", *const LIST_STOPPED = "The calculation took too long and was stopped";
+static const char *const USES_DEFINES = "The names a text uses are only read: it cannot define or save anything";
 static const CmdRow COMMANDS[] = {
 	{"calc", cmd_calc, CT_CALC, {nullptr}, nullptr, true, true, true, true, 3000, MAX_CALC_TIMEOUT, nullptr},
 	{"set_ans", cmd_set_ans, CT_PURE, {"expr", nullptr}, ANS_DEFINES, false, true, true, true, 15000, MAX_PLOT_TIMEOUT, nullptr},
@@ -2232,6 +2276,7 @@ static const CmdRow COMMANDS[] = {
 	{"init", cmd_init, CT_NONE, {nullptr}, nullptr, false, false, false, false, 0, 0, nullptr},
 	{"commands", cmd_commands, CT_NONE, {nullptr}, nullptr, false, false, false, false, 0, 0, nullptr},
 	{"state", cmd_state, CT_NONE, {nullptr}, nullptr, false, false, false, false, 0, 0, nullptr},
+	{"uses", cmd_uses, CT_PURE, {"expr", nullptr}, USES_DEFINES, false, false, true, false, 5000, MAX_DEF_TIMEOUT, LIST_STOPPED},
 };
 static const CmdRow *find_command(const string &name) {
 	for(const CmdRow &c : COMMANDS) if(name == c.name) return &c;

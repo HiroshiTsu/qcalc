@@ -38,7 +38,8 @@ test('K8 each part has a kind of the store, an edit, a place in the file, and a 
   for (const c of FILE_COLUMNS) if (c !== 'number') assert.ok(Object.values(ROW_FIELDS).some((d) => d.file === c), 'column ' + c);
 });
 test('K8 the parts an edit in place takes away: as ENTRY_KEYS of app.js had them (2.2.0, QRF-52 to QRF-78)', () => {
-  assert.deepEqual([...EDIT_KEYS], ['expr', 'result', 'approx', 'cmp', 'base', 'angle', 'msgs', 'cut', 'tail', 'input', 'big', 'edited', 'prec', 'cas', 'ign', 'units', 'shownRound', 'shownHow', 'round', 'formula']);
+  // ((2.2.1, T2b) and uses: what the engine read in the line, asked again for its new text (0070 askUses), not the old line's)
+  assert.deepEqual([...EDIT_KEYS], ['expr', 'result', 'approx', 'cmp', 'base', 'angle', 'msgs', 'cut', 'tail', 'input', 'big', 'edited', 'prec', 'cas', 'ign', 'units', 'shownRound', 'shownHow', 'round', 'formula', 'uses']);
   assert.ok(Object.isFrozen(EDIT_KEYS) && Object.isFrozen(ROW_FIELDS) && Object.isFrozen(FILE_KEY));
 });
 test('K8 the store registers the parts of a line with the kinds of the table (persist: qalc.history)', () => {
