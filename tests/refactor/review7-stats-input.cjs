@@ -245,10 +245,10 @@ test('A12 controls: the decimal sign, the trailing spaces, ⌫ after a name and 
 
 // ---- A14: a name inside quotes is text, not the variable
 test('A14 len("budget") does not follow the variable budget; budget + 1 does', () => {
-  const q = setup([row(1, 'budget:=3', '3'), row(2, 'len("budget")', '6'), row(3, '#2+1', '7'), row(4, 'budget+1', '4'), row(5, "len('budget')", '6')]);
+  const q = setup([row(1, 'budget:=3', '3'), row(2, 'len("budget")', '6'), row(3, '#2+1', '7'), row(4, 'budget+1', '4')]);
   same(q.editDependents(0, new Set(['budget'])), [3]);
 });
-test('A14 control: a name outside the quotes is still followed', () => {
-  const q = setup([row(1, 'a:=3', '3'), row(2, 'concat("x", a)', 'x3'), row(3, 'a*2', '6')]);
-  same(q.editDependents(0, new Set(['a'])), [1, 2]);
+test('A14 control: a name outside the quotes, or inside \' (also feet and minutes: 5\'3"), is still followed', () => {
+  const q = setup([row(1, 'a:=3', '3'), row(2, 'concat("x", a)', 'x3'), row(3, 'a*2', '6'), row(4, "a*5' + 1'", '16 ft'), row(5, '1*5\'3" + a*2\'1"', '11 ft')]);
+  same(q.editDependents(0, new Set(['a'])), [1, 2, 3, 4]);
 });
