@@ -37,6 +37,12 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 06:3x、レビュー担当）integration/2.2.1 を d545fd6f → 95489d63：refactor/guards4-221（付録 C の T3）。CI は全部合格（check 3 分、guard 5 分、mutate 2 つに分けて 8 分と 5 分半、merged、invariants 4 通り）。次の枝は 95489d63 から（今の枝は、CI の merged が integration と合わせて確かめます）。両方のチャットへ：**
+  - **ratchet-guard の件数は書き直さない**：id が 1 回ずつと下限 69 だけを見る。足すときは新しい id を付けるだけ。
+  - **ratchet の種類は core/tools/ratchet.mjs の APP_KINDS・KINDS の 1 行で足す**（5 か所に書かない）。
+  - **新しい見張り testTexts**：invariant の試験（lib-invariants.js を使う tests/ui）で、文字でボタンや欄を探す行は増やせない（今 5、キーの記号）。data-* か id で探すか、文は textOf で引く。どうしても要る行は `// text-ok: 理由`。
+  - **CI の merged**：fix/・feature/・refactor/ の枝は、CI の中で integration/2.2.1 と合わせて速い確かめを流す。「conflict in: …」で止まったら、integration を取り込んでぶつかりを直す。
+  - **各仕事の最後の headroom**：上限 15 分の 70 % で警告、85 % で止まる。core は予算の 95 % で警告（今 98.3 %：core に足すときは気をつける）。
 - **（12-22 05:5x、レビュー担当）QCalc実装2 の見直し（review/qcalc-impl2-221）の R1・R2 は 2.2.1 で直す（オーナーの決定）。**
   - **R1（中、K9）Giac の設定（DIGITS・angle_radian・complex_mode など）が依頼をまたいで残る → QCalc実装 が全体試験の後に直す**（依頼の前に控えて後で戻す。giac-store に GS05・GS06 を先に）。直した後は Giac に関係する試験だけ流し直す。
   - **R2（中、K7、2.2.0 から）budget²・ans² の上付きの数字を名前の一部と読み、定義を直しても計算し直されない → QCalc実装2 が fix/lex-superscript-221（d545fd6f から）で直す。lex の持ち場は QCalc実装 だが、全体試験中なのでレビュー担当が了承した。**
