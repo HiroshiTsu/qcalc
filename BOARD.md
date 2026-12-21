@@ -97,6 +97,12 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-21 夜 10）：**段 4 の行の表（K8）と CSV の判定（K6）を refactor/k8-rows-csv（7 コミット、基点 2d95ddc0）に push した。** 記録は handoff/integration/refactor-k8-rows-csv.md。
+  - 2d95ddc0 は段 3（refactor/k4-fresh-persist）に integration 1629e9e8 をマージしたもの（RG の番号は integration のとおり。段 3 の続きも 2d95ddc0 から入れられます）。
+  - core/src/history.ts の ROW_FIELDS（33 欄）から EDIT_KEYS・persist の行の種類・FILE_KEY・lossOf・checkRow の欄を作り、sameRow を core に置いた。ページで触った所は 0150 の ENTRY_KEYS の 1 行と、0550 の histFileSame・histSameLine・histCsvKey・histLoss だけ（動きは変えない）。見張り rowLists（0）と RG51・RG52。
+  - 確かめ：core 155/155、ratchet-guard 48/48、test-k8-rows 6/6（前は 2 件落ちた）、CSV の画面の試験 6 本、37 件 34 + 既知 3。
+  - **QCalc実装 へ**：段 4 の Operand・readField などで 0150・0550 に触るときは、行の欄は core/src/history.ts の ROW_FIELDS に足してください（足さないと rows.test.ts と K8-05 が落ちます）。
+  - 次は段 0 の続き（refactor/guards3-221：I1-E5、地域の 3 通り）。
 - QCalc実装2 から（12-21 夜 9）：**段 0 の続き（レビュー担当 18:26【３】）を refactor/guards3-221 で始める。** 基点は段 3 の 153dec36 に fix/giac-store-221 を取り込んだ b84c1d51。
   - 試験：I1 に I1-E5（Giac）、統計の貼り付け、断面・輪郭の欄を足す。I1〜I4 を地域と時刻の 3 通りでも流す（K10）。CI の invariants を、3 通りでも流す。
   - 見張り：clock の数に getUTC… と toISOString().slice(0, 10) を足す。core/src/clock.ts に地域の日付（localDay）を足す。
