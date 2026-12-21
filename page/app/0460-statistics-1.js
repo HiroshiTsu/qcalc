@@ -92,7 +92,7 @@
     for (const c of cells) {
       const a = statPlain(c, NF);
       if (!a) continue;
-      const other = Object.values(NUMFMTS).filter((f) => f.dec + f.group !== NF.dec + NF.group).map((f) => [f, statPlain(c, f)]).filter((x) => !!x[1] && !QalcCore.numbers.decEq(x[1], a)); // (not nfKey: also at the start)
+      const other = Object.values(NUMFMTS).filter((f) => f.dec + f.group !== NF.dec + NF.group).map((f) => /** @type {[typeof NF, string | null]} */ ([f, statPlain(c, f)])).filter((x) => !!x[1] && !QalcCore.numbers.decEq(x[1], a)); // (not nfKey: also at the start)
       if (other.length) return { cell: c, as: a, other };
     }
     return null;

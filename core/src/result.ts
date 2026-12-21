@@ -59,3 +59,41 @@ export function roundingOf(value: string, shown: string): ShownHow | null {
   for (const how of ['near', 'down', 'up'] as const) if (fitsShown(value, t, how)) return how;
   return null;
 }
+
+// ---- (2.2.1 stage 4, K1: §2.1 of ChatGPT's plan of 12-21) what a line gives the next calculation (#n, the statistics), by its kind
+
+/** Why a line gives no value: shortened (…), its answer a text (a tool, a word), no line, or a value not proved (read from a file). */
+export type Unavailable = 'cut' | 'text' | 'missing' | 'unverified';
+/**
+ * The value of a line for the next calculation: a decimal (every digit, the engine's form), an exact form for the engine (1/7, sqrt(2),
+ * 12 kg: never the answer shown), an approximate decimal with its radius (half a unit of its last digit, or the uncertainty worked out)
+ * and its digits, or none with its reason. Never 0 or the text shown in place of a value that is not there.
+ */
+export type Operand =
+  | { readonly kind: 'decimal'; readonly text: string }
+  | { readonly kind: 'exactExpr'; readonly engineText: string }
+  | { readonly kind: 'approx'; readonly center: string; readonly radius: string; readonly digits: number }
+  | { readonly kind: 'unavailable'; readonly reason: Unavailable };
+const SIGNED_DEC = /^[−-]?\d+(?:\.\d+)?(?:[eE][−+-]?\d+)?$/;
+/** An exact value as an Operand: a decimal when it is one ("1649", "−0.5", "1.5E8"), else the exact form; none (text) when empty. */
+export function exactOperand(t: string): Operand {
+  const s = String(t == null ? '' : t).trim();
+  if (!s) return { kind: 'unavailable', reason: 'text' };
+  return SIGNED_DEC.test(s) ? { kind: 'decimal', text: s } : { kind: 'exactExpr', engineText: s };
+}
+/** An approximate decimal give or take radius (both in the engine's form), worked out with digits significant digits. */
+export function approxOperand(center: string, radius: string, digits: number): Operand {
+  if (!SIGNED_DEC.test(center) || !SIGNED_DEC.test(radius)) throw new RangeError('approxOperand: two decimals, not ' + JSON.stringify([center, radius]));
+  return { kind: 'approx', center, radius, digits };
+}
+/** No value, with its reason. */
+export function noOperand(reason: Unavailable): Operand { return { kind: 'unavailable', reason }; }
+/** What the engine is given for the Operand: the decimal, the exact form, "center±radius"; null when there is none. */
+export function operandText(op: Operand): string | null {
+  return op.kind === 'decimal' ? op.text : op.kind === 'exactExpr' ? op.engineText : op.kind === 'approx' ? op.center + '±' + op.radius : null;
+}
+/** The decimal of the Operand in the engine's form ("-0.5"; the center of an approximate one), or null when it is an exact form or none. */
+export function operandDecimal(op: Operand): string | null {
+  const t = op.kind === 'decimal' ? op.text : op.kind === 'approx' ? op.center : null;
+  return t === null ? null : t.replace(/−/g, '-');
+}

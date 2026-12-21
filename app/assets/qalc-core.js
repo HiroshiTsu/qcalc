@@ -1254,7 +1254,32 @@ function roundingOf(value, shown) {
             return how;
     return null;
 }
-return Object.freeze({ shownDec, isShownRounded, valueForNext, roundingOf });
+const SIGNED_DEC = /^[−-]?\d+(?:\.\d+)?(?:[eE][−+-]?\d+)?$/;
+/** An exact value as an Operand: a decimal when it is one ("1649", "−0.5", "1.5E8"), else the exact form; none (text) when empty. */
+function exactOperand(t) {
+    const s = String(t == null ? '' : t).trim();
+    if (!s)
+        return { kind: 'unavailable', reason: 'text' };
+    return SIGNED_DEC.test(s) ? { kind: 'decimal', text: s } : { kind: 'exactExpr', engineText: s };
+}
+/** An approximate decimal give or take radius (both in the engine's form), worked out with digits significant digits. */
+function approxOperand(center, radius, digits) {
+    if (!SIGNED_DEC.test(center) || !SIGNED_DEC.test(radius))
+        throw new RangeError('approxOperand: two decimals, not ' + JSON.stringify([center, radius]));
+    return { kind: 'approx', center, radius, digits };
+}
+/** No value, with its reason. */
+function noOperand(reason) { return { kind: 'unavailable', reason }; }
+/** What the engine is given for the Operand: the decimal, the exact form, "center±radius"; null when there is none. */
+function operandText(op) {
+    return op.kind === 'decimal' ? op.text : op.kind === 'exactExpr' ? op.engineText : op.kind === 'approx' ? op.center + '±' + op.radius : null;
+}
+/** The decimal of the Operand in the engine's form ("-0.5"; the center of an approximate one), or null when it is an exact form or none. */
+function operandDecimal(op) {
+    const t = op.kind === 'decimal' ? op.text : op.kind === 'approx' ? op.center : null;
+    return t === null ? null : t.replace(/−/g, '-');
+}
+return Object.freeze({ shownDec, isShownRounded, valueForNext, roundingOf, exactOperand, approxOperand, noOperand, operandText, operandDecimal });
 })();
 // ---- core/src/settings.ts
 core.settings = (function () {
