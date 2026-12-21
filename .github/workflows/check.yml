@@ -113,6 +113,8 @@ jobs:
         run: node --test tests/refactor/refine-221.cjs
       - name: The graphs send no definition to the engine, empty every kept answer on a definition and are drawn again for other settings (QCalc実装2's whole review of 12-21, WW-3, WW-4, WW-5) - failed before its fix
         run: node --test tests/refactor/graph-review8.cjs
+      - name: Stage 1 of the refactoring (K2) - Bridge.ask and Bridge.commit, isAutoSafe, no request that changes something outside engineCommit - failed before stage 1
+        run: node --test tests/refactor/k2-ask-commit.cjs
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
         run: node core/tools/ratchet.mjs
       - name: The TypeScript errors of app.js (checkJs) may not go up (2.2.0)
@@ -152,3 +154,32 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: The mutation test of the core (every mutant caught or listed as the same behaviour with why)
         run: node tests/refactor/mutate-core.mjs
+
+  # ((2.2.1, stage 0 of handoff/plan/refactor-prevention-221.md, the owner's decision of 12-21 14:37) the invariant tests I1 to I4 with
+  # the app's engine and its page: no side effects (I1), the same value whatever the display (I2), the last operation wins (I3, the engine
+  # slowed down by tests/server/slow_engine.py), fresh after a definition or a setting changed and a format of number (I4). The cases that
+  # fail now are listed with why in tests/ui/invariants-known.json (their number is the limit: stages 1 to 3 take them out). On the arm64
+  # runner the engine (app/jniLibs/arm64-v8a) runs as it is; the tools as for the full test (tests/ci/setup.sh). The same safety.
+  invariants:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: The tools (tests/ci/setup.sh)
+        run: bash tests/ci/setup.sh
+      - name: I1 to I4 (tests/ci/invariants.sh)
+        run: bash tests/ci/invariants.sh "$RUNNER_TEMP/invariants"
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: invariants
+          path: ${{ runner.temp }}/invariants
+          if-no-files-found: warn
+          retention-days: 30

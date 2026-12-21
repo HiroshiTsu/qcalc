@@ -36,6 +36,17 @@ const cases = [
   ['RG19', "a new text of a tool (T in it-trace.js) with no translation", ['it-trace.js', "\n;(function (T) { return T('t.a-tool-text-of-the-guard.0a1b2c', 'A tool text of the guard', '見張りの文'); })(String);\n"], 1],
   ['RG20', 'the German translation of a text chosen by a condition (the look of it.js) taken out', ['i18n-de-tools.js', "\n;(function () { const f = window.QCALC_I18N_TOOLS.de; window.QCALC_I18N_TOOLS.de = () => { const o = Object.assign({}, f()); delete o['t.where-follows-nothing-taken.b9e53e']; return o; }; })();\n"], 1],
   ['RG21', "a text of a tool with no word to translate ('?') → not counted", ['cad.js', "\n;(function (T) { return [T('t.x.5bab61', '?', '?'), ['t.x.0a0b0c', ' / ', ' / ']]; })(String);\n"], 0],
+  // ((2.2.1, stage 0 of handoff/plan/refactor-prevention-221.md) the four guards against the faults of 2.2.1
+  ['RG22', 'a request with preview: false outside commit (effects, K2)', ['app.js', "\n;(function () { function askEngine() { return Bridge.send('calc', { expr: 'x', preview: false }); } return askEngine; })();\n"], 1],
+  ['RG23', 'the same request inside the function engineCommit (Bridge.commit) → not counted', ['app.js', "\n;(function () { return function engineCommit() { return Bridge.send('set_ans', { store: true }); }; })();\n"], 0],
+  ['RG30', 'a request with a preview that is not the literal true (preview: !x) outside engineCommit (effects, stage 1)', ['app.js', "\n;(function (x) { return Bridge.send('set_ans', { preview: !x }); })(1);\n"], 1],
+  ['RG31', "Bridge.ask('calc') outside askEngine (engine, stage 1)", ['app.js', "\n;(function () { return Bridge.ask('calc', {}); })();\n"], 1],
+  ['RG24', 'a new Map() made outside the registry of kept answers (caches, K4)', ['app.js', '\n;(function () { return new Map(); })();\n'], 1],
+  ['RG25', 'a new Set() marked // cache-ok: dom → not counted', ['app.js', '\n;(function () { return new Set(); })(); // cache-ok: dom\n'], 0],
+  ['RG26', 'a new Map() made through QalcCore.engine.defCache → not counted', ['app.js', '\n;(function (QalcCore) { return QalcCore.engine.defCache(new Map()); })({ engine: { defCache: (m) => m } });\n'], 0],
+  ['RG27', "store.set('qalc.…') outside persist (rawStores, K4)", ['app.js', "\n;(function (store) { store.set('qalc.guard', 1); })({ set() {} });\n"], 1],
+  ['RG28', 'a shared state written after an await with no check of a generation (awaitWrites, K3)', ['app.js', "\n;(function () { async function guardLate() { await Bridge.send('user_defs'); P.guard = 1; } return guardLate; })();\n"], 1],
+  ['RG29', 'the same with a check of its generation between them → not counted', ['app.js', "\n;(function () { async function guardLate() { const g = P.seqG; await Bridge.send('user_defs'); if (g !== P.seqG) return; P.guard = 1; } return guardLate; })();\n"], 0],
 ];
 const dir = mkdtempSync(join(tmpdir(), 'ratchet-guard-'));
 const fails = [];
@@ -53,4 +64,4 @@ try {
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 console.log((cases.length - fails.length) + ' passed, ' + fails.length + ' failed');
-process.exit(fails.length || cases.length !== 21 ? 1 : 0);
+process.exit(fails.length || cases.length !== 31 ? 1 : 0);

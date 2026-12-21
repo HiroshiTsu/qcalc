@@ -1,0 +1,65 @@
+// I3 "the last operation wins" (stage 0 of handoff/plan/refactor-prevention-221.md §4, QCalc実装2, 12-21): operations made one after
+// the other while the engine is slow end in the state they end in when each waits for the one before it. The test server runs the
+// engine through tests/server/slow_engine.py, which holds back for SLOW_MS (4 s) the reply of every request with the name i3slow in it
+// (defined as 0 first: the answers are the same); what is asked after it waits too.
+//   I3-01 M+ of 1 + i3slow, then at once M+ of 2: M = 3          I3-02 M+ of 5 + i3slow, then at once MC: no memory
+//   I3-03 "Zeros and extrema" of sin(x) + i3slow, then at once x^2 + 1 drawn: no zero or extremum of sin(x) on the graph of x^2 + 1
+//   I3-04 sin(x) + i3slow drawn, then at once x^2 drawn: the graph and its legend are those of x^2
+// Before the fixes: 2fffed86 fails I3-01 and I3-02 (CW-2); 780b83fe fails I3-03 (WW-1, left for the next version).
+// Not here yet (未実施): the edit of a history line confirmed (A9), the line of an IT tool confirmed (CW-3), the measure tool.
+// Run: (the test server with DEV_QEMU=$PWD/tests/server/slow_engine.py) BASE=http://127.0.0.1:8816/ node tests/ui/test-i3-lastwins.js
+const { chromium, sleep, counter, open } = require('./lib-invariants.js');
+const BASE = process.env.BASE || 'http://127.0.0.1:8816/';
+const C = counter('I3');
+const type = (H, t) => H.page.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, t);
+const key = (H, label) => H.page.evaluate((l) => { const k = Array.from(document.querySelectorAll('#grid .key, #memrow .key, #memrow button')).find((b) => b.textContent.trim() === l); if (!k) return false; k.click(); return true; }, label);
+// (kept as the store writes it: \u0001g<version>\u0001 and the JSON)
+const memory = (H) => H.page.evaluate(() => { let t = localStorage.getItem('qalc.memory') || ''; if (t.charCodeAt(0) === 1) t = t.slice(t.indexOf('\u0001', 2) + 1); try { return t ? JSON.parse(t) : ''; } catch (e) { return t; } });
+// every request answered (the engine's list of definitions comes after all of them)
+const settle = async (H) => { await H.defs(); await sleep(1500); };
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    {
+      const H = await open(browser, BASE, C, { settings: { memkeys: true } });
+      await H.calc('i3slow := 0');
+      await type(H, '1 + i3slow'); await sleep(300); await key(H, 'M+');
+      await type(H, '2'); await sleep(300); await key(H, 'M+');
+      await settle(H);
+      const m1 = await memory(H);
+      C.check('I3-01', 'M+ of 1 + i3slow, then at once M+ of 2: M = 3', String(m1).replace(/\s/g, '') === '3', { memory: m1 });
+      await key(H, 'MC'); await settle(H);
+      await type(H, '5 + i3slow'); await sleep(300); await key(H, 'M+');
+      await sleep(300); await key(H, 'MC');
+      await settle(H);
+      const m2 = await memory(H);
+      C.check('I3-02', 'M+ of 5 + i3slow, then at once MC: no memory', !m2 || m2 === '0', { memory: m2 });
+      await H.ctx.close();
+    }
+    {
+      const H = await open(browser, BASE, C, { store: { 'plot.exprs': 'x^2', 'plot.mode': '2d' } });
+      await H.calc('i3slow := 0');
+      await H.graph('2D');
+      await H.draw('sin(x) + i3slow', ['-10', '10'], 14000);
+      await H.tap(/^Calculus/); await sleep(500);
+      await H.tap(/^Zeros and extrema$/); await sleep(300);
+      await H.draw('x^2 + 1', null, 1000);
+      // (until "Zeros and extrema" has said its last: no "Calculating…" for 10 s running, 3 minutes at most)
+      for (let i = 0, quiet = 0; i < 180 && quiet < 10; i++) { await sleep(1000); const busy = await H.page.evaluate(() => /Calculating/.test((Array.from(document.querySelectorAll('.panel.open')).pop() || document.body).textContent)); quiet = busy ? 0 : quiet + 1; }
+      await settle(H);
+      const r = await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return { chips: Array.from(p.querySelectorAll('.area-cross')).map((x) => x.textContent).join(' | '), legend: Array.from(p.querySelectorAll('.legend span')).filter((x) => x.offsetParent).map((x) => x.textContent) }; });
+      C.check('I3-03', '"Zeros and extrema" of sin(x) + i3slow, then at once x^2 + 1 drawn: nothing of sin(x) on it', !/π|zero x = 0/.test(r.chips) && r.legend.join() === 'x^2 + 1', r);
+      await H.draw('sin(x) + i3slow', null, 500);
+      await H.draw('x^2', null, 500);
+      await settle(H); await sleep(3000);
+      const l = await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return Array.from(p.querySelectorAll('.legend span')).filter((x) => x.offsetParent).map((x) => x.textContent); });
+      C.check('I3-04', 'sin(x) + i3slow drawn, then at once x^2: the graph of x^2', l.join() === 'x^2', { legend: l });
+      await H.ctx.close();
+    }
+  } finally {
+    await browser.close();
+    if (C.errors.length) console.log('page errors:', C.errors.slice(0, 5));
+    C.done();
+  }
+})();

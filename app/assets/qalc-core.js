@@ -374,6 +374,14 @@ function changesSomething(expr) {
     const t = String(expr).replace(/"[^"]*"|'[^']*'/g, '""');
     return definitionLength(expr) >= 0 || /:=/.test(t) || /(?<![\p{L}_])(?:save|export|command|register|stack|plot)\s*\(/u.test(t);
 }
+/**
+ * ((2.2.1, stage 1 of the refactoring, K2) whether an expression may be worked out on its own, not after "=": the opposite of
+ * changesSomething. The one test of the page for what it works out by itself (a line worked out again for #n, the values of the notes and
+ * the history, the lines and ranges of the graphs); "=" and the screen of definitions ask with Bridge.commit instead
+ */
+function isAutoSafe(expr) {
+    return !changesSomething(expr);
+}
 // ((2.2.1, the whole review of 12-21, WW-4) the kept answers the page works out from expressions, in which a name may mean something else
 // after a definition: each made through defCache, so that clearDefCaches (invalidateCatalogs of the page, on every change of a definition)
 // empties them all. Until then each was emptied by name, and three were missed: the surface of a solid of revolution of ff(x) stayed that of
@@ -414,7 +422,7 @@ function firstArgLength(rest) {
     }
     return -1;
 }
-return Object.freeze({ settlePM, pmRight, pmLost, raiseDigits, toolAnswer, MAX_DEF_INPUT, definitionLength, changesSomething, defCache, clearDefCaches });
+return Object.freeze({ settlePM, pmRight, pmLost, raiseDigits, toolAnswer, MAX_DEF_INPUT, definitionLength, changesSomething, isAutoSafe, defCache, clearDefCaches });
 })();
 // ---- core/src/history.ts
 core.history = (function () {
