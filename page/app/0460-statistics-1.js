@@ -755,6 +755,10 @@
       return false;
     });
   }
+  // ((2.2.1, stage 3, K4) the values of the cells of the tables of the notes, kept for the definitions and the settings they were worked out
+  // with: until then a table kept a cell with k worked out before k := 5, or sin(30) in radians after the angle was changed to degrees, while
+  // the notes stayed open (one cache of the page: the tables are built again when the notes are)
+  const notesCalc = Bridge.fresh.derivedCache('notesTable', { defs: true, settings: ['angle', 'precision', 'approx', 'complex', 'units', 'fraction', 'numfmt'] });
   function openNotesTool() {
     const p = panel('notes', tr('t.calculation-notes.3f9344', 'Calculation notes', '計算メモ'), (p) => {
       const saved = store.get('qalc.notes', null) || {};
@@ -763,7 +767,7 @@
       if (!N.memos.some((m) => m.id === N.cur)) N.cur = N.memos[0].id;
       const memo = () => N.memos.find((m) => m.id === N.cur) || N.memos[0];
       const isTable = () => memo().kind === 'table' && memo().table && Array.isArray(memo().table.cols);
-      const save = () => store.set('qalc.notes', { memos: N.memos, cur: N.cur });
+      const save = () => store.persist('qalc.notes', { memos: N.memos, cur: N.cur });
       const chips = el('div', { class: 'rev-ex tool-chips' }, el('span', { class: 'area-lbl', text: tr('t.examples.2b8a0d', 'Examples: ', '例：') }),
         ...NOTE_EX().map(([label, lines]) => tapButton({ class: 'area-chip', text: label }, () => { memo().kind = ''; memo().lines = lines.map(decSign); N.cache = []; save(); build(); run(0); }))); // (BG17: 3,6 m with a decimal comma)
       const pick = el('select', { 'aria-label': tr('t.memo.1fd79b', 'Memo', 'メモ') });
@@ -998,7 +1002,7 @@
         msg.textContent = '';
       };
       // ---- the table (1.16.0): the columns, the cells, the formula columns and the totals worked out
-      const TB = { gen: QalcCore.async.latest('notesTable'), calc: new Map(), fx: [], foot: [] };
+      const TB = { gen: QalcCore.async.latest('notesTable'), calc: notesCalc, fx: [], foot: [] };
       // (a cell shows its value without "= "; an average with 8 significant digits at most: 1040 / 3 ≈ 346.66667)
       const calcOne = async (expr, prec, more) => {
         const key = (prec || '') + '|' + (more ? JSON.stringify(more) : '') + '|' + expr;

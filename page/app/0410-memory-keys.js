@@ -29,7 +29,7 @@
   const memGen = QalcCore.async.latest('memory');
   function memOp(op) {
     if (!proGate('memkeys')) return Promise.resolve();
-    if (op === 'MC') { memGen.next(); memory = ''; store.set('qalc.memory', memory); showMemory(); return Promise.resolve(); }
+    if (op === 'MC') { memGen.next(); memory = ''; store.persist('qalc.memory', memory); showMemory(); return Promise.resolve(); }
     let v = '';
     if (op !== 'MR') {
       // (what M+ and M− add: the field as it is when pressed, or else the newest result)
@@ -58,6 +58,6 @@
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (!t || err) { toast(localMessage(r.error || (err && err.text)) || tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
     memory = t;
-    store.set('qalc.memory', memory);
+    store.persist('qalc.memory', memory);
     showMemory();
   }

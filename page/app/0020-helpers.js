@@ -46,7 +46,7 @@
     return e === t.length - 1 ? { g, del: true } : { g, at: e + 1 };
   }
   // the newest generation seen for each key (both copies; also of a copy that could not be read), so that a save is always newer
-  const genSeen = new Map(), genPending = new Map(), genNames = new Map();
+  const genSeen = new Map(), genPending = new Map(), genNames = new Map(); // cache-ok: store (the generations of its keys)
   const seeGen = (k, g) => { if (!genSeen.has(k) || g > genSeen.get(k)) genSeen.set(k, Math.max(0, g)); };
   function copies(k) {
     let n = null, l = null;
@@ -127,7 +127,29 @@
       const k = genNames.get(name);
       if (k !== undefined && genPending.get(k) === g) { genPending.delete(k); unsaved(); }
     },
-    onUnsaved: null
+    onUnsaved: null,
+    // ((2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4) the keys the page saves and their kinds (QalcCore.persist.PAGE_KEYS):
+    // persist is the only place that writes a key (the guard rawStores of core/tools/ratchet.mjs); a key not registered or a value that
+    // does not fit its kind is noted (misfits: none, tests/refactor/k4-fresh-persist.cjs). asKept: the value is what was kept (a data
+    // file read again, a reset taken back), put back as it is
+    // An expression typed (expr) and a table of typed texts (table) are kept in the engine's form with the number format they were typed in,
+    // and read in the format of now (WW-2: the box and the range of a graph and the value of the converter kept with "," were read with
+    // "." as they were shown: x^2 + 1,5 was drawn as x^2 + 1 and 5). form: that format and its two ways (toInternal, toDisplay), given by
+    // 0050; until then (the settings read at the start) nothing of those kinds is written or read
+    saved: QalcCore.persist.registry(QalcCore.persist.PAGE_KEYS),
+    misfits: [],
+    /** @type {null | (() => { nf: string, toEngine: (t: string) => string, toShown: (t: string) => string })} */
+    form: null,
+    persist(k, v, asKept) {
+      const e = store.saved.entry(k);
+      if (!e || (!asKept && !store.saved.fits(k, v))) { store.misfits.push(k); try { console.warn('persist: ' + k + (e ? ' is not a ' + e.kind : ' is not registered')); } catch (err) { } }
+      store.set(k, asKept || !e || !store.form ? v : store.saved.encode(k, v, store.form()));
+    },
+    // a key as the page uses it (what was kept before 2.2.1 as it was)
+    kept(k, d) {
+      const v = store.get(k, undefined);
+      return v === undefined ? d : store.form ? store.saved.decode(k, v, store.form()) : v;
+    }
   };
   // ((1.18.0) what Reset everything and Read data… change, kept a few seconds for Undo: see resetAll)
   const RESET_UNDO = 'qalc.resetundo';
@@ -157,7 +179,7 @@
     return quietly(() => {
       let ok = true;
       for (const k of keys) if (!had(k)) { store.del(k); if (!storeHeld(k, true)) ok = false; }
-      for (const k of keys) if (had(k)) { store.set(k, data[k]); if (!storeHeld(k)) ok = false; }
+      for (const k of keys) if (had(k)) { store.persist(k, data[k], true); if (!storeHeld(k)) ok = false; }
       return ok;
     });
   }
@@ -228,8 +250,8 @@
     }
     let chosen = store.get('qalc.lang', '');
     if (!store.get('qalc.langinit', 0)) {
-      store.set('qalc.langinit', 1);
-      if (LANGS.indexOf(chosen) < 0 && had) { chosen = oldDeviceLang(navigator.language); store.set('qalc.lang', chosen); }
+      store.persist('qalc.langinit', 1);
+      if (LANGS.indexOf(chosen) < 0 && had) { chosen = oldDeviceLang(navigator.language); store.persist('qalc.lang', chosen); }
     }
     if (LANGS.indexOf(chosen) >= 0) return chosen;
     const list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
@@ -425,7 +447,7 @@
   };
   const FORM_HELP = { int: 'calculus', diff: 'calculus', lim: 'calculus', sum: 'calculus', prod: 'calculus', dsolve: 'calculus', subst: 'calculus', solve: 'equations', mat: 'matrices' };
   // every id the app links to (for the test of the links; '' is the top of the manual)
-  const MANUAL_IDS = Array.from(new Set(['', 'forms', 'pro-features', 'new-1-12', 'graph-3d', 'volume-3d', 'area-length', 'solid', 'tanks', 'stl', 'shapes-3d', 'digits',
+  const MANUAL_IDS = Array.from(new Set(['', 'forms', 'pro-features', 'new-1-12', 'graph-3d', 'volume-3d', 'area-length', 'solid', 'tanks', 'stl', 'shapes-3d', 'digits', // cache-ok: constant
     // ((1.18.0) the cards of Learn → Using QCalc, and the sections of the study features)
     'new-1-18', 'new-1-19', 'study', 'learn', 'steps', 'learn-moving', 'unit-check', 'results', 'hist-refs', 'select-sum', 'edit-line', 'pins-notes', 'notes-table', 'graph-2d', 'invest', 'export', 'key-pages',
     'new-1-22', 'value-table', 'latex', 'share', // ((1.22.0) the card of what is new, the table of values, Copy as LaTeX)

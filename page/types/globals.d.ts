@@ -11,6 +11,8 @@ declare const QalcCore: {
   async: typeof import('../../core/src/async.ts');
   clock: typeof import('../../core/src/clock.ts');
   symbols: typeof import('../../core/src/symbols.ts'); // (2.2.0, D-054)
+  fresh: typeof import('../../core/src/fresh.ts'); // (2.2.1, stage 3, K4)
+  persist: typeof import('../../core/src/persist.ts'); // (2.2.1, stage 3, K4)
 };
 // (2.2.0, refactor/parts-qc) the page's own scripts under the namespace QC (app/assets/qc-num.js)
 type QcDec = { m: bigint; e: number };

@@ -123,12 +123,12 @@
     // (the hint about the axes, shown the first time "Make a solid" opens, waits for a later time: it is
     // about the 2D graph, which is left at once with Pro, and the line below says more without it)
     const hint = store.get('qalc.revhint', false);
-    if (R.box.hidden) { store.set('qalc.revhint', true); R.open(); store.set('qalc.revhint', hint); }
+    if (R.box.hidden) { store.persist('qalc.revhint', true); R.open(); store.persist('qalc.revhint', hint); }
     if (R.box.hidden) return;
     if (R.failText) { R.asked = 0; toast(R.failText, 4000); return; }
     if (!pro) {
       R.proRow.hidden = false; R.view.hidden = true;
-      if (first) { store.set('qalc.rev3dfree', true); setTimeout(() => toast(tr('t.the-solid-and-its-volume-are.a9af2d', 'The solid and its volume are shown in 2D. Turning it in 3D is a QCalc Pro feature.', '2D で立体の形と体積を出しました。3D で回して見るのは QCalc Pro の機能です'), 6000), 300); }
+      if (first) { store.persist('qalc.rev3dfree', true); setTimeout(() => toast(tr('t.the-solid-and-its-volume-are.a9af2d', 'The solid and its volume are shown in 2D. Turning it in 3D is a QCalc Pro feature.', '2D で立体の形と体積を出しました。3D で回して見るのは QCalc Pro の機能です'), 6000), 300); }
       return;
     }
     if (R.three && !R.view.hidden) R.show3d();
@@ -138,7 +138,7 @@
   // from the 3D view, when "⟳ 3D" opened it at once)
   function revHint() {
     if (store.get('qalc.revhint', false)) return;
-    store.set('qalc.revhint', true);
+    store.persist('qalc.revhint', true);
     setTimeout(() => toast(tr('t.tap-an-axis-to-turn-around.be72e7', 'Tap an axis to turn around it. Drag an edge ↔ to change the range.', '軸をタップすると、回す軸が変わります。端の ↔ をドラッグすると、範囲が変わります'), 6000), 400);
   }
   // the solid of "Make a solid" is calculated (the 3D view can be opened): with Pro, "⟳ 3D" pressed before
@@ -396,7 +396,7 @@
     const U = P.areaUI;
     if (!U) return;
     U.mode = m;
-    store.set('qalc.area.mode', m);
+    store.persist('qalc.area.mode', m);
     showAreaMode();
     if (P.area) draw(); // the graph shows the value chosen
     const key = areaKey();

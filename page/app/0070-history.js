@@ -70,7 +70,7 @@
     histStore.set(history.filter((h) => { const c = histLineCheck(h); if (c === 2) fixed = true; return c > 0; }));
     // ((2.2.0, QRF-39) a number on two lines: the later ones get new numbers (numberLines below)
     if (QalcCore.history.uniqueNumbers(history)) fixed = true;
-    if (fixed || history.length !== n0) { try { console.warn('history: ' + (n0 - history.length) + ' broken line(s) left out'); } catch (e) { } store.set('qalc.history', history); }
+    if (fixed || history.length !== n0) { try { console.warn('history: ' + (n0 - history.length) + ' broken line(s) left out'); } catch (e) { } store.persist('qalc.history', history); }
   }
   fitHistory();
   // (1.16.0, feature/hist-excel, the owner's request of 11-24 05:50) Every line has a number of its own, h.n, shown beside it
@@ -87,10 +87,10 @@
   function numberLines() {
     let changed = false;
     for (const h of history) if (h && typeof h === 'object' && !h.n && histNo < QalcCore.history.MAX_LINE_NO) { h.n = QalcCore.history.nextNumber(histNo, history); if (h.n > histNo) histNo = h.n; changed = true; }
-    if (changed) store.set('qalc.histno', histNo);
+    if (changed) store.persist('qalc.histno', histNo);
     return changed;
   }
-  if (numberLines()) store.set('qalc.history', history);
+  if (numberLines()) store.persist('qalc.history', history);
   // ((2.1.0, fix/ans-tool-lines, B-10 A02) ans, ans2 … ans5 are the lines whose answers the engine kept as its ans when = was pressed.
   // ansNos: their numbers (h.n), ans first, as the engine has them now (kept with the history; a number 0 or below: a line no longer
   // in the history, −n for line n cleared, which Undo of the clear brings back); h.ansAt: the same when = made line h. A line of a tool
@@ -109,7 +109,7 @@
   })();
   function setAnsNos(a) {
     ansNos = a.filter((n) => Number.isInteger(n)).slice(0, 5);
-    store.set('qalc.ansnos', ansNos);
+    store.persist('qalc.ansnos', ansNos);
   }
   // the line that is ans (d = 1), ans2 … of line h, which is at index i of the history (history.length: a line not in it yet):
   // { k } its index, { gone: n } a line no longer in the history (n: its number, or '?'), or null (none: no line above it)
@@ -150,11 +150,11 @@
   // the page was used before this start (a history or settings were saved): the notes on what moved
   // in 1.12.0 are for those users only; a new user is marked as having seen them
   const usedBefore = history.length > 0 || store.get('qalc.settings', null) !== null;
-  if (!usedBefore && !store.get('qalc.moved112', false)) store.set('qalc.moved112', true);
+  if (!usedBefore && !store.get('qalc.moved112', false)) store.persist('qalc.moved112', true);
   // (1.12.0) and the widget on the home screen shows the newest line (syncWidget)
   // ((1.18.0, found by the table of states × operations of 11-30) a line made or changed by "=" is stored at once (saveHistoryNow):
   // the number shown in the field (#n) is in the stored history from the moment it shows; other changes 0.3 s after the last one)
-  function saveHistoryNow() { keptStillNewest(); numberLines(); store.set('qalc.history', trimHistory(history)); syncWidget(); }
+  function saveHistoryNow() { keptStillNewest(); numberLines(); store.persist('qalc.history', trimHistory(history)); syncWidget(); }
   const saveHistory = debounce(saveHistoryNow, 300);
   // the history cut to 300 lines: the oldest lines go, but not those pinned with a star (1.12.0)
   function trimHistory(list) {

@@ -8,7 +8,7 @@
   // QCalc Pro feature (PRO_GATES.sliders3d), as is the moving picture (GIF) of a slider (share_pro). A letter is one
   // name: "a x" or "a*x", not "ax" (one name of two letters).
   const SL_KEY2D = 'qalc.plot.sliders', SL_KEY3D = 'qalc.plot3d.sliders', SL_MAX = 6;
-  const SL_NOT = new Set(['e', 'i', 't', 'x', 'y', 'E', 'I', 'X', 'Y']);
+  const SL_NOT = new Set(['e', 'i', 't', 'x', 'y', 'E', 'I', 'X', 'Y']); // cache-ok: constant
   const SL_TOKEN = /(?:(?![θπ])[\p{L}_])(?:(?![θπ])[\p{L}\p{N}_])*/gu; // (θ and π end a name: kθ is k times θ)
   const slIsLetter = (w) => w.length === 1 && /^[a-zA-Z]$/.test(w) && !SL_NOT.has(w);
   // the letters of formulas (in their order), for sliders
@@ -45,7 +45,7 @@
   function sliderSet(key, l, o, keep) {
     if (!SLV[key]) sliderOf(key, l);
     SLV[key][l] = { min: o.min, max: o.max, step: o.step, v: o.v };
-    if (keep) store.set(key, SLV[key]);
+    if (keep) store.persist(key, SLV[key]);
   }
   // a value with the digits of the step (no more), as plain digits
   function sliderNum(v, step) {
@@ -504,7 +504,7 @@
         mode3d = m === '3d';
         if (mode3d && !Q3.shownAt) Q3.shownAt = clock.now();
         if (left) left3d();
-        store.set('qalc.plot.mode', m);
+        store.persist('qalc.plot.mode', m);
         b2.classList.toggle('on', m === '2d'); b3.classList.toggle('on', m === '3d');
         b2.setAttribute('aria-pressed', String(m === '2d')); b3.setAttribute('aria-pressed', String(m === '3d'));
         f2.hidden = m !== '2d'; f3.hidden = m !== '3d';
@@ -521,9 +521,9 @@
         setMode('3d');
       });
       const ta = el('textarea', { rows: 2, placeholder: tr('t.functions-one-per-line.53b8ac', 'Functions (one per line, variable x)', '関数（1行に1つ、変数は x）'), spellcheck: 'false', autocapitalize: 'off' });
-      ta.value = store.get('qalc.plot.exprs', 'sin(x)\nx^2/10');
-      const xmin = el('input', { value: store.get('qalc.plot.min', '-10'), inputmode: 'text', autocapitalize: 'off', 'aria-label': tr('t.graph-x-from.4460db', 'Graph: x from', 'グラフの x の始め') });
-      const xmax = el('input', { value: store.get('qalc.plot.max', '10'), inputmode: 'text', autocapitalize: 'off', 'aria-label': tr('t.graph-x-to.916310', 'Graph: x to', 'グラフの x の終わり') });
+      ta.value = store.kept('qalc.plot.exprs', 'sin(x)\nx^2/10');
+      const xmin = el('input', { value: store.kept('qalc.plot.min', '-10'), inputmode: 'text', autocapitalize: 'off', 'aria-label': tr('t.graph-x-from.4460db', 'Graph: x from', 'グラフの x の始め') });
+      const xmax = el('input', { value: store.kept('qalc.plot.max', '10'), inputmode: 'text', autocapitalize: 'off', 'aria-label': tr('t.graph-x-to.916310', 'Graph: x to', 'グラフの x の終わり') });
       // (1.15.0) the kind of the lines (that of the first line, told from its form; a tap on another kind puts its example
       // in the box, with Undo), and the range row for x, t (parametric) or θ (polar), each kept apart
       const rangeLbl = el('span', { text: tr('t.x.925900', 'x:', 'x：') });
@@ -539,11 +539,11 @@
         const rv = rangeOf(k);
         if (rv !== rangeVar || force) {
           if (rv !== rangeVar) {
-            if (rangeVar === 'x') { store.set('qalc.plot.min', xmin.value); store.set('qalc.plot.max', xmax.value); }
-            else { store.set('qalc.plot.' + rangeVar + '.min', xmin.value); store.set('qalc.plot.' + rangeVar + '.max', xmax.value); }
+            if (rangeVar === 'x') { store.persist('qalc.plot.min', xmin.value); store.persist('qalc.plot.max', xmax.value); }
+            else { store.persist('qalc.plot.' + rangeVar + '.min', xmin.value); store.persist('qalc.plot.' + rangeVar + '.max', xmax.value); }
           }
           rangeVar = rv;
-          const ab = rv === 'x' ? [store.get('qalc.plot.min', '-10'), store.get('qalc.plot.max', '10')] : tRange(rv);
+          const ab = rv === 'x' ? [store.kept('qalc.plot.min', '-10'), store.kept('qalc.plot.max', '10')] : tRange(rv);
           xmin.value = String(ab[0]); xmax.value = String(ab[1]); // (kept as typed, in the number format: BG14)
         }
         const v = rv === 'param' ? 't' : rv === 'polar' ? 'θ' : 'x';
@@ -567,7 +567,7 @@
       }
       ta.addEventListener('input', () => syncKind());
       // the range of x for the functions and the implicit lines (from the row when it is for x)
-      P.xr = () => (rangeVar === 'x' ? [xmin.value, xmax.value] : [store.get('qalc.plot.min', '-10'), store.get('qalc.plot.max', '10')]).map((s) => normalizeExpr(String(s)));
+      P.xr = () => (rangeVar === 'x' ? [xmin.value, xmax.value] : [store.kept('qalc.plot.min', '-10'), store.kept('qalc.plot.max', '10')]).map((s) => normalizeExpr(String(s)));
       P.syncKind = syncKind;
       const go = el('button', { class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描画') });
       const canvas = el('canvas', { role: 'img', 'aria-label': tr('t.2d-graph.95acd2', '2D graph', '2D グラフ') });
@@ -582,11 +582,11 @@
         // the same length for one unit on both axes (a circle stays round); kept for the next graphs
         P.eqBtn = el('button', { class: 'eq', text: '1:1', 'aria-label': tr('t.the-same-scale-on-the-x-and.d5c57c', 'The same scale on the x and y axes', 'x と y の目盛りの間隔をそろえる'), onclick: () => {
           P.equal = !P.equal;
-          store.set('qalc.plot.equal', P.equal);
+          store.persist('qalc.plot.equal', P.equal);
           // ((1.16.2, B3) and for the functions drawn, when their 1:1 was kept with them: the choice made now)
-          const kf = store.get('qalc.plot.equalFor', null), drawn = (P.items || []).map((q) => q.text).join('\n');
+          const kf = store.kept('qalc.plot.equalFor', null), drawn = (P.items || []).map((q) => q.text).join('\n');
           // ((1.18.1) and for parametric, polar and implicit lines alone, whose 1:1 is on unless turned off for them: equal2dFor)
-          if ((kf && typeof kf === 'object' && kf.exprs === drawn) || ((P.items || []).length && P.items.every((q) => q.kind !== 'fx'))) store.set('qalc.plot.equalFor', { exprs: drawn, on: P.equal });
+          if ((kf && typeof kf === 'object' && kf.exprs === drawn) || ((P.items || []).length && P.items.every((q) => q.kind !== 'fx'))) store.persist('qalc.plot.equalFor', { exprs: drawn, on: P.equal });
           P.view = null; P.mark = null; P.tip.style.display = 'none';
           draw();
         } }),
@@ -619,9 +619,9 @@
       P.ta = ta; P.go = go; P.setMode = setMode; P.xmin = xmin; P.xmax = xmax;
       go.addEventListener('click', () => {
         if (P.sl) P.sl.stop(true);
-        store.set('qalc.plot.exprs', ta.value);
-        if (rangeVar === 'x') { store.set('qalc.plot.min', xmin.value); store.set('qalc.plot.max', xmax.value); }
-        else { store.set('qalc.plot.' + rangeVar + '.min', xmin.value); store.set('qalc.plot.' + rangeVar + '.max', xmax.value); }
+        store.persist('qalc.plot.exprs', ta.value);
+        if (rangeVar === 'x') { store.persist('qalc.plot.min', xmin.value); store.persist('qalc.plot.max', xmax.value); }
+        else { store.persist('qalc.plot.' + rangeVar + '.min', xmin.value); store.persist('qalc.plot.' + rangeVar + '.max', xmax.value); }
         document.activeElement && document.activeElement.blur();
         // points and marks belong to the graph they were made for (a matrix, a form), not to one drawn by hand
         if (!P.keep) {
@@ -683,20 +683,20 @@
     if (!opts.sample && P.samples) P.samples.clearChoice();
     const list = (Array.isArray(exprs) ? exprs : [exprs]).filter(Boolean).slice(0, 6);
     // (the fields as typed: in the number format, BG14)
-    store.set('qalc.plot.exprs', toDisplay(list.join('\n')));
-    if (opts.range) { store.set('qalc.plot.min', toDisplay(String(opts.range[0]))); store.set('qalc.plot.max', toDisplay(String(opts.range[1]))); }
+    store.persist('qalc.plot.exprs', toDisplay(list.join('\n')));
+    if (opts.range) { store.persist('qalc.plot.min', toDisplay(String(opts.range[0]))); store.persist('qalc.plot.max', toDisplay(String(opts.range[1]))); }
     // (1.15.0) the range of t (parametric) or θ (polar)
-    if (opts.trange) { const k = boxKind(list.join('\n')); if (k === 'param' || k === 'polar') { store.set('qalc.plot.' + k + '.min', toDisplay(String(opts.trange[0]))); store.set('qalc.plot.' + k + '.max', toDisplay(String(opts.trange[1]))); } }
-    store.set('qalc.plot.mode', '2d');
+    if (opts.trange) { const k = boxKind(list.join('\n')); if (k === 'param' || k === 'polar') { store.persist('qalc.plot.' + k + '.min', toDisplay(String(opts.trange[0]))); store.persist('qalc.plot.' + k + '.max', toDisplay(String(opts.trange[1]))); } }
+    store.persist('qalc.plot.mode', '2d');
     P.points = opts.points || null;
     P.marks = [];
     P.guides = null;
     P.equal = !!opts.equal || equal2dFor(toDisplay(list.join('\n'))); // the same scale on both axes (a circle stays round)
     // ((1.16.2, B3) kept with the functions, as the page may be opened again: Android ends it to free memory)
-    if (opts.equal) store.set('qalc.plot.equalFor', { exprs: equal2dKey(toDisplay(list.join('\n'))), on: true });
+    if (opts.equal) store.persist('qalc.plot.equalFor', { exprs: equal2dKey(toDisplay(list.join('\n'))), on: true });
     P.pending = opts;
     const built = !!panels.plot;
-    if (!built) store.set('qalc.plot.ok', true);
+    if (!built) store.persist('qalc.plot.ok', true);
     openPlot();
     if (built && P.ta) {
       P.ta.value = toDisplay(list.join('\n'));
@@ -804,7 +804,7 @@
     if (!quick) P.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     // (feature/ratings, VR01) what a and b had been changed by the person when this graph was asked for: typed after it, they stay
     const typedAtDraw = P.areaUI ? Object.assign({ a: 0, b: 0 }, P.areaUI.typed) : null;
-    const exprs = P.exprs.slice(), key = QalcCore.settings.sampleKey(engineOpts()); // ((2.2.1, WW-5) the settings these samples are made with
+    const exprs = P.exprs.slice(), key = Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES); // ((2.2.1, WW-5, K4) the definitions and settings these samples are made with
     const r = exprs.length ? await Bridge.send('plot', { exprs, min: String(min), max: String(max), steps: 600, var: 'x', opts: engineOpts(), timeout: 12000 }) : { ok: true, series: [], messages: [] };
     if (!P.drawGen.current(gen)) return;
     if (!r.ok && r.error === 'invalid range' && !keepView && !P.swapped) {
@@ -813,7 +813,7 @@
       if (!P.drawGen.current(gen)) return;
       if (isFinite(a) && isFinite(b) && a > b && P.xmin) {
         const t = P.xmin.value; P.xmin.value = P.xmax.value; P.xmax.value = t;
-        store.set('qalc.plot.min', P.xmin.value); store.set('qalc.plot.max', P.xmax.value);
+        store.persist('qalc.plot.min', P.xmin.value); store.persist('qalc.plot.max', P.xmax.value);
         P.swapped = true;
         try { await compute(max, min); } finally { P.swapped = false; } // await-ok: the mark of this swap, let go when the drawing it asked for ends
         return;
@@ -862,9 +862,9 @@
       if (P.areaUI) { P.areaUI.auto = !P.areaUI.box.hidden && !(P.pending && P.pending.area); P.areaUI.typedBase = typedAtDraw; areaFunctionsChanged(); P.areaUI.typedBase = null; }
     }
     if (P.calcUI) calcFunctionsChanged();
-    store.set('qalc.plot.ok', false);
+    store.persist('qalc.plot.ok', false);
     draw();
-    store.set('qalc.plot.ok', true);
+    store.persist('qalc.plot.ok', true);
     applyPending();
   }
   function autoView() {
@@ -1149,7 +1149,7 @@
     }
   }, 350);
   function setupPlotGestures(wrap) {
-    const pts = new Map();
+    const pts = new Map(); // cache-ok: pointers (the fingers on the graph)
     let start = null, moved = false;
     const toData = (cx, cy) => {
       const r = P.canvas.getBoundingClientRect(), v = P.view;
@@ -1193,7 +1193,7 @@
         axisTap = h && h.axis ? h.axis : '';
       } else { kdrag = null; axisTap = ''; }
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      start = { view: Object.assign({}, P.view), pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) };
+      start = { view: Object.assign({}, P.view), pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) }; // cache-ok: pointers
       moved = false;
     });
     wrap.addEventListener('pointermove', (e) => {
@@ -1276,7 +1276,7 @@
         }
       }
       if (!moved && pts.size === 0 && P.view && e.type === 'pointerup') showPoint(toData(e.clientX, e.clientY));
-      if (pts.size) start = { view: Object.assign({}, P.view), pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) };
+      if (pts.size) start = { view: Object.assign({}, P.view), pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) }; // cache-ok: pointers
       else { start = null; if (moved) refetchIfNeeded(); }
     };
     wrap.addEventListener('pointerup', end);

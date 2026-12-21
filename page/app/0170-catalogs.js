@@ -428,7 +428,7 @@
     }
     return null;
   }
-  const prefixed = new Set(); // units found with a prefix in the expression being looked at (kPa: Pa)
+  const prefixed = new Set(); // units found with a prefix in the expression being looked at (kPa: Pa) // cache-ok: work (the expression being read)
   // the units written in an expression (a name followed by "(" is a function)
   function unitsIn(src) {
     const found = [];

@@ -555,7 +555,7 @@
     // ((ア) a see-through on with nothing see-through, as an earlier version could leave it: all of it see-through)
     if (on && !fixed && list.length && !groups.some((g) => g.see > 0) && list.some((it) => off[it.key] !== undefined)) {
       for (const it of list) delete off[it.key];
-      store.set('qalc.plot3d.see', Q3.see);
+      store.persist('qalc.plot3d.see', Q3.see);
       return gl3dGroups(D, MD, true);
     }
     return { list, groups, on };

@@ -57,12 +57,12 @@
   // one, or another "Open a file" / "Read a CSV file" was tapped)
   function clearHistImport() {
     histImport = false;
-    if (store.get('qalc.histimport', 0)) store.set('qalc.histimport', 0);
+    if (store.get('qalc.histimport', 0)) store.persist('qalc.histimport', 0);
   }
   function importHistory() {
     if (!hasPro()) { proPrompt(tr('t.reading-a-history-file-is-a.4a51f0', 'Reading a history file is a QCalc Pro feature', '履歴の読み込みは QCalc Pro の機能です'), 'export'); return; }
     histImport = true;
-    store.set('qalc.histimport', clock.now()); // (the page loaded again while the file picker is open: the file is still for the history)
+    store.persist('qalc.histimport', clock.now()); // (the page loaded again while the file picker is open: the file is still for the history)
     openImportFile();
   }
   const HIST_HEAD = {
@@ -261,7 +261,7 @@
   function histFileSame(lines, hist, numbered) {
     const byKey = new Map();
     for (const h of hist) { const k = histMinute(h) + '|' + histKeyExpr(h); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(h); }
-    const nos = new Map(), same = new Map(), taken = new Set(), differ = new Set();
+    const nos = new Map(), same = new Map(), taken = new Set(), differ = new Set(); // cache-ok: work (one file)
     const present = new Map(hist.map((x) => [x.n, x.n]));
     for (const h of lines) {
       let ok = true;
@@ -313,10 +313,10 @@
   // reference to a line that is not in the file, or any reference in a file without the column "#" (written before 1.17.1), becomes
   // "#?": the line then says that the line it used is not in the history, instead of pointing at another line with that number
   function renumberRead(added, kept, numbered) {
-    const map = new Map();
+    const map = new Map(); // cache-ok: work (one file)
     for (const h of added) { h.n = ++histNo; if (numbered && h.old) map.set(h.old, h.n); }
     for (const [old, n] of kept) if (numbered && !map.has(old)) map.set(old, n);
-    store.set('qalc.histno', histNo);
+    store.persist('qalc.histno', histNo);
     for (const h of added) {
       if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
       delete h.old;

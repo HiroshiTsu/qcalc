@@ -100,7 +100,7 @@
     if (deg === null) {
       const fresh = store.get('qalc.settings', null) === null && store.get('qalc.history', null) === null;
       deg = fresh && (!!window.QalcNative || (!!window.QalcDev && /[?&]newuser=1(?:&|$)/.test(location.search)));
-      store.set('qalc.angle221', deg);
+      store.persist('qalc.angle221', deg);
     }
     return deg === true ? { angle: 'deg' } : {};
   })();
@@ -111,7 +111,7 @@
   {
     const saved = store.get('qalc.settings', null);
     let nat = store.get('qalc.natural122', null);
-    if (nat === null) { nat = saved === null && store.get('qalc.history', null) === null; store.set('qalc.natural122', nat); }
+    if (nat === null) { nat = saved === null && store.get('qalc.history', null) === null; store.persist('qalc.natural122', nat); }
     S.natural = saved ? own(saved, 'natural') === true : !!nat;
   }
   S.lang = LANG_AUTO ? 'auto' : LANG; // the language in use (qalc.lang, or 'auto'), whatever qalc.settings says
@@ -128,20 +128,20 @@
     if (saved && (Number(saved.precision) === 10 || saved.grouping === false)) {
       if (Number(saved.precision) === 10) S.precision = DEFAULTS.precision;
       if (saved.grouping === false) S.grouping = DEFAULTS.grouping;
-      store.set('qalc.settings', S);
+      store.persist('qalc.settings', S);
     }
-    store.set('qalc.defaults115', true);
+    store.persist('qalc.defaults115', true);
   }
   // (1.15.0) the settings the user has changed (qalc.touched): a later change of a default can leave those alone
   // ((2.2.0, QRF-38) read as a list of names of settings (QalcCore.settings.touchedNames); anything else cleared, the other settings kept:
   // {} there (a backup or a storage broken) stopped every start at new Set({}), before the start's own catches)
-  const touched = new Set(((t) => { const ok = QalcCore.settings.touchedNames(t, Object.keys(DEFAULTS)); if (ok === null || ok.length !== t.length) { if (ok && ok.length) store.set('qalc.touched', ok); else store.del('qalc.touched'); } return ok || []; })(store.get('qalc.touched', [])));
+  const touched = new Set(((t) => { const ok = QalcCore.settings.touchedNames(t, Object.keys(DEFAULTS)); if (ok === null || ok.length !== t.length) { if (ok && ok.length) store.persist('qalc.touched', ok); else store.del('qalc.touched'); } return ok || []; })(store.get('qalc.touched', []))); // cache-ok: state (the settings the user changed)
   let lastSaved = Object.assign({}, S);
   function saveSettings() {
     if (kept && S.keep_eq === false) releaseKept('clear');
     for (const k of Object.keys(DEFAULTS)) if (k !== 'lang' && S[k] !== lastSaved[k]) touched.add(k);
     lastSaved = Object.assign({}, S);
-    store.set('qalc.settings', S);
-    if (touched.size) store.set('qalc.touched', Array.from(touched));
+    store.persist('qalc.settings', S);
+    if (touched.size) store.persist('qalc.touched', Array.from(touched));
   }
 

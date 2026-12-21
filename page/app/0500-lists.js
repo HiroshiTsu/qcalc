@@ -13,7 +13,7 @@
   function openLists(kind) {
     const k = kind || store.get('qalc.lists.tab', 'functions');
     const tab = LIST_TABS.some((t) => t[0] === k) ? k : 'functions';
-    store.set('qalc.lists.tab', tab);
+    store.persist('qalc.lists.tab', tab);
     return tab === 'defs' ? openDefs() : openCatalog(tab);
   }
 

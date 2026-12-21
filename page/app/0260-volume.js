@@ -37,7 +37,7 @@
     // 1.11.0: a region typed as formulas (computeCustom): its kind, its fields, examples. The kind and
     // the values are remembered (qalc.vol.custom)
     const bCus = tapButton({ text: tr('t.custom.081ae3', 'Custom', '指定'), 'aria-label': tr('t.a-region-given-by-formulas.bac187', 'A region given by formulas', '式で指定する範囲') }, () => setRegion('custom'));
-    const cusSaved = store.get('qalc.vol.custom', null) || {};
+    const cusSaved = store.kept('qalc.vol.custom', null) || {};
     const C = { kind: CUS_KINDS.some((k) => k[0] === cusSaved.kind) ? cusSaved.kind : 'xs', vals: CUS_DEF(), unit: cusSaved.unit === 'rad' ? 'rad' : 'deg', inputs: {} };
     for (const [k] of CUS_KINDS) if (cusSaved.vals && cusSaved.vals[k] && typeof cusSaved.vals[k] === 'object') C.vals[k] = Object.assign(C.vals[k], cusSaved.vals[k]);
     const kindSel = el('select', { 'aria-label': tr('t.kind-of-region.b5e0a4', 'Kind of region', '範囲の種類') });
@@ -45,7 +45,7 @@
     const cusFields = el('div', { class: 'cus-fields' });
     const cusErr = el('div', { class: 'form-hint warn cus-err', role: 'alert' });
     const cusText = el('div', { class: 'form-hint cus-text', 'aria-live': 'polite' });
-    const saveC = () => store.set('qalc.vol.custom', { kind: C.kind, vals: C.vals, unit: C.unit });
+    const saveC = () => store.persist('qalc.vol.custom', { kind: C.kind, vals: C.vals, unit: C.unit });
     const bDeg = tapButton({ text: tr('t.degrees.a63788', 'degrees', '度') }, () => setUnit('deg')), bRad = tapButton({ text: tr('t.radians.75a9c8', 'radians', 'ラジアン') }, () => setUnit('rad'));
     // ((1.18.1, found by the search for buttons that do nothing) with aria-pressed, as the other choices: the one chosen is said)
     const setUnit = (u) => { C.unit = u; bDeg.classList.toggle('on', u === 'deg'); bRad.classList.toggle('on', u === 'rad'); bDeg.setAttribute('aria-pressed', String(u === 'deg')); bRad.setAttribute('aria-pressed', String(u === 'rad')); saveC(); if (Q3.volUI && Q3.volUI.region === 'custom') volumeAuto(); };
@@ -113,7 +113,7 @@
       Q3.volUI.signed = s; bVol.classList.toggle('on', !s); bInt.classList.toggle('on', s);
       bVol.setAttribute('aria-pressed', String(!s)); bInt.setAttribute('aria-pressed', String(s));
       signHint.textContent = s ? tr('t.parts-below-count-as.da335b', 'parts below count as negative', '下の部分はマイナス') : tr('t.parts-below-count-as.22a4e4', 'parts below count as positive', '下の部分もプラス');
-      store.set('qalc.vol.signed', s);
+      store.persist('qalc.vol.signed', s);
       if (!quiet) volumeAuto();
     };
     // quiet: only set (the caller calculates afterwards)
@@ -329,7 +329,7 @@
   // coordinates, between radii found exactly along the x axis. Else a rectangle counts only the
   // points where the surfaces are real (about 4 digits), and a disk is not measured.
   // Returns null (the region as it is), { rings, note }, { mask: true } or { error }.
-  const realRegionCache = QalcCore.engine.defCache(new Map());
+  const realRegionCache = Bridge.fresh.derivedCache('realRegion', { defs: true });
   async function realRegion(S) {
     const key = JSON.stringify([S.es, S.disk, S.disk ? S.R : [S.x0, S.x1, S.y0, S.y1], iOpts()]);
     if (realRegionCache.has(key)) return realRegionCache.get(key);
@@ -813,7 +813,7 @@
   }
   // the parts of the enclosed region with their shapes: { sign, G, lab, d, parts: [{ id, shape, cut }],
   // dExpr, scale } or { error }. Kept for the same surfaces, range and settings
-  const encCache = QalcCore.engine.defCache(new Map());
+  const encCache = Bridge.fresh.derivedCache('enclosed', { defs: true });
   async function encRegion(S) {
     const key = JSON.stringify([S.es, S.x0, S.x1, S.y0, S.y1, iOpts()]);
     if (encCache.has(key)) return encCache.get(key);

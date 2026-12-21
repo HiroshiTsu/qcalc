@@ -1,5 +1,9 @@
   // ------------------------------------------------------------- bridge
   const Bridge = window.QalcEngineBridge(tr);
+  // ((2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4) the freshness of what the page keeps from the engine (QalcCore.fresh,
+  // core/src/fresh.ts): the version of the user's definitions, and the caches of answers, emptied by themselves when the version or the
+  // settings they depend on are not those they were kept with (until then each was emptied by hand in invalidateCatalogs: WW-4)
+  Bridge.fresh = QalcCore.fresh.scope();
   // ((2.1.0, fix/ans-restore, MEDIUM-1 of the review of 12-12) While ans waits to be given back to a new engine (ansLater, see ansBack),
   // the first request that uses ans sends it first: set_ans, then the request, in this order (the engine takes them one after the other,
   // so the request is not held back here). A calculation kept in the history gives the engine a new ans: nothing is given back then.
@@ -19,7 +23,7 @@
   // when the history the page starts with has no line that is ans (after Reset everything, a data file with no history or only lines of
   // tools) or the answer of that line cannot be given: until then the engine kept the ans of the history of before (5 after 9 was read in)
   const ANS_NONE = { expr: 'undefined', keep: true };
-  const setAnsFromPage = (v) => { if (v === ansFromPage) return; ansFromPage = v; try { if (v) store.set('qalc.ansFromPage', true); else store.del('qalc.ansFromPage'); } catch (e) { } };
+  const setAnsFromPage = (v) => { if (v === ansFromPage) return; ansFromPage = v; try { if (v) store.persist('qalc.ansFromPage', true); else store.del('qalc.ansFromPage'); } catch (e) { } };
   {
     const send = Bridge.send, ANS = /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u;
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
@@ -86,7 +90,14 @@
   // true (the ratchet "effects" counts them anywhere else)
   Bridge.ask = (cmd, p) => Bridge.send(cmd, Object.assign({}, p, { preview: true, store: false }));
   // (keep: the answer kept as the engine's ans; never from the request's own fields)
-  Bridge.commit = function engineCommit(cmd, p, keep) { return Bridge.send(cmd, Object.assign({}, p, { preview: false, store: !!keep })); };
+  // ((2.2.1, stage 3, K4) an expression that changes something (a definition, save(…)) makes a new version of the definitions once it is
+  // answered: the samples and the kept answers of the old ones are old (I4-01: the solid of revolution of ff(x) := x stayed that of the
+  // old ff after ff(x) := 2x). After its answer: what was asked before it is answered before it, and kept with the old version
+  Bridge.commit = function engineCommit(cmd, p, keep) {
+    const r = Bridge.send(cmd, Object.assign({}, p, { preview: false, store: !!keep }));
+    if (QalcCore.engine.isAutoSafe(String((p && p.expr) || ''))) return r;
+    return Promise.resolve(r).finally(() => Bridge.fresh.defsChanged());
+  };
   window.QalcBridge = {
     receive: (r) => Bridge.receive(r), receiveText: (t) => Bridge.receiveText(t), receiveEvent: (t) => Bridge.receiveEvent(t),
     receiveGiac: (t) => Bridge.receiveGiac(t) // ((2.1.0, feature/cas-giac) the replies of Giac)

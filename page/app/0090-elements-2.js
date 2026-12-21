@@ -36,7 +36,7 @@
   // ======================================================= live preview
   let previewBusy = false, previewAgain = false, previewTimer = null, engineReady = false;
   // the expression being typed survives closing the app or the page being reloaded
-  const saveDraft = debounce(() => store.set('qalc.draft', kept ? '' : toInternal(exprEl.value)), 500); // (in the engine's form, 1.12.0; (1.17.1) not a kept line)
+  const saveDraft = debounce(() => store.persist('qalc.draft', kept ? '' : toInternal(exprEl.value)), 500); // (in the engine's form, 1.12.0; (1.17.1) not a kept line)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
   // The steps of the input field, for Ctrl+Z and Ctrl+Y of a hardware keyboard (1.12.0): every
   // change, typing in a row (within 0.7 s) as one step
@@ -196,7 +196,8 @@
   // engine gives no message of its own in these cases:
   //   1,000 + 500      a "," outside parentheses separates values (the result is [1  500])
   //   sni(30)          a name before "(" that is not a function is letters multiplied (s × n × i × 30)
-  const callKind = new Map(); // a name before "(": true when it is a function
+  // a name before "(": true when it is a function (a function defined by the user is one: emptied when a definition changes)
+  const callKind = Bridge.fresh.derivedCache('callKind', { defs: true });
   async function inputNotes(expr) {
     const notes = [];
     let d = 0, top = false;

@@ -105,6 +105,8 @@ jobs:
         run: node --test tests/refactor/csv-hist-review7.cjs
       - name: ChatGPT's 37 cases of its 3rd review of 2.2.0 (A1-A16) as written; the 3 the owner decided otherwise are listed with their reasons (D-078, D-080), any other failure stops (step 0 of ChatGPT's plan of refactoring)
         run: node tests/refactor/chatgpt-review-221.mjs
+      - name: What the page sends to Giac never stores in Giac's session ("=>" and "=<" are stores there, ≥ and ≤ for the engine; RF-1 of the review of 12-21, K2) - failed before its fix
+        run: node --test tests/refactor/giac-no-store.cjs
       - name: The notice of a space between digits quotes the whole number and the value the engine reads (QCalc実装2's two LOW notes on fix/input-hist-220) - failed before its fix
         run: node --test tests/refactor/input-hist-low.cjs
       - name: The memory keys keep the value the next calculation needs, one operation after another (the reviewer's whole review of 12-21, CW-1 and CW-2; QCalc実装2) - failed before its fix
@@ -117,6 +119,8 @@ jobs:
         run: node --test tests/refactor/graph-review8.cjs
       - name: Stage 1 of the refactoring (K2) - Bridge.ask and Bridge.commit, isAutoSafe, no request that changes something outside engineCommit - failed before stage 1
         run: node --test tests/refactor/k2-ask-commit.cjs
+      - name: stage 3 of the refactoring (K4, WW-2, N-2) every save through store.persist with its kind, typed values kept with their number format, the derived caches and the version of the definitions
+        run: node --test tests/refactor/k4-fresh-persist.cjs
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
         run: node core/tools/ratchet.mjs
       - name: The TypeScript errors of app.js (checkJs) may not go up (2.2.0)

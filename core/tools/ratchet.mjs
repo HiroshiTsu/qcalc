@@ -268,15 +268,91 @@ function ownerName(n, sf) {
   return '(top)';
 }
 // ((2.2.1, stage 0, K4) a Map or a Set made outside the registry of kept answers and not marked
+// ((2.2.1, stage 3) only one that outlives the call that made it is a place where answers can be kept: made in start() or at the top, put
+// on an object or in an outer variable (P.guides = new Set(), histSel = new Set(), TB = { calc: new Map() }), or held by a function made in
+// the same call that may run after it (an event, a timer, a function kept or given back). One made for the work of a call and dropped at
+// its end (a list without doubles, the points seen, a value given back) is no cache and is not counted: until stage 3 they were (122, of
+// which 88 such). A counted one is made through Bridge.fresh.derivedCache (core/src/fresh.ts) or marked "// cache-ok: <why>".
 const CACHE_OK = /\/\/\s*cache-ok:\s*\S/;
+// the callbacks that run while the call that gives them runs
+const SYNC_CALLBACK = /^(forEach|map|filter|some|every|reduce|reduceRight|find|findIndex|findLast|findLastIndex|sort|flatMap|replace|replaceAll|from)$/;
 function caches() {
   const { sf, lines } = parse('app.js');
+  const isFn = (n) => ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) || ts.isArrowFunction(n) || ts.isMethodDeclaration(n) || ts.isGetAccessor(n) || ts.isSetAccessor(n);
+  const fnOf = (n) => { for (let p = n.parent; p; p = p.parent) if (isFn(p)) return p; return null; };
+  let start = null;
+  (function find(n) { if (start) return; if (ts.isFunctionDeclaration(n) && n.name && n.name.text === 'start') { start = n; return; } ts.forEachChild(n, find); })(sf);
+  const longScope = (f) => !f || f === start;
+  // whether a function made in a call runs only while that call runs: a callback of an array method, a function run at once, or a helper
+  // kept in a const of the call that is only ever called (never given away, kept or given back)
+  const syncFn = (f) => {
+    const p = f.parent;
+    if (p && ts.isCallExpression(p) && p.arguments.includes(f) && ts.isPropertyAccessExpression(p.expression) && SYNC_CALLBACK.test(p.expression.name.text)) return true;
+    if (!!p && ts.isParenthesizedExpression(p) && !!p.parent && ts.isCallExpression(p.parent) && p.parent.expression === p) return true; // (run at once)
+    if (p && ts.isVariableDeclaration(p) && ts.isIdentifier(p.name) && p.initializer === f) {
+      const outer = fnOf(f), name = p.name.text;
+      if (!outer || outer === start) return false;
+      if (visiting.has(f)) return false;
+      visiting.add(f);
+      let onlyCalled = true;
+      (function look(m) {
+        if (!onlyCalled) return;
+        if (ts.isIdentifier(m) && m.text === name && m !== p.name) {
+          // (called, and from where the call runs while outer runs: outer itself, or a function made in it that runs then too)
+          if (!(ts.isCallExpression(m.parent) && m.parent.expression === m)) onlyCalled = false;
+          else for (let q = fnOf(m); q && q !== outer; q = fnOf(q)) if (q === f || !syncFn(q)) { onlyCalled = false; break; }
+        }
+        ts.forEachChild(m, look);
+      })(outer.body || outer);
+      visiting.delete(f);
+      return onlyCalled;
+    }
+    return false;
+  };
+  const visiting = new Set();
+  // whether a name declared in f is used by a function made in f that may run after f has returned
+  const captured = (f, name, decl) => {
+    let found = false;
+    (function look(m, later) {
+      if (found) return;
+      if (m !== f && isFn(m)) later = later || !syncFn(m);
+      if (later && ts.isIdentifier(m) && m.text === name && m !== decl) found = true;
+      ts.forEachChild(m, (c) => look(c, later));
+    })(f.body || f, false);
+    return found;
+  };
+  const declaredIn = (f, name) => {
+    let found = false;
+    (function look(m) {
+      if (found) return;
+      if (m !== f && isFn(m)) return;
+      if ((ts.isVariableDeclaration(m) || ts.isParameter(m)) && ts.isIdentifier(m.name) && m.name.text === name) found = true;
+      ts.forEachChild(m, look);
+    })(f);
+    return found;
+  };
+  // whether the value made at n outlives the call that made it
+  const kept = (n) => {
+    const f = fnOf(n);
+    if (longScope(f)) return true;
+    let p = n.parent;
+    while (p && (ts.isParenthesizedExpression(p) || ts.isConditionalExpression(p) || (ts.isBinaryExpression(p) && [ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.AmpersandAmpersandToken].includes(p.operatorToken.kind)))) { n = p; p = p.parent; }
+    if (!p) return false;
+    if (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) return kept(p.parent); // (as the object it is in)
+    if (ts.isArrayLiteralExpression(p)) return kept(p);
+    if (ts.isVariableDeclaration(p) && ts.isIdentifier(p.name)) return captured(f, p.name.text, p.name);
+    if (ts.isBinaryExpression(p) && p.operatorToken.kind === ts.SyntaxKind.EqualsToken && p.right === n) {
+      if (!ts.isIdentifier(p.left)) return true; // (on an object)
+      return !declaredIn(f, p.left.text) || captured(f, p.left.text, null);
+    }
+    return false; // (given back, an argument, looked at once: the work of the call)
+  };
   const out = [];
   (function walk(n) {
     if (ts.isNewExpression(n) && ts.isIdentifier(n.expression) && (n.expression.text === 'Map' || n.expression.text === 'Set')) {
-      const reg = !!n.parent && ts.isCallExpression(n.parent) && /(^|\.)(defCache|derivedCache)$/.test(n.parent.expression.getText(sf));
+      const reg = !!n.parent && ts.isCallExpression(n.parent) && /(^|\.)derivedCache$/.test(n.parent.expression.getText(sf));
       const line = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
-      if (!reg && !CACHE_OK.test(lines[line - 1])) out.push({ line, what: 'new ' + n.expression.text + '() in ' + ownerName(n, sf) });
+      if (!reg && !CACHE_OK.test(lines[line - 1]) && kept(n)) out.push({ line, what: 'new ' + n.expression.text + '() in ' + ownerName(n, sf) });
     }
     ts.forEachChild(n, walk);
   })(sf);
@@ -287,7 +363,8 @@ function rawStores() {
   const { sf } = parse('app.js');
   const out = [];
   (function walk(n, inPersist) {
-    const gate = inPersist || (ts.isFunctionDeclaration(n) && !!n.name && n.name.text === 'persist');
+    // ((2.2.1, stage 3) persist is the method of the store (store.persist, 0020): a function or a method of that name)
+    const gate = inPersist || ((ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) || ts.isMethodDeclaration(n)) && !!n.name && n.name.getText(sf) === 'persist');
     if (!gate && ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === 'store' && n.expression.name.text === 'set')
       out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.getText(sf).slice(0, 50) });
     ts.forEachChild(n, (c) => walk(c, gate));

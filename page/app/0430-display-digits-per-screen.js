@@ -415,7 +415,7 @@
         if (c) { d.mode = c.m; d.n = c.n; if (c.zeros !== undefined) d.zeros = c.zeros; } else d.mode = 'auto';
         S.digits = d; digitsChanged();
       } else {
-        if (c) store.set('qalc.digits.' + key, { m: c.m, n: c.n, zeros: c.zeros !== false }); else store.del('qalc.digits.' + key);
+        if (c) store.persist('qalc.digits.' + key, { m: c.m, n: c.n, zeros: c.zeros !== false }); else store.del('qalc.digits.' + key);
         screenDigitsChanged(key);
       }
       show();

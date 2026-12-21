@@ -14,12 +14,12 @@
   function openSections() {
     if (!proGate('sections')) return null;
     const p = panel('sections', tr('t.volume-from-measured-values.19beec', 'Volume from measured values', '測った値から体積'), (p) => {
-      const saved = store.get('qalc.sections', null) || {};
+      const saved = store.kept('qalc.sections', null) || {};
       const M = { mode: saved.mode === 'grid' ? 'grid' : 'sec', unit: SEC_UNITS.indexOf(saved.unit) >= 0 ? saved.unit : 'm', gen: QalcCore.async.latest('measured'),
         rows: Array.isArray(saved.rows) && saved.rows.length ? saved.rows : [['0', '0'], ['1', '1'], ['2', '4'], ['3', '9'], ['4', '16']],
         a: typeof saved.a === 'string' ? saved.a : '10', b: typeof saved.b === 'string' ? saved.b : '10',
         grid: Array.isArray(saved.grid) && saved.grid.length ? saved.grid : [['1', '1', '1'], ['1', '1', '1'], ['1', '1', '1']] };
-      const save = () => store.set('qalc.sections', { mode: M.mode, unit: M.unit, rows: M.rows, a: M.a, b: M.b, grid: M.grid });
+      const save = () => store.persist('qalc.sections', { mode: M.mode, unit: M.unit, rows: M.rows, a: M.a, b: M.b, grid: M.grid });
       const bSec = tapButton({ text: tr('t.cross-sections.4c3692', 'Cross sections', '断面積の表') }, () => setMode('sec')), bGrid = tapButton({ text: tr('t.grid-of-heights.2c9fe4', 'Grid of heights', '点高法（格子の高さ）') }, () => setMode('grid'));
       const unit = el('select', { 'aria-label': tr('t.unit-of-the-lengths.5cf9f2', 'Unit of the lengths', '長さの単位') });
       for (const u of SEC_UNITS) unit.append(el('option', { value: u, text: u }));
@@ -223,7 +223,7 @@
   async function showSphere(r) {
     if (!open3dOk(tr('t.3d-graphs-are-a-qcalc-pro.ee2039', '3D graphs are a QCalc Pro feature', '3D グラフは QCalc Pro の機能です'))) return;
     const built = !!panels.plot;
-    if (!built) { store.set('qalc.plot.mode', '3d'); store.set('qalc.plot3d.ok', false); }
+    if (!built) { store.persist('qalc.plot.mode', '3d'); store.persist('qalc.plot3d.ok', false); }
     openPlot();
     if (built) P.setMode('3d');
     drawSphere(r);
