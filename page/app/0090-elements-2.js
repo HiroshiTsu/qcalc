@@ -198,8 +198,10 @@
   //   sni(30)          a name before "(" that is not a function is letters multiplied (s × n × i × 30)
   // a name before "(": true when it is a function (a function defined by the user is one: emptied when a definition changes)
   const callKind = Bridge.fresh.derivedCache('callKind', { defs: true });
-  async function inputNotes(expr) {
-    const notes = [];
+  // ((2.2.1 stage 4, K7) what it reads is the expression outside its texts in quotes (QalcCore.lex.outsideTexts): until then a "," or
+  // sin(30) inside a text was noted)
+  async function inputNotes(expr0) {
+    const notes = [], expr = QalcCore.lex.outsideTexts(expr0);
     let d = 0, top = false;
     for (const c of expr) { if ('([{'.indexOf(c) >= 0) d++; else if (')]}'.indexOf(c) >= 0) d--; else if (c === ',' && d <= 0) top = true; }
     if (top && !commaMode) {

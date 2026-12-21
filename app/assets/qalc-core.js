@@ -1236,7 +1236,20 @@ function ansIn(s) {
     }
     return out;
 }
-return Object.freeze({ scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn });
+/** s with each text replaced by a mark that no reading of an expression takes (private-use characters), and the way back. */
+function hideTexts(s) {
+    const t = String(s == null ? '' : s), texts = [];
+    if (!/["']/.test(t))
+        return { text: t, back: (x) => x };
+    const text = scan(t).map((k) => (k.k === 'text' ? '\uE000' + String.fromCharCode(0xE100 + texts.push(t.slice(k.a, k.b)) - 1) : t.slice(k.a, k.b))).join('');
+    return { text, back: (x) => String(x).replace(/\uE000([\uE100-\uF8FF])/g, (m, c) => texts[c.charCodeAt(0) - 0xE100]) };
+}
+/** True when Giac is not to be asked for s: a text (in quotes), :=, =>, =< (Giac stores), #, to, →, °, %, ‰, ;, a \ left. */
+function giacRefused(s) {
+    const t = String(s == null ? '' : s).trim().replace(/\\([A-Za-z])(?![A-Za-z0-9_])/g, '$1');
+    return /:=|#|"|\bto\b|→|°|%|‰|;|\\/.test(t) || /=>|=</.test(t.replace(/\s+/g, '')) || scan(t).some((k) => k.k === 'text');
+}
+return Object.freeze({ scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused });
 })();
 // ---- core/src/persist.ts
 core.persist = (function () {

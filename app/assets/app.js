@@ -3204,8 +3204,10 @@
   //   sni(30)          a name before "(" that is not a function is letters multiplied (s × n × i × 30)
   // a name before "(": true when it is a function (a function defined by the user is one: emptied when a definition changes)
   const callKind = Bridge.fresh.derivedCache('callKind', { defs: true });
-  async function inputNotes(expr) {
-    const notes = [];
+  // ((2.2.1 stage 4, K7) what it reads is the expression outside its texts in quotes (QalcCore.lex.outsideTexts): until then a "," or
+  // sin(30) inside a text was noted)
+  async function inputNotes(expr0) {
+    const notes = [], expr = QalcCore.lex.outsideTexts(expr0);
     let d = 0, top = false;
     for (const c of expr) { if ('([{'.indexOf(c) >= 0) d++; else if (')]}'.indexOf(c) >= 0) d--; else if (c === ',' && d <= 0) top = true; }
     if (top && !commaMode) {
@@ -4044,7 +4046,7 @@
   const casOn = () => { try { return Bridge.giacPresent(); } catch (e) { return false; } };
   function casKind(expr) {
     const e = String(expr || '');
-    if (!/[a-z]\s*\(/.test(e) || !casOn()) return null;
+    if (!/[a-z]\s*\(/.test(e) || !casOn() || QalcCore.lex.giacRefused(e)) return null; // ((2.2.1 stage 4, K7) none for what toGiac does not send, the same rule: "= works it out in Giac" was said for laplace(t => 2, t, s))
     if (GIAC_ONLY_RE.test(e)) return 'only';
     let first = false;
     for (const m of e.matchAll(/(^|[^\p{L}\p{N}_])(integrate|sum)\s*\(/gu)) {
@@ -4103,8 +4105,7 @@
     const t = String(r.result).split(/ [=≈] /)[0];
     return /(^|[^\p{L}\p{N}_])i(?![\p{L}\p{N}_(])|\d\.\d/u.test(t);
   }
-  // what the preview says of an expression that = gives to Giac (the engine's answer is not shown: it has none, or it read the name as
-  // units), or ''
+  // what the preview says of an expression that = gives to Giac (the engine's answer is not shown: it has none, or it read the name as units), or ''
   function casHint(expr, r) {
     // ((2.1.0, fix/preview-after-eq, the reviewer's of 12-13) in degrees or gradians with sin …, = does not give it to Giac (fix/cas-wrong):
     // the preview says so, as = will ("angle"), when Giac would have been asked at once or the engine has no answer of its own. Until then
@@ -4682,11 +4683,12 @@
     }
     return null;
   }
-  // (1.16.0, the review of 11-24 (5)) the expression as the engine is given it (the line keeps what was typed): G5 inf as ∞; G2 the
-  // factorial of a decimal as Γ(x + 1) (0.5! = √π/2); G6 sum(f, n, 1, 10) → sum(f, 1, 10, n), as product and integrate (the
-  // variable second, a common way); G9 gcd and lcm of whole numbers worked out here (the engine refused a 0: gcd(0, 5));
-  // G7 the factorial of a number of 10^8 or more: too large at once (until then 20 s and no word)
-  function engineForm(e) {
+  // (1.16.0, the review of 11-24 (5)) the expression as the engine is given it (the line keeps what was typed): G5 inf as ∞; G2 the factorial of a
+  // decimal as Γ(x + 1) (0.5! = √π/2); G6 sum(f, n, 1, 10) → sum(f, 1, 10, n), as product and integrate (the variable second, a common way); G9 gcd and
+  // lcm of whole numbers worked out here (the engine refused a 0: gcd(0, 5)); G7 the factorial of a number of 10^8 or more: too large at once (until
+  // then 20 s and no word). ((2.2.1 stage 4, K7) no text in quotes read or rewritten (QalcCore.lex.hideTexts): until then len("inf") was len("∞"))
+  function engineForm(e) { const H = QalcCore.lex.hideTexts(String(e || '')), r = engineFormOutside(H.text); r.expr = H.back(r.expr); return r; }
+  function engineFormOutside(e) {
     let s = String(e || '');
     const notes = [];
     s = s.replace(/(^|[^\p{L}\p{N}_])inf(?![\p{L}\p{N}_])/gu, '$1∞');

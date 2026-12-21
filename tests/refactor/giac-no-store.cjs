@@ -7,8 +7,10 @@
 'use strict';
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 const { test } = require('node:test');
+// ((2.2.1 stage 4, K7) cas.js reads what Giac is not asked for with the core (QalcCore.lex.giacRefused), loaded before it as in the page)
 const win = {};
-vm.runInNewContext(fs.readFileSync('app/assets/cas.js', 'utf8'), { window: win });
+vm.runInNewContext(fs.readFileSync('app/assets/qalc-core.js', 'utf8'), { window: win });
+vm.runInNewContext(fs.readFileSync('app/assets/cas.js', 'utf8'), { window: win, QalcCore: win.QalcCore });
 const { toGiac } = win.QCAS;
 
 // the ways to store in Giac (or change its session) that the characters of an expression could make

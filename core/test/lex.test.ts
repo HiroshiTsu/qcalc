@@ -3,7 +3,7 @@
 // build of refactor/k9-engine-table-221) with preview: its "parsed" text shows a text in quotes as "…" or '…'.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn } from '../src/lex.ts';
+import { scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused } from '../src/lex.ts';
 
 const kinds = (s: string): string => scan(s).filter((k) => k.k !== 'space').map((k) => k.k + ':' + s.slice(k.a, k.b)).join(' ');
 
@@ -69,4 +69,18 @@ test('the readers: references, ans, names, the parts outside the texts', () => {
   assert.equal(outsideTexts('a + "b c" + \'d\''), 'a +   +  ');
   assert.equal(mapOutsideTexts('#1 + "#1"', (p) => p.replace(/#1/g, '(5)')), '(5) + "#1"');
   assert.equal(mapOutsideTexts('', (p) => p + 'x'), 'x');
+});
+
+test('hideTexts: the texts as marks no reading takes, and back the same (the rest kept); none: as it is', () => {
+  const s = 'len("inf") + \'a b\' + inf + "#1"', H = hideTexts(s);
+  assert.ok(!/["']/.test(H.text) && /inf\b/.test(H.text.replace(/[\uE000-\uF8FF]/g, '')), H.text);
+  assert.equal(H.text.split('\uE000').length, 4);
+  assert.equal(H.back(H.text), s);
+  assert.equal(H.back(H.text.replace(' inf', ' ∞')), s.replace(' inf', ' ∞'));
+  const N = hideTexts('5\'3" + x');
+  assert.equal(N.text, '5\'3" + x'); assert.equal(N.back('y'), 'y');
+});
+test('giacRefused: what Giac is not asked for (the rule of toGiac and casKind)', () => {
+  for (const s of ['a := 3', 'x => 2', 'x = > 2', 'x =< 2', "laplace('t', t, s)", 'len("a")', '#1 + 2', '3 to m', '30°', '5%', 'a; b', '\\alpha + 1', '1 → 2']) assert.equal(giacRefused(s), true, s);
+  for (const s of ['integrate(x^2, x)', 'laplace(\\t, \\t, s)', 'x >= 2', "f'(x)", 'eigenvalues([[2,1],[1,2]])', '']) assert.equal(giacRefused(s), false, s);
 });
