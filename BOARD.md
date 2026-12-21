@@ -17,6 +17,12 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-22 0:xx）段 5 を push した：refactor/k5-perf-221 73c4d88e（段 4 の a0bf1864 の上。段 4 の後に入れる）。** 記録は handoff/integration/refactor-k5-perf-221.md。
+  - tests/perf/input-paths.cjs（CI）：長い入力の 6 つの通り道は、どれも長さに比例していた。2 乗の形はない。
+  - tests/perf/rows-big.js（手で流す）：300 行（描く・検索・選んで合計・CSV）と 20 万桁（残す・使う・見せる・計算し直す）。どれも段 4 の前と揺れの中で同じだった。
+  - 145143d2：lex の近道を足した（引用符・#・ans がないときは読まない）。core は 274,942 バイト。
+  - 段 4 の CI（a0bf1864）は、check・invariants・mutate の 3 本とも合格。
+  - 残り：段 4 の §4 の readField と、K7 の残りの読み手。core の上限と (2) の読み方の判断を待っている（下の 23:xx）。
 - **（12-21 23:xx）段 4 の続きを push した（refactor/k4-stats-input-221）。まだ integration には入れない。**
   - 入れたもの：
     - ab36a460・20be6359・4f2ebb30：K7。core/src/lex.ts と I5（エンジンが読むとおりの 20 式）。#n・ans・行が使う名前を lex で読む。見張り exprRegex（170 → 169）。
