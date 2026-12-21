@@ -61,6 +61,10 @@
     "t.the-history-has-given-its.61b36e": "La cronologia ha dato il suo ultimo numero (#{0}): una nuova riga non può averne uno. Cancellando tutta la cronologia si riparte da #1",
     "t.there-is-no-room-the-history.8b730f": "Non c’è spazio: la cronologia tiene {0} righe e {1} sono fissate in alto con ★. Togli dall’alto alcune righe (⋯ › ★ Togli dall’alto) e riprova",
     // (end of fix/qrf-52-78)
+    // 2.2.1 fix/review7-csv-hist (ChatGPT's 3rd review, A2): ★ of a history file
+    "t.put-on-1-line-already-in-the.017e9a": "(★ messa su 1 riga già nella cronologia)",
+    "t.put-on-lines-already-in-the.7a66f2": "(★ messa su {0} righe già nella cronologia)",
+    // (end of fix/review7-csv-hist)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Inserimento da libro di testo (MathLive): frazioni, potenze e radici come in un libro di testo",
     "t.above-the-field-the.85b67c": "Sopra il campo, l’espressione si inserisce con i tasti nella forma del libro di testo (frazione: tieni premuto ÷; ◀ ▶ ci si muovono dentro); il campo sotto mostra ciò che viene calcolato. Usato al posto della visualizzazione naturale",

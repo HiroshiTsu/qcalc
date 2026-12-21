@@ -61,6 +61,10 @@
     "t.the-history-has-given-its.61b36e": "L’historique a donné son dernier numéro (#{0}) : une nouvelle ligne ne peut plus en avoir. Effacer tout l’historique fait repartir de #1",
     "t.there-is-no-room-the-history.8b730f": "Il n’y a pas de place : l’historique garde {0} lignes, et {1} d’entre elles sont épinglées avec ★. Désépinglez quelques lignes (⋯ › ★ Désépingler) et réessayez",
     // (end of fix/qrf-52-78)
+    // 2.2.1 fix/review7-csv-hist (ChatGPT's 3rd review, A2): ★ of a history file
+    "t.put-on-1-line-already-in-the.017e9a": "(★ mis sur 1 ligne déjà dans l’historique)",
+    "t.put-on-lines-already-in-the.7a66f2": "(★ mis sur {0} lignes déjà dans l’historique)",
+    // (end of fix/review7-csv-hist)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Saisie manuel (MathLive) : fractions, puissances et racines saisies comme dans un manuel",
     "t.above-the-field-the.85b67c": "Au-dessus du champ, l’expression se saisit avec les touches sous sa forme de manuel (fraction : maintenir ÷ ; ◀ ▶ s’y déplacent) ; le champ en dessous montre ce qui est calculé. Remplace l’affichage naturel",

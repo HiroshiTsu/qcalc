@@ -61,6 +61,10 @@
     "t.the-history-has-given-its.61b36e": "기록의 번호가 마지막 번호(#{0})까지 와서 새 줄에 번호를 붙일 수 없습니다. 기록을 모두 지우면 #1부터 다시 시작합니다",
     "t.there-is-no-room-the-history.8b730f": "자리가 없습니다. 기록은 {0}줄까지이고 그중 {1}줄이 ★로 고정되어 있습니다. 몇 줄의 고정을 풀고(⋯ › ★ 고정 해제) 다시 시도하세요",
     // (end of fix/qrf-52-78)
+    // 2.2.1 fix/review7-csv-hist (ChatGPT's 3rd review, A2): ★ of a history file
+    "t.put-on-1-line-already-in-the.017e9a": "(기록에 이미 있는 1줄에 ★를 붙였습니다)",
+    "t.put-on-lines-already-in-the.7a66f2": "(기록에 이미 있는 {0}줄에 ★를 붙였습니다)",
+    // (end of fix/review7-csv-hist)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "교과서 입력(MathLive): 분수, 거듭제곱, 근호를 교과서 모양대로 입력",
     "t.above-the-field-the.85b67c": "입력란 위에서 키로 식을 교과서 모양대로 입력합니다(분수: ÷ 길게 누르기, ◀ ▶ 로 안에서 이동). 아래 입력란에는 계산할 식이 나옵니다. 자연 표시 대신 씁니다",

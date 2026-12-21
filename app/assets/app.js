@@ -34128,6 +34128,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const there = histFileSame(got.lines, history, got.numbered); // ((2.1.0, B-10 A01) with the references
     const fresh = got.lines.filter((h) => !there.has(h));
     const same = got.lines.length - fresh.length;
+    // ((2.2.1, ChatGPT's 3rd review, A2, D-077) ★ only on a line of the file that is a line there: put on that line when the file is added, so
+    // that it is one line with ★ (until then the file's ★ was lost). Put on with the lines added, after every check; taken back with Undo
+    const stars = [...new Set(got.lines.filter((f) => f.star && there.has(f) && !there.get(f).star).map((f) => there.get(f)))];
+    const starNote = () => (stars.length === 1 ? tr('t.put-on-1-line-already-in-the.017e9a', '(★ put on 1 line already in the history)', '（履歴にある 1 行に ★ を付けました）')
+      : trf('t.put-on-lines-already-in-the.7a66f2', '(★ put on {0} lines already in the history)', '（履歴にある {0} 行に ★ を付けました）', stars.length));
     // ((2.1.0, R6-04, J6-01 in part) the lines with another answer than a line of the same minute and expression: said before and after)
     const differ = there.differ.size;
     let how = 'add';
@@ -34150,11 +34155,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           : trf('t.lines-with-a-different.4b99f9', '({0} lines with a different answer will be added as new lines)', '（答えの違う {0} 行は別の行として足します）', differ)) : '') + old21 + (toolNote ? '\n' + toolNote : '');
       how = await sheet(title, [['add', trf('t.add-them-at-the-end-lines.9cbb23', 'Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('t.use-them-in-place-of-the.96ee1e', 'Use them in place of the history', '今の履歴と置き換える')]], !!(old21 || toolNote));
       if (!how) return;
-      if (how === 'add' && !fresh.length) { toast(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）'), 2600); return; }
+      if (how === 'add' && !fresh.length) {
+        if (!stars.length) { toast(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）'), 2600); return; }
+        // ((A2) nothing new but ★: put on, with Undo
+        if (!histStore.room(stars.length)) return;
+        for (const c of stars) c.star = true;
+        historyChanged();
+        toast(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）') + ' ' + starNote(), 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { for (const c of stars) delete c.star; historyChanged(); }]);
+        return;
+      }
     }
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the numbers for the lines read, and room beside the lines with ★ when they are added
     if (!histStore.room(how === 'replace' ? got.lines.length : fresh.length, true)) return;
-    if (how !== 'replace' && !histStore.room()) return;
+    if (how !== 'replace' && !histStore.room(stars.length + 1)) return; // ((A2) with the lines that get ★
     if (histEdit) endHistEdit(true);
     if (kept) releaseKept('clear', true);
     const old = history, oldNos = ansNos.slice();
@@ -34162,6 +34175,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (M3: the lines of the file already in the history keep their number there, for the references to them)
     const keptNos = how === 'replace' ? [] : got.lines.filter((h) => h.old && there.has(h)).map((h) => [h.old, there.get(h).n]);
     renumberRead(added, keptNos, got.numbered);
+    if (how !== 'replace') for (const c of stars) c.star = true; // ((A2)
     histStore.keep(how === 'replace' ? added.slice() : history.concat(added));
     const lost = added.filter((h) => history.indexOf(h) < 0).length;
     historyChanged();
@@ -34178,9 +34192,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       + (diffAdded ? ' ' + (diffAdded === 1 ? tr('t.1-line-with-a-different.f31f7a', '(1 line with a different answer was added with a new number)', '（答えの違う 1 行を新しい番号で足しました）')
         : trf('t.lines-with-a-different.0c0d56', '({0} lines with a different answer were added with new numbers)', '（答えの違う {0} 行を新しい番号で足しました）', diffAdded)) : '')
       + (lost ? ' ' + trf('t.the-oldest-were-not-kept-300.e25c45', '(the oldest {0} were not kept: 300 lines at most)', '（古い {0} 行は残しません。履歴は 300 行まで）', lost) : '')
+      + (how !== 'replace' && stars.length ? ' ' + starNote() : '')
       + (got.bad ? ' ' + trf('t.lines-could-not-be-read.351c00', '({0} lines could not be read)', '（読めない行が {0} 行ありました）', got.bad) : '')
       + (toolNote && !old.length && !old21 ? ' ' + toolNote : ''); // (read into an empty history with no sheet before it: said now)
     toast(msg, toolNote && !old.length && !old21 ? 9000 : 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => {
+      if (how !== 'replace') for (const c of stars) delete c.star; // ((A2)
       histStore.keep(old.concat(history.filter((h) => added.indexOf(h) < 0 && old.indexOf(h) < 0))); // (with anything calculated meanwhile)
       historyChanged();
       histEl.scrollTop = histEl.scrollHeight;

@@ -61,6 +61,10 @@
     "t.the-history-has-given-its.61b36e": "Der Verlauf hat seine letzte Nummer vergeben (#{0}): Neue Zeilen können keine mehr bekommen. Wird der ganze Verlauf gelöscht, beginnt er wieder bei #1",
     "t.there-is-no-room-the-history.8b730f": "Kein Platz: Der Verlauf behält {0} Zeilen, und {1} davon sind mit ★ angeheftet. Hefte einige Zeilen ab (⋯ › ★ Nicht mehr anheften) und versuche es erneut",
     // (end of fix/qrf-52-78)
+    // 2.2.1 fix/review7-csv-hist (ChatGPT's 3rd review, A2): ★ of a history file
+    "t.put-on-1-line-already-in-the.017e9a": "(★ an 1 Zeile gesetzt, die schon im Verlauf ist)",
+    "t.put-on-lines-already-in-the.7a66f2": "(★ an {0} Zeilen gesetzt, die schon im Verlauf sind)",
+    // (end of fix/review7-csv-hist)
     // 2.1.0 feature/mathlive: the textbook input (MathLive), its setting, its messages and its row in "Technologies in use"
     "t.textbook-input-mathlive.e9593f": "Lehrbuch-Eingabe (MathLive): Brüche, Potenzen und Wurzeln wie im Lehrbuch eingeben",
     "t.above-the-field-the.85b67c": "Über dem Eingabefeld wird der Ausdruck in Lehrbuchform mit den Tasten eingegeben (Bruch: ÷ gedrückt halten; ◀ ▶ bewegen sich darin); das Feld darunter zeigt, was berechnet wird. Ersetzt die natürliche Anzeige",
