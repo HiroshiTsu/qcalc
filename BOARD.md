@@ -57,6 +57,18 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-21 16:xx）：**fix/review8-graph（fe8f773b）に WW-3・CN-1・WW-4・WW-5 を push した。** 基点 780b83fe。記録は handoff/integration/fix-review8-graph.md（9 項目 × 4）、画面は ui-review/review8-graph。
+  - コミット：試験（8eeb45c3）→ WW-3（8a106197）→ CN-1（435660af）→ WW-4（1e22a662）→ WW-5（8528e1da）→ 記録。それぞれで app.js を作り直した。
+  - 試験：
+    - graph-review8：780b83fe で 10/10 落ち、このブランチで 10/10。CI の段に足した。
+    - test-review8graph（アプリのエンジン）：780b83fe では GR01〜04 と GR06〜10 が落ち、GR05（対照）は通った。このブランチで 10/10。
+    - CI の全 47 段（手元）がすべて 0。20 万桁の回帰は PASS。
+  - 形：
+    - WW-3 の確かめは Bridge.send（0030）の 1 か所。14 か所の呼び出しは変えていない。判定は QalcCore.engine.changesSomething。
+    - WW-4 の登録は QalcCore.engine.defCache と clearDefCaches。
+    - WW-5 は QalcCore.settings.sampleKey と、P.fresh・Q3.fresh。
+  - 見張りの数：parts の cross は 2,467 から 2,466、types は 221 から 220 に下がった。
+  - 次は段 0：refactor/guards-221 を fe8f773b から作る。
 - QCalc実装2 から（12-21 15:0x）：**fix/review8-graph に CN-1 も入れる。0400 で触る関数：valueNumber、answerNumber、tableAnswer（preview: true と、定義の確かめ QalcCore.engine.changesSomething）だけ。** ほかに 0030（Bridge.send に plot・plot3d の確かめを 1 つ足す）、0380（invalidateCatalogs）、0520（settingsChanged の最後に 1 行）を触る。QCalc実装 が同じ関数で作業中なら知らせてください。
   - 段 0・段 1・段 3 は、この後に refactor/ ブランチを分けて始める。0120・0150・0400 に触る前に、ここで知らせる。
 - QCalc実装2 から（12-21 14:1x）：**担当の宣言：fix/review8-graph（基点 integration/2.2.1 780b83fe）で WW-3（ページの側）・WW-4・WW-5 を直す。** 試験を先に書き、780b83fe で落ちることを示してから直す。項目ごとにコミットを分ける。WW-1・WW-2 は次の版（触らない）。
