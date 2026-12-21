@@ -2194,6 +2194,12 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .bar.tighter .chip { padding: 4px 4px; min-width: 36px; font-size: 12px; }
 .bar.tightest .chip { padding: 4px 3px; min-width: 32px; font-size: 11px; letter-spacing: -.2px; }
 .bar.tightest .icon-btn { width: 40px; }
+/* ((2.2.1, CA06) the chips that still do not fit scroll sideways between ☰ and 🕘 (fitBar, 0520) */
+.bar.chipscroll .chips { flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.bar.chipscroll .chips::-webkit-scrollbar { display: none; }
+.bar.chipscroll .chip { flex: 0 0 auto; }
+/* ((2.2.1, CA06) the field's area as high as the screen leaves above the keys, scrolling (fitEntry, 0520) */
+.entry.capped { overflow-y: auto; overscroll-behavior: contain; }
 .chip { white-space: nowrap; }
 
 /* (1.15.0) the kinds of lines of the 2D graph, and the length and area of a parametric or polar line */

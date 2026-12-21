@@ -370,7 +370,9 @@
   // (1.15.0) the bar at the top on a narrow phone: with the four chips the title "QCalc" gives way first, then the chips
   // get narrower in steps (less space inside and between them, then a smaller letter); the words of the chips are never cut
   // ((1.20.0) snug: narrower gaps first, so that the chips and ☰ keep their 48 dp to touch)
-  const BAR_STEPS = ['notitle', 'snug', 'tight', 'tighter', 'tightest'];
+  // ((2.2.1, CA06) and last, when even the smallest chips do not fit (320 px, German, text 200 %): the chips scroll sideways between ☰ and
+  // 🕘, which keep their places (🕘 was cut by the edge of the screen)
+  const BAR_STEPS = ['notitle', 'snug', 'tight', 'tighter', 'tightest', 'chipscroll'];
   function fitBar() {
     const bar = $('.bar');
     if (!bar) return;
@@ -380,6 +382,29 @@
     for (const c of BAR_STEPS) { if (bar.scrollWidth <= bar.clientWidth) break; bar.classList.add(c); }
   }
   window.addEventListener('resize', () => fitBar());
+  // ((2.2.1, CA06) and when the chips change size by themselves (the text made larger after the start, a font that came late): 🕘 was
+  // pushed off a screen of 360 px with the text at 200 %, the bar fitted before the text grew. Once a frame at most
+  const barFit = { frame: 0 }, barChips = $('.bar .chips');
+  if (barChips && typeof ResizeObserver === 'function') new ResizeObserver(() => { if (!barFit.frame) barFit.frame = requestAnimationFrame(() => { barFit.frame = 0; fitBar(); }); }).observe(barChips);
+  // ((2.2.1, CA06, found by QCalc実装 in stage 2) the field, the notation, the preview and the note under them as high as the screen leaves
+  // above the keys: when the history has no room left (320 × 640, text 200 %, a long expression) they pushed the keys down, and the
+  // bottom row (0, =) went off the screen. Then the field's area is as high as there is room for, and scrolls; else nothing is set (its
+  // height is its content's, and what shows above it, the names to choose, is not cut). Only when the keys are under it (one column)
+  const entryBox = $('.entry'), keysEl = $('#keypad');
+  function fitEntry() {
+    if (!entryBox || !keysEl || !keysEl.offsetParent) return;
+    const e = entryBox.getBoundingClientRect(), k = keysEl.getBoundingClientRect();
+    if (k.top < e.bottom - 1) { if (entryBox.classList.contains('capped')) { entryBox.classList.remove('capped'); entryBox.style.maxHeight = ''; } return; }
+    const room = Math.floor(window.innerHeight - e.top - (k.bottom - e.bottom));
+    const need = entryBox.scrollHeight;
+    if (need > room + 1 && room > 0) {
+      const v = room + 'px';
+      if (entryBox.style.maxHeight !== v) entryBox.style.maxHeight = v;
+      entryBox.classList.add('capped');
+    } else if (entryBox.classList.contains('capped')) { entryBox.classList.remove('capped'); entryBox.style.maxHeight = ''; }
+  }
+  if (entryBox && typeof ResizeObserver === 'function') new ResizeObserver(() => fitEntry()).observe(entryBox);
+  window.addEventListener('resize', () => fitEntry());
   // (1.15.0) the precision chosen at the top: 10, 15, 20, 30, 50, 100 or another; the expression being typed is worked out
   // again at once, the history stays as it is; above 1000 digits it is QCalc Pro, as in the settings
   async function setPrecisionNow(n) {

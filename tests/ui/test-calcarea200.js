@@ -7,7 +7,8 @@
 //   CA04 the keys do not move while typing (their top the same with the field empty, after =, and typing); the history has the room:
 //        at 360 × 780 the box of the history less the row of the next steps is 250 px or more while typing (was 151)
 //   CA05 typing still works with the field out of sight: keys type into it, the answer follows, a tap on the notation moves the caret
-//   CA06 320 × 640, 411 × 891, 780 × 360, text 200 %, German, dark: nothing wider than the screen, the keys still, no page errors
+//   CA06 320 × 640, 411 × 891, 780 × 360, text 200 %, German, dark: nothing wider than the screen (☰ and 🕘 of the bar inside it, 2.2.1),
+//        the keys still, no page errors
 //   CA07 (found with the photos of the manual) after = the line kept is let go with the field emptied (🕘 opened): the row of the next
 //        steps is there (it stayed away until something was typed)
 // Usage: node test-calcarea200.js <url>
@@ -28,7 +29,9 @@ const C = counter(), check = C.check;
       return { steps: !!st && getComputedStyle(st).display !== 'none', room: Math.round(r(document.getElementById('history')).height - sh), entry: Math.round(r(document.querySelector('.entry')).height),
         keys: Math.round(r(document.getElementById('keypad')).top), same: document.querySelector('.entry').classList.contains('nat-same'), exprVis: getComputedStyle(ex).opacity !== '0' && r(ex).height > 2,
         exprFs: parseFloat(getComputedStyle(ex).fontSize), exprH: Math.round(r(ex).height), gap: mv.hidden ? null : Math.round(r(pv).top - r(mv).bottom), pre: pv.textContent.replace(/[\s   ]+/g, ' ').trim(),
-        ml: !document.querySelector('.mv-l').hidden, mr: !document.querySelector('.mv-r').hidden, wide: document.documentElement.scrollWidth > innerWidth + 1 };
+        ml: !document.querySelector('.mv-l').hidden, mr: !document.querySelector('.mv-r').hidden,
+        // ((2.2.1, CA06) and ☰ and 🕘 of the bar inside the screen: the bar hides what is wider than it, so scrollWidth did not see 🕘 cut at 320 px
+        wide: document.documentElement.scrollWidth > innerWidth + 1 || ['btn-menu', 'btn-hist'].some((id) => { const b = r(document.getElementById(id)); return !!b && (b.right > innerWidth + 1 || b.left < -1); }) };
     });
     return H;
   };
