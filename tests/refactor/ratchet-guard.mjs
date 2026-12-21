@@ -57,6 +57,9 @@ const cases = [
   ['RG44', 'localStorage written directly (rawStorage, K4)', ['app.js', "\n;(function () { localStorage.setItem('qalc.guard', '1'); })();\n"], 1],
   ['RG45', "store['set'](…) (rawStorage, K4)", ['app.js', "\n;(function (store) { store['set']('qalc.guard', 1); })({ set() {} });\n"], 1],
   ['RG46', 'localStorage written in the store itself, marked // storage-ok: the store → not counted', ['app.js', "\n;(function () { localStorage.setItem('qalc.guard', '1'); })(); // storage-ok: the store\n"], 0],
+  // ((2.2.1, stage 4, K8) a list of the parts of a history line written by hand: ENTRY_KEYS as 2.2.0 had it
+  ['RG51', 'a list of the parts of a line written by hand in the page (rowLists, K8)', ['app.js', "\n;(function () { return ['expr', 'result', 'approx', 'cmp', 'base', 'msgs']; })();\n"], 1],
+  ['RG52', 'the same marked // rows-ok: the few parts a tool sets → not counted; a list of four other words → not counted', ['app.js', "\n;(function () { return [['expr', 'result', 'tool', 'tin'], ['alpha', 'beta', 'gamma', 'expr']]; })(); // rows-ok: the parts of a tool's line\n;(function () { return ['alpha', 'beta', 'gamma', 'expr']; })();\n"], 0],
   ['RG25', 'a new Set() marked // cache-ok: dom → not counted', ['app.js', '\n;(function () { return new Set(); })(); // cache-ok: dom\n'], 0],
   ['RG26', 'a cache made through Bridge.fresh.derivedCache (stage 3) → not counted', ['app.js', "\n;(function (Bridge) { return Bridge.fresh.derivedCache('guard', { defs: true }); })({ fresh: { derivedCache: () => null } });\n"], 0],
   ['RG27', "store.set('qalc.…') outside persist (rawStores, K4)", ['app.js', "\n;(function (store) { store.set('qalc.guard', 1); })({ set() {} });\n"], 1],
@@ -80,4 +83,4 @@ try {
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 console.log((cases.length - fails.length) + ' passed, ' + fails.length + ' failed');
-process.exit(fails.length || cases.length !== 46 ? 1 : 0);
+process.exit(fails.length || cases.length !== 48 ? 1 : 0);
