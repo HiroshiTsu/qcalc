@@ -62,7 +62,7 @@
   // ((2.2.1, the whole review of 12-21, WW-3) the one check of what the graphs and their tools send for samples (plot, plot3d): the engine
   // works them out without the check of the calc preview (deferred), so that a line of a graph with a definition ran it (zv := x^2 drawn:
   // zv was 99.55…, the value at the last point; x + save(7, "zq"): zq was 7; a range save(2, "zr") too). An expression or a range that
-  // defines or changes something (QalcCore.engine.changesSomething) is not sent: the answer is refused, with Bridge.refusedNote as its error
+  // defines or changes something (not QalcCore.engine.isAutoSafe) is not sent: the answer is refused, with Bridge.refusedNote as its error
   {
     const send = Bridge.send;
     const texts = (p) => [].concat(p.exprs || [], ['min', 'max', 'xmin', 'xmax', 'ymin', 'ymax'].map((k) => p[k])).filter((t) => typeof t === 'string');
@@ -72,7 +72,7 @@
       .replace('{0}', lines.map((t) => (t.length > 40 ? t.slice(0, 39) + '…' : t)).join(', '));
     Bridge.send = (cmd, p) => {
       if ((cmd === 'plot' || cmd === 'plot3d') && p) {
-        const bad = texts(p).filter((t) => QalcCore.engine.changesSomething(t));
+        const bad = texts(p).filter((t) => !QalcCore.engine.isAutoSafe(t));
         if (bad.length) return Promise.resolve({ ok: false, refused: true, error: Bridge.refusedNote(bad), messages: [] });
       }
       return send(cmd, p);
@@ -85,7 +85,8 @@
   // (engineAsHistory) and the screen of definitions use it. engineCommit is the one place of the page that sends preview false or store
   // true (the ratchet "effects" counts them anywhere else)
   Bridge.ask = (cmd, p) => Bridge.send(cmd, Object.assign({}, p, { preview: true, store: false }));
-  Bridge.commit = function engineCommit(cmd, p) { return Bridge.send(cmd, Object.assign({}, p, { preview: false, store: !!(p && p.store) })); };
+  // (keep: the answer kept as the engine's ans; never from the request's own fields)
+  Bridge.commit = function engineCommit(cmd, p, keep) { return Bridge.send(cmd, Object.assign({}, p, { preview: false, store: !!keep })); };
   window.QalcBridge = {
     receive: (r) => Bridge.receive(r), receiveText: (t) => Bridge.receiveText(t), receiveEvent: (t) => Bridge.receiveEvent(t),
     receiveGiac: (t) => Bridge.receiveGiac(t) // ((2.1.0, feature/cas-giac) the replies of Giac)

@@ -73,8 +73,8 @@
   // ((2.2.1, WW-3) the lines of the 3D box that define or change something left out: .refused (.more as given)
   /** @param {string[] & { more?: number }} list @returns {string[] & { refused: string[], more?: number }} */
   function keptLines(list) {
-    const out = /** @type {string[] & { refused: string[], more?: number }} */ (list.filter((e) => !QalcCore.engine.changesSomething(e)));
-    out.refused = list.filter((e) => QalcCore.engine.changesSomething(e));
+    const out = /** @type {string[] & { refused: string[], more?: number }} */ (list.filter((e) => QalcCore.engine.isAutoSafe(e)));
+    out.refused = list.filter((e) => !QalcCore.engine.isAutoSafe(e));
     out.more = list.more;
     return out;
   }

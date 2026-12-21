@@ -124,8 +124,9 @@
     return p && p.ok && !p.timeout ? settleLoss(await fixIntegral(plainerForms(p, expr), expr, o), expr, o, limitMs - (clock.now() - t0)) : r; // (as the engine's answer of = comes: engineNow)
   }
   // the engine's comparison of two values (no JavaScript number): true, false, or null when it cannot tell
+  // ((2.2.1, stage 1, K2) the checks of Giac's answers and the forms of the integrals ask (Bridge.ask): with preview false, a definition ran
   async function casSame(a, b, opts) {
-    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.ask('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: 8000 });
     const t = r && r.ok ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -146,7 +147,7 @@
   // ((2.1.0, fix/approx-setting) the checks ask the engine for its approximate mode, approx: 'approx' (the engine knows 'exact',
   // 'approx' and 'dual'; the 'always' sent until then was taken as automatic: exact forms worked out too, then the decimal taken)
   async function casNum(expr, opts) {
-    const r = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 60, grouping: false, fraction: 'decimal', units: 'none' }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.ask('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 60, grouping: false, fraction: 'decimal', units: 'none' }), timeout: 8000 });
     if (!r || !r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
     const v = String(r.result).split(/ [=≈] /).pop().trim();
     return /\d/.test(v) && /^[−+\-\d.Ei ]+$/.test(v) ? v : null;
@@ -154,7 +155,7 @@
   // a and b (numbers as text, or expressions of them) the same within 10⁻¹² (10⁻⁸ for an answer with decimals) of their size, or of
   // size (the size of the terms that cancel in a and b: an equation put in, whose sides are 0 by cancelling terms of 10¹⁹ at x = 2.71)
   async function casClose(a, b, loose, size) {
-    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.ask('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000 });
     const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -229,7 +230,7 @@
       if (!ls || n < 1 || ls.length !== n) return 'unknown';
       let all = true;
       for (const l of ls) {
-        const r = await Bridge.send('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
+        const r = await Bridge.ask('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000 });
         const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
         if (/^(false|0)$/.test(t)) return 'contradicted';
         if (!/^(true|1)$/.test(t)) all = false;
@@ -241,7 +242,7 @@
       if (all) {
         const P = (x) => ls.map((l) => '((' + l + ') − (' + x + '))').join(' × '), D = (x) => 'det((' + M + ') − (' + x + ') × identity(' + n + '))';
         for (let x = 0; x < n; x++) {
-          const r = await Bridge.send('calc', { expr: 'abs(' + D(x) + ' − ' + P(x) + ') ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + D(x) + ') + abs(' + P(x) + '))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
+          const r = await Bridge.ask('calc', { expr: 'abs(' + D(x) + ' − ' + P(x) + ') ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + D(x) + ') + abs(' + P(x) + '))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000 });
           const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
           if (/^(false|0)$/.test(t)) return 'contradicted';
           if (!/^(true|1)$/.test(t)) all = false;
@@ -269,7 +270,7 @@
   }
   // the engine's true or false for a condition of numbers (60 digits), or null
   async function casBoolNum(expr) {
-    const r = await Bridge.send('calc', { expr, opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.ask('calc', { expr, opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000 });
     const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -485,7 +486,7 @@
       // Giac; Giac's is used when the engine's was only a numerical approximation)
       if (same === true && !rLib.approx) return { keep: true };
       if (same === false) {
-        const num = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
+        const num = await Bridge.ask('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000) });
         const v = num && num.ok && num.result && !casUnsolved(num, expr) ? num.result.split(/ [=≈] /).pop() : null;
         const gOk = v ? await casSame(back.expr, v, opts) : null, lOk = v ? await casSame(rLib.result.split(/ [=≈] /).pop(), v, opts) : null;
         if (gOk !== true) return lOk === true ? { keep: true } : { fail: 'differ' };
@@ -495,7 +496,7 @@
       // ((feature/cas-rules) not for a form of the rules: the engine's numerical integral is what took its whole time limit; a rule's
       // answer is checked against Giac's numerical integral below)
       // (a definite integral the engine could not work out exactly: its numerical value, when it has one, checks Giac's)
-      const num = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
+      const num = await Bridge.ask('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000) });
       const same = num && num.ok && num.result && !casUnsolved(num, expr) ? await casSame(back.expr, num.result.split(/ [=≈] /).pop(), opts) : null;
       if (same === false) return { fail: 'differ' };
       if (same === true) chk = 'verified';
@@ -524,7 +525,7 @@
     // moved the ans of the line before to ans3 (7, then ∫₀¹ x⁴(1 − x)⁵ dx: ans2 was 0.000793…, not 7)
     const replace = store === 'replace';
     if (stop && stop()) return { fail: 'stopped' };
-    const t0 = clock.now(), r0 = await (store ? Bridge.commit : Bridge.send)('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store && !replace, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }); // (= : engineCommit; else the default, a preview)
+    const t0 = clock.now(), q0 = { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }, r0 = await (store ? Bridge.commit('calc', q0, !replace) : Bridge.ask('calc', q0)); // (= : engineCommit; else an ask)
     if (!r0 || !r0.ok || r0.timeout || !r0.result) return { fail: r0 && r0.timeout ? 'timeout' : 'error' };
     // ((fix/interval-answer) the engine lost the digits of Giac's exact value (∫₀¹ x⁸⁰·cos x dx: numbers of 118 digits × sin 1 and cos 1,
     // 0.0±1.1E74 with 15 digits): worked out again with more digits as the engine's own answer (settleLoss); ans set to the value found,
@@ -763,7 +764,7 @@
     let e = r.approx ? String(r.input || '').trim() : String(r.result).split(/ = | ≈ /)[0].trim();
     if (!e) {
       // the preview and = do not ask for the text to insert: asked here (only for these integrals)
-      const r1 = await Bridge.send('calc', { expr, opts: opts || engineOpts(), timeout: 3000, store: false, preview: false, input: true });
+      const r1 = await Bridge.ask('calc', { expr, opts: opts || engineOpts(), timeout: 3000, input: true });
       e = String((r1 && r1.ok && r1.input) || '').trim();
     }
     if (!/∞/.test(e) && !/erf\(\s*i/.test(e)) return r;
@@ -774,7 +775,7 @@
     e = e.replace(/^\(\s*[+−-]?∞\s*\)\s*([+−-])\s*/, (m, sg) => (sg === '+' ? '' : '−')).replace(/\s*[+−-]\s*\(\s*[+−-]?∞\s*\)\s*$/, '');
     if (/∞/.test(e) || !e) return r;
     e = e.replace(/erf\(\s*i\s*(?:×\s*)?('[^']+'|[\p{L}_][\p{L}\p{N}_]*|\([^()]*\))\s*\)/gu, '(i × erfi($1))');
-    const r2 = await Bridge.send('calc', { expr: e, opts: opts || engineOpts(), timeout: 3000, store: false, preview: false, input: true }); // ((A11) the line's settings
+    const r2 = await Bridge.ask('calc', { expr: e, opts: opts || engineOpts(), timeout: 3000, input: true }); // ((A11) the line's settings
     if (!r2.ok || !r2.result || r2.timeout || /∞/.test(r2.result)) return r;
     const plus = withC || /∞/.test(r.result) ? ' + C' : '';
     // the exact form only, as above
@@ -1075,7 +1076,7 @@
     // ((fix/qrf-52-78, HV-2) no line for no sure digit (HT-1): the engine's ans taken back; a name not given it (its value first, nameless)
     const engineNow = async () => {
       const vd = rx.expr.indexOf('±') >= 0 && /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)\s*/u.exec(rx.expr), body = vd ? rx.expr.slice(vd[0].length) : '';
-      const ask = (e, keep) => Bridge.commit('calc', { expr: e, opts: casOpts, timeout: limit * 1000, store: keep, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }); // (= : K2, engineCommit)
+      const ask = (e, keep) => Bridge.commit('calc', { expr: e, opts: casOpts, timeout: limit * 1000, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }, keep); // (= : K2, engineCommit)
       const pre = vd ? settleUnc(await ask(body, false), body, expr, refs) : null; if (pre && pre.lossFail) return pre; // (no name given it)
       const raw0 = await ask(rx.expr, true), u = settleUnc(raw0, rx.expr, expr, refs);
       if (u && u.lossFail) ansAgain(raw0); // (the ans it kept, taken back)

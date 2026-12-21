@@ -224,7 +224,7 @@
       // ((2.2.1, CN-1) with a request that changes nothing, and not a value that would define something: the value of a line read from a
       // file may be any text)
       const src = insertText(h);
-      const r = src && !QalcCore.engine.changesSomething(src) ? await Bridge.send('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000, store: false, preview: true }) : null;
+      const r = src && QalcCore.engine.isAutoSafe(src) ? await Bridge.ask('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000 }) : null;
       if (!r || !r.ok || !r.result || r.timeout) return null;
       t = String(r.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
     }
@@ -238,10 +238,10 @@
   }
   // the same for a value of the calculation notes (a cell of a table: what is typed, or the expression of its formula)
   // ((2.2.1, the reviewer's CN-1 of 12-21) a cell that defines or changes something (k := 5, 2 + save(9, "k")) is not a number, and it is
-  // not worked out: its column seen in the statistics or drawn defined k (asked with preview false). The same check as the graphs (askPlot)
+  // not worked out: its column seen in the statistics or drawn defined k (asked with preview false). The same check as the graphs (QalcCore.engine.isAutoSafe)
   async function valueNumber(expr) {
-    if (QalcCore.engine.changesSomething(String(expr))) return null;
-    const r = await Bridge.send('calc', { expr: String(expr), opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal', grouping: false, base: 10 }), timeout: 2000, store: false, preview: true });
+    if (!QalcCore.engine.isAutoSafe(String(expr))) return null;
+    const r = await Bridge.ask('calc', { expr: String(expr), opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal', grouping: false, base: 10 }), timeout: 2000 });
     if (!r || !r.ok || !r.result || r.timeout) return null;
     return answerNumber({ result: String(r.result), base: 10 });
   }
@@ -359,7 +359,7 @@
     if (whole) last = t.replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');
     if (!whole && !h.cut && /\d\s*\/\s*\d/.test(last) && !/^\s*\[/.test(last)) {
       const src = insertText(h); // ((2.2.1, CN-1) as in answerNumber)
-      const r = src && !QalcCore.engine.changesSomething(src) ? await Bridge.send('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000, store: false, preview: true }) : null;
+      const r = src && QalcCore.engine.isAutoSafe(src) ? await Bridge.ask('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000 }) : null;
       if (r && r.ok && r.result && !r.timeout) last = String(r.result).split(/ [=≈] /).pop().replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');
     }
     return sheetNumber(displayText(last).replace(/(\d)[\u202f\u2009](?=\d)/g, '$1').replace(/[\t\n]+/g, ' '));

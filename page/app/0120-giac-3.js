@@ -642,7 +642,7 @@
       // ((2.2.1, the reviewer's whole review of 12-21, CW-4) not a line that defines something (a := …, f(x) := …, name = …, save(…)): worked
       // out again it defined it again (a := 5, then #1 + 0 of the line a := sqrt(2): a was √2 again, with nothing said). Its digits with
       // their ± are what #n uses
-      if (!h || h.cmp || QalcCore.engine.definitionLength(String(h.expr || '')) >= 0) continue;
+      if (!h || h.cmp || !QalcCore.engine.isAutoSafe(String(h.expr || ''))) continue; // ((2.2.1, stage 1, K2) := inside or 2save(…) too, not only a definition
       if (h.big && !h.cut && !h.tool && !h.noans) { if (!bigTried(h) && !NO_AGAIN.test(h.expr)) await bigExact(h, i, deadline, depth); continue; } // ((HT-2, HV-7)
       // ((2.2.1, CW-4, D-077) an approximate line only when it was worked out here, with the digits it was worked out with (h.prec): not a
       // line read from a history file (the expressions of a file are not worked out on their own: its digits shown with their ±, nothing
@@ -670,7 +670,7 @@
   // a line of the history worked out again for #n (refineRefs, bigExact): its exact form asked too, not kept as ans
   // ((2.2.1, CW-4) as a preview, which changes nothing: a definition (a save(…) inside, a := …) is not run, the engine says it is deferred
   // and the line keeps its digits; until then it was run again)
-  const lineAgain = (expr, opts, ms) => Bridge.send('calc', { expr, opts, timeout: ms, store: false, preview: true, input: true, max_chars: MAX_RESULT });
+  const lineAgain = (expr, opts, ms) => Bridge.ask('calc', { expr, opts, timeout: ms, input: true, max_chars: MAX_RESULT });
   async function bigExact(h, i, deadline, depth) {
     // ((fix/qrf-52-78, HV-7: QCalc実装2's review of the history table, 12-20) a line that cannot be kept is marked so (ex ''), and is not worked
     // out again at every #n of it (until then up to 8 s at each =, and at each line below worked out again); a time limit is not a mark

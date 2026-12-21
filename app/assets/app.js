@@ -504,7 +504,7 @@
   // ((2.2.1, the whole review of 12-21, WW-3) the one check of what the graphs and their tools send for samples (plot, plot3d): the engine
   // works them out without the check of the calc preview (deferred), so that a line of a graph with a definition ran it (zv := x^2 drawn:
   // zv was 99.55…, the value at the last point; x + save(7, "zq"): zq was 7; a range save(2, "zr") too). An expression or a range that
-  // defines or changes something (QalcCore.engine.changesSomething) is not sent: the answer is refused, with Bridge.refusedNote as its error
+  // defines or changes something (not QalcCore.engine.isAutoSafe) is not sent: the answer is refused, with Bridge.refusedNote as its error
   {
     const send = Bridge.send;
     const texts = (p) => [].concat(p.exprs || [], ['min', 'max', 'xmin', 'xmax', 'ymin', 'ymax'].map((k) => p[k])).filter((t) => typeof t === 'string');
@@ -514,7 +514,7 @@
       .replace('{0}', lines.map((t) => (t.length > 40 ? t.slice(0, 39) + '…' : t)).join(', '));
     Bridge.send = (cmd, p) => {
       if ((cmd === 'plot' || cmd === 'plot3d') && p) {
-        const bad = texts(p).filter((t) => QalcCore.engine.changesSomething(t));
+        const bad = texts(p).filter((t) => !QalcCore.engine.isAutoSafe(t));
         if (bad.length) return Promise.resolve({ ok: false, refused: true, error: Bridge.refusedNote(bad), messages: [] });
       }
       return send(cmd, p);
@@ -527,7 +527,8 @@
   // (engineAsHistory) and the screen of definitions use it. engineCommit is the one place of the page that sends preview false or store
   // true (the ratchet "effects" counts them anywhere else)
   Bridge.ask = (cmd, p) => Bridge.send(cmd, Object.assign({}, p, { preview: true, store: false }));
-  Bridge.commit = function engineCommit(cmd, p) { return Bridge.send(cmd, Object.assign({}, p, { preview: false, store: !!(p && p.store) })); };
+  // (keep: the answer kept as the engine's ans; never from the request's own fields)
+  Bridge.commit = function engineCommit(cmd, p, keep) { return Bridge.send(cmd, Object.assign({}, p, { preview: false, store: !!keep })); };
   window.QalcBridge = {
     receive: (r) => Bridge.receive(r), receiveText: (t) => Bridge.receiveText(t), receiveEvent: (t) => Bridge.receiveEvent(t),
     receiveGiac: (t) => Bridge.receiveGiac(t) // ((2.1.0, feature/cas-giac) the replies of Giac)
@@ -4076,8 +4077,9 @@
     return p && p.ok && !p.timeout ? settleLoss(await fixIntegral(plainerForms(p, expr), expr, o), expr, o, limitMs - (clock.now() - t0)) : r; // (as the engine's answer of = comes: engineNow)
   }
   // the engine's comparison of two values (no JavaScript number): true, false, or null when it cannot tell
+  // ((2.2.1, stage 1, K2) the checks of Giac's answers and the forms of the integrals ask (Bridge.ask): with preview false, a definition ran
   async function casSame(a, b, opts) {
-    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.ask('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: 8000 });
     const t = r && r.ok ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -4098,7 +4100,7 @@
   // ((2.1.0, fix/approx-setting) the checks ask the engine for its approximate mode, approx: 'approx' (the engine knows 'exact',
   // 'approx' and 'dual'; the 'always' sent until then was taken as automatic: exact forms worked out too, then the decimal taken)
   async function casNum(expr, opts) {
-    const r = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 60, grouping: false, fraction: 'decimal', units: 'none' }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.ask('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 60, grouping: false, fraction: 'decimal', units: 'none' }), timeout: 8000 });
     if (!r || !r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
     const v = String(r.result).split(/ [=≈] /).pop().trim();
     return /\d/.test(v) && /^[−+\-\d.Ei ]+$/.test(v) ? v : null;
@@ -4106,7 +4108,7 @@
   // a and b (numbers as text, or expressions of them) the same within 10⁻¹² (10⁻⁸ for an answer with decimals) of their size, or of
   // size (the size of the terms that cancel in a and b: an equation put in, whose sides are 0 by cancelling terms of 10¹⁹ at x = 2.71)
   async function casClose(a, b, loose, size) {
-    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.ask('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000 });
     const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -4181,7 +4183,7 @@
       if (!ls || n < 1 || ls.length !== n) return 'unknown';
       let all = true;
       for (const l of ls) {
-        const r = await Bridge.send('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
+        const r = await Bridge.ask('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000 });
         const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
         if (/^(false|0)$/.test(t)) return 'contradicted';
         if (!/^(true|1)$/.test(t)) all = false;
@@ -4193,7 +4195,7 @@
       if (all) {
         const P = (x) => ls.map((l) => '((' + l + ') − (' + x + '))').join(' × '), D = (x) => 'det((' + M + ') − (' + x + ') × identity(' + n + '))';
         for (let x = 0; x < n; x++) {
-          const r = await Bridge.send('calc', { expr: 'abs(' + D(x) + ' − ' + P(x) + ') ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + D(x) + ') + abs(' + P(x) + '))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
+          const r = await Bridge.ask('calc', { expr: 'abs(' + D(x) + ' − ' + P(x) + ') ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + D(x) + ') + abs(' + P(x) + '))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000 });
           const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
           if (/^(false|0)$/.test(t)) return 'contradicted';
           if (!/^(true|1)$/.test(t)) all = false;
@@ -4221,7 +4223,7 @@
   }
   // the engine's true or false for a condition of numbers (60 digits), or null
   async function casBoolNum(expr) {
-    const r = await Bridge.send('calc', { expr, opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000, store: false, preview: false });
+    const r = await Bridge.ask('calc', { expr, opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000 });
     const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -4437,7 +4439,7 @@
       // Giac; Giac's is used when the engine's was only a numerical approximation)
       if (same === true && !rLib.approx) return { keep: true };
       if (same === false) {
-        const num = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
+        const num = await Bridge.ask('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000) });
         const v = num && num.ok && num.result && !casUnsolved(num, expr) ? num.result.split(/ [=≈] /).pop() : null;
         const gOk = v ? await casSame(back.expr, v, opts) : null, lOk = v ? await casSame(rLib.result.split(/ [=≈] /).pop(), v, opts) : null;
         if (gOk !== true) return lOk === true ? { keep: true } : { fail: 'differ' };
@@ -4447,7 +4449,7 @@
       // ((feature/cas-rules) not for a form of the rules: the engine's numerical integral is what took its whole time limit; a rule's
       // answer is checked against Giac's numerical integral below)
       // (a definite integral the engine could not work out exactly: its numerical value, when it has one, checks Giac's)
-      const num = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
+      const num = await Bridge.ask('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000) });
       const same = num && num.ok && num.result && !casUnsolved(num, expr) ? await casSame(back.expr, num.result.split(/ [=≈] /).pop(), opts) : null;
       if (same === false) return { fail: 'differ' };
       if (same === true) chk = 'verified';
@@ -4476,7 +4478,7 @@
     // moved the ans of the line before to ans3 (7, then ∫₀¹ x⁴(1 − x)⁵ dx: ans2 was 0.000793…, not 7)
     const replace = store === 'replace';
     if (stop && stop()) return { fail: 'stopped' };
-    const t0 = clock.now(), r0 = await (store ? Bridge.commit : Bridge.send)('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store && !replace, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }); // (= : engineCommit; else the default, a preview)
+    const t0 = clock.now(), q0 = { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }, r0 = await (store ? Bridge.commit('calc', q0, !replace) : Bridge.ask('calc', q0)); // (= : engineCommit; else an ask)
     if (!r0 || !r0.ok || r0.timeout || !r0.result) return { fail: r0 && r0.timeout ? 'timeout' : 'error' };
     // ((fix/interval-answer) the engine lost the digits of Giac's exact value (∫₀¹ x⁸⁰·cos x dx: numbers of 118 digits × sin 1 and cos 1,
     // 0.0±1.1E74 with 15 digits): worked out again with more digits as the engine's own answer (settleLoss); ans set to the value found,
@@ -4715,7 +4717,7 @@
     let e = r.approx ? String(r.input || '').trim() : String(r.result).split(/ = | ≈ /)[0].trim();
     if (!e) {
       // the preview and = do not ask for the text to insert: asked here (only for these integrals)
-      const r1 = await Bridge.send('calc', { expr, opts: opts || engineOpts(), timeout: 3000, store: false, preview: false, input: true });
+      const r1 = await Bridge.ask('calc', { expr, opts: opts || engineOpts(), timeout: 3000, input: true });
       e = String((r1 && r1.ok && r1.input) || '').trim();
     }
     if (!/∞/.test(e) && !/erf\(\s*i/.test(e)) return r;
@@ -4726,7 +4728,7 @@
     e = e.replace(/^\(\s*[+−-]?∞\s*\)\s*([+−-])\s*/, (m, sg) => (sg === '+' ? '' : '−')).replace(/\s*[+−-]\s*\(\s*[+−-]?∞\s*\)\s*$/, '');
     if (/∞/.test(e) || !e) return r;
     e = e.replace(/erf\(\s*i\s*(?:×\s*)?('[^']+'|[\p{L}_][\p{L}\p{N}_]*|\([^()]*\))\s*\)/gu, '(i × erfi($1))');
-    const r2 = await Bridge.send('calc', { expr: e, opts: opts || engineOpts(), timeout: 3000, store: false, preview: false, input: true }); // ((A11) the line's settings
+    const r2 = await Bridge.ask('calc', { expr: e, opts: opts || engineOpts(), timeout: 3000, input: true }); // ((A11) the line's settings
     if (!r2.ok || !r2.result || r2.timeout || /∞/.test(r2.result)) return r;
     const plus = withC || /∞/.test(r.result) ? ' + C' : '';
     // the exact form only, as above
@@ -5027,7 +5029,7 @@
     // ((fix/qrf-52-78, HV-2) no line for no sure digit (HT-1): the engine's ans taken back; a name not given it (its value first, nameless)
     const engineNow = async () => {
       const vd = rx.expr.indexOf('±') >= 0 && /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)\s*/u.exec(rx.expr), body = vd ? rx.expr.slice(vd[0].length) : '';
-      const ask = (e, keep) => Bridge.commit('calc', { expr: e, opts: casOpts, timeout: limit * 1000, store: keep, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }); // (= : K2, engineCommit)
+      const ask = (e, keep) => Bridge.commit('calc', { expr: e, opts: casOpts, timeout: limit * 1000, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }, keep); // (= : K2, engineCommit)
       const pre = vd ? settleUnc(await ask(body, false), body, expr, refs) : null; if (pre && pre.lossFail) return pre; // (no name given it)
       const raw0 = await ask(rx.expr, true), u = settleUnc(raw0, rx.expr, expr, refs);
       if (u && u.lossFail) ansAgain(raw0); // (the ans it kept, taken back)
@@ -7521,7 +7523,7 @@
       // ((2.2.1, the reviewer's whole review of 12-21, CW-4) not a line that defines something (a := …, f(x) := …, name = …, save(…)): worked
       // out again it defined it again (a := 5, then #1 + 0 of the line a := sqrt(2): a was √2 again, with nothing said). Its digits with
       // their ± are what #n uses
-      if (!h || h.cmp || QalcCore.engine.definitionLength(String(h.expr || '')) >= 0) continue;
+      if (!h || h.cmp || !QalcCore.engine.isAutoSafe(String(h.expr || ''))) continue; // ((2.2.1, stage 1, K2) := inside or 2save(…) too, not only a definition
       if (h.big && !h.cut && !h.tool && !h.noans) { if (!bigTried(h) && !NO_AGAIN.test(h.expr)) await bigExact(h, i, deadline, depth); continue; } // ((HT-2, HV-7)
       // ((2.2.1, CW-4, D-077) an approximate line only when it was worked out here, with the digits it was worked out with (h.prec): not a
       // line read from a history file (the expressions of a file are not worked out on their own: its digits shown with their ±, nothing
@@ -7549,7 +7551,7 @@
   // a line of the history worked out again for #n (refineRefs, bigExact): its exact form asked too, not kept as ans
   // ((2.2.1, CW-4) as a preview, which changes nothing: a definition (a save(…) inside, a := …) is not run, the engine says it is deferred
   // and the line keeps its digits; until then it was run again)
-  const lineAgain = (expr, opts, ms) => Bridge.send('calc', { expr, opts, timeout: ms, store: false, preview: true, input: true, max_chars: MAX_RESULT });
+  const lineAgain = (expr, opts, ms) => Bridge.ask('calc', { expr, opts, timeout: ms, input: true, max_chars: MAX_RESULT });
   async function bigExact(h, i, deadline, depth) {
     // ((fix/qrf-52-78, HV-7: QCalc実装2's review of the history table, 12-20) a line that cannot be kept is marked so (ex ''), and is not worked
     // out again at every #n of it (until then up to 8 s at each =, and at each line below worked out again); a time limit is not a mark
@@ -12236,10 +12238,10 @@
     out.more = all.length - out.length;
     return out;
   }
-  // ((2.2.1, the whole review of 12-21, WW-3) a line of the box that defines or changes something (QalcCore.engine.changesSomething), in
+  // ((2.2.1, the whole review of 12-21, WW-3) a line of the box that defines or changes something (not QalcCore.engine.isAutoSafe), in
   // the expressions it is sent as (y = x^2 as x^2, an equation as the difference of its sides): not drawn (P.refused, noted). Bridge.send
   // refuses it too (0030), as everything the graphs and their tools send
-  const itemDefines = (q) => [q.f, q.x, q.y, q.r, q.F].some((e) => !!e && QalcCore.engine.changesSomething(e));
+  const itemDefines = (q) => [q.f, q.x, q.y, q.r, q.F].some((e) => !!e && !QalcCore.engine.isAutoSafe(e));
   // ((2.2.1, the whole review of 12-21, WW-5) the settings the samples of a graph were made with (QalcCore.settings.sampleKey: the angle
   // unit, complex numbers, units), kept with them (P.sampleKey, Q3.sampleKey). A graph made with others is drawn again before anything is
   // worked out on it: with the angle changed to degrees, sin(x) stayed drawn in radians and "Zeros and extrema" worked out in degrees gave
@@ -18254,8 +18256,8 @@
   // ((2.2.1, WW-3) the lines of the 3D box that define or change something left out: .refused (.more as given)
   /** @param {string[] & { more?: number }} list @returns {string[] & { refused: string[], more?: number }} */
   function keptLines(list) {
-    const out = /** @type {string[] & { refused: string[], more?: number }} */ (list.filter((e) => !QalcCore.engine.changesSomething(e)));
-    out.refused = list.filter((e) => QalcCore.engine.changesSomething(e));
+    const out = /** @type {string[] & { refused: string[], more?: number }} */ (list.filter((e) => QalcCore.engine.isAutoSafe(e)));
+    out.refused = list.filter((e) => !QalcCore.engine.isAutoSafe(e));
     out.more = list.more;
     return out;
   }
@@ -25641,7 +25643,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // ((2.2.1, CN-1) with a request that changes nothing, and not a value that would define something: the value of a line read from a
       // file may be any text)
       const src = insertText(h);
-      const r = src && !QalcCore.engine.changesSomething(src) ? await Bridge.send('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000, store: false, preview: true }) : null;
+      const r = src && QalcCore.engine.isAutoSafe(src) ? await Bridge.ask('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000 }) : null;
       if (!r || !r.ok || !r.result || r.timeout) return null;
       t = String(r.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
     }
@@ -25655,10 +25657,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // the same for a value of the calculation notes (a cell of a table: what is typed, or the expression of its formula)
   // ((2.2.1, the reviewer's CN-1 of 12-21) a cell that defines or changes something (k := 5, 2 + save(9, "k")) is not a number, and it is
-  // not worked out: its column seen in the statistics or drawn defined k (asked with preview false). The same check as the graphs (askPlot)
+  // not worked out: its column seen in the statistics or drawn defined k (asked with preview false). The same check as the graphs (QalcCore.engine.isAutoSafe)
   async function valueNumber(expr) {
-    if (QalcCore.engine.changesSomething(String(expr))) return null;
-    const r = await Bridge.send('calc', { expr: String(expr), opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal', grouping: false, base: 10 }), timeout: 2000, store: false, preview: true });
+    if (!QalcCore.engine.isAutoSafe(String(expr))) return null;
+    const r = await Bridge.ask('calc', { expr: String(expr), opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal', grouping: false, base: 10 }), timeout: 2000 });
     if (!r || !r.ok || !r.result || r.timeout) return null;
     return answerNumber({ result: String(r.result), base: 10 });
   }
@@ -25776,7 +25778,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (whole) last = t.replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');
     if (!whole && !h.cut && /\d\s*\/\s*\d/.test(last) && !/^\s*\[/.test(last)) {
       const src = insertText(h); // ((2.2.1, CN-1) as in answerNumber)
-      const r = src && !QalcCore.engine.changesSomething(src) ? await Bridge.send('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000, store: false, preview: true }) : null;
+      const r = src && QalcCore.engine.isAutoSafe(src) ? await Bridge.ask('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000 }) : null;
       if (r && r.ok && r.result && !r.timeout) last = String(r.result).split(/ [=≈] /).pop().replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');
     }
     return sheetNumber(displayText(last).replace(/(\d)[\u202f\u2009](?=\d)/g, '$1').replace(/[\t\n]+/g, ' '));
