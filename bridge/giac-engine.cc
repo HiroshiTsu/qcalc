@@ -172,6 +172,33 @@ static long now_ms() {
 	return (long) std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
+// ((2.2.1, K9 of refactor-prevention-221, the owner's decision) Giac keeps nothing but the rules of the page: the functions of
+// app/assets/cas.js RULES, named qr_… and qcalc_…, sent before a call that needs them. Any other store in a request (:=, =>, a
+// function defined, =<, purge, assume, additionally), also inside an expression, is refused before Giac works it out, and the
+// session stays as it was (tests/phase1/giac-store.py). Until then a request could leave a value behind (RF-1: 3 => k, then k*t was 3 t;
+// the page refuses such text since fix/giac-store-221). A rule's own body (its local variables) is not looked into.
+static const char *const GIAC_KEEPS = "A calculation in Giac cannot define or save anything";
+static bool rule_name(const giac::gen &n) {
+	if(n.type != giac::_IDNT || !n._IDNTptr->id_name) return false;
+	const char *s = n._IDNTptr->id_name;
+	return !strncmp(s, "qr_", 3) || !strncmp(s, "qcalc_", 6);
+}
+static bool keeps_something(const giac::gen &g, int depth = 0) {
+	if(depth > 300) return true;  // (nested past what the page sends: refused rather than walked)
+	if(g.type == giac::_VECT) {
+		for(const giac::gen &e : *g._VECTptr) if(keeps_something(e, depth + 1)) return true;
+		return false;
+	}
+	if(g.type != giac::_SYMB) return false;
+	if(g.is_symb_of_sommet(giac::at_sto)) {
+		const giac::gen &f = g._SYMBptr->feuille;
+		return !(f.type == giac::_VECT && f._VECTptr->size() == 2 && rule_name((*f._VECTptr)[1]));
+	}
+	if(g.is_symb_of_sommet(giac::at_array_sto) || g.is_symb_of_sommet(giac::at_purge) || g.is_symb_of_sommet(giac::at_assume)
+	   || g.is_symb_of_sommet(giac::at_additionally)) return true;
+	return keeps_something(g._SYMBptr->feuille, depth + 1);
+}
+
 static void run_job(Job &j) {
 	std::ostringstream log;
 	giac::logptr(&log, ctx);
@@ -183,6 +210,8 @@ static void run_job(Job &j) {
 		giac::gen g(j.expr, ctx);
 		if(giac::first_error_line(ctx) > 0) {
 			j.error = "Syntax error at line " + std::to_string(giac::first_error_line(ctx)) + " near " + giac::error_token_name(ctx);
+		} else if(keeps_something(g)) {
+			j.error = GIAC_KEEPS;
 		} else {
 			giac::gen r;
 			if(j.cmd == "approx") {

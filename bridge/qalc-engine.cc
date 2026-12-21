@@ -111,11 +111,6 @@ static void watchdog() {
 	}
 }
 
-// The commands under the watchdog. ((2.2.0, SAN-01, D-060【２】) the definitions and the lists too: a long definition took minutes and
-// the engine answered nothing else meanwhile)
-static bool watched_command(const string &cmd) {
-	return cmd == "calc" || cmd == "plot" || cmd == "plot3d" || cmd == "set_ans" || cmd == "define_var" || cmd == "define_func" || cmd == "catalog" || cmd == "user_defs" || cmd == "delete_def";
-}
 
 // ---------------------------------------------------------------- JSON input
 struct JVal {
@@ -450,6 +445,8 @@ static const size_t MAX_DEF_INPUT = 20000;
 // the time limit of the commands that are not calculations (define_var, define_func, catalog, user_defs, delete_def) when the
 // request gives none: the watchdog answers 3 s after it, before the app's own limit of 30 s (Engine.java)
 static const int DEF_TIMEOUT = 20000, MAX_DEF_TIMEOUT = 60000;
+// ((2.2.1, K9) the time limit a request asks, within what the table of the commands allows (below, before main))
+static int asked_timeout(const JVal &req, const char *cmd);
 
 struct Opts {
 	EvaluationOptions eo;
@@ -1315,7 +1312,7 @@ static long definition_chars(const string &e) {
 
 static string cmd_calc(const JVal &req, JOut &out) {
 	string expr = req.str("expr");
-	int timeout = req.integer("timeout", 3000, 100, MAX_CALC_TIMEOUT);
+	int timeout = asked_timeout(req, "calc");
 	int max_chars = req.integer("max_chars", 200000, 100, 10000000);
 	// A result longer than max_chars is cut. With tail_chars (the live preview) its end is kept
 	// too, so that the beginning and the end can be shown, with "chars" and "digits" of the whole.
@@ -1523,7 +1520,7 @@ static string cmd_set_ans(const JVal &req, JOut &out) {
 	// graph (stage 1E): one that defines or saves something (":=", save(…) and the other functions of changes_something) is refused
 	// before it is worked out. Until then set_ans "save(7, \"i1q\")" made i1q 7. The page gives it the values of its lines (numbers and
 	// the expressions of their answers), which do neither: nothing it sends is refused
-	if(text_changes_something(expr, eo)) return "A value given back as ans cannot define or save anything";
+	// ((N-1, K9) a value that would define or save something is refused by the table of the commands before this runs)
 	// ((2.1.0, fix/ans-restore) "approx": the decimal of an approximate line that has no exact form (ln 2 with 200,000 digits), as it was
 	// shown: approximate again (a floating-point number), not an exact decimal (whose next answers, exact numbers of 200,000 digits, took
 	// minutes) nor an interval (which shows one or two digits fewer)
@@ -1599,22 +1596,18 @@ static double to_double(const MathStructure &m, bool &ok) {
 	return 0;
 }
 
-// (the refusal of a graph by text_changes_something, which is above cmd_set_ans)
-static const char *PLOT_DEFINES = "A graph cannot define or save anything: define it in the calculation field";
 static string cmd_plot(const JVal &req, JOut &out) {
 	const JVal *exprs = req.get("exprs");
 	if(!exprs || exprs->t != JVal::ARR) return "exprs missing";
 	string var = req.str("var", "x");
 	int steps = req.integer("steps", 300, 10, 4000);
-	int timeout = req.integer("timeout", 8000, 100, MAX_PLOT_TIMEOUT);
+	int timeout = asked_timeout(req, "plot");
 	if(exprs->a.size() > 12) return "too many expressions";
 	Opts op = make_opts(req.get("opts"));
 	EvaluationOptions eo = op.eo;
 	eo.approximation = APPROXIMATION_APPROXIMATE;
 	CALCULATOR->clearMessages();
-	// ((WW-3) nothing defined or saved by a graph)
-	for(size_t i = 0; i < exprs->a.size(); i++) if(exprs->a[i].t == JVal::STR && text_changes_something(exprs->a[i].s, eo)) return PLOT_DEFINES;
-	if(text_changes_something(req.str("min", "-10"), eo) || text_changes_something(req.str("max", "10"), eo)) return PLOT_DEFINES;
+	// ((WW-3, K9) nothing defined or saved by a graph: its fields are checked by the table of the commands before it runs)
 	// the points are sent as doubles: do not compute them with up to 100000 digits
 	int save_prec = CALCULATOR->getPrecision();
 	if(save_prec > 20) CALCULATOR->setPrecision(20);
@@ -1687,7 +1680,7 @@ static string cmd_plot3d(const JVal &req, JOut &out) {
 	if(!exprs || exprs->t != JVal::ARR || exprs->a.empty()) return "exprs missing";
 	if(exprs->a.size() > 4) return "too many expressions";
 	int nx = req.integer("nx", 41, 2, 121), ny = req.integer("ny", 41, 2, 121);
-	int timeout = req.integer("timeout", 15000, 100, MAX_PLOT_TIMEOUT);
+	int timeout = asked_timeout(req, "plot3d");
 	Opts op = make_opts(req.get("opts"));
 	EvaluationOptions eo = op.eo;
 	eo.approximation = APPROXIMATION_APPROXIMATE;
@@ -1696,8 +1689,7 @@ static string cmd_plot3d(const JVal &req, JOut &out) {
 	eo.parse_options.read_precision = DONT_READ_PRECISION;
 	CALCULATOR->clearMessages();
 	// ((WW-3) nothing defined or saved by a graph: the expressions and the four bounds)
-	for(size_t i = 0; i < exprs->a.size(); i++) if(exprs->a[i].t == JVal::STR && text_changes_something(exprs->a[i].s, eo)) return PLOT_DEFINES;
-	{ const char *bk[4] = {"xmin", "xmax", "ymin", "ymax"}, *bd[4] = {"-5", "5", "-5", "5"}; for(int k = 0; k < 4; k++) if(text_changes_something(req.str(bk[k], bd[k]), eo)) return PLOT_DEFINES; }
+	// ((WW-3, K9) its fields are checked by the table of the commands before it runs)
 	// the points are sent as doubles: do not compute them with up to 100000 digits
 	int save_prec = CALCULATOR->getPrecision();
 	if(save_prec > 20) CALCULATOR->setPrecision(20);
@@ -2149,6 +2141,103 @@ static void add_matrix_functions() {
 	}
 }
 
+// ---------------------------------------------------------------------- (2.2.1, K9) the table of the commands
+// What each command does with the user's text, the fields of that text, whether it may change the engine's state, and its time limit, in
+// one place (refactor-prevention-221 K9, the owner's decision): the dispatch, the watchdog, the check of a text that would keep something
+// and the command "commands" read it, and tests/phase1/engine-defs.py makes its cases from "commands" (SD26, SD27). Until then each
+// command had its own: the list of the watchdog, the limits in each command and in the dispatch, and the checks of WW-3 (plot, plot3d) and
+// N-1 (set_ans) written in each, so that a new command could do without one.
+//   none     no text of the user is worked out
+//   pure     the user's text is worked out and nothing may be kept: a field with ":=" or save(…) (text_changes_something) is refused with
+//            the command's refusal before anything is worked out
+//   calc     the calculation: its preview keeps nothing (deferred, cmd_calc), = may define
+//   defines  a definition of the user's own (define_var, define_func)
+enum CmdText { CT_NONE, CT_PURE, CT_CALC, CT_DEFINES };
+static const char *const CT_NAMES[] = {"none", "pure", "calc", "defines"};
+static string cmd_init(const JVal &, JOut &body) {
+	body.str("engine", "libqalculate " QALC_ENGINE_VERSION).num("rates_time", (double) CALCULATOR->getExchangeRatesTime())
+	    .boolean("ans_defined", !vans[0]->get().isUndefined());
+	if(!defs_problem.empty()) body.str("defs_error", defs_problem);
+	return "";
+}
+static string run_unstore(const JVal &, JOut &o) { return cmd_unstore(o); }
+static string run_rates_info(const JVal &, JOut &o) { return cmd_rates_info(o); }
+static string run_rates_reload(const JVal &, JOut &o) { return cmd_rates_reload(o); }
+static string run_define_var(const JVal &r, JOut &o) { return cmd_define(r, o, false); }
+static string run_define_func(const JVal &r, JOut &o) { return cmd_define(r, o, true); }
+static string run_user_defs(const JVal &, JOut &o) { return cmd_user_defs(o); }
+static string cmd_commands(const JVal &, JOut &o);
+struct CmdRow {
+	const char *name;
+	string (*run)(const JVal &, JOut &);
+	CmdText text;
+	const char *fields[6];  // the fields of the user's text a "pure" command checks (strings, or arrays of strings); nullptr ends
+	const char *refusal;    // the error of a "pure" command when a field would keep something
+	bool user_opts;         // its text is read with the request's opts (make_opts), not the engine's defaults
+	bool changes;           // it may change the engine's state (ans, a definition, the time zone, the rates)
+	bool watched;           // under the watchdog
+	bool answers_timeout;   // stopped by the watchdog: an answer that took too long (ok, "timeout"), not an error
+	int def_ms, max_ms;     // its time limit when none is asked, and the most it may ask
+	const char *stopped;    // its error when it is stopped (not answers_timeout)
+};
+static const char *const PLOT_DEFINES = "A graph cannot define or save anything: define it in the calculation field";
+static const char *const ANS_DEFINES = "A value given back as ans cannot define or save anything";
+static const char *const DEF_STOPPED = "The definition took too long and was stopped", *const LIST_STOPPED = "The calculation took too long and was stopped";
+static const CmdRow COMMANDS[] = {
+	{"calc", cmd_calc, CT_CALC, {nullptr}, nullptr, true, true, true, true, 3000, MAX_CALC_TIMEOUT, nullptr},
+	{"set_ans", cmd_set_ans, CT_PURE, {"expr", nullptr}, ANS_DEFINES, false, true, true, true, 15000, MAX_PLOT_TIMEOUT, nullptr},
+	{"unstore", run_unstore, CT_NONE, {nullptr}, nullptr, false, true, false, false, 0, 0, nullptr},
+	{"set_tz", cmd_set_tz, CT_NONE, {nullptr}, nullptr, false, true, false, false, 0, 0, nullptr},
+	{"plot", cmd_plot, CT_PURE, {"exprs", "min", "max", nullptr}, PLOT_DEFINES, true, false, true, true, 8000, MAX_PLOT_TIMEOUT, nullptr},
+	{"plot3d", cmd_plot3d, CT_PURE, {"exprs", "xmin", "xmax", "ymin", "ymax", nullptr}, PLOT_DEFINES, true, false, true, true, 15000, MAX_PLOT_TIMEOUT, nullptr},
+	{"catalog", cmd_catalog, CT_NONE, {nullptr}, nullptr, false, false, true, false, DEF_TIMEOUT, MAX_DEF_TIMEOUT, LIST_STOPPED},
+	{"rates_info", run_rates_info, CT_NONE, {nullptr}, nullptr, false, false, false, false, 0, 0, nullptr},
+	{"rates_reload", run_rates_reload, CT_NONE, {nullptr}, nullptr, false, true, false, false, 0, 0, nullptr},
+	{"define_var", run_define_var, CT_DEFINES, {nullptr}, nullptr, false, true, true, false, DEF_TIMEOUT, MAX_DEF_TIMEOUT, DEF_STOPPED},
+	{"define_func", run_define_func, CT_DEFINES, {nullptr}, nullptr, false, true, true, false, DEF_TIMEOUT, MAX_DEF_TIMEOUT, DEF_STOPPED},
+	{"delete_def", cmd_delete, CT_NONE, {nullptr}, nullptr, false, true, true, false, DEF_TIMEOUT, MAX_DEF_TIMEOUT, LIST_STOPPED},
+	{"user_defs", run_user_defs, CT_NONE, {nullptr}, nullptr, false, false, true, false, DEF_TIMEOUT, MAX_DEF_TIMEOUT, LIST_STOPPED},
+	{"init", cmd_init, CT_NONE, {nullptr}, nullptr, false, false, false, false, 0, 0, nullptr},
+	{"commands", cmd_commands, CT_NONE, {nullptr}, nullptr, false, false, false, false, 0, 0, nullptr},
+};
+static const CmdRow *find_command(const string &name) {
+	for(const CmdRow &c : COMMANDS) if(name == c.name) return &c;
+	return nullptr;
+}
+static int asked_timeout(const JVal &req, const char *cmd) {
+	const CmdRow *c = find_command(cmd);
+	return req.integer("timeout", c->def_ms, 100, c->max_ms);
+}
+// the refusal of a "pure" command when a field of its text would keep something, or ""
+static string keeps_something(const CmdRow &c, const JVal &req) {
+	if(c.text != CT_PURE) return "";
+	EvaluationOptions eo = default_user_evaluation_options;
+	if(c.user_opts) eo = make_opts(req.get("opts")).eo;
+	else eo.parse_options.comma_as_separator = false;
+	for(int k = 0; k < 6 && c.fields[k]; k++) {
+		const JVal *v = req.get(c.fields[k]);
+		if(!v) continue;
+		if(v->t == JVal::STR && text_changes_something(v->s, eo)) return c.refusal;
+		if(v->t == JVal::ARR) for(const JVal &e : v->a) if(e.t == JVal::STR && text_changes_something(e.s, eo)) return c.refusal;
+	}
+	return "";
+}
+static string cmd_commands(const JVal &, JOut &o) {
+	string a = "[";
+	for(const CmdRow &c : COMMANDS) {
+		if(a.size() > 1) a += ",";
+		JOut r;
+		string f = "[";
+		for(int k = 0; k < 6 && c.fields[k]; k++) { if(f.size() > 1) f += ","; f += jstr(c.fields[k]); }
+		f += "]";
+		r.str("name", c.name).str("text", CT_NAMES[c.text]).raw("fields", f).boolean("changes", c.changes).boolean("watched", c.watched)
+		 .num("timeout", c.def_ms).num("max_timeout", c.max_ms);
+		a += r.done();
+	}
+	o.raw("commands", a + "]");
+	return "";
+}
+
 // --------------------------------------------------------------------- main
 int main() {
 	new Calculator(true);
@@ -2202,42 +2291,27 @@ int main() {
 			string cmd = req.str("cmd");
 			// ((1.17.0, the ECC review of 1.16.5) set_ans too: the value the app gives back to a new engine; Engine.java forgets it when
 			// it is not set)
-			if(watched_command(cmd)) {
+			const CmdRow *row = find_command(cmd);  // ((2.2.1, K9) the table of the commands
+			if(row && row->watched) {
 				// Time limit + 3 s. libqalculate's own abort() would wait 5 s + ∛precision s and then
 				// cancel the calculation thread, after which the engine must be restarted anyway;
 				// answering and restarting sooner keeps the app responsive.
 				// ((2.2.0, SAN-01) a definition or a list stopped so is not a result: "ok" false, with its error; a definition stopped
 				// is not saved, and the new engine reads the definitions from the file)
-				bool calcs = cmd == "calc" || cmd == "plot" || cmd == "plot3d" || cmd == "set_ans";
 				std::lock_guard<std::mutex> lock(out_mutex);
 				wd_id = id_json;
-				wd_error = calcs ? "" : (cmd == "define_var" || cmd == "define_func" ? "The definition took too long and was stopped" : "The calculation took too long and was stopped");
-				wd_deadline = now_ms() + (calcs ? req.integer("timeout", cmd == "calc" ? 3000 : (cmd == "plot" ? 8000 : 15000), 100,
-				                                              cmd == "calc" ? MAX_CALC_TIMEOUT : MAX_PLOT_TIMEOUT)
-				                                : req.integer("timeout", DEF_TIMEOUT, 100, MAX_DEF_TIMEOUT)) + 3000;
+				wd_error = row->answers_timeout ? "" : row->stopped;
+				wd_deadline = now_ms() + asked_timeout(req, row->name) + 3000;
 			}
 			string err;
 			JOut body;
 			close_message_stops(false);
 			try {
-				if(cmd == "calc") err = cmd_calc(req, body);
-				else if(cmd == "set_ans") err = cmd_set_ans(req, body);
-				else if(cmd == "unstore") err = cmd_unstore(body);
-				else if(cmd == "set_tz") err = cmd_set_tz(req, body);
-				else if(cmd == "plot") err = cmd_plot(req, body);
-				else if(cmd == "plot3d") err = cmd_plot3d(req, body);
-				else if(cmd == "catalog") err = cmd_catalog(req, body);
-				else if(cmd == "rates_info") err = cmd_rates_info(body);
-				else if(cmd == "rates_reload") err = cmd_rates_reload(body);
-				else if(cmd == "define_var") err = cmd_define(req, body, false);
-				else if(cmd == "define_func") err = cmd_define(req, body, true);
-				else if(cmd == "delete_def") err = cmd_delete(req, body);
-				else if(cmd == "user_defs") err = cmd_user_defs(body);
-				else if(cmd == "init") {
-					body.str("engine", "libqalculate " QALC_ENGINE_VERSION).num("rates_time", (double) CALCULATOR->getExchangeRatesTime())
-					    .boolean("ans_defined", !vans[0]->get().isUndefined());
-					if(!defs_problem.empty()) body.str("defs_error", defs_problem);
-				} else err = "unknown command";
+				if(!row) err = "unknown command";
+				else {
+					err = keeps_something(*row, req);  // ((K9) a "pure" command's text that would define or save: refused, nothing worked out
+					if(err.empty()) err = row->run(req, body);
+				}
 			} catch(const std::exception &e) {
 				// e.g. std::bad_alloc for gigantic results; libqalculate may be inconsistent now
 				err = string("engine error: ") + e.what();
