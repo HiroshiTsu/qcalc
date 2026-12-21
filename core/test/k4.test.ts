@@ -165,7 +165,7 @@ test('persist: a key that is not one, a kind not known, a table without fields o
   assert.throws(() => registry({ 'qalc.a': { kind: 'table', fields: ['va'], own: 'f' } }), /needs its fields or own/);
   assert.throws(() => registry({ 'qalc.a': { kind: 'table', fields: ['rows..x'] } }), /^TypeError: persist: "rows..x" of "qalc.a" is not a path$/);
   assert.throws(() => registry({ 'qalc.a': { kind: 'table', fields: [''] } }), /is not a path/);
-  assert.throws(() => registry({ 'qalc.a': { kind: 'expr', fields: ['va'] } }), /^TypeError: persist: "qalc.a" is not a table \(fields, own\)$/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'expr', fields: ['va'] } }), /^TypeError: persist: "qalc.a" is not a table \(fields, own, words\)$/);
   assert.throws(() => registry({ 'qalc.a': { kind: 'data', own: 'f' } }), /is not a table/);
   assert.doesNotThrow(() => registry({ 'qalc.a': { kind: 'table', own: 'fmt' }, 'qalc.b': { kind: 'table', fields: ['*'] } }));
   // (a pattern whose first part is *)
@@ -270,4 +270,20 @@ test('WW-5 SAMPLES: the angle unit, complex numbers and units change the samples
   assert.equal(f.freshKey(SAMPLES), base, 'the number format');
   f.defsChanged();
   assert.notEqual(f.freshKey(SAMPLES), base, 'a new version of the definitions');
+});
+// ((2.2.1, the owner 12-21 18:30) the notes: a table whose texts at its paths that are words (a comment, # or //) are kept as typed
+test('persist: words of a table kept as typed; the rest of its texts in the engine\'s form; words need fields and a regular expression', () => {
+  const R = registry({ 'qalc.notes': { kind: 'table', fields: ['memos.*.lines.*'], words: '^\\s*(#(?![\\d?])|\\/\\/)' } });
+  const v = { memos: [{ title: 'Miete 1,5', lines: ['# Kosten; Strom 1,5', 'a = 1,5', '#3 + 0,5', '// 2,5 ok', ' #1,5'] }] };
+  const kept = R.encode('qalc.notes', v, COMMA) as { t: { memos: { title: string; lines: string[] }[] } };
+  assert.deepEqual(kept.t.memos[0].lines, ['# Kosten; Strom 1,5', 'a = 1.5', '#3 + 0.5', '// 2,5 ok', ' #1.5']);
+  assert.equal(kept.t.memos[0].title, 'Miete 1,5');
+  assert.deepEqual((R.decode('qalc.notes', kept, COMMA) as typeof v).memos[0].lines, v.memos[0].lines);
+  assert.deepEqual((R.decode('qalc.notes', kept, DOT) as typeof v).memos[0].lines, ['# Kosten; Strom 1,5', 'a = 1.5', '#3 + 0.5', '// 2,5 ok', ' #1.5']);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'table', own: 'f', words: '#' } }), /^TypeError: persist: the words of "qalc.a" need fields$/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'table', fields: ['x'], words: 5 as never } }), /^TypeError: persist: the words of "qalc.a" need fields$/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'expr', words: '#' } }), /^TypeError: persist: "qalc.a" is not a table \(fields, own, words\)$/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'table', fields: ['x'], words: '(' } }), SyntaxError);
+  assert.equal(registry(PAGE_KEYS).entry('qalc.notes')!.words, '^\\s*(#(?![\\d?])|\\/\\/)');
+  assert.deepEqual((registry(PAGE_KEYS).encode('qalc.forms', { int: { vals: { a: '0,5', f: 'x^2' }, dir: '' } }, COMMA) as { t: unknown }).t, { int: { vals: { a: '0.5', f: 'x^2' }, dir: '' } });
 });

@@ -9,6 +9,8 @@
 //   K4-06  the version of the definitions (Bridge.fresh, the page's QalcCore.fresh.scope()): advanced by invalidateCatalogs and by Bridge.commit of an
 //          expression that changes something, not by a preview; a graph or a 3D graph sampled under another version is drawn again
 //          before its tools work on it (I4-01: the solid of revolution of ff(x) stayed that of the old ff)
+//   K4-08  (the owner 12-21 18:30) the calculation notes (their lines and tables; a comment as typed) and the drafts of the forms, kept with
+//          "," and read with ".": the same expressions; and a page whose format changes writes again what it shows (store.onFormat)
 //   K4-07  the kept answers of the page are its derived caches, emptied by the version or the settings they depend on; each made once, in
 //          start() (a cache named twice stops the page: one made in a function run again would)
 // Each fails before stage 3 (815f20b7, refactor/k2-ask-commit). The engine is a stand-in; with the app's engine:
@@ -41,7 +43,8 @@ const hook = `
 engineReady = true;
 window.qa = { Bridge, P, Q3, S, invalidateCatalogs, revSolve, revArc, store, values: window.__values,
   persist: store.persist && store.persist.bind(store), kept: store.kept && store.kept.bind(store), saved: store.saved, misfits: store.misfits,
-  fresh: Bridge.fresh, sampleStamp: Bridge.fresh && (() => Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES)) };`;
+  fresh: Bridge.fresh, sampleStamp: Bridge.fresh && (() => Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES)),
+  formDrafts, applyNumFmt, formBefore: store.formBefore && store.formBefore.bind(store), formAfter: store.formAfter && store.formAfter.bind(store) };`;
 function setup(numfmt, more) {
   const q = pageVm(root, 'en-US', numfmt || 'dot', 'en', [], hook, more || {});
   q.asks = [];
@@ -222,4 +225,34 @@ test('K4-07 each derived cache is made once, at the start of the page (in start(
   assert.ok(made.length >= 10, String(made.length));
   assert.deepEqual(made.filter((m) => m.in !== 'start'), []);
   assert.equal(new Set(made.map((m) => m.name)).size, made.length, 'each name once');
+});
+
+// ---- K4-08
+const NOTES = { memos: [{ id: 1, title: 'Miete 1,5', lines: ['# Kosten; Strom 1,5', 'a = 1,5', 'a * 2 + 0,25'] }, { id: 2, kind: 'table', title: 'T', table: { cols: [{ n: 'Preis', f: '' }, { n: 'B', f: 'Preis * 1,5' }], rows: [['1,25', ''], ['Brot', '']] } }], cur: 1 };
+const NOTES_DOT = { memos: [{ id: 1, title: 'Miete 1,5', lines: ['# Kosten; Strom 1,5', 'a = 1.5', 'a * 2 + 0.25'] }, { id: 2, kind: 'table', title: 'T', table: { cols: [{ n: 'Preis', f: '' }, { n: 'B', f: 'Preis * 1.5' }], rows: [['1.25', ''], ['Brot', '']] } }], cur: 1 };
+test('K4-08 the notes and the drafts of the forms kept with "," are read with "." as the same expressions (comments and words as typed)', () => {
+  const a = setup('comma');
+  assert.equal(typeof a.persist, 'function', 'persist');
+  a.persist('qalc.notes', NOTES);
+  a.persist('qalc.forms', { int: { vals: { f: 'x^2 + 0,5', a: '0,5', b: '1' }, dir: '' }, mat: { vals: { '0,0': '1,5' }, rows: 2, cols: 2, op: '' } });
+  assert.deepEqual(plain(a.kept('qalc.notes', null)), NOTES, 'read in the same format');
+  const b = setup('dot', keptOf(a, ['qalc.notes', 'qalc.forms']));
+  assert.deepEqual(plain(b.kept('qalc.notes', null)), NOTES_DOT);
+  assert.deepEqual(plain(b.kept('qalc.forms', null)), { int: { vals: { f: 'x^2 + 0.5', a: '0.5', b: '1' }, dir: '' }, mat: { vals: { '0,0': '1.5' }, rows: 2, cols: 2, op: '' } });
+  assert.equal(b.formDrafts.int.vals.a, '0.5', 'the forms of a new page start in its format');
+  // kept before 2.2.1 (as typed, no format): as it was
+  const c = setup('dot', { 'qalc.notes': NOTES });
+  assert.deepEqual(plain(c.kept('qalc.notes', null)), NOTES);
+});
+test('K4-08 the number format changed on the page: what it shows of the drafts of the forms is written in the new one (store.onFormat)', () => {
+  const a = setup('comma', { 'qalc.forms': { kept: 1, nf: ',.', t: { int: { vals: { a: '0.5', f: 'max(1.5, 2)' }, dir: '' } } } });
+  assert.equal(typeof a.formBefore, 'function', 'formBefore');
+  assert.equal(a.formDrafts.int.vals.a, '0,5');
+  assert.equal(a.formDrafts.int.vals.f, 'max(1,5; 2)');
+  const was = a.formBefore();
+  a.S.numfmt = 'dot'; a.applyNumFmt();
+  a.formAfter(was);
+  assert.equal(a.formDrafts.int.vals.a, '0.5');
+  assert.equal(a.formDrafts.int.vals.f, 'max(1.5, 2)');
+  assert.deepEqual(plain(a.kept('qalc.forms', null)).int.vals, { a: '0.5', f: 'max(1.5, 2)' }, 'and kept so');
 });

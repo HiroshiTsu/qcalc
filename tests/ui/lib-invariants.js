@@ -113,6 +113,22 @@ async function open(browser, BASE, C, o) {
     await sleep(1500);
     return toast;
   };
+  // the number format changed in the running page (Settings › Number format: 'dot', 'comma', 'space'), back to the calculator
+  H.numfmt = async (v) => {
+    await H.back();
+    await H.page.evaluate(() => Array.from(document.querySelectorAll('#drawer button')).find((x) => /Settings|設定|Einstellungen/.test(x.textContent)).click());
+    await sleep(1500);
+    const ok = await H.page.evaluate((v) => {
+      const p = Array.from(document.querySelectorAll('.panel.open')).pop();
+      const sel = Array.from(p.querySelectorAll('select')).find((x) => Array.from(x.options).some((o) => o.value === 'comma') && Array.from(x.options).some((o) => o.value === 'space'));
+      if (!sel) return false;
+      sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    }, v);
+    await sleep(1500);
+    await H.back();
+    return ok;
+  };
   // the lines of the history as kept (the generation of the store taken off)
   H.lines = () => H.page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); });
   // a button of the open panel by its text, or of the sheet
