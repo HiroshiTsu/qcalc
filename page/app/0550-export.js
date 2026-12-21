@@ -156,7 +156,8 @@
   const HIST_NUM = '[−-]?\\d+(?:\\.\\d+)?(?:E[+−-]?\\d+)?';
   const HIST_VEC = new RegExp('^\\[\\s*' + HIST_NUM + '(?:(?:\\s+|\\s*;\\s*)' + HIST_NUM + ')*\\s*\\]$', 'i');
   // the value of a line that the file writes in its column "QCalc 2.1 value" (what #n takes: a value kept from a tool, the exact value of an
-  // answer when it is plain arithmetic or a decimal, the solutions of an equation), or ''
+  // answer when it is plain arithmetic or a decimal, the solutions of an equation), or ''. ((2.2.1, A1) also what the lines of a file and of
+  // the history are compared by, histSameLine)
   const histValueCell = (h) => (!h.tool && typeof h.input === 'string' && (histDec(h.input) || histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '');
   // the value of an equation's answer ("x = 2", "x = 2 or x = −2"): its solutions (2, [2  −2]), each the number after an "=" of the
   // answer, in order (a value that is not so is not taken)
@@ -292,7 +293,13 @@
     const fa = f.tool !== undefined ? 'tool|' + String(f.result || '') : (f.approx ? '≈|' : '=|') + String(f.result || '');
     const sameAns = histAnswerKey(h) === fa || (f.tool === undefined && String(h.result) === String(f.result) && !!h.approx === !!f.approx);
     // ((B-10 R6-03) a file of the form of 2.1 says the kind: a value kept from a tool is not a calculation of the same answer)
-    return sameAns && (!f.kindKnown || !!f.noans === !!h.noans);
+    if (!sameAns || (f.kindKnown && !!f.noans !== !!h.noans)) return false;
+    // ((2.2.1, ChatGPT's 3rd review, A1) and the value #n takes, when the file gives one (taken: within the answer shown) and the line there
+    // has one: two prices shown 1,600 of 1,648 and 1,649 are two lines. Until then the file's line was taken for the line there, and the
+    // file's "#1 + 1" (1650) became (1648) + 1 when worked out again. A value on one side only is not a difference (a file of before, a
+    // value that did not fit its answer): as before
+    const there = f.fileVal ? histValueCell(h) : '';
+    return !there || there === f.fileVal || QalcCore.numbers.decEq(there.replace(/^−/, '-'), f.fileVal.replace(/^−/, '-'));
   }
   // ((2.2.1, ChatGPT's 3rd review, A2, D-077) whether the line of the file and the line there, the same line (histSameLine), are one line
   // with the memos and ★ of both: the memo of the file none or the same (another memo: a line of its own, the memo there kept). ★ only on
@@ -313,6 +320,7 @@
       if (Array.isArray(h.ansAt)) h.ansAt = mapSnapshot(h.ansAt, map);
       delete h.contextKnown;
       delete h.kindKnown; // ((B-10 R6-03) only for the comparison
+      delete h.fileVal; // ((2.2.1, A1) the same
     }
   }
   // "2026-11-29 14:28" (as written), also "2026/11/29 14:28" and with seconds; the time of the phone
@@ -402,6 +410,7 @@
       const val = col.value >= 0 ? unguard(r[col.value]) : '';
       const took = !!val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res, h.shownHow));
       if (took) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
+      if (took) h.fileVal = val; // ((2.2.1, A1) the value taken, for histSameLine (taken out when the line is read: renumberRead)
       if (col.context >= 0 && !readContext(h, String(r[col.context] || ''))) return { error: 'histformat' };
       if (col.context >= 0) h.contextKnown = true;
       if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
