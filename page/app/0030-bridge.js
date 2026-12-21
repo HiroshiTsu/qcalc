@@ -78,6 +78,14 @@
       return send(cmd, p);
     };
   }
+  // ((2.2.1, stage 1 of the refactoring, K2: handoff/plan/refactor-prevention-221.md §3) the two ways to ask the engine to work out an
+  // expression. Bridge.ask changes nothing: preview true and store false whatever it is given (the tools, the preview, the graphs, a
+  // value worked out again, the statistics, the checks of Giac's answers). Bridge.commit may change something (a definition, ans): only
+  // "=" (and its parts: Giac's answer kept, a value defined with ±), a line of the history edited, the history given back to the engine
+  // (engineAsHistory) and the screen of definitions use it. engineCommit is the one place of the page that sends preview false or store
+  // true (the ratchet "effects" counts them anywhere else)
+  Bridge.ask = (cmd, p) => Bridge.send(cmd, Object.assign({}, p, { preview: true, store: false }));
+  Bridge.commit = function engineCommit(cmd, p) { return Bridge.send(cmd, Object.assign({}, p, { preview: false, store: !!(p && p.store) })); };
   window.QalcBridge = {
     receive: (r) => Bridge.receive(r), receiveText: (t) => Bridge.receiveText(t), receiveEvent: (t) => Bridge.receiveEvent(t),
     receiveGiac: (t) => Bridge.receiveGiac(t) // ((2.1.0, feature/cas-giac) the replies of Giac)
