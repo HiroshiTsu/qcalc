@@ -1,0 +1,30 @@
+// The 2D graph of sin(x) drawn in radians; the angle chip changed to degrees; the graph opened again: is it sampled again? (real engine)
+const { chromium, sleep, counter, open } = require(require('path').join(__dirname, '../../../../tests/ui/lib-review210.js'));
+(async () => {
+  const BASE = process.env.BASE, C = counter();
+  const browser = await chromium.launch();
+  const H = await open(browser, BASE, C, { store: { 'plot.exprs': ['sin(x)'], 'plot.mode': '2d', 'plot.min': '-10', 'plot.max': '10' } });
+  const page = H.page;
+  await page.evaluate(() => { window.__reqs = []; const of = window.fetch; window.fetch = function (u, o) { try { if (o && o.body && /"cmd":"plot/.test(String(o.body))) { const b = JSON.parse(o.body); window.__reqs.push({ cmd: b.cmd, exprs: b.exprs, angle: b.opts && b.opts.angle }); } } catch (e) {} return of.apply(this, arguments); }; });
+  const graph = async () => { await page.evaluate(() => Array.from(document.querySelectorAll('#drawer button')).find((x) => /Graph/.test(x.textContent)).click()); await sleep(9000); };
+  const back = () => page.evaluate(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); for (let i = 0; i < 8 && document.querySelector('.panel.open'); i++) { window.qalcBack(); await wait(300); } });
+  await graph();
+  const n1 = await page.evaluate(() => window.__reqs.slice());
+  await page.screenshot({ path: require('path').join(__dirname, '../ww5-angle-1.png') });
+  await back();
+  await page.evaluate(() => document.getElementById('chip-angle').click()); await sleep(800);
+  const chip = await page.evaluate(() => document.getElementById('chip-angle').textContent);
+  await graph();
+  const n2 = await page.evaluate(() => window.__reqs.slice());
+  await page.screenshot({ path: require('path').join(__dirname, '../ww5-angle-2.png') });
+  const btn = (re) => page.evaluate((src) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const b = Array.from(p.querySelectorAll('button')).find((x) => new RegExp(src).test(x.textContent.trim())); if (!b) return false; b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); b.click(); return true; }, re.source);
+  const r = {};
+  r.calc = await btn(/^Calculus/); await sleep(500);
+  r.zeros = await btn(/^Zeros and extrema$/); await sleep(40000);
+  r.marks = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return { ta: p.querySelector('textarea').value, chips: Array.from(p.querySelectorAll('.area-cross')).map((x) => x.textContent), fsel: Array.from(p.querySelectorAll('select')).map((s) => Array.from(s.options).map((o) => o.textContent).join('|')).slice(0, 2) }; });
+  r.reqs = await page.evaluate(() => window.__reqs.length);
+  await page.screenshot({ path: require('path').join(__dirname, '../ww5-angle-3.png') });
+  console.log(JSON.stringify(r, null, 1));
+  console.log(JSON.stringify({ first: n1, chip, after: n2.slice(n1.length), errors: C.errors.slice(0, 2) }, null, 1));
+  await browser.close();
+})();
