@@ -107,3 +107,46 @@ test('E6 the question about an old table: the readings are decimals, and those o
   assert.ok(a.other.length >= 1 && a.other.every(([, v]) => core.numbers.decEq(v, '1.234')), JSON.stringify(a.other));
   assert.equal(q.statsAmbiguous({ rows: [['1234'], ['1.5']], cols: 1 }), null);
 });
+
+// ---- K1 (§2.1, the first rule of ChatGPT's plan): the statistics take a line's value, not the answer shown. A fake engine gives the
+// decimal of an exact form with the digits asked for (precision), as the engine does; the same line kept with the precision 12 and 4.
+const DEC = { '1/7': '0.142857142857142857142857142857', 'sqrt(2)': '1.41421356237309504880168872421', '1649': '1649' };
+function fakeEngine(q) {
+  q.asked = [];
+  q.Bridge.send = async (c, p) => {
+    if (c !== 'calc') return { ok: true };
+    q.asked.push(p);
+    const d = DEC[String(p.expr).replace(/^\((.*)\)$/, '$1')], n = (p.opts && p.opts.precision) || 12;
+    if (!d) return { ok: false, error: 'probe' };
+    const [i, f = ''] = d.split('.');
+    return { ok: true, result: f ? i + '.' + f.slice(0, Math.max(0, n - i.length)) : i };
+  };
+}
+const kept = (n, expr, input, shown, prec, props = {}) => row(n, expr, shown, Object.assign({ input, prec, approx: false }, props));
+for (const [what, rows] of [
+  ['1/7 and √2 kept with the precision 12 and 4', [[kept(1, '1/7', '1/7', '1/7 ≈ 0.142857142857', 12), kept(2, 'sqrt(2)', 'sqrt(2)', '√2 ≈ 1.41421356237', 12)],
+    [kept(1, '1/7', '1/7', '0.1429', 4), kept(2, 'sqrt(2)', 'sqrt(2)', '1.414', 4)]]]]) {
+  test('K1-1 ' + what + ': the statistics get the same values', async () => {
+    const got = [];
+    for (const [hist, nf, prec] of [[rows[0], 'dot', 12], [rows[1], 'comma', 4]]) {
+      const q = setup(hist, {}, nf); q.S.precision = prec; fakeEngine(q);
+      q.select(); q.choose('stats'); await q.selMore();
+      got.push(q.data.stats && q.data.stats.rows);
+    }
+    same(got[0], JSON.parse(JSON.stringify(got[1])));
+    assert.equal(got[0].length, 2);
+    // (more digits than either answer shown: 0.142857142857 and 0.1429)
+    assert.ok(/^0\.14285714285714285/.test(got[0][0][0]) && /^1\.4142135623730950/.test(got[0][1][0]), JSON.stringify(got[0]));
+  });
+}
+test('K1-2 a line shown rounded (1600) whose value is 1649: the statistics get 1649', async () => {
+  const q = setup([kept(1, 'x', '1649', '1600', 12, { shownRound: true }), kept(2, '2', '2', '2', 12)]); fakeEngine(q);
+  q.select(); q.choose('stats'); await q.selMore();
+  same(q.data.stats.rows, [['1649'], ['2']]);
+});
+test('K1-3 a decimal line needs no engine; a shortened line and a line of a tool are left out (not 0, not their text)', async () => {
+  const q = setup([kept(1, '2.5', '2.5', '2.5', 12), kept(2, 'big', '9…9', '9…9', 12, { cut: true }), kept(3, 'IP', '', '192.168.0.1', 12, { tool: 'it' }), kept(4, '-3', '−3', '−3', 12)]); fakeEngine(q);
+  q.select(); q.choose('stats'); await q.selMore();
+  same(q.data.stats.rows, [['2.5'], ['-3']]);
+  assert.equal(q.asked.length, 0);
+});

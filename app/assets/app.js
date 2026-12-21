@@ -25806,26 +25806,40 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.2.1, stage 1, K2) the value of a line as a decimal (a fraction of its answer worked out again): one request for answerNumber and
   // tableAnswer, with a request that changes nothing, and not a value that would define something (CN-1: the value of a line read from a
   // file may be any text). The engine's reply, or null
-  async function lineDecimal(h) {
-    const src = insertText(h);
-    return src && QalcCore.engine.isAutoSafe(src) ? Bridge.ask('calc', { expr: src, opts: Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' }), timeout: 2000 }) : null;
+  // ((2.2.1 stage 4, K1) digits: at least this many significant digits, whatever the precision set (the value of a line, not as shown)
+  async function lineDecimal(h, digits) {
+    const src = insertText(h), o = Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' });
+    if (digits) o.precision = Math.max(Number(o.precision) || 0, digits); // num-ok: count (a number of digits)
+    return src && QalcCore.engine.isAutoSafe(src) ? Bridge.ask('calc', { expr: src, opts: o, timeout: 2000 }) : null;
   }
+  // ((2.2.1 stage 4, K1: ChatGPT's first rule, I2) the digits of the value of a line given to the statistics and a graph: as many as
+  // the value has when it is a decimal, else its exact form worked out with 20 significant digits or the precision set when it is more
+  const VALUE_DIGITS = 20;
   async function answerNumber(h) {
     if (!h || typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return null;
-    let t = h.result.split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
-    if (/\d\s*\/\s*\d/.test(t) && !/^\[/.test(t)) {
-      const r = await lineDecimal(h);
-      if (!r || !r.ok || !r.result || r.timeout) return null;
-      t = String(r.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
-    }
+    const last = (s) => String(s).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
+    // ((2.2.1 stage 4, K1: ChatGPT's first rule, I2) a line of the history with the exact form the engine gave: that value (insertText,
+    // as #n takes it), not the answer shown, which the precision and the display round (1/7 was 0.142857142857 with 12 digits and 0.1429
+    // with 4; a tool's 1649 shown 1600 was 1600). A decimal as it is (every digit, no engine); another exact form (1/7, √2, 12 kg)
+    // worked out to VALUE_DIGITS. A line without one (from an older version or a file) as before: the answer shown, a fraction of it
+    // worked out again. A line whose value is none (shortened, a text) gives none
+    const own = h.n !== undefined && typeof h.input === 'string' && !!h.input;
+    let t = own ? last(String(insertText(h) || '').replace(/^\((.*)\)$/, '$1')) : last(h.result);
+    if (own && !t) return null;
     // ((2.2.0, fix/review7-stats-input, A11: ChatGPT's review of 12-21) a number with a positive exponent (1.50E+8) or written with × 10
     // (1.0 × 10⁵, 1.5 × 10^−3: sheetNumber, as "Copy as a table") is a number; 0x10, 0b101, 0o77 (another base, also read from a file) are
     // not the number 0 with the unit x10. Until then those were left out of the statistics and graphs, and 0x10 was 0
     if (/^-?0[xbo][\dA-Fa-f]/.test(t)) return null;
-    t = sheetNumber(t);
-    const m = /^([¥$€£₩₹]?)\s*(-?\d+(?:\.\d+)?(?:E[+-]?\d+)?)\s*([A-Za-zµ°Ω′″'"][\w°µΩ²³/·⋅^′″'"]*)?$/.exec(t);
+    const NUM = /^([¥$€£₩₹]?)\s*(-?\d+(?:\.\d+)?(?:E[+-]?\d+)?)\s*([A-Za-zµ°Ω′″'"][\w°µΩ²³/·⋅^′″'"]*)?$/;
+    let m = NUM.exec(sheetNumber(t));
+    if (!m && (own || (/\d\s*\/\s*\d/.test(t) && !/^\[/.test(t)))) {
+      const r = await lineDecimal(h, own ? VALUE_DIGITS : 0);
+      if (!r || !r.ok || !r.result || r.timeout) return null;
+      m = NUM.exec(sheetNumber(last(r.result)));
+    }
     return m ? { v: m[2], unit: m[1] || m[3] || '' } : null;
   }
+
   // the same for a value of the calculation notes (a cell of a table: what is typed, or the expression of its formula)
   // ((2.2.1, the reviewer's CN-1 of 12-21) a cell that defines or changes something (k := 5, 2 + save(9, "k")) is not a number, and it is
   // not worked out: its column seen in the statistics or drawn defined k (asked with preview false). The same check as the graphs (QalcCore.engine.isAutoSafe)
