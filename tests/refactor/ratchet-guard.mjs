@@ -96,6 +96,15 @@ const cases = [
   ['RG71', 'a regular expression that reads a name (exprRegex, K7)', ['app.js', "\n;(function (s) { return /[\\p{L}_][\\p{L}\\p{N}_]*/u.test(s); })('a');\n"], 1],
   ['RG72', 'the same marked // regex-ok: on its line → not counted', ['app.js', "\n;(function (s) { return /[\\p{L}_][\\p{L}\\p{N}_]*/u.test(s); })('a'); // regex-ok: the guard's case\n"], 0],
 ];
+// ((2.2.1, T3 of appendix C, M4) no number of cases to write again with each case: every id once, and at least FLOOR cases (raised on
+// purpose, not with each case added; two branches that each add cases no longer clash here)
+const FLOOR = 69;
+// (--ids: only those two, no run: the job "merged" of CI)
+if (process.argv.includes('--ids')) {
+  const twice0 = cases.map((c) => c[0]).filter((id, i, a) => a.indexOf(id) !== i);
+  console.log(cases.length + ' cases' + (twice0.length ? ', ids twice: ' + twice0.join(', ') : ', every id once'));
+  process.exit(twice0.length || cases.length < FLOOR ? 1 : 0);
+}
 const dir = mkdtempSync(join(tmpdir(), 'ratchet-guard-'));
 const fails = [];
 // ((2.2.1, D-096) the cases run side by side, as many at once as the computer has cores: each has its own copy and its own run of the
@@ -124,4 +133,7 @@ try {
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 console.log((cases.length - fails.length) + ' passed, ' + fails.length + ' failed');
-process.exit(fails.length || cases.length !== 69 ? 1 : 0);
+const twice = cases.map((c) => c[0]).filter((id, i, a) => a.indexOf(id) !== i);
+if (twice.length) console.log('ids twice: ' + twice.join(', '));
+if (cases.length < FLOOR) console.log('fewer cases than ' + FLOOR + ': ' + cases.length);
+process.exit(fails.length || twice.length || cases.length < FLOOR ? 1 : 0);

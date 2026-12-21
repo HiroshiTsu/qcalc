@@ -29,7 +29,7 @@ const EQUIVALENT = [
   ['lex.ts', 'while (j < s.length && DIGIT.test(s.charAt(j))) j++;', '<→<=', '(numberEnd) the step j = length reads "", no digit: the loop ends where it did'],
   ['lex.ts', "if (SPACE.test(c)) { let j = i + 1; while (j < t.length && SPACE.test(t.charAt(j))) j++;", '<→<=', '(scan) "" is no space: the loop ends where it did'],
   ['lex.ts', "else while (j < t.length && /[0-9]/.test(t.charAt(j))) j++;", '<→<=', '(scan) "" is no digit: the reference ends where it did'],
-  ['lex.ts', 'while (j < t.length && NAME_PART.test(t.charAt(j))) j++;', '<→<=', '(scan) "" is no letter: the name ends where it did'],
+  ['lex.ts', 'while (j < t.length && NAME_PART.test(t.charAt(j)) && !SUPERSCRIPT.test(t.charAt(j))) j++;', '<→<=', '(scan) "" is no letter: the name ends where it did (R2: the line with the superscript check)'],
   // (numberEnd is called at a digit, or at "." before a digit: j > i is true whenever it is asked with j = i (the "." before a digit), and
   // an exponent follows only digits read, j > i)
   ['lex.ts', "if (s[j] === '.' && (DIGIT.test(s.charAt(j + 1)) || j > i))", '>→>=', '(numberEnd) j = i only at "." before a digit, where the first test is true already'],
@@ -136,7 +136,10 @@ function mutants(file) {
   return out;
 }
 
-const all = FILES.flatMap(mutants).slice(0, MAX);
+// ((2.2.1, T3 of appendix C) --shard i/n: every n-th mutant from the i-th, so that CI runs the mutants in n jobs side by side (the one job
+// took 12 min 45 s of its 15). Without it, all of them as before
+const SHARD = (() => { const k = args.indexOf('--shard'); if (k < 0) return null; const m = /^(\d+)\/(\d+)$/.exec(args[k + 1] || ''); if (!m || +m[1] < 1 || +m[1] > +m[2]) { console.error('--shard i/n'); process.exit(2); } return [+m[1] - 1, +m[2]]; })();
+const all = FILES.flatMap(mutants).slice(0, MAX).filter((m, i) => !SHARD || i % SHARD[1] === SHARD[0]);
 if (LIST) { for (const m of all) console.log(m.file, m.from + '→' + m.to, m.line.slice(0, 100)); console.log(all.length + ' mutants'); process.exit(0); }
 const root = mkdtempSync(join(tmpdir(), 'qcalc-mutants-'));
 const runOne = (m, i) => new Promise((done) => {
