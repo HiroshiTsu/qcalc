@@ -173,7 +173,7 @@ test('A11 an answer 0x10 read back from a file keeps its base: not 0 with the un
   assert.equal(h.base, 16);
   assert.equal(await q.answerNumber(h), null);
   assert.equal(q.plainNumber(h), '');
-  assert.equal(q.expandHistRefs('#1+1', 3).expr, '0x10+1');
+  assert.equal(q.expandHistRefs('#1+1', 3).expr, '(0x10)+1');
   for (const [r, b] of [['0b101', 2], ['−0o77', 8]]) {
     const p = setup();
     await add(p, '"式","結果","#"\n"x","' + r + '","1"\n');
