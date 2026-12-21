@@ -9,7 +9,7 @@
 //   I1-13 (the review of 12-21 18:26) values pasted into the statistics   I1-14 a cell and a spacing of "Volume from measured values"
 //   I1-15 a row and the shrinkage of "Solid from a profile"
 //   I1-E1 to I1-E4 the engine: calc without store (preview), plot, plot3d, set_ans
-//   I1-E5 (RF-1) Giac: what the page gives it never stores a name in Giac's session (3 => i1x is ≥ for the engine, a store for Giac):
+//   I1-E5 (RF-1) Giac: what the page gives it never stores a name in Giac's session (3 => k is ≥ for the engine, a store for Giac):
 //         with a server that has Giac (GIAC_BASE; tests/ci/invariants.sh starts one), else 未実施 (SKIP)
 // Before the fixes: 780b83fe fails I1-01 to I1-05 (WW-3) and I1-10, I1-11 (CN-1); 2fffed86 fails those and I1-08 (MK04) and I1-09 (CW-4).
 // Run: BASE=http://127.0.0.1:8877/ node tests/ui/test-i1-noeffects.js   (NODE_PATH with playwright; KNOWN=none: no case known)
@@ -141,13 +141,34 @@ const C = counter('I1');
       await H.ctx.close();
     }
     // ---- I1-E5 (RF-1): Giac never stores (a server with Giac: GIAC_BASE)
-    if (!process.env.GIAC_BASE) C.skip('I1-E5', 'Giac: 3 => i1x stores nothing in its session', 'no server with Giac (GIAC_BASE): 未実施');
+    if (!process.env.GIAC_BASE) C.skip('I1-E5', 'Giac: 3 => k stores nothing in its session', 'no server with Giac (GIAC_BASE): 未実施');
     else {
       const G = await open(browser, process.env.GIAC_BASE, C, {});
-      const a = await G.calc('laplace(t, t, s) + (3 => i1x)');
-      const b = await G.calc('laplace(i1x*t, t, s)');
+      // (Giac under qemu takes seconds: the preview settled first (its hint "Press = to calculate it with Giac" comes after the typing), then
+      // = and up to 90 s for the line)
+      const giacCalc = async (e) => {
+        const hist = async () => (await G.kept(['history'])).history || [];
+        const n0 = (await hist()).length;
+        await G.page.evaluate((v) => { const x = document.getElementById('expr'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, e);
+        let last = '', same = 0;
+        for (let i = 0; i < 60 && same < 4; i++) {
+          await sleep(250);
+          const pre = await G.page.evaluate(() => document.getElementById('preview').innerText.trim() + ' | ' + ((document.getElementById('msg') || {}).textContent || ''));
+          same = pre === last && !/Calculating/.test(pre) && (pre.replace(/[\s|]/g, '') !== '' || i >= 20) ? same + 1 : 0; last = pre;
+        }
+        await G.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click());
+        for (let i = 0; i < 300; i++) {
+          await sleep(300);
+          const h = await hist();
+          if (h.length > n0) return { result: String(h[h.length - 1].result), shown: '' };
+          if (i > 8 && await G.page.evaluate(() => { const m = document.getElementById('msg'); return !!m && /error/.test(m.className); })) break;
+        }
+        return { result: null, shown: await G.page.evaluate(() => (document.getElementById('msg') || {}).textContent || '') };
+      };
+      const a = await giacCalc('laplace(t, t, s) + (3 => k)');
+      const b = await giacCalc('laplace(k*t, t, s)');
       await G.ctx.close();
-      C.check('I1-E5', 'Giac: after laplace(t, t, s) + (3 => i1x), laplace(i1x*t, t, s) keeps i1x (not 3/s²)', !!b.result && /i1x/.test(b.result + b.shown) && !/^3\s*\/|^3\//.test(String(b.result)), { a: [a.result, a.shown], b: [b.result, b.shown] });
+      C.check('I1-E5', 'Giac: after laplace(t, t, s) + (3 => k), laplace(k*t, t, s) keeps k (not 3/s²; a name with digits such as i1x is not one Giac takes)', !!b.result && /k/.test(b.result) && !/(^|[^0-9.])3\s*\/\s*'?s/.test(b.result), { a: [a.result, a.shown], b: [b.result, b.shown] });
     }
     // ---- the engine itself: what should change nothing
     {
