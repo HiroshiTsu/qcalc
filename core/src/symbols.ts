@@ -919,9 +919,10 @@ const REPLACE: readonly (readonly [string, string])[] = SYMBOLS.flatMap((s) => s
  */
 export function typedReplace(before: string): string | null {
   // ((QRF-50 of ChatGPT's review) not inside a note: the text before the caret ends in a text still open. ((2.2.1 stage 4, K7) read with
-  // lex.scan: a quote right after a value is a unit (5'), not an open note)
+  // lex.scan: a quote right after a value is a unit (5'), not an open note; a text that ends the text closed ends with its quote, which no
+  // replacement ends with)
   const ks = scan(before), z = ks[ks.length - 1];
-  if (z && z.k === 'text' && (z.b - z.a < 2 || before[z.b - 1] !== before[z.a])) return null;
+  if (z && z.k === 'text') return null;
   for (const [a, c] of REPLACE) {
     if (!before.endsWith(a)) continue;
     const prev = before[before.length - a.length - 1] || '';
