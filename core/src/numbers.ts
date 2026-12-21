@@ -244,8 +244,28 @@ export function readCell(t: unknown, nf: NumberFormat): string | null {
     const typed = ip.split(sign === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
     return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && decEq(typed, r.dec) ? typed : r.dec;
   }
-  const m = s.replace(/[−–]/g, '-'), e = nf.dec === ',' ? m.replace(',', '.') : m;
+  // ((§4) a power of ten written as the table copy reads it: 1.5 × 10⁵, 4.2E7 → 1.5E+5, 4.2E+7)
+  const m = s.replace(/[−–]/g, '-'), e = writtenPowers(nf.dec === ',' ? m.replace(',', '.') : m);
   return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
+}
+
+// ---- (2.2.1 stage 4, §4 of ChatGPT's plan, K7) a number as an answer or a table writes it, read one way by the table copy (sheetNumber),
+// the CSV's column of numbers (plainNumber) and the statistics (readCell): until then two copies of the same regular expressions
+const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+/** The powers of ten of t written E-3 / E+5: × 10^−3, × 10³, × 10⁻³ (not × 100: a product), and E3, E−3 with a sign; − as -. */
+export function writtenPowers(t: string): string {
+  return String(t)
+    .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g, (m: string, plain: string, sup: string) => {
+      const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => String(SUPS.indexOf(c))).replace(/[⁻−]/, '-').replace('⁺', '+');
+      return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, '');
+    })
+    .replace(/(\d)E([−+-]?)(\d+)/g, (m: string, a: string, sg: string, d: string) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d)
+    .replace(/−/g, '-');
+}
+/** t as one number in the engine's form (-1.5, 1.0E+5), or null: a unit, a text, another base (0x10), a product. */
+export function writtenNumber(t: string): string | null {
+  const s = writtenPowers(String(t == null ? '' : t).replace(/[\u202f\u2009]/g, '').trim());
+  return /^-?\d+(?:\.\d+)?(?:E[+-]\d+)?$/.test(s) ? s : null;
 }
 
 /** A decimal of the engine's form written for an expression ("−1.5"). */

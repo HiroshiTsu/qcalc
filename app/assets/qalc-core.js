@@ -832,8 +832,27 @@ function readCell(t, nf) {
         const typed = ip.split(sign === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
         return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && decEq(typed, r.dec) ? typed : r.dec;
     }
-    const m = s.replace(/[−–]/g, '-'), e = nf.dec === ',' ? m.replace(',', '.') : m;
+    // ((§4) a power of ten written as the table copy reads it: 1.5 × 10⁵, 4.2E7 → 1.5E+5, 4.2E+7)
+    const m = s.replace(/[−–]/g, '-'), e = writtenPowers(nf.dec === ',' ? m.replace(',', '.') : m);
     return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
+}
+// ---- (2.2.1 stage 4, §4 of ChatGPT's plan, K7) a number as an answer or a table writes it, read one way by the table copy (sheetNumber),
+// the CSV's column of numbers (plainNumber) and the statistics (readCell): until then two copies of the same regular expressions
+const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+/** The powers of ten of t written E-3 / E+5: × 10^−3, × 10³, × 10⁻³ (not × 100: a product), and E3, E−3 with a sign; − as -. */
+function writtenPowers(t) {
+    return String(t)
+        .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g, (m, plain, sup) => {
+        const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => String(SUPS.indexOf(c))).replace(/[⁻−]/, '-').replace('⁺', '+');
+        return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, '');
+    })
+        .replace(/(\d)E([−+-]?)(\d+)/g, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d)
+        .replace(/−/g, '-');
+}
+/** t as one number in the engine's form (-1.5, 1.0E+5), or null: a unit, a text, another base (0x10), a product. */
+function writtenNumber(t) {
+    const s = writtenPowers(String(t == null ? '' : t).replace(/[\u202f\u2009]/g, '').trim());
+    return /^-?\d+(?:\.\d+)?(?:E[+-]\d+)?$/.test(s) ? s : null;
 }
 /** A decimal of the engine's form written for an expression ("−1.5"). */
 function exprText(dec) { return dec.replace('-', '−'); }
@@ -888,7 +907,7 @@ function fitsShown(value, shown, how = 'near') {
     const d = how === 'down' ? decAdd(av, mk(-ar.m, ar.e)) : decAdd(ar, mk(-av.m, av.e));
     return d.m >= 0n && decCmp(d, unit) < 0;
 }
-return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, readCell, exprText, parseDec, decEq, groupThree, fitsShown });
+return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, readCell, writtenPowers, writtenNumber, exprText, parseDec, decEq, groupThree, fitsShown });
 })();
 // ---- core/src/history.ts
 core.history = (function () {
@@ -1158,12 +1177,12 @@ function scan(s) {
     }
     return out;
 }
-/** s with each text as one space. */
-function outsideTexts(s) {
+/** s with each text as by (one space). */
+function outsideTexts(s, by = ' ') {
     const t = String(s == null ? '' : s);
     if (!/["']/.test(t))
         return t;
-    return scan(t).map((k) => (k.k === 'text' ? ' ' : t.slice(k.a, k.b))).join('');
+    return scan(t).map((k) => (k.k === 'text' ? by : t.slice(k.a, k.b))).join('');
 }
 /** f on each part outside the texts. */
 function mapOutsideTexts(s, f) {
@@ -1217,7 +1236,29 @@ function ansIn(s) {
     }
     return out;
 }
-return Object.freeze({ scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn });
+/** s with each text replaced by a mark that no reading of an expression takes (private-use characters), and the way back. */
+function hideTexts(s) {
+    const t = String(s == null ? '' : s), texts = [];
+    if (!/["']/.test(t))
+        return { text: t, back: (x) => x };
+    const text = scan(t).map((k) => (k.k === 'text' ? '\uE000' + String.fromCharCode(0xE100 + texts.push(t.slice(k.a, k.b)) - 1) : t.slice(k.a, k.b))).join('');
+    return { text, back: (x) => String(x).replace(/\uE000([\uE100-\uF8FF])/g, (m, c) => texts[c.charCodeAt(0) - 0xE100]) };
+}
+/**
+ * (K7) What the engine and Giac read apart: [written, the engine's reading, Giac's]. Asked of both 12-22 (the PC builds of K9): x => 2 is
+ * x ≥ 2 for the engine, 3=>a a store for Giac; 5%3 is 5 % × 3 = 0.15 and −1 % 3 (mod 3); 'x'+1 a text + 1 and x+1. Giac is not asked.
+ */
+const GIAC_APART = Object.freeze([
+    [':=', 'a definition', 'a store'], ['=> =<', '≥ ≤', 'a store'], ['"', 'a text', 'a string'], ['%', 'per cent', 'modulo'],
+    ['#', '#n, a comment', 'a comment'], ['to →', 'a conversion', 'other'], ['° ‰', 'units', 'other'], [';', 'an argument (decimal comma)', 'the end of a command'],
+    ['\\', 'an unknown', 'other']
+]);
+/** True when Giac is not to be asked for s: GIAC_APART, a text in quotes ('x' too: an unevaluated x for Giac; 5' is feet), a \ left. */
+function giacRefused(s) {
+    const t = String(s == null ? '' : s).trim().replace(/\\([A-Za-z])(?![A-Za-z0-9_])/g, '$1'), g = t.replace(/\s+/g, '');
+    return GIAC_APART.some(([w]) => w.split(' ').some((x) => (x === 'to' ? /\bto\b/.test(t) : g.indexOf(x) >= 0))) || scan(t).some((k) => k.k === 'text');
+}
+return Object.freeze({ scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, GIAC_APART, giacRefused });
 })();
 // ---- core/src/persist.ts
 core.persist = (function () {
@@ -1688,6 +1729,7 @@ core.symbols = (function () {
 // dictionary are made from it. The calculation stays the engine's: the text is rewritten (strings in, strings out, no JavaScript Number),
 // so a number of 200,000 digits goes through as it is.
 // The texts of the dictionary (what it is for, the rule, examples) are not here: they are loaded when the dictionary opens (§4).
+var scan = core.lex.scan;
 // ---- the languages, fields and stages ---------------------------------------------------------------------------------------------
 const LANGS = Object.freeze(['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW']);
 const FIELDS = Object.freeze(['arith', 'relation', 'number', 'set', 'logic', 'function', 'trig', 'explog', 'calculus', 'vector', 'matrix',
@@ -2144,9 +2186,21 @@ function operandAt(s, i, close) {
     const c = shut(w);
     return c === -1 ? null : [a, c + 1];
 }
+// ((2.2.1 stage 4, K7) the texts as the core's one reading has them (lex.scan, as the engine): a quote after a value is a unit, 5'3")
 function partsOf(src) {
-    let at = 0;
-    return String(src || '').split(/("[^"]*"|'[^']*')/).map((s, i) => { const from = at; at += s.length; return { s, from, quoted: i % 2 === 1 }; });
+    const t = String(src || ''), out = [];
+    let s = '', from = 0;
+    for (const k of scan(t)) {
+        if (k.k !== 'text') {
+            s += t.slice(k.a, k.b);
+            continue;
+        }
+        out.push({ s, from, quoted: false }, { s: t.slice(k.a, k.b), from: k.a, quoted: true });
+        s = '';
+        from = k.b;
+    }
+    out.push({ s, from, quoted: false });
+    return out;
 }
 function apply(s, edits) {
     if (!edits.length)
@@ -2659,8 +2713,11 @@ const REPLACE = SYMBOLS.flatMap((s) => s.ascii.map((a) => [a, s.chars[0]]));
  * the caret, or null.
  */
 function typedReplace(before) {
-    // ((QRF-50 of ChatGPT's review) not inside a note: the text before the caret, its closed notes taken out, has a quote still open)
-    if (/["']/.test(before) && /["']/.test(partsOf(before).filter((p) => !p.quoted).map((p) => p.s).join('')))
+    // ((QRF-50 of ChatGPT's review) not inside a note: the text before the caret ends in a text still open. ((2.2.1 stage 4, K7) read with
+    // lex.scan: a quote right after a value is a unit (5'), not an open note; a text that ends the text closed ends with its quote, which no
+    // replacement ends with)
+    const ks = scan(before), z = ks[ks.length - 1];
+    if (z && z.k === 'text')
         return null;
     for (const [a, c] of REPLACE) {
         if (!before.endsWith(a))

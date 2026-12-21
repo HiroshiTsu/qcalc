@@ -45,11 +45,11 @@ export function scan(s: string): Token[] {
   return out;
 }
 
-/** s with each text as one space. */
-export function outsideTexts(s: string): string {
+/** s with each text as by (one space). */
+export function outsideTexts(s: string, by = ' '): string {
   const t = String(s == null ? '' : s);
   if (!/["']/.test(t)) return t;
-  return scan(t).map((k) => (k.k === 'text' ? ' ' : t.slice(k.a, k.b))).join('');
+  return scan(t).map((k) => (k.k === 'text' ? by : t.slice(k.a, k.b))).join('');
 }
 
 /** f on each part outside the texts. */
@@ -89,4 +89,26 @@ export function ansIn(s: string): number[] {
     if (m) out.push(m[1] ? m[1].charCodeAt(0) - 48 : 1);
   }
   return out;
+}
+
+/** s with each text replaced by a mark that no reading of an expression takes (private-use characters), and the way back. */
+export function hideTexts(s: string): { text: string; back: (t: string) => string } {
+  const t = String(s == null ? '' : s), texts: string[] = [];
+  if (!/["']/.test(t)) return { text: t, back: (x) => x };
+  const text = scan(t).map((k) => (k.k === 'text' ? '\uE000' + String.fromCharCode(0xE100 + texts.push(t.slice(k.a, k.b)) - 1) : t.slice(k.a, k.b))).join('');
+  return { text, back: (x) => String(x).replace(/\uE000([\uE100-\uF8FF])/g, (m, c: string) => texts[c.charCodeAt(0) - 0xE100]) };
+}
+/**
+ * (K7) What the engine and Giac read apart: [written, the engine's reading, Giac's]. Asked of both 12-22 (the PC builds of K9): x => 2 is
+ * x ≥ 2 for the engine, 3=>a a store for Giac; 5%3 is 5 % × 3 = 0.15 and −1 % 3 (mod 3); 'x'+1 a text + 1 and x+1. Giac is not asked.
+ */
+export const GIAC_APART: readonly (readonly [string, string, string])[] = Object.freeze([
+  [':=', 'a definition', 'a store'], ['=> =<', '≥ ≤', 'a store'], ['"', 'a text', 'a string'], ['%', 'per cent', 'modulo'],
+  ['#', '#n, a comment', 'a comment'], ['to →', 'a conversion', 'other'], ['° ‰', 'units', 'other'], [';', 'an argument (decimal comma)', 'the end of a command'],
+  ['\\', 'an unknown', 'other']
+] as const);
+/** True when Giac is not to be asked for s: GIAC_APART, a text in quotes ('x' too: an unevaluated x for Giac; 5' is feet), a \ left. */
+export function giacRefused(s: string): boolean {
+  const t = String(s == null ? '' : s).trim().replace(/\\([A-Za-z])(?![A-Za-z0-9_])/g, '$1'), g = t.replace(/\s+/g, '');
+  return GIAC_APART.some(([w]) => w.split(' ').some((x) => (x === 'to' ? /\bto\b/.test(t) : g.indexOf(x) >= 0))) || scan(t).some((k) => k.k === 'text');
 }
