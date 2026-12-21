@@ -1177,12 +1177,12 @@ function scan(s) {
     }
     return out;
 }
-/** s with each text as one space. */
-function outsideTexts(s) {
+/** s with each text as by (one space). */
+function outsideTexts(s, by = ' ') {
     const t = String(s == null ? '' : s);
     if (!/["']/.test(t))
         return t;
-    return scan(t).map((k) => (k.k === 'text' ? ' ' : t.slice(k.a, k.b))).join('');
+    return scan(t).map((k) => (k.k === 'text' ? by : t.slice(k.a, k.b))).join('');
 }
 /** f on each part outside the texts. */
 function mapOutsideTexts(s, f) {
@@ -1720,6 +1720,7 @@ core.symbols = (function () {
 // dictionary are made from it. The calculation stays the engine's: the text is rewritten (strings in, strings out, no JavaScript Number),
 // so a number of 200,000 digits goes through as it is.
 // The texts of the dictionary (what it is for, the rule, examples) are not here: they are loaded when the dictionary opens (§4).
+var scan = core.lex.scan;
 // ---- the languages, fields and stages ---------------------------------------------------------------------------------------------
 const LANGS = Object.freeze(['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW']);
 const FIELDS = Object.freeze(['arith', 'relation', 'number', 'set', 'logic', 'function', 'trig', 'explog', 'calculus', 'vector', 'matrix',
@@ -2176,9 +2177,21 @@ function operandAt(s, i, close) {
     const c = shut(w);
     return c === -1 ? null : [a, c + 1];
 }
+// ((2.2.1 stage 4, K7) the texts as the core's one reading has them (lex.scan, as the engine): a quote after a value is a unit, 5'3")
 function partsOf(src) {
-    let at = 0;
-    return String(src || '').split(/("[^"]*"|'[^']*')/).map((s, i) => { const from = at; at += s.length; return { s, from, quoted: i % 2 === 1 }; });
+    const t = String(src || ''), out = [];
+    let s = '', from = 0;
+    for (const k of scan(t)) {
+        if (k.k !== 'text') {
+            s += t.slice(k.a, k.b);
+            continue;
+        }
+        out.push({ s, from, quoted: false }, { s: t.slice(k.a, k.b), from: k.a, quoted: true });
+        s = '';
+        from = k.b;
+    }
+    out.push({ s, from, quoted: false });
+    return out;
 }
 function apply(s, edits) {
     if (!edits.length)
@@ -2691,8 +2704,10 @@ const REPLACE = SYMBOLS.flatMap((s) => s.ascii.map((a) => [a, s.chars[0]]));
  * the caret, or null.
  */
 function typedReplace(before) {
-    // ((QRF-50 of ChatGPT's review) not inside a note: the text before the caret, its closed notes taken out, has a quote still open)
-    if (/["']/.test(before) && /["']/.test(partsOf(before).filter((p) => !p.quoted).map((p) => p.s).join('')))
+    // ((QRF-50 of ChatGPT's review) not inside a note: the text before the caret ends in a text still open. ((2.2.1 stage 4, K7) read with
+    // lex.scan: a quote right after a value is a unit (5'), not an open note)
+    const ks = scan(before), z = ks[ks.length - 1];
+    if (z && z.k === 'text' && (z.b - z.a < 2 || before[z.b - 1] !== before[z.a]))
         return null;
     for (const [a, c] of REPLACE) {
         if (!before.endsWith(a))

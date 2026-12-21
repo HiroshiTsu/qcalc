@@ -162,7 +162,8 @@
   // "0.5 0" would be 0.50 (the engine leaves out a second decimal sign: 0.505), "1234 567.5" without its ".5". To multiply, the numbers
   // written with their groups stay whole: 1 234.5 × 6
   function digitSpaces(raw) {
-    let t = String(raw).replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g, ' ').replace(/"[^"]*"|'[^']*'/g, '§'); // num-ok: index (a character's code)
+    // ((2.2.1 stage 4, K7) the texts as the core reads them (QalcCore.lex): the feet of 5' … 2' are units, the digits between them read)
+    let t = QalcCore.lex.outsideTexts(String(raw).replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g, ' '), '§'); // num-ok: index (a character's code)
     for (let k = 0; k < 20 && /\[[^[\]]*\]/.test(t); k++) t = t.replace(/\[[^[\]]*\]/g, '§');
     t = t.replace(/\[[\s\S]*$/, '§').replace(/(?<![\p{L}\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*/giu, '§').replace(/#(?:\d+|\?)/g, '§');
     const { dec, group } = NF, gd = group === '.' ? /\./g : /$^/; // (gd: the group dots of the format 1.234,5)
@@ -197,7 +198,7 @@
   }
   // input that would mean something else than meant with a decimal comma: "1.5" (or 1.234 grouped)
   function formatProblem(raw) {
-    const r0 = commaMode ? ungroupDots(raw.replace(/"[^"]*"|'[^']*'/g, '')) : '';
+    const r0 = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(raw, '')) : ''; // ((2.2.1 stage 4, K7) the texts as the core reads them: 5' … 2' are feet)
     if (commaMode && /\d\.\d/.test(r0)) {
       // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
       // ((2.2.0, fix/review7-stats-input, A12: ChatGPT's review of 12-21) each run of digits, points and commas read once (match with g), the

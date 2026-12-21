@@ -45,11 +45,11 @@ export function scan(s: string): Token[] {
   return out;
 }
 
-/** s with each text as one space. */
-export function outsideTexts(s: string): string {
+/** s with each text as by (one space). */
+export function outsideTexts(s: string, by = ' '): string {
   const t = String(s == null ? '' : s);
   if (!/["']/.test(t)) return t;
-  return scan(t).map((k) => (k.k === 'text' ? ' ' : t.slice(k.a, k.b))).join('');
+  return scan(t).map((k) => (k.k === 'text' ? by : t.slice(k.a, k.b))).join('');
 }
 
 /** f on each part outside the texts. */

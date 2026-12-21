@@ -5,6 +5,7 @@
 // dictionary are made from it. The calculation stays the engine's: the text is rewritten (strings in, strings out, no JavaScript Number),
 // so a number of 200,000 digits goes through as it is.
 // The texts of the dictionary (what it is for, the rule, examples) are not here: they are loaded when the dictionary opens (§4).
+import { scan } from './lex.ts';
 
 // ---- the languages, fields and stages ---------------------------------------------------------------------------------------------
 export const LANGS = Object.freeze(['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW'] as const);
@@ -469,9 +470,17 @@ export function operandAt(s: string, i: number, close?: Int32Array): [number, nu
 // the parts of a text outside quotes ("…" and '…' are the page's notes and names: never read as symbols)
 // the parts of src, quoted ("…", '…') or not, each with its place in src (the parts are read where they are: L1, the review of 12-20)
 type Part = { readonly s: string; readonly from: number; readonly quoted: boolean };
+// ((2.2.1 stage 4, K7) the texts as the core's one reading has them (lex.scan, as the engine): a quote after a value is a unit, 5'3")
 function partsOf(src: string): Part[] {
-  let at = 0;
-  return String(src || '').split(/("[^"]*"|'[^']*')/).map((s, i) => { const from = at; at += s.length; return { s, from, quoted: i % 2 === 1 }; });
+  const t = String(src || ''), out: Part[] = [];
+  let s = '', from = 0;
+  for (const k of scan(t)) {
+    if (k.k !== 'text') { s += t.slice(k.a, k.b); continue; }
+    out.push({ s, from, quoted: false }, { s: t.slice(k.a, k.b), from: k.a, quoted: true });
+    s = ''; from = k.b;
+  }
+  out.push({ s, from, quoted: false });
+  return out;
 }
 
 // edits of s, apart and in order (QCalc実装): each deletes `del` characters at `at` and puts `ins` there
@@ -909,8 +918,10 @@ const REPLACE: readonly (readonly [string, string])[] = SYMBOLS.flatMap((s) => s
  * the caret, or null.
  */
 export function typedReplace(before: string): string | null {
-  // ((QRF-50 of ChatGPT's review) not inside a note: the text before the caret, its closed notes taken out, has a quote still open)
-  if (/["']/.test(before) && /["']/.test(partsOf(before).filter((p) => !p.quoted).map((p) => p.s).join(''))) return null;
+  // ((QRF-50 of ChatGPT's review) not inside a note: the text before the caret ends in a text still open. ((2.2.1 stage 4, K7) read with
+  // lex.scan: a quote right after a value is a unit (5'), not an open note)
+  const ks = scan(before), z = ks[ks.length - 1];
+  if (z && z.k === 'text' && (z.b - z.a < 2 || before[z.b - 1] !== before[z.a])) return null;
   for (const [a, c] of REPLACE) {
     if (!before.endsWith(a)) continue;
     const prev = before[before.length - a.length - 1] || '';

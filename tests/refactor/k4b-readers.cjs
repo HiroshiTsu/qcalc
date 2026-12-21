@@ -43,7 +43,7 @@ exprEl.dispatchEvent = () => {};
 window.qa = {
   data, exprEl, store, S, histStore, Bridge, RPN, action, insert, rpnEnter, pastedValues, pastedExpr, pasteChoice, pasteToHistory,
   copySelectedTable, updateSelected, selMore, answerNumber, editDependents, formatProblem, sugContext, statPlain, statVal, statOne, fmtDigits, decimalsOf,
-  toDisplay, toInternal, decSign, send: (o) => statsWith(o), statTextTo, statsAmbiguous, NUMFMTS, lineRefs, replaceRefs, referenceText, ansUses, engineForm, inputNotes, casKind, S,
+  toDisplay, toInternal, decSign, send: (o) => statsWith(o), statTextTo, statsAmbiguous, NUMFMTS, lineRefs, replaceRefs, referenceText, ansUses, engineForm, inputNotes, casKind, S, digitSpaces, formatProblem, setComma: (v) => { commaMode = v; },
   statOneDec: typeof statOneDec === 'function' ? statOneDec : undefined,
   get: () => history, select: () => histSel = new Set(history), choose: c => data.choice = c,
   pending: () => { sheet = () => new Promise(r => data.resolve = r); },
@@ -91,4 +91,21 @@ test('T4 casKind: no Giac for what toGiac does not send (=> that Giac would stor
   assert.equal(q.casKind('len("integrate(x, 0, 1)")'), null);
   assert.equal(q.casKind('laplace(t, t, s)'), 'only');
   assert.equal(q.casKind('integrate(x^2, x)'), 'fallback');
+});
+
+// (the readers that took any two quotes for a text: in 5' … 2' the feet are units, as the engine reads them, and what is between is read)
+test("T5 digitSpaces: the space in 1 2 between feet (5'3\" + 1 2 + x') is noted; inside a text it is not", () => {
+  const q = setup();
+  assert.ok(q.digitSpaces("5'3\" + 1 2 + x'"), 'noted');
+  assert.equal(q.digitSpaces('len("1 2") + 3'), null);
+});
+test("T6 formatProblem (decimal comma): 1.5 between feet (5' + 1.5 + 2') is noted; inside a text it is not", () => {
+  const q = setup([], {}, 'comma');
+  assert.ok(/","|「,」/.test(q.formatProblem("5' + 1.5 + 2'")), q.formatProblem("5' + 1.5 + 2'"));
+  assert.equal(q.formatProblem('len("1.5") + 2'), '');
+});
+test("T7 a symbol for writing only (≈) between feet stops the calculation; inside a text it does not (the core's stopSymbol)", () => {
+  const q = setup();
+  assert.ok(/≈/.test(q.formatProblem("5' ≈ 2'")), q.formatProblem("5' ≈ 2'"));
+  assert.equal(q.formatProblem('len("≈") + 1'), '');
 });
