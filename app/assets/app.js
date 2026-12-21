@@ -5965,7 +5965,7 @@
       body, CF.nodes.hint = el('div', { class: 'cf-hint', text: (F.matrix ? MAT_HINT[CF.mat.op] : F.eqs ? eqHint() : F.hint) || '' }), CF.nodes.note, CF.nodes.expr, CF.nodes.res, CF.nodes.msg,
       el('div', { class: 'cf-actions' },
         CF.nodes.graph = tapButton({ class: 'btn cf-graph', text: '📈', title: tr('t.graph.9a7405', 'Graph', 'グラフ'), 'aria-label': tr('t.draw-a-graph.aa4cd0', 'Draw a graph', 'グラフに描く') }, () => formGraph()),
-        tapButton({ class: 'btn', text: tr('t.insert.95802d', 'Insert', '式に入れる') }, () => formInsert(false)),
+        tapButton({ class: 'btn', text: tr('t.insert.95802d', 'Insert', '式に入れる'), 'data-act': 'insert-form' }, () => formInsert(false)),
         tapButton({ class: 'btn primary', text: tr('t.calculate.8e5903', 'Calculate', '計算する') }, () => formCalculate())));
     if (id === 'taylor') { CF.nodes.graph.textContent = '📈 ' + tr('t.compare-in-a-graph.a8ca2a', 'Compare in a graph', 'グラフで比べる'); CF.nodes.graph.setAttribute('aria-label', tr('t.compare-f-and-the-polynomial.e2f677', 'Compare f and the polynomial in a graph', 'f と多項式をグラフで比べる')); }
     cformEl.hidden = false;
