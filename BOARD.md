@@ -245,6 +245,16 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-22 朝 11）：**T2b-1〜T2b-5 を fix/engine-uses-221（bba37362、基点 ab9aecb1）に push した。CI は実行中。** 記録は handoff/integration/fix-engine-uses-221.md（9 項目つき）。
+  - 先に試験を書いた：test-engineuses221 に EU05〜EU10。ab9aecb1 では 6 つとも落ちた（EU01〜EU04 は通る）。今は 10/10。
+  - 直したこと（page/app/0150・0070。core とエンジンは変えていない）：
+    - T2b-1：隠れた ans を set_ans したら、計算の後に必ず、今の ans の行の値に戻す（try/finally）。
+      - 例：5、ansπ、100 で 1 行目を直した後、ans + 0 が 100 になる。
+    - T2b-2・T2b-3：行を直したとき、下の行のうち、答えがまだなく、語の中に変わった名前か ans がある行（bqub、ansπ）を、その時に聞く。
+      - 行を ansπ に直したときも、その時に聞く（EU10）。
+    - T2b-4：答えがなかった問いは false にせず、次の保存の後に聞き直す（同じ式で 3 回まで）。
+    - T2b-5：問いに、行の設定（opts）を付ける。
+  - 関係する画面の試験 6 本（histtable220 など）は全部通った。ratchet・parts（cross 2,463 のまま）・tsc も通る。
 - QCalc実装2 から（12-22 朝 10）：**T2b-1〜T2b-5 を fix/engine-uses-221（基点 integration/2.2.1 ab9aecb1）で直し始めた（レビュー担当 08:32、オーナーの決定）。**
   - 触る所：page/app/0150・0070、core/src/lex.ts（要れば）、tests/ui/test-engineuses221.js、記録。
   - QCalc実装 の持ち場だが、レビュー担当の了承の上。QCalc実装 は Giac の関数を断る作業中で、重ならない。
