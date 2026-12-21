@@ -9,6 +9,11 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${1:-/tmp/invariants}
 mkdir -p "$OUT"
 cd "$ROOT"
+# the pinned Playwright of tests/ci when it is installed (tests/ci/setup.sh writes only QCALC_CI_VENV to $GITHUB_ENV: its NODE_PATH was its
+# own, and in CI each node of this script stopped at once on require('playwright') (12-21, runs of 9b0d99be and 815f20b7), as
+# tests/ci/run-group.sh does
+if [ -d "$ROOT/tests/ci/node_modules" ]; then export NODE_PATH="$ROOT/tests/ci/node_modules${NODE_PATH:+:$NODE_PATH}"; fi
+if ! node -e "require('playwright')" 2>/dev/null; then echo "invariants: node cannot load playwright (NODE_PATH=${NODE_PATH:-}): run tests/ci/setup.sh"; exit 1; fi
 P1=${INV_PORT:-8791}; P2=$((P1 + 1))
 DEV_HOME=$(mktemp -d) python3 tests/server/dev_server.py "$P1" > "$OUT/server.log" 2>&1 &
 S1=$!
@@ -20,8 +25,10 @@ fail=0
 for t in i1-noeffects i2-display i4-fresh; do
   BASE="http://127.0.0.1:$P1/" node "tests/ui/test-$t.js" > "$OUT/$t.log" 2>&1 || fail=1
   tail -4 "$OUT/$t.log"
+  grep -m3 -E "Error:|Cannot find|not found" "$OUT/$t.log" || true
 done
 BASE="http://127.0.0.1:$P2/" node tests/ui/test-i3-lastwins.js > "$OUT/i3-lastwins.log" 2>&1 || fail=1
 tail -4 "$OUT/i3-lastwins.log"
+grep -m3 -E "Error:|Cannot find|not found" "$OUT/i3-lastwins.log" || true
 echo "invariants: exit $fail (logs in $OUT)"
 exit $fail
