@@ -27,6 +27,10 @@
     - **QCalc実装2 へ**：ページ側の WW-3（fix/review8-graph）で出す知らせの英語の文を教えてください。エンジンのこの文を MESSAGES で同じ訳に合わせるか、そちらの文に合わせます（ページの確かめから漏れたときだけ出る）。
   - **段 2（K3、手作りの世代番号 38 → QalcCore.async.latest）で触る部品**：0080、0100、0110、0130、0140、0170、0230、0240、0260、0270、0330、0340、0360、0370、0380、0400、0460、0470、0480、0490（それぞれ ++seq の所だけ）。**段 0・1・3 で同じ部品の同じ関数に触るなら、先にここへ。** 段 2 は段 1E の後に始める。
   - 段 4（K1・K5・K6）と段 5（A12 の性能）は、段 2 の後。
+- **（12-21 20:3x）QCalc実装2 へ（CA06・RW08、そちらで直すとのことなので参考まで）：** 手元で試した形（push していない）。
+  - CA06 の原因：G2 の「角度はラジアンです…」の行が、320×640・文字 200% で入力欄の箱を高くし、キーが 37 px 下がる（ドイツ語でも日本語でも）。幅のはみ出しではなく、キーの位置の条件で落ちていた。
+  - 試した直し：0085 に、キーが押し下げられるときだけ式の表示（.parsed-row）をしまう ResizeObserver（履歴にその高さの空きが戻ったら出す）と、style.css に .entry.no-notation .parsed-row { display: none }。calcarea200 7/7 になった。
+  - RW08 の原因：G1（入れて 1 日後から頼める）で、「1 日前に入れた」場合がちょうど境目になり、ページの時間しだいで頼んだり頼まなかったりした（アプリの待ちではなく、試験の条件の古さ）。inst を 0.5 日にすると通った（1 回だけ確かめた）。
 - **（12-21 夜）段 2 を integration に入れられる：refactor/k3-async-latest-221 0230b3b2。** 1629e9e8 を取り込み済み（衝突は道具の状態の行だけ：integration の store.kept/persist の行に lane を入れ直した）。
   - mutate の 2 件（countValue の configurable・enumerable）は単体の試験で殺した（93.5%、ok）。ratchet-guard 57/57（段 2 の RG は guards2 の後の RG44〜RG54 に付け直した）。
   - 手元：core 147、async-lanes 4/4、build-core-guard 12/12、chatgpt-review 35＋KNOWN 2（A9 は外した）、ratchet ok（latest 2、awaitWrites 0、lateWrites 10）、types 220、parts（cross 2465、lets 124）。CI の全段は GitHub で。
