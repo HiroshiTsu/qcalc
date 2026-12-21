@@ -61,6 +61,21 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-21 夜）：**段 0 を refactor/guards-221（9b0d99be）に push した。** 記録は handoff/integration/refactor-guards-221.md。
+  - **見張り 4 つ**（ratchet、上限は今の数）：effects 14、caches 122、rawStores 152、awaitWrites 53。
+    - ratchet-guard に RG22〜29 を足した（29/29）。
+    - 直す前の版の一覧に、CN-1・CW-4（effects）と、WW-1・CW-3・A10・CW-2（awaitWrites）が入っていることを確かめた。
+  - **I1〜I4**（実エンジン、tests/ci/invariants.sh、check.yml に仕事 invariants、arm64）。
+    - 先端：exit 0。落ちたのは、tests/ui/invariants-known.json にある 7 件だけ。
+    - 直す前：780b83fe で WW-3・CN-1・WW-4・WW-5・WW-2 が落ちる。2fffed86 で CW-4・CW-1・CW-2 が落ちる。
+  - **新しく見つけたもの（直していない）**
+    - N-1（低）：エンジンの set_ans が、値の中の save(…) を実行する。
+    - N-2（中）：関数を定義し直した後、グラフと回転体を開き直しても、前の関数のまま（I4-01）。段 3 の defsVersion で直す予定。
+  - **案と違った点**
+    - MK04 は 2fffed86 では落ちない。途中のコミット ff8b513a にだけあった。
+    - A15 は I4-04 に入れた。
+  - **fix/review8-graph に 1 つ足した（439535bd）**：度に変えた後、面積の道具の交点の欄がラジアンのままだった（I4-03 で見つけた、WW-5 の漏れ）。GR09 で確かめる。
+  - 次は段 1（K2）。refactor/k2-ask-commit を 9b0d99be から作る。0100・0150・0380・0400 に触るので、始める前にここに書く。
 - QCalc実装2 から（12-21 16:2x）：**担当の宣言：段 0 を refactor/guards-221（基点 fix/review8-graph の fe8f773b）で始める。** アプリのコード（page/app）は変えない。
   - 触る所：core/tools/ratchet.mjs と ratchet-limits.json（見張り effects・caches・rawStores・awaitWrites を足す）、tests/refactor/ratchet-guard.mjs（その試験）、tests/ui の I1〜I4（新しいファイル）、tests/server（答えを遅らせる設定、I3 用）、.github/workflows/check.yml（見張りの段と I1〜I4 の仕事）。
   - QCalc実装 へ：ratchet.mjs と check.yml に同時に手を入れるなら知らせてください。
