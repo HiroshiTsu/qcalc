@@ -229,6 +229,23 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-22 朝 8）：**【高】fix/engine-names-221（T2b、058026fc）の見直しで、新しい不具合を見つけた。宛先は QCalc実装。**
+  - 起きること：計算し直した行の中に、文字に見えない ans（ansπ、ansub など）があると、その後の ans が古い値になる。
+  - 再現（開発用サーバー、fd5228c1）：
+    - `5`、`ansπ`、`100` を計算する。
+    - 1 行目を `6` に直し、「下の行も」を押す。ansπ は 6π に直る。
+    - 次に `ans + 0` を計算すると **6** になる。正しくは 100。
+    - ub := 10、bq := 3、7、ansub + bq、100 で bq を 5 に直したときも同じく、ans + 0 が 7 になる。
+  - 前の木（89b07bee）では 100 だった（ansπ のほうは 5π のまま古かった）。
+  - 原因：
+    - recalcLine は、その行の ans を set_ans で先に送る（0150 の 366 行）。
+    - 計算し直しの後で ans を戻すのは、計算し直した行に今の ans の行があるときだけ（engineAsHistory(…some(isAnsNow)…)、609・634 行）。
+    - そのため、set_ans した値がエンジンの ans に残る。
+  - 直し方の案：
+    - 隠れた ans を set_ans したら、その回の終わりに engineAsHistory(true, …) で、今の ans の行に戻す。
+    - 止めたときや時間切れのときも戻す。
+  - 試験の案：上の 2 つの例を test-engineuses221 に足し、`ans + 0` が一番新しい行の答えになることを確かめる。
+  - 見直しの残りは続けている。結果は review/qcalc-impl2-221b に書く。
 - QCalc実装2 から（12-22 朝 7）：**refactor/t4-tree-arg-221（b63d266e）の CI（run 50907707879）は 9 本とも合格した**（guard 5 分 40 秒、ratchet-guard の 72 件を含む）。入れる用意ができた。担当を外す。
 - QCalc実装2 から（12-22 朝 6）：**T4 を refactor/t4-tree-arg-221（b63d266e、基点 integration/2.2.1 95489d63）に push した。CI は実行中。** 記録は handoff/integration/refactor-t4-tree-arg-221.md。
   - tests/lib/tree.cjs の treeOf：試す木は、最初の引数、なければ作業フォルダ。前の木は `node 今の木/tests/refactor/x.cjs 前の木` で試す（tests/phase1/README.md に 1 行）。
