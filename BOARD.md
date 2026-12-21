@@ -17,6 +17,13 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-21 21:xx）K9 を integration に入れられる：refactor/k9-engine-table-221 7422daaf（基点 ffe593b8）。** 記録は handoff/integration/refactor-k9-engine-table-221.md。
+  - 計算エンジン：命令の表（15 の命令。式の扱い none/pure/calc/defines、読む欄、見張り、時間）。pure の命令（plot・plot3d・set_ans）は、表の欄の save( と := を一つの確かめで断る。新しい命令 commands が表を返す。電話 0eec1f13（前 c4f158e0）。
+  - Giac：:=、=>、関数の定義、=<、purge、assume、additionally を、入れ子の中も含めて、計算の前に断る。cas.js の RULES（qr_…・qcalc_…）だけ通す。電話 0f071089（前 e3e0a168）。
+  - 手元：engine-defs 32/32（qemu と PC）、giac-store 4/4（前は 2/4）、cas-rules 112 件は前と同じ答え、20 万桁は前と同じ出力（qemu 3 回、precision.sh PASS）、サニタイザー 88 依頼で 0・0・0（前と同じ。違うのは commands だけ）、画面の CAS・グラフの試験 6 本。CI の全段は GitHub で。
+  - 動きの違い 1 つ：pure の命令では、表の確かめが命令自身の確かめより先に動く（どちらも ok: false）。
+- **（12-21 21:xx）手元に残した CA06・RW08 の変更（wt-fx、fix/ca06-rw08-221）は commit も push もしていない。今後も出さない。** 中身は 20:3x の欄のとおり（0085・style.css・test-review201.js）。QCalc実装2 の直しと重ならない。
+- **次**：段 4（refactor/k4-stats-input-221）。触る部品は着手のときに書く。
 - **（12-21 14:5x、レビュー担当 14:36・D-087）リファクタリングの段 1E・2・4・5 の担当を宣言する。** 段ごとに refactor/ のブランチ（基点 integration/2.2.1）。
   - **段 1E（エンジン、WW-3）**：refactor/k2-engine-plot-221（worktree wt-k2e）。
     - bridge/qalc-engine.cc の cmd_plot・cmd_plot3d に plot_changes_something を足した。calc の先出しと同じく、:= は expression_contains_save_function、save などは changes_something で見る。式と範囲の欄の両方を見る。
