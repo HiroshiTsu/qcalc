@@ -28,6 +28,8 @@ const LANES = Object.freeze({
     steps: 'the steps of a line',
     olderLines: 'the older lines of the history, drawn a few at a time after the start',
     plot: 'the samples of the 2D graph',
+    graphZeros: 'the zeros and extrema of the calculus box of the 2D graph (stopped too when other functions are drawn)',
+    graphTangent: 'the tangent of the calculus box of the 2D graph (stopped too when other functions are drawn)',
     areaRange: 'the range a to b of the area tool of the graph, found from the crossing points of its pair of functions',
     areaLength: 'the length of a curve of the area tool of the graph',
     revolution: 'the solids of revolution of the area tool of the graph',

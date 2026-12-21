@@ -7,8 +7,6 @@
  },
  "I2": {},
  "I3": {
-  "I3-03": { "why": "WW-1: the zeros and extrema of a function drawn before are put on a newer graph (left for the next version by the owner)", "who": "stage 2 (K3, the channels)" },
-  "I3-05": { "why": "WW-1: the tangent of a function drawn before is added to a newer graph (the test of stage 2, before its fix)", "who": "stage 2 (K3, the channels)" }
  },
  "I4": {
   "I4-01": { "why": "after a definition changed (ff(x) := x, then 2x), the graph opened again keeps the samples and the solid of the old ff (found by stage 0: the samples have no version of the definitions)", "who": "stage 3 (K4, defsVersion)" },

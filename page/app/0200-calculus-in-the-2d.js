@@ -125,12 +125,18 @@
     U.f.value = keep !== '' && P.series[Number(keep)] ? keep : '0';
   }
   // the tangent of f at x = a: its line as an expression (to draw), the point marked, the equation shown
+  // ((2.2.1, WW-1) the lane graphTangent: a newer tangent, or other functions drawn (the box drawn again, a slider moved: P.items made
+  // again; not the same functions sampled again for a moved view), makes this one stop after its waits without a mark, a line or a
+  // message. Until then the tangent of the function drawn before was added to the new graph
   async function drawTangent(f, a) {
+    const items0 = P.items, g = P.tangentGen.next(), live = () => P.items === items0 && P.tangentGen.current(g);
     const y0 = await exactText(`(${f.expr}) where x = ${a}`), m = await exactText(`diff(${f.expr}, x, 1, ${a})`);
+    if (!live()) return '';
     if (!y0 || !m || /diff\(|where/.test(y0 + m)) { toast(tr('t.could-not-find-the-tangent.0f812d', 'Could not find the tangent there', 'その点の接線を求められませんでした'), 2200); return ''; }
     const line = `(${m}) × (x − (${a})) + (${y0})`;
     const x = await numValue(a), y = await numValue(y0);
     const eq = await exactText(line);
+    if (!live()) return '';
     P.marks = (P.marks || []).filter((k) => !k.tangent);
     if (isFinite(x) && isFinite(y)) P.marks.push({ x, y, label: 'y = ' + (eq || line), tangent: true });
     // the simplified line (9x − 16) is drawn; it does not count for the y range of the view
@@ -140,34 +146,48 @@
     return drawn;
   }
   // zeros (f = 0) and extrema (f′ = 0 with a change of the slope) of f, marked and listed
+  // ((2.2.1, WW-1) the lane graphZeros: a newer "Zeros and extrema", or other functions drawn (as drawTangent), makes this one stop
+  // after its waits; its "Calculating…" is taken away when no newer one writes there. Until then the zeros and extrema of the
+  // function drawn before were marked and listed on the new graph
   async function markFeatures(f, out) {
+    const items0 = P.items, g = P.zerosGen.next(), live = () => P.items === items0 && P.zerosGen.current(g);
+    const gone = () => { if (P.zerosGen.current(g)) out.textContent = ''; };
     out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     const zeros = await findCrossings(f, null);
+    if (!live()) { gone(); return; }
     const ext = [];
     // secantsolve() does not work out diff() inside it: the derivative first, as an expression
     const df = await exactText(`diff(${f.expr})`);
+    if (!live()) { gone(); return; }
     for (let k = 1; k + 1 < f.x.length && ext.length < 12; k++) {
       const a = f.y[k - 1], b = f.y[k], c = f.y[k + 1];
       if ([a, b, c].some((v) => v === null || !isFinite(v))) continue;
       const d0 = b - a, d1 = c - b;
       if ((d0 > 0 && d1 < 0) || (d0 < 0 && d1 > 0)) {
         const r = df && !/diff\(/.test(df) ? await Bridge.send('calc', { expr: `secantsolve(${df}, ${engineNum(f.x[k - 1])}, ${engineNum(f.x[k + 1])})`, opts: Object.assign(engineOpts(), { precision: 16, approx: 'approx', grouping: false }), timeout: 1500 }) : {};
+        if (!live()) { gone(); return; }
         let x = r.ok && r.result ? Number(numberPart(r.result)) : NaN;
         if (!isFinite(x) || x < f.x[k - 1] - (f.x[k + 1] - f.x[k - 1]) || x > f.x[k + 1] + (f.x[k + 1] - f.x[k - 1])) x = f.x[k];
         ext.push({ x, max: d0 > 0 });
       }
+    }
+    // (the values at the extrema first, then everything written at once: a newer drawing in the meantime leaves the marks as they are)
+    const ys = [];
+    for (const e of ext) {
+      const y = await numValue(`(${f.expr}) where x = ${engineNum(e.x)}`);
+      if (!live()) { gone(); return; }
+      ys.push(isFinite(y) ? y : seriesY(f, e.x));
     }
     P.marks = (P.marks || []).filter((k) => k.tangent);
     out.textContent = '';
     const nice = (v) => niceNumber(v) || short(v);
     const pair = (x, y) => '(' + nice(x) + ', ' + nice(y) + ')';
     for (const z of zeros) { P.marks.push({ x: z.x, y: 0, label: '' }); out.append(el('span', { class: 'area-chip', text: tr('t.zero-x.8904dc', 'zero x = ', '零点 x = ') + (z.text.length < 14 ? z.text : short(z.x)) })); }
-    for (const e of ext) {
-      const y = await numValue(`(${f.expr}) where x = ${engineNum(e.x)}`);
-      const yy = isFinite(y) ? y : seriesY(f, e.x);
+    ext.forEach((e, k) => {
+      const yy = ys[k];
       P.marks.push({ x: e.x, y: yy, label: e.max ? tr('t.max.070602', 'max', '極大') : tr('t.min.b6c935', 'min', '極小') });
       out.append(el('span', { class: 'area-chip', text: (e.max ? tr('t.max.d26585', 'max ', '極大 ') : tr('t.min.2ae4b5', 'min ', '極小 ')) + pair(e.x, yy) }));
-    }
+    });
     if (!zeros.length && !ext.length) out.textContent = tr('t.no-zeros-or-extrema-in-the.3a89aa', 'No zeros or extrema in the drawn range', '描いた範囲に零点・極値はありません');
     draw();
   }
