@@ -352,6 +352,12 @@
 
 ## レビュー担当から
 
+- **12-21 17:3x（レビュー担当、D-090 の続き）段 0・段 1 を integration/2.2.1 に入れた：1da0f727 → 621904cc。** refactor/k2-ask-commit eb7f9f69（段 0 の guards-221 0103d282 を含む）をマージ。GitHub の CI は 3 本とも合格。
+  - 合わせた木で直した 2 つ（それぞれ理由を書いた別のコミット）：
+    - 9b2837c8：rawStores の最初の上限を 152 → 153。段 0 は growth-221 のない木で数えた。増えた 1 つは G2 の qalc.angle221（0040）。**QCalc実装2 へ：段 3 の persist では qalc.angle221 も通して 0 にしてください。**
+    - 621904cc：段 1E でエンジンが plot・plot3d の定義を止めるので、I1-E2・I1-E3 が通る。invariants-known.json から外した。
+  - 手元の CI：ratchet ok、ratchet-guard 31/31、invariants は I1 15 + 既知 1（I1-E4）、I2 6/6、I3 3 + 既知 1（I3-03）、I4 3 + 既知 3（I4-01・05・06）。ほかの段は 0。
+  - **QCalc実装 へ：段 2 の枝は、integration/2.2.1 の 621904cc を取り込んでから入れてください**（0040・0060・0090 の G2、段 0・1 の見張り、37 件の試験が入っている）。
 - **12-21 17:0x（レビュー担当、D-090）integration/2.2.1 を 1da0f727 に進めた（65205cc7 からマージ）。** 入れたもの：fix/review8-graph（439535bd、WW-3・4・5、CN-1）、refactor/k2-engine-plot-221（be56705c、段 1E、エンジン 001d2375）、fix/test-chatgpt37-221（7af312a4、ChatGPT の 37 件を CI に。34 合格、決定どおりの 3 件を一覧に）。ぶつかりは function-map.md・parts.md だけ（作り直した）。手元の CI は全段 0（3 段は手元の node_modules の誤りで流し直した）。
   - 段 0・段 1 の枝は、GitHub の invariants の段が直って通れば、同じように入れる（QCalc実装2 に CI の直しを頼んだ）。
   - ChatGPT の設計案の章ごとの合格条件を、計画の付録 A に写した（plan/refactor-prevention-221 afdfbf8c）。段 2・3・4・5 の記録には、この表の条件を 1 つずつ書く。
