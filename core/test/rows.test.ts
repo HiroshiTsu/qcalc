@@ -86,6 +86,12 @@ test('K6 sameRow: the line of a file and the line there of the same minute and e
   // a file of the form of 2.1 says whether a value is kept from a tool
   assert.equal(sameRow({ expr: '1', result: '1', noans: true }, { expr: '1', result: '1', kindKnown: true }, shown('=|1')), false);
   assert.equal(sameRow({ expr: '1', result: '1', noans: true }, { expr: '1', result: '1' }, shown('=|1')), true);
+  // (the mutation test of 12-21 20:45: a value kept from a tool on both, on neither, a file's noans false)
+  assert.equal(sameRow({ expr: '1', result: '1', noans: true }, { expr: '1', result: '1', kindKnown: true, noans: true }, shown('=|1')), true);
+  assert.equal(sameRow({ expr: '1', result: '1' }, { expr: '1', result: '1', kindKnown: true }, shown('=|1')), true);
+  assert.equal(sameRow({ expr: '1', result: '1' }, { expr: '1', result: '1', kindKnown: true, noans: false }, shown('=|1')), true);
+  assert.equal(sameRow({ expr: '1', result: '1' }, { expr: '1', result: '1', kindKnown: true, noans: true }, shown('=|1')), false);
+  assert.equal(sameRow({ expr: '1', result: '1', noans: false }, { expr: '1', result: '1', kindKnown: true }, shown('=|1')), true);
   // the value #n takes (A1): two prices shown 1,600 of 1,648 and 1,649 are two lines; 1.50E+2 is 150
   assert.equal(sameRow({ expr: 'p', result: '1600' }, { expr: 'p', result: '1600', fileVal: '1648' }, shown('=|1600', '1649')), false);
   assert.equal(sameRow({ expr: 'p', result: '1600' }, { expr: 'p', result: '1600', fileVal: '1648' }, shown('=|1600', '1648')), true);
@@ -102,6 +108,10 @@ test('K6 sameRow: the line of a file and the line there of the same minute and e
   assert.equal(sameRow({ expr: 'sin(30)', result: '0.5', angle: 'deg' }, { expr: 'sin(30)', result: '0.5', angle: 'deg', contextKnown: true }, shown('=|0.5')), true);
   assert.equal(sameRow({ expr: 'sin(30)', result: '0.5', angle: 'deg' }, { expr: 'sin(30)', result: '0.5', angle: 'rad' }, shown('=|0.5')), true);
   assert.equal(sameRow({ expr: 'sin(30)', result: '0.5', angle: 'deg' }, { expr: 'sin(30)', result: '0.5', angle: '', contextKnown: true }, shown('=|0.5')), true);
+  // (a line of a tool has no angle of its own: a file's context of another angle does not part it; the angle compared as it is)
+  assert.equal(sameRow({ tool: 'bin', expr: '', result: '10', angle: 'deg' }, { tool: 'bin', expr: '', result: '10', angle: 'rad', contextKnown: true }, shown('tool|10')), true);
+  assert.equal(sameRow({ expr: 'sin(30)', result: '0.5' }, { expr: 'sin(30)', result: '0.5', angle: 'deg', contextKnown: true }, shown('=|0.5')), false);
+  assert.equal(sameRow({ expr: 'sin(30)', result: '0.5', angle: 'rad' }, { expr: 'sin(30)', result: '0.5', angle: 'rad', contextKnown: true, tool: undefined }, shown('=|0.5')), true);
   // ans of both lines through the lines found (B-10 A02)
   assert.equal(sameRow(there, { expr: '#1 + 1', result: '1650' }, shown('=|1650', '', [[1], [1]])), true);
   assert.equal(sameRow(there, { expr: '#1 + 1', result: '1650' }, shown('=|1650', '', [[1], [0]])), false);

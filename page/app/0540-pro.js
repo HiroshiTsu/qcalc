@@ -38,7 +38,7 @@
       sh.classList.add('open');
       sh.inert = false;
     });
-    REVIEW.proAt = clock.now(); // (In-App Review: not within a minute after the Pro sheet)
+    REVIEW.proAt = clock.now(); // (In-App Review: not within a minute after the Pro sheet) // await-ok: the time the Pro sheet was shown
     if (k === 'buy') buyPro();
     else if (k === 'restore') restorePro();
     else if (k === 'pro') openPro();

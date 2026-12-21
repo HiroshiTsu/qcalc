@@ -205,7 +205,7 @@
           else if (v && P.exprs.length) { const pad = (v.x1 - v.x0) * 0.5; await compute(engineNum(v.x0 - pad), engineNum(v.x1 + pad), true, !fin); }
           else await compute(...P.xr(), !!v, !fin);
         } while (P.slAgain);
-      } finally { P.slJob = null; }
+      } finally { P.slJob = null; } // await-ok: the mark of this redraw, let go when it ends
     })();
     return P.slJob;
   }
@@ -402,7 +402,7 @@
     const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { angle: 'rad', grouping: false }, what === 'len' ? { approx: 'approx', precision: 12 } : {}), timeout: 5000 });
     const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
     const name = what === 'area' ? tr('t.area.2745de', 'Area', '面積') : tr('t.length.3bade3', 'Length', '長さ');
-    out.textContent = !r.ok || r.timeout || err || !r.result || /integrate|diff/.test(r.result) ? name + tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした') : shortValue(name, resultText(r), r.approx);
+    out.textContent = !r.ok || r.timeout || err || !r.result || /integrate|diff/.test(r.result) ? name + tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした') : shortValue(name, resultText(r), r.approx); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
   }
   function curveToolsChanged() {
     const box = P.curveTools;
@@ -650,7 +650,11 @@
         if (P.calcUI) P.calcUI.out.textContent = '';
         if (P.measUI) { P.measUI.out.textContent = ''; P.measUI.info.textContent = ''; }
         const keep = !!P.view;
-        await compute(...P.xr(), keep);
+        // ((2.2.1, stage 2) compute takes its generation of the lane plot before its first wait: a newer drawing meanwhile leaves its view
+        // and its area tools as they are)
+        const job = compute(...P.xr(), keep), gen = P.drawGen.now();
+        await job;
+        if (!P.drawGen.current(gen)) return;
         if (keep && !P.viewByUser) { P.view = null; draw(); } // (the view fitted to the new values, unless moved by hand)
         if (keep && P.areaUI && !P.areaUI.box.hidden) { P.areaUI.auto = true; P.areaUI.typedBase = { a: -1, b: -1 }; areaFunctionsChanged(); P.areaUI.typedBase = null; }
       };
@@ -662,7 +666,7 @@
       digitsButton(p, 'graph');
       digitsRefresh.graph = () => {
         if (P.areaUI && !P.areaUI.box.hidden) computeArea(true);
-        if (Q3.volUI && !Q3.volUI.box.hidden) volumeAndSurface(++Q3.volUI.seq);
+        if (Q3.volUI && !Q3.volUI.box.hidden) volumeAndSurface(Q3.volUI.gen.next());
       };
       setMode(store.get('qalc.plot.mode', '2d') === '3d' ? '3d' : '2d');
     });
@@ -735,22 +739,30 @@
     P.pending = null;
     if (!o) return;
     const f = P.series[0];
+    // ((2.2.1, stage 2, K3) the marks, the zeros and the solid asked with the graph (a card, the notes) belong to the functions drawn then:
+    // other functions drawn meanwhile (P.items made again) take none of them; until then they were put on the new graph)
+    const items0 = P.items, live = () => P.items === items0;
     if (o.marks && f) {
       for (const m of o.marks) {
         const x = await numValue(m.x);
+        if (!live()) return;
         if (isFinite(x)) P.marks.push({ x, y: seriesY(f, x), label: m.label || '' });
       }
     }
     for (const p of o.pts || []) if (isFinite(p.x) && isFinite(p.y)) P.marks.push({ x: p.x, y: p.y, label: p.label || '' });
     if (o.zeros && f) {
-      for (const z of await findCrossings(f, null)) P.marks.push({ x: z.x, y: 0, label: 'x = ' + (z.text.length < 12 ? z.text : short(z.x)) });
+      const zs = await findCrossings(f, null);
+      if (!live()) return;
+      for (const z of zs) P.marks.push({ x: z.x, y: 0, label: 'x = ' + (z.text.length < 12 ? z.text : short(z.x)) });
     }
     if (o.roots && P.series.length >= 2) {
-      for (const p of await findCrossings(P.series[0], P.series[1])) P.marks.push({ x: p.x, y: seriesY(P.series[0], p.x), label: 'x = ' + short(p.x) });
+      const ps = await findCrossings(P.series[0], P.series[1]);
+      if (!live()) return;
+      for (const p of ps) P.marks.push({ x: p.x, y: seriesY(P.series[0], p.x), label: 'x = ' + short(p.x) });
     }
     if (o.tangentAt !== undefined && o.tangentAt !== null && o.tangentAt !== '' && f) {
       const line = await drawTangent(f, String(o.tangentAt));
-      if (line) { P.ta.value = P.ta.value.trim() + '\n' + toDisplay(line); P.keep = true; P.go.click(); return; }
+      if (line && live()) { P.ta.value = P.ta.value.trim() + '\n' + toDisplay(line); P.keep = true; P.go.click(); return; }
     }
     if (o.area && f && P.areaUI) {
       const U = P.areaUI;
@@ -760,8 +772,10 @@
       areaFunctionsChanged();
       U.f1.value = '0'; U.f2.value = o.area.between && P.series.length > 1 ? '1' : 'axis';
       await areaPairChanged();
+      if (!live()) return;
       U.a.value = toDisplay(String(o.area.a)); U.b.value = toDisplay(String(o.area.b));
       await computeArea(); // the result the switch shows (the area or the length/perimeter)
+      if (!live()) return;
     }
     draw();
   }
@@ -769,7 +783,7 @@
     // ((1.18.1, found by the search for buttons that do nothing: a page error) the values of an older drawing that came back after a
     // newer one had begun (a sample tapped, then another line drawn at once) were taken with the newer functions: their lines had no
     // expression (undefined), the older picture was drawn over the newer one, and "Make a solid" stopped on them. Only the newest counts
-    const gen = P.drawGen = (P.drawGen || 0) + 1;
+    const gen = P.drawGen.next();
     if (!P.exprs.length && !(P.curves && P.curves.length)) {
       // only points (the rows of a matrix)
       if (P.points && P.points.length) {
@@ -796,17 +810,19 @@
     const typedAtDraw = P.areaUI ? Object.assign({ a: 0, b: 0 }, P.areaUI.typed) : null;
     const exprs = P.exprs.slice(), key = Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES); // ((2.2.1, WW-5, K4) the definitions and settings these samples are made with
     const r = exprs.length ? await Bridge.send('plot', { exprs, min: String(min), max: String(max), steps: 600, var: 'x', opts: engineOpts(), timeout: 12000 }) : { ok: true, series: [], messages: [] };
-    if (gen !== P.drawGen) return;
+    if (!P.drawGen.current(gen)) return;
     if (!r.ok && r.error === 'invalid range' && !keepView && !P.swapped) {
       // the range the wrong way round ("5 to 1"): the two ends change places
       const a = await numValue(min), b = await numValue(max);
+      if (!P.drawGen.current(gen)) return;
       if (isFinite(a) && isFinite(b) && a > b && P.xmin) {
         const t = P.xmin.value; P.xmin.value = P.xmax.value; P.xmax.value = t;
         store.persist('qalc.plot.min', P.xmin.value); store.persist('qalc.plot.max', P.xmax.value);
         P.swapped = true;
-        try { await compute(max, min); } finally { P.swapped = false; }
+        try { await compute(max, min); } finally { P.swapped = false; } // await-ok: the mark of this swap, let go when the drawing it asked for ends
         return;
       }
+      if (!P.drawGen.current(gen)) return; // (the guard reads the wait of the swapped drawing above, which returns)
     }
     if (!r.ok) { P.msg.textContent = r.error === 'invalid range' ? tr('t.check-the-range-of-x.2c4676', 'Check the range of x', 'x の範囲を確認してください') : (localMessage(r.error) || tr('t.could-not-calculate-the.b1e144', 'Could not calculate the graph', 'グラフを計算できませんでした')); return; }
     if (!Array.isArray(r.series)) { P.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
@@ -817,7 +833,7 @@
     // (1.15.0) the parametric, polar and implicit lines
     if (!keepView) { P.view = null; P.viewByUser = false; }
     if (P.curves && P.curves.length) await computeCurves(min, max, quick);
-    if (gen !== P.drawGen) return;
+    if (!P.drawGen.current(gen)) return;
     const err = (r.messages || []).find((m) => m.type === 'error');
     const curveNotes = (P.curves || []).map((C) => (C.error ? C.error : C.kind === 'implicit' && C.empty ? trf('t.no-curve-of-in-the-view-try.29e769', 'No curve of {0} in the view: try another range', '{0}の曲線は表示範囲にありません（範囲を変えてみてください）', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : (C.kind !== 'implicit' && !(C.xs || []).some((x) => x !== null)) ? trf('t.no-values-for-check-the.648e7d', 'No values for {0}: check the expression and the range', '{0}は値が出ません。式と範囲を確認してください', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : '')).filter(Boolean);
     P.msg.textContent = [P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : '', plotNote(err, P.exprs, P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr), 6, false)].concat(curveNotes).filter(Boolean).join(' ');

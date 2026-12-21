@@ -221,7 +221,7 @@
           const r = await Bridge.send('calc', { expr: n + '()', opts: engineOpts(), timeout: 800 });
           fn = !r.ok || !!r.timeout || !(r.messages || []).some((x) => /Empty expression in parentheses/.test(x.text));
         }
-        callKind.set(n, fn);
+        callKind.set(n, fn); // await-ok: the engine answers in order: a definition made after this request empties callKind after this answer
       }
       // (1.16.0, G8: marked, so that = does not make a line of the letters multiplied: prime(10^15) = 0)
       // ((2.1.0, M03) "split": the name is not one unit or variable either (kg(3), pi(2) are), so the engine reads it as units and
@@ -339,12 +339,12 @@
     // (1.16.0, R3: the line being edited is previewed with the angle unit it keeps, as = works it out; until then the preview of
     // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
-    const cg = commitGen; // ((fix/preview-after-eq) = pressed while this preview is worked out: its answer is not shown
+    const cg = previewGen.next(), fg = exprEl.gen.now(); // ((fix/preview-after-eq) = pressed while this preview is worked out: its answer is not shown; (2.2.1, stage 2) the lanes of the preview and of the field
     let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes);
     r = lossPreview(r, rx.expr, po); // ((2.1.0, fix/interval-answer) an answer whose digits are lost: not shown ("…"), = works it out again
     if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
-    previewBusy = false;
-    if (exprEl.value.trim() === raw && !committing && cg === commitGen && edH === (histEdit ? histEdit.h : null)) showPreview(r);
+    previewBusy = false; // await-ok: the busy mark of this preview, let go when its answer is back (what is shown is checked on the next line)
+    if (exprEl.gen.current(fg) && !committing && previewGen.current(cg) && edH === (histEdit ? histEdit.h : null)) showPreview(r);
     if (previewAgain) { previewAgain = false; runPreview(); }
   }
   // Result text as shown: dates without the quotes the engine puts around them, and digit groups.
@@ -742,7 +742,7 @@
     const w = l.clientWidth, src = l._mathSrc;
     if (!src || !w || l._mjw === w || MJ.error) return;
     l._mjw = w;
-    mjChain = mjChain.then(async () => {
+    mjChain = mjChain.then(async () => { // await-ok: checked after its wait: the element is still there with the same source and width
       let J;
       try { J = await mjLoad(); } catch (e) { return; }
       if (!l.isConnected || l._mathSrc !== src || l._mjw !== w) return;

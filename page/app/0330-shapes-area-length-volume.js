@@ -206,7 +206,7 @@
       const e = ctx.base ? `(${geoValue(v[n], '', ctx.unit)}) / (1 ${ctx.base})` : geoValue(v[n], '', ''); // (BG22: a number without a unit)
       s[n] = await numValue(e);
     }
-    if (headCache.size > 40) headCache.clear();
+    if (headCache.size > 40) headCache.clear(); // await-ok: the cache's own size kept down; its entries are keyed by the sizes and units
     headCache.set(key, s);
     return s;
   }
@@ -427,7 +427,7 @@
       // areas shown; dens, the material for the weight (dv: its density when typed); amt, an amount
       // of liquid whose height is found)
       const savedShape = GEO.find((s) => s.k === saved.k);
-      const G = { k: savedShape ? (savedShape.head && PRO_GATES.tank_heads === 'pro' && !hasPro() ? savedShape.base : saved.k) : 'circle', unit: GEO_UNITS.indexOf(saved.unit) >= 0 ? saved.unit : '', vals: saved.v || {}, seq: 0, last: {},
+      const G = { k: savedShape ? (savedShape.head && PRO_GATES.tank_heads === 'pro' && !hasPro() ? savedShape.base : saved.k) : 'circle', unit: GEO_UNITS.indexOf(saved.unit) >= 0 ? saved.unit : '', vals: saved.v || {}, gen: QalcCore.async.latest('shapes'), last: {},
         dia: !!saved.dia, vu: VOL_UNITS.some((u) => u[0] === saved.vu) ? saved.vu : '', au: AREA_UNITS.some((u) => u[0] === saved.au) ? saved.au : '',
         dens: saved.dens === 'own' || DENSITIES.some((d) => d[0] === saved.dens) ? saved.dens : '', dv: saved.dv || '', amt: saved.amt || {}, more: {} };
       const cur = () => GEO.find((s) => s.k === G.k);
@@ -523,14 +523,14 @@
         for (const [n, , kind, , dl] of sh.p) {
           if (n === 'h') continue;
           const e = geoValue(v[n], kind, G.unit), x = await numValue(base ? `(${e}) / (1 ${base})` : e);
-          if (seq !== G.seq) return;
+          if (!G.gen.current(seq)) return;
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
         quickBox.textContent = '';
         if (!Object.values(s).every((x) => x > 0)) return;
         const top = tankTop(sh.k, s), full = TANK_V[sh.k](s, top);
         let f = 1, vName = base ? base + '³' : '';
-        if (base && G.vu) { const x = await numValue(`(1 ${base}^3) / (1 ${G.vu})`); if (seq !== G.seq) return; if (x > 0) { f = x; vName = (VOL_UNITS.find((u) => u[0] === G.vu) || [0, G.vu])[1]; } }
+        if (base && G.vu) { const x = await numValue(`(1 ${base}^3) / (1 ${G.vu})`); if (!G.gen.current(seq)) return; if (x > 0) { f = x; vName = (VOL_UNITS.find((u) => u[0] === G.vu) || [0, G.vu])[1]; } }
         // (the steps as typed or chosen; the heights, the amounts and the % with the shared digits of their kind)
         const n6 = (x) => statNum(x, 6), pct = (x) => fmtDigits('shapes', x / full * 100, null, 'pct'), nh = (x) => fmtDigits('shapes', x, null, 'len'), nv = (x) => fmtDigits('shapes', x, null, 'vol');
         const nice = (span) => { const raw = span / 10, p = Math.pow(10, Math.floor(Math.log10(raw))); for (const m of [1, 2, 2.5, 5]) if (m * p >= raw * 0.999) return m * p; return 10 * p; };
@@ -577,12 +577,12 @@
         for (const [n, , kind, , dl] of sh.p) {
           if (n === 'h') continue;
           const e = geoValue(v[n], kind, G.unit), x = await numValue(base ? `(${e}) / (1 ${base})` : e);
-          if (seq !== G.seq) return;
+          if (!G.gen.current(seq)) return;
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
         const withUnit = /\p{L}/u.test(a.replace(/π/g, '')), ve = withUnit && base ? `(${a}) / (1 ${base}^3)` : !withUnit && base && G.vu ? `(${a} ${G.vu}) / (1 ${base}^3)` : a;
         const want = await numValue(ve);
-        if (seq !== G.seq) return;
+        if (!G.gen.current(seq)) return;
         const top = tankTop(sh.k, s), full = TANK_V[sh.k](s, top);
         if (!(want >= 0) || !Object.values(s).every((x) => x > 0)) { amtVal.textContent = tr('t.enter-an-amount-such-as-1000.4aa8ce', 'Enter an amount, such as 1000 L', '1000 L のように液量を入れてください'); return; }
         if (want > full * (1 + 1e-12)) { amtVal.textContent = tr('t.more-than-the-tank-holds.12afae', 'More than the tank holds', 'タンクに入る量より多いです'); return; }
@@ -611,7 +611,7 @@
         showWeight('busy', '…');
         const expr = `(${row.vol}) × (${d}) to kg`;
         const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: digitsPrecision('shapes', null, null, 'mass') }), timeout: 4000 });
-        if (seq !== G.seq) return;
+        if (!G.gen.current(seq)) return;
         const ok = r.ok && r.result && !r.timeout && !(r.messages || []).some((m) => m.type === 'error') && / kg$/.test(r.result);
         if (!ok) { showWeight('dens', decSign(tr('t.check-the-density-for.ad4eb2', 'Check the density (for example 0.9 g/cm³)', '密度を確かめてください（例：0.9 g/cm³）'))); return; }
         const kg = Number(numberPart(r.result.replace(/ kg$/, '')));
@@ -623,7 +623,7 @@
         showWeight('ok', wtxt + tons, typical);
       };
       // a tap on the weight row: its sheet (into the input field, kept in the history, copied), or what it needs
-      const weightTap = async () => {
+      const weightTap = async () => { // await-ok: the unit the user chose in the sheet
         if (wRow.state === 'ok' && wRow.expr) { resultSheet(wTitle(), wRow.expr, wRow.shown, wRow.copy); return; }
         if (wRow.state === 'mat') { dens.scrollIntoView({ block: 'center' }); dens.focus(); try { dens.showPicker(); } catch (e) { } return; }
         if (wRow.state === 'own' || wRow.state === 'dens') { densIn.hidden = false; densIn.scrollIntoView({ block: 'center' }); densIn.focus(); return; }
@@ -642,7 +642,7 @@
       // the results: one request for each, in the order of the list; an older run is given up
       // (D6: runNow at once, for the level dragged in the 3D graph; G.done: the sizes of the results shown)
       const runNow = async () => {
-        const sh = cur(), v = values(), seq = ++G.seq;
+        const sh = cur(), v = values(), seq = G.gen.next();
         G.done = null;
         G.vals[sh.k] = sh.p.map(([n]) => inputs[n].value);
         exNote.hidden = !sh.p.some(([n]) => !inputs[n].value.trim());
@@ -652,7 +652,7 @@
         if (!problem) {
           for (const [n, , kind] of sh.p) {
             problem = await geoSizeProblem(v[n], kind);
-            if (seq !== G.seq) return;
+            if (!G.gen.current(seq)) return;
             if (problem) break;
           }
         }
@@ -675,7 +675,7 @@
           // a row worked out by the page itself (the surface of an ellipsoid, 1.11.0)
           if (typeof row.def[2] === 'function') {
             const rr = await row.def[2](G.dia ? Object.keys(v).reduce((o, n) => { o[n] = (sh.p.find((q) => q[0] === n) || [])[4] ? `(${v[n]}) / 2` : v[n]; return o; }, {}) : v, { unit: G.unit, base, vu: G.vu });
-            if (seq !== G.seq) return;
+            if (!G.gen.current(seq)) return;
             if (!rr) { row.val.textContent = '—'; row.val.classList.remove('math'); continue; }
             row.expr = rr.expr; row.result = rr.result; row.shown = rr.shown; row.vol = rr.vol || ''; row.num = rr.num;
             row.node.dataset.value = row.shown; showResult(row.val, row.shown);
@@ -690,7 +690,7 @@
           else if (own.length) { expr = sub(G.unit || target); full = expr; }
           const kind = geoKind(row.def);
           const r0 = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { precision: digitsPrecision('shapes', null, null, kind) }, row.def[4] ? { approx: 'approx' } : {}), timeout: 4000 });
-          if (seq !== G.seq) return;
+          if (!G.gen.current(seq)) return;
           const bad = !r0.ok || !r0.result || r0.timeout || (r0.messages || []).some((m) => m.type === 'error') || /(^|[^\p{L}])i($|[^\p{L}])|undefined/u.test(r0.result);
           if (bad) { row.val.textContent = '—'; row.val.classList.remove('math'); continue; }
           // (the shared digits of its kind: 6 significant digits after "≈" when recommended, % with 1 decimal)
@@ -702,10 +702,10 @@
         }
         // (1.11.0) the weight, and the height for an amount of liquid
         await weight(rows, seq);
-        if (seq !== G.seq) return;
+        if (!G.gen.current(seq)) return;
         if (sh.d === 4) await tankHeight(sh, v, base, seq);
         if (sh.d === 4 && quick.open) await quickTable(sh, v, base, seq);
-        if (seq !== G.seq) return;
+        if (!G.gen.current(seq)) return;
         G.done = { k: sh.k, key: JSON.stringify(v) };
         if (G.link3d) modelValuesChanged(G.link3d);
       };
@@ -807,7 +807,7 @@
       const rowOf = (pred) => rows.find(pred);
       const FULL = () => tr('t.full.10b28a', 'Full', '満杯に対して'), CAP = () => tr('t.capacity-full.36b30f', 'Capacity (full)', '満杯の量');
       let liveT = 0, liveAt = 0;
-      const show3d = async () => {
+      const show3d = async () => { // await-ok: the 3D view of the sizes the button was pressed for
         const sh = cur();
         if (sh.d < 3) return;
         if (!may3d()) {

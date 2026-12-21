@@ -386,7 +386,7 @@
       p.body.classList.add('manual-body');
       p.body.append(el('div', { class: 'muted', text: '…' }));
       p.ready = loadManual().then((m) => renderManual(p, m), () => {
-        p.body.textContent = '';
+        p.body.textContent = ''; // await-ok: the manual's own panel, written when its file has come
         p.body.append(el('div', { class: 'form-hint', text: tr('t.the-manual-could-not-be.e81d82', 'The manual could not be opened.', '説明書を開けませんでした。') }));
       });
     });

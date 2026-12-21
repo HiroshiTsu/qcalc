@@ -12,8 +12,6 @@ const KNOWN = {
     'D-080 (1): a line that reads back as an honest approximation (≈, such as √2) is not warned before it is written out',
   'A6 fitHistory, 6 x 200000 digits: old truncated line remains unusable, last value intact':
     'D-080 (2): big stays as it is (giving it back makes bigExact work out the expression read from the file)',
-  'A9 while RPN ENTER is waiting for the engine preserve new input and selection':
-    'D-078: A9 is judged by the generation of the edits (exprEl.edits). Stage 2 (K3) looks at it again with numbers per operation (ChatGPT plan 5)',
 };
 
 const passed = [], failed = [];

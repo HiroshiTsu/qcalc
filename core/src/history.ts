@@ -101,11 +101,8 @@ export function nextNumber(last: number, rows: readonly unknown[]): number {
   return k;
 }
 
-// ---- (2.2.1, stage 4 of handoff/plan/refactor-prevention-221.md, K8) the parts of a line in one table. Each place that goes through every
-// part of a line takes its list from here: the parts an edit in place takes away (EDIT_KEYS, until then ENTRY_KEYS of app.js), the kinds
-// the store registers (persist: qalc.history), what the history file (CSV) keeps (FILE_COLUMNS, FILE_KEY, lossOf), and the parts checkRow
-// checks. Until then each place had a list of its own, and a part added to one was missed by the others (QRF-52 to QRF-78, A6, A1, A5).
-// A part of the type HistoryRow not in the table stops the tests (core/test/rows.test.ts, tests/ui/test-k8-rows.js).
+// ---- (2.2.1, stage 4, K8) the parts of a line in one table, and the lists made from it: EDIT_KEYS, the store's kinds, the file's columns
+// and key, lossOf, checkRow (until then a list each, and a part added to one was missed by the others: QRF-52 to QRF-78, A6, A1, A5).
 
 /** The columns of the history file (historyCsv writes them in this order; parseHistoryFile reads them by their headings). */
 export const FILE_COLUMNS = Object.freeze(['date', 'expr', 'result', 'number', 'star', 'note', 'no', 'tool', 'kind', 'value', 'context'] as const);
@@ -128,61 +125,60 @@ export type RowField = {
 };
 
 const NEW: RowField = Object.freeze({ kind: 'engine', edit: 'new', file: 'none' });
-const f = (base: Partial<RowField>, more?: Partial<RowField>): RowField => Object.freeze(Object.assign({}, NEW, base, more || {}));
+const f = (base: Partial<RowField>): RowField => Object.freeze(Object.assign({}, NEW, base));
 
-/** Every part of a line (the type HistoryRow), in the order of EDIT_KEYS and then of the parts a line keeps through an edit. */
+/** Every part of a line (HistoryRow): the edit's parts (EDIT_KEYS, unc among them for lossOf's order), then the parts kept. */
 export const ROW_FIELDS: { readonly [part: string]: RowField } = Object.freeze({
   expr: f({ file: 'expr' }),
   result: f({ file: 'result' }),
-  approx: f({ kind: 'flag', file: 'result', why: 'written as ≈ before the answer' }),
+  unc: f({ edit: 'keep', file: 'lost', loss: 'unc', why: 'put on the edited expression again; lost (A5)' }),
+  approx: f({ kind: 'flag', file: 'result', why: '≈ before the answer' }),
   cmp: f({ kind: 'data', file: 'kind' }),
-  base: f({ kind: 'count', file: 'result', loss: 'base', why: 'the prefix of the answer (0x10, 0b101, 0o17): an answer in another base without one is lost (A11)' }),
+  base: f({ kind: 'count', file: 'result', loss: 'base', why: 'the answer\'s prefix (0x, 0b, 0o); none: lost (A11)' }),
   angle: f({ kind: 'text', file: 'context' }),
-  msgs: f({ kind: 'data', file: 'none', check: 'list', why: 'the messages under the answer: made again when the line is worked out again' }),
-  cut: f({ kind: 'flag', file: 'kind', loss: 'cut', why: 'an answer cut with …: comes back cut, so not a value for #n (A6)' }),
-  tail: f({ file: 'result', check: 'text', why: 'the end of a cut answer, written after " … " in the answer' }),
-  input: f({ file: 'value', check: 'text', why: 'kept when it is the value #n takes (plain arithmetic, a decimal, the solutions, a formula); else made again from the expression' }),
-  big: f({ kind: 'flag', file: 'none', why: 'the input was too long to keep: a mark, not a value' }),
-  edited: f({ kind: 'count', file: 'none', why: 'the time of the last edit in place: not a value' }),
-  prec: f({ kind: 'count', file: 'lost', why: 'the digits it was worked out with: a line read back is worked out again with the digits of now' }),
-  cas: f({ kind: 'data', file: 'lost', why: 'Giac\'s answer and its note: a line read back is the engine\'s answer as shown' }),
-  ign: f({ file: 'lost', why: 'what the engine read when it ignored an operator: made again when the line is worked out again' }),
-  units: f({ kind: 'data', file: 'lost', why: 'the units of the answer: made again when the line is worked out again' }),
-  shownRound: f({ kind: 'flag', file: 'context', why: 'the r of the context: a value kept from a tool shown rounded' }),
-  shownHow: f({ kind: 'text', file: 'kind', why: 'the word down or up of the kind (QRF-30)' }),
-  round: f({ kind: 'data', file: 'lost', why: 'how a kept value was rounded (its mode, step and currency): the file keeps the value and down or up' }),
+  msgs: f({ kind: 'data', file: 'none', check: 'list', why: 'made again with the line' }),
+  cut: f({ kind: 'flag', file: 'kind', loss: 'cut', why: 'comes back cut: not a value for #n (A6)' }),
+  tail: f({ file: 'result', check: 'text', why: 'after " … " in the answer' }),
+  input: f({ file: 'value', check: 'text', why: 'when it is the value #n takes' }),
+  big: f({ kind: 'flag', file: 'none', why: 'a mark, not a value' }),
+  edited: f({ kind: 'count', file: 'none', why: 'a time, not a value' }),
+  prec: f({ kind: 'count', file: 'lost', why: 'worked out again with the digits of now' }),
+  cas: f({ kind: 'data', file: 'lost', why: 'the engine\'s answer as shown' }),
+  ign: f({ file: 'lost', why: 'made again with the line' }),
+  units: f({ kind: 'data', file: 'lost', why: 'made again with the line' }),
+  shownRound: f({ kind: 'flag', file: 'context', why: 'r of the context' }),
+  shownHow: f({ kind: 'text', file: 'kind', why: 'down or up of the kind (QRF-30)' }),
+  round: f({ kind: 'data', file: 'lost', why: 'the value and down or up are kept' }),
   formula: f({ kind: 'flag', file: 'kind' }),
   // ---- the parts a line keeps through an edit in place
-  n: f({ kind: 'count', edit: 'keep', file: 'no', why: 'its number, given once and never again: read back, it gets a new one and #n of the file follows it' }),
-  t: f({ kind: 'count', edit: 'keep', file: 'date', why: 'when it was made: the file keeps the minute' }),
-  unc: f({ edit: 'keep', file: 'lost', loss: 'unc', why: 'the approximate decimals of its expression, put on the edited expression again (recalcLine): the file keeps the expression only (A5)' }),
-  ansAt: f({ kind: 'data', edit: 'keep', file: 'context', why: 'ans … ans5 as the engine had them at =: the edited line is worked out with them' }),
-  noans: f({ kind: 'flag', edit: 'keep', file: 'kind', why: 'a value kept from a tool, not ans: the word noans of the kind' }),
+  n: f({ kind: 'count', edit: 'keep', file: 'no', why: 'given once; a new one when read back' }),
+  t: f({ kind: 'count', edit: 'keep', file: 'date', why: 'kept to the minute' }),
+  ansAt: f({ kind: 'data', edit: 'keep', file: 'context', why: 'the edited line is worked out with them' }),
+  noans: f({ kind: 'flag', edit: 'keep', file: 'kind', why: 'noans of the kind' }),
   star: f({ kind: 'flag', edit: 'keep', file: 'star', why: 'the user\'s mark' }),
   note: f({ kind: 'text', edit: 'keep', file: 'note', check: 'text', why: 'the user\'s memo' }),
-  fs: f({ kind: 'count', edit: 'keep', file: 'none', why: 'the size of its text, chosen by the user: not a value' }),
-  tool: f({ kind: 'text', edit: 'keep', file: 'tool', why: 'a line of a tool is opened in its tool, not edited as an expression' }),
-  icon: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'written before the tool\'s input in the expression column' }),
-  tin: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'the tool\'s input, in the expression column' }),
-  state: f({ kind: 'data', edit: 'keep', file: 'lost', why: 'what was put in the tool: its tool opens empty from a file (said when it is read)' }),
+  fs: f({ kind: 'count', edit: 'keep', file: 'none', why: 'chosen by the user' }),
+  tool: f({ kind: 'text', edit: 'keep', file: 'tool', why: 'opened in its tool, not edited' }),
+  icon: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'before the input' }),
+  tin: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'the tool\'s input' }),
+  state: f({ kind: 'data', edit: 'keep', file: 'lost', why: 'lost: the tool opens empty' }),
   mini: f({ kind: 'data', edit: 'keep', file: 'none', why: 'the small picture of a tool\'s answer: drawn again' })
 });
 
-/** The parts an edit in place takes away before it puts the new working out (putEntry, snapEntry of app.js). */
+/** The parts an edit in place takes away (putEntry, snapEntry). */
 export const EDIT_KEYS: readonly string[] = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].edit === 'new'));
 /** The kind of each part in the store (persist registers qalc.history with them). */
 export const ROW_KINDS: { readonly [part: string]: RowKind } = Object.freeze(Object.keys(ROW_FIELDS).reduce((o, k) => { o[k] = ROW_FIELDS[k].kind; return o; }, {} as { [part: string]: RowKind }));
-/** The parts a line of a file has only while it is read (taken away before the line is kept: renumberRead of app.js). */
+/** The parts a file's line has only while it is read (renumberRead takes them away). */
 export const TRANSIENT: readonly string[] = Object.freeze(['old', 'contextKnown', 'kindKnown', 'fileVal']);
-/** The columns compared when a file is checked before it is written (saveChecked: the line read back the same), with lossOf. */
+/** The columns compared before a file is written (saveChecked), with lossOf. */
 export const FILE_KEY: readonly FileColumn[] = Object.freeze(['tool', 'expr', 'result', 'star', 'note', 'no', 'value', 'context'] as FileColumn[]);
-// (in the order of the text 2.2.1 wrote: unc, the base, cut; each only when a part of the table says it)
-const LOSSES = Object.freeze(['unc', 'base', 'cut'].filter((l) => Object.keys(ROW_FIELDS).some((k) => ROW_FIELDS[k].loss === l)));
+const LOSSES = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].loss).map((k) => ROW_FIELDS[k].loss as string));
 const CHECK_TEXT = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'text'));
 const CHECK_LIST = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'list'));
 
 /** What a history file cannot keep of a line that changes a value (K6; A5, A6, A11): unc, a base without its prefix, a cut answer. */
-export function lossOf(h: { tool?: unknown; unc?: unknown; base?: unknown; result?: unknown; cut?: unknown }): string {
+export function lossOf(h: { readonly [part: string]: unknown; tool?: unknown; unc?: unknown; base?: unknown; result?: unknown; cut?: unknown }): string {
   if (h.tool) return '';
   const one = (loss: string): string => {
     if (loss === 'unc') return Array.isArray(h.unc) && h.unc.length ? 'unc' : '';
@@ -193,12 +189,8 @@ export function lossOf(h: { tool?: unknown; unc?: unknown; base?: unknown; resul
 }
 
 /** A line of the history or of a file, as sameRow compares them. */
-export type SameLine = { tool?: unknown; result?: unknown; approx?: unknown; noans?: unknown; note?: unknown; angle?: unknown; kindKnown?: unknown; contextKnown?: unknown; fileVal?: unknown };
-/**
- * Whether a file's line is the line there of the same minute and expression (K6; until then histSameLine, histMergeOk and histFileSame).
- * shown: of the line there, its answer as the file writes it ('≈|', '=|' or 'tool|' and the answer), the value #n takes (when the file
- * gives one), and ans of both lines through the lines found. The same answer, kind (2.1), value (A1), memo (A2), angle (QRF-54) and ans.
- */
+export type SameLine = { readonly [part: string]: unknown; tool?: unknown; result?: unknown; approx?: unknown; noans?: unknown; note?: unknown; angle?: unknown; kindKnown?: unknown; contextKnown?: unknown; fileVal?: unknown };
+/** Whether a file's line is the line there of the same minute and expression (K6): answer, kind, value, memo, angle and ans. */
 export function sameRow(there: SameLine, file: SameLine, shown: { answer: string; value: string; ans?: readonly [readonly number[] | null, readonly number[]] | null }): boolean {
   if ((there.tool !== undefined) !== (file.tool !== undefined)) return false;
   const fa = file.tool !== undefined ? 'tool|' + String(file.result || '') : (file.approx ? '≈|' : '=|') + String(file.result || '');

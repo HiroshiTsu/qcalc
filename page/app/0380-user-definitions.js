@@ -22,7 +22,7 @@
       let cat = null;
       try { cat = await loadCatalog('functions'); } catch (e) { }
       for (const [name, t] of tempFuncs.entries()) {
-        if (cat && !cat.some((it) => it.name === name && it.local)) { tempFuncs.delete(name); continue; }
+        if (cat && !cat.some((it) => it.name === name && it.local)) { tempFuncs.delete(name); continue; } // await-ok: after the engine's answer, in the order sent
         if (!functions.some((f) => f.name === name)) functions.push({ name, sig: t.sig, expr: t.expr, temporary: true });
       }
     }
@@ -68,7 +68,7 @@
     }
     const err = msgs.find((m) => m.type === 'error');
     if (err) return localMessage(err.text);
-    if (kind === 'function') tempFuncs.set(name, { sig, expr: value });
+    if (kind === 'function') tempFuncs.set(name, { sig, expr: value }); // await-ok: after the engine's answer to this definition, in the order sent
     return '';
   }
   // ((2.2.0, QRF-40) a rename: the new name defined first, and the old one deleted only when that worked; the delete's answer checked too.
@@ -81,7 +81,7 @@
     if (e) return { made: false, error: e };
     const r = await Bridge.send('delete_def', { kind, name: d.name });
     if (!r.ok) return { made: true, error: localMessage(r.error) || tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした') };
-    if (fn) tempFuncs.delete(d.name);
+    if (fn) tempFuncs.delete(d.name); // await-ok: after the engine's answer to this renaming, in the order sent
     return { made: true, error: r.saved === false ? deletedNotSaved(d.name) : '' };
   }
   const deletedNotSaved = (name) => trf('t.was-deleted-but-this-could.6064ba', '{0} was deleted, but this could not be saved to a file: {0} comes back when QCalc starts again', '{0} を削除しましたが、ファイルに保存できませんでした。QCalc を起動し直すと {0} が戻ります', name);
@@ -103,7 +103,7 @@
         el('div', { class: 'form-row' }, el('label', { text: tr('t.expression.97b695', 'Expression', '式') }), fExpr,
           el('div', { class: 'form-hint', text: tr('t.write-the-arguments-as-x-y.ffaef3', 'Write the arguments as x, y and z. Example: save sqrt(x^2 + y^2) as "hyp", and hyp(3, 4) = 5.', '引数は x, y, z で書きます。例：「hyp」に sqrt(x^2 + y^2) を保存すると hyp(3, 4) = 5。') })), addFn,
         el('div', { class: 'form-hint', text: tr('t.a-tap-on-a-name-puts-it-into.76c7c7', 'A tap on a name puts it into the input field; ⋯ changes, renames or deletes it. What k := 2 or f(x) := … makes is temporary: it is gone when the app is closed. What is saved here stays.', '名前をタップすると入力欄に入ります。⋯ で値の変更・名前の変更・削除ができます。k := 2 や f(x) := … で決めたものは一時的で、アプリを閉じると消えます。ここで保存したものは残ります。') }));
-      let seq = 0;
+      const defsGen = QalcCore.async.latest('definitions');
       const changed = async () => { invalidateCatalogs(); await refreshDefined(); refresh(); if (CF.id) formChanged(); else exprChanged(); };
       // ⋯ of a variable or a function
       const actions = async (kind, d) => {
@@ -145,7 +145,7 @@
         } else if (k === 'del') {
           const d0 = await Bridge.send('delete_def', { kind, name: d.name });
           if (!d0.ok) { toast(localMessage(d0.error)); return; }
-          if (fn) tempFuncs.delete(d.name);
+          if (fn) tempFuncs.delete(d.name); // await-ok: after the engine's answer to this deletion, in the order sent
           await changed();
           // ((2.2.0, QRF-40) deleted, but not written to the file: said, as it comes back when QCalc starts again)
           toast(d0.saved === false ? deletedNotSaved(shown) : trf('t.was-deleted.9145e0', '{0} was deleted', '{0} を削除しました', shown), 7000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
@@ -167,9 +167,9 @@
         return { node: r, val };
       };
       const refresh = async () => {
-        const my = ++seq;
+        const my = defsGen.next();
         const r = await userDefs();
-        if (my !== seq) return;
+        if (!defsGen.current(my)) return;
         list.textContent = '';
         if (!r.ok) { list.append(el('div', { class: 'card muted', text: localMessage(r.error) })); return; }
         if (!r.variables.length && !r.functions.length) {
@@ -187,7 +187,7 @@
           // the value worked out (2 π ≈ 6.28…, a value that has other names in it), one at a time
           for (const [v, node] of vals) {
             const c = await Bridge.send('calc', { expr: v.name, opts: engineOpts(), timeout: 1500 });
-            if (my !== seq) return;
+            if (!defsGen.current(my)) return;
             if (!c.ok || !c.result || c.timeout || c.deferred || (c.messages || []).some((m) => m.type === 'error')) continue;
             const flat = (t) => String(t).replace(/[\s\u202f\u2009()]/g, '');
             if (flat(c.result) !== flat(toDisplay(v.value)) && flat(c.result) !== flat(v.value)) node.textContent = '= ' + displayText(v.value) + '  ' + (c.approx ? '≈ ' : '= ') + displayText(clip(c.result, 40));
@@ -219,7 +219,7 @@
         const err = (r.messages || []).find((m) => m.type === 'error');
         toast(err ? localMessage(err.text) : (r.saved === false ? tr('t.set-but-it-could-not-be.d1fee5', 'Set, but it could not be saved to a file', '設定しましたが、ファイルに保存できませんでした') : tr('t.saved.c0ae8f', 'Saved', '保存しました')));
         clear.forEach((i) => { i.value = ''; });
-        if (cmd === 'define_func') tempFuncs.delete(params.name); // (saved now: no longer temporary)
+        if (cmd === 'define_func') tempFuncs.delete(params.name); // (saved now: no longer temporary) // await-ok: after the engine's answer to this definition, in the order sent
         invalidateCatalogs();
         await refreshDefined();
         refresh();

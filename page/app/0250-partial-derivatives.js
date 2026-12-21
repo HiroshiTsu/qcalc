@@ -19,11 +19,12 @@
   function buildPartial3d() {
     const f = el('select', { 'aria-label': tr('t.surface.cda05c', 'Surface', '曲面') });
     const add = async (v) => {
-      const s1 = Q3.data && Q3.data.series[Number(f.value)];
+      const D0 = Q3.data, s1 = D0 && D0.series[Number(f.value)], live = () => Q3.data === D0; // ((2.2.1, stage 2) of the surfaces drawn now
       if (!s1) return;
       // worked out first: the 3D graph puts numbers for y into the expression before diff() could
       // see y, so diff(f, y) would be drawn wrong
       const d = await partialOf(s1.label || s1.expr, v);
+      if (!live()) return;
       if (!d || /diff\(|undefined/.test(d)) { toast(tr('t.could-not-find-the-partial.09125e', 'Could not find the partial derivative', '偏導関数を求められませんでした'), 2200); return; }
       const expr = normalizeExpr(d);
       const lines = Q3.ta.value.split('\n').map((t) => t.trim()).filter(Boolean);

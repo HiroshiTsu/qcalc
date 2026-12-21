@@ -98,7 +98,7 @@
   // puts the expression into the input field, where a needed box that is still empty becomes □ to be
   // filled in; "Calculate" (or =) inserts it and calculates it. The result is previewed while typing.
   const cformEl = $('#cform');
-  const CF = { id: null, boxes: {}, order: [], sel: [0, 0], dir: '', seq: 0, timer: null, nodes: null, reveal: false,
+  const CF = { id: null, boxes: {}, order: [], sel: [0, 0], dir: '', gen: QalcCore.async.latest('formCard'), timer: null, nodes: null, reveal: false,
     hist: [], hi: -1, histK: '', histT: 0, histT0: 0, typing: false, restoring: false, navSel: null, base: null };
   function formBoxes() { return CF.id ? CF.order.map((k) => CF.boxes[k]) : []; }
   // the layout: rows, columns, an operator with a box above and below it, symbols and labels
@@ -754,7 +754,7 @@
   function closeForm() {
     if (!CF.id) return;
     clearTimeout(CF.timer);
-    CF.seq++;
+    CF.gen.next();
     CF.id = null;
     editTarget = null;
     cformEl.hidden = true;
@@ -823,7 +823,7 @@
     if (CF.nodes.graph) CF.nodes.graph.hidden = !formGraphable();
     CF.nodes.msg.textContent = '';
     clearTimeout(CF.timer);
-    const seq = ++CF.seq;
+    const seq = CF.gen.next();
     if (!CF.restoring) formRemember();
     // (a letter the user gave a value stays the unknown of the form: said here, as the result shows it as 'x')
     const dv = formDefinedVar();
@@ -858,7 +858,7 @@
       if (!engineReady) return;
       CF.nodes.res.textContent = '…';
       const r = await Bridge.send('calc', { expr, opts: engineOpts(), timeout: 1500, max_chars: 20000 });
-      if (seq !== CF.seq || !CF.id) return;
+      if (!CF.gen.current(seq) || !CF.id) return;
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
       CF.nodes.msg.className = 'cf-msg error';
       if (!r.ok) { CF.nodes.res.textContent = ''; CF.nodes.msg.textContent = localMessage(r.error) || ''; }
@@ -1255,7 +1255,7 @@
         else {
           await Bridge.send('delete_def', { kind: 'variable', name: nm });
           await Bridge.send('delete_def', { kind: 'function', name: nm });
-          tempFuncs.delete(nm);
+          tempFuncs.delete(nm); // await-ok: after the engine's answer to this deletion, in the order sent
         }
       }
     }
@@ -1384,7 +1384,7 @@
     const ks = CF.order.filter((k) => { const t = boxText(k); return t && !NUM_RE.test(t) && !(k === 'v'); }).slice(0, 12);
     for (const k of ks) {
       const r = await Bridge.send('calc', { expr: boxText(k), opts: engineOpts(), timeout: 800 });
-      if (seq !== CF.seq || !CF.id) return;
+      if (!CF.gen.current(seq) || !CF.id) return;
       if (r.ok && !r.timeout && (r.messages || []).some((m) => m.type === 'error') && CF.boxes[k]) { CF.boxes[k].classList.add('bad'); return; }
     }
   }
