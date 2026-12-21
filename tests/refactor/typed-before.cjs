@@ -12,7 +12,7 @@ const path = require('node:path');
 const root = path.resolve(process.argv[2] || '.'), before = path.resolve(process.argv[3]);
 const N = Number(process.argv[4] || 100000), fmt = process.argv[6] || 'dot', lang = process.argv[7] || 'en';
 const { pageVm } = require(path.join(root, 'tests/lib/page-vm.cjs'));
-const hook = 'window.qa={normalizeExpr, engineForm};';
+const hook = 'window.qa={normalizeExpr, engineForm, lex: typeof QalcCore !== "undefined" && QalcCore.lex ? QalcCore.lex : null};';
 const LOCALE = { en: 'en-US', ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', ko: 'ko-KR', 'zh-TW': 'zh-TW', 'pt-BR': 'pt-BR', it: 'it-IT', id: 'id-ID' };
 const loc = LOCALE[lang] || lang + '-' + lang.toUpperCase();
 const A = pageVm(before, loc, fmt, lang, [], hook);
@@ -35,7 +35,18 @@ const fns = ['sin(', 'cos(', 'tan(', 'ln(', 'log(', 'log10(', 'log2(', 'sqrt(', 
 const close = [')', ']', '}', '|', ')', ')'];
 const gen = () => { let s = ''; const n = 1 + Math.floor(rnd() * 9); for (let i = 0; i < n; i++) { const r = rnd(); s += r < 0.42 ? pick(atoms) : r < 0.74 ? pick(ops) : r < 0.9 ? pick(fns) : pick(close); } return s; };
 const read = (q, src) => { try { const n = q.normalizeExpr(src), f = q.engineForm(n); return JSON.stringify([n, f && f.expr !== undefined ? f.expr : f, f && f.error ? 'error' : '']); } catch (e) { return 'THROWS ' + e.message; } };
-const allowed = new Map(ALLOWED.map((a) => [a[0], 0])), bad = [];
+// ((2.2.1 stage 4, K7, the reviewer's direction of 12-22 03:2x) a text in quotes is not read or rewritten by engineForm (len("inf") stays
+// len("inf"), as the engine reads the text): allowed only when that is the whole difference, that is when the version before, given the
+// expression with its texts hidden (QalcCore.lex.hideTexts of this version), gives what this version gives, the texts put back
+const K7 = 'a text in quotes is not rewritten (K7, 2.2.1 stage 4: hideTexts)';
+const textsKept = (src, b) => {
+  if (!B.lex || !/["']/.test(src)) return false;
+  try {
+    const n = A.normalizeExpr(src), H = B.lex.hideTexts(n), f = A.engineForm(H.text);
+    return JSON.stringify([n, f && f.expr !== undefined ? H.back(f.expr) : f, f && f.error ? 'error' : '']) === b;
+  } catch (e) { return false; }
+};
+const allowed = new Map(ALLOWED.map((a) => [a[0], 0]).concat([[K7, 0]])), bad = [];
 let differ = 0, threwA = 0, threwB = 0;
 for (let i = 0; i < N; i++) {
   const src = gen(), a = read(A, src), b = read(B, src);
@@ -44,7 +55,7 @@ for (let i = 0; i < N; i++) {
   if (a === b) continue;
   differ++;
   const ok = ALLOWED.find((x) => x[1].test(src));
-  if (ok) allowed.set(ok[0], allowed.get(ok[0]) + 1); else bad.push([src, a, b]);
+  if (ok) allowed.set(ok[0], allowed.get(ok[0]) + 1); else if (textsKept(src, b)) allowed.set(K7, allowed.get(K7) + 1); else bad.push([src, a, b]);
 }
 console.log(JSON.stringify({ expressions: N, fmt, lang, differ, decided: Object.fromEntries(allowed), notDecided: bad.length, threwBefore: threwA, threwNow: threwB }));
 bad.sort((x, y) => x[0].length - y[0].length);
