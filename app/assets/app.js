@@ -29543,8 +29543,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the statistics tool opened with a table of values (the next steps, the selected lines of the history; until 2.2.0 in 0420, the card
   // of what is new, where it was first used: moved here beside openStatsTool, as it was)
   // ((2.1.0, feature/stats-input-guard) the table there before kept as the table of before ("↶ Previous table" in the statistics)
+  // ((2.2.0, fix/review7-stats-input, A15: ChatGPT's review of 12-21) a kept state of the statistics written in the number format of now,
+  // once, its fmt with it (openStatsTool, and statsWith before new rows go in)
+  const statsNow = (s) => { const now = nfKey(NF); if (typeof s.fmt === 'string' && s.fmt !== now) { const was = nfOf(s.fmt); if (was) statsTextsTo(s, was, NF); s.fmt = now; } return s; };
+  // ((A15) the table kept in another number format first written in this one, then the rows sent, which are in this one (numbersTo of the
+  // history, pasteChoice). Until then the rows went in beside the fmt of the table kept, and openStatsTool wrote them again from that
+  // format too: 1.234 and 2.345 sent after the format became 1,5 were 1234 and 2345)
   const statsWith = (o) => {
-    const s = store.get('qalc.stats', null) || {}, was = { cols: s.cols, rows: s.rows };
+    const s = statsNow(store.get('qalc.stats', null) || {}), was = { cols: s.cols, rows: s.rows };
     if (o.rows && statTableOk(was) && was.rows.some((r) => r.some((c) => c.trim()))) s.prev = was;
     store.set('qalc.stats', Object.assign(s, o));
     openStatsTool();
@@ -29556,7 +29562,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // in (fmt): kept in another one, its texts are written again in this one first, read as the same values (statsTextsTo). Until then
       // they were read again: 1,234 and 2,345 (sum 3,579) were 1.234 and 2.345 (3.579) once a decimal comma was set. fmtAsk: a table kept
       // before its format was, with a cell read as two numbers in two formats (1,234): asked once (askBar)
-      if (typeof saved.fmt === 'string' && saved.fmt !== nfKey(NF) && nfOf(saved.fmt)) statsTextsTo(saved, nfOf(saved.fmt), NF);
+      statsNow(saved);
       const ex0 = STAT_EX()[0];
       const D = { cols: saved.cols === 2 ? 2 : 1, rows: Array.isArray(saved.rows) && saved.rows.length ? saved.rows.slice(0, STAT_MAX) : ex0[2].map((r) => r.slice()), px: typeof saved.px === 'string' ? saved.px : '',
         // (1.16.0) the part shown (data or distributions), the curve chosen for two columns, the chart of one column and
@@ -29780,14 +29786,24 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const fail = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; moreOut.textContent = ''; more.hidden = true; D.fit = null; };
       // ((2.1.0, fix/stats-review6, B-10 R6-07) a list of the values for the engine's expressions (the history, the field, the copy) with
       // every digit typed (statPlain: 1000000000001 and −1000000000000), not 12 significant digits (exprNum): total([1000000000000,
-      // −1000000000000]) was 0 while the sum shown was 1. plainOf: a value's text as typed (the first cell with it), for the halves of the
-      // sorted values too; a value with none (not from a cell) every digit of its number (exprIn)
+      // −1000000000000]) was 0 while the sum shown was 1. (plainOf, a value's text found by its number, until A16 below)
       const list = (vs) => '[' + vs.map(plainNum).join(', ') + ']';
-      let plainOf = new Map();
-      // ((2.2.0, D-060【３】) a value that is not in a cell: the numbers of the rows left out, whole numbers)
-      const plainNum = (v) => { const t = plainOf.get(v); return t ? t.replace(/^-/, '−') : String(v); };
+      // ((2.2.0, fix/review7-stats-input, A16: ChatGPT's review of 12-21, the owner's decision) the texts of the cells as typed (statPlain:
+      // every digit), in the order of the table (tx, ty): the engine's expressions are made of them, and the halves of the quartiles are
+      // sorted by those decimals (decOrder), the same values in the order typed. Until then each number found a text again by its number
+      // of JavaScript (plainOf, the first cell with it): 9007199254740993 and 9007199254740992 are one number there, and the sum kept in the
+      // history was total([9007199254740993, 9007199254740993]). near: a value typed that a number of JavaScript does not give back (the
+      // results on the screen, worked out with those numbers, are then shown with ≈). A value given as a number (not from a cell): its digits
+      let tx = [], ty = [], near = false;
+      const plainNum = (v) => String(v).replace(/^-/, '−');
+      const decOf = (t) => QalcCore.numbers.parseDec(String(t).replace(/^(-?)\./, '$10.'));
+      // (vs: the numbers of the same values, for a text past what a decimal can hold, 1e-2000000)
+      const decOrder = (ts, vs) => ts.map((t, i) => [t, i, decOf(t), vs[i]]).sort((a, b) => (a[2] && b[2] ? QalcCore.numbers.decCmp(a[2], b[2]) : a[3] - b[3]) || a[1] - b[1]).map((e) => e[0]);
+      const halves = (ts, vs) => { const o = decOrder(ts, vs), h = Math.floor(o.length / 2); return { lower: o.slice(0, h), upper: o.slice(o.length - h) }; };
+      const lost = (t, v) => { const d = decOf(t), e = decOf(String(v)); return !d || !e || QalcCore.numbers.decCmp(d, e) !== 0; };
+      const nearly = (t) => (near && /\d/.test(t) ? '≈ ' + t : t);
       const run = () => {
-        plainOf = new Map();
+        tx = []; ty = []; near = false;
         seen = digitsMark();
         msg.textContent = ''; outs.textContent = ''; moreOut.textContent = ''; more.hidden = false; D.fit = null;
         chartBox.hidden = true; modelRow.hidden = true; modelRow.textContent = '';
@@ -29801,13 +29817,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!isFinite(va)) return fail(inputAt(r, 0), trf('t.row-enter-a-number-such-as.43bd77', 'Row {0}: enter a number, such as 12.5', '{0} 行目：数を入れてください（例：12.5）', r + 1).replace('12.5', toDisplay('12.5')));
           // ((B-10 R6-01) the decimals of a value as it is read (statPlain): 1.234 with a decimal comma is 1234, no decimals (it was 3: the
           // sum of 1.234 and 2.345 shown 3.579,000)
-          xs.push(va); dx = Math.max(dx, decimalsOf(statPlain(a) || a));
-          if (!plainOf.has(va)) plainOf.set(va, statPlain(a) || '');
+          xs.push(va); dx = Math.max(dx, decimalsOf(statPlain(a) || a)); tx.push(statPlain(a) || String(va)); near = near || lost(tx[tx.length - 1], va);
           if (D.cols === 2) {
             const vb = statVal(b);
             if (!isFinite(vb)) return fail(inputAt(r, 1), trf('t.row-enter-a-number-such-as.43bd77', 'Row {0}: enter a number, such as 12.5', '{0} 行目：数を入れてください（例：12.5）', r + 1).replace('12.5', toDisplay('12.5')));
-            ys.push(vb); dy = Math.max(dy, decimalsOf(statPlain(b) || b));
-            if (!plainOf.has(vb)) plainOf.set(vb, statPlain(b) || '');
+            ys.push(vb); dy = Math.max(dy, decimalsOf(statPlain(b) || b)); ty.push(statPlain(b) || String(vb)); near = near || lost(ty[ty.length - 1], vb);
           }
         }
         if (!xs.length) return fail(null, tr('t.enter-the-values-in-the.6ae8d2', 'Enter the values in the table, one in each row (or paste them)', '表に値を 1 行に 1 つずつ入れてください（貼り付けもできます）'));
@@ -29817,12 +29831,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((2.1.0, fix/stats-numbers, B-10 R4-03) with the recommended digits, a value that is not 0 is never shown as 0: with its
         // significant digits and × 10^ (as statNum), not rounded away silently; digits chosen in ⋯ as they are)
         const chosenD = !!digitsRule('stats', { m: 'dec', n: 2 }).chosen;
-        const nz = (v, t) => (!chosenD && isFinite(v) && v !== 0 && !/[1-9]/.test(t) ? statNum(v) : t);
+        const nz = (v, t) => nearly(!chosenD && isFinite(v) && v !== 0 && !/[1-9]/.test(t) ? statNum(v) : t);
         const A = (v, d) => nz(v, fmtDigits('stats', v, { m: 'dec', n: (d === undefined ? dx : d) + 2, zeros: true }));
         const Bd = (v, d) => nz(v, fmtDigits('stats', v, { m: 'dec', n: d === undefined ? dx : d, zeros: true }));
-        const R4 = (v) => fmtDigits('stats', v, { m: 'dec', n: 4, zeros: true });
+        const R4 = (v) => nearly(fmtDigits('stats', v, { m: 'dec', n: 4, zeros: true }));
         if (D.cols === 1) {
-          const s = statOne(xs), L = list(xs), dash = '—';
+          // (tx: as many as xs, or none when only the numbers are given)
+          const T = tx.length === xs.length ? tx : xs, s = statOne(xs), H = halves(T, xs), L = list(T), dash = '—';
           row(outs, tr('t.mean.51cda5', 'Mean', '平均'), 'x̄', A(s.mean), 'mean(' + L + ')', true);
           row(outs, tr('t.count.66e129', 'Count', '個数'), 'n', String(s.n), String(s.n));
           row(outs, tr('t.sum.fc9ce1', 'Sum', '合計'), 'Σx', Bd(s.sum), 'total(' + L + ')');
@@ -29831,11 +29846,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!s.modes.length) mo.querySelector('.geo-val').classList.add('geo-val-text'); // (words, not a number)
           row(outs, tr('t.standard-deviation-sample.bcd0c3', 'Standard deviation (sample)', '標準偏差（標本）'), tr('t.s-divided-by-n-1.6a0ff3', 's, divided by n − 1', 's、n − 1 で割る'), s.n > 1 ? A(Math.sqrt(s.vs)) : dash, s.n > 1 ? 'stdev(' + L + ')' : '');
           row(outs, tr('t.standard-deviation.0f6b78', 'Standard deviation (population)', '標準偏差（母集団）'), tr('t.divided-by-n.a37545', 'σ, divided by n', 'σ、n で割る'), A(Math.sqrt(s.vp)), 'stdevp(' + L + ')');
-          if (s.n > 1) row2(outs, tr('t.quartiles.a666c9', 'Quartiles', '四分位数'), '', ['Q1', A(s.q1), 'median(' + list(s.lower) + ')'], ['Q3', A(s.q3), 'median(' + list(s.upper) + ')']);
+          if (s.n > 1) row2(outs, tr('t.quartiles.a666c9', 'Quartiles', '四分位数'), '', ['Q1', A(s.q1), 'median(' + list(H.lower) + ')'], ['Q3', A(s.q3), 'median(' + list(H.upper) + ')']);
           else row(outs, tr('t.quartiles.a666c9', 'Quartiles', '四分位数'), 'Q1 / Q3', dash, '');
           row2(moreOut, tr('t.smallest-largest.36fd8d', 'Smallest / largest', '最小値 / 最大値'), '', ['min', Bd(s.min), 'min(' + L + ')'], ['max', Bd(s.max), 'max(' + L + ')']);
           row(moreOut, tr('t.range.a16c5b', 'Range', '範囲'), tr('t.largest-smallest.7717d2', 'largest − smallest', '最大 − 最小'), Bd(s.max - s.min), 'max(' + L + ') − min(' + L + ')');
-          if (s.n > 1) row(moreOut, tr('t.interquartile-range.e032ad', 'Interquartile range', '四分位範囲'), 'Q3 − Q1', A(s.q3 - s.q1), 'median(' + list(s.upper) + ') − median(' + list(s.lower) + ')');
+          if (s.n > 1) row(moreOut, tr('t.interquartile-range.e032ad', 'Interquartile range', '四分位範囲'), 'Q3 − Q1', A(s.q3 - s.q1), 'median(' + list(H.upper) + ') − median(' + list(H.lower) + ')');
           if (s.n > 1) row2(moreOut, tr('t.variance-sample-population.dadc77', 'Variance (sample / population)', '分散（標本 / 母集団）'), '', ['s²', A(s.vs), 'var(' + L + ')'], ['σ²', A(s.vp), 'stdevp(' + L + ')^2']);
           row2(moreOut, tr('t.quartiles-as-in-spreadsheets.f55dcd', 'Quartiles as in spreadsheets', '表計算ソフトの四分位数'), 'QUARTILE.INC', ['Q1', A(s.inc1), 'quartile(' + L + ', 1)'], ['Q3', A(s.inc3), 'quartile(' + L + ', 3)']);
           drawChart(xs, s, dx);
@@ -29896,7 +29911,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           row(moreOut, m[1], 'R² = ' + (isFinite(m[5]) ? R4(m[5]) : '—') + at, m[2], m[3]);
         }
         const xm = statSum(xs) / xs.length, ym = statSum(ys) / ys.length; // (B-10 R4-08)
-        row2(moreOut, tr('t.means-of-x-and-y.53080c', 'Means of x and y', 'x と y の平均'), '', ['x̄', A(xm, dx), 'mean(' + list(xs) + ')'], ['ȳ', A(ym, dy), 'mean(' + list(ys) + ')']);
+        row2(moreOut, tr('t.means-of-x-and-y.53080c', 'Means of x and y', 'x と y の平均'), '', ['x̄', A(xm, dx), 'mean(' + list(tx.length === xs.length ? tx : xs) + ')'], ['ȳ', A(ym, dy), 'mean(' + list(ty.length === ys.length ? ty : ys) + ')']);
         // ((2.2.0, J6-05 of ChatGPT's sixth review) each point with the y of the line or curve chosen (ŷ) and the difference y − ŷ (the
         // residual): how far each observed y is from what the fit predicts there, as a table (Copy, CSV, picture: showTable), under "More".
         // x and y with the decimals of the data, ŷ and y − ŷ with two more (as the means). Worked out with the numbers of the fit
