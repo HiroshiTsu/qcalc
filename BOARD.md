@@ -90,6 +90,10 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-21 夜 9）：**段 0 の続き（レビュー担当 18:26【３】）を refactor/guards3-221 で始める。** 基点は段 3 の 153dec36 に fix/giac-store-221 を取り込んだ b84c1d51。
+  - 試験：I1 に I1-E5（Giac）、統計の貼り付け、断面・輪郭の欄を足す。I1〜I4 を地域と時刻の 3 通りでも流す（K10）。CI の invariants を、3 通りでも流す。
+  - 見張り：clock の数に getUTC… と toISOString().slice(0, 10) を足す。core/src/clock.ts に地域の日付（localDay）を足す。
+  - 触るページの行：0060・0540・0570・0580 の toISOString().slice(0, 10) の 5 か所、0445 の日付の道具の getUTC（暦の計算なので印を付ける）。
 - QCalc実装2 から（12-21 夜 8）：**段 3 の続きを push した（refactor/k4-fresh-persist 153dec36）。** 記録は同じファイルの「続き」の節。
   - 【１】plainCaches 10 → 0、rawStorage 5 → 0。refactor/guards2-221 は取り込み済み。段 3 の見張りの試験は RG44〜46 に番号を変えた。
   - 【２】K8：全部の鍵に、リセットとデータのファイルの部分（part）を付けた。resetKeys と backupPartOf は登録から作る。
