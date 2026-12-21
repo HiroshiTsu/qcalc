@@ -149,7 +149,8 @@ const NOVAL = T('no real value', '実数の値なし');
     check('VT10b', 'with QCalc Pro: a file QCalc-values-….csv with the heading and 4 rows', /^QCalc-values-\d{8}\.csv$/.test(name) && /"x","1 ?\/ ?x"/.test(text) && text.trim().split(/\r?\n/).length === 5, { name, text: text.slice(0, 200) });
     await H.btn(/(Into the notes as a table|計算メモの表へ)/);
     await sleep(800);
-    const n = await page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.notes')) || 'null'));
+    const n0 = await page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.notes')) || 'null'));
+    const n = n0 && n0.kept === 1 ? n0.t : n0; // ((2.2.1, the full test of d545fd6f) the notes as kept since stage 3: { kept: 1, nf, t })
     const m = n && n.memos && n.memos.find((x) => x.kind === 'table');
     check('VT11', 'Into the notes as a table: a memo as a table, columns x and 1/x, 4 rows', !!m && /^x\|1 ?\/ ?x$/.test(m.table.cols.map((c) => c.n).join('|')) && m.table.rows.length === 4 && m.table.rows[1][1] === '1', m && { cols: m.table.cols, rows: m.table.rows });
     await H.ctx.close();

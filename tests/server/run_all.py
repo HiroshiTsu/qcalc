@@ -33,6 +33,9 @@ LANG_TESTS = None  # found from the files: those that take a language (or a list
 # limit (3,246 s); it is given --sim and --simg when they are set, else its URL alone (its simulation parts are then left out by it)
 LANG_ARG = re.compile(r'\b(?:LANG|LANGS|ONLY)\s*=\s*\(?\s*process\.argv\[3\]')
 EXTRA = {'test-intervalanswer210': ('sim', 'simg')}
+# ((2.2.1, the full test of d545fd6f) the tests that read their server from BASE (those of lib-invariants.js, review8graph …) get it: until
+# then they went to their own default (8877) and stopped at once (I1, I2-display, I4, K8, review8graph). I3 wants the engine made slow
+# (tests/server/slow_engine.py, as tests/ci/invariants.sh starts it): --slow, or it is left out
 COUNT = [re.compile(r'(\d+) passed, (\d+) failed'), re.compile(r'passed (\d+), failed (\d+)'), re.compile(r'(\d+) pass(?:es)?, (\d+) fail')]
 
 
@@ -82,6 +85,7 @@ def main():
     a.add_argument('--part', default='', help='k/n: only the k-th of n parts of the tests of the page (to run them in several sittings)')
     a.add_argument('--sim', default='', help='the test server with tests/server/lossy_engine.py as DEV_QEMU, no Giac (test-intervalanswer210)')
     a.add_argument('--simg', default='', help='the same with Giac (test-intervalanswer210)')
+    a.add_argument('--slow', default='', help='the test server with tests/server/slow_engine.py as DEV_QEMU (test-i3-lastwins; without it left out)')
     a.add_argument('--list', default='', help='write the jobs as JSON to this file and run nothing (ci/full-test)')
     a.add_argument('--names', default='', help='a file with the names of the jobs to run, one a line (ci/full-test)')
     o = a.parse_args()
@@ -121,13 +125,16 @@ def main():
         for f in sorted(glob.glob('tests/ui/test-*.js')):
             src = open(f, encoding='utf-8').read()
             name = os.path.basename(f)[:-3]
+            if name == 'test-i3-lastwins':
+                if o.slow: jobs.append(('UI-' + name, 'node %s' % f, {'BASE': o.slow}, root, o.limit))
+                continue
             if name in EXTRA:
                 more = ' '.join(getattr(o, k) for k in EXTRA[name] if getattr(o, k))
                 jobs.append(('UI-' + name, 'node %s %s %s' % (f, o.url, more), {}, root, o.limit))
                 continue
             langs = ['ja', 'en'] if LANG_ARG.search(src) else ['']
             for l in langs:
-                jobs.append(('UI-' + name + ('-' + l if l else ''), 'node %s %s %s' % (f, o.url, l), {}, root, o.limit))
+                jobs.append(('UI-' + name + ('-' + l if l else ''), 'node %s %s %s' % (f, o.url, l), {'BASE': o.url}, root, o.limit))
     # ((ci/full-test, D-050) the list of the jobs for the plan of GitHub Actions, and a run of some of them in one runner)
     if o.list:
         with open(o.list, 'w', encoding='utf-8') as f:

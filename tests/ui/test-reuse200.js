@@ -72,12 +72,12 @@ async function open(browser, o) {
   await H.bar('Copy'); await H.bar('Copy as a table');
   const cp = await H.copied();
   check('RU02', 'Logic: Copy → "(p ∧ q) ∨ r: True in 5 of 8 rows"; Copy as a table → p q r … (p ∧ q) ∨ r, 8 rows with tabs', cp[cp.length - 2] === '(p ∧ q) ∨ r: True in 5 of 8 rows' && /^p\tq\tr\t.*\(p ∧ q\) ∨ r\n0\t0\t0\t/.test(cp[cp.length - 1]) && cp[cp.length - 1].split('\n').length === 9, cp.slice(-2));
-  // RU03
+  // RU03 ((2.2.1, the full test of d545fd6f) the notes as kept since stage 3: { kept: 1, nf, t: the notes }, read inside)
   await H.bar('To the notes');
   const sh = await page.evaluate(() => Array.from(document.querySelectorAll('#sheet button')).map((b) => b.textContent.trim()));
   await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet button')).find((x) => /At the end of this memo/.test(x.textContent)); if (b) b.click(); }); await sleep(900);
   const memo = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return { title: p.querySelector('.ptitle').textContent, lines: Array.from(p.querySelectorAll('textarea, input.nt-line, .nt-in')).map((x) => x.value).filter(Boolean).slice(0, 6) }; });
-  const store3 = await page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.notes')) || '{}'));
+  const store3 = await page.evaluate(() => ((o) => (o && o.kept === 1 ? o.t : o))(JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.notes')) || '{}')));
   const m3 = (store3.memos || []).map((m) => m.lines || []).find((ls) => ls.some((l) => /^# = True in 5 of 8 rows/.test(l))) || [];
   await H.closeAll();
   const k3 = m3.indexOf('# (p ∧ q) ∨ r');
@@ -86,7 +86,7 @@ async function open(browser, o) {
   await H.tool('logic');
   await H.bar('Into the notes as a table');
   await sleep(600);
-  const store4 = await page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.notes')) || '{}'));
+  const store4 = await page.evaluate(() => ((o) => (o && o.kept === 1 ? o.t : o))(JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.notes')) || '{}')));
   const t4 = (store4.memos || []).find((m) => m.kind === 'table' && m.table && m.table.cols.some((c) => c.n === '(p ∧ q) ∨ r'));
   await H.closeAll();
   check('RU04', 'Into the notes as a table: a table memo with the columns p, q, r, …, (p ∧ q) ∨ r and 8 rows', !!t4 && t4.table.cols[0].n === 'p' && t4.table.rows.length === 8, t4 ? { cols: t4.table.cols.map((c) => c.n), rows: t4.table.rows.length } : store4);

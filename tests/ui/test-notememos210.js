@@ -32,7 +32,7 @@ async function open(browser, notes) {
   await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 });
   await sleep(700);
   const H = { ctx, page };
-  H.saved = () => page.evaluate(() => { const t = localStorage.getItem('qalc.notes'); if (!t) return null; const j = t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t; return JSON.parse(j).memos.length; });
+  H.saved = () => page.evaluate(() => { const t = localStorage.getItem('qalc.notes'); if (!t) return null; const j = t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t; const o = JSON.parse(j); return (o && o.kept === 1 ? o.t : o).memos.length; }); // ((2.2.1) kept since stage 3: { kept: 1, nf, t })
   H.notes = () => page.evaluate(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     document.getElementById('btn-menu').click(); await wait(400);
