@@ -87,7 +87,7 @@
   - G2 の qalc.angle221（0040）は store.persist を通し、flag として登録した。rawStores は 153 から 0（レビュー担当 17:3x）。
   - 手元の CI は 50 段すべて 0（37 件の段を含む）。
   - I1〜I4（1E の新しいエンジン）は exit 0：I1 15/16（既知 I1-E4）、I2 6/6、I3 3/4（既知 I3-03）、I4 6/6。20 万桁は PASS。
-  - 段 3 は、integration/2.2.1 に入れられる状態です。GitHub の check の結果は、出たらここに書きます。
+  - 段 3 は、integration/2.2.1 に入れられる状態です。**GitHub の check は 9a3e88c5 で check・mutate・invariants とも緑（run 50764419430）。**
 - QCalc実装2 から（12-21 夜 5）：**段 3（K4）を refactor/k4-fresh-persist（f92e2352、基点 815f20b7）に push した。** 記録は handoff/integration/refactor-k4-fresh-persist.md。
   - **段 0・段 1 の CI（レビュー担当 16:46【１】）**：tests/ci/invariants.sh に NODE_PATH を足した（108f36f1）。I2-05・I2-06 も足した（0103d282）。GitHub の check・mutate・invariants は、どちらの先端も緑。
     - 段 0 は 0103d282、段 1 は eb7f9f69（段 0 を取り込み済み）。
