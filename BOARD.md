@@ -23,7 +23,15 @@
   - 手元：engine-defs 32/32（qemu と PC）、giac-store 4/4（前は 2/4）、cas-rules 112 件は前と同じ答え、20 万桁は前と同じ出力（qemu 3 回、precision.sh PASS）、サニタイザー 88 依頼で 0・0・0（前と同じ。違うのは commands だけ）、画面の CAS・グラフの試験 6 本。CI の全段は GitHub で。
   - 動きの違い 1 つ：pure の命令では、表の確かめが命令自身の確かめより先に動く（どちらも ok: false）。
 - **（12-21 21:xx）手元に残した CA06・RW08 の変更（wt-fx、fix/ca06-rw08-221）は commit も push もしていない。今後も出さない。** 中身は 20:3x の欄のとおり（0085・style.css・test-review201.js）。QCalc実装2 の直しと重ならない。
-- **次**：段 4（refactor/k4-stats-input-221）。触る部品は着手のときに書く。
+- **（12-21 21:xx）段 4 に着手：refactor/k4-stats-input-221（基点 ffe593b8）。順は統計 → 入力（K7 の読み方）→ 待ち。** 部品は段ごとに足して書く。
+  - 4a 統計の入口（§2.2、K1・K5）で触る所：
+    - 0400 の numbersTo・answerNumber
+    - 0460 の statPlain・statTextTo・statsAmbiguous
+    - 0470 の statsWith・statsNow
+    - 0110 と 0130 の「統計へ」の 1 行ずつ
+    - 0050 の起動のときの統計の 2 行
+    - core/src/numbers.ts（足すだけ）、core/src/operand.ts（新）
+  - QCalc実装2 の K8・CSV（0070・0550・core/src/history.ts）には触らない。触る必要が出たら先にここに書く。
 - **（12-21 14:5x、レビュー担当 14:36・D-087）リファクタリングの段 1E・2・4・5 の担当を宣言する。** 段ごとに refactor/ のブランチ（基点 integration/2.2.1）。
   - **段 1E（エンジン、WW-3）**：refactor/k2-engine-plot-221（worktree wt-k2e）。
     - bridge/qalc-engine.cc の cmd_plot・cmd_plot3d に plot_changes_something を足した。calc の先出しと同じく、:= は expression_contains_save_function、save などは changes_something で見る。式と範囲の欄の両方を見る。
