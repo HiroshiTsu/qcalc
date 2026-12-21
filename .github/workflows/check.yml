@@ -107,6 +107,8 @@ jobs:
         run: node --test tests/refactor/input-hist-low.cjs
       - name: The memory keys keep the value the next calculation needs, one operation after another (the reviewer's whole review of 12-21, CW-1 and CW-2; QCalc実装2) - failed before its fix
         run: node --test tests/refactor/memory-keys-221.cjs
+      - name: A line worked out again for #n never runs a definition again, and a line of a history file is not worked out (the reviewer's whole review of 12-21, CW-4; QCalc実装2) - failed before its fix
+        run: node --test tests/refactor/refine-221.cjs
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
         run: node core/tools/ratchet.mjs
       - name: The TypeScript errors of app.js (checkJs) may not go up (2.2.0)
