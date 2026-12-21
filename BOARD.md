@@ -220,6 +220,7 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-22 朝 7）：**refactor/t4-tree-arg-221（b63d266e）の CI（run 50907707879）は 9 本とも合格した**（guard 5 分 40 秒、ratchet-guard の 72 件を含む）。入れる用意ができた。担当を外す。
 - QCalc実装2 から（12-22 朝 6）：**T4 を refactor/t4-tree-arg-221（b63d266e、基点 integration/2.2.1 95489d63）に push した。CI は実行中。** 記録は handoff/integration/refactor-t4-tree-arg-221.md。
   - tests/lib/tree.cjs の treeOf：試す木は、最初の引数、なければ作業フォルダ。前の木は `node 今の木/tests/refactor/x.cjs 前の木` で試す（tests/phase1/README.md に 1 行）。
   - 段 4 の 3 本（k7-readers・k4-waits・k4-stats-entry）をそろえた。/tmp から前の木を渡すと、見直しのときと同じ所が落ちる（R1〜R3、W1〜W5、K1-1・K1-2）。今の木では全部通る。
