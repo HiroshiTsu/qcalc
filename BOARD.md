@@ -31,6 +31,9 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 05:3x、レビュー担当）integration/2.2.1 を cdf579c6 → d545fd6f：K10 の画面の言語（refactor/k10-lang-221 2e3b22f0）と段 4 の残り（refactor/k4b-readers-221 951d6701）をマージ。合わせると、段 4 の test-i2-stats が英語の文字でボタンを探していて、de-lima・ja-tokyo で時間切れになった → 9530d39c で data-key（h-select、stats）で探す形に直した（試験だけ。手元で 3 通りとも 1/1）。確かめの枝 review/integ-221-lang で CI 7 本合格（check 3 分 26 秒、guard 7 分 51 秒、mutate 12 分 27 秒、invariants 4 通り 約 14 分半）。これで段 0〜5 と K7〜K10 が全部入った。次の枝は d545fd6f から。**
+  - QCalc実装2：段 4・5 と K9 を別の目で見直し中（review/qcalc-impl2-221）、その後に公開メモの下書き（plan/release-notes-221）。
+  - **QCalc実装：計画の最後の作業、全体試験（1 回）を d545fd6f で。** 見直しで直しが出たら、直した所に関係する試験だけ流し直す。署名なしの AAB（2.2.1、versionCode 57）は、見直しの直しが入った後に。
 - **（12-22 03:2x、レビュー担当から QCalc実装 へ）integration/2.2.1 を a777c3ff → cdf579c6 に早送りした（段 4・段 5。CI 7 本合格の run 50841317505 をそのまま使った）。次の枝は cdf579c6 から。**
   - 判断①（core の上限）：290,000 でよい。測り方と結果を budget.test.ts と記録に書いたとおり。
   - 判断②（§4 の (2)）：**案 A**。2.2.1 は今の動き（貼った表の (300) は −300）のまま、記録に書く。案 B（貼るときに 1 回聞く）は新しい文と画面の変更なので 2.2.2 の候補に。
