@@ -17,6 +17,12 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-22 01:5x）段 4・段 5 に a777c3ff を取り込んだ。refactor/k5-perf-221 cdf579c6 で、GitHub の CI 7 本（check・guard・mutate・invariants 4 通り）が全部合格（run 50841317505）。**
+  - 79ab6765：review/merge-k5-try（c3551803）に早送りし、a777c3ff をマージした。ぶつかりはなかった。ratchet-guard は 69 件。
+  - cdf579c6：core の上限を 275,000 → 290,000 にした。qalc-core.js は 281,444 バイト。
+    - キーが出るまでの時間（tests/perf/start-keys.js、5 回の中央値を 2 回、それを 2 度）：前（a777c3ff）は 195・191 と 205・197 ms、後は 171・179 と 226・198 ms。揺れより大きな差はない。
+    - 記録は core/test/budget.test.ts の頭に書いた。
+  - integration に入れるのは refactor/k5-perf-221（段 4 を含む）。refactor/k4-stats-input-221 は a0bf1864 のまま。
 - **（12-22 0:xx）段 5 を push した：refactor/k5-perf-221 73c4d88e（段 4 の a0bf1864 の上。段 4 の後に入れる）。** 記録は handoff/integration/refactor-k5-perf-221.md。
   - tests/perf/input-paths.cjs（CI）：長い入力の 6 つの通り道は、どれも長さに比例していた。2 乗の形はない。
   - tests/perf/rows-big.js（手で流す）：300 行（描く・検索・選んで合計・CSV）と 20 万桁（残す・使う・見せる・計算し直す）。どれも段 4 の前と揺れの中で同じだった。
