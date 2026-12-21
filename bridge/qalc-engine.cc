@@ -1490,7 +1490,18 @@ static string cmd_set_tz(const JVal &req, JOut &out) {
 // stays undefined), and the page sends "x = 2" or "y = …" for lines of its own
 static bool text_changes_something(const string &text, const EvaluationOptions &eo) {
 	if(too_deeply_nested(text)) return false;  // (refused by the command itself)
-	string s = CALCULATOR->unlocalizeExpression(text, eo.parse_options);
+	// ((N-1) a run of more than 30 digits read as one digit: digits define nothing, and the parse of a value of 200,000 digits given back
+	// as ans took 1.4 s on a PC for this check alone)
+	string t;
+	t.reserve(text.size() < 4096 ? text.size() : 4096);
+	for(size_t i = 0; i < text.size();) {
+		size_t j = i;
+		while(j < text.size() && text[j] >= '0' && text[j] <= '9') j++;
+		if(j - i > 30) { t += '1'; i = j; }
+		else if(j > i) { t.append(text, i, j - i); i = j; }
+		else t += text[i++];
+	}
+	string s = CALCULATOR->unlocalizeExpression(t, eo.parse_options);
 	if(s.find(":=") != string::npos && expression_contains_save_function(s, eo.parse_options)) return true;
 	string from_str = s, to_str;
 	CALCULATOR->parseComments(from_str, eo.parse_options);
@@ -1508,6 +1519,11 @@ static string cmd_set_ans(const JVal &req, JOut &out) {
 	if(too_deeply_nested(expr)) return "The expression is nested too deeply";
 	EvaluationOptions eo = default_user_evaluation_options;
 	eo.parse_options.comma_as_separator = false;
+	// ((2.2.1, N-1 of stage 0 (refactor/guards-221, I1-E4), the owner's decision of 12-21) the value given back as ans only computes, as a
+	// graph (stage 1E): one that defines or saves something (":=", save(…) and the other functions of changes_something) is refused
+	// before it is worked out. Until then set_ans "save(7, \"i1q\")" made i1q 7. The page gives it the values of its lines (numbers and
+	// the expressions of their answers), which do neither: nothing it sends is refused
+	if(text_changes_something(expr, eo)) return "A value given back as ans cannot define or save anything";
 	// ((2.1.0, fix/ans-restore) "approx": the decimal of an approximate line that has no exact form (ln 2 with 200,000 digits), as it was
 	// shown: approximate again (a floating-point number), not an exact decimal (whose next answers, exact numbers of 200,000 digits, took
 	// minutes) nor an interval (which shows one or two digits fewer)
