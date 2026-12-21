@@ -339,7 +339,8 @@
   // ((2.2.0, ChatGPT's 2nd review, QRF-57) and how a value kept from a tool was rounded (shownRound, shownHow, round, formula): a line of a tool edited
   // into an expression kept them, and #n of its new approximate answer had no ± ((1.414), not (1.414±5E-4)); putEntry forgets what was
   // worked out again from the old answer (bigCache, hpCache)
-  const ENTRY_KEYS = ['expr', 'result', 'approx', 'cmp', 'base', 'angle', 'msgs', 'cut', 'tail', 'input', 'big', 'edited', 'prec', 'cas', 'ign', 'units', 'shownRound', 'shownHow', 'round', 'formula'];
+  // ((2.2.1, stage 4, K8) the list from the one table of the parts of a line (core/src/history.ts ROW_FIELDS: edit 'new')
+  const ENTRY_KEYS = QalcCore.history.EDIT_KEYS;
   const snapEntry = (h) => { const s = {}; for (const k of ENTRY_KEYS) if (k in h) s[k] = h[k]; return s; };
   function putEntry(h, s) { forgetWorked(h); for (const k of ENTRY_KEYS) delete h[k]; Object.assign(h, s); rpnFill(h); } // ((2.0.0, 0-A-2) the RPN stack follows)
   // a line worked out again in place (the settings of now): its new fields, or { error }

@@ -22,7 +22,8 @@ S2=$!
 trap 'kill $S1 $S2 2>/dev/null' EXIT
 for p in "$P1" "$P2"; do for i in $(seq 1 60); do curl -s -o /dev/null "http://127.0.0.1:$p/" && break; sleep 1; done; done
 fail=0
-for t in i1-noeffects i2-display i4-fresh; do
+# ((2.2.1, stage 4, K8) and the history file written and read back over every part of the table of a line
+for t in i1-noeffects i2-display i4-fresh k8-rows; do
   BASE="http://127.0.0.1:$P1/" node "tests/ui/test-$t.js" > "$OUT/$t.log" 2>&1 || fail=1
   tail -4 "$OUT/$t.log"
   grep -m3 -E "Error:|Cannot find|not found" "$OUT/$t.log" || true
