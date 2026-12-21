@@ -3257,12 +3257,12 @@
     // (1.16.0, R3: the line being edited is previewed with the angle unit it keeps, as = works it out; until then the preview of
     // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
-    const cg = commitGen; // ((fix/preview-after-eq) = pressed while this preview is worked out: its answer is not shown
+    const cg = commitGen.now(); // ((fix/preview-after-eq) = pressed while this preview is worked out: its answer is not shown
     let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes);
     r = lossPreview(r, rx.expr, po); // ((2.1.0, fix/interval-answer) an answer whose digits are lost: not shown ("…"), = works it out again
     if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
     previewBusy = false;
-    if (exprEl.value.trim() === raw && !committing && cg === commitGen && edH === (histEdit ? histEdit.h : null)) showPreview(r);
+    if (exprEl.value.trim() === raw && !committing && commitGen.current(cg) && edH === (histEdit ? histEdit.h : null)) showPreview(r);
     if (previewAgain) { previewAgain = false; runPreview(); }
   }
   // Result text as shown: dates without the quotes the engine puts around them, and digit groups.
@@ -4911,7 +4911,7 @@
   // that = was worked out. Until then an = that was decided at once (in degrees, laplace(…): "Giac works in radians") was followed by
   // the reply of the slower preview, which replaced its message (seen with the engine under qemu; on a phone with an engine slower
   // than the hand)
-  let commitGen = 0;
+  const commitGen = QalcCore.async.latest('commitPreview');
   // given (1.16.0, the review of 11-24, R5): an expression worked out as a new line without the field being read or changed
   // (the next steps under an answer); until then they were put into the field and what was being typed was lost
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
@@ -4959,7 +4959,7 @@
       return;
     }
     committing = true;
-    commitGen++;
+    commitGen.next();
     stopping = false;
     if (given === undefined) hideFromBand(); // (1.16.2, M1)
     clearTimeout(previewTimer);
@@ -7678,11 +7678,11 @@
   // phone at every start, and again after every result once the history was full, as the oldest
   // line then went and the whole history was drawn again. olderLeft: the oldest lines not drawn yet.
   const HIST_CHUNK = 40;
-  let olderLeft = 0, olderJob = 0;
+  let olderLeft = 0; const olderJob = QalcCore.async.latest('olderLines');
   function renderHistory(scroll) {
     histEl.textContent = '';
     olderLeft = 0;
-    olderJob++;
+    olderJob.next();
     if (!history.length) {
       // nothing calculated yet: say what to do and offer a few examples to try
       const chips = el('div', { class: 'ex-chips' });
@@ -7715,7 +7715,7 @@
     fitMatrices(histEl);
     if (scroll) { histEl.scrollTop = histEl.scrollHeight; histPinned = true; }
     olderLeft = first;
-    if (olderLeft) drawOlderLater(olderJob);
+    if (olderLeft) drawOlderLater(olderJob.now());
     markHistScrolled();
   }
   function drawOlderLater(job) {
@@ -7723,7 +7723,7 @@
     else setTimeout(() => drawOlder(job), 30);
   }
   function drawOlder(job) {
-    if (job !== olderJob || olderLeft <= 0) return;
+    if (!olderJob.current(job) || olderLeft <= 0) return;
     const to = Math.min(olderLeft, history.length), from = Math.max(0, to - HIST_CHUNK);
     const items = [];
     for (let i = from; i < to; i++) if (!history[i].star) items.push(historyItem(history[i]));
@@ -7737,7 +7737,7 @@
     if (histFiltered()) filterHistory();
   }
   // all lines drawn now (to search them)
-  function drawAllOlder() { while (olderLeft > 0) drawOlder(olderJob); }
+  function drawAllOlder() { while (olderLeft > 0) drawOlder(olderJob.now()); }
   // (1.15.0) the expression of a line of the history written as above the input field: × for *, √ for sqrt, π for pi,
   // and a simple power raised (x^2 → x², 10^-3 → 10⁻³); what is in quotes stays. Only the display: touching the line
   // puts back the expression as typed
@@ -28883,7 +28883,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const p = panel('notes', tr('t.calculation-notes.3f9344', 'Calculation notes', '計算メモ'), (p) => {
       const saved = store.get('qalc.notes', null) || {};
       // ((2.1.0, fix/notes-memo-limit) every memo saved (until then the first 50: a 51st was lost at the next save)
-      const N = { memos: Array.isArray(saved.memos) && saved.memos.length ? saved.memos.slice() : [{ id: 1, title: tr('t.memo-1.ba745a', 'Memo 1', 'メモ 1'), lines: NOTE_EX()[0][1].map(decSign) }], cur: saved.cur || 1, seq: 0, cache: [], focus: null };
+      const N = { memos: Array.isArray(saved.memos) && saved.memos.length ? saved.memos.slice() : [{ id: 1, title: tr('t.memo-1.ba745a', 'Memo 1', 'メモ 1'), lines: NOTE_EX()[0][1].map(decSign) }], cur: saved.cur || 1, gen: QalcCore.async.latest('notes'), cache: [], focus: null };
       if (!N.memos.some((m) => m.id === N.cur)) N.cur = N.memos[0].id;
       const memo = () => N.memos.find((m) => m.id === N.cur) || N.memos[0];
       const isTable = () => memo().kind === 'table' && memo().table && Array.isArray(memo().table.cols);
@@ -29020,7 +29020,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // the results from line `from` on (the lines above keep theirs)
       const run = async (from) => {
         if (isTable()) { runTable(); return; }
-        const seq = ++N.seq, L = memo().lines, rows = list.querySelectorAll('.note-line');
+        const seq = N.gen.next(), L = memo().lines, rows = list.querySelectorAll('.note-line');
         // (what the lines above give: their names, the value of the line above, the start of the sum)
         // ((2.1.0, fix/notes-d035, B-10 R3-12, D-035) and the lines in error a line may rely on: prevErr, the line above when it is in error
         // (for ans); errNames, the names whose line is in error; sumErr, the first line in error since the last total (for a total). Such a
@@ -29048,7 +29048,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const DEP = /\u0000(\d+)\u0000/;
         const depErr = (n) => trf('t.fix-the-error-on-line-above.630aaa', 'Fix the error on line {0} above', '上の {0} 行目のエラーを直してください', n);
         for (let i = from; i < L.length; i++) {
-          if (seq !== N.seq) return;
+          if (!N.gen.current(seq)) return;
           const text = String(L[i] || ''), res = rows[i] && rows[i].querySelector('.note-res'), c = { text };
           N.cache[i] = c;
           if (!text.trim() || NOTE_COMMENT.test(text)) { c.done = true; if (res) { res.textContent = ''; res.classList.remove('bad'); } continue; }
@@ -29100,7 +29100,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             continue;
           }
           const r = await withGiac(ex.expr, engineOpts(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts(), timeout: 4000 })); // ((2.1.0, LOW-5) and Giac
-          if (seq !== N.seq) return;
+          if (!N.gen.current(seq)) return;
           c.done = true;
           // ((2.1.0) an answer the engine did not work out, as after = (undoneMessage): ∫₀^∞ sin x / x dx was "= Si(x) + C" in the notes)
           const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, ex.expr) : '';
@@ -29122,7 +29122,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         msg.textContent = '';
       };
       // ---- the table (1.16.0): the columns, the cells, the formula columns and the totals worked out
-      const TB = { seq: 0, calc: new Map(), fx: [], foot: [] };
+      const TB = { gen: QalcCore.async.latest('notesTable'), calc: new Map(), fx: [], foot: [] };
       // (a cell shows its value without "= "; an average with 8 significant digits at most: 1040 / 3 ≈ 346.66667)
       const calcOne = async (expr, prec, more) => {
         const key = (prec || '') + '|' + (more ? JSON.stringify(more) : '') + '|' + expr;
@@ -29311,7 +29311,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       const runTable = async () => {
         if (!isTable()) return;
-        const seq = ++TB.seq, t = memo().table, nr = t.rows.length, nc = t.cols.length;
+        const seq = TB.gen.next(), t = memo().table, nr = t.rows.length, nc = t.cols.length;
         // the cells as expressions: the cells typed (with their units), the formula cells worked out; null: empty or a word
         const ex = t.rows.map(() => new Array(nc).fill(null));
         for (let j = 0; j < nc; j++) {
@@ -29337,7 +29337,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             if (blank || !uses.length && !c.f.trim()) { paint(b, null, true); continue; }
             if (word) { paint(b, { ok: false, err: trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', word) }); continue; }
             const v = await calcOne(noteExpand(normalizeExpr(c.f), names, null).expr);
-            if (seq !== TB.seq) return;
+            if (!TB.gen.current(seq)) return;
             ex[i][j] = v.ok ? v.expr : null;
             paint(b, v);
           }
@@ -29349,7 +29349,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           for (let i = 0; i < nr; i++) if (ex[i][j] !== null) parts.push('(' + ex[i][j] + ')');
           if (!parts.length) { paint(f.tot, null, true); paint(f.avg, null, true); continue; }
           let tot = await calcOne(parts.join(' + '));
-          if (seq !== TB.seq) return;
+          if (!TB.gen.current(seq)) return;
           // (1.16.0, the owner's note of 11-24, P2) a cell with a digit that is not a value ("apples 2 pcs" as the name of an
           // item) made the total "… is not a variable, function or unit": such cells left out of the total and the average
           if (!tot.ok && !t.cols[j].f) {
@@ -29357,12 +29357,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             for (let i = 0; i < nr; i++) {
               if (ex[i][j] === null) continue;
               const v = await calcOne(ex[i][j]);
-              if (seq !== TB.seq) return;
+              if (!TB.gen.current(seq)) return;
               if (v.ok) parts.push('(' + ex[i][j] + ')');
             }
             if (!parts.length) { paint(f.tot, null, true); paint(f.avg, null, true); continue; }
             tot = await calcOne(parts.join(' + '));
-            if (seq !== TB.seq) return;
+            if (!TB.gen.current(seq)) return;
           }
           // (1.16.0, the owner's note of 11-24, L4) values of different units in a column (3 kg and 2) stay a sum ("3 kg + 2"):
           // said in the total and the average, not shown as their values
@@ -29375,7 +29375,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // (L5) the average of money with 2 decimals, as the average cost of the stocks (¥183.33, €1.83)
           const isMoney = tot.ok && /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(top);
           const avg = await calcOne('(' + parts.join(' + ') + ') / ' + parts.length, isMoney ? 0 : 8, isMoney ? { fraction: 'decimal', max_decimals: Math.max(2, MONEY().dec) } : null);
-          if (seq !== TB.seq) return;
+          if (!TB.gen.current(seq)) return;
           paint(f.avg, avg);
         }
         TB.ex = ex;
@@ -30399,7 +30399,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const distHint = el('div', { class: 'form-hint', text: tr('t.in-the-input-field-too.6a8abe', 'In the input field too: normdist(x, μ, σ, 1) is P(X ≤ x), normdistinv(P, μ, σ) its quantile; binomdist(k, n, p, 1), poisson(k, λ, 1), tdist(x, ν, 1), tdistinv(P, ν), chisqdist(x, k, 1), chisqdistinv(P, k). Without the last 1: the density (P(X = k) for the binomial and Poisson). Tap a result for its expression.',
         '入力欄でも使えます：normdist(x, μ, σ, 1) が P(X ≤ x)、normdistinv(P, μ, σ) がその分位点。binomdist(k, n, p, 1)・poisson(k, λ, 1)・tdist(x, ν, 1)・tdistinv(P, ν)・chisqdist(x, k, 1)・chisqdistinv(P, k)。最後の 1 を省くと密度（二項・ポアソンは P(X = k)）。結果をタップすると式を使えます。') });
       const distBox = el('div', { class: 'stat-dist' }, distSeg, distPars, rangeRow, rangeInfo, qRow, distMsg, distChart, distOut, distShare, distHint);
-      let distSeq = 0;
+      const distGen = QalcCore.async.latest('distribution');
       // ((B-10 R6-01) the values of before (−1.96, 0.975 …) in the number format: 0.975 kept as it was with a decimal comma was read 975; a
       // value kept that is still that of before in the engine's form and read otherwise now is put right)
       const dAt = () => {
@@ -30423,7 +30423,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         aIn.value = at.a; bIn.value = at.b; qIn.value = at.q;
       };
       const runDist = async () => {
-        const seq = ++distSeq, k = D.dist.k, def = DISTS().find((d) => d[0] === k), disc = def[3];
+        const seq = distGen.next(), k = D.dist.k, def = DISTS().find((d) => d[0] === k), disc = def[3];
         distMsg.textContent = ''; distOut.textContent = '';
         const P = {}, PIn = D.dist.P[k] || {}, PT = {};
         for (const [pk, , d0] of def[2]) { P[pk] = statVal(PIn[pk] !== undefined ? PIn[pk] : decSign(d0)); PT[pk] = statPlain(PIn[pk] !== undefined ? PIn[pk] : decSign(d0)); }
@@ -30486,7 +30486,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // the numbers from the engine, one after the other (a newer change wins)
         for (const [name, small, e, main, kind] of rows) {
           const v = kind === 'k' ? [qx] : e === '1' ? [1] : e === '0' ? [0] : await resultNumbers(e);
-          if (seq !== distSeq) return;
+          if (!distGen.current(seq)) return;
           const shown = v ? (kind === 'k' ? String(v[0]) : F6(Math.abs(v[0]) < 1e-300 ? 0 : v[0])) : '—';
           if (kind === 'q' && v) qx = v[0];
           row(distOut, name, small, shown, v ? e : '', !!main);
@@ -30555,7 +30555,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function openConverter() {
     const p = panel('convert', tr('t.convert-units-and-currencies.7e4c55', 'Convert units and currencies', '単位・通貨の換算'), (p) => {
       const saved = store.get('qalc.conv', null) || {};
-      const C = { kind: saved.kind || 'Length', a: saved.a || '', b: saved.b || '', from: 'a', seq: 0, units: [] };
+      const C = { kind: saved.kind || 'Length', a: saved.a || '', b: saved.b || '', from: 'a', gen: QalcCore.async.latest('convert'), units: [] };
       const save = () => store.set('qalc.conv', { kind: C.kind, a: uA.value, b: uB.value, va: vA.value });
       const vA = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', value: typeof saved.va === 'string' ? saved.va : '1', 'aria-label': tr('t.value-to-convert.99202d', 'Value to convert', '換算する値') });
       const vB = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', 'aria-label': tr('t.converted-value.448b80', 'Converted value', '換算した値') });
@@ -30606,7 +30606,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         save();
       };
       const convert = debounce(async () => {
-        const seq = ++C.seq, src = C.from === 'a' ? vA : vB, dst = C.from === 'a' ? vB : vA, su = C.from === 'a' ? uA.value : uB.value, du = C.from === 'a' ? uB.value : uA.value;
+        const seq = C.gen.next(), src = C.from === 'a' ? vA : vB, dst = C.from === 'a' ? vB : vA, su = C.from === 'a' ? uA.value : uB.value, du = C.from === 'a' ? uB.value : uA.value;
         msg.textContent = ''; outs.textContent = '';
         const raw = src.value.trim();
         if (!raw) { dst.value = ''; return; }
@@ -30616,7 +30616,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // only as a number without a unit, finite and above 0 (it was refused: a number only)
           if (!Number.isFinite(x)) {
             const r = await Bridge.send('calc', { expr: normalizeExpr(raw), opts: Object.assign(engineOpts(), { approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: 20 }), timeout: 3000 });
-            if (seq !== C.seq) return;
+            if (!C.gen.current(seq)) return;
             const res = r.ok && !r.timeout && r.result && !(r.messages || []).some((e) => e.type === 'error') ? r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '') : '';
             const m = /^([−-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[−+-]?\d+)?)$/.exec(res);
             x = m ? Number(m[1].replace('−', '-')) : NaN;
@@ -30652,11 +30652,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const answer = (r) => { const res = r.ok && r.result ? r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '') : ''; return res.match(/^([−-]?[\d.]+(?:E[−+-]?\d+)?)\s*(°?[A-Za-zµ°]*)$/); };
         const p1 = digitsPrecision('convert', auto, Math.abs(boxAmount(raw)) || 0);
         let r = await ask(p1);
-        if (seq !== C.seq) return;
+        if (!C.gen.current(seq)) return;
         let m = answer(r);
         if (m) {
           const p2 = digitsPrecision('convert', auto, Math.abs(Number(m[1].replace('−', '-'))));
-          if (p2 > p1) { r = await ask(p2); if (seq !== C.seq) return; m = answer(r); }
+          if (p2 > p1) { r = await ask(p2); if (!C.gen.current(seq)) return; m = answer(r); }
         }
         if (!r.ok || r.timeout || !m || (!temp && m[2]) || (r.messages || []).some((x) => x.type === 'error')) { msg.textContent = localMessage(r.error) || tr('t.this-cannot-be-converted.5ff110', 'This cannot be converted: check the value', '換算できません。値を確かめてください'); dst.value = ''; return; }
         const rule = digitsRule('convert', auto);
@@ -31023,7 +31023,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // ((2.0.0, item 31) a file for the CAD tool read by the phone (CadImport): its parts taken one by one (Base64 of 1 MB each), a part a
   // moment so that the screen goes on (the tool says how much is read), then given to the tool; the phone lets its bytes go
-  let cadSeq = 0;
+  const cadGen = QalcCore.async.latest('cad');
   // ((2.0.0, the review of 12-07 14:38, 2) the tool opened first when it is not (the page loaded again while the picker was open), as the
   // calculation notes are for a file shared: the trial that was going on goes on (trycadWasOn); then the file given to it
   async function cadTool() {
@@ -31039,13 +31039,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const Q = await cadTool();
     if (!Q || ev.cancelled) return;
     if (ev.error) { Q.error({ code: ev.error === 'too-big' ? 'too-big' : 'read' }); return; }
-    const size = Number(ev.size), parts = Number(ev.parts), my = ++cadSeq;
+    const size = Number(ev.size), parts = Number(ev.parts), my = cadGen.next();
     if (!(size > 0) || !(parts > 0) || size > 64 * 1024 * 1024 || !window.QalcNative || !QalcNative.cadPart) { Q.error({ code: 'read' }); return; }
     let bytes;
     try { bytes = new Uint8Array(size); } catch (e) { Q.error({ code: 'too-big' }); return; }
     let at = 0;
     for (let k = 0; k < parts; k++) {
-      if (my !== cadSeq) return;
+      if (!cadGen.current(my)) return;
       Q.progress(trf('t.reading-of-mb.9a3293', 'Reading… {0} of {1} MB', '読み込み中… {1} MB のうち {0} MB', Math.round(at / 1048576), Math.max(1, Math.round(size / 1048576))));
       await new Promise((r) => setTimeout(r, 0));
       let b64 = '';
@@ -31153,11 +31153,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const IT = await loadIT();
     try { return { ok: true, r: IT.calc(kind, raw, itApi(), dry) }; } catch (e) { return { ok: false, error: IT.errText(e, itApi()) }; }
   }
-  let itSeq = 0;
+  const itGen = QalcCore.async.latest('itPreview');
   async function itPreview(kind, raw) {
-    const my = ++itSeq;
+    const my = itGen.next();
     const w = await itWork(kind, raw, true);
-    if (my !== itSeq || exprEl.value.trim() !== raw) return;
+    if (!itGen.current(my) || exprEl.value.trim() !== raw) return;
     showPreview(null);
     if (w.ok) { previewEl.textContent = (/=/.test(w.r.answer) ? '' : '= ') + w.r.answer; msgEl.textContent = w.r.note || ''; msgEl.className = 'msg'; }
     else { msgEl.textContent = w.error; msgEl.className = 'msg error'; }
@@ -31584,15 +31584,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         notes.append(el('div', { class: 'phys-cond' }, el('b', { text: tr('t.when-it-may-be-used.3068d2', 'When it may be used: ', '使える条件：') }), F[6]), el('div', { class: 'phys-err' }, el('b', { text: tr('t.a-mistake-often-made.f03bb9', 'A mistake often made: ', 'よくある間違い：') }), F[7]));
       };
-      let seq = 0;
+      const physGen = QalcCore.async.latest('physics');
       const run = debounce(async () => {
-        const my = ++seq;
+        const my = physGen.next();
         if (/^own:/.test(st.id)) { runOwn(my); return; }
         const F = cur(); if (!F) return;
         const f = findOf(F), PVn = PV();
         let res;
         try { res = await physSolve(F, f, vals()); } catch (e) { res = { msg: tr('t.could-not-calculate-this.f27a9a', 'Could not calculate this', '計算できませんでした') }; }
-        if (my !== seq) return;
+        if (!physGen.current(my)) return;
         outs.textContent = ''; msg.textContent = '';
         if (res.msg) { msg.textContent = res.msg; outs.hidden = true; if (res.bad && inputs[res.bad]) inputs[res.bad].setAttribute('aria-invalid', 'true'); return; }
         outs.hidden = false;
@@ -31673,7 +31673,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         });
         const expr = 'solve((' + put(normalizeExpr(parts[0])) + ') = (' + put(normalizeExpr(parts[1])) + '), x)';
         const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10 }), timeout: 6000 });
-        if (my !== seq) return;
+        if (!physGen.current(my)) return;
         const err = (r.messages || []).find((m) => m.type === 'error');
         if (!r.ok || r.timeout || err || !r.result || /solve\(/.test(r.result)) { msg.textContent = (err && localMessage(err.text)) || tr('t.the-engine-could-not-solve.ff7a4d', 'The engine could not solve it for this quantity', 'この量についてエンジンで解けませんでした'); return; }
         outs.hidden = false;
@@ -32278,7 +32278,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const saved = store.get('qalc.tool.practice', null) || {};
       const st = { u: ['lin', 'quad', 'diff'].indexOf(saved.u) >= 0 || prIsIT(saved.u) ? saved.u : 'lin', lv: [1, 2, 3].indexOf(saved.lv) >= 0 ? saved.lv : 1 };
       const save = () => store.set('qalc.tool.practice', st);
-      let P = null, served = 0, tried = false, right = 0, done = 0, seq = 0;
+      let P = null, served = 0, tried = false, right = 0, done = 0; const prGen = QalcCore.async.latest('practice');
       const seg = (items, get, set, label) => {
         const box = el('span', { class: 'seg mini', role: 'group', 'aria-label': label });
         const draw = () => { for (const b of box.children) { const on = String(get()) === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); } };
@@ -32314,7 +32314,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         bRedo.textContent = trf('t.try-the-ones-i-got-wrong.8c0547', 'Try the ones I got wrong ({0})', 'まちがえた問題を解く（{0}）', n);
       }
       function next(redo) {
-        const my = ++seq;
+        const my = prGen.next();
         const l = prRedo(), mine = l.filter((x) => x.u === st.u && x.lv === st.lv);
         served++;
         if (redo && l.length) { P = mine[0] || l[0]; st.u = P.u; st.lv = P.lv; save(); }
@@ -32334,11 +32334,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       }
       async function check() {
         if (!P) return;
-        const my = seq, Pn = P;
+        const my = prGen.now(), Pn = P;
         res.textContent = tr('t.checking.820d60', 'Checking…', '確かめています…');
         let r;
         try { r = await prJudge(Pn, inp.value); } catch (e) { r = { msg: tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした') }; }
-        if (my !== seq) return;
+        if (!prGen.current(my)) return;
         res.textContent = '';
         if (r.empty) { res.append(el('div', { class: 'pr-msg', text: tr('t.type-your-answer-first.a68172', 'Type your answer first', '先に答えを入れてください') })); inp.focus(); return; }
         if (r.msg) { inp.setAttribute('aria-invalid', 'true'); res.append(el('div', { class: 'pr-msg', text: r.msg })); return; }
@@ -32357,7 +32357,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         bSteps.hidden = prIsIT(Pn.u) && !Pn.tool; bShow.hidden = false;
         drawScore();
         const h = await prHint(Pn);
-        if (my !== seq || !h) return;
+        if (!prGen.current(my) || !h) return;
         hint.textContent = '';
         hint.append(el('div', { class: 'pr-hint-h', text: prIsIT(Pn.u) ? tr('t.hint.2284d0', 'Hint', 'ヒント') : tr('t.hint-the-first-line-of-the.1789a4', 'Hint: the first line of the steps', 'ヒント：途中式の最初の 1 行') }), el('div', { class: 'st-why', text: h.why }), el('div', { class: 'pr-hint-m', text: toDisplay(h.text) }));
         hint.hidden = false;
@@ -32616,13 +32616,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function symSlider(id) {
     const isInt = id === 'integral', c = el('canvas', { class: 'sd-canvas', 'aria-hidden': 'true' }), out = el('div', { class: 'sd-slide-v' });
     const range = el('input', { type: 'range', min: '1', max: '10', step: '1', value: '3', 'aria-label': isInt ? tr('t.the-upper-bound-b.d0b8ee', 'The upper bound b', '上端 b') : tr('t.the-last-n.15c560', 'The last n', '最後の n') });
-    let gen = 0;
+    const cardGen = QalcCore.async.latest('cardExample');
     const draw = () => {
       // ((QRF-49) Σ: QCalc's form sum(k^2, k, 1, n) shown and put into the field, the engine's order sum(\k^2, 1, n, \k) sent, as engineForm
       // sends what is typed in the field (the engine had said "k is not a valid variable", and the row was not shown))
-      const n = range.valueAsNumber, expr = isInt ? 'integrate(x^2, 0, ' + range.value + ')' : 'sum(k^2, k, 1, ' + range.value + ')', g0 = ++gen;
+      const n = range.valueAsNumber, expr = isInt ? 'integrate(x^2, 0, ' + range.value + ')' : 'sum(k^2, k, 1, ' + range.value + ')', g0 = cardGen.next();
       out.textContent = '';
-      cardExample(out, expr, () => g0 === gen, isInt ? undefined : 'sum(\\k^2, 1, ' + range.value + ', \\k)'); // (the answer of the newest position only)
+      cardExample(out, expr, () => cardGen.current(g0), isInt ? undefined : 'sum(\\k^2, 1, ' + range.value + ', \\k)'); // (the answer of the newest position only)
       const W = c.clientWidth || 280, H = 110, dpr = window.devicePixelRatio || 1, g = c.getContext('2d'), col = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#2563eb';
       c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); g.scale(dpr, dpr); g.fillStyle = col; g.strokeStyle = col; // num-ok: draw
       const X = (x) => W * x / 10, Y = (y) => H - H * y / 100; // num-ok: draw

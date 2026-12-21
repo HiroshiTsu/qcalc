@@ -807,11 +807,11 @@
   // phone at every start, and again after every result once the history was full, as the oldest
   // line then went and the whole history was drawn again. olderLeft: the oldest lines not drawn yet.
   const HIST_CHUNK = 40;
-  let olderLeft = 0, olderJob = 0;
+  let olderLeft = 0; const olderJob = QalcCore.async.latest('olderLines');
   function renderHistory(scroll) {
     histEl.textContent = '';
     olderLeft = 0;
-    olderJob++;
+    olderJob.next();
     if (!history.length) {
       // nothing calculated yet: say what to do and offer a few examples to try
       const chips = el('div', { class: 'ex-chips' });
@@ -844,7 +844,7 @@
     fitMatrices(histEl);
     if (scroll) { histEl.scrollTop = histEl.scrollHeight; histPinned = true; }
     olderLeft = first;
-    if (olderLeft) drawOlderLater(olderJob);
+    if (olderLeft) drawOlderLater(olderJob.now());
     markHistScrolled();
   }
   function drawOlderLater(job) {
@@ -852,7 +852,7 @@
     else setTimeout(() => drawOlder(job), 30);
   }
   function drawOlder(job) {
-    if (job !== olderJob || olderLeft <= 0) return;
+    if (!olderJob.current(job) || olderLeft <= 0) return;
     const to = Math.min(olderLeft, history.length), from = Math.max(0, to - HIST_CHUNK);
     const items = [];
     for (let i = from; i < to; i++) if (!history[i].star) items.push(historyItem(history[i]));
@@ -866,7 +866,7 @@
     if (histFiltered()) filterHistory();
   }
   // all lines drawn now (to search them)
-  function drawAllOlder() { while (olderLeft > 0) drawOlder(olderJob); }
+  function drawAllOlder() { while (olderLeft > 0) drawOlder(olderJob.now()); }
   // (1.15.0) the expression of a line of the history written as above the input field: × for *, √ for sqrt, π for pi,
   // and a simple power raised (x^2 → x², 10^-3 → 10⁻³); what is in quotes stays. Only the display: touching the line
   // puts back the expression as typed

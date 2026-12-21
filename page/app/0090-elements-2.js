@@ -330,12 +330,12 @@
     // (1.16.0, R3: the line being edited is previewed with the angle unit it keeps, as = works it out; until then the preview of
     // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
-    const cg = commitGen; // ((fix/preview-after-eq) = pressed while this preview is worked out: its answer is not shown
+    const cg = commitGen.now(); // ((fix/preview-after-eq) = pressed while this preview is worked out: its answer is not shown
     let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes);
     r = lossPreview(r, rx.expr, po); // ((2.1.0, fix/interval-answer) an answer whose digits are lost: not shown ("…"), = works it out again
     if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
     previewBusy = false;
-    if (exprEl.value.trim() === raw && !committing && cg === commitGen && edH === (histEdit ? histEdit.h : null)) showPreview(r);
+    if (exprEl.value.trim() === raw && !committing && commitGen.current(cg) && edH === (histEdit ? histEdit.h : null)) showPreview(r);
     if (previewAgain) { previewAgain = false; runPreview(); }
   }
   // Result text as shown: dates without the quotes the engine puts around them, and digit groups.

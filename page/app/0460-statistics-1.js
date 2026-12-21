@@ -759,7 +759,7 @@
     const p = panel('notes', tr('t.calculation-notes.3f9344', 'Calculation notes', '計算メモ'), (p) => {
       const saved = store.get('qalc.notes', null) || {};
       // ((2.1.0, fix/notes-memo-limit) every memo saved (until then the first 50: a 51st was lost at the next save)
-      const N = { memos: Array.isArray(saved.memos) && saved.memos.length ? saved.memos.slice() : [{ id: 1, title: tr('t.memo-1.ba745a', 'Memo 1', 'メモ 1'), lines: NOTE_EX()[0][1].map(decSign) }], cur: saved.cur || 1, seq: 0, cache: [], focus: null };
+      const N = { memos: Array.isArray(saved.memos) && saved.memos.length ? saved.memos.slice() : [{ id: 1, title: tr('t.memo-1.ba745a', 'Memo 1', 'メモ 1'), lines: NOTE_EX()[0][1].map(decSign) }], cur: saved.cur || 1, gen: QalcCore.async.latest('notes'), cache: [], focus: null };
       if (!N.memos.some((m) => m.id === N.cur)) N.cur = N.memos[0].id;
       const memo = () => N.memos.find((m) => m.id === N.cur) || N.memos[0];
       const isTable = () => memo().kind === 'table' && memo().table && Array.isArray(memo().table.cols);
@@ -896,7 +896,7 @@
       // the results from line `from` on (the lines above keep theirs)
       const run = async (from) => {
         if (isTable()) { runTable(); return; }
-        const seq = ++N.seq, L = memo().lines, rows = list.querySelectorAll('.note-line');
+        const seq = N.gen.next(), L = memo().lines, rows = list.querySelectorAll('.note-line');
         // (what the lines above give: their names, the value of the line above, the start of the sum)
         // ((2.1.0, fix/notes-d035, B-10 R3-12, D-035) and the lines in error a line may rely on: prevErr, the line above when it is in error
         // (for ans); errNames, the names whose line is in error; sumErr, the first line in error since the last total (for a total). Such a
@@ -924,7 +924,7 @@
         const DEP = /\u0000(\d+)\u0000/;
         const depErr = (n) => trf('t.fix-the-error-on-line-above.630aaa', 'Fix the error on line {0} above', '上の {0} 行目のエラーを直してください', n);
         for (let i = from; i < L.length; i++) {
-          if (seq !== N.seq) return;
+          if (!N.gen.current(seq)) return;
           const text = String(L[i] || ''), res = rows[i] && rows[i].querySelector('.note-res'), c = { text };
           N.cache[i] = c;
           if (!text.trim() || NOTE_COMMENT.test(text)) { c.done = true; if (res) { res.textContent = ''; res.classList.remove('bad'); } continue; }
@@ -976,7 +976,7 @@
             continue;
           }
           const r = await withGiac(ex.expr, engineOpts(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts(), timeout: 4000 })); // ((2.1.0, LOW-5) and Giac
-          if (seq !== N.seq) return;
+          if (!N.gen.current(seq)) return;
           c.done = true;
           // ((2.1.0) an answer the engine did not work out, as after = (undoneMessage): ∫₀^∞ sin x / x dx was "= Si(x) + C" in the notes)
           const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, ex.expr) : '';
@@ -998,7 +998,7 @@
         msg.textContent = '';
       };
       // ---- the table (1.16.0): the columns, the cells, the formula columns and the totals worked out
-      const TB = { seq: 0, calc: new Map(), fx: [], foot: [] };
+      const TB = { gen: QalcCore.async.latest('notesTable'), calc: new Map(), fx: [], foot: [] };
       // (a cell shows its value without "= "; an average with 8 significant digits at most: 1040 / 3 ≈ 346.66667)
       const calcOne = async (expr, prec, more) => {
         const key = (prec || '') + '|' + (more ? JSON.stringify(more) : '') + '|' + expr;
@@ -1187,7 +1187,7 @@
       };
       const runTable = async () => {
         if (!isTable()) return;
-        const seq = ++TB.seq, t = memo().table, nr = t.rows.length, nc = t.cols.length;
+        const seq = TB.gen.next(), t = memo().table, nr = t.rows.length, nc = t.cols.length;
         // the cells as expressions: the cells typed (with their units), the formula cells worked out; null: empty or a word
         const ex = t.rows.map(() => new Array(nc).fill(null));
         for (let j = 0; j < nc; j++) {
@@ -1213,7 +1213,7 @@
             if (blank || !uses.length && !c.f.trim()) { paint(b, null, true); continue; }
             if (word) { paint(b, { ok: false, err: trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', word) }); continue; }
             const v = await calcOne(noteExpand(normalizeExpr(c.f), names, null).expr);
-            if (seq !== TB.seq) return;
+            if (!TB.gen.current(seq)) return;
             ex[i][j] = v.ok ? v.expr : null;
             paint(b, v);
           }
@@ -1225,7 +1225,7 @@
           for (let i = 0; i < nr; i++) if (ex[i][j] !== null) parts.push('(' + ex[i][j] + ')');
           if (!parts.length) { paint(f.tot, null, true); paint(f.avg, null, true); continue; }
           let tot = await calcOne(parts.join(' + '));
-          if (seq !== TB.seq) return;
+          if (!TB.gen.current(seq)) return;
           // (1.16.0, the owner's note of 11-24, P2) a cell with a digit that is not a value ("apples 2 pcs" as the name of an
           // item) made the total "… is not a variable, function or unit": such cells left out of the total and the average
           if (!tot.ok && !t.cols[j].f) {
@@ -1233,12 +1233,12 @@
             for (let i = 0; i < nr; i++) {
               if (ex[i][j] === null) continue;
               const v = await calcOne(ex[i][j]);
-              if (seq !== TB.seq) return;
+              if (!TB.gen.current(seq)) return;
               if (v.ok) parts.push('(' + ex[i][j] + ')');
             }
             if (!parts.length) { paint(f.tot, null, true); paint(f.avg, null, true); continue; }
             tot = await calcOne(parts.join(' + '));
-            if (seq !== TB.seq) return;
+            if (!TB.gen.current(seq)) return;
           }
           // (1.16.0, the owner's note of 11-24, L4) values of different units in a column (3 kg and 2) stay a sum ("3 kg + 2"):
           // said in the total and the average, not shown as their values
@@ -1251,7 +1251,7 @@
           // (L5) the average of money with 2 decimals, as the average cost of the stocks (¥183.33, €1.83)
           const isMoney = tot.ok && /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(top);
           const avg = await calcOne('(' + parts.join(' + ') + ') / ' + parts.length, isMoney ? 0 : 8, isMoney ? { fraction: 'decimal', max_decimals: Math.max(2, MONEY().dec) } : null);
-          if (seq !== TB.seq) return;
+          if (!TB.gen.current(seq)) return;
           paint(f.avg, avg);
         }
         TB.ex = ex;

@@ -1,6 +1,6 @@
 # app.js の関数の地図（自動で作る：node core/tools/function-map.mjs）
 
-R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 35,686、ページの関数の一番上の関数 1,563、共有の変数（let）128。
+R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 35,686、ページの関数の一番上の関数 1,563、共有の変数（let）124。
 
 - 「書く変数」は、その関数（中の関数も含む）が代入する共有の変数。同じ名前を中で宣言した関数の分は数えない（簡単な決まり）。
 - 部分は app.js の「// ------- 名前」の区切り。行は今の app.js の行。
@@ -96,7 +96,6 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | digitsSeen | 26187 | 4 | 1 | digitsMark |
 | histReveal | 1419 | 3 | 1 | revealHistLine |
 | pinch | 1546 | 3 | 1 | bindPinch |
-| olderJob | 7681 | 3 | 1 | renderHistory |
 | engineName | 33550 | 3 | 1 | startEngine |
 | toastTimer | 289 | 2 | 1 | toast |
 | ansFromPage | 458 | 2 | 1 | setAnsFromPage |
@@ -106,6 +105,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | busyTimer | 4909 | 2 | 1 | commitWork |
 | flashTimer | 5203 | 2 | 1 | flashRecorded |
 | heldTimer | 304 | 1 | 1 | heldNote |
+| fitScales | 588 | 1 | 1 | applyTextSize |
 
 ## 部分ごとの関数
 
@@ -433,7 +433,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | inchNote | 4890 | 11 | — | 0100-giac-1.js |
 | cutMessage | 4902 | 6 | — | 0100-giac-1.js |
 | commit | 4920 | 12 | committing, stopping | 0100-giac-1.js |
-| commitWork | 4932 | 250 | busyTimer, commitGen, commitWaiting, committing, histPinned, olderLeft, stopping | 0100-giac-1.js |
+| commitWork | 4932 | 250 | busyTimer, commitWaiting, committing, histPinned, olderLeft, stopping | 0100-giac-1.js |
 | keptOpts | 5197 | 1 | — | 0100-giac-1.js |
 | keptStale | 5198 | 1 | — | 0100-giac-1.js |
 | keptGoesOn | 5200 | 1 | — | 0100-giac-1.js |
@@ -597,7 +597,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | tapMarkOf | 7665 | 1 | — | 0120-giac-3.js |
 | paintTapMark | 7666 | 8 | — | 0120-giac-3.js |
 | paintTapMarks | 7674 | 1 | — | 0120-giac-3.js |
-| renderHistory | 7682 | 39 | histPinned, olderJob, olderLeft | 0120-giac-3.js |
+| renderHistory | 7682 | 39 | histPinned, olderLeft | 0120-giac-3.js |
 | drawOlderLater | 7721 | 4 | — | 0120-giac-3.js |
 | drawOlder | 7725 | 14 | olderLeft | 0120-giac-3.js |
 | drawAllOlder | 7740 | 1 | — | 0120-giac-3.js |
@@ -1619,7 +1619,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | openCAD | 30998 | 4 | — | 0480-tools-1.js |
 | pickCad | 31004 | 20 | cadPicker | 0480-tools-1.js |
 | cadTool | 31029 | 8 | — | 0480-tools-1.js |
-| cadArrived | 31037 | 26 | cadSeq | 0480-tools-1.js |
+| cadArrived | 31037 | 26 | — | 0480-tools-1.js |
 | loadAR | 31064 | 1 | — | 0480-tools-1.js |
 | loadAR0 | 31067 | 4 | — | 0480-tools-1.js |
 | arApi | 31073 | 7 | arDrawnLast | 0480-tools-1.js |
@@ -1632,7 +1632,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | openToolLine | 31132 | 1 | — | 0480-tools-1.js |
 | itKindOf | 31137 | 15 | — | 0480-tools-1.js |
 | itWork | 31152 | 4 | — | 0480-tools-1.js |
-| itPreview | 31157 | 8 | itSeq | 0480-tools-1.js |
+| itPreview | 31157 | 8 | — | 0480-tools-1.js |
 | itCommit | 31166 | 8 | — | 0480-tools-1.js |
 | updateItBand | 31177 | 16 | itBand, itBandKind | 0480-tools-1.js |
 | openIT | 31193 | 3 | — | 0480-tools-1.js |
