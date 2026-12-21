@@ -105,6 +105,8 @@ jobs:
         run: node --test tests/refactor/k4-stats-entry.cjs
       - name: 2.2.1 stage 4, K7 the readers of the page read with the core's one reading (tests/refactor/k7-readers.cjs)
         run: node --test tests/refactor/k7-readers.cjs
+      - name: 2.2.1 stage 4, the waits of §5 (the judgement of a sum of lines, tests/refactor/k4-waits.cjs)
+        run: node --test tests/refactor/k4-waits.cjs
       - name: The history's CSV file and the history kept (ChatGPT's 3rd review of 2.2.0, A1-A6, A13, A11 of the CSV; QCalc実装2) - failed before its fix
         run: node --test tests/refactor/csv-hist-review7.cjs
       - name: ChatGPT's 37 cases of its 3rd review of 2.2.0 (A1-A16) as written; the 3 the owner decided otherwise are listed with their reasons (D-078, D-080), any other failure stops (step 0 of ChatGPT's plan of refactoring)
