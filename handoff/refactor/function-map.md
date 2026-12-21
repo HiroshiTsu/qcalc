@@ -1,6 +1,6 @@
 # app.js の関数の地図（自動で作る：node core/tools/function-map.mjs）
 
-R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 35,686、ページの関数の一番上の関数 1,563、共有の変数（let）133。
+R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 35,686、ページの関数の一番上の関数 1,563、共有の変数（let）128。
 
 - 「書く変数」は、その関数（中の関数も含む）が代入する共有の変数。同じ名前を中で宣言した関数の分は数えない（簡単な決まり）。
 - 部分は app.js の「// ------- 名前」の区切り。行は今の app.js の行。
@@ -78,12 +78,10 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | autoFolded | 1486 | 2 | 2 | autoFold, foldKeys |
 | refitT | 588 | 1 | 2 | applyTextSize, refitLines |
 | lastSaved | 652 | 1 | 2 | openSettings, saveSettings |
-| selSeq | 1386 | 1 | 2 | closeHistSelect, updateSelected |
 | livePending | 1414 | 1 | 2 | exprChanged, showPreview |
 | commitWaiting | 4909 | 1 | 2 | commitWork, startEngine |
 | nextOpts | 11221 | 1 | 2 | runStarter, takeNextOpts |
 | sugLoading | 11759 | 1 | 2 | invalidateCatalogs, loadSugData |
-| sugSeq | 11759 | 1 | 2 | keepLine, updateSuggest |
 | histImport | 34043 | 1 | 2 | clearHistImport, importHistory |
 | S | 620 | 79 | 1 | openSettings |
 | NF | 691 | 46 | 1 | applyNumFmt |
@@ -106,6 +104,8 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | progEl | 2074 | 2 | 1 | progBand |
 | previewTimer | 2964 | 2 | 1 | exprChanged |
 | busyTimer | 4909 | 2 | 1 | commitWork |
+| flashTimer | 5203 | 2 | 1 | flashRecorded |
+| heldTimer | 304 | 1 | 1 | heldNote |
 
 ## 部分ごとの関数
 
@@ -297,7 +297,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | rpnPaint | 2273 | 29 | rpnEl | 0080-elements-1.js |
 | openProgKeys | 2304 | 6 | — | 0080-elements-1.js |
 | progRefresh | 2311 | 5 | progLast | 0080-elements-1.js |
-| progPaint | 2316 | 37 | progSeq | 0080-elements-1.js |
+| progPaint | 2316 | 37 | — | 0080-elements-1.js |
 | offerUndo | 2362 | 5 | undoText | 0080-elements-1.js |
 | dropUndo | 2367 | 5 | undoText | 0080-elements-1.js |
 | setExpr | 2385 | 8 | — | 0080-elements-1.js |
@@ -438,7 +438,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | keptStale | 5198 | 1 | — | 0100-giac-1.js |
 | keptGoesOn | 5200 | 1 | — | 0100-giac-1.js |
 | flashRecorded | 5204 | 7 | flashTimer | 0100-giac-1.js |
-| keepLine | 5211 | 40 | kept, sugSeq, tapMarks | 0100-giac-1.js |
+| keepLine | 5211 | 40 | kept, tapMarks | 0100-giac-1.js |
 | keptFit | 5255 | 19 | — | 0100-giac-1.js |
 | releaseKept | 5276 | 31 | kept | 0100-giac-1.js |
 | keptCut | 5312 | 47 | — | 0100-giac-1.js |
@@ -642,7 +642,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | vtValue | 8352 | 20 | — | 0130-next-steps-and-details-1.js |
 | openValueTable | 8372 | 101 | — | 0130-next-steps-and-details-1.js |
 | detailRows | 8482 | 35 | — | 0130-next-steps-and-details-1.js |
-| openWhole | 8524 | 189 | wholeSeq, wvCancel | 0130-next-steps-and-details-1.js |
+| openWhole | 8524 | 189 | wvCancel | 0130-next-steps-and-details-1.js |
 | openDetails | 8713 | 64 | sheetResolve | 0130-next-steps-and-details-1.js |
 | detailGraph | 8778 | 31 | — | 0130-next-steps-and-details-1.js |
 | unitRows | 8810 | 20 | — | 0130-next-steps-and-details-1.js |
@@ -657,7 +657,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | stepValues | 10014 | 9 | — | 0140-next-steps-and-details-2.js |
 | stepCheck | 10025 | 60 | — | 0140-next-steps-and-details-2.js |
 | stepCheck2 | 10087 | 37 | — | 0140-next-steps-and-details-2.js |
-| openSteps | 10126 | 114 | histPinned, sheetResolve, stepSeq | 0140-next-steps-and-details-2.js |
+| openSteps | 10126 | 114 | histPinned, sheetResolve | 0140-next-steps-and-details-2.js |
 | historyChanged | 10241 | 7 | — | 0140-next-steps-and-details-2.js |
 
 ### a line of the history edited in place (1.15.0)
@@ -758,7 +758,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | ARG_FUNCS | 12007 | 62 | — | 0170-catalogs.js |
 | argContext | 12074 | 18 | — | 0170-catalogs.js |
 | updateArgHint | 12092 | 31 | ahHidden, ahOpen | 0170-catalogs.js |
-| updateSuggest | 12127 | 12 | sugSeq | 0170-catalogs.js |
+| updateSuggest | 12127 | 12 | — | 0170-catalogs.js |
 
 ### plot
 
@@ -1353,11 +1353,11 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | closeHistSearch | 25446 | 10 | histQuery | 0400-history-search-selection.js |
 | filterHistory | 25456 | 25 | — | 0400-history-search-selection.js |
 | openHistSelect | 25500 | 20 | histSel, selLast | 0400-history-search-selection.js |
-| closeHistSelect | 25520 | 11 | histSel, selSeq | 0400-history-search-selection.js |
+| closeHistSelect | 25520 | 11 | histSel | 0400-history-search-selection.js |
 | toggleSelected | 25531 | 10 | selLast | 0400-history-search-selection.js |
 | selectRange | 25544 | 11 | selLast | 0400-history-search-selection.js |
 | selKindOf | 25557 | 1 | — | 0400-history-search-selection.js |
-| updateSelected | 25558 | 30 | selSeq | 0400-history-search-selection.js |
+| updateSelected | 25558 | 30 | — | 0400-history-search-selection.js |
 | selKey | 25593 | 1 | — | 0400-history-search-selection.js |
 | selJudge | 25594 | 13 | — | 0400-history-search-selection.js |
 | selUnitsWhy | 25608 | 18 | — | 0400-history-search-selection.js |

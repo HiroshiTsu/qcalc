@@ -164,7 +164,7 @@
     return list.filter((h) => { if (drop > 0 && !(h && h.star)) { drop--; return false; } return true; }).slice(-300);
   }
   // the history's search words, the lines chosen to add up (a Set while choosing), the card of what is new
-  let histQuery = '', histSel = null, selSeq = 0, newsCard = null;
+  let histQuery = '', histSel = null, newsCard = null; const selGen = QalcCore.async.latest('selection');
   // the memory of M+ M− MR MC, in the engine's form ('' when empty)
   let memory = store.get('qalc.memory', '');
   if (typeof memory !== 'string') memory = '';

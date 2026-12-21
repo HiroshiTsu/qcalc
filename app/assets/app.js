@@ -1383,7 +1383,7 @@
     return list.filter((h) => { if (drop > 0 && !(h && h.star)) { drop--; return false; } return true; }).slice(-300);
   }
   // the history's search words, the lines chosen to add up (a Set while choosing), the card of what is new
-  let histQuery = '', histSel = null, selSeq = 0, newsCard = null;
+  let histQuery = '', histSel = null, newsCard = null; const selGen = QalcCore.async.latest('selection');
   // the memory of M+ M− MR MC, in the engine's form ('' when empty)
   let memory = store.get('qalc.memory', '');
   if (typeof memory !== 'string') memory = '';
@@ -2040,7 +2040,7 @@
   if ([10, 16, 2, 8].indexOf(PROG.ib) < 0) PROG.ib = 10;
   if ([8, 16, 32, 64].indexOf(PROG.w) < 0) PROG.w = 32;
   const PROG_PREFIX = { 16: '0x', 2: '0b', 8: '0o' };
-  let progLast = null, progSeq = 0;
+  let progLast = null; const progGen = QalcCore.async.latest('programmer');
   const progOn = () => S.prog_keys && (dualKeys ? page2 : page) === 'prog';
   function progDigitOk(ch) {
     const d = parseInt(ch, 16);
@@ -2319,11 +2319,11 @@
     if ((!r || !r.ok) && kept && kept.h) r = { ok: true, result: kept.h.result, approx: kept.h.approx, base: kept.h.base };
     let v = r && r.ok && !r.timeout && !r.deferred && Number(r.base === undefined ? S.base : r.base) === 10 ? progInt(r.result, r.approx) : null;
     if (v === null && r && r.ok && Number(r.base === undefined ? S.base : r.base) !== 10 && exprEl.value.trim()) {
-      const seq = ++progSeq, raw = exprEl.value.trim();
+      const seq = progGen.next(), raw = exprEl.value.trim();
       const rx = editRefs(withoutOpenTo(normalizeExpr(raw)), histEdit && histEdit.h);
       if (!rx.error) {
         const q = await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(lineOpts(histEdit && histEdit.h), { base: 10 }), timeout: 1500 });
-        if (seq !== progSeq || exprEl.value.trim() !== raw) return;
+        if (!progGen.current(seq) || exprEl.value.trim() !== raw) return;
         v = q && q.ok && !q.timeout ? progInt(q.result, q.approx) : null;
       }
     }
@@ -5244,7 +5244,7 @@
     plotBtnEl.hidden = true;
     // ((2.0.0, 12-08) the line is done: no suggestions for its last word (after "100 USD to EUR" and = the row offered "eurocent");
     // they come back as soon as something is typed or the caret is put in the field)
-    ++sugSeq; updateArgHint(); showSuggest([]);
+    sugGen.next(); updateArgHint(); showSuggest([]);
     updateNextBox();
     autosize();
   }
@@ -5541,7 +5541,7 @@
   // puts the expression into the input field, where a needed box that is still empty becomes □ to be
   // filled in; "Calculate" (or =) inserts it and calculates it. The result is previewed while typing.
   const cformEl = $('#cform');
-  const CF = { id: null, boxes: {}, order: [], sel: [0, 0], dir: '', seq: 0, timer: null, nodes: null, reveal: false,
+  const CF = { id: null, boxes: {}, order: [], sel: [0, 0], dir: '', gen: QalcCore.async.latest('formCard'), timer: null, nodes: null, reveal: false,
     hist: [], hi: -1, histK: '', histT: 0, histT0: 0, typing: false, restoring: false, navSel: null, base: null };
   function formBoxes() { return CF.id ? CF.order.map((k) => CF.boxes[k]) : []; }
   // the layout: rows, columns, an operator with a box above and below it, symbols and labels
@@ -6197,7 +6197,7 @@
   function closeForm() {
     if (!CF.id) return;
     clearTimeout(CF.timer);
-    CF.seq++;
+    CF.gen.next();
     CF.id = null;
     editTarget = null;
     cformEl.hidden = true;
@@ -6266,7 +6266,7 @@
     if (CF.nodes.graph) CF.nodes.graph.hidden = !formGraphable();
     CF.nodes.msg.textContent = '';
     clearTimeout(CF.timer);
-    const seq = ++CF.seq;
+    const seq = CF.gen.next();
     if (!CF.restoring) formRemember();
     // (a letter the user gave a value stays the unknown of the form: said here, as the result shows it as 'x')
     const dv = formDefinedVar();
@@ -6301,7 +6301,7 @@
       if (!engineReady) return;
       CF.nodes.res.textContent = '…';
       const r = await Bridge.send('calc', { expr, opts: engineOpts(), timeout: 1500, max_chars: 20000 });
-      if (seq !== CF.seq || !CF.id) return;
+      if (!CF.gen.current(seq) || !CF.id) return;
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
       CF.nodes.msg.className = 'cf-msg error';
       if (!r.ok) { CF.nodes.res.textContent = ''; CF.nodes.msg.textContent = localMessage(r.error) || ''; }
@@ -6819,7 +6819,7 @@
     const ks = CF.order.filter((k) => { const t = boxText(k); return t && !NUM_RE.test(t) && !(k === 'v'); }).slice(0, 12);
     for (const k of ks) {
       const r = await Bridge.send('calc', { expr: boxText(k), opts: engineOpts(), timeout: 800 });
-      if (seq !== CF.seq || !CF.id) return;
+      if (!CF.gen.current(seq) || !CF.id) return;
       if (r.ok && !r.timeout && (r.messages || []).some((m) => m.type === 'error') && CF.boxes[k]) { CF.boxes[k].classList.add('bad'); return; }
     }
   }
@@ -8426,9 +8426,9 @@
         }));
       const note = el('div', { class: 'form-hint', text: trf('t.up-to-rows-the-start-the-end.446fac', 'Up to {0} rows. The start, the end and the step can be decimals or values such as π/6; "—": no real value there', '{0} 行まで。始め・終わり・きざみは小数のほか π/6 なども使えます。「—」はその点に実数の値がないことを表します', VT_MAX) });
       p.body.append(el('div', { class: 'tool-fields vt-fields' }, rf, ra, rb, rs), msg, status, el('div', { class: 'tool-table' }, el('div', { class: 'tbl-wrap vt-wrap' }, tbl)), btns, note);
-      let seq = 0;
+      const vtGen = QalcCore.async.latest('valueTable');
       const run = debounce(async () => {
-        const my = ++seq, live = () => my === seq && panelStack.indexOf(p) >= 0;
+        const my = vtGen.next(), live = () => vtGen.current(my) && panelStack.indexOf(p) >= 0;
         msg.textContent = ''; status.textContent = '';
         const f = normalizeExpr(inF.value);
         if (!f || f.length > 2000 || /[[\]=<>≤≥≠]/.test(f) || !/(^|[^\p{L}_])x(?![\p{L}\p{Nd}_])/u.test(f)) { msg.textContent = tr('t.enter-a-function-of-x.162854', 'Enter a function of x', 'x の式を入れてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
@@ -8520,7 +8520,7 @@
   // other forms when there are (exact, decimal, fraction, mixed, scientific: as Details). At first it fits the width of the
   // screen (not under a readable size: then it scrolls both ways, as it does when larger); two fingers make it larger or
   // smaller, one finger scrolls. Copy the expression, Copy the answer, Edit this line (a line), ✕; Back closes it.
-  let wholeSeq = 0, wvCancel = null;
+  let wvCancel = null; const wholeGen = QalcCore.async.latest('wholeAnswer');
   function openWhole(h) {
     if (wvCancel) wvCancel(); // (1.16.3, W3: an editing left open)
     // ((1.16.3, E1, the review of 11-25 07:40) the line being edited in its place: what is being typed for it (the field) and its
@@ -8530,7 +8530,7 @@
     const hh0 = editing ? null : h; // (the line as it is kept, when it is not being edited)
     const expr = hh0 ? hh0.expr : toInternal(exprEl.value);
     if (!String(expr || '').trim()) return;
-    const seq = ++wholeSeq, live = () => seq === wholeSeq;
+    const seq = wholeGen.next(), live = () => wholeGen.current(seq);
     const r0 = hh0 ? null : liveRes;
     const p = panel('whole', tr('t.view-whole.2005f8', 'View whole', '全体を見る'), () => {});
     p.body.textContent = '';
@@ -8581,9 +8581,9 @@
     const grow = () => { if (!ed) return; const ta = ed.ta; ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + (ta.offsetHeight - ta.clientHeight)) + 'px'; };
     const runLive = async () => {
       if (!ed) return;
-      const my = ++ed.seq, txt = ed.ta.value;
+      const my = ed.gen.next(), txt = ed.ta.value;
       const out = await previewFor(txt, h);
-      if (!ed || my !== ed.seq || !live()) return;
+      if (!ed || !ed.gen.current(my) || !live()) return;
       ed.live.textContent = '';
       if (out.result) { showResult(ed.live, out.result); fitMatrices(ed.live); }
       ed.lmsg.textContent = out.note || '';
@@ -8596,7 +8596,7 @@
       if (ed) return;
       const ta = el('textarea', { class: 'wv-ta', rows: '1', inputmode: 'text', enterkeyhint: 'done', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': tr('t.expression-editing.ebea95', 'Expression (editing)', '式（直しています）') });
       ta.value = toDisplay(expr);
-      ed = { ta, live: el('div', { class: 'wv-res wv-live', 'aria-live': 'polite' }), lmsg: el('div', { class: 'wv-lmsg' }), seq: 0, timer: null, start: ta.value };
+      ed = { ta, live: el('div', { class: 'wv-res wv-live', 'aria-live': 'polite' }), lmsg: el('div', { class: 'wv-lmsg' }), gen: QalcCore.async.latest('wholeEdit'), timer: null, start: ta.value };
       for (const x of [m, exDiv, res, forms]) x.hidden = true;
       zoom.prepend(ta, ed.live, ed.lmsg);
       for (const b of viewBtns) b.hidden = true;
@@ -10122,13 +10122,13 @@
     return ok;
   }
   // ---- the sheet of the steps: the lines one at a time; for a quadratic equation, its three ways
-  let stepSeq = 0;
+  const stepGen = QalcCore.async.latest('steps');
   async function openSteps(h) {
     const job = stepJob(h);
     if (!job) { toast(tr('t.no-steps-for-this-line.f864f7', 'No steps for this line', 'この行の途中式はありません'), 2000); return; }
     if (sheetResolve) closeSheet(null);
     if (kept) releaseKept('clear');
-    const seq = ++stepSeq, live = () => seq === stepSeq;
+    const seq = stepGen.next(), live = () => stepGen.current(seq);
     const sh = $('#sheet');
     sh.textContent = '';
     const tabs = el('div', { class: 'st-tabs', role: 'group', 'aria-label': tr('t.way-of-solving.66dd83', 'Way of solving', '解き方'), hidden: true });
@@ -10144,7 +10144,7 @@
     const kp = $('#keypad'), kt = kp && kp.offsetParent ? kp.getBoundingClientRect().top : 0;
     if (kt > 0) sh.style.minHeight = Math.round(Math.min(window.innerHeight - kt, window.innerHeight * 0.8)) + 'px';
     const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
-    done.then(() => { if (stepSeq === seq) stepSeq++; sh.style.minHeight = ''; });
+    done.then(() => { stepGen.end(seq); sh.style.minHeight = ''; });
     // the engine's reading ("parsed": × and the parentheses written out), read again here
     const r0 = await Bridge.send('calc', { expr: h.expr, opts: Object.assign(engineOpts(), { angle: 'rad' }), timeout: 4000 });
     if (!live()) return;
@@ -11756,7 +11756,7 @@
   //    to write a number (fraction, hex, factors).
   // Tapping a chip writes the name; a function gets its parentheses with the caret between them.
   const sugEl = $('#suggest');
-  let sugData = null, sugLoading = null, sugSeq = 0;
+  let sugData = null, sugLoading = null; const sugGen = QalcCore.async.latest('suggest');
   // the units of a category that are used most come first; the rest follow in the engine's order
   const COMMON_UNITS = {
     'Length': ['m', 'km', 'cm', 'mm', 'mi', 'ft', 'in', 'yd', 'nmi'],
@@ -12125,13 +12125,13 @@
   // typed: the last change was typed with the phone's keyboard. The on-screen keys write whole
   // names, so for them only the conversions after "to" are offered.
   function updateSuggest(typed) {
-    const seq = ++sugSeq;
+    const seq = sugGen.next();
     updateArgHint(); // (1.16.0: the arguments of the function the caret is in)
     const cx = sugContext();
     if (!cx || /^to$/i.test(cx.word) || (!cx.conv && (!typed || cx.word.length < 2))) { showSuggest([]); return; }
     if (!sugData) {
       showSuggest([]);
-      if (engineReady) loadSugData().then(() => { if (seq === sugSeq && sugData) updateSuggest(typed); });
+      if (engineReady) loadSugData().then(() => { if (sugGen.current(seq) && sugData) updateSuggest(typed); });
       return;
     }
     showSuggest(cx.word ? nameChips(cx.word, cx.conv, cx.conv ? unitCategory(cx.src) : '') : conversionChips(cx.src), cx);
@@ -25520,7 +25520,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function closeHistSelect() {
     if (!histSel) return false;
     histSel = null;
-    selSeq++; selJudged.done = null; // ((A10))
+    selGen.next(); selJudged.done = null; // ((A10))
     document.body.classList.remove('hselect');
     selBar.hidden = true;
     for (const it of histEl.querySelectorAll('.h-item.sel')) { it.classList.remove('sel'); it.removeAttribute('aria-selected'); }
@@ -25557,7 +25557,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const selKindOf = (h) => { const t = String(h.result || '').split(/ [=≈] /).pop(); return /^\s*\[/.test(t) ? 'matrix' : /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(t) ? 'money' : 'other'; };
   async function updateSelected() {
     const list = history.filter((h) => histSel && histSel.has(h));
-    const seq = ++selSeq;
+    const seq = selGen.next();
     selInfo.textContent = '';
     const head = el('div', { class: 'hs-n', text: list.length ? trf('t.selected.e5084b', '{0} selected', '{0} 行を選択', list.length) : tr('t.tap-the-lines-to-add-up.885cb9', 'Tap the lines to add up', '合計する行をタップしてください') });
     selInfo.append(head);
@@ -25572,14 +25572,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (new Set(list.map(selKindOf)).size > 1) { selInfo.append(el('div', { class: 'form-hint warn', text: tr('t.the-units-or-kinds-money.452ef8', 'The units or kinds (money, matrices) do not match, so they cannot be added up', '単位や種類（お金・行列）がそろっていないので、合計できません') })); return; }
     // ((A10) the sum worked out and judged once for the bar and "the sum as a formula" (selJudge)
     const { r, sum, unc, why } = await selJudge(list);
-    if (seq !== selSeq) return;
+    if (!selGen.current(seq)) return;
     if (r.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: r.messages[0].text })); return; }
     if (!r.ok || !r.result || r.timeout) { selInfo.append(el('div', { class: 'form-hint warn', text: localMessage(r.error) || tr('t.could-not-add-them-up.106be2', 'Could not add them up', '合計を計算できませんでした') })); return; }
     if (undoneMessage(r.result, r.messages)) { selInfo.append(el('div', { class: 'form-hint warn', text: undoneMessage(r.result, r.messages) })); return; }
     if (why) { selInfo.append(el('div', { class: 'form-hint warn', text: why })); return; }
     // the average as a decimal (9/2 = 4 + 1/2 = 4.5 is more than the bar needs)
     const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum);
-    if (seq !== selSeq) return;
+    if (!selGen.current(seq)) return;
     const row = (name, rr, cls) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el('div', { class: 'hs-row ' + (cls || '') }, el('span', { class: 'hs-l', text: name }), v); };
     selInfo.append(row(tr('t.sum.fc9ce1', 'Sum', '合計'), r, 'sum'));
     if (avg.lossFail) { selInfo.append(el('div', { class: 'form-hint warn', text: avg.messages[0].text })); return; }

@@ -268,9 +268,9 @@
         }));
       const note = el('div', { class: 'form-hint', text: trf('t.up-to-rows-the-start-the-end.446fac', 'Up to {0} rows. The start, the end and the step can be decimals or values such as π/6; "—": no real value there', '{0} 行まで。始め・終わり・きざみは小数のほか π/6 なども使えます。「—」はその点に実数の値がないことを表します', VT_MAX) });
       p.body.append(el('div', { class: 'tool-fields vt-fields' }, rf, ra, rb, rs), msg, status, el('div', { class: 'tool-table' }, el('div', { class: 'tbl-wrap vt-wrap' }, tbl)), btns, note);
-      let seq = 0;
+      const vtGen = QalcCore.async.latest('valueTable');
       const run = debounce(async () => {
-        const my = ++seq, live = () => my === seq && panelStack.indexOf(p) >= 0;
+        const my = vtGen.next(), live = () => vtGen.current(my) && panelStack.indexOf(p) >= 0;
         msg.textContent = ''; status.textContent = '';
         const f = normalizeExpr(inF.value);
         if (!f || f.length > 2000 || /[[\]=<>≤≥≠]/.test(f) || !/(^|[^\p{L}_])x(?![\p{L}\p{Nd}_])/u.test(f)) { msg.textContent = tr('t.enter-a-function-of-x.162854', 'Enter a function of x', 'x の式を入れてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
@@ -362,7 +362,7 @@
   // other forms when there are (exact, decimal, fraction, mixed, scientific: as Details). At first it fits the width of the
   // screen (not under a readable size: then it scrolls both ways, as it does when larger); two fingers make it larger or
   // smaller, one finger scrolls. Copy the expression, Copy the answer, Edit this line (a line), ✕; Back closes it.
-  let wholeSeq = 0, wvCancel = null;
+  let wvCancel = null; const wholeGen = QalcCore.async.latest('wholeAnswer');
   function openWhole(h) {
     if (wvCancel) wvCancel(); // (1.16.3, W3: an editing left open)
     // ((1.16.3, E1, the review of 11-25 07:40) the line being edited in its place: what is being typed for it (the field) and its
@@ -372,7 +372,7 @@
     const hh0 = editing ? null : h; // (the line as it is kept, when it is not being edited)
     const expr = hh0 ? hh0.expr : toInternal(exprEl.value);
     if (!String(expr || '').trim()) return;
-    const seq = ++wholeSeq, live = () => seq === wholeSeq;
+    const seq = wholeGen.next(), live = () => wholeGen.current(seq);
     const r0 = hh0 ? null : liveRes;
     const p = panel('whole', tr('t.view-whole.2005f8', 'View whole', '全体を見る'), () => {});
     p.body.textContent = '';
@@ -423,9 +423,9 @@
     const grow = () => { if (!ed) return; const ta = ed.ta; ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + (ta.offsetHeight - ta.clientHeight)) + 'px'; };
     const runLive = async () => {
       if (!ed) return;
-      const my = ++ed.seq, txt = ed.ta.value;
+      const my = ed.gen.next(), txt = ed.ta.value;
       const out = await previewFor(txt, h);
-      if (!ed || my !== ed.seq || !live()) return;
+      if (!ed || !ed.gen.current(my) || !live()) return;
       ed.live.textContent = '';
       if (out.result) { showResult(ed.live, out.result); fitMatrices(ed.live); }
       ed.lmsg.textContent = out.note || '';
@@ -438,7 +438,7 @@
       if (ed) return;
       const ta = el('textarea', { class: 'wv-ta', rows: '1', inputmode: 'text', enterkeyhint: 'done', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': tr('t.expression-editing.ebea95', 'Expression (editing)', '式（直しています）') });
       ta.value = toDisplay(expr);
-      ed = { ta, live: el('div', { class: 'wv-res wv-live', 'aria-live': 'polite' }), lmsg: el('div', { class: 'wv-lmsg' }), seq: 0, timer: null, start: ta.value };
+      ed = { ta, live: el('div', { class: 'wv-res wv-live', 'aria-live': 'polite' }), lmsg: el('div', { class: 'wv-lmsg' }), gen: QalcCore.async.latest('wholeEdit'), timer: null, start: ta.value };
       for (const x of [m, exDiv, res, forms]) x.hidden = true;
       zoom.prepend(ta, ed.live, ed.lmsg);
       for (const b of viewBtns) b.hidden = true;

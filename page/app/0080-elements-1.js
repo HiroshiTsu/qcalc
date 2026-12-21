@@ -648,7 +648,7 @@
   if ([10, 16, 2, 8].indexOf(PROG.ib) < 0) PROG.ib = 10;
   if ([8, 16, 32, 64].indexOf(PROG.w) < 0) PROG.w = 32;
   const PROG_PREFIX = { 16: '0x', 2: '0b', 8: '0o' };
-  let progLast = null, progSeq = 0;
+  let progLast = null; const progGen = QalcCore.async.latest('programmer');
   const progOn = () => S.prog_keys && (dualKeys ? page2 : page) === 'prog';
   function progDigitOk(ch) {
     const d = parseInt(ch, 16);
@@ -927,11 +927,11 @@
     if ((!r || !r.ok) && kept && kept.h) r = { ok: true, result: kept.h.result, approx: kept.h.approx, base: kept.h.base };
     let v = r && r.ok && !r.timeout && !r.deferred && Number(r.base === undefined ? S.base : r.base) === 10 ? progInt(r.result, r.approx) : null;
     if (v === null && r && r.ok && Number(r.base === undefined ? S.base : r.base) !== 10 && exprEl.value.trim()) {
-      const seq = ++progSeq, raw = exprEl.value.trim();
+      const seq = progGen.next(), raw = exprEl.value.trim();
       const rx = editRefs(withoutOpenTo(normalizeExpr(raw)), histEdit && histEdit.h);
       if (!rx.error) {
         const q = await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(lineOpts(histEdit && histEdit.h), { base: 10 }), timeout: 1500 });
-        if (seq !== progSeq || exprEl.value.trim() !== raw) return;
+        if (!progGen.current(seq) || exprEl.value.trim() !== raw) return;
         v = q && q.ok && !q.timeout ? progInt(q.result, q.approx) : null;
       }
     }
