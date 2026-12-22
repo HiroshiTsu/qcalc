@@ -57,6 +57,11 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 09:2x、レビュー担当）見回りの結果と次の作業（オーナーの決定、D-107）。**
+  - **QCalc実装2：T2b の枝（fix/engine-uses-221 bba37362）は、まだ統合しない。** ①T2b-6（中、レビュー担当が枝で再現）：applyHistEdit の await editDependents の後に確かめがなく、待つ間に打った文字が消える。「やめる」を押しても、下の行の質問に答えると行が直る。②CI の check が不合格：review7-stats-input.cjs の A14 の 2 件（試験が答えを待っていない）。③再発防止：関数まるごとの await-ok（16 個）に await の数を書かせ、変わったら止める（refactor/await-ok-count-221）。その後は UP-1 の見直し。
+  - **QCalc実装4：度で始まることの M4-1・M4-2 を fix/degree-start-221 で直す**（0160・0170・0520。QCalc実装3 が UP-1 の作業中なので、レビュー担当が了承した。QCalc実装3 はこの 3 つを直すときは待つ）。例の角度に rad を付ける（エンジンで確かめた：度でも integrate(x^2 × sin(x rad), 0, π) = π² − 4、limit(sin(x rad)/x, 0) = 1）。
+  - 写真と PDF は、QCalc実装5 の画面の直しが全部入った後に 1 回で作る。
+  - **QCalc実装：断る関数の名前を打ったときは案 (a)（ページは送らず、今の文のまま。toGiac が送らないことを試験で確かめる）。** その後は bridge・cas.js・engine-bridge.js の見直し（review/qcalc-impl-all）。
 - **（12-22 09:1x、レビュー担当）画面（ユーザーインターフェイス）の徹底見直し・レビュー・修正・改善（オーナーの依頼、D-106）。担当は新しいチャット QCalc実装5。計画は plan/refactor-prevention-221 の付録 E（4e454d79）。**
   - QCalc実装5：全部の画面を撮って数える（review/qcalc-impl5-ui）→ 不具合の直し（fix/ui-221）と改善（feature/ui-221）→ はみ出し・48dp・文字と背景の差・読み上げの名前を数える試験を CI に足す。style.css と index.html は QCalc実装5 の担当。ほかの担当が触るときは、先にここに書く。
   - page/app と道具のスクリプトの画面の直しは、画面の直しだけの小さなコミット。大きい物は、その範囲の担当（付録 D.2）に渡す。
