@@ -71,7 +71,7 @@
  },
  "360x740/de": {
   "calc": {
-   "tap": 4
+   "tap": 2
   },
   "hist-search": {
    "tap": 4
@@ -393,7 +393,7 @@
    "tap": 1
   },
   "news": {
-   "tap": 6
+   "tap": 5
   },
   "giac-answer": {
    "tap": 1
@@ -531,9 +531,6 @@
   "graph-2d-calculus": {
    "tap": 1
   },
-  "graph-3d": {
-   "dots": 1
-  },
   "form-integral": {
    "tap": 6
   },
@@ -594,7 +591,7 @@
  },
  "411x891/fr/fs/dark": {
   "calc": {
-   "tap": 6
+   "tap": 5
   },
   "calc-typing": {
    "tap": 1
@@ -762,7 +759,7 @@
    "tap": 1
   },
   "news": {
-   "tap": 5
+   "tap": 4
   }
  },
  "360x740/en/theme:green": {},

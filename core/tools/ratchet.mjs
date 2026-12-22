@@ -588,7 +588,8 @@ function results() {
     return why ? !(ts.isPropertyAssignment(why) && ts.isStringLiteralLike(why.initializer) && why.initializer.text.trim()) : !(k.has('ask') || k.has('input'));
   };
   (function walk(n) {
-    if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && /^(resultSheet|keepResult)$/.test(n.expression.text) && bad(n)) out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.getText(sf).slice(0, 90) + ' in ' + ownerName(n, sf) });
+    // (also as the scripts of the tools call it, A.resultSheet(…): the three of ar.js and cad.js were not seen, and showed "undefined")
+    if (ts.isCallExpression(n) && /(^|\.)(resultSheet|keepResult)$/.test(n.expression.getText(sf)) && bad(n)) out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.getText(sf).slice(0, 90) + ' in ' + ownerName(n, sf) });
     ts.forEachChild(n, walk);
   })(sf);
   return out;

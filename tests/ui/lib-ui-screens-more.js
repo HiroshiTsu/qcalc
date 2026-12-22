@@ -40,6 +40,8 @@ module.exports = function more(add, t) {
   // AR measuring: what the camera's screen gives back (the box, with every material chosen in turn by test-uifix221.js UF08)
   for (const [m, v] of [['dist', { len: 1.2345, hor: 1.2, ver: 0.294 }], ['area', { area: 11.875, per: 13.7071, n: 5 }], ['box', { w: 0.6213, d: 0.4089, h: 0.3504 }]])
     add('ar-' + m, async (H) => { await tool(P(H), 'ar'); await P(H).waitForFunction(() => window.QalcAR && document.querySelector('.panel.open .ar-mode'), null, { timeout: 20000 }); await go(P(H), (ev) => window.QalcAR.result(ev), Object.assign({ mode: m }, v)); await top(H, '.panel.open .ar-row'); }, { opens: ['panel ar'] });
+  add('ar-answer', async (H) => { await tool(P(H), 'ar'); await P(H).waitForFunction(() => window.QalcAR && document.querySelector('.panel.open .ar-mode'), null, { timeout: 20000 }); await go(P(H), () => window.QalcAR.result({ mode: 'box', w: 0.6213, d: 0.4089, h: 0.3504 })); await tap(P(H), '.ar-row', -2); await top(H); }, { opens: ['resultSheet'] });
+  add('cad-answer', async (H) => { await tool(P(H), 'cad'); await tap(P(H), '.cad-sample[data-s="part"]', 0); await tap(P(H), '.cad-vrow', 3); await top(H); }, { opens: ['resultSheet'] });
   // ---- the forms and the graphs
   add('form-menu', async (H) => { await go(P(H), () => document.getElementById('tab-mat').click()); await sleep(200); await tap(P(H), '.mxk', 0, true); await sleep(500); await tap(P(H), '.cf-more', 0, true); await top(H); }, { opens: ['formMenu'] });
   add('form-close-2', async (H) => { await home(P(H)); await go(P(H), () => document.getElementById('tab-num').click()); }, { quiet: true });

@@ -14,6 +14,7 @@ const { audit } = require('./lib-ui-audit.js');
 const { GIAC, LOOKS, LOOK_SCREENS, STARTS, screens, home, still, LINES, sleep } = require('./lib-ui-screens.js');
 const FILE = path.join(__dirname, 'ui-audit-limits.json');
 // (tap 1040 → 1067: Giac's four answers have limits since release-prep2-221; all of them are keys and fields of the calculator, seen at the same sizes on its other screens)
+// ((fix/ui-last-221) dots 68 → 45, over 14 → 0, tap 1067 → 1035: the names of the forms, the box of Σ measured by its letters, the menu of a line really open)
 const MOST = { wide: 0, cut: 2, dots: 45, over: 0, split: 0, tap: 1035, color: 0, name: 0 };
 // every language at 360 px, the longest also at 320, with the text at 200 %, on its side and wide; the dark look twice
 const CONFIGS = ['360x740/en', '360x740/ja', '360x740/de', '360x740/es', '360x740/fr', '360x740/it', '360x740/pt-BR', '360x740/id', '360x740/ko', '360x740/zh-TW',
@@ -80,6 +81,10 @@ async function walk(browser, cfg) {
       await still(H.page);
       // (what the screen says it opens is open: a tap that did nothing measured the calculator again, as the menu of a line did)
       const got = await H.page.evaluate(() => ({ sheet: !!document.querySelector('#sheet.open'), panel: (Array.from(document.querySelectorAll('.panel.open')).pop() || { dataset: {} }).dataset.panel || '' }));
+      // (no word of the program where a value is missing: a tap on an answer of AR said "undefined", a file without a date "null"; the engine's
+      // own names of arguments, .item .n, may say undefined)
+      const bare = await H.page.evaluate(() => { const r = document.querySelector('#sheet.open') || Array.from(document.querySelectorAll('.panel.open')).pop() || document.getElementById('app'), w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (/\bundefined\b|\[object |\bNaN\b|^\s*null\s*$/.test(n.data) && !n.parentElement.closest('.item .n, .item .d, code, script, style, option, .manual')) return n.parentElement.className + ': ' + n.data.slice(0, 80); return ''; });
+      if (bare) throw new Error('a word of the program: ' + bare);
       const want = (s.opens || []).filter((x) => x.startsWith('panel ')).map((x) => x.slice(6));
       if (want.length ? !want.some((w) => (w.endsWith('*') ? got.panel.startsWith(w.slice(0, -1)) && got.panel : got.panel === w)) : (s.opens || []).length && !got.sheet) throw new Error('did not open ' + s.opens.join(', '));
       if (shots) await H.page.screenshot({ path: path.join(shots, cfg.replace(/[^\w.-]+/g, '-') + '_' + s.id + '.jpg'), type: 'jpeg', quality: 60 });
