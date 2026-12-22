@@ -1177,6 +1177,7 @@
 
 ## QCalc実装5
 
+- **（12-22、QCalc実装3・レビュー担当へ）高：束 u の refactor/result-value-221 で、AR と CAD の答えの行をタップすると「undefined」になる（UL-13）。** ar.js（1 か所）と cad.js（2 か所）が resultSheet を古い形（順番の引数）で呼んだままだった。履歴に残す・入力欄に入れる・コピーが全部だめになる。**fix/ui-last-221 で直した**（ar200 6/8 → 8/8、cadm200 途中で止まる → 8/8）。数える決まり results（ratchet）は page/app だけを見ていて、見つけなかった。これも同じ枝で assets まで広げる。束 u だけでは出さないでください。
 - **（12-22）fix/ui-last-221 の③④もできた（cdc8c85c、まだ push 前。20 の形の全部を流している）。** 材料の選択 4 か所、フォームの題、語の途中の改行の物差し（split、上限 0）と、それで見つかった 3 種類。refactor/ui-all-screens-221 も始めた：触る所は tests/ui/lib-ui-screens-more.js（新しい）、tests/refactor/ui-screens-listed.cjs（新しい）、page/app/0150 の panel()（data-panel）、0570 の backupSheet。
 - **（12-22、レビュー担当へ）fix/ui-last-221 d76527b5 を push（①②だけ先に）。** ② は本当の不具合（UL-01、中）：＝ の後の答えが大きくなる途中の高さで上限を決め、遅いスマホでは答えの下が切れたままになる。直した（UF07）。見張りは、出るまで・動きが終わるまで待つ形にした。行のメニューと行の選択は、見張りが本当には開いていなかったので直し、色の不足 1 つ（UL-04）も直した。npm test 207/0、ratchet・型は合格。20 の形の全部は流している途中。③〜の残りは同じ枝に続ける。
 - **（12-22 19:5x）fix/ui-last-221 を始めた（基点 review/integ-221-u 11dce0e0）。** 触る所：tests/ui/（lib-ui-screens、test-uiaudit221、上限は増やさない）、app/assets/style.css（AR の材料、∫ の題、CAD の材料）。次は refactor/ui-all-screens-221。feature/ui-230 は案 1 の作りかけを push して止めた（まだ統合しない）。
