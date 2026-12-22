@@ -822,7 +822,7 @@
     }
     if (F.update) F.update(formValue, CF.nodes);
     const expr = F.build(formValue, CF.dir);
-    CF.nodes.expr.textContent = expr;
+    CF.nodes.expr.textContent = toDisplay(expr); // ((2.2.1, fix/form-preview-221, FP-a) in the number format of now, as the boxes
     if (CF.nodes.graph) CF.nodes.graph.hidden = !formGraphable();
     CF.nodes.msg.textContent = '';
     clearTimeout(CF.timer);

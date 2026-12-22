@@ -4,6 +4,7 @@
 //   FP-02  an answer worked out is shown as before
 //   FP-03  (FD-1) a form opened from an expression with the decimal comma has 1,5x in its box (until then 1.5x)
 //   FP-04  (FM-2) #n in a box: the answer of that line is put in before the engine is asked; a line that is gone is said
+//   FP-05  (FP-a) the expression under the boxes in the number format of now
 // The engine is a stand-in (tests/lib/page-vm.cjs).
 // node --test tests/refactor/form-preview-221.cjs, on another tree: node tests/refactor/form-preview-221.cjs <tree>
 'use strict';
@@ -29,14 +30,14 @@ function setup(reply, nf, lines) {
   return q;
 }
 // (the form's boxes and lines as openForm makes them, without its layout)
-async function form(reply, vals, lines) {
-  const q = setup(reply, 'dot', lines), node = () => ({ textContent: '', className: '', hidden: false, childNodes: [], children: [], dataset: {}, style: {}, isConnected: false, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, drawn: 0, append(...a) { this.drawn += a.length; } });
+async function form(reply, vals, lines, nf) {
+  const q = setup(reply, nf || 'dot', lines), node = () => ({ textContent: '', className: '', hidden: false, childNodes: [], children: [], dataset: {}, style: {}, isConnected: false, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, drawn: 0, append(...a) { this.drawn += a.length; } });
   const box = (k, v) => Object.assign(node(), { value: v, placeholder: '', dataset: { k } });
   q.CF.id = 'int'; q.CF.order = ['f', 'a', 'b', 'v']; q.CF.boxes = Object.fromEntries(q.CF.order.map((k) => [k, box(k, vals[k] || '')])); q.CF.dir = '';
   q.CF.nodes = Object.fromEntries(['expr', 'note', 'res', 'msg', 'graph'].map((k) => [k, node()])); q.CF.reveal = false;
   q.formChanged();
   await new Promise((r) => setTimeout(r, 500));
-  return [q.CF.nodes.res.textContent, q.CF.nodes.msg.textContent, q.asked.length, q.CF.nodes.res.drawn, q.asked];
+  return [q.CF.nodes.res.textContent, q.CF.nodes.msg.textContent, q.asked.length, q.CF.nodes.res.drawn, q.asked, q.CF.nodes.expr.textContent];
 }
 test('FP-01 an integral the engine left unworked out', async () => {
   for (const [vals, result] of [[{ f: 'sin(x)/x', a: '0', b: '∞' }, 'Si(x) + C'], [{ f: '2/x^2', a: '0', b: '1' }, 'integrate(2 / x^2, 0, 1)']]) {
@@ -66,4 +67,10 @@ test('FP-04 #n in a box', async () => {
   assert.ok(drawn > 0); assert.ok(asked.some((e) => e === 'integrate((2.5) × x, 0, 2)'), JSON.stringify(asked)); assert.ok(!asked.some((e) => /#/.test(e || '')));
   const [, msg] = await form({ result: '5' }, { f: '#3 × x', a: '0', b: '2' }, lines);
   assert.match(msg, /#3/);
+});
+test('FP-05 the expression under the boxes', async () => {
+  for (const [nf, f, shown] of [['comma', '1,5x', 'integrate(1,5x; 0; 2,5)'], ['dot', '1.5x', 'integrate(1.5x, 0, 2.5)']]) {
+    const [, , , , asked, expr] = await form({ result: '4.6875' }, { f, a: '0', b: nf === 'dot' ? '2.5' : '2,5' }, [], nf);
+    assert.equal(expr, shown); assert.ok(asked.some((e) => e === 'integrate(1.5x, 0, 2.5)'), JSON.stringify(asked));
+  }
 });
