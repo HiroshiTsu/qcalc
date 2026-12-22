@@ -2181,7 +2181,7 @@
       const out = el('div', { class: 'it-out' });
       const hint = el('div', { class: 'form-hint', text: T('t.a-transition-q0-0-q1-q0-0-q1.00f77a', 'A transition: “q0 0 q1”, “q0 -0-> q1”, “(q0, 0) → q1” or “δ(q0, 0) = q1”; “q0 a,b q1” is a or b; several next states or ε make an NFA (“q0 ε q1”). “start q0” and “accept q2 q3”, or the marks →q0 (the start) and *q2 or q2* (accepting); without a start, the first state. A table: the symbols on the first line (“state a b”), then a row a state, the cells its next states ({q1, q2} for several, − for none). A symbol is a character or a word (login, ok, timeout: an event; then the input is typed with spaces between). Up to 200 states and 64 symbols.',
         '遷移は「q0 0 q1」「q0 -0-> q1」「(q0, 0) → q1」「δ(q0, 0) = q1」のどれでも。「q0 a,b q1」は a か b。次の状態が 2 つ以上や ε（「q0 ε q1」）があると NFA です。「start q0」と「accept q2 q3」、または印 →q0（初期）と *q2・q2*（受理）。初期状態がなければ最初の状態。表なら 1 行目に記号（「state a b」）、2 行目から 1 行に 1 つの状態、マスに次の状態（2 つ以上は {q1, q2}、なしは −）。記号は 1 文字か語（login、ok、timeout などのイベント。そのときは入力を空白で区切ります）。状態は 200 個、記号は 64 種類まで。') });
-      let word = sv.word || '1011';
+      let word = typeof sv.word === 'string' ? sv.word : '1011'; // ((2.2.1, fix/random-walk-221, RW-19) the empty word is one too, not the first example again
       const run = A.debounce(() => {
         keep('automata', { text: inT.value, word });
         msg.textContent = ''; out.textContent = '';

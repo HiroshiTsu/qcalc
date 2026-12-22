@@ -11,6 +11,7 @@
 //   WF08 the ruler after the phone is turned: as wide as the screen; WF09 no tab of the keys under ⌨ with large letters (320 px)
 //   WF10 the answer in one line at the bottom: no words for screen readers in it, its name whole beside a long one
 //   WF11 a size with a power of ten (2e3, 1.5E2, 2e3 cm) in the shapes: a number, not the unit e; WF12 the test design with a step wider than a class
+//   WF13 an end of the range of a graph left empty or "(": said (2D, t); WF14 the empty word of an automaton is there after a start
 // Usage: node tests/ui/test-walkfix221.js [<url>]
 const lib = require('./lib-review210.js');
 const { audit } = require('./lib-ui-audit.js');
@@ -97,6 +98,16 @@ const areaDone = (p) => until(p, () => /[=≈]/.test((document.querySelector('.a
   await H.tool('testd'); const a12 = [];
   for (const v of ['7', '100', '1']) { await p.evaluate((v) => { const x = document.querySelector('.panel.open .it-in[data-k="step"]'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, v); await sleep(1200); a12.push(await p.evaluate(() => document.querySelectorAll('.panel.open .it-out tbody tr').length)); }
   C.check('WF12', 'values for a step of 7, 100 and 1', a12.every((n) => n >= 5), a12);
+  await p.evaluate(() => { while (window.qalcBack()) { } document.getElementById('btn-menu').click(); document.querySelector('#drawer [data-menu="plot"]').click(); }); await sleep(2500);
+  const a13 = [];
+  for (const [f, v] of [['sin(x)', ''], ['sin(x)', '('], ['sin(x)', '-5'], ['x = cos(t), y = sin(t)', ''], ['x = cos(t), y = sin(t)', '0']]) {
+    await put(p, '.plot-form textarea', 0, f); await put(p, '.plot-form .plot-range input', 0, v); await p.evaluate(() => document.querySelector('.panel[data-panel="plot"] .plot-form .plot-range button').click()); await sleep(2500);
+    a13.push(await p.evaluate(() => Array.from(document.querySelectorAll('.panel[data-panel="plot"] .form-hint')).some((x) => x.offsetParent && /^Check the range of/.test(x.textContent))));
+  }
+  C.check('WF13', 'the range of a graph', a13.join() === 'true,true,false,true,false', a13);
+  await H.tool('automata'); const word = () => p.evaluate(() => { const x = Array.from(Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('.it-block input.it-in')); return x.map((e) => e.value); });
+  await p.evaluate(() => { const x = Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.it-block input.it-in'); x.value = ''; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(700); await again(H); await H.tool('automata'); await sleep(500);
+  const a14 = await word(); C.check('WF14', 'the empty word', a14[0] === '', a14);
   await H.ctx.close(); await b.close();
   C.check('WF--', 'no page errors', !C.errors.length, C.errors);
   C.done();

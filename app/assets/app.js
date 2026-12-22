@@ -591,6 +591,10 @@
       if ((cmd === 'plot' || cmd === 'plot3d') && p) {
         const bad = texts(p).filter((t) => !QalcCore.engine.isAutoSafe(t));
         if (bad.length) return Promise.resolve({ ok: false, refused: true, error: Bridge.refusedNote(bad), messages: [] });
+        // ((2.2.1, fix/random-walk-221, RW-20) an end of the range left empty, or no whole value ("("): the range is not right, as the engine says of one that
+        // it cannot read; it took them for 0, and the graph was drawn from 0 with no word
+        const r = [['', 'min', 'max'], ['x ', 'xmin', 'xmax'], ['y ', 'ymin', 'ymax']].find((e) => e.slice(1).some((k) => typeof p[k] === 'string' && (!p[k].trim() || QalcCore.box.unread(p[k]))));
+        if (r) return Promise.resolve({ ok: false, error: 'invalid ' + r[0] + 'range', messages: [] });
       }
       return send(cmd, p);
     };
@@ -13698,7 +13702,7 @@
   // input 0.5 as "1/2" and 2.5 as "2 + 1/2", which were not read as numbers: the circle of radius 0.5
   // in the 2D graph was refused with "The size must be a positive number")
   async function numValue(expr) {
-    if (QalcCore.box.unread(expr)) return NaN; // ((2.2.1, RW-10) "(", "5 +": no value, as the tool then says)
+    if (!String(expr).trim() || QalcCore.box.unread(expr)) return NaN; // ((2.2.1, RW-10) "(", "5 +": no value, as the tool then says; nor an empty box, which was 0)
     const a = await askEngine(String(expr), engineOpts.value({ approx: 'approx', precision: 15, grouping: false, fraction: 'decimal' }), 1500);
     return a.ok ? Number(numberPart(a.text)) : NaN;
   }
@@ -19755,11 +19759,11 @@
     const seq = Q3.gen.next();
     const [x0, x1, y0, y1] = Q3.range;
     const key = Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES); // ((2.2.1, WW-5, K4) the definitions and settings these samples are made with
-    const r = await Bridge.send('plot3d', { exprs, xmin: x0 || '-5', xmax: x1 || '5', ymin: y0 || '-5', ymax: y1 || '5', nx: Q3.res, ny: Q3.res, opts: engineOpts.shown(), timeout: 15000 });
+    const r = await Bridge.send('plot3d', { exprs, xmin: x0 === undefined ? '-5' : x0, xmax: x1 === undefined ? '5' : x1, ymin: y0 === undefined ? '-5' : y0, ymax: y1 === undefined ? '5' : y1, nx: Q3.res, ny: Q3.res, opts: engineOpts.shown(), timeout: 15000 });
     if (!Q3.gen.current(seq)) return; // ((2.2.1, stage 2) a newer 3D graph meanwhile: nothing of this one (its error, its swapped range)
     if (!r.ok && /^invalid [xy] range$/.test(r.error || '') && !Q3.swapped) {
       const k = r.error === 'invalid x range' ? 0 : 2;
-      const a = await numValue(Q3.range[k] || '-5'), b = await numValue(Q3.range[k + 1] || '5');
+      const a = await numValue(Q3.range[k]), b = await numValue(Q3.range[k + 1]);
       if (Q3.gen.current(seq) && isFinite(a) && isFinite(b) && a > b) {
         const t = Q3.inputs[k].value; Q3.inputs[k].value = Q3.inputs[k + 1].value; Q3.inputs[k + 1].value = t;
         const q = Q3.range[k]; Q3.range[k] = Q3.range[k + 1]; Q3.range[k + 1] = q;
