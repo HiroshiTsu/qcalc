@@ -5,8 +5,11 @@
 ## 読んだ所・まだの所
 
 - 見張りの広げ（最初の仕事）：済み。refactor/guards-scripts-221。app.js 以外で新しく数えた所は、世代番号 11、時計 41、エンジンへの頼み 7、覚え 86、直の保存 3、待ちの後の書き込み 2＋3、名前が cache の覚え 1、数の比べ 7、式の正規表現 66。
-- 一部だけ読んだ：it.js（保存、エンジンへの頼み、世代番号、PCM、道具の土台）、it-la.js・it-ml.js・it-nt.js・it-gfx.js のエンジンへの頼み、cad.js の作業員（worker）と断面、ar.js の保存。
-- **まだ：上のファイルの残り、ほかの it-*.js、cadp.js、tech.js、mathview.js、mltex.js、realview.js、math3d.js、page/app の 0180〜0370。** 全体の大部分が残っている。
+- 通して読んだ：cadp.js（DXF・STL・OBJ・PLY・断面・網目）、cad.js の読み込み・SVG・2D の表示と計測、tech.js、realview.js、math3d.js、mltex.js の前半。
+- 値を確かめた：26 の道具の 150 の計算を、小数点の書き方 3 通りで比べた。prob・sysperf・mgmt・emb・coding・ml・algo の 77 の例の答えは見て確かめた。手で計算し直したのは約 30、SciPy で合わせたのは 5（t 検定、相関、χ²、検出力、NPV と IRR）。どれも合っていた。
+- 一部だけ読んだ：it.js（保存、エンジンへの頼み、PCM、道具の土台、数の読み方）、it-la.js・it-ml.js・it-nt.js・it-gfx.js のエンジンへの頼み、ar.js の保存。
+- **まだ：it.js の残り（約 5,000 行）、ほかの it-*.js のコード、cad.js の 3D の計測と CSV、cadp.js の STEP（面と辺）、mathview.js、mltex.js の後半。**
+- page/app の 0180〜0370 は、QCalc実装2 に渡した（12-22 12:34）。
 
 ## 見つけたもの（再現した）
 
@@ -15,7 +18,15 @@
 | M4-1 | 中 | S | 0160、0170 | 度の設定で、例とヒントが書いてある答えにならない | 直した（fix/degree-start-221） |
 | M4-2 | 低 | S | 0040、0520 | 度で始まった端末で「設定を初期値に戻す」と RAD になる | 直した（同じ枝） |
 | M4-4 | 高 | S（設定が値を変える） | it.js 3895・4897、it-la.js 226・307、it-ml.js 238、it-nt.js 109 | 度の設定で数値積分・勾配降下法・ニュートン法の答えが誤る。小数点以下の桁の設定で、計算の途中の値が丸まる | 直した（fix/tool-opts-221） |
-| M4-5 | 中 | K4・K8 | it.js 86・121、ar.js 38、core/src/persist.ts | qalc.it.*（22 の道具と、入力欄で決めた集合 qalc.it.setvars）と qalc.ar が登録にない。下の 3 つが起きる | 判断待ち |
+| M4-5 | 中 | K4・K8 | it.js 86・121、ar.js 38、core/src/persist.ts | qalc.it.*（22 の道具と、入力欄で決めた集合 qalc.it.setvars）と qalc.ar が登録にない。下の 3 つが起きる | 直した（fix/tool-keep-221） |
+| M4-6 | 高 | S | page/app の 23 か所 | 小数点以下の桁の設定で、次の計算に渡す値が丸まる | 直した（fix/value-opts-221） |
+| M4-7 | 中 | T7 | 0480 | 履歴に残した道具の行が、数の書き方を変えると読めない | 直した（fix/tool-keep-221） |
+| M4-8 | 中 | T6 | 0220、0260 | エンジンが答えないと「極」と見なし、√(4 − x²) の範囲を切らずに測った値を覚える | 直した（fix/no-answer-shapes-221 の 5d99e912。その枝の記録では GR-1。QCalc実装2 へ渡す） |
+| M4-9 | 中 | K4 | persist.ts、it.js の numList | 0..100 の範囲と整数の並びが、数の書き方を変えると読めない | 直した（fix/tool-scripts-221） |
+| VO-a・TO-a・PG-4 | 中・低・中 | S・S・T6 | 0130、it.js、0220・0240・0330 | QCalc実装2・3 が見つけた物 | 直した |
+| CD-1・CD-3 | 中・低 | T3・T6 | cad.js | 続けて開いたファイルが入れ替わる。断面を聞き直さない | 直した（fix/cad-load-221） |
+| CD-5 | 中 | S | cadp.js の section | 開いた形の断面を「切りません」と言う | 直した（fix/tool-scripts-221） |
+| SV-1〜SV-5 | 中 | S | cad.js の readSvg | SVG の円弧、角の丸い四角、単位つきの寸法、viewBox のない大きさ、詰めて書いた数 | 直した（fix/tool-scripts-221） |
 
 M4-5 の確かめ：
 
@@ -30,6 +41,5 @@ M4-5 の直しの案（判断がほしい）：
 
 ## 読んだだけ（まだ再現していない）
 
-- cad.js 516 行（load）：ファイルを読む間に別のファイルを開いたとき、前の答えが画面の情報を書き換えないか。
-- cad.js 691 行（断面）：作業員が時間切れのとき、待っている次の断面（again）を聞き直さない。
-- it.js 121 行：keep が保存の失敗を黙って捨てる（T6）。
+- cad.js：入れ子の svg の x・y・viewBox と、CSS の <style> の見え方を読まない（低。前からの範囲）。
+- cadp.js：ない名前のブロックの INSERT は、「描いていないもの」に数えない（低）。
