@@ -366,16 +366,15 @@
   const chipShown = { approx: false, base: false, prec: false };
   function chipNeeded(k, is) { chipShown[k] = chipShown[k] || !is; $('#chip-' + k).hidden = !chipShown[k]; }
   function updateChips() {
-    chipNeeded('approx', S.approx === DEFAULTS.approx || !APPROX_LABEL[S.approx]);
-    chipNeeded('base', Number(S.base) === DEFAULTS.base);
-    chipNeeded('prec', Number(S.precision) === DEFAULTS.precision);
-    $('#chip-angle').textContent = ANGLE_LABEL[S.angle] || 'RAD';
-    $('#chip-approx').textContent = APPROX_LABEL[S.approx] || APPROX_LABEL.auto;
-    $('#chip-base').textContent = BASE_LABEL[String(S.base)] || String(S.base);
+    const s = S;
+    for (const [chip, k] of [['approx', 'approx'], ['base', 'base'], ['prec', 'precision']]) chipNeeded(chip, String(s[k]) === String(DEFAULTS[k]));
+    $('#chip-angle').textContent = ANGLE_LABEL[s.angle] || 'RAD';
+    $('#chip-approx').textContent = APPROX_LABEL[s.approx] || APPROX_LABEL.auto;
+    $('#chip-base').textContent = BASE_LABEL[String(s.base)] || String(s.base);
     // (1.15.0) the precision at once: "15 dig" (short in every language), said "Precision: 15 significant digits"
     const pc = $('#chip-prec');
-    pc.textContent = trf('t.dig.3a45cd', '{0} dig', '{0}桁', S.precision);
-    pc.setAttribute('aria-label', trf('t.precision-significant-digits.6b2d7a', 'Precision: {0} significant digits', '有効桁数 {0} 桁', S.precision));
+    pc.textContent = trf('t.dig.3a45cd', '{0} dig', '{0}桁', s.precision);
+    pc.setAttribute('aria-label', trf('t.precision-significant-digits.6b2d7a', 'Precision: {0} significant digits', '有効桁数 {0} 桁', s.precision));
     fitBar();
   }
   // (1.15.0) the bar at the top on a narrow phone: with the four chips the title "QCalc" gives way first, then the chips

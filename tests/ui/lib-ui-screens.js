@@ -82,6 +82,7 @@ const STARTS = [
   // ((2.3.0) the four chips of the top, shown when they are not as at first; the sheet of the digits)
   ['calc-chips', { store: { settings: { base: 16, precision: 30, approx: 'approx', natural: false, auto_rates: false } } }],
   ['chip-prec', { store: { settings: { precision: 30, natural: false, auto_rates: false } }, run: async (H) => { await go(H.page, () => { document.getElementById('chip-prec').click(); }); await sleep(500); } }],
+  ['calc-paste', { run: async (H) => { await go(H.page, () => { window.__clip = { stamp: Date.now(), text: '1980' }; window.qalcClip(); }); await sleep(400); } }],
   ['pro-offer', { url: '?pro=play', run: async (H) => { await menu('pro')(H); } }]
 ];
 // Giac's answers (only with a test server that has Giac, DEV_GIAC): what it works out, its details, one it cannot

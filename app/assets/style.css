@@ -3819,3 +3819,8 @@ body.typing-next #history .h-steps { display: none; }
 .panel-body :is(.digits-all, .dev-review-now, .dev-try3d) { max-width: 100%; white-space: normal; height: auto; }
 /* ((2.2.1, UI-13) what is on top has the focus when it opens: no frame around the whole of it */
 :is(.panel, .sheet, .drawer):focus { outline: none; }
+/* ((2.3.0, D-122, proposal 2) "Paste" at the right end of the empty field, where the answer comes: under its placeholder, so that nothing moves;
+   36 px to see, 48 px to touch) */
+.clip-btn { position: absolute; right: 14px; bottom: 8px; min-height: 36px; max-width: 70%; padding: 4px 18px; border: 0; border-radius: 18px; background: var(--key-op); color: var(--key-op-text); font-size: 15px; font-weight: 600; z-index: 2; }
+.clip-btn::after { content: ""; position: absolute; inset: -6px 0; }
+.clip-btn:active { background: var(--key-press); }

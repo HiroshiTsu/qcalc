@@ -1140,6 +1140,40 @@
     const t = String(raw || '').replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t+/g, ' ').trim();
     if (t) insert(t);
   }
+  // ((2.3.0, D-122, proposal 2) "Paste" over the empty field while something was copied in another app in the last 10 minutes. What was copied is
+  // not read before the button is tapped (Android 12 and later tell the user of each reading): until then only that there is a text, and when
+  // it was copied (QalcNative.clipState). Asked for when the app is shown or gets the focus; what was pasted once is not offered again
+  const CLIP = { stamp: 0, used: 0, most: 10 * 60000 }, clipApi = () => { const N = window.QalcNative || window.QalcDev; return N && N.clipState ? N : null; };
+  const clipBtn = tapButton({ id: 'clipbtn', class: 'clip-btn', type: 'button', hidden: true, 'aria-label': tr('t.paste-what-was-copied.ec9bdb', 'Paste what was copied', 'コピーした数を貼り付ける'), text: tr('t.paste.db2483', 'Paste', '貼り付け') }, () => clipPaste());
+  $('.entry').append(clipBtn);
+  function clipShow() {
+    const age = clock.now() - CLIP.stamp;
+    clipBtn.hidden = !CLIP.stamp || CLIP.stamp === CLIP.used || age > CLIP.most || !!exprEl.value.trim() || !!kept || !!CF.id || !!histEdit || !!RPN.stack.length;
+  }
+  function clipLook() {
+    const N = clipApi();
+    if (!N) return;
+    let t = '';
+    try { t = String(N.clipState() || ''); } catch (e) { t = ''; }
+    CLIP.stamp = /^\d{1,16}$/.test(t) ? parseInt(t, 10) : 0; // num-ok: index (a time)
+    clipShow();
+  }
+  function clipPaste() {
+    const N = clipApi();
+    let t = '';
+    try { t = String((N && N.clipText()) || '').trim(); } catch (e) { t = ''; }
+    CLIP.used = CLIP.stamp;
+    clipShow();
+    if (!/\p{Nd}/u.test(t)) { toast(tr('t.there-is-no-number-in-what.b15bde', 'There is no number in what was copied', 'コピーした中に数がありません')); focusExpr(); return; }
+    if (mlOn() || pastedValues(t)) { pasteText(t); return; }
+    // (as pasted with the keyboard: its own input then runs, full-width signs and so on)
+    exprEl.value = t.replace(/\s*[\r\n]+\s*/g, ' ');
+    exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
+    exprEl.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
+    focusExpr();
+  }
+  window.qalcClip = clipLook; // (MainActivity.onWindowFocusChanged)
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') clipLook(); });
   async function pasteChoice(P) {
     const flat = P.vals.flat().filter((v) => v !== null);
     const peek = clip(flat.slice(0, 4).map(toDisplay).join(', ') + (flat.length > 4 ? ', …' : ''), 60);

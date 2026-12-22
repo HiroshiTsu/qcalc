@@ -4,6 +4,9 @@
 //   U403 a chip tapped through its values does not go away under the finger; after the next start it does
 //   U301 the list of functions: the name in the language first and bold, the English one after it; without one, the English as before
 //   U302 found by that name, the function itself first
+//   U201 a text copied in another app: "Paste" over the empty field, 48 px, nothing moved, and the text not read before the tap
+//   U202 a tap puts it into the field (1,234.5 as pasted; full-width; a value from a list asked about); not offered again
+//   U203 not while something is typed, after 10 minutes, or without a text; words with no number are not put in, and it says so
 // Usage: node tests/ui/test-ui230.js [<url>]
 const { chromium } = require('playwright');
 const { open, counter, sleep } = require('./lib-review210.js');
@@ -44,6 +47,29 @@ const chips = (p) => p.evaluate(() => Array.from(document.querySelectorAll('.bar
     await p.fill('.panel.open input.search', word); await sleep(700);
     const f = await rows();
     C.check('U302', lang + ' ' + word, f.length > 0 && f[0].fn === fn, f.slice(0, 3));
+    await H.ctx.close();
+  }
+  {
+    const H = await open(b, BASE, C, { w: 360, h: 740, lang: 'en' }), p = H.page;
+    const copy = (text, ago) => p.evaluate(([text, ago]) => { window.__clip = { stamp: Date.now() - (ago || 0), text }; window.qalcClip(); }, [text, ago]);
+    const st = () => p.evaluate(() => { const c = document.getElementById('clipbtn'), r = c.getBoundingClientRect(), k = document.getElementById('keypad').getBoundingClientRect(); return { on: !c.hidden, h: c.hidden ? 0 : Math.round(r.height - 2 * parseFloat(getComputedStyle(c, '::after').top)), top: Math.round(k.top), reads: (window.__clip || {}).reads || 0, v: document.getElementById('expr').value, toast: document.getElementById('toast').classList.contains('show') ? document.getElementById('toast').textContent : '', sheet: !!document.querySelector('#sheet.open') }; });
+    const tap = async () => { await p.click('#clipbtn'); await sleep(500); return st(); };
+    const s0 = await st(); await copy('1,234.5\n'); await sleep(200); const s1 = await st();
+    C.check('U201', 'offered, not read', !s0.on && s1.on && s1.h >= 48 && s1.top === s0.top && s1.reads === 0, { s0, s1 });
+    const s2 = await tap(); await p.evaluate(() => window.qalcClip()); const s2b = await st();
+    await p.evaluate(() => { const e = document.getElementById('expr'); e.value = ''; e.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(300); const s2c = await st();
+    C.check('U202', 'in the field, read once, not offered again', s2.v === '1,234.5' && s2.reads === 1 && !s2.on && !s2b.on && !s2c.on, { s2, s2b, s2c });
+    await copy('１２＋３'); const s3 = await tap();
+    C.check('U202b', 'full-width', /^12\s*\+\s*3$/.test(s3.v), s3);
+    await copy('7'); const s4 = await st();
+    await p.evaluate(() => { const e = document.getElementById('expr'); e.value = ''; e.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(300); const s4b = await st();
+    C.check('U203', 'not while something is typed; when it is deleted, yes', !s4.on && s4b.on, { s4, s4b });
+    await copy('7', 11 * 60000); const s5 = await st(); await copy('', 0); const s5b = await st();
+    C.check('U203b', 'not after 10 minutes, not without a text', !s5.on && !s5b.on, { s5, s5b });
+    await copy('Hello there'); const s6 = await tap();
+    C.check('U203c', 'no number: said, nothing put in', s6.v === '' && /no number/.test(s6.toast), s6);
+    await copy('1200\n850\n-300'); const s7 = await tap();
+    C.check('U202c', 'a list of values is asked about', s7.sheet && s7.v === '', s7);
     await H.ctx.close();
   }
   await b.close();

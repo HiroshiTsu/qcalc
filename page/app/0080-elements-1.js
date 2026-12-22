@@ -1430,7 +1430,7 @@
   }
   function autosize() {
     const wb = document.getElementById('wholebtn'); // (1.16.2, W: ⤢ while the field holds something, also after =)
-    if (wb) wb.hidden = !exprEl.value.trim();
+    if (wb) wb.hidden = !exprEl.value.trim(); if (window.qalcClip) clipShow(); // ((2.3.0) "Paste" only over an empty field)
     if (kept) { keptFit(); return; } // ((1.17.1, the owner's request of 11-29 15:48) one gray line after =)
     // ((1.20.0) in the natural display the field is the expression's reading, smaller: the notation above it is the display)
     // ((2.0.0, the review of 12-07 14:46, 11) not smaller than 13 px when it is shown; a longer one wraps and scrolls)

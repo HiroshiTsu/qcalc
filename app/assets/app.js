@@ -2984,7 +2984,7 @@
   }
   function autosize() {
     const wb = document.getElementById('wholebtn'); // (1.16.2, W: ⤢ while the field holds something, also after =)
-    if (wb) wb.hidden = !exprEl.value.trim();
+    if (wb) wb.hidden = !exprEl.value.trim(); if (window.qalcClip) clipShow(); // ((2.3.0) "Paste" only over an empty field)
     if (kept) { keptFit(); return; } // ((1.17.1, the owner's request of 11-29 15:48) one gray line after =)
     // ((1.20.0) in the natural display the field is the expression's reading, smaller: the notation above it is the display)
     // ((2.0.0, the review of 12-07 14:46, 11) not smaller than 13 px when it is shown; a longer one wraps and scrolls)
@@ -6789,6 +6789,40 @@
     const t = String(raw || '').replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t+/g, ' ').trim();
     if (t) insert(t);
   }
+  // ((2.3.0, D-122, proposal 2) "Paste" over the empty field while something was copied in another app in the last 10 minutes. What was copied is
+  // not read before the button is tapped (Android 12 and later tell the user of each reading): until then only that there is a text, and when
+  // it was copied (QalcNative.clipState). Asked for when the app is shown or gets the focus; what was pasted once is not offered again
+  const CLIP = { stamp: 0, used: 0, most: 10 * 60000 }, clipApi = () => { const N = window.QalcNative || window.QalcDev; return N && N.clipState ? N : null; };
+  const clipBtn = tapButton({ id: 'clipbtn', class: 'clip-btn', type: 'button', hidden: true, 'aria-label': tr('t.paste-what-was-copied.ec9bdb', 'Paste what was copied', 'コピーした数を貼り付ける'), text: tr('t.paste.db2483', 'Paste', '貼り付け') }, () => clipPaste());
+  $('.entry').append(clipBtn);
+  function clipShow() {
+    const age = clock.now() - CLIP.stamp;
+    clipBtn.hidden = !CLIP.stamp || CLIP.stamp === CLIP.used || age > CLIP.most || !!exprEl.value.trim() || !!kept || !!CF.id || !!histEdit || !!RPN.stack.length;
+  }
+  function clipLook() {
+    const N = clipApi();
+    if (!N) return;
+    let t = '';
+    try { t = String(N.clipState() || ''); } catch (e) { t = ''; }
+    CLIP.stamp = /^\d{1,16}$/.test(t) ? parseInt(t, 10) : 0; // num-ok: index (a time)
+    clipShow();
+  }
+  function clipPaste() {
+    const N = clipApi();
+    let t = '';
+    try { t = String((N && N.clipText()) || '').trim(); } catch (e) { t = ''; }
+    CLIP.used = CLIP.stamp;
+    clipShow();
+    if (!/\p{Nd}/u.test(t)) { toast(tr('t.there-is-no-number-in-what.b15bde', 'There is no number in what was copied', 'コピーした中に数がありません')); focusExpr(); return; }
+    if (mlOn() || pastedValues(t)) { pasteText(t); return; }
+    // (as pasted with the keyboard: its own input then runs, full-width signs and so on)
+    exprEl.value = t.replace(/\s*[\r\n]+\s*/g, ' ');
+    exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
+    exprEl.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
+    focusExpr();
+  }
+  window.qalcClip = clipLook; // (MainActivity.onWindowFocusChanged)
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') clipLook(); });
   async function pasteChoice(P) {
     const flat = P.vals.flat().filter((v) => v !== null);
     const peek = clip(flat.slice(0, 4).map(toDisplay).join(', ') + (flat.length > 4 ? ', …' : ''), 60);
@@ -34242,16 +34276,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const chipShown = { approx: false, base: false, prec: false };
   function chipNeeded(k, is) { chipShown[k] = chipShown[k] || !is; $('#chip-' + k).hidden = !chipShown[k]; }
   function updateChips() {
-    chipNeeded('approx', S.approx === DEFAULTS.approx || !APPROX_LABEL[S.approx]);
-    chipNeeded('base', Number(S.base) === DEFAULTS.base);
-    chipNeeded('prec', Number(S.precision) === DEFAULTS.precision);
-    $('#chip-angle').textContent = ANGLE_LABEL[S.angle] || 'RAD';
-    $('#chip-approx').textContent = APPROX_LABEL[S.approx] || APPROX_LABEL.auto;
-    $('#chip-base').textContent = BASE_LABEL[String(S.base)] || String(S.base);
+    const s = S;
+    for (const [chip, k] of [['approx', 'approx'], ['base', 'base'], ['prec', 'precision']]) chipNeeded(chip, String(s[k]) === String(DEFAULTS[k]));
+    $('#chip-angle').textContent = ANGLE_LABEL[s.angle] || 'RAD';
+    $('#chip-approx').textContent = APPROX_LABEL[s.approx] || APPROX_LABEL.auto;
+    $('#chip-base').textContent = BASE_LABEL[String(s.base)] || String(s.base);
     // (1.15.0) the precision at once: "15 dig" (short in every language), said "Precision: 15 significant digits"
     const pc = $('#chip-prec');
-    pc.textContent = trf('t.dig.3a45cd', '{0} dig', '{0}桁', S.precision);
-    pc.setAttribute('aria-label', trf('t.precision-significant-digits.6b2d7a', 'Precision: {0} significant digits', '有効桁数 {0} 桁', S.precision));
+    pc.textContent = trf('t.dig.3a45cd', '{0} dig', '{0}桁', s.precision);
+    pc.setAttribute('aria-label', trf('t.precision-significant-digits.6b2d7a', 'Precision: {0} significant digits', '有効桁数 {0} 桁', s.precision));
     fitBar();
   }
   // (1.15.0) the bar at the top on a narrow phone: with the four chips the title "QCalc" gives way first, then the chips
@@ -36419,6 +36452,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     step('keys', buildKeypad);
     step('rpn', rpnPaint); // ((1.22.0, 7) the stack of RPN, when it is on)
     step('chips', updateChips);
+    step('clip', clipLook);
     step('history', () => renderHistory(true));
     step('draft', () => {
       const draft = store.get('qalc.draft', '');

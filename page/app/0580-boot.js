@@ -256,6 +256,7 @@
     step('keys', buildKeypad);
     step('rpn', rpnPaint); // ((1.22.0, 7) the stack of RPN, when it is on)
     step('chips', updateChips);
+    step('clip', clipLook);
     step('history', () => renderHistory(true));
     step('draft', () => {
       const draft = store.get('qalc.draft', '');
