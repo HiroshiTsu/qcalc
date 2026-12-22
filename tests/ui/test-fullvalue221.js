@@ -5,6 +5,7 @@
 //   FV06  that line turned around the x axis, its volume, in 2D     FV07  the same row under "Volume and surface" in 3D (View in 3D)
 //   FV08  a formula of physics (a speed, a pendulum, a specific heat): #n is the whole value, the text with its significant figures
 //   FV09  the graph drawn from 0 to 1/3, its area and its solid with no range typed there: to 1/3, not 0.333333 (GR-22)
+//   FV10  a value shown as a whole number rounded in its tens, 4912670 m² (NG-5)
 //   FV--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-fullvalue221.js
 const { chromium, counter, open, inPage } = require('./lib-sweep2.js');
@@ -28,6 +29,7 @@ const num = (t) => Number((/-?\d+(?:\.\d+)?/.exec(String(t).split('≈').pop().r
     }, [id, set]);
     const is = async (id, what, l, want, tol) => { const t = l && !l.none ? await twice(l) : null; C.check(id, what, !!t && Math.abs(num(t.result) - 2 * want) <= (tol || 1e-11) * Math.abs(want), { kept: l, twice: t, want: 2 * want }); };
     await tool('flat', '0.3'); await is('FV01', 'the area of a circle', await row(['.geo-row', 0]), Math.PI * 0.09);
+    await tool('flat', '1250.5'); const big = await row(['.geo-row', 0]); await is('FV10', 'the area of a circle shown as a round whole number (NG-5)', big && /4912670 m²/.test(big.result) ? big : null, Math.PI * 1.2505 ** 2);
     await tool('sections'); const s = await row(['.geo-row', 1]); await is('FV02', "Simpson's rule: the text as shown", s && /21\.3333 m³/.test(s.result) ? s : null, 64 / 3);
     await tool('profile'); const w = await row(['.geo-row', 1]); await is('FV03', 'the weight of a profile', w && /^109\.497 g/.test(w.result) ? w : null, 34.854 * Math.PI);
     await H.page.evaluate(async () => { await window.__sw.tool('stats'); });
