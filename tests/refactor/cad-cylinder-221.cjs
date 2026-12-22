@@ -4,6 +4,8 @@
 //   CY-03  a face of 310° goes 310° around, not 360° (no gap below 60° was seen), and is no hole all around
 //   CY-04  the mesh coarse or fine, the axis any way: the same (with 24 pieces the short arc of the corner has too few points to be
 //          known as an arc: the area is then from the triangles, shown with ≈)
+//   CY-05  the two ends of the band divided at different angles, the seam at 180° anywhere: 360° is 360°, 300° is 300° (the reviewer: 3 of 792 whole
+//          bands were some 353°, a triangle over the seam written on one side of it only)
 // node --test tests/refactor/cad-cylinder-221.cjs, on another tree: node tests/refactor/cad-cylinder-221.cjs <tree>
 'use strict';
 const vm = require('node:vm');
@@ -39,4 +41,22 @@ test('CY-03 310° is 310°', () => {
 });
 test('CY-04 coarse, fine and tilted', () => {
   for (const n of [24, 36, 144]) for (const tilt of [false, true]) { const { f, want } = band((a, j) => !(a < 30 && j < 8), { n, tilt }); if (f.exact) near(f.area, want, n + ' ' + tilt); else assert.ok(n === 24 && Math.abs(f.area / want - 1) < 0.01, n + ' ' + tilt); near(around(f), 360); }
+});
+test('CY-05 the ends divided at different angles, over the seam', () => {
+  let seed = 1, seen = 0;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  for (const deg of [360, 300]) for (let k = 0; k < 400; k++) {
+    const r = 10, off = rnd() * 2 * Math.PI, end = deg * Math.PI / 180, P = [];
+    const cut = (n) => { const a = [0, end]; for (let i = 1; i < n; i++) a.push(end * (i + (rnd() - 0.5) * 0.9) / n); return a.sort((p, q) => p - q); };
+    const b = cut(20 + Math.floor(rnd() * 30)), t = cut(12 + Math.floor(rnd() * 12));
+    const pt = (a, z) => { const q = (deg === 360 && a === end ? 0 : a) + off; return [r * Math.cos(q), r * Math.sin(q), z]; };
+    const tri = (...x) => { const s = Math.floor(rnd() * 3); for (let i = 0; i < 3; i++) P.push(...x[(i + s) % 3]); };
+    for (let i = 0, j = 0; i < b.length - 1 || j < t.length - 1;) {
+      if (j === t.length - 1 || (i < b.length - 1 && b[i + 1] <= t[j + 1])) { tri(pt(b[i], 0), pt(b[i + 1], 0), pt(t[j], 20)); i++; } else { tri(pt(b[i], 0), pt(t[j + 1], 20), pt(t[j], 20)); j++; }
+    }
+    const n = P.length / 9, f = C.brepOf(Float64Array.from(P), new Int32Array(n), [{ first: 0, last: n - 1 }], 0.01).faces[0];
+    if (!f || f.kind !== 'cyl') continue; // (too coarse to be known as round)
+    seen++; near(around(f), deg, 'band ' + k);
+  }
+  assert.ok(seen > 700, 'bands read as round: ' + seen);
 });

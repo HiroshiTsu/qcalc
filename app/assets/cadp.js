@@ -859,10 +859,12 @@ function CADP() {
         const a0 = Math.min(q3[0][0], q3[1][0], q3[2][0]), a1 = Math.max(q3[0][0], q3[1][0], q3[2][0]);
         if (a1 > a0) spans.push([a0, a1]);
       }
-      spans.sort((p, q) => p[0] - q[0]);
-      let gap = 0, reach = spans.length ? spans[0][1] : 0;
-      for (const [a0, a1] of spans) { gap = Math.max(gap, a0 - reach); reach = Math.max(reach, a1); }
-      if (spans.length) gap = Math.max(gap, spans[0][0] + 2 * Math.PI - reach);
+      // (the gaps of one turn, from the first angle covered: each span also a turn before and a turn after, since a triangle over the seam at
+      // 180° may be written on either side of it: a whole band was 353° now and then)
+      const turns = [-1, 0, 1].flatMap((k) => spans.map(([a0, a1]) => [a0 + 2 * Math.PI * k, a1 + 2 * Math.PI * k])).sort((p, q) => p[0] - q[0]);
+      const from = spans.reduce((m, x) => Math.min(m, x[0]), Infinity);
+      let gap = 0, reach = -Infinity;
+      for (const [a0, a1] of turns) { if (reach >= from && reach < from + 2 * Math.PI) gap = Math.max(gap, a0 - reach); reach = Math.max(reach, a1); }
       const ts = pts.map((p) => (p[0] - C.c[0]) * ax[0] + (p[1] - C.c[1]) * ax[1] + (p[2] - C.c[2]) * ax[2]);
       Object.assign(f, { kind: 'cyl', r: snapR(C.r, C.dev, q), axis: ax, c: C.c, hole: inward < 0, sweep: gap < 1e-6 ? 2 * Math.PI : 2 * Math.PI - gap, flat: C.r * flat, len: Math.max(...ts) - Math.min(...ts) });
     }
