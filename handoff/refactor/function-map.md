@@ -1,6 +1,6 @@
 # app.js の関数の地図（自動で作る：node core/tools/function-map.mjs）
 
-R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 36,059、ページの関数の一番上の関数 1,577、共有の変数（let）124。
+R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 36,061、ページの関数の一番上の関数 1,578、共有の変数（let）124。
 
 - 「書く変数」は、その関数（中の関数も含む）が代入する共有の変数。同じ名前を中で宣言した関数の分は数えない（簡単な決まり）。
 - 部分は app.js の「// ------- 名前」の区切り。行は今の app.js の行。
@@ -65,14 +65,14 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | liveCellOn | 1527 | 7 | 2 | liveCell, liveCellOff |
 | page | 1809 | 7 | 2 | setPage, settingsChanged |
 | sugData | 11978 | 6 | 2 | buildSugData, invalidateCatalogs |
-| backupTip | 35687 | 5 | 2 | closeBackupTip, maybeBackupTip |
+| backupTip | 35689 | 5 | 2 | closeBackupTip, maybeBackupTip |
 | newsCard | 1498 | 4 | 2 | closeNews, showNews |
 | memory | 1500 | 4 | 2 | memAdd, memOp |
 | fromBand | 1528 | 4 | 2 | hideFromBand, showFromBand |
 | ansLater | 494 | 3 | 2 | ansAgain, ansBack |
 | committing | 5033 | 3 | 2 | commit, commitWork |
 | stopping | 5033 | 3 | 2 | commit, commitWork |
-| skinTip | 35752 | 3 | 2 | closeSkinTip, maybeSkinTip |
+| skinTip | 35754 | 3 | 2 | closeSkinTip, maybeSkinTip |
 | histQuery | 1498 | 2 | 2 | closeHistSearch, openHistSearch |
 | liveComposing | 1527 | 2 | 2 | liveCell, liveCellOff |
 | autoFolded | 1598 | 2 | 2 | autoFold, foldKeys |
@@ -1895,34 +1895,35 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | backupFailText | 35575 | 13 | — | 0570-back-pause.js |
 | backupArrived | 35589 | 7 | — | 0570-back-pause.js |
 | backupSheet | 35597 | 25 | sheetResolve | 0570-back-pause.js |
-| defineAll | 35627 | 12 | — | 0570-back-pause.js |
-| backupApply | 35639 | 45 | — | 0570-back-pause.js |
-| closeBackupTip | 35688 | 1 | backupTip | 0570-back-pause.js |
-| maybeBackupTip | 35689 | 21 | backupTip | 0570-back-pause.js |
+| defineAll | 35627 | 1 | — | 0570-back-pause.js |
+| defineEach | 35629 | 12 | — | 0570-back-pause.js |
+| backupApply | 35641 | 45 | — | 0570-back-pause.js |
+| closeBackupTip | 35690 | 1 | backupTip | 0570-back-pause.js |
+| maybeBackupTip | 35691 | 21 | backupTip | 0570-back-pause.js |
 
 ### boot
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| SKINS | 35722 | 3 | — | 0580-boot.js |
-| activeSkin | 35725 | 1 | — | 0580-boot.js |
-| skinFace | 35727 | 6 | — | 0580-boot.js |
-| openSettingAt | 35734 | 8 | — | 0580-boot.js |
-| openThemes | 35743 | 5 | — | 0580-boot.js |
-| closeSkinTip | 35753 | 1 | skinTip | 0580-boot.js |
-| maybeSkinTip | 35754 | 21 | skinTip | 0580-boot.js |
-| tellBars | 35778 | 8 | barsTold | 0580-boot.js |
-| applyKeyHints | 35788 | 7 | — | 0580-boot.js |
-| addKeyHint | 35796 | 4 | — | 0580-boot.js |
-| syncKeyHints | 35800 | 6 | — | 0580-boot.js |
-| fitKeyHints | 35808 | 13 | — | 0580-boot.js |
-| applyTheme | 35822 | 23 | appearanceTold, skinShown | 0580-boot.js |
-| autoUpdateRates | 35853 | 17 | ratesTime | 0580-boot.js |
-| localizeStatic | 35877 | 20 | — | 0580-boot.js |
-| chooseLanguage | 35900 | 5 | — | 0580-boot.js |
-| langAutoLabel | 35906 | 5 | — | 0580-boot.js |
-| langAutoNote | 35911 | 1 | — | 0580-boot.js |
-| setLanguage | 35912 | 25 | — | 0580-boot.js |
-| boot | 35961 | 28 | — | 0580-boot.js |
-| startupMark | 35994 | 8 | — | 0580-boot.js |
-| startEngine | 36002 | 41 | commitWaiting, engineError, engineName, engineReady, ratesTime | 0580-boot.js |
+| SKINS | 35724 | 3 | — | 0580-boot.js |
+| activeSkin | 35727 | 1 | — | 0580-boot.js |
+| skinFace | 35729 | 6 | — | 0580-boot.js |
+| openSettingAt | 35736 | 8 | — | 0580-boot.js |
+| openThemes | 35745 | 5 | — | 0580-boot.js |
+| closeSkinTip | 35755 | 1 | skinTip | 0580-boot.js |
+| maybeSkinTip | 35756 | 21 | skinTip | 0580-boot.js |
+| tellBars | 35780 | 8 | barsTold | 0580-boot.js |
+| applyKeyHints | 35790 | 7 | — | 0580-boot.js |
+| addKeyHint | 35798 | 4 | — | 0580-boot.js |
+| syncKeyHints | 35802 | 6 | — | 0580-boot.js |
+| fitKeyHints | 35810 | 13 | — | 0580-boot.js |
+| applyTheme | 35824 | 23 | appearanceTold, skinShown | 0580-boot.js |
+| autoUpdateRates | 35855 | 17 | ratesTime | 0580-boot.js |
+| localizeStatic | 35879 | 20 | — | 0580-boot.js |
+| chooseLanguage | 35902 | 5 | — | 0580-boot.js |
+| langAutoLabel | 35908 | 5 | — | 0580-boot.js |
+| langAutoNote | 35913 | 1 | — | 0580-boot.js |
+| setLanguage | 35914 | 25 | — | 0580-boot.js |
+| boot | 35963 | 28 | — | 0580-boot.js |
+| startupMark | 35996 | 8 | — | 0580-boot.js |
+| startEngine | 36004 | 41 | commitWaiting, engineError, engineName, engineReady, ratesTime | 0580-boot.js |

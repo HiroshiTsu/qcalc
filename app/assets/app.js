@@ -35168,7 +35168,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // the variables and functions of before a reset or a data file made again (ru: the copy for Undo). What is not done: null when all is, else
   // { defs, put }, the definitions not back and the names of the data file not deleted yet
-  // ((2.2.1, fix/undo-defs-221, RS-1) looked at whether they came back, as for a data file (defineAll), and those that did not made once more, up to
+  // ((2.2.1, fix/undo-defs-221, RS-1) looked at whether they came back, as for a data file (defineEach), and those that did not made once more, up to
   // three times: until then the engine stopped or started again in the middle counted as done, the copy was deleted, and they were gone
   async function putBackDefs(ru) {
     let defs = { variables: ru.defs.variables || [], functions: (ru.defs.functions || []).map((f) => Object.assign({}, f, { sig: f.sig || f.name + '(x)' })) };
@@ -35187,7 +35187,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         look = false;
         defs = defsOf(defs, (kind, name) => !d[kind].some((x) => x.name === name));
       }
-      const r = await defineAll(defs);
+      const r = await defineEach(defs);
       if (r.sure) defs = defsOf(defs, (kind, name) => r.bad.has(kind[0] + ':' + name));
       if (r.sure && !defs.variables.length && !defs.functions.length) return null;
     }
@@ -35624,7 +35624,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // definition that failed, and one made before the engine started again (a time limit: the new engine has only the file of definitions,
   // not the temporary ones made before), so the engine's list is read after them. Until then only the answers were counted, and a save()
   // stopped by the time limit counted as brought back
-  async function defineAll(defs) {
+  const defineAll = async (defs) => (await defineEach(defs)).bad.size;
+  // (bad: those that did not; sure: the engine's list was read. (fix/undo-defs-221, UD-b) Undo asks which)
+  async function defineEach(defs) {
     const bad = new Set();
     for (const v of defs.variables) if (await defineAgain('variable', v.name, v.name, v.value, v.temporary, true)) bad.add('v:' + v.name);
     for (const f of defs.functions) if (await defineAgain('function', f.name, f.sig, f.expr, f.temporary, true)) bad.add('f:' + f.name);
@@ -35656,7 +35658,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!undoKept(ru)) { messageSheet(UNDO_FULL(), true); return; }
     if (defs && got.defs) {
       await deleteUserDefs(now);
-      ru.failed += (await defineAll(got.defs)).bad.size;
+      ru.failed += await defineAll(got.defs);
       invalidateCatalogs();
     }
     const held = quietly(() => keys.reduce((ok, k) => {
