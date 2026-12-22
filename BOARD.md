@@ -939,6 +939,7 @@
 
 ## QCalc実装3
 
+- **QCalc実装3（12-22 23:15）：refactor/calculus-sweep-221 を始めた（基点 束 aa 054c59a5）。** 防ぐ型：「変数が式の中にあるか」を画面の正規表現が見誤る。触る所：core/src に 1 か所（新しいファイル）、page/app の 0100・0110・0120・0130・0150・0190・0200・0240・0250・0270・0480、app/assets/cas.js の variable の周り、core/tools/ratchet.mjs（見張り）、tests/ui の新しい総当たり。**forms.ts と symbols.ts と mltex.js は触らない**（使っている人へ：見つけたものは板に書く）。
 - **QCalc実装3 から（12-22 22:45）：fix/round-zeros-221 afd924a3 と fix/page-failure-221 24f21322 を push した。取り込みは fix/page-failure-221 の 1 本でよい**（基点は束 z。fix/physics-value-221 も、束 z との食い違いを直して入れてある）。新しい文はない。
   - **NG-5（中）**：4912670 m² のように丸めた整数で見せた値も、#n は全部の桁。試験 FV10。
   - **NG-6（低）**：渡せなかった依頼は、その依頼だけが失敗になる。試験 NC07・PQ08。
