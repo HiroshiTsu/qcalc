@@ -17,6 +17,8 @@
 //   AU--  no page errors
 // Usage: node test-auto200.js <url>
 const { chromium } = require('playwright');
+const { seedOf, seedPage } = require('../lib/seeded.js');
+const SEED = seedOf('auto200');
 const { execFileSync } = require('child_process');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -71,14 +73,15 @@ async function open(browser, o) {
   const want = []; for (let L = 0; L <= 10 && want.length < 8; L++) for (let m = 0; m < 1 << L && want.length < 8; m++) { const w = Array.from({ length: L }, (x, i) => (m >> (L - 1 - i) & 1 ? 'b' : 'a')).join(''); if (/ab$/.test(w)) want.push(w); }
   check('AU02', 'the NFA "ends with ab": abab accepted, aba rejected with a set of states; the strings accepted are those ending with ab', /An NFA/.test(n1.kind) && /Accepted/.test(n1.res) && /Rejected/.test(n2.res) && /\{s, t\}/.test(n2.res) && words.join() === want.join(), { n1: n1.res, n2: n2.res, words, want });
   // AU03
+  await seedPage(page, SEED);
   const rnd = await page.evaluate(() => {
-    const Au = window.QIT._.auto, R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+    const Au = window.QIT._.auto, R = (a, b) => a + Math.floor(RND() * (b - a + 1));
     const out = [];
     for (let i = 0; i < 200; i++) {
-      const n = R(1, 6), syms = ['a', 'b', 'c'].slice(0, R(1, 3)), nfa = i % 2 === 1, lines = ['start q0', 'accept ' + Array.from({ length: n }, (x, k) => 'q' + k).filter(() => Math.random() < 0.4).join(' ')];
+      const n = R(1, 6), syms = ['a', 'b', 'c'].slice(0, R(1, 3)), nfa = i % 2 === 1, lines = ['start q0', 'accept ' + Array.from({ length: n }, (x, k) => 'q' + k).filter(() => RND() < 0.4).join(' ')];
       for (let k = 0; k < n; k++) for (const a of syms) {
-        if (nfa) { for (let j = 0; j < n; j++) if (Math.random() < 0.3) lines.push('q' + k + ' ' + a + ' q' + j); if (Math.random() < 0.15) lines.push('q' + k + ' ε q' + R(0, n - 1)); }
-        else if (Math.random() < 0.9) lines.push('q' + k + ' ' + a + ' q' + R(0, n - 1));
+        if (nfa) { for (let j = 0; j < n; j++) if (RND() < 0.3) lines.push('q' + k + ' ' + a + ' q' + j); if (RND() < 0.15) lines.push('q' + k + ' ε q' + R(0, n - 1)); }
+        else if (RND() < 0.9) lines.push('q' + k + ' ' + a + ' q' + R(0, n - 1));
       }
       const t = lines.filter((l) => l !== 'accept ').join('\n');
       let A0;

@@ -10,6 +10,9 @@ function inPage() {
   const sheet = () => document.querySelector('#sheet.open');
   const unsheet = async () => { for (let i = 0; i < 6 && sheet(); i++) { window.qalcBack(); await wait(40); } };
   const back = async () => { await unsheet(); for (let i = 0; i < 12 && document.querySelector('.panel.open'); i++) { window.qalcBack(); await wait(40); } };
+  // (what f() gives settle while there is nothing to read yet: never the same twice, so that it goes on waiting)
+  let notYets = 0;
+  const notYet = () => 'not yet ' + (++notYets);
   // f() until it stays the same (and nothing is being worked out: dimmed, or a text that ends in "…")
   const settle = async (f, ms) => {
     let t = null, same = 0;
@@ -74,7 +77,7 @@ function inPage() {
     const a = asks.slice(n0).filter((r) => r.cmd === 'calc' && r.store).pop();
     return last() === l0 ? null : { h: lines().pop(), asked: a ? a.expr : null };
   };
-  window.__sw = { line, wait, top, seen, sheet, unsheet, back, settle, text, rowsOf, read, lines, keep, set, tool, keepRows, asked, key };
+  window.__sw = { notYet, line, wait, top, seen, sheet, unsheet, back, settle, text, rowsOf, read, lines, keep, set, tool, keepRows, asked, key };
 }
 
 // ---- in node

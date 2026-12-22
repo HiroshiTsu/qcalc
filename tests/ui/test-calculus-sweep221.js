@@ -88,7 +88,7 @@ async function one(call, kind, want, form0, f, name, P) {
     const last = (t) => num(String(t).replace(/^[^=]*=\s*/, '').split(/ ?≈ ?/).pop().replace(/[\s\u202f\u2009]|²$/g, ''));
     const under = async (box, r) => {
       await H.graph('2D'); await H.draw(box, r, 4500); await H.act('area'); await sleep(300);
-      return p.evaluate(async (r) => { const S = window.__sw; S.top().querySelectorAll('[data-range]').forEach((x, i) => S.set(x, r[i])); await S.wait(900); return S.settle(() => { const o = S.top().querySelector('.area-out'); return o && /\d/.test(o.textContent) ? S.text(o) : Math.random(); }, 25000); }, r);
+      return p.evaluate(async (r) => { const S = window.__sw; S.top().querySelectorAll('[data-range]').forEach((x, i) => S.set(x, r[i])); await S.wait(900); return S.settle(() => { const o = S.top().querySelector('.area-out'); return o && /\d/.test(o.textContent) ? S.text(o) : S.notYet(); }, 25000); }, r);
     };
     const wrong = [];
     for (const [t, want] of [['πx', 1.5 * Math.PI], ['x²', 7 / 3], ['xsin(x)', Math.sin(2) - 2 * Math.cos(2) - Math.sin(1) + Math.cos(1)], ['sum(x k, k, 1, 3)', 9]]) { const got = await under(t, ['1', '2']); if (!near(last(got), want)) wrong.push([t, got, want]); }
@@ -106,7 +106,7 @@ async function one(call, kind, want, form0, f, name, P) {
       const S = window.__sw; await S.back(); const r = await S.line(t); if (!r) return null; // (its line, then its table)
       const b = document.querySelector('.h-steps [data-step="vtable"]'); if (!b) return 'no table';
       b.click(); await S.wait(800);
-      return S.settle(() => { const p = S.top(); const rows = p ? Array.from(p.querySelectorAll('.vt-wrap tr')).map((x) => Array.from(x.cells).map(S.text)) : []; return rows.length > 2 ? rows : Math.random(); }, 15000);
+      return S.settle(() => { const p = S.top(); const rows = p ? Array.from(p.querySelectorAll('.vt-wrap tr')).map((x) => Array.from(x.cells).map(S.text)) : []; return rows.length > 2 ? rows : S.notYet(); }, 15000);
     }, t);
     const rows = await table('diff(πx², x)'), off = Array.isArray(rows) ? rows.filter((r) => r.length >= 2 && !isNaN(num(r[0])) && !near(last(r[1]), 2 * Math.PI * num(r[0]), 1e-4)) : [rows];
     C.check('CS10', 'the table of values of 2πx', Array.isArray(rows) && rows.length > 3 && !off.length, off.length ? off : rows);
@@ -115,7 +115,7 @@ async function one(call, kind, want, form0, f, name, P) {
       document.getElementById('tab-calc').click(); await w(500);
       Array.from(document.querySelectorAll('.key')).find((b) => b.textContent.trim() === '∫').click(); await w(1200); // text-ok: a key
       for (const [k, v] of [['f', '2πt'], ['a', '0'], ['b', '1'], ['v', 't']]) { const x = document.querySelector('.cf-box[data-k="' + k + '"]'); x.focus(); S.set(x, v); await w(300); }
-      return S.settle(() => { const o = document.querySelector('#cform .cf-res'); return o && /\d/.test(o.textContent) ? S.text(o) : Math.random(); }, 15000);
+      return S.settle(() => { const o = document.querySelector('#cform .cf-res'); return o && /\d/.test(o.textContent) ? S.text(o) : S.notYet(); }, 15000);
     });
     C.check('CS11', 'the form ∫ of 2πt dt from 0 to 1', near(last(form), Math.PI), form);
     const steps = await p.evaluate(async () => {
