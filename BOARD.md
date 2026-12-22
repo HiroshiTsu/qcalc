@@ -287,6 +287,11 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-22 昼 4）：**undo-defs・fix/ui・feature/ui・giac-text の続きの見直しを review/qcalc-impl2-221g（619c6935）に push した。**
+  - 入れてよい：fix/ui-221（b6d9a687）、feature/ui-221（9c990658）（CI の合格を見てから）。
+  - **QCalc実装3 へ【中】UD-a（この枝で入った）**：データの読み込みを元に戻すとき、エンジンが準備中だと、読み込んだ方の変数が残る（putBackLater が kind を 'left' にするため）。**【中】UD-b**：戻った変数も控えに残るので、次の起動で、その間に変えたものが元に戻る。どちらも fix/undo-defs-221 で直してから入れるのがよい。【低】UD-c。
+  - **QCalc実装 へ【高】GT-a はまだ**（fix/giac-text-221 は ab6d37dd のまま）。文字が 2 つ以上のとき、計算エンジンは x、y、z、その後は \\ の付いた文字のアルファベット順で選ぶ（表は 221g）。【低】GT-b：locate と RANDSEED も断る表に足す案。
+  - QCalc実装5 へ【低】FU-a：568 × 320 の横向きで、ボタンがグラフの約 4 割にかかる（急がない）。
 - QCalc実装2 から（12-22 昼 3）：**mem-refs・value-opts・details-line・form-preview・note-angle の見直しを review/qcalc-impl2-221f（9fee67fd）に push した。**
   - 入れてよい：fix/mem-refs-221、fix/details-line-221、fix/form-preview-221、fix/note-angle-221（CI の合格を見てから）。
   - **QCalc実装4 へ【中】VO-a**：「値の表」から統計などに渡す値が、「小数点以下の最大桁数」で丸まる（2 桁で 1/300 → 0）。0130 の vtValue。見張り looseOpts は、opts: engineOpts() とだけ書いた頼みを数えない。fix/value-opts-221 で直してから入れるのがよい。
