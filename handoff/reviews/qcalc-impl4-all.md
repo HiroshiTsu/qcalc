@@ -7,8 +7,10 @@
 - 見張りの広げ（最初の仕事）：済み。refactor/guards-scripts-221。app.js 以外で新しく数えた所は、世代番号 11、時計 41、エンジンへの頼み 7、覚え 86、直の保存 3、待ちの後の書き込み 2＋3、名前が cache の覚え 1、数の比べ 7、式の正規表現 66。
 - 通して読んだ：cadp.js（DXF・STL・OBJ・PLY・断面・網目）、cad.js の読み込み・SVG・2D の表示と計測、tech.js、realview.js、math3d.js、mltex.js の前半。
 - 値を確かめた：26 の道具の 150 の計算を、小数点の書き方 3 通りで比べた。prob・sysperf・mgmt・emb・coding・ml・algo の 77 の例の答えは見て確かめた。手で計算し直したのは約 30、SciPy で合わせたのは 5（t 検定、相関、χ²、検出力、NPV と IRR）。どれも合っていた。
+- 乱数で答え合わせをした（自前の計算、Python、JavaScript と比べる）：it.js の集合・論理・最小化・正規表現・オートマトン・グラフ・PERT・順序機械、it-algo・it-code・it-num・it-nt・it-sys・it-emb・it-syn・it-circ・it-test・it-prac・it-prob の計算の関数、約 6 万件。道具が書くコードは動かして比べた。
 - 一部だけ読んだ：it.js（保存、エンジンへの頼み、PCM、道具の土台、数の読み方）、it-la.js・it-ml.js・it-nt.js・it-gfx.js のエンジンへの頼み、ar.js の保存。
-- **まだ：it.js の残り（約 5,000 行）、ほかの it-*.js のコード、cad.js の 3D の計測と CSV、cadp.js の STEP（面と辺）、mathview.js、mltex.js の後半。**
+- mathview.js、mltex.js は通して読んだ。
+- **まだ：it.js と it-*.js の画面の部分（欄の読み方、答えの文）、it-trace・it-gfx・it-mgmt の計算、PDA・チューリング機械、cad.js の 3D の計測と CSV、cadp.js の STEP（面と辺）。**
 - page/app の 0180〜0370 は、QCalc実装2 に渡した（12-22 12:34）。
 
 ## 見つけたもの（再現した）
@@ -27,6 +29,14 @@
 | CD-1・CD-3 | 中・低 | T3・T6 | cad.js | 続けて開いたファイルが入れ替わる。断面を聞き直さない | 直した（fix/cad-load-221） |
 | CD-5 | 中 | S | cadp.js の section | 開いた形の断面を「切りません」と言う | 直した（fix/tool-scripts-221） |
 | SV-1〜SV-5 | 中 | S | cad.js の readSvg | SVG の円弧、角の丸い四角、単位つきの寸法、viewBox のない大きさ、詰めて書いた数 | 直した（fix/tool-scripts-221） |
+| FX-1 | 高 | K4 | it-la.js・it-ml.js の f(x) の読み | `x^2(x+1)` を x^(2(x+1))、`sin(x)cos(x)` を sin(x·cos(x)) と読み、台形・シンプソン、二分法・ニュートン、オイラー、勾配降下の答えが誤る | 直した（fix/tool-scripts-221） |
+| MV-1〜MV-6 | 高 | S | mathview.js の toTeX、mltex.js の toExpr | `sum(k,1,3,k)^2` を Σ k²、`10^-3 m` を 10^(−3m)、`0xFF` を 0 · xFF と描く。教科書ふうの入力に開くと、式そのものが変わる（36 → 14） | 直した（fix/mathview-221） |
+| FX-2・FX-3 | 高 | K6 | it.js の fxParse | 道具の f(x)：`1/2 x^2` を 1/(2x²)、`log2(9)` を log(2·9)、`sin 2 x` を sin(2x) と読む（F-1 で見つけた） | 直した（refactor/reading-cross-221） |
+| RC-1〜RC-5 | 中 | K6 | mathview.js、mltex.js | 表示：`7 mod 4/2`、`7÷2π`、`ln 2x`、`sin²(x)`、`2 x/3 π`、sin(x) の −1 乗（F-1 で見つけた） | 直した（refactor/reading-cross-221） |
+| CG-1・TM-1・PB-1 | 中 | S・K4 | it.js の autoCode、it-prac.js、it-code.js | オートマトンの Verilog が拒否する語を受理する。タイムゾーン `09:00` を −09:00 と読む。奇数パリティの自分のブロックを誤りと言う | 直した（fix/tool-code-221） |
+| TM-2・DT-1・CG-2・HK-1 | 低 | S・K4 | it-prac.js、it-test.js、it.js、it-algo.js | 夏時間で飛ばされる時刻、決定表のまとめ、べき集合の Python、長いキーのハッシュ | 直した（fix/tool-code-221） |
+| C1・C2 | 高 | K6 | 計算（エンジン） | `ln²(x)` が ln(2x)、`√5e-2` が √(5e) − 2 | 直していない。オーナーの決めを待つ |
+| C3〜C6 | 中・低 | K6 | 計算（エンジン） | `2e3²`、`ln sin x`、`log2 8(5)`、`3×2%−2%` | 直していない。オーナーの決めを待つ |
 
 M4-5 の確かめ：
 
