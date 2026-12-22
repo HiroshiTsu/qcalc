@@ -52,7 +52,8 @@ const READERS = {
   drawn: (t) => { let d = null; try { d = drawn(t); } catch (e) { return null; } return d === null || refused(d) ? null : { expr: forEngine(d), as: d }; },
   // (GC-1) what the page works out before the engine (gcd and lcm of numbers) against the engine alone (after readForms): 2 gcd(12, 8) was sent as 2 4
   asked: (t) => (/gcd|lcm/.test(t) && !/sum|product/.test(t) ? { expr: page.readForms(page.normalizeExpr(t)) } : null),
-  tool: (t) => { let f; try { f = IT.QIT.h.fxParse(t); } catch (e) { return null; } return f ? { f: (x) => f({ x }) } : null; }
+  // (log is log10 in the tools, by decision: FX-G)
+  tool: (t) => { let f; if (/log(?![\d₀-₉])/.test(t)) return null; try { f = IT.QIT.h.fxParse(t); } catch (e) { return null; } return f ? { f: (x) => f({ x }) } : null; }
 };
 
 // ---------------------------------------------------------------- the engine
@@ -113,6 +114,7 @@ const number = () => pick([digit, digit, digit, () => digit() + rnd(10), () => d
 let plain = false;
 const TOOLFN = ['sin', 'cos', 'tan', 'ln', 'exp', 'sqrt', 'abs', 'tanh', 'log10', 'log2', 'exp2', 'exp10'];
 const FN2 = ['gcd', 'lcm', 'gcd', 'lcm', 'max', 'min'];
+const FN_TWO = ['log', 'round']; // ((2.2.1, fix/atan2-forms-221) those with a second value, without brackets: log 100 + 1 lost its 1)
 const FN = ['sin', 'cos', 'tan', 'ln', 'exp', 'sqrt', 'abs', 'arctan', 'sinh', 'cosh', 'tanh', 'log10', 'log2', 'cbrt', 'floor', 'ceil'];
 // small: an operand that keeps the values small (an exponent, under a factorial)
 const small = () => pick([() => String(1 + rnd(3)), () => String(1 + rnd(4)), () => '-' + (1 + rnd(3)), () => '(1' + sp() + '/' + sp() + (2 + rnd(3)) + ')', () => 'x', () => '(x-1)', () => '-x'])();
@@ -124,7 +126,7 @@ function operand(d, x) {
   // (2.2.1, fix/reading-rest-221: functions of two numbers; a name run on after x or after a power: 2^xsin(3) is 2^x · sin(3), MV-A)
   if (rnd(9) === 0) return pick([() => pick(FN2) + '(' + (2 + rnd(20)) + ',' + sp() + (2 + rnd(20)) + ')', () => (x ? pick(['x', digit() + '^x', 'e^-x', 'e^x']) : 'e') + pick(['sin', 'cos', 'ln', 'exp', 'sqrt']) + '(' + e() + ')'])();
   return pick([number, () => (x ? 'x' : number()), () => '(' + e() + ')', () => '(' + e() + ')', () => pick(FN) + '(' + e() + ')', () => pick(FN) + '(' + e() + ')',
-    () => pick(['sin', 'cos', 'ln', 'tan']) + ' ' + a(), () => pick(['sin', 'cos', 'tan']) + pick(['²', '^2', '⁻¹']) + '(' + e() + ')', () => pick(['sin', 'cos', 'tan', 'ln']) + '²' + pick(['', ' ']) + a(), () => pick(['sin', 'cos', 'tan', 'ln']) + pick([() => pick(['^2', '^3', '^x', '^-2']) + pick([() => ' ' + a(), () => '(' + e() + ')'])(), () => '^2x', () => '^(2)' + pick(['', ' ']) + a()])(),
+    () => pick(['sin', 'cos', 'ln', 'tan']) + ' ' + a(), () => pick(FN_TWO) + ' ' + a(), () => 'atan2(' + e() + ', ' + e() + ')', () => pick(['sin', 'cos', 'tan']) + pick(['²', '^2', '⁻¹']) + '(' + e() + ')', () => pick(['sin', 'cos', 'tan', 'ln']) + '²' + pick(['', ' ']) + a(), () => pick(['sin', 'cos', 'tan', 'ln']) + pick([() => pick(['^2', '^3', '^x', '^-2']) + pick([() => ' ' + a(), () => '(' + e() + ')'])(), () => '^2x', () => '^(2)' + pick(['', ' ']) + a()])(),
     () => a() + pick(['^', '^', sp() + '^' + sp()]) + small(), () => a() + pick(['²', '³', '⁻¹', '²']), () => pick(['√', '∛', '∜']) + pick([number, () => (x ? 'x' : '7'), () => '(' + e() + ')', a])(),
     () => pick(['log₂', 'log₁₀']) + pick([' ', '']) + pick([number, () => '(' + e() + ')'])(), () => 'log(' + e() + ', ' + (2 + rnd(8)) + ')', () => (1 + rnd(5)) + '!', () => '(' + (1 + rnd(3)) + sp() + '+' + sp() + '1)!',
     () => '|' + e() + '|', () => digit() + '0%', () => 'root(' + e() + ', ' + (2 + rnd(3)) + ')', () => pick(['sum', 'product']) + '(' + pick(['k', 'k^2', 'k+1', '2k', '1/k']) + ', 1, ' + (2 + rnd(3)) + ', k)'])();
@@ -183,9 +185,9 @@ async function look(E, t, only, tally) {
 }
 // the shortest text that still differs for that reader: signs, numbers and names taken away, or put for a simpler one, while what is left
 // is still an expression of the kind made above (not a letter of a name)
-const TOK = /0x[\dA-F]+|(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?|log[₁₀₂]+|(?:log|exp)(?:10|2)|log\d+|\p{L}+|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+|\s+|./gu;
-const WORDS = new Set(FN.concat(FN2, ['sin', 'cos', 'ln', 'exp', 'sqrt'].flatMap((f) => ['x' + f, 'e' + f]), ['exp2', 'exp10', 'rem', 'log', 'log₂', 'log₁₀', 'root', 'sum', 'product', 'mod', 'x', 'k', 'pi', 'π', 'e']));
-const isFn = (t) => FN.includes(t.replace(/^[xe](?=sin|cos|ln|exp|sqrt)/, '')) || FN2.includes(t) || /^(log|root|sum|product|exp\d)/.test(t);
+const TOK = /0x[\dA-F]+|(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?|log[₁₀₂]+|(?:log|exp)(?:10|2)|log\d+|atan2|\p{L}+|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+|\s+|./gu;
+const WORDS = new Set(FN.concat(FN2, ['sin', 'cos', 'ln', 'exp', 'sqrt'].flatMap((f) => ['x' + f, 'e' + f]), ['exp2', 'exp10', 'atan2', 'round', 'rem', 'log', 'log₂', 'log₁₀', 'root', 'sum', 'product', 'mod', 'x', 'k', 'pi', 'π', 'e']));
+const isFn = (t) => t === 'atan2' || t === 'round' || FN.includes(t.replace(/^[xe](?=sin|cos|ln|exp|sqrt)/, '')) || FN2.includes(t) || /^(log|root|sum|product|exp\d)/.test(t);
 const sensible = (T) => T.every((t, i) => {
   const a = T[i - 1], b = T[i + 1];
   if (/^\p{L}/u.test(t) && !WORDS.has(t)) return false;
@@ -195,7 +197,7 @@ const sensible = (T) => T.every((t, i) => {
   if (/^[√∛∜]$/.test(t) && /^\s*[+×*·/÷)⁻⁰¹²³⁴⁵⁶⁷⁸⁹]|^\s*-\s/.test(T.slice(i + 1).join(''))) return false;
   if (isFn(t) && /^[²³]/.test(b || '') && !/^\s*[\d.\p{L}(√∛∜|]/u.test(T.slice(i + 2).join(''))) return false;
   if (isFn(t) && (b === undefined || !(/^[(²³]/.test(b) || (b === '^' && T[i + 2] === '2' && T[i + 3] === '(') || (/^\s/.test(b) ? /^[\d.\p{L}(√∛∜|]/u.test(T[i + 2] || '') : /^log[₁₂]/.test(t) && /^[\d.(]/.test(b))))) return false;
-  if ((/^(root|log|sum|product)$/.test(t) || FN2.includes(t)) && b !== '(') return false;
+  if ((/^(root|sum|product|atan2)$/.test(t) || FN2.includes(t)) && b !== '(') return false;
   return true;
 });
 // (first among the texts without a known form, so that a known one does not hide another difference)
