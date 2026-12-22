@@ -865,7 +865,7 @@
     if (!commaMode || !t) return t;
     t = ungroupDots(t);
     return mapSeps(t, (c, i, inB) => {
-      if (c === ',') return (isDigit(t[i + 1] || '') && (isDigit(t[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(t[i - 1] || ''))) ? '.' : ',';
+      if (c === ',') return (isDigit(t[i + 1] || '') && (isDigit(t[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(t[i - 1] || ''))) || QalcCore.lex.hexPoint(t, i) ? '.' : ',';
       if (c === ';') return inB ? ';' : ',';
       if ((c === '\u202f' || c === '\u00a0') && NF.group === '\u202f' && isDigit(t[i - 1] || '') && isDigit(t[i + 1] || '')) return '';
       return c;
@@ -875,7 +875,7 @@
   function toDisplay(t) {
     if (!commaMode || !t) return t;
     return mapSeps(t, (c, i, inB) => {
-      if (c === '.') return isDigit(t[i + 1] || '') ? ',' : '.';
+      if (c === '.') return isDigit(t[i + 1] || '') || QalcCore.lex.hexPoint(t, i) ? ',' : '.';
       if (c === ',') return inB ? (t[i + 1] === ' ' ? ' ' : '  ') : ';';
       return c;
     });
@@ -904,7 +904,7 @@
     if (!commaMode) return t;
     // (as toInternal, but the narrow spaces between groups stay)
     return mapSeps(t, (c, i, inB) => {
-      if (c === ',') return (isDigit(t[i + 1] || '') && (isDigit(t[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(t[i - 1] || ''))) ? '.' : ',';
+      if (c === ',') return (isDigit(t[i + 1] || '') && (isDigit(t[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(t[i - 1] || ''))) || QalcCore.lex.hexPoint(t, i) ? '.' : ',';
       if (c === ';') return inB ? ';' : ',';
       return c;
     });
@@ -3310,7 +3310,11 @@
     const names = new Set();
     for (const m of expr.matchAll(/(^|[^\p{L}\p{N}_\\])([\p{L}_][\p{L}\p{N}_]+)\(/gu)) names.add(m[2]);
     for (const n of names) {
-      if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) continue; // ((2.1.0, feature/cas-giac) a function of Giac
+      if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) { // ((2.1.0, feature/cas-giac) a function of Giac
+        // ((2.2.1) not asked of Giac (giacRefused): the engine took its name for letters, and only "v" of eigenvalues was named)
+        if (QalcCore.lex.giacRefused(expr)) notes.push(Object.assign(new String(trf('t.could-not-calculate-check.6d054c', 'Could not calculate {0}: check what is in the brackets', '「{0}」を計算できませんでした。かっこの中を確認してください', n)), { unknownFn: n, split: true }));
+        continue;
+      }
       if (!callKind.has(n)) {
         let fn = false, known = true;
         try { fn = (await loadCatalog('functions')).some((it) => it.name === n); } catch (e) { known = false; }

@@ -214,7 +214,11 @@
     const names = new Set();
     for (const m of expr.matchAll(/(^|[^\p{L}\p{N}_\\])([\p{L}_][\p{L}\p{N}_]+)\(/gu)) names.add(m[2]);
     for (const n of names) {
-      if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) continue; // ((2.1.0, feature/cas-giac) a function of Giac
+      if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) { // ((2.1.0, feature/cas-giac) a function of Giac
+        // ((2.2.1) not asked of Giac (giacRefused): the engine took its name for letters, and only "v" of eigenvalues was named)
+        if (QalcCore.lex.giacRefused(expr)) notes.push(Object.assign(new String(trf('t.could-not-calculate-check.6d054c', 'Could not calculate {0}: check what is in the brackets', '「{0}」を計算できませんでした。かっこの中を確認してください', n)), { unknownFn: n, split: true }));
+        continue;
+      }
       if (!callKind.has(n)) {
         let fn = false, known = true;
         try { fn = (await loadCatalog('functions')).some((it) => it.name === n); } catch (e) { known = false; }

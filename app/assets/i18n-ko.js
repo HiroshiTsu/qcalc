@@ -162,6 +162,7 @@
     "t.could-not-calculate-the.882729": "계산할 수 없습니다(기호 계산(Giac)은 라디안으로 계산합니다. 각도를 라디안으로 바꾸세요)",
     "t.could-not-calculate.106414": "계산할 수 없습니다(내부에서 문제가 생겼습니다. 다음 계산은 할 수 있습니다)",
     "t.could-not-calculate-it-took.393822": "계산할 수 없습니다(Giac로도 제한 시간을 넘었습니다)",
+    "t.could-not-calculate-check.6d054c": "{0}을(를) 계산할 수 없습니다. 괄호 안을 확인하세요",
     "t.could-not-calculate-the.a2db03": "계산할 수 없습니다(함수 {0}은(는) QCalc에서 사용할 수 없습니다)",
     "t.could-not-calculate-the.4172e2": "계산할 수 없습니다(극한이 없습니다)",
     // 2.1.0 fix/interior-pole
