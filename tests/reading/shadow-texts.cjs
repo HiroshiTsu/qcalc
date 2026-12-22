@@ -68,6 +68,15 @@ function before(n, seed0, fmt) {
 }
 
 const GROUPS = {
+  // the three readings the owner decided on 12-23 at 05:35 (D-137), and what stays as it was beside them
+  d137: () => {
+    const g = { 6: 6, 24: 24, 120: 120, 40320: 40320 }, half = Math.sqrt(Math.PI) / 2, { log, sin, cos, exp, log2, log10 } = Math;
+    return [['ln 5!', log(g[120])], ['ln5!', log(g[120])], ['log₂ 8!', log2(g[40320])], ['log₂8!', log2(g[40320])], ['log₁₀ 4!', log10(g[24])], ['lg 4!', log10(g[24])], ['sin 0.5!', sin(half)], ['cos 3!', cos(6)], ['exp 2!', exp(2)], ['ln 5!!', log(15)], ['ln 5! + 1', log(g[120]) + 1], ['2 ln 5!', 2 * log(g[120])],
+      ['-ln 3!', -log(6)], ['ln 3! × 2', 2 * log(6)], ['ln 3!/2', log(6) / 2], ['ln sin 2!', log(sin(2))], ['sin²0.5!', sin(half) ** 2], ['ln x!', log(1.5446858458505940), 1], ['ln π!', log(7.188082728976033)], ['ln 4! − ln 3!', log(4)], ['sin(0.5)!', 0.7894, 0], ['ln(5)!', undefined], ['(ln 5)!', undefined], ['ln(5!)', log(g[120])],
+      ['2 − (3%)', 1.97], ['100 + (10%)', 100.1], ['100 − (10%)', 99.9], ['100 + ((10%))', 100.1], ['100 + (-10%)', 99.9], ['100 + (5% + 5%)', 100.1], ['5 × (3%)', 0.15], ['(3%)', 0.03], ['100 + 10%', 110], ['100 − 10%', 90], ['100 + -10%', 90], ['100 + 5‰', 100.5], ['100 + (5‰)', 100.005], ['(100 + 10%) + (10%)', 110.1], ['50% + (10%)', 0.6], ['200 + (10%) × 50', 205],
+      ['diff(2t)', 2], ['diff(3k + 1)', 3], ['diff(2a)', 2], ['diff(5m)', 5], ['integrate(2t, 0, 3)', 9], ['integrate(k², 0, 3)', 9], ['sum(k², 1, 3)', 14], ['sum(2n, 1, 4)', 20], ['product(k, 1, 4)', 24], ['limit(sin(t)/t, 0)', 1], ['diff(2x)', 2], ['diff(2t, t)', 2], ['diff(a x)', undefined], ['solve(2t = 6)', 3]]
+      .filter((q) => q[1] !== 0.7894).map(([t, want, x]) => Object.assign({ t }, want === undefined ? {} : { want }, x ? { x: true } : {}));
+  },
   decided: () => { const D = require('./decided.cjs'); return D.ROWS.map(([t, want]) => ({ t, want: want === D.SAID ? undefined : want })).concat((D.OPEN || []).map(([t, want, id]) => ({ t, want, id }))); },
   hand: () => hand().map((t) => ({ t })),
   handcomma: () => hand().map((t) => ({ t: t.replace(/,/g, ';').replace(/(\d)\.(\d)/g, '$1,$2'), comma: true })),
