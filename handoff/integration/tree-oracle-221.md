@@ -46,6 +46,6 @@
 ## 流した試験
 
 - CI の段（種 1、2 万式）：合格。手元で約 1 分。check.yml の「invariants」の段に足した（GitHub の CI の結果はまだ見ていない）。
-- reading-cross.cjs（種 1 の 1,500 式、--divided、--names）：合格。
+- reading-cross.cjs：種 1 の 1,500 式と --divided は合格。**--names は手元で失敗（Li と polylog の 2 つ）。** 基点の束 aa でも同じ失敗。`Li(0.4, 3)` が、手元の qemu では 4 秒の上限にかかるため。この枝の変更のせいではない。GitHub の CI（arm64）での結果は、この枝ではまだ見ていない。
 - tests/refactor の 68 の段：67 合格。残る 1 つ（mutate-core）は、CI の分割の番号が要るため手元では動かない（いつもどおり）。製品のコードは変えていない。
 - 流していない：全体試験、20 万桁、実機。
