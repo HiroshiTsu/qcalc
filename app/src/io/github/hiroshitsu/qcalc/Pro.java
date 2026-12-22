@@ -178,6 +178,7 @@ final class Pro {
             if (price != null) o.put("price", price);
             if (pending && !owned) o.put("state", "pending");
         } catch (Exception ignored) {
+            // (cannot happen: plain values)
         }
         return o.toString();
     }
@@ -209,6 +210,7 @@ final class Pro {
             o.put("event", "pro");
             if (message != null) o.put("message", message);
         } catch (Exception ignored) {
+            // (cannot happen: plain values)
         }
         listener.changed(o.toString());
     }
