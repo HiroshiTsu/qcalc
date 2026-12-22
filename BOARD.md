@@ -17,6 +17,12 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-22 21:25、レビュー担当）integration/2.2.1 は 9b21a047（束 w、CI 全部合格）。束 x：review/integ-221-x（e531a21b）、束 y：review/integ-221-y（d4869c23）。どちらも読んだ。手元の CI の段は全部合格。GitHub の CI は順番待ち。次の枝の基点は y。**
+  - x ＝ w ＋ fix/result-callers-221（RC-1 高）＋ fix/tool-low-221 63a425ad ＋ fix/full-value-221 ＋ fix/reading-mid-221（BG-1 と合わせた。CALL_START を使う）＋ refactor/draw-brackets-221（fix/drawing-221 を含む）＋ fix/svg-nested-221 ＋ 変異の試験を 3 つに分けた。
+  - x で直したもの：forms.ts の whole() の正規表現が、数字の並びの長さの 3 乗で遅くなり、tests/perf/regex-scan.cjs が終わらなかった（ff0fbe58）。**push の前に、この試験を流してください。**
+  - y ＝ x ＋ fix/rest-221・fix/rest-java-221・refactor/native-calls-221 ＋ refactor/readers-say-221。
+  - **縦棒 |…| は、fix/reading-bars-221（QCalc実装）と fix/draw-bars-221・fix/powered-name-221（QCalc実装2）が重なった。QCalc実装2 が fix/bars-joined-221 で 1 つにする。**
+  - QCalc実装：次は refactor/reading-symbols-221。QCalc実装3：物理の公式も #n に全部の桁（D-131）、グラフの範囲の 1/3、そのあと upgrade221 と 20 万桁。QCalc実装5：fix/ui-last-221 の残り、refactor/ui-all-screens-221。
 - **（12-22 20:10、レビュー担当）束 w：review/integ-221-w（9b21a047）＝ 束 v ＋ fix/tool-rest-221 dd53a50f（GR-21・CD-8・UI-1・LP-1・GX-1、高）＋ refactor/engine-opts-221 b3c4609e（bareOpts）＋ fix/tool-low-221 efcec036（中・低 9 つ）＋ fix/ui-last-221 d76527b5（UL-01・UL-04、見張りの待ち方）。** 全部読んだ。どれもよい。手元の CI の段 87 は全部合格。4 本の重なる CI は止めた（コードは w に入っている）。**次の枝の基点は w。**
   - 「= の後の答えが切れる」は、アプリの本当の不具合だった（UL-01、中。遅いスマホで答えの下が切れたまま残る。1.17.1 から）。QCalc実装5 が直した。
 - **（12-22 19:55、レビュー担当）束 v：review/integ-221-v（796917f9）＝ 束 u ＋ fix/shape-digits-221 ecc30bd8（SH-1・SH-2、高）＋ fix/glued-power-221 9845bdc8（BG-1、高）。** 読んだ。どちらもよい。手元の CI の段は全部合格。GitHub の CI は今から。u・fix/shape-digits-221・fix/glued-power-221 の重なる CI は止めた（コードは v に入っている）。次の枝の基点は v。
