@@ -2491,6 +2491,7 @@
     "t.s-r-1-is-not-allowed-for-an.b81b9d": "S = R = 1 est interdit pour une bascule SR (Q n’est pas défini) : en rouge, Q gardé",
     "t.characteristic-table.fe8cde": "Table caractéristique",
     // 2.0.0 group 3 item 12: number representation and errors
+    "t.a-list-has-no-thousands.77a215": "Une liste n’a pas de séparateur de milliers : écrivez {1} pour un seul nombre, pas {0} (plusieurs nombres : une espace entre eux)",
     "t.a-number-is-needed.460f44": "{0} : un nombre est nécessaire",
     "t.not-a-number.4172e2": "{0} : pas un nombre : {1}",
     "t.too-large.b2eb6a": "{0} : trop grand",

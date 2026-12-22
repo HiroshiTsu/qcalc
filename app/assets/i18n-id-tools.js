@@ -2491,6 +2491,7 @@
     "t.s-r-1-is-not-allowed-for-an.b81b9d": "S = R = 1 tidak diizinkan pada flip-flop SR (Q tidak terdefinisi): ditandai merah, Q tetap",
     "t.characteristic-table.fe8cde": "Tabel karakteristik",
     // 2.0.0 group 3 item 12: number representation and errors
+    "t.a-list-has-no-thousands.77a215": "Dalam daftar tidak ada pemisah ribuan: ketik {1} untuk satu bilangan, bukan {0} (beberapa bilangan: beri spasi di antaranya)",
     "t.a-number-is-needed.460f44": "{0}: perlu angka",
     "t.not-a-number.4172e2": "{0}: bukan angka: {1}",
     "t.too-large.b2eb6a": "{0}: terlalu besar",

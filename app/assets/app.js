@@ -18386,7 +18386,7 @@
   function plotExprs(text, max) {
     const all = [];
     for (const line of text.split('\n')) all.push(...topParts(line)); // ((2.2.1, GR-18) the one reader of these commas; a copy of it until then)
-    const list = all.map(normalizeExpr).filter(Boolean);
+    const list = all.map((t) => normalizeExpr(t)).filter(Boolean);
     const out = list.slice(0, max);
     out.more = list.length - out.length;
     return out;

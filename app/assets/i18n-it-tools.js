@@ -2491,6 +2491,7 @@
     "t.s-r-1-is-not-allowed-for-an.b81b9d": "S = R = 1 non è ammesso in un flip-flop SR (Q non è definito): in rosso, Q mantenuto",
     "t.characteristic-table.fe8cde": "Tabella caratteristica",
     // 2.0.0 group 3 item 12: number representation and errors
+    "t.a-list-has-no-thousands.77a215": "In un elenco non ci sono separatori delle migliaia: scrivi {1} per un numero, non {0} (più numeri: uno spazio tra loro)",
     "t.a-number-is-needed.460f44": "{0}: serve un numero",
     "t.not-a-number.4172e2": "{0}: non è un numero: {1}",
     "t.too-large.b2eb6a": "{0}: troppo grande",

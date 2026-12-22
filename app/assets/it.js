@@ -5631,7 +5631,9 @@
   // a number typed in the language of the page ("1,5" in German) as an internal decimal text; what: its name for the message
   function numIn(t, what, o) {
     o = o || {};
-    const s = A.toInternal(String(t == null ? '' : t).trim()).replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/_/g, '');
+    // ((2.2.1, UI-1) a space between digits only in groups of three, as the calculator (D-072): 1 2 was 12 without a word)
+    const raw = String(t == null ? '' : t).trim(), split = /[\d.,]\s+[\d.,]/.test(raw) && !/^[-+−–]?\s*\d{1,3}(?:\s\d{3})*(?:[.,](?:\d{3}\s)*\d{1,3})?$/.test(raw);
+    const s = split ? raw : A.toInternal(raw).replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/_/g, '');
     if (!s) { if (o.empty !== undefined) return o.empty; throw SetErr('t.a-number-is-needed.460f44', '{0}: a number is needed', '{0}：数を入れてください', what); }
     if (!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(s)) throw SetErr('t.not-a-number.4172e2', '{0}: not a number: {1}', '{0}：数として読めません：{1}', what, clipT(String(t), 16));
     const x = Number(s);
@@ -5641,13 +5643,21 @@
     if (o.int && !Number.isInteger(x)) throw SetErr('t.a-whole-number.d0eccf', '{0}: a whole number', '{0}：整数にしてください', what);
     return s.replace(/^\+/, '');
   }
+  // the parts of a list of numbers. ((2.2.1, UI-1) 1,000 2,000 was 1, 0, 2, 0 without a word: a number written with its thousands is told from a
+  // separator when another space or line parts the list, or a group starts with 0; then what to type is said)
+  function numParts(raw, sep) {
+    const words = raw.split(/[;\s]+/).map((x) => x.replace(/^,+|,+$/g, '')).filter(Boolean);
+    const g = (A.commaMode() ? undefined : words.find((x) => /^[-+−]?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(x) && (words.length > 1 || /,0/.test(x))))
+      || (/(?:^|[;,\s])([-+−]?[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})*[ \u00a0\u202f]0\d\d(?:[ \u00a0\u202f]0\d\d)*)(?![\d.,]\d)/.exec(raw) || [])[1];
+    if (g) throw SetErr('t.a-list-has-no-thousands.77a215', 'A list has no thousands separators: type {1} for one number, not {0} (several numbers: a space between them)', '数の並びの中では、桁区切りは使えません。1 つの数なら {0} でなく {1}、いくつかの数なら間を空白にしてください', g, g.replace(/[,\s]/g, ''));
+    return raw.split(sep).filter(Boolean);
+  }
   // a list of numbers (commas, semicolons, spaces or lines between; the decimal comma: semicolons or spaces between)
   function numList(t, what, max) {
     const raw = String(t || '').trim();
     if (!raw) return [];
     // ((2.2.1, M4-5) with the decimal comma, a comma and a space separate too: 1, 2, 3 typed before the format was changed)
-    const parts = A.commaMode() ? raw.split(/[;\s]+|,(?=\s)/) : raw.split(/[,;\s]+/);
-    const a = parts.filter(Boolean);
+    const a = numParts(raw, A.commaMode() ? /[;\s]+|,(?=\s)/ : /[,;\s]+/);
     if (a.length > max) throw SetErr('t.up-to-numbers.706e72', '{0}: up to {1} numbers', '{0}：数は {1} 個までです', what, max);
     return a.map((x) => Number(numIn(x, what)));
   }
@@ -5863,7 +5873,7 @@
     return p;
   }
   window.QIT.h = { A: () => A, T, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, oneLine, svg, num, keep, kept,
-    toolPanel, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, numList,
+    toolPanel, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, numParts, numList,
     show, showN, form, modeTool, EXT };
 
   window.QIT.calc = function (kind, expr, api, dry) {

@@ -147,7 +147,7 @@
     const rest = toks.filter((x) => !/^(about|around|at|by|中心|を中心に|deg|°)$/i.test(x)).map((x) => x.replace(/°$/, ''));
     const nums = (n0, n1) => { if (rest.length < n0 || rest.length > n1) throw SetErr('t.line-numbers-after.126e64', 'Line {0}: {1} numbers after {2}', '{0} 行目：{2} のあとに数を {1} 個', i + 1, n0 === n1 ? n0 : n0 + '–' + n1, w0); return rest.map((x) => Number(numIn(x, TF('t.line.fd08bf', 'Line {0}', '{0} 行目', i + 1)))); };
     if (k === 'F') {
-      const p = (rest[0] || '').toLowerCase().replace('−', '-');
+      const p = rest.filter((x) => !/^(axis|plane|軸|平面)$/i.test(x)).join('').toLowerCase().replace('−', '-').replace('＝', '='); // ((2.2.1, GX-1) all of it: F y = x was F y, the y axis)
       const ok2 = ['x', 'y', 'o', 'origin', 'y=x', 'y=-x'], ok3 = ['xy', 'yz', 'zx', 'xz', 'o', 'origin'];
       if (!(dim === 2 ? ok2 : ok3).includes(p)) throw SetErr('t.line-f-and.eb3ab9', 'Line {0}: F and {1}', '{0} 行目：F と {1}', i + 1, (dim === 2 ? ok2 : ok3).filter((x) => x !== 'origin').join(' / '));
       return { k, pl: p === 'origin' ? 'o' : p === 'xz' ? 'zx' : p, line: l.trim() };
@@ -342,6 +342,7 @@
   // ------------------------------------------------------------ a point and a line
   // ax + by + c = 0 from "3x + 4y − 12 = 0", "y = 2x + 1", "x = 3"
   function linEq(s) {
+    if (/\d\s+\d/.test(String(s))) throw SetErr('t.the-line-an-equation-like-3x.f4a14c', 'The line: an equation like 3x + 4y − 12 = 0 or y = 2x + 1', '直線：3x + 4y − 12 = 0 や y = 2x + 1 のような式'); // (2 3x is not 23x)
     const t = A.toInternal(String(s)).replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/[＝]/g, '=').toLowerCase();
     const sides = t.split('=');
     if (sides.length !== 2 || !sides[0] || !sides[1]) throw SetErr('t.the-line-an-equation-like-3x.f4a14c', 'The line: an equation like 3x + 4y − 12 = 0 or y = 2x + 1', '直線：3x + 4y − 12 = 0 や y = 2x + 1 のような式');
