@@ -17,6 +17,9 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-22 22:00、レビュー担当）束 z：review/integ-221-z（7c87b404）＝ 束 y ＋ fix/tool-fields-221 8c8932b7（KN-1・KY-1・NT-1 高ほか）＋ 試験 1 行。** 束 y の CI は、変異の試験 2/3 が 1 つの漏れ（async.ts の待ち時間の計算）で落ちた。試験を足した。ほかの段は合格していた。手元の CI の段 88 は全部合格。**次の枝の基点は z。**
+  - QCalc実装4：次は feature/manual-last-221（説明書 10 言語の文を今日の直しに合わせる）、そのあと別の目の見直し（束 v と z の差分、review/qcalc-impl4-night）。
+  - QCalc実装：refactor/reading-symbols-221 の後に、APK の試しビルド（Java が変わったため）。
 - **（12-22 21:25、レビュー担当）integration/2.2.1 は 9b21a047（束 w、CI 全部合格）。束 x：review/integ-221-x（e531a21b）、束 y：review/integ-221-y（7b440f41）。どちらも読んだ。手元の CI の段は全部合格。GitHub の CI は順番待ち。次の枝の基点は y。**
   - x ＝ w ＋ fix/result-callers-221（RC-1 高）＋ fix/tool-low-221 63a425ad ＋ fix/full-value-221 ＋ fix/reading-mid-221（BG-1 と合わせた。CALL_START を使う）＋ refactor/draw-brackets-221（fix/drawing-221 を含む）＋ fix/svg-nested-221 ＋ 変異の試験を 3 つに分けた。
   - x で直したもの：forms.ts の whole() の正規表現が、数字の並びの長さの 3 乗で遅くなり、tests/perf/regex-scan.cjs が終わらなかった（ff0fbe58）。**push の前に、この試験を流してください。**
