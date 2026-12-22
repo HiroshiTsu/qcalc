@@ -1,0 +1,244 @@
+// F-1 of handoff/plan/refactor-prevention-221.md (appendix F, 2.2.1; the owner's decision of 12-22): the readers of an expression side by
+// side. An expression made at random is read in three ways, and each must give the value of the first:
+//   typed   as typed in the field → normalizeExpr, engineForm (the page) → the engine
+//   drawn   as typed → the notation (QMath.toTeX, app/assets/mathview.js) → the textbook input's reader (QalcLatex.toExpr, mltex.js) and
+//           its tidying (mlTidy) → as typed
+//   tool    an expression in x: the reader of the tools' f(x) (fxParse, app/assets/it.js), at three x
+// A reader may refuse (the text is then said to be not understood): counted, not a difference. A difference is made as short as it can be
+// (letters taken away while the values still differ) and listed; tests/reading/known.json holds those left as they are, with why. A new
+// reader of expressions is added here (READERS).
+//   node tests/reading/reading-cross.cjs [tree] [--n 1500] [--seed 1] [--jobs 2] [--all] [--expr "√2x+1"]
+// The engine: app/jniLibs/arm64-v8a/libqalcengine.so (READ_ENGINE: another), under qemu-aarch64 where the computer is not arm64.
+// Exit code 0 only when every expression was compared, none differs but the known ones, and enough of them were read by each reader.
+'use strict';
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const vm = require('node:vm');
+const { spawn, spawnSync } = require('node:child_process');
+const { pageVm } = require('../lib/page-vm.cjs');
+const args = process.argv.slice(2);
+const opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args[i + 1]; };
+const ROOT = args[0] && !args[0].startsWith('--') ? path.resolve(args[0]) : path.join(__dirname, '../..');
+const N = Number(opt('n', 1500)), SEED = Number(opt('seed', 1)), JOBS = Number(opt('jobs', Math.min(4, os.cpus().length)));
+const KNOWN = JSON.parse(fs.readFileSync(path.join(__dirname, 'known.json'), 'utf8')).map((k) => Object.assign(k, { re: new RegExp(k.form, 'u'), seen: 0 }));
+
+// ---------------------------------------------------------------- the readers
+const ASSETS = path.join(ROOT, 'app/assets');
+const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeExpr, engineForm, formatProblem, mlTidy, toDisplay, toInternal };', {});
+const W = { window: {} };
+vm.createContext(W);
+for (const f of ['mathview.js', 'mltex.js']) vm.runInContext(fs.readFileSync(path.join(ASSETS, f), 'utf8'), W);
+const IT = { document: { createElement: () => ({}), head: { append() { } } } };
+IT.window = IT;
+vm.createContext(IT);
+// (Math of the tools: a step that loses its digits — sin of a large number, a result near 0 that is 0 — is noted: no comparison then)
+let lossy = false;
+IT.lossy = () => { lossy = true; };
+vm.runInContext("for (const f of ['sin', 'cos', 'tan']) { const g = Math[f]; Math[f] = (v) => { const r = g(v); if (Math.abs(v) > 1e5 || Math.abs(r) < 1e-9) lossy(); return r; }; }", IT);
+vm.runInContext(fs.readFileSync(path.join(ASSETS, 'it.js'), 'utf8'), IT);
+IT.QIT.add('x', () => 0);
+IT.QIT.open('x', 0, { tr: (id, en) => en, trf: (id, en) => en, sym: () => '', commaMode: () => false, toInternal: page.toInternal, toDisplay: page.toDisplay, decSign: (t) => t });
+const X = [1.7, 0.6, 3];
+const forEngine = (t) => page.engineForm(page.normalizeExpr(t)).expr;
+const refused = (t) => !!page.formatProblem(t);
+const drawn = (t) => {
+  const r = W.window.QMath.toTeX(page.normalizeExpr(t), { unk: true });
+  return r ? page.toDisplay(page.mlTidy(W.window.QalcLatex.toExpr(r.tex).expr)) : null;
+};
+// each: (typed) → { expr } for the engine, { f } a function of x, or null: refused
+const READERS = {
+  drawn: (t) => { let d = null; try { d = drawn(t); } catch (e) { return null; } return d === null || refused(d) ? null : { expr: forEngine(d), as: d }; },
+  tool: (t) => { let f; try { f = IT.QIT.h.fxParse(t); } catch (e) { return null; } return f ? { f: (x) => f({ x }) } : null; }
+};
+
+// ---------------------------------------------------------------- the engine
+const EXE = process.env.READ_ENGINE || path.join(ROOT, 'app/jniLibs/arm64-v8a/libqalcengine.so');
+const QEMU = process.arch === 'arm64' || process.env.READ_ENGINE ? null : ['qemu-aarch64-static', 'qemu-aarch64'].find((q) => spawnSync(q, ['--version']).status === 0);
+const OPTS = { angle: 'rad', approx: 'approximate', fraction: 'off', precision: 20, max_decimals: -1, base: 10, notation: 'auto', units: 'optimal', mixed_units: true, complex: 'rect', grouping: false };
+class Engine {
+  constructor() { this.home = fs.mkdtempSync(path.join(os.tmpdir(), 'read-')); this.wait = new Map(); this.id = 0; this.start(); }
+  start() {
+    const env = Object.assign({}, process.env, { HOME: this.home, QALCULATE_USER_DIR: path.join(this.home, 'q'), LANG: 'C.UTF-8', TZ: 'JST-9', QALC_CURRENCY: 'JPY' });
+    this.p = spawn(QEMU || EXE, QEMU ? [EXE] : [], { env, cwd: this.home, stdio: ['pipe', 'pipe', 'ignore'] });
+    let buf = '';
+    this.p.stdout.setEncoding('utf8');
+    this.p.stdout.on('data', (d) => {
+      buf += d;
+      for (let k; (k = buf.indexOf('\n')) >= 0;) {
+        const l = buf.slice(0, k); buf = buf.slice(k + 1);
+        let o; try { o = JSON.parse(l); } catch (e) { continue; }
+        const f = !o.event && this.wait.get(o.id);
+        if (f) { this.wait.delete(o.id); f(o); }
+      }
+    });
+    this.p.on('exit', () => { for (const f of this.wait.values()) f(null); this.wait.clear(); });
+  }
+  async ask(q) {
+    if (this.p.exitCode !== null) { this.start(); await this.send({ cmd: 'init' }); }
+    const r = await this.send(q);
+    if (r && r.restart) this.p.kill();
+    return r;
+  }
+  send(q) { return new Promise((ok) => { const id = ++this.id; this.wait.set(id, ok); this.p.stdin.write(JSON.stringify(Object.assign({ id }, q)) + '\n'); }); }
+}
+
+// the value of an answer: [real, imaginary], or null (an error, a unit, an answer that is not a number)
+const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+function valueOf(r) {
+  if (!r || !r.ok || r.timeout || (r.messages || []).some((m) => m.type === 'error')) return null;
+  let t = String(r.result).split(/[≈=]/).pop().replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-')
+    .replace(/[×·*]?10\^?\(?([-⁻]?)([⁰¹²³⁴⁵⁶⁷⁸⁹]+|\d+)\)?/g, (m, s, d, at, all) => (at > 0 || /\^|[⁰-⁹¹²³⁻]/.test(m) ? (/^[×·*]/.test(m) ? '' : at ? m : '1') + (/^[×·*]/.test(m) || !at ? 'E' + (s ? '-' : '') + Array.from(d).map((c) => (SUP.indexOf(c) >= 0 ? SUP.indexOf(c) : c)).join('') : '') : m));
+  const num = '\\d+(?:\\.\\d+)?(?:E-?\\d+)?';
+  let m = new RegExp('^([-+]?' + num + ')$').exec(t);
+  if (m) return [Number(m[1]), 0];
+  if ((m = new RegExp('^([-+]?)(' + num + ')?i$').exec(t))) return [0, Number(m[1] + (m[2] || 1))];
+  if ((m = new RegExp('^([-+]?' + num + ')([-+])(' + num + ')?i$').exec(t))) return [Number(m[1]), Number(m[2] + (m[3] || 1))];
+  return null;
+}
+const EPS = 1e-9;
+const close = (a, b, eps = EPS) => { if (a[0] === b[0] && a[1] === b[1]) return true; const d = Math.hypot(a[0] - b[0], a[1] - b[1]), s = Math.max(Math.hypot(...a), Math.hypot(...b)); return d <= eps * s || d <= 1e-12; };
+
+// ---------------------------------------------------------------- an expression at random (the seed fixed: the same ones each time)
+let seed = SEED * 7919 + 13;
+const rnd = (n) => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return Math.floor(seed / 256) % n; };
+const pick = (a) => a[rnd(a.length)];
+const sp = () => pick(['', '', '', ' ']);
+const digit = () => String(1 + rnd(9));
+const number = () => pick([digit, digit, digit, () => digit() + rnd(10), () => digit() + '.' + digit(), () => '0.' + digit(), () => digit() + 'e' + pick(['', '-', '+']) + (1 + rnd(3)), () => '0x' + pick(['F', '1E', 'A2']), () => '.' + digit()])();
+// (plain: only what the tools' f(x) knows, so that enough expressions are compared with it)
+let plain = false;
+const TOOLFN = ['sin', 'cos', 'tan', 'ln', 'exp', 'sqrt', 'abs', 'tanh', 'log10', 'log2'];
+const FN = ['sin', 'cos', 'tan', 'ln', 'exp', 'sqrt', 'abs', 'arctan', 'sinh', 'cosh', 'tanh', 'log10', 'log2', 'cbrt', 'floor', 'ceil'];
+// small: an operand that keeps the values small (an exponent, under a factorial)
+const small = () => pick([() => String(1 + rnd(3)), () => String(1 + rnd(4)), () => '-' + (1 + rnd(3)), () => '(1' + sp() + '/' + sp() + (2 + rnd(3)) + ')', () => 'x', () => '(x-1)', () => '-x'])();
+function operand(d, x) {
+  const e = () => expr(d - 1, x), a = () => operand(d - 1, x);
+  if (d <= 0) return pick([number, number, () => (x ? 'x' : 'π'), () => (x ? 'x' : digit()), () => pick(['π', 'e', 'pi'])])();
+  if (plain) return pick([number, () => (x ? 'x' : number()), () => '(' + e() + ')', () => '(' + e() + ')', () => pick(TOOLFN) + '(' + e() + ')', () => pick(['sin', 'cos', 'ln', 'log2']) + ' ' + a(), () => pick(['sin', 'cos', 'tan']) + pick(['²', '^2']) + '(' + e() + ')',
+    () => a() + pick(['^', '^', sp() + '^' + sp()]) + small(), () => a() + pick(['²', '³']), () => '√' + pick([number, () => (x ? 'x' : '7'), () => '(' + e() + ')'])()])();
+  return pick([number, () => (x ? 'x' : number()), () => '(' + e() + ')', () => '(' + e() + ')', () => pick(FN) + '(' + e() + ')', () => pick(FN) + '(' + e() + ')',
+    () => pick(['sin', 'cos', 'ln', 'tan']) + ' ' + a(), () => pick(['sin', 'cos', 'tan']) + pick(['²', '^2', '⁻¹']) + '(' + e() + ')', () => pick(['sin', 'cos', 'tan', 'ln']) + '²' + pick(['', ' ']) + a(),
+    () => a() + pick(['^', '^', sp() + '^' + sp()]) + small(), () => a() + pick(['²', '³', '⁻¹', '²']), () => pick(['√', '∛', '∜']) + pick([number, () => (x ? 'x' : '7'), () => '(' + e() + ')', a])(),
+    () => pick(['log₂', 'log₁₀']) + pick([' ', '']) + pick([number, () => '(' + e() + ')'])(), () => 'log(' + e() + ', ' + (2 + rnd(8)) + ')', () => (1 + rnd(5)) + '!', () => '(' + (1 + rnd(3)) + sp() + '+' + sp() + '1)!',
+    () => '|' + e() + '|', () => digit() + '0%', () => 'root(' + e() + ', ' + (2 + rnd(3)) + ')', () => pick(['sum', 'product']) + '(' + pick(['k', 'k^2', 'k+1', '2k', '1/k']) + ', 1, ' + (2 + rnd(3)) + ', k)'])();
+}
+// side by side without a sign: not where the two run into one number or name (2 3, x3, 0xFx, 2e and a digit), which is another question
+const beside = (a, b) => !/^[\d.]/.test(b) || (/[)|!%]$/.test(a));
+const besideTight = (a, b) => beside(a, b) && !(/(^|[^\p{L}\d])0x[\dA-F]+$/u.test(a) || (/[\p{L}]$/u.test(a) && /^\p{L}/u.test(b)) || (/[\d.]$/.test(a) && /^e(?![xp])/.test(b)));
+function term(d, x) {
+  let t = operand(d, x);
+  for (let n = pick([0, 0, 1, 1, 2]); n > 0; n--) {
+    const o = operand(d - 1, x), k = pick(['×', '*', '·', '/', '/', '÷', ' × ', ' / ', ' ÷ ', '', '', ' ', ' ', '×-']);
+    t += (k === '' && !besideTight(t, o)) || (k === ' ' && !beside(t, o)) ? '×' + o : k + o;
+  }
+  return t;
+}
+function expr(d, x) {
+  let t = pick(['', '', '', '', '-', '−']) + term(d, x);
+  for (let n = pick([0, 0, 1, 1, 2]); n > 0; n--) t += pick(['+', '-', '−', ' + ', ' - ', ' mod ']) + term(d - 1, x);
+  return t;
+}
+
+// ---------------------------------------------------------------- one expression in each way: the readers whose value is another
+const count = { made: 0, noValue: 0, refusedTyped: 0, same: {}, refused: {}, differ: {} };
+async function look(E, t, only, tally) {
+  const x = /(^|[^a-z])x/i.test(t), out = [];
+  if (refused(t)) { if (tally) count.refusedTyped++; return out; }
+  const ask = async (e, at) => valueOf(await E.ask({ cmd: 'calc', expr: e + (at === null ? '' : ' where x = ' + at), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }));
+  const at = x ? X : [null], typed = forEngine(t), V = [];
+  for (const v of at) V.push(await ask(typed, v));
+  const has = V.some((v) => v !== null);
+  if (tally && !has) count.noValue++;
+  if (!has) return out;
+  for (const [name, read] of Object.entries(READERS)) {
+    if (only && only !== name) continue;
+    const r = read(t);
+    if (!r) { if (tally) count.refused[name] = (count.refused[name] || 0) + 1; continue; }
+    let bad = null;
+    for (let i = 0; i < at.length && !bad; i++) {
+      if (V[i] === null) continue;
+      if (r.f) {
+        lossy = false;
+        const y = r.f(at[i] === null ? 0 : at[i]);
+        if (lossy) continue;
+        // (a number of JavaScript: none where a step is not real (√(−2)²), and fewer digits: cos of a large number)
+        if (V[i][1] !== 0 || !Number.isFinite(y) || Math.abs(V[i][0]) > 1e14) continue;
+        if (!close(V[i], [y, 0], 1e-6)) bad = [at[i], V[i], y];
+      } else if (r.expr !== typed) {
+        const v = await ask(r.expr, at[i]);
+        if (v === null || !close(V[i], v)) bad = [at[i], V[i], v];
+      }
+    }
+    if (bad) out.push({ reader: name, typed, x: bad[0], want: bad[1], got: bad[2], as: r.as });
+    if (tally) { const k = bad ? 'differ' : 'same'; count[k][name] = (count[k][name] || 0) + 1; }
+  }
+  return out;
+}
+// the shortest text that still differs for that reader: signs, numbers and names taken away, or put for a simpler one, while what is left
+// is still an expression of the kind made above (not a letter of a name)
+const TOK = /0x[\dA-F]+|(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?|log[₁₀₂]+|log\d+|\p{L}+|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+|\s+|./gu;
+const WORDS = new Set(FN.concat(['log', 'log₂', 'log₁₀', 'root', 'sum', 'product', 'mod', 'x', 'k', 'pi', 'π', 'e']));
+const isFn = (t) => FN.includes(t) || /^(log|root|sum|product)/.test(t);
+const sensible = (T) => T.every((t, i) => {
+  const a = T[i - 1], b = T[i + 1];
+  if (/^\p{L}/u.test(t) && !WORDS.has(t)) return false;
+  if (/^[\d.]/.test(t) && a !== undefined && (/^[\d.\p{L}]/u.test(a) && !isFn(a) || (/^\s/.test(a) && /^[\d.]/.test(T[i - 2] || '')))) return false;
+  if (/^[\d.]/.test(t) && b === 'e') return false;
+  if (/^0x/.test(t) && b && /^\p{L}/u.test(b)) return false;
+  if (/^[√∛∜]$/.test(t) && /^\s*[+×*·/÷)⁻⁰¹²³⁴⁵⁶⁷⁸⁹]|^\s*-\s/.test(T.slice(i + 1).join(''))) return false;
+  if (isFn(t) && /^[²³]/.test(b || '') && !/^\s*[\d.\p{L}(√∛∜|]/u.test(T.slice(i + 2).join(''))) return false;
+  if (isFn(t) && (b === undefined || !(/^[(²³]/.test(b) || (b === '^' && T[i + 2] === '2' && T[i + 3] === '(') || (/^\s/.test(b) ? /^[\d.\p{L}(√∛∜|]/u.test(T[i + 2] || '') : /^log[₁₂]/.test(t) && /^[\d.(]/.test(b))))) return false;
+  if (/^(root|log|sum|product)$/.test(t) && b !== '(') return false;
+  return true;
+});
+// (first among the texts without a known form, so that a known one does not hide another difference)
+async function shorten(E, t, reader) {
+  const s = await shorter(E, t, reader, false);
+  return known(reader, s) ? shorter(E, t, reader, true) : s;
+}
+async function shorter(E, t, reader, any) {
+  let s = t;
+  for (let again = true; again;) {
+    again = false;
+    const T = s.match(TOK), tries = new Set();
+    for (let l = T.length - 1; l >= 1; l--) for (let i = 0; i + l <= T.length; i++) tries.add(T.slice(0, i).concat(T.slice(i + l)).join(''));
+    T.forEach((x, i) => {
+      if (/^[\d.]/.test(x) && x.length > 1) for (const n of ['2', '3', /e/.test(x) ? '2e3' : '1.5']) tries.add(T.slice(0, i).concat([n], T.slice(i + 1)).join(''));
+      if (/^(pi|e)$/.test(x)) tries.add(T.slice(0, i).concat(['π'], T.slice(i + 1)).join(''));
+      if (FN.includes(x)) for (const n of ['ln', 'sin']) if (n !== x) tries.add(T.slice(0, i).concat([n], T.slice(i + 1)).join(''));
+    });
+    const size = (c) => c.length + (/pi|sin|ln|1\.5/.test(c) ? 0.1 : 0);
+    for (const c of Array.from(tries).filter((c) => c && c.trim() === c && size(c) < size(s)).sort((a, b) => size(a) - size(b))) {
+      let ok = (c.match(/\(/g) || []).length === (c.match(/\)/g) || []).length && !/\(\s*\)|[-+×*·/÷(]\s*[+×*·/÷)]|[-+×*·/÷]$/.test(c) && sensible(c.match(TOK)) && (any || known(reader, s) || !known(reader, c));
+      if (/\^\s*\+|\^-[-−]|\de-?[.\s(]|[/÷]\s*[-−]|%\s*%/.test(c)) ok = false;
+      if (ok) try { ok = (await look(E, c, reader)).length > 0; } catch (e) { ok = false; }
+      if (ok) { s = c; again = true; break; }
+    }
+  }
+  return s;
+}
+const known = (reader, s) => KNOWN.find((k) => k.readers.includes(reader) && k.re.test(s));
+
+(async () => {
+  if (!fs.existsSync(EXE) || (process.arch !== 'arm64' && !process.env.READ_ENGINE && !QEMU)) { console.error('no engine to ask (' + EXE + ', qemu-aarch64)'); process.exit(2); }
+  const engines = await Promise.all(Array.from({ length: JOBS }, async () => { const E = new Engine(); const r = await E.send({ cmd: 'init' }); if (!r) throw new Error('the engine did not start'); return E; }));
+  const one = opt('expr', null), list = [];
+  if (one !== null) list.push(one); else { const seen = new Set(); while (list.length < N) { plain = rnd(3) === 0; const t = expr(1 + rnd(3), rnd(2) === 1).trim(); if (t.length <= 60 && !seen.has(t)) { seen.add(t); list.push(t); } } }
+  const found = [], t0 = Date.now();
+  let next = 0;
+  await Promise.all(engines.map(async (E) => { while (next < list.length) { const t = list[next++]; count.made++; for (const d of await look(E, t, null, true)) found.push(Object.assign({ t }, d)); } }));
+  const took = Date.now() - t0, forms = new Map();
+  let k = 0;
+  // (each difference made short; the same short form once)
+  await Promise.all(engines.map(async (E) => { while (k < found.length) { const f = found[k++]; const s = args.includes('--raw') ? f.t : await shorten(E, f.t, f.reader); const key = f.reader + ' ' + s, d = (await look(E, s, f.reader))[0] || f; if (!forms.has(key)) forms.set(key, Object.assign({}, d, { s, n: 0, from: f.t })); forms.get(key).n++; } }));
+  for (const E of engines) E.p.kill();
+  const rows = Array.from(forms.values()).sort((a, b) => b.n - a.n), fresh = rows.filter((r) => !known(r.reader, r.s));
+  for (const r of rows) { const w = known(r.reader, r.s); if (w) w.seen += r.n; }
+  for (const r of args.includes('--all') ? rows : fresh) console.log((known(r.reader, r.s) ? 'known ' : 'DIFF  ') + r.reader + '  ' + r.s + (r.x === null ? '' : '  (x = ' + r.x + ')') + '  engine ' + r.want + '  ' + r.reader + ' ' + r.got + (r.as ? '  read back ' + r.as : '') + '  ×' + r.n + (r.from !== r.s ? '  from ' + r.from : ''));
+  console.log(JSON.stringify({ seed: SEED, made: count.made, refusedTyped: count.refusedTyped, noValue: count.noValue, same: count.same, refused: count.refused, differ: count.differ, forms: rows.length, known: Object.fromEntries(KNOWN.map((w) => [w.id, w.seen])), fresh: fresh.length, seconds: Math.round(took / 1000), all: Math.round((Date.now() - t0) / 1000) }));
+  // (a reader that refuses nearly all would pass without a word: a part of the expressions must have been compared)
+  const enough = one !== null || Object.keys(READERS).every((n) => (count.same[n] || 0) >= count.made * (n === 'tool' ? 0.1 : 0.4));
+  if (!enough) console.log('too few expressions compared');
+  process.exit(fresh.length || !enough ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
