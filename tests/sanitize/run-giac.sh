@@ -1,7 +1,8 @@
 #!/bin/bash
 # The sanitizer run of the Giac engine (2.2.1, R1 and T1): the engine built by tests/sanitize/build-giac.sh is given the requests of
 # tests/sanitize/giac-requests.py (the rules, the stores refused, the settings of R1, an error and a stop, every name of the list as
-# name(0), name(1), name(x)); the reports (kept in <out>/san.<pid>, as run.sh keeps them) are summarised by summary.py. Giac itself is not
+# name(0), name(1), name(x), and ((R1-a) name(1, 2), 13 numbers and a list, as giac-store.py GS07); the reports (kept in
+# <out>/san.<pid>, as run.sh keeps them) are summarised by summary.py. Giac itself is not
 # built with the sanitizers, and some of its functions end the process (DROP, SWAP… on an empty stack: tests/phase1/giac-store.py GS07):
 # the run is for comparing the reports of the engine before and after a change (the same requests, the same list), not "none at all".
 # (hard_rss_limit_mb: a built-in function that takes all the memory it can is stopped at 2.5 GB, not the other programs.)
