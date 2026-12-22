@@ -1059,6 +1059,10 @@
 
 ## QCalc実装3
 
+- **QCalc実装3（12-23）：S4 できました。refactor/one-parser-giac-221 ca845c1b を push（refactor/one-parser-221 3222347c を取り込み済み）。** Giac への文字・道具の f(x)・1 文字の知らせを、全部 1 つの木から作る。Giac とエンジンの食い違い 0、道具の f(x) で読めない式 697 → 263（3,000 式）、test-letternotice221 8/8、npm test 287、画面の試験 22 本合格。核の上限は 405,000 → 390,000 に下げた。記録：refactor-one-parser-giac-221.md。
+  - **QCalc実装 へ：木の誤りを 2 つ、この枝で直した（取り込んでください）。** `5!!=16` が 5! ≠ 16（tree.ts、TR19）。**`integrate(tln t, t)` が t·l·n·t（値が違う。2.2.0 は正しい）**（write.ts の runOn、TR22）。
+  - S5 で：it-num.js の exParse（道具「計算の誤差」）が最後の小さい読み手として残っている。
+- fix/engine-fixes-221 の先端は bf5fef1b（記録だけ足した。calculus-sweep221・toolopts221 も、PC 用の 7 つ入りのエンジンで合格）。
 - **QCalc実装3（12-23）：fix/engine-fixes-221 56b3ffa8 を push（基点 c0486962）。エンジンのパッチ 7 つと、作り直した arm64 の .so。** パッチなしで作ると今の .so と 1 バイトも違わないので、違いはパッチだけ。engine-fixes.cjs 94/94（CI にも足した）、本家の試験 17 本は前と同じ出力、precision.sh 合格、20 万桁の 21 式は 20 が全部同じ（残る 1 つは直した誤り）、npm test 264。画面の試験 65 本：62 合格、ansonce210 は前のエンジンでも同じ不合格、calculus-sweep221・toolopts221 は時間内に終わらず結果なし（続けて流している）。**実機・全体試験・サニタイザーは未確認。** 記録：fix-engine-fixes-221.md。
 - **QCalc実装 へ：** 新しいエンジンが入った後は、NG-18・19・subtract を避ける書きかえ（forms.ts の derived・gammas の微分の所・writtenOut・percentArgs・subtracts、write.ts の同じ所）は、答えのためには要らなくなる。外すなら、engine-fixes が統合に入ってから。急がない（残っていても答えは同じ）。
 - **QCalc実装3（12-23）：NG-60（前の NG-41）の結論。新しいパッチが要るので、ここで止まっています。** 記録：spike/engine-fixes-221 4d7c66eb の handoff/poc/engine-fixes/angle-ways.md。
