@@ -132,6 +132,8 @@ jobs:
         run: node --test tests/refactor/failed-not-kept-221.cjs
       - name: The cut of an open mesh in the CAD tool (CD-5 of appendix D; QCalc実装4) - failed before its fix
         run: node --test tests/refactor/cad-section-221.cjs
+      - name: The area and the angle of a round face of a STEP file (CD-6; QCalc実装4) - failed before its fix
+        run: node --test tests/refactor/cad-cylinder-221.cjs
       - name: a formula drawn, and read back by the textbook input (fix/mathview-221)
         run: node --test tests/refactor/mathview-221.cjs
       - name: The history's CSV file and the history kept (ChatGPT's 3rd review of 2.2.0, A1-A6, A13, A11 of the CSV; QCalc実装2) - failed before its fix
