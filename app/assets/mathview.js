@@ -139,9 +139,9 @@
           const name = { '√': 'sqrt', '∛': 'cbrt', '∜': 'root4' }[tk.v];
           if (isOp('(')) return callOf(name, tk);
           // ((2.2.1, fix/nested-log-221, SY-2 and SY-4) without brackets, what follows with no space is under the root, as the engine reads it: its
-          // powers (√16² is √(16²)), and for √ and ∛ its factors (√2x is √(2x), √2 x is √2 · x). ! is on the root. Until then √2x was drawn √2 x,
+          // powers (√16² is √(16²)) and its factors (√2x is √(2x), √2 x is √2 · x; ∜ too since SY-3, fix/log-product-221). ! is on the root. Until then √2x was drawn √2 x,
           // and worked out as √(2x)
-          return { t: 'call', name, args: [tk.v === '∜' ? expr(29, false, true) : expr(24, false, true)], nt: tk };
+          return { t: 'call', name, args: [expr(24, false, true)], nt: tk };
         }
         case '∞': return { t: 'inf', tk };
         case '□': return { t: 'hole', tk };
