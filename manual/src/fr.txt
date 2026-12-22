@@ -947,7 +947,7 @@ Les formules :
 
 ## steps | Étapes du calcul
 :what: Les étapes d’un calcul, ligne par ligne, chacune avec sa raison : équations du premier degré (chasser les fractions, développer, transposer et regrouper, diviser, et la vérification), équations du second degré de trois façons ([[Factoring]], [[Quadratic formula]], [[Completing the square]]), dérivées (somme, facteur constant, règles du produit, du quotient et de la chaîne, et dérivées usuelles) et, depuis la 1.22, fractions (dénominateur commun, simplification, division par une fraction), développement et factorisation de polynômes (chaque terme par chaque terme, les identités, le facteur commun, les deux nombres, le théorème du facteur) et intégrales (somme et facteur constant, primitives usuelles, changement de variable u = ax + b, intégration par parties, intégrales définies avec leurs bornes).
-:step: Calculez une équation comme `2(x − 3) = x + 4` ou une dérivée comme `diff(x^2 × sin(x), x)`.
+:step: Calculez une équation comme `2(x − 3) = x + 4` ou une dérivée comme `diff(x^2 × ln(x))`.
 :step: Touchez [[Steps]] dans la rangée sous le résultat, ou [[Steps of the working]] dans le ⋯ de sa ligne de l’historique.
 :step: La première ligne s’affiche. [[Next line]] en montre une de plus ; [[Show all]] les montre toutes. Pour une équation du second degré, choisissez la méthode en haut.
 :step: [[Keep in the history]] garde chaque ligne (calculée par le moteur, avec sa raison en note) ; [[Send to the notes]] les met dans les notes de calcul.

@@ -3,7 +3,7 @@
 // "atan(1) = π/4" where = gives 45; "Reset all settings" put a phone that had started in degrees in radians. With the app's engine and page:
 //   DG01 every expression of "Examples and tips" (read from the panel) gives in degrees the answer it gives in radians
 //   DG02 those with an angle give the answer of a textbook, in degrees and in radians: π² − 4, 1, ≈ 0.65933, ≈ 0.739085, e^(iπ) = −1,
-//        sin(30°) = 1/2, and the derivative of x² sin x, worked out at x = 2, is 4 cos 2 + 4 sin 2
+//        sin(30°) = 1/2, and the derivative of x² ln x is x + 2x ln x in every unit
 //   DG03 the hint of every function ("e.g. atan(1) = 45"): in radians, degrees and gradians the engine gives the answer written in it
 //   DG04 the hint shown follows the chip RAD / DEG when it is tapped with the hint open
 //   DG05 "Reset all settings": degrees again on a phone that started in degrees (?newuser=1), radians on one that started in radians
@@ -45,7 +45,7 @@ const same = (a, b, digits) => /^-?\d/.test(a) && /^-?\d/.test(b) && Math.abs(Nu
     const differ = [];
     for (const e of list) {
       const r = await val(H, e, 'rad'), d = await val(H, e, 'deg');
-      if (/^error/.test(r) || (r !== d && !/^diff\(x\^2 × sin/.test(e))) differ.push({ e, rad: r, deg: d });
+      if (/^error/.test(r) || r !== d) differ.push({ e, rad: r, deg: d });
     }
     C.check('DG01', 'the ' + list.length + ' expressions of "Examples and tips": the same answer in degrees and in radians', list.length >= written.length && written.length > 60 && written.every((e) => list.includes(e)) && differ.length === 0, { panel: list.length, written: written.length, missing: written.filter((e) => !list.includes(e)), differ });
     const find = (re) => list.find((x) => re.test(x)) || 'none';
@@ -53,9 +53,8 @@ const same = (a, b, digits) => /^-?\d/.test(a) && /^-?\d/.test(b) && Math.abs(Nu
     const wrong = [];
     for (const u of UNITS) {
       for (const [re, w] of WANT) { const e = find(re), g = await num(H, e, u), x = await num(H, w, 'rad'); if (!same(g, x, 10)) wrong.push({ u, e, g, x }); }
-      const de = find(/^diff\(x\^2 × sin/), f = flat(last((await val(H, de, u)).split(' ≈ ')[0]));
-      const at2 = await num(H, '(' + (await val(H, de, u)).split(' ≈ ')[0].replace(/x/g, '(2)') + ')', u), x2 = await num(H, '4*cos(2 rad)+4*sin(2 rad)', 'rad');
-      if (!same(at2, x2, 10)) wrong.push({ u, e: de, f, at2, x2 });
+      const de = find(/^diff\(x\^2 × ln/), at2 = await num(H, '(' + (await val(H, de, u)).split(' ≈ ')[0].replace(/x/g, '(2)') + ')', u), x2 = await num(H, '2+4*ln(2)', 'rad');
+      if (!same(at2, x2, 10)) wrong.push({ u, e: de, at2, x2 });
       if (flat(await val(H, 'e^(i × π)', u)) !== '-1') wrong.push({ u, e: 'e^(i × π)' });
     }
     C.check('DG02', 'the examples with an angle: the answer of a textbook in radians, degrees and gradians', wrong.length === 0, wrong);

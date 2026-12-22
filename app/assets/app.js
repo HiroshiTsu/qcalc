@@ -11515,7 +11515,7 @@
     ]],
     [tr('t.derivatives.c69b8c', 'Derivatives', '微分'), [
       ['diff(x^3 + 2x)', tr('t.derivative-calculus-keys-d.a58d57', 'Derivative (Calculus keys → d/dx)', '微分（「解析」のキー → d/dx）')],
-      ['diff(x^2 × sin(x rad))', tr('t.product-rule-the-result-is.e1c413', 'Product rule. The result is shown as an expression', '積の微分。結果は式のまま表示')],
+      ['diff(x^2 × ln(x))', tr('t.product-rule-the-result-is.e1c413', 'Product rule. The result is shown as an expression', '積の微分。結果は式のまま表示')],
       ['diff(x^5, x, 2)', tr('t.second-derivative-the-third.b080c7', 'Second derivative (the third argument is the order; d²/dx² key)', '2 階微分（3 つ目が階数。d²/dx² キー）')],
       ['diff(x^2 × y^3, y)', tr('t.partial-derivative-with.0e2857', 'Partial derivative with respect to y (∂/∂y key)', '偏微分（y で微分。∂/∂y キー）')],
       ['diff(x^3, x, 1, 2)', tr('t.the-derivative-at-x-2-the.5645d4', 'The derivative at x = 2 (the fourth argument is the value of x)', 'x = 2 での微分係数（4 つ目が x の値）')],

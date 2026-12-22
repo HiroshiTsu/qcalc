@@ -947,7 +947,7 @@ Las fórmulas:
 
 ## steps | Pasos del cálculo
 :what: Los pasos de un cálculo, línea a línea, cada una con su razón: ecuaciones lineales (quitar fracciones, quitar paréntesis, trasponer y agrupar términos, dividir y la comprobación), ecuaciones cuadráticas de tres formas ([[Factoring]], [[Quadratic formula]], [[Completing the square]]), derivadas (suma, factor constante, reglas del producto, del cociente y de la cadena, y la tabla de derivadas) y, desde la 1.22, fracciones (denominador común, simplificar, dividir entre una fracción), desarrollo y factorización de polinomios (cada término por cada término, las fórmulas, el factor común, los dos números, el teorema del factor) e integrales (suma y factor constante, la tabla de integrales, sustitución u = ax + b, integración por partes, integrales definidas con sus límites).
-:step: Calcula una ecuación como `2(x − 3) = x + 4` o una derivada como `diff(x^2 × sin(x), x)`.
+:step: Calcula una ecuación como `2(x − 3) = x + 4` o una derivada como `diff(x^2 × ln(x))`.
 :step: Toca [[Steps]] en la fila bajo el resultado, o [[Steps of the working]] en el ⋯ de su línea del historial.
 :step: Aparece la primera línea. [[Next line]] muestra una más; [[Show all]] las muestra todas. En una ecuación cuadrática, elige arriba la manera de resolverla.
 :step: [[Keep in the history]] guarda cada línea (calculada por el motor, con su razón como nota); [[Send to the notes]] las pone en las notas de cálculo.

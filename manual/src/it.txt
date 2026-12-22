@@ -947,7 +947,7 @@ Le formule:
 
 ## steps | Passaggi del calcolo
 :what: Lo svolgimento di un calcolo, riga per riga, ogni riga con il suo motivo: equazioni di primo grado (togliere le frazioni, togliere le parentesi, spostare e raccogliere i termini, dividere, e la verifica), equazioni di secondo grado in tre modi ([[Factoring]], [[Quadratic formula]], [[Completing the square]]), derivate (la somma, un fattore costante, le regole del prodotto, del quoziente e della catena, e la tabella delle derivate), e dalla 1.22 frazioni (un denominatore comune, la semplificazione, la divisione per una frazione), sviluppo e scomposizione dei polinomi (ogni termine per ogni termine, i prodotti notevoli, il fattore comune, i due numeri, il teorema di Ruffini) e integrali (la somma e un fattore costante, la tabella degli integrali, una sostituzione u = ax + b, l'integrazione per parti, gli integrali definiti con i loro estremi).
-:step: Calcola un'equazione come `2(x − 3) = x + 4` o una derivata come `diff(x^2 × sin(x); x)`.
+:step: Calcola un'equazione come `2(x − 3) = x + 4` o una derivata come `diff(x^2 × ln(x))`.
 :step: Tocca [[Steps]] nella riga sotto la risposta, o [[Steps of the working]] nel ⋯ della sua riga della cronologia.
 :step: Compare la prima riga. [[Next line]] ne mostra un'altra; [[Show all]] le mostra tutte. Per un'equazione di secondo grado, scegli in alto il modo di risolverla.
 :step: [[Keep in the history]] tiene ogni riga (calcolata dal motore, con il suo motivo come nota); [[Send to the notes]] le mette nelle note di calcolo.

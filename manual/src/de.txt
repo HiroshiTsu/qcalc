@@ -947,7 +947,7 @@ Die Formeln:
 
 ## steps | Rechenweg
 :what: Der Rechenweg einer Rechnung, Zeile für Zeile, jede Zeile mit ihrem Grund: lineare Gleichungen (Brüche beseitigen, Klammern auflösen, Terme umstellen und zusammenfassen, teilen und die Probe), quadratische Gleichungen auf drei Wegen ([[Factoring]], [[Quadratic formula]], [[Completing the square]]), Ableitungen (Summe, konstanter Faktor, Produkt-, Quotienten- und Kettenregel und Grundableitungen) und ab 1.22 Brüche (gemeinsamer Nenner, Kürzen, Teilen durch einen Bruch), Ausmultiplizieren und Faktorisieren von Polynomen (jeder Term mit jedem Term, die Formeln, der gemeinsame Faktor, die zwei Zahlen, der Faktorsatz) und Integrale (Summe und konstanter Faktor, Grundintegrale, Substitution u = ax + b, partielle Integration, bestimmte Integrale mit ihren Grenzen).
-:step: Rechne eine Gleichung wie `2(x − 3) = x + 4` oder eine Ableitung wie `diff(x^2 × sin(x), x)`.
+:step: Rechne eine Gleichung wie `2(x − 3) = x + 4` oder eine Ableitung wie `diff(x^2 × ln(x))`.
 :step: Tippe auf [[Steps]] in der Zeile unter dem Ergebnis oder auf [[Steps of the working]] im ⋯ seiner Zeile im Verlauf.
 :step: Die erste Zeile erscheint. [[Next line]] zeigt eine weitere; [[Show all]] zeigt alle. Bei einer quadratischen Gleichung wählst du oben den Lösungsweg.
 :step: [[Keep in the history]] behält jede Zeile (von der Engine berechnet, mit ihrem Grund als Notiz); [[Send to the notes]] setzt sie in die Rechennotizen.
