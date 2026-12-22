@@ -87,7 +87,7 @@ test('64 do not resolve quoted references',()=>{
 test('control: repeat = with keep_eq and undo of clear',async()=>{
   const q=setup([row(1,'2'),row(2,'3')]);q.input('3');q.kept(q.get()[1]);await q.commitWork();
   same(q.calls,[]);assert.equal(q.get().length,2);
-  const p=setup([row(1,'2'),row(2,'3')]);p.clearAllHistory();p.keepResult('9','9');p.keepResult('#1+1','10');p.undoClear();
+  const p=setup([row(1,'2'),row(2,'3')]);p.clearAllHistory();p.keepResult({expr:'9',engine:'9',value:undefined});p.keepResult({expr:'#1+1',engine:'10',value:undefined});p.undoClear();
   same(p.get().map(h=>[h.n,h.expr]),[[1,'2'],[2,'3'],[3,'9'],[4,'#3+1']]);
 });
 test('control: range excludes the pin between two unpinned numbers',()=>{
@@ -162,7 +162,7 @@ test('control: currency mismatch in stats and 20-digit decimal kept as text',asy
 test('52 Ctrl-Z after clear',()=>{
   const q=setup([row(1,'2')]);
   q.input('#1+1');q.noteField();q.fieldSteps.t=0;q.input('');q.noteField();
-  q.clearAllHistory();q.keepResult('9','9');q.stepField(true);
+  q.clearAllHistory();q.keepResult({expr:'9',engine:'9',value:undefined});q.stepField(true);
   assert.equal(q.exprEl.value,'#?+1');assert.ok(q.expandHistRefs(q.exprEl.value,2).error);
 });
 test('54 CSV deleted ans, live ans2 and angle',async()=>{
@@ -250,10 +250,10 @@ test('63 typed while an edit is pending',async()=>{
 });
 test('69 no false success with 300 pins',()=>{
   const q=setup(Array.from({length:300},(_,i)=>row(i+1,'1','1',{star:true})));
-  q.keepResult('3','3');assert.equal(q.get().length,300);assert.match(q.data.toast[0],/300/);
+  q.keepResult({expr:'3',engine:'3',value:undefined});assert.equal(q.get().length,300);assert.match(q.data.toast[0],/300/);
 });
 test('70 never allocate a previously deleted or ten-digit number',async()=>{
-  const q=setup([row(999999999,'#1+1','3')]);q.keepResult('9','9');q.choose('add');
+  const q=setup([row(999999999,'#1+1','3')]);q.keepResult({expr:'9',engine:'9',value:undefined});q.choose('add');
   await q.readHistoryFile(setup([row(3,'4')]).historyFileText().text);
   same(q.get().map(h=>h.n),[999999999]);assert.ok(q.expandHistRefs('#1',999999999).error);
 });
