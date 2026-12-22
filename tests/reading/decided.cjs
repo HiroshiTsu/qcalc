@@ -77,6 +77,7 @@ const ROWS = [
 const OPEN = [
   ['[5% 10%] × 2', '[0.1  0.2]', 'NG-33'], ['[3% 4%]', '[0.03  0.04]', 'NG-33'], // (a space parts the elements, as in [5 10]; 0 today: 3 rem 4 %)
   ['∫ x^2 dx', 'x³ / 3 + C', 'NG-34'], ['∫ 2x dx', 'x² + C', 'NG-34'], // ((x⁴ / 3 + Cx) d today: x² · d · x)
-  ['nCr(5, 2) + 1', 11, 'NG-21'], ['nPr(8, 2)', 56, 'NG-21'] // (2.1.1 worked them out)
+  ['nCr(5, 2) + 1', 11, 'NG-21'], ['nPr(8, 2)', 56, 'NG-21'], // (2.1.1 worked them out)
+  ['ln √ 2', 0.34657359027997264, 'NG-45'], ['√ √ 16', 2, 'NG-45'], ['sin ∛ 8', 0.9092974268256817, 'NG-45'] // (refused today, "You need at least 1 argument": a root with a space after it, after a function without brackets; 2 √ 9 and √ 9 are read)
 ];
 module.exports = { ROWS, SAID, OPEN };
