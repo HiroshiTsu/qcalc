@@ -46,10 +46,15 @@ const CALLS: [string, string][] = [
   ['replace(kln(k), k, 2)', 'replace(\\kln(\\k), \\k, 2)'], ['replace(x, a, 2)', 'replace(x, a, 2)'], ['multisolve([t+s=3, t-s=1],[t, s])', 'multisolve([\\t+\\s=3, \\t-\\s=1],[\\t, \\s])'], ['multisolve([1],[2])', 'multisolve([1],[2])'], ['solve2(t+s=3, t-s=1, t, s)', 'solve2(\\t+\\s=3, \\t-\\s=1, \\t, \\s)'],
   ['integrate(diff(t², t), t, 0, 1)', 'integrate(diff(\\t², \\t), 0, 1, \\t)'], ['diff(sum(k t, k, 1, 3), t)', 'diff(sum(\\k \\t, 1, 3, \\k), \\t)'], ['xdiff(t², t)', 'xdiff(\\t², \\t)'], ['xdiffs(t², t)', 'xdiffs(t², t)'], ['\\diff(t², t)', '\\diff(t², t)'], ['integrate(2x, x', 'integrate(2x'],
   ['kln(k) where k = 2', '\\kln(\\k) where \\k = 2'], ['k t where k = 2 and t = 3', '\\k \\t where \\k = 2 and \\t = 3'], ['k t where k = 2, t = 3', '\\k \\t where \\k = 2, \\t = 3'], ['x²y where y = 2', 'x²y where y = 2'], ['x + 1 where k = 2', 'x + 1 where k = 2'], ['nowhere k', 'nowhere k'],
+  ['\\s + diff(t², t)', '\\s + diff(\\t², \\t)'], ['∫(2x, x)', 'integrate(2x)'], ['integral(2x, x)', 'integrate(2x)'], ['∫(2, x)', 'integrate(2, undefined, undefined, x)'], ['∫(t^2, 1, 3, t)', 'integrate(\\t^2, 1, 3, \\t)'], ['2∫(2x)', '2integrate(2x)'], ['k∫(2x)', 'k integrate(2x)'], ['Integrate(2x, x)', 'integrate(2x)'],
+  ['derivative(t², t)', 'diff(\\t², \\t)'], ['Σ(k², k, 1, 4)', 'sum(\\k², 1, 4, \\k)'], ['Π(k, 1, 4, k)', 'product(\\k, 1, 4, \\k)'], ['π(x + 1, x)', 'π(x + 1, x)'], ['montecarlo(t², 0, 1, 100, t)', 'montecarlo(\\t², 0, 1, 100, \\t)'],
+  ['for(1, k, k < 5, k + 1, 0, s + k, s)', 'for(1, \\k, \\k < 5, \\k + 1, 0, \\s + \\k, \\s)'], ['foreach([1 2], 0, s + t, s, t)', 'foreach([1 2], 0, \\s + \\t, \\s, \\t)'], ['select([1 2], t > 1, t)', 'select([1 2], \\t > 1, \\t)'], ['process(t², t, [1 2])', 'process(\\t², \\t, [1 2])'],
+  ['while(t < 5, 1, t + 1, t)', 'while(\\t < 5, 1, \\t + 1, \\t)'], ['multilimit(t + s, [t s], [1 2])', 'multilimit(\\t + \\s, [\\t \\s], [1 2])'], ['bernoulli(3, t)', 'bernoulli(3, \\t)'], ['myselect(1, t)', 'myselect(1, t)'],
   ['integrate(2x; x)', 'integrate(2x)'], ['sum(k²; k; 1; 4)', 'sum(\\k², 1, 4, \\k)'], ['integrate(2x, x, 3)', 'integrate(2x, x, 3)'], ['e x where e = 2', 'e x where e = 2'],
   ['diff(5, rate)', 'diff(5, "rate")'], ['integrate(a t, a, 1, t) where t = 2', 'integrate(\\a \\t, 1, \\t, \\a) where \\t = 2'],
   ['max([1, 2], (3, 4))', 'max([1, 2], (3, 4))']];
 test('VA07 the calls', () => { for (const [s, want] of CALLS) { assert.equal(readCalls(s).expr, want, s); assert.equal(readCalls(want).expr, want, 'read once more: ' + want); } });
+test('VA11 a function of the user\'s with such a name is its own', () => { useDefined(() => ['integral', 'mydiff']); try { for (const t of ['integral(2x, x)', 'mydiff(t², t)']) assert.equal(readCalls(t).expr, t); } finally { useDefined(null); } });
 test('VA08 what was put in another order is said, not an indefinite integral', () => {
   assert.deepEqual(readCalls('sum(k², k, 1, 4) + limit(1/x, x, 2)').read, ['limit', 'sum']);
   for (const s of ['integrate(2x, x)', 'sum(k², 1, 4, k)', 'diff(t², t)', 'solve2(t=1, s=2, t, s)']) assert.deepEqual(readCalls(s).read, [], s);
