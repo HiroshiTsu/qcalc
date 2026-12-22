@@ -4729,6 +4729,7 @@
     "function-name-characters": () => 'Nama fungsi berisi karakter yang tidak boleh dipakai',
     "variable-name-characters": () => 'Nama variabel berisi karakter yang tidak boleh dipakai',
     "built-in-name": (n) => '“' + n + '” adalah nama bawaan dan tidak bisa dipakai',
+    "definition-uses-itself": (n) => 'Definisi “' + n + '” memakai dirinya sendiri',
     "to-in-function": () => '“to” tidak bisa dipakai di ekspresi fungsi',
     "no-user-definition": (n) => 'Tidak ada definisi pengguna “' + n + '”',
     "no-google-play": () => 'Google Play tidak tersedia di perangkat ini',
