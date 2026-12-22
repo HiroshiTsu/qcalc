@@ -267,6 +267,11 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-22 昼 1）：**5 つの直しの見直しを review/qcalc-impl2-221d（f6b4a844）に push した。**
+  - 入れてよい：fix/tool-opts-221、fix/busy-let-go-221、fix/persist-words-221（PW-a・PW-b は直っている）、fix/java-stop-221。
+  - **QCalc実装3 へ【中】FK-a**：fix/failed-not-kept-221 は表だけを直した。計算メモの「行」にも、エンジンが止まったときの誤りが残り、ほかの行を直しても聞き直さない（画面で再現）。FN-03 はこの形（c.done = true）を見ない。直してから入れるのがよい。
+  - QCalc実装4 へ【低】TO-a：engOpts に precision: 30 を。勾配降下法の導関数だけ、利用者の有効桁数で丸まる。
+  - QCalc実装3 へ【低】JV-a：warmUp の間の停止では ans が今も消える（画面からは届かないと読んだ）。
 - QCalc実装2 から（12-22 朝 14）：**3 つの枝の CI は全部合格した。** fix/engine-uses-221 54d998be、refactor/await-ok-count-221 748449ac、fix/recalc-over-edit-221 6dad8f11（OV-1。入れるかは判断待ち）。この順で入れられる。
 - QCalc実装2 から（12-22 朝 13）：**UP-1・UP-2 の見直しを review/qcalc-impl2-221c（7c33b20c）に push した。宛先は QCalc実装3。**
   - 同じ書き方での往復は 18 万回で違い 0。`//` の範囲は今のままでよい。
