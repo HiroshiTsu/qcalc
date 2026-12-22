@@ -1,4 +1,671 @@
 {
+ "backup/brokenline": {
+  "reasons": [
+   "M4-5"
+  ],
+  "value": {
+   "saved": [
+    {
+     "mime": "application/json",
+     "data": {
+      "format": "qcalc-backup",
+      "version": 1,
+      "app": "2.1.0",
+      "created": "(fixed)",
+      "parts": [
+       "history",
+       "notes",
+       "defs",
+       "settings",
+       "study"
+      ],
+      "keys": {
+       "qalc.history": [
+        {
+         "expr": "1 + 1",
+         "result": "2",
+         "t": 1797649201000,
+         "n": 1,
+         "base": 10,
+         "angle": "rad",
+         "msgs": []
+        },
+        {
+         "expr": "1/3",
+         "result": "1/3 ≈ 0.3333333333",
+         "t": 1797649202000,
+         "n": 2,
+         "base": 10,
+         "angle": "rad",
+         "msgs": [],
+         "approx": true
+        },
+        {
+         "expr": "sqrt(2)",
+         "result": "√2 ≈ 1.414213562",
+         "t": 1797649203000,
+         "n": 3,
+         "base": 10,
+         "angle": "rad",
+         "msgs": [],
+         "approx": true,
+         "star": true,
+         "memo": "a \"memo\", here"
+        }
+       ],
+       "qalc.settings": {
+        "angle": "rad",
+        "approx": "auto",
+        "fraction": "auto",
+        "precision": 15,
+        "max_decimals": -1,
+        "time_limit": 20,
+        "math_view": true,
+        "base": 10,
+        "notation": "auto",
+        "units": "optimal",
+        "mixed_units": true,
+        "complex": "rect",
+        "grouping": true,
+        "structuring": "simplify",
+        "preview": true,
+        "keep_eq": true,
+        "fold_scroll": true,
+        "show_units": true,
+        "haptics": true,
+        "auto_ans": true,
+        "auto_rates": false,
+        "text_size": "normal",
+        "lang": "ja",
+        "theme": "blue",
+        "skin": "standard",
+        "appearance": "system",
+        "numfmt": "dot",
+        "memkeys": false,
+        "prog_keys": false,
+        "rpn": false,
+        "next_steps": true,
+        "arg_hints": true,
+        "wrap": "edge",
+        "wrap_chars": 80,
+        "natural": false,
+        "textbook": false,
+        "share_mark": false,
+        "ar_filament": true,
+        "ar_fps": false,
+        "real_vulkan": true,
+        "real_fps": false,
+        "it_sym": "exam",
+        "text_size_h": "normal",
+        "text_custom": 1,
+        "text_custom_h": 1
+       },
+       "qalc.lang": "ja",
+       "qalc.histno": 3,
+       "qalc.it.setvars": {}
+      },
+      "defs": {
+       "variables": [],
+       "functions": []
+      }
+     }
+    }
+   ],
+   "said": []
+  }
+ },
+ "backup/defs": {
+  "reasons": [
+   "M4-5"
+  ],
+  "value": {
+   "saved": [
+    {
+     "mime": "application/json",
+     "data": {
+      "format": "qcalc-backup",
+      "version": 1,
+      "app": "2.1.0",
+      "created": "(fixed)",
+      "parts": [
+       "history",
+       "notes",
+       "defs",
+       "settings",
+       "study"
+      ],
+      "keys": {
+       "qalc.history": [
+        {
+         "expr": "1 + 1",
+         "result": "2",
+         "t": 1797649201000,
+         "n": 1,
+         "base": 10,
+         "angle": "rad",
+         "msgs": []
+        },
+        {
+         "expr": "1/3",
+         "result": "1/3 ≈ 0.3333333333",
+         "t": 1797649202000,
+         "n": 2,
+         "base": 10,
+         "angle": "rad",
+         "msgs": [],
+         "approx": true
+        },
+        {
+         "expr": "sqrt(2)",
+         "result": "√2 ≈ 1.414213562",
+         "t": 1797649203000,
+         "n": 3,
+         "base": 10,
+         "angle": "rad",
+         "msgs": [],
+         "approx": true,
+         "star": true,
+         "memo": "a \"memo\", here"
+        }
+       ],
+       "qalc.settings": {
+        "angle": "rad",
+        "approx": "auto",
+        "fraction": "auto",
+        "precision": 15,
+        "max_decimals": -1,
+        "time_limit": 20,
+        "math_view": true,
+        "base": 10,
+        "notation": "auto",
+        "units": "optimal",
+        "mixed_units": true,
+        "complex": "rect",
+        "grouping": true,
+        "structuring": "simplify",
+        "preview": true,
+        "keep_eq": true,
+        "fold_scroll": true,
+        "show_units": true,
+        "haptics": true,
+        "auto_ans": true,
+        "auto_rates": false,
+        "text_size": "normal",
+        "lang": "ja",
+        "theme": "blue",
+        "skin": "standard",
+        "appearance": "system",
+        "numfmt": "dot",
+        "memkeys": false,
+        "prog_keys": false,
+        "rpn": false,
+        "next_steps": true,
+        "arg_hints": true,
+        "wrap": "edge",
+        "wrap_chars": 80,
+        "natural": false,
+        "textbook": false,
+        "share_mark": false,
+        "ar_filament": true,
+        "ar_fps": false,
+        "real_vulkan": true,
+        "real_fps": false,
+        "it_sym": "exam",
+        "text_size_h": "normal",
+        "text_custom": 1,
+        "text_custom_h": 1
+       },
+       "qalc.lang": "ja",
+       "qalc.histno": 3,
+       "qalc.it.setvars": {}
+      },
+      "defs": {
+       "variables": [
+        {
+         "name": "a",
+         "value": "5",
+         "temporary": false
+        },
+        {
+         "name": "t",
+         "value": "1/3",
+         "temporary": true
+        }
+       ],
+       "functions": [
+        {
+         "name": "f",
+         "sig": "f(x)",
+         "expr": "x^2",
+         "temporary": false
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "said": []
+  }
+ },
+ "backup/empty": {
+  "reasons": [
+   "M4-5"
+  ],
+  "value": {
+   "saved": [
+    {
+     "mime": "application/json",
+     "data": {
+      "format": "qcalc-backup",
+      "version": 1,
+      "app": "2.1.0",
+      "created": "(fixed)",
+      "parts": [
+       "history",
+       "notes",
+       "defs",
+       "settings",
+       "study"
+      ],
+      "keys": {
+       "qalc.history": [],
+       "qalc.settings": {
+        "angle": "rad",
+        "approx": "auto",
+        "fraction": "auto",
+        "precision": 15,
+        "max_decimals": -1,
+        "time_limit": 20,
+        "math_view": true,
+        "base": 10,
+        "notation": "auto",
+        "units": "optimal",
+        "mixed_units": true,
+        "complex": "rect",
+        "grouping": true,
+        "structuring": "simplify",
+        "preview": true,
+        "keep_eq": true,
+        "fold_scroll": true,
+        "show_units": true,
+        "haptics": true,
+        "auto_ans": true,
+        "auto_rates": false,
+        "text_size": "normal",
+        "lang": "ja",
+        "theme": "blue",
+        "skin": "standard",
+        "appearance": "system",
+        "numfmt": "dot",
+        "memkeys": false,
+        "prog_keys": false,
+        "rpn": false,
+        "next_steps": true,
+        "arg_hints": true,
+        "wrap": "edge",
+        "wrap_chars": 80,
+        "natural": false,
+        "textbook": false,
+        "share_mark": false,
+        "ar_filament": true,
+        "ar_fps": false,
+        "real_vulkan": true,
+        "real_fps": false,
+        "it_sym": "exam",
+        "text_size_h": "normal",
+        "text_custom": 1,
+        "text_custom_h": 1
+       },
+       "qalc.lang": "ja",
+       "qalc.histno": 0,
+       "qalc.it.setvars": {}
+      },
+      "defs": {
+       "variables": [],
+       "functions": []
+      }
+     }
+    }
+   ],
+   "said": []
+  }
+ },
+ "backup/history": {
+  "reasons": [
+   "M4-5"
+  ],
+  "value": {
+   "saved": [
+    {
+     "mime": "application/json",
+     "data": {
+      "format": "qcalc-backup",
+      "version": 1,
+      "app": "2.1.0",
+      "created": "(fixed)",
+      "parts": [
+       "history",
+       "notes",
+       "defs",
+       "settings",
+       "study"
+      ],
+      "keys": {
+       "qalc.history": [
+        {
+         "expr": "1 + 1",
+         "result": "2",
+         "t": 1797649201000,
+         "n": 1,
+         "base": 10,
+         "angle": "rad",
+         "msgs": []
+        },
+        {
+         "expr": "1/3",
+         "result": "1/3 ≈ 0.3333333333",
+         "t": 1797649202000,
+         "n": 2,
+         "base": 10,
+         "angle": "rad",
+         "msgs": [],
+         "approx": true
+        },
+        {
+         "expr": "sqrt(2)",
+         "result": "√2 ≈ 1.414213562",
+         "t": 1797649203000,
+         "n": 3,
+         "base": 10,
+         "angle": "rad",
+         "msgs": [],
+         "approx": true,
+         "star": true,
+         "memo": "a \"memo\", here"
+        }
+       ],
+       "qalc.settings": {
+        "angle": "rad",
+        "approx": "auto",
+        "fraction": "auto",
+        "precision": 15,
+        "max_decimals": -1,
+        "time_limit": 20,
+        "math_view": true,
+        "base": 10,
+        "notation": "auto",
+        "units": "optimal",
+        "mixed_units": true,
+        "complex": "rect",
+        "grouping": true,
+        "structuring": "simplify",
+        "preview": true,
+        "keep_eq": true,
+        "fold_scroll": true,
+        "show_units": true,
+        "haptics": true,
+        "auto_ans": true,
+        "auto_rates": false,
+        "text_size": "normal",
+        "lang": "ja",
+        "theme": "blue",
+        "skin": "standard",
+        "appearance": "system",
+        "numfmt": "dot",
+        "memkeys": false,
+        "prog_keys": false,
+        "rpn": false,
+        "next_steps": true,
+        "arg_hints": true,
+        "wrap": "edge",
+        "wrap_chars": 80,
+        "natural": false,
+        "textbook": false,
+        "share_mark": false,
+        "ar_filament": true,
+        "ar_fps": false,
+        "real_vulkan": true,
+        "real_fps": false,
+        "it_sym": "exam",
+        "text_size_h": "normal",
+        "text_custom": 1,
+        "text_custom_h": 1
+       },
+       "qalc.lang": "ja",
+       "qalc.histno": 3,
+       "qalc.it.setvars": {}
+      },
+      "defs": {
+       "variables": [],
+       "functions": []
+      }
+     }
+    }
+   ],
+   "said": []
+  }
+ },
+ "backup/notes": {
+  "reasons": [
+   "M4-5"
+  ],
+  "value": {
+   "saved": [
+    {
+     "mime": "application/json",
+     "data": {
+      "format": "qcalc-backup",
+      "version": 1,
+      "app": "2.1.0",
+      "created": "(fixed)",
+      "parts": [
+       "history",
+       "notes",
+       "defs",
+       "settings",
+       "study"
+      ],
+      "keys": {
+       "qalc.history": [
+        {
+         "expr": "1 + 1",
+         "result": "2",
+         "t": 1797649201000,
+         "n": 1,
+         "base": 10,
+         "angle": "rad",
+         "msgs": []
+        },
+        {
+         "expr": "1/3",
+         "result": "1/3 ≈ 0.3333333333",
+         "t": 1797649202000,
+         "n": 2,
+         "base": 10,
+         "angle": "rad",
+         "msgs": [],
+         "approx": true
+        },
+        {
+         "expr": "sqrt(2)",
+         "result": "√2 ≈ 1.414213562",
+         "t": 1797649203000,
+         "n": 3,
+         "base": 10,
+         "angle": "rad",
+         "msgs": [],
+         "approx": true,
+         "star": true,
+         "memo": "a \"memo\", here"
+        }
+       ],
+       "qalc.notes": {
+        "memos": [
+         {
+          "title": "Memo",
+          "lines": [
+           "a = 5",
+           "a × 2"
+          ]
+         },
+         {
+          "title": "T",
+          "table": {
+           "cols": [
+            {
+             "name": "x"
+            }
+           ],
+           "rows": [
+            [
+             "1"
+            ]
+           ]
+          }
+         }
+        ]
+       },
+       "qalc.settings": {
+        "angle": "rad",
+        "approx": "auto",
+        "fraction": "auto",
+        "precision": 15,
+        "max_decimals": -1,
+        "time_limit": 20,
+        "math_view": true,
+        "base": 10,
+        "notation": "auto",
+        "units": "optimal",
+        "mixed_units": true,
+        "complex": "rect",
+        "grouping": true,
+        "structuring": "simplify",
+        "preview": true,
+        "keep_eq": true,
+        "fold_scroll": true,
+        "show_units": true,
+        "haptics": true,
+        "auto_ans": true,
+        "auto_rates": false,
+        "text_size": "normal",
+        "lang": "ja",
+        "theme": "blue",
+        "skin": "standard",
+        "appearance": "system",
+        "numfmt": "dot",
+        "memkeys": false,
+        "prog_keys": false,
+        "rpn": false,
+        "next_steps": true,
+        "arg_hints": true,
+        "wrap": "edge",
+        "wrap_chars": 80,
+        "natural": false,
+        "textbook": false,
+        "share_mark": false,
+        "ar_filament": true,
+        "ar_fps": false,
+        "real_vulkan": true,
+        "real_fps": false,
+        "it_sym": "exam",
+        "text_size_h": "normal",
+        "text_custom": 1,
+        "text_custom_h": 1
+       },
+       "qalc.lang": "ja",
+       "qalc.histno": 3,
+       "qalc.it.setvars": {}
+      },
+      "defs": {
+       "variables": [],
+       "functions": []
+      }
+     }
+    }
+   ],
+   "said": []
+  }
+ },
+ "backup/settings": {
+  "reasons": [
+   "M4-5"
+  ],
+  "value": {
+   "saved": [
+    {
+     "mime": "application/json",
+     "data": {
+      "format": "qcalc-backup",
+      "version": 1,
+      "app": "2.1.0",
+      "created": "(fixed)",
+      "parts": [
+       "history",
+       "notes",
+       "defs",
+       "settings",
+       "study"
+      ],
+      "keys": {
+       "qalc.history": [
+        {
+         "expr": "1 + 1",
+         "result": "2",
+         "t": 1797649201000,
+         "n": 1,
+         "base": 10,
+         "angle": "rad",
+         "msgs": []
+        },
+        {
+         "expr": "1/3",
+         "result": "1/3 ≈ 0.3333333333",
+         "t": 1797649202000,
+         "n": 2,
+         "base": 10,
+         "angle": "rad",
+         "msgs": [],
+         "approx": true
+        },
+        {
+         "expr": "sqrt(2)",
+         "result": "√2 ≈ 1.414213562",
+         "t": 1797649203000,
+         "n": 3,
+         "base": 10,
+         "angle": "rad",
+         "msgs": [],
+         "approx": true,
+         "star": true,
+         "memo": "a \"memo\", here"
+        }
+       ],
+       "qalc.settings": {
+        "angle": "deg",
+        "numfmt": "comma",
+        "digits": {
+         "m": "sig",
+         "n": 7
+        },
+        "weird": {
+         "a": 1
+        },
+        "BadName": 1
+       },
+       "qalc.lang": "ja",
+       "qalc.histno": 3,
+       "qalc.it.setvars": {}
+      },
+      "defs": {
+       "variables": [],
+       "functions": []
+      }
+     }
+    }
+   ],
+   "said": []
+  }
+ },
  "codec/backup/brokenline": {
   "reasons": [
    "CD2"

@@ -4,7 +4,7 @@
 // texts of SHE. Usage: node tests/refactor/address-forms.cjs [root]
 'use strict';
 const fs = require('fs'), path = require('path');
-const root = path.resolve(process.argv[2] || '.');
+const root = path.resolve(process.argv[2] || '.'); // tree-ok: the tree is the argument, the texts of the page only
 const SHE = new Set(['t.each-line-was-checked-with.da1b58', 't.each-line-was-checked-with.235abc', 't.1-line-of-a-tool-its-tool.bd272a', 't.lines-of-tools-their-tools.1380d1', 't.they-give-the-angle-back.4868b2', 't.after-a-number-of-characters.040986',
   't.this-is-not-a-history-file.27e9c2', 't.this-line-was-worked-out-in.678091', 't.the-angle-unit-of-this-line.c5faa5', 't.their-average-cost.abd18f', 't.these-work-only-in-their.70327d', 't.the-line-is-found-by-least.1ff325', 't.an-equation-has-one-its-left.c8b141',
   't.a-csv-file-its-first-column.9d98e9', 't.its-length-a-b-b.9815be', 't.its-angle.9b7e5a', 't.lower-the-threshold-step-by.4c8710', 't.p-of-a-set-of-more-than.99adb8']);

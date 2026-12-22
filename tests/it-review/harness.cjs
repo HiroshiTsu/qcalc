@@ -52,7 +52,7 @@ function pageSetup(lang, comma) {
   const toInternal = (t) => (comma && t ? String(t).replace(/(\d),(?=\d)/g, '$1.').replace(/(^|[^\d]),(?=\d)/g, '$1.').replace(/;/g, ',') : t);
   const toDisplay = (t) => (comma && t ? String(t).replace(/,/g, ';').replace(/(\d)\.(?=\d)/g, '$1,') : t);
   const api = {
-    el, $: (s) => document.querySelector(s), tr, trf, JA, LANG: lang, S: {}, store: { get: (k, d) => (store.has(k) ? store.get(k) : d), set: (k, v) => store.set(k, v) },
+    el, $: (s) => document.querySelector(s), tr, trf, JA, LANG: lang, S: {}, store: { get: (k, d) => (store.has(k) ? store.get(k) : d), set: (k, v) => store.set(k, v), kept: (k, d) => (store.has(k) ? store.get(k) : d), persist: (k, v) => store.set(k, v) },
     toast: () => { }, copyText: (t) => calls.push(['copy', t]), tapButton, panel, closePanel: () => calls.push(['close']), sheet: async () => null,
     Bridge: { send: async () => ({ ok: false }) }, debounce: (fn) => (...a) => fn(...a), vibrate: () => { }, clip: (t) => t,
     NF: () => ({ dec: comma ? ',' : '.', group: comma ? '.' : ',' }), commaMode: () => comma,
