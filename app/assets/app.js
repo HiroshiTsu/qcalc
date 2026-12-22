@@ -3660,7 +3660,8 @@
   // a result that has units: a number, a space and a letter (17 636 684 142.857 m/s, 5 km)
   const hasUnits = (t) => /\d[   ]+[\p{L}µΩ°℃℉$€£¥₩]/u.test(t);
   // the numbers of a line of plain text: digits with their groups and decimals, and an exponent
-  const RES_NUM_RE = /\d(?:[\d  ,.]*\d)?(?:E[−-]?\d+)?/g;
+  // ((2.2.1, HX-1) a hexadecimal number first, whole: the E of 0x1E6 is a digit; it was written 0x1 × 10⁶)
+  const RES_NUM_RE = /0x[\dA-F]+(?:[.,][\dA-F]+)?|\d(?:[\d  ,.]*\d)?(?:E[−-]?\d+)?/g;
   // a number without its ending zeros (an approximation): 1.414 213 562 373 10 → 1.414 213 562 373 1, 2.50 → 2.5, 3.0 → 3
   // (the exponent kept as it is: 1.606 938 044 258 99E60 stays …E60, not …E6)
   function noEndZeros(num) {
@@ -3722,6 +3723,7 @@
       if (mm.index > at) line.append(t.slice(at, mm.index));
       // (not a part of a name or of a date such as 2026-11-23: only numbers that stand alone are changed)
       const before = t[mm.index - 1] || '';
+      if (mm[0][1] === 'x') { line.append(mm[0]); at = mm.index + mm[0].length; continue; }
       const num = /[\p{L}_]/u.test(before) ? mm[0] : (approx ? noEndZeros(mm[0]) : mm[0]);
       line.append(...numberNodes(num));
       at = mm.index + mm[0].length;
@@ -26917,8 +26919,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let at = s.indexOf('≈');
     const head = at >= 0 ? s.slice(0, at + 1) : '', tail = at >= 0 ? s.slice(at + 1) : s;
     if (at < 0 && approx) at = 0;
-    const re = /(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:E[−+-]?\d+)?/g;
+    const re = /0x[\dA-F]+(?:\.[\dA-F]+)?|(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:E[−+-]?\d+)?/g; // ((2.2.1, HX-1) a hexadecimal number whole)
     const out = tail.replace(re, (num, intPart, off, all) => {
+      if (num[1] === 'x') return num; // (not decimal digits: 0xA.5E3B was made 0xA.5000B)
       if (at < 0 && num.indexOf('.') < 0 && num.indexOf('E') < 0) return num; // an integer of an exact text
       if (/[\p{L}_^]/u.test(all[off - 1] || '') && !/[×·]/.test(all[off - 1])) return num; // a power or a name (x^2.5, a2)
       const sign = /[−-]$/.test(all.slice(0, off)) ? '-' : '';
