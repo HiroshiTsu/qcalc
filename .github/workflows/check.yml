@@ -133,6 +133,8 @@ jobs:
         run: node --test tests/refactor/k2-ask-commit.cjs
       - name: stage 3 of the refactoring (K4, WW-2, N-2) every save through store.persist with its kind, typed values kept with their number format, the derived caches and the version of the definitions
         run: node --test tests/refactor/k4-fresh-persist.cjs
+      - name: The steps kept in the history, in the angle unit they are written in (ST-1; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/steps-angle-221.cjs
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
         run: node core/tools/ratchet.mjs
       - name: The TypeScript errors of app.js (checkJs) may not go up (2.2.0)
