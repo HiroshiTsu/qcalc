@@ -1620,7 +1620,7 @@ function undone(result, asked = {}) {
             return { why: 'large' };
         return { why: 'none' };
     }
-    const bang = /(\d[\d.]*)((?:E[−+-]?\d+)?)\)?\s*!(?!=)/.exec(all);
+    const bang = /(?<![\d.])(\d[\d.]*)((?:E[−+-]?\d+)?)\)?\s*!(?!=)/.exec(all);
     if (bang && !(exact && /\./.test(bang[1] || '') && !bang[2]))
         return { why: 'large' };
     if (/∫\(|(?:^|[^\p{L}\p{N}_])integrate\(/u.test(last))

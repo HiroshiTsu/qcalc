@@ -19,6 +19,9 @@ export BASE="http://127.0.0.1:$P/"
 code=0
 node tests/ui/test-walkfix221.js "$BASE" > "$OUT/walkfix.log" 2>&1 || code=1
 cat "$OUT/walkfix.log"
+# ((2.2.1, fix/answer-forms-221) what the page makes of an answer in every setting: under a minute)
+node tests/ui/test-answerforms221.js "$BASE" > "$OUT/answerforms.log" 2>&1 || code=1
+cat "$OUT/answerforms.log"
 node tests/ui/test-randomwalk221.js "$BASE" --seeds "${RW_SEEDS:-1-6}" --steps "${RW_STEPS:-25}" --jobs "${UI_JOBS:-3}" --shots "$OUT/shots" > "$OUT/walk.log" 2>&1 || code=1
 cat "$OUT/walk.log"
 echo "ui-walk: exit $code (logs and pictures in $OUT)"
