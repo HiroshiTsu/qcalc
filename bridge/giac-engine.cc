@@ -229,6 +229,11 @@ static bool rule_name(const giac::gen &n) { return n.type == giac::_IDNT && rule
 // stop: interactive_odeplot, interactive_plotode). None of these is one the page asks Giac for (cas.js MAP, SPECIAL).) tests/phase1/
 // giac-order.py (GS07 in both orders, a request that answered differently asked again in new engines) found heappop([…]) (it reads freed
 // memory: an answer of another request, or the engine ended) and polygone_rempli. GS07: none any more; GS11: the table.
+//   files  ((the owner's decision of 12-22 12:20) it changes the files or gives their names: rm("d") removed a folder with what was in it, in
+//          Giac's secure mode too (that refuses cp, write, cd, more and fopen). The page never sent them (cas.js)
+// ((GT-b of the review 221g, 12-22) locate walks every file under the parent folder and never looks at the stop: as long as the files there
+// take (1.8 s in one folder, past the limit in another). RANDSEED is srand by another name, with a function of its own, so that
+// keeps_something, which looks for srand and RandSeed, let it pass: the numbers drawn after it were those of its seed)
 struct Refused { const char *name, *why; };
 static const Refused GIAC_REFUSED[] = {
 	{"DROP", "ends"}, {"DUP", "ends"}, {"OVER", "ends"}, {"PICK", "ends"}, {"POLYROOT", "ends"}, {"RPN_CASE", "ends"}, {"RPN_FOR", "ends"},
@@ -240,7 +245,8 @@ static const Refused GIAC_REFUSED[] = {
 	{"GETKEY", "waits"}, {"Input", "waits"}, {"InputStr", "waits"}, {"click", "waits"}, {"debut_enregistrement", "waits"},
 	{"draw_pixel", "waits"}, {"fin_enregistrement", "waits"}, {"getKey", "waits"}, {"get_key", "waits"}, {"input", "waits"},
 	{"interactive_odeplot", "waits"}, {"interactive_plotode", "waits"}, {"lis", "waits"}, {"lis_phrase", "waits"}, {"set_pixel", "waits"},
-	{"textinput", "waits"}, {"polygone_rempli", "keeps"},
+	{"textinput", "waits"}, {"locate", "waits"}, {"polygone_rempli", "keeps"}, {"RANDSEED", "keeps"},
+	{"ls", "files"}, {"mkdir", "files"}, {"pwd", "files"}, {"rm", "files"},
 };
 static const size_t N_REFUSED = sizeof GIAC_REFUSED / sizeof GIAC_REFUSED[0];
 static std::map<const void *, size_t> refused_fn;  // Giac's function (its unary_function_abstract) → its row; made once at the start
