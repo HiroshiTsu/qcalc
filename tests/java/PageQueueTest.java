@@ -47,6 +47,20 @@ public class PageQueueTest {
         none = told.isEmpty();
         q.event("g", PAGE);
         check("PQ06", "with no page (its renderer gone) kept for the next", none && told.equals(List.of("f", "g")));
+        PageQueue n = new PageQueue();
+        n.ready(PAGE);
+        n.event("file", null);
+        n.place("tools", null);
+        n.next();
+        n.started();
+        n.event("late", PAGE);
+        n.waited(null);
+        none = told.isEmpty() && !n.seen();
+        n.ready(PAGE);
+        check("PQ07", "the activity made again: what waited goes to its page, when that is ready (NG-8)", none && told.equals(List.of("open tools", "file", "late")));
+        check("PQ08", "a request refused is answered with its own id (NG-6)", PageQueue.refused("{\"id\":12,\"cmd\":\"calc\"}").equals("{\"id\":12,\"ok\":false,\"code\":\"engine\"}")
+                && PageQueue.refused("{\"id\":\"g3\",\"cmd\":\"eval\"}").equals("{\"id\":\"g3\",\"ok\":false,\"code\":\"engine\"}")
+                && PageQueue.refused("x").isEmpty() && PageQueue.refused(null).isEmpty());
         System.out.println(passed + " passed, " + failed + " failed");
         System.exit(failed == 0 ? 0 : 1);
     }
