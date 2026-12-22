@@ -50,6 +50,12 @@
     fieldSteps.future = [];
     fieldSteps.last = v; fieldSteps.t = now;
   }
+  // ((2.2.1, fix/undo-format-221, UF-1) the texts kept for taking back (Undo after AC, Ctrl+Z, Ctrl+Y), when the number format changes: read in
+  // the format of now; the function given back writes them in the new one. Until then 2,5 × 2 came back as it was, and "." reads it as [2  10]
+  exprEl.undoTexts = () => {
+    const undo = undoText === null ? null : toInternal(undoText), F = fieldSteps, [past, future, last] = [F.past.map(toInternal), F.future.map(toInternal), toInternal(F.last)];
+    return () => { if (undo !== null) undoText = toDisplay(undo); F.past = past.map(toDisplay); F.future = future.map(toDisplay); F.last = toDisplay(last); };
+  };
   function stepField(back) {
     const from = back ? fieldSteps.past : fieldSteps.future, to = back ? fieldSteps.future : fieldSteps.past;
     if (!from.length) return false;
