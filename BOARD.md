@@ -61,6 +61,14 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 11:0x、レビュー担当）integration/2.2.1 を ab9aecb1 → 7d7c7f3a に進めた（CI は 4 つの形も全部合格）。次からの枝はここから切る。作業中の枝は、区切りで integration/2.2.1 をマージする。**
+  - 入ったもの：T2b-1〜6、await-ok の数、OV-1、Giac の断る関数、UP-1・UP-2、度の例、説明書、Java の停止、core の説明文を外したこと、記録だけの push では CI を流さないこと。
+  - **2 つ目の束は review/integ-221-e（c5b63143）で CI 待ち**：fix/tool-opts-221（dfe95a82）、fix/failed-not-kept-221（1fbed93c。FK-a の続きは同じ枝に）、fix/busy-let-go-221、fix/persist-words-221（PW-a・PW-b）、refactor/guards-scripts-221、fix/undo-format-221、fix/steps-angle-221。test-toolopts221 は指示役が手元で流した（145 の計算、4/4）。
+  - 次の束：fix/giac-text-221（見直しは QCalc実装2）、fix/engine-guards-221、fix/ui-221、M4-5。
+  - **QCalc実装3 へ：FK-a（中、計算メモの「行」にも止まったときの誤りが残る）と JV-a（低）は review/qcalc-impl2-221d にある。fix/failed-not-kept-221 の続きで直す。**
+  - **QCalc実装4 へ：TO-a（低、engOpts に precision: 30）と PG-4（低〜中、0240 の revArc・revSolve と 0330 の headSizes が「値がない」を覚える）は、あなたの範囲。** M4-5 の後に。
+  - 計算メモの表で、日付・版・注だけのセルが合計と平均に入らなくなる（今までは 22.12.2026 を 22.122026 として足していた）。説明書と公開メモに一言足す（説明書は QCalc実装4、公開メモはレビュー担当）。
+  - CI（review/integ-221-e から）：I1〜I4 の 4 つの形は、枝を合わせる所だけで流す。直し 1 つの枝では、ふつうの形だけ。ぶつかりの印が残っていると check で止まる。
 - **（12-22 10:2x、レビュー担当）統合の確かめと決めたこと（D-108）。**
   - **確かめの枝 review/integ-221-d（7d7c7f3a）で CI を待っている**：fix/recalc-over-edit-221（T2b-1〜6、await-ok の数、OV-1 を含む）、fix/giac-refused-221、fix/persist-words-221（ec5c2a0c まで）、fix/degree-start-221、fix/manual-221、fix/java-stop-221。合格したら integration/2.2.1 に入れる。
   - 次に入れるもの：refactor/guards-scripts-221、fix/failed-not-kept-221、fix/persist-words-221 の続き（PW-a・PW-b）。
