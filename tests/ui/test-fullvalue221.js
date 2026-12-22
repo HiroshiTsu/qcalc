@@ -3,6 +3,8 @@
 //   FV01  a circle of the radius 0.3 m, its area     FV02  the first example of the sections, Simpson's rule     FV03  the weight of a profile
 //   FV04  the average of 1, 2.5 and 4.7               FV05  the area under e^x from 0 to 0.5 on the graph (e^0.5 − 1)
 //   FV06  that line turned around the x axis, its volume, in 2D     FV07  the same row under "Volume and surface" in 3D (View in 3D)
+//   FV08  a formula of physics (a speed, a pendulum, a specific heat): #n is the whole value, the text with its significant figures
+//   FV09  the graph drawn from 0 to 1/3, its area and its solid with no range typed there: to 1/3, not 0.333333 (GR-22)
 //   FV--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-fullvalue221.js
 const { chromium, counter, open, inPage } = require('./lib-sweep2.js');
@@ -55,6 +57,26 @@ const num = (t) => Number((/-?\d+(?:\.\d+)?/.exec(String(t).split('≈').pop().r
       return '';
     }, H.L('t.view-in-3d.53967f'));
     await is('FV07', 'the same row in 3D' + (three ? ': ' + three : ''), three ? null : await row(['.solid-title ~ .geo-row', 0]), V);
+    await H.page.evaluate(() => window.__sw.back());
+    const ph = await H.page.evaluate(async () => {
+      const S = window.__sw, out = [];
+      await S.tool('physics');
+      for (const id of ['fallv', 'pendulum', 'heat']) {
+        S.set(S.top().querySelector('.phys-sel'), id); await S.wait(60);
+        const b = S.top().querySelectorAll('.phys-find button'); b[id === 'heat' ? 2 : 0].click();
+        S.top().querySelector('.phys-ex').click(); await S.wait(300);
+        await S.settle(() => { const q = S.read(); return q.rows.length || q.msg ? q : Math.random(); }, 12000);
+        out.push((await S.keepRows(1))[0][1]);
+      }
+      return out;
+    });
+    const again = [];
+    for (const l of ph) { const t = await H.page.evaluate(async (l) => { const S = window.__sw, e = l.expr.split(' to ')[0]; await S.back(); const r = await S.line('abs(#' + l.n + ' − (' + e + ')) ≤ 10^-12 × abs(' + e + ')'); return r && r.h.result; }, l); again.push([l.result, l.input, t]); }
+    C.check('FV08', 'the physics formulas', again.length === 3 && again.every((x) => x[1] && /^(true|1)$/i.test(x[2])), again);
+    await H.graph('2D'); await H.draw('e^x', ['0', '1/3'], 4500); await H.act('area');
+    await H.page.evaluate(async () => { const S = window.__sw; await S.settle(() => { const o = S.top().querySelector('.area-out'); return o && /\d/.test(o.textContent) ? S.text(o) : Math.random(); }, 30000); const o = () => S.top().querySelector('.rev-out .geo-val'); if (!S.seen(o())) S.top().querySelector('.rev-toggle').click(); await S.settle(() => (S.seen(o()) && /\d/.test(o().textContent) ? S.text(o()) : Math.random()), 40000); });
+    const third = await row(['.rev-out .geo-row', 0]);
+    await is('FV09', 'the solid to 1/3', third && /1\/3/.test(third.expr) ? third : null, Math.PI * (Math.exp(2 / 3) - 1) / 2);
     await H.ctx.close();
   } catch (e) { C.check('FV..', String((e && e.stack) || e).slice(0, 600), false); }
   C.check('FV--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
