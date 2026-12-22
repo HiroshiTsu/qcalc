@@ -76,6 +76,8 @@ jobs:
         run: node tests/perf/long-answer.cjs .
       - name: No regular expression of the page whose time grows with the square of a run of digits
         run: node tests/perf/regex-scan.cjs .
+      - name: 2.2.1, a long row of the same short text (74 of them, 50,000 characters) is read in a time that grows with its length (NG-7, tests/perf/long-runs.cjs)
+        run: node tests/perf/long-runs.cjs
       - name: The patterns made linear give what the old ones gave (30,000 random texts each)
         run: node tests/perf/regex-same.cjs .
       - name: 2.2.1 stage 5, the paths of a long input grow with the length, not its square (tests/perf/input-paths.cjs)

@@ -9,7 +9,7 @@ module.exports = {
   '!the unit arcsecond for the engine without brackets: arcsec 2': 'arcsec',
   '!after a letter another name: xpttest': 'pttest',
   '!a list or a vector for an answer, no product of two': 'vector',
-  'a date or a time': 'addDays addMonths addTime addYears date datetime daysInMonth lunarphase nextlunarphase stamptodate timestamp timevalue unix2date weekday yearday yearfrac ymd',
+  'a date or a time': 'day days month week year addDays addMonths addTime addYears date datetime daysInMonth lunarphase nextlunarphase stamptodate timestamp timevalue unix2date weekday yearday yearfrac ymd',
   'a security, by its dates': 'accrint accrintm coupnum disc intrate level_coupon pricedisc pricemat received tbilleq tbillprice tbillyield',
   'an answer with a unit': 'awg awgd bmi dof drillbit geodistance gpsdistance ramlatency',
   'a list, a vector or a matrix': 'allroots area cofactor colon column cross csum divisors element export extremum floatParts genvector identity intersect load matrix part register replacePart reshape row save setbits setxor stack triple triple_product union',
@@ -18,5 +18,6 @@ module.exports = {
   'a program or a message': 'command compound error for process processm while',
   'an interval or an uncertainty': 'interval uncertainty',
   'a list of numbers of several places or of their multiples': 'bijective multiples',
-  'a text': 'bcd bin char characters concatenate roman strcat string title',
+  'of an expression: a series': 'taylor',
+  'a text': 'planet bcd bin char characters concatenate roman strcat string title',
 };

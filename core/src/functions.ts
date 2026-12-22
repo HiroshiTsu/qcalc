@@ -55,6 +55,11 @@ export const OTHER_NAMES: readonly string[] = Object.freeze(`
   union unique unix2date upperEndpoint valuePart var variations varp vector vertcat warning wblinv weekday weibulldist weighmean while winsormean xor
   yearday yearfrac ymd zero_coupon zeta
 `.trim().split(/\s+/));
+/** Those that are the name of a unit or a variable too (min: the minute), so not in the lists above, and the four that the engine has in its own code: a function right before brackets. */
+export const CALL_NAMES: readonly string[] = Object.freeze(['Ci', 'day', 'days', 'degree', 'dirac', 'lb', 'li', 'min', 'month', 'phi', 'psi', 'rem', 'week', 'year', 'atom', 'planet', 'taylor', 'trace']);
+/** Those that give a whole number for whole numbers: the factorial of such a value is left to the engine, which has all its digits. */
+const WHOLE_NAMES = new Set('floor ceil round abs max min gcd gcf hcf GCD GCF HCF lcm comb perm binomial variations factorial factorial2 multifactorial mod rem div add subtract multiply times total sq square pow power raise int trunc sgn count totient fibonacci digitSum digitalRoot primePi prime_pi nthprime nextprime prevprime popCount xor'.split(' '));
+export const isWhole = (n: string): boolean => WHOLE_NAMES.has(n);
 /** Those of them that take one number and may take more (a branch, a base …): without brackets the engine takes what follows up to the next value, as after
  *  log (sgn 1.3 + 0.9 was sgn(1.3 +) · 0.9): found by asking the engine, tests/refactor/function-names-221.cjs. Not those of a text, a list or an
  *  expression (hex 1F, sort, integrate x). */

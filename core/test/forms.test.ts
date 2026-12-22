@@ -35,7 +35,7 @@ test('RF6 50%² is (50%)²', () => all([
   ['3×50%²+1', '3×(50%)²+1']
 ]));
 test('RF7 what the engine reads well stays as typed', () => {
-  same(['', 'x', '2x²', 'sin²(x)', 'sin² x', 'sin^2(x)', 'sin⁻¹(x)', 'ln⁻¹(x)', 'ln(x)²', 'ln (x)^2', 'ln x', 'ln 2x²', 'ln x!', 'ln sin(x)', 'ln √x', '√2x', '√(2)', '√16²', '2^50%²', 'x²%²', '50%', '50%+2', '50%3', '3^2!', '2e3^2', '2e3', '5e-2x', '(5e-2)²', '0x1E3²', '0x1E-6', 'x2e3',
+  same(['', 'x', '2x²', 'sin²(x)', 'sin² x', 'sin^2(x)', 'sin⁻¹(x)', 'ln⁻¹(x)', 'ln(x)²', 'ln x', 'ln 2x²', 'ln x!', 'ln sin(x)', 'ln √x', '√2x', '√(2)', '√16²', '2^50%²', 'x²%²', '50%', '50%+2', '50%3', '3^2!', '2e3^2', '2e3', '5e-2x', '(5e-2)²', '0x1E3²', '0x1E-6', 'x2e3',
     'sinx²', 'xln²', 'maxln²(x)', '\\ln²(x)', 'ln²', 'ln²(x', 'ln² +', 'ln^2', ')%²', '%²', '#1²', 'log_x²(3)', 'log2(8)', 'log2x', 'ln2(x)', 'round(2.5)', 'abs(x)²', '√', '√²', '√ ', '7'.repeat(50) + '²']);
 });
 test('RF8 the operand of log₂ and ∜ may be a function without brackets, and log₂² a power', () => {
@@ -73,9 +73,9 @@ test('RF13 a name that goes on with a number and its bracket is not a bare name:
 });
 test('RF14 log and round take a second value: without brackets the engine read "log 100 + 1" as log(100 +) · 1, 1 less without a word', () => {
   for (const [s, want] of [['log 100 + 1', 'log(100) + 1'], ['log x − 1', 'log(x) − 1'], ['round 1.4 + 1.4', 'round(1.4) + 1.4'], ['2 log 5 × 3', '2 log(5) × 3'], ['log 100 - log 10', 'log(100) - log(10)'],
-    ['log 2 x', 'log(2) x'], ['log 2x + 1', 'log(2x) + 1'], ['log -3 + 1', 'log(-3) + 1'], ['ln log 5 + 1', 'ln(log(5)) + 1'], ['log log 50 + 1', 'log(log(50)) + 1'], ['√log 5 + 1', '√(log(5)) + 1'], ['log |x| + 1', 'log (abs(x)) + 1'], ['max(log 100 + 1, 2)', 'max(log(100) + 1, 2)'], ['solve(log x = 2)', 'solve(log(x) = 2)'], ['round2.5 + 1', 'round(2.5) + 1'], ['log 5! + 1', 'log(5)! + 1'],
+    ['log 2 x', 'log(2) x'], ['log 2x + 1', 'log(2x) + 1'], ['log -3 + 1', 'log(-3) + 1'], ['ln log 5 + 1', 'ln(log(5)) + 1'], ['log log 50 + 1', 'log(log(50)) + 1'], ['√log 5 + 1', '√(log(5)) + 1'], ['log |x| + 1', 'log(abs(x)) + 1'], ['max(log 100 + 1, 2)', 'max(log(100) + 1, 2)'], ['solve(log x = 2)', 'solve(log(x) = 2)'], ['round2.5 + 1', 'round(2.5) + 1'], ['log 5! + 1', 'log(5)! + 1'],
     // (with a second value after it: inside brackets it is the next value of the outer function; outside all of them it is the base)
-    ['max(log 8, 2)', 'max(log(8), 2)'], ['[log 8, 2]', '[log(8), 2]'], ['(1) log 8, 2', '(1) log 8, 2'], ['x, log |y| + 1', 'x, log (abs(y)) + 1'], [', log |y| + 1', ', log (abs(y)) + 1']])
+    ['max(log 8, 2)', 'max(log(8), 2)'], ['[log 8, 2]', '[log(8), 2]'], ['(1) log 8, 2', '(1) log 8, 2'], ['x, log |y| + 1', 'x, log(abs(y)) + 1'], [', log |y| + 1', ', log(abs(y)) + 1']])
     assert.equal(readForms(s), want, s);
   for (const s of ['log(100) + 1', 'log(8, 2) + 1', 'round(2.345, 1) + 1', 'ln 100 + 1', 'log2x', 'log2x + 1', 'log2 x + 1', 'log 8, 2', 'round 2.345, 1', 'log', 'log + 1', 'clog 5', 'logn(3, 2)']) assert.equal(readForms(s), s, s);
 });
@@ -130,10 +130,10 @@ test('RF20 5e-1! is (5e-1)!, and what is not whole goes to the gamma function', 
   for (const [s, want] of [['5e-1!', '(5e-1)!'], ['1e+1!', '(1e+1)!'], ['2x + .5e−2!', '2x + (.5e−2)!'], ['3.e+1!^2', '(3.e+1)!^2'], ['√5e-1!', '√(5e-1)!']]) assert.equal(readForms(s), want, s);
   for (const s of ['1e1!', '5e-1!=3', 'a5e-1!', '5e-1']) assert.equal(readForms(s), s, s);
   for (const [s, want] of [['0.5!', 'gamma(0.5 + 1)'], ['-0.5! + 1', '-gamma(0.5 + 1) + 1'], ['(0.5)!', 'gamma((0.5) + 1)'], ['5.0!', 'gamma(5.0 + 1)'], ['2.55e1!', 'gamma(2.55e1 + 1)'], ['.5!', 'gamma(.5 + 1)'], ['(5e-1)!', 'gamma((5e-1) + 1)'], ['(25e-1)!', 'gamma((25e-1) + 1)'],
-    ['sin(0.5)!', 'gamma((sin(0.5)) + 1)'], ['sin 0.5!', 'gamma((sin 0.5) + 1)'], ['√0.5!', 'gamma((√0.5) + 1)'], ['2cos²(0.5)!', '2gamma((cos²(0.5)) + 1)'], ['gamma(0.5)!', 'gamma((gamma(0.5)) + 1)'], ['x(0.5)!', 'xgamma((0.5) + 1)'], ['2(0.5)!', '2gamma((0.5) + 1)'],
-    ['(5*10^(-1))!', 'gamma((5*10^(-1)) + 1)'], ['(5×10⁻¹)!', 'gamma((5×10⁻¹) + 1)'], ['((0.5)! + 0.5)!', 'gamma((gamma((0.5) + 1) + 0.5) + 1)'], ['sin(0.5)! 0.5!', 'gamma((sin(0.5)) + 1) gamma(0.5 + 1)'], ['(π 0.5)!', 'gamma((π 0.5) + 1)'], ['3^0.5!', '3^gamma(0.5 + 1)'], ['csc³0.3!', 'gamma((csc³0.3) + 1)'], ['x²0.5!', 'x²gamma(0.5 + 1)'], ['(π*0.5)!', 'gamma((π*0.5) + 1)'], ['(0.5pi)!', 'gamma((0.5pi) + 1)'], ['(e*0.5)!', 'gamma((e*0.5) + 1)'], ['(ln(0.5))!', 'gamma((ln(0.5)) + 1)'], ['(floor(0.5))!', 'gamma((floor(0.5)) + 1)'], ['(' + '0.5+'.repeat(49) + '0.25)!', 'gamma((' + '0.5+'.repeat(49) + '0.25) + 1)'], ['x1.5!', 'xgamma(1.5 + 1)'], ['10x1.5!', '10xgamma(1.5 + 1)'], ['a0.5!', 'agamma(0.5 + 1)'], ['sin0.5!', 'gamma((sin0.5) + 1)']])
+    ['sin(0.5)!', 'gamma((sin(0.5)) + 1)'], ['sin 0.5!', 'gamma((sin 0.5) + 1)'], ['√0.5!', 'gamma((√0.5) + 1)'], ['2cos²(0.5)!', '2gamma((cos²(0.5)) + 1)'], ['gamma(0.5)!', 'gamma((gamma(0.5)) + 1)'], ['x(0.5)!', 'x(gamma((0.5) + 1))'], ['2(0.5)!', '2gamma((0.5) + 1)'],
+    ['(5*10^(-1))!', 'gamma((5*10^(-1)) + 1)'], ['(5×10⁻¹)!', 'gamma((5×10⁻¹) + 1)'], ['((0.5)! + 0.5)!', 'gamma((gamma((0.5) + 1) + 0.5) + 1)'], ['sin(0.5)! 0.5!', 'gamma((sin(0.5)) + 1) gamma(0.5 + 1)'], ['(π 0.5)!', 'gamma((π 0.5) + 1)'], ['3^0.5!', '3^gamma(0.5 + 1)'], ['csc³0.3!', 'gamma((csc³0.3) + 1)'], ['x²0.5!', 'x²gamma(0.5 + 1)'], ['(π*0.5)!', 'gamma((π*0.5) + 1)'], ['(0.5pi)!', 'gamma((0.5pi) + 1)'], ['(e*0.5)!', 'gamma((e*0.5) + 1)'], ['(ln(0.5))!', 'gamma((ln(0.5)) + 1)'], ['(floor(0.5))!', 'gamma((floor(0.5)) + 1)'], ['(' + '0.5+'.repeat(49) + '0.25)!', 'gamma((' + '0.5+'.repeat(49) + '0.25) + 1)'], ['x1.5!', 'x(gamma(1.5 + 1))'], ['10x1.5!', '10x(gamma(1.5 + 1))'], ['a0.5!', 'a(gamma(0.5 + 1))'], ['sin0.5!', 'gamma((sin0.5) + 1)']])
     assert.equal(gammas(s), want, s);
-  for (const s of ['', '5', '3!', '(3)!', '(1+2)!', 'x!', '(x + 0.5)!', 'sin(1)!', '0.5!!', '(0.5)!!', '0.5!=1', '1e1!', '(1e+1)!', '(2.50e1)!', '(2.500e1)!', '(50e-1)!', '(100e-2)!', '0x1E-2!', '0xA1E-2!', '0e-1!', '(0.5+∞)!', '0.5)!', '(' + '0.5+'.repeat(60) + '1)!']) assert.equal(gammas(s), s, s);
+  for (const s of ['', '5', '3!', '(3)!', '(1+2)!', 'x!', '(x + 0.5)!', 'gcd(4, 6)!', '(6/2)!', '(2x)!', 'sum(k, 1, 4, k)!', 'x(3)!', '(0.5 m)!', '[1/2, 1]!', '0.5!!', '(0.5)!!', '0.5!=1', '1e1!', '(1e+1)!', '(2.50e1)!', '(2.500e1)!', '(50e-1)!', '(100e-2)!', '0x1E-2!', '0xA1E-2!', '0e-1!', '(0.5+∞)!', '0.5)!', '(' + '0.5+'.repeat(260) + '1)!']) assert.equal(gammas(s), s, s);
   linear('0.5! + …', 5000, (n) => { assert.ok(gammas('0.5! + '.repeat(n) + '(0.5)!').endsWith('gamma((0.5) + 1)')); });
 });
 test('RF21 an exponent after a power, or after log₃ inside log₂, is the number\'s', () => {
@@ -145,7 +145,7 @@ test('RF21 an exponent after a power, or after log₃ inside log₂, is the numb
 test('RF22 |x| is abs(x): after a root or a name its operand (AB-1), with its factorial, bars in bars; ‖v‖ and "or" stay', () => {
   for (const [typed, want] of [['√|-16|', '√(abs(-16))'], ['ln|-8|', 'ln(abs(-8))'], ['∛|-27|', '∛(abs(-27))'], ['sin|-1|', 'sin(abs(-1))'], ['2ln|-8|²', '2ln(abs(-8)²)'], ['ln|x|^2 + 1', 'ln(abs(x)^2) + 1'], ['log₂|x|', 'log₂(abs(x))'],
     ['ln²|x|', 'ln(abs(x))^(2)'], ['xln|x|', 'xln(abs(x))'], ['sin^-1|x|', 'sin^-1(abs(x))'], ['gamma|x|', 'gamma(abs(x))'], ['sgn|x| + 1', 'sgn(abs(x)) + 1'], ['sin|x|cos|y|', 'sin(abs(x))cos(abs(y))'], ['√|sin|x||', '√(abs(sin(abs(x))))'], ['(√|x|)', '(√(abs(x)))'],
-    ['√||[3,4]||', '√((||[3,4]||))'], ['||x||!', '(||x||)!'], ['|x| + ||y||', 'abs(x) + ||y||'], ['√|(|x|+1)|', '√(abs((abs(x)+1)))'], ['ln |x|', 'ln (abs(x))'], ['π'.repeat(70) + ' + ln|x|', 'π'.repeat(70) + ' + ln(abs(x))'], ['√|x', '√(abs(x'], ['log₂|x', 'log₂(abs(x'],
+    ['√||[3,4]||', '√((||[3,4]||))'], ['||x||!', '(||x||)!'], ['|x| + ||y||', 'abs(x) + ||y||'], ['√|(|x|+1)|', '√(abs((abs(x)+1)))'], ['ln |x|', 'ln(abs(x))'], ['π'.repeat(70) + ' + ln|x|', 'π'.repeat(70) + ' + ln(abs(x))'], ['√|x', '√(abs(x'], ['log₂|x', 'log₂(abs(x'],
     ['|x', 'abs(x'], ['ln|x', 'ln(abs(x'], ['|-8|!', 'abs(-8)!'], ['|x| !', 'abs(x) !'], ['|-3|²!', '(abs(-3)²)!'], ['|x|%²', '(abs(x)%)²'], ['x|y|!', 'x(abs(y))!'], ['3|y|!', '3abs(y)!'], ['|x|!=3', 'abs(x)!=3'],
     ['||x|-5|', 'abs(abs(x)-5)'], ['|5-|x||', 'abs(5-abs(x))'], ['||x|-|y||', 'abs(abs(x)-abs(y))'], ['|x| ÷x 5', 'abs(x) ÷x 5'], ['5 mod |x|', '5 mod abs(x)'], ['5 xor |x|', '5 xor abs(x)'], ['not |x|', 'not abs(x)'], ['2^|x|', '2^abs(x)'], ['max(|x|, 2)', 'max(abs(x), 2)'], ['[|x| 2]', '[abs(x) 2]'],
     ['2|x|+1', '2abs(x)+1'], ['2 |x| - 1', '2 abs(x) - 1'], ['x|y|−1', 'x(abs(y))−1'], ['(x)|y|+1', '(x)abs(y)+1'], ['3|x|', '3abs(x)'], ['2|x| mod 3', '2abs(x) mod 3'], ['|x||y|', 'abs(x)abs(y)'], ['x|y|²', 'x(abs(y))²'], ['2|x|y', '2abs(x)y'], ['x|y|z', 'x(abs(y))z'], ['2|-3|4', '2abs(-3)4'], ['x/2|y|+1', 'x/2abs(y)+1'], ['5-2|-3|+1', '5-2abs(-3)+1'], ['2.5|3|4', '2.5abs(3)4'], ['2|3|4x', '2abs(3)4x'], ['5|||x|', '5||abs(x)'], ['5 || |x|', '5 || abs(x)']] as const) {
@@ -161,7 +161,7 @@ test('RF23 a power after x, e, i, π or pi and a name (BG-1), and one written ^ 
 // refactor/reading-symbols-221 (SL-1 to SL-7; the values are in tests/reading/decided.cjs)
 test('RF30 a name, a space and brackets with several values: the space goes', () => {
   for (const [s, want] of [['gcd (12, 8) + 1', 'gcd(12, 8) + 1'], ['2 lcm  (4, 6)', '2 lcm(4, 6)'], ['f (g (1, 2), 3)', 'f(g(1, 2), 3)'], ['xor (5, 2) − 1', 'xor(5, 2) − 1'], ['1 + dot ([1, 2], [3, 4])', '1 + dot([1, 2], [3, 4])'], ['gcd² (12, 8)', 'gcd(12, 8)^(2)']]) assert.equal(readForms(s), want, s);
-  for (const s of ['sin (x) y', 'gcd ([12, 8])', '5 xor (2, 3)', '(1) mod (2, 3)', 'a and (1, 2)', '\\k (1, 2)', '5 (1, 2)', 'gcd (12, 8', 'gcd (12) + (1, 2)']) assert.equal(readForms(s), s, s);
+  for (const s of ['x_1 (x) y', 'gcd ([12, 8])', '5 xor (2, 3)', '(1) mod (2, 3)', 'a and (1, 2)', '\\k (1, 2)', '5 (1, 2)', 'gcd (12, 8', 'gcd (12) + (1, 2)']) assert.equal(readForms(s), s, s);
 });
 test('RF31 a number with % before mod and rem', () => {
   for (const [s, want] of [['20% mod 3', '(20%) mod 3'], ['x + 20 % rem 3', 'x + (20 %) rem 3'], ['tan 80% mod 1', 'tan (80%) mod 1']]) assert.equal(readForms(s), want, s);
@@ -173,4 +173,28 @@ test('RF32 the signs of the ledger the engine has no name for', () => {
   for (const s of ['xcosec 1', 'cosecant', 'limit(x, 0)', 'lim + 1', 'xlim(x)', '∏ + 1', 'aᴇ3']) assert.equal(readSymbols(s), s, s);
   useDefined(() => ['cosec', 'lim']);
   try { for (const s of ['cosec 1', 'lim(2)']) assert.equal(readSymbols(s), s, s); useDefined(() => ['q']); assert.equal(readSymbols('cosec 1'), 'csc 1'); } finally { useDefined(null); }
+});
+test('RF33 a factorial of a value that is not whole goes to gamma whatever makes the value (NG-1, NG-2, NG-3); it is of the outermost function without brackets', () => {
+  for (const [s, want] of [['min(0.5, 2)!', 'gamma((min(0.5, 2)) + 1)'], ['5 min(0.5, 2)! + 1', '5 gamma((min(0.5, 2)) + 1) + 1'], ['max(1/2; 0.1)!', 'gamma((max(1/2; 0.1)) + 1)'], ['li(5)!', 'gamma((li(5)) + 1)'],
+    ['(1/2)!', 'gamma((1/2) + 1)'], ['(7 ÷ 2)!', 'gamma((7 ÷ 2) + 1)'], ['sin(1)!', 'gamma((sin(1)) + 1)'], ['0.5 !', 'gamma(0.5 + 1)'], ['(0.5) !', 'gamma((0.5) + 1)'], ['√2!', 'gamma((√2) + 1)'], ['π!', 'gamma(π + 1)'], ['2e!', '2gamma(e + 1)'],
+    ['ln √2!', 'gamma((ln √2) + 1)'], ['√ln(2)!', 'gamma((√ln(2)) + 1)'], ['ln 2(1/2)!', 'gamma((ln 2(1/2)) + 1)'], ['cos²√2!', 'gamma((cos²√2) + 1)'], ['ln log(3)!', 'gamma((ln log(3)) + 1)'], ['ln log (3)!', 'gamma((ln log (3)) + 1)'], ['sin(2)(1/2)!', 'sin(2)gamma((1/2) + 1)'],
+    ['xsin(0.5)!', 'xgamma((sin(0.5)) + 1)'], ['9 mod (1/4)!', '9 mod gamma((1/4) + 1)'], ['mod(9, 0.5)!', 'gamma((mod(9, 0.5)) + 1)'], ['9 xor 0.5!', '9 xor gamma(0.5 + 1)'], ['2^(1/2)!', '2^gamma((1/2) + 1)'], ['sin0.5!', 'gamma((sin0.5) + 1)'], ['(1/0)!', 'gamma((1/0) + 1)'],
+    ['gamma 0.5!', 'gamma((gamma 0.5) + 1)'], ['max0.5!', 'max(gamma(0.5 + 1))'], ['min 0.5!', 'min gamma(0.5 + 1)'], ['arcsec 0.5!', 'arcsec gamma(0.5 + 1)'], ['mod 0.5!', 'mod gamma(0.5 + 1)'], ['√√!', '√√!'], ['sin(0.5', 'sin(0.5'],
+    ['(0.5' + '+1'.repeat(497) + '0)!', 'gamma((0.5' + '+1'.repeat(497) + '0) + 1)'], ['(0.5' + '+1'.repeat(498) + ')!', '(0.5' + '+1'.repeat(498) + ')!']] as const)
+    assert.equal(gammas(s), want, s);
+  // (whole for sure, or not a number: the engine reads these well, and has all the digits of a large one)
+  for (const s of ['(6/2)!', '(6/1)!', 'sin(0.5)!=1', 'sin(0.5)!!', '(6 ÷ 3) !', '3000!', 'gcd(4, 6)!', 'floor(5)!', '(x/2)!', 'sin(x)!', '(3 m)!', 'min(x, 2)!', '2 min!', 'x!!', '(1/2)!!', '(1/2)!=1', '3 !']) assert.equal(gammas(s), s, s);
+  useDefined(() => ['h', 'q', 'n'], (n) => n === 'h', (n) => n === 'n');
+  try {
+    for (const [s, want] of [['h(0.5)!', 'gamma((h(0.5)) + 1)'], ['h(3)!', 'gamma((h(3)) + 1)'], ['2h(1/2)! + 1', '2gamma((h(1/2)) + 1) + 1'], ['q!', 'gamma(q + 1)'], ['q !', 'gamma(q + 1)'], ['(q + 1)!', 'gamma((q + 1) + 1)'], ['n!', 'n!'], ['(y + 0.5)!', '(y + 0.5)!'], ['q!=1', 'q!=1'], ['q!!', 'q!!'], ['(n + 1)!', '(n + 1)!'], ['\\q!', '\\q!']] as const)
+      assert.equal(gammas(s), want, s);
+  } finally { useDefined(null); }
+});
+test('RF34 the space before the brackets of a function goes: ln sin (3) was ln(sin()) · 3', () => {
+  for (const [s, want] of [['ln sin (3)', 'ln sin(3)'], ['√tan (1)', '√tan(1)'], ['ln 2log (3)', 'ln 2log(3)'], ['ln (x)^2', 'ln(x)^2'], ['sin (x) y', 'sin(x) y'], ['log sin (3)', 'log(sin(3))']] as const) assert.equal(readForms(s), want, s);
+  for (const s of ['x (3)', 'ln 2 (3)', '5 mod (3)', 'ln (3']) assert.equal(readForms(s), s, s);
+});
+test('RF35 50% after a power, before mod, a power or a factorial, is 0.5: tan²50% mod 6 left the % out', () => {
+  for (const [s, want] of [['tan²50% mod 6', 'tan²(50%) mod 6'], ['2²50%²', '2²(50%)²'], ['2²3²!', '2²(3²)!'], ['50%!', '(50%)!'], ['min²(1, 2)', 'min(1, 2)^(2)']] as const) assert.equal(readForms(s), want, s);
+  for (const s of ['2^50%²', '2 min²', '5 min² + 1', '3 min²(2)']) assert.equal(readForms(s), s, s);
 });

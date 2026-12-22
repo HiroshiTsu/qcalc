@@ -32,6 +32,10 @@ const EQUIVALENT = [
   ['vars.ts', 'if (!v || !t.includes(v)) return out;', '||→&&', 'only quicker: with no v, or none in s, nothing is found below'],
   ['vars.ts', '} else if (n && args.length >= n + 2 &&', '+→-', 'with fewer arguments there is none in the place of the variable (AT): null'],
   ['vars.ts', 'const r = args.length > 1 ?', '>→>=', 'readCall of one argument finds no variable: null'],
+  // ((2.2.1, fix/factorial-221) the kept run of runsOf, and the word that ends at i in the forms
+  ['symbols.ts', 'if (of === s && i >= run[0] && i <= run[1]) return run;', '>=→>', '(runsOf) at the first place of the run it is walked again: the same run'],
+  ['symbols.ts', 'if (of === s && i >= run[0] && i <= run[1]) return run;', '<=→<', '(runsOf) at the end of the run it is walked again: the same run'],
+  ['forms.ts', 'while (a > i - 40 && WORD_CHAR.test(s.charAt(a - 1))) a--;', '>→>=', '(wordAt) of a word longer than 40 characters, 41 are looked at: no function has such a name'],
   // ((2.2.1 stage 4, K7) lex.ts: a loop that reads one character more reads charAt(length), '', which no class matches
   ['lex.ts', 'while (j < s.length && digits.test(s.charAt(j))) j++;', '<→<=', '(numberEnd) the step j = length reads "", no digit: the loop ends where it did'],
   ['lex.ts', 'while (j < s.length && DIGIT.test(s.charAt(j))) j++;', '<→<=', '(numberEnd) the step j = length reads "", no digit: the loop ends where it did'],

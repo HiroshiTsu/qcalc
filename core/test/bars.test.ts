@@ -20,7 +20,7 @@ test('BR3 in a time that grows with the length', () => { assert.equal(barsOf('|'
 // brackets; the other two are only brackets more. The values: tests/reading/decided.cjs)
 test('BR4 written for the engine', () => {
   for (const [s, want] of [['2|-3|+1', '2abs(-3)+1'], ['x|y|', 'x(abs(y))'], ['1/x|y|²', '1/x(abs(y))²'], ['ln|-8|', 'ln(abs(-8))'], ['ln|-8|²', 'ln(abs(-8)²)'], ['ln|x|y', 'ln(abs(x))y'], ['ln|x| y', 'ln(abs(x)) y'], ['sin²|x|', 'sin²(abs(x))'], ['√|-16|', '√(abs(-16))'], ['x²|y|', 'x²abs(y)'],
-    ['|x-|y||', 'abs(x-abs(y))'], ['|ln|x||', 'abs(ln(abs(x)))'], ['ln |x|', 'ln (abs(x))'], ['|x', 'abs(x'], ['ln|x', 'ln(abs(x'], ['x|y', 'x|y'], ['5|3|1', '5|3|1'], ['||x||', '||x||'], ['2+3', '2+3'], ['xln|y|', 'xln(abs(y))'], ['\\x|y|', '\\x(abs(y))']]) assert.equal(readForms(s), want, s);
+    ['|x-|y||', 'abs(x-abs(y))'], ['|ln|x||', 'abs(ln(abs(x)))'], ['ln |x|', 'ln(abs(x))'], ['|x', 'abs(x'], ['ln|x', 'ln(abs(x'], ['x|y', 'x|y'], ['5|3|1', '5|3|1'], ['||x||', '||x||'], ['2+3', '2+3'], ['xln|y|', 'xln(abs(y))'], ['\\x|y|', '\\x(abs(y))']]) assert.equal(readForms(s), want, s);
 });
 test('BR5 the name that a number runs into', () => { for (const [n, want] of [['ln2', 'ln'], ['xln25', 'xln'], ['log2', ''], ['log23', 'log'], ['ln', ''], ['ln2x', ''], ['2', ''], ['x_2', '']]) assert.equal(beforeNumber(n), want, n); });
 test('BR6 an operand whose second bar is not typed yet is none for readSymbols (readForms closes it first)', () => { for (const t of ['log₂|x', '∜|x', 'log₂|x + 1']) assert.equal(readSymbols(t), t, t); });
