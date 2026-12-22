@@ -1106,7 +1106,7 @@ const RUN_SIGN = /[+\-−]*/y, FACTOR = /[\p{L}\p{N}([{√∛∜∞\\]|\.(?=\d)/
 function factorsEnd(s, i, close, known) {
     for (let at = i;;) {
         const j = powersEnd(s, at, close, known), u = runEnd(UNIT, s, j);
-        const end = u !== j ? u : (runEnd(FACTOR, s, j) !== j || barAt(s, j) !== -1) && runEnd(WORD_OP, s, j) === j ? rootEnd(s, j, close, known) : -1;
+        const end = u !== j ? u : (runEnd(FACTOR, s, j) !== j || s.charAt(j) === '|') && runEnd(WORD_OP, s, j) === j ? rootEnd(s, j, close, known) : -1;
         if (end === -1)
             return j;
         at = end;
@@ -1180,19 +1180,19 @@ function pairings(s, bars) {
         for (let o = 0; o <= DEEP; o++)
             for (const up of [false, true])
                 least[k * wide + o * 2 + (up ? 1 : 0)] = Math.min(opens(k, o, up), closes(k, o, up));
-    if (at(0, 0, false) >= NONE)
+    if (least[0] >= NONE)
         return null;
     const walk = (other) => {
         const out = [];
-        let open = 0, up = false, turned = !other;
+        let open = 0, turned = !other;
         for (let k = 0; k < n; k++) {
+            const up = !!out[k - 1];
             const a = opens(k, open, up), b = closes(k, open, up), both = a === b;
-            const take = both ? !turned : a < b;
+            const take = a < b || (both && !turned);
             if (both)
                 turned = true;
             out.push(take);
             open += take ? 1 : -1;
-            up = take;
         }
         return turned ? out : null;
     };
@@ -1232,7 +1232,7 @@ function fromLeft(s, bars, shut) {
             continue;
         }
         shuts.set(i, from.a);
-        if (!from.or || (!before && (NO_OPERAND.test(s.slice(i + 1, i + 60)) || !orBits(s, from.a, i))))
+        if (!from.or || (!before && !orBits(s, from.a, i)))
             out.push({ a: from.a, b: i, head: from.head, norm: shuts.get(i - 1) === from.a + 1 });
     }
     if (!shut)
@@ -1290,14 +1290,11 @@ const partPowers = (s) => s.replace(POWER_ARG, '§ ');
 const PREFIX = new RegExp('(?:[√∛∜]|log[₀-₉]+(?![\\p{L}_]))[⁰¹²³⁴⁵⁶⁷⁸⁹]*|(?:' + BARE + '|' + oneOf(REST_NAMES) + ')(?![\\p{L}_₀-₉])(?:(?!\\d)⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]*(?=[ \\u00a0]+[^ \\u00a0(+*/^×÷·,;)=<>!%])|(?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\\^[ \\u00a0]*' + POWER + ')(?=[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\]))', 'uy');
 let barText = '', barEnds = new Map();
 function barAt(s, i) {
-    if (s.charAt(i) !== '|')
-        return -1;
     if (s !== barText) {
         barEnds = new Map(barsOf(s).pairs.map((p) => [p.a, p.b]));
         barText = s;
     }
-    const b = barEnds.get(i);
-    return b === undefined ? -1 : b;
+    return barEnds.has(i) ? barEnds.get(i) : -1;
 }
 const prefixEnd = (s, i) => runEnd(PREFIX, s, i);
 function operandOnly(s, a, close) {

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { linear } from './linear.ts';
-import { barsOf, readSymbols } from '../src/symbols.ts';
+import { barsOf, readSymbols, useDefined } from '../src/symbols.ts';
 import { beforeNumber } from '../src/functions.ts';
 import { readForms, unclearBars } from '../src/forms.ts';
 // the pairs shown: the inside of each, in the order of the opening bars (a missing closing bar: …)
@@ -32,4 +32,14 @@ test('BR7 one absolute value in another, and bars that pair in two ways', () => 
   for (const [s, first, second] of [['|x|y|z|', 'abs(x)y(abs(z))', 'abs(x(abs(y))z)'], ['1+(|-2|-3|-4|)', '1+(abs(-2)-3abs(-4))', '1+(abs(-2abs(-3)-4))']]) { assert.deepEqual(unclearBars(s), { typed: s, first, second }, s); assert.equal(barsOf(s).plain, false, s); }
   const deep = '|1+'.repeat(12) + 'x' + '|'.repeat(12); assert.equal(readForms(deep), 'abs(1+'.repeat(12) + 'x' + ')'.repeat(12)); assert.equal(readForms('|1+' + deep + '|'), 'abs(1+' + readForms(deep) + ')');
   linear('|2|x|+1|+…', 2000, (n) => { barsOf('|2|x|+1|+'.repeat(n) + '1'); });
+});
+test('BR8 the ends of the rules of BR7', () => {
+  for (const [s, want] of [['|2 |-3|-4|', 'abs(2 abs(-3)-4)'], ['|x|+2|y|+|z', 'abs(x)+2abs(y)+abs(z'], ['5|3|1|', '5|3|1|'], ['|2|·3||', 'abs(2)·3||'], ['||x||+|y', '||x||+abs(y'], ['2|x |+|y', '2|x |+abs(y'], ['|x|·y|z|', 'abs(x)·y(abs(z))'], ['1+'.repeat(40) + '|-1|+2|-3|', '1+'.repeat(40) + 'abs(-1)+2abs(-3)'],
+    ['|1+'.repeat(10) + '2||-3|-5|' + '|'.repeat(10), 'abs(1+'.repeat(10) + '2abs(abs(-3)-5)' + ')'.repeat(10)]]) assert.equal(readForms(s), want, s);
+  assert.equal(barsOf('1+1').unclear, false);
+  assert.deepEqual(barsOf('|||x|||').pairs.map((p) => [p.a, p.b, p.norm]).sort(), [[0, 6, true], [2, 4, false]]);
+  assert.equal(readSymbols('log₂ 2|3'), 'log(2, 2)|3');
+  useDefined(() => ['xln']);
+  try { for (const far of ['', '1+'.repeat(40)]) assert.equal(barsOf(far + 'xln|y|').pairs[0].head, false, far); } finally { useDefined(null); }
+  assert.equal(barsOf('1+'.repeat(40) + 'xln|y|').pairs[0].head, true);
 });
