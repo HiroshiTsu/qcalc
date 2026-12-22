@@ -843,7 +843,7 @@
       for (const v of vals) {
         const V = valOf(v);
         const row = A.tapButton({ class: 'geo-row cad-mrow' }, () => {
-          if (V.expr) A.resultSheet(v.what, V.expr, V.text, undefined, undefined, undefined, (o.name() ? o.name() + ': ' : '') + v.what);
+          if (V.expr) A.resultSheet({ title: v.what, expr: V.expr, shown: V.text, value: { asShown: 'measured: the digits shown are the ones the drawing gives' }, note: (o.name() ? o.name() + ': ' : '') + v.what });
           else { A.copyText(V.text); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }
         });
         row.append(el('span', { class: 'geo-name', text: v.what }), el('span', { class: 'geo-val', text: V.text }));
@@ -1138,7 +1138,7 @@
       const st = doc.stats, b = st.box, u = doc.unit, name = doc.name || doc.format;
       const row = (what, v, extra) => {
         const V = v ? valOf(v) : null;
-        const r = A.tapButton({ class: 'geo-row cad-vrow' }, () => { if (V && V.expr) A.resultSheet(what, V.expr, V.text, undefined, undefined, undefined, name + ': ' + what); else if (V) { A.copyText(V.text); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); } });
+        const r = A.tapButton({ class: 'geo-row cad-vrow' }, () => { if (V && V.expr) A.resultSheet({ title: what, expr: V.expr, shown: V.text, value: { asShown: 'measured: the digits shown are the ones the drawing gives' }, note: name + ': ' + what }); else if (V) { A.copyText(V.text); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); } });
         r.append(el('span', { class: 'geo-name', text: what }), el('span', { class: 'geo-val', text: V ? V.text : extra || '—' }));
         if (V && extra) r.append(el('small', { class: 'cad-vx', text: extra }));
         rows.append(r);
