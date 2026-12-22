@@ -13,7 +13,8 @@ const lib = require('./lib-review210.js');
 const { audit } = require('./lib-ui-audit.js');
 const { GIAC, LOOKS, LOOK_SCREENS, STARTS, screens, home, LINES, sleep } = require('./lib-ui-screens.js');
 const FILE = path.join(__dirname, 'ui-audit-limits.json');
-const MOST = { wide: 0, cut: 2, dots: 68, over: 14, tap: 1040, color: 0, name: 0 };
+// (tap 1040 → 1067: Giac's four answers have limits since release-prep2-221; all of them are keys and fields of the calculator, seen at the same sizes on its other screens)
+const MOST = { wide: 0, cut: 2, dots: 68, over: 14, tap: 1067, color: 0, name: 0 };
 // every language at 360 px, the longest also at 320, with the text at 200 %, on its side and wide; the dark look twice
 const CONFIGS = ['360x740/en', '360x740/ja', '360x740/de', '360x740/es', '360x740/fr', '360x740/it', '360x740/pt-BR', '360x740/id', '360x740/ko', '360x740/zh-TW',
   '320x640/de', '320x640/ja/dark', '320x640/es/fs', '411x891/fr/fs/dark', '740x360/de', '640x900/fr', '900x1000/de',
@@ -118,6 +119,8 @@ async function walk(browser, cfg) {
         if (keep) (out[id] = out[id] || {})[k] = keep;
       }
     }
+    // (without Giac its answers are not looked at: their limits stay)
+    for (const { id } of GIAC) if (lim[id] && !(id in result[cfg])) out[id] = lim[id];
     if (!only) next[cfg] = out;
     else for (const id of Object.keys(result[cfg])) { next[cfg] = next[cfg] || {}; if (out[id]) next[cfg][id] = out[id]; else delete next[cfg][id]; }
     console.log((more.length ? 'FAIL' : 'PASS') + ' UA  ' + cfg + ': ' + Object.keys(result[cfg]).length + ' screens' + (more.length ? '\n' + more.join('\n') : ''));
