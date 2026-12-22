@@ -1615,8 +1615,25 @@ core.forms = (function () {
 var BARE = core.symbols.BARE, POWER = core.symbols.POWER, operandAt = core.symbols.operandAt;
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 const NEEDS = new RegExp('[√∛' + SUP + '^]|\\*\\*|(?:' + BARE + ')[ \\u00a0\\d.]', 'u');
-const HEAD = new RegExp('(?:([√∛])|(?<![\\p{L}_\\\\])(' + BARE + ')(?![\\p{L}_₀-₉]))(?:(⁻?[' + SUP + ']+)|\\^[ \\u00a0]*(' + POWER + '))?', 'gu');
+const HEAD = new RegExp('(?:([√∛])|(?<![\\p{L}_\\\\])(' + BARE + ')(?![\\p{L}_₀-₉]|\\d+\\())(?:(⁻?[' + SUP + ']+)|\\^[ \\u00a0]*(' + POWER + '))?', 'gu');
 const POWERED = /^(?:sin|cos|tan|sec|csc|cot)h?$/;
+const TWO = /^(?:log|round)$/, NOT_TWO = /^log(?:2|10)/;
+function taken(s, heads) {
+    let depth = null;
+    return (h, end) => {
+        const m = heads[h];
+        if (!TWO.test(m[2]) || NOT_TWO.test(s.slice(m.index, m.index + 5)))
+            return false;
+        if (end === -1 || !/[,;]/.test(s.charAt(skip(s, end))))
+            return true;
+        if (!depth) {
+            depth = new Int32Array(s.length + 1);
+            for (let i = 0; i !== s.length; i++)
+                depth[i + 1] = depth[i] + ('([{'.includes(s[i]) ? 1 : ')]}'.includes(s[i]) ? -1 : 0);
+        }
+        return depth[m.index] > 0;
+    };
+}
 const ODD = new RegExp('\\d\\.?[eE](?:[+\\-−]\\d|\\d+[ \\u00a0]?[' + SUP + '⁺⁻])|%[ \\u00a0]*(?:[' + SUP + '⁺⁻]|\\^)|0[xX][\\dA-Fa-f]*[eE](?=[+\\-−])', 'gu');
 const MORE = new RegExp('[!^' + SUP + '⁺⁻]', 'u');
 const digits = (s) => { let o = ''; for (const c of s)
@@ -1652,7 +1669,7 @@ function calls(s) {
     if (!heads.length)
         return s;
     const close = pairs(s), known = new Map(), starts = new Map(), ends = new Map();
-    const next = heads.map((m) => skip(s, m.index + m[0].length));
+    const two = taken(s, heads), next = heads.map((m) => skip(s, m.index + m[0].length));
     const odd = new Int32Array(s.length + 1);
     for (const m of s.matchAll(ODD))
         odd[m.index + 1]++;
@@ -1668,7 +1685,7 @@ function calls(s) {
         if (call)
             end = close[k] === -1 ? -1 : close[k] + 1;
         else if (s[k] === '|') {
-            if (pow)
+            if (pow || two(h, -1))
                 end = s.lastIndexOf('|') > k ? s.indexOf('|', k + 1) + 1 : -1;
         }
         else if (!m[4] || !/[+\-−]/.test(s.charAt(k))) {
@@ -1678,7 +1695,7 @@ function calls(s) {
         }
         known.set(m.index, end);
         const shut = (starts.get(from) || { ins: '' }).ins.charAt(0) === '(';
-        if (end === -1 || !(pow || (!call && (shut || inv && m[4] && /\d$/.test(m[0]) || odd[end] - odd[from] > 0 || (/\d$/.test(m[2]) && /[\d.]/.test(s[from]))))))
+        if (end === -1 || !(pow || (!call && (shut || two(h, end) || inv && m[4] && /\d$/.test(m[0]) || odd[end] - odd[from] > 0 || (/\d$/.test(m[2]) && /[\d.]/.test(s[from]))))))
             continue;
         const more = n !== '' && MORE.test(s.charAt(skip(s, end)));
         starts.set(m.index, { ins: (more ? '(' : '') + name + (call ? '' : '('), to: from });

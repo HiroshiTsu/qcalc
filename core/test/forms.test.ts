@@ -66,3 +66,15 @@ test('RF11 a plus sign before an exponent', () => {
   all([['2^+x', '2^x'], ['x^+(2)', 'x^(2)'], ['x^ + 2', 'x^2'], ['2**+x', '2^x'], ['sin^+2 x', 'sin(x)^(2)'], ['2^+√x', '2^√x']]);
   same(['2^-x', '2 + x', '2^+', '2^+-3', '2^+)']);
 });
+test('RF13 a name that goes on with a number and its bracket is not a bare name: atan2 (it was atan(2(5e-1, 2)): two values)', () => {
+  for (const s of ['atan2(5e-1, 2)', 'atan2(sin(1), cos 1)', '2atan2(1, 2e-3)', 'atan2(3, 4)', 'log3(5e-1)', 'ln2(sin(1))']) assert.equal(readForms(s), s, s);
+  assert.equal(readForms('atan2(ln sin x, 1)'), 'atan2(ln(sin x), 1)');
+  assert.equal(readForms('sin atan2(1e-1, 1)'), 'sin(atan2(1e-1, 1))');
+  assert.equal(readForms('atan2(1, 50%²)'), 'atan2(1, (50%)²)');
+});
+test('RF14 log and round take a second value: without brackets the engine read "log 100 + 1" as log(100 +) · 1, 1 less without a word', () => {
+  for (const [s, want] of [['log 100 + 1', 'log(100) + 1'], ['log x − 1', 'log(x) − 1'], ['round 1.4 + 1.4', 'round(1.4) + 1.4'], ['2 log 5 × 3', '2 log(5) × 3'], ['log 100 - log 10', 'log(100) - log(10)'],
+    ['log 2 x', 'log(2) x'], ['log 2x + 1', 'log(2x) + 1'], ['log -3 + 1', 'log(-3) + 1'], ['ln log 5 + 1', 'ln(log(5)) + 1'], ['log log 50 + 1', 'log(log(50)) + 1'], ['√log 5 + 1', '√(log(5)) + 1'], ['log |x| + 1', 'log(|x|) + 1'], ['max(log 100 + 1, 2)', 'max(log(100) + 1, 2)'], ['solve(log x = 2)', 'solve(log(x) = 2)'], ['round2.5 + 1', 'round(2.5) + 1'], ['log 5! + 1', 'log(5)! + 1']])
+    assert.equal(readForms(s), want, s);
+  for (const s of ['log(100) + 1', 'log(8, 2) + 1', 'round(2.345, 1) + 1', 'ln 100 + 1', 'log2x', 'log2x + 1', 'log2 x + 1', 'log 8, 2', 'round 2.345, 1', 'log', 'log + 1', 'clog 5', 'logn(3, 2)']) assert.equal(readForms(s), s, s);
+});

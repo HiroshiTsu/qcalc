@@ -7,10 +7,25 @@ const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 const NEEDS = new RegExp('[√∛' + SUP + '^]|\\*\\*|(?:' + BARE + ')[ \\u00a0\\d.]', 'u');
 // a root sign, or the name of a function (after a letter it is part of a longer name; after a number it is a factor: 2ln x), and the power
 // right after it: ln², ln⁻², or after ^ a number, a letter or simple brackets (sin^2 x, sin^n(1), sin^(n+1) x; the owner's decision of 12-22 16:15:
-// (sin x)²)
-const HEAD = new RegExp('(?:([√∛])|(?<![\\p{L}_\\\\])(' + BARE + ')(?![\\p{L}_₀-₉]))(?:(⁻?[' + SUP + ']+)|\\^[ \\u00a0]*(' + POWER + '))?', 'gu');
+// (sin x)²). Not a name that goes on with a number and its bracket: atan2(5e-1, 2) is a function of its own (it was atan(2(5e-1, 2))), and so is a
+// log3(x) of the user's; the others (ln2(3)) the engine reads by itself
+const HEAD = new RegExp('(?:([√∛])|(?<![\\p{L}_\\\\])(' + BARE + ')(?![\\p{L}_₀-₉]|\\d+\\())(?:(⁻?[' + SUP + ']+)|\\^[ \\u00a0]*(' + POWER + '))?', 'gu');
 // the functions whose power the engine reads as a textbook does (sin² x is (sin x)²)
 const POWERED = /^(?:sin|cos|tan|sec|csc|cot)h?$/;
+// those with a second value, log(x, base) and round(x, places): without brackets the engine takes what follows up to it, and "log 100 + 1" was
+// log(100 +) · 1, 1 less without a word (2.2.0 too): always with brackets.
+// Not log2x (log₂ x for the engine), nor "log 8, 2" outside all brackets (the engine's log(8, 2))
+const TWO = /^(?:log|round)$/, NOT_TWO = /^log(?:2|10)/;
+function taken(s: string, heads: readonly RegExpMatchArray[]): (h: number, end: number) => boolean {
+  let depth: Int32Array | null = null;
+  return (h, end) => {
+    const m = heads[h] as RegExpMatchArray & { index: number };
+    if (!TWO.test(m[2]) || NOT_TWO.test(s.slice(m.index, m.index + 5))) return false;
+    if (end === -1 || !/[,;]/.test(s.charAt(skip(s, end)))) return true;
+    if (!depth) { depth = new Int32Array(s.length + 1); for (let i = 0; i !== s.length; i++) depth[i + 1] = depth[i] + ('([{'.includes(s[i]) ? 1 : ')]}'.includes(s[i]) ? -1 : 0); }
+    return depth[m.index] > 0;
+  };
+}
 // what is read otherwise after a root or a name with no brackets: 5e-2 (as 5e − 2), 0x1E-6 (as a number), 2e3², 50%²
 const ODD = new RegExp('\\d\\.?[eE](?:[+\\-−]\\d|\\d+[ \\u00a0]?[' + SUP + '⁺⁻])|%[ \\u00a0]*(?:[' + SUP + '⁺⁻]|\\^)|0[xX][\\dA-Fa-f]*[eE](?=[+\\-−])', 'gu');
 const MORE = new RegExp('[!^' + SUP + '⁺⁻]', 'u');
@@ -45,7 +60,7 @@ function calls(s: string): string {
   const heads = Array.from(s.matchAll(HEAD));
   if (!heads.length) return s;
   const close = pairs(s), known = new Map<number, number>(), starts = new Map<number, Put>(), ends = new Map<number, string>();
-  const next = heads.map((m) => skip(s, m.index + m[0].length));
+  const two = taken(s, heads), next = heads.map((m) => skip(s, m.index + m[0].length));
   // (odd[i]: how many of the forms above, and of the names without brackets, start before i: whether an operand holds one is a subtraction)
   const odd = new Int32Array(s.length + 1);
   for (const m of s.matchAll(ODD)) odd[m.index + 1]++;
@@ -58,12 +73,12 @@ function calls(s: string): string {
     const call = s[k] === '(', pow = n !== '' && !(POWERED.test(m[2]) && (m[3] ? n.charAt(0) !== '-' : call && /^\d/.test(m[4])));
     let from = k, end = -1;
     if (call) end = close[k] === -1 ? -1 : close[k] + 1;
-    else if (s[k] === '|') { if (pow) end = s.lastIndexOf('|') > k ? s.indexOf('|', k + 1) + 1 : -1; }
+    else if (s[k] === '|') { if (pow || two(h, -1)) end = s.lastIndexOf('|') > k ? s.indexOf('|', k + 1) + 1 : -1; }
     else if (!m[4] || !/[+\-−]/.test(s.charAt(k))) { const op = operandAt(s, k, close, known); if (op) [from, end] = op; } // (sin^2 - x: no argument)
     known.set(m.index, end);
     // (ln ln²(8)^2: what comes in brackets for its power is not the whole argument: those of the outer name are put too)
     const shut = (starts.get(from) || { ins: '' }).ins.charAt(0) === '(';
-    if (end === -1 || !(pow || (!call && (shut || inv && m[4] && /\d$/.test(m[0]) || odd[end] - odd[from] > 0 || (/\d$/.test(m[2]) && /[\d.]/.test(s[from])))))) continue;
+    if (end === -1 || !(pow || (!call && (shut || two(h, end) || inv && m[4] && /\d$/.test(m[0]) || odd[end] - odd[from] > 0 || (/\d$/.test(m[2]) && /[\d.]/.test(s[from])))))) continue;
     // (ln² 4! is ((ln 4)²)!, as ln 4! is (ln 4)!, and ln²(x)^3 the third power of the square: they would be of the exponent)
     const more = n !== '' && MORE.test(s.charAt(skip(s, end)));
     starts.set(m.index, { ins: (more ? '(' : '') + name + (call ? '' : '('), to: from });
