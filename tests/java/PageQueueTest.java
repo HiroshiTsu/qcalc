@@ -43,12 +43,15 @@ public class PageQueueTest {
         check("PQ04", "a page that never says that it is ready is told after the time, and at once from then", told.equals(List.of("d", "e")));
         PageQueue f = new PageQueue();
         check("PQ05", "the first load asks for no time", !f.started() && !f.seen());
+        q.next();
         q.event("f", null);
+        q.event("g", null);
         none = told.isEmpty();
-        q.event("g", PAGE);
+        q.ready(PAGE);
         check("PQ06", "with no page (its renderer gone) kept for the next", none && told.equals(List.of("f", "g")));
         PageQueue n = new PageQueue();
         n.ready(PAGE);
+        n.next();
         n.event("file", null);
         n.place("tools", null);
         n.next();
@@ -58,6 +61,15 @@ public class PageQueueTest {
         none = told.isEmpty() && !n.seen();
         n.ready(PAGE);
         check("PQ07", "the activity made again: what waited goes to its page, when that is ready (NG-8)", none && told.equals(List.of("open tools", "file", "late")));
+        n.event("read", null);
+        n.place("convert", null);
+        check("PQ09", "told by the activity before, whose page is gone, after the new page is ready: at once (NG-14)", told.equals(List.of("read", "open convert")));
+        n.started();
+        n.waited(null);
+        n.event("held", PAGE);
+        none = told.isEmpty();
+        n.ready(PAGE);
+        check("PQ10", "the time of the page before, run out, does not end the wait for the new one", none && told.equals(List.of("held")));
         check("PQ08", "a request refused is answered with its own id (NG-6)", PageQueue.refused("{\"id\":12,\"cmd\":\"calc\"}").equals("{\"id\":12,\"ok\":false,\"code\":\"engine\"}")
                 && PageQueue.refused("{\"id\":\"g3\",\"cmd\":\"eval\"}").equals("{\"id\":\"g3\",\"ok\":false,\"code\":\"engine\"}")
                 && PageQueue.refused("x").isEmpty() && PageQueue.refused(null).isEmpty());
