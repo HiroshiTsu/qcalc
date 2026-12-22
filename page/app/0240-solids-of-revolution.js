@@ -39,7 +39,7 @@
   async function revSolve(e) {
     const key = e;
     if (revSolveCache.has(key)) return revSolveCache.get(key);
-    const rs = await Bridge.send('calc', { expr: `solve((${e}) = 0)`, opts: Object.assign(engineOpts(), { precision: 15, grouping: false }), timeout: 1500 });
+    const rs = await Bridge.send('calc', { expr: `solve((${e}) = 0)`, opts: engineOpts.value({ precision: 15, grouping: false }), timeout: 1500 });
     const res = rs.ok && rs.result && !rs.timeout && !/solve\(/.test(rs.result) ? splitRoots(rs.result) : [];
     revSolveCache.set(key, res);
     if (revSolveCache.size > 60) revSolveCache.delete(revSolveCache.keys().next().value);
@@ -72,7 +72,7 @@
         if (seq && seq()) return null;
         const ex = exact.find((r) => r.v >= p - 1e-12 * Math.max(1, Math.abs(p)) && r.v <= q + 1e-12 * Math.max(1, Math.abs(q)));
         if (ex) { cuts.push({ v: ex.v, text: ex.text }); continue; }
-        const r = await Bridge.send('calc', { expr: `secantsolve(${es[n]}, ${engineNum(p)}, ${engineNum(q)})`, opts: Object.assign(engineOpts(), { precision: 16, approx: 'approx', grouping: false }), timeout: 1500 });
+        const r = await Bridge.send('calc', { expr: `secantsolve(${es[n]}, ${engineNum(p)}, ${engineNum(q)})`, opts: engineOpts.value({ precision: 16, approx: 'approx', grouping: false }), timeout: 1500 });
         let v = r.ok && r.result ? Number(numberPart(r.result)) : NaN;
         if (!(v >= p && v <= q)) v = (p + q) / 2;
         cuts.push({ v, text: niceNumber(v) || engineNum(+v.toPrecision(15)) });
@@ -679,7 +679,7 @@
     return r.ok && r.result ? Number(numberPart(r.result)) : NaN;
   }
   async function radText(expr) {
-    const r = await Bridge.send('calc', { expr: String(expr), opts: Object.assign(engineOpts(), { angle: 'rad', approx: 'exact', grouping: false, base: 10 }), timeout: 4000 });
+    const r = await Bridge.send('calc', { expr: String(expr), opts: engineOpts.value({ angle: 'rad', approx: 'exact', grouping: false, base: 10 }), timeout: 4000 });
     if (!r.ok || !r.result || r.timeout || (r.messages || []).some((m) => m.type === 'error') || /diff|∂/.test(r.result)) return '';
     return r.result.split(' ≈ ')[0].trim();
   }

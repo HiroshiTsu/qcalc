@@ -1423,7 +1423,7 @@
   }
   // the numbers in a result ("[4/5; 7/5] = [0.8; 1.4]", "[3  2]", "x = 2"), or null
   async function resultNumbers(expr) {
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 12, grouping: false }), timeout: 3000 });
+    const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ approx: 'approx', precision: 12, grouping: false }), timeout: 3000 });
     if (!r.ok || !r.result || /\bi\b|undefined|solve/.test(r.result)) return null;
     const t = r.result.split(' ≈ ').pop().split(' = ').pop().trim();
     const m = parseMatrix(t);

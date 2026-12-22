@@ -162,7 +162,7 @@
         for (const q of r) if (q.v > X0 && q.v < X1) xcuts.push({ v: q.v, text: q.text });
         continue;
       }
-      const rs = await Bridge.send('calc', { expr: `solve(${eq}, y)`, opts: Object.assign(engineOpts(), { precision: 15, grouping: false, approx: 'exact' }), timeout: 3000 });
+      const rs = await Bridge.send('calc', { expr: `solve(${eq}, y)`, opts: engineOpts.value({ precision: 15, grouping: false, approx: 'exact' }), timeout: 3000 });
       if (seq()) return null;
       if (!rs.ok || !rs.result || rs.timeout || /solve\(|=|≠|∨|∧|\bor\b|\band\b/.test(rs.result) || (rs.messages || []).some((m) => m.type === 'error')) return null;
       const m = parseMatrix(rs.result.trim());

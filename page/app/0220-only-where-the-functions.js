@@ -117,7 +117,7 @@
   }
   // the range a..b as numbers, smaller first, with the texts in the same order: { lo, hi, a, b }, or null
   async function rangeNums(a, b) {
-    const lim = await Bridge.send('calc', { expr: `[${a}, ${b}]`, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false }), timeout: 1500 });
+    const lim = await Bridge.send('calc', { expr: `[${a}, ${b}]`, opts: engineOpts.value({ approx: 'approx', precision: 15, grouping: false }), timeout: 1500 });
     const nums = lim.ok && lim.result ? (parseMatrix(numberPartVec(lim.result)) || { rows: [[]] }).rows[0].map((x) => Number(x.replace(/−/g, '-'))) : [];
     if (nums.length !== 2 || !nums.every(isFinite) || nums[0] === nums[1]) return null;
     return nums[0] < nums[1] ? { lo: nums[0], hi: nums[1], a, b } : { lo: nums[1], hi: nums[0], a: b, b: a };
