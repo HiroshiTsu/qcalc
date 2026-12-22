@@ -130,7 +130,7 @@
     let r;
     try { r = m.format === 'iges' ? occt.ReadIgesFile(m.bytes, params) : occt.ReadStepFile(m.bytes, params); } catch (e) { r = null; }
     if (!r || !r.success) { const x = new Error('step-broken'); x.code = 'step-broken'; throw x; }
-    return C.fromOcct(r, m.format, m.target, m.lo, said);
+    return C.fromOcct(r, m.format, m.target, m.lo, said, m.bytes);
   }
   function occtRun(msg) {
     return occtGet().then((files) => new Promise((res, rej) => {
@@ -204,14 +204,15 @@
     const out = [];
     let i = 0, cmd = '', cur = [0, 0], start = [0, 0], sub = null, lastC = null, lastQ = null;
     const num = () => Number(tok[i++]);
-    const isNum = () => i < tok.length && !/[a-zA-Z]/.test(tok[i]);
+    // ((2.2.1, SV-12) 1e-1 is a number: its e made it a command until then, and the rest of the path went elsewhere)
+    const isCmd = (t) => /^[a-zA-Z]/.test(t), isNum = () => i < tok.length && !isCmd(tok[i]);
     const add = (p) => { if (!sub) { sub = { pts: [cur.slice()], closed: false }; out.push(sub); } sub.pts.push(p); cur = p; };
     const cubic = (p0, p1, p2, p3) => { const n = 16; for (let k = 1; k <= n; k++) { const t = k / n, u = 1 - t; add([u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]); } };
     const quad = (p0, p1, p2) => { const n = 12; for (let k = 1; k <= n; k++) { const t = k / n, u = 1 - t; add([u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]]); } };
     const arc = (p0, rx, ry, phi, fa, fs, p1) => {
       // (the endpoint form turned into the centre form, SVG 1.1 F.6.5)
       rx = Math.abs(rx); ry = Math.abs(ry);
-      if (!rx || !ry) { add(p1); return; }
+      if (!rx || !ry) { add(p1); return; } // quiet: a straight line, drawn
       const c = Math.cos(phi), s = Math.sin(phi), dx = (p0[0] - p1[0]) / 2, dy = (p0[1] - p1[1]) / 2, x1 = c * dx + s * dy, y1 = -s * dx + c * dy;
       const L = x1 * x1 / (rx * rx) + y1 * y1 / (ry * ry);
       if (L > 1) { rx *= Math.sqrt(L); ry *= Math.sqrt(L); }
@@ -225,14 +226,14 @@
       const n = Math.max(4, Math.ceil(Math.abs(dt) / (Math.PI / 24)));
       for (let k = 1; k <= n; k++) { const t = t1 + dt * k / n; add([cx + rx * Math.cos(t) * c - ry * Math.sin(t) * s, cy + rx * Math.cos(t) * s + ry * Math.sin(t) * c]); }
     };
-    let guard = 0;
+    let guard = 0, lost = (tok[0] && !/[mM]/.test(tok[0]) ? 1 : 0) + (/[^\s,\d.a-zA-Z+-]/.test(String(d || '')) ? 1 : 0);
     while (i < tok.length && guard++ < 2e6) {
-      if (/[a-zA-Z]/.test(tok[i])) cmd = tok[i++];
+      if (isCmd(tok[i])) cmd = tok[i++];
       const rel = cmd === cmd.toLowerCase(), C = cmd.toUpperCase();
       const P = (x, y) => (rel ? [cur[0] + x, cur[1] + y] : [x, y]);
-      if (C === 'M') { const p = P(num(), num()); sub = { pts: [p], closed: false }; out.push(sub); cur = p; start = p; cmd = rel ? 'l' : 'L'; lastC = lastQ = null; continue; }
-      if (C === 'Z') { if (sub) { sub.closed = true; } cur = start; sub = null; lastC = lastQ = null; continue; }
-      if (!isNum()) { i++; continue; }
+      if (C === 'M') { const p = P(num(), num()); sub = { pts: [p], closed: false }; out.push(sub); cur = p; start = p; cmd = rel ? 'l' : 'L'; lastC = lastQ = null; continue; } // quiet: read
+      if (C === 'Z') { if (sub) { sub.closed = true; } cur = start; sub = null; lastC = lastQ = null; continue; } // quiet: read
+      if (!isNum() || !/^[LHVCSQTA]$/.test(C)) { lost++; i++; continue; } // quiet: counted (lost), said by the reader
       if (C === 'L') { add(P(num(), num())); lastC = lastQ = null; }
       else if (C === 'H') { const x = num(); add([rel ? cur[0] + x : x, cur[1]]); lastC = lastQ = null; }
       else if (C === 'V') { const y = num(); add([cur[0], rel ? cur[1] + y : y]); lastC = lastQ = null; }
@@ -241,9 +242,11 @@
       else if (C === 'Q') { const p0 = cur, p1 = P(num(), num()), p2 = P(num(), num()); quad(p0, p1, p2); lastQ = p1; lastC = null; }
       else if (C === 'T') { const p0 = cur, p1 = lastQ ? [2 * p0[0] - lastQ[0], 2 * p0[1] - lastQ[1]] : p0, p2 = P(num(), num()); quad(p0, p1, p2); lastQ = p1; lastC = null; }
       else if (C === 'A') { const rx = num(), ry = num(), phi = num() * Math.PI / 180, fa = num(), fs = num(), p1 = P(num(), num()); arc(cur, rx, ry, phi, !!fa, !!fs, p1); lastC = lastQ = null; }
-      else i++;
     }
-    return out.filter((s) => s.pts.length > 1 && s.pts.every((p) => fin(p[0]) && fin(p[1])));
+    // (lost: what is no command or number, and the subpaths with a number less; a point alone is nothing to draw)
+    const good = out.filter((s) => s.pts.every((p) => fin(p[0]) && fin(p[1]))); // quiet: counted (lost), said by the reader
+    lost += out.length - good.length;
+    return Object.assign(good.filter((s) => s.pts.length > 1), { lost }); // quiet: a point alone is nothing to draw
   }
   const LEN = { mm: 1, cm: 10, in: 25.4, pt: 25.4 / 72, pc: 25.4 / 6, px: 25.4 / 96, '': 25.4 / 96 };
   // ((2.2.1, fix/svg-nested-221) what a <style> of the drawing says of each element: the browser reads the rules (in a document of its own that is
@@ -315,7 +318,7 @@
     const layerOf = (n) => { if (!layers[n]) layers[n] = { name: n, color: '', on: true, n: 0 }; return layers[n]; };
     // (an !important rule, then style="", then the other rules, then the attribute)
     const rule = svgRules(doc);
-    const cssOf = (e, k) => { const R = rule(e, k), st = (e.getAttribute('style') || '').split(';').map((x) => x.split(':')).filter((x) => x.length > 1 && x[0].trim() === k).pop(); return R && R.imp ? R.v : st ? st.slice(1).join(':').replace(/\s*!\s*important\s*$/i, '').trim() : R ? R.v : null; };
+    const cssOf = (e, k) => { const R = rule(e, k), st = (e.getAttribute('style') || '').split(';').map((x) => x.split(':')).filter((x) => x.length > 1 && x[0].trim() === k).pop(); /* quiet: the parts of style */ return R && R.imp ? R.v : st ? st.slice(1).join(':').replace(/\s*!\s*important\s*$/i, '').trim() : R ? R.v : null; };
     const styleOf = (e, k) => { const v = cssOf(e, k); return v === null ? e.getAttribute(k) : v; };
     // the sizes that a style may give too (width: 30px)
     const GEOM = /^(x|y|cx|cy|r|rx|ry|width|height)$/, FREE = /^(text|tspan|line|svg|use)$/; // (a browser takes no size of an <svg> inside from a style)
@@ -324,27 +327,27 @@
     const Mroot = mulM([1, 0, 0, -1, 0, 0], fit);
     // ((2.0.0, the review of 12-07 14:38, 3) what is not drawn is counted and said under the drawing, as for a DXF; <use>, <a> and
     // <switch> are drawn)
-    const notes = { skip: {}, over: 0, spent: 0, deep: 0, tilted: 0 }, MAXS = window.CADP().LIM.insertEnts;
-    const push = (o) => { if (stop) return; if (count >= MAXS) { stop = true; notes.over = 1; return; } ents.push(o); count++; };
-    const IGNORED = /^(script|style|defs|symbol|clipPath|mask|pattern|marker|metadata|title|desc|linearGradient|radialGradient|filter)$/i;
+    const { newNotes, say, LIM } = window.CADP(), notes = newNotes(), MAXS = LIM.insertEnts;
+    const push = (o) => { if (stop) return; if (count >= MAXS) { stop = true; notes.over = 1; return; } ents.push(o); count++; }; // quiet: over, said
+    const IGNORED = /^(script|style|defs|symbol|clipPath|mask|pattern|marker|metadata|title|desc|linearGradient|radialGradient|filter|animate|animateMotion|animateTransform|set|view|cursor|font|font-face|color-profile)$/i;
     const XLINK = 'http://www.w3.org/1999/xlink';
-    const byId = (id) => { try { return doc.querySelector('[id="' + id.replace(/["\\]/g, '\\$&') + '"]'); } catch (x) { return null; } };
+    const byId = (id) => { try { return doc.querySelector('[id="' + id.replace(/["\\]/g, '\\$&') + '"]'); } catch (x) { return null; } }; // quiet: none, said by <use>
     // (I: what a group hands down to what is in it: color, hidden, the size and place of its texts (fs, anchor), and the box, vw × vh, that a % is of)
     function walk(node, M, layer, I, depth, chain) {
-      if (depth > 40) { notes.deep++; return; }
-      for (const e of Array.from(node.children)) { if (stop) return; item(e, M, layer, I, depth, chain); }
+      if (depth > 40) { notes.deep++; return; } // quiet: deep, said
+      for (const e of Array.from(node.children)) { if (stop) return; item(e, M, layer, I, depth, chain); } // quiet: over, said
     }
     // what is in an <svg> or a <symbol>, in its own box of w × h at the place of M
     function inBox(e, M, w, h, L, I, depth, chain) {
-      if (!(w > 0 && h > 0)) return;
+      if (!(w > 0 && h > 0)) return; // quiet: a box of no size hides what is in it, as in a browser
       const v2 = boxOf(e), F = svgFit(v2, e.getAttribute('preserveAspectRatio'), w, h), own = v2.length === 4 && v2.every(fin);
       if (F) walk(e, mulM(M, F), L, Object.assign({}, I, { vw: own ? v2[2] : w, vh: own ? v2[3] : h }), depth + 1, chain);
     }
     function item(e, M, layer, I0, depth, chain) {
       const tag = e.localName;
-      if (IGNORED.test(tag)) return;
-      if (tag === 'image' || tag === 'foreignObject') { notes.skip[tag] = (notes.skip[tag] || 0) + 1; return; }
-      if (styleOf(e, 'display') === 'none') return;
+      if (IGNORED.test(tag) || e.namespaceURI !== root.namespaceURI) return; // quiet: not drawn by itself in a browser either
+      if (tag === 'image' || tag === 'foreignObject') { say.skip(notes, tag); return; }
+      if (styleOf(e, 'display') === 'none') return; // quiet: hidden by the drawing
       const MM2 = mulM(M, parseTransform(cssOf(e, 'transform') || e.getAttribute('transform')));
       const I = Object.assign({}, I0), seen = styleOf(e, 'visibility'), fsz0 = styleOf(e, 'font-size'), anch = styleOf(e, 'text-anchor');
       I.color = svgColor(styleOf(e, 'stroke')) || I.color;
@@ -354,11 +357,12 @@
       // ((2.2.1, SV-3) a size with its unit (width="50mm") in units of the drawing (CSS pixels, 96 in an inch); until then it was read as 0 and the
       // shape was left out)
       // ((2.2.1, fix/svg-nested-221) and in %, of the box that it is in; from a style too)
+      let unread = false; // (a size that is written and cannot be read: calc(…), 5vw)
       const n = (a, dflt = '') => {
-        const t = String((GEOM.test(a) && !FREE.test(tag) ? styleOf(e, a) : e.getAttribute(a)) || dflt), q = /^\s*([-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)\s*(mm|cm|in|pt|pc|px|%)?\s*$/.exec(t);
-        if (!q) return 0;
+        const t = String((GEOM.test(a) && !FREE.test(tag) ? styleOf(e, a) : (tag === 'text' ? (e.getAttribute(a) || '').trim().split(/[\s,]+/)[0] : e.getAttribute(a))) || dflt), q = /^\s*([-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)\s*(mm|cm|in|pt|pc|px|%|r?em)?\s*$/.exec(t);
+        if (!q) { if (t.trim() && !/^\s*(auto|none|inherit)\s*$/i.test(t)) unread = true; return 0; }
         const of = /^(x|x1|x2|cx|rx|width)$/.test(a) ? I0.vw : /^r$/.test(a) ? Math.sqrt((I0.vw * I0.vw + I0.vh * I0.vh) / 2) : I0.vh;
-        const v = parseFloat(q[1]) * (q[2] === '%' ? of / 100 : q[2] ? LEN[q[2]] / LEN.px : 1); // num-ok: draw
+        const v = parseFloat(q[1]) * (q[2] === '%' ? of / 100 : /em$/.test(q[2]) ? (q[2] === 'em' ? I.fs : 16) : q[2] ? LEN[q[2]] / LEN.px : 1); // num-ok: draw
         return fin(v) ? v : 0;
       };
       let L = layer;
@@ -367,32 +371,33 @@
         walk(e, MM2, L, I, depth + 1, chain);
         return;
       }
-      if (tag === 'svg') { inBox(e, mulM(MM2, [1, 0, 0, 1, n('x'), n('y')]), n('width', '100%'), n('height', '100%'), L, I, depth, chain); return; }
+      if (tag === 'svg') { inBox(e, mulM(MM2, [1, 0, 0, 1, n('x'), n('y')]), n('width', '100%'), n('height', '100%'), L, I, depth, chain); if (unread) say.bad(notes); return; }
       // (a <switch> shows its first child that can be shown)
       if (tag === 'switch') { const first = Array.from(e.children).find((c) => !/^(title|desc|metadata)$/i.test(c.localName)); if (first) item(first, MM2, L, I, depth + 1, chain); return; }
       if (tag === 'use') {
         const href = e.getAttribute('href') || e.getAttributeNS(XLINK, 'href') || e.getAttribute('xlink:href') || '';
-        if (!href.startsWith('#')) return; // (a file outside is not read)
+        if (!href.startsWith('#')) { say.miss(notes, href || '?'); return; } // (a file outside is not read)
         const id = href.slice(1);
-        if (chain.includes(id) || chain.length > 20) { notes.deep++; return; }
+        if (chain.includes(id) || chain.length > 20) { notes.deep++; return; } // quiet: deep, said
         const ref = byId(id);
-        if (!ref) return;
+        if (!ref) { say.miss(notes, id); return; }
         const Mu = mulM(MM2, [1, 0, 0, 1, n('x'), n('y')]);
         // (a <symbol> and an <svg> fill the width and height of the <use>, else their own, else all of the box around)
         if (ref.localName === 'symbol' || ref.localName === 'svg') {
-          if (styleOf(ref, 'display') === 'none') return;
+          if (styleOf(ref, 'display') === 'none') return; // quiet: hidden by the drawing
           const len = (a) => n(a, ref.getAttribute(a) || '100%'), at = ref.localName === 'svg' ? [1, 0, 0, 1, size(ref.getAttribute('x')) / LEN.px, size(ref.getAttribute('y')) / LEN.px] : [1, 0, 0, 1, 0, 0];
           inBox(ref, mulM(Mu, at), len('width'), len('height'), L, I, depth, chain.concat(id));
+          if (unread) say.bad(notes);
         } else item(ref, Mu, L, I, depth + 1, chain.concat(id));
         return;
       }
-      if (I.hidden) return;
+      if (I.hidden) return; // quiet: hidden by the drawing
       const base = { layer: L, color: I.color, dim: null };
       const lay = layerOf(L);
       const polyOf = (pts, closed, curve) => { const q = pts.map((p) => apM(MM2, p)); if (q.length > 1) { push(Object.assign({ t: 'poly', pts: q, closed, curve: !!curve }, base)); lay.n++; } };
       const uniform = Math.abs(Math.hypot(MM2[0], MM2[1]) - Math.hypot(MM2[2], MM2[3])) < 1e-9 * Math.hypot(MM2[0], MM2[1]) && Math.abs(MM2[0] * MM2[2] + MM2[1] * MM2[3]) < 1e-12 * (MM2[0] * MM2[0] + MM2[1] * MM2[1] + 1);
-      if (tag === 'line') { push(Object.assign({ t: 'line', a: apM(MM2, [n('x1'), n('y1')]), b: apM(MM2, [n('x2'), n('y2')]) }, base)); lay.n++; }
-      else if (tag === 'rect') { const x = n('x'), y = n('y'), w = n('width'), h = n('height'); if (w > 0 && h > 0) {
+      if (tag === 'line') { const a = [n('x1'), n('y1')], b = [n('x2'), n('y2')]; if (unread) say.bad(notes); else { push(Object.assign({ t: 'line', a: apM(MM2, a), b: apM(MM2, b) }, base)); lay.n++; } }
+      else if (tag === 'rect') { const x = n('x'), y = n('y'), w = n('width'), h = n('height'); if (unread) say.bad(notes); else if (w > 0 && h > 0) {
         // ((2.2.1, SV-2) its corners round (rx, ry; one given stands for both, half the side at most); until then they were drawn sharp)
         const has = (k) => styleOf(e, k) !== null && styleOf(e, k) !== 'auto' && n(k) >= 0, rx = Math.min(has('rx') ? n('rx') : has('ry') ? n('ry') : 0, w / 2), ry = Math.min(has('ry') ? n('ry') : has('rx') ? n('rx') : 0, h / 2);
         if (rx > 0 && ry > 0) { const A = `a${rx} ${ry} 0 0 1 `; polyOf(pathPts(`M${x + rx} ${y}h${w - 2 * rx}${A}${rx} ${ry}v${h - 2 * ry}${A}${-rx} ${ry}h${2 * rx - w}${A}${-rx} ${-ry}v${2 * ry - h}${A}${rx} ${-ry}z`)[0].pts.slice(0, -1), true, true);
@@ -404,7 +409,8 @@
       } }
       else if (tag === 'circle' || tag === 'ellipse') {
         const cx = n('cx'), cy = n('cy'), rx = tag === 'circle' ? n('r') : n('rx'), ry = tag === 'circle' ? n('r') : n('ry');
-        if (!(rx > 0 && ry > 0)) return;
+        if (unread) { say.bad(notes); return; }
+        if (!(rx > 0 && ry > 0)) return; // quiet: r="0" hides it, as in a browser
         if (rx === ry && uniform) { push(Object.assign({ t: 'circle', c: apM(MM2, [cx, cy]), r: rx * Math.hypot(MM2[0], MM2[1]) }, base)); lay.n++; }
         else {
           const pts = []; for (let k = 0; k < 96; k++) { const t = 2 * Math.PI * k / 96; pts.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)]); }
@@ -416,18 +422,19 @@
       } else if (tag === 'polyline' || tag === 'polygon') {
         const a = nums(e.getAttribute('points')), pts = [];
         for (let k = 0; k + 1 < a.length; k += 2) if (fin(a[k]) && fin(a[k + 1])) pts.push([a[k], a[k + 1]]);
+        if (a.length % 2 || (pts.length < 2 && a.length)) say.bad(notes);
         polyOf(pts, tag === 'polygon');
-      } else if (tag === 'path') { for (const sp of pathPts(e.getAttribute('d'))) polyOf(sp.pts, sp.closed, sp.pts.length > 8); }
+      } else if (tag === 'path') { const d = e.getAttribute('d'), sub = pathPts(d === 'none' ? '' : d); if (sub.lost) say.bad(notes); for (const sp of sub) polyOf(sp.pts, sp.closed, sp.pts.length > 8); }
       else if (tag === 'text') {
         const s = (e.textContent || '').trim();
-        if (!s) return;
+        if (!s) return; // quiet: an empty text
         push(Object.assign({ t: 'text', p: apM(MM2, [n('x'), n('y')]), h: I.fs * 0.72 * Math.hypot(MM2[2], MM2[3]), rot: Math.atan2(-MM2[1], MM2[0]) * -1, s: s.slice(0, 500), hal: I.anchor === 'middle' ? 1 : I.anchor === 'end' ? 2 : 0 }, base));
         lay.n++;
-      }
+      } else say.skip(notes, tag);
     }
     walk(root, Mroot, 'SVG', { color: svgColor(styleOf(root, 'stroke')), hidden: false, fs: size(styleOf(root, 'font-size')) / LEN.px || 16, anchor: styleOf(root, 'text-anchor') || '', vw: hasBox ? vb[2] : W / LEN.px || 300, vh: hasBox ? vb[3] : H / LEN.px || 150 }, 0, []);
     if (!ents.length) { const x = new Error('no-shapes'); x.code = 'no-shapes'; x.extra = notes; throw x; }
-    return { kind: '2d', format: 'SVG', ents, layers: Object.values(layers).filter((L) => L.n > 0), unit: 'mm', unitCode: 4, svgScale: mmPer, notes };
+    return { kind: '2d', format: 'SVG', ents, layers: Object.values(layers).filter((L) => L.n > 0) /* quiet: layers with nothing on them */, unit: 'mm', unitCode: 4, svgScale: mmPer, notes };
   }
 
   // ------------------------------------------------------------ the size of what is drawn
@@ -537,7 +544,8 @@
       REGION: ['t.solids-and-regions.6e0a88', 'solids and regions', '立体・領域'], '3DSOLID': ['t.solids-and-regions.6e0a88', 'solids and regions', '立体・領域'], BODY: ['t.solids-and-regions.6e0a88', 'solids and regions', '立体・領域'], SURFACE: ['t.solids-and-regions.6e0a88', 'solids and regions', '立体・領域'],
       MESH: ['t.3d-meshes.51b0ff', '3D meshes', '3D のメッシュ'], POLYMESH: ['t.3d-meshes.51b0ff', '3D meshes', '3D のメッシュ'], TABLE: ['t.tables.391539', 'tables', '表'], ACAD_TABLE: ['t.tables.391539', 'tables', '表'],
       XLINE: ['t.construction-lines.6aabb4', 'construction lines', '構築線'], RAY: ['t.construction-lines.6aabb4', 'construction lines', '構築線'], TOLERANCE: ['t.tolerances.c5ba17', 'tolerances', '幾何公差'],
-      OLE2FRAME: ['t.embedded-objects.c47b3b', 'embedded objects', '埋め込みオブジェクト'], OLEFRAME: ['t.embedded-objects.c47b3b', 'embedded objects', '埋め込みオブジェクト']
+      OLE2FRAME: ['t.embedded-objects.c47b3b', 'embedded objects', '埋め込みオブジェクト'], OLEFRAME: ['t.embedded-objects.c47b3b', 'embedded objects', '埋め込みオブジェクト'],
+      l: ['t.lines.8525aa', 'lines', '線'], wires: ['t.lines.8525aa', 'lines', '線'], edge: ['t.lines.8525aa', 'lines', '線'], p: ['t.points.819f41', 'points', '点'], curv: ['t.curved-surfaces.cc5017', 'curved surfaces', '曲面'], curv2: ['t.curved-surfaces.cc5017', 'curved surfaces', '曲面'], surf: ['t.curved-surfaces.cc5017', 'curved surfaces', '曲面']
     };
     const by = new Map();
     for (const [k, n] of Object.entries(skip || {})) {
@@ -553,6 +561,11 @@
     if (notes.over) out.push(TF('t.too-many-shapes-only-the.027b51', 'Too many shapes: only the first {0} are drawn', '図形が多いため、最初の {0} 個だけを描いています', A.groupText(String(window.CADP().LIM.insertEnts))));
     if (notes.spent) out.push(T('t.blocks-repeated-too-many.93be9a', 'Blocks repeated too many times: some of them are not drawn', 'ブロックの繰り返しが多すぎるため、一部を描いていません'));
     if (notes.deep) out.push(TF('t.not-drawn-blocks-or.e41996', 'Not drawn: {0} blocks or references nested too deep or inside themselves', '描いていないもの：入れ子が深すぎるか自分を含むブロック・参照 {0}', A.groupText(String(notes.deep))));
+    // ((2.2.1, refactor/readers-say-221) what the file uses and does not have, by name (3 at most), what cannot be read, and a file cut short
+    const miss = Object.entries(notes.miss || {}), many = miss.reduce((a, [, n]) => a + n, 0);
+    if (many) out.push(TF('t.not-drawn-references-to.bcaffe', 'Not drawn: {0} references to parts that are not in the file ({1})', '描いていないもの：ファイルの中にない部品への参照 {0}（{1}）', A.groupText(String(many)), miss.slice(0, 3).map(([k]) => k).join(T('t.x.d3bc9a', ', ', '、')) + (miss.length > 3 ? ' …' : '')));
+    if (notes.bad) out.push(TF('t.not-drawn-all-or-in-part.697a37', 'Not drawn, all or in part: {0} shapes with no size or with values that cannot be read', '全部または一部を描いていないもの：大きさがないか、値を読めない図形 {0}', A.groupText(String(notes.bad))));
+    if (notes.cut) out.push(T('t.the-file-ends-early-what.301070', 'The file ends early: what came after is missing', 'ファイルが途中で終わっています。その後の部分はありません'));
     if (notes.tilted) out.push(TF('t.shapes-not-on-the-xy-plane.2c7f44', '{0} shapes not on the XY plane are drawn projected onto it', 'XY 平面にない図形 {0} 個は、XY 平面に投影して描いています', A.groupText(String(notes.tilted))));
     return out;
   }
@@ -694,6 +707,7 @@
         el('div', { class: 'cad-sub cad-shape', text: st.closed && st.sewn !== undefined ? TF('t.a-closed-shape-its-faces-are.ceb2ae', 'A closed shape: its faces are not joined in the file, but the gaps between them (at most {0}) are within the error of its triangles, so it is measured as one closed shape', '閉じた形：ファイルでは面がつながっていませんが、面の間のすき間（最大 {0}）は三角形の誤差の中なので、閉じた形として測ります', gapText)
           : st.closed ? T('t.a-closed-shape-no-gaps-its.946b24', 'A closed shape (no gaps): its volume can be measured', '閉じた形（すき間なし）なので、体積を測れます')
           : TF('t.not-a-closed-shape-open.3c53e7', 'Not a closed shape ({0} open edges, {1} edges of three faces or more, {2} turned the wrong way): no volume', '閉じていない形です（開いた辺 {0}、3 面以上の辺 {1}、向きが逆の辺 {2}）。体積は出せません', A.groupText(String(st.open)), A.groupText(String(st.bad)), A.groupText(String(st.flipped))) }),
+        ...notesLines(doc.notes).map((t) => el('div', { class: 'cad-sub cad-note', role: 'note', text: t })),
         doc.simplified ? el('div', { class: 'cad-sub cad-simp', text: TF('t.drawn-with-of-its-triangles.c94e98', 'Drawn with {0} of its {1} triangles; measured on all of them', '{1} 個の三角形のうち {0} 個で描き、計測はすべての三角形で行います', A.groupText(String(doc.shown)), A.groupText(String(doc.tris))) }) : '',
         doc.brep ? el('div', { class: 'cad-sub cad-brep', text: TF('t.faces-edges-holes.a176ff', '{0} faces, {1} edges, {2} holes', '面 {0}、辺 {1}、穴 {2}', doc.brep.faces.length, doc.brep.edges.length, doc.brep.holes.length) }) : '',
         el('div', { class: 'cad-sub', text: doc.brep ? (doc.fileUnit ? TF('t.units-of-the-file-read-with.ea2fca', 'Units of the file: {0}, read with Open CASCADE (GNU LGPL 2.1: see Open source licenses); another unit can be chosen below', 'ファイルの単位：{0}。Open CASCADE（GNU LGPL 2.1：「オープンソースライセンス」を参照）で読みました。下でほかの単位にもできます', doc.fileUnit)

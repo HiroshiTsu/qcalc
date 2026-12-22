@@ -8,6 +8,10 @@
 //   SN07 <use> of a <symbol> with no width of its own, and of an <svg>
 //   SN09 400 drawings made at random (nested <svg>, <g>, <use>, styles, %): each rectangle where the browser itself puts it (getScreenCTM)
 //   SN10 100 mm over 100 units is exactly 1 (a radius of 20 mm is 20, not 19.999999999999996)
+//   SN11 what is not drawn is said (refactor/readers-say-221): a <use> of nothing or of a file outside, sizes that cannot be read, elements not
+//        known, a path with a mistake; and what a browser hides too says nothing
+//   SN12 the words under the drawing, for an SVG, a DXF and an OBJ
+//   SN13 600 paths made at random (all the commands, relative too, numbers run together, 1e-1): their length and box as the browser's own
 //   SN08 a control: the same drawing with none of these, as before
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-cadsvgcss221.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -116,6 +120,32 @@ const C = counter('SN');
     C.check('SN09', 'random drawings: each rectangle where the browser puts it (' + x.n + ' drawings, ' + x.shapes + ' rectangles)', x.n === 400 && x.shapes > 400 && !x.bad, x);
     const ex = await H.page.evaluate(() => ['100mm', '50mm', '1in', '210mm'].map((w) => window.QCAD._.readSvg('<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + w + '" viewBox="0 0 100 100"><circle cx="50" cy="50" r="20"/></svg>').ents[0].r));
     C.check('SN10', 'the size exact: 100 mm over 100 units is 1', ex.join() === '20,10,5.08,42', ex);
+    const say = await H.page.evaluate(([R]) => ['<use href="#gone"/>', '<use href="parts.svg#a"/>', '<rect width="calc(5px + 5%)" height="5"/>', '<circle r="5vw"/>', '<line x2="5 6"/>', '<flowRoot/>', '<path d="M0 0L5 5 X 3 L9 9"/>', '<path d="M0 0L5 5L7"/>', '<polygon points="0,0 5,5 5"/>', '<svg width="calc(1px)">' + R + '</svg>',
+      '<rect width="0" height="5"/><circle r="0"/><path d=""/><path d="none"/><path d="M5 5"/><polyline points=""/><text/>', '<animate/><set/><linearGradient/>', '<sodipodi:namedview xmlns:sodipodi="s"/>', '<text x="1 2 3" y="4">abc</text>', '<rect width="2em" height="1"/>', '<path d="m1,1 2,2a5 5 0 0110 0zM9 9h-1e-1"/>'].map((x) => {
+      const N = window.QCAD._.readSvg('<svg xmlns="http://www.w3.org/2000/svg">' + R + x + '</svg>').notes; return [Object.keys(N.miss).join() && 'miss ' + Object.keys(N.miss).join(), N.bad && 'bad ' + N.bad, Object.keys(N.skip).join() && 'skip ' + Object.keys(N.skip).join()].filter(Boolean).join('; '); }), [R]);
+    C.check('SN11', 'what is not drawn is said, what a browser hides too is not', say.join('|') === 'miss gone|miss parts.svg#a|bad 1|bad 1|bad 1|skip flowRoot|bad 1|bad 1|bad 1|bad 1||||||', say);
+    const under = async (name, text) => { await H.page.evaluate(([n, t]) => window.QCAD.load(n, new TextEncoder().encode(t)), [name, text]); await sleep(1500); return H.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .cad-note')).map((x) => x.textContent).join(' / ')); };
+    const w = [await under('a.svg', '<svg xmlns="http://www.w3.org/2000/svg">' + R + '<use href="#gone"/><circle r="5vw"/></svg>'),
+      await under('a.dxf', '0 SECTION 2 ENTITIES 0 LINE 10 0 20 0 11 5 21 5 0 INSERT 2 Nut 10 0 20 0 0 INSERT 2 Nut 10 1 20 0'.split(' ').join('\n')),
+      await under('a.obj', 'v 0 0 0\nv 1 0 0\nv 1 1 0\nf 1 2 3\nf 1 2\nl 1 2\nl 2 3\n')];
+    C.check('SN12', 'the words under the drawing', w.join(' // ') === 'Not drawn: 1 references to parts that are not in the file (gone) / Not drawn, all or in part: 1 shapes with no size or with values that cannot be read // Not drawn: 2 references to parts that are not in the file (Nut) / The file ends early: what came after is missing // Not drawn: lines 2 / Not drawn, all or in part: 1 shapes with no size or with values that cannot be read', w);
+    const pa = await H.page.evaluate(() => {
+      let seed = 1222; const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
+      const num = () => { const v = (rnd(400) - 200) / 10; return [String(v), String(v), v.toExponential(), (v * 1000) + 'e-3', '.5', '-.5', '1E1'][rnd(7)]; }, r = () => String(1 + rnd(20)), flag = () => rnd(2);
+      const args = (k) => ({ M: () => num() + ',' + num(), L: () => num() + ' ' + num(), H: num, V: num, C: () => [num(), num(), num(), num(), num(), num()].join(' '), S: () => [num(), num(), num(), num()].join(','), Q: () => [num(), num(), num(), num()].join(' '), T: () => num() + ' ' + num(), A: () => r() + ' ' + r() + ' ' + rnd(360) + ' ' + (rnd(2) ? flag() + '' + flag() + num() : flag() + ',' + flag() + ' ' + num()) + ' ' + num(), Z: () => '' })[k]();
+      const tight = (t) => (rnd(2) ? t.replace(/[ ,]+(?=-)/g, '') : t), bad = []; let n = 0;
+      for (let q = 0; q < 600; q++) {
+        let d = 'M' + num() + ' ' + num();
+        for (let k = 1 + rnd(7); k > 0; k--) { const c = 'MLHVCSQTAZLC'[rnd(12)], a = c === 'Z' ? '' : tight(args(c) + (rnd(3) || c === 'M' ? '' : ' ' + args(c))); d += (rnd(2) ? c : c.toLowerCase()) + a; }
+        const e = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('d', d);
+        const S = window.QCAD._.pathPts(d), L = e.getTotalLength(); let l = 0; n++;
+        for (const s of S) { for (let i = 1; i < s.pts.length; i++) l += Math.hypot(s.pts[i][0] - s.pts[i - 1][0], s.pts[i][1] - s.pts[i - 1][1]); if (s.closed) { const a = s.pts[0], b = s.pts[s.pts.length - 1]; l += Math.hypot(a[0] - b[0], a[1] - b[1]); } }
+        // (the curves are drawn as short lines: a little shorter, never longer)
+        if (!(l <= L * 1.0005 + 0.01 && l >= L * 0.985 - 0.05)) bad.push([d, l, L]);
+      }
+      return { n, bad: bad.length, first: bad.sort((a, b) => a[0].length - b[0].length).slice(0, 3) };
+    });
+    C.check('SN13', 'random paths: as long as the browser says (' + pa.n + ')', pa.n === 600 && !pa.bad, pa);
   } catch (e) { C.check('SN..', String(e && e.stack || e).slice(0, 500), false); }
   C.check('SN--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();
