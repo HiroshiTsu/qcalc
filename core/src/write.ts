@@ -251,7 +251,11 @@ function define(n: Extract<Tree, { k: 'define' }>, w: Where): string {
 }
 function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   const own = written(n, w);
-  if (own) return '(' + write1(own, { ...w, deep: w.deep + 1 }) + ')';
+  if (own) { // (how its body was read is said where it is made, not where it is used)
+    const said: Said = { read: [], variable: [], large: false, infinite: false }, s = '(' + write1(own, { ...w, deep: w.deep + 1, said }) + ')';
+    w.said.large = w.said.large || said.large; w.said.infinite = w.said.infinite || said.infinite;
+    return s;
+  }
   let name = (n.inverse ? 'arc' : '') + n.name; // (the engine has arsinh, not arcsinh)
   if (/^arc...h$/.test(name)) name = 'ar' + name.slice(3);
   if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix') name = 'multisolve';

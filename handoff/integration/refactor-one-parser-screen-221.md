@@ -24,3 +24,9 @@
 ## 試験
 - 新しい画面の試験 tests/ui/test-owndefs221.js（OD01〜05）、core/test の TR15。
 - 変えた期待値：core/test TR13 の `p(r) := r^2 + r!`（`\r!` → `gamma(\r+1)`、NG-67）。
+
+## 続き：23f2272e の全体試験で落ちた残り（基点 束 jj 25a2a163）
+- **送る文の形が変わっただけ（値・知らせ・聞く回数は同じ）：** readcalc221 RC02、slidertyped221 ST11・12、nextvalue221 NV01・10、cascheck210 CC05、i4-fresh I4-09、ansprec201 AP06、failed-kept221 FK02〜04。FK は、試験がエンジンの答えを取り上げる式を文字で探していて、見つからなかった。CC05 の点は 2⁵³ … 2⁵³ + 4 の 5 つのまま（n が "n" になった）。
+- unknownfn210 UF04、readcalc221 は束 jj で合格していた。
+- **共通の関数**：tests/lib/sent.cjs（`bare`・`sameSent`、画面の中で使う `BARE_IN_PAGE`）。送る文を、かっこと空白を除いて比べる。engineuses221、casfirst210 も同じ関数にした。
+- **製品**：和・積分のある自分の関数を使うたびに「…の順に読み替えました」と出ていた。作った行だけにした（write.ts `call`）。defineletters221 DL06 は、NG-63 で断らなくなった 3 つの定義の値を確かめる形に変えた。

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse, type Tree } from '../src/tree.ts';
-import { forEngine } from '../src/write.ts';
+import { forEngine, type Said } from '../src/write.ts';
 import { useDefined } from '../src/symbols.ts';
 
 const sent = (t: string): string => { const n = parse(t); if (n.k === 'other') return 'other: ' + n.why; if (n.k === 'refused') return n.why + ': ' + [n.text, n.first, n.second].filter(Boolean).join(' | '); const e = forEngine(n); return typeof e === 'string' ? e : 'other: ' + e.other; };
@@ -138,6 +138,11 @@ test('TR15 a function of the user’s own with a sum, an integral, a limit in it
   try {
     all({ 'h(2)': '(sum(\\t*(2), 1, 3, \\t)+((2)!))', 'h(t)': '(sum("t__"*(t), 1, 3, "t__")+((t)!))', 'k(3)': '(sum(\\t*(3), 1, 3, \\t))', 'w(x, 2)': '(integrate(((x)*"x__")+(2), 0, 1, "x__"))', 's(3)': 's(3)', 'q(x) := h(x)': 'q(x) := h(x)', 'f(x) := x!': 'f(x) := gamma(x+1)' });
     assert.match(sent('diff(h(t), t, 1, 2)'), /^diff\(\(\(?sum\("t__"\*\(\\t\), 1, 3, "t__"\)\)?\+\(gamma\(\(\\t\)\+1\)\)\), \\t, 1, 2\)$/);
+  } finally { useDefined(null); }
+  useDefined(null, (f) => f === 'h', () => false, () => ({ sig: 'h(x)', expr: 'integrate(1/2t x, t, 0, 1)' }));
+  try { // (said where h is made, not at each use)
+    const said = { read: [], variable: [], large: false, infinite: false } as Said; forEngine(parse('h(2)') as Tree, said);
+    assert.deepEqual([said.read, said.ambiguous], [[], undefined]);
   } finally { useDefined(null); }
   const G = Object.fromEntries(['a', 'b', 'c', 'd', 'g'].map((f, i, l) => [f + f, { sig: f + f + '(x)', expr: i ? Array(12).fill(l[i - 1] + l[i - 1] + '(x)').join(' + ') : 'x! + x' }]));
   useDefined(null, (f) => f in G, () => false, (f) => G[f] || null);

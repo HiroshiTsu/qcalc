@@ -5440,8 +5440,12 @@ function define(n, w) {
 }
 function call(n, w) {
  const own = written(n, w);
- if (own)
-  return '(' + write1(own, { ...w, deep: w.deep + 1 }) + ')';
+ if (own) {
+  const said = { read: [], variable: [], large: false, infinite: false }, s = '(' + write1(own, { ...w, deep: w.deep + 1, said }) + ')';
+  w.said.large = w.said.large || said.large;
+  w.said.infinite = w.said.infinite || said.infinite;
+  return s;
+ }
  let name = (n.inverse ? 'arc' : '') + n.name;
  if (/^arc...h$/.test(name))
   name = 'ar' + name.slice(3);

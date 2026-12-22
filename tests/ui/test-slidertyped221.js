@@ -6,6 +6,7 @@
 //   ST14 A(s) of the cross sections over y = x, 0 … 1: 2s, 3s², s(4 − s), πs, √(s): ∫ = 1, 1, 5/3, π/2, 2/3 (2s refused until then)
 //   ST-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-slidertyped221.js
+const { bare } = require('../lib/sent.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
 const C = counter('ST');
@@ -13,7 +14,8 @@ const C = counter('ST');
   const browser = await chromium.launch();
   let kept = null;
   const H = await open(browser, BASE, C, { settings: { angle: 'rad' } }), p = H.page;
-  const drawn = async () => { const a = (await H.asks()).filter((r) => r.cmd === 'plot'); return a.length ? a[a.length - 1].exprs[0].replace(/\s/g, '') : ''; };
+  const drawn = async () => { const a = (await H.asks()).filter((r) => r.cmd === 'plot'); return a.length ? bare(a[a.length - 1].exprs[0]) : ''; // (3.14159*x)
+  };
   const shown = () => p.evaluate(() => { const r = document.querySelector('.panel.open .sl-row'); return { v: r.querySelector('.sl-val').textContent, min: r.querySelector('input').min, max: r.querySelector('input').max }; });
   const type = async (t) => {
     await p.evaluate(() => document.querySelector('.panel.open .sl-val').click()); await sleep(700);
@@ -23,12 +25,12 @@ const C = counter('ST');
   try {
     await H.graph('2D'); await H.draw('a x', ['-3', '3'], 4500);
     const a = await type('3.14159'), b = await type('1/3');
-    C.check('ST11', 'typed 3.14159 and 1/3', a.v === '3.14159' && a.drawn === '(3.14159)x' && b.v === '≈ 0.33333333' && /^\(0\.33333333333333\d*\)x$/.test(b.drawn), { a, b });
+    C.check('ST11', 'typed 3.14159 and 1/3', a.v === '3.14159' && a.drawn === '3.14159*x' && b.v === '≈ 0.33333333' && /^0\.33333333333333\d*\*x$/.test(b.drawn), { a, b });
     const c = await type('7.25');
     await p.evaluate(() => document.querySelector('.panel.open .sl-row input').focus()); await p.keyboard.press('ArrowLeft'); await sleep(2500);
     const d = Object.assign(await shown(), { drawn: await drawn() });
     const e = await type('-6.125');
-    C.check('ST12', 'typed 7.25, a step back, then −6.125', c.v === '7.25' && c.max === '7.25' && c.drawn === '(7.25)x' && /^7\.[12]$/.test(d.v) && d.drawn === '(' + d.v + ')x' && e.v === '−6.125' && e.min === '-6.125' && e.max === '7.25' && /^\([-−]6\.125\)x$/.test(e.drawn), { c, d, e });
+    C.check('ST12', 'typed 7.25, a step back, then −6.125', c.v === '7.25' && c.max === '7.25' && c.drawn === '7.25*x' && /^7\.[12]$/.test(d.v) && d.drawn === d.v + '*x' && e.v === '−6.125' && e.min === '-6.125' && e.max === '7.25' && /^[-−]6\.125\*x$/.test(e.drawn), { c, d, e });
     await type('-2.71828'); kept = await H.kept(['plot.sliders', 'plot.exprs']);
   } catch (e) { C.check('ST..', String(e && e.stack || e).slice(0, 400), false); }
   await H.ctx.close();

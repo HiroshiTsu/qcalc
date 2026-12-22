@@ -8,6 +8,7 @@
 //        uses it, have their answers (until then the error stayed). A line that takes too long is asked twice, then kept
 //   FK-- no page errors
 // Usage: node test-failed-kept221.js <url>
+const { BARE_IN_PAGE } = require('../lib/sent.cjs');
 const { chromium } = require('playwright');
 const BASE = process.argv[2] || process.env.BASE || 'http://127.0.0.1:8787/'; // (BASE: as tests/ci/invariants.sh gives it to every test of its list)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -40,11 +41,11 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
       try { o = JSON.parse(line); } catch (e) { /* (not one of ours) */ }
       const F = window.__fail;
       if (o && o.cmd === 'calc') window.__asked.push(o.expr);
-      if (F && o && o.cmd === 'calc' && o.expr === F.expr) { setTimeout(() => window.QalcBridge.receiveText(JSON.stringify(F.mode === 'stop' ? { id: o.id, ok: false, code: 'cancelled', error: 'The calculation was stopped' } : { id: o.id, ok: true, timeout: true, result: '', messages: [] })), 5); return; }
+      if (F && o && o.cmd === 'calc' && window.__bare(o.expr) === window.__bare(F.expr)) { setTimeout(() => window.QalcBridge.receiveText(JSON.stringify(F.mode === 'stop' ? { id: o.id, ok: false, code: 'cancelled', error: 'The calculation was stopped' } : { id: o.id, ok: true, timeout: true, result: '', messages: [] })), 5); return; }
       send(line);
     };
   };
-  await page.evaluate(hook);
+  await page.evaluate(BARE_IN_PAGE); await page.evaluate(hook);
 
   // ---- FK01
   await page.evaluate(() => { const f = document.getElementById('expr'); f.value = 'x^2 − 5x + 6 = 0'; f.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -79,13 +80,13 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
   await type('11.25', '12'); // (column B is worked out again too: 3 + 2 is kept, so its cell is changed)
   await page.evaluate(() => { window.__fail = { expr: '(4) + (2)', mode: 'slow' }; });
   await type('3', '4'); await type('12', '13'); await type('13', '14'); await type('14', '15');
-  const n = await page.evaluate(() => window.__asked.filter((e) => e === '(4) + (2)').length);
+  const n = await page.evaluate(() => window.__asked.filter((e) => window.__bare(e) === '4+2').length);
   check('FK03', 'a sum that takes too long: asked twice, then kept', n === 2, n);
   // ---- FK04: a new memo of lines, in the page's storage, the page loaded again
   await page.evaluate(() => { window.qalcPause(); localStorage.setItem('qalc.notes', JSON.stringify({ cur: 0, memos: [{ title: 'L', lines: ['11.25 + 1', '22.5 + 2', '#1 × 2'] }] })); });
   await page.reload();
   await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 60000 });
-  await page.evaluate(hook);
+  await page.evaluate(BARE_IN_PAGE); await page.evaluate(hook);
   await page.evaluate(() => { window.__fail = { expr: '11.25 + 1', mode: 'stop' }; });
   await page.evaluate(async () => { window.qalcOpen('tools'); await new Promise((r) => setTimeout(r, 700)); document.querySelector('.panel.open .tool-row[data-tool="memo"]').click(); });
   await sleep(2500);
@@ -96,7 +97,7 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
   const l2 = await lines();
   await page.evaluate(() => { window.__fail = { expr: '7.5 + 1', mode: 'slow' }; window.__asked = []; });
   await type('11.25 + 1', '7.5 + 1'); await type('22.5 + 3', '22.5 + 4'); await type('22.5 + 4', '22.5 + 5'); await type('22.5 + 5', '22.5 + 6');
-  const slow = await page.evaluate(() => window.__asked.filter((e) => e === '7.5 + 1').length);
+  const slow = await page.evaluate(() => window.__asked.filter((e) => window.__bare(e) === '7.5+1').length);
   check('FK04', 'the lines: asked again after the engine stopped; too long: asked twice', /stopped/.test(l1[0]) && /12\.25/.test(l2[0]) && /24\.5/.test(l2[2]) && slow === 2, { l1, l2, slow });
   check('FK--', 'no page errors', errors.length === 0, errors);
   await browser.close();
