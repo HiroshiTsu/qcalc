@@ -85,7 +85,8 @@
   async function undoAfterFailure(ru) {
     const keys = putBackKeys(ru), defs = ru.defs ? await putBackDefs(ru) : null;
     if (!keys.length && !defs) { store.del(RESET_STEP); store.del(RESET_UNDO); } else putBackLater(ru, keys, defs);
-    messageSheet(tr('t.nothing-was-changed-the-data.59da10', 'Nothing was changed: the data could not be saved (the storage of QCalc is full). What was here before was put back.',
+    messageSheet(keys.length || defs ? tr('t.the-data-could-not-be-saved.f2768d', 'The data could not be saved (the storage of QCalc is full). Part of what was here before is not back yet. The rest is put back the next time you open the app.', 'データを保存できませんでした（QCalc の保存場所がいっぱいです）。前のデータの一部は、まだ戻っていません。次にアプリを開いたときに、続きを戻します。')
+      : tr('t.nothing-was-changed-the-data.59da10', 'Nothing was changed: the data could not be saved (the storage of QCalc is full). What was here before was put back.',
       '何も変えていません：データを保存できませんでした（QCalc の保存場所がいっぱいです）。前のデータに戻しました。'), true);
   }
   async function resetAll(chosen) { // await-ok(4): a reset the user confirmed; the store is held (storeFrozen) at its end, before the page starts again
@@ -163,13 +164,26 @@
     return !left.variables.length && !left.functions.length;
   }
   // ((RS-1) not all put back (keys: those not held; defs: see putBackDefs): what is left stays in the copy, for the next start; three starts at most,
-  // and (UD-b, UD-c) only what is left, so that what is made meanwhile is not taken back
+  // and (UD-b, UD-c) only what is left, so that what is made meanwhile is not taken back. After them it is said what is lost (fix/undo-words-221,
+  // the owner's decision of 12-22), and the copy goes when that was read ("OK"): closed by something else, it is tried and said again at the next start
   function putBackLater(ru, keys, defs) {
     const tries = (Number(ru.tries) || 0) + 1; // num-ok: count
-    if (tries > 3) { store.del(RESET_STEP); store.del(RESET_UNDO); return; }
-    const left = Object.assign(keysLeft(ru, keys), { tries, defs: defs ? defs.defs : null, put: defs ? defs.put : null }, keys.length ? {} : { parts: ['defs'] });
+    const left = Object.assign(keysLeft(ru, keys), { tries: Math.min(tries, 3), defs: defs ? defs.defs : null, put: defs ? defs.put : null }, keys.length ? {} : { parts: ['defs'] });
     delete left.left;
     quietly(() => { store.persist(RESET_UNDO, left); store.persist(RESET_STEP, { at: ru.at, open: true }); });
+    if (tries > 3) lostSheet(left).then((a) => { if (a === 'ok') { store.del(RESET_STEP); store.del(RESET_UNDO); } }); // await-ok: the copy this message is about (no other is made while its mark is open)
+  }
+  // what could not be put back: the variables and functions with their values (all of them with "Copy", the long ones shortened here), and the
+  // names of the other parts
+  function lostSheet(ru) {
+    const D = ru.defs || { variables: [], functions: [] }, all = D.functions.map((f) => [f.sig || f.name, f.expr]).concat(D.variables.map((v) => [v.name, v.value])).map(([n, v]) => n + ' = ' + toDisplay(String(v)));
+    const parts = RESET_PARTS().filter(([k]) => ru.keys.some((x) => backupPartOf(x) === k)).map(([k, label]) => (k === 'history' ? tr('t.history.90ccd6', 'History', '履歴') : k === 'settings' ? tr('t.settings.c7f73b', 'Settings', '設定') : label));
+    const text = [tr('t.part-of-what-was-here-before.0329b7', 'Part of what was here before could not be put back.', '前のデータの一部を戻せませんでした。')];
+    if (all.length) text.push(trf('t.variables-and-functions-not.d64e92', 'Variables and functions not put back: {0}. Make them again in Lists › Your definitions.', '戻せなかった変数・関数：{0}。ユーザー定義で作り直してください。', all.map((t) => clip(t, 200)).join(JA ? '、' : ', ')));
+    if (parts.length) text.push(trf('t.not-put-back.9ae18d', 'Not put back: {0}.', '戻せなかったもの：{0}。', parts.join(JA ? '、' : ', ')));
+    const said = messageSheet(text.join('\n'), true);
+    if (all.length) $('#sheet .stitle').after(el('button', { class: 'lost-copy', text: tr('t.copy.af74f7', 'Copy', 'コピー'), onclick: () => copyText(all.join('\n')) }));
+    return said;
   }
   async function resetUndo(ru) { // await-ok(1): the undo of a reset the user asked for; the store is held at its end, before the page starts again
     // ((2.1.0, B-10 H01) the mark open again while Undo works: the app ended in the middle, its next start finishes it)

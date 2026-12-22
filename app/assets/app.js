@@ -216,7 +216,18 @@
     const st = store.get(RESET_STEP, null);
     if (st && typeof st === 'object' && st.open) {
       const ru = store.get(RESET_UNDO, null);
-      if (ru && typeof ru === 'object' && ru.at === st.at) resetPutBack = Object.assign({}, ru, { left: putBackKeys(ru) }); // (left: RS-1, putBackLater)
+      if (ru && typeof ru === 'object' && ru.at === st.at) {
+        let left = putBackKeys(ru);
+        // ((fix/undo-words-221) the last time: the copy itself is taken out of the storage first (it holds the same data twice), and put back when
+        // something is still not held: until then the notes were given up although there was room for them without the copy)
+        if (left.length && Number(ru.tries) >= 3) { // num-ok: count
+          const rest = keysLeft(ru, left);
+          quietly(() => store.del(RESET_UNDO));
+          left = putBackKeys(rest);
+          quietly(() => store.persist(RESET_UNDO, keysLeft(rest, left)));
+        }
+        resetPutBack = Object.assign({}, ru, { left }); // (left: RS-1, putBackLater)
+      }
       else store.del(RESET_STEP);
     }
   }
@@ -513,7 +524,11 @@
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
     const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));
     let gate = null; // (while the set_ans of a line's decimal may still have to follow: the requests that use ans wait for it)
+    // ((2.2.1, DL-b) while the engine's ans is another line's for one calculation (ownAns, until p is done): a calculation of = and what uses ans wait)
+    let held = null;
+    Bridge.holdAns = (p) => { held = p; p.then(() => { if (held === p) held = null; }); return p; }; // await-ok: opened only by the promise that set it (held === p)
     Bridge.send = (cmd, p) => {
+      if (held && cmd === 'calc' && p && (p.store || usesAns(p))) return held.then(() => Bridge.send(cmd, p));
       if (gate && cmd !== 'set_ans' && usesAns(p)) return gate.then(() => Bridge.send(cmd, p));
       if (ansLater && cmd !== 'set_ans') {
         if (usesAns(p)) {
@@ -3372,6 +3387,7 @@
     const edH = h && history.indexOf(h) >= 0 ? h : null;
     const rx = editRefs(expr, edH);
     if (rx.error) return { note: rx.error, error: true };
+    if (rx.own && (await rx.own()) !== null) return {}; // ((2.2.1, DL-b) an ans inside a word of the line edited: = works it out with that of the line
     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
     const r = lossPreview(addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, po), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes), rx.expr, po); // ((fix/interval-answer) as the preview under the field
     if (!edH) { const hint = casHint(rx.expr, r); if (hint) return { note: hint }; } // ((2.1.0, feature/cas-giac)
@@ -3431,7 +3447,8 @@
     // ((2.2.1, fix/busy-let-go-221, BL-01) an exception on the way (a request that could not be sent): no preview for this expression, and the mark
     // let go as after an answer. Until then it stayed, and no preview came until the app was started again
     let r = null;
-    try { r = await previewAnswer(rx, expr, edH); } catch (e) { try { console.error('preview', e); } catch (e2) { /* (no console) */ } }
+    // (DL-b: an ans inside a word of the line edited: no preview, = works it out with that of the line)
+    try { r = rx.own && (await rx.own()) !== null ? null : await previewAnswer(rx, expr, edH); } catch (e) { try { console.error('preview', e); } catch (e2) { /* (no console) */ } }
     finally { previewBusy = false; } // await-ok: the busy mark of this preview, let go when its answer is back (what is shown is checked on the next line)
     if (exprEl.gen.current(fg) && !committing && previewGen.current(cg) && edH === (histEdit ? histEdit.h : null)) showPreview(r);
     if (previewAgain) { previewAgain = false; runPreview(); }
@@ -8253,6 +8270,9 @@
     // the graph that fits the result, or else the expression (1.8.4: also in x and y, equations, functions)
     const gsrc = [insertText(h), h.expr].find((s) => s && graphRoute(s)) || null, groute = gsrc ? graphRoute(gsrc) : null;
     const gItem = groute ? ['g-plot', graphLabel(groute)] : null;
+    // ((2.2.1, DL-b) "other digits" not for a line whose ans (inside a word, ansπ) is not known, or has no exact value; asked for 600 ms at most)
+    const rxo = !h.tool && editRefs(h.expr, h), noDigits = !!rxo && !!rxo.own && rxo.hidden && (await Promise.race([rxo.own(), new Promise((r) => setTimeout(() => r(false), 600))])) === false;
+    if (history.indexOf(h) < 0) return;
     const more = fx ? [['f-diff', tr('t.differentiate.b1ed3c', 'Differentiate', '微分する')], ['f-int', tr('t.integrate.23d639', 'Integrate', '積分する')],
       gItem || ['f-plot', tr('t.draw-a-graph.aa4cd0', 'Draw a graph', 'グラフにする')], ['f-table', tr('t.table-of-values.1ce7f3', 'Table of values', '値の表')], ['f-subst', tr('t.substitute-a-value-for-x.8c3afc', 'Substitute a value for x', 'x に値を代入する')],
       ['f-solve', tr('t.solve-0-for-x.c633c0', 'Solve = 0 for x', '= 0 として x を求める')]] : [];
@@ -8286,7 +8306,7 @@
       ['note', h.note ? tr('t.change-the-note.1b2f12', 'Change the note', 'メモを変える') : tr('t.add-a-short-note.9cd96b', 'Add a short note', 'ひとことメモ')],
       ['l-size', tr('t.text-size-of-this-line.4c8f38', 'Text size of this line', 'この行の文字の大きさ')],
       ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']
-    ]), !!shownRoundNote(h)); // ((B-10 R6-06, J6-02) with what the next calculations use: read whole, not cut after 4 lines
+    ].filter((x) => x[0] !== 'digits' || !noDigits)), !!shownRoundNote(h)); // ((B-10 R6-06, J6-02) with what the next calculations use: read whole, not cut after 4 lines
     if (a === 'open') openToolLine(h);
     else if (a === 'steps') openSteps(h);
     else if (a === 'card') openCard(lcard);
@@ -10836,7 +10856,23 @@
     // ((2.2.1, fix/details-line-221, DL-a) hidden: an ans the engine reads inside a word of the line (ansπ), or may read and was not asked about:
     // it is still in rx.expr, and would be the ans of now
     rx.hidden = keptUses(expr, i).hidden.length > 0 || (!(h.uses && h.expr === expr) && mayHide(expr, []));
+    rx.own = () => (rx.hidden ? ownAns(expr, h, prec) : Promise.resolve(null)); // (DL-b)
     return rx;
+  }
+  // ((2.2.1, fix/undo-words-221, DL-b, the owner's decision of 12-22) the line h (its text e) worked out with the ans the engine reads inside a word
+  // of it (ansπ), which no value can be put in for: null when there is none (the engine is asked when it is not known), false when it is not known or
+  // that ans has no exact value, else run(f): f with the engine's ans that of the line, given back after it. Until then "Work it out with other
+  // digits" and the preview of the line being edited took the ans of now: 5, ansπ, 100, then ansπ with 30 digits was 100π
+  async function ownAns(e, h, prec) {
+    const got = await usesNow(h, e), hidden = QalcCore.lex.lineUses(e, got).hidden, i = history.indexOf(h);
+    if (!hidden.length) return got ? null : false;
+    const p = i >= 0 && hidden.every((d) => d === 1) ? history[ansIdx(i, 1)] : null, t = p && !p.approx ? insertText(p) : null;
+    if (!t) return false;
+    return async (f) => {
+      let done = () => { };
+      Bridge.holdAns(new Promise((r) => { done = () => r(null); }));
+      try { await Bridge.send('set_ans', { expr: t, precision: prec || curPrecision(), keep: false }); return await f(); } finally { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); done(); }
+    };
   }
   // ((2.2.1, fix/mem-refs-221, MM-1, MM-2) what M+ and M− add, read when the key is pressed: { v: the expression (none: ''), ex: the same for the
   // engine, error }. The line just worked out and kept in the field is its answer (#n), not its expression worked out again: after 7 and
@@ -33519,13 +33555,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (i < 0) return;
     const rx0 = editRefs(expr, h, n);
     if (rx0.error) { toast(rx0.error, 3500); return; } // (1.16.0: "#12" of a line that is gone)
+    const own = h.expr === expr && rx0.own ? await rx0.own() : null; // ((2.2.1, DL-b) an ans inside a word of it: that of the line)
+    if (own === false) { toast(tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 3500); return; }
     // ((2.0.0, 0-B) the approximate lines it uses worked out again with n digits first, when they can be; the answer the digits that are right)
     if (lineRefs(expr).length) await refineRefs(expr, h.n, n, clock.now() + Math.min(timeLimit() * 1000, 15000), 0);
     const calc = async (e) => { // ((2.1.0, LOW-5) and Giac
       const rx = editRefs(e, h, n);
       if (rx.error || !history.includes(h)) return { ok: false, error: rx.error };
       const ex = rx.expr, opts = Object.assign(lineOpts(h), { precision: n });
-      return withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, rx.approx, n));
+      const work = () => withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, rx.approx, n));
+      return own ? own(work) : work();
     };
     let r = await calc(expr);
     const vd = /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)\s*(.+)$/su.exec(expr);
@@ -35313,7 +35352,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   async function undoAfterFailure(ru) {
     const keys = putBackKeys(ru), defs = ru.defs ? await putBackDefs(ru) : null;
     if (!keys.length && !defs) { store.del(RESET_STEP); store.del(RESET_UNDO); } else putBackLater(ru, keys, defs);
-    messageSheet(tr('t.nothing-was-changed-the-data.59da10', 'Nothing was changed: the data could not be saved (the storage of QCalc is full). What was here before was put back.',
+    messageSheet(keys.length || defs ? tr('t.the-data-could-not-be-saved.f2768d', 'The data could not be saved (the storage of QCalc is full). Part of what was here before is not back yet. The rest is put back the next time you open the app.', 'データを保存できませんでした（QCalc の保存場所がいっぱいです）。前のデータの一部は、まだ戻っていません。次にアプリを開いたときに、続きを戻します。')
+      : tr('t.nothing-was-changed-the-data.59da10', 'Nothing was changed: the data could not be saved (the storage of QCalc is full). What was here before was put back.',
       '何も変えていません：データを保存できませんでした（QCalc の保存場所がいっぱいです）。前のデータに戻しました。'), true);
   }
   async function resetAll(chosen) { // await-ok(4): a reset the user confirmed; the store is held (storeFrozen) at its end, before the page starts again
@@ -35391,13 +35431,26 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return !left.variables.length && !left.functions.length;
   }
   // ((RS-1) not all put back (keys: those not held; defs: see putBackDefs): what is left stays in the copy, for the next start; three starts at most,
-  // and (UD-b, UD-c) only what is left, so that what is made meanwhile is not taken back
+  // and (UD-b, UD-c) only what is left, so that what is made meanwhile is not taken back. After them it is said what is lost (fix/undo-words-221,
+  // the owner's decision of 12-22), and the copy goes when that was read ("OK"): closed by something else, it is tried and said again at the next start
   function putBackLater(ru, keys, defs) {
     const tries = (Number(ru.tries) || 0) + 1; // num-ok: count
-    if (tries > 3) { store.del(RESET_STEP); store.del(RESET_UNDO); return; }
-    const left = Object.assign(keysLeft(ru, keys), { tries, defs: defs ? defs.defs : null, put: defs ? defs.put : null }, keys.length ? {} : { parts: ['defs'] });
+    const left = Object.assign(keysLeft(ru, keys), { tries: Math.min(tries, 3), defs: defs ? defs.defs : null, put: defs ? defs.put : null }, keys.length ? {} : { parts: ['defs'] });
     delete left.left;
     quietly(() => { store.persist(RESET_UNDO, left); store.persist(RESET_STEP, { at: ru.at, open: true }); });
+    if (tries > 3) lostSheet(left).then((a) => { if (a === 'ok') { store.del(RESET_STEP); store.del(RESET_UNDO); } }); // await-ok: the copy this message is about (no other is made while its mark is open)
+  }
+  // what could not be put back: the variables and functions with their values (all of them with "Copy", the long ones shortened here), and the
+  // names of the other parts
+  function lostSheet(ru) {
+    const D = ru.defs || { variables: [], functions: [] }, all = D.functions.map((f) => [f.sig || f.name, f.expr]).concat(D.variables.map((v) => [v.name, v.value])).map(([n, v]) => n + ' = ' + toDisplay(String(v)));
+    const parts = RESET_PARTS().filter(([k]) => ru.keys.some((x) => backupPartOf(x) === k)).map(([k, label]) => (k === 'history' ? tr('t.history.90ccd6', 'History', '履歴') : k === 'settings' ? tr('t.settings.c7f73b', 'Settings', '設定') : label));
+    const text = [tr('t.part-of-what-was-here-before.0329b7', 'Part of what was here before could not be put back.', '前のデータの一部を戻せませんでした。')];
+    if (all.length) text.push(trf('t.variables-and-functions-not.d64e92', 'Variables and functions not put back: {0}. Make them again in Lists › Your definitions.', '戻せなかった変数・関数：{0}。ユーザー定義で作り直してください。', all.map((t) => clip(t, 200)).join(JA ? '、' : ', ')));
+    if (parts.length) text.push(trf('t.not-put-back.9ae18d', 'Not put back: {0}.', '戻せなかったもの：{0}。', parts.join(JA ? '、' : ', ')));
+    const said = messageSheet(text.join('\n'), true);
+    if (all.length) $('#sheet .stitle').after(el('button', { class: 'lost-copy', text: tr('t.copy.af74f7', 'Copy', 'コピー'), onclick: () => copyText(all.join('\n')) }));
+    return said;
   }
   async function resetUndo(ru) { // await-ok(1): the undo of a reset the user asked for; the store is held at its end, before the page starts again
     // ((2.1.0, B-10 H01) the mark open again while Undo works: the app ended in the middle, its next start finishes it)

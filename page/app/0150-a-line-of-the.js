@@ -367,7 +367,23 @@
     // ((2.2.1, fix/details-line-221, DL-a) hidden: an ans the engine reads inside a word of the line (ansπ), or may read and was not asked about:
     // it is still in rx.expr, and would be the ans of now
     rx.hidden = keptUses(expr, i).hidden.length > 0 || (!(h.uses && h.expr === expr) && mayHide(expr, []));
+    rx.own = () => (rx.hidden ? ownAns(expr, h, prec) : Promise.resolve(null)); // (DL-b)
     return rx;
+  }
+  // ((2.2.1, fix/undo-words-221, DL-b, the owner's decision of 12-22) the line h (its text e) worked out with the ans the engine reads inside a word
+  // of it (ansπ), which no value can be put in for: null when there is none (the engine is asked when it is not known), false when it is not known or
+  // that ans has no exact value, else run(f): f with the engine's ans that of the line, given back after it. Until then "Work it out with other
+  // digits" and the preview of the line being edited took the ans of now: 5, ansπ, 100, then ansπ with 30 digits was 100π
+  async function ownAns(e, h, prec) {
+    const got = await usesNow(h, e), hidden = QalcCore.lex.lineUses(e, got).hidden, i = history.indexOf(h);
+    if (!hidden.length) return got ? null : false;
+    const p = i >= 0 && hidden.every((d) => d === 1) ? history[ansIdx(i, 1)] : null, t = p && !p.approx ? insertText(p) : null;
+    if (!t) return false;
+    return async (f) => {
+      let done = () => { };
+      Bridge.holdAns(new Promise((r) => { done = () => r(null); }));
+      try { await Bridge.send('set_ans', { expr: t, precision: prec || curPrecision(), keep: false }); return await f(); } finally { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); done(); }
+    };
   }
   // ((2.2.1, fix/mem-refs-221, MM-1, MM-2) what M+ and M− add, read when the key is pressed: { v: the expression (none: ''), ex: the same for the
   // engine, error }. The line just worked out and kept in the field is its answer (#n), not its expression worked out again: after 7 and
