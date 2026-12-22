@@ -10752,6 +10752,17 @@
     if (!rx.error) rx.expr = applyUnc(ansUses(expr).length ? withAns(expr, i, prec) : rx.expr, h.unc);
     return rx;
   }
+  // ((2.2.1, fix/mem-refs-221, MM-1, MM-2) what M+ and M− add, read when the key is pressed: { v: the expression (none: ''), ex: the same for the
+  // engine, error }. The line just worked out and kept in the field is its answer (#n), not its expression worked out again: after 7 and
+  // ans × 3 (21), M+ added 63, ans being 21 then. #n and ans are read as by = and the preview: until then "#1" went to the engine as it
+  // stands, where # starts a comment, and M+ added 0 without a word
+  function memValue() {
+    const raw = exprEl.value.trim(), own = !raw ? history[history.length - 1] : kept && raw === kept.raw ? kept.h : null;
+    if (own ? !insertText(own) && !raw : !raw) return { v: '', ex: '', error: '' };
+    const v = own ? (own.n ? '#' + own.n : insertText(own) || '') : withoutOpenTo(normalizeExpr(raw));
+    const rx = editRefs(v, !own && histEditing() ? histEdit.h : null);
+    return { v, ex: rx.expr, error: rx.error || '' };
+  }
   // ((2.1.0, LOW-5) and cas: a line of Giac edited into one of the engine kept "Calculated with Giac" and Giac's old answer, which #n with
   // more digits then used; ign and units likewise: an edited line kept the operator the engine had ignored and the units of its old answer)
   // ((2.2.0, ChatGPT's 2nd review, QRF-57) and how a value kept from a tool was rounded (shownRound, shownHow, round, formula): a line of a tool edited
@@ -26166,31 +26177,31 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function memOp(op) {
     if (!proGate('memkeys')) return Promise.resolve();
     if (op === 'MC') { memGen.next(); memory = ''; store.persist('qalc.memory', memory); showMemory(); return Promise.resolve(); }
-    let v = '';
+    let m = null;
     if (op !== 'MR') {
-      // (what M+ and M− add: the field as it is when pressed, or else the newest result)
-      const raw = exprEl.value.trim();
-      v = raw ? withoutOpenTo(normalizeExpr(raw)) : (history.length ? insertText(history[history.length - 1]) : '');
-      if (!v || v.indexOf('□') >= 0) { toast(tr('t.type-a-value-or-calculate.7d2aad', 'Type a value or calculate one first', '先に値を入れるか、計算してください'), 2000); return Promise.resolve(); }
+      // (what M+ and M− add: the field as it is when pressed, or else the newest result: memValue)
+      m = memValue();
+      if (!m.v || m.v.indexOf('□') >= 0) { toast(tr('t.type-a-value-or-calculate.7d2aad', 'Type a value or calculate one first', '先に値を入れるか、計算してください'), 2000); return Promise.resolve(); }
+      if (m.error) { toast(m.error, 3500); return Promise.resolve(); }
       if (!engineReady) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return Promise.resolve(); }
     }
     const g = memGen.now();
     if (op === 'MR' && !memQueue.waiting) { memRecall(); return Promise.resolve(); } // (nothing on its way: at once)
     memQueue.waiting++;
-    memQueue.last = memQueue.last.then(() => (memGen.current(g) ? (op === 'MR' ? memRecall() : memAdd(op, v, g)) : null)).catch(() => {}).then(() => { memQueue.waiting--; });
+    memQueue.last = memQueue.last.then(() => (memGen.current(g) ? (op === 'MR' ? memRecall() : memAdd(op, m, g)) : null)).catch(() => {}).then(() => { memQueue.waiting--; });
     return memQueue.last;
   }
   function memRecall() {
     if (memory) insert(toDisplay(wrapValue(memory)), 0, false); else toast(tr('t.the-memory-is-empty.8632ff', 'The memory is empty', 'メモリーは空です'), 1500);
   }
-  async function memAdd(op, v, g) {
+  async function memAdd(op, m, g) {
     // ((2.2.1, CW-1) with input: true, the value as a line of the history keeps it (keptValue: its exact form, or an approximate decimal with
     // its ±), not the answer shown; as a preview, which changes nothing (a definition in the field, save(7, "zz"), is not run: the engine
     // says it is deferred, and nothing is added, as before)
-    const ex = '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + v + ')';
+    const ex = '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + m.ex + ')';
     const r = await Bridge.send('calc', { expr: ex, opts: Object.assign(engineOpts(), { base: 10 }), timeout: 3000, store: false, preview: true, input: true });
     if (!memGen.current(g)) return; // ((CW-2) MC meanwhile
-    const t = r.ok && !r.timeout ? keptValue(r, ex, v) : '';
+    const t = r.ok && !r.timeout ? keptValue(r, ex, m.v) : '';
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (!t || err) { toast(localMessage(r.error || (err && err.text)) || tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
     memory = t;
