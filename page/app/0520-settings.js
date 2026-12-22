@@ -326,7 +326,7 @@
     if (S.lang !== (LANG_AUTO ? 'auto' : LANG)) { setLanguage(S.lang); return; }
     // another number format: the expression being typed is written again in it, the keys and the
     // history follow (what is saved is in the engine's form and does not change)
-    const field = toInternal(exprEl.value), wasNF = NF, typed = store.formBefore(), undoAgain = exprEl.undoTexts();
+    const field = toInternal(exprEl.value), wasNF = NF, typed = store.formBefore(), undoAgain = exprEl.undoTexts(toInternal, toDisplay);
     applyNumFmt();
     if (!!$('#memrow') && $('#memrow').hidden === !!S.memkeys) buildKeypad(); // the memory keys shown or hidden
     else if (rpnKeys !== !!S.rpn) buildKeypad(); // ((1.22.0, 7) = or ENTER

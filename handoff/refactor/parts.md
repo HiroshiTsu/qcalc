@@ -1,6 +1,6 @@
 # app.js の部品のつながり（core/tools/parts.mjs で作った。手で直さない）
 
-2.2.0 の D-056【３】：部品を本当の script にするための数。部品の外の名前（ページの関数 start() の名前でほかの部品にあるもの）を使う数 **2465**、start() の let（共有の状態）**124**。どちらも下がるだけ（core/tools/parts-limits.json、CI）。
+2.2.0 の D-056【３】：部品を本当の script にするための数。部品の外の名前（ページの関数 start() の名前でほかの部品にあるもの）を使う数 **2463**、start() の let（共有の状態）**124**。どちらも下がるだけ（core/tools/parts-limits.json、CI）。
 名前空間 QC の script から start() に入る名前（今は 15：decAlign、decAdd、decMul、decNeg、decCmp、decDivText、decText、rotAzEl、rotMul、rotAxis、rotFix、flipZ、rotQuat、quatRot、quatSlerp）は数えない。
 
 ## 部品ごと
@@ -14,15 +14,15 @@
 | 0050-number-format.js | 731〜959 | 5 | 44 | own, S, statsAmbiguous, trf, clip |
 | 0060-pro.js | 960〜1299 | 10 | 42 | own, S, lastSaved, PRO_INFO, proPrompt, trf, tr, Q3, toast, DEFAULTS |
 | 0070-history.js | 1300〜1498 | 10 | 32 | hasHistoryRoom, setAnsFromPage, ansBack, Bridge, ansLater, ANS_NONE, askUsesOf, debounce, keptStillNewest, syncWidget |
-| 0080-elements-1.js | 1499〜3003 | 85 | 25 | S, histEdit, histSel, histFiltered, setTextFactor, applyTextSize, history, syncLiveRow, textFactor, clampText |
-| 0085-key-tabs-fit.js | 3004〜3039 | 0 | 2 |  |
-| 0090-elements-2.js | 3040〜4067 | 71 | 38 | toInternal, normalizeJa, exprEl, debounce, kept, undoText, toDisplay, releaseKept, ML, mlFromField |
-| 0100-giac-1.js | 4068〜5567 | 130 | 27 | Bridge, S, engineOpts, tr, MAX_RESULT, settleLoss, plainerForms, trf, TAIL_RESULT, ansAgain |
-| 0110-giac-2.js | 5568〜7004 | 86 | 25 | history, referenceParts, ansOf, insertText, setAnsFromPage, ansLaterGiven, ansLater, Bridge, ansNowIndex, setAnsNos |
-| 0120-giac-3.js | 7005〜8300 | 133 | 20 | formGraphable, CF, FORMS, formValue, toast, tr, matrixExpr, boxText, resultNumbers, exactText |
-| 0130-next-steps-and-details-1.js | 8301〜8992 | 82 | 11 | stepJob, tr, insertText, parseMatrix, functionOfX, outerParens, plainNumber, MONEY, nfKey, NF |
-| 0140-next-steps-and-details-2.js | 8993〜10392 | 29 | 8 | STEPX, tr, trf, engineOpts, Bridge, toast, sheetResolve, closeSheet, kept, releaseKept |
-| 0150-a-line-of-the.js | 10393〜11433 | 130 | 44 | tr, fromBand, trf, history, exprEl, exprChanged, engineOpts, S, kept, releaseKept |
+| 0080-elements-1.js | 1499〜2997 | 85 | 25 | S, histEdit, histSel, histFiltered, setTextFactor, applyTextSize, history, syncLiveRow, textFactor, clampText |
+| 0085-key-tabs-fit.js | 2998〜3033 | 0 | 0 |  |
+| 0090-elements-2.js | 3034〜4061 | 69 | 38 | toInternal, exprEl, debounce, kept, releaseKept, ML, mlFromField, pruneTapMarks, wholeBtn, fromBand |
+| 0100-giac-1.js | 4062〜5561 | 130 | 27 | Bridge, S, engineOpts, tr, MAX_RESULT, settleLoss, plainerForms, trf, TAIL_RESULT, ansAgain |
+| 0110-giac-2.js | 5562〜6998 | 86 | 25 | history, referenceParts, ansOf, insertText, setAnsFromPage, ansLaterGiven, ansLater, Bridge, ansNowIndex, setAnsNos |
+| 0120-giac-3.js | 6999〜8294 | 133 | 20 | formGraphable, CF, FORMS, formValue, toast, tr, matrixExpr, boxText, resultNumbers, exactText |
+| 0130-next-steps-and-details-1.js | 8295〜8986 | 82 | 11 | stepJob, tr, insertText, parseMatrix, functionOfX, outerParens, plainNumber, MONEY, nfKey, NF |
+| 0140-next-steps-and-details-2.js | 8987〜10386 | 29 | 8 | STEPX, tr, trf, engineOpts, Bridge, toast, sheetResolve, closeSheet, kept, releaseKept |
+| 0150-a-line-of-the.js | 10387〜11433 | 130 | 44 | tr, fromBand, trf, history, exprEl, exprChanged, engineOpts, S, kept, releaseKept |
 | 0160-examples.js | 11434〜11644 | 15 | 8 | tr, setExpr, exprEl, commit, toolWith, decSign, openLoanTool, openPlotWith, panelStack, closePanel |
 | 0170-catalogs.js | 11645〜12358 | 28 | 12 | Bridge, tr, own, regionCurrency, fxRate, I18N, panel, listTabs, trf, debounce |
 | 0180-plot.js | 12359〜12640 | 13 | 12 | tr, commaMode, isDigit, normalizeExpr, hasVar, Bridge, engineNum, engineOpts, localMessage, sliderLetters |
@@ -82,8 +82,8 @@
 | 0100-giac-1.js | 40 | GIAC_ONLY, GIAC_ONLY_RE, casOn, casKind, casRuleForm, casLoading, casLoad, CAS_FAIL, casFailText, CAS_PLAIN, casShownPlain, CK_PTS |
 | 0300-3d-plot-2.js | 40 | volumeColor, CV, CT, triBuf, LAMP, lampMap, lampLit, boxBlur, floorShadow, lampInBox, floorLayer, smoothStep |
 | 0460-statistics-1.js | 39 | STAT_MAX, statTableOk, STAT_EX, statMedian, statSum, statOne, allSame, statLine, statR2, NOTE_MAX, NOTE_TOTAL, NOTE_NAME_CH |
+| 0090-elements-2.js | 33 | normalizeJa, normalizeField, fieldSteps, noteField, withoutOpenTo, mathEl, mvMarks, mathMarks, revealIn, callKind, SUP_TO_DIGIT, UNIT_SIGNS |
 | 0445-everyday-calculations-2.js | 33 | investLine, INVEST, pctAuto, signed, signedD, HUNDRED, ONE, decExpr, D0, decAbs, decPct, decFrac |
-| 0090-elements-2.js | 32 | normalizeField, fieldSteps, noteField, withoutOpenTo, mathEl, mvMarks, mathMarks, revealIn, callKind, SUP_TO_DIGIT, UNIT_SIGNS, unitsTeX |
 | 0190-sliders.js | 31 | SL_KEY2D, SL_KEY3D, SL_MAX, SL_NOT, SL_TOKEN, slIsLetter, sliderLetters, withSliders, SL_DEF, SLV, sliderOf, sliderSet |
 | 0310-3d-plot-3.js | 29 | showAngle3d, shadowCrossFade, turnShadow, MV, newMesh, pp, lineSeg, curveSeg, arcSeg, earClip, revolve, profileOutline |
 | 0550-export.js | 29 | plainNumber, HIST_HEAD, HIST_KIND, HIST_VALUE, HIST_CONTEXT, csvContext, readContext, mapSnapshot, HIST_FORM, FIT_FORM, fitFormOk, histArith |
@@ -121,10 +121,10 @@
 | 0450-conversion.js | 7 | FUEL, fuelTo, fuelFrom, MY_CURRENCY, CONV_KINDS, KIND_ALIASES, JP_UNIT_KIND |
 | 0200-calculus-in-the-2d.js | 4 | MEAS_X, MEAS_Y, measRound, measSeen |
 | 0560-quick-ways-into-the.js | 4 | quickApi, quickLabels, QUICK_WORDS, quickMatches |
-| 0085-key-tabs-fit.js | 3 | TAB_SIGNS, fitKeyTabs, normalizeJa |
 | 0160-examples.js | 3 | STARTERS, EXAMPLES, TIPS |
 | 0380-user-definitions.js | 3 | DEF_TIMEOUT, noteNames, deletedNotSaved |
 | 0030-bridge.js | 2 | Bridge, ANS_NONE |
+| 0085-key-tabs-fit.js | 2 | TAB_SIGNS, fitKeyTabs |
 | 0410-memory-keys.js | 2 | memQueue, memGen |
 | 0420-what-is-new.js | 2 | NEWS_VERSION, newsOlder |
 | 0510-result-actions.js | 2 | beforeNote, copyActs |

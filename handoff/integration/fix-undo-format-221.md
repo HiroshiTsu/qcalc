@@ -1,6 +1,6 @@
 # fix/undo-format-221：数の書き方を変えた後の「元に戻す」（2.2.1）
 
-- 担当：QCalc実装3（付録 D）。基点：integration/2.2.1 ab9aecb1。触った所：page/app/0080、0090、0520（settingsChanged）。文は変えていない。
+- 担当：QCalc実装3（付録 D）。基点：integration/2.2.1 ab9aecb1。触った所：page/app/0150、0520（settingsChanged）。文は変えていない。
 
 ## 9 項目（UF-1、低）
 

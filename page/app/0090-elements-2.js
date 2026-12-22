@@ -40,7 +40,7 @@
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
   // The steps of the input field, for Ctrl+Z and Ctrl+Y of a hardware keyboard (1.12.0): every
   // change, typing in a row (within 0.7 s) as one step
-  const fieldSteps = { past: [], future: [], last: '', t: 0, quiet: false }; exprEl.steps = fieldSteps; // (steps: for undoTexts)
+  const fieldSteps = { past: [], future: [], last: '', t: 0, quiet: false };
   function noteField() {
     const v = exprEl.value;
     if (fieldSteps.quiet || v === fieldSteps.last) return;

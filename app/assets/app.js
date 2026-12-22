@@ -3083,12 +3083,6 @@
     fieldSteps.future = [];
     fieldSteps.last = v; fieldSteps.t = now;
   }
-  // ((2.2.1, fix/undo-format-221, UF-1) the texts kept for taking back (Undo after AC, Ctrl+Z, Ctrl+Y), when the number format changes: read in
-  // the format of now; the function given back writes them in the new one. Until then 2,5 × 2 came back as it was, and "." reads it as [2  10]
-  exprEl.undoTexts = () => {
-    const undo = undoText === null ? null : toInternal(undoText), F = fieldSteps, [past, future, last] = [F.past.map(toInternal), F.future.map(toInternal), toInternal(F.last)];
-    return () => { if (undo !== null) undoText = toDisplay(undo); F.past = past.map(toDisplay); F.future = future.map(toDisplay); F.last = toDisplay(last); };
-  };
   function stepField(back) {
     const from = back ? fieldSteps.past : fieldSteps.future, to = back ? fieldSteps.future : fieldSteps.past;
     if (!from.length) return false;
@@ -11295,6 +11289,12 @@
     walk(formDrafts);
     if (changed) saveDrafts();
   }
+  // ((2.2.1, fix/undo-format-221, UF-1) the texts kept for taking back (Undo after AC, Ctrl+Z, Ctrl+Y), when the number format changes: read in
+  // the format of now; the function given back writes them in the new one. Until then 2,5 × 2 came back as it was, and "." reads it as [2  10]
+  exprEl.undoTexts = (read, write) => {
+    const undo = undoText === null ? null : read(undoText), F = fieldSteps, [past, future, last] = [F.past.map(read), F.future.map(read), read(F.last)];
+    return () => { if (undo !== null) undoText = write(undo); F.past = past.map(write); F.future = future.map(write); F.last = write(last); };
+  };
 
   // ============================================================ panels
   const panelStack = [];
@@ -33784,7 +33784,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (S.lang !== (LANG_AUTO ? 'auto' : LANG)) { setLanguage(S.lang); return; }
     // another number format: the expression being typed is written again in it, the keys and the
     // history follow (what is saved is in the engine's form and does not change)
-    const field = toInternal(exprEl.value), wasNF = NF, typed = store.formBefore(), undoAgain = exprEl.undoTexts();
+    const field = toInternal(exprEl.value), wasNF = NF, typed = store.formBefore(), undoAgain = exprEl.undoTexts(toInternal, toDisplay);
     applyNumFmt();
     if (!!$('#memrow') && $('#memrow').hidden === !!S.memkeys) buildKeypad(); // the memory keys shown or hidden
     else if (rpnKeys !== !!S.rpn) buildKeypad(); // ((1.22.0, 7) = or ENTER
