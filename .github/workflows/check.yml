@@ -46,6 +46,8 @@ jobs:
           node-version: '22.23.5'
       - name: Install the development tools (package-lock.json, no install scripts)
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: No marks of a merge left unresolved in any file (2.2.1, the reviewer 12-22)
+        run: "! git grep -nE '^(<<<<<<<|>>>>>>>) ' -- ."
       - name: Type check (strict, erasableSyntaxOnly)
         run: npm run typecheck
       - name: The committed qalc-core.js is what tsc gives from core/src (and an ES2020 script without ?. ?? #)
@@ -124,8 +126,12 @@ jobs:
         run: node --test tests/refactor/k4-waits.cjs
       - name: 2.2.1 stage 4, the rest of K7 (engineForm, inputNotes, casKind and toGiac read no text in quotes, tests/refactor/k4b-readers.cjs)
         run: node --test tests/refactor/k4b-readers.cjs
+      - name: An answer that did not come is not kept (T6 of appendix D; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/failed-not-kept-221.cjs
       - name: The history's CSV file and the history kept (ChatGPT's 3rd review of 2.2.0, A1-A6, A13, A11 of the CSV; QCalc実装2) - failed before its fix
         run: node --test tests/refactor/csv-hist-review7.cjs
+      - name: A mark put on for a wait is let go whatever ends the wait (T5 of appendix D; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/busy-let-go-221.cjs
       - name: ChatGPT's 37 cases of its 3rd review of 2.2.0 (A1-A16) as written; the 3 the owner decided otherwise are listed with their reasons (D-078, D-080), any other failure stops (step 0 of ChatGPT's plan of refactoring)
         run: node tests/refactor/chatgpt-review-221.mjs
       - name: What the page sends to Giac never stores in Giac's session ("=>" and "=<" are stores there, ≥ and ≤ for the engine; RF-1 of the review of 12-21, K2) - failed before its fix
@@ -146,6 +152,18 @@ jobs:
         run: node --test tests/refactor/k4-fresh-persist.cjs
       - name: What is kept in the same number format is read letter by letter in the 10 languages, words and dates in every format, what 2.2.0 kept too (2.2.1, UP-1 and UP-2; QCalc実装3) - failed before its fix
         run: node --test tests/refactor/persist-words-221.cjs
+      - name: What Undo brings back after another number format (UF-1; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/undo-format-221.cjs
+      - name: The steps kept in the history, in the angle unit they are written in (ST-1; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/steps-angle-221.cjs
+      - name: What M+ and M- add - the answer of the line kept, of #n (MM-1, MM-2; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/mem-refs-221.cjs
+      - name: The details of a line are of that line - its ans, its #n, its angle unit (DT-1; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/details-line-221.cjs
+      - name: The form's result under its boxes is not an answer the engine left unworked out (FM-1; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/form-preview-221.cjs
+      - name: The note on radians is for the unit of the line (NA-1; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/note-angle-221.cjs
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
         run: node core/tools/ratchet.mjs
       - name: The TypeScript errors of app.js (checkJs) may not go up (2.2.0)
@@ -282,7 +300,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: ['', 'de-lima', 'ja-tokyo', 'new']
+        # (2.2.1, the reviewer 12-22 10:5x: five chats push at once and wait for a runner; the four variants are most of a run) all four where
+        # branches are put together and released (integration/, review/integ…, release/, main) and for a pull request; the plain one alone on
+        # the branch of one fix, which is put together, and run with all four, before it goes into integration/
+        variant: ${{ fromJSON((github.event_name == 'pull_request' || github.ref_name == 'main' || startsWith(github.ref_name, 'integration/') || startsWith(github.ref_name, 'review/integ') || startsWith(github.ref_name, 'release/')) && '["", "de-lima", "ja-tokyo", "new"]' || '[""]') }}
     env:
       INV_VARIANT: ${{ matrix.variant }}
     steps:

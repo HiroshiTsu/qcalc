@@ -1231,7 +1231,9 @@ const k = (kind, part, more) => Object.freeze(Object.assign({ kind, part }, more
 const t = (part, ...fields) => k('table', part, { fields: Object.freeze(fields) });
 const ROW = LINE_KINDS;
 const COMMENT = '^\\s*(#(?![\\d?])|\\/\\/)';
-const CELL_WORDS = COMMENT + '|^[^0-9０-９]*$|(^|[^\\d.])(?!\\d{1,3}(\\.\\d{3})+(?![\\d.]))\\d+(\\.\\d+){2,}|^\\s*(?![A-Z]{3}\\s)\\p{L}{3,}[^-=+*/^()#−×÷]*$';
+const CELL_WORDS = COMMENT + '|^[^0-9０-９]*$|^(?=[\\p{L}\\d\\s.,:]*$)([^]*[^\\d.])?(?!\\d{1,3}(\\.\\d{3})+(?![\\d.]))\\d+(\\.\\d+){2,}';
+const CELL = new RegExp(CELL_WORDS, 'u');
+const cellWord = (text) => CELL.test(text);
 const PAGE_KEYS = Object.freeze({
     'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('data', 'history'),
     'qalc.memory': k('data', 'history'), 'qalc.ansnos': k('data', 'history'), 'qalc.histimport': k('count', 'history', { file: false }),
@@ -1266,7 +1268,7 @@ const PAGE_KEYS = Object.freeze({
     'qalc.rpn': k('data', null), 'qalc.resetundo': k('data', null), 'qalc.resetstep': k('data', null),
     'qalc.nfcache': k('data', null), 'qalc.dev.*': k('text', null), 'qalc.tempfuncs': k('data', null)
 });
-return Object.freeze({ registry, PAGE_KEYS });
+return Object.freeze({ registry, cellWord, PAGE_KEYS });
 })();
 // ---- core/src/result.ts
 core.result = (function () {

@@ -111,10 +111,23 @@ const cases = [
   ['RGJ1', 'Java: a catch with nothing in it, not even why (javaCatches, T6)', ['app/src/Guard.java', 'class Guard { void f() { try { g(); } catch (Exception e) {\n    }\n } void g() { } }\n'], 1],
   ['RGJ2', 'Java: the same with why, and a time marked // clock-ok: → not counted', ['app/src/Guard.java', 'class Guard { long f() { try { g(); } catch (Exception e) {\n // (nothing to do)\n }\n return System.currentTimeMillis(); // clock-ok: a name\n } void g() { } }\n'], 0],
   ['RGJ3', 'Java: the time of day for how long something takes (javaClock)', ['app/src-ar/Guard.java', 'class Guard { long f() {\n return System.currentTimeMillis() + 500;\n } }\n'], 1],
+  // ((2.2.1, T8 of appendix D) the same faults written in the tools' and the drawing's own scripts: until then only app.js was counted
+  ['RG90', 'a request with preview: false in a tool (effects, it-la.js)', ['it-la.js', "\n;(function (A) { return A.Bridge.send('set_ans', { expr: 'x', preview: false }); });\n"], 1],
+  ['RG91', "store.persist of a tool → not counted; A.store.set in it → counted (rawStores, ar.js)", ['ar.js', "\n;(function (A) { A.store.set('qalc.guard', 1); });\n"], 1],
+  ['RG92', 'the same with A.store.persist → not counted', ['ar.js', "\n;(function (A) { A.store.persist('qalc.guard', 1); });\n"], 0],
+  ['RG93', "A.Bridge.send('calc') in a tool (engine, it-emb.js)", ['it-emb.js', "\n;(function (A) { return A.Bridge.send('calc', {}); });\n"], 1],
+  ['RG94', 'a Map of answers kept at the top of a tool (caches, it-ml.js)', ['it-ml.js', '\n;(function () { const guardKept = new Map(); return (k) => guardKept.get(k); })();\n'], 1],
+  ['RG95', 'a Set for the work of one call of a tool → not counted', ['it-ml.js', '\n;(function () { return function (xs) { const seen = new Set(); return xs.filter((x) => !seen.has(x) && seen.add(x)); }; })();\n'], 0],
+  ['RG96', 'a shared state written after an await in a tool, no check (awaitWrites, it-sys.js)', ['it-sys.js', '\n;(function (U) { return async function guardLate() { const r = await Promise.resolve(1); U.guard = r; }; })({});\n'], 1],
+  ['RG97', 'a generation counted by hand in a tool (latest, ar.js)', ['ar.js', '\n;(function () { let fooSeq = 0; return () => ++fooSeq; })();\n'], 1],
+  ['RG98', 'the time read without the clock in a tool (clock, ar.js)', ['ar.js', '\n;(function () { return Date.now(); });\n'], 1],
+  ['RG99', 'an expression read by a regular expression of its own in a tool (exprRegex, it-la.js)', ['it-la.js', "\n;(function (t) { return /[\\p{L}_]+/u.exec(t); });\n"], 1],
+  ['RG100', 'localStorage written by a tool (rawStorage, mathview.js)', ['mathview.js', "\n;(function () { localStorage.setItem('qalc.guard', '1'); });\n"], 1],
+  ['RG101', 'a value compared as a Number in a tool (numCompare, it-test.js)', ['it-test.js', "\n;(function (a) { return Number(a) === 1; // num-ok: none\n});\n"], 1],
 ];
 // ((2.2.1, T3 of appendix C, M4) no number of cases to write again with each case: every id once, and at least FLOOR cases (raised on
 // purpose, not with each case added; two branches that each add cases no longer clash here)
-const FLOOR = 69;
+const FLOOR = 81;
 // (--ids: only those two, no run: the job "merged" of CI)
 if (process.argv.includes('--ids')) {
   const twice0 = cases.map((c) => c[0]).filter((id, i, a) => a.indexOf(id) !== i);

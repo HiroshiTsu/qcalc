@@ -70,9 +70,23 @@ const OWN = readdirSync(ASSETS).filter((f) => f.endsWith('.js') && !/^i18n-/.tes
 const NUM_READERS = new Set(['exprNum', 'approxExpr', 'boxNum', 'boxAmount', 'statVal', 'numOf']);
 const MARK = /\/\/\s*num-ok:\s*(draw|count|index|approx)\b/;
 
+// ((2.2.1, T8 of appendix D of handoff/plan/refactor-prevention-221.md) the script the guards of the faults (K2 to K5, K7, K10) read:
+// app.js, and each of the tools' and the drawing's own scripts in turn (SPREAD, in measure). Until then they counted app.js only, and the
+// same fault written in it.js or cad.js passed
+let FILE = 'app.js';
+// (store, Bridge: the names of app.js, or the page's helpers given to a script: A.store, A.Bridge)
+const isHelper = (e, name) => (ts.isIdentifier(e) && e.text === name) || (FILE !== 'app.js' && ts.isPropertyAccessExpression(e) && e.name.text === name);
+
+// (each script read once: the kinds only look at its tree)
+const PARSED = new Map();
 function parse(file) {
-  const text = readFileSync(join(ASSETS, file), 'utf8');
-  return { text, lines: text.split('\n'), sf: ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS) };
+  let p = PARSED.get(file);
+  if (!p) {
+    const text = readFileSync(join(ASSETS, file), 'utf8');
+    p = { text, lines: text.split('\n'), sf: ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS) };
+    PARSED.set(file, p);
+  }
+  return p;
 }
 
 function scan(file) {
@@ -194,7 +208,7 @@ function storeWrites() {
 
 // the generations counted by hand in app.js: ++ or += 1 on a name or property ending in seq
 function handSeq() {
-  const { sf } = parse('app.js');
+  const { sf } = parse(FILE);
   const out = [];
   const NAME = /(?:seq|gen|job)$/i;
   const isSeq = (e) => (ts.isIdentifier(e) && NAME.test(e.text)) || (ts.isPropertyAccessExpression(e) && NAME.test(e.name.text));
@@ -219,7 +233,7 @@ function handSeq() {
 
 // the time read without the clock in app.js
 function rawTime() {
-  const { sf, lines } = parse('app.js');
+  const { sf, lines } = parse(FILE);
   const out = [];
   (function walk(n) {
     const isNow = ts.isCallExpression(n) && n.arguments.length === 0 && ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === 'Date' && n.expression.name.text === 'now';
@@ -245,11 +259,11 @@ const CLOCK_OK = /\/\/\s*clock-ok:\s*\S/;
 // ((2.2.0, D-056 【１】 EngineGate) the questions of app.js to the engine that do not go through the gate of the tools (askEngine):
 // Bridge.send('calc', …) outside the function askEngine
 function rawAsks() {
-  const { sf } = parse('app.js');
+  const { sf } = parse(FILE);
   const out = [];
   (function walk(n, inGate) {
     const gate = inGate || (ts.isFunctionDeclaration(n) && !!n.name && n.name.text === 'askEngine');
-    const hit = ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === 'Bridge'
+    const hit = ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && isHelper(n.expression.expression, 'Bridge')
       && /^(send|ask|commit)$/.test(n.expression.name.text) && n.arguments.length > 0 && ts.isStringLiteral(n.arguments[0]) && n.arguments[0].text === 'calc';
     if (hit && !gate) out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: 'Bridge.' + n.expression.name.text + "('calc')" });
     ts.forEachChild(n, (c) => walk(c, gate));
@@ -259,7 +273,7 @@ function rawAsks() {
 
 // ((2.2.1, stage 0, K2) the requests that may change something, outside engineCommit ((stage 1) any preview but true, any store but false)
 function effects() {
-  const { sf } = parse('app.js');
+  const { sf } = parse(FILE);
   const out = [];
   (function walk(n, inCommit) {
     const gate = inCommit || ((ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n)) && !!n.name && n.name.text === 'engineCommit');
@@ -289,12 +303,13 @@ const CACHE_OK = /\/\/\s*cache-ok:\s*\S/;
 // the callbacks that run while the call that gives them runs
 const SYNC_CALLBACK = /^(forEach|map|filter|some|every|reduce|reduceRight|find|findIndex|findLast|findLastIndex|sort|flatMap|replace|replaceAll|from)$/;
 function caches() {
-  const { sf, lines } = parse('app.js');
+  const { sf, lines } = parse(FILE);
   const isFn = (n) => ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) || ts.isArrowFunction(n) || ts.isMethodDeclaration(n) || ts.isGetAccessor(n) || ts.isSetAccessor(n);
   const fnOf = (n) => { for (let p = n.parent; p; p = p.parent) if (isFn(p)) return p; return null; };
   let start = null;
   (function find(n) { if (start) return; if (ts.isFunctionDeclaration(n) && n.name && n.name.text === 'start') { start = n; return; } ts.forEachChild(n, find); })(sf);
-  const longScope = (f) => !f || f === start;
+  // (a tool's script: its one function of the top, run once when it is read, holds what lives as long as the page, as start() of app.js)
+  const longScope = (f) => !f || f === start || (FILE !== 'app.js' && !fnOf(f));
   // whether a function made in a call runs only while that call runs: a callback of an array method, a function run at once, or a helper
   // kept in a const of the call that is only ever called (never given away, kept or given back)
   const syncFn = (f) => {
@@ -372,12 +387,12 @@ function caches() {
 }
 // ((2.2.1, stage 0, K4) store.set outside persist
 function rawStores() {
-  const { sf } = parse('app.js');
+  const { sf } = parse(FILE);
   const out = [];
   (function walk(n, inPersist) {
     // ((2.2.1, stage 3) persist is the method of the store (store.persist, 0020): a function or a method of that name)
     const gate = inPersist || ((ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) || ts.isMethodDeclaration(n)) && !!n.name && n.name.getText(sf) === 'persist');
-    if (!gate && ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === 'store' && n.expression.name.text === 'set')
+    if (!gate && ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && isHelper(n.expression.expression, 'store') && n.expression.name.text === 'set')
       out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.getText(sf).slice(0, 50) });
     ts.forEachChild(n, (c) => walk(c, gate));
   })(sf, false);
@@ -386,7 +401,7 @@ function rawStores() {
 // ((2.2.1, stage 0, K3) the functions that write a shared state after an await with no check of a generation in between
 const GEN = /(seq|Seq|gen|Gen|current|stale|live|latest|alive)/, AWAIT_OK = /\/\/\s*await-ok(?:\((\d+)\))?:\s*\S/, ELEMENT = /^(textContent|innerHTML|value|hidden|className|checked|disabled)$/;
 function awaitWrites() {
-  const { sf, lines } = parse('app.js');
+  const { sf, lines } = parse(FILE);
   const out = [];
   const isFn = (n) => ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) || ts.isArrowFunction(n) || ts.isMethodDeclaration(n);
   const names = (b, into) => { if (ts.isIdentifier(b)) into.add(b.text); else if (ts.isObjectBindingPattern(b) || ts.isArrayBindingPattern(b)) for (const e of b.elements) if (!ts.isOmittedExpression(e)) names(e.name, into); };
@@ -451,7 +466,7 @@ function awaitWrites() {
 //               looks at store.set only); "// storage-ok: <why>" on the line (the store itself)
 const STORAGE_OK = /\/\/\s*storage-ok:\s*\S/;
 function effectForms() {
-  const { sf } = parse('app.js');
+  const { sf } = parse(FILE);
   const out = [];
   const key = (n) => (ts.isIdentifier(n) ? n.text : ts.isComputedPropertyName(n) && ts.isStringLiteralLike(n.expression) ? n.expression.text : '');
   const risky = (name, v) => (name === 'preview' && (!v || v.kind !== ts.SyntaxKind.TrueKeyword)) || (name === 'store' && (!v || v.kind !== ts.SyntaxKind.FalseKeyword));
@@ -477,7 +492,7 @@ function effectForms() {
 //               (9007199254740993 and 9007199254740992). Compare decimals with QalcCore.numbers.decEq or decCmp; "// num-ok:
 //               draw|count|index|approx" on the line, as for numbers, when the Number is one of those
 function numCompare() {
-  const { sf, lines } = parse('app.js');
+  const { sf, lines } = parse(FILE);
   const out = [];
   const EQ = new Set([ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken, ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsToken]);
   const isNum = (e) => {
@@ -507,7 +522,7 @@ function numCompare() {
 const REGEX_OK = /\/\/\s*regex-ok:\s*\S/;
 const EXPR_NAME = /\\p\{L\}|\[A-Za-z_|\[a-zA-Z_/, EXPR_NUM = /\\d\+\(\?:\\\.\\d\+\)|\\d\*\\\.\?\\d\+|\\d\+\(\?:\[\.,\]\\d\+\)/;
 function exprRegex() {
-  const { sf, lines } = parse('app.js');
+  const { sf, lines } = parse(FILE);
   const out = [];
   (function walk(n) {
     let src = null;
@@ -523,7 +538,7 @@ function exprRegex() {
 }
 const LATE_MUTATORS = /^(push|pop|shift|unshift|splice|sort|reverse|fill|copyWithin|set|add|delete|clear)$/;
 function lateWrites() {
-  const { sf, lines } = parse('app.js');
+  const { sf, lines } = parse(FILE);
   const out = [];
   const isFn = (n) => ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) || ts.isArrowFunction(n) || ts.isMethodDeclaration(n);
   const names = (b, into) => { if (ts.isIdentifier(b)) into.add(b.text); else if (ts.isObjectBindingPattern(b) || ts.isArrayBindingPattern(b)) for (const e of b.elements) if (!ts.isOmittedExpression(e)) names(e.name, into); };
@@ -602,7 +617,7 @@ function rowLists() {
   return out;
 }
 function plainCaches() {
-  const { sf, lines } = parse('app.js');
+  const { sf, lines } = parse(FILE);
   const out = [];
   const plain = (v) => !!v && (ts.isObjectLiteralExpression(v) || ts.isArrayLiteralExpression(v)
     || (ts.isCallExpression(v) && /^Object\.create$/.test(v.expression.getText(sf))));
@@ -620,12 +635,12 @@ function plainCaches() {
   return out;
 }
 function rawStorage() {
-  const { sf, lines } = parse('app.js');
+  const { sf, lines } = parse(FILE);
   const out = [];
   (function walk(n) {
     if (ts.isCallExpression(n)) {
       const t = n.expression.getText(sf);
-      if (/^(window\.)?(localStorage|sessionStorage)\.(setItem|removeItem|clear)$/.test(t) || /^store\[\s*['"](set|del)['"]\s*\]$/.test(t)) {
+      if (/^(window\.)?(localStorage|sessionStorage)\.(setItem|removeItem|clear)$/.test(t) || /^(A\.)?store\[\s*['"](set|del)['"]\s*\]$/.test(t)) {
         const line = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
         if (!STORAGE_OK.test(lines[line - 1])) out.push({ line, what: t + ' in ' + ownerName(n, sf) });
       }
@@ -708,10 +723,15 @@ const javaClock = () => javaFind(/\bSystem\s*\.\s*currentTimeMillis\b/g, /\/\/\s
 // measure, the check, the summary and --update are made from it. They were five lists written by hand, and two branches that each
 // added a kind clashed in all five (M4). A new kind: one line here (and its function above); a third item names what it is counted
 // under (app.js when none).
-const APP_KINDS = [['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['rowLists', rowLists], ['numCompare', numCompare], ['exprRegex', exprRegex], ['testTree', testTree, 'tests'], ['javaCatches', javaCatches, 'java'], ['javaClock', javaClock, 'java']];
-const KINDS = ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 'engine'].concat(APP_KINDS.map(([k]) => k), ['testTexts', 'texts', 'orphans', 'tools']);
+// ((2.2.1, T8 of appendix D) the kinds counted in every script of QCalc's own, one count for each file: the limit of a script is its count
+// of 12-22 (ab9aecb1), made to go down as its faults are taken out; a new script starts at 0
+const SPREAD = [['latest', handSeq], ['clock', rawTime], ['engine', rawAsks], ['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['numCompare', numCompare], ['exprRegex', exprRegex]];
+const APP_KINDS = [['rowLists', rowLists], ['testTree', testTree, 'tests'], ['javaCatches', javaCatches, 'java'], ['javaClock', javaClock, 'java']];
+const KINDS = ['numbers', 'syntax', 'shared', 'stores'].concat(SPREAD.map(([k]) => k), APP_KINDS.map(([k]) => k), ['testTexts', 'texts', 'orphans', 'tools']);
 // (kinds that must be 0 everywhere; tools: written to the limits file never, as before)
-const ZERO = new Set(['syntax', 'stores', 'clock', 'tools', 'rowLists']);
+const ZERO = new Set(['syntax', 'stores', 'tools', 'rowLists']);
+// (0 in app.js, whatever the limits file says; a tool's script has its own limit)
+const ZERO_APP = new Set(['clock']);
 const NOT_WRITTEN = new Set(['tools']);
 
 // ((2.2.1, T3, M1) testTexts: in the invariant tests (those that run with the page in German and Japanese, tests/ui/* that use
@@ -737,12 +757,12 @@ function testTexts() {
 
 function measure() {
   const counts = { numbers: {}, syntax: {}, shared: {}, stores: {}, texts: {} }, places = { numbers: {}, syntax: {}, shared: {}, stores: {}, texts: {} };
-  const rt = rawTime();
-  counts.clock = { 'app.js': rt.length }; places.clock = { 'app.js': rt };
-  const ra = rawAsks();
-  counts.engine = { 'app.js': ra.length }; places.engine = { 'app.js': ra };
-  const hs = handSeq();
-  counts.latest = { 'app.js': hs.length }; places.latest = { 'app.js': hs };
+  // ((2.2.1, T8) the kinds of SPREAD in each script of QCalc's own, app.js among them
+  for (const [k, f] of SPREAD) {
+    counts[k] = {}; places[k] = {};
+    for (const file of OWN) { FILE = file; const l = f(); counts[k][file] = l.length; places[k][file] = l; }
+    FILE = 'app.js';
+  }
   for (const [k, f, name = 'app.js'] of APP_KINDS) { const l = f(); counts[k] = { [name]: l.length }; places[k] = { [name]: l }; }
   const tt = testTexts();
   counts.testTexts = { tests: tt.length }; places.testTexts = { tests: tt };
@@ -788,8 +808,9 @@ const up = [], down = [];
 for (const kind of KINDS) {
   for (const [name, n] of Object.entries(m.counts[kind])) {
     // a new file starts at 0 (a new file has no Number without a mark, no ?. ?? #, and a new language has every text)
-    const lim = ZERO.has(kind) ? 0 : ((limits[kind] || {})[name] !== undefined ? limits[kind][name] : 0);
-    if (n > lim) up.push(kind + ' ' + name + ': ' + n + ' > ' + lim + (ZERO.has(kind) ? ' (' + m.places[kind][name].slice(0, 12).map((p) => (p.line ? p.line + ' ' : '') + p.what).join(', ') + ')' : ''));
+    const zero = ZERO.has(kind) || (ZERO_APP.has(kind) && name === 'app.js');
+    const lim = zero ? 0 : ((limits[kind] || {})[name] !== undefined ? limits[kind][name] : 0);
+    if (n > lim) up.push(kind + ' ' + name + ': ' + n + ' > ' + lim + (zero ? ' (' + m.places[kind][name].slice(0, 12).map((p) => (p.line ? p.line + ' ' : '') + p.what).join(', ') + ')' : ''));
     else if (n < lim) down.push(kind + ' ' + name + ': ' + lim + ' → ' + n);
   }
 }

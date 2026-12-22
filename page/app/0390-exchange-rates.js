@@ -20,8 +20,8 @@
       btn.addEventListener('click', async () => { // await-ok(1): the button is disabled until the rates come back
         btn.disabled = true;
         result.textContent = tr('t.downloading.c177e4', 'Downloading…', 'ダウンロード中…');
-        const r = await Bridge.updateRates();
-        btn.disabled = false;
+        let r; // ((2.2.1, fix/busy-let-go-221) the button on again, and the reason said, after an exception too
+        try { r = await Bridge.updateRates(); } catch (e) { r = { ok: false }; } finally { btn.disabled = false; }
         if (r.time) ratesTime = r.time;
         show();
         if (r.ok) {

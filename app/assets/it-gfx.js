@@ -8,7 +8,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, table, SetErr, showN, numIn } = H;
+  const { T, TF, el, svg, table, SetErr, showN, numIn, engOpts } = H;
   // (a word whose translation elsewhere means another thing: "Step (trace)" first, else "Step")
   const TC = (ctx, id, en, ja) => { const k = id + ' (' + ctx + ')', t = T(k, k, ja); return t === k ? T(id, en, ja) : t; }; // ((2.2.0, D-060【１】) by the ID
   Q._.gfx = Q._.gfx || {};
@@ -39,7 +39,7 @@
     .replace(/(\d)\.(\d)/g, '$1' + (A.commaMode() ? ',' : '.') + '$2').replace(/-/g, '−');
   async function engX(expr) {
     let r = null;
-    try { r = await A.Bridge.send('calc', { expr, opts: Object.assign(A.engineOpts(), { approx: 'auto', fraction: 'decimal', base: 10, grouping: false, notation: 'auto', precision: 30, units: 'none', angle: 'rad', complex: 'rect', max_decimals: -1 }), timeout: 4000 }); } catch (e) { return null; }
+    try { r = await A.Bridge.send('calc', { expr, opts: engOpts({ approx: 'auto', fraction: 'decimal', base: 10, grouping: false, notation: 'auto', precision: 30, units: 'none', angle: 'rad', complex: 'rect', max_decimals: -1 }), timeout: 4000 }); } catch (e) { return null; }
     if (!r || !r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
     const parts = r.result.split(' ≈ ');
     const v = parts.pop().replace(/^[≈=]\s*/, '').replace(/−/g, '-').trim();

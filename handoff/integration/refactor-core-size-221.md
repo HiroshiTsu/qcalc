@@ -11,3 +11,13 @@
 
 - 試験の期待値を変えた所：tests/refactor/build-core-guard.mjs の「説明文が残る」→「説明文が残らない」。理由は上の 1 行目。
 - 合わせて直した所：0170 の updateArgHint は、角度を engineOpts() でなく設定 S から読む（同じ値。部品をまたぐ名前を増やさないため）。
+
+## 追記（12-22 11:0x、指示役）：CI の 4 つの形、合わせるときの取りこぼし
+
+5 つのチャットが同時に push し、1 つの枝の試験が 30 分以上待つようになった（push 1 回で 10 個の仕事、そのうち 4 個が 17〜20 分かかる I1〜I4 の 4 つの形）。
+
+- I1〜I4 の 4 つの形（ふつう・de-lima・ja-tokyo・new）を全部流すのは、枝を合わせる所（integration/、review/integ…、release/、main）と pull request だけにした。直し 1 つの枝では、ふつうの形だけ。
+- **integration に入る前に、必ず 4 つとも流れる**（確かめの枝 review/integ-221-*）。関門は弱くならない。
+- test-failed-kept221（21 秒）を I1〜I4 の一覧に足した。test-toolopts221 は約 9 分（qemu）なので、全体試験で流す（指示役が手元で流し、4/4）。
+- 指示役が、ぶつかりの印（<<<<<<<）の残ったファイルを手元で記録しかけた（push の前に気づいて戻した）。check に「印が残っていないこと」を足した。
+- tests/ui/README.md は、両方の行を残す（.gitattributes の merge=union）。

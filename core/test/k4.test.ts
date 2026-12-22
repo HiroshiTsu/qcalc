@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scope, settingsKey, SAMPLES } from '../src/fresh.ts';
-import { registry, PAGE_KEYS } from '../src/persist.ts';
+import { registry, PAGE_KEYS, cellWord } from '../src/persist.ts';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { snapshot } from '../src/settings.ts';
@@ -359,8 +359,13 @@ test('persist: a text the engine\'s form does not give back is kept beside it (d
   assert.deepEqual(dot.memos[0].table.rows.slice(0, 2).map((r) => r[1]), ['1.5', 'EUR 1.5']);
   // typed with ".", read with ",": words with "." or "," stay, a note that is the whole text too, a comment in a cell (# …)
   const w = registry(PAGE_KEYS).encode('qalc.notes', { memos: [{ lines: ['// x, 1.5'], table: { rows: [['Version 2.2', '22.12.2026', '# 1.5 * 2, 3', '2.5 * 3']] } }] }, DOT);
-  assert.deepEqual(registry(PAGE_KEYS).decode('qalc.notes', w, COMMA), { memos: [{ lines: ['// x, 1.5'], table: { rows: [['Version 2.2', '22.12.2026', '# 1.5 * 2, 3', '2,5 * 3']] } }] });
+  assert.deepEqual(registry(PAGE_KEYS).decode('qalc.notes', w, COMMA), { memos: [{ lines: ['// x, 1.5'], table: { rows: [['Version 2,2', '22.12.2026', '# 1.5 * 2, 3', '2,5 * 3']] } }] });
   assert.equal(KEYS.decode('qalc.plot.exprs', KEYS.encode('qalc.plot.exprs', '// x, y', DOT), COMMA), '// x, y');
   // ("d" beside a text whose engine's form is another: in another format the engine's form is read)
   assert.equal(KEYS.decode('qalc.plot.exprs', { kept: 1, nf: ' ', e: 'x + 1.5', d: { '': 'x + 1, 5' } }, COMMA), 'x + 1,5');
+});
+
+test('(PW-a) cellWord: a comment, no digit, a date or a version alone; every other cell is an expression', () => {
+  for (const x of ['', ' ', 'Brot', '# 5', ' # 5', '// 5', '22.12.2026', 'Am 22.12.2026, 8:30', 'v2.2.1', 'a\n2.2.1', '1.234.5', '1234.567.890']) assert.equal(cellWord(x), true, x);
+  for (const x of ['5', '５', '#5', '#?1', '2.2', 'Version 2.2', '1.234.567', '1.234.567,5', 'x 1.234.567', 'Preis · 1,5', 'EUR2,50', '22.12.2026 + 1', '(22.12.2026)', '22.12.2026%']) assert.equal(cellWord(x), false, x);
 });

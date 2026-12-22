@@ -1152,6 +1152,10 @@
   }
   // the engine's values of several expressions (worked out as one vector): [{ re, im } or null]
   const STEP_OPTS = () => Object.assign(engineOpts(), { approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', notation: 'auto', base: 10, angle: 'rad', complex: 'rect', max_decimals: -1 });
+  // ((2.2.1, fix/steps-angle-221, ST-1) the settings the lines of the steps are kept in the history with: those of a derivative and of an integral
+  // are written, and checked, in radians. Until then an integral's were worked out in degrees when degrees are set: ∫ sin(x) dx from 0 to π, whose
+  // step says 2, was kept as −cos(π) − (−cos(0)) ≈ 0.0015
+  const stepKeepOpts = (job) => Object.assign(engineOpts(), job.kind === 'diff' || job.kind === 'int' ? { angle: 'rad' } : {});
   function stepNum(s) {
     s = String(s || '').replace(/[−–]/g, '-').replace(/\s+/g, '');
     if (/^\(.*\)$/.test(s)) s = s.slice(1, -1);
@@ -1328,16 +1332,19 @@
       row1.hidden = shown >= vis.length;
       if (list.lastChild) list.lastChild.scrollIntoView({ block: 'nearest' });
     }
-    async function show(w) {
+    async function show(w) { // busy-ok: the buttons stay off when there are no steps to show; on again with the steps
       way = w;
       for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.way === w));
       list.textContent = '';
       for (const b of [bNext, bAll, bKeep, bNotes]) b.disabled = true;
       msg.textContent = tr('t.checking-each-line-with-the.e304bf', 'Checking each line with the engine…', '1 行ずつエンジンで確かめています…');
       const lines = built.head.concat(built.methods[w]);
-      if (!cache[w]) cache[w] = { lines, ok: await stepCheck(job, lines, () => live() && way === w) };
+      // ((2.2.1, fix/failed-not-kept-221, PG-2) kept only when every line was gone through: stopped on the way (another way chosen) or without an
+      // answer, it is checked again when this way is chosen again; until then "could not be checked" stayed while the sheet was open
+      const got = cache[w] || { lines, ok: await stepCheck(job, lines, () => live() && way === w) };
+      if (got.ok) cache[w] = got; // await-ok: under the name of the way they were checked for
       if (!live() || way !== w) return;
-      const { ok } = cache[w], ans = lines.findIndex((L) => L.ans);
+      const { ok } = got, ans = lines.findIndex((L) => L.ans);
       if (!ok || !ok[ans]) { vis = []; shown = 0; render(); msg.textContent = tr('t.the-steps-could-not-be.bc0e43', 'The steps could not be checked with the engine, so they are not shown', '途中式をエンジンで確かめられなかったので、出していません'); return; }
       vis = lines.filter((L, j) => ok[j]);
       const left = lines.length - vis.length;
@@ -1356,7 +1363,7 @@
     }
     // (the lines kept: each worked out by the engine, the reason as its note)
     async function keepSteps() {
-      const lines = vis.slice(), opts = Object.assign(engineOpts(), job.kind === 'diff' ? { angle: 'rad' } : {});
+      const lines = vis.slice(), opts = stepKeepOpts(job);
       const add = [];
       for (let j = 0; j < lines.length; j++) {
         const e = STEPS.lineHist(lines[j]);

@@ -51,8 +51,11 @@ TESTS=(
   engineuses221
   giacrefused221
   degree221
+  failed-kept221
 )
 for t in "${TESTS[@]}"; do
+  # (a test that takes its address only as an argument would ask a server that is not there: said here, not as "Error" in its log)
+  grep -q "process.env.BASE\|lib-invariants.js" "tests/ui/test-$t.js" || { echo "test-$t.js does not read BASE"; fail=1; continue; }
   BASE="http://127.0.0.1:$P1/" node "tests/ui/test-$t.js" > "$OUT/$t$V.log" 2>&1 || fail=1
   tail -4 "$OUT/$t$V.log"
   grep -m3 -E "Error:|Cannot find|not found" "$OUT/$t$V.log" || true

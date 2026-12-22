@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, clipT, eng, show, showN, numIn } = H;
+  const { T, TF, el, svg, block, table, SetErr, clipT, eng, show, showN, numIn, engOpts } = H;
   Q._.la = Q._.la || {};
   const S = (x, d) => showN(x, d || 10);
 
@@ -223,7 +223,7 @@
         const term = (co, p) => { if (fzero(co)) return ''; const sg = co.n < 0n ? ' − ' : ' + ', a = F(babs(co.n), co.d), coef = a.n === 1n && a.d === 1n && p ? '' : ftext(a); return sg + coef + (p ? 'λ' + (p > 1 ? (p === 2 ? '²' : '³') : '') : ''); };
         const poly = ('λ' + (n === 2 ? '²' : '³') + c.slice(1).map((co, k) => term(co, n - 1 - k)).join('')).replace(/^\s*\+\s*/, '');
         const eP = c.map((co, k) => '(' + co.n + '/' + co.d + ')*x^' + (n - k)).join('+');
-        const r = await A.Bridge.send('calc', { expr: 'solve(' + eP + '=0;x)', opts: Object.assign(A.engineOpts(), { approx: 'auto', base: 10, grouping: false, notation: 'normal', precision: 20, units: 'none', complex: 'rect' }), timeout: 4000 });
+        const r = await A.Bridge.send('calc', { expr: 'solve(' + eP + '=0;x)', opts: engOpts({ approx: 'auto', base: 10, grouping: false, notation: 'normal', precision: 20, units: 'none', complex: 'rect' }), timeout: 4000 });
         if (ctx.stale()) return null;
         const resTxt = r && r.ok && r.result ? r.result : '';
         // the roots in JavaScript as well, for the eigenvectors (real ones)
@@ -304,7 +304,7 @@
           for (let k = 1; k <= 60; k++) { const fx = g(x), h = 1e-6 * Math.max(1, Math.abs(x)), d = (g(x + h) - g(x - h)) / (2 * h); if (!d || !Number.isFinite(d)) throw SetErr('t.f-x-is-0-at-x-newton-stops.bd8ac8', 'f′(x) is 0 at x = {0}: Newton stops', 'x = {0} で f′(x) = 0 になり、ニュートン法が止まりました', S(x, 6)); const nx = x - fx / d; rows.push([String(k), S(x), S(fx, 4), S(d, 6), S(nx)]); root = nx; if (Math.abs(nx - x) < tol) break; x = nx; if (!Number.isFinite(x)) throw SetErr('t.newton-does-not-converge.32d2ba', 'Newton does not converge from this start', 'この初期値ではニュートン法が収束しません'); }
         }
         // the engine's root near the one found (a numeric solve near it)
-        const er = await A.Bridge.send('calc', { expr: 'newtonsolve(' + engF(v.f) + ';' + root + ')', opts: Object.assign(A.engineOpts(), { approx: 'auto', base: 10, grouping: false, notation: 'normal', precision: 20, units: 'none' }), timeout: 4000 });
+        const er = await A.Bridge.send('calc', { expr: 'newtonsolve(' + engF(v.f) + ';' + root + ')', opts: engOpts({ approx: 'auto', base: 10, grouping: false, notation: 'normal', precision: 20, units: 'none' }), timeout: 4000 });
         if (ctx.stale()) return null;
         const et = er && er.ok && er.result ? er.result.split(/ = | ≈ /).pop() : '';
         const head = v.m === 'bis' ? ['n', 'a', 'b', 'm', 'f(m)'] : ['n', 'xₙ', 'f(xₙ)', 'f′(xₙ)', 'xₙ₊₁'];

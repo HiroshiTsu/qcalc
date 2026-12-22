@@ -850,15 +850,15 @@
   // ((2.2.1, fix/persist-words-221, UP-2) what 2.2.0 and before kept of them has no format: it is as it was typed in the format of the first
   // start of this version, and kept with it then (as fmt0 and fmt above), so that a later change of the format writes it in the new one. The
   // form of the keys written since is seen without reading them (a large memo is not read twice at each start).
-  // Here and not above: toInternal needs GROUP_DOTS and isDigit
-  try {
-    for (const k of store.saved.keys()) {
+  // Here and not above: toInternal needs GROUP_DOTS and isDigit. Each key on its own (PW-b): one that throws does not leave the others out
+  for (const k of store.saved.keys()) {
+    try {
       const e = store.saved.entry(k), l = e && !e.own && (e.kind === 'expr' || e.kind === 'table') ? localStorage.getItem(k) : null;
       if (l === null || /^(?:\u0001g\d+\u0001)?(?:$|\{"kept":1,)/.test(l.slice(0, 40))) continue;
       const v = store.get(k, null);
       if (v !== null && store.saved.fits(k, v) && !(typeof v === 'object' && v.kept === 1)) store.persist(k, v);
-    }
-  } catch (e) { }
+    } catch (e) { }
+  }
   // a result as shown → the engine's form, for the math notation (mathview.js reads the engine's syntax). (1.15.0)
   // The groups of digits are kept as narrow spaces, as the engine writes them: mathview.js draws them with the signs
   // of the number format (render's opts.nf)
@@ -2441,10 +2441,10 @@
     if ((!r || !r.ok) && kept && kept.h) r = { ok: true, result: kept.h.result, approx: kept.h.approx, base: kept.h.base };
     let v = r && r.ok && !r.timeout && !r.deferred && Number(r.base === undefined ? S.base : r.base) === 10 ? progInt(r.result, r.approx) : null;
     if (v === null && r && r.ok && Number(r.base === undefined ? S.base : r.base) !== 10 && exprEl.value.trim()) {
-      const seq = progGen.next(), raw = exprEl.value.trim(), fg = exprEl.gen.now();
-      const rx = editRefs(withoutOpenTo(normalizeExpr(raw)), histEdit && histEdit.h);
+      const seq = progGen.next(), fg = exprEl.gen.now();
+      const rx = memValue(); // ((MM-3) the line kept in the field is its answer: with ans in it, the band had another number (63 for ans × 3 = 21))
       if (!rx.error) {
-        const q = await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(lineOpts(histEdit && histEdit.h), { base: 10 }), timeout: 1500 });
+        const q = await Bridge.send('calc', { expr: rx.ex, opts: Object.assign(lineOpts(histEdit && histEdit.h), { base: 10 }), timeout: 1500 });
         if (!progGen.current(seq) || !exprEl.gen.current(fg)) return;
         v = q && q.ok && !q.timeout ? progInt(q.result, q.approx) : null;
       }
@@ -3249,7 +3249,8 @@
   const callKind = Bridge.fresh.derivedCache('callKind', { defs: true });
   // ((2.2.1 stage 4, K7) what it reads is the expression outside its texts in quotes (QalcCore.lex.outsideTexts): until then a "," or
   // sin(30) inside a text was noted)
-  async function inputNotes(expr0) {
+  // opts: the settings it is worked out with (a line of the history being edited or worked out again keeps its own angle unit)
+  async function inputNotes(expr0, opts) {
     const notes = [], expr = QalcCore.lex.outsideTexts(expr0);
     let d = 0, top = false;
     for (const c of expr) { if ('([{'.indexOf(c) >= 0) d++; else if (')]}'.indexOf(c) >= 0) d--; else if (c === ',' && d <= 0) top = true; }
@@ -3264,14 +3265,18 @@
     for (const n of names) {
       if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) continue; // ((2.1.0, feature/cas-giac) a function of Giac
       if (!callKind.has(n)) {
-        let fn = false;
-        try { fn = (await loadCatalog('functions')).some((it) => it.name === n); } catch (e) { fn = true; }
-        if (!fn) {
+        let fn = false, known = true;
+        try { fn = (await loadCatalog('functions')).some((it) => it.name === n); } catch (e) { known = false; }
+        if (!fn && known) {
           // (other names of a function, such as asin for arcsin, are not in the list: the engine is
           // asked. Only a name that is not a function leaves the parentheses of "name()" empty.)
           const r = await Bridge.send('calc', { expr: n + '()', opts: engineOpts(), timeout: 800 });
-          fn = !r.ok || !!r.timeout || !(r.messages || []).some((x) => /Empty expression in parentheses/.test(x.text));
+          known = !!r.ok && !r.timeout;
+          fn = known && !(r.messages || []).some((x) => /Empty expression in parentheses/.test(x.text));
         }
+        // ((2.2.1, T6) only an answer is kept: the engine stopped or started again gives none, and nothing is said of the name this time.
+        // Until then it was kept as a function until a definition was made, and foo(3) was worked out as letters multiplied without a word)
+        if (!known) continue;
         callKind.set(n, fn); // await-ok: the engine answers in order: a definition made after this request empties callKind after this answer
       }
       // (1.16.0, G8: marked, so that = does not make a line of the letters multiplied: prime(10^15) = 0)
@@ -3290,7 +3295,7 @@
     // ((2.2.1, G2 of handoff/growth-1221) a sine, cosine or tangent of an angle written as in degrees (30, 45, 90 …) with radians set:
     // one line that says so and how to have degrees. The engine answers it in radians without a word (sin(30) ≈ −0.988); an angle with a
     // unit (30°, 45 deg) or any other number is not noted
-    if (engineOpts().angle === 'rad') {
+    if ((opts || engineOpts()).angle === 'rad') { // ((2.2.1, fix/note-angle-221, NA-1) until then the unit of now: under a line in degrees too)
       const dm = /(^|[^\p{L}\p{N}_\\])((?:sin|cos|tan|sec|csc|cot)\s*\(\s*([−-]?)\s*(15|30|45|60|75|90|105|120|135|150|165|180|210|225|240|270|300|315|330|360)\s*\))/u.exec(expr);
       if (dm) notes.push(trf('t.angle-in-radians-is-not-for.376e9f', 'Angle in radians: {0} is not {1}°. For degrees, tap RAD at the top or type {1}°', '角度はラジアンです。{0} は {1}° ではありません。度にするには、上の RAD をタップするか {1}° と書いてください',
         dm[2].replace(/\s+/g, '').replace(/-/g, '−'), (dm[3] ? '−' : '') + dm[4]));
@@ -3330,10 +3335,10 @@
     return notes;
   }
   // the notes go with the messages of the engine, in front of them
-  async function withNotes(r, expr) {
+  async function withNotes(r, expr, opts) {
     if (!r || !r.ok || r.deferred) return r;
     let notes = [];
-    try { notes = await inputNotes(expr); } catch (e) { notes = []; }
+    try { notes = await inputNotes(expr, opts); } catch (e) { notes = []; }
     if (notes.length) r.messages = notes.map((text) => Object.assign({ type: 'warning', text: String(text) }, text.unknownFn ? { unknownFn: text.unknownFn, split: !!text.split } : {})).concat(r.messages || []);
     // ((1.18.0, ④ Check with units) the engine leaves a sum of quantities that do not match as it is (1 m + 1 s): said, in front)
     if (r.mismatch && typeof r.mismatch === 'object') r.messages = [{ type: 'warning', text: mismatchNote(r.mismatch) }].concat(r.messages || []);
@@ -3355,7 +3360,7 @@
     const rx = editRefs(expr, edH);
     if (rx.error) return { note: rx.error, error: true };
     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
-    const r = lossPreview(addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes), rx.expr, po); // ((fix/interval-answer) as the preview under the field
+    const r = lossPreview(addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, po), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes), rx.expr, po); // ((fix/interval-answer) as the preview under the field
     if (!edH) { const hint = casHint(rx.expr, r); if (hint) return { note: hint }; } // ((2.1.0, feature/cas-giac)
     if (!r || !r.ok) return { note: localMessage(r && r.error) || '', error: true };
     const err = (r.messages || []).find((m) => m.type === 'error');
@@ -3366,6 +3371,28 @@
     if (err) return { note: localMessage(err.text), error: true };
     const warns = (r.messages || []).filter((m) => m.type === 'warning').slice(0, 2).map((m) => localMessage(m.text));
     return { result: resultText(r), note: warns.join(' ') };
+  }
+  // the answer of the engine for a preview (rx: the expression with its lines put in; expr: as typed; edH: the line being edited)
+  async function previewAnswer(rx, expr, edH) {
+    // (1.16.0, R3: the line being edited is previewed with the angle unit it keeps, as = works it out; until then the preview of
+    // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
+    const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
+    let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, po), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes); // (po: the notes in the line's own angle unit, NA)
+    r = lossPreview(r, rx.expr, po); // ((2.1.0, fix/interval-answer) an answer whose digits are lost: not shown ("…"), = works it out again
+    if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
+    return r;
+  }
+  // ((2.2.1, fix/form-preview-221, FM-2) a form with #n in a box: read as the preview of the field reads it (the answer of that line put in),
+  // into the form's nodes (res, msg). false: no #n in it (nothing is asked). Until then "#1 × x" went to the engine as it stands, where # starts
+  // a comment, and the form said that integrate() has too few arguments, where "Calculate" gives the answer
+  async function previewRefs(expr, nodes, live) {
+    if (!QalcCore.lex.refsIn(expr).length) return false;
+    const q = await previewFor(toDisplay(expr));
+    if (!live()) return true;
+    if (q.result) showResult(nodes.res, q.result); else nodes.res.textContent = '';
+    nodes.msg.className = 'cf-msg' + (q.error ? ' error' : q.result ? ' warning' : '');
+    nodes.msg.textContent = q.note || '';
+    return true;
   }
   async function runPreview() {
     if (!engineReady) return;
@@ -3387,14 +3414,12 @@
     const rx = editRefs(expr, edH);
     if (rx.error) { showPreview(null); msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
     previewBusy = true;
-    // (1.16.0, R3: the line being edited is previewed with the angle unit it keeps, as = works it out; until then the preview of
-    // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
-    const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
     const cg = previewGen.next(), fg = exprEl.gen.now(); // ((fix/preview-after-eq) = pressed while this preview is worked out: its answer is not shown; (2.2.1, stage 2) the lanes of the preview and of the field
-    let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes);
-    r = lossPreview(r, rx.expr, po); // ((2.1.0, fix/interval-answer) an answer whose digits are lost: not shown ("…"), = works it out again
-    if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
-    previewBusy = false; // await-ok: the busy mark of this preview, let go when its answer is back (what is shown is checked on the next line)
+    // ((2.2.1, fix/busy-let-go-221, BL-01) an exception on the way (a request that could not be sent): no preview for this expression, and the mark
+    // let go as after an answer. Until then it stayed, and no preview came until the app was started again
+    let r = null;
+    try { r = await previewAnswer(rx, expr, edH); } catch (e) { try { console.error('preview', e); } catch (e2) { /* (no console) */ } }
+    finally { previewBusy = false; } // await-ok: the busy mark of this preview, let go when its answer is back (what is shown is checked on the next line)
     if (exprEl.gen.current(fg) && !committing && previewGen.current(cg) && edH === (histEdit ? histEdit.h : null)) showPreview(r);
     if (previewAgain) { previewAgain = false; runPreview(); }
   }
@@ -3853,6 +3878,7 @@
       node.append(grid);
     }
   }
+  const showReply = (node, r) => showResult(node, resultText(r)); // (a reply of the engine, as a result)
   // the lines of results under root made to fit (after they are on the page): smaller letters down to 80 %, then a
   // plain line may break (where numberNodes allows it); a line in math notation scrolls sideways instead
   function fitLines(root) {
@@ -5063,7 +5089,7 @@
       msgEl.className = 'msg error';
     }
   }
-  async function commitWork(given, pasted) { // await-ok(11): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move
+  async function commitWork(given, pasted) { // await-ok(11): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move // busy-ok: commit lets the mark go after an exception
     const raw = given !== undefined ? String(given).trim() : exprEl.value.trim(), fg = exprEl.gen.now(); // ((2.2.1, stage 2) the field as = found it: its lane
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
@@ -5202,7 +5228,7 @@
       await applyHistEdit(editing, r, raw, expr, fg); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
       return;
     }
-    if (r.ok && r.result && !r.timeout) await withNotes(r, rx.expr);
+    if (r.ok && r.result && !r.timeout) await withNotes(r, rx.expr, casOpts || undefined);
     committing = false;
     clearInterval(busyTimer);
     clearInterval(cancelTimer);
@@ -5934,10 +5960,12 @@
     // typed, where the form is opened for a second matrix: [1, 2; 3, 4] × …)
     const kept = formDrafts[id] && formDrafts[id].vals && !(formDrafts[id].used && exprEl.value.trim()) ? formDrafts[id] : null;
     const D = !given(init) && !selected.trim() ? kept : null;
+    // ((2.2.1, FD-1) init: in the engine's form (formFromExpr, a line of the history): written in the number format of now. Until then the form of
+    // integrate(1,5x; 0; 2,5) opened from the field had 1.5x and 2.5 in its boxes with the decimal comma
     if (!F.matrix && !F.eqs) {
       for (const [k, ph] of F.boxes) {
         const b = makeFormBox(k, ph, k === 'f' || k === 'r' ? 'wide' : '');
-        b.value = init[k] !== undefined ? String(init[k]) : D ? String(D.vals[k] || '') : '';
+        b.value = init[k] !== undefined ? toDisplay(String(init[k])) : D ? String(D.vals[k] || '') : '';
         CF.boxes[k] = b;
       }
       if (D && !init.dir && D.dir) CF.dir = D.dir;
@@ -5948,7 +5976,7 @@
       if (D) CF.eq = { n: Math.max(1, Math.min(Number(D.n) || 1, EQ_MAX)), vals: Object.assign({}, D.vals) };
       else {
         // equations: from init.eqs, else an equation (or an expression = 0) selected in the input field
-        const eqs = init.eqs || (selected && selected.trim() ? [selected.trim()] : ['']);
+        const eqs = init.eqs ? init.eqs.map(toDisplay) : (selected && selected.trim() ? [selected.trim()] : ['']);
         CF.eq = { n: Math.min(eqs.length, EQ_MAX), vals: { v: init.vars || '' } };
         eqs.slice(0, EQ_MAX).forEach((e, i) => {
           const m = /^(.*?)\s*=\s*(.*)$/.exec(e);
@@ -6435,16 +6463,20 @@
     CF.timer = setTimeout(async () => {
       if (!engineReady) return;
       CF.nodes.res.textContent = '…';
+      if (await previewRefs(expr, CF.nodes, () => CF.gen.current(seq) && !!CF.id)) { revealResult(); return; } // ((2.2.1, FM-2) #n in a box
       const r = await Bridge.send('calc', { expr, opts: engineOpts(), timeout: 1500, max_chars: 20000 });
       if (!CF.gen.current(seq) || !CF.id) return;
-      const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
+      const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null, undone = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr) : '';
       CF.nodes.msg.className = 'cf-msg error';
       if (!r.ok) { CF.nodes.res.textContent = ''; CF.nodes.msg.textContent = localMessage(r.error) || ''; }
       else if (r.timeout && CF.id === 'taylor') { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.it-takes-long-press.2d97f2', 'It takes long: press "Calculate" (with the time limit of the settings), or try a lower degree', '時間がかかります。「計算する」を押す（設定の制限時間まで計算します）か、次数を下げてみてください'); }
       else if (r.timeout) { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.press-calculate-to-calculate.08bcb2', 'Press "Calculate" to calculate it (it takes longer)', '時間がかかるため「計算する」で計算してください'); }
+      // ((2.2.1, fix/form-preview-221, FM-1) an answer the engine did not work out, as after = and in the notes (undoneMessage): the form of ∫ showed
+      // "= Si(x) + C" for sin(x)/x from 0 to ∞, where "Calculate" says that it could not be found
+      else if (undone) { CF.nodes.res.textContent = ''; CF.nodes.msg.textContent = undone; }
       else if (err || !r.result) { CF.nodes.res.textContent = ''; CF.nodes.msg.textContent = err ? localMessage(err.text) : tr('t.check-the-boxes.b02edb', 'Check the boxes', '欄を確認してください'); markFaultyBox(seq); }
       else {
-        showResult(CF.nodes.res, resultText(r));
+        showReply(CF.nodes.res, r);
         const warn = (r.messages || []).find((m) => m.type === 'warning');
         if (warn) { CF.nodes.msg.className = 'cf-msg warning'; CF.nodes.msg.textContent = localMessage(warn.text); }
       }
@@ -8389,7 +8421,7 @@
   // ((2.1.0, B-10 A03) in the number format of now. (A03-a) The values given are marked as typed in it (src); the others kept as they
   // are, read by toolSaved in the format they were typed in (it wrote them all again here, the dates as numbers, without the fields)
   function toolWith(id, vals, open) {
-    const o = Object.assign({}, store.get('qalc.tool.' + id, null) || {}), cur = nfKey(NF);
+    const o = Object.assign({}, store.get('qalc.tool.' + id, null) || {}), cur = store.form().nf;
     o.src = Object.assign({}, o.src && typeof o.src === 'object' ? o.src : {});
     o.hold = Object.assign({}, o.hold && typeof o.hold === 'object' ? o.hold : {});
     for (const [k, v] of Object.entries(vals)) { o[k] = v; if (typeof v === 'string') o.src[k] = [cur, v]; else delete o.src[k]; delete o.hold[k]; }
@@ -8433,6 +8465,7 @@
     if (!r.ok || !r.result || r.timeout || err) { toast(tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 2000); return; }
     keepResult(expr, resultText(r));
     const k = history[history.length - 1];
+    if (k && opts.angle) k.angle = opts.angle; // ((DT-1) the exact form of a line in another unit than now)
     if (k && note) { k.note = note; historyChanged(); }
   }
   // the row under the newest answer (drawn again with the history, after a result, and when its value comes)
@@ -8655,7 +8688,11 @@
       rows.push({ id: 'units', label: tr('t.other-units.65a0e8', 'Other units', 'ほかの単位'), units: v });
       return rows;
     }
-    R('exact', tr('t.exact.0cae74', 'Exact', '厳密な値'), h.expr, { approx: 'exact', fraction: 'fraction' });
+    // ((2.2.1, fix/details-line-221, DT-1) the expression as the line has it: its #n and ans the answers it was worked out with, its angle unit
+    // its own; none when one of them is gone or approximate. Until then "ans × √(2)" was asked again as it stands ("Exact: = √(2) × ans"), and a
+    // line in degrees with the unit of now
+    const rx = editRefs(h.expr, history.indexOf(h) >= 0 ? h : null);
+    if (!rx.error && rx.expr.indexOf('±') < 0) R('exact', tr('t.exact.0cae74', 'Exact', '厳密な値'), rx.expr, Object.assign({ approx: 'exact', fraction: 'fraction' }, h.angle ? { angle: h.angle } : {}));
     R('dec', tr('t.decimal.e4c3a2', 'Decimal', '小数'), t, { approx: 'approx', fraction: 'decimal' });
     const num = plainNumber(h);
     const isInt = !!num && /^-?\d+$/.test(num) && !h.approx;
@@ -10155,6 +10192,10 @@
   }
   // the engine's values of several expressions (worked out as one vector): [{ re, im } or null]
   const STEP_OPTS = () => Object.assign(engineOpts(), { approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', notation: 'auto', base: 10, angle: 'rad', complex: 'rect', max_decimals: -1 });
+  // ((2.2.1, fix/steps-angle-221, ST-1) the settings the lines of the steps are kept in the history with: those of a derivative and of an integral
+  // are written, and checked, in radians. Until then an integral's were worked out in degrees when degrees are set: ∫ sin(x) dx from 0 to π, whose
+  // step says 2, was kept as −cos(π) − (−cos(0)) ≈ 0.0015
+  const stepKeepOpts = (job) => Object.assign(engineOpts(), job.kind === 'diff' || job.kind === 'int' ? { angle: 'rad' } : {});
   function stepNum(s) {
     s = String(s || '').replace(/[−–]/g, '-').replace(/\s+/g, '');
     if (/^\(.*\)$/.test(s)) s = s.slice(1, -1);
@@ -10331,16 +10372,19 @@
       row1.hidden = shown >= vis.length;
       if (list.lastChild) list.lastChild.scrollIntoView({ block: 'nearest' });
     }
-    async function show(w) {
+    async function show(w) { // busy-ok: the buttons stay off when there are no steps to show; on again with the steps
       way = w;
       for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.way === w));
       list.textContent = '';
       for (const b of [bNext, bAll, bKeep, bNotes]) b.disabled = true;
       msg.textContent = tr('t.checking-each-line-with-the.e304bf', 'Checking each line with the engine…', '1 行ずつエンジンで確かめています…');
       const lines = built.head.concat(built.methods[w]);
-      if (!cache[w]) cache[w] = { lines, ok: await stepCheck(job, lines, () => live() && way === w) };
+      // ((2.2.1, fix/failed-not-kept-221, PG-2) kept only when every line was gone through: stopped on the way (another way chosen) or without an
+      // answer, it is checked again when this way is chosen again; until then "could not be checked" stayed while the sheet was open
+      const got = cache[w] || { lines, ok: await stepCheck(job, lines, () => live() && way === w) };
+      if (got.ok) cache[w] = got; // await-ok: under the name of the way they were checked for
       if (!live() || way !== w) return;
-      const { ok } = cache[w], ans = lines.findIndex((L) => L.ans);
+      const { ok } = got, ans = lines.findIndex((L) => L.ans);
       if (!ok || !ok[ans]) { vis = []; shown = 0; render(); msg.textContent = tr('t.the-steps-could-not-be.bc0e43', 'The steps could not be checked with the engine, so they are not shown', '途中式をエンジンで確かめられなかったので、出していません'); return; }
       vis = lines.filter((L, j) => ok[j]);
       const left = lines.length - vis.length;
@@ -10359,7 +10403,7 @@
     }
     // (the lines kept: each worked out by the engine, the reason as its note)
     async function keepSteps() {
-      const lines = vis.slice(), opts = Object.assign(engineOpts(), job.kind === 'diff' ? { angle: 'rad' } : {});
+      const lines = vis.slice(), opts = stepKeepOpts(job);
       const add = [];
       for (let j = 0; j < lines.length; j++) {
         const e = STEPS.lineHist(lines[j]);
@@ -10769,6 +10813,17 @@
     if (!rx.error) rx.expr = applyUnc(ansUses(expr).length ? withAns(expr, i, prec) : rx.expr, h.unc);
     return rx;
   }
+  // ((2.2.1, fix/mem-refs-221, MM-1, MM-2) what M+ and M− add, read when the key is pressed: { v: the expression (none: ''), ex: the same for the
+  // engine, error }. The line just worked out and kept in the field is its answer (#n), not its expression worked out again: after 7 and
+  // ans × 3 (21), M+ added 63, ans being 21 then. #n and ans are read as by = and the preview: until then "#1" went to the engine as it
+  // stands, where # starts a comment, and M+ added 0 without a word
+  function memValue() {
+    const raw = exprEl.value.trim(), own = !raw ? history[history.length - 1] : kept && raw === kept.raw ? kept.h : null;
+    if (own ? !insertText(own) && !raw : !raw) return { v: '', ex: '', error: '' };
+    const v = own ? (own.n ? '#' + own.n : insertText(own) || '') : withoutOpenTo(normalizeExpr(raw));
+    const rx = editRefs(v, !own && histEditing() ? histEdit.h : null);
+    return { v, ex: rx.expr, error: rx.error || '' };
+  }
   // ((2.1.0, LOW-5) and cas: a line of Giac edited into one of the engine kept "Calculated with Giac" and Giac's old answer, which #n with
   // more digits then used; ign and units likewise: an edited line kept the operator the engine had ignored and the units of its old answer)
   // ((2.2.0, ChatGPT's 2nd review, QRF-57) and how a value kept from a tool was rounded (shownRound, shownHow, round, formula): a line of a tool edited
@@ -10805,7 +10860,7 @@
     } finally {
       if (moved) { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
     }
-    if (r.ok && r.result && !r.timeout) await withNotes(r, expr);
+    if (r.ok && r.result && !r.timeout) await withNotes(r, expr, opts);
     if (!r.ok || r.timeout || !r.result) {
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
       return { error: r.timeout ? tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') : localMessage(err ? err.text : r.error) || tr('t.check-the-expression.aaff70', 'Check the expression', '式を確認してください') };
@@ -11306,6 +11361,12 @@
     walk(formDrafts);
     if (changed) saveDrafts();
   }
+  // ((2.2.1, fix/undo-format-221, UF-1) the texts kept for taking back (Undo after AC, Ctrl+Z, Ctrl+Y), when the number format changes: read in
+  // the format of now; the function given back writes them in the new one. Until then 2,5 × 2 came back as it was, and "." reads it as [2  10]
+  exprEl.undoTexts = (read, write) => {
+    const undo = undoText === null ? null : read(undoText), F = fieldSteps, [past, future, last] = [F.past.map(read), F.future.map(read), read(F.last)];
+    return () => { if (undo !== null) undoText = write(undo); F.past = past.map(write); F.future = future.map(write); F.last = write(last); };
+  };
 
   // ============================================================ panels
   const panelStack = [];
@@ -25725,8 +25786,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       btn.addEventListener('click', async () => { // await-ok(1): the button is disabled until the rates come back
         btn.disabled = true;
         result.textContent = tr('t.downloading.c177e4', 'Downloading…', 'ダウンロード中…');
-        const r = await Bridge.updateRates();
-        btn.disabled = false;
+        let r; // ((2.2.1, fix/busy-let-go-221) the button on again, and the reason said, after an exception too
+        try { r = await Bridge.updateRates(); } catch (e) { r = { ok: false }; } finally { btn.disabled = false; }
         if (r.time) ratesTime = r.time;
         show();
         if (r.ok) {
@@ -26225,31 +26286,31 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function memOp(op) {
     if (!proGate('memkeys')) return Promise.resolve();
     if (op === 'MC') { memGen.next(); memory = ''; store.persist('qalc.memory', memory); showMemory(); return Promise.resolve(); }
-    let v = '';
+    let m = null;
     if (op !== 'MR') {
-      // (what M+ and M− add: the field as it is when pressed, or else the newest result)
-      const raw = exprEl.value.trim();
-      v = raw ? withoutOpenTo(normalizeExpr(raw)) : (history.length ? insertText(history[history.length - 1]) : '');
-      if (!v || v.indexOf('□') >= 0) { toast(tr('t.type-a-value-or-calculate.7d2aad', 'Type a value or calculate one first', '先に値を入れるか、計算してください'), 2000); return Promise.resolve(); }
+      // (what M+ and M− add: the field as it is when pressed, or else the newest result: memValue)
+      m = memValue();
+      if (!m.v || m.v.indexOf('□') >= 0) { toast(tr('t.type-a-value-or-calculate.7d2aad', 'Type a value or calculate one first', '先に値を入れるか、計算してください'), 2000); return Promise.resolve(); }
+      if (m.error) { toast(m.error, 3500); return Promise.resolve(); }
       if (!engineReady) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return Promise.resolve(); }
     }
     const g = memGen.now();
     if (op === 'MR' && !memQueue.waiting) { memRecall(); return Promise.resolve(); } // (nothing on its way: at once)
     memQueue.waiting++;
-    memQueue.last = memQueue.last.then(() => (memGen.current(g) ? (op === 'MR' ? memRecall() : memAdd(op, v, g)) : null)).catch(() => {}).then(() => { memQueue.waiting--; });
+    memQueue.last = memQueue.last.then(() => (memGen.current(g) ? (op === 'MR' ? memRecall() : memAdd(op, m, g)) : null)).catch(() => {}).then(() => { memQueue.waiting--; });
     return memQueue.last;
   }
   function memRecall() {
     if (memory) insert(toDisplay(wrapValue(memory)), 0, false); else toast(tr('t.the-memory-is-empty.8632ff', 'The memory is empty', 'メモリーは空です'), 1500);
   }
-  async function memAdd(op, v, g) {
+  async function memAdd(op, m, g) {
     // ((2.2.1, CW-1) with input: true, the value as a line of the history keeps it (keptValue: its exact form, or an approximate decimal with
     // its ±), not the answer shown; as a preview, which changes nothing (a definition in the field, save(7, "zz"), is not run: the engine
     // says it is deferred, and nothing is added, as before)
-    const ex = '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + v + ')';
+    const ex = '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + m.ex + ')';
     const r = await Bridge.send('calc', { expr: ex, opts: Object.assign(engineOpts(), { base: 10 }), timeout: 3000, store: false, preview: true, input: true });
     if (!memGen.current(g)) return; // ((CW-2) MC meanwhile
-    const t = r.ok && !r.timeout ? keptValue(r, ex, v) : '';
+    const t = r.ok && !r.timeout ? keptValue(r, ex, m.v) : '';
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (!t || err) { toast(localMessage(r.error || (err && err.text)) || tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
     memory = t;
@@ -29225,8 +29286,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const NOTE_COLS = 12;
   const NOTE_TABLE_EX = () => ({ cols: [{ n: tr('t.item.ecdda5', 'Item', '品目'), f: '' }, { n: tr('t.qty.1e5ff9', 'Qty', '数量'), f: '' }, { n: tr('t.price.3e8248', 'Price', '単価'), f: '' }, { n: tr('t.amount.43dc85', 'Amount', '金額'), f: tr('t.qty-price.013a3a', 'Qty × Price', '数量 × 単価') }],
     rows: [[tr('t.apples.76c243', 'apples', 'りんご'), '3', decSign(MONEY().dec ? '1.2 ' : '120 ') + MONEY().cur, ''], [tr('t.bread.6ff291', 'bread', 'パン'), '2', decSign(MONEY().dec ? '2.5 ' : '250 ') + MONEY().cur, ''], [tr('t.milk.cf5dbf', 'milk', '牛乳'), '1', decSign(MONEY().dec ? '1.8 ' : '180 ') + MONEY().cur, '']] });
-  // a cell without a digit is a word (the name of an item), not a value: left out of the totals
-  const noteWord = (s) => !/[0-9０-９]/.test(s);
+  // a cell without a digit is a word (the name of an item), not a value: left out of the totals. ((2.2.1, PW-a) decided in the core, the same for
+  // what is kept: a comment, a date and a version (22.12.2026) are words too; until then a total took 22.12.2026 as 22.122026)
+  const noteWord = (s) => QalcCore.persist.cellWord(String(s));
   // the names of the columns that a formula uses (as whole words)
   function noteUses(f, cols, j) {
     const isCh = (c) => !!c && new RegExp('[' + NOTE_NAME_CH + '0-9]').test(c);
@@ -29503,6 +29565,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const v = r.ok && r.result && !r.timeout && !und && !(r.messages || []).some((q) => q.type === 'error') ? { ok: true, expr, shown: groupText(resultText(r)).replace(/^=\s*/, '') }
           : { ok: false, err: r.timeout ? tr('t.took-too-long.e9ef5d', 'took too long', '時間がかかりすぎました') : und || localMessage(((r.messages || []).find((q) => q.type === 'error') || {}).text || r.error) || tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした') };
         if (TB.calc.size > 3000) TB.calc.clear(); // await-ok: the cache's own size kept down; each run of the table checks TB.gen
+        // ((2.2.1, fix/failed-not-kept-221, PG-3) no answer (the engine stopped or started again) is not kept: asked again when the table is worked
+        // out again; one that took too long is asked again once, then kept (each asking takes 4 s). Until then the error stayed in the cell
+        if (!r.ok) return v;
+        if (r.timeout && !TB.calc.has('slow|' + key)) { TB.calc.set('slow|' + key, v); return v; }
         TB.calc.set(key, v);
         return v;
       };
@@ -29583,7 +29649,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         rows = pastedDecimals(rows).map((r) => r.map((x) => (noteWord(x) ? x : ungroupPasted(x))));
         const wide = Math.max(...rows.map((r) => r.length));
         let cut = false, kept = '';
-        if (i0 === 0 && j0 === 0 && rows.length >= 2 && rows[0].some((x) => x) && rows[0].every((x) => noteWord(x))) {
+        if (i0 === 0 && j0 === 0 && rows.length >= 2 && rows[0].some((x) => x) && rows[0].every((x) => !/[0-9０-９]/.test(x))) {
           const nc = Math.min(NOTE_COLS, wide), cols = [];
           for (let j = 0; j < nc; j++) { let nm = (rows[0][j] || '').slice(0, 24) || trf('t.column.9d9f12', 'Column {0}', '列{0}', j + 1); while (cols.some((c) => c.n === nm)) nm += '′'; cols.push({ n: nm, f: '' }); }
           cut = wide > NOTE_COLS || rows.length - 1 > NOTE_MAX;
@@ -33865,7 +33931,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (S.lang !== (LANG_AUTO ? 'auto' : LANG)) { setLanguage(S.lang); return; }
     // another number format: the expression being typed is written again in it, the keys and the
     // history follow (what is saved is in the engine's form and does not change)
-    const field = toInternal(exprEl.value), wasNF = NF, typed = store.formBefore();
+    const field = toInternal(exprEl.value), wasNF = NF, typed = store.formBefore(), undoAgain = exprEl.undoTexts(toInternal, toDisplay);
     applyNumFmt();
     if (!!$('#memrow') && $('#memrow').hidden === !!S.memkeys) buildKeypad(); // the memory keys shown or hidden
     else if (rpnKeys !== !!S.rpn) buildKeypad(); // ((1.22.0, 7) = or ENTER
@@ -33879,6 +33945,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (statsFmtTo) statsFmtTo(wasNF); // ((2.1.0, B-10 R6-01) and the table of the statistics
       store.formAfter(typed); // ((2.2.1, stage 3, K4) and the notes, the forms, the graphs' boxes and ranges, the converter, the solid's k
       exprEl.value = toDisplay(field);
+      undoAgain();
       buildKeypad();
       renderHistory(false);
       draw();

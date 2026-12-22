@@ -366,6 +366,17 @@
     if (!rx.error) rx.expr = applyUnc(ansUses(expr).length ? withAns(expr, i, prec) : rx.expr, h.unc);
     return rx;
   }
+  // ((2.2.1, fix/mem-refs-221, MM-1, MM-2) what M+ and M− add, read when the key is pressed: { v: the expression (none: ''), ex: the same for the
+  // engine, error }. The line just worked out and kept in the field is its answer (#n), not its expression worked out again: after 7 and
+  // ans × 3 (21), M+ added 63, ans being 21 then. #n and ans are read as by = and the preview: until then "#1" went to the engine as it
+  // stands, where # starts a comment, and M+ added 0 without a word
+  function memValue() {
+    const raw = exprEl.value.trim(), own = !raw ? history[history.length - 1] : kept && raw === kept.raw ? kept.h : null;
+    if (own ? !insertText(own) && !raw : !raw) return { v: '', ex: '', error: '' };
+    const v = own ? (own.n ? '#' + own.n : insertText(own) || '') : withoutOpenTo(normalizeExpr(raw));
+    const rx = editRefs(v, !own && histEditing() ? histEdit.h : null);
+    return { v, ex: rx.expr, error: rx.error || '' };
+  }
   // ((2.1.0, LOW-5) and cas: a line of Giac edited into one of the engine kept "Calculated with Giac" and Giac's old answer, which #n with
   // more digits then used; ign and units likewise: an edited line kept the operator the engine had ignored and the units of its old answer)
   // ((2.2.0, ChatGPT's 2nd review, QRF-57) and how a value kept from a tool was rounded (shownRound, shownHow, round, formula): a line of a tool edited
@@ -402,7 +413,7 @@
     } finally {
       if (moved) { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
     }
-    if (r.ok && r.result && !r.timeout) await withNotes(r, expr);
+    if (r.ok && r.result && !r.timeout) await withNotes(r, expr, opts);
     if (!r.ok || r.timeout || !r.result) {
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
       return { error: r.timeout ? tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') : localMessage(err ? err.text : r.error) || tr('t.check-the-expression.aaff70', 'Check the expression', '式を確認してください') };
@@ -903,6 +914,12 @@
     walk(formDrafts);
     if (changed) saveDrafts();
   }
+  // ((2.2.1, fix/undo-format-221, UF-1) the texts kept for taking back (Undo after AC, Ctrl+Z, Ctrl+Y), when the number format changes: read in
+  // the format of now; the function given back writes them in the new one. Until then 2,5 × 2 came back as it was, and "." reads it as [2  10]
+  exprEl.undoTexts = (read, write) => {
+    const undo = undoText === null ? null : read(undoText), F = fieldSteps, [past, future, last] = [F.past.map(read), F.future.map(read), read(F.last)];
+    return () => { if (undo !== null) undoText = write(undo); F.past = past.map(write); F.future = future.map(write); F.last = write(last); };
+  };
 
   // ============================================================ panels
   const panelStack = [];
