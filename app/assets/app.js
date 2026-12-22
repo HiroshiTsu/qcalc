@@ -3351,7 +3351,7 @@
     // one line that says so and how to have degrees. The engine answers it in radians without a word (sin(30) ≈ −0.988); an angle with a
     // unit (30°, 45 deg) or any other number is not noted
     if ((opts || engineOpts()).angle === 'rad') { // ((2.2.1, fix/note-angle-221, NA-1) until then the unit of now: under a line in degrees too)
-      const dm = /(^|[^\p{L}\p{N}_\\])((?:sin|cos|tan|sec|csc|cot)\s*\(\s*([−-]?)\s*(15|30|45|60|75|90|105|120|135|150|165|180|210|225|240|270|300|315|330|360)\s*\))/u.exec(expr);
+      const dm = new RegExp('(^|[^\\p{L}\\p{N}_\\\\])((?:' + QalcCore.functions.CIRCULAR.join('|') + ')\\s*\\(\\s*([−-]?)\\s*(15|30|45|60|75|90|105|120|135|150|165|180|210|225|240|270|300|315|330|360)\\s*\\))', 'u').exec(expr);
       // ((NA-a, the owner's decision of 12-22) a line with radians of its own while degrees are set: not "tap RAD", which is not at the top then)
       const da = dm && [dm[2].replace(/\s+/g, '').replace(/-/g, '−'), (dm[3] ? '−' : '') + dm[4]];
       if (da) notes.push(engineOpts().angle === 'rad' ? trf('t.angle-in-radians-is-not-for.376e9f', 'Angle in radians: {0} is not {1}°. For degrees, tap RAD at the top or type {1}°', '角度はラジアンです。{0} は {1}° ではありません。度にするには、上の RAD をタップするか {1}° と書いてください', ...da)
@@ -3551,7 +3551,7 @@
       const parts = splitMatrices(body), mat = parts.length === 1 && typeof parts[0] !== 'string' ? parts[0] : null;
       // ((2.0.0, 0-C) an answer with functions ((√(π) × erf(1)) / 2): the TeX of the notation (\operatorname{erf}), not a text)
       const fnBody = /[\p{L}_][\p{L}\p{N}_]*\s*\(/u.test(body) && !/["\[\]…|]/.test(body) && !hasUnits(body) && body.length <= 400
-        && (body.match(/[\p{L}_][\p{L}\p{N}_]*(?!\s*\()(?![\p{L}\p{N}_])/gu) || []).every((w) => Array.from(w).length === 1 || MATH_WORDS.test(w) || w === 'pi');
+        && (body.match(/[\p{L}_][\p{L}\p{N}_]*(?!\s*\()(?![\p{L}\p{N}_])/gu) || []).every((w) => Array.from(w).length === 1 || isMathWord(w) || w === 'pi');
       const t = mat ? '\\begin{bmatrix}' + mat.rows.map((r) => r.map((x) => one(mathSource(groupText(x))) || txt(x)).join(' & ')).join(' \\\\ ') + '\\end{bmatrix}'
         : mathResult(body) || fnBody || /^[−-]?\d[\d\u202f\u2009.]*(?:E[−-]?\d+)?$/.test(src) ? one(src) : hasUnits(body) ? unitsTeX(src, one) : null;
       return lead + (t || txt(body));
@@ -3972,13 +3972,13 @@
   // A result that reads well in math notation: numbers, x, π, √, fractions and powers, functions
   // such as sin; not units (km, mph, m/s: 1.15.0), dates, texts, matrices or very long numbers. A number with an
   // exponent alone (1.2E32) is plain text since 1.15.0 (× 10³² in the same letters as the other results).
-  const MATH_WORDS = /^(?:sin|cos|tan|sec|csc|cot|sinh|cosh|tanh|asin|acos|atan|arcsin|arccos|arctan|ln|log|log10|log2|sqrt|cbrt|abs|exp|or|and|where)$/;
+  const isMathWord = (w) => QalcCore.functions.isBare(w) || ['or', 'and', 'where'].includes(w);
   // ((2.0.0, found by the monkey of the full suite f200d) not digits with a space between them: the groups of a number in binary or
   // octal as the engine writes them (0^x in base 2 is 0000 0000^x), which were drawn as the product 0000 · 0000^x)
   function mathResult(t) {
     if (!t || t.length > 400 || /[[\]"…|]/.test(t) || !/[/^√∛⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(t) || hasUnits(t) || /\d \d/.test(t)) return false;
     const words = t.match(/[\p{L}_][\p{L}\p{Nd}_]+/gu) || [];
-    return words.every((w) => MATH_WORDS.test(w));
+    return words.every((w) => isMathWord(w));
   }
   // The engine's messages are in English (the engine is built without the translations of
   // libqalculate). In the other languages, the common ones are translated, and so are the messages
@@ -32361,8 +32361,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const ownDel = tapButton({ class: 'btn', text: tr('t.remove-from-the-list.f059d5', 'Remove from the list', '一覧から外す'), hidden: true }, () => { const i = Number(st.id.slice(4)); const l = ownFormulas(); if (l[i]) { l.splice(i, 1); store.persist('qalc.physics.own', l); st.id = 'own:new'; save(); fill(); build(); run(); } });
       ownBox.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.formula.720f58', 'Formula', '公式') }), ownEq), ownFind, ownFields, el('div', { class: 'tool-acts phys-own-acts' }, ownName, ownSave, ownDel),
         el('div', { class: 'form-hint', text: tr('t.letters-and-names-are.537da9', 'Letters and names are quantities (v0, mu); sin, cos, sqrt, ln, pi and e keep their meaning. Values can have units. The engine solves the formula for the quantity you choose.', '文字や名前が量です（v0、mu など）。sin・cos・sqrt・ln・pi・e はそのままの意味です。値には単位もつけられます。選んだ量について、エンジンが式を解きます。') }));
-      const OWN_NOT = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'sinh', 'cosh', 'tanh', 'sqrt', 'cbrt', 'ln', 'log', 'log10', 'exp', 'abs', 'pi', 'π', 'e']); // cache-ok: constant
-      const ownVars = (eq) => { const out = []; for (const m of String(eq).matchAll(/[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g)) { const w = m[0]; if (OWN_NOT.has(w) || /^\s*\(/.test(eq.slice(m.index + w.length)) || out.includes(w)) continue; out.push(w); } return out.slice(0, 8); };
+      const ownNot = (w) => QalcCore.functions.isBare(w) || ['pi', 'π', 'e'].includes(w);
+      const ownVars = (eq) => { const out = []; for (const m of String(eq).matchAll(/[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g)) { const w = m[0]; if (ownNot(w) || /^\s*\(/.test(eq.slice(m.index + w.length)) || out.includes(w)) continue; out.push(w); } return out.slice(0, 8); };
       const ownState = () => (st.own = st.own && typeof st.own === 'object' ? st.own : { eq: '', vals: {}, find: '' });
       const buildOwn = () => {
         const o = ownState();

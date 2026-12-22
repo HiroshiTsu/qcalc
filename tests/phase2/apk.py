@@ -29,7 +29,9 @@ with ZipFile(apk) as archive:
                                ['katex/katex.min.js', 'mathview.js', 'engine-bridge.js', 'math3d.js', 'app.js'],
                                ['katex/katex.min.js', 'mathview.js', 'engine-bridge.js', 'math3d.js', 'qalc-core.js', 'app.js'],
                                # ((2.2.0, refactor/parts-qc) qc-num.js, the first of the page's own scripts under QC, after the core)
-                               ['katex/katex.min.js', 'mathview.js', 'engine-bridge.js', 'math3d.js', 'qalc-core.js', 'qc-num.js', 'app.js']):
+                               ['katex/katex.min.js', 'mathview.js', 'engine-bridge.js', 'math3d.js', 'qalc-core.js', 'qc-num.js', 'app.js'],
+                               # ((2.2.1, refactor/function-names-221) the core before mathview.js, which takes the names of the functions from it)
+                               ['katex/katex.min.js', 'qalc-core.js', 'mathview.js', 'engine-bridge.js', 'math3d.js', 'qc-num.js', 'app.js']):
         raise ValueError(scripts.sources)
     for name in ['index.html', *scripts.sources]:
         key = 'assets/' + name

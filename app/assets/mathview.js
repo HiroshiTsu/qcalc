@@ -6,6 +6,7 @@
 // end, and a missing operand (x^, an empty function argument, a □ to fill in) is shown as □.
 (function () {
   'use strict';
+  const { BARE_NAMES, isBare, isPowered } = window.QalcCore.functions; // ((2.2.1, refactor/function-names-221) the one list of names)
   const SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+' };
   const SUP_RE = /^[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/;
   const OPS = '+-−×*·÷/^!%=≠<>≤≥±(),;[]√∛∜°→∞□≈';
@@ -13,9 +14,9 @@
   // is the end of the tokens t inside the brackets of a matrix?
   const inMatrix = (t) => t.reduce((n, x) => n + (x.k !== 'op' ? 0 : x.v === '[' ? 1 : x.v === ']' ? -1 : 0), 0) > 0;
   // do the tokens t end with √ or a function without brackets? (its argument ends at a space: ln 0xF e is ln(0xF) × e)
-  const afterBare = (t) => { const x = t.filter((y) => y.k !== 'sup').pop(); return !!x && (x.k === 'op' ? '√∛∜'.includes(x.v) : x.k === 'id' && BAREFN.includes(x.v)); };
+  const afterBare = (t) => { const x = t.filter((y) => y.k !== 'sup').pop(); return !!x && (x.k === 'op' ? '√∛∜'.includes(x.v) : x.k === 'id' && isBare(x.v)); };
   // do they end with the ^ (and its sign) of a function: sin^2 300 is (sin 300)², not a power 2300
-  const fnPower = (t) => { const n = t.length - (t.length && t[t.length - 1].v === '−' ? 2 : 1), f = t[n - 1]; return n > 0 && t[n].v === '^' && f.k === 'id' && BAREFN.includes(f.v); };
+  const fnPower = (t) => { const n = t.length - (t.length && t[t.length - 1].v === '−' ? 2 : 1), f = t[n - 1]; return n > 0 && t[n].v === '^' && f.k === 'id' && isBare(f.v); };
   // a number in another base, as it is typed
   const isBased = (v) => /^0[xbo]/.test(v);
   // ((2.2.1, MV-A of handoff/reviews/qcalc-impl2-221c-impl4.md) letters typed on without a space, as the engine takes them apart: xx, xe and exy are
@@ -23,7 +24,7 @@
   // engine: ys·in), before cos of z too; in an exponent x2 is x · 2. A power then ends after the first letter: e^xsin(x) is eˣ · sin(x). Until then
   // they were one name, drawn in the exponent, and read back as another value. Not a name of the user's own (useNames, given by the page)
   let ownName = () => false;
-  const GLUED = /^([xei]+|z(?=cos))((?:arc|a)?(?:sin|cos|tan)h?|sec|csc|cot|sech|coth|ln|log(?:10|2)?|exp(?:10|2)?|sqrt|cbrt|abs|floor|ceil|round|gcd|lcm|max|min|root|sum|product|integrate|diff|limit)$/;
+  const GLUED = new RegExp('^([xei]+|z(?=cos))(' + BARE_NAMES.join('|') + '|gcd|lcm|max|min|root|sum|product|integrate|diff|limit)$');
   function pieces(v, t) {
     const l = t[t.length - 1], k = l && l.k === 'op' && l.v === '−' ? t[t.length - 2] : l;
     if (v.length < 2 || ownName(v)) return [v];
@@ -99,9 +100,9 @@
       const x = t[j], prev = out[out.length - 1];
       const inRow = x.sp && stack[stack.length - 1] === '[' && rowOf[j] >= 0 && !rowComma[rowOf[j]] && ends(prev);
       // (5 m: a unit with its number; (2.2.1, MV-8) not what is no unit for the engine: [2 π], [2 x; 3 y], [2 sin(x)] have two elements in a row)
-      const unit = prev && (prev.k === 'num' || afterUnit) && x.k === 'id' && !x.unk && !NOUNIT.test(x.v) && !ownName(x.v) && !BAREFN.includes(x.v) && !(t[j + 1] && t[j + 1].k === 'op' && t[j + 1].v === '(' && !t[j + 1].sp);
+      const unit = prev && (prev.k === 'num' || afterUnit) && x.k === 'id' && !x.unk && !NOUNIT.test(x.v) && !ownName(x.v) && !isBare(x.v) && !(t[j + 1] && t[j + 1].k === 'op' && t[j + 1].v === '(' && !t[j + 1].sp);
       // (sin 3, ln x: the argument after the name of the function)
-      const arg = prev && prev.k === 'id' && !prev.unk && BAREFN.includes(prev.v);
+      const arg = prev && prev.k === 'id' && !prev.unk && isBare(prev.v);
       const signed = x.k === 'op' && (x.v === '−' || x.v === '+') && t[j + 1] && !t[j + 1].sp && starts(t[j + 1]);
       afterUnit = !!unit; // (2 kg m: one element)
       if (inRow && !arg && ((starts(x) && !unit) || signed)) out.push({ k: 'op', v: ',' });
@@ -113,9 +114,7 @@
   }
 
   // ---------------------------------------------------------------- parser (precedence climbing)
-  // the functions read without brackets, a power before the argument on their value (sin² x, ln²(x): core/src/forms.ts), and those with ⁻¹ for the inverse
-  const INVFN = ['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'sinh', 'cosh', 'tanh'];
-  const BAREFN = ['ln', 'log', 'log10', 'log2', 'exp', 'sqrt', 'cbrt', 'abs', 'floor', 'ceil', 'round', 'sech', 'csch', 'coth'].concat(INVFN, ...INVFN.map((f) => ['arc' + f, 'a' + f, 'ar' + f]));
+  // the functions read without brackets, a power before the argument on their value (sin² x, ln²(x): core/src/forms.ts), and those with ⁻¹ for the inverse: isBare and isPowered of core/src/functions.ts
   const FUNCS_1 = new Set(['f', 'g', 'h', 'O']); // single letters that are written as functions: f(x); O(x⁶), the remainder of a Taylor series (1.15.0)
   function parse(tokens) {
     let p = 0;
@@ -218,10 +217,10 @@
     }
     function bare(tk) {
       const v = tk.v, at = p;
-      if (!BAREFN.includes(v)) return null;
+      if (!isBare(v)) return null;
       let pw = null;
-      if (peek() && peek().k === 'sup' && (peek().v !== '-1' || INVFN.includes(v))) { const x = next(); pw = { b: { t: 'num', v: x.v }, sup: true, tk: x, inv: x.v === '-1' }; }
-      else if (isOp('^')) { const x = next(), b = powerOf(); if (!b || (b.neg1 && !INVFN.includes(v)) || !startsOperand(peek())) { p = at; return null; } pw = { b, tk: x }; }
+      if (peek() && peek().k === 'sup' && (peek().v !== '-1' || isPowered(v))) { const x = next(); pw = { b: { t: 'num', v: x.v }, sup: true, tk: x, inv: x.v === '-1' }; }
+      else if (isOp('^')) { const x = next(), b = powerOf(); if (!b || (b.neg1 && !isPowered(v)) || !startsOperand(peek())) { p = at; return null; } pw = { b, tk: x }; }
       const n = peek();
       if (!startsOperand(n) && !(n && n.k === 'op' && n.v === '−' && startsOperand(tokens[p + 1]) && !tokens[p + 1].sp)) { p = at; return null; }
       const f = n.k === 'op' && n.v === '(' ? callOf(v, tk) : { t: 'call', name: v, args: [expr(24, false, true)], nt: tk };
