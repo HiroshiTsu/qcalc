@@ -1,0 +1,93 @@
+// The data of QCalc 2.2.0 in the version of now (2.2.1, the reviewer's request of 12-22 to QCalc実装3): the storage of a phone with 2.2.0
+// (tests/compat/upgrade-2.2.0: made with the page and the engine of 2.2.0 itself, "." in Japanese and "," in German, with two lines of
+// 200,000 digits) opened by this version, compared with what 2.2.0 shows of it when it starts again.
+//   UP-01  the first start: the history, the memory, the settings, the definitions (their files read by the engine), the boxes and the
+//          values of 26 tools, the notes, the graphs, the form ∫ and the boxes of the 26 tools of IT: as 2.2.0 shows them
+//   UP-02  every tool typed in again as it is (the page keeps it in its own form) and the app started again: the same
+//   UP-03  going on: line 4 edited (the lines that use it follow), #n, ans, the user's variable and function, the 200,000 digits used: the
+//          answers of 2.2.0
+//   UP-04  the file of "Export data…" of 2.2.0 read into an empty app: the same as UP-01 (but the tools of IT, which are not in the file)
+//   UP-05  the history's CSV file of 2.2.0 read into an empty app: the same lines (expression, answer, pin, note)
+//   UP-06  after the upgrade the number format is changed before any tool is opened: the graph, the notes, the converter and the form are
+//          written in the new one, words and dates as they were, a word with a number as an
+//          expression (UP-1, UP-2, PW-a of handoff/reviews/qcalc-impl3-221.md)
+//   UP-00  no page errors, no key of the storage refused
+// It starts its own test server (python3, the engine under qemu when the computer is not arm64), because the engine must find the definition
+// files of 2.2.0 at its start. Run (about 15 minutes; ONLY=dot or comma, QUICK=1 without the tools of IT):
+//   node tests/ui/test-upgrade221.js [port, default 8790]
+const fs = require('fs'), path = require('path');
+const L = require('../compat/upgrade-2.2.0/lib.cjs');
+const DIR = path.join(__dirname, '..', 'compat', 'upgrade-2.2.0'), PORT = Number(process.argv[2]) || 8790;
+let passed = 0, failed = 0;
+const check = (id, name, ok, detail) => { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (ok ? '' : '  | ' + JSON.stringify(detail).slice(0, 3000))); };
+const read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8'), whole = (t) => L.inflate({ t }).t;
+// what differs, part by part: [part, taken away, added]. A line of the history: the fields 2.2.0 kept (uses, asked by 2.2.1, is new)
+function differ(was, now, parts) {
+  const out = [];
+  for (const k of parts || Object.keys(was)) {
+    let a = was[k], b = now[k];
+    if (k === 'after') continue;
+    if (k === 'history') b = b.map((h) => { const o = Object.assign({}, h); delete o.uses; return o; });
+    // (PW-a, the owner's decision of 12-22: a date is words, so the total of the first column of the table is now that of "Version 2.2" alone,
+    // read as units; 2.2.0 added 22.12.2026 to it as 22.122026 and said that the units are mixed)
+    if (k === 'memo' && b && b.lines) b = Object.assign({}, b, { lines: b.lines.filter((x) => !/rWb·bits$/.test(x)) });
+    if (k === 'settings') { b = Object.fromEntries(Object.keys(a).map((x) => [x, b[x]])); }
+    if (JSON.stringify(a) === JSON.stringify(b)) continue;
+    const flat = (x) => (x && x.boxes ? x.boxes.map((v, i) => 'box ' + i + ' = ' + v).concat((x.on || []).map((v) => 'on ' + v), x.lines || []) : Array.isArray(x) ? x.map((v) => JSON.stringify(v)) : [JSON.stringify(x)]);
+    const A = flat(a), B = flat(b);
+    out.push([k, A.filter((x) => B.indexOf(x) < 0).slice(0, 6), B.filter((x) => A.indexOf(x) < 0).slice(0, 6)]);
+  }
+  return out;
+}
+
+(async () => {
+  const S = await L.serve(path.join(__dirname, '..', '..'), PORT, DIR), browser = await L.chromium.launch();
+  const T = Object.keys(L.FORMATS).filter((f) => !process.env.ONLY || process.env.ONLY === f), quick = !!process.env.QUICK;
+  try {
+    for (const fm of T) {
+      const F = L.FORMATS[fm], raw = L.inflate(JSON.parse(read(fm + '.json'))), was = JSON.parse(read(fm + '-expected.json')), errors = [], warns = [];
+      const parts = Object.keys(was).filter((k) => k !== 'after' && !(quick && L.IT.indexOf(k) >= 0)), end = async (H) => { errors.push(...H.errors); warns.push(...H.warns); await H.ctx.close(); };
+      const H = await L.start(browser, S.base, Object.assign({ raw }, F));
+      const one = differ(was, await L.look(H, true, quick), parts);
+      check('UP-01', fm + ': the storage of 2.2.0 at the first start, as 2.2.0 shows it (' + parts.length + ' parts)', !one.length, one);
+      await H.restart();
+      // (area2d, revolution: typing them in again presses "draw", which takes the choices of the solid away in 2.2.0 too; compared in UP-01)
+      const two = differ(was, await L.look(H, false, quick), parts.filter((k) => k !== 'area2d' && k !== 'revolution'));
+      check('UP-02', fm + ': every tool typed in again and the app started again: the same', !two.length, two);
+      const after = await L.goOn(H, fm);
+      check('UP-03', fm + ': a line edited with the lines that use it, #n, ans, the definitions, 200,000 digits: the answers of 2.2.0', JSON.stringify(after) === JSON.stringify(was.after), { after, was: was.after });
+      await end(H);
+
+      const D = await L.start(browser, S.base, Object.assign({ raw: { 'qalc.lang': JSON.stringify(F.lang) } }, F));
+      await D.readData(whole(read(fm + '-data.json')));
+      // (area2d, revolution: the choices of the solid, qalc.rev, are not in the data file of 2.2.0; 2.2.0 reading its own file shows the same)
+      const file = differ(was, await L.look(D, false, true), parts.filter((k) => L.IT.indexOf(k) < 0 && k !== 'area2d' && k !== 'revolution'));
+      check('UP-04', fm + ': the data file of 2.2.0 read into an empty app: the same', !file.length, file);
+      await end(D);
+
+      const C = await L.start(browser, S.base, Object.assign({ raw: { 'qalc.lang': JSON.stringify(F.lang), 'qalc.settings': JSON.stringify(was.settings) } }, F));
+      await C.readCsv(whole(read(fm + '.csv')));
+      const key = (h) => [h.expr, h.result.length > 400 ? h.result.length + h.result.slice(0, 20) + h.result.slice(-20) : h.result, !!h.star, h.note || ''], csv = (await C.hist()).map(key), old = JSON.parse(raw['qalc.history'].replace(/^\u0001g\d+\u0001/, '')).map(key);
+      check('UP-05', fm + ': the history file of 2.2.0 read into an empty app: the same lines', JSON.stringify(csv) === JSON.stringify(old), old.map((x, i) => [x, csv[i]]).filter(([a, b]) => JSON.stringify(a) !== JSON.stringify(b)));
+      await end(C);
+
+      // the number format changed before a tool is opened (the setting kept, as the page of settings keeps it, and the next start)
+      const to = fm === 'comma' ? 'dot' : 'comma', N0 = await L.start(browser, S.base, Object.assign({ raw }, F));
+      const kept = await N0.raw(); await end(N0);
+      const mark = (/^\u0001g\d+\u0001/.exec(kept['qalc.settings']) || [''])[0], set = JSON.parse(kept['qalc.settings'].slice(mark.length));
+      const N = await L.start(browser, S.base, Object.assign({ raw: Object.assign({}, kept, { 'qalc.settings': mark + JSON.stringify(Object.assign(set, { numfmt: to })) }) }, F));
+      const got = { form: await N.form() };
+      await N.tool('memo'); got.memo = (await N.snap()).boxes.slice(1, 10);
+      await N.tool('convert'); got.convert = (await N.snap()).boxes[1];
+      await N.tool('area2d'); await L.sleep(4000); got.graph = (await N.snap()).boxes.slice(0, 3);
+      const d = (t) => L.typed(to, t), want = { form: [d('x^2 + 0.5'), d('0.5'), d('2.5')], memo: ['Brot, Käse', '3', d('1.5'), '22.12.2026', d('2.5'), d('1234.5'), d('Version 2.2'), '4', d('0.75')], convert: d('12.75'), graph: [d('x^2/4 + 1.5\nmax(x, 0.5)'), d('-2.5'), d('3.5')] };
+      check('UP-06', fm + ' → ' + to + ' after the upgrade: the expressions and numbers in the new format, words and dates as they were', JSON.stringify(got) === JSON.stringify(want), { got, want });
+      await end(N);
+      check('UP-00', fm + ': no page errors, no key refused', !errors.length && !warns.length, { errors, warns });
+    }
+  } catch (e) {
+    check('UP-ERR', 'the test ran', false, String((e && e.stack) || e));
+  } finally { await browser.close(); S.stop(); }
+  console.log('\n' + passed + ' passed, ' + failed + ' failed');
+  process.exitCode = failed || passed !== T.length * 7 ? 1 : 0;
+})();
