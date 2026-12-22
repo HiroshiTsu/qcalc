@@ -191,18 +191,24 @@
       return !!r && !r.bad && !r.del && r.g === (genSeen.get(k) || 0);
     } catch (e) { return false; }
   }
-  // the keys a reset or a data file changed, as they were (ru: the copy for Undo); the deletions first (room for the rest): true when
-  // all are held
+  // the keys a reset or a data file changed, as they were (ru: the copy for Undo); the deletions first (room for the rest). The keys that are not held:
+  // none when all are back
+  // ((2.2.1, fix/undo-defs-221, UD-c) once more when some are not, with those that are back taken out of the copy first (room for the rest)
   function putBackKeys(ru) {
-    const data = ru.data || {}, keys = Array.isArray(ru.keys) ? ru.keys.filter((k) => typeof k === 'string') : [];
-    const had = (k) => Object.prototype.hasOwnProperty.call(data, k);
+    const data = ru.data || {}, had = (k) => Object.prototype.hasOwnProperty.call(data, k);
+    const put = (keys) => keys.filter((k) => !had(k)).concat(keys.filter(had)).filter((k) => {
+      if (had(k)) store.persist(k, data[k], true); else store.del(k);
+      return !storeHeld(k, !had(k));
+    });
     return quietly(() => {
-      let ok = true;
-      for (const k of keys) if (!had(k)) { store.del(k); if (!storeHeld(k, true)) ok = false; }
-      for (const k of keys) if (had(k)) { store.persist(k, data[k], true); if (!storeHeld(k)) ok = false; }
-      return ok;
+      const keys = Array.isArray(ru.keys) ? ru.keys.filter((k) => typeof k === 'string') : [], left = put(keys);
+      if (!left.length || left.length === keys.length) return left;
+      store.persist(RESET_UNDO, keysLeft(ru, left));
+      return put(left);
     });
   }
+  // (the copy for Undo with the keys that are not back only)
+  const keysLeft = (ru, left) => Object.assign({}, ru, { keys: left, data: Object.fromEntries(Object.entries(ru.data || {}).filter((e) => left.indexOf(e[0]) >= 0)) });
   // the app ended while such a change was made (the mark still open): what was there before is put back before anything is read (the
   // history, the settings, the language); the variables and functions once the engine has started (resetPutBack, see resetUndo)
   let resetPutBack = null;
@@ -210,7 +216,7 @@
     const st = store.get(RESET_STEP, null);
     if (st && typeof st === 'object' && st.open) {
       const ru = store.get(RESET_UNDO, null);
-      if (ru && typeof ru === 'object' && ru.at === st.at) { putBackKeys(ru); resetPutBack = ru; }
+      if (ru && typeof ru === 'object' && ru.at === st.at) resetPutBack = Object.assign({}, ru, { left: putBackKeys(ru) }); // (left: RS-1, putBackLater)
       else store.del(RESET_STEP);
     }
   }
@@ -35274,9 +35280,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // a key that could not be written while the data was changed: what was there is put back (the keys, then the variables and functions),
   // and said; the mark stays when not all could be put back (the next start tries again)
   async function undoAfterFailure(ru) {
-    let ok = putBackKeys(ru);
-    if (ru.defs && !(await putBackDefs(ru))) ok = false;
-    if (ok) { store.del(RESET_STEP); store.del(RESET_UNDO); }
+    const keys = putBackKeys(ru), defs = ru.defs ? await putBackDefs(ru) : null;
+    if (!keys.length && !defs) { store.del(RESET_STEP); store.del(RESET_UNDO); } else putBackLater(ru, keys, defs);
     messageSheet(tr('t.nothing-was-changed-the-data.59da10', 'Nothing was changed: the data could not be saved (the storage of QCalc is full). What was here before was put back.',
       '何も変えていません：データを保存できませんでした（QCalc の保存場所がいっぱいです）。前のデータに戻しました。'), true);
   }
@@ -35315,22 +35320,58 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const f of d.functions || []) { await Bridge.send('delete_def', { kind: 'function', name: f.name }); tempFuncs.delete(f.name); } // await-ok: after the engine's answer, in the order sent
     invalidateCatalogs();
   }
-  // the variables and functions of before a reset or a data file made again (ru: the copy for Undo); false when the engine did not start
+  // the variables and functions of before a reset or a data file made again (ru: the copy for Undo). What is not done: null when all is, else
+  // { defs, put }, the definitions not back and the names of the data file not deleted yet
+  // ((2.2.1, fix/undo-defs-221, RS-1) looked at whether they came back, as for a data file (defineEach), and those that did not made once more, up to
+  // three times: until then the engine stopped or started again in the middle counted as done, the copy was deleted, and they were gone
   async function putBackDefs(ru) {
+    let defs = { variables: ru.defs.variables || [], functions: (ru.defs.functions || []).map((f) => Object.assign({}, f, { sig: f.sig || f.name + '(x)' })) };
+    let put = ru.kind === 'import' && ru.put !== null ? ru.put || 'all' : null, look = !!ru.tries;
     for (let i = 0; i < 100 && !engineReady; i++) await new Promise((r) => setTimeout(r, 100));
-    if (!engineReady) return false;
-    // ((1.21.0) after a data file was read in: its variables and functions go first, then those of before come back)
-    if (ru.kind === 'import') { const d = await userDefs(); if (d.ok) await deleteUserDefs(d); }
-    for (const v of ru.defs.variables || []) await defineAgain('variable', v.name, v.name, v.value, v.temporary, true);
-    for (const f of ru.defs.functions || []) await defineAgain('function', f.name, f.sig || f.name + '(x)', f.expr, f.temporary, true);
-    invalidateCatalogs();
-    return true;
+    if (!engineReady) return { defs, put };
+    for (let k = 0; k < 3; k++) {
+      if (k) await new Promise((r) => setTimeout(r, 400 * k));
+      // ((1.21.0) after a data file was read in: its variables and functions go first, then those of before come back. (UD-a) looked at whether they
+      // are gone, and kept in the copy until then: until then the engine not ready left them for good)
+      if (put) { if (!(await namesGone(put))) continue; put = null; }
+      // ((UD-b) at a later start: a name made meanwhile stays as it is)
+      if (look) {
+        const d = await userDefs();
+        if (!d.ok) continue;
+        look = false;
+        defs = defsOf(defs, (kind, name) => !d[kind].some((x) => x.name === name));
+      }
+      const r = await defineEach(defs);
+      if (r.sure) defs = defsOf(defs, (kind, name) => r.bad.has(kind[0] + ':' + name));
+      if (r.sure && !defs.variables.length && !defs.functions.length) return null;
+    }
+    return { defs, put };
+  }
+  const defsOf = (defs, f) => ({ variables: defs.variables.filter((v) => f('variables', v.name)), functions: defs.functions.filter((v) => f('functions', v.name)) });
+  // the variables and functions of these names ('all': a copy of before 2.2.1) deleted: whether the engine has none of them now
+  async function namesGone(put) {
+    const mine = (d) => (put === 'all' ? d : defsOf(d, (kind, name) => (put[kind] || []).indexOf(name) >= 0));
+    let d = await userDefs();
+    if (!d.ok) return false;
+    await deleteUserDefs(mine(d));
+    d = await userDefs();
+    if (!d.ok) return false;
+    const left = mine(d);
+    return !left.variables.length && !left.functions.length;
+  }
+  // ((RS-1) not all put back (keys: those not held; defs: see putBackDefs): what is left stays in the copy, for the next start; three starts at most,
+  // and (UD-b, UD-c) only what is left, so that what is made meanwhile is not taken back
+  function putBackLater(ru, keys, defs) {
+    const tries = (Number(ru.tries) || 0) + 1; // num-ok: count
+    if (tries > 3) { store.del(RESET_STEP); store.del(RESET_UNDO); return; }
+    const left = Object.assign(keysLeft(ru, keys), { tries, defs: defs ? defs.defs : null, put: defs ? defs.put : null }, keys.length ? {} : { parts: ['defs'] });
+    delete left.left;
+    quietly(() => { store.persist(RESET_UNDO, left); store.persist(RESET_STEP, { at: ru.at, open: true }); });
   }
   async function resetUndo(ru) { // await-ok(1): the undo of a reset the user asked for; the store is held at its end, before the page starts again
     // ((2.1.0, B-10 H01) the mark open again while Undo works: the app ended in the middle, its next start finishes it)
     store.persist(RESET_STEP, { at: ru.at, open: true });
-    let ok = putBackKeys(ru);
-    if (ru.defs && !(await putBackDefs(ru))) ok = false;
+    const keys = putBackKeys(ru), defs = ru.defs ? await putBackDefs(ru) : null;
     if ((ru.parts || []).indexOf('settings') >= 0) {
       const l = (ru.data || {})['qalc.lang'];
       try {
@@ -35342,7 +35383,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((2.1.0, B-10 H04) the history of before back: the engine's ans its line, given by the page at the start)
     if ((ru.parts || []).indexOf('history') >= 0) setAnsFromPage(true);
     // (not all held: the copy and the mark stay, and the next start puts back what is left)
-    if (ok) { store.del(RESET_UNDO); store.del(RESET_STEP); }
+    if (!keys.length && !defs) { store.del(RESET_UNDO); store.del(RESET_STEP); } else putBackLater(ru, keys, defs);
     storeFrozen = true;
     location.reload();
   }
@@ -35356,7 +35397,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if ((back.parts || []).indexOf('history') >= 0) setAnsFromPage(true); // ((2.1.0, B-10 H04) before the engine starts: see step('ans')
       (async () => {
         // (the engine not started: the mark stays, and the next start makes them again)
-        if (!back.defs || await putBackDefs(back)) { store.del(RESET_STEP); store.del(RESET_UNDO); }
+        const defs = back.defs ? await putBackDefs(back) : null;
+        if (defs || back.left.length) { putBackLater(back, back.left, defs); return; } // ((RS-1) not said to be back when it is not
+        store.del(RESET_STEP); store.del(RESET_UNDO);
         messageSheet(tr('t.the-last-change-of-your-data.303573', 'The last change of your data (Reset everything or Read data…) did not finish: what was here before was put back.',
           '前回のデータの変更（すべてリセット、またはデータの読み込み）が終わっていませんでした。前のデータに戻しました。'), true);
       })().catch((e) => { try { console.error('put back', e); } catch (e2) { } });
@@ -35735,7 +35778,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // definition that failed, and one made before the engine started again (a time limit: the new engine has only the file of definitions,
   // not the temporary ones made before), so the engine's list is read after them. Until then only the answers were counted, and a save()
   // stopped by the time limit counted as brought back
-  async function defineAll(defs) {
+  const defineAll = async (defs) => (await defineEach(defs)).bad.size;
+  // (bad: those that did not; sure: the engine's list was read. (fix/undo-defs-221, UD-b) Undo asks which)
+  async function defineEach(defs) {
     const bad = new Set();
     for (const v of defs.variables) if (await defineAgain('variable', v.name, v.name, v.value, v.temporary, true)) bad.add('v:' + v.name);
     for (const f of defs.functions) if (await defineAgain('function', f.name, f.sig, f.expr, f.temporary, true)) bad.add('f:' + f.name);
@@ -35745,7 +35790,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       for (const v of defs.variables) if (!now.variables.some((x) => x.name === v.name)) bad.add('v:' + v.name);
       for (const f of defs.functions) if (!now.functions.some((x) => x.name === f.name)) bad.add('f:' + f.name);
     }
-    return bad.size;
+    return { bad, sure: !!now.ok };
   }
   async function backupApply(got, chosen) { // await-ok(5): a backup the user confirmed; the store is held at its end, before the page starts again
     for (let i = 0; i < 100 && !engineReady; i++) await new Promise((r) => setTimeout(r, 100));
@@ -35761,7 +35806,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (!now.ok) { messageSheet(ENGINE_WAIT()); return; }
       defs = { variables: now.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })), functions: now.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) };
     }
-    const ru = { at: clock.now(), kind: 'import', keys, data, defs, parts: chosen, failed: 0 };
+    const ru = { at: clock.now(), kind: 'import', keys, data, defs, parts: chosen, failed: 0,
+      put: defs && got.defs ? { variables: got.defs.variables.map((v) => v.name), functions: got.defs.functions.map((f) => f.name) } : null }; // ((2.2.1, UD-a) the names of the file: see putBackDefs)
     // ((2.1.0, fix/backup-safety, B-10 H01) nothing replaced unless the copy for Undo is held, and what could not be written put back)
     if (!undoKept(ru)) { messageSheet(UNDO_FULL(), true); return; }
     if (defs && got.defs) {
