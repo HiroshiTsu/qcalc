@@ -17682,10 +17682,25 @@
     ys: [[['c', 'c'], '≤ y ≤', ['d', 'd']], [['h1', 'h₁(y)'], '≤ x ≤', ['h2', 'h₂(y)']]],
     ineq: [[['ineq', 'x^2/4 + y^2 ≤ 1 ' + AND_WORD() + ' y ≥ 0']]]
   };
+  // "x ≥ 0 e y ≥ 0" cut at the words "e" that stand between two conditions: a relation on both sides, and no operand missing next to it
+  function splitAtE(t) {
+    const w = t.trim().split(/\s+/), rel = /[≤≥<>]/, out = [];
+    let from = 0;
+    for (let i = 1; i + 1 < w.length; i++) {
+      if (w[i] !== 'e' || /[≤≥<>=+−*×·/÷^(-]$/.test(w[i - 1]) || /^[≤≥<>=+*×·/÷^)]/.test(w[i + 1])) continue;
+      if (!rel.test(w.slice(from, i).join(' ')) || !rel.test(w.slice(i + 1).join(' '))) continue;
+      out.push(w.slice(from, i).join(' ')); from = i + 1;
+    }
+    return out.concat(w.slice(from).join(' '));
+  }
   // the conditions of "… ≤ … and … ≥ …" (chains such as 0 ≤ y ≤ 1 too): [{ L, op, R, d }] with d the
   // amount by which the condition holds (above 0: inside), or null when it cannot be read
   function parseIneqs(text) {
-    const parts = String(text || '').split(/\s*(?:∧|&&|&|;|,|、|，|\bかつ\b|かつ|\band\b|\bund\b|\bet\b|그리고|並且|且)\s*/i).map((s) => s.trim()).filter(Boolean);
+    // ((2.2.1, GR-19, GR-18) "dan" (Indonesian) and "e" (Italian, Portuguese) too: with AND_WORD's own "e" the half ellipse of the examples was
+    // y² ≤ 1 × e × y …, 6.35 instead of π. "e" is Euler's number as well: it joins only between two conditions, whole on both sides. A comma is
+    // read as in the lines of a graph (topParts): not the decimal comma of 2,25, not inside brackets)
+    const words = String(text || '').split(/∧|&&|&|、|，|かつ|\band\b|\bund\b|\bet\b|\bdan\b|그리고|並且|且/i);
+    const parts = words.flatMap(topParts).flatMap((t) => (AND_WORD() === 'e' ? splitAtE(t) : [t])).filter(Boolean);
     if (!parts.length) return null;
     const out = [];
     for (const p of parts) {
@@ -18077,16 +18092,7 @@
   // the line; until the fix "0,5x^2" was drawn as the two functions 0 and 5x^2.
   function plotExprs(text, max) {
     const all = [];
-    for (const line of text.split('\n')) {
-      let d = 0, cur = '';
-      for (let i = 0; i < line.length; i++) {
-        const c = line[i];
-        if ('([{'.indexOf(c) >= 0) d++; else if (')]}'.indexOf(c) >= 0) d--;
-        const dec = c === ',' && commaMode && isDigit(line[i + 1] || '') && (isDigit(line[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(line[i - 1] || ''));
-        if ((c === ',' || c === ';') && d <= 0 && !dec) { all.push(cur); cur = ''; } else cur += c;
-      }
-      all.push(cur);
-    }
+    for (const line of text.split('\n')) all.push(...topParts(line)); // ((2.2.1, GR-18) the one reader of these commas; a copy of it until then)
     const list = all.map(normalizeExpr).filter(Boolean);
     const out = list.slice(0, max);
     out.more = list.length - out.length;
