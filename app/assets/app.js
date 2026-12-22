@@ -11249,7 +11249,9 @@
     for (const p of Object.values(panels)) p.node.inert = p.node !== top;
     if (top && !top.contains(document.activeElement)) top.focus({ preventScroll: true });
     const lost = !document.activeElement || document.activeElement === document.body || document.activeElement === top || (was && was.contains(document.activeElement));
-    if (!top) { if (lost) focusExpr(); } else if (lost && back && back.isConnected && top.contains(back)) back.focus({ preventScroll: true });
+    // (a box that brings up the phone's keyboard is not given the focus again: closing a sheet would open the keyboard by itself)
+    const keys = (x) => x.matches('input:not([type="checkbox"], [type="radio"], [type="range"]), textarea') && x.inputMode !== 'none';
+    if (!top) { if (lost && !keys(exprEl)) focusExpr(); } else if (lost && back && back.isConnected && top.contains(back) && !keys(back)) back.focus({ preventScroll: true });
   }
   for (const x of [$('#sheet'), $('#drawer')]) { x.tabIndex = -1; new MutationObserver(layers).observe(x, { attributes: true, attributeFilter: ['class'] }); }
   const panels = {};

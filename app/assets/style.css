@@ -1443,6 +1443,7 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .learn-seg, .pr-choice .seg.mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
 .learn-seg button, .pr-choice .seg.mini button { box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); }
 .learn-seg button + button, .pr-choice .seg.mini button + button { border-left: 0; }
+.learn-seg button, .pr-choice .seg.mini button { padding-left: 6px; padding-right: 6px; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; } /* ((UI-a) a long German word parted at a syllable with its hyphen, not anywhere) */
 .geo-size.pr-choice { flex-direction: column; align-items: stretch; } .geo-size.pr-choice .seg.mini { flex: none; } /* (their names over them: beside them each row began elsewhere) */
 .learn-seg { margin: 8px 0 6px; }
 .learn-seg button { flex: 1 1 auto; min-height: 48px; padding: 6px 8px; }

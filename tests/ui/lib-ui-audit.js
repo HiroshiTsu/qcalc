@@ -133,8 +133,10 @@ function audit(o) {
 
   // what is tapped
   const TAP = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=switch], [role=link], [role=slider]';
-  // (o.hist false: the lines of the history, the same on every screen of the calculator, are counted once, on "calc")
-  const taps = Array.from(root.querySelectorAll(TAP)).filter((e) => o.hist !== false || !e.closest('#history'))
+  // (o.hist false: the lines of the history, the same on every screen of the calculator, are counted once, on "calc"; there the last two
+  // lines, and the next steps when the history has room to show them: how many older ones are drawn depends on the scroll and the time)
+  const items = Array.from(root.querySelectorAll('#history .h-item')).slice(-2);
+  const taps = Array.from(root.querySelectorAll(TAP)).filter((e) => !e.closest('#history') || (o.hist !== false && (e.closest('.h-item') ? items.includes(e.closest('.h-item')) : !e.closest('.h-steps') || e.closest('#history').clientHeight >= 80)))
     .filter((e) => vis(e) && !e.disabled && style(e).pointerEvents !== 'none');
   for (const e of taps) {
     const lb = (e.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean).map((i) => (document.getElementById(i) || {}).textContent || '').join(' ');

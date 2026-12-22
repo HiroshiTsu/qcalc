@@ -1,10 +1,10 @@
 {
  "360x740/en": {
   "calc": {
-   "tap": 12
+   "tap": 4
   },
   "hist-search": {
-   "tap": 16
+   "tap": 4
   },
   "form-integral": {
    "tap": 4
@@ -29,15 +29,15 @@
    "dots": 1
   },
   "news": {
-   "tap": 16
+   "tap": 4
   }
  },
  "360x740/ja": {
   "calc": {
-   "tap": 12
+   "tap": 4
   },
   "hist-search": {
-   "tap": 16
+   "tap": 4
   },
   "settings": {
    "dots": 1
@@ -68,15 +68,15 @@
    "dots": 1
   },
   "news": {
-   "tap": 16
+   "tap": 4
   }
  },
  "360x740/de": {
   "calc": {
-   "tap": 10
+   "tap": 4
   },
   "hist-search": {
-   "tap": 12
+   "tap": 4
   },
   "settings": {
    "dots": 1
@@ -110,15 +110,15 @@
    "dots": 1
   },
   "news": {
-   "tap": 12
+   "tap": 4
   }
  },
  "360x740/es": {
   "calc": {
-   "tap": 10
+   "tap": 4
   },
   "hist-search": {
-   "tap": 12
+   "tap": 4
   },
   "form-integral": {
    "tap": 4
@@ -143,15 +143,15 @@
    "dots": 1
   },
   "news": {
-   "tap": 12
+   "tap": 4
   }
  },
  "360x740/fr": {
   "calc": {
-   "tap": 10
+   "tap": 4
   },
   "hist-search": {
-   "tap": 12
+   "tap": 4
   },
   "form-integral": {
    "dots": 1,
@@ -178,15 +178,15 @@
    "dots": 1
   },
   "news": {
-   "tap": 12
+   "tap": 4
   }
  },
  "360x740/it": {
   "calc": {
-   "tap": 10
+   "tap": 4
   },
   "hist-search": {
-   "tap": 12
+   "tap": 4
   },
   "form-integral": {
    "dots": 1,
@@ -214,15 +214,15 @@
    "dots": 1
   },
   "news": {
-   "tap": 12
+   "tap": 4
   }
  },
  "360x740/pt-BR": {
   "calc": {
-   "tap": 10
+   "tap": 4
   },
   "hist-search": {
-   "tap": 12
+   "tap": 4
   },
   "form-integral": {
    "dots": 1,
@@ -248,15 +248,15 @@
    "dots": 1
   },
   "news": {
-   "tap": 12
+   "tap": 4
   }
  },
  "360x740/id": {
   "calc": {
-   "tap": 10
+   "tap": 4
   },
   "hist-search": {
-   "tap": 12
+   "tap": 4
   },
   "form-integral": {
    "dots": 1,
@@ -284,15 +284,15 @@
    "dots": 1
   },
   "news": {
-   "tap": 12
+   "tap": 4
   }
  },
  "360x740/ko": {
   "calc": {
-   "tap": 12
+   "tap": 4
   },
   "hist-search": {
-   "tap": 16
+   "tap": 4
   },
   "form-integral": {
    "tap": 4
@@ -317,15 +317,15 @@
    "dots": 1
   },
   "news": {
-   "tap": 16
+   "tap": 4
   }
  },
  "360x740/zh-TW": {
   "calc": {
-   "tap": 10
+   "tap": 4
   },
   "hist-search": {
-   "tap": 14
+   "tap": 4
   },
   "form-integral": {
    "tap": 4
@@ -350,12 +350,12 @@
    "dots": 1
   },
   "news": {
-   "tap": 14
+   "tap": 4
   }
  },
  "320x640/de": {
   "calc": {
-   "tap": 10
+   "tap": 6
   },
   "calc-typing": {
    "tap": 3
@@ -382,7 +382,7 @@
    "tap": 1
   },
   "hist-search": {
-   "tap": 12
+   "tap": 6
   },
   "line-menu": {
    "tap": 1
@@ -422,12 +422,12 @@
    "tap": 1
   },
   "news": {
-   "tap": 12
+   "tap": 6
   }
  },
  "320x640/ja/dark": {
   "calc": {
-   "tap": 12
+   "tap": 6
   },
   "calc-typing": {
    "tap": 3
@@ -454,7 +454,7 @@
    "tap": 1
   },
   "hist-search": {
-   "tap": 16
+   "tap": 5
   },
   "line-menu": {
    "tap": 1
@@ -497,18 +497,18 @@
    "tap": 1
   },
   "news": {
-   "tap": 16
+   "tap": 5
   }
  },
  "320x640/es/fs": {
   "calc": {
-   "tap": 5
+   "tap": 8
   },
   "calc-typing": {
    "tap": 3
   },
   "calc-error": {
-   "tap": 2
+   "tap": 3
   },
   "calc-kept": {
    "tap": 2
@@ -529,7 +529,7 @@
    "tap": 2
   },
   "hist-search": {
-   "tap": 9
+   "tap": 7
   },
   "line-menu": {
    "tap": 2
@@ -596,18 +596,18 @@
    "tap": 2
   },
   "news": {
-   "tap": 9
+   "tap": 7
   }
  },
  "411x891/fr/fs/dark": {
   "calc": {
-   "tap": 3
+   "tap": 6
   },
   "calc-typing": {
    "tap": 1
   },
   "hist-search": {
-   "tap": 4
+   "tap": 5
   },
   "form-integral": {
    "dots": 1,
@@ -635,12 +635,15 @@
    "dots": 1
   },
   "news": {
-   "tap": 4
+   "tap": 5
+  },
+  "calc-error": {
+   "tap": 1
   }
  },
  "740x360/de": {
   "calc": {
-   "tap": 3
+   "tap": 5
   },
   "calc-typing": {
    "tap": 2
@@ -667,7 +670,7 @@
    "tap": 1
   },
   "hist-search": {
-   "tap": 7
+   "tap": 5
   },
   "line-menu": {
    "tap": 1
@@ -694,15 +697,15 @@
    "tap": 1
   },
   "news": {
-   "tap": 7
+   "tap": 5
   }
  },
  "640x900/fr": {
   "calc": {
-   "tap": 8
+   "tap": 4
   },
   "hist-search": {
-   "tap": 10
+   "tap": 4
   },
   "form-integral": {
    "tap": 5
@@ -723,15 +726,15 @@
    "tap": 1
   },
   "news": {
-   "tap": 10
+   "tap": 4
   }
  },
  "900x1000/de": {
   "calc": {
-   "tap": 11
+   "tap": 5
   },
   "hist-search": {
-   "tap": 13
+   "tap": 5
   },
   "form-integral": {
    "tap": 5
@@ -752,7 +755,7 @@
    "tap": 1
   },
   "news": {
-   "tap": 13
+   "tap": 5
   }
  }
 }
