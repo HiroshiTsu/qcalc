@@ -910,7 +910,7 @@ QCalc 1.18 是也能學數學和物理的計算機。全部免費；列印練習
 :step: 結果顯示在下方；[[!=]] 把它留在歷史紀錄。
 :shot: form | 積分的表單
 :example: ∫ x² sin(x) dx，0 到 π → `= π² − 4`，下一行 `≈ 5.869 604 401 089 36`
-:note: 這裡含 sin 的例子以弧度計算。在度（DEG）時，x 以度計，結果會出現 π/180（sin(x) 的微分是 π cos(x)/180）。請點上方的角度單位，直到顯示 RAD。
+:note: 這裡含 sin 的例子以弧度計算。在度（DEG）時，x 以度計，結果會出現 π/180（sin(x) 的微分是 π cos(x)/180）。請點上方的角度單位，直到顯示 RAD；或寫成 `sin(x rad)`，任何設定都以弧度計算。
 :tip: 極限可選 [[Both sides]]、[[From the right (+)]] 或 [[From the left (−)]]。
 :step: 在 [[Calculus]] 頁的 taylor（[[Taylor series]]）輸入函數 f(x)、中心 a（預設 0）與次數 n（預設 5，最多 20），會從低次開始列出泰勒多項式，例如 `x − x³/6 + x⁵/120 + O(x⁶)`。係數盡量以分數或 √、π 的精確值表示。在輸入欄寫 `taylor(sin(x), x, 0, 5)` 也能計算。
 :step: 按 [[Compare in a graph]]，會把原函數與泰勒多項式疊在 2D 圖形上。
@@ -1349,7 +1349,7 @@ QCalc 2.0 有 27 個資訊數學的工具。可以當作工作用的計算機（
 | [[Update exchange rates now]] | 立刻下載匯率 |
 | [[Check the units of the answer]] | 開啟（預設）：帶單位的答案下方顯示量的名稱和以 SI 基本單位表示的答案，單位不一致時顯示警告（[用單位檢查](#unit-check)） |
 :shot: settings | 設定
-:tip: [[Reset all settings]] 會把全部恢復成初始值（語言不變）。
+:tip: [[Reset all settings]] 會把全部恢復成初始值（語言不變）。角度單位會回到這支手機第一次使用時的單位（新手機為度）。
 :tip: [[More settings]] 最下方的 [[Reset everything…]] 會清除你選擇的項目：歷史紀錄（編號從 #1 重新開始）、計算筆記、自己的變數與函數、設定（回到第一次開啟時，語言與裝置相同）以及學習紀錄。QCalc Pro 的購買、3D 免費試用紀錄與已看過的標記會保留。約 10 秒內會顯示 [[Undo]]，按下即可全部恢復。
 
 ## themes | 主題（整個計算機的外觀）

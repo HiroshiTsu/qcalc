@@ -911,7 +911,7 @@ The formulas:
 :step: The answer shows below; [[!=]] keeps it in the history.
 :shot: form | The form of an integral
 :example: ∫ x² sin(x) dx from 0 to π → `= π² − 4`, then `≈ 5.869 604 401 089 36`
-:note: The examples with sin on this page are in radians. In degrees (DEG), x counts as degrees and π/180 comes into the answers: the derivative of sin(x) is then π cos(x)/180. Tap the chip at the top until it shows RAD.
+:note: The examples with sin on this page are in radians. In degrees (DEG), x counts as degrees and π/180 comes into the answers: the derivative of sin(x) is then π cos(x)/180. Tap the chip at the top until it shows RAD, or write `sin(x rad)`, which is in radians with any setting.
 :tip: A limit can be [[Both sides]], [[From the right (+)]] or [[From the left (−)]].
 :step: taylor ([[Taylor series]]) on the [[Calculus]] page takes a function f(x), a center a (0 at first) and a degree n (5 at first, up to 20) and gives the Taylor polynomial from its lowest degree up, as `x − x³/6 + x⁵/120 + O(x⁶)`. The coefficients stay exact where they can (fractions, √, π). `taylor(sin(x), x, 0, 5)` typed in the input field works too.
 :step: [[Compare in a graph]] draws the function and its Taylor polynomial together in the 2D graph.
@@ -1350,7 +1350,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 | [[Hide the keys when scrolling back the history]] | On (the default): the keys fold away when the history is scrolled back a screen or more with a finger |
 | [[Update exchange rates now]] | Downloads the rates at once |
 | [[Check the units of the answer]] | On (the default): under an answer with units, the quantity and the answer in SI base units, and a warning for units that do not match ([Check with units](#unit-check)) |
-:tip: [[Reset all settings]] sets everything back to the defaults (the language stays).
+:tip: [[Reset all settings]] sets everything back to the defaults (the language stays). The angle unit goes back to the one this phone started with (degrees on a new phone).
 :tip: [[Reset everything…]] at the end of [[More settings]] clears what you choose: the history (its numbers start again at #1), the calculation notes, your variables and functions, the settings (as at the first start, the language as the device) and the study records. Your QCalc Pro purchase, the free trial of 3D and the marks of what you have seen are kept. [[Undo]] shows for about 10 seconds and puts everything back.
 
 ## themes | Themes: the look of the whole calculator

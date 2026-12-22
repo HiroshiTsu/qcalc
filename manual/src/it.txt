@@ -911,7 +911,7 @@ Le formule:
 :step: La risposta compare sotto; [[!=]] la tiene nella cronologia.
 :shot: form | Il modulo di un integrale
 :example: ∫ x² sin(x) dx da 0 a π → `= π² − 4`, poi `≈ 5,869 604 401 089 36`
-:note: Gli esempi con sin di questa pagina sono in radianti. In gradi (DEG), x vale in gradi e π/180 entra nelle risposte: la derivata di sin(x) è allora π cos(x)/180. Tocca l'unità degli angoli in alto finché mostra RAD.
+:note: Gli esempi con sin di questa pagina sono in radianti. In gradi (DEG), x vale in gradi e π/180 entra nelle risposte: la derivata di sin(x) è allora π cos(x)/180. Tocca l'unità degli angoli in alto finché mostra RAD, oppure scrivi `sin(x rad)`, in radianti con qualsiasi impostazione.
 :tip: Un limite può essere [[Both sides]], [[From the right (+)]] o [[From the left (−)]].
 :step: taylor ([[Taylor series]]) nella pagina [[Calculus]] prende una funzione f(x), un centro a (0 all'inizio) e un grado n (5 all'inizio, fino a 20) e dà il polinomio di Taylor dal grado più basso in su, come `x − x³/6 + x⁵/120 + O(x⁶)`. I coefficienti restano esatti dove possono (frazioni, √, π). Funziona anche `taylor(sin(x); x; 0; 5)` scritto nel campo di inserimento.
 :step: [[Compare in a graph]] disegna insieme nel grafico 2D la funzione e il suo polinomio di Taylor.
@@ -1350,7 +1350,7 @@ QCalc 2.0 ha 27 strumenti per la matematica dell'informatica. Sono calcolatrici 
 | [[Hide the keys when scrolling back the history]] | Attivo (predefinito): i tasti si ripiegano quando la cronologia scorre indietro di uno schermo o più con un dito |
 | [[Update exchange rates now]] | Scarica subito i tassi |
 | [[Check the units of the answer]] | Attivo (predefinito): sotto una risposta con unità, la grandezza e la risposta nelle unità di base del SI, e un avviso per unità che non corrispondono ([Controllo con le unità](#unit-check)) |
-:tip: [[Reset all settings]] riporta tutto ai valori predefiniti (la lingua resta).
+:tip: [[Reset all settings]] riporta tutto ai valori predefiniti (la lingua resta). L'unità degli angoli torna quella con cui è partito questo telefono (i gradi su un telefono nuovo).
 :tip: [[Reset everything…]] alla fine di [[More settings]] cancella ciò che scegli: la cronologia (i suoi numeri ripartono da #1), le note di calcolo, le tue variabili e funzioni, le impostazioni (come al primo avvio, la lingua come il dispositivo) e i progressi di studio. L'acquisto di QCalc Pro, la prova gratuita del 3D e i segni di ciò che hai già visto restano. [[Undo]] compare per circa 10 secondi e rimette tutto com'era.
 
 ## themes | Temi: l'aspetto di tutta la calcolatrice

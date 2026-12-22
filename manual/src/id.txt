@@ -911,7 +911,7 @@ Rumus-rumusnya:
 :step: Jawabannya tampil di bawah; [[!=]] menyimpannya di riwayat.
 :shot: form | Formulir integral
 :example: ∫ x² sin(x) dx dari 0 sampai π → `= π² − 4`, lalu `≈ 5,869 604 401 089 36`
-:note: Contoh dengan sin di halaman ini memakai radian. Dalam derajat (DEG), x dihitung sebagai derajat dan π/180 masuk ke jawabannya: turunan sin(x) menjadi π cos(x)/180. Ketuk satuan sudut di bagian atas sampai muncul RAD.
+:note: Contoh dengan sin di halaman ini memakai radian. Dalam derajat (DEG), x dihitung sebagai derajat dan π/180 masuk ke jawabannya: turunan sin(x) menjadi π cos(x)/180. Ketuk satuan sudut di bagian atas sampai muncul RAD, atau tulis `sin(x rad)`, yang memakai radian pada setelan apa pun.
 :tip: Limit bisa [[Both sides]], [[From the right (+)]], atau [[From the left (−)]].
 :step: taylor ([[Taylor series]]) di halaman [[Calculus]] menerima fungsi f(x), pusat a (awalnya 0), dan derajat n (awalnya 5, sampai 20) lalu memberikan polinomial Taylor dari derajat terendah ke atas, seperti `x − x³/6 + x⁵/120 + O(x⁶)`. Koefisiennya tetap eksak bila memungkinkan (pecahan, √, π). `taylor(sin(x); x; 0; 5)` yang diketik di kolom input juga bisa.
 :step: [[Compare in a graph]] menggambar fungsi dan polinomial Taylor-nya bersama di grafik 2D.
@@ -1350,7 +1350,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 | [[Hide the keys when scrolling back the history]] | Nyala (bawaan): tombol terlipat saat riwayat digulir ke belakang satu layar atau lebih dengan jari |
 | [[Update exchange rates now]] | Langsung mengunduh kurs |
 | [[Check the units of the answer]] | Nyala (bawaan): di bawah jawaban bersatuan, besaran dan jawabannya dalam satuan pokok SI, serta peringatan untuk satuan yang tidak cocok ([Periksa dengan satuan](#unit-check)) |
-:tip: [[Reset all settings]] mengembalikan semuanya ke bawaan (bahasa tetap).
+:tip: [[Reset all settings]] mengembalikan semuanya ke bawaan (bahasa tetap). Satuan sudut kembali ke satuan saat ponsel ini pertama kali memakai QCalc (derajat di ponsel baru).
 :tip: [[Reset everything…]] di akhir [[More settings]] menghapus yang Anda pilih: riwayat (nomornya mulai lagi dari #1), catatan perhitungan, variabel dan fungsi Anda, setelan (seperti saat pertama dibuka, bahasa mengikuti perangkat), dan catatan belajar. Pembelian QCalc Pro, uji coba gratis 3D, dan tanda hal yang sudah Anda lihat tetap ada. [[Undo]] tampil sekitar 10 detik dan mengembalikan semuanya.
 
 ## themes | Tema: tampilan seluruh kalkulator

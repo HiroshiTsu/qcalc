@@ -911,7 +911,7 @@ Die Formeln:
 :step: Das Ergebnis erscheint darunter; [[!=]] legt es im Verlauf ab.
 :shot: form | Das Formular eines Integrals
 :example: ∫ x² sin(x) dx von 0 bis π → `= π² − 4`, darunter `≈ 5,869 604 401 089 36`
-:note: Die Beispiele mit sin auf dieser Seite gelten im Bogenmaß. In Grad (DEG) zählt x als Grad, und π/180 kommt in die Ergebnisse: Die Ableitung von sin(x) ist dann π cos(x)/180. Tippen Sie oben auf die Winkeleinheit, bis RAD erscheint.
+:note: Die Beispiele mit sin auf dieser Seite gelten im Bogenmaß. In Grad (DEG) zählt x als Grad, und π/180 kommt in die Ergebnisse: Die Ableitung von sin(x) ist dann π cos(x)/180. Tippen Sie oben auf die Winkeleinheit, bis RAD erscheint, oder schreiben Sie `sin(x rad)`; das gilt bei jeder Einstellung im Bogenmaß.
 :tip: Ein Grenzwert kann [[Both sides]], [[From the right (+)]] oder [[From the left (−)]] sein.
 :step: taylor ([[Taylor series]]) auf der Seite [[Calculus]] nimmt eine Funktion f(x), eine Mitte a (zuerst 0) und einen Grad n (zuerst 5, bis 20) und gibt das Taylorpolynom vom kleinsten Grad an, etwa `x − x³/6 + x⁵/120 + O(x⁶)`. Die Koeffizienten bleiben exakt, wo es geht (Brüche, √, π). `taylor(sin(x), x, 0, 5)` im Eingabefeld geht auch.
 :step: [[Compare in a graph]] zeichnet die Funktion und ihr Taylorpolynom zusammen im 2D-Graphen.
@@ -1350,7 +1350,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 | [[Update exchange rates now]] | Lädt die Kurse sofort |
 | [[Check the units of the answer]] | Ein (Standard): unter einem Ergebnis mit Einheiten die Größe und das Ergebnis in SI-Basiseinheiten, und eine Warnung bei nicht zusammenpassenden Einheiten ([Mit Einheiten prüfen](#unit-check)) |
 :shot: settings | Die Einstellungen
-:tip: [[Reset all settings]] setzt alles auf die Standardwerte zurück (die Sprache bleibt).
+:tip: [[Reset all settings]] setzt alles auf die Standardwerte zurück (die Sprache bleibt). Die Winkeleinheit wird wieder die, mit der dieses Gerät begonnen hat (auf einem neuen Gerät Grad).
 :tip: [[Reset everything…]] am Ende von [[More settings]] löscht, was Sie wählen: den Verlauf (die Nummern beginnen wieder bei #1), die Rechennotizen, Ihre Variablen und Funktionen, die Einstellungen (wie beim ersten Start, die Sprache wie das Gerät) und den Lernstand. Der Kauf von QCalc Pro, die kostenlose 3D-Probe und die Zeichen, was Sie gesehen haben, bleiben. [[Undo]] erscheint etwa 10 Sekunden und stellt alles wieder her.
 
 ## themes | Designs: das Aussehen des ganzen Rechners

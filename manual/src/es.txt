@@ -911,7 +911,7 @@ Las fórmulas:
 :step: El resultado aparece abajo; [[!=]] lo guarda en el historial.
 :shot: form | El formulario de una integral
 :example: ∫ x² sin(x) dx de 0 a π → `= π² − 4`, debajo `≈ 5.869 604 401 089 36`
-:note: Los ejemplos con sin de esta página están en radianes. En grados (DEG), x cuenta como grados y π/180 aparece en los resultados: la derivada de sin(x) es entonces π cos(x)/180. Toca la unidad de ángulo de arriba hasta que muestre RAD.
+:note: Los ejemplos con sin de esta página están en radianes. En grados (DEG), x cuenta como grados y π/180 aparece en los resultados: la derivada de sin(x) es entonces π cos(x)/180. Toca la unidad de ángulo de arriba hasta que muestre RAD, o escribe `sin(x rad)`, que está en radianes con cualquier ajuste.
 :tip: Un límite puede ser [[Both sides]], [[From the right (+)]] o [[From the left (−)]].
 :step: taylor ([[Taylor series]]) en la página [[Calculus]] toma una función f(x), un centro a (0 al principio) y un grado n (5 al principio, hasta 20) y da el polinomio de Taylor desde el grado más bajo, como `x − x³/6 + x⁵/120 + O(x⁶)`. Los coeficientes quedan exactos cuando se puede (fracciones, √, π). También funciona escribir `taylor(sin(x), x, 0, 5)` en el campo de entrada.
 :step: [[Compare in a graph]] dibuja la función y su polinomio de Taylor juntos en la gráfica 2D.
@@ -1350,7 +1350,7 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 | [[Update exchange rates now]] | Descarga los tipos al momento |
 | [[Check the units of the answer]] | Activado (por defecto): bajo un resultado con unidades, la magnitud y el resultado en unidades básicas del SI, y un aviso si las unidades no coinciden ([Comprobar con unidades](#unit-check)) |
 :shot: settings | Los ajustes
-:tip: [[Reset all settings]] devuelve todo a los valores iniciales (el idioma se mantiene).
+:tip: [[Reset all settings]] devuelve todo a los valores iniciales (el idioma se mantiene). La unidad de ángulo vuelve a la que tenía este teléfono al empezar (grados en un teléfono nuevo).
 :tip: [[Reset everything…]] al final de [[More settings]] borra lo que elijas: el historial (los números vuelven a empezar en #1), las notas de cálculo, tus variables y funciones, los ajustes (como al primer inicio, el idioma del dispositivo) y los registros de estudio. Se conservan la compra de QCalc Pro, la prueba gratis de 3D y las marcas de lo que ya viste. [[Undo]] aparece unos 10 segundos y lo devuelve todo.
 
 ## themes | Temas: el aspecto de toda la calculadora
