@@ -3403,23 +3403,6 @@ const WHOLE = new Set(['bernoulli', 'solve2', 'multisolve', 'multilimit', 'selec
 const LIMITS = { integrate: 2, sum: 2, product: 2, limit: 1 };
 const CALL = new RegExp('(' + Object.keys(VARIABLE_AT).concat(Object.keys(OTHER_NAME)).join('|') + ')[ \\u00a0]*\\(', 'giu');
 const nameOf = (w) => { const l = /^[a-z0-9]+$/i.test(w) ? w.toLowerCase() : w; return OTHER_NAME[l] || (l in VARIABLE_AT ? l : ''); };
-function argsOf(s) {
-    const out = [];
-    let from = 0;
-    for (let i = 0; i < s.length; i++) {
-        if ('([{'.includes(s[i])) {
-            const j = closeOf(s, i);
-            if (j < 0)
-                break;
-            i = j;
-        }
-        else if (s[i] === ',' || s[i] === ';') {
-            out.push(s.slice(from, i));
-            from = i + 1;
-        }
-    }
-    return out.concat(s.slice(from));
-}
 function variableFirst(f, args, n) {
     const A = variableIn(args[1]), B = variableIn(args[1 + n]);
     if (!A || !B)
@@ -3484,25 +3467,64 @@ function readWhere(s) {
     });
     return f + 'where ' + parts.join('');
 }
+const OPENS = '([{';
 function readCalls(s) {
     const read = [];
+    let endless = false;
     let t = String(s == null ? '' : s);
-    const end = (q) => ({ expr: q.includes('where') ? readWhere(q) : q, read });
-    const at = Array.from(t.matchAll(CALL)).filter((m) => {
+    const end = (q) => ({ expr: q.includes('where') ? readWhere(q) : q, read, endless });
+    const calls = Array.from(t.matchAll(CALL)).filter((m) => {
         let b = m.index;
         while (/[\p{L}\p{N}_\\]/u.test(t.charAt(b - 1)) && m.index - b !== 60)
             b--;
         const before = t.slice(b, m.index);
         return nameOf(m[1]) && !given(m[1]) && (/^\d*$/.test(before) || m[1].length === 1 || (!before.includes('\\') && factors(before.replace(/^\d+/, '') + m[1], '(') > 0));
-    });
-    for (const m of at.reverse()) {
-        const name = nameOf(m[1]), from = m.index + m[0].length, close = closeOf(t, from - 1), stop = close < 0 ? t.length : close;
-        const args = argsOf(t.slice(from, stop)), r = args.length > 1 ? readCall(name, args) : null;
-        if (r && r.order)
-            read.push(name);
-        if (r || name + '(' !== m[0])
-            t = t.slice(0, m.index) + (m[1].length === 1 && /\p{L}$/u.test(t.slice(0, m.index)) ? ' ' : '') + name + '(' + (r ? r.args.join(',') : t.slice(from, stop)) + t.slice(stop);
+    }).map((m) => ({ at: m.index, name: nameOf(m[1]), typed: m[1], open: m.index + m[0].length - 1, close: t.length, cuts: [], inside: [], now: '' }));
+    if (!calls.length)
+        return end(t);
+    const all = { at: 0, name: '', typed: '', open: 0, close: t.length, cuts: [], inside: [], now: '' };
+    const open = [];
+    let k = 0, around = all;
+    for (const m of t.matchAll(/[([{)\]},;]/g)) {
+        const top = open[open.length - 1];
+        if (OPENS.includes(m[0])) {
+            const call = k < calls.length && calls[k].open === m.index ? calls[k++] : null;
+            if (call)
+                around.inside.push(call);
+            open.push({ call, around });
+            if (call)
+                around = call;
+        }
+        else if (m[0] === ',' || m[0] === ';') {
+            if (top && top.call)
+                top.call.cuts.push(m.index);
+        }
+        else if (top) {
+            if (top.call)
+                top.call.close = m.index;
+            around = top.around;
+            open.pop();
+        }
     }
+    const text = (c, a, b, n) => {
+        let out = '', from = a;
+        for (; n.i < c.inside.length && c.inside[n.i].at < b; n.i++) {
+            const q = c.inside[n.i];
+            out += t.slice(from, q.at) + q.now;
+            from = q.close;
+        }
+        return out + t.slice(from, b);
+    };
+    for (const c of calls.reverse()) {
+        const n = { i: 0 }, args = c.cuts.concat(c.close).map((b, i) => text(c, i ? c.cuts[i - 1] + 1 : c.open + 1, b, n)), r = args.length > 1 ? readCall(c.name, args) : null;
+        if (r && r.order)
+            read.push(c.name);
+        if (c.name === 'sum' || c.name === 'product')
+            endless = endless || /^\s*\+?\s*(?:∞|infinity)\s*$/.test((r ? r.args : args)[2] || '');
+        const same = args.map((a, i) => (i ? t[c.cuts[i - 1]] : '') + a);
+        c.now = (c.typed.length === 1 && /\p{L}/u.test(t.charAt(c.at - 1)) ? ' ' : '') + c.name + '(' + (r ? r.args.join(',') : same.join(''));
+    }
+    t = text(all, 0, t.length, { i: 0 });
     return end(t);
 }
 function apart(s) {
