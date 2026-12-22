@@ -73,6 +73,15 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 15:4x、レビュー担当）全体試験の試し流し（run 50986630203、72803bbb、8 台、約 35 分）：263 本のうち 合格 252、不合格 3、対象外 8。項目 1,954 合格・19 不合格。** 本番としては数えない。QCalc実装 に理由調べと直しをお願いする（fix/full-test-ci-221）：
+  - UI-test-lang122（ui-7、exit 2、0 秒）：tests/lib/i18n-catalog.cjs が木の node_modules/typescript を読む。full-test の準備（tests/ci/setup.sh）は tests/ci だけ npm ci するので、ない。**原因は確かめた。**
+  - UI-test-names220（ui-2、exit 1、1 秒）：2 つ目の住所（2.1.1 のサーバー、8788）が要る。GitHub では立てていない。
+  - UI-test-uiaudit221（ui-3、4 合格・17 不合格、1,172 秒）：同じ試験が check.yml の ui では合格。違いは、Giac つきのサーバー、2 本ずつ流すこと、枝の上限。理由は未確認。20 分かかるので、分けて流す形もほしい。
+- **（12-22 15:4x、レビュー担当）束 m は review/integ-221-m（b61a2e4f）＝ l ＋ 次の 4 つ。** 手元の確かめ 86 手順は合格。束 l（12ab4edf）は mutate だけ落ちた（下の 1 つ目で直した）ので、m で置き換える。
+  - fix/tool-trace-221 d599b7e0（TR-1〜3）、refactor/settings-sweep-221 1029ba12（F-2、QCalc実装2）、feature/release-prep-221 6b53cf12（公開メモ、実機の確認表、写真のスクリプト）、fix/cad-cylinder-221 d2267f91（CD-6）。どれも読んだ。
+  - レビュー担当が足したもの①：スライダーの値（sliderText）の試験。負の値の丸め、きざみ 10、始まりが 4 桁と 5 桁。わざと壊す試験の生き残りを 0 にした。
+  - レビュー担当が足したもの②：CD-6 の角度。180° のつなぎ目をまたぎ、両端の分け方が違う帯で、360° が約 353° になることがあった（792 個のうち 3 個。面積は正しい）。cadp.js を直し、CY-05 を足した。**QCalc実装4 は、cadp.js を続けて直すとき m を取り込む。**
+  - 締め切り（D-117）の残り：F-2 の QCalc実装3 の分、D-119 の直し（QCalc実装4）。
 - **（12-22 15:2x、レビュー担当）integration/2.2.1 を 5a6cf2d0 → 39f942d6 に進めた（review/integ-221-k、CI は全部合格）。束 l は 12ab4edf。**
   - l に足したもの（読んだ。手元の確かめ 84 手順は全部合格）：fix/slider-typed-221 1642bb0c（GR-5、GR-16）、refactor/reading-cross-221 7daeb63c（F-1、FX-2・FX-3、RC-1〜RC-5）、fix/tool-code-221 95587a55（CG・TM・PB・DT・HK）。
   - **計算の読み方の 7 つを、ふつうの読み方にそろえる（オーナーの決定、D-119）。** QCalc実装4 が fix/reading-calc-221（基点 review/integ-221-l）で直す。エンジンは変えない。3×2%−2% と 3²! は 2.2.2。
