@@ -124,6 +124,9 @@ function screens(tools) {
 // the screens that need another start of the page: the first use, the card of what is new, the offer of QCalc Pro
 const STARTS = [
   ['first', { fresh: true }],
+  // (a variable of one's own: its button over the field, its menu in the list; on a page of its own, so that the other screens have none)
+  ['defs-row', { opens: ['openDefs.actions'], run: async (H) => { await type(H.page, 'zk := 2'); await equals(H.page); await type(H.page, 'zk'); await go(H.page, () => localStorage.setItem('qalc.lists.tab', JSON.stringify('defs'))); await menu('lists')(H); await tap(H.page, '.dv-more', 0); await sleep(500); } }],
+  ['defs-field', { tap: false, run: async (H) => { await type(H.page, 'zk := 2'); await equals(H.page); await type(H.page, 'zk'); } }],
   ['news', { lines: true, store: { news: '2.0' } }],
   ['pro-offer', { url: '?pro=play', run: async (H) => { await menu('pro')(H); } }],
   ['pro-prompt', { lines: true, url: '?pro=play', opens: ['proPrompt', 'exportHistory'], run: async (H) => { await tap(H.page, '#btn-hist', 0, true); await tap(H.page, '#sheet.open button[data-key="export"]', 0, true); await sleep(700); } }]

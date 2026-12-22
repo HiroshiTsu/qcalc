@@ -65,7 +65,11 @@ async function selfCheck(browser) {
 
 async function walk(browser, cfg) {
   const H = await open(browser, cfg), R = {};
-  for (const e of LINES) await H.calc(e);
+  // (each line is in the history before the next: on a busy computer one was missing now and then, and the lines counted on "calc" were others)
+  for (const [i, e] of LINES.entries()) {
+    await H.calc(e);
+    await H.page.waitForFunction((n) => { const t = localStorage.getItem('qalc.history') || '[]'; try { return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t).length >= n; } catch (x) { return false; } }, i + 1, { timeout: 60000 }).catch(() => { throw new Error('the line ' + e + ' did not come'); });
+  }
   const tools = await H.page.evaluate(async () => { window.qalcOpen('tools'); await new Promise((r) => setTimeout(r, 500)); return Array.from(new Set(Array.from(document.querySelectorAll('.panel.open .tool-row')).map((x) => x.dataset.tool).filter(Boolean))); });
   if (tools.length < 40) throw new Error(cfg + ': the list of Tools has only ' + tools.length);
   // (--looks: the screens of LOOKS; a server with Giac: its answers too)
@@ -102,7 +106,7 @@ async function walk(browser, cfg) {
       await sleep(600);
       await still(G.page);
       if (shots) await G.page.screenshot({ path: path.join(shots, cfg.replace(/[^\w.-]+/g, '-') + '_' + id + '.jpg'), type: 'jpeg', quality: 60 });
-      R[id] = await measure(G.page, { tap: !cfg.includes(':') });
+      R[id] = await measure(G.page, { tap: m.tap !== false && !cfg.includes(':') });
       await G.ctx.close();
     } catch (e) { R[id] = { error: String(e.message).split('\n')[0] }; }
   }

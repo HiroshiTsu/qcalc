@@ -64,7 +64,6 @@ module.exports = function more(add, t) {
   add('backup-in', async (H) => { await all(H); await file(H, '.backup-in-row', 'x.json', JSON.stringify({ format: 'qcalc-backup', version: 1, app: '2.2.1', keys: { 'qalc.settings': { angle: 'deg' }, 'qalc.history': [{ expr: '1+1', result: '2', n: 1 }] } })); }, { opens: ['backupSheet'] });
   add('settings-ask', async (H) => { await all(H); await tap(P(H), '.digits-all', 0); await top(H); }, { opens: ['openSettings'] });
   add('tech', async (H) => { await all(H); await tap(P(H), '.tech-row-link', 0); await top(H, '.panel.open[data-panel="tech"]'); await sleep(1500); }, { opens: ['panel tech'] });
-  add('defs-row', async (H) => { await type(P(H), 'zk := 2'); await equals(P(H)); await go(P(H), () => localStorage.setItem('qalc.lists.tab', JSON.stringify('defs'))); await menu('lists')(H); await tap(P(H), '.dv-more', 0); await top(H); }, { opens: ['openDefs.actions'] });
   add('notes-delete', async (H) => { await tool(P(H), 'memo'); await sleep(700); await go(P(H), () => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(), b = Array.from(p.querySelectorAll('.btn')).filter((x) => x.offsetParent); (p.querySelector('.note-del') || b[b.length - 1]).click(); }); await top(H); }, { opens: ['openNotesTool'] });
   add('edit-below', async (H) => {
     await type(P(H), '7+1'); await equals(P(H)); await type(P(H), 'ans*2'); await equals(P(H)); await go(P(H), () => window.qalcOpen('calc'));

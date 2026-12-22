@@ -290,6 +290,7 @@ input, select, textarea { font: inherit; color: inherit; }
   font-weight: 600;
 }
 .undo:active { background: var(--key-press); }
+.undo { position: relative; } .undo::before { content: ""; position: absolute; left: -3px; right: -3px; top: -12px; bottom: -8px; } /* ((2.2.1, UL-10) "Variables 1", "Undo", "Next box": 30 px to see, 48 to touch) */
 .parsed {
   flex: 1 1 auto;
   min-width: 0;
@@ -548,7 +549,7 @@ html.big-keys #expr::placeholder { font-size: .8em; }
 .pin-ans { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 10px; min-height: 52px; box-sizing: border-box; padding: 6px 16px calc(6px + env(safe-area-inset-bottom, 0px)); border: 0; border-top: 1px solid var(--line); background: var(--surface); color: var(--text); box-shadow: 0 -2px 10px rgba(0, 0, 0, .10); font: inherit; text-align: left; cursor: pointer; }
 .pin-ans[hidden] { display: none; }
 .pin-ans:active { background: var(--surface-2); }
-.pin-name { flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(14px * var(--pfs, 1)); font-weight: 600; color: var(--muted); }
+.pin-name { flex: 0 1 auto; max-width: 45%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.2; text-align: left; font-size: calc(14px * var(--pfs, 1)); font-weight: 600; color: var(--muted); } /* ((2.2.1, UL-11) on two lines: "Recta de regresión" at 320 px) */
 .pin-val { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: calc(19px * var(--pfs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
 .pin-dir { flex: 0 0 auto; color: var(--accent); font-size: 18px; font-weight: 700; }
 .panel.has-pin .panel-body { padding-bottom: 80px; }
@@ -3830,3 +3831,6 @@ body.typing-next #history .h-steps { display: none; }
 :is(.panel, .sheet, .drawer):focus { outline: none; }
 /* ((2.2.1, refactor/ui-all-screens-221) "Update now" after the time of the rates: 48 px to touch */
 .conv-rates a { display: inline-block; padding: 16px 6px; }
+/* ((2.2.1, UL-11) the range of an area: its boxes 44 px wide or more, the choice of the axis whole */
+.area-box .plot-range > input { min-width: 44px; }
+.area-common .plot-range > select { padding-inline: 4px; min-width: 44px; }
