@@ -695,7 +695,7 @@
         case 'diff': return '(' + py(n.a) + ' - ' + py(n.b) + ')'; case 'xor': return '(' + py(n.a) + ' ^ ' + py(n.b) + ')';
         case 'c': return '(U - ' + py(n.a) + ')'; case 'card': return 'len(' + py(n.a) + ')';
         case 'prod': return 'set(itertools.product(' + py(n.a) + ', ' + py(n.b) + '))';
-        case 'pow': return '[set(c) for r in range(len(' + py(n.a) + ') + 1) for c in itertools.combinations(sorted(' + py(n.a) + '), r)]';
+        case 'pow': return '[set(c) for r in range(len(' + py(n.a) + ') + 1) for c in itertools.combinations(' + py(n.a) + ', r)]';
         case 'rel': return n.r === '∈' ? py(n.a) + ' in ' + py(n.b) : n.r === '∉' ? py(n.a) + ' not in ' + py(n.b) : py(n.a) + ' ' + ({ '⊆': '<=', '⊂': '<', '⊇': '>=', '⊃': '>', '=': '==', '≠': '!=' }[n.r]) + ' ' + py(n.b);
         default: return '?';
       }
@@ -2076,15 +2076,18 @@
     const jCases = A0.K.map((q) => '      case ' + I(q) + ':\n' + jIn(q, '        ') + '        break;\n').join('');
     const jAcc = acc.length ? acc.map((q) => 's == State.' + I(q)).join(' || ') : 'false';
     const java = 'enum State { ' + sid.join(', ') + ', DEAD }\n' + (strJ ? 'enum Event { ' + eid.join(', ') + ' }\nstatic Event event(String x) {\n  switch (x) {\n' + A0.S.map((a) => '    case ' + sLit(a) + ': return Event.' + E(a) + ';').join('\n') + '\n    default: return null;\n  }\n}\n// accepts(' + A0.S.slice(0, 2).map(sLit).join(', ') + ')\nstatic boolean accepts(String... w) {\n  State s = State.' + I(A0.q0) + ';\n  for (String x : w) {\n    Event e = event(x);\n    if (e == null) return false;\n' : 'static boolean accepts(String w) {\n  State s = State.' + I(A0.q0) + ';\n  for (char c : w.toCharArray()) {\n') + '    switch (s) {\n' + jCases + '      default:\n        return false;\n    }\n  }\n  return ' + jAcc + ';\n}';
-    const bits = Math.max(1, Math.ceil(Math.log2(A0.K.length)));
+    // ((2.2.1, CG-1) a symbol with no transition leads to one more state, dead, as in C and Java: the state stayed, and a word was accepted
+    // that the automaton rejects)
+    const missing = (q) => A0.S.some((a) => !to(q, a)), dead = A0.K.some(missing) ? A0.K.length : -1;
+    const bits = Math.max(1, Math.ceil(Math.log2(A0.K.length + (dead < 0 ? 0 : 1))));
     const sb = Math.max(1, Math.ceil(Math.log2(A0.S.length)));
-    const vcase = A0.K.map((q, i) => '      ' + bits + "'d" + i + ': case (in)\n' + A0.S.map((a, j) => to(q, a) ? '        ' + sb + "'d" + j + ': state <= ' + bits + "'d" + A0.K.indexOf(to(q, a)) + ';  // ' + q + ' -' + a + '-> ' + to(q, a) : '').filter(Boolean).join('\n') + (has(q) ? '\n' : '') + '        default: state <= state;\n      endcase').join('\n');
+    const vcase = A0.K.map((q, i) => '      ' + bits + "'d" + i + ': case (in)\n' + A0.S.map((a, j) => to(q, a) ? '        ' + sb + "'d" + j + ': state <= ' + bits + "'d" + A0.K.indexOf(to(q, a)) + ';  // ' + q + ' -' + a + '-> ' + to(q, a) : '').filter(Boolean).join('\n') + (has(q) ? '\n' : '') + '        default: state <= ' + (missing(q) ? bits + "'d" + dead : 'state') + ';\n      endcase').join('\n');
     return [
       ['py', 'Python', 'DELTA = {\n' + pyT + '\n}\nSTART, ACCEPT = ' + sLit(A0.q0) + ', ' + sLit(acc) + '\n\n' + eg + 'def accepts(w):\n    q = START\n    for a in w:\n        q = DELTA[q].get(a)\n        if q is None:\n            return False\n    return q in ACCEPT'],
       ['js', 'JavaScript', 'const DELTA = {\n' + pyT + '\n};\nconst START = ' + sLit(A0.q0) + ', ACCEPT = new Set(' + sLit(acc) + ');\n' + eg.replace('#', '//') + 'function accepts(w) {\n  let q = START;\n  for (const a of w) { q = DELTA[q][a]; if (q === undefined) return false; }\n  return ACCEPT.has(q);\n}'],
       ['c', 'C', c],
       ['java', 'Java', java],
-      ['v', 'Verilog', '// the states: ' + A0.K.map((q, i) => i + ' = ' + q).join(', ') + '; the input: ' + A0.S.map((a, j) => j + ' = ' + a).join(', ') + '\nmodule fsm(input clk, input rst, input [' + (sb - 1) + ':0] in, output acc);\n  reg [' + (bits - 1) + ':0] state;\n  always @(posedge clk) begin\n    if (rst) state <= ' + bits + "'d" + A0.K.indexOf(A0.q0) + ';\n    else case (state)\n' + vcase + '\n      default: state <= state;\n    endcase\n  end\n  assign acc = ' + (acc.length ? acc.map((q) => '(state == ' + bits + "'d" + A0.K.indexOf(q) + ')').join(' | ') : "1'b0") + ';\nendmodule']
+      ['v', 'Verilog', '// the states: ' + A0.K.map((q, i) => i + ' = ' + q).join(', ') + (dead < 0 ? '' : ', ' + dead + ' = dead') + '; the input: ' + A0.S.map((a, j) => j + ' = ' + a).join(', ') + '\nmodule fsm(input clk, input rst, input [' + (sb - 1) + ':0] in, output acc);\n  reg [' + (bits - 1) + ':0] state;\n  always @(posedge clk) begin\n    if (rst) state <= ' + bits + "'d" + A0.K.indexOf(A0.q0) + ';\n    else case (state)\n' + vcase + '\n      default: state <= state;\n    endcase\n  end\n  assign acc = ' + (acc.length ? acc.map((q) => '(state == ' + bits + "'d" + A0.K.indexOf(q) + ')').join(' | ') : "1'b0") + ';\nendmodule']
     ];
   }
   window.QIT._.auto = { autoParse, autoRun, autoWords, autoNFA, epsClose, autoDef, autoCode, autoInputs, specCheck, coverTests };
