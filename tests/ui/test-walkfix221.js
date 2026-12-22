@@ -9,6 +9,8 @@
 //   WF07 a box that holds no whole value ("(", "5 +", "--", "1..2"): said, no answer, in the physics formulas, the converter, the shapes and the
 //        volume from sections; right values beside them answer (−5, 1/3, 2 × −3, (2+3); RW-13: 1/3 in the unit beside the box)
 //   WF08 the ruler after the phone is turned: as wide as the screen; WF09 no tab of the keys under ⌨ with large letters (320 px)
+//   WF10 the answer in one line at the bottom: no words for screen readers in it, its name whole beside a long one
+//   WF11 a size with a power of ten (2e3, 1.5E2, 2e3 cm) in the shapes: a number, not the unit e; WF12 the test design with a step wider than a class
 // Usage: node tests/ui/test-walkfix221.js [<url>]
 const lib = require('./lib-review210.js');
 const { audit } = require('./lib-ui-audit.js');
@@ -81,6 +83,20 @@ const areaDone = (p) => until(p, () => /[=≈]/.test((document.querySelector('.a
   H = await open(b, BASE, C, { lang: 'ja', w: 320, h: 640, store: { 'dev.fontscale': 1.3 } }); p = H.page; await sleep(800);
   const t9 = await p.evaluate(() => { const g = document.getElementById('tb-toggle'), t = Array.from(document.querySelectorAll('#pages .ptab')).filter((x) => x.offsetParent).pop().getBoundingClientRect(); return [!!(g && g.offsetParent), Math.round(t.right), Math.round(g.getBoundingClientRect().left)]; });
   C.check('WF09', 'the tabs beside ⌨', t9[0] && t9[1] <= t9[2], t9);
+  await H.ctx.close();
+  H = await open(b, BASE, C, { lang: 'fr', numfmt: 'comma', w: 360, h: 740 }); p = H.page;
+  await H.tool('flat'); await put(p, '.geo-sizes input', 0, '1,2345e-30'); await p.setViewportSize({ width: 360, height: 420 }); await sleep(2500);
+  await p.evaluate(() => { const B = document.querySelector('.panel[data-panel="shapes"] .panel-body'); B.scrollTop = 0; }); await sleep(700);
+  await until(p, () => { const q = document.querySelector('.panel[data-panel="shapes"] .pin-ans'); return q && !q.hidden; });
+  const t10 = await p.evaluate(() => { const q = document.querySelector('.panel[data-panel="shapes"] .pin-ans'), n = q.querySelector('.pin-name'); return [q.hidden, q.querySelector('.pin-val').textContent, n.scrollWidth - n.clientWidth]; });
+  C.check('WF10', 'the answer at the bottom', !t10[0] && /10⁻⁶⁰$/.test(t10[1]) && t10[2] <= 1, t10);
+  await H.ctx.close();
+  H = await open(b, BASE, C, { lang: 'en' }); p = H.page; await H.tool('flat');
+  const a11 = []; for (const v of ['2e3', '1.5E2', '2e3 cm', 'sqrt(2) in']) { await put(p, '.geo-sizes input', 0, v); await sleep(1800); a11.push(await p.evaluate(() => { const c = document.querySelector('.panel.open .geo-row .geo-val').cloneNode(true); c.querySelectorAll('.sr-only, .katex-mathml').forEach((x) => x.remove()); return c.textContent.split('≈').pop().replace(/[\s,\u2009\u202f]/g, ''); })); }
+  C.check('WF11', 'the area of a circle', a11.join('|') === '12566400|70685.8|12566400cm²|6.28319in²', a11);
+  await H.tool('testd'); const a12 = [];
+  for (const v of ['7', '100', '1']) { await p.evaluate((v) => { const x = document.querySelector('.panel.open .it-in[data-k="step"]'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, v); await sleep(1200); a12.push(await p.evaluate(() => document.querySelectorAll('.panel.open .it-out tbody tr').length)); }
+  C.check('WF12', 'values for a step of 7, 100 and 1', a12.every((n) => n >= 5), a12);
   await H.ctx.close(); await b.close();
   C.check('WF--', 'no page errors', !C.errors.length, C.errors);
   C.done();

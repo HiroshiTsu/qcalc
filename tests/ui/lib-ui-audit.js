@@ -29,7 +29,7 @@ function audit(o) {
   const scrollsX = (e) => { const x = style(e).overflowX; return (x === 'auto' || x === 'scroll') && e.scrollWidth > e.clientWidth + 1; };
   // (a box made to be scrolled sideways: a table, a row of chips; not a whole panel, sheet or menu, which must fit)
   const whole = (e) => e === root || e.matches('.panel-body, #history, #sheet, #drawer, #app, body, html');
-  const sideBox = (e) => { for (let x = e.parentElement; x && x !== root.parentElement; x = x.parentElement) if (!whole(x) && scrollsX(x)) return x; return null; };
+  const sideBox = (e) => { for (let x = e.tagName === 'PRE' ? e : e.parentElement; x && x !== root.parentElement; x = x.parentElement) if (!whole(x) && scrollsX(x)) return x; return null; }; // (code and a dump of bytes scroll in their own box)
   const add = (k, e, more) => out[k].push(Object.assign({ at: where(e), text: short(e.textContent || e.value || e.placeholder) }, more || {}));
 
   for (const e of [root].concat(Array.from(root.querySelectorAll('.panel-body, #history')))) if (vis(e) && /auto|scroll/.test(style(e).overflowX + style(e).overflowY) && e.scrollWidth > e.clientWidth + 1) add('wide', e, { text: '(the whole ' + (e.id || e.className) + ')', by: e.scrollWidth - e.clientWidth });

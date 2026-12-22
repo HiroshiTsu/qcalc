@@ -135,7 +135,7 @@
         const add = (x, why) => { if (!vals.has(x)) vals.set(x, []); if (!vals.get(x).includes(why)) vals.get(x).push(why); };
         all.forEach((c) => {
           const rep = c.a === -Infinity ? c.b - 4 * s : c.b === Infinity ? c.a + 4 * s : Math.round((c.a + c.b) / 2 / s) * s;
-          add(rep, T('t.representative.8a4a18', 'representative', '代表値'));
+          add(rep >= c.a && rep <= c.b ? rep : c.a, T('t.representative.8a4a18', 'representative', '代表値')); // (a class that no multiple of the step is in: its first value)
         });
         const edges = [];
         for (let i = 1; i < all.length; i++) edges.push(all[i].a);  // the first value of each class after the first
@@ -143,7 +143,8 @@
           add(e - s, T('t.boundary.2db8c2', 'boundary', '境界')); add(e, T('t.boundary.2db8c2', 'boundary', '境界'));
           if (v.bva === '3') { add(e - 2 * s, T('t.boundary.2db8c2', 'boundary', '境界')); add(e + s, T('t.boundary.2db8c2', 'boundary', '境界')); }
         }
-        const list = Array.from(vals.keys()).sort((x, y) => x - y);
+        // ((2.2.1, fix/random-walk-221, RW-17) with a step wider than a class (7, ages 13 to 17) an edge less the step is in no class: left out; the tool showed nothing, an error
+        const list = Array.from(vals.keys()).filter((x) => clsOf(x) >= 0).sort((x, y) => x - y);
         const head = ['#', v.name || T('t.value.8dce17', 'Value', '値'), T('t.class.41ff35', 'Class', 'クラス'), T('t.valid.a4aefa', 'Valid', '有効'), T('t.why.21e2ca', 'Why', '理由')];
         const rows = list.map((x, i) => { const k = clsOf(x), c = all[k]; return { x, k, cells: [String(i + 1), fmt(x), c.name, c.valid ? '✓' : '✗', vals.get(x).join(LJ())] }; });
         const extra = [[T('t.not-a-number.8e1c89', 'not a number', '数でない'), '“abc”, “”'], [T('t.not-on-the-step.b2411b', 'not on the step', '刻みに乗らない'), fmt(C[0].a) + (P.dec ? '5' : '.5')]];

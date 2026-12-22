@@ -27,14 +27,16 @@ const LANG = opt('--lang', ''), ONLY = opt('--only', ''), SHOTS = opt('--shots',
 const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW'], COMMA = ['de', 'es', 'fr', 'it', 'id', 'pt-BR'];
 const SIZES = [[360, 740], [320, 640], [411, 891], [740, 360], [900, 1000]];
 const JUNK = ['abc', '1..2', '2 apples', '3 4x', '--', '(', '5 +', '#99999'];
-const GOOD = ['0', '1', '-1', '2', '7', '12', '100', '2.5', '0.1', '1/3', '2/7', '1e-30', '1e40', '123456789012345678901234567890', '0.1234567890123456789012345', 'sqrt(2)', 'pi', '3*4+1', '2^10', '-0.5', '1000000', '３．５', '50%', '1,5'];
+const GOOD = ['0', '1', '-1', '2', '7', '12', '100', '2.5', '0.1', '1/3', '2/7', '1e-30', '1e40', '2e3', '1.5e-5', '123456789012345678901234567890', '0.1234567890123456789012345', 'sqrt(2)', 'pi', '3*4+1', '2^10', '-0.5', '1000000', '３．５', '50%', '1,5'];
 const EXPRS = ['2+3*4', '1/3', 'sqrt(2)', '2^200', '10^400', '5!', '-2^2', '50+10%', '100 km to mi', '1/0', 'sin(30°)', '2.5*1.5', 'x+1', 'abc+', '1e-40', '1.23456789012345678901234567890', '6/2(1+2)', 'gcd(12;18)', '#1+1', 'ans*2', '[1;2;3]', '12:30+1:45', '0b1011', '1,5+1', 'integrate(x^2;0;1)', 'i^2', '3 m + 20 cm'];
 // what is right as it is: [kind, where or what (a regular expression), why]
 const KNOWN = [
   ['word', /^it-numrep .*(it-ex>button\.chip","NaN"|form-hint)/, 'the special value NaN of IEEE 754, an example and its explanation'],
   ['word', /durch null geteilt/, 'the German word for zero'],
   ['cut', /preview\.kept-cut\.kept-more/, 'an answer after = with no room for its second line: "…" at its end and ⤢ for the whole'],
+  ['junk', /\[buys\]>textarea.*"3 4x"/, 'a price and the shares, one buy a line: 3 and 4, "x" as "3 x 4"'],
   ['lost', /"tool":"practice".*pr-in 1":\[[^\]]*\]\}\}$/, 'the answer being typed to a practice problem: not yet given'],
+  ['lost', /"tool":"turing".*\["","10000"\]/, 'the most steps left empty: its own number, 10000'],
   ['lost', /shape-params>input/, 'the sizes for putting a circle or an ellipse into the graph: used by their button, and the graph they make is kept'],
   ['lost', /"tool":"ruler"/, 'the length of the line on the screen measured with a real ruler: used once, by its button, and what it sets is kept']
 ];
@@ -68,9 +70,9 @@ function inPage() {
   // which is not kept on purpose, and says so, or the graph is in 3D, and its tools open it in 2D; the range of the area only when typed: the one the page found follows the graph)
   W.state = () => { const o = {}, n = {}; if (Array.from(W.top().querySelectorAll('.stat-try, .ranges3d')).some(W.seen)) return null; for (const x of W.top().querySelectorAll('input, textarea, select')) { if (!W.seen(x) || /^(file|search)$/.test(x.type) || x.matches('.search') || x.closest('.search, details') || (x.closest('.area-common') && !/"a"/.test(localStorage.getItem('qalc.area') || ''))) continue; const at = W.at(x); o[at + ' ' + (n[at] = (n[at] || 0) + 1)] = x.type === 'checkbox' || x.type === 'radio' ? String(x.checked) : x.value; } return o; };
   W.word = () => {
-    const BAD = /\b(undefined|NaN|null)\b|\[object \w+\]/, r = W.top(), out = [], w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
+    const BAD = /\b(undefined|NaN|null)\b|\[object \w+\]|(?:\d|[⁰¹²³⁴-⁹]) e[²³]?$/, /* (the e of 2e3 taken for a unit: RW-16) */ r = W.top(), out = [], w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
     const typed = new Set(Array.from(r.querySelectorAll('input, textarea'), (x) => x.value));
-    for (let n = w.nextNode(); n; n = w.nextNode()) { const e = n.parentElement; if (BAD.test(n.data) && W.seen(e) && !e.closest('.item, script, style, .katex-mathml, #pane-manual, .manual')) out.push([W.at(e), n.data.trim().slice(0, 120)]); }
+    for (let n = w.nextNode(); n; n = w.nextNode()) { const e = n.parentElement; if (BAD.test(n.data) && W.seen(e) && !e.closest('.item, .it-code, script, style, .katex-mathml, #pane-manual, .manual')) out.push([W.at(e), n.data.trim().slice(0, 120)]); }
     for (const e of r.querySelectorAll('[aria-label], [placeholder], [title], input, textarea')) for (const t of [e.getAttribute('aria-label'), e.getAttribute('placeholder'), e.getAttribute('title'), e.value]) if (typeof t === 'string' && BAD.test(t) && W.seen(e)) out.push([W.at(e), t.slice(0, 120)]);
     return out;
   };
@@ -114,7 +116,7 @@ async function walk(browser, seed, plan) {
   const R = rng(seed), pick = (a) => a[Math.floor(R() * a.length)], log = [], faults = [], errors = [];
   let lang = LANG || pick(LANGS), size = pick(SIZES), step = 0, tools = [], busy = 0;
   const scale = pick([1, 1, 1, 1.3, 2]), numfmt = R() < 0.85 === COMMA.includes(lang) ? 'comma' : 'dot'; // (mostly that of the language)
-  const H = await lib.open(browser, BASE, { errors }, { w: size[0], h: size[1], lang, numfmt, dark: R() < 0.2, store: scale === 1 ? {} : { 'dev.fontscale': scale } }), p = H.page;
+  const H = await lib.open(browser, BASE, { errors }, { w: size[0], h: size[1], lang, numfmt, stack: true, dark: R() < 0.2, store: scale === 1 ? {} : { 'dev.fontscale': scale } }), p = H.page;
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|favicon/.test(m.text())) errors.push('console: ' + m.text()); });
   p.on('filechooser', () => { }); H.ctx.on('page', (q) => q.close().catch(() => { }));
   p.on('dialog', (d) => d.dismiss().catch(() => { }));
@@ -129,7 +131,7 @@ async function walk(browser, seed, plan) {
     if (SHOTS) await p.screenshot({ path: path.join(SHOTS, seed + '-' + step + '-' + kind + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => { });
   };
   const comma = () => numfmt === 'comma';
-  const settle = async () => { if (!await quiet(p)) { busy++; await fault('busy', 'not quiet after 60 s: ' + await p.evaluate(() => Array.from(window.__rw.out.keys()).join())); await p.evaluate(() => window.__rw.out.clear()); } };
+  const settle = async (again) => { if (!again) return settle(1).catch(async (e) => { if (!/Execution context|navigat/i.test(e.message)) throw e; log.push('(the page started again)'); await loaded(p); }); if (!await quiet(p)) { busy++; await fault('busy', 'not quiet after 60 s: ' + await p.evaluate(() => Array.from(window.__rw.out.keys()).join())); await p.evaluate(() => window.__rw.out.clear()); } };
   const tap = async (list, i, long) => {
     const h = await p.evaluateHandle(([list, i]) => window.__rw[list]()[i], [list, i]);
     const at = await h.evaluate((e) => window.__rw.at(e) + ' "' + (e.getAttribute('aria-label') || e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40) + '"');
@@ -218,7 +220,7 @@ async function walk(browser, seed, plan) {
       let r = R() * total, a = step === 1 ? 'tool' : WEIGHTS.find((x) => (r -= x[1]) < 0)[0];
       // (on the calculator and in the list of Tools a tool is opened more often than not: most of the page is in the tools)
       if (/^(type|fill|tap|answer|choose|keep|back)$/.test(a) && R() < 0.7 && /^(calc|tools)$/.test(await p.evaluate(() => window.__rw.name()))) a = 'tool';
-      try { await DO[a](); } catch (e) { if (/Execution context|navigat/i.test(e.message)) { await loaded(p); } else throw e; }
+      try { await DO[a](); await sleep(80); await p.evaluate(() => 0); } catch (e) { if (/Execution context|navigat/i.test(e.message)) { await loaded(p); } else throw e; }
       if (await p.evaluate(() => !window.__rw)) { log.push('(the page started again)'); await loaded(p); lang = await p.evaluate(() => document.documentElement.lang || 'en'); }
       if (a === 'tool') DO.panel = await p.evaluate(() => (window.__rw.top().dataset || {}).panel || '');
       await settle();

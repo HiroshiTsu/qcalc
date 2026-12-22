@@ -17,7 +17,17 @@ export function unread(t: string): boolean {
   return /[.,]{2}|\d\.\d*\./.test(s);
 }
 
-/** Whether an expression (in the engine's form) is of numbers alone, π and √ with them: 1/3, √2, 2 * 3. It has no unit of its own. */
+/**
+ * The words of an expression (in the engine's form) that are a unit or a name: not π, not the e of a power of ten (2e3, 1.5E-30), not the name of a
+ * function before its bracket. Until 2.2.1 the shapes took every letter for a unit: a radius of 2e3 was "2000 e", an area 4.9 × 10⁴⁴ e² (RW-16).
+ */
+export function unitWords(t: string): string[] {
+  const s = String(t).replace(/π/g, ' ').replace(/([\d.])[eE](?=[+\-−]?\d)/g, '$1 '), out: string[] = [];
+  for (const m of s.matchAll(/\p{L}+/gu)) if (m[0] !== 'pi' && s[(m.index || 0) + m[0].length] !== '(') out.push(m[0]);
+  return out;
+}
+
+/** Whether an expression (in the engine's form) is of numbers alone, π, √ and functions with them: 1/3, √2, 2 * 3. It has no unit of its own. */
 export function numbersOnly(e: string): boolean {
-  return /\d/.test(e) && !/[\p{L}°'"#]/u.test(e.replace(/π|\bpi\b|\bsqrt(?=\()/g, ''));
+  return /\d/.test(e) && !/[°'"#]/.test(e) && !unitWords(e).length;
 }

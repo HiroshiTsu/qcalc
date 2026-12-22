@@ -360,11 +360,12 @@
   const AREA_UNITS = [['m^2', 'm²'], ['cm^2', 'cm²'], ['mm^2', 'mm²'], ['ft^2', 'ft²'], ['in^2', 'in²']];
   const GEO_UNITS = ['', 'mm', 'cm', 'm', 'km', 'in', 'ft'];
   // a size as it goes into an expression: with the unit of the panel when it has none of its own
+  // ((2.2.1, fix/random-walk-221, RW-16) whether it has one: QalcCore.box.unitWords, not every letter; 2e3 was 2000 of the unit e, the area 4.9 × 10⁴⁴ e²)
   function geoValue(v, kind, unit) {
     v = normalizeExpr(v);
     v += ')'.repeat(scanBox(v).open); // a "(" that was not closed
-    if (!kind && unit && !/\p{L}/u.test(v.replace(/π/g, ''))) return `(${v} ${unit})`;
-    if (kind === 'a2' && unit && !/\p{L}/u.test(v.replace(/π/g, ''))) return `(${v} ${unit}^2)`; // (an area, 1.11.0)
+    if (!kind && unit && !QalcCore.box.unitWords(v).length) return `(${v} ${unit})`;
+    if (kind === 'a2' && unit && !QalcCore.box.unitWords(v).length) return `(${v} ${unit}^2)`; // (an area, 1.11.0)
     return /^[\d.]+$/.test(v) ? v : `(${v})`;
   }
   // A size that is not a plain number (√2, 1/3, 2 cm, −2, abc): the engine works it out. It must
@@ -572,7 +573,7 @@
       unit.value = G.unit;
       const graph = tapButton({ class: 'btn geo-graph', text: tr('t.show-in-a-graph.9bddf6', '📈 Show in a graph', '📈 グラフで見る') }, () => {
         const sh = cur(), v = values();
-        if (sh.p.some(([n]) => !v[n] || /\p{L}/u.test(v[n].replace(/π/g, '')))) { toast(tr('t.the-graph-is-drawn-from.7cac9e', 'The graph is drawn from sizes that are numbers without units', 'グラフは、単位のない数の大きさで描きます'), 2600); return; }
+        if (sh.p.some(([n]) => !v[n] || QalcCore.box.unitWords(v[n]).length)) { toast(tr('t.the-graph-is-drawn-from.7cac9e', 'The graph is drawn from sizes that are numbers without units', 'グラフは、単位のない数の大きさで描きます'), 2600); return; }
         if (sh.k === 'sphere') showSphere(v.r); else drawShape2d(sh.k, v);
       });
       let inputs = {}, rows = [];
@@ -592,7 +593,7 @@
           if (!G.gen.current(seq)) return;
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
-        const withUnit = /\p{L}/u.test(a.replace(/π/g, '')), ve = withUnit && base ? `(${a}) / (1 ${base}^3)` : !withUnit && base && G.vu ? `(${a} ${G.vu}) / (1 ${base}^3)` : a;
+        const withUnit = QalcCore.box.unitWords(a).length > 0, ve = withUnit && base ? `(${a}) / (1 ${base}^3)` : !withUnit && base && G.vu ? `(${a} ${G.vu}) / (1 ${base}^3)` : a;
         const want = await numValue(ve);
         if (!G.gen.current(seq)) return;
         const top = tankTop(sh.k, s), full = TANK_V[sh.k](s, top);
@@ -795,7 +796,7 @@
       // the unit the sizes are turned into (as for the results: run), and the sizes as numbers in it (a diameter
       // halved where a radius goes)
       const baseOf = (sh, v) => {
-        const own = Array.from(new Set([].concat(...sh.p.map(([n, , kind]) => (kind && kind !== 'a2' ? [] : v[n].replace(/π/g, '').match(/\p{L}+/gu) || [])))));
+        const own = Array.from(new Set([].concat(...sh.p.map(([n, , kind]) => (kind && kind !== 'a2' ? [] : QalcCore.box.unitWords(v[n]))))));
         const target = own.length === 1 ? own[0] : G.unit;
         return { own, target, base: G.unit || (own.length ? target || 'm' : '') };
       };

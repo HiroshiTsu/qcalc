@@ -120,10 +120,17 @@ function unread(t) {
         return true;
     return /[.,]{2}|\d\.\d*\./.test(s);
 }
-function numbersOnly(e) {
-    return /\d/.test(e) && !/[\p{L}°'"#]/u.test(e.replace(/π|\bpi\b|\bsqrt(?=\()/g, ''));
+function unitWords(t) {
+    const s = String(t).replace(/π/g, ' ').replace(/([\d.])[eE](?=[+\-−]?\d)/g, '$1 '), out = [];
+    for (const m of s.matchAll(/\p{L}+/gu))
+        if (m[0] !== 'pi' && s[(m.index || 0) + m[0].length] !== '(')
+            out.push(m[0]);
+    return out;
 }
-return Object.freeze({ unread, numbersOnly });
+function numbersOnly(e) {
+    return /\d/.test(e) && !/[°'"#]/.test(e) && !unitWords(e).length;
+}
+return Object.freeze({ unread, unitWords, numbersOnly });
 })();
 // ---- core/src/clock.ts
 core.clock = (function () {

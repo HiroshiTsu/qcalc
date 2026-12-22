@@ -1065,7 +1065,8 @@
     // (the value as shown, in plain text: an exact value in math notation and its approximation → the approximation)
     const pinValue = (row) => {
       const v = row.querySelector('.geo-val');
-      let t = v.querySelector('.katex') ? row.dataset.value || '' : v.textContent;
+      let t = v.querySelector('.katex') ? row.dataset.value || '' : '';
+      // (without the words for screen readers: ((2.2.1, fix/random-walk-221, RW-15) "× 10⁻⁵⁹ times 10 to the power of −59" was shown)
       if (!t) { const c = v.cloneNode(true); c.querySelectorAll('.katex-mathml, .sr-only, annotation').forEach((x) => x.remove()); t = c.textContent; }
       t = t.replace(/\s+/g, ' ').trim();
       const i = t.lastIndexOf('≈');
@@ -1075,6 +1076,7 @@
     const later = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
     p.pinLater = later;
     p.body.addEventListener('scroll', later, { passive: true });
+    if (typeof ResizeObserver === 'function') new ResizeObserver(later).observe(p.body); // ((2.2.1, fix/random-walk-221, RW-15) the phone turned, the keyboard opened: the answer may be out of sight now
     new MutationObserver(later).observe(p.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
     window.addEventListener('resize', later);
     if (window.visualViewport) {
