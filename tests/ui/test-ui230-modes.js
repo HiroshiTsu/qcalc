@@ -11,6 +11,9 @@
 //   U110 the ten languages, 320 and 360 px, text 200 %: the names whole; nothing wider than the screen
 //   U111 sideways and on a tablet: the keys 48 px high, all in sight
 //   U112 the RPN setting: = of Convert is = and keeps, ENTER stays for Simple
+//   U113 = pressed while the answer of the value before is still on its way: the value on the screen is kept
+//   U114 Convert: 10^90, 10^-90, 2^53 + 1, 0.1 three times, "1.2.3"; #n in the next calculation
+//   U115 QCalc opened in Convert
 //   U199 no error of the page
 // Usage: node tests/ui/test-ui230-modes.js [<url>]
 const { chromium } = require('playwright');
@@ -19,6 +22,8 @@ const BASE = process.argv[2] || process.env.BASE || 'http://127.0.0.1:8787/';
 const C = counter('U');
 const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW'];
 
+// (until the answer after = is there: the engine under qemu may take seconds)
+const answered = (p) => p.waitForFunction(() => document.querySelector('.entry.kept') && /^[=≈]/.test(document.getElementById('preview').textContent.trim()), null, { timeout: 30000 }).then(() => sleep(400));
 const mode = async (p, id) => { await p.click('#mode-' + id); await sleep(350); };
 const key = (p, t) => p.evaluate((t) => { const b = Array.from(document.querySelectorAll('#grid button')).find((x) => x.textContent.trim() === t); if (!b) throw new Error('no key ' + t); b.click(); }, t);
 const keys = async (p, s) => { for (const t of s.split(' ')) await key(p, t === '()' ? '( )' : t); };
@@ -57,18 +62,18 @@ const touch = (p, sel) => p.evaluate((sel) => Array.from(document.querySelectorA
     await mode(p, 'easy');
     const s = await p.evaluate(() => ({ keys: Array.from(document.querySelectorAll('#grid button')).map((x) => x.textContent.trim()).join(' '), cols: getComputedStyle(document.getElementById('grid')).gridTemplateColumns.split(' ').length, hidden: ['toolbar', 'pages', 'chip-angle'].filter((i) => document.getElementById(i).offsetParent), w: Math.min(...Array.from(document.querySelectorAll('#grid button')).map((x) => Math.min(x.offsetWidth, x.offsetHeight))) }));
     C.check('U102', 'the keys of the picture', s.keys === 'AC ( ) % ÷ 7 8 9 × 4 5 6 − 1 2 3 + 0 . ⌫ =' && s.cols === 4 && !s.hidden.length && s.w >= 52, s);
-    await keys(p, '1 9 8 0 − 1 0 % ='); await sleep(1200);
-    await keys(p, '1 2 . 5 5 ⌫ × 4 ='); await sleep(1200);
+    await keys(p, '1 9 8 0 − 1 0 % ='); await answered(p);
+    await keys(p, '1 2 . 5 5 ⌫ × 4 ='); await answered(p);
     const h = await hist(p), e = await p.evaluate(() => document.querySelector('.entry').innerText.replace(/\s+/g, ' '));
     C.check('U102b', 'worked out', /1,?782/.test(h.join('|')) && /= ?50\b/.test(e), { h, e });
     await keys(p, 'AC ( ) 2 + 3'.replace('( )', '()')); const f1 = await field(p);
-    await keys(p, '()'); const f2 = await field(p); await keys(p, '() 4'); const f3 = await field(p); await keys(p, '() × 2 ='); await sleep(1200);
+    await keys(p, '()'); const f2 = await field(p); await keys(p, '() 4'); const f3 = await field(p); await keys(p, '() × 2 ='); await answered(p);
     const e2 = await p.evaluate(() => document.querySelector('.entry').innerText.replace(/\s+/g, ' '));
     C.check('U103', '( )', f1 === '(2+3' && f2 === '(2+3)' && f3 === '(2+3)×(4' && /= ?40\b/.test(e2), { f1, f2, f3, e2 });
     await H.ctx.close();
     const D = await open(b, BASE, C, { w: 360, h: 740, lang: 'de', numfmt: 'comma' }), q = D.page;
     await mode(q, 'easy'); const dk = await q.evaluate(() => document.querySelectorAll('#grid button')[17].textContent); await key(q, '1'); await key(q, dk); await keys(q, '5 × 2 =');
-    await sleep(1200); const de = await field(q) + ' ' + await q.evaluate(() => document.querySelector('.entry').innerText);
+    await answered(q); const de = await field(q) + ' ' + await q.evaluate(() => document.querySelector('.entry').innerText);
     C.check('U102c', 'German: the key "," and 1,5 × 2 = 3', dk === ',' && /1,5/.test(de) && /=\s?3\b/.test(de), { dk, de });
     await D.ctx.close();
   }
@@ -172,6 +177,29 @@ const touch = (p, sel) => p.evaluate((sel) => Array.from(document.querySelectorA
     await mode(p, 'conv'); await ready(p); await sleep(600); const k2 = await p.evaluate(() => document.querySelector('#grid button:last-child').textContent);
     await keys(p, '2 × 3 ='); await sleep(1500); const l = await last(p);
     C.check('U112', 'RPN', k1 === 'ENTER' && k2 === '=' && /3\.728/.test(l), { k1, k2, l });
+    await H.ctx.close();
+  }
+  {
+    const H = await open(b, BASE, C, { w: 360, h: 740, lang: 'en' }), p = H.page;
+    await mode(p, 'conv'); await ready(p); await sleep(1200);
+    // (the answer of 5 held back until after 8 and = : 8 is kept, not 5)
+    await p.evaluate(() => { const s = document.querySelectorAll('#convpane .cp-row input')[0], k = (t) => Array.from(document.querySelectorAll('#grid button')).find((x) => x.textContent.trim() === t).click(); k('5'); return new Promise((r) => setTimeout(() => { k('AC'); k('8'); k('='); r(s.value); }, 170)); });
+    await sleep(2500); const h = await hist(p);
+    C.check('U113', '= while the answer before is on its way', h.length === 1 && /8 km/.test(h[0]) && /4\.970/.test(h[0]), h);
+    await H.ctx.close();
+  }
+  {
+    const H = await open(b, BASE, C, { w: 360, h: 740, lang: 'en', store: { keymode: 'conv' } }), p = H.page;
+    await ready(p); await sleep(900);
+    const s0 = await conv(p); C.check('U115', 'opened in Convert: the units are there and a value is worked out', s0.seen && /^0\.62137/.test(s0.b), s0);
+    await p.evaluate(() => { const s = document.querySelectorAll('#convpane .cp-row select'); s[1].value = Array.from(s[1].options).find((o) => /^m /.test(o.text)).value; s[1].dispatchEvent(new Event('change')); });
+    const put = async (v) => { await key(p, 'AC'); await p.evaluate((v) => { const x = document.querySelector('#convpane .cp-row input'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, v); await sleep(1100); return conv(p); };
+    const got = {};
+    for (const v of ['1e90', '1e-90', '9007199254740993', '0.1+0.1+0.1', '1.2.3', '2 apples']) { const r = await put(v); got[v] = (r.b || 'msg: ' + r.msg).replace(/[\s,\u202f\u2009]/g, ''); }
+    C.check('U114', 'very large and small, more than 2^53, sums of tenths; what is not a number is said', /^(1E\+?93|1×10|10{93}$)/.test(got['1e90']) && /^(1E[−-]87|1×10|0\.0+1$)/.test(got['1e-90']) && got['9007199254740993'] === '9007199254740993000' && got['0.1+0.1+0.1'] === '300' && /^msg:./.test(got['1.2.3']) && /^msg:./.test(got['2 apples']), got);
+    await put('9007199254740993'); await key(p, '='); await sleep(1800); await mode(p, 'func');
+    const r = await H.calc('#1*2');
+    C.check('U114b', '#1 of it in the next calculation has every digit', /18014398509481986/.test(String(r.result).replace(/[\s,\u202f\u2009]/g, '')), r);
     await H.ctx.close();
   }
   C.check('U199', 'no error of the page', C.errors.length === 0, C.errors);

@@ -117,6 +117,9 @@ const STARTS = [
   ['first', { fresh: true }],
   ['news', { lines: true, store: { news: '2.0' } }],
   // ((2.3.0) the four chips of the top, shown when they are not as at first; the sheet of the digits)
+  // (2.3.0: the two other uses of the keys, with an answer)
+  ['mode-easy', { lines: true, store: { keymode: 'easy' } }],
+  ['mode-conv', { lines: true, store: { keymode: 'conv' }, run: async (H) => { await H.page.waitForFunction(() => document.querySelectorAll('#convpane .geo-chip').length > 5, null, { timeout: 30000 }); await sleep(900); } }],
   ['calc-chips', { store: { settings: { base: 16, precision: 30, approx: 'approx', natural: false, auto_rates: false } } }],
   ['chip-prec', { store: { settings: { precision: 30, natural: false, auto_rates: false } }, run: async (H) => { await go(H.page, () => { document.getElementById('chip-prec').click(); }); await sleep(500); } }],
   ['calc-paste', { run: async (H) => { await go(H.page, () => { window.__clip = { stamp: Date.now(), text: '1980' }; window.qalcClip(); }); await sleep(400); } }],

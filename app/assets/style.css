@@ -1731,9 +1731,10 @@ input.search { min-height: 48px; box-sizing: border-box; }
 /* ((1.17.1, C③) two pages of keys side by side on a large screen (app.js applyDualKeys: 840 dp or more and every key 48 dp or
    more): "123" on the left, the page of functions chosen on the right under its tabs */
 html.dual-keys #app { grid-template-columns: minmax(0, 1fr) var(--keys-w, 50vw); }
-html.dual-keys .keypad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; grid-template-areas: "kbbar kbbar" "mem mem" "tool tool" ". tabs" ". prog" "g1 g2"; }
+html.dual-keys .keypad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; grid-template-areas: "modes modes" "kbbar kbbar" "mem mem" "tool tool" ". tabs" ". prog" "g1 g2"; }
 html.dual-keys .keypad > #progbar { grid-area: prog; }
 html.dual-keys .keypad > .kb-bar { grid-area: kbbar; }
+html.dual-keys .keypad > .keymodes { grid-area: modes; }
 html.dual-keys .keypad > .memrow { grid-area: mem; }
 html.dual-keys .keypad > .toolbar { grid-area: tool; }
 html.dual-keys .keypad > .pages-row { grid-area: tabs; }
@@ -2955,7 +2956,7 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 :root[data-skin] .bar { background: transparent; border-bottom-color: transparent; }
 :root[data-skin] .title { color: var(--sk-title); }
 /* the history and the input field: the display, an LCD in a frame (its own colors for everything written in it) */
-:root[data-skin] #history, :root[data-skin] .entry {
+:root[data-skin] #history, :root[data-skin] :is(.entry, .convpane) {
   --text: var(--sk-lcd-text); --muted: var(--sk-lcd-muted); --num: var(--sk-lcd-muted); --line: var(--sk-lcd-line);
   --accent: var(--sk-lcd-accent); --accent-text: var(--sk-lcd-accent-text); --accent-soft: var(--sk-lcd-soft); --surface-2: var(--sk-lcd-soft);
   --danger: var(--sk-lcd-danger); --warn: var(--sk-lcd-warn); --ok: var(--sk-lcd-ok); --key-press: var(--sk-lcd-soft);
@@ -2964,7 +2965,7 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 }
 /* (a shallow shadow at the top of the display: a deeper one darkened the line under it (the muted numbers 4.3:1 on Silver and Navy)) */
 :root[data-skin] #history { --surface: var(--sk-lcd-top); background: var(--sk-lcd-top); border-radius: 14px 14px 0 0; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .16); }
-:root[data-skin] .entry { --surface: var(--sk-lcd-bottom); background: var(--sk-lcd-bottom); border-top-color: var(--sk-lcd-line); border-radius: 0 0 14px 14px; margin-bottom: 4px; }
+:root[data-skin] :is(.entry, .convpane) { --surface: var(--sk-lcd-bottom); background: var(--sk-lcd-bottom); border-top-color: var(--sk-lcd-line); border-radius: 0 0 14px 14px; margin-bottom: 4px; }
 :root[data-skin] #cform { margin-left: 8px; margin-right: 8px; border-radius: 0 0 14px 14px; }
 /* the keys */
 :root[data-skin] .keypad { background: transparent; border-top-color: transparent; }
@@ -3851,6 +3852,7 @@ html.km-conv .memrow { display: none; }
 .grid.easy-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .grid.easy-grid .key { height: 56px; }
 .easy-grid .key.fn { background: var(--key-num); }
+html.key-hints .grid.easy-grid { row-gap: 6px; margin-top: 0; } html.key-hints .easy-grid .khint { display: none; } /* (a calculator of QCalc Pro: no small letters over these keys, and no room for them) */
 .easy-grid .key:is(.fn, .op, .ctl, .eq) { font-size: 24px; }
 html.km-conv .grid.easy-grid { gap: 5px 6px; }
 html.km-conv .grid.easy-grid .key { height: 50px; }
@@ -3863,6 +3865,7 @@ body:is(.cform-open, .hselect) .convpane { display: none; }
 .convpane .conv-kinds { display: flex; gap: 8px; margin: 0 -14px; padding: 5px 14px; overflow-x: auto; scrollbar-width: none; }
 .convpane .conv-kinds::-webkit-scrollbar { display: none; }
 .convpane .geo-chip { flex: 0 0 auto; min-height: 38px; padding: 4px 14px; border-radius: 19px; font-size: 14px; white-space: nowrap; }
+:root[data-skin] .convpane .geo-chip.on { color: var(--text); }
 .convpane .conv-kinds select { flex: 0 0 auto; max-width: 160px; height: 48px; margin: -5px 0; border: 0; background: transparent; color: var(--accent); font-size: 14px; font-weight: 600; }
 .cp-rows { position: relative; padding-right: 54px; }
 .cp-row { display: flex; align-items: center; gap: 8px; height: 52px; }
