@@ -231,6 +231,16 @@ async function within(a, b) {
   // (either of them: an average is shown with 8 digits, and with the fractions as 35/18)
   return Math.abs(x - y) <= Math.max(half(last(a)), half(last(b))) + 1e-9 * Math.abs(x);
 }
+// the text of a line kept (the engine's form, base 10) is of the value #n of it gives, to a unit of its last digit: a text of one form read as the
+// other is not (0.048 m kept as 48 m, PF-1). Numbers and numbers with a unit; not a formula, nor another base
+async function saysItsValue(l, asked, set) {
+  const t = String(l.result || '').split(/ ?[≈=] ?/).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim(), m = /^(-?\d+(?:\.\d+)?(?:E-?\d+)?)( ?[^\d\s+*/^-][^+]*)?$/.exec(t);
+  if (/[,;]/.test(t) && !/^[[(]/.test(t)) return false;
+  if (!m || !asked || (l.base && l.base !== 10)) return true;
+  const v = await Promise.all([valueOf(BASE, t, set.angle), valueOf(BASE, asked, set.angle)]), [x, y] = v.map((q) => Number((/-?[\d.]+(?:E-?\d+)?/.exec(String(q || '')) || [])[0])), d = (/\.(\d+)/.exec(m[1]) || ['', ''])[1].length, e = Number((/E(-?\d+)/.exec(m[1]) || [0, 0])[1]), n = Number(m[1]);
+  if (!isFinite(x) || !isFinite(y) || !n) return true;
+  return Math.abs(x - y) <= 1.01 * Math.pow(10, e - d) * Math.abs(x / n) + 1e-9 * Math.abs(x);
+}
 // the differences of one group between A and a set
 // (work 3, the angle of the work, acos(0.5): the engine says ≈ 60° in radians and = 60° in degrees, the same value: left as it is)
 async function differ(group, a, b, set) {
@@ -247,6 +257,7 @@ async function differ(group, a, b, set) {
       const p = x.kept[i], q = y.kept[i];
       if (p[1].none || q[1].none) { add(k, p[0], 'not kept'); continue; }
       const v = await Promise.all([valueOf(BASE, p[2], SETS.A.angle), valueOf(BASE, q[2], set.angle), valueOf(BASE, p[1].expr, SETS.A.angle), valueOf(BASE, q[1].expr, set.angle)]);
+      if (!(await saysItsValue(q[1], q[2], set))) add(k, q[0], 'the line says', JSON.stringify(q[1].result), 'and its value is', JSON.stringify(q[2]));
       if (!sameValue(v[0], v[1])) add(k, p[0], 'the next calculation gets', JSON.stringify(p[2]), v[0], 'and', JSON.stringify(q[2]), v[1]);
       if (!sameValue(v[2], v[3])) add(k, p[0], 'the expression', JSON.stringify(p[1].expr).slice(0, 160), v[2], 'and', JSON.stringify(q[1].expr).slice(0, 160), v[3]);
     }
