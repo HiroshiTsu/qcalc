@@ -13,7 +13,6 @@
    "tap": 3
   },
   "form-sum": {
-   "over": 1,
    "tap": 4
   },
   "tool-prog": {
@@ -52,7 +51,6 @@
    "tap": 6
   },
   "form-sum": {
-   "over": 1,
    "tap": 4
   },
   "tool-prog": {
@@ -85,17 +83,13 @@
    "dots": 1
   },
   "form-integral": {
-   "dots": 1,
-   "tap": 5
+   "tap": 4
   },
   "form-limit": {
-   "dots": 1,
-   "tap": 7
+   "tap": 6
   },
   "form-sum": {
-   "dots": 1,
-   "over": 1,
-   "tap": 5
+   "tap": 4
   },
   "tool-prog": {
    "tap": 11
@@ -127,7 +121,6 @@
    "tap": 3
   },
   "form-sum": {
-   "over": 1,
    "tap": 4
   },
   "tool-prog": {
@@ -154,16 +147,13 @@
    "tap": 4
   },
   "form-integral": {
-   "dots": 1,
-   "tap": 5
+   "tap": 4
   },
   "form-limit": {
    "tap": 3
   },
   "form-sum": {
-   "dots": 1,
-   "over": 1,
-   "tap": 5
+   "tap": 4
   },
   "tool-prog": {
    "tap": 11
@@ -189,17 +179,13 @@
    "tap": 4
   },
   "form-integral": {
-   "dots": 1,
-   "tap": 5
+   "tap": 4
   },
   "form-limit": {
-   "dots": 1,
-   "tap": 7
+   "tap": 6
   },
   "form-sum": {
-   "dots": 1,
-   "over": 1,
-   "tap": 5
+   "tap": 4
   },
   "tool-prog": {
    "tap": 10
@@ -225,14 +211,12 @@
    "tap": 4
   },
   "form-integral": {
-   "dots": 1,
    "tap": 4
   },
   "form-limit": {
    "tap": 3
   },
   "form-sum": {
-   "over": 1,
    "tap": 4
   },
   "tool-prog": {
@@ -259,17 +243,13 @@
    "tap": 4
   },
   "form-integral": {
-   "dots": 1,
-   "tap": 5
+   "tap": 4
   },
   "form-limit": {
-   "dots": 1,
-   "tap": 7
+   "tap": 6
   },
   "form-sum": {
-   "dots": 1,
-   "over": 1,
-   "tap": 5
+   "tap": 4
   },
   "tool-prog": {
    "tap": 10
@@ -301,7 +281,6 @@
    "tap": 6
   },
   "form-sum": {
-   "over": 1,
    "tap": 4
   },
   "tool-prog": {
@@ -334,7 +313,6 @@
    "tap": 6
   },
   "form-sum": {
-   "over": 1,
    "tap": 4
   },
   "tool-prog": {
@@ -384,9 +362,6 @@
   "hist-search": {
    "tap": 6
   },
-  "line-menu": {
-   "tap": 1
-  },
   "settings": {
    "dots": 1
   },
@@ -394,17 +369,13 @@
    "dots": 1
   },
   "form-integral": {
-   "dots": 1,
-   "tap": 6
+   "tap": 5
   },
   "form-limit": {
-   "dots": 1,
    "tap": 5
   },
   "form-sum": {
-   "dots": 1,
-   "over": 1,
-   "tap": 6
+   "tap": 5
   },
   "tool-prog": {
    "tap": 16
@@ -468,9 +439,6 @@
   "hist-search": {
    "tap": 5
   },
-  "line-menu": {
-   "tap": 1
-  },
   "settings": {
    "dots": 1
   },
@@ -484,7 +452,6 @@
    "tap": 7
   },
   "form-sum": {
-   "over": 1,
    "tap": 5
   },
   "tool-date": {
@@ -555,9 +522,6 @@
   "hist-search": {
    "tap": 7
   },
-  "line-menu": {
-   "tap": 2
-  },
   "settings": {
    "dots": 2
   },
@@ -571,17 +535,13 @@
    "dots": 1
   },
   "form-integral": {
-   "dots": 1,
-   "tap": 7
-  },
-  "form-limit": {
-   "dots": 1,
    "tap": 6
   },
+  "form-limit": {
+   "tap": 5
+  },
   "form-sum": {
-   "dots": 1,
-   "over": 1,
-   "tap": 7
+   "tap": 6
   },
   "tool-prog": {
    "tap": 12
@@ -599,10 +559,7 @@
    "tap": 1
   },
   "tool-profile": {
-   "dots": 3
-  },
-  "tool-profile+": {
-   "dots": 1
+   "dots": 2
   },
   "tool-area2d": {
    "tap": 1
@@ -642,21 +599,20 @@
   "calc-typing": {
    "tap": 1
   },
+  "calc-error": {
+   "tap": 1
+  },
   "hist-search": {
    "tap": 5
   },
   "form-integral": {
-   "dots": 1,
-   "tap": 5
+   "tap": 4
   },
   "form-limit": {
-   "dots": 1,
-   "tap": 7
+   "tap": 6
   },
   "form-sum": {
-   "dots": 1,
-   "over": 1,
-   "tap": 5
+   "tap": 4
   },
   "tool-prog": {
    "tap": 11
@@ -672,9 +628,6 @@
   },
   "news": {
    "tap": 5
-  },
-  "calc-error": {
-   "tap": 1
   },
   "giac-answer": {
    "tap": 1
@@ -717,17 +670,14 @@
   "hist-search": {
    "tap": 5
   },
-  "line-menu": {
-   "tap": 1
-  },
   "form-integral": {
-   "tap": 5
-  },
-  "form-limit": {
    "tap": 4
   },
+  "form-limit": {
+   "tap": 3
+  },
   "form-sum": {
-   "tap": 5
+   "tap": 4
   },
   "tool-prog": {
    "tap": 39
@@ -765,13 +715,13 @@
    "tap": 4
   },
   "form-integral": {
-   "tap": 5
-  },
-  "form-limit": {
    "tap": 4
   },
+  "form-limit": {
+   "tap": 3
+  },
   "form-sum": {
-   "tap": 5
+   "tap": 4
   },
   "tool-prog": {
    "tap": 12
@@ -794,13 +744,13 @@
    "tap": 5
   },
   "form-integral": {
-   "tap": 5
+   "tap": 4
   },
   "form-limit": {
    "tap": 4
   },
   "form-sum": {
-   "tap": 5
+   "tap": 4
   },
   "tool-prog": {
    "tap": 40

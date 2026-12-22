@@ -134,6 +134,7 @@ const cases = [
   ['RG111', 'an answer kept with no form said, or both (results, app.js)', ['app.js', "\n;(function (resultSheet) { resultSheet({ title: 'a', expr: '1/3', shown: '0.3', engine: '0.3', value: { ask: '1/3' } }); });\n"], 1],
   ['RG112', 'as before, by position (results, app.js)', ['app.js', "\n;(function (resultSheet) { resultSheet('a', '1/3', '0.3'); });\n"], 1],
   ['RG113', 'asShown with no why, or value: undefined (results, app.js)', ['app.js', "\n;(function (keepResult) { keepResult({ expr: '1', shown: '1', value: { asShown: '' } }); });\n"], 1],
+  ['RG113b', 'by position from the script of a tool, A.resultSheet(…) (results, ar.js)', ['ar.js', "\n;(function (A) { A.resultSheet('a', '1/3', '0.3'); });\n"], 1],
   ['RG114', 'form and value said → not counted', ['app.js', "\n;(function (keepResult) { keepResult({ expr: '1/3', engine: '0.3', value: { ask: '1/3' } }); keepResult({ expr: '1', shown: '1', value: { asShown: 'the digits chosen' } }); });\n"], 0],
   ['RG115', 'a value asked in base 10 with the decimal places of the calculator (mixedOpts, app.js)', ['app.js', "\n;(function (engineOpts) { return Object.assign(engineOpts(), { base: 10 }); });\n"], 1],
   ['RG116', 'the same marked digits-ok only (mixedOpts, app.js)', ['app.js', "\n;(function (engineOpts) { return Object.assign(engineOpts(), { grouping: false, base: 10 }); }); // digits-ok: as shown\n"], 1],

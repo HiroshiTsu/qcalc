@@ -255,7 +255,7 @@
     res.append(el('div', { class: 'ar-rtitle', text: TF('t.measured-with-ar.32a722', 'Measured with AR: {0}', 'AR で測った値：{0}', name) }));
     for (const r of rows) {
       const b = A.tapButton({ class: 'geo-row ar-row' }, () => {
-        if (r.expr) A.resultSheet(r.what, r.expr, r.text, r.copy, undefined, undefined, 'AR: ' + r.what);
+        if (r.expr) A.resultSheet({ title: r.what, expr: r.expr, shown: r.text, copy: r.copy, note: 'AR: ' + r.what, value: { asShown: 'measured with the camera: approximate, as shown' } });
         else if (r.copy) { A.copyText(r.copy); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }
       });
       b.append(el('span', { class: 'geo-name', text: r.what }), el('span', { class: 'geo-val', text: r.text }));
