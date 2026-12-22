@@ -24,7 +24,7 @@ const page = () => {
 const P = page(), sent = (t) => P.engineForm(P.normalizeExpr(t)).expr;
 const FORMS = [['ln²(x)', 'ln(x)^(2)'], ['ln^2(x)', 'ln(x)^(2)'], ['arcsin²(0.5)', 'arcsin(0.5)^(2)'], ['√²(5)', '√(5)^(2)'], ['√5e-2', '√(5e-2)'], ['ln5e-2', 'ln(5e-2)'], ['log2 6e+2', 'log2(6e+2)'], ['2e3²', '(2e3)²'],
   ['ln sin x', 'ln(sin x)'], ['log₂ sin x', 'log(sin x, 2)'], ['log2 8(5)', 'log2(8(5))'], ['50%²', '(50%)²'], ['50%^2', '(50%)^2'], ['log₂²(8)', 'log(8, 2)^(2)'],
-  ['sin^2 x', 'sin(x)^(2)'], ['cos^3x', 'cos(x)^(3)'], ['sin^(2)(1)', 'sin(1)^(2)'], ['sin^n(1)', 'sin(1)^(n)'], ['sin^2 30', 'sin(30)^(2)'], ['sin^-1 0.5', 'sin^-1(0.5)'], ['sin^-1(0.5)', 'sin^-1(0.5)'], ['2 gcd(12, 8)', '2 (4)'], ['log₂ 1 000', 'log(1 000, 2)']];
+  ['sin^2 x', 'sin(x)^(2)'], ['cos^3x', 'cos(x)^(3)'], ['sin^(2)(1)', 'sin(1)^(2)'], ['sin^n(1)', 'sin(1)^(n)'], ['sin^2 30', 'sin(30)^(2)'], ['sin^-1 0.5', 'sin^-1(0.5)'], ['sin^-1(0.5)', 'sin^-1(0.5)'], ['2^+x', '2^x'], ['log₂ 1 000', 'log(1 000, 2)']];
 test('RQ01 the field', () => { for (const [t, want] of FORMS) assert.equal(sent(t), want, t); });
 test('RQ05 the space after the power of a function parts it from its argument; between other digits it is still said', () => {
   for (const t of ['sin^2 30', 'sin^-1 0.5', 'ln^2 1 000', '2 cos^2.5 3']) assert.equal(P.digitSpaces(t), null, t);

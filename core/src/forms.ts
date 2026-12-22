@@ -4,7 +4,7 @@ import { BARE, POWER, operandAt } from './symbols.ts';
 
 // a text without any of them is given back as it is (the 800 problems, a number of 200,000 digits)
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-const NEEDS = new RegExp('[√∛' + SUP + '^]|(?:' + BARE + ')[ \\u00a0\\d.]', 'u');
+const NEEDS = new RegExp('[√∛' + SUP + '^]|\\*\\*|(?:' + BARE + ')[ \\u00a0\\d.]', 'u');
 // a root sign, or the name of a function (after a letter it is part of a longer name; after a number it is a factor: 2ln x), and the power
 // right after it: ln², ln⁻², or after ^ a number, a letter or simple brackets (sin^2 x, sin^n(1), sin^(n+1) x; the owner's decision of 12-22 16:15:
 // (sin x)²)
@@ -98,6 +98,9 @@ function percents(s: string): string {
   return put(s, starts, ends);
 }
 
+// 2^+x → 2^x, x^+(2) → x^(2): the engine leaves the sign out, and the power with it (2 · x); 2^+3 it reads (the owner, D-121)
+const PLUS = /(?:\^|\*\*)[ \u00a0]*\+[ \u00a0]*(?=[\p{L}\d.([{√∛∜\\|#∞])/gu;
+
 /**
  * An expression (its texts in quotes hidden: lex.hideTexts) with the forms that the engine reads as no textbook does written so that it does:
  * the power of a function is on its value (ln²(x), arcsin^2(x), √²(x), as sin²(x)); 5e-2 is one number also right after √ or a name; 2e3² is (2e3)²
@@ -106,5 +109,5 @@ function percents(s: string): string {
 export function readForms(src: string): string {
   const s = String(src || '');
   if (!NEEDS.test(s)) return s;
-  return percents(calls(s)).replace(E_POW, '($1)');
+  return percents(calls(s.replace(PLUS, '^'))).replace(E_POW, '($1)');
 }
