@@ -3588,46 +3588,7 @@ function apart(s) {
  }).join('');
 }
 const LETTERS = Object.freeze({ unit: 'abdghlmostuABCDFHJKLNPRSTUVWΩ', constant: 'cG', prefix: 'kM' });
-function lettersRead(s, except = '') {
- const t = String(s == null ? '' : s), out = [];
- let num = false;
- for (const k of scan(t)) {
-  const after = num;
-  num = k.k === 'num' || (num && k.k === 'space');
-  let w = t.slice(k.a, k.b);
-  if (k.k !== 'name' || t[k.a - 1] === '°')
-   continue;
-  const own = t[k.a - 1] === '\\';
-  if (own)
-   w = w.slice(1);
-  if (!w || given(w) || isFunction(w) || CONSTANT.test(w))
-   continue;
-  const n = lettersBefore(w, t[k.b] || ''), p = n ? w.slice(0, n) : w;
-  if (p.length > 4 || /[^\p{L}]/u.test(p) || (p.length > 1 && isUnit(p)))
-   continue;
-  Array.from(p).forEach((c, i) => {
-   if ('xyzπei'.includes(c) || except.includes(c) || out.some((r) => r.c === c))
-    return;
-   const as = LETTERS.unit.includes(c) ? 'unit' : LETTERS.constant.includes(c) ? 'constant' : LETTERS.prefix.includes(c) && i === 0 && after && !own ? 'prefix' : null;
-   if (as)
-    out.push({ c, as });
-  });
- }
- return out;
-}
-function inCalls(s) {
- const t = String(s == null ? '' : s), out = [];
- let to = 0;
- for (const m of t.matchAll(CALL)) {
-  if (m.index < to || !nameOf(m[1]) || given(m[1]))
-   continue;
-  const from = m.index + m[0].length, close = closeOf(t, from - 1);
-  to = close < 0 ? t.length : close;
-  out.push(t.slice(from, to));
- }
- return out.join('; ');
-}
-return Object.freeze({ isUnit, lettersBefore, inWord, placesOf, uses, putAll, put, variableIn, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, definitionTyped, readCalls, apart, LETTERS, lettersRead, inCalls });
+return Object.freeze({ isUnit, lettersBefore, inWord, placesOf, uses, putAll, put, variableIn, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, definitionTyped, readCalls, apart, LETTERS });
 })();
 // ---- core/src/tree.ts
 core.tree = (function () {
@@ -4978,7 +4939,7 @@ var bodyOf = core.forms.bodyOf;
 var parse = core.tree.parse, other = core.tree.other, unread = core.tree.unread, mapped = core.tree.mapped;
 var isWhole = core.functions.isWhole;
 var ownBody = core.symbols.ownBody, ownWhole = core.symbols.ownWhole;
-var lettersBefore = core.vars.lettersBefore, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord;
+var lettersBefore = core.vars.lettersBefore, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit;
 const NONE = Object.freeze({});
 const GAMMA_IN = new Set(['diff', 'extremum', 'elasticity']);
 const bare = (n) => (n.k === 'group' ? bare(n.x) : n);
@@ -5087,10 +5048,28 @@ const letter = (n) => {
   return null;
  return /^[a-zA-Zα-ορ-ωϕϑϵϱ_]/u.test(n.name) ? { v: n.name, unknown: n.as === 'unknown' } : null;
 };
+function runOn(x, v) {
+ const at = x.findIndex((q, i) => i + 1 < x.length && q.v.k === 'name' && q.v.as === 'word' && q.v.name.slice(0, lettersBefore(q.v.name, '')).includes(v));
+ if (at < 0)
+  return x;
+ const w = x[at].v, n = lettersBefore(w.name, '');
+ let to = at + 2;
+ while (to < x.length && x[to].v.a === x[to - 1].v.b)
+  to++;
+ const own = x.slice(at + 1, to), first = own[0].v, last = own[own.length - 1].v;
+ const arg = own.length > 1 ? { k: 'prod', side: true, x: own.map((q, i) => ({ op: i ? '×' : '', v: q.v })), a: first.a, b: last.b } : first;
+ const letters = Array.from(w.name.slice(0, n)).map((c, i) => ({ op: at + i ? '×' : '', v: { k: 'name', name: c, as: /[eiπ]/.test(c) ? 'const' : 'word', a: w.a, b: w.b } }));
+ return [...x.slice(0, at), ...letters, { op: '×', v: { k: 'call', name: w.name.slice(n), args: [arg], bare: true, a: w.a + n, b: last.b } }, ...x.slice(to)];
+}
 function free(n, v) {
  if (n.k === 'call') {
   const i = lettersBefore(n.name, '('), f = n.name.slice(i), args = n.args.map((x) => free(x, v));
   return i && n.name.slice(0, i).includes(v) ? { k: 'prod', side: true, x: Array.from(n.name.slice(0, i)).map((c, j) => ({ op: j ? '×' : '', v: { k: 'name', name: c, as: c === v ? 'unknown' : 'word', a: n.a, b: n.b } })).concat({ op: '×', v: { ...n, name: f, args } }), a: n.a, b: n.b } : { ...n, args };
+ }
+ if (n.k === 'prod' && n.side) {
+  const x = runOn(n.x, v);
+  if (x !== n.x)
+   return free({ ...n, x }, v);
  }
  if (n.k !== 'name')
   return mapped(n, (x) => free(x, v));
@@ -5357,7 +5336,58 @@ function forEngine(n, said, real = false) {
   return { other: unread(e).why };
  }
 }
-return Object.freeze({ ordered, variables, forEngine });
+function letters(n, except = '', calls = false) {
+ const out = [];
+ const word = (name, not, num) => {
+  const w = name.slice(0, lettersBefore(name, '') || name.length);
+  if (w.length > 4 || /[^\p{L}]/u.test(w) || (w.length > 1 && isUnit(w)))
+   return;
+  Array.from(w).forEach((c, i) => {
+   if ('xyzπei'.includes(c) || not.includes(c) || out.some((r) => r.c === c))
+    return;
+   const as = LETTERS.unit.includes(c) ? 'unit' : LETTERS.constant.includes(c) ? 'constant' : num && i === 0 && LETTERS.prefix.includes(c) ? 'prefix' : null;
+   if (as)
+    out.push({ c, as });
+  });
+ };
+ const look = (x, not, told, num) => {
+  if (x.k === 'name') {
+   if (told && x.as === 'word')
+    word(x.name, not, num);
+   return;
+  }
+  if (x.k === 'prod') {
+   x.x.forEach((f, i) => look(f.v, not, told, x.side && i > 0 && x.x[i - 1].v.k === 'num'));
+   return;
+  }
+  if (x.k === 'pow') {
+   look(x.base, not, told, num);
+   look(x.exp, not, told, false);
+   return;
+  }
+  if (x.k === 'where') {
+   look(x.x, not + x.by.map((b) => (b.k === 'rel' && b.l.k === 'name' ? b.l.name : '')).join(''), told, false);
+   x.by.forEach((b) => look(b.k === 'rel' ? b.r : b, not, told, false));
+   return;
+  }
+  if (x.k === 'define') {
+   look(x.x, not + (/\(([^()]*)\)/.exec(x.head) || ['', ''])[1], told, false);
+   return;
+  }
+  if (x.k === 'call') {
+   const before = lettersBefore(x.name, '('), name = before ? x.name.slice(before) : x.name;
+   if (told && before)
+    word(x.name.slice(0, before), not, num);
+   for (const a of variables(name, x.args))
+    look(a, not, told || !!VARIABLE_AT[name] || name === 'dsolve', false);
+   return;
+  }
+  parts(x).forEach((y) => look(y, not, told, false));
+ };
+ look(n, except, !calls, false);
+ return out;
+}
+return Object.freeze({ ordered, variables, forEngine, letters });
 })();
 // ---- core/src/typed.ts
 core.typed = (function () {

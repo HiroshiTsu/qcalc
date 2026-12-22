@@ -447,10 +447,10 @@
   }
   function unitNote(it) { return (JA && it._ja ? it._ja.split(' ')[0] : it.title) || ''; }
   // ((2.2.1, fix/letter-notice-221) the letters of the expressions of a function, a graph or a table of values that are read as units, constants or prefixes
-  // (QalcCore.vars.lettersRead, the one place that says which): a sentence for each. vars: the letters that are variables there
-  Bridge.letterNotes = async (exprs, vars) => {
+  // (QalcCore.write.letters, from the tree, S4): a sentence for each. vars: the letters that are variables there; calls: only in the functions that take a variable
+  Bridge.letterNotes = async (exprs, vars, calls) => {
     const seen = new Map();
-    for (const e of exprs) for (const r of QalcCore.vars.lettersRead(QalcCore.lex.outsideTexts(e || ''), vars)) seen.set(r.c, r.as);
+    for (const e of exprs) { const n = QalcCore.tree.parse(String(e || '')); if (n.k !== 'other' && n.k !== 'refused') for (const r of QalcCore.write.letters(n, vars, calls)) seen.set(r.c, r.as); }
     if (!seen.size) return [];
     try { if (!sugData) await loadSugData(); } catch (e) { }
     return Array.from(seen).slice(0, 5).map(([c, as]) => {
