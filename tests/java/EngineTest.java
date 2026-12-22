@@ -136,6 +136,16 @@ public class EngineTest {
             has(e.call(calc(2, "die")), "\"code\":\"crash\"");
             has(e.call(calc(3, "5+5")), "\"result\":\"5+5\"");
         });
+        test("JE-07", "stop pressed while the engine is started with the app (warmUp): ans is not forgotten", () -> {
+            Context c = app();
+            c.getSharedPreferences("engine", 0).edit().putString("ans", "slow3").apply();
+            Engine e = make(Engine.class, c);
+            Thread t = stopWhen(c, "set_ans slow3", e::cancel);
+            e.warmUp();
+            t.join();
+            has(e.call(calc(1, "ans+1")), "\"result\":\"ans+1\"");
+            same(ans(c), "slow3");
+        });
         test("JE-06", "Giac: stop pressed in a calculation; an old stop does not stop the next one", () -> {
             Context c = app();
             GiacEngine g = make(GiacEngine.class, c);
@@ -163,6 +173,6 @@ public class EngineTest {
             same(said.size(), 2);
         });
         System.out.println("\n" + passed + " passed, " + failed + " failed");
-        System.exit(failed == 0 && passed == 7 ? 0 : 1);
+        System.exit(failed == 0 && passed == 8 ? 0 : 1);
     }
 }
