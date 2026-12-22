@@ -84,7 +84,9 @@ async function open(browser, o) {
   H.fail = (f) => page.evaluate((f) => { if (f) sessionStorage.setItem('bk.fail', JSON.stringify(f)); else sessionStorage.removeItem('bk.fail'); }, f);
   H.settings = async () => {
     await page.evaluate(() => { document.getElementById('btn-menu').click(); }); await sleep(400);
-    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#drawer > button')).find((x) => (x.querySelector('.ico') || {}).textContent === '⚙'); b.click(); }); await sleep(900);
+    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#drawer > button')).find((x) => (x.querySelector('.ico') || {}).textContent === '⚙'); b.click(); });
+    // ((2.2.1) waited for: 0.9 s was not enough with a slow engine, and the test ended with an exception)
+    await page.waitForSelector('.panel.open details.adv-settings', { state: 'attached', timeout: 30000 }); await sleep(900);
     await page.evaluate(() => { const d = document.querySelector('.panel.open details.adv-settings'); d.open = true; }); await sleep(300);
   };
   // Reset everything with the parts given (the others unticked)

@@ -97,7 +97,9 @@ async function open(browser, o) {
   H.fail = (f) => page.evaluate((f) => { if (f) sessionStorage.setItem('bk.fail', JSON.stringify(f)); else sessionStorage.removeItem('bk.fail'); }, f);
   H.settings = async () => {
     await page.evaluate(() => { document.getElementById('btn-menu').click(); }); await sleep(400);
-    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#drawer > button')).find((x) => (x.querySelector('.ico') || {}).textContent === '⚙'); b.click(); }); await sleep(900);
+    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#drawer > button')).find((x) => (x.querySelector('.ico') || {}).textContent === '⚙'); b.click(); });
+    // ((2.2.1) waited for: 0.9 s was not enough with a slow engine, and the test ended with an exception)
+    await page.waitForSelector('.panel.open details.adv-settings', { state: 'attached', timeout: 30000 }); await sleep(900);
     await page.evaluate(() => { const d = document.querySelector('.panel.open details.adv-settings'); d.open = true; }); await sleep(300);
   };
   // Reset everything with the parts given (the others unticked)
@@ -126,11 +128,15 @@ async function open(browser, o) {
     if (d) await d.saveAs(p);
     return { file: p, sheet: await H.sheet() };
   };
+  // ((2.2.1) the line waited for, up to 20 s: 1.5 s was not enough with the phone's engine under qemu (BK04 failed now and then, its answer
+  // 43 came later))
   H.enter = async (s) => {
+    const had = (await H.hist()).length;
     await page.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, s);
     await sleep(300);
     await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '='); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); });
-    await sleep(1500);
+    for (let k = 0; k < 100 && (await H.hist()).length <= had; k++) await sleep(200);
+    await sleep(300);
   };
   return H;
 }
@@ -225,7 +231,8 @@ async function open(browser, o) {
     const H = await open(browser, { seed: { 'qalc.history': [LINE5], 'qalc.histno': 1 } });
     const s = await H.read(file('bk08a.json', backup({ 'qalc.history': [], 'qalc.histno': 0, 'qalc.notes': { memos: [{ id: 1, title: 'Bk', lines: ['a = 2', 'a × 3'] }], cur: 1 } }, { defs: { variables: [], functions: [] } })));
     await H.replace(); await sleep(3000); await H.ready(); await sleep(800);
-    const h = await H.hist(), n = await H.got('qalc.notes');
+    // ((2.2.1) since stage 3 (K4) the calculation notes are kept as { kept: 1, nf, t: the notes })
+    const h = await H.hist(), kept = await H.got('qalc.notes'), n = kept && kept.t ? kept.t : kept;
     await H.ctx.close();
     const G = await open(browser, { seed: { 'qalc.history': [LINE5], 'qalc.histno': 1 } });
     const tool = { tool: 'it-base', icon: '🔢', tin: '255', expr: '', result: '0xFF', state: null, base: 10, angle: 'rad', msgs: [], t: 1765000000000, n: 4 };
