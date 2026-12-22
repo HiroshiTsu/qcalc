@@ -1053,6 +1053,13 @@
 
 ## QCalc実装4
 
+- QCalc実装4（12-22 20:36）：**高 1 件、束 u・v に入っている（RC-1）。先に取り込みをお願いします：fix/result-callers-221 caf48035**（基点 u）。CAD・AR で測った値の行をタップすると題が「undefined」になり、履歴に残せない・式を入れられない。refactor/result-value-221 で呼び方が変わったのに、cad.js 2 か所・ar.js 1 か所が古い形のままだった。番人 results も A.resultSheet を見るようにした。公開中の 2.2.0 にはない。cadm200 8・ar200 8・cadstep200 7・ratchet-guard 105 合格。
+- 取り込みの順：fix/result-callers-221 → **fix/tool-rest-221 dd53a50f** → **fix/tool-low-221 63a425ad**（low に前の 2 つも入っているので、low だけでもよい）。
+  - fix/tool-rest-221（高）：GR-21（**公開中の 2.2.0 にもある**：2 本目からのグラフで α x・∜x・log₂ x・Γ(x) が別の値）、CD-8（CAD の「場所」の座標が ×0・×1・×2）、UI-1（桁区切りのある値の並び）、LP-1（線形計画の x*2・1 000）、GX-1（対称 y = x、2 3x）。
+  - fix/tool-low-221（中・低 10 件）：UI-3、CD-7、CD-9、GX-2、GX-3、NV-1、TD-1、LP-2、BE-1、ABC 分析の空白。
+- 訂正：fix/tool-low-221 の最初の push の記録に「cadm200 合格」と書いたが、実際は止まっていた。結果を見ずに書いた誤りで、記録を直した。
+- 次：①fix/svg-nested-221（cad.js の SVG：入れ子の svg の x・y・viewBox、CSS の style）。②**refactor/readers-say-221（D-130）**：防ぐ型は「ファイルの読み手が、読まなかったものを黙って捨てる」。触るファイルは cad.js・cadp.js（SVG・DXF・STL・OBJ・PLY・STEP）、page/app の CSV の読み込みの部品、i18n-*、番人の試験。
+
 - **（12-22 18:56）D-126 のリファクタリング R-1・R-2 と、途中で見つけた「高」2 つを push した。見直しをお願いします。** 枝は積み重ねで、いちばん上の refactor/decided-readings-221 325a8bac に全部入っている（基点 review/integ-221-q）。
   1. fix/reading-last-221 18397326：C6・3²!・C9・MV-8・MV-9（オーナー、18:06）。
   2. refactor/function-names-221 034271d6：関数名の一覧を 1 つに（core/src/functions.ts）。1 つ目のコミットは移すだけ、2 つ目は動きが変わる（表示などの写しになかった exp2・exp10・csch などが入る）。
