@@ -1328,7 +1328,7 @@
       row1.hidden = shown >= vis.length;
       if (list.lastChild) list.lastChild.scrollIntoView({ block: 'nearest' });
     }
-    async function show(w) {
+    async function show(w) { // busy-ok: the buttons stay off when there are no steps to show; on again with the steps
       way = w;
       for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.way === w));
       list.textContent = '';
