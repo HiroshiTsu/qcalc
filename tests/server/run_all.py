@@ -202,6 +202,11 @@ def main():
             for l in r[5]:
                 m.write('  - %s\n' % l)
     print('TOTAL %d jobs: %d passed, %d failed; %d jobs not all passed' % (len(results), P, F, len(bad)), flush=True)
+    # ((2.2.1) the lines that failed in the log of the runner too: the results cannot be downloaded from everywhere)
+    for r in bad:
+        print('not all passed: %s: %d passed, %d failed, %s' % r[:4], flush=True)
+        for l in r[5]:
+            print('    ' + l, flush=True)
     return 1 if bad else 0
 
 

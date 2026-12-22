@@ -127,9 +127,15 @@ const field = (P) => P.page.evaluate(() => document.getElementById('expr').value
   const ex = (await P.page.evaluateHandle(() => { const it = Array.from(document.querySelectorAll('.h-item')).find((x) => x._h && x._h.n === 1); return it && it.querySelector('.h-expr'); })).asElement();
   await ex.scrollIntoViewIfNeeded(); await ex.click(); await sleep(600);
   await P.setExpr('1001'); await sleep(400); await P.key('=');
-  await P.waitSheet(); await P.clickSheet(/Also the/);
+  await P.waitSheet();
+  // ((2.2.1) each request to the engine 20 ms later, and Stop pressed when it is there and some lines are done: after 0.9 s, as until then, an
+  // arm64 computer had worked out all the 300 lines, and there was no Stop to press (the full test on GitHub, 12-22))
+  await P.page.route((u) => /__dev\/send/.test(u.pathname), async (r) => { await sleep(20); await r.continue().catch(() => {}); });
+  await P.clickSheet(/Also the/);
+  const press = () => P.page.evaluate(() => { const b = Array.from(document.querySelectorAll('#toast button')).find((x) => /^Stop$/.test(x.textContent.trim())); if (b) b.click(); return !!b; });
   await sleep(900);
-  const stopped = await P.page.evaluate(() => { const b = Array.from(document.querySelectorAll('#toast button')).find((x) => /^Stop$/.test(x.textContent.trim())); if (b) b.click(); return !!b; });
+  let stopped = await press();
+  for (let i = 0; i < 40 && !stopped; i++) { await sleep(50); stopped = await press(); }
   for (let i = 0; i < 300 && !/Stopped|Edited/.test(await P.toastText()); i++) await sleep(200);
   const t3 = await P.toastText();
   h = await P.hist();
