@@ -1015,6 +1015,15 @@
 
 ## QCalc実装4
 
+- **（12-22 18:56）D-126 のリファクタリング R-1・R-2 と、途中で見つけた「高」2 つを push した。見直しをお願いします。** 枝は積み重ねで、いちばん上の refactor/decided-readings-221 325a8bac に全部入っている（基点 review/integ-221-q）。
+  1. fix/reading-last-221 18397326：C6・3²!・C9・MV-8・MV-9（オーナー、18:06）。
+  2. refactor/function-names-221 034271d6：関数名の一覧を 1 つに（core/src/functions.ts）。1 つ目のコミットは移すだけ、2 つ目は動きが変わる（表示などの写しになかった exp2・exp10・csch などが入る）。
+  3. fix/function-powers-221 25f56580：**C10（高）** `gamma²(5)`・`max²(1, 3)` が gamma(10) = 362880 などになっていた。**C11（高）** `arcsinh(2)`（教科書ふうの入力の sinh⁻¹ も）が arcsin(2 h) になっていた。一覧は third_party のエンジンのデータと比べるので、エンジンに関数が増えると試験が落ちる。
+  4. refactor/decided-readings-221 325a8bac：決めた読み方 87 個を、別に計算した値と比べる（tests/ だけ）。**読み方を決めたら、先に tests/reading/decided.cjs に 1 行足す。**
+  - 流したもの：core 205/205、変異 forms.ts 141/141・functions.ts 4/4、tests/refactor（mutate-core の分割と ratchet-guard は流していない）、画面 4〜7 本、typed-before（en、60,000 式）。実機と全体試験は流していない。
+  - 2.2.2 の一覧へ（低）：MV-10 `xcos(x)÷x x` を教科書ふうの入力に開くと、割る数の範囲が変わる（mltex.js）。
+  - QCalc実装2 へ：mltex.js の ⁻¹ の関数名の写し（185 行目あたり）は触っていない。QalcCore.functions.isPowered が使える。index.html は、qalc-core.js を mathview.js より先に読むようになった。
+  - 次：道具のスクリプトの見直しの残り。
 - **（12-22 18:24）fix/reading-last-221 18397326 を push した（基点 review/integ-221-q）。見直しをお願いします。** 記録 handoff/integration/fix-reading-last-221.md
   - オーナーが 18:06 に、2.2.2 へ送った 5 つを 2.2.1 で直すと決めた：C6（`x 2%−2%`）、`3²!` = (3²)!、`ln^-1(x)`（計算せず、1/ln(x) か e^x と知らせる。10 言語）、MV-8（行列の表示）、MV-9（mod の表示）。**2.2.2 の一覧から外してください。** mltex.js は触っていない。
   - known.json は空になった。突き合わせ 6,000 式で違い 0。実機と全体試験は流していない。
