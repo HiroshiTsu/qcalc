@@ -14,7 +14,7 @@ const { audit } = require('./lib-ui-audit.js');
 const { GIAC, LOOKS, LOOK_SCREENS, STARTS, screens, home, still, LINES, sleep } = require('./lib-ui-screens.js');
 const FILE = path.join(__dirname, 'ui-audit-limits.json');
 // (tap 1040 → 1067: Giac's four answers have limits since release-prep2-221; all of them are keys and fields of the calculator, seen at the same sizes on its other screens)
-const MOST = { wide: 0, cut: 2, dots: 68, over: 14, tap: 1067, color: 0, name: 0 };
+const MOST = { wide: 0, cut: 2, dots: 68, over: 14, split: 0, tap: 1067, color: 0, name: 0 };
 // every language at 360 px, the longest also at 320, with the text at 200 %, on its side and wide; the dark look twice
 const CONFIGS = ['360x740/en', '360x740/ja', '360x740/de', '360x740/es', '360x740/fr', '360x740/it', '360x740/pt-BR', '360x740/id', '360x740/ko', '360x740/zh-TW',
   '320x640/de', '320x640/ja/dark', '320x640/es/fs', '411x891/fr/fs/dark', '740x360/de', '640x900/fr', '900x1000/de',
@@ -52,6 +52,7 @@ async function selfCheck(browser) {
     d.innerHTML = '<button style="width:20px;height:20px;padding:0;margin:20px;display:block" aria-label="small">a</button><button style="width:60px;height:60px;display:block"></button>' +
       '<p style="color:#bbb;background:#fff">Pale words</p><p style="width:700px;white-space:nowrap">Words that go on and on past the edge of the screen and are not seen by anyone</p>' +
       '<p style="width:60px;overflow:hidden;white-space:nowrap">Words that are cut here</p><p style="width:60px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Words that are shortened</p>' +
+      '<p style="width:60px;overflow-wrap:anywhere">Temperaturunterschied</p>' +
       '<p style="margin:0">Words under others</p><p style="margin:-18px 0 30px">Words over others</p>';
     document.getElementById('drawer').append(d);
   });

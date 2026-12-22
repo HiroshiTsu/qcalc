@@ -5,10 +5,12 @@
 //   UF05 closing a sheet over a tool does not give the focus back to a box (the phone's keyboard)
 //   UF04 lines being chosen: every answer whole at 360 px, and as wide as before after "Done" (UI-02)
 //   UF07 the answer after = is whole when its growth takes longer than on a fast phone (UL-01: "= 5" was cut by a third, and stayed so)
+//   UF08 every material of AR measuring, CAD, the solids and the solid from a profile whole in its box at 360 and 320 px (UL-02)
 //   UF06 the sentence that says which part two surfaces enclose stays on the screen (UI-19)
 const { chromium } = require('playwright');
 const lib = require('./lib-review210.js');
 const { sleep } = lib;
+const { tap, tool, home } = require('./lib-ui-screens.js');
 const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
 (async () => {
   const C = lib.counter(), browser = await chromium.launch();
@@ -81,6 +83,27 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
       r.push(await G.page.evaluate(() => { const v = document.getElementById('preview'); return [v.textContent.slice(0, 12), v.clientHeight, v.scrollHeight, getComputedStyle(v).fontSize]; }));
     }
     C.check('UF07', 'the kept answer whole after a slow growth', r.length === 4 && r[0][0].startsWith('=') && r.every((x) => x[2] <= x[1] + 1), r);
+    await G.ctx.close();
+  }
+  for (const [lang, w, h, fs] of [['ja', 360, 740, 1], ['es', 320, 640, 2]]) {
+    const G = await lib.open(browser, BASE, C, { w, h, lang, numfmt: lang === 'es' ? 'comma' : 'dot', store: { 'dev.fontscale': fs } }), q = G.page, cut = {};
+    const each = (sel) => q.evaluate(async (sel) => {
+      const at = () => Array.from(document.querySelectorAll('.panel.open ' + sel)).find((x) => x.offsetParent && !x.classList.contains('whole-probe')), out = [], n = at().options.length;
+      for (let i = 0; i < n; i++) {
+        const s0 = at(); s0.selectedIndex = i; s0.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 120));
+        const e = at(), c = getComputedStyle(e), g = document.createElement('canvas').getContext('2d');
+        g.font = c.fontWeight + ' ' + c.fontSize + ' ' + c.fontFamily;
+        const t = e.selectedOptions[0].textContent, over = g.measureText(t).width - (e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 16);
+        if (over > 1 || !t.trim()) out.push(t + ' +' + Math.round(over));
+      }
+      return n > 10 ? out : ['only ' + n];
+    }, sel);
+    await tool(q, 'ar'); await q.waitForFunction(() => window.QalcAR && document.querySelector('.panel.open .ar-mode'), null, { timeout: 20000 });
+    await q.evaluate(() => window.QalcAR.result({ mode: 'box', w: 0.62, d: 0.41, h: 0.35 })); await q.waitForSelector('.panel.open .ar-mat'); await sleep(400); cut.ar = await each('.ar-mat');
+    await home(q); await tool(q, 'cad'); await tap(q, '.cad-sample[data-s="part"]'); await q.waitForSelector('.panel.open .cad-mat', { timeout: 30000 }); await sleep(800); cut.cad = await each('.cad-mat');
+    for (const t of ['solids', 'profile']) { await home(q); await tool(q, t); await q.waitForSelector('.panel.open .geo-weight select', { timeout: 20000 }); await sleep(800); cut[t] = await each('.geo-weight select'); }
+    C.check('UF08', lang + ' ' + w + ' px: every material whole', Object.values(cut).every((x) => !x.length), cut);
     await G.ctx.close();
   }
   C.check('UF99', 'no errors of the page', !C.errors.length, C.errors);

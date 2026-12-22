@@ -1255,7 +1255,7 @@
     "t.keep-these-formulas-as-my.aae5b9": "Simpan rumus ini sebagai grafik saya (dengan nilai yang dimasukkan)",
     "t.kept-as-your-graph-change-it.47224d": "Disimpan sebagai grafik Anda: ubah sesuka Anda",
     "t.to-the-unit-of-the-answer.53ef45": "{0} (to: satuan hasilnya)",
-    "t.using-qcalc.64c556": "Menggunakan QCalc",
+    "t.using-qcalc.64c556": "Meng\u00adgunakan QCalc",
     "t.see-it-in-the-graph.07df93": "Lihat di grafik",
     "t.open-the-form.5ec377": "Buka formulir",
     "t.key-on-the-page.fe15ff": "Tombol: {1} di halaman “{0}”",

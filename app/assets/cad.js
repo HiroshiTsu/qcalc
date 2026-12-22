@@ -1116,21 +1116,7 @@
     sel.append(el('option', { value: 'own', text: T('t.another-density.99ee86', 'Another density…', 'ほかの密度…') }));
     sel.value = mat.k;
     const own = el('input', { class: 'cad-own', inputmode: 'decimal', placeholder: 'g/cm³', 'aria-label': T('t.density-g-cm.50fe8d', 'Density (g/cm³)', '密度（g/cm³）'), value: mat.own, hidden: mat.k !== 'own' });
-    // ((2.2.1, UI-18) the material whole: where its row is narrow (320 px with the text at 200 %), the one chosen without its last words in
-    // brackets, "(typical)", which the weight says under its name too. Its width is that of a choice with it alone)
-    const whole = Array.from(sel.options, (o) => o.textContent);
-    const probe = el('select', { class: 'cad-mat cad-mat-w', 'aria-hidden': 'true', tabindex: '-1' });
-    const fitMat = () => {
-      if (!sel.clientWidth) return;
-      whole.forEach((t, i) => { if (sel.options[i].textContent !== t) sel.options[i].textContent = t; });
-      const o = sel.selectedOptions[0];
-      if (!o) return;
-      probe.replaceChildren(el('option', { text: whole[o.index] }));
-      if (probe.offsetWidth > sel.offsetWidth) o.textContent = whole[o.index].replace(/\s*[（(][^()（）]*[)）]$/, '');
-      probe.replaceChildren();
-    };
-    sel.addEventListener('change', fitMat);
-    if (window.ResizeObserver) new ResizeObserver(fitMat).observe(sel);
+    QC.ui.wholeChoice(sel); // ((2.2.1, UI-18) the material whole where its row is narrow (320 px with the text at 200 %))
     const rows = el('div', { class: 'cad-vrows' });
     const draw = () => {
       rows.textContent = '';
@@ -1174,7 +1160,7 @@
     sel.addEventListener('change', () => { mat.k = sel.value; own.hidden = mat.k !== 'own'; draw(); if (onChange) onChange(); });
     own.addEventListener('input', () => { mat.own = own.value; draw(); if (onChange) onChange(); });
     box.append(el('div', { class: 'cad-mtitle', text: T('t.values-on-all-the-triangles.36a328', 'Values (on all the triangles)', '値（すべての三角形で）') }), rows,
-      el('div', { class: 'cad-matrow' }, el('span', { class: 'geo-lbl', text: T('t.material.d81697', 'Material', '材料') }), sel, own, probe),
+      el('div', { class: 'cad-matrow' }, el('span', { class: 'geo-lbl', text: T('t.material.d81697', 'Material', '材料') }), sel, own),
       el('div', { class: 'form-hint', text: T('t.a-mesh-is-flat-faces.27b594', 'A mesh is flat faces standing for the surface of the part: its values are close (≈), not exact. Volume, centroid and weight need a closed shape.', 'メッシュは部品の表面を平らな面で表したものなので、値は近い値（≈）です。体積・重心・重さは閉じた形でだけ出せます。') }));
     draw();
     box.redraw = draw;

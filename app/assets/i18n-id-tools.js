@@ -3229,7 +3229,7 @@
     "t.each-circle-where-the.de419e": "Tiap lingkaran: tempat variabel benar. Diarsir: tempat ekspresi benar.",
     "t.the-converse.d23d7c": "Konvers",
     "t.the-inverse.3aaf60": "Invers",
-    "t.the-contrapositive.e117e2": "Kontraposisi",
+    "t.the-contrapositive.e117e2": "Kontra\u00adposisi",
     "t.converse-inverse-and.836953": "Konvers, invers, dan kontraposisi",
     "t.statement.a72ca2": "Pernyataan",
     "t.the-same-truth-as-the.4ab2aa": "Nilai kebenaran sama dengan aslinya",
