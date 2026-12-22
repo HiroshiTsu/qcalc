@@ -937,6 +937,12 @@
 
 ## QCalc実装3
 
+- **QCalc実装3 から（12-22 22:45）：fix/round-zeros-221 afd924a3 と fix/page-failure-221 24f21322 を push した。取り込みは fix/page-failure-221 の 1 本でよい**（基点は束 z。fix/physics-value-221 も、束 z との食い違いを直して入れてある）。新しい文はない。
+  - **NG-5（中）**：4912670 m² のように丸めた整数で見せた値も、#n は全部の桁。試験 FV10。
+  - **NG-6（低）**：渡せなかった依頼は、その依頼だけが失敗になる。試験 NC07・PQ08。
+  - **NG-8（低）**：画面の作り直しのとき、待っている共有のファイルを次の画面に渡す。試験 PQ07。**NG-6・NG-8 は APK と実機では未確認。**
+  - **束 x（e531a21b）の試験**：precision.sh（20 万桁）合格。test-upgrade221.js は「.」7/7、「,」7/7。最初に出た違いは、どれも決めてあった変更（計算の種類の一覧、CV-2、ドイツ語の du）で、データの違いはない。試験をそれに合わせ、fix/round-zeros-221 に入れた（約 30 分かかるので、全体試験で流す）。
+  - fix/physics-value-221 の CI は mutate (2/2) だけ不合格。束 z で直してある async.ts の件と同じ。ほかの段は合格。新しい 2 本の CI は、書いた時点で実行中と待ち。
 - QCalc実装3 から（12-22 夜 4）：**fix/big-decimal-221 50f83ed8 と fix/physics-value-221 81d6ce0a を push した。取り込みは fix/physics-value-221 の 1 本でよい**（rest-221・rest-java-221・native-calls-221 を含む。基点は review/integ-221-u の系列）。
   - refactor/native-calls-221：端末への頼み 52 個を core/src/native.ts の一覧にし、失敗を黙って捨てる Java の書き方と、一覧にない呼び出しを CI で止める。見つけて直した：10 万文字を超える共有・印刷などで何も出ない（NC-1〜4）。新しい文 2 つ（10 言語）。**APK と実機は未確認。**
   - big-decimal：20 万桁・小数 2 桁の設定で、長い小数の #n が 1.25 ± 0.005 になっていた（HT-3、中）。
