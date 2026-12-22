@@ -30,7 +30,9 @@ const C = counter('GA');
   await run({}, async (H) => is('GA12', 'drawn −10 … 10, the area 0 … 6π', await H.area('sin(x)', ['-10', '10'], '0', '6π'), 'Area = 12'));
   await run({}, async (H, p) => {
     const got = await H.area('integrate(2x, x)', ['0', '3'], '1', '2'), name = await p.evaluate(() => { const x = document.querySelector('.panel.open [data-range="a"]').closest('.area-box, .plot-mode').querySelector('select'); return x.selectedOptions[0].textContent; });
-    C.check('GA16', 'an indefinite integral is drawn with C = 0, and its area has no C; its name stays as typed', /^Area = 7\/3/.test(got) && name === 'integrate(2x, x)', { got, name });
+    await H.draw('integrate(ax, x)', ['0', '3'], 2500);
+    const none = await p.evaluate(() => document.querySelector('.panel.open').parentNode.innerText.includes('No values for "integrate(ax, x)"'));
+    C.check('GA16', 'an indefinite integral is drawn with C = 0, and its area has no C; its name stays as typed, also in the note of a line with no values', /^Area = 7\/3/.test(got) && name === 'integrate(2x, x)' && none, { got, name, none });
   });
   await run({}, async (H, p) => {
     await H.graph('3D'); await H.draw('integrate(x y)', null, 7000);

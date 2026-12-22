@@ -13662,10 +13662,11 @@
   }
   // ((2.2.1, GR-23) the formulas of a graph for its tools (area, length, solid, tangent, volume): an indefinite integral as the antiderivative that is drawn, C = 0.
   // Until then the engine's C went on into the answer: the area under integrate(2x, x) was |3C + 7| / 3
-  async function withoutC(exprs) {
+  // (vals: what was drawn; a line with no values stays as it is, and is named so in the note)
+  async function withoutC(exprs, vals) {
     const out = [];
-    for (const e of exprs) {
-      const t = /integrate\s*\(/.test(e) && !QalcCore.vars.uses(e, 'C') ? await exactText(e) : '';
+    for (const [i, e] of exprs.entries()) {
+      const t = vals[i] && vals[i].some((v) => typeof v === 'number') && /integrate\s*\(/.test(e) && !QalcCore.vars.uses(e, 'C') ? await exactText(e) : '';
       out.push(t && QalcCore.vars.uses(t, 'C') ? QalcCore.vars.put(t, 'C', '(0)') : e);
     }
     return out;
@@ -13763,7 +13764,7 @@
     }
     if (!r.ok) { P.msg.textContent = r.error === 'invalid range' ? tr('t.check-the-range-of-x.2c4676', 'Check the range of x', 'x の範囲を確認してください') : (localMessage(r.error) || tr('t.could-not-calculate-the.b1e144', 'Could not calculate the graph', 'グラフを計算できませんでした')); return; }
     if (!Array.isArray(r.series)) { P.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
-    const own = quick ? exprs : await withoutC(exprs);
+    const own = quick ? exprs : await withoutC(exprs, r.series.map((s) => s.y));
     if (!P.drawGen.current(gen)) return;
     own.forEach((e, i) => { if (e !== exprs[i]) P.slLabels.set(e, shownExpr(exprs[i])); });
     P.sampleKey = key;
@@ -19722,7 +19723,7 @@
       return;
     }
     if (!Array.isArray(r.series) || !Array.isArray(r.x) || !Array.isArray(r.y)) { Q3.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
-    const own = quick ? exprs : await withoutC(exprs);
+    const own = quick ? exprs : await withoutC(exprs, r.series.map((s) => s.z));
     if (!Q3.gen.current(seq)) return;
     Q3.sampleKey = key;
     const nx = r.x.length, ny = r.y.length, vals = [];
