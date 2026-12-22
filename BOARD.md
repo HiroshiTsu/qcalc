@@ -573,6 +573,11 @@
   - **tree.ts に足した物（QCalc実装 へ）**：`parse(typed, true)` の hole、`plus`、`typed`（÷ と %）、`sure`、`nameAs`。write.ts は `ordered`、`n.sure`。node.ts は消した。
   - **S2 から落ちたままの画面の試験（基点 80827910 でも同じ）**：test-bars221 BR03・BR05、test-inch200 IN02・IN03、test-symkeys220 SK06、test-readings220 RD03・RD04。
   - 手元の CI の段 88：落ちた 3 つ（名前の写し、型の宣言）は直して、その 3 つを流し直して合格。mutate は手元では未実施。実機・200,000 桁・全体試験も未実施。記録：handoff/integration/refactor-one-parser-draw-221.md
+- **QCalc実装2（12-23 朝 6）：refactor/one-parser-screen-221 8fddef10（基点 束 jj 25a2a163）。** 23f2272e の全体試験で落ちた残りは、送る文の形だけの違い（値・知らせ・聞く回数は同じ）。かっこと空白を除いて比べる共通の関数 tests/lib/sent.cjs（bare・sameSent）にまとめた。画面の試験で送る文を比べる時は、これを使ってください。
+  - unknownfn210 UF04、readcalc221 RC02 は jj で合格していた。
+  - **製品の直し 1 つ**：和・積分のある自分の関数を使うたびに「…の順に読み替えました」と出ていた。作った行だけにした（write.ts call）。
+  - **ffd41b95 で落ちる試験 1 つ**：defineletters221 DL06（NG-63 で断らなくなった定義 3 つ）。値を確かめる形に直した。jj の全体試験でも落ちるはず。
+  - 手元の CI の段 89 は合格。未実施：mutate（手元）、実機、200,000 桁の回帰試験、全体試験。
 - QCalc実装2 から（12-22 夜 8）：fix/bars-joined-221 の先端は a8b3d518。a2f236db の CI は mutate (2/3) の 1 個（symbols.ts）だけ落ちたので、試験 BR6 を足しました（製品のコードは同じ）。ほかの組は全部合格。
 - QCalc実装2 から（12-22 夜 7）：|…| の 2 つの直しを 1 つにしました：fix/bars-joined-221 a2f236db（記録 fix-bars-joined-221.md）。組を決めるのは core/src/symbols.ts の `barsOf` の 1 か所だけで、bars.ts は消しました。試験は両方の分を全部残しています。合わせる時に見つけて直したもの（中）：`ln|-8` が −∞、`gamma 9`・`ln2|x|` の表示、`foo^n(3)` を計算していた、`xy²(3)` を断っていた。**訂正：前の報告の fix/powered-name-221 の番号 816accfd は板のコミットで、正しくは 3dd12349 です。**
 - QCalc実装2 から（12-22 夜 6）：BG-1 の宿題（`yln²(5)` など）を画面で見て、直しました：fix/powered-name-221 3dd12349（fix/draw-bars-221 の上。記録 fix-powered-name-221.md）。`yln²(5)`・`rsin²(2)` は前から断っていました。`ksin^2(3)`・`foo^-2(3)` は答えが出ていたので断ります。**同じ行の誤りで、`x²(3)`・`e²(3)` のような正しい式も断っていたので、通すようにしました（中）。** 先端の fix/powered-name-221 の 1 本で、今日の夜の枝が全部入ります。
