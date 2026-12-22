@@ -55,6 +55,10 @@ export const OTHER_NAMES: readonly string[] = Object.freeze(`
   union unique unix2date upperEndpoint valuePart var variations varp vector vertcat warning wblinv weekday weibulldist weighmean while winsormean xor
   yearday yearfrac ymd zero_coupon zeta
 `.trim().split(/\s+/));
+/** Those of them that take one number and may take more (a branch, a base …): without brackets the engine takes what follows up to the next value, as after
+ *  log (sgn 1.3 + 0.9 was sgn(1.3 +) · 0.9): found by asking the engine, tests/refactor/function-names-221.cjs. Not those of a text, a list or an
+ *  expression (hex 1F, sort, integrate x). */
+export const REST_NAMES: readonly string[] = Object.freeze(['sgn', 'zeta', 'lambertw', 'productlog', 'norm', 'normdist', 'normdistinv', 'punit', 'bernoulli', 'bitcmp', 'digitSum', 'digitalRoot']);
 const OTHER_SET: ReadonlySet<string> = new Set(OTHER_NAMES);
 /** Is it the name of another function of the engine, whose brackets are needed (gamma, max)? */
 export const isOther = (name: string): boolean => OTHER_SET.has(name);

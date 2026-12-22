@@ -146,6 +146,8 @@
     misfits: [],
     /** @type {null | (() => { nf: string, toEngine: (t: string) => string, toShown: (t: string) => string })} */
     form: null,
+    /** @type {(k: string, v: any, fmt: any) => any} */
+    typedIn: (k, v) => v,
     persist(k, v, asKept) {
       const e = store.saved.entry(k);
       if (!e || (!asKept && !store.saved.fits(k, v))) { store.misfits.push(k); try { console.warn('persist: ' + k + (e ? ' is not a ' + e.kind : ' is not registered')); } catch (err) { } }
@@ -816,8 +818,8 @@
     },
   });
   const GROUP3 = groupLike(3, false, false), GROUP3_END = groupLike(3, false, true), GROUP4_HEX_END = groupLike(4, true, true);
-  function applyNumFmt() {
-    const k = S.numfmt === 'auto' || !own(NUMFMTS, S.numfmt) ? localeFormat(deviceLocale()) : S.numfmt;
+  function applyNumFmt(as) {
+    const k = as || (S.numfmt === 'auto' || !own(NUMFMTS, S.numfmt) ? localeFormat(deviceLocale()) : S.numfmt);
     NF = NUMFMTS[k];
     commaMode = NF.dec === ',';
   }
@@ -825,6 +827,14 @@
   // ((2.2.1, stage 3, K4) the number format of now (its name: dec + group), for the expressions and the tables of typed texts the page keeps
   // (store.persist, store.kept), and the format kept with the tools and the statistics below
   store.form = () => ({ nf: NF.dec + NF.group, toEngine: toInternal, toShown: toDisplay });
+  // ((2.2.1, NF-1) a value of a data file made by 2.2.0 or before, which has no format with it, typed in the format fmt (the setting of the file):
+  // as it is kept now, with that format. Until then the notes alone of a file with "1,5", read where "." is set, were "1,5": two values
+  store.typedIn = (k, v, fmt) => {
+    const e = store.saved.entry(k);
+    if (!own(NUMFMTS, fmt) || !e || e.own || (e.kind !== 'expr' && e.kind !== 'table') || !store.saved.fits(k, v) || (v && v.kept === 1)) return v;
+    applyNumFmt(fmt);
+    try { return store.saved.encode(k, v, store.form()); } finally { applyNumFmt(); }
+  };
   // ((2.1.0, B-10 A03-a) the values the tools kept before 2.1.0 have no number format with them (f): they were typed in that of the first
   // start of this version, kept once (toolSaved reads them in it after the format is changed); only when there are some
   try {
@@ -2657,18 +2667,17 @@
   // out, made from the math-field's LaTeX by mltex.js (QalcLatex.toExpr), shown smaller under it: what is drawn is what is worked out, as
   // the PoC's round trip of 785 expressions checked. A screen reader reads the field and QCalc's words for the formula (mathWords), not
   // MathLive's English. Loaded (mathlive.min.js, mltex.js) the first time the setting is on.
-  const ML = { el: null, p: null, error: '', sync: false, bad: '', last: null };
+  const ML = { el: null, error: '', sync: false, bad: '', last: null };
   const mlOn = () => !!S.textbook && !!ML.el && !ML.error;
-  function mlLoad() {
-    if (ML.error) return Promise.reject(new Error(ML.error));
-    if (!ML.p) {
+  // ((2.2.1, LD-1) a script that could not be read is asked for again, 10 s later at the soonest, 3 times at most; until then never until the app was
+  // closed)
+  const mlLoad = QalcCore.async.once(() => {
+      ML.error = '';
       const one = (src) => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error(src + ' could not be read')); document.head.append(sc); });
-      ML.p = Promise.all([window.MathfieldElement ? null : one('mathlive/mathlive.min.js'), window.QalcLatex ? null : one('mltex.js')])
+      return Promise.all([window.MathfieldElement ? null : one('mathlive/mathlive.min.js'), window.QalcLatex ? null : one('mltex.js')])
         .then(() => window.customElements.whenDefined('math-field'))
         .catch((e) => { ML.error = String((e && e.message) || e); throw e; });
-    }
-    return ML.p;
-  }
+  }, { tries: 3, wait: 10000, now: clock.now });
   // the math-field made or taken away, with the setting
   function mlSetup() {
     if (!S.textbook) {
@@ -3855,11 +3864,10 @@
   // digits). Only the parts for TeX and the HTML output, with the font New Computer Modern (app/assets/mathjax, unchanged), loaded the
   // first time such a formula is drawn: the others are drawn by KaTeX as before, as fast. With the setting of long lines "at the edge
   // of the screen" (the others scroll sideways on purpose)
-  const MJ = { p: null, used: 0, error: '' };
-  function mjLoad() {
-    if (MJ.error) return Promise.reject(new Error(MJ.error));
-    if (!MJ.p) {
-      MJ.p = new Promise((res, rej) => {
+  const MJ = { used: 0, error: '' };
+  const mjLoad = QalcCore.async.once(() => { // ((2.2.1, LD-1) as mlLoad)
+      MJ.error = '';
+      return new Promise((res, rej) => {
         window.MathJax = {
           loader: { load: ['input/tex', 'output/chtml'], paths: { mathjax: 'mathjax', 'mathjax-newcm': 'mathjax/newcm' } },
           output: { font: 'mathjax-newcm', displayOverflow: 'linebreak', linebreaks: { inline: true, width: '100%' }, displayAlign: 'right', displayIndent: '0' },
@@ -3871,18 +3879,16 @@
         sc.onerror = () => rej(new Error('mathjax/startup.js could not be read'));
         document.head.append(sc);
       }).catch((e) => { MJ.error = String((e && e.message) || e); throw e; });
-    }
-    return MJ.p;
-  }
+  }, { tries: 3, wait: 10000, now: clock.now });
   // (one at a time, in order; the line's KaTeX drawing stays until MathJax's is ready)
   let mjChain = Promise.resolve();
   function mjRedraw(l) {
     const w = l.clientWidth, src = l._mathSrc;
-    if (!src || !w || l._mjw === w || MJ.error) return;
+    if (!src || !w || l._mjw === w) return;
     l._mjw = w;
     mjChain = mjChain.then(async () => { // await-ok(2): checked after its wait: the element is still there with the same source and width
       let J;
-      try { J = await mjLoad(); } catch (e) { return; }
+      try { J = await mjLoad(); } catch (e) { l._mjw = 0; return; } // (its KaTeX drawing stays; asked again the next time it is drawn)
       if (!l.isConnected || l._mathSrc !== src || l._mjw !== w) return;
       const r = QMath.toTeX(src, { nf: NF });
       if (!r) return;
@@ -4837,7 +4843,7 @@
       const x = m[1] || m[2];
       if (x && big(x)) return { expr: s, error: TOO_LARGE(), notes };
     }
-    s = s.replace(/(^|[^\d.])(\d+\.\d+|\(\s*[−-]?\s*\d+\.\d+\s*\))!(?![!=])/g, (all, pre, x) => pre + 'gamma(' + x + ' + 1)');
+    s = QalcCore.forms.gammas(s); // (0.5!, (0.5)!, (5e-1)!, sin(0.5)!: RD-1, RD-4)
     s = s.replace(/(^|[^\p{L}\p{N}_])factorial\(\s*([−-]?\d+\.\d+)\s*\)/gu, (all, pre, x) => pre + 'gamma(' + x + ' + 1)');
     // (W1, G6) the variable second, as in other calculators and Wolfram Alpha (the engine read it as the lower limit or the value
     // approached, and gave wrong answers without a word: integrate(x^2, x) = +∞, sum(k, k, 1, 10) = 0, limit(sin(x)/x, x, 0) =
@@ -5711,12 +5717,22 @@
       if (a) Bridge.send('set_ans', a);
     }).catch(() => { /* (the next = works out as before) */ });
   }
+  // ((2.2.1, JV-6, refactor/native-calls-221) what the phone was asked for (a method of QalcNative: QalcCore.native.CALLS) and could not do, said; until
+  // then the button did nothing: a link no app opens, a text too long to share, no printing
+  function nativeFailed(name, why) {
+    if (!QalcCore.native.said(name)) return;
+    toast(why === 'long' ? tr('t.this-is-too-long-for-the.ee2b3a', 'This is too long for the phone', '長すぎて、端末に渡せません')
+      : name === 'openUrl' ? tr('t.no-app-on-this-phone-can.8403e9', 'No app on this phone can open this link', 'このリンクを開けるアプリが、この端末にありません')
+        : name === 'saveState' ? tr('t.could-not-save-the-phone-s.47c18f', 'Could not save: the phone’s storage may be full', '保存できませんでした。端末の空き容量が足りないかもしれません')
+          : tr('t.the-phone-could-not-do-this.a62dc0', 'The phone could not do this', '端末でできませんでした'), 3500);
+  }
   Bridge.setEventHandler((ev) => {
     if (ev.event === 'pro') { proChanged(ev); return; }
     // ((2.0.1) the file of a saved value could not be written (StateStore): see store.fileFailed)
     if (ev.event === 'statefail') { store.fileFailed(String(ev.name || ''), Number(ev.gen)); return; }
     if (ev.event === 'saved') { fileSaved(ev); return; }
     if (ev.event === 'shared') { if (!ev.ok) toast(tr('t.could-not-share-the-image.1b1bc8', 'Could not share the image', '画像を共有できませんでした'), 3500); else reviewMoment('share'); return; }
+    if (ev.event === 'nativefail') { nativeFailed(String(ev.name || ''), String(ev.why || '')); return; }
     if (ev.event === 'review') { reviewDone(ev); return; }
     if (ev.event === 'quick') { quickAnswer(ev); return; }
     if (ev.event === 'import') { importArrived(ev); return; } // (1.15.0: calculation notes read in)
@@ -6060,7 +6076,7 @@
       }
     }
     CF.hist = []; CF.hi = -1; CF.typing = false; CF.navSel = null; CF.base = null;
-    const next = tapButton({ class: 'cf-next', text: tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶') }, () => formNext());
+    const next = tapButton({ class: 'cf-next' }, () => formNext()); const nextT = tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶'), nextA = nextT.search(/\S+ ▶$/); next.append(nextT.slice(0, nextA), el('span', { text: nextT.slice(nextA) })); // (▶ stays with the last word)
     const close = tapButton({ class: 'icon-btn', 'aria-label': tr('t.close.bbfa77', 'Close', '閉じる'), 'data-act': 'close-form', html: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>' }, () => closeForm());
     // undo and redo of what was done in the form, and a menu (clear; rows and columns of a matrix)
     const arrow = (d) => '<svg viewBox="0 0 24 24" width="20" height="20"' + (d > 0 ? ' style="transform:scaleX(-1)"' : '') + '><path d="M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-3" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
@@ -7819,11 +7835,23 @@
   // ((2.2.1, fix/next-value-221, NK-1) the value of a row shown with the settings of the calculator (the notes) or rounded (the converter), for #n: the
   // form the engine gives a line after = (√(2), 1/7), whatever is shown. Until then #n was the text shown: in base 2 the notes' 10 was
   // "0000 1010", read as 1010, and √2 with 1 decimal place was 1.4. x: { ask: the expression ('': not asked), base: that of the text shown (that of
-  // the settings when left out), rounded: the text shown is not the whole value, opts }
-  async function askExact(x) {
+  // the settings when left out), rounded: the text shown is not the whole value, opts; near: ((2.2.1, D-130) the graphs, the shapes and the solids,
+  // whose value may be worked out on the page another way than expr says (its own angle, the drawn points): taken only when the number shown
+  // is of it, to a unit of its last digit; else the number shown, as until then }. text: what is kept, in the engine's form
+  async function askExact(x, text) {
     const now = engineOpts.shown(), r = x.ask ? await lineAgain(x.ask, engineOpts.value({ fraction: 'auto' }, x.opts || {}), 4000) : null;
     const input = r && r.ok && !r.timeout && !r.deferred && typeof r.input === 'string' && !hasAns(r.input) ? r.input : '';
+    if (x.near) return { input: input && await sameAsShown(input, text) ? input : '', asked: true, base: 10, rounded: false, exact: !approxDecimal(input, r && r.approx), dec: false };
     return { input, asked: true, base: x.base || now.base, rounded: !!x.rounded, exact: !!input && !approxDecimal(input, r.approx), dec: !!approxDecimal(input, true) };
+  }
+  // whether the number shown (the last of "= 9π/100 m² ≈ 0.282743 m²"; the words in brackets after it left out) is the value, to a unit of its last digit
+  async function sameAsShown(value, text) {
+    const t = String(text).split(/(?:^|\s)[=≈]\s/).pop().replace(/[\u202f\u2009]/g, '').replace(/\s*[(（][^()（）]*[)）]$/, '').trim();
+    const m = /^([−-]?\d+(?:\.(\d+))?)(?:E([−-]?\d+))?(?![\d.])([^\d+*/^(]*)$/.exec(t);
+    if (!m) return !/\d\.\d/.test(t); // (an exact form: 4440π mm³)
+    const e = (m[3] || '0').replace('−', '-'), unit = m[4].trim();
+    const r = await lineAgain(`abs((${value}) − (${t})) ≤ 1.01 × 10^(${e} − ${(m[2] || '').length}) ${unit}`, engineOpts.value({ approx: 'approx', precision: 30 }), 3000);
+    return !!r && r.ok && !r.timeout && /^(true|1)$/.test(String(r.result).trim());
   }
   // ((HL-1) whether the decimal of line h is exact: a line worked out here (h.prec), ≈, whose value is a decimal other than the one shown (shown
   // whole and ≈, it is approximate); its expression asked again with nothing of the display. The lines it uses first (an exact one of them had its ±)
@@ -7872,7 +7900,7 @@
       // "no digit is sure"). Until then the expression was kept when it gave the same 15 digits shown: #2 mod 7 of 2^100000 + myv was
       // worked out with the myv of now (= 2 for 0), and #2 of 2^n after n = 3 was 2^3
       const literal = String(h.result).replace(/[\u202f\u2009]/g, '');
-      const canFreeze = !h.approx && /^[−-]?\d+$/.test(literal), plain = /^[0-9+−*/×÷^()\s-]+$/.test(ex);
+      const canFreeze = !h.approx && /^[−-]?\d+$/.test(literal), plain = /^[0-9.+−*/×÷^()\s-]+$/.test(ex); // ((2.2.1, HT-3) a decimal point too: 10^−150000 + 1.25)
       if (!canFreeze && !plain) { never(); return; }
       const r = await lineAgain(ex, Object.assign(lineOpts(h), { precision: prec }), Math.min(left, 8000));
       if (!r || !r.ok || r.timeout) return;
@@ -9139,7 +9167,8 @@
   }
   // the value in the other units of its kind (the first unit of a kind it converts to cleanly tells the kind)
   async function unitRows(v, live) {
-    const opts = engineOpts.shown({ mixed_units: false, approx: 'approx' });
+    // ((2.2.1, CV-6) every decimal place: with 2 of them 1 mm was 0 m and 0 km here)
+    const opts = engineOpts.value({ mixed_units: false, approx: 'approx' });
     const to = async (u) => { const r = await Bridge.send('calc', { expr: `(${v}) to ${u}`, opts, timeout: 1500 }); return r.ok && r.result && !r.timeout ? r.result.split(' ≈ ').pop() : ''; };
     const ends = (res, u) => new RegExp('^[−-]?[\\d.\\s\\u202f\\u2009]+(?:E[−-]?\\d+)?\\s*' + u.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '$').test(res);
     const own = v.replace(UNIT_RES, (m) => m).replace(/^\(?[−-]?\d[\d.]*(?:E[−-]?\d+)?\)?\s+/, '').trim();
@@ -10481,7 +10510,8 @@
     const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
     done.then(() => { stepGen.end(seq); sh.style.minHeight = ''; }); // await-ok: the sheet's own height, let go when its steps have ended
     // the engine's reading ("parsed": × and the parentheses written out), read again here
-    const r0 = await Bridge.send('calc', { expr: h.expr, opts: engineOpts.shown({ angle: 'rad' }), timeout: 4000 }); // shown-only: only its reading (parsed) is used
+    const inUnit = (angle) => Bridge.send('calc', { expr: h.expr, opts: engineOpts.value({ angle, approx: 'approx', precision: 20 }), timeout: 4000 });
+    const r0 = await inUnit('rad');
     if (!live()) return;
     const cmd = (r0 && r0.ok && r0.parsed && STEPS.command(r0.parsed, job.want)) || STEPS.command(h.expr, job.want);
     const built = cmd && STEPS.build(cmd);
@@ -10495,6 +10525,11 @@
     const cache = {}; // cache-ok: work (the steps of each way, while the sheet of this expression is open)
     let way = built.order[0], vis = [], shown = 0;
     const deg = (job.kind === 'diff' || job.kind === 'int') && h.angle && h.angle !== 'rad' && /\b(?:sin|cos|tan)\b/.test(h.expr);
+    // whether the line in its own unit has another value than in radians (not known: yes)
+    const turned = QalcCore.async.once(async () => {
+      const v = (r) => (r && r.ok && !r.timeout ? String(r.result) : ''), a = v(r0), b = a && v(await inUnit(h.angle));
+      return !a || !b || a !== b;
+    });
     function render() {
       list.textContent = '';
       for (let j = 0; j < shown; j++) list.append(item(vis[j]));
@@ -10530,7 +10565,10 @@
       render();
       // ((2.2.1, ST-2, the owner's decision of 12-22) an integral has words of its own; until then those of the derivative, and nothing said why its
       // steps give 2 and the line 0.0861)
-      msg.textContent = (deg && job.kind === 'int' ? trf('t.integrals-are-worked-out.4e7887', 'Integrals are worked out in radians, so the answer of these steps is not the answer worked out with the angle set to {0}. ', '積分は角度をラジアンで考えます。そのため、この途中式の答えは、{0}の設定で計算した答えと違います。', h.angle === 'gra' ? tr('t.gradians.252ace', 'gradians', 'グラード') : tr('t.degrees.a63788', 'degrees', '度')) : deg ? tr('t.derivatives-are-worked-out.d654d2', 'Derivatives are worked out in radians (in degrees each derivative of sin, cos and tan has a factor π/180). ', '微分は角度をラジアンで考えます（度のままだと sin・cos・tan の微分に π/180 が付きます）。') : '')
+      // ((2.2.1, ST-3) said only when the two differ: ∫ sin(x) dx from −1 to 1 is 0 in both
+      const differs = deg && job.kind === 'int' ? await turned() : false; // await-ok: the way is looked at again below
+      if (!live() || way !== w) return;
+      msg.textContent = (differs ? trf('t.integrals-are-worked-out.4e7887', 'Integrals are worked out in radians, so the answer of these steps is not the answer worked out with the angle set to {0}. ', '積分は角度をラジアンで考えます。そのため、この途中式の答えは、{0}の設定で計算した答えと違います。', h.angle === 'gra' ? tr('t.gradians.252ace', 'gradians', 'グラード') : tr('t.degrees.a63788', 'degrees', '度')) : deg && job.kind !== 'int' ? tr('t.derivatives-are-worked-out.d654d2', 'Derivatives are worked out in radians (in degrees each derivative of sin, cos and tan has a factor π/180). ', '微分は角度をラジアンで考えます（度のままだと sin・cos・tan の微分に π/180 が付きます）。') : '')
         + (job.kind === 'frac' ? tr('t.each-line-was-checked-with.da1b58', 'Each line was checked with the engine: it has the value of the expression typed', '各行は、元の式と同じ値になることをエンジンで確かめてあります')
           : job.kind === 'int' ? tr('t.each-line-was-checked-with.235abc', 'Each line was checked with the engine: its derivative, with values put in for x, is the function under ∫', '各行は、x に値を入れて、その導関数が ∫ の中の関数になることをエンジンで確かめてあります')
             : tr('t.each-line-was-checked-with.668f23', 'Each line was checked with the engine, with values put in for x', '各行は、x に値を入れてエンジンで確かめてあります'))
@@ -14969,8 +15007,8 @@
     // the expression of the result shown: the integral of the area, or of the length
     ins.addEventListener('click', () => { const e = P.areaUI.mode === 'len' ? P.lenExpr : P.areaExpr; if (e) useExample(e); });
     // a tap on the result offers the three actions of every tool
-    out.addEventListener('click', () => { const U = P.areaUI; if (P.areaExpr && U.areaText && U.areaKey) resultSheet({ title: tr('t.area.2745de', 'Area', '面積'), expr: P.areaExpr, shown: U.areaText, value: { asShown: 'worked out on the page' } }); });
-    len.addEventListener('click', () => { const U = P.areaUI; if (P.lenExpr && U.lenText && U.lenKey) resultSheet({ title: U.lenName || tr('t.length.3bade3', 'Length', '長さ・周'), expr: P.lenExpr, shown: valueShown(U.lenText, 'graph', 'len'), value: { asShown: 'worked out on the page' } }); });
+    out.addEventListener('click', () => { const U = P.areaUI; if (P.areaExpr && U.areaText && U.areaKey) resultSheet({ title: tr('t.area.2745de', 'Area', '面積'), expr: P.areaExpr, shown: U.areaText, value: { ask: P.areaExpr, near: true } }); });
+    len.addEventListener('click', () => { const U = P.areaUI; if (P.lenExpr && U.lenText && U.lenKey) resultSheet({ title: U.lenName || tr('t.length.3bade3', 'Length', '長さ・周'), expr: P.lenExpr, shown: valueShown(U.lenText, 'graph', 'len'), value: { ask: P.lenExpr, near: true } }); });
     P.areaUI = { f1, f2, a, b, cross, out, ins, box, common, areaOnly, areaOpen: false, len, rev, toggle, go, lenBtn, mode: store.get('qalc.area.mode', 'area') === 'len' ? 'len' : 'area', pairGen: QalcCore.async.latest('areaRange'), lenGen: QalcCore.async.latest('areaLength') };
     showAreaMode();
     syncAreaBox(); // "Make a solid" open since the last time (qalc.rev, also of 1.11.0)
@@ -16188,7 +16226,7 @@
     const row = { val, expr: '', result: '' };
     row.node = tapButton({ class: 'geo-row' }, async () => {
       if (!row.expr) return;
-      resultSheet({ title: name, expr: row.expr, shown: valueShown(row.result, 'solid', row.kind || 'vol'), value: { asShown: 'worked out on the page' } });
+      resultSheet({ title: name, expr: row.expr, shown: valueShown(row.result, 'solid', row.kind || 'vol'), value: { ask: row.expr, near: true } });
     });
     row.node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
     R.outs.append(row.node);
@@ -17292,7 +17330,7 @@
     for (const v of so.values()) {
       const val = el('span', { class: 'geo-val' });
       if (v.result) showResult(val, valueShown(v.result)); else val.textContent = v.text || '…';
-      const node = tapButton({ class: 'geo-row' }, () => { if (v.expr) resultSheet({ title: v.name, expr: v.expr, shown: v.result ? valueShown(v.result) : v.text, value: { asShown: 'worked out on the page' } }); else if (v.text) valueSheet(v.name, v.text); });
+      const node = tapButton({ class: 'geo-row' }, () => { if (v.expr) resultSheet({ title: v.name, expr: v.expr, shown: v.result ? valueShown(v.result) : v.text, value: { ask: v.expr, near: true } }); else if (v.text) valueSheet(v.name, v.text); });
       node.append(el('span', { class: 'geo-name' }, v.name, v.small ? el('small', { text: v.small }) : ''), val);
       U.solidBox.append(node);
     }
@@ -24122,7 +24160,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       dens.append(el('option', { value: '', text: tr('t.weight-choose-a-material.78b1cd', 'Weight: choose a material', '重さ：材料を選ぶ') }));
       for (const [k, s] of DENSITIES) dens.append(el('option', { value: k, text: decSign(s) })); // (BG13: 1.000 g/cm³ with a decimal comma)
       dens.append(el('option', { value: 'own', text: tr('t.another-density.99ee86', 'Another density…', 'ほかの密度…') }));
-      dens.value = G.dens;
+      dens.value = G.dens; QC.ui.wholeChoice(dens); // (UL-02)
       const densIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: decSign(tr('t.e-g-0-9-g-cm.3c06a5', 'e.g. 0.9 g/cm³', '例：0.9 g/cm³')), value: G.dv, 'aria-label': tr('t.density.f9160c', 'Density', '密度') });
       // (1.16.0, fix/geo-weight: the owner looked for the weight) the weight is the last row of the results, as the others
       // are (its formula, its value; a tap gives the sheet of a result), with the material and a density typed just
@@ -24295,7 +24333,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       // a tap on the weight row: its sheet (into the input field, kept in the history, copied), or what it needs
       const weightTap = async () => { // await-ok(1): the unit the user chose in the sheet
-        if (wRow.state === 'ok' && wRow.expr) { resultSheet({ title: wTitle(), expr: wRow.expr, shown: wRow.shown, copy: wRow.copy, value: { ask: wRow.expr, base: 10, rounded: true } }); return; } // ((2.2.1, SH-2) not the text: #n of "90.4779 kg (typical)" read "typical" as units, and × 2 was 0.766 ng²·m⁴)
+        if (wRow.state === 'ok' && wRow.expr) { resultSheet({ title: wTitle(), expr: wRow.expr, shown: wRow.shown, copy: wRow.copy, value: { ask: wRow.expr, near: true } }); return; } // ((2.2.1, SH-2) not the text: #n of "90.4779 kg (typical)" read "typical" as units, and × 2 was 0.766 ng²·m⁴)
         if (wRow.state === 'mat') { dens.scrollIntoView({ block: 'center' }); dens.focus(); try { dens.showPicker(); } catch (e) { } return; }
         if (wRow.state === 'own' || wRow.state === 'dens') { densIn.hidden = false; densIn.scrollIntoView({ block: 'center' }); densIn.focus(); return; }
         if (wRow.state === 'unit') {
@@ -24430,7 +24468,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const row = { def, val, expr: '', result: '' };
           row.node = tapButton({ class: 'geo-row' }, async () => {
             if (!row.expr) return;
-            resultSheet({ title: def[0], expr: row.expr, shown: row.shown || valueShown(row.result, 'shapes', geoKind(def)), value: { asShown: 'the digits chosen for the tool' } });
+            resultSheet({ title: def[0], expr: row.expr, shown: row.shown || valueShown(row.result, 'shapes', geoKind(def)), value: { ask: row.expr, near: true } });
           });
           row.node.append(el('span', { class: 'geo-name' }, def[0], el('small', { text: def[1] })), val);
           return row;
@@ -24767,6 +24805,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       dens.append(el('option', { value: '', text: tr('t.weight-choose-a-material.78b1cd', 'Weight: choose a material', '重さ：材料を選ぶ') }));
       for (const [k, s] of DENSITIES) dens.append(el('option', { value: k, text: decSign(s) })); // (BG13: 1.000 g/cm³ with a decimal comma)
       dens.append(el('option', { value: 'own', text: tr('t.another-density.99ee86', 'Another density…', 'ほかの密度…') }));
+      QC.ui.wholeChoice(dens); // (UL-02)
       const densIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: D.dv, placeholder: decSign(tr('t.e-g-0-9-g-cm.3c06a5', 'e.g. 0.9 g/cm³', '例：0.9 g/cm³')), 'aria-label': tr('t.density.f9160c', 'Density', '密度') });
       dens.addEventListener('change', () => { D.dens = dens.value; sync(); save(); run(); });
       densIn.addEventListener('input', () => { D.dv = densIn.value; save(); run(); });
@@ -24838,7 +24877,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // ((2.2.1, stage 3, K4) another number format: the rows, the shrinkage and the density typed, written in it (as they are kept)
       store.onFormat('qalc.profile', () => ({ shrink: D.shrink, rows: D.rows, inner: D.inner, dv: D.dv }), (v) => { D.shrink = v.shrink; shrinkIn.value = D.shrink; D.rows = v.rows; D.inner = v.inner; D.dv = v.dv; densIn.value = D.dv; save(); build(); run(); });
       const row = (name, small, shown, expr) => {
-        const node = tapButton({ class: 'geo-row' }, () => { if (expr) resultSheet({ title: name, expr, shown, value: { asShown: 'the digits chosen for the tool' } }); else if (shown) valueSheet(name, shown); }); // ((1.18.1) without an expression: its value to copy)
+        const node = tapButton({ class: 'geo-row' }, () => { if (expr) resultSheet({ title: name, expr, shown, value: { ask: expr, near: true } }); else if (shown) valueSheet(name, shown); }); // ((1.18.1) without an expression: its value to copy)
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), el('span', { class: 'geo-val', text: shown }));
         outs.append(node);
         D.vals.push({ name, small, text: shown, expr }); // (BG21: for the 3D view)
@@ -25603,7 +25642,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((1.18.1, found by the search for buttons that do nothing) a row without a value (Simpson's rule with two sections) did
           // nothing when tapped: it says its reason again)
           if (!r.expr) { const t = val.textContent.trim(); if (t && t !== '…') toast(name + tr('t.x.ceca32', ': ', '：') + t, 3500); return; }
-          resultSheet({ title: name, expr: r.expr, shown: r.result, value: { asShown: 'the digits chosen for the tool' } });
+          resultSheet({ title: name, expr: r.expr, shown: r.result, value: { ask: r.expr, near: true } });
         });
         r.node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
         outs.append(r.node);
@@ -30714,7 +30753,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // the answer "y = 2x", and #n gave the engine y (another value once a variable y is made)
       const row = (box, name, small, shown, expr, main) => {
         const how = {}, val = el('span', { class: 'geo-val', text: shown }), full = shownBefore(shown, seen, how);
-        const value = main === 'formula' && expr ? { input: expr, formula: true } : { asShown: 'the digits chosen for the statistics' };
+        const value = main === 'formula' && expr ? { input: expr, formula: true } : { ask: expr, near: true };
         const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet({ title: name, expr, shown: shown.replace(/^(?![=≈])/, '= '), value, full, js: how.js }); else if (shown) valueSheet(name, shown, undefined, { full, js: how.js }); }); // ((1.18.1) without an expression: its value to copy)
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
         box.append(node);
@@ -30730,7 +30769,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const both = a[1] + ' / ' + b[1];
         const part = (p) => {
           const how = {}, full = shownBefore(p[1], seen, how);
-          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet({ title: name + ' — ' + p[0], expr: p[2], shown: '= ' + p[1], both, value: { asShown: 'the digits chosen for the statistics' }, full, js: how.js }); else valueSheet(name, p[1], undefined, { full, js: how.js }); });
+          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet({ title: name + ' — ' + p[0], expr: p[2], shown: '= ' + p[1], both, value: { ask: p[2], near: true }, full, js: how.js }); else valueSheet(name, p[1], undefined, { full, js: how.js }); });
           btn.append(el('small', { text: p[0] }), el('span', { text: p[1] }));
           if (window.QalcDev && window.QalcDev.rows) window.QalcDev.rows.push({ tool: 'stats', name: name + ' ' + p[0], value: p[1], expr: p[2] }); // ((2.2.0) the test server only
           return btn;
@@ -33805,7 +33844,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   //   shown or engine   the text of the answer: in the number format, as on the screen (shown), or as the engine writes it (engine). One read as
   //                     the other kept 0.048 m as 48 m (PF-1) and 0.125 as two values (KS-1) with ","
   //   value             what the next calculation gets (#n): { ask: expr } the engine is asked, whatever the settings show; { input, value } the
-  //                     value before rounding; { input, formula: true }; { asShown: '<why>' } the number shown is the value. The text shown was
+  //                     value before rounding; { input, formula: true }; { asShown: '<why>' } the number shown is the value (rounded as its purpose: a price). The text shown was
   //                     taken for it unsaid (NK-1, CV-4)
   // more: copy (the text to copy), max (characters shown), plain (shown, without the breaks of a long number), note, both (the text of a row of two values), full, js (the value before rounding)
   /** @param {any} o */
@@ -33837,7 +33876,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.2.1, refactor/result-value-221) shown or engine, and value: as resultSheet
   /** @param {any} o */
   async function keepResult({ expr, shown, engine, value, note }) { // await-ok(1): nothing of the page is read before the value is there
-    const text = engine === undefined ? shownToEngine(shown) : engine, exact = value && typeof value.ask === 'string' ? await askExact(value) : value;
+    const text = engine === undefined ? shownToEngine(shown) : engine, exact = value && typeof value.ask === 'string' ? await askExact(value, text) : value;
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the same
     if (!histStore.room()) return;
     if (kept) releaseKept('clear');
@@ -36110,6 +36149,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       put: defs && got.defs ? { variables: got.defs.variables.map((v) => v.name), functions: got.defs.functions.map((f) => f.name) } : null }; // ((2.2.1, UD-a) the names of the file: see putBackDefs)
     // ((2.1.0, fix/backup-safety, B-10 H01) nothing replaced unless the copy for Undo is held, and what could not be written put back)
     if (!undoKept(ru)) { messageSheet(UNDO_FULL(), true); return; }
+    // ((2.2.1, NF-1) the settings of the file not taken: what was typed in its number format is written in that of now
+    const fmt = chosen.indexOf('settings') < 0 ? (got.keys.settings['qalc.settings'] || {}).numfmt : '';
     if (defs && got.defs) {
       await deleteUserDefs(now);
       ru.failed += await defineAll(got.defs);
@@ -36117,7 +36158,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     const held = quietly(() => keys.reduce((ok, k) => {
       const fk = got.keys[backupPartOf(k)] || {}, has = Object.prototype.hasOwnProperty.call(fk, k);
-      if (has) store.persist(k, fk[k], true); else store.del(k);
+      if (has) store.persist(k, fmt ? store.typedIn(k, fk[k], fmt) : fk[k], true); else store.del(k);
       return storeHeld(k, !has) && ok;
     }, true));
     if (!held) { await undoAfterFailure(ru); return; }

@@ -7,12 +7,13 @@
 //   over   two texts drawn over each other
 //   tap    something to tap whose area (felt out with elementFromPoint, so with its ::before/::after and its label) is under 48 px high
 //          or 44 px wide (the keys of eight in a row of 320 px are as wide as their cells: 32 px)
+//   split  a word broken in its middle at the end of a line with no hyphen ("Temperatu" / "r"; not an expression, a value or a name of code)
 //   color  a text under 4.5:1 against what is behind it (the colors and opacities as computed; a picture or gradient behind: not counted)
 //   name   something to tap with no name, or a name without a letter or a digit
 // audit() runs in the page (page.evaluate) and gives { kind: [ { at, text, … } ] }, each fault with where it is.
 function audit(o) {
   o = o || {};
-  const W = document.documentElement.clientWidth, H = window.innerHeight, out = { wide: [], cut: [], dots: [], over: [], tap: [], color: [], name: [] };
+  const W = document.documentElement.clientWidth, H = window.innerHeight, out = { wide: [], cut: [], dots: [], over: [], split: [], tap: [], color: [], name: [] };
   const LETTER = /[\p{L}\p{N}]/u;
   // what is on top: a sheet, the menu, the last panel open, or the calculator
   const sheet = document.querySelector('#sheet.open'), drawer = document.querySelector('#drawer.open'), panel = Array.from(document.querySelectorAll('.panel.open')).pop();
@@ -99,10 +100,29 @@ function audit(o) {
     const a = flat[i], c = flat[j];
     const inlineTwo = a.e.contains(c.e) || c.e.contains(a.e);
     if (inlineTwo || scroller(a.e) !== scroller(c.e)) continue;
-    const rects = (t) => { const r = document.createRange(); r.selectNodeContents(t.n); return Array.from(r.getClientRects()); };
+    const rects = (t) => { const r = document.createRange(); r.selectNodeContents(t.n); const f = parseFloat(style(t.e).fontSize) * 1.15; return Array.from(r.getClientRects(), (q) => { const d = Math.max(0, (q.height - f) / 2); return { left: q.left, right: q.right, top: q.top + d, bottom: q.bottom - d, height: q.height - 2 * d }; }); }; // (as high as its letters: the box of the font of Σ is 88 px high for letters of 44)
     const dx = (p, q) => Math.min(p.right, q.right) - Math.max(p.left, q.left), dy = (p, q) => Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
     if (dx(a.b, c.b) <= 2 || dy(a.b, c.b) <= 5) continue;
     if (rects(a).some((p) => rects(c).some((q) => dx(p, q) > 2 && dy(p, q) > Math.min(p.height, q.height) * 0.4))) add('over', a.e, { with: where(c.e) + ' ' + short(c.e.textContent) });
+  }
+
+  // the words broken in their middle: each word of letters (not Chinese, Japanese, Korean, which break anywhere) that stands on two lines. One
+  // broken by a hyphen (hyphens: auto) is right: it is still on two lines when no word may be broken anywhere (overflow-wrap: normal)
+  const WORD = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{M}]{3,}/gu;
+  for (const t of texts) {
+    if (t.math || t.e.closest('.h-expr, .h-res, .h-live, .preview, .parsed, .mathview, .geo-val, .cf-expr, code, pre, .mono, [contenteditable], .file-name')) continue;
+    const r = document.createRange(); r.selectNodeContents(t.n);
+    if (r.getClientRects().length < 2) continue;
+    const lines = (m) => { r.setStart(t.n, m.index); r.setEnd(t.n, m.index + m[0].length); const c = Array.from(r.getClientRects()).filter((q) => q.width > 0.5); return c.some((q) => q.top > c[0].top + 3); };
+    // (a name of code, "alpha_particle_mass", "nounit(…)*…": one word without a space, broken where the line ends)
+    const run = (m) => { const a = t.n.data.lastIndexOf(' ', m.index) + 1, b = t.n.data.indexOf(' ', m.index); return t.n.data.slice(a, b < 0 ? undefined : b); };
+    const words = Array.from(t.n.data.matchAll(WORD)).filter((m) => lines(m) && !/[_*^/=\\]|\w\(/.test(run(m)));
+    if (!words.length) continue;
+    const keep = [t.e.style.overflowWrap, t.e.style.wordBreak];
+    t.e.style.overflowWrap = t.e.style.wordBreak = 'normal';
+    const bad = words.filter((m) => !lines(m));
+    [t.e.style.overflowWrap, t.e.style.wordBreak] = keep;
+    if (bad.length) add('split', t.e, { word: bad[0][0] });
   }
 
   // a message that is cut: it scrolls, but nothing says so

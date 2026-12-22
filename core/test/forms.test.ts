@@ -2,8 +2,8 @@
 // tests/reading/reading-cross.cjs and tests/ui/test-readingcalc221.js ask it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readForms, unclearInverse } from '../src/forms.ts';
-import { readSymbols, operandAt, partPowers } from '../src/symbols.ts';
+import { readForms, unclearInverse, gammas } from '../src/forms.ts';
+import { readSymbols, useDefined, operandAt, partPowers } from '../src/symbols.ts';
 const all = (list: readonly (readonly [string, string])[]): void => {
   for (const [typed, sent] of list) { const r = readForms(typed); assert.equal(r, sent, typed); assert.equal(readForms(r), r, 'again: ' + typed); }
 };
@@ -110,4 +110,36 @@ test('RF12 a function right after a letter that is a factor', () => {
   for (const t of ['axln²(5)', 'x_ln²(5)', '\\xln²(5)', 'igamma²', 'xsin²(5)', 'xln(5)', 'maxln²(5)', 'yln²(5)']) assert.equal(readForms(t), t, t);
   assert.equal(readForms('igamma²(1, 2)'), 'igamma(1, 2)^(2)');
   assert.equal((unclearInverse('xln^-1(5)') || { typed: '' }).typed, 'ln^-1');
+});
+// fix/reading-mid-221 (RD-1, RD-2, RD-4, RD-5, RD-7; the values are in tests/reading/decided.cjs)
+test('RF18 log and round run into the letters after them, x e i before a name', () => {
+  for (const [s, want] of [['logx + 1', 'log(x) + 1'], ['logx^2 − 1', 'log(x^2) − 1'], ['2logx', '2log(x)'], ['xlogx + 1', 'xlog(x) + 1'], ['logπ', 'log(π)'], ['roundxy + 1', 'round(xy) + 1'], ['xlog 5 + 1', 'xlog(5) + 1'], ['eilog 5', 'eilog(5)'],
+    ['xln²(3)', 'xln(3)^(2)'], ['xgamma²(3)', 'xgamma(3)^(2)'], ['logx + logy', 'log(x) + log(y)'], ['xeixlog²(3)', 'xeixlog(3)^(2)'], ['xeixlogx + 1', 'xeixlog(x) + 1'], ['πlogx + 1', 'πlog(x) + 1']]) assert.equal(readForms(s), want, s);
+  for (const s of ['logx2', 'logxa', 'logx(3)', 'alogx', 'logn 5', 'log2x', '\\logx', 'a_logx', 'ylog 5', 'x_log²(3)', 'alog²(3)', 'logarithm', 'rounded']) assert.equal(readForms(s), s, s);
+  useDefined(() => ['logx', 'xlog', 'q']);
+  try {
+    for (const s of ['logx + 1', '2logx^2', 'xlog²(3)', 'xlog 5 + 1']) assert.equal(readForms(s), s, s);
+    assert.equal(readForms('logy + 1'), 'log(y) + 1');
+    assert.equal(readForms('elog 5 + 1'), 'elog(5) + 1');
+  } finally { useDefined(null); }
+});
+test('RF19 the other functions that take a second value: sgn 1.3 + 0.9', () => {
+  for (const [s, want] of [['sgn 1.3 + 0.9', 'sgn(1.3) + 0.9'], ['2 zeta 3 × 2', '2 zeta(3) × 2'], ['lambertw e - 1', 'lambertw(e) - 1'], ['ln zeta 3 + 1', 'ln(zeta(3)) + 1'], ['max(zeta 3, 1)', 'max(zeta(3), 1)']]) assert.equal(readForms(s), want, s);
+  for (const s of ['sgn(1.3) + 0.9', 'zeta (3) + 1', 'zeta 3, 2', 'sort 3 + 1', 'hex 1F + 1', 'gamma 3 + 1', 'zeta', 'zeta + 1']) assert.equal(readForms(s), s, s);
+});
+test('RF20 5e-1! is (5e-1)!, and what is not whole goes to the gamma function', () => {
+  for (const [s, want] of [['5e-1!', '(5e-1)!'], ['1e+1!', '(1e+1)!'], ['2x + .5e−2!', '2x + (.5e−2)!'], ['3.e+1!^2', '(3.e+1)!^2'], ['√5e-1!', '√(5e-1)!']]) assert.equal(readForms(s), want, s);
+  for (const s of ['1e1!', '5e-1!=3', 'a5e-1!', '5e-1']) assert.equal(readForms(s), s, s);
+  for (const [s, want] of [['0.5!', 'gamma(0.5 + 1)'], ['-0.5! + 1', '-gamma(0.5 + 1) + 1'], ['(0.5)!', 'gamma((0.5) + 1)'], ['5.0!', 'gamma(5.0 + 1)'], ['2.55e1!', 'gamma(2.55e1 + 1)'], ['.5!', 'gamma(.5 + 1)'], ['(5e-1)!', 'gamma((5e-1) + 1)'], ['(25e-1)!', 'gamma((25e-1) + 1)'],
+    ['sin(0.5)!', 'gamma((sin(0.5)) + 1)'], ['sin 0.5!', 'gamma((sin 0.5) + 1)'], ['√0.5!', 'gamma((√0.5) + 1)'], ['2cos²(0.5)!', '2gamma((cos²(0.5)) + 1)'], ['gamma(0.5)!', 'gamma((gamma(0.5)) + 1)'], ['x(0.5)!', 'xgamma((0.5) + 1)'], ['2(0.5)!', '2gamma((0.5) + 1)'],
+    ['(5*10^(-1))!', 'gamma((5*10^(-1)) + 1)'], ['(5×10⁻¹)!', 'gamma((5×10⁻¹) + 1)'], ['((0.5)! + 0.5)!', 'gamma((gamma((0.5) + 1) + 0.5) + 1)'], ['sin(0.5)! 0.5!', 'gamma((sin(0.5)) + 1) gamma(0.5 + 1)'], ['(π 0.5)!', 'gamma((π 0.5) + 1)'], ['3^0.5!', '3^gamma(0.5 + 1)'], ['csc³0.3!', 'gamma((csc³0.3) + 1)'], ['x²0.5!', 'x²gamma(0.5 + 1)'], ['(π*0.5)!', 'gamma((π*0.5) + 1)'], ['(0.5pi)!', 'gamma((0.5pi) + 1)'], ['(e*0.5)!', 'gamma((e*0.5) + 1)'], ['(ln(0.5))!', 'gamma((ln(0.5)) + 1)'], ['(floor(0.5))!', 'gamma((floor(0.5)) + 1)'], ['(' + '0.5+'.repeat(49) + '0.25)!', 'gamma((' + '0.5+'.repeat(49) + '0.25) + 1)'], ['x1.5!', 'xgamma(1.5 + 1)'], ['10x1.5!', '10xgamma(1.5 + 1)'], ['a0.5!', 'agamma(0.5 + 1)'], ['sin0.5!', 'gamma((sin0.5) + 1)']])
+    assert.equal(gammas(s), want, s);
+  for (const s of ['', '5', '3!', '(3)!', '(1+2)!', 'x!', '(x + 0.5)!', 'sin(1)!', '0.5!!', '(0.5)!!', '0.5!=1', '1e1!', '(1e+1)!', '(2.50e1)!', '(2.500e1)!', '(50e-1)!', '(100e-2)!', '0x1E-2!', '0xA1E-2!', '0e-1!', '(0.5+∞)!', '0.5)!', '(' + '0.5+'.repeat(60) + '1)!']) assert.equal(gammas(s), s, s);
+  const long = '0.5! + '.repeat(30000), t0 = Date.now();
+  assert.ok(gammas(long + '(0.5)!').endsWith('gamma((0.5) + 1)'));
+  assert.ok(Date.now() - t0 < 4000);
+});
+test('RF21 an exponent after a power, or after log₃ inside log₂, is the number\'s', () => {
+  for (const [s, want] of [['√x²2e-2', '√(x²2e-2)'], ['ln x²2e-2 + 1', 'ln(x²2e-2) + 1']]) assert.equal(readForms(s), want, s);
+  for (const [s, want] of [['log₂ log₃5e-1', 'log(log(5e-1, 3), 2)'], ['log₂log₂8', 'log(log(8, 2), 2)'], ['log₂ log₃9x', 'log(log(9x, 3), 2)']]) assert.equal(readSymbols(s), want, s);
 });

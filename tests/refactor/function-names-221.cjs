@@ -38,8 +38,7 @@ const HAND = {
   '0460-statistics-1.js': 1, // the words of a formula in a list of data
   '0490-tools-2.js': 2, // the cards of trigonometry: sin(…) alone, in radians
   'cas.js': 1, // what Giac is given: its own names
-  'functions.ts': 1, // the list
-  'mltex.js': 1 // (QCalc実装2's now: ⁻¹ of LaTeX's names)
+  'functions.ts': 1 // the list
 };
 test('FN04 the lists are those of the engine (libqalculate in third_party, data/functions.xml): an engine with more functions shows here', () => {
   const data = (f) => execFileSync('tar', ['-xJOf', T.at('third_party/libqalculate-5.13.2.tar.xz'), 'libqalculate-5.13.2/data/' + f], { encoding: 'utf8', maxBuffer: 1 << 26 });
@@ -49,6 +48,11 @@ test('FN04 the lists are those of the engine (libqalculate in third_party, data/
   // (arcsinh …: the page writes them arsinh, forms.ts; the rest the engine must have)
   assert.deepEqual(NAMES.filter((n) => !F.has(n) && !/^arc(?:sin|cos|tan|sec|csc|cot)h$/.test(n)), []);
   assert.deepEqual(Array.from(W.QalcCore.functions.OTHER_NAMES).sort(), Array.from(F).filter((n) => !other.has(n) && !NAMES.includes(n)).sort());
+});
+test('FN06 every function of one number with a second value of its own is read without brackets (RD-5): the names are the engine\'s', () => {
+  const xml = execFileSync('tar', ['-xJOf', T.at('third_party/libqalculate-5.13.2.tar.xz'), 'libqalculate-5.13.2/data/functions.xml.in'], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  assert.deepEqual(Array.from(W.QalcCore.functions.REST_NAMES).filter((n) => !new RegExp('[:,>]' + n + '[,<]').test(xml)), []);
+  for (const n of W.QalcCore.functions.REST_NAMES) { assert.ok(!NAMES.includes(n), n); assert.equal(W.QalcCore.forms.readForms(n + ' 1.3 + 0.9'), n + '(1.3) + 0.9', n); }
 });
 test('FN05 the power of the other functions, and arcsinh, in the text for the engine and in the drawing', () => {
   for (const [t, want] of [['gamma²(5)', 'gamma(5)^(2)'], ['max^2(1, 2)', 'max(1, 2)^(2)'], ['arcsinh(2)', 'arsinh(2)'], ['km²(3)', 'km²(3)'], ['min²(3)', 'min²(3)']]) assert.equal(W.QalcCore.forms.readForms(t), want, t);

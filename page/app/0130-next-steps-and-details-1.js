@@ -667,7 +667,8 @@
   }
   // the value in the other units of its kind (the first unit of a kind it converts to cleanly tells the kind)
   async function unitRows(v, live) {
-    const opts = engineOpts.shown({ mixed_units: false, approx: 'approx' });
+    // ((2.2.1, CV-6) every decimal place: with 2 of them 1 mm was 0 m and 0 km here)
+    const opts = engineOpts.value({ mixed_units: false, approx: 'approx' });
     const to = async (u) => { const r = await Bridge.send('calc', { expr: `(${v}) to ${u}`, opts, timeout: 1500 }); return r.ok && r.result && !r.timeout ? r.result.split(' ≈ ').pop() : ''; };
     const ends = (res, u) => new RegExp('^[−-]?[\\d.\\s\\u202f\\u2009]+(?:E[−-]?\\d+)?\\s*' + u.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '$').test(res);
     const own = v.replace(UNIT_RES, (m) => m).replace(/^\(?[−-]?\d[\d.]*(?:E[−-]?\d+)?\)?\s+/, '').trim();

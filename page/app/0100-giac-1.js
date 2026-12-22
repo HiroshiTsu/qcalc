@@ -671,7 +671,7 @@
       const x = m[1] || m[2];
       if (x && big(x)) return { expr: s, error: TOO_LARGE(), notes };
     }
-    s = s.replace(/(^|[^\d.])(\d+\.\d+|\(\s*[−-]?\s*\d+\.\d+\s*\))!(?![!=])/g, (all, pre, x) => pre + 'gamma(' + x + ' + 1)');
+    s = QalcCore.forms.gammas(s); // (0.5!, (0.5)!, (5e-1)!, sin(0.5)!: RD-1, RD-4)
     s = s.replace(/(^|[^\p{L}\p{N}_])factorial\(\s*([−-]?\d+\.\d+)\s*\)/gu, (all, pre, x) => pre + 'gamma(' + x + ' + 1)');
     // (W1, G6) the variable second, as in other calculators and Wolfram Alpha (the engine read it as the lower limit or the value
     // approached, and gave wrong answers without a word: integrate(x^2, x) = +∞, sum(k, k, 1, 10) = 0, limit(sin(x)/x, x, 0) =

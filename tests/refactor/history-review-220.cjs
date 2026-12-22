@@ -107,7 +107,7 @@ test('control: 64-bit programmer, symbols and textbook conversion',()=>{
   assert.equal(q.progParts(q.progInt('18446744073709551615',false)).copy[16],'0xFFFFFFFFFFFFFFFF');
   assert.equal(q.normalizeExpr('２≦３'),'2≤3');assert.equal(q.normalizeExpr('ε_0'),'ε_0');
   assert.equal(q.normalizeExpr('θ(x)'),'\\θ(x)');assert.equal(q.normalizeExpr('π'),'π');
-  const ctx={window:{}};vm.runInNewContext(read('app/assets/mltex.js'),ctx);
+  const ctx={console};ctx.window=ctx;vm.createContext(ctx);for(const f of ['qalc-core','mltex'])vm.runInContext(read('app/assets/'+f+'.js'),ctx);
   assert.equal(ctx.window.QalcLatex.tidy(ctx.window.QalcLatex.toExpr('\\frac{1}{2}').expr),'(1/2)');
 });
 test('control: 200,000 decimal digits and fitHistory',()=>{

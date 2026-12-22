@@ -619,7 +619,7 @@
     const row = { val, expr: '', result: '' };
     row.node = tapButton({ class: 'geo-row' }, async () => {
       if (!row.expr) return;
-      resultSheet({ title: name, expr: row.expr, shown: valueShown(row.result, 'solid', row.kind || 'vol'), value: { asShown: 'worked out on the page' } });
+      resultSheet({ title: name, expr: row.expr, shown: valueShown(row.result, 'solid', row.kind || 'vol'), value: { ask: row.expr, near: true } });
     });
     row.node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
     R.outs.append(row.node);

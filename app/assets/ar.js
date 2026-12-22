@@ -268,6 +268,7 @@
       sel.append(el('option', { value: 'own', text: T('t.another-density.99ee86', 'Another density…', 'ほかの密度…') }));
       sel.value = mat.k;
       if (sel.value !== mat.k) { mat.k = 'wood'; sel.value = 'wood'; }
+      QC.ui.wholeChoice(sel); // (UL-02)
       const own = el('input', { class: 'ar-own', inputmode: 'decimal', placeholder: 'g/cm³', 'aria-label': T('t.density-g-cm.50fe8d', 'Density (g/cm³)', '密度（g/cm³）'), value: mat.own, hidden: mat.k !== 'own' });
       sel.addEventListener('change', () => { mat.k = sel.value; save(); drawResult(); });
       own.addEventListener('change', () => { mat.own = own.value.slice(0, 40); save(); drawResult(); });

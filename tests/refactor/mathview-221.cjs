@@ -44,7 +44,7 @@ test('MV02 the sign of an exponent takes no factor after it', () => same([
 ]));
 test('MV03 a number in another base and the groups of a number', () => {
   same([['0xFF+1', '0xFF+1'], ['0x1E3', '0x1E3'], ['0b101', '0b101'], ['0o17', '0o17'], ['1 000 000/2', '((1 000 000)/(2))'], ['[1 200 300]', '[1, 200, 300]'], ['0 x', '0 x'], ['0b', '0 b'],
-    ['3/0xF e', '((3)/(0xFe))'], ['0xF e(2)', '0xFe(2)'], ['0b1 0+1', '0b10+1'], ['0xF exp(1)', '0xF*e^(1)'], ['ln 0xF e', 'ln(0xF) e']]);
+    ['3/0xF e', '((3)/(0xFe))'], ['0xF e(2)', '0xFe(2)'], ['0b1 0+1', '0b10+1'], ['0xF exp(1)', '(0xF) e^(1)'], ['ln 0xF e', 'ln(0xF) e']]);
   assert.equal(tex('1 000.5+1', { nf: { dec: '.', group: ',' } }), '1{\\char"2C}000.5 + 1');
 });
 test('MV04 the value at a point', () => {

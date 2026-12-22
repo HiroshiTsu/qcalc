@@ -206,6 +206,12 @@ public class RealViewActivity extends Activity implements Choreographer.FrameCal
         tl.bottomMargin = dp(8);
         root.addView(tech, tl);
         setContentView(root);
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            // (2.2.1, JV-5) Android 13 and later do not call onBackPressed() (android:enableOnBackInvokedCallback="true"): as MainActivity.
+            // Until then "back" closed the view without what it measured (the times, the frames per second)
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, () -> end(null));
+        }
         try {
             start(f);
         } catch (Throwable e) {
