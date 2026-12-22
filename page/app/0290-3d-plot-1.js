@@ -918,6 +918,8 @@
       return;
     }
     if (!Array.isArray(r.series) || !Array.isArray(r.x) || !Array.isArray(r.y)) { Q3.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
+    if (!quick) Q3.letterNotes = await Bridge.letterNotes(exprs);
+    if (!Q3.gen.current(seq)) return;
     const own = quick ? exprs : await withoutC(exprs, r.series.map((s) => s.z));
     if (!Q3.gen.current(seq)) return;
     Q3.sampleKey = key;
@@ -945,7 +947,7 @@
     const note = (Q3.refused && Q3.refused.length ? Bridge.refusedNote(Q3.refused) + ' ' : '') + (err ? localMessage(err.text)
       : series.some((s) => !s.complete) ? tr('t.the-calculation-took-too.f10935', 'The calculation took too long: only part of the graph was calculated', '時間がかかりすぎたため、途中までしか計算できませんでした')
       : !vals.length ? tr('t.there-are-no-real-values.f1f144', 'There are no real values (check the expression and the ranges of x and y)', '実数の値がありません（式と、x と y の範囲を確認してください）')
-      : plotNote(null, Q3.exprs, series.filter((q) => !q.z.some((v) => v === v)).map((q) => q.label), 4, true));
+      : plotNote(null, Q3.exprs, series.filter((q) => !q.z.some((v) => v === v)).map((q) => q.label), 4, true)) + (Q3.letterNotes || []).map((t) => ' ' + t).join('');
     let shown = false;
     const show = () => {
       if (shown || !Q3.gen.current(seq)) return;

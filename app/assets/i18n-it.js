@@ -2219,6 +2219,7 @@
     "t.this-is-the-principal-value.f7f522": "Questo è il valore principale (un numero complesso). La radice cubica reale è cbrt(−{0}) (∛)",
     "t.this-is-the-principal-value.c936c2": "Questo è il valore principale (un numero complesso). La radice reale è root(−{0}, {1})",
     "t.was-taken-as-the-unit-for-an.702cc2": "«{0}» è stato preso come l’unità {1}; per un’incognita usa x, y o z",
+    "t.was-read-as.6acf5d": "«{0}» è stato letto come {1}",
     "t.could-not-calculate-the.865ae4": "Impossibile calcolare: i vettori o le matrici non hanno la stessa dimensione",
     "t.could-not-calculate-the.5d9cff": "Impossibile calcolare: il fattoriale di un intero negativo non è definito",
     "t.birthday.a6b9d6": "Compleanno",

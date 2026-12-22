@@ -280,20 +280,9 @@
       else notes.push(n !== null ? trf('t.is-a-multifactorial-every-th.6fcc37', '{0}{1} is a multifactorial: every {2}th number multiplied ({0} × {3} × …)', '{0}{1} は {2} つおきに掛ける多重階乗（{0} × {3} × …）です', n, mf[2], k, Math.max(n - k, 0))
         : trf('t.is-a-multifactorial-every-th.35ac8f', '{0} is a multifactorial: every {1}th number multiplied', '{0} は {1} つおきに掛ける多重階乗です', mf[2], k));
     }
-    // (C4) in solve, diff, integrate …, a single letter that the engine reads as a unit (a: are, m: metre, g: gram, s: second, h: hour,
-    // t: tonne …), probably meant as a variable: said, with the unit it was taken for
-    if (/(^|[^\p{L}])(solve|diff|integrate|dsolve|limit|taylor|newtonsolve|secantsolve|multisolve)\s*\(/u.test(expr)) {
-      const seen = new Set();
-      for (const m of expr.matchAll(/(^|[^\p{L}\p{N}_°\\'])([a-wA-WΩ])(?![\p{L}\p{N}_('])/gu)) {
-        const c = m[2];
-        if (seen.has(c) || 'ei'.indexOf(c) >= 0) continue;
-        seen.add(c);
-        try { if (!sugData) await loadSugData(); } catch (e) { }
-        const u = sugData && sugData.byText.get(c);
-        if (u && !definedVars.has(c)) notes.push(trf('t.was-taken-as-the-unit-for-an.702cc2', '"{0}" was taken as the unit {1}; for an unknown, use x, y or z', '「{0}」は単位の「{1}」として計算しました。未知数には x、y、z を使ってください', c, (JA && u._ja ? u._ja.split(' ')[0] : '') || u.title || u.name));
-        if (notes.length > 4) break;
-      }
-    }
+    // (C4) in the functions that take a variable, a single letter that the engine reads as a unit (a: are, m: metre …), a constant or a prefix, probably meant as
+    // a letter: said, with what it was taken for ((2.2.1, fix/letter-notice-221) also in 2a x, ax, a(x + 1) and a²x, and in all those functions)
+    for (const n of await Bridge.letterNotes([QalcCore.vars.inCalls(expr) || (/dsolve\s*\(/.test(expr) ? expr : '')])) if (notes.length < 5) notes.push(n);
     return notes;
   }
   // the notes go with the messages of the engine, in front of them

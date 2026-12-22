@@ -445,6 +445,20 @@
     return found;
   }
   function unitNote(it) { return (JA && it._ja ? it._ja.split(' ')[0] : it.title) || ''; }
+  // ((2.2.1, fix/letter-notice-221) the letters of the expressions of a function, a graph or a table of values that are read as units, constants or prefixes
+  // (QalcCore.vars.lettersRead, the one place that says which): a sentence for each. vars: the letters that are variables there
+  Bridge.letterNotes = async (exprs, vars) => {
+    const seen = new Map();
+    for (const e of exprs) for (const r of QalcCore.vars.lettersRead(QalcCore.lex.outsideTexts(e || ''), vars)) seen.set(r.c, r.as);
+    if (!seen.size) return [];
+    try { if (!sugData) await loadSugData(); } catch (e) { }
+    return Array.from(seen).slice(0, 5).map(([c, as]) => {
+      if (as === 'prefix') return trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', c, c === 'k' ? '1000' : '1000000');
+      const it = as === 'unit' ? sugData && sugData.byText.get(own({ l: 'L', o: 'B' }, c) || c) : (catalogs.variables || []).find((x) => x.name === c || x.abbr === c || x.name === own({ G: 'newtonian_constant' }, c)), name = it ? unitNote(it) || it.name : c;
+      return as === 'unit' ? trf('t.was-taken-as-the-unit-for-an.702cc2', '"{0}" was taken as the unit {1}; for an unknown, use x, y or z', '「{0}」は単位の「{1}」として計算しました。未知数には x、y、z を使ってください', c, name)
+        : trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', c, name);
+    });
+  };
   // after "to", before anything is typed
   function conversionChips(src) {
     const found = unitsIn(src);

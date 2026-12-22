@@ -291,6 +291,8 @@
         const X = await vtXs(toInternal(inA.value).trim(), toInternal(inB.value).trim(), toInternal(inS.value).trim());
         if (!live()) return;
         if (X.msg) { msg.textContent = X.msg; if (X.bad && p.in[X.bad]) p.in[X.bad].setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
+        const letters = await Bridge.letterNotes([f]); // ((2.2.1) 2a x: a read as the are)
+        if (!live()) return;
         tbody.textContent = ''; p.rows = []; btns.hidden = true;
         for (let i = 0; i < X.xs.length; i++) {
           status.textContent = trf('t.calculating.ec686b', 'Calculating {0} / {1}', '計算中 {0} / {1}', i + 1, X.xs.length);
@@ -315,7 +317,7 @@
         }
         const slow = p.rows.filter((r) => r.v.slow && !r.v.big).length, big = p.rows.filter((r) => r.v.big).length;
         status.textContent = trf('t.rows.1b97d0', '{0} rows', '{0} 行', X.xs.length) + (slow ? tr('t.x.b858cb', ' ', '') + trf('t.rows-took-too-long-so-they.81db3b', '(“…”: {0} rows took too long, so they were stopped)', '（「…」の {0} 行は時間がかかるので止めました）', slow) : '') +
-          (big ? tr('t.x.b858cb', ' ', '') + trf('t.rows-too-large-to-work-out.76eb8c', '(“…”: {0} rows too large to work out)', '（「…」の {0} 行は大きすぎて計算できません）', big) : '');
+          (big ? tr('t.x.b858cb', ' ', '') + trf('t.rows-too-large-to-work-out.76eb8c', '(“…”: {0} rows too large to work out)', '（「…」の {0} 行は大きすぎて計算できません）', big) : '') + letters.map((t) => ' ' + t).join('');
         btns.hidden = false;
       }, 350);
       p.run = run;
