@@ -4741,6 +4741,7 @@
     "function-name-characters": () => "函數名稱含有不能使用的字元",
     "variable-name-characters": () => "變數名稱含有不能使用的字元",
     "built-in-name": (p1) => "「" + p1 + "」是內建名稱，不能使用",
+    "definition-uses-itself": (n) => "「" + n + "」的定義用到了它自己",
     "to-in-function": () => "函數的運算式中不能使用「to」",
     "no-user-definition": (p1) => "找不到自訂定義「" + p1 + "」",
     "no-google-play": () => "這部裝置無法使用 Google Play",

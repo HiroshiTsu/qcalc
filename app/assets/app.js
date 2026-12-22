@@ -3954,6 +3954,7 @@
     [/^The function name contains characters that cannot be used$/, () => '関数名に使えない文字が含まれています', 'function-name-characters'],
     [/^The variable name contains characters that cannot be used$/, () => '変数名に使えない文字が含まれています', 'variable-name-characters'],
     [/^"(.+)" is a built-in name and cannot be used$/, (m, n) => '「' + n + '」は組み込みの名前なので使えません', 'built-in-name'],
+    [/^The definition of "(.+)" uses itself$/, (m, n) => '「' + n + '」の定義が、めぐって自分自身を使っています。ユーザー定義で直してください', 'definition-uses-itself'], // ((2.2.1, BR-2)
     [/^"to" cannot be used in the expression of a function$/, () => '関数の式に「to」は使えません', 'to-in-function'],
     [/^There is no user definition "(.+)"$/, (m, n) => 'ユーザー定義の「' + n + '」が見つかりません', 'no-user-definition'],
     [/^Google Play is not available on this device$/, () => 'この端末では Google Play を利用できません', 'no-google-play'],

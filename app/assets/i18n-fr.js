@@ -4737,6 +4737,7 @@
     "function-name-characters": () => "Le nom de la fonction contient des caractères non autorisés",
     "variable-name-characters": () => "Le nom de la variable contient des caractères non autorisés",
     "built-in-name": (p1) => "« " + p1 + " » est un nom intégré et ne peut pas être utilisé",
+    "definition-uses-itself": (n) => "La définition de « " + n + " » s’utilise elle-même",
     "to-in-function": () => "« to » ne peut pas être utilisé dans l’expression d’une fonction",
     "no-user-definition": (p1) => "Il n’existe aucune définition personnalisée « " + p1 + " »",
     "no-google-play": () => "Google Play n’est pas disponible sur cet appareil",

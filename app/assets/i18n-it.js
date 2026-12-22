@@ -4733,6 +4733,7 @@
     "function-name-characters": () => 'Il nome della funzione contiene caratteri non ammessi',
     "variable-name-characters": () => 'Il nome della variabile contiene caratteri non ammessi',
     "built-in-name": (n) => '«' + n + '» è un nome integrato e non si può usare',
+    "definition-uses-itself": (n) => 'La definizione di «' + n + '» usa sé stessa',
     "to-in-function": () => '«to» non si può usare nell’espressione di una funzione',
     "no-user-definition": (n) => 'Non esiste una definizione dell’utente «' + n + '»',
     "no-google-play": () => 'Google Play non è disponibile su questo dispositivo',

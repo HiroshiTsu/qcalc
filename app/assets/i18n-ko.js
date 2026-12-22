@@ -4740,6 +4740,7 @@
     "function-name-characters": () => "함수 이름에 쓸 수 없는 문자가 있습니다",
     "variable-name-characters": () => "변수 이름에 쓸 수 없는 문자가 있습니다",
     "built-in-name": (p1) => "‘" + p1 + "’은(는) 내장된 이름이라 쓸 수 없습니다",
+    "definition-uses-itself": (n) => "‘" + n + "’의 정의가 자기 자신을 사용합니다",
     "to-in-function": () => "함수의 식에는 ‘to’를 쓸 수 없습니다",
     "no-user-definition": (p1) => "사용자 정의 ‘" + p1 + "’을(를) 찾을 수 없습니다",
     "no-google-play": () => "이 기기에서는 Google Play를 쓸 수 없습니다",
