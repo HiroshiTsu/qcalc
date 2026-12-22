@@ -69,6 +69,11 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 14:2x、レビュー担当）束 review/integ-221-j を 5a6cf2d0 に進めた。**
+  - 足したもの（読んだ。どれもよい）：feature/ui-221 の先端（記録と試験、bcccf0f3）、fix/hex-exp-221（HX-1、高）、fix/pow-post-221（PP-1）。check の 80 の手順は手元で合格。CI は待ち。
+  - **オーナーの決定（D-116）：** ST-2＝度の設定の積分の途中式の説明を直す。CE-1＝「式をコピー」は画面と同じ書き方。GR-5＝スライダーに打った値は打ったとおり。GR-16＝断面の「2s」は 2 × s。前の 2 つは QCalc実装3、後の 2 つは QCalc実装2。
+  - **QCalc実装5 の次の仕事：公開の準備（feature/release-prep-221）。** リリースノート（15 の言語・地域）、device-221.md、写真のスクリプトの確かめ。写真と PDF は、直しが全部そろった後に 1 回だけ。
+  - 次の束に回すもの：fix/convert-answer-221（CV-3、高。QCalc実装3 が直している）。
 - **（12-22 14:1x、レビュー担当）その次の束 review/integ-221-j（a665098e）を作った。** review/integ-221-i（e38272c5、CI は途中。変異試験 1/2 は合格）の中身を全部含む。
   - 足したもの（読んだ。どれもよい）：fix/graph-low-221（GR-1〜4・6・8・12・17・22・25）、fix/reset-replace-221（RS-2）、fix/old-kept-guard-221（T7 の見張り）、fix/symdict-angle-221（SD-1）。
   - QCalc実装3 の「log-product を先に」は済み：review/integ-221-i の e38272c5 に入っている。同じ所の試験も足した（SY-07）。
