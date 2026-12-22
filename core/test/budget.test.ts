@@ -19,14 +19,17 @@
 // ((2.2.1, refactor/reading-symbols-221 with fix/bars-joined-221) the readings of |x|, of names before brackets and of the ledger's signs: 261,691 →
 // 269,031 bytes. The keys drawn (as above, measured twice): 236 237, 221 211 ms before (7c87b404), 243 220, 216 234 ms after: no difference above
 // the noise. The budget 265,000 → 275,000.
+// ((2.2.1, fix/args-semicolon-221) factorials of values that are not whole, ";" between the values of a call, words right after brackets: 269,031 →
+// 275,600 bytes. The keys drawn (as above, measured twice): 363 369, 414 390 ms before (0eebaa54), 350 381, 369 328 ms after: no difference above the
+// noise. The budget 275,000 → 280,000.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { nameIndex, LANGS } from '../src/symbols.ts';
 
-test('the core script app/assets/qalc-core.js stays under 275,000 bytes', () => {
+test('the core script app/assets/qalc-core.js stays under 280,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 275000, n + ' bytes');
+  assert.ok(n < 280000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {

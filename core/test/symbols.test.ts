@@ -43,7 +43,7 @@ const READ: readonly (readonly [string, string])[] = [
   // heaviside, dirac and totient until then: those by their names); only the three that were errors are functions: ζ(s), ζ(s, a) → zeta,
   // ψ(x) → digamma, β(a, b) → beta (Γ(x) → gamma above). A letter in a run (aζ), after \, defined by the user, or with other arguments stays a letter
   ['θ(x)', '\\θ(x)'], ['φ (10)', '\\φ (10)'], ['δ(0)', '\\δ(0)'], ['μ(6)', '\\μ(6)'],
-  ['ζ(2)', 'zeta(2)'], ['ζ (3)', 'zeta (3)'], ['ζ(2, 3)', 'zeta(2, 3)'], ['ζ(2; 3)', 'zeta(2; 3)'], ['2ζ(3)', '2zeta(3)'], ['ζ(ζ(2))', 'zeta(zeta(2))'],
+  ['ζ(2)', 'zeta(2)'], ['ζ (3)', 'zeta (3)'], ['ζ(2, 3)', 'zeta(2, 3)'], ['ζ(2; 3)', 'zeta(2, 3)'], ['2ζ(3)', '2zeta(3)'], ['ζ(ζ(2))', 'zeta(zeta(2))'],
   ['ζ(1, 2, 3)', '\\ζ(1, 2, 3)'], ['ζ()', '\\ζ()'], ['ζ( )', '\\ζ( )'], ['ζ(2', '\\ζ(2'], ['ζ', '\\ζ'], ['aζ(2)', 'a\\ζ(2)'], ['\\ζ(2)', '\\ζ(2)'],
   ['ψ(1)', 'digamma(1)'], ['ψ(1, 2)', '\\ψ(1, 2)'], ['ψ([1, 2])', 'digamma([1, 2])'],
   ['β(2, 3)', 'beta(2, 3)'], ['β (2, 3) + 1', 'beta (2, 3) + 1'], ['β(2, (3, 4))', 'beta(2, (3, 4))'], ['β(2)', '\\β(2)'], ['β([2, 3])', '\\β([2, 3])'],
@@ -76,7 +76,7 @@ test('readSymbols: what each symbol becomes before the engine', () => {
 test('readSymbols: a text without the symbols is not changed (random ASCII expressions, every character of the page keys)', () => {
   let seed = 12345;
   const rnd = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
-  const ALPH = '0123456789+-*/^().,; xyzabcnperm=<>!%[]{}|&~sincotaqrt ';
+  const ALPH = '0123456789+-*/^()., xyzabcnperm=<>!%[]{}|&~sincotaqrt '; // (not ";": in ( ) it is written ",", NG-15)
   for (let k = 0; k < 20000; k++) {
     let s = '';
     for (let j = rnd(40); j > 0; j--) s += ALPH[rnd(ALPH.length)];
@@ -566,3 +566,11 @@ test('QRF-47: readings says ¬(1≦2) and ¬(1≧2) as not, as readSymbols sends
   assert.deepEqual(readings('¬(12)').map((r) => r.kind), ['not-bits']);
 });
 
+test('NG-15 ";" between the values of a call is ","; the rows of a matrix keep it, also a text in quotes and brackets not closed', () => {
+  for (const [s, want] of [['integrate(2x; x)', 'integrate(2x, x)'], ['gcd (12; 8) + 1', 'gcd (12, 8) + 1'], ['max(1;[1, 2; 3, 4];min(2;3', 'max(1,[1, 2; 3, 4],min(2,3'], ['[max(1; 2); 3]', '[max(1, 2); 3]'], ['(1; 2)', '(1, 2)'],
+    ['max("a;(b"; 2)', 'max("a;(b", 2)'], ['max(1; "a"; [1; 2])', 'max(1, "a", [1; 2])'], ['(1); 2', '(1); 2'], ['{1; 2}', '{1; 2}'], ['1; 2', '1; 2'], ['[1; 2', '[1; 2'], [');(1;2)', ');(1,2)'], ['log₂(8); 3', 'log(8, 2); 3']] as const)
+    assert.equal(readSymbols(s), want, s);
+});
+test('NG-11 a number after a power is one of its own: x²2log₂ 8 is x² · 2 log₂ 8', () => {
+  for (const [s, want] of [['x²2log₂ 8', 'x²2log(8, 2)'], ['3²2log₂(8)', '3²2log(8, 2)'], ['2^3²1.5log₂ 8', '2^3²1.5log(8, 2)'], ['cos²3log₂.8', 'cos²3log(.8, 2)'], ['x2log₂ 8', 'x2log₂ 8'], ['x₂2log₂ 8', 'x₂2log₂ 8']] as const) assert.equal(readSymbols(s), want, s);
+});

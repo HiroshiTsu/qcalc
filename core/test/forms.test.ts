@@ -35,7 +35,7 @@ test('RF6 50%² is (50%)²', () => all([
 ]));
 test('RF7 what the engine reads well stays as typed', () => {
   same(['', 'x', '2x²', 'sin²(x)', 'sin² x', 'sin^2(x)', 'sin⁻¹(x)', 'ln⁻¹(x)', 'ln(x)²', 'ln x', 'ln 2x²', 'ln x!', 'ln sin(x)', 'ln √x', '√2x', '√(2)', '√16²', '2^50%²', 'x²%²', '50%', '50%+2', '50%3', '3^2!', '2e3^2', '2e3', '5e-2x', '(5e-2)²', '0x1E3²', '0x1E-6', 'x2e3',
-    'sinx²', 'xln²', 'maxln²(x)', '\\ln²(x)', 'ln²', 'ln²(x', 'ln² +', 'ln^2', ')%²', '%²', '#1²', 'log_x²(3)', 'log2(8)', 'log2x', 'ln2(x)', 'round(2.5)', 'abs(x)²', '√', '√²', '√ ', '7'.repeat(50) + '²']);
+    'sinx²', 'xln²', 'maxln²(x)', '\\ln²(x)', 'ln²', 'ln² +', 'ln^2', ')%²', '%²', '#1²', 'log_x²(3)', 'log2(8)', 'log2x', 'ln2(x)', 'round(2.5)', 'abs(x)²', '√', '√²', '√ ', '7'.repeat(50) + '²']);
 });
 test('RF8 the operand of log₂ and ∜ may be a function without brackets, and log₂² a power', () => {
   for (const [t, s] of [['log₂ sin x', 'log(sin x, 2)'], ['log₂ sin x y', 'log(sin x, 2) y'], ['∜ln 5', 'root(ln 5, 4)'], ['log₂ sin² x', 'log(sin² x, 2)'], ['log₂ sin²x', 'log(sin²x, 2)'], ['log₂²(8)', 'log(8, 2)^(2)'], ['log₂² 8 + 1', 'log(8, 2)^(2) + 1'], ['log₂²(log₃ 9)', 'log(log(9, 3), 2)^(2)'], ['log₂ sin(x)', 'log(sin(x), 2)'], ['log₂ sinx', 'log(sinx, 2)'], ['log₂ sin', 'log(sin, 2)']]) assert.equal(readSymbols(t), s, t);
@@ -200,4 +200,13 @@ test('RF34 the space before the brackets of a function goes: ln sin (3) was ln(s
 test('RF35 50% after a power, before mod, a power or a factorial, is 0.5: tan²50% mod 6 left the % out', () => {
   for (const [s, want] of [['tan²50% mod 6', 'tan²(50%) mod 6'], ['2²50%²', '2²(50%)²'], ['2²3²!', '2²(3²)!'], ['50%!', '(50%)!'], ['min²(1, 2)', 'min(1, 2)^(2)']] as const) assert.equal(readForms(s), want, s);
   for (const s of ['2^50%²', '2 min²', '5 min² + 1', '3 min²(2)']) assert.equal(readForms(s), s, s);
+});
+test('RF36 (NG-13) a word between two values right after a number, brackets, a power, ! or %: (7)rem 5 was 35 rem', () => {
+  for (const [s, want] of [['(3)mod 2', '(3) mod 2'], ['3!mod 2', '3! mod 2'], ['3mod 2', '3 mod 2'], ['2.5rem 2', '2.5 rem 2'], ['x²mod 2', 'x² mod 2'], ['50%mod 2', '(50%) mod 2'], ['(7)and 5', '(7) and 5'], ['(7)or 8', '(7) or 8'], ['(7)xor(3)', '(7) xor (3)'],
+    ['5 mod(3)', '5 mod (3)'], ['5 mod (3)', '5 mod (3)'], ['5  mod 3', '5  mod 3'], ['[1, 2, 3]cross[3, 2, 1]', '[1, 2, 3] cross [3, 2, 1]'], ['|7|mod 5', 'abs(7) mod 5'], ['(3 km)to m', '(3 km) to m'], ['(1)mod(2)mod(3)', '(1) mod (2) mod (3)'], ['x mod(2)', 'x mod (2)'], ['π  rem(2)', 'π  rem (2)']] as const)
+    assert.equal(readForms(s), want, s);
+  for (const s of ['5mod(7, 3)', 'sin mod(2)', '7 and rem(5)', 'not rem(5)', 'sin rem(5)', '5 mod(7, 3)', '(2)rem(7; 3)', 'x2mod 3', 'a_1and 2', '(3)model', '(3)total', 'mod(7, 3)', '2 + mod(7, 3)', '3 % 2']) assert.equal(readForms(s), s, s);
+});
+test('RF37 a power of a function whose brackets are not closed yet: ln²(5 is ln(5)²', () => {
+  for (const [s, want] of [['ln²(5', 'ln(5)^(2)'], ['ln²(x', 'ln(x)^(2)'], ['gcd²(12, 8', 'gcd(12, 8)^(2)'], ['2[1, ln²(5', '2[1, ln(5)^(2)]'], ['{ln²((5', '{ln((5))^(2)}'], ['ln²(5) + (3', 'ln(5)^(2) + (3']] as const) assert.equal(readForms(s), want, s);
 });
