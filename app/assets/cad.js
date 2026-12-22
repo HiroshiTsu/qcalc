@@ -806,7 +806,8 @@
   const eNum = (x) => String(Number(Number(x).toPrecision(12)));
   const uPow = (u, k) => u + (k === 2 ? '²' : k === 3 ? '³' : '');
   const uEng = (u, k) => u + (k === 2 ? '^2' : k === 3 ? '^3' : '');
-  const fmtPt = (p, k) => '(' + p.map((x) => fmtN(x * (k === undefined ? CUR.k : k), SIG)).join(', ') + ')';
+  // ((2.2.1, CD-9) with the decimal comma “; ” between the coordinates: (1,5, 2,5) could be read as four numbers)
+  const fmtPt = (p, k) => '(' + p.map((x) => fmtN(x * (k === undefined ? CUR.k : k), SIG)).join(A.toDisplay('0.5').includes(',') ? '; ' : ', ') + ')';
   // a measured value: { what, x (a number), dim (1 a length, 2 an area, 3 a volume, 'deg' an angle, 'kg' a weight, 'pt' a point: p),
   // approx, unit } → its text, its expression, and its row of the table
   function valOf(v) {
@@ -1292,7 +1293,7 @@
       };
       const d = dir(e0.a, e0.b), fw = walk(e0.a, e0.b, d), bw = walk(e0.b, e0.a, d.map((x) => -x));
       const line = bw.reverse().concat(fw);
-      if (line.length > 2) return { kind: 'line', pts: line.map((k) => P[k]) };
+      if (line.length > 2 && window.CADP().straight(line.map((k) => P[k]))) return { kind: 'line', pts: line.map((k) => P[k]) };
       // a loop: each of its vertices on two of these edges
       const loop = [e0.a, e0.b];
       let prev = e0.a, cur = e0.b, shut = false;
@@ -1304,15 +1305,8 @@
         loop.push(w); prev = cur; cur = w;
       }
       if (!shut || loop.length < 6) return { kind: 'line', pts: [P[e0.a], P[e0.b]] };
-      const L = loop.map((k) => P[k]), c = [0, 1, 2].map((k) => L.reduce((s, p) => s + p[k], 0) / L.length), rs = L.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]));
-      const r = rs.reduce((s, x) => s + x, 0) / rs.length;
-      let per = 0; for (let k = 0; k < L.length; k++) { const p = L[k], q = L[(k + 1) % L.length]; per += Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]); }
-      // (round: every point within 1.5 % of the mean distance from the middle, and in one plane)
-      let nx = 0, ny = 0, nz = 0;
-      for (let k = 0; k < L.length; k++) { const p = L[k], q = L[(k + 1) % L.length]; nx += (p[1] - q[1]) * (p[2] + q[2]); ny += (p[2] - q[2]) * (p[0] + q[0]); nz += (p[0] - q[0]) * (p[1] + q[1]); }
-      const nl = Math.hypot(nx, ny, nz) || 1, flat = L.every((p) => Math.abs(((p[0] - c[0]) * nx + (p[1] - c[1]) * ny + (p[2] - c[2]) * nz) / nl) <= 0.015 * r);
-      const round = flat && rs.every((x) => Math.abs(x - r) <= 0.015 * r);
-      return { kind: round ? 'round' : 'loop', pts: L, r, c, per };
+      const L = loop.map((k) => P[k]), o = window.CADP().loopOf(L);
+      return o.kind === 'corners' ? { kind: 'line', pts: [P[e0.a], P[e0.b]] } : Object.assign({ pts: L }, o);
     }
     // (STEP: the point of the model under the finger, nearest the eye: a ray against the triangles of the file)
     function pickFace(x, y) {
