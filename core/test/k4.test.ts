@@ -3,6 +3,7 @@
 //   persist  the keys the page saves and their kinds; an expression typed is kept in the engine's form with its number format (WW-2)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { linear } from './linear.ts';
 import { scope, settingsKey, SAMPLES } from '../src/fresh.ts';
 import { registry, PAGE_KEYS, cellWord } from '../src/persist.ts';
 import { readFileSync } from 'node:fs';
@@ -381,9 +382,9 @@ test('M4-5: the tools of IT and AR are registered: a number is kept with its for
     assert.equal(there(w, COMMA, DOT), w); assert.equal(there(w, DOT, COMMA), w);
   }
   // (long texts: read at once)
-  const at = Date.now(), long = '1,1 '.repeat(20000) + 'x';
+  const long = '1,1 '.repeat(20000) + 'x';
   assert.equal(there(long, COMMA, DOT), long); assert.equal(there('1'.repeat(50000) + '!', COMMA, DOT), '1'.repeat(50000) + '!');
-  assert.ok(Date.now() - at < 1500);
+  linear('1,1 1,1 …', 5000, (n) => { there('1,1 '.repeat(n) + 'x', COMMA, DOT); }); linear('111…!', 12500, (n) => { there('1'.repeat(n) + '!', COMMA, DOT); });
   assert.equal(R.filePart('qalc.it.setvars'), 'defs'); assert.equal(R.filePart('qalc.it.pcm'), 'settings'); assert.equal(R.filePart('qalc.ar'), 'settings');
   assert.deepEqual(R.resetKeys('defs', ['qalc.it.pcm', 'qalc.it.setvars']), ['qalc.it.setvars']);
   assert.ok(R.resetKeys('settings', ['qalc.it.pcm', 'qalc.ar']).includes('qalc.it.pcm'));

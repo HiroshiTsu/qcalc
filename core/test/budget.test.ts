@@ -31,7 +31,7 @@ test('the core script app/assets/qalc-core.js stays under 275,000 bytes', () => 
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {
   for (const l of LANGS) {
-    const t0 = performance.now(), a = nameIndex(l), ms = performance.now() - t0;
+    const t0 = process.cpuUsage(), a = nameIndex(l), used = process.cpuUsage(t0), ms = (used.user + used.system) / 1000; // (the processor's time: the clock goes on while others have it)
     assert.ok(ms < 50, l + ' ' + ms.toFixed(1) + ' ms');
     assert.ok(a.length > 100, l + ' ' + a.length);
   }

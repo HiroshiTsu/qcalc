@@ -1,6 +1,7 @@
 // core/src/symbols.ts, barsOf (fix/draw-bars-221): which bars are the two of an absolute value.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { linear } from './linear.ts';
 import { barsOf, readSymbols } from '../src/symbols.ts';
 import { beforeNumber } from '../src/functions.ts';
 import { readForms } from '../src/forms.ts';
@@ -14,7 +15,7 @@ test('BR1 the two bars of an absolute value', () => {
 test('BR2 no absolute value: or, a norm, bars that do not pair', () => {
   for (const s of ['x|y', '5|3|1', '5 | 3 | 1', '5|0x1F|1', 'true||false', '5||3', '||x||', '||[3, 4]||', '2||x||', '(|x)|', '(x|)', '|x]|', '|', 'x|', '||', '2|3|4|5']) assert.equal(inside(s), null, s);
 });
-test('BR3 in a time that grows with the length', () => { const t0 = Date.now(); assert.equal(barsOf('|' + '9'.repeat(200000) + '|').pairs.length, 1); assert.equal(barsOf('|x|+'.repeat(20000) + '1').pairs.length, 20000); assert.equal(readSymbols('log₂|x|+'.repeat(3000) + '1'), 'log(|x|, 2)+'.repeat(3000) + '1'); assert.ok(Date.now() - t0 < 2000); });
+test('BR3 in a time that grows with the length', () => { assert.equal(barsOf('|' + '9'.repeat(200000) + '|').pairs.length, 1); assert.equal(barsOf('|x|+'.repeat(20000) + '1').pairs.length, 20000); assert.equal(readSymbols('log₂|x|+'.repeat(3000) + '1'), 'log(|x|, 2)+'.repeat(3000) + '1'); linear('|x|+…', 5000, (n) => { barsOf('|x|+'.repeat(n)); }); linear('log₂|x|+…', 500, (n) => { readSymbols('log₂|x|+'.repeat(n)); }); });
 // ((fix/bars-joined-221) one place, barsOf, read by forms.ts: ln|x|² is ln(|x|²), as ln x² (the reviewer, 12-22 21:16), and ln|x|y is ln(|x|)·y, as after
 // brackets; the other two are only brackets more. The values: tests/reading/decided.cjs)
 test('BR4 written for the engine', () => {
