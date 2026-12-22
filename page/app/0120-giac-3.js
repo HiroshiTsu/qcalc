@@ -997,6 +997,7 @@
     fadesIn(root); // (1.16.2, S2, S3)
     if (inHist) placeNumbers(); // ((1.16.3, W2) ⤢ where something goes past the edge)
   }
+  document.addEventListener('qc-width', () => fitMatrices(histEl)); // ((2.2.1, UI-02) the lines of the history got narrower or wider (choosing lines))
   // ((1.17.1, the owner's request of 11-29 16:03 (C①)) a short line of the history in one row: "#12  12 × 7 = 84", when its expression
   // and its answer fit in one row at the size of now (nothing made smaller for it). Two rows as before for a line that does not
   // fit, a matrix or math notation, the exact and the approximate answers, a note, a message, the line being edited (and the line

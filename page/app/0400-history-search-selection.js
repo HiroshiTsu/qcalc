@@ -100,7 +100,7 @@
     selBar.hidden = false;
     for (const it of histEl.querySelectorAll('.h-item')) it.classList.remove('sel');
     refreshSteps();
-    refitLines(); // ((2.2.1, UI-02) the lines are 32 px narrower beside their boxes: "× 10⁶⁰" was cut to "× 10⁶")
+    document.dispatchEvent(new Event('qc-width')); // ((2.2.1, UI-02) the lines are 32 px narrower beside their boxes: "× 10⁶⁰" was cut to "× 10⁶")
     // ((K-C) many: the lines found by the search, all selected at once
     if (many) {
       for (const it of histEl.querySelectorAll('.h-item')) if (many.indexOf(it._h) >= 0) { histSel.add(it._h); it.classList.add('sel'); it.setAttribute('aria-selected', 'true'); }
@@ -117,7 +117,7 @@
     selBar.hidden = true;
     for (const it of histEl.querySelectorAll('.h-item.sel')) { it.classList.remove('sel'); it.removeAttribute('aria-selected'); }
     refreshSteps();
-    refitLines(); // ((2.2.1, UI-02) and as wide as before)
+    document.dispatchEvent(new Event('qc-width')); // ((2.2.1, UI-02) and as wide as before)
     focusExpr();
     return true;
   }

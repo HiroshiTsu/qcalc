@@ -145,7 +145,7 @@
       if (!up()) return;
       const say = tr('t.tap-an-axis-to-turn-around.be72e7', 'Tap an axis to turn around it. Drag an edge ↔ to change the range.', '軸をタップすると、回す軸が変わります。端の ↔ をドラッグすると、範囲が変わります');
       toast(say, 6000);
-      const gone = new MutationObserver(() => { if (up()) return; gone.disconnect(); if ($('#toast').textContent === say) hideToast(); });
+      const gone = new MutationObserver(() => { if (up()) return; gone.disconnect(); if ($('#toast').textContent === say) $('#toast').classList.remove('show'); });
       gone.observe(node, { attributes: true, attributeFilter: ['class'] });
     }, 400);
   }
