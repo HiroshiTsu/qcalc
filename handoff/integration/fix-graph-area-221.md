@@ -24,13 +24,13 @@
 4. 暫定対策：なし。
 5. 恒久対策：engineOpts.value を、10 進・指数の書き方は自動・分数は「近似値を頼むときは小数、ほかは自動」にした。頼む所で名前を書いた設定（fraction: 'fraction' など）はそのまま。見せる答え（面積）は、今までどおり設定の形（5/4、0x1.4）。
 6. 横展開：同じ関数を使う交点・零点・極値・回転体・領域・図形の大きさ・統計・為替も、同時に直る。
-7. 再発防止試験：GA-05・GA-06、GA14（分数の 5 つの設定と 16 進）。直す前は「分数」「帯分数」「16 進」で落ちる。
+7. 再発防止試験：GA-05・GA-06、GA-07（0240 の revSolve。直しは engineOpts.value だけで、0240 には触っていない）、GA14（分数の 5 つの設定と 16 進）。直す前は「分数」「帯分数」「16 進」で落ちる。
 8. 効果確認：下の「確かめ」。
 9. 残存リスク：角度の設定は今までどおり使う（グラフは設定の角度で描く決まり）。
 
 ## 確かめ（流したものだけ）
 
-- graph-area-221.cjs 6/6（7d7c7f3a では 5 件落ちる）。test-grapharea221.js 11/11（7d7c7f3a では 6 件落ちる）。test-valueopts221 6/6、test-review8graph 10/10。どちらも実エンジン（Giac なし）。
+- graph-area-221.cjs 7/7（7d7c7f3a では 6 件落ちる）。test-grapharea221.js 11/11（7d7c7f3a では 6 件落ちる）。test-valueopts221 6/6、test-review8graph 10/10。どちらも実エンジン（Giac なし）。
 - tests/refactor の .cjs を全部流した。落ちた 5 つのうち、chatgpt-review-221（A5）は直す前の基点でも落ちる。i18n-ids・qrf-sets-case・typed-before は引数の要る試験を引数なしで流したため、math3d は手元の履歴にないコミットを読むため。CI で確かめる。
 - ratchet（numbers 519 → 518、engine 93 → 92 に下げた）、build:app、map、tsc。
 - 画面の文は変えていない（10 言語の訳なし）。
