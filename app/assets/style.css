@@ -823,7 +823,7 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
   padding: 8px 6px;
   font-size: 15px;
 }
-.plot-range > span { white-space: nowrap; }
+.plot-range > span { white-space: nowrap; } .plot-range > .form-hint { white-space: normal; min-width: 0; overflow-wrap: anywhere; } /* ((2.2.1, UI-19) a sentence there, "Part 1: …", went on past the edge, up to 553 px) */
 /* 2D / 3D switch */
 .seg {
   display: flex;
@@ -3700,7 +3700,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .cad-mres .geo-val, .cad-vrows .geo-val { overflow-wrap: anywhere; }
 .cad-mtab { margin-top: 8px; }
 .cad-matrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
-.cad-mat { max-width: 100%; min-height: 48px; flex: 1 1 100%; min-width: 0; padding-inline: 8px; } /* ((2.2.1, UI-18) the whole width: the longest material lost its last letters) */
+.cad-mat { max-width: 100%; min-height: 48px; flex: 1 1 100%; min-width: 0; padding-inline: 8px; font-size: .94em; } /* ((2.2.1, UI-18) the whole width: the longest material lost its last letters) */
 .cad-own { width: 9em; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 16px; }
 .cad-own[hidden] { display: none; }
 .cad-vx { display: block; color: var(--muted); font-size: 12px; }

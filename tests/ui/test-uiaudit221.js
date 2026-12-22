@@ -14,11 +14,12 @@ const { audit } = require('./lib-ui-audit.js');
 const { GIAC, LOOKS, LOOK_SCREENS, STARTS, screens, home, LINES, sleep } = require('./lib-ui-screens.js');
 const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
 const FILE = path.join(__dirname, 'ui-audit-limits.json');
-const MOST = { wide: 0, cut: 2, dots: 68, over: 14, tap: 1040, color: 0, name: 0 };
+// (dots 68 → 72: the files of CAD open are looked at since the second round, four of them in Spanish at 200 %)
+const MOST = { wide: 0, cut: 2, dots: 72, over: 14, tap: 1040, color: 0, name: 0 };
 // every language at 360 px, the longest also at 320, with the text at 200 %, on its side and wide; the dark look twice
 const CONFIGS = ['360x740/en', '360x740/ja', '360x740/de', '360x740/es', '360x740/fr', '360x740/it', '360x740/pt-BR', '360x740/id', '360x740/ko', '360x740/zh-TW',
   '320x640/de', '320x640/ja/dark', '320x640/es/fs', '411x891/fr/fs/dark', '740x360/de', '640x900/fr', '900x1000/de',
-  // (a colour and two of the calculators of QCalc Pro, on the screens of LOOK_SCREENS; all twelve: --looks)
+  // (a colour and two of the calculators of QCalc Pro, on the screens of LOOK_SCREENS; all twelve: --looks; what is tapped has the size of 360x740/en there)
   '360x740/en/theme:green', '360x740/en/skin:silver', '360x740/en/skin:navy/dark'];
 const COMMA = ['de', 'es', 'fr', 'it', 'id', 'pt-BR'];
 const args = process.argv.slice(2), opt = (n) => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1]; };
@@ -73,7 +74,7 @@ async function walk(browser, cfg) {
       await home(H.page);
       if (await s.run(H) === false || s.quiet) continue;
       if (shots) await H.page.screenshot({ path: path.join(shots, cfg.replace(/\//g, '-') + '_' + s.id + '.jpg'), type: 'jpeg', quality: 60 });
-      a = await measure(H.page, { tap: s.tap !== false, few: s.long, hist: s.id === 'calc' || /^hist-s/.test(s.id) });
+      a = await measure(H.page, { tap: s.tap !== false && !cfg.includes(':'), few: s.long, hist: s.id === 'calc' || /^hist-s/.test(s.id) });
     } catch (e) { R[s.id] = { error: String(e.message).split('\n')[0] }; continue; }
     R[s.id] = a;
   }
@@ -86,7 +87,7 @@ async function walk(browser, cfg) {
       if (m.run) await m.run(G);
       await sleep(600);
       if (shots) await G.page.screenshot({ path: path.join(shots, cfg.replace(/\//g, '-') + '_' + id + '.jpg'), type: 'jpeg', quality: 60 });
-      R[id] = await measure(G.page);
+      R[id] = await measure(G.page, { tap: !cfg.includes(':') });
       await G.ctx.close();
     } catch (e) { R[id] = { error: String(e.message).split('\n')[0] }; }
   }
