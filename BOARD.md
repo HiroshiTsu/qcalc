@@ -17,7 +17,13 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
-- **（12-23 01:00、レビュー担当）束 dd：review/integ-221-dd（33f304ef）＝ cc ＋ fix/factorial-221 0eebaa54（NG-1 高、2²3²! 高、NG-2・3・7、SL-8）＋ calculus-sweep d712c2d0。手元の CI の段 90 は全部合格。CI に流した。次の枝の基点は dd。test-upgrade221 は束 bb で「.」「,」とも 7/7。**
+- **（12-23 01:48、レビュー担当）束 ff：review/integ-221-ff（49f00c5e）＝ dd ＋ fix/bars-nested-221 cb6b85c9 ＋ fix/args-semicolon-221 79c0523b ＋ fix/graph-constant-221 d056affb ＋ test/tree-oracle-221 959f2be1 ＋ 試験の直し（TK03 は履歴を書き終わる前に読んでいた。核の上限は 295,000 バイト）。次の枝の基点は ff。**
+  - 束 ff で式の木を流した（種 77 で 5 万式、種 1 で 2 万式）。NG-1・9・10・13・15 と 21 は直っている。残りは次のとおり。tree-known.json に書いた。**直したら、その行を消すこと。**
+  - **QCalc実装2 ← fix/bars-end-221**：NG-22（高、知らせなし）：最後の縦棒が続き、その後に何かあるとき。`|2 |5.13|| 3` = 1（30.78）、`2||2|| - 2%` = 1（3.92）、`2 ||2|| - 2` = 1（2）、`||2|| ||2| - 2|` = 8（0）。「||」を「または」と読んでいる。束 ee の mutate で symbols.ts の縦棒の所に残った変異（約 20）も、試験を足して防ぐ。
+  - **QCalc実装 ← fix/percent-args-221**：NG-17（高）`1 000% mod 7`・`1 389%^2`。NG-18（高）`diff(x!, x)`：エンジンは変えずに、diff の中の変数を含む「!」を gamma( + 1) にして渡す（`diff(gamma(x+1), x)` は正しい）。NG-19（中）`normdist(2, 2%, 2)`：引数が「数%」だけのとき、(数/100) にして渡す。mutate の残り：forms.ts の `if (call) end = close[k] === -1 ? …`、symbols.ts の givenNames と LETTER_RUN の 2 行。
+  - **QCalc実装3 ← fix/integral-names-221**：NG-16 の残り（高）`∫(2x, x)`・`integral(2x, x)` = −∞、`∫(2, x)` = +∞（integrate の別名が vars.ts の表にない。ほかの関数の別名も全部）。NG-20（中）`∫(t^2, 1, 3, t)`。次に、1 文字を単位・定数と読んだ知らせ（下の決定）。
+  - **決定（1 文字の知らせ、D-130 の続き）**：読み方は変えない。①変数を取る関数（integrate・diff・solve・limit・taylor・sum・product・romberg・extremum・replace・genvector・coeff）と、2D・3D のグラフ、値の表で、式の中の 1 文字を単位・定数・接頭語と読んだら、`2a x`・`ax`・`a(x+1)`・`a²x` の形でも知らせる。②関数のないふつうの計算と where は、今のまま（答えに単位が見えるので）。③単位は今の文を使う。定数と接頭語は、新しい文 1 つ（「{0} を {1} と読みました」、10 言語）。④QalcCore.vars の 1 か所で文字を集め、知らせはそれだけを使う。
+- **（12-23 00:52、レビュー担当）束 dd：review/integ-221-dd（33f304ef）＝ cc ＋ fix/factorial-221 0eebaa54（NG-1 高、2²3²! 高、NG-2・3・7、SL-8）＋ calculus-sweep d712c2d0。手元の CI の段 90 は全部合格。CI に流した。次の枝の基点は dd。test-upgrade221 は束 bb で「.」「,」とも 7/7。**
   - **束 cc の CI の mutate で、symbols.ts の変異が 5 つ残った（bars と drawing-rem を合わせた所）。QCalc実装2 が fix/bars-nested-221 で試験を足して防ぐ**：① `const end = u !== j ? …`（−1 → 1）、② barsOf の `const h = BAR_HEAD.exec(before), head = …`（at + h.index の + → −）、③ `if (!from.or || (last === i - 1 && …` の s.slice(i + 1, …)（+ → −）、④⑤ barAt の `return -1` と `b === undefined ? -1 : b`（−1 → 1）。
   - SL-8：trace([1, 2; 3, 4]) はエンジンの中にあり、計算できる（前の「ない」は誤り）。2.2.1 は断るまま。tr( を trace( と読む直しは 2.3.0 の候補。
 - **（12-23 00:35、レビュー担当）束 cc：review/integ-221-cc（9318e251）＝ bb ＋ refactor/calculus-sweep-221 523e8241（CV-10〜19、高 6 つ）＋ fix/page-queue-221 6a97e6da（NG-14）＋ typed-before.cjs の許しの直し。CI と全体試験の試し流し 5 回目（run 51096729079）に流した。bb の CI は cc に含むので止めた。次の枝の基点は cc。**
