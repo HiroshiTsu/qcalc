@@ -73,6 +73,12 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 16:1x、レビュー担当）integration/2.2.1 を 39f942d6 → b61a2e4f に進めた（review/integ-221-m、CI は全部合格）。次の束は review/integ-221-n（e87cc89d）。**
+  - **GC-1（高、公開済みの 2.2.0 にもある）を直した**：`2 gcd(12, 8)` が 24（正しくは 8）、`3 lcm(4, 6)` が 312（36）。QCalc実装2 が見つけた。engineForm の G9 の 1 行（値をかっこで囲む）と、tests/refactor/gcd-product-221.cjs。QCalc実装4 の作業とぶつからないように、レビュー担当が直した。手元の確かめ 87 手順は合格。
+  - **QCalc実装2 の見直し（review/qcalc-impl2-221c 0a7ec1bc）を読んだ。よい。** 次は fix/reading-rest-221（基点 review/integ-221-n）で、高：FX-A・FX-B・FX-C・MV-A・MV-B、中：FX-D・FX-E・MV-C・MV-D・MV-E・TR-a・TR-b（オーナーの決定、D-120）。読み方の突き合わせの式に、gcd・lcm などの関数と「/」の前だけの空白を足す。
+  - **QCalc実装4：D-119 ①に、かっこのない形も足す（オーナーの決定、D-120）**：sin^2 x、sin^2x、cos^3 x、ln^2 x → (sin x)²。今は sin(2)·x、sin(2x)。sin^-1 は逆関数のまま。push の前に n を取り込む。
+  - 2.2.2 の一覧に足す：FX-G（道具の log(x) は常用対数、と画面に書く）、CD-a（同じ軸・同じ径の離れた穴）、見直しの「低」。
+  - 締め切り（D-117）の残り：F-2 の QCalc実装3 の分、D-119・D-120 の直し（QCalc実装4・QCalc実装2）。全体試験の直し（QCalc実装）。
 - **（12-22 15:4x、レビュー担当）全体試験の試し流し（run 50986630203、72803bbb、8 台、約 35 分）：263 本のうち 合格 252、不合格 3、対象外 8。項目 1,954 合格・19 不合格。** 本番としては数えない。QCalc実装 に理由調べと直しをお願いする（fix/full-test-ci-221）：
   - UI-test-lang122（ui-7、exit 2、0 秒）：tests/lib/i18n-catalog.cjs が木の node_modules/typescript を読む。full-test の準備（tests/ci/setup.sh）は tests/ci だけ npm ci するので、ない。**原因は確かめた。**
   - UI-test-names220（ui-2、exit 1、1 秒）：2 つ目の住所（2.1.1 のサーバー、8788）が要る。GitHub では立てていない。
