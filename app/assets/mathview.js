@@ -386,8 +386,9 @@
     right: (n, op) => (op === '÷' && n.t === 'imul') || ((op === '÷' || !!REST[op]) && (hasSci(n) || dots(n))),
     factor: (n) => openEnd(n) || divided(n), // (a factor before another one)
     next: (n) => based(n), // (a factor after another one: 2 · (0x1F))
-    base: complexBase, // (of a power, of ! % ° ′)
-    arg: (n) => !simpleArg(n) // (of ∫, ∑, lim, d/dx)
+    base: complexBase, // (of a power, of ! %)
+    raised: (n) => complexBase(n) || (n.t === 'post' && (n.op === '°' || n.op === '′')), // (of ° and ′, which are drawn as powers: one at a time)
+    arg: (n) => !simpleArg(n) || isSci(n) // (of ∫, ∑, lim, d/dx)
   };
   const paren = (s) => '\\left(' + s + '\\right)';
   const BIN = { '%': '\\mathbin{\\%}', '+': '+', '−': '-', '×': '\\times', '÷': '\\div', '±': '\\pm', mod: '\\bmod', rem: '\\,\\mathrm{rem}\\,', and: '\\;\\text{and}\\;', or: '\\;\\text{or}\\;' };
@@ -571,6 +572,8 @@
         return cb(n.tk) + at(n.tk, numTeX(n.v)) + ca(n.tk);
       }
       case 'id': return cb(n.tk) + at(n.tk, texId(n.v, n.tk && n.tk.unk)) + ca(n.tk);
+      case 'date': return '\\text{' + n.v + '}';
+      case 'norm': rich.v = true; return '\\left\\|' + T(n.e) + '\\right\\|';
       case 'str': return cb(n.tk) + at(n.tk, '\\text{“' + esc(n.v) + '”}') + ca(n.tk);
       case 'inf': return cb(n.tk) + at(n.tk, '\\infty') + ca(n.tk);
       case 'hole': return cb(n.tk) + at(n.tk, K && n.tk && K.hole === n.tk ? '\\htmlClass{q-hole}{\\square}' : '\\square') + ca(n.tk);
@@ -605,7 +608,7 @@
         return b + cb(n.tk) + '^{' + ex.replace('−', '-') + '}' + (pb ? ca(B.c) : '');
       }
       case 'post': {
-        return P('base', n.a) + cb(n.tk) + { '!': '!', '%': '\\%', '°': '^{\\circ}', '′': "'" }[n.op] + ca(n.tk);
+        return P(n.op === '°' || n.op === '′' ? 'raised' : 'base', n.a) + cb(n.tk) + { '!': '!', '%': '\\%', '°': '^{\\circ}', '′': "'" }[n.op] + ca(n.tk);
       }
       case 'rel': return T(n.a) + ' ' + cb(n.tk) + REL[n.op] + ca(n.tk) + ' ' + T(n.b);
       case 'conv': return T(n.a) + ' \\;' + cb(n.tk) + '\\rightarrow' + ca(n.tk) + '\\; ' + T(n.b);
@@ -656,7 +659,7 @@
 
   function call(n, rich, T, arg) {
     const a = n.args, name = n.name;
-    const vs = varSecond(name, a);
+    const vs = n.sure ? null : varSecond(name, a);
     const A = (i) => (a[i] ? T(strip(a[i])) : '\\square');
     const has = (i) => a[i] && a[i].t !== 'hole';
     const isVar = (x) => x && x.t === 'id' && Array.from(x.v).length === 1;
@@ -674,7 +677,7 @@
       case 'sqrt': rich.v = true; return around('\\sqrt{' + X(0) + '}');
       case 'cbrt': rich.v = true; return around('\\sqrt[3]{' + X(0) + '}');
       case 'root4': rich.v = true; return around('\\sqrt[4]{' + X(0) + '}');
-      case 'root': rich.v = true; return around('\\sqrt[' + X(1) + ']{' + X(0) + '}');
+      case 'root': rich.v = true; { const k = X(1); return around('\\sqrt[' + (k.includes(']') ? '{' + k + '}' : k) + ']{' + X(0) + '}'); }
       case 'abs': rich.v = true; return around('\\left|' + X(0) + '\\right|');
       case 'exp': rich.v = true; return around('e^{' + X(0) + '}');
       case 'floor': return '\\left\\lfloor ' + A(0) + '\\right\\rfloor';
@@ -702,7 +705,8 @@
         rich.v = true;
         const v = vs ? A(vs.v) : has(2) ? A(2) : 'x';
         const dir = !vs && has(3) ? ({ '1': '^{+}', '-1': '^{-}', '−1': '^{-}' }[T(strip(a[3])).replace(/\s/g, '')] || '') : '';
-        return '\\lim_{' + v + ' \\to ' + A(vs ? vs.at : 1) + dir + '} ' + arg(a[0] || { t: 'hole' });
+        const to = A(vs ? vs.at : 1);
+        return '\\lim_{' + v + ' \\to ' + (dir && to.includes('^') ? '{' + to + '}' : to) + dir + '} ' + arg(a[0] || { t: 'hole' });
       }
       case 'sum': case 'product': {
         rich.v = true;
@@ -733,6 +737,58 @@
     if (n.inv) return cb(n.nt) + head + ca(n.nt) + cb(n.inv) + '^{-1}' + ca(n.inv) + paren(a.map((x) => T(strip(x))).join(',\\, '));
     if (K) return cb(n.nt) + head + ca(n.nt) + cb(n.o) + paren(ca(n.o) + a.map((x, k) => (k ? ca(seps[k - 1]) : '') + T(strip(x)) + (k < last ? cb(seps[k]) : '')).join(',\\, ') + cb(n.c)) + ca(n.c);
     return head + paren(a.map((x) => T(strip(x))).join(',\\, '));
+  }
+
+  // ---------------------------------------------------------------- the tree of core/src/node.ts drawn (2.2.1, S3 of handoff/plan/one-parser-221.md)
+  // The nodes of the drawing made from those of the one parser: what belongs together is not decided here again. A bracket is added only where a part
+  // binds less than its place asks (a tree that comes from the layout, (a + b) under the bar of a fraction and then beside x, has no group of its own).
+  const BINDS = { to: 0, where: 0, define: 0, logic: 1, compare: 2, add: 3, neg: 4, mod: 5, rem: 5, mul: 5, div: 5 }; // (the rest, 7: one thing)
+  const binds = (n) => (n.k === 'mul' && n.how !== '×' ? (n.how === 'space' && n.x[0].k === 'div' && n.x[0].op === '÷' ? 5 : 6) : n.k === 'div' && n.op === '/' ? 7 : n.k in BINDS ? BINDS[n.k] : 7);
+  // (does the drawing of n begin with a remainder? −(5 mod 3) is not −5 mod 3)
+  const leads = (n) => n.k === 'mod' || n.k === 'rem' || (n.k === 'mul' && leads(n.x[0])) || (n.k === 'div' && n.op === '÷' && leads(n.l));
+  function fromTree(n) {
+    const at = (least) => (c) => (binds(c) < least ? { t: 'paren', e: fromTree(c) } : fromTree(c));
+    const two = (t, op, l, r) => ({ t, op, a: l, b: r });
+    switch (n.k) {
+      case 'num': return { t: 'num', v: n.text.replace(/ /g, '\u202f') };
+      case 'name': return n.name === '∞' ? { t: 'inf' } : { t: 'id', v: n.name, tk: { unk: n.as === 'unknown' } };
+      case 'text': return { t: 'str', v: n.text };
+      case 'date': return { t: 'date', v: n.text };
+      case 'hole': return { t: 'hole' };
+      case 'group': if (n.x.length !== 1) break; return { t: 'paren', e: fromTree(n.x[0]) };
+      case 'abs': return { t: 'call', name: 'abs', args: [fromTree(n.x)] };
+      case 'norm': return { t: 'norm', e: fromTree(n.x) };
+      case 'matrix': return { t: 'mat', rows: n.rows.map((r) => r.map(fromTree)) };
+      case 'call': return Object.assign({ t: 'call', sure: true, name: n.inv ? n.name.replace(/^arc|^a(?=sin|cos|tan|sec|csc|cot)/, '') : n.name, args: drawnArgs(n, at) }, n.inv ? { inv: {} } : {});
+      case 'pow': return { t: 'pow', a: at(7)(n.base), b: fromTree(n.exp) };
+      case 'post': return { t: 'post', op: n.op, a: at(7)(n.x) };
+      case 'neg': return { t: n.op === '+' ? 'pos' : 'neg', e: at(leads(n.x) ? 6 : 4)(n.x) };
+      case 'div': return n.op === '/' ? two('frac', '/', fromTree(n.l), fromTree(n.r)) : two('bin', '÷', at(5)(n.l), at(6)(n.r));
+      case 'mod': case 'rem': return two('bin', n.op, at(5)(n.l), at(6)(n.r));
+      case 'mul': return n.x.map((c, i) => at(n.how === '×' ? (i ? 6 : 5) : n.how === 'space' && !i && c.k === 'div' ? 5 : 7)(c)).reduce((l, r) => (n.how === '×' ? two('bin', '×', l, r) : { t: 'imul', a: l, b: r }));
+      case 'add': return n.x.map((c, i) => at(i ? 4 : 3)(c.v)).reduce((l, r, i) => two('bin', n.x[i].sign, l, r));
+      case 'compare': return two('rel', n.op, at(3)(n.l), at(3)(n.r));
+      case 'logic': return two('bin', n.op, at(n.op === 'or' ? 1 : 2)(n.l), at(2)(n.r));
+      case 'to': return { t: 'conv', a: at(1)(n.x), b: at(1)(n.by) };
+      case 'where': return { t: 'where', a: at(1)(n.x), b: at(1)(n.by) };
+    }
+    throw new Error('no drawing of ' + n.k);
+  }
+  // (sure: the order of the arguments is that of the tree, the variable last; not guessed)
+  // the arguments of a call as the drawing takes them: ∫ without limits, and x = a below ∑ or at a bar, where another = or "or" would be read as part of it
+  function drawnArgs(n, at) {
+    const none = { t: 'id', v: 'undefined' }, a = n.args.map(fromTree), eq = n.name === 'sum' || n.name === 'product' ? 1 : n.name === 'diff' ? 3 : -1;
+    if (n.name === 'integrate' && a.length === 2) return [a[0], none, none, a[1]];
+    if (a[eq] && binds(n.args[eq]) < 3) a[eq] = { t: 'paren', e: { t: 'paren', e: a[eq] } }; // (call takes one pair away)
+    return a;
+  }
+  // The TeX of a tree, for the textbook input (opts.unk) and for reading; null when it has no drawing
+  function treeTeX(node, opts) {
+    setSep(opts && opts.nf);
+    UNK = !!(opts && opts.unk);
+    K = null;
+    const rich = { v: false };
+    try { const t = tex(fromTree(node), rich); return { tex: t, rich: rich.v }; } catch (e) { return null; } finally { UNK = false; }
   }
 
   function toTeX(text, opts) {
@@ -853,7 +909,7 @@
   }
   function sayCall(n, W, S) {
     const a = n.args, name = n.name;
-    const vs = varSecond(name, a);
+    const vs = n.sure ? null : varSecond(name, a);
     const A = (i) => (a[i] ? S(strip(a[i])) : W.hole);
     // (the argument a function acts on: within brackets when it is a sum or more, as explained at compound)
     const F = (i) => (a[i] ? (compound(strip(a[i])) ? W.paren(S(strip(a[i]))) : S(strip(a[i]))) : W.hole);
@@ -917,5 +973,5 @@
     }
   }
 
-  window.QMath = { toTeX, render, stops, backspace, speak, useNames: (f) => { ownName = f; } };
+  window.QMath = { toTeX, treeTeX, render, stops, backspace, speak, useNames: (f) => { ownName = f; } };
 })();

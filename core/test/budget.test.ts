@@ -34,9 +34,10 @@ import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { nameIndex, LANGS } from '../src/symbols.ts';
 
-test('the core script app/assets/qalc-core.js stays under 300,000 bytes', () => {
+// (2.2.1, S3 of the one parser: 300,000 → 325,000. texread.ts is loaded beside app/assets/mltex.js, 32 kB, which it replaces: down again when that goes, S5)
+test('the core script app/assets/qalc-core.js stays under 325,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 300000, n + ' bytes');
+  assert.ok(n < 325000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {
