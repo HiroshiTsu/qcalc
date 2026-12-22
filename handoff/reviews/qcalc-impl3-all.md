@@ -2,7 +2,7 @@
 
 - 範囲：page/app の 0010〜0170 と 0380〜0580、core/src、Java（app/src、app/src-ar）。
 - 見た版：integration/2.2.1 ab9aecb1（0150 などは fix/recalc-over-edit-221 の上）。
-- 範囲は読み終えた（「大部分」「形だけ」の所は 4 節に書いた）。残りは T7 の見張りと、判断待ちのもの。
+- 範囲は読み終えた（「大部分」「形だけ」の所は 4 節に書いた）。残りは判断待ちのもの。
 - 「再現」は、本物のエンジンの画面か、直す前に落ちる試験で確かめたもの。「読んだだけ」は、そう書いた。
 
 ## 1. 直したもの（どれも先に落ちる試験、9 項目の記録つき）
@@ -67,7 +67,7 @@
 
 - T5：tests/refactor/busy-let-go-221.cjs の BL-03。待つ間の印を finally で外さないと止まる（違反を足す試験 BL-04）。
 - T6：tests/refactor/failed-not-kept-221.cjs の FN-03。待った後に書く保存先を足すと、失敗の扱いを書くまで止まる（FN-04）。
-- T7：tests/refactor/persist-words-221.cjs の PW-02・PW-04、tests/ui/test-upgrade221.js。
+- T7：tests/refactor/old-kept-221.cjs（fix/old-kept-guard-221）。保存の鍵・欄・履歴の行の欄を変えると、前の版の保存から始める試験を結び付けるまで止まる（OK-01〜03）。tests/refactor/persist-words-221.cjs の PW-02・PW-04、tests/ui/test-upgrade221.js。。
 - T8：Java は tests/java（CI）と、ratchet の javaCatches・javaClock。ページの外のスクリプトは refactor/guards-scripts-221（別の担当）。
 
 ## 4. 読んだ所と、読んでいない所
@@ -83,4 +83,4 @@
 ## 5. 次にすること
 
 1. 判断待ち：SD-1、ST-2、CE-1。
-2. T7 の見張り：保存に欄を足したとき、前の版の見本で試していないと止まるもの。
+2. 直していない低いもの（2 節）を、いつ直すか決める。
