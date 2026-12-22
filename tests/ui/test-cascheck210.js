@@ -123,7 +123,7 @@ const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), want = (id) =>
     const H = await page({});
     if (want('CC05')) {
       const r = await H.line(E);
-      const pts = r.reqs.map((q) => /where '?n'? = (\S+)$/.exec(q.expr)).filter(Boolean).map((m) => m[1]);
+      const pts = r.reqs.map((q) => /where [\\'"]?n['"]? = \(?(\d+)\)?$/.exec(q.expr)).filter(Boolean).map((m) => m[1]);
       const want5 = [0n, 1n, 2n, 3n, 4n].map((d) => String(9007199254740992n + d));
       check('CC05', '(M05) sum(x, 2⁵³, n, x): its check at n = 2⁵³ … 2⁵³ + 4, five different points, checked', JSON.stringify(Array.from(new Set(pts))) === JSON.stringify(want5) && r.check === 'verified', { pts, check: r.check, result: r.result });
     }
