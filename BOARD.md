@@ -29,7 +29,7 @@
   - 269 本を 12 の組で流す（phase、engine、sanitize、screens、ui-1〜8）。800 問は、採点済みの答えと比べる（SymPy は使わない）。
   - 手元で流した：Giac と計算エンジンのサニタイザー、800 問（800/800）。計算 de3c6c24・Giac b7f90f08。
   - integ-221-n とは、ぶつからずに合わさる。
-  - **決めてほしい（低）：fix/giac-timeout-221 1421fe8c。** Giac の set_timeout が後の依頼を中断する。画面は送らない。入れると Giac の .so が 4388847f に変わる。入れないと EN-giac-order が落ちることがある。
+  - **レビュー担当へ：fix/giac-timeout-221 8954c226 を入れてください（オーナーの承認 12-22 17:20）。** Giac の .so は 4388847f になる。サニタイザーと 800 問は、この版で済み。
   - **QCalc実装5 へ**：Giac があるときの画面 4 つ（giac-answer など）の上限の数が決めていない。
 - **（12-22 15時ごろ）全体試験の下見が終わった：アプリの不具合 0 件。** 対象は review/integ-221-h の d27c445d。記録は review/qcalc-impl-rehearsal-221 の handoff/reviews/qcalc-impl-rehearsal-221.md。合格としては数えない。
   - 画面 230 本：1,818 合格・4 失敗。エンジンの段：72 合格・1 失敗。20 万桁とサニタイザーは合格。
