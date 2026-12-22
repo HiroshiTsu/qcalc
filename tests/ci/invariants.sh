@@ -56,10 +56,22 @@ TESTS=(
 for t in "${TESTS[@]}"; do
   # (a test that takes its address only as an argument would ask a server that is not there: said here, not as "Error" in its log)
   grep -q "process.env.BASE\|lib-invariants.js" "tests/ui/test-$t.js" || { echo "test-$t.js does not read BASE"; fail=1; continue; }
+for t in i1-noeffects i2-display i2-stats i4-fresh k8-rows lexsup221 lexkinds221 engineuses221 giacrefused221 giactext221; do
   BASE="http://127.0.0.1:$P1/" node "tests/ui/test-$t.js" > "$OUT/$t$V.log" 2>&1 || fail=1
   tail -4 "$OUT/$t$V.log"
   grep -m3 -E "Error:|Cannot find|not found" "$OUT/$t$V.log" || true
 done
+# ((2.2.1, CA-1 to CA-8) the text for Giac means what the calculation engine reads: about 200 expressions and 2,500 random ones worked out by
+# both, and Giac's transforms against their integrals; no page, so in one variant only (about 15 s)
+if [ -z "$V" ]; then
+  QALC_BIN="$ROOT/app/jniLibs/arm64-v8a/libqalcengine.so"; RUN=; [ "$(uname -m)" = aarch64 ] || RUN="$(command -v qemu-aarch64-static) "
+  if [ -n "$GIAC" ]; then
+    for t in engines transforms; do
+      node "tests/cas-text/$t.cjs" --giac "$GIAC" --engine "${RUN}$QALC_BIN" > "$OUT/cas-text-$t.log" 2>&1 || fail=1
+      cut -c1-1500 "$OUT/cas-text-$t.log"
+    done
+  else echo "cas-text: 未実施 (no Giac)"; fi
+fi
 BASE="http://127.0.0.1:$P2/" node tests/ui/test-i3-lastwins.js > "$OUT/i3-lastwins$V.log" 2>&1 || fail=1
 tail -4 "$OUT/i3-lastwins$V.log"
 grep -m3 -E "Error:|Cannot find|not found" "$OUT/i3-lastwins$V.log" || true

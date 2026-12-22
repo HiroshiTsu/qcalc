@@ -4119,7 +4119,7 @@
   // Giac's answer is worked out by the engine with the settings and digits of now (a stored calculation: the line's answer and ans
   // are the engine's, the numbers text, as up to 2.0; up to 200,000 digits). 1 ÷ 0 stays the engine's (D-020).
   const GIAC_ONLY = ['eigenvalues', 'eigenvectors', 'laplace', 'ilaplace', 'invlaplace', 'partfrac'];
-  const GIAC_ONLY_RE = new RegExp('(^|[^\\p{L}\\p{N}_])(' + GIAC_ONLY.join('|') + ')\\s*\\(', 'u');
+  const GIAC_ONLY_RE = new RegExp('(^|[^\\p{L}\\p{N}_])[\\d.]*(' + GIAC_ONLY.join('|') + ')\\s*\\(', 'u'); // ((2.2.1, CA-9) 2laplace(…) too: it was units multiplied, nJ·s·rad·m²
   const casOn = () => { try { return Bridge.giacPresent(); } catch (e) { return false; } };
   function casKind(expr) {
     const e = String(expr || '');
@@ -4144,7 +4144,7 @@
     for (const m of e.matchAll(/(^|[^\p{L}\p{N}_])integrate\s*\(/gu)) {
       const a = topArgs(e.slice(m.index + m[0].length));
       if (!a || (a.length !== 3 && a.length !== 4)) continue;
-      const f = a[0].replace(/\s+/g, ''), v = (a.length === 4 ? a[3] : 'x').trim().replace(/^\\/, '');
+      const f = a[0].replace(/\s+|\\(?=[A-Za-z])/g, ''), v = (a.length === 4 ? a[3] : [...'xyz' + f].find((l) => f.includes(')/' + l) && l !== '(' && l !== '\\' && l.toLowerCase() !== l.toUpperCase()) || 'x').trim().replace(/^\\/, '');
       if (!/^[A-Za-z]$/.test(v)) continue;
       if (/(^|[^\p{L}\p{N}_])ln\((sin|cos)\(/u.test(f)) return true;
       if (new RegExp('(^|[^\\p{L}\\p{N}_])ln\\(1[+−-][^()]*' + v + '[^()]*\\)/' + v + '(?![\\p{L}\\p{N}_(^])', 'u').test(f)) return true;
@@ -4273,7 +4273,7 @@
   const listOf = (t) => { const x = String(t).trim(); if (!/^\[/.test(x)) return [x]; const a = topArgs(x.slice(1).replace(/\]$/, ')')); return a ? a.map((q) => q.trim()) : null; };
   async function casCheck(expr, ans, giacAns, opts) {
     const m = /^\s*(integrate|solve|dsolve|eigenvalues|partfrac|sum|product)\(/.exec(expr);
-    if (!m) return 'unknown';
+    if (!m) return (await (await casLoad()).transforms(expr, async (e) => { const r = await Bridge.giac('eval', { expr: e, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; })) || 'unknown'; // ((2.2.1, CA-8) laplace, ilaplace
     const a = topArgs(expr.slice(m[0].length));
     if (!a || expr.slice(m[0].length + a.join(',').length).trim() !== ')') return 'unknown';
     const f = m[1], loose = /\d\.\d/.test(ans);
@@ -4281,7 +4281,7 @@
     const atPoints = async (pts, one) => { let ok = 0, bad = 0; for (const p of pts) { const r = await one(p); if (r === true) ok++; else if (r === false) bad++; } return ckVerdict(ok, bad); };
     if (f === 'integrate' && a.length >= 3 && !(a.length === 4 && a[1].trim() === 'undefined')) return casDefinite(a, ans, opts, loose);
     if (f === 'integrate') {
-      const v = a.length === 1 ? 'x' : a.length === 2 ? a[1].trim() : a.length === 4 && a[1].trim() === 'undefined' ? a[3].trim() : null;
+      const v = a.length === 1 ? (await casLoad()).variable(a[0]) : a.length === 2 ? a[1].trim() : a.length === 4 && a[1].trim() === 'undefined' ? a[3].trim() : null;
       if (!v || !/^\\?[A-Za-z]$/.test(v)) return 'unknown';
       try {
         const C = await casLoad(), fg = C.toGiac(a[0]);
@@ -4293,14 +4293,14 @@
       });
     }
     if (f === 'partfrac') {
-      const v = a.length > 1 ? a[1].trim() : 'x';
+      const v = a.length > 1 ? a[1].trim() : (await casLoad()).variable(a[0]);
       return atPoints(CK_PTS, async (p) => {
         const u = await casNum('(' + ans + ') where ' + v + ' = ' + p, opts), y = u === null ? null : await casNum('(' + a[0] + ') where ' + v + ' = ' + p, opts);
         return u === null || y === null ? null : casClose(u, y, loose);
       });
     }
     if (f === 'solve') {
-      const eq = topSplit(a[0], '='), v = a.length > 1 ? a[1].trim() : 'x', sols = listOf(ans);
+      const eq = topSplit(a[0], '='), v = a.length > 1 ? a[1].trim() : (await casLoad()).variable(a[0]), sols = listOf(ans);
       if (!eq || !sols || !sols.length || !/^\\?[A-Za-z]$/.test(v)) return 'unknown';
       let all = true;
       for (const x of sols) {
@@ -4361,7 +4361,7 @@
       return all ? 'verified' : 'unknown';
     }
     if (f === 'sum' || f === 'product') {
-      const lo = (a[1] || '').trim(), hi = (a[2] || '').trim(), k = a.length > 3 ? a[3].trim() : 'x';
+      const lo = (a[1] || '').trim(), hi = (a[2] || '').trim(), k = a.length > 3 ? a[3].trim() : (await casLoad()).variable(a[0]);
       const L = /^\\?([A-Za-z])$/.exec(hi);
       if (!L || !/^[−-]?\d+$/.test(lo) || /∞|inf/.test(hi)) return 'unknown';
       // ((2.1.0, fix/cas-check-more, M05) the points as whole numbers of any size (BigInt: start + 1 as a JavaScript number was start again
@@ -4391,7 +4391,7 @@
   // (tan x lists ±π/2 only) leaves it unknown only when the pieces do not give the answer
   async function casDefinite(a, ans, opts, loose) {
     const C = await casLoad();
-    const v = (a.length > 3 ? a[3] : 'x').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]), lo = C.toGiac(a[1]), hi = C.toGiac(a[2]);
+    const v = ((a.length > 3 ? a[3] : C.variable(a[0])) || '').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]), lo = C.toGiac(a[1]), hi = C.toGiac(a[2]);
     if (!fg || !lo || !hi || !/^[A-Za-z]$/.test(v)) return 'unknown';
     const g = async (e) => { const r = await Bridge.giac('eval', { expr: e, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; };
     // ((2.1.0, fix/cas-wrong) an interval the other way (∫₁⁻¹): its pieces from the smaller end, and ∫ₐᵇ = −∫ᵇₐ (until then the points
@@ -4446,7 +4446,7 @@
     if (!/^integrate\(.*\)$/s.test(e)) return null;
     const a = topArgs(e.slice('integrate('.length));
     if (!a || a.length < 3 || a.join(',').length !== e.length - 'integrate()'.length) return null;
-    const v = (a.length > 3 ? a[3] : 'x').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]);
+    const v = ((a.length > 3 ? a[3] : C.variable(a[0])) || '').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]);
     if (!fg || !/^[A-Za-z]$/.test(v) || !C.toGiac(a[1]) || !C.toGiac(a[2])) return null;
     const g = async (q) => { const r = await Bridge.giac('eval', { expr: q, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; };
     const sing = await g('singular(' + fg + ',' + v + ')');
@@ -4534,8 +4534,8 @@
     if (casAngled(opts, expr)) return { fail: 'angle' };
     let C;
     try { C = await casLoad(); } catch (e) { return null; }
-    const g = C.toGiac(expr);
-    if (!g) return null;
+    const g = C.toGiac(expr), took = g ? C.picks(expr) : [], known = took.length ? await Bridge.send('user_defs') : null; // ((GT-a) a variable not written that has a value: not a variable)
+    if (!g || (known && (!known.ok || (known.variables || []).some((v) => took.includes(v.name))))) return null;
     const gr = await Bridge.giac('eval', { expr: g, timeout: limitMs });
     if (stop && stop()) return { fail: 'stopped' };
     if (!gr || !gr.ok) return (gr && gr.code === 'refused' && { fail: 'refused', text: trf('t.could-not-calculate-the.a2db03', 'Could not calculate: the function {0} cannot be used in QCalc', '計算できませんでした（関数 {0} は QCalc では使えません）', String(gr.name || '?')) }) || (gr && gr.code !== 'absent' && !gr.timeout && gr.code !== 'timeout' && (await casSidesFail(expr, C))) || { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
@@ -4742,7 +4742,7 @@
     // answer. Not when the limits use the variable (integrate(x, 0, x) is a question of its own)
     const itg = expr && /^\s*integrate\(/.test(expr) ? topArgs(expr.slice(expr.indexOf('(') + 1)) : null;
     if (itg && itg.length >= 3) {
-      const iv = itg.length >= 4 ? itg[3].trim() : 'x';
+      const iv = itg.length >= 4 ? itg[3].trim() : (window.QCAS && window.QCAS.variable(itg[0])) || 'x';
       if (/^[\p{L}_][\p{L}\p{N}_]*$/u.test(iv) && !usesName(itg[1], iv) && !usesName(itg[2], iv) && (/(^|[^\p{L}\p{N}_])C\s*$|^\s*C\s*[−+-]/u.test(t) || usesName(last, iv))) {
         return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
       }
