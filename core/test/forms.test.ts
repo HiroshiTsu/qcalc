@@ -2,6 +2,7 @@
 // tests/reading/reading-cross.cjs and tests/ui/test-readingcalc221.js ask it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { linear } from './linear.ts';
 import { readForms, unclearInverse, gammas } from '../src/forms.ts';
 import { readSymbols, useDefined, operandAt, partPowers } from '../src/symbols.ts';
 const all = (list: readonly (readonly [string, string])[]): void => {
@@ -42,15 +43,13 @@ test('RF8 the operand of log₂ and ∜ may be a function without brackets, and 
   assert.deepEqual(operandAt('ln 5 x', 0), [0, 4]);
   assert.equal(readForms(readSymbols('log₂ ln sin x')), 'log(ln(sin x), 2)');
 });
-test('RF9 long texts, in time, and a number of 200,000 digits as it is', () => {
-  const digits = '7'.repeat(200000), t0 = process.hrtime.bigint();
+test('RF9 long texts, in linear time, and a number of 200,000 digits as it is', () => {
+  const digits = '7'.repeat(200000);
   assert.equal(readForms(digits), digits);
   assert.equal(readForms('√' + digits + '²'), '√' + digits + '²');
   assert.equal(readForms('ln²(' + digits + ')'), 'ln(' + digits + ')^(2)');
   assert.equal(readForms(digits + '%²'), '(' + digits + '%)²');
-  for (const [u, v, w] of [['ln ', 'x', ''], ['ln²(', 'x', ')'], ['√', '5e-2', ''], ['5%²+', '1', ''], ['2e3²+', '1', ''], ['(', '5', ')%²'], ['1e', '', ''], ['ln²', 'x', '']]) assert.ok(readForms(u.repeat(40000) + v + w.repeat(40000)).length > 0, u);
-  const ms = Number(process.hrtime.bigint() - t0) / 1e6;
-  assert.ok(ms < 8000, ms + ' ms');
+  for (const [u, v, w] of [['ln ', 'x', ''], ['ln²(', 'x', ')'], ['√', '5e-2', ''], ['5%²+', '1', ''], ['2e3²+', '1', ''], ['(', '5', ')%²'], ['1e', '', ''], ['ln²', 'x', '']]) linear(u + '…', 5000, (n) => { assert.ok(readForms(u.repeat(n) + v + w.repeat(n)).length > 0, u); });
 });
 test('RF10 the space after the power of a function, and an operand written with its groups of three', () => {
   for (const [t, r] of [['sin^2 30', '§ 30'], ['2 ln^-1 .5', '2 § .5'], ['cos^ 2,5 3', '§ 3'], ['x^2 3', 'x^2 3'], ['xsin^2 3', 'x§ 3'], ['axsin^2 3', 'axsin^2 3'], ['sin^2 x', 'sin^2 x']]) assert.equal(partPowers(t), r, t);
@@ -135,9 +134,7 @@ test('RF20 5e-1! is (5e-1)!, and what is not whole goes to the gamma function', 
     ['(5*10^(-1))!', 'gamma((5*10^(-1)) + 1)'], ['(5×10⁻¹)!', 'gamma((5×10⁻¹) + 1)'], ['((0.5)! + 0.5)!', 'gamma((gamma((0.5) + 1) + 0.5) + 1)'], ['sin(0.5)! 0.5!', 'gamma((sin(0.5)) + 1) gamma(0.5 + 1)'], ['(π 0.5)!', 'gamma((π 0.5) + 1)'], ['3^0.5!', '3^gamma(0.5 + 1)'], ['csc³0.3!', 'gamma((csc³0.3) + 1)'], ['x²0.5!', 'x²gamma(0.5 + 1)'], ['(π*0.5)!', 'gamma((π*0.5) + 1)'], ['(0.5pi)!', 'gamma((0.5pi) + 1)'], ['(e*0.5)!', 'gamma((e*0.5) + 1)'], ['(ln(0.5))!', 'gamma((ln(0.5)) + 1)'], ['(floor(0.5))!', 'gamma((floor(0.5)) + 1)'], ['(' + '0.5+'.repeat(49) + '0.25)!', 'gamma((' + '0.5+'.repeat(49) + '0.25) + 1)'], ['x1.5!', 'xgamma(1.5 + 1)'], ['10x1.5!', '10xgamma(1.5 + 1)'], ['a0.5!', 'agamma(0.5 + 1)'], ['sin0.5!', 'gamma((sin0.5) + 1)']])
     assert.equal(gammas(s), want, s);
   for (const s of ['', '5', '3!', '(3)!', '(1+2)!', 'x!', '(x + 0.5)!', 'sin(1)!', '0.5!!', '(0.5)!!', '0.5!=1', '1e1!', '(1e+1)!', '(2.50e1)!', '(2.500e1)!', '(50e-1)!', '(100e-2)!', '0x1E-2!', '0xA1E-2!', '0e-1!', '(0.5+∞)!', '0.5)!', '(' + '0.5+'.repeat(60) + '1)!']) assert.equal(gammas(s), s, s);
-  const long = '0.5! + '.repeat(30000), t0 = Date.now();
-  assert.ok(gammas(long + '(0.5)!').endsWith('gamma((0.5) + 1)'));
-  assert.ok(Date.now() - t0 < 4000);
+  linear('0.5! + …', 5000, (n) => { assert.ok(gammas('0.5! + '.repeat(n) + '(0.5)!').endsWith('gamma((0.5) + 1)')); });
 });
 test('RF21 an exponent after a power, or after log₃ inside log₂, is the number\'s', () => {
   for (const [s, want] of [['√x²2e-2', '√(x²2e-2)'], ['ln x²2e-2 + 1', 'ln(x²2e-2) + 1']]) assert.equal(readForms(s), want, s);

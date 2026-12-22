@@ -5,6 +5,7 @@
 //   DR03  0xF e² is 0xF · e² (0xF e is the number 0xFE); read back in brackets, for what is before it
 //   DR04  - rem (x) has nothing to divide: not drawn (the engine ignores the sign)
 //   DR05  a space before a number, then a factor or a power, makes the divisor wide: (x) 9x/x x is (9x²)/(x²); (x) 9/x x is (9x/x) x, as before
+//   DR07  (DR-2) a quotient with ÷ before the space makes the divisor no wider: 1÷x x÷2 π is ((1/x) x/2) · π; it was drawn (1÷x x)/(2π). (DR-1) 2÷2%x
 //   DR06  the names of the functions in mltex.js are those of core/src/functions.ts: sech⁻¹, exp2, round
 // The readings: libqalculate 5.13.2.
 // node --test tests/refactor/drawing-221.cjs, on another tree: node tests/refactor/drawing-221.cjs <tree>
@@ -38,3 +39,4 @@ test('DR06 one list of names', () => {
   for (const n of W.QalcCore.functions.POWERED_NAMES) assert.equal(read('\\' + n + '^{-1}\\left(x\\right)'), 'arc' + n + '(x)', n);
   for (const [t, want] of [['\\lg\\left(2\\right)', 'log10(2)'], ['\\lb\\left(2\\right)', 'log2(2)'], ['\\max\\left(1,2\\right)', 'max(1,2)'], ['\\ln^{-1}\\left(x\\right)', '(ln(x))^(-1)']]) assert.equal(read(t), want, t);
 });
+test('DR07 a quotient, a factor after a space, and ÷ again (DR-2); a remainder right after ÷ (DR-1)', () => same([['1÷x x÷2 π', '(1/x x/2) π'], ['1÷2 x/2 π', '((1/2 x)/2) π'], ['1÷2 x y÷2 π', '1/2 x y/(2π)'], ['2 x÷2 π', '2 x/(2π)'], ['2÷2%x', '2/2 % x'], ['2÷60%(9)', '2/60 % 9']]));

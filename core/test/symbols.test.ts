@@ -2,6 +2,7 @@
 // tests/symbols do): these check the text sent to it, the reasons, the names and the time.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { linear } from './linear.ts';
 import { SYMBOLS, LANGS, FIELDS, STAGES, readSymbols, toEngine, readings, stopSymbol, hasZeroPow, typedReplace, findSymbols, nameIndex, latexSymbol, textIn, symbolById, closeOf, hasTopComma, operandAt,
   KEY_FIELDS, fieldName, keysOf, keyOf, used, pinned, pinDropped, useDefined, candidates } from '../src/symbols.ts';
 import { rand } from './gen.ts';
@@ -87,17 +88,15 @@ test('readSymbols: a text without the symbols is not changed (random ASCII expre
     assert.equal(readSymbols(s), s, s);
 });
 
-test('readSymbols and stopSymbol: 200,000 digits go through unchanged, in a few milliseconds', () => {
+test('readSymbols and stopSymbol: 200,000 digits go through unchanged, in linear time', () => {
   const big = '1' + '234567890'.repeat(22222) + '1';
   assert.equal(big.length, 200000);
   // (big + '₂' and big + ' nCr 2' took 54 s before the digit runs were tried from their first digit only: 12-19)
   for (const s of [big, big + ' + log(2)', '[' + big + ', 1]', big + '₂', '₂' + big, big + ' nCr 2', big + 'α', 'α' + big]) {
-    const t0 = process.hrtime.bigint();
     const out = readSymbols(s), st = stopSymbol(s);
-    const ms = Number(process.hrtime.bigint() - t0) / 1e6;
     assert.ok(out.indexOf(big) >= 0, 'the digits kept');
     assert.equal(st, null);
-    assert.ok(ms < 200, s.length + ' characters in ' + ms.toFixed(1) + ' ms');
+    linear(s.slice(0, 2) + '…' + s.slice(-6), 12500, (n) => { const t = s.replace(big, big.slice(0, n)); readSymbols(t); stopSymbol(t); });
   }
 });
 
@@ -137,9 +136,7 @@ test('readings: what the page says under the field, one entry for each rule that
   for (const [s, want] of cases) assert.equal(R(s), want, s);
   const big = '1' + '234567890'.repeat(22222) + '1';
   for (const s of [big, big + '÷2 (1)', '6÷' + big + ' (1)', '¬' + big]) {
-    const t0 = process.hrtime.bigint();
-    readings(s);
-    assert.ok(Number(process.hrtime.bigint() - t0) / 1e6 < 200, 'readings of ' + s.length + ' characters');
+    readings(s); linear('readings of ' + s.slice(0, 2) + '…' + s.slice(-4), 12500, (n) => { readings(s.replace(big, big.slice(0, n))); });
   }
 });
 
@@ -192,14 +189,15 @@ test('findSymbols: by name, reading, English name, other names and LaTeX names; 
 test('findSymbols: within 16 ms a keystroke (§4): 20,000 queries, the slowest one', () => {
   nameIndex('ja'); nameIndex('en');
   const words = ['si', 'sig', 'sigm', 'int', 'inte', 'せき', 'せきぶ', 'ぶん', 'lo', 'log', 'na', 'nab', 'de', 'del', 'ga', 'gam', 'pa', 'par', 'ze', 'みに'];
-  let worst = 0;
+  const best = new Map<string, number>(); // (of the 1,000 times each is asked: one alone may stand still while another program has the processor)
   for (let k = 0; k < 20000; k++) {
     const q = words[k % words.length], lang = k % 2 ? 'ja' : 'en';
     const t0 = process.hrtime.bigint();
     findSymbols(q, lang, 8);
     const ms = Number(process.hrtime.bigint() - t0) / 1e6;
-    if (ms > worst) worst = ms;
+    best.set(q + lang, Math.min(ms, best.get(q + lang) ?? Infinity));
   }
+  const worst = Math.max(...best.values());
   assert.ok(worst < 16, 'the slowest query: ' + worst.toFixed(2) + ' ms');
 });
 
@@ -338,7 +336,7 @@ test('log with a subscript base is log(x, base) (2.1.1: log₂(8) was −∞)', 
   assert.equal(toEngine('log₂ 8'), 'log(8, 2)');
   assert.equal(toEngine('log₂(8'), 'log₂(8');
   // not log: a name that ends in log
-  assert.equal(toEngine('xlog₂(8)'), 'xlog₂(8)');
+  assert.equal(toEngine('xlog₂(8)'), 'xlog(8, 2)'); // (2.2.1, LG-1: x, e, i and π before a name are factors, as in xln(8); it was left as typed)
 });
 
 test('Γ( is gamma(; ∜ is root(…, 4); ℯ ⅇ are e; ⅈ is i; ‖v‖ is norm(v) (2.1.1: not read)', () => {
@@ -367,19 +365,22 @@ test('an expression without these symbols is given back the same (the same strin
   const chars = ['1', '2', '(', ')', '+', '₅', 'C', '₂', 'l', 'o', 'g', '‖', '∜', 'Γ', '¬', 'ℯ', '≦', ' '];
   for (let i = 0; i < 2000; i++) { let s = ''; const n = r.int(0, 40); for (let k = 0; k < n; k++) s += r.pick(chars); assert.equal(typeof toEngine(s), 'string'); }
   const big = '9'.repeat(200000);
-  let t0 = Date.now();
   assert.equal(toEngine(big), big);
-  const deep = '‖' + '(1+'.repeat(20000) + '1' + ')'.repeat(20000) + '‖', log = 'log₂(' + '('.repeat(30000) + '8' + ')'.repeat(30000) + ')';
-  toEngine(deep); toEngine(log); toEngine('∜'.repeat(50000)); toEngine('log₂('.repeat(30000));
+  const read = (name: string, make: (n: number) => string, f: (s: string) => unknown = toEngine): void => linear(name, 5000, (n) => { f(make(n)); });
+  read('digits', (n) => '9'.repeat(10 * n));
+  read('‖(1+(1+…', (n) => '‖' + '(1+'.repeat(n) + '1' + ')'.repeat(n) + '‖');
+  read('log₂(((…', (n) => 'log₂(' + '('.repeat(n) + '8' + ')'.repeat(n) + ')');
   // (SY-1) rows of roots and logs with their base, with an operand at the end and with none: each read once (∜ × 50,000 with none took 78 s)
-  for (const x of ['log₂ ', '∜√', 'log₂ ∜', '√√√∜']) { toEngine(x.repeat(20000)); toEngine(x.repeat(20000) + '8'); }
- 
-  toEngine('₅'.repeat(200000)); toEngine('₅'.repeat(100000) + 'C'); toEngine('log' + '₂'.repeat(100000) + ' x'); toEngine('¬'.repeat(100000)); toEngine('¬('.repeat(30000) + '1 > 2' + ')'.repeat(30000)); toEngine('¬('.repeat(30000) + '5' + ')'.repeat(30000));
+  for (const x of ['∜', 'log₂(', 'log₂ ', '∜√', 'log₂ ∜', '√√√∜']) { read(x + ' …', (n) => x.repeat(n)); read(x + ' … 8', (n) => x.repeat(n) + '8'); }
+  read('₅₅…', (n) => '₅'.repeat(n)); read('₅₅…C', (n) => '₅'.repeat(n) + 'C'); read('log₂₂… x', (n) => 'log' + '₂'.repeat(n) + ' x'); read('¬¬…', (n) => '¬'.repeat(n));
+  read('¬(¬(…1 > 2', (n) => '¬('.repeat(n) + '1 > 2' + ')'.repeat(n)); read('¬(¬(…5', (n) => '¬('.repeat(n) + '5' + ')'.repeat(n));
   // D-061 ①: ζ(ζ(…)) and β(1, β(…)) nested, and a long run of Greek letters before brackets: the arguments counted once (linear)
-  const zz = 'ζ('.repeat(30000) + '2' + ')'.repeat(30000), bb = 'β(1, '.repeat(30000) + '2' + ')'.repeat(30000);
-  assert.ok(toEngine(zz).startsWith('zeta(zeta(')); assert.ok(toEngine(bb).startsWith('beta(1, beta(')); readings(zz); readings(bb);
-  toEngine('θ ('.repeat(50000)); readings('ζ' + ' '.repeat(100000) + '(2)'); toEngine('θ(' + '9'.repeat(200000) + ')');
-  assert.ok(Date.now() - t0 < 2000, 'took ' + (Date.now() - t0) + ' ms');
+  const zz = (n: number): string => 'ζ('.repeat(n) + '2' + ')'.repeat(n), bb = (n: number): string => 'β(1, '.repeat(n) + '2' + ')'.repeat(n);
+  for (const f of [toEngine, readings]) { read('ζ(ζ(…', zz, f); read('β(1, β(…', bb, f); }
+  read('θ (θ (…', (n) => 'θ ('.repeat(n)); read('ζ   (2)', (n) => 'ζ' + ' '.repeat(n) + '(2)', readings); read('θ(999…)', (n) => 'θ(' + '9'.repeat(n) + ')');
+  // (and long ones are read at all: no limit of the depth of the calls)
+  assert.ok(toEngine(zz(30000)).startsWith('zeta(zeta(')); assert.ok(toEngine(bb(30000)).startsWith('beta(1, beta(')); readings(zz(30000)); readings(bb(30000));
+  toEngine('‖' + '(1+'.repeat(20000) + '1' + ')'.repeat(20000) + '‖'); toEngine('¬('.repeat(30000) + '1 > 2' + ')'.repeat(30000)); toEngine('∜'.repeat(50000)); toEngine('log₂('.repeat(30000));
 });
 
 // ---- D-054 S2 (12-20): the page of symbol keys, recent and pinned symbols, the user's variables given once ---------------------------

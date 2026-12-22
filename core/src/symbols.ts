@@ -650,13 +650,15 @@ function notsOf(s: string, close: Int32Array): NotAt[] {
 // log₂(x), log₂ x → log(x, 2): "log" not inside a longer name, subscript digits, spaces, then the operand (QCalc実装's logBase took brackets
 // only; S1 reads log₂ 8 and log₂ sin(x) as textbooks write them)
 const AFTER_LOG = /(?<![\p{L}_\\])(?:log[₀-₉]+[ \u00a0]*[\d.]*)+$/u;
-const AFTER_NUM = /(?:^|[^\p{L}\p{N}\p{M}_\\.])[\d.]+$/u;
+const AFTER_NUM = /(?:^|[^\p{L}\p{N}\p{M}_\\.])[\d.]+(?:[eE]\d+)?$/u; // (3e1log₂ 8 is 30 · log₂ 8, as 3e1ln 8: it was not read, and "₂" named as unknown)
+const LOG_START = new RegExp('(?<=\\p{L})' + CALL_START + '$', 'u'); // (xlog₂(8) is x · log₂ 8, as xln(8): it was x · log(0 × 8), −∞, with "₂" named as unknown)
 function logBase(s: string): string {
   if (s.indexOf('log') === -1) return s;
   const close = closers(s), starts: Edit[] = [], ends: Edit[] = [], known = new Map<number, number>();
   for (const g of Array.from(s.matchAll(/log/g)).reverse()) {
     const i = g.index;
-    if (isWord(s[i - 1]) && !/[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(s.charAt(i - 1)) && !AFTER_NUM.test(s.slice(Math.max(0, i - 64), i)) && !AFTER_LOG.test(s.slice(Math.max(0, i - 64), i))) continue; // (log₂log₂ 8 too; 2log₂ 8 is 2 × log₂ 8, as 2ln 8; not x2log₂)
+    const before = s.slice(Math.max(0, i - 64), i);
+    if (isWord(s[i - 1]) && !/[⁰¹²³⁴⁵⁶⁷⁸⁹]$/.test(before) && !AFTER_NUM.test(before) && !AFTER_LOG.test(before) && (!LOG_START.test(before) || ownWord(s, i))) continue; // (log₂log₂ 8 too; 2log₂ 8 is 2 × log₂ 8, as 2ln 8; not x2log₂)
     const j = runEnd(RUN_SUB, s, i + 3);
     if (j === i + 3) continue;
     // ((2.2.1, C1) log₂²(8) is (log₂ 8)², as sin²(x): the power after its brackets; it was log(²(8), 2))
