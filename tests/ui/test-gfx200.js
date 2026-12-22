@@ -103,6 +103,9 @@ const qm = (p, q) => [p[0] * q[0] - p[1] * q[1] - p[2] * q[2] - p[3] * q[3], p[0
     sp(l1.ans) === '10,12.5,15,17.5,20' && l2.rows.slice(1).every((r, i) => r[1] === mix(i / 4)) && sp(l3.ans) === '0,15.625,50,84.375,100' && near(100 * (3 * 0.0625 - 2 * 0.015625), 15.625) &&
     sp(l4.ans) === 't=0.7forv=17' && /two numbers, two points or two colours/.test(l5.msg + l5.err), [l1.ans, l2.rows, l3.ans, l4.ans, l5.msg, l5.err]);
   // GX06 Bézier, and a control point dragged
+  // ((2.2.1) waited for: the answer worked out again (it asks the engine), not a fixed 1.2 s: under qemu the answer of before was read,
+  // and GX06 and GX10 failed there while they passed with the engine of a PC)
+  const until = async (f, ms) => { for (let t = 0; t < (ms || 20000); t += 200) { if (await f()) return true; await sleep(200); } return false; };
   await H.mode('bez');
   const bern = (P, t) => { const n = P.length - 1, bc = (k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; }; return [0, 1].map((d) => P.reduce((s, p, i) => s + bc(i) * (1 - t) ** (n - i) * t ** i * p[d], 0)); };
   const simpson = (P) => { const n = P.length - 1, d = (t) => { const Q = P.slice(1).map((p, i) => [n * (p[0] - P[i][0]), n * (p[1] - P[i][1])]); const v = bern2(Q, t); return Math.hypot(v[0], v[1]); }; let s = 0; const N = 2000; for (let i = 0; i <= N; i++) s += (i === 0 || i === N ? 1 : i % 2 ? 4 : 2) * d(i / N); return s / (3 * N); };
@@ -118,13 +121,13 @@ const qm = (p, q) => [p[0] * q[0] - p[1] * q[1] - p[2] * q[2] - p[3] * q[3], p[0
     const pe = (el, t, yy) => el.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, clientX: x, clientY: yy, pointerId: 7, pointerType: 'touch', isPrimary: true }));
     pe(h, 'pointerdown', y); pe(s, 'pointermove', y - 20); pe(s, 'pointermove', y - 40); pe(s, 'pointerup', y - 40);
   }, form);
-  await sleep(1200);
+  await until(async () => (await field('p')) !== before && (await H.state()).ans && (await H.state()).ans !== b1.ans);
   const after = await field('p'), b2 = await H.state();
   const P2 = after.split('\n').map((l) => l.trim().split(/\s+/).map(Number));
   const w2 = bern(P2, 0.5);
   // the arrow key moves P0 to the right
   await ev((form) => { const h = eval(form).querySelector('svg.it-gx [data-h="0"]'); h.focus(); h.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); h.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowRight', bubbles: true })); }, form);
-  await sleep(1200);
+  await until(async () => (await field('p')) !== after);
   const after2 = await field('p');
   check('GX06', 'Bézier: B(0.5) = (2.5, 2.25), length ' + L0.toFixed(6) + ' (Simpson here), 3 de Casteljau levels, box (0, 0) – (5, 2.25); P1 dragged up → ' + JSON.stringify(P2[1]) + ', the answer worked out again; an arrow key moves P0',
     sp(b1.ans).startsWith('B(0.5)=(2.5,2.25)') && near(Number(sp(row(b1, 'Length of the curve')).replace('≈', '')), L0, 2e-7) && b1.steps.filter((s) => /^de Casteljau \d/.test(s)).length === 3 && sp(row(b1, 'Bounding box')) === '(0,0)–(5,2.25)' && /Checked by the engine/.test(b1.notes[0]) &&
@@ -164,6 +167,7 @@ const qm = (p, q) => [p[0] * q[0] - p[1] * q[1] - p[2] * q[2] - p[3] * q[3], p[0
   const res = [];
   for (const m of ['xf2', 'xf3', 'vec', 'pl', 'lerp', 'bez', 'quat']) {
     await G.mode(m); await sleep(600);
+    await until(async () => { const q = await G.state(); return !!(q.ans || q.msg); });
     const r = await G.page.evaluate(() => {
       const p = Array.from(document.querySelectorAll('.panel.open')).pop(), W = document.documentElement.clientWidth, o = { texts: 0, cut: [] };
       for (const s of p.querySelectorAll('.it-form:not([hidden]) svg.it-mgd')) {
