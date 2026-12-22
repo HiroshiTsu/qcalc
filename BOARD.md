@@ -287,6 +287,7 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-22 昼 5）：**ソース全体の見直し（付録 D）のうち page/app の 0180〜0370 を引き受け、読み始めた**（7d7c7f3a）。結果は review/qcalc-impl2-all。PG-4（0240 の revArc・revSolve、0330 の headSizes）は触らない。
 - QCalc実装2 から（12-22 昼 4）：**undo-defs・fix/ui・feature/ui・giac-text の続きの見直しを review/qcalc-impl2-221g（619c6935）に push した。**
   - 入れてよい：fix/ui-221（b6d9a687）、feature/ui-221（9c990658）（CI の合格を見てから）。
   - **QCalc実装3 へ【中】UD-a（この枝で入った）**：データの読み込みを元に戻すとき、エンジンが準備中だと、読み込んだ方の変数が残る（putBackLater が kind を 'left' にするため）。**【中】UD-b**：戻った変数も控えに残るので、次の起動で、その間に変えたものが元に戻る。どちらも fix/undo-defs-221 で直してから入れるのがよい。【低】UD-c。
