@@ -622,7 +622,7 @@
         if (!row) { showWeight('unit', tr('t.shown-when-the-lengths-have.b98490', 'Shown when the lengths have a unit', '単位を付けると出ます')); return; }
         showWeight('busy', '…');
         const expr = `(${row.vol}) × (${d}) to kg`;
-        const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: digitsPrecision('shapes', null, null, 'mass'), max_decimals: -1 }), timeout: 4000 });
+        const r = await Bridge.send('calc', { expr, opts: engineOpts.tool({ approx: 'approx', precision: digitsPrecision('shapes', null, null, 'mass') }), timeout: 4000 });
         if (!G.gen.current(seq)) return;
         const ok = r.ok && r.result && !r.timeout && !(r.messages || []).some((m) => m.type === 'error') && / kg$/.test(r.result);
         if (!ok) { showWeight('dens', decSign(tr('t.check-the-density-for.ad4eb2', 'Check the density (for example 0.9 g/cm³)', '密度を確かめてください（例：0.9 g/cm³）'))); return; }
@@ -706,7 +706,7 @@
           else if (own.length) { expr = sub(G.unit || target); full = expr; }
           // ((2.2.1, SH-1) max_decimals: every one, then the digits of the tool: with 0 decimal places a circle of the radius 0.3 m had the area 0 m²)
           const kind = geoKind(row.def);
-          const r0 = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { precision: digitsPrecision('shapes', null, null, kind), max_decimals: -1 }, row.def[4] ? { approx: 'approx' } : {}), timeout: 4000 });
+          const r0 = await Bridge.send('calc', { expr, opts: engineOpts.tool({ precision: digitsPrecision('shapes', null, null, kind) }, row.def[4] ? { approx: 'approx' } : {}), timeout: 4000 });
           if (!G.gen.current(seq)) return;
           const bad = !r0.ok || !r0.result || r0.timeout || (r0.messages || []).some((m) => m.type === 'error') || /(^|[^\p{L}])i($|[^\p{L}])|undefined/u.test(r0.result);
           if (bad) { row.val.textContent = '—'; row.val.classList.remove('math'); continue; }

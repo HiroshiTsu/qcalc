@@ -768,7 +768,7 @@
   async function unitDim(u) {
     if (!u) return '';
     if (unitDims.has(u)) return unitDims.get(u);
-    const r = await Bridge.send('calc', { expr: '1 ' + u, opts: Object.assign(engineOpts(), { units: 'none' }), timeout: 1500 });
+    const r = await Bridge.send('calc', { expr: '1 ' + u, opts: engineOpts.shown({ units: 'none' }), timeout: 1500 }); // shown-only: only the dimension of the unit is used
     const d = r.ok && r.units ? String(r.units.dim || '') : null;
     if (d !== null) unitDims.set(u, d); // await-ok: the dimension of a unit, the same whenever it is asked
     return d;
@@ -821,7 +821,7 @@
     const calc = forms[find][1].replace(/\{(\w+)\}/g, (m, k) => known[k]);
     const expr = unit ? '(' + calc + ') to ' + unit : calc;
     // (a quantity without a unit, as a refractive index: its units cancel in the base units, εᵣ = C d / (ε₀ S))
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', notation: 'auto', units: unit ? 'none' : 'base', base: 10, max_decimals: -1, complex: 'rect' }), timeout: 6000 });
+    const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', units: unit ? 'none' : 'base', complex: 'rect' }), timeout: 6000 });
     if (!r.ok || r.timeout) return { msg: tr('t.could-not-calculate-this.f27a9a', 'Could not calculate this', '計算できませんでした') };
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (err || !r.result) return { msg: localMessage(err ? err.text : '') || tr('t.could-not-calculate-this.f27a9a', 'Could not calculate this', '計算できませんでした') };
@@ -988,7 +988,7 @@
           return Object.prototype.hasOwnProperty.call(sub, n) && !/^\s*\(/.test(all.slice(at + w.length)) ? sub[n] : w;
         });
         const expr = 'solve((' + put(normalizeExpr(parts[0])) + ') = (' + put(normalizeExpr(parts[1])) + '), x)';
-        const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10, notation: 'auto', max_decimals: -1 }), timeout: 6000 }); // ((2.2.1, OF-1) 15 digits, as the other formulas: with 0 decimal places 3.5175 was 4, and so was #n of it)
+        const r = await Bridge.send('calc', { expr, opts: engineOpts.tool({ approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10, notation: 'auto' }), timeout: 6000 }); // ((2.2.1, OF-1) 15 digits, as the other formulas: with 0 decimal places 3.5175 was 4, and so was #n of it)
         if (!physGen.current(my)) return;
         const err = (r.messages || []).find((m) => m.type === 'error');
         if (!r.ok || r.timeout || err || !r.result || /solve\(/.test(r.result)) { msg.textContent = (err && localMessage(err.text)) || tr('t.the-engine-could-not-solve.ff7a4d', 'The engine could not solve it for this quantity', 'この量についてエンジンで解けませんでした'); return; }
