@@ -56,7 +56,7 @@ test('CY-05 the ends divided at different angles, over the seam', () => {
     }
     const n = P.length / 9, f = C.brepOf(Float64Array.from(P), new Int32Array(n), [{ first: 0, last: n - 1 }], 0.01).faces[0];
     if (!f || f.kind !== 'cyl') continue; // (too coarse to be known as round)
-    seen++; near(around(f), deg, 'band ' + k);
+    seen++; assert.ok(Math.abs(around(f) - deg) < 1e-4, 'band ' + k + ': ' + around(f) + '° for ' + deg + '°'); // (the axis is fitted to the points)
   }
   assert.ok(seen > 700, 'bands read as round: ' + seen);
 });
