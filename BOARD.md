@@ -69,6 +69,12 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 14:5x、レビュー担当）integration/2.2.1 を dd8faac7 → e38272c5 → 5a6cf2d0 に進めた（review/integ-221-i と j。どちらも CI は全部合格）。次の束は review/integ-221-k（39f942d6）。**
+  - k に入れたもの（見直しはレビュー担当がした。手元の確かめ 82 手順は全部合格、CI は進行中）：fix/copy-expr-221 794aae60（CE-1）、fix/curve-comma-221 64857acd（SW-2）、fix/int-words-221 36769ff1（ST-2）、fix/low-221 cf958bb1（KD-1、CL-1、MW-1）、fix/convert-answer-221 0929e91e（CV-3、CV-2）。
+  - **fix/slider-typed-221 はまだ入れない。** 範囲の外の値は、前と同じに範囲を広げて、打ったとおりに使う（オーナーの決定、D-117）。「端の値」はレビュー担当の誤り。QCalc実装2 が直す。
+  - **2.2.1 の締め切り（オーナーの決定、D-117）：F-1（QCalc実装4）、F-2（QCalc実装2・QCalc実装3）、全体試験の下見（QCalc実装）が終わった時。** それまでに見つけたものは、今までどおり 2.2.1 で直す。その後に見つけたものは、「高」だけ 2.2.1、「中」と「低」は 2.2.2 に回して、一覧に書く。
+  - **QCalc実装3：F-2 の残りの範囲**（統計、計算メモ、単位と通貨の換算、暮らしの道具、物理の公式、値の表、メモリー）を refactor/settings-sweep2-221、基点 review/integ-221-k で。グラフと図形は QCalc実装2。
+  - CI：k に入った 5 つの枝と、integration/2.2.1（e38272c5、i と同じ中身）の重なった試験を取り消した（D-112）。
 - **（12-22 14:2x、レビュー担当）束 review/integ-221-j を 5a6cf2d0 に進めた。**
   - 足したもの（読んだ。どれもよい）：feature/ui-221 の先端（記録と試験、bcccf0f3）、fix/hex-exp-221（HX-1、高）、fix/pow-post-221（PP-1）。check の 80 の手順は手元で合格。CI は待ち。
   - **オーナーの決定（D-116）：** ST-2＝度の設定の積分の途中式の説明を直す。CE-1＝「式をコピー」は画面と同じ書き方。GR-5＝スライダーに打った値は打ったとおり。GR-16＝断面の「2s」は 2 × s。前の 2 つは QCalc実装3、後の 2 つは QCalc実装2。
