@@ -10325,9 +10325,12 @@
       for (const b of [bNext, bAll, bKeep, bNotes]) b.disabled = true;
       msg.textContent = tr('t.checking-each-line-with-the.e304bf', 'Checking each line with the engine…', '1 行ずつエンジンで確かめています…');
       const lines = built.head.concat(built.methods[w]);
-      if (!cache[w]) cache[w] = { lines, ok: await stepCheck(job, lines, () => live() && way === w) };
+      // ((2.2.1, fix/failed-not-kept-221, PG-2) kept only when every line was gone through: stopped on the way (another way chosen) or without an
+      // answer, it is checked again when this way is chosen again; until then "could not be checked" stayed while the sheet was open
+      const got = cache[w] || { lines, ok: await stepCheck(job, lines, () => live() && way === w) };
+      if (got.ok) cache[w] = got; // await-ok: under the name of the way they were checked for
       if (!live() || way !== w) return;
-      const { ok } = cache[w], ans = lines.findIndex((L) => L.ans);
+      const { ok } = got, ans = lines.findIndex((L) => L.ans);
       if (!ok || !ok[ans]) { vis = []; shown = 0; render(); msg.textContent = tr('t.the-steps-could-not-be.bc0e43', 'The steps could not be checked with the engine, so they are not shown', '途中式をエンジンで確かめられなかったので、出していません'); return; }
       vis = lines.filter((L, j) => ok[j]);
       const left = lines.length - vis.length;
@@ -29384,6 +29387,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const v = r.ok && r.result && !r.timeout && !und && !(r.messages || []).some((q) => q.type === 'error') ? { ok: true, expr, shown: groupText(resultText(r)).replace(/^=\s*/, '') }
           : { ok: false, err: r.timeout ? tr('t.took-too-long.e9ef5d', 'took too long', '時間がかかりすぎました') : und || localMessage(((r.messages || []).find((q) => q.type === 'error') || {}).text || r.error) || tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした') };
         if (TB.calc.size > 3000) TB.calc.clear(); // await-ok: the cache's own size kept down; each run of the table checks TB.gen
+        // ((2.2.1, fix/failed-not-kept-221, PG-3) no answer (the engine stopped or started again) is not kept: asked again when the table is worked
+        // out again; one that took too long is asked again once, then kept (each asking takes 4 s). Until then the error stayed in the cell
+        if (!r.ok) return v;
+        if (r.timeout && !TB.calc.has('slow|' + key)) { TB.calc.set('slow|' + key, v); return v; }
         TB.calc.set(key, v);
         return v;
       };
