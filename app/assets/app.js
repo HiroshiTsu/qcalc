@@ -687,7 +687,10 @@
     }
     return deg === true ? { angle: 'deg' } : {};
   })();
-  let S = Object.assign({}, DEFAULTS, angle221, store.get('qalc.settings', {}));
+  // ((2.2.1, M4-2, the owner's decision of 12-22) it is the default of this phone, so "Reset all settings" (0520) goes back to it too: until
+  // then a phone that had started in degrees was in radians after a reset
+  Object.assign(DEFAULTS, angle221);
+  let S = Object.assign({}, DEFAULTS, store.get('qalc.settings', {}));
   // ((1.22.0, the owner's choice of 12-05, 1) the natural display on from the start for those who install QCalc now; settings saved
   // before stay as they were (off, unless it was turned on), as on a phone with a history and no settings saved. Decided once, at the
   // first start of 1.22 or later (qalc.natural122: true for a new user), so that a new user's history does not turn it off later)
@@ -11470,6 +11473,8 @@
     if (x.graph) openPlotWith(x.graph);
   }
   // [title, [[expression, note], ...]]; a few expressions differ by language (the currencies)
+  // ((2.2.1, M4-1, the owner's decision of 12-22) an angle in them has its unit, rad or °: a new phone starts in degrees, and
+  // ∫x² sin x was ≈ 0.4249 there, not π² − 4 (tests/ui/test-degree221.js works all of them out in both units)
   const EXAMPLES = [
     [tr('t.basics.5fcebe', 'Basics', '基本の計算'), [
       ['1/3 + 1/4', tr('t.fractions-stay-fractions-the.d517f4', 'Fractions stay fractions (the decimal is shown too)', '分数は分数のまま計算（小数も並べて表示）')],
@@ -11506,7 +11511,7 @@
     ]],
     [tr('t.derivatives.c69b8c', 'Derivatives', '微分'), [
       ['diff(x^3 + 2x)', tr('t.derivative-calculus-keys-d.a58d57', 'Derivative (Calculus keys → d/dx)', '微分（「解析」のキー → d/dx）')],
-      ['diff(x^2 × sin(x))', tr('t.product-rule-the-result-is.e1c413', 'Product rule. The result is shown as an expression', '積の微分。結果は式のまま表示')],
+      ['diff(x^2 × sin(x rad))', tr('t.product-rule-the-result-is.e1c413', 'Product rule. The result is shown as an expression', '積の微分。結果は式のまま表示')],
       ['diff(x^5, x, 2)', tr('t.second-derivative-the-third.b080c7', 'Second derivative (the third argument is the order; d²/dx² key)', '2 階微分（3 つ目が階数。d²/dx² キー）')],
       ['diff(x^2 × y^3, y)', tr('t.partial-derivative-with.0e2857', 'Partial derivative with respect to y (∂/∂y key)', '偏微分（y で微分。∂/∂y キー）')],
       ['diff(x^3, x, 1, 2)', tr('t.the-derivative-at-x-2-the.5645d4', 'The derivative at x = 2 (the fourth argument is the value of x)', 'x = 2 での微分係数（4 つ目が x の値）')],
@@ -11514,20 +11519,20 @@
     ]],
     [tr('t.integrals.58ee21', 'Integrals', '積分'), [
       ['integrate(1/x)', tr('t.indefinite-integral-key-c-is.898273', 'Indefinite integral (∫ key). C is the constant of integration', '不定積分（∫ キー）。C は積分定数')],
-      ['integrate(x^2 × sin(x), 0, π)', tr('t.definite-integral-key-lower.d393d6', 'Definite integral (∫ₐᵇ key): lower limit, then upper limit', '定積分（∫ₐᵇ キー）。下端、上端の順')],
+      ['integrate(x^2 × sin(x rad), 0, π)', tr('t.definite-integral-key-lower.d393d6', 'Definite integral (∫ₐᵇ key): lower limit, then upper limit', '定積分（∫ₐᵇ キー）。下端、上端の順')],
       ['integrate(e^(−x^2), −∞, ∞)', tr('t.improper-integral-key-the.eeba53', 'Improper integral (∞ key): the Gaussian integral', '広義積分（∞ キー）。ガウス積分')],
       ['integrate(integrate(x × y, 0, 1, x), 0, 2, y)', tr('t.double-integral-the-fourth.9b5345', 'Double integral (the fourth argument is the variable)', '重積分（4 つ目が積分する変数）')],
       ['integrate(√(1 − x^2), −1, 1)', tr('t.area-of-a-half-circle-the.a1d17b', 'Area of a half circle. The result is exactly π/2', '半円の面積。結果は厳密に π/2')],
-      ['romberg(sin(x)/x, 1, 2)', tr('t.numerical-integration.5396ff', 'Numerical integration (Romberg method)', '数値積分（ロンバーグ法）')]
+      ['romberg(sin(x rad)/x, 1, 2)', tr('t.numerical-integration.5396ff', 'Numerical integration (Romberg method)', '数値積分（ロンバーグ法）')]
     ]],
     [tr('t.limits-series-and.683f6b', 'Limits, series and differential equations', '極限・級数・微分方程式'), [
-      ['limit(sin(x)/x, 0)', tr('t.limit-lim-key.5ce86a', 'Limit (lim key)', '極限（lim キー）')],
+      ['limit(sin(x rad)/x, 0)', tr('t.limit-lim-key.5ce86a', 'Limit (lim key)', '極限（lim キー）')],
       ['limit((1 + 1/x)^x, ∞)', tr('t.limit-at-infinity.55d3df', 'Limit at infinity', '無限大での極限')],
       ['limit(1/x, 0, x, 1)', tr('t.limit-from-the-right-the.810000', 'Limit from the right (the last 1 means from the right, −1 from the left)', '右からの極限（最後の 1 が右側、−1 が左側）')],
       ['sum(x^2, 1, 10)', tr('t.sum-key-from-x-1-to-10.bd193e', 'Sum (Σ key) from x = 1 to 10', '総和（Σ キー）。x = 1 から 10 まで')],
       ['product(x, 1, 5)', tr('t.product-key.e54fba', 'Product (Π key)', '総乗（Π キー）')],
       ['dsolve(diff(y, x) = −2y, 5)', tr('t.differential-equation-y-2y.b790a7', 'Differential equation y′ = −2y with y(0) = 5 (dsolve key)', '微分方程式 y′ = −2y、y(0) = 5（dsolve キー）')],
-      ['newtonsolve(cos(x) = x, 1)', tr('t.numerical-solution-newton-s.cdd7dc', "Numerical solution (Newton's method, starting at 1)", '方程式の数値解（ニュートン法、初期値 1）')]
+      ['newtonsolve(cos(x rad) = x, 1)', tr('t.numerical-solution-newton-s.cdd7dc', "Numerical solution (Newton's method, starting at 1)", '方程式の数値解（ニュートン法、初期値 1）')]
     ]],
     [tr('t.matrices.cff7d0', 'Matrices', '行列'), [
       ['[1, 2; 3, 4] × [5, 6; 7, 8]', tr('t.matrix-product-type-matrices.fcaffd', 'Matrix product. Type matrices with the Matrix keys (";" ends a row)', '行列の積。「行列」のキーで入力（; が行の区切り）')],
@@ -12229,14 +12234,16 @@
     sidea: tr('t.side-a.3f8dcd', 'side a', '辺 a'),
     sideb: tr('t.side-b.bf75bb', 'side b', '辺 b'),
   });
-  const ARG_FUNCS = () => ({
-    sin: ['angle', tr('t.sine-of-an-angle-radians-or.482eab', 'Sine of an angle (radians or degrees: the chip at the top)', '角度の正弦（ラジアンか度かは上のボタンのとおり）'), 'sin(π/6) = 1/2'],
-    cos: ['angle', tr('t.cosine-of-an-angle.07e822', 'Cosine of an angle', '角度の余弦'), 'cos(π/3) = 1/2'],
-    tan: ['angle', tr('t.tangent-of-an-angle.1ff5ab', 'Tangent of an angle', '角度の正接'), 'tan(π/4) = 1'],
-    asin: ['value', tr('t.the-angle-whose-sine-is-the.97e3e2', 'The angle whose sine is the value', '正弦がその値になる角度'), 'asin(1/2) = π/6'],
-    acos: ['value', tr('t.the-angle-whose-cosine-is.f6909a', 'The angle whose cosine is the value', '余弦がその値になる角度'), 'acos(1/2) = π/3'],
-    atan: ['value', tr('t.the-angle-whose-tangent-is.91d096', 'The angle whose tangent is the value', '正接がその値になる角度'), 'atan(1) = π/4'],
-    atan2: ['y x', tr('t.the-angle-of-the-point-x-y.53d013', 'The angle of the point (x, y) from the x axis', '点 (x, y) の x 軸からの角度'), 'atan2(1, 1) = π/4'],
+  // ((2.2.1, M4-1, the owner's decision of 12-22) the example of a function of angles is written for the unit set (a: 'rad', 'deg' or
+  // 'gra'), as = gives it: "atan(1) = π/4" in radians, 45 in degrees; in a limit or a series the angle has its unit, rad
+  const ARG_FUNCS = (a, by = (rad, deg, gra) => (a === 'deg' ? deg : a === 'gra' ? gra : rad), R = by('', ' rad', ' rad')) => ({
+    sin: ['angle', tr('t.sine-of-an-angle-radians-or.482eab', 'Sine of an angle (radians or degrees: the chip at the top)', '角度の正弦（ラジアンか度かは上のボタンのとおり）'), by('sin(π/6) = 1/2', 'sin(30) = 1/2', 'sin(100/3) = 1/2')],
+    cos: ['angle', tr('t.cosine-of-an-angle.07e822', 'Cosine of an angle', '角度の余弦'), by('cos(π/3) = 1/2', 'cos(60) = 1/2', 'cos(200/3) = 1/2')],
+    tan: ['angle', tr('t.tangent-of-an-angle.1ff5ab', 'Tangent of an angle', '角度の正接'), by('tan(π/4) = 1', 'tan(45) = 1', 'tan(50) = 1')],
+    asin: ['value', tr('t.the-angle-whose-sine-is-the.97e3e2', 'The angle whose sine is the value', '正弦がその値になる角度'), 'asin(1/2) = ' + by('π/6', '30', '100/3')],
+    acos: ['value', tr('t.the-angle-whose-cosine-is.f6909a', 'The angle whose cosine is the value', '余弦がその値になる角度'), 'acos(1/2) = ' + by('π/3', '60', '200/3')],
+    atan: ['value', tr('t.the-angle-whose-tangent-is.91d096', 'The angle whose tangent is the value', '正接がその値になる角度'), 'atan(1) = ' + by('π/4', '45', '50')],
+    atan2: ['y x', tr('t.the-angle-of-the-point-x-y.53d013', 'The angle of the point (x, y) from the x axis', '点 (x, y) の x 軸からの角度'), 'atan2(1, 1) = ' + by('π/4', '45', '50')],
     sinh: ['value', tr('t.hyperbolic-sine.6cd3a7', 'Hyperbolic sine', '双曲線正弦'), 'sinh(0) = 0'],
     cosh: ['value', tr('t.hyperbolic-cosine.1f8503', 'Hyperbolic cosine', '双曲線余弦'), 'cosh(0) = 1'],
     tanh: ['value', tr('t.hyperbolic-tangent.919737', 'Hyperbolic tangent', '双曲線正接'), 'tanh(0) = 0'],
@@ -12265,11 +12272,11 @@
     product: ['factorx from to variable?', tr('t.product-of-the-factor-with.c3fe27', 'Product of the factor with the variable from … to …', '変数を始めから終わりまで変えた因数の積'), 'product(x, 1, 5) = 120'],
     diff: ['expr variable? order?', tr('t.derivative-the-order-2-for.0893a2', 'Derivative (the order: 2 for the second derivative)', '導関数（階数を 2 にすると 2 階微分）'), 'diff(x^3, x) = 3x²'],
     integrate: ['expr lower? upper? variable?', tr('t.integral-with-the-limits-a.edc4d3', 'Integral: with the limits a number, without them a function + C', '積分：上下端があれば定積分、なければ不定積分（+ C）'), 'integrate(x^2, 0, 1) = 1/3'],
-    limit: ['expr approach variable? direction?', tr('t.limit-as-the-variable.275fbf', 'Limit as the variable approaches the value (direction 1: from above, −1: from below)', '変数を値に近づけたときの極限（向き 1 は上から、−1 は下から）'), 'limit(sin(x)/x, 0) = 1'],
+    limit: ['expr approach variable? direction?', tr('t.limit-as-the-variable.275fbf', 'Limit as the variable approaches the value (direction 1: from above, −1: from below)', '変数を値に近づけたときの極限（向き 1 は上から、−1 は下から）'), 'limit(sin(x' + R + ')/x, 0) = 1'],
     solve: ['equation variable?', tr('t.solves-an-equation-for-x.101e6a', 'Solves an equation (for x when the variable is left out)', '方程式を解く（変数を省くと x について）'), 'solve(2x + 1 = 7) = 3'],
     dsolve: ['equation', tr('t.solves-a-differential.288bb4', 'Solves a differential equation in y and x', 'y と x の微分方程式を解く'), 'dsolve(diff(y, x) = 2y) = C e^(2x)'],
     factor: ['value', tr('t.factors-a-number-into-primes.a73499', 'Factors a number into primes, or a polynomial', '数を素因数に、多項式を因数に分解'), 'factor(x^2 − 1) = (x + 1)(x − 1)'],
-    taylor: ['expr variable? center? degree?', tr('t.taylor-polynomial-x-0-and-5.6eb618', 'Taylor polynomial (x, 0 and 5 when left out)', 'テイラー多項式（省くと x、中心 0、次数 5）'), 'taylor(sin(x), x, 0, 5) = x − x³/6 + x⁵/120'],
+    taylor: ['expr variable? center? degree?', tr('t.taylor-polynomial-x-0-and-5.6eb618', 'Taylor polynomial (x, 0 and 5 when left out)', 'テイラー多項式（省くと x、中心 0、次数 5）'), 'taylor(sin(x' + R + '), x, 0, 5) = x − x³/6 + x⁵/120'],
     det: ['matrix', tr('t.determinant-of-a-square.c1e486', 'Determinant of a square matrix', '正方行列の行列式'), 'det([1, 2; 3, 4]) = −2'],
     inverse: ['matrix', tr('t.inverse-of-a-square-matrix.08604d', 'Inverse of a square matrix', '正方行列の逆行列'), 'inverse([1, 2; 3, 4]) = [−2, 1; 3/2, −1/2]'],
     transpose: ['matrix', tr('t.rows-and-columns-swapped.7d4d77', 'Rows and columns swapped', '行と列を入れ替えた行列'), 'transpose([1, 2; 3, 4]) = [1, 3; 2, 4]'],
@@ -12317,7 +12324,7 @@
   function updateArgHint() {
     if (!ahEl) return;
     const cx = S.arg_hints === false || CF.id || histSel ? null : argContext();
-    const F = cx ? ARG_FUNCS() : null;
+    const F = cx ? ARG_FUNCS(S.angle) : null;
     const key = cx ? (own(F, cx.name) ? cx.name : own(ARG_ALIAS, cx.name) ? ARG_ALIAS[cx.name] : '') : '';
     const id = cx ? cx.name + '@' + cx.open : '';
     if (ahHidden && id !== ahHidden) ahHidden = ''; // (closed for that call only: once the caret leaves it, it shows again)
