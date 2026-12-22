@@ -844,6 +844,18 @@
       return c;
     });
   }
+  // ((2.2.1, fix/persist-words-221, UP-2) what 2.2.0 and before kept of them has no format: it is as it was typed in the format of the first
+  // start of this version, and kept with it then (as fmt0 and fmt above), so that a later change of the format writes it in the new one. The
+  // form of the keys written since is seen without reading them (a large memo is not read twice at each start).
+  // Here and not above: toInternal needs GROUP_DOTS and isDigit
+  try {
+    for (const k of store.saved.keys()) {
+      const e = store.saved.entry(k), l = e && !e.own && (e.kind === 'expr' || e.kind === 'table') ? localStorage.getItem(k) : null;
+      if (l === null || /^(?:\u0001g\d+\u0001)?(?:$|\{"kept":1,)/.test(l.slice(0, 40))) continue;
+      const v = store.get(k, null);
+      if (v !== null && store.saved.fits(k, v) && !(typeof v === 'object' && v.kept === 1)) store.persist(k, v);
+    }
+  } catch (e) { }
   // a result as shown → the engine's form, for the math notation (mathview.js reads the engine's syntax). (1.15.0)
   // The groups of digits are kept as narrow spaces, as the engine writes them: mathview.js draws them with the signs
   // of the number format (render's opts.nf)
