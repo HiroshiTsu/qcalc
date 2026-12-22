@@ -918,7 +918,7 @@
       return;
     }
     if (!Array.isArray(r.series) || !Array.isArray(r.x) || !Array.isArray(r.y)) { Q3.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
-    const own = quick ? exprs : await withoutC(exprs);
+    const own = quick ? exprs : await withoutC(exprs, r.series.map((s) => s.z));
     if (!Q3.gen.current(seq)) return;
     Q3.sampleKey = key;
     const nx = r.x.length, ny = r.y.length, vals = [];
