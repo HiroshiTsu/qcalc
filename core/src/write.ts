@@ -1,7 +1,7 @@
 // QCalc core: a tree (tree.ts) written for the engine, with every bracket and every ×: nothing is left for the engine to guess (2.2.1, D-133). No value is worked
 // out here: a number goes as it was typed.
 import { bodyOf } from './forms.ts';
-import { parse, other, unread, type Tree, type Factor } from './tree.ts';
+import { parse, other, unread, mapped, type Tree, type Factor } from './tree.ts';
 import { isWhole } from './functions.ts';
 import { ownBody, ownWhole } from './symbols.ts';
 import { lettersBefore, WHOLE, LIMITS, VARIABLE_AT, inWord } from './vars.ts';
@@ -120,21 +120,6 @@ function free(n: Tree, v: string): Tree {
   if (n.as !== 'word' || v.length !== 1 || !inWord(n.name, v, '').length) return n;
   const at = { a: n.a, b: n.b };
   return { k: 'prod', side: true, x: Array.from(n.name).map((c, j): Factor => ({ op: j ? '×' : '', v: { k: 'name', name: c, as: c === v ? 'unknown' : 'word', ...at } })), ...at };
-}
-// n with f of each of its parts
-function mapped(n: Tree, f: (x: Tree) => Tree): Tree {
-  switch (n.k) {
-    case 'call': return { ...n, args: n.args.map(f) };
-    case 'pow': return { ...n, base: f(n.base), exp: f(n.exp) };
-    case 'prod': return { ...n, x: n.x.map((q) => ({ op: q.op, v: f(q.v) })) };
-    case 'sum': return { ...n, x: n.x.map((q) => ({ sign: q.sign, v: f(q.v) })) };
-    case 'neg': case 'post': case 'not': case 'group': case 'to': return { ...n, x: f(n.x) };
-    case 'where': return { ...n, x: f(n.x), by: n.by.map(f) };
-    case 'rel': case 'bits': case 'range': return { ...n, l: f(n.l), r: f(n.r) };
-    case 'logic': case 'list': return { ...n, x: n.x.map(f) };
-    case 'matrix': return { ...n, rows: n.rows.map((r) => r.map(f)) };
-    default: return n;
-  }
 }
 const parts = (n: Tree): readonly Tree[] => { switch (n.k) {
   case 'call': return n.args; case 'pow': return [n.base, n.exp]; case 'prod': case 'sum': return n.x.map((q: { readonly v: Tree }) => q.v); case 'neg': case 'post': case 'not': case 'group': case 'to': case 'define': return [n.x];
@@ -292,8 +277,8 @@ function write1(n: Tree, w: Where): string {
   switch (n.k) {
     case 'num': return number(n.text);
     case 'text': case 'date': case 'ref': return n.text;
-    case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : n.name.length > 1 && !/[₀-₉_]/.test(n.name) && Array.from(n.name).length > 1 ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' ? 'pi' : n.name === 'inf' ? '∞' : n.name;
-    case 'group': return '(' + write1(n.x, w) + ')'; // (the brackets typed stay)
+    case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !n.name.includes('_') && Array.from(n.name).length > 1) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' ? 'pi' : n.name === 'inf' ? '∞' : n.name;
+    case 'group': return n.x.k === 'time' ? '(' + n.x.text + ')' : '(' + write1(n.x, w) + ')'; // (the brackets typed stay; (1:30) is 1 to 30 to the engine)
     case 'call': return call(n, w);
     case 'pow': return tight(n.base, w) + '^' + (plain(bare(n.exp)) ? as(n.exp, w) : '(' + write1(bare(n.exp), w) + ')');
     case 'prod': return factors(n.x, n.side, w);
@@ -325,8 +310,10 @@ function write1(n: Tree, w: Where): string {
     case 'not': if (n.x.k === 'hole') other('no value'); return n.op + '(' + write1(n.x, w) + ')';
     case 'list': return n.open ? n.x.map((x) => write1(x, w)).join(', ') : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
     case 'matrix': return '[' + n.rows.map((r) => r.map((x) => write1(x, w)).join(', ')).join('; ') + ']';
-    case 'to': return as(n.x, w) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + n.to;
+    case 'to': return (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + n.to;
     case 'where': {
+      // (the engine reads all after its to as the unit: x where x = 255 to hex, NG-68)
+      if (n.x.k === 'to') return write1({ ...n.x, x: { ...n, x: n.x.x } }, w);
       const given: Record<string, boolean | null> = Object.assign({}, w.given);
       for (const y of n.by) if (y.k === 'rel' && y.op === '=' && y.l.k === 'name') given[y.l.name] = whole(y.r, w);
       // (the letters given a value are unknowns in it: 2k where k = 3)

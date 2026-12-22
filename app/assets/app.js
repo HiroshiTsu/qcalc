@@ -1062,6 +1062,7 @@
     const [a, b, c] = [n.text, n.first, n.second].map((s) => toDisplay(s));
     if (n.why === 'digits') return trf('t.a-space-between-digits-joins.8ade4c', 'A space between digits joins them: “{0}” would be {1}. Type {1} without the space, or {2} to multiply', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。{1} と続けて書くか、掛け算は {2} と書いてください', a, b, c);
     if (n.why === 'bars') return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', a, b, c);
+    if (n.why === 'inverse' && c) return trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', a, b, c);
     if (n.why === 'target') return trf('t.is-nothing-to-convert-to.28999d', '“{0}” is nothing to convert to: after “to”, type a unit, or a form such as hex, fraction or factors', '「{0}」には変換できません。to の後ろには、単位か、hex・fraction・factors などの形を入れてください', a);
     return trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', a);
   }
@@ -3208,7 +3209,10 @@
     if (name) return plain;
     // ((fix/input-hist-220, N-3, D-072) a "=" first, as a formula is begun in a spreadsheet, is left out: "=2+3" is 2+3 (it was read 0 = 2 + 3,
     // "false"). "==" and a "=" alone are left as they are
-    return QalcCore.symbols.readSymbols(plain.replace(/^=\s*(?=[^=\s])/, '')); // ((2.2.0, S2) the user's variables: given to the core once by 0100 (useDefined))
+    const typed = plain.replace(/^=\s*(?=[^=\s])/, '');
+    // ((2.2.1, D-137) what the tree reads goes to it as typed: log₂ 8! was log(8, 2)! before it saw the text)
+    if (Bridge.READ.way === 'tree' && typed && !/^(?:other|refused)$/.test(QalcCore.tree.parse(typed).k)) return typed;
+    return QalcCore.symbols.readSymbols(typed); // ((2.2.0, S2) the user's variables: given to the core once by 0100 (useDefined))
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
