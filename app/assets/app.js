@@ -14557,10 +14557,11 @@
     if (!r.ok || !Array.isArray(r.series) || r.series.length !== es.length) return null;
     return r.series.map((s) => s.x.map((x, i) => [x, s.y[i] !== null && s.y[i] !== undefined]));
   }
-  // true when e (in x) has a value with an imaginary part at x = t; false at a pole (1/x at 0, ln(x) at 0)
+  // true when e (in x) has a value with an imaginary part at x = t; false at a pole (1/x at 0, ln(x) at 0); ((2.2.1, GR-1) undefined: no answer
   async function nonRealAt(e, t) {
     const r = await Bridge.send('calc', { expr: `im(${subXY(e, '(' + t + ')', 'y')})`, opts: iOpts({ approx: 'approx', precision: 12, complex: 'rect' }), timeout: 1500 });
-    const v = r.ok && r.result && !(r.messages || []).some((m) => m.type === 'error') ? Number(numberPart(r.result)) : NaN;
+    if (!r.ok || r.timeout) return undefined;
+    const v = r.result && !(r.messages || []).some((m) => m.type === 'error') ? Number(numberPart(r.result)) : NaN;
     return isFinite(v) && Math.abs(v) > 1e-9;
   }
   // where e stops having real values, between xn (not real) and xr (real): { v, text } (the text
@@ -14593,10 +14594,15 @@
       runs.push([i, j]);
       i = j;
     }
-    if (!runs.length) return [{ lo, hi, a, b }];
+    if (!runs.length) return Object.assign([{ lo, hi, a, b }], { unsure: false });
     const cuts = [];
+    let unsure = false;
     for (const [i, j] of runs.slice(0, 16)) {
-      if (exact ? await nonRealAt(e, engineNum(pts[(i + j) >> 1][0])) : j > i || i === 0 || j === pts.length - 1) cuts.push([i, j]);
+      // ((GR-1) the engine gave no answer about this run: told by the samples, and the parts are not kept (out.unsure). Until then the run
+      // counted as a pole: the area of √(4 − x²) from −2.6 to 2.6 was that of complex numbers, and stayed so for these functions and range)
+      const no = exact ? await nonRealAt(e, engineNum(pts[(i + j) >> 1][0])) : undefined;
+      if (exact && no === undefined) unsure = true;
+      if (no === undefined ? j > i || i === 0 || j === pts.length - 1 : no) cuts.push([i, j]);
     }
     for (const r of runs.slice(16)) cuts.push(r);
     const edge = async (n, k) => (exact ? realEdge(e, pts[n][0], pts[k][0]) : { v: pts[k][0], text: engineNum(pts[k][0]) });
@@ -14607,7 +14613,7 @@
       start = j + 1 < pts.length ? await edge(j, j + 1) : null;
     }
     if (start) out.push({ lo: start.v, hi, a: start.text, b });
-    return out.filter((p) => p.hi > p.lo);
+    return Object.assign(out.filter((p) => p.hi > p.lo), { unsure });
   }
   // the parts that two lists of parts have in common
   function intersectParts(A, B) {
@@ -14627,9 +14633,10 @@
     if (realPartsCache.has(key)) return realPartsCache.get(key);
     const s = await realSamples(es, a, b, 400);
     if (!s) return null;
-    let parts = [{ lo, hi, a, b }];
-    for (let i = 0; i < es.length; i++) parts = intersectParts(parts, await realIntervals(es[i], s[i], lo, hi, a, b, true));
+    let parts = [{ lo, hi, a, b }], unsure = false;
+    for (let i = 0; i < es.length; i++) { const q = await realIntervals(es[i], s[i], lo, hi, a, b, true); if (q.unsure) unsure = true; parts = intersectParts(parts, q); }
     const res = { parts, clipped: !(parts.length === 1 && parts[0].lo === lo && parts[0].hi === hi) };
+    if (unsure) return res;
     realPartsCache.set(key, res);
     if (realPartsCache.size > 50) realPartsCache.delete(realPartsCache.keys().next().value);
     return res;
@@ -17189,13 +17196,14 @@
   async function realRegion(S) {
     const key = JSON.stringify([S.es, S.disk, S.disk ? S.R : [S.x0, S.x1, S.y0, S.y1], iOpts()]);
     if (realRegionCache.has(key)) return realRegionCache.get(key);
-    const res = await findRealRegion(S);
+    const told = { unsure: false }, res = await findRealRegion(S, told);
     if (res === undefined) return null; // (the engine did not answer: not kept)
+    if (told.unsure) return res; // ((2.2.1, GR-1) nor what the samples alone said, without its answer about the edge)
     realRegionCache.set(key, res);
     if (realRegionCache.size > 50) realRegionCache.delete(realRegionCache.keys().next().value);
     return res;
   }
-  async function findRealRegion(S) {
+  async function findRealRegion(S, told) {
     const D = Q3.data, es = S.es, zs = [S.f.z].concat(S.g ? [S.g.z] : []);
     const X0 = D.xs[0], X1 = D.xs[D.nx - 1], Y0 = D.ys[0], Y1 = D.ys[D.ny - 1];
     const inner = Math.min(-X0, X1, -Y0, Y1); // the largest disk around the origin in the grid (≤ 0: the origin is outside)
@@ -17244,7 +17252,7 @@
     const s0 = await realSamples(e0, '0', rmaxText, 400);
     if (!s0) return undefined;
     let rings = [{ lo: 0, hi: rmax, a: '0', b: rmaxText }];
-    for (let m = 0; m < es.length; m++) rings = intersectParts(rings, await realIntervals(e0[m], s0[m], 0, rmax, '0', rmaxText, true));
+    for (let m = 0; m < es.length; m++) { const q = await realIntervals(e0[m], s0[m], 0, rmax, '0', rmaxText, true); if (q.unsure) told.unsure = true; rings = intersectParts(rings, q); }
     if (!rings.length) return { error: tr('t.the-surfaces-have-no-real.5d1b15', 'The surfaces have no real values in this region', 'この範囲では曲面に実数の値がありません') };
     if (rings.length === 1 && rings[0].lo === 0 && rings[0].hi === rmax) return null; // real on every ray (the gaps of the grid are poles)
     if (rings.length !== rays[0].length) return notRound();

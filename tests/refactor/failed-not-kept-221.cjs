@@ -6,6 +6,7 @@
 //   FN-03  the guard: every value the page keeps after an await in a store of its own (store.set(key, value), store[key] = value) is in the list
 //          KEPT below, with what happens to an answer that did not come. A new one stops here until its reason is written
 //   FN-05  (PG-4) the derivative and the roots of a solid of revolution, the sizes of a tank with heads: asked again after no answer, kept after one
+//   FN-06  (GR-1) where a function has real values (√(4 − x²) from −2.6 to 2.6): a run the engine did not answer about is cut all the same, not kept
 //   FN-04  the guard finds one put in
 //   FN-05  the guard: "done" is not set to true by itself after an await (x.done = true: the lines of the notes kept an answer that did not come,
 //          FK-a). Other ways of keeping one in a part of an object are not seen here
@@ -29,7 +30,7 @@ const vmCode = fs.readFileSync(path.join(__dirname, '..', 'lib', 'page-vm.cjs'),
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;');
 const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page', 'core', 'module'])(require, page, core, {});
 function setup() {
-  const q = pageVm(root, 'en-US', 'dot', 'en', [], '\nengineReady = true;\nwindow.qa = { Bridge, inputNotes, revArc, revSolve, headSizes };', {});
+  const q = pageVm(root, 'en-US', 'dot', 'en', [], '\nengineReady = true;\nwindow.qa = { Bridge, inputNotes, revArc, revSolve, headSizes, realParts };', {});
   q.up = true; q.asks = [];
   q.Bridge.send = async (cmd, p) => {
     q.asks.push(cmd === 'calc' ? p.expr : cmd + ' ' + (p.kind || ''));
@@ -76,6 +77,23 @@ test('FN-05 a solid of revolution and a tank with heads: no answer is not kept, 
   }
 });
 
+test('FN-06 the parts of a range with real values: no answer about a run is not a pole, and is not kept', async () => {
+  const q = setup();
+  q.Bridge.send = async (cmd, p) => {
+    q.asks.push(p.expr || cmd);
+    if (cmd === 'plot') { const a = Number(p.min), b = Number(p.max), x = Array.from({ length: p.steps + 1 }, (_, i) => a + (b - a) * i / p.steps); return { ok: true, series: p.exprs.map(() => ({ x, y: x.map((t) => (Math.abs(t) <= 2 ? Math.sqrt(4 - t * t) : null)) })), messages: [] }; }
+    return q.up ? { ok: true, result: '1.5', messages: [] } : { ok: false, code: 'cancelled', error: 'The calculation was stopped', messages: [] };
+  };
+  const ends = (r) => r.parts.map((p) => [p.a, p.b]);
+  q.up = false;
+  const first = await q.realParts(['√(4 − x²)'], '-2.6', '2.6', -2.6, 2.6);
+  assert.equal(first.clipped, true, 'cut at the ends of the circle');
+  assert.deepEqual(JSON.parse(JSON.stringify(ends(first))), [['−2', '2']]);
+  q.up = true;
+  for (let i = 0; i < 2; i++) assert.deepEqual(JSON.parse(JSON.stringify(ends(await q.realParts(['√(4 − x²)'], '-2.6', '2.6', -2.6, 2.6)))), [['−2', '2']]);
+  assert.equal(q.asks.filter((x) => /^im\(/.test(x)).length, 4, 'two runs, asked twice, then kept');
+});
+
 // file and store → what is done with an answer that did not come
 const KEPT = {
   '0090 callKind': 'kept only when the engine answered (known)',
@@ -85,7 +103,7 @@ const KEPT = {
   '0140 cache': 'only when every line was gone through (PG-2)',
   '0170 catalogs': 'a list that did not come throws before it',
   '0210 exactCache': 'no answer: not kept; too long: kept with its time limit, asked again with a longer one',
-  '0220 realPartsCache': 'no samples: returned before it',
+  '0220 realPartsCache': 'no samples: returned before it; a run the engine was not able to tell: not kept (GR-1)',
   '0240 revArcCache': 'no answer: not kept (PG-4)',
   '0240 revSolveCache': 'no answer: not kept (PG-4)',
   '0260 realRegionCache': 'undefined (no answer): returned before it',

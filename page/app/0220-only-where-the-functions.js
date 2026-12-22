@@ -38,10 +38,11 @@
     if (!r.ok || !Array.isArray(r.series) || r.series.length !== es.length) return null;
     return r.series.map((s) => s.x.map((x, i) => [x, s.y[i] !== null && s.y[i] !== undefined]));
   }
-  // true when e (in x) has a value with an imaginary part at x = t; false at a pole (1/x at 0, ln(x) at 0)
+  // true when e (in x) has a value with an imaginary part at x = t; false at a pole (1/x at 0, ln(x) at 0); ((2.2.1, GR-1) undefined: no answer
   async function nonRealAt(e, t) {
     const r = await Bridge.send('calc', { expr: `im(${subXY(e, '(' + t + ')', 'y')})`, opts: iOpts({ approx: 'approx', precision: 12, complex: 'rect' }), timeout: 1500 });
-    const v = r.ok && r.result && !(r.messages || []).some((m) => m.type === 'error') ? Number(numberPart(r.result)) : NaN;
+    if (!r.ok || r.timeout) return undefined;
+    const v = r.result && !(r.messages || []).some((m) => m.type === 'error') ? Number(numberPart(r.result)) : NaN;
     return isFinite(v) && Math.abs(v) > 1e-9;
   }
   // where e stops having real values, between xn (not real) and xr (real): { v, text } (the text
@@ -74,10 +75,15 @@
       runs.push([i, j]);
       i = j;
     }
-    if (!runs.length) return [{ lo, hi, a, b }];
+    if (!runs.length) return Object.assign([{ lo, hi, a, b }], { unsure: false });
     const cuts = [];
+    let unsure = false;
     for (const [i, j] of runs.slice(0, 16)) {
-      if (exact ? await nonRealAt(e, engineNum(pts[(i + j) >> 1][0])) : j > i || i === 0 || j === pts.length - 1) cuts.push([i, j]);
+      // ((GR-1) the engine gave no answer about this run: told by the samples, and the parts are not kept (out.unsure). Until then the run
+      // counted as a pole: the area of √(4 − x²) from −2.6 to 2.6 was that of complex numbers, and stayed so for these functions and range)
+      const no = exact ? await nonRealAt(e, engineNum(pts[(i + j) >> 1][0])) : undefined;
+      if (exact && no === undefined) unsure = true;
+      if (no === undefined ? j > i || i === 0 || j === pts.length - 1 : no) cuts.push([i, j]);
     }
     for (const r of runs.slice(16)) cuts.push(r);
     const edge = async (n, k) => (exact ? realEdge(e, pts[n][0], pts[k][0]) : { v: pts[k][0], text: engineNum(pts[k][0]) });
@@ -88,7 +94,7 @@
       start = j + 1 < pts.length ? await edge(j, j + 1) : null;
     }
     if (start) out.push({ lo: start.v, hi, a: start.text, b });
-    return out.filter((p) => p.hi > p.lo);
+    return Object.assign(out.filter((p) => p.hi > p.lo), { unsure });
   }
   // the parts that two lists of parts have in common
   function intersectParts(A, B) {
@@ -108,9 +114,10 @@
     if (realPartsCache.has(key)) return realPartsCache.get(key);
     const s = await realSamples(es, a, b, 400);
     if (!s) return null;
-    let parts = [{ lo, hi, a, b }];
-    for (let i = 0; i < es.length; i++) parts = intersectParts(parts, await realIntervals(es[i], s[i], lo, hi, a, b, true));
+    let parts = [{ lo, hi, a, b }], unsure = false;
+    for (let i = 0; i < es.length; i++) { const q = await realIntervals(es[i], s[i], lo, hi, a, b, true); if (q.unsure) unsure = true; parts = intersectParts(parts, q); }
     const res = { parts, clipped: !(parts.length === 1 && parts[0].lo === lo && parts[0].hi === hi) };
+    if (unsure) return res;
     realPartsCache.set(key, res);
     if (realPartsCache.size > 50) realPartsCache.delete(realPartsCache.keys().next().value);
     return res;

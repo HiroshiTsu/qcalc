@@ -335,13 +335,14 @@
   async function realRegion(S) {
     const key = JSON.stringify([S.es, S.disk, S.disk ? S.R : [S.x0, S.x1, S.y0, S.y1], iOpts()]);
     if (realRegionCache.has(key)) return realRegionCache.get(key);
-    const res = await findRealRegion(S);
+    const told = { unsure: false }, res = await findRealRegion(S, told);
     if (res === undefined) return null; // (the engine did not answer: not kept)
+    if (told.unsure) return res; // ((2.2.1, GR-1) nor what the samples alone said, without its answer about the edge)
     realRegionCache.set(key, res);
     if (realRegionCache.size > 50) realRegionCache.delete(realRegionCache.keys().next().value);
     return res;
   }
-  async function findRealRegion(S) {
+  async function findRealRegion(S, told) {
     const D = Q3.data, es = S.es, zs = [S.f.z].concat(S.g ? [S.g.z] : []);
     const X0 = D.xs[0], X1 = D.xs[D.nx - 1], Y0 = D.ys[0], Y1 = D.ys[D.ny - 1];
     const inner = Math.min(-X0, X1, -Y0, Y1); // the largest disk around the origin in the grid (≤ 0: the origin is outside)
@@ -390,7 +391,7 @@
     const s0 = await realSamples(e0, '0', rmaxText, 400);
     if (!s0) return undefined;
     let rings = [{ lo: 0, hi: rmax, a: '0', b: rmaxText }];
-    for (let m = 0; m < es.length; m++) rings = intersectParts(rings, await realIntervals(e0[m], s0[m], 0, rmax, '0', rmaxText, true));
+    for (let m = 0; m < es.length; m++) { const q = await realIntervals(e0[m], s0[m], 0, rmax, '0', rmaxText, true); if (q.unsure) told.unsure = true; rings = intersectParts(rings, q); }
     if (!rings.length) return { error: tr('t.the-surfaces-have-no-real.5d1b15', 'The surfaces have no real values in this region', 'この範囲では曲面に実数の値がありません') };
     if (rings.length === 1 && rings[0].lo === 0 && rings[0].hi === rmax) return null; // real on every ray (the gaps of the grid are poles)
     if (rings.length !== rays[0].length) return notRound();
