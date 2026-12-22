@@ -1,0 +1,20 @@
+QCalc 2.2.1 (proposal, NG-30): betainc(x, a, b) with an irrational a or b (an interval) had only the numerical
+integration, which gave 2 to 6 digits or no result. For 0 <= x <= 1 and a, b > 0 the function is monotone in a and b, so
+the series at the end points encloses the value. Not fixed in libqalculate's main branch (4146526, 2026-12-18).
+
+--- a/libqalculate/Number.cc
++++ b/libqalculate/Number.cc
+@@ -8540,6 +8548,13 @@ bool Number::betainc(const Number &p, const Number &q, bool regularized) {
+ 		set(v);
+ 		return true;
+ 	}
++	if(isNonNegative() && isFraction() && (p.isInterval() || q.isInterval()) && p.isPositive() && q.isPositive()) {
++		// the regularized function decreases with p and increases with q, the other one decreases with both
++		Number nr_low(lowerEndPoint()), nr_high(upperEndPoint());
++		if(!nr_low.betainc(p.upperEndPoint(), regularized ? q.lowerEndPoint() : q.upperEndPoint(), regularized)) return false;
++		if(!nr_high.betainc(p.lowerEndPoint(), regularized ? q.upperEndPoint() : q.lowerEndPoint(), regularized)) return false;
++		return setInterval(nr_low, nr_high);
++	}
+ 	if(isNonNegative() && isFraction() && !p.isInterval() && (!p.isInteger() || p.isPositive()) && !q.isInterval()) {
+ 		if(isInterval()) {
+ 			Number nr_low(lowerEndPoint()), nr_high(upperEndPoint());

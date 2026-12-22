@@ -1,0 +1,33 @@
+QCalc 2.2.1 (proposal, NG-24): the fractional part of an interval that contains an integer has the sign of the value.
+Number::frac() gave the interval from 0 to 1 also for negative values, so |rem(x, 1)| and |frac(x)| were simplified to
+rem(x, 1) and frac(x), and a graph of them went below 0. Now: 0 to 1, -1 to 0, or -1 to 1. Number::mod() relied on the
+old interval; it still gives 0 to 1 (times the divisor). Not fixed in libqalculate's main branch (4146526, 2026-12-18).
+
+--- a/libqalculate/Number.cc
++++ b/libqalculate/Number.cc
+@@ -5410,6 +5410,10 @@ bool Number::mod(const Number &o) {
+ 		if(isNegative()) {
+ 			(*this)++;
+ 			testFloatResult(true, 2);
++		} else if(n_type == NUMBER_TYPE_FLOAT && mpfr_cmp_si(fl_value, -1) <= 0) {
++			// frac() of an interval that contains a negative integer: any value from 0 to 1
++			mpfr_set_zero(fl_value, 0);
++			mpfr_set_ui(fu_value, 1, MPFR_RNDU);
+ 		}
+ 		return multiply(o);
+ 	}
+@@ -5438,8 +5442,12 @@ bool Number::frac() {
+ 			mpfr_trunc(testf, fl_value);
+ 			mpfr_trunc(testu, fu_value);
+ 			if(!mpfr_equal_p(testf, testu)) {
+-				mpfr_set_zero(fl_value, 0);
+-				mpfr_set_ui(fu_value, 1, MPFR_RNDU);
++				// the interval contains an integer: the fractional part has the sign of the value
++				bool b_neg = mpfr_sgn(fl_value) < 0, b_pos = mpfr_sgn(fu_value) > 0;
++				if(b_neg) mpfr_set_si(fl_value, -1, MPFR_RNDD);
++				else mpfr_set_zero(fl_value, 0);
++				if(b_pos) mpfr_set_ui(fu_value, 1, MPFR_RNDU);
++				else mpfr_set_zero(fu_value, 0);
+ 			} else {
+ 				mpfr_frac(testf, fl_value, MPFR_RNDU);
+ 				mpfr_frac(testu, fu_value, MPFR_RNDU);

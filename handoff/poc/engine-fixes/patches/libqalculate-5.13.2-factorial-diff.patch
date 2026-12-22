@@ -1,0 +1,16 @@
+QCalc 2.2.1 (proposal, NG-18): the derivative of f! is f' * f! * digamma(f + 1); libqalculate gave (f + 1)! for f!,
+because 1 was added to the argument of the factorial itself before it was copied for digamma. diff(x!, x) at x = 3 was
+30.147, not 7.5367. Not fixed in libqalculate's main branch (4146526, 2026-12-18).
+
+--- a/libqalculate/MathStructure-differentiate.cc
++++ b/libqalculate/MathStructure-differentiate.cc
+@@ -307,8 +307,8 @@ bool MathStructure::differentiate(const MathStructure &x_var, const EvaluationOp
+ 			} else if(o_function->id() == FUNCTION_ID_FACTORIAL && SIZE == 1) {
+ 				// (f!)'=gamma(f+1)'=(f+1)'*digamma(f+1)
+ 				MathStructure mstruct(CHILD(0));
+-				CHILD(0) += m_one;
+ 				MathStructure mstruct2(*this);
++				mstruct2[0] += m_one;
+ 				mstruct2.setFunctionId(FUNCTION_ID_DIGAMMA);
+ 				multiply(mstruct2);
+ 				mstruct.differentiate(x_var, eo);

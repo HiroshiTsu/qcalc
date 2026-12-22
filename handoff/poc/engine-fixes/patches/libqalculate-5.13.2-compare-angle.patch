@@ -1,0 +1,106 @@
+QCalc 2.2.1 (proposal, NG-27 and NG-28): MathStructure::compare() has no evaluation options and calculated inverse
+trigonometric functions in radians, whatever the angle unit. With degrees max(2, atan(2)) was 2 (atan(2) is 63.4), and
+the exact form of |2 - atan(2)| had the wrong sign. compare() now uses the angle unit of the evaluation in progress
+(set by eval() and calculateFunctions(), one per thread), and an angle with a unit (2 rad) is compared in that unit.
+Not fixed in libqalculate's main branch (4146526, 2026-12-18).
+
+--- a/libqalculate/MathStructure-calculate.cc
++++ b/libqalculate/MathStructure-calculate.cc
+@@ -7122,6 +7122,7 @@ bool MathStructure::calculateSubtract(const MathStructure &msub, const Evaluatio
+ }
+ 
+ bool MathStructure::calculateFunctions(const EvaluationOptions &eo, bool recursive, bool do_unformat) {
++	AngleUnitInUse angle_unit(eo.parse_options.angle_unit);
+ 	return calculateFunctions(eo, recursive, do_unformat, 1);
+ }
+ 
+--- a/libqalculate/MathStructure-eval.cc
++++ b/libqalculate/MathStructure-eval.cc
+@@ -2706,6 +2706,8 @@ bool fix_inequalities(MathStructure &m, const EvaluationOptions &eo) {
+ 
+ MathStructure &MathStructure::eval(const EvaluationOptions &eo) {
+ 
++	AngleUnitInUse angle_unit(eo.parse_options.angle_unit);
++
+ 	initialize_global_variables();
+ 
+ 	if(m_type == STRUCT_NUMBER) {FORMAT_COMPLEX_NUMBERS; return *this;}
+--- a/libqalculate/MathStructure-support.h
++++ b/libqalculate/MathStructure-support.h
+@@ -216,7 +216,17 @@ void replace_fracpow(MathStructure &mstruct, std::vector<UnknownVariable*> &uv,
+ bool restore_fracpow(MathStructure &mstruct, UnknownVariable *uv, const EvaluationOptions &eo, bool b_eval);
+ bool test_replace_fracpow_factor(const MathStructure &mstruct);
+ bool replace_interval_unknowns(MathStructure &m, bool do_assumptions = false);
+-bool remove_rad_unit(MathStructure &m, const EvaluationOptions &eo, bool top = true);
++bool remove_rad_unit(MathStructure &m, const EvaluationOptions &eo, bool top = true, bool to_default = false);
++
++// The default angle unit of the evaluation in progress, for MathStructure::compare() (which has no evaluation options)
++class AngleUnitInUse {
++	public:
++		AngleUnitInUse(AngleUnit u);
++		~AngleUnitInUse();
++		static AngleUnit current();
++	private:
++		AngleUnit previous;
++};
+ int contains_ass_intval(const MathStructure &m);
+ int compare_check_incompability(MathStructure *mtest);
+ bool calculate_nondifferentiable_functions(MathStructure &m, const EvaluationOptions &eo, bool recursive = true, bool do_unformat = true, int i_type = 0, size_t depth = 0);
+--- a/libqalculate/MathStructure.cc
++++ b/libqalculate/MathStructure.cc
+@@ -2020,22 +2020,34 @@ bool remove_rad_unit_cf(MathStructure &m) {
+ 	}
+ 	return true;
+ }
+-bool remove_rad_unit(MathStructure &m, const EvaluationOptions &eo, bool top) {
++static thread_local AngleUnit angle_unit_in_use = ANGLE_UNIT_NONE;
++AngleUnitInUse::AngleUnitInUse(AngleUnit u) : previous(angle_unit_in_use) {angle_unit_in_use = u;}
++AngleUnitInUse::~AngleUnitInUse() {angle_unit_in_use = previous;}
++AngleUnit AngleUnitInUse::current() {return angle_unit_in_use;}
++
++bool remove_rad_unit(MathStructure &m, const EvaluationOptions &eo, bool top, bool to_default) {
+ 	if(top && !remove_rad_unit_cf(m)) return false;
+ 	if(m.isUnit()) {
+ 		if(m.unit() == CALCULATOR->getRadUnit()) {
+ 			m.set(1, 1, 0, true);
++			if(to_default && !DEFAULT_RADIANS(eo.parse_options.angle_unit)) {
++				// 1 rad in the default angle unit
++				Number nr_pi;
++				nr_pi.pi();
++				m = angle_units_in_turn(eo, 1, 2);
++				m.calculateDivide(nr_pi, eo);
++			}
+ 			return true;
+ 		} else if(m.unit()->containsRelativeTo(CALCULATOR->getRadUnit())) {
+ 			if(m.convert(CALCULATOR->getRadUnit())) {
+ 				m.calculatesub(eo, eo, true);
+-				return remove_rad_unit(m, eo, false);
++				return remove_rad_unit(m, eo, false, to_default);
+ 			}
+ 		}
+ 	} else {
+ 		bool b = false;
+ 		for(size_t i = 0; i < m.size(); i++) {
+-			if(remove_rad_unit(m[i], eo, false)) b = true;
++			if(remove_rad_unit(m[i], eo, false, to_default)) b = true;
+ 		}
+ 		if(b) {
+ 			m.calculatesub(eo, eo, false);
+@@ -2219,6 +2231,8 @@ ComparisonResult MathStructure::compare(const MathStructure &o) const {
+ 	eo.approximation = APPROXIMATION_APPROXIMATE;
+ 	eo.interval_calculation = INTERVAL_CALCULATION_SIMPLE_INTERVAL_ARITHMETIC;
+ 	eo.structuring = STRUCTURING_NONE;
++	// inverse trigonometric functions are compared in the angle unit they are shown in
++	eo.parse_options.angle_unit = AngleUnitInUse::current();
+ 	for(int i = 0; i < 2; i++) {
+ 		int b_ass = (i == 0 ? 2 : contains_ass_intval(mtest));
+ 		if(b_ass == 0) break;
+@@ -2228,7 +2242,7 @@ ComparisonResult MathStructure::compare(const MathStructure &o) const {
+ 			replace_interval_unknowns(mtest, i > 0);
+ 			if(b_ass == 2) mtest.calculateFunctions(eo);
+ 			mtest.calculatesub(eo, eo);
+-			remove_rad_unit(mtest, eo);
++			remove_rad_unit(mtest, eo, true, true);
+ 			CALCULATOR->endTemporaryStopMessages();
+ 		}
+ 		CALCULATOR->endTemporaryEnableIntervalArithmetic();
