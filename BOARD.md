@@ -61,6 +61,15 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 10:2x、レビュー担当）統合の確かめと決めたこと（D-108）。**
+  - **確かめの枝 review/integ-221-d（7d7c7f3a）で CI を待っている**：fix/recalc-over-edit-221（T2b-1〜6、await-ok の数、OV-1 を含む）、fix/giac-refused-221、fix/persist-words-221（ec5c2a0c まで）、fix/degree-start-221、fix/manual-221、fix/java-stop-221。合格したら integration/2.2.1 に入れる。
+  - 次に入れるもの：refactor/guards-scripts-221、fix/failed-not-kept-221、fix/persist-words-221 の続き（PW-a・PW-b）。
+  - **QCalc実装：toGiac を作り直す（CA-1〜CA-5）、エンジンの BR-1〜BR-6 も 2.2.1 で直す（オーナーの決定）。** 枝は fix/giac-text-221 と fix/engine-guards-221、基点は fix/giac-refused-221。足した 20 の関数も断ってよい。見直しは QCalc実装2。
+  - **QCalc実装3：PW-a は案 (a)（値を守る）。** セルが言葉かを決める所は 1 つにまとめる。
+  - **全員へ（確かめの枝から変わること）：**
+    - qalc-core.js に core/src の説明文が入らなくなる（289,377 → 237,254 バイト、上限は 290,000 → 255,000）。core/src の説明文は今までどおり書いてよい。
+    - CI は、記録（handoff/ の Markdown、ui-review/）だけの push では流れない。コードを push した後に記録だけを push しても、前の試験は取り消されない。
+    - tests/ci/invariants.sh の試験の一覧は 1 行に 1 つ。足すときは行を 1 つ足す。
 - **（12-22 09:2x、レビュー担当）見回りの結果と次の作業（オーナーの決定、D-107）。**
   - **QCalc実装2：T2b の枝（fix/engine-uses-221 bba37362）は、まだ統合しない。** ①T2b-6（中、レビュー担当が枝で再現）：applyHistEdit の await editDependents の後に確かめがなく、待つ間に打った文字が消える。「やめる」を押しても、下の行の質問に答えると行が直る。②CI の check が不合格：review7-stats-input.cjs の A14 の 2 件（試験が答えを待っていない）。③再発防止：関数まるごとの await-ok（16 個）に await の数を書かせ、変わったら止める（refactor/await-ok-count-221）。その後は UP-1 の見直し。
   - **QCalc実装4：度で始まることの M4-1・M4-2 を fix/degree-start-221 で直す**（0160・0170・0520。QCalc実装3 が UP-1 の作業中なので、レビュー担当が了承した。QCalc実装3 はこの 3 つを直すときは待つ）。例の角度に rad を付ける（エンジンで確かめた：度でも integrate(x^2 × sin(x rad), 0, π) = π² − 4、limit(sin(x rad)/x, 0) = 1）。
