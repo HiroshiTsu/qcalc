@@ -988,6 +988,7 @@
 
 ## QCalc実装3
 
+- **QCalc実装3（12-23）：fix/calls-linear-221 bd31d04b を push（基点 束 gg）。** readCalls を 1 回の読みで終わるようにした。無限の和を断る所（0100 の W5）も同じ型だったので直した。long-runs 100 種で遅いもの 0（最長 0.36 秒）、前の版とでたらめな式 60 万で違い 0、typed-before・regex-scan・変異（vars.ts）合格。次は fix/graph-bars-221（基点は fix/calls-linear-221）。
 - **QCalc実装3（12-23）：fix/graph-constant-221 d056affb を push（基点 束 cc。refactor/calculus-sweep-221 の後の d712c2d0＝試験 RC05 の期待値と記録も入っている。これがないと test-readcalc221 が落ちる）。** GR-23（低）：integrate(2x) の線の面積・立体・接線・体積に C が残らない。grapharea221 13/13、npm test 237/237（知らせの小さい直しの前に流した）。新しい文はない。
   - **20 万桁**：precision.sh は 7c87b404 と同じく合格（どちらも約 2.2〜2.9 秒、31.5 MB）。20 種類の式の読み取りは、readCalls 最長 33 ms、apart 5 ms 以下。readForms は √ と 20 万桁で 36 → 63 ms、engineForm は同じ式で 45 → 78 ms。どれも 0.1 秒より短い。
   - **1 文字が単位・定数になる形と、知らせの有無（読み方は変えていない）。** 英字 50 字 × 8 つの形を integrate で、a を 16 の関数で、グラフと表は主な字で、画面で確かめた。
