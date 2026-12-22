@@ -4,6 +4,8 @@
 //   GA13 x² − 1 zoomed in and the function chosen again, the area 0 … 3: 22/3 (6)
 //   GA14 x − 1 from 0.5 to 2.5 with each setting of Fractions, and in base 16: 1.25 in the form set (1 with "As a fraction" and in base 16)
 //   GA15 (a control) tan(x) from 0 to 3, over a pole: no area
+//   GA16 the area under integrate(2x, x), 1 … 2: 7/3 (|3C + 7| / 3 until then)
+//   GA17 the volume under integrate(x y) in 3D: worked out without C
 //   GA-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-grapharea221.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -26,6 +28,16 @@ const C = counter('GA');
   const is = (id, name, got, want) => C.check(id, name, got === want, { got, want });
   await run({}, async (H) => is('GA11', 'drawn 0 … 3, the area 0 … 2π', await H.area('sin(x)', ['0', '3'], '0', '2π'), 'Area = 4'));
   await run({}, async (H) => is('GA12', 'drawn −10 … 10, the area 0 … 6π', await H.area('sin(x)', ['-10', '10'], '0', '6π'), 'Area = 12'));
+  await run({}, async (H, p) => {
+    const got = await H.area('integrate(2x, x)', ['0', '3'], '1', '2'), name = await p.evaluate(() => { const x = document.querySelector('.panel.open [data-range="a"]').closest('.area-box, .plot-mode').querySelector('select'); return x.selectedOptions[0].textContent; });
+    C.check('GA16', 'an indefinite integral is drawn with C = 0, and its area has no C; its name stays as typed', /^Area = 7\/3/.test(got) && name === 'integrate(2x, x)', { got, name });
+  });
+  await run({}, async (H, p) => {
+    await H.graph('3D'); await H.draw('integrate(x y)', null, 7000);
+    await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.vol-toggle').click()); await sleep(9000);
+    const asked = (await H.asks()).filter((a) => a.cmd === 'calc').map((a) => a.expr).slice(-12);
+    C.check('GA17', 'the volume and the surface under integrate(x y) in 3D are asked without C', asked.some((e) => /^abs\(integrate\(integrate\(/.test(e)) && !asked.some((e) => /C/.test(e) || /diff\(integrate/.test(e)), asked);
+  });
   await run({}, async (H, p) => {
     const t0 = await H.area('x^2 - 1', ['-3', '3'], '0', '3');
     for (let i = 0; i < 4; i++) { await p.evaluate(() => document.querySelector('.panel.open .plot-ctl button').click()); await sleep(250); }
