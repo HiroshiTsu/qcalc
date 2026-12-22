@@ -89,7 +89,7 @@
     messageSheet(tr('t.nothing-was-changed-the-data.59da10', 'Nothing was changed: the data could not be saved (the storage of QCalc is full). What was here before was put back.',
       '何も変えていません：データを保存できませんでした（QCalc の保存場所がいっぱいです）。前のデータに戻しました。'), true);
   }
-  async function resetAll(chosen) { // await-ok: a reset the user confirmed; the store is held (storeFrozen) while it runs
+  async function resetAll(chosen) { // await-ok(4): a reset the user confirmed; the store is held (storeFrozen) at its end, before the page starts again
     const keys = [];
     for (const part of chosen) keys.push(...resetKeys(part));
     const data = {};
@@ -135,7 +135,7 @@
     invalidateCatalogs();
     return true;
   }
-  async function resetUndo(ru) { // await-ok: the undo of a reset the user asked for; the store is held while it runs
+  async function resetUndo(ru) { // await-ok(1): the undo of a reset the user asked for; the store is held at its end, before the page starts again
     // ((2.1.0, B-10 H01) the mark open again while Undo works: the app ended in the middle, its next start finishes it)
     store.persist(RESET_STEP, { at: ru.at, open: true });
     let ok = putBackKeys(ru);
@@ -423,7 +423,7 @@
       defs: { variables: d.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })), functions: d.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) }
     };
   }
-  async function backupExport() { // await-ok: the backup file the user asked for, written once
+  async function backupExport() { // await-ok(2): the backup file the user asked for, written once
     if (backupTip) closeBackupTip();
     let data = null;
     try { data = await backupData(); } catch (e) { data = null; }
@@ -556,7 +556,7 @@
     }
     return bad.size;
   }
-  async function backupApply(got, chosen) { // await-ok: a backup the user confirmed; the store is held while it runs
+  async function backupApply(got, chosen) { // await-ok(5): a backup the user confirmed; the store is held at its end, before the page starts again
     for (let i = 0; i < 100 && !engineReady; i++) await new Promise((r) => setTimeout(r, 100));
     const all = [];
     for (const part of chosen) if (part !== 'defs') all.push(...resetKeys(part).filter((k) => backupPartOf(k) === part), ...Object.keys(got.keys[part] || {}));

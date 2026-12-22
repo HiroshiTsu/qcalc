@@ -974,7 +974,7 @@
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
   // translation for Giac could not read) left "committing" on, and every = after it said "still working out the calculation before"
   // until the app was started again. Now the busy state and its timers are let go, it is said, and the next = works out as before
-  async function commit(given, pasted) { // await-ok: one = at a time (committing): its writes are its own answer; the field is checked by its lane
+  async function commit(given, pasted) { // await-ok(1): one = at a time (committing): its writes are its own answer; the field is checked by its lane
     try { return await commitWork(given, pasted); }
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
@@ -986,7 +986,7 @@
       msgEl.className = 'msg error';
     }
   }
-  async function commitWork(given, pasted) { // await-ok: one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move
+  async function commitWork(given, pasted) { // await-ok(11): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move
     const raw = given !== undefined ? String(given).trim() : exprEl.value.trim(), fg = exprEl.gen.now(); // ((2.2.1, stage 2) the field as = found it: its lane
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
@@ -1437,7 +1437,7 @@
       set: (k, v) => { m.set(k, v); keep(); }, delete: (k) => { m.delete(k); keep(); } };
   })();
   let defCount = 0; // variables and functions of the user (the button "Variables" above the input field)
-  async function refreshDefined() { // await-ok: the engine answers in order: the answer of the newest request comes last
+  async function refreshDefined() { // await-ok(1): the engine answers in order: the answer of the newest request comes last
     const r = await Bridge.send('user_defs');
     if (!r.ok) return;
     definedVars.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last

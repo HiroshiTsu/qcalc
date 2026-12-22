@@ -162,18 +162,18 @@
   // (a save per answer, through the debounce, put off the save of the history until the last answer: test-histtablek220 TK03)
   const keptBefore = new WeakMap(history.filter((h) => h && typeof h === 'object').map((h) => [h, h.expr + '\u0000' + h.result]));
   const asking = { uses: false, got: false }; // (one asking at a time; got: an answer kept, to save)
-  const toAsk = () => history.find((h) => h && h.uses === undefined && !h.tool && typeof h.expr === 'string' && h.expr && typeof h.result === 'string' && keptBefore.get(h) !== h.expr + '\u0000' + h.result);
+  const toAsk = (skip) => history.find((h) => h && h.uses === undefined && !h.tool && typeof h.expr === 'string' && h.expr && typeof h.result === 'string' && keptBefore.get(h) !== h.expr + '\u0000' + h.result && !skip.has(h));
   async function askUses() {
     if (asking.uses) return;
     asking.uses = true;
+    const skip = new Set(); // cache-ok: work (one asking: the lines with no answer, asked again at the next)
     try {
-      for (let h = toAsk(); h; h = toAsk()) {
-        const expr = h.expr;
-        let r = null;
-        try { r = await Bridge.send('uses', { expr: QalcCore.lex.usesText(expr), timeout: 5000 }); } catch (e) { r = null; }
+      for (let h = toAsk(skip); h; h = toAsk(skip)) {
+        const expr = h.expr, got = await askUsesOf(expr, h);
         const stale = history.indexOf(h) < 0 || h.expr !== expr || h.uses !== undefined; // (changed meanwhile: asked again for what it is now)
         if (stale) continue;
-        h.uses = r && r.ok && Array.isArray(r.names) ? { names: r.names.filter((n) => typeof n === 'string').slice(0, 200), ans: (Array.isArray(r.ans) ? r.ans : []).filter((a) => [1, 2, 3, 4, 5].indexOf(a) >= 0) } : false;
+        if (got === undefined) { skip.add(h); continue; }
+        h.uses = got;
         asking.got = true;
       }
       if (asking.got) { asking.got = false; saveHistoryNow(); }

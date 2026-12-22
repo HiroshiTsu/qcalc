@@ -292,7 +292,7 @@
       };
       p.digitsList();
       p.body.append(el('div', { class: 'section-title', text: tr('t.digits-shown-by-each-tool.e6a452', 'Digits shown by each tool', '画面ごとの表示桁数') }), digitsList,
-        el('button', { class: 'btn digits-all', text: tr('t.all-back-to-the-default.c32323', 'All back to the default (recommended)', 'すべて初期値（おすすめ）に戻す'), onclick: async () => { // await-ok: a reset the user confirmed in the sheet
+        el('button', { class: 'btn digits-all', text: tr('t.all-back-to-the-default.c32323', 'All back to the default (recommended)', 'すべて初期値（おすすめ）に戻す'), onclick: async () => { // await-ok(1): a reset the user confirmed in the sheet
           // every tool, and the calculator's "Precision" (10) and "Maximum decimal places" (no limit)
           if (!(await confirmSheet(tr('t.put-the-digits-of-every-tool.f1f566', 'Put the digits of every tool, the precision and the maximum decimal places back to their defaults?', 'すべての画面の表示桁数と、有効桁数・小数点以下の最大桁数を初期値に戻しますか？'), tr('t.reset.44c57a', 'Reset', '戻す')))) return;
           digitsClearAll();
@@ -308,7 +308,7 @@
           el('div', { class: 's', text: tr('t.the-calculation-engine-the.6df8ed', 'The calculation engine, the 3D drawing (WebGL, Vulkan), AR and more: in use, available or not', '計算エンジン、3D の描画（WebGL・Vulkan）、AR など：使用中か、使えるか') }))).parentNode
           .appendChild(el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' })).parentNode);
       p.body.append(el('div', { class: 'section-title', text: '' }),
-        el('button', { class: 'btn', text: tr('t.reset-all-settings.7262c7', 'Reset all settings', '設定を初期値に戻す'), onclick: async () => { // await-ok: a reset the user confirmed in the sheet
+        el('button', { class: 'btn', text: tr('t.reset-all-settings.7262c7', 'Reset all settings', '設定を初期値に戻す'), onclick: async () => { // await-ok(1): a reset the user confirmed in the sheet
           if (!(await confirmSheet(tr('t.reset-the-settings-and-the.39f53b', 'Reset the settings and the digits shown by each tool to their defaults?', '設定と画面ごとの表示桁数を初期値に戻しますか？'), tr('t.reset.44c57a', 'Reset', '戻す')))) return;
           S = Object.assign({}, DEFAULTS, { lang: LANG_AUTO ? 'auto' : LANG }); touched.clear(); store.del('qalc.touched'); lastSaved = Object.assign({}, S); settingsChanged(); // the language stays (1.15.0: and nothing counts as changed)
           digitsClearAll(); // (feature/screen-digits: the digits of each tool too, and the shared digits of D7)

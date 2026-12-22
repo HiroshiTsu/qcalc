@@ -285,7 +285,7 @@
       try { console.info('QCalc startup: ' + Object.keys(startup).map((x) => x + ' ' + startup[x] + ' ms').join(', ')); } catch (e) { }
     }
   }
-  async function startEngine() { // await-ok: runs once, at the start of the page, before anything else writes the preview
+  async function startEngine() { // await-ok(1): runs once, at the start of the page, before anything else writes the preview
     previewEl.textContent = tr('t.starting-the-calculation.66a302', 'Starting the calculation engine…', '計算エンジンを準備中…');
     const r = await Bridge.send('init');
     previewEl.textContent = '';

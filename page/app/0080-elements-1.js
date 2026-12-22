@@ -801,7 +801,7 @@
     if (exprEl.gen.current(edits) && !histEditing()) setExpr(''); // ((2.2.0, fix/review7-stats-input, A9) only when not edited meanwhile (it was lost)
     return true;
   }
-  async function rpnOp(make, n) { // await-ok: one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
+  async function rpnOp(make, n) { // await-ok(2): one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
     if (rpnBusy) return;
     rpnBusy = true;
     try {
@@ -826,7 +826,7 @@
       rpnSave();
     } finally { rpnBusy = false; rpnSave(); rpnPaint(); }
   }
-  async function rpnEnter() { // await-ok: one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
+  async function rpnEnter() { // await-ok(1): one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
     if (rpnBusy) return;
     rpnBusy = true;
     try {
@@ -837,7 +837,7 @@
       rpnSave();
     } finally { rpnBusy = false; rpnSave(); rpnPaint(); }
   }
-  async function rpnSwap() { // await-ok: one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
+  async function rpnSwap() { // await-ok(1): one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
     if (rpnBusy) return;
     rpnBusy = true;
     try {
@@ -972,6 +972,12 @@
     undoText = prev;
     undoEl.hidden = false;
   }
+  // ((2.2.1, fix/undo-format-221, UF-1) the texts kept for taking back (Undo after AC, Ctrl+Z, Ctrl+Y), when the number format changes: read in
+  // the format of now; the function given back writes them in the new one. Until then 2,5 × 2 came back as it was, and "." reads it as [2  10]
+  exprEl.undoTexts = () => {
+    const undo = undoText === null ? null : toInternal(undoText), F = exprEl.steps, [past, future, last] = [F.past.map(toInternal), F.future.map(toInternal), toInternal(F.last)];
+    return () => { if (undo !== null) undoText = toDisplay(undo); F.past = past.map(toDisplay); F.future = future.map(toDisplay); F.last = toDisplay(last); };
+  };
   function dropUndo() {
     if (undoText === null) return;
     undoText = null;

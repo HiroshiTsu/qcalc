@@ -185,7 +185,7 @@
   }
   // a sphere of radius r: the upper and the lower half over the disk of radius r, round (the same
   // scale on all axes), with its volume and surface area
-  async function drawSphere(r) { // await-ok: the sphere the button asks for, put into the box and drawn
+  async function drawSphere(r) { // await-ok(2): the sphere the button asks for, put into the box and drawn
     clearVolume();
     const n = await numValue(r);
     if (!(n > 0)) { toast(tr('t.the-size-must-be-a-positive.c5d493', 'The size must be a positive number', '大きさは正の数にしてください'), 2000); return; }
