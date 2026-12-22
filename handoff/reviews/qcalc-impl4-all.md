@@ -45,7 +45,7 @@
 | MV-9 | 低 | K6 | mathview.js（mod） | `80 mod product(k,1,4,k) mod 6`、`2 mod (4)0x1E³` は、教科書ふうの入力に開くと mod の範囲が変わる | 直した（fix/reading-last-221 18397326） |
 | C10 | 中 | K6 | 計算（読み取り） | `gamma²(5)` のように、関数の名前のすぐ後のべき | 直した（fix/function-powers-221 25f56580） |
 | C11 | 中 | K6 | 計算（読み取り） | arcsinh など、別名の逆関数 | 同上 |
-| RC-1 | 高 | S | cad.js・ar.js（束 u・v だけ。2.2.0 にはない） | 測った値の行をタップすると題が「undefined」、履歴に残せない | 直した（fix/result-callers-221 caf48035） |
+| KR-1（はじめ RC-1） | 高 | S | cad.js・ar.js（束 u・v だけ。2.2.0 にはない） | 測った値の行をタップすると題が「undefined」、履歴に残せない | 直した（fix/result-callers-221 caf48035） |
 | GR-21 | 高 | K6 | 画面 0270（2.2.0 にもある） | 2 本目からのグラフの α x・∜x・log₂ x・Γ(x) が別の値 | 直した（fix/tool-rest-221 dd53a50f） |
 | CD-8 | 高 | S | cad.js | 「場所」の座標が ×0・×1・×2 | 同上 |
 | UI-1 | 高 | P | it.js・it-mgmt.js | 桁区切りのある値の並び（1 000、1,000）を別の値に読む | 同上（ABC 分析は fix/tool-low-221） |
@@ -53,6 +53,10 @@
 | GX-1 | 高 | P | it-gfx.js | 対称 `F y = x`、直線 `2 3x` | 同上 |
 | UI-3・CD-7・GX-2・GX-3・NV-1・TD-1 | 中 | — | it.js・cad.js・it-gfx.js・it-mgmt.js | 内容は handoff/integration/fix-tool-low-221.md | 直した（fix/tool-low-221 63a425ad） |
 | LP-2・BE-1・CD-9 | 低 | — | it-mgmt.js・cad.js | 同上 | 同上 |
+| SV-12 | 高 | P | cad.js の pathPts（2.2.0 にもある） | path の中の `1e-1` を命令と読み、その先の線が別の形になる | 直した（fix/svg-nested-221 5a66d3c1） |
+| SV-6〜SV-9 | 中 | S | cad.js の readSvg | 入れ子の svg の x・y・viewBox、`<style>`、外側の縦横の比、% の大きさ | 同上 |
+| SV-10・SV-11 | 低 | S | 同上 | visibility の引き継ぎ・色の名前・文字の大きさ、`<use>` の大きさ | 同上 |
+| RD-a〜RD-f | 中〜低 | S | cad.js・cadp.js の読み手 | 読まなかったものを黙って捨てる | 直した（refactor/readers-say-221、番人つき） |
 
 M4-5 の確かめ：
 
@@ -67,5 +71,5 @@ M4-5 の直しの案（判断がほしい）：
 
 ## 読んだだけ（まだ再現していない）
 
-- cad.js：入れ子の svg の x・y・viewBox と、CSS の <style> の見え方を読まない（低。前からの範囲）。
-- cadp.js：ない名前のブロックの INSERT は、「描いていないもの」に数えない（低）。
+- （直した：SV-6・SV-7）cad.js：入れ子の svg の x・y・viewBox と、CSS の <style> の見え方を読まない。
+- （直した：RD-a）cadp.js：ない名前のブロックの INSERT は、「描いていないもの」に数えない。
