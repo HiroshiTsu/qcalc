@@ -54,12 +54,13 @@ const worked = (t) => t.replace(/(gcd|lcm)\(\s*([−-]?\d+(?:\s*,\s*[−-]?\d+)+
 const gcdKept = (src, a, b) => /(?:gcd|lcm)\(/.test(src) && worked(a) === worked(b);
 // ((2.2.1, D-119, D-120, fix/reading-calc-221) the forms read as textbooks do (ln²(x), √5e-2, 2e3², ln sin x, log2 8(5), 50%², sin^2 x): allowed
 // only when the version before, given the expression with those forms written out (QalcCore.forms.readForms of this version, tested in
-// core/test/forms.test.ts and asked of the engine in tests/reading), gives what this version gives
+// core/test/forms.test.ts and asked of the engine in tests/reading), gives what this version gives. (RD-1, RD-4, 2.2.1) So with the factorials of numbers
+// that are not whole written as gamma (QalcCore.forms.gammas: sin(0.5)!, 5e-1!)
 const D119 = 'a form read as textbooks do (D-119, D-120, 2.2.1: QalcCore.forms.readForms)';
 const formsRead = (src, b) => {
   if (!B.forms) return false;
   try {
-    const n = A.normalizeExpr(src), H = B.lex.hideTexts(n), t = B.forms.readForms(H.text), f = A.engineForm(t);
+    const n = A.normalizeExpr(src), H = B.lex.hideTexts(n), r0 = B.forms.readForms(H.text), t = B.forms.gammas ? B.forms.gammas(r0) : r0, f = A.engineForm(t);
     if (t === H.text) return false;
     const r = JSON.stringify([n, f && f.expr !== undefined ? H.back(f.expr) : f, f && f.error ? 'error' : '']);
     return r === b || gcdKept(src, r, b);

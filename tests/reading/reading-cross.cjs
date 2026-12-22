@@ -27,7 +27,7 @@ const KNOWN = JSON.parse(fs.readFileSync(path.join(__dirname, 'known.json'), 'ut
 
 // ---------------------------------------------------------------- the readers
 const ASSETS = path.join(ROOT, 'app/assets');
-const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, readForms: QalcCore.forms.readForms };', {});
+const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, readForms: QalcCore.forms.readForms, gammas: QalcCore.forms.gammas };', {});
 const W = { window: {} };
 vm.createContext(W);
 for (const f of ['qalc-core.js', 'mathview.js', 'mltex.js']) vm.runInContext(fs.readFileSync(path.join(ASSETS, f), 'utf8'), W);
@@ -52,7 +52,7 @@ const drawn = (t) => {
 const READERS = {
   drawn: (t) => { let d = null; try { d = drawn(t); } catch (e) { return null; } return d === null || refused(d) ? null : { expr: forEngine(d), as: d }; },
   // (GC-1) what the page works out before the engine (gcd and lcm of numbers) against the engine alone (after readForms): 2 gcd(12, 8) was sent as 2 4
-  asked: (t) => (/gcd|lcm/.test(t) && !/sum|product/.test(t) ? { expr: page.readForms(page.normalizeExpr(t)) } : null),
+  asked: (t) => (/gcd|lcm/.test(t) && !/sum|product/.test(t) ? { expr: page.gammas(page.readForms(page.normalizeExpr(t))) } : null),
   // (log is log10 in the tools, by decision: FX-G)
   tool: (t) => { let f; if (/log(?![\d₀-₉])/.test(t)) return null; try { f = IT.QIT.h.fxParse(t); } catch (e) { return null; } return f ? { f: (x) => f({ x }) } : null; }
 };
@@ -162,7 +162,7 @@ function divided() {
 // ---------------------------------------------------------------- one expression in each way: the readers whose value is another
 const count = { made: 0, noValue: 0, refusedTyped: 0, same: {}, refused: {}, differ: {} };
 async function look(E, t, only, tally) {
-  const x = /(^|[^a-z])x/i.test(t), out = [];
+  const x = /(^|[^a-z])x|(?:log|ln|round)x/i.test(t), out = [];
   if (refused(t)) { if (tally) count.refusedTyped++; return out; }
   const ask = async (e, at) => valueOf(await E.ask({ cmd: 'calc', expr: e + (at === null ? '' : ' where x = ' + at), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }));
   const at = x ? X : [null], typed = forEngine(t), V = [];
@@ -244,7 +244,7 @@ async function decided(E) {
   const bad = [];
   for (const [t, want, why] of require('./decided.cjs')) {
     if (want === null || refused(t)) { if (want !== null || !refused(t)) bad.push([t, why, want === null ? 'worked out: ' + forEngine(t) : 'refused: ' + page.formatProblem(t)]); continue; }
-    const at = /(^|[^a-z])x/i.test(t) ? 1.7 : null;
+    const at = /(^|[^a-z])x|(?:log|ln|round)x/i.test(t) ? 1.7 : null;
     const got = valueOf(await E.ask({ cmd: 'calc', expr: forEngine(t) + (at === null ? '' : ' where x = ' + at), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }));
     if (got === null || !close(got, [want, 0])) bad.push([t, why, 'want ' + want + ', got ' + (got && got[0]) + ' of ' + forEngine(t)]);
     else for (const d of await look(E, t, null)) bad.push([t, why, d.reader + ' ' + d.got]);
