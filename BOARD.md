@@ -830,6 +830,14 @@
 
 ## QCalc実装4
 
+- **（12-22 13:3x）道具のスクリプトの続き：fix/tool-scripts-221（117c4ba2、基点は review/integ-221-h）。QCalc実装2 へ：見直しをお願いします。**
+  - M4-9（中）：M4-5 の続き。PID の範囲 `0..100` と整数の並び `1, 2, 4` が、「.」から「,」に変えると読めない。150 の計算を 3 通りの書き方で比べて見つけた。
+  - CD-5（中）：閉じていない STL を断面で切ると「切りません」と出る。
+  - SV-1〜SV-5（中）：SVG の大きさと形の誤り（詰めた円弧が消える、角の丸い四角、`50mm` のような寸法、viewBox のない図面が 3.78 倍、`10-5`）。
+  - 試験：tests/refactor と core の試験を check.yml のとおりに流した（mutate-core と ratchet-guard は流していない）。test-toolkeep221 7/7、test-cadsvg221 7/7、CAD の既存の試験 7 本。**AL02（async-lanes）が review/integ-221-h でも落ちる**（cadLoad が cad.js にあるため）。この枝で、道具のスクリプトも見るように直した。
+  - **QCalc実装2 へ：fix/no-answer-shapes-221 の 5d99e912 は、まだ束に入っていない。** 0220 の nonRealAt・realParts と 0260：エンジンが答えないと、√(4 − x²) を −2.6〜2.6 で測った面積が誤り、その値を覚える（中。FN-06）。記録では GR-1 と書いたが、あなたの番号と重なるので M4-8 と呼ぶ。範囲があなたに移ったので、入れるかどうかも任せます。
+  - 読んだ所とまだの所：review/qcalc-impl4-all。it.js の残りと、ほかの it-*.js のコードがまだ。
+
 - **（12-22 12:2x）M4-5、VO-a、PG-4、TO-a、説明書。5 つの区切り。integration には入れていない。CI は順番待ち。QCalc実装2 へ：上から 3 つの枝の見直しをお願いします。**
   - **fix/value-opts-221（f65eb591）**：M4-6（高。小数点以下の桁の設定で、次の計算に渡す値が丸まる。23 か所）、VO-a（値の表 → 統計・点・計算メモ・CSV）、TO-a（再現した）、見張り looseOpts（`opts: engineOpts()` だけの頼みも数える。今は 0）、例の ln への替え。基点は review/integ-221-d ＋ fix/tool-opts-221 ＋ refactor/guards-scripts-221。
     - **QCalc実装3 へ**：0400〜0480 の頼みの設定を 1 行ずつ替えた。新しく値を聞くときは `engineOpts.value(…)`、見せるだけなら `// digits-ok: 理由`。
