@@ -3395,10 +3395,14 @@ function variableIn(arg) {
         return null;
     return m[1] || (!/^[ei]$/.test(m[2]) && (m[2] === 'C' || !CONSTANT.test(m[2])) && !isBare(m[2]) && !INFIX.has(m[2])) ? { v: m[2], unknown: !!m[1] } : null;
 }
-const AT = { diff: 1, integrate: 3, sum: 3, product: 3, limit: 2, solve: 1, extremum: 1, newtonsolve: 2, secantsolve: 3, romberg: 5, taylor: 1, genvector: 4, coeff: 2,
-    lcoeff: 1, tcoeff: 1, degree: 1, ldegree: 1, punit: 1, primpart: 1, pcontent: 1, elasticity: 2, replace: 1 };
+const VARIABLE_AT = Object.freeze({ diff: [1], integrate: [3], sum: [3], product: [3], limit: [2], solve: [1], extremum: [1], newtonsolve: [2], secantsolve: [3], romberg: [5], montecarlo: [4],
+    taylor: [1], genvector: [4], coeff: [2], lcoeff: [1], tcoeff: [1], degree: [1], ldegree: [1], punit: [1], primpart: [1], pcontent: [1], bernoulli: [1], elasticity: [2], replace: [1], solve2: [2, 3], multisolve: [1], multilimit: [1],
+    select: [2], find: [2], foreach: [3, 4], for: [1, 6], while: [3], process: [1, 3, 4], processm: [1, 3, 4, 5], csum: [4, 5, 7, 8], entrywise: [2, 4, 6] });
+const OTHER_NAME = Object.freeze({ integral: 'integrate', '∫': 'integrate', derivative: 'diff', 'Σ': 'sum', '∑': 'sum', 'Π': 'product', '∏': 'product' });
+const WHOLE = new Set(['bernoulli', 'solve2', 'multisolve', 'multilimit', 'select', 'find', 'foreach', 'for', 'while', 'process', 'processm', 'csum', 'entrywise']);
 const LIMITS = { integrate: 2, sum: 2, product: 2, limit: 1 };
-const CALL = new RegExp('(' + Object.keys(AT).concat('multisolve', 'solve2').join('|') + ')\\(', 'gu');
+const CALL = new RegExp('(' + Object.keys(VARIABLE_AT).concat(Object.keys(OTHER_NAME)).join('|') + ')[ \\u00a0]*\\(', 'giu');
+const nameOf = (w) => { const l = /^[a-z0-9]+$/i.test(w) ? w.toLowerCase() : w; return OTHER_NAME[l] || (l in VARIABLE_AT ? l : ''); };
 function argsOf(s) {
     const out = [];
     let from = 0;
@@ -3431,14 +3435,14 @@ function variableFirst(f, args, n) {
 }
 function readCall(f, args) {
     const F = args[0], n = LIMITS[f];
-    if (f === 'multisolve' || f === 'solve2') {
-        const list = f === 'solve2' ? args.slice(2) : (/^\s*\[([^[\]]*)\]\s*$/.exec(args[1] || '') || ['', ''])[1].split(/[,;]/), V = list.map(variableIn);
+    if (WHOLE.has(f)) {
+        const V = VARIABLE_AT[f].filter((k) => k < args.length).flatMap((k) => (/^\s*\[([^[\]]*)\]\s*$/.exec(args[k]) || ['', args[k]])[1].trim().split(/\s*[,;]\s*|\s+/)).map(variableIn);
         if (!V.length || V.some((v) => !v))
             return null;
-        const as = (t) => V.reduce((q, v) => put(q, v.v, unknown(v.v)), t);
-        return { args: f === 'solve2' ? args.map(as) : [as(F), as(args[1])], order: false };
+        return { args: args.map((t) => V.reduce((q, v) => put(q, v.v, unknown(v.v)), t)), order: false };
     }
-    let out = args.slice(), order = false, at = AT[f];
+    let out = args.slice(), order = false;
+    const at = VARIABLE_AT[f][0];
     if (f === 'integrate' && args.length === 2) {
         const V = variableIn(args[1]);
         if (!V)
@@ -3484,19 +3488,20 @@ function readCalls(s) {
     const read = [];
     let t = String(s == null ? '' : s);
     const end = (q) => ({ expr: q.includes('where') ? readWhere(q) : q, read });
-    if (!/[,;]/.test(t))
-        return end(t);
-    const at = Array.from(t.matchAll(CALL)).filter((m) => !/[\p{L}_\\]/u.test(t.charAt(m.index - 1)) || factors(/[\p{L}_]*$/u.exec(t.slice(0, m.index))[0] + m[1], '(') > 0);
+    const at = Array.from(t.matchAll(CALL)).filter((m) => {
+        let b = m.index;
+        while (/[\p{L}\p{N}_\\]/u.test(t.charAt(b - 1)) && m.index - b !== 60)
+            b--;
+        const before = t.slice(b, m.index);
+        return nameOf(m[1]) && !given(m[1]) && (/^\d*$/.test(before) || m[1].length === 1 || (!before.includes('\\') && factors(before.replace(/^\d+/, '') + m[1], '(') > 0));
+    });
     for (const m of at.reverse()) {
-        const from = m.index + m[0].length, end = closeOf(t, from - 1), stop = end < 0 ? t.length : end;
-        const args = argsOf(t.slice(from, stop));
-        const r = args.length > 1 ? readCall(m[1], args) : null;
-        if (!r)
-            continue;
-        if (r.order)
-            read.push(m[1]);
-        const now = r.args.join(',');
-        t = t.slice(0, from) + now + t.slice(stop);
+        const name = nameOf(m[1]), from = m.index + m[0].length, close = closeOf(t, from - 1), stop = close < 0 ? t.length : close;
+        const args = argsOf(t.slice(from, stop)), r = args.length > 1 ? readCall(name, args) : null;
+        if (r && r.order)
+            read.push(name);
+        if (r || name + '(' !== m[0])
+            t = t.slice(0, m.index) + (m[1].length === 1 && /\p{L}$/u.test(t.slice(0, m.index)) ? ' ' : '') + name + '(' + (r ? r.args.join(',') : t.slice(from, stop)) + t.slice(stop);
     }
     return end(t);
 }
@@ -3509,6 +3514,6 @@ function apart(s) {
         return n && /^[xyzπei]*[yz]$/.test(w.slice(0, n)) && !(w[n - 1] === 'z' && w.slice(n) === 'cos') ? w.slice(0, n) + ' ' + w.slice(n) : w;
     }).join('');
 }
-return Object.freeze({ placesOf, uses, putAll, put, variableIn, readCalls, apart });
+return Object.freeze({ placesOf, uses, putAll, put, variableIn, VARIABLE_AT, OTHER_NAME, readCalls, apart });
 })();
 })();

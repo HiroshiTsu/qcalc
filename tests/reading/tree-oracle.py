@@ -5,6 +5,7 @@ One JSON a line in: {"id": 1, "t": tree, "x": "1.7"}; one out: {"id": 1, "v": "7
 not real, not defined, too large, too close to a step (floor, mod), or a sum whose digits cancel.
 Rational values stay exact (Fraction), so that mod, floor and gcd have no error of rounding."""
 import json
+import signal
 import sys
 from fractions import Fraction as Q
 import mpmath as mp
@@ -431,14 +432,21 @@ def main():
     if '--functions' in sys.argv:
         print(json.dumps(sorted(F)))
         return
+    # (a tree that takes too long, a power of powers of whole numbers, has no value here: one of seed 311 held the whole run)
+    def late(*_):
+        raise No('too long')
+    signal.signal(signal.SIGALRM, late)
     for line in sys.stdin:
         q = json.loads(line)
+        signal.alarm(10)
         try:
             r = {'v': mp.nstr(f(value(q['t'], {'x': Q(q['x'])})), 25)}
         except (No, ZeroDivisionError, OverflowError, mp.libmp.NoConvergence, ValueError) as e:
             if 'not known' in str(e):
                 raise
             r = {'v': None, 'why': str(e)[:40]}
+        finally:
+            signal.alarm(0)
         r['id'] = q['id']
         print(json.dumps(r), flush=True)
 

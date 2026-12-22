@@ -28,10 +28,10 @@ const area = (f) => { const n = 400, h = (B - A) / n; let s = f(A) + f(B); for (
 const slope = (f) => (f(A + 1e-5) - f(A - 1e-5)) / 2e-5, terms = (f, g) => [1, 2, 3, 4].map(f).reduce(g);
 // value: the answer; anti: an antiderivative; at: a function, taken at A; root: solutions, one of them 1.5
 const CALLS = {
-  CS01: [['integrate(E, V)', 'anti', area], ['integrate( E , V )', 'anti', area], ['integrate (E, V)', 'anti', area], ['integrate(E; V)', 'anti', area], ['integrate(E; V; 1.2; 1.7)', 'value', area], ['integrate(E; 1.2; 1.7; V)', 'value', area], ['integrate(E, V, 1.2, 1.7)', 'value', area], ['integrate(E, 1.2, 1.7, V)', 'value', area], ['romberg(E, 1.2, 1.7, 6, 20, V)', 'value', area]],
-  CS02: [['diff(E, V)', 'at', slope], ['diff(E, V, 1, 1.2)', 'value', slope], ['diff (E, V)', 'at', slope], ['diff(E; V)', 'at', slope]],
+  CS01: [['integrate(E, V)', 'anti', area], ['integrate( E , V )', 'anti', area], ['integrate (E, V)', 'anti', area], ['integrate(E; V)', 'anti', area], ['∫(E, V)', 'anti', area], ['∫ (E, V)', 'anti', area], ['integral(E, V)', 'anti', area], ['∫(E, 1.2, 1.7, V)', 'value', area], ['Integral(E, V, 1.2, 1.7)', 'value', area], ['integrate(E; V; 1.2; 1.7)', 'value', area], ['integrate(E; 1.2; 1.7; V)', 'value', area], ['integrate(E, V, 1.2, 1.7)', 'value', area], ['integrate(E, 1.2, 1.7, V)', 'value', area], ['romberg(E, 1.2, 1.7, 6, 20, V)', 'value', area]],
+  CS02: [['diff(E, V)', 'at', slope], ['diff(E, V, 1, 1.2)', 'value', slope], ['diff (E, V)', 'at', slope], ['diff(E; V)', 'at', slope], ['derivative(E, V)', 'at', slope]],
   CS03: [['limit(E, V, 1.2)', 'value', (f) => f(A)], ['limit(E; V; 1.2)', 'value', (f) => f(A)], ['limit(E, 1.2, V)', 'value', (f) => f(A)], ['limit(E, V, 1.2, 1)', 'value', (f) => f(A)], ['limit(E, 1.2, V, −1)', 'value', (f) => f(A)]],
-  CS04: [['sum(E; V; 1; 4)', 'value', (f) => terms(f, (a, b) => a + b)], ['sum(E, V, 1, 4)', 'value', (f) => terms(f, (a, b) => a + b)], ['sum(E, 1, 4, V)', 'value', (f) => terms(f, (a, b) => a + b)], ['product(E, V, 1, 4)', 'value', (f) => terms(f, (a, b) => a * b)], ['product(E, 1, 4, V)', 'value', (f) => terms(f, (a, b) => a * b)]],
+  CS04: [['Σ(E, V, 1, 4)', 'value', (f) => terms(f, (a, b) => a + b)], ['Π(E, 1, 4, V)', 'value', (f) => terms(f, (a, b) => a * b)], ['sum(E; V; 1; 4)', 'value', (f) => terms(f, (a, b) => a + b)], ['sum(E, V, 1, 4)', 'value', (f) => terms(f, (a, b) => a + b)], ['sum(E, 1, 4, V)', 'value', (f) => terms(f, (a, b) => a + b)], ['product(E, V, 1, 4)', 'value', (f) => terms(f, (a, b) => a * b)], ['product(E, 1, 4, V)', 'value', (f) => terms(f, (a, b) => a * b)]],
   CS05: [['solve(E = c; V)', 'root', (f) => f(1.5)], ['solve(E = c, V)', 'root', (f) => f(1.5)], ['newtonsolve(E = c, 1.4, V)', 'root', (f) => f(1.5)], ['secantsolve(E = c, 1.4, 1.6, V)', 'root', (f) => f(1.5)]],
   CS06: [['replace(E, V, 1.2)', 'value', (f) => f(A)], ['E where V = 1.2', 'value', (f) => f(A)]]
 };
@@ -66,7 +66,7 @@ async function one(call, kind, want, form0, f, name, P) {
   }
   {
     const bad = [];
-    for (const [t, want] of [['taylor(sin(t), t, 0, 3) where t = 0.5', null], ['multisolve([t + s = 3, t − s = 1], [t, s])', '[2  1]'], ['extremum(t² − 2t, t)', '1'], ['genvector(t², 1, 3, 1, t)', '[1  4  9]'], ['coeff(t² + 3t, 1, t)', '3'], ['sum(k n, k, 1, 3) where n = 2', '12'], ['integrate(sum(k t, k, 1, 3), t, 0, 1)', '3'],
+    for (const [t, want] of [['taylor(sin(t), t, 0, 3) where t = 0.5', null], ['multisolve([t + s = 3, t − s = 1], [t, s])', '[2  1]'], ['extremum(t² − 2t, t)', '1'], ['genvector(t², 1, 3, 1, t)', '[1  4  9]'], ['coeff(t² + 3t, 1, t)', '3'], ['process(t², t, [1 2 3])', '[1  4  9]'], ['for(1, k, k < 5, k + 1, 0, s + k, s)', '10'], ['select([1 2 3], t > 1, t)', '[2  3]'], ['multilimit(t + s, [t s], [1 2])', '3'], ['sum(k n, k, 1, 3) where n = 2', '12'], ['integrate(sum(k t, k, 1, 3), t, 0, 1)', '3'],
       ['sum(integrate(x^k, x, 0, 1), k, 1, 3)', String(1 / 2 + 1 / 3 + 1 / 4)], ['integrate(a t, a, 1, t) where t = 2', '3'], ['integrate(integrate(xy, x, 0, 1), y, 0, 2)', '1'], ['diff(x²y, y) where x = 3', '9'], ['integrate(yln(y), y, 1, 2)', String(2 * Math.log(2) - 0.75)], ['limit(2y, 1.2)', '2.4']]) {
       if (want === null) continue;
       const r = await ask(page.engineForm(page.normalizeExpr(t)).expr), got = String(r.result);

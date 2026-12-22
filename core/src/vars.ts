@@ -74,11 +74,18 @@ export function variableIn(arg: string | undefined): { readonly v: string; reado
   return m[1] || (!/^[ei]$/.test(m[2]) && (m[2] === 'C' || !CONSTANT.test(m[2])) && !isBare(m[2]) && !INFIX.has(m[2])) ? { v: m[2], unknown: !!m[1] } : null;
 }
 
-// where each function has its variable among its arguments (the engine's order); limits: the two or the one it has before it, which people write after it
-const AT: Readonly<Record<string, number>> = { diff: 1, integrate: 3, sum: 3, product: 3, limit: 2, solve: 1, extremum: 1, newtonsolve: 2, secantsolve: 3, romberg: 5, taylor: 1, genvector: 4, coeff: 2,
-  lcoeff: 1, tcoeff: 1, degree: 1, ldegree: 1, punit: 1, primpart: 1, pcontent: 1, elasticity: 2, replace: 1 };
+/** Where each function has its variables among its arguments (the engine's order). The first is the variable of the expression, the first argument; a function with more
+ *  than one, or with others than the first to work out (a loop), has them in all its arguments (WHOLE). Kept to the engine's data by tests/refactor/vars-names-221.cjs. */
+export const VARIABLE_AT: Readonly<Record<string, readonly number[]>> = Object.freeze({ diff: [1], integrate: [3], sum: [3], product: [3], limit: [2], solve: [1], extremum: [1], newtonsolve: [2], secantsolve: [3], romberg: [5], montecarlo: [4],
+  taylor: [1], genvector: [4], coeff: [2], lcoeff: [1], tcoeff: [1], degree: [1], ldegree: [1], punit: [1], primpart: [1], pcontent: [1], bernoulli: [1], elasticity: [2], replace: [1], solve2: [2, 3], multisolve: [1], multilimit: [1],
+  select: [2], find: [2], foreach: [3, 4], for: [1, 6], while: [3], process: [1, 3, 4], processm: [1, 3, 4, 5], csum: [4, 5, 7, 8], entrywise: [2, 4, 6] });
+/** The other names the engine has for them; the page and Giac are given the first one. A name of letters is also read in capitals, as the engine does (Integrate). */
+export const OTHER_NAME: Readonly<Record<string, string>> = Object.freeze({ integral: 'integrate', '∫': 'integrate', derivative: 'diff', 'Σ': 'sum', '∑': 'sum', 'Π': 'product', '∏': 'product' });
+const WHOLE: ReadonlySet<string> = new Set(['bernoulli', 'solve2', 'multisolve', 'multilimit', 'select', 'find', 'foreach', 'for', 'while', 'process', 'processm', 'csum', 'entrywise']);
+// the limits: the two or the one it has before the variable, which people write after it
 const LIMITS: Readonly<Record<string, number>> = { integrate: 2, sum: 2, product: 2, limit: 1 };
-const CALL = new RegExp('(' + Object.keys(AT).concat('multisolve', 'solve2').join('|') + ')\\(', 'gu');
+const CALL = new RegExp('(' + Object.keys(VARIABLE_AT).concat(Object.keys(OTHER_NAME)).join('|') + ')[ \\u00a0]*\\(', 'giu');
+const nameOf = (w: string): string => { const l = /^[a-z0-9]+$/i.test(w) ? w.toLowerCase() : w; return OTHER_NAME[l] || (l in VARIABLE_AT ? l : ''); };
 
 function argsOf(s: string): string[] {
   const out: string[] = [];
@@ -101,13 +108,14 @@ function variableFirst(f: string, args: readonly string[], n: number): boolean {
 }
 function readCall(f: string, args: readonly string[]): { args: string[]; order: boolean } | null {
   const F = args[0], n = LIMITS[f];
-  if (f === 'multisolve' || f === 'solve2') {
-    const list = f === 'solve2' ? args.slice(2) : (/^\s*\[([^[\]]*)\]\s*$/.exec(args[1] || '') || ['', ''])[1].split(/[,;]/), V = list.map(variableIn);
+  if (WHOLE.has(f)) {
+    // (a list of variables: [t, s], [t s])
+    const V = VARIABLE_AT[f].filter((k) => k < args.length).flatMap((k) => (/^\s*\[([^[\]]*)\]\s*$/.exec(args[k]) || ['', args[k]])[1].trim().split(/\s*[,;]\s*|\s+/)).map(variableIn);
     if (!V.length || V.some((v) => !v)) return null;
-    const as = (t: string): string => V.reduce((q, v) => put(q, v!.v, unknown(v!.v)), t);
-    return { args: f === 'solve2' ? args.map(as) : [as(F), as(args[1])], order: false };
+    return { args: args.map((t) => V.reduce((q, v) => put(q, v!.v, unknown(v!.v)), t)), order: false };
   }
-  let out = args.slice(), order = false, at = AT[f];
+  let out = args.slice(), order = false;
+  const at = VARIABLE_AT[f][0];
   if (f === 'integrate' && args.length === 2) {
     const V = variableIn(args[1]);
     if (!V) return null;
@@ -145,17 +153,18 @@ export function readCalls(s: string): { expr: string; read: string[] } {
   const read: string[] = [];
   let t = String(s == null ? '' : s);
   const end = (q: string): { expr: string; read: string[] } => ({ expr: q.includes('where') ? readWhere(q) : q, read });
-  if (!/[,;]/.test(t)) return end(t);
-  const at = Array.from(t.matchAll(CALL)).filter((m) => !/[\p{L}_\\]/u.test(t.charAt(m.index - 1)) || factors((/[\p{L}_]*$/u.exec(t.slice(0, m.index)) as RegExpExecArray)[0] + m[1], '(') > 0);
+  const at = Array.from(t.matchAll(CALL)).filter((m) => {
+    let b = m.index;
+    while (/[\p{L}\p{N}_\\]/u.test(t.charAt(b - 1)) && m.index - b !== 60) b--;
+    const before = t.slice(b, m.index);
+    return nameOf(m[1]) && !given(m[1]) && (/^\d*$/.test(before) || m[1].length === 1 || (!before.includes('\\') && factors(before.replace(/^\d+/, '') + m[1], '(') > 0));
+  });
   // (from the last to the first: the calls inside are read first)
   for (const m of at.reverse()) {
-    const from = m.index + m[0].length, end = closeOf(t, from - 1), stop = end < 0 ? t.length : end;
-    const args = argsOf(t.slice(from, stop));
-    const r = args.length > 1 ? readCall(m[1], args) : null;
-    if (!r) continue;
-    if (r.order) read.push(m[1]);
-    const now = r.args.join(',');
-    t = t.slice(0, from) + now + t.slice(stop);
+    const name = nameOf(m[1]), from = m.index + m[0].length, close = closeOf(t, from - 1), stop = close < 0 ? t.length : close;
+    const args = argsOf(t.slice(from, stop)), r = args.length > 1 ? readCall(name, args) : null;
+    if (r && r.order) read.push(name);
+    if (r || name + '(' !== m[0]) t = t.slice(0, m.index) + (m[1].length === 1 && /\p{L}$/u.test(t.slice(0, m.index)) ? ' ' : '') + name + '(' + (r ? r.args.join(',') : t.slice(from, stop)) + t.slice(stop);
   }
   return end(t);
 }

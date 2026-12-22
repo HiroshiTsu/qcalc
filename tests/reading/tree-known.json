@@ -1,7 +1,6 @@
 [
   {"id": "NG-22", "form": "\\|\\s*\\|", "who": "QCalc実装2", "why": "bars that end together, with something after them (barsOf): |2 |5.13|| π = 1 (32.2), 2||2|| - 2% = 1 (3.92), ||2|| ||2| - 2| = 8 (0); NG-9 and NG-10 are mended"},
-  {"id": "NG-16", "form": "(?:integral|∫) ?\\(", "who": "QCalc実装3", "why": "the other names of integrate: ∫(2x, x), integral(2, x) = ∞, ∫(t^2, 1, 3, t); integrate( is mended (CV-10 to CV-15)"},
   {"id": "DATE", "form": "(?<![\\d.,])\\d{4}[-−]\\d{1,2}[-−]\\d{1,2}(?![\\d.,])", "who": "decided", "why": "2026-12-23 is a date, not two subtractions (8281-9-2)"},
-  {"id": "NG-23", "form": "betainc ?\\(", "who": "the engine (the owner)", "why": "betainc with a or b that is not rational has 2 to 6 digits alone, rounded right: betainc(0.6, log(4, 3), 2) = 0.79 (0.789806…); with 1.2618595071429148 for log(4, 3) it has them all"},
-  {"id": "NG-24", "form": "(?:psi|phi|li|lb|Ci|min)(?:[²³]|\\^\\d) ?\\(", "who": "the owner is asked", "why": "the power of a name that is a unit too, with one value: psi²(6) is 6 square psi, as min²(3) is 3 square minutes and km²(3) 3 km²; psi(6)² is the function"}
+  {"id": "NG-30", "form": "betainc ?\\(", "who": "the engine (the owner)", "why": "betainc with a or b that is not rational has 2 to 6 digits alone, rounded right: betainc(0.6, log(4, 3), 2) = 0.79 (0.789806…); with 1.2618595071429148 for log(4, 3) it has them all"},
+  {"id": "NG-31", "form": "(?:psi|phi|li|lb|Ci|min)(?:[²³]|\\^\\d) ?\\(", "who": "the owner is asked", "why": "the power of a name that is a unit too, with one value: psi²(6) is 6 square psi, as min²(3) is 3 square minutes and km²(3) 3 km²; psi(6)² is the function"}
 ]
