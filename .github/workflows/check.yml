@@ -142,6 +142,8 @@ jobs:
         run: node --test tests/refactor/k2-ask-commit.cjs
       - name: stage 3 of the refactoring (K4, WW-2, N-2) every save through store.persist with its kind, typed values kept with their number format, the derived caches and the version of the definitions
         run: node --test tests/refactor/k4-fresh-persist.cjs
+      - name: No angle of a physics formula follows the angle setting (PH-1, the exact period of the pendulum; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/pendulum-angle-221.cjs
       - name: What is kept in the same number format is read letter by letter in the 10 languages, words and dates in every format, what 2.2.0 kept too (2.2.1, UP-1 and UP-2; QCalc実装3) - failed before its fix
         run: node --test tests/refactor/persist-words-221.cjs
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
