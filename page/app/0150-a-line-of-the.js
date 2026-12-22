@@ -326,6 +326,18 @@
   // (1.16.0, feature/hist-excel) "#12" in the expression of line i: the answer of line 12 as the history has it now, or the
   // error (a line that is gone, or not above line i)
   const refsAt = (expr, i, prec) => expandHistRefs(expr, history[i] ? history[i].n : histNo + 1, prec);
+  // ((2.2.1, fix/random-walk-221, RW-1) ans (ans2 …) in any request with no answer before it: said, and nothing is sent, as for #n of no line. The
+  // engine has the word "undefined" for it: ans × 2 in an empty history was "= 2 × undefined", also after = and in what used that line
+  {
+    const send = Bridge.send;
+    Bridge.send = (cmd, p) => {
+      if (p && typeof p === 'object') for (const k of Object.keys(p)) if (k !== 'name') for (const t of [].concat(p[k])) {
+        const d = typeof t === 'string' ? QalcCore.lex.ansIn(t).find((n) => n <= 5 && !ansOf(null, history.length, n)) : 0;
+        if (d) return Promise.resolve({ ok: false, code: 'ref', error: trf('t.there-is-no-answer-for-yet.827f32', 'There is no answer for “{0}” yet', '「{0}」に入る前の答えがまだありません', d > 1 ? 'ans' + d : 'ans'), messages: [] });
+      }
+      return send(cmd, p);
+    };
+  }
   // ((2.1.0, fix/ans-tool-lines, B-10 A02) the error when ans (ans2 …) of line i is a line no longer in the history (deleted, cleared or
   // gone past 300 lines): it is not worked out again with the ans of now, as "#12" of a line deleted; or null
   function ansGone(expr, i, u) {
@@ -1051,7 +1063,8 @@
     // (the value as shown, in plain text: an exact value in math notation and its approximation → the approximation)
     const pinValue = (row) => {
       const v = row.querySelector('.geo-val');
-      let t = v.querySelector('.katex') ? row.dataset.value || '' : v.textContent;
+      let t = v.querySelector('.katex') ? row.dataset.value || '' : '';
+      // (without the words for screen readers: ((2.2.1, fix/random-walk-221, RW-15) "× 10⁻⁵⁹ times 10 to the power of −59" was shown)
       if (!t) { const c = v.cloneNode(true); c.querySelectorAll('.katex-mathml, .sr-only, annotation').forEach((x) => x.remove()); t = c.textContent; }
       t = t.replace(/\s+/g, ' ').trim();
       const i = t.lastIndexOf('≈');
@@ -1061,6 +1074,7 @@
     const later = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
     p.pinLater = later;
     p.body.addEventListener('scroll', later, { passive: true });
+    if (typeof ResizeObserver === 'function') new ResizeObserver(later).observe(p.body); // ((2.2.1, fix/random-walk-221, RW-15) the phone turned, the keyboard opened: the answer may be out of sight now
     new MutationObserver(later).observe(p.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
     window.addEventListener('resize', later);
     if (window.visualViewport) {

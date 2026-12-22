@@ -86,7 +86,8 @@ function tokens(s: string): Tok[] {
   }
   const nest: string[] = [], commas = commaRows(L, s);
   let line = -1; // (the row of the matrix that is read; -1: in none)
-  const lines: number[] = [];
+  const lines: number[] = [], opens: number[] = [];
+  let powered = false; // (the last word is the ")" of a function's power: ln^(2) 0xF)
   // (in a row of a matrix without a comma, a space parts two elements: no groups there)
   const row = (): boolean => nest[nest.length - 1] === '[' && !commas.has(line);
   let sp = false;
@@ -170,7 +171,7 @@ function tokens(s: string): Tok[] {
       // (groups: 1 000, 0xF e; not in the row of a matrix, nor after the power of a function; a narrow space joins everywhere)
       let text = v, b = t.b;
       if (sp && L1 && L1.k === 'num' && L1.run && !row() && /^\d+$/.test(L1.v) && /^\d{3}(?:\.\d*)?$/.test(v)) { L1.b = b; out[out.length - 1] = Object.assign({}, L1, { v: L1.v + v, b }); sp = false; continue; } // (log₂4 067)
-      const based = /^0[xbo]/i.test(v), root = out.length > 0 && (last()!.k === 'fn' || /^[√∛∜]$/.test(last()!.v));
+      const based = /^0[xbo]/i.test(v), root = out.length > 0 && (last()!.k === 'fn' || /^[√∛∜]$/.test(last()!.v) || (powered && isOp(last(), ')')));
       while (n + 2 < L.length && L[n + 1].k === 'space') {
         const gap = s.slice(L[n + 1].a, L[n + 1].b), w = L[n + 2], g = s.slice(w.a, w.b), narrow = /^[\u202f\u2009]+$/.test(gap);
         if (!narrow && (row() || (based && root) || (!based && ofPower()))) break;
@@ -231,7 +232,7 @@ function tokens(s: string): Tok[] {
       if (B.norm) n++;
       continue;
     }
-    if ('([{'.includes(v)) { nest.push(v); lines.push(line); if (v === '[') line = t.a; } else if (')]}'.includes(v)) { nest.pop(); line = lines.length ? lines.pop()! : -1; } else if (v === ';' && nest[nest.length - 1] === '[') line = t.a;
+    if ('([{'.includes(v)) { opens.push(out.length); nest.push(v); lines.push(line); if (v === '[') line = t.a; } else if (')]}'.includes(v)) { const o = opens.pop(); powered = o !== undefined && o > 1 && isOp(out[o - 1], '^') && out[o - 2].k === 'fn'; nest.pop(); line = lines.length ? lines.pop()! : -1; } else if (v === ';' && nest[nest.length - 1] === '[') line = t.a;
     if (ALIAS[v]) { push('fn', ALIAS[v], t.a, t.b); continue; }
     if (v === '∞') { push('name', v, t.a, t.b); continue; }
     if (v === '‼') { push('op', '!!', t.a, t.b); continue; }
@@ -247,6 +248,7 @@ function tokens(s: string): Tok[] {
     if (v === "'") { push('op', '′', t.a, t.b); continue; }
     if (v === '"') { push('op', '″', t.a, t.b); continue; }
     push('op', v, t.a, t.b);
+    if (v !== ')') powered = false;
   }
   return rows(meant(counted(out)), ownSet);
 }

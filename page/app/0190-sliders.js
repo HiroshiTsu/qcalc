@@ -623,11 +623,15 @@
       store.onFormat('qalc.plot.exprs', () => ta.value, (v) => { ta.value = v; });
       store.onFormat('qalc.plot.min', () => xmin.value, (v) => { xmin.value = v; });
       store.onFormat('qalc.plot.max', () => xmax.value, (v) => { xmax.value = v; });
+      // ((2.2.1, fix/random-walk-221, RW-8) what was typed is kept when its box is left, not only with "Draw": the app ended before it had the range of before
+      const saveTyped = () => {
+        const k = 'qalc.plot.' + (rangeVar === 'x' ? '' : rangeVar + '.');
+        store.persist('qalc.plot.exprs', ta.value); store.persist(k + 'min', xmin.value); store.persist(k + 'max', xmax.value);
+      };
+      for (const x of [ta, xmin, xmax]) x.addEventListener('change', saveTyped);
       go.addEventListener('click', () => {
         if (P.sl) P.sl.stop(true);
-        store.persist('qalc.plot.exprs', ta.value);
-        if (rangeVar === 'x') { store.persist('qalc.plot.min', xmin.value); store.persist('qalc.plot.max', xmax.value); }
-        else { store.persist('qalc.plot.' + rangeVar + '.min', xmin.value); store.persist('qalc.plot.' + rangeVar + '.max', xmax.value); }
+        saveTyped();
         document.activeElement && document.activeElement.blur();
         // points and marks belong to the graph they were made for (a matrix, a form), not to one drawn by hand
         if (!P.keep) {
@@ -727,6 +731,7 @@
   // input 0.5 as "1/2" and 2.5 as "2 + 1/2", which were not read as numbers: the circle of radius 0.5
   // in the 2D graph was refused with "The size must be a positive number")
   async function numValue(expr) {
+    if (!String(expr).trim() || QalcCore.box.unread(expr)) return NaN; // ((2.2.1, RW-10) "(", "5 +": no value, as the tool then says; nor an empty box, which was 0)
     const a = await askEngine(String(expr), engineOpts.value({ approx: 'approx', precision: 15, grouping: false, fraction: 'decimal' }), 1500);
     return a.ok ? Number(numberPart(a.text)) : NaN;
   }

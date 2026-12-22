@@ -549,7 +549,7 @@ html.big-keys #expr::placeholder { font-size: .8em; }
 .pin-ans { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 10px; min-height: 52px; box-sizing: border-box; padding: 6px 16px calc(6px + env(safe-area-inset-bottom, 0px)); border: 0; border-top: 1px solid var(--line); background: var(--surface); color: var(--text); box-shadow: 0 -2px 10px rgba(0, 0, 0, .10); font: inherit; text-align: left; cursor: pointer; }
 .pin-ans[hidden] { display: none; }
 .pin-ans:active { background: var(--surface-2); }
-.pin-name { flex: 0 1 auto; max-width: 45%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.2; text-align: left; font-size: calc(14px * var(--pfs, 1)); font-weight: 600; color: var(--muted); } /* ((2.2.1, UL-11) on two lines: "Recta de regresión" at 320 px) */
+.pin-name { flex: 0 0 auto; max-width: 45%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.2; text-align: left; font-size: calc(14px * var(--pfs, 1)); font-weight: 600; color: var(--muted); } /* ((2.2.1, UL-11) on two lines: "Recta de regresión" at 320 px) */
 .pin-val { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: calc(19px * var(--pfs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
 .pin-dir { flex: 0 0 auto; color: var(--accent); font-size: 18px; font-weight: 700; }
 .panel.has-pin .panel-body { padding-bottom: 80px; }
@@ -597,7 +597,7 @@ html.big-keys #expr::placeholder { font-size: .8em; }
   margin-bottom: 8px;
 }
 .item .row1 { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; } /* ((2.2.1, UI-10) the buttons under a name with no room beside them: "Einfügen" was off the screen at 360 px, and the whole list slid sideways) */
-.item .t { font-weight: 600; flex: 1 1 88px; min-width: 0; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; font-size: 15px; }
+.item .t { font-weight: 600; flex: 1 1 88px; min-width: min-content; max-width: 100%; overflow-wrap: break-word; /* ((2.2.1, fix/random-walk-221, RW-14) the buttons go under a name whose longest word has no room beside them: "Complementar/y" at 320 px with large letters */ hyphens: auto; -webkit-hyphens: auto; font-size: 15px; }
 .item .t .ja { font-weight: 500; font-size: 13.5px; color: var(--muted); margin-left: 8px; }
 .item .n { font-family: ui-monospace, "Roboto Mono", "Noto Sans Mono", monospace; font-size: 13px; color: var(--accent); margin-top: 3px; overflow-wrap: anywhere; } /* ((2.2.1, UL-05) the names of the arguments whole: it broke them anywhere, "Annu" / "al rate") */
 .item .c { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
@@ -711,7 +711,7 @@ html.big-keys #expr::placeholder { font-size: .8em; }
   border-radius: 0;
 }
 .ex-row:active { background: var(--surface-2); }
-.ex-row .ex-expr { display: block; color: var(--accent); font-size: 15px; word-break: break-all; }
+.ex-row .ex-expr { display: block; color: var(--accent); font-size: 15px; word-break: break-all; } .ex-row.ex-open .ex-expr { word-break: normal; overflow-wrap: anywhere; } /* ((2.2.1, fix/random-walk-221, RW-7) words, not an expression: "20 tahu/n" */
 .ex-row .ex-note { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; line-height: 1.45; }
 .tips { margin: 0; padding-left: 1.2em; }
 .tips li { margin: 4px 0; line-height: 1.6; }
@@ -801,6 +801,7 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
 .view3d-menu button { min-height: 48px; padding: 0 14px; text-align: left; flex: 0 0 auto; border: 0; background: none; border-radius: 8px; color: var(--text); font-size: 15px; }
 .view3d-menu button:active { background: var(--surface-2); }
 .plot-tip {
+  max-width: calc(100% - 72px); box-sizing: border-box; /* ((2.2.1, fix/random-walk-221, RW-5) not over the buttons at the right: at 320 px the last one, ↗, was under it */
   position: absolute; left: 8px; bottom: 8px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -1659,7 +1660,7 @@ body.hselect .h-no { pointer-events: none; }
 /* the tabs of the lists */
 .seg.list-tabs { display: flex; margin-bottom: 10px; }
 .seg.list-tabs button { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 13px; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
-@media (max-width: 340px) { .seg.list-tabs button { padding-left: 2px; padding-right: 2px; font-size: 12px; } }
+@media (max-width: 340px) { .seg.list-tabs { flex-wrap: wrap; } .seg.list-tabs button { flex-basis: auto; min-width: min-content; padding-left: 2px; padding-right: 2px; font-size: 12px; } } /* ((2.2.1, fix/random-walk-221, RW-4) as wide as the words need, on two lines when they do not fit (the letters of the phone large): "Konstanta" was broken, "Konstant/a", beside "Fungsi" with room left */
 .seg.mini.solid-kinds { display: flex; flex-wrap: wrap; margin: 2px 0 8px; }
 .seg.mini.solid-kinds button { flex: 1 1 auto; }
 .adv-settings { margin-top: 14px; }
@@ -2184,6 +2185,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 /* math notation in the same letters as the other results: the digits, signs and names of KaTeX in the app's font, its
    weight and size (KaTeX's own fonts only for the big signs: roots, brackets, fraction bars) */
 .r-line.math { overflow-x: auto; overflow-y: hidden; white-space: nowrap; padding: .22em 0 .12em; } /* (room for the app's letters, a little taller than KaTeX's) */
+.geo-val .r-line.math:has(.mfrac) { padding: .42em 0 .3em; } /* ((2.2.1, fix/random-walk-221, RW-6) a fraction whole in its box: with large letters the ends of π and 9 were at the very edge, or past it */
 .r-line.math .katex { font: inherit; line-height: 1.25; }
 .r-line.math .katex .mord, .r-line.math .katex .mbin, .r-line.math .katex .mrel, .r-line.math .katex .mpunct,
 .r-line.math .katex .mopen, .r-line.math .katex .mclose, .r-line.math .katex .mop, .r-line.math .katex .mathrm { font-family: inherit; }
@@ -3413,6 +3415,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-ht-k { fill: var(--text); font-weight: 700; }
 .it-ht-w { fill: var(--muted); font-size: 10px; }
 .it-mono { margin: 4px 0; padding: 8px 10px; max-width: 100%; overflow: auto; border-radius: 8px; background: var(--surface-2); color: var(--text); font: 13px/1.35 ui-monospace, "Roboto Mono", monospace; white-space: pre; }
+.it-mono.it-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 .it-partbl tr.it-par-row td, .it-partbl td:last-child { background: var(--accent-soft); font-weight: 600; }
 /* (item 15) syntax trees and derivation trees */
 .it-stree { display: block; font: 13px system-ui, sans-serif; }

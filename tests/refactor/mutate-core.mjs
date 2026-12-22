@@ -29,16 +29,13 @@ const EQUIVALENT = [
   ['forms.ts', 'm.index > last && close[k] !== -1', '>→>=', '(writtenOut) last is a ")" (or the start): no name begins there'],
   // ((2.2.1, refactor/calculus-sweep-221) vars.ts)
   ['vars.ts', "const f = NAMES.find((n) => n.length < w.length && w.endsWith(n)", '<→<=', 'a word that is a whole name has gone back already (isFunction)'],
-  ['vars.ts', 'for (let i = 0; i < s.length; i++) {', '<→<=', '(argsOf) the character after the end is undefined: no bracket, no comma'],
-  ['vars.ts', "if ('([{'.includes(s[i])) { const j = closeOf(s, i);", '<→<=', '(argsOf) a bracket is closed after i, never at 0'],
   ['vars.ts', 'm.index - b !== 60) b--;', '-→+', 'only quicker: the 60 characters at most before a name'],
   ['vars.ts', '(p.length > 1 && isUnit(p))) continue;', '>→>=', 'one letter is in neither list of units (isUnit)'],
   ['vars.ts', 'to = close < 0 ? t.length : close;', '<→<=', 'the end of a call is never at 0'],
-  ['vars.ts', "if (r || name + '(' !== m[0]) t =", '+→-', 'the call written again as it was'],
-  ['vars.ts', 'close = closeOf(t, from - 1), stop = close < 0', '<→<=', 'the end of a call is never at 0'],
+  ['vars.ts', 'c.inside[n.i].at < b; n.i++)', '<→<=', 'at b is a comma or a closing bracket, never a call'],
   ['vars.ts', 'if (!v || !t.includes(v)) return out;', '||→&&', 'only quicker: with no v, or none in s, nothing is found below'],
   ['vars.ts', '} else if (n && args.length >= n + 2 &&', '+→-', 'with fewer arguments there is none in the place of the variable (AT): null'],
-  ['vars.ts', 'r = args.length > 1 ? readCall(name, args)', '>→>=', 'readCall of one argument finds no variable: null'],
+  ['vars.ts', 'r = args.length > 1 ? readCall(c.name, args)', '>→>=', 'readCall of one argument finds no variable: null'],
   // ((2.2.1, fix/factorial-221) the kept run of runsOf, and the word that ends at i in the forms
   ['symbols.ts', 'if (of === s && i >= run[0] && i <= run[1]) return run;', '>=→>', '(runsOf) at the first place of the run it is walked again: the same run'],
   ['symbols.ts', 'if (of === s && i >= run[0] && i <= run[1]) return run;', '<=→<', '(runsOf) at the end of the run it is walked again: the same run'],

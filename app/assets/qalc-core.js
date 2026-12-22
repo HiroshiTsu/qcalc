@@ -106,6 +106,32 @@ function once(load, rest) {
 }
 return Object.freeze({ LANES, latest, countValue, once });
 })();
+// ---- core/src/box.ts
+core.box = (function () {
+function unread(t) {
+    const s = String(t).replace(/[\s\u2009\u202f\u00a0]+/g, '').replace(/\*\*/g, '^');
+    if (!s)
+        return false;
+    if (!/[\p{L}\p{N}#√∞%‰°]/u.test(s))
+        return true;
+    if (/[+\-−×÷*/^·⋅∙=<>≤≥≠([{,;]$/.test(s) || /^[×÷*/^)\]]/.test(s))
+        return true;
+    if (/[+\-−×÷*/^·⋅([{][×÷*/^·⋅)\]]/.test(s.replace(/[\p{L}\p{N}_]\(\)/gu, 'x')))
+        return true;
+    return /[.,]{2}|\d\.\d*\./.test(s);
+}
+function unitWords(t) {
+    const s = String(t).replace(/π/g, ' ').replace(/([\d.])[eE](?=[+\-−]?\d)/g, '$1 '), out = [];
+    for (const m of s.matchAll(/\p{L}+/gu))
+        if (m[0] !== 'pi' && s[(m.index || 0) + m[0].length] !== '(')
+            out.push(m[0]);
+    return out;
+}
+function numbersOnly(e) {
+    return /\d/.test(e) && !/[°'"#]/.test(e) && !unitWords(e).length;
+}
+return Object.freeze({ unread, unitWords, numbersOnly });
+})();
 // ---- core/src/clock.ts
 core.clock = (function () {
 function system() {
@@ -1174,7 +1200,7 @@ const DEEP = 12;
 const orBits = (s, a, b) => INT_BEFORE.test(s.slice(Math.max(0, a - 60), a)) && INT.test(s.slice(a + 1, b)) && INT_AFTER.test(s.slice(b + 1, b + 60));
 function pairings(s, bars) {
     const n = bars.length, wide = (DEEP + 1) * 2, NONE = 1e9;
-    if (n % 2 || bars.some((b) => !b.value && b.after && b.next !== 3))
+    if (n % 2 || bars.some((b) => !b.value && !b.touch && b.after && b.next !== 3))
         return null;
     const least = new Float64Array((n + 1) * wide).fill(NONE);
     least[n * wide] = 0;
@@ -1258,6 +1284,7 @@ function fromLeft(s, bars, shut) {
                 out.push({ a: o.a, b: -1, head: o.head, norm: false });
     return out;
 }
+const CONDITION = /[<>≤≥≠]|[=!]=|&&|(?<![\p{L}\p{N}_])(?:true|false)(?![\p{L}\p{N}_])/u;
 function barsOf(s) {
     const out = [], other = [];
     if (!s.includes('|'))
@@ -1267,11 +1294,17 @@ function barsOf(s) {
         if (!bars.length)
             return;
         const ways = pairings(s, bars), list = ways ? paired(bars, ways[0]) : fromLeft(s, bars, shut);
-        for (const p of list)
+        const valued = new Set(bars.filter((b) => b.value).map((b) => b.i)), open = new Set(bars.filter((b) => b.next === 0 && !/^[ \u00a0]*\|/.test(s.slice(b.i + 1, b.i + 60))).map((b) => b.i));
+        const chain = (p) => p.norm && valued.has(p.a) && open.has(p.b);
+        const said = (p) => p.norm && valued.has(p.a) && CONDITION.test(s.slice(p.a, p.b));
+        const without = (l, drop) => { const gone = new Set(l.filter(drop).map((p) => p.a)); return l.filter((p) => !gone.has(p.a) && !gone.has(p.a - 1)); };
+        const kept = without(list, said);
+        for (const p of kept)
             out.push(p);
-        if (ways && ways.length > 1)
+        const two = ways !== null && ways.length > 1;
+        if (two || kept.some(chain))
             unclear = true;
-        for (const p of ways && ways.length > 1 ? paired(bars, ways[1]) : list)
+        for (const p of two ? paired(bars, ways[1]) : without(kept, chain))
             other.push(p);
     };
     const levels = [[]];
@@ -1288,10 +1321,10 @@ function barsOf(s) {
                 stray = true;
             continue;
         }
-        const at = Math.max(0, i - 60), before = s.slice(at, i).trimEnd(), rest = s.slice(i + 1, i + 60), next = rest.trimStart();
+        const at = Math.max(0, i - 60), before = s.slice(at, i).trimEnd(), rest = s.slice(i + 1, i + 60), next = rest.trimStart(), sign = /^[| \u00a0]*([+\-−]?)/.exec(rest);
         const h = BAR_HEAD.exec(before), head = h !== null && !ownWord(s, at + h.index), touch = before.endsWith('|');
         levels[levels.length - 1].push({ i, head, touch, value: !head && !touch && !NO_END.test(before), before: before.length !== i - at, after: next.length !== rest.length,
-            next: next.startsWith('+') ? 2 : /^[\-−]/.test(next) ? 1 : NO_OPERAND.test(next) ? 3 : 0 });
+            next: sign[1] === '+' ? 2 : sign[1] ? 1 : NO_OPERAND.test(next) ? 3 : 0 });
     }
     for (const l of levels)
         done(l, false);
@@ -2022,10 +2055,10 @@ function bars(s, list = barsOf(s).pairs) {
             starts.set(b.a, { ins: (b.head || run(b.a) ? '(' : '') + 'abs(', to: b.a + 1 });
             continue;
         }
-        if (b.norm && !b.head && !/^!(?!=)/.test(s.slice(skip(s, b.b + 1))))
+        if (b.norm && s.charAt(b.a - 1) === '(' && s.charAt(b.b + 1) === ')')
             continue;
-        starts.set(b.a, { ins: (b.head || run(b.a) ? '(' : '') + (b.norm ? '(|' : 'abs('), to: b.a + 1 });
-        starts.set(b.b, { ins: (b.norm ? '|)' : ')') + (run(b.a) && !b.head ? ')' : ''), to: b.b + 1 });
+        starts.set(b.a, { ins: (b.head || (run(b.a) && !b.norm) ? '(' : '') + (b.norm ? '(|' : 'abs('), to: b.a + 1 });
+        starts.set(b.b, { ins: (b.norm ? '|)' : ')') + (run(b.a) && !b.head && !b.norm ? ')' : ''), to: b.b + 1 });
         if (b.head) {
             const end = powersEnd(s, b.b + 1);
             ends.set(end, (ends.get(end) || '') + ')');
@@ -2398,7 +2431,7 @@ function gammas(typed) {
 }
 function unclearBars(s) {
     const b = barsOf(s);
-    return b.unclear ? { typed: s, first: bars(s, b.pairs), second: bars(s, b.other) } : null;
+    return b.unclear ? { typed: s, first: bars(s, b.pairs), second: bars(s, b.other).replace(/[ \u00a0]*(?<!\()\|\|(?!\))[ \u00a0]*/g, ' or ') } : null;
 }
 return Object.freeze({ readForms, unclearInverse, gammas, unclearBars });
 })();
@@ -3126,6 +3159,7 @@ const PAGE_KEYS = Object.freeze({
     'qalc.plot.param.min': k('expr', 'settings'), 'qalc.plot.param.max': k('expr', 'settings'), 'qalc.plot.polar.min': k('expr', 'settings'),
     'qalc.plot.polar.max': k('expr', 'settings'), 'qalc.plot3d.exprs': k('expr', 'settings'), 'qalc.plot3d.xmin': k('expr', 'settings'),
     'qalc.plot3d.xmax': k('expr', 'settings'), 'qalc.plot3d.ymin': k('expr', 'settings'), 'qalc.plot3d.ymax': k('expr', 'settings'),
+    'qalc.area': t('settings', 'a', 'b'),
     'qalc.conv': t('settings', 'va', 'vb'), 'qalc.plot.equalFor': t('settings', 'exprs'), 'qalc.plot3d.equal': t('settings', 'exprs'),
     'qalc.tool.vtable': t('settings', 'a', 'b', 'step'), 'qalc.stl': t('settings', 'mm'), 'qalc.rev': t('settings', 'k', 'sk', 'own'),
     'qalc.vol.custom': t('settings', 'vals.*.*'), 'qalc.shapes': t('settings', 'v.*.*', 'amt.*', 'dv'),
@@ -3403,23 +3437,6 @@ const WHOLE = Object.freeze(new Set(['bernoulli', 'solve2', 'multisolve', 'multi
 const LIMITS = Object.freeze({ integrate: 2, sum: 2, product: 2, limit: 1 });
 const CALL = new RegExp('(' + Object.keys(VARIABLE_AT).concat(Object.keys(OTHER_NAME)).join('|') + ')[ \\u00a0]*\\(', 'giu');
 const nameOf = (w) => { const l = /^[a-z0-9]+$/i.test(w) ? w.toLowerCase() : w; return OTHER_NAME[l] || (l in VARIABLE_AT ? l : ''); };
-function argsOf(s) {
-    const out = [];
-    let from = 0;
-    for (let i = 0; i < s.length; i++) {
-        if ('([{'.includes(s[i])) {
-            const j = closeOf(s, i);
-            if (j < 0)
-                break;
-            i = j;
-        }
-        else if (s[i] === ',' || s[i] === ';') {
-            out.push(s.slice(from, i));
-            from = i + 1;
-        }
-    }
-    return out.concat(s.slice(from));
-}
 function variableFirst(f, args, n) {
     const A = variableIn(args[1]), B = variableIn(args[1 + n]);
     if (!A || !B)
@@ -3484,25 +3501,64 @@ function readWhere(s) {
     });
     return f + 'where ' + parts.join('');
 }
+const OPENS = '([{';
 function readCalls(s) {
     const read = [];
+    let endless = false;
     let t = String(s == null ? '' : s);
-    const end = (q) => ({ expr: q.includes('where') ? readWhere(q) : q, read });
-    const at = Array.from(t.matchAll(CALL)).filter((m) => {
+    const end = (q) => ({ expr: q.includes('where') ? readWhere(q) : q, read, endless });
+    const calls = Array.from(t.matchAll(CALL)).filter((m) => {
         let b = m.index;
         while (/[\p{L}\p{N}_\\]/u.test(t.charAt(b - 1)) && m.index - b !== 60)
             b--;
         const before = t.slice(b, m.index);
         return nameOf(m[1]) && !given(m[1]) && (/^\d*$/.test(before) || m[1].length === 1 || (!before.includes('\\') && factors(before.replace(/^\d+/, '') + m[1], '(') > 0));
-    });
-    for (const m of at.reverse()) {
-        const name = nameOf(m[1]), from = m.index + m[0].length, close = closeOf(t, from - 1), stop = close < 0 ? t.length : close;
-        const args = argsOf(t.slice(from, stop)), r = args.length > 1 ? readCall(name, args) : null;
-        if (r && r.order)
-            read.push(name);
-        if (r || name + '(' !== m[0])
-            t = t.slice(0, m.index) + (m[1].length === 1 && /\p{L}$/u.test(t.slice(0, m.index)) ? ' ' : '') + name + '(' + (r ? r.args.join(',') : t.slice(from, stop)) + t.slice(stop);
+    }).map((m) => ({ at: m.index, name: nameOf(m[1]), typed: m[1], open: m.index + m[0].length - 1, close: t.length, cuts: [], inside: [], now: '' }));
+    if (!calls.length)
+        return end(t);
+    const all = { at: 0, name: '', typed: '', open: 0, close: t.length, cuts: [], inside: [], now: '' };
+    const open = [];
+    let k = 0, around = all;
+    for (const m of t.matchAll(/[([{)\]},;]/g)) {
+        const top = open[open.length - 1];
+        if (OPENS.includes(m[0])) {
+            const call = k < calls.length && calls[k].open === m.index ? calls[k++] : null;
+            if (call)
+                around.inside.push(call);
+            open.push({ call, around });
+            if (call)
+                around = call;
+        }
+        else if (m[0] === ',' || m[0] === ';') {
+            if (top && top.call)
+                top.call.cuts.push(m.index);
+        }
+        else if (top) {
+            if (top.call)
+                top.call.close = m.index;
+            around = top.around;
+            open.pop();
+        }
     }
+    const text = (c, a, b, n) => {
+        let out = '', from = a;
+        for (; n.i < c.inside.length && c.inside[n.i].at < b; n.i++) {
+            const q = c.inside[n.i];
+            out += t.slice(from, q.at) + q.now;
+            from = q.close;
+        }
+        return out + t.slice(from, b);
+    };
+    for (const c of calls.reverse()) {
+        const n = { i: 0 }, args = c.cuts.concat(c.close).map((b, i) => text(c, i ? c.cuts[i - 1] + 1 : c.open + 1, b, n)), r = args.length > 1 ? readCall(c.name, args) : null;
+        if (r && r.order)
+            read.push(c.name);
+        if (c.name === 'sum' || c.name === 'product')
+            endless = endless || /^\s*\+?\s*(?:∞|infinity)\s*$/.test((r ? r.args : args)[2] || '');
+        const same = args.map((a, i) => (i ? t[c.cuts[i - 1]] : '') + a);
+        c.now = (c.typed.length === 1 && /\p{L}/u.test(t.charAt(c.at - 1)) ? ' ' : '') + c.name + '(' + (r ? r.args.join(',') : same.join(''));
+    }
+    t = text(all, 0, t.length, { i: 0 });
     return end(t);
 }
 function apart(s) {
@@ -3607,7 +3663,8 @@ function tokens(s) {
     }
     const nest = [], commas = commaRows(L, s);
     let line = -1;
-    const lines = [];
+    const lines = [], opens = [];
+    let powered = false;
     const row = () => nest[nest.length - 1] === '[' && !commas.has(line);
     let sp = false;
     const last = () => out[out.length - 1];
@@ -3754,7 +3811,7 @@ function tokens(s) {
                 sp = false;
                 continue;
             }
-            const based = /^0[xbo]/i.test(v), root = out.length > 0 && (last().k === 'fn' || /^[√∛∜]$/.test(last().v));
+            const based = /^0[xbo]/i.test(v), root = out.length > 0 && (last().k === 'fn' || /^[√∛∜]$/.test(last().v) || (powered && isOp(last(), ')')));
             while (n + 2 < L.length && L[n + 1].k === 'space') {
                 const gap = s.slice(L[n + 1].a, L[n + 1].b), w = L[n + 2], g = s.slice(w.a, w.b), narrow = /^[\u202f\u2009]+$/.test(gap);
                 if (!narrow && (row() || (based && root) || (!based && ofPower())))
@@ -3883,12 +3940,15 @@ function tokens(s) {
             continue;
         }
         if ('([{'.includes(v)) {
+            opens.push(out.length);
             nest.push(v);
             lines.push(line);
             if (v === '[')
                 line = t.a;
         }
         else if (')]}'.includes(v)) {
+            const o = opens.pop();
+            powered = o !== undefined && o > 1 && isOp(out[o - 1], '^') && out[o - 2].k === 'fn';
             nest.pop();
             line = lines.length ? lines.pop() : -1;
         }
@@ -3954,6 +4014,8 @@ function tokens(s) {
             continue;
         }
         push('op', v, t.a, t.b);
+        if (v !== ')')
+            powered = false;
     }
     return rows(meant(counted(out)), ownSet);
 }
