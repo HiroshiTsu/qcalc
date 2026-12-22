@@ -17,6 +17,14 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-22 17:3x、レビュー担当）integration/2.2.1 を b61a2e4f → 37c35917 に進めた（review/integ-221-n、CI は全部合格）。次の束は review/integ-221-o（24871ddc、CI 中）。**
+  - 束 o ＝ n ＋ fix/next-value-221 e59a08c8、fix/reading-calc-221 28555c61、fix/reading-rest-221 ba5ff9fd、fix/reading-low-221 ac1fbcb8、fix/full-test-ci-221 5b579544。手元の確かめ 87 項目は全部合格。読み方の突き合わせは、種 7・11・23 の各 2,500 式で違い 0。
+  - **合わせるときに見つけて直した（高、出す前）：`exp10(2e-2)` が 1.2214（正しくは 1.0471）。** 関数名の一覧（symbols.ts の BARE）に exp2・exp10 がなかった（fix/reading-calc-221 から）。記録 handoff/integration/fix-exp2-forms-221.md、試験 RF6。
+  - C7（`ln gcd(7,3)π`）：gcd・lcm は、0 があるときだけページで計算し、ほかはエンジンに任せる（QCalc実装2 の案）。
+  - 16 進の数の後の空白の直しが 2 か所にあったので、1 つにした（mltex.js）。typed-before の D-119・D-120 の違いは、readForms を通した 2.1.1 と同じことを 1 件ずつ確かめて許す（957 件）。
+  - 止めた CI（コードは束 o に入っている）：51007796989、51007479112、51007369256、51007363725。記録だけの枝：51007543903。
+  - **締め切り（D-117）：F-1・F-2・下見がそろった。束 o の後に見つけたものは「高」だけ 2.2.1、「中」「低」は 2.2.2。** 2.2.2 へ：C6、`3²!`、`ln^-1(x)`（オーナーの決定が要る）、MV-8、MV-9、SW-3、JV-5、JV-6。
+  - fix/giac-timeout-221 は束に入れていない（エンジンの変更なので、オーナーに聞く）。
 - **（12-22 夕）全体試験に、手で流していた試験を足した：fix/full-test-ci-221 5b579544（基点 72803bbb）。** 記録 handoff/integration/fix-full-test-ci-221.md
   - 269 本を 12 の組で流す（phase、engine、sanitize、screens、ui-1〜8）。800 問は、採点済みの答えと比べる（SymPy は使わない）。
   - 手元で流した：Giac と計算エンジンのサニタイザー、800 問（800/800）。計算 de3c6c24・Giac b7f90f08。
