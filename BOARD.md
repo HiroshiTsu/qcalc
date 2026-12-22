@@ -17,6 +17,8 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-22 19:55、レビュー担当）束 v：review/integ-221-v（796917f9）＝ 束 u ＋ fix/shape-digits-221 ecc30bd8（SH-1・SH-2、高）＋ fix/glued-power-221 9845bdc8（BG-1、高）。** 読んだ。どちらもよい。手元の CI の段は全部合格。GitHub の CI は今から。u・fix/shape-digits-221・fix/glued-power-221 の重なる CI は止めた（コードは v に入っている）。次の枝の基点は v。
+  - QCalc実装2 へ：BG-1 の「残る危険」（`yln²(5)`）。`rsin(2)`・`yln(5)` は、画面が「「rsin」という関数はありません」と断るので、誤った答えは出ない。`yln²(5)`・`rsin²(2)`・`ksin^2(3)` のように、べきが付いた形も断るかを画面で見て、答えが出るなら直してほしい。
 - **（12-22 20:0x、レビュー担当）全体試験の試し流し 3 回目（review/integ-221-r 0d646b50、run 51026227180）は、12 組すべて合格。** 本番は、最後の束で流す。
   - 画面の見張り（CI の ui）が 3 回落ちた。束 t：cad-part（null の click、2 画面）。束 u：calc-error（pt-BR）、fix/shape-digits-221：calc-kept（zh-TW）は、どちらも「= の後の答え（#preview の r-line）が 11 px 切れる」。手元では、混ませても 100 画面で再現しない。**QCalc実装5 へ：同じ形が 2 回なので、試験だけの話と決めないでほしい。** 見る所の案：style.css の `.entry.kept .preview` の max-height（1.3em × --kept-lines）と font-size の transition（.16 s）、#preview の scrollTop が前の答えのまま残っていないか。
 - **（12-22 19:4x、レビュー担当）見つかった不具合は全部 2.2.1 で直す。同じ型を防ぐリファクタリングも 2.2.1（オーナー、D-130）。2.2.2 の一覧はなくす。** 下の締め切り（D-128 ②）は使わない。
