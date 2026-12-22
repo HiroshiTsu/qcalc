@@ -130,6 +130,21 @@ REQS = [
     ('define_func', {'cmd': 'define_func', 'name': 'f', 'expr': 'x^2 + y'}),
     ('use defs', calc('f(r, 2)')),
     ('user_defs', {'cmd': 'user_defs'}),
+    # ((2.2.1, BR-1 to BR-5) the walk through the definitions, circles, ans as a name, a long denominator, nesting without brackets)
+    ('define circle 1', {'cmd': 'define_var', 'name': 'zp', 'value': '1'}),
+    ('define circle 2', {'cmd': 'define_var', 'name': 'zq', 'value': 'zp + 1'}),
+    ('define circle 3', {'cmd': 'define_var', 'name': 'zp', 'value': 'zq + 1'}),
+    ('define itself', {'cmd': 'define_var', 'name': 'zself', 'value': 'zself + 1'}),
+    ('define func circle', {'cmd': 'define_func', 'name': 'f', 'expr': 'f(x, y) + 1'}),
+    ('use after circle', calc('zp + zq')),
+    ('save in a variable', {'cmd': 'define_var', 'name': 'zsave', 'value': 'save(7, "zz")'}),
+    ('preview of it', calc('zsave', preview=True)),
+    ('plot of it', {'cmd': 'plot', 'exprs': ['x + zsave'], 'min': '0', 'max': '1', 'steps': 10}),
+    ('ans as a name', calc('ans := 5', store=True)),
+    ('define ans', {'cmd': 'define_var', 'name': 'ans', 'value': '5'}),
+    ('long denominator', calc('10^-300000')),
+    ('roots', calc('√' * 6000 + '4')),
+    ('powers', calc('2**' * 6000 + '1')),
     ('define bad name', {'cmd': 'define_var', 'name': '1+1', 'value': '2'}),
     ('define long', {'cmd': 'define_func', 'name': 'g' * 300, 'expr': 'x' * 10000}),  # (100,000 took 160 s even without the sanitizers: SAN-01)
     # ((2.2.0, SAN-01, D-060【２】) the limit of 20,000 characters and the watchdog of the definitions: refused at once; stopped by the

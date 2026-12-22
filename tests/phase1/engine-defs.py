@@ -371,6 +371,110 @@ def main():
           'uses: the names and ans a text uses as the engine reads it (zq29π, 2zq29, zq29x, ans2x, f29(2) + ans; none in a text); := refused; '
           'the state as before', [wrong[:3], refused, after])
 
+    # SD30 to SD36 ((2.2.1, BR-1 to BR-6 of handoff/reviews/qcalc-impl-all.md, the owner's decision of 12-22 10:15)
+    def calc(expr, **k):
+        return e.ask('calc', dict({'expr': expr, 'opts': {'precision': 15}, 'timeout': 5000}, **k))[0] or {}
+
+    def refused_as(r, text):
+        return r.get('ok') is False and text in (r.get('error') or '')
+
+    # SD30 (BR-1) ans … ans5 are the engine's: no definition of the user's takes their place (until then ans was 5 after every calculation)
+    calc('7', store=True)
+    tries = [calc(x, store=True) for x in ('ans := 5', 'ans = 5', 'save(5, "ans")', 'ans2 := 5', '1 + save(5, "ans3")')]
+    tries += [e.ask(c, {'name': n, k: '5'})[0] or {} for c, n, k in (('define_var', 'ans', 'value'), ('define_var', 'ans5', 'value'))]
+    calc('1+1', store=True)
+    now = calc('ans')
+    names = calc('answer30 := 4', store=True), calc('answer30 + 1')
+    e.ask('delete_def', {'name': 'answer30', 'kind': 'variable'})
+    check('SD30', all(refused_as(r, 'is a built-in name') for i, r in enumerate(tries) if i != 1) and now.get('result') == '2' and names[1].get('result') == '5',
+          'ans := 5, save(5, "ans"), ans2 := 5, define_var ans refused; ans is the last answer after them (2); answer30 := 4 as before', [tries, now, names])
+
+    # SD31 (BR-2) a definition that comes back to itself: refused, also through a function; one already kept is said, the engine stays
+    e.ask('define_var', {'name': 'za31', 'value': 'zb31 + 1'})
+    r1, _ = e.ask('define_var', {'name': 'zb31', 'value': '5'})
+    r2, _ = e.ask('define_var', {'name': 'zb31', 'value': 'za31 + 1'})
+    r3, _ = e.ask('define_var', {'name': 'zc31', 'value': 'zc31 + 1'})
+    e.ask('define_func', {'name': 'f31', 'expr': 'x + 1'})
+    r4, _ = e.ask('define_func', {'name': 'g31', 'expr': 'f31(x) + 1'})
+    r5, _ = e.ask('define_func', {'name': 'f31', 'expr': 'g31(x) + 1'})
+    r6, _ = e.ask('define_var', {'name': 'zd31', 'value': 'g31(za31) + 1'})
+    r7 = calc('zd31')
+    alive = e.alive()
+    for n, k in (('za31', 'variable'), ('zb31', 'variable'), ('zc31', 'variable'), ('zd31', 'variable'), ('f31', 'function'), ('g31', 'function')):
+        e.ask('delete_def', {'name': n, 'kind': k})
+    check('SD31', alive and r1.get('ok') and all(refused_as(r or {}, 'uses itself') for r in (r2, r3, r5)) and r4.get('ok') and r6.get('ok'),
+          'zc31 = zc31 + 1, zb31 = za31 + 1 with za31 = zb31 + 1 and f31 through g31 refused ("uses itself"); a chain without a circle kept', [alive, r1, r2, r3, r4, r5, r6, r7])
+
+    # SD32 (BR-2) a circle in the file of the definitions (kept by a version before): said, the engine does not end, 1 + 1 after it
+    home2 = tempfile.mkdtemp(prefix='engine-defs-')
+    e2 = Engine(cmd, home2)
+    e2.ask('define_var', {'name': 'zp32', 'value': '1'})
+    e2.ask('define_var', {'name': 'zq32', 'value': 'zp32 + 1'})
+    e2.stop()
+    files = [f for f in Path(home2).rglob('variables.xml')]
+    for f in files:
+        s0 = f.read_text(encoding='utf-8')
+        f.write_text(re.sub(r'(zp32.*?<value[^>]*>)1(</value>)', r'\1zq32 + 1\2', s0, count=1, flags=re.S), encoding='utf-8')
+    changed32 = any('zq32 + 1' in f.read_text(encoding='utf-8') for f in files)
+    e2 = Engine(cmd, home2)
+    said = e2.ask('calc', {'expr': 'zp32 + 2', 'timeout': 5000})[0] or {}
+    drawn = (e2.ask('plot', {'exprs': ['x + zq32'], 'min': '0', 'max': '1', 'steps': 10, 'timeout': 5000})[0] or {}) if e2.alive() else {}
+    after32 = (e2.ask('calc', {'expr': '1+1', 'timeout': 5000})[0] or {}) if e2.alive() else {}
+    listed = (e2.ask('user_defs', {})[0] or {}) if e2.alive() else {}
+    e2.stop()
+    shutil.rmtree(home2, ignore_errors=True)
+    check('SD32', changed32 and refused_as(said, 'uses itself') and refused_as(drawn, 'uses itself') and after32.get('result') == '2' and len(listed.get('variables') or []) == 2,
+          'a circle read from the file: calc and plot say so, 1+1 after it, and both are still listed', [changed32, said, drawn, after32, listed])
+
+    # SD33 (BR-3) a small exact number: its digits looked at in time (10^-300000 took 21 s; the limit is 5 s here)
+    slow = []
+    for x, want33 in (('10^-300000', '1E−300000'), ('5^-400000', 'E−279589'), ('2^-90', None), ('1/2^20', '0.0000009536743164'), ('1/2^3 + 10^9', '1000000000 + 1/8'), ('30!', '265252859812191058636308480000000')):
+        r, s = e.ask('calc', {'expr': x, 'opts': {'precision': 10}, 'timeout': 5000})
+        if not (r and r.get('ok') and not r.get('timeout') and s < 2 + SLACK and (want33 is None or want33 in (r.get('result') or ''))):
+            slow.append([x, round(s, 1), r])
+        if not e.alive():
+            break
+    # (and kept as ans: the text to insert it, given with input too, exact and in time)
+    for x, text in (('10^-300000', '1E−300000'), ('-7*10^-50000', '−7E−50000'), ('3/2^5000', None), ('1/8', '0.125'), ('1/3^4000', None)):
+        r, s = e.ask('calc', {'expr': x, 'opts': {'precision': 10}, 'timeout': 5000, 'input': True})
+        got33 = (r or {}).get('input') or ''
+        b, _ = e.ask('calc', {'expr': '(%s) - (%s)' % (got33, x), 'opts': {'precision': 10}, 'timeout': 5000})
+        if not (s < 2 + SLACK and (text is None or got33 == text) and (b or {}).get('result') == '0'):
+            slow.append([x, round(s, 1), got33[:60], b])
+    check('SD33', not slow, '10^-300000, 5^-400000 in time; 1/2^20, 1000000000 + 1/8 and 30! shown as before', slow)
+
+    # SD34 (BR-4) a preview saves nothing, also through a variable or a function in a function; = does
+    e.ask('define_var', {'name': 'zv34', 'value': 'save(7, "zs34")'})
+    e.ask('define_func', {'name': 'f34', 'expr': 'save(x, "zt34")'})
+    e.ask('define_func', {'name': 'g34', 'expr': 'f34(x) + 0'})
+    before = state()
+    pre = [calc(x) for x in ('zv34', '1 + zv34', 'g34(3)', 'f34(3)')]
+    pl, _ = e.ask('plot', {'exprs': ['g34(x)'], 'min': '0', 'max': '1', 'steps': 10})
+    kept34 = differences(before, state())
+    calc('g34(3)', store=True, preview=False)
+    made = differences(before, state())
+    for n, k in (('zv34', 'variable'), ('zt34', 'variable'), ('zs34', 'variable'), ('f34', 'function'), ('g34', 'function')):
+        e.ask('delete_def', {'name': n, 'kind': k})
+    check('SD34', all(r.get('deferred') for r in pre) and refused_as(pl or {}, 'cannot define or save') and not kept34 and any('zt34' in d for d in made),
+          'zv34 = save(…), g34(3) through f34: the preview is deferred and keeps nothing, a graph refuses, = keeps', [pre, pl, kept34, made])
+
+    # SD35 (BR-5) a deep nesting without brackets is refused as one with them; long sums and signs as before
+    deep = []
+    for x in ('√' * 6000 + '4', '2**' * 6000 + '1', '~' * 19000 + '1', '|' * 9000 + '1', '∑' * 9000, '√2' * 6000, '2^' * 9000 + '1'):
+        r = calc(x)
+        if not refused_as(r, 'nested too deeply'):
+            deep.append([x[:8], len(x), r])
+        if not e.alive():
+            e = Engine(cmd, home)
+    fine = [calc(x).get('result') for x in ('√√√256', '+'.join(['√4'] * 1000), '|−3| + |2|', '1' + '+1' * 9999, '-' * 1000 + '1', '~5')]
+    check('SD35', not deep and fine[:4] == ['2', '2000', '5', '10000'] and fine[4] == '1',
+          '√√…, 2**2**…, ~~…, ||…, ∑∑… of thousands: "nested too deeply", the engine stays; √√√256, 1,000 roots added, 10,000 ones as before', [deep, fine])
+
+    # SD36 (BR-6) a value given back as ans, or a bound of a graph, whose calculation had to be stopped by force: a new engine after it, as
+    # after calc (read in the source: no request that needs the force is known; the 8 tried stop by themselves)
+    src = bridge_source()
+    check('SD36', src.count('stopped_by_force(') >= 5, 'set_ans, plot and plot3d look at a calculation stopped by force as calc does', src.count('stopped_by_force('))
+
     e.stop()
     shutil.rmtree(home, ignore_errors=True)
     if tmp_exe:
