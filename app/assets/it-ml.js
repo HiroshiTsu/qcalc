@@ -27,43 +27,8 @@
   const SN = (x, d) => (Number.isFinite(x) ? showN(Number(x.toPrecision(12)), d || 8) : String(x));
   const SP = (x) => (x < 0 ? '(' + SN(x) + ')' : SN(x));
 
-  // ------------------------------------------------------------ a function of x in JavaScript (2x, x², sin, exp …)
-  const FN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log10, sqrt: Math.sqrt, abs: Math.abs, atan: Math.atan, tanh: Math.tanh };
-  function fxParse(src) {
-    let s = A.toInternal(String(src)).replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/√/g, 'sqrt').replace(/π/g, 'pi')
-      .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (m) => '^' + Array.from(m).map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join(''));
-    if (s.length > 200) throw SetErr('t.up-to-letters.c4379a', 'Up to {0} letters', '{0} 文字までです', 200);
-    let i = 0;
-    const ws = () => { while (s[i] === ' ') i++; };
-    const peek = () => { ws(); return s[i]; };
-    const prim = () => {
-      ws();
-      const m = /^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(s.slice(i));
-      if (m) { i += m[0].length; const v = Number(m[0]); return mulNext(() => v); }
-      const w = /^[a-z]+/i.exec(s.slice(i));
-      if (w) {
-        i += w[0].length;
-        const nm = w[0].toLowerCase();
-        if (nm === 'x') return mulNext((x) => x);
-        if (nm === 'pi') return mulNext(() => Math.PI);
-        if (nm === 'e') return mulNext(() => Math.E);
-        if (!FN[nm]) throw SetErr('t.not-known-here.56a8fe', 'Not known here: {0}', 'ここでは使えません：{0}', nm);
-        const a = peek() === '(' ? prim() : pow();
-        return mulNext((x) => FN[nm](a(x)));
-      }
-      if (peek() === '(') { i++; const a = add(); if (peek() !== ')') throw SetErr('t.a-is-missing.2f8601', 'A “)” is missing', '「)」がありません'); i++; return mulNext(a); }
-      throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', H.clipT(s.slice(i) || '…', 8));
-    };
-    const mulNext = (a) => { const c = peek(); if (c && /[a-z(]/i.test(c) && !/^(e[-+]?\d)/i.test(s.slice(i))) { const b = pow(); return (x) => a(x) * b(x); } return a; };
-    const pow = () => { const a = prim(); if (peek() === '^') { i++; const b = unary(); return (x) => Math.pow(a(x), b(x)); } return a; };
-    const unary = () => { if (peek() === '-') { i++; const a = unary(); return (x) => -a(x); } if (peek() === '+') { i++; return unary(); } return pow(); };
-    const mul = () => { let a = unary(); for (;;) { const c = peek(); if (c === '*' || c === '/') { i++; const b = unary(), l = a; a = c === '*' ? (x) => l(x) * b(x) : (x) => l(x) / b(x); } else return a; } };
-    const add = () => { let a = mul(); for (;;) { const c = peek(); if (c === '+' || c === '-') { i++; const b = mul(), l = a; a = c === '+' ? (x) => l(x) + b(x) : (x) => l(x) - b(x); } else return a; } };
-    if (!s.trim()) return null;
-    const f = add();
-    if (peek() !== undefined) throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', H.clipT(s.slice(i), 8));
-    return f;
-  }
+  // ------------------------------------------------------------ a function of x in JavaScript (it.js), as a function of the number
+  const fxParse = (src) => { const f = H.fxParse(src); return f && ((x) => f({ x })); };
   Q._.ml.fxParse = fxParse;
 
   // ------------------------------------------------------------ charts: lines and points, with colours
@@ -234,7 +199,7 @@
       compute: async (v, ctx) => {
         if (!opt(v.f) || !opt(v.x0) || !opt(v.eta)) return null;
         const f = fxParse(v.f), x0 = Number(numIn(v.x0, 'x₀')), eta = Number(numIn(v.eta, 'η', { min: 0 })), n = Number(numIn(v.n || '20', T('t.steps.cdde4f', 'Steps', 'ステップ数'), { int: true, min: 1, max: 1000 }));
-        const src = A.toInternal(String(v.f)).replace(/[−–]/g, '-').replace(/[×·]/g, '*');
+        const src = H.engFx(v.f).replace(/[×·]/g, '*');
         const dr = await A.Bridge.send('calc', { expr: 'diff(' + src + ';x)', opts: engOpts({ approx: 'exact', base: 10, units: 'none' }), timeout: 3000 });
         if (ctx.stale()) return null;
         let df = null, dText = '';
