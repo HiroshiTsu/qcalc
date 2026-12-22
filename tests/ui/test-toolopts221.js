@@ -12,7 +12,7 @@
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
 const C = counter('TO');
-const SETS = { A: { angle: 'rad', max_decimals: -1 }, B: { angle: 'deg', max_decimals: 1, complex: false } };
+const SETS = { A: { angle: 'rad', max_decimals: -1 }, B: { angle: 'deg', max_decimals: 1, precision: 4, complex: false } };
 
 // a mode of a tool with some values (by the place of its boxes): what it shows, once it stays the same
 const shown = (H, mode, vals) => H.page.evaluate(async ([mode, vals]) => {
@@ -47,7 +47,7 @@ const shown = (H, mode, vals) => H.page.evaluate(async ([mode, vals]) => {
           G.num.integ = await shown(H, 'integ', { 0: 'sin(x)' });
           G.num.euler = await shown(H, 'euler', { 0: 'sin(x)' });
         }
-        if (id === 'ml') G.num.gd = await shown(H, 'gd', { 0: 'sin(x)', 1: '1' });
+        if (id === 'ml') G.num.gd = await shown(H, 'gd', { 0: 'sin(x) + 1.2345678x^2', 1: '1' });
         if (id === 'pcm') G.num.pcm = await shown(H, '', { 3: '1.23456 s' });
       }
       await H.ctx.close();

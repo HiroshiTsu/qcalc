@@ -557,6 +557,8 @@ function looseOpts() {
       const rest = n.arguments.slice(1);
       hit = rest.some((o) => has(o, 'grouping')) && !rest.some((o) => has(o, 'max_decimals'));
     }
+    // ((VO-a) a calculation asked with the bare settings, { expr, opts: engineOpts() }: its answer is only shown, or marked why it may be)
+    if (!own && FILE === 'app.js' && ts.isPropertyAssignment(n) && n.name.getText(sf) === 'opts' && isOpts(n.initializer) && has(n.parent, 'expr')) hit = true;
     if (hit) {
       const l = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line;
       if (!DIGITS_OK.test(lines[l])) out.push({ line: l + 1, what: n.getText(sf).slice(0, 90) + ' in ' + ownerName(n, sf) });
