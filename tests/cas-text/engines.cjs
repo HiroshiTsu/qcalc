@@ -5,6 +5,7 @@
 //   CT01 the fixed list: each agrees, or makes no request where it says so (null)
 //   CT02 at least 1,000 random expressions compared, none apart
 //   CT03 toGiac still sends most random expressions (it does not pass by refusing them)
+//   CT07 (GT-a) random sums, products, integrals, derivatives and limits of any letter, the variable written or not
 //   CT06 the derivatives
 //   CT04 a decimal keeps every digit; CT05 x! = 6 is an equation, x!=6 is ≠
 // Usage, from the root: node tests/cas-text/engines.cjs --giac "<command>" --engine "<command>" [--cas app/assets/cas.js] [--n 2500] [--seed 1] [--list]
@@ -23,9 +24,10 @@ const FIXED = `1/2x|1/2 x|1 / 2x|1/2 * x|1/2pi|1/2 pi|1/2(3)|1/2 (3)|1/(2)(3)|1/
 round(2.5)|round(-2.5)|round(3.5)|round(-3.4)|round(2.567,2)|round(-2.345,2)|log(8,2)|log(100)|log10(1000)|log2(8)|root(-8,3)|root(16,4)|cbrt(-27)|∛8|√2|√(4)|beta(2,3)|zeta(3)|digamma(3)|gamma(5)|gamma(1/2)|binomial(5,2)|sgn(-3)|arg(-1)|max(1,5,3)|min(4,2)|max([1,5,3])|min([4,2])|factorial(5)|erf(0.5)|erfc(0.5)|Si(1)|Ci(1)|Ei(1)
 sin(1)|cos(1)|tan(1)|sec(1)|csc(1)|cot(1)|asin(0.3)|acos(0.3)|atan(2)|arcsin(0.3)|arccos(0.3)|arctan(2)|asec(2)|acsc(2)|acot(2)|acot(-2)|sinh(1)|cosh(1)|tanh(1)|asinh(2)|acosh(2)|atanh(0.3)|exp(2)^2|ln(5)|sqrt(7)|abs(-3)|floor(-2.5)|ceil(-2.5)|sin (x)|sin(x)2|sin(x)x|sin(x)^2|sin(x)²|x sin(x)
 det([[1,2],[3,4]])|det([[1,2],[3,4]]^2)|det(inverse([[1,2],[3,4]]))|det(2[[1,2],[3,4]])|det([[1,2],[3,4]]^-1)|det(transpose([[1,2],[3,5]])*[[1,2],[3,4]])|det(2/[[1,2],[3,4]])|det([[1,2],[3,4]]+[[1,0],[0,1]])
-sum(x^2,1,5)|sum(\\k^2,1,5,\\k)|product(x,1,5)|integrate(x^2,0,1)|integrate(\\t^2,0,2,\\t)|limit(sin(x)/x,0)|integrate(x^2/2pi,0,1)|sum(1/2x,1,4)`.split(/[|\n]/);
+sum(x^2,1,5)|sum(\\k^2,1,5,\\k)|product(x,1,5)|integrate(x^2,0,1)|integrate(\\t^2,0,2,\\t)|limit(sin(x)/x,0)|integrate(x^2/2pi,0,1)|sum(1/2x,1,4)
+integrate(y^2,0,1)|integrate(\\t^2,0,1)|integrate(1/(y+1),0,1)|sum(y^2,1,5)|sum(\\k^2,1,5)|sum(1/\\k^2,1,40)|product(y,1,4)|product(\\k,1,4)|sum(3,1,5)|integrate(sum(\\k*y,1,3,\\k),0,1)|integrate(integrate(y*x,0,1,x),0,1,y)|limit(sin(x)/x,0,x)|limit(y^2,2,y)`.split(/[|\n]/);
 // no request: the two do not read it the same, or what the engine reads is not sure
-const NONE = `2//3|2 3|x 2 3|1..2|1.5.2|x==2|1<x<3|x=y=2|√x!|5²!|x!!|x!!!|1e2³|1e2e-1|√x ^2|√2^x ^y|1 / 2 x|1/ 2 x|1 /2 x|2 y/2 x|1+x y/2 x|(-3)!!|[1,2]*[3,4]|[1,2]^2|[1,2][1,2]|[1,2]+1|1/[2,4]|[[1],[2]]|()|2()|(1,2)|[]|zeta(3,2)|gamma(5,2)|digamma(3,1)|diff(x^3,x,1,2)|sin(1,2)|sin([1,2])|DROP(0)|foo(2)|arcsinh(2)|arccosh(2)|arctanh(0.3)|signum(4)|km|2km|sum(i,1,5,i)|laplace(t,5,s)|limit(x,0,x,7)|partfrac(.,x)|root(8,x)|round(x,y)|beta(2)|1e99999|2* *3|eigenvalues([[1,2],[3,4]])*2`.split('|');
+const NONE = `2//3|2 3|x 2 3|1..2|1.5.2|x==2|1<x<3|x=y=2|√x!|5²!|x!!|x!!!|1e2³|1e2e-1|√x ^2|√2^x ^y|1 / 2 x|1/ 2 x|1 /2 x|2 y/2 x|1+x y/2 x|(-3)!!|[1,2]*[3,4]|[1,2]^2|[1,2][1,2]|[1,2]+1|1/[2,4]|[[1],[2]]|()|2()|(1,2)|[]|zeta(3,2)|gamma(5,2)|digamma(3,1)|diff(x^3,x,1,2)|sin(1,2)|sin([1,2])|DROP(0)|foo(2)|arcsinh(2)|arccosh(2)|arctanh(0.3)|signum(4)|km|2km|sum(i,1,5,i)|laplace(t,5,s)|limit(x,0,x,7)|partfrac(.,x)|root(8,x)|round(x,y)|beta(2)|1e99999|2* *3|eigenvalues([[1,2],[3,4]])*2|integrate(\\n*\\k,0,1)|integrate(sum(x*y,1,3),0,1)|integrate(integrate(y*x,0,1),0,1)|integrate(diff(x*y),0,1)|integrate(sum(\\a*\\k,1,3,\\a),0,1)|laplace(sin(x))|ilaplace(1/x)`.split('|');
 
 // ---- the random expressions
 let seed = parseInt(opt('seed', '1'), 10) >>> 0;
@@ -66,6 +68,23 @@ function sum(d) {
   return a;
 }
 
+// (2.2.1, GT-a) a sum, a product, an integral, a derivative or a limit of one or two letters, with its variable written or not: which one
+// it is then is the engine's (x, y, z, the alphabet: cas.js freeLetter); the other letter has a value in both
+const ORDER = ['x', 'y', 'z', '\\a', '\\b', '\\k', '\\t', '\\u'];
+function calculus() {
+  let i = Math.floor(rnd() * ORDER.length), j = Math.floor(rnd() * ORDER.length);
+  const kind = pick(['sum', 'product', 'integrate', 'integrate', 'diff', 'limit']), named = rnd() < 0.4 || kind === 'limit';
+  if (!named && i > j) [i, j] = [j, i]; // (without its variable: the first in the order)
+  const v = ORDER[i], p = i === j ? '' : ORDER[j];
+  const f = () => pick(['V^2', '2V', 'V/2', '1/V', 'V²', '(V+1)', '√(V)', 'V^3/4', 'e^(-V)', 'sin(V)', '1/2V', '3', 'cos(2V)', '1/(V+2)']).replace('V', () => v);
+  let e = f() + (rnd() < 0.6 ? pick(['+', '-', '*', ' + ']) + f() : '');
+  if (p) e = pick(['P*(E)', '(E)/P', '(E)+P', 'P^2+(E)', '(E)P']).replace('P', () => p).replace('E', () => e);
+  const V = named ? ', ' + v : '';
+  if (kind === 'diff') return { e: 'diff(' + e + V + ')', p, v };
+  if (kind === 'limit') return { e: 'limit(' + e + ', 2' + V + ')', p };
+  return { e: kind + '(' + e + ', ' + (kind === 'integrate' ? '1, 2' : '1, 4') + V + ')', p };
+}
+
 // ---- the two engines
 const ended = [];
 function ask(cmd, reqs) {
@@ -90,10 +109,10 @@ const X = '13/10', Y = '7/10';
 // (the values written into Giac's text, which has every parenthesis: subst(abs(f), x, …) works abs out with the letter first)
 // (x is the function's own variable there: no value put in it)
 const BOUND = /^(?:sum|product|integrate|limit|diff)\(/;
-function numbers(list) {
+function numbers(list, value) { // (value: the letter with a value in each, or the default: x and y, none for a variable of its own)
   const g = list.map((e) => toGiac(e)), sent = list.map((e, i) => i).filter((i) => g[i] !== null);
-  const gr = ask(opt('giac'), sent.map((i) => ({ id: i, cmd: 'approx', expr: BOUND.test(list[i]) ? g[i] : g[i].replace(/\bx\b/g, '(' + X + ')').replace(/\by\b/g, '(' + Y + ')'), digits: 30, timeout: 10000 })));
-  const er = ask(opt('engine'), sent.map((i) => ({ id: i, cmd: 'calc', preview: true, expr: BOUND.test(list[i]) ? list[i] : '(' + list[i] + ') where x = ' + X + ' and y = ' + Y, timeout: 10000, opts: { angle: 'rad', approx: 'approx', precision: 30, fraction: 'decimal', units: 'none' } })));
+  const gr = ask(opt('giac'), sent.map((i) => ({ id: i, cmd: 'approx', expr: value ? (value[i] ? g[i].replace(new RegExp('(?<![A-Za-z0-9_])' + value[i].replace('\\', '') + '(?![A-Za-z0-9_])', 'g'), '(' + Y + ')') : g[i]) : BOUND.test(list[i]) ? g[i] : g[i].replace(/\bx\b/g, '(' + X + ')').replace(/\by\b/g, '(' + Y + ')'), digits: 30, timeout: 10000 })));
+  const er = ask(opt('engine'), sent.map((i) => ({ id: i, cmd: 'calc', preview: true, expr: value ? (value[i] ? '(' + list[i] + ') where ' + value[i] + ' = ' + Y : list[i]) : BOUND.test(list[i]) ? list[i] : '(' + list[i] + ') where x = ' + X + ' and y = ' + Y, timeout: 10000, opts: { angle: 'rad', approx: 'approx', precision: 30, fraction: 'decimal', units: 'none' } })));
   return list.map((e, i) => (g[i] === null ? { e, g: null } : { e, g: g[i], giac: (gr.get(i) || {}).ok ? String(gr.get(i).result) : null, eng: (er.get(i) || {}).ok && !er.get(i).timeout ? String(er.get(i).result) : null, why: (gr.get(i) || {}).error }));
 }
 // a complex number in text as [re, im] (doubles: the comparison only), or null
@@ -123,6 +142,18 @@ console.log('random: ' + n + ', compared ' + (by.same.length + by.apart.length) 
 if (process.argv.includes('--list')) { for (const r of by.skip.slice(0, 40)) console.log('  skip', JSON.stringify([r.e, r.g, r.giac, r.eng, r.why])); for (const r of rr.filter((q) => q.g === null).sort((a, b) => a.e.length - b.e.length).slice(0, 60)) console.log('  none ' + r.e); }
 check('CT02', by.same.length >= 1000 && !by.apart.length, 'at least 1,000 random expressions agree, none apart', by.apart.sort((a, b) => a.e.length - b.e.length).slice(0, 25).map((r) => [r.e, r.g, r.giac, r.eng]));
 check('CT03', none <= n * 0.15, 'at most 15 % of the random expressions make no request (' + none + ')', none);
+const all = Array.from({ length: Math.max(200, Math.round(n / 5)) }, calculus), cl = all.filter((c) => !c.v), dl = all.filter((c) => c.v);
+// (a derivative: each engine's own, then its value at 13/10)
+const bare = (v) => v.replace('\\', ''), dg = dl.map((c) => toGiac(c.e)), at = (c, l) => (l === c.v ? '13/10' : Y);
+const g1 = ask(opt('giac'), dg.map((g, i) => ({ id: i, cmd: 'eval', expr: g, timeout: 5000 })).filter((r) => r.expr !== null)), e1 = ask(opt('engine'), dl.map((c, i) => ({ id: i, cmd: 'calc', preview: true, expr: c.e, opts: { approx: 'exact', precision: 30, fraction: 'decimal', units: 'none' }, timeout: 5000 })));
+const put = (t, c) => [c.v, c.p].filter(Boolean).reduce((s, l) => s.replace(new RegExp('(?<![A-Za-z0-9_])' + bare(l) + '(?![A-Za-z0-9_])', 'g'), '(' + at(c, l) + ')'), t);
+const g2 = ask(opt('giac'), dl.map((c, i) => ({ id: i, cmd: 'approx', digits: 30, expr: put(String((g1.get(i) || {}).result), c), timeout: 5000 })));
+const e2 = ask(opt('engine'), dl.map((c, i) => ({ id: i, cmd: 'calc', preview: true, expr: '(' + (e1.get(i) || {}).result + ')' + ' where ' + [c.v, c.p].filter(Boolean).map((l) => l + ' = ' + at(c, l)).join(' and '), opts: { angle: 'rad', approx: 'approx', precision: 30, fraction: 'decimal', units: 'none' }, timeout: 5000 })));
+const cr = numbers(cl.map((c) => c.e), cl.map((c) => c.p)).concat(dl.map((c, i) => (dg[i] === null ? { e: c.e, g: null } : { e: c.e, g: dg[i], giac: String((g2.get(i) || {}).result), eng: String((e2.get(i) || {}).result), why: [(g1.get(i) || {}).result, (e1.get(i) || {}).result] }))), cb = { same: [], apart: [], skip: [] };
+for (const r of cr) if (r.g !== null) cb[verdict(r)].push(r);
+console.log('sums, products, integrals, derivatives, limits: ' + all.length + ', compared ' + (cb.same.length + cb.apart.length) + ', apart ' + cb.apart.length + ', no number ' + cb.skip.length + ', no request ' + cr.filter((r) => r.g === null).length);
+if (process.argv.includes('--list')) for (const r of cb.skip.slice(0, 20)) console.log('  skip', JSON.stringify([r.e, r.g, r.giac, r.eng, r.why]));
+check('CT07', cb.same.length >= all.length * 0.8 && !cb.apart.length, 'at least 80 % of them agree, none apart', cb.apart.sort((a, b) => a.e.length - b.e.length).slice(0, 25).map((r) => [r.e, r.g, r.giac, r.eng]));
 const df = ask(opt('giac'), [['diff(x^3,x)', '12'], ['diff(x^3)', '12'], ['diff(x^4,x,2)', '48'], ['diff(x/2pi,x)', '1/(2*pi)']].map(([e, v], i) => ({ id: i, cmd: 'eval', expr: 'simplify(subst(' + toGiac(e) + ',x,2)-(' + v + '))', timeout: 5000 })));
 check('CT06', [0, 1, 2, 3].every((i) => (df.get(i) || {}).result === '0'), 'diff(x^3,x), diff(x^3), diff(x^4,x,2), diff(x/2pi,x) at x = 2', [...df.values()]);
 if (ended.length) console.log('an engine ended on: ' + JSON.stringify(ended.slice(0, 10)));
