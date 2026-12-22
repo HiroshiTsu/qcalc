@@ -23,7 +23,7 @@ function taken(s: string, heads: readonly RegExpMatchArray[]): (h: number, end: 
     const m = heads[h] as RegExpMatchArray & { index: number };
     if (!TWO.test(m[2]) || NOT_TWO.test(s.slice(m.index, m.index + 5))) return false;
     if (end === -1 || !/[,;]/.test(s.charAt(skip(s, end)))) return true;
-    if (!depth) { depth = new Int32Array(s.length + 1); for (let i = 0; i !== s.length; i++) depth[i + 1] = depth[i] + ('([{'.includes(s[i]) ? 1 : ')]}'.includes(s[i]) ? -1 : 0); }
+    if (!depth) { depth = new Int32Array(s.length); for (let i = 0; i !== s.length; i++) depth[i + 1] = depth[i] + ('([{'.includes(s[i]) ? 1 : ')]}'.includes(s[i]) ? -1 : 0); }
     return depth[m.index] > 0;
   };
 }

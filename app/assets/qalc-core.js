@@ -1671,7 +1671,7 @@ function taken(s, heads) {
         if (end === -1 || !/[,;]/.test(s.charAt(skip(s, end))))
             return true;
         if (!depth) {
-            depth = new Int32Array(s.length + 1);
+            depth = new Int32Array(s.length);
             for (let i = 0; i !== s.length; i++)
                 depth[i + 1] = depth[i] + ('([{'.includes(s[i]) ? 1 : ')]}'.includes(s[i]) ? -1 : 0);
         }
