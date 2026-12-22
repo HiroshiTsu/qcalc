@@ -55,7 +55,9 @@ const J = (t) => (t === null || t === undefined ? null : ((x) => (x ? JSON.parse
 
     // TK02
     const fileOf = async (H) => { await H.back(); await H.menu('settings'); await sleep(1200); const [dl] = await Promise.all([H.page.waitForEvent('download', { timeout: 30000 }), H.page.evaluate(() => document.querySelector('.panel.open .backup-out-row').click())]); return fs.readFileSync(await dl.path(), 'utf8'); };
-    const readFile = async (H, text) => { await H.back(); await H.menu('settings'); await sleep(1200); const [fc] = await Promise.all([H.page.waitForEvent('filechooser', { timeout: 30000 }), H.page.evaluate(() => { const r = document.querySelector('.panel.open .backup-out-row'); r.nextElementSibling.click(); })]); await fc.setFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(text, 'utf8') }); await sleep(1500); await H.page.evaluate(() => document.querySelector('#sheet .backup-go').click()); await sleep(4000); await ready(H); };
+    const readFile = async (H, text) => { await H.back(); await H.menu('settings'); await sleep(1200); const [fc] = await Promise.all([H.page.waitForEvent('filechooser', { timeout: 30000 }), H.page.evaluate(() => { const r = document.querySelector('.panel.open .backup-out-row'); r.nextElementSibling.click(); })]); await fc.setFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(text, 'utf8') }); await sleep(1500); await H.page.evaluate(() => { window.__before = 1; document.querySelector('#sheet .backup-go').click(); });
+      // (the page starts again when the file is in; then the lines of the file are there)
+      await H.page.waitForFunction(() => !window.__before && !!document.querySelector('#history .h-item'), null, { timeout: 90000 }); await ready(H); await sleep(1200); };
     H = await open(browser, BASE, C, { store: { ar: { mode: 'box', units: 'metric', mat: { k: 'own', own: '0.7' } } } });
     await sets(H, 'A = {1, 2, 3}'); await H.tool('pcm'); await sleep(900); await fill(H, { 0: '48 kHz' });
     const text = await fileOf(H), f = JSON.parse(text); await H.ctx.close();
