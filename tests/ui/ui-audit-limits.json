@@ -423,6 +423,18 @@
   },
   "news": {
    "tap": 6
+  },
+  "giac-answer": {
+   "tap": 1
+  },
+  "giac-integral": {
+   "tap": 1
+  },
+  "giac-ilaplace": {
+   "tap": 1
+  },
+  "giac-none": {
+   "tap": 1
   }
  },
  "320x640/ja/dark": {
@@ -498,6 +510,18 @@
   },
   "news": {
    "tap": 5
+  },
+  "giac-answer": {
+   "tap": 1
+  },
+  "giac-integral": {
+   "tap": 1
+  },
+  "giac-ilaplace": {
+   "tap": 1
+  },
+  "giac-none": {
+   "tap": 1
   }
  },
  "320x640/es/fs": {
@@ -597,6 +621,18 @@
   },
   "news": {
    "tap": 7
+  },
+  "giac-answer": {
+   "tap": 3
+  },
+  "giac-integral": {
+   "tap": 2
+  },
+  "giac-ilaplace": {
+   "tap": 2
+  },
+  "giac-none": {
+   "tap": 2
   }
  },
  "411x891/fr/fs/dark": {
@@ -638,6 +674,15 @@
    "tap": 5
   },
   "calc-error": {
+   "tap": 1
+  },
+  "giac-answer": {
+   "tap": 1
+  },
+  "giac-integral": {
+   "tap": 1
+  },
+  "giac-ilaplace": {
    "tap": 1
   }
  },
@@ -698,6 +743,18 @@
   },
   "news": {
    "tap": 5
+  },
+  "giac-answer": {
+   "tap": 2
+  },
+  "giac-integral": {
+   "tap": 2
+  },
+  "giac-ilaplace": {
+   "tap": 2
+  },
+  "giac-none": {
+   "tap": 1
   }
  },
  "640x900/fr": {

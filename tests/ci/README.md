@@ -68,7 +68,7 @@ full-test #1（run 49474557042、d2bdeef、ubuntu-24.04-arm）は 11 分 37 秒�
 | engine | EN-giac-store | Giac の全部の関数を 6 つの形で。何も残さない、断る表、ファイルを触らない |
 | engine | EN-giac-order | 同じ依頼を後ろから流し、前からの答えと比べる |
 | engine | EN-eval800 | 開発用の 800 問と 3 問を画面で解き、採点済みの答えと比べる |
-| screens | UI-test-uiaudit221 | 画面の決まり（はみ出し・48 px・色など）を、CI の ui と同じ条件（Giac なし、1 本だけ）で数える。Giac があると画面が 4 つ増え、上限の数が決めていないので落ちる |
+| screens | UI-test-uiaudit221 | 画面の決まり（はみ出し・48 px・色など）を、CI の ui と同じ条件（Giac なし、1 本だけ）で数える。Giac があると画面が 4 つ増える。その上限の数も決めてある（feature/release-prep2-221）ので、どちらでも流せる |
 | sanitize | SA-qalc-engine | 計算エンジンを ASan・UBSan 付きで一から作って流す。**いつも x64 の runner**（作り方が x86-64 用）。約 1 時間 |
 
 - 画面のグループに test-i3-lastwins を足した（わざと遅くしたエンジンのサーバーを、そのグループだけ起動する）。

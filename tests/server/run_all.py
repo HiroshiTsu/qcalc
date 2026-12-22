@@ -158,7 +158,7 @@ def main():
     # ((ci/full-test, D-050) the list of the jobs for the plan of GitHub Actions, and a run of some of them in one runner)
     if o.list:
         with open(o.list, 'w', encoding='utf-8') as f:
-            # (test-uiaudit221 alone and without Giac, as the job "ui" of check.yml: its limits were counted so; Giac's answers are four screens more)
+            # (test-uiaudit221 alone and without Giac, as the job "ui" of check.yml: Giac's answers are four screens more, with limits of their own)
             json.dump([{'name': j[0], 'kind': 'screens' if j[0] == 'UI-test-uiaudit221' else {'UI-': 'ui', 'EN-': 'engine', 'SA-': 'sanitize'}.get(j[0][:3], 'phase')} for j in jobs], f, ensure_ascii=False, indent=1)
         print('%d jobs listed in %s' % (len(jobs), o.list), flush=True)
         return 0
