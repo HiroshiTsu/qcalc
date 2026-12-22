@@ -53,7 +53,7 @@ const texts = (H, sel) => H.page.evaluate((sel) => {
 }, sel);
 const quiet = async (H, sel, ms) => {
   let t = '', n = 0;
-  for (let i = 0; i < (ms || 60000) / 400 && n < 4; i++) { await sleep(400); const u = JSON.stringify(await texts(H, sel)); n = u === t && u !== '[]' && !/…"/.test(u) && /\d/.test(u) ? n + 1 : 0; t = u; }
+  for (let i = 0; i < (ms || 60000) / 400 && n < 4; i++) { await sleep(400); const u = JSON.stringify(await texts(H, sel)); n = u === t && u !== '[]' && !/…/.test(u) && /\d/.test(u) ? n + 1 : 0; t = u; }
   return JSON.parse(t || '[]');
 };
 const click = (H, sel, i) => H.page.evaluate(([sel, i]) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const b = Array.from(p.querySelectorAll(sel)).filter((x) => x.offsetParent)[i || 0]; if (!b) throw new Error('nothing at ' + sel); b.click(); }, [sel, i]);
