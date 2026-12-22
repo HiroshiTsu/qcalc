@@ -195,8 +195,8 @@ const touch = (p, sel) => p.evaluate((sel) => Array.from(document.querySelectorA
     await p.evaluate(() => { const s = document.querySelectorAll('#convpane .cp-row select'); s[1].value = Array.from(s[1].options).find((o) => /^m /.test(o.text)).value; s[1].dispatchEvent(new Event('change')); });
     const put = async (v) => { await key(p, 'AC'); await p.evaluate((v) => { const x = document.querySelector('#convpane .cp-row input'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, v); await sleep(1100); return conv(p); };
     const got = {};
-    for (const v of ['1e90', '1e-90', '9007199254740993', '0.1+0.1+0.1', '1.2.3', '2 apples']) { const r = await put(v); got[v] = (r.b || 'msg: ' + r.msg).replace(/[\s,\u202f\u2009]/g, ''); }
-    C.check('U114', 'very large and small, more than 2^53, sums of tenths; what is not a number is said', /^(1E\+?93|1×10|10{93}$)/.test(got['1e90']) && /^(1E[−-]87|1×10|0\.0+1$)/.test(got['1e-90']) && got['9007199254740993'] === '9007199254740993000' && got['0.1+0.1+0.1'] === '300' && /^msg:./.test(got['1.2.3']) && /^msg:./.test(got['2 apples']), got);
+    for (const v of ['1e90', '1e-90', '9007199254740993', '0.1+0.1+0.1', '1.2.3', '2 apples']) { const r = await put(v); got[v] = (r.b || 'msg:') .concat(r.b && r.msg ? ' said' : r.msg).replace(/[\s,\u202f\u2009]/g, ''); }
+    C.check('U114', 'very large and small, more than 2^53, sums of tenths; what is not a number is said', /^(1E\+?93|1×10|10{93}$)/.test(got['1e90']) && /^(1E[−-]87|1×10|0\.0+1$)/.test(got['1e-90']) && got['9007199254740993'] === '9007199254740993000' && got['0.1+0.1+0.1'] === '300' && got['1.2.3'] === '1230said' && /^msg:./.test(got['2 apples']), got);
     await put('9007199254740993'); await key(p, '='); await sleep(1800); await mode(p, 'func');
     const r = await H.calc('#1*2');
     C.check('U114b', '#1 of it in the next calculation has every digit', /18014398509481986/.test(String(r.result).replace(/[\s,\u202f\u2009]/g, '')), r);
