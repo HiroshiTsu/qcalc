@@ -30,11 +30,11 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 
 ## new-2-2-1 | Novedades de la 2.2.1
 QCalc 2.2.1 empieza en grados en un teléfono nuevo y usa el valor exacto aunque el resultado se muestre redondeado.
-- **Se lee como en los libros de texto**: `sin^2 x` es (sin x)², `ln²(x)` es (ln x)², `√5e-2` es √0,05 y `50%²` es 1/4. Las versiones anteriores podían leerlo de otra forma y dar un resultado erróneo. `2 gcd(12, 8)`, que daba 24, ahora da 8. Los resultados de versiones anteriores siguen igual en el historial: vuelve a calcular los importantes ([Cómo se leen las expresiones](#reading)).
+- **Se lee como en los libros de texto**: `sin^2 x` es (sin x)², `ln²(x)` es (ln x)², `√5e-2` es √0,05, `50%²` es 1/4 y `√|-16|` es 4. Las versiones anteriores podían leerlo de otra forma y dar un resultado erróneo. `2 gcd(12, 8)`, que daba 24, ahora da 8. Los resultados de versiones anteriores siguen igual en el historial: vuelve a calcular los importantes ([Cómo se leen las expresiones](#reading)).
 - **Grados desde el principio**: en un teléfono donde se usa QCalc por primera vez, la unidad de ángulo son los grados (DEG). Un teléfono con ajustes o historial anteriores conserva su unidad. En radianes, una línea bajo el resultado lo avisa cuando se calcula `sin(30)` y similares ([Escribir una expresión](#typing)).
 - **Abrir como calculadora**: puedes elegir QCalc para la tecla de calculadora de un teclado externo y para «abrir la calculadora» en otra app ([Widget, mosaico y accesos directos](#widget)).
 - **M+ y M−** suman y restan el valor exacto, también cuando el resultado se muestra redondeado ([Teclas de memoria (M+ M− MR MC)](#memory-keys)).
-- **La estadística y las gráficas** toman el valor de una línea del historial, no su resultado redondeado ([Sumar líneas](#select-sum)).
+- **`#12`, la estadística y las gráficas** toman el valor completo de una línea del historial, no su resultado redondeado ([Sumar líneas](#select-sum)).
 - **Al editar una línea** se recalculan también las líneas que la usan en una forma como x² o ans² ([Editar una línea del historial](#edit-line)).
 - **Cálculo simbólico** (Giac): del cálculo anterior no queda nada para el siguiente, ni valores ni ajustes ([Derivadas, integrales, límites, sumas](#calculus)).
 
@@ -226,9 +226,10 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 
 ## reading | Cómo se leen las expresiones
 :what: Cuando las calculadoras leen una expresión de formas distintas, QCalc sigue las reglas de abajo. Cómo se leyó aparece en pequeño sobre el campo (como la lee el motor de cálculo) y debajo del resultado.
-- **log**: `log(x)` sin base es el logaritmo natural ln, como en los libros de bachillerato y de universidad. El logaritmo decimal es la tecla log₁₀ de la página de funciones, `lg(x)` o `log₁₀(x)`; el logaritmo en base 2 es `lb(x)` o `log₂ x`. lb después de un número es la libra: `5 lb to kg`.
+- **log**: `log(x)` sin base es el logaritmo natural ln, como en los libros de bachillerato y de universidad. El logaritmo decimal es la tecla log₁₀ de la página de funciones, `lg(x)` o `log₁₀(x)`; el logaritmo en base 2 es `lb(x)` o `log₂ x`. lb después de un número es la libra: `5 lb to kg`. Sin paréntesis, lo que toma log termina antes de + o −: `log x + 1` es log(x) + 1.
 - **Una división y una multiplicación sin signo**: `6 ÷ 2(1 + 2)` es 1, leído como 6 ÷ (2(1 + 2)): la multiplicación sin signo entre un número y un paréntesis va primero, y un aviso lo dice. Solo cuando la división se escribe sin espacios y la sigue un espacio, como en `6÷2 (1+2)`, se calcula de izquierda a derecha: (6 ÷ 2) × (1 + 2) = 9; con espacios alrededor de ÷, `6 ÷ 2 (1 + 2)` vuelve a ser 1. Del mismo modo, `1/2π` es 1/(2π), `1/2 π` es π/2 y `1 / 2 π` es 1/(2π). Los paréntesis lo dejan claro.
 - **Potencias de una función, de un número con exponente y de un porcentaje**: `sin^2 x` y `sin²(x)` son (sin x)², y `ln²(x)` es (ln x)²; en grados, `sin^2 30` = 1/4. Solo `sin^-1 x` es la función inversa, arcsin x. Con la potencia al final, `sin x^2` es sin(x²). `√5e-2` es √(5 × 10⁻²) = √0,05, `2e3²` es (2 × 10³)² = 4 × 10⁶ y `50%²` es (50 %)² = 1/4.
+- **|…|, ! y %**: `|…|` es el valor absoluto, también justo después de √, de una función o de un número: `√|-16|` = 4, `2|-3|+1` = 7. Entre números enteros solos, `5|3` es el OR de sus bits (7). `!` después de una función toma el valor de la función: `sin(0,5)!` es (sin 0,5)!, y `sin(0,5!)` es el seno de 0,5!. % justo entre dos números es el resto de una división: `5%3` = 2. Escribe el 5 por ciento de 3 con ×: `5% × 3` = 0,15.
 - **Letras griegas minúsculas**: todas salvo π (α, β, γ, θ, σ, φ…) son letras (incógnitas): `α + β`, `sin(θ)`. Las constantes se escriben por su nombre o se eligen en la lista de constantes: la constante de estructura fina `fine_structure`, el número áureo `golden`, la constante de Euler `euler`, la constante de Stefan-Boltzmann `stefan`. Tras `α = 0.5`, α vale 0.5. Las unidades quedan como están: Ω, y μ delante de una unidad (μm, μs). Σ y Π también. Antes de un paréntesis, una letra es la letra por el paréntesis: `θ(x)` es θ × (x), `σ(12)` es 12σ; la función escalón de Heaviside, la delta de Dirac y la función φ de Euler tienen sus nombres: `heaviside(x)`, `dirac(x)` y `totient(n)`. Solo `ζ(s)`, `ψ(x)`, `β(a, b)` y `Γ(x)` se calculan como funciones: `zeta`, `digamma`, `beta` y `gamma`. Debajo del resultado se indica cómo se leyó cada una.
 - **0⁰**: no se calcula. 0⁰ no tiene un valor fijo: el a⁰ = 1 de los libros vale para a ≠ 0, y algunas reglas, como en el teorema del binomio, acuerdan tomarlo como 1.
 - **¬**: delante de un paréntesis con una comparación o con lógica, es el «no» lógico: `¬(1 > 2)` = 1 (verdadero). Delante de un número invierte los bits: `¬5` = −6. Con letras (`¬p ∨ q`) lo calcula la herramienta de lógica.
@@ -270,6 +271,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :example: Con 1.234,5, dos y medio se escribe `2,5`: `2,5 + 3,75` → `= 6,25`
 :tip: Con coma decimal, separa los argumentos de una función con «;»: `max(1,5; 2)`.
 :mistake: Escribir `1.5` con coma decimal da un error; el mensaje muestra la forma correcta.
+:mistake: Agrupar los dígitos en una lista de números de una herramienta. Escribe `1000 2000`: ahí un espacio separa dos números (`1 234` es 1 y 234), y con `1 000 2 000` un mensaje dice qué escribir.
 
 # history | Historial y memoria
 :what: Las expresiones y los resultados quedan en el historial, hasta 300 líneas. 🕘 arriba a la derecha busca, suma las líneas elegidas, exporta y borra.
@@ -306,7 +308,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :step: Mientras se calculan de nuevo las líneas de abajo, el estado muestra el avance. [[Stop]] lo detiene: las líneas no alcanzadas conservan su resultado, con la nota de que puede estar desactualizado. [[Undo]] lo deshace todo.
 
 ## hist-refs | Números de línea y #12
-:what: Cada línea del historial tiene un número (el pequeño «#12» bajo su ⋯). `#12` en una expresión es el resultado de la línea 12, como una referencia a una celda en una hoja de cálculo.
+:what: Cada línea del historial tiene un número (el pequeño «#12» bajo su ⋯). `#12` en una expresión es el resultado de la línea 12, como una referencia a una celda en una hoja de cálculo. Es el valor completo, no los dígitos que se muestran: si la línea 12 es 1/7 y se muestra como 0,14, `#12 × 7` es 1. Un valor guardado desde una gráfica o una figura también es completo.
 :step: Elige «Insertar #12 (esta línea por su número)» en el ⋯ de una línea: `#12` entra en el campo de entrada. También puedes escribir `#` y el número.
 :step: Mientras escribes, el resultado con `#12` aparece bajo el campo de entrada.
 :step: Un número pertenece a su línea: borrar otras líneas no lo cambia, y ningún número se da dos veces.
@@ -418,7 +420,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :step: [[!=]] calcula. Si una casilla está vacía, el mensaje lo dice.
 :example: `2/3 + 1/6` escrito como dos fracciones → [[!=]] → `= 5/6`
 :tip: La entrada de libro de texto se usa en lugar de la visualización natural ([Visualización natural](#natural)). Desactívala en el mismo lugar para volver a escribir en una línea.
-:tip: Algunas expresiones no se pueden dibujar en forma de libro de texto, como una conversión de unidades con “to” (`100 °F to °C`), `mod` y `|x|`: el mensaje lo dice. Escríbelas con la entrada de libro de texto desactivada.
+:tip: Algunas expresiones no se pueden dibujar en forma de libro de texto, como una conversión de unidades con “to” (`100 °F to °C`): el mensaje lo dice. Escríbelas con la entrada de libro de texto desactivada.
 :tip: Un lector de pantalla lee la fórmula de la entrada de libro de texto solo en inglés (la lectura propia de MathLive); el campo de entrada de abajo se lee como antes.
 
 ## programmer | Teclas para programadores (bits)
@@ -923,7 +925,7 @@ Las fórmulas:
 :step: taylor ([[Taylor series]]) en la página [[Calculus]] toma una función f(x), un centro a (0 al principio) y un grado n (5 al principio, hasta 20) y da el polinomio de Taylor desde el grado más bajo, como `x − x³/6 + x⁵/120 + O(x⁶)`. Los coeficientes quedan exactos cuando se puede (fracciones, √, π). También funciona escribir `taylor(sin(x), x, 0, 5)` en el campo de entrada.
 :step: [[Compare in a graph]] dibuja la función y su polinomio de Taylor juntos en la gráfica 2D.
 :tip: Si la función o una derivada no tiene un valor finito en el centro (√x o 1/x en x = 0), la app lo indica; un valor dado por un límite, como sin(x)/x en x = 0, funciona. Si tarda, prueba un grado menor.
-:tip: El cálculo simbólico (Giac) con sin, cos y similares, como `laplace(sin(t), t, s)`, solo funciona en radianes; en grados, la app lo dice. Cada cálculo empieza de cero: no quedan valores ni ajustes del anterior.
+:tip: El cálculo simbólico (Giac) con sin, cos y similares, como `laplace(sin(t), t, s)`, solo funciona en radianes; en grados, la app lo dice. Cada cálculo empieza de cero: no quedan valores ni ajustes del anterior. Las órdenes propias de Giac que esperan una entrada, usan archivos o trabajan con su pila (`input`, `DROP`) no se pueden usar.
 
 ## equations | Ecuaciones
 :what: Resuelve ecuaciones y sistemas de ecuaciones.
@@ -1242,6 +1244,7 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 :step: Pulsa [[Open a file…]] y elige el archivo en el selector de archivos de Android (hasta 64 MB). O toca un ejemplo.
 :step: Un plano aparece en la pantalla; un modelo se abre en la vista 3D.
 :tip: El archivo se lee solo en el teléfono, se guarda en la memoria solo mientras la herramienta lo muestra y no se envía a ninguna parte.
+:tip: Lo que hay en el archivo y no se pudo leer o dibujar se dice bajo el nombre del archivo: tipos de figuras no dibujadas, partes que no están en el archivo, valores que no se pueden leer y un archivo que termina antes de tiempo.
 :mistake: DWG no se puede leer: guárdalo antes como DXF en tu programa de CAD.
 
 ## cad-2d | Planos: capas y unidades
