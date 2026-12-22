@@ -2522,7 +2522,6 @@
     "t.the-sign-is-not-c-d-or-f.6d7067": "부호 {0}이(가) C·D·F가 아닙니다",
     "t.up-to-letters.c4379a": "{0}자까지입니다",
     "t.not-known-here-exp-ln-abs.0bafbe": "여기서는 쓸 수 없습니다: {0}(√·exp·ln·abs)",
-    "t.a-is-missing.2f8601": "‘)’가 없습니다",
     "t.not-understood-at.6db5f9": "‘{0}’ 부분을 읽을 수 없습니다",
     "t.a-base-is-a-whole-number.78e68e": "기수는 2~36의 정수입니다",
     "t.from-base.2e0ba7": "원래 기수",

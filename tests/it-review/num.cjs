@@ -5,7 +5,7 @@
 //   NE01 (R4-11) (−2)^3 = −8 and ln(1) = 0 in the rows "k digits, rounded" and "k digits, cut" for every k from 1 to 30 (were "—" or
 //        ≈ −1.11 × 10^−16 for some k, which ones depending on the JavaScript engine); other values exact with any number of digits:
 //        2^3, (−2)^2, (−1)^5, 2^(−1), 10^2, 4^0.5, exp(0), √4
-//   NE02 (R4-11) the same in Node's JavaScript (another V8) through the parts of the tool (exParse, exDec, dText)
+//   NE02 (R4-11) the same in Node's JavaScript (another V8) through the parts of the tool (exRead, exDec, dText)
 //   NE03 (R4-12) the note of the truncation only for the first terms of the series of e (the whole expression: 1 + 1 + 1/2 + 1/6 + 1/24
 //        is 5 terms with ≈ 0.00995 left, 6 terms ≈ 0.00162 (e − 2.716666… = 0.0016151…), 1 + 1/1 + 1/2 + 1/6 is 4); not for 1 + 1 + 1/2, 1 + 1 + 1/20,
 //        2 + 1/2 + 1/6 + 1/24, 1 + 1 + 1/2 + 1/6 + 1/25, √(1 + 1 + 1/2 + 1/6 + 1/24)
@@ -62,13 +62,13 @@ const decRows = (r, k, J) => { const a = r.rows.find((x) => x[0] === (J ? k + ' 
       const ctx = { window: {}, console };
       ctx.window.window = ctx.window;
       vm.createContext(ctx);
-      for (const f of ['it.js', 'it-num.js']) vm.runInContext(fs.readFileSync(path.join(ASSETS, f), 'utf8'), ctx, { filename: f });
+      for (const f of ['qalc-core.js', 'it.js', 'it-num.js']) vm.runInContext(fs.readFileSync(path.join(ASSETS, f), 'utf8'), ctx, { filename: f });
       const Q = ctx.window.QIT;
-      // (the helpers of the page: errText takes them as open does; exParse needs toInternal only)
+      // (the helpers of the page: errText takes them as open does; exRead needs toInternal only)
       Q.errText(null, { tr: (id, en) => en, trf: (id, en) => en, toInternal: (t) => t, toDisplay: (t) => t, commaMode: () => false });
       const N = Q._.num, bad = {};
       for (const x of Object.keys(want)) for (let k = 1; k <= 30; k++) for (const cut of [false, true]) {
-        const d = N.exDec(N.exParse(x), k, cut), t = d ? N.dText(d) : null;
+        const d = N.exDec(N.exRead(x).t, k, cut), t = d ? N.dText(d) : null;
         if (t !== want[x].replace('−', '-')) (bad[x] = bad[x] || []).push([k, cut, t]);
       }
       return bad;

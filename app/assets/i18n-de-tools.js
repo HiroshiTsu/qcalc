@@ -2522,7 +2522,6 @@
     "t.the-sign-is-not-c-d-or-f.6d7067": "Das Vorzeichen {0} ist nicht C, D oder F",
     "t.up-to-letters.c4379a": "Bis zu {0} Zeichen",
     "t.not-known-here-exp-ln-abs.0bafbe": "Hier nicht bekannt: {0} (√ exp ln abs)",
-    "t.a-is-missing.2f8601": "Eine „)“ fehlt",
     "t.not-understood-at.6db5f9": "Bei „{0}“ nicht verstanden",
     "t.a-base-is-a-whole-number.78e68e": "Eine Basis ist eine ganze Zahl von 2 bis 36",
     "t.from-base.2e0ba7": "Von Basis",

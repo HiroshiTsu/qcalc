@@ -67,7 +67,7 @@ const textbook = {
   }
 };
 const tool = {
-  only: { fns: /^(?:sin|cos|tan|ln|exp|sqrt|√|tanh|sinh|cosh|log10|log2|exp2|exp10|abs|asin|acos|atan|floor|ceil)$/ },
+  only: { fns: /^(?:(?:a|ar|arc)?(?:sin|cos|tan|sec|csc|cot)h?|ln|exp|sqrt|√|cbrt|∛|root|log10|log2|exp2|exp10|abs|floor|ceil|round|trunc|sgn|mod|rem|gcd|lcm|max|min|gamma|factorial|atan2)$/ },
   needs: (tree) => free(tree, 'x'),
   enough: 0.6, // (it refuses x⋅x, ℯ, x⁻¹, lnx: said, no wrong value)
   write(tree) { const t = write(tree); if (/log(?![\d₀-₉])/.test(t)) throw new Undecided(); return t; },
@@ -252,7 +252,7 @@ const settings = {
 };
 // ---------------------------------------------------------------- the keys of RPN (--door rpn)
 const rpn = {
-  only: { fns: /^(?:sin|cos|tan|ln|exp|tanh|sinh|cosh|log10|log2|abs|asin|acos|atan|floor|ceil|gamma|erf|cbrt|sqrt|round|sgn)$/ },
+  only: { fns: /^(?:(?:a|ar|arc)?(?:sin|cos|tan|sec|csc|cot)h?|ln|exp|sqrt|√|cbrt|∛|root|log10|log2|exp2|exp10|abs|floor|ceil|round|trunc|sgn|mod|rem|gcd|lcm|max|min|gamma|factorial|atan2)$/ },
   needs: (tree) => !(function has(n) { return (n.k === 'fn' && n.a.length !== 1) || (n.k === 'num' && !/^[\d.]+$/.test(n.v)) || n.a.some(has); })(tree),
   change(tree, rnd) { const l = SETS.filter((x) => !['complex', 'base'].includes(x[0]) && !x[1].base && x[1].approx !== 'exact'); tree.set = l[rnd(l.length)][1]; return tree; },
   write,

@@ -1134,6 +1134,9 @@
   // a line of the history the steps can be written for: { kind, raw } (from the expression as typed; the sheet reads the
   // expression again as the engine reads it)
   const stepJobs = new WeakMap();
+  // ((2.2.1, S4 of handoff/plan/one-parser-221.md) what is typed is given to the steps as the tree writes it for the engine: read by the steps themselves, √2x was √2 · x
+  // and sin²x not read at all)
+  const stepCommand = (e, want) => STEPS.command((Bridge.treeForm(e) || { expr: e }).expr, want);
   function stepJob(h) {
     if (!h || typeof h !== 'object') return null;
     if (stepJobs.has(h) && stepJobs.get(h).expr === h.expr) return stepJobs.get(h).job;
@@ -1142,7 +1145,7 @@
       // ((2.0.0, 0-A-1) any error here is "no steps", noted in the console)
       try {
         const want = factoredAnswer(h.result) && !/^\s*factor\s*\(/.test(h.expr) ? 'factor' : undefined;
-        const cmd = STEPS.command(h.expr, want), raw = cmd && stepRaw(h.expr);
+        const cmd = stepCommand(h.expr, want), raw = cmd && stepRaw(h.expr);
         const b = raw && stepFits(cmd, raw) ? STEPS.build(cmd) : null;
         if (b) job = { kind: b.kind, raw, want };
       } catch (e) { job = null; try { console.warn('steps: no steps for this line', e && e.message); } catch (e2) { } }
@@ -1306,7 +1309,7 @@
     const inUnit = (angle) => Bridge.send('calc', { expr: h.expr, opts: engineOpts.value({ angle, approx: 'approx', precision: 20 }), timeout: 4000 });
     const r0 = await inUnit('rad');
     if (!live()) return;
-    const cmd = (r0 && r0.ok && r0.parsed && STEPS.command(r0.parsed, job.want)) || STEPS.command(h.expr, job.want);
+    const cmd = (r0 && r0.ok && r0.parsed && STEPS.command(r0.parsed, job.want)) || stepCommand(h.expr, job.want);
     const built = cmd && STEPS.build(cmd);
     if (!built) { msg.textContent = tr('t.the-steps-could-not-be.7d9971', 'The steps could not be written for this expression', 'この式の途中式は出せませんでした'); return; }
     // ((1.18.0, 11-30 06:43) the same calculation at once: solve(…) or diff(…), its key and the card of its math)

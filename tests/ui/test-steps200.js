@@ -47,6 +47,9 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
   const twice = (ls) => ls.some((l, i) => i > 0 && l === ls[i - 1]);
   check('SP01', '−1/3 + 1/4 and (−2/3) × (9/4): no line twice in a row, the answers −1/12 and −3/2',
     a.has && b.has && !twice(a.lines) && !twice(b.lines) && /−1\/12$|−\s*1\s*\/\s*12$/.test(a.lines[a.lines.length - 1] || '') && /−3\/2$|−\s*3\s*\/\s*2$/.test(b.lines[b.lines.length - 1] || '') && !a.whys.some((w) => /division as a fraction/.test(w)), { a, b });
+  // (2.2.1, S4: what is typed is read by the tree of the calculator for the steps too: until then sin²(x) had none, and √2x was read as √2 · x)
+  const s1 = await run('diff(sin²(x))'), s2 = await run('diff(√2x)');
+  check('SP03', 'the steps of diff(sin²(x)) and diff(√2x)', s1.has && s2.has && s1.lines.length > 1 && s2.lines.length > 1 && /sin/.test(s1.lines[s1.lines.length - 1]), { s1, s2 });
   await seedPage(page, SEED);
   const fz = await page.evaluate(() => {
     const R = (lo, hi) => lo + Math.floor(RND() * (hi - lo + 1));

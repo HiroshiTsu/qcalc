@@ -2526,833 +2526,6 @@ function scope() {
 }
 return Object.freeze({ SAMPLES, settingsKey, scope });
 })();
-// ---- core/src/numbers.ts
-core.numbers = (function () {
-function frac(n, d) {
- if (typeof n !== 'bigint' || typeof d !== 'bigint')
-  throw new TypeError('frac: two BigInts, not ' + typeof n + ' and ' + typeof d);
- if (d === 0n)
-  throw new RangeError('frac: a denominator of 0');
- return (d < 0n ? [-n, -d] : [n, d]);
-}
-function dec(m, e) {
- if (typeof m !== 'bigint')
-  throw new TypeError('dec: m must be a BigInt, not ' + typeof m);
- if (!Number.isSafeInteger(e))
-  throw new RangeError('dec: e must be a whole number, not ' + String(e));
- if (!valueWithin(m.toString().replace(/^-/, ''), e))
-  throw new RangeError('dec: beyond the limits of a decimal (LIMITS)');
- return { m, e };
-}
-const mk = (m, e) => ({ m, e });
-const LIMITS = Object.freeze({ input: 200000, digits: 1000000, exponent: 1000000 });
-function sigSpan(digits) {
- let a = 0, b = digits.length;
- while (a < b && digits.charCodeAt(a) === 48)
-  a++;
- while (b > a && digits.charCodeAt(b - 1) === 48)
-  b--;
- return [a, b];
-}
-function valueWithin(digits, e) {
- if (!Number.isSafeInteger(e) || digits.length > LIMITS.digits + LIMITS.exponent)
-  return false;
- const [a, b] = sigSpan(digits);
- return b - a <= LIMITS.digits && Math.abs(e) <= LIMITS.exponent && Math.abs(e + (digits.length - b)) <= LIMITS.exponent;
-}
-function expOf(t) {
- if (!t)
-  return 0;
- return t.replace(/^[+-]/, '').replace(/^0+/, '').length > 7 ? Number.NaN : parseInt(t, 10);
-}
-const FULL_DIGITS = /[０-９]/g;
-const halfWidth = (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0);
-function exactDec(v) {
- const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(v));
- if (!m)
-  return null;
- const f = m[3] || '', x = expOf(m[4]);
- if (!valueWithin(m[2] + f, x - f.length))
-  return null;
- let n = BigInt(m[2] + f), d = 10n ** BigInt(f.length);
- if (x > 0)
-  n *= 10n ** BigInt(x);
- else if (x < 0)
-  d *= 10n ** BigInt(-x);
- return frac(m[1] ? -n : n, d);
-}
-function roundExact(f, mode, u) {
- const U = exactDec(u);
- if (!U || U[0] <= 0n)
-  throw new RangeError('roundExact: the unit must be a decimal above 0, not ' + JSON.stringify(u));
- if (mode !== 'down' && mode !== 'near' && mode !== 'up')
-  throw new RangeError('roundExact: no rounding ' + JSON.stringify(mode));
- if (!f || typeof f[0] !== 'bigint' || typeof f[1] !== 'bigint' || f[1] <= 0n)
-  throw new RangeError('roundExact: not a fraction of BigInts with a denominator above 0');
- const N = f[0] * U[1], D = f[1] * U[0];
- const neg = N < 0n, A = neg ? -N : N;
- let r = mode === 'near' ? (2n * A + D) / (2n * D) : mode === (neg ? 'up' : 'down') ? A / D : (A + D - 1n) / D;
- if (neg)
-  r = -r;
- return { r };
-}
-function decOf(x) {
- const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/.exec(String(x));
- if (!m)
-  return null;
- const f = m[3] || '', e = expOf(m[4]) - f.length;
- if (!valueWithin(m[2] + f, e))
-  return null;
- return mk(BigInt(m[1] + m[2] + f), e);
-}
-function decText(d) {
- if (d.m === 0n)
-  return '0';
- const neg = d.m < 0n, all = d.m.toString().replace(/^-/, ''), [, b] = sigSpan(all), cut = d.e < 0 ? Math.min(all.length - b, -d.e) : 0;
- const s = all.slice(0, all.length - cut), e = d.e + cut;
- if (e >= 0)
-  return (neg ? '-' : '') + s + '0'.repeat(e);
- const k = -e, t = s.padStart(k + 1, '0');
- return (neg ? '-' : '') + t.slice(0, t.length - k) + '.' + t.slice(t.length - k);
-}
-const alignDec = (a, b) => {
- const e = Math.min(a.e, b.e);
- return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e];
-};
-function decAdd(a, b) { const [x, y, e] = alignDec(a, b); return mk(x + y, e); }
-function decMul(a, b) { return mk(a.m * b.m, a.e + b.e); }
-function decCmp(a, b) { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
-function decQuotText(a, b, n) {
- if (b.m === 0n)
-  throw new RangeError('decQuotText: a division by 0');
- if (!Number.isSafeInteger(n) || n < 0)
-  throw new RangeError('decQuotText: n must be a whole number from 0, not ' + String(n));
- const neg = (a.m < 0n) !== (b.m < 0n);
- let num = a.m < 0n ? -a.m : a.m, den = b.m < 0n ? -b.m : b.m;
- const k = a.e - b.e + n;
- if (k >= 0)
-  num *= 10n ** BigInt(k);
- else
-  den *= 10n ** BigInt(-k);
- const q = (num / den).toString().padStart(n + 1, '0'), left = num % den !== 0n;
- const t = n ? q.slice(0, q.length - n) + '.' + q.slice(q.length - n) + (left ? '1' : '') : q + (left ? '.1' : '');
- return (neg && (left || /[1-9]/.test(q)) ? '-' : '') + t;
-}
-function plainDec(s, nf) {
- const dec = nf.dec === ',' ? ',' : '.', grp = nf.dec === ',' ? '.' : ',', at = s.indexOf(dec);
- let ip = at < 0 ? s : s.slice(0, at);
- const fp = at < 0 ? '' : s.slice(at + 1);
- if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0)
-  return null;
- if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(ip)) {
-  if (ip.indexOf(grp) >= 0 || !/^-?\d{1,3}(?:[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]\d{3})+$/.test(ip))
-   return null;
-  ip = ip.replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, '');
- }
- else if (ip.indexOf(grp) >= 0) {
-  if (!new RegExp('^-?\\d{1,3}(?:\\' + grp + '\\d{3})+$').test(ip))
-   return null;
-  ip = ip.split(grp).join('');
- }
- const t = ip + (at < 0 ? '' : '.' + fp);
- if (!/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(t))
-  return null;
- return decOf(t.replace(/^(-?)\./, '$10.'));
-}
-const POLICY = Object.freeze({
- money: Object.freeze({ percent: false, bigWords: true, currency: true, shares: false }),
- rate: Object.freeze({ percent: true, bigWords: false, currency: false, shares: false }),
- count: Object.freeze({ percent: false, bigWords: true, currency: false, shares: false }),
- shares: Object.freeze({ percent: false, bigWords: true, currency: false, shares: true }),
- fee: Object.freeze({ percent: true, bigWords: true, currency: true, shares: false }),
- data: Object.freeze({ percent: false, bigWords: true, currency: true, shares: true }),
- any: Object.freeze({ percent: true, bigWords: true, currency: true, shares: true })
-});
-function readAmount(text, nf, policy = POLICY.any) {
- let s = String(text == null ? '' : text).replace(/[，]/g, ',').replace(/[．]/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').trim();
- if (!s)
-  return { kind: 'empty' };
- const all = s.replace(/\D/g, ''), [a0, b0] = sigSpan(all);
- if (b0 - a0 > LIMITS.input || all.length > 2 * LIMITS.input)
-  return { kind: 'bad', why: 'size' };
- s = s.replace(/([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+/g, '$1').replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])/g, '$1');
- let shift = 0;
- if (policy.currency)
-  s = s.replace(/円$/, '');
- if (policy.shares)
-  s = s.replace(/(?:株|shares?|Aktien|Stück|Stk\.?|acciones|actions|주|股)$/i, '');
- if (policy.percent) {
-  if (/割(?:引き?)?$/.test(s)) {
-   s = s.replace(/割(?:引き?)?$/, '');
-   shift = 1;
-  }
-  else if (/%$/.test(s))
-   s = s.slice(0, -1);
- }
- const bad = () => ({ kind: 'bad', why: /\d[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+\d/.test(s) ? 'spaces' : 'chars' });
- let v;
- const big = /^(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)億)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)万)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)千)?([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]*)$/.exec(s);
- if (big && /[億万千]/.test(s)) {
-  if (!policy.bigWords)
-   return bad();
-  v = mk(0n, 0);
-  const parts = [[big[1], 8], [big[2], 4], [big[3], 3], [big[4], 0]];
-  for (const [p, k] of parts) {
-   if (!p)
-    continue;
-   const d = plainDec(p, nf);
-   if (!d)
-    return bad();
-   v = decAdd(v, mk(d.m, d.e + k));
-  }
- }
- else {
-  v = plainDec(s, nf);
-  if (!v)
-   return bad();
- }
- return { kind: 'num', dec: decText(mk(v.m, v.e + shift)) };
-}
-function readCell(t, nf) {
- const s = String(t || '').trim();
- if (!s)
-  return '';
- const r = readAmount(s, nf, POLICY.data);
- if (r.kind === 'num') {
-  const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-');
-  const sign = nf.dec === ',' ? ',' : '.', at = x.indexOf(sign), ip = at < 0 ? x : x.slice(0, at);
-  const typed = ip.split(sign === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
-  return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && decEq(typed, r.dec) ? typed : r.dec;
- }
- const m = s.replace(/[−–]/g, '-'), e = writtenPowers(nf.dec === ',' ? m.replace(',', '.') : m);
- return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
-}
-const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-function writtenPowers(t) {
- return String(t)
-  .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g, (m, plain, sup) => {
-  const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => String(SUPS.indexOf(c))).replace(/[⁻−]/, '-').replace('⁺', '+');
-  return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, '');
- })
-  .replace(/(\d)E([−+-]?)(\d+)/g, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d)
-  .replace(/−/g, '-');
-}
-function writtenNumber(t) {
- const s = writtenPowers(String(t == null ? '' : t).replace(/[\u202f\u2009]/g, '').trim());
- return /^-?\d+(?:\.\d+)?(?:E[+-]\d+)?$/.test(s) ? s : null;
-}
-function exprText(dec) { return dec.replace('-', '−'); }
-function parseDec(t) {
- const m = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(String(t).trim());
- if (!m)
-  return null;
- const f = m[3] || '', e = expOf(m[4]) - f.length;
- if (!valueWithin(m[2] + f, e))
-  return null;
- return mk(BigInt((m[1] === '-' ? '-' : '') + m[2] + f), e);
-}
-function decEq(a, b) {
- const x = parseDec(a), y = parseDec(b);
- return !!x && !!y && decCmp(x, y) === 0;
-}
-function groupThree(digits, sep) {
- if (!sep || digits.length <= 3)
-  return digits;
- const head = digits.length % 3 || 3, parts = [digits.slice(0, head)];
- for (let k = head; k < digits.length; k += 3)
-  parts.push(digits.slice(k, k + 3));
- return parts.join(sep);
-}
-function fitsShown(value, shown, how = 'near') {
- const v = parseDec(value), m = /^-?(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(shown), r = m ? parseDec(shown) : null;
- if (!v || !m || !r)
-  return false;
- const [, b] = sigSpan(m[1]), zeros = m[2] || b === 0 ? 0 : m[1].length - b;
- const ue = expOf(m[3]) - (m[2] || '').length + zeros, unit = mk(1n, ue);
- if (how === 'near') {
-  const d = decAdd(v, mk(-r.m, r.e)), ad = d.m < 0n ? mk(-d.m, d.e) : d;
-  return decCmp(decMul(ad, mk(2n, 0)), unit) <= 0;
- }
- if (r.m !== 0n && (v.m < 0n) !== (r.m < 0n))
-  return false;
- const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;
- const d = how === 'down' ? decAdd(av, mk(-ar.m, ar.e)) : decAdd(ar, mk(-av.m, av.e));
- return d.m >= 0n && decCmp(d, unit) < 0;
-}
-const placesOf = (x) => { const d = decOf(x); return d && d.e < 0 ? -d.e : 0; };
-const toPlaces = (d, k) => {
- if (d.e >= -k)
-  return d;
- const p = 10n ** BigInt(-k - d.e), a = d.m < 0n ? -d.m : d.m, r = (2n * a + p) / (2n * p);
- return mk(d.m < 0n ? -r : r, -k);
-};
-function sliderText(o) {
- const d = decOf(o.v), m = placesOf(o.min);
- if (!d)
-  return String(o.v);
- return decText(o.typed ? d : toPlaces(d, Math.max(Math.min(12, placesOf(o.step)), m <= 4 ? m : 0)));
-}
-function sliderShort(o) {
- const t = sliderText(o), d = decOf(t);
- if (!d)
-  return t;
- const n = d.m.toString().replace('-', '').length, r = n > 8 ? toPlaces(d, -(d.e + n - 8)) : d, s = decText(r);
- return s === t ? t : '≈ ' + s;
-}
-return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, readCell, writtenPowers, writtenNumber, exprText, parseDec, decEq, groupThree, fitsShown, sliderText, sliderShort });
-})();
-// ---- core/src/history.ts
-core.history = (function () {
-var decEq = core.numbers.decEq;
-const MAX_LINE_NO = 999999999;
-const lineNoOk = (n) => Number.isSafeInteger(n) && n > 0 && n <= MAX_LINE_NO;
-function uniqueNumbers(rows) {
- const seen = new Set();
- let changed = false;
- for (const h of rows) {
-  if (!h || typeof h !== 'object' || !('n' in h))
-   continue;
-  const r = h;
-  if (seen.has(r.n)) {
-   delete r.n;
-   changed = true;
-  }
-  else
-   seen.add(r.n);
- }
- return changed;
-}
-function nextNumber(last, rows) {
- const used = new Set();
- for (const h of rows)
-  if (h && typeof h === 'object' && 'n' in h)
-   used.add(h.n);
- if (Number.isSafeInteger(last) && last >= 0 && last < MAX_LINE_NO && !used.has(last + 1))
-  return last + 1;
- let k = 1;
- while (used.has(k))
-  k++;
- return k;
-}
-const FILE_COLUMNS = Object.freeze(['date', 'expr', 'result', 'number', 'star', 'note', 'no', 'tool', 'kind', 'value', 'context']);
-const NEW = Object.freeze({ kind: 'engine', edit: 'new', file: 'none' });
-const f = (base) => Object.freeze(Object.assign({}, NEW, base));
-const ROW_FIELDS = Object.freeze({
- expr: f({ file: 'expr' }),
- result: f({ file: 'result' }),
- unc: f({ edit: 'keep', file: 'lost', loss: 'unc', why: 'put on the edited expression again; lost (A5)' }),
- approx: f({ kind: 'flag', file: 'result', why: '≈ before the answer' }),
- cmp: f({ kind: 'data', file: 'kind' }),
- base: f({ kind: 'count', file: 'result', loss: 'base', why: 'the answer\'s prefix (0x, 0b, 0o); none: lost (A11)' }),
- angle: f({ kind: 'text', file: 'context' }),
- msgs: f({ kind: 'data', file: 'none', check: 'list', why: 'made again with the line' }),
- cut: f({ kind: 'flag', file: 'kind', loss: 'cut', why: 'comes back cut: not a value for #n (A6)' }),
- tail: f({ file: 'result', check: 'text', why: 'after " … " in the answer' }),
- input: f({ file: 'value', check: 'text', why: 'when it is the value #n takes' }),
- big: f({ kind: 'flag', file: 'none', why: 'a mark, not a value' }),
- edited: f({ kind: 'count', file: 'none', why: 'a time, not a value' }),
- prec: f({ kind: 'count', file: 'lost', why: 'worked out again with the digits of now' }),
- cas: f({ kind: 'data', file: 'lost', why: 'the engine\'s answer as shown' }),
- ign: f({ file: 'lost', why: 'made again with the line' }),
- units: f({ kind: 'data', file: 'lost', why: 'made again with the line' }),
- shownRound: f({ kind: 'flag', file: 'context', why: 'r of the context' }),
- shownHow: f({ kind: 'text', file: 'kind', why: 'down or up of the kind (QRF-30)' }),
- round: f({ kind: 'data', file: 'lost', why: 'the value and down or up are kept' }),
- formula: f({ kind: 'flag', file: 'kind' }),
- uses: f({ kind: 'data', file: 'lost', why: 'asked of the engine again (T2b)' }),
- n: f({ kind: 'count', edit: 'keep', file: 'no', why: 'given once; a new one when read back' }),
- t: f({ kind: 'count', edit: 'keep', file: 'date', why: 'kept to the minute' }),
- ansAt: f({ kind: 'data', edit: 'keep', file: 'context', why: 'the edited line is worked out with them' }),
- noans: f({ kind: 'flag', edit: 'keep', file: 'kind', why: 'noans of the kind' }),
- star: f({ kind: 'flag', edit: 'keep', file: 'star', why: 'the user\'s mark' }),
- note: f({ kind: 'text', edit: 'keep', file: 'note', check: 'text', why: 'the user\'s memo' }),
- fs: f({ kind: 'count', edit: 'keep', file: 'none', why: 'chosen by the user' }),
- tool: f({ kind: 'text', edit: 'keep', file: 'tool', why: 'opened in its tool, not edited' }),
- icon: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'before the input' }),
- tin: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'the tool\'s input' }),
- state: f({ kind: 'data', edit: 'keep', file: 'lost', why: 'lost: the tool opens empty' }),
- mini: f({ kind: 'data', edit: 'keep', file: 'none', why: 'the small picture of a tool\'s answer: drawn again' })
-});
-const EDIT_KEYS = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].edit === 'new'));
-const ROW_KINDS = Object.freeze(Object.keys(ROW_FIELDS).reduce((o, k) => { o[k] = ROW_FIELDS[k].kind; return o; }, {}));
-const TRANSIENT = Object.freeze(['old', 'contextKnown', 'kindKnown', 'fileVal']);
-const FILE_KEY = Object.freeze(['tool', 'expr', 'result', 'star', 'note', 'no', 'value', 'context']);
-const LOSSES = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].loss).map((k) => ROW_FIELDS[k].loss));
-const CHECK_TEXT = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'text'));
-const CHECK_LIST = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'list'));
-function lossOf(h) {
- if (h.tool)
-  return '';
- const one = (loss) => {
-  if (loss === 'unc')
-   return Array.isArray(h.unc) && h.unc.length ? 'unc' : '';
-  if (loss === 'base')
-   return h.base !== undefined && String(h.base) !== '10' && !/^[−-]?0[xbo]/.test(String(h.result || '')) ? 'base ' + h.base : '';
-  return h.cut ? 'cut' : '';
- };
- return LOSSES.map(one).join('|');
-}
-function sameRow(there, file, shown) {
- if ((there.tool !== undefined) !== (file.tool !== undefined))
-  return false;
- const fa = file.tool !== undefined ? 'tool|' + String(file.result || '') : (file.approx ? '≈|' : '=|') + String(file.result || '');
- const sameAns = shown.answer === fa || (file.tool === undefined && String(there.result) === String(file.result) && !!there.approx === !!file.approx);
- if (!sameAns || (file.kindKnown && !!file.noans !== !!there.noans))
-  return false;
- const v = file.fileVal ? shown.value : '', fv = String(file.fileVal || '');
- if (v && v !== fv && !decEq(v.replace(/^−/, '-'), fv.replace(/^−/, '-')))
-  return false;
- if (file.note && file.note !== (there.note || ''))
-  return false;
- if (file.contextKnown && file.angle && !file.tool && file.angle !== there.angle)
-  return false;
- if (shown.ans && (!shown.ans[0] || JSON.stringify(shown.ans[0]) !== JSON.stringify(shown.ans[1])))
-  return false;
- return true;
-}
-const FORMAT = Object.freeze({ history: 1 });
-function checkRow(h) {
- if (!(h && typeof h === 'object' && !Array.isArray(h)))
-  return 0;
- const r = h;
- let fixed = false;
- for (const k of ['expr', 'result']) {
-  const v = r[k];
-  if (typeof v === 'number' && isFinite(v)) {
-   r[k] = String(v);
-   fixed = true;
-  }
- }
- if ('n' in r && !lineNoOk(r.n)) {
-  delete r.n;
-  fixed = true;
- }
- if (r.tool !== undefined) {
-  if (typeof r.tool !== 'string' || typeof r.tin !== 'string' || typeof r.result !== 'string')
-   return 0;
-  r.expr = '';
-  return fixed ? 2 : 1;
- }
- if (typeof r.expr !== 'string' || !r.expr.trim() || typeof r.result !== 'string')
-  return 0;
- for (const k of CHECK_TEXT)
-  if (k in r && typeof r[k] !== 'string') {
-   delete r[k];
-   fixed = true;
-  }
- for (const k of CHECK_LIST)
-  if (k in r && !Array.isArray(r[k])) {
-   delete r[k];
-   fixed = true;
-  }
- return fixed ? 2 : 1;
-}
-return Object.freeze({ MAX_LINE_NO, uniqueNumbers, nextNumber, FILE_COLUMNS, ROW_FIELDS, EDIT_KEYS, ROW_KINDS, TRANSIENT, FILE_KEY, lossOf, sameRow, FORMAT, checkRow });
-})();
-// ---- core/src/native.ts
-core.native = (function () {
-const answer = Object.freeze({ how: 'answer' }), say = Object.freeze({ how: 'say' });
-const value = (why) => Object.freeze({ how: 'value', why });
-const event = (name) => Object.freeze({ how: 'event', event: name });
-const quiet = (why) => Object.freeze({ how: 'quiet', why });
-const CALLS = Object.freeze({
- send: answer, giacSend: answer, updateRates: answer,
- cancel: quiet('the calculation still ends at its time limit'), giacCancel: quiet('the calculation still ends at its time limit'),
- giacPresent: value('false: the engine works alone'), autoRatesAllowed: value('true: as before it was asked'),
- loadState: value('null: the copy of the page is used'), saveState: say,
- startLang: value('en'), deviceLocale: value('empty: the locale of the page'), deviceLang: value('en'), setLangAuto: value('en'),
- setLang: quiet('the page keeps the language itself'),
- setBarColors: quiet('a colour'), setAppearance: quiet('a colour'), pageReady: quiet('PageQueue.waited gives what waits after 15 s'),
- appInfo: value('what could be read'), techInfo: value('what could be read'), installTime: value('0: not known'),
- proInfo: value('billing none'), buyPro: say, restorePro: say, refreshPro: quiet('asked by the page itself; the state stays'),
- setTestPro: quiet('a test build only'), reviewAvailable: value('false'), requestReview: quiet('Google Play decides whether its sheet is shown'),
- setWidget: quiet('drawn again at the next answer'), setQuickLabels: quiet('drawn again at the next start'), pinWidget: value('failed: the steps by hand are shown'),
- widgetCount: value('0'), addTile: event('quick'),
- copy: say, openUrl: say, shareText: say, printHtml: say, arSettings: say,
- shareImage: event('shared'), saveFile: event('saved'), openTextFile: event('import'), openBackupFile: event('backupfile'), openCadFile: event('cadfile'),
- cadPart: value('empty'), cadDone: quiet('memory given back later'), occtSize: value('-1'), occtPart: value('empty'), occtDone: quiet('memory given back later'),
- realBegin: value('false: drawn by the page'), realPart: value('false: drawn by the page'), realOpen: event('realview'),
- arState: value('error'), arStart: event('armeasure')
-});
-function said(name) {
- return !(Object.prototype.hasOwnProperty.call(CALLS, name) && CALLS[name].how === 'quiet');
-}
-return Object.freeze({ CALLS, said });
-})();
-// ---- core/src/persist.ts
-core.persist = (function () {
-var LINE_KINDS = core.history.ROW_KINDS;
-const KINDS = ['flag', 'count', 'text', 'data', 'expr', 'table'];
-const PARTS = ['history', 'notes', 'defs', 'settings', 'study'];
-const ROW_KINDS = ['engine', 'text', 'flag', 'count', 'data'];
-const PART = /^[A-Za-z0-9_]+$/;
-const isKept = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && x.kept === 1 && typeof x.nf === 'string';
-const isObject = (x) => !!x && typeof x === 'object';
-function mapPath(v, parts, f, at = '') {
- if (!parts.length)
-  return typeof v === 'string' ? f(v, at.slice(1)) : v;
- if (!isObject(v))
-  return v;
- const [head, ...rest] = parts;
- const o = v;
- const names = head === '*' ? Object.keys(o) : Object.prototype.hasOwnProperty.call(o, head) ? [head] : [];
- for (const k of names)
-  o[k] = mapPath(o[k], rest, f, at + '.' + k);
- return o;
-}
-const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
-function registry(table) {
- const exact = new Map(), patterns = [];
- for (const key of Object.keys(table)) {
-  const v = table[key], e = typeof v === 'string' ? { kind: v } : v;
-  const parts = key.split('.');
-  if (!parts.every((p) => p === '*' || PART.test(p)))
-   throw new TypeError('persist: "' + key + '" is not a key');
-  if (!e || KINDS.indexOf(e.kind) < 0)
-   throw new TypeError('persist: "' + key + '" has no kind');
-  if (e.kind === 'table') {
-   if (!(Array.isArray(e.fields) && e.fields.length) === !(typeof e.own === 'string' && e.own))
-    throw new TypeError('persist: the table "' + key + '" needs its fields or own (one of them)');
-   for (const p of e.fields || [])
-    if (!p || !p.split('.').every((q) => q === '*' || PART.test(q)))
-     throw new TypeError('persist: "' + p + '" of "' + key + '" is not a path');
-  }
-  else if (e.fields !== undefined || e.own !== undefined || e.words !== undefined)
-   throw new TypeError('persist: "' + key + '" is not a table (fields, own, words)');
-  if (e.words !== undefined && (!isObject(e.words) || !Object.keys(e.words).every((p) => (e.fields || []).indexOf(p) >= 0)))
-   throw new TypeError('persist: the words of "' + key + '" need fields');
-  for (const p of Object.keys(e.words || {}))
-   new RegExp(e.words[p], 'u');
-  if (e.part !== undefined && e.part !== null && PARTS.indexOf(e.part) < 0)
-   throw new TypeError('persist: "' + String(e.part) + '" of "' + key + '" is not a part');
-  if (e.file !== undefined && (typeof e.file !== 'boolean' || !e.part))
-   throw new TypeError('persist: the file of "' + key + '" needs its part');
-  if (e.rows !== undefined && (e.kind !== 'data' || !e.rows || typeof e.rows !== 'object' || !Object.keys(e.rows).every((f) => ROW_KINDS.indexOf(e.rows[f]) >= 0)))
-   throw new TypeError('persist: the rows of "' + key + '" need the kind data and a kind for each field');
-  const frozen = Object.freeze({ kind: e.kind, fields: e.fields ? Object.freeze(e.fields.slice()) : undefined, own: e.own, words: e.words,
-   part: e.part, file: e.file, rows: e.rows ? Object.freeze(Object.assign({}, e.rows)) : undefined });
-  if (parts.indexOf('*') < 0)
-   exact.set(key, frozen);
-  else
-   patterns.push({ re: new RegExp('^' + parts.map((p) => (p === '*' ? '[A-Za-z0-9_]+' : p)).join('\\.') + '$'), key, e: frozen });
- }
- const entry = (key) => {
-  if (typeof key !== 'string')
-   return null;
-  const e = exact.get(key);
-  if (e)
-   return e;
-  for (const p of patterns)
-   if (p.re.test(key))
-    return p.e;
-  return null;
- };
- const through = (x, f) => {
-  const at = x.search(/\/\/\s*\p{L}[^-\d()[\]{}=+*/^#−×÷]*$/u);
-  return at < 0 ? f(x) : f(x.slice(0, at)) + x.slice(at);
- };
- const write = (e, v, form) => {
-  let t = copy(v), some = false;
-  const d = {};
-  for (const p of e.fields || ['']) {
-   const words = e.words && e.words[p] ? new RegExp(e.words[p], 'u') : null;
-   t = mapPath(t, p ? p.split('.') : [], (x, at) => {
-    const word = !!words && words.test(x), y = word ? x : through(x, form.toEngine);
-    if (word ? /[.,;]/.test(x) : through(y, form.toShown) !== x) {
-     d[at] = x;
-     some = true;
-    }
-    return y;
-   });
-  }
-  return some ? { t, d } : { t };
- };
- const read = (e, t, kept, form) => {
-  const d = isObject(kept.d) ? kept.d : {};
-  let out = copy(t);
-  for (const p of e.fields || [''])
-   out = mapPath(out, p ? p.split('.') : [], (y, at) => {
-    const x = Object.prototype.hasOwnProperty.call(d, at) ? d[at] : null;
-    return typeof x === 'string' && (kept.nf === form.nf || x === y) ? x : through(y, form.toShown);
-   });
-  return out;
- };
- return Object.freeze({
-  entry,
-  keys: () => Object.keys(table),
-  fits(key, v) {
-   const e = entry(key);
-   if (!e)
-    return false;
-   if (e.kind === 'flag')
-    return typeof v === 'boolean';
-   if (e.kind === 'count')
-    return typeof v === 'number' && isFinite(v);
-   if (e.kind === 'text' || e.kind === 'expr')
-    return typeof v === 'string';
-   if (e.kind === 'table')
-    return isObject(v) || typeof v === 'string' || v === null;
-   return v !== undefined;
-  },
-  encode(key, v, form) {
-   const e = entry(key);
-   if (!e || (e.kind !== 'expr' && e.kind !== 'table') || (e.kind === 'table' && e.own))
-    return v;
-   if (e.kind === 'expr' ? typeof v !== 'string' : !isObject(v))
-    return v;
-   const { t, d } = write(e, v, form);
-   return Object.assign({ kept: 1, nf: form.nf }, e.kind === 'expr' ? { e: t } : { t }, d ? { d } : {});
-  },
-  resetKeys(part, present) {
-   const out = [];
-   for (const [key, e] of exact)
-    if (e.part === part)
-     out.push(key);
-   for (const key of present || [])
-    if (typeof key === 'string' && !exact.has(key) && out.indexOf(key) < 0) {
-     const e = entry(key);
-     if (e && e.part === part)
-      out.push(key);
-    }
-   return out;
-  },
-  filePart(key) {
-   const e = entry(key);
-   return e && e.part && e.file !== false ? e.part : '';
-  },
-  decode(key, stored, form) {
-   const e = entry(key);
-   if (!e || !isKept(stored) || (e.kind !== 'expr' && e.kind !== 'table') || (e.kind === 'table' && e.own))
-    return stored;
-   if (e.kind === 'expr')
-    return typeof stored.e === 'string' ? read(e, stored.e, stored, form) : stored;
-   return isObject(stored.t) ? read(e, stored.t, stored, form) : stored;
-  }
- });
-}
-const k = (kind, part, more) => Object.freeze(Object.assign({ kind, part }, more || {}));
-const t = (part, ...fields) => k('table', part, { fields: Object.freeze(fields) });
-const ROW = LINE_KINDS;
-const COMMENT = '^\\s*(#(?![\\d?])|\\/\\/)';
-const CELL_WORDS = COMMENT + '|^[^0-9０-９]*$|^(?=[\\p{L}\\d\\s.,:]*$)([^]*[^\\d.])?(?!\\d{1,3}(\\.\\d{3})+(?![\\d.]))\\d+(\\.\\d+){2,}';
-const CELL = new RegExp(CELL_WORDS, 'u');
-const cellWord = (text) => CELL.test(text);
-const TOOL_WORDS = '^(?!(?![^]*(?:([.,])\\d+\\1\\d|[.,;]{2}))(?=\\D*\\d)(?:(?=[^]*\\d[.,]\\d)[\\s\\d.,;()+−–-]+|\\s*[+−–-]?\\d*(?:[.,]\\d+)?(?:[eE][+−-]?\\d+)?\\s*[^\\d.,;:=|(){}\\[\\]\\n]*)$)';
-const PAGE_KEYS = Object.freeze({
- 'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('data', 'history'),
- 'qalc.memory': k('data', 'history'), 'qalc.ansnos': k('data', 'history'), 'qalc.histimport': k('count', 'history', { file: false }),
- 'qalc.notes': k('table', 'notes', { fields: Object.freeze(['memos.*.lines.*', 'memos.*.table.rows.*.*', 'memos.*.table.cols.*.f']), words: Object.freeze({ 'memos.*.lines.*': COMMENT, 'memos.*.table.rows.*.*': CELL_WORDS }) }),
- 'qalc.practice.redo': k('data', 'study'), 'qalc.physics.own': t('study', '*.eq'), 'qalc.tool.physics': t('study', 'vals.*.*', 'own.eq', 'own.vals.*'),
- 'qalc.tool.practice': k('data', 'study'), 'qalc.learn': k('data', 'study'), 'qalc.symlearned': k('data', 'study'),
- 'qalc.settings': k('data', 'settings'), 'qalc.touched': k('data', 'settings'), 'qalc.lang': k('text', 'settings'),
- 'qalc.langsys': k('text', 'settings', { file: false }),
- 'qalc.conv.recent': k('data', 'settings'), 'qalc.tools.recent': k('data', 'settings'), 'qalc.lists.tab': k('text', 'settings'),
- 'qalc.area.mode': k('text', 'settings'), 'qalc.vol.signed': k('flag', 'settings'), 'qalc.tablecopy': k('text', 'settings'),
- 'qalc.tbopen': k('flag', 'settings'), 'qalc.symfield': k('text', 'settings'), 'qalc.sympins': k('data', 'settings'),
- 'qalc.symrecent': k('data', 'settings'), 'qalc.symreplace': k('flag', 'settings'), 'qalc.prog': k('data', 'settings'),
- 'qalc.plot.mode': k('text', 'settings'), 'qalc.plot.equal': k('flag', 'settings'), 'qalc.plot.sliders': k('data', 'settings'),
- 'qalc.plot3d.res': k('text', 'settings'), 'qalc.plot3d.rims': k('data', 'settings'), 'qalc.plot3d.see': k('data', 'settings'),
- 'qalc.plot3d.sliders': k('data', 'settings'), 'qalc.digits.*': k('data', 'settings'), 'qalc.tool.fmt0': k('text', 'settings'),
- 'qalc.plot.exprs': k('expr', 'settings'), 'qalc.plot.min': k('expr', 'settings'), 'qalc.plot.max': k('expr', 'settings'),
- 'qalc.plot.param.min': k('expr', 'settings'), 'qalc.plot.param.max': k('expr', 'settings'), 'qalc.plot.polar.min': k('expr', 'settings'),
- 'qalc.plot.polar.max': k('expr', 'settings'), 'qalc.plot3d.exprs': k('expr', 'settings'), 'qalc.plot3d.xmin': k('expr', 'settings'),
- 'qalc.plot3d.xmax': k('expr', 'settings'), 'qalc.plot3d.ymin': k('expr', 'settings'), 'qalc.plot3d.ymax': k('expr', 'settings'),
- 'qalc.area': t('settings', 'a', 'b'),
- 'qalc.conv': t('settings', 'va', 'vb'), 'qalc.plot.equalFor': t('settings', 'exprs'), 'qalc.plot3d.equal': t('settings', 'exprs'),
- 'qalc.tool.vtable': t('settings', 'a', 'b', 'step'), 'qalc.stl': t('settings', 'mm'), 'qalc.rev': t('settings', 'k', 'sk', 'own'),
- 'qalc.vol.custom': t('settings', 'vals.*.*'), 'qalc.shapes': t('settings', 'v.*.*', 'amt.*', 'dv'),
- 'qalc.profile': t('settings', 'shrink', 'rows.*.*', 'inner.*.*', 'dv'), 'qalc.sections': t('settings', 'rows.*.*', 'a', 'b', 'grid.*.*'),
- 'qalc.forms': t('settings', '*.vals.*'),
- 'qalc.stats': k('table', 'settings', { own: 'fmt' }), 'qalc.tool.*': k('table', 'settings', { own: 'f' }),
- 'qalc.it.setvars': k('data', 'defs'), 'qalc.it.code': k('text', 'settings'), 'qalc.it.stepsopen': k('flag', 'settings'),
- 'qalc.it.*': k('table', 'settings', { fields: Object.freeze(['*', 'v.*.*']), words: Object.freeze({ '*': TOOL_WORDS, 'v.*.*': TOOL_WORDS }) }),
- 'qalc.ar': t('settings', 'mat.own'),
- 'qalc.ansFromPage': k('flag', null), 'qalc.defaults115': k('flag', null), 'qalc.hedittip': k('flag', null), 'qalc.moved112': k('flag', null),
- 'qalc.natural122': k('flag', null), 'qalc.plot.ok': k('flag', null), 'qalc.plot3d.ok': k('flag', null), 'qalc.rev3dfree': k('flag', null),
- 'qalc.revhint': k('flag', null), 'qalc.shape3dfree': k('flag', null), 'qalc.angle221': k('flag', null),
- 'qalc.langinit': k('count', null), 'qalc.rates.try': k('count', null), 'qalc.backup.last': k('count', null), 'qalc.backup.saving': k('count', null),
- 'qalc.trycadon': k('count', null), 'qalc.news': k('text', null), 'qalc.mark122': k('text', null), 'qalc.backuptip': k('text', null),
- 'qalc.skintip': k('text', null), 'qalc.try3d': k('text', null), 'qalc.trycad': k('text', null), 'qalc.review': k('data', null),
- 'qalc.rpn': k('data', null), 'qalc.resetundo': k('data', null), 'qalc.resetstep': k('data', null),
- 'qalc.nfcache': k('data', null), 'qalc.dev.*': k('text', null), 'qalc.tempfuncs': k('data', null)
-});
-return Object.freeze({ registry, cellWord, PAGE_KEYS });
-})();
-// ---- core/src/result.ts
-core.result = (function () {
-var parseDec = core.numbers.parseDec, decEq = core.numbers.decEq, decText = core.numbers.decText, fitsShown = core.numbers.fitsShown;
-function shownDec(shown) {
- const d = parseDec(plain(shown));
- return d ? decText(d) : null;
-}
-const plain = (shown) => String(shown == null ? '' : shown).replace(/\s*(?:円|%)$/, '').replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/×10\^([+-]?\d+)$/, 'e$1');
-function isShownRounded(shown, value) {
- return !decEq(plain(shown), value);
-}
-function valueForNext(r) {
- if (r.exact !== null && parseDec(r.exact))
-  return r.exact;
- if (r.approx)
-  return null;
- return shownDec(r.shown);
-}
-function roundingOf(value, shown) {
- const s = shownDec(shown), raw = plain(shown);
- if (s === null || !parseDec(value))
-  return null;
- const t = /^[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(raw) ? raw.replace(/^\+/, '') : s;
- for (const how of ['near', 'down', 'up'])
-  if (fitsShown(value, t, how))
-   return how;
- return null;
-}
-const SIGNED_DEC = /^[−-]?\d+(?:\.\d+)?(?:[eE][−+-]?\d+)?$/;
-function exactOperand(t) {
- const s = String(t == null ? '' : t).trim();
- if (!s)
-  return { kind: 'unavailable', reason: 'text' };
- return SIGNED_DEC.test(s) ? { kind: 'decimal', text: s } : { kind: 'exactExpr', engineText: s };
-}
-function approxOperand(center, radius, digits) {
- if (!SIGNED_DEC.test(center) || !SIGNED_DEC.test(radius))
-  throw new RangeError('approxOperand: two decimals, not ' + JSON.stringify([center, radius]));
- return { kind: 'approx', center, radius, digits };
-}
-function noOperand(reason) { return { kind: 'unavailable', reason }; }
-function operandText(op) {
- return op.kind === 'decimal' ? op.text : op.kind === 'exactExpr' ? op.engineText : op.kind === 'approx' ? op.center + '±' + op.radius : null;
-}
-function operandDecimal(op) {
- const t = op.kind === 'decimal' ? op.text : op.kind === 'approx' ? op.center : null;
- return t === null ? null : t.replace(/−/g, '-');
-}
-return Object.freeze({ shownDec, isShownRounded, valueForNext, roundingOf, exactOperand, approxOperand, noOperand, operandText, operandDecimal });
-})();
-// ---- core/src/settings.ts
-core.settings = (function () {
-const text = (v, d) => (typeof v === 'string' ? v : d);
-const whole = (v, d) => (typeof v === 'number' && Number.isSafeInteger(v) ? v : d);
-function snapshot(src) {
- if (!src || !src.nf || typeof src.nf.dec !== 'string' || typeof src.nf.group !== 'string')
-  throw new TypeError('snapshot: a number format { dec, group } is needed');
- if (!src.money || typeof src.money.cur !== 'string' || !Number.isSafeInteger(src.money.dec) || src.money.dec < 0 || src.money.dec > 4)
-  throw new TypeError('snapshot: the money { cur, dec 0 to 4 } is needed');
- const s = src.settings || {};
- return Object.freeze({
-  nf: Object.freeze({ dec: src.nf.dec, group: src.nf.group }),
-  money: Object.freeze({ cur: src.money.cur, dec: src.money.dec }),
-  lang: text(src.lang, 'en'),
-  angle: text(s.angle, 'rad'),
-  display: Object.freeze({ digits: whole(s.precision, 15), maxDecimals: whole(s.max_decimals, -1), grouping: s.grouping !== false, notation: text(s.notation, 'auto'), fraction: text(s.fraction, 'auto') }),
-  calc: Object.freeze({ precision: whole(s.precision, 15), approx: text(s.approx, 'auto'), complex: text(s.complex, 'rect'), units: text(s.units, 'optimal') }),
-  pro: src.pro === true
- });
-}
-function touchedNames(v, known) {
- if (!Array.isArray(v))
-  return null;
- const out = [];
- for (const k of v)
-  if (typeof k === 'string' && known.includes(k) && !out.includes(k))
-   out.push(k);
- return out;
-}
-return Object.freeze({ snapshot, touchedNames });
-})();
-// ---- core/src/shop.ts
-core.shop = (function () {
-var exactDec = core.numbers.exactDec, roundExact = core.numbers.roundExact, decOf = core.numbers.decOf, decText = core.numbers.decText, decAdd = core.numbers.decAdd, decMul = core.numbers.decMul, decCmp = core.numbers.decCmp, exprText = core.numbers.exprText, frac = core.numbers.frac, dec = core.numbers.dec;
-function toMoney(m) {
- return m && Number.isInteger(m.dec) && m.dec >= 0 && m.dec <= 4 ? Object.freeze({ dec: m.dec }) : null;
-}
-const mustMoney = (m) => { const c = toMoney(m); if (!c)
- throw new RangeError('money: decimals 0 to 4, not ' + JSON.stringify(m)); return c; };
-function toPeople(t) {
- const d = decOf(t);
- if (!d || d.e < 0)
-  return null;
- const n = d.m * 10n ** BigInt(d.e);
- return n >= 1n ? n : null;
-}
-function toAmountDec(t) { const d = decOf(t); return d && d.m >= 0n ? d : null; }
-function toRate(t, open) {
- const d = decOf(t), c = d ? decCmp(d, dec(100n, 0)) : 1;
- return d && d.m >= 0n && (open ? c < 0 : c <= 0) ? d : null;
-}
-function toStep(t) { const d = decOf(t); return d && d.m > 0n ? d : null; }
-function moneyStepText(money) { const m = mustMoney(money); return m.dec ? '0.' + '0'.repeat(m.dec - 1) + '1' : '1'; }
-function moneyScale(money) { const m = mustMoney(money); const p = '1' + '0'.repeat(m.dec); return m.dec ? ' × ' + p + ') / ' + p : ')'; }
-function roundFn(mode) { return mode === 'down' ? 'floor' : mode === 'up' ? 'ceil' : 'round'; }
-const mustFrac = (t) => { const f = exactDec(t); if (!f)
- throw new RangeError('a box not checked as a decimal'); return f; };
-const decOfAmount = (a) => (a.kind === 'num' ? a.dec : a.kind === 'empty' ? '0' : null);
-function price(q, money) {
- const M = toMoney(money);
- if (!M)
-  return { bad: 'money' };
- const pt = q.price.kind === 'num' ? q.price.dec : null, P0 = pt === null ? null : toAmountDec(pt);
- if (pt === null || !P0)
-  return { bad: 'price' };
- const tt = decOfAmount(q.tax), T0 = tt === null ? null : toRate(tt, true);
- if (tt === null || !T0)
-  return { bad: 'tax' };
- const ot = q.add ? decOfAmount(q.off) : '0', o2t = q.add ? decOfAmount(q.off2) : '0';
- const O0 = ot === null ? null : toRate(ot, false), O20 = o2t === null ? null : toRate(o2t, false);
- if (!O0 || !O20)
-  return { bad: O0 ? 'off2' : 'off' };
- const oT = ot, o2T = o2t;
- const u = moneyStepText(M), fn = roundFn(q.mode), m = q.mode, scale = moneyScale(M);
- const P = mustFrac(pt), T = mustFrac(tt), O = mustFrac(oT), O2 = mustFrac(o2T);
- const mul = (a, b) => frac(a[0] * b[0], a[1] * b[1]);
- const less = (p) => frac(100n * p[1] - p[0], 100n * p[1]);
- const more = (p) => frac(100n * p[1] + p[0], 100n * p[1]);
- const units = (r) => decText(dec(r, -M.dec));
- if (q.add) {
-  const afterF = mul(mul(P, less(O)), less(O2)), after = roundExact(afterF, m, u).r, total = roundExact(mul(afterF, more(T)), m, u).r;
-  const disc = `${exprText(pt)}${oT !== '0' ? ` × (1 − ${exprText(oT)}%)` : ''}${o2T !== '0' ? ` × (1 − ${exprText(o2T)}%)` : ''}`;
-  return { add: true, total: units(total), after: units(after), tax: units(total - after), saved: units(roundExact(mul(P, more(T)), m, u).r - total),
-   totalExpr: `${fn}(${disc} × (1 + ${exprText(tt)}%)${scale}`, afterExpr: `${fn}(${disc}${scale}` };
- }
- const before = roundExact(frac(P[0] * 100n * T[1], P[1] * (100n * T[1] + T[0])), m, u).r;
- return { add: false, before: units(before), tax: decText(decAdd(P0, dec(-before, -M.dec))),
-  beforeExpr: `${fn}(${exprText(pt)} / (1 + ${exprText(tt)}%)${scale}` };
-}
-function split(t, n, u) {
- const T = t.kind === 'num' ? toAmountDec(t.dec) : null;
- if (!T)
-  return { bad: 'total' };
- const N = n.kind === 'num' ? toPeople(n.dec) : null;
- if (!N)
-  return { bad: 'n' };
- const U = toStep(u);
- if (!U)
-  return { bad: 'unit' };
- const people = dec(N, 0);
- const per = decMul(people, U), e = Math.min(T.e, per.e);
- const x = T.m * 10n ** BigInt(T.e - e), y = per.m * 10n ** BigInt(per.e - e);
- const downK = x / y, upK = x % y === 0n ? downK : downK + 1n;
- const up = decMul(dec(upK, 0), U), down = decMul(dec(downK, 0), U);
- const nT = exprText(decText(people)), uT = exprText(decText(U)), tT = exprText(decText(T));
- return { up: decText(up), down: decText(down), over: decText(decAdd(decMul(up, people), dec(-T.m, T.e))), short: decText(decAdd(T, dec(-decMul(down, people).m, down.e))),
-  upExpr: `ceil(${tT} / ${nT} / ${uT}) × ${uT}`, downExpr: `floor(${tT} / ${nT} / ${uT}) × ${uT}` };
-}
-function splitExact(t, n, money) {
- const M = toMoney(money), d = toAmountDec(t), N = toPeople(n);
- if (!M || !d || !N)
-  return null;
- const k = d.e + M.dec;
- if (k < 0 && d.m % (10n ** BigInt(-k)) !== 0n)
-  return null;
- const big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k);
- return { total: big, share: big / N, more: big % N, people: N };
-}
-function unitsText(a, money) {
- const D = mustMoney(money).dec, U = 10n ** BigInt(D);
- const neg = a < 0n, b = neg ? -a : a;
- return (neg ? '-' : '') + (D ? (b / U) + '.' + String(b % U).padStart(D, '0') : String(b));
-}
-return Object.freeze({ toMoney, toPeople, toAmountDec, toRate, toStep, moneyStepText, moneyScale, roundFn, price, split, splitExact, unitsText });
-})();
 // ---- core/src/vars.ts
 core.vars = (function () {
 var scan = core.lex.scan;
@@ -5388,6 +4561,861 @@ function letters(n, except = '', calls = false) {
  return out;
 }
 return Object.freeze({ ordered, variables, forEngine, letters });
+})();
+// ---- core/src/fx.ts
+core.fx = (function () {
+var parse = core.tree.parse, mapped = core.tree.mapped;
+var forEngine = core.write.forEngine;
+const ofTools = (n, vars) => {
+ const m = mapped(n, (x) => ofTools(x, vars));
+ if (m.k === 'call' && m.name === 'log' && m.args.length === 1 && m.base === undefined)
+  return { ...m, name: 'log10' };
+ return m.k === 'name' && m.as !== 'const' && !vars.includes(m.name) && vars.includes(m.name.toLowerCase()) ? { ...m, name: m.name.toLowerCase(), as: 'unknown' } : m;
+};
+function readOf(typed, vars) {
+ if (!typed.trim())
+  return null;
+ const n = parse(typed);
+ if (n.k === 'other')
+  return { text: '' };
+ if (n.k === 'refused')
+  return { text: n.text };
+ const src = forEngine(ofTools(n, vars), undefined, true);
+ if (typeof src !== 'string')
+  return { text: '' };
+ const back = parse(src);
+ if (back.k === 'other' || back.k === 'refused')
+  return { text: '' };
+ return { tree: back, src };
+}
+return Object.freeze({ readOf });
+})();
+// ---- core/src/numbers.ts
+core.numbers = (function () {
+function frac(n, d) {
+ if (typeof n !== 'bigint' || typeof d !== 'bigint')
+  throw new TypeError('frac: two BigInts, not ' + typeof n + ' and ' + typeof d);
+ if (d === 0n)
+  throw new RangeError('frac: a denominator of 0');
+ return (d < 0n ? [-n, -d] : [n, d]);
+}
+function dec(m, e) {
+ if (typeof m !== 'bigint')
+  throw new TypeError('dec: m must be a BigInt, not ' + typeof m);
+ if (!Number.isSafeInteger(e))
+  throw new RangeError('dec: e must be a whole number, not ' + String(e));
+ if (!valueWithin(m.toString().replace(/^-/, ''), e))
+  throw new RangeError('dec: beyond the limits of a decimal (LIMITS)');
+ return { m, e };
+}
+const mk = (m, e) => ({ m, e });
+const LIMITS = Object.freeze({ input: 200000, digits: 1000000, exponent: 1000000 });
+function sigSpan(digits) {
+ let a = 0, b = digits.length;
+ while (a < b && digits.charCodeAt(a) === 48)
+  a++;
+ while (b > a && digits.charCodeAt(b - 1) === 48)
+  b--;
+ return [a, b];
+}
+function valueWithin(digits, e) {
+ if (!Number.isSafeInteger(e) || digits.length > LIMITS.digits + LIMITS.exponent)
+  return false;
+ const [a, b] = sigSpan(digits);
+ return b - a <= LIMITS.digits && Math.abs(e) <= LIMITS.exponent && Math.abs(e + (digits.length - b)) <= LIMITS.exponent;
+}
+function expOf(t) {
+ if (!t)
+  return 0;
+ return t.replace(/^[+-]/, '').replace(/^0+/, '').length > 7 ? Number.NaN : parseInt(t, 10);
+}
+const FULL_DIGITS = /[０-９]/g;
+const halfWidth = (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0);
+function exactDec(v) {
+ const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(v));
+ if (!m)
+  return null;
+ const f = m[3] || '', x = expOf(m[4]);
+ if (!valueWithin(m[2] + f, x - f.length))
+  return null;
+ let n = BigInt(m[2] + f), d = 10n ** BigInt(f.length);
+ if (x > 0)
+  n *= 10n ** BigInt(x);
+ else if (x < 0)
+  d *= 10n ** BigInt(-x);
+ return frac(m[1] ? -n : n, d);
+}
+function roundExact(f, mode, u) {
+ const U = exactDec(u);
+ if (!U || U[0] <= 0n)
+  throw new RangeError('roundExact: the unit must be a decimal above 0, not ' + JSON.stringify(u));
+ if (mode !== 'down' && mode !== 'near' && mode !== 'up')
+  throw new RangeError('roundExact: no rounding ' + JSON.stringify(mode));
+ if (!f || typeof f[0] !== 'bigint' || typeof f[1] !== 'bigint' || f[1] <= 0n)
+  throw new RangeError('roundExact: not a fraction of BigInts with a denominator above 0');
+ const N = f[0] * U[1], D = f[1] * U[0];
+ const neg = N < 0n, A = neg ? -N : N;
+ let r = mode === 'near' ? (2n * A + D) / (2n * D) : mode === (neg ? 'up' : 'down') ? A / D : (A + D - 1n) / D;
+ if (neg)
+  r = -r;
+ return { r };
+}
+function decOf(x) {
+ const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/.exec(String(x));
+ if (!m)
+  return null;
+ const f = m[3] || '', e = expOf(m[4]) - f.length;
+ if (!valueWithin(m[2] + f, e))
+  return null;
+ return mk(BigInt(m[1] + m[2] + f), e);
+}
+function decText(d) {
+ if (d.m === 0n)
+  return '0';
+ const neg = d.m < 0n, all = d.m.toString().replace(/^-/, ''), [, b] = sigSpan(all), cut = d.e < 0 ? Math.min(all.length - b, -d.e) : 0;
+ const s = all.slice(0, all.length - cut), e = d.e + cut;
+ if (e >= 0)
+  return (neg ? '-' : '') + s + '0'.repeat(e);
+ const k = -e, t = s.padStart(k + 1, '0');
+ return (neg ? '-' : '') + t.slice(0, t.length - k) + '.' + t.slice(t.length - k);
+}
+const alignDec = (a, b) => {
+ const e = Math.min(a.e, b.e);
+ return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e];
+};
+function decAdd(a, b) { const [x, y, e] = alignDec(a, b); return mk(x + y, e); }
+function decMul(a, b) { return mk(a.m * b.m, a.e + b.e); }
+function decCmp(a, b) { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
+function decQuotText(a, b, n) {
+ if (b.m === 0n)
+  throw new RangeError('decQuotText: a division by 0');
+ if (!Number.isSafeInteger(n) || n < 0)
+  throw new RangeError('decQuotText: n must be a whole number from 0, not ' + String(n));
+ const neg = (a.m < 0n) !== (b.m < 0n);
+ let num = a.m < 0n ? -a.m : a.m, den = b.m < 0n ? -b.m : b.m;
+ const k = a.e - b.e + n;
+ if (k >= 0)
+  num *= 10n ** BigInt(k);
+ else
+  den *= 10n ** BigInt(-k);
+ const q = (num / den).toString().padStart(n + 1, '0'), left = num % den !== 0n;
+ const t = n ? q.slice(0, q.length - n) + '.' + q.slice(q.length - n) + (left ? '1' : '') : q + (left ? '.1' : '');
+ return (neg && (left || /[1-9]/.test(q)) ? '-' : '') + t;
+}
+function plainDec(s, nf) {
+ const dec = nf.dec === ',' ? ',' : '.', grp = nf.dec === ',' ? '.' : ',', at = s.indexOf(dec);
+ let ip = at < 0 ? s : s.slice(0, at);
+ const fp = at < 0 ? '' : s.slice(at + 1);
+ if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0)
+  return null;
+ if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(ip)) {
+  if (ip.indexOf(grp) >= 0 || !/^-?\d{1,3}(?:[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]\d{3})+$/.test(ip))
+   return null;
+  ip = ip.replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, '');
+ }
+ else if (ip.indexOf(grp) >= 0) {
+  if (!new RegExp('^-?\\d{1,3}(?:\\' + grp + '\\d{3})+$').test(ip))
+   return null;
+  ip = ip.split(grp).join('');
+ }
+ const t = ip + (at < 0 ? '' : '.' + fp);
+ if (!/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(t))
+  return null;
+ return decOf(t.replace(/^(-?)\./, '$10.'));
+}
+const POLICY = Object.freeze({
+ money: Object.freeze({ percent: false, bigWords: true, currency: true, shares: false }),
+ rate: Object.freeze({ percent: true, bigWords: false, currency: false, shares: false }),
+ count: Object.freeze({ percent: false, bigWords: true, currency: false, shares: false }),
+ shares: Object.freeze({ percent: false, bigWords: true, currency: false, shares: true }),
+ fee: Object.freeze({ percent: true, bigWords: true, currency: true, shares: false }),
+ data: Object.freeze({ percent: false, bigWords: true, currency: true, shares: true }),
+ any: Object.freeze({ percent: true, bigWords: true, currency: true, shares: true })
+});
+function readAmount(text, nf, policy = POLICY.any) {
+ let s = String(text == null ? '' : text).replace(/[，]/g, ',').replace(/[．]/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').trim();
+ if (!s)
+  return { kind: 'empty' };
+ const all = s.replace(/\D/g, ''), [a0, b0] = sigSpan(all);
+ if (b0 - a0 > LIMITS.input || all.length > 2 * LIMITS.input)
+  return { kind: 'bad', why: 'size' };
+ s = s.replace(/([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+/g, '$1').replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])/g, '$1');
+ let shift = 0;
+ if (policy.currency)
+  s = s.replace(/円$/, '');
+ if (policy.shares)
+  s = s.replace(/(?:株|shares?|Aktien|Stück|Stk\.?|acciones|actions|주|股)$/i, '');
+ if (policy.percent) {
+  if (/割(?:引き?)?$/.test(s)) {
+   s = s.replace(/割(?:引き?)?$/, '');
+   shift = 1;
+  }
+  else if (/%$/.test(s))
+   s = s.slice(0, -1);
+ }
+ const bad = () => ({ kind: 'bad', why: /\d[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+\d/.test(s) ? 'spaces' : 'chars' });
+ let v;
+ const big = /^(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)億)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)万)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)千)?([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]*)$/.exec(s);
+ if (big && /[億万千]/.test(s)) {
+  if (!policy.bigWords)
+   return bad();
+  v = mk(0n, 0);
+  const parts = [[big[1], 8], [big[2], 4], [big[3], 3], [big[4], 0]];
+  for (const [p, k] of parts) {
+   if (!p)
+    continue;
+   const d = plainDec(p, nf);
+   if (!d)
+    return bad();
+   v = decAdd(v, mk(d.m, d.e + k));
+  }
+ }
+ else {
+  v = plainDec(s, nf);
+  if (!v)
+   return bad();
+ }
+ return { kind: 'num', dec: decText(mk(v.m, v.e + shift)) };
+}
+function readCell(t, nf) {
+ const s = String(t || '').trim();
+ if (!s)
+  return '';
+ const r = readAmount(s, nf, POLICY.data);
+ if (r.kind === 'num') {
+  const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-');
+  const sign = nf.dec === ',' ? ',' : '.', at = x.indexOf(sign), ip = at < 0 ? x : x.slice(0, at);
+  const typed = ip.split(sign === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
+  return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && decEq(typed, r.dec) ? typed : r.dec;
+ }
+ const m = s.replace(/[−–]/g, '-'), e = writtenPowers(nf.dec === ',' ? m.replace(',', '.') : m);
+ return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
+}
+const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+function writtenPowers(t) {
+ return String(t)
+  .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g, (m, plain, sup) => {
+  const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => String(SUPS.indexOf(c))).replace(/[⁻−]/, '-').replace('⁺', '+');
+  return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, '');
+ })
+  .replace(/(\d)E([−+-]?)(\d+)/g, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d)
+  .replace(/−/g, '-');
+}
+function writtenNumber(t) {
+ const s = writtenPowers(String(t == null ? '' : t).replace(/[\u202f\u2009]/g, '').trim());
+ return /^-?\d+(?:\.\d+)?(?:E[+-]\d+)?$/.test(s) ? s : null;
+}
+function exprText(dec) { return dec.replace('-', '−'); }
+function parseDec(t) {
+ const m = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(String(t).trim());
+ if (!m)
+  return null;
+ const f = m[3] || '', e = expOf(m[4]) - f.length;
+ if (!valueWithin(m[2] + f, e))
+  return null;
+ return mk(BigInt((m[1] === '-' ? '-' : '') + m[2] + f), e);
+}
+function decEq(a, b) {
+ const x = parseDec(a), y = parseDec(b);
+ return !!x && !!y && decCmp(x, y) === 0;
+}
+function groupThree(digits, sep) {
+ if (!sep || digits.length <= 3)
+  return digits;
+ const head = digits.length % 3 || 3, parts = [digits.slice(0, head)];
+ for (let k = head; k < digits.length; k += 3)
+  parts.push(digits.slice(k, k + 3));
+ return parts.join(sep);
+}
+function fitsShown(value, shown, how = 'near') {
+ const v = parseDec(value), m = /^-?(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(shown), r = m ? parseDec(shown) : null;
+ if (!v || !m || !r)
+  return false;
+ const [, b] = sigSpan(m[1]), zeros = m[2] || b === 0 ? 0 : m[1].length - b;
+ const ue = expOf(m[3]) - (m[2] || '').length + zeros, unit = mk(1n, ue);
+ if (how === 'near') {
+  const d = decAdd(v, mk(-r.m, r.e)), ad = d.m < 0n ? mk(-d.m, d.e) : d;
+  return decCmp(decMul(ad, mk(2n, 0)), unit) <= 0;
+ }
+ if (r.m !== 0n && (v.m < 0n) !== (r.m < 0n))
+  return false;
+ const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;
+ const d = how === 'down' ? decAdd(av, mk(-ar.m, ar.e)) : decAdd(ar, mk(-av.m, av.e));
+ return d.m >= 0n && decCmp(d, unit) < 0;
+}
+const placesOf = (x) => { const d = decOf(x); return d && d.e < 0 ? -d.e : 0; };
+const toPlaces = (d, k) => {
+ if (d.e >= -k)
+  return d;
+ const p = 10n ** BigInt(-k - d.e), a = d.m < 0n ? -d.m : d.m, r = (2n * a + p) / (2n * p);
+ return mk(d.m < 0n ? -r : r, -k);
+};
+function sliderText(o) {
+ const d = decOf(o.v), m = placesOf(o.min);
+ if (!d)
+  return String(o.v);
+ return decText(o.typed ? d : toPlaces(d, Math.max(Math.min(12, placesOf(o.step)), m <= 4 ? m : 0)));
+}
+function sliderShort(o) {
+ const t = sliderText(o), d = decOf(t);
+ if (!d)
+  return t;
+ const n = d.m.toString().replace('-', '').length, r = n > 8 ? toPlaces(d, -(d.e + n - 8)) : d, s = decText(r);
+ return s === t ? t : '≈ ' + s;
+}
+return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, readCell, writtenPowers, writtenNumber, exprText, parseDec, decEq, groupThree, fitsShown, sliderText, sliderShort });
+})();
+// ---- core/src/history.ts
+core.history = (function () {
+var decEq = core.numbers.decEq;
+const MAX_LINE_NO = 999999999;
+const lineNoOk = (n) => Number.isSafeInteger(n) && n > 0 && n <= MAX_LINE_NO;
+function uniqueNumbers(rows) {
+ const seen = new Set();
+ let changed = false;
+ for (const h of rows) {
+  if (!h || typeof h !== 'object' || !('n' in h))
+   continue;
+  const r = h;
+  if (seen.has(r.n)) {
+   delete r.n;
+   changed = true;
+  }
+  else
+   seen.add(r.n);
+ }
+ return changed;
+}
+function nextNumber(last, rows) {
+ const used = new Set();
+ for (const h of rows)
+  if (h && typeof h === 'object' && 'n' in h)
+   used.add(h.n);
+ if (Number.isSafeInteger(last) && last >= 0 && last < MAX_LINE_NO && !used.has(last + 1))
+  return last + 1;
+ let k = 1;
+ while (used.has(k))
+  k++;
+ return k;
+}
+const FILE_COLUMNS = Object.freeze(['date', 'expr', 'result', 'number', 'star', 'note', 'no', 'tool', 'kind', 'value', 'context']);
+const NEW = Object.freeze({ kind: 'engine', edit: 'new', file: 'none' });
+const f = (base) => Object.freeze(Object.assign({}, NEW, base));
+const ROW_FIELDS = Object.freeze({
+ expr: f({ file: 'expr' }),
+ result: f({ file: 'result' }),
+ unc: f({ edit: 'keep', file: 'lost', loss: 'unc', why: 'put on the edited expression again; lost (A5)' }),
+ approx: f({ kind: 'flag', file: 'result', why: '≈ before the answer' }),
+ cmp: f({ kind: 'data', file: 'kind' }),
+ base: f({ kind: 'count', file: 'result', loss: 'base', why: 'the answer\'s prefix (0x, 0b, 0o); none: lost (A11)' }),
+ angle: f({ kind: 'text', file: 'context' }),
+ msgs: f({ kind: 'data', file: 'none', check: 'list', why: 'made again with the line' }),
+ cut: f({ kind: 'flag', file: 'kind', loss: 'cut', why: 'comes back cut: not a value for #n (A6)' }),
+ tail: f({ file: 'result', check: 'text', why: 'after " … " in the answer' }),
+ input: f({ file: 'value', check: 'text', why: 'when it is the value #n takes' }),
+ big: f({ kind: 'flag', file: 'none', why: 'a mark, not a value' }),
+ edited: f({ kind: 'count', file: 'none', why: 'a time, not a value' }),
+ prec: f({ kind: 'count', file: 'lost', why: 'worked out again with the digits of now' }),
+ cas: f({ kind: 'data', file: 'lost', why: 'the engine\'s answer as shown' }),
+ ign: f({ file: 'lost', why: 'made again with the line' }),
+ units: f({ kind: 'data', file: 'lost', why: 'made again with the line' }),
+ shownRound: f({ kind: 'flag', file: 'context', why: 'r of the context' }),
+ shownHow: f({ kind: 'text', file: 'kind', why: 'down or up of the kind (QRF-30)' }),
+ round: f({ kind: 'data', file: 'lost', why: 'the value and down or up are kept' }),
+ formula: f({ kind: 'flag', file: 'kind' }),
+ uses: f({ kind: 'data', file: 'lost', why: 'asked of the engine again (T2b)' }),
+ n: f({ kind: 'count', edit: 'keep', file: 'no', why: 'given once; a new one when read back' }),
+ t: f({ kind: 'count', edit: 'keep', file: 'date', why: 'kept to the minute' }),
+ ansAt: f({ kind: 'data', edit: 'keep', file: 'context', why: 'the edited line is worked out with them' }),
+ noans: f({ kind: 'flag', edit: 'keep', file: 'kind', why: 'noans of the kind' }),
+ star: f({ kind: 'flag', edit: 'keep', file: 'star', why: 'the user\'s mark' }),
+ note: f({ kind: 'text', edit: 'keep', file: 'note', check: 'text', why: 'the user\'s memo' }),
+ fs: f({ kind: 'count', edit: 'keep', file: 'none', why: 'chosen by the user' }),
+ tool: f({ kind: 'text', edit: 'keep', file: 'tool', why: 'opened in its tool, not edited' }),
+ icon: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'before the input' }),
+ tin: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'the tool\'s input' }),
+ state: f({ kind: 'data', edit: 'keep', file: 'lost', why: 'lost: the tool opens empty' }),
+ mini: f({ kind: 'data', edit: 'keep', file: 'none', why: 'the small picture of a tool\'s answer: drawn again' })
+});
+const EDIT_KEYS = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].edit === 'new'));
+const ROW_KINDS = Object.freeze(Object.keys(ROW_FIELDS).reduce((o, k) => { o[k] = ROW_FIELDS[k].kind; return o; }, {}));
+const TRANSIENT = Object.freeze(['old', 'contextKnown', 'kindKnown', 'fileVal']);
+const FILE_KEY = Object.freeze(['tool', 'expr', 'result', 'star', 'note', 'no', 'value', 'context']);
+const LOSSES = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].loss).map((k) => ROW_FIELDS[k].loss));
+const CHECK_TEXT = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'text'));
+const CHECK_LIST = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'list'));
+function lossOf(h) {
+ if (h.tool)
+  return '';
+ const one = (loss) => {
+  if (loss === 'unc')
+   return Array.isArray(h.unc) && h.unc.length ? 'unc' : '';
+  if (loss === 'base')
+   return h.base !== undefined && String(h.base) !== '10' && !/^[−-]?0[xbo]/.test(String(h.result || '')) ? 'base ' + h.base : '';
+  return h.cut ? 'cut' : '';
+ };
+ return LOSSES.map(one).join('|');
+}
+function sameRow(there, file, shown) {
+ if ((there.tool !== undefined) !== (file.tool !== undefined))
+  return false;
+ const fa = file.tool !== undefined ? 'tool|' + String(file.result || '') : (file.approx ? '≈|' : '=|') + String(file.result || '');
+ const sameAns = shown.answer === fa || (file.tool === undefined && String(there.result) === String(file.result) && !!there.approx === !!file.approx);
+ if (!sameAns || (file.kindKnown && !!file.noans !== !!there.noans))
+  return false;
+ const v = file.fileVal ? shown.value : '', fv = String(file.fileVal || '');
+ if (v && v !== fv && !decEq(v.replace(/^−/, '-'), fv.replace(/^−/, '-')))
+  return false;
+ if (file.note && file.note !== (there.note || ''))
+  return false;
+ if (file.contextKnown && file.angle && !file.tool && file.angle !== there.angle)
+  return false;
+ if (shown.ans && (!shown.ans[0] || JSON.stringify(shown.ans[0]) !== JSON.stringify(shown.ans[1])))
+  return false;
+ return true;
+}
+const FORMAT = Object.freeze({ history: 1 });
+function checkRow(h) {
+ if (!(h && typeof h === 'object' && !Array.isArray(h)))
+  return 0;
+ const r = h;
+ let fixed = false;
+ for (const k of ['expr', 'result']) {
+  const v = r[k];
+  if (typeof v === 'number' && isFinite(v)) {
+   r[k] = String(v);
+   fixed = true;
+  }
+ }
+ if ('n' in r && !lineNoOk(r.n)) {
+  delete r.n;
+  fixed = true;
+ }
+ if (r.tool !== undefined) {
+  if (typeof r.tool !== 'string' || typeof r.tin !== 'string' || typeof r.result !== 'string')
+   return 0;
+  r.expr = '';
+  return fixed ? 2 : 1;
+ }
+ if (typeof r.expr !== 'string' || !r.expr.trim() || typeof r.result !== 'string')
+  return 0;
+ for (const k of CHECK_TEXT)
+  if (k in r && typeof r[k] !== 'string') {
+   delete r[k];
+   fixed = true;
+  }
+ for (const k of CHECK_LIST)
+  if (k in r && !Array.isArray(r[k])) {
+   delete r[k];
+   fixed = true;
+  }
+ return fixed ? 2 : 1;
+}
+return Object.freeze({ MAX_LINE_NO, uniqueNumbers, nextNumber, FILE_COLUMNS, ROW_FIELDS, EDIT_KEYS, ROW_KINDS, TRANSIENT, FILE_KEY, lossOf, sameRow, FORMAT, checkRow });
+})();
+// ---- core/src/native.ts
+core.native = (function () {
+const answer = Object.freeze({ how: 'answer' }), say = Object.freeze({ how: 'say' });
+const value = (why) => Object.freeze({ how: 'value', why });
+const event = (name) => Object.freeze({ how: 'event', event: name });
+const quiet = (why) => Object.freeze({ how: 'quiet', why });
+const CALLS = Object.freeze({
+ send: answer, giacSend: answer, updateRates: answer,
+ cancel: quiet('the calculation still ends at its time limit'), giacCancel: quiet('the calculation still ends at its time limit'),
+ giacPresent: value('false: the engine works alone'), autoRatesAllowed: value('true: as before it was asked'),
+ loadState: value('null: the copy of the page is used'), saveState: say,
+ startLang: value('en'), deviceLocale: value('empty: the locale of the page'), deviceLang: value('en'), setLangAuto: value('en'),
+ setLang: quiet('the page keeps the language itself'),
+ setBarColors: quiet('a colour'), setAppearance: quiet('a colour'), pageReady: quiet('PageQueue.waited gives what waits after 15 s'),
+ appInfo: value('what could be read'), techInfo: value('what could be read'), installTime: value('0: not known'),
+ proInfo: value('billing none'), buyPro: say, restorePro: say, refreshPro: quiet('asked by the page itself; the state stays'),
+ setTestPro: quiet('a test build only'), reviewAvailable: value('false'), requestReview: quiet('Google Play decides whether its sheet is shown'),
+ setWidget: quiet('drawn again at the next answer'), setQuickLabels: quiet('drawn again at the next start'), pinWidget: value('failed: the steps by hand are shown'),
+ widgetCount: value('0'), addTile: event('quick'),
+ copy: say, openUrl: say, shareText: say, printHtml: say, arSettings: say,
+ shareImage: event('shared'), saveFile: event('saved'), openTextFile: event('import'), openBackupFile: event('backupfile'), openCadFile: event('cadfile'),
+ cadPart: value('empty'), cadDone: quiet('memory given back later'), occtSize: value('-1'), occtPart: value('empty'), occtDone: quiet('memory given back later'),
+ realBegin: value('false: drawn by the page'), realPart: value('false: drawn by the page'), realOpen: event('realview'),
+ arState: value('error'), arStart: event('armeasure')
+});
+function said(name) {
+ return !(Object.prototype.hasOwnProperty.call(CALLS, name) && CALLS[name].how === 'quiet');
+}
+return Object.freeze({ CALLS, said });
+})();
+// ---- core/src/persist.ts
+core.persist = (function () {
+var LINE_KINDS = core.history.ROW_KINDS;
+const KINDS = ['flag', 'count', 'text', 'data', 'expr', 'table'];
+const PARTS = ['history', 'notes', 'defs', 'settings', 'study'];
+const ROW_KINDS = ['engine', 'text', 'flag', 'count', 'data'];
+const PART = /^[A-Za-z0-9_]+$/;
+const isKept = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && x.kept === 1 && typeof x.nf === 'string';
+const isObject = (x) => !!x && typeof x === 'object';
+function mapPath(v, parts, f, at = '') {
+ if (!parts.length)
+  return typeof v === 'string' ? f(v, at.slice(1)) : v;
+ if (!isObject(v))
+  return v;
+ const [head, ...rest] = parts;
+ const o = v;
+ const names = head === '*' ? Object.keys(o) : Object.prototype.hasOwnProperty.call(o, head) ? [head] : [];
+ for (const k of names)
+  o[k] = mapPath(o[k], rest, f, at + '.' + k);
+ return o;
+}
+const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+function registry(table) {
+ const exact = new Map(), patterns = [];
+ for (const key of Object.keys(table)) {
+  const v = table[key], e = typeof v === 'string' ? { kind: v } : v;
+  const parts = key.split('.');
+  if (!parts.every((p) => p === '*' || PART.test(p)))
+   throw new TypeError('persist: "' + key + '" is not a key');
+  if (!e || KINDS.indexOf(e.kind) < 0)
+   throw new TypeError('persist: "' + key + '" has no kind');
+  if (e.kind === 'table') {
+   if (!(Array.isArray(e.fields) && e.fields.length) === !(typeof e.own === 'string' && e.own))
+    throw new TypeError('persist: the table "' + key + '" needs its fields or own (one of them)');
+   for (const p of e.fields || [])
+    if (!p || !p.split('.').every((q) => q === '*' || PART.test(q)))
+     throw new TypeError('persist: "' + p + '" of "' + key + '" is not a path');
+  }
+  else if (e.fields !== undefined || e.own !== undefined || e.words !== undefined)
+   throw new TypeError('persist: "' + key + '" is not a table (fields, own, words)');
+  if (e.words !== undefined && (!isObject(e.words) || !Object.keys(e.words).every((p) => (e.fields || []).indexOf(p) >= 0)))
+   throw new TypeError('persist: the words of "' + key + '" need fields');
+  for (const p of Object.keys(e.words || {}))
+   new RegExp(e.words[p], 'u');
+  if (e.part !== undefined && e.part !== null && PARTS.indexOf(e.part) < 0)
+   throw new TypeError('persist: "' + String(e.part) + '" of "' + key + '" is not a part');
+  if (e.file !== undefined && (typeof e.file !== 'boolean' || !e.part))
+   throw new TypeError('persist: the file of "' + key + '" needs its part');
+  if (e.rows !== undefined && (e.kind !== 'data' || !e.rows || typeof e.rows !== 'object' || !Object.keys(e.rows).every((f) => ROW_KINDS.indexOf(e.rows[f]) >= 0)))
+   throw new TypeError('persist: the rows of "' + key + '" need the kind data and a kind for each field');
+  const frozen = Object.freeze({ kind: e.kind, fields: e.fields ? Object.freeze(e.fields.slice()) : undefined, own: e.own, words: e.words,
+   part: e.part, file: e.file, rows: e.rows ? Object.freeze(Object.assign({}, e.rows)) : undefined });
+  if (parts.indexOf('*') < 0)
+   exact.set(key, frozen);
+  else
+   patterns.push({ re: new RegExp('^' + parts.map((p) => (p === '*' ? '[A-Za-z0-9_]+' : p)).join('\\.') + '$'), key, e: frozen });
+ }
+ const entry = (key) => {
+  if (typeof key !== 'string')
+   return null;
+  const e = exact.get(key);
+  if (e)
+   return e;
+  for (const p of patterns)
+   if (p.re.test(key))
+    return p.e;
+  return null;
+ };
+ const through = (x, f) => {
+  const at = x.search(/\/\/\s*\p{L}[^-\d()[\]{}=+*/^#−×÷]*$/u);
+  return at < 0 ? f(x) : f(x.slice(0, at)) + x.slice(at);
+ };
+ const write = (e, v, form) => {
+  let t = copy(v), some = false;
+  const d = {};
+  for (const p of e.fields || ['']) {
+   const words = e.words && e.words[p] ? new RegExp(e.words[p], 'u') : null;
+   t = mapPath(t, p ? p.split('.') : [], (x, at) => {
+    const word = !!words && words.test(x), y = word ? x : through(x, form.toEngine);
+    if (word ? /[.,;]/.test(x) : through(y, form.toShown) !== x) {
+     d[at] = x;
+     some = true;
+    }
+    return y;
+   });
+  }
+  return some ? { t, d } : { t };
+ };
+ const read = (e, t, kept, form) => {
+  const d = isObject(kept.d) ? kept.d : {};
+  let out = copy(t);
+  for (const p of e.fields || [''])
+   out = mapPath(out, p ? p.split('.') : [], (y, at) => {
+    const x = Object.prototype.hasOwnProperty.call(d, at) ? d[at] : null;
+    return typeof x === 'string' && (kept.nf === form.nf || x === y) ? x : through(y, form.toShown);
+   });
+  return out;
+ };
+ return Object.freeze({
+  entry,
+  keys: () => Object.keys(table),
+  fits(key, v) {
+   const e = entry(key);
+   if (!e)
+    return false;
+   if (e.kind === 'flag')
+    return typeof v === 'boolean';
+   if (e.kind === 'count')
+    return typeof v === 'number' && isFinite(v);
+   if (e.kind === 'text' || e.kind === 'expr')
+    return typeof v === 'string';
+   if (e.kind === 'table')
+    return isObject(v) || typeof v === 'string' || v === null;
+   return v !== undefined;
+  },
+  encode(key, v, form) {
+   const e = entry(key);
+   if (!e || (e.kind !== 'expr' && e.kind !== 'table') || (e.kind === 'table' && e.own))
+    return v;
+   if (e.kind === 'expr' ? typeof v !== 'string' : !isObject(v))
+    return v;
+   const { t, d } = write(e, v, form);
+   return Object.assign({ kept: 1, nf: form.nf }, e.kind === 'expr' ? { e: t } : { t }, d ? { d } : {});
+  },
+  resetKeys(part, present) {
+   const out = [];
+   for (const [key, e] of exact)
+    if (e.part === part)
+     out.push(key);
+   for (const key of present || [])
+    if (typeof key === 'string' && !exact.has(key) && out.indexOf(key) < 0) {
+     const e = entry(key);
+     if (e && e.part === part)
+      out.push(key);
+    }
+   return out;
+  },
+  filePart(key) {
+   const e = entry(key);
+   return e && e.part && e.file !== false ? e.part : '';
+  },
+  decode(key, stored, form) {
+   const e = entry(key);
+   if (!e || !isKept(stored) || (e.kind !== 'expr' && e.kind !== 'table') || (e.kind === 'table' && e.own))
+    return stored;
+   if (e.kind === 'expr')
+    return typeof stored.e === 'string' ? read(e, stored.e, stored, form) : stored;
+   return isObject(stored.t) ? read(e, stored.t, stored, form) : stored;
+  }
+ });
+}
+const k = (kind, part, more) => Object.freeze(Object.assign({ kind, part }, more || {}));
+const t = (part, ...fields) => k('table', part, { fields: Object.freeze(fields) });
+const ROW = LINE_KINDS;
+const COMMENT = '^\\s*(#(?![\\d?])|\\/\\/)';
+const CELL_WORDS = COMMENT + '|^[^0-9０-９]*$|^(?=[\\p{L}\\d\\s.,:]*$)([^]*[^\\d.])?(?!\\d{1,3}(\\.\\d{3})+(?![\\d.]))\\d+(\\.\\d+){2,}';
+const CELL = new RegExp(CELL_WORDS, 'u');
+const cellWord = (text) => CELL.test(text);
+const TOOL_WORDS = '^(?!(?![^]*(?:([.,])\\d+\\1\\d|[.,;]{2}))(?=\\D*\\d)(?:(?=[^]*\\d[.,]\\d)[\\s\\d.,;()+−–-]+|\\s*[+−–-]?\\d*(?:[.,]\\d+)?(?:[eE][+−-]?\\d+)?\\s*[^\\d.,;:=|(){}\\[\\]\\n]*)$)';
+const PAGE_KEYS = Object.freeze({
+ 'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('data', 'history'),
+ 'qalc.memory': k('data', 'history'), 'qalc.ansnos': k('data', 'history'), 'qalc.histimport': k('count', 'history', { file: false }),
+ 'qalc.notes': k('table', 'notes', { fields: Object.freeze(['memos.*.lines.*', 'memos.*.table.rows.*.*', 'memos.*.table.cols.*.f']), words: Object.freeze({ 'memos.*.lines.*': COMMENT, 'memos.*.table.rows.*.*': CELL_WORDS }) }),
+ 'qalc.practice.redo': k('data', 'study'), 'qalc.physics.own': t('study', '*.eq'), 'qalc.tool.physics': t('study', 'vals.*.*', 'own.eq', 'own.vals.*'),
+ 'qalc.tool.practice': k('data', 'study'), 'qalc.learn': k('data', 'study'), 'qalc.symlearned': k('data', 'study'),
+ 'qalc.settings': k('data', 'settings'), 'qalc.touched': k('data', 'settings'), 'qalc.lang': k('text', 'settings'),
+ 'qalc.langsys': k('text', 'settings', { file: false }),
+ 'qalc.conv.recent': k('data', 'settings'), 'qalc.tools.recent': k('data', 'settings'), 'qalc.lists.tab': k('text', 'settings'),
+ 'qalc.area.mode': k('text', 'settings'), 'qalc.vol.signed': k('flag', 'settings'), 'qalc.tablecopy': k('text', 'settings'),
+ 'qalc.tbopen': k('flag', 'settings'), 'qalc.symfield': k('text', 'settings'), 'qalc.sympins': k('data', 'settings'),
+ 'qalc.symrecent': k('data', 'settings'), 'qalc.symreplace': k('flag', 'settings'), 'qalc.prog': k('data', 'settings'),
+ 'qalc.plot.mode': k('text', 'settings'), 'qalc.plot.equal': k('flag', 'settings'), 'qalc.plot.sliders': k('data', 'settings'),
+ 'qalc.plot3d.res': k('text', 'settings'), 'qalc.plot3d.rims': k('data', 'settings'), 'qalc.plot3d.see': k('data', 'settings'),
+ 'qalc.plot3d.sliders': k('data', 'settings'), 'qalc.digits.*': k('data', 'settings'), 'qalc.tool.fmt0': k('text', 'settings'),
+ 'qalc.plot.exprs': k('expr', 'settings'), 'qalc.plot.min': k('expr', 'settings'), 'qalc.plot.max': k('expr', 'settings'),
+ 'qalc.plot.param.min': k('expr', 'settings'), 'qalc.plot.param.max': k('expr', 'settings'), 'qalc.plot.polar.min': k('expr', 'settings'),
+ 'qalc.plot.polar.max': k('expr', 'settings'), 'qalc.plot3d.exprs': k('expr', 'settings'), 'qalc.plot3d.xmin': k('expr', 'settings'),
+ 'qalc.plot3d.xmax': k('expr', 'settings'), 'qalc.plot3d.ymin': k('expr', 'settings'), 'qalc.plot3d.ymax': k('expr', 'settings'),
+ 'qalc.area': t('settings', 'a', 'b'),
+ 'qalc.conv': t('settings', 'va', 'vb'), 'qalc.plot.equalFor': t('settings', 'exprs'), 'qalc.plot3d.equal': t('settings', 'exprs'),
+ 'qalc.tool.vtable': t('settings', 'a', 'b', 'step'), 'qalc.stl': t('settings', 'mm'), 'qalc.rev': t('settings', 'k', 'sk', 'own'),
+ 'qalc.vol.custom': t('settings', 'vals.*.*'), 'qalc.shapes': t('settings', 'v.*.*', 'amt.*', 'dv'),
+ 'qalc.profile': t('settings', 'shrink', 'rows.*.*', 'inner.*.*', 'dv'), 'qalc.sections': t('settings', 'rows.*.*', 'a', 'b', 'grid.*.*'),
+ 'qalc.forms': t('settings', '*.vals.*'),
+ 'qalc.stats': k('table', 'settings', { own: 'fmt' }), 'qalc.tool.*': k('table', 'settings', { own: 'f' }),
+ 'qalc.it.setvars': k('data', 'defs'), 'qalc.it.code': k('text', 'settings'), 'qalc.it.stepsopen': k('flag', 'settings'),
+ 'qalc.it.*': k('table', 'settings', { fields: Object.freeze(['*', 'v.*.*']), words: Object.freeze({ '*': TOOL_WORDS, 'v.*.*': TOOL_WORDS }) }),
+ 'qalc.ar': t('settings', 'mat.own'),
+ 'qalc.ansFromPage': k('flag', null), 'qalc.defaults115': k('flag', null), 'qalc.hedittip': k('flag', null), 'qalc.moved112': k('flag', null),
+ 'qalc.natural122': k('flag', null), 'qalc.plot.ok': k('flag', null), 'qalc.plot3d.ok': k('flag', null), 'qalc.rev3dfree': k('flag', null),
+ 'qalc.revhint': k('flag', null), 'qalc.shape3dfree': k('flag', null), 'qalc.angle221': k('flag', null),
+ 'qalc.langinit': k('count', null), 'qalc.rates.try': k('count', null), 'qalc.backup.last': k('count', null), 'qalc.backup.saving': k('count', null),
+ 'qalc.trycadon': k('count', null), 'qalc.news': k('text', null), 'qalc.mark122': k('text', null), 'qalc.backuptip': k('text', null),
+ 'qalc.skintip': k('text', null), 'qalc.try3d': k('text', null), 'qalc.trycad': k('text', null), 'qalc.review': k('data', null),
+ 'qalc.rpn': k('data', null), 'qalc.resetundo': k('data', null), 'qalc.resetstep': k('data', null),
+ 'qalc.nfcache': k('data', null), 'qalc.dev.*': k('text', null), 'qalc.tempfuncs': k('data', null)
+});
+return Object.freeze({ registry, cellWord, PAGE_KEYS });
+})();
+// ---- core/src/result.ts
+core.result = (function () {
+var parseDec = core.numbers.parseDec, decEq = core.numbers.decEq, decText = core.numbers.decText, fitsShown = core.numbers.fitsShown;
+function shownDec(shown) {
+ const d = parseDec(plain(shown));
+ return d ? decText(d) : null;
+}
+const plain = (shown) => String(shown == null ? '' : shown).replace(/\s*(?:円|%)$/, '').replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/×10\^([+-]?\d+)$/, 'e$1');
+function isShownRounded(shown, value) {
+ return !decEq(plain(shown), value);
+}
+function valueForNext(r) {
+ if (r.exact !== null && parseDec(r.exact))
+  return r.exact;
+ if (r.approx)
+  return null;
+ return shownDec(r.shown);
+}
+function roundingOf(value, shown) {
+ const s = shownDec(shown), raw = plain(shown);
+ if (s === null || !parseDec(value))
+  return null;
+ const t = /^[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(raw) ? raw.replace(/^\+/, '') : s;
+ for (const how of ['near', 'down', 'up'])
+  if (fitsShown(value, t, how))
+   return how;
+ return null;
+}
+const SIGNED_DEC = /^[−-]?\d+(?:\.\d+)?(?:[eE][−+-]?\d+)?$/;
+function exactOperand(t) {
+ const s = String(t == null ? '' : t).trim();
+ if (!s)
+  return { kind: 'unavailable', reason: 'text' };
+ return SIGNED_DEC.test(s) ? { kind: 'decimal', text: s } : { kind: 'exactExpr', engineText: s };
+}
+function approxOperand(center, radius, digits) {
+ if (!SIGNED_DEC.test(center) || !SIGNED_DEC.test(radius))
+  throw new RangeError('approxOperand: two decimals, not ' + JSON.stringify([center, radius]));
+ return { kind: 'approx', center, radius, digits };
+}
+function noOperand(reason) { return { kind: 'unavailable', reason }; }
+function operandText(op) {
+ return op.kind === 'decimal' ? op.text : op.kind === 'exactExpr' ? op.engineText : op.kind === 'approx' ? op.center + '±' + op.radius : null;
+}
+function operandDecimal(op) {
+ const t = op.kind === 'decimal' ? op.text : op.kind === 'approx' ? op.center : null;
+ return t === null ? null : t.replace(/−/g, '-');
+}
+return Object.freeze({ shownDec, isShownRounded, valueForNext, roundingOf, exactOperand, approxOperand, noOperand, operandText, operandDecimal });
+})();
+// ---- core/src/settings.ts
+core.settings = (function () {
+const text = (v, d) => (typeof v === 'string' ? v : d);
+const whole = (v, d) => (typeof v === 'number' && Number.isSafeInteger(v) ? v : d);
+function snapshot(src) {
+ if (!src || !src.nf || typeof src.nf.dec !== 'string' || typeof src.nf.group !== 'string')
+  throw new TypeError('snapshot: a number format { dec, group } is needed');
+ if (!src.money || typeof src.money.cur !== 'string' || !Number.isSafeInteger(src.money.dec) || src.money.dec < 0 || src.money.dec > 4)
+  throw new TypeError('snapshot: the money { cur, dec 0 to 4 } is needed');
+ const s = src.settings || {};
+ return Object.freeze({
+  nf: Object.freeze({ dec: src.nf.dec, group: src.nf.group }),
+  money: Object.freeze({ cur: src.money.cur, dec: src.money.dec }),
+  lang: text(src.lang, 'en'),
+  angle: text(s.angle, 'rad'),
+  display: Object.freeze({ digits: whole(s.precision, 15), maxDecimals: whole(s.max_decimals, -1), grouping: s.grouping !== false, notation: text(s.notation, 'auto'), fraction: text(s.fraction, 'auto') }),
+  calc: Object.freeze({ precision: whole(s.precision, 15), approx: text(s.approx, 'auto'), complex: text(s.complex, 'rect'), units: text(s.units, 'optimal') }),
+  pro: src.pro === true
+ });
+}
+function touchedNames(v, known) {
+ if (!Array.isArray(v))
+  return null;
+ const out = [];
+ for (const k of v)
+  if (typeof k === 'string' && known.includes(k) && !out.includes(k))
+   out.push(k);
+ return out;
+}
+return Object.freeze({ snapshot, touchedNames });
+})();
+// ---- core/src/shop.ts
+core.shop = (function () {
+var exactDec = core.numbers.exactDec, roundExact = core.numbers.roundExact, decOf = core.numbers.decOf, decText = core.numbers.decText, decAdd = core.numbers.decAdd, decMul = core.numbers.decMul, decCmp = core.numbers.decCmp, exprText = core.numbers.exprText, frac = core.numbers.frac, dec = core.numbers.dec;
+function toMoney(m) {
+ return m && Number.isInteger(m.dec) && m.dec >= 0 && m.dec <= 4 ? Object.freeze({ dec: m.dec }) : null;
+}
+const mustMoney = (m) => { const c = toMoney(m); if (!c)
+ throw new RangeError('money: decimals 0 to 4, not ' + JSON.stringify(m)); return c; };
+function toPeople(t) {
+ const d = decOf(t);
+ if (!d || d.e < 0)
+  return null;
+ const n = d.m * 10n ** BigInt(d.e);
+ return n >= 1n ? n : null;
+}
+function toAmountDec(t) { const d = decOf(t); return d && d.m >= 0n ? d : null; }
+function toRate(t, open) {
+ const d = decOf(t), c = d ? decCmp(d, dec(100n, 0)) : 1;
+ return d && d.m >= 0n && (open ? c < 0 : c <= 0) ? d : null;
+}
+function toStep(t) { const d = decOf(t); return d && d.m > 0n ? d : null; }
+function moneyStepText(money) { const m = mustMoney(money); return m.dec ? '0.' + '0'.repeat(m.dec - 1) + '1' : '1'; }
+function moneyScale(money) { const m = mustMoney(money); const p = '1' + '0'.repeat(m.dec); return m.dec ? ' × ' + p + ') / ' + p : ')'; }
+function roundFn(mode) { return mode === 'down' ? 'floor' : mode === 'up' ? 'ceil' : 'round'; }
+const mustFrac = (t) => { const f = exactDec(t); if (!f)
+ throw new RangeError('a box not checked as a decimal'); return f; };
+const decOfAmount = (a) => (a.kind === 'num' ? a.dec : a.kind === 'empty' ? '0' : null);
+function price(q, money) {
+ const M = toMoney(money);
+ if (!M)
+  return { bad: 'money' };
+ const pt = q.price.kind === 'num' ? q.price.dec : null, P0 = pt === null ? null : toAmountDec(pt);
+ if (pt === null || !P0)
+  return { bad: 'price' };
+ const tt = decOfAmount(q.tax), T0 = tt === null ? null : toRate(tt, true);
+ if (tt === null || !T0)
+  return { bad: 'tax' };
+ const ot = q.add ? decOfAmount(q.off) : '0', o2t = q.add ? decOfAmount(q.off2) : '0';
+ const O0 = ot === null ? null : toRate(ot, false), O20 = o2t === null ? null : toRate(o2t, false);
+ if (!O0 || !O20)
+  return { bad: O0 ? 'off2' : 'off' };
+ const oT = ot, o2T = o2t;
+ const u = moneyStepText(M), fn = roundFn(q.mode), m = q.mode, scale = moneyScale(M);
+ const P = mustFrac(pt), T = mustFrac(tt), O = mustFrac(oT), O2 = mustFrac(o2T);
+ const mul = (a, b) => frac(a[0] * b[0], a[1] * b[1]);
+ const less = (p) => frac(100n * p[1] - p[0], 100n * p[1]);
+ const more = (p) => frac(100n * p[1] + p[0], 100n * p[1]);
+ const units = (r) => decText(dec(r, -M.dec));
+ if (q.add) {
+  const afterF = mul(mul(P, less(O)), less(O2)), after = roundExact(afterF, m, u).r, total = roundExact(mul(afterF, more(T)), m, u).r;
+  const disc = `${exprText(pt)}${oT !== '0' ? ` × (1 − ${exprText(oT)}%)` : ''}${o2T !== '0' ? ` × (1 − ${exprText(o2T)}%)` : ''}`;
+  return { add: true, total: units(total), after: units(after), tax: units(total - after), saved: units(roundExact(mul(P, more(T)), m, u).r - total),
+   totalExpr: `${fn}(${disc} × (1 + ${exprText(tt)}%)${scale}`, afterExpr: `${fn}(${disc}${scale}` };
+ }
+ const before = roundExact(frac(P[0] * 100n * T[1], P[1] * (100n * T[1] + T[0])), m, u).r;
+ return { add: false, before: units(before), tax: decText(decAdd(P0, dec(-before, -M.dec))),
+  beforeExpr: `${fn}(${exprText(pt)} / (1 + ${exprText(tt)}%)${scale}` };
+}
+function split(t, n, u) {
+ const T = t.kind === 'num' ? toAmountDec(t.dec) : null;
+ if (!T)
+  return { bad: 'total' };
+ const N = n.kind === 'num' ? toPeople(n.dec) : null;
+ if (!N)
+  return { bad: 'n' };
+ const U = toStep(u);
+ if (!U)
+  return { bad: 'unit' };
+ const people = dec(N, 0);
+ const per = decMul(people, U), e = Math.min(T.e, per.e);
+ const x = T.m * 10n ** BigInt(T.e - e), y = per.m * 10n ** BigInt(per.e - e);
+ const downK = x / y, upK = x % y === 0n ? downK : downK + 1n;
+ const up = decMul(dec(upK, 0), U), down = decMul(dec(downK, 0), U);
+ const nT = exprText(decText(people)), uT = exprText(decText(U)), tT = exprText(decText(T));
+ return { up: decText(up), down: decText(down), over: decText(decAdd(decMul(up, people), dec(-T.m, T.e))), short: decText(decAdd(T, dec(-decMul(down, people).m, down.e))),
+  upExpr: `ceil(${tT} / ${nT} / ${uT}) × ${uT}`, downExpr: `floor(${tT} / ${nT} / ${uT}) × ${uT}` };
+}
+function splitExact(t, n, money) {
+ const M = toMoney(money), d = toAmountDec(t), N = toPeople(n);
+ if (!M || !d || !N)
+  return null;
+ const k = d.e + M.dec;
+ if (k < 0 && d.m % (10n ** BigInt(-k)) !== 0n)
+  return null;
+ const big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k);
+ return { total: big, share: big / N, more: big % N, people: N };
+}
+function unitsText(a, money) {
+ const D = mustMoney(money).dec, U = 10n ** BigInt(D);
+ const neg = a < 0n, b = neg ? -a : a;
+ return (neg ? '-' : '') + (D ? (b / U) + '.' + String(b % U).padStart(D, '0') : String(b));
+}
+return Object.freeze({ toMoney, toPeople, toAmountDec, toRate, toStep, moneyStepText, moneyScale, roundFn, price, split, splitExact, unitsText });
 })();
 // ---- core/src/typed.ts
 core.typed = (function () {

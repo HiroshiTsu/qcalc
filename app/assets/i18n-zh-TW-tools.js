@@ -2522,7 +2522,6 @@
     "t.the-sign-is-not-c-d-or-f.6d7067": "符號 {0} 不是 C、D 或 F",
     "t.up-to-letters.c4379a": "最多 {0} 個字",
     "t.not-known-here-exp-ln-abs.0bafbe": "這裡不能用：{0}（√、exp、ln、abs）",
-    "t.a-is-missing.2f8601": "缺少「)」",
     "t.not-understood-at.6db5f9": "「{0}」這裡讀不懂",
     "t.a-base-is-a-whole-number.78e68e": "基數是 2 到 36 的整數",
     "t.from-base.2e0ba7": "原本的基數",

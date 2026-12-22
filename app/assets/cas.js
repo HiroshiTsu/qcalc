@@ -59,7 +59,8 @@
       }
       case 'prod': return n.x.slice(1).reduce((q, m, i) => {
         // (2k, 3M: a thousand and a million right after a number, as the engine is given them)
-        const p = n.x[i].v, big = n.side && p.k === 'num' && m.v.k === 'name' && m.v.as === 'word' ? { k: '1000', M: '1000000' }[m.v.name] : undefined;
+        const p = n.x[i].v, thousand = (v) => (n.side && p.k === 'num' && v.k === 'name' && v.as === 'word' ? { k: '1000', M: '1000000' }[v.name] : undefined), big = thousand(m.v);
+        if (m.v.k === 'pow' && thousand(m.v.base)) no(); // (2k² is (2·1000)² for the engine, not 2·k²)
         return bin(m.op === '×' ? '*' : m.op === '/' ? '/' : no(), q, big ? num(big) : of(m.v));
       }, of(n.x[0].v));
       case 'post': return /^!+$/.test(n.op) ? { t: 'fact', n: n.op.length, a: of(n.x) } : no();

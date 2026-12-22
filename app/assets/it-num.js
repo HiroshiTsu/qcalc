@@ -221,45 +221,27 @@
   Object.assign(Q._.num, { zoned, unzone });
 
   // ------------------------------------------------------------ an expression worked out in several ways (for the errors)
-  // + − × ÷ ^, ( ), √ sqrt exp ln abs, π e; numbers in the language of the page. A tree: { n } or { op, a, b } or { f, a }
-  function exParse(text) {
-    const s = A.toInternal(String(text)).replace(/[−–]/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/√/g, 'sqrt').replace(/π/g, 'pi');
-    if (s.length > 300) throw SetErr('t.up-to-letters.c4379a', 'Up to {0} letters', '{0} 文字までです', 300);
-    let i = 0;
-    const ws = () => { while (s[i] === ' ') i++; };
-    const peek = () => { ws(); return s[i]; };
-    function prim() {
-      ws();
-      const m = /^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(s.slice(i));
-      if (m) { i += m[0].length; return { n: m[0] }; }
-      const w = /^[a-z]+/i.exec(s.slice(i));
-      if (w) {
-        i += w[0].length;
-        const name = w[0].toLowerCase();
-        if (name === 'pi') return { c: 'pi' };
-        if (name === 'e') return { c: 'e' };
-        if (['sqrt', 'exp', 'ln', 'abs'].indexOf(name) < 0) throw SetErr('t.not-known-here-exp-ln-abs.0bafbe', 'Not known here: {0} (√ exp ln abs)', 'ここでは使えません：{0}（√・exp・ln・abs）', name);
-        const a = peek() === '(' ? prim() : pow();
-        return { f: name, a };
+  // ((2.2.1, S4 of handoff/plan/one-parser-221.md) read by the one parser, as the engine is given it (.src); until then by a small reader here, for which 2x3, |x|,
+  // 5% and x² were not understood) the operations one by one, + − × ÷ ^, √ sqrt exp ln abs, π e: a tree { n } or { op, a, b } or { f, a } or { c }
+  const EX_FN = ['sqrt', 'exp', 'ln', 'abs'];
+  function exRead(text) {
+    const r = H.readTyped(text, [], 300), bin = (op, a, b) => ({ op, a, b });
+    const unknown = (n) => SetErr('t.not-known-here-exp-ln-abs.0bafbe', 'Not known here: {0} (√ exp ln abs)', 'ここでは使えません：{0}（√・exp・ln・abs）', n);
+    const of = (n) => {
+      switch (n.k) {
+        case 'num': if (!/^0[xbo]/i.test(n.text)) return { n: n.text.replace('−', '-') }; break;
+        case 'name': if (n.name === 'pi' || n.name === 'π') return { c: 'pi' }; if (n.name === 'e') return { c: 'e' }; throw unknown(n.name);
+        case 'group': return of(n.x);
+        case 'neg': return { op: 'neg', a: of(n.x) };
+        case 'pow': return bin('^', of(n.base), of(n.exp));
+        case 'prod': if (n.x.every((m, i) => !i || m.op === '×' || m.op === '/')) return n.x.slice(1).reduce((q, m) => bin(m.op === '/' ? '/' : '*', q, of(m.v)), of(n.x[0].v)); break;
+        case 'sum': return n.x.slice(1).reduce((q, t) => bin(t.sign === '−' ? '-' : '+', q, of(t.v)), n.x[0].sign === '−' ? { op: 'neg', a: of(n.x[0].v) } : of(n.x[0].v));
+        case 'call': if (n.args.length === 1 && !n.inverse && n.base === undefined && EX_FN.includes(n.name)) return { f: n.name, a: of(n.args[0]) }; throw unknown(n.name);
+        default:
       }
-      if (peek() === '(') { i++; const a = add(); if (peek() !== ')') throw SetErr('t.a-is-missing.2f8601', 'A “)” is missing', '「)」がありません'); i++; return a; }
-      throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', clipT(s.slice(i) || '…', 8));
-    }
-    function pow() { let a = prim(); if (peek() === '^') { i++; const b = unary(); a = { op: '^', a, b }; } return a; }
-    function unary() { if (peek() === '-') { i++; return { op: 'neg', a: unary() }; } if (peek() === '+') { i++; return unary(); } return pow(); }
-    function mul() { let a = unary(); for (;;) { const c = peek(); if (c === '*' || c === '/') { i++; a = { op: c, a, b: unary() }; } else return a; } }
-    function add() { let a = mul(); for (;;) { const c = peek(); if (c === '+' || c === '-') { i++; a = { op: c, a, b: mul() }; } else return a; } }
-    const t = add();
-    if (peek() !== undefined) throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', clipT(s.slice(i), 8));
-    return t;
-  }
-  // for the engine (the same expression)
-  function exEngine(t) {
-    if (t.n) return t.n;
-    if (t.c) return t.c;
-    if (t.f) return t.f + '(' + exEngine(t.a) + ')';
-    if (t.op === 'neg') return '(-(' + exEngine(t.a) + '))';
-    return '(' + exEngine(t.a) + ')' + t.op + '(' + exEngine(t.b) + ')';
+      throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', clipT(String(text).trim(), 8));
+    };
+    return r && { t: of(r.tree), src: r.src };
   }
   // ((2.1.0, I-06) a part of the expression as shown, for the notes: − × ÷ √, the decimal sign of the page, a fraction of two numbers
   // with "/", ( ) only where they are needed; a long one cut
@@ -430,7 +412,7 @@
   }
   // what is left of e after n terms: 1/n! + 1/(n+1)! + … (as a double)
   function eRest(n) { let f = 1, r = 0; for (let k = 2; k <= n; k++) f *= k; for (let k = n; k < n + 30; k++) { r += 1 / f; f *= k + 1; } return r; }
-  Object.assign(Q._.num, { exParse, exEngine, exShow, exFloat, exDec, dText, dblExact, eTerms });
+  Object.assign(Q._.num, { exRead, exShow, exFloat, exDec, dText, dblExact, eTerms });
 
   // ------------------------------------------------------------ the parts shown
   const bitSpans = (bits, F) => el('span', { class: 'it-ieee', dir: 'ltr' },
@@ -672,9 +654,9 @@
       input: (v) => v.x,
       compute: async (v, ctx) => {
         if (!String(v.x).trim()) return null;
-        const t = exParse(v.x);
+        const { t, src } = exRead(v.x);
         const k = Number(numIn(v.k, T('t.decimal-digits.3912e1', 'Decimal digits', '10 進の有効桁数'), { int: true, min: 1, max: 30 }));
-        const ex = await eng(exEngine(t));
+        const ex = await eng(src);
         if (ctx.stale()) return null;
         const evD = [], evS = [];
         const d = exFloat(t, (x) => x, evD), sg = exFloat(t, Math.fround, evS);
@@ -707,7 +689,7 @@
         if (!said.length && (first(evD, 'round') || (Number.isFinite(d) && ex && d !== exN))) say(T('t.rounding-the-numbers-are-not.622c81', 'Rounding: the numbers are not exact in base 2 (0.1 = 0.0(0011)₂), every step rounds', '丸め誤差：2 進数で正確に表せない数（0.1 = 0.0(0011)₂）を、計算のたびに丸めます'), first(evD, 'round') || { t }, T('t.to-check-the-error-column.b3df0a', 'To check: the Error column says how far each way is from the exact value; with decimal digits (the last rows) 0.1 is exact.', '確かめ方：「誤差」の列で、正確な値との差を見ます。10 進の桁（下の 2 行）なら 0.1 は正確です。'));
         const nT = eTerms(t);
         if (nT) say(TF('t.truncation-e-1-1-1-2-1-3.27a414', 'Truncation: e = 1 + 1 + 1/2! + 1/3! + … stopped after {0} terms; the rest (≈ {1}) is the truncation error', '打切り誤差：e = 1 + 1 + 1/2! + 1/3! + … を {0} 項でやめたので、残り（約 {1}）が打切り誤差です', nT, showN(eRest(nT), 3).replace(/^≈ /, '')), { t }, T('t.to-check-add-more-terms-what.5aa5af', 'To check: add more terms: what is left gets smaller (the row Truncation error, by the engine).', '確かめ方：項を増やすと、残りが小さくなります（エンジンの「打切り誤差」の行）。'));
-        const tr = nT ? await eng('e - (' + exEngine(t) + ')') : null;
+        const tr = nT ? await eng('e - (' + src + ')') : null;
         if (tr) rows.push([T('t.truncation-error-e-this.48ae3e', 'Truncation error (e − this)', '打切り誤差（e − この値）'), show(tr.v, tr.approx), '', '']);
         // (one note a cause; with no real value, the expression can go to the calculator, where it is worked out in the complex numbers)
         const sep = T('t.x.94c67d', '. ', '。');
