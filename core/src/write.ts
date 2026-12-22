@@ -1,6 +1,6 @@
 // QCalc core: a tree (tree.ts) written for the engine, with every bracket and every ×: nothing is left for the engine to guess (2.2.1, D-133). No value is worked
 // out here: a number goes as it was typed.
-import { other, unread, type Tree, type Factor } from './tree.ts';
+import { PERCENT_IN_BRACKETS, other, unread, type Tree, type Factor } from './tree.ts';
 import { isWhole } from './functions.ts';
 import { ownWhole } from './symbols.ts';
 import { WHOLE, LIMITS, VARIABLE_AT, inWord } from './vars.ts';
@@ -15,7 +15,7 @@ const TEXT_ARGS: ReadonlySet<string> = new Set(['atom', 'planet', 'code', 'base'
 
 const bare = (n: Tree): Tree => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n: Tree): boolean => (n.k === 'num' ? !/[eE]/.test(n.text) || /^0x/i.test(n.text) : n.k === 'name' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
-const isPercent = (n: Tree): boolean => { const y = bare(n), x = y.k === 'neg' ? bare(y.x) : y; return x.k === 'post' && (x.op === '%' || x.op === '‰'); };
+const isPercent = (n: Tree): boolean => { const y = PERCENT_IN_BRACKETS() ? bare(n) : n, x = y.k === 'neg' ? bare(y.x) : y; return x.k === 'post' && (x.op === '%' || x.op === '‰'); };
 
 function number(t: string): string { return t.replace('−', '-').replace(/\.$/, '').replace(/^\./, '0.'); }
 // as an operand: in brackets, unless it is one word

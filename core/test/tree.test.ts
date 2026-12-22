@@ -6,7 +6,7 @@ import { parse } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 import { useDefined } from '../src/symbols.ts';
 
-const sent = (t: string): string => { const n = parse(t); if (n.k === 'other') return 'other: ' + n.why; const e = forEngine(n); return typeof e === 'string' ? e : 'other: ' + e.other; };
+const sent = (t: string): string => { const n = parse(t); if (n.k === 'other') return 'other: ' + n.why; if (n.k === 'refused') return n.why + ': ' + [n.text, n.first, n.second].filter(Boolean).join(' | '); const e = forEngine(n); return typeof e === 'string' ? e : 'other: ' + e.other; };
 const all = (rows: Readonly<Record<string, string>>): void => { for (const [t, want] of Object.entries(rows)) assert.equal(sent(t), want, t); };
 
 test('TR1 the order of the signs, every bracket and × written', () => {
@@ -38,7 +38,13 @@ test('TR6 matrices: a space parts two elements where the row has no comma', () =
   all({ '[1 2; 3 4]': '[1, 2; 3, 4]', '[1 -2]': '[1, -2]', '[1 - 2]': '[1-2]', '[2, 6 969]': '[2, 6969]', '[1 000 2]': '[1, 000, 2]', '[5 m 3 m]': '[5*m, 3*m]', '[5% 10%]': '[5/100, 10/100]' });
 });
 test('TR7 a form that is not read is said, never guessed', () => {
-  for (const t of ['2+', '*3', '2)', '1.2.3', '10%%', '5 and 3 or 0', '1 2 3', '"abc', 'sin', '7 mod', '()', '6 m/2 m/s/s', '2ⁿ']) assert.match(sent(t), /^other: /, t);
+  for (const t of ['2+', '*3', '2)', '1.2.3', '5 and 3 or 0', '1 2 3', '"abc', 'sin', '7 mod', '()', '6 m/2 m/s/s', '2ⁿ']) assert.match(sent(t), /^other: /, t);
+});
+test('TR11 what is not worked out by decision, with what to say (the reviewer, 12-23 04:04)', () => {
+  all({
+    '2 0xF': 'digits: 2 0xF | 20xF | 2 × 0xF', '0xG': 'value: 0xG', '0x': 'value: 0x', '10%%': 'value: 10%%', '|[3, 4]|': 'bars: |[3, 4]| | abs([3, 4]) | norm([3, 4])', '(x+1)^2 to expand': 'target: expand',
+    '[1, 2; 3, 4]^T': 'transpose([1, 2; 3, 4])', '[5% 10%]': '[5/100, 10/100]', '2∗3': '2*3', '2﹢3': '2+3', '3inf': '3*∞', 'abs([3, 4])': 'abs([3, 4])', '10x+1': '(10*x)+1', '0xF': '0xF', '[2 0xF]': '[2, 0xF]', 'x^T': 'x^T'
+  });
 });
 test('TR8 the user’s names', () => {
   useDefined(() => ['rate', 'q'], (n) => n === 'f', (n) => n === 'q');

@@ -31,10 +31,23 @@ export type Tree = At & (
   | { readonly k: 'define'; readonly head: string; readonly x: Tree }
 );
 export type Unread = { readonly k: 'other'; readonly why: string };
+/** An expression that is not worked out, by decision, and why (the page says it): 'value': text is no value (0xG, 10%%); 'bars': text can be read in two ways, first or
+ * second; 'digits': a space between two numbers, first: joined, second: multiplied; 'target': text is nothing to convert to. */
+export type Refused = { readonly k: 'refused'; readonly why: 'value' | 'bars' | 'digits' | 'target'; readonly text: string; readonly first: string; readonly second: string };
+function refuse(why: Refused['why'], text: string, first = '', second = ''): never { throw Object.assign(new Error('refused: ' + why), { refused: { k: 'refused', why, text, first, second } }); }
+// ---------------------------------------------------------------- readings that the owner is still asked about, each in one place (2026-12-23)
+/** ln 5! is (ln 5)!, the ! of the outermost function without brackets; false: ln(5!). */
+const FACTORIAL_OF_BARE = true;
+/** 2 − (3%) is 2 · 0.97; false: 2 − 0.03 (write.ts). */
+export const PERCENT_IN_BRACKETS: () => boolean = () => true;
+/** 5 ⊕ 3 as the engine reads ⊕ (0, whether one of them only is true); 'xor': of the bits, 6. */
+const CIRCLED_PLUS = '⊕';
+// (6:2, a time or a quotient: no tree, the engine's own; diff(2t), the variable when none is given: the engine's own, variables() of write.ts)
 /** Throws: a form that is not read into a tree, and which. */
 export function other(form: string): never { throw Object.assign(new Error('other: ' + form), { form }); }
 /** What is given back for an error thrown by other, or by the stack that a deep expression filled. */
-export function unread(e: unknown): Unread {
+export function unread(e: unknown): Unread | Refused {
+  if (e instanceof Error && (e as { refused?: Refused }).refused) return (e as unknown as { refused: Refused }).refused;
   if (e instanceof RangeError) return { k: 'other', why: DEEPER };
   if (e instanceof Error && typeof (e as { form?: unknown }).form === 'string') return { k: 'other', why: (e as unknown as { form: string }).form };
   throw e;
@@ -142,6 +155,8 @@ function tokens(s: string): Tok[] {
     }
     if (t.k === 'num') {
       const L1 = last(), more = !!L1 && L1.k === 'num' && L1.b === t.a;
+      if (sp && L1 && L1.k === 'num' && !row() && !ofPower() && /^0[xbo]/i.test(v) && !/^0[xbo]/i.test(L1.v)) refuse('digits', L1.v + ' ' + v, L1.v + v, L1.v + ' × ' + v); // (2 0xF, as 1 2)
+      if (v === '0' && /^x/i.test(c)) { const w = /^0[\p{L}\p{N}_]*/u.exec(s.slice(t.a, t.a + 40)); refuse('value', w ? w[0] : v); } // (0xG, 0x: digits of base 16 are meant)
       if (more) { // (the .5 of ln2.5x)
         if (!/^\.\d/.test(v) || L1!.v.includes('.')) other('two numbers together');
         out.pop(); out.push(Object.assign({}, L1, { v: L1!.v + v, b: t.b })); continue;
@@ -322,6 +337,8 @@ function rows(t: Tok[], own: ReadonlySet<string>): Tok[] {
 // ---------------------------------------------------------------- the grammar
 // (while it is read: what a divisor after it takes in, see over)
 type Made = Tree & { spaced?: boolean; lone?: boolean; wide?: boolean };
+// what is done to an expression, and no unit and no form of an answer: (x+1)^2 to expand (the engine took it for the letters e x p a n d)
+const NO_TARGET = /^(?:expand|expanded|simplify|simplified|collect|solve|diff|derivative|integrate|integral|limit|plot|graph|sum|product|calculate|evaluate)$/i;
 const DEEP = 1000;
 // (nested too deeply: the engine takes fewer levels than are read here)
 const DEEPER = 'too deep';
@@ -361,6 +378,7 @@ class Reader {
         const x = this.t[this.p]; this.p = this.t.length;
         e = { k: 'to', x: e, to: dated(this.s.slice(x.b).trim()), a: from, b: this.s.length };
         if (e.to === '') this.wrong('to nothing');
+        if (NO_TARGET.test(e.to)) refuse('target', e.to);
       } else if (this.word('where')) {
         this.p++;
         const by: Tree[] = [];
@@ -455,6 +473,7 @@ class Reader {
         const e = this.expr(0), c = this.peek();
         this.inNorm = was;
         if (c && c.k === 'op' && c.v === x.v && c.side !== 1) this.p++; else if (c) this.wrong('a bar');
+        if (x.v === '|' && e.k === 'matrix') { const m = this.s.slice(e.a, e.b); refuse('bars', this.s.slice(x.a, this.at(x.a).b), 'abs(' + m + ')', 'norm(' + m + ')'); } // (|[3, 4]|: of each element, or the length)
         return Object.assign({ k: 'call' as const, name: x.v === '|' ? 'abs' : 'norm', args: [e], bare: false }, this.at(x.a));
       }
       case '√': case '∛': case '∜': return this.called({ ...x, k: 'fn', v: x.v === '√' ? 'sqrt' : x.v === '∛' ? 'cbrt' : 'root4' });
@@ -530,7 +549,7 @@ class Reader {
       const x = this.peek();
       if (!x) break;
       if (barred && x.k !== 'sup' && !(x.k === 'op' && x.v === '^')) break;
-      if (root && (x.sp || (x.k === 'op' && /^!/.test(x.v)))) break;
+      if (root && (x.sp || (FACTORIAL_OF_BARE && x.k === 'op' && /^!/.test(x.v)))) break;
       if (x.k === 'sup') { if (rbp >= 40) break; this.p++; left = Object.assign({ k: 'pow' as const, base: left as Tree, exp: supOf(x) }, this.at(from)); continue; }
       if (!(x.k === 'name' && LOGIC[x.v]) && this.between()) {
         if (rbp >= 20) break;
@@ -554,7 +573,7 @@ class Reader {
         const n = logic === 'xor' ? 4.2 : 3; // (5 xor 3 & 1 is 5 xor (3 & 1), 5 xor 3 | 2 (5 xor 3) | 2)
         if (rbp >= n) break;
         this.p++;
-        left = this.row(left, x.v, this.expr(n), from);
+        left = this.row(left, x.v === '⊕' ? CIRCLED_PLUS : x.v, this.expr(n), from);
         continue;
       }
       if (x.k === 'name' && !x.unk && (x.v === 'to' || x.v === 'where')) break;
@@ -570,7 +589,7 @@ class Reader {
             continue;
           }
           if (rbp >= 29 || (tight && x.sp)) break;
-          if (left.k === 'post' && left.op === v) this.wrong('two percent signs');
+          if (left.k === 'post' && left.op === v) refuse('value', this.s.slice(left.a, x.b));
           this.p++; left = Object.assign({ k: 'post' as const, op: v, x: left as Tree }, this.at(from)); continue;
         }
         if (/^!/.test(v)) { if (rbp >= 40) break; this.p++; left = Object.assign({ k: 'post' as const, op: v, x: left as Tree }, this.at(from)); continue; }
@@ -630,7 +649,12 @@ class Reader {
           left = over(product(left, v === '×' ? '×' : '/', b, false, from), was || (v === '×' && b.spaced), v === '×' && b.lone);
           continue;
         }
-        if (v === '^') { if (rbp >= 30) break; this.p++; left = Object.assign({ k: 'pow' as const, base: left as Tree, exp: this.expr(29, false, root) as Tree }, this.at(from)); continue; }
+        if (v === '^') {
+          if (rbp >= 30) break;
+          const T = this.peek(1), inner = left.k === 'group' ? left.x : left;
+          if (inner.k === 'matrix' && T && T.k === 'name' && !T.unk && T.v === 'T' && !own('T') && !this.op('(', 2)) { this.p += 2; left = Object.assign({ k: 'call' as const, name: 'transpose', args: [inner as Tree], bare: false }, this.at(from)); continue; } // ([1, 2; 3, 4]^T)
+          this.p++; left = Object.assign({ k: 'pow' as const, base: left as Tree, exp: this.expr(29, false, root) as Tree }, this.at(from)); continue;
+        }
         if (v === '∩' || v === '∖') { const n = v === '∩' ? 5.5 : 5.7; if (rbp >= n) break; this.p++; left = over(product(left, v, this.expr(n), false, from), false, false); continue; }
         if (v === '∠') { if (rbp >= 20) break; this.p++; left = over(product(left, v, this.expr(20), false, from), false, false); continue; }
         if (!this.starts(x)) break;
@@ -674,8 +698,9 @@ function product(l: Made, op: string, r: Made, side: boolean, from: number): Mad
   return { k: 'prod', side, x: [{ op: '', v: l }, { op, v: r }], a: from, b: r.b };
 }
 
-/** The tree of an expression as it is typed (the decimal sign "."; the width of the characters made one); k 'other': a form that is not read yet, and why. */
-export function parse(typed: string): Tree | Unread {
+/** The tree of an expression as it is typed (the decimal sign "."; the width of the characters made one); k 'other': a form that is not read yet, and why; k 'refused': one
+ * that is not worked out. */
+export function parse(typed: string): Tree | Unread | Refused {
   try { return parseIn(typed); } catch (e) { return unread(e); }
 }
 function parseIn(typed: string): Tree {

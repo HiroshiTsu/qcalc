@@ -3562,8 +3562,14 @@ var scan = core.lex.scan;
 var ENGINE_GREEK = core.symbols.ENGINE_GREEK, GREEK_FN = core.symbols.GREEK_FN, barsOf = core.symbols.barsOf, givenNames = core.symbols.givenNames, ownFunction = core.symbols.ownFunction;
 var CALL_NAMES = core.functions.CALL_NAMES, REST_NAMES = core.functions.REST_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, isBare = core.functions.isBare, isOther = core.functions.isOther, isPowered = core.functions.isPowered;
 var inWord = core.vars.inWord, longUnit = core.vars.isUnit;
+function refuse(why, text, first = '', second = '') { throw Object.assign(new Error('refused: ' + why), { refused: { k: 'refused', why, text, first, second } }); }
+const FACTORIAL_OF_BARE = true;
+const PERCENT_IN_BRACKETS = () => true;
+const CIRCLED_PLUS = '⊕';
 function other(form) { throw Object.assign(new Error('other: ' + form), { form }); }
 function unread(e) {
+    if (e instanceof Error && e.refused)
+        return e.refused;
     if (e instanceof RangeError)
         return { k: 'other', why: DEEPER };
     if (e instanceof Error && typeof e.form === 'string')
@@ -3721,6 +3727,12 @@ function tokens(s) {
         }
         if (t.k === 'num') {
             const L1 = last(), more = !!L1 && L1.k === 'num' && L1.b === t.a;
+            if (sp && L1 && L1.k === 'num' && !row() && !ofPower() && /^0[xbo]/i.test(v) && !/^0[xbo]/i.test(L1.v))
+                refuse('digits', L1.v + ' ' + v, L1.v + v, L1.v + ' × ' + v);
+            if (v === '0' && /^x/i.test(c)) {
+                const w = /^0[\p{L}\p{N}_]*/u.exec(s.slice(t.a, t.a + 40));
+                refuse('value', w ? w[0] : v);
+            }
             if (more) {
                 if (!/^\.\d/.test(v) || L1.v.includes('.'))
                     other('two numbers together');
@@ -4071,6 +4083,7 @@ function rows(t, own) {
     });
     return out;
 }
+const NO_TARGET = /^(?:expand|expanded|simplify|simplified|collect|solve|diff|derivative|integrate|integral|limit|plot|graph|sum|product|calculate|evaluate)$/i;
 const DEEP = 1000;
 const DEEPER = 'too deep';
 const RELATIONS = '=≠<>≤≥∈∉', LOGIC = { and: 'and', or: 'or', xor: 'xor', '⊻': 'xor', '⊕': 'xor', nand: 'nand', nor: 'nor' };
@@ -4109,6 +4122,8 @@ class Reader {
                 e = { k: 'to', x: e, to: dated(this.s.slice(x.b).trim()), a: from, b: this.s.length };
                 if (e.to === '')
                     this.wrong('to nothing');
+                if (NO_TARGET.test(e.to))
+                    refuse('target', e.to);
             }
             else if (this.word('where')) {
                 this.p++;
@@ -4263,6 +4278,10 @@ class Reader {
                     this.p++;
                 else if (c)
                     this.wrong('a bar');
+                if (x.v === '|' && e.k === 'matrix') {
+                    const m = this.s.slice(e.a, e.b);
+                    refuse('bars', this.s.slice(x.a, this.at(x.a).b), 'abs(' + m + ')', 'norm(' + m + ')');
+                }
                 return Object.assign({ k: 'call', name: x.v === '|' ? 'abs' : 'norm', args: [e], bare: false }, this.at(x.a));
             }
             case '√':
@@ -4393,7 +4412,7 @@ class Reader {
                 break;
             if (barred && x.k !== 'sup' && !(x.k === 'op' && x.v === '^'))
                 break;
-            if (root && (x.sp || (x.k === 'op' && /^!/.test(x.v))))
+            if (root && (x.sp || (FACTORIAL_OF_BARE && x.k === 'op' && /^!/.test(x.v))))
                 break;
             if (x.k === 'sup') {
                 if (rbp >= 40)
@@ -4434,7 +4453,7 @@ class Reader {
                 if (rbp >= n)
                     break;
                 this.p++;
-                left = this.row(left, x.v, this.expr(n), from);
+                left = this.row(left, x.v === '⊕' ? CIRCLED_PLUS : x.v, this.expr(n), from);
                 continue;
             }
             if (x.k === 'name' && !x.unk && (x.v === 'to' || x.v === 'where'))
@@ -4453,7 +4472,7 @@ class Reader {
                     if (rbp >= 29 || (tight && x.sp))
                         break;
                     if (left.k === 'post' && left.op === v)
-                        this.wrong('two percent signs');
+                        refuse('value', this.s.slice(left.a, x.b));
                     this.p++;
                     left = Object.assign({ k: 'post', op: v, x: left }, this.at(from));
                     continue;
@@ -4549,6 +4568,12 @@ class Reader {
                 if (v === '^') {
                     if (rbp >= 30)
                         break;
+                    const T = this.peek(1), inner = left.k === 'group' ? left.x : left;
+                    if (inner.k === 'matrix' && T && T.k === 'name' && !T.unk && T.v === 'T' && !own('T') && !this.op('(', 2)) {
+                        this.p += 2;
+                        left = Object.assign({ k: 'call', name: 'transpose', args: [inner], bare: false }, this.at(from));
+                        continue;
+                    }
                     this.p++;
                     left = Object.assign({ k: 'pow', base: left, exp: this.expr(29, false, root) }, this.at(from));
                     continue;
@@ -4630,11 +4655,11 @@ function parseIn(typed) {
         return { k: 'define', head: d[1].trim(), x: new Reader(tokens(d[2]), d[2]).read(), a: 0, b: s.length };
     return new Reader(tokens(s), s).read();
 }
-return Object.freeze({ other, unread, parse });
+return Object.freeze({ PERCENT_IN_BRACKETS, other, unread, parse });
 })();
 // ---- core/src/write.ts
 core.write = (function () {
-var other = core.tree.other, unread = core.tree.unread;
+var PERCENT_IN_BRACKETS = core.tree.PERCENT_IN_BRACKETS, other = core.tree.other, unread = core.tree.unread;
 var isWhole = core.functions.isWhole;
 var ownWhole = core.symbols.ownWhole;
 var WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord;
@@ -4643,7 +4668,7 @@ const NAME = { root4: 'root', arcsinh: 'arsinh', arccosh: 'arcosh', arctanh: 'ar
 const TEXT_ARGS = new Set(['atom', 'planet', 'code', 'base', 'hex', 'oct', 'bin', 'bcd', 'roman', 'len', 'char']);
 const bare = (n) => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n) => (n.k === 'num' ? !/[eE]/.test(n.text) || /^0x/i.test(n.text) : n.k === 'name' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
-const isPercent = (n) => { const y = bare(n), x = y.k === 'neg' ? bare(y.x) : y; return x.k === 'post' && (x.op === '%' || x.op === '‰'); };
+const isPercent = (n) => { const y = PERCENT_IN_BRACKETS() ? bare(n) : n, x = y.k === 'neg' ? bare(y.x) : y; return x.k === 'post' && (x.op === '%' || x.op === '‰'); };
 function number(t) { return t.replace('−', '-').replace(/\.$/, '').replace(/^\./, '0.'); }
 const as = (n, w) => (plain(n) ? write1(n, w) : n.k === 'group' ? as(n.x, w) : '(' + write1(n, w) + ')');
 function mixed(x, w) {
