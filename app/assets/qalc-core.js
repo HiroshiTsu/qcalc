@@ -4670,7 +4670,7 @@ const bare = (n) => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n) => (n.k === 'num' ? !/[eE]/.test(n.text) || /^0x/i.test(n.text) : n.k === 'name' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
 const isPercent = (n) => { const y = PERCENT_IN_BRACKETS() ? bare(n) : n, x = y.k === 'neg' ? bare(y.x) : y; return x.k === 'post' && (x.op === '%' || x.op === '‰'); };
 function number(t) { return t.replace('−', '-').replace(/\.$/, '').replace(/^\./, '0.'); }
-const as = (n, w) => (plain(n) ? write1(n, w) : n.k === 'group' ? as(n.x, w) : '(' + write1(n, w) + ')');
+const as = (n, w) => (plain(n) || n.k === 'group' ? write1(n, w) : '(' + write1(n, w) + ')');
 function mixed(x, w) {
     const pair = (i) => i + 1 < x.length && x[i].v.k === 'num' && x[i + 1].v.k === 'name' && x[i + 1].v.as === 'word' && x[i + 1].op === '×';
     const out = [];
@@ -4915,7 +4915,7 @@ function write1(n, w) {
         case 'date':
         case 'ref': return n.text;
         case 'name': return n.as === 'unknown' ? (/^[xyz]$/.test(n.name) ? n.name : n.name.length > 1 && !/[₀-₉_]/.test(n.name) && Array.from(n.name).length > 1 ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' ? 'pi' : n.name === 'inf' ? '∞' : n.name;
-        case 'group': return write1(n.x, w);
+        case 'group': return '(' + write1(n.x, w) + ')';
         case 'call': return call(n, w);
         case 'pow': return as(n.base, w) + '^' + (plain(bare(n.exp)) ? as(n.exp, w) : '(' + write1(bare(n.exp), w) + ')');
         case 'prod': return factors(n.x, n.side, w);

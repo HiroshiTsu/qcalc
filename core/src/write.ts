@@ -19,7 +19,7 @@ const isPercent = (n: Tree): boolean => { const y = PERCENT_IN_BRACKETS() ? bare
 
 function number(t: string): string { return t.replace('−', '-').replace(/\.$/, '').replace(/^\./, '0.'); }
 // as an operand: in brackets, unless it is one word
-const as = (n: Tree, w: Where): string => (plain(n) ? write1(n, w) : n.k === 'group' ? as(n.x, w) : '(' + write1(n, w) + ')');
+const as = (n: Tree, w: Where): string => (plain(n) || n.k === 'group' ? write1(n, w) : '(' + write1(n, w) + ')');
 
 // 4 h 7 min, 5 ft 3 in: the engine adds the parts of one kind (and multiplies those that are not): written side by side, in brackets
 function mixed(x: readonly Factor[], w: Where): readonly Factor[] {
@@ -189,7 +189,7 @@ function write1(n: Tree, w: Where): string {
     case 'num': return number(n.text);
     case 'text': case 'date': case 'ref': return n.text;
     case 'name': return n.as === 'unknown' ? (/^[xyz]$/.test(n.name) ? n.name : n.name.length > 1 && !/[₀-₉_]/.test(n.name) && Array.from(n.name).length > 1 ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' ? 'pi' : n.name === 'inf' ? '∞' : n.name;
-    case 'group': return write1(n.x, w);
+    case 'group': return '(' + write1(n.x, w) + ')'; // (the brackets typed stay)
     case 'call': return call(n, w);
     case 'pow': return as(n.base, w) + '^' + (plain(bare(n.exp)) ? as(n.exp, w) : '(' + write1(bare(n.exp), w) + ')');
     case 'prod': return factors(n.x, n.side, w);

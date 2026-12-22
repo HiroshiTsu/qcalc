@@ -13,7 +13,7 @@ test('TR1 the order of the signs, every bracket and × written', () => {
   all({
     '1+2×3': '1+(2*3)', '-2^2': '-(2^2)', '2^3^2': '2^(3^2)', '2^-1': '2^(-1)', '1/2x': '1/(2*x)', '1/2 x': '(1/2)*x', '2 x/3 π': '(2*x)/(3*pi)', '6/2(1+2)': '6/(2*(1+2))', '2^3!': '2^(3!)',
     '3²!': '(3^2)!', '7 mod 3 + 1': '(mod(7, 3))+1', '5%3': 'rem(5, 3)', '100+10%': '(100)*(1+(10/100))', '100-10%+5': '(100)*(1-(10/100))+5', '50%-10%': '(50/100)-(10/100)', '200×15%': '200*(15/100)',
-    '12±2π': '(12±2)*pi', '1<<2+1': '1 << (2+1)', '5|3&1': '5 | (3 & 1)', '1<2<3': '(1 < 2) and (2 < 3)', '(2+3': '2+3'
+    '12±2π': '(12±2)*pi', '1<<2+1': '1 << (2+1)', '5|3&1': '5 | (3 & 1)', '1<2<3': '(1 < 2) and (2 < 3)', '(2+3': '(2+3)'
   });
 });
 test('TR2 the names: functions without brackets, letters typed on, unknowns', () => {
@@ -32,7 +32,7 @@ test('TR4 the variable of a sum, an integral, a limit: free in all of the expres
   });
 });
 test('TR5 units: a number and its unit are divided by together, and 4 h 7 min is one value', () => {
-  all({ '6 m/2 m/s': '(6*m)/((2*m)/s)', '6/2 m/s': '((6/2)*m)/s', '5 J/kg K': '((5*J)/kg)*K', '4 h 7 min': '(4 h 7 min)', '30°15′': '(30*deg)+(15*arcmin)', '20 °C to °F': '(20*°C) to °F', '2k+1': '(2*1000)+1', 'km²': 'km^2' });
+  all({ '6 m/2 m/s': '(6*m)/((2*m)/s)', '6/2 m/s': '((6/2)*m)/s', '5 J/kg K': '((5*J)/kg)*K', '4 h 7 min': '(4 h 7 min)', '30°15′': '((30*deg)+(15*arcmin))', '20 °C to °F': '(20*°C) to °F', '2k+1': '(2*1000)+1', 'km²': 'km^2' });
 });
 test('TR6 matrices: a space parts two elements where the row has no comma', () => {
   all({ '[1 2; 3 4]': '[1, 2; 3, 4]', '[1 -2]': '[1, -2]', '[1 - 2]': '[1-2]', '[2, 6 969]': '[2, 6969]', '[1 000 2]': '[1, 000, 2]', '[5 m 3 m]': '[5*m, 3*m]', '[5% 10%]': '[5/100, 10/100]' });
@@ -63,6 +63,6 @@ test('TR10 in a time that grows with the length, and nested as deep as the engin
     assert.ok(!/^other/.test(r), u + ': ' + r.slice(0, 60));
     assert.ok(performance.now() - t0 < 3000, u + ': ' + Math.round(performance.now() - t0) + ' ms');
   }
-  assert.equal(sent('('.repeat(400) + '1' + ')'.repeat(400)), '1');
+  assert.equal(sent('('.repeat(400) + '1' + ')'.repeat(400)), '('.repeat(400) + '1' + ')'.repeat(400));
   for (const n of [2000, 50000]) { assert.equal(sent('('.repeat(n) + '1' + ')'.repeat(n)), 'other: too deep'); assert.equal(sent('sin '.repeat(n) + '1'), 'other: too deep'); }
 });
