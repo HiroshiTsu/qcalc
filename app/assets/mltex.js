@@ -165,6 +165,7 @@
     function func(name) {
       let { sub, sup } = scripts();
       let a;
+      const own = sup !== null;
       if ((isCs(peek(), 'left') && isCh(peek(1), '(')) || isCh(peek(), '(')) {
         a = group();
         const after = scripts();
@@ -180,7 +181,8 @@
       if (sub !== null) fail('a subscript on ' + name);
       if (sup !== null) {
         const v = sup.replace(/[()\s]/g, '');
-        if (v === '-1' && /^(sin|cos|tan|cot|sec|csc|sinh|cosh|tanh)$/.test(name)) s = 'arc' + name + (a.startsWith('(') ? a : paren(a));
+        // ((2.2.1, RC-5) the inverse only with −1 on the name: \sin(x)^{-1} is 1/sin(x))
+        if (own && v === '-1' && /^(sin|cos|tan|cot|sec|csc|sinh|cosh|tanh)$/.test(name)) s = 'arc' + name + (a.startsWith('(') ? a : paren(a));
         else s = paren(s) + '^' + paren(sup);
       }
       return s;

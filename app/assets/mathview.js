@@ -30,7 +30,7 @@
       // ((2.1.0, fix/mathview-reading) 2e3 and 1.5e−2 too, as the engine reads them (2 × 10³): they were drawn 2 × e3)
       // ((2.2.1, MV-3) a number in another base (0xFF, 0b101, 0o17) is one number, and so are the groups of a number typed with spaces
       // (1 000 000, outside a matrix), as the engine reads them: they were drawn 0 · xFF and 1 · 000 · 000
-      if ((m = /^0(?:x[\dA-Fa-f]+|b[01]+|o[0-7]+)(?![\p{L}\p{N}_.])/u.exec(rest))) { push({ k: 'num', v: m[0] }); i += m[0].length; continue; }
+      if ((m = /^0(?:x[\dA-Fa-f]+|b[01]+|o[0-7]+)(?![\p{L}\d_.])/u.exec(rest))) { push({ k: 'num', v: m[0] }); i += m[0].length; continue; }
       if ((m = /^\d{1,3}(?: \d{3})+(?:\.\d+)?(?! *[\d.])/.exec(rest)) && !inMatrix(t)) { push({ k: 'num', v: m[0].replace(/ /g, '\u202f') }); i += m[0].length; continue; }
       if ((m = /^(?:\d+(?:[\u202f\u2009]\d+)*(?:\.(?:\d+(?:[\u202f\u2009]\d+)*)?)?|\.\d+(?:[\u202f\u2009]\d+)*)(?:[Ee][−+-]?\d+)?/.exec(rest))) { push({ k: 'num', v: m[0] }); i += m[0].length; continue; }
       if ((m = SUP_RE.exec(rest))) { push({ k: 'sup', v: Array.from(m[0]).map((x) => SUP[x]).join('') }); i += m[0].length; continue; }
@@ -89,6 +89,9 @@
   }
 
   // ---------------------------------------------------------------- parser (precedence climbing)
+  // the functions read without brackets, and those of them with a power before the argument (libqalculate 5.13: sin² x; not ln² x)
+  const POWFN = ['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'sinh', 'cosh', 'tanh', 'sech'];
+  const BAREFN = ['ln', 'log', 'log10', 'log2', 'exp', 'sqrt', 'cbrt', 'abs', 'floor', 'ceil', 'arcsin', 'arccos', 'arctan', 'asin', 'acos', 'atan', 'coth'].concat(POWFN);
   const FUNCS_1 = new Set(['f', 'g', 'h', 'O']); // single letters that are written as functions: f(x); O(x⁶), the remainder of a Taylor series (1.15.0)
   function parse(tokens) {
     let p = 0;
@@ -125,7 +128,7 @@
       }
     }
     const callOf = (name, nt) => { const o = next(), a = args(')'); return { t: 'call', name, args: a, nt, o, c: a.close || null }; };
-    function primary(rbp) {
+    function primary(rbp, tight, root) {
       const tk = next();
       if (!tk) return { t: 'hole' };
       if (tk.k === 'num') return { t: 'num', v: tk.v, tk };
@@ -133,7 +136,7 @@
       if (tk.k === 'id') {
         if (KEYWORDS.has(tk.v)) throw new Error('keyword');
         if (isOp('(') && (tk.v.length > 1 || FUNCS_1.has(tk.v))) return callOf(tk.v, tk);
-        return { t: 'id', v: tk.v, tk };
+        return bare(tk) || { t: 'id', v: tk.v, tk };
       }
       switch (tk.v) {
         case '(': {
@@ -154,38 +157,56 @@
         case '∞': return { t: 'inf', tk };
         case '□': return { t: 'hole', tk };
         // ((2.2.1, MV-2) in an exponent the sign takes no factor after it: 10^-3 m is 10⁻³ · m for the engine; it was drawn 10^(−3 m))
-        case '−': return { t: 'neg', e: unary(Math.max(22, rbp)), tk };
-        case '+': return { t: 'pos', e: unary(Math.max(22, rbp)), tk };
+        case '−': return { t: 'neg', e: expr(Math.max(22, rbp), tight, root), tk };
+        case '+': return { t: 'pos', e: expr(Math.max(22, rbp), tight, root), tk };
         case ')': case ',': case ';': case ']': p--; return { t: 'hole' };
       }
       throw new Error('primary');
     }
+    // ((2.2.1, RC-3) a function without brackets, as the engine reads it: what follows with no space is its argument, with its sign (ln 2x is
+    // ln(2x), ln 2 x is ln(2) · x; ! is on the function), and for POWFN a power before the argument is on the function (sin²x, sin^2(x)).
+    // Drawn as a name and a product until then: sin²(x) was read back as another expression)
+    function bare(tk) {
+      const v = tk.v, at = p;
+      if (!BAREFN.includes(v)) return null;
+      let pw = null;
+      if (POWFN.includes(v) && peek() && peek().k === 'sup' && !/^-/.test(v === 'sech' ? peek().v : peek().v.replace(/^-1$/, ''))) { const x = next(); pw = { b: { t: 'num', v: x.v }, sup: true, tk: x }; }
+      else if (POWFN.includes(v) && isOp('^') && tokens[p + 1] && tokens[p + 1].k === 'num' && tokens[p + 2] && tokens[p + 2].k === 'op' && tokens[p + 2].v === '(') { const x = next(), n = next(); pw = { b: { t: 'num', v: n.v, tk: n }, tk: x }; }
+      const n = peek();
+      if (!startsOperand(n) && !(n && n.k === 'op' && n.v === '−' && startsOperand(tokens[p + 1]) && !tokens[p + 1].sp)) { p = at; return null; }
+      // (a function name right after it is not its argument for the engine: ln sin x)
+      if (n.k === 'id' && BAREFN.includes(n.v)) { p = at; return null; }
+      const f = n.k === 'op' && n.v === '(' ? callOf(v, tk) : { t: 'call', name: v, args: [expr(24, false, true)], nt: tk };
+      if (!pw) return f;
+      // (sin⁻¹: the inverse)
+      return pw.sup && pw.b.v === '-1' ? Object.assign(f, { inv: pw.tk }) : { t: 'pow', a: f, b: pw.b, sup: pw.sup, tk: pw.tk };
+    }
     function unary(rbp) { return expr(rbp); }
-    // an exponent: a sign, then as without one (10^-3 x is (10^−3)·x as the engine reads it; until 2.2.1 drawn 10^(−3x))
-    function expo() { const tk = peek(); return tk && tk.k === 'op' && (tk.v === '−' || tk.v === '+') ? (next(), { t: tk.v === '−' ? 'neg' : 'pos', e: expo(), tk }) : expr(29); }
-    // binding powers: relations 5, ± 9, + − 10, mod 15, × ÷ / 20, implicit multiplication 25, ^ 30, postfix 40
+    // binding powers: relations 5, ± 9, + − 10, × ÷ / mod 20, implicit multiplication 25, ^ 30, postfix 40
     // ((2.1.0, fix/mathview-reading) tight: the divisor of a / or ÷ with no space on either side, as the engine reads it: a factor after a
     // space is not in it (1/2 π is (1/2)·π, 6/2 (1+2) is (6/2)·(1 + 2); 1/2π, 1 / 2 π and 6/2(1+2) as before). It was drawn 1/(2π))
     function expr(rbp, tight, root) {
-      let left = primary(rbp);
+      let left = primary(rbp, tight, root);
       for (;;) {
         const tk = peek();
         if (!tk) break;
         if (root && (tk.sp || (tk.k === 'op' && tk.v === '!'))) break;
         if (tk.k === 'op') {
           const v = tk.v;
+          // ((2.2.1, RC-4) % with an operand after it is the remainder for the engine, as × and ÷: ln 2%(x) is ln(2) % x)
+          if (v === '%' && startsOperand(tokens[p + 1])) { if (rbp >= 20) break; next(); left = { t: 'bin', op: '%', a: left, b: expr(20), tk }; continue; }
           if ('=≠<>≤≥≈'.indexOf(v) >= 0) { if (rbp >= 5) break; next(); left = { t: 'rel', op: v, a: left, b: expr(5), tk }; continue; }
           if (v === '±') { if (rbp >= 9) break; next(); left = { t: 'bin', op: '±', a: left, b: expr(9), tk }; continue; }
           if (v === '+' || v === '−') { if (rbp >= 10) break; next(); left = { t: 'bin', op: v, a: left, b: expr(10), tk }; continue; }
-          if (v === '×' || v === '÷' || v === '/') { if (rbp >= 20) break; next(); const nt = peek(); left = { t: v === '/' ? 'frac' : 'bin', op: v, a: left, b: expr(20, v !== '×' && !tk.sp && nt && !nt.sp), tk }; continue; }
-          if (v === '^') { if (rbp >= 30) break; next(); left = { t: 'pow', a: left, b: expo(), tk }; continue; }
-          if (v === '!' || v === '%' || v === '°' || v === '′') { if (rbp >= (v === '!' ? 40 : 29)) break; next(); left = { t: 'post', op: v, a: left, tk }; continue; } // (2^3% is (2³)%, as the engine; 2^3! is 2^(3!))
+          if (v === '×' || v === '÷' || v === '/') { if (rbp >= 20) break; next(); const nt = peek(); left = { t: v === '/' ? 'frac' : 'bin', op: v, a: left, b: expr(20, v !== '×' && !tk.sp && nt && !nt.sp && !left.wide), tk }; left.wide = left.a.wide || (v === '×' && left.b.wide); continue; }
+          if (v === '^') { if (rbp >= 30) break; next(); left = { t: 'pow', a: left, b: expr(29, false, root), tk }; continue; }
+          if (v === '!' || v === '%' || v === '°' || v === '′') { if (rbp >= (v === '!' ? 40 : 29) || (v === '%' && tight && tk.sp)) break; next(); left = { t: 'post', op: v, a: left, tk }; continue; } // (2^3% is (2³)%, as the engine; 2^3! is 2^(3!): PP-1)
           if (v === '→') break;
         }
         if (tk.k === 'sup') { if (rbp >= 40) break; next(); left = { t: 'pow', a: left, b: { t: 'num', v: tk.v }, sup: true, tk }; continue; }
-        if (tk.k === 'id' && tk.v === 'mod') { if (rbp >= 15) break; next(); left = { t: 'bin', op: 'mod', a: left, b: expr(15), tk }; continue; }
+        if (tk.k === 'id' && tk.v === 'mod') { if (rbp >= 20) break; next(); left = { t: 'bin', op: 'mod', a: left, b: expr(20), tk }; left.wide = left.a.wide || left.b.wide; continue; } // ((2.2.1, RC-1) as × and ÷, from the left: 7 mod 4/2 is (7 mod 4)/2; it was drawn 7 mod (4/2))
         if (tk.k === 'id' && KEYWORDS.has(tk.v)) break;
-        if (startsOperand(tk)) { if (rbp >= 25 || (tight && tk.sp)) break; left = { t: 'imul', a: left, b: expr(25, false, root) }; continue; }
+        if (startsOperand(tk)) { if (rbp >= 25 || (tight && tk.sp)) break; left = { t: 'imul', a: left, b: expr(25, false, root), wide: tk.k !== 'num' && (left.wide || (tk.sp && left.t !== 'frac')) }; continue; } // (wide: a space between two factors: 2 x/3 π is (2 x)/(3 π) for the engine)
         break;
       }
       return left;
@@ -232,6 +253,9 @@
   const BIG = { sum: 1, product: 1, integrate: 1, integral: 1, diff: 1, derivative: 1, limit: 1 };
   const complexBase = (n) => ['bin', 'imul', 'neg', 'pos', 'frac', 'rel', 'pow', 'conv', 'where'].indexOf(n.t) >= 0 ||
     (n.t === 'call' && (!!BIG[n.name] || n.name === 'exp')) || (n.t === 'num' && !isBased(n.v) && /[Ee]|^\d+\.\d|[−-]/.test(n.v));
+  // a number drawn as a product (2e3: 2 × 10³)
+  const isSci = (n) => n.t === 'num' && !isBased(n.v) && /[Ee]/.test(n.v);
+  const hasSci = (n) => (n.t === 'imul' ? hasSci(n.a) || hasSci(n.b) : isSci(n));
   // does the drawing of n end with the expression of a ∑, ∏, lim or d/dx, which would take in a factor written right after it?
   function openEnd(n) {
     if (n.t === 'call') return !!BIG[n.name] && !/^integra/.test(n.name) && !(/^d/.test(n.name) && n.args[3] && n.args[3].t !== 'hole');
@@ -242,7 +266,7 @@
   const simpleArg = (n) => ['num', 'id', 'call', 'paren', 'inf', 'hole', 'mat'].indexOf(n.t) >= 0 ||
     (n.t === 'pow' && ['num', 'id', 'paren', 'call'].indexOf(n.a.t) >= 0) || n.t === 'frac' || n.t === 'post';
   const paren = (s) => '\\left(' + s + '\\right)';
-  const BIN = { '+': '+', '−': '-', '×': '\\times', '÷': '\\div', '±': '\\pm', mod: '\\bmod', and: '\\;\\text{and}\\;', or: '\\;\\text{or}\\;' };
+  const BIN = { '%': '\\%\\,', '+': '+', '−': '-', '×': '\\times', '÷': '\\div', '±': '\\pm', mod: '\\bmod', and: '\\;\\text{and}\\;', or: '\\;\\text{or}\\;' };
   const REL = { '=': '=', '≠': '\\ne', '<': '<', '>': '>', '≤': '\\le', '≥': '\\ge', '≈': '\\approx' };
 
   // (1.15.0) the signs of a number as shown (opts.nf of render: the decimal sign and the sign between groups of
@@ -427,11 +451,13 @@
       case 'paren': return cb(n.o) + paren(ca(n.o) + T(n.e) + cb(n.c)) + ca(n.c);
       case 'neg': return cb(n.tk) + '-' + ca(n.tk) + T(n.e);
       case 'pos': return cb(n.tk) + '+' + ca(n.tk) + T(n.e);
-      case 'bin': return (n.op === 'mod' && openEnd(n.a) ? paren(T(n.a)) : T(n.a)) + ' ' + cb(n.tk) + BIN[n.op] + ca(n.tk) + ' ' + T(n.b);
+      // ((2.2.1, RC-2) what the engine divides by, in brackets where the drawing would not show it: 7÷2π is 7 ÷ (2π), 2÷2e3 is 2 ÷ (2 × 10³))
+      case 'bin': return (n.op === 'mod' && openEnd(n.a) ? paren(T(n.a)) : T(n.a)) + ' ' + cb(n.tk) + BIN[n.op] + ca(n.tk) + ' ' + ((n.op === '÷' && n.b.t === 'imul') || ('÷mod%'.indexOf(n.op) >= 0 && hasSci(n.b)) ? paren(T(n.b)) : T(n.b));
       case 'imul': {
         // (2/3)x³: the fraction needs no parentheses in front of what it multiplies
         const a = n.a.t === 'paren' && n.a.e.t === 'frac' ? T(n.a.e) : openEnd(n.a) ? paren(T(n.a)) : T(n.a), b = T(n.b); // (MV-1)
-        const sep = /\d$/.test(a) && /^[\d.]/.test(b) ? '\\cdot ' : (n.a.t === 'num' && (n.b.t === 'id' && n.b.v.length === 1 || n.b.t === 'paren' || n.b.t === 'pow')) ? '' : '\\,';
+        if (/^\\mathrm\{0[xbo]/.test(b) && n.b.t === 'num') return a + '\\,' + paren(b);
+        const sep = (/\d$/.test(a) && /^[\d.]/.test(b)) || /^\\mathrm\{0[xbo]/.test(b) ? '\\cdot ' : (n.a.t === 'num' && (n.b.t === 'id' && n.b.v.length === 1 || n.b.t === 'paren' || n.b.t === 'pow')) ? '' : '\\,';
         return a + sep + b;
       }
       case 'frac': {
@@ -578,6 +604,7 @@
     const fn = NAMED[name];
     if (name === 'O') return fn + '(' + a.map((x) => T(strip(x))).join(',\\, ') + ')'; // (O(x⁸) close to its parentheses)
     const head = fn ? fn : Array.from(name).length === 1 ? texId(name) : '\\operatorname{' + esc(name) + '}';
+    if (n.inv) return cb(n.nt) + head + ca(n.nt) + cb(n.inv) + '^{-1}' + ca(n.inv) + paren(a.map((x) => T(strip(x))).join(',\\, '));
     if (K) return cb(n.nt) + head + ca(n.nt) + cb(n.o) + paren(ca(n.o) + a.map((x, k) => (k ? ca(seps[k - 1]) : '') + T(strip(x)) + (k < last ? cb(seps[k]) : '')).join(',\\, ') + cb(n.c)) + ca(n.c);
     return head + paren(a.map((x) => T(strip(x))).join(',\\, '));
   }
@@ -675,7 +702,7 @@
       case 'paren': return W.paren(S(n.e));
       case 'neg': return W.neg(S(n.e));
       case 'pos': return W.pos(S(n.e));
-      case 'bin': return W.bin(n.op, n.op === 'mod' && openEnd(n.a) ? W.paren(S(n.a)) : S(n.a), S(n.b));
+      case 'bin': if (n.op === '%') return W.post('%', S(n.a)) + ' ' + S(n.b); return W.bin(n.op, n.op === 'mod' && openEnd(n.a) ? W.paren(S(n.a)) : S(n.a), S(n.b));
       case 'imul': return (openEnd(n.a) ? W.paren(S(n.a)) : S(n.a.t === 'paren' && n.a.e.t === 'frac' ? n.a.e : n.a)) + ' ' + S(n.b);
       // (a function in a fraction too: "open bracket sine of x close bracket over x" is not the sine of x over x)
       case 'frac': { const P = (x) => (strip(x).t === 'call' && !RADICAL[strip(x).name] && !/^(integrate|integral|sum|product|limit|diff|derivative)$/.test(strip(x).name) ? W.paren(S(strip(x))) : G(x)); return W.frac(P(n.a), P(n.b)); }
@@ -741,7 +768,7 @@
         return W.dsolve(eq(strip(a[0])), has(1) ? A(1) : null);
       }
     }
-    return W.fn(name, a.length === 1 ? [F(0)] : a.map((x) => S(strip(x))));
+    return W.fn(n.inv ? 'arc' + name : name, a.length === 1 ? [F(0)] : a.map((x) => S(strip(x))));
   }
 
   // Renders text into el with KaTeX; false (and nothing changed) when it cannot be read or KaTeX is missing.

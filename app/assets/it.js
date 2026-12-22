@@ -5755,19 +5755,24 @@
   // (x^2(x+1) is x²·(x+1), 1/2x is 1/(2x)), sin(x)cos(x) is a product, sin 2x cos x is sin(2x)·cos(x), sin²(x) is sin(x)². Until then the two
   // readers (it-la.js, it-ml.js) gave what follows to the power or to the function: x^2(x+1) was x^(2(x+1)) and sin(x)cos(x) sin(x·cos(x)).
   // vars: the names; the function takes them as { x: … }. log is the common logarithm (log10), as engFx gives it to the engine
-  const FX_FN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log10, sqrt: Math.sqrt, abs: Math.abs, atan: Math.atan, asin: Math.asin, acos: Math.acos, tanh: Math.tanh };
+  const FX_FN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log10, log10: Math.log10, log2: Math.log2, sqrt: Math.sqrt, '√': Math.sqrt, abs: Math.abs, atan: Math.atan, asin: Math.asin, acos: Math.acos, tanh: Math.tanh };
   const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
   function fxParse(src, vars) {
     vars = vars || ['x'];
-    const s = A.toInternal(String(src)).replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/√/g, ' sqrt ').replace(/π/g, ' pi ')
-      .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (m) => '^' + Array.from(m).map((c) => SUPS.indexOf(c)).join('') + ' ');
+    const s = A.toInternal(String(src)).replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-');
     if (s.length > 200) throw SetErr('t.up-to-letters.c4379a', 'Up to {0} letters', '{0} 文字までです', 200);
     let i = 0;
     const peek = () => { while (/\s/.test(s[i] || '')) i++; return s[i]; };
     const bad = () => SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', clipT(s.slice(i) || '…', 8));
-    const word = () => { peek(); return (/^[a-z]+/i.exec(s.slice(i)) || [''])[0].toLowerCase(); };
+    // ((2.2.1, FX-2) log10 and log2 are names, as the engine reads them: log2(9) was read as log(2 · 9))
+    const word = () => { peek(); return (/^(?:log(?:10|2)(?![\d.])|[a-z]+|π|√)/i.exec(s.slice(i)) || [''])[0].toLowerCase(); };
+    // ((2.2.1, FX-3) as the engine reads them (tests/reading): a space ends what a function without brackets, √ and a divisor written with no space
+    // around / take in: 1/2 x^2 is (1/2) · x², √2 x is √2 · x, sin 2 x is sin(2) · x, as 1/2x is 1/(2x) and √2x √(2x); and x²^3 is (x²)³. Until
+    // then 1/2 x^2 was 1/(2x²), a wrong value without a word)
+    const gap = () => /\s/.test(s[i] || '');
+    const sup = () => { const m = /^[⁰¹²³⁴⁵⁶⁷⁸⁹]+/.exec(s.slice(i)); if (!m) return null; i += m[0].length; return Number(Array.from(m[0]).map((c) => SUPS.indexOf(c)).join('')); }; // num-ok: count (an exponent written ²)
     const isFn = (w) => !!w && vars.indexOf(w) < 0 && Object.prototype.hasOwnProperty.call(FX_FN, w);
-    const starts = () => /[a-z(]/i.test(peek() || '');
+    const starts = () => /[a-z(π√]/i.test(peek() || '');
     const group = () => { i++; const a = add(); if (peek() !== ')') throw SetErr('t.a-is-missing.2f8601', 'A “)” is missing', '「)」がありません'); i++; return a; };
     const prim = () => {
       const c = peek(), m = /^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(s.slice(i));
@@ -5777,24 +5782,28 @@
       if (!w) throw bad();
       i += w.length;
       if (vars.indexOf(w) >= 0) return (e) => e[w];
-      if (w === 'pi') return () => Math.PI;
+      if (w === 'pi' || w === 'π') return () => Math.PI;
       if (w === 'e') return () => Math.E;
       if (!isFn(w)) throw SetErr('t.not-known-here.56a8fe', 'Not known here: {0}', 'ここでは使えません：{0}', w);
       const fn = FX_FN[w];
       let p = null;
+      const q = sup();
+      if (q !== null) p = () => q;
       // (sin²(x); sin^−1(x) could be 1/sin(x) or arcsin(x): not read)
-      if (peek() === '^') { i++; if (!/\d/.test(peek() || '')) throw bad(); p = prim(); }
+      else if (peek() === '^') { i++; if (!/\d/.test(peek() || '')) throw bad(); p = prim(); }
       const a = peek() === '(' ? group() : bare();
       return p ? (e) => Math.pow(fn(a(e)), p(e)) : (e) => fn(a(e));
     };
-    // what follows a function without parentheses: the factors up to the next function
-    const bare = () => { if (peek() === '-') { i++; const b = bare(); return (e) => -b(e); } let a = pow(); while (starts() && !isFn(word())) { const l = a, b = pow(); a = (e) => l(e) * b(e); } return a; };
+    // what follows a function without parentheses: its factors up to a space
+    const bare = () => { if (peek() === '-') { i++; const b = bare(); return (e) => -b(e); } let a = pow(true); while (!gap() && starts()) { const l = a, b = pow(); a = (e) => l(e) * b(e); } return a; };
     // a power, from the right; its exponent may have a sign
-    const pow = () => { const a = prim(); if (peek() !== '^') return a; i++; const b = expo(); return (e) => Math.pow(a(e), b(e)); };
+    const pow = (tight) => { let a = prim(); const q = sup(); if (q !== null) { const l = a; a = (e) => Math.pow(l(e), q); } const g = i; if ((tight && gap()) || peek() !== '^') { i = g; return a; } i++; const b = expo(); return (e) => Math.pow(a(e), b(e)); };
     const expo = () => { const c = peek(); if (c === '-' || c === '+') { i++; const b = expo(); return c === '-' ? (e) => -b(e) : b; } return pow(); };
-    const side = () => { let a = pow(); while (starts()) { const l = a, b = pow(); a = (e) => l(e) * b(e); } return a; };
-    const unary = () => { const c = peek(); if (c === '-' || c === '+') { i++; const a = unary(); return c === '-' ? (e) => -a(e) : a; } return side(); };
-    const mul = () => { let a = unary(); for (;;) { const c = peek(); if (c !== '*' && c !== '/') return a; i++; const l = a, b = unary(); a = c === '*' ? (e) => l(e) * b(e) : (e) => l(e) / b(e); } };
+    // (wide: the product just read has a space between two of its factors: 2 x/3 x is (2 x)/(3 x))
+    let wide = false;
+    const side = (tight) => { let w = false, a = pow(); while (!(tight && gap())) { const g = gap(); if (!starts()) break; if (g) w = true; const l = a, b = pow(); a = (e) => l(e) * b(e); } wide = w; return a; };
+    const unary = (tight) => { const c = peek(); if (c === '-' || c === '+') { i++; const a = unary(tight); return c === '-' ? (e) => -a(e) : a; } return side(tight); };
+    const mul = () => { let a = unary(), sp = wide; for (;;) { const before = gap(), c = peek(); if (starts()) { const l = a, b = side(); a = (e) => l(e) * b(e); continue; } if (c !== '*' && c !== '/') return a; i++; const l = a, b = unary(c === '/' && !before && !gap() && !sp); if (c === '*' && wide) sp = true; a = c === '*' ? (e) => l(e) * b(e) : (e) => l(e) / b(e); } };
     const add = () => { let a = mul(); for (;;) { const c = peek(); if (c !== '+' && c !== '-') return a; i++; const l = a, b = mul(); a = c === '+' ? (e) => l(e) + b(e) : (e) => l(e) - b(e); } };
     if (!s.trim()) return null;
     const f = add();
