@@ -72,4 +72,11 @@ const ROWS = [
   ['diff(y!, y, 1, 2)', 2 * 0.9227843350984671, 'NG-18'], ['3diff(factorial(y), y, 1, 2)', 6 * 0.9227843350984671, 'NG-18'], ['diff((2y)!, y, 1, 1)', 4 * 0.9227843350984671, 'NG-18'], ['diff(subtract(2, y), y, 1, 3)', -1, 'D-130'], ['subtract(5, 2%)', 4.98, 'D-130'],
   ['tr([1, 2; 3, 4]) × 1', '[(1 tr)  (2 tr); (3 tr)  (4 tr)]', 'SL-8: the page gives no answer (test-bars221)']
 ];
-module.exports = { ROWS, SAID };
+// (2.2.1, the reviewer 12-23 03:08) read wrong today, handed over and not mended: [as typed, what is right, its number]. reading-cross.cjs says how many are still so, and
+// stops at one that is right now: take it up to ROWS then
+const OPEN = [
+  ['[5% 10%] × 2', '[0.1  0.2]', 'NG-33'], ['[3% 4%]', '[0.03  0.04]', 'NG-33'], // (a space parts the elements, as in [5 10]; 0 today: 3 rem 4 %)
+  ['∫ x^2 dx', 'x³ / 3 + C', 'NG-34'], ['∫ 2x dx', 'x² + C', 'NG-34'], // ((x⁴ / 3 + Cx) d today: x² · d · x)
+  ['nCr(5, 2) + 1', 11, 'NG-21'], ['nPr(8, 2)', 56, 'NG-21'] // (2.1.1 worked them out)
+];
+module.exports = { ROWS, SAID, OPEN };

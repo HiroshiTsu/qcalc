@@ -17,6 +17,7 @@ node tests/reading/reading-cross.cjs --expr "1/2 x^2"      # 1 つの式
 - `known.json`：直さない（決めを待つ）違いの形と理由。形はできるだけ狭く書く。計算の側を直したら、その行を消す。
 - **式を読む関数を新しく作ったら、READERS に足す。**
 - **読み方を決めたら、先に `decided.cjs` に 1 行足す**（打った式、値、決定の番号）。値は、かっこを全部付けた式を JavaScript で計算したもの。乱数の式の前に、いつも全部を比べる。読み手がみな同じ関数（core/src/forms.ts）を通るので、そろって誤ると突き合わせでは見つからないため。
+- **`--door settings`（作りかけ、12-23 03 時台で中断）**：設定（桁数・小数の桁・分数・指数・進数・厳密と近似・複素数の形）を変えても、見せた答えと #n が木の値と合うかを見る。2 進の負の数（2 の補数）の扱いがまだ。CI には入れていない。
 - 見ない所：単位、行列、積分・微分・極限（例の試験 tests/mathview、tests/refactor/mathview-221.cjs が見る）、小数点「,」。
 - 道具は JavaScript の数で計算するので、途中が実数でない所と、大きい数の sin などは比べない。
 
@@ -41,3 +42,14 @@ node tests/reading/tree-oracle.cjs --n 20000 --seed 5 --refused   # 断った式
   `calc`（入力欄と =）、`textbook`（教科書ふうの入力。木を MathLive の LaTeX に書く、`tree-latex.cjs`）、`tool`（道具の f(x)）、`graph`、`table`（値の表の欄に打った式）、`refs`（1 行目の答えを #n・ans で使う）、`giac`（Giac に渡す式）。
 - mpmath がないときは、理由を書いてすぐに終わる（終了コード 2）。日付と読む形（`8281-9-2`）は作らない。
 - **種類**（`--kind`、`tree-kinds.cjs`）：`deg`（度）、`base`（16 進・2 進・8 進）、`complex`、`matrix`、`unit`。入口は calc だけ（deg は refs も）。
+- `--old DIR,…`：この版で正しくない式を、古い版の木（git worktree）にも計算させ、古い版だけが正しい物（LOST）を失敗にする。
+
+## 前の道と新しい道を並べる試験（tree-shadow.cjs、2.2.1 の G）
+
+handoff/plan/one-parser-221.md の G。同じ式を、今の道（normalizeExpr → engineForm → Bridge.send）と新しい道（core/src/tree.ts → write.ts）に通し、エンジンの答えを比べる。
+
+- 新しい道の呼び方は 1 か所（`newWay`）：`QalcCore.tree.parse(文字)` が木を返し（読めない形は `{ k: 'other', why }`）、`QalcCore.write.forEngine(木)` がエンジンへの文字を返す。文字は、全角と小数点「,」を画面が直した後の物。名前が変わったら `newWay` だけを直す。
+- 新しい道がまだないときは、比べずに終了コード 3。`--new DIR` で、別の版の木を新しい道の代わりに入れて試せる。`--answers` は、今の道の答えだけを書き出す。
+- 式の集まり（`shadow-texts.cjs`）：decided、手で書いた 683 の式（単位・換算・where・行列・日付・論理・16 進・関数・打ちかけなど）とその小数点「,」版、800 の問題、説明書 10 言語、記号の辞書、アプリの中の例、2.1.1 のキーの式（typed-before の作り方）、式の木（6 種類）。
+- 違いの判定：decided.cjs の値、木の値（mpmath）、手で決めた理由（`shadow-why.json`：`form` 正規表現、`right` は new・old・both、`why`）の順。どれにも当たらない違い（NOT JUDGED）と、新しい道が誤る違いがあれば失敗。前の道も新しい道も断るか注意を出す形は、saidByBoth に数えるだけ。
+- `--other`：木にできない形を、理由ごとに一覧にする。
