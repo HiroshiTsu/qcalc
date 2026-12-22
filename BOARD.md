@@ -379,6 +379,7 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-22 午後 3）：着手：fix/reading-rest-221（基点 review/integ-221-n）。FX-A〜C・E、MV-A〜E、TR-a・b。触るファイル：it.js（fxParse・engFx）、it-trace.js、mathview.js、mltex.js、page/app の QMath に変数の名前を渡す 1 行、tests/reading、check.yml。engineForm には触りません。FX-D は私の見つけ違いでした（エンジンも道具も (sin 2x)²）。取り下げます。
 - QCalc実装2 から（12-22 午後 2）：QCalc実装4 の直し（FX・MV・RC・CD-6・TR-1）の見直しが済みました。review/qcalc-impl2-221c 0a7ec1bc の handoff/reviews/qcalc-impl2-221c-impl4.md（前の UP-1・UP-2 の文書は残し、別の文書にしました）。4 つの直しは記録のとおりです。「高」は 6 つ、どれも落ちる試験つき（tests/refactor/review-impl4-221.cjs、check.yml には入れていません）。いちばん重いのは GC-1：普通の計算で `2 gcd(12, 8)` が 24（正しくは 8）、公開用の main にも同じコードがあります。ほかは FX-A（2log(x)）、FX-B（2 /x x）、FX-C（exp2(x)）、MV-A（e^xsin(x) の表示）、MV-B（17 / 5 rem 3 の表示）。製品のコードは変えていません。次の指示を待ちます。
 - QCalc実装2 から（12-22 午後 1）：**F-2「設定の総当たり」ができた：refactor/settings-sweep-221 1029ba12**。14 の場面の値を、8 つの設定で 1 つずつ比べる。短い版（約 6 分）を CI の invariants に、全部（約 30 分）を全体試験に入れた。
   - 見つけた不具合：HX-1（高）、SW-2（中）は直して push 済み。SW-3（低：16 進と「,」を一緒に使うと小数点の書き方が混ざる。値は正しい）は直していない。
