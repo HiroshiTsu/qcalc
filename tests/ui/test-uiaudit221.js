@@ -14,7 +14,7 @@ const { audit } = require('./lib-ui-audit.js');
 const { GIAC, LOOKS, LOOK_SCREENS, STARTS, screens, home, still, LINES, sleep } = require('./lib-ui-screens.js');
 const FILE = path.join(__dirname, 'ui-audit-limits.json');
 // (tap 1040 → 1067: Giac's four answers have limits since release-prep2-221; all of them are keys and fields of the calculator, seen at the same sizes on its other screens)
-const MOST = { wide: 0, cut: 2, dots: 68, over: 14, split: 0, tap: 1067, color: 0, name: 0 };
+const MOST = { wide: 0, cut: 2, dots: 45, over: 0, split: 0, tap: 1035, color: 0, name: 0 };
 // every language at 360 px, the longest also at 320, with the text at 200 %, on its side and wide; the dark look twice
 const CONFIGS = ['360x740/en', '360x740/ja', '360x740/de', '360x740/es', '360x740/fr', '360x740/it', '360x740/pt-BR', '360x740/id', '360x740/ko', '360x740/zh-TW',
   '320x640/de', '320x640/ja/dark', '320x640/es/fs', '411x891/fr/fs/dark', '740x360/de', '640x900/fr', '900x1000/de',
@@ -76,7 +76,12 @@ async function walk(browser, cfg) {
     try {
       await home(H.page);
       if (await s.run(H) === false || s.quiet) continue;
+      await H.page.evaluate(() => document.getElementById('toast').classList.remove('show')); // (a short message of the screen before)
       await still(H.page);
+      // (what the screen says it opens is open: a tap that did nothing measured the calculator again, as the menu of a line did)
+      const got = await H.page.evaluate(() => ({ sheet: !!document.querySelector('#sheet.open'), panel: (Array.from(document.querySelectorAll('.panel.open')).pop() || { dataset: {} }).dataset.panel || '' }));
+      const want = (s.opens || []).filter((x) => x.startsWith('panel ')).map((x) => x.slice(6));
+      if (want.length ? !want.some((w) => (w.endsWith('*') ? got.panel.startsWith(w.slice(0, -1)) && got.panel : got.panel === w)) : (s.opens || []).length && !got.sheet) throw new Error('did not open ' + s.opens.join(', '));
       if (shots) await H.page.screenshot({ path: path.join(shots, cfg.replace(/[^\w.-]+/g, '-') + '_' + s.id + '.jpg'), type: 'jpeg', quality: 60 });
       a = await measure(H.page, { tap: s.tap !== false && !cfg.includes(':'), few: s.long, hist: s.id === 'calc' || /^hist-s/.test(s.id) });
     } catch (e) { R[s.id] = { error: String(e.message).split('\n')[0] }; continue; }

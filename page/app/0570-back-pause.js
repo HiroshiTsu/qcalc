@@ -586,7 +586,7 @@
     go.addEventListener('click', () => { const chosen = Object.keys(boxes).filter((k) => boxes[k].checked); closeSheet(null); if (chosen.length) backupApply(got, chosen); });
     const made = got.created ? (got.app ? trf('t.made-on-with-qcalc.cece2b', 'Made on {0} with QCalc {1}', '{0} に QCalc {1} で作ったファイルです', fmtTime(got.created / 1000), got.app) : trf('t.made-on.476009', 'Made on {0}', '{0} に作ったファイルです', fmtTime(got.created / 1000))) : '';
     sh.append(el('div', { class: 'stitle', text: tr('t.read-data-choose-what-to.caf2db', 'Read data: choose what to bring back', 'データを読み込む：戻すものを選びます') }),
-      made ? el('div', { class: 'reset-note backup-made', text: made }) : null, ...rows,
+      ...(made ? [el('div', { class: 'reset-note backup-made', text: made })] : []), ...rows, // (UL-08: "null" was written for a file without its date)
       el('div', { class: 'reset-note', text: tr('t.what-you-choose-replaces.a440e0', 'What you choose replaces what is here now (your QCalc Pro purchase stays). Undo shows for a few seconds after.', '選んだものは、今のデータと置き換わります（QCalc Pro の購入はそのまま）。読み込んだあと少しの間「元に戻す」が出ます。') }),
       go, el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
     sheetResolve = () => { };

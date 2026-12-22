@@ -65,9 +65,16 @@ const fill = async (H) => { await go(H.page, async () => {
   }
 }); await sleep(900); };
 
+// what the screens of this file open: 'panel <id>', or the function that opens the sheet (tests/refactor/ui-screens-listed.cjs)
+const OPENS = {
+  'hist-menu': ['historyActions'], 'hist-clear': ['menuAction', 'confirmSheet'], 'line-menu': ['historyMenu', 'sheet'], 'chip-prec': ['precisionSheet'], examples: ['panel examples'], tools: ['panel tools'], pro: ['panel pro'],
+  settings: ['panel settings'], language: ['chooseLanguage'], about: ['panel about'], manual: ['panel manual'], 'list-defs': ['panel defs'], 'list-functions': ['panel cat-*'], 'learn-jh': ['panel learn'], 'learn-card': ['panel card-*'],
+  'cad-plate': ['panel cad'], 'graph-2d': ['panel plot'], whole: ['panel whole'], reset: ['resetSheet'], 'tool-stats': ['panel stats'], 'tool-memo': ['panel notes'], 'tool-convert': ['panel convert'], 'tool-solids': ['panel shapes'],
+  'tool-sections': ['panel sections'], 'tool-profile': ['panel profile'], 'tool-physics': ['panel physics'], 'tool-practice': ['panel practice'], 'tool-itmath': ['panel itindex'], 'tool-ar': ['panel ar'], 'tool-price': ['panel *'], 'tool-sets': ['panel it-*']
+};
 function screens(tools) {
   const S = [];
-  const add = (id, run, o) => S.push(Object.assign({ id, run }, o || {}));
+  const add = (id, run, o) => S.push(Object.assign({ id, run }, OPENS[id] ? { opens: OPENS[id] } : {}, o || {}));
   add('calc', async () => { });
   add('calc-typing', async (H) => { await type(H.page, '12.5*(3+4)-sqrt(2'); });
   add('calc-error', async (H) => { await type(H.page, '2+*3)'); await equals(H.page); });
@@ -104,6 +111,8 @@ function screens(tools) {
   add('learn-card', async (H) => { await menu('learn')(H); await tap(H.page, '.learn-seg button', 0); await sleep(500); await tap(H.page, '.learn-list button', 0); await sleep(900); });
   for (const [id, t] of [['stats-two', 'stats'], ['notes-table', 'memo']]) add(id, async (H) => { await tool(H.page, t); await tap(H.page, '.seg.mini button', 1); await sleep(900); });
   add('reset', async (H) => { await menu('settings')(H); await go(H.page, () => { document.querySelectorAll('.panel.open details').forEach((d) => { d.open = true; }); const b = Array.from(document.querySelectorAll('.panel.open .btn')).filter((x) => x.offsetParent).pop(); b.click(); }); await sleep(500); });
+  // (the screens and sheets one more tap away: lib-ui-screens-more.js)
+  require('./lib-ui-screens-more.js')(add, { go, sleep, tap, tool, menu, seg, type, equals, home, fill });
   for (const t of tools) {
     const open = async (H) => { await tool(H.page, t); await sleep(900); };
     if (t === 'quick') { add('tool-quick', open); continue; }
@@ -116,7 +125,8 @@ function screens(tools) {
 const STARTS = [
   ['first', { fresh: true }],
   ['news', { lines: true, store: { news: '2.0' } }],
-  ['pro-offer', { url: '?pro=play', run: async (H) => { await menu('pro')(H); } }]
+  ['pro-offer', { url: '?pro=play', run: async (H) => { await menu('pro')(H); } }],
+  ['pro-prompt', { lines: true, url: '?pro=play', opens: ['proPrompt', 'exportHistory'], run: async (H) => { await tap(H.page, '#btn-hist', 0, true); await tap(H.page, '#sheet.open button[data-key="export"]', 0, true); await sleep(700); } }]
 ];
 // Giac's answers (only with a test server that has Giac, DEV_GIAC): what it works out, its details, one it cannot
 const GIAC = [['giac-answer', 'laplace(sin(a*t),t,s)'], ['giac-integral', 'integrate(1/(x^4+1),x)'], ['giac-ilaplace', 'ilaplace(1/(s^2+1),s,t)'], ['giac-none', 'integrate(x^x,x)']]

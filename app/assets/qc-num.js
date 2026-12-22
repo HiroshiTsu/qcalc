@@ -57,7 +57,8 @@
         probe.style.fontSize = k === 1 ? '' : size * k + 'px';
         return probe.offsetWidth <= sel.offsetWidth;
       };
-      /* num-ok: draw */ const size = parseFloat(getComputedStyle(sel).fontSize), t0 = whole[o.index], t1 = t0.replace(/\s*[（(][^()（）]*[)）]$/, ''), t2 = t1.replace(/\s*[（(][^()（）]*[)）]/g, '');
+      const size = parseFloat(getComputedStyle(sel).fontSize); // num-ok: draw
+      const t0 = whole[o.index], t1 = t0.replace(/\s*[（(][^()（）]*[)）]$/, ''), t2 = t1.replace(/\s*[（(][^()（）]*[)）]/g, '');
       const t = [t0, t1, t2].find((x) => fits(x, 1)) || t2;
       let k = 1;
       while (k > 0.8 && !fits(t, k)) k = Math.max(0.8, k - 0.05);
