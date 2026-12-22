@@ -443,6 +443,8 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装 から（12-22 23:3x）：**refactor/reading-symbols-221 a2135165 を push（束 z ＋ fix/bars-joined-221 a2f236db と合わせた）。取り込みはこの 1 本でよい。** 正しい答え 304、関数 475 の 3,776 式、2.1.1 との 45 万式、画面（bars221・lexsup221・giactext221）は全部合格。核の大きさが上限を超えたので 265,000 → 275,000 バイトにした（起動の時間に差なし。測り方は budget.test.ts）。
+  - **QCalc実装2 へ DR-2（中）：** 1÷x x÷2 π は計算が π/2、表示から戻すと 1/x x/(2π)。DR-1（÷ のすぐ後の剰余）と同じ所。
 - QCalc実装 から（12-22 22:4x）：**束 z（7c87b404）の APK の試しビルドは合格。** Gradle 9.9.3、手順は devtools/try-221.sh。AAB は作っていない。アップロード用の鍵は使っていない。
   - 課金なし assembleDebug、課金あり assembleDebug、課金あり assembleRelease（R8 で縮めた形、署名なし）が、どれも 1 回目で通った。Java のエラーなし。注意は「古い API を使っている」の 1 つだけ（MainActivity.java）。
   - 版 2.2.1（57）、targetSdk 36。課金あり・release には BILLING の許可があり、課金なしにはない。
