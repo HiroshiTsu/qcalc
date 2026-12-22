@@ -164,12 +164,12 @@
     }
     function func(name) {
       let { sub, sup } = scripts();
-      let a;
+      let a, more = null; // (more: a second power, after the brackets: sin²(x)³ is (sin²(x))³, sin⁻¹(x)² is arcsin(x)² (MV-E))
       const own = sup !== null;
       if ((isCs(peek(), 'left') && isCh(peek(1), '(')) || isCh(peek(), '(')) {
         a = group();
         const after = scripts();
-        if (after.sup !== null) { if (sup !== null) fail('two powers on ' + name); sup = after.sup; }
+        if (sup === null) sup = after.sup; else more = after.sup;
         if (after.sub !== null) fail('a subscript after ' + name + '(…)');
       } else a = bareOperand();
       if (name === 'log' && sub !== null) {
@@ -185,7 +185,7 @@
         if (own && v === '-1' && /^(sin|cos|tan|cot|sec|csc|sinh|cosh|tanh)$/.test(name)) s = 'arc' + name + (a.startsWith('(') ? a : paren(a));
         else s = paren(s) + '^' + paren(sup);
       }
-      return s;
+      return more === null ? s : paren(s) + '^' + paren(more);
     }
     // the body of a big operator (∑, ∏, lim, d/dx): the next term, up to + − at this level
     function body() {
@@ -199,6 +199,8 @@
       if (tok.t === 'num') return powerOf(tok.v);
       if (tok.t === 'ch') {
         const c = tok.v;
+        // (MV-D: {^{\circ}}, the degree sign that takes a power, as mathview.js draws it)
+        if (c === '{' && isCh(peek(), '^') && isCh(peek(1), '{') && isCs(peek(2), 'circ') && isCh(peek(3), '}') && isCh(peek(4), '}')) { p += 5; return powerOf('°'); }
         if (c === '{') { const e = seq((t) => isCh(t, '}')); if (!isCh(peek(), '}')) fail('a { is not closed'); p++; return powerOf(paren(e)); }
         if (c === '(' || c === '[') {
           const close = c === '(' ? ')' : ']';
@@ -216,10 +218,8 @@
           // f(x), g(x): a single letter followed by ( is a function of the user or the product with a bracket; kept as written
           return powerOf(nameOf(tok));
         }
-        if (c === '%') return '%';
-        if (c === '!') return powerOf('!');
-        if (c === "'") return "'";
-        if (c === '°') return '°';
+        // ((2.2.1, MV-D of handoff/reviews/qcalc-impl2-221c-impl4.md) a power on them, as they are typed: 5%^2, 30°^2)
+        if (c === '%' || c === '!' || c === "'" || c === '°') return powerOf(c);
         if (c === '×' || c === '·') return '*';
         if (c === '÷') return '/';
         if (c === '−') return '-';
@@ -231,7 +231,7 @@
       const v = tok.v;
       if (SPACE.has(v)) return ' ';
       if (v === '{' || v === '}') return v === '{' ? '{' : '}';
-      if (v === '%') return '%';
+      if (v === '%') return powerOf('%');
       if (v === '_') return '_';
       if (v === '\\') return ';';
       if (v === 'left') {
@@ -304,6 +304,7 @@
       if (v === 'mathnormal' || v === 'mathup') { const e = arg().trim(); return powerOf(/^(?:[\p{L}\p{N}.]+|\\\p{L}+)$/u.test(e) ? e : paren(e)); }
       if (v === 'text' || v === 'mathrm' || v === 'mathit' || v === 'textrm' || v === 'mathbf' || v === 'mathsf' || v === 'operatorname' || v === 'textit' || v === 'mbox') {
         const s = rawGroup().trim();
+        if (v === 'mathrm' && s === 'rem') return ' rem '; // ((2.2.1, MV-B) between two operands, also before a bracket; the function is \operatorname{rem})
         if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (isCh(peek(), '(') || isCs(peek(), 'left')))) {
           if (s === 'd') return 'd';
           return func(s);
@@ -432,7 +433,7 @@
       if (!b) return a;
       const l = a[a.length - 1], f = b[0];
       if (/\d/.test(l) && f === 'π') return a + b; // (2π÷2 π: a space in 2 π would make 2 π the divisor's too)
-      if ('0123456789abcdefABCDEF'.includes(f) && a.includes('0x') && isFinite(a.slice(a.lastIndexOf('0x')))) return a.trimEnd() + '*' + b; // (0xF e is the number 0xFE)
+      if ('0123456789abcdefABCDEF'.includes(f) && a.includes('0x') && isFinite(a.slice(a.lastIndexOf('0x')))) return a.trimEnd() + '*' + b; // (0xF e is the number 0xFE; MV-C)
       if (/[\p{L}\p{N}_.°']/u.test(l) && /[\p{L}\p{N}_.]/u.test(f)) return a + ' ' + b;
       if (/[\p{L}_]/u.test(l) && f === '\\') return a + ' ' + b; // (x \t, not the name x\t)
       return a + b;

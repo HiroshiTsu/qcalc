@@ -1049,7 +1049,7 @@ function rootEnd(s, a, close, known) {
     const op = operandOnly(s, from, close);
     return op ? op[1] : -1;
 }
-const BARE = 'a(?:rc|r)?(?:sinh|cosh|tanh)|(?:a(?:rc)?)?(?:sin|cos|tan|sec|csc|cot)|(?:sin|cos|tan|sec|csc|cot)h|ln|log(?:2|10)?|exp|sqrt|cbrt|abs|floor|ceil|round';
+const BARE = 'a(?:rc|r)?(?:sinh|cosh|tanh)|(?:a(?:rc)?)?(?:sin|cos|tan|sec|csc|cot)|(?:sin|cos|tan|sec|csc|cot)h|ln|(?:log|exp)(?:2|10)?|sqrt|cbrt|abs|floor|ceil|round';
 const LETTER = '\\\\?\\p{L}(?![\\p{L}\\p{N}_₀-₉])';
 const POWER = '(?:[\\-−]?\\d+(?:\\.\\d+)?(?![\\d.]|[eE][+\\-−]?\\d)|' + LETTER + '|\\((?:[ \\u00a0\\d.+\\-−*×·÷/]|' + LETTER + ')+\\))(?![ \\u00a0]*[\\^!%⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻])';
 const POWER_ARG = new RegExp('(?<![\\p{L}_])(?:' + BARE + ')\\^ *[\\-−]?\\d+(?:[.,]\\d+)? +(?=[\\d.,])', 'gu');

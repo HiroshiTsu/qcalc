@@ -191,7 +191,7 @@
           blocks: [chart([{ pts: P, marks: true, noline: true, cls: lab }, { pts: C, marks: true, noline: true, cls: C.map((z, j) => j), big: true, r: 7 }], { pad: true, aria: 'k-means' }), table([T('t.round.ec7b59', 'Round', '回'), T('t.centres.db9272', 'Centres', '中心'), 'SSE'], hist)],
           answer: 'k-means k = ' + k + ': ' + C.map((c) => '(' + S0(c[0], 5) + LJ() + S0(c[1], 5) + ')').join(' ') + ', SSE ' + S(sse) };
       } },
-    { k: 'gd', label: T('t.gradient-descent.618300', 'Gradient descent', '勾配降下法'),
+    { k: 'gd', fx: true, label: T('t.gradient-descent.618300', 'Gradient descent', '勾配降下法'),
       fields: [['f', 'f(x)', '(x − 3)^2', { signs: [['^', '^'], ['( )', T('t.brackets.19ab36', 'Brackets', 'かっこ')], ['x', 'x']] }], ['x0', T('t.start-x.05331b', 'Start x₀', '初期値 x₀'), '0', {}], ['eta', T('t.learning-rate.92bc06', 'Learning rate η', '学習率 η'), '0.1', {}], ['n', T('t.steps.cdde4f', 'Steps', 'ステップ数'), '20', { mode: 'numeric' }]],
       ex: [[T('t.a-parabola.44b7a3', 'A parabola', '放物線'), { f: '(x − 3)^2', x0: '0', eta: '0.1', n: '20' }], [T('t.too-large.9881fe', 'Too large η', 'η が大きすぎる'), { f: '(x − 3)^2', x0: '0', eta: '1.1', n: '10' }], [T('t.two-valleys.6a13ca', 'Two valleys', '谷が 2 つ'), { f: 'x^4 − 3x^2 + x', x0: '2', eta: '0.05', n: '30' }]],
       hint: T('t.x-x-f-x-a-step-downhill.f2558e', 'xₙ₊₁ = xₙ − η·f′(xₙ): a step downhill against the slope. A small η is slow; a large one overshoots and can diverge (for (x − 3)², η > 1). It finds a nearby minimum, not always the lowest one. The derivative is worked out by the engine.', 'xₙ₊₁ = xₙ − η・f′(xₙ)：傾きと逆向きに坂を下ります。η が小さいと遅く、大きいと行き過ぎて発散することがあります（(x − 3)² なら η > 1）。近くの極小値を見つけるもので、いつも最小値とは限りません。導関数はエンジンで求めます。'),

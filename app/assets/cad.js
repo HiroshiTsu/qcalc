@@ -1157,7 +1157,7 @@
           for (const [dd, n] of [...byD.entries()].sort((p, q) => p[0] - q[0])) row(what(n), { x: dd, dim: 1, unit: u });
           return byD.size;
         };
-        if (!rowsD(Bp.holes, (n) => TF('t.holes.afe766', 'Holes ⌀ (× {0})', '穴の直径（× {0}）', n))) row(T('t.holes.056d0c', 'Holes', '穴'), null, T('t.none-no-round-face-looking.dcc645', 'None (no round face looking toward its axis)', 'なし（軸のほうを向いた丸い面がありません）'));
+        if (!rowsD(Bp.holes, (n) => TF('t.holes.afe766', 'Holes ⌀ (× {0})', '穴の直径（× {0}）', n))) row(T('t.holes.056d0c', 'Holes', '穴'), null, Bp.faces.some((f) => f.kind === 'cyl' && f.hole) ? T('t.none.3c6b18', '(none)', '（なし）') : T('t.none-no-round-face-looking.dcc645', 'None (no round face looking toward its axis)', 'なし（軸のほうを向いた丸い面がありません）'));
         rowsD(Bp.bosses || [], (n) => TF('t.outside-round.f3b21d', 'Outside round ⌀ (× {0})', '外側の丸の直径（× {0}）', n));
       } else row(T('t.surface-area.412007', 'Surface area', '表面積'), { x: st.area, dim: 2, unit: u, approx: true });
       if (st.closed) {
@@ -1365,8 +1365,8 @@
         const vals = [];
         if (F.kind === 'cyl') {
           const hole = B.holes.find((h) => h.faces.indexOf(F.id) >= 0);
-          vals.push({ what: (F.hole ? T('t.hole-diameter.293db2', 'Hole: diameter', '穴：直径') : T('t.round-face-diameter.00cc85', 'Round face: diameter', '丸い面：直径')) + ' ⌀', x: 2 * F.r, dim: 1, unit: u(), where: TF('t.centre.138ed9', 'centre {0}', '中心 {0}', fmtPt(F.c)) },
-            { what: F.hole ? T('t.depth-of-the-hole.64d4f9', 'Depth of the hole', '穴の深さ') : T('t.length-along-its-axis.ca6422', 'Length along its axis', '軸の向きの長さ'), x: hole ? hole.len : F.len, dim: 1, unit: u(), table: !!F.hole },
+          vals.push({ what: (F.hole && hole ? T('t.hole-diameter.293db2', 'Hole: diameter', '穴：直径') : F.hole ? T('t.round-hollow-diameter.729788', 'Round hollow: diameter', '丸いくぼみ：直径') : T('t.round-face-diameter.00cc85', 'Round face: diameter', '丸い面：直径')) + ' ⌀', x: 2 * F.r, dim: 1, unit: u(), where: TF('t.centre.138ed9', 'centre {0}', '中心 {0}', fmtPt(F.c)) },
+            { what: F.hole && hole ? T('t.depth-of-the-hole.64d4f9', 'Depth of the hole', '穴の深さ') : T('t.length-along-its-axis.ca6422', 'Length along its axis', '軸の向きの長さ'), x: hole ? hole.len : F.len, dim: 1, unit: u(), table: !!(F.hole && hole) },
             { what: T('t.angle-around.a6c4bc', 'Angle around', '回る角度'), x: F.sweep * 180 / Math.PI, dim: 'deg', table: false });
         } else if (F.kind === 'sph') vals.push({ what: (F.hollow ? T('t.round-hollow-diameter.729788', 'Round hollow: diameter', '丸いくぼみ：直径') : T('t.sphere-diameter.d53d26', 'Sphere: diameter', '球面：直径')) + ' ⌀', x: 2 * F.r, dim: 1, unit: u(), where: TF('t.centre.138ed9', 'centre {0}', '中心 {0}', fmtPt(F.c)) });
         else if (F.kind === 'plane') vals.push({ what: T('t.flat-face.5999fc', 'Flat face', '平らな面'), dim: 'pt', p: F.n.map((v) => Math.round(v * 1e9) / 1e9), raw: true, unit: T('t.its-normal.c0fe8f', '(its normal)', '（法線）'), table: false });

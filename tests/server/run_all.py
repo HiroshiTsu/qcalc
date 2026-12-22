@@ -5,12 +5,16 @@ repository, was lost with its work area). What it runs, each a "job" with its lo
   ui      every tests/ui/test-*.js against the test server (tests/server/dev_server.py); those that take a language run in ja and en
   phase   tests/phase1–4 (the engine, the bridge, the state files, 200,000 digits, the 3D rotation, the timers), tests/ar,
           tests/state-gen, handoff/integration/audit.cjs (on the trees given by --audit), tests/refcheck (the engine alone)
+  engine  ((2.2.1, fix/full-test-ci-221) run by hand until then) tests/phase1/engine-defs.py, giac-store.py (every function of Giac),
+          giac-order.py (the same in the other order, and the two compared), and the 800 problems for development (tests/eval800)
+  sanitize  the calculation engine built with the sanitizers of GCC, from its sources, and run (tests/sanitize/ci.sh): on a PC, about an
+          hour; only with --only sanitize
 
 A job's count is the sum of its "N passed, M failed" line (the form of the tests of the page), or of its PASS/FAIL lines, or 1 by its
 exit status; a job that ends without either is "STOPPED?". Nothing is counted as passed that did not run.
 
 Usage, from the root of the repository, with the test server running:
-  python3 tests/server/run_all.py --url http://127.0.0.1:8787/ --out /tmp/run [--jobs 2] [--only ui|phase] [--qemu PATH]
+  python3 tests/server/run_all.py --url http://127.0.0.1:8787/ --out /tmp/run [--jobs 2] [--only ui|phase|engine|sanitize] [--qemu PATH]
       [--list FILE]   (ci/full-test: only write the jobs that would run, in order, as JSON [{"name", "kind"}]; nothing is run)
       [--names FILE]  (ci/full-test: run only the jobs named in FILE, one a line; a name that is not a job stops the run)
 The exit status is 0 only when every job ran and all its items passed (ci/full-test; it was always 0).
@@ -85,6 +89,7 @@ def main():
     a.add_argument('--part', default='', help='k/n: only the k-th of n parts of the tests of the page (to run them in several sittings)')
     a.add_argument('--sim', default='', help='the test server with tests/server/lossy_engine.py as DEV_QEMU, no Giac (test-intervalanswer210)')
     a.add_argument('--simg', default='', help='the same with Giac (test-intervalanswer210)')
+    a.add_argument('--giac', default='', help='the test server with Giac, for the tests that read GIAC_BASE (may be the same as --url)')
     a.add_argument('--slow', default='', help='the test server with tests/server/slow_engine.py as DEV_QEMU (test-i3-lastwins; without it left out)')
     a.add_argument('--list', default='', help='write the jobs as JSON to this file and run nothing (ci/full-test)')
     a.add_argument('--names', default='', help='a file with the names of the jobs to run, one a line (ci/full-test)')
@@ -121,12 +126,27 @@ def main():
         ]
         if o.audit:
             jobs.append(('AU-audit', 'node %s/handoff/integration/audit.cjs a4a20f2 442dc9a fixed' % root, {}, o.audit, 600))
+    if o.only in ('', 'engine') or o.list:
+        g = 'app/jniLibs/arm64-v8a/libgiacengine.so ' + o.qemu
+        store = 'GIAC_STORE_OUT="%s/giac-%%s.json" python3 -I tests/phase1/giac-store.py %s' % (os.path.abspath(o.out), g)
+        jobs += [
+            ('EN-engine-defs', 'python3 -I tests/phase1/engine-defs.py', {}, root, 1800),
+            ('EN-giac-store', store % 'forward', {}, root, 7200),
+            # (the answers of the job before it, made here when it did not run)
+            ('EN-giac-order', '{ [ -s "{0}/giac-forward.json" ] || {1}; } && {2} --reverse && python3 -I tests/phase1/giac-order.py app/jniLibs/arm64-v8a/libgiacengine.so "{0}/giac-forward.json" "{0}/giac-reverse.json" {3}'
+             .replace('{0}', os.path.abspath(o.out)).replace('{1}', store % 'forward').replace('{2}', store % 'reverse').replace('{3}', o.qemu), {}, root, 10800),
+            ('EN-eval800', 'bash tests/eval800/run.sh %s "%s/eval800"' % (o.url, os.path.abspath(o.out)), {}, root, 10800),
+        ]
+    if o.only == 'sanitize' or o.list:
+        jobs.append(('SA-qalc-engine', 'bash tests/sanitize/ci.sh "%s/sanitize"' % os.path.abspath(o.out), {}, root, 14400))
     if o.only in ('', 'ui'):
+        # ((2.2.1) the server with Giac, for the tests that leave a part out without it (i1-noeffects, giacrefused221, giactext221): --giac)
+        giac = {'GIAC_BASE': o.giac} if o.giac else {}
         for f in sorted(glob.glob('tests/ui/test-*.js')):
             src = open(f, encoding='utf-8').read()
             name = os.path.basename(f)[:-3]
             if name == 'test-i3-lastwins':
-                if o.slow: jobs.append(('UI-' + name, 'node %s' % f, {'BASE': o.slow}, root, o.limit))
+                if o.slow or o.list: jobs.append(('UI-' + name, 'node %s' % f, {'BASE': o.slow}, root, o.limit))
                 continue
             if name in EXTRA:
                 more = ' '.join(getattr(o, k) for k in EXTRA[name] if getattr(o, k))
@@ -134,11 +154,12 @@ def main():
                 continue
             langs = ['ja', 'en'] if LANG_ARG.search(src) else ['']
             for l in langs:
-                jobs.append(('UI-' + name + ('-' + l if l else ''), 'node %s %s %s' % (f, o.url, l), {'BASE': o.url}, root, o.limit))
+                jobs.append(('UI-' + name + ('-' + l if l else ''), 'node %s %s %s' % (f, o.url, l), dict({'BASE': o.url}, **giac), root, o.limit))
     # ((ci/full-test, D-050) the list of the jobs for the plan of GitHub Actions, and a run of some of them in one runner)
     if o.list:
         with open(o.list, 'w', encoding='utf-8') as f:
-            json.dump([{'name': j[0], 'kind': 'ui' if j[0].startswith('UI-') else 'phase'} for j in jobs], f, ensure_ascii=False, indent=1)
+            # (test-uiaudit221 alone and without Giac, as the job "ui" of check.yml: its limits were counted so; Giac's answers are four screens more)
+            json.dump([{'name': j[0], 'kind': 'screens' if j[0] == 'UI-test-uiaudit221' else {'UI-': 'ui', 'EN-': 'engine', 'SA-': 'sanitize'}.get(j[0][:3], 'phase')} for j in jobs], f, ensure_ascii=False, indent=1)
         print('%d jobs listed in %s' % (len(jobs), o.list), flush=True)
         return 0
     if o.names:

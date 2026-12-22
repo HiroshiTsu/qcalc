@@ -6,6 +6,7 @@
 //          known as an arc: the area is then from the triangles, shown with ≈)
 //   CY-05  the two ends of the band divided at different angles, the seam at 180° anywhere: 360° is 360°, 300° is 300° (the reviewer: 3 of 792 whole
 //          bands were some 353°, a triangle over the seam written on one side of it only)
+//   CY-06  (CD-a) the holes: one for the faces that touch along the axis and go all the way around together, however they are cut and turned
 // node --test tests/refactor/cad-cylinder-221.cjs, on another tree: node tests/refactor/cad-cylinder-221.cjs <tree>
 'use strict';
 const vm = require('node:vm');
@@ -36,7 +37,7 @@ test('CY-02 a corner cut out', () => {
 });
 test('CY-03 310° is 310°', () => {
   const { f, want } = band((a) => a < 310); near(around(f), 310); near(f.area, want);
-  const { B } = band((a) => a < 310, { inward: true }); assert.equal(B.holes.length, 1); assert.equal(B.holes[0].full, false);
+  const { B } = band((a) => a < 310, { inward: true }); assert.equal(B.holes.length, 0); // (CD-a: a face of 310° alone is no hole; until then one that was not full)
   assert.equal(band(() => true, { inward: true }).B.holes[0].full, true);
 });
 test('CY-04 coarse, fine and tilted', () => {
@@ -59,4 +60,29 @@ test('CY-05 the ends divided at different angles, over the seam', () => {
     seen++; assert.ok(Math.abs(around(f) - deg) < 1e-4, 'band ' + k + ': ' + around(f) + '° for ' + deg + '°'); // (the axis is fitted to the points)
   }
   assert.ok(seen > 700, 'bands read as round: ' + seen);
+});
+test('CY-06 the holes counted', () => {
+  let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  // bands: [from°, to°, z0, z1] of radius 10, looking to the axis, turned any way
+  const holes = (bands) => {
+    const th = rnd() * Math.PI, ph = rnd() * 6, a0 = rnd() * 360, a = [Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th)], u = [Math.cos(th) * Math.cos(ph), Math.cos(th) * Math.sin(ph), -Math.sin(th)], w = [-Math.sin(ph), Math.cos(ph), 0];
+    const P = [], of = [], fs = [], pt = (d, z) => { const g = ((d + a0) % 360) * Math.PI / 180; return [0, 1, 2].map((k) => 10 * Math.cos(g) * u[k] + 10 * Math.sin(g) * w[k] + z * a[k]); };
+    bands.forEach(([d0, d1, z0, z1], f) => {
+      const first = of.length, n = Math.ceil((d1 - d0) / 5);
+      for (let i = 0; i < n; i++) { const A = d0 + (d1 - d0) * i / n, B = i === n - 1 ? d1 % 360 : d0 + (d1 - d0) * (i + 1) / n; for (const t of [[pt(A, z0), pt(B, z1), pt(B, z0)], [pt(A, z0), pt(A, z1), pt(B, z1)]]) { P.push(...t.flat()); of.push(f); } }
+      fs.push({ first, last: of.length - 1 });
+    });
+    return Array.from(C.brepOf(Float64Array.from(P), Int32Array.from(of), fs, 0.01).holes, (h) => h.faces.length + ':' + h.len.toFixed(4)).sort().join(' ');
+  };
+  for (let k = 0; k < 60; k++) {
+    const c = 40 + Math.round(rnd() * 200), e = c + 30 + Math.round(rnd() * 60);
+    assert.equal(holes([[0, c, 0, 10], [c, 360, 0, 10]]), '2:10.0000', 'two parts, ' + c);
+    assert.equal(holes([[0, c, 0, 10], [c, e, 0, 10], [e, 360, 0, 10]]), '3:10.0000', 'three parts');
+    assert.equal(holes([[0, c, 0, 10], [c, 355, 0, 10]]), '', 'a gap of 5°');
+    assert.equal(holes([[0, 330, 0, 10], [0, 330, 40, 50]]), '', 'keyways in two ears');
+    assert.equal(holes([[0, 360, 0, 10], [0, 360, 40, 55]]), '1:10.0000 1:15.0000', 'two ears');
+    assert.equal(holes([[0, 360, 0, 10], [0, 360, 10, 25]]), '2:25.0000', 'cut across');
+    assert.equal(holes([[0, 180, 0, 10], [0, 180, 40, 50]]), '', 'two scallops');
+    assert.equal(holes([[0, 90, 0, 10]]), '', 'a rounded inside corner');
+  }
 });

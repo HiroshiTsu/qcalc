@@ -1,0 +1,804 @@
+id	candidate	result	giac	check
+I01	integrate(x^2*sin(x))	2 × sin(x) × x + (2 − x²) × cos(x) + C		
+I02	integrate(1/(x^4+1))	(2 × arctan(√(2) × x + 1) + 2 × arctan(√(2) × x − 1) − ln(|x² − √(2) × x + 1|) + ln(|x² + √(2) × x + 1|)) / (√(2) × 4) + C		
+I03	integrate(exp(x)*cos(x))	(e^x × sin(x + π / 4)) / √(2) + C		
+I04	integrate(ln(x))	ln(x) × x − x + C		
+I05	integrate(1/cos(x))	ln(|1 + sin(x)| / |cos(x)|) + C		
+I06	integrate(x/(x^2+1))	ln(x² + 1) / 2 + C		
+I07	integrate(sqrt(1-x^2))	(√(1 − x²) × x + arcsin(x)) / 2 + C	giac	verified
+I08	integrate(1/(x^3+1))	ln(|x + 1|) / 3 − ln(|x² − x + 1|) / 6 − arctan((1 − 2x) / √(3)) / √(3) + C		
+I09	integrate(x*exp(x^2))	e^(x^2) / 2 + C		
+I10	integrate(atan(x))	arctan(x) × x − ln(x² + 1) / 2 + C		
+I11	integrate(1/(x*ln(x)))	ln(ln(x)) + C		
+I12	integrate(sin(x)^3)	C − (cos(x) × sin(x)²) / 3 − (2/3) × cos(x)		
+I13	integrate(x^3*exp(-x))	−(x^3 + 3x^2 + 6x + 6) / e^x + C		
+I14	integrate(1/sqrt(x^2+1))	ln(x + √(x² + 1)) + C		
+I15	integrate(exp(-x^2))	(√(π) × erf(x)) / 2 + C		
+I16	integrate(sin(x)/x)	Si(x) + C		
+I17	integrate(1/(1+exp(x)))	x − ln(e^x + 1) + C	giac	verified
+I18	integrate(x*ln(x))	(ln(x) × x²) / 2 − x² / 4 + C		
+I19	integrate(1/(x^2-5*x+6))	ln(|x − 3| / |x − 2|) + C		
+I20	integrate(exp(x)/(1+exp(2*x)))	arctan(e^x) + C		
+D01	integrate(x^2*sin(x), 0, pi)	π² − 4 ≈ 5.86960440108936		
+D02	integrate(exp(-x^2), 0, ∞)	√(π) / 2 ≈ 0.886226925452758		
+D03	integrate(ln(x), 0, 1)	−1		
+D04	integrate(sin(x)/x, 0, ∞)	π / 2 ≈ 1.5707963267949	giac	verified
+D05	integrate(1/(1+x^2), 0, 1)	π / 4 ≈ 0.785398163397448		
+D06	integrate(sqrt(1-x^2), -1, 1)	π / 2 ≈ 1.5707963267949		
+D07	integrate(x^4*exp(-x), 0, ∞)	24		
+D08	integrate(1/(1+x^4), 0, ∞)	π / (2 × √(2)) ≈ 1.11072073453959	giac	verified
+D09	integrate(ln(1+x)/x, 0, 1)	π² / 12 ≈ 0.822467033424113	giac	verified
+D10	integrate(abs(sin(x)), 0, 2*pi)	4		
+D11	integrate(x/(exp(x)-1), 0, ∞)	π² / 6 ≈ 1.64493406684823	giac	unknown
+D12	integrate(ln(sin(x)), 0, pi/2)	−(π × ln(2)) / 2 ≈ −1.0887930451518	giac	verified
+S01	solve(x^3-6*x^2+11*x-6=0, x)	[1  2  3]		
+S02	solve(x^2+x+1=0, x)	[(√(−3) / 2 − 1/2)  (−√(−3) / 2 − 1/2)] ≈ [(−0.5 + 0.866025403784439i)  (−0.5 − 0.866025403784439i)]		
+S03	solve(exp(x)-3=0, x)	ln(3) ≈ 1.09861228866811		
+S04	solve(x^4-5*x^2+4=0, x)	[2  −2  1  −1]		
+S05	solve(sqrt(x+1)-(x-1)=0, x)	3		
+S06	solve(ln(x)+ln(x-1)-ln(6)=0, x)	3	giac	verified
+S07	solve(2^x-10=0, x)	1 + ln(5) / ln(2) ≈ 3.32192809488736		
+S08	solve(x^2-2=0, x)	[√(2)  −√(2)] ≈ [1.4142135623731  −1.4142135623731]		
+S09	solve(x^3-x-1=0, x)	1.32471795724475		
+S10	solve(x^5-x+1=0, x)	−1.16730397826142		
+V01	diff(sin(x^2), x, 1)	2 × cos(x²) × x		
+V02	diff(x^x, x, 1)	x^x + ln(x) × x^x		
+V03	diff(atan(x)/x, x, 1)	1 / x − x / (x² + 1) − arctan(x) / x²		
+V04	diff(exp(x)*sin(x), x, 3)	2e^x × cos(x) − 2e^x × sin(x) ≈ 2 × 2.71828182845905^x × cos(x) − 2 × 2.71828182845905^x × sin(x)		
+L01	limit(sin(x)/x, 0, x)	1		
+L02	limit((1+1/x)^x, ∞, x)	e ≈ 2.71828182845905		
+L03	limit((cos(x)-1)/x^2, 0, x)	−1/2 = −0.5		
+L04	limit(x*ln(x), 0, x, 1)	0		
+L05	limit((x^2-1)/(x-1), 1, x)	2		
+L06	limit((sqrt(x+1)-1)/x, 0, x)	1/2 = 0.5		
+L07	limit(x*sin(1/x), ∞, x)	1		
+L08	limit((1+2/x)^(3*x), ∞, x)	e⁶ ≈ 403.428793492735		
+L09	limit((exp(x)-1-x)/x^2, 0, x)	1/2 = 0.5		
+L10	limit(atan(x), ∞, x)	π / 2 ≈ 1.5707963267949		
+L11	limit(sin(1/x), 0, x)			
+L12	limit((tan(x)-x)/x^3, 0, x)	1/3 ≈ 0.333333333333333		
+T01	taylor(sin(x), x, 0, 7)	x − x³ / 6 + x⁵ / 120 − x⁷ / 5040 + O(x⁸)		
+T02	taylor(exp(x), x, 0, 5)	1 + x + x² / 2 + x³ / 6 + x⁴ / 24 + x⁵ / 120 + O(x⁶)		
+T03	taylor(1/(1-x), x, 0, 5)	1 + x + x² + x³ + x⁴ + x⁵ + O(x⁶)		
+T04	taylor(tan(x), x, 0, 7)	x + x³ / 3 + (2/15)x⁵ + (17/315)x⁷ + O(x⁸)		
+T05	taylor(ln(1+x), x, 0, 5)	x − x² / 2 + x³ / 3 − x⁴ / 4 + x⁵ / 5 + O(x⁶)		
+U01	sum(x^2, 1, n)	'n'³ / 3 + 'n'² / 2 + 'n' / 6	giac	verified
+U02	sum(1/x^2, 1, ∞)	π² / 6 ≈ 1.64493406684823	giac	unknown
+U03	sum(1/2^x, 0, ∞)	2	giac	unknown
+U04	sum(x, 1, 100)	5050		
+U05	sum((-1)^(x+1)/x, 1, ∞)	ln(2) ≈ 0.693147180559945	giac	unknown
+F01	(x^4-1) to factors	(x − 1)(x + 1)(x² + 1)		
+F02	(x^3-6*x^2+11*x-6) to factors	(x − 3)(x − 2)(x − 1)		
+F03	sin(x)^2+cos(x)^2	1		
+F04	(x^2-1)/(x-1)	x + 1		
+F05	partfrac(1/(x^2-1), x)	1 / (2x − 2) − 1 / (2x + 2)	giac	verified
+F06	(x+1)^5	x⁵ + 5x⁴ + 10x³ + 10x² + 5x + 1		
+F07	(x^6-1) to factors	(x − 1)(x + 1)(x² − x + 1)(x² + x + 1)		
+F08	gcd(x^4-1, x^3-1)	x − 1		
+O01	dsolve(diff(y, x)-y = 0)	e^x × C ≈ 2.71828182845905^x × C		
+O02	dsolve(diff(y, x, 2)+y = 0)	cos(x) × "C₁" + sin(x) × "C₂"	giac	verified
+O03	dsolve(diff(y, x)-x*y = 0)	e^(x^2 / 2) × C ≈ 1.64872127070013^(x^2) × C		
+O04	dsolve(diff(y, x)+y-x = 0)	x − 1 + C / e^x ≈ x + 0.367879441171442^x × C − 1		
+O05	dsolve(diff(y, x, 2)-3*diff(y, x)+2*y = 0)	e^(2x) × "C₁" + e^x × "C₂"	giac	verified
+O06	dsolve(diff(y, x)-y^2 = 0)	−1 / (x + C)		
+P01	laplace(sin(t), t, s)	1 / ('s'² + 1)	giac	verified
+P02	laplace(t^2, t, s)	2 / 's'³	giac	verified
+P03	ilaplace(1/(s+1), s, t)	1 / e^'t'	giac	verified
+M01	det([[1,2],[3,4]])	−2		
+M02	inverse([[1,2],[3,4]])	[−2  1; 3/2  −1/2] = [−2  1; 1.5  −0.5]		
+M03	eigenvalues([[2,1],[1,2]])	[1  3]	giac	verified
+M04	det([[x,1],[1,x]])	x² − 1		
+Q01	solve(x^2<4, x)	−2 < x < 2		
+Q02	solve((x-1)/(x+2)>0, x)	[(x < −2)  (x > 1)]		
+N01-01	diff((2*x+2)^3, x, 1)	24x² + 48x + 24		
+N01-02	diff((3*x+3)^4, x, 1)	324x³ + 972x² + 972x + 324		
+N01-03	diff((4*x+4)^5, x, 1)	5120x⁴ + 20480x³ + 30720x² + 20480x + 5120		
+N01-04	diff((5*x+5)^6, x, 1)	93750x⁵ + 468750x⁴ + 937500x³ + 937500x² + 468750x + 93750		
+N01-05	diff((6*x+6)^7, x, 1)	1959552x⁶ + 11757312x⁵ + 29393280x⁴ + 39191040x³ + 29393280x² + 11757312x + 1959552		
+N01-06	diff((7*x+7)^3, x, 1)	1029x² + 2058x + 1029		
+N01-07	diff((8*x+8)^4, x, 1)	16384x³ + 49152x² + 49152x + 16384		
+N01-08	diff((2*x+9)^5, x, 1)	160x⁴ + 2880x³ + 19440x² + 58320x + 65610		
+N01-09	diff((3*x+10)^6, x, 1)	4374x⁵ + 72900x⁴ + 486000x³ + 1620000x² + 2700000x + 1800000		
+N01-10	diff((4*x+11)^7, x, 1)	114688x⁶ + 1892352x⁵ + 13009920x⁴ + 47703040x³ + 98387520x² + 108226272x + 49603708		
+N01-11	diff((5*x+12)^3, x, 1)	375x² + 1800x + 2160		
+N01-12	diff((6*x+13)^4, x, 1)	5184x³ + 33696x² + 73008x + 52728		
+N01-13	diff((7*x+14)^5, x, 1)	84035x⁴ + 672280x³ + 2016840x² + 2689120x + 1344560		
+N01-14	diff((8*x+15)^6, x, 1)	1572864x⁵ + 14745600x⁴ + 55296000x³ + 103680000x² + 97200000x + 36450000		
+N01-15	diff((2*x+16)^7, x, 1)	896x⁶ + 43008x⁵ + 860160x⁴ + 9175040x³ + 55050240x² + 176160768x + 234881024		
+N01-16	diff((3*x+17)^3, x, 1)	81x² + 918x + 2601		
+N01-17	diff((4*x+18)^4, x, 1)	1024x³ + 13824x² + 62208x + 93312		
+N02-01	diff(exp(2*x)*sin(2*x), x, 2)	8e^(2x) × cos(2x) ≈ 8 × 7.38905609893065^x × cos(2x)		
+N02-02	diff(exp(3*x)*sin(3*x), x, 2)	18e^(3x) × cos(3x) ≈ 18 × 20.0855369231877^x × cos(3x)		
+N02-03	diff(exp(4*x)*sin(4*x), x, 2)	32e^(4x) × cos(4x) ≈ 32 × 54.5981500331442^x × cos(4x)		
+N02-04	diff(exp(5*x)*sin(5*x), x, 2)	50e^(5x) × cos(5x) ≈ 50 × 148.413159102577^x × cos(5x)		
+N02-05	diff(exp(6*x)*sin(6*x), x, 2)	72e^(6x) × cos(6x) ≈ 72 × 403.428793492735^x × cos(6x)		
+N02-06	diff(exp(7*x)*sin(7*x), x, 2)	98e^(7x) × cos(7x) ≈ 98 × 1096.63315842846^x × cos(7x)		
+N02-07	diff(exp(8*x)*sin(8*x), x, 2)	128e^(8x) × cos(8x) ≈ 128 × 2980.95798704173^x × cos(8x)		
+N02-08	diff(exp(2*x)*sin(9*x), x, 2)	36e^(2x) × cos(9x) − 77e^(2x) × sin(9x) ≈ 36 × 7.38905609893065^x × cos(9x) − 77 × 7.38905609893065^x × sin(9x)		
+N02-09	diff(exp(3*x)*sin(10*x), x, 2)	60e^(3x) × cos(10x) − 91e^(3x) × sin(10x) ≈ 60 × 20.0855369231877^x × cos(10x) − 91 × 20.0855369231877^x × sin(10x)		
+N02-10	diff(exp(4*x)*sin(11*x), x, 2)	88e^(4x) × cos(11x) − 105e^(4x) × sin(11x) ≈ 88 × 54.5981500331442^x × cos(11x) − 105 × 54.5981500331442^x × sin(11x)		
+N02-11	diff(exp(5*x)*sin(12*x), x, 2)	120e^(5x) × cos(12x) − 119e^(5x) × sin(12x) ≈ 120 × 148.413159102577^x × cos(12x) − 119 × 148.413159102577^x × sin(12x)		
+N02-12	diff(exp(6*x)*sin(13*x), x, 2)	156e^(6x) × cos(13x) − 133e^(6x) × sin(13x) ≈ 156 × 403.428793492735^x × cos(13x) − 133 × 403.428793492735^x × sin(13x)		
+N02-13	diff(exp(7*x)*sin(14*x), x, 2)	196e^(7x) × cos(14x) − 147e^(7x) × sin(14x) ≈ 196 × 1096.63315842846^x × cos(14x) − 147 × 1096.63315842846^x × sin(14x)		
+N02-14	diff(exp(8*x)*sin(15*x), x, 2)	240e^(8x) × cos(15x) − 161e^(8x) × sin(15x) ≈ 240 × 2980.95798704173^x × cos(15x) − 161 × 2980.95798704173^x × sin(15x)		
+N02-15	diff(exp(2*x)*sin(16*x), x, 2)	64e^(2x) × cos(16x) − 252e^(2x) × sin(16x) ≈ 64 × 7.38905609893065^x × cos(16x) − 252 × 7.38905609893065^x × sin(16x)		
+N02-16	diff(exp(3*x)*sin(17*x), x, 2)	102e^(3x) × cos(17x) − 280e^(3x) × sin(17x) ≈ 102 × 20.0855369231877^x × cos(17x) − 280 × 20.0855369231877^x × sin(17x)		
+N02-17	diff(exp(4*x)*sin(18*x), x, 2)	144e^(4x) × cos(18x) − 308e^(4x) × sin(18x) ≈ 144 × 54.5981500331442^x × cos(18x) − 308 × 54.5981500331442^x × sin(18x)		
+N03-01	diff(ln(2+x^2), x, 1)	(2x) / (x² + 2)		
+N03-02	diff(ln(3+x^2), x, 1)	(2x) / (x² + 3)		
+N03-03	diff(ln(4+x^2), x, 1)	(2x) / (x² + 4)		
+N03-04	diff(ln(5+x^2), x, 1)	(2x) / (x² + 5)		
+N03-05	diff(ln(6+x^2), x, 1)	(2x) / (x² + 6)		
+N03-06	diff(ln(7+x^2), x, 1)	(2x) / (x² + 7)		
+N03-07	diff(ln(8+x^2), x, 1)	(2x) / (x² + 8)		
+N03-08	diff(ln(9+x^2), x, 1)	(2x) / (x² + 9)		
+N03-09	diff(ln(10+x^2), x, 1)	(2x) / (x² + 10)		
+N03-10	diff(ln(11+x^2), x, 1)	(2x) / (x² + 11)		
+N03-11	diff(ln(12+x^2), x, 1)	(2x) / (x² + 12)		
+N03-12	diff(ln(13+x^2), x, 1)	(2x) / (x² + 13)		
+N03-13	diff(ln(14+x^2), x, 1)	(2x) / (x² + 14)		
+N03-14	diff(ln(15+x^2), x, 1)	(2x) / (x² + 15)		
+N03-15	diff(ln(16+x^2), x, 1)	(2x) / (x² + 16)		
+N03-16	diff(ln(17+x^2), x, 1)	(2x) / (x² + 17)		
+N03-17	diff(ln(18+x^2), x, 1)	(2x) / (x² + 18)		
+N04-01	integrate(2*x^3+2*x+1)	x⁴ / 2 + x² + x + C		
+N04-02	integrate(3*x^4+3*x+2)	(3/5)x⁵ + (3/2)x² + 2x + C		
+N04-03	integrate(4*x^5+4*x+3)	(2/3)x⁶ + 2x² + 3x + C		
+N04-04	integrate(5*x^6+5*x+4)	(5/7)x⁷ + (5/2)x² + 4x + C		
+N04-05	integrate(6*x^7+6*x+5)	(3/4)x⁸ + 3x² + 5x + C		
+N04-06	integrate(7*x^3+7*x+6)	(7/4)x⁴ + (7/2)x² + 6x + C		
+N04-07	integrate(8*x^4+8*x+7)	(8/5)x⁵ + 4x² + 7x + C		
+N04-08	integrate(9*x^5+2*x+8)	(3/2)x⁶ + x² + 8x + C		
+N04-09	integrate(10*x^6+3*x+9)	(10/7)x⁷ + (3/2)x² + 9x + C		
+N04-10	integrate(11*x^7+4*x+10)	(11/8)x⁸ + 2x² + 10x + C		
+N04-11	integrate(12*x^3+5*x+11)	3x⁴ + (5/2)x² + 11x + C		
+N04-12	integrate(13*x^4+6*x+12)	(13/5)x⁵ + 3x² + 12x + C		
+N04-13	integrate(14*x^5+7*x+13)	(7/3)x⁶ + (7/2)x² + 13x + C		
+N04-14	integrate(15*x^6+8*x+14)	(15/7)x⁷ + 4x² + 14x + C		
+N04-15	integrate(16*x^7+2*x+15)	2x⁸ + x² + 15x + C		
+N04-16	integrate(17*x^3+3*x+16)	(17/4)x⁴ + (3/2)x² + 16x + C		
+N04-17	integrate(18*x^4+4*x+17)	(18/5)x⁵ + 2x² + 17x + C		
+N05-01	integrate(x/(2+x^2))	ln(x² + 2) / 2 + C		
+N05-02	integrate(x/(3+x^2))	ln(x² + 3) / 2 + C		
+N05-03	integrate(x/(4+x^2))	ln(x² + 4) / 2 + C		
+N05-04	integrate(x/(5+x^2))	ln(x² + 5) / 2 + C		
+N05-05	integrate(x/(6+x^2))	ln(x² + 6) / 2 + C		
+N05-06	integrate(x/(7+x^2))	ln(x² + 7) / 2 + C		
+N05-07	integrate(x/(8+x^2))	ln(x² + 8) / 2 + C		
+N05-08	integrate(x/(9+x^2))	ln(x² + 9) / 2 + C		
+N05-09	integrate(x/(10+x^2))	ln(x² + 10) / 2 + C		
+N05-10	integrate(x/(11+x^2))	ln(x² + 11) / 2 + C		
+N05-11	integrate(x/(12+x^2))	ln(x² + 12) / 2 + C		
+N05-12	integrate(x/(13+x^2))	ln(x² + 13) / 2 + C		
+N05-13	integrate(x/(14+x^2))	ln(x² + 14) / 2 + C		
+N05-14	integrate(x/(15+x^2))	ln(x² + 15) / 2 + C		
+N05-15	integrate(x/(16+x^2))	ln(x² + 16) / 2 + C		
+N05-16	integrate(x/(17+x^2))	ln(x² + 17) / 2 + C		
+N05-17	integrate(x/(18+x^2))	ln(x² + 18) / 2 + C		
+N06-01	integrate(sin(2*x)^3)	C − (cos(2x) × sin(2x)²) / 6 − cos(2x) / 3		
+N06-02	integrate(sin(3*x)^3)	C − (cos(3x) × sin(3x)²) / 9 − (2/9) × cos(3x)		
+N06-03	integrate(sin(4*x)^3)	C − (cos(4x) × sin(4x)²) / 12 − cos(4x) / 6		
+N06-04	integrate(sin(5*x)^3)	C − (cos(5x) × sin(5x)²) / 15 − (2/15) × cos(5x)		
+N06-05	integrate(sin(6*x)^3)	C − (cos(6x) × sin(6x)²) / 18 − cos(6x) / 9		
+N06-06	integrate(sin(7*x)^3)	C − (cos(7x) × sin(7x)²) / 21 − (2/21) × cos(7x)		
+N06-07	integrate(sin(8*x)^3)	C − (cos(8x) × sin(8x)²) / 24 − cos(8x) / 12		
+N06-08	integrate(sin(9*x)^3)	C − (cos(9x) × sin(9x)²) / 27 − (2/27) × cos(9x)		
+N06-09	integrate(sin(10*x)^3)	C − (cos(10x) × sin(10x)²) / 30 − cos(10x) / 15		
+N06-10	integrate(sin(11*x)^3)	C − (cos(11x) × sin(11x)²) / 33 − (2/33) × cos(11x)		
+N06-11	integrate(sin(12*x)^3)	C − (cos(12x) × sin(12x)²) / 36 − cos(12x) / 18		
+N06-12	integrate(sin(13*x)^3)	C − (cos(13x) × sin(13x)²) / 39 − (2/39) × cos(13x)		
+N06-13	integrate(sin(14*x)^3)	C − (cos(14x) × sin(14x)²) / 42 − cos(14x) / 21		
+N06-14	integrate(sin(15*x)^3)	C − (cos(15x) × sin(15x)²) / 45 − (2/45) × cos(15x)		
+N06-15	integrate(sin(16*x)^3)	C − (cos(16x) × sin(16x)²) / 48 − cos(16x) / 24		
+N06-16	integrate(sin(17*x)^3)	C − (cos(17x) × sin(17x)²) / 51 − (2/51) × cos(17x)		
+N06-17	integrate(sin(18*x)^3)	C − (cos(18x) × sin(18x)²) / 54 − cos(18x) / 27		
+N07-01	integrate(x^2*exp(2*x))	e^(2x) × (x^2 / 2 − x / 2 + 1/4) + C		
+N07-02	integrate(x^2*exp(3*x))	e^(3x) × (x^2 / 3 − (2/9)x + 2/27) + C		
+N07-03	integrate(x^2*exp(4*x))	e^(4x) × (x^2 / 4 − x / 8 + 1/32) + C		
+N07-04	integrate(x^2*exp(5*x))	e^(5x) × (x^2 / 5 − (2/25)x + 2/125) + C		
+N07-05	integrate(x^2*exp(6*x))	e^(6x) × (x^2 / 6 − x / 18 + 1/108) + C		
+N07-06	integrate(x^2*exp(7*x))	e^(7x) × (x^2 / 7 − (2/49)x + 2/343) + C		
+N07-07	integrate(x^2*exp(8*x))	e^(8x) × (x^2 / 8 − x / 32 + 1/256) + C		
+N07-08	integrate(x^2*exp(9*x))	e^(9x) × (x^2 / 9 − (2/81)x + 2/729) + C		
+N07-09	integrate(x^2*exp(10*x))	e^(10x) × (x^2 / 10 − x / 50 + 1/500) + C		
+N07-10	integrate(x^2*exp(11*x))	e^(11x) × (x^2 / 11 − (2/121)x + 2/1331) + C		
+N07-11	integrate(x^2*exp(12*x))	e^(12x) × (x^2 / 12 − x / 72 + 1/864) + C		
+N07-12	integrate(x^2*exp(13*x))	e^(13x) × (x^2 / 13 − (2/169)x + 2/2197) + C		
+N07-13	integrate(x^2*exp(14*x))	e^(14x) × (x^2 / 14 − x / 98 + 1/1372) + C		
+N07-14	integrate(x^2*exp(15*x))	e^(15x) × (x^2 / 15 − (2/225)x + 2/3375) + C		
+N07-15	integrate(x^2*exp(16*x))	e^(16x) × (x^2 / 16 − x / 128 + 1/2048) + C		
+N07-16	integrate(x^2*exp(17*x))	e^(17x) × (x^2 / 17 − (2/289)x + 2/4913) + C		
+N07-17	integrate(x^2*exp(18*x))	e^(18x) × (x^2 / 18 − x / 162 + 1/2916) + C		
+N08-01	partfrac(1/((x-2)*(x+2)), x)	1 / (4x − 8) − 1 / (4x + 8)	giac	verified
+N08-02	partfrac(1/((x-3)*(x+3)), x)	1 / (6x − 18) − 1 / (6x + 18)	giac	verified
+N08-03	partfrac(1/((x-4)*(x+4)), x)	1 / (8x − 32) − 1 / (8x + 32)	giac	verified
+N08-04	partfrac(1/((x-5)*(x+5)), x)	1 / (10x − 50) − 1 / (10x + 50)	giac	verified
+N08-05	partfrac(1/((x-6)*(x+6)), x)	1 / (12x − 72) − 1 / (12x + 72)	giac	verified
+N08-06	partfrac(1/((x-7)*(x+7)), x)	1 / (14x − 98) − 1 / (14x + 98)	giac	verified
+N08-07	partfrac(1/((x-8)*(x+8)), x)	1 / (16x − 128) − 1 / (16x + 128)	giac	verified
+N08-08	partfrac(1/((x-9)*(x+2)), x)	1 / (11x − 99) − 1 / (11x + 22)	giac	verified
+N08-09	partfrac(1/((x-10)*(x+3)), x)	1 / (13x − 130) − 1 / (13x + 39)	giac	verified
+N08-10	partfrac(1/((x-11)*(x+4)), x)	1 / (15x − 165) − 1 / (15x + 60)	giac	verified
+N08-11	partfrac(1/((x-12)*(x+5)), x)	1 / (17x − 204) − 1 / (17x + 85)	giac	verified
+N08-12	partfrac(1/((x-13)*(x+6)), x)	1 / (19x − 247) − 1 / (19x + 114)	giac	verified
+N08-13	partfrac(1/((x-14)*(x+7)), x)	1 / (21x − 294) − 1 / (21x + 147)	giac	verified
+N08-14	partfrac(1/((x-15)*(x+8)), x)	1 / (23x − 345) − 1 / (23x + 184)	giac	verified
+N08-15	partfrac(1/((x-16)*(x+2)), x)	1 / (18x − 288) − 1 / (18x + 36)	giac	verified
+N08-16	partfrac(1/((x-17)*(x+3)), x)	1 / (20x − 340) − 1 / (20x + 60)	giac	verified
+N08-17	partfrac(1/((x-18)*(x+4)), x)	1 / (22x − 396) − 1 / (22x + 88)	giac	verified
+N09-01	integrate(2*x^2+2, 0, 2)	28/3 ≈ 9.33333333333333		
+N09-02	integrate(3*x^3+3, 0, 2)	18		
+N09-03	integrate(4*x^4+4, 0, 2)	168/5 = 33.6		
+N09-04	integrate(5*x^5+5, 0, 2)	190/3 ≈ 63.3333333333333		
+N09-05	integrate(6*x^6+6, 0, 2)	852/7 ≈ 121.714285714286		
+N09-06	integrate(7*x^2+7, 0, 2)	98/3 ≈ 32.6666666666667		
+N09-07	integrate(8*x^3+8, 0, 2)	48		
+N09-08	integrate(9*x^4+2, 0, 2)	308/5 = 61.6		
+N09-09	integrate(10*x^5+3, 0, 2)	338/3 ≈ 112.666666666667		
+N09-10	integrate(11*x^6+4, 0, 2)	209 + 1/7 ≈ 209.142857142857		
+N09-11	integrate(12*x^2+5, 0, 2)	42		
+N09-12	integrate(13*x^3+6, 0, 2)	64		
+N09-13	integrate(14*x^4+7, 0, 2)	518/5 = 103.6		
+N09-14	integrate(15*x^5+8, 0, 2)	176		
+N09-15	integrate(16*x^6+2, 0, 2)	296 + 4/7 ≈ 296.571428571429		
+N09-16	integrate(17*x^2+3, 0, 2)	154/3 ≈ 51.3333333333333		
+N09-17	integrate(18*x^3+4, 0, 2)	80		
+N10-01	integrate(exp(-2*x^2), 0, ∞)	√(π) / (2 × √(2)) ≈ 0.62665706865775		
+N10-02	integrate(exp(-3*x^2), 0, ∞)	√(π) / (2 × √(3)) ≈ 0.511663353973244		
+N10-03	integrate(exp(-4*x^2), 0, ∞)	√(π) / 4 ≈ 0.443113462726379		
+N10-04	integrate(exp(-5*x^2), 0, ∞)	√(π) / (2 × √(5)) ≈ 0.396332729760601		
+N10-05	integrate(exp(-6*x^2), 0, ∞)	√(π) / (2 × √(6)) ≈ 0.361800627279134		
+N10-06	integrate(exp(-7*x^2), 0, ∞)	√(π) / (2 × √(7)) ≈ 0.334962292845339		
+N10-07	integrate(exp(-8*x^2), 0, ∞)	√(π) / (√(2) × 4) ≈ 0.313328534328875		
+N10-08	integrate(exp(-9*x^2), 0, ∞)	√(π) / 6 ≈ 0.295408975150919		
+N10-09	integrate(exp(-10*x^2), 0, ∞)	√(π) / (2 × √(10)) ≈ 0.280249560819896		
+N10-10	integrate(exp(-11*x^2), 0, ∞)	√(π) / (2 × √(11)) ≈ 0.267207471894279		
+N10-11	integrate(exp(-12*x^2), 0, ∞)	√(π) / (√(3) × 4) ≈ 0.255831676986622		
+N10-12	integrate(exp(-13*x^2), 0, ∞)	√(π) / (2 × √(13)) ≈ 0.245795124724363		
+N10-13	integrate(exp(-14*x^2), 0, ∞)	√(π) / (2 × √(14)) ≈ 0.236854108712734		
+N10-14	integrate(exp(-15*x^2), 0, ∞)	√(π) / (2 × √(15)) ≈ 0.228822808215942		
+N10-15	integrate(exp(-16*x^2), 0, ∞)	√(π) / 8 ≈ 0.22155673136319		
+N10-16	integrate(exp(-17*x^2), 0, ∞)	√(π) / (2 × √(17)) ≈ 0.214941601288712		
+N10-17	integrate(exp(-18*x^2), 0, ∞)	√(π) / (√(2) × 6) ≈ 0.208885689552583		
+N11-01	integrate(x^1*(1-x)^2, 0, 1)	1/12 ≈ 0.0833333333333333		
+N11-02	integrate(x^2*(1-x)^3, 0, 1)	1/60 ≈ 0.0166666666666667		
+N11-03	integrate(x^3*(1-x)^4, 0, 1)	1/280 ≈ 0.00357142857142857		
+N11-04	integrate(x^4*(1-x)^5, 0, 1)	1/1260 ≈ 0.000793650793650794	giac	verified
+N11-05	integrate(x^5*(1-x)^6, 0, 1)	1/5544 ≈ 0.00018037518037518	giac	verified
+N11-06	integrate(x^1*(1-x)^7, 0, 1)	1/72 ≈ 0.0138888888888889		
+N11-07	integrate(x^2*(1-x)^8, 0, 1)	1/495 ≈ 0.00202020202020202		
+N11-08	integrate(x^3*(1-x)^9, 0, 1)	1/2860 ≈ 0.00034965034965035	giac	verified
+N11-09	integrate(x^4*(1-x)^10, 0, 1)	1/15015 ≈ 0.0000666000666000666	giac	verified
+N11-10	integrate(x^5*(1-x)^11, 0, 1)	1/74256 ≈ 0.0000134669252316311	giac	verified
+N11-11	integrate(x^1*(1-x)^12, 0, 1)	1/182 ≈ 0.00549450549450549		
+N11-12	integrate(x^2*(1-x)^13, 0, 1)	1/1680 ≈ 0.000595238095238095	giac	verified
+N11-13	integrate(x^3*(1-x)^14, 0, 1)	1/12240 ≈ 0.0000816993464052288	giac	verified
+N11-14	integrate(x^4*(1-x)^15, 0, 1)	1/77520 ≈ 0.0000128998968008256	giac	verified
+N11-15	integrate(x^5*(1-x)^16, 0, 1)	1/447678 ≈ 0.00000223374836377932	giac	verified
+N11-16	integrate(x^1*(1-x)^17, 0, 1)	1/342 ≈ 0.00292397660818713		
+N11-17	integrate(x^2*(1-x)^18, 0, 1)	1/3990 ≈ 0.00025062656641604	giac	verified
+N12-01	integrate(ln(1+(1/2)*x)/x, 0, 1)	−Li(2, −1/2) ≈ 0.448414206923646	giac	verified
+N12-02	integrate(ln(1+(-1/3)*x)/x, 0, 1)	−Li(2, 1/3) ≈ −0.366213229977063	giac	verified
+N12-03	integrate(ln(1+(1/4)*x)/x, 0, 1)	−Li(2, −1/4) ≈ 0.235900297686263	giac	verified
+N12-04	integrate(ln(1+(-1/5)*x)/x, 0, 1)	−Li(2, 1/5) ≈ −0.211003775439705	giac	verified
+N12-05	integrate(ln(1+(1/6)*x)/x, 0, 1)	−Li(2, −1/6) ≈ 0.160193013544396	giac	verified
+N12-06	integrate(ln(1+(-1/7)*x)/x, 0, 1)	−Li(2, 1/7) ≈ −0.148311797498793	giac	verified
+N12-07	integrate(ln(1+(1/8)*x)/x, 0, 1)	−Li(2, −1/8) ≈ 0.121296628722726	giac	verified
+N12-08	integrate(ln(1+(-1/9)*x)/x, 0, 1)	−Li(2, 1/9) ≈ −0.11436020697851	giac	verified
+N12-09	integrate(ln(1+(1/10)*x)/x, 0, 1)	−Li(2, −1/10) ≈ 0.0976052352293216	giac	verified
+N12-10	integrate(ln(1+(-1/11)*x)/x, 0, 1)	−Li(2, 1/11) ≈ −0.0930632200421552	giac	verified
+N12-11	integrate(ln(1+(1/12)*x)/x, 0, 1)	−Li(2, −1/12) ≈ 0.0816586605357192	giac	verified
+N12-12	integrate(ln(1+(-1/13)*x)/x, 0, 1)	−Li(2, 1/13) ≈ −0.0784552430098636	giac	verified
+N12-13	integrate(ln(1+(1/14)*x)/x, 0, 1)	−Li(2, −1/14) ≈ 0.0701919975538162	giac	verified
+N12-14	integrate(ln(1+(-1/15)*x)/x, 0, 1)	−Li(2, 1/15) ≈ −0.0678119893958087	giac	verified
+N12-15	integrate(ln(1+(1/16)*x)/x, 0, 1)	−Li(2, −1/16) ≈ 0.0615496471256421	giac	verified
+N12-16	integrate(ln(1+(-1/17)*x)/x, 0, 1)	−Li(2, 1/17) ≈ −0.0597119747404493	giac	verified
+N12-17	integrate(ln(1+(1/18)*x)/x, 0, 1)	−Li(2, −1/18) ≈ 0.054802427601024	giac	verified
+N12-18	integrate(ln(1+(-1/19)*x)/x, 0, 1)	−Li(2, 1/19) ≈ −0.0533407953930795	giac	verified
+N13-01	integrate(x^1*ln(1+x), 0, 1)	1/4 = 0.25		
+N13-02	integrate(x^2*ln(1+x), 0, 1)	(2/3) × ln(2) − 5/18 ≈ 0.184320342595519		
+N13-03	integrate(x^3*ln(1+x), 0, 1)	7/48 ≈ 0.145833333333333		
+N13-04	integrate(x^4*ln(1+x), 0, 1)	(2/5) × ln(2) − 47/300 ≈ 0.120592205557311		
+N13-05	integrate(x^5*ln(1+x), 0, 1)	37/360 ≈ 0.102777777777778		
+N13-06	integrate(x^6*ln(1+x), 0, 1)	(2/7) × ln(2) − 319/2940 ≈ 0.0895386502280116		
+N13-07	integrate(x^7*ln(1+x), 0, 1)	533/6720 ≈ 0.0793154761904762	giac	verified
+N13-08	integrate(x^8*ln(1+x), 0, 1)	(2/9) × ln(2) − 1879/22680 ≈ 0.0711843822761078		
+N13-09	integrate(x^9*ln(1+x), 0, 1)	1627/25200 ≈ 0.0645634920634921	giac	verified
+N13-10	integrate(x^10*ln(1+x), 0, 1)	(2/11) × ln(2) − 20417/304920 ≈ 0.0590682135978072		
+N13-11	integrate(x^11*ln(1+x), 0, 1)	18107/332640 ≈ 0.0544342231842232	giac	verified
+N13-12	integrate(x^12*ln(1+x), 0, 1)	(2/13) × ln(2) − 263111/4684680 ≈ 0.0504738927681643		
+N13-13	integrate(x^13*ln(1+x), 0, 1)	237371/5045040 ≈ 0.047050370264656	giac	verified
+N13-14	integrate(x^14*ln(1+x), 0, 1)	(2/15) × ln(2) − 52279/1081080 ≈ 0.044061500716536		
+N13-15	integrate(x^15*ln(1+x), 0, 1)	95549/2306304 ≈ 0.0414294906482406	giac	verified
+N13-16	integrate(x^16*ln(1+x), 0, 1)	(2/17) × ln(2) − 1768477/41657616 ≈ 0.0390940577256633		
+N13-17	integrate(x^17*ln(1+x), 0, 1)	1632341/44108064 ≈ 0.03700776801267	giac	verified
+N13-18	integrate(x^18*ln(1+x), 0, 1)	(2/19) × ln(2) − 33464927/884611728 ≈ 0.0351327872602349		
+N14-01	integrate(ln(sin(2*x)), 0, pi/4)	−(π × ln(2)) / 4 ≈ −0.544396522575901	giac	verified
+N14-02	integrate(ln(sin(3*x)), 0, pi/6)	−(π × ln(2)) / 6 ≈ −0.3629310150506	giac	verified
+N14-03	integrate(ln(sin(4*x)), 0, pi/8)	−(π × ln(2)) / 8 ≈ −0.27219826128795	giac	verified
+N14-04	integrate(ln(sin(5*x)), 0, pi/10)	−(π × ln(2)) / 10 ≈ −0.21775860903036	giac	verified
+N14-05	integrate(ln(sin(6*x)), 0, pi/12)	−(π × ln(2)) / 12 ≈ −0.1814655075253	giac	verified
+N14-06	integrate(ln(sin(7*x)), 0, pi/14)	−(π × ln(2)) / 14 ≈ −0.155541863593114	giac	verified
+N14-07	integrate(ln(sin(8*x)), 0, pi/16)	−(π × ln(2)) / 16 ≈ −0.136099130643975	giac	verified
+N14-08	integrate(ln(sin(9*x)), 0, pi/18)	−(π × ln(2)) / 18 ≈ −0.120977005016867	giac	verified
+N14-09	integrate(ln(sin(10*x)), 0, pi/20)	−(π × ln(2)) / 20 ≈ −0.10887930451518	giac	verified
+N14-10	integrate(ln(sin(11*x)), 0, pi/22)	−(π × ln(2)) / 22 ≈ −0.098981185922891	giac	verified
+N14-11	integrate(ln(sin(12*x)), 0, pi/24)	−(π × ln(2)) / 24 ≈ −0.0907327537626501	giac	verified
+N14-12	integrate(ln(sin(13*x)), 0, pi/26)	−(π × ln(2)) / 26 ≈ −0.0837533111655232	giac	verified
+N14-13	integrate(ln(sin(14*x)), 0, pi/28)	−(π × ln(2)) / 28 ≈ −0.0777709317965572	giac	verified
+N14-14	integrate(ln(sin(15*x)), 0, pi/30)	−(π × ln(2)) / 30 ≈ −0.0725862030101201	giac	verified
+N14-15	integrate(ln(sin(16*x)), 0, pi/32)	−(π × ln(2)) / 32 ≈ −0.0680495653219876	giac	verified
+N14-16	integrate(ln(sin(17*x)), 0, pi/34)	−(π × ln(2)) / 34 ≈ −0.0640466497148118	giac	verified
+N14-17	integrate(ln(sin(18*x)), 0, pi/36)	−(π × ln(2)) / 36 ≈ −0.0604885025084334	giac	verified
+N14-18	integrate(ln(sin(19*x)), 0, pi/38)	−(π × ln(2)) / 38 ≈ −0.0573048971132527	giac	verified
+N15-01	integrate(sin(x)^4*ln(sin(x)), 0, pi/2)	(7/64) × π − (3/16) × π × ln(2) ≈ −0.0646856954455418	giac	verified
+N15-02	integrate(sin(x)^6*ln(sin(x)), 0, pi/2)	(37/384) × π − (5/32) × π × ln(2) ≈ −0.0375422844671713	giac	verified
+N15-03	integrate(sin(x)^8*ln(sin(x)), 0, pi/2)	(533/6144) × π − (35/256) × π × ln(2) ≈ −0.0251795949693467	giac	verified
+N15-04	integrate(sin(x)^10*ln(sin(x)), 0, pi/2)	(1627/20480) × π − (63/512) × π × ln(2) ≈ −0.0183664892663322	giac	verified
+N15-05	integrate(sin(x)^12*ln(sin(x)), 0, pi/2)	(18107/245760) × π − (231/2048) × π × ln(2) ≈ −0.014151482115338	giac	verified
+N15-06	integrate(sin(x)^14*ln(sin(x)), 0, pi/2)	(237371/3440640) × π − (429/4096) × π × ln(2) ≈ −0.0113327560356629	giac	verified
+N15-07	integrate(sin(x)^16*ln(sin(x)), 0, pi/2)	(477745/7340032) × π − (6435/65536) × π × ln(2) ≈ −0.00933915066233449	giac	verified
+N15-08	integrate(sin(x)^18*ln(sin(x)), 0, pi/2)	(8161705/132120576) × π − (12155/131072) × π × ln(2) ≈ −0.00786822886916814	giac	verified
+N15-09	integrate(sin(x)^20*ln(sin(x)), 0, pi/2)	(155685007/2642411520) × π − (46189/524288) × π × ln(2) ≈ −0.00674647615708668	giac	verified
+N15-10	integrate(sin(x)^22*ln(sin(x)), 0, pi/2)	(156188887/2768240640) × π − (88179/1048576) × π × ln(2) ≈ −0.00586797996383738	giac	verified
+N15-11	integrate(sin(x)^24*ln(sin(x)), 0, pi/2)	(3602044091/66437775360) × π − (676039/8388608) × π × ln(2) ≈ −0.00516481892023589	giac	verified
+N15-12	integrate(sin(x)^26*ln(sin(x)), 0, pi/2)	(18051406831/345476431872) × π − (1300075/16777216) × π × ln(2) ≈ −0.00459164340422125	giac	verified
+N15-13	integrate(sin(x)^28*ln(sin(x)), 0, pi/2)	(7751493599/153545080832) × π − (5014575/67108864) × π × ln(2) ≈ −0.00411714132804547	giac	verified
+N15-14	integrate(sin(x)^30*ln(sin(x)), 0, pi/2)	(225175759291/4606352424960) × π − (9694845/134217728) × π × ln(2) ≈ −0.00371907084191627	giac	unknown
+N15-15	integrate(sin(x)^32*ln(sin(x)), 0, pi/2)	(13981692518567/294806555197440) × π − (300540195/4294967296) × π × ln(2) ≈ −0.00338124419019713	giac	unknown
+N15-16	integrate(sin(x)^34*ln(sin(x)), 0, pi/2)	(14000078506967/303740087173120) × π − (583401555/8589934592) × π × ln(2) ≈ −0.00309162901297162	giac	unknown
+N15-17	integrate(sin(x)^36*ln(sin(x)), 0, pi/2)	(98115155543129/2186928627646464) × π − (2268783825/34359738368) × π × ln(2) ≈ −0.00284111526680071	giac	unknown
+N15-18	integrate(sin(x)^38*ln(sin(x)), 0, pi/2)	(3634060848592973/83103287850565632) × π − (4418157975/68719476736) × π × ln(2) ≈ −0.00262269235484796	giac	unknown
+N16-01	integrate(2/x^2, 0, 1)	+∞	giac	unknown
+N16-02	integrate(3/x^2, 0, 1)	+∞	giac	unknown
+N16-03	integrate(4/x^2, 0, 1)	+∞	giac	unknown
+N16-04	integrate(5/x^2, 0, 1)	+∞	giac	unknown
+N16-05	integrate(6/x^2, 0, 1)	+∞	giac	unknown
+N16-06	integrate(7/x^2, 0, 1)	+∞	giac	unknown
+N16-07	integrate(8/x^2, 0, 1)	+∞	giac	unknown
+N16-08	integrate(9/x^2, 0, 1)	+∞	giac	unknown
+N16-09	integrate(10/x^2, 0, 1)	+∞	giac	unknown
+N16-10	integrate(11/x^2, 0, 1)	+∞	giac	unknown
+N16-11	integrate(12/x^2, 0, 1)	+∞	giac	unknown
+N16-12	integrate(13/x^2, 0, 1)	+∞	giac	unknown
+N16-13	integrate(14/x^2, 0, 1)	+∞	giac	unknown
+N16-14	integrate(15/x^2, 0, 1)	+∞	giac	unknown
+N16-15	integrate(16/x^2, 0, 1)	+∞	giac	unknown
+N16-16	integrate(17/x^2, 0, 1)	+∞	giac	unknown
+N16-17	integrate(18/x^2, 0, 1)	+∞	giac	unknown
+N16-18	integrate(19/x^2, 0, 1)	+∞	giac	unknown
+N17-01	integrate(1/(x-(1/2)), 0, 1)			
+N17-02	integrate(1/(x-(1/3)), 0, 1)			
+N17-03	integrate(1/(x-(1/4)), 0, 1)			
+N17-04	integrate(1/(x-(1/5)), 0, 1)			
+N17-05	integrate(1/(x-(1/6)), 0, 1)			
+N17-06	integrate(1/(x-(1/7)), 0, 1)			
+N17-07	integrate(1/(x-(1/8)), 0, 1)			
+N17-08	integrate(1/(x-(1/9)), 0, 1)			
+N17-09	integrate(1/(x-(1/10)), 0, 1)			
+N17-10	integrate(1/(x-(1/11)), 0, 1)			
+N17-11	integrate(1/(x-(1/12)), 0, 1)			
+N17-12	integrate(1/(x-(1/13)), 0, 1)			
+N17-13	integrate(1/(x-(1/14)), 0, 1)			
+N17-14	integrate(1/(x-(1/15)), 0, 1)			
+N17-15	integrate(1/(x-(1/16)), 0, 1)			
+N17-16	integrate(1/(x-(1/17)), 0, 1)			
+N17-17	integrate(1/(x-(1/18)), 0, 1)			
+N17-18	integrate(1/(x-(1/19)), 0, 1)			
+N18-01	integrate(x^2*ln(x), 0, 1)	−1/9 ≈ −0.111111111111111		
+N18-02	integrate(x^3*ln(x), 0, 1)	−1/16 = −0.0625		
+N18-03	integrate(x^4*ln(x), 0, 1)	−1/25 = −0.04		
+N18-04	integrate(x^5*ln(x), 0, 1)	−1/36 ≈ −0.0277777777777778		
+N18-05	integrate(x^6*ln(x), 0, 1)	−1/49 ≈ −0.0204081632653061		
+N18-06	integrate(x^7*ln(x), 0, 1)	−1/64 = −0.015625		
+N18-07	integrate(x^8*ln(x), 0, 1)	−1/81 ≈ −0.0123456790123457		
+N18-08	integrate(x^9*ln(x), 0, 1)	−1/100 = −0.01		
+N18-09	integrate(x^10*ln(x), 0, 1)	−1/121 ≈ −0.00826446280991736		
+N18-10	integrate(x^11*ln(x), 0, 1)	−1/144 ≈ −0.00694444444444444		
+N18-11	integrate(x^12*ln(x), 0, 1)	−1/169 ≈ −0.00591715976331361		
+N18-12	integrate(x^13*ln(x), 0, 1)	−1/196 ≈ −0.00510204081632653		
+N18-13	integrate(x^14*ln(x), 0, 1)	−1/225 ≈ −0.00444444444444444		
+N18-14	integrate(x^15*ln(x), 0, 1)	−1/256 = −0.00390625		
+N18-15	integrate(x^16*ln(x), 0, 1)	−1/289 ≈ −0.00346020761245675		
+N18-16	integrate(x^17*ln(x), 0, 1)	−1/324 ≈ −0.00308641975308642		
+N18-17	integrate(x^18*ln(x), 0, 1)	−1/361 ≈ −0.00277008310249307		
+N18-18	integrate(x^19*ln(x), 0, 1)	−1/400 = −0.0025		
+N19-01	integrate(exp(sin(x)+x^2), 0, 2/3)	∫(e^(x^2 + sin(x)), 0, 2/3) ≈ 1.11898321044178		
+N19-02	integrate(exp(sin(x)+x^2), 0, 3/4)	∫(e^(x^2 + sin(x)), 0, 3/4) ≈ 1.38323814852416		
+N19-03	integrate(exp(sin(x)+x^2), 0, 4/5)	∫(e^(x^2 + sin(x)), 0, 4/5) ≈ 1.56688849183844		
+N19-04	integrate(exp(sin(x)+x^2), 0, 5/6)	∫(e^(x^2 + sin(x)), 0, 5/6) ≈ 1.70153833332922		
+N19-05	integrate(exp(sin(x)+x^2), 0, 6/7)	∫(e^(x^2 + sin(x)), 0, 6/7) ≈ 1.80434011474406		
+N19-06	integrate(exp(sin(x)+x^2), 0, 7/8)	∫(e^(x^2 + sin(x)), 0, 7/8) ≈ 1.88533328355194		
+N19-07	integrate(exp(sin(x)+x^2), 0, 8/9)	∫(e^(x^2 + sin(x)), 0, 8/9) ≈ 1.95076110928351		
+N19-08	integrate(exp(sin(x)+x^2), 0, 9/10)	∫(e^(x^2 + sin(x)), 0, 9/10) ≈ 2.00470121063988		
+N19-09	integrate(exp(sin(x)+x^2), 0, 10/11)	∫(e^(x^2 + sin(x)), 0, 10/11) ≈ 2.04992603582083		
+N19-10	integrate(exp(sin(x)+x^2), 0, 11/12)	∫(e^(x^2 + sin(x)), 0, 11/12) ≈ 2.08838475521676		
+N19-11	integrate(exp(sin(x)+x^2), 0, 12/13)	∫(e^(x^2 + sin(x)), 0, 12/13) ≈ 2.12148695166068		
+N19-12	integrate(exp(sin(x)+x^2), 0, 13/14)	∫(e^(x^2 + sin(x)), 0, 13/14) ≈ 2.15027685031421		
+N19-13	integrate(exp(sin(x)+x^2), 0, 14/15)	∫(e^(x^2 + sin(x)), 0, 14/15) ≈ 2.17554427164365		
+N19-14	integrate(exp(sin(x)+x^2), 0, 15/16)	∫(e^(x^2 + sin(x)), 0, 15/16) ≈ 2.19789753643466		
+N19-15	integrate(exp(sin(x)+x^2), 0, 16/17)	∫(e^(x^2 + sin(x)), 0, 16/17) ≈ 2.21781269663114		
+N19-16	integrate(exp(sin(x)+x^2), 0, 17/18)	∫(e^(x^2 + sin(x)), 0, 17/18) ≈ 2.23566758752806		
+N19-17	integrate(exp(sin(x)+x^2), 0, 18/19)	∫(e^(x^2 + sin(x)), 0, 18/19) ≈ 2.25176588738786		
+N19-18	integrate(exp(sin(x)+x^2), 0, 19/20)	∫(e^(x^2 + sin(x)), 0, 19/20) ≈ 2.26635444218721		
+N20-01	limit(sin(2*x)/x, 0, x)	2		
+N20-02	limit(sin(3*x)/x, 0, x)	3		
+N20-03	limit(sin(4*x)/x, 0, x)	4		
+N20-04	limit(sin(5*x)/x, 0, x)	5		
+N20-05	limit(sin(6*x)/x, 0, x)	6		
+N20-06	limit(sin(7*x)/x, 0, x)	7		
+N20-07	limit(sin(8*x)/x, 0, x)	8		
+N20-08	limit(sin(9*x)/x, 0, x)	9		
+N20-09	limit(sin(10*x)/x, 0, x)	10		
+N20-10	limit(sin(11*x)/x, 0, x)	11		
+N20-11	limit(sin(12*x)/x, 0, x)	12		
+N20-12	limit(sin(13*x)/x, 0, x)	13		
+N20-13	limit(sin(14*x)/x, 0, x)	14		
+N20-14	limit(sin(15*x)/x, 0, x)	15		
+N20-15	limit(sin(16*x)/x, 0, x)	16		
+N20-16	limit(sin(17*x)/x, 0, x)	17		
+N20-17	limit(sin(18*x)/x, 0, x)	18		
+N20-18	limit(sin(19*x)/x, 0, x)	19		
+N21-01	limit((exp(2*x)-1-2*x)/x^2, 0, x)	2		
+N21-02	limit((exp(3*x)-1-3*x)/x^2, 0, x)	9/2 = 4.5		
+N21-03	limit((exp(4*x)-1-4*x)/x^2, 0, x)	8		
+N21-04	limit((exp(5*x)-1-5*x)/x^2, 0, x)	25/2 = 12.5		
+N21-05	limit((exp(6*x)-1-6*x)/x^2, 0, x)	18		
+N21-06	limit((exp(7*x)-1-7*x)/x^2, 0, x)	49/2 = 24.5		
+N21-07	limit((exp(8*x)-1-8*x)/x^2, 0, x)	32		
+N21-08	limit((exp(9*x)-1-9*x)/x^2, 0, x)	81/2 = 40.5		
+N21-09	limit((exp(10*x)-1-10*x)/x^2, 0, x)	50		
+N21-10	limit((exp(11*x)-1-11*x)/x^2, 0, x)	121/2 = 60.5		
+N21-11	limit((exp(12*x)-1-12*x)/x^2, 0, x)	72		
+N21-12	limit((exp(13*x)-1-13*x)/x^2, 0, x)	169/2 = 84.5		
+N21-13	limit((exp(14*x)-1-14*x)/x^2, 0, x)	98		
+N21-14	limit((exp(15*x)-1-15*x)/x^2, 0, x)	225/2 = 112.5		
+N21-15	limit((exp(16*x)-1-16*x)/x^2, 0, x)	128		
+N21-16	limit((exp(17*x)-1-17*x)/x^2, 0, x)	289/2 = 144.5		
+N21-17	limit((exp(18*x)-1-18*x)/x^2, 0, x)	162		
+N21-18	limit((exp(19*x)-1-19*x)/x^2, 0, x)	361/2 = 180.5		
+N22-01	limit(2*abs(x)/x, 0, x)			
+N22-02	limit(3*abs(x)/x, 0, x, 1)	3		
+N22-03	limit(4*abs(x)/x, 0, x, -1)	−4		
+N22-04	limit(5*abs(x)/x, 0, x)			
+N22-05	limit(6*abs(x)/x, 0, x, 1)	6		
+N22-06	limit(7*abs(x)/x, 0, x, -1)	−7		
+N22-07	limit(8*abs(x)/x, 0, x)			
+N22-08	limit(9*abs(x)/x, 0, x, 1)	9		
+N22-09	limit(10*abs(x)/x, 0, x, -1)	−10		
+N22-10	limit(11*abs(x)/x, 0, x)			
+N22-11	limit(12*abs(x)/x, 0, x, 1)	12		
+N22-12	limit(13*abs(x)/x, 0, x, -1)	−13		
+N22-13	limit(14*abs(x)/x, 0, x)			
+N22-14	limit(15*abs(x)/x, 0, x, 1)	15		
+N22-15	limit(16*abs(x)/x, 0, x, -1)	−16		
+N22-16	limit(17*abs(x)/x, 0, x)			
+N22-17	limit(18*abs(x)/x, 0, x, 1)	18		
+N22-18	limit(19*abs(x)/x, 0, x, -1)	−19		
+N23-01	limit(sin(2/x), 0, x)			
+N23-02	limit(sin(3/x), 0, x)			
+N23-03	limit(sin(4/x), 0, x)			
+N23-04	limit(sin(5/x), 0, x)			
+N23-05	limit(sin(6/x), 0, x)			
+N23-06	limit(sin(7/x), 0, x)			
+N23-07	limit(sin(8/x), 0, x)			
+N23-08	limit(sin(9/x), 0, x)			
+N23-09	limit(sin(10/x), 0, x)			
+N23-10	limit(sin(11/x), 0, x)			
+N23-11	limit(sin(12/x), 0, x)			
+N23-12	limit(sin(13/x), 0, x)			
+N23-13	limit(sin(14/x), 0, x)			
+N23-14	limit(sin(15/x), 0, x)			
+N23-15	limit(sin(16/x), 0, x)			
+N23-16	limit(sin(17/x), 0, x)			
+N23-17	limit(sin(18/x), 0, x)			
+N23-18	limit(sin(19/x), 0, x)			
+N24-01	taylor(exp(2*x), x, 0, 4)	1 + 2x + 2x² + (4/3)x³ + (2/3)x⁴ + O(x⁵)		
+N24-02	taylor(exp(3*x), x, 0, 5)	1 + 3x + (9/2)x² + (9/2)x³ + (27/8)x⁴ + (81/40)x⁵ + O(x⁶)		
+N24-03	taylor(exp(4*x), x, 0, 6)	1 + 4x + 8x² + (32/3)x³ + (32/3)x⁴ + (128/15)x⁵ + (256/45)x⁶ + O(x⁷)		
+N24-04	taylor(exp(5*x), x, 0, 7)	1 + 5x + (25/2)x² + (125/6)x³ + (625/24)x⁴ + (625/24)x⁵ + (3125/144)x⁶ + (15625/1008)x⁷ + O(x⁸)		
+N24-05	taylor(exp(6*x), x, 0, 8)	1 + 6x + 18x² + 36x³ + 54x⁴ + (324/5)x⁵ + (324/5)x⁶ + (1944/35)x⁷ + (1458/35)x⁸ + O(x⁹)		
+N24-06	taylor(exp(7*x), x, 0, 4)	1 + 7x + (49/2)x² + (343/6)x³ + (2401/24)x⁴ + O(x⁵)		
+N24-07	taylor(exp(8*x), x, 0, 5)	1 + 8x + 32x² + (256/3)x³ + (512/3)x⁴ + (4096/15)x⁵ + O(x⁶)		
+N24-08	taylor(exp(9*x), x, 0, 6)	1 + 9x + (81/2)x² + (243/2)x³ + (2187/8)x⁴ + (19683/40)x⁵ + (59049/80)x⁶ + O(x⁷)		
+N24-09	taylor(exp(10*x), x, 0, 7)	1 + 10x + 50x² + (500/3)x³ + (1250/3)x⁴ + (2500/3)x⁵ + (12500/9)x⁶ + (125000/63)x⁷ + O(x⁸)		
+N24-10	taylor(exp(11*x), x, 0, 8)	1 + 11x + (121/2)x² + (1331/6)x³ + (14641/24)x⁴ + (161051/120)x⁵ + (1771561/720)x⁶ + (19487171/5040)x⁷ + (214358881/40320)x⁸ + O(x⁹)		
+N24-11	taylor(exp(12*x), x, 0, 4)	1 + 12x + 72x² + 288x³ + 864x⁴ + O(x⁵)		
+N24-12	taylor(exp(13*x), x, 0, 5)	1 + 13x + (169/2)x² + (2197/6)x³ + (28561/24)x⁴ + (371293/120)x⁵ + O(x⁶)		
+N24-13	taylor(exp(14*x), x, 0, 6)	1 + 14x + 98x² + (1372/3)x³ + (4802/3)x⁴ + (67228/15)x⁵ + (470596/45)x⁶ + O(x⁷)		
+N24-14	taylor(exp(15*x), x, 0, 7)	1 + 15x + (225/2)x² + (1125/2)x³ + (16875/8)x⁴ + (50625/8)x⁵ + (253125/16)x⁶ + (3796875/112)x⁷ + O(x⁸)		
+N24-15	taylor(exp(16*x), x, 0, 8)	1 + 16x + 128x² + (2048/3)x³ + (8192/3)x⁴ + (131072/15)x⁵ + (1048576/45)x⁶ + (16777216/315)x⁷ + (33554432/315)x⁸ + O(x⁹)		
+N24-16	taylor(exp(17*x), x, 0, 4)	1 + 17x + (289/2)x² + (4913/6)x³ + (83521/24)x⁴ + O(x⁵)		
+N24-17	taylor(exp(18*x), x, 0, 5)	1 + 18x + 162x² + 972x³ + 4374x⁴ + (78732/5)x⁵ + O(x⁶)		
+N24-18	taylor(exp(19*x), x, 0, 6)	1 + 19x + (361/2)x² + (6859/6)x³ + (130321/24)x⁴ + (2476099/120)x⁵ + (47045881/720)x⁶ + O(x⁷)		
+N25-01	sum(x^2, 1, 2)	5		
+N25-02	sum(x^2, 1, 3)	14		
+N25-03	sum(x^2, 1, 4)	30		
+N25-04	sum(x^2, 1, 5)	55		
+N25-05	sum(x^2, 1, 6)	91		
+N25-06	sum(x^2, 1, 7)	140		
+N25-07	sum(x^2, 1, 8)	204		
+N25-08	sum(x^2, 1, 9)	285		
+N25-09	sum(x^2, 1, 10)	385		
+N25-10	sum(x^2, 1, 11)	506		
+N25-11	sum(x^2, 1, 12)	650		
+N25-12	sum(x^2, 1, 13)	819		
+N25-13	sum(x^2, 1, 14)	1015		
+N25-14	sum(x^2, 1, 15)	1240		
+N25-15	sum(x^2, 1, 16)	1496		
+N25-16	sum(x^2, 1, 17)	1785		
+N25-17	sum(x^2, 1, 18)	2109		
+N25-18	sum(x^2, 1, 19)	2470		
+N26-01	sum((2)^x, 0, ∞)	+∞	giac	unknown
+N26-02	sum((-1/3)^x, 0, ∞)	0.75	giac	unknown
+N26-03	sum((1/4)^x, 0, ∞)	1 + 1/3 ≈ 1.33333333333333	giac	unknown
+N26-04	sum((-1/5)^x, 0, ∞)	5/6 ≈ 0.833333333333333	giac	unknown
+N26-05	sum((6)^x, 0, ∞)	+∞	giac	unknown
+N26-06	sum((-1/7)^x, 0, ∞)	0.875	giac	unknown
+N26-07	sum((1/8)^x, 0, ∞)	1 + 1/7 ≈ 1.14285714285714	giac	unknown
+N26-08	sum((-1/9)^x, 0, ∞)	0.9	giac	unknown
+N26-09	sum((10)^x, 0, ∞)	+∞	giac	unknown
+N26-10	sum((-1/11)^x, 0, ∞)	11/12 ≈ 0.916666666666667	giac	unknown
+N26-11	sum((1/12)^x, 0, ∞)	1 + 1/11 ≈ 1.09090909090909	giac	unknown
+N26-12	sum((-1/13)^x, 0, ∞)	13/14 ≈ 0.928571428571429	giac	unknown
+N26-13	sum((14)^x, 0, ∞)	+∞	giac	unknown
+N26-14	sum((-1/15)^x, 0, ∞)	0.9375	giac	unknown
+N26-15	sum((1/16)^x, 0, ∞)	1 + 1/15 ≈ 1.06666666666667	giac	unknown
+N26-16	sum((-1/17)^x, 0, ∞)	17/18 ≈ 0.944444444444444	giac	unknown
+N26-17	sum((18)^x, 0, ∞)	+∞	giac	unknown
+N26-18	sum((-1/19)^x, 0, ∞)	0.95	giac	unknown
+N27-01	sum(2/x^2, 1, ∞)	π² / 3 ≈ 3.28986813369645	giac	unknown
+N27-02	sum(3/x^4, 1, ∞)	π⁴ / 30 ≈ 3.24696970113341	giac	unknown
+N27-03	sum(4/x^6, 1, ∞)	(4/945) × π⁶ ≈ 4.0693722479378	giac	unknown
+N27-04	sum(5/x^2, 1, ∞)	(5/6) × π² ≈ 8.22467033424113	giac	unknown
+N27-05	sum(6/x^4, 1, ∞)	π⁴ / 15 ≈ 6.49393940226683	giac	unknown
+N27-06	sum(7/x^6, 1, ∞)	π⁶ / 135 ≈ 7.12140143389114	giac	unknown
+N27-07	sum(8/x^2, 1, ∞)	(4/3) × π² ≈ 13.1594725347858	giac	unknown
+N27-08	sum(9/x^4, 1, ∞)	π⁴ / 10 ≈ 9.74090910340024	giac	unknown
+N27-09	sum(10/x^6, 1, ∞)	(2/189) × π⁶ ≈ 10.1734306198445	giac	unknown
+N27-10	sum(11/x^2, 1, ∞)	(11/6) × π² ≈ 18.0942747353305	giac	unknown
+N27-11	sum(12/x^4, 1, ∞)	(2/15) × π⁴ ≈ 12.9878788045337	giac	unknown
+N27-12	sum(13/x^6, 1, ∞)	(13/945) × π⁶ ≈ 13.2254598057978	giac	unknown
+N27-13	sum(14/x^2, 1, ∞)	(7/3) × π² ≈ 23.0290769358752	giac	unknown
+N27-14	sum(15/x^4, 1, ∞)	π⁴ / 6 ≈ 16.2348485056671	giac	unknown
+N27-15	sum(16/x^6, 1, ∞)	(16/945) × π⁶ ≈ 16.2774889917512	giac	unknown
+N27-16	sum(17/x^2, 1, ∞)	(17/6) × π² ≈ 27.9638791364198	giac	unknown
+N27-17	sum(18/x^4, 1, ∞)	π⁴ / 5 ≈ 19.4818182068005	giac	unknown
+N27-18	sum(19/x^6, 1, ∞)	(19/945) × π⁶ ≈ 19.3295181777045	giac	unknown
+N28-01	solve(x^3 + 4*x^2 - 4*x - 16=0, x)	[−4  −2  2]		
+N28-02	solve(x^3 + 6*x^2 - 9*x - 54=0, x)	[−6  −3  3]		
+N28-03	solve(x^3 + 8*x^2 - 16*x - 128=0, x)	[−8  −4  4]		
+N28-04	solve(x^3 + 10*x^2 - 25*x - 250=0, x)	[−10  −5  5]		
+N28-05	solve(x^3 + 12*x^2 - 36*x - 432=0, x)	[−12  −6  6]		
+N28-06	solve(x^3 + 14*x^2 - 49*x - 686=0, x)	[−14  −7  7]		
+N28-07	solve(x^3 + 16*x^2 - 64*x - 1024=0, x)	[−16  −8  8]		
+N28-08	solve(x^3 + 4*x^2 - 95*x - 198=0, x)	[−11  −2  9]		
+N28-09	solve(x^3 + 6*x^2 - 121*x - 390=0, x)	[−13  −3  10]		
+N28-10	solve(x^3 + 8*x^2 - 149*x - 660=0, x)	[−15  −4  11]		
+N28-11	solve(x^3 + 10*x^2 - 179*x - 1020=0, x)	[−17  −5  12]		
+N28-12	solve(x^3 + 12*x^2 - 211*x - 1482=0, x)	[−19  −6  13]		
+N28-13	solve(x^3 + 14*x^2 - 245*x - 2058=0, x)	[−21  −7  14]		
+N28-14	solve(x^3 + 16*x^2 - 281*x - 2760=0, x)	[−23  −8  15]		
+N28-15	solve(x^3 + 4*x^2 - 284*x - 576=0, x)	[−18  −2  16]		
+N28-16	solve(x^3 + 6*x^2 - 331*x - 1020=0, x)	[−20  −3  17]		
+N28-17	solve(x^3 + 8*x^2 - 380*x - 1584=0, x)	[−22  −4  18]		
+N28-18	solve(x^3 + 10*x^2 - 431*x - 2280=0, x)	[−24  −5  19]		
+N29-01	solve((x-2)^2+2^2=0, x)	[(2 + 2i)  (2 − 2i)]		
+N29-02	solve((x-3)^2+3^2=0, x)	[(3 + 3i)  (3 − 3i)]		
+N29-03	solve((x-4)^2+4^2=0, x)	[(4 + 4i)  (4 − 4i)]		
+N29-04	solve((x-5)^2+5^2=0, x)	[(5 + 5i)  (5 − 5i)]		
+N29-05	solve((x-6)^2+6^2=0, x)	[(6 + 6i)  (6 − 6i)]		
+N29-06	solve((x-7)^2+7^2=0, x)	[(7 + 7i)  (7 − 7i)]		
+N29-07	solve((x-8)^2+8^2=0, x)	[(8 + 8i)  (8 − 8i)]		
+N29-08	solve((x-9)^2+2^2=0, x)	[(9 + 2i)  (9 − 2i)]		
+N29-09	solve((x-10)^2+3^2=0, x)	[(10 + 3i)  (10 − 3i)]		
+N29-10	solve((x-11)^2+4^2=0, x)	[(11 + 4i)  (11 − 4i)]		
+N29-11	solve((x-12)^2+5^2=0, x)	[(12 + 5i)  (12 − 5i)]		
+N29-12	solve((x-13)^2+6^2=0, x)	[(13 + 6i)  (13 − 6i)]		
+N29-13	solve((x-14)^2+7^2=0, x)	[(14 + 7i)  (14 − 7i)]		
+N29-14	solve((x-15)^2+8^2=0, x)	[(15 + 8i)  (15 − 8i)]		
+N29-15	solve((x-16)^2+2^2=0, x)	[(16 + 2i)  (16 − 2i)]		
+N29-16	solve((x-17)^2+3^2=0, x)	[(17 + 3i)  (17 − 3i)]		
+N29-17	solve((x-18)^2+4^2=0, x)	[(18 + 4i)  (18 − 4i)]		
+N29-18	solve((x-19)^2+5^2=0, x)	[(19 + 5i)  (19 − 5i)]		
+N30-01	solve(sqrt(x+2)-(x-2)=0, x)	(√(17) + 5) / 2 ≈ 4.56155281280883		
+N30-02	solve(sqrt(x+3)-(x-3)=0, x)	6		
+N30-03	solve(sqrt(x+4)-(x-4)=0, x)	(√(33) + 9) / 2 ≈ 7.37228132326901		
+N30-04	solve(sqrt(x+5)-(x-5)=0, x)	(√(41) + 11) / 2 ≈ 8.70156211871642		
+N30-05	solve(sqrt(x+6)-(x-6)=0, x)	10		
+N30-06	solve(sqrt(x+7)-(x-7)=0, x)	(√(57) + 15) / 2 ≈ 11.2749172176354		
+N30-07	solve(sqrt(x+8)-(x-8)=0, x)	(√(65) + 17) / 2 ≈ 12.5311288741493		
+N30-08	solve(sqrt(x+9)-(x-9)=0, x)	(√(73) + 19) / 2 ≈ 13.7720018726588		
+N30-09	solve(sqrt(x+10)-(x-10)=0, x)	15		
+N30-10	solve(sqrt(x+11)-(x-11)=0, x)	(√(89) + 23) / 2 ≈ 16.2169905660283		
+N30-11	solve(sqrt(x+12)-(x-12)=0, x)	(√(97) + 25) / 2 ≈ 17.4244289008981		
+N30-12	solve(sqrt(x+13)-(x-13)=0, x)	(√(105) + 27) / 2 ≈ 18.6234753829798		
+N30-13	solve(sqrt(x+14)-(x-14)=0, x)	(√(113) + 29) / 2 ≈ 19.8150729063673		
+N30-14	solve(sqrt(x+15)-(x-15)=0, x)	21		
+N30-15	solve(sqrt(x+16)-(x-16)=0, x)	(√(129) + 33) / 2 ≈ 22.1789083458003		
+N30-16	solve(sqrt(x+17)-(x-17)=0, x)	(√(137) + 35) / 2 ≈ 23.3523499553598		
+N30-17	solve(sqrt(x+18)-(x-18)=0, x)	(√(145) + 37) / 2 ≈ 24.5207972893961		
+N30-18	solve(sqrt(x+19)-(x-19)=0, x)	39/2 + (3/2) × √(17) ≈ 25.6846584384265		
+N31-01	solve((x-2)^2+2=0, x)	[(2 + √(−2))  (2 − √(−2))] ≈ [(2 + 1.4142135623731i)  (2 − 1.4142135623731i)]		
+N31-02	solve((x-3)^2+3=0, x)	[(3 + √(−3))  (3 − √(−3))] ≈ [(3 + 1.73205080756888i)  (3 − 1.73205080756888i)]		
+N31-03	solve((x-4)^2+4=0, x)	[(4 + 2i)  (4 − 2i)]		
+N31-04	solve((x-5)^2+5=0, x)	[(5 + √(−5))  (5 − √(−5))] ≈ [(5 + 2.23606797749979i)  (5 − 2.23606797749979i)]		
+N31-05	solve((x-6)^2+6=0, x)	[(6 + √(−6))  (6 − √(−6))] ≈ [(6 + 2.44948974278318i)  (6 − 2.44948974278318i)]		
+N31-06	solve((x-7)^2+7=0, x)	[(7 + √(−7))  (7 − √(−7))] ≈ [(7 + 2.64575131106459i)  (7 − 2.64575131106459i)]		
+N31-07	solve((x-8)^2+8=0, x)	[(8 + 2i × √(2))  (8 − 2i × √(2))] ≈ [(8 + 2.82842712474619i)  (8 − 2.82842712474619i)]		
+N31-08	solve((x-9)^2+2=0, x)	[(9 + √(−2))  (9 − √(−2))] ≈ [(9 + 1.4142135623731i)  (9 − 1.4142135623731i)]		
+N31-09	solve((x-10)^2+3=0, x)	[(10 + √(−3))  (10 − √(−3))] ≈ [(10 + 1.73205080756888i)  (10 − 1.73205080756888i)]		
+N31-10	solve((x-11)^2+4=0, x)	[(11 + 2i)  (11 − 2i)]		
+N31-11	solve((x-12)^2+5=0, x)	[(12 + √(−5))  (12 − √(−5))] ≈ [(12 + 2.23606797749979i)  (12 − 2.23606797749979i)]		
+N31-12	solve((x-13)^2+6=0, x)	[(13 + √(−6))  (13 − √(−6))] ≈ [(13 + 2.44948974278318i)  (13 − 2.44948974278318i)]		
+N31-13	solve((x-14)^2+7=0, x)	[(14 + √(−7))  (14 − √(−7))] ≈ [(14 + 2.64575131106459i)  (14 − 2.64575131106459i)]		
+N31-14	solve((x-15)^2+8=0, x)	[(15 + 2i × √(2))  (15 − 2i × √(2))] ≈ [(15 + 2.82842712474619i)  (15 − 2.82842712474619i)]		
+N31-15	solve((x-16)^2+2=0, x)	[(16 + √(−2))  (16 − √(−2))] ≈ [(16 + 1.4142135623731i)  (16 − 1.4142135623731i)]		
+N31-16	solve((x-17)^2+3=0, x)	[(17 + √(−3))  (17 − √(−3))] ≈ [(17 + 1.73205080756888i)  (17 − 1.73205080756888i)]		
+N31-17	solve((x-18)^2+4=0, x)	[(18 + 2i)  (18 − 2i)]		
+N31-18	solve((x-19)^2+5=0, x)	[(19 + √(−5))  (19 − √(−5))] ≈ [(19 + 2.23606797749979i)  (19 − 2.23606797749979i)]		
+N32-01	solve((x-2)/(x+2)>0, x)	[(x < −2)  (x > 2)]		
+N32-02	solve((x-3)/(x+3)>0, x)	[(x < −3)  (x > 3)]		
+N32-03	solve((x-4)/(x+4)>0, x)	[(x < −4)  (x > 4)]		
+N32-04	solve((x-5)/(x+5)>0, x)	[(x < −5)  (x > 5)]		
+N32-05	solve((x-6)/(x+6)>0, x)	[(x < −6)  (x > 6)]		
+N32-06	solve((x-7)/(x+7)>0, x)	[(x < −7)  (x > 7)]		
+N32-07	solve((x-8)/(x+8)>0, x)	[(x < −8)  (x > 8)]		
+N32-08	solve((x-9)/(x+2)>0, x)	[(x < −2)  (x > 9)]		
+N32-09	solve((x-10)/(x+3)>0, x)	[(x < −3)  (x > 10)]		
+N32-10	solve((x-11)/(x+4)>0, x)	[(x < −4)  (x > 11)]		
+N32-11	solve((x-12)/(x+5)>0, x)	[(x < −5)  (x > 12)]		
+N32-12	solve((x-13)/(x+6)>0, x)	[(x < −6)  (x > 13)]		
+N32-13	solve((x-14)/(x+7)>0, x)	[(x < −7)  (x > 14)]		
+N32-14	solve((x-15)/(x+8)>0, x)	[(x < −8)  (x > 15)]		
+N32-15	solve((x-16)/(x+2)>0, x)	[(x < −2)  (x > 16)]		
+N32-16	solve((x-17)/(x+3)>0, x)	[(x < −3)  (x > 17)]		
+N32-17	solve((x-18)/(x+4)>0, x)	[(x < −4)  (x > 18)]		
+N32-18	solve((x-19)/(x+5)>0, x)	[(x < −5)  (x > 19)]		
+N33-01	(x^4 - 3*x^2 - 4) to factors	(x − 2)(x + 2)(x² + 1)		
+N33-02	(x^4 - 8*x^2 - 9) to factors	(x − 3)(x + 3)(x² + 1)		
+N33-03	(x^4 - 15*x^2 - 16) to factors	(x − 4)(x + 4)(x² + 1)		
+N33-04	(x^4 - 24*x^2 - 25) to factors	(x − 5)(x + 5)(x² + 1)		
+N33-05	(x^4 - 35*x^2 - 36) to factors	(x − 6)(x + 6)(x² + 1)		
+N33-06	(x^4 - 48*x^2 - 49) to factors	(x − 7)(x + 7)(x² + 1)		
+N33-07	(x^4 - 63*x^2 - 64) to factors	(x − 8)(x + 8)(x² + 1)		
+N33-08	(x^4 - 7*x^3 - 17*x^2 - 7*x - 18) to factors	(x − 9)(x + 2)(x² + 1)		
+N33-09	(x^4 - 7*x^3 - 29*x^2 - 7*x - 30) to factors	(x − 10)(x + 3)(x² + 1)		
+N33-10	(x^4 - 7*x^3 - 43*x^2 - 7*x - 44) to factors	(x − 11)(x + 4)(x² + 1)		
+N33-11	(x^4 - 7*x^3 - 59*x^2 - 7*x - 60) to factors	(x − 12)(x + 5)(x² + 1)		
+N33-12	(x^4 - 7*x^3 - 77*x^2 - 7*x - 78) to factors	(x − 13)(x + 6)(x² + 1)		
+N33-13	(x^4 - 7*x^3 - 97*x^2 - 7*x - 98) to factors	(x − 14)(x + 7)(x² + 1)		
+N33-14	(x^4 - 7*x^3 - 119*x^2 - 7*x - 120) to factors	(x − 15)(x + 8)(x² + 1)		
+N33-15	(x^4 - 14*x^3 - 31*x^2 - 14*x - 32) to factors	(x − 16)(x + 2)(x² + 1)		
+N33-16	(x^4 - 14*x^3 - 50*x^2 - 14*x - 51) to factors	(x − 17)(x + 3)(x² + 1)		
+N33-17	(x^4 - 14*x^3 - 71*x^2 - 14*x - 72) to factors	(x − 18)(x + 4)(x² + 1)		
+N33-18	(x^4 - 14*x^3 - 94*x^2 - 14*x - 95) to factors	(x − 19)(x + 5)(x² + 1)		
+N34-01	solve([2*x + 1*y = 4, 1*x + 2*y = 5], [x, y])	[1  2]		
+N34-02	solve([3*x + 1*y = 9, 1*x + 3*y = 11], [x, y])	[2  3]		
+N34-03	solve([4*x + 1*y = 16, 1*x + 4*y = 19], [x, y])	[3  4]		
+N34-04	solve([5*x + 1*y = 25, 1*x + 5*y = 29], [x, y])	[4  5]		
+N34-05	solve([6*x + 1*y = 36, 1*x + 6*y = 41], [x, y])	[5  6]		
+N34-06	solve([7*x + 1*y = 49, 1*x + 7*y = 55], [x, y])	[6  7]		
+N34-07	solve([8*x + 1*y = 64, 1*x + 8*y = 71], [x, y])	[7  8]		
+N34-08	solve([9*x + 1*y = 74, 1*x + 2*y = 12], [x, y])	[8  2]		
+N34-09	solve([10*x + 1*y = 93, 1*x + 3*y = 18], [x, y])	[9  3]		
+N34-10	solve([11*x + 1*y = 114, 1*x + 4*y = 26], [x, y])	[10  4]		
+N34-11	solve([12*x + 1*y = 137, 1*x + 5*y = 36], [x, y])	[11  5]		
+N34-12	solve([13*x + 1*y = 162, 1*x + 6*y = 48], [x, y])	[12  6]		
+N34-13	solve([14*x + 1*y = 189, 1*x + 7*y = 62], [x, y])	[13  7]		
+N34-14	solve([15*x + 1*y = 218, 1*x + 8*y = 78], [x, y])	[14  8]		
+N34-15	solve([16*x + 1*y = 242, 1*x + 2*y = 19], [x, y])	[15  2]		
+N34-16	solve([17*x + 1*y = 275, 1*x + 3*y = 25], [x, y])	[16  3]		
+N34-17	solve([18*x + 1*y = 310, 1*x + 4*y = 33], [x, y])	[17  4]		
+N34-18	solve([19*x + 1*y = 347, 1*x + 5*y = 43], [x, y])	[18  5]		
+N35-01	det([[2, 2, 1], [1, 2, 0], [0, 1, 1]])	3		
+N35-02	det([[3, 3, 2], [1, 3, 0], [0, 2, 1]])	10		
+N35-03	det([[4, 4, 3], [1, 4, 0], [0, 3, 1]])	21		
+N35-04	det([[5, 5, 4], [1, 5, 0], [0, 4, 1]])	36		
+N35-05	det([[6, 6, 5], [1, 6, 0], [0, 5, 1]])	55		
+N35-06	det([[7, 7, 1], [1, 7, 0], [0, 1, 1]])	43		
+N35-07	det([[8, 8, 2], [1, 8, 0], [0, 2, 1]])	60		
+N35-08	det([[9, 2, 3], [1, 9, 0], [0, 3, 1]])	88		
+N35-09	det([[10, 3, 4], [1, 10, 0], [0, 4, 1]])	113		
+N35-10	det([[11, 4, 5], [1, 11, 0], [0, 5, 1]])	142		
+N35-11	det([[12, 5, 1], [1, 12, 0], [0, 1, 1]])	140		
+N35-12	det([[13, 6, 2], [1, 13, 0], [0, 2, 1]])	167		
+N35-13	det([[14, 7, 3], [1, 14, 0], [0, 3, 1]])	198		
+N35-14	det([[15, 8, 4], [1, 15, 0], [0, 4, 1]])	233		
+N35-15	det([[16, 2, 5], [1, 16, 0], [0, 5, 1]])	279		
+N35-16	det([[17, 3, 1], [1, 17, 0], [0, 1, 1]])	287		
+N35-17	det([[18, 4, 2], [1, 18, 0], [0, 2, 1]])	324		
+N35-18	det([[19, 5, 3], [1, 19, 0], [0, 3, 1]])	365		
+N36-01	eigenvalues([[2, 0], [0, 2]])	[2  2]	giac	verified
+N36-02	eigenvalues([[3, 3], [3, 3]])	[0  6]	giac	verified
+N36-03	eigenvalues([[4, 4], [4, 4]])	[0  8]	giac	verified
+N36-04	eigenvalues([[5, 5], [5, 5]])	[0  10]	giac	verified
+N36-05	eigenvalues([[6, 0], [0, 6]])	[6  6]	giac	verified
+N36-06	eigenvalues([[7, 7], [7, 7]])	[0  14]	giac	verified
+N36-07	eigenvalues([[8, 8], [8, 8]])	[0  16]	giac	verified
+N36-08	eigenvalues([[9, 2], [2, 9]])	[7  11]	giac	verified
+N36-09	eigenvalues([[10, 0], [0, 10]])	[10  10]	giac	verified
+N36-10	eigenvalues([[11, 4], [4, 11]])	[7  15]	giac	verified
+N36-11	eigenvalues([[12, 5], [5, 12]])	[7  17]	giac	verified
+N36-12	eigenvalues([[13, 6], [6, 13]])	[7  19]	giac	verified
+N36-13	eigenvalues([[14, 0], [0, 14]])	[14  14]	giac	verified
+N36-14	eigenvalues([[15, 8], [8, 15]])	[7  23]	giac	verified
+N36-15	eigenvalues([[16, 2], [2, 16]])	[14  18]	giac	verified
+N36-16	eigenvalues([[17, 3], [3, 17]])	[14  20]	giac	verified
+N36-17	eigenvalues([[18, 0], [0, 18]])	[18  18]	giac	verified
+N36-18	eigenvalues([[19, 5], [5, 19]])	[14  24]	giac	verified
+N37-01	inverse([[2, 4], [1, 2]])			
+N37-02	inverse([[3, 1], [1, 3]])	[3/8  −1/8; −1/8  3/8] = [0.375  −0.125; −0.125  0.375]		
+N37-03	inverse([[4, 1], [1, 4]])	[4/15  −1/15; −1/15  4/15] ≈ [0.266666666666667  −0.0666666666666667; −0.0666666666666667  0.266666666666667]		
+N37-04	inverse([[5, 1], [1, 5]])	[5/24  −1/24; −1/24  5/24] ≈ [0.208333333333333  −0.0416666666666667; −0.0416666666666667  0.208333333333333]		
+N37-05	inverse([[6, 12], [1, 2]])			
+N37-06	inverse([[7, 1], [1, 7]])	[7/48  −1/48; −1/48  7/48] ≈ [0.145833333333333  −0.0208333333333333; −0.0208333333333333  0.145833333333333]		
+N37-07	inverse([[8, 1], [1, 8]])	[8/63  −1/63; −1/63  8/63] ≈ [0.126984126984127  −0.0158730158730159; −0.0158730158730159  0.126984126984127]		
+N37-08	inverse([[9, 1], [1, 2]])	[2/17  −1/17; −1/17  9/17] ≈ [0.117647058823529  −0.0588235294117647; −0.0588235294117647  0.529411764705882]		
+N37-09	inverse([[10, 20], [1, 2]])			
+N37-10	inverse([[11, 1], [1, 4]])	[4/43  −1/43; −1/43  11/43] ≈ [0.0930232558139535  −0.0232558139534884; −0.0232558139534884  0.255813953488372]		
+N37-11	inverse([[12, 1], [1, 5]])	[5/59  −1/59; −1/59  12/59] ≈ [0.0847457627118644  −0.0169491525423729; −0.0169491525423729  0.203389830508475]		
+N37-12	inverse([[13, 1], [1, 6]])	[6/77  −1/77; −1/77  13/77] ≈ [0.0779220779220779  −0.012987012987013; −0.012987012987013  0.168831168831169]		
+N37-13	inverse([[14, 28], [1, 2]])			
+N37-14	inverse([[15, 1], [1, 8]])	[8/119  −1/119; −1/119  15/119] ≈ [0.0672268907563025  −0.00840336134453782; −0.00840336134453782  0.126050420168067]		
+N37-15	inverse([[16, 1], [1, 2]])	[2/31  −1/31; −1/31  16/31] ≈ [0.0645161290322581  −0.032258064516129; −0.032258064516129  0.516129032258065]		
+N37-16	inverse([[17, 1], [1, 3]])	[3/50  −1/50; −1/50  17/50] = [0.06  −0.02; −0.02  0.34]		
+N37-17	inverse([[18, 36], [1, 2]])			
+N37-18	inverse([[19, 1], [1, 5]])	[5/94  −1/94; −1/94  19/94] ≈ [0.0531914893617021  −0.0106382978723404; −0.0106382978723404  0.202127659574468]		
+N38-01	dsolve(diff(y, x)-2*y = 0, 2)	2e^(2x) ≈ 2 × 7.38905609893065^x		
+N38-02	dsolve(diff(y, x)-3*y = 0, 3)	3e^(3x) ≈ 3 × 20.0855369231877^x		
+N38-03	dsolve(diff(y, x)-4*y = 0, 4)	4e^(4x) ≈ 4 × 54.5981500331442^x		
+N38-04	dsolve(diff(y, x)-5*y = 0, 5)	5e^(5x) ≈ 5 × 148.413159102577^x		
+N38-05	dsolve(diff(y, x)-6*y = 0, 6)	6e^(6x) ≈ 6 × 403.428793492735^x		
+N38-06	dsolve(diff(y, x)-7*y = 0, 7)	7e^(7x) ≈ 7 × 1096.63315842846^x		
+N38-07	dsolve(diff(y, x)-8*y = 0, 8)	8e^(8x) ≈ 8 × 2980.95798704173^x		
+N38-08	dsolve(diff(y, x)-9*y = 0, 2)	2e^(9x) ≈ 2 × 8103.08392757538^x		
+N38-09	dsolve(diff(y, x)-10*y = 0, 3)	3e^(10x) ≈ 3 × 22026.4657948067^x		
+N38-10	dsolve(diff(y, x)-11*y = 0, 4)	4e^(11x) ≈ 4 × 59874.1417151978^x		
+N38-11	dsolve(diff(y, x)-12*y = 0, 5)	5e^(12x) ≈ 5 × 162754.791419004^x		
+N38-12	dsolve(diff(y, x)-13*y = 0, 6)	6e^(13x) ≈ 6 × 442413.392008921^x		
+N38-13	dsolve(diff(y, x)-14*y = 0, 7)	7e^(14x) ≈ 7 × 1202604.28416478^x		
+N38-14	dsolve(diff(y, x)-15*y = 0, 8)	8e^(15x) ≈ 8 × 3269017.37247211^x		
+N38-15	dsolve(diff(y, x)-16*y = 0, 2)	2e^(16x) ≈ 2 × 8886110.52050787^x		
+N38-16	dsolve(diff(y, x)-17*y = 0, 3)	3e^(17x) ≈ 3 × 24154952.7535753^x		
+N38-17	dsolve(diff(y, x)-18*y = 0, 4)	4e^(18x) ≈ 4 × 65659969.1373305^x		
+N38-18	dsolve(diff(y, x)-19*y = 0, 5)	5e^(19x) ≈ 5 × 178482300.963187^x		
+N39-01	dsolve(diff(y, x, 2)-4*diff(y, x)+4*y = 0)	e^(2x) × ("C₁" × x + "C₂")	giac	verified
+N39-02	dsolve(diff(y, x, 2)+9*y = 0)	cos(3x) × "C₁" + sin(3x) × "C₂"	giac	verified
+N39-03	dsolve(diff(y, x, 2)+16*y = 0)	cos(4x) × "C₁" + sin(4x) × "C₂"	giac	verified
+N39-04	dsolve(diff(y, x, 2)-10*diff(y, x)+25*y = 0)	e^(5x) × ("C₁" × x + "C₂")	giac	verified
+N39-05	dsolve(diff(y, x, 2)+36*y = 0)	cos(6x) × "C₁" + sin(6x) × "C₂"	giac	verified
+N39-06	dsolve(diff(y, x, 2)+49*y = 0)	cos(7x) × "C₁" + sin(7x) × "C₂"	giac	verified
+N39-07	dsolve(diff(y, x, 2)-16*diff(y, x)+64*y = 0)	e^(8x) × ("C₁" × x + "C₂")	giac	verified
+N39-08	dsolve(diff(y, x, 2)+81*y = 0)	cos(9x) × "C₁" + sin(9x) × "C₂"	giac	verified
+N39-09	dsolve(diff(y, x, 2)+100*y = 0)	cos(10x) × "C₁" + sin(10x) × "C₂"	giac	verified
+N39-10	dsolve(diff(y, x, 2)-22*diff(y, x)+121*y = 0)	e^(11x) × ("C₁" × x + "C₂")	giac	verified
+N39-11	dsolve(diff(y, x, 2)+144*y = 0)	cos(12x) × "C₁" + sin(12x) × "C₂"	giac	verified
+N39-12	dsolve(diff(y, x, 2)+169*y = 0)	cos(13x) × "C₁" + sin(13x) × "C₂"	giac	verified
+N39-13	dsolve(diff(y, x, 2)-28*diff(y, x)+196*y = 0)	e^(14x) × ("C₁" × x + "C₂")	giac	verified
+N39-14	dsolve(diff(y, x, 2)+225*y = 0)	cos(15x) × "C₁" + sin(15x) × "C₂"	giac	verified
+N39-15	dsolve(diff(y, x, 2)+256*y = 0)	cos(16x) × "C₁" + sin(16x) × "C₂"	giac	verified
+N39-16	dsolve(diff(y, x, 2)-34*diff(y, x)+289*y = 0)	e^(17x) × ("C₁" × x + "C₂")	giac	verified
+N39-17	dsolve(diff(y, x, 2)+324*y = 0)	cos(18x) × "C₁" + sin(18x) × "C₂"	giac	verified
+N39-18	dsolve(diff(y, x, 2)+361*y = 0)	cos(19x) × "C₁" + sin(19x) × "C₂"	giac	verified
+N40-01	ilaplace(1/(s+2)^2, s, t)	't' / e^(2't')	giac	verified
+N40-02	laplace(exp(-3*t)*sin(3*t), t, s)	3 / ('s'² + 6's' + 18)	giac	verified
+N40-03	ln(-4)	iπ + 2 × ln(2) ≈ 1.38629436111989 + 3.14159265358979i		
+N40-04	ilaplace(1/(s+5)^2, s, t)	't' / e^(5't')	giac	verified
+N40-05	laplace(exp(-6*t)*sin(6*t), t, s)	6 / ('s'² + 12's' + 72)	giac	verified
+N40-06	ln(-7)	iπ + ln(7) ≈ 1.94591014905531 + 3.14159265358979i		
+N40-07	ilaplace(1/(s+8)^2, s, t)	't' / e^(8't')	giac	verified
+N40-08	laplace(exp(-9*t)*sin(2*t), t, s)	2 / ('s'² + 18's' + 85)	giac	verified
+N40-09	ln(-10)	iπ + ln(10) ≈ 2.30258509299405 + 3.14159265358979i		
+N40-10	ilaplace(1/(s+11)^2, s, t)	't' / e^(11't')	giac	verified
+N40-11	laplace(exp(-12*t)*sin(5*t), t, s)	5 / ('s'² + 24's' + 169)	giac	verified
+N40-12	ln(-13)	iπ + ln(13) ≈ 2.56494935746154 + 3.14159265358979i		
+N40-13	ilaplace(1/(s+14)^2, s, t)	't' / e^(14't')	giac	verified
+N40-14	laplace(exp(-15*t)*sin(8*t), t, s)	8 / ('s'² + 30's' + 289)	giac	verified
+N40-15	ln(-16)	iπ + 4 × ln(2) ≈ 2.77258872223978 + 3.14159265358979i		
+N40-16	ilaplace(1/(s+17)^2, s, t)	't' / e^(17't')	giac	verified
+N40-17	laplace(exp(-18*t)*sin(4*t), t, s)	4 / ('s'² + 36's' + 340)	giac	verified
+N40-18	ln(-19)	iπ + ln(19) ≈ 2.94443897916644 + 3.14159265358979i		
+K4-01	1/(4π ε0)	8.9875518 km/μF		
+K4-02	μ0 × 2 A/(2π × 1 m)	400 nT		
+K4-03	1/√(ε0 μ0)	299.792458 km/ms		
