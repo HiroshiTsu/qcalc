@@ -30,7 +30,7 @@
 | 正しい答えの一覧（decided） | 189 のうち違い 0 |
 | 突き合わせ（表示の読み手も |…| を読む）種 3〜8・21、2.1 万式 | 違い 0 |
 | 2.1.1 との比較（40 万式） | 決めていない違い 0 |
-| わざと壊す試験 | functions.ts 4、forms.ts 238：生き残り 0。symbols.ts は CI で見る |
+| わざと壊す試験 | functions.ts 4、forms.ts 238：生き残り 0。symbols.ts などは GitHub の CI。1 回目（a2f236db）は symbols.ts の 1 個が生き残り、BR6 を足した |
 | CI の check の段（手元） | 全部合格 |
 | 画面：bars221（Giac あり）3、readcalc221 7、mathlive210 17、mathdisplay210 13 | 全部合格 |
 
