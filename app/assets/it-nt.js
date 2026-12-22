@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, numIn } = H;
+  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, numIn, engOpts } = H;
   Q._.nt = Q._.nt || {};
   const S = (x, d) => showN(x, d || 6);
   const MAXBITS = 4096;
@@ -106,7 +106,7 @@
   const opt = (t) => String(t == null ? '' : t).trim() !== '';
   // the engine on whole numbers (results as text, vectors too)
   async function engRaw(expr) {
-    const r = await A.Bridge.send('calc', { expr, opts: Object.assign(A.engineOpts(), { approx: 'exact', fraction: 'decimal', base: 10, grouping: false, notation: 'normal', units: 'none' }), timeout: 3000 });
+    const r = await A.Bridge.send('calc', { expr, opts: engOpts({ approx: 'exact', fraction: 'decimal', base: 10, grouping: false, notation: 'normal', units: 'none' }), timeout: 3000 });
     if (!r || !r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
     return { v: r.result.replace(/−/g, '-').trim(), probably: (r.messages || []).some((m) => /probabl/i.test(m.text || '')) };
   }
