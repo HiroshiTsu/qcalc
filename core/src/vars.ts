@@ -14,7 +14,7 @@ const NAMES = [...BARE_NAMES, ...OTHER_NAMES].sort((a, b) => b.length - a.length
 const UNITS: ReadonlySet<string> = new Set(('Ba Bq Ci Da EB GB Gy Ha Hz MB Mx Np Oe PB PS Pa Rd Ry St Sv TB Wb au bu cL cP cd ch cm dB dL dd dm dr eV fc ft gf gi gr ha hg hp in kB kJ kg km lb li lm lx ly mL mi mm nm oC oF oR oz pc ph pk pt rd sb sr th tr yd'
   + ' atm bar bit btu cal cup deg dyn erg fur gal hph kat kph lbf min mol mph nmi ohm ozf ppm ppb psi rad rem rpm sec tex tsp ton yr day oct').split(' '));
 const PREFIXED = /^(?:da|[QRYZEPTGMkhcdmuμµnpfazyrq])(?:[gmstLJWVNACKFHTSBdab]|eV|Hz|Pa|cd|lm|lx|ly|oz|Bq|Gy|Sv|Wb|mol|bar|bit|cal|rad|dyn|ohm|pc|ha|hp|ft|in|yd)$/;
-const isUnit = (w: string): boolean => UNITS.has(w) || PREFIXED.test(w);
+export const isUnit = (w: string): boolean => UNITS.has(w) || PREFIXED.test(w);
 const isFunction = (w: string): boolean => isBare(w) || isOther(w) || INFIX.has(w);
 const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
 const given = (w: string): boolean => { for (const n of givenNames()) if (n === w) return true; return false; };
@@ -26,7 +26,7 @@ function factors(w: string, after: string): number {
   return f && !given(w) ? w.length - f.length : 0;
 }
 // where v (one letter) stands in the word w as a factor. w: letters; the engine reads a word it does not know as the product of what it knows in it
-function inWord(w: string, v: string, after: string): number[] {
+export function inWord(w: string, v: string, after: string): number[] {
   if (w === v) return [0];
   if (!w.includes(v) || given(w) || isFunction(w)) return [];
   const n = factors(w, after), p = n ? w.slice(0, n) : w;
@@ -81,9 +81,9 @@ export const VARIABLE_AT: Readonly<Record<string, readonly number[]>> = Object.f
   select: [2], find: [2], foreach: [3, 4], for: [1, 6], while: [3], process: [1, 3, 4], processm: [1, 3, 4, 5], csum: [4, 5, 7, 8], entrywise: [2, 4, 6] });
 /** The other names the engine has for them; the page and Giac are given the first one. A name of letters is also read in capitals, as the engine does (Integrate). */
 export const OTHER_NAME: Readonly<Record<string, string>> = Object.freeze({ integral: 'integrate', '∫': 'integrate', derivative: 'diff', 'Σ': 'sum', '∑': 'sum', 'Π': 'product', '∏': 'product' });
-const WHOLE: ReadonlySet<string> = new Set(['bernoulli', 'solve2', 'multisolve', 'multilimit', 'select', 'find', 'foreach', 'for', 'while', 'process', 'processm', 'csum', 'entrywise']);
+export const WHOLE: ReadonlySet<string> = new Set(['bernoulli', 'solve2', 'multisolve', 'multilimit', 'select', 'find', 'foreach', 'for', 'while', 'process', 'processm', 'csum', 'entrywise']);
 // the limits: the two or the one it has before the variable, which people write after it
-const LIMITS: Readonly<Record<string, number>> = { integrate: 2, sum: 2, product: 2, limit: 1 };
+export const LIMITS: Readonly<Record<string, number>> = { integrate: 2, sum: 2, product: 2, limit: 1 };
 const CALL = new RegExp('(' + Object.keys(VARIABLE_AT).concat(Object.keys(OTHER_NAME)).join('|') + ')[ \\u00a0]*\\(', 'giu');
 const nameOf = (w: string): string => { const l = /^[a-z0-9]+$/i.test(w) ? w.toLowerCase() : w; return OTHER_NAME[l] || (l in VARIABLE_AT ? l : ''); };
 

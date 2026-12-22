@@ -96,6 +96,7 @@ async function look(W, tree) {
 }
 
 // ---------------------------------------------------------------- made small: a part put for the whole, a number for a part, the plainest way of writing
+const TREE = require('./read-tree.cjs');
 const copy = (n) => JSON.parse(JSON.stringify(n));
 const LISTS = new Set(FNS.filter((x) => /l/i.test(x.args)).map((x) => x.f)); // (the functions of as many as are given)
 const PARTS = ['lo', 'hi', 'at'];
@@ -179,6 +180,7 @@ const shared = {};
   if (argv.includes('--refused')) for (const [n, l] of Object.entries(other)) { const by = new Map(); for (const r of l) { const w = String(r.word).replace(/[“"][^”"]*[”"]|\d+/g, '…').slice(0, 90); if (!by.has(w)) by.set(w, []); by.get(w).push(r); } for (const [w, q] of Array.from(by).sort((a, b) => b[1].length - a[1].length)) console.log(n + '  ×' + q.length + '  ' + w + '\n      ' + q.sort((a, b) => a.typed.length - b.typed.length).slice(0, 6).map((r) => r.typed + (n === 'said' ? ' {' + r.want + ' / ' + r.got + '}' : '')).join('   ')); }
   if (opt('out', null)) fs.writeFileSync(opt('out'), JSON.stringify({ rows, other }, null, 1));
   console.log(JSON.stringify({ door: DOOR, kind: KIND || undefined, seed: SEED, compared: done, count, dropped: drop, broke, names: names.size, kinds, known: Object.fromEntries(KNOWN.map((w) => [w.id, w.seen])), forms: rows.length, fresh: fresh.length, seconds: took, all: Math.round((Date.now() - t0) / 1000) }));
+  if (TREE.on) console.log(JSON.stringify({ tree: TREE.share() }));
   // (a page that refused nearly all, or trees with no value, would pass without a word)
   const enough = done >= N && count.right >= N * (D.enough || 0.8) && !broke;
   if (!enough) console.log('too few expressions compared');
