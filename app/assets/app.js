@@ -8770,7 +8770,7 @@
         const f = normalizeExpr(inF.value);
         if (!f || f.length > 2000 || /[[\]=<>≤≥≠]/.test(f) || !hasX(f)) { msg.textContent = tr('t.enter-a-function-of-x.162854', 'Enter a function of x', 'x の式を入れてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
         // ((2.0.0, 0-C) another letter (x*y): the table is of x only; until then each row was "—" or "−5 y" without a word)
-        if (hasVar(f, 'y') || hasVar(f, 'z') || /(?<![\p{L}\p{N}_.\\])(?![xei])[a-zA-Z](?![\p{L}\p{N}_(])/u.test(f)) { msg.textContent = tr('t.use-an-expression-in-x-only.acb078', 'Use an expression in x only', 'x だけの式にしてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
+        if (QalcCore.vars.uses(f, 'y') || QalcCore.vars.uses(f, 'z') || /(?<![\p{L}\p{N}_.\\])(?![xei])[a-zA-Z](?![\p{L}\p{N}_(])/u.test(f)) { msg.textContent = tr('t.use-an-expression-in-x-only.acb078', 'Use an expression in x only', 'x だけの式にしてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
         const X = await vtXs(toInternal(inA.value).trim(), toInternal(inB.value).trim(), toInternal(inS.value).trim());
         if (!live()) return;
         if (X.msg) { msg.textContent = X.msg; if (X.bad && p.in[X.bad]) p.in[X.bad].setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
@@ -13657,6 +13657,16 @@
     const a = await askEngine(expr, engineOpts.value({ grouping: false }), 3000);
     return a.ok ? a.text.split(' ≈ ')[0].split(' = ')[0].trim() : '';
   }
+  // ((2.2.1, GR-23) the formulas of a graph for its tools (area, length, solid, tangent, volume): an indefinite integral as the antiderivative that is drawn, C = 0.
+  // Until then the engine's C went on into the answer: the area under integrate(2x, x) was |3C + 7| / 3
+  async function withoutC(exprs) {
+    const out = [];
+    for (const e of exprs) {
+      const t = /integrate\s*\(/.test(e) && !QalcCore.vars.uses(e, 'C') ? await exactText(e) : '';
+      out.push(t && QalcCore.vars.uses(t, 'C') ? QalcCore.vars.put(t, 'C', '(0)') : e);
+    }
+    return out;
+  }
   // after a graph was drawn: the marks, the area, the tangent asked for by openPlotWith
   async function applyPending() {
     const o = P.pending;
@@ -13750,10 +13760,13 @@
     }
     if (!r.ok) { P.msg.textContent = r.error === 'invalid range' ? tr('t.check-the-range-of-x.2c4676', 'Check the range of x', 'x の範囲を確認してください') : (localMessage(r.error) || tr('t.could-not-calculate-the.b1e144', 'Could not calculate the graph', 'グラフを計算できませんでした')); return; }
     if (!Array.isArray(r.series)) { P.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
+    const own = quick ? exprs : await withoutC(exprs);
+    if (!P.drawGen.current(gen)) return;
+    own.forEach((e, i) => { if (e !== exprs[i]) P.slLabels.set(e, shownExpr(exprs[i])); });
     P.sampleKey = key;
     // moving or zooming the graph only reads its values again: the shaded area and its results stay
     const kept = keepView && P.area ? [P.series.indexOf(P.area.f), P.area.g ? P.series.indexOf(P.area.g) : -1] : null;
-    P.series = r.series.map((s, i) => ({ expr: exprs[i], x: s.x, y: s.y, color: (P.exprColors && P.exprColors[i]) || COLORS[i % COLORS.length] }));
+    P.series = r.series.map((s, i) => ({ expr: own[i], x: s.x, y: s.y, color: (P.exprColors && P.exprColors[i]) || COLORS[i % COLORS.length] }));
     // (1.15.0) the parametric, polar and implicit lines
     if (!keepView) { P.view = null; P.viewByUser = false; }
     if (P.curves && P.curves.length) await computeCurves(min, max, quick);
@@ -19706,7 +19719,9 @@
       return;
     }
     if (!Array.isArray(r.series) || !Array.isArray(r.x) || !Array.isArray(r.y)) { Q3.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
-    if (Q3.gen.current(seq)) Q3.sampleKey = key;
+    const own = quick ? exprs : await withoutC(exprs);
+    if (!Q3.gen.current(seq)) return;
+    Q3.sampleKey = key;
     const nx = r.x.length, ny = r.y.length, vals = [];
     const series = r.series.map((s, i) => {
       const z = new Float64Array(nx * ny);
@@ -19716,7 +19731,7 @@
         if (z[k] === z[k]) vals.push(z[k]);
       }
       const color = COLORS[i % COLORS.length];
-      return { expr: exprs[i], label: Q3.exprs[i], z, complete: s.complete !== false, color, rgb: hexRgb(color) };
+      return { expr: own[i], label: Q3.exprs[i], z, complete: s.complete !== false, color, rgb: hexRgb(color) };
     });
     for (const p of Q3.points || []) vals.push(p.z);
     let [z0, z1] = zRange3d(vals);
