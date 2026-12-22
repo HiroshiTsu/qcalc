@@ -8,6 +8,7 @@ const { spawn, spawnSync } = require('node:child_process');
 // the engine of a tree (READ_ENGINE: another), under qemu-aarch64 where the computer is not arm64
 function engineOf(root) {
   const EXE = process.env.READ_ENGINE || path.join(root, 'app/jniLibs/arm64-v8a/libqalcengine.so');
+  try { fs.accessSync(EXE, fs.constants.X_OK); } catch (e) { if (fs.existsSync(EXE)) { console.error('the engine may not be run (chmod +x): ' + EXE); process.exit(2); } }
   const QEMU = process.arch === 'arm64' || process.env.READ_ENGINE ? null : ['qemu-aarch64-static', 'qemu-aarch64'].find((q) => spawnSync(q, ['--version']).status === 0);
   return { EXE, QEMU, there: fs.existsSync(EXE) && (process.arch === 'arm64' || !!process.env.READ_ENGINE || !!QEMU) };
 }

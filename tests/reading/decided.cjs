@@ -77,4 +77,11 @@ const ROWS = [
   // waiting for the one parser (handoff/plan/one-parser-221.md, S3): right in the calculation, another value when drawn and read back
   ['4878 − 7 − 2', 4869, 'NG-26: read back 4878-7-2, a date; a date in the textbook input only with two digits each, 2026-12-23', 'S3'], ['-ln^(2)0xF e', -(log(15) ** 2) * E, 'read back 0xFe, the number', 'S3']
 ];
-module.exports = { ROWS, SAID };
+// (2.2.1, the reviewer 12-23 03:08) read wrong today, handed over and not mended: [as typed, what is right, its number]. reading-cross.cjs says how many are still so, and
+// stops at one that is right now: take it up to ROWS then
+const OPEN = [
+  ['[5% 10%] × 2', '[0.1  0.2]', 'NG-33'], ['[3% 4%]', '[0.03  0.04]', 'NG-33'], // (a space parts the elements, as in [5 10]; 0 today: 3 rem 4 %)
+  ['∫ x^2 dx', 'x³ / 3 + C', 'NG-34'], ['∫ 2x dx', 'x² + C', 'NG-34'], // ((x⁴ / 3 + Cx) d today: x² · d · x)
+  ['nCr(5, 2) + 1', 11, 'NG-21'], ['nPr(8, 2)', 56, 'NG-21'] // (2.1.1 worked them out)
+];
+module.exports = { ROWS, SAID, OPEN };
