@@ -134,6 +134,8 @@ jobs:
         run: node --test tests/refactor/cad-section-221.cjs
       - name: The pseudo-language trace, division by its types (TR-1; QCalc実装4) - failed before its fix
         run: node --test tests/refactor/trace-221.cjs
+      - name: The area and the angle of a round face of a STEP file (CD-6; QCalc実装4) - failed before its fix
+        run: node --test tests/refactor/cad-cylinder-221.cjs
       - name: a formula drawn, and read back by the textbook input (fix/mathview-221)
         run: node --test tests/refactor/mathview-221.cjs tests/refactor/reading-forms-221.cjs
       - name: The code the IT tools write, and values that were wrong without a word (QCalc実装4) - failed before their fixes
