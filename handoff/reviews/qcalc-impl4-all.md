@@ -57,6 +57,9 @@
 | SV-6〜SV-9 | 中 | S | cad.js の readSvg | 入れ子の svg の x・y・viewBox、`<style>`、外側の縦横の比、% の大きさ | 同上 |
 | SV-10・SV-11 | 低 | S | 同上 | visibility の引き継ぎ・色の名前・文字の大きさ、`<use>` の大きさ | 同上 |
 | RD-a〜RD-f | 中〜低 | S | cad.js・cadp.js の読み手 | 読まなかったものを黙って捨てる | 直した（refactor/readers-say-221、番人つき） |
+| KN-1・KY-1・NT-1 | 高 | P | it-algo.js・it-circ.js・it-nt.js | 桁区切りや空白のある数を、別の値に読む | 直した（fix/tool-fields-221 b5d24f73） |
+| IN-1・ST-1・HF-1 | 中 | P | it-circ.js・it-algo.js・it-code.js | 余分な入力を黙って捨てる、空白のある文を断る | 同上 |
+| KY-2 | 低 | P | it-circ.js | 小数点「,」の範囲 `{1; 2}` | 同上 |
 
 M4-5 の確かめ：
 
