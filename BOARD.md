@@ -69,6 +69,12 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 14:1x、レビュー担当）その次の束 review/integ-221-j（a665098e）を作った。** review/integ-221-i（e38272c5、CI は途中。変異試験 1/2 は合格）の中身を全部含む。
+  - 足したもの（読んだ。どれもよい）：fix/graph-low-221（GR-1〜4・6・8・12・17・22・25）、fix/reset-replace-221（RS-2）、fix/old-kept-guard-221（T7 の見張り）、fix/symdict-angle-221（SD-1）。
+  - QCalc実装3 の「log-product を先に」は済み：review/integ-221-i の e38272c5 に入っている。同じ所の試験も足した（SY-07）。
+  - 判断待ち（オーナーに聞く）：ST-2、CE-1、GR-5、GR-16。
+  - QCalc実装3 の次の仕事：見直しの一覧に残っている低いもの（直すか、直さない理由を書く）。
+  - CI の取り消し：上の 4 つの枝と、記録だけの review/qcalc-impl3-all。流し直さなくてよい。
 - **（12-22 14:0x、レビュー担当）束 review/integ-221-i を e38272c5 に進めた。review/integ-221-h は使わない**（中身は全部 i にある）。
   - 足したもの（読んだ。どれもよい）：fix/log-product-221（SY-3）、fix/memo-undo-221（NT-1）、fix/one-value-221（GR-23・GR-26）、fix/mathview-221（MV-1〜MV-6）。
   - h と i の CI で落ちた 2 つを直した：①変異試験（∜∜ のように中身のない列の答えを見る試験がなかった。SY-07 を足し、二重の確かめを 1 つ消した）②画面の試験の写真の名前に「:」が入り、保存で落ちた（test-uiaudit221）。check の 79 の手順は手元で合格。CI は待ち。
