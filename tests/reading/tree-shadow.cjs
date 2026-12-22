@@ -95,13 +95,14 @@ function list(group) {
   };
   const W0 = await work();
   const typedOf = (q) => q.t + (q.x ? ' where x = ' + (q.comma ? '1,7' : X) : ''), optsOf = (q, more) => Object.assign({}, OPTS, { angle: q.angle || 'rad' }, more);
-  const ask = (W, r) => (r.refused ? { none: 'refused: ' + r.refused.slice(0, 80) } : W.E.ask(r.q).then(answer, () => ({ none: 'throws' })));
+  const ask0 = (W, r, ms) => (r.refused ? { none: 'refused: ' + r.refused.slice(0, 80) } : W.E.ask(ms ? Object.assign({}, r.q, { timeout: ms }) : r.q).then(answer, () => ({ none: 'throws' })));
+  const ask = async (W, r) => { const a = await ask0(W, r); return a.none === 'time' ? ask0(W, r, 20000) : a; }; // (a slow limit: the time of the computer is no difference)
   const by = async (P, q, more) => { try { return await road(P, typedOf(q), optsOf(q, more)); } catch (e) { return { refused: 'THROWS ' + e.message }; } };
   if (argv.includes('--answers')) {
     for (const g of WANTED) for (const q of list(g)) { const p = argv.includes('--tree') ? W0.qs : W0.ps, A = await ask(W0, await by(q.comma ? p.comma : p.dot, q, { precision: 10 })); console.log(q.t + '\t' + (A.none ? '(' + A.none + ')' : A.text.slice(0, 70) + (A.words.length ? ' {' + A.words[0].slice(0, 50) + '}' : ''))); }
     process.exit(0);
   }
-  const DECIDED = new Map(GROUPS.decided().filter((x) => x.want !== undefined).map((x) => [x.t, x.want])); // (a text of another group that is decided)
+  const DECIDED = new Map(GROUPS.decided().filter((x) => x.want !== undefined && !x.x).map((x) => [x.t, x.want])); // (a text of another group that is decided)
   const workers = [W0].concat(await Promise.all(Array.from({ length: JOBS - 1 }, work)));
   const sum = {}, diffs = [], others = new Map(), news = [], t0 = Date.now();
   for (const group of WANTED) {

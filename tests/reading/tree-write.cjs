@@ -115,7 +115,7 @@ function write(root) {
   const op = (n, i, o) => at(n, i, [' ' + o + ' ', o, o, ' ' + o + ' ', o, o + ' ', ' ' + o]);
   function bareArg(n, root) { // what a function without brackets takes, and nothing that a rule does not give it
     const w = W(n);
-    // (D-137, the owner 12-23 05:35: ln 5! is ln(5!), sin 0.5! sin(0.5!); of √5! nothing is said there)
+    // (D-137, the owner 12-23 05:35: ln 5! is ln(5!), sin 0.5! sin(0.5!); of √5! and sqrt 5! nothing is said there)
     if ((n.k === 'fact' || n.k === 'dfact') && !root && ['num', 'var', 'const'].includes(n.a[0].k) && !/^0x/i.test(n.a[0].v)) return { t: w.t };
     if (n.k === 'num' && !/^0x/i.test(n.v)) return { t: w.t };
     if (n.k === 'var' || n.k === 'const') return { t: w.t };
@@ -130,7 +130,7 @@ function write(root) {
     const root = /^[√∛∜]$/.test(n.n), log = /^log[₂₃₅₁]/.test(n.n), one = n.a.length === 1, name = n.n;
     if (!power && INVERSE.test(n.f) && n.s[1] % 5 === 4) return call(Object.assign({}, n, { f: n.f.slice(1), n: n.f.slice(1), s: [n.s[0], 0, n.s[2], n.s[3], n.s[4]] }), n.s[2] % 2 ? '^-1' : '⁻¹');
     if (n.bare && one && n.s[0] % 2) {
-      const b = bareArg(n.a[0], root);
+      const b = bareArg(n.a[0], root || /^(?:sqrt|cbrt)$/.test(name));
       if (b && !(power && /^(?:lg|sgn|zeta|lambertw|productlog|digitSum|digitalRoot|normdist)$/.test(name)) && !(root && power && !/^²/.test(power))) {
         const gap = root ? (n.s[2] % 6 === 5 ? ' ' : '') : /^\|/.test(b.t) ? (n.s[2] % 2 ? ' ' : '') : log && /^\d/.test(b.t) ? (n.s[2] % 2 ? ' ' : '') : b.t === 'x' && !power && /^(?:sin|cos|tan|ln|log)$/.test(name) && n.s[2] % 7 === 6 ? '' : ' ';
         return { t: name + (power || '') + gap + b.t, c: 'bare', bare: true };

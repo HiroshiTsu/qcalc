@@ -383,6 +383,9 @@ jobs:
           node tests/reading/tree-oracle.cjs --door rpn --n 2000 --seed 1
           node tests/reading/tree-digits.cjs --digits 1000 --n 1500 --seed 1
           node tests/reading/tree-digits.cjs --digits 5000 --n 200 --seed 1
+          # (2.2.1, D-133: the old way of reading and the tree side by side through all of the page; what the tree wrote is not read another way at the exit)
+          node tests/reading/tree-shadow.cjs --groups decided,hand,handcomma,manual,dict,trees,unit,deg --n 1500 --seed 1
+          node tests/reading/read-twice.cjs --n 1500
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
