@@ -6,6 +6,7 @@
 //   RG-04  no #n, or # in a text: the request as it is, the same object
 // The engine is a stand-in (tests/lib/page-vm.cjs). With the app's engine: tests/ui/test-refsgate221.js
 // node --test tests/refactor/refs-gate-221.cjs, on another tree: node tests/refactor/refs-gate-221.cjs <tree>
+// (S2 of plan/one-parser-221, 2026-12-23: what is sent is written from the tree, with every bracket and ×; the text is another, what it means is not)
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -34,7 +35,7 @@ test('RG-01 what the engine gets', async () => {
   await q.Bridge.ask('calc', { expr: 'max(#1, 2)', opts: {} });
   await q.Bridge.send('plot', { exprs: ['#1 × x', 'x'], min: '−#1', max: '#1', opts: {} });
   await q.Bridge.send('define_var', { name: 'k', value: '#1 + 1' });
-  assert.deepEqual(q.got.map((o) => o.expr || o.exprs && o.exprs.concat(o.min, o.max) || o.value), ['((2.5) (km)) / (1 (mi))', 'max((2.5), 2)', ['(2.5) × x', 'x', '−(2.5)', '(2.5)'], '(2.5) + 1']);
+  assert.deepEqual(q.got.map((o) => o.expr || o.exprs && o.exprs.concat(o.min, o.max) || o.value), ['((2.5)*(km))/(1*(mi))', 'max(2.5, 2)', ['(2.5)*x', 'x', '-(2.5)', '(2.5)'], '(2.5)+1']);
 });
 test('RG-02 a line that is gone', async () => {
   const q = setup();
@@ -44,12 +45,12 @@ test('RG-02 a line that is gone', async () => {
 test('RG-03 an approximate line', async () => {
   const q = setup(() => ({ result: '1.68294196961579±1.0E-15', approx: true }));
   const r = await q.Bridge.send('calc', { expr: '#3 × 2', opts: { precision: 15 } });
-  assert.match(q.got[0].expr, /^\(0\.841470984807897±\S+\) × 2$/); assert.doesNotMatch(r.result, /±/); assert.equal(r.approx, true);
+  assert.match(q.got[0].expr, /^\(0\.841470984807897±\S+\)\*2$/); assert.doesNotMatch(r.result, /±/); assert.equal(r.approx, true);
   await q.Bridge.send('define_var', { name: 'k', value: '#3' });
   assert.equal(q.got[1].value, '(0.841470984807897)');
 });
 test('RG-04 nothing to put in', async () => {
   const q = setup();
   await q.Bridge.send('calc', { expr: '"#1" + ans', opts: {} }); await q.Bridge.send('define_var', { name: '#1', value: '2' });
-  assert.equal(q.got[0].expr, '"#1" + ans'); assert.deepEqual([q.got[1].name, q.got[1].value], ['#1', '2']);
+  assert.equal(q.got[0].expr, '"#1"+ans'); assert.deepEqual([q.got[1].name, q.got[1].value], ['#1', '2']);
 });

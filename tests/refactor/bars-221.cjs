@@ -6,6 +6,7 @@
 //   BV04  what the bars are the operand of, as calculated: ln|x|y is ln(|x|) · y, gamma|x| and gamma 9 the function (drawn γ · 9 until then)
 // The values were asked of libqalculate 5.13.2 (tests/reading compares them).
 // node --test tests/refactor/bars-221.cjs, on another tree: node tests/refactor/bars-221.cjs <tree>
+// (S2 of plan/one-parser-221: these are the texts of the old way, READ.way 'old', kept until S5 takes it away; the tree's own: core/test/tree.test.ts, their values: tests/reading)
 'use strict';
 const path = require('node:path');
 const vm = require('node:vm');
@@ -20,8 +21,8 @@ for (const f of ['qalc-core.js', 'mathview.js', 'mltex.js']) vm.runInContext(T.r
 const katex = require(path.join(__dirname, '../../app/assets/katex/katex.min.js'));
 const { QMath, QalcLatex } = W, tex = (f, o) => { const r = QMath.toTeX(f, o || { unk: true }); return r && r.tex; };
 test('BV01 for the engine', () => {
-  const q = pageVm(path.resolve(process.argv[2] || path.join(__dirname, '../..'), 'app/assets'), 'en-US', 'dot', 'en', [], 'window.qa={normalizeExpr,engineForm};');
-  for (const [f, want] of [['2|-3|+1', '2abs(-3)+1'], ['√|-16|', '√(abs(-16))'], ['2ln|-8|', '2ln(abs(-8))'], ['5|3|1', '5|3|1'], ['x|y', 'x|y'], ['||[3, 4]||', '||[3, 4]||'], ['"a|b|c"', '"a|b|c"'], ['1/x|y| z', '1/x(abs(y)) z']]) assert.equal(q.engineForm(q.normalizeExpr(f)).expr, want, f);
+  const q = pageVm(path.resolve(process.argv[2] || path.join(__dirname, '../..'), 'app/assets'), 'en-US', 'dot', 'en', [], 'if (Bridge.READ) Bridge.READ.way = "old"; window.qa={normalizeExpr,engineForm};');
+  for (const [f, want] of [['2|-3|+1', '2abs(-3)+1'], ['√|-16|', '√(abs(-16))'], ['2ln|-8|', '2ln(abs(-8))'], ['5|3|1', '5|3|1'], ['x|y', 'x|y'], ['||[3, 4]||', '(||[3, 4]||)'], ['2||2|| - 2%', '2(||2||) - 2%'], ['"a|b|c"', '"a|b|c"'], ['1/x|y| z', '1/x(abs(y)) z']]) assert.equal(q.engineForm(q.normalizeExpr(f)).expr, want, f);
 });
 test('BV02 drawn, and read back', () => {
   for (const [f, want, back] of [['|-3|', '\\left|-3\\right|', 'abs(-3)'], ['2|-3|', '2\\,\\left|-3\\right|', '2 abs(-3)'], ['√|-16|', '\\sqrt{\\left|-16\\right|}', '√(abs(-16))'], ['|x-|y||', '\\left|x - \\left|y\\right|\\right|', 'abs(x-abs(y))'],

@@ -49,6 +49,7 @@
   "qalc.plot3d.xmax": {"kept":"expr","since":"2.2.0"},
   "qalc.plot3d.ymin": {"kept":"expr","since":"2.2.0"},
   "qalc.plot3d.ymax": {"kept":"expr","since":"2.2.0"},
+  "qalc.area": {"kept":"table, a, b","since":"2.2.1","old":"tests/ui/test-walkfix221.js WF04b"},
   "qalc.conv": {"kept":"table, va, vb","since":"2.2.1","old":"tests/ui/test-convertanswer221.js CA05"},
   "qalc.plot.equalFor": {"kept":"table, exprs","since":"2.2.0"},
   "qalc.plot3d.equal": {"kept":"table, exprs","since":"2.2.0"},

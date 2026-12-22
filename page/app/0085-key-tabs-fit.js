@@ -10,7 +10,8 @@
     if (!tabs) return;
     // (the names measured with their words: the signs off for the moment, in the same frame, so that nothing is drawn in between)
     tabs.classList.remove('tabs-signs', 'tabs-tight');
-    const cut = Array.from(tabs.querySelectorAll('.ptab:not([hidden]) .ptab-t')).some((s) => s.scrollWidth > s.clientWidth + 1);
+    const cut = Array.from(tabs.querySelectorAll('.ptab:not([hidden]) .ptab-t')).some((s) => s.scrollWidth > s.clientWidth + 1) ||
+      tabs.scrollWidth > tabs.clientWidth + 1; // ((2.2.1, fix/random-walk-221, RW-11) with ⌨ beside them (large letters) the tabs keep their width: ≦∈α was under ⌨ at 320 px
     if (!cut) return;
     for (const id of Object.keys(TAB_SIGNS)) {
       const b = document.getElementById(id);

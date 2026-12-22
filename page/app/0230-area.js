@@ -40,8 +40,8 @@
     // opened: the area between the first function and the x axis (or the second function) is shown at once
     toggle.setAttribute('aria-expanded', 'false');
     toggle.addEventListener('click', () => setAreaOpen(!P.areaUI.areaOpen));
-    f1.addEventListener('change', () => { P.areaUI.auto = true; areaPairChanged(); });
-    f2.addEventListener('change', () => { P.areaUI.auto = true; areaPairChanged(); });
+    for (const f of [f1, f2]) f.addEventListener('change', () => { P.areaUI.auto = true; P.areaUI.back = null; P.areaUI.keep(false); areaPairChanged(); });
+    store.onFormat('qalc.area', () => ({ a: a.value, b: b.value }), (v) => { a.value = v.a; b.value = v.b; });
     // a typed range is calculated when it is left (or Enter): the chosen result follows by itself
     for (const inp of [a, b]) {
       inp.addEventListener('change', () => computeArea());
@@ -55,6 +55,12 @@
     out.addEventListener('click', () => { const U = P.areaUI; if (P.areaExpr && U.areaText && U.areaKey) resultSheet({ title: tr('t.area.2745de', 'Area', '面積'), expr: P.areaExpr, shown: U.areaText, value: { ask: P.areaExpr, near: true } }); });
     len.addEventListener('click', () => { const U = P.areaUI; if (P.lenExpr && U.lenText && U.lenKey) resultSheet({ title: U.lenName || tr('t.length.3bade3', 'Length', '長さ・周'), expr: P.lenExpr, shown: valueShown(U.lenText, 'graph', 'len'), value: { ask: P.lenExpr, near: true } }); });
     P.areaUI = { f1, f2, a, b, cross, out, ins, box, common, areaOnly, areaOpen: false, len, rev, toggle, go, lenBtn, mode: store.get('qalc.area.mode', 'area') === 'len' ? 'len' : 'area', pairGen: QalcCore.async.latest('areaRange'), lenGen: QalcCore.async.latest('areaLength') };
+    // ((2.2.1, fix/random-walk-221, RW-8) the second function chosen and the range typed (or an edge dragged, a range between crossing points tapped)
+    // are kept with the functions they are for (qalc.area): the app started again put its own range in their place. back: what was kept, given once
+    // to the first graph drawn, when it is of the same functions
+    P.areaUI.back = store.kept('qalc.area', null);
+    P.areaUI.exprs = () => P.series.map((s) => s.expr).join('\n');
+    P.areaUI.keep = (range) => { if (P.series && P.series.length) store.persist('qalc.area', Object.assign({ exprs: P.areaUI.exprs(), f1: f1.value, f2: f2.value }, range ? { a: a.value, b: b.value } : {})); };
     showAreaMode();
     syncAreaBox(); // "Make a solid" open since the last time (qalc.rev, also of 1.11.0)
     return el('div', { class: 'area-wrap' }, el('div', { class: 'area-toggles' }, toggle, rev.toggle), box);
@@ -219,6 +225,10 @@
     U.f1.value = same && ok(keep1) ? keep1 : '0';
     U.f2.value = same && (keep2 === 'axis' || ok(keep2)) ? keep2 : (P.series.length > 1 ? '1' : 'axis');
     if (U.f2.value === U.f1.value) U.f2.value = 'axis';
+    if (U.back && P.series.length) {
+      if (U.back.exprs !== U.exprs() || (P.pending && P.pending.area)) U.back = null;
+      else if (ok(U.back.f1) && (U.back.f2 === 'axis' || ok(U.back.f2)) && U.back.f1 !== U.back.f2) { U.f1.value = U.back.f1; U.f2.value = U.back.f2; }
+    }
     syncCurveMode(); // ((1.18.1) the functions and the range shown with functions; with a line, its row)
     if (!U.box.hidden) areaPairChanged();
   }
@@ -289,8 +299,10 @@
     else if (real && real.clipped && real.parts.length) { lo = String(real.parts[0].a); hi = String(real.parts[real.parts.length - 1].b); }
     else if (view) { lo = view.a; hi = view.b; }
     // (VR01) only into a field the person has not changed since this search began
-    if (lo !== null && U.typed.a === typed0.a) U.a.value = toDisplay(lo);
-    if (hi !== null && U.typed.b === typed0.b) U.b.value = toDisplay(hi);
+    const was = U.back && typeof U.back.a === 'string' && typeof U.back.b === 'string' ? U.back : null;
+    U.back = null;
+    if (lo !== null && U.typed.a === typed0.a) U.a.value = was ? was.a : toDisplay(lo);
+    if (hi !== null && U.typed.b === typed0.b) U.b.value = was ? was.b : toDisplay(hi);
     if (auto) await computeArea(true);
     else if (U.rev && !U.rev.box.hidden) computeRevolution(true);
   }
@@ -403,6 +415,7 @@
   async function computeArea(auto) {
     const U = P.areaUI;
     if (!U) return;
+    if (!auto) U.keep(true); // (a range of one's own, not the one found)
     if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
     if (!U.areaOpen) await computeAreaOnly(auto, true); // only "Make a solid" open: the shaded region (B0a)
     else if (U.mode === 'len') { await computeAreaOnly(auto, true); await computeLength(); }

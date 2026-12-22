@@ -29,6 +29,9 @@
 // alone 13 to 21 ms and 18 to 19 ms: no difference above the noise. The budget 285,000 → 295,000.
 // ((2.2.1, fix/percent-args-221) numbers with their groups, percentages as values, the derivative of a factorial: 288,134 → 294,398 bytes. The keys drawn (as above,
 // measured twice): 302 281, 238 255 ms before (49f00c5e), 236 306, 261 247 ms after: no difference above the noise. The budget 295,000 → 300,000.
+// ((2.2.1, the reviewer 12-23, the batch hh) the names of integrate and the others, the letters read as units, the norm in its brackets: 294,398 →
+// 300,438 bytes. The keys drawn (as above, measured twice): 476 481, 507 489 ms before (cb6b85c9, 272,795 bytes), 338 511, 437 473 ms after: no
+// difference above the noise. The budget 300,000 → 310,000. (One tree for an expression, handoff/plan/one-parser-221.md, takes the readers of the text away: S5)
 // ((2.2.1, S1 of plan/one-parser-221) tree.ts and write.ts beside the old way of reading, until S5 takes that away: 297,469 → 357,705 bytes. The script alone, run 60
 // times in a new context, the middle one, three times: 2.74 2.75 (15.5 the first) ms before (c8b8fe63), 2.79 2.95 (16.4) ms after. The budget 300,000 → 365,000 for now;
 // S5 sets it below 300,000 again.

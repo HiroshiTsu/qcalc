@@ -12,7 +12,7 @@ export type Term = { readonly sign: '+' | '−'; readonly v: Tree };
 export type Factor = { readonly op: string; readonly v: Tree };
 export type Tree = At & (
   | { readonly k: 'num'; readonly text: string } // as typed, without the spaces of its groups; never a Number (200,000 digits)
-  | { readonly k: 'name'; readonly name: string; readonly as: 'const' | 'unknown' | 'own' | 'word' | 'ans' } // word: a unit, or letters the engine knows
+  | { readonly k: 'name'; readonly name: string; readonly as: 'const' | 'unknown' | 'own' | 'word' | 'ans'; readonly quoted?: boolean } // word: a unit, or letters the engine knows
   | { readonly k: 'text' | 'date' | 'ref'; readonly text: string }
   | { readonly k: 'call'; readonly name: string; readonly args: readonly Tree[]; readonly bare: boolean; readonly inverse?: boolean; readonly base?: string }
   | { readonly k: 'pow'; readonly base: Tree; readonly exp: Tree }
@@ -55,7 +55,7 @@ export function unread(e: unknown): Unread | Refused {
 
 // ---------------------------------------------------------------- the words
 type Kind = 'num' | 'name' | 'fn' | 'sup' | 'text' | 'date' | 'ref' | 'op';
-type Tok = { readonly k: Kind; readonly v: string; readonly a: number; b: number; readonly sp: boolean; readonly unk?: boolean; readonly side?: 1 | -1; readonly base?: string; readonly run?: boolean; readonly many?: number };
+type Tok = { readonly k: Kind; readonly v: string; readonly a: number; b: number; readonly sp: boolean; readonly unk?: boolean; readonly side?: 1 | -1; readonly base?: string; readonly run?: boolean; readonly many?: number; readonly quoted?: boolean };
 
 const SUP: Readonly<Record<string, string>> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '−', '⁺': '+' };
 const subDigits = (s: string): string => Array.from(s).map((c) => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).filter((d) => d >= 0).join('');
@@ -86,7 +86,8 @@ function tokens(s: string): Tok[] {
   }
   const nest: string[] = [], commas = commaRows(L, s);
   let line = -1; // (the row of the matrix that is read; -1: in none)
-  const lines: number[] = [];
+  const lines: number[] = [], opens: number[] = [];
+  let powered = false; // (the last word is the ")" of a function's power: ln^(2) 0xF)
   // (in a row of a matrix without a comma, a space parts two elements: no groups there)
   const row = (): boolean => nest[nest.length - 1] === '[' && !commas.has(line);
   let sp = false;
@@ -150,7 +151,7 @@ function tokens(s: string): Tok[] {
     if (t.k === 'text') {
       const q = /^'(\p{L}[\p{L}\p{N}_]*)'$/u.exec(v);
       if (v.length < 2 || v[v.length - 1] !== v[0]) other('quotes that are not closed');
-      if (q && !'xyz'.includes(q[1])) push('name', q[1], t.a, t.b, { unk: true }); else push('text', v, t.a, t.b);
+      if (q && !'xyz'.includes(q[1])) push('name', q[1], t.a, t.b, { unk: true, quoted: true }); else push('text', v, t.a, t.b);
       continue;
     }
     if (t.k === 'num') {
@@ -170,7 +171,7 @@ function tokens(s: string): Tok[] {
       // (groups: 1 000, 0xF e; not in the row of a matrix, nor after the power of a function; a narrow space joins everywhere)
       let text = v, b = t.b;
       if (sp && L1 && L1.k === 'num' && L1.run && !row() && /^\d+$/.test(L1.v) && /^\d{3}(?:\.\d*)?$/.test(v)) { L1.b = b; out[out.length - 1] = Object.assign({}, L1, { v: L1.v + v, b }); sp = false; continue; } // (log₂4 067)
-      const based = /^0[xbo]/i.test(v), root = out.length > 0 && (last()!.k === 'fn' || /^[√∛∜]$/.test(last()!.v));
+      const based = /^0[xbo]/i.test(v), root = out.length > 0 && (last()!.k === 'fn' || /^[√∛∜]$/.test(last()!.v) || (powered && isOp(last(), ')')));
       while (n + 2 < L.length && L[n + 1].k === 'space') {
         const gap = s.slice(L[n + 1].a, L[n + 1].b), w = L[n + 2], g = s.slice(w.a, w.b), narrow = /^[\u202f\u2009]+$/.test(gap);
         if (!narrow && (row() || (based && root) || (!based && ofPower()))) break;
@@ -219,8 +220,8 @@ function tokens(s: string): Tok[] {
     // the signs, those of two characters together
     const two = v + c, L1 = last(), tight = !!L1 && L1.k === 'op' && L1.b === t.a;
     if (SUP[v] !== undefined) { if (L1 && L1.k === 'sup' && L1.b === t.a && !/[−+]/.test(SUP[v])) { out.pop(); out.push(Object.assign({}, L1, { v: L1.v + SUP[v], b: t.b })); } else push('sup', SUP[v], t.a, t.b); continue; }
-    if (/[₀-₉]/.test(v)) { if (tight && /^[₀-₉]+$/.test(L1!.v)) { out.pop(); out.push(Object.assign({}, L1, { v: L1!.v + v, b: t.b })); } else push('op', v, t.a, t.b); continue; }
-    if (v === '!' && c !== '=' && tight && /^!+$/.test(L1!.v)) { out.pop(); out.push(Object.assign({}, L1, { v: L1!.v + v, b: t.b })); continue; }
+    if (/[₀-₉]/.test(v)) { if (tight && /^[₀-₉]/.test(L1!.v)) { out.pop(); out.push(Object.assign({}, L1, { v: L1!.v + v, b: t.b })); } else push('op', v, t.a, t.b); continue; }
+    if (v === '!' && c !== '=' && tight && L1!.v[0] === '!') { out.pop(); out.push(Object.assign({}, L1, { v: L1!.v + v, b: t.b })); continue; }
     const PAIR: Readonly<Record<string, string>> = { '**': '^', '->': '→', '<=': '≤', '>=': '≥', '!=': '≠', '==': '=', ':=': ':=', '&&': 'and', '<<': '<<', '>>': '>>', '//': '//' };
     if (PAIR[two] && !(two === '==' && s[t.b + 1] === '=')) { push('op', PAIR[two], t.a, t.b + 1); n++; continue; }
     if (v === '|') {
@@ -231,7 +232,7 @@ function tokens(s: string): Tok[] {
       if (B.norm) n++;
       continue;
     }
-    if ('([{'.includes(v)) { nest.push(v); lines.push(line); if (v === '[') line = t.a; } else if (')]}'.includes(v)) { nest.pop(); line = lines.length ? lines.pop()! : -1; } else if (v === ';' && nest[nest.length - 1] === '[') line = t.a;
+    if ('([{'.includes(v)) { opens.push(out.length); nest.push(v); lines.push(line); if (v === '[') line = t.a; } else if (')]}'.includes(v)) { const o = opens.pop(); powered = o !== undefined && o > 1 && isOp(out[o - 1], '^') && out[o - 2].k === 'fn'; nest.pop(); line = lines.length ? lines.pop()! : -1; } else if (v === ';' && nest[nest.length - 1] === '[') line = t.a;
     if (ALIAS[v]) { push('fn', ALIAS[v], t.a, t.b); continue; }
     if (v === '∞') { push('name', v, t.a, t.b); continue; }
     if (v === '‼') { push('op', '!!', t.a, t.b); continue; }
@@ -247,6 +248,7 @@ function tokens(s: string): Tok[] {
     if (v === "'") { push('op', '′', t.a, t.b); continue; }
     if (v === '"') { push('op', '″', t.a, t.b); continue; }
     push('op', v, t.a, t.b);
+    if (v !== ')') powered = false;
   }
   return rows(meant(counted(out)), ownSet);
 }
@@ -441,7 +443,7 @@ class Reader {
     if (x.k === 'sup') return this.wrong('a power of nothing');
     if (x.k === 'fn') return this.called(x);
     if (x.k === 'name') {
-      if (x.unk) return { k: 'name', name: x.v, as: 'unknown', ...at };
+      if (x.unk) return x.quoted ? { k: 'name', name: x.v, as: 'unknown', quoted: true, ...at } : { k: 'name', name: x.v, as: 'unknown', ...at };
       if (x.v === 'not') return this.wrong('not');
       if (INFIX.has(x.v)) return TIMES.has(x.v) && (this.op('(') || (this.peek() && this.peek()!.k === 'sup' && this.op('(', 1)) || (this.op('^') && this.op('(', 2))) ? this.called(x) : this.wrong('a word with nothing before it: ' + x.v);
       if (/^n[CP]r$/.test(x.v)) return this.wrong(x.v);

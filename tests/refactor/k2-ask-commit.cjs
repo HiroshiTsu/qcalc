@@ -8,6 +8,7 @@
 //                  that changes something. refineRefs, the values of the notes and the history, the graphs and their boxes use it
 // Each failed before stage 1 (refactor/guards-221 9b0d99be). The engine is a stand-in (the native side records what it is sent).
 // Run from the QCalc repository root with Node 24: node --test tests/refactor/k2-ask-commit.cjs
+// (S2 of plan/one-parser-221, 2026-12-23: what is sent is written from the tree, with every bracket and ×; the text is another, what it means is not)
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -54,7 +55,7 @@ test('K2 Bridge.ask sends preview true and store false whatever it is given; Bri
   q.Bridge.commit('calc', { expr: 'a := 5', opts: {} }, false);
   q.Bridge.commit('calc', { expr: '3 + 3', opts: {}, store: false }, true);
   await new Promise((r) => setTimeout(r, 20));
-  assert.deepEqual(q.sent.map((m) => [m.expr, m.preview, m.store]), [['1 + 1', true, false], ['2 + 2', true, false], ['a := 5', false, false], ['3 + 3', false, true]]);
+  assert.deepEqual(q.sent.map((m) => [m.expr, m.preview, m.store]), [['1+1', true, false], ['2+2', true, false], ['a := 5', false, false], ['3+3', false, true]]);
 });
 
 test('K2 no request of the page may change something outside engineCommit (preview not true, store not false): the ratchet effects is 0', () => {

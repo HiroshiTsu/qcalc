@@ -1,6 +1,6 @@
 // The readings decided, each with its value worked out here in JavaScript from the same expression written with all its brackets (2.2.1, D-126: the
 // faults that the comparison side by side cannot see, all the readers going through one function, core/src/forms.ts, and wrong together).
-// [as typed, the value (null: not worked out, what to type is said), the decision]. x is 1.7. A new decision about a reading is written here first.
+// [as typed, the value (null: not worked out, what to type is said), the decision, who mends it when it is not right yet]. x is 1.7. A new decision about a reading is written here first.
 'use strict';
 const { sin, cos, tan, asin, atan, log, log2, log10, sqrt, cbrt, exp, pow, asinh, atanh, sinh, PI, E, abs } = Math;
 // (gamma for a positive number, by Lanczos: 15 digits)
@@ -70,7 +70,13 @@ const ROWS = [
   ['1 000% mod 7', 3, 'NG-17'], ['1 389%^2', 192.9321, 'NG-17'], ['4 973% mod 1', 0.73, 'NG-17'], ['1 000%!', fact(10), 'NG-17'], ['sin²1 000% mod 7', sin(10) ** 2, 'NG-17'], ['1 234%² + 1', 153.2756, 'NG-17'],
   ['normdist(2, 2%, 2)', 0.12219517545349978, 'NG-19'], ['normdist(2, -2%, 2)', 0.11977554886400668, 'NG-19'], ['rect_perimeter(5, 2%)', 10.04, 'NG-19'], ['rect_perimeter(5, (2%)^2)', 10.0008, 'NG-19'], ['sln(6, 200%, 3)', 4 / 3, 'NG-19'], ['2 - (3%)', 1.94, 'the owner is asked'], ['max(3%, 2%) + 1', 1.03, 'NG-19'],
   ['diff(y!, y, 1, 2)', 2 * 0.9227843350984671, 'NG-18'], ['3diff(factorial(y), y, 1, 2)', 6 * 0.9227843350984671, 'NG-18'], ['diff((2y)!, y, 1, 1)', 4 * 0.9227843350984671, 'NG-18'], ['diff(subtract(2, y), y, 1, 3)', -1, 'D-130'], ['subtract(5, 2%)', 4.98, 'D-130'],
-  ['tr([1, 2; 3, 4]) × 1', '[(1 tr)  (2 tr); (3 tr)  (4 tr)]', 'SL-8: the page gives no answer (test-bars221)'],
+  ['tr([1, 2; 3, 4]) × 1', '[(1 tr)  (2 tr); (3 tr)  (4 tr)]', 'SL-8: the page gives no answer (test-bars221)']
+  // NG-22 (fix/bars-end-221): bars that end together, with something after them; between two values "or" as well, so said
+  , ['|2 |5.13|| 3', 30.78, 'NG-22'], ['2||2|| - 2%', 3.92, 'NG-22'], ['2 ||2|| - 2', 2, 'NG-22'], ['||2|| ||2| - 2|', 0, 'NG-22'], ['2||-3|-5|', 4, 'NG-9'], ['|2|-3||', 6, 'NG-10'], ['|2|x|+1|', 2 * x + 1, 'NG-11'], ['|x|+2|x|', 3 * x, 'NG-11'],
+  ['2||2|| 3', null, 'NG-22'], ['|-2|-3|-4|', null, 'NG-12'],
+  // waiting for the one parser (handoff/plan/one-parser-221.md, S3): right in the calculation, another value when drawn and read back
+  ['4878 − 7 − 2', 4869, 'NG-26: read back 4878-7-2, a date; a date in the textbook input only with two digits each, 2026-12-23', 'S3'], ['-ln^(2)0xF e', -(log(15) ** 2) * E, 'read back 0xFe, the number', 'S3']
+  ,
   // ((the reviewer, 12-23 04:04) kept by the tree)
   ['2 0xF', null, 'NG-35'], ['0xG', null, 'NG-36'], ['0x', null, 'NG-36'], ['10%%', null, 'NG-37'], ['|[3, 4]|', null, 'NG-38'], ['[1, 2; 3, 4]^T', '[1  3; 2  4]', 'NG-39'], ['(x+1)^2 to expand', null, 'NG-40'], ['[5% 10%]', '[0.05  0.1]', 'NG-37'], ['2∗3', 6, 'S1'],
   ['[5% 10%] × 2', '[0.1  0.2]', 'NG-33'], ['[3% 4%]', '[0.03  0.04]', 'NG-33'], ['ln √ 2', 0.34657359027997264, 'NG-45'], ['√ √ 16', 2, 'NG-45'], ['sin ∛ 8', 0.9092974268256817, 'NG-45'],

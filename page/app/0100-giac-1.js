@@ -657,7 +657,7 @@
     : f === 'limit' ? tr('t.read-in-the-order-limit.52aaac', 'Read in the order limit(expression, value approached, variable)', 'limit(式, 近づける値, 変数) の順に読み替えました')
       : trf('t.read-in-the-order-expression.2fcd2c', 'Read in the order {0}(expression, lower limit, upper limit, variable)', '{0}(式, 下限, 上限, 変数) の順に読み替えました', f));
   const INFINITE_SUM = () => tr('t.an-infinite-sum-cannot-be.581406', 'An infinite sum cannot be worked out (with a large upper limit you get a close value)', '無限の和は計算できません（上端を大きな数にすると近い値が出ます）');
-  function engineForm(e) { const T = Bridge.treeForm(String(e || '')); return T && T.refused ? { expr: String(e), error: treeProblem(String(e)), notes: [] } : T ? { expr: T.expr, error: T.said.large ? TOO_LARGE() : T.said.infinite && !casOn() ? INFINITE_SUM() : '', notes: T.said.read.map(orderNote) } : engineFormOld(e); }
+  function engineForm(e) { const T = Bridge.treeForm(String(e || '')); return T && T.refused ? { expr: String(e), error: formatProblem(String(e), true), notes: [] } : T ? { expr: T.expr, error: T.said.large ? TOO_LARGE() : T.said.infinite && !casOn() ? INFINITE_SUM() : '', notes: T.said.read.map(orderNote) } : engineFormOld(e); }
   function engineFormOld(e) { const H = QalcCore.lex.hideTexts(String(e || '')), r = engineFormOutside(H.text); r.expr = H.back(r.expr); return r; }
   function engineFormOutside(e) {
     let s = QalcCore.forms.readForms(QalcCore.vars.apart(String(e || ''))); // ((2.2.1, C1 to C6) ln²(x), √5e-2, 2e3², ln sin x, log2 8(5), 50%² as textbooks read them)
@@ -694,11 +694,8 @@
     s = C.expr;
     for (const f of C.read) notes.push(orderNote(f));
     // (W5) a sum or a product to ∞: not worked out by the engine (it says that the limit must be an integer)
-    for (const m of s.matchAll(/()(sum|product)(?<![\p{L}_\\][\p{L}\p{Nd}_]*(?:sum|product))\(/gu)) {
-      const args = topArgs(s.slice(m.index + m[0].length));
-      // ((2.1.0, feature/cas-giac) with Giac: Giac works it out (D-018), the engine is not asked first)
-      if (args && args.length >= 3 && /^\s*\+?\s*(?:∞|infinity)\s*$/.test(args[2]) && !casOn()) return { expr: s, error: INFINITE_SUM(), notes };
-    }
+    // ((2.1.0, feature/cas-giac) with Giac: Giac works it out (D-018), the engine is not asked first)
+    if (C.endless && !casOn()) return { expr: s, error: INFINITE_SUM(), notes };
     // G9 ((2.2.1, GC-1) only with a 0 among them, the value in brackets, the others left to the engine: 2 gcd(12, 8) was sent as 2 4, and the answer was 24)
     s = s.replace(/(^|[^\p{L}\p{N}_])(gcd|lcm)\(\s*([−-]?\d+(?:\s*,\s*[−-]?\d+)+)\s*\)/gu, (all, pre, f, list) => {
       const ns = list.split(',').map((x) => { const v = BigInt(x.trim().replace('−', '-')); return v < 0n ? -v : v; }), g2 = (a, b) => { while (b) { [a, b] = [b, a % b]; } return a; };

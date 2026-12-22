@@ -106,6 +106,10 @@
       if ((cmd === 'plot' || cmd === 'plot3d') && p) {
         const bad = texts(p).filter((t) => !QalcCore.engine.isAutoSafe(t));
         if (bad.length) return Promise.resolve({ ok: false, refused: true, error: Bridge.refusedNote(bad), messages: [] });
+        // ((2.2.1, fix/random-walk-221, RW-20) an end of the range left empty, or no whole value ("("): the range is not right, as the engine says of one that
+        // it cannot read; it took them for 0, and the graph was drawn from 0 with no word
+        const r = [['', 'min', 'max'], ['x ', 'xmin', 'xmax'], ['y ', 'ymin', 'ymax']].find((e) => e.slice(1).some((k) => typeof p[k] === 'string' && (!p[k].trim() || QalcCore.box.unread(p[k]))));
+        if (r) return Promise.resolve({ ok: false, error: 'invalid ' + r[0] + 'range', messages: [] });
       }
       return send(cmd, p);
     };

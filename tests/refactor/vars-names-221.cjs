@@ -4,6 +4,7 @@
 //   VN02  each name, as the page sends it: the engine's first name, the variable as an unknown in its place
 //   VN03  the letters read as units, constants and prefixes (QalcCore.vars.LETTERS) are those of the engine's data
 // node --test tests/refactor/vars-names-221.cjs
+// (S2 of plan/one-parser-221: these are the texts of the old way, READ.way 'old', kept until S5 takes it away; the tree's own: core/test/tree.test.ts, their values: tests/reading)
 'use strict';
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
@@ -12,7 +13,7 @@ const assert = require('node:assert/strict');
 const { treeOf } = require('../lib/tree.cjs');
 const { pageVm } = require('../lib/page-vm.cjs');
 const T = treeOf();
-const P = pageVm(path.join(T.root || path.join(__dirname, '../..'), 'app/assets'), 'en-US', 'dot', 'en', [], 'engineReady = true;\nwindow.qa = { engineForm, normalizeExpr, vars: QalcCore.vars };', {});
+const P = pageVm(path.join(T.root || path.join(__dirname, '../..'), 'app/assets'), 'en-US', 'dot', 'en', [], 'engineReady = true;\nif (Bridge.READ) Bridge.READ.way = "old";\nwindow.qa = { engineForm, normalizeExpr, vars: QalcCore.vars };', {});
 const { VARIABLE_AT, OTHER_NAME } = P.vars;
 // not in the data: taylor is in the engine's own code; replace(expression, what, by) has no variable by its data, but a letter there is one
 const OWN = { taylor: [1], replace: [1] };
