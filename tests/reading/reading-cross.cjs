@@ -317,7 +317,7 @@ async function decided(E) {
   return all;
   async function read([t, want, why]) {
     if (want === null || refused(t)) { if (want !== null || !refused(t)) bad.push([t, why, want === null ? 'worked out: ' + forEngine(t) : 'refused: ' + page.formatProblem(t)]); return; }
-    const at = /(^|[^a-z])x|(?:log|ln|round)x/i.test(t) ? 1.7 : null;
+    const at = !t.includes('∫') && /(^|[^a-z])x|(?:log|ln|round)x/i.test(t) ? 1.7 : null;
     const r = await E.ask({ cmd: 'calc', expr: forEngine(t) + (at === null ? '' : ' where x = ' + at), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 });
     // (a text: the last form of the answer, for one that is no number; SAID: the engine must say that it cannot, never answer without a word)
     if (want === SAID) { if (!(r.messages || []).length) bad.push([t, why, 'no word, and ' + r.result]); return; }

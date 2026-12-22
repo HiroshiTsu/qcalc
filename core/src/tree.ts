@@ -98,7 +98,7 @@ function tokens(s: string): Tok[] {
   const ofPower = (): boolean => { const n = out.length - (isOp(last(), '−') ? 2 : 1), f = out[n - 1]; return n > 0 && isOp(out[n], '^') && f.k === 'fn'; };
 
   // letters typed on without a space, taken apart as they are meant: xln x, πr², 2xy, ln2.5x, log₂7log₂9
-  const longOwn = own.length ? own[0].length : 0;
+  const dx = s.includes('∫'), longOwn = own.length ? own[0].length : 0;
   const word = (w: string, a: number, next: string): void => {
     let i = 0;
     // runs[j]: what begins at j is a function's name, or factors and then one; ends[j]: factors to the end, or to digits at the end
@@ -116,6 +116,7 @@ function tokens(s: string): Tok[] {
       const r = w.length - i > 64 ? w.slice(i, i + 64) : w.slice(i), whole = r.length === w.length - i, at = a + i; // (no name is longer than 64, but the user's)
       const put = (k: Kind, n: number, v?: string, more?: Partial<Tok>): void => { push(k, v === undefined ? r.slice(0, n) : v, at, at + n, more); i += n; };
       let m: RegExpExecArray | null;
+      if (dx && i === 0 && (m = /^((?:pi|[xyzπei])+)d\p{L}$/u.exec(w))) { word(m[1], a, ' '); push('name', w.slice(-2), a + m[1].length, a + w.length); return; } // (∫ xdx)
       const R = whole || w.length - i > longOwn ? r : w.slice(i);
       if ((whole || R !== r) && (ownSet.has(R) || (next === '(' && ownFunction(R)))) { put(ownFunction(R) && next === '(' ? 'fn' : 'name', R.length, R); continue; }
       const mine = own.find((n) => n.length > 1 && w.startsWith(n, i) && !/\d/.test(w.charAt(i + n.length)));
@@ -157,19 +158,19 @@ function tokens(s: string): Tok[] {
     if (t.k === 'num') {
       const L1 = last(), more = !!L1 && L1.k === 'num' && L1.b === t.a;
       if (sp && L1 && L1.k === 'num' && !row() && !ofPower() && /^0[xbo]/i.test(v) && !/^0[xbo]/i.test(L1.v)) refuse('digits', L1.v + ' ' + v, L1.v + v, L1.v + ' × ' + v); // (2 0xF, as 1 2)
-      if (v === '0' && /^x/i.test(c)) { const w = /^0[\p{L}\p{N}_]*/u.exec(s.slice(t.a, t.a + 40)); refuse('value', w ? w[0] : v); } // (0xG, 0x: digits of base 16 are meant)
+      if (v === '0' && /^x[\p{L}\d_]/iu.test(s.slice(t.b, t.b + 3))) { const w = /^0[\p{L}\p{N}_]*/u.exec(s.slice(t.a, t.a + 40)); refuse('value', w ? w[0] : v); } // (0xG: digits of base 16 are meant; 0x + 1 and 0x² are 0 · x)
       if (more) { // (the .5 of ln2.5x)
         if (!/^\.\d/.test(v) || L1!.v.includes('.')) other('numbers');
         out.pop(); out.push(Object.assign({}, L1, { v: L1!.v + v, b: t.b })); continue;
       }
-      const d = /^\d{4}$/.test(v) && !/[\d.,"\p{L}_]/u.test(s.charAt(t.a - 1)) ? dateIn(s.slice(t.a, t.a + 11)) : null;
+      const d = /^\d{4}$/.test(v) && !/[\d."\p{L}_]/u.test(s.charAt(t.a - 1)) ? dateIn(s.slice(t.a, t.a + 11)) : null;
       if (d) {
         push('date', d[1], t.a, t.a + d[0].length);
         while (n + 1 < L.length && L[n + 1].a < t.a + d[0].length) n++;
         continue;
       }
       // (groups: 1 000, 0xF e; not in the row of a matrix, nor after the power of a function; a narrow space joins everywhere)
-      let text = v, b = t.b;
+      let text = v, b = t.b, point = v.includes('.');
       if (sp && L1 && L1.k === 'num' && L1.run && !row() && /^\d+$/.test(L1.v) && /^\d{3}(?:\.\d*)?$/.test(v)) { L1.b = b; out[out.length - 1] = Object.assign({}, L1, { v: L1.v + v, b }); sp = false; continue; } // (log₂4 067)
       const based = /^0[xbo]/i.test(v), root = out.length > 0 && (last()!.k === 'fn' || /^[√∛∜]$/.test(last()!.v) || (powered && isOp(last(), ')')));
       while (n + 2 < L.length && L[n + 1].k === 'space') {
@@ -178,8 +179,10 @@ function tokens(s: string): Tok[] {
         const x = based ? (/^0x/i.test(v) ? /^(?:[\dA-Fa-f]*\d|[\dA-Fa-f]+)$/ : /^0b/i.test(v) ? /^[01]+$/ : /^[0-7]+$/) : /^\d+(?:\.\d*)?(?:[eE][+\-−]?\d+)?$/;
         if (!(w.k === 'num' || (based && w.k === 'name')) || !x.test(g) || (based && SUP[s.charAt(w.b)] !== undefined && w.k === 'name')) break;
         if (based && /[\p{L}\p{N}_.]/u.test(s.charAt(w.b))) break;
-        if (!based && !narrow && (!/^\d{3}(?:\.\d*)?$/.test(g) && !(text.includes('.') && /^\d{1,3}$/.test(g)))) other('digits');
-        if (!based && text.includes('.') && g.includes('.')) other('points');
+        if (!based && !narrow && (!/^\d{3}(?:\.\d*)?$/.test(g) && !(point && /^\d{1,3}$/.test(g)))) other('digits');
+        const p = g.includes('.');
+        if (!based && point && p) other('points');
+        point = point || p;
         text += g; b = w.b; n += 2;
       }
       push('num', text, t.a, b);
@@ -268,6 +271,8 @@ function meant(t: Tok[]): Tok[] {
   for (let j = 0; j < t.length; j++) {
     const x = t[j];
     if (x.k === 'name' && !x.unk && x.v === 'd' && is(j + 1, '/') && t[j + 2] && t[j + 2].k === 'name' && /^d\p{L}$/u.test(t[j + 2].v) && is(j + 3, '(')) { out.push({ ...x, k: 'fn', v: 'diff', b: t[j + 2].b, base: 'd' + t[j + 2].v.slice(1) }); j += 2; continue; }
+    // (nCr(5, 2): the function; 5 nCr 2 is read by expr)
+    if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(j + 1, '(') && t[j + 1].many === 2 && (!j || (t[j - 1].k === 'op' && !is(j - 1, ')')))) { out.push({ ...x, k: 'fn', v: x.v === 'nCr' ? 'comb' : 'perm' }); continue; }
     if (x.k === 'name' && x.unk && x.b - x.a === 1 && is(j + 1, '(')) { // (ζ(s), ψ(x), β(a, b): functions, with as many values as they have; not \ζ)
       const g = Object.prototype.hasOwnProperty.call(GREEK_FN, x.v) ? GREEK_FN[x.v] : null;
       if (g && g.args.includes(t[j + 1].many || 1)) { out.push({ ...x, k: 'fn', v: g.name, unk: undefined }); continue; }
@@ -354,7 +359,18 @@ class Reader {
   private readonly s: string;
   constructor(t: readonly Tok[], s: string) { this.t = t; this.s = s; }
 
-  private peek(n = 0): Tok | undefined { return this.t[this.p + n]; }
+  private stop = Infinity; // (the dx of the integral that is read)
+  private peek(n = 0): Tok | undefined { return this.p + n < this.stop ? this.t[this.p + n] : undefined; }
+  // ∫ x^2 dx: the place of its dx, or 0
+  private dx(): number {
+    for (let k = this.p, d = 0, inner = 0; k < Math.min(this.t.length, this.stop); k++) {
+      const x = this.t[k], v = x.k === 'op' ? x.v : '';
+      if (x.k === 'fn' && this.s.charAt(x.a) === '∫') inner++;
+      if (d === 0 && k > this.p && x.k === 'name' && /^d\p{L}$/u.test(x.v) && --inner < 0) return k;
+      if (v !== '' && '([{'.includes(v)) d++; else if (v !== '' && ')]}'.includes(v) && --d < 0) return 0; else if (d === 0 && v === ',') return 0;
+    }
+    return 0;
+  }
   private op(v: string, n = 0): boolean { const x = this.peek(n); return !!x && x.k === 'op' && x.v === v; }
   private word(v: string, n = 0): boolean { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && x.v === v; }
   private starts(x: Tok | undefined, n = -1): boolean { if (x && n >= 0 && x.k === 'name' && !x.unk && TIMES.has(x.v) && this.op('(', n + 1) && !this.peek(n + 1)!.sp && this.several(n + 1)) return true; return !!x && (x.k === 'op' ? /^[([{√∛∜⌊⌈]$/.test(x.v) || x.side === 1 || (x.v === '‖' && x.side === undefined && !this.inNorm) || /^[₀-₉]+$/.test(x.v) : x.k !== 'sup' && !(x.k === 'name' && !x.unk && (INFIX.has(x.v) || /^n[CP]r$/.test(x.v)))); }
@@ -520,6 +536,15 @@ class Reader {
       return { k: 'call', name: v === 'C' ? 'comb' : 'perm', args: [n, r], bare: false, a: x.a, b: x.b };
     }
     if (base !== undefined && v === 'diff') { this.p++; const a = this.args(); return this.put({ k: 'call' as const, name: v, args: a.concat({ k: 'name', name: base.slice(1), as: 'word', a: x.a, b: x.b }), bare: false }, x.a); }
+    const k = v === 'integrate' && this.s.charAt(x.a) === '∫' ? this.dx() : 0;
+    if (k) {
+      const was = this.stop, w = this.t[k];
+      this.stop = k;
+      const f = this.expr(0);
+      if (this.p !== k) this.wrong('∫');
+      this.stop = was; this.p = k + 1;
+      return this.put({ k: 'call' as const, name: v, args: [f, { k: 'name' as const, name: w.v.slice(1), as: 'word' as const, a: w.a + 1, b: w.b }], bare: false }, x.a);
+    }
     let power: Tree | null = null, inverse = false;
     const n0 = this.peek();
     if (n0 && n0.k === 'sup') { this.p++; const e = supOf(n0); if (n0.v === '−1') { if (!isPowered(v)) this.wrong('⁻¹ of ' + v); inverse = true; } else power = e; }
@@ -686,7 +711,7 @@ function hasUnit(n: Tree): boolean {
 const own = (n: string): boolean => { for (const m of givenNames()) if (m === n) return true; return false; };
 // a date that s begins with, 2026-12-31 or 2026/12/31: as typed, and for the engine
 function dateIn(s: string): readonly [string, string] | null {
-  const d = /^(\d{4})([-/])(\d{1,2})\2(\d{1,2})(?![\d.,"\p{L}_])/u.exec(s);
+  const d = /^(\d{4})([-/])(\d{1,2})\2(\d{1,2})(?![\d."\p{L}_])/u.exec(s);
   return d && Number(d[3]) >= 1 && Number(d[3]) <= 12 && Number(d[4]) >= 1 && Number(d[4]) <= 31 ? [d[0], '"' + d[1] + '-' + d[3].padStart(2, '0') + '-' + d[4].padStart(2, '0') + '"'] : null; // num-ok: index (a month and a day)
 }
 const supOf = (x: Tok): Tree => {

@@ -78,14 +78,12 @@ const ROWS = [
   ['4878 − 7 − 2', 4869, 'NG-26: read back 4878-7-2, a date; a date in the textbook input only with two digits each, 2026-12-23', 'S3'], ['-ln^(2)0xF e', -(log(15) ** 2) * E, 'read back 0xFe, the number', 'S3']
   ,
   // ((the reviewer, 12-23 04:04) kept by the tree)
-  ['2 0xF', null, 'NG-35'], ['0xG', null, 'NG-36'], ['0x', null, 'NG-36'], ['10%%', null, 'NG-37'], ['|[3, 4]|', null, 'NG-38'], ['[1, 2; 3, 4]^T', '[1  3; 2  4]', 'NG-39'], ['(x+1)^2 to expand', null, 'NG-40'], ['[5% 10%]', '[0.05  0.1]', 'NG-37'], ['2∗3', 6, 'S1'],
+  ['2 0xF', null, 'NG-35'], ['0xG', null, 'NG-36'], ['0x + 1', 1, 'NG-48'], ['3x² + 0x + 1', 3 * x * x + 1, 'NG-48'], ['0x² + 3', 3, 'NG-48'], ['2026 - 12 - 23', 1991, 'NG-47, drawn as NG-26', 'S3'], ['2020−10−10', 2000, 'NG-47, drawn as NG-26', 'S3'], ['90°²', '2.4674011002723396547 sr', 'the owner 12-23'], ['1e+1!', 3628800, 'NG-52'], ['10%%', null, 'NG-37'], ['|[3, 4]|', null, 'NG-38'], ['[1, 2; 3, 4]^T', '[1  3; 2  4]', 'NG-39'], ['(x+1)^2 to expand', null, 'NG-40'], ['[5% 10%]', '[0.05  0.1]', 'NG-37'], ['2∗3', 6, 'S1'],
   ['2﹢3', 5, 'S1'], ['3inf', '+∞', 'S1']
+  // (open until the tree: NG-21, 33, 34)
+  , ['[5% 10%] × 2', '[0.1  0.2]', 'NG-33'], ['[3% 4%]', '[0.03  0.04]', 'NG-33'], ['∫ x^2 dx', 'x³ / 3 + C', 'NG-34'], ['∫ 2x dx', 'x² + C', 'NG-34'], ['∫(x^2)dx', 'x³ / 3 + C', 'NG-34'], ['∫ xdx', 'x² / 2 + C', 'NG-34'], ['∫ t² dt', "'t'³ / 3 + C", 'NG-34'], ['nCr(5, 2) + 1', 11, 'NG-21'], ['nPr(8, 2)', 56, 'NG-21']
 ];
 // (2.2.1, the reviewer 12-23 03:08) read wrong today, handed over and not mended: [as typed, what is right, its number]. reading-cross.cjs says how many are still so, and
 // stops at one that is right now: take it up to ROWS then
-const OPEN = [
-  ['[5% 10%] × 2', '[0.1  0.2]', 'NG-33'], ['[3% 4%]', '[0.03  0.04]', 'NG-33'], // (a space parts the elements, as in [5 10]; 0 today: 3 rem 4 %)
-  ['∫ x^2 dx', 'x³ / 3 + C', 'NG-34'], ['∫ 2x dx', 'x² + C', 'NG-34'], // ((x⁴ / 3 + Cx) d today: x² · d · x)
-  ['nCr(5, 2) + 1', 11, 'NG-21'], ['nPr(8, 2)', 56, 'NG-21'] // (2.1.1 worked them out)
-];
+const OPEN = [];
 module.exports = { ROWS, SAID, OPEN };

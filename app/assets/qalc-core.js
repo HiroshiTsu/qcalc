@@ -5,154 +5,154 @@ var core = window.QalcCore = window.QalcCore || {};
 // ---- core/src/async.ts
 core.async = (function () {
 const LANES = Object.freeze({
-    field: 'the input field: each change of its text',
-    preview: 'the live answer (= makes it old too)',
-    programmer: 'the programmer\'s bits',
-    suggest: 'the suggestions under the field',
-    formCard: 'a form of a calculus or matrix card',
-    valueTable: 'the table of values',
-    details: 'the details sheet of a line',
-    wholeAnswer: 'the sheet of the whole answer',
-    wholeEdit: 'the live answer of that sheet',
-    steps: 'the steps of a line',
-    olderLines: 'the older history lines',
-    plot: 'the samples of the 2D graph',
-    implicit: 'the implicit lines of the 2D graph',
-    graphZeros: 'the zeros and extrema of the 2D graph',
-    graphTangent: 'the tangent of the 2D graph',
-    areaRange: 'the area tool\'s range',
-    areaLength: 'the area tool\'s length',
-    revolution: 'the solids of revolution',
-    plot3d: 'the samples of the 3D graph',
-    volume: 'the volume of a 3D graph',
-    shapes: 'the shapes and tanks',
-    profile: 'the solid from a profile',
-    stl: 'the STL file',
-    measured: 'the volume from measured values',
-    definitions: 'the user\'s definitions',
-    selection: 'the bar of the selected lines',
-    memory: 'the memory keys',
-    everyday: 'the everyday calculations',
-    notes: 'the lines of the notes',
-    notesTable: 'the table of the notes',
-    distribution: 'the distributions',
-    convert: 'the unit converter',
-    cad: 'a CAD file read in parts',
-    cadLoad: 'the CAD file shown (the newest asked for)',
-    itPreview: 'the preview of the IT tools',
-    physics: 'the physics formulas',
-    practice: 'the practice problems',
-    cardExample: 'the example of a tool card'
+ field: 'the input field: each change of its text',
+ preview: 'the live answer (= makes it old too)',
+ programmer: 'the programmer\'s bits',
+ suggest: 'the suggestions under the field',
+ formCard: 'a form of a calculus or matrix card',
+ valueTable: 'the table of values',
+ details: 'the details sheet of a line',
+ wholeAnswer: 'the sheet of the whole answer',
+ wholeEdit: 'the live answer of that sheet',
+ steps: 'the steps of a line',
+ olderLines: 'the older history lines',
+ plot: 'the samples of the 2D graph',
+ implicit: 'the implicit lines of the 2D graph',
+ graphZeros: 'the zeros and extrema of the 2D graph',
+ graphTangent: 'the tangent of the 2D graph',
+ areaRange: 'the area tool\'s range',
+ areaLength: 'the area tool\'s length',
+ revolution: 'the solids of revolution',
+ plot3d: 'the samples of the 3D graph',
+ volume: 'the volume of a 3D graph',
+ shapes: 'the shapes and tanks',
+ profile: 'the solid from a profile',
+ stl: 'the STL file',
+ measured: 'the volume from measured values',
+ definitions: 'the user\'s definitions',
+ selection: 'the bar of the selected lines',
+ memory: 'the memory keys',
+ everyday: 'the everyday calculations',
+ notes: 'the lines of the notes',
+ notesTable: 'the table of the notes',
+ distribution: 'the distributions',
+ convert: 'the unit converter',
+ cad: 'a CAD file read in parts',
+ cadLoad: 'the CAD file shown (the newest asked for)',
+ itPreview: 'the preview of the IT tools',
+ physics: 'the physics formulas',
+ practice: 'the practice problems',
+ cardExample: 'the example of a tool card'
 });
 function latest(lane) {
-    if (!Object.prototype.hasOwnProperty.call(LANES, lane))
-        throw new TypeError('QalcCore.async.latest: "' + String(lane) + '" is not a lane of LANES');
-    let g = 0;
-    return Object.freeze({
-        next() { g++; return g; },
-        current(x) { return x === g; },
-        end(x) { if (x === g)
-            g++; },
-        now() { return g; }
-    });
+ if (!Object.prototype.hasOwnProperty.call(LANES, lane))
+  throw new TypeError('QalcCore.async.latest: "' + String(lane) + '" is not a lane of LANES');
+ let g = 0;
+ return Object.freeze({
+  next() { g++; return g; },
+  current(x) { return x === g; },
+  end(x) { if (x === g)
+   g++; },
+  now() { return g; }
+ });
 }
 function countValue(el, gen) {
-    let proto = Object.getPrototypeOf(el), d;
-    while (proto !== null && (d = Object.getOwnPropertyDescriptor(proto, 'value')) === undefined)
-        proto = Object.getPrototypeOf(proto);
-    const acc = d !== undefined && typeof d.get === 'function' && typeof d.set === 'function' ? d : null;
-    let own = String(el.value);
-    const read = () => (acc ? String(acc.get.call(el)) : own);
-    const write = (v) => { if (acc)
-        acc.set.call(el, v);
-    else
-        own = String(v); };
-    Object.defineProperty(el, 'value', {
-        configurable: true, enumerable: true,
-        get: read,
-        set(v) { const before = read(); write(v); if (read() !== before)
-            gen.next(); }
-    });
+ let proto = Object.getPrototypeOf(el), d;
+ while (proto !== null && (d = Object.getOwnPropertyDescriptor(proto, 'value')) === undefined)
+  proto = Object.getPrototypeOf(proto);
+ const acc = d !== undefined && typeof d.get === 'function' && typeof d.set === 'function' ? d : null;
+ let own = String(el.value);
+ const read = () => (acc ? String(acc.get.call(el)) : own);
+ const write = (v) => { if (acc)
+  acc.set.call(el, v);
+ else
+  own = String(v); };
+ Object.defineProperty(el, 'value', {
+  configurable: true, enumerable: true,
+  get: read,
+  set(v) { const before = read(); write(v); if (read() !== before)
+   gen.next(); }
+ });
 }
 function once(load, rest) {
-    let p = null, failed = null, tries = 0;
-    const ask = () => {
-        if (p)
-            return p;
-        let started;
-        try {
-            started = Promise.resolve(load());
-        }
-        catch (e) {
-            return Promise.reject(e);
-        }
-        const q = started.then((v) => v, (e) => { if (p === q)
-            p = null; throw e; });
-        p = q;
-        return q;
-    };
-    if (!rest)
-        return ask;
-    return () => {
-        if (failed && (tries >= rest.tries || rest.now() - failed.at < rest.wait))
-            return Promise.reject(failed.e);
-        if (p)
-            return p;
-        failed = null;
-        const q = ask();
-        q.catch((e) => { tries++; failed = { e, at: rest.now() }; });
-        return q;
-    };
+ let p = null, failed = null, tries = 0;
+ const ask = () => {
+  if (p)
+   return p;
+  let started;
+  try {
+   started = Promise.resolve(load());
+  }
+  catch (e) {
+   return Promise.reject(e);
+  }
+  const q = started.then((v) => v, (e) => { if (p === q)
+   p = null; throw e; });
+  p = q;
+  return q;
+ };
+ if (!rest)
+  return ask;
+ return () => {
+  if (failed && (tries >= rest.tries || rest.now() - failed.at < rest.wait))
+   return Promise.reject(failed.e);
+  if (p)
+   return p;
+  failed = null;
+  const q = ask();
+  q.catch((e) => { tries++; failed = { e, at: rest.now() }; });
+  return q;
+ };
 }
 return Object.freeze({ LANES, latest, countValue, once });
 })();
 // ---- core/src/box.ts
 core.box = (function () {
 function unread(t) {
-    const s = String(t).replace(/[\s\u2009\u202f\u00a0]+/g, '').replace(/\*\*/g, '^');
-    if (!s)
-        return false;
-    if (!/[\p{L}\p{N}#√∞%‰°]/u.test(s))
-        return true;
-    if (/[+\-−×÷*/^·⋅∙=<>≤≥≠([{,;]$/.test(s) || /^[×÷*/^)\]]/.test(s))
-        return true;
-    if (/[+\-−×÷*/^·⋅([{][×÷*/^·⋅)\]]/.test(s.replace(/[\p{L}\p{N}_]\(\)/gu, 'x')))
-        return true;
-    return /[.,]{2}|\d\.\d*\./.test(s);
+ const s = String(t).replace(/[\s\u2009\u202f\u00a0]+/g, '').replace(/\*\*/g, '^');
+ if (!s)
+  return false;
+ if (!/[\p{L}\p{N}#√∞%‰°]/u.test(s))
+  return true;
+ if (/[+\-−×÷*/^·⋅∙=<>≤≥≠([{,;]$/.test(s) || /^[×÷*/^)\]]/.test(s))
+  return true;
+ if (/[+\-−×÷*/^·⋅([{][×÷*/^·⋅)\]]/.test(s.replace(/[\p{L}\p{N}_]\(\)/gu, 'x')))
+  return true;
+ return /[.,]{2}|\d\.\d*\./.test(s);
 }
 function unitWords(t) {
-    const s = String(t).replace(/π/g, ' ').replace(/([\d.])[eE](?=[+\-−]?\d)/g, '$1 '), out = [];
-    for (const m of s.matchAll(/\p{L}+/gu))
-        if (m[0] !== 'pi' && s[(m.index || 0) + m[0].length] !== '(')
-            out.push(m[0]);
-    return out;
+ const s = String(t).replace(/π/g, ' ').replace(/([\d.])[eE](?=[+\-−]?\d)/g, '$1 '), out = [];
+ for (const m of s.matchAll(/\p{L}+/gu))
+  if (m[0] !== 'pi' && s[(m.index || 0) + m[0].length] !== '(')
+   out.push(m[0]);
+ return out;
 }
 function numbersOnly(e) {
-    return /\d/.test(e) && !/[°'"#]/.test(e) && !unitWords(e).length;
+ return /\d/.test(e) && !/[°'"#]/.test(e) && !unitWords(e).length;
 }
 return Object.freeze({ unread, unitWords, numbersOnly });
 })();
 // ---- core/src/clock.ts
 core.clock = (function () {
 function system() {
-    return Object.freeze({ now: () => Date.now(), date: () => new Date() });
+ return Object.freeze({ now: () => Date.now(), date: () => new Date() });
 }
 function fixed(ms) {
-    if (!Number.isSafeInteger(ms))
-        throw new TypeError('clock: a whole number of ms');
-    let t = ms;
-    return Object.freeze({
-        now: () => t,
-        date: () => new Date(t),
-        by(step) { if (!Number.isSafeInteger(step))
-            throw new TypeError('clock: a whole number of ms'); t += step; },
-        to(x) { if (!Number.isSafeInteger(x))
-            throw new TypeError('clock: a whole number of ms'); t = x; }
-    });
+ if (!Number.isSafeInteger(ms))
+  throw new TypeError('clock: a whole number of ms');
+ let t = ms;
+ return Object.freeze({
+  now: () => t,
+  date: () => new Date(t),
+  by(step) { if (!Number.isSafeInteger(step))
+   throw new TypeError('clock: a whole number of ms'); t += step; },
+  to(x) { if (!Number.isSafeInteger(x))
+   throw new TypeError('clock: a whole number of ms'); t = x; }
+ });
 }
 function localDay(d) {
-    const z = (n, w) => String(n).padStart(w, '0');
-    return z(d.getFullYear(), 4) + '-' + z(d.getMonth() + 1, 2) + '-' + z(d.getDate(), 2);
+ const z = (n, w) => String(n).padStart(w, '0');
+ return z(d.getFullYear(), 4) + '-' + z(d.getMonth() + 1, 2) + '-' + z(d.getDate(), 2);
 }
 return Object.freeze({ system, fixed, localDay });
 })();
@@ -160,65 +160,65 @@ return Object.freeze({ system, fixed, localDay });
 core.codec = (function () {
 const msg = (e) => (e && typeof e === 'object' && 'message' in e ? String(e.message) : String(e));
 function saveChecked(c, value) {
-    let text;
-    try {
-        text = c.encode(value);
-    }
-    catch (e) {
-        return { ok: false, why: 'encode', at: -1, detail: msg(e) };
-    }
-    if (typeof text !== 'string')
-        return { ok: false, why: 'encode', at: -1, detail: 'not a text' };
-    const back = restoreSafely(c, text);
-    if (!back.ok)
-        return { ok: false, why: 'decode', at: -1, detail: back.why };
-    let a, b;
-    try {
-        a = c.keys(value);
-        b = c.keys(back.value);
-    }
-    catch (e) {
-        return { ok: false, why: 'decode', at: -1, detail: msg(e) };
-    }
-    if (a.length !== b.length)
-        return { ok: false, why: 'count', at: Math.min(a.length, b.length), detail: a.length + ' written, ' + b.length + ' read' };
-    for (let i = 0; i < a.length; i++)
-        if (a[i] !== b[i])
-            return { ok: false, why: 'differs', at: i, detail: 'item ' + i };
-    return { ok: true, text };
+ let text;
+ try {
+  text = c.encode(value);
+ }
+ catch (e) {
+  return { ok: false, why: 'encode', at: -1, detail: msg(e) };
+ }
+ if (typeof text !== 'string')
+  return { ok: false, why: 'encode', at: -1, detail: 'not a text' };
+ const back = restoreSafely(c, text);
+ if (!back.ok)
+  return { ok: false, why: 'decode', at: -1, detail: back.why };
+ let a, b;
+ try {
+  a = c.keys(value);
+  b = c.keys(back.value);
+ }
+ catch (e) {
+  return { ok: false, why: 'decode', at: -1, detail: msg(e) };
+ }
+ if (a.length !== b.length)
+  return { ok: false, why: 'count', at: Math.min(a.length, b.length), detail: a.length + ' written, ' + b.length + ' read' };
+ for (let i = 0; i < a.length; i++)
+  if (a[i] !== b[i])
+   return { ok: false, why: 'differs', at: i, detail: 'item ' + i };
+ return { ok: true, text };
 }
 function restoreSafely(c, text) {
-    if (typeof text !== 'string')
-        return { ok: false, why: 'not a text' };
-    let d;
-    try {
-        d = c.decode(text);
-    }
-    catch (e) {
-        return { ok: false, why: 'threw: ' + msg(e) };
-    }
-    if (!d || typeof d !== 'object')
-        return { ok: false, why: 'nothing read' };
-    if (d.ok !== true)
-        return { ok: false, why: typeof d.why === 'string' && d.why ? d.why : 'not read' };
-    return d;
+ if (typeof text !== 'string')
+  return { ok: false, why: 'not a text' };
+ let d;
+ try {
+  d = c.decode(text);
+ }
+ catch (e) {
+  return { ok: false, why: 'threw: ' + msg(e) };
+ }
+ if (!d || typeof d !== 'object')
+  return { ok: false, why: 'nothing read' };
+ if (d.ok !== true)
+  return { ok: false, why: typeof d.why === 'string' && d.why ? d.why : 'not read' };
+ return d;
 }
 function registry() {
-    const all = new Map();
-    return Object.freeze({
-        add(c) {
-            if (!c || typeof c.kind !== 'string' || !c.kind || !Number.isSafeInteger(c.version) || c.version < 1)
-                throw new TypeError('codec: a kind and a version from 1');
-            if (typeof c.encode !== 'function' || typeof c.decode !== 'function' || typeof c.keys !== 'function')
-                throw new TypeError('codec ' + c.kind + ': encode, decode and keys');
-            if (all.has(c.kind))
-                throw new RangeError('codec ' + c.kind + ' is registered already');
-            all.set(c.kind, c);
-            return c;
-        },
-        get(kind) { return all.get(kind) || null; },
-        kinds() { return Array.from(all.keys()).sort(); }
-    });
+ const all = new Map();
+ return Object.freeze({
+  add(c) {
+   if (!c || typeof c.kind !== 'string' || !c.kind || !Number.isSafeInteger(c.version) || c.version < 1)
+    throw new TypeError('codec: a kind and a version from 1');
+   if (typeof c.encode !== 'function' || typeof c.decode !== 'function' || typeof c.keys !== 'function')
+    throw new TypeError('codec ' + c.kind + ': encode, decode and keys');
+   if (all.has(c.kind))
+    throw new RangeError('codec ' + c.kind + ' is registered already');
+   all.set(c.kind, c);
+   return c;
+  },
+  get(kind) { return all.get(kind) || null; },
+  kinds() { return Array.from(all.keys()).sort(); }
+ });
 }
 return Object.freeze({ saveChecked, restoreSafely, registry });
 })();
@@ -226,198 +226,198 @@ return Object.freeze({ saveChecked, restoreSafely, registry });
 core.engine = (function () {
 const PM_NUM = /([−-]?)((?<!\d)\d+(?:\.\d+)?)(?:E([−+-]?\d+))?±(\d+(?:\.\d+)?)(?:E([−+-]?\d+))?/g;
 const parts = (m, e) => {
-    const [i, f = ''] = m.split('.');
-    return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length };
+ const [i, f = ''] = m.split('.');
+ return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length };
 };
 const roundTo = (v, p, x) => {
-    const k = p - x;
-    if (k <= 0)
-        return v * 10n ** BigInt(-k);
-    const q = 10n ** BigInt(k), h = q / 2n;
-    return v >= 0n ? (v + h) / q : -((-v + h) / q);
+ const k = p - x;
+ if (k <= 0)
+  return v * 10n ** BigInt(-k);
+ const q = 10n ** BigInt(k), h = q / 2n;
+ return v >= 0n ? (v + h) / q : -((-v + h) / q);
 };
 function settlePM(text) {
-    return String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
-        try {
-            const A = parts(am, ae), B = parts(bm, be);
-            if (B.d === 0n || Math.abs(A.x - B.x) > 4000)
-                return all.replace(/±.*$/, '');
-            const x = Math.min(A.x, B.x);
-            const a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);
-            const lead = (v) => (v < 0n ? -v : v).toString().length - 1 + x;
-            const lb = lead(b), top = a === 0n ? lb : Math.max(lb, lead(a));
-            let p = lb, got = null;
-            for (; p <= top; p++) {
-                const lo = roundTo(a - b, p, x);
-                if (lo === roundTo(a + b, p, x)) {
-                    got = lo;
-                    break;
-                }
-            }
-            if (got === null) {
-                p = top;
-                got = roundTo(a, p, x);
-            }
-            const E = ae ? Number(String(ae).replace('−', '-')) : 0, q = p - E;
-            const neg = got < 0n, s0 = (neg ? -got : got).toString();
-            let s;
-            if (q >= 0)
-                s = s0 + '0'.repeat(q);
-            else {
-                const s1 = s0.padStart(-q + 1, '0');
-                s = s1.slice(0, s1.length + q) + '.' + s1.slice(s1.length + q);
-            }
-            return (neg ? '−' : '') + s + (ae ? 'E' + ae : '');
-        }
-        catch (e) {
-            return all;
-        }
-    });
+ return String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
+  try {
+   const A = parts(am, ae), B = parts(bm, be);
+   if (B.d === 0n || Math.abs(A.x - B.x) > 4000)
+    return all.replace(/±.*$/, '');
+   const x = Math.min(A.x, B.x);
+   const a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);
+   const lead = (v) => (v < 0n ? -v : v).toString().length - 1 + x;
+   const lb = lead(b), top = a === 0n ? lb : Math.max(lb, lead(a));
+   let p = lb, got = null;
+   for (; p <= top; p++) {
+    const lo = roundTo(a - b, p, x);
+    if (lo === roundTo(a + b, p, x)) {
+     got = lo;
+     break;
+    }
+   }
+   if (got === null) {
+    p = top;
+    got = roundTo(a, p, x);
+   }
+   const E = ae ? Number(String(ae).replace('−', '-')) : 0, q = p - E;
+   const neg = got < 0n, s0 = (neg ? -got : got).toString();
+   let s;
+   if (q >= 0)
+    s = s0 + '0'.repeat(q);
+   else {
+    const s1 = s0.padStart(-q + 1, '0');
+    s = s1.slice(0, s1.length + q) + '.' + s1.slice(s1.length + q);
+   }
+   return (neg ? '−' : '') + s + (ae ? 'E' + ae : '');
+  }
+  catch (e) {
+   return all;
+  }
+ });
 }
 function pmRight(text) {
-    let least = Infinity;
-    String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
-        let n = 0;
-        try {
-            const A = parts(am, ae), B = parts(bm, be);
-            if (B.d === 0n)
-                n = Infinity;
-            else if (Math.abs(A.x - B.x) <= 4000) {
-                const x = Math.min(A.x, B.x), a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);
-                const lead = (v) => (v < 0n ? -v : v).toString().length - 1 + x;
-                const top = a === 0n ? lead(b) : Math.max(lead(b), lead(a));
-                for (let p = lead(b); p <= top; p++) {
-                    const lo = roundTo(a - b, p, x);
-                    if (lo === roundTo(a + b, p, x)) {
-                        n = lo === 0n ? 0 : (lo < 0n ? -lo : lo).toString().length;
-                        break;
-                    }
-                }
-            }
-        }
-        catch (e) {
-            n = 0;
-        }
-        least = Math.min(least, n);
-        return all;
-    });
-    return least;
+ let least = Infinity;
+ String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
+  let n = 0;
+  try {
+   const A = parts(am, ae), B = parts(bm, be);
+   if (B.d === 0n)
+    n = Infinity;
+   else if (Math.abs(A.x - B.x) <= 4000) {
+    const x = Math.min(A.x, B.x), a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);
+    const lead = (v) => (v < 0n ? -v : v).toString().length - 1 + x;
+    const top = a === 0n ? lead(b) : Math.max(lead(b), lead(a));
+    for (let p = lead(b); p <= top; p++) {
+     const lo = roundTo(a - b, p, x);
+     if (lo === roundTo(a + b, p, x)) {
+      n = lo === 0n ? 0 : (lo < 0n ? -lo : lo).toString().length;
+      break;
+     }
+    }
+   }
+  }
+  catch (e) {
+   n = 0;
+  }
+  least = Math.min(least, n);
+  return all;
+ });
+ return least;
 }
 function pmLost(text) {
-    const t = String(text);
-    if (/(^|[^\p{L}\p{N}_])interval\s*\(/u.test(t))
-        return true;
-    let lost = false;
-    t.replace(PM_NUM, (all, sg, am) => {
-        if (!lost && /[1-9]/.test(am) && pmRight(all) === 0)
-            lost = true;
-        return all;
-    });
-    return lost;
+ const t = String(text);
+ if (/(^|[^\p{L}\p{N}_])interval\s*\(/u.test(t))
+  return true;
+ let lost = false;
+ t.replace(PM_NUM, (all, sg, am) => {
+  if (!lost && /[1-9]/.test(am) && pmRight(all) === 0)
+   lost = true;
+  return all;
+ });
+ return lost;
 }
 async function raiseDigits(o) {
-    let P = o.prec, found = null, zeros = 0, timedOut = false;
-    for (let i = 0; i < 3 && !found; i++) {
-        const next = Math.min(4 * P + 20, o.max);
-        if (next <= P)
-            break;
-        P = next;
-        const left = o.limitMs - (o.now() - o.start);
-        if (left < 200 || (o.stopped && o.stopped())) {
-            timedOut = left < 200;
-            break;
-        }
-        const q = await o.ask(P, left);
-        if (q && q.timeout) {
-            timedOut = true;
-            break;
-        }
-        const f = o.read(q);
-        if (f && f.zero) {
-            if (o.zeroSettles && ++zeros >= 2)
-                found = { exact: '', dec: '0', zero: true };
-            continue;
-        }
-        if (f)
-            found = Object.assign(f, { input: (q && q.input) || '' });
-    }
-    return { found, P, timedOut };
+ let P = o.prec, found = null, zeros = 0, timedOut = false;
+ for (let i = 0; i < 3 && !found; i++) {
+  const next = Math.min(4 * P + 20, o.max);
+  if (next <= P)
+   break;
+  P = next;
+  const left = o.limitMs - (o.now() - o.start);
+  if (left < 200 || (o.stopped && o.stopped())) {
+   timedOut = left < 200;
+   break;
+  }
+  const q = await o.ask(P, left);
+  if (q && q.timeout) {
+   timedOut = true;
+   break;
+  }
+  const f = o.read(q);
+  if (f && f.zero) {
+   if (o.zeroSettles && ++zeros >= 2)
+    found = { exact: '', dec: '0', zero: true };
+   continue;
+  }
+  if (f)
+   found = Object.assign(f, { input: (q && q.input) || '' });
+ }
+ return { found, P, timedOut };
 }
 function toolAnswer(r, want) {
-    if (!r || !r.ok)
-        return { ok: false, why: 'failed' };
-    if (r.timeout)
-        return { ok: false, why: 'timeout' };
-    if ((r.messages || []).some((m) => !!m && m.type === 'error'))
-        return { ok: false, why: 'error' };
-    const t = String(r.result == null ? '' : r.result).trim();
-    if (!t)
-        return { ok: false, why: 'empty' };
-    if (t.indexOf('±') < 0)
-        return { ok: true, text: t, approx: !!r.approx };
-    if (pmRight(t) < want)
-        return { ok: false, why: 'interval' };
-    return { ok: true, text: settlePM(t), approx: true };
+ if (!r || !r.ok)
+  return { ok: false, why: 'failed' };
+ if (r.timeout)
+  return { ok: false, why: 'timeout' };
+ if ((r.messages || []).some((m) => !!m && m.type === 'error'))
+  return { ok: false, why: 'error' };
+ const t = String(r.result == null ? '' : r.result).trim();
+ if (!t)
+  return { ok: false, why: 'empty' };
+ if (t.indexOf('±') < 0)
+  return { ok: true, text: t, approx: !!r.approx };
+ if (pmRight(t) < want)
+  return { ok: false, why: 'interval' };
+ return { ok: true, text: settlePM(t), approx: true };
 }
 const MAX_DEF_INPUT = 20000;
 function definitionLength(expr) {
-    const t = String(expr).trim();
-    let longest = -1;
-    const m = /^([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(t);
-    if (m && !/^ans\d?$/.test(m[1]))
-        longest = Array.from(t.slice(m[0].length).trim()).length;
-    let quote = '';
-    for (let i = 0; i < t.length; i++) {
-        const c = t[i];
-        if (quote) {
-            if (c === quote)
-                quote = '';
-            continue;
-        }
-        if (c === '"' || c === "'") {
-            quote = c;
-            continue;
-        }
-        if (c !== 's' || (i > 0 && /[\p{L}\p{N}_]/u.test(t[i - 1])))
-            continue;
-        const s = /^save\s*\(/.exec(t.slice(i, i + 40));
-        if (!s)
-            continue;
-        const n = firstArgLength(t.slice(i + s[0].length));
-        if (n > longest)
-            longest = n;
-    }
-    return longest;
+ const t = String(expr).trim();
+ let longest = -1;
+ const m = /^([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(t);
+ if (m && !/^ans\d?$/.test(m[1]))
+  longest = Array.from(t.slice(m[0].length).trim()).length;
+ let quote = '';
+ for (let i = 0; i < t.length; i++) {
+  const c = t[i];
+  if (quote) {
+   if (c === quote)
+    quote = '';
+   continue;
+  }
+  if (c === '"' || c === "'") {
+   quote = c;
+   continue;
+  }
+  if (c !== 's' || (i > 0 && /[\p{L}\p{N}_]/u.test(t[i - 1])))
+   continue;
+  const s = /^save\s*\(/.exec(t.slice(i, i + 40));
+  if (!s)
+   continue;
+  const n = firstArgLength(t.slice(i + s[0].length));
+  if (n > longest)
+   longest = n;
+ }
+ return longest;
 }
 function changesSomething(expr) {
-    const t = String(expr).replace(/"[^"]*"|'[^']*'/g, '""');
-    return definitionLength(expr) >= 0 || /:=/.test(t) || /(?<![\p{L}_])(?:save|export|command|register|stack|plot)\s*\(/u.test(t);
+ const t = String(expr).replace(/"[^"]*"|'[^']*'/g, '""');
+ return definitionLength(expr) >= 0 || /:=/.test(t) || /(?<![\p{L}_])(?:save|export|command|register|stack|plot)\s*\(/u.test(t);
 }
 function isAutoSafe(expr) {
-    return !changesSomething(expr);
+ return !changesSomething(expr);
 }
 function firstArgLength(rest) {
-    let depth = 0, quote = '';
-    for (let i = 0; i < rest.length; i++) {
-        const c = rest[i];
-        if (quote) {
-            if (c === quote)
-                quote = '';
-            continue;
-        }
-        if (c === '"' || c === "'")
-            quote = c;
-        else if (c === '(' || c === '[' || c === '{')
-            depth++;
-        else if (c === ')' || c === ']' || c === '}') {
-            if (depth === 0)
-                return -1;
-            depth--;
-        }
-        else if (c === ',' && depth === 0)
-            return Array.from(rest.slice(0, i).trim()).length;
-    }
+ let depth = 0, quote = '';
+ for (let i = 0; i < rest.length; i++) {
+  const c = rest[i];
+  if (quote) {
+   if (c === quote)
+    quote = '';
+   continue;
+  }
+  if (c === '"' || c === "'")
+   quote = c;
+  else if (c === '(' || c === '[' || c === '{')
+   depth++;
+  else if (c === ')' || c === ']' || c === '}') {
+   if (depth === 0)
     return -1;
+   depth--;
+  }
+  else if (c === ',' && depth === 0)
+   return Array.from(rest.slice(0, i).trim()).length;
+ }
+ return -1;
 }
 return Object.freeze({ settlePM, pmRight, pmLost, raiseDigits, toolAnswer, MAX_DEF_INPUT, definitionLength, changesSomething, isAutoSafe });
 })();
@@ -434,32 +434,30 @@ const oneOf = (names) => names.join('|');
 const BARE_SET = new Set(BARE_NAMES), POWERED_SET = new Set(POWERED_NAMES);
 const isBare = (name) => BARE_SET.has(name);
 const isPowered = (name) => POWERED_SET.has(name);
-const OTHER_NAMES = Object.freeze(`
-  Chi Ei FV GCD GCF HCF Li Shi Si accrint accrintm add addDays addMonths addTime addYears adj airy allroots arctan2 area arg atan2 average awg awgd base
-  bcd bernoulli besselj bessely beta betadist betainc betaincinv bijective bin binomdist binomial bitcmp bitget bitrot bitset bmi cauchydist char
-  characters chisqdist chisqdistinv circle circshift circumference cis clip code coeff cofactor colon column columns comb combine command compound
-  concatenate cone cone_sa conj continuous cor correl coshint cosint count coupnum cov covar cross csum cube cube_sa cubicfit cylinder cylinder_sa date
-  datetime daysInMonth dec decile deftorad denominator derangements derivative det diff digamma digitGet digitSet digitSum digitalRoot dimension disc
-  div divide divisors dof dollarde dollarfr dot drillbit dsolve effect elasticity element elements entrywise erf erfc erfi erfinv error errorPart even
-  expint expinv expondist export extremum factor factorial factorial2 fdist fdistinv fibonacci find flip float floatBits floatError floatParts
-  floatValue for foreach frac fresnelc fresnels function fv g_duration gamma gammadist gammainc gcd gcf genvector geodistance geomean gpsdistance
-  hadamard harmmean hcf heaviside hex horzcat hyperfactorial hypot identity if igamma im int integerDigits integral integrate intersect interval intrate
-  inv inverse ipmt iqr isInteger isMember isNumber isRational isReal isSubset ispmt isprime kron kronecker kronecker_delta lambertw latex lcm lcoeff
-  ldegree len level_coupon lg limit limits linearfit linearfunction load log_10 log_2 logint logistic logit lowerEndpoint lunarphase lxor magnitude
-  matrix matrix2vector max mean meandev median mergevectors message midpoint mod mode montecarlo multifactorial multilimit multiples multiply multisolve
-  neg newtonsolve nextlunarphase nextprime nominal norm normdist normdistinv nounit nper nthprime number numberDigit numerator oct odd parallel
-  parallelogram parallelogram_perimeter pareto part pcontent pearson percentile perm permanent plot pmt poisson polylog poolvar popCount pow power
-  power_mod powertower powmod ppmt prevprime pricedisc pricemat primePi prime_pi primes primpart probit process processm product productlog pttest punit
-  pv pyramid qError qFormat quadraticfit quartile radtodef raid raise ramlatency ramp rand randbetween randexp randnorm randpoisson randrayleigh
-  randuniform range rank rate rayleigh rayleightail rdivide re received rect rect_perimeter rectangular rectprism rectprism_sa register replace
-  replacePart representsInteger representsNumber representsRational representsReal reshape rk rms roman romberg root row rows rref save secantsolve
-  select setbits setdiff setxor sgn shift sigmoid sinc sinhint sinint slice sln solve solve2 sort spearman sphere sphere_sa sq sqpyramid
-  sqpyramid_height sqpyramid_sa sqrtpi square square_perimeter stack stamptodate stderr stdev stdevp strcat string strip_units subtract sum
-  superfactorial syd tbilleq tbillprice tbillyield tcoeff tdist tdistinv tetrahedron tetrahedron_height tetrahedron_sa time times timestamp timevalue
-  title total totient transpose trapezoid triangle triangle_perimeter triangleprism triangular trimmean triple triple_product trunc ttest uncertainty
-  union unique unix2date upperEndpoint valuePart var variations varp vector vertcat warning wblinv weekday weibulldist weighmean while winsormean xor
-  yearday yearfrac ymd zero_coupon zeta
-`.trim().split(/\s+/));
+const OTHER_NAMES = Object.freeze(('Chi Ei FV GCD GCF HCF Li Shi Si accrint accrintm add addDays addMonths addTime addYears adj airy allroots arctan2 area arg atan2 average awg awgd base '
+ + 'bcd bernoulli besselj bessely beta betadist betainc betaincinv bijective bin binomdist binomial bitcmp bitget bitrot bitset bmi cauchydist char '
+ + 'characters chisqdist chisqdistinv circle circshift circumference cis clip code coeff cofactor colon column columns comb combine command compound '
+ + 'concatenate cone cone_sa conj continuous cor correl coshint cosint count coupnum cov covar cross csum cube cube_sa cubicfit cylinder cylinder_sa date '
+ + 'datetime daysInMonth dec decile deftorad denominator derangements derivative det diff digamma digitGet digitSet digitSum digitalRoot dimension disc '
+ + 'div divide divisors dof dollarde dollarfr dot drillbit dsolve effect elasticity element elements entrywise erf erfc erfi erfinv error errorPart even '
+ + 'expint expinv expondist export extremum factor factorial factorial2 fdist fdistinv fibonacci find flip float floatBits floatError floatParts '
+ + 'floatValue for foreach frac fresnelc fresnels function fv g_duration gamma gammadist gammainc gcd gcf genvector geodistance geomean gpsdistance '
+ + 'hadamard harmmean hcf heaviside hex horzcat hyperfactorial hypot identity if igamma im int integerDigits integral integrate intersect interval intrate '
+ + 'inv inverse ipmt iqr isInteger isMember isNumber isRational isReal isSubset ispmt isprime kron kronecker kronecker_delta lambertw latex lcm lcoeff '
+ + 'ldegree len level_coupon lg limit limits linearfit linearfunction load log_10 log_2 logint logistic logit lowerEndpoint lunarphase lxor magnitude '
+ + 'matrix matrix2vector max mean meandev median mergevectors message midpoint mod mode montecarlo multifactorial multilimit multiples multiply multisolve '
+ + 'neg newtonsolve nextlunarphase nextprime nominal norm normdist normdistinv nounit nper nthprime number numberDigit numerator oct odd parallel '
+ + 'parallelogram parallelogram_perimeter pareto part pcontent pearson percentile perm permanent plot pmt poisson polylog poolvar popCount pow power '
+ + 'power_mod powertower powmod ppmt prevprime pricedisc pricemat primePi prime_pi primes primpart probit process processm product productlog pttest punit '
+ + 'pv pyramid qError qFormat quadraticfit quartile radtodef raid raise ramlatency ramp rand randbetween randexp randnorm randpoisson randrayleigh '
+ + 'randuniform range rank rate rayleigh rayleightail rdivide re received rect rect_perimeter rectangular rectprism rectprism_sa register replace '
+ + 'replacePart representsInteger representsNumber representsRational representsReal reshape rk rms roman romberg root row rows rref save secantsolve '
+ + 'select setbits setdiff setxor sgn shift sigmoid sinc sinhint sinint slice sln solve solve2 sort spearman sphere sphere_sa sq sqpyramid '
+ + 'sqpyramid_height sqpyramid_sa sqrtpi square square_perimeter stack stamptodate stderr stdev stdevp strcat string strip_units subtract sum '
+ + 'superfactorial syd tbilleq tbillprice tbillyield tcoeff tdist tdistinv tetrahedron tetrahedron_height tetrahedron_sa time times timestamp timevalue '
+ + 'title total totient transpose trapezoid triangle triangle_perimeter triangleprism triangular trimmean triple triple_product trunc ttest uncertainty '
+ + 'union unique unix2date upperEndpoint valuePart var variations varp vector vertcat warning wblinv weekday weibulldist weighmean while winsormean xor '
+ + 'yearday yearfrac ymd zero_coupon zeta').trim().split(/\s+/));
 const CALL_NAMES = Object.freeze(['Ci', 'day', 'days', 'degree', 'dirac', 'lb', 'li', 'min', 'month', 'phi', 'psi', 'rem', 'week', 'year', 'atom', 'planet', 'taylor', 'trace']);
 const WHOLE_NAMES = new Set('floor ceil round abs max min gcd gcf hcf GCD GCF HCF lcm comb perm binomial variations factorial factorial2 multifactorial mod rem div add subtract multiply times total sq square pow power raise int trunc sgn count totient fibonacci digitSum digitalRoot primePi prime_pi nthprime nextprime prevprime popCount xor'.split(' '));
 const isWhole = (n) => WHOLE_NAMES.has(n);
@@ -468,8 +466,8 @@ const OTHER_SET = new Set(OTHER_NAMES);
 const isOther = (name) => OTHER_SET.has(name);
 const INFIX_NAMES = Object.freeze(['mod', 'rem', 'div', 'and', 'or', 'xor', 'nand', 'nor', 'not', 'dot', 'cross', 'hadamard', 'to', 'where']);
 function beforeNumber(name) {
-    const m = isBare(name) ? null : /^(\p{L}+)\d+$/u.exec(name);
-    return m ? m[1] : '';
+ const m = isBare(name) ? null : /^(\p{L}+)\d+$/u.exec(name);
+ return m ? m[1] : '';
 }
 return Object.freeze({ CIRCULAR, POWERED_NAMES, BARE_NAMES, CALL_START, oneOf, isBare, isPowered, OTHER_NAMES, CALL_NAMES, isWhole, REST_NAMES, isOther, INFIX_NAMES, beforeNumber });
 })();
@@ -478,227 +476,227 @@ core.lex = (function () {
 const NAME_START = /[\p{L}_]/u, NAME_PART = /[\p{L}\p{N}_]/u, SUPERSCRIPT = /[⁰¹²³⁴⁵⁶⁷⁸⁹]/u, DIGIT = /[0-9０-９]/, SPACE = /\s/u;
 const VALUE_END = /[\p{L}\p{N}_)\]'"′″]/u;
 function numberEnd(s, i) {
-    const base = /^0([xbo])/i.exec(s.slice(i, i + 2));
-    if (base) {
-        const digits = base[1].toLowerCase() === 'x' ? /[0-9A-Fa-f]/ : base[1].toLowerCase() === 'b' ? /[01]/ : /[0-7]/;
-        let j = i + 2;
-        while (j < s.length && digits.test(s.charAt(j)))
-            j++;
-        if (j > i + 2)
-            return j;
-    }
-    let j = i;
-    while (j < s.length && DIGIT.test(s.charAt(j)))
-        j++;
-    if (s[j] === '.' && (DIGIT.test(s.charAt(j + 1)) || j > i)) {
-        j++;
-        while (j < s.length && DIGIT.test(s.charAt(j)))
-            j++;
-    }
-    const e = /^[eE][+\-−]?[0-9]/.exec(s.slice(j, j + 3));
-    if (e && j > i) {
-        j += e[0].length;
-        while (j < s.length && DIGIT.test(s.charAt(j)))
-            j++;
-    }
-    return j;
+ const base = /^0([xbo])/i.exec(s.slice(i, i + 2));
+ if (base) {
+  const digits = base[1].toLowerCase() === 'x' ? /[0-9A-Fa-f]/ : base[1].toLowerCase() === 'b' ? /[01]/ : /[0-7]/;
+  let j = i + 2;
+  while (j < s.length && digits.test(s.charAt(j)))
+   j++;
+  if (j > i + 2)
+   return j;
+ }
+ let j = i;
+ while (j < s.length && DIGIT.test(s.charAt(j)))
+  j++;
+ if (s[j] === '.' && (DIGIT.test(s.charAt(j + 1)) || j > i)) {
+  j++;
+  while (j < s.length && DIGIT.test(s.charAt(j)))
+   j++;
+ }
+ const e = /^[eE][+\-−]?[0-9]/.exec(s.slice(j, j + 3));
+ if (e && j > i) {
+  j += e[0].length;
+  while (j < s.length && DIGIT.test(s.charAt(j)))
+   j++;
+ }
+ return j;
 }
 function scan(s) {
-    const t = String(s == null ? '' : s), out = [];
-    let i = 0;
-    const push = (k, b) => { out.push({ k, a: i, b }); i = b; };
-    while (i < t.length) {
-        const c = t[i];
-        if (SPACE.test(c)) {
-            let j = i + 1;
-            while (j < t.length && SPACE.test(t.charAt(j)))
-                j++;
-            push('space', j);
-            continue;
-        }
-        if (c === '"' || c === "'") {
-            const close = t.indexOf(c, i + 1), adj = i > 0 && VALUE_END.test(t[i - 1]);
-            if (!adj || (close > i + 1 && NAME_START.test(t.charAt(i + 1)))) {
-                push('text', close < 0 ? t.length : close + 1);
-                continue;
-            }
-            push('op', i + 1);
-            continue;
-        }
-        if (c === '#') {
-            let j = i + 1;
-            if (t[j] === '?')
-                j++;
-            else
-                while (j < t.length && /[0-9]/.test(t.charAt(j)))
-                    j++;
-            if (j > i + 1) {
-                push('ref', j);
-                continue;
-            }
-        }
-        if (DIGIT.test(c) || (c === '.' && DIGIT.test(t.charAt(i + 1)))) {
-            push('num', numberEnd(t, i));
-            continue;
-        }
-        if (NAME_START.test(c)) {
-            let j = i + 1;
-            while (j < t.length && NAME_PART.test(t.charAt(j)) && !SUPERSCRIPT.test(t.charAt(j)))
-                j++;
-            push('name', j);
-            continue;
-        }
-        push('op', i + 1);
-    }
-    return out;
+ const t = String(s == null ? '' : s), out = [];
+ let i = 0;
+ const push = (k, b) => { out.push({ k, a: i, b }); i = b; };
+ while (i < t.length) {
+  const c = t[i];
+  if (SPACE.test(c)) {
+   let j = i + 1;
+   while (j < t.length && SPACE.test(t.charAt(j)))
+    j++;
+   push('space', j);
+   continue;
+  }
+  if (c === '"' || c === "'") {
+   const close = t.indexOf(c, i + 1), adj = i > 0 && VALUE_END.test(t[i - 1]);
+   if (!adj || (close > i + 1 && NAME_START.test(t.charAt(i + 1)))) {
+    push('text', close < 0 ? t.length : close + 1);
+    continue;
+   }
+   push('op', i + 1);
+   continue;
+  }
+  if (c === '#') {
+   let j = i + 1;
+   if (t[j] === '?')
+    j++;
+   else
+    while (j < t.length && /[0-9]/.test(t.charAt(j)))
+     j++;
+   if (j > i + 1) {
+    push('ref', j);
+    continue;
+   }
+  }
+  if (DIGIT.test(c) || (c === '.' && DIGIT.test(t.charAt(i + 1)))) {
+   push('num', numberEnd(t, i));
+   continue;
+  }
+  if (NAME_START.test(c)) {
+   let j = i + 1;
+   while (j < t.length && NAME_PART.test(t.charAt(j)) && !SUPERSCRIPT.test(t.charAt(j)))
+    j++;
+   push('name', j);
+   continue;
+  }
+  push('op', i + 1);
+ }
+ return out;
 }
 function outsideTexts(s, by = ' ') {
-    const t = String(s == null ? '' : s);
-    if (!/["']/.test(t))
-        return t;
-    return scan(t).map((k) => (k.k === 'text' ? by : t.slice(k.a, k.b))).join('');
+ const t = String(s == null ? '' : s);
+ if (!/["']/.test(t))
+  return t;
+ return scan(t).map((k) => (k.k === 'text' ? by : t.slice(k.a, k.b))).join('');
 }
 function mapOutsideTexts(s, f) {
-    const t = String(s == null ? '' : s), out = [];
-    if (!/["']/.test(t))
-        return f(t);
-    let part = '';
-    for (const k of scan(t)) {
-        if (k.k === 'text') {
-            out.push(f(part), t.slice(k.a, k.b));
-            part = '';
-        }
-        else
-            part += t.slice(k.a, k.b);
-    }
-    out.push(f(part));
-    return out.join('');
+ const t = String(s == null ? '' : s), out = [];
+ if (!/["']/.test(t))
+  return f(t);
+ let part = '';
+ for (const k of scan(t)) {
+  if (k.k === 'text') {
+   out.push(f(part), t.slice(k.a, k.b));
+   part = '';
+  }
+  else
+   part += t.slice(k.a, k.b);
+ }
+ out.push(f(part));
+ return out.join('');
 }
 function defName(s) {
-    const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(String(s == null ? '' : s));
-    return m && !/^ans\d?$/.test(m[1]) ? m[1] : null;
+ const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(String(s == null ? '' : s));
+ return m && !/^ans\d?$/.test(m[1]) ? m[1] : null;
 }
 function putName(s, name, by) {
-    const t = String(s == null ? '' : s);
-    let out = '';
-    for (const k of scan(t)) {
-        const w = t.slice(k.a, k.b), pre = k.k === 'name' ? /^[πθ]*/.exec(w)[0] : '';
-        out += k.k === 'name' && w.slice(pre.length) === name ? pre + by : w;
-    }
-    return out;
+ const t = String(s == null ? '' : s);
+ let out = '';
+ for (const k of scan(t)) {
+  const w = t.slice(k.a, k.b), pre = k.k === 'name' ? /^[πθ]*/.exec(w)[0] : '';
+  out += k.k === 'name' && w.slice(pre.length) === name ? pre + by : w;
+ }
+ return out;
 }
 function namesIn(s) {
-    const t = String(s == null ? '' : s), seen = [];
-    for (const k of scan(t))
-        if (k.k === 'name') {
-            const n = t.slice(k.a, k.b);
-            if (seen.indexOf(n) < 0)
-                seen.push(n);
-        }
-    return seen;
+ const t = String(s == null ? '' : s), seen = [];
+ for (const k of scan(t))
+  if (k.k === 'name') {
+   const n = t.slice(k.a, k.b);
+   if (seen.indexOf(n) < 0)
+    seen.push(n);
+  }
+ return seen;
 }
 function refsIn(s) {
-    const t = String(s == null ? '' : s), out = [];
-    if (t.indexOf('#') < 0)
-        return out;
-    for (const k of scan(t))
-        if (k.k === 'ref')
-            out.push(t.slice(k.a + 1, k.b));
-    return out;
+ const t = String(s == null ? '' : s), out = [];
+ if (t.indexOf('#') < 0)
+  return out;
+ for (const k of scan(t))
+  if (k.k === 'ref')
+   out.push(t.slice(k.a + 1, k.b));
+ return out;
 }
 function ansIn(s) {
-    const t = String(s == null ? '' : s), out = [];
-    if (t.indexOf('ans') < 0)
-        return out;
-    for (const k of scan(t)) {
-        if (k.k !== 'name')
-            continue;
-        const m = /^ans([1-9]?)$/.exec(t.slice(k.a, k.b));
-        if (m)
-            out.push(m[1] ? m[1].charCodeAt(0) - 48 : 1);
-    }
-    return out;
+ const t = String(s == null ? '' : s), out = [];
+ if (t.indexOf('ans') < 0)
+  return out;
+ for (const k of scan(t)) {
+  if (k.k !== 'name')
+   continue;
+  const m = /^ans([1-9]?)$/.exec(t.slice(k.a, k.b));
+  if (m)
+   out.push(m[1] ? m[1].charCodeAt(0) - 48 : 1);
+ }
+ return out;
 }
 function hideTexts(s) {
-    const t = String(s == null ? '' : s), texts = [];
-    if (!/["']/.test(t))
-        return { text: t, back: (x) => x };
-    const text = scan(t).map((k) => (k.k === 'text' ? '\uE000' + String.fromCharCode(0xE100 + texts.push(t.slice(k.a, k.b)) - 1) : t.slice(k.a, k.b))).join('');
-    return { text, back: (x) => String(x).replace(/\uE000([\uE100-\uF8FF])/g, (m, c) => texts[c.charCodeAt(0) - 0xE100]) };
+ const t = String(s == null ? '' : s), texts = [];
+ if (!/["']/.test(t))
+  return { text: t, back: (x) => x };
+ const text = scan(t).map((k) => (k.k === 'text' ? '\uE000' + String.fromCharCode(0xE100 + texts.push(t.slice(k.a, k.b)) - 1) : t.slice(k.a, k.b))).join('');
+ return { text, back: (x) => String(x).replace(/\uE000([\uE100-\uF8FF])/g, (m, c) => texts[c.charCodeAt(0) - 0xE100]) };
 }
 const GIAC_APART = Object.freeze([
-    [':=', 'a definition', 'a store'], ['=> =<', '≥ ≤', 'a store'], ['"', 'a text', 'a string'], ['%', 'per cent', 'modulo'],
-    ['#', '#n, a comment', 'a comment'], ['to →', 'a conversion', 'other'], ['° ‰', 'units', 'other'], [';', 'an argument (decimal comma)', 'the end of a command'],
-    ['\\', 'an unknown', 'other']
+ [':=', 'a definition', 'a store'], ['=> =<', '≥ ≤', 'a store'], ['"', 'a text', 'a string'], ['%', 'per cent', 'modulo'],
+ ['#', '#n, a comment', 'a comment'], ['to →', 'a conversion', 'other'], ['° ‰', 'units', 'other'], [';', 'an argument (decimal comma)', 'the end of a command'],
+ ['\\', 'an unknown', 'other']
 ]);
 const HEX = /[\dA-Fa-f]/, HEX_BEFORE = /(?<![\p{L}\p{N}_.,])0[xX][\dA-Fa-f]*$/u;
 const hexPoint = (s, i) => HEX.test(s.charAt(i + 1)) && HEX_BEFORE.test(s.slice(Math.max(0, i - 400), i));
 function cellsOf(row) {
-    const out = [];
-    let depth = 0, a = 0;
-    const r = row.trim().replace(/\s*,\s*/g, ',');
-    for (let i = 0; i <= r.length; i++) {
-        const c = r.charAt(i);
-        if (i === r.length || (depth === 0 && /[,\s]/.test(c))) {
-            if (i > a || c === ',')
-                out.push(r.slice(a, i));
-            a = i + 1;
-        }
-        else
-            depth += '([{'.includes(c) ? 1 : ')]}'.includes(c) ? -1 : 0;
-    }
-    return out.every((c) => /^[+\-−]?[\p{L}\p{N}(.√∛]/u.test(c) && /[\p{L}\p{N})!]$/u.test(c)) ? out : null;
+ const out = [];
+ let depth = 0, a = 0;
+ const r = row.trim().replace(/\s*,\s*/g, ',');
+ for (let i = 0; i <= r.length; i++) {
+  const c = r.charAt(i);
+  if (i === r.length || (depth === 0 && /[,\s]/.test(c))) {
+   if (i > a || c === ',')
+    out.push(r.slice(a, i));
+   a = i + 1;
+  }
+  else
+   depth += '([{'.includes(c) ? 1 : ')]}'.includes(c) ? -1 : 0;
+ }
+ return out.every((c) => /^[+\-−]?[\p{L}\p{N}(.√∛]/u.test(c) && /[\p{L}\p{N})!]$/u.test(c)) ? out : null;
 }
 const matrixRows = (s) => s.replace(/\[([^[\]]*;[^[\]]*)\]/g, (all, inner) => {
-    const rows = inner.split(';').map(cellsOf), n = rows[0] ? rows[0].length : 0;
-    return n > 1 && rows.every((r) => r !== null && r.length === n) ? '[' + rows.map((r) => '[' + r.join(',') + ']').join(',') + ']' : all;
+ const rows = inner.split(';').map(cellsOf), n = rows[0] ? rows[0].length : 0;
+ return n > 1 && rows.every((r) => r !== null && r.length === n) ? '[' + rows.map((r) => '[' + r.join(',') + ']').join(',') + ']' : all;
 });
 function giacRefused(s) {
-    const t = matrixRows(String(s == null ? '' : s)).trim().replace(/\\([A-Za-z])(?![A-Za-z0-9_])/g, '$1'), g = t.replace(/\s+/g, '');
-    return GIAC_APART.some(([w]) => w.split(' ').some((x) => (x === 'to' ? /\bto\b/.test(t) : g.indexOf(x) >= 0))) || scan(t).some((k) => k.k === 'text');
+ const t = matrixRows(String(s == null ? '' : s)).trim().replace(/\\([A-Za-z])(?![A-Za-z0-9_])/g, '$1'), g = t.replace(/\s+/g, '');
+ return GIAC_APART.some(([w]) => w.split(' ').some((x) => (x === 'to' ? /\bto\b/.test(t) : g.indexOf(x) >= 0))) || scan(t).some((k) => k.k === 'text');
 }
 function replaceAns(s, f) {
-    const t = String(s == null ? '' : s);
-    if (t.indexOf('ans') < 0)
-        return t;
-    let out = '', at = 0;
-    for (const k of scan(t)) {
-        if (k.k !== 'name')
-            continue;
-        const w = t.slice(k.a, k.b), m = /^ans([1-9]?)$/.exec(w);
-        if (!m)
-            continue;
-        out += t.slice(at, k.a) + f(m[1] ? m[1].charCodeAt(0) - 48 : 1, w);
-        at = k.b;
-    }
-    return out + t.slice(at);
+ const t = String(s == null ? '' : s);
+ if (t.indexOf('ans') < 0)
+  return t;
+ let out = '', at = 0;
+ for (const k of scan(t)) {
+  if (k.k !== 'name')
+   continue;
+  const w = t.slice(k.a, k.b), m = /^ans([1-9]?)$/.exec(w);
+  if (!m)
+   continue;
+  out += t.slice(at, k.a) + f(m[1] ? m[1].charCodeAt(0) - 48 : 1, w);
+  at = k.b;
+ }
+ return out + t.slice(at);
 }
 function usesText(s) {
-    let t = String(s == null ? '' : s);
-    if (defName(t))
-        t = t.replace(/^[^=]*=/, '');
-    if (t.indexOf('#') < 0)
-        return t;
-    let out = '', at = 0;
-    for (const k of scan(t))
-        if (k.k === 'ref') {
-            out += t.slice(at, k.a) + '(1)';
-            at = k.b;
-        }
-    return out + t.slice(at);
+ let t = String(s == null ? '' : s);
+ if (defName(t))
+  t = t.replace(/^[^=]*=/, '');
+ if (t.indexOf('#') < 0)
+  return t;
+ let out = '', at = 0;
+ for (const k of scan(t))
+  if (k.k === 'ref') {
+   out += t.slice(at, k.a) + '(1)';
+   at = k.b;
+  }
+ return out + t.slice(at);
 }
 function lineUses(s, kept) {
-    const names = namesIn(s), ans = ansIn(s), hidden = [];
-    const k = kept && typeof kept === 'object' ? kept : {};
-    for (const n of Array.isArray(k.names) ? k.names : [])
-        if (typeof n === 'string' && n && names.indexOf(n) < 0)
-            names.push(n);
-    for (const a of Array.isArray(k.ans) ? k.ans : [])
-        if ([1, 2, 3, 4, 5].indexOf(a) >= 0 && ans.indexOf(a) < 0) {
-            ans.push(a);
-            hidden.push(a);
-        }
-    return { names, ans, refs: refsIn(s), hidden };
+ const names = namesIn(s), ans = ansIn(s), hidden = [];
+ const k = kept && typeof kept === 'object' ? kept : {};
+ for (const n of Array.isArray(k.names) ? k.names : [])
+  if (typeof n === 'string' && n && names.indexOf(n) < 0)
+   names.push(n);
+ for (const a of Array.isArray(k.ans) ? k.ans : [])
+  if ([1, 2, 3, 4, 5].indexOf(a) >= 0 && ans.indexOf(a) < 0) {
+   ans.push(a);
+   hidden.push(a);
+  }
+ return { names, ans, refs: refsIn(s), hidden };
 }
 return Object.freeze({ scan, outsideTexts, mapOutsideTexts, defName, putName, namesIn, refsIn, ansIn, hideTexts, GIAC_APART, hexPoint, matrixRows, giacRefused, replaceAns, usesText, lineUses });
 })();
@@ -708,489 +706,489 @@ var BARE_NAMES = core.functions.BARE_NAMES, CALL_START = core.functions.CALL_STA
 var scan = core.lex.scan;
 const LANGS = Object.freeze(['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW']);
 const FIELDS = Object.freeze(['arith', 'relation', 'number', 'set', 'logic', 'function', 'trig', 'explog', 'calculus', 'vector', 'matrix',
-    'complex', 'combinatorics', 'probability', 'geometry', 'greek', 'bracket', 'misc']);
+ 'complex', 'combinatorics', 'probability', 'geometry', 'greek', 'bracket', 'misc']);
 const STAGES = Object.freeze(['elem', 'jhs', 'hs', 'univ', 'adv']);
 const deepFreeze = (o) => { if (Object(o) !== o)
-    return o; for (const v of Object.values(o))
-    deepFreeze(v); return Object.freeze(o); };
+ return o; for (const v of Object.values(o))
+ deepFreeze(v); return Object.freeze(o); };
 const SYMBOLS = deepFreeze([
-    { id: "plus", chars: ["+"], ascii: [], latex: ["+"], field: "arith", stage: "elem", kind: "compute", via: "engine", ins: "",
-        name: { en: "plus sign", ja: "プラス（加法の記号）", "de": "Pluszeichen", "es": "signo más", "fr": "signe plus", "it": "segno più", "pt-BR": "sinal de mais", "id": "tanda tambah", "ko": "더하기 기호", "zh-TW": "加號" }, reading: { en: "plus", ja: "たす", "de": "plus", "es": "más", "fr": "plus", "it": "più", "pt-BR": "mais", "id": "tambah", "ko": "더하기", "zh-TW": "加" }, aliases: [], why: null },
-    { id: "minus", chars: ["−", "-"], ascii: [], latex: ["-"], field: "arith", stage: "elem", kind: "compute", via: "engine", ins: "",
-        name: { en: "minus sign", ja: "マイナス（減法の記号）", "de": "Minuszeichen", "es": "signo menos", "fr": "signe moins", "it": "segno meno", "pt-BR": "sinal de menos", "id": "tanda kurang", "ko": "빼기 기호", "zh-TW": "減號" }, reading: { en: "minus", ja: "ひく", "de": "minus", "es": "menos", "fr": "moins", "it": "meno", "pt-BR": "menos", "id": "kurang", "ko": "빼기", "zh-TW": "減" }, aliases: [], why: null },
-    { id: "times", chars: ["×", "*"], ascii: [], latex: ["\\times"], field: "arith", stage: "elem", kind: "compute", via: "engine", ins: "",
-        name: { en: "multiplication sign", ja: "かける（乗法の記号）", "de": "Malzeichen", "es": "signo de multiplicación", "fr": "signe de multiplication", "it": "segno per", "pt-BR": "sinal de multiplicação", "id": "tanda kali", "ko": "곱하기 기호", "zh-TW": "乘號" }, reading: { en: "times", ja: "かける", "de": "mal", "es": "por", "fr": "fois", "it": "per", "pt-BR": "vezes", "id": "kali", "ko": "곱하기", "zh-TW": "乘" }, aliases: [], why: null },
-    { id: "cdot", chars: ["·", "⋅"], ascii: [], latex: ["\\cdot"], field: "arith", stage: "jhs", kind: "split", via: "engine", ins: "",
-        name: { en: "middle dot", ja: "中黒（乗法・内積の点）", "de": "Malpunkt", "es": "punto de multiplicación", "fr": "point de multiplication", "it": "punto di moltiplicazione", "pt-BR": "ponto de multiplicação", "id": "titik perkalian", "ko": "가운뎃점", "zh-TW": "乘法點" }, reading: { en: "dot", ja: "かける（ドット）", "de": "mal", "es": "por", "fr": "fois", "it": "per", "pt-BR": "vezes", "id": "kali", "ko": "곱하기", "zh-TW": "乘" }, aliases: [], why: null },
-    { id: "divide", chars: ["÷"], ascii: [], latex: ["\\div"], field: "arith", stage: "elem", kind: "split", via: "engine", ins: "",
-        name: { en: "division sign", ja: "わる（除法の記号）", "de": "Divisionszeichen", "es": "signo de división", "fr": "signe de division", "it": "segno di divisione", "pt-BR": "sinal de divisão", "id": "tanda bagi", "ko": "나누기 기호", "zh-TW": "除號" }, reading: { en: "divided by", ja: "わる", "de": "geteilt durch", "es": "dividido entre", "fr": "divisé par", "it": "diviso", "pt-BR": "dividido por", "id": "bagi", "ko": "나누기", "zh-TW": "除以" }, aliases: [], why: null },
-    { id: "slash", chars: ["/"], ascii: [], latex: ["/"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
-        name: { en: "slash", ja: "スラッシュ（割り算）", "de": "Schrägstrich", "es": "barra", "fr": "barre oblique", "it": "barra", "pt-BR": "barra", "id": "garis miring", "ko": "빗금", "zh-TW": "斜線" }, reading: { en: "over", ja: "わる", "de": "durch", "es": "entre", "fr": "sur", "it": "fratto", "pt-BR": "sobre", "id": "per", "ko": "분의", "zh-TW": "分之" }, aliases: [], why: null },
-    { id: "fraction", chars: ["⁄"], ascii: [], latex: ["\\frac{a}{b}"], field: "arith", stage: "elem", kind: "compute", via: "engine", ins: "",
-        name: { en: "fraction bar", ja: "分数の線", "de": "Bruchstrich", "es": "raya de fracción", "fr": "barre de fraction", "it": "linea di frazione", "pt-BR": "traço de fração", "id": "garis pecahan", "ko": "분수 막대", "zh-TW": "分數線" }, reading: { en: "over", ja: "ぶんの", "de": "durch", "es": "entre", "fr": "sur", "it": "fratto", "pt-BR": "sobre", "id": "per", "ko": "분의", "zh-TW": "分之" }, aliases: [], why: null },
-    { id: "plus-minus", chars: ["±"], ascii: [], latex: ["\\pm"], field: "arith", stage: "jhs", kind: "split", via: "engine", ins: "",
-        name: { en: "plus–minus sign", ja: "プラスマイナス", "de": "Plus-Minus-Zeichen", "es": "signo más-menos", "fr": "signe plus ou moins", "it": "segno più o meno", "pt-BR": "sinal de mais ou menos", "id": "tanda plus-minus", "ko": "플러스마이너스 기호", "zh-TW": "正負號" }, reading: { en: "plus or minus", ja: "ぷらすまいなす", "de": "plus minus", "es": "más menos", "fr": "plus ou moins", "it": "più o meno", "pt-BR": "mais ou menos", "id": "plus minus", "ko": "플러스마이너스", "zh-TW": "正負" }, aliases: [], why: null },
-    { id: "minus-plus", chars: ["∓"], ascii: [], latex: ["\\mp"], field: "arith", stage: "hs", kind: "notation", via: "none", ins: "",
-        name: { en: "minus–plus sign", ja: "マイナスプラス", "de": "Minus-Plus-Zeichen", "es": "signo menos-más", "fr": "signe moins ou plus", "it": "segno meno o più", "pt-BR": "sinal de menos ou mais", "id": "tanda minus-plus", "ko": "마이너스플러스 기호", "zh-TW": "負正號" }, reading: { en: "minus or plus", ja: "まいなすぷらす", "de": "minus plus", "es": "menos más", "fr": "moins ou plus", "it": "meno o più", "pt-BR": "menos ou mais", "id": "minus plus", "ko": "마이너스플러스", "zh-TW": "負正" }, aliases: [], why: { en: "It only has a meaning paired with a ± in the same formula.", ja: "同じ式の ± と組になって初めて意味をもつ。", de: "Es hat nur zusammen mit einem ± in derselben Formel eine Bedeutung.", es: "Solo tiene sentido junto con un ± en la misma fórmula.", fr: "Il n’a de sens qu’associé à un ± dans la même formule.", it: "Ha senso solo insieme a un ± nella stessa formula.", 'pt-BR': "Só tem sentido junto com um ± na mesma fórmula.", id: "Hanya bermakna jika berpasangan dengan ± dalam rumus yang sama.", ko: "같은 식의 ±와 짝을 이룰 때만 뜻이 있습니다.", 'zh-TW': "只有與同一式子中的 ± 成對時才有意義。" } },
-    { id: "percent", chars: ["%"], ascii: [], latex: ["\\%"], field: "arith", stage: "elem", kind: "split", via: "engine", ins: "",
-        name: { en: "percent sign", ja: "パーセント", "de": "Prozentzeichen", "es": "signo de porcentaje", "fr": "signe pour cent", "it": "segno di percentuale", "pt-BR": "sinal de porcentagem", "id": "tanda persen", "ko": "퍼센트 기호", "zh-TW": "百分號" }, reading: { en: "percent", ja: "ぱーせんと", "de": "Prozent", "es": "por ciento", "fr": "pour cent", "it": "per cento", "pt-BR": "por cento", "id": "persen", "ko": "퍼센트", "zh-TW": "百分之" }, aliases: [], why: null },
-    { id: "permille", chars: ["‰"], ascii: [], latex: ["\\permil"], field: "arith", stage: "hs", kind: "compute", via: "engine", ins: "",
-        name: { en: "per mille sign", ja: "パーミル", "de": "Promillezeichen", "es": "signo de por mil", "fr": "signe pour mille", "it": "segno di per mille", "pt-BR": "sinal de por mil", "id": "tanda permil", "ko": "퍼밀 기호", "zh-TW": "千分號" }, reading: { en: "per mille", ja: "ぱーみる", "de": "Promille", "es": "por mil", "fr": "pour mille", "it": "per mille", "pt-BR": "por mil", "id": "permil", "ko": "퍼밀", "zh-TW": "千分之" }, aliases: [], why: null },
-    { id: "power", chars: ["^"], ascii: [], latex: ["^{}"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
-        name: { en: "power (exponent)", ja: "べき乗", "de": "Potenz (Exponent)", "es": "potencia (exponente)", "fr": "puissance (exposant)", "it": "potenza (esponente)", "pt-BR": "potência (expoente)", "id": "pangkat (eksponen)", "ko": "거듭제곱 (지수)", "zh-TW": "乘方（指數）" }, reading: { en: "to the power of", ja: "の…じょう", "de": "hoch", "es": "elevado a", "fr": "puissance", "it": "elevato a", "pt-BR": "elevado a", "id": "pangkat", "ko": "의 거듭제곱", "zh-TW": "的次方" }, aliases: [], why: null },
-    { id: "squared", chars: ["²"], ascii: [], latex: ["^{2}"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
-        name: { en: "superscript two (squared)", ja: "2 乗（上付きの 2）", "de": "hochgestellte Zwei (Quadrat)", "es": "dos en superíndice (al cuadrado)", "fr": "deux en exposant (au carré)", "it": "due in apice (al quadrato)", "pt-BR": "dois sobrescrito (ao quadrado)", "id": "angka dua di atas (kuadrat)", "ko": "위첨자 2 (제곱)", "zh-TW": "上標 2（平方）" }, reading: { en: "squared", ja: "にじょう", "de": "Quadrat", "es": "al cuadrado", "fr": "au carré", "it": "al quadrato", "pt-BR": "ao quadrado", "id": "kuadrat", "ko": "제곱", "zh-TW": "平方" }, aliases: [], why: null },
-    { id: "cubed", chars: ["³"], ascii: [], latex: ["^{3}"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
-        name: { en: "superscript three (cubed)", ja: "3 乗（上付きの 3）", "de": "hochgestellte Drei (Kubik)", "es": "tres en superíndice (al cubo)", "fr": "trois en exposant (au cube)", "it": "tre in apice (al cubo)", "pt-BR": "três sobrescrito (ao cubo)", "id": "angka tiga di atas (kubik)", "ko": "위첨자 3 (세제곱)", "zh-TW": "上標 3（立方）" }, reading: { en: "cubed", ja: "さんじょう", "de": "hoch drei", "es": "al cubo", "fr": "au cube", "it": "al cubo", "pt-BR": "ao cubo", "id": "pangkat tiga", "ko": "세제곱", "zh-TW": "立方" }, aliases: [], why: null },
-    { id: "superscript", chars: ["⁰", "¹", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹", "⁻", "ⁿ"], ascii: [], latex: ["^{}"], field: "arith", stage: "hs", kind: "compute", via: "engine", ins: "",
-        name: { en: "superscript digits", ja: "上付きの数字", "de": "hochgestellte Ziffern", "es": "dígitos en superíndice", "fr": "chiffres en exposant", "it": "cifre in apice", "pt-BR": "dígitos sobrescritos", "id": "angka superskrip", "ko": "위첨자 숫자", "zh-TW": "上標數字" }, reading: { en: "to the power", ja: "じょう", "de": "hoch", "es": "elevado a", "fr": "puissance", "it": "elevato a", "pt-BR": "elevado a", "id": "pangkat", "ko": "거듭제곱", "zh-TW": "次方" }, aliases: [], why: null },
-    { id: "sqrt", chars: ["√"], ascii: [], latex: ["\\sqrt{}"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
-        name: { en: "square root", ja: "平方根（ルート）", "de": "Quadratwurzel", "es": "raíz cuadrada", "fr": "racine carrée", "it": "radice quadrata", "pt-BR": "raiz quadrada", "id": "akar kuadrat", "ko": "제곱근", "zh-TW": "平方根" }, reading: { en: "square root of", ja: "ルート", "de": "Wurzel aus", "es": "raíz cuadrada de", "fr": "racine carrée de", "it": "radice quadrata di", "pt-BR": "raiz quadrada de", "id": "akar kuadrat dari", "ko": "루트", "zh-TW": "根號" }, aliases: [], why: null },
-    { id: "cbrt", chars: ["∛"], ascii: [], latex: ["\\sqrt[3]{}"], field: "arith", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "cube root", ja: "3 乗根", "de": "Kubikwurzel", "es": "raíz cúbica", "fr": "racine cubique", "it": "radice cubica", "pt-BR": "raiz cúbica", "id": "akar pangkat tiga", "ko": "세제곱근", "zh-TW": "立方根" }, reading: { en: "cube root of", ja: "さんじょうこん", "de": "dritte Wurzel aus", "es": "raíz cúbica de", "fr": "racine cubique de", "it": "radice cubica di", "pt-BR": "raiz cúbica de", "id": "akar pangkat tiga dari", "ko": "세제곱근", "zh-TW": "立方根" }, aliases: [], why: null },
-    { id: "fourth-root", chars: ["∜"], ascii: [], latex: ["\\sqrt[4]{}"], field: "arith", stage: "hs", kind: "compute", via: "engine", ins: "",
-        name: { en: "fourth root", ja: "4 乗根", "de": "vierte Wurzel", "es": "raíz cuarta", "fr": "racine quatrième", "it": "radice quarta", "pt-BR": "raiz quarta", "id": "akar pangkat empat", "ko": "네제곱근", "zh-TW": "四次方根" }, reading: { en: "fourth root of", ja: "よんじょうこん", "de": "vierte Wurzel aus", "es": "raíz cuarta de", "fr": "racine quatrième de", "it": "radice quarta di", "pt-BR": "raiz quarta de", "id": "akar pangkat empat dari", "ko": "네제곱근", "zh-TW": "四次方根" }, aliases: [], why: null },
-    { id: "factorial", chars: ["!"], ascii: [], latex: ["!"], field: "combinatorics", stage: "hs", kind: "compute", via: "engine", ins: "",
-        name: { en: "factorial", ja: "階乗", "de": "Fakultät", "es": "factorial", "fr": "factorielle", "it": "fattoriale", "pt-BR": "fatorial", "id": "faktorial", "ko": "계승", "zh-TW": "階乘" }, reading: { en: "factorial", ja: "かいじょう", "de": "Fakultät", "es": "factorial", "fr": "factorielle", "it": "fattoriale", "pt-BR": "fatorial", "id": "faktorial", "ko": "팩토리얼", "zh-TW": "階乘" }, aliases: [], why: null },
-    { id: "double-factorial", chars: ["‼"], ascii: [], latex: ["!!"], field: "combinatorics", stage: "univ", kind: "compute", via: "engine", ins: "",
-        name: { en: "double factorial", ja: "二重階乗", "de": "Doppelfakultät", "es": "doble factorial", "fr": "double factorielle", "it": "doppio fattoriale", "pt-BR": "fatorial duplo", "id": "faktorial ganda", "ko": "이중 계승", "zh-TW": "雙階乘" }, reading: { en: "double factorial", ja: "にじゅうかいじょう", "de": "Doppelfakultät", "es": "doble factorial", "fr": "double factorielle", "it": "doppio fattoriale", "pt-BR": "fatorial duplo", "id": "faktorial ganda", "ko": "더블 팩토리얼", "zh-TW": "雙階乘" }, aliases: [], why: null },
-    { id: "abs", chars: ["|"], ascii: [], latex: ["\\left|\\right|"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
-        name: { en: "absolute value", ja: "絶対値", "de": "Betrag", "es": "valor absoluto", "fr": "valeur absolue", "it": "valore assoluto", "pt-BR": "valor absoluto", "id": "nilai mutlak", "ko": "절댓값", "zh-TW": "絕對值" }, reading: { en: "absolute value of", ja: "ぜったいち", "de": "Betrag von", "es": "valor absoluto de", "fr": "valeur absolue de", "it": "valore assoluto di", "pt-BR": "valor absoluto de", "id": "nilai mutlak dari", "ko": "절댓값", "zh-TW": "的絕對值" }, aliases: [], why: null },
-    { id: "floor", chars: ["⌊", "⌋"], ascii: [], latex: ["\\lfloor\\rfloor"], field: "function", stage: "univ", kind: "split", via: "engine", ins: "",
-        name: { en: "floor", ja: "床関数（切り捨て）", "de": "Abrundung (Gauß-Klammer)", "es": "parte entera (suelo)", "fr": "partie entière (plancher)", "it": "parte intera (pavimento)", "pt-BR": "piso (parte inteira)", "id": "pembulatan ke bawah", "ko": "내림 (바닥 함수)", "zh-TW": "下取整（地板函數）" }, reading: { en: "floor of", ja: "ゆかかんすう", "de": "abgerundet", "es": "suelo de", "fr": "partie entière de", "it": "parte intera di", "pt-BR": "piso de", "id": "pembulatan ke bawah dari", "ko": "내림", "zh-TW": "下取整" }, aliases: [], why: null },
-    { id: "ceil", chars: ["⌈", "⌉"], ascii: [], latex: ["\\lceil\\rceil"], field: "function", stage: "univ", kind: "compute", via: "engine", ins: "",
-        name: { en: "ceiling", ja: "天井関数（切り上げ）", "de": "Aufrundung", "es": "techo", "fr": "plafond", "it": "soffitto", "pt-BR": "teto", "id": "pembulatan ke atas", "ko": "올림 (천장 함수)", "zh-TW": "上取整（天花板函數）" }, reading: { en: "ceiling of", ja: "てんじょうかんすう", "de": "aufgerundet", "es": "techo de", "fr": "plafond de", "it": "soffitto di", "pt-BR": "teto de", "id": "pembulatan ke atas dari", "ko": "올림", "zh-TW": "上取整" }, aliases: [], why: null },
-    { id: "mod", chars: ["mod"], ascii: [], latex: ["\\bmod"], field: "arith", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "modulo", ja: "剰余（mod）", "de": "Modulo", "es": "módulo", "fr": "modulo", "it": "modulo", "pt-BR": "módulo", "id": "modulo", "ko": "나머지 연산", "zh-TW": "取餘數" }, reading: { en: "mod", ja: "もっど", "de": "modulo", "es": "módulo", "fr": "modulo", "it": "modulo", "pt-BR": "módulo", "id": "modulo", "ko": "모드", "zh-TW": "模" }, aliases: [], why: null },
-    { id: "decimal-mark", chars: [".", ","], ascii: [], latex: [".", "{,}"], field: "number", stage: "elem", kind: "split", via: "engine", ins: "",
-        name: { en: "decimal mark", ja: "小数点", "de": "Dezimaltrennzeichen", "es": "separador decimal", "fr": "séparateur décimal", "it": "separatore decimale", "pt-BR": "separador decimal", "id": "pemisah desimal", "ko": "소수점", "zh-TW": "小數點" }, reading: { en: "point", ja: "てん", "de": "Komma", "es": "coma", "fr": "virgule", "it": "virgola", "pt-BR": "vírgula", "id": "koma", "ko": "점", "zh-TW": "點" }, aliases: [], why: null },
-    { id: "e-notation", chars: ["E", "ᴇ"], ascii: [], latex: ["\\times10^{}"], field: "number", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "scientific notation", ja: "指数表記（E）", "de": "wissenschaftliche Schreibweise", "es": "notación científica", "fr": "notation scientifique", "it": "notazione scientifica", "pt-BR": "notação científica", "id": "notasi ilmiah", "ko": "과학적 표기법", "zh-TW": "科學記號" }, reading: { en: "times ten to the", ja: "かける 10 の", "de": "mal zehn hoch", "es": "por diez elevado a", "fr": "fois dix puissance", "it": "per dieci alla", "pt-BR": "vezes dez elevado a", "id": "kali sepuluh pangkat", "ko": "곱하기 10의 거듭제곱", "zh-TW": "乘以十的次方" }, aliases: [], why: null },
-    { id: "equals", chars: ["="], ascii: [], latex: ["="], field: "relation", stage: "elem", kind: "split", via: "engine", ins: "",
-        name: { en: "equals sign", ja: "等号", "de": "Gleichheitszeichen", "es": "signo igual", "fr": "signe égal", "it": "segno di uguale", "pt-BR": "sinal de igual", "id": "tanda sama dengan", "ko": "등호", "zh-TW": "等號" }, reading: { en: "equals", ja: "いこーる", "de": "gleich", "es": "igual a", "fr": "égale", "it": "uguale", "pt-BR": "igual a", "id": "sama dengan", "ko": "같다", "zh-TW": "等於" }, aliases: [], why: null },
-    { id: "neq", chars: ["≠"], ascii: ["!="], latex: ["\\neq", "\\ne"], field: "relation", stage: "jhs", kind: "compute", via: "engine", ins: "",
-        name: { en: "not equal to", ja: "等しくない", "de": "Ungleichheitszeichen", "es": "distinto de", "fr": "différent de", "it": "diverso da", "pt-BR": "diferente de", "id": "tidak sama dengan", "ko": "같지 않음", "zh-TW": "不等號" }, reading: { en: "is not equal to", ja: "のっといこーる", "de": "ungleich", "es": "es distinto de", "fr": "est différent de", "it": "è diverso da", "pt-BR": "é diferente de", "id": "tidak sama dengan", "ko": "같지 않다", "zh-TW": "不等於" }, aliases: [], why: null },
-    { id: "approx", chars: ["≈", "≒"], ascii: [], latex: ["\\approx"], field: "relation", stage: "jhs", kind: "notation", via: "none", ins: "",
-        name: { en: "approximately equal to", ja: "ほぼ等しい", "de": "ungefähr gleich", "es": "aproximadamente igual", "fr": "environ égal à", "it": "circa uguale", "pt-BR": "aproximadamente igual", "id": "kira-kira sama dengan", "ko": "근삿값 기호", "zh-TW": "約等號" }, reading: { en: "is approximately", ja: "にありーいこーる", "de": "ungefähr gleich", "es": "es aproximadamente", "fr": "est environ égal à", "it": "è circa uguale a", "pt-BR": "é aproximadamente", "id": "kira-kira", "ko": "거의 같다", "zh-TW": "約等於" }, aliases: [], why: { en: "\"Close\" has no exact test. QCalc writes ≈ before an answer that is rounded; in the field it is not a comparison.", ja: "「近い」には決まった判定がない。QCalc は丸めた答えの前に ≈ を書く。入力欄では比較にならない。", de: "„Ungefähr gleich“ lässt sich nicht genau prüfen. QCalc schreibt ≈ vor ein gerundetes Ergebnis; im Eingabefeld ist es kein Vergleich.", es: "«Aproximadamente» no tiene una prueba exacta. QCalc escribe ≈ delante de un resultado redondeado; en el campo no es una comparación.", fr: "« Environ égal » n’a pas de test exact. QCalc écrit ≈ devant un résultat arrondi ; dans le champ, ce n’est pas une comparaison.", it: "«Circa uguale» non ha una verifica esatta. QCalc scrive ≈ davanti a un risultato arrotondato; nel campo non è un confronto.", 'pt-BR': "“Aproximadamente” não tem um teste exato. O QCalc escreve ≈ antes de um resultado arredondado; no campo, não é uma comparação.", id: "“Kira-kira sama” tidak punya uji yang pasti. QCalc menulis ≈ di depan jawaban yang dibulatkan; di kolom input ini bukan perbandingan.", ko: "‘거의 같다’는 정확히 판정할 수 없습니다. QCalc는 반올림한 답 앞에 ≈를 씁니다. 입력란에서는 비교가 아닙니다.", 'zh-TW': "「約等於」沒有確定的判定。QCalc 在四捨五入的答案前寫 ≈；在輸入欄中它不是比較。" } },
-    { id: "identical", chars: ["≡"], ascii: [], latex: ["\\equiv"], field: "relation", stage: "hs", kind: "notation", via: "none", ins: "",
-        name: { en: "identical to", ja: "恒等・合同", "de": "identisch", "es": "idéntico a", "fr": "identique à", "it": "identico a", "pt-BR": "idêntico a", "id": "identik dengan", "ko": "항등 기호", "zh-TW": "恆等號" }, reading: { en: "is identical to", ja: "ごうどう", "de": "identisch gleich", "es": "es idéntico a", "fr": "est identique à", "it": "è identico a", "pt-BR": "é idêntico a", "id": "identik dengan", "ko": "항등이다", "zh-TW": "恆等於" }, aliases: [], why: { en: "Its three meanings are statements, not values.", ja: "3 つの意味はどれも主張で、値ではない。", de: "Seine drei Bedeutungen sind Aussagen, keine Werte.", es: "Sus tres significados son afirmaciones, no valores.", fr: "Ses trois sens sont des affirmations, pas des valeurs.", it: "I suoi tre significati sono affermazioni, non valori.", 'pt-BR': "Seus três significados são afirmações, não valores.", id: "Ketiga artinya adalah pernyataan, bukan nilai.", ko: "세 가지 뜻 모두 주장이며 값이 아닙니다.", 'zh-TW': "它的三種意思都是敘述，不是值。" } },
-    { id: "less", chars: ["<"], ascii: [], latex: ["<"], field: "relation", stage: "elem", kind: "compute", via: "engine", ins: "",
-        name: { en: "less than", ja: "小なり", "de": "kleiner als", "es": "menor que", "fr": "inférieur à", "it": "minore di", "pt-BR": "menor que", "id": "kurang dari", "ko": "보다 작다", "zh-TW": "小於" }, reading: { en: "is less than", ja: "しょうなり", "de": "kleiner als", "es": "es menor que", "fr": "est inférieur à", "it": "è minore di", "pt-BR": "é menor que", "id": "kurang dari", "ko": "보다 작다", "zh-TW": "小於" }, aliases: [], why: null },
-    { id: "greater", chars: [">"], ascii: [], latex: [">"], field: "relation", stage: "elem", kind: "compute", via: "engine", ins: "",
-        name: { en: "greater than", ja: "大なり", "de": "größer als", "es": "mayor que", "fr": "supérieur à", "it": "maggiore di", "pt-BR": "maior que", "id": "lebih dari", "ko": "보다 크다", "zh-TW": "大於" }, reading: { en: "is greater than", ja: "だいなり", "de": "größer als", "es": "es mayor que", "fr": "est supérieur à", "it": "è maggiore di", "pt-BR": "é maior que", "id": "lebih dari", "ko": "보다 크다", "zh-TW": "大於" }, aliases: [], why: null },
-    { id: "le", chars: ["≤", "≦"], ascii: ["<="], latex: ["\\leq", "\\le", "\\leqq"], field: "relation", stage: "jhs", kind: "compute", via: "engine", ins: "",
-        name: { en: "less than or equal to", ja: "小なりイコール", "de": "kleiner oder gleich", "es": "menor o igual que", "fr": "inférieur ou égal à", "it": "minore o uguale a", "pt-BR": "menor ou igual a", "id": "kurang dari atau sama dengan", "ko": "작거나 같다", "zh-TW": "小於或等於" }, reading: { en: "is at most", ja: "しょうなりいこーる", "de": "kleiner gleich", "es": "es menor o igual que", "fr": "est inférieur ou égal à", "it": "è minore o uguale a", "pt-BR": "é menor ou igual a", "id": "paling banyak", "ko": "이하", "zh-TW": "小於等於" }, aliases: [], why: null },
-    { id: "ge", chars: ["≥", "≧"], ascii: [">="], latex: ["\\geq", "\\ge", "\\geqq"], field: "relation", stage: "jhs", kind: "compute", via: "engine", ins: "",
-        name: { en: "greater than or equal to", ja: "大なりイコール", "de": "größer oder gleich", "es": "mayor o igual que", "fr": "supérieur ou égal à", "it": "maggiore o uguale a", "pt-BR": "maior ou igual a", "id": "lebih dari atau sama dengan", "ko": "크거나 같다", "zh-TW": "大於或等於" }, reading: { en: "is at least", ja: "だいなりいこーる", "de": "größer gleich", "es": "es mayor o igual que", "fr": "est supérieur ou égal à", "it": "è maggiore o uguale a", "pt-BR": "é maior ou igual a", "id": "paling sedikit", "ko": "이상", "zh-TW": "大於等於" }, aliases: [], why: null },
-    { id: "much-less", chars: ["≪"], ascii: [], latex: ["\\ll"], field: "relation", stage: "univ", kind: "notation", via: "none", ins: "",
-        name: { en: "much less than", ja: "非常に小さい", "de": "sehr viel kleiner als", "es": "mucho menor que", "fr": "très inférieur à", "it": "molto minore di", "pt-BR": "muito menor que", "id": "jauh lebih kecil dari", "ko": "훨씬 작다", "zh-TW": "遠小於" }, reading: { en: "is much less than", ja: "ひじょうにちいさい", "de": "sehr viel kleiner als", "es": "es mucho menor que", "fr": "est très inférieur à", "it": "è molto minore di", "pt-BR": "é muito menor que", "id": "jauh lebih kecil dari", "ko": "훨씬 작다", "zh-TW": "遠小於" }, aliases: [], why: { en: "\"Much\" has no exact test.", ja: "「非常に」には決まった判定がない。", de: "„Sehr viel“ lässt sich nicht genau prüfen.", es: "«Mucho» no tiene una prueba exacta.", fr: "« Beaucoup » n’a pas de test exact.", it: "«Molto» non ha una verifica esatta.", 'pt-BR': "“Muito” não tem um teste exato.", id: "“Jauh” tidak punya uji yang pasti.", ko: "‘매우’는 정확히 판정할 수 없습니다.", 'zh-TW': "「遠大於、遠小於」沒有確定的判定。" } },
-    { id: "much-greater", chars: ["≫"], ascii: [], latex: ["\\gg"], field: "relation", stage: "univ", kind: "notation", via: "none", ins: "",
-        name: { en: "much greater than", ja: "非常に大きい", "de": "sehr viel größer als", "es": "mucho mayor que", "fr": "très supérieur à", "it": "molto maggiore di", "pt-BR": "muito maior que", "id": "jauh lebih besar dari", "ko": "훨씬 크다", "zh-TW": "遠大於" }, reading: { en: "is much greater than", ja: "ひじょうにおおきい", "de": "sehr viel größer als", "es": "es mucho mayor que", "fr": "est très supérieur à", "it": "è molto maggiore di", "pt-BR": "é muito maior que", "id": "jauh lebih besar dari", "ko": "훨씬 크다", "zh-TW": "遠大於" }, aliases: [], why: { en: "\"Much\" has no exact test.", ja: "「非常に」には決まった判定がない。", de: "„Sehr viel“ lässt sich nicht genau prüfen.", es: "«Mucho» no tiene una prueba exacta.", fr: "« Beaucoup » n’a pas de test exact.", it: "«Molto» non ha una verifica esatta.", 'pt-BR': "“Muito” não tem um teste exato.", id: "“Jauh” tidak punya uji yang pasti.", ko: "‘매우’는 정확히 판정할 수 없습니다.", 'zh-TW': "「遠大於、遠小於」沒有確定的判定。" } },
-    { id: "propto", chars: ["∝"], ascii: [], latex: ["\\propto"], field: "relation", stage: "hs", kind: "notation", via: "none", ins: "",
-        name: { en: "proportional to", ja: "比例", "de": "proportional zu", "es": "proporcional a", "fr": "proportionnel à", "it": "proporzionale a", "pt-BR": "proporcional a", "id": "sebanding dengan", "ko": "비례", "zh-TW": "正比於" }, reading: { en: "is proportional to", ja: "ひれいする", "de": "proportional zu", "es": "es proporcional a", "fr": "est proportionnel à", "it": "è proporzionale a", "pt-BR": "é proporcional a", "id": "sebanding dengan", "ko": "비례한다", "zh-TW": "正比於" }, aliases: [], why: { en: "It states a relation with an unknown constant.", ja: "未知の定数を含む関係の主張。", de: "Es beschreibt eine Beziehung mit einer unbekannten Konstante.", es: "Expresa una relación con una constante desconocida.", fr: "Il exprime une relation avec une constante inconnue.", it: "Esprime una relazione con una costante sconosciuta.", 'pt-BR': "Expressa uma relação com uma constante desconhecida.", id: "Menyatakan hubungan dengan konstanta yang tidak diketahui.", ko: "알 수 없는 상수를 포함한 관계를 나타냅니다.", 'zh-TW': "表示含有未知常數的關係。" } },
-    { id: "def-equal", chars: ["≔"], ascii: [], latex: ["\\coloneqq", ":="], field: "relation", stage: "univ", kind: "split", via: "engine", ins: "",
-        name: { en: "defined as", ja: "定義", "de": "definiert als", "es": "definido como", "fr": "défini comme", "it": "definito come", "pt-BR": "definido como", "id": "didefinisikan sebagai", "ko": "정의", "zh-TW": "定義為" }, reading: { en: "is defined as", ja: "ていぎする", "de": "ist definiert als", "es": "se define como", "fr": "est défini comme", "it": "è definito come", "pt-BR": "é definido como", "id": "didefinisikan sebagai", "ko": "로 정의한다", "zh-TW": "定義為" }, aliases: [], why: null },
-    { id: "pi", chars: ["π"], ascii: [], latex: ["\\pi"], field: "number", stage: "jhs", kind: "compute", via: "engine", ins: "",
-        name: { en: "pi", ja: "円周率", "de": "Pi", "es": "pi", "fr": "pi", "it": "pi greco", "pt-BR": "pi", "id": "pi", "ko": "파이", "zh-TW": "圓周率" }, reading: { en: "pi", ja: "ぱい", "de": "Pi", "es": "pi", "fr": "pi", "it": "pi greco", "pt-BR": "pi", "id": "pi", "ko": "파이", "zh-TW": "派" }, aliases: [], why: null },
-    { id: "e", chars: ["e", "ℯ"], ascii: [], latex: ["e", "\\mathrm{e}"], field: "number", stage: "hs", kind: "compute", via: "engine", ins: "",
-        name: { en: "Euler's number", ja: "ネイピア数", "de": "Eulersche Zahl", "es": "número de Euler", "fr": "nombre d’Euler", "it": "numero di Nepero", "pt-BR": "número de Euler", "id": "bilangan Euler", "ko": "오일러 수", "zh-TW": "自然常數" }, reading: { en: "e", ja: "いー", "de": "e", "es": "e", "fr": "e", "it": "e", "pt-BR": "e", "id": "e", "ko": "이", "zh-TW": "e" }, aliases: [], why: null },
-    { id: "i", chars: ["i", "ⅈ", "j"], ascii: [], latex: ["i", "\\mathrm{i}"], field: "complex", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "imaginary unit", ja: "虚数単位", "de": "imaginäre Einheit", "es": "unidad imaginaria", "fr": "unité imaginaire", "it": "unità immaginaria", "pt-BR": "unidade imaginária", "id": "satuan imajiner", "ko": "허수 단위", "zh-TW": "虛數單位" }, reading: { en: "i", ja: "あい", "de": "i", "es": "i", "fr": "i", "it": "i", "pt-BR": "i", "id": "i", "ko": "아이", "zh-TW": "i" }, aliases: [], why: null },
-    { id: "infinity", chars: ["∞"], ascii: [], latex: ["\\infty"], field: "number", stage: "hs", kind: "compute", via: "engine", ins: "",
-        name: { en: "infinity", ja: "無限大", "de": "Unendlich", "es": "infinito", "fr": "infini", "it": "infinito", "pt-BR": "infinito", "id": "tak hingga", "ko": "무한대", "zh-TW": "無限大" }, reading: { en: "infinity", ja: "むげんだい", "de": "unendlich", "es": "infinito", "fr": "infini", "it": "infinito", "pt-BR": "infinito", "id": "tak hingga", "ko": "무한대", "zh-TW": "無限大" }, aliases: [], why: null },
-    { id: "naturals", chars: ["ℕ"], ascii: [], latex: ["\\mathbb{N}"], field: "set", stage: "hs", kind: "split", via: "none", ins: "",
-        name: { en: "natural numbers", ja: "自然数全体", "de": "natürliche Zahlen", "es": "números naturales", "fr": "entiers naturels", "it": "numeri naturali", "pt-BR": "números naturais", "id": "bilangan asli", "ko": "자연수", "zh-TW": "自然數" }, reading: { en: "N", ja: "えぬ", "de": "N", "es": "N", "fr": "N", "it": "N", "pt-BR": "N", "id": "N", "ko": "엔", "zh-TW": "N" }, aliases: [], why: { en: "A set, not a value (whether it has 0 depends on the text).", ja: "集合で、値ではない（0 を含むかは書き手による）。", de: "Eine Menge, kein Wert (ob 0 dazugehört, hängt vom Text ab).", es: "Un conjunto, no un valor (si incluye el 0 depende del texto).", fr: "Un ensemble, pas une valeur (inclure 0 ou non dépend de l’ouvrage).", it: "Un insieme, non un valore (se contiene lo 0 dipende dal testo).", 'pt-BR': "Um conjunto, não um valor (se inclui o 0 depende do texto).", id: "Sebuah himpunan, bukan nilai (apakah memuat 0 tergantung bukunya).", ko: "값이 아니라 집합입니다(0을 포함하는지는 책마다 다릅니다).", 'zh-TW': "是集合，不是值（是否含 0 依書而定）。" } },
-    { id: "integers", chars: ["ℤ"], ascii: [], latex: ["\\mathbb{Z}"], field: "set", stage: "hs", kind: "notation", via: "none", ins: "",
-        name: { en: "integers", ja: "整数全体", "de": "ganze Zahlen", "es": "números enteros", "fr": "entiers relatifs", "it": "numeri interi", "pt-BR": "números inteiros", "id": "bilangan bulat", "ko": "정수", "zh-TW": "整數" }, reading: { en: "Z", ja: "ぜっと", "de": "Z", "es": "Z", "fr": "Z", "it": "Z", "pt-BR": "Z", "id": "Z", "ko": "제트", "zh-TW": "Z" }, aliases: [], why: { en: "A set, not a value.", ja: "集合で、値ではない。", de: "Eine Menge, kein Wert.", es: "Un conjunto, no un valor.", fr: "Un ensemble, pas une valeur.", it: "Un insieme, non un valore.", 'pt-BR': "Um conjunto, não um valor.", id: "Sebuah himpunan, bukan nilai.", ko: "값이 아니라 집합입니다.", 'zh-TW': "是集合，不是值。" } },
-    { id: "rationals", chars: ["ℚ"], ascii: [], latex: ["\\mathbb{Q}"], field: "set", stage: "hs", kind: "notation", via: "none", ins: "",
-        name: { en: "rational numbers", ja: "有理数全体", "de": "rationale Zahlen", "es": "números racionales", "fr": "nombres rationnels", "it": "numeri razionali", "pt-BR": "números racionais", "id": "bilangan rasional", "ko": "유리수", "zh-TW": "有理數" }, reading: { en: "Q", ja: "きゅー", "de": "Q", "es": "Q", "fr": "Q", "it": "Q", "pt-BR": "Q", "id": "Q", "ko": "큐", "zh-TW": "Q" }, aliases: [], why: { en: "A set, not a value.", ja: "集合で、値ではない。", de: "Eine Menge, kein Wert.", es: "Un conjunto, no un valor.", fr: "Un ensemble, pas une valeur.", it: "Un insieme, non un valore.", 'pt-BR': "Um conjunto, não um valor.", id: "Sebuah himpunan, bukan nilai.", ko: "값이 아니라 집합입니다.", 'zh-TW': "是集合，不是值。" } },
-    { id: "reals", chars: ["ℝ"], ascii: [], latex: ["\\mathbb{R}"], field: "set", stage: "hs", kind: "notation", via: "none", ins: "",
-        name: { en: "real numbers", ja: "実数全体", "de": "reelle Zahlen", "es": "números reales", "fr": "nombres réels", "it": "numeri reali", "pt-BR": "números reais", "id": "bilangan real", "ko": "실수", "zh-TW": "實數" }, reading: { en: "R", ja: "あーる", "de": "R", "es": "R", "fr": "R", "it": "R", "pt-BR": "R", "id": "R", "ko": "알", "zh-TW": "R" }, aliases: [], why: { en: "A set, not a value.", ja: "集合で、値ではない。", de: "Eine Menge, kein Wert.", es: "Un conjunto, no un valor.", fr: "Un ensemble, pas une valeur.", it: "Un insieme, non un valore.", 'pt-BR': "Um conjunto, não um valor.", id: "Sebuah himpunan, bukan nilai.", ko: "값이 아니라 집합입니다.", 'zh-TW': "是集合，不是值。" } },
-    { id: "complexes", chars: ["ℂ"], ascii: [], latex: ["\\mathbb{C}"], field: "set", stage: "hs", kind: "notation", via: "none", ins: "",
-        name: { en: "complex numbers", ja: "複素数全体", "de": "komplexe Zahlen", "es": "números complejos", "fr": "nombres complexes", "it": "numeri complessi", "pt-BR": "números complexos", "id": "bilangan kompleks", "ko": "복소수", "zh-TW": "複數" }, reading: { en: "C", ja: "しー", "de": "C", "es": "C", "fr": "C", "it": "C", "pt-BR": "C", "id": "C", "ko": "씨", "zh-TW": "C" }, aliases: [], why: { en: "A set, not a value.", ja: "集合で、値ではない。", de: "Eine Menge, kein Wert.", es: "Un conjunto, no un valor.", fr: "Un ensemble, pas une valeur.", it: "Un insieme, non un valore.", 'pt-BR': "Um conjunto, não um valor.", id: "Sebuah himpunan, bukan nilai.", ko: "값이 아니라 집합입니다.", 'zh-TW': "是集合，不是值。" } },
-    { id: "empty-set", chars: ["∅"], ascii: [], latex: ["\\emptyset", "\\varnothing"], field: "set", stage: "hs", kind: "notation", via: "none", ins: "",
-        name: { en: "empty set", ja: "空集合", "de": "leere Menge", "es": "conjunto vacío", "fr": "ensemble vide", "it": "insieme vuoto", "pt-BR": "conjunto vazio", "id": "himpunan kosong", "ko": "공집합", "zh-TW": "空集合" }, reading: { en: "empty set", ja: "くうしゅうごう", "de": "leere Menge", "es": "conjunto vacío", "fr": "ensemble vide", "it": "insieme vuoto", "pt-BR": "conjunto vazio", "id": "himpunan kosong", "ko": "공집합", "zh-TW": "空集合" }, aliases: [], why: { en: "A set, not a value.", ja: "集合で、値ではない。", de: "Eine Menge, kein Wert.", es: "Un conjunto, no un valor.", fr: "Un ensemble, pas une valeur.", it: "Un insieme, non un valore.", 'pt-BR': "Um conjunto, não um valor.", id: "Sebuah himpunan, bukan nilai.", ko: "값이 아니라 집합입니다.", 'zh-TW': "是集合，不是值。" } },
-    { id: "in", chars: ["∈"], ascii: [], latex: ["\\in"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
-        name: { en: "element of", ja: "属する", "de": "Element von", "es": "pertenece a", "fr": "appartient à", "it": "appartiene a", "pt-BR": "pertence a", "id": "anggota dari", "ko": "원소이다", "zh-TW": "屬於" }, reading: { en: "is an element of", ja: "ぞくする", "de": "ist Element von", "es": "pertenece a", "fr": "appartient à", "it": "appartiene a", "pt-BR": "pertence a", "id": "anggota dari", "ko": "의 원소이다", "zh-TW": "屬於" }, aliases: [], why: null },
-    { id: "not-in", chars: ["∉"], ascii: [], latex: ["\\notin"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
-        name: { en: "not an element of", ja: "属さない", "de": "kein Element von", "es": "no pertenece a", "fr": "n’appartient pas à", "it": "non appartiene a", "pt-BR": "não pertence a", "id": "bukan anggota dari", "ko": "원소가 아니다", "zh-TW": "不屬於" }, reading: { en: "is not an element of", ja: "ぞくさない", "de": "ist kein Element von", "es": "no pertenece a", "fr": "n’appartient pas à", "it": "non appartiene a", "pt-BR": "não pertence a", "id": "bukan anggota dari", "ko": "의 원소가 아니다", "zh-TW": "不屬於" }, aliases: [], why: null },
-    { id: "ni", chars: ["∋"], ascii: [], latex: ["\\ni"], field: "set", stage: "univ", kind: "notation", via: "none", ins: "",
-        name: { en: "contains as an element", ja: "要素として含む", "de": "enthält als Element", "es": "contiene como elemento", "fr": "contient comme élément", "it": "contiene come elemento", "pt-BR": "contém como elemento", "id": "memuat sebagai anggota", "ko": "원소로 포함한다", "zh-TW": "包含元素" }, reading: { en: "contains", ja: "ふくむ", "de": "enthält", "es": "contiene", "fr": "contient", "it": "contiene", "pt-BR": "contém", "id": "memuat", "ko": "포함한다", "zh-TW": "包含" }, aliases: [], why: { en: "A statement about a set.", ja: "集合についての主張。", de: "Eine Aussage über eine Menge.", es: "Una afirmación sobre un conjunto.", fr: "Une affirmation sur un ensemble.", it: "Un’affermazione su un insieme.", 'pt-BR': "Uma afirmação sobre um conjunto.", id: "Pernyataan tentang sebuah himpunan.", ko: "집합에 대한 주장입니다.", 'zh-TW': "關於集合的敘述。" } },
-    { id: "subset", chars: ["⊂"], ascii: [], latex: ["\\subset"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
-        name: { en: "subset", ja: "部分集合", "de": "Teilmenge", "es": "subconjunto", "fr": "sous-ensemble", "it": "sottoinsieme", "pt-BR": "subconjunto", "id": "himpunan bagian", "ko": "부분집합", "zh-TW": "子集" }, reading: { en: "is a subset of", ja: "ぶぶんしゅうごう", "de": "ist Teilmenge von", "es": "es subconjunto de", "fr": "est inclus dans", "it": "è sottoinsieme di", "pt-BR": "está contido em", "id": "himpunan bagian dari", "ko": "의 부분집합이다", "zh-TW": "是…的子集" }, aliases: [], why: null },
-    { id: "subseteq", chars: ["⊆"], ascii: [], latex: ["\\subseteq"], field: "set", stage: "univ", kind: "compute", via: "sets", ins: "",
-        name: { en: "subset or equal", ja: "部分集合（等しい場合を含む）", "de": "Teilmenge oder gleich", "es": "subconjunto o igual", "fr": "sous-ensemble ou égal", "it": "sottoinsieme o uguale", "pt-BR": "subconjunto ou igual", "id": "himpunan bagian atau sama", "ko": "부분집합 (같음 포함)", "zh-TW": "子集或相等" }, reading: { en: "is a subset of", ja: "ぶぶんしゅうごう", "de": "ist Teilmenge von", "es": "es subconjunto de", "fr": "est inclus dans", "it": "è sottoinsieme di", "pt-BR": "está contido em", "id": "himpunan bagian dari", "ko": "의 부분집합이다", "zh-TW": "是…的子集" }, aliases: [], why: null },
-    { id: "proper-subset", chars: ["⊊"], ascii: [], latex: ["\\subsetneq"], field: "set", stage: "univ", kind: "notation", via: "none", ins: "",
-        name: { en: "proper subset", ja: "真部分集合", "de": "echte Teilmenge", "es": "subconjunto propio", "fr": "sous-ensemble strict", "it": "sottoinsieme proprio", "pt-BR": "subconjunto próprio", "id": "himpunan bagian sejati", "ko": "진부분집합", "zh-TW": "真子集" }, reading: { en: "is a proper subset of", ja: "しんぶぶんしゅうごう", "de": "ist echte Teilmenge von", "es": "es subconjunto propio de", "fr": "est strictement inclus dans", "it": "è sottoinsieme proprio di", "pt-BR": "está propriamente contido em", "id": "himpunan bagian sejati dari", "ko": "의 진부분집합이다", "zh-TW": "是…的真子集" }, aliases: [], why: { en: "A statement about sets.", ja: "集合についての主張。", de: "Eine Aussage über Mengen.", es: "Una afirmación sobre conjuntos.", fr: "Une affirmation sur des ensembles.", it: "Un’affermazione su insiemi.", 'pt-BR': "Uma afirmação sobre conjuntos.", id: "Pernyataan tentang himpunan-himpunan.", ko: "집합들에 대한 주장입니다.", 'zh-TW': "關於集合之間的敘述。" } },
-    { id: "supset", chars: ["⊃"], ascii: [], latex: ["\\supset"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
-        name: { en: "superset", ja: "含む（上位集合）", "de": "Obermenge", "es": "superconjunto", "fr": "sur-ensemble", "it": "soprainsieme", "pt-BR": "superconjunto", "id": "superhimpunan", "ko": "상위집합", "zh-TW": "超集" }, reading: { en: "contains", ja: "ふくむ", "de": "enthält", "es": "contiene", "fr": "contient", "it": "contiene", "pt-BR": "contém", "id": "memuat", "ko": "포함한다", "zh-TW": "包含" }, aliases: [], why: null },
-    { id: "supseteq", chars: ["⊇"], ascii: [], latex: ["\\supseteq"], field: "set", stage: "univ", kind: "compute", via: "sets", ins: "",
-        name: { en: "superset or equal", ja: "含む（等しい場合を含む）", "de": "Obermenge oder gleich", "es": "superconjunto o igual", "fr": "sur-ensemble ou égal", "it": "soprainsieme o uguale", "pt-BR": "superconjunto ou igual", "id": "superhimpunan atau sama", "ko": "상위집합 (같음 포함)", "zh-TW": "超集或相等" }, reading: { en: "contains", ja: "ふくむ", "de": "enthält", "es": "contiene", "fr": "contient", "it": "contiene", "pt-BR": "contém", "id": "memuat", "ko": "포함한다", "zh-TW": "包含" }, aliases: [], why: null },
-    { id: "union", chars: ["∪"], ascii: [], latex: ["\\cup"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
-        name: { en: "union", ja: "和集合", "de": "Vereinigung", "es": "unión", "fr": "réunion", "it": "unione", "pt-BR": "união", "id": "gabungan", "ko": "합집합", "zh-TW": "聯集" }, reading: { en: "union", ja: "かっぷ（または）", "de": "vereinigt mit", "es": "unión", "fr": "union", "it": "unione", "pt-BR": "união", "id": "gabungan", "ko": "합집합", "zh-TW": "聯集" }, aliases: [], why: null },
-    { id: "intersection", chars: ["∩"], ascii: [], latex: ["\\cap"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
-        name: { en: "intersection", ja: "共通部分", "de": "Schnittmenge", "es": "intersección", "fr": "intersection", "it": "intersezione", "pt-BR": "interseção", "id": "irisan", "ko": "교집합", "zh-TW": "交集" }, reading: { en: "intersection", ja: "きゃっぷ（かつ）", "de": "geschnitten mit", "es": "intersección", "fr": "inter", "it": "intersezione", "pt-BR": "interseção", "id": "irisan", "ko": "교집합", "zh-TW": "交集" }, aliases: [], why: null },
-    { id: "set-minus", chars: ["∖"], ascii: [], latex: ["\\setminus"], field: "set", stage: "univ", kind: "compute", via: "engine", ins: "",
-        name: { en: "set difference", ja: "差集合", "de": "Differenzmenge", "es": "diferencia de conjuntos", "fr": "différence d’ensembles", "it": "differenza di insiemi", "pt-BR": "diferença de conjuntos", "id": "selisih himpunan", "ko": "차집합", "zh-TW": "差集" }, reading: { en: "minus", ja: "さしゅうごう", "de": "ohne", "es": "menos", "fr": "privé de", "it": "meno", "pt-BR": "menos", "id": "kurang", "ko": "빼기", "zh-TW": "減" }, aliases: ["setdiff"], why: null },
-    { id: "complement", chars: ["∁", "ᶜ"], ascii: [], latex: ["\\complement", "\\overline{A}", "A^{c}"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
-        name: { en: "complement", ja: "補集合", "de": "Komplement", "es": "complemento", "fr": "complémentaire", "it": "complementare", "pt-BR": "complementar", "id": "komplemen", "ko": "여집합", "zh-TW": "補集" }, reading: { en: "complement of", ja: "ほしゅうごう", "de": "Komplement von", "es": "complemento de", "fr": "complémentaire de", "it": "complementare di", "pt-BR": "complementar de", "id": "komplemen dari", "ko": "의 여집합", "zh-TW": "的補集" }, aliases: [], why: null },
-    { id: "cardinality", chars: ["#"], ascii: [], latex: ["\\#", "n(A)"], field: "set", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "number of elements", ja: "要素の個数", "de": "Anzahl der Elemente", "es": "número de elementos", "fr": "nombre d’éléments", "it": "numero di elementi", "pt-BR": "número de elementos", "id": "banyaknya anggota", "ko": "원소의 개수", "zh-TW": "元素個數" }, reading: { en: "number of elements of", ja: "ようそのこすう", "de": "Mächtigkeit von", "es": "cardinal de", "fr": "cardinal de", "it": "cardinalità di", "pt-BR": "cardinalidade de", "id": "kardinalitas dari", "ko": "의 원소 개수", "zh-TW": "的元素個數" }, aliases: [], why: null },
-    { id: "divides", chars: ["∣"], ascii: [], latex: ["\\mid"], field: "arith", stage: "univ", kind: "notation", via: "none", ins: "",
-        name: { en: "divides", ja: "割り切る", "de": "teilt", "es": "divide a", "fr": "divise", "it": "divide", "pt-BR": "divide", "id": "membagi", "ko": "나누어떨어진다", "zh-TW": "整除" }, reading: { en: "divides", ja: "わりきる", "de": "teilt", "es": "divide a", "fr": "divise", "it": "divide", "pt-BR": "divide", "id": "membagi", "ko": "나누어떨어진다", "zh-TW": "整除" }, aliases: [], why: { en: "A statement; QCalc tests it with mod: b mod a = 0.", ja: "主張。QCalc では mod で調べる：b mod a = 0。", de: "Eine Aussage; QCalc prüft sie mit mod: b mod a = 0.", es: "Una afirmación; QCalc la comprueba con mod: b mod a = 0.", fr: "Une affirmation ; QCalc la vérifie avec mod : b mod a = 0.", it: "Un’affermazione; QCalc la verifica con mod: b mod a = 0.", 'pt-BR': "Uma afirmação; o QCalc a verifica com mod: b mod a = 0.", id: "Sebuah pernyataan; QCalc mengujinya dengan mod: b mod a = 0.", ko: "주장입니다. QCalc에서는 mod로 확인합니다: b mod a = 0.", 'zh-TW': "是敘述；QCalc 用 mod 檢查：b mod a = 0。" } },
-    { id: "braces", chars: ["{", "}"], ascii: [], latex: ["\\{\\}"], field: "bracket", stage: "jhs", kind: "split", via: "engine", ins: "",
-        name: { en: "braces", ja: "波かっこ", "de": "geschweifte Klammern", "es": "llaves", "fr": "accolades", "it": "parentesi graffe", "pt-BR": "chaves", "id": "kurung kurawal", "ko": "중괄호", "zh-TW": "大括號" }, reading: { en: "braces", ja: "なみかっこ", "de": "geschweifte Klammern", "es": "llaves", "fr": "accolades", "it": "graffe", "pt-BR": "chaves", "id": "kurung kurawal", "ko": "중괄호", "zh-TW": "大括號" }, aliases: [], why: null },
-    { id: "brackets", chars: ["[", "]"], ascii: [], latex: ["[]"], field: "bracket", stage: "jhs", kind: "split", via: "engine", ins: "",
-        name: { en: "square brackets", ja: "角かっこ", "de": "eckige Klammern", "es": "corchetes", "fr": "crochets", "it": "parentesi quadre", "pt-BR": "colchetes", "id": "kurung siku", "ko": "대괄호", "zh-TW": "中括號" }, reading: { en: "brackets", ja: "かくかっこ", "de": "eckige Klammern", "es": "corchetes", "fr": "crochets", "it": "quadre", "pt-BR": "colchetes", "id": "kurung siku", "ko": "대괄호", "zh-TW": "中括號" }, aliases: [], why: null },
-    { id: "parens", chars: ["(", ")"], ascii: [], latex: ["\\left(\\right)"], field: "bracket", stage: "elem", kind: "compute", via: "engine", ins: "",
-        name: { en: "parentheses", ja: "丸かっこ", "de": "runde Klammern", "es": "paréntesis", "fr": "parenthèses", "it": "parentesi tonde", "pt-BR": "parênteses", "id": "kurung biasa", "ko": "소괄호", "zh-TW": "小括號" }, reading: { en: "parentheses", ja: "かっこ", "de": "Klammern", "es": "paréntesis", "fr": "parenthèses", "it": "parentesi", "pt-BR": "parênteses", "id": "kurung", "ko": "괄호", "zh-TW": "括號" }, aliases: [], why: null },
-    { id: "forall", chars: ["∀"], ascii: [], latex: ["\\forall"], field: "logic", stage: "univ", kind: "notation", via: "none", ins: "",
-        name: { en: "for all", ja: "全称記号", "de": "für alle", "es": "para todo", "fr": "pour tout", "it": "per ogni", "pt-BR": "para todo", "id": "untuk semua", "ko": "모든", "zh-TW": "對所有" }, reading: { en: "for all", ja: "すべての", "de": "für alle", "es": "para todo", "fr": "pour tout", "it": "per ogni", "pt-BR": "para todo", "id": "untuk semua", "ko": "모든", "zh-TW": "對所有" }, aliases: [], why: { en: "A statement about every element of a set, which a calculator cannot test.", ja: "集合のすべての要素についての主張で、電卓では調べられない。", de: "Eine Aussage über jedes Element einer Menge, die ein Rechner nicht prüfen kann.", es: "Una afirmación sobre cada elemento de un conjunto, que una calculadora no puede comprobar.", fr: "Une affirmation sur chaque élément d’un ensemble, qu’une calculatrice ne peut pas vérifier.", it: "Un’affermazione su ogni elemento di un insieme, che una calcolatrice non può verificare.", 'pt-BR': "Uma afirmação sobre cada elemento de um conjunto, que uma calculadora não consegue verificar.", id: "Pernyataan tentang setiap anggota himpunan, yang tidak bisa diuji oleh kalkulator.", ko: "집합의 모든 원소에 대한 주장으로, 계산기로는 확인할 수 없습니다.", 'zh-TW': "關於集合中每個元素的敘述，計算機無法檢查。" } },
-    { id: "exists", chars: ["∃"], ascii: [], latex: ["\\exists"], field: "logic", stage: "univ", kind: "notation", via: "none", ins: "",
-        name: { en: "there exists", ja: "存在記号", "de": "es gibt", "es": "existe", "fr": "il existe", "it": "esiste", "pt-BR": "existe", "id": "terdapat", "ko": "존재한다", "zh-TW": "存在" }, reading: { en: "there exists", ja: "そんざいする", "de": "es gibt", "es": "existe", "fr": "il existe", "it": "esiste", "pt-BR": "existe", "id": "terdapat", "ko": "존재한다", "zh-TW": "存在" }, aliases: [], why: { en: "A statement about a set.", ja: "集合についての主張。", de: "Eine Aussage über eine Menge.", es: "Una afirmación sobre un conjunto.", fr: "Une affirmation sur un ensemble.", it: "Un’affermazione su un insieme.", 'pt-BR': "Uma afirmação sobre um conjunto.", id: "Pernyataan tentang sebuah himpunan.", ko: "집합에 대한 주장입니다.", 'zh-TW': "關於集合的敘述。" } },
-    { id: "not-exists", chars: ["∄"], ascii: [], latex: ["\\nexists"], field: "logic", stage: "univ", kind: "notation", via: "none", ins: "",
-        name: { en: "there does not exist", ja: "存在しない", "de": "es gibt kein", "es": "no existe", "fr": "il n’existe pas", "it": "non esiste", "pt-BR": "não existe", "id": "tidak terdapat", "ko": "존재하지 않는다", "zh-TW": "不存在" }, reading: { en: "there is no", ja: "そんざいしない", "de": "es gibt kein", "es": "no existe", "fr": "il n’existe pas", "it": "non esiste", "pt-BR": "não existe", "id": "tidak ada", "ko": "존재하지 않는다", "zh-TW": "不存在" }, aliases: [], why: { en: "A statement about a set.", ja: "集合についての主張。", de: "Eine Aussage über eine Menge.", es: "Una afirmación sobre un conjunto.", fr: "Une affirmation sur un ensemble.", it: "Un’affermazione su un insieme.", 'pt-BR': "Uma afirmação sobre um conjunto.", id: "Pernyataan tentang sebuah himpunan.", ko: "집합에 대한 주장입니다.", 'zh-TW': "關於集合的敘述。" } },
-    { id: "not", chars: ["¬"], ascii: [], latex: ["\\neg", "\\lnot"], field: "logic", stage: "univ", kind: "compute", via: "engine", ins: "",
-        name: { en: "negation", ja: "否定", "de": "Negation", "es": "negación", "fr": "négation", "it": "negazione", "pt-BR": "negação", "id": "negasi", "ko": "부정", "zh-TW": "否定" }, reading: { en: "not", ja: "ひてい", "de": "nicht", "es": "no", "fr": "non", "it": "non", "pt-BR": "não", "id": "bukan", "ko": "아니다", "zh-TW": "非" }, aliases: [], why: null },
-    { id: "and", chars: ["∧"], ascii: [], latex: ["\\land", "\\wedge"], field: "logic", stage: "univ", kind: "compute", via: "engine", ins: "",
-        name: { en: "and (conjunction)", ja: "かつ（論理積）", "de": "und (Konjunktion)", "es": "y (conjunción)", "fr": "et (conjonction)", "it": "e (congiunzione)", "pt-BR": "e (conjunção)", "id": "dan (konjungsi)", "ko": "그리고 (논리곱)", "zh-TW": "且（合取）" }, reading: { en: "and", ja: "かつ", "de": "und", "es": "y", "fr": "et", "it": "e", "pt-BR": "e", "id": "dan", "ko": "그리고", "zh-TW": "且" }, aliases: [], why: null },
-    { id: "or", chars: ["∨"], ascii: [], latex: ["\\lor", "\\vee"], field: "logic", stage: "univ", kind: "compute", via: "engine", ins: "",
-        name: { en: "or (disjunction)", ja: "または（論理和）", "de": "oder (Disjunktion)", "es": "o (disyunción)", "fr": "ou (disjonction)", "it": "o (disgiunzione)", "pt-BR": "ou (disjunção)", "id": "atau (disjungsi)", "ko": "또는 (논리합)", "zh-TW": "或（析取）" }, reading: { en: "or", ja: "または", "de": "oder", "es": "o", "fr": "ou", "it": "o", "pt-BR": "ou", "id": "atau", "ko": "또는", "zh-TW": "或" }, aliases: [], why: null },
-    { id: "xor", chars: ["⊻", "⊕"], ascii: [], latex: ["\\veebar", "\\oplus"], field: "logic", stage: "univ", kind: "compute", via: "engine", ins: "",
-        name: { en: "exclusive or", ja: "排他的論理和", "de": "exklusives Oder", "es": "o exclusivo", "fr": "ou exclusif", "it": "o esclusivo", "pt-BR": "ou exclusivo", "id": "atau eksklusif", "ko": "배타적 논리합", "zh-TW": "互斥或" }, reading: { en: "xor", ja: "えっくすおあ", "de": "entweder oder", "es": "o exclusivo", "fr": "ou exclusif", "it": "o esclusivo", "pt-BR": "ou exclusivo", "id": "atau eksklusif", "ko": "배타적 또는", "zh-TW": "互斥或" }, aliases: [], why: null },
-    { id: "implies", chars: ["⇒"], ascii: [], latex: ["\\Rightarrow", "\\implies"], field: "logic", stage: "hs", kind: "compute", via: "logic", ins: "",
-        name: { en: "implies", ja: "ならば", "de": "Implikation", "es": "implica", "fr": "implique", "it": "implica", "pt-BR": "implica", "id": "implikasi", "ko": "함의", "zh-TW": "蘊涵" }, reading: { en: "implies", ja: "ならば", "de": "folgt", "es": "implica", "fr": "implique", "it": "implica", "pt-BR": "implica", "id": "jika maka", "ko": "이면", "zh-TW": "則" }, aliases: [], why: null },
-    { id: "iff", chars: ["⇔"], ascii: [], latex: ["\\Leftrightarrow", "\\iff"], field: "logic", stage: "hs", kind: "compute", via: "logic", ins: "",
-        name: { en: "if and only if", ja: "同値", "de": "genau dann, wenn", "es": "si y solo si", "fr": "si et seulement si", "it": "se e solo se", "pt-BR": "se e somente se", "id": "jika dan hanya jika", "ko": "필요충분조건", "zh-TW": "若且唯若" }, reading: { en: "if and only if", ja: "どうち", "de": "genau dann, wenn", "es": "si y solo si", "fr": "si et seulement si", "it": "se e solo se", "pt-BR": "se e somente se", "id": "jika dan hanya jika", "ko": "일 때 그리고 그때에만", "zh-TW": "若且唯若" }, aliases: [], why: null },
-    { id: "arrow", chars: ["→"], ascii: ["->"], latex: ["\\to", "\\rightarrow"], field: "logic", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "right arrow", ja: "右矢印", "de": "Pfeil nach rechts", "es": "flecha a la derecha", "fr": "flèche vers la droite", "it": "freccia a destra", "pt-BR": "seta para a direita", "id": "panah kanan", "ko": "오른쪽 화살표", "zh-TW": "右箭頭" }, reading: { en: "to", ja: "やじるし", "de": "nach", "es": "a", "fr": "vers", "it": "a", "pt-BR": "para", "id": "ke", "ko": "으로", "zh-TW": "到" }, aliases: [], why: null },
-    { id: "mapsto", chars: ["↦"], ascii: [], latex: ["\\mapsto"], field: "function", stage: "univ", kind: "notation", via: "none", ins: "",
-        name: { en: "maps to", ja: "対応", "de": "wird abgebildet auf", "es": "se aplica en", "fr": "a pour image", "it": "manda in", "pt-BR": "leva em", "id": "dipetakan ke", "ko": "대응시킨다", "zh-TW": "映射到" }, reading: { en: "maps to", ja: "うつす", "de": "wird abgebildet auf", "es": "se aplica en", "fr": "a pour image", "it": "manda in", "pt-BR": "leva em", "id": "dipetakan ke", "ko": "대응시킨다", "zh-TW": "映射到" }, aliases: [], why: { en: "Describes a function; QCalc defines one as f(x) := x².", ja: "関数の書き方。QCalc では f(x) := x² で決める。", de: "Beschreibt eine Funktion; in QCalc definiert man sie als f(x) := x².", es: "Describe una función; en QCalc se define como f(x) := x².", fr: "Décrit une fonction ; dans QCalc, on la définit par f(x) := x².", it: "Descrive una funzione; in QCalc si definisce come f(x) := x².", 'pt-BR': "Descreve uma função; no QCalc ela é definida como f(x) := x².", id: "Menggambarkan fungsi; di QCalc fungsi didefinisikan sebagai f(x) := x².", ko: "함수를 나타내는 기호입니다. QCalc에서는 f(x) := x²처럼 정의합니다.", 'zh-TW': "表示函數的寫法；在 QCalc 中以 f(x) := x² 定義。" } },
-    { id: "therefore", chars: ["∴"], ascii: [], latex: ["\\therefore"], field: "logic", stage: "jhs", kind: "notation", via: "none", ins: "",
-        name: { en: "therefore", ja: "ゆえに", "de": "also", "es": "por lo tanto", "fr": "donc", "it": "quindi", "pt-BR": "portanto", "id": "jadi", "ko": "그러므로", "zh-TW": "所以" }, reading: { en: "therefore", ja: "ゆえに", "de": "also", "es": "por lo tanto", "fr": "donc", "it": "quindi", "pt-BR": "portanto", "id": "jadi", "ko": "그러므로", "zh-TW": "所以" }, aliases: [], why: { en: "A word of reasoning.", ja: "推論の言葉。", de: "Ein Wort der Schlussfolgerung.", es: "Una palabra del razonamiento.", fr: "Un mot du raisonnement.", it: "Una parola del ragionamento.", 'pt-BR': "Uma palavra do raciocínio.", id: "Kata dalam penalaran.", ko: "추론에 쓰는 말입니다.", 'zh-TW': "推理用的詞。" } },
-    { id: "because", chars: ["∵"], ascii: [], latex: ["\\because"], field: "logic", stage: "jhs", kind: "notation", via: "none", ins: "",
-        name: { en: "because", ja: "なぜならば", "de": "weil", "es": "porque", "fr": "car", "it": "perché", "pt-BR": "porque", "id": "karena", "ko": "왜냐하면", "zh-TW": "因為" }, reading: { en: "because", ja: "なぜならば", "de": "weil", "es": "porque", "fr": "car", "it": "perché", "pt-BR": "porque", "id": "karena", "ko": "왜냐하면", "zh-TW": "因為" }, aliases: [], why: { en: "A word of reasoning.", ja: "推論の言葉。", de: "Ein Wort der Schlussfolgerung.", es: "Una palabra del razonamiento.", fr: "Un mot du raisonnement.", it: "Una parola del ragionamento.", 'pt-BR': "Uma palavra do raciocínio.", id: "Kata dalam penalaran.", ko: "추론에 쓰는 말입니다.", 'zh-TW': "推理用的詞。" } },
-    { id: "compose", chars: ["∘"], ascii: [], latex: ["\\circ"], field: "function", stage: "hs", kind: "notation", via: "none", ins: "",
-        name: { en: "composition", ja: "合成", "de": "Verkettung", "es": "composición", "fr": "composition", "it": "composizione", "pt-BR": "composição", "id": "komposisi", "ko": "합성", "zh-TW": "合成" }, reading: { en: "composed with", ja: "ごうせい", "de": "verkettet mit", "es": "compuesta con", "fr": "rond", "it": "composto", "pt-BR": "composta com", "id": "komposisi", "ko": "합성", "zh-TW": "合成" }, aliases: [], why: { en: "Works on functions; QCalc writes g(f(x)).", ja: "関数に対する操作。QCalc では g(f(x)) と書く。", de: "Wirkt auf Funktionen; QCalc schreibt g(f(x)).", es: "Actúa sobre funciones; QCalc escribe g(f(x)).", fr: "Agit sur des fonctions ; QCalc écrit g(f(x)).", it: "Agisce sulle funzioni; QCalc scrive g(f(x)).", 'pt-BR': "Atua sobre funções; o QCalc escreve g(f(x)).", id: "Bekerja pada fungsi; QCalc menulis g(f(x)).", ko: "함수에 대한 연산입니다. QCalc에서는 g(f(x))로 씁니다.", 'zh-TW': "作用於函數；QCalc 寫成 g(f(x))。" } },
-    { id: "inverse", chars: ["⁻¹"], ascii: [], latex: ["^{-1}"], field: "function", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "inverse", ja: "逆（逆関数・逆行列）", "de": "Inverse", "es": "inversa", "fr": "inverse", "it": "inversa", "pt-BR": "inversa", "id": "invers", "ko": "역", "zh-TW": "反" }, reading: { en: "inverse", ja: "いんばーす", "de": "invers", "es": "inversa", "fr": "inverse", "it": "inversa", "pt-BR": "inversa", "id": "invers", "ko": "역", "zh-TW": "反" }, aliases: [], why: null },
-    { id: "sgn", chars: ["sgn"], ascii: [], latex: ["\\operatorname{sgn}"], field: "function", stage: "univ", kind: "compute", via: "engine", ins: "sgn()",
-        name: { en: "sign function", ja: "符号関数", "de": "Vorzeichenfunktion", "es": "función signo", "fr": "fonction signe", "it": "funzione segno", "pt-BR": "função sinal", "id": "fungsi tanda", "ko": "부호 함수", "zh-TW": "符號函數" }, reading: { en: "sign of", ja: "ふごう", "de": "Signum von", "es": "signo de", "fr": "signe de", "it": "segno di", "pt-BR": "sinal de", "id": "tanda dari", "ko": "부호", "zh-TW": "符號" }, aliases: [], why: null },
-    { id: "max", chars: ["max"], ascii: [], latex: ["\\max"], field: "function", stage: "hs", kind: "compute", via: "engine", ins: "max()",
-        name: { en: "maximum", ja: "最大値", "de": "Maximum", "es": "máximo", "fr": "maximum", "it": "massimo", "pt-BR": "máximo", "id": "maksimum", "ko": "최댓값", "zh-TW": "最大值" }, reading: { en: "max", ja: "まっくす", "de": "Maximum", "es": "máximo", "fr": "maximum", "it": "massimo", "pt-BR": "máximo", "id": "maksimum", "ko": "맥스", "zh-TW": "最大" }, aliases: [], why: null },
-    { id: "min", chars: ["min"], ascii: [], latex: ["\\min"], field: "function", stage: "hs", kind: "compute", via: "engine", ins: "min()",
-        name: { en: "minimum", ja: "最小値", "de": "Minimum", "es": "mínimo", "fr": "minimum", "it": "minimo", "pt-BR": "mínimo", "id": "minimum", "ko": "최솟값", "zh-TW": "最小值" }, reading: { en: "min", ja: "みにまむ", "de": "Minimum", "es": "mínimo", "fr": "minimum", "it": "minimo", "pt-BR": "mínimo", "id": "minimum", "ko": "민", "zh-TW": "最小" }, aliases: [], why: null },
-    { id: "gcd", chars: ["gcd"], ascii: [], latex: ["\\gcd"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "gcd()",
-        name: { en: "greatest common divisor", ja: "最大公約数", "de": "größter gemeinsamer Teiler", "es": "máximo común divisor", "fr": "plus grand commun diviseur", "it": "massimo comune divisore", "pt-BR": "máximo divisor comum", "id": "faktor persekutuan terbesar", "ko": "최대공약수", "zh-TW": "最大公因數" }, reading: { en: "gcd", ja: "さいだいこうやくすう", "de": "ggT", "es": "mcd", "fr": "PGCD", "it": "MCD", "pt-BR": "MDC", "id": "FPB", "ko": "최대공약수", "zh-TW": "最大公因數" }, aliases: [], why: null },
-    { id: "lcm", chars: ["lcm"], ascii: [], latex: ["\\operatorname{lcm}"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "lcm()",
-        name: { en: "least common multiple", ja: "最小公倍数", "de": "kleinstes gemeinsames Vielfaches", "es": "mínimo común múltiplo", "fr": "plus petit commun multiple", "it": "minimo comune multiplo", "pt-BR": "mínimo múltiplo comum", "id": "kelipatan persekutuan terkecil", "ko": "최소공배수", "zh-TW": "最小公倍數" }, reading: { en: "lcm", ja: "さいしょうこうばいすう", "de": "kgV", "es": "mcm", "fr": "PPCM", "it": "mcm", "pt-BR": "MMC", "id": "KPK", "ko": "최소공배수", "zh-TW": "最小公倍數" }, aliases: [], why: null },
-    { id: "gamma-function", chars: ["Γ"], ascii: [], latex: ["\\Gamma"], field: "function", stage: "univ", kind: "compute", via: "engine", ins: "Γ()",
-        name: { en: "gamma function", ja: "ガンマ関数", "de": "Gammafunktion", "es": "función gamma", "fr": "fonction gamma", "it": "funzione gamma", "pt-BR": "função gama", "id": "fungsi gamma", "ko": "감마 함수", "zh-TW": "伽瑪函數" }, reading: { en: "gamma", ja: "がんま", "de": "Gamma", "es": "gamma", "fr": "gamma", "it": "gamma", "pt-BR": "gama", "id": "gamma", "ko": "감마", "zh-TW": "伽瑪" }, aliases: [], why: null },
-    { id: "exp", chars: ["exp"], ascii: [], latex: ["\\exp"], field: "explog", stage: "univ", kind: "compute", via: "engine", ins: "exp()",
-        name: { en: "exponential function", ja: "指数関数", "de": "Exponentialfunktion", "es": "función exponencial", "fr": "fonction exponentielle", "it": "funzione esponenziale", "pt-BR": "função exponencial", "id": "fungsi eksponensial", "ko": "지수 함수", "zh-TW": "指數函數" }, reading: { en: "exp", ja: "えくすぽ", "de": "exp", "es": "exp", "fr": "exp", "it": "exp", "pt-BR": "exp", "id": "exp", "ko": "익스포넨셜", "zh-TW": "exp" }, aliases: [], why: null },
-    { id: "sin", chars: ["sin"], ascii: [], latex: ["\\sin"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "sin()",
-        name: { en: "sine", ja: "正弦（サイン）", "de": "Sinus", "es": "seno", "fr": "sinus", "it": "seno", "pt-BR": "seno", "id": "sinus", "ko": "사인", "zh-TW": "正弦" }, reading: { en: "sine", ja: "さいん", "de": "Sinus", "es": "seno", "fr": "sinus", "it": "seno", "pt-BR": "seno", "id": "sinus", "ko": "사인", "zh-TW": "正弦" }, aliases: [], why: null },
-    { id: "cos", chars: ["cos"], ascii: [], latex: ["\\cos"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "cos()",
-        name: { en: "cosine", ja: "余弦（コサイン）", "de": "Kosinus", "es": "coseno", "fr": "cosinus", "it": "coseno", "pt-BR": "cosseno", "id": "kosinus", "ko": "코사인", "zh-TW": "餘弦" }, reading: { en: "cosine", ja: "こさいん", "de": "Kosinus", "es": "coseno", "fr": "cosinus", "it": "coseno", "pt-BR": "cosseno", "id": "kosinus", "ko": "코사인", "zh-TW": "餘弦" }, aliases: [], why: null },
-    { id: "tan", chars: ["tan"], ascii: [], latex: ["\\tan"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "tan()",
-        name: { en: "tangent", ja: "正接（タンジェント）", "de": "Tangens", "es": "tangente", "fr": "tangente", "it": "tangente", "pt-BR": "tangente", "id": "tangen", "ko": "탄젠트", "zh-TW": "正切" }, reading: { en: "tangent", ja: "たんじぇんと", "de": "Tangens", "es": "tangente", "fr": "tangente", "it": "tangente", "pt-BR": "tangente", "id": "tangen", "ko": "탄젠트", "zh-TW": "正切" }, aliases: [], why: null },
-    { id: "cot", chars: ["cot"], ascii: [], latex: ["\\cot"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "cot()",
-        name: { en: "cotangent", ja: "余接（コタンジェント）", "de": "Kotangens", "es": "cotangente", "fr": "cotangente", "it": "cotangente", "pt-BR": "cotangente", "id": "kotangen", "ko": "코탄젠트", "zh-TW": "餘切" }, reading: { en: "cotangent", ja: "こたんじぇんと", "de": "Kotangens", "es": "cotangente", "fr": "cotangente", "it": "cotangente", "pt-BR": "cotangente", "id": "kotangen", "ko": "코탄젠트", "zh-TW": "餘切" }, aliases: [], why: null },
-    { id: "sec", chars: ["sec"], ascii: [], latex: ["\\sec"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "sec()",
-        name: { en: "secant", ja: "正割（セカント）", "de": "Sekans", "es": "secante", "fr": "sécante", "it": "secante", "pt-BR": "secante", "id": "sekan", "ko": "시컨트", "zh-TW": "正割" }, reading: { en: "secant", ja: "せかんと", "de": "Sekans", "es": "secante", "fr": "sécante", "it": "secante", "pt-BR": "secante", "id": "sekan", "ko": "시컨트", "zh-TW": "正割" }, aliases: [], why: null },
-    { id: "csc", chars: ["csc", "cosec"], ascii: [], latex: ["\\csc"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "csc()",
-        name: { en: "cosecant", ja: "余割（コセカント）", "de": "Kosekans", "es": "cosecante", "fr": "cosécante", "it": "cosecante", "pt-BR": "cossecante", "id": "kosekan", "ko": "코시컨트", "zh-TW": "餘割" }, reading: { en: "cosecant", ja: "こせかんと", "de": "Kosekans", "es": "cosecante", "fr": "cosécante", "it": "cosecante", "pt-BR": "cossecante", "id": "kosekan", "ko": "코시컨트", "zh-TW": "餘割" }, aliases: [], why: null },
-    { id: "arcsin", chars: ["arcsin", "asin"], ascii: [], latex: ["\\arcsin"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "arcsin()",
-        name: { en: "arcsine", ja: "逆正弦（アークサイン）", "de": "Arkussinus", "es": "arcoseno", "fr": "arc sinus", "it": "arcoseno", "pt-BR": "arco seno", "id": "arkus sinus", "ko": "아크사인", "zh-TW": "反正弦" }, reading: { en: "arcsine", ja: "あーくさいん", "de": "Arkussinus", "es": "arcoseno", "fr": "arc sinus", "it": "arcoseno", "pt-BR": "arco seno", "id": "arkus sinus", "ko": "아크사인", "zh-TW": "反正弦" }, aliases: [], why: null },
-    { id: "arccos", chars: ["arccos", "acos"], ascii: [], latex: ["\\arccos"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "arccos()",
-        name: { en: "arccosine", ja: "逆余弦（アークコサイン）", "de": "Arkuskosinus", "es": "arcocoseno", "fr": "arc cosinus", "it": "arcocoseno", "pt-BR": "arco cosseno", "id": "arkus kosinus", "ko": "아크코사인", "zh-TW": "反餘弦" }, reading: { en: "arccosine", ja: "あーくこさいん", "de": "Arkuskosinus", "es": "arcocoseno", "fr": "arc cosinus", "it": "arcocoseno", "pt-BR": "arco cosseno", "id": "arkus kosinus", "ko": "아크코사인", "zh-TW": "反餘弦" }, aliases: [], why: null },
-    { id: "arctan", chars: ["arctan", "atan"], ascii: [], latex: ["\\arctan"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "arctan()",
-        name: { en: "arctangent", ja: "逆正接（アークタンジェント）", "de": "Arkustangens", "es": "arcotangente", "fr": "arc tangente", "it": "arcotangente", "pt-BR": "arco tangente", "id": "arkus tangen", "ko": "아크탄젠트", "zh-TW": "反正切" }, reading: { en: "arctangent", ja: "あーくたんじぇんと", "de": "Arkustangens", "es": "arcotangente", "fr": "arc tangente", "it": "arcotangente", "pt-BR": "arco tangente", "id": "arkus tangen", "ko": "아크탄젠트", "zh-TW": "反正切" }, aliases: [], why: null },
-    { id: "sinh", chars: ["sinh"], ascii: [], latex: ["\\sinh"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "sinh()",
-        name: { en: "hyperbolic sine", ja: "双曲線正弦", "de": "Sinus hyperbolicus", "es": "seno hiperbólico", "fr": "sinus hyperbolique", "it": "seno iperbolico", "pt-BR": "seno hiperbólico", "id": "sinus hiperbolik", "ko": "쌍곡사인", "zh-TW": "雙曲正弦" }, reading: { en: "hyperbolic sine", ja: "はいぱぼりっくさいん", "de": "Sinus hyperbolicus", "es": "seno hiperbólico", "fr": "sinus hyperbolique", "it": "seno iperbolico", "pt-BR": "seno hiperbólico", "id": "sinus hiperbolik", "ko": "쌍곡사인", "zh-TW": "雙曲正弦" }, aliases: [], why: null },
-    { id: "cosh", chars: ["cosh"], ascii: [], latex: ["\\cosh"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "cosh()",
-        name: { en: "hyperbolic cosine", ja: "双曲線余弦", "de": "Kosinus hyperbolicus", "es": "coseno hiperbólico", "fr": "cosinus hyperbolique", "it": "coseno iperbolico", "pt-BR": "cosseno hiperbólico", "id": "kosinus hiperbolik", "ko": "쌍곡코사인", "zh-TW": "雙曲餘弦" }, reading: { en: "hyperbolic cosine", ja: "はいぱぼりっくこさいん", "de": "Kosinus hyperbolicus", "es": "coseno hiperbólico", "fr": "cosinus hyperbolique", "it": "coseno iperbolico", "pt-BR": "cosseno hiperbólico", "id": "kosinus hiperbolik", "ko": "쌍곡코사인", "zh-TW": "雙曲餘弦" }, aliases: [], why: null },
-    { id: "tanh", chars: ["tanh"], ascii: [], latex: ["\\tanh"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "tanh()",
-        name: { en: "hyperbolic tangent", ja: "双曲線正接", "de": "Tangens hyperbolicus", "es": "tangente hiperbólica", "fr": "tangente hyperbolique", "it": "tangente iperbolica", "pt-BR": "tangente hiperbólica", "id": "tangen hiperbolik", "ko": "쌍곡탄젠트", "zh-TW": "雙曲正切" }, reading: { en: "hyperbolic tangent", ja: "はいぱぼりっくたんじぇんと", "de": "Tangens hyperbolicus", "es": "tangente hiperbólica", "fr": "tangente hyperbolique", "it": "tangente iperbolica", "pt-BR": "tangente hiperbólica", "id": "tangen hiperbolik", "ko": "쌍곡탄젠트", "zh-TW": "雙曲正切" }, aliases: [], why: null },
-    { id: "arsinh", chars: ["arsinh", "asinh"], ascii: [], latex: ["\\operatorname{arsinh}"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "arsinh()",
-        name: { en: "inverse hyperbolic sine", ja: "逆双曲線正弦", "de": "Areasinus hyperbolicus", "es": "argumento del seno hiperbólico", "fr": "argument sinus hyperbolique", "it": "settore seno iperbolico", "pt-BR": "argumento do seno hiperbólico", "id": "invers sinus hiperbolik", "ko": "역쌍곡사인", "zh-TW": "反雙曲正弦" }, reading: { en: "area hyperbolic sine", ja: "あーくはいぱぼりっくさいん", "de": "Areasinus hyperbolicus", "es": "arcoseno hiperbólico", "fr": "argument sinus hyperbolique", "it": "settore seno iperbolico", "pt-BR": "arco seno hiperbólico", "id": "invers sinus hiperbolik", "ko": "역쌍곡사인", "zh-TW": "反雙曲正弦" }, aliases: [], why: null },
-    { id: "degree", chars: ["°"], ascii: [], latex: ["^{\\circ}", "\\degree"], field: "trig", stage: "jhs", kind: "compute", via: "engine", ins: "",
-        name: { en: "degree (angle)", ja: "度", "de": "Grad (Winkel)", "es": "grado (ángulo)", "fr": "degré (angle)", "it": "grado (angolo)", "pt-BR": "grau (ângulo)", "id": "derajat (sudut)", "ko": "도 (각도)", "zh-TW": "度（角度）" }, reading: { en: "degrees", ja: "ど", "de": "Grad", "es": "grados", "fr": "degrés", "it": "gradi", "pt-BR": "graus", "id": "derajat", "ko": "도", "zh-TW": "度" }, aliases: [], why: null },
-    { id: "arcminute", chars: ["′"], ascii: [], latex: ["^{\\prime}"], field: "trig", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "minute of arc (prime)", ja: "分（角度）・プライム", "de": "Bogenminute (Strich)", "es": "minuto de arco (prima)", "fr": "minute d’arc (prime)", "it": "primo d’arco", "pt-BR": "minuto de arco (linha)", "id": "menit busur (aksen)", "ko": "분 (각도)", "zh-TW": "角分" }, reading: { en: "minutes", ja: "ふん", "de": "Minuten", "es": "minutos", "fr": "minutes", "it": "primi", "pt-BR": "minutos", "id": "menit", "ko": "분", "zh-TW": "分" }, aliases: [], why: null },
-    { id: "arcsecond", chars: ["″"], ascii: [], latex: ["^{\\prime\\prime}"], field: "trig", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "second of arc", ja: "秒（角度）", "de": "Bogensekunde", "es": "segundo de arco", "fr": "seconde d’arc", "it": "secondo d’arco", "pt-BR": "segundo de arco", "id": "detik busur", "ko": "초 (각도)", "zh-TW": "角秒" }, reading: { en: "seconds", ja: "びょう", "de": "Sekunden", "es": "segundos", "fr": "secondes", "it": "secondi", "pt-BR": "segundos", "id": "detik", "ko": "초", "zh-TW": "秒" }, aliases: [], why: null },
-    { id: "radian", chars: ["rad"], ascii: [], latex: ["\\,\\mathrm{rad}"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "",
-        name: { en: "radian", ja: "ラジアン", "de": "Radiant", "es": "radián", "fr": "radian", "it": "radiante", "pt-BR": "radiano", "id": "radian", "ko": "라디안", "zh-TW": "弧度" }, reading: { en: "radians", ja: "らじあん", "de": "Radiant", "es": "radianes", "fr": "radians", "it": "radianti", "pt-BR": "radianos", "id": "radian", "ko": "라디안", "zh-TW": "弧度" }, aliases: [], why: null },
-    { id: "log", chars: ["log"], ascii: [], latex: ["\\log"], field: "explog", stage: "hs", kind: "split", via: "engine", ins: "log()",
-        name: { en: "logarithm", ja: "対数", "de": "Logarithmus", "es": "logaritmo", "fr": "logarithme", "it": "logaritmo", "pt-BR": "logaritmo", "id": "logaritma", "ko": "로그", "zh-TW": "對數" }, reading: { en: "log", ja: "ろぐ", "de": "Logarithmus", "es": "logaritmo", "fr": "logarithme", "it": "logaritmo", "pt-BR": "logaritmo", "id": "logaritma", "ko": "로그", "zh-TW": "對數" }, aliases: [], why: null },
-    { id: "ln", chars: ["ln"], ascii: [], latex: ["\\ln"], field: "explog", stage: "hs", kind: "compute", via: "engine", ins: "ln()",
-        name: { en: "natural logarithm", ja: "自然対数", "de": "natürlicher Logarithmus", "es": "logaritmo natural", "fr": "logarithme népérien", "it": "logaritmo naturale", "pt-BR": "logaritmo natural", "id": "logaritma natural", "ko": "자연로그", "zh-TW": "自然對數" }, reading: { en: "natural log", ja: "えるえぬ", "de": "natürlicher Logarithmus", "es": "logaritmo natural", "fr": "logarithme népérien", "it": "logaritmo naturale", "pt-BR": "logaritmo natural", "id": "logaritma natural", "ko": "자연로그", "zh-TW": "自然對數" }, aliases: [], why: null },
-    { id: "lg", chars: ["lg"], ascii: [], latex: ["\\lg"], field: "explog", stage: "hs", kind: "compute", via: "engine", ins: "lg()",
-        name: { en: "common logarithm", ja: "常用対数", "de": "Zehnerlogarithmus", "es": "logaritmo decimal", "fr": "logarithme décimal", "it": "logaritmo decimale", "pt-BR": "logaritmo decimal", "id": "logaritma biasa", "ko": "상용로그", "zh-TW": "常用對數" }, reading: { en: "log base ten", ja: "じょうようたいすう", "de": "Logarithmus zur Basis zehn", "es": "logaritmo en base diez", "fr": "logarithme de base dix", "it": "logaritmo in base dieci", "pt-BR": "logaritmo na base dez", "id": "logaritma basis sepuluh", "ko": "상용로그", "zh-TW": "以十為底的對數" }, aliases: [], why: null },
-    { id: "lb", chars: ["lb"], ascii: [], latex: ["\\operatorname{lb}"], field: "explog", stage: "univ", kind: "compute", via: "engine", ins: "lb()",
-        name: { en: "binary logarithm", ja: "2 を底とする対数", "de": "Zweierlogarithmus", "es": "logaritmo binario", "fr": "logarithme binaire", "it": "logaritmo binario", "pt-BR": "logaritmo binário", "id": "logaritma biner", "ko": "이진 로그", "zh-TW": "二進位對數" }, reading: { en: "log base two", ja: "にをていとするたいすう", "de": "Logarithmus zur Basis zwei", "es": "logaritmo en base dos", "fr": "logarithme de base deux", "it": "logaritmo in base due", "pt-BR": "logaritmo na base dois", "id": "logaritma basis dua", "ko": "밑이 2인 로그", "zh-TW": "以二為底的對數" }, aliases: [], why: null },
-    { id: "log-base", chars: ["log₂", "log₁₀"], ascii: [], latex: ["\\log_{}"], field: "explog", stage: "hs", kind: "compute", via: "engine", ins: "",
-        name: { en: "logarithm with a base", ja: "底のある対数", "de": "Logarithmus mit Basis", "es": "logaritmo con base", "fr": "logarithme avec une base", "it": "logaritmo con base", "pt-BR": "logaritmo com base", "id": "logaritma dengan basis", "ko": "밑이 있는 로그", "zh-TW": "有底的對數" }, reading: { en: "log base", ja: "ろぐ…てい", "de": "Logarithmus zur Basis", "es": "logaritmo en base", "fr": "logarithme de base", "it": "logaritmo in base", "pt-BR": "logaritmo na base", "id": "logaritma basis", "ko": "밑이 있는 로그", "zh-TW": "以…為底的對數" }, aliases: [], why: null },
-    { id: "lim", chars: ["lim"], ascii: [], latex: ["\\lim_{x\\to a}"], field: "calculus", stage: "hs", kind: "compute", via: "engine", ins: "",
-        name: { en: "limit", ja: "極限", "de": "Grenzwert", "es": "límite", "fr": "limite", "it": "limite", "pt-BR": "limite", "id": "limit", "ko": "극한", "zh-TW": "極限" }, reading: { en: "limit", ja: "りみっと", "de": "Limes", "es": "límite", "fr": "limite", "it": "limite", "pt-BR": "limite", "id": "limit", "ko": "리미트", "zh-TW": "極限" }, aliases: [], why: null },
-    { id: "sum", chars: ["∑", "Σ"], ascii: [], latex: ["\\sum_{}^{}"], field: "calculus", stage: "hs", kind: "compute", via: "engine", ins: "",
-        name: { en: "summation", ja: "総和（シグマ）", "de": "Summe", "es": "sumatoria", "fr": "somme", "it": "sommatoria", "pt-BR": "somatório", "id": "notasi sigma", "ko": "합 (시그마)", "zh-TW": "總和（Σ）" }, reading: { en: "sum", ja: "しぐま", "de": "Summe", "es": "suma", "fr": "somme", "it": "somma", "pt-BR": "soma", "id": "jumlah", "ko": "시그마", "zh-TW": "總和" }, aliases: [], why: null },
-    { id: "product", chars: ["∏"], ascii: [], latex: ["\\prod_{}^{}"], field: "calculus", stage: "univ", kind: "compute", via: "engine", ins: "",
-        name: { en: "product", ja: "総乗（パイ）", "de": "Produkt", "es": "productorio", "fr": "produit", "it": "produttoria", "pt-BR": "produtório", "id": "notasi pi (perkalian)", "ko": "곱 (파이)", "zh-TW": "連乘積（Π）" }, reading: { en: "product", ja: "ぱい（そうじょう）", "de": "Produkt", "es": "producto", "fr": "produit", "it": "prodotto", "pt-BR": "produto", "id": "hasil kali", "ko": "곱", "zh-TW": "連乘積" }, aliases: [], why: null },
-    { id: "integral", chars: ["∫"], ascii: [], latex: ["\\int_{}^{}"], field: "calculus", stage: "hs", kind: "compute", via: "engine", ins: "",
-        name: { en: "integral", ja: "積分", "de": "Integral", "es": "integral", "fr": "intégrale", "it": "integrale", "pt-BR": "integral", "id": "integral", "ko": "적분", "zh-TW": "積分" }, reading: { en: "integral", ja: "いんてぐらる", "de": "Integral", "es": "integral", "fr": "intégrale", "it": "integrale", "pt-BR": "integral", "id": "integral", "ko": "인테그랄", "zh-TW": "積分" }, aliases: [], why: null },
-    { id: "double-integral", chars: ["∬"], ascii: [], latex: ["\\iint"], field: "calculus", stage: "univ", kind: "compute", via: "engine", ins: "",
-        name: { en: "double integral", ja: "2 重積分", "de": "Doppelintegral", "es": "integral doble", "fr": "intégrale double", "it": "integrale doppio", "pt-BR": "integral dupla", "id": "integral lipat dua", "ko": "이중적분", "zh-TW": "二重積分" }, reading: { en: "double integral", ja: "にじゅうせきぶん", "de": "Doppelintegral", "es": "integral doble", "fr": "intégrale double", "it": "integrale doppio", "pt-BR": "integral dupla", "id": "integral lipat dua", "ko": "이중적분", "zh-TW": "二重積分" }, aliases: [], why: null },
-    { id: "contour-integral", chars: ["∮"], ascii: [], latex: ["\\oint"], field: "calculus", stage: "adv", kind: "notation", via: "none", ins: "",
-        name: { en: "contour integral", ja: "周回積分", "de": "Kurvenintegral", "es": "integral de contorno", "fr": "intégrale curviligne", "it": "integrale di linea chiuso", "pt-BR": "integral de contorno", "id": "integral kontur", "ko": "선적분 (폐곡선)", "zh-TW": "環路積分" }, reading: { en: "contour integral", ja: "しゅうかいせきぶん", "de": "Kurvenintegral", "es": "integral de contorno", "fr": "intégrale curviligne", "it": "integrale di linea", "pt-BR": "integral de contorno", "id": "integral kontur", "ko": "주회적분", "zh-TW": "環路積分" }, aliases: [], why: { en: "Needs a path; QCalc has no path integrals.", ja: "道が要る。QCalc には線積分がない。", de: "Braucht einen Weg; QCalc hat keine Kurvenintegrale.", es: "Necesita un camino; QCalc no tiene integrales de línea.", fr: "Il faut un chemin ; QCalc n’a pas d’intégrales curvilignes.", it: "Serve un cammino; QCalc non ha integrali di linea.", 'pt-BR': "Precisa de um caminho; o QCalc não tem integrais de linha.", id: "Memerlukan lintasan; QCalc tidak punya integral garis.", ko: "경로가 필요합니다. QCalc에는 선적분이 없습니다.", 'zh-TW': "需要路徑；QCalc 沒有線積分。" } },
-    { id: "derivative", chars: ["d/dx"], ascii: [], latex: ["\\frac{d}{dx}"], field: "calculus", stage: "hs", kind: "compute", via: "engine", ins: "",
-        name: { en: "derivative", ja: "微分（導関数）", "de": "Ableitung", "es": "derivada", "fr": "dérivée", "it": "derivata", "pt-BR": "derivada", "id": "turunan", "ko": "도함수", "zh-TW": "導數" }, reading: { en: "d by dx", ja: "でぃーでぃーえっくす", "de": "d nach dx", "es": "de sobre de equis", "fr": "d sur dx", "it": "d su dx", "pt-BR": "d sobre dx", "id": "d per dx", "ko": "디 디엑스", "zh-TW": "d dx" }, aliases: [], why: null },
-    { id: "partial", chars: ["∂"], ascii: [], latex: ["\\partial"], field: "calculus", stage: "univ", kind: "compute", via: "engine", ins: "",
-        name: { en: "partial derivative", ja: "偏微分", "de": "partielle Ableitung", "es": "derivada parcial", "fr": "dérivée partielle", "it": "derivata parziale", "pt-BR": "derivada parcial", "id": "turunan parsial", "ko": "편미분", "zh-TW": "偏導數" }, reading: { en: "partial", ja: "らうんどでぃー", "de": "partiell", "es": "parcial", "fr": "d rond", "it": "d tondo", "pt-BR": "parcial", "id": "parsial", "ko": "라운드", "zh-TW": "偏" }, aliases: [], why: null },
-    { id: "nabla", chars: ["∇"], ascii: [], latex: ["\\nabla"], field: "calculus", stage: "univ", kind: "notation", via: "none", ins: "",
-        name: { en: "nabla (del)", ja: "ナブラ", "de": "Nabla", "es": "nabla", "fr": "nabla", "it": "nabla", "pt-BR": "nabla", "id": "nabla", "ko": "나블라", "zh-TW": "梯度算子（nabla）" }, reading: { en: "nabla", ja: "なぶら", "de": "Nabla", "es": "nabla", "fr": "nabla", "it": "nabla", "pt-BR": "nabla", "id": "nabla", "ko": "나블라", "zh-TW": "nabla" }, aliases: ["del", "gradient", "勾配"], why: { en: "Works on functions of several variables; QCalc writes each partial derivative.", ja: "多変数の関数に対する操作。QCalc では偏微分を 1 つずつ書く。", de: "Wirkt auf Funktionen mehrerer Variablen; in QCalc schreibt man jede partielle Ableitung einzeln.", es: "Actúa sobre funciones de varias variables; en QCalc se escribe cada derivada parcial.", fr: "Agit sur des fonctions de plusieurs variables ; dans QCalc, on écrit chaque dérivée partielle.", it: "Agisce su funzioni di più variabili; in QCalc si scrive ogni derivata parziale.", 'pt-BR': "Atua sobre funções de várias variáveis; no QCalc, escreva cada derivada parcial.", id: "Bekerja pada fungsi beberapa variabel; di QCalc tulis setiap turunan parsial.", ko: "다변수 함수에 대한 연산입니다. QCalc에서는 편미분을 하나씩 씁니다.", 'zh-TW': "作用於多變數函數；QCalc 中逐一寫出偏導數。" } },
-    { id: "delta-capital", chars: ["Δ"], ascii: [], latex: ["\\Delta"], field: "calculus", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Delta", ja: "デルタ（大文字）", "de": "Delta", "es": "Delta", "fr": "Delta", "it": "Delta", "pt-BR": "Delta", "id": "Delta", "ko": "델타", "zh-TW": "大寫 Delta" }, reading: { en: "delta", ja: "でるた", "de": "Delta", "es": "delta", "fr": "delta", "it": "delta", "pt-BR": "delta", "id": "delta", "ko": "델타", "zh-TW": "delta" }, aliases: [], why: null },
-    { id: "vector-arrow", chars: ["⃗"], ascii: [], latex: ["\\vec{a}", "\\overrightarrow{AB}"], field: "vector", stage: "hs", kind: "notation", via: "none", ins: "",
-        name: { en: "vector arrow", ja: "ベクトルの矢印", "de": "Vektorpfeil", "es": "flecha de vector", "fr": "flèche de vecteur", "it": "freccia di vettore", "pt-BR": "seta de vetor", "id": "panah vektor", "ko": "벡터 화살표", "zh-TW": "向量箭頭" }, reading: { en: "vector", ja: "べくとる", "de": "Vektor", "es": "vector", "fr": "vecteur", "it": "vettore", "pt-BR": "vetor", "id": "vektor", "ko": "벡터", "zh-TW": "向量" }, aliases: [], why: { en: "A mark on a name; QCalc writes the vector as a list: [1, 2].", ja: "名前に付ける印。QCalc ではベクトルを並びで書く：[1, 2]。", de: "Ein Zeichen an einem Namen; QCalc schreibt den Vektor als Liste: [1, 2].", es: "Una marca sobre un nombre; QCalc escribe el vector como lista: [1, 2].", fr: "Une marque sur un nom ; QCalc écrit le vecteur comme une liste : [1, 2].", it: "Un segno su un nome; QCalc scrive il vettore come lista: [1, 2].", 'pt-BR': "Uma marca sobre um nome; o QCalc escreve o vetor como lista: [1, 2].", id: "Tanda pada nama; QCalc menulis vektor sebagai daftar: [1, 2].", ko: "이름에 붙이는 표시입니다. QCalc에서는 벡터를 [1, 2]처럼 나열해 씁니다.", 'zh-TW': "加在名稱上的記號；QCalc 把向量寫成列：[1, 2]。" } },
-    { id: "norm", chars: ["‖"], ascii: [], latex: ["\\left\\|\\right\\|"], field: "vector", stage: "univ", kind: "compute", via: "engine", ins: "",
-        name: { en: "norm", ja: "ノルム（大きさ）", "de": "Norm", "es": "norma", "fr": "norme", "it": "norma", "pt-BR": "norma", "id": "norma", "ko": "노름", "zh-TW": "範數" }, reading: { en: "norm of", ja: "のるむ", "de": "Norm von", "es": "norma de", "fr": "norme de", "it": "norma di", "pt-BR": "norma de", "id": "norma dari", "ko": "노름", "zh-TW": "的範數" }, aliases: [], why: null },
-    { id: "dot", chars: ["dot"], ascii: [], latex: ["\\cdot"], field: "vector", stage: "hs", kind: "compute", via: "engine", ins: "dot()",
-        name: { en: "dot product", ja: "内積", "de": "Skalarprodukt", "es": "producto escalar", "fr": "produit scalaire", "it": "prodotto scalare", "pt-BR": "produto escalar", "id": "hasil kali titik", "ko": "내적", "zh-TW": "內積" }, reading: { en: "dot product", ja: "ないせき", "de": "Skalarprodukt", "es": "producto escalar", "fr": "produit scalaire", "it": "prodotto scalare", "pt-BR": "produto escalar", "id": "hasil kali titik", "ko": "내적", "zh-TW": "內積" }, aliases: [], why: null },
-    { id: "cross", chars: ["cross"], ascii: [], latex: ["\\times"], field: "vector", stage: "univ", kind: "compute", via: "engine", ins: "cross()",
-        name: { en: "cross product", ja: "外積", "de": "Kreuzprodukt", "es": "producto vectorial", "fr": "produit vectoriel", "it": "prodotto vettoriale", "pt-BR": "produto vetorial", "id": "hasil kali silang", "ko": "외적", "zh-TW": "外積" }, reading: { en: "cross product", ja: "がいせき", "de": "Kreuzprodukt", "es": "producto vectorial", "fr": "produit vectoriel", "it": "prodotto vettoriale", "pt-BR": "produto vetorial", "id": "hasil kali silang", "ko": "외적", "zh-TW": "外積" }, aliases: [], why: null },
-    { id: "transpose", chars: ["ᵀ", "⊤"], ascii: [], latex: ["^{\\mathsf{T}}", "^{T}"], field: "matrix", stage: "univ", kind: "compute", via: "engine", ins: "",
-        name: { en: "transpose", ja: "転置", "de": "Transponierte", "es": "traspuesta", "fr": "transposée", "it": "trasposta", "pt-BR": "transposta", "id": "transpos", "ko": "전치", "zh-TW": "轉置" }, reading: { en: "transpose", ja: "てんち", "de": "transponiert", "es": "traspuesta", "fr": "transposée", "it": "trasposta", "pt-BR": "transposta", "id": "transpos", "ko": "전치", "zh-TW": "轉置" }, aliases: [], why: null },
-    { id: "det", chars: ["det"], ascii: [], latex: ["\\det"], field: "matrix", stage: "univ", kind: "compute", via: "engine", ins: "det()",
-        name: { en: "determinant", ja: "行列式", "de": "Determinante", "es": "determinante", "fr": "déterminant", "it": "determinante", "pt-BR": "determinante", "id": "determinan", "ko": "행렬식", "zh-TW": "行列式" }, reading: { en: "determinant", ja: "ぎょうれつしき", "de": "Determinante", "es": "determinante", "fr": "déterminant", "it": "determinante", "pt-BR": "determinante", "id": "determinan", "ko": "행렬식", "zh-TW": "行列式" }, aliases: [], why: null },
-    { id: "trace", chars: ["tr"], ascii: [], latex: ["\\operatorname{tr}"], field: "matrix", stage: "univ", kind: "compute", via: "engine", ins: "tr()",
-        name: { en: "trace", ja: "トレース（跡）", "de": "Spur", "es": "traza", "fr": "trace", "it": "traccia", "pt-BR": "traço", "id": "trace (teras)", "ko": "대각합", "zh-TW": "跡" }, reading: { en: "trace", ja: "とれーす", "de": "Spur", "es": "traza", "fr": "trace", "it": "traccia", "pt-BR": "traço", "id": "trace", "ko": "트레이스", "zh-TW": "跡" }, aliases: [], why: null },
-    { id: "rank", chars: ["rank"], ascii: [], latex: ["\\operatorname{rank}"], field: "matrix", stage: "univ", kind: "split", via: "engine", ins: "rank()",
-        name: { en: "rank", ja: "階数（ランク）", "de": "Rang", "es": "rango", "fr": "rang", "it": "rango", "pt-BR": "posto", "id": "rank", "ko": "계수", "zh-TW": "秩" }, reading: { en: "rank", ja: "らんく", "de": "Rang", "es": "rango", "fr": "rang", "it": "rango", "pt-BR": "posto", "id": "rank", "ko": "랭크", "zh-TW": "秩" }, aliases: [], why: null },
-    { id: "identity-matrix", chars: ["I"], ascii: [], latex: ["I", "E"], field: "matrix", stage: "univ", kind: "split", via: "engine", ins: "I()",
-        name: { en: "identity matrix", ja: "単位行列", "de": "Einheitsmatrix", "es": "matriz identidad", "fr": "matrice identité", "it": "matrice identità", "pt-BR": "matriz identidade", "id": "matriks identitas", "ko": "단위행렬", "zh-TW": "單位矩陣" }, reading: { en: "identity", ja: "たんいぎょうれつ", "de": "Einheitsmatrix", "es": "identidad", "fr": "identité", "it": "identità", "pt-BR": "identidade", "id": "identitas", "ko": "단위행렬", "zh-TW": "單位矩陣" }, aliases: [], why: null },
-    { id: "angle-brackets", chars: ["⟨", "⟩"], ascii: [], latex: ["\\langle\\rangle"], field: "vector", stage: "univ", kind: "notation", via: "none", ins: "",
-        name: { en: "angle brackets", ja: "山かっこ（内積）", "de": "spitze Klammern", "es": "corchetes angulares", "fr": "chevrons", "it": "parentesi angolari", "pt-BR": "colchetes angulares", "id": "kurung sudut", "ko": "꺾쇠괄호", "zh-TW": "角括號" }, reading: { en: "angle brackets", ja: "やまかっこ", "de": "spitze Klammern", "es": "corchetes angulares", "fr": "chevrons", "it": "parentesi angolari", "pt-BR": "colchetes angulares", "id": "kurung sudut", "ko": "꺾쇠괄호", "zh-TW": "角括號" }, aliases: [], why: { en: "QCalc writes dot(a, b).", ja: "QCalc では dot(a, b) と書く。", de: "QCalc schreibt dot(a, b).", es: "QCalc escribe dot(a, b).", fr: "QCalc écrit dot(a, b).", it: "QCalc scrive dot(a, b).", 'pt-BR': "O QCalc escreve dot(a, b).", id: "QCalc menulis dot(a, b).", ko: "QCalc에서는 dot(a, b)로 씁니다.", 'zh-TW': "QCalc 寫成 dot(a, b)。" } },
-    { id: "tensor", chars: ["⊗"], ascii: [], latex: ["\\otimes"], field: "matrix", stage: "adv", kind: "notation", via: "none", ins: "",
-        name: { en: "tensor product", ja: "テンソル積", "de": "Tensorprodukt", "es": "producto tensorial", "fr": "produit tensoriel", "it": "prodotto tensoriale", "pt-BR": "produto tensorial", "id": "hasil kali tensor", "ko": "텐서곱", "zh-TW": "張量積" }, reading: { en: "tensor", ja: "てんそるせき", "de": "Tensor", "es": "tensor", "fr": "tensoriel", "it": "tensore", "pt-BR": "tensor", "id": "tensor", "ko": "텐서", "zh-TW": "張量" }, aliases: [], why: { en: "Not in QCalc.", ja: "QCalc にはない。", de: "Nicht in QCalc.", es: "No está en QCalc.", fr: "Absent de QCalc.", it: "Non presente in QCalc.", 'pt-BR': "Não existe no QCalc.", id: "Tidak ada di QCalc.", ko: "QCalc에는 없습니다.", 'zh-TW': "QCalc 沒有此功能。" } },
-    { id: "conjugate", chars: ["z̄"], ascii: [], latex: ["\\overline{z}", "z^{*}"], field: "complex", stage: "hs", kind: "compute", via: "engine", ins: "z̄()",
-        name: { en: "complex conjugate", ja: "共役複素数", "de": "konjugiert komplex", "es": "conjugado complejo", "fr": "conjugué", "it": "coniugato complesso", "pt-BR": "conjugado complexo", "id": "konjugat kompleks", "ko": "켤레복소수", "zh-TW": "共軛複數" }, reading: { en: "conjugate of", ja: "きょうやく", "de": "konjugiert", "es": "conjugado de", "fr": "conjugué de", "it": "coniugato di", "pt-BR": "conjugado de", "id": "konjugat dari", "ko": "켤레", "zh-TW": "的共軛" }, aliases: [], why: null },
-    { id: "re", chars: ["Re"], ascii: [], latex: ["\\operatorname{Re}"], field: "complex", stage: "univ", kind: "compute", via: "engine", ins: "Re()",
-        name: { en: "real part", ja: "実部", "de": "Realteil", "es": "parte real", "fr": "partie réelle", "it": "parte reale", "pt-BR": "parte real", "id": "bagian real", "ko": "실수부", "zh-TW": "實部" }, reading: { en: "real part of", ja: "じつぶ", "de": "Realteil von", "es": "parte real de", "fr": "partie réelle de", "it": "parte reale di", "pt-BR": "parte real de", "id": "bagian real dari", "ko": "실수부", "zh-TW": "的實部" }, aliases: [], why: null },
-    { id: "im", chars: ["Im"], ascii: [], latex: ["\\operatorname{Im}"], field: "complex", stage: "univ", kind: "compute", via: "engine", ins: "Im()",
-        name: { en: "imaginary part", ja: "虚部", "de": "Imaginärteil", "es": "parte imaginaria", "fr": "partie imaginaire", "it": "parte immaginaria", "pt-BR": "parte imaginária", "id": "bagian imajiner", "ko": "허수부", "zh-TW": "虛部" }, reading: { en: "imaginary part of", ja: "きょぶ", "de": "Imaginärteil von", "es": "parte imaginaria de", "fr": "partie imaginaire de", "it": "parte immaginaria di", "pt-BR": "parte imaginária de", "id": "bagian imajiner dari", "ko": "허수부", "zh-TW": "的虛部" }, aliases: [], why: null },
-    { id: "arg", chars: ["arg"], ascii: [], latex: ["\\arg"], field: "complex", stage: "hs", kind: "compute", via: "engine", ins: "arg()",
-        name: { en: "argument (of a complex number)", ja: "偏角", "de": "Argument (einer komplexen Zahl)", "es": "argumento (de un número complejo)", "fr": "argument (d’un nombre complexe)", "it": "argomento (di un numero complesso)", "pt-BR": "argumento (de um número complexo)", "id": "argumen (bilangan kompleks)", "ko": "편각 (복소수)", "zh-TW": "輻角（複數）" }, reading: { en: "argument of", ja: "へんかく", "de": "Argument von", "es": "argumento de", "fr": "argument de", "it": "argomento di", "pt-BR": "argumento de", "id": "argumen dari", "ko": "편각", "zh-TW": "的輻角" }, aliases: [], why: null },
-    { id: "combination", chars: ["ₙCᵣ"], ascii: [], latex: ["\\binom{n}{r}", "{}_{n}\\mathrm{C}_{r}"], field: "combinatorics", stage: "hs", kind: "compute", via: "engine", ins: "",
-        name: { en: "combinations", ja: "組合せ", "de": "Kombinationen", "es": "combinaciones", "fr": "combinaisons", "it": "combinazioni", "pt-BR": "combinações", "id": "kombinasi", "ko": "조합", "zh-TW": "組合" }, reading: { en: "n choose r", ja: "えぬしーあーる", "de": "n über r", "es": "n sobre r", "fr": "r parmi n", "it": "n su r", "pt-BR": "n escolhe r", "id": "kombinasi r dari n", "ko": "n 씨 r", "zh-TW": "n 取 r" }, aliases: [], why: null },
-    { id: "permutation", chars: ["ₙPᵣ"], ascii: [], latex: ["{}_{n}\\mathrm{P}_{r}"], field: "combinatorics", stage: "hs", kind: "compute", via: "engine", ins: "",
-        name: { en: "permutations", ja: "順列", "de": "Variationen", "es": "variaciones", "fr": "arrangements", "it": "disposizioni", "pt-BR": "arranjos", "id": "permutasi", "ko": "순열", "zh-TW": "排列" }, reading: { en: "n P r", ja: "えぬぴーあーる", "de": "n P r", "es": "n P r", "fr": "n P r", "it": "n P r", "pt-BR": "n P r", "id": "permutasi r dari n", "ko": "n 피 r", "zh-TW": "n P r" }, aliases: [], why: null },
-    { id: "repeated-combination", chars: ["ₙHᵣ"], ascii: [], latex: ["{}_{n}\\mathrm{H}_{r}"], field: "combinatorics", stage: "hs", kind: "compute", via: "engine", ins: "",
-        name: { en: "combinations with repetition", ja: "重複組合せ", "de": "Kombinationen mit Wiederholung", "es": "combinaciones con repetición", "fr": "combinaisons avec répétition", "it": "combinazioni con ripetizione", "pt-BR": "combinações com repetição", "id": "kombinasi dengan pengulangan", "ko": "중복조합", "zh-TW": "重複組合" }, reading: { en: "n H r", ja: "えぬえいちあーる", "de": "n H r", "es": "n H r", "fr": "n H r", "it": "n H r", "pt-BR": "n H r", "id": "n H r", "ko": "n 에이치 r", "zh-TW": "n H r" }, aliases: [], why: null },
-    { id: "probability", chars: ["P"], ascii: [], latex: ["P(A)"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
-        name: { en: "probability", ja: "確率", "de": "Wahrscheinlichkeit", "es": "probabilidad", "fr": "probabilité", "it": "probabilità", "pt-BR": "probabilidade", "id": "peluang", "ko": "확률", "zh-TW": "機率" }, reading: { en: "probability of", ja: "かくりつ", "de": "Wahrscheinlichkeit von", "es": "probabilidad de", "fr": "probabilité de", "it": "probabilità di", "pt-BR": "probabilidade de", "id": "peluang dari", "ko": "확률", "zh-TW": "的機率" }, aliases: [], why: { en: "Names a probability; QCalc computes the numbers that make it (comb, fractions).", ja: "確率の名前。QCalc はそれを作る数（comb、分数）を計算する。", de: "Benennt eine Wahrscheinlichkeit; QCalc berechnet die Zahlen, aus denen sie besteht (comb, Brüche).", es: "Nombra una probabilidad; QCalc calcula los números que la forman (comb, fracciones).", fr: "Nomme une probabilité ; QCalc calcule les nombres qui la forment (comb, fractions).", it: "Indica una probabilità; QCalc calcola i numeri che la formano (comb, frazioni).", 'pt-BR': "Nomeia uma probabilidade; o QCalc calcula os números que a formam (comb, frações).", id: "Menamai sebuah peluang; QCalc menghitung bilangan yang membentuknya (comb, pecahan).", ko: "확률의 이름입니다. QCalc는 그것을 이루는 수(comb, 분수)를 계산합니다.", 'zh-TW': "機率的名稱；QCalc 計算組成它的數（comb、分數）。" } },
-    { id: "conditional", chars: ["P(A|B)", "P_A(B)"], ascii: [], latex: ["P(A\\mid B)", "P_{A}(B)"], field: "probability", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "conditional probability", ja: "条件付き確率", "de": "bedingte Wahrscheinlichkeit", "es": "probabilidad condicionada", "fr": "probabilité conditionnelle", "it": "probabilità condizionata", "pt-BR": "probabilidade condicional", "id": "peluang bersyarat", "ko": "조건부 확률", "zh-TW": "條件機率" }, reading: { en: "probability of A given B", ja: "じょうけんつきかくりつ", "de": "Wahrscheinlichkeit von A unter B", "es": "probabilidad de A dado B", "fr": "probabilité de A sachant B", "it": "probabilità di A dato B", "pt-BR": "probabilidade de A dado B", "id": "peluang A jika B", "ko": "B일 때 A의 확률", "zh-TW": "在 B 下 A 的機率" }, aliases: [], why: null },
-    { id: "expectation", chars: ["E(X)"], ascii: [], latex: ["E(X)", "\\mathbb{E}[X]"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
-        name: { en: "expected value", ja: "期待値", "de": "Erwartungswert", "es": "esperanza", "fr": "espérance", "it": "valore atteso", "pt-BR": "valor esperado", "id": "nilai harapan", "ko": "기댓값", "zh-TW": "期望值" }, reading: { en: "expected value of", ja: "きたいち", "de": "Erwartungswert von", "es": "esperanza de", "fr": "espérance de", "it": "valore atteso di", "pt-BR": "valor esperado de", "id": "nilai harapan dari", "ko": "기댓값", "zh-TW": "的期望值" }, aliases: [], why: { en: "Names a value; QCalc computes the sum that makes it.", ja: "値の名前。QCalc はそれを作る和を計算する。", de: "Benennt einen Wert; QCalc berechnet die Summe, aus der er besteht.", es: "Nombra un valor; QCalc calcula la suma que lo forma.", fr: "Nomme une valeur ; QCalc calcule la somme qui la forme.", it: "Indica un valore; QCalc calcola la somma che lo forma.", 'pt-BR': "Nomeia um valor; o QCalc calcula a soma que o forma.", id: "Menamai sebuah nilai; QCalc menghitung jumlah yang membentuknya.", ko: "값의 이름입니다. QCalc는 그것을 이루는 합을 계산합니다.", 'zh-TW': "值的名稱；QCalc 計算組成它的和。" } },
-    { id: "variance", chars: ["V(X)"], ascii: [], latex: ["V(X)", "\\operatorname{Var}(X)"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
-        name: { en: "variance", ja: "分散", "de": "Varianz", "es": "varianza", "fr": "variance", "it": "varianza", "pt-BR": "variância", "id": "variansi", "ko": "분산", "zh-TW": "變異數" }, reading: { en: "variance of", ja: "ぶんさん", "de": "Varianz von", "es": "varianza de", "fr": "variance de", "it": "varianza di", "pt-BR": "variância de", "id": "variansi dari", "ko": "분산", "zh-TW": "的變異數" }, aliases: [], why: { en: "Names a value; QCalc's statistics compute it from data.", ja: "値の名前。QCalc の統計はデータから計算する。", de: "Benennt einen Wert; die Statistik von QCalc berechnet ihn aus Daten.", es: "Nombra un valor; la estadística de QCalc lo calcula a partir de datos.", fr: "Nomme une valeur ; les statistiques de QCalc la calculent à partir de données.", it: "Indica un valore; la statistica di QCalc lo calcola dai dati.", 'pt-BR': "Nomeia um valor; a estatística do QCalc o calcula a partir de dados.", id: "Menamai sebuah nilai; statistik QCalc menghitungnya dari data.", ko: "값의 이름입니다. QCalc의 통계가 데이터로 계산합니다.", 'zh-TW': "值的名稱；QCalc 的統計從資料計算它。" } },
-    { id: "mean-bar", chars: ["x̄"], ascii: [], latex: ["\\bar{x}", "\\overline{x}"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
-        name: { en: "mean (bar)", ja: "平均（バー）", "de": "Mittelwert (Querstrich)", "es": "media (barra)", "fr": "moyenne (barre)", "it": "media (barra)", "pt-BR": "média (barra)", "id": "rata-rata (garis atas)", "ko": "평균 (윗줄)", "zh-TW": "平均（上橫線）" }, reading: { en: "x bar", ja: "えっくすばー", "de": "x quer", "es": "x barra", "fr": "x barre", "it": "x barrato", "pt-BR": "x barra", "id": "x bar", "ko": "엑스 바", "zh-TW": "x bar" }, aliases: [], why: { en: "A mark on a name; QCalc computes mean(…) of data.", ja: "名前に付ける印。QCalc は mean(…) で平均を計算する。", de: "Ein Zeichen an einem Namen; QCalc berechnet mean(…) von Daten.", es: "Una marca sobre un nombre; QCalc calcula mean(…) de datos.", fr: "Une marque sur un nom ; QCalc calcule mean(…) de données.", it: "Un segno su un nome; QCalc calcola mean(…) dei dati.", 'pt-BR': "Uma marca sobre um nome; o QCalc calcula mean(…) de dados.", id: "Tanda pada sebuah nama; QCalc menghitung mean(…) dari data.", ko: "이름에 붙이는 표시입니다. QCalc는 mean(…)으로 데이터의 평균을 계산합니다.", 'zh-TW': "加在名稱上的記號；QCalc 用 mean(…) 計算資料的平均。" } },
-    { id: "normal-dist", chars: ["N(μ, σ²)"], ascii: [], latex: ["N(\\mu,\\sigma^2)"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
-        name: { en: "normal distribution", ja: "正規分布", "de": "Normalverteilung", "es": "distribución normal", "fr": "loi normale", "it": "distribuzione normale", "pt-BR": "distribuição normal", "id": "distribusi normal", "ko": "정규분포", "zh-TW": "常態分布" }, reading: { en: "normal distribution", ja: "せいきぶんぷ", "de": "Normalverteilung", "es": "distribución normal", "fr": "loi normale", "it": "distribuzione normale", "pt-BR": "distribuição normal", "id": "distribusi normal", "ko": "정규분포", "zh-TW": "常態分布" }, aliases: [], why: { en: "Names a distribution; QCalc's statistics tools compute with it.", ja: "分布の名前。QCalc の統計の道具で計算する。", de: "Benennt eine Verteilung; die Statistikwerkzeuge von QCalc rechnen damit.", es: "Nombra una distribución; las herramientas de estadística de QCalc calculan con ella.", fr: "Nomme une loi ; les outils de statistiques de QCalc calculent avec elle.", it: "Indica una distribuzione; gli strumenti di statistica di QCalc calcolano con essa.", 'pt-BR': "Nomeia uma distribuição; as ferramentas de estatística do QCalc calculam com ela.", id: "Menamai sebuah distribusi; alat statistik QCalc menghitung dengannya.", ko: "분포의 이름입니다. QCalc의 통계 도구로 계산합니다.", 'zh-TW': "分布的名稱；QCalc 的統計工具用它計算。" } },
-    { id: "binomial-dist", chars: ["B(n, p)"], ascii: [], latex: ["B(n,p)"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
-        name: { en: "binomial distribution", ja: "二項分布", "de": "Binomialverteilung", "es": "distribución binomial", "fr": "loi binomiale", "it": "distribuzione binomiale", "pt-BR": "distribuição binomial", "id": "distribusi binomial", "ko": "이항분포", "zh-TW": "二項分布" }, reading: { en: "binomial distribution", ja: "にこうぶんぷ", "de": "Binomialverteilung", "es": "distribución binomial", "fr": "loi binomiale", "it": "distribuzione binomiale", "pt-BR": "distribuição binomial", "id": "distribusi binomial", "ko": "이항분포", "zh-TW": "二項分布" }, aliases: [], why: { en: "Names a distribution.", ja: "分布の名前。", de: "Benennt eine Verteilung.", es: "Nombra una distribución.", fr: "Nomme une loi.", it: "Indica una distribuzione.", 'pt-BR': "Nomeia uma distribuição.", id: "Menamai sebuah distribusi.", ko: "분포의 이름입니다.", 'zh-TW': "分布的名稱。" } },
-    { id: "distributed", chars: ["∼"], ascii: [], latex: ["\\sim"], field: "probability", stage: "univ", kind: "notation", via: "none", ins: "",
-        name: { en: "is distributed as; similar", ja: "分布に従う・相似", "de": "ist verteilt wie; ähnlich", "es": "se distribuye como; semejante", "fr": "suit la loi ; semblable", "it": "si distribuisce come; simile", "pt-BR": "segue a distribuição; semelhante", "id": "berdistribusi; sebangun", "ko": "분포를 따른다; 닮음", "zh-TW": "服從分布；相似" }, reading: { en: "tilde", ja: "にょろ", "de": "Tilde", "es": "tilde", "fr": "tilde", "it": "tilde", "pt-BR": "til", "id": "tilde", "ko": "물결표", "zh-TW": "波浪號" }, aliases: [], why: { en: "A statement.", ja: "主張。", de: "Eine Aussage.", es: "Una afirmación.", fr: "Une affirmation.", it: "Un’affermazione.", 'pt-BR': "Uma afirmação.", id: "Sebuah pernyataan.", ko: "주장입니다.", 'zh-TW': "是敘述。" } },
-    { id: "angle", chars: ["∠"], ascii: [], latex: ["\\angle"], field: "geometry", stage: "jhs", kind: "split", via: "engine", ins: "∠",
-        name: { en: "angle", ja: "角", "de": "Winkel", "es": "ángulo", "fr": "angle", "it": "angolo", "pt-BR": "ângulo", "id": "sudut", "ko": "각", "zh-TW": "角" }, reading: { en: "angle", ja: "かく", "de": "Winkel", "es": "ángulo", "fr": "angle", "it": "angolo", "pt-BR": "ângulo", "id": "sudut", "ko": "각", "zh-TW": "角" }, aliases: ["polar", "cis"], why: null },
-    { id: "triangle", chars: ["△"], ascii: [], latex: ["\\triangle"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
-        name: { en: "triangle", ja: "三角形", "de": "Dreieck", "es": "triángulo", "fr": "triangle", "it": "triangolo", "pt-BR": "triângulo", "id": "segitiga", "ko": "삼각형", "zh-TW": "三角形" }, reading: { en: "triangle", ja: "さんかっけい", "de": "Dreieck", "es": "triángulo", "fr": "triangle", "it": "triangolo", "pt-BR": "triângulo", "id": "segitiga", "ko": "삼각형", "zh-TW": "三角形" }, aliases: [], why: { en: "Names a figure.", ja: "図形の名前。", de: "Benennt eine Figur.", es: "Nombra una figura.", fr: "Nomme une figure.", it: "Dà il nome a una figura.", 'pt-BR': "Dá nome a uma figura.", id: "Menamai sebuah bangun.", ko: "도형의 이름입니다.", 'zh-TW': "圖形的名稱。" } },
-    { id: "perpendicular", chars: ["⊥"], ascii: [], latex: ["\\perp"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
-        name: { en: "perpendicular", ja: "垂直", "de": "senkrecht", "es": "perpendicular", "fr": "perpendiculaire", "it": "perpendicolare", "pt-BR": "perpendicular", "id": "tegak lurus", "ko": "수직", "zh-TW": "垂直" }, reading: { en: "is perpendicular to", ja: "すいちょく", "de": "steht senkrecht auf", "es": "es perpendicular a", "fr": "est perpendiculaire à", "it": "è perpendicolare a", "pt-BR": "é perpendicular a", "id": "tegak lurus pada", "ko": "수직이다", "zh-TW": "垂直於" }, aliases: [], why: { en: "A statement about figures.", ja: "図形についての主張。", de: "Eine Aussage über Figuren.", es: "Una afirmación sobre figuras.", fr: "Une affirmation sur des figures.", it: "Un’affermazione su figure.", 'pt-BR': "Uma afirmação sobre figuras.", id: "Pernyataan tentang bangun.", ko: "도형에 대한 주장입니다.", 'zh-TW': "關於圖形的敘述。" } },
-    { id: "parallel", chars: ["∥"], ascii: [], latex: ["\\parallel"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
-        name: { en: "parallel", ja: "平行", "de": "parallel", "es": "paralelo", "fr": "parallèle", "it": "parallelo", "pt-BR": "paralelo", "id": "sejajar", "ko": "평행", "zh-TW": "平行" }, reading: { en: "is parallel to", ja: "へいこう", "de": "ist parallel zu", "es": "es paralelo a", "fr": "est parallèle à", "it": "è parallelo a", "pt-BR": "é paralelo a", "id": "sejajar dengan", "ko": "평행하다", "zh-TW": "平行於" }, aliases: [], why: { en: "A statement about figures.", ja: "図形についての主張。", de: "Eine Aussage über Figuren.", es: "Una afirmación sobre figuras.", fr: "Une affirmation sur des figures.", it: "Un’affermazione su figure.", 'pt-BR': "Uma afirmação sobre figuras.", id: "Pernyataan tentang bangun.", ko: "도형에 대한 주장입니다.", 'zh-TW': "關於圖形的敘述。" } },
-    { id: "congruent", chars: ["≅"], ascii: [], latex: ["\\cong"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
-        name: { en: "congruent", ja: "合同", "de": "kongruent", "es": "congruente", "fr": "isométrique", "it": "congruente", "pt-BR": "congruente", "id": "kongruen", "ko": "합동", "zh-TW": "全等" }, reading: { en: "is congruent to", ja: "ごうどう", "de": "ist kongruent zu", "es": "es congruente con", "fr": "est isométrique à", "it": "è congruente a", "pt-BR": "é congruente a", "id": "kongruen dengan", "ko": "합동이다", "zh-TW": "全等於" }, aliases: [], why: { en: "A statement about figures.", ja: "図形についての主張。", de: "Eine Aussage über Figuren.", es: "Una afirmación sobre figuras.", fr: "Une affirmation sur des figures.", it: "Un’affermazione su figure.", 'pt-BR': "Uma afirmação sobre figuras.", id: "Pernyataan tentang bangun.", ko: "도형에 대한 주장입니다.", 'zh-TW': "關於圖形的敘述。" } },
-    { id: "similar", chars: ["∽"], ascii: [], latex: ["\\backsim"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
-        name: { en: "similar", ja: "相似", "de": "ähnlich", "es": "semejante", "fr": "semblable", "it": "simile", "pt-BR": "semelhante", "id": "sebangun", "ko": "닮음", "zh-TW": "相似" }, reading: { en: "is similar to", ja: "そうじ", "de": "ist ähnlich zu", "es": "es semejante a", "fr": "est semblable à", "it": "è simile a", "pt-BR": "é semelhante a", "id": "sebangun dengan", "ko": "닮았다", "zh-TW": "相似於" }, aliases: [], why: { en: "A statement about figures.", ja: "図形についての主張。", de: "Eine Aussage über Figuren.", es: "Una afirmación sobre figuras.", fr: "Une affirmation sur des figures.", it: "Un’affermazione su figure.", 'pt-BR': "Uma afirmação sobre figuras.", id: "Pernyataan tentang bangun.", ko: "도형에 대한 주장입니다.", 'zh-TW': "關於圖形的敘述。" } },
-    { id: "arc", chars: ["⌒"], ascii: [], latex: ["\\overset{\\frown}{AB}"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
-        name: { en: "arc", ja: "弧", "de": "Bogen", "es": "arco", "fr": "arc", "it": "arco", "pt-BR": "arco", "id": "busur", "ko": "호", "zh-TW": "弧" }, reading: { en: "arc", ja: "こ", "de": "Bogen", "es": "arco", "fr": "arc", "it": "arco", "pt-BR": "arco", "id": "busur", "ko": "호", "zh-TW": "弧" }, aliases: [], why: { en: "Names a part of a circle.", ja: "円の一部の名前。", de: "Benennt einen Teil eines Kreises.", es: "Nombra una parte de una circunferencia.", fr: "Nomme une partie d’un cercle.", it: "Dà il nome a una parte di una circonferenza.", 'pt-BR': "Dá nome a uma parte de uma circunferência.", id: "Menamai bagian dari lingkaran.", ko: "원의 일부의 이름입니다.", 'zh-TW': "圓的一部分的名稱。" } },
-    { id: "ratio", chars: ["∶", ":"], ascii: [], latex: [":"], field: "arith", stage: "elem", kind: "notation", via: "none", ins: "",
-        name: { en: "ratio", ja: "比", "de": "Verhältnis", "es": "razón", "fr": "rapport", "it": "rapporto", "pt-BR": "razão", "id": "perbandingan", "ko": "비", "zh-TW": "比" }, reading: { en: "to", ja: "たい", "de": "zu", "es": "es a", "fr": "est à", "it": "sta a", "pt-BR": "está para", "id": "banding", "ko": "대", "zh-TW": "比" }, aliases: [], why: { en: "A pair of numbers, not one value: QCalc writes a/b for its value.", ja: "2 つの数の組で、1 つの値ではない。値は a/b で計算する。", de: "Ein Zahlenpaar, kein einzelner Wert: Für den Wert schreibt QCalc a/b.", es: "Un par de números, no un solo valor: para su valor, QCalc escribe a/b.", fr: "Une paire de nombres, pas une seule valeur : pour sa valeur, QCalc écrit a/b.", it: "Una coppia di numeri, non un valore: per il suo valore QCalc scrive a/b.", 'pt-BR': "Um par de números, não um único valor: para o valor, o QCalc escreve a/b.", id: "Pasangan dua bilangan, bukan satu nilai: untuk nilainya QCalc menulis a/b.", ko: "하나의 값이 아니라 두 수의 쌍입니다. 값은 a/b로 계산합니다.", 'zh-TW': "是兩個數的組，不是一個值：其值在 QCalc 中寫成 a/b。" } },
-    { id: "greek-alpha", chars: ["α"], ascii: [], latex: ["\\alpha"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter alpha", ja: "ギリシャ文字 アルファ", "de": "griechischer Buchstabe Alpha", "es": "letra griega alfa", "fr": "lettre grecque alpha", "it": "lettera greca alfa", "pt-BR": "letra grega alfa", "id": "huruf Yunani alfa", "ko": "그리스 문자 알파", "zh-TW": "希臘字母 alpha" }, reading: { en: "alpha", ja: "アルファ", "de": "Alpha", "es": "alfa", "fr": "alpha", "it": "alfa", "pt-BR": "alfa", "id": "alfa", "ko": "알파", "zh-TW": "alpha" }, aliases: [], why: null },
-    { id: "greek-beta", chars: ["β"], ascii: [], latex: ["\\beta"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter beta", ja: "ギリシャ文字 ベータ", "de": "griechischer Buchstabe Beta", "es": "letra griega beta", "fr": "lettre grecque bêta", "it": "lettera greca beta", "pt-BR": "letra grega beta", "id": "huruf Yunani beta", "ko": "그리스 문자 베타", "zh-TW": "希臘字母 beta" }, reading: { en: "beta", ja: "ベータ", "de": "Beta", "es": "beta", "fr": "bêta", "it": "beta", "pt-BR": "beta", "id": "beta", "ko": "베타", "zh-TW": "beta" }, aliases: [], why: null },
-    { id: "greek-gamma", chars: ["γ"], ascii: [], latex: ["\\gamma"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter gamma", ja: "ギリシャ文字 ガンマ", "de": "griechischer Buchstabe Gamma", "es": "letra griega gamma", "fr": "lettre grecque gamma", "it": "lettera greca gamma", "pt-BR": "letra grega gama", "id": "huruf Yunani gamma", "ko": "그리스 문자 감마", "zh-TW": "希臘字母 gamma" }, reading: { en: "gamma", ja: "ガンマ", "de": "Gamma", "es": "gamma", "fr": "gamma", "it": "gamma", "pt-BR": "gama", "id": "gamma", "ko": "감마", "zh-TW": "gamma" }, aliases: [], why: null },
-    { id: "greek-delta", chars: ["δ"], ascii: [], latex: ["\\delta"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter delta", ja: "ギリシャ文字 デルタ", "de": "griechischer Buchstabe Delta", "es": "letra griega delta", "fr": "lettre grecque delta", "it": "lettera greca delta", "pt-BR": "letra grega delta", "id": "huruf Yunani delta", "ko": "그리스 문자 델타", "zh-TW": "希臘字母 delta" }, reading: { en: "delta", ja: "デルタ", "de": "Delta", "es": "delta", "fr": "delta", "it": "delta", "pt-BR": "delta", "id": "delta", "ko": "델타", "zh-TW": "delta" }, aliases: [], why: null },
-    { id: "greek-epsilon", chars: ["ε"], ascii: [], latex: ["\\varepsilon"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter epsilon", ja: "ギリシャ文字 イプシロン", "de": "griechischer Buchstabe Epsilon", "es": "letra griega épsilon", "fr": "lettre grecque epsilon", "it": "lettera greca epsilon", "pt-BR": "letra grega épsilon", "id": "huruf Yunani epsilon", "ko": "그리스 문자 엡실론", "zh-TW": "希臘字母 epsilon" }, reading: { en: "epsilon", ja: "イプシロン", "de": "Epsilon", "es": "épsilon", "fr": "epsilon", "it": "epsilon", "pt-BR": "épsilon", "id": "epsilon", "ko": "엡실론", "zh-TW": "epsilon" }, aliases: [], why: null },
-    { id: "greek-zeta", chars: ["ζ"], ascii: [], latex: ["\\zeta"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter zeta", ja: "ギリシャ文字 ゼータ", "de": "griechischer Buchstabe Zeta", "es": "letra griega dseta", "fr": "lettre grecque zêta", "it": "lettera greca zeta", "pt-BR": "letra grega zeta", "id": "huruf Yunani zeta", "ko": "그리스 문자 제타", "zh-TW": "希臘字母 zeta" }, reading: { en: "zeta", ja: "ゼータ", "de": "Zeta", "es": "dseta", "fr": "zêta", "it": "zeta", "pt-BR": "zeta", "id": "zeta", "ko": "제타", "zh-TW": "zeta" }, aliases: [], why: null },
-    { id: "greek-eta", chars: ["η"], ascii: [], latex: ["\\eta"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter eta", ja: "ギリシャ文字 イータ", "de": "griechischer Buchstabe Eta", "es": "letra griega eta", "fr": "lettre grecque êta", "it": "lettera greca eta", "pt-BR": "letra grega eta", "id": "huruf Yunani eta", "ko": "그리스 문자 에타", "zh-TW": "希臘字母 eta" }, reading: { en: "eta", ja: "イータ", "de": "Eta", "es": "eta", "fr": "êta", "it": "eta", "pt-BR": "eta", "id": "eta", "ko": "에타", "zh-TW": "eta" }, aliases: [], why: null },
-    { id: "greek-theta", chars: ["θ"], ascii: [], latex: ["\\theta"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter theta", ja: "ギリシャ文字 シータ", "de": "griechischer Buchstabe Theta", "es": "letra griega theta", "fr": "lettre grecque thêta", "it": "lettera greca theta", "pt-BR": "letra grega teta", "id": "huruf Yunani theta", "ko": "그리스 문자 세타", "zh-TW": "希臘字母 theta" }, reading: { en: "theta", ja: "シータ", "de": "Theta", "es": "theta", "fr": "thêta", "it": "theta", "pt-BR": "teta", "id": "theta", "ko": "세타", "zh-TW": "theta" }, aliases: [], why: null },
-    { id: "greek-iota", chars: ["ι"], ascii: [], latex: ["\\iota"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter iota", ja: "ギリシャ文字 イオタ", "de": "griechischer Buchstabe Iota", "es": "letra griega iota", "fr": "lettre grecque iota", "it": "lettera greca iota", "pt-BR": "letra grega iota", "id": "huruf Yunani iota", "ko": "그리스 문자 이오타", "zh-TW": "希臘字母 iota" }, reading: { en: "iota", ja: "イオタ", "de": "Iota", "es": "iota", "fr": "iota", "it": "iota", "pt-BR": "iota", "id": "iota", "ko": "이오타", "zh-TW": "iota" }, aliases: [], why: null },
-    { id: "greek-kappa", chars: ["κ"], ascii: [], latex: ["\\kappa"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter kappa", ja: "ギリシャ文字 カッパ", "de": "griechischer Buchstabe Kappa", "es": "letra griega kappa", "fr": "lettre grecque kappa", "it": "lettera greca kappa", "pt-BR": "letra grega capa", "id": "huruf Yunani kappa", "ko": "그리스 문자 카파", "zh-TW": "希臘字母 kappa" }, reading: { en: "kappa", ja: "カッパ", "de": "Kappa", "es": "kappa", "fr": "kappa", "it": "kappa", "pt-BR": "capa", "id": "kappa", "ko": "카파", "zh-TW": "kappa" }, aliases: [], why: null },
-    { id: "greek-lambda", chars: ["λ"], ascii: [], latex: ["\\lambda"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter lambda", ja: "ギリシャ文字 ラムダ", "de": "griechischer Buchstabe Lambda", "es": "letra griega lambda", "fr": "lettre grecque lambda", "it": "lettera greca lambda", "pt-BR": "letra grega lambda", "id": "huruf Yunani lambda", "ko": "그리스 문자 람다", "zh-TW": "希臘字母 lambda" }, reading: { en: "lambda", ja: "ラムダ", "de": "Lambda", "es": "lambda", "fr": "lambda", "it": "lambda", "pt-BR": "lambda", "id": "lambda", "ko": "람다", "zh-TW": "lambda" }, aliases: [], why: null },
-    { id: "greek-mu", chars: ["μ"], ascii: [], latex: ["\\mu"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter mu", ja: "ギリシャ文字 ミュー", "de": "griechischer Buchstabe My", "es": "letra griega mu", "fr": "lettre grecque mu", "it": "lettera greca mu", "pt-BR": "letra grega mi", "id": "huruf Yunani mu", "ko": "그리스 문자 뮤", "zh-TW": "希臘字母 mu" }, reading: { en: "mu", ja: "ミュー", "de": "My", "es": "mu", "fr": "mu", "it": "mu", "pt-BR": "mi", "id": "mu", "ko": "뮤", "zh-TW": "mu" }, aliases: [], why: null },
-    { id: "greek-nu", chars: ["ν"], ascii: [], latex: ["\\nu"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter nu", ja: "ギリシャ文字 ニュー", "de": "griechischer Buchstabe Ny", "es": "letra griega nu", "fr": "lettre grecque nu", "it": "lettera greca nu", "pt-BR": "letra grega ni", "id": "huruf Yunani nu", "ko": "그리스 문자 뉴", "zh-TW": "希臘字母 nu" }, reading: { en: "nu", ja: "ニュー", "de": "Ny", "es": "nu", "fr": "nu", "it": "nu", "pt-BR": "ni", "id": "nu", "ko": "뉴", "zh-TW": "nu" }, aliases: [], why: null },
-    { id: "greek-xi", chars: ["ξ"], ascii: [], latex: ["\\xi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter xi", ja: "ギリシャ文字 グザイ（クシー）", "de": "griechischer Buchstabe Xi", "es": "letra griega xi", "fr": "lettre grecque xi", "it": "lettera greca xi", "pt-BR": "letra grega csi", "id": "huruf Yunani xi", "ko": "그리스 문자 크시", "zh-TW": "希臘字母 xi" }, reading: { en: "xi", ja: "グザイ（クシー）", "de": "Xi", "es": "xi", "fr": "xi", "it": "xi", "pt-BR": "csi", "id": "xi", "ko": "크시", "zh-TW": "xi" }, aliases: [], why: null },
-    { id: "greek-omicron", chars: ["ο"], ascii: [], latex: ["o"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter omicron", ja: "ギリシャ文字 オミクロン", "de": "griechischer Buchstabe Omikron", "es": "letra griega ómicron", "fr": "lettre grecque omicron", "it": "lettera greca omicron", "pt-BR": "letra grega ômicron", "id": "huruf Yunani omikron", "ko": "그리스 문자 오미크론", "zh-TW": "希臘字母 omicron" }, reading: { en: "omicron", ja: "オミクロン", "de": "Omikron", "es": "ómicron", "fr": "omicron", "it": "omicron", "pt-BR": "ômicron", "id": "omikron", "ko": "오미크론", "zh-TW": "omicron" }, aliases: [], why: null },
-    { id: "greek-rho", chars: ["ρ"], ascii: [], latex: ["\\rho"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter rho", ja: "ギリシャ文字 ロー", "de": "griechischer Buchstabe Rho", "es": "letra griega rho", "fr": "lettre grecque rhô", "it": "lettera greca rho", "pt-BR": "letra grega rô", "id": "huruf Yunani rho", "ko": "그리스 문자 로", "zh-TW": "希臘字母 rho" }, reading: { en: "rho", ja: "ロー", "de": "Rho", "es": "rho", "fr": "rhô", "it": "rho", "pt-BR": "rô", "id": "rho", "ko": "로", "zh-TW": "rho" }, aliases: [], why: null },
-    { id: "greek-sigma", chars: ["σ"], ascii: [], latex: ["\\sigma"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter sigma", ja: "ギリシャ文字 シグマ", "de": "griechischer Buchstabe Sigma", "es": "letra griega sigma", "fr": "lettre grecque sigma", "it": "lettera greca sigma", "pt-BR": "letra grega sigma", "id": "huruf Yunani sigma", "ko": "그리스 문자 시그마", "zh-TW": "希臘字母 sigma" }, reading: { en: "sigma", ja: "シグマ", "de": "Sigma", "es": "sigma", "fr": "sigma", "it": "sigma", "pt-BR": "sigma", "id": "sigma", "ko": "시그마", "zh-TW": "sigma" }, aliases: [], why: null },
-    { id: "greek-tau", chars: ["τ"], ascii: [], latex: ["\\tau"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter tau", ja: "ギリシャ文字 タウ", "de": "griechischer Buchstabe Tau", "es": "letra griega tau", "fr": "lettre grecque tau", "it": "lettera greca tau", "pt-BR": "letra grega tau", "id": "huruf Yunani tau", "ko": "그리스 문자 타우", "zh-TW": "希臘字母 tau" }, reading: { en: "tau", ja: "タウ", "de": "Tau", "es": "tau", "fr": "tau", "it": "tau", "pt-BR": "tau", "id": "tau", "ko": "타우", "zh-TW": "tau" }, aliases: [], why: null },
-    { id: "greek-upsilon", chars: ["υ"], ascii: [], latex: ["\\upsilon"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter upsilon", ja: "ギリシャ文字 ウプシロン", "de": "griechischer Buchstabe Ypsilon", "es": "letra griega ípsilon", "fr": "lettre grecque upsilon", "it": "lettera greca ipsilon", "pt-BR": "letra grega ípsilon", "id": "huruf Yunani upsilon", "ko": "그리스 문자 입실론", "zh-TW": "希臘字母 upsilon" }, reading: { en: "upsilon", ja: "ウプシロン", "de": "Ypsilon", "es": "ípsilon", "fr": "upsilon", "it": "ipsilon", "pt-BR": "ípsilon", "id": "upsilon", "ko": "입실론", "zh-TW": "upsilon" }, aliases: [], why: null },
-    { id: "greek-phi", chars: ["φ"], ascii: [], latex: ["\\varphi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter phi", ja: "ギリシャ文字 ファイ", "de": "griechischer Buchstabe Phi", "es": "letra griega fi", "fr": "lettre grecque phi", "it": "lettera greca phi", "pt-BR": "letra grega fi", "id": "huruf Yunani phi", "ko": "그리스 문자 파이 (φ)", "zh-TW": "希臘字母 phi" }, reading: { en: "phi", ja: "ファイ", "de": "Phi", "es": "fi", "fr": "phi", "it": "phi", "pt-BR": "fi", "id": "phi", "ko": "파이", "zh-TW": "phi" }, aliases: [], why: null },
-    { id: "greek-chi", chars: ["χ"], ascii: [], latex: ["\\chi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter chi", ja: "ギリシャ文字 カイ", "de": "griechischer Buchstabe Chi", "es": "letra griega ji", "fr": "lettre grecque khi", "it": "lettera greca chi", "pt-BR": "letra grega qui", "id": "huruf Yunani chi", "ko": "그리스 문자 카이", "zh-TW": "希臘字母 chi" }, reading: { en: "chi", ja: "カイ", "de": "Chi", "es": "ji", "fr": "khi", "it": "chi", "pt-BR": "qui", "id": "chi", "ko": "카이", "zh-TW": "chi" }, aliases: [], why: null },
-    { id: "greek-psi", chars: ["ψ"], ascii: [], latex: ["\\psi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter psi", ja: "ギリシャ文字 プサイ", "de": "griechischer Buchstabe Psi", "es": "letra griega psi", "fr": "lettre grecque psi", "it": "lettera greca psi", "pt-BR": "letra grega psi", "id": "huruf Yunani psi", "ko": "그리스 문자 프사이", "zh-TW": "希臘字母 psi" }, reading: { en: "psi", ja: "プサイ", "de": "Psi", "es": "psi", "fr": "psi", "it": "psi", "pt-BR": "psi", "id": "psi", "ko": "프사이", "zh-TW": "psi" }, aliases: [], why: null },
-    { id: "greek-omega", chars: ["ω"], ascii: [], latex: ["\\omega"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter omega", ja: "ギリシャ文字 オメガ", "de": "griechischer Buchstabe Omega", "es": "letra griega omega", "fr": "lettre grecque oméga", "it": "lettera greca omega", "pt-BR": "letra grega ômega", "id": "huruf Yunani omega", "ko": "그리스 문자 오메가", "zh-TW": "希臘字母 omega" }, reading: { en: "omega", ja: "オメガ", "de": "Omega", "es": "omega", "fr": "oméga", "it": "omega", "pt-BR": "ômega", "id": "omega", "ko": "오메가", "zh-TW": "omega" }, aliases: [], why: null },
-    { id: "greek-theta-capital", chars: ["Θ"], ascii: [], latex: ["\\Theta"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter Theta", ja: "ギリシャ文字 シータ（大文字）", "de": "griechischer Buchstabe Theta (groß)", "es": "letra griega Theta (mayúscula)", "fr": "lettre grecque Thêta (majuscule)", "it": "lettera greca Theta (maiuscola)", "pt-BR": "letra grega Teta (maiúscula)", "id": "huruf Yunani Theta (kapital)", "ko": "그리스 문자 대문자 세타", "zh-TW": "希臘字母大寫 Theta" }, reading: { en: "Theta", ja: "シータ（大文字）", "de": "großes Theta", "es": "Theta mayúscula", "fr": "Thêta majuscule", "it": "Theta maiuscola", "pt-BR": "Teta maiúsculo", "id": "Theta kapital", "ko": "대문자 세타", "zh-TW": "大寫 Theta" }, aliases: [], why: null },
-    { id: "greek-lambda-capital", chars: ["Λ"], ascii: [], latex: ["\\Lambda"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter Lambda", ja: "ギリシャ文字 ラムダ（大文字）", "de": "griechischer Buchstabe Lambda (groß)", "es": "letra griega Lambda (mayúscula)", "fr": "lettre grecque Lambda (majuscule)", "it": "lettera greca Lambda (maiuscola)", "pt-BR": "letra grega Lambda (maiúscula)", "id": "huruf Yunani Lambda (kapital)", "ko": "그리스 문자 대문자 람다", "zh-TW": "希臘字母大寫 Lambda" }, reading: { en: "Lambda", ja: "ラムダ（大文字）", "de": "großes Lambda", "es": "Lambda mayúscula", "fr": "Lambda majuscule", "it": "Lambda maiuscola", "pt-BR": "Lambda maiúsculo", "id": "Lambda kapital", "ko": "대문자 람다", "zh-TW": "大寫 Lambda" }, aliases: [], why: null },
-    { id: "greek-xi-capital", chars: ["Ξ"], ascii: [], latex: ["\\Xi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter Xi", ja: "ギリシャ文字 グザイ（大文字）", "de": "griechischer Buchstabe Xi (groß)", "es": "letra griega Xi (mayúscula)", "fr": "lettre grecque Xi (majuscule)", "it": "lettera greca Xi (maiuscola)", "pt-BR": "letra grega Csi (maiúscula)", "id": "huruf Yunani Xi (kapital)", "ko": "그리스 문자 대문자 크시", "zh-TW": "希臘字母大寫 Xi" }, reading: { en: "Xi", ja: "グザイ（大文字）", "de": "großes Xi", "es": "Xi mayúscula", "fr": "Xi majuscule", "it": "Xi maiuscola", "pt-BR": "Csi maiúsculo", "id": "Xi kapital", "ko": "대문자 크시", "zh-TW": "大寫 Xi" }, aliases: [], why: null },
-    { id: "greek-pi-capital", chars: ["Π"], ascii: [], latex: ["\\Pi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter Pi", ja: "ギリシャ文字 パイ（大文字）", "de": "griechischer Buchstabe Pi (groß)", "es": "letra griega Pi (mayúscula)", "fr": "lettre grecque Pi (majuscule)", "it": "lettera greca Pi (maiuscola)", "pt-BR": "letra grega Pi (maiúscula)", "id": "huruf Yunani Pi (kapital)", "ko": "그리스 문자 대문자 파이", "zh-TW": "希臘字母大寫 Pi" }, reading: { en: "Pi", ja: "パイ（大文字）", "de": "großes Pi", "es": "Pi mayúscula", "fr": "Pi majuscule", "it": "Pi maiuscola", "pt-BR": "Pi maiúsculo", "id": "Pi kapital", "ko": "대문자 파이", "zh-TW": "大寫 Pi" }, aliases: [], why: null },
-    { id: "greek-phi-capital", chars: ["Φ"], ascii: [], latex: ["\\Phi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter Phi", ja: "ギリシャ文字 ファイ（大文字）", "de": "griechischer Buchstabe Phi (groß)", "es": "letra griega Fi (mayúscula)", "fr": "lettre grecque Phi (majuscule)", "it": "lettera greca Phi (maiuscola)", "pt-BR": "letra grega Fi (maiúscula)", "id": "huruf Yunani Phi (kapital)", "ko": "그리스 문자 대문자 파이 (Φ)", "zh-TW": "希臘字母大寫 Phi" }, reading: { en: "Phi", ja: "ファイ（大文字）", "de": "großes Phi", "es": "Fi mayúscula", "fr": "Phi majuscule", "it": "Phi maiuscola", "pt-BR": "Fi maiúsculo", "id": "Phi kapital", "ko": "대문자 파이", "zh-TW": "大寫 Phi" }, aliases: [], why: null },
-    { id: "greek-psi-capital", chars: ["Ψ"], ascii: [], latex: ["\\Psi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter Psi", ja: "ギリシャ文字 プサイ（大文字）", "de": "griechischer Buchstabe Psi (groß)", "es": "letra griega Psi (mayúscula)", "fr": "lettre grecque Psi (majuscule)", "it": "lettera greca Psi (maiuscola)", "pt-BR": "letra grega Psi (maiúscula)", "id": "huruf Yunani Psi (kapital)", "ko": "그리스 문자 대문자 프사이", "zh-TW": "希臘字母大寫 Psi" }, reading: { en: "Psi", ja: "プサイ（大文字）", "de": "großes Psi", "es": "Psi mayúscula", "fr": "Psi majuscule", "it": "Psi maiuscola", "pt-BR": "Psi maiúsculo", "id": "Psi kapital", "ko": "대문자 프사이", "zh-TW": "大寫 Psi" }, aliases: [], why: null },
-    { id: "greek-omega-capital", chars: ["Ω"], ascii: [], latex: ["\\Omega"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
-        name: { en: "Greek letter Omega", ja: "ギリシャ文字 オメガ（大文字）", "de": "griechischer Buchstabe Omega (groß)", "es": "letra griega Omega (mayúscula)", "fr": "lettre grecque Oméga (majuscule)", "it": "lettera greca Omega (maiuscola)", "pt-BR": "letra grega Ômega (maiúscula)", "id": "huruf Yunani Omega (kapital)", "ko": "그리스 문자 대문자 오메가", "zh-TW": "希臘字母大寫 Omega" }, reading: { en: "Omega", ja: "オメガ（大文字）", "de": "großes Omega", "es": "Omega mayúscula", "fr": "Oméga majuscule", "it": "Omega maiuscola", "pt-BR": "Ômega maiúsculo", "id": "Omega kapital", "ko": "대문자 오메가", "zh-TW": "大寫 Omega" }, aliases: [], why: null },
+ { id: "plus", chars: ["+"], ascii: [], latex: ["+"], field: "arith", stage: "elem", kind: "compute", via: "engine", ins: "",
+  name: { en: "plus sign", ja: "プラス（加法の記号）", "de": "Pluszeichen", "es": "signo más", "fr": "signe plus", "it": "segno più", "pt-BR": "sinal de mais", "id": "tanda tambah", "ko": "더하기 기호", "zh-TW": "加號" }, reading: { en: "plus", ja: "たす", "de": "plus", "es": "más", "fr": "plus", "it": "più", "pt-BR": "mais", "id": "tambah", "ko": "더하기", "zh-TW": "加" }, aliases: [], why: null },
+ { id: "minus", chars: ["−", "-"], ascii: [], latex: ["-"], field: "arith", stage: "elem", kind: "compute", via: "engine", ins: "",
+  name: { en: "minus sign", ja: "マイナス（減法の記号）", "de": "Minuszeichen", "es": "signo menos", "fr": "signe moins", "it": "segno meno", "pt-BR": "sinal de menos", "id": "tanda kurang", "ko": "빼기 기호", "zh-TW": "減號" }, reading: { en: "minus", ja: "ひく", "de": "minus", "es": "menos", "fr": "moins", "it": "meno", "pt-BR": "menos", "id": "kurang", "ko": "빼기", "zh-TW": "減" }, aliases: [], why: null },
+ { id: "times", chars: ["×", "*"], ascii: [], latex: ["\\times"], field: "arith", stage: "elem", kind: "compute", via: "engine", ins: "",
+  name: { en: "multiplication sign", ja: "かける（乗法の記号）", "de": "Malzeichen", "es": "signo de multiplicación", "fr": "signe de multiplication", "it": "segno per", "pt-BR": "sinal de multiplicação", "id": "tanda kali", "ko": "곱하기 기호", "zh-TW": "乘號" }, reading: { en: "times", ja: "かける", "de": "mal", "es": "por", "fr": "fois", "it": "per", "pt-BR": "vezes", "id": "kali", "ko": "곱하기", "zh-TW": "乘" }, aliases: [], why: null },
+ { id: "cdot", chars: ["·", "⋅"], ascii: [], latex: ["\\cdot"], field: "arith", stage: "jhs", kind: "split", via: "engine", ins: "",
+  name: { en: "middle dot", ja: "中黒（乗法・内積の点）", "de": "Malpunkt", "es": "punto de multiplicación", "fr": "point de multiplication", "it": "punto di moltiplicazione", "pt-BR": "ponto de multiplicação", "id": "titik perkalian", "ko": "가운뎃점", "zh-TW": "乘法點" }, reading: { en: "dot", ja: "かける（ドット）", "de": "mal", "es": "por", "fr": "fois", "it": "per", "pt-BR": "vezes", "id": "kali", "ko": "곱하기", "zh-TW": "乘" }, aliases: [], why: null },
+ { id: "divide", chars: ["÷"], ascii: [], latex: ["\\div"], field: "arith", stage: "elem", kind: "split", via: "engine", ins: "",
+  name: { en: "division sign", ja: "わる（除法の記号）", "de": "Divisionszeichen", "es": "signo de división", "fr": "signe de division", "it": "segno di divisione", "pt-BR": "sinal de divisão", "id": "tanda bagi", "ko": "나누기 기호", "zh-TW": "除號" }, reading: { en: "divided by", ja: "わる", "de": "geteilt durch", "es": "dividido entre", "fr": "divisé par", "it": "diviso", "pt-BR": "dividido por", "id": "bagi", "ko": "나누기", "zh-TW": "除以" }, aliases: [], why: null },
+ { id: "slash", chars: ["/"], ascii: [], latex: ["/"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
+  name: { en: "slash", ja: "スラッシュ（割り算）", "de": "Schrägstrich", "es": "barra", "fr": "barre oblique", "it": "barra", "pt-BR": "barra", "id": "garis miring", "ko": "빗금", "zh-TW": "斜線" }, reading: { en: "over", ja: "わる", "de": "durch", "es": "entre", "fr": "sur", "it": "fratto", "pt-BR": "sobre", "id": "per", "ko": "분의", "zh-TW": "分之" }, aliases: [], why: null },
+ { id: "fraction", chars: ["⁄"], ascii: [], latex: ["\\frac{a}{b}"], field: "arith", stage: "elem", kind: "compute", via: "engine", ins: "",
+  name: { en: "fraction bar", ja: "分数の線", "de": "Bruchstrich", "es": "raya de fracción", "fr": "barre de fraction", "it": "linea di frazione", "pt-BR": "traço de fração", "id": "garis pecahan", "ko": "분수 막대", "zh-TW": "分數線" }, reading: { en: "over", ja: "ぶんの", "de": "durch", "es": "entre", "fr": "sur", "it": "fratto", "pt-BR": "sobre", "id": "per", "ko": "분의", "zh-TW": "分之" }, aliases: [], why: null },
+ { id: "plus-minus", chars: ["±"], ascii: [], latex: ["\\pm"], field: "arith", stage: "jhs", kind: "split", via: "engine", ins: "",
+  name: { en: "plus–minus sign", ja: "プラスマイナス", "de": "Plus-Minus-Zeichen", "es": "signo más-menos", "fr": "signe plus ou moins", "it": "segno più o meno", "pt-BR": "sinal de mais ou menos", "id": "tanda plus-minus", "ko": "플러스마이너스 기호", "zh-TW": "正負號" }, reading: { en: "plus or minus", ja: "ぷらすまいなす", "de": "plus minus", "es": "más menos", "fr": "plus ou moins", "it": "più o meno", "pt-BR": "mais ou menos", "id": "plus minus", "ko": "플러스마이너스", "zh-TW": "正負" }, aliases: [], why: null },
+ { id: "minus-plus", chars: ["∓"], ascii: [], latex: ["\\mp"], field: "arith", stage: "hs", kind: "notation", via: "none", ins: "",
+  name: { en: "minus–plus sign", ja: "マイナスプラス", "de": "Minus-Plus-Zeichen", "es": "signo menos-más", "fr": "signe moins ou plus", "it": "segno meno o più", "pt-BR": "sinal de menos ou mais", "id": "tanda minus-plus", "ko": "마이너스플러스 기호", "zh-TW": "負正號" }, reading: { en: "minus or plus", ja: "まいなすぷらす", "de": "minus plus", "es": "menos más", "fr": "moins ou plus", "it": "meno o più", "pt-BR": "menos ou mais", "id": "minus plus", "ko": "마이너스플러스", "zh-TW": "負正" }, aliases: [], why: { en: "It only has a meaning paired with a ± in the same formula.", ja: "同じ式の ± と組になって初めて意味をもつ。", de: "Es hat nur zusammen mit einem ± in derselben Formel eine Bedeutung.", es: "Solo tiene sentido junto con un ± en la misma fórmula.", fr: "Il n’a de sens qu’associé à un ± dans la même formule.", it: "Ha senso solo insieme a un ± nella stessa formula.", 'pt-BR': "Só tem sentido junto com um ± na mesma fórmula.", id: "Hanya bermakna jika berpasangan dengan ± dalam rumus yang sama.", ko: "같은 식의 ±와 짝을 이룰 때만 뜻이 있습니다.", 'zh-TW': "只有與同一式子中的 ± 成對時才有意義。" } },
+ { id: "percent", chars: ["%"], ascii: [], latex: ["\\%"], field: "arith", stage: "elem", kind: "split", via: "engine", ins: "",
+  name: { en: "percent sign", ja: "パーセント", "de": "Prozentzeichen", "es": "signo de porcentaje", "fr": "signe pour cent", "it": "segno di percentuale", "pt-BR": "sinal de porcentagem", "id": "tanda persen", "ko": "퍼센트 기호", "zh-TW": "百分號" }, reading: { en: "percent", ja: "ぱーせんと", "de": "Prozent", "es": "por ciento", "fr": "pour cent", "it": "per cento", "pt-BR": "por cento", "id": "persen", "ko": "퍼센트", "zh-TW": "百分之" }, aliases: [], why: null },
+ { id: "permille", chars: ["‰"], ascii: [], latex: ["\\permil"], field: "arith", stage: "hs", kind: "compute", via: "engine", ins: "",
+  name: { en: "per mille sign", ja: "パーミル", "de": "Promillezeichen", "es": "signo de por mil", "fr": "signe pour mille", "it": "segno di per mille", "pt-BR": "sinal de por mil", "id": "tanda permil", "ko": "퍼밀 기호", "zh-TW": "千分號" }, reading: { en: "per mille", ja: "ぱーみる", "de": "Promille", "es": "por mil", "fr": "pour mille", "it": "per mille", "pt-BR": "por mil", "id": "permil", "ko": "퍼밀", "zh-TW": "千分之" }, aliases: [], why: null },
+ { id: "power", chars: ["^"], ascii: [], latex: ["^{}"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
+  name: { en: "power (exponent)", ja: "べき乗", "de": "Potenz (Exponent)", "es": "potencia (exponente)", "fr": "puissance (exposant)", "it": "potenza (esponente)", "pt-BR": "potência (expoente)", "id": "pangkat (eksponen)", "ko": "거듭제곱 (지수)", "zh-TW": "乘方（指數）" }, reading: { en: "to the power of", ja: "の…じょう", "de": "hoch", "es": "elevado a", "fr": "puissance", "it": "elevato a", "pt-BR": "elevado a", "id": "pangkat", "ko": "의 거듭제곱", "zh-TW": "的次方" }, aliases: [], why: null },
+ { id: "squared", chars: ["²"], ascii: [], latex: ["^{2}"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
+  name: { en: "superscript two (squared)", ja: "2 乗（上付きの 2）", "de": "hochgestellte Zwei (Quadrat)", "es": "dos en superíndice (al cuadrado)", "fr": "deux en exposant (au carré)", "it": "due in apice (al quadrato)", "pt-BR": "dois sobrescrito (ao quadrado)", "id": "angka dua di atas (kuadrat)", "ko": "위첨자 2 (제곱)", "zh-TW": "上標 2（平方）" }, reading: { en: "squared", ja: "にじょう", "de": "Quadrat", "es": "al cuadrado", "fr": "au carré", "it": "al quadrato", "pt-BR": "ao quadrado", "id": "kuadrat", "ko": "제곱", "zh-TW": "平方" }, aliases: [], why: null },
+ { id: "cubed", chars: ["³"], ascii: [], latex: ["^{3}"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
+  name: { en: "superscript three (cubed)", ja: "3 乗（上付きの 3）", "de": "hochgestellte Drei (Kubik)", "es": "tres en superíndice (al cubo)", "fr": "trois en exposant (au cube)", "it": "tre in apice (al cubo)", "pt-BR": "três sobrescrito (ao cubo)", "id": "angka tiga di atas (kubik)", "ko": "위첨자 3 (세제곱)", "zh-TW": "上標 3（立方）" }, reading: { en: "cubed", ja: "さんじょう", "de": "hoch drei", "es": "al cubo", "fr": "au cube", "it": "al cubo", "pt-BR": "ao cubo", "id": "pangkat tiga", "ko": "세제곱", "zh-TW": "立方" }, aliases: [], why: null },
+ { id: "superscript", chars: ["⁰", "¹", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹", "⁻", "ⁿ"], ascii: [], latex: ["^{}"], field: "arith", stage: "hs", kind: "compute", via: "engine", ins: "",
+  name: { en: "superscript digits", ja: "上付きの数字", "de": "hochgestellte Ziffern", "es": "dígitos en superíndice", "fr": "chiffres en exposant", "it": "cifre in apice", "pt-BR": "dígitos sobrescritos", "id": "angka superskrip", "ko": "위첨자 숫자", "zh-TW": "上標數字" }, reading: { en: "to the power", ja: "じょう", "de": "hoch", "es": "elevado a", "fr": "puissance", "it": "elevato a", "pt-BR": "elevado a", "id": "pangkat", "ko": "거듭제곱", "zh-TW": "次方" }, aliases: [], why: null },
+ { id: "sqrt", chars: ["√"], ascii: [], latex: ["\\sqrt{}"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
+  name: { en: "square root", ja: "平方根（ルート）", "de": "Quadratwurzel", "es": "raíz cuadrada", "fr": "racine carrée", "it": "radice quadrata", "pt-BR": "raiz quadrada", "id": "akar kuadrat", "ko": "제곱근", "zh-TW": "平方根" }, reading: { en: "square root of", ja: "ルート", "de": "Wurzel aus", "es": "raíz cuadrada de", "fr": "racine carrée de", "it": "radice quadrata di", "pt-BR": "raiz quadrada de", "id": "akar kuadrat dari", "ko": "루트", "zh-TW": "根號" }, aliases: [], why: null },
+ { id: "cbrt", chars: ["∛"], ascii: [], latex: ["\\sqrt[3]{}"], field: "arith", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "cube root", ja: "3 乗根", "de": "Kubikwurzel", "es": "raíz cúbica", "fr": "racine cubique", "it": "radice cubica", "pt-BR": "raiz cúbica", "id": "akar pangkat tiga", "ko": "세제곱근", "zh-TW": "立方根" }, reading: { en: "cube root of", ja: "さんじょうこん", "de": "dritte Wurzel aus", "es": "raíz cúbica de", "fr": "racine cubique de", "it": "radice cubica di", "pt-BR": "raiz cúbica de", "id": "akar pangkat tiga dari", "ko": "세제곱근", "zh-TW": "立方根" }, aliases: [], why: null },
+ { id: "fourth-root", chars: ["∜"], ascii: [], latex: ["\\sqrt[4]{}"], field: "arith", stage: "hs", kind: "compute", via: "engine", ins: "",
+  name: { en: "fourth root", ja: "4 乗根", "de": "vierte Wurzel", "es": "raíz cuarta", "fr": "racine quatrième", "it": "radice quarta", "pt-BR": "raiz quarta", "id": "akar pangkat empat", "ko": "네제곱근", "zh-TW": "四次方根" }, reading: { en: "fourth root of", ja: "よんじょうこん", "de": "vierte Wurzel aus", "es": "raíz cuarta de", "fr": "racine quatrième de", "it": "radice quarta di", "pt-BR": "raiz quarta de", "id": "akar pangkat empat dari", "ko": "네제곱근", "zh-TW": "四次方根" }, aliases: [], why: null },
+ { id: "factorial", chars: ["!"], ascii: [], latex: ["!"], field: "combinatorics", stage: "hs", kind: "compute", via: "engine", ins: "",
+  name: { en: "factorial", ja: "階乗", "de": "Fakultät", "es": "factorial", "fr": "factorielle", "it": "fattoriale", "pt-BR": "fatorial", "id": "faktorial", "ko": "계승", "zh-TW": "階乘" }, reading: { en: "factorial", ja: "かいじょう", "de": "Fakultät", "es": "factorial", "fr": "factorielle", "it": "fattoriale", "pt-BR": "fatorial", "id": "faktorial", "ko": "팩토리얼", "zh-TW": "階乘" }, aliases: [], why: null },
+ { id: "double-factorial", chars: ["‼"], ascii: [], latex: ["!!"], field: "combinatorics", stage: "univ", kind: "compute", via: "engine", ins: "",
+  name: { en: "double factorial", ja: "二重階乗", "de": "Doppelfakultät", "es": "doble factorial", "fr": "double factorielle", "it": "doppio fattoriale", "pt-BR": "fatorial duplo", "id": "faktorial ganda", "ko": "이중 계승", "zh-TW": "雙階乘" }, reading: { en: "double factorial", ja: "にじゅうかいじょう", "de": "Doppelfakultät", "es": "doble factorial", "fr": "double factorielle", "it": "doppio fattoriale", "pt-BR": "fatorial duplo", "id": "faktorial ganda", "ko": "더블 팩토리얼", "zh-TW": "雙階乘" }, aliases: [], why: null },
+ { id: "abs", chars: ["|"], ascii: [], latex: ["\\left|\\right|"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
+  name: { en: "absolute value", ja: "絶対値", "de": "Betrag", "es": "valor absoluto", "fr": "valeur absolue", "it": "valore assoluto", "pt-BR": "valor absoluto", "id": "nilai mutlak", "ko": "절댓값", "zh-TW": "絕對值" }, reading: { en: "absolute value of", ja: "ぜったいち", "de": "Betrag von", "es": "valor absoluto de", "fr": "valeur absolue de", "it": "valore assoluto di", "pt-BR": "valor absoluto de", "id": "nilai mutlak dari", "ko": "절댓값", "zh-TW": "的絕對值" }, aliases: [], why: null },
+ { id: "floor", chars: ["⌊", "⌋"], ascii: [], latex: ["\\lfloor\\rfloor"], field: "function", stage: "univ", kind: "split", via: "engine", ins: "",
+  name: { en: "floor", ja: "床関数（切り捨て）", "de": "Abrundung (Gauß-Klammer)", "es": "parte entera (suelo)", "fr": "partie entière (plancher)", "it": "parte intera (pavimento)", "pt-BR": "piso (parte inteira)", "id": "pembulatan ke bawah", "ko": "내림 (바닥 함수)", "zh-TW": "下取整（地板函數）" }, reading: { en: "floor of", ja: "ゆかかんすう", "de": "abgerundet", "es": "suelo de", "fr": "partie entière de", "it": "parte intera di", "pt-BR": "piso de", "id": "pembulatan ke bawah dari", "ko": "내림", "zh-TW": "下取整" }, aliases: [], why: null },
+ { id: "ceil", chars: ["⌈", "⌉"], ascii: [], latex: ["\\lceil\\rceil"], field: "function", stage: "univ", kind: "compute", via: "engine", ins: "",
+  name: { en: "ceiling", ja: "天井関数（切り上げ）", "de": "Aufrundung", "es": "techo", "fr": "plafond", "it": "soffitto", "pt-BR": "teto", "id": "pembulatan ke atas", "ko": "올림 (천장 함수)", "zh-TW": "上取整（天花板函數）" }, reading: { en: "ceiling of", ja: "てんじょうかんすう", "de": "aufgerundet", "es": "techo de", "fr": "plafond de", "it": "soffitto di", "pt-BR": "teto de", "id": "pembulatan ke atas dari", "ko": "올림", "zh-TW": "上取整" }, aliases: [], why: null },
+ { id: "mod", chars: ["mod"], ascii: [], latex: ["\\bmod"], field: "arith", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "modulo", ja: "剰余（mod）", "de": "Modulo", "es": "módulo", "fr": "modulo", "it": "modulo", "pt-BR": "módulo", "id": "modulo", "ko": "나머지 연산", "zh-TW": "取餘數" }, reading: { en: "mod", ja: "もっど", "de": "modulo", "es": "módulo", "fr": "modulo", "it": "modulo", "pt-BR": "módulo", "id": "modulo", "ko": "모드", "zh-TW": "模" }, aliases: [], why: null },
+ { id: "decimal-mark", chars: [".", ","], ascii: [], latex: [".", "{,}"], field: "number", stage: "elem", kind: "split", via: "engine", ins: "",
+  name: { en: "decimal mark", ja: "小数点", "de": "Dezimaltrennzeichen", "es": "separador decimal", "fr": "séparateur décimal", "it": "separatore decimale", "pt-BR": "separador decimal", "id": "pemisah desimal", "ko": "소수점", "zh-TW": "小數點" }, reading: { en: "point", ja: "てん", "de": "Komma", "es": "coma", "fr": "virgule", "it": "virgola", "pt-BR": "vírgula", "id": "koma", "ko": "점", "zh-TW": "點" }, aliases: [], why: null },
+ { id: "e-notation", chars: ["E", "ᴇ"], ascii: [], latex: ["\\times10^{}"], field: "number", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "scientific notation", ja: "指数表記（E）", "de": "wissenschaftliche Schreibweise", "es": "notación científica", "fr": "notation scientifique", "it": "notazione scientifica", "pt-BR": "notação científica", "id": "notasi ilmiah", "ko": "과학적 표기법", "zh-TW": "科學記號" }, reading: { en: "times ten to the", ja: "かける 10 の", "de": "mal zehn hoch", "es": "por diez elevado a", "fr": "fois dix puissance", "it": "per dieci alla", "pt-BR": "vezes dez elevado a", "id": "kali sepuluh pangkat", "ko": "곱하기 10의 거듭제곱", "zh-TW": "乘以十的次方" }, aliases: [], why: null },
+ { id: "equals", chars: ["="], ascii: [], latex: ["="], field: "relation", stage: "elem", kind: "split", via: "engine", ins: "",
+  name: { en: "equals sign", ja: "等号", "de": "Gleichheitszeichen", "es": "signo igual", "fr": "signe égal", "it": "segno di uguale", "pt-BR": "sinal de igual", "id": "tanda sama dengan", "ko": "등호", "zh-TW": "等號" }, reading: { en: "equals", ja: "いこーる", "de": "gleich", "es": "igual a", "fr": "égale", "it": "uguale", "pt-BR": "igual a", "id": "sama dengan", "ko": "같다", "zh-TW": "等於" }, aliases: [], why: null },
+ { id: "neq", chars: ["≠"], ascii: ["!="], latex: ["\\neq", "\\ne"], field: "relation", stage: "jhs", kind: "compute", via: "engine", ins: "",
+  name: { en: "not equal to", ja: "等しくない", "de": "Ungleichheitszeichen", "es": "distinto de", "fr": "différent de", "it": "diverso da", "pt-BR": "diferente de", "id": "tidak sama dengan", "ko": "같지 않음", "zh-TW": "不等號" }, reading: { en: "is not equal to", ja: "のっといこーる", "de": "ungleich", "es": "es distinto de", "fr": "est différent de", "it": "è diverso da", "pt-BR": "é diferente de", "id": "tidak sama dengan", "ko": "같지 않다", "zh-TW": "不等於" }, aliases: [], why: null },
+ { id: "approx", chars: ["≈", "≒"], ascii: [], latex: ["\\approx"], field: "relation", stage: "jhs", kind: "notation", via: "none", ins: "",
+  name: { en: "approximately equal to", ja: "ほぼ等しい", "de": "ungefähr gleich", "es": "aproximadamente igual", "fr": "environ égal à", "it": "circa uguale", "pt-BR": "aproximadamente igual", "id": "kira-kira sama dengan", "ko": "근삿값 기호", "zh-TW": "約等號" }, reading: { en: "is approximately", ja: "にありーいこーる", "de": "ungefähr gleich", "es": "es aproximadamente", "fr": "est environ égal à", "it": "è circa uguale a", "pt-BR": "é aproximadamente", "id": "kira-kira", "ko": "거의 같다", "zh-TW": "約等於" }, aliases: [], why: { en: "\"Close\" has no exact test. QCalc writes ≈ before an answer that is rounded; in the field it is not a comparison.", ja: "「近い」には決まった判定がない。QCalc は丸めた答えの前に ≈ を書く。入力欄では比較にならない。", de: "„Ungefähr gleich“ lässt sich nicht genau prüfen. QCalc schreibt ≈ vor ein gerundetes Ergebnis; im Eingabefeld ist es kein Vergleich.", es: "«Aproximadamente» no tiene una prueba exacta. QCalc escribe ≈ delante de un resultado redondeado; en el campo no es una comparación.", fr: "« Environ égal » n’a pas de test exact. QCalc écrit ≈ devant un résultat arrondi ; dans le champ, ce n’est pas une comparaison.", it: "«Circa uguale» non ha una verifica esatta. QCalc scrive ≈ davanti a un risultato arrotondato; nel campo non è un confronto.", 'pt-BR': "“Aproximadamente” não tem um teste exato. O QCalc escreve ≈ antes de um resultado arredondado; no campo, não é uma comparação.", id: "“Kira-kira sama” tidak punya uji yang pasti. QCalc menulis ≈ di depan jawaban yang dibulatkan; di kolom input ini bukan perbandingan.", ko: "‘거의 같다’는 정확히 판정할 수 없습니다. QCalc는 반올림한 답 앞에 ≈를 씁니다. 입력란에서는 비교가 아닙니다.", 'zh-TW': "「約等於」沒有確定的判定。QCalc 在四捨五入的答案前寫 ≈；在輸入欄中它不是比較。" } },
+ { id: "identical", chars: ["≡"], ascii: [], latex: ["\\equiv"], field: "relation", stage: "hs", kind: "notation", via: "none", ins: "",
+  name: { en: "identical to", ja: "恒等・合同", "de": "identisch", "es": "idéntico a", "fr": "identique à", "it": "identico a", "pt-BR": "idêntico a", "id": "identik dengan", "ko": "항등 기호", "zh-TW": "恆等號" }, reading: { en: "is identical to", ja: "ごうどう", "de": "identisch gleich", "es": "es idéntico a", "fr": "est identique à", "it": "è identico a", "pt-BR": "é idêntico a", "id": "identik dengan", "ko": "항등이다", "zh-TW": "恆等於" }, aliases: [], why: { en: "Its three meanings are statements, not values.", ja: "3 つの意味はどれも主張で、値ではない。", de: "Seine drei Bedeutungen sind Aussagen, keine Werte.", es: "Sus tres significados son afirmaciones, no valores.", fr: "Ses trois sens sont des affirmations, pas des valeurs.", it: "I suoi tre significati sono affermazioni, non valori.", 'pt-BR': "Seus três significados são afirmações, não valores.", id: "Ketiga artinya adalah pernyataan, bukan nilai.", ko: "세 가지 뜻 모두 주장이며 값이 아닙니다.", 'zh-TW': "它的三種意思都是敘述，不是值。" } },
+ { id: "less", chars: ["<"], ascii: [], latex: ["<"], field: "relation", stage: "elem", kind: "compute", via: "engine", ins: "",
+  name: { en: "less than", ja: "小なり", "de": "kleiner als", "es": "menor que", "fr": "inférieur à", "it": "minore di", "pt-BR": "menor que", "id": "kurang dari", "ko": "보다 작다", "zh-TW": "小於" }, reading: { en: "is less than", ja: "しょうなり", "de": "kleiner als", "es": "es menor que", "fr": "est inférieur à", "it": "è minore di", "pt-BR": "é menor que", "id": "kurang dari", "ko": "보다 작다", "zh-TW": "小於" }, aliases: [], why: null },
+ { id: "greater", chars: [">"], ascii: [], latex: [">"], field: "relation", stage: "elem", kind: "compute", via: "engine", ins: "",
+  name: { en: "greater than", ja: "大なり", "de": "größer als", "es": "mayor que", "fr": "supérieur à", "it": "maggiore di", "pt-BR": "maior que", "id": "lebih dari", "ko": "보다 크다", "zh-TW": "大於" }, reading: { en: "is greater than", ja: "だいなり", "de": "größer als", "es": "es mayor que", "fr": "est supérieur à", "it": "è maggiore di", "pt-BR": "é maior que", "id": "lebih dari", "ko": "보다 크다", "zh-TW": "大於" }, aliases: [], why: null },
+ { id: "le", chars: ["≤", "≦"], ascii: ["<="], latex: ["\\leq", "\\le", "\\leqq"], field: "relation", stage: "jhs", kind: "compute", via: "engine", ins: "",
+  name: { en: "less than or equal to", ja: "小なりイコール", "de": "kleiner oder gleich", "es": "menor o igual que", "fr": "inférieur ou égal à", "it": "minore o uguale a", "pt-BR": "menor ou igual a", "id": "kurang dari atau sama dengan", "ko": "작거나 같다", "zh-TW": "小於或等於" }, reading: { en: "is at most", ja: "しょうなりいこーる", "de": "kleiner gleich", "es": "es menor o igual que", "fr": "est inférieur ou égal à", "it": "è minore o uguale a", "pt-BR": "é menor ou igual a", "id": "paling banyak", "ko": "이하", "zh-TW": "小於等於" }, aliases: [], why: null },
+ { id: "ge", chars: ["≥", "≧"], ascii: [">="], latex: ["\\geq", "\\ge", "\\geqq"], field: "relation", stage: "jhs", kind: "compute", via: "engine", ins: "",
+  name: { en: "greater than or equal to", ja: "大なりイコール", "de": "größer oder gleich", "es": "mayor o igual que", "fr": "supérieur ou égal à", "it": "maggiore o uguale a", "pt-BR": "maior ou igual a", "id": "lebih dari atau sama dengan", "ko": "크거나 같다", "zh-TW": "大於或等於" }, reading: { en: "is at least", ja: "だいなりいこーる", "de": "größer gleich", "es": "es mayor o igual que", "fr": "est supérieur ou égal à", "it": "è maggiore o uguale a", "pt-BR": "é maior ou igual a", "id": "paling sedikit", "ko": "이상", "zh-TW": "大於等於" }, aliases: [], why: null },
+ { id: "much-less", chars: ["≪"], ascii: [], latex: ["\\ll"], field: "relation", stage: "univ", kind: "notation", via: "none", ins: "",
+  name: { en: "much less than", ja: "非常に小さい", "de": "sehr viel kleiner als", "es": "mucho menor que", "fr": "très inférieur à", "it": "molto minore di", "pt-BR": "muito menor que", "id": "jauh lebih kecil dari", "ko": "훨씬 작다", "zh-TW": "遠小於" }, reading: { en: "is much less than", ja: "ひじょうにちいさい", "de": "sehr viel kleiner als", "es": "es mucho menor que", "fr": "est très inférieur à", "it": "è molto minore di", "pt-BR": "é muito menor que", "id": "jauh lebih kecil dari", "ko": "훨씬 작다", "zh-TW": "遠小於" }, aliases: [], why: { en: "\"Much\" has no exact test.", ja: "「非常に」には決まった判定がない。", de: "„Sehr viel“ lässt sich nicht genau prüfen.", es: "«Mucho» no tiene una prueba exacta.", fr: "« Beaucoup » n’a pas de test exact.", it: "«Molto» non ha una verifica esatta.", 'pt-BR': "“Muito” não tem um teste exato.", id: "“Jauh” tidak punya uji yang pasti.", ko: "‘매우’는 정확히 판정할 수 없습니다.", 'zh-TW': "「遠大於、遠小於」沒有確定的判定。" } },
+ { id: "much-greater", chars: ["≫"], ascii: [], latex: ["\\gg"], field: "relation", stage: "univ", kind: "notation", via: "none", ins: "",
+  name: { en: "much greater than", ja: "非常に大きい", "de": "sehr viel größer als", "es": "mucho mayor que", "fr": "très supérieur à", "it": "molto maggiore di", "pt-BR": "muito maior que", "id": "jauh lebih besar dari", "ko": "훨씬 크다", "zh-TW": "遠大於" }, reading: { en: "is much greater than", ja: "ひじょうにおおきい", "de": "sehr viel größer als", "es": "es mucho mayor que", "fr": "est très supérieur à", "it": "è molto maggiore di", "pt-BR": "é muito maior que", "id": "jauh lebih besar dari", "ko": "훨씬 크다", "zh-TW": "遠大於" }, aliases: [], why: { en: "\"Much\" has no exact test.", ja: "「非常に」には決まった判定がない。", de: "„Sehr viel“ lässt sich nicht genau prüfen.", es: "«Mucho» no tiene una prueba exacta.", fr: "« Beaucoup » n’a pas de test exact.", it: "«Molto» non ha una verifica esatta.", 'pt-BR': "“Muito” não tem um teste exato.", id: "“Jauh” tidak punya uji yang pasti.", ko: "‘매우’는 정확히 판정할 수 없습니다.", 'zh-TW': "「遠大於、遠小於」沒有確定的判定。" } },
+ { id: "propto", chars: ["∝"], ascii: [], latex: ["\\propto"], field: "relation", stage: "hs", kind: "notation", via: "none", ins: "",
+  name: { en: "proportional to", ja: "比例", "de": "proportional zu", "es": "proporcional a", "fr": "proportionnel à", "it": "proporzionale a", "pt-BR": "proporcional a", "id": "sebanding dengan", "ko": "비례", "zh-TW": "正比於" }, reading: { en: "is proportional to", ja: "ひれいする", "de": "proportional zu", "es": "es proporcional a", "fr": "est proportionnel à", "it": "è proporzionale a", "pt-BR": "é proporcional a", "id": "sebanding dengan", "ko": "비례한다", "zh-TW": "正比於" }, aliases: [], why: { en: "It states a relation with an unknown constant.", ja: "未知の定数を含む関係の主張。", de: "Es beschreibt eine Beziehung mit einer unbekannten Konstante.", es: "Expresa una relación con una constante desconocida.", fr: "Il exprime une relation avec une constante inconnue.", it: "Esprime una relazione con una costante sconosciuta.", 'pt-BR': "Expressa uma relação com uma constante desconhecida.", id: "Menyatakan hubungan dengan konstanta yang tidak diketahui.", ko: "알 수 없는 상수를 포함한 관계를 나타냅니다.", 'zh-TW': "表示含有未知常數的關係。" } },
+ { id: "def-equal", chars: ["≔"], ascii: [], latex: ["\\coloneqq", ":="], field: "relation", stage: "univ", kind: "split", via: "engine", ins: "",
+  name: { en: "defined as", ja: "定義", "de": "definiert als", "es": "definido como", "fr": "défini comme", "it": "definito come", "pt-BR": "definido como", "id": "didefinisikan sebagai", "ko": "정의", "zh-TW": "定義為" }, reading: { en: "is defined as", ja: "ていぎする", "de": "ist definiert als", "es": "se define como", "fr": "est défini comme", "it": "è definito come", "pt-BR": "é definido como", "id": "didefinisikan sebagai", "ko": "로 정의한다", "zh-TW": "定義為" }, aliases: [], why: null },
+ { id: "pi", chars: ["π"], ascii: [], latex: ["\\pi"], field: "number", stage: "jhs", kind: "compute", via: "engine", ins: "",
+  name: { en: "pi", ja: "円周率", "de": "Pi", "es": "pi", "fr": "pi", "it": "pi greco", "pt-BR": "pi", "id": "pi", "ko": "파이", "zh-TW": "圓周率" }, reading: { en: "pi", ja: "ぱい", "de": "Pi", "es": "pi", "fr": "pi", "it": "pi greco", "pt-BR": "pi", "id": "pi", "ko": "파이", "zh-TW": "派" }, aliases: [], why: null },
+ { id: "e", chars: ["e", "ℯ"], ascii: [], latex: ["e", "\\mathrm{e}"], field: "number", stage: "hs", kind: "compute", via: "engine", ins: "",
+  name: { en: "Euler's number", ja: "ネイピア数", "de": "Eulersche Zahl", "es": "número de Euler", "fr": "nombre d’Euler", "it": "numero di Nepero", "pt-BR": "número de Euler", "id": "bilangan Euler", "ko": "오일러 수", "zh-TW": "自然常數" }, reading: { en: "e", ja: "いー", "de": "e", "es": "e", "fr": "e", "it": "e", "pt-BR": "e", "id": "e", "ko": "이", "zh-TW": "e" }, aliases: [], why: null },
+ { id: "i", chars: ["i", "ⅈ", "j"], ascii: [], latex: ["i", "\\mathrm{i}"], field: "complex", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "imaginary unit", ja: "虚数単位", "de": "imaginäre Einheit", "es": "unidad imaginaria", "fr": "unité imaginaire", "it": "unità immaginaria", "pt-BR": "unidade imaginária", "id": "satuan imajiner", "ko": "허수 단위", "zh-TW": "虛數單位" }, reading: { en: "i", ja: "あい", "de": "i", "es": "i", "fr": "i", "it": "i", "pt-BR": "i", "id": "i", "ko": "아이", "zh-TW": "i" }, aliases: [], why: null },
+ { id: "infinity", chars: ["∞"], ascii: [], latex: ["\\infty"], field: "number", stage: "hs", kind: "compute", via: "engine", ins: "",
+  name: { en: "infinity", ja: "無限大", "de": "Unendlich", "es": "infinito", "fr": "infini", "it": "infinito", "pt-BR": "infinito", "id": "tak hingga", "ko": "무한대", "zh-TW": "無限大" }, reading: { en: "infinity", ja: "むげんだい", "de": "unendlich", "es": "infinito", "fr": "infini", "it": "infinito", "pt-BR": "infinito", "id": "tak hingga", "ko": "무한대", "zh-TW": "無限大" }, aliases: [], why: null },
+ { id: "naturals", chars: ["ℕ"], ascii: [], latex: ["\\mathbb{N}"], field: "set", stage: "hs", kind: "split", via: "none", ins: "",
+  name: { en: "natural numbers", ja: "自然数全体", "de": "natürliche Zahlen", "es": "números naturales", "fr": "entiers naturels", "it": "numeri naturali", "pt-BR": "números naturais", "id": "bilangan asli", "ko": "자연수", "zh-TW": "自然數" }, reading: { en: "N", ja: "えぬ", "de": "N", "es": "N", "fr": "N", "it": "N", "pt-BR": "N", "id": "N", "ko": "엔", "zh-TW": "N" }, aliases: [], why: { en: "A set, not a value (whether it has 0 depends on the text).", ja: "集合で、値ではない（0 を含むかは書き手による）。", de: "Eine Menge, kein Wert (ob 0 dazugehört, hängt vom Text ab).", es: "Un conjunto, no un valor (si incluye el 0 depende del texto).", fr: "Un ensemble, pas une valeur (inclure 0 ou non dépend de l’ouvrage).", it: "Un insieme, non un valore (se contiene lo 0 dipende dal testo).", 'pt-BR': "Um conjunto, não um valor (se inclui o 0 depende do texto).", id: "Sebuah himpunan, bukan nilai (apakah memuat 0 tergantung bukunya).", ko: "값이 아니라 집합입니다(0을 포함하는지는 책마다 다릅니다).", 'zh-TW': "是集合，不是值（是否含 0 依書而定）。" } },
+ { id: "integers", chars: ["ℤ"], ascii: [], latex: ["\\mathbb{Z}"], field: "set", stage: "hs", kind: "notation", via: "none", ins: "",
+  name: { en: "integers", ja: "整数全体", "de": "ganze Zahlen", "es": "números enteros", "fr": "entiers relatifs", "it": "numeri interi", "pt-BR": "números inteiros", "id": "bilangan bulat", "ko": "정수", "zh-TW": "整數" }, reading: { en: "Z", ja: "ぜっと", "de": "Z", "es": "Z", "fr": "Z", "it": "Z", "pt-BR": "Z", "id": "Z", "ko": "제트", "zh-TW": "Z" }, aliases: [], why: { en: "A set, not a value.", ja: "集合で、値ではない。", de: "Eine Menge, kein Wert.", es: "Un conjunto, no un valor.", fr: "Un ensemble, pas une valeur.", it: "Un insieme, non un valore.", 'pt-BR': "Um conjunto, não um valor.", id: "Sebuah himpunan, bukan nilai.", ko: "값이 아니라 집합입니다.", 'zh-TW': "是集合，不是值。" } },
+ { id: "rationals", chars: ["ℚ"], ascii: [], latex: ["\\mathbb{Q}"], field: "set", stage: "hs", kind: "notation", via: "none", ins: "",
+  name: { en: "rational numbers", ja: "有理数全体", "de": "rationale Zahlen", "es": "números racionales", "fr": "nombres rationnels", "it": "numeri razionali", "pt-BR": "números racionais", "id": "bilangan rasional", "ko": "유리수", "zh-TW": "有理數" }, reading: { en: "Q", ja: "きゅー", "de": "Q", "es": "Q", "fr": "Q", "it": "Q", "pt-BR": "Q", "id": "Q", "ko": "큐", "zh-TW": "Q" }, aliases: [], why: { en: "A set, not a value.", ja: "集合で、値ではない。", de: "Eine Menge, kein Wert.", es: "Un conjunto, no un valor.", fr: "Un ensemble, pas une valeur.", it: "Un insieme, non un valore.", 'pt-BR': "Um conjunto, não um valor.", id: "Sebuah himpunan, bukan nilai.", ko: "값이 아니라 집합입니다.", 'zh-TW': "是集合，不是值。" } },
+ { id: "reals", chars: ["ℝ"], ascii: [], latex: ["\\mathbb{R}"], field: "set", stage: "hs", kind: "notation", via: "none", ins: "",
+  name: { en: "real numbers", ja: "実数全体", "de": "reelle Zahlen", "es": "números reales", "fr": "nombres réels", "it": "numeri reali", "pt-BR": "números reais", "id": "bilangan real", "ko": "실수", "zh-TW": "實數" }, reading: { en: "R", ja: "あーる", "de": "R", "es": "R", "fr": "R", "it": "R", "pt-BR": "R", "id": "R", "ko": "알", "zh-TW": "R" }, aliases: [], why: { en: "A set, not a value.", ja: "集合で、値ではない。", de: "Eine Menge, kein Wert.", es: "Un conjunto, no un valor.", fr: "Un ensemble, pas une valeur.", it: "Un insieme, non un valore.", 'pt-BR': "Um conjunto, não um valor.", id: "Sebuah himpunan, bukan nilai.", ko: "값이 아니라 집합입니다.", 'zh-TW': "是集合，不是值。" } },
+ { id: "complexes", chars: ["ℂ"], ascii: [], latex: ["\\mathbb{C}"], field: "set", stage: "hs", kind: "notation", via: "none", ins: "",
+  name: { en: "complex numbers", ja: "複素数全体", "de": "komplexe Zahlen", "es": "números complejos", "fr": "nombres complexes", "it": "numeri complessi", "pt-BR": "números complexos", "id": "bilangan kompleks", "ko": "복소수", "zh-TW": "複數" }, reading: { en: "C", ja: "しー", "de": "C", "es": "C", "fr": "C", "it": "C", "pt-BR": "C", "id": "C", "ko": "씨", "zh-TW": "C" }, aliases: [], why: { en: "A set, not a value.", ja: "集合で、値ではない。", de: "Eine Menge, kein Wert.", es: "Un conjunto, no un valor.", fr: "Un ensemble, pas une valeur.", it: "Un insieme, non un valore.", 'pt-BR': "Um conjunto, não um valor.", id: "Sebuah himpunan, bukan nilai.", ko: "값이 아니라 집합입니다.", 'zh-TW': "是集合，不是值。" } },
+ { id: "empty-set", chars: ["∅"], ascii: [], latex: ["\\emptyset", "\\varnothing"], field: "set", stage: "hs", kind: "notation", via: "none", ins: "",
+  name: { en: "empty set", ja: "空集合", "de": "leere Menge", "es": "conjunto vacío", "fr": "ensemble vide", "it": "insieme vuoto", "pt-BR": "conjunto vazio", "id": "himpunan kosong", "ko": "공집합", "zh-TW": "空集合" }, reading: { en: "empty set", ja: "くうしゅうごう", "de": "leere Menge", "es": "conjunto vacío", "fr": "ensemble vide", "it": "insieme vuoto", "pt-BR": "conjunto vazio", "id": "himpunan kosong", "ko": "공집합", "zh-TW": "空集合" }, aliases: [], why: { en: "A set, not a value.", ja: "集合で、値ではない。", de: "Eine Menge, kein Wert.", es: "Un conjunto, no un valor.", fr: "Un ensemble, pas une valeur.", it: "Un insieme, non un valore.", 'pt-BR': "Um conjunto, não um valor.", id: "Sebuah himpunan, bukan nilai.", ko: "값이 아니라 집합입니다.", 'zh-TW': "是集合，不是值。" } },
+ { id: "in", chars: ["∈"], ascii: [], latex: ["\\in"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
+  name: { en: "element of", ja: "属する", "de": "Element von", "es": "pertenece a", "fr": "appartient à", "it": "appartiene a", "pt-BR": "pertence a", "id": "anggota dari", "ko": "원소이다", "zh-TW": "屬於" }, reading: { en: "is an element of", ja: "ぞくする", "de": "ist Element von", "es": "pertenece a", "fr": "appartient à", "it": "appartiene a", "pt-BR": "pertence a", "id": "anggota dari", "ko": "의 원소이다", "zh-TW": "屬於" }, aliases: [], why: null },
+ { id: "not-in", chars: ["∉"], ascii: [], latex: ["\\notin"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
+  name: { en: "not an element of", ja: "属さない", "de": "kein Element von", "es": "no pertenece a", "fr": "n’appartient pas à", "it": "non appartiene a", "pt-BR": "não pertence a", "id": "bukan anggota dari", "ko": "원소가 아니다", "zh-TW": "不屬於" }, reading: { en: "is not an element of", ja: "ぞくさない", "de": "ist kein Element von", "es": "no pertenece a", "fr": "n’appartient pas à", "it": "non appartiene a", "pt-BR": "não pertence a", "id": "bukan anggota dari", "ko": "의 원소가 아니다", "zh-TW": "不屬於" }, aliases: [], why: null },
+ { id: "ni", chars: ["∋"], ascii: [], latex: ["\\ni"], field: "set", stage: "univ", kind: "notation", via: "none", ins: "",
+  name: { en: "contains as an element", ja: "要素として含む", "de": "enthält als Element", "es": "contiene como elemento", "fr": "contient comme élément", "it": "contiene come elemento", "pt-BR": "contém como elemento", "id": "memuat sebagai anggota", "ko": "원소로 포함한다", "zh-TW": "包含元素" }, reading: { en: "contains", ja: "ふくむ", "de": "enthält", "es": "contiene", "fr": "contient", "it": "contiene", "pt-BR": "contém", "id": "memuat", "ko": "포함한다", "zh-TW": "包含" }, aliases: [], why: { en: "A statement about a set.", ja: "集合についての主張。", de: "Eine Aussage über eine Menge.", es: "Una afirmación sobre un conjunto.", fr: "Une affirmation sur un ensemble.", it: "Un’affermazione su un insieme.", 'pt-BR': "Uma afirmação sobre um conjunto.", id: "Pernyataan tentang sebuah himpunan.", ko: "집합에 대한 주장입니다.", 'zh-TW': "關於集合的敘述。" } },
+ { id: "subset", chars: ["⊂"], ascii: [], latex: ["\\subset"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
+  name: { en: "subset", ja: "部分集合", "de": "Teilmenge", "es": "subconjunto", "fr": "sous-ensemble", "it": "sottoinsieme", "pt-BR": "subconjunto", "id": "himpunan bagian", "ko": "부분집합", "zh-TW": "子集" }, reading: { en: "is a subset of", ja: "ぶぶんしゅうごう", "de": "ist Teilmenge von", "es": "es subconjunto de", "fr": "est inclus dans", "it": "è sottoinsieme di", "pt-BR": "está contido em", "id": "himpunan bagian dari", "ko": "의 부분집합이다", "zh-TW": "是…的子集" }, aliases: [], why: null },
+ { id: "subseteq", chars: ["⊆"], ascii: [], latex: ["\\subseteq"], field: "set", stage: "univ", kind: "compute", via: "sets", ins: "",
+  name: { en: "subset or equal", ja: "部分集合（等しい場合を含む）", "de": "Teilmenge oder gleich", "es": "subconjunto o igual", "fr": "sous-ensemble ou égal", "it": "sottoinsieme o uguale", "pt-BR": "subconjunto ou igual", "id": "himpunan bagian atau sama", "ko": "부분집합 (같음 포함)", "zh-TW": "子集或相等" }, reading: { en: "is a subset of", ja: "ぶぶんしゅうごう", "de": "ist Teilmenge von", "es": "es subconjunto de", "fr": "est inclus dans", "it": "è sottoinsieme di", "pt-BR": "está contido em", "id": "himpunan bagian dari", "ko": "의 부분집합이다", "zh-TW": "是…的子集" }, aliases: [], why: null },
+ { id: "proper-subset", chars: ["⊊"], ascii: [], latex: ["\\subsetneq"], field: "set", stage: "univ", kind: "notation", via: "none", ins: "",
+  name: { en: "proper subset", ja: "真部分集合", "de": "echte Teilmenge", "es": "subconjunto propio", "fr": "sous-ensemble strict", "it": "sottoinsieme proprio", "pt-BR": "subconjunto próprio", "id": "himpunan bagian sejati", "ko": "진부분집합", "zh-TW": "真子集" }, reading: { en: "is a proper subset of", ja: "しんぶぶんしゅうごう", "de": "ist echte Teilmenge von", "es": "es subconjunto propio de", "fr": "est strictement inclus dans", "it": "è sottoinsieme proprio di", "pt-BR": "está propriamente contido em", "id": "himpunan bagian sejati dari", "ko": "의 진부분집합이다", "zh-TW": "是…的真子集" }, aliases: [], why: { en: "A statement about sets.", ja: "集合についての主張。", de: "Eine Aussage über Mengen.", es: "Una afirmación sobre conjuntos.", fr: "Une affirmation sur des ensembles.", it: "Un’affermazione su insiemi.", 'pt-BR': "Uma afirmação sobre conjuntos.", id: "Pernyataan tentang himpunan-himpunan.", ko: "집합들에 대한 주장입니다.", 'zh-TW': "關於集合之間的敘述。" } },
+ { id: "supset", chars: ["⊃"], ascii: [], latex: ["\\supset"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
+  name: { en: "superset", ja: "含む（上位集合）", "de": "Obermenge", "es": "superconjunto", "fr": "sur-ensemble", "it": "soprainsieme", "pt-BR": "superconjunto", "id": "superhimpunan", "ko": "상위집합", "zh-TW": "超集" }, reading: { en: "contains", ja: "ふくむ", "de": "enthält", "es": "contiene", "fr": "contient", "it": "contiene", "pt-BR": "contém", "id": "memuat", "ko": "포함한다", "zh-TW": "包含" }, aliases: [], why: null },
+ { id: "supseteq", chars: ["⊇"], ascii: [], latex: ["\\supseteq"], field: "set", stage: "univ", kind: "compute", via: "sets", ins: "",
+  name: { en: "superset or equal", ja: "含む（等しい場合を含む）", "de": "Obermenge oder gleich", "es": "superconjunto o igual", "fr": "sur-ensemble ou égal", "it": "soprainsieme o uguale", "pt-BR": "superconjunto ou igual", "id": "superhimpunan atau sama", "ko": "상위집합 (같음 포함)", "zh-TW": "超集或相等" }, reading: { en: "contains", ja: "ふくむ", "de": "enthält", "es": "contiene", "fr": "contient", "it": "contiene", "pt-BR": "contém", "id": "memuat", "ko": "포함한다", "zh-TW": "包含" }, aliases: [], why: null },
+ { id: "union", chars: ["∪"], ascii: [], latex: ["\\cup"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
+  name: { en: "union", ja: "和集合", "de": "Vereinigung", "es": "unión", "fr": "réunion", "it": "unione", "pt-BR": "união", "id": "gabungan", "ko": "합집합", "zh-TW": "聯集" }, reading: { en: "union", ja: "かっぷ（または）", "de": "vereinigt mit", "es": "unión", "fr": "union", "it": "unione", "pt-BR": "união", "id": "gabungan", "ko": "합집합", "zh-TW": "聯集" }, aliases: [], why: null },
+ { id: "intersection", chars: ["∩"], ascii: [], latex: ["\\cap"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
+  name: { en: "intersection", ja: "共通部分", "de": "Schnittmenge", "es": "intersección", "fr": "intersection", "it": "intersezione", "pt-BR": "interseção", "id": "irisan", "ko": "교집합", "zh-TW": "交集" }, reading: { en: "intersection", ja: "きゃっぷ（かつ）", "de": "geschnitten mit", "es": "intersección", "fr": "inter", "it": "intersezione", "pt-BR": "interseção", "id": "irisan", "ko": "교집합", "zh-TW": "交集" }, aliases: [], why: null },
+ { id: "set-minus", chars: ["∖"], ascii: [], latex: ["\\setminus"], field: "set", stage: "univ", kind: "compute", via: "engine", ins: "",
+  name: { en: "set difference", ja: "差集合", "de": "Differenzmenge", "es": "diferencia de conjuntos", "fr": "différence d’ensembles", "it": "differenza di insiemi", "pt-BR": "diferença de conjuntos", "id": "selisih himpunan", "ko": "차집합", "zh-TW": "差集" }, reading: { en: "minus", ja: "さしゅうごう", "de": "ohne", "es": "menos", "fr": "privé de", "it": "meno", "pt-BR": "menos", "id": "kurang", "ko": "빼기", "zh-TW": "減" }, aliases: ["setdiff"], why: null },
+ { id: "complement", chars: ["∁", "ᶜ"], ascii: [], latex: ["\\complement", "\\overline{A}", "A^{c}"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
+  name: { en: "complement", ja: "補集合", "de": "Komplement", "es": "complemento", "fr": "complémentaire", "it": "complementare", "pt-BR": "complementar", "id": "komplemen", "ko": "여집합", "zh-TW": "補集" }, reading: { en: "complement of", ja: "ほしゅうごう", "de": "Komplement von", "es": "complemento de", "fr": "complémentaire de", "it": "complementare di", "pt-BR": "complementar de", "id": "komplemen dari", "ko": "의 여집합", "zh-TW": "的補集" }, aliases: [], why: null },
+ { id: "cardinality", chars: ["#"], ascii: [], latex: ["\\#", "n(A)"], field: "set", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "number of elements", ja: "要素の個数", "de": "Anzahl der Elemente", "es": "número de elementos", "fr": "nombre d’éléments", "it": "numero di elementi", "pt-BR": "número de elementos", "id": "banyaknya anggota", "ko": "원소의 개수", "zh-TW": "元素個數" }, reading: { en: "number of elements of", ja: "ようそのこすう", "de": "Mächtigkeit von", "es": "cardinal de", "fr": "cardinal de", "it": "cardinalità di", "pt-BR": "cardinalidade de", "id": "kardinalitas dari", "ko": "의 원소 개수", "zh-TW": "的元素個數" }, aliases: [], why: null },
+ { id: "divides", chars: ["∣"], ascii: [], latex: ["\\mid"], field: "arith", stage: "univ", kind: "notation", via: "none", ins: "",
+  name: { en: "divides", ja: "割り切る", "de": "teilt", "es": "divide a", "fr": "divise", "it": "divide", "pt-BR": "divide", "id": "membagi", "ko": "나누어떨어진다", "zh-TW": "整除" }, reading: { en: "divides", ja: "わりきる", "de": "teilt", "es": "divide a", "fr": "divise", "it": "divide", "pt-BR": "divide", "id": "membagi", "ko": "나누어떨어진다", "zh-TW": "整除" }, aliases: [], why: { en: "A statement; QCalc tests it with mod: b mod a = 0.", ja: "主張。QCalc では mod で調べる：b mod a = 0。", de: "Eine Aussage; QCalc prüft sie mit mod: b mod a = 0.", es: "Una afirmación; QCalc la comprueba con mod: b mod a = 0.", fr: "Une affirmation ; QCalc la vérifie avec mod : b mod a = 0.", it: "Un’affermazione; QCalc la verifica con mod: b mod a = 0.", 'pt-BR': "Uma afirmação; o QCalc a verifica com mod: b mod a = 0.", id: "Sebuah pernyataan; QCalc mengujinya dengan mod: b mod a = 0.", ko: "주장입니다. QCalc에서는 mod로 확인합니다: b mod a = 0.", 'zh-TW': "是敘述；QCalc 用 mod 檢查：b mod a = 0。" } },
+ { id: "braces", chars: ["{", "}"], ascii: [], latex: ["\\{\\}"], field: "bracket", stage: "jhs", kind: "split", via: "engine", ins: "",
+  name: { en: "braces", ja: "波かっこ", "de": "geschweifte Klammern", "es": "llaves", "fr": "accolades", "it": "parentesi graffe", "pt-BR": "chaves", "id": "kurung kurawal", "ko": "중괄호", "zh-TW": "大括號" }, reading: { en: "braces", ja: "なみかっこ", "de": "geschweifte Klammern", "es": "llaves", "fr": "accolades", "it": "graffe", "pt-BR": "chaves", "id": "kurung kurawal", "ko": "중괄호", "zh-TW": "大括號" }, aliases: [], why: null },
+ { id: "brackets", chars: ["[", "]"], ascii: [], latex: ["[]"], field: "bracket", stage: "jhs", kind: "split", via: "engine", ins: "",
+  name: { en: "square brackets", ja: "角かっこ", "de": "eckige Klammern", "es": "corchetes", "fr": "crochets", "it": "parentesi quadre", "pt-BR": "colchetes", "id": "kurung siku", "ko": "대괄호", "zh-TW": "中括號" }, reading: { en: "brackets", ja: "かくかっこ", "de": "eckige Klammern", "es": "corchetes", "fr": "crochets", "it": "quadre", "pt-BR": "colchetes", "id": "kurung siku", "ko": "대괄호", "zh-TW": "中括號" }, aliases: [], why: null },
+ { id: "parens", chars: ["(", ")"], ascii: [], latex: ["\\left(\\right)"], field: "bracket", stage: "elem", kind: "compute", via: "engine", ins: "",
+  name: { en: "parentheses", ja: "丸かっこ", "de": "runde Klammern", "es": "paréntesis", "fr": "parenthèses", "it": "parentesi tonde", "pt-BR": "parênteses", "id": "kurung biasa", "ko": "소괄호", "zh-TW": "小括號" }, reading: { en: "parentheses", ja: "かっこ", "de": "Klammern", "es": "paréntesis", "fr": "parenthèses", "it": "parentesi", "pt-BR": "parênteses", "id": "kurung", "ko": "괄호", "zh-TW": "括號" }, aliases: [], why: null },
+ { id: "forall", chars: ["∀"], ascii: [], latex: ["\\forall"], field: "logic", stage: "univ", kind: "notation", via: "none", ins: "",
+  name: { en: "for all", ja: "全称記号", "de": "für alle", "es": "para todo", "fr": "pour tout", "it": "per ogni", "pt-BR": "para todo", "id": "untuk semua", "ko": "모든", "zh-TW": "對所有" }, reading: { en: "for all", ja: "すべての", "de": "für alle", "es": "para todo", "fr": "pour tout", "it": "per ogni", "pt-BR": "para todo", "id": "untuk semua", "ko": "모든", "zh-TW": "對所有" }, aliases: [], why: { en: "A statement about every element of a set, which a calculator cannot test.", ja: "集合のすべての要素についての主張で、電卓では調べられない。", de: "Eine Aussage über jedes Element einer Menge, die ein Rechner nicht prüfen kann.", es: "Una afirmación sobre cada elemento de un conjunto, que una calculadora no puede comprobar.", fr: "Une affirmation sur chaque élément d’un ensemble, qu’une calculatrice ne peut pas vérifier.", it: "Un’affermazione su ogni elemento di un insieme, che una calcolatrice non può verificare.", 'pt-BR': "Uma afirmação sobre cada elemento de um conjunto, que uma calculadora não consegue verificar.", id: "Pernyataan tentang setiap anggota himpunan, yang tidak bisa diuji oleh kalkulator.", ko: "집합의 모든 원소에 대한 주장으로, 계산기로는 확인할 수 없습니다.", 'zh-TW': "關於集合中每個元素的敘述，計算機無法檢查。" } },
+ { id: "exists", chars: ["∃"], ascii: [], latex: ["\\exists"], field: "logic", stage: "univ", kind: "notation", via: "none", ins: "",
+  name: { en: "there exists", ja: "存在記号", "de": "es gibt", "es": "existe", "fr": "il existe", "it": "esiste", "pt-BR": "existe", "id": "terdapat", "ko": "존재한다", "zh-TW": "存在" }, reading: { en: "there exists", ja: "そんざいする", "de": "es gibt", "es": "existe", "fr": "il existe", "it": "esiste", "pt-BR": "existe", "id": "terdapat", "ko": "존재한다", "zh-TW": "存在" }, aliases: [], why: { en: "A statement about a set.", ja: "集合についての主張。", de: "Eine Aussage über eine Menge.", es: "Una afirmación sobre un conjunto.", fr: "Une affirmation sur un ensemble.", it: "Un’affermazione su un insieme.", 'pt-BR': "Uma afirmação sobre um conjunto.", id: "Pernyataan tentang sebuah himpunan.", ko: "집합에 대한 주장입니다.", 'zh-TW': "關於集合的敘述。" } },
+ { id: "not-exists", chars: ["∄"], ascii: [], latex: ["\\nexists"], field: "logic", stage: "univ", kind: "notation", via: "none", ins: "",
+  name: { en: "there does not exist", ja: "存在しない", "de": "es gibt kein", "es": "no existe", "fr": "il n’existe pas", "it": "non esiste", "pt-BR": "não existe", "id": "tidak terdapat", "ko": "존재하지 않는다", "zh-TW": "不存在" }, reading: { en: "there is no", ja: "そんざいしない", "de": "es gibt kein", "es": "no existe", "fr": "il n’existe pas", "it": "non esiste", "pt-BR": "não existe", "id": "tidak ada", "ko": "존재하지 않는다", "zh-TW": "不存在" }, aliases: [], why: { en: "A statement about a set.", ja: "集合についての主張。", de: "Eine Aussage über eine Menge.", es: "Una afirmación sobre un conjunto.", fr: "Une affirmation sur un ensemble.", it: "Un’affermazione su un insieme.", 'pt-BR': "Uma afirmação sobre um conjunto.", id: "Pernyataan tentang sebuah himpunan.", ko: "집합에 대한 주장입니다.", 'zh-TW': "關於集合的敘述。" } },
+ { id: "not", chars: ["¬"], ascii: [], latex: ["\\neg", "\\lnot"], field: "logic", stage: "univ", kind: "compute", via: "engine", ins: "",
+  name: { en: "negation", ja: "否定", "de": "Negation", "es": "negación", "fr": "négation", "it": "negazione", "pt-BR": "negação", "id": "negasi", "ko": "부정", "zh-TW": "否定" }, reading: { en: "not", ja: "ひてい", "de": "nicht", "es": "no", "fr": "non", "it": "non", "pt-BR": "não", "id": "bukan", "ko": "아니다", "zh-TW": "非" }, aliases: [], why: null },
+ { id: "and", chars: ["∧"], ascii: [], latex: ["\\land", "\\wedge"], field: "logic", stage: "univ", kind: "compute", via: "engine", ins: "",
+  name: { en: "and (conjunction)", ja: "かつ（論理積）", "de": "und (Konjunktion)", "es": "y (conjunción)", "fr": "et (conjonction)", "it": "e (congiunzione)", "pt-BR": "e (conjunção)", "id": "dan (konjungsi)", "ko": "그리고 (논리곱)", "zh-TW": "且（合取）" }, reading: { en: "and", ja: "かつ", "de": "und", "es": "y", "fr": "et", "it": "e", "pt-BR": "e", "id": "dan", "ko": "그리고", "zh-TW": "且" }, aliases: [], why: null },
+ { id: "or", chars: ["∨"], ascii: [], latex: ["\\lor", "\\vee"], field: "logic", stage: "univ", kind: "compute", via: "engine", ins: "",
+  name: { en: "or (disjunction)", ja: "または（論理和）", "de": "oder (Disjunktion)", "es": "o (disyunción)", "fr": "ou (disjonction)", "it": "o (disgiunzione)", "pt-BR": "ou (disjunção)", "id": "atau (disjungsi)", "ko": "또는 (논리합)", "zh-TW": "或（析取）" }, reading: { en: "or", ja: "または", "de": "oder", "es": "o", "fr": "ou", "it": "o", "pt-BR": "ou", "id": "atau", "ko": "또는", "zh-TW": "或" }, aliases: [], why: null },
+ { id: "xor", chars: ["⊻", "⊕"], ascii: [], latex: ["\\veebar", "\\oplus"], field: "logic", stage: "univ", kind: "compute", via: "engine", ins: "",
+  name: { en: "exclusive or", ja: "排他的論理和", "de": "exklusives Oder", "es": "o exclusivo", "fr": "ou exclusif", "it": "o esclusivo", "pt-BR": "ou exclusivo", "id": "atau eksklusif", "ko": "배타적 논리합", "zh-TW": "互斥或" }, reading: { en: "xor", ja: "えっくすおあ", "de": "entweder oder", "es": "o exclusivo", "fr": "ou exclusif", "it": "o esclusivo", "pt-BR": "ou exclusivo", "id": "atau eksklusif", "ko": "배타적 또는", "zh-TW": "互斥或" }, aliases: [], why: null },
+ { id: "implies", chars: ["⇒"], ascii: [], latex: ["\\Rightarrow", "\\implies"], field: "logic", stage: "hs", kind: "compute", via: "logic", ins: "",
+  name: { en: "implies", ja: "ならば", "de": "Implikation", "es": "implica", "fr": "implique", "it": "implica", "pt-BR": "implica", "id": "implikasi", "ko": "함의", "zh-TW": "蘊涵" }, reading: { en: "implies", ja: "ならば", "de": "folgt", "es": "implica", "fr": "implique", "it": "implica", "pt-BR": "implica", "id": "jika maka", "ko": "이면", "zh-TW": "則" }, aliases: [], why: null },
+ { id: "iff", chars: ["⇔"], ascii: [], latex: ["\\Leftrightarrow", "\\iff"], field: "logic", stage: "hs", kind: "compute", via: "logic", ins: "",
+  name: { en: "if and only if", ja: "同値", "de": "genau dann, wenn", "es": "si y solo si", "fr": "si et seulement si", "it": "se e solo se", "pt-BR": "se e somente se", "id": "jika dan hanya jika", "ko": "필요충분조건", "zh-TW": "若且唯若" }, reading: { en: "if and only if", ja: "どうち", "de": "genau dann, wenn", "es": "si y solo si", "fr": "si et seulement si", "it": "se e solo se", "pt-BR": "se e somente se", "id": "jika dan hanya jika", "ko": "일 때 그리고 그때에만", "zh-TW": "若且唯若" }, aliases: [], why: null },
+ { id: "arrow", chars: ["→"], ascii: ["->"], latex: ["\\to", "\\rightarrow"], field: "logic", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "right arrow", ja: "右矢印", "de": "Pfeil nach rechts", "es": "flecha a la derecha", "fr": "flèche vers la droite", "it": "freccia a destra", "pt-BR": "seta para a direita", "id": "panah kanan", "ko": "오른쪽 화살표", "zh-TW": "右箭頭" }, reading: { en: "to", ja: "やじるし", "de": "nach", "es": "a", "fr": "vers", "it": "a", "pt-BR": "para", "id": "ke", "ko": "으로", "zh-TW": "到" }, aliases: [], why: null },
+ { id: "mapsto", chars: ["↦"], ascii: [], latex: ["\\mapsto"], field: "function", stage: "univ", kind: "notation", via: "none", ins: "",
+  name: { en: "maps to", ja: "対応", "de": "wird abgebildet auf", "es": "se aplica en", "fr": "a pour image", "it": "manda in", "pt-BR": "leva em", "id": "dipetakan ke", "ko": "대응시킨다", "zh-TW": "映射到" }, reading: { en: "maps to", ja: "うつす", "de": "wird abgebildet auf", "es": "se aplica en", "fr": "a pour image", "it": "manda in", "pt-BR": "leva em", "id": "dipetakan ke", "ko": "대응시킨다", "zh-TW": "映射到" }, aliases: [], why: { en: "Describes a function; QCalc defines one as f(x) := x².", ja: "関数の書き方。QCalc では f(x) := x² で決める。", de: "Beschreibt eine Funktion; in QCalc definiert man sie als f(x) := x².", es: "Describe una función; en QCalc se define como f(x) := x².", fr: "Décrit une fonction ; dans QCalc, on la définit par f(x) := x².", it: "Descrive una funzione; in QCalc si definisce come f(x) := x².", 'pt-BR': "Descreve uma função; no QCalc ela é definida como f(x) := x².", id: "Menggambarkan fungsi; di QCalc fungsi didefinisikan sebagai f(x) := x².", ko: "함수를 나타내는 기호입니다. QCalc에서는 f(x) := x²처럼 정의합니다.", 'zh-TW': "表示函數的寫法；在 QCalc 中以 f(x) := x² 定義。" } },
+ { id: "therefore", chars: ["∴"], ascii: [], latex: ["\\therefore"], field: "logic", stage: "jhs", kind: "notation", via: "none", ins: "",
+  name: { en: "therefore", ja: "ゆえに", "de": "also", "es": "por lo tanto", "fr": "donc", "it": "quindi", "pt-BR": "portanto", "id": "jadi", "ko": "그러므로", "zh-TW": "所以" }, reading: { en: "therefore", ja: "ゆえに", "de": "also", "es": "por lo tanto", "fr": "donc", "it": "quindi", "pt-BR": "portanto", "id": "jadi", "ko": "그러므로", "zh-TW": "所以" }, aliases: [], why: { en: "A word of reasoning.", ja: "推論の言葉。", de: "Ein Wort der Schlussfolgerung.", es: "Una palabra del razonamiento.", fr: "Un mot du raisonnement.", it: "Una parola del ragionamento.", 'pt-BR': "Uma palavra do raciocínio.", id: "Kata dalam penalaran.", ko: "추론에 쓰는 말입니다.", 'zh-TW': "推理用的詞。" } },
+ { id: "because", chars: ["∵"], ascii: [], latex: ["\\because"], field: "logic", stage: "jhs", kind: "notation", via: "none", ins: "",
+  name: { en: "because", ja: "なぜならば", "de": "weil", "es": "porque", "fr": "car", "it": "perché", "pt-BR": "porque", "id": "karena", "ko": "왜냐하면", "zh-TW": "因為" }, reading: { en: "because", ja: "なぜならば", "de": "weil", "es": "porque", "fr": "car", "it": "perché", "pt-BR": "porque", "id": "karena", "ko": "왜냐하면", "zh-TW": "因為" }, aliases: [], why: { en: "A word of reasoning.", ja: "推論の言葉。", de: "Ein Wort der Schlussfolgerung.", es: "Una palabra del razonamiento.", fr: "Un mot du raisonnement.", it: "Una parola del ragionamento.", 'pt-BR': "Uma palavra do raciocínio.", id: "Kata dalam penalaran.", ko: "추론에 쓰는 말입니다.", 'zh-TW': "推理用的詞。" } },
+ { id: "compose", chars: ["∘"], ascii: [], latex: ["\\circ"], field: "function", stage: "hs", kind: "notation", via: "none", ins: "",
+  name: { en: "composition", ja: "合成", "de": "Verkettung", "es": "composición", "fr": "composition", "it": "composizione", "pt-BR": "composição", "id": "komposisi", "ko": "합성", "zh-TW": "合成" }, reading: { en: "composed with", ja: "ごうせい", "de": "verkettet mit", "es": "compuesta con", "fr": "rond", "it": "composto", "pt-BR": "composta com", "id": "komposisi", "ko": "합성", "zh-TW": "合成" }, aliases: [], why: { en: "Works on functions; QCalc writes g(f(x)).", ja: "関数に対する操作。QCalc では g(f(x)) と書く。", de: "Wirkt auf Funktionen; QCalc schreibt g(f(x)).", es: "Actúa sobre funciones; QCalc escribe g(f(x)).", fr: "Agit sur des fonctions ; QCalc écrit g(f(x)).", it: "Agisce sulle funzioni; QCalc scrive g(f(x)).", 'pt-BR': "Atua sobre funções; o QCalc escreve g(f(x)).", id: "Bekerja pada fungsi; QCalc menulis g(f(x)).", ko: "함수에 대한 연산입니다. QCalc에서는 g(f(x))로 씁니다.", 'zh-TW': "作用於函數；QCalc 寫成 g(f(x))。" } },
+ { id: "inverse", chars: ["⁻¹"], ascii: [], latex: ["^{-1}"], field: "function", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "inverse", ja: "逆（逆関数・逆行列）", "de": "Inverse", "es": "inversa", "fr": "inverse", "it": "inversa", "pt-BR": "inversa", "id": "invers", "ko": "역", "zh-TW": "反" }, reading: { en: "inverse", ja: "いんばーす", "de": "invers", "es": "inversa", "fr": "inverse", "it": "inversa", "pt-BR": "inversa", "id": "invers", "ko": "역", "zh-TW": "反" }, aliases: [], why: null },
+ { id: "sgn", chars: ["sgn"], ascii: [], latex: ["\\operatorname{sgn}"], field: "function", stage: "univ", kind: "compute", via: "engine", ins: "sgn()",
+  name: { en: "sign function", ja: "符号関数", "de": "Vorzeichenfunktion", "es": "función signo", "fr": "fonction signe", "it": "funzione segno", "pt-BR": "função sinal", "id": "fungsi tanda", "ko": "부호 함수", "zh-TW": "符號函數" }, reading: { en: "sign of", ja: "ふごう", "de": "Signum von", "es": "signo de", "fr": "signe de", "it": "segno di", "pt-BR": "sinal de", "id": "tanda dari", "ko": "부호", "zh-TW": "符號" }, aliases: [], why: null },
+ { id: "max", chars: ["max"], ascii: [], latex: ["\\max"], field: "function", stage: "hs", kind: "compute", via: "engine", ins: "max()",
+  name: { en: "maximum", ja: "最大値", "de": "Maximum", "es": "máximo", "fr": "maximum", "it": "massimo", "pt-BR": "máximo", "id": "maksimum", "ko": "최댓값", "zh-TW": "最大值" }, reading: { en: "max", ja: "まっくす", "de": "Maximum", "es": "máximo", "fr": "maximum", "it": "massimo", "pt-BR": "máximo", "id": "maksimum", "ko": "맥스", "zh-TW": "最大" }, aliases: [], why: null },
+ { id: "min", chars: ["min"], ascii: [], latex: ["\\min"], field: "function", stage: "hs", kind: "compute", via: "engine", ins: "min()",
+  name: { en: "minimum", ja: "最小値", "de": "Minimum", "es": "mínimo", "fr": "minimum", "it": "minimo", "pt-BR": "mínimo", "id": "minimum", "ko": "최솟값", "zh-TW": "最小值" }, reading: { en: "min", ja: "みにまむ", "de": "Minimum", "es": "mínimo", "fr": "minimum", "it": "minimo", "pt-BR": "mínimo", "id": "minimum", "ko": "민", "zh-TW": "最小" }, aliases: [], why: null },
+ { id: "gcd", chars: ["gcd"], ascii: [], latex: ["\\gcd"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "gcd()",
+  name: { en: "greatest common divisor", ja: "最大公約数", "de": "größter gemeinsamer Teiler", "es": "máximo común divisor", "fr": "plus grand commun diviseur", "it": "massimo comune divisore", "pt-BR": "máximo divisor comum", "id": "faktor persekutuan terbesar", "ko": "최대공약수", "zh-TW": "最大公因數" }, reading: { en: "gcd", ja: "さいだいこうやくすう", "de": "ggT", "es": "mcd", "fr": "PGCD", "it": "MCD", "pt-BR": "MDC", "id": "FPB", "ko": "최대공약수", "zh-TW": "最大公因數" }, aliases: [], why: null },
+ { id: "lcm", chars: ["lcm"], ascii: [], latex: ["\\operatorname{lcm}"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "lcm()",
+  name: { en: "least common multiple", ja: "最小公倍数", "de": "kleinstes gemeinsames Vielfaches", "es": "mínimo común múltiplo", "fr": "plus petit commun multiple", "it": "minimo comune multiplo", "pt-BR": "mínimo múltiplo comum", "id": "kelipatan persekutuan terkecil", "ko": "최소공배수", "zh-TW": "最小公倍數" }, reading: { en: "lcm", ja: "さいしょうこうばいすう", "de": "kgV", "es": "mcm", "fr": "PPCM", "it": "mcm", "pt-BR": "MMC", "id": "KPK", "ko": "최소공배수", "zh-TW": "最小公倍數" }, aliases: [], why: null },
+ { id: "gamma-function", chars: ["Γ"], ascii: [], latex: ["\\Gamma"], field: "function", stage: "univ", kind: "compute", via: "engine", ins: "Γ()",
+  name: { en: "gamma function", ja: "ガンマ関数", "de": "Gammafunktion", "es": "función gamma", "fr": "fonction gamma", "it": "funzione gamma", "pt-BR": "função gama", "id": "fungsi gamma", "ko": "감마 함수", "zh-TW": "伽瑪函數" }, reading: { en: "gamma", ja: "がんま", "de": "Gamma", "es": "gamma", "fr": "gamma", "it": "gamma", "pt-BR": "gama", "id": "gamma", "ko": "감마", "zh-TW": "伽瑪" }, aliases: [], why: null },
+ { id: "exp", chars: ["exp"], ascii: [], latex: ["\\exp"], field: "explog", stage: "univ", kind: "compute", via: "engine", ins: "exp()",
+  name: { en: "exponential function", ja: "指数関数", "de": "Exponentialfunktion", "es": "función exponencial", "fr": "fonction exponentielle", "it": "funzione esponenziale", "pt-BR": "função exponencial", "id": "fungsi eksponensial", "ko": "지수 함수", "zh-TW": "指數函數" }, reading: { en: "exp", ja: "えくすぽ", "de": "exp", "es": "exp", "fr": "exp", "it": "exp", "pt-BR": "exp", "id": "exp", "ko": "익스포넨셜", "zh-TW": "exp" }, aliases: [], why: null },
+ { id: "sin", chars: ["sin"], ascii: [], latex: ["\\sin"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "sin()",
+  name: { en: "sine", ja: "正弦（サイン）", "de": "Sinus", "es": "seno", "fr": "sinus", "it": "seno", "pt-BR": "seno", "id": "sinus", "ko": "사인", "zh-TW": "正弦" }, reading: { en: "sine", ja: "さいん", "de": "Sinus", "es": "seno", "fr": "sinus", "it": "seno", "pt-BR": "seno", "id": "sinus", "ko": "사인", "zh-TW": "正弦" }, aliases: [], why: null },
+ { id: "cos", chars: ["cos"], ascii: [], latex: ["\\cos"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "cos()",
+  name: { en: "cosine", ja: "余弦（コサイン）", "de": "Kosinus", "es": "coseno", "fr": "cosinus", "it": "coseno", "pt-BR": "cosseno", "id": "kosinus", "ko": "코사인", "zh-TW": "餘弦" }, reading: { en: "cosine", ja: "こさいん", "de": "Kosinus", "es": "coseno", "fr": "cosinus", "it": "coseno", "pt-BR": "cosseno", "id": "kosinus", "ko": "코사인", "zh-TW": "餘弦" }, aliases: [], why: null },
+ { id: "tan", chars: ["tan"], ascii: [], latex: ["\\tan"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "tan()",
+  name: { en: "tangent", ja: "正接（タンジェント）", "de": "Tangens", "es": "tangente", "fr": "tangente", "it": "tangente", "pt-BR": "tangente", "id": "tangen", "ko": "탄젠트", "zh-TW": "正切" }, reading: { en: "tangent", ja: "たんじぇんと", "de": "Tangens", "es": "tangente", "fr": "tangente", "it": "tangente", "pt-BR": "tangente", "id": "tangen", "ko": "탄젠트", "zh-TW": "正切" }, aliases: [], why: null },
+ { id: "cot", chars: ["cot"], ascii: [], latex: ["\\cot"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "cot()",
+  name: { en: "cotangent", ja: "余接（コタンジェント）", "de": "Kotangens", "es": "cotangente", "fr": "cotangente", "it": "cotangente", "pt-BR": "cotangente", "id": "kotangen", "ko": "코탄젠트", "zh-TW": "餘切" }, reading: { en: "cotangent", ja: "こたんじぇんと", "de": "Kotangens", "es": "cotangente", "fr": "cotangente", "it": "cotangente", "pt-BR": "cotangente", "id": "kotangen", "ko": "코탄젠트", "zh-TW": "餘切" }, aliases: [], why: null },
+ { id: "sec", chars: ["sec"], ascii: [], latex: ["\\sec"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "sec()",
+  name: { en: "secant", ja: "正割（セカント）", "de": "Sekans", "es": "secante", "fr": "sécante", "it": "secante", "pt-BR": "secante", "id": "sekan", "ko": "시컨트", "zh-TW": "正割" }, reading: { en: "secant", ja: "せかんと", "de": "Sekans", "es": "secante", "fr": "sécante", "it": "secante", "pt-BR": "secante", "id": "sekan", "ko": "시컨트", "zh-TW": "正割" }, aliases: [], why: null },
+ { id: "csc", chars: ["csc", "cosec"], ascii: [], latex: ["\\csc"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "csc()",
+  name: { en: "cosecant", ja: "余割（コセカント）", "de": "Kosekans", "es": "cosecante", "fr": "cosécante", "it": "cosecante", "pt-BR": "cossecante", "id": "kosekan", "ko": "코시컨트", "zh-TW": "餘割" }, reading: { en: "cosecant", ja: "こせかんと", "de": "Kosekans", "es": "cosecante", "fr": "cosécante", "it": "cosecante", "pt-BR": "cossecante", "id": "kosekan", "ko": "코시컨트", "zh-TW": "餘割" }, aliases: [], why: null },
+ { id: "arcsin", chars: ["arcsin", "asin"], ascii: [], latex: ["\\arcsin"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "arcsin()",
+  name: { en: "arcsine", ja: "逆正弦（アークサイン）", "de": "Arkussinus", "es": "arcoseno", "fr": "arc sinus", "it": "arcoseno", "pt-BR": "arco seno", "id": "arkus sinus", "ko": "아크사인", "zh-TW": "反正弦" }, reading: { en: "arcsine", ja: "あーくさいん", "de": "Arkussinus", "es": "arcoseno", "fr": "arc sinus", "it": "arcoseno", "pt-BR": "arco seno", "id": "arkus sinus", "ko": "아크사인", "zh-TW": "反正弦" }, aliases: [], why: null },
+ { id: "arccos", chars: ["arccos", "acos"], ascii: [], latex: ["\\arccos"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "arccos()",
+  name: { en: "arccosine", ja: "逆余弦（アークコサイン）", "de": "Arkuskosinus", "es": "arcocoseno", "fr": "arc cosinus", "it": "arcocoseno", "pt-BR": "arco cosseno", "id": "arkus kosinus", "ko": "아크코사인", "zh-TW": "反餘弦" }, reading: { en: "arccosine", ja: "あーくこさいん", "de": "Arkuskosinus", "es": "arcocoseno", "fr": "arc cosinus", "it": "arcocoseno", "pt-BR": "arco cosseno", "id": "arkus kosinus", "ko": "아크코사인", "zh-TW": "反餘弦" }, aliases: [], why: null },
+ { id: "arctan", chars: ["arctan", "atan"], ascii: [], latex: ["\\arctan"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "arctan()",
+  name: { en: "arctangent", ja: "逆正接（アークタンジェント）", "de": "Arkustangens", "es": "arcotangente", "fr": "arc tangente", "it": "arcotangente", "pt-BR": "arco tangente", "id": "arkus tangen", "ko": "아크탄젠트", "zh-TW": "反正切" }, reading: { en: "arctangent", ja: "あーくたんじぇんと", "de": "Arkustangens", "es": "arcotangente", "fr": "arc tangente", "it": "arcotangente", "pt-BR": "arco tangente", "id": "arkus tangen", "ko": "아크탄젠트", "zh-TW": "反正切" }, aliases: [], why: null },
+ { id: "sinh", chars: ["sinh"], ascii: [], latex: ["\\sinh"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "sinh()",
+  name: { en: "hyperbolic sine", ja: "双曲線正弦", "de": "Sinus hyperbolicus", "es": "seno hiperbólico", "fr": "sinus hyperbolique", "it": "seno iperbolico", "pt-BR": "seno hiperbólico", "id": "sinus hiperbolik", "ko": "쌍곡사인", "zh-TW": "雙曲正弦" }, reading: { en: "hyperbolic sine", ja: "はいぱぼりっくさいん", "de": "Sinus hyperbolicus", "es": "seno hiperbólico", "fr": "sinus hyperbolique", "it": "seno iperbolico", "pt-BR": "seno hiperbólico", "id": "sinus hiperbolik", "ko": "쌍곡사인", "zh-TW": "雙曲正弦" }, aliases: [], why: null },
+ { id: "cosh", chars: ["cosh"], ascii: [], latex: ["\\cosh"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "cosh()",
+  name: { en: "hyperbolic cosine", ja: "双曲線余弦", "de": "Kosinus hyperbolicus", "es": "coseno hiperbólico", "fr": "cosinus hyperbolique", "it": "coseno iperbolico", "pt-BR": "cosseno hiperbólico", "id": "kosinus hiperbolik", "ko": "쌍곡코사인", "zh-TW": "雙曲餘弦" }, reading: { en: "hyperbolic cosine", ja: "はいぱぼりっくこさいん", "de": "Kosinus hyperbolicus", "es": "coseno hiperbólico", "fr": "cosinus hyperbolique", "it": "coseno iperbolico", "pt-BR": "cosseno hiperbólico", "id": "kosinus hiperbolik", "ko": "쌍곡코사인", "zh-TW": "雙曲餘弦" }, aliases: [], why: null },
+ { id: "tanh", chars: ["tanh"], ascii: [], latex: ["\\tanh"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "tanh()",
+  name: { en: "hyperbolic tangent", ja: "双曲線正接", "de": "Tangens hyperbolicus", "es": "tangente hiperbólica", "fr": "tangente hyperbolique", "it": "tangente iperbolica", "pt-BR": "tangente hiperbólica", "id": "tangen hiperbolik", "ko": "쌍곡탄젠트", "zh-TW": "雙曲正切" }, reading: { en: "hyperbolic tangent", ja: "はいぱぼりっくたんじぇんと", "de": "Tangens hyperbolicus", "es": "tangente hiperbólica", "fr": "tangente hyperbolique", "it": "tangente iperbolica", "pt-BR": "tangente hiperbólica", "id": "tangen hiperbolik", "ko": "쌍곡탄젠트", "zh-TW": "雙曲正切" }, aliases: [], why: null },
+ { id: "arsinh", chars: ["arsinh", "asinh"], ascii: [], latex: ["\\operatorname{arsinh}"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "arsinh()",
+  name: { en: "inverse hyperbolic sine", ja: "逆双曲線正弦", "de": "Areasinus hyperbolicus", "es": "argumento del seno hiperbólico", "fr": "argument sinus hyperbolique", "it": "settore seno iperbolico", "pt-BR": "argumento do seno hiperbólico", "id": "invers sinus hiperbolik", "ko": "역쌍곡사인", "zh-TW": "反雙曲正弦" }, reading: { en: "area hyperbolic sine", ja: "あーくはいぱぼりっくさいん", "de": "Areasinus hyperbolicus", "es": "arcoseno hiperbólico", "fr": "argument sinus hyperbolique", "it": "settore seno iperbolico", "pt-BR": "arco seno hiperbólico", "id": "invers sinus hiperbolik", "ko": "역쌍곡사인", "zh-TW": "反雙曲正弦" }, aliases: [], why: null },
+ { id: "degree", chars: ["°"], ascii: [], latex: ["^{\\circ}", "\\degree"], field: "trig", stage: "jhs", kind: "compute", via: "engine", ins: "",
+  name: { en: "degree (angle)", ja: "度", "de": "Grad (Winkel)", "es": "grado (ángulo)", "fr": "degré (angle)", "it": "grado (angolo)", "pt-BR": "grau (ângulo)", "id": "derajat (sudut)", "ko": "도 (각도)", "zh-TW": "度（角度）" }, reading: { en: "degrees", ja: "ど", "de": "Grad", "es": "grados", "fr": "degrés", "it": "gradi", "pt-BR": "graus", "id": "derajat", "ko": "도", "zh-TW": "度" }, aliases: [], why: null },
+ { id: "arcminute", chars: ["′"], ascii: [], latex: ["^{\\prime}"], field: "trig", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "minute of arc (prime)", ja: "分（角度）・プライム", "de": "Bogenminute (Strich)", "es": "minuto de arco (prima)", "fr": "minute d’arc (prime)", "it": "primo d’arco", "pt-BR": "minuto de arco (linha)", "id": "menit busur (aksen)", "ko": "분 (각도)", "zh-TW": "角分" }, reading: { en: "minutes", ja: "ふん", "de": "Minuten", "es": "minutos", "fr": "minutes", "it": "primi", "pt-BR": "minutos", "id": "menit", "ko": "분", "zh-TW": "分" }, aliases: [], why: null },
+ { id: "arcsecond", chars: ["″"], ascii: [], latex: ["^{\\prime\\prime}"], field: "trig", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "second of arc", ja: "秒（角度）", "de": "Bogensekunde", "es": "segundo de arco", "fr": "seconde d’arc", "it": "secondo d’arco", "pt-BR": "segundo de arco", "id": "detik busur", "ko": "초 (각도)", "zh-TW": "角秒" }, reading: { en: "seconds", ja: "びょう", "de": "Sekunden", "es": "segundos", "fr": "secondes", "it": "secondi", "pt-BR": "segundos", "id": "detik", "ko": "초", "zh-TW": "秒" }, aliases: [], why: null },
+ { id: "radian", chars: ["rad"], ascii: [], latex: ["\\,\\mathrm{rad}"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "",
+  name: { en: "radian", ja: "ラジアン", "de": "Radiant", "es": "radián", "fr": "radian", "it": "radiante", "pt-BR": "radiano", "id": "radian", "ko": "라디안", "zh-TW": "弧度" }, reading: { en: "radians", ja: "らじあん", "de": "Radiant", "es": "radianes", "fr": "radians", "it": "radianti", "pt-BR": "radianos", "id": "radian", "ko": "라디안", "zh-TW": "弧度" }, aliases: [], why: null },
+ { id: "log", chars: ["log"], ascii: [], latex: ["\\log"], field: "explog", stage: "hs", kind: "split", via: "engine", ins: "log()",
+  name: { en: "logarithm", ja: "対数", "de": "Logarithmus", "es": "logaritmo", "fr": "logarithme", "it": "logaritmo", "pt-BR": "logaritmo", "id": "logaritma", "ko": "로그", "zh-TW": "對數" }, reading: { en: "log", ja: "ろぐ", "de": "Logarithmus", "es": "logaritmo", "fr": "logarithme", "it": "logaritmo", "pt-BR": "logaritmo", "id": "logaritma", "ko": "로그", "zh-TW": "對數" }, aliases: [], why: null },
+ { id: "ln", chars: ["ln"], ascii: [], latex: ["\\ln"], field: "explog", stage: "hs", kind: "compute", via: "engine", ins: "ln()",
+  name: { en: "natural logarithm", ja: "自然対数", "de": "natürlicher Logarithmus", "es": "logaritmo natural", "fr": "logarithme népérien", "it": "logaritmo naturale", "pt-BR": "logaritmo natural", "id": "logaritma natural", "ko": "자연로그", "zh-TW": "自然對數" }, reading: { en: "natural log", ja: "えるえぬ", "de": "natürlicher Logarithmus", "es": "logaritmo natural", "fr": "logarithme népérien", "it": "logaritmo naturale", "pt-BR": "logaritmo natural", "id": "logaritma natural", "ko": "자연로그", "zh-TW": "自然對數" }, aliases: [], why: null },
+ { id: "lg", chars: ["lg"], ascii: [], latex: ["\\lg"], field: "explog", stage: "hs", kind: "compute", via: "engine", ins: "lg()",
+  name: { en: "common logarithm", ja: "常用対数", "de": "Zehnerlogarithmus", "es": "logaritmo decimal", "fr": "logarithme décimal", "it": "logaritmo decimale", "pt-BR": "logaritmo decimal", "id": "logaritma biasa", "ko": "상용로그", "zh-TW": "常用對數" }, reading: { en: "log base ten", ja: "じょうようたいすう", "de": "Logarithmus zur Basis zehn", "es": "logaritmo en base diez", "fr": "logarithme de base dix", "it": "logaritmo in base dieci", "pt-BR": "logaritmo na base dez", "id": "logaritma basis sepuluh", "ko": "상용로그", "zh-TW": "以十為底的對數" }, aliases: [], why: null },
+ { id: "lb", chars: ["lb"], ascii: [], latex: ["\\operatorname{lb}"], field: "explog", stage: "univ", kind: "compute", via: "engine", ins: "lb()",
+  name: { en: "binary logarithm", ja: "2 を底とする対数", "de": "Zweierlogarithmus", "es": "logaritmo binario", "fr": "logarithme binaire", "it": "logaritmo binario", "pt-BR": "logaritmo binário", "id": "logaritma biner", "ko": "이진 로그", "zh-TW": "二進位對數" }, reading: { en: "log base two", ja: "にをていとするたいすう", "de": "Logarithmus zur Basis zwei", "es": "logaritmo en base dos", "fr": "logarithme de base deux", "it": "logaritmo in base due", "pt-BR": "logaritmo na base dois", "id": "logaritma basis dua", "ko": "밑이 2인 로그", "zh-TW": "以二為底的對數" }, aliases: [], why: null },
+ { id: "log-base", chars: ["log₂", "log₁₀"], ascii: [], latex: ["\\log_{}"], field: "explog", stage: "hs", kind: "compute", via: "engine", ins: "",
+  name: { en: "logarithm with a base", ja: "底のある対数", "de": "Logarithmus mit Basis", "es": "logaritmo con base", "fr": "logarithme avec une base", "it": "logaritmo con base", "pt-BR": "logaritmo com base", "id": "logaritma dengan basis", "ko": "밑이 있는 로그", "zh-TW": "有底的對數" }, reading: { en: "log base", ja: "ろぐ…てい", "de": "Logarithmus zur Basis", "es": "logaritmo en base", "fr": "logarithme de base", "it": "logaritmo in base", "pt-BR": "logaritmo na base", "id": "logaritma basis", "ko": "밑이 있는 로그", "zh-TW": "以…為底的對數" }, aliases: [], why: null },
+ { id: "lim", chars: ["lim"], ascii: [], latex: ["\\lim_{x\\to a}"], field: "calculus", stage: "hs", kind: "compute", via: "engine", ins: "",
+  name: { en: "limit", ja: "極限", "de": "Grenzwert", "es": "límite", "fr": "limite", "it": "limite", "pt-BR": "limite", "id": "limit", "ko": "극한", "zh-TW": "極限" }, reading: { en: "limit", ja: "りみっと", "de": "Limes", "es": "límite", "fr": "limite", "it": "limite", "pt-BR": "limite", "id": "limit", "ko": "리미트", "zh-TW": "極限" }, aliases: [], why: null },
+ { id: "sum", chars: ["∑", "Σ"], ascii: [], latex: ["\\sum_{}^{}"], field: "calculus", stage: "hs", kind: "compute", via: "engine", ins: "",
+  name: { en: "summation", ja: "総和（シグマ）", "de": "Summe", "es": "sumatoria", "fr": "somme", "it": "sommatoria", "pt-BR": "somatório", "id": "notasi sigma", "ko": "합 (시그마)", "zh-TW": "總和（Σ）" }, reading: { en: "sum", ja: "しぐま", "de": "Summe", "es": "suma", "fr": "somme", "it": "somma", "pt-BR": "soma", "id": "jumlah", "ko": "시그마", "zh-TW": "總和" }, aliases: [], why: null },
+ { id: "product", chars: ["∏"], ascii: [], latex: ["\\prod_{}^{}"], field: "calculus", stage: "univ", kind: "compute", via: "engine", ins: "",
+  name: { en: "product", ja: "総乗（パイ）", "de": "Produkt", "es": "productorio", "fr": "produit", "it": "produttoria", "pt-BR": "produtório", "id": "notasi pi (perkalian)", "ko": "곱 (파이)", "zh-TW": "連乘積（Π）" }, reading: { en: "product", ja: "ぱい（そうじょう）", "de": "Produkt", "es": "producto", "fr": "produit", "it": "prodotto", "pt-BR": "produto", "id": "hasil kali", "ko": "곱", "zh-TW": "連乘積" }, aliases: [], why: null },
+ { id: "integral", chars: ["∫"], ascii: [], latex: ["\\int_{}^{}"], field: "calculus", stage: "hs", kind: "compute", via: "engine", ins: "",
+  name: { en: "integral", ja: "積分", "de": "Integral", "es": "integral", "fr": "intégrale", "it": "integrale", "pt-BR": "integral", "id": "integral", "ko": "적분", "zh-TW": "積分" }, reading: { en: "integral", ja: "いんてぐらる", "de": "Integral", "es": "integral", "fr": "intégrale", "it": "integrale", "pt-BR": "integral", "id": "integral", "ko": "인테그랄", "zh-TW": "積分" }, aliases: [], why: null },
+ { id: "double-integral", chars: ["∬"], ascii: [], latex: ["\\iint"], field: "calculus", stage: "univ", kind: "compute", via: "engine", ins: "",
+  name: { en: "double integral", ja: "2 重積分", "de": "Doppelintegral", "es": "integral doble", "fr": "intégrale double", "it": "integrale doppio", "pt-BR": "integral dupla", "id": "integral lipat dua", "ko": "이중적분", "zh-TW": "二重積分" }, reading: { en: "double integral", ja: "にじゅうせきぶん", "de": "Doppelintegral", "es": "integral doble", "fr": "intégrale double", "it": "integrale doppio", "pt-BR": "integral dupla", "id": "integral lipat dua", "ko": "이중적분", "zh-TW": "二重積分" }, aliases: [], why: null },
+ { id: "contour-integral", chars: ["∮"], ascii: [], latex: ["\\oint"], field: "calculus", stage: "adv", kind: "notation", via: "none", ins: "",
+  name: { en: "contour integral", ja: "周回積分", "de": "Kurvenintegral", "es": "integral de contorno", "fr": "intégrale curviligne", "it": "integrale di linea chiuso", "pt-BR": "integral de contorno", "id": "integral kontur", "ko": "선적분 (폐곡선)", "zh-TW": "環路積分" }, reading: { en: "contour integral", ja: "しゅうかいせきぶん", "de": "Kurvenintegral", "es": "integral de contorno", "fr": "intégrale curviligne", "it": "integrale di linea", "pt-BR": "integral de contorno", "id": "integral kontur", "ko": "주회적분", "zh-TW": "環路積分" }, aliases: [], why: { en: "Needs a path; QCalc has no path integrals.", ja: "道が要る。QCalc には線積分がない。", de: "Braucht einen Weg; QCalc hat keine Kurvenintegrale.", es: "Necesita un camino; QCalc no tiene integrales de línea.", fr: "Il faut un chemin ; QCalc n’a pas d’intégrales curvilignes.", it: "Serve un cammino; QCalc non ha integrali di linea.", 'pt-BR': "Precisa de um caminho; o QCalc não tem integrais de linha.", id: "Memerlukan lintasan; QCalc tidak punya integral garis.", ko: "경로가 필요합니다. QCalc에는 선적분이 없습니다.", 'zh-TW': "需要路徑；QCalc 沒有線積分。" } },
+ { id: "derivative", chars: ["d/dx"], ascii: [], latex: ["\\frac{d}{dx}"], field: "calculus", stage: "hs", kind: "compute", via: "engine", ins: "",
+  name: { en: "derivative", ja: "微分（導関数）", "de": "Ableitung", "es": "derivada", "fr": "dérivée", "it": "derivata", "pt-BR": "derivada", "id": "turunan", "ko": "도함수", "zh-TW": "導數" }, reading: { en: "d by dx", ja: "でぃーでぃーえっくす", "de": "d nach dx", "es": "de sobre de equis", "fr": "d sur dx", "it": "d su dx", "pt-BR": "d sobre dx", "id": "d per dx", "ko": "디 디엑스", "zh-TW": "d dx" }, aliases: [], why: null },
+ { id: "partial", chars: ["∂"], ascii: [], latex: ["\\partial"], field: "calculus", stage: "univ", kind: "compute", via: "engine", ins: "",
+  name: { en: "partial derivative", ja: "偏微分", "de": "partielle Ableitung", "es": "derivada parcial", "fr": "dérivée partielle", "it": "derivata parziale", "pt-BR": "derivada parcial", "id": "turunan parsial", "ko": "편미분", "zh-TW": "偏導數" }, reading: { en: "partial", ja: "らうんどでぃー", "de": "partiell", "es": "parcial", "fr": "d rond", "it": "d tondo", "pt-BR": "parcial", "id": "parsial", "ko": "라운드", "zh-TW": "偏" }, aliases: [], why: null },
+ { id: "nabla", chars: ["∇"], ascii: [], latex: ["\\nabla"], field: "calculus", stage: "univ", kind: "notation", via: "none", ins: "",
+  name: { en: "nabla (del)", ja: "ナブラ", "de": "Nabla", "es": "nabla", "fr": "nabla", "it": "nabla", "pt-BR": "nabla", "id": "nabla", "ko": "나블라", "zh-TW": "梯度算子（nabla）" }, reading: { en: "nabla", ja: "なぶら", "de": "Nabla", "es": "nabla", "fr": "nabla", "it": "nabla", "pt-BR": "nabla", "id": "nabla", "ko": "나블라", "zh-TW": "nabla" }, aliases: ["del", "gradient", "勾配"], why: { en: "Works on functions of several variables; QCalc writes each partial derivative.", ja: "多変数の関数に対する操作。QCalc では偏微分を 1 つずつ書く。", de: "Wirkt auf Funktionen mehrerer Variablen; in QCalc schreibt man jede partielle Ableitung einzeln.", es: "Actúa sobre funciones de varias variables; en QCalc se escribe cada derivada parcial.", fr: "Agit sur des fonctions de plusieurs variables ; dans QCalc, on écrit chaque dérivée partielle.", it: "Agisce su funzioni di più variabili; in QCalc si scrive ogni derivata parziale.", 'pt-BR': "Atua sobre funções de várias variáveis; no QCalc, escreva cada derivada parcial.", id: "Bekerja pada fungsi beberapa variabel; di QCalc tulis setiap turunan parsial.", ko: "다변수 함수에 대한 연산입니다. QCalc에서는 편미분을 하나씩 씁니다.", 'zh-TW': "作用於多變數函數；QCalc 中逐一寫出偏導數。" } },
+ { id: "delta-capital", chars: ["Δ"], ascii: [], latex: ["\\Delta"], field: "calculus", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Delta", ja: "デルタ（大文字）", "de": "Delta", "es": "Delta", "fr": "Delta", "it": "Delta", "pt-BR": "Delta", "id": "Delta", "ko": "델타", "zh-TW": "大寫 Delta" }, reading: { en: "delta", ja: "でるた", "de": "Delta", "es": "delta", "fr": "delta", "it": "delta", "pt-BR": "delta", "id": "delta", "ko": "델타", "zh-TW": "delta" }, aliases: [], why: null },
+ { id: "vector-arrow", chars: ["⃗"], ascii: [], latex: ["\\vec{a}", "\\overrightarrow{AB}"], field: "vector", stage: "hs", kind: "notation", via: "none", ins: "",
+  name: { en: "vector arrow", ja: "ベクトルの矢印", "de": "Vektorpfeil", "es": "flecha de vector", "fr": "flèche de vecteur", "it": "freccia di vettore", "pt-BR": "seta de vetor", "id": "panah vektor", "ko": "벡터 화살표", "zh-TW": "向量箭頭" }, reading: { en: "vector", ja: "べくとる", "de": "Vektor", "es": "vector", "fr": "vecteur", "it": "vettore", "pt-BR": "vetor", "id": "vektor", "ko": "벡터", "zh-TW": "向量" }, aliases: [], why: { en: "A mark on a name; QCalc writes the vector as a list: [1, 2].", ja: "名前に付ける印。QCalc ではベクトルを並びで書く：[1, 2]。", de: "Ein Zeichen an einem Namen; QCalc schreibt den Vektor als Liste: [1, 2].", es: "Una marca sobre un nombre; QCalc escribe el vector como lista: [1, 2].", fr: "Une marque sur un nom ; QCalc écrit le vecteur comme une liste : [1, 2].", it: "Un segno su un nome; QCalc scrive il vettore come lista: [1, 2].", 'pt-BR': "Uma marca sobre um nome; o QCalc escreve o vetor como lista: [1, 2].", id: "Tanda pada nama; QCalc menulis vektor sebagai daftar: [1, 2].", ko: "이름에 붙이는 표시입니다. QCalc에서는 벡터를 [1, 2]처럼 나열해 씁니다.", 'zh-TW': "加在名稱上的記號；QCalc 把向量寫成列：[1, 2]。" } },
+ { id: "norm", chars: ["‖"], ascii: [], latex: ["\\left\\|\\right\\|"], field: "vector", stage: "univ", kind: "compute", via: "engine", ins: "",
+  name: { en: "norm", ja: "ノルム（大きさ）", "de": "Norm", "es": "norma", "fr": "norme", "it": "norma", "pt-BR": "norma", "id": "norma", "ko": "노름", "zh-TW": "範數" }, reading: { en: "norm of", ja: "のるむ", "de": "Norm von", "es": "norma de", "fr": "norme de", "it": "norma di", "pt-BR": "norma de", "id": "norma dari", "ko": "노름", "zh-TW": "的範數" }, aliases: [], why: null },
+ { id: "dot", chars: ["dot"], ascii: [], latex: ["\\cdot"], field: "vector", stage: "hs", kind: "compute", via: "engine", ins: "dot()",
+  name: { en: "dot product", ja: "内積", "de": "Skalarprodukt", "es": "producto escalar", "fr": "produit scalaire", "it": "prodotto scalare", "pt-BR": "produto escalar", "id": "hasil kali titik", "ko": "내적", "zh-TW": "內積" }, reading: { en: "dot product", ja: "ないせき", "de": "Skalarprodukt", "es": "producto escalar", "fr": "produit scalaire", "it": "prodotto scalare", "pt-BR": "produto escalar", "id": "hasil kali titik", "ko": "내적", "zh-TW": "內積" }, aliases: [], why: null },
+ { id: "cross", chars: ["cross"], ascii: [], latex: ["\\times"], field: "vector", stage: "univ", kind: "compute", via: "engine", ins: "cross()",
+  name: { en: "cross product", ja: "外積", "de": "Kreuzprodukt", "es": "producto vectorial", "fr": "produit vectoriel", "it": "prodotto vettoriale", "pt-BR": "produto vetorial", "id": "hasil kali silang", "ko": "외적", "zh-TW": "外積" }, reading: { en: "cross product", ja: "がいせき", "de": "Kreuzprodukt", "es": "producto vectorial", "fr": "produit vectoriel", "it": "prodotto vettoriale", "pt-BR": "produto vetorial", "id": "hasil kali silang", "ko": "외적", "zh-TW": "外積" }, aliases: [], why: null },
+ { id: "transpose", chars: ["ᵀ", "⊤"], ascii: [], latex: ["^{\\mathsf{T}}", "^{T}"], field: "matrix", stage: "univ", kind: "compute", via: "engine", ins: "",
+  name: { en: "transpose", ja: "転置", "de": "Transponierte", "es": "traspuesta", "fr": "transposée", "it": "trasposta", "pt-BR": "transposta", "id": "transpos", "ko": "전치", "zh-TW": "轉置" }, reading: { en: "transpose", ja: "てんち", "de": "transponiert", "es": "traspuesta", "fr": "transposée", "it": "trasposta", "pt-BR": "transposta", "id": "transpos", "ko": "전치", "zh-TW": "轉置" }, aliases: [], why: null },
+ { id: "det", chars: ["det"], ascii: [], latex: ["\\det"], field: "matrix", stage: "univ", kind: "compute", via: "engine", ins: "det()",
+  name: { en: "determinant", ja: "行列式", "de": "Determinante", "es": "determinante", "fr": "déterminant", "it": "determinante", "pt-BR": "determinante", "id": "determinan", "ko": "행렬식", "zh-TW": "行列式" }, reading: { en: "determinant", ja: "ぎょうれつしき", "de": "Determinante", "es": "determinante", "fr": "déterminant", "it": "determinante", "pt-BR": "determinante", "id": "determinan", "ko": "행렬식", "zh-TW": "行列式" }, aliases: [], why: null },
+ { id: "trace", chars: ["tr"], ascii: [], latex: ["\\operatorname{tr}"], field: "matrix", stage: "univ", kind: "compute", via: "engine", ins: "tr()",
+  name: { en: "trace", ja: "トレース（跡）", "de": "Spur", "es": "traza", "fr": "trace", "it": "traccia", "pt-BR": "traço", "id": "trace (teras)", "ko": "대각합", "zh-TW": "跡" }, reading: { en: "trace", ja: "とれーす", "de": "Spur", "es": "traza", "fr": "trace", "it": "traccia", "pt-BR": "traço", "id": "trace", "ko": "트레이스", "zh-TW": "跡" }, aliases: [], why: null },
+ { id: "rank", chars: ["rank"], ascii: [], latex: ["\\operatorname{rank}"], field: "matrix", stage: "univ", kind: "split", via: "engine", ins: "rank()",
+  name: { en: "rank", ja: "階数（ランク）", "de": "Rang", "es": "rango", "fr": "rang", "it": "rango", "pt-BR": "posto", "id": "rank", "ko": "계수", "zh-TW": "秩" }, reading: { en: "rank", ja: "らんく", "de": "Rang", "es": "rango", "fr": "rang", "it": "rango", "pt-BR": "posto", "id": "rank", "ko": "랭크", "zh-TW": "秩" }, aliases: [], why: null },
+ { id: "identity-matrix", chars: ["I"], ascii: [], latex: ["I", "E"], field: "matrix", stage: "univ", kind: "split", via: "engine", ins: "I()",
+  name: { en: "identity matrix", ja: "単位行列", "de": "Einheitsmatrix", "es": "matriz identidad", "fr": "matrice identité", "it": "matrice identità", "pt-BR": "matriz identidade", "id": "matriks identitas", "ko": "단위행렬", "zh-TW": "單位矩陣" }, reading: { en: "identity", ja: "たんいぎょうれつ", "de": "Einheitsmatrix", "es": "identidad", "fr": "identité", "it": "identità", "pt-BR": "identidade", "id": "identitas", "ko": "단위행렬", "zh-TW": "單位矩陣" }, aliases: [], why: null },
+ { id: "angle-brackets", chars: ["⟨", "⟩"], ascii: [], latex: ["\\langle\\rangle"], field: "vector", stage: "univ", kind: "notation", via: "none", ins: "",
+  name: { en: "angle brackets", ja: "山かっこ（内積）", "de": "spitze Klammern", "es": "corchetes angulares", "fr": "chevrons", "it": "parentesi angolari", "pt-BR": "colchetes angulares", "id": "kurung sudut", "ko": "꺾쇠괄호", "zh-TW": "角括號" }, reading: { en: "angle brackets", ja: "やまかっこ", "de": "spitze Klammern", "es": "corchetes angulares", "fr": "chevrons", "it": "parentesi angolari", "pt-BR": "colchetes angulares", "id": "kurung sudut", "ko": "꺾쇠괄호", "zh-TW": "角括號" }, aliases: [], why: { en: "QCalc writes dot(a, b).", ja: "QCalc では dot(a, b) と書く。", de: "QCalc schreibt dot(a, b).", es: "QCalc escribe dot(a, b).", fr: "QCalc écrit dot(a, b).", it: "QCalc scrive dot(a, b).", 'pt-BR': "O QCalc escreve dot(a, b).", id: "QCalc menulis dot(a, b).", ko: "QCalc에서는 dot(a, b)로 씁니다.", 'zh-TW': "QCalc 寫成 dot(a, b)。" } },
+ { id: "tensor", chars: ["⊗"], ascii: [], latex: ["\\otimes"], field: "matrix", stage: "adv", kind: "notation", via: "none", ins: "",
+  name: { en: "tensor product", ja: "テンソル積", "de": "Tensorprodukt", "es": "producto tensorial", "fr": "produit tensoriel", "it": "prodotto tensoriale", "pt-BR": "produto tensorial", "id": "hasil kali tensor", "ko": "텐서곱", "zh-TW": "張量積" }, reading: { en: "tensor", ja: "てんそるせき", "de": "Tensor", "es": "tensor", "fr": "tensoriel", "it": "tensore", "pt-BR": "tensor", "id": "tensor", "ko": "텐서", "zh-TW": "張量" }, aliases: [], why: { en: "Not in QCalc.", ja: "QCalc にはない。", de: "Nicht in QCalc.", es: "No está en QCalc.", fr: "Absent de QCalc.", it: "Non presente in QCalc.", 'pt-BR': "Não existe no QCalc.", id: "Tidak ada di QCalc.", ko: "QCalc에는 없습니다.", 'zh-TW': "QCalc 沒有此功能。" } },
+ { id: "conjugate", chars: ["z̄"], ascii: [], latex: ["\\overline{z}", "z^{*}"], field: "complex", stage: "hs", kind: "compute", via: "engine", ins: "z̄()",
+  name: { en: "complex conjugate", ja: "共役複素数", "de": "konjugiert komplex", "es": "conjugado complejo", "fr": "conjugué", "it": "coniugato complesso", "pt-BR": "conjugado complexo", "id": "konjugat kompleks", "ko": "켤레복소수", "zh-TW": "共軛複數" }, reading: { en: "conjugate of", ja: "きょうやく", "de": "konjugiert", "es": "conjugado de", "fr": "conjugué de", "it": "coniugato di", "pt-BR": "conjugado de", "id": "konjugat dari", "ko": "켤레", "zh-TW": "的共軛" }, aliases: [], why: null },
+ { id: "re", chars: ["Re"], ascii: [], latex: ["\\operatorname{Re}"], field: "complex", stage: "univ", kind: "compute", via: "engine", ins: "Re()",
+  name: { en: "real part", ja: "実部", "de": "Realteil", "es": "parte real", "fr": "partie réelle", "it": "parte reale", "pt-BR": "parte real", "id": "bagian real", "ko": "실수부", "zh-TW": "實部" }, reading: { en: "real part of", ja: "じつぶ", "de": "Realteil von", "es": "parte real de", "fr": "partie réelle de", "it": "parte reale di", "pt-BR": "parte real de", "id": "bagian real dari", "ko": "실수부", "zh-TW": "的實部" }, aliases: [], why: null },
+ { id: "im", chars: ["Im"], ascii: [], latex: ["\\operatorname{Im}"], field: "complex", stage: "univ", kind: "compute", via: "engine", ins: "Im()",
+  name: { en: "imaginary part", ja: "虚部", "de": "Imaginärteil", "es": "parte imaginaria", "fr": "partie imaginaire", "it": "parte immaginaria", "pt-BR": "parte imaginária", "id": "bagian imajiner", "ko": "허수부", "zh-TW": "虛部" }, reading: { en: "imaginary part of", ja: "きょぶ", "de": "Imaginärteil von", "es": "parte imaginaria de", "fr": "partie imaginaire de", "it": "parte immaginaria di", "pt-BR": "parte imaginária de", "id": "bagian imajiner dari", "ko": "허수부", "zh-TW": "的虛部" }, aliases: [], why: null },
+ { id: "arg", chars: ["arg"], ascii: [], latex: ["\\arg"], field: "complex", stage: "hs", kind: "compute", via: "engine", ins: "arg()",
+  name: { en: "argument (of a complex number)", ja: "偏角", "de": "Argument (einer komplexen Zahl)", "es": "argumento (de un número complejo)", "fr": "argument (d’un nombre complexe)", "it": "argomento (di un numero complesso)", "pt-BR": "argumento (de um número complexo)", "id": "argumen (bilangan kompleks)", "ko": "편각 (복소수)", "zh-TW": "輻角（複數）" }, reading: { en: "argument of", ja: "へんかく", "de": "Argument von", "es": "argumento de", "fr": "argument de", "it": "argomento di", "pt-BR": "argumento de", "id": "argumen dari", "ko": "편각", "zh-TW": "的輻角" }, aliases: [], why: null },
+ { id: "combination", chars: ["ₙCᵣ"], ascii: [], latex: ["\\binom{n}{r}", "{}_{n}\\mathrm{C}_{r}"], field: "combinatorics", stage: "hs", kind: "compute", via: "engine", ins: "",
+  name: { en: "combinations", ja: "組合せ", "de": "Kombinationen", "es": "combinaciones", "fr": "combinaisons", "it": "combinazioni", "pt-BR": "combinações", "id": "kombinasi", "ko": "조합", "zh-TW": "組合" }, reading: { en: "n choose r", ja: "えぬしーあーる", "de": "n über r", "es": "n sobre r", "fr": "r parmi n", "it": "n su r", "pt-BR": "n escolhe r", "id": "kombinasi r dari n", "ko": "n 씨 r", "zh-TW": "n 取 r" }, aliases: [], why: null },
+ { id: "permutation", chars: ["ₙPᵣ"], ascii: [], latex: ["{}_{n}\\mathrm{P}_{r}"], field: "combinatorics", stage: "hs", kind: "compute", via: "engine", ins: "",
+  name: { en: "permutations", ja: "順列", "de": "Variationen", "es": "variaciones", "fr": "arrangements", "it": "disposizioni", "pt-BR": "arranjos", "id": "permutasi", "ko": "순열", "zh-TW": "排列" }, reading: { en: "n P r", ja: "えぬぴーあーる", "de": "n P r", "es": "n P r", "fr": "n P r", "it": "n P r", "pt-BR": "n P r", "id": "permutasi r dari n", "ko": "n 피 r", "zh-TW": "n P r" }, aliases: [], why: null },
+ { id: "repeated-combination", chars: ["ₙHᵣ"], ascii: [], latex: ["{}_{n}\\mathrm{H}_{r}"], field: "combinatorics", stage: "hs", kind: "compute", via: "engine", ins: "",
+  name: { en: "combinations with repetition", ja: "重複組合せ", "de": "Kombinationen mit Wiederholung", "es": "combinaciones con repetición", "fr": "combinaisons avec répétition", "it": "combinazioni con ripetizione", "pt-BR": "combinações com repetição", "id": "kombinasi dengan pengulangan", "ko": "중복조합", "zh-TW": "重複組合" }, reading: { en: "n H r", ja: "えぬえいちあーる", "de": "n H r", "es": "n H r", "fr": "n H r", "it": "n H r", "pt-BR": "n H r", "id": "n H r", "ko": "n 에이치 r", "zh-TW": "n H r" }, aliases: [], why: null },
+ { id: "probability", chars: ["P"], ascii: [], latex: ["P(A)"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
+  name: { en: "probability", ja: "確率", "de": "Wahrscheinlichkeit", "es": "probabilidad", "fr": "probabilité", "it": "probabilità", "pt-BR": "probabilidade", "id": "peluang", "ko": "확률", "zh-TW": "機率" }, reading: { en: "probability of", ja: "かくりつ", "de": "Wahrscheinlichkeit von", "es": "probabilidad de", "fr": "probabilité de", "it": "probabilità di", "pt-BR": "probabilidade de", "id": "peluang dari", "ko": "확률", "zh-TW": "的機率" }, aliases: [], why: { en: "Names a probability; QCalc computes the numbers that make it (comb, fractions).", ja: "確率の名前。QCalc はそれを作る数（comb、分数）を計算する。", de: "Benennt eine Wahrscheinlichkeit; QCalc berechnet die Zahlen, aus denen sie besteht (comb, Brüche).", es: "Nombra una probabilidad; QCalc calcula los números que la forman (comb, fracciones).", fr: "Nomme une probabilité ; QCalc calcule les nombres qui la forment (comb, fractions).", it: "Indica una probabilità; QCalc calcola i numeri che la formano (comb, frazioni).", 'pt-BR': "Nomeia uma probabilidade; o QCalc calcula os números que a formam (comb, frações).", id: "Menamai sebuah peluang; QCalc menghitung bilangan yang membentuknya (comb, pecahan).", ko: "확률의 이름입니다. QCalc는 그것을 이루는 수(comb, 분수)를 계산합니다.", 'zh-TW': "機率的名稱；QCalc 計算組成它的數（comb、分數）。" } },
+ { id: "conditional", chars: ["P(A|B)", "P_A(B)"], ascii: [], latex: ["P(A\\mid B)", "P_{A}(B)"], field: "probability", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "conditional probability", ja: "条件付き確率", "de": "bedingte Wahrscheinlichkeit", "es": "probabilidad condicionada", "fr": "probabilité conditionnelle", "it": "probabilità condizionata", "pt-BR": "probabilidade condicional", "id": "peluang bersyarat", "ko": "조건부 확률", "zh-TW": "條件機率" }, reading: { en: "probability of A given B", ja: "じょうけんつきかくりつ", "de": "Wahrscheinlichkeit von A unter B", "es": "probabilidad de A dado B", "fr": "probabilité de A sachant B", "it": "probabilità di A dato B", "pt-BR": "probabilidade de A dado B", "id": "peluang A jika B", "ko": "B일 때 A의 확률", "zh-TW": "在 B 下 A 的機率" }, aliases: [], why: null },
+ { id: "expectation", chars: ["E(X)"], ascii: [], latex: ["E(X)", "\\mathbb{E}[X]"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
+  name: { en: "expected value", ja: "期待値", "de": "Erwartungswert", "es": "esperanza", "fr": "espérance", "it": "valore atteso", "pt-BR": "valor esperado", "id": "nilai harapan", "ko": "기댓값", "zh-TW": "期望值" }, reading: { en: "expected value of", ja: "きたいち", "de": "Erwartungswert von", "es": "esperanza de", "fr": "espérance de", "it": "valore atteso di", "pt-BR": "valor esperado de", "id": "nilai harapan dari", "ko": "기댓값", "zh-TW": "的期望值" }, aliases: [], why: { en: "Names a value; QCalc computes the sum that makes it.", ja: "値の名前。QCalc はそれを作る和を計算する。", de: "Benennt einen Wert; QCalc berechnet die Summe, aus der er besteht.", es: "Nombra un valor; QCalc calcula la suma que lo forma.", fr: "Nomme une valeur ; QCalc calcule la somme qui la forme.", it: "Indica un valore; QCalc calcola la somma che lo forma.", 'pt-BR': "Nomeia um valor; o QCalc calcula a soma que o forma.", id: "Menamai sebuah nilai; QCalc menghitung jumlah yang membentuknya.", ko: "값의 이름입니다. QCalc는 그것을 이루는 합을 계산합니다.", 'zh-TW': "值的名稱；QCalc 計算組成它的和。" } },
+ { id: "variance", chars: ["V(X)"], ascii: [], latex: ["V(X)", "\\operatorname{Var}(X)"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
+  name: { en: "variance", ja: "分散", "de": "Varianz", "es": "varianza", "fr": "variance", "it": "varianza", "pt-BR": "variância", "id": "variansi", "ko": "분산", "zh-TW": "變異數" }, reading: { en: "variance of", ja: "ぶんさん", "de": "Varianz von", "es": "varianza de", "fr": "variance de", "it": "varianza di", "pt-BR": "variância de", "id": "variansi dari", "ko": "분산", "zh-TW": "的變異數" }, aliases: [], why: { en: "Names a value; QCalc's statistics compute it from data.", ja: "値の名前。QCalc の統計はデータから計算する。", de: "Benennt einen Wert; die Statistik von QCalc berechnet ihn aus Daten.", es: "Nombra un valor; la estadística de QCalc lo calcula a partir de datos.", fr: "Nomme une valeur ; les statistiques de QCalc la calculent à partir de données.", it: "Indica un valore; la statistica di QCalc lo calcola dai dati.", 'pt-BR': "Nomeia um valor; a estatística do QCalc o calcula a partir de dados.", id: "Menamai sebuah nilai; statistik QCalc menghitungnya dari data.", ko: "값의 이름입니다. QCalc의 통계가 데이터로 계산합니다.", 'zh-TW': "值的名稱；QCalc 的統計從資料計算它。" } },
+ { id: "mean-bar", chars: ["x̄"], ascii: [], latex: ["\\bar{x}", "\\overline{x}"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
+  name: { en: "mean (bar)", ja: "平均（バー）", "de": "Mittelwert (Querstrich)", "es": "media (barra)", "fr": "moyenne (barre)", "it": "media (barra)", "pt-BR": "média (barra)", "id": "rata-rata (garis atas)", "ko": "평균 (윗줄)", "zh-TW": "平均（上橫線）" }, reading: { en: "x bar", ja: "えっくすばー", "de": "x quer", "es": "x barra", "fr": "x barre", "it": "x barrato", "pt-BR": "x barra", "id": "x bar", "ko": "엑스 바", "zh-TW": "x bar" }, aliases: [], why: { en: "A mark on a name; QCalc computes mean(…) of data.", ja: "名前に付ける印。QCalc は mean(…) で平均を計算する。", de: "Ein Zeichen an einem Namen; QCalc berechnet mean(…) von Daten.", es: "Una marca sobre un nombre; QCalc calcula mean(…) de datos.", fr: "Une marque sur un nom ; QCalc calcule mean(…) de données.", it: "Un segno su un nome; QCalc calcola mean(…) dei dati.", 'pt-BR': "Uma marca sobre um nome; o QCalc calcula mean(…) de dados.", id: "Tanda pada sebuah nama; QCalc menghitung mean(…) dari data.", ko: "이름에 붙이는 표시입니다. QCalc는 mean(…)으로 데이터의 평균을 계산합니다.", 'zh-TW': "加在名稱上的記號；QCalc 用 mean(…) 計算資料的平均。" } },
+ { id: "normal-dist", chars: ["N(μ, σ²)"], ascii: [], latex: ["N(\\mu,\\sigma^2)"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
+  name: { en: "normal distribution", ja: "正規分布", "de": "Normalverteilung", "es": "distribución normal", "fr": "loi normale", "it": "distribuzione normale", "pt-BR": "distribuição normal", "id": "distribusi normal", "ko": "정규분포", "zh-TW": "常態分布" }, reading: { en: "normal distribution", ja: "せいきぶんぷ", "de": "Normalverteilung", "es": "distribución normal", "fr": "loi normale", "it": "distribuzione normale", "pt-BR": "distribuição normal", "id": "distribusi normal", "ko": "정규분포", "zh-TW": "常態分布" }, aliases: [], why: { en: "Names a distribution; QCalc's statistics tools compute with it.", ja: "分布の名前。QCalc の統計の道具で計算する。", de: "Benennt eine Verteilung; die Statistikwerkzeuge von QCalc rechnen damit.", es: "Nombra una distribución; las herramientas de estadística de QCalc calculan con ella.", fr: "Nomme une loi ; les outils de statistiques de QCalc calculent avec elle.", it: "Indica una distribuzione; gli strumenti di statistica di QCalc calcolano con essa.", 'pt-BR': "Nomeia uma distribuição; as ferramentas de estatística do QCalc calculam com ela.", id: "Menamai sebuah distribusi; alat statistik QCalc menghitung dengannya.", ko: "분포의 이름입니다. QCalc의 통계 도구로 계산합니다.", 'zh-TW': "分布的名稱；QCalc 的統計工具用它計算。" } },
+ { id: "binomial-dist", chars: ["B(n, p)"], ascii: [], latex: ["B(n,p)"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
+  name: { en: "binomial distribution", ja: "二項分布", "de": "Binomialverteilung", "es": "distribución binomial", "fr": "loi binomiale", "it": "distribuzione binomiale", "pt-BR": "distribuição binomial", "id": "distribusi binomial", "ko": "이항분포", "zh-TW": "二項分布" }, reading: { en: "binomial distribution", ja: "にこうぶんぷ", "de": "Binomialverteilung", "es": "distribución binomial", "fr": "loi binomiale", "it": "distribuzione binomiale", "pt-BR": "distribuição binomial", "id": "distribusi binomial", "ko": "이항분포", "zh-TW": "二項分布" }, aliases: [], why: { en: "Names a distribution.", ja: "分布の名前。", de: "Benennt eine Verteilung.", es: "Nombra una distribución.", fr: "Nomme une loi.", it: "Indica una distribuzione.", 'pt-BR': "Nomeia uma distribuição.", id: "Menamai sebuah distribusi.", ko: "분포의 이름입니다.", 'zh-TW': "分布的名稱。" } },
+ { id: "distributed", chars: ["∼"], ascii: [], latex: ["\\sim"], field: "probability", stage: "univ", kind: "notation", via: "none", ins: "",
+  name: { en: "is distributed as; similar", ja: "分布に従う・相似", "de": "ist verteilt wie; ähnlich", "es": "se distribuye como; semejante", "fr": "suit la loi ; semblable", "it": "si distribuisce come; simile", "pt-BR": "segue a distribuição; semelhante", "id": "berdistribusi; sebangun", "ko": "분포를 따른다; 닮음", "zh-TW": "服從分布；相似" }, reading: { en: "tilde", ja: "にょろ", "de": "Tilde", "es": "tilde", "fr": "tilde", "it": "tilde", "pt-BR": "til", "id": "tilde", "ko": "물결표", "zh-TW": "波浪號" }, aliases: [], why: { en: "A statement.", ja: "主張。", de: "Eine Aussage.", es: "Una afirmación.", fr: "Une affirmation.", it: "Un’affermazione.", 'pt-BR': "Uma afirmação.", id: "Sebuah pernyataan.", ko: "주장입니다.", 'zh-TW': "是敘述。" } },
+ { id: "angle", chars: ["∠"], ascii: [], latex: ["\\angle"], field: "geometry", stage: "jhs", kind: "split", via: "engine", ins: "∠",
+  name: { en: "angle", ja: "角", "de": "Winkel", "es": "ángulo", "fr": "angle", "it": "angolo", "pt-BR": "ângulo", "id": "sudut", "ko": "각", "zh-TW": "角" }, reading: { en: "angle", ja: "かく", "de": "Winkel", "es": "ángulo", "fr": "angle", "it": "angolo", "pt-BR": "ângulo", "id": "sudut", "ko": "각", "zh-TW": "角" }, aliases: ["polar", "cis"], why: null },
+ { id: "triangle", chars: ["△"], ascii: [], latex: ["\\triangle"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
+  name: { en: "triangle", ja: "三角形", "de": "Dreieck", "es": "triángulo", "fr": "triangle", "it": "triangolo", "pt-BR": "triângulo", "id": "segitiga", "ko": "삼각형", "zh-TW": "三角形" }, reading: { en: "triangle", ja: "さんかっけい", "de": "Dreieck", "es": "triángulo", "fr": "triangle", "it": "triangolo", "pt-BR": "triângulo", "id": "segitiga", "ko": "삼각형", "zh-TW": "三角形" }, aliases: [], why: { en: "Names a figure.", ja: "図形の名前。", de: "Benennt eine Figur.", es: "Nombra una figura.", fr: "Nomme une figure.", it: "Dà il nome a una figura.", 'pt-BR': "Dá nome a uma figura.", id: "Menamai sebuah bangun.", ko: "도형의 이름입니다.", 'zh-TW': "圖形的名稱。" } },
+ { id: "perpendicular", chars: ["⊥"], ascii: [], latex: ["\\perp"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
+  name: { en: "perpendicular", ja: "垂直", "de": "senkrecht", "es": "perpendicular", "fr": "perpendiculaire", "it": "perpendicolare", "pt-BR": "perpendicular", "id": "tegak lurus", "ko": "수직", "zh-TW": "垂直" }, reading: { en: "is perpendicular to", ja: "すいちょく", "de": "steht senkrecht auf", "es": "es perpendicular a", "fr": "est perpendiculaire à", "it": "è perpendicolare a", "pt-BR": "é perpendicular a", "id": "tegak lurus pada", "ko": "수직이다", "zh-TW": "垂直於" }, aliases: [], why: { en: "A statement about figures.", ja: "図形についての主張。", de: "Eine Aussage über Figuren.", es: "Una afirmación sobre figuras.", fr: "Une affirmation sur des figures.", it: "Un’affermazione su figure.", 'pt-BR': "Uma afirmação sobre figuras.", id: "Pernyataan tentang bangun.", ko: "도형에 대한 주장입니다.", 'zh-TW': "關於圖形的敘述。" } },
+ { id: "parallel", chars: ["∥"], ascii: [], latex: ["\\parallel"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
+  name: { en: "parallel", ja: "平行", "de": "parallel", "es": "paralelo", "fr": "parallèle", "it": "parallelo", "pt-BR": "paralelo", "id": "sejajar", "ko": "평행", "zh-TW": "平行" }, reading: { en: "is parallel to", ja: "へいこう", "de": "ist parallel zu", "es": "es paralelo a", "fr": "est parallèle à", "it": "è parallelo a", "pt-BR": "é paralelo a", "id": "sejajar dengan", "ko": "평행하다", "zh-TW": "平行於" }, aliases: [], why: { en: "A statement about figures.", ja: "図形についての主張。", de: "Eine Aussage über Figuren.", es: "Una afirmación sobre figuras.", fr: "Une affirmation sur des figures.", it: "Un’affermazione su figure.", 'pt-BR': "Uma afirmação sobre figuras.", id: "Pernyataan tentang bangun.", ko: "도형에 대한 주장입니다.", 'zh-TW': "關於圖形的敘述。" } },
+ { id: "congruent", chars: ["≅"], ascii: [], latex: ["\\cong"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
+  name: { en: "congruent", ja: "合同", "de": "kongruent", "es": "congruente", "fr": "isométrique", "it": "congruente", "pt-BR": "congruente", "id": "kongruen", "ko": "합동", "zh-TW": "全等" }, reading: { en: "is congruent to", ja: "ごうどう", "de": "ist kongruent zu", "es": "es congruente con", "fr": "est isométrique à", "it": "è congruente a", "pt-BR": "é congruente a", "id": "kongruen dengan", "ko": "합동이다", "zh-TW": "全等於" }, aliases: [], why: { en: "A statement about figures.", ja: "図形についての主張。", de: "Eine Aussage über Figuren.", es: "Una afirmación sobre figuras.", fr: "Une affirmation sur des figures.", it: "Un’affermazione su figure.", 'pt-BR': "Uma afirmação sobre figuras.", id: "Pernyataan tentang bangun.", ko: "도형에 대한 주장입니다.", 'zh-TW': "關於圖形的敘述。" } },
+ { id: "similar", chars: ["∽"], ascii: [], latex: ["\\backsim"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
+  name: { en: "similar", ja: "相似", "de": "ähnlich", "es": "semejante", "fr": "semblable", "it": "simile", "pt-BR": "semelhante", "id": "sebangun", "ko": "닮음", "zh-TW": "相似" }, reading: { en: "is similar to", ja: "そうじ", "de": "ist ähnlich zu", "es": "es semejante a", "fr": "est semblable à", "it": "è simile a", "pt-BR": "é semelhante a", "id": "sebangun dengan", "ko": "닮았다", "zh-TW": "相似於" }, aliases: [], why: { en: "A statement about figures.", ja: "図形についての主張。", de: "Eine Aussage über Figuren.", es: "Una afirmación sobre figuras.", fr: "Une affirmation sur des figures.", it: "Un’affermazione su figure.", 'pt-BR': "Uma afirmação sobre figuras.", id: "Pernyataan tentang bangun.", ko: "도형에 대한 주장입니다.", 'zh-TW': "關於圖形的敘述。" } },
+ { id: "arc", chars: ["⌒"], ascii: [], latex: ["\\overset{\\frown}{AB}"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
+  name: { en: "arc", ja: "弧", "de": "Bogen", "es": "arco", "fr": "arc", "it": "arco", "pt-BR": "arco", "id": "busur", "ko": "호", "zh-TW": "弧" }, reading: { en: "arc", ja: "こ", "de": "Bogen", "es": "arco", "fr": "arc", "it": "arco", "pt-BR": "arco", "id": "busur", "ko": "호", "zh-TW": "弧" }, aliases: [], why: { en: "Names a part of a circle.", ja: "円の一部の名前。", de: "Benennt einen Teil eines Kreises.", es: "Nombra una parte de una circunferencia.", fr: "Nomme une partie d’un cercle.", it: "Dà il nome a una parte di una circonferenza.", 'pt-BR': "Dá nome a uma parte de uma circunferência.", id: "Menamai bagian dari lingkaran.", ko: "원의 일부의 이름입니다.", 'zh-TW': "圓的一部分的名稱。" } },
+ { id: "ratio", chars: ["∶", ":"], ascii: [], latex: [":"], field: "arith", stage: "elem", kind: "notation", via: "none", ins: "",
+  name: { en: "ratio", ja: "比", "de": "Verhältnis", "es": "razón", "fr": "rapport", "it": "rapporto", "pt-BR": "razão", "id": "perbandingan", "ko": "비", "zh-TW": "比" }, reading: { en: "to", ja: "たい", "de": "zu", "es": "es a", "fr": "est à", "it": "sta a", "pt-BR": "está para", "id": "banding", "ko": "대", "zh-TW": "比" }, aliases: [], why: { en: "A pair of numbers, not one value: QCalc writes a/b for its value.", ja: "2 つの数の組で、1 つの値ではない。値は a/b で計算する。", de: "Ein Zahlenpaar, kein einzelner Wert: Für den Wert schreibt QCalc a/b.", es: "Un par de números, no un solo valor: para su valor, QCalc escribe a/b.", fr: "Une paire de nombres, pas une seule valeur : pour sa valeur, QCalc écrit a/b.", it: "Una coppia di numeri, non un valore: per il suo valore QCalc scrive a/b.", 'pt-BR': "Um par de números, não um único valor: para o valor, o QCalc escreve a/b.", id: "Pasangan dua bilangan, bukan satu nilai: untuk nilainya QCalc menulis a/b.", ko: "하나의 값이 아니라 두 수의 쌍입니다. 값은 a/b로 계산합니다.", 'zh-TW': "是兩個數的組，不是一個值：其值在 QCalc 中寫成 a/b。" } },
+ { id: "greek-alpha", chars: ["α"], ascii: [], latex: ["\\alpha"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter alpha", ja: "ギリシャ文字 アルファ", "de": "griechischer Buchstabe Alpha", "es": "letra griega alfa", "fr": "lettre grecque alpha", "it": "lettera greca alfa", "pt-BR": "letra grega alfa", "id": "huruf Yunani alfa", "ko": "그리스 문자 알파", "zh-TW": "希臘字母 alpha" }, reading: { en: "alpha", ja: "アルファ", "de": "Alpha", "es": "alfa", "fr": "alpha", "it": "alfa", "pt-BR": "alfa", "id": "alfa", "ko": "알파", "zh-TW": "alpha" }, aliases: [], why: null },
+ { id: "greek-beta", chars: ["β"], ascii: [], latex: ["\\beta"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter beta", ja: "ギリシャ文字 ベータ", "de": "griechischer Buchstabe Beta", "es": "letra griega beta", "fr": "lettre grecque bêta", "it": "lettera greca beta", "pt-BR": "letra grega beta", "id": "huruf Yunani beta", "ko": "그리스 문자 베타", "zh-TW": "希臘字母 beta" }, reading: { en: "beta", ja: "ベータ", "de": "Beta", "es": "beta", "fr": "bêta", "it": "beta", "pt-BR": "beta", "id": "beta", "ko": "베타", "zh-TW": "beta" }, aliases: [], why: null },
+ { id: "greek-gamma", chars: ["γ"], ascii: [], latex: ["\\gamma"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter gamma", ja: "ギリシャ文字 ガンマ", "de": "griechischer Buchstabe Gamma", "es": "letra griega gamma", "fr": "lettre grecque gamma", "it": "lettera greca gamma", "pt-BR": "letra grega gama", "id": "huruf Yunani gamma", "ko": "그리스 문자 감마", "zh-TW": "希臘字母 gamma" }, reading: { en: "gamma", ja: "ガンマ", "de": "Gamma", "es": "gamma", "fr": "gamma", "it": "gamma", "pt-BR": "gama", "id": "gamma", "ko": "감마", "zh-TW": "gamma" }, aliases: [], why: null },
+ { id: "greek-delta", chars: ["δ"], ascii: [], latex: ["\\delta"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter delta", ja: "ギリシャ文字 デルタ", "de": "griechischer Buchstabe Delta", "es": "letra griega delta", "fr": "lettre grecque delta", "it": "lettera greca delta", "pt-BR": "letra grega delta", "id": "huruf Yunani delta", "ko": "그리스 문자 델타", "zh-TW": "希臘字母 delta" }, reading: { en: "delta", ja: "デルタ", "de": "Delta", "es": "delta", "fr": "delta", "it": "delta", "pt-BR": "delta", "id": "delta", "ko": "델타", "zh-TW": "delta" }, aliases: [], why: null },
+ { id: "greek-epsilon", chars: ["ε"], ascii: [], latex: ["\\varepsilon"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter epsilon", ja: "ギリシャ文字 イプシロン", "de": "griechischer Buchstabe Epsilon", "es": "letra griega épsilon", "fr": "lettre grecque epsilon", "it": "lettera greca epsilon", "pt-BR": "letra grega épsilon", "id": "huruf Yunani epsilon", "ko": "그리스 문자 엡실론", "zh-TW": "希臘字母 epsilon" }, reading: { en: "epsilon", ja: "イプシロン", "de": "Epsilon", "es": "épsilon", "fr": "epsilon", "it": "epsilon", "pt-BR": "épsilon", "id": "epsilon", "ko": "엡실론", "zh-TW": "epsilon" }, aliases: [], why: null },
+ { id: "greek-zeta", chars: ["ζ"], ascii: [], latex: ["\\zeta"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter zeta", ja: "ギリシャ文字 ゼータ", "de": "griechischer Buchstabe Zeta", "es": "letra griega dseta", "fr": "lettre grecque zêta", "it": "lettera greca zeta", "pt-BR": "letra grega zeta", "id": "huruf Yunani zeta", "ko": "그리스 문자 제타", "zh-TW": "希臘字母 zeta" }, reading: { en: "zeta", ja: "ゼータ", "de": "Zeta", "es": "dseta", "fr": "zêta", "it": "zeta", "pt-BR": "zeta", "id": "zeta", "ko": "제타", "zh-TW": "zeta" }, aliases: [], why: null },
+ { id: "greek-eta", chars: ["η"], ascii: [], latex: ["\\eta"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter eta", ja: "ギリシャ文字 イータ", "de": "griechischer Buchstabe Eta", "es": "letra griega eta", "fr": "lettre grecque êta", "it": "lettera greca eta", "pt-BR": "letra grega eta", "id": "huruf Yunani eta", "ko": "그리스 문자 에타", "zh-TW": "希臘字母 eta" }, reading: { en: "eta", ja: "イータ", "de": "Eta", "es": "eta", "fr": "êta", "it": "eta", "pt-BR": "eta", "id": "eta", "ko": "에타", "zh-TW": "eta" }, aliases: [], why: null },
+ { id: "greek-theta", chars: ["θ"], ascii: [], latex: ["\\theta"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter theta", ja: "ギリシャ文字 シータ", "de": "griechischer Buchstabe Theta", "es": "letra griega theta", "fr": "lettre grecque thêta", "it": "lettera greca theta", "pt-BR": "letra grega teta", "id": "huruf Yunani theta", "ko": "그리스 문자 세타", "zh-TW": "希臘字母 theta" }, reading: { en: "theta", ja: "シータ", "de": "Theta", "es": "theta", "fr": "thêta", "it": "theta", "pt-BR": "teta", "id": "theta", "ko": "세타", "zh-TW": "theta" }, aliases: [], why: null },
+ { id: "greek-iota", chars: ["ι"], ascii: [], latex: ["\\iota"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter iota", ja: "ギリシャ文字 イオタ", "de": "griechischer Buchstabe Iota", "es": "letra griega iota", "fr": "lettre grecque iota", "it": "lettera greca iota", "pt-BR": "letra grega iota", "id": "huruf Yunani iota", "ko": "그리스 문자 이오타", "zh-TW": "希臘字母 iota" }, reading: { en: "iota", ja: "イオタ", "de": "Iota", "es": "iota", "fr": "iota", "it": "iota", "pt-BR": "iota", "id": "iota", "ko": "이오타", "zh-TW": "iota" }, aliases: [], why: null },
+ { id: "greek-kappa", chars: ["κ"], ascii: [], latex: ["\\kappa"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter kappa", ja: "ギリシャ文字 カッパ", "de": "griechischer Buchstabe Kappa", "es": "letra griega kappa", "fr": "lettre grecque kappa", "it": "lettera greca kappa", "pt-BR": "letra grega capa", "id": "huruf Yunani kappa", "ko": "그리스 문자 카파", "zh-TW": "希臘字母 kappa" }, reading: { en: "kappa", ja: "カッパ", "de": "Kappa", "es": "kappa", "fr": "kappa", "it": "kappa", "pt-BR": "capa", "id": "kappa", "ko": "카파", "zh-TW": "kappa" }, aliases: [], why: null },
+ { id: "greek-lambda", chars: ["λ"], ascii: [], latex: ["\\lambda"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter lambda", ja: "ギリシャ文字 ラムダ", "de": "griechischer Buchstabe Lambda", "es": "letra griega lambda", "fr": "lettre grecque lambda", "it": "lettera greca lambda", "pt-BR": "letra grega lambda", "id": "huruf Yunani lambda", "ko": "그리스 문자 람다", "zh-TW": "希臘字母 lambda" }, reading: { en: "lambda", ja: "ラムダ", "de": "Lambda", "es": "lambda", "fr": "lambda", "it": "lambda", "pt-BR": "lambda", "id": "lambda", "ko": "람다", "zh-TW": "lambda" }, aliases: [], why: null },
+ { id: "greek-mu", chars: ["μ"], ascii: [], latex: ["\\mu"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter mu", ja: "ギリシャ文字 ミュー", "de": "griechischer Buchstabe My", "es": "letra griega mu", "fr": "lettre grecque mu", "it": "lettera greca mu", "pt-BR": "letra grega mi", "id": "huruf Yunani mu", "ko": "그리스 문자 뮤", "zh-TW": "希臘字母 mu" }, reading: { en: "mu", ja: "ミュー", "de": "My", "es": "mu", "fr": "mu", "it": "mu", "pt-BR": "mi", "id": "mu", "ko": "뮤", "zh-TW": "mu" }, aliases: [], why: null },
+ { id: "greek-nu", chars: ["ν"], ascii: [], latex: ["\\nu"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter nu", ja: "ギリシャ文字 ニュー", "de": "griechischer Buchstabe Ny", "es": "letra griega nu", "fr": "lettre grecque nu", "it": "lettera greca nu", "pt-BR": "letra grega ni", "id": "huruf Yunani nu", "ko": "그리스 문자 뉴", "zh-TW": "希臘字母 nu" }, reading: { en: "nu", ja: "ニュー", "de": "Ny", "es": "nu", "fr": "nu", "it": "nu", "pt-BR": "ni", "id": "nu", "ko": "뉴", "zh-TW": "nu" }, aliases: [], why: null },
+ { id: "greek-xi", chars: ["ξ"], ascii: [], latex: ["\\xi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter xi", ja: "ギリシャ文字 グザイ（クシー）", "de": "griechischer Buchstabe Xi", "es": "letra griega xi", "fr": "lettre grecque xi", "it": "lettera greca xi", "pt-BR": "letra grega csi", "id": "huruf Yunani xi", "ko": "그리스 문자 크시", "zh-TW": "希臘字母 xi" }, reading: { en: "xi", ja: "グザイ（クシー）", "de": "Xi", "es": "xi", "fr": "xi", "it": "xi", "pt-BR": "csi", "id": "xi", "ko": "크시", "zh-TW": "xi" }, aliases: [], why: null },
+ { id: "greek-omicron", chars: ["ο"], ascii: [], latex: ["o"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter omicron", ja: "ギリシャ文字 オミクロン", "de": "griechischer Buchstabe Omikron", "es": "letra griega ómicron", "fr": "lettre grecque omicron", "it": "lettera greca omicron", "pt-BR": "letra grega ômicron", "id": "huruf Yunani omikron", "ko": "그리스 문자 오미크론", "zh-TW": "希臘字母 omicron" }, reading: { en: "omicron", ja: "オミクロン", "de": "Omikron", "es": "ómicron", "fr": "omicron", "it": "omicron", "pt-BR": "ômicron", "id": "omikron", "ko": "오미크론", "zh-TW": "omicron" }, aliases: [], why: null },
+ { id: "greek-rho", chars: ["ρ"], ascii: [], latex: ["\\rho"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter rho", ja: "ギリシャ文字 ロー", "de": "griechischer Buchstabe Rho", "es": "letra griega rho", "fr": "lettre grecque rhô", "it": "lettera greca rho", "pt-BR": "letra grega rô", "id": "huruf Yunani rho", "ko": "그리스 문자 로", "zh-TW": "希臘字母 rho" }, reading: { en: "rho", ja: "ロー", "de": "Rho", "es": "rho", "fr": "rhô", "it": "rho", "pt-BR": "rô", "id": "rho", "ko": "로", "zh-TW": "rho" }, aliases: [], why: null },
+ { id: "greek-sigma", chars: ["σ"], ascii: [], latex: ["\\sigma"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter sigma", ja: "ギリシャ文字 シグマ", "de": "griechischer Buchstabe Sigma", "es": "letra griega sigma", "fr": "lettre grecque sigma", "it": "lettera greca sigma", "pt-BR": "letra grega sigma", "id": "huruf Yunani sigma", "ko": "그리스 문자 시그마", "zh-TW": "希臘字母 sigma" }, reading: { en: "sigma", ja: "シグマ", "de": "Sigma", "es": "sigma", "fr": "sigma", "it": "sigma", "pt-BR": "sigma", "id": "sigma", "ko": "시그마", "zh-TW": "sigma" }, aliases: [], why: null },
+ { id: "greek-tau", chars: ["τ"], ascii: [], latex: ["\\tau"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter tau", ja: "ギリシャ文字 タウ", "de": "griechischer Buchstabe Tau", "es": "letra griega tau", "fr": "lettre grecque tau", "it": "lettera greca tau", "pt-BR": "letra grega tau", "id": "huruf Yunani tau", "ko": "그리스 문자 타우", "zh-TW": "希臘字母 tau" }, reading: { en: "tau", ja: "タウ", "de": "Tau", "es": "tau", "fr": "tau", "it": "tau", "pt-BR": "tau", "id": "tau", "ko": "타우", "zh-TW": "tau" }, aliases: [], why: null },
+ { id: "greek-upsilon", chars: ["υ"], ascii: [], latex: ["\\upsilon"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter upsilon", ja: "ギリシャ文字 ウプシロン", "de": "griechischer Buchstabe Ypsilon", "es": "letra griega ípsilon", "fr": "lettre grecque upsilon", "it": "lettera greca ipsilon", "pt-BR": "letra grega ípsilon", "id": "huruf Yunani upsilon", "ko": "그리스 문자 입실론", "zh-TW": "希臘字母 upsilon" }, reading: { en: "upsilon", ja: "ウプシロン", "de": "Ypsilon", "es": "ípsilon", "fr": "upsilon", "it": "ipsilon", "pt-BR": "ípsilon", "id": "upsilon", "ko": "입실론", "zh-TW": "upsilon" }, aliases: [], why: null },
+ { id: "greek-phi", chars: ["φ"], ascii: [], latex: ["\\varphi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter phi", ja: "ギリシャ文字 ファイ", "de": "griechischer Buchstabe Phi", "es": "letra griega fi", "fr": "lettre grecque phi", "it": "lettera greca phi", "pt-BR": "letra grega fi", "id": "huruf Yunani phi", "ko": "그리스 문자 파이 (φ)", "zh-TW": "希臘字母 phi" }, reading: { en: "phi", ja: "ファイ", "de": "Phi", "es": "fi", "fr": "phi", "it": "phi", "pt-BR": "fi", "id": "phi", "ko": "파이", "zh-TW": "phi" }, aliases: [], why: null },
+ { id: "greek-chi", chars: ["χ"], ascii: [], latex: ["\\chi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter chi", ja: "ギリシャ文字 カイ", "de": "griechischer Buchstabe Chi", "es": "letra griega ji", "fr": "lettre grecque khi", "it": "lettera greca chi", "pt-BR": "letra grega qui", "id": "huruf Yunani chi", "ko": "그리스 문자 카이", "zh-TW": "希臘字母 chi" }, reading: { en: "chi", ja: "カイ", "de": "Chi", "es": "ji", "fr": "khi", "it": "chi", "pt-BR": "qui", "id": "chi", "ko": "카이", "zh-TW": "chi" }, aliases: [], why: null },
+ { id: "greek-psi", chars: ["ψ"], ascii: [], latex: ["\\psi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter psi", ja: "ギリシャ文字 プサイ", "de": "griechischer Buchstabe Psi", "es": "letra griega psi", "fr": "lettre grecque psi", "it": "lettera greca psi", "pt-BR": "letra grega psi", "id": "huruf Yunani psi", "ko": "그리스 문자 프사이", "zh-TW": "希臘字母 psi" }, reading: { en: "psi", ja: "プサイ", "de": "Psi", "es": "psi", "fr": "psi", "it": "psi", "pt-BR": "psi", "id": "psi", "ko": "프사이", "zh-TW": "psi" }, aliases: [], why: null },
+ { id: "greek-omega", chars: ["ω"], ascii: [], latex: ["\\omega"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter omega", ja: "ギリシャ文字 オメガ", "de": "griechischer Buchstabe Omega", "es": "letra griega omega", "fr": "lettre grecque oméga", "it": "lettera greca omega", "pt-BR": "letra grega ômega", "id": "huruf Yunani omega", "ko": "그리스 문자 오메가", "zh-TW": "希臘字母 omega" }, reading: { en: "omega", ja: "オメガ", "de": "Omega", "es": "omega", "fr": "oméga", "it": "omega", "pt-BR": "ômega", "id": "omega", "ko": "오메가", "zh-TW": "omega" }, aliases: [], why: null },
+ { id: "greek-theta-capital", chars: ["Θ"], ascii: [], latex: ["\\Theta"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter Theta", ja: "ギリシャ文字 シータ（大文字）", "de": "griechischer Buchstabe Theta (groß)", "es": "letra griega Theta (mayúscula)", "fr": "lettre grecque Thêta (majuscule)", "it": "lettera greca Theta (maiuscola)", "pt-BR": "letra grega Teta (maiúscula)", "id": "huruf Yunani Theta (kapital)", "ko": "그리스 문자 대문자 세타", "zh-TW": "希臘字母大寫 Theta" }, reading: { en: "Theta", ja: "シータ（大文字）", "de": "großes Theta", "es": "Theta mayúscula", "fr": "Thêta majuscule", "it": "Theta maiuscola", "pt-BR": "Teta maiúsculo", "id": "Theta kapital", "ko": "대문자 세타", "zh-TW": "大寫 Theta" }, aliases: [], why: null },
+ { id: "greek-lambda-capital", chars: ["Λ"], ascii: [], latex: ["\\Lambda"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter Lambda", ja: "ギリシャ文字 ラムダ（大文字）", "de": "griechischer Buchstabe Lambda (groß)", "es": "letra griega Lambda (mayúscula)", "fr": "lettre grecque Lambda (majuscule)", "it": "lettera greca Lambda (maiuscola)", "pt-BR": "letra grega Lambda (maiúscula)", "id": "huruf Yunani Lambda (kapital)", "ko": "그리스 문자 대문자 람다", "zh-TW": "希臘字母大寫 Lambda" }, reading: { en: "Lambda", ja: "ラムダ（大文字）", "de": "großes Lambda", "es": "Lambda mayúscula", "fr": "Lambda majuscule", "it": "Lambda maiuscola", "pt-BR": "Lambda maiúsculo", "id": "Lambda kapital", "ko": "대문자 람다", "zh-TW": "大寫 Lambda" }, aliases: [], why: null },
+ { id: "greek-xi-capital", chars: ["Ξ"], ascii: [], latex: ["\\Xi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter Xi", ja: "ギリシャ文字 グザイ（大文字）", "de": "griechischer Buchstabe Xi (groß)", "es": "letra griega Xi (mayúscula)", "fr": "lettre grecque Xi (majuscule)", "it": "lettera greca Xi (maiuscola)", "pt-BR": "letra grega Csi (maiúscula)", "id": "huruf Yunani Xi (kapital)", "ko": "그리스 문자 대문자 크시", "zh-TW": "希臘字母大寫 Xi" }, reading: { en: "Xi", ja: "グザイ（大文字）", "de": "großes Xi", "es": "Xi mayúscula", "fr": "Xi majuscule", "it": "Xi maiuscola", "pt-BR": "Csi maiúsculo", "id": "Xi kapital", "ko": "대문자 크시", "zh-TW": "大寫 Xi" }, aliases: [], why: null },
+ { id: "greek-pi-capital", chars: ["Π"], ascii: [], latex: ["\\Pi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter Pi", ja: "ギリシャ文字 パイ（大文字）", "de": "griechischer Buchstabe Pi (groß)", "es": "letra griega Pi (mayúscula)", "fr": "lettre grecque Pi (majuscule)", "it": "lettera greca Pi (maiuscola)", "pt-BR": "letra grega Pi (maiúscula)", "id": "huruf Yunani Pi (kapital)", "ko": "그리스 문자 대문자 파이", "zh-TW": "希臘字母大寫 Pi" }, reading: { en: "Pi", ja: "パイ（大文字）", "de": "großes Pi", "es": "Pi mayúscula", "fr": "Pi majuscule", "it": "Pi maiuscola", "pt-BR": "Pi maiúsculo", "id": "Pi kapital", "ko": "대문자 파이", "zh-TW": "大寫 Pi" }, aliases: [], why: null },
+ { id: "greek-phi-capital", chars: ["Φ"], ascii: [], latex: ["\\Phi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter Phi", ja: "ギリシャ文字 ファイ（大文字）", "de": "griechischer Buchstabe Phi (groß)", "es": "letra griega Fi (mayúscula)", "fr": "lettre grecque Phi (majuscule)", "it": "lettera greca Phi (maiuscola)", "pt-BR": "letra grega Fi (maiúscula)", "id": "huruf Yunani Phi (kapital)", "ko": "그리스 문자 대문자 파이 (Φ)", "zh-TW": "希臘字母大寫 Phi" }, reading: { en: "Phi", ja: "ファイ（大文字）", "de": "großes Phi", "es": "Fi mayúscula", "fr": "Phi majuscule", "it": "Phi maiuscola", "pt-BR": "Fi maiúsculo", "id": "Phi kapital", "ko": "대문자 파이", "zh-TW": "大寫 Phi" }, aliases: [], why: null },
+ { id: "greek-psi-capital", chars: ["Ψ"], ascii: [], latex: ["\\Psi"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter Psi", ja: "ギリシャ文字 プサイ（大文字）", "de": "griechischer Buchstabe Psi (groß)", "es": "letra griega Psi (mayúscula)", "fr": "lettre grecque Psi (majuscule)", "it": "lettera greca Psi (maiuscola)", "pt-BR": "letra grega Psi (maiúscula)", "id": "huruf Yunani Psi (kapital)", "ko": "그리스 문자 대문자 프사이", "zh-TW": "希臘字母大寫 Psi" }, reading: { en: "Psi", ja: "プサイ（大文字）", "de": "großes Psi", "es": "Psi mayúscula", "fr": "Psi majuscule", "it": "Psi maiuscola", "pt-BR": "Psi maiúsculo", "id": "Psi kapital", "ko": "대문자 프사이", "zh-TW": "大寫 Psi" }, aliases: [], why: null },
+ { id: "greek-omega-capital", chars: ["Ω"], ascii: [], latex: ["\\Omega"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
+  name: { en: "Greek letter Omega", ja: "ギリシャ文字 オメガ（大文字）", "de": "griechischer Buchstabe Omega (groß)", "es": "letra griega Omega (mayúscula)", "fr": "lettre grecque Oméga (majuscule)", "it": "lettera greca Omega (maiuscola)", "pt-BR": "letra grega Ômega (maiúscula)", "id": "huruf Yunani Omega (kapital)", "ko": "그리스 문자 대문자 오메가", "zh-TW": "希臘字母大寫 Omega" }, reading: { en: "Omega", ja: "オメガ（大文字）", "de": "großes Omega", "es": "Omega mayúscula", "fr": "Oméga majuscule", "it": "Omega maiuscola", "pt-BR": "Ômega maiúsculo", "id": "Omega kapital", "ko": "대문자 오메가", "zh-TW": "大寫 Omega" }, aliases: [], why: null },
 ]);
 const SUBS = Object.freeze({ '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', 'ₙ': 'n', 'ᵣ': 'r' });
 const subDigits = (s) => { let o = ''; for (const c of s)
-    o += SUBS[c]; return o; };
+ o += SUBS[c]; return o; };
 const isWord = (c) => !!c && /[\p{L}\p{N}_]/u.test(c);
 const OPEN = '([{', CLOSE = ')]}';
 function closeOf(s, i) {
-    const re = /[([{)\]}]/g;
-    re.lastIndex = i;
-    let depth = 0;
-    for (let m = re.exec(s); m; m = re.exec(s)) {
-        depth += OPEN.includes(m[0]) ? 1 : -1;
-        if (depth === 0)
-            return m.index;
-    }
-    return -1;
+ const re = /[([{)\]}]/g;
+ re.lastIndex = i;
+ let depth = 0;
+ for (let m = re.exec(s); m; m = re.exec(s)) {
+  depth += OPEN.includes(m[0]) ? 1 : -1;
+  if (depth === 0)
+   return m.index;
+ }
+ return -1;
 }
 function closers(s) {
-    const out = new Int32Array(s.length).fill(-1), open = [];
-    for (const m of s.matchAll(/[([{)\]}]/g)) {
-        const k = CLOSE.indexOf(m[0]);
-        if (k === -1)
-            open.push(m.index);
-        else if (open.length && s[open[open.length - 1]] === OPEN[k])
-            out[open.pop()] = m.index;
-    }
-    return out;
+ const out = new Int32Array(s.length).fill(-1), open = [];
+ for (const m of s.matchAll(/[([{)\]}]/g)) {
+  const k = CLOSE.indexOf(m[0]);
+  if (k === -1)
+   open.push(m.index);
+  else if (open.length && s[open[open.length - 1]] === OPEN[k])
+   out[open.pop()] = m.index;
+ }
+ return out;
 }
 function hasTopComma(s, i, j) {
-    const re = /[([{)\]},;]/g;
-    re.lastIndex = i + 1;
-    let depth = 0;
-    for (let m = re.exec(s); m && m.index !== j; m = re.exec(s)) {
-        const c = m[0];
-        if (c === ',' || c === ';') {
-            if (depth === 0)
-                return true;
-        }
-        else
-            depth += OPEN.includes(c) ? 1 : -1;
-    }
-    return false;
+ const re = /[([{)\]},;]/g;
+ re.lastIndex = i + 1;
+ let depth = 0;
+ for (let m = re.exec(s); m && m.index !== j; m = re.exec(s)) {
+  const c = m[0];
+  if (c === ',' || c === ';') {
+   if (depth === 0)
+    return true;
+  }
+  else
+   depth += OPEN.includes(c) ? 1 : -1;
+ }
+ return false;
 }
 const RUN_SPACE = /[ \u00a0]*/y, RUN_NUM = /(?:\d{1,3}(?:[ \u00a0\u202f\u2009]\d{3})+(?!\d)(?:\.\d*)?|\d*\.\d{3}(?:[ \u00a0\u202f\u2009]\d{3})*[ \u00a0\u202f\u2009]\d{1,3}(?!\d)|[\d.]+)(?:[eE][+\-−]?\d+)?/y, RUN_NAME = /(?:(?![⁰¹²³⁴⁵⁶⁷⁸⁹])[\p{L}\p{N}_])+/uy, RUN_SUB = /[₀-₉]*/y;
 const runEnd = (re, s, i) => { re.lastIndex = i; return re.test(s) ? re.lastIndex : i; };
 function runsOf(before, on) {
-    let of = '', run = [0, 0];
-    return (s, i) => {
-        if (of === s && i >= run[0] && i <= run[1])
-            return run;
-        let a = i;
-        while (before.test(s.charAt(a - 1)))
-            a--;
-        of = s;
-        return (run = [a, runEnd(on, s, i)]);
-    };
+ let of = '', run = [0, 0];
+ return (s, i) => {
+  if (of === s && i >= run[0] && i <= run[1])
+   return run;
+  let a = i;
+  while (before.test(s.charAt(a - 1)))
+   a--;
+  of = s;
+  return (run = [a, runEnd(on, s, i)]);
+ };
 }
 const nameRun = runsOf(/[\p{L}\p{Nd}_]/u, RUN_NAME);
 function operandAt(s, i, close, known) {
-    const a = runEnd(RUN_SPACE, s, i), end = rootEnd(s, runEnd(RUN_SIGN, s, a), close, known);
-    if (end === -1)
-        return null;
-    return [a, s.charAt(a) === '(' ? end : s.charAt(a) === '|' ? powersEnd(s, end, close, known) : factorsEnd(s, end, close, known)];
+ const a = runEnd(RUN_SPACE, s, i), end = rootEnd(s, runEnd(RUN_SIGN, s, a), close, known);
+ if (end === -1)
+  return null;
+ return [a, s.charAt(a) === '(' ? end : s.charAt(a) === '|' ? powersEnd(s, end, close, known) : factorsEnd(s, end, close, known)];
 }
 const RUN_SIGN = /[+\-−]*/y, FACTOR = /[\p{L}\p{N}([{√∛∜∞\\]|\.(?=\d)/uy, UNIT = /[‰°′″]|%(?=[ \u00a0]*(?:$|(?:mod|rem|div)(?![\p{L}\p{N}_])|[+\-−×*·⋅÷/)\]},;=<>≤≥≠^!⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]))/uy, WORD_OP = /(?:mod|to|and|or|xor|nand|nor|where)(?![\p{L}\p{N}_])/uy;
 function factorsEnd(s, i, close, known) {
-    for (let at = i;;) {
-        const j = powersEnd(s, at, close, known), u = runEnd(UNIT, s, j);
-        const end = u !== j ? u : (runEnd(FACTOR, s, j) !== j || s.charAt(j) === '|') && runEnd(WORD_OP, s, j) === j ? rootEnd(s, j, close, known) : -1;
-        if (end === -1)
-            return j;
-        at = end;
-    }
+ for (let at = i;;) {
+  const j = powersEnd(s, at, close, known), u = runEnd(UNIT, s, j);
+  const end = u !== j ? u : (runEnd(FACTOR, s, j) !== j || s.charAt(j) === '|') && runEnd(WORD_OP, s, j) === j ? rootEnd(s, j, close, known) : -1;
+  if (end === -1)
+   return j;
+  at = end;
+ }
 }
 const RUN_SUP = /[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ]*/uy, RUN_POW = /(?:(?:\^|\*\*)[ \u00a0]*[+\-−]*)?/y;
 function powersEnd(s, i, close, known) {
-    for (let at = i;;) {
-        const j = runEnd(RUN_SUP, s, at), k = runEnd(RUN_POW, s, j);
-        const end = k === j ? j : rootEnd(s, runEnd(RUN_SPACE, s, k), close, known);
-        if (end === at || end === -1)
-            return j;
-        at = end;
-    }
+ for (let at = i;;) {
+  const j = runEnd(RUN_SUP, s, at), k = runEnd(RUN_POW, s, j);
+  const end = k === j ? j : rootEnd(s, runEnd(RUN_SPACE, s, k), close, known);
+  if (end === at || end === -1)
+   return j;
+  at = end;
+ }
 }
 function rootEnd(s, a, close, known) {
-    let from = a;
-    for (let m = prefixEnd(s, from); m !== from; m = prefixEnd(s, from)) {
-        const end = known && known.get(from);
-        if (end !== undefined)
-            return end;
-        from = runEnd(RUN_SPACE, s, m);
-    }
-    const op = operandOnly(s, from, close);
-    return op ? op[1] : -1;
+ let from = a;
+ for (let m = prefixEnd(s, from); m !== from; m = prefixEnd(s, from)) {
+  const end = known && known.get(from);
+  if (end !== undefined)
+   return end;
+  from = runEnd(RUN_SPACE, s, m);
+ }
+ const op = operandOnly(s, from, close);
+ return op ? op[1] : -1;
 }
 const BARE = oneOf(BARE_NAMES);
 const LETTER = '\\\\?\\p{L}(?![\\p{L}\\p{N}_₀-₉])';
 const POWER = '(?:[\\-−]?\\d+(?:\\.\\d+)?(?![\\d.]|[eE][+\\-−]?\\d)|' + LETTER + '|\\((?:[ \\u00a0\\d.+\\-−*×·÷/]|' + LETTER + ')+\\))(?![ \\u00a0]*[\\^!%⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻])';
 const LETTER_RUN = /[\p{L}\p{Nd}_]/u;
 function ownWord(s, i) {
-    for (const n of givenNames())
-        for (let p = i - n.length + 1; p <= i; p++) {
-            if (!s.startsWith(n, p) || LETTER_RUN.test(s.charAt(p + n.length)))
-                continue;
-            let a = p;
-            while (/\d/.test(s.charAt(a - 1)))
-                a--;
-            if (!LETTER_RUN.test(s.charAt(a - 1)))
-                return true;
-        }
-    return false;
+ for (const n of givenNames())
+  for (let p = i - n.length + 1; p <= i; p++) {
+   if (!s.startsWith(n, p) || LETTER_RUN.test(s.charAt(p + n.length)))
+    continue;
+   let a = p;
+   while (/\d/.test(s.charAt(a - 1)))
+    a--;
+   if (!LETTER_RUN.test(s.charAt(a - 1)))
+    return true;
+  }
+ return false;
 }
 const BAR_HEAD = new RegExp('(?:[√∛∜]|' + CALL_START + '(?:log[₀-₉]+|' + BARE + '|' + oneOf(OTHER_NAMES.filter((n) => !INFIX_NAMES.includes(n))) + '))(?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\\^[ \\u00a0]*' + POWER + ')?$', 'u');
 const NO_END = new RegExp('(?:^|[+\\-−×*·⋅÷/^,;:=<>≤≥≠≈([{&~√∛∜→]|(?<![\\p{L}\\p{N}_])(?:' + INFIX_NAMES.join('|') + '))$', 'u');
@@ -1199,322 +1197,322 @@ const INT = /^(?:0[xX][\dA-Fa-f]+|0[bBoO]\d+|\d+)$/, INT_BEFORE = /(?<![\p{L}\p{
 const DEEP = 12;
 const orBits = (s, a, b) => INT_BEFORE.test(s.slice(Math.max(0, a - 60), a)) && INT.test(s.slice(a + 1, b)) && INT_AFTER.test(s.slice(b + 1, b + 60));
 function pairings(s, bars) {
-    const n = bars.length, wide = (DEEP + 1) * 2, NONE = 1e9;
-    if (n % 2 || bars.some((b) => !b.value && !b.touch && b.after && b.next !== 3))
-        return null;
-    const least = new Float64Array((n + 1) * wide).fill(NONE);
-    least[n * wide] = 0;
-    const at = (k, open, up) => least[k * wide + open * 2 + (up ? 1 : 0)];
-    const opens = (k, open, up) => {
-        const b = bars[k], value = b.touch ? !up : b.value;
-        if (open === DEEP || b.next === 3 || (value && b.after))
-            return NONE;
-        return at(k + 1, open + 1, true) + (value && !b.before && !b.touch ? b.next : 0);
-    };
-    const closes = (k, open, up) => {
-        const b = bars[k];
-        if (open === 0 || (b.touch ? up : !b.value) || b.head)
-            return NONE;
-        if (up && k > 0 && bars[k - 1].value && (b.before || orBits(s, bars[k - 1].i, b.i)))
-            return NONE;
-        return at(k + 1, open - 1, false);
-    };
-    for (let k = n - 1; k >= 0; k--)
-        for (let o = 0; o <= DEEP; o++)
-            for (const up of [false, true])
-                least[k * wide + o * 2 + (up ? 1 : 0)] = Math.min(opens(k, o, up), closes(k, o, up));
-    if (least[0] >= NONE)
-        return null;
-    const walk = (other) => {
-        const out = [];
-        let open = 0, turned = !other;
-        for (let k = 0; k < n; k++) {
-            const up = !!out[k - 1];
-            const a = opens(k, open, up), b = closes(k, open, up), both = a === b;
-            const take = a < b || (both && !turned);
-            if (both)
-                turned = true;
-            out.push(take);
-            open += take ? 1 : -1;
-        }
-        return turned ? out : null;
-    };
-    const first = walk(false), second = walk(true);
-    return second ? [first, second] : [first];
+ const n = bars.length, wide = (DEEP + 1) * 2, NONE = 1e9;
+ if (n % 2 || bars.some((b) => !b.value && !b.touch && b.after && b.next !== 3))
+  return null;
+ const least = new Float64Array((n + 1) * wide).fill(NONE);
+ least[n * wide] = 0;
+ const at = (k, open, up) => least[k * wide + open * 2 + (up ? 1 : 0)];
+ const opens = (k, open, up) => {
+  const b = bars[k], value = b.touch ? !up : b.value;
+  if (open === DEEP || b.next === 3 || (value && b.after))
+   return NONE;
+  return at(k + 1, open + 1, true) + (value && !b.before && !b.touch ? b.next : 0);
+ };
+ const closes = (k, open, up) => {
+  const b = bars[k];
+  if (open === 0 || (b.touch ? up : !b.value) || b.head)
+   return NONE;
+  if (up && k > 0 && bars[k - 1].value && (b.before || orBits(s, bars[k - 1].i, b.i)))
+   return NONE;
+  return at(k + 1, open - 1, false);
+ };
+ for (let k = n - 1; k >= 0; k--)
+  for (let o = 0; o <= DEEP; o++)
+   for (const up of [false, true])
+    least[k * wide + o * 2 + (up ? 1 : 0)] = Math.min(opens(k, o, up), closes(k, o, up));
+ if (least[0] >= NONE)
+  return null;
+ const walk = (other) => {
+  const out = [];
+  let open = 0, turned = !other;
+  for (let k = 0; k < n; k++) {
+   const up = !!out[k - 1];
+   const a = opens(k, open, up), b = closes(k, open, up), both = a === b;
+   const take = a < b || (both && !turned);
+   if (both)
+    turned = true;
+   out.push(take);
+   open += take ? 1 : -1;
+  }
+  return turned ? out : null;
+ };
+ const first = walk(false), second = walk(true);
+ return second ? [first, second] : [first];
 }
 function paired(bars, ways) {
-    const open = [], out = [], end = new Map();
-    ways.forEach((up, k) => {
-        if (up) {
-            open.push(k);
-            return;
-        }
-        const a = open.pop();
-        end.set(a, k);
-        out.push({ a: bars[a].i, b: bars[k].i, head: bars[a].head, norm: bars[k].touch && bars[a + 1].touch && end.get(a + 1) === k - 1 && bars[a + 1].i === bars[a].i + 1 && bars[k].i === bars[k - 1].i + 1 });
-    });
-    return out;
+ const open = [], out = [], end = new Map();
+ ways.forEach((up, k) => {
+  if (up) {
+   open.push(k);
+   return;
+  }
+  const a = open.pop();
+  end.set(a, k);
+  out.push({ a: bars[a].i, b: bars[k].i, head: bars[a].head, norm: bars[k].touch && bars[a + 1].touch && end.get(a + 1) === k - 1 && bars[a + 1].i === bars[a].i + 1 && bars[k].i === bars[k - 1].i + 1 });
+ });
+ return out;
 }
 function fromLeft(s, bars, shut) {
-    const open = [], out = [], shuts = new Map();
-    let or = -1;
-    for (let k = 0; k < bars.length; k++) {
-        const { i, head, value, touch, before } = bars[k];
-        if (i === or)
-            continue;
-        if (touch ? !shuts.has(bars[k - 1].i) : !value) {
-            open.push({ a: i, head, or: false });
-            continue;
-        }
-        const from = open.pop();
-        if (!from) {
-            if (s.charAt(i + 1) === '|')
-                or = i + 1;
-            else if (!bars[k].after)
-                open.push({ a: i, head: false, or: true });
-            continue;
-        }
-        shuts.set(i, from.a);
-        if (!from.or || (!before && !orBits(s, from.a, i)))
-            out.push({ a: from.a, b: i, head: from.head, norm: shuts.get(i - 1) === from.a + 1 });
-    }
-    if (!shut)
-        for (const o of open)
-            if (!o.or)
-                out.push({ a: o.a, b: -1, head: o.head, norm: false });
-    return out;
+ const open = [], out = [], shuts = new Map();
+ let or = -1;
+ for (let k = 0; k < bars.length; k++) {
+  const { i, head, value, touch, before } = bars[k];
+  if (i === or)
+   continue;
+  if (touch ? !shuts.has(bars[k - 1].i) : !value) {
+   open.push({ a: i, head, or: false });
+   continue;
+  }
+  const from = open.pop();
+  if (!from) {
+   if (s.charAt(i + 1) === '|')
+    or = i + 1;
+   else if (!bars[k].after)
+    open.push({ a: i, head: false, or: true });
+   continue;
+  }
+  shuts.set(i, from.a);
+  if (!from.or || (!before && !orBits(s, from.a, i)))
+   out.push({ a: from.a, b: i, head: from.head, norm: shuts.get(i - 1) === from.a + 1 });
+ }
+ if (!shut)
+  for (const o of open)
+   if (!o.or)
+    out.push({ a: o.a, b: -1, head: o.head, norm: false });
+ return out;
 }
 const CONDITION = /[<>≤≥≠]|[=!]=|&&|(?<![\p{L}\p{N}_])(?:true|false)(?![\p{L}\p{N}_])/u;
 function barsOf(s) {
-    const out = [], other = [];
-    if (!s.includes('|'))
-        return { pairs: out, plain: true, unclear: false, other };
-    let stray = false, unclear = false;
-    const done = (bars, shut) => {
-        if (!bars.length)
-            return;
-        const ways = pairings(s, bars), list = ways ? paired(bars, ways[0]) : fromLeft(s, bars, shut);
-        const valued = new Set(bars.filter((b) => b.value).map((b) => b.i)), open = new Set(bars.filter((b) => b.next === 0 && !/^[ \u00a0]*\|/.test(s.slice(b.i + 1, b.i + 60))).map((b) => b.i));
-        const chain = (p) => p.norm && valued.has(p.a) && open.has(p.b);
-        const said = (p) => p.norm && valued.has(p.a) && CONDITION.test(s.slice(p.a, p.b));
-        const without = (l, drop) => { const gone = new Set(l.filter(drop).map((p) => p.a)); return l.filter((p) => !gone.has(p.a) && !gone.has(p.a - 1)); };
-        const kept = without(list, said);
-        for (const p of kept)
-            out.push(p);
-        const two = ways !== null && ways.length > 1;
-        if (two || kept.some(chain))
-            unclear = true;
-        for (const p of two ? paired(bars, ways[1]) : without(kept, chain))
-            other.push(p);
-    };
-    const levels = [[]];
-    for (const m of s.matchAll(/[([{)\]}]|\|/g)) {
-        const i = m.index;
-        if (OPEN.includes(m[0])) {
-            levels.push([]);
-            continue;
-        }
-        if (m[0] !== '|') {
-            if (levels.length > 1)
-                done(levels.pop(), true);
-            else
-                stray = true;
-            continue;
-        }
-        const at = Math.max(0, i - 60), before = s.slice(at, i).trimEnd(), rest = s.slice(i + 1, i + 60), next = rest.trimStart(), sign = /^[| \u00a0]*([+\-−]?)/.exec(rest);
-        const h = BAR_HEAD.exec(before), head = h !== null && !ownWord(s, at + h.index), touch = before.endsWith('|');
-        levels[levels.length - 1].push({ i, head, touch, value: !head && !touch && !NO_END.test(before), before: before.length !== i - at, after: next.length !== rest.length,
-            next: sign[1] === '+' ? 2 : sign[1] ? 1 : NO_OPERAND.test(next) ? 3 : 0 });
-    }
-    for (const l of levels)
-        done(l, false);
-    const count = out.reduce((n, p) => n + (p.b === -1 ? 1 : 2), 0);
-    const outer = (list) => { const norms = new Set(); for (const p of Array.from(list).sort((x, y) => x.a - y.a))
-        if (p.norm && !norms.has(p.a - 1))
-            norms.add(p.a); return list.filter((p) => !norms.has(p.a - 1)); };
-    const full = (p) => !p.norm && s.slice(p.a + 1, p.b === -1 ? undefined : p.b).trim() !== '';
-    return { pairs: outer(out), plain: !stray && !unclear && count === s.split('|').length - 1 && out.every(full), unclear, other: outer(other) };
+ const out = [], other = [];
+ if (!s.includes('|'))
+  return { pairs: out, plain: true, unclear: false, other };
+ let stray = false, unclear = false;
+ const done = (bars, shut) => {
+  if (!bars.length)
+   return;
+  const ways = pairings(s, bars), list = ways ? paired(bars, ways[0]) : fromLeft(s, bars, shut);
+  const valued = new Set(bars.filter((b) => b.value).map((b) => b.i)), open = new Set(bars.filter((b) => b.next === 0 && !/^[ \u00a0]*\|/.test(s.slice(b.i + 1, b.i + 60))).map((b) => b.i));
+  const chain = (p) => p.norm && valued.has(p.a) && open.has(p.b);
+  const said = (p) => p.norm && valued.has(p.a) && CONDITION.test(s.slice(p.a, p.b));
+  const without = (l, drop) => { const gone = new Set(l.filter(drop).map((p) => p.a)); return l.filter((p) => !gone.has(p.a) && !gone.has(p.a - 1)); };
+  const kept = without(list, said);
+  for (const p of kept)
+   out.push(p);
+  const two = ways !== null && ways.length > 1;
+  if (two || kept.some(chain))
+   unclear = true;
+  for (const p of two ? paired(bars, ways[1]) : without(kept, chain))
+   other.push(p);
+ };
+ const levels = [[]];
+ for (const m of s.matchAll(/[([{)\]}]|\|/g)) {
+  const i = m.index;
+  if (OPEN.includes(m[0])) {
+   levels.push([]);
+   continue;
+  }
+  if (m[0] !== '|') {
+   if (levels.length > 1)
+    done(levels.pop(), true);
+   else
+    stray = true;
+   continue;
+  }
+  const at = Math.max(0, i - 60), before = s.slice(at, i).trimEnd(), rest = s.slice(i + 1, i + 60), next = rest.trimStart(), sign = /^[| \u00a0]*([+\-−]?)/.exec(rest);
+  const h = BAR_HEAD.exec(before), head = h !== null && !ownWord(s, at + h.index), touch = before.endsWith('|');
+  levels[levels.length - 1].push({ i, head, touch, value: !head && !touch && !NO_END.test(before), before: before.length !== i - at, after: next.length !== rest.length,
+   next: sign[1] === '+' ? 2 : sign[1] ? 1 : NO_OPERAND.test(next) ? 3 : 0 });
+ }
+ for (const l of levels)
+  done(l, false);
+ const count = out.reduce((n, p) => n + (p.b === -1 ? 1 : 2), 0);
+ const outer = (list) => { const norms = new Set(); for (const p of Array.from(list).sort((x, y) => x.a - y.a))
+  if (p.norm && !norms.has(p.a - 1))
+   norms.add(p.a); return list.filter((p) => !norms.has(p.a - 1)); };
+ const full = (p) => !p.norm && s.slice(p.a + 1, p.b === -1 ? undefined : p.b).trim() !== '';
+ return { pairs: outer(out), plain: !stray && !unclear && count === s.split('|').length - 1 && out.every(full), unclear, other: outer(other) };
 }
 const POWER_ARG = new RegExp(CALL_START + '(?:' + BARE + ')\\^ *[\\-−]?\\d+(?:[.,]\\d+)? +(?=[\\d.,])', 'gu');
 const partPowers = (s) => s.replace(POWER_ARG, '§ ');
 const PREFIX = new RegExp('(?:[√∛∜]|log[₀-₉]+(?![\\p{L}_]))[⁰¹²³⁴⁵⁶⁷⁸⁹]*|(?:' + BARE + '|' + oneOf(REST_NAMES) + ')(?![\\p{L}_₀-₉])(?:(?!\\d)⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]*(?=[ \\u00a0]+[^ \\u00a0(+*/^×÷·,;)=<>!%])|(?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\\^[ \\u00a0]*' + POWER + ')(?=[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\]))', 'uy');
 let barText = '', barEnds = new Map();
 function barAt(s, i) {
-    if (s !== barText) {
-        barEnds = new Map(barsOf(s).pairs.map((p) => [p.a, p.b]));
-        barText = s;
-    }
-    return barEnds.has(i) ? barEnds.get(i) : -1;
+ if (s !== barText) {
+  barEnds = new Map(barsOf(s).pairs.map((p) => [p.a, p.b]));
+  barText = s;
+ }
+ return barEnds.has(i) ? barEnds.get(i) : -1;
 }
 const prefixEnd = (s, i) => runEnd(PREFIX, s, i);
 function operandOnly(s, a, close) {
-    const shut = (k) => (close ? close[k] : closeOf(s, k));
-    if (OPEN.includes(s.charAt(a)) && s.charAt(a) !== '') {
-        const b = shut(a);
-        return b === -1 ? null : [a, b + 1];
-    }
-    const n = runEnd(RUN_NUM, s, a);
-    if (n !== a)
-        return [a, n];
-    if (s.charAt(a) === '∞')
-        return [a, a + 1];
-    if (s.charAt(a) === '|') {
-        const b = barAt(s, a);
-        return b === -1 ? null : [a, b + 1];
-    }
-    const b = s.charAt(a) === '\\' ? a + 1 : a, w = nameRun(s, b)[1];
-    if (w === b)
-        return null;
-    if (s.charAt(w) !== '(')
-        return [a, w];
-    const c = shut(w);
-    return c === -1 ? null : [a, c + 1];
+ const shut = (k) => (close ? close[k] : closeOf(s, k));
+ if (OPEN.includes(s.charAt(a)) && s.charAt(a) !== '') {
+  const b = shut(a);
+  return b === -1 ? null : [a, b + 1];
+ }
+ const n = runEnd(RUN_NUM, s, a);
+ if (n !== a)
+  return [a, n];
+ if (s.charAt(a) === '∞')
+  return [a, a + 1];
+ if (s.charAt(a) === '|') {
+  const b = barAt(s, a);
+  return b === -1 ? null : [a, b + 1];
+ }
+ const b = s.charAt(a) === '\\' ? a + 1 : a, w = nameRun(s, b)[1];
+ if (w === b)
+  return null;
+ if (s.charAt(w) !== '(')
+  return [a, w];
+ const c = shut(w);
+ return c === -1 ? null : [a, c + 1];
 }
 function partsOf(src) {
-    const t = String(src || ''), out = [];
-    let s = '', from = 0;
-    for (const k of scan(t)) {
-        if (k.k !== 'text') {
-            s += t.slice(k.a, k.b);
-            continue;
-        }
-        out.push({ s, from, quoted: false }, { s: t.slice(k.a, k.b), from: k.a, quoted: true });
-        s = '';
-        from = k.b;
-    }
-    out.push({ s, from, quoted: false });
-    return out;
+ const t = String(src || ''), out = [];
+ let s = '', from = 0;
+ for (const k of scan(t)) {
+  if (k.k !== 'text') {
+   s += t.slice(k.a, k.b);
+   continue;
+  }
+  out.push({ s, from, quoted: false }, { s: t.slice(k.a, k.b), from: k.a, quoted: true });
+  s = '';
+  from = k.b;
+ }
+ out.push({ s, from, quoted: false });
+ return out;
 }
 function apply(s, edits) {
-    if (!edits.length)
-        return s;
-    edits.sort((a, b) => a.at - b.at);
-    let out = '', last = 0;
-    for (const e of edits) {
-        out += s.slice(last, e.at) + e.ins;
-        last = e.at + e.del;
-    }
-    return out + s.slice(last);
+ if (!edits.length)
+  return s;
+ edits.sort((a, b) => a.at - b.at);
+ let out = '', last = 0;
+ for (const e of edits) {
+  out += s.slice(last, e.at) + e.ins;
+  last = e.at + e.del;
+ }
+ return out + s.slice(last);
 }
 const NEEDS = /[;≦≧¬₀-₉ₙᵣΓ∜ℯⅇⅈⅉ‖α-ορ-ωϕϑϵϱ‼ᴇ∏∑∂]|n[CP]r|cosec|lim/u;
 const GREEK = /[α-ορ-ωϕϑϵϱ]/u;
 const LOGIC = /[<>≤≥≦≧=≠∧∨⊻⊕⇒⇔↔]|(?<![\p{L}\p{N}_])(?:and|or|xor|not|true|false)(?![\p{L}\p{N}_])/gu;
 function notsOf(s, close) {
-    const out = [], n = s.length;
-    const logic = new Int32Array(n + 1), digit = new Int32Array(n + 1), letter = new Int32Array(n + 1);
-    LOGIC.lastIndex = 0;
-    for (let m = LOGIC.exec(s); m; m = LOGIC.exec(s))
-        logic[m.index + 1] = 1;
-    for (let i = 0; i !== n; i++) {
-        logic[i + 1] += logic[i];
-        digit[i + 1] = digit[i] + (/\d/.test(s[i]) ? 1 : 0);
-        letter[i + 1] = letter[i] + (/[\p{L}_]/u.test(s[i]) ? 1 : 0);
-    }
-    for (const g of s.matchAll(/¬/g)) {
-        const i = g.index, k = runEnd(RUN_SPACE, s, i + 1);
-        if (s[k] === '(') {
-            const c = close[k];
-            if (c === -1)
-                continue;
-            if (logic[c] - logic[k + 1] > 0)
-                out.push({ at: i, op: k, end: c + 1, kind: 'not-logic' });
-            else if (digit[c] - digit[k + 1] > 0 && letter[c] - letter[k + 1] === 0)
-                out.push({ at: i, op: k, end: c + 1, kind: 'not-bits' });
-            continue;
-        }
-        const d = runEnd(RUN_NUM, s, k);
-        if (d !== k) {
-            out.push({ at: i, op: k, end: d, kind: 'not-bits' });
-            continue;
-        }
-        const w = runEnd(RUN_NAME, s, k), word = s.slice(k, w);
-        if (word === 'true' || word === 'false')
-            out.push({ at: i, op: k, end: w, kind: 'not-logic' });
-    }
-    return out;
+ const out = [], n = s.length;
+ const logic = new Int32Array(n + 1), digit = new Int32Array(n + 1), letter = new Int32Array(n + 1);
+ LOGIC.lastIndex = 0;
+ for (let m = LOGIC.exec(s); m; m = LOGIC.exec(s))
+  logic[m.index + 1] = 1;
+ for (let i = 0; i !== n; i++) {
+  logic[i + 1] += logic[i];
+  digit[i + 1] = digit[i] + (/\d/.test(s[i]) ? 1 : 0);
+  letter[i + 1] = letter[i] + (/[\p{L}_]/u.test(s[i]) ? 1 : 0);
+ }
+ for (const g of s.matchAll(/¬/g)) {
+  const i = g.index, k = runEnd(RUN_SPACE, s, i + 1);
+  if (s[k] === '(') {
+   const c = close[k];
+   if (c === -1)
+    continue;
+   if (logic[c] - logic[k + 1] > 0)
+    out.push({ at: i, op: k, end: c + 1, kind: 'not-logic' });
+   else if (digit[c] - digit[k + 1] > 0 && letter[c] - letter[k + 1] === 0)
+    out.push({ at: i, op: k, end: c + 1, kind: 'not-bits' });
+   continue;
+  }
+  const d = runEnd(RUN_NUM, s, k);
+  if (d !== k) {
+   out.push({ at: i, op: k, end: d, kind: 'not-bits' });
+   continue;
+  }
+  const w = runEnd(RUN_NAME, s, k), word = s.slice(k, w);
+  if (word === 'true' || word === 'false')
+   out.push({ at: i, op: k, end: w, kind: 'not-logic' });
+ }
+ return out;
 }
 const AFTER_LOG = /(?<![\p{L}_\\])(?:log[₀-₉]+[ \u00a0]*[\d.]*)+$/u;
 const AFTER_NUM = /(?:^|[^\p{L}\p{Nd}₀-₉\p{M}_\\.])[\d.]+(?:[eE][+\-−]?\d+)?$/u;
 const LOG_START = new RegExp('(?<=\\p{L})' + CALL_START + '$', 'u');
 function logBase(s) {
-    if (s.indexOf('log') === -1)
-        return s;
-    const close = closers(s), starts = [], ends = [], known = new Map();
-    for (const g of Array.from(s.matchAll(/log/g)).reverse()) {
-        const i = g.index;
-        const before = s.slice(Math.max(0, i - 64), i);
-        if (isWord(s[i - 1]) && !/[⁰¹²³⁴⁵⁶⁷⁸⁹]$/.test(before) && !AFTER_NUM.test(before) && !AFTER_LOG.test(before) && (!LOG_START.test(before) || ownWord(s, i)))
-            continue;
-        const j = runEnd(RUN_SUB, s, i + 3);
-        if (j === i + 3)
-            continue;
-        const p = runEnd(/[⁰¹²³⁴⁵⁶⁷⁸⁹]*/uy, s, j), up = p === j ? '' : '^(' + s.slice(j, p).normalize('NFKC') + ')';
-        const base = subDigits(s.slice(i + 3, j)), k = runEnd(RUN_SPACE, s, p);
-        if (s[k] === '(') {
-            if (close[k] === -1)
-                continue;
-            known.set(i, close[k] + 1);
-            starts.push({ at: i, del: k - i, ins: 'log' });
-            ends.push({ at: close[k], del: up ? 1 : 0, ins: ', ' + base + (up ? ')' + up : '') });
-            continue;
-        }
-        const op = operandAt(s, k, close, known);
-        known.set(i, op ? op[1] : -1);
-        if (op) {
-            starts.push({ at: i, del: op[0] - i, ins: 'log(' });
-            ends.push({ at: op[1], del: 0, ins: ', ' + base + ')' + up });
-        }
-    }
-    return apply(s, ends.concat(starts));
+ if (s.indexOf('log') === -1)
+  return s;
+ const close = closers(s), starts = [], ends = [], known = new Map();
+ for (const g of Array.from(s.matchAll(/log/g)).reverse()) {
+  const i = g.index;
+  const before = s.slice(Math.max(0, i - 64), i);
+  if (isWord(s[i - 1]) && !/[⁰¹²³⁴⁵⁶⁷⁸⁹]$/.test(before) && !AFTER_NUM.test(before) && !AFTER_LOG.test(before) && (!LOG_START.test(before) || ownWord(s, i)))
+   continue;
+  const j = runEnd(RUN_SUB, s, i + 3);
+  if (j === i + 3)
+   continue;
+  const p = runEnd(/[⁰¹²³⁴⁵⁶⁷⁸⁹]*/uy, s, j), up = p === j ? '' : '^(' + s.slice(j, p).normalize('NFKC') + ')';
+  const base = subDigits(s.slice(i + 3, j)), k = runEnd(RUN_SPACE, s, p);
+  if (s[k] === '(') {
+   if (close[k] === -1)
+    continue;
+   known.set(i, close[k] + 1);
+   starts.push({ at: i, del: k - i, ins: 'log' });
+   ends.push({ at: close[k], del: up ? 1 : 0, ins: ', ' + base + (up ? ')' + up : '') });
+   continue;
+  }
+  const op = operandAt(s, k, close, known);
+  known.set(i, op ? op[1] : -1);
+  if (op) {
+   starts.push({ at: i, del: op[0] - i, ins: 'log(' });
+   ends.push({ at: op[1], del: 0, ins: ', ' + base + ')' + up });
+  }
+ }
+ return apply(s, ends.concat(starts));
 }
 function fourthRoot(s) {
-    if (s.indexOf('∜') === -1)
-        return s;
-    const close = closers(s), starts = [], ends = [], known = new Map();
-    for (const g of Array.from(s.matchAll(/∜/g)).reverse()) {
-        const i = g.index, k = runEnd(RUN_SPACE, s, i + 1), op = operandAt(s, k, close, known);
-        known.set(i, op ? op[1] : -1);
-        if (op) {
-            starts.push({ at: i, del: k - i, ins: 'root(' });
-            ends.push({ at: op[1], del: 0, ins: ', 4)' });
-        }
-    }
-    return apply(s, ends.concat(starts));
+ if (s.indexOf('∜') === -1)
+  return s;
+ const close = closers(s), starts = [], ends = [], known = new Map();
+ for (const g of Array.from(s.matchAll(/∜/g)).reverse()) {
+  const i = g.index, k = runEnd(RUN_SPACE, s, i + 1), op = operandAt(s, k, close, known);
+  known.set(i, op ? op[1] : -1);
+  if (op) {
+   starts.push({ at: i, del: k - i, ins: 'root(' });
+   ends.push({ at: op[1], del: 0, ins: ', 4)' });
+  }
+ }
+ return apply(s, ends.concat(starts));
 }
 const norms = (s) => (s.indexOf('‖') === -1 ? s : s.replace(/‖([^‖]*)‖/g, 'norm($1)'));
 function letters(s) {
-    if (!/[ℯⅇⅈⅉ]/u.test(s))
-        return s;
-    return s.replace(/[ℯⅇⅈⅉ]/gu, (c, at, all) => (isWord(all[at - 1]) ? ' ' : '') + (c === 'ⅈ' || c === 'ⅉ' ? 'i' : 'e') + (isWord(all[at + 1]) ? ' ' : ''));
+ if (!/[ℯⅇⅈⅉ]/u.test(s))
+  return s;
+ return s.replace(/[ℯⅇⅈⅉ]/gu, (c, at, all) => (isWord(all[at - 1]) ? ' ' : '') + (c === 'ⅈ' || c === 'ⅉ' ? 'i' : 'e') + (isWord(all[at + 1]) ? ' ' : ''));
 }
 function readSymbols(src, defined) {
-    if (!src || !NEEDS.test(src))
-        return src;
-    const keep = kept(src, defined);
-    const open = [];
-    return partsOf(src).map((p) => (p.quoted ? p.s : readPart(commas(p.s, open), keep, p.from))).join('');
+ if (!src || !NEEDS.test(src))
+  return src;
+ const keep = kept(src, defined);
+ const open = [];
+ return partsOf(src).map((p) => (p.quoted ? p.s : readPart(commas(p.s, open), keep, p.from))).join('');
 }
 function commas(s, open) {
-    return s.replace(/[;([{)\]}]/g, (c) => {
-        if (c === ';')
-            return open[open.length - 1] === '(' ? ',' : c;
-        if (OPEN.includes(c))
-            open.push(c);
-        else
-            open.pop();
-        return c;
-    });
+ return s.replace(/[;([{)\]}]/g, (c) => {
+  if (c === ';')
+   return open[open.length - 1] === '(' ? ',' : c;
+  if (OPEN.includes(c))
+   open.push(c);
+  else
+   open.pop();
+  return c;
+ });
 }
 let namesOf = null;
 function givenNames() {
-    if (!namesOf)
-        return [];
-    try {
-        return namesOf() || [];
-    }
-    catch (e) {
-        return [];
-    }
+ if (!namesOf)
+  return [];
+ try {
+  return namesOf() || [];
+ }
+ catch (e) {
+  return [];
+ }
 }
 function useDefined(f, funcs, whole, body) { namesOf = f; functionOf = funcs || null; wholeOf = whole || null; bodyOf = body || null; }
 let bodyOf = null;
@@ -1524,407 +1522,407 @@ const ownFunction = (n) => functionOf !== null && functionOf(n);
 const ownWhole = (n) => wholeOf !== null && wholeOf(n);
 function toEngine(expr) { return readSymbols(String(expr)); }
 function kept(src, defined) {
-    const names = new Set(defined === undefined ? givenNames() : defined || []);
-    const def = /^\s*([α-ορ-ωϕϑϵϱ])\s*(?::=|=(?!=))/u.exec(src), defAt = def ? def[0].indexOf(def[1]) : -1;
-    return (c, i) => names.has(c) || i === defAt;
+ const names = new Set(defined === undefined ? givenNames() : defined || []);
+ const def = /^\s*([α-ορ-ωϕϑϵϱ])\s*(?::=|=(?!=))/u.exec(src), defAt = def ? def[0].indexOf(def[1]) : -1;
+ return (c, i) => names.has(c) || i === defAt;
 }
 const NCR_RUN = /[^\s+\-−×÷*/()[\]{}]*/y;
 const ncrRun = runsOf(/[^\s+\-−×÷*/()[\]{}]/, NCR_RUN);
 function ncrsOf(s) {
-    const out = [];
-    for (const m of s.matchAll(/n([CP])r/g)) {
-        let a = m.index;
-        while (/[ \u00a0]/.test(s.charAt(a - 1)))
-            a--;
-        const a0 = ncrRun(s, a)[0], b = runEnd(RUN_SPACE, s, m.index + 3), b0 = ncrRun(s, b)[1];
-        const n = s.slice(a0, a), r = s.slice(b, b0), k = m[1], num = /^\d+(?:\.\d+)?$/;
-        out.push({ at: a0, end: b0, name: (k === 'C' ? 'comb(' : 'perm(') + n + ', ' + r + ')', ok: num.test(n) && num.test(r), k });
-    }
-    return out;
+ const out = [];
+ for (const m of s.matchAll(/n([CP])r/g)) {
+  let a = m.index;
+  while (/[ \u00a0]/.test(s.charAt(a - 1)))
+   a--;
+  const a0 = ncrRun(s, a)[0], b = runEnd(RUN_SPACE, s, m.index + 3), b0 = ncrRun(s, b)[1];
+  const n = s.slice(a0, a), r = s.slice(b, b0), k = m[1], num = /^\d+(?:\.\d+)?$/;
+  out.push({ at: a0, end: b0, name: (k === 'C' ? 'comb(' : 'perm(') + n + ', ' + r + ')', ok: num.test(n) && num.test(r), k });
+ }
+ return out;
 }
 const ncrWhy = (f) => deepFreeze({
-    en: 'beside it is more than a number (a power, a factorial, a name or a part of a number), which calculators read in different ways: write ' + f,
-    ja: '隣が数だけではありません（べき・階乗・名前・数の一部）。電卓によって読み方が違うので、' + f + ' と書いてください',
-    de: 'daneben steht mehr als eine Zahl (eine Potenz, eine Fakultät, ein Name oder ein Teil einer Zahl), was Rechner unterschiedlich lesen: schreiben Sie ' + f,
-    es: 'a su lado hay más que un número (una potencia, un factorial, un nombre o parte de un número), que las calculadoras leen de formas distintas: escribe ' + f,
-    fr: 'à côté se trouve plus qu’un nombre (une puissance, une factorielle, un nom ou une partie de nombre), que les calculatrices lisent différemment : écrivez ' + f,
-    it: 'accanto c’è più di un numero (una potenza, un fattoriale, un nome o parte di un numero), che le calcolatrici leggono in modi diversi: scrivi ' + f,
-    'pt-BR': 'ao lado há mais que um número (uma potência, um fatorial, um nome ou parte de um número), que as calculadoras leem de formas diferentes: escreva ' + f,
-    id: 'di sebelahnya ada lebih dari sekadar angka (pangkat, faktorial, nama, atau bagian dari angka), yang dibaca berbeda oleh kalkulator: tulis ' + f,
-    ko: '옆에 수만 있지 않습니다(거듭제곱, 계승, 이름, 수의 일부). 계산기마다 읽는 방법이 다르므로 ' + f + '(으)로 쓰십시오',
-    'zh-TW': '旁邊不只是數（次方、階乘、名稱或數的一部分），各計算機的讀法不同：請寫成 ' + f,
+ en: 'beside it is more than a number (a power, a factorial, a name or a part of a number), which calculators read in different ways: write ' + f,
+ ja: '隣が数だけではありません（べき・階乗・名前・数の一部）。電卓によって読み方が違うので、' + f + ' と書いてください',
+ de: 'daneben steht mehr als eine Zahl (eine Potenz, eine Fakultät, ein Name oder ein Teil einer Zahl), was Rechner unterschiedlich lesen: schreiben Sie ' + f,
+ es: 'a su lado hay más que un número (una potencia, un factorial, un nombre o parte de un número), que las calculadoras leen de formas distintas: escribe ' + f,
+ fr: 'à côté se trouve plus qu’un nombre (une puissance, une factorielle, un nom ou une partie de nombre), que les calculatrices lisent différemment : écrivez ' + f,
+ it: 'accanto c’è più di un numero (una potenza, un fattoriale, un nome o parte di un numero), che le calcolatrici leggono in modi diversi: scrivi ' + f,
+ 'pt-BR': 'ao lado há mais que um número (uma potência, um fatorial, um nome ou parte de um número), que as calculadoras leem de formas diferentes: escreva ' + f,
+ id: 'di sebelahnya ada lebih dari sekadar angka (pangkat, faktorial, nama, atau bagian dari angka), yang dibaca berbeda oleh kalkulator: tulis ' + f,
+ ko: '옆에 수만 있지 않습니다(거듭제곱, 계승, 이름, 수의 일부). 계산기마다 읽는 방법이 다르므로 ' + f + '(으)로 쓰십시오',
+ 'zh-TW': '旁邊不只是數（次方、階乘、名稱或數的一部分），各計算機的讀法不同：請寫成 ' + f,
 });
 const named = (w) => { for (const n of givenNames())
-    if (n === w)
-        return true; return false; };
+ if (n === w)
+  return true; return false; };
 function readPart(s0, keep, from) {
-    let s = s0.replace(/[≦≧]/g, (c) => (c === '≦' ? '≤' : '≥'));
-    s = s.replace(/‼/g, '!!').replace(/(\d)ᴇ(?=[+\-−]?\d)/g, '$1E').replace(/[∏∑∂](?=[ \u00a0]*\()/g, (c, at) => (isWord(s0.charAt(at - 1)) ? ' ' : '') + (c === '∏' ? 'product' : c === '∑' ? 'sum' : 'diff'))
-        .replace(/(?<![\p{L}\p{M}_\\])(?:cosec(h?)(?![\p{L}\p{Nd}_₀-₉])|lim(?=[ \u00a0]*\())/gu, (all, h) => (named(all) ? all : h === undefined ? 'limit' : 'csc' + h));
-    if (s.indexOf('¬') !== -1)
-        s = apply(s, notsOf(s, closers(s)).filter((x) => x.kind === 'not-logic').map((x) => ({ at: x.at, del: x.op - x.at, ins: '!' })));
-    s = s.replace(/(?<![₀-₉ₙ])([₀-₉ₙ]+)([CPH])([₀-₉ᵣ]+)/gu, (all, n, k, r, at, whole) => {
-        const N = subDigits(n), R = subDigits(r), pre = isWord(whole[at - 1]) ? ' ' : '';
-        return pre + (k === 'C' ? 'comb(' + N + ', ' + R + ')' : k === 'P' ? 'perm(' + N + ', ' + R + ')' : 'comb(' + N + ' + ' + R + ' - 1, ' + R + ')');
-    });
-    if (s.indexOf('n') !== -1)
-        s = apply(s, ncrsOf(s).filter((x) => x.ok).map((x) => ({ at: x.at, del: x.end - x.at, ins: x.name })));
-    s = norms(s);
-    s = logBase(s);
-    s = s.replace(/Γ(?=[ \u00a0]*\()/g, (g, at, whole) => (/[\p{L}\p{M}_\\][\p{N}]*$/u.test(whole.slice(Math.max(0, at - 64), at)) ? g : 'gamma'));
-    s = fourthRoot(s);
-    s = letters(s);
-    s = apply(s, greekCalls(s, keep, from).filter((g) => g.fn).map((g) => ({ at: g.at, del: 1, ins: g.name })));
-    return greekUnknowns(s, keep, from);
+ let s = s0.replace(/[≦≧]/g, (c) => (c === '≦' ? '≤' : '≥'));
+ s = s.replace(/‼/g, '!!').replace(/(\d)ᴇ(?=[+\-−]?\d)/g, '$1E').replace(/[∏∑∂](?=[ \u00a0]*\()/g, (c, at) => (isWord(s0.charAt(at - 1)) ? ' ' : '') + (c === '∏' ? 'product' : c === '∑' ? 'sum' : 'diff'))
+  .replace(/(?<![\p{L}\p{M}_\\])(?:cosec(h?)(?![\p{L}\p{Nd}_₀-₉])|lim(?=[ \u00a0]*\())/gu, (all, h) => (named(all) ? all : h === undefined ? 'limit' : 'csc' + h));
+ if (s.indexOf('¬') !== -1)
+  s = apply(s, notsOf(s, closers(s)).filter((x) => x.kind === 'not-logic').map((x) => ({ at: x.at, del: x.op - x.at, ins: '!' })));
+ s = s.replace(/(?<![₀-₉ₙ])([₀-₉ₙ]+)([CPH])([₀-₉ᵣ]+)/gu, (all, n, k, r, at, whole) => {
+  const N = subDigits(n), R = subDigits(r), pre = isWord(whole[at - 1]) ? ' ' : '';
+  return pre + (k === 'C' ? 'comb(' + N + ', ' + R + ')' : k === 'P' ? 'perm(' + N + ', ' + R + ')' : 'comb(' + N + ' + ' + R + ' - 1, ' + R + ')');
+ });
+ if (s.indexOf('n') !== -1)
+  s = apply(s, ncrsOf(s).filter((x) => x.ok).map((x) => ({ at: x.at, del: x.end - x.at, ins: x.name })));
+ s = norms(s);
+ s = logBase(s);
+ s = s.replace(/Γ(?=[ \u00a0]*\()/g, (g, at, whole) => (/[\p{L}\p{M}_\\][\p{N}]*$/u.test(whole.slice(Math.max(0, at - 64), at)) ? g : 'gamma'));
+ s = fourthRoot(s);
+ s = letters(s);
+ s = apply(s, greekCalls(s, keep, from).filter((g) => g.fn).map((g) => ({ at: g.at, del: 1, ins: g.name })));
+ return greekUnknowns(s, keep, from);
 }
 const NAME_RUN = /[\p{L}\p{M}\p{N}_]+/gu, OTHER_GREEK = /(?![α-ορ-ωϕϑϵϱπ])\p{Script=Greek}/u;
 function greekAt(s, i) {
-    const c = s[i], prev = s.charAt(i - 1), next = s.charAt(i + 1);
-    if (prev === '\\' || prev === "'" || /[₀-₉]/.test(next))
-        return false;
-    return !(c === 'μ' && /[A-Za-z]/.test(next));
+ const c = s[i], prev = s.charAt(i - 1), next = s.charAt(i + 1);
+ if (prev === '\\' || prev === "'" || /[₀-₉]/.test(next))
+  return false;
+ return !(c === 'μ' && /[A-Za-z]/.test(next));
 }
 const ENGINE_GREEK = Object.freeze(['ε0', 'μ0', 'µ0', 'μB', 'µB', 'Φ0', 'μN', 'µN', 'mτ', 'mμ', 'mµ', 'mα', 'λC', 'λCμ', 'ƛCμ',
-    'λCn', 'λCp', 'λCτ', 'ƛCτ', 'σt', 'sin2θW', 'σ0', 'σ1', 'σ2', 'σ3', 'abΩ', 'statΩ', 'primeπ']);
+ 'λCn', 'λCp', 'λCτ', 'ƛCτ', 'σt', 'sin2θW', 'σ0', 'σ1', 'σ2', 'σ3', 'abΩ', 'statΩ', 'primeπ']);
 function engineNameAt(run) {
-    const inName = new Uint8Array(run.length);
-    for (const name of ENGINE_GREEK)
-        for (let at = run.indexOf(name); at !== -1; at = run.indexOf(name, at + 1))
-            inName.fill(1, at, at + name.length);
-    return inName;
+ const inName = new Uint8Array(run.length);
+ for (const name of ENGINE_GREEK)
+  for (let at = run.indexOf(name); at !== -1; at = run.indexOf(name, at + 1))
+   inName.fill(1, at, at + name.length);
+ return inName;
 }
 function greekLetters(s, keep, from) {
-    const out = [];
-    if (!GREEK.test(s))
-        return out;
-    for (const m of s.matchAll(NAME_RUN)) {
-        const run = m[0];
-        if (!GREEK.test(run) || OTHER_GREEK.test(run) || run.includes('_') || keep(run, from + m.index))
-            continue;
-        const inName = engineNameAt(run);
-        let i = m.index;
-        for (const c of run) {
-            if (GREEK.test(c) && inName[i - m.index] === 0 && greekAt(s, i) && !keep(c, from + i))
-                out.push(i);
-            i += c.length;
-        }
-    }
-    return out;
+ const out = [];
+ if (!GREEK.test(s))
+  return out;
+ for (const m of s.matchAll(NAME_RUN)) {
+  const run = m[0];
+  if (!GREEK.test(run) || OTHER_GREEK.test(run) || run.includes('_') || keep(run, from + m.index))
+   continue;
+  const inName = engineNameAt(run);
+  let i = m.index;
+  for (const c of run) {
+   if (GREEK.test(c) && inName[i - m.index] === 0 && greekAt(s, i) && !keep(c, from + i))
+    out.push(i);
+   i += c.length;
+  }
+ }
+ return out;
 }
 function greekUnknowns(s, keep, from) {
-    return apply(s, greekLetters(s, keep, from).map((i) => ({ at: i, del: 0, ins: '\\' })));
+ return apply(s, greekLetters(s, keep, from).map((i) => ({ at: i, del: 0, ins: '\\' })));
 }
 const GREEK_FN = Object.freeze({
-    'ζ': Object.freeze({ name: 'zeta', args: Object.freeze([1, 2]) }), 'ψ': Object.freeze({ name: 'digamma', args: Object.freeze([1]) }),
-    'β': Object.freeze({ name: 'beta', args: Object.freeze([2]) }),
+ 'ζ': Object.freeze({ name: 'zeta', args: Object.freeze([1, 2]) }), 'ψ': Object.freeze({ name: 'digamma', args: Object.freeze([1]) }),
+ 'β': Object.freeze({ name: 'beta', args: Object.freeze([2]) }),
 });
 const GREEK_TIMES = Object.freeze({ 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'σ': '', 'τ': '', 'μ': '', 'λ': '', 'ζ': '', 'ψ': '', 'β': '' });
 const GREEK_CALL = /[θδφστμλζψβ](?=[ \u00a0]*\()/gu;
 function topCommas(s) {
-    const out = new Int32Array(s.length), open = [];
-    for (const m of s.matchAll(/[([{)\]},;]/g)) {
-        const c = m[0];
-        if (c === ',' || c === ';') {
-            if (open.length)
-                out[open[open.length - 1]]++;
-        }
-        else if (OPEN.includes(c))
-            open.push(m.index);
-        else
-            open.pop();
-    }
-    return out;
+ const out = new Int32Array(s.length), open = [];
+ for (const m of s.matchAll(/[([{)\]},;]/g)) {
+  const c = m[0];
+  if (c === ',' || c === ';') {
+   if (open.length)
+    out[open[open.length - 1]]++;
+  }
+  else if (OPEN.includes(c))
+   open.push(m.index);
+  else
+   open.pop();
+ }
+ return out;
 }
 function greekCalls(s, keep, from) {
-    const out = [];
-    if (!/[θδφστμλζψβ]/u.test(s))
-        return out;
-    let close = null, commas = null;
-    for (const m of s.matchAll(GREEK_CALL)) {
-        const at = m.index, c = m[0];
-        if (/[\p{L}\p{M}\\'_]/u.test(s.charAt(at - 1)) || keep(c, from + at))
-            continue;
-        const open = runEnd(RUN_SPACE, s, at + 1), end = (close = close || closers(s))[open];
-        if (end === -1)
-            continue;
-        const f = GREEK_FN[c], full = runEnd(RUN_SPACE, s, open + 1) < end;
-        const fn = !!f && full && f.args.includes((commas = commas || topCommas(s))[open] + 1);
-        out.push({ at, open, close: end, c, fn, name: fn ? f.name : GREEK_TIMES[c] });
-    }
-    return out;
+ const out = [];
+ if (!/[θδφστμλζψβ]/u.test(s))
+  return out;
+ let close = null, commas = null;
+ for (const m of s.matchAll(GREEK_CALL)) {
+  const at = m.index, c = m[0];
+  if (/[\p{L}\p{M}\\'_]/u.test(s.charAt(at - 1)) || keep(c, from + at))
+   continue;
+  const open = runEnd(RUN_SPACE, s, at + 1), end = (close = close || closers(s))[open];
+  if (end === -1)
+   continue;
+  const f = GREEK_FN[c], full = runEnd(RUN_SPACE, s, open + 1) < end;
+  const fn = !!f && full && f.args.includes((commas = commas || topCommas(s))[open] + 1);
+  out.push({ at, open, close: end, c, fn, name: fn ? f.name : GREEK_TIMES[c] });
+ }
+ return out;
 }
 const callPart = (s, g) => s.slice(g.at, g.open + 1) + (g.close - g.open - 1 > 24 ? '…' : s.slice(g.open + 1, g.close)) + ')';
 const SPACED_DIV = /(?<![\d.,\p{L}_)\]])\d[\d.,]*[÷/](?:\d[\d.,]*|π)[ \t]+[(π√]/gu;
 const LB_LOG = /(?<![\p{L}\p{N}_])lb[ \t]*\(/gu;
 function readings(src, defined) {
-    const greek = [], calls = [], said = new Set(), nots = [], divs = [], lbs = [], ncrs = [];
-    const keep = kept(src, defined);
-    for (const { s, from, quoted } of partsOf(src)) {
-        if (quoted)
-            continue;
-        const at = new Set();
-        for (const g of greekCalls(s, keep, from)) {
-            at.add(g.at);
-            if (said.has(g.c))
-                continue;
-            said.add(g.c);
-            calls.push({ kind: g.fn ? 'greek-fn' : 'greek-times', part: callPart(s, g), name: g.name });
-        }
-        for (const i of greekLetters(s, keep, from))
-            if (!at.has(i) && !greek.includes(s[i]))
-                greek.push(s[i]);
-        let close = null;
-        const cl = () => (close = close || closers(s));
-        if (s.indexOf('¬') !== -1)
-            for (const x of notsOf(s, cl()))
-                nots.push({ kind: x.kind, part: s.slice(x.op, x.end) });
-        for (const m of s.matchAll(SPACED_DIV)) {
-            const last = m.index + m[0].length - 1, op = operandAt(s, s[last] === '√' ? last + 1 : last, cl());
-            divs.push({ kind: 'spaced-div', part: s.slice(m.index, op ? op[1] : last + 1) });
-        }
-        for (const m of s.matchAll(LB_LOG)) {
-            const c = cl()[m.index + m[0].length - 1];
-            lbs.push({ kind: 'lb-log', part: s.slice(m.index, c === -1 ? s.length : c + 1) });
-        }
-        if (s.indexOf('n') !== -1)
-            for (const x of ncrsOf(s))
-                if (x.ok)
-                    ncrs.push({ kind: 'ncr', part: s.slice(x.at, x.end), name: x.name });
-    }
-    const out = greek.length ? [{ kind: 'greek', part: greek.join(', ') }] : [];
-    return out.concat(calls, nots, divs, lbs, ncrs);
+ const greek = [], calls = [], said = new Set(), nots = [], divs = [], lbs = [], ncrs = [];
+ const keep = kept(src, defined);
+ for (const { s, from, quoted } of partsOf(src)) {
+  if (quoted)
+   continue;
+  const at = new Set();
+  for (const g of greekCalls(s, keep, from)) {
+   at.add(g.at);
+   if (said.has(g.c))
+    continue;
+   said.add(g.c);
+   calls.push({ kind: g.fn ? 'greek-fn' : 'greek-times', part: callPart(s, g), name: g.name });
+  }
+  for (const i of greekLetters(s, keep, from))
+   if (!at.has(i) && !greek.includes(s[i]))
+    greek.push(s[i]);
+  let close = null;
+  const cl = () => (close = close || closers(s));
+  if (s.indexOf('¬') !== -1)
+   for (const x of notsOf(s, cl()))
+    nots.push({ kind: x.kind, part: s.slice(x.op, x.end) });
+  for (const m of s.matchAll(SPACED_DIV)) {
+   const last = m.index + m[0].length - 1, op = operandAt(s, s[last] === '√' ? last + 1 : last, cl());
+   divs.push({ kind: 'spaced-div', part: s.slice(m.index, op ? op[1] : last + 1) });
+  }
+  for (const m of s.matchAll(LB_LOG)) {
+   const c = cl()[m.index + m[0].length - 1];
+   lbs.push({ kind: 'lb-log', part: s.slice(m.index, c === -1 ? s.length : c + 1) });
+  }
+  if (s.indexOf('n') !== -1)
+   for (const x of ncrsOf(s))
+    if (x.ok)
+     ncrs.push({ kind: 'ncr', part: s.slice(x.at, x.end), name: x.name });
+ }
+ const out = greek.length ? [{ kind: 'greek', part: greek.join(', ') }] : [];
+ return out.concat(calls, nots, divs, lbs, ncrs);
 }
 function hasZeroPow(result) {
-    return /(^|[^\d.,\u202f\u2009])0⁰(?![\d⁰¹²³⁴⁵⁶⁷⁸⁹])/.test(String(result || ''));
+ return /(^|[^\d.,\u202f\u2009])0⁰(?![\d⁰¹²³⁴⁵⁶⁷⁸⁹])/.test(String(result || ''));
 }
 const STOPS = new Map();
 for (const s of SYMBOLS)
-    if (s.why)
-        for (const c of s.chars)
-            if (Array.from(c).length === 1 && /[^\x00-\x7f]/.test(c) && !STOPS.has(c))
-                STOPS.set(c, s);
+ if (s.why)
+  for (const c of s.chars)
+   if (Array.from(c).length === 1 && /[^\x00-\x7f]/.test(c) && !STOPS.has(c))
+    STOPS.set(c, s);
 function stopSymbol(src) {
-    for (const p of partsOf(src))
-        if (!p.quoted)
-            for (const c of p.s) {
-                const s = STOPS.get(c);
-                if (s)
-                    return { sym: s, char: c };
-            }
-    for (const p of partsOf(src))
-        if (!p.quoted && p.s.indexOf('n') !== -1)
-            for (const x of ncrsOf(p.s))
-                if (!x.ok) {
-                    const sym = symbolById(x.k === 'C' ? 'combination' : 'permutation');
-                    return { sym: Object.freeze(Object.assign({}, sym, { why: ncrWhy(x.k === 'C' ? 'comb(n, r)' : 'perm(n, r)') })), char: p.s.slice(x.at, x.end).trim() };
-                }
-    return null;
+ for (const p of partsOf(src))
+  if (!p.quoted)
+   for (const c of p.s) {
+    const s = STOPS.get(c);
+    if (s)
+     return { sym: s, char: c };
+   }
+ for (const p of partsOf(src))
+  if (!p.quoted && p.s.indexOf('n') !== -1)
+   for (const x of ncrsOf(p.s))
+    if (!x.ok) {
+     const sym = symbolById(x.k === 'C' ? 'combination' : 'permutation');
+     return { sym: Object.freeze(Object.assign({}, sym, { why: ncrWhy(x.k === 'C' ? 'comb(n, r)' : 'perm(n, r)') })), char: p.s.slice(x.at, x.end).trim() };
+    }
+ return null;
 }
 function textIn(t, lang) {
-    const v = t[lang];
-    return v ? v : t.en;
+ const v = t[lang];
+ return v ? v : t.en;
 }
 function symbolById(id) {
-    for (const s of SYMBOLS)
-        if (s.id === id)
-            return s;
-    return null;
+ for (const s of SYMBOLS)
+  if (s.id === id)
+   return s;
+ return null;
 }
 const KANA = {
-    'integral': 'せきぶん', 'double-integral': 'にじゅうせきぶん', 'derivative': 'びぶん どうかんすう', 'partial': 'へんびぶん', 'lim': 'きょくげん', 'sum': 'そうわ',
-    'product': 'そうじょう', 'sqrt': 'へいほうこん', 'cbrt': 'りっぽうこん', 'pi': 'えんしゅうりつ', 'infinity': 'むげんだい', 'e': 'ねいぴあすう',
-    'i': 'きょすうたんい', 'approx': 'ほぼひとしい', 'le': 'いか', 'ge': 'いじょう', 'neq': 'ひとしくない', 'less': 'みまん',
-    'factorial': 'かいじょう', 'combination': 'くみあわせ', 'permutation': 'じゅんれつ', 'repeated-combination': 'ちょうふくくみあわせ', 'log': 'たいすう', 'ln': 'しぜんたいすう',
-    'lg': 'じょうようたいすう', 'gamma-function': 'がんまかんすう', 'floor': 'がうすきごう きりすて', 'ceil': 'きりあげ', 'mod': 'あまり じょうよ', 'gcd': 'さいだいこうやくすう',
-    'lcm': 'さいしょうこうばいすう', 'empty-set': 'くうしゅうごう', 'union': 'わしゅうごう', 'intersection': 'きょうつうぶぶん', 'subset': 'ぶぶんしゅうごう', 'complement': 'ほしゅうごう',
-    'in': 'ぞくする', 'forall': 'すべての', 'exists': 'そんざいする', 'implies': 'ならば', 'iff': 'どうち', 'not': 'ひてい',
-    'and': 'かつ', 'or': 'または', 'parallel': 'へいこう', 'perpendicular': 'すいちょく', 'angle': 'かく', 'triangle': 'さんかくけい',
-    'congruent': 'ごうどう', 'similar': 'そうじ', 'arc': 'こ', 'vector-arrow': 'べくとる', 'dot': 'ないせき', 'cross': 'がいせき',
-    'det': 'ぎょうれつしき', 'transpose': 'てんち', 'identity-matrix': 'たんいぎょうれつ', 'conjugate': 'きょうやくふくそすう', 'arg': 'へんかく', 're': 'じつぶ',
-    'im': 'きょぶ', 'abs': 'ぜったいち', 'degree': 'ど かくど', 'radian': 'らじあん こどほう', 'sin': 'せいげん', 'cos': 'よげん',
-    'tan': 'せいせつ', 'percent': 'ひゃくぶんりつ', 'divide': 'わりざん', 'times': 'かけざん じょうほう', 'plus': 'たしざん かほう', 'minus': 'ひきざん げんぽう',
-    'equals': 'とうごう ひとしい', 'propto': 'ひれい', 'probability': 'かくりつ', 'expectation': 'きたいち', 'variance': 'ぶんさん', 'normal-dist': 'せいきぶんぷ',
-    'binomial-dist': 'にこうぶんぷ', 'nabla': 'なぶら こうばい', 'naturals': 'しぜんすう', 'integers': 'せいすう', 'rationals': 'ゆうりすう', 'reals': 'じっすう',
-    'complexes': 'ふくそすう', 'power': 'べきじょう るいじょう', 'fraction': 'ぶんすう', 'ratio': 'ひ', 'therefore': 'ゆえに', 'because': 'なぜならば',
-    'norm': 'おおきさ', 'inverse': 'ぎゃくかんすう ぎゃくぎょうれつ',
+ 'integral': 'せきぶん', 'double-integral': 'にじゅうせきぶん', 'derivative': 'びぶん どうかんすう', 'partial': 'へんびぶん', 'lim': 'きょくげん', 'sum': 'そうわ',
+ 'product': 'そうじょう', 'sqrt': 'へいほうこん', 'cbrt': 'りっぽうこん', 'pi': 'えんしゅうりつ', 'infinity': 'むげんだい', 'e': 'ねいぴあすう',
+ 'i': 'きょすうたんい', 'approx': 'ほぼひとしい', 'le': 'いか', 'ge': 'いじょう', 'neq': 'ひとしくない', 'less': 'みまん',
+ 'factorial': 'かいじょう', 'combination': 'くみあわせ', 'permutation': 'じゅんれつ', 'repeated-combination': 'ちょうふくくみあわせ', 'log': 'たいすう', 'ln': 'しぜんたいすう',
+ 'lg': 'じょうようたいすう', 'gamma-function': 'がんまかんすう', 'floor': 'がうすきごう きりすて', 'ceil': 'きりあげ', 'mod': 'あまり じょうよ', 'gcd': 'さいだいこうやくすう',
+ 'lcm': 'さいしょうこうばいすう', 'empty-set': 'くうしゅうごう', 'union': 'わしゅうごう', 'intersection': 'きょうつうぶぶん', 'subset': 'ぶぶんしゅうごう', 'complement': 'ほしゅうごう',
+ 'in': 'ぞくする', 'forall': 'すべての', 'exists': 'そんざいする', 'implies': 'ならば', 'iff': 'どうち', 'not': 'ひてい',
+ 'and': 'かつ', 'or': 'または', 'parallel': 'へいこう', 'perpendicular': 'すいちょく', 'angle': 'かく', 'triangle': 'さんかくけい',
+ 'congruent': 'ごうどう', 'similar': 'そうじ', 'arc': 'こ', 'vector-arrow': 'べくとる', 'dot': 'ないせき', 'cross': 'がいせき',
+ 'det': 'ぎょうれつしき', 'transpose': 'てんち', 'identity-matrix': 'たんいぎょうれつ', 'conjugate': 'きょうやくふくそすう', 'arg': 'へんかく', 're': 'じつぶ',
+ 'im': 'きょぶ', 'abs': 'ぜったいち', 'degree': 'ど かくど', 'radian': 'らじあん こどほう', 'sin': 'せいげん', 'cos': 'よげん',
+ 'tan': 'せいせつ', 'percent': 'ひゃくぶんりつ', 'divide': 'わりざん', 'times': 'かけざん じょうほう', 'plus': 'たしざん かほう', 'minus': 'ひきざん げんぽう',
+ 'equals': 'とうごう ひとしい', 'propto': 'ひれい', 'probability': 'かくりつ', 'expectation': 'きたいち', 'variance': 'ぶんさん', 'normal-dist': 'せいきぶんぷ',
+ 'binomial-dist': 'にこうぶんぷ', 'nabla': 'なぶら こうばい', 'naturals': 'しぜんすう', 'integers': 'せいすう', 'rationals': 'ゆうりすう', 'reals': 'じっすう',
+ 'complexes': 'ふくそすう', 'power': 'べきじょう るいじょう', 'fraction': 'ぶんすう', 'ratio': 'ひ', 'therefore': 'ゆえに', 'because': 'なぜならば',
+ 'norm': 'おおきさ', 'inverse': 'ぎゃくかんすう ぎゃくぎょうれつ',
 };
 const fold = (s) => s.normalize('NFKC').toLowerCase().replace(/[\s()（）・、,]/g, '').replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 const INDEX = new Map();
 function indexOf(lang) {
-    const had = INDEX.get(lang);
-    if (had)
-        return had;
-    const at = new Map();
-    const add = (text, sym, rank) => {
-        const k = fold(text);
-        if (!k)
-            return;
-        const list = at.get(k);
-        if (list)
-            list.push({ key: k, sym, rank });
-        else
-            at.set(k, [{ key: k, sym, rank }]);
-    };
-    for (const s of SYMBOLS) {
-        add(textIn(s.name, lang), s, 0);
-        add(textIn(s.reading, lang), s, 1);
-        if (lang !== 'en') {
-            add(s.name.en, s, 2);
-            add(s.reading.en, s, 2);
-        }
-        for (const a of s.aliases)
-            add(a, s, 3);
-        if (lang === 'ja' && KANA[s.id])
-            for (const k of KANA[s.id].split(' '))
-                add(k, s, 1);
-        for (const l of s.latex) {
-            const m = /^\\([A-Za-z]+)/.exec(l);
-            if (m)
-                add(m[1], s, 3);
-        }
-    }
-    const ix = { keys: Array.from(at.keys()).sort(), at };
-    INDEX.set(lang, ix);
-    return ix;
+ const had = INDEX.get(lang);
+ if (had)
+  return had;
+ const at = new Map();
+ const add = (text, sym, rank) => {
+  const k = fold(text);
+  if (!k)
+   return;
+  const list = at.get(k);
+  if (list)
+   list.push({ key: k, sym, rank });
+  else
+   at.set(k, [{ key: k, sym, rank }]);
+ };
+ for (const s of SYMBOLS) {
+  add(textIn(s.name, lang), s, 0);
+  add(textIn(s.reading, lang), s, 1);
+  if (lang !== 'en') {
+   add(s.name.en, s, 2);
+   add(s.reading.en, s, 2);
+  }
+  for (const a of s.aliases)
+   add(a, s, 3);
+  if (lang === 'ja' && KANA[s.id])
+   for (const k of KANA[s.id].split(' '))
+    add(k, s, 1);
+  for (const l of s.latex) {
+   const m = /^\\([A-Za-z]+)/.exec(l);
+   if (m)
+    add(m[1], s, 3);
+  }
+ }
+ const ix = { keys: Array.from(at.keys()).sort(), at };
+ INDEX.set(lang, ix);
+ return ix;
 }
 function nameIndex(lang) {
-    const ix = indexOf(lang);
-    return ix.keys.flatMap((k) => ix.at.get(k));
+ const ix = indexOf(lang);
+ return ix.keys.flatMap((k) => ix.at.get(k));
 }
 function findSymbols(typed, lang, max) {
-    const q = fold(typed);
-    if (Array.from(q).length < 2)
-        return [];
-    const { keys, at } = indexOf(lang);
-    const lo = keys.findIndex((k) => k >= q);
-    const found = [];
-    if (lo !== -1)
-        for (const k of keys.slice(lo)) {
-            if (!k.startsWith(q))
-                break;
-            found.push(...at.get(k));
-        }
-    const score = (f) => (f.key === q ? 0 : 10000) + f.rank * 1000 + STAGES.indexOf(f.sym.stage) * 100 + Math.min(f.key.length, 99);
-    found.sort((a, b) => score(a) - score(b));
-    const out = [];
-    for (const f of found) {
-        if (!out.includes(f.sym))
-            out.push(f.sym);
-        if (out.length >= max)
-            break;
-    }
-    return out;
+ const q = fold(typed);
+ if (Array.from(q).length < 2)
+  return [];
+ const { keys, at } = indexOf(lang);
+ const lo = keys.findIndex((k) => k >= q);
+ const found = [];
+ if (lo !== -1)
+  for (const k of keys.slice(lo)) {
+   if (!k.startsWith(q))
+    break;
+   found.push(...at.get(k));
+  }
+ const score = (f) => (f.key === q ? 0 : 10000) + f.rank * 1000 + STAGES.indexOf(f.sym.stage) * 100 + Math.min(f.key.length, 99);
+ found.sort((a, b) => score(a) - score(b));
+ const out = [];
+ for (const f of found) {
+  if (!out.includes(f.sym))
+   out.push(f.sym);
+  if (out.length >= max)
+   break;
+ }
+ return out;
 }
 const REPLACE = SYMBOLS.flatMap((s) => s.ascii.map((a) => [a, s.chars[0]]));
 function typedReplace(before) {
-    const ks = scan(before), z = ks[ks.length - 1];
-    if (z && z.k === 'text')
-        return null;
-    for (const [a, c] of REPLACE) {
-        if (!before.endsWith(a))
-            continue;
-        const prev = before[before.length - a.length - 1] || '';
-        if (a === '!=' && (isWord(prev) || prev === ')' || prev === ']'))
-            return null;
-        return before.slice(0, before.length - a.length) + c;
-    }
-    return null;
+ const ks = scan(before), z = ks[ks.length - 1];
+ if (z && z.k === 'text')
+  return null;
+ for (const [a, c] of REPLACE) {
+  if (!before.endsWith(a))
+   continue;
+  const prev = before[before.length - a.length - 1] || '';
+  if (a === '!=' && (isWord(prev) || prev === ')' || prev === ']'))
+   return null;
+  return before.slice(0, before.length - a.length) + c;
+ }
+ return null;
 }
 function latexSymbol(cmd) {
-    for (const s of SYMBOLS)
-        for (const l of s.latex)
-            if (l === cmd && Array.from(s.chars[0]).length === 1)
-                return s.chars[0];
-    return null;
+ for (const s of SYMBOLS)
+  for (const l of s.latex)
+   if (l === cmd && Array.from(s.chars[0]).length === 1)
+    return s.chars[0];
+ return null;
 }
 const KEY_FIELDS = Object.freeze(['mine', 'arith', 'relation', 'number', 'set', 'logic', 'function', 'trig', 'explog', 'calculus', 'vector',
-    'matrix', 'complex', 'combinatorics', 'geometry', 'greek', 'bracket']);
+ 'matrix', 'complex', 'combinatorics', 'geometry', 'greek', 'bracket']);
 const FIELD_NAMES = deepFreeze({
-    mine: ['My symbols', 'よく使う記号', 'Meine Zeichen', 'Mis símbolos', 'Mes symboles', 'Miei simboli', 'Meus símbolos', 'Simbolku', '내 기호', '我的符號'],
-    arith: ['Arithmetic', '計算', 'Rechnen', 'Aritmética', 'Arithmétique', 'Aritmetica', 'Aritmética', 'Aritmetika', '사칙연산', '四則運算'],
-    relation: ['Relations', '関係', 'Relationen', 'Relaciones', 'Relations', 'Relazioni', 'Relações', 'Relasi', '관계', '關係'],
-    number: ['Numbers', '数', 'Zahlen', 'Números', 'Nombres', 'Numeri', 'Números', 'Bilangan', '수', '數'],
-    set: ['Sets', '集合', 'Mengen', 'Conjuntos', 'Ensembles', 'Insiemi', 'Conjuntos', 'Himpunan', '집합', '集合'],
-    logic: ['Logic', '論理', 'Logik', 'Lógica', 'Logique', 'Logica', 'Lógica', 'Logika', '논리', '邏輯'],
-    function: ['Functions', '関数', 'Funktionen', 'Funciones', 'Fonctions', 'Funzioni', 'Funções', 'Fungsi', '함수', '函數'],
-    trig: ['Trigonometry', '三角関数', 'Trigonometrie', 'Trigonometría', 'Trigonométrie', 'Trigonometria', 'Trigonometria', 'Trigonometri', '삼각함수', '三角函數'],
-    explog: ['Exp & log', '指数・対数', 'Exp & Log', 'Exp y log', 'Exp et log', 'Esp e log', 'Exp e log', 'Eksp & log', '지수·로그', '指數與對數'],
-    calculus: ['Calculus', '解析', 'Analysis', 'Cálculo', 'Analyse', 'Analisi', 'Cálculo', 'Kalkulus', '해석', '微積分'],
-    vector: ['Vectors', 'ベクトル', 'Vektoren', 'Vectores', 'Vecteurs', 'Vettori', 'Vetores', 'Vektor', '벡터', '向量'],
-    matrix: ['Matrices', '行列', 'Matrizen', 'Matrices', 'Matrices', 'Matrici', 'Matrizes', 'Matriks', '행렬', '矩陣'],
-    complex: ['Complex', '複素数', 'Komplex', 'Complejos', 'Complexes', 'Complessi', 'Complexos', 'Kompleks', '복소수', '複數'],
-    combinatorics: ['Counting', '場合の数', 'Kombinatorik', 'Combinatoria', 'Combinatoire', 'Combinatoria', 'Combinatória', 'Kombinatorik', '경우의 수', '排列組合'],
-    geometry: ['Geometry', '図形', 'Geometrie', 'Geometría', 'Géométrie', 'Geometria', 'Geometria', 'Geometri', '도형', '幾何'],
-    greek: ['Greek', 'ギリシャ文字', 'Griechisch', 'Griego', 'Grec', 'Greco', 'Grego', 'Yunani', '그리스 문자', '希臘字母'],
-    bracket: ['Brackets', 'かっこ', 'Klammern', 'Paréntesis', 'Parenthèses', 'Parentesi', 'Parênteses', 'Kurung', '괄호', '括號'],
-    probability: ['Probability', '確率', 'Wahrscheinlichkeit', 'Probabilidad', 'Probabilités', 'Probabilità', 'Probabilidade', 'Peluang', '확률', '機率'],
-    misc: ['Other signs', 'そのほか', 'Weitere Zeichen', 'Otros signos', 'Autres signes', 'Altri segni', 'Outros sinais', 'Tanda lain', '기타 기호', '其他符號'],
+ mine: ['My symbols', 'よく使う記号', 'Meine Zeichen', 'Mis símbolos', 'Mes symboles', 'Miei simboli', 'Meus símbolos', 'Simbolku', '내 기호', '我的符號'],
+ arith: ['Arithmetic', '計算', 'Rechnen', 'Aritmética', 'Arithmétique', 'Aritmetica', 'Aritmética', 'Aritmetika', '사칙연산', '四則運算'],
+ relation: ['Relations', '関係', 'Relationen', 'Relaciones', 'Relations', 'Relazioni', 'Relações', 'Relasi', '관계', '關係'],
+ number: ['Numbers', '数', 'Zahlen', 'Números', 'Nombres', 'Numeri', 'Números', 'Bilangan', '수', '數'],
+ set: ['Sets', '集合', 'Mengen', 'Conjuntos', 'Ensembles', 'Insiemi', 'Conjuntos', 'Himpunan', '집합', '集合'],
+ logic: ['Logic', '論理', 'Logik', 'Lógica', 'Logique', 'Logica', 'Lógica', 'Logika', '논리', '邏輯'],
+ function: ['Functions', '関数', 'Funktionen', 'Funciones', 'Fonctions', 'Funzioni', 'Funções', 'Fungsi', '함수', '函數'],
+ trig: ['Trigonometry', '三角関数', 'Trigonometrie', 'Trigonometría', 'Trigonométrie', 'Trigonometria', 'Trigonometria', 'Trigonometri', '삼각함수', '三角函數'],
+ explog: ['Exp & log', '指数・対数', 'Exp & Log', 'Exp y log', 'Exp et log', 'Esp e log', 'Exp e log', 'Eksp & log', '지수·로그', '指數與對數'],
+ calculus: ['Calculus', '解析', 'Analysis', 'Cálculo', 'Analyse', 'Analisi', 'Cálculo', 'Kalkulus', '해석', '微積分'],
+ vector: ['Vectors', 'ベクトル', 'Vektoren', 'Vectores', 'Vecteurs', 'Vettori', 'Vetores', 'Vektor', '벡터', '向量'],
+ matrix: ['Matrices', '行列', 'Matrizen', 'Matrices', 'Matrices', 'Matrici', 'Matrizes', 'Matriks', '행렬', '矩陣'],
+ complex: ['Complex', '複素数', 'Komplex', 'Complejos', 'Complexes', 'Complessi', 'Complexos', 'Kompleks', '복소수', '複數'],
+ combinatorics: ['Counting', '場合の数', 'Kombinatorik', 'Combinatoria', 'Combinatoire', 'Combinatoria', 'Combinatória', 'Kombinatorik', '경우의 수', '排列組合'],
+ geometry: ['Geometry', '図形', 'Geometrie', 'Geometría', 'Géométrie', 'Geometria', 'Geometria', 'Geometri', '도형', '幾何'],
+ greek: ['Greek', 'ギリシャ文字', 'Griechisch', 'Griego', 'Grec', 'Greco', 'Grego', 'Yunani', '그리스 문자', '希臘字母'],
+ bracket: ['Brackets', 'かっこ', 'Klammern', 'Paréntesis', 'Parenthèses', 'Parentesi', 'Parênteses', 'Kurung', '괄호', '括號'],
+ probability: ['Probability', '確率', 'Wahrscheinlichkeit', 'Probabilidad', 'Probabilités', 'Probabilità', 'Probabilidade', 'Peluang', '확률', '機率'],
+ misc: ['Other signs', 'そのほか', 'Weitere Zeichen', 'Otros signos', 'Autres signes', 'Altri segni', 'Outros sinais', 'Tanda lain', '기타 기호', '其他符號'],
 });
 function fieldName(f, lang) {
-    const n = FIELD_NAMES[f];
-    if (!n)
-        return '';
-    const i = LANGS.indexOf(lang);
-    return n[i < 0 ? 0 : i];
+ const n = FIELD_NAMES[f];
+ if (!n)
+  return '';
+ const i = LANGS.indexOf(lang);
+ return n[i < 0 ? 0 : i];
 }
 const KEY_AS = deepFreeze({
-    superscript: null, cardinality: null, 'double-integral': null, 'delta-capital': null, 'repeated-combination': null, rank: null, conditional: null,
-    'greek-omicron': null, 'greek-iota': null, 'greek-upsilon': null, 'greek-omega-capital': null, 'greek-theta-capital': null, 'greek-lambda-capital': null, 'greek-xi-capital': null, 'greek-pi-capital': null,
-    'greek-phi-capital': null, 'greek-psi-capital': null,
-    abs: { ins: '||', back: 1, label: '|x|' }, mod: { ins: ' mod ' }, floor: { ins: '⌊⌋', back: 1, label: '⌊x⌋' }, ceil: { ins: '⌈⌉', back: 1, label: '⌈x⌉' },
-    'def-equal': { ins: ' := ', label: '≔' }, transpose: { ins: 'transpose()', back: 1, label: 'Aᵀ' }, trace: { ins: 'trace()', back: 1, label: 'tr' },
-    'identity-matrix': { ins: 'identity()', back: 1, label: 'I' }, conjugate: { ins: 'conj()', back: 1, label: 'z̄' }, 'double-factorial': { ins: '!!', label: '‼' },
-    combination: { ins: 'comb(, )', back: 3, label: 'ₙCᵣ' }, permutation: { ins: 'perm(, )', back: 3, label: 'ₙPᵣ' }, 'log-base': { ins: 'log(, 2)', back: 4, label: 'log₂' },
-    norm: { ins: '‖‖', back: 1, label: '‖v‖' }, arcminute: { ins: 'arcmin', label: '′' }, arcsecond: { ins: 'arcsec', label: '″' },
-    lim: { form: 'lim', ins: 'limit()', back: 1 }, sum: { form: 'sum', ins: 'sum()', back: 1 }, product: { form: 'prod', ins: 'product()', back: 1 },
-    integral: { form: 'int', ins: 'integrate()', back: 1 }, derivative: { form: 'diff', ins: 'diff()', back: 1 }, partial: { form: 'diff', ins: 'diff()', back: 1 },
-    braces: { ins: '{}', back: 1 }, brackets: { ins: '[]', back: 1 }, parens: { ins: '()', back: 1 },
+ superscript: null, cardinality: null, 'double-integral': null, 'delta-capital': null, 'repeated-combination': null, rank: null, conditional: null,
+ 'greek-omicron': null, 'greek-iota': null, 'greek-upsilon': null, 'greek-omega-capital': null, 'greek-theta-capital': null, 'greek-lambda-capital': null, 'greek-xi-capital': null, 'greek-pi-capital': null,
+ 'greek-phi-capital': null, 'greek-psi-capital': null,
+ abs: { ins: '||', back: 1, label: '|x|' }, mod: { ins: ' mod ' }, floor: { ins: '⌊⌋', back: 1, label: '⌊x⌋' }, ceil: { ins: '⌈⌉', back: 1, label: '⌈x⌉' },
+ 'def-equal': { ins: ' := ', label: '≔' }, transpose: { ins: 'transpose()', back: 1, label: 'Aᵀ' }, trace: { ins: 'trace()', back: 1, label: 'tr' },
+ 'identity-matrix': { ins: 'identity()', back: 1, label: 'I' }, conjugate: { ins: 'conj()', back: 1, label: 'z̄' }, 'double-factorial': { ins: '!!', label: '‼' },
+ combination: { ins: 'comb(, )', back: 3, label: 'ₙCᵣ' }, permutation: { ins: 'perm(, )', back: 3, label: 'ₙPᵣ' }, 'log-base': { ins: 'log(, 2)', back: 4, label: 'log₂' },
+ norm: { ins: '‖‖', back: 1, label: '‖v‖' }, arcminute: { ins: 'arcmin', label: '′' }, arcsecond: { ins: 'arcsec', label: '″' },
+ lim: { form: 'lim', ins: 'limit()', back: 1 }, sum: { form: 'sum', ins: 'sum()', back: 1 }, product: { form: 'prod', ins: 'product()', back: 1 },
+ integral: { form: 'int', ins: 'integrate()', back: 1 }, derivative: { form: 'diff', ins: 'diff()', back: 1 }, partial: { form: 'diff', ins: 'diff()', back: 1 },
+ braces: { ins: '{}', back: 1 }, brackets: { ins: '[]', back: 1 }, parens: { ins: '()', back: 1 },
 });
 const keyable = (s) => s.kind !== 'notation' && s.via !== 'none' && KEY_AS[s.id] !== null;
 function keyOf(s, lang) {
-    const o = KEY_AS[s.id] || {};
-    const ins = o.ins !== undefined ? o.ins : s.ins || s.chars[0];
-    const back = o.back !== undefined ? o.back : s.ins.endsWith('()') ? 1 : 0;
-    const name = textIn(s.name, lang), reading = textIn(s.reading, lang), wide = /[\u3040-\u30ff\u3400-\u9fff]/u.test(name);
-    const title = reading && reading !== name ? name + (wide ? '（' : ' (') + reading + (wide ? '）' : ')') : name;
-    return Object.freeze({ id: s.id, label: o.label || s.chars[0], ins, back, form: o.form || '', title });
+ const o = KEY_AS[s.id] || {};
+ const ins = o.ins !== undefined ? o.ins : s.ins || s.chars[0];
+ const back = o.back !== undefined ? o.back : s.ins.endsWith('()') ? 1 : 0;
+ const name = textIn(s.name, lang), reading = textIn(s.reading, lang), wide = /[\u3040-\u30ff\u3400-\u9fff]/u.test(name);
+ const title = reading && reading !== name ? name + (wide ? '（' : ' (') + reading + (wide ? '）' : ')') : name;
+ return Object.freeze({ id: s.id, label: o.label || s.chars[0], ins, back, form: o.form || '', title });
 }
 const RECENT_MAX = 12, PINS_MAX = 20;
 function idsOf(list, max) {
-    const out = [];
-    if (!Array.isArray(list))
-        return out;
-    for (const x of list) {
-        const s = typeof x === 'string' ? symbolById(x) : null;
-        if (s && keyable(s) && !out.includes(x) && out.length < max)
-            out.push(x);
-    }
-    return out;
+ const out = [];
+ if (!Array.isArray(list))
+  return out;
+ for (const x of list) {
+  const s = typeof x === 'string' ? symbolById(x) : null;
+  if (s && keyable(s) && !out.includes(x) && out.length < max)
+   out.push(x);
+ }
+ return out;
 }
 function keysOf(field, mine, lang) {
-    if (field === 'mine') {
-        const ids = idsOf(mine.pins, PINS_MAX);
-        for (const id of idsOf(mine.recent, RECENT_MAX))
-            if (!ids.includes(id) && ids.length < PINS_MAX)
-                ids.push(id);
-        return ids.map((id) => keyOf(symbolById(id), lang));
-    }
-    return SYMBOLS.filter((s) => s.field === field && keyable(s)).map((s) => keyOf(s, lang));
+ if (field === 'mine') {
+  const ids = idsOf(mine.pins, PINS_MAX);
+  for (const id of idsOf(mine.recent, RECENT_MAX))
+   if (!ids.includes(id) && ids.length < PINS_MAX)
+    ids.push(id);
+  return ids.map((id) => keyOf(symbolById(id), lang));
+ }
+ return SYMBOLS.filter((s) => s.field === field && keyable(s)).map((s) => keyOf(s, lang));
 }
 function used(list, id) {
-    const s = symbolById(id);
-    return idsOf(s && keyable(s) ? [id].concat(idsOf(list, RECENT_MAX)) : list, RECENT_MAX);
+ const s = symbolById(id);
+ return idsOf(s && keyable(s) ? [id].concat(idsOf(list, RECENT_MAX)) : list, RECENT_MAX);
 }
 function pinned(list, id) {
-    const now = idsOf(list, PINS_MAX);
-    return now.includes(id) ? now.filter((x) => x !== id) : idsOf([id].concat(now), PINS_MAX);
+ const now = idsOf(list, PINS_MAX);
+ return now.includes(id) ? now.filter((x) => x !== id) : idsOf([id].concat(now), PINS_MAX);
 }
 function pinDropped(list, id) {
-    const now = idsOf(list, PINS_MAX), after = pinned(now, id);
-    return now.find((x) => x !== id && !after.includes(x)) || null;
+ const now = idsOf(list, PINS_MAX), after = pinned(now, id);
+ return now.find((x) => x !== id && !after.includes(x)) || null;
 }
 function candidates(typed, lang, max) {
-    return findSymbols(typed, lang, max * 4).filter(keyable).slice(0, max).map((s) => keyOf(s, lang));
+ return findSymbols(typed, lang, max * 4).filter(keyable).slice(0, max).map((s) => keyOf(s, lang));
 }
 return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, closeOf, hasTopComma, operandAt, powersEnd, BARE, POWER, ownWord, barsOf, partPowers, readSymbols, givenNames, useDefined, ownBody, ownFunction, ownWhole, toEngine, ENGINE_GREEK, GREEK_FN, readings, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, latexSymbol, KEY_FIELDS, fieldName, keyOf, keysOf, used, pinned, pinDropped, candidates });
 })();
@@ -1939,219 +1937,219 @@ const REST = '(?:' + oneOf(REST_NAMES) + ')(?=[ \\u00a0]+[^ \\u00a0(])';
 const HEAD = new RegExp('(?:([√∛])|' + CALL_START + '(' + CALLED + '|' + REST + '|' + BARE + ')(?![\\p{L}_₀-₉]|\\d+\\())(?:(⁻?[' + SUP + ']+)|\\^[ \\u00a0]*(' + POWER + '))?', 'gu');
 const TWO = new RegExp('^(?:log|round|' + oneOf(REST_NAMES) + ')$'), NOT_TWO = /^log(?:2|10)/;
 function taken(s, heads) {
-    let depth = null;
-    return (h, end) => {
-        const m = heads[h];
-        if (!TWO.test(m[2]) || NOT_TWO.test(s.slice(m.index, m.index + 5)))
-            return false;
-        if (!/[,;]/.test(s.charAt(skip(s, end))))
-            return true;
-        if (!depth) {
-            depth = new Int32Array(s.length);
-            for (let i = 0; i !== s.length; i++)
-                depth[i + 1] = depth[i] + ('([{'.includes(s[i]) ? 1 : ')]}'.includes(s[i]) ? -1 : 0);
-        }
-        return depth[m.index] > 0;
-    };
+ let depth = null;
+ return (h, end) => {
+  const m = heads[h];
+  if (!TWO.test(m[2]) || NOT_TWO.test(s.slice(m.index, m.index + 5)))
+   return false;
+  if (!/[,;]/.test(s.charAt(skip(s, end))))
+   return true;
+  if (!depth) {
+   depth = new Int32Array(s.length);
+   for (let i = 0; i !== s.length; i++)
+    depth[i + 1] = depth[i] + ('([{'.includes(s[i]) ? 1 : ')]}'.includes(s[i]) ? -1 : 0);
+  }
+  return depth[m.index] > 0;
+ };
 }
 const ODD = new RegExp('\\d\\.?[eE](?:[+\\-−]\\d|\\d+[ \\u00a0]?[' + SUP + '⁺⁻])|%[ \\u00a0]*(?:[' + SUP + '⁺⁻]|\\^)|0[xX][\\dA-Fa-f]*[eE](?=[+\\-−])', 'gu');
 const MORE = new RegExp('[!^' + SUP + '⁺⁻]', 'u');
 const digits = (s) => { let o = ''; for (const c of s)
-    o += c === '⁻' ? '-' : SUP.indexOf(c); return o; };
+ o += c === '⁻' ? '-' : SUP.indexOf(c); return o; };
 const SPACE = /[ \u00a0]*/y;
 const skip = (s, i) => { SPACE.lastIndex = i; SPACE.test(s); return SPACE.lastIndex; };
 const GROUPED = /[([{)\]}]|(?<![\p{L}\p{M}\p{Nd}₀-₉_.\\#])\d[\d.]*(?:[ \u00a0\u202f\u2009]+\d[\d.]*)+/gu;
 function joined(s) {
-    const open = [];
-    return s.replace(GROUPED, (m) => {
-        if ('([{'.includes(m))
-            open.push(m);
-        else if (')]}'.includes(m))
-            open.pop();
-        else if (open[open.length - 1] !== '[')
-            return m.replace(/[^\d.]+/g, '');
-        return m;
-    });
+ const open = [];
+ return s.replace(GROUPED, (m) => {
+  if ('([{'.includes(m))
+   open.push(m);
+  else if (')]}'.includes(m))
+   open.pop();
+  else if (open[open.length - 1] !== '[')
+   return m.replace(/[^\d.]+/g, '');
+  return m;
+ });
 }
 function pairs(s) {
-    const out = new Int32Array(s.length).fill(-1), open = [];
-    for (const m of s.matchAll(/[([{)\]}]/g)) {
-        if ('([{'.includes(m[0])) {
-            open.push(m.index);
-            continue;
-        }
-        const k = open.pop();
-        if (k !== undefined) {
-            out[k] = m.index;
-            out[m.index] = k;
-        }
-    }
-    return out;
+ const out = new Int32Array(s.length).fill(-1), open = [];
+ for (const m of s.matchAll(/[([{)\]}]/g)) {
+  if ('([{'.includes(m[0])) {
+   open.push(m.index);
+   continue;
+  }
+  const k = open.pop();
+  if (k !== undefined) {
+   out[k] = m.index;
+   out[m.index] = k;
+  }
+ }
+ return out;
 }
 function put(s, starts, ends) {
-    let o = '', last = 0;
-    for (const p of Array.from(new Set(Array.from(starts.keys()).concat(Array.from(ends.keys())))).sort((a, b) => a - b)) {
-        const st = starts.get(p);
-        o += s.slice(last, p) + (ends.get(p) || '') + (st ? st.ins : '');
-        last = st ? st.to : p;
-    }
-    return o + s.slice(last);
+ let o = '', last = 0;
+ for (const p of Array.from(new Set(Array.from(starts.keys()).concat(Array.from(ends.keys())))).sort((a, b) => a - b)) {
+  const st = starts.get(p);
+  o += s.slice(last, p) + (ends.get(p) || '') + (st ? st.ins : '');
+  last = st ? st.to : p;
+ }
+ return o + s.slice(last);
 }
 const GLUED = new RegExp(CALL_START + '(log|round)(?=[xyzeiπ]+(?![\\p{L}\\p{N}_(]))', 'gu');
 const parted = (s) => s.replace(GLUED, (all, name, at) => (ownWord(s, at) ? all : name + ' '));
 const SPACED = /[\p{L}\p{Nd}_]([ \u00a0]+)\(/gu, NO_CALL = /^(?:and|or|not|to|where)$/, INFIX_CALL = /^(?:mod|rem|div|xor|nand|nor|dot|cross|hadamard)$/, STARTS = /(?:^|[+\-−×*·⋅/÷^([{,;=])[ \u00a0]*$/;
 const WORD_CHAR = /[\p{L}\p{M}\p{Nd}_]/u;
 function wordAt(s, i) {
-    let a = i;
-    while (a > i - 40 && WORD_CHAR.test(s.charAt(a - 1)))
-        a--;
-    return s.charAt(a - 1) === '\\' ? '' : s.slice(a, i).replace(/^\d+/, '');
+ let a = i;
+ while (a > i - 40 && WORD_CHAR.test(s.charAt(a - 1)))
+  a--;
+ return s.charAt(a - 1) === '\\' ? '' : s.slice(a, i).replace(/^\d+/, '');
 }
 function several(s) {
-    const out = new Set(), open = [];
-    for (const m of s.matchAll(/[([{)\]},;]/g)) {
-        if ('([{'.includes(m[0]))
-            open.push(m.index);
-        else if (!',;'.includes(m[0]))
-            open.pop();
-        else if (open.length)
-            out.add(open[open.length - 1]);
-    }
-    return out;
+ const out = new Set(), open = [];
+ for (const m of s.matchAll(/[([{)\]},;]/g)) {
+  if ('([{'.includes(m[0]))
+   open.push(m.index);
+  else if (!',;'.includes(m[0]))
+   open.pop();
+  else if (open.length)
+   out.add(open[open.length - 1]);
+ }
+ return out;
 }
 const INFIX_AT = /([)\]!%⁰¹²³⁴⁵⁶⁷⁸⁹]|[\p{L}_](?=[ \u00a0])|(?<![\p{L}\p{M}\p{N}_.\\])[\d.]+)([ \u00a0]*)(mod|rem|div|xor|nand|nor|and|or|to|cross)(?![\p{L}\p{M}\p{N}_])(?=[ \u00a0]*([([]?))/gu;
 function apart(s) {
-    let comma = null;
-    return s.replace(INFIX_AT, (all, before, gap, word, call, at) => {
-        const end = at + all.length, k = skip(s, end), w = wordAt(s, at + 1);
-        if ((call === '(' && (comma = comma || several(s)).has(k)) || isBare(w) || WORDS.test(w))
-            return all;
-        return before + (gap || ' ') + word + (call && k === end ? ' ' : '');
-    });
+ let comma = null;
+ return s.replace(INFIX_AT, (all, before, gap, word, call, at) => {
+  const end = at + all.length, k = skip(s, end), w = wordAt(s, at + 1);
+  if ((call === '(' && (comma = comma || several(s)).has(k)) || isBare(w) || WORDS.test(w))
+   return all;
+  return before + (gap || ' ') + word + (call && k === end ? ' ' : '');
+ });
 }
 function spaced(s) {
-    const hits = Array.from(s.matchAll(SPACED)).filter((m) => {
-        const w = wordAt(s, m.index + 1), at = m.index + 1 - w.length;
-        return w !== '' && !NO_CALL.test(w) && (!INFIX_CALL.test(w) || STARTS.test(s.slice(Math.max(0, at - 8), at)));
-    });
-    if (!hits.length)
-        return s;
-    const close = pairs(s), starts = new Map();
-    const comma = several(s);
-    for (const m of hits) {
-        const b = m.index + m[0].length - 1;
-        if (close[b] !== -1 && (comma.has(b) || isBare(wordAt(s, m.index + 1))))
-            starts.set(b - m[1].length, { ins: '', to: b });
-    }
-    return put(s, starts, new Map());
+ const hits = Array.from(s.matchAll(SPACED)).filter((m) => {
+  const w = wordAt(s, m.index + 1), at = m.index + 1 - w.length;
+  return w !== '' && !NO_CALL.test(w) && (!INFIX_CALL.test(w) || STARTS.test(s.slice(Math.max(0, at - 8), at)));
+ });
+ if (!hits.length)
+  return s;
+ const close = pairs(s), starts = new Map();
+ const comma = several(s);
+ for (const m of hits) {
+  const b = m.index + m[0].length - 1;
+  if (close[b] !== -1 && (comma.has(b) || isBare(wordAt(s, m.index + 1))))
+   starts.set(b - m[1].length, { ins: '', to: b });
+ }
+ return put(s, starts, new Map());
 }
 function bars(s, list = barsOf(s).pairs) {
-    const starts = new Map(), ends = new Map();
-    const run = (a) => /[\p{L}_]/u.test(s.charAt(a - 1));
-    for (const b of list) {
-        if (b.b === -1 && skip(s, b.a + 1) === s.length)
-            continue;
-        if (b.b === -1) {
-            starts.set(b.a, { ins: (b.head || run(b.a) ? '(' : '') + 'abs(', to: b.a + 1 });
-            continue;
-        }
-        if (b.norm && s.charAt(b.a - 1) === '(' && s.charAt(b.b + 1) === ')')
-            continue;
-        starts.set(b.a, { ins: (b.head || (run(b.a) && !b.norm) ? '(' : '') + (b.norm ? '(|' : 'abs('), to: b.a + 1 });
-        starts.set(b.b, { ins: (b.norm ? '|)' : ')') + (run(b.a) && !b.head && !b.norm ? ')' : ''), to: b.b + 1 });
-        if (b.head) {
-            const end = powersEnd(s, b.b + 1);
-            ends.set(end, (ends.get(end) || '') + ')');
-        }
-    }
-    return starts.size ? put(s, starts, ends) : s;
+ const starts = new Map(), ends = new Map();
+ const run = (a) => /[\p{L}_]/u.test(s.charAt(a - 1));
+ for (const b of list) {
+  if (b.b === -1 && skip(s, b.a + 1) === s.length)
+   continue;
+  if (b.b === -1) {
+   starts.set(b.a, { ins: (b.head || run(b.a) ? '(' : '') + 'abs(', to: b.a + 1 });
+   continue;
+  }
+  if (b.norm && s.charAt(b.a - 1) === '(' && s.charAt(b.b + 1) === ')')
+   continue;
+  starts.set(b.a, { ins: (b.head || (run(b.a) && !b.norm) ? '(' : '') + (b.norm ? '(|' : 'abs('), to: b.a + 1 });
+  starts.set(b.b, { ins: (b.norm ? '|)' : ')') + (run(b.a) && !b.head && !b.norm ? ')' : ''), to: b.b + 1 });
+  if (b.head) {
+   const end = powersEnd(s, b.b + 1);
+   ends.set(end, (ends.get(end) || '') + ')');
+  }
+ }
+ return starts.size ? put(s, starts, ends) : s;
 }
 function closed(s) {
-    const close = pairs(s);
-    let o = s;
-    for (const m of Array.from(s.matchAll(/[([{]/g)).reverse())
-        if (close[m.index] === -1)
-            o += m[0] === '(' ? ')' : m[0] === '[' ? ']' : '}';
-    return o;
+ const close = pairs(s);
+ let o = s;
+ for (const m of Array.from(s.matchAll(/[([{]/g)).reverse())
+  if (close[m.index] === -1)
+   o += m[0] === '(' ? ')' : m[0] === '[' ? ']' : '}';
+ return o;
 }
 function calls(s) {
-    const heads = Array.from(s.matchAll(HEAD)).filter((m) => !/[xeiπz]/.test(s.charAt(m.index - 1)) || !ownWord(s, m.index));
-    if (!heads.length)
-        return s;
-    const close = pairs(s), known = new Map(), starts = new Map(), ends = new Map();
-    const two = taken(s, heads), next = heads.map((m) => skip(s, m.index + m[0].length));
-    if (next.some((k) => s[k] === '(' && close[k] === -1)) {
-        const c = closed(s), r = calls(c);
-        return r === c ? s : r;
-    }
-    const odd = new Int32Array(s.length + 1);
-    for (const m of s.matchAll(ODD))
-        odd[m.index + 1]++;
-    heads.forEach((m, h) => { if (m[2] && s[next[h]] !== '(')
-        odd[m.index + 1]++; });
-    for (let i = 0; i !== s.length; i++)
-        odd[i + 1] += odd[i];
-    for (let h = heads.length - 1; h >= 0; h--) {
-        const m = heads[h], k = next[h], p = (m[3] ? digits(m[3]) : (m[4] || '').replace(/^\(|\)$/g, '')).trim();
-        if (m[2] && CALL_NAMES.includes(m[2]) && !hasTopComma(s, k, close[k]))
-            continue;
-        const inv = /^[\-−][ \u00a0]*1$/.test(p), n = inv ? '' : p, name = inv ? m[0] : m[1] || m[2];
-        const call = s[k] === '(', pow = n !== '' && !(isPowered(m[2]) && (m[3] ? n.charAt(0) !== '-' : call && /\^\d/.test(m[0])));
-        let from = k, end = -1;
-        if (call)
-            end = close[k] + 1;
-        else if (!m[4] || !/[+\-−]/.test(s.charAt(k))) {
-            const op = operandAt(s, k, close, known);
-            if (op)
-                [from, end] = op;
-        }
-        known.set(m.index, end);
-        const shut = (starts.get(from) || { ins: '' }).ins.charAt(0) === '(';
-        if (end === -1 || !(pow || (!call && (shut || two(h, end) || inv && m[4] && /\d$/.test(m[0]) || odd[end] - odd[from] > 0 || (/\d$/.test(m[2]) && /[\d.]/.test(s[from]))))))
-            continue;
-        const more = n !== '' && MORE.test(s.charAt(skip(s, end)));
-        starts.set(m.index, { ins: (more ? '(' : '') + name + (call ? '' : '('), to: from });
-        ends.set(end, (ends.get(end) || '') + (call ? '' : ')') + (n ? '^(' + n + ')' : '') + (more ? ')' : ''));
-    }
-    return put(s, starts, ends);
+ const heads = Array.from(s.matchAll(HEAD)).filter((m) => !/[xeiπz]/.test(s.charAt(m.index - 1)) || !ownWord(s, m.index));
+ if (!heads.length)
+  return s;
+ const close = pairs(s), known = new Map(), starts = new Map(), ends = new Map();
+ const two = taken(s, heads), next = heads.map((m) => skip(s, m.index + m[0].length));
+ if (next.some((k) => s[k] === '(' && close[k] === -1)) {
+  const c = closed(s), r = calls(c);
+  return r === c ? s : r;
+ }
+ const odd = new Int32Array(s.length + 1);
+ for (const m of s.matchAll(ODD))
+  odd[m.index + 1]++;
+ heads.forEach((m, h) => { if (m[2] && s[next[h]] !== '(')
+  odd[m.index + 1]++; });
+ for (let i = 0; i !== s.length; i++)
+  odd[i + 1] += odd[i];
+ for (let h = heads.length - 1; h >= 0; h--) {
+  const m = heads[h], k = next[h], p = (m[3] ? digits(m[3]) : (m[4] || '').replace(/^\(|\)$/g, '')).trim();
+  if (m[2] && CALL_NAMES.includes(m[2]) && !hasTopComma(s, k, close[k]))
+   continue;
+  const inv = /^[\-−][ \u00a0]*1$/.test(p), n = inv ? '' : p, name = inv ? m[0] : m[1] || m[2];
+  const call = s[k] === '(', pow = n !== '' && !(isPowered(m[2]) && (m[3] ? n.charAt(0) !== '-' : call && /\^\d/.test(m[0])));
+  let from = k, end = -1;
+  if (call)
+   end = close[k] + 1;
+  else if (!m[4] || !/[+\-−]/.test(s.charAt(k))) {
+   const op = operandAt(s, k, close, known);
+   if (op)
+    [from, end] = op;
+  }
+  known.set(m.index, end);
+  const shut = (starts.get(from) || { ins: '' }).ins.charAt(0) === '(';
+  if (end === -1 || !(pow || (!call && (shut || two(h, end) || inv && m[4] && /\d$/.test(m[0]) || odd[end] - odd[from] > 0 || (/\d$/.test(m[2]) && /[\d.]/.test(s[from]))))))
+   continue;
+  const more = n !== '' && MORE.test(s.charAt(skip(s, end)));
+  starts.set(m.index, { ins: (more ? '(' : '') + name + (call ? '' : '('), to: from });
+  ends.set(end, (ends.get(end) || '') + (call ? '' : ')') + (n ? '^(' + n + ')' : '') + (more ? ')' : ''));
+ }
+ return put(s, starts, ends);
 }
 const E_POW = new RegExp('(?<![\\p{L}\\p{N}_.])((?:\\d+(?:\\.\\d*)?|\\.\\d+)[eE][+\\-−]?\\d+)(?=[ \\u00a0]?[' + SUP + '⁺⁻])', 'gu');
 const PC_POW = new RegExp('[ \\u00a0]?%(?=[ \\u00a0]*(?:[' + SUP + '⁺⁻]|\\^|!(?!=)|(?:mod|rem|div)(?![\\p{L}\\p{N}_])))', 'gu');
 const PART = new RegExp('[^' + SUP + '\\P{L}]|[\\p{Nd}_.\\\\₀-₉]', 'u');
 function operandStart(s, i, open) {
-    let a = i;
-    while (s.charAt(a - 1) === '!')
-        a--;
-    if (s.charAt(a - 1) === ')') {
-        if (open[a - 1] === -1)
-            return i;
-        a = open[a - 1];
-    }
-    while (PART.test(s.charAt(a - 1)))
-        a--;
-    if (/\d[eE][+\-−]$/.test(s.slice(Math.max(0, a - 3), a)) && /\d/.test(s.charAt(a))) {
-        a -= 2;
-        while (/[\d.]/.test(s.charAt(a - 1)))
-            a--;
-    }
-    return s.charAt(a - 1) === '^' ? i : a;
+ let a = i;
+ while (s.charAt(a - 1) === '!')
+  a--;
+ if (s.charAt(a - 1) === ')') {
+  if (open[a - 1] === -1)
+   return i;
+  a = open[a - 1];
+ }
+ while (PART.test(s.charAt(a - 1)))
+  a--;
+ if (/\d[eE][+\-−]$/.test(s.slice(Math.max(0, a - 3), a)) && /\d/.test(s.charAt(a))) {
+  a -= 2;
+  while (/[\d.]/.test(s.charAt(a - 1)))
+   a--;
+ }
+ return s.charAt(a - 1) === '^' ? i : a;
 }
 function wrapped(s, hits, base) {
-    if (!hits.length)
-        return s;
-    const open = pairs(s), starts = new Map(), ends = new Map();
-    for (const [i, end] of hits) {
-        let a = operandStart(s, i, open);
-        if (a === i)
-            continue;
-        const b = base ? base.exec(s.slice(a, i)) : null;
-        if (b)
-            a += b.index;
-        const st = starts.get(a);
-        starts.set(a, { ins: '(' + (st ? st.ins : ''), to: a });
-        ends.set(end, ')');
-    }
-    return put(s, starts, ends);
+ if (!hits.length)
+  return s;
+ const open = pairs(s), starts = new Map(), ends = new Map();
+ for (const [i, end] of hits) {
+  let a = operandStart(s, i, open);
+  if (a === i)
+   continue;
+  const b = base ? base.exec(s.slice(a, i)) : null;
+  if (b)
+   a += b.index;
+  const st = starts.get(a);
+  starts.set(a, { ins: '(' + (st ? st.ins : ''), to: a });
+  ends.set(end, ')');
+ }
+ return put(s, starts, ends);
 }
 const percents = (s) => wrapped(s, Array.from(s.matchAll(PC_POW), (m) => [m.index, m.index + m[0].length]));
 const SUP_FACT = new RegExp('(?<![' + SUP + '⁺⁻])[⁺⁻]?[' + SUP + ']+(?=!(?!=))', 'gu');
@@ -2162,276 +2160,276 @@ const factorials = (s) => wrapped(s, Array.from(s.matchAll(SUP_FACT)).filter((m)
 const PC_FACTOR = /(?:([\p{L}\p{Nd}_])[ \u00a0]+|[)\]!⁰¹²³⁴⁵⁶⁷⁸⁹][ \u00a0]*)((?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+\-−]?\d+)?%)(?=[ \u00a0]*(?:$|[+\-−×*·⋅÷/)\]},;=<>≤≥≠]))/gu;
 const WORDS = new RegExp('^(?:' + BARE + '|mod|rem|div|cross|to|and|or|xor|nand|nor|not|where)$', 'u');
 const factors = (s) => s.replace(PC_FACTOR, (all, word, pc, at) => {
-    const w = word === undefined ? '' : wordAt(s, at + word.length);
-    return word !== undefined && (w === '' || WORDS.test(w)) ? all : all.slice(0, -pc.length) + '(' + pc + ')';
+ const w = word === undefined ? '' : wordAt(s, at + word.length);
+ return word !== undefined && (w === '' || WORDS.test(w)) ? all : all.slice(0, -pc.length) + '(' + pc + ')';
 });
 const PLUS = /(?:\^|\*\*)[ \u00a0]*\+[ \u00a0]*(?=[\p{L}\d.([{√∛∜\\|#∞])/gu;
 const ARC_H = new RegExp(CALL_START + 'arc((?:' + oneOf(CIRCULAR) + ')h)(?![\\p{L}_₀-₉])', 'gu');
 function readForms(src) {
-    const s = String(src || '');
-    const t = s.replace(ARC_H, 'ar$1');
-    if (!NEEDS.test(t))
-        return t;
-    return subtracts(percentArgs(factors(factorials(percents(joined(calls(parted(spaced(apart(bars(t))).replace(PLUS, '^')).replace(E_FACT, '($1)')))))).replace(E_POW, '($1)')));
+ const s = String(src || '');
+ const t = s.replace(ARC_H, 'ar$1');
+ if (!NEEDS.test(t))
+  return t;
+ return subtracts(percentArgs(factors(factorials(percents(joined(calls(parted(spaced(apart(bars(t))).replace(PLUS, '^')).replace(E_FACT, '($1)')))))).replace(E_POW, '($1)')));
 }
 const INVERSE = new RegExp('(?:[√∛∜]|' + CALL_START + '(?:log[₀-₉]+|(?!(?:' + oneOf(POWERED_NAMES) + ')(?![\\p{L}_]))(?:' + BARE + '|' + CALLED + ')(?![\\p{L}_₀-₉])))(?=(⁻¹(?![' + SUP + '])|[ \\u00a0]*\\^[ \\u00a0]*(?:[\\-−][ \\u00a0]*1(?![\\d.])|\\([ \\u00a0]*[\\-−][ \\u00a0]*1[ \\u00a0]*\\)))[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\#])', 'u');
 const INVERSES = new Map([['ln', 'e^x'], ['log10', '10^x'], ['log2', '2^x'], ['exp', 'ln(x)'], ['√', 'x^2'], ['sqrt', 'x^2'], ['∛', 'x^3'], ['cbrt', 'x^3'], ['∜', 'x^4'], ['log₂', '2^x'], ['log₁₀', '10^x']]);
 function unclearInverse(s) {
-    const m = INVERSE.exec(s);
-    return m && { typed: m[0] + m[1].replace(/[ \u00a0]/g, ''), reciprocal: '1/' + m[0] + '(x)', inverse: INVERSES.get(m[0]) || '' };
+ const m = INVERSE.exec(s);
+ return m && { typed: m[0] + m[1].replace(/[ \u00a0]/g, ''), reciprocal: '1/' + m[0] + '(x)', inverse: INVERSES.get(m[0]) || '' };
 }
 const NUM = '(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+\\-−]?\\d+)?';
 const FACT = new RegExp('(?:(?<![\\p{Nd}₀-₉.]|(?<!\\d)0[xX][\\da-fA-F.]*)(' + NUM + ')|(π|pi|e)(?<![\\p{L}_\\\\]\\d*(?:π|pi|e))|\\))([ \\u00a0]*)!(?![!=])', 'gu');
 const ONLY_PC = new RegExp('^[ \\u00a0]*[+\\-−]?' + NUM + '(?=[ \\u00a0]*%[ \\u00a0]*$)', 'u'), TEXT_CALL = /^(?:base|code|atom|planet)$/;
 function percentArgs(s) {
-    if (!/[%‰]/.test(s))
-        return s;
-    const many = several(s), starts = new Map(), ends = new Map();
-    const open = [];
-    const done = (f, end) => {
-        if (!f.call || !f.pc || f.rel)
-            return;
-        const text = s.slice(f.at, end), m = ONLY_PC.exec(text);
-        if (!m) {
-            ends.set(end, '+0');
-            return;
-        }
-        const at = skip(s, f.at);
-        starts.set(at, { ins: '(', to: at });
-        starts.set(s.indexOf('%', f.at), { ins: '/100)', to: end });
-    };
-    for (const m of s.matchAll(/[([{)\]},;%‰=<>≤≥≠]/g)) {
-        const c = m[0], i = m.index, f = open[open.length - 1];
-        if ('([{'.includes(c)) {
-            const w = c === '(' ? wordAt(s, i) : '';
-            open.push({ call: ownFunction(w) || (many.has(i) && isFunction(w) && !TEXT_CALL.test(w)), round: c === '(' && !isFunction(w), at: i + 1, pc: false, rel: false });
-            continue;
-        }
-        if (!f)
-            continue;
-        if (c === '%' || c === '‰')
-            f.pc = true;
-        else if (c === ',' || c === ';') {
-            done(f, i);
-            f.at = i + 1;
-            f.pc = f.rel = false;
-        }
-        else if (')]}'.includes(c)) {
-            done(f, i);
-            open.pop();
-            if (f.round && !f.call && f.pc && open.length)
-                open[open.length - 1].pc = true;
-        }
-        else
-            f.rel = true;
-    }
-    if (open.length)
-        done(open[open.length - 1], s.length);
-    return put(s, starts, ends);
+ if (!/[%‰]/.test(s))
+  return s;
+ const many = several(s), starts = new Map(), ends = new Map();
+ const open = [];
+ const done = (f, end) => {
+  if (!f.call || !f.pc || f.rel)
+   return;
+  const text = s.slice(f.at, end), m = ONLY_PC.exec(text);
+  if (!m) {
+   ends.set(end, '+0');
+   return;
+  }
+  const at = skip(s, f.at);
+  starts.set(at, { ins: '(', to: at });
+  starts.set(s.indexOf('%', f.at), { ins: '/100)', to: end });
+ };
+ for (const m of s.matchAll(/[([{)\]},;%‰=<>≤≥≠]/g)) {
+  const c = m[0], i = m.index, f = open[open.length - 1];
+  if ('([{'.includes(c)) {
+   const w = c === '(' ? wordAt(s, i) : '';
+   open.push({ call: ownFunction(w) || (many.has(i) && isFunction(w) && !TEXT_CALL.test(w)), round: c === '(' && !isFunction(w), at: i + 1, pc: false, rel: false });
+   continue;
+  }
+  if (!f)
+   continue;
+  if (c === '%' || c === '‰')
+   f.pc = true;
+  else if (c === ',' || c === ';') {
+   done(f, i);
+   f.at = i + 1;
+   f.pc = f.rel = false;
+  }
+  else if (')]}'.includes(c)) {
+   done(f, i);
+   open.pop();
+   if (f.round && !f.call && f.pc && open.length)
+    open[open.length - 1].pc = true;
+  }
+  else
+   f.rel = true;
+ }
+ if (open.length)
+  done(open[open.length - 1], s.length);
+ return put(s, starts, ends);
 }
 const SUBTRACT = new RegExp(CALL_START + 'subtract[ \\u00a0]*(?=\\()', 'gu');
 function subtracts(s) {
-    const heads = new Map(Array.from(s.matchAll(SUBTRACT), (m) => [m.index + m[0].length, m.index]));
-    if (!heads.size)
-        return s;
-    const many = several(s), close = pairs(s), starts = new Map(), open = [];
-    for (const m of s.matchAll(/[([{)\]},]/g)) {
-        const c = m[0], i = m.index, at = heads.get(i);
-        if ('([{'.includes(c)) {
-            const on = at !== undefined && many.has(i) && close[i] !== -1;
-            if (on)
-                starts.set(at, { ins: '((', to: i + 1 });
-            open.push(on);
-            continue;
-        }
-        if (!open[open.length - 1]) {
-            if (c !== ',')
-                open.pop();
-            continue;
-        }
-        starts.set(i, { ins: c === ',' ? ')-(' : '))', to: i + 1 });
-        if (c !== ',')
-            open.pop();
-    }
-    return put(s, starts, new Map());
+ const heads = new Map(Array.from(s.matchAll(SUBTRACT), (m) => [m.index + m[0].length, m.index]));
+ if (!heads.size)
+  return s;
+ const many = several(s), close = pairs(s), starts = new Map(), open = [];
+ for (const m of s.matchAll(/[([{)\]},]/g)) {
+  const c = m[0], i = m.index, at = heads.get(i);
+  if ('([{'.includes(c)) {
+   const on = at !== undefined && many.has(i) && close[i] !== -1;
+   if (on)
+    starts.set(at, { ins: '((', to: i + 1 });
+   open.push(on);
+   continue;
+  }
+  if (!open[open.length - 1]) {
+   if (c !== ',')
+    open.pop();
+   continue;
+  }
+  starts.set(i, { ins: c === ',' ? ')-(' : '))', to: i + 1 });
+  if (c !== ',')
+   open.pop();
+ }
+ return put(s, starts, new Map());
 }
 const LETTERS = /\p{L}[\p{L}\p{Nd}_]*/gu, PART_NUM = new RegExp('(?<![\\p{L}\\p{N}_.])' + NUM, 'gu'), UNDER = /\^[ \u00a0]*\(?[ \u00a0]*[\-−]|⁻/;
 function whole(num) {
-    const m = /^(\d*)(?:\.(\d*))?(?:[eE]([+\-−]?\d+))?$/.exec(num), after = m[2] || '';
-    const places = after.length - Number((m[3] || '0').replace('−', '-')), n = (m[1] + after).replace(/^0+/, '');
-    let zeros = 0;
-    while (n[n.length - 1 - zeros] === '0')
-        zeros++;
-    return n === '' || zeros >= places;
+ const m = /^(\d*)(?:\.(\d*))?(?:[eE]([+\-−]?\d+))?$/.exec(num), after = m[2] || '';
+ const places = after.length - Number((m[3] || '0').replace('−', '-')), n = (m[1] + after).replace(/^0+/, '');
+ let zeros = 0;
+ while (n[n.length - 1 - zeros] === '0')
+  zeros++;
+ return n === '' || zeros >= places;
 }
 const VALUE = new RegExp('^[\\p{L}\\p{Nd}_ \\u00a0.,;[\\]+\\-−×*·⋅÷/^()!%√∛∜⁻' + SUP + ']*$', 'u'), QUOTIENT = /^\(?[ \u00a0]*(\d+)[ \u00a0]*[÷/][ \u00a0]*(\d+)[ \u00a0]*\)?$/;
 const isFunction = (n) => isBare(n) || isOther(n) || CALL_NAMES.includes(n) || ownFunction(n);
 function valueOf(text, degrees) {
-    const t = degrees ? text.replace(/°/g, '') : text;
-    if (t.length > 1000 || !VALUE.test(t))
-        return null;
-    let sure = !/[÷/%√∛∜]/.test(t) && !UNDER.test(t) && t === text;
-    for (const m of t.replace(PART_NUM, ' ').matchAll(LETTERS)) {
-        const n = (BARE_FIRST.exec(m[0]) || m)[0];
-        if (/^(?:π|pi|e)$/.test(n))
-            sure = false;
-        else if (isFunction(n))
-            sure = sure && isWhole(n) && !ownFunction(n);
-        else {
-            let own = false;
-            for (const g of givenNames())
-                own = own || g === n;
-            if (!own)
-                return null;
-            sure = sure && ownWhole(n);
-        }
-    }
-    if (!sure) {
-        const q = QUOTIENT.exec(t);
-        return q !== null && BigInt(q[2]) !== 0n && BigInt(q[1]) % BigInt(q[2]) === 0n;
-    }
-    return (t.match(PART_NUM) || []).every((n) => whole(n) && !/^\d+\.\d+$/.test(n));
+ const t = degrees ? text.replace(/°/g, '') : text;
+ if (t.length > 1000 || !VALUE.test(t))
+  return null;
+ let sure = !/[÷/%√∛∜]/.test(t) && !UNDER.test(t) && t === text;
+ for (const m of t.replace(PART_NUM, ' ').matchAll(LETTERS)) {
+  const n = (BARE_FIRST.exec(m[0]) || m)[0];
+  if (/^(?:π|pi|e)$/.test(n))
+   sure = false;
+  else if (isFunction(n))
+   sure = sure && isWhole(n) && !ownFunction(n);
+  else {
+   let own = false;
+   for (const g of givenNames())
+    own = own || g === n;
+   if (!own)
+    return null;
+   sure = sure && ownWhole(n);
+  }
+ }
+ if (!sure) {
+  const q = QUOTIENT.exec(t);
+  return q !== null && BigInt(q[2]) !== 0n && BigInt(q[1]) % BigInt(q[2]) === 0n;
+ }
+ return (t.match(PART_NUM) || []).every((n) => whole(n) && !/^\d+\.\d+$/.test(n));
 }
 const WORD = /[√∛∜]|(?<![\p{L}_\\])\p{L}[\p{L}\p{Nd}_]*/gu, BARE_FIRST = new RegExp('^(?:' + BARE + ')(?=\\d)', 'u'), A_POWER = new RegExp('(?:⁻?[' + SUP + ']+|\\^[ \\u00a0]*' + POWER + ')?[ \\u00a0]*', 'uy');
 function functionEnds(s, close) {
-    const out = new Map(), known = new Map();
-    for (const m of Array.from(s.matchAll(WORD)).reverse()) {
-        let at = m.index, w = m[0], name = '';
-        for (let f = null;; at += f[0].length, w = w.slice(f[0].length)) {
-            name = /^[√∛∜]/.test(w) || isFunction(w) ? w : (BARE_FIRST.exec(w) || [''])[0];
-            if (name !== '' || (f = /^(?:[xeiπ]|pi)/.exec(w)) === null || ownWord(s, at))
-                break;
-        }
-        if (name === '')
-            continue;
-        A_POWER.lastIndex = at + name.length;
-        A_POWER.test(s);
-        const k = A_POWER.lastIndex, spaced = k !== at + name.length, call = s[k] === '(';
-        const takes = call || /[√∛∜]/.test(name) || (name !== 'arcsec' && (isBare(name) || (spaced && isOther(name))));
-        if (!takes || (spaced && INFIX_CALL.test(name)))
-            continue;
-        const op = call ? null : operandAt(s, k, close, known), end = call ? close[k] + 1 : Math.max(op ? op[1] : 0, known.get(skip(s, k)) || 0);
-        known.set(at, end || -1);
-        if (end)
-            out.set(end, at);
-    }
-    return out;
+ const out = new Map(), known = new Map();
+ for (const m of Array.from(s.matchAll(WORD)).reverse()) {
+  let at = m.index, w = m[0], name = '';
+  for (let f = null;; at += f[0].length, w = w.slice(f[0].length)) {
+   name = /^[√∛∜]/.test(w) || isFunction(w) ? w : (BARE_FIRST.exec(w) || [''])[0];
+   if (name !== '' || (f = /^(?:[xeiπ]|pi)/.exec(w)) === null || ownWord(s, at))
+    break;
+  }
+  if (name === '')
+   continue;
+  A_POWER.lastIndex = at + name.length;
+  A_POWER.test(s);
+  const k = A_POWER.lastIndex, spaced = k !== at + name.length, call = s[k] === '(';
+  const takes = call || /[√∛∜]/.test(name) || (name !== 'arcsec' && (isBare(name) || (spaced && isOther(name))));
+  if (!takes || (spaced && INFIX_CALL.test(name)))
+   continue;
+  const op = call ? null : operandAt(s, k, close, known), end = call ? close[k] + 1 : Math.max(op ? op[1] : 0, known.get(skip(s, k)) || 0);
+  known.set(at, end || -1);
+  if (end)
+   out.set(end, at);
+ }
+ return out;
 }
 const DIFF = new RegExp(CALL_START + '(?:diff|derivative|extremum|elasticity)[ \\u00a0]*\\(', 'gu'), FACT_CALL = new RegExp(CALL_START + 'factorial[ \\u00a0]*\\(', 'gu');
 function derived(s) {
-    const heads = new Set(Array.from(s.matchAll(DIFF), (m) => m.index + m[0].length - 1));
-    if (!heads.size)
-        return null;
-    const out = new Uint8Array(s.length), open = [];
-    for (let i = 0; i !== s.length; i++) {
-        const c = s[i], now = open.length ? open[open.length - 1] : 0;
-        out[i] = now ? 1 : 0;
-        if (c === '(' || c === '[' || c === '{')
-            open.push(heads.has(i) ? 2 : now ? 1 : 0);
-        else if (c === ')' || c === ']' || c === '}')
-            open.pop();
-        else if (c === ',' && now === 2)
-            open[open.length - 1] = 0;
-    }
-    return out;
+ const heads = new Set(Array.from(s.matchAll(DIFF), (m) => m.index + m[0].length - 1));
+ if (!heads.size)
+  return null;
+ const out = new Uint8Array(s.length), open = [];
+ for (let i = 0; i !== s.length; i++) {
+  const c = s[i], now = open.length ? open[open.length - 1] : 0;
+  out[i] = now ? 1 : 0;
+  if (c === '(' || c === '[' || c === '{')
+   open.push(heads.has(i) ? 2 : now ? 1 : 0);
+  else if (c === ')' || c === ']' || c === '}')
+   open.pop();
+  else if (c === ',' && now === 2)
+   open[open.length - 1] = 0;
+ }
+ return out;
 }
 const CALL_AT = /(?<![\p{L}\p{M}_\\])(\p{L}[\p{L}\p{N}_]*)[ \u00a0]*\(/gu, FACTORIAL = /!|factorial/;
 function bodyOf(n) {
-    const b = ownBody(n);
-    if (!b)
-        return null;
-    const expr = b.body || b.expr, XYZ = ['x', 'y', 'z'], given = b.sig === undefined ? null : valuesOf(b.sig.replace(/^[^(]*\(|\)\s*$/g, '').replace(/;/g, ','));
-    const used = Array.from(expr.matchAll(/\p{L}[\p{L}\p{N}_]*/gu), (m) => m[0]);
-    return { params: given === null ? XYZ.filter((p) => used.includes(p)) : b.body ? XYZ.slice(0, given.length) : given, expr };
+ const b = ownBody(n);
+ if (!b)
+  return null;
+ const expr = b.body || b.expr, XYZ = ['x', 'y', 'z'], given = b.sig === undefined ? null : valuesOf(b.sig.replace(/^[^(]*\(|\)\s*$/g, '').replace(/;/g, ','));
+ const used = Array.from(expr.matchAll(/\p{L}[\p{L}\p{N}_]*/gu), (m) => m[0]);
+ return { params: given === null ? XYZ.filter((p) => used.includes(p)) : b.body ? XYZ.slice(0, given.length) : given, expr };
 }
 function writtenOut(s) {
-    let t = s;
-    for (let deep = 0; deep !== 8 && t.length < 20000; deep++) {
-        const w = derived(t), close = pairs(t), starts = new Map();
-        let last = 0;
-        for (const m of w ? t.matchAll(CALL_AT) : []) {
-            const k = m.index + m[0].length - 1, body = w[m.index] && m.index > last && close[k] !== -1 ? bodyOf(m[1]) : null;
-            if (!body || !(FACTORIAL.test(body.expr) || Array.from(body.expr.matchAll(CALL_AT)).some((c) => ownBody(c[1]) !== null)))
-                continue;
-            const values = valuesOf(t.slice(k + 1, close[k]));
-            if (values.length !== body.params.length)
-                continue;
-            last = close[k];
-            const expr = body.expr.replace(/(?<![\p{L}\p{M}\p{N}_])\\?(\p{L}[\p{L}\p{N}_]*)/gu, (n, p) => { const at = body.params.indexOf(p); return at === -1 ? n : '(' + values[at] + ')'; });
-            starts.set(m.index, { ins: '(' + expr + ')', to: last + 1 });
-        }
-        if (!starts.size)
-            return t;
-        t = put(t, starts, new Map());
-    }
-    return t;
+ let t = s;
+ for (let deep = 0; deep !== 8 && t.length < 20000; deep++) {
+  const w = derived(t), close = pairs(t), starts = new Map();
+  let last = 0;
+  for (const m of w ? t.matchAll(CALL_AT) : []) {
+   const k = m.index + m[0].length - 1, body = w[m.index] && m.index > last && close[k] !== -1 ? bodyOf(m[1]) : null;
+   if (!body || !(FACTORIAL.test(body.expr) || Array.from(body.expr.matchAll(CALL_AT)).some((c) => ownBody(c[1]) !== null)))
+    continue;
+   const values = valuesOf(t.slice(k + 1, close[k]));
+   if (values.length !== body.params.length)
+    continue;
+   last = close[k];
+   const expr = body.expr.replace(/(?<![\p{L}\p{M}\p{N}_])\\?(\p{L}[\p{L}\p{N}_]*)/gu, (n, p) => { const at = body.params.indexOf(p); return at === -1 ? n : '(' + values[at] + ')'; });
+   starts.set(m.index, { ins: '(' + expr + ')', to: last + 1 });
+  }
+  if (!starts.size)
+   return t;
+  t = put(t, starts, new Map());
+ }
+ return t;
 }
 function valuesOf(s) {
-    const out = [];
-    let depth = 0, from = 0;
-    for (const m of s.matchAll(/[([{)\]},]/g)) {
-        if ('([{'.includes(m[0]))
-            depth++;
-        else if (m[0] !== ',')
-            depth--;
-        else if (depth === 0) {
-            out.push(s.slice(from, m.index).trim());
-            from = m.index + 1;
-        }
-    }
-    return out.concat(s.slice(from).trim());
+ const out = [];
+ let depth = 0, from = 0;
+ for (const m of s.matchAll(/[([{)\]},]/g)) {
+  if ('([{'.includes(m[0]))
+   depth++;
+  else if (m[0] !== ',')
+   depth--;
+  else if (depth === 0) {
+   out.push(s.slice(from, m.index).trim());
+   from = m.index + 1;
+  }
+ }
+ return out.concat(s.slice(from).trim());
 }
 function gammas(typed) {
-    const src = writtenOut(typed);
-    const w0 = derived(src), s1 = w0 ? src.replace(FACT_CALL, (m, at) => (w0[at] ? 'gamma(1 + ' : m)) : src;
-    if (!s1.includes('!'))
-        return s1;
-    const s = joined(s1), wrt = w0 && derived(s);
-    const hits = new Map(), brackets = [];
-    for (const m of s.matchAll(FACT)) {
-        const end = m.index + m[0].length, e = end - 1 - m[3].length;
-        if (m[1] || m[2])
-            hits.set(e, [m.index, end]);
-        else
-            brackets.push([e, end]);
-    }
-    for (const n of givenNames())
-        if (!ownWhole(n))
-            for (let i = s.indexOf(n); i !== -1; i = s.indexOf(n, i + n.length)) {
-                const e = i + n.length, k = skip(s, e);
-                if (s[k] === '!' && !/[!=]/.test(s.charAt(k + 1)) && ownWord(s, i) && s[i - 1] !== '\\')
-                    hits.set(e, [i, k + 1]);
-            }
-    if (wrt)
-        for (const m of s.matchAll(/(?:\\\p{L}+|\p{L}(?:_[\p{L}\p{N}]+)?)(?=([ \u00a0]*)!(?![!=]))/gu)) {
-            const e = m.index + m[0].length;
-            if (m[0].includes('_') || !hits.has(e))
-                hits.set(e, [m.index, e + m[1].length + 1]);
-        }
-    const close = pairs(s), starts = new Map(), ends = new Map(), of = functionEnds(s, close);
-    for (const [e, end] of brackets)
-        if (close[e - 1] !== -1)
-            hits.set(e, [close[e - 1], end]);
-    for (const e of of.keys()) {
-        const k = skip(s, e);
-        if (s[k] === '!' && !/[!=]/.test(s.charAt(k + 1)))
-            hits.set(e, [of.get(e), k + 1]);
-    }
-    for (const [e, [i, end]] of hits) {
-        const own = of.has(e), from = own ? of.get(e) : i, text = s.slice(from, e);
-        const number = !own && /^[\d.]/.test(text), sure = number ? whole(text) && !/^\d+\.\d+$/.test(text) : valueOf(text, own);
-        if (sure === true || (sure === null && !(wrt && wrt[from])))
-            continue;
-        const run = !own && /[\p{L}_]/u.test(s.charAt(from - 1));
-        starts.set(from, { ins: (run ? '(' : '') + 'gamma(' + (own ? '(' : ''), to: from });
-        ends.set(e, (own ? ')' : '') + ' + 1)' + (run ? ')' : ''));
-        starts.set(e, { ins: '', to: end });
-    }
-    return put(s, starts, ends);
+ const src = writtenOut(typed);
+ const w0 = derived(src), s1 = w0 ? src.replace(FACT_CALL, (m, at) => (w0[at] ? 'gamma(1 + ' : m)) : src;
+ if (!s1.includes('!'))
+  return s1;
+ const s = joined(s1), wrt = w0 && derived(s);
+ const hits = new Map(), brackets = [];
+ for (const m of s.matchAll(FACT)) {
+  const end = m.index + m[0].length, e = end - 1 - m[3].length;
+  if (m[1] || m[2])
+   hits.set(e, [m.index, end]);
+  else
+   brackets.push([e, end]);
+ }
+ for (const n of givenNames())
+  if (!ownWhole(n))
+   for (let i = s.indexOf(n); i !== -1; i = s.indexOf(n, i + n.length)) {
+    const e = i + n.length, k = skip(s, e);
+    if (s[k] === '!' && !/[!=]/.test(s.charAt(k + 1)) && ownWord(s, i) && s[i - 1] !== '\\')
+     hits.set(e, [i, k + 1]);
+   }
+ if (wrt)
+  for (const m of s.matchAll(/(?:\\\p{L}+|\p{L}(?:_[\p{L}\p{N}]+)?)(?=([ \u00a0]*)!(?![!=]))/gu)) {
+   const e = m.index + m[0].length;
+   if (m[0].includes('_') || !hits.has(e))
+    hits.set(e, [m.index, e + m[1].length + 1]);
+  }
+ const close = pairs(s), starts = new Map(), ends = new Map(), of = functionEnds(s, close);
+ for (const [e, end] of brackets)
+  if (close[e - 1] !== -1)
+   hits.set(e, [close[e - 1], end]);
+ for (const e of of.keys()) {
+  const k = skip(s, e);
+  if (s[k] === '!' && !/[!=]/.test(s.charAt(k + 1)))
+   hits.set(e, [of.get(e), k + 1]);
+ }
+ for (const [e, [i, end]] of hits) {
+  const own = of.has(e), from = own ? of.get(e) : i, text = s.slice(from, e);
+  const number = !own && /^[\d.]/.test(text), sure = number ? whole(text) && !/^\d+\.\d+$/.test(text) : valueOf(text, own);
+  if (sure === true || (sure === null && !(wrt && wrt[from])))
+   continue;
+  const run = !own && /[\p{L}_]/u.test(s.charAt(from - 1));
+  starts.set(from, { ins: (run ? '(' : '') + 'gamma(' + (own ? '(' : ''), to: from });
+  ends.set(e, (own ? ')' : '') + ' + 1)' + (run ? ')' : ''));
+  starts.set(e, { ins: '', to: end });
+ }
+ return put(s, starts, ends);
 }
 function unclearBars(s) {
-    const b = barsOf(s);
-    return b.unclear ? { typed: s, first: bars(s, b.pairs), second: bars(s, b.other).replace(/[ \u00a0]*(?<!\()\|\|(?!\))[ \u00a0]*/g, ' or ') } : null;
+ const b = barsOf(s);
+ return b.unclear ? { typed: s, first: bars(s, b.pairs), second: bars(s, b.other).replace(/[ \u00a0]*(?<!\()\|\|(?!\))[ \u00a0]*/g, ' or ') } : null;
 }
 return Object.freeze({ readForms, unclearInverse, bodyOf, gammas, unclearBars });
 })();
@@ -2439,367 +2437,367 @@ return Object.freeze({ readForms, unclearInverse, bodyOf, gammas, unclearBars })
 core.fresh = (function () {
 const SAMPLES = Object.freeze({ defs: true, settings: Object.freeze(['angle', 'complex', 'units']) });
 const PICK = {
-    angle: (s) => s.angle,
-    precision: (s) => s.calc.precision,
-    approx: (s) => s.calc.approx,
-    complex: (s) => s.calc.complex,
-    units: (s) => s.calc.units,
-    numfmt: (s) => s.nf.dec + s.nf.group,
-    fraction: (s) => s.display.fraction
+ angle: (s) => s.angle,
+ precision: (s) => s.calc.precision,
+ approx: (s) => s.calc.approx,
+ complex: (s) => s.calc.complex,
+ units: (s) => s.calc.units,
+ numfmt: (s) => s.nf.dec + s.nf.group,
+ fraction: (s) => s.display.fraction
 };
 const known = (f) => Object.prototype.hasOwnProperty.call(PICK, f);
 function settingsKey(fields, s) {
-    return JSON.stringify(fields.map((f) => {
-        if (!known(f))
-            throw new TypeError('settingsKey: "' + String(f) + '" is not a setting');
-        return [f, PICK[f](s)];
-    }));
+ return JSON.stringify(fields.map((f) => {
+  if (!known(f))
+   throw new TypeError('settingsKey: "' + String(f) + '" is not a setting');
+  return [f, PICK[f](s)];
+ }));
 }
 class Derived extends Map {
-    constructor(now) {
-        super();
-        this.stamp = null;
-        this.now = now;
-    }
-    fresh() {
-        const now = this.now();
-        if (now !== this.stamp) {
-            super.clear();
-            this.stamp = now;
-        }
-    }
-    get(k) { this.fresh(); return super.get(k); }
-    has(k) { this.fresh(); return super.has(k); }
-    set(k, v) { this.fresh(); return super.set(k, v); }
-    delete(k) { this.fresh(); return super.delete(k); }
-    get size() { this.fresh(); return super.size; }
-    keys() { this.fresh(); return super.keys(); }
-    values() { this.fresh(); return super.values(); }
-    entries() { this.fresh(); return super.entries(); }
-    forEach(f, self) { this.fresh(); super.forEach(f, self); }
-    [Symbol.iterator]() { return this.entries(); }
+ constructor(now) {
+  super();
+  this.stamp = null;
+  this.now = now;
+ }
+ fresh() {
+  const now = this.now();
+  if (now !== this.stamp) {
+   super.clear();
+   this.stamp = now;
+  }
+ }
+ get(k) { this.fresh(); return super.get(k); }
+ has(k) { this.fresh(); return super.has(k); }
+ set(k, v) { this.fresh(); return super.set(k, v); }
+ delete(k) { this.fresh(); return super.delete(k); }
+ get size() { this.fresh(); return super.size; }
+ keys() { this.fresh(); return super.keys(); }
+ values() { this.fresh(); return super.values(); }
+ entries() { this.fresh(); return super.entries(); }
+ forEach(f, self) { this.fresh(); super.forEach(f, self); }
+ [Symbol.iterator]() { return this.entries(); }
 }
 function checkDeps(what, deps) {
-    if (!deps || typeof deps !== 'object')
-        throw new TypeError(what + ': deps { defs, settings } are needed');
-    if (deps.settings !== undefined && !Array.isArray(deps.settings))
-        throw new TypeError(what + ': settings must be a list');
-    for (const f of deps.settings || [])
-        if (!known(f))
-            throw new TypeError(what + ': "' + String(f) + '" is not a setting');
+ if (!deps || typeof deps !== 'object')
+  throw new TypeError(what + ': deps { defs, settings } are needed');
+ if (deps.settings !== undefined && !Array.isArray(deps.settings))
+  throw new TypeError(what + ': settings must be a list');
+ for (const f of deps.settings || [])
+  if (!known(f))
+   throw new TypeError(what + ': "' + String(f) + '" is not a setting');
 }
 function scope() {
-    let defs = 0, now = null;
-    const registry = new Map();
-    const freshKey = (deps) => {
-        checkDeps('freshKey', deps);
-        const fields = deps.settings || [];
-        let set = '';
-        if (fields.length) {
-            if (!now)
-                throw new TypeError('freshKey: the settings are not known yet (useSettings)');
-            set = settingsKey(fields, now());
-        }
-        return (deps.defs ? 'd' + defs : '') + '|' + set;
-    };
-    return Object.freeze({
-        defsVersion: () => defs,
-        defsChanged: () => { defs += 1; return defs; },
-        useSettings(f) {
-            if (typeof f !== 'function')
-                throw new TypeError('useSettings: a function is needed');
-            now = f;
-        },
-        freshKey,
-        derivedCache(name, deps) {
-            if (typeof name !== 'string' || !name)
-                throw new TypeError('derivedCache: a name is needed');
-            if (registry.has(name))
-                throw new TypeError('derivedCache: "' + name + '" is registered twice');
-            checkDeps('derivedCache', deps);
-            if (!deps.defs && !(deps.settings && deps.settings.length))
-                throw new TypeError('derivedCache: "' + name + '" depends on nothing');
-            const own = Object.freeze({ defs: !!deps.defs, settings: Object.freeze((deps.settings || []).slice()) });
-            registry.set(name, own);
-            return new Derived(() => freshKey(own));
-        },
-        caches: () => Array.from(registry.keys()).sort().map((name) => ({ name, deps: registry.get(name) }))
-    });
+ let defs = 0, now = null;
+ const registry = new Map();
+ const freshKey = (deps) => {
+  checkDeps('freshKey', deps);
+  const fields = deps.settings || [];
+  let set = '';
+  if (fields.length) {
+   if (!now)
+    throw new TypeError('freshKey: the settings are not known yet (useSettings)');
+   set = settingsKey(fields, now());
+  }
+  return (deps.defs ? 'd' + defs : '') + '|' + set;
+ };
+ return Object.freeze({
+  defsVersion: () => defs,
+  defsChanged: () => { defs += 1; return defs; },
+  useSettings(f) {
+   if (typeof f !== 'function')
+    throw new TypeError('useSettings: a function is needed');
+   now = f;
+  },
+  freshKey,
+  derivedCache(name, deps) {
+   if (typeof name !== 'string' || !name)
+    throw new TypeError('derivedCache: a name is needed');
+   if (registry.has(name))
+    throw new TypeError('derivedCache: "' + name + '" is registered twice');
+   checkDeps('derivedCache', deps);
+   if (!deps.defs && !(deps.settings && deps.settings.length))
+    throw new TypeError('derivedCache: "' + name + '" depends on nothing');
+   const own = Object.freeze({ defs: !!deps.defs, settings: Object.freeze((deps.settings || []).slice()) });
+   registry.set(name, own);
+   return new Derived(() => freshKey(own));
+  },
+  caches: () => Array.from(registry.keys()).sort().map((name) => ({ name, deps: registry.get(name) }))
+ });
 }
 return Object.freeze({ SAMPLES, settingsKey, scope });
 })();
 // ---- core/src/numbers.ts
 core.numbers = (function () {
 function frac(n, d) {
-    if (typeof n !== 'bigint' || typeof d !== 'bigint')
-        throw new TypeError('frac: two BigInts, not ' + typeof n + ' and ' + typeof d);
-    if (d === 0n)
-        throw new RangeError('frac: a denominator of 0');
-    return (d < 0n ? [-n, -d] : [n, d]);
+ if (typeof n !== 'bigint' || typeof d !== 'bigint')
+  throw new TypeError('frac: two BigInts, not ' + typeof n + ' and ' + typeof d);
+ if (d === 0n)
+  throw new RangeError('frac: a denominator of 0');
+ return (d < 0n ? [-n, -d] : [n, d]);
 }
 function dec(m, e) {
-    if (typeof m !== 'bigint')
-        throw new TypeError('dec: m must be a BigInt, not ' + typeof m);
-    if (!Number.isSafeInteger(e))
-        throw new RangeError('dec: e must be a whole number, not ' + String(e));
-    if (!valueWithin(m.toString().replace(/^-/, ''), e))
-        throw new RangeError('dec: beyond the limits of a decimal (LIMITS)');
-    return { m, e };
+ if (typeof m !== 'bigint')
+  throw new TypeError('dec: m must be a BigInt, not ' + typeof m);
+ if (!Number.isSafeInteger(e))
+  throw new RangeError('dec: e must be a whole number, not ' + String(e));
+ if (!valueWithin(m.toString().replace(/^-/, ''), e))
+  throw new RangeError('dec: beyond the limits of a decimal (LIMITS)');
+ return { m, e };
 }
 const mk = (m, e) => ({ m, e });
 const LIMITS = Object.freeze({ input: 200000, digits: 1000000, exponent: 1000000 });
 function sigSpan(digits) {
-    let a = 0, b = digits.length;
-    while (a < b && digits.charCodeAt(a) === 48)
-        a++;
-    while (b > a && digits.charCodeAt(b - 1) === 48)
-        b--;
-    return [a, b];
+ let a = 0, b = digits.length;
+ while (a < b && digits.charCodeAt(a) === 48)
+  a++;
+ while (b > a && digits.charCodeAt(b - 1) === 48)
+  b--;
+ return [a, b];
 }
 function valueWithin(digits, e) {
-    if (!Number.isSafeInteger(e) || digits.length > LIMITS.digits + LIMITS.exponent)
-        return false;
-    const [a, b] = sigSpan(digits);
-    return b - a <= LIMITS.digits && Math.abs(e) <= LIMITS.exponent && Math.abs(e + (digits.length - b)) <= LIMITS.exponent;
+ if (!Number.isSafeInteger(e) || digits.length > LIMITS.digits + LIMITS.exponent)
+  return false;
+ const [a, b] = sigSpan(digits);
+ return b - a <= LIMITS.digits && Math.abs(e) <= LIMITS.exponent && Math.abs(e + (digits.length - b)) <= LIMITS.exponent;
 }
 function expOf(t) {
-    if (!t)
-        return 0;
-    return t.replace(/^[+-]/, '').replace(/^0+/, '').length > 7 ? Number.NaN : parseInt(t, 10);
+ if (!t)
+  return 0;
+ return t.replace(/^[+-]/, '').replace(/^0+/, '').length > 7 ? Number.NaN : parseInt(t, 10);
 }
 const FULL_DIGITS = /[０-９]/g;
 const halfWidth = (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0);
 function exactDec(v) {
-    const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(v));
-    if (!m)
-        return null;
-    const f = m[3] || '', x = expOf(m[4]);
-    if (!valueWithin(m[2] + f, x - f.length))
-        return null;
-    let n = BigInt(m[2] + f), d = 10n ** BigInt(f.length);
-    if (x > 0)
-        n *= 10n ** BigInt(x);
-    else if (x < 0)
-        d *= 10n ** BigInt(-x);
-    return frac(m[1] ? -n : n, d);
+ const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(v));
+ if (!m)
+  return null;
+ const f = m[3] || '', x = expOf(m[4]);
+ if (!valueWithin(m[2] + f, x - f.length))
+  return null;
+ let n = BigInt(m[2] + f), d = 10n ** BigInt(f.length);
+ if (x > 0)
+  n *= 10n ** BigInt(x);
+ else if (x < 0)
+  d *= 10n ** BigInt(-x);
+ return frac(m[1] ? -n : n, d);
 }
 function roundExact(f, mode, u) {
-    const U = exactDec(u);
-    if (!U || U[0] <= 0n)
-        throw new RangeError('roundExact: the unit must be a decimal above 0, not ' + JSON.stringify(u));
-    if (mode !== 'down' && mode !== 'near' && mode !== 'up')
-        throw new RangeError('roundExact: no rounding ' + JSON.stringify(mode));
-    if (!f || typeof f[0] !== 'bigint' || typeof f[1] !== 'bigint' || f[1] <= 0n)
-        throw new RangeError('roundExact: not a fraction of BigInts with a denominator above 0');
-    const N = f[0] * U[1], D = f[1] * U[0];
-    const neg = N < 0n, A = neg ? -N : N;
-    let r = mode === 'near' ? (2n * A + D) / (2n * D) : mode === (neg ? 'up' : 'down') ? A / D : (A + D - 1n) / D;
-    if (neg)
-        r = -r;
-    return { r };
+ const U = exactDec(u);
+ if (!U || U[0] <= 0n)
+  throw new RangeError('roundExact: the unit must be a decimal above 0, not ' + JSON.stringify(u));
+ if (mode !== 'down' && mode !== 'near' && mode !== 'up')
+  throw new RangeError('roundExact: no rounding ' + JSON.stringify(mode));
+ if (!f || typeof f[0] !== 'bigint' || typeof f[1] !== 'bigint' || f[1] <= 0n)
+  throw new RangeError('roundExact: not a fraction of BigInts with a denominator above 0');
+ const N = f[0] * U[1], D = f[1] * U[0];
+ const neg = N < 0n, A = neg ? -N : N;
+ let r = mode === 'near' ? (2n * A + D) / (2n * D) : mode === (neg ? 'up' : 'down') ? A / D : (A + D - 1n) / D;
+ if (neg)
+  r = -r;
+ return { r };
 }
 function decOf(x) {
-    const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/.exec(String(x));
-    if (!m)
-        return null;
-    const f = m[3] || '', e = expOf(m[4]) - f.length;
-    if (!valueWithin(m[2] + f, e))
-        return null;
-    return mk(BigInt(m[1] + m[2] + f), e);
+ const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/.exec(String(x));
+ if (!m)
+  return null;
+ const f = m[3] || '', e = expOf(m[4]) - f.length;
+ if (!valueWithin(m[2] + f, e))
+  return null;
+ return mk(BigInt(m[1] + m[2] + f), e);
 }
 function decText(d) {
-    if (d.m === 0n)
-        return '0';
-    const neg = d.m < 0n, all = d.m.toString().replace(/^-/, ''), [, b] = sigSpan(all), cut = d.e < 0 ? Math.min(all.length - b, -d.e) : 0;
-    const s = all.slice(0, all.length - cut), e = d.e + cut;
-    if (e >= 0)
-        return (neg ? '-' : '') + s + '0'.repeat(e);
-    const k = -e, t = s.padStart(k + 1, '0');
-    return (neg ? '-' : '') + t.slice(0, t.length - k) + '.' + t.slice(t.length - k);
+ if (d.m === 0n)
+  return '0';
+ const neg = d.m < 0n, all = d.m.toString().replace(/^-/, ''), [, b] = sigSpan(all), cut = d.e < 0 ? Math.min(all.length - b, -d.e) : 0;
+ const s = all.slice(0, all.length - cut), e = d.e + cut;
+ if (e >= 0)
+  return (neg ? '-' : '') + s + '0'.repeat(e);
+ const k = -e, t = s.padStart(k + 1, '0');
+ return (neg ? '-' : '') + t.slice(0, t.length - k) + '.' + t.slice(t.length - k);
 }
 const alignDec = (a, b) => {
-    const e = Math.min(a.e, b.e);
-    return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e];
+ const e = Math.min(a.e, b.e);
+ return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e];
 };
 function decAdd(a, b) { const [x, y, e] = alignDec(a, b); return mk(x + y, e); }
 function decMul(a, b) { return mk(a.m * b.m, a.e + b.e); }
 function decCmp(a, b) { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
 function decQuotText(a, b, n) {
-    if (b.m === 0n)
-        throw new RangeError('decQuotText: a division by 0');
-    if (!Number.isSafeInteger(n) || n < 0)
-        throw new RangeError('decQuotText: n must be a whole number from 0, not ' + String(n));
-    const neg = (a.m < 0n) !== (b.m < 0n);
-    let num = a.m < 0n ? -a.m : a.m, den = b.m < 0n ? -b.m : b.m;
-    const k = a.e - b.e + n;
-    if (k >= 0)
-        num *= 10n ** BigInt(k);
-    else
-        den *= 10n ** BigInt(-k);
-    const q = (num / den).toString().padStart(n + 1, '0'), left = num % den !== 0n;
-    const t = n ? q.slice(0, q.length - n) + '.' + q.slice(q.length - n) + (left ? '1' : '') : q + (left ? '.1' : '');
-    return (neg && (left || /[1-9]/.test(q)) ? '-' : '') + t;
+ if (b.m === 0n)
+  throw new RangeError('decQuotText: a division by 0');
+ if (!Number.isSafeInteger(n) || n < 0)
+  throw new RangeError('decQuotText: n must be a whole number from 0, not ' + String(n));
+ const neg = (a.m < 0n) !== (b.m < 0n);
+ let num = a.m < 0n ? -a.m : a.m, den = b.m < 0n ? -b.m : b.m;
+ const k = a.e - b.e + n;
+ if (k >= 0)
+  num *= 10n ** BigInt(k);
+ else
+  den *= 10n ** BigInt(-k);
+ const q = (num / den).toString().padStart(n + 1, '0'), left = num % den !== 0n;
+ const t = n ? q.slice(0, q.length - n) + '.' + q.slice(q.length - n) + (left ? '1' : '') : q + (left ? '.1' : '');
+ return (neg && (left || /[1-9]/.test(q)) ? '-' : '') + t;
 }
 function plainDec(s, nf) {
-    const dec = nf.dec === ',' ? ',' : '.', grp = nf.dec === ',' ? '.' : ',', at = s.indexOf(dec);
-    let ip = at < 0 ? s : s.slice(0, at);
-    const fp = at < 0 ? '' : s.slice(at + 1);
-    if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0)
-        return null;
-    if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(ip)) {
-        if (ip.indexOf(grp) >= 0 || !/^-?\d{1,3}(?:[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]\d{3})+$/.test(ip))
-            return null;
-        ip = ip.replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, '');
-    }
-    else if (ip.indexOf(grp) >= 0) {
-        if (!new RegExp('^-?\\d{1,3}(?:\\' + grp + '\\d{3})+$').test(ip))
-            return null;
-        ip = ip.split(grp).join('');
-    }
-    const t = ip + (at < 0 ? '' : '.' + fp);
-    if (!/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(t))
-        return null;
-    return decOf(t.replace(/^(-?)\./, '$10.'));
+ const dec = nf.dec === ',' ? ',' : '.', grp = nf.dec === ',' ? '.' : ',', at = s.indexOf(dec);
+ let ip = at < 0 ? s : s.slice(0, at);
+ const fp = at < 0 ? '' : s.slice(at + 1);
+ if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0)
+  return null;
+ if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(ip)) {
+  if (ip.indexOf(grp) >= 0 || !/^-?\d{1,3}(?:[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]\d{3})+$/.test(ip))
+   return null;
+  ip = ip.replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, '');
+ }
+ else if (ip.indexOf(grp) >= 0) {
+  if (!new RegExp('^-?\\d{1,3}(?:\\' + grp + '\\d{3})+$').test(ip))
+   return null;
+  ip = ip.split(grp).join('');
+ }
+ const t = ip + (at < 0 ? '' : '.' + fp);
+ if (!/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(t))
+  return null;
+ return decOf(t.replace(/^(-?)\./, '$10.'));
 }
 const POLICY = Object.freeze({
-    money: Object.freeze({ percent: false, bigWords: true, currency: true, shares: false }),
-    rate: Object.freeze({ percent: true, bigWords: false, currency: false, shares: false }),
-    count: Object.freeze({ percent: false, bigWords: true, currency: false, shares: false }),
-    shares: Object.freeze({ percent: false, bigWords: true, currency: false, shares: true }),
-    fee: Object.freeze({ percent: true, bigWords: true, currency: true, shares: false }),
-    data: Object.freeze({ percent: false, bigWords: true, currency: true, shares: true }),
-    any: Object.freeze({ percent: true, bigWords: true, currency: true, shares: true })
+ money: Object.freeze({ percent: false, bigWords: true, currency: true, shares: false }),
+ rate: Object.freeze({ percent: true, bigWords: false, currency: false, shares: false }),
+ count: Object.freeze({ percent: false, bigWords: true, currency: false, shares: false }),
+ shares: Object.freeze({ percent: false, bigWords: true, currency: false, shares: true }),
+ fee: Object.freeze({ percent: true, bigWords: true, currency: true, shares: false }),
+ data: Object.freeze({ percent: false, bigWords: true, currency: true, shares: true }),
+ any: Object.freeze({ percent: true, bigWords: true, currency: true, shares: true })
 });
 function readAmount(text, nf, policy = POLICY.any) {
-    let s = String(text == null ? '' : text).replace(/[，]/g, ',').replace(/[．]/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').trim();
-    if (!s)
-        return { kind: 'empty' };
-    const all = s.replace(/\D/g, ''), [a0, b0] = sigSpan(all);
-    if (b0 - a0 > LIMITS.input || all.length > 2 * LIMITS.input)
-        return { kind: 'bad', why: 'size' };
-    s = s.replace(/([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+/g, '$1').replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])/g, '$1');
-    let shift = 0;
-    if (policy.currency)
-        s = s.replace(/円$/, '');
-    if (policy.shares)
-        s = s.replace(/(?:株|shares?|Aktien|Stück|Stk\.?|acciones|actions|주|股)$/i, '');
-    if (policy.percent) {
-        if (/割(?:引き?)?$/.test(s)) {
-            s = s.replace(/割(?:引き?)?$/, '');
-            shift = 1;
-        }
-        else if (/%$/.test(s))
-            s = s.slice(0, -1);
-    }
-    const bad = () => ({ kind: 'bad', why: /\d[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+\d/.test(s) ? 'spaces' : 'chars' });
-    let v;
-    const big = /^(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)億)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)万)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)千)?([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]*)$/.exec(s);
-    if (big && /[億万千]/.test(s)) {
-        if (!policy.bigWords)
-            return bad();
-        v = mk(0n, 0);
-        const parts = [[big[1], 8], [big[2], 4], [big[3], 3], [big[4], 0]];
-        for (const [p, k] of parts) {
-            if (!p)
-                continue;
-            const d = plainDec(p, nf);
-            if (!d)
-                return bad();
-            v = decAdd(v, mk(d.m, d.e + k));
-        }
-    }
-    else {
-        v = plainDec(s, nf);
-        if (!v)
-            return bad();
-    }
-    return { kind: 'num', dec: decText(mk(v.m, v.e + shift)) };
+ let s = String(text == null ? '' : text).replace(/[，]/g, ',').replace(/[．]/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').trim();
+ if (!s)
+  return { kind: 'empty' };
+ const all = s.replace(/\D/g, ''), [a0, b0] = sigSpan(all);
+ if (b0 - a0 > LIMITS.input || all.length > 2 * LIMITS.input)
+  return { kind: 'bad', why: 'size' };
+ s = s.replace(/([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+/g, '$1').replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])/g, '$1');
+ let shift = 0;
+ if (policy.currency)
+  s = s.replace(/円$/, '');
+ if (policy.shares)
+  s = s.replace(/(?:株|shares?|Aktien|Stück|Stk\.?|acciones|actions|주|股)$/i, '');
+ if (policy.percent) {
+  if (/割(?:引き?)?$/.test(s)) {
+   s = s.replace(/割(?:引き?)?$/, '');
+   shift = 1;
+  }
+  else if (/%$/.test(s))
+   s = s.slice(0, -1);
+ }
+ const bad = () => ({ kind: 'bad', why: /\d[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+\d/.test(s) ? 'spaces' : 'chars' });
+ let v;
+ const big = /^(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)億)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)万)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)千)?([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]*)$/.exec(s);
+ if (big && /[億万千]/.test(s)) {
+  if (!policy.bigWords)
+   return bad();
+  v = mk(0n, 0);
+  const parts = [[big[1], 8], [big[2], 4], [big[3], 3], [big[4], 0]];
+  for (const [p, k] of parts) {
+   if (!p)
+    continue;
+   const d = plainDec(p, nf);
+   if (!d)
+    return bad();
+   v = decAdd(v, mk(d.m, d.e + k));
+  }
+ }
+ else {
+  v = plainDec(s, nf);
+  if (!v)
+   return bad();
+ }
+ return { kind: 'num', dec: decText(mk(v.m, v.e + shift)) };
 }
 function readCell(t, nf) {
-    const s = String(t || '').trim();
-    if (!s)
-        return '';
-    const r = readAmount(s, nf, POLICY.data);
-    if (r.kind === 'num') {
-        const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-');
-        const sign = nf.dec === ',' ? ',' : '.', at = x.indexOf(sign), ip = at < 0 ? x : x.slice(0, at);
-        const typed = ip.split(sign === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
-        return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && decEq(typed, r.dec) ? typed : r.dec;
-    }
-    const m = s.replace(/[−–]/g, '-'), e = writtenPowers(nf.dec === ',' ? m.replace(',', '.') : m);
-    return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
+ const s = String(t || '').trim();
+ if (!s)
+  return '';
+ const r = readAmount(s, nf, POLICY.data);
+ if (r.kind === 'num') {
+  const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-');
+  const sign = nf.dec === ',' ? ',' : '.', at = x.indexOf(sign), ip = at < 0 ? x : x.slice(0, at);
+  const typed = ip.split(sign === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
+  return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && decEq(typed, r.dec) ? typed : r.dec;
+ }
+ const m = s.replace(/[−–]/g, '-'), e = writtenPowers(nf.dec === ',' ? m.replace(',', '.') : m);
+ return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
 }
 const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 function writtenPowers(t) {
-    return String(t)
-        .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g, (m, plain, sup) => {
-        const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => String(SUPS.indexOf(c))).replace(/[⁻−]/, '-').replace('⁺', '+');
-        return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, '');
-    })
-        .replace(/(\d)E([−+-]?)(\d+)/g, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d)
-        .replace(/−/g, '-');
+ return String(t)
+  .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g, (m, plain, sup) => {
+  const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => String(SUPS.indexOf(c))).replace(/[⁻−]/, '-').replace('⁺', '+');
+  return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, '');
+ })
+  .replace(/(\d)E([−+-]?)(\d+)/g, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d)
+  .replace(/−/g, '-');
 }
 function writtenNumber(t) {
-    const s = writtenPowers(String(t == null ? '' : t).replace(/[\u202f\u2009]/g, '').trim());
-    return /^-?\d+(?:\.\d+)?(?:E[+-]\d+)?$/.test(s) ? s : null;
+ const s = writtenPowers(String(t == null ? '' : t).replace(/[\u202f\u2009]/g, '').trim());
+ return /^-?\d+(?:\.\d+)?(?:E[+-]\d+)?$/.test(s) ? s : null;
 }
 function exprText(dec) { return dec.replace('-', '−'); }
 function parseDec(t) {
-    const m = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(String(t).trim());
-    if (!m)
-        return null;
-    const f = m[3] || '', e = expOf(m[4]) - f.length;
-    if (!valueWithin(m[2] + f, e))
-        return null;
-    return mk(BigInt((m[1] === '-' ? '-' : '') + m[2] + f), e);
+ const m = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(String(t).trim());
+ if (!m)
+  return null;
+ const f = m[3] || '', e = expOf(m[4]) - f.length;
+ if (!valueWithin(m[2] + f, e))
+  return null;
+ return mk(BigInt((m[1] === '-' ? '-' : '') + m[2] + f), e);
 }
 function decEq(a, b) {
-    const x = parseDec(a), y = parseDec(b);
-    return !!x && !!y && decCmp(x, y) === 0;
+ const x = parseDec(a), y = parseDec(b);
+ return !!x && !!y && decCmp(x, y) === 0;
 }
 function groupThree(digits, sep) {
-    if (!sep || digits.length <= 3)
-        return digits;
-    const head = digits.length % 3 || 3, parts = [digits.slice(0, head)];
-    for (let k = head; k < digits.length; k += 3)
-        parts.push(digits.slice(k, k + 3));
-    return parts.join(sep);
+ if (!sep || digits.length <= 3)
+  return digits;
+ const head = digits.length % 3 || 3, parts = [digits.slice(0, head)];
+ for (let k = head; k < digits.length; k += 3)
+  parts.push(digits.slice(k, k + 3));
+ return parts.join(sep);
 }
 function fitsShown(value, shown, how = 'near') {
-    const v = parseDec(value), m = /^-?(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(shown), r = m ? parseDec(shown) : null;
-    if (!v || !m || !r)
-        return false;
-    const [, b] = sigSpan(m[1]), zeros = m[2] || b === 0 ? 0 : m[1].length - b;
-    const ue = expOf(m[3]) - (m[2] || '').length + zeros, unit = mk(1n, ue);
-    if (how === 'near') {
-        const d = decAdd(v, mk(-r.m, r.e)), ad = d.m < 0n ? mk(-d.m, d.e) : d;
-        return decCmp(decMul(ad, mk(2n, 0)), unit) <= 0;
-    }
-    if (r.m !== 0n && (v.m < 0n) !== (r.m < 0n))
-        return false;
-    const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;
-    const d = how === 'down' ? decAdd(av, mk(-ar.m, ar.e)) : decAdd(ar, mk(-av.m, av.e));
-    return d.m >= 0n && decCmp(d, unit) < 0;
+ const v = parseDec(value), m = /^-?(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(shown), r = m ? parseDec(shown) : null;
+ if (!v || !m || !r)
+  return false;
+ const [, b] = sigSpan(m[1]), zeros = m[2] || b === 0 ? 0 : m[1].length - b;
+ const ue = expOf(m[3]) - (m[2] || '').length + zeros, unit = mk(1n, ue);
+ if (how === 'near') {
+  const d = decAdd(v, mk(-r.m, r.e)), ad = d.m < 0n ? mk(-d.m, d.e) : d;
+  return decCmp(decMul(ad, mk(2n, 0)), unit) <= 0;
+ }
+ if (r.m !== 0n && (v.m < 0n) !== (r.m < 0n))
+  return false;
+ const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;
+ const d = how === 'down' ? decAdd(av, mk(-ar.m, ar.e)) : decAdd(ar, mk(-av.m, av.e));
+ return d.m >= 0n && decCmp(d, unit) < 0;
 }
 const placesOf = (x) => { const d = decOf(x); return d && d.e < 0 ? -d.e : 0; };
 const toPlaces = (d, k) => {
-    if (d.e >= -k)
-        return d;
-    const p = 10n ** BigInt(-k - d.e), a = d.m < 0n ? -d.m : d.m, r = (2n * a + p) / (2n * p);
-    return mk(d.m < 0n ? -r : r, -k);
+ if (d.e >= -k)
+  return d;
+ const p = 10n ** BigInt(-k - d.e), a = d.m < 0n ? -d.m : d.m, r = (2n * a + p) / (2n * p);
+ return mk(d.m < 0n ? -r : r, -k);
 };
 function sliderText(o) {
-    const d = decOf(o.v), m = placesOf(o.min);
-    if (!d)
-        return String(o.v);
-    return decText(o.typed ? d : toPlaces(d, Math.max(Math.min(12, placesOf(o.step)), m <= 4 ? m : 0)));
+ const d = decOf(o.v), m = placesOf(o.min);
+ if (!d)
+  return String(o.v);
+ return decText(o.typed ? d : toPlaces(d, Math.max(Math.min(12, placesOf(o.step)), m <= 4 ? m : 0)));
 }
 function sliderShort(o) {
-    const t = sliderText(o), d = decOf(t);
-    if (!d)
-        return t;
-    const n = d.m.toString().replace('-', '').length, r = n > 8 ? toPlaces(d, -(d.e + n - 8)) : d, s = decText(r);
-    return s === t ? t : '≈ ' + s;
+ const t = sliderText(o), d = decOf(t);
+ if (!d)
+  return t;
+ const n = d.m.toString().replace('-', '').length, r = n > 8 ? toPlaces(d, -(d.e + n - 8)) : d, s = decText(r);
+ return s === t ? t : '≈ ' + s;
 }
 return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, readCell, writtenPowers, writtenNumber, exprText, parseDec, decEq, groupThree, fitsShown, sliderText, sliderShort });
 })();
@@ -2809,71 +2807,71 @@ var decEq = core.numbers.decEq;
 const MAX_LINE_NO = 999999999;
 const lineNoOk = (n) => Number.isSafeInteger(n) && n > 0 && n <= MAX_LINE_NO;
 function uniqueNumbers(rows) {
-    const seen = new Set();
-    let changed = false;
-    for (const h of rows) {
-        if (!h || typeof h !== 'object' || !('n' in h))
-            continue;
-        const r = h;
-        if (seen.has(r.n)) {
-            delete r.n;
-            changed = true;
-        }
-        else
-            seen.add(r.n);
-    }
-    return changed;
+ const seen = new Set();
+ let changed = false;
+ for (const h of rows) {
+  if (!h || typeof h !== 'object' || !('n' in h))
+   continue;
+  const r = h;
+  if (seen.has(r.n)) {
+   delete r.n;
+   changed = true;
+  }
+  else
+   seen.add(r.n);
+ }
+ return changed;
 }
 function nextNumber(last, rows) {
-    const used = new Set();
-    for (const h of rows)
-        if (h && typeof h === 'object' && 'n' in h)
-            used.add(h.n);
-    if (Number.isSafeInteger(last) && last >= 0 && last < MAX_LINE_NO && !used.has(last + 1))
-        return last + 1;
-    let k = 1;
-    while (used.has(k))
-        k++;
-    return k;
+ const used = new Set();
+ for (const h of rows)
+  if (h && typeof h === 'object' && 'n' in h)
+   used.add(h.n);
+ if (Number.isSafeInteger(last) && last >= 0 && last < MAX_LINE_NO && !used.has(last + 1))
+  return last + 1;
+ let k = 1;
+ while (used.has(k))
+  k++;
+ return k;
 }
 const FILE_COLUMNS = Object.freeze(['date', 'expr', 'result', 'number', 'star', 'note', 'no', 'tool', 'kind', 'value', 'context']);
 const NEW = Object.freeze({ kind: 'engine', edit: 'new', file: 'none' });
 const f = (base) => Object.freeze(Object.assign({}, NEW, base));
 const ROW_FIELDS = Object.freeze({
-    expr: f({ file: 'expr' }),
-    result: f({ file: 'result' }),
-    unc: f({ edit: 'keep', file: 'lost', loss: 'unc', why: 'put on the edited expression again; lost (A5)' }),
-    approx: f({ kind: 'flag', file: 'result', why: '≈ before the answer' }),
-    cmp: f({ kind: 'data', file: 'kind' }),
-    base: f({ kind: 'count', file: 'result', loss: 'base', why: 'the answer\'s prefix (0x, 0b, 0o); none: lost (A11)' }),
-    angle: f({ kind: 'text', file: 'context' }),
-    msgs: f({ kind: 'data', file: 'none', check: 'list', why: 'made again with the line' }),
-    cut: f({ kind: 'flag', file: 'kind', loss: 'cut', why: 'comes back cut: not a value for #n (A6)' }),
-    tail: f({ file: 'result', check: 'text', why: 'after " … " in the answer' }),
-    input: f({ file: 'value', check: 'text', why: 'when it is the value #n takes' }),
-    big: f({ kind: 'flag', file: 'none', why: 'a mark, not a value' }),
-    edited: f({ kind: 'count', file: 'none', why: 'a time, not a value' }),
-    prec: f({ kind: 'count', file: 'lost', why: 'worked out again with the digits of now' }),
-    cas: f({ kind: 'data', file: 'lost', why: 'the engine\'s answer as shown' }),
-    ign: f({ file: 'lost', why: 'made again with the line' }),
-    units: f({ kind: 'data', file: 'lost', why: 'made again with the line' }),
-    shownRound: f({ kind: 'flag', file: 'context', why: 'r of the context' }),
-    shownHow: f({ kind: 'text', file: 'kind', why: 'down or up of the kind (QRF-30)' }),
-    round: f({ kind: 'data', file: 'lost', why: 'the value and down or up are kept' }),
-    formula: f({ kind: 'flag', file: 'kind' }),
-    uses: f({ kind: 'data', file: 'lost', why: 'asked of the engine again (T2b)' }),
-    n: f({ kind: 'count', edit: 'keep', file: 'no', why: 'given once; a new one when read back' }),
-    t: f({ kind: 'count', edit: 'keep', file: 'date', why: 'kept to the minute' }),
-    ansAt: f({ kind: 'data', edit: 'keep', file: 'context', why: 'the edited line is worked out with them' }),
-    noans: f({ kind: 'flag', edit: 'keep', file: 'kind', why: 'noans of the kind' }),
-    star: f({ kind: 'flag', edit: 'keep', file: 'star', why: 'the user\'s mark' }),
-    note: f({ kind: 'text', edit: 'keep', file: 'note', check: 'text', why: 'the user\'s memo' }),
-    fs: f({ kind: 'count', edit: 'keep', file: 'none', why: 'chosen by the user' }),
-    tool: f({ kind: 'text', edit: 'keep', file: 'tool', why: 'opened in its tool, not edited' }),
-    icon: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'before the input' }),
-    tin: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'the tool\'s input' }),
-    state: f({ kind: 'data', edit: 'keep', file: 'lost', why: 'lost: the tool opens empty' }),
-    mini: f({ kind: 'data', edit: 'keep', file: 'none', why: 'the small picture of a tool\'s answer: drawn again' })
+ expr: f({ file: 'expr' }),
+ result: f({ file: 'result' }),
+ unc: f({ edit: 'keep', file: 'lost', loss: 'unc', why: 'put on the edited expression again; lost (A5)' }),
+ approx: f({ kind: 'flag', file: 'result', why: '≈ before the answer' }),
+ cmp: f({ kind: 'data', file: 'kind' }),
+ base: f({ kind: 'count', file: 'result', loss: 'base', why: 'the answer\'s prefix (0x, 0b, 0o); none: lost (A11)' }),
+ angle: f({ kind: 'text', file: 'context' }),
+ msgs: f({ kind: 'data', file: 'none', check: 'list', why: 'made again with the line' }),
+ cut: f({ kind: 'flag', file: 'kind', loss: 'cut', why: 'comes back cut: not a value for #n (A6)' }),
+ tail: f({ file: 'result', check: 'text', why: 'after " … " in the answer' }),
+ input: f({ file: 'value', check: 'text', why: 'when it is the value #n takes' }),
+ big: f({ kind: 'flag', file: 'none', why: 'a mark, not a value' }),
+ edited: f({ kind: 'count', file: 'none', why: 'a time, not a value' }),
+ prec: f({ kind: 'count', file: 'lost', why: 'worked out again with the digits of now' }),
+ cas: f({ kind: 'data', file: 'lost', why: 'the engine\'s answer as shown' }),
+ ign: f({ file: 'lost', why: 'made again with the line' }),
+ units: f({ kind: 'data', file: 'lost', why: 'made again with the line' }),
+ shownRound: f({ kind: 'flag', file: 'context', why: 'r of the context' }),
+ shownHow: f({ kind: 'text', file: 'kind', why: 'down or up of the kind (QRF-30)' }),
+ round: f({ kind: 'data', file: 'lost', why: 'the value and down or up are kept' }),
+ formula: f({ kind: 'flag', file: 'kind' }),
+ uses: f({ kind: 'data', file: 'lost', why: 'asked of the engine again (T2b)' }),
+ n: f({ kind: 'count', edit: 'keep', file: 'no', why: 'given once; a new one when read back' }),
+ t: f({ kind: 'count', edit: 'keep', file: 'date', why: 'kept to the minute' }),
+ ansAt: f({ kind: 'data', edit: 'keep', file: 'context', why: 'the edited line is worked out with them' }),
+ noans: f({ kind: 'flag', edit: 'keep', file: 'kind', why: 'noans of the kind' }),
+ star: f({ kind: 'flag', edit: 'keep', file: 'star', why: 'the user\'s mark' }),
+ note: f({ kind: 'text', edit: 'keep', file: 'note', check: 'text', why: 'the user\'s memo' }),
+ fs: f({ kind: 'count', edit: 'keep', file: 'none', why: 'chosen by the user' }),
+ tool: f({ kind: 'text', edit: 'keep', file: 'tool', why: 'opened in its tool, not edited' }),
+ icon: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'before the input' }),
+ tin: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'the tool\'s input' }),
+ state: f({ kind: 'data', edit: 'keep', file: 'lost', why: 'lost: the tool opens empty' }),
+ mini: f({ kind: 'data', edit: 'keep', file: 'none', why: 'the small picture of a tool\'s answer: drawn again' })
 });
 const EDIT_KEYS = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].edit === 'new'));
 const ROW_KINDS = Object.freeze(Object.keys(ROW_FIELDS).reduce((o, k) => { o[k] = ROW_FIELDS[k].kind; return o; }, {}));
@@ -2883,71 +2881,71 @@ const LOSSES = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k]
 const CHECK_TEXT = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'text'));
 const CHECK_LIST = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'list'));
 function lossOf(h) {
-    if (h.tool)
-        return '';
-    const one = (loss) => {
-        if (loss === 'unc')
-            return Array.isArray(h.unc) && h.unc.length ? 'unc' : '';
-        if (loss === 'base')
-            return h.base !== undefined && String(h.base) !== '10' && !/^[−-]?0[xbo]/.test(String(h.result || '')) ? 'base ' + h.base : '';
-        return h.cut ? 'cut' : '';
-    };
-    return LOSSES.map(one).join('|');
+ if (h.tool)
+  return '';
+ const one = (loss) => {
+  if (loss === 'unc')
+   return Array.isArray(h.unc) && h.unc.length ? 'unc' : '';
+  if (loss === 'base')
+   return h.base !== undefined && String(h.base) !== '10' && !/^[−-]?0[xbo]/.test(String(h.result || '')) ? 'base ' + h.base : '';
+  return h.cut ? 'cut' : '';
+ };
+ return LOSSES.map(one).join('|');
 }
 function sameRow(there, file, shown) {
-    if ((there.tool !== undefined) !== (file.tool !== undefined))
-        return false;
-    const fa = file.tool !== undefined ? 'tool|' + String(file.result || '') : (file.approx ? '≈|' : '=|') + String(file.result || '');
-    const sameAns = shown.answer === fa || (file.tool === undefined && String(there.result) === String(file.result) && !!there.approx === !!file.approx);
-    if (!sameAns || (file.kindKnown && !!file.noans !== !!there.noans))
-        return false;
-    const v = file.fileVal ? shown.value : '', fv = String(file.fileVal || '');
-    if (v && v !== fv && !decEq(v.replace(/^−/, '-'), fv.replace(/^−/, '-')))
-        return false;
-    if (file.note && file.note !== (there.note || ''))
-        return false;
-    if (file.contextKnown && file.angle && !file.tool && file.angle !== there.angle)
-        return false;
-    if (shown.ans && (!shown.ans[0] || JSON.stringify(shown.ans[0]) !== JSON.stringify(shown.ans[1])))
-        return false;
-    return true;
+ if ((there.tool !== undefined) !== (file.tool !== undefined))
+  return false;
+ const fa = file.tool !== undefined ? 'tool|' + String(file.result || '') : (file.approx ? '≈|' : '=|') + String(file.result || '');
+ const sameAns = shown.answer === fa || (file.tool === undefined && String(there.result) === String(file.result) && !!there.approx === !!file.approx);
+ if (!sameAns || (file.kindKnown && !!file.noans !== !!there.noans))
+  return false;
+ const v = file.fileVal ? shown.value : '', fv = String(file.fileVal || '');
+ if (v && v !== fv && !decEq(v.replace(/^−/, '-'), fv.replace(/^−/, '-')))
+  return false;
+ if (file.note && file.note !== (there.note || ''))
+  return false;
+ if (file.contextKnown && file.angle && !file.tool && file.angle !== there.angle)
+  return false;
+ if (shown.ans && (!shown.ans[0] || JSON.stringify(shown.ans[0]) !== JSON.stringify(shown.ans[1])))
+  return false;
+ return true;
 }
 const FORMAT = Object.freeze({ history: 1 });
 function checkRow(h) {
-    if (!(h && typeof h === 'object' && !Array.isArray(h)))
-        return 0;
-    const r = h;
-    let fixed = false;
-    for (const k of ['expr', 'result']) {
-        const v = r[k];
-        if (typeof v === 'number' && isFinite(v)) {
-            r[k] = String(v);
-            fixed = true;
-        }
-    }
-    if ('n' in r && !lineNoOk(r.n)) {
-        delete r.n;
-        fixed = true;
-    }
-    if (r.tool !== undefined) {
-        if (typeof r.tool !== 'string' || typeof r.tin !== 'string' || typeof r.result !== 'string')
-            return 0;
-        r.expr = '';
-        return fixed ? 2 : 1;
-    }
-    if (typeof r.expr !== 'string' || !r.expr.trim() || typeof r.result !== 'string')
-        return 0;
-    for (const k of CHECK_TEXT)
-        if (k in r && typeof r[k] !== 'string') {
-            delete r[k];
-            fixed = true;
-        }
-    for (const k of CHECK_LIST)
-        if (k in r && !Array.isArray(r[k])) {
-            delete r[k];
-            fixed = true;
-        }
-    return fixed ? 2 : 1;
+ if (!(h && typeof h === 'object' && !Array.isArray(h)))
+  return 0;
+ const r = h;
+ let fixed = false;
+ for (const k of ['expr', 'result']) {
+  const v = r[k];
+  if (typeof v === 'number' && isFinite(v)) {
+   r[k] = String(v);
+   fixed = true;
+  }
+ }
+ if ('n' in r && !lineNoOk(r.n)) {
+  delete r.n;
+  fixed = true;
+ }
+ if (r.tool !== undefined) {
+  if (typeof r.tool !== 'string' || typeof r.tin !== 'string' || typeof r.result !== 'string')
+   return 0;
+  r.expr = '';
+  return fixed ? 2 : 1;
+ }
+ if (typeof r.expr !== 'string' || !r.expr.trim() || typeof r.result !== 'string')
+  return 0;
+ for (const k of CHECK_TEXT)
+  if (k in r && typeof r[k] !== 'string') {
+   delete r[k];
+   fixed = true;
+  }
+ for (const k of CHECK_LIST)
+  if (k in r && !Array.isArray(r[k])) {
+   delete r[k];
+   fixed = true;
+  }
+ return fixed ? 2 : 1;
 }
 return Object.freeze({ MAX_LINE_NO, uniqueNumbers, nextNumber, FILE_COLUMNS, ROW_FIELDS, EDIT_KEYS, ROW_KINDS, TRANSIENT, FILE_KEY, lossOf, sameRow, FORMAT, checkRow });
 })();
@@ -2958,26 +2956,26 @@ const value = (why) => Object.freeze({ how: 'value', why });
 const event = (name) => Object.freeze({ how: 'event', event: name });
 const quiet = (why) => Object.freeze({ how: 'quiet', why });
 const CALLS = Object.freeze({
-    send: answer, giacSend: answer, updateRates: answer,
-    cancel: quiet('the calculation still ends at its time limit'), giacCancel: quiet('the calculation still ends at its time limit'),
-    giacPresent: value('false: the engine works alone'), autoRatesAllowed: value('true: as before it was asked'),
-    loadState: value('null: the copy of the page is used'), saveState: say,
-    startLang: value('en'), deviceLocale: value('empty: the locale of the page'), deviceLang: value('en'), setLangAuto: value('en'),
-    setLang: quiet('the page keeps the language itself'),
-    setBarColors: quiet('a colour'), setAppearance: quiet('a colour'), pageReady: quiet('PageQueue.waited gives what waits after 15 s'),
-    appInfo: value('what could be read'), techInfo: value('what could be read'), installTime: value('0: not known'),
-    proInfo: value('billing none'), buyPro: say, restorePro: say, refreshPro: quiet('asked by the page itself; the state stays'),
-    setTestPro: quiet('a test build only'), reviewAvailable: value('false'), requestReview: quiet('Google Play decides whether its sheet is shown'),
-    setWidget: quiet('drawn again at the next answer'), setQuickLabels: quiet('drawn again at the next start'), pinWidget: value('failed: the steps by hand are shown'),
-    widgetCount: value('0'), addTile: event('quick'),
-    copy: say, openUrl: say, shareText: say, printHtml: say, arSettings: say,
-    shareImage: event('shared'), saveFile: event('saved'), openTextFile: event('import'), openBackupFile: event('backupfile'), openCadFile: event('cadfile'),
-    cadPart: value('empty'), cadDone: quiet('memory given back later'), occtSize: value('-1'), occtPart: value('empty'), occtDone: quiet('memory given back later'),
-    realBegin: value('false: drawn by the page'), realPart: value('false: drawn by the page'), realOpen: event('realview'),
-    arState: value('error'), arStart: event('armeasure')
+ send: answer, giacSend: answer, updateRates: answer,
+ cancel: quiet('the calculation still ends at its time limit'), giacCancel: quiet('the calculation still ends at its time limit'),
+ giacPresent: value('false: the engine works alone'), autoRatesAllowed: value('true: as before it was asked'),
+ loadState: value('null: the copy of the page is used'), saveState: say,
+ startLang: value('en'), deviceLocale: value('empty: the locale of the page'), deviceLang: value('en'), setLangAuto: value('en'),
+ setLang: quiet('the page keeps the language itself'),
+ setBarColors: quiet('a colour'), setAppearance: quiet('a colour'), pageReady: quiet('PageQueue.waited gives what waits after 15 s'),
+ appInfo: value('what could be read'), techInfo: value('what could be read'), installTime: value('0: not known'),
+ proInfo: value('billing none'), buyPro: say, restorePro: say, refreshPro: quiet('asked by the page itself; the state stays'),
+ setTestPro: quiet('a test build only'), reviewAvailable: value('false'), requestReview: quiet('Google Play decides whether its sheet is shown'),
+ setWidget: quiet('drawn again at the next answer'), setQuickLabels: quiet('drawn again at the next start'), pinWidget: value('failed: the steps by hand are shown'),
+ widgetCount: value('0'), addTile: event('quick'),
+ copy: say, openUrl: say, shareText: say, printHtml: say, arSettings: say,
+ shareImage: event('shared'), saveFile: event('saved'), openTextFile: event('import'), openBackupFile: event('backupfile'), openCadFile: event('cadfile'),
+ cadPart: value('empty'), cadDone: quiet('memory given back later'), occtSize: value('-1'), occtPart: value('empty'), occtDone: quiet('memory given back later'),
+ realBegin: value('false: drawn by the page'), realPart: value('false: drawn by the page'), realOpen: event('realview'),
+ arState: value('error'), arStart: event('armeasure')
 });
 function said(name) {
-    return !(Object.prototype.hasOwnProperty.call(CALLS, name) && CALLS[name].how === 'quiet');
+ return !(Object.prototype.hasOwnProperty.call(CALLS, name) && CALLS[name].how === 'quiet');
 }
 return Object.freeze({ CALLS, said });
 })();
@@ -2991,146 +2989,146 @@ const PART = /^[A-Za-z0-9_]+$/;
 const isKept = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && x.kept === 1 && typeof x.nf === 'string';
 const isObject = (x) => !!x && typeof x === 'object';
 function mapPath(v, parts, f, at = '') {
-    if (!parts.length)
-        return typeof v === 'string' ? f(v, at.slice(1)) : v;
-    if (!isObject(v))
-        return v;
-    const [head, ...rest] = parts;
-    const o = v;
-    const names = head === '*' ? Object.keys(o) : Object.prototype.hasOwnProperty.call(o, head) ? [head] : [];
-    for (const k of names)
-        o[k] = mapPath(o[k], rest, f, at + '.' + k);
-    return o;
+ if (!parts.length)
+  return typeof v === 'string' ? f(v, at.slice(1)) : v;
+ if (!isObject(v))
+  return v;
+ const [head, ...rest] = parts;
+ const o = v;
+ const names = head === '*' ? Object.keys(o) : Object.prototype.hasOwnProperty.call(o, head) ? [head] : [];
+ for (const k of names)
+  o[k] = mapPath(o[k], rest, f, at + '.' + k);
+ return o;
 }
 const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 function registry(table) {
-    const exact = new Map(), patterns = [];
-    for (const key of Object.keys(table)) {
-        const v = table[key], e = typeof v === 'string' ? { kind: v } : v;
-        const parts = key.split('.');
-        if (!parts.every((p) => p === '*' || PART.test(p)))
-            throw new TypeError('persist: "' + key + '" is not a key');
-        if (!e || KINDS.indexOf(e.kind) < 0)
-            throw new TypeError('persist: "' + key + '" has no kind');
-        if (e.kind === 'table') {
-            if (!(Array.isArray(e.fields) && e.fields.length) === !(typeof e.own === 'string' && e.own))
-                throw new TypeError('persist: the table "' + key + '" needs its fields or own (one of them)');
-            for (const p of e.fields || [])
-                if (!p || !p.split('.').every((q) => q === '*' || PART.test(q)))
-                    throw new TypeError('persist: "' + p + '" of "' + key + '" is not a path');
-        }
-        else if (e.fields !== undefined || e.own !== undefined || e.words !== undefined)
-            throw new TypeError('persist: "' + key + '" is not a table (fields, own, words)');
-        if (e.words !== undefined && (!isObject(e.words) || !Object.keys(e.words).every((p) => (e.fields || []).indexOf(p) >= 0)))
-            throw new TypeError('persist: the words of "' + key + '" need fields');
-        for (const p of Object.keys(e.words || {}))
-            new RegExp(e.words[p], 'u');
-        if (e.part !== undefined && e.part !== null && PARTS.indexOf(e.part) < 0)
-            throw new TypeError('persist: "' + String(e.part) + '" of "' + key + '" is not a part');
-        if (e.file !== undefined && (typeof e.file !== 'boolean' || !e.part))
-            throw new TypeError('persist: the file of "' + key + '" needs its part');
-        if (e.rows !== undefined && (e.kind !== 'data' || !e.rows || typeof e.rows !== 'object' || !Object.keys(e.rows).every((f) => ROW_KINDS.indexOf(e.rows[f]) >= 0)))
-            throw new TypeError('persist: the rows of "' + key + '" need the kind data and a kind for each field');
-        const frozen = Object.freeze({ kind: e.kind, fields: e.fields ? Object.freeze(e.fields.slice()) : undefined, own: e.own, words: e.words,
-            part: e.part, file: e.file, rows: e.rows ? Object.freeze(Object.assign({}, e.rows)) : undefined });
-        if (parts.indexOf('*') < 0)
-            exact.set(key, frozen);
-        else
-            patterns.push({ re: new RegExp('^' + parts.map((p) => (p === '*' ? '[A-Za-z0-9_]+' : p)).join('\\.') + '$'), key, e: frozen });
+ const exact = new Map(), patterns = [];
+ for (const key of Object.keys(table)) {
+  const v = table[key], e = typeof v === 'string' ? { kind: v } : v;
+  const parts = key.split('.');
+  if (!parts.every((p) => p === '*' || PART.test(p)))
+   throw new TypeError('persist: "' + key + '" is not a key');
+  if (!e || KINDS.indexOf(e.kind) < 0)
+   throw new TypeError('persist: "' + key + '" has no kind');
+  if (e.kind === 'table') {
+   if (!(Array.isArray(e.fields) && e.fields.length) === !(typeof e.own === 'string' && e.own))
+    throw new TypeError('persist: the table "' + key + '" needs its fields or own (one of them)');
+   for (const p of e.fields || [])
+    if (!p || !p.split('.').every((q) => q === '*' || PART.test(q)))
+     throw new TypeError('persist: "' + p + '" of "' + key + '" is not a path');
+  }
+  else if (e.fields !== undefined || e.own !== undefined || e.words !== undefined)
+   throw new TypeError('persist: "' + key + '" is not a table (fields, own, words)');
+  if (e.words !== undefined && (!isObject(e.words) || !Object.keys(e.words).every((p) => (e.fields || []).indexOf(p) >= 0)))
+   throw new TypeError('persist: the words of "' + key + '" need fields');
+  for (const p of Object.keys(e.words || {}))
+   new RegExp(e.words[p], 'u');
+  if (e.part !== undefined && e.part !== null && PARTS.indexOf(e.part) < 0)
+   throw new TypeError('persist: "' + String(e.part) + '" of "' + key + '" is not a part');
+  if (e.file !== undefined && (typeof e.file !== 'boolean' || !e.part))
+   throw new TypeError('persist: the file of "' + key + '" needs its part');
+  if (e.rows !== undefined && (e.kind !== 'data' || !e.rows || typeof e.rows !== 'object' || !Object.keys(e.rows).every((f) => ROW_KINDS.indexOf(e.rows[f]) >= 0)))
+   throw new TypeError('persist: the rows of "' + key + '" need the kind data and a kind for each field');
+  const frozen = Object.freeze({ kind: e.kind, fields: e.fields ? Object.freeze(e.fields.slice()) : undefined, own: e.own, words: e.words,
+   part: e.part, file: e.file, rows: e.rows ? Object.freeze(Object.assign({}, e.rows)) : undefined });
+  if (parts.indexOf('*') < 0)
+   exact.set(key, frozen);
+  else
+   patterns.push({ re: new RegExp('^' + parts.map((p) => (p === '*' ? '[A-Za-z0-9_]+' : p)).join('\\.') + '$'), key, e: frozen });
+ }
+ const entry = (key) => {
+  if (typeof key !== 'string')
+   return null;
+  const e = exact.get(key);
+  if (e)
+   return e;
+  for (const p of patterns)
+   if (p.re.test(key))
+    return p.e;
+  return null;
+ };
+ const through = (x, f) => {
+  const at = x.search(/\/\/\s*\p{L}[^-\d()[\]{}=+*/^#−×÷]*$/u);
+  return at < 0 ? f(x) : f(x.slice(0, at)) + x.slice(at);
+ };
+ const write = (e, v, form) => {
+  let t = copy(v), some = false;
+  const d = {};
+  for (const p of e.fields || ['']) {
+   const words = e.words && e.words[p] ? new RegExp(e.words[p], 'u') : null;
+   t = mapPath(t, p ? p.split('.') : [], (x, at) => {
+    const word = !!words && words.test(x), y = word ? x : through(x, form.toEngine);
+    if (word ? /[.,;]/.test(x) : through(y, form.toShown) !== x) {
+     d[at] = x;
+     some = true;
     }
-    const entry = (key) => {
-        if (typeof key !== 'string')
-            return null;
-        const e = exact.get(key);
-        if (e)
-            return e;
-        for (const p of patterns)
-            if (p.re.test(key))
-                return p.e;
-        return null;
-    };
-    const through = (x, f) => {
-        const at = x.search(/\/\/\s*\p{L}[^-\d()[\]{}=+*/^#−×÷]*$/u);
-        return at < 0 ? f(x) : f(x.slice(0, at)) + x.slice(at);
-    };
-    const write = (e, v, form) => {
-        let t = copy(v), some = false;
-        const d = {};
-        for (const p of e.fields || ['']) {
-            const words = e.words && e.words[p] ? new RegExp(e.words[p], 'u') : null;
-            t = mapPath(t, p ? p.split('.') : [], (x, at) => {
-                const word = !!words && words.test(x), y = word ? x : through(x, form.toEngine);
-                if (word ? /[.,;]/.test(x) : through(y, form.toShown) !== x) {
-                    d[at] = x;
-                    some = true;
-                }
-                return y;
-            });
-        }
-        return some ? { t, d } : { t };
-    };
-    const read = (e, t, kept, form) => {
-        const d = isObject(kept.d) ? kept.d : {};
-        let out = copy(t);
-        for (const p of e.fields || [''])
-            out = mapPath(out, p ? p.split('.') : [], (y, at) => {
-                const x = Object.prototype.hasOwnProperty.call(d, at) ? d[at] : null;
-                return typeof x === 'string' && (kept.nf === form.nf || x === y) ? x : through(y, form.toShown);
-            });
-        return out;
-    };
-    return Object.freeze({
-        entry,
-        keys: () => Object.keys(table),
-        fits(key, v) {
-            const e = entry(key);
-            if (!e)
-                return false;
-            if (e.kind === 'flag')
-                return typeof v === 'boolean';
-            if (e.kind === 'count')
-                return typeof v === 'number' && isFinite(v);
-            if (e.kind === 'text' || e.kind === 'expr')
-                return typeof v === 'string';
-            if (e.kind === 'table')
-                return isObject(v) || typeof v === 'string' || v === null;
-            return v !== undefined;
-        },
-        encode(key, v, form) {
-            const e = entry(key);
-            if (!e || (e.kind !== 'expr' && e.kind !== 'table') || (e.kind === 'table' && e.own))
-                return v;
-            if (e.kind === 'expr' ? typeof v !== 'string' : !isObject(v))
-                return v;
-            const { t, d } = write(e, v, form);
-            return Object.assign({ kept: 1, nf: form.nf }, e.kind === 'expr' ? { e: t } : { t }, d ? { d } : {});
-        },
-        resetKeys(part, present) {
-            const out = [];
-            for (const [key, e] of exact)
-                if (e.part === part)
-                    out.push(key);
-            for (const key of present || [])
-                if (typeof key === 'string' && !exact.has(key) && out.indexOf(key) < 0) {
-                    const e = entry(key);
-                    if (e && e.part === part)
-                        out.push(key);
-                }
-            return out;
-        },
-        filePart(key) {
-            const e = entry(key);
-            return e && e.part && e.file !== false ? e.part : '';
-        },
-        decode(key, stored, form) {
-            const e = entry(key);
-            if (!e || !isKept(stored) || (e.kind !== 'expr' && e.kind !== 'table') || (e.kind === 'table' && e.own))
-                return stored;
-            if (e.kind === 'expr')
-                return typeof stored.e === 'string' ? read(e, stored.e, stored, form) : stored;
-            return isObject(stored.t) ? read(e, stored.t, stored, form) : stored;
-        }
-    });
+    return y;
+   });
+  }
+  return some ? { t, d } : { t };
+ };
+ const read = (e, t, kept, form) => {
+  const d = isObject(kept.d) ? kept.d : {};
+  let out = copy(t);
+  for (const p of e.fields || [''])
+   out = mapPath(out, p ? p.split('.') : [], (y, at) => {
+    const x = Object.prototype.hasOwnProperty.call(d, at) ? d[at] : null;
+    return typeof x === 'string' && (kept.nf === form.nf || x === y) ? x : through(y, form.toShown);
+   });
+  return out;
+ };
+ return Object.freeze({
+  entry,
+  keys: () => Object.keys(table),
+  fits(key, v) {
+   const e = entry(key);
+   if (!e)
+    return false;
+   if (e.kind === 'flag')
+    return typeof v === 'boolean';
+   if (e.kind === 'count')
+    return typeof v === 'number' && isFinite(v);
+   if (e.kind === 'text' || e.kind === 'expr')
+    return typeof v === 'string';
+   if (e.kind === 'table')
+    return isObject(v) || typeof v === 'string' || v === null;
+   return v !== undefined;
+  },
+  encode(key, v, form) {
+   const e = entry(key);
+   if (!e || (e.kind !== 'expr' && e.kind !== 'table') || (e.kind === 'table' && e.own))
+    return v;
+   if (e.kind === 'expr' ? typeof v !== 'string' : !isObject(v))
+    return v;
+   const { t, d } = write(e, v, form);
+   return Object.assign({ kept: 1, nf: form.nf }, e.kind === 'expr' ? { e: t } : { t }, d ? { d } : {});
+  },
+  resetKeys(part, present) {
+   const out = [];
+   for (const [key, e] of exact)
+    if (e.part === part)
+     out.push(key);
+   for (const key of present || [])
+    if (typeof key === 'string' && !exact.has(key) && out.indexOf(key) < 0) {
+     const e = entry(key);
+     if (e && e.part === part)
+      out.push(key);
+    }
+   return out;
+  },
+  filePart(key) {
+   const e = entry(key);
+   return e && e.part && e.file !== false ? e.part : '';
+  },
+  decode(key, stored, form) {
+   const e = entry(key);
+   if (!e || !isKept(stored) || (e.kind !== 'expr' && e.kind !== 'table') || (e.kind === 'table' && e.own))
+    return stored;
+   if (e.kind === 'expr')
+    return typeof stored.e === 'string' ? read(e, stored.e, stored, form) : stored;
+   return isObject(stored.t) ? read(e, stored.t, stored, form) : stored;
+  }
+ });
 }
 const k = (kind, part, more) => Object.freeze(Object.assign({ kind, part }, more || {}));
 const t = (part, ...fields) => k('table', part, { fields: Object.freeze(fields) });
@@ -3141,42 +3139,42 @@ const CELL = new RegExp(CELL_WORDS, 'u');
 const cellWord = (text) => CELL.test(text);
 const TOOL_WORDS = '^(?!(?![^]*(?:([.,])\\d+\\1\\d|[.,;]{2}))(?=\\D*\\d)(?:(?=[^]*\\d[.,]\\d)[\\s\\d.,;()+−–-]+|\\s*[+−–-]?\\d*(?:[.,]\\d+)?(?:[eE][+−-]?\\d+)?\\s*[^\\d.,;:=|(){}\\[\\]\\n]*)$)';
 const PAGE_KEYS = Object.freeze({
-    'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('data', 'history'),
-    'qalc.memory': k('data', 'history'), 'qalc.ansnos': k('data', 'history'), 'qalc.histimport': k('count', 'history', { file: false }),
-    'qalc.notes': k('table', 'notes', { fields: Object.freeze(['memos.*.lines.*', 'memos.*.table.rows.*.*', 'memos.*.table.cols.*.f']), words: Object.freeze({ 'memos.*.lines.*': COMMENT, 'memos.*.table.rows.*.*': CELL_WORDS }) }),
-    'qalc.practice.redo': k('data', 'study'), 'qalc.physics.own': t('study', '*.eq'), 'qalc.tool.physics': t('study', 'vals.*.*', 'own.eq', 'own.vals.*'),
-    'qalc.tool.practice': k('data', 'study'), 'qalc.learn': k('data', 'study'), 'qalc.symlearned': k('data', 'study'),
-    'qalc.settings': k('data', 'settings'), 'qalc.touched': k('data', 'settings'), 'qalc.lang': k('text', 'settings'),
-    'qalc.langsys': k('text', 'settings', { file: false }),
-    'qalc.conv.recent': k('data', 'settings'), 'qalc.tools.recent': k('data', 'settings'), 'qalc.lists.tab': k('text', 'settings'),
-    'qalc.area.mode': k('text', 'settings'), 'qalc.vol.signed': k('flag', 'settings'), 'qalc.tablecopy': k('text', 'settings'),
-    'qalc.tbopen': k('flag', 'settings'), 'qalc.symfield': k('text', 'settings'), 'qalc.sympins': k('data', 'settings'),
-    'qalc.symrecent': k('data', 'settings'), 'qalc.symreplace': k('flag', 'settings'), 'qalc.prog': k('data', 'settings'),
-    'qalc.plot.mode': k('text', 'settings'), 'qalc.plot.equal': k('flag', 'settings'), 'qalc.plot.sliders': k('data', 'settings'),
-    'qalc.plot3d.res': k('text', 'settings'), 'qalc.plot3d.rims': k('data', 'settings'), 'qalc.plot3d.see': k('data', 'settings'),
-    'qalc.plot3d.sliders': k('data', 'settings'), 'qalc.digits.*': k('data', 'settings'), 'qalc.tool.fmt0': k('text', 'settings'),
-    'qalc.plot.exprs': k('expr', 'settings'), 'qalc.plot.min': k('expr', 'settings'), 'qalc.plot.max': k('expr', 'settings'),
-    'qalc.plot.param.min': k('expr', 'settings'), 'qalc.plot.param.max': k('expr', 'settings'), 'qalc.plot.polar.min': k('expr', 'settings'),
-    'qalc.plot.polar.max': k('expr', 'settings'), 'qalc.plot3d.exprs': k('expr', 'settings'), 'qalc.plot3d.xmin': k('expr', 'settings'),
-    'qalc.plot3d.xmax': k('expr', 'settings'), 'qalc.plot3d.ymin': k('expr', 'settings'), 'qalc.plot3d.ymax': k('expr', 'settings'),
-    'qalc.area': t('settings', 'a', 'b'),
-    'qalc.conv': t('settings', 'va', 'vb'), 'qalc.plot.equalFor': t('settings', 'exprs'), 'qalc.plot3d.equal': t('settings', 'exprs'),
-    'qalc.tool.vtable': t('settings', 'a', 'b', 'step'), 'qalc.stl': t('settings', 'mm'), 'qalc.rev': t('settings', 'k', 'sk', 'own'),
-    'qalc.vol.custom': t('settings', 'vals.*.*'), 'qalc.shapes': t('settings', 'v.*.*', 'amt.*', 'dv'),
-    'qalc.profile': t('settings', 'shrink', 'rows.*.*', 'inner.*.*', 'dv'), 'qalc.sections': t('settings', 'rows.*.*', 'a', 'b', 'grid.*.*'),
-    'qalc.forms': t('settings', '*.vals.*'),
-    'qalc.stats': k('table', 'settings', { own: 'fmt' }), 'qalc.tool.*': k('table', 'settings', { own: 'f' }),
-    'qalc.it.setvars': k('data', 'defs'), 'qalc.it.code': k('text', 'settings'), 'qalc.it.stepsopen': k('flag', 'settings'),
-    'qalc.it.*': k('table', 'settings', { fields: Object.freeze(['*', 'v.*.*']), words: Object.freeze({ '*': TOOL_WORDS, 'v.*.*': TOOL_WORDS }) }),
-    'qalc.ar': t('settings', 'mat.own'),
-    'qalc.ansFromPage': k('flag', null), 'qalc.defaults115': k('flag', null), 'qalc.hedittip': k('flag', null), 'qalc.moved112': k('flag', null),
-    'qalc.natural122': k('flag', null), 'qalc.plot.ok': k('flag', null), 'qalc.plot3d.ok': k('flag', null), 'qalc.rev3dfree': k('flag', null),
-    'qalc.revhint': k('flag', null), 'qalc.shape3dfree': k('flag', null), 'qalc.angle221': k('flag', null),
-    'qalc.langinit': k('count', null), 'qalc.rates.try': k('count', null), 'qalc.backup.last': k('count', null), 'qalc.backup.saving': k('count', null),
-    'qalc.trycadon': k('count', null), 'qalc.news': k('text', null), 'qalc.mark122': k('text', null), 'qalc.backuptip': k('text', null),
-    'qalc.skintip': k('text', null), 'qalc.try3d': k('text', null), 'qalc.trycad': k('text', null), 'qalc.review': k('data', null),
-    'qalc.rpn': k('data', null), 'qalc.resetundo': k('data', null), 'qalc.resetstep': k('data', null),
-    'qalc.nfcache': k('data', null), 'qalc.dev.*': k('text', null), 'qalc.tempfuncs': k('data', null)
+ 'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('data', 'history'),
+ 'qalc.memory': k('data', 'history'), 'qalc.ansnos': k('data', 'history'), 'qalc.histimport': k('count', 'history', { file: false }),
+ 'qalc.notes': k('table', 'notes', { fields: Object.freeze(['memos.*.lines.*', 'memos.*.table.rows.*.*', 'memos.*.table.cols.*.f']), words: Object.freeze({ 'memos.*.lines.*': COMMENT, 'memos.*.table.rows.*.*': CELL_WORDS }) }),
+ 'qalc.practice.redo': k('data', 'study'), 'qalc.physics.own': t('study', '*.eq'), 'qalc.tool.physics': t('study', 'vals.*.*', 'own.eq', 'own.vals.*'),
+ 'qalc.tool.practice': k('data', 'study'), 'qalc.learn': k('data', 'study'), 'qalc.symlearned': k('data', 'study'),
+ 'qalc.settings': k('data', 'settings'), 'qalc.touched': k('data', 'settings'), 'qalc.lang': k('text', 'settings'),
+ 'qalc.langsys': k('text', 'settings', { file: false }),
+ 'qalc.conv.recent': k('data', 'settings'), 'qalc.tools.recent': k('data', 'settings'), 'qalc.lists.tab': k('text', 'settings'),
+ 'qalc.area.mode': k('text', 'settings'), 'qalc.vol.signed': k('flag', 'settings'), 'qalc.tablecopy': k('text', 'settings'),
+ 'qalc.tbopen': k('flag', 'settings'), 'qalc.symfield': k('text', 'settings'), 'qalc.sympins': k('data', 'settings'),
+ 'qalc.symrecent': k('data', 'settings'), 'qalc.symreplace': k('flag', 'settings'), 'qalc.prog': k('data', 'settings'),
+ 'qalc.plot.mode': k('text', 'settings'), 'qalc.plot.equal': k('flag', 'settings'), 'qalc.plot.sliders': k('data', 'settings'),
+ 'qalc.plot3d.res': k('text', 'settings'), 'qalc.plot3d.rims': k('data', 'settings'), 'qalc.plot3d.see': k('data', 'settings'),
+ 'qalc.plot3d.sliders': k('data', 'settings'), 'qalc.digits.*': k('data', 'settings'), 'qalc.tool.fmt0': k('text', 'settings'),
+ 'qalc.plot.exprs': k('expr', 'settings'), 'qalc.plot.min': k('expr', 'settings'), 'qalc.plot.max': k('expr', 'settings'),
+ 'qalc.plot.param.min': k('expr', 'settings'), 'qalc.plot.param.max': k('expr', 'settings'), 'qalc.plot.polar.min': k('expr', 'settings'),
+ 'qalc.plot.polar.max': k('expr', 'settings'), 'qalc.plot3d.exprs': k('expr', 'settings'), 'qalc.plot3d.xmin': k('expr', 'settings'),
+ 'qalc.plot3d.xmax': k('expr', 'settings'), 'qalc.plot3d.ymin': k('expr', 'settings'), 'qalc.plot3d.ymax': k('expr', 'settings'),
+ 'qalc.area': t('settings', 'a', 'b'),
+ 'qalc.conv': t('settings', 'va', 'vb'), 'qalc.plot.equalFor': t('settings', 'exprs'), 'qalc.plot3d.equal': t('settings', 'exprs'),
+ 'qalc.tool.vtable': t('settings', 'a', 'b', 'step'), 'qalc.stl': t('settings', 'mm'), 'qalc.rev': t('settings', 'k', 'sk', 'own'),
+ 'qalc.vol.custom': t('settings', 'vals.*.*'), 'qalc.shapes': t('settings', 'v.*.*', 'amt.*', 'dv'),
+ 'qalc.profile': t('settings', 'shrink', 'rows.*.*', 'inner.*.*', 'dv'), 'qalc.sections': t('settings', 'rows.*.*', 'a', 'b', 'grid.*.*'),
+ 'qalc.forms': t('settings', '*.vals.*'),
+ 'qalc.stats': k('table', 'settings', { own: 'fmt' }), 'qalc.tool.*': k('table', 'settings', { own: 'f' }),
+ 'qalc.it.setvars': k('data', 'defs'), 'qalc.it.code': k('text', 'settings'), 'qalc.it.stepsopen': k('flag', 'settings'),
+ 'qalc.it.*': k('table', 'settings', { fields: Object.freeze(['*', 'v.*.*']), words: Object.freeze({ '*': TOOL_WORDS, 'v.*.*': TOOL_WORDS }) }),
+ 'qalc.ar': t('settings', 'mat.own'),
+ 'qalc.ansFromPage': k('flag', null), 'qalc.defaults115': k('flag', null), 'qalc.hedittip': k('flag', null), 'qalc.moved112': k('flag', null),
+ 'qalc.natural122': k('flag', null), 'qalc.plot.ok': k('flag', null), 'qalc.plot3d.ok': k('flag', null), 'qalc.rev3dfree': k('flag', null),
+ 'qalc.revhint': k('flag', null), 'qalc.shape3dfree': k('flag', null), 'qalc.angle221': k('flag', null),
+ 'qalc.langinit': k('count', null), 'qalc.rates.try': k('count', null), 'qalc.backup.last': k('count', null), 'qalc.backup.saving': k('count', null),
+ 'qalc.trycadon': k('count', null), 'qalc.news': k('text', null), 'qalc.mark122': k('text', null), 'qalc.backuptip': k('text', null),
+ 'qalc.skintip': k('text', null), 'qalc.try3d': k('text', null), 'qalc.trycad': k('text', null), 'qalc.review': k('data', null),
+ 'qalc.rpn': k('data', null), 'qalc.resetundo': k('data', null), 'qalc.resetstep': k('data', null),
+ 'qalc.nfcache': k('data', null), 'qalc.dev.*': k('text', null), 'qalc.tempfuncs': k('data', null)
 });
 return Object.freeze({ registry, cellWord, PAGE_KEYS });
 })();
@@ -3184,49 +3182,49 @@ return Object.freeze({ registry, cellWord, PAGE_KEYS });
 core.result = (function () {
 var parseDec = core.numbers.parseDec, decEq = core.numbers.decEq, decText = core.numbers.decText, fitsShown = core.numbers.fitsShown;
 function shownDec(shown) {
-    const d = parseDec(plain(shown));
-    return d ? decText(d) : null;
+ const d = parseDec(plain(shown));
+ return d ? decText(d) : null;
 }
 const plain = (shown) => String(shown == null ? '' : shown).replace(/\s*(?:円|%)$/, '').replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/×10\^([+-]?\d+)$/, 'e$1');
 function isShownRounded(shown, value) {
-    return !decEq(plain(shown), value);
+ return !decEq(plain(shown), value);
 }
 function valueForNext(r) {
-    if (r.exact !== null && parseDec(r.exact))
-        return r.exact;
-    if (r.approx)
-        return null;
-    return shownDec(r.shown);
+ if (r.exact !== null && parseDec(r.exact))
+  return r.exact;
+ if (r.approx)
+  return null;
+ return shownDec(r.shown);
 }
 function roundingOf(value, shown) {
-    const s = shownDec(shown), raw = plain(shown);
-    if (s === null || !parseDec(value))
-        return null;
-    const t = /^[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(raw) ? raw.replace(/^\+/, '') : s;
-    for (const how of ['near', 'down', 'up'])
-        if (fitsShown(value, t, how))
-            return how;
-    return null;
+ const s = shownDec(shown), raw = plain(shown);
+ if (s === null || !parseDec(value))
+  return null;
+ const t = /^[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(raw) ? raw.replace(/^\+/, '') : s;
+ for (const how of ['near', 'down', 'up'])
+  if (fitsShown(value, t, how))
+   return how;
+ return null;
 }
 const SIGNED_DEC = /^[−-]?\d+(?:\.\d+)?(?:[eE][−+-]?\d+)?$/;
 function exactOperand(t) {
-    const s = String(t == null ? '' : t).trim();
-    if (!s)
-        return { kind: 'unavailable', reason: 'text' };
-    return SIGNED_DEC.test(s) ? { kind: 'decimal', text: s } : { kind: 'exactExpr', engineText: s };
+ const s = String(t == null ? '' : t).trim();
+ if (!s)
+  return { kind: 'unavailable', reason: 'text' };
+ return SIGNED_DEC.test(s) ? { kind: 'decimal', text: s } : { kind: 'exactExpr', engineText: s };
 }
 function approxOperand(center, radius, digits) {
-    if (!SIGNED_DEC.test(center) || !SIGNED_DEC.test(radius))
-        throw new RangeError('approxOperand: two decimals, not ' + JSON.stringify([center, radius]));
-    return { kind: 'approx', center, radius, digits };
+ if (!SIGNED_DEC.test(center) || !SIGNED_DEC.test(radius))
+  throw new RangeError('approxOperand: two decimals, not ' + JSON.stringify([center, radius]));
+ return { kind: 'approx', center, radius, digits };
 }
 function noOperand(reason) { return { kind: 'unavailable', reason }; }
 function operandText(op) {
-    return op.kind === 'decimal' ? op.text : op.kind === 'exactExpr' ? op.engineText : op.kind === 'approx' ? op.center + '±' + op.radius : null;
+ return op.kind === 'decimal' ? op.text : op.kind === 'exactExpr' ? op.engineText : op.kind === 'approx' ? op.center + '±' + op.radius : null;
 }
 function operandDecimal(op) {
-    const t = op.kind === 'decimal' ? op.text : op.kind === 'approx' ? op.center : null;
-    return t === null ? null : t.replace(/−/g, '-');
+ const t = op.kind === 'decimal' ? op.text : op.kind === 'approx' ? op.center : null;
+ return t === null ? null : t.replace(/−/g, '-');
 }
 return Object.freeze({ shownDec, isShownRounded, valueForNext, roundingOf, exactOperand, approxOperand, noOperand, operandText, operandDecimal });
 })();
@@ -3235,29 +3233,29 @@ core.settings = (function () {
 const text = (v, d) => (typeof v === 'string' ? v : d);
 const whole = (v, d) => (typeof v === 'number' && Number.isSafeInteger(v) ? v : d);
 function snapshot(src) {
-    if (!src || !src.nf || typeof src.nf.dec !== 'string' || typeof src.nf.group !== 'string')
-        throw new TypeError('snapshot: a number format { dec, group } is needed');
-    if (!src.money || typeof src.money.cur !== 'string' || !Number.isSafeInteger(src.money.dec) || src.money.dec < 0 || src.money.dec > 4)
-        throw new TypeError('snapshot: the money { cur, dec 0 to 4 } is needed');
-    const s = src.settings || {};
-    return Object.freeze({
-        nf: Object.freeze({ dec: src.nf.dec, group: src.nf.group }),
-        money: Object.freeze({ cur: src.money.cur, dec: src.money.dec }),
-        lang: text(src.lang, 'en'),
-        angle: text(s.angle, 'rad'),
-        display: Object.freeze({ digits: whole(s.precision, 15), maxDecimals: whole(s.max_decimals, -1), grouping: s.grouping !== false, notation: text(s.notation, 'auto'), fraction: text(s.fraction, 'auto') }),
-        calc: Object.freeze({ precision: whole(s.precision, 15), approx: text(s.approx, 'auto'), complex: text(s.complex, 'rect'), units: text(s.units, 'optimal') }),
-        pro: src.pro === true
-    });
+ if (!src || !src.nf || typeof src.nf.dec !== 'string' || typeof src.nf.group !== 'string')
+  throw new TypeError('snapshot: a number format { dec, group } is needed');
+ if (!src.money || typeof src.money.cur !== 'string' || !Number.isSafeInteger(src.money.dec) || src.money.dec < 0 || src.money.dec > 4)
+  throw new TypeError('snapshot: the money { cur, dec 0 to 4 } is needed');
+ const s = src.settings || {};
+ return Object.freeze({
+  nf: Object.freeze({ dec: src.nf.dec, group: src.nf.group }),
+  money: Object.freeze({ cur: src.money.cur, dec: src.money.dec }),
+  lang: text(src.lang, 'en'),
+  angle: text(s.angle, 'rad'),
+  display: Object.freeze({ digits: whole(s.precision, 15), maxDecimals: whole(s.max_decimals, -1), grouping: s.grouping !== false, notation: text(s.notation, 'auto'), fraction: text(s.fraction, 'auto') }),
+  calc: Object.freeze({ precision: whole(s.precision, 15), approx: text(s.approx, 'auto'), complex: text(s.complex, 'rect'), units: text(s.units, 'optimal') }),
+  pro: src.pro === true
+ });
 }
 function touchedNames(v, known) {
-    if (!Array.isArray(v))
-        return null;
-    const out = [];
-    for (const k of v)
-        if (typeof k === 'string' && known.includes(k) && !out.includes(k))
-            out.push(k);
-    return out;
+ if (!Array.isArray(v))
+  return null;
+ const out = [];
+ for (const k of v)
+  if (typeof k === 'string' && known.includes(k) && !out.includes(k))
+   out.push(k);
+ return out;
 }
 return Object.freeze({ snapshot, touchedNames });
 })();
@@ -3265,93 +3263,93 @@ return Object.freeze({ snapshot, touchedNames });
 core.shop = (function () {
 var exactDec = core.numbers.exactDec, roundExact = core.numbers.roundExact, decOf = core.numbers.decOf, decText = core.numbers.decText, decAdd = core.numbers.decAdd, decMul = core.numbers.decMul, decCmp = core.numbers.decCmp, exprText = core.numbers.exprText, frac = core.numbers.frac, dec = core.numbers.dec;
 function toMoney(m) {
-    return m && Number.isInteger(m.dec) && m.dec >= 0 && m.dec <= 4 ? Object.freeze({ dec: m.dec }) : null;
+ return m && Number.isInteger(m.dec) && m.dec >= 0 && m.dec <= 4 ? Object.freeze({ dec: m.dec }) : null;
 }
 const mustMoney = (m) => { const c = toMoney(m); if (!c)
-    throw new RangeError('money: decimals 0 to 4, not ' + JSON.stringify(m)); return c; };
+ throw new RangeError('money: decimals 0 to 4, not ' + JSON.stringify(m)); return c; };
 function toPeople(t) {
-    const d = decOf(t);
-    if (!d || d.e < 0)
-        return null;
-    const n = d.m * 10n ** BigInt(d.e);
-    return n >= 1n ? n : null;
+ const d = decOf(t);
+ if (!d || d.e < 0)
+  return null;
+ const n = d.m * 10n ** BigInt(d.e);
+ return n >= 1n ? n : null;
 }
 function toAmountDec(t) { const d = decOf(t); return d && d.m >= 0n ? d : null; }
 function toRate(t, open) {
-    const d = decOf(t), c = d ? decCmp(d, dec(100n, 0)) : 1;
-    return d && d.m >= 0n && (open ? c < 0 : c <= 0) ? d : null;
+ const d = decOf(t), c = d ? decCmp(d, dec(100n, 0)) : 1;
+ return d && d.m >= 0n && (open ? c < 0 : c <= 0) ? d : null;
 }
 function toStep(t) { const d = decOf(t); return d && d.m > 0n ? d : null; }
 function moneyStepText(money) { const m = mustMoney(money); return m.dec ? '0.' + '0'.repeat(m.dec - 1) + '1' : '1'; }
 function moneyScale(money) { const m = mustMoney(money); const p = '1' + '0'.repeat(m.dec); return m.dec ? ' × ' + p + ') / ' + p : ')'; }
 function roundFn(mode) { return mode === 'down' ? 'floor' : mode === 'up' ? 'ceil' : 'round'; }
 const mustFrac = (t) => { const f = exactDec(t); if (!f)
-    throw new RangeError('a box not checked as a decimal'); return f; };
+ throw new RangeError('a box not checked as a decimal'); return f; };
 const decOfAmount = (a) => (a.kind === 'num' ? a.dec : a.kind === 'empty' ? '0' : null);
 function price(q, money) {
-    const M = toMoney(money);
-    if (!M)
-        return { bad: 'money' };
-    const pt = q.price.kind === 'num' ? q.price.dec : null, P0 = pt === null ? null : toAmountDec(pt);
-    if (pt === null || !P0)
-        return { bad: 'price' };
-    const tt = decOfAmount(q.tax), T0 = tt === null ? null : toRate(tt, true);
-    if (tt === null || !T0)
-        return { bad: 'tax' };
-    const ot = q.add ? decOfAmount(q.off) : '0', o2t = q.add ? decOfAmount(q.off2) : '0';
-    const O0 = ot === null ? null : toRate(ot, false), O20 = o2t === null ? null : toRate(o2t, false);
-    if (!O0 || !O20)
-        return { bad: O0 ? 'off2' : 'off' };
-    const oT = ot, o2T = o2t;
-    const u = moneyStepText(M), fn = roundFn(q.mode), m = q.mode, scale = moneyScale(M);
-    const P = mustFrac(pt), T = mustFrac(tt), O = mustFrac(oT), O2 = mustFrac(o2T);
-    const mul = (a, b) => frac(a[0] * b[0], a[1] * b[1]);
-    const less = (p) => frac(100n * p[1] - p[0], 100n * p[1]);
-    const more = (p) => frac(100n * p[1] + p[0], 100n * p[1]);
-    const units = (r) => decText(dec(r, -M.dec));
-    if (q.add) {
-        const afterF = mul(mul(P, less(O)), less(O2)), after = roundExact(afterF, m, u).r, total = roundExact(mul(afterF, more(T)), m, u).r;
-        const disc = `${exprText(pt)}${oT !== '0' ? ` × (1 − ${exprText(oT)}%)` : ''}${o2T !== '0' ? ` × (1 − ${exprText(o2T)}%)` : ''}`;
-        return { add: true, total: units(total), after: units(after), tax: units(total - after), saved: units(roundExact(mul(P, more(T)), m, u).r - total),
-            totalExpr: `${fn}(${disc} × (1 + ${exprText(tt)}%)${scale}`, afterExpr: `${fn}(${disc}${scale}` };
-    }
-    const before = roundExact(frac(P[0] * 100n * T[1], P[1] * (100n * T[1] + T[0])), m, u).r;
-    return { add: false, before: units(before), tax: decText(decAdd(P0, dec(-before, -M.dec))),
-        beforeExpr: `${fn}(${exprText(pt)} / (1 + ${exprText(tt)}%)${scale}` };
+ const M = toMoney(money);
+ if (!M)
+  return { bad: 'money' };
+ const pt = q.price.kind === 'num' ? q.price.dec : null, P0 = pt === null ? null : toAmountDec(pt);
+ if (pt === null || !P0)
+  return { bad: 'price' };
+ const tt = decOfAmount(q.tax), T0 = tt === null ? null : toRate(tt, true);
+ if (tt === null || !T0)
+  return { bad: 'tax' };
+ const ot = q.add ? decOfAmount(q.off) : '0', o2t = q.add ? decOfAmount(q.off2) : '0';
+ const O0 = ot === null ? null : toRate(ot, false), O20 = o2t === null ? null : toRate(o2t, false);
+ if (!O0 || !O20)
+  return { bad: O0 ? 'off2' : 'off' };
+ const oT = ot, o2T = o2t;
+ const u = moneyStepText(M), fn = roundFn(q.mode), m = q.mode, scale = moneyScale(M);
+ const P = mustFrac(pt), T = mustFrac(tt), O = mustFrac(oT), O2 = mustFrac(o2T);
+ const mul = (a, b) => frac(a[0] * b[0], a[1] * b[1]);
+ const less = (p) => frac(100n * p[1] - p[0], 100n * p[1]);
+ const more = (p) => frac(100n * p[1] + p[0], 100n * p[1]);
+ const units = (r) => decText(dec(r, -M.dec));
+ if (q.add) {
+  const afterF = mul(mul(P, less(O)), less(O2)), after = roundExact(afterF, m, u).r, total = roundExact(mul(afterF, more(T)), m, u).r;
+  const disc = `${exprText(pt)}${oT !== '0' ? ` × (1 − ${exprText(oT)}%)` : ''}${o2T !== '0' ? ` × (1 − ${exprText(o2T)}%)` : ''}`;
+  return { add: true, total: units(total), after: units(after), tax: units(total - after), saved: units(roundExact(mul(P, more(T)), m, u).r - total),
+   totalExpr: `${fn}(${disc} × (1 + ${exprText(tt)}%)${scale}`, afterExpr: `${fn}(${disc}${scale}` };
+ }
+ const before = roundExact(frac(P[0] * 100n * T[1], P[1] * (100n * T[1] + T[0])), m, u).r;
+ return { add: false, before: units(before), tax: decText(decAdd(P0, dec(-before, -M.dec))),
+  beforeExpr: `${fn}(${exprText(pt)} / (1 + ${exprText(tt)}%)${scale}` };
 }
 function split(t, n, u) {
-    const T = t.kind === 'num' ? toAmountDec(t.dec) : null;
-    if (!T)
-        return { bad: 'total' };
-    const N = n.kind === 'num' ? toPeople(n.dec) : null;
-    if (!N)
-        return { bad: 'n' };
-    const U = toStep(u);
-    if (!U)
-        return { bad: 'unit' };
-    const people = dec(N, 0);
-    const per = decMul(people, U), e = Math.min(T.e, per.e);
-    const x = T.m * 10n ** BigInt(T.e - e), y = per.m * 10n ** BigInt(per.e - e);
-    const downK = x / y, upK = x % y === 0n ? downK : downK + 1n;
-    const up = decMul(dec(upK, 0), U), down = decMul(dec(downK, 0), U);
-    const nT = exprText(decText(people)), uT = exprText(decText(U)), tT = exprText(decText(T));
-    return { up: decText(up), down: decText(down), over: decText(decAdd(decMul(up, people), dec(-T.m, T.e))), short: decText(decAdd(T, dec(-decMul(down, people).m, down.e))),
-        upExpr: `ceil(${tT} / ${nT} / ${uT}) × ${uT}`, downExpr: `floor(${tT} / ${nT} / ${uT}) × ${uT}` };
+ const T = t.kind === 'num' ? toAmountDec(t.dec) : null;
+ if (!T)
+  return { bad: 'total' };
+ const N = n.kind === 'num' ? toPeople(n.dec) : null;
+ if (!N)
+  return { bad: 'n' };
+ const U = toStep(u);
+ if (!U)
+  return { bad: 'unit' };
+ const people = dec(N, 0);
+ const per = decMul(people, U), e = Math.min(T.e, per.e);
+ const x = T.m * 10n ** BigInt(T.e - e), y = per.m * 10n ** BigInt(per.e - e);
+ const downK = x / y, upK = x % y === 0n ? downK : downK + 1n;
+ const up = decMul(dec(upK, 0), U), down = decMul(dec(downK, 0), U);
+ const nT = exprText(decText(people)), uT = exprText(decText(U)), tT = exprText(decText(T));
+ return { up: decText(up), down: decText(down), over: decText(decAdd(decMul(up, people), dec(-T.m, T.e))), short: decText(decAdd(T, dec(-decMul(down, people).m, down.e))),
+  upExpr: `ceil(${tT} / ${nT} / ${uT}) × ${uT}`, downExpr: `floor(${tT} / ${nT} / ${uT}) × ${uT}` };
 }
 function splitExact(t, n, money) {
-    const M = toMoney(money), d = toAmountDec(t), N = toPeople(n);
-    if (!M || !d || !N)
-        return null;
-    const k = d.e + M.dec;
-    if (k < 0 && d.m % (10n ** BigInt(-k)) !== 0n)
-        return null;
-    const big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k);
-    return { total: big, share: big / N, more: big % N, people: N };
+ const M = toMoney(money), d = toAmountDec(t), N = toPeople(n);
+ if (!M || !d || !N)
+  return null;
+ const k = d.e + M.dec;
+ if (k < 0 && d.m % (10n ** BigInt(-k)) !== 0n)
+  return null;
+ const big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k);
+ return { total: big, share: big / N, more: big % N, people: N };
 }
 function unitsText(a, money) {
-    const D = mustMoney(money).dec, U = 10n ** BigInt(D);
-    const neg = a < 0n, b = neg ? -a : a;
-    return (neg ? '-' : '') + (D ? (b / U) + '.' + String(b % U).padStart(D, '0') : String(b));
+ const D = mustMoney(money).dec, U = 10n ** BigInt(D);
+ const neg = a < 0n, b = neg ? -a : a;
+ return (neg ? '-' : '') + (D ? (b / U) + '.' + String(b % U).padStart(D, '0') : String(b));
 }
 return Object.freeze({ toMoney, toPeople, toAmountDec, toRate, toStep, moneyStepText, moneyScale, roundFn, price, split, splitExact, unitsText });
 })();
@@ -3362,253 +3360,253 @@ var closeOf = core.symbols.closeOf, givenNames = core.symbols.givenNames;
 var BARE_NAMES = core.functions.BARE_NAMES, OTHER_NAMES = core.functions.OTHER_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, isBare = core.functions.isBare, isOther = core.functions.isOther;
 const NAMES = [...BARE_NAMES, ...OTHER_NAMES].sort((a, b) => b.length - a.length), INFIX = new Set(INFIX_NAMES);
 const UNITS = new Set(('Ba Bq Ci Da EB GB Gy Ha Hz MB Mx Np Oe PB PS Pa Rd Ry St Sv TB Wb au bu cL cP cd ch cm dB dL dd dm dr eV fc ft gf gi gr ha hg hp in kB kJ kg km lb li lm lx ly mL mi mm nm oC oF oR oz pc ph pk pt rd sb sr th tr yd'
-    + ' atm bar bit btu cal cup deg dyn erg fur gal hph kat kph lbf min mol mph nmi ohm ozf ppm ppb psi rad rem rpm sec tex tsp ton yr day oct').split(' '));
+ + ' atm bar bit btu cal cup deg dyn erg fur gal hph kat kph lbf min mol mph nmi ohm ozf ppm ppb psi rad rem rpm sec tex tsp ton yr day oct').split(' '));
 const PREFIXED = /^(?:da|[QRYZEPTGMkhcdmuμµnpfazyrq])(?:[gmstLJWVNACKFHTSBdab]|eV|Hz|Pa|cd|lm|lx|ly|oz|Bq|Gy|Sv|Wb|mol|bar|bit|cal|rad|dyn|ohm|pc|ha|hp|ft|in|yd)$/;
 const isUnit = (w) => UNITS.has(w) || PREFIXED.test(w);
 const isFunction = (w) => isBare(w) || isOther(w) || INFIX.has(w);
 const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
 const given = (w) => { for (const n of givenNames())
-    if (n === w)
-        return true; return false; };
+ if (n === w)
+  return true; return false; };
 function factors(w, after) {
-    if (isFunction(w))
-        return 0;
-    const f = NAMES.find((n) => n.length < w.length && w.endsWith(n) && (isBare(n) || after === '('));
-    return f && !given(w) ? w.length - f.length : 0;
+ if (isFunction(w))
+  return 0;
+ const f = NAMES.find((n) => n.length < w.length && w.endsWith(n) && (isBare(n) || after === '('));
+ return f && !given(w) ? w.length - f.length : 0;
 }
 function inWord(w, v, after) {
-    if (w === v)
-        return [0];
-    if (!w.includes(v) || given(w) || isFunction(w))
-        return [];
-    const n = factors(w, after), p = n ? w.slice(0, n) : w;
-    if (/[^\p{L}]/u.test(p) || (p !== v && (CONSTANT.test(p) || (UNITS.has(p) || (isUnit(p) && !(/^[yz]/.test(p) && p.slice(1) === v))))))
-        return [];
-    if (p.length > 3 && !Array.from(p).every((c) => c === v || 'xyzπei'.includes(c)))
-        return [];
-    return Array.from(p).flatMap((c, i) => (c === v ? [i] : []));
+ if (w === v)
+  return [0];
+ if (!w.includes(v) || given(w) || isFunction(w))
+  return [];
+ const n = factors(w, after), p = n ? w.slice(0, n) : w;
+ if (/[^\p{L}]/u.test(p) || (p !== v && (CONSTANT.test(p) || (UNITS.has(p) || (isUnit(p) && !(/^[yz]/.test(p) && p.slice(1) === v))))))
+  return [];
+ if (p.length > 3 && !Array.from(p).every((c) => c === v || 'xyzπei'.includes(c)))
+  return [];
+ return Array.from(p).flatMap((c, i) => (c === v ? [i] : []));
 }
 function placesOf(s, v) {
-    const t = String(s == null ? '' : s), out = [];
-    if (!v || !t.includes(v))
-        return out;
-    for (const k of scan(t)) {
-        let a = k.a, w = t.slice(a, k.b);
-        if (k.k === 'text' && w.slice(1, -1) === v && !'xyz'.includes(v))
-            out.push({ a, b: k.b, unknown: true, word: false });
-        if (k.k !== 'name')
-            continue;
-        if (t[a - 1] === '\\') {
-            if (w === v || (v.length === 1 && w[0] === v && !/[\p{N}_]/u.test(w[1])))
-                out.push({ a: a - 1, b: a + v.length, unknown: true, word: false });
-            if (w === v)
-                continue;
-            a++;
-            w = w.slice(1);
-        }
-        for (const i of v.length === 1 ? inWord(w, v, t[k.b] || '') : w === v && t[k.b] !== '(' ? [0] : [])
-            out.push({ a: a + i, b: a + i + v.length, unknown: false, word: a + i > k.a });
-    }
-    return out;
+ const t = String(s == null ? '' : s), out = [];
+ if (!v || !t.includes(v))
+  return out;
+ for (const k of scan(t)) {
+  let a = k.a, w = t.slice(a, k.b);
+  if (k.k === 'text' && w.slice(1, -1) === v && !'xyz'.includes(v))
+   out.push({ a, b: k.b, unknown: true, word: false });
+  if (k.k !== 'name')
+   continue;
+  if (t[a - 1] === '\\') {
+   if (w === v || (v.length === 1 && w[0] === v && !/[\p{N}_]/u.test(w[1])))
+    out.push({ a: a - 1, b: a + v.length, unknown: true, word: false });
+   if (w === v)
+    continue;
+   a++;
+   w = w.slice(1);
+  }
+  for (const i of v.length === 1 ? inWord(w, v, t[k.b] || '') : w === v && t[k.b] !== '(' ? [0] : [])
+   out.push({ a: a + i, b: a + i + v.length, unknown: false, word: a + i > k.a });
+ }
+ return out;
 }
 const uses = (s, v) => placesOf(s, v).length > 0;
 function putAll(s, by) {
-    const t = String(s == null ? '' : s), all = Object.keys(by).flatMap((v) => placesOf(t, v).map((p) => ({ p, to: by[v] }))).sort((q, r) => q.p.a - r.p.a);
-    let out = '', at = 0;
-    for (const { p, to } of all) {
-        out += t.slice(at, p.a) + (p.word && to[0] === '(' ? ' × ' : '') + to;
-        at = p.b;
-    }
-    return out + t.slice(at);
+ const t = String(s == null ? '' : s), all = Object.keys(by).flatMap((v) => placesOf(t, v).map((p) => ({ p, to: by[v] }))).sort((q, r) => q.p.a - r.p.a);
+ let out = '', at = 0;
+ for (const { p, to } of all) {
+  out += t.slice(at, p.a) + (p.word && to[0] === '(' ? ' × ' : '') + to;
+  at = p.b;
+ }
+ return out + t.slice(at);
 }
 const put = (s, v, by) => putAll(s, { [v]: by });
 const unknown = (v) => (v.length > 1 ? '"' + v + '"' : 'xyz'.includes(v) ? v : '\\' + v);
 function variableIn(arg) {
-    const m = /^\s*(\\?)([\p{L}_][\p{L}\p{N}_]*)\s*$/u.exec(arg || '');
-    if (!m || /^[^a-zA-Zα-ορ-ωϕϑϵϱ_]/u.test(m[2]) || /[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(m[2]))
-        return null;
-    return m[1] || (!/^[ei]$/.test(m[2]) && (m[2] === 'C' || !CONSTANT.test(m[2])) && !isBare(m[2]) && !INFIX.has(m[2])) ? { v: m[2], unknown: !!m[1] } : null;
+ const m = /^\s*(\\?)([\p{L}_][\p{L}\p{N}_]*)\s*$/u.exec(arg || '');
+ if (!m || /^[^a-zA-Zα-ορ-ωϕϑϵϱ_]/u.test(m[2]) || /[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(m[2]))
+  return null;
+ return m[1] || (!/^[ei]$/.test(m[2]) && (m[2] === 'C' || !CONSTANT.test(m[2])) && !isBare(m[2]) && !INFIX.has(m[2])) ? { v: m[2], unknown: !!m[1] } : null;
 }
 const VARIABLE_AT = Object.freeze({ diff: [1], integrate: [3], sum: [3], product: [3], limit: [2], solve: [1], extremum: [1], newtonsolve: [2], secantsolve: [3], romberg: [5], montecarlo: [4],
-    taylor: [1], genvector: [4], coeff: [2], lcoeff: [1], tcoeff: [1], degree: [1], ldegree: [1], punit: [1], primpart: [1], pcontent: [1], bernoulli: [1], elasticity: [2], replace: [1], solve2: [2, 3], multisolve: [1], multilimit: [1],
-    select: [2], find: [2], foreach: [3, 4], for: [1, 6], while: [3], process: [1, 3, 4], processm: [1, 3, 4, 5], csum: [4, 5, 7, 8], entrywise: [2, 4, 6] });
+ taylor: [1], genvector: [4], coeff: [2], lcoeff: [1], tcoeff: [1], degree: [1], ldegree: [1], punit: [1], primpart: [1], pcontent: [1], bernoulli: [1], elasticity: [2], replace: [1], solve2: [2, 3], multisolve: [1], multilimit: [1],
+ select: [2], find: [2], foreach: [3, 4], for: [1, 6], while: [3], process: [1, 3, 4], processm: [1, 3, 4, 5], csum: [4, 5, 7, 8], entrywise: [2, 4, 6] });
 const OTHER_NAME = Object.freeze({ integral: 'integrate', '∫': 'integrate', derivative: 'diff', 'Σ': 'sum', '∑': 'sum', 'Π': 'product', '∏': 'product' });
 const WHOLE = Object.freeze(new Set(['bernoulli', 'solve2', 'multisolve', 'multilimit', 'select', 'find', 'foreach', 'for', 'while', 'process', 'processm', 'csum', 'entrywise']));
 const LIMITS = Object.freeze({ integrate: 2, sum: 2, product: 2, limit: 1 });
 const CALL = new RegExp('(' + Object.keys(VARIABLE_AT).concat(Object.keys(OTHER_NAME)).join('|') + ')[ \\u00a0]*\\(', 'giu');
 const nameOf = (w) => { const l = /^[a-z0-9]+$/i.test(w) ? w.toLowerCase() : w; return OTHER_NAME[l] || (l in VARIABLE_AT ? l : ''); };
 function variableFirst(f, args, n) {
-    const A = variableIn(args[1]), B = variableIn(args[1 + n]);
-    if (!A || !B)
-        return !!A;
-    if (A.unknown !== B.unknown)
-        return A.unknown;
-    const a = uses(f, A.v), b = uses(f, B.v);
-    if (a !== b)
-        return a;
-    if (A.v === 'x' || B.v === 'x')
-        return A.v === 'x';
-    return n === 1 || !/\p{L}/u.test(args[2]);
+ const A = variableIn(args[1]), B = variableIn(args[1 + n]);
+ if (!A || !B)
+  return !!A;
+ if (A.unknown !== B.unknown)
+  return A.unknown;
+ const a = uses(f, A.v), b = uses(f, B.v);
+ if (a !== b)
+  return a;
+ if (A.v === 'x' || B.v === 'x')
+  return A.v === 'x';
+ return n === 1 || !/\p{L}/u.test(args[2]);
 }
 function readCall(f, args) {
-    const F = args[0], n = LIMITS[f];
-    if (WHOLE.has(f)) {
-        const V = VARIABLE_AT[f].filter((k) => k < args.length).flatMap((k) => (/^\s*\[([^[\]]*)\]\s*$/.exec(args[k]) || ['', args[k]])[1].trim().split(/\s*[,;]\s*|\s+/)).map(variableIn);
-        if (!V.length || V.some((v) => !v))
-            return null;
-        return { args: args.map((t) => V.reduce((q, v) => put(q, v.v, unknown(v.v)), t)), order: false };
-    }
-    let out = args.slice(), order = false;
-    const at = VARIABLE_AT[f][0];
-    if (f === 'integrate' && args.length === 2) {
-        const V = variableIn(args[1]);
-        if (!V)
-            return null;
-        if (V.v === 'x' && uses(F, 'x'))
-            return { args: [F], order: false };
-        out = [F, ' undefined', ' undefined', ' ' + V.v];
-    }
-    else if (n && args.length >= n + 2 && args.length <= (f === 'limit' ? 4 : n + 2) && variableFirst(F, args, n)) {
-        out = [F].concat(args.slice(2, 2 + n), args[1], args.slice(2 + n));
-        order = true;
-    }
-    if (f === 'limit' && args.length === 2 && !uses(F, 'x')) {
-        const l = ['y', 'z', 'n'].find((v) => uses(F, v)) || (/\\\p{L}/u.exec(F) || [''])[0];
-        if (l)
-            return readCall(f, [F, args[1], ' ' + l]);
-    }
-    const V = variableIn(out[at]);
-    if (!V)
-        return null;
-    if (f === 'replace' && !uses(F, V.v))
-        return null;
-    out[0] = put(F, V.v, unknown(V.v));
-    out[at] = put(out[at], V.v, unknown(V.v));
-    return { args: out, order };
+ const F = args[0], n = LIMITS[f];
+ if (WHOLE.has(f)) {
+  const V = VARIABLE_AT[f].filter((k) => k < args.length).flatMap((k) => (/^\s*\[([^[\]]*)\]\s*$/.exec(args[k]) || ['', args[k]])[1].trim().split(/\s*[,;]\s*|\s+/)).map(variableIn);
+  if (!V.length || V.some((v) => !v))
+   return null;
+  return { args: args.map((t) => V.reduce((q, v) => put(q, v.v, unknown(v.v)), t)), order: false };
+ }
+ let out = args.slice(), order = false;
+ const at = VARIABLE_AT[f][0];
+ if (f === 'integrate' && args.length === 2) {
+  const V = variableIn(args[1]);
+  if (!V)
+   return null;
+  if (V.v === 'x' && uses(F, 'x'))
+   return { args: [F], order: false };
+  out = [F, ' undefined', ' undefined', ' ' + V.v];
+ }
+ else if (n && args.length >= n + 2 && args.length <= (f === 'limit' ? 4 : n + 2) && variableFirst(F, args, n)) {
+  out = [F].concat(args.slice(2, 2 + n), args[1], args.slice(2 + n));
+  order = true;
+ }
+ if (f === 'limit' && args.length === 2 && !uses(F, 'x')) {
+  const l = ['y', 'z', 'n'].find((v) => uses(F, v)) || (/\\\p{L}/u.exec(F) || [''])[0];
+  if (l)
+   return readCall(f, [F, args[1], ' ' + l]);
+ }
+ const V = variableIn(out[at]);
+ if (!V)
+  return null;
+ if (f === 'replace' && !uses(F, V.v))
+  return null;
+ out[0] = put(F, V.v, unknown(V.v));
+ out[at] = put(out[at], V.v, unknown(V.v));
+ return { args: out, order };
 }
 const WHERE = /^([\s\S]*?[^\p{L}\p{N}_])where\s+([\s\S]+)$/u, GIVEN = /^(\s*)(\\?[\p{L}_][\p{L}\p{N}_]*)(\s*=(?!=)[\s\S]*)$/u;
 function readWhere(s) {
-    const m = WHERE.exec(s);
-    if (!m)
-        return s;
-    let f = m[1];
-    const parts = m[2].split(/(,|(?<![\p{L}\p{N}_])and(?![\p{L}\p{N}_]))/u).map((p, i) => {
-        const g = i % 2 ? null : GIVEN.exec(p), V = g && variableIn(g[2]);
-        if (!g || !V || !uses(f, V.v))
-            return p;
-        f = put(f, V.v, unknown(V.v));
-        return g[1] + unknown(V.v) + g[3];
-    });
-    return f + 'where ' + parts.join('');
+ const m = WHERE.exec(s);
+ if (!m)
+  return s;
+ let f = m[1];
+ const parts = m[2].split(/(,|(?<![\p{L}\p{N}_])and(?![\p{L}\p{N}_]))/u).map((p, i) => {
+  const g = i % 2 ? null : GIVEN.exec(p), V = g && variableIn(g[2]);
+  if (!g || !V || !uses(f, V.v))
+   return p;
+  f = put(f, V.v, unknown(V.v));
+  return g[1] + unknown(V.v) + g[3];
+ });
+ return f + 'where ' + parts.join('');
 }
 const OPENS = '([{';
 function readCalls(s) {
-    const read = [];
-    let endless = false;
-    let t = String(s == null ? '' : s);
-    const end = (q) => ({ expr: q.includes('where') ? readWhere(q) : q, read, endless });
-    const calls = Array.from(t.matchAll(CALL)).filter((m) => {
-        let b = m.index;
-        while (/[\p{L}\p{N}_\\]/u.test(t.charAt(b - 1)) && m.index - b !== 60)
-            b--;
-        const before = t.slice(b, m.index);
-        return nameOf(m[1]) && !given(m[1]) && (/^\d*$/.test(before) || m[1].length === 1 || (!before.includes('\\') && factors(before.replace(/^\d+/, '') + m[1], '(') > 0));
-    }).map((m) => ({ at: m.index, name: nameOf(m[1]), typed: m[1], open: m.index + m[0].length - 1, close: t.length, cuts: [], inside: [], now: '' }));
-    if (!calls.length)
-        return end(t);
-    const all = { at: 0, name: '', typed: '', open: 0, close: t.length, cuts: [], inside: [], now: '' };
-    const open = [];
-    let k = 0, around = all;
-    for (const m of t.matchAll(/[([{)\]},;]/g)) {
-        const top = open[open.length - 1];
-        if (OPENS.includes(m[0])) {
-            const call = k < calls.length && calls[k].open === m.index ? calls[k++] : null;
-            if (call)
-                around.inside.push(call);
-            open.push({ call, around });
-            if (call)
-                around = call;
-        }
-        else if (m[0] === ',' || m[0] === ';') {
-            if (top && top.call)
-                top.call.cuts.push(m.index);
-        }
-        else if (top) {
-            if (top.call)
-                top.call.close = m.index;
-            around = top.around;
-            open.pop();
-        }
-    }
-    const text = (c, a, b, n) => {
-        let out = '', from = a;
-        for (; n.i < c.inside.length && c.inside[n.i].at < b; n.i++) {
-            const q = c.inside[n.i];
-            out += t.slice(from, q.at) + q.now;
-            from = q.close;
-        }
-        return out + t.slice(from, b);
-    };
-    for (const c of calls.reverse()) {
-        const n = { i: 0 }, args = c.cuts.concat(c.close).map((b, i) => text(c, i ? c.cuts[i - 1] + 1 : c.open + 1, b, n)), r = args.length > 1 ? readCall(c.name, args) : null;
-        if (r && r.order)
-            read.push(c.name);
-        if (c.name === 'sum' || c.name === 'product')
-            endless = endless || /^\s*\+?\s*(?:∞|infinity)\s*$/.test((r ? r.args : args)[2] || '');
-        const same = args.map((a, i) => (i ? t[c.cuts[i - 1]] : '') + a);
-        c.now = (c.typed.length === 1 && /\p{L}/u.test(t.charAt(c.at - 1)) ? ' ' : '') + c.name + '(' + (r ? r.args.join(',') : same.join(''));
-    }
-    t = text(all, 0, t.length, { i: 0 });
-    return end(t);
+ const read = [];
+ let endless = false;
+ let t = String(s == null ? '' : s);
+ const end = (q) => ({ expr: q.includes('where') ? readWhere(q) : q, read, endless });
+ const calls = Array.from(t.matchAll(CALL)).filter((m) => {
+  let b = m.index;
+  while (/[\p{L}\p{N}_\\]/u.test(t.charAt(b - 1)) && m.index - b !== 60)
+   b--;
+  const before = t.slice(b, m.index);
+  return nameOf(m[1]) && !given(m[1]) && (/^\d*$/.test(before) || m[1].length === 1 || (!before.includes('\\') && factors(before.replace(/^\d+/, '') + m[1], '(') > 0));
+ }).map((m) => ({ at: m.index, name: nameOf(m[1]), typed: m[1], open: m.index + m[0].length - 1, close: t.length, cuts: [], inside: [], now: '' }));
+ if (!calls.length)
+  return end(t);
+ const all = { at: 0, name: '', typed: '', open: 0, close: t.length, cuts: [], inside: [], now: '' };
+ const open = [];
+ let k = 0, around = all;
+ for (const m of t.matchAll(/[([{)\]},;]/g)) {
+  const top = open[open.length - 1];
+  if (OPENS.includes(m[0])) {
+   const call = k < calls.length && calls[k].open === m.index ? calls[k++] : null;
+   if (call)
+    around.inside.push(call);
+   open.push({ call, around });
+   if (call)
+    around = call;
+  }
+  else if (m[0] === ',' || m[0] === ';') {
+   if (top && top.call)
+    top.call.cuts.push(m.index);
+  }
+  else if (top) {
+   if (top.call)
+    top.call.close = m.index;
+   around = top.around;
+   open.pop();
+  }
+ }
+ const text = (c, a, b, n) => {
+  let out = '', from = a;
+  for (; n.i < c.inside.length && c.inside[n.i].at < b; n.i++) {
+   const q = c.inside[n.i];
+   out += t.slice(from, q.at) + q.now;
+   from = q.close;
+  }
+  return out + t.slice(from, b);
+ };
+ for (const c of calls.reverse()) {
+  const n = { i: 0 }, args = c.cuts.concat(c.close).map((b, i) => text(c, i ? c.cuts[i - 1] + 1 : c.open + 1, b, n)), r = args.length > 1 ? readCall(c.name, args) : null;
+  if (r && r.order)
+   read.push(c.name);
+  if (c.name === 'sum' || c.name === 'product')
+   endless = endless || /^\s*\+?\s*(?:∞|infinity)\s*$/.test((r ? r.args : args)[2] || '');
+  const same = args.map((a, i) => (i ? t[c.cuts[i - 1]] : '') + a);
+  c.now = (c.typed.length === 1 && /\p{L}/u.test(t.charAt(c.at - 1)) ? ' ' : '') + c.name + '(' + (r ? r.args.join(',') : same.join(''));
+ }
+ t = text(all, 0, t.length, { i: 0 });
+ return end(t);
 }
 function apart(s) {
-    const t = String(s == null ? '' : s);
-    if (!/[yz]\p{L}{2}/u.test(t))
-        return t;
-    return scan(t).map((k) => {
-        const w = t.slice(k.a, k.b), n = k.k === 'name' && t[k.a - 1] !== '\\' ? factors(w, t[k.b] || '') : 0;
-        return n && /^[xyzπei]*[yz]$/.test(w.slice(0, n)) && !(w[n - 1] === 'z' && w.slice(n) === 'cos') ? w.slice(0, n) + ' ' + w.slice(n) : w;
-    }).join('');
+ const t = String(s == null ? '' : s);
+ if (!/[yz]\p{L}{2}/u.test(t))
+  return t;
+ return scan(t).map((k) => {
+  const w = t.slice(k.a, k.b), n = k.k === 'name' && t[k.a - 1] !== '\\' ? factors(w, t[k.b] || '') : 0;
+  return n && /^[xyzπei]*[yz]$/.test(w.slice(0, n)) && !(w[n - 1] === 'z' && w.slice(n) === 'cos') ? w.slice(0, n) + ' ' + w.slice(n) : w;
+ }).join('');
 }
 const LETTERS = Object.freeze({ unit: 'abdghlmostuABCDFHJKLNPRSTUVWΩ', constant: 'cG', prefix: 'kM' });
 function lettersRead(s, except = '') {
-    const t = String(s == null ? '' : s), out = [];
-    let num = false;
-    for (const k of scan(t)) {
-        const after = num;
-        num = k.k === 'num' || (num && k.k === 'space');
-        let w = t.slice(k.a, k.b);
-        if (k.k !== 'name' || t[k.a - 1] === '°')
-            continue;
-        const own = t[k.a - 1] === '\\';
-        if (own)
-            w = w.slice(1);
-        if (!w || given(w) || isFunction(w) || CONSTANT.test(w))
-            continue;
-        const n = factors(w, t[k.b] || ''), p = n ? w.slice(0, n) : w;
-        if (p.length > 4 || /[^\p{L}]/u.test(p) || (p.length > 1 && isUnit(p)))
-            continue;
-        Array.from(p).forEach((c, i) => {
-            if ('xyzπei'.includes(c) || except.includes(c) || out.some((r) => r.c === c))
-                return;
-            const as = LETTERS.unit.includes(c) ? 'unit' : LETTERS.constant.includes(c) ? 'constant' : LETTERS.prefix.includes(c) && i === 0 && after && !own ? 'prefix' : null;
-            if (as)
-                out.push({ c, as });
-        });
-    }
-    return out;
+ const t = String(s == null ? '' : s), out = [];
+ let num = false;
+ for (const k of scan(t)) {
+  const after = num;
+  num = k.k === 'num' || (num && k.k === 'space');
+  let w = t.slice(k.a, k.b);
+  if (k.k !== 'name' || t[k.a - 1] === '°')
+   continue;
+  const own = t[k.a - 1] === '\\';
+  if (own)
+   w = w.slice(1);
+  if (!w || given(w) || isFunction(w) || CONSTANT.test(w))
+   continue;
+  const n = factors(w, t[k.b] || ''), p = n ? w.slice(0, n) : w;
+  if (p.length > 4 || /[^\p{L}]/u.test(p) || (p.length > 1 && isUnit(p)))
+   continue;
+  Array.from(p).forEach((c, i) => {
+   if ('xyzπei'.includes(c) || except.includes(c) || out.some((r) => r.c === c))
+    return;
+   const as = LETTERS.unit.includes(c) ? 'unit' : LETTERS.constant.includes(c) ? 'constant' : LETTERS.prefix.includes(c) && i === 0 && after && !own ? 'prefix' : null;
+   if (as)
+    out.push({ c, as });
+  });
+ }
+ return out;
 }
 function inCalls(s) {
-    const t = String(s == null ? '' : s), out = [];
-    let to = 0;
-    for (const m of t.matchAll(CALL)) {
-        if (m.index < to || !nameOf(m[1]) || given(m[1]))
-            continue;
-        const from = m.index + m[0].length, close = closeOf(t, from - 1);
-        to = close < 0 ? t.length : close;
-        out.push(t.slice(from, to));
-    }
-    return out.join('; ');
+ const t = String(s == null ? '' : s), out = [];
+ let to = 0;
+ for (const m of t.matchAll(CALL)) {
+  if (m.index < to || !nameOf(m[1]) || given(m[1]))
+   continue;
+  const from = m.index + m[0].length, close = closeOf(t, from - 1);
+  to = close < 0 ? t.length : close;
+  out.push(t.slice(from, to));
+ }
+ return out.join('; ');
 }
 return Object.freeze({ isUnit, inWord, placesOf, uses, putAll, put, variableIn, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, readCalls, apart, LETTERS, lettersRead, inCalls });
 })();
@@ -3624,13 +3622,13 @@ const PERCENT_IN_BRACKETS = () => true;
 const CIRCLED_PLUS = '⊕';
 function other(form) { throw Object.assign(new Error('other: ' + form), { form }); }
 function unread(e) {
-    if (e instanceof Error && e.refused)
-        return e.refused;
-    if (e instanceof RangeError)
-        return { k: 'other', why: DEEPER };
-    if (e instanceof Error && typeof e.form === 'string')
-        return { k: 'other', why: e.form };
-    throw e;
+ if (e instanceof Error && e.refused)
+  return e.refused;
+ if (e instanceof RangeError)
+  return { k: 'other', why: DEEPER };
+ if (e instanceof Error && typeof e.form === 'string')
+  return { k: 'other', why: e.form };
+ throw e;
 }
 const SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '−', '⁺': '+' };
 const subDigits = (s) => Array.from(s).map((c) => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).filter((d) => d >= 0).join('');
@@ -3643,507 +3641,518 @@ const GREEK_NAME = new RegExp('^(?:' + ENGINE_GREEK.slice().sort((a, b) => b.len
 const canon = (w) => (Object.prototype.hasOwnProperty.call(ALIAS, w) ? ALIAS[w] : w);
 const known = (w) => isBare(w) || isOther(w) || w === 'Re' || w === 'Im' || Object.prototype.hasOwnProperty.call(ALIAS, w);
 function functionOf(w) {
-    if (known(w))
-        return canon(w);
-    const l = w.toLowerCase();
-    return l !== w && w.length > 2 && known(l) ? canon(l) : '';
+ if (known(w))
+  return canon(w);
+ const l = w.toLowerCase();
+ return l !== w && w.length > 2 && known(l) ? canon(l) : '';
 }
 function tokens(s) {
-    const out = [], own = Array.from(givenNames()).sort((x, y) => y.length - x.length), ownSet = new Set(own), L = scan(s);
-    const bars = new Map();
-    if (s.includes('|')) {
-        const B = barsOf(L.map((t) => (t.k === 'text' ? 'x'.repeat(t.b - t.a) : s.slice(t.a, t.b))).join(''));
-        if (B.unclear)
-            other('bars');
-        for (const p of B.pairs) {
-            bars.set(p.a, { side: 1, norm: p.norm });
-            if (p.b >= 0)
-                bars.set(p.norm ? p.b - 1 : p.b, { side: -1, norm: p.norm });
-        }
+ const out = [], own = Array.from(givenNames()).sort((x, y) => y.length - x.length), ownSet = new Set(own), L = scan(s);
+ const bars = new Map();
+ if (s.includes('|')) {
+  const B = barsOf(L.map((t) => (t.k === 'text' ? 'x'.repeat(t.b - t.a) : s.slice(t.a, t.b))).join(''));
+  if (B.unclear)
+   other('bars');
+  for (const p of B.pairs) {
+   bars.set(p.a, { side: 1, norm: p.norm });
+   if (p.b >= 0)
+    bars.set(p.norm ? p.b - 1 : p.b, { side: -1, norm: p.norm });
+  }
+ }
+ const nest = [], commas = commaRows(L, s);
+ let line = -1;
+ const lines = [], opens = [];
+ let powered = false;
+ const row = () => nest[nest.length - 1] === '[' && !commas.has(line);
+ let sp = false;
+ const last = () => out[out.length - 1];
+ const push = (k, v, a, b, more) => { out.push(Object.assign({ k, v, a, b, sp }, more)); sp = false; };
+ const isOp = (t, v) => !!t && t.k === 'op' && t.v === v;
+ const ofPower = () => { const n = out.length - (isOp(last(), '−') ? 2 : 1), f = out[n - 1]; return n > 0 && isOp(out[n], '^') && f.k === 'fn'; };
+ const dx = s.includes('∫'), longOwn = own.length ? own[0].length : 0;
+ const word = (w, a, next) => {
+  let i = 0;
+  let runs = null, ends = [];
+  const look = () => {
+   runs = new Array(w.length + 1).fill(false);
+   ends = new Array(w.length + 1).fill(false);
+   ends[w.length] = true;
+   for (let j = w.length - 1; j >= 0; j--) {
+    const u = w.slice(j, j + 24), whole = w.length - j < 24, m = FACTORS.exec(u);
+    runs[j] = (whole && ((next === '(' && (CALLS.has(u) || TIMES.has(u))) || functionOf(u) !== '')) || (next === '(' && functionsOwn && ownFunction(w.slice(j))) || /^log[₀-₉]/.test(u) || longest(u) !== '' || (m !== null && runs[j + m[0].length]);
+    ends[j] = m !== null ? ends[j + m[0].length] : /[0-9]/.test(u[0]) && (j + 1 === w.length || (ends[j + 1] && /[0-9]/.test(w[j + 1])));
+   }
+  };
+  const functionsOwn = w.length < 200;
+  while (i < w.length) {
+   const r = w.length - i > 64 ? w.slice(i, i + 64) : w.slice(i), whole = r.length === w.length - i, at = a + i;
+   const put = (k, n, v, more) => { push(k, v === undefined ? r.slice(0, n) : v, at, at + n, more); i += n; };
+   let m;
+   if (dx && i === 0 && (m = /^((?:pi|[xyzπei])+)d\p{L}$/u.exec(w))) {
+    word(m[1], a, ' ');
+    push('name', w.slice(-2), a + m[1].length, a + w.length);
+    return;
+   }
+   const R = whole || w.length - i > longOwn ? r : w.slice(i);
+   if ((whole || R !== r) && (ownSet.has(R) || (next === '(' && ownFunction(R)))) {
+    put(ownFunction(R) && next === '(' ? 'fn' : 'name', R.length, R);
+    continue;
+   }
+   const mine = own.find((n) => n.length > 1 && w.startsWith(n, i) && !/\d/.test(w.charAt(i + n.length)));
+   if (mine) {
+    put('name', mine.length);
+    continue;
+   }
+   if ((m = /^(?:0x[\dA-Fa-f]+|0b[01]+|0o[0-7]+|\d+(?:[eE]\d+)?)/.exec(r))) {
+    put('num', m[0].length, undefined, { run: true });
+    continue;
+   }
+   if ((m = /^log([₀-₉]+)/.exec(r))) {
+    put('fn', m[0].length, 'log', { base: subDigits(m[1]) });
+    continue;
+   }
+   if (whole && (INFIX.has(r) || (r === r.toUpperCase() && INFIX.has(r.toLowerCase())))) {
+    put('name', r.length, r.toLowerCase());
+    continue;
+   }
+   if (whole && functionOf(r) && !(r.length === 1 && next !== '(')) {
+    put('fn', r.length, functionOf(r));
+    continue;
+   }
+   if (whole && CALLS.has(r) && next === '(') {
+    put('fn', r.length);
+    continue;
+   }
+   if (/^[ℯⅇⅈⅉ]/.test(r)) {
+    put('name', 1, /^[ℯⅇ]/.test(r) ? 'e' : 'i');
+    continue;
+   }
+   if (whole && (/^ans[1-9]?$/.test(r) || CONST.has(r))) {
+    put('name', r.length);
+    continue;
+   }
+   if (i === 0 && whole && longUnit(r) && !/^[xyz]/.test(r)) {
+    put('name', r.length);
+    continue;
+   }
+   const f = longest(r);
+   if (f && ((whole && r.length === f.length) || !whole || !longUnit(r))) {
+    put('fn', f.length, functionOf(f));
+    continue;
+   }
+   m = FACTORS.exec(r);
+   if (m) {
+    if (!runs)
+     look();
+    if (m[0] === 'π' || ends[i + m[0].length] || runs[i + m[0].length]) {
+     put('name', m[0].length);
+     continue;
     }
-    const nest = [], commas = commaRows(L, s);
-    let line = -1;
-    const lines = [], opens = [];
-    let powered = false;
-    const row = () => nest[nest.length - 1] === '[' && !commas.has(line);
-    let sp = false;
-    const last = () => out[out.length - 1];
-    const push = (k, v, a, b, more) => { out.push(Object.assign({ k, v, a, b, sp }, more)); sp = false; };
-    const isOp = (t, v) => !!t && t.k === 'op' && t.v === v;
-    const ofPower = () => { const n = out.length - (isOp(last(), '−') ? 2 : 1), f = out[n - 1]; return n > 0 && isOp(out[n], '^') && f.k === 'fn'; };
-    const longOwn = own.length ? own[0].length : 0;
-    const word = (w, a, next) => {
-        let i = 0;
-        let runs = null, ends = [];
-        const look = () => {
-            runs = new Array(w.length + 1).fill(false);
-            ends = new Array(w.length + 1).fill(false);
-            ends[w.length] = true;
-            for (let j = w.length - 1; j >= 0; j--) {
-                const u = w.slice(j, j + 24), whole = w.length - j < 24, m = FACTORS.exec(u);
-                runs[j] = (whole && ((next === '(' && (CALLS.has(u) || TIMES.has(u))) || functionOf(u) !== '')) || (next === '(' && functionsOwn && ownFunction(w.slice(j))) || /^log[₀-₉]/.test(u) || longest(u) !== '' || (m !== null && runs[j + m[0].length]);
-                ends[j] = m !== null ? ends[j + m[0].length] : /[0-9]/.test(u[0]) && (j + 1 === w.length || (ends[j + 1] && /[0-9]/.test(w[j + 1])));
-            }
-        };
-        const functionsOwn = w.length < 200;
-        while (i < w.length) {
-            const r = w.length - i > 64 ? w.slice(i, i + 64) : w.slice(i), whole = r.length === w.length - i, at = a + i;
-            const put = (k, n, v, more) => { push(k, v === undefined ? r.slice(0, n) : v, at, at + n, more); i += n; };
-            let m;
-            const R = whole || w.length - i > longOwn ? r : w.slice(i);
-            if ((whole || R !== r) && (ownSet.has(R) || (next === '(' && ownFunction(R)))) {
-                put(ownFunction(R) && next === '(' ? 'fn' : 'name', R.length, R);
-                continue;
-            }
-            const mine = own.find((n) => n.length > 1 && w.startsWith(n, i) && !/\d/.test(w.charAt(i + n.length)));
-            if (mine) {
-                put('name', mine.length);
-                continue;
-            }
-            if ((m = /^(?:0x[\dA-Fa-f]+|0b[01]+|0o[0-7]+|\d+(?:[eE]\d+)?)/.exec(r))) {
-                put('num', m[0].length, undefined, { run: true });
-                continue;
-            }
-            if ((m = /^log([₀-₉]+)/.exec(r))) {
-                put('fn', m[0].length, 'log', { base: subDigits(m[1]) });
-                continue;
-            }
-            if (whole && (INFIX.has(r) || (r === r.toUpperCase() && INFIX.has(r.toLowerCase())))) {
-                put('name', r.length, r.toLowerCase());
-                continue;
-            }
-            if (whole && functionOf(r) && !(r.length === 1 && next !== '(')) {
-                put('fn', r.length, functionOf(r));
-                continue;
-            }
-            if (whole && CALLS.has(r) && next === '(') {
-                put('fn', r.length);
-                continue;
-            }
-            if (/^[ℯⅇⅈⅉ]/.test(r)) {
-                put('name', 1, /^[ℯⅇ]/.test(r) ? 'e' : 'i');
-                continue;
-            }
-            if (whole && (/^ans[1-9]?$/.test(r) || CONST.has(r))) {
-                put('name', r.length);
-                continue;
-            }
-            if (i === 0 && whole && longUnit(r) && !/^[xyz]/.test(r)) {
-                put('name', r.length);
-                continue;
-            }
-            const f = longest(r);
-            if (f && ((whole && r.length === f.length) || !whole || !longUnit(r))) {
-                put('fn', f.length, functionOf(f));
-                continue;
-            }
-            m = FACTORS.exec(r);
-            if (m) {
-                if (!runs)
-                    look();
-                if (m[0] === 'π' || ends[i + m[0].length] || runs[i + m[0].length]) {
-                    put('name', m[0].length);
-                    continue;
-                }
-            }
-            if ((m = GREEK_NAME.exec(r))) {
-                put('name', m[0].length);
-                continue;
-            }
-            if (GREEK_SMALL.test(r) && !/^μ[A-Za-z]/.test(r) && !/^.[₀-₉]/u.test(r) && !r.includes('_')) {
-                const c = Array.from(r)[0];
-                put('name', c.length, c, { unk: true });
-                continue;
-            }
-            if (/[\^²³⁰-⁹⁻!]/.test(next) && whole && /[xyz]$/.test(r) && r.length > 1 && inWord(r, r[r.length - 1], '').includes(r.length - 1)) {
-                put('name', r.length - 1);
-                continue;
-            }
-            put('name', w.length - i, w.slice(i));
-        }
-    };
-    for (let n = 0; n < L.length; n++) {
-        const t = L[n], v = s.slice(t.a, t.b), c = s[t.b] || '';
-        if (t.k === 'space') {
-            sp = true;
-            continue;
-        }
-        if (t.k === 'ref') {
-            push('ref', v, t.a, t.b);
-            continue;
-        }
-        if (t.k === 'text') {
-            const q = /^'(\p{L}[\p{L}\p{N}_]*)'$/u.exec(v);
-            if (v.length < 2 || v[v.length - 1] !== v[0])
-                other('open quotes');
-            if (q && !'xyz'.includes(q[1]))
-                push('name', q[1], t.a, t.b, { unk: true, quoted: true });
-            else
-                push('text', v, t.a, t.b);
-            continue;
-        }
-        if (t.k === 'num') {
-            const L1 = last(), more = !!L1 && L1.k === 'num' && L1.b === t.a;
-            if (sp && L1 && L1.k === 'num' && !row() && !ofPower() && /^0[xbo]/i.test(v) && !/^0[xbo]/i.test(L1.v))
-                refuse('digits', L1.v + ' ' + v, L1.v + v, L1.v + ' × ' + v);
-            if (v === '0' && /^x/i.test(c)) {
-                const w = /^0[\p{L}\p{N}_]*/u.exec(s.slice(t.a, t.a + 40));
-                refuse('value', w ? w[0] : v);
-            }
-            if (more) {
-                if (!/^\.\d/.test(v) || L1.v.includes('.'))
-                    other('numbers');
-                out.pop();
-                out.push(Object.assign({}, L1, { v: L1.v + v, b: t.b }));
-                continue;
-            }
-            const d = /^\d{4}$/.test(v) && !/[\d.,"\p{L}_]/u.test(s.charAt(t.a - 1)) ? dateIn(s.slice(t.a, t.a + 11)) : null;
-            if (d) {
-                push('date', d[1], t.a, t.a + d[0].length);
-                while (n + 1 < L.length && L[n + 1].a < t.a + d[0].length)
-                    n++;
-                continue;
-            }
-            let text = v, b = t.b;
-            if (sp && L1 && L1.k === 'num' && L1.run && !row() && /^\d+$/.test(L1.v) && /^\d{3}(?:\.\d*)?$/.test(v)) {
-                L1.b = b;
-                out[out.length - 1] = Object.assign({}, L1, { v: L1.v + v, b });
-                sp = false;
-                continue;
-            }
-            const based = /^0[xbo]/i.test(v), root = out.length > 0 && (last().k === 'fn' || /^[√∛∜]$/.test(last().v) || (powered && isOp(last(), ')')));
-            while (n + 2 < L.length && L[n + 1].k === 'space') {
-                const gap = s.slice(L[n + 1].a, L[n + 1].b), w = L[n + 2], g = s.slice(w.a, w.b), narrow = /^[\u202f\u2009]+$/.test(gap);
-                if (!narrow && (row() || (based && root) || (!based && ofPower())))
-                    break;
-                const x = based ? (/^0x/i.test(v) ? /^(?:[\dA-Fa-f]*\d|[\dA-Fa-f]+)$/ : /^0b/i.test(v) ? /^[01]+$/ : /^[0-7]+$/) : /^\d+(?:\.\d*)?(?:[eE][+\-−]?\d+)?$/;
-                if (!(w.k === 'num' || (based && w.k === 'name')) || !x.test(g) || (based && SUP[s.charAt(w.b)] !== undefined && w.k === 'name'))
-                    break;
-                if (based && /[\p{L}\p{N}_.]/u.test(s.charAt(w.b)))
-                    break;
-                if (!based && !narrow && (!/^\d{3}(?:\.\d*)?$/.test(g) && !(text.includes('.') && /^\d{1,3}$/.test(g))))
-                    other('digits');
-                if (!based && text.includes('.') && g.includes('.'))
-                    other('points');
-                text += g;
-                b = w.b;
-                n += 2;
-            }
-            push('num', text, t.a, b);
-            const z = L[n + 1], e = z && z.a === b && z.k === 'name' ? /^ᴇ(\d*)$/.exec(s.slice(z.a, z.b)) : null;
-            if (e) {
-                const o = L[n + 2], q = L[n + 3];
-                if (e[1] !== '') {
-                    out.pop();
-                    push('num', text + 'E' + e[1], t.a, z.b);
-                    n++;
-                }
-                else if (o && q && /^[+\-−]$/.test(s.slice(o.a, o.b)) && q.k === 'num') {
-                    out.pop();
-                    push('num', text + 'E' + s.slice(o.a, o.b).replace('−', '-') + s.slice(q.a, q.b), t.a, q.b);
-                    n += 3;
-                }
-            }
-            continue;
-        }
-        if (t.k === 'name') {
-            const L1 = last();
-            if (L1 && L1.k === 'op' && L1.v === '\\' && L1.b === t.a) {
-                const m = /^(?:\p{L}[₀-₉]*(?:_[\p{L}\p{N}_]+)?|[\p{L}_][\p{L}\p{N}_]*)/u.exec(v), one = m[0];
-                out.pop();
-                push('name', one, L1.a, t.a + one.length, { unk: true });
-                if (one.length < v.length)
-                    word(v.slice(one.length), t.a + one.length, c);
-                continue;
-            }
-            const H = /^([CPH])([₀-₉]+|ᵣ)$/.exec(v);
-            if (H && L1 && L1.k === 'op' && /^[₀-₉]+$/.test(L1.v) && L1.b === t.a) {
-                const N = subDigits(L1.v), R = subDigits(H[2]);
-                out.pop();
-                sp = L1.sp;
-                push('fn', H[1], L1.a, t.b, { base: N + ',' + R });
-                continue;
-            }
-            const C = /^n([CP])r(\d*)$/.exec(v);
-            if (C && L1) {
-                push('name', 'n' + C[1] + 'r', t.a, t.a + 3);
-                if (C[2])
-                    push('num', C[2], t.a + 3, t.b);
-                continue;
-            }
-            const o = L[n + 1], q = L[n + 2], D = digitsAt(v, v.length), X = /[eE]$/.test(v) ? digitsAt(v, v.length - 1) : null;
-            if (D && o && o.a === t.b && o.k === 'num' && s[o.a] === '.') {
-                word(D[0], t.a, '0');
-                push('num', D[1] + s.slice(o.a, o.b), t.a + D[0].length, o.b, { run: true });
-                n++;
-                continue;
-            }
-            if (X && o && q && o.a === t.b && q.a === o.b && q.k === 'num' && /^[+\-−]$/.test(s.slice(o.a, o.b)) && /^\d+$/.test(s.slice(q.a, q.b))) {
-                word(X[0], t.a, '0');
-                if (last() && last().k === 'fn') {
-                    push('num', X[1] + 'E' + s.slice(o.a, o.b).replace('−', '-') + s.slice(q.a, q.b), t.a + X[0].length, q.b);
-                    n += 2;
-                    continue;
-                }
-                other('number');
-            }
-            if (v[0] === '_' && last() && last().k === 'num' && last().b === t.a)
-                other('_ after');
-            word(v, t.a, c === ' ' || c === '\u00a0' ? (/^[ \u00a0]*\(/.test(s.slice(t.b, t.b + 8)) ? '(' : c) : c);
-            continue;
-        }
-        const two = v + c, L1 = last(), tight = !!L1 && L1.k === 'op' && L1.b === t.a;
-        if (SUP[v] !== undefined) {
-            if (L1 && L1.k === 'sup' && L1.b === t.a && !/[−+]/.test(SUP[v])) {
-                out.pop();
-                out.push(Object.assign({}, L1, { v: L1.v + SUP[v], b: t.b }));
-            }
-            else
-                push('sup', SUP[v], t.a, t.b);
-            continue;
-        }
-        if (/[₀-₉]/.test(v)) {
-            if (tight && /^[₀-₉]/.test(L1.v)) {
-                out.pop();
-                out.push(Object.assign({}, L1, { v: L1.v + v, b: t.b }));
-            }
-            else
-                push('op', v, t.a, t.b);
-            continue;
-        }
-        if (v === '!' && c !== '=' && tight && L1.v[0] === '!') {
-            out.pop();
-            out.push(Object.assign({}, L1, { v: L1.v + v, b: t.b }));
-            continue;
-        }
-        const PAIR = { '**': '^', '->': '→', '<=': '≤', '>=': '≥', '!=': '≠', '==': '=', ':=': ':=', '&&': 'and', '<<': '<<', '>>': '>>', '//': '//' };
-        if (PAIR[two] && !(two === '==' && s[t.b + 1] === '=')) {
-            push('op', PAIR[two], t.a, t.b + 1);
-            n++;
-            continue;
-        }
-        if (v === '|') {
-            const B = bars.get(t.a);
-            if (!B) {
-                if (c === '|') {
-                    push('op', 'or', t.a, t.b + 1);
-                    n++;
-                }
-                else
-                    push('op', '|', t.a, t.b);
-                continue;
-            }
-            const long = B.norm ? 2 : 1;
-            push('op', B.norm ? '‖' : '|', t.a, t.a + long, { side: B.side });
-            if (B.norm)
-                n++;
-            continue;
-        }
-        if ('([{'.includes(v)) {
-            opens.push(out.length);
-            nest.push(v);
-            lines.push(line);
-            if (v === '[')
-                line = t.a;
-        }
-        else if (')]}'.includes(v)) {
-            const o = opens.pop();
-            powered = o !== undefined && o > 1 && isOp(out[o - 1], '^') && out[o - 2].k === 'fn';
-            nest.pop();
-            line = lines.length ? lines.pop() : -1;
-        }
-        else if (v === ';' && nest[nest.length - 1] === '[')
-            line = t.a;
-        if (ALIAS[v]) {
-            push('fn', ALIAS[v], t.a, t.b);
-            continue;
-        }
-        if (v === '∞') {
-            push('name', v, t.a, t.b);
-            continue;
-        }
-        if (v === '‼') {
-            push('op', '!!', t.a, t.b);
-            continue;
-        }
-        if (v === '-' || v === '﹣') {
-            push('op', '−', t.a, t.b);
-            continue;
-        }
-        if (v === '﹢') {
-            push('op', '+', t.a, t.b);
-            continue;
-        }
-        if ('*·⋅∙∗'.includes(v)) {
-            push('op', '×', t.a, t.b);
-            continue;
-        }
-        if (/\p{Sc}/u.test(v)) {
-            if (/\p{L}/u.test(s.charAt(t.a - 1)))
-                other('a currency');
-            push('name', v, t.a, t.b);
-            continue;
-        }
-        if (v === '∧' || v === '∨') {
-            push('op', v === '∧' ? '&' : '|', t.a, t.b);
-            continue;
-        }
-        if (v === '⁄' || v === '∕') {
-            push('op', '/', t.a, t.b);
-            continue;
-        }
-        if (v === '≦' || v === '≧') {
-            push('op', v === '≦' ? '≤' : '≥', t.a, t.b);
-            continue;
-        }
-        if (v === ';' && nest[nest.length - 1] !== '[') {
-            push('op', ',', t.a, t.b);
-            continue;
-        }
-        if (v === '°' && /^[CFR]$/.test(c) && L[n + 1] && L[n + 1].b === t.b + 1) {
-            push('name', '°' + c, t.a, t.b + 1);
-            n++;
-            continue;
-        }
-        if (v === "'") {
-            push('op', '′', t.a, t.b);
-            continue;
-        }
-        if (v === '"') {
-            push('op', '″', t.a, t.b);
-            continue;
-        }
-        push('op', v, t.a, t.b);
-        if (v !== ')')
-            powered = false;
+   }
+   if ((m = GREEK_NAME.exec(r))) {
+    put('name', m[0].length);
+    continue;
+   }
+   if (GREEK_SMALL.test(r) && !/^μ[A-Za-z]/.test(r) && !/^.[₀-₉]/u.test(r) && !r.includes('_')) {
+    const c = Array.from(r)[0];
+    put('name', c.length, c, { unk: true });
+    continue;
+   }
+   if (/[\^²³⁰-⁹⁻!]/.test(next) && whole && /[xyz]$/.test(r) && r.length > 1 && inWord(r, r[r.length - 1], '').includes(r.length - 1)) {
+    put('name', r.length - 1);
+    continue;
+   }
+   put('name', w.length - i, w.slice(i));
+  }
+ };
+ for (let n = 0; n < L.length; n++) {
+  const t = L[n], v = s.slice(t.a, t.b), c = s[t.b] || '';
+  if (t.k === 'space') {
+   sp = true;
+   continue;
+  }
+  if (t.k === 'ref') {
+   push('ref', v, t.a, t.b);
+   continue;
+  }
+  if (t.k === 'text') {
+   const q = /^'(\p{L}[\p{L}\p{N}_]*)'$/u.exec(v);
+   if (v.length < 2 || v[v.length - 1] !== v[0])
+    other('open quotes');
+   if (q && !'xyz'.includes(q[1]))
+    push('name', q[1], t.a, t.b, { unk: true, quoted: true });
+   else
+    push('text', v, t.a, t.b);
+   continue;
+  }
+  if (t.k === 'num') {
+   const L1 = last(), more = !!L1 && L1.k === 'num' && L1.b === t.a;
+   if (sp && L1 && L1.k === 'num' && !row() && !ofPower() && /^0[xbo]/i.test(v) && !/^0[xbo]/i.test(L1.v))
+    refuse('digits', L1.v + ' ' + v, L1.v + v, L1.v + ' × ' + v);
+   if (v === '0' && /^x[\p{L}\d_]/iu.test(s.slice(t.b, t.b + 3))) {
+    const w = /^0[\p{L}\p{N}_]*/u.exec(s.slice(t.a, t.a + 40));
+    refuse('value', w ? w[0] : v);
+   }
+   if (more) {
+    if (!/^\.\d/.test(v) || L1.v.includes('.'))
+     other('numbers');
+    out.pop();
+    out.push(Object.assign({}, L1, { v: L1.v + v, b: t.b }));
+    continue;
+   }
+   const d = /^\d{4}$/.test(v) && !/[\d."\p{L}_]/u.test(s.charAt(t.a - 1)) ? dateIn(s.slice(t.a, t.a + 11)) : null;
+   if (d) {
+    push('date', d[1], t.a, t.a + d[0].length);
+    while (n + 1 < L.length && L[n + 1].a < t.a + d[0].length)
+     n++;
+    continue;
+   }
+   let text = v, b = t.b, point = v.includes('.');
+   if (sp && L1 && L1.k === 'num' && L1.run && !row() && /^\d+$/.test(L1.v) && /^\d{3}(?:\.\d*)?$/.test(v)) {
+    L1.b = b;
+    out[out.length - 1] = Object.assign({}, L1, { v: L1.v + v, b });
+    sp = false;
+    continue;
+   }
+   const based = /^0[xbo]/i.test(v), root = out.length > 0 && (last().k === 'fn' || /^[√∛∜]$/.test(last().v) || (powered && isOp(last(), ')')));
+   while (n + 2 < L.length && L[n + 1].k === 'space') {
+    const gap = s.slice(L[n + 1].a, L[n + 1].b), w = L[n + 2], g = s.slice(w.a, w.b), narrow = /^[\u202f\u2009]+$/.test(gap);
+    if (!narrow && (row() || (based && root) || (!based && ofPower())))
+     break;
+    const x = based ? (/^0x/i.test(v) ? /^(?:[\dA-Fa-f]*\d|[\dA-Fa-f]+)$/ : /^0b/i.test(v) ? /^[01]+$/ : /^[0-7]+$/) : /^\d+(?:\.\d*)?(?:[eE][+\-−]?\d+)?$/;
+    if (!(w.k === 'num' || (based && w.k === 'name')) || !x.test(g) || (based && SUP[s.charAt(w.b)] !== undefined && w.k === 'name'))
+     break;
+    if (based && /[\p{L}\p{N}_.]/u.test(s.charAt(w.b)))
+     break;
+    if (!based && !narrow && (!/^\d{3}(?:\.\d*)?$/.test(g) && !(point && /^\d{1,3}$/.test(g))))
+     other('digits');
+    const p = g.includes('.');
+    if (!based && point && p)
+     other('points');
+    point = point || p;
+    text += g;
+    b = w.b;
+    n += 2;
+   }
+   push('num', text, t.a, b);
+   const z = L[n + 1], e = z && z.a === b && z.k === 'name' ? /^ᴇ(\d*)$/.exec(s.slice(z.a, z.b)) : null;
+   if (e) {
+    const o = L[n + 2], q = L[n + 3];
+    if (e[1] !== '') {
+     out.pop();
+     push('num', text + 'E' + e[1], t.a, z.b);
+     n++;
     }
-    return rows(meant(counted(out)), ownSet);
+    else if (o && q && /^[+\-−]$/.test(s.slice(o.a, o.b)) && q.k === 'num') {
+     out.pop();
+     push('num', text + 'E' + s.slice(o.a, o.b).replace('−', '-') + s.slice(q.a, q.b), t.a, q.b);
+     n += 3;
+    }
+   }
+   continue;
+  }
+  if (t.k === 'name') {
+   const L1 = last();
+   if (L1 && L1.k === 'op' && L1.v === '\\' && L1.b === t.a) {
+    const m = /^(?:\p{L}[₀-₉]*(?:_[\p{L}\p{N}_]+)?|[\p{L}_][\p{L}\p{N}_]*)/u.exec(v), one = m[0];
+    out.pop();
+    push('name', one, L1.a, t.a + one.length, { unk: true });
+    if (one.length < v.length)
+     word(v.slice(one.length), t.a + one.length, c);
+    continue;
+   }
+   const H = /^([CPH])([₀-₉]+|ᵣ)$/.exec(v);
+   if (H && L1 && L1.k === 'op' && /^[₀-₉]+$/.test(L1.v) && L1.b === t.a) {
+    const N = subDigits(L1.v), R = subDigits(H[2]);
+    out.pop();
+    sp = L1.sp;
+    push('fn', H[1], L1.a, t.b, { base: N + ',' + R });
+    continue;
+   }
+   const C = /^n([CP])r(\d*)$/.exec(v);
+   if (C && L1) {
+    push('name', 'n' + C[1] + 'r', t.a, t.a + 3);
+    if (C[2])
+     push('num', C[2], t.a + 3, t.b);
+    continue;
+   }
+   const o = L[n + 1], q = L[n + 2], D = digitsAt(v, v.length), X = /[eE]$/.test(v) ? digitsAt(v, v.length - 1) : null;
+   if (D && o && o.a === t.b && o.k === 'num' && s[o.a] === '.') {
+    word(D[0], t.a, '0');
+    push('num', D[1] + s.slice(o.a, o.b), t.a + D[0].length, o.b, { run: true });
+    n++;
+    continue;
+   }
+   if (X && o && q && o.a === t.b && q.a === o.b && q.k === 'num' && /^[+\-−]$/.test(s.slice(o.a, o.b)) && /^\d+$/.test(s.slice(q.a, q.b))) {
+    word(X[0], t.a, '0');
+    if (last() && last().k === 'fn') {
+     push('num', X[1] + 'E' + s.slice(o.a, o.b).replace('−', '-') + s.slice(q.a, q.b), t.a + X[0].length, q.b);
+     n += 2;
+     continue;
+    }
+    other('number');
+   }
+   if (v[0] === '_' && last() && last().k === 'num' && last().b === t.a)
+    other('_ after');
+   word(v, t.a, c === ' ' || c === '\u00a0' ? (/^[ \u00a0]*\(/.test(s.slice(t.b, t.b + 8)) ? '(' : c) : c);
+   continue;
+  }
+  const two = v + c, L1 = last(), tight = !!L1 && L1.k === 'op' && L1.b === t.a;
+  if (SUP[v] !== undefined) {
+   if (L1 && L1.k === 'sup' && L1.b === t.a && !/[−+]/.test(SUP[v])) {
+    out.pop();
+    out.push(Object.assign({}, L1, { v: L1.v + SUP[v], b: t.b }));
+   }
+   else
+    push('sup', SUP[v], t.a, t.b);
+   continue;
+  }
+  if (/[₀-₉]/.test(v)) {
+   if (tight && /^[₀-₉]/.test(L1.v)) {
+    out.pop();
+    out.push(Object.assign({}, L1, { v: L1.v + v, b: t.b }));
+   }
+   else
+    push('op', v, t.a, t.b);
+   continue;
+  }
+  if (v === '!' && c !== '=' && tight && L1.v[0] === '!') {
+   out.pop();
+   out.push(Object.assign({}, L1, { v: L1.v + v, b: t.b }));
+   continue;
+  }
+  const PAIR = { '**': '^', '->': '→', '<=': '≤', '>=': '≥', '!=': '≠', '==': '=', ':=': ':=', '&&': 'and', '<<': '<<', '>>': '>>', '//': '//' };
+  if (PAIR[two] && !(two === '==' && s[t.b + 1] === '=')) {
+   push('op', PAIR[two], t.a, t.b + 1);
+   n++;
+   continue;
+  }
+  if (v === '|') {
+   const B = bars.get(t.a);
+   if (!B) {
+    if (c === '|') {
+     push('op', 'or', t.a, t.b + 1);
+     n++;
+    }
+    else
+     push('op', '|', t.a, t.b);
+    continue;
+   }
+   const long = B.norm ? 2 : 1;
+   push('op', B.norm ? '‖' : '|', t.a, t.a + long, { side: B.side });
+   if (B.norm)
+    n++;
+   continue;
+  }
+  if ('([{'.includes(v)) {
+   opens.push(out.length);
+   nest.push(v);
+   lines.push(line);
+   if (v === '[')
+    line = t.a;
+  }
+  else if (')]}'.includes(v)) {
+   const o = opens.pop();
+   powered = o !== undefined && o > 1 && isOp(out[o - 1], '^') && out[o - 2].k === 'fn';
+   nest.pop();
+   line = lines.length ? lines.pop() : -1;
+  }
+  else if (v === ';' && nest[nest.length - 1] === '[')
+   line = t.a;
+  if (ALIAS[v]) {
+   push('fn', ALIAS[v], t.a, t.b);
+   continue;
+  }
+  if (v === '∞') {
+   push('name', v, t.a, t.b);
+   continue;
+  }
+  if (v === '‼') {
+   push('op', '!!', t.a, t.b);
+   continue;
+  }
+  if (v === '-' || v === '﹣') {
+   push('op', '−', t.a, t.b);
+   continue;
+  }
+  if (v === '﹢') {
+   push('op', '+', t.a, t.b);
+   continue;
+  }
+  if ('*·⋅∙∗'.includes(v)) {
+   push('op', '×', t.a, t.b);
+   continue;
+  }
+  if (/\p{Sc}/u.test(v)) {
+   if (/\p{L}/u.test(s.charAt(t.a - 1)))
+    other('a currency');
+   push('name', v, t.a, t.b);
+   continue;
+  }
+  if (v === '∧' || v === '∨') {
+   push('op', v === '∧' ? '&' : '|', t.a, t.b);
+   continue;
+  }
+  if (v === '⁄' || v === '∕') {
+   push('op', '/', t.a, t.b);
+   continue;
+  }
+  if (v === '≦' || v === '≧') {
+   push('op', v === '≦' ? '≤' : '≥', t.a, t.b);
+   continue;
+  }
+  if (v === ';' && nest[nest.length - 1] !== '[') {
+   push('op', ',', t.a, t.b);
+   continue;
+  }
+  if (v === '°' && /^[CFR]$/.test(c) && L[n + 1] && L[n + 1].b === t.b + 1) {
+   push('name', '°' + c, t.a, t.b + 1);
+   n++;
+   continue;
+  }
+  if (v === "'") {
+   push('op', '′', t.a, t.b);
+   continue;
+  }
+  if (v === '"') {
+   push('op', '″', t.a, t.b);
+   continue;
+  }
+  push('op', v, t.a, t.b);
+  if (v !== ')')
+   powered = false;
+ }
+ return rows(meant(counted(out)), ownSet);
 }
 function counted(t) {
-    const st = [];
-    t.forEach((x, j) => {
-        if (x.k !== 'op' || x.v.length !== 1)
-            return;
-        if ('([{'.includes(x.v))
-            st.push(j);
-        else if (')]}'.includes(x.v))
-            st.pop();
-        else if (x.v === ',' && st.length) {
-            const o = t[st[st.length - 1]];
-            t[st[st.length - 1]] = { ...o, many: (o.many || 1) + 1 };
-        }
-    });
-    return t;
+ const st = [];
+ t.forEach((x, j) => {
+  if (x.k !== 'op' || x.v.length !== 1)
+   return;
+  if ('([{'.includes(x.v))
+   st.push(j);
+  else if (')]}'.includes(x.v))
+   st.pop();
+  else if (x.v === ',' && st.length) {
+   const o = t[st[st.length - 1]];
+   t[st[st.length - 1]] = { ...o, many: (o.many || 1) + 1 };
+  }
+ });
+ return t;
 }
 function meant(t) {
-    const is = (j, v) => !!t[j] && t[j].k === 'op' && t[j].v === v, out = [];
-    for (let j = 0; j < t.length; j++) {
-        const x = t[j];
-        if (x.k === 'name' && !x.unk && x.v === 'd' && is(j + 1, '/') && t[j + 2] && t[j + 2].k === 'name' && /^d\p{L}$/u.test(t[j + 2].v) && is(j + 3, '(')) {
-            out.push({ ...x, k: 'fn', v: 'diff', b: t[j + 2].b, base: 'd' + t[j + 2].v.slice(1) });
-            j += 2;
-            continue;
-        }
-        if (x.k === 'name' && x.unk && x.b - x.a === 1 && is(j + 1, '(')) {
-            const g = Object.prototype.hasOwnProperty.call(GREEK_FN, x.v) ? GREEK_FN[x.v] : null;
-            if (g && g.args.includes(t[j + 1].many || 1)) {
-                out.push({ ...x, k: 'fn', v: g.name, unk: undefined });
-                continue;
-            }
-        }
-        if (x.k === 'name' && !x.unk && (CALLS.has(x.v) || TIMES.has(x.v))) {
-            const k = t[j + 1] && t[j + 1].k === 'sup' ? j + 2 : is(j + 1, '^') && t[j + 2] && t[j + 2].k === 'num' ? j + 3 : 0;
-            if (k && is(k, '(')) {
-                if (t[k].many || /^(?:psi|phi|li|lb|Ci)$/.test(x.v)) {
-                    out.push({ ...x, k: 'fn' });
-                    continue;
-                }
-            }
-        }
-        out.push(x);
+ const is = (j, v) => !!t[j] && t[j].k === 'op' && t[j].v === v, out = [];
+ for (let j = 0; j < t.length; j++) {
+  const x = t[j];
+  if (x.k === 'name' && !x.unk && x.v === 'd' && is(j + 1, '/') && t[j + 2] && t[j + 2].k === 'name' && /^d\p{L}$/u.test(t[j + 2].v) && is(j + 3, '(')) {
+   out.push({ ...x, k: 'fn', v: 'diff', b: t[j + 2].b, base: 'd' + t[j + 2].v.slice(1) });
+   j += 2;
+   continue;
+  }
+  if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(j + 1, '(') && t[j + 1].many === 2 && (!j || (t[j - 1].k === 'op' && !is(j - 1, ')')))) {
+   out.push({ ...x, k: 'fn', v: x.v === 'nCr' ? 'comb' : 'perm' });
+   continue;
+  }
+  if (x.k === 'name' && x.unk && x.b - x.a === 1 && is(j + 1, '(')) {
+   const g = Object.prototype.hasOwnProperty.call(GREEK_FN, x.v) ? GREEK_FN[x.v] : null;
+   if (g && g.args.includes(t[j + 1].many || 1)) {
+    out.push({ ...x, k: 'fn', v: g.name, unk: undefined });
+    continue;
+   }
+  }
+  if (x.k === 'name' && !x.unk && (CALLS.has(x.v) || TIMES.has(x.v))) {
+   const k = t[j + 1] && t[j + 1].k === 'sup' ? j + 2 : is(j + 1, '^') && t[j + 2] && t[j + 2].k === 'num' ? j + 3 : 0;
+   if (k && is(k, '(')) {
+    if (t[k].many || /^(?:psi|phi|li|lb|Ci)$/.test(x.v)) {
+     out.push({ ...x, k: 'fn' });
+     continue;
     }
-    return out;
+   }
+  }
+  out.push(x);
+ }
+ return out;
 }
 function digitsAt(w, end) {
-    let i = end;
-    while (i > 0 && w[i - 1] >= '0' && w[i - 1] <= '9')
-        i--;
-    return i === end || i === 0 ? null : [w.slice(0, i), w.slice(i, end)];
+ let i = end;
+ while (i > 0 && w[i - 1] >= '0' && w[i - 1] <= '9')
+  i--;
+ return i === end || i === 0 ? null : [w.slice(0, i), w.slice(i, end)];
 }
 function commaRows(L, s) {
-    const out = new Set(), st = [];
-    for (const t of L) {
-        if (t.k !== 'op')
-            continue;
-        const v = s.charAt(t.a), n = st.length - 1;
-        if (v === '[')
-            st.push(t.a);
-        else if (v === '(' || v === '{')
-            st.push(-1);
-        else if (v === ')' || v === ']' || v === '}')
-            st.pop();
-        else if (v === ',' && n >= 0 && st[n] >= 0)
-            out.add(st[n]);
-        else if (v === ';' && n >= 0 && st[n] >= 0)
-            st[n] = t.a;
-    }
-    return out;
+ const out = new Set(), st = [];
+ for (const t of L) {
+  if (t.k !== 'op')
+   continue;
+  const v = s.charAt(t.a), n = st.length - 1;
+  if (v === '[')
+   st.push(t.a);
+  else if (v === '(' || v === '{')
+   st.push(-1);
+  else if (v === ')' || v === ']' || v === '}')
+   st.pop();
+  else if (v === ',' && n >= 0 && st[n] >= 0)
+   out.add(st[n]);
+  else if (v === ';' && n >= 0 && st[n] >= 0)
+   st[n] = t.a;
+ }
+ return out;
 }
 function longest(w) {
-    for (let n = Math.min(w.length, 7); n > 1; n--) {
-        const h = w.slice(0, n), f = functionOf(h);
-        if (f !== '' && isBare(f) && !(/\d$/.test(h) && /^\d/.test(w.slice(n))))
-            return h;
-    }
-    return '';
+ for (let n = Math.min(w.length, 7); n > 1; n--) {
+  const h = w.slice(0, n), f = functionOf(h);
+  if (f !== '' && isBare(f) && !(/\d$/.test(h) && /^\d/.test(w.slice(n))))
+   return h;
+ }
+ return '';
 }
 const NO_UNIT = /^(?:[cefijknpqrvwxyzEGIMOQXYZπ]|pi|phi)$/;
 function rows(t, own) {
-    if (!t.some((x) => x.k === 'op' && x.v === '['))
-        return t;
-    const rowOf = new Array(t.length).fill(-1), comma = [], st = [];
-    const op = (x, l) => !!x && x.k === 'op' && x.v.length === 1 && l.includes(x.v);
-    t.forEach((x, j) => {
-        const top = st[st.length - 1];
-        if (op(x, '[')) {
-            if (top && top.k === '[')
-                rowOf[j] = top.row;
-            st.push({ k: '[', row: comma.push(false) - 1 });
-            return;
-        }
-        if (op(x, '({')) {
-            if (top && top.k === '[')
-                rowOf[j] = top.row;
-            st.push({ k: '(', row: -1 });
-            return;
-        }
-        if (op(x, ')]}')) {
-            st.pop();
-            return;
-        }
-        if (!top || top.k !== '[')
-            return;
-        if (op(x, ';')) {
-            top.row = comma.push(false) - 1;
-            return;
-        }
-        if (op(x, ','))
-            comma[top.row] = true;
-        rowOf[j] = top.row;
-    });
-    const out = [];
-    let unitBefore = false;
-    const ends = (x) => x.k !== 'op' ? x.k !== 'fn' : op(x, ')]!°′″') || (op(x, '%') && !x.sp) || (x.v === '|' && x.side === -1);
-    const starts = (x) => !!x && (x.k !== 'op' ? x.k !== 'sup' : op(x, '([√∛∜') || x.side === 1);
-    t.forEach((x, j) => {
-        const p = out[out.length - 1], q = t[j + 1];
-        const unit = !!p && (p.k === 'num' || unitBefore) && x.k === 'name' && !x.unk && !NO_UNIT.test(x.v) && !own.has(x.v) && !(op(q, '(') && !q.sp);
-        unitBefore = unit;
-        if (p && x.sp && rowOf[j] >= 0 && !comma[rowOf[j]] && ends(p) && ((starts(x) && !unit) || (op(x, '−+') && q && !q.sp && starts(q))))
-            out.push({ k: 'op', v: ',', a: x.a, b: x.a, sp: false });
-        out.push(x);
-    });
-    return out;
+ if (!t.some((x) => x.k === 'op' && x.v === '['))
+  return t;
+ const rowOf = new Array(t.length).fill(-1), comma = [], st = [];
+ const op = (x, l) => !!x && x.k === 'op' && x.v.length === 1 && l.includes(x.v);
+ t.forEach((x, j) => {
+  const top = st[st.length - 1];
+  if (op(x, '[')) {
+   if (top && top.k === '[')
+    rowOf[j] = top.row;
+   st.push({ k: '[', row: comma.push(false) - 1 });
+   return;
+  }
+  if (op(x, '({')) {
+   if (top && top.k === '[')
+    rowOf[j] = top.row;
+   st.push({ k: '(', row: -1 });
+   return;
+  }
+  if (op(x, ')]}')) {
+   st.pop();
+   return;
+  }
+  if (!top || top.k !== '[')
+   return;
+  if (op(x, ';')) {
+   top.row = comma.push(false) - 1;
+   return;
+  }
+  if (op(x, ','))
+   comma[top.row] = true;
+  rowOf[j] = top.row;
+ });
+ const out = [];
+ let unitBefore = false;
+ const ends = (x) => x.k !== 'op' ? x.k !== 'fn' : op(x, ')]!°′″') || (op(x, '%') && !x.sp) || (x.v === '|' && x.side === -1);
+ const starts = (x) => !!x && (x.k !== 'op' ? x.k !== 'sup' : op(x, '([√∛∜') || x.side === 1);
+ t.forEach((x, j) => {
+  const p = out[out.length - 1], q = t[j + 1];
+  const unit = !!p && (p.k === 'num' || unitBefore) && x.k === 'name' && !x.unk && !NO_UNIT.test(x.v) && !own.has(x.v) && !(op(q, '(') && !q.sp);
+  unitBefore = unit;
+  if (p && x.sp && rowOf[j] >= 0 && !comma[rowOf[j]] && ends(p) && ((starts(x) && !unit) || (op(x, '−+') && q && !q.sp && starts(q))))
+   out.push({ k: 'op', v: ',', a: x.a, b: x.a, sp: false });
+  out.push(x);
+ });
+ return out;
 }
 const NO_TARGET = /^(?:expand|simplify|collect|solve|diff|integrate|limit|plot|graph|sum|product|evaluate)$/i;
 const DEEP = 1000;
@@ -4151,575 +4160,603 @@ const DEEPER = 'too deep';
 const RELATIONS = '=≠<>≤≥∈∉', LOGIC = { and: 'and', or: 'or', xor: 'xor', '⊻': 'xor', '⊕': 'xor', nand: 'nand', nor: 'nor' };
 const TIMES = new Set(['mod', 'rem', 'div', 'cross', 'dot', 'hadamard', 'xor', 'nand', 'nor']);
 class Reader {
-    constructor(t, s) {
-        this.p = 0;
-        this.deep = 0;
-        this.inNorm = false;
-        this.t = t;
-        this.s = s;
+ constructor(t, s) {
+  this.p = 0;
+  this.deep = 0;
+  this.stop = Infinity;
+  this.inNorm = false;
+  this.t = t;
+  this.s = s;
+ }
+ peek(n = 0) { return this.p + n < this.stop ? this.t[this.p + n] : undefined; }
+ dx() {
+  for (let k = this.p, d = 0, inner = 0; k < Math.min(this.t.length, this.stop); k++) {
+   const x = this.t[k], v = x.k === 'op' ? x.v : '';
+   if (x.k === 'fn' && this.s.charAt(x.a) === '∫')
+    inner++;
+   if (d === 0 && k > this.p && x.k === 'name' && /^d\p{L}$/u.test(x.v) && --inner < 0)
+    return k;
+   if (v !== '' && '([{'.includes(v))
+    d++;
+   else if (v !== '' && ')]}'.includes(v) && --d < 0)
+    return 0;
+   else if (d === 0 && v === ',')
+    return 0;
+  }
+  return 0;
+ }
+ op(v, n = 0) { const x = this.peek(n); return !!x && x.k === 'op' && x.v === v; }
+ word(v, n = 0) { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && x.v === v; }
+ starts(x, n = -1) { if (x && n >= 0 && x.k === 'name' && !x.unk && TIMES.has(x.v) && this.op('(', n + 1) && !this.peek(n + 1).sp && this.several(n + 1))
+  return true; return !!x && (x.k === 'op' ? /^[([{√∛∜⌊⌈]$/.test(x.v) || x.side === 1 || (x.v === '‖' && x.side === undefined && !this.inNorm) || /^[₀-₉]+$/.test(x.v) : x.k !== 'sup' && !(x.k === 'name' && !x.unk && (INFIX.has(x.v) || /^n[CP]r$/.test(x.v)))); }
+ wrong(form) { return other(form); }
+ put(n, from) { return Object.assign(n, this.at(from)); }
+ at(from) { return { a: from, b: this.p > 0 ? this.t[this.p - 1].b : from }; }
+ several(n) { const x = this.peek(n); return !!x && x.many !== undefined; }
+ between() {
+  const x = this.peek(), n = this.peek(1);
+  if (!x || (x.k !== 'name' && x.k !== 'fn') || x.unk || !TIMES.has(x.v) || !n)
+   return false;
+  if (this.op('(', 1))
+   return !this.several(1) || (n.sp && x.sp);
+  return this.starts(n, 1) || (this.op('−', 1) && this.starts(this.peek(2), 2));
+ }
+ read() {
+  const from = this.t.length ? this.t[0].a : 0;
+  let e = this.expr(0);
+  for (;;) {
+   if (this.word('to') || this.op('→')) {
+    const x = this.t[this.p];
+    this.p = this.t.length;
+    e = { k: 'to', x: e, to: this.s.slice(x.b).trim().replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: this.s.length };
+    if (e.to === '')
+     this.wrong('to');
+    if (NO_TARGET.test(e.to))
+     refuse('target', e.to);
+   }
+   else if (this.word('where')) {
+    this.p++;
+    const by = [];
+    do {
+     by.push(this.expr(4));
+    } while ((this.op(',') || this.word('and')) && ++this.p > 0);
+    e = this.put({ k: 'where', x: e, by }, from);
+   }
+   else
+    break;
+  }
+  if (this.p < this.t.length)
+   this.wrong('left: ' + this.t[this.p].v);
+  return e;
+ }
+ minutes(l, v, from) {
+  const x = [{ sign: '+', v: l }];
+  for (const [m, op] of v === '°' ? [['′', 'arcmin'], ['″', 'arcsec']] : v === '′' ? [['″', '″']] : []) {
+   const n = this.peek(), s = this.peek(1);
+   if (n && n.k === 'num' && s && s.k === 'op' && s.v === m) {
+    this.p += 2;
+    x.push({ sign: '+', v: { k: 'post', op, x: { k: 'num', text: n.v, a: n.a, b: n.b }, a: n.a, b: s.b } });
+   }
+  }
+  if (v === '′' && x.length === 1 && this.peek() && this.peek().k === 'num')
+   this.wrong('feet');
+  return x.length === 1 ? l : this.put({ k: 'group', x: this.put({ k: 'sum', x }, from) }, from);
+ }
+ row(l, op, r, from) {
+  if (l.k === 'logic') {
+   if ((LOGIC[l.op] || l.op) === (LOGIC[op] || op)) {
+    l.x.push(r);
+    l.b = r.b;
+    return l;
+   }
+   if (LOGIC[l.op] && LOGIC[op])
+    this.wrong('and or');
+  }
+  return { k: 'logic', op, x: [l, r], a: from, b: r.b };
+ }
+ unit(n) { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && !own(x.v) && !CONST.has(x.v) && !'xyz'.includes(x.v) && isUnit(x.v); }
+ quantity() { const x = this.peek(); return !!x && (x.k === 'num' || (x.k === 'name' && (CONST.has(x.v) || 'xyz'.includes(x.v)))) && this.unit(1); }
+ args() {
+  const out = [];
+  if (this.op(')'))
+   this.wrong('()');
+  for (;;) {
+   out.push(this.expr(0));
+   if (this.op(',')) {
+    this.p++;
+    continue;
+   }
+   if (this.op(')')) {
+    this.p++;
+    return out;
+   }
+   if (!this.peek())
+    return out;
+   this.wrong('call');
+  }
+ }
+ matrix(from) {
+  const all = [[]];
+  if (this.op(']'))
+   this.wrong('[]');
+  for (;;) {
+   all[all.length - 1].push(this.expr(0));
+   if (this.op(',')) {
+    this.p++;
+    continue;
+   }
+   if (this.op(';')) {
+    this.p++;
+    all.push([]);
+    continue;
+   }
+   if (this.op(']'))
+    this.p++;
+   else if (this.peek())
+    this.wrong('in [: ' + this.peek().v);
+   return this.put({ k: 'matrix', rows: all }, from);
+  }
+ }
+ primary(rbp, tight, root) {
+  const x = this.peek();
+  if (!x)
+   return this.wrong('unfinished');
+  this.p++;
+  const at = { a: x.a, b: x.b };
+  if (x.k === 'num')
+   return { k: 'num', text: x.v, ...at };
+  if (x.k === 'text' || x.k === 'date' || x.k === 'ref')
+   return { k: x.k, text: x.v, ...at };
+  if (x.k === 'sup')
+   return this.wrong('no base');
+  if (x.k === 'fn')
+   return this.called(x);
+  if (x.k === 'name') {
+   if (x.unk)
+    return x.quoted ? { k: 'name', name: x.v, as: 'unknown', quoted: true, ...at } : { k: 'name', name: x.v, as: 'unknown', ...at };
+   if (x.v === 'not')
+    return this.wrong('not');
+   if (INFIX.has(x.v))
+    return TIMES.has(x.v) && (this.op('(') || (this.peek() && this.peek().k === 'sup' && this.op('(', 1)) || (this.op('^') && this.op('(', 2))) ? this.called(x) : this.wrong(x.v);
+   if (/^n[CP]r$/.test(x.v))
+    return this.wrong(x.v);
+   const as = /^ans[1-9]?$/.test(x.v) ? 'ans' : CONST.has(x.v) ? 'const' : own(x.v) ? 'own' : 'word';
+   if (as === 'word' && x.v.length > 1 && this.op('(') && !this.peek().sp && !isUnit(x.v))
+    return this.called(x);
+   return { k: 'name', name: x.v, as, ...at };
+  }
+  switch (x.v) {
+   case '(':
+   case '{': {
+    const shut = x.v === '(' ? ')' : '}', inNorm = this.inNorm;
+    this.inNorm = false;
+    const l = [this.expr(0)];
+    while (this.op(',')) {
+     this.p++;
+     l.push(this.expr(0));
     }
-    peek(n = 0) { return this.t[this.p + n]; }
-    op(v, n = 0) { const x = this.peek(n); return !!x && x.k === 'op' && x.v === v; }
-    word(v, n = 0) { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && x.v === v; }
-    starts(x, n = -1) { if (x && n >= 0 && x.k === 'name' && !x.unk && TIMES.has(x.v) && this.op('(', n + 1) && !this.peek(n + 1).sp && this.several(n + 1))
-        return true; return !!x && (x.k === 'op' ? /^[([{√∛∜⌊⌈]$/.test(x.v) || x.side === 1 || (x.v === '‖' && x.side === undefined && !this.inNorm) || /^[₀-₉]+$/.test(x.v) : x.k !== 'sup' && !(x.k === 'name' && !x.unk && (INFIX.has(x.v) || /^n[CP]r$/.test(x.v)))); }
-    wrong(form) { return other(form); }
-    put(n, from) { return Object.assign(n, this.at(from)); }
-    at(from) { return { a: from, b: this.p > 0 ? this.t[this.p - 1].b : from }; }
-    several(n) { const x = this.peek(n); return !!x && x.many !== undefined; }
-    between() {
-        const x = this.peek(), n = this.peek(1);
-        if (!x || (x.k !== 'name' && x.k !== 'fn') || x.unk || !TIMES.has(x.v) || !n)
-            return false;
-        if (this.op('(', 1))
-            return !this.several(1) || (n.sp && x.sp);
-        return this.starts(n, 1) || (this.op('−', 1) && this.starts(this.peek(2), 2));
+    this.inNorm = inNorm;
+    if (this.op(shut))
+     this.p++;
+    else if (this.peek())
+     this.wrong('in (: ' + this.peek().v);
+    if (x.v === '{' && l.length > 1)
+     return this.put({ k: 'matrix', rows: [l] }, x.a);
+    return l.length === 1 ? this.put({ k: 'group', x: l[0] }, x.a) : this.put({ k: 'list', x: l }, x.a);
+   }
+   case '[': return this.matrix(x.a);
+   case '⌊':
+   case '⌈': {
+    const e = this.expr(0), shut = x.v === '⌊' ? '⌋' : '⌉';
+    if (this.op(shut))
+     this.p++;
+    else if (this.peek())
+     this.wrong('in ' + x.v);
+    return this.put({ k: 'call', name: x.v === '⌊' ? 'floor' : 'ceil', args: [e], bare: false }, x.a);
+   }
+   case '|':
+   case '‖': {
+    if (x.side === -1)
+     this.wrong('a bar');
+    const was = this.inNorm;
+    if (x.side === undefined)
+     this.inNorm = true;
+    const e = this.expr(0), c = this.peek();
+    this.inNorm = was;
+    if (c && c.k === 'op' && c.v === x.v && c.side !== 1)
+     this.p++;
+    else if (c)
+     this.wrong('a bar');
+    if (x.v === '|' && e.k === 'matrix') {
+     const m = this.s.slice(e.a, e.b);
+     refuse('bars', this.s.slice(x.a, this.at(x.a).b), 'abs(' + m + ')', 'norm(' + m + ')');
     }
-    read() {
-        const from = this.t.length ? this.t[0].a : 0;
-        let e = this.expr(0);
-        for (;;) {
-            if (this.word('to') || this.op('→')) {
-                const x = this.t[this.p];
-                this.p = this.t.length;
-                e = { k: 'to', x: e, to: this.s.slice(x.b).trim().replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: this.s.length };
-                if (e.to === '')
-                    this.wrong('to');
-                if (NO_TARGET.test(e.to))
-                    refuse('target', e.to);
-            }
-            else if (this.word('where')) {
-                this.p++;
-                const by = [];
-                do {
-                    by.push(this.expr(4));
-                } while ((this.op(',') || this.word('and')) && ++this.p > 0);
-                e = this.put({ k: 'where', x: e, by }, from);
-            }
-            else
-                break;
-        }
-        if (this.p < this.t.length)
-            this.wrong('left: ' + this.t[this.p].v);
-        return e;
+    return this.put({ k: 'call', name: x.v === '|' ? 'abs' : 'norm', args: [e], bare: false }, x.a);
+   }
+   case '√':
+   case '∛':
+   case '∜': return this.called({ ...x, k: 'fn', v: x.v === '√' ? 'sqrt' : x.v === '∛' ? 'cbrt' : 'root4' });
+   case '−':
+   case '+': {
+    const e = this.expr(Math.max(22, rbp), tight, root, true);
+    return over(x.v === '+' ? { ...e, a: x.a } : this.put({ k: 'neg', x: e }, x.a), e.spaced, e.lone);
+   }
+  }
+  if (x.v === '¬' || x.v === '~') {
+   const e = this.expr(24), y = e.k === 'group' ? e.x : e, logic = y.k === 'rel' || y.k === 'logic' || y.k === 'not';
+   if (x.v === '¬' && !logic && y.k !== 'num')
+    this.wrong('¬');
+   return this.put({ k: 'not', op: x.v === '¬' && logic ? '!' : '~', x: e }, x.a);
+  }
+  return this.wrong('a sign: ' + x.v);
+ }
+ powerOf() {
+  const from = this.p, x0 = this.peek();
+  const minus = this.op('−') ? this.t[this.p++] : null, x = this.peek();
+  let b = null;
+  if (x && x.k === 'num' && !/[eE]/.test(x.v)) {
+   this.p++;
+   b = { k: 'num', text: x.v, a: x.a, b: x.b };
+  }
+  else if (x && !minus && x.k === 'name' && Array.from(x.v).length === 1) {
+   this.p++;
+   b = this.letter(x);
+  }
+  else if (x && !minus && this.op('(')) {
+   let k = this.p + 1;
+   for (; k < this.t.length && !(this.t[k].k === 'op' && this.t[k].v === ')'); k++) {
+    const y = this.t[k];
+    if (!(y.k === 'num' || (y.k === 'name' && Array.from(y.v).length === 1) || (y.k === 'op' && '+−×÷/'.includes(y.v)))) {
+     this.p = from;
+     return null;
     }
-    minutes(l, v, from) {
-        const x = [{ sign: '+', v: l }];
-        for (const [m, op] of v === '°' ? [['′', 'arcmin'], ['″', 'arcsec']] : v === '′' ? [['″', '″']] : []) {
-            const n = this.peek(), s = this.peek(1);
-            if (n && n.k === 'num' && s && s.k === 'op' && s.v === m) {
-                this.p += 2;
-                x.push({ sign: '+', v: { k: 'post', op, x: { k: 'num', text: n.v, a: n.a, b: n.b }, a: n.a, b: s.b } });
-            }
-        }
-        if (v === '′' && x.length === 1 && this.peek() && this.peek().k === 'num')
-            this.wrong('feet');
-        return x.length === 1 ? l : this.put({ k: 'group', x: this.put({ k: 'sum', x }, from) }, from);
+   }
+   if (k >= this.t.length || k === this.p + 1) {
+    this.p = from;
+    return null;
+   }
+   b = this.primary(29, false, false);
+  }
+  const n = this.peek();
+  if (!b || (n && (n.k === 'sup' || (n.k === 'op' && /^[\^%]$|^!/.test(n.v))))) {
+   this.p = from;
+   return null;
+  }
+  return minus ? { k: 'neg', x: b, a: x0.a, b: b.b } : b;
+ }
+ letter(x) { return { k: 'name', name: x.v, as: x.unk ? 'unknown' : CONST.has(x.v) ? 'const' : own(x.v) ? 'own' : 'word', a: x.a, b: x.b }; }
+ called(x) {
+  const v = x.v, base = x.base, from = this.p;
+  if (base !== undefined && /^[CPH]$/.test(v)) {
+   const [n, r] = base.split(',').map((d) => ({ k: 'num', text: d, a: x.a, b: x.b }));
+   if (v === 'H') {
+    const one = { ...n, k: 'num', text: '1' };
+    return { k: 'call', name: 'comb', args: [{ k: 'sum', x: [{ sign: '+', v: n }, { sign: '+', v: r }, { sign: '−', v: one }], a: x.a, b: x.b }, r], bare: false, a: x.a, b: x.b };
+   }
+   return { k: 'call', name: v === 'C' ? 'comb' : 'perm', args: [n, r], bare: false, a: x.a, b: x.b };
+  }
+  if (base !== undefined && v === 'diff') {
+   this.p++;
+   const a = this.args();
+   return this.put({ k: 'call', name: v, args: a.concat({ k: 'name', name: base.slice(1), as: 'word', a: x.a, b: x.b }), bare: false }, x.a);
+  }
+  const k = v === 'integrate' && this.s.charAt(x.a) === '∫' ? this.dx() : 0;
+  if (k) {
+   const was = this.stop, w = this.t[k];
+   this.stop = k;
+   const f = this.expr(0);
+   if (this.p !== k)
+    this.wrong('∫');
+   this.stop = was;
+   this.p = k + 1;
+   return this.put({ k: 'call', name: v, args: [f, { k: 'name', name: w.v.slice(1), as: 'word', a: w.a + 1, b: w.b }], bare: false }, x.a);
+  }
+  let power = null, inverse = false;
+  const n0 = this.peek();
+  if (n0 && n0.k === 'sup') {
+   this.p++;
+   const e = supOf(n0);
+   if (n0.v === '−1') {
+    if (!isPowered(v))
+     this.wrong('⁻¹ of ' + v);
+    inverse = true;
+   }
+   else
+    power = e;
+  }
+  else if (this.op('^')) {
+   this.p++;
+   power = this.powerOf();
+   if (!power)
+    this.wrong('power');
+   const one = power.k === 'group' ? power.x : power;
+   if (one.k === 'neg' && one.x.k === 'num' && one.x.text === '1') {
+    if (!isPowered(v))
+     this.wrong('^-1 of ' + v);
+    inverse = true;
+    power = null;
+   }
+  }
+  const n = this.peek(), mine = (a, bare) => {
+   const f = this.put(Object.assign({ k: 'call', name: v, args: a, bare }, inverse ? { inverse } : {}, base !== undefined ? { base } : {}), x.a);
+   return power ? this.put({ k: 'pow', base: f, exp: power }, x.a) : f;
+  };
+  if (this.op('(')) {
+   this.p++;
+   const was = this.inNorm;
+   this.inNorm = false;
+   const a = this.args();
+   this.inNorm = was;
+   return mine(a, false);
+  }
+  const root = /^(?:sqrt|cbrt|root4)$/.test(v) && /^[√∛∜]$/.test(this.s.charAt(x.a));
+  if (v === 'arcsec' && !this.starts(n, 0))
+   return { k: 'name', name: v, as: 'word', a: x.a, b: x.b };
+  if (!(isBare(v) || root || (n && ((n.k === 'op' && (n.v === '|' || n.v === '‖') && n.side !== -1) || (n.sp && (RESTS.has(v) || isOther(v))))))) {
+   this.p = from;
+   return this.wrong('()');
+  }
+  if (!this.starts(n, 0) && !(this.op('−') && this.starts(this.peek(1), 1) && !this.peek(1).sp))
+   this.wrong('no operand: ' + v);
+  return mine([this.expr(24, false, true)], true);
+ }
+ expr(rbp, tight = false, root = false, signed = false) {
+  const barred = root && !signed && this.peek() !== undefined && (this.op('|') || this.op('‖'));
+  if (++this.deep > DEEP)
+   this.wrong(DEEPER);
+  const from = this.peek() ? this.peek().a : 0;
+  let left = this.primary(rbp, tight, root && !barred);
+  for (;;) {
+   const x = this.peek();
+   if (!x)
+    break;
+   if (barred && x.k !== 'sup' && !(x.k === 'op' && x.v === '^'))
+    break;
+   if (root && (x.sp || (FACTORIAL_OF_BARE && x.k === 'op' && /^!/.test(x.v))))
+    break;
+   if (x.k === 'sup') {
+    if (rbp >= 40)
+     break;
+    this.p++;
+    left = this.put({ k: 'pow', base: left, exp: supOf(x) }, from);
+    continue;
+   }
+   if (!(x.k === 'name' && LOGIC[x.v]) && this.between()) {
+    if (rbp >= 20)
+     break;
+    this.p++;
+    const b = this.expr(20);
+    left = over(product(left, x.v, b, false, from), left.spaced || b.spaced, b.lone);
+    continue;
+   }
+   if (x.k === 'name' && !x.unk && /^n[CP]r$/.test(x.v)) {
+    const b = this.peek(1);
+    if (left.k !== 'num' || !b || b.k !== 'num' || !/^\d+(?:\.\d+)?$/.test(left.text) || !/^\d+(?:\.\d+)?$/.test(b.v) || rbp > 25)
+     this.wrong(x.v);
+    this.p += 2;
+    const n = this.peek();
+    if (n && !n.sp && (n.k !== 'op' || !/^[+−×÷/),;\]]$/.test(n.v)))
+     this.wrong(x.v);
+    left = this.put({ k: 'call', name: x.v === 'nCr' ? 'comb' : 'perm', args: [left, { k: 'num', text: b.v, a: b.a, b: b.b }], bare: false }, from);
+    continue;
+   }
+   if (x.k === 'name' && !x.unk && x.v === 'of' && left.k === 'post' && left.op === '%') {
+    if (rbp >= 20)
+     break;
+    this.p++;
+    left = over(product(left, '×', this.expr(20), false, from), false, false);
+    continue;
+   }
+   const logic = !x.unk && (x.k === 'name' || x.k === 'op') ? LOGIC[x.v] : undefined;
+   if (logic && !(x.k === 'name' && this.starts(x, 0))) {
+    const n = logic === 'xor' ? 4.2 : 3;
+    if (rbp >= n)
+     break;
+    this.p++;
+    left = this.row(left, x.v === '⊕' ? CIRCLED_PLUS : x.v, this.expr(n), from);
+    continue;
+   }
+   if (x.k === 'name' && !x.unk && (x.v === 'to' || x.v === 'where'))
+    break;
+   if (x.k === 'op') {
+    const v = x.v;
+    if (v === '%' || v === '‰') {
+     if (v === '%' && this.starts(this.peek(1)) && !(left.k === 'post' && /^!/.test(left.op) && !x.sp) && !(this.peek(1).k === 'name' && this.peek(1).v === 'of')) {
+      if (rbp >= 20)
+       break;
+      this.p++;
+      const b = this.expr(20);
+      left = over(product(left, 'rem', b, false, from), left.spaced || b.spaced, b.lone);
+      continue;
+     }
+     if (rbp >= 29 || (tight && x.sp))
+      break;
+     if (left.k === 'post' && left.op === v)
+      refuse('value', this.s.slice(left.a, x.b));
+     this.p++;
+     left = this.put({ k: 'post', op: v, x: left }, from);
+     continue;
     }
-    row(l, op, r, from) {
-        if (l.k === 'logic') {
-            if ((LOGIC[l.op] || l.op) === (LOGIC[op] || op)) {
-                l.x.push(r);
-                l.b = r.b;
-                return l;
-            }
-            if (LOGIC[l.op] && LOGIC[op])
-                this.wrong('and or');
-        }
-        return { k: 'logic', op, x: [l, r], a: from, b: r.b };
+    if (/^!/.test(v)) {
+     if (rbp >= 40)
+      break;
+     this.p++;
+     left = this.put({ k: 'post', op: v, x: left }, from);
+     continue;
     }
-    unit(n) { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && !own(x.v) && !CONST.has(x.v) && !'xyz'.includes(x.v) && isUnit(x.v); }
-    quantity() { const x = this.peek(); return !!x && (x.k === 'num' || (x.k === 'name' && (CONST.has(x.v) || 'xyz'.includes(x.v)))) && this.unit(1); }
-    args() {
-        const out = [];
-        if (this.op(')'))
-            this.wrong('()');
-        for (;;) {
-            out.push(this.expr(0));
-            if (this.op(',')) {
-                this.p++;
-                continue;
-            }
-            if (this.op(')')) {
-                this.p++;
-                return out;
-            }
-            if (!this.peek())
-                return out;
-            this.wrong('call');
-        }
+    if (v === '°' || v === '′' || v === '″') {
+     if (rbp >= 29)
+      break;
+     this.p++;
+     left = this.put({ k: 'post', op: v, x: left }, from);
+     left = this.minutes(left, v, from);
+     continue;
     }
-    matrix(from) {
-        const all = [[]];
-        if (this.op(']'))
-            this.wrong('[]');
-        for (;;) {
-            all[all.length - 1].push(this.expr(0));
-            if (this.op(',')) {
-                this.p++;
-                continue;
-            }
-            if (this.op(';')) {
-                this.p++;
-                all.push([]);
-                continue;
-            }
-            if (this.op(']'))
-                this.p++;
-            else if (this.peek())
-                this.wrong('in [: ' + this.peek().v);
-            return this.put({ k: 'matrix', rows: all }, from);
-        }
+    if (RELATIONS.includes(v)) {
+     if (rbp >= 5)
+      break;
+     this.p++;
+     const r = this.expr(5);
+     const last = left.k === 'logic' && left.op === 'and' ? left.x[left.x.length - 1] : left;
+     if (last.k === 'rel') {
+      left = this.row(left, 'and', { k: 'rel', op: v, l: last.r, r, a: last.r.a, b: r.b }, from);
+      continue;
+     }
+     left = this.put({ k: 'rel', op: v, l: left, r: r }, from);
+     continue;
     }
-    primary(rbp, tight, root) {
-        const x = this.peek();
-        if (!x)
-            return this.wrong('unfinished');
-        this.p++;
-        const at = { a: x.a, b: x.b };
-        if (x.k === 'num')
-            return { k: 'num', text: x.v, ...at };
-        if (x.k === 'text' || x.k === 'date' || x.k === 'ref')
-            return { k: x.k, text: x.v, ...at };
-        if (x.k === 'sup')
-            return this.wrong('no base');
-        if (x.k === 'fn')
-            return this.called(x);
-        if (x.k === 'name') {
-            if (x.unk)
-                return x.quoted ? { k: 'name', name: x.v, as: 'unknown', quoted: true, ...at } : { k: 'name', name: x.v, as: 'unknown', ...at };
-            if (x.v === 'not')
-                return this.wrong('not');
-            if (INFIX.has(x.v))
-                return TIMES.has(x.v) && (this.op('(') || (this.peek() && this.peek().k === 'sup' && this.op('(', 1)) || (this.op('^') && this.op('(', 2))) ? this.called(x) : this.wrong(x.v);
-            if (/^n[CP]r$/.test(x.v))
-                return this.wrong(x.v);
-            const as = /^ans[1-9]?$/.test(x.v) ? 'ans' : CONST.has(x.v) ? 'const' : own(x.v) ? 'own' : 'word';
-            if (as === 'word' && x.v.length > 1 && this.op('(') && !this.peek().sp && !isUnit(x.v))
-                return this.called(x);
-            return { k: 'name', name: x.v, as, ...at };
-        }
-        switch (x.v) {
-            case '(':
-            case '{': {
-                const shut = x.v === '(' ? ')' : '}', inNorm = this.inNorm;
-                this.inNorm = false;
-                const l = [this.expr(0)];
-                while (this.op(',')) {
-                    this.p++;
-                    l.push(this.expr(0));
-                }
-                this.inNorm = inNorm;
-                if (this.op(shut))
-                    this.p++;
-                else if (this.peek())
-                    this.wrong('in (: ' + this.peek().v);
-                if (x.v === '{' && l.length > 1)
-                    return this.put({ k: 'matrix', rows: [l] }, x.a);
-                return l.length === 1 ? this.put({ k: 'group', x: l[0] }, x.a) : this.put({ k: 'list', x: l }, x.a);
-            }
-            case '[': return this.matrix(x.a);
-            case '⌊':
-            case '⌈': {
-                const e = this.expr(0), shut = x.v === '⌊' ? '⌋' : '⌉';
-                if (this.op(shut))
-                    this.p++;
-                else if (this.peek())
-                    this.wrong('in ' + x.v);
-                return this.put({ k: 'call', name: x.v === '⌊' ? 'floor' : 'ceil', args: [e], bare: false }, x.a);
-            }
-            case '|':
-            case '‖': {
-                if (x.side === -1)
-                    this.wrong('a bar');
-                const was = this.inNorm;
-                if (x.side === undefined)
-                    this.inNorm = true;
-                const e = this.expr(0), c = this.peek();
-                this.inNorm = was;
-                if (c && c.k === 'op' && c.v === x.v && c.side !== 1)
-                    this.p++;
-                else if (c)
-                    this.wrong('a bar');
-                if (x.v === '|' && e.k === 'matrix') {
-                    const m = this.s.slice(e.a, e.b);
-                    refuse('bars', this.s.slice(x.a, this.at(x.a).b), 'abs(' + m + ')', 'norm(' + m + ')');
-                }
-                return this.put({ k: 'call', name: x.v === '|' ? 'abs' : 'norm', args: [e], bare: false }, x.a);
-            }
-            case '√':
-            case '∛':
-            case '∜': return this.called({ ...x, k: 'fn', v: x.v === '√' ? 'sqrt' : x.v === '∛' ? 'cbrt' : 'root4' });
-            case '−':
-            case '+': {
-                const e = this.expr(Math.max(22, rbp), tight, root, true);
-                return over(x.v === '+' ? { ...e, a: x.a } : this.put({ k: 'neg', x: e }, x.a), e.spaced, e.lone);
-            }
-        }
-        if (x.v === '¬' || x.v === '~') {
-            const e = this.expr(24), y = e.k === 'group' ? e.x : e, logic = y.k === 'rel' || y.k === 'logic' || y.k === 'not';
-            if (x.v === '¬' && !logic && y.k !== 'num')
-                this.wrong('¬');
-            return this.put({ k: 'not', op: x.v === '¬' && logic ? '!' : '~', x: e }, x.a);
-        }
-        return this.wrong('a sign: ' + x.v);
+    if ((v === '|' && x.side === undefined) || v === '&') {
+     const n = v === '|' ? 4 : 4.5;
+     if (rbp >= n)
+      break;
+     this.p++;
+     left = this.row(left, v, this.expr(n), from);
+     continue;
     }
-    powerOf() {
-        const from = this.p, x0 = this.peek();
-        const minus = this.op('−') ? this.t[this.p++] : null, x = this.peek();
-        let b = null;
-        if (x && x.k === 'num' && !/[eE]/.test(x.v)) {
-            this.p++;
-            b = { k: 'num', text: x.v, a: x.a, b: x.b };
-        }
-        else if (x && !minus && x.k === 'name' && Array.from(x.v).length === 1) {
-            this.p++;
-            b = this.letter(x);
-        }
-        else if (x && !minus && this.op('(')) {
-            let k = this.p + 1;
-            for (; k < this.t.length && !(this.t[k].k === 'op' && this.t[k].v === ')'); k++) {
-                const y = this.t[k];
-                if (!(y.k === 'num' || (y.k === 'name' && Array.from(y.v).length === 1) || (y.k === 'op' && '+−×÷/'.includes(y.v)))) {
-                    this.p = from;
-                    return null;
-                }
-            }
-            if (k >= this.t.length || k === this.p + 1) {
-                this.p = from;
-                return null;
-            }
-            b = this.primary(29, false, false);
-        }
-        const n = this.peek();
-        if (!b || (n && (n.k === 'sup' || (n.k === 'op' && /^[\^%]$|^!/.test(n.v))))) {
-            this.p = from;
-            return null;
-        }
-        return minus ? { k: 'neg', x: b, a: x0.a, b: b.b } : b;
+    if (v === '<<' || v === '>>') {
+     if (rbp >= 8)
+      break;
+     this.p++;
+     left = this.put({ k: 'bits', op: v, l: left, r: this.expr(7) }, from);
+     continue;
     }
-    letter(x) { return { k: 'name', name: x.v, as: x.unk ? 'unknown' : CONST.has(x.v) ? 'const' : own(x.v) ? 'own' : 'word', a: x.a, b: x.b }; }
-    called(x) {
-        const v = x.v, base = x.base, from = this.p;
-        if (base !== undefined && /^[CPH]$/.test(v)) {
-            const [n, r] = base.split(',').map((d) => ({ k: 'num', text: d, a: x.a, b: x.b }));
-            if (v === 'H') {
-                const one = { ...n, k: 'num', text: '1' };
-                return { k: 'call', name: 'comb', args: [{ k: 'sum', x: [{ sign: '+', v: n }, { sign: '+', v: r }, { sign: '−', v: one }], a: x.a, b: x.b }, r], bare: false, a: x.a, b: x.b };
-            }
-            return { k: 'call', name: v === 'C' ? 'comb' : 'perm', args: [n, r], bare: false, a: x.a, b: x.b };
-        }
-        if (base !== undefined && v === 'diff') {
-            this.p++;
-            const a = this.args();
-            return this.put({ k: 'call', name: v, args: a.concat({ k: 'name', name: base.slice(1), as: 'word', a: x.a, b: x.b }), bare: false }, x.a);
-        }
-        let power = null, inverse = false;
-        const n0 = this.peek();
-        if (n0 && n0.k === 'sup') {
-            this.p++;
-            const e = supOf(n0);
-            if (n0.v === '−1') {
-                if (!isPowered(v))
-                    this.wrong('⁻¹ of ' + v);
-                inverse = true;
-            }
-            else
-                power = e;
-        }
-        else if (this.op('^')) {
-            this.p++;
-            power = this.powerOf();
-            if (!power)
-                this.wrong('power');
-            const one = power.k === 'group' ? power.x : power;
-            if (one.k === 'neg' && one.x.k === 'num' && one.x.text === '1') {
-                if (!isPowered(v))
-                    this.wrong('^-1 of ' + v);
-                inverse = true;
-                power = null;
-            }
-        }
-        const n = this.peek(), mine = (a, bare) => {
-            const f = this.put(Object.assign({ k: 'call', name: v, args: a, bare }, inverse ? { inverse } : {}, base !== undefined ? { base } : {}), x.a);
-            return power ? this.put({ k: 'pow', base: f, exp: power }, x.a) : f;
-        };
-        if (this.op('(')) {
-            this.p++;
-            const was = this.inNorm;
-            this.inNorm = false;
-            const a = this.args();
-            this.inNorm = was;
-            return mine(a, false);
-        }
-        const root = /^(?:sqrt|cbrt|root4)$/.test(v) && /^[√∛∜]$/.test(this.s.charAt(x.a));
-        if (v === 'arcsec' && !this.starts(n, 0))
-            return { k: 'name', name: v, as: 'word', a: x.a, b: x.b };
-        if (!(isBare(v) || root || (n && ((n.k === 'op' && (n.v === '|' || n.v === '‖') && n.side !== -1) || (n.sp && (RESTS.has(v) || isOther(v))))))) {
-            this.p = from;
-            return this.wrong('()');
-        }
-        if (!this.starts(n, 0) && !(this.op('−') && this.starts(this.peek(1), 1) && !this.peek(1).sp))
-            this.wrong('no operand: ' + v);
-        return mine([this.expr(24, false, true)], true);
+    if (v === '//' || v === '\\') {
+     if (rbp >= 20)
+      break;
+     this.p++;
+     left = over(product(left, '//', this.expr(20), false, from), false, false);
+     continue;
     }
-    expr(rbp, tight = false, root = false, signed = false) {
-        const barred = root && !signed && this.peek() !== undefined && (this.op('|') || this.op('‖'));
-        if (++this.deep > DEEP)
-            this.wrong(DEEPER);
-        const from = this.peek() ? this.peek().a : 0;
-        let left = this.primary(rbp, tight, root && !barred);
-        for (;;) {
-            const x = this.peek();
-            if (!x)
-                break;
-            if (barred && x.k !== 'sup' && !(x.k === 'op' && x.v === '^'))
-                break;
-            if (root && (x.sp || (FACTORIAL_OF_BARE && x.k === 'op' && /^!/.test(x.v))))
-                break;
-            if (x.k === 'sup') {
-                if (rbp >= 40)
-                    break;
-                this.p++;
-                left = this.put({ k: 'pow', base: left, exp: supOf(x) }, from);
-                continue;
-            }
-            if (!(x.k === 'name' && LOGIC[x.v]) && this.between()) {
-                if (rbp >= 20)
-                    break;
-                this.p++;
-                const b = this.expr(20);
-                left = over(product(left, x.v, b, false, from), left.spaced || b.spaced, b.lone);
-                continue;
-            }
-            if (x.k === 'name' && !x.unk && /^n[CP]r$/.test(x.v)) {
-                const b = this.peek(1);
-                if (left.k !== 'num' || !b || b.k !== 'num' || !/^\d+(?:\.\d+)?$/.test(left.text) || !/^\d+(?:\.\d+)?$/.test(b.v) || rbp > 25)
-                    this.wrong(x.v);
-                this.p += 2;
-                const n = this.peek();
-                if (n && !n.sp && (n.k !== 'op' || !/^[+−×÷/),;\]]$/.test(n.v)))
-                    this.wrong(x.v);
-                left = this.put({ k: 'call', name: x.v === 'nCr' ? 'comb' : 'perm', args: [left, { k: 'num', text: b.v, a: b.a, b: b.b }], bare: false }, from);
-                continue;
-            }
-            if (x.k === 'name' && !x.unk && x.v === 'of' && left.k === 'post' && left.op === '%') {
-                if (rbp >= 20)
-                    break;
-                this.p++;
-                left = over(product(left, '×', this.expr(20), false, from), false, false);
-                continue;
-            }
-            const logic = !x.unk && (x.k === 'name' || x.k === 'op') ? LOGIC[x.v] : undefined;
-            if (logic && !(x.k === 'name' && this.starts(x, 0))) {
-                const n = logic === 'xor' ? 4.2 : 3;
-                if (rbp >= n)
-                    break;
-                this.p++;
-                left = this.row(left, x.v === '⊕' ? CIRCLED_PLUS : x.v, this.expr(n), from);
-                continue;
-            }
-            if (x.k === 'name' && !x.unk && (x.v === 'to' || x.v === 'where'))
-                break;
-            if (x.k === 'op') {
-                const v = x.v;
-                if (v === '%' || v === '‰') {
-                    if (v === '%' && this.starts(this.peek(1)) && !(left.k === 'post' && /^!/.test(left.op) && !x.sp) && !(this.peek(1).k === 'name' && this.peek(1).v === 'of')) {
-                        if (rbp >= 20)
-                            break;
-                        this.p++;
-                        const b = this.expr(20);
-                        left = over(product(left, 'rem', b, false, from), left.spaced || b.spaced, b.lone);
-                        continue;
-                    }
-                    if (rbp >= 29 || (tight && x.sp))
-                        break;
-                    if (left.k === 'post' && left.op === v)
-                        refuse('value', this.s.slice(left.a, x.b));
-                    this.p++;
-                    left = this.put({ k: 'post', op: v, x: left }, from);
-                    continue;
-                }
-                if (/^!/.test(v)) {
-                    if (rbp >= 40)
-                        break;
-                    this.p++;
-                    left = this.put({ k: 'post', op: v, x: left }, from);
-                    continue;
-                }
-                if (v === '°' || v === '′' || v === '″') {
-                    if (rbp >= 29)
-                        break;
-                    this.p++;
-                    left = this.put({ k: 'post', op: v, x: left }, from);
-                    left = this.minutes(left, v, from);
-                    continue;
-                }
-                if (RELATIONS.includes(v)) {
-                    if (rbp >= 5)
-                        break;
-                    this.p++;
-                    const r = this.expr(5);
-                    const last = left.k === 'logic' && left.op === 'and' ? left.x[left.x.length - 1] : left;
-                    if (last.k === 'rel') {
-                        left = this.row(left, 'and', { k: 'rel', op: v, l: last.r, r, a: last.r.a, b: r.b }, from);
-                        continue;
-                    }
-                    left = this.put({ k: 'rel', op: v, l: left, r: r }, from);
-                    continue;
-                }
-                if ((v === '|' && x.side === undefined) || v === '&') {
-                    const n = v === '|' ? 4 : 4.5;
-                    if (rbp >= n)
-                        break;
-                    this.p++;
-                    left = this.row(left, v, this.expr(n), from);
-                    continue;
-                }
-                if (v === '<<' || v === '>>') {
-                    if (rbp >= 8)
-                        break;
-                    this.p++;
-                    left = this.put({ k: 'bits', op: v, l: left, r: this.expr(7) }, from);
-                    continue;
-                }
-                if (v === '//' || v === '\\') {
-                    if (rbp >= 20)
-                        break;
-                    this.p++;
-                    left = over(product(left, '//', this.expr(20), false, from), false, false);
-                    continue;
-                }
-                if (v === '±') {
-                    if (rbp >= 35)
-                        break;
-                    this.p++;
-                    const r = this.expr(35), pc = this.op('%') && !this.starts(this.peek(1), 1);
-                    if (pc)
-                        this.p++;
-                    left = this.put({ k: 'range', op: pc ? '±%' : v, l: left, r: r }, from);
-                    continue;
-                }
-                if (v === '+' || v === '−') {
-                    if (rbp >= 10)
-                        break;
-                    this.p++;
-                    const r = { sign: v, v: this.expr(10) };
-                    if (left.k === 'sum')
-                        left.x.push(r);
-                    else
-                        left = this.put({ k: 'sum', x: [{ sign: '+', v: left }, r] }, from);
-                    left.b = r.v.b;
-                    continue;
-                }
-                if (v === '×' || v === '÷' || v === '/') {
-                    if (rbp >= 20)
-                        break;
-                    this.p++;
-                    const n = this.peek(), apart = x.sp || (!!n && n.sp), q = v !== '×' && this.quantity() && (apart || (!left.lone && isQuantity(left))), was = left.spaced;
-                    let b = this.expr(20, !q && v !== '×' && !apart && (!left.wide || this.unit(0)));
-                    if (q && (this.op('/') || this.op('÷')) && this.unit(1)) {
-                        const at = this.peek(-1).a;
-                        this.p++;
-                        b = product(b, '/', this.expr(24, true), false, at);
-                        if ((this.op('/') || this.op('÷')) && this.unit(1))
-                            this.wrong('units');
-                    }
-                    left = over(product(left, v === '×' ? '×' : '/', b, false, from), was || (v === '×' && b.spaced), v === '×' && b.lone);
-                    continue;
-                }
-                if (v === '^') {
-                    if (rbp >= 30)
-                        break;
-                    const T = this.peek(1), inner = left.k === 'group' ? left.x : left;
-                    if (inner.k === 'matrix' && T && T.k === 'name' && !T.unk && T.v === 'T' && !own('T') && !this.op('(', 2)) {
-                        this.p += 2;
-                        left = this.put({ k: 'call', name: 'transpose', args: [inner], bare: false }, from);
-                        continue;
-                    }
-                    this.p++;
-                    left = this.put({ k: 'pow', base: left, exp: this.expr(29, false, root) }, from);
-                    continue;
-                }
-                if (v === '∩' || v === '∖') {
-                    const n = v === '∩' ? 5.5 : 5.7;
-                    if (rbp >= n)
-                        break;
-                    this.p++;
-                    left = over(product(left, v, this.expr(n), false, from), false, false);
-                    continue;
-                }
-                if (v === '∠') {
-                    if (rbp >= 20)
-                        break;
-                    this.p++;
-                    left = over(product(left, v, this.expr(20), false, from), false, false);
-                    continue;
-                }
-                if (!this.starts(x))
-                    break;
-            }
-            if (this.starts(x, 0)) {
-                if (rbp >= 25 || (tight && x.sp))
-                    break;
-                const quotient = left.k === 'prod' && !left.side && left.x[left.x.length - 1].op === '/', was = left.spaced, b = this.expr(25, false, root);
-                left = over(product(left, '×', b, true, from), was || (x.sp && !quotient), x.sp && b.k === 'num' && /^\d+(?:[eE][+\-−]?\d+)?$/.test(b.text));
-                continue;
-            }
-            break;
-        }
-        this.deep--;
-        return left;
+    if (v === '±') {
+     if (rbp >= 35)
+      break;
+     this.p++;
+     const r = this.expr(35), pc = this.op('%') && !this.starts(this.peek(1), 1);
+     if (pc)
+      this.p++;
+     left = this.put({ k: 'range', op: pc ? '±%' : v, l: left, r: r }, from);
+     continue;
     }
+    if (v === '+' || v === '−') {
+     if (rbp >= 10)
+      break;
+     this.p++;
+     const r = { sign: v, v: this.expr(10) };
+     if (left.k === 'sum')
+      left.x.push(r);
+     else
+      left = this.put({ k: 'sum', x: [{ sign: '+', v: left }, r] }, from);
+     left.b = r.v.b;
+     continue;
+    }
+    if (v === '×' || v === '÷' || v === '/') {
+     if (rbp >= 20)
+      break;
+     this.p++;
+     const n = this.peek(), apart = x.sp || (!!n && n.sp), q = v !== '×' && this.quantity() && (apart || (!left.lone && isQuantity(left))), was = left.spaced;
+     let b = this.expr(20, !q && v !== '×' && !apart && (!left.wide || this.unit(0)));
+     if (q && (this.op('/') || this.op('÷')) && this.unit(1)) {
+      const at = this.peek(-1).a;
+      this.p++;
+      b = product(b, '/', this.expr(24, true), false, at);
+      if ((this.op('/') || this.op('÷')) && this.unit(1))
+       this.wrong('units');
+     }
+     left = over(product(left, v === '×' ? '×' : '/', b, false, from), was || (v === '×' && b.spaced), v === '×' && b.lone);
+     continue;
+    }
+    if (v === '^') {
+     if (rbp >= 30)
+      break;
+     const T = this.peek(1), inner = left.k === 'group' ? left.x : left;
+     if (inner.k === 'matrix' && T && T.k === 'name' && !T.unk && T.v === 'T' && !own('T') && !this.op('(', 2)) {
+      this.p += 2;
+      left = this.put({ k: 'call', name: 'transpose', args: [inner], bare: false }, from);
+      continue;
+     }
+     this.p++;
+     left = this.put({ k: 'pow', base: left, exp: this.expr(29, false, root) }, from);
+     continue;
+    }
+    if (v === '∩' || v === '∖') {
+     const n = v === '∩' ? 5.5 : 5.7;
+     if (rbp >= n)
+      break;
+     this.p++;
+     left = over(product(left, v, this.expr(n), false, from), false, false);
+     continue;
+    }
+    if (v === '∠') {
+     if (rbp >= 20)
+      break;
+     this.p++;
+     left = over(product(left, v, this.expr(20), false, from), false, false);
+     continue;
+    }
+    if (!this.starts(x))
+     break;
+   }
+   if (this.starts(x, 0)) {
+    if (rbp >= 25 || (tight && x.sp))
+     break;
+    const quotient = left.k === 'prod' && !left.side && left.x[left.x.length - 1].op === '/', was = left.spaced, b = this.expr(25, false, root);
+    left = over(product(left, '×', b, true, from), was || (x.sp && !quotient), x.sp && b.k === 'num' && /^\d+(?:[eE][+\-−]?\d+)?$/.test(b.text));
+    continue;
+   }
+   break;
+  }
+  this.deep--;
+  return left;
+ }
 }
 function isQuantity(n) {
-    if (n.k === 'prod')
-        return n.x.some((f, i) => (f.v.k === 'prod' ? isQuantity(f.v) : i > 0 && hasUnit(f.v) && !hasUnit(n.x[0].v)));
-    return false;
+ if (n.k === 'prod')
+  return n.x.some((f, i) => (f.v.k === 'prod' ? isQuantity(f.v) : i > 0 && hasUnit(f.v) && !hasUnit(n.x[0].v)));
+ return false;
 }
 function hasUnit(n) {
-    if (n.k === 'pow')
-        return hasUnit(n.base);
-    return n.k === 'name' && n.as === 'word' && isUnit(n.name);
+ if (n.k === 'pow')
+  return hasUnit(n.base);
+ return n.k === 'name' && n.as === 'word' && isUnit(n.name);
 }
 const own = (n) => { for (const m of givenNames())
-    if (m === n)
-        return true; return false; };
+ if (m === n)
+  return true; return false; };
 function dateIn(s) {
-    const d = /^(\d{4})([-/])(\d{1,2})\2(\d{1,2})(?![\d.,"\p{L}_])/u.exec(s);
-    return d && Number(d[3]) >= 1 && Number(d[3]) <= 12 && Number(d[4]) >= 1 && Number(d[4]) <= 31 ? [d[0], '"' + d[1] + '-' + d[3].padStart(2, '0') + '-' + d[4].padStart(2, '0') + '"'] : null;
+ const d = /^(\d{4})([-/])(\d{1,2})\2(\d{1,2})(?![\d."\p{L}_])/u.exec(s);
+ return d && Number(d[3]) >= 1 && Number(d[3]) <= 12 && Number(d[4]) >= 1 && Number(d[4]) <= 31 ? [d[0], '"' + d[1] + '-' + d[3].padStart(2, '0') + '-' + d[4].padStart(2, '0') + '"'] : null;
 }
 const supOf = (x) => {
-    const m = /^([−+]?)(\d+)$/.exec(x.v);
-    if (!m)
-        other('a power: ' + x.v);
-    const n = { k: 'num', text: m[2], a: x.a, b: x.b };
-    return m[1] === '−' ? { k: 'neg', x: n, a: x.a, b: x.b } : n;
+ const m = /^([−+]?)(\d+)$/.exec(x.v);
+ if (!m)
+  other('a power: ' + x.v);
+ const n = { k: 'num', text: m[2], a: x.a, b: x.b };
+ return m[1] === '−' ? { k: 'neg', x: n, a: x.a, b: x.b } : n;
 };
 function over(n, spaced, lone) { n.spaced = !!spaced; n.lone = !!lone; n.wide = !!spaced && !lone; return n; }
 function product(l, op, r, side, from) {
-    if (l.k === 'prod' && l.side === side) {
-        l.x.push({ op, v: r });
-        l.b = r.b;
-        return l;
-    }
-    return { k: 'prod', side, x: [{ op: '', v: l }, { op, v: r }], a: from, b: r.b };
+ if (l.k === 'prod' && l.side === side) {
+  l.x.push({ op, v: r });
+  l.b = r.b;
+  return l;
+ }
+ return { k: 'prod', side, x: [{ op: '', v: l }, { op, v: r }], a: from, b: r.b };
 }
 function parse(typed) {
-    try {
-        return parseIn(typed);
-    }
-    catch (e) {
-        return unread(e);
-    }
+ try {
+  return parseIn(typed);
+ }
+ catch (e) {
+  return unread(e);
+ }
 }
 function parseIn(typed) {
-    const s = String(typed == null ? '' : typed), d = /^(\s*(?:[\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*(?::=|=(?!=)))([\s\S]+)$/u.exec(s);
-    if (/[ⁿᵀ⊤∬̄…]/u.test(s))
-        other('a sign');
-    if (d && (d[1].includes(':=') || d[1].includes('(')))
-        return { k: 'define', head: d[1].trim(), x: new Reader(tokens(d[2]), d[2]).read(), a: 0, b: s.length };
-    return new Reader(tokens(s), s).read();
+ const s = String(typed == null ? '' : typed), d = /^(\s*(?:[\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*(?::=|=(?!=)))([\s\S]+)$/u.exec(s);
+ if (/[ⁿᵀ⊤∬̄…]/u.test(s))
+  other('a sign');
+ if (d && (d[1].includes(':=') || d[1].includes('(')))
+  return { k: 'define', head: d[1].trim(), x: new Reader(tokens(d[2]), d[2]).read(), a: 0, b: s.length };
+ return new Reader(tokens(s), s).read();
 }
 return Object.freeze({ PERCENT_IN_BRACKETS, other, unread, parse });
 })();
@@ -4738,312 +4775,313 @@ const isPercent = (n) => { const y = PERCENT_IN_BRACKETS() ? bare(n) : n, x = y.
 function number(t) { return t.replace('−', '-').replace(/\.$/, '').replace(/^\./, '0.'); }
 const as = (n, w) => (plain(n) || n.k === 'group' ? write1(n, w) : '(' + write1(n, w) + ')');
 function mixed(x, w) {
-    const pair = (i) => i + 1 < x.length && x[i].v.k === 'num' && x[i + 1].v.k === 'name' && x[i + 1].v.as === 'word' && x[i + 1].op === '×';
-    const out = [];
-    for (let i = 0; i < x.length;) {
-        let j = i;
-        while (pair(j))
-            j += 2;
-        if (j - i < 4) {
-            out.push(x[i++]);
-            continue;
-        }
-        out.push({ op: x[i].op, v: { k: 'text', text: '(' + x.slice(i, j).map((q) => write1(q.v, w)).join(' ') + ')', a: x[i].v.a, b: x[j - 1].v.b } });
-        i = j;
-    }
-    return out;
+ const pair = (i) => i + 1 < x.length && x[i].v.k === 'num' && x[i + 1].v.k === 'name' && x[i + 1].v.as === 'word' && x[i + 1].op === '×';
+ const out = [];
+ for (let i = 0; i < x.length;) {
+  let j = i;
+  while (pair(j))
+   j += 2;
+  if (j - i < 4) {
+   out.push(x[i++]);
+   continue;
+  }
+  out.push({ op: x[i].op, v: { k: 'text', text: '(' + x.slice(i, j).map((q) => write1(q.v, w)).join(' ') + ')', a: x[i].v.a, b: x[j - 1].v.b } });
+  i = j;
+ }
+ return out;
 }
 const tight = (n, w) => (n.k === 'num' && /^[^x]*e/i.test(n.text) ? '(' + number(n.text) + ')' : as(n, w));
+const dated = (s, op, v) => (op !== '+' && v.k === 'num' && v.text.length < 3 && /(?:^|\D)\d{4}$/.test(s.slice(-5)) ? ' ' + op + ' ' : op);
 function factors(all, side, w) {
-    const x = side ? mixed(all, w) : all;
-    let s = as(x[0].v, w), last = x[0].v;
-    for (const { op, v } of x.slice(1)) {
-        const big = side && last.k === 'num' && v.k === 'name' && v.as === 'word' ? { k: '1000', M: '1000000' }[v.name] : undefined;
-        last = v;
-        if (big !== undefined)
-            s += '*' + big;
-        else if (op === '×')
-            s += '*' + as(v, w);
-        else if (op === '/')
-            s += '/' + as(v, w);
-        else if (op === '∩' || op === '∖' || op === '∠')
-            s = '(' + s + op + as(v, w) + ')';
-        else if (op === '//')
-            s = 'trunc(' + s + '/' + as(v, w) + ')';
-        else if (op === 'mod' || op === 'rem' || op === 'div' || op === 'cross' || op === 'dot' || op === 'hadamard')
-            s = op + '(' + s + ', ' + write1(v, w) + ')';
-        else
-            s = '((' + s + ') ' + op + ' ' + as(v, w) + ')';
-    }
-    return s;
+ const x = side ? mixed(all, w) : all;
+ let s = as(x[0].v, w), last = x[0].v;
+ for (const { op, v } of x.slice(1)) {
+  const big = side && last.k === 'num' && v.k === 'name' && v.as === 'word' ? { k: '1000', M: '1000000' }[v.name] : undefined;
+  last = v;
+  if (big !== undefined)
+   s += '*' + big;
+  else if (op === '×')
+   s += '*' + as(v, w);
+  else if (op === '/')
+   s += dated(s, '/', v) + as(v, w);
+  else if (op === '∩' || op === '∖' || op === '∠')
+   s = '(' + s + op + as(v, w) + ')';
+  else if (op === '//')
+   s = 'trunc(' + s + '/' + as(v, w) + ')';
+  else if (op === 'mod' || op === 'rem' || op === 'div' || op === 'cross' || op === 'dot' || op === 'hadamard')
+   s = op + '(' + s + ', ' + write1(v, w) + ')';
+  else
+   s = '((' + s + ') ' + op + ' ' + as(v, w) + ')';
+ }
+ return s;
 }
 function whole(n, w) {
-    const all = (l) => { let r = true; for (const x of l) {
-        const v = whole(x, w);
-        if (v === null)
-            return null;
-        r = r && v;
-    } return r; };
-    switch (n.k) {
-        case 'num': return /^0[xbo]/i.test(n.text) || wholeText(n.text);
-        case 'group': return whole(n.x, w);
-        case 'neg': return whole(n.x, w);
-        case 'name': return n.as === 'const' ? (/^(?:pi|π|e)$/.test(n.name) ? false : null) : Object.prototype.hasOwnProperty.call(w.given, n.name) ? w.given[n.name] : n.as === 'own' ? ownWhole(n.name) : null;
-        case 'sum': return n.x.some((t) => isPercent(t.v)) ? (all(n.x.map((t) => t.v)) === null ? null : false) : all(n.x.map((t) => t.v));
-        case 'prod': {
-            const r = all(n.x.map((f) => f.v));
-            if (r !== true || n.x.every((f) => f.op !== '/'))
-                return r;
-            const a = bare(n.x[0].v), b = bare(n.x[1].v);
-            return n.x.length === 2 && a.k === 'num' && b.k === 'num' && /^\d+$/.test(a.text) && /^\d+$/.test(b.text) && BigInt(b.text) !== BigInt(0) && BigInt(a.text) % BigInt(b.text) === BigInt(0);
-        }
-        case 'pow': {
-            const r = all([n.base, n.exp]), e = bare(n.exp);
-            return r === true ? e.k !== 'neg' : r;
-        }
-        case 'post': {
-            const r = whole(n.x, w);
-            return r === null ? null : /^!/.test(n.op) && r;
-        }
-        case 'list': return all(n.x);
-        case 'matrix': return all(n.rows.flat());
-        case 'call': {
-            const r = all(n.args);
-            return r === null ? null : r && isWhole(n.name) && !n.inverse && n.base === undefined;
-        }
-        default: return null;
-    }
+ const all = (l) => { let r = true; for (const x of l) {
+  const v = whole(x, w);
+  if (v === null)
+   return null;
+  r = r && v;
+ } return r; };
+ switch (n.k) {
+  case 'num': return /^0[xbo]/i.test(n.text) || wholeText(n.text);
+  case 'group': return whole(n.x, w);
+  case 'neg': return whole(n.x, w);
+  case 'name': return n.as === 'const' ? (/^(?:pi|π|e)$/.test(n.name) ? false : null) : Object.prototype.hasOwnProperty.call(w.given, n.name) ? w.given[n.name] : n.as === 'own' ? ownWhole(n.name) : null;
+  case 'sum': return n.x.some((t) => isPercent(t.v)) ? (all(n.x.map((t) => t.v)) === null ? null : false) : all(n.x.map((t) => t.v));
+  case 'prod': {
+   const r = all(n.x.map((f) => f.v));
+   if (r !== true || n.x.every((f) => f.op !== '/'))
+    return r;
+   const a = bare(n.x[0].v), b = bare(n.x[1].v);
+   return n.x.length === 2 && a.k === 'num' && b.k === 'num' && /^\d+$/.test(a.text) && /^\d+$/.test(b.text) && BigInt(b.text) !== BigInt(0) && BigInt(a.text) % BigInt(b.text) === BigInt(0);
+  }
+  case 'pow': {
+   const r = all([n.base, n.exp]), e = bare(n.exp);
+   return r === true ? e.k !== 'neg' : r;
+  }
+  case 'post': {
+   const r = whole(n.x, w);
+   return r === null ? null : /^!/.test(n.op) && r;
+  }
+  case 'list': return all(n.x);
+  case 'matrix': return all(n.rows.flat());
+  case 'call': {
+   const r = all(n.args);
+   return r === null ? null : r && isWhole(n.name) && !n.inverse && n.base === undefined;
+  }
+  default: return null;
+ }
 }
 function wholeText(t) {
-    const m = /^(\d*)(?:\.(\d*))?(?:[eE]([+\-−]?\d+))?$/.exec(t);
-    if (!m)
-        return false;
-    const after = m[2] || '', places = after.length - Number((m[3] || '0').replace('−', '-')), n = (m[1] + after).replace(/^0+/, '');
-    let zeros = 0;
-    while (n[n.length - 1 - zeros] === '0')
-        zeros++;
-    return n === '' || zeros >= places;
+ const m = /^(\d*)(?:\.(\d*))?(?:[eE]([+\-−]?\d+))?$/.exec(t);
+ if (!m)
+  return false;
+ const after = m[2] || '', places = after.length - Number((m[3] || '0').replace('−', '-')), n = (m[1] + after).replace(/^0+/, '');
+ let zeros = 0;
+ while (n[n.length - 1 - zeros] === '0')
+  zeros++;
+ return n === '' || zeros >= places;
 }
 const letter = (n) => {
-    if (!n || n.k !== 'name' || n.as === 'const' || n.as === 'ans')
-        return null;
-    return /^[a-zA-Zα-ορ-ωϕϑϵϱ_]/u.test(n.name) ? { v: n.name, unknown: n.as === 'unknown' } : null;
+ if (!n || n.k !== 'name' || n.as === 'const' || n.as === 'ans')
+  return null;
+ return /^[a-zA-Zα-ορ-ωϕϑϵϱ_]/u.test(n.name) ? { v: n.name, unknown: n.as === 'unknown' } : null;
 };
 function free(n, v) {
-    if (n.k !== 'name')
-        return mapped(n, (x) => free(x, v));
-    if (n.name === v && n.as !== 'const')
-        return { ...n, as: 'unknown' };
-    if (n.as !== 'word' || v.length !== 1 || !inWord(n.name, v, '').length)
-        return n;
-    const at = { a: n.a, b: n.b };
-    return { k: 'prod', side: true, x: Array.from(n.name).map((c, j) => ({ op: j ? '×' : '', v: { k: 'name', name: c, as: c === v ? 'unknown' : 'word', ...at } })), ...at };
+ if (n.k !== 'name')
+  return mapped(n, (x) => free(x, v));
+ if (n.name === v && n.as !== 'const')
+  return { ...n, as: 'unknown' };
+ if (n.as !== 'word' || v.length !== 1 || !inWord(n.name, v, '').length)
+  return n;
+ const at = { a: n.a, b: n.b };
+ return { k: 'prod', side: true, x: Array.from(n.name).map((c, j) => ({ op: j ? '×' : '', v: { k: 'name', name: c, as: c === v ? 'unknown' : 'word', ...at } })), ...at };
 }
 function mapped(n, f) {
-    switch (n.k) {
-        case 'call': return { ...n, args: n.args.map(f) };
-        case 'pow': return { ...n, base: f(n.base), exp: f(n.exp) };
-        case 'prod': return { ...n, x: n.x.map((q) => ({ op: q.op, v: f(q.v) })) };
-        case 'sum': return { ...n, x: n.x.map((q) => ({ sign: q.sign, v: f(q.v) })) };
-        case 'neg':
-        case 'post':
-        case 'not':
-        case 'group': return { ...n, x: f(n.x) };
-        case 'rel':
-        case 'bits':
-        case 'range': return { ...n, l: f(n.l), r: f(n.r) };
-        case 'logic':
-        case 'list': return { ...n, x: n.x.map(f) };
-        case 'matrix': return { ...n, rows: n.rows.map((r) => r.map(f)) };
-        default: return n;
-    }
+ switch (n.k) {
+  case 'call': return { ...n, args: n.args.map(f) };
+  case 'pow': return { ...n, base: f(n.base), exp: f(n.exp) };
+  case 'prod': return { ...n, x: n.x.map((q) => ({ op: q.op, v: f(q.v) })) };
+  case 'sum': return { ...n, x: n.x.map((q) => ({ sign: q.sign, v: f(q.v) })) };
+  case 'neg':
+  case 'post':
+  case 'not':
+  case 'group': return { ...n, x: f(n.x) };
+  case 'rel':
+  case 'bits':
+  case 'range': return { ...n, l: f(n.l), r: f(n.r) };
+  case 'logic':
+  case 'list': return { ...n, x: n.x.map(f) };
+  case 'matrix': return { ...n, rows: n.rows.map((r) => r.map(f)) };
+  default: return n;
+ }
 }
 const parts = (n) => {
-    switch (n.k) {
-        case 'call': return n.args;
-        case 'pow': return [n.base, n.exp];
-        case 'prod':
-        case 'sum': return n.x.map((q) => q.v);
-        case 'neg':
-        case 'post':
-        case 'not':
-        case 'group':
-        case 'to':
-        case 'define': return [n.x];
-        case 'rel':
-        case 'bits':
-        case 'range': return [n.l, n.r];
-        case 'logic':
-        case 'list': return n.x;
-        case 'matrix': return n.rows.flat();
-        case 'where': return [n.x].concat(n.by);
-        default: return [];
-    }
+ switch (n.k) {
+  case 'call': return n.args;
+  case 'pow': return [n.base, n.exp];
+  case 'prod':
+  case 'sum': return n.x.map((q) => q.v);
+  case 'neg':
+  case 'post':
+  case 'not':
+  case 'group':
+  case 'to':
+  case 'define': return [n.x];
+  case 'rel':
+  case 'bits':
+  case 'range': return [n.l, n.r];
+  case 'logic':
+  case 'list': return n.x;
+  case 'matrix': return n.rows.flat();
+  case 'where': return [n.x].concat(n.by);
+  default: return [];
+ }
 };
 const uses = (n, v) => (n.k === 'name' ? (n.name === v && n.as !== 'const') || (n.as === 'word' && v.length === 1 && inWord(n.name, v, '').length > 0) : parts(n).some((x) => uses(x, v)));
 function variables(f, args, said) {
-    const at = VARIABLE_AT[f];
-    if (!at || args.length < 2)
-        return args;
-    if (WHOLE.has(f)) {
-        const V = at.filter((k) => k < args.length).flatMap((k) => { const x = args[k]; return x.k === 'matrix' ? x.rows.flat() : [x]; }).map(letter);
-        return V.length && V.every((v) => v) ? args.map((x) => V.reduce((q, v) => free(q, v.v), x)) : args;
-    }
-    const F = args[0], n = LIMITS[f];
-    let out = args.slice();
-    const A = letter(args[1]);
-    if (f === 'integrate' && args.length === 2) {
-        if (!A)
-            return args;
-        if (A.v === 'x' && uses(F, 'x'))
-            return [F];
-        const u = { k: 'name', name: 'undefined', as: 'const', a: F.b, b: F.b };
-        out = [F, u, u, args[1]];
-    }
-    else if (n && args.length >= n + 2 && args.length <= (f === 'limit' ? 4 : n + 2) && A) {
-        const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v);
-        const first = !B ? true : A.unknown !== B.unknown ? A.unknown : a !== b ? a : A.v === 'x' || B.v === 'x' ? A.v === 'x' : n === 1 || !letter(args[2]);
-        if (first) {
-            if (!said.read.includes(f))
-                said.read.push(f);
-        }
-        if (first)
-            out = [F].concat(args.slice(2, 2 + n), args[1], args.slice(2 + n));
-    }
-    if (f === 'limit' && args.length === 2 && !uses(F, 'x')) {
-        const l = ['y', 'z', 'n'].find((c) => uses(F, c));
-        if (l)
-            out = [F, args[1], { k: 'name', name: l, as: 'unknown', a: F.b, b: F.b }];
-    }
-    const V = letter(out[at[0]]);
-    if (!V || (f === 'replace' && !uses(F, V.v)))
-        return out;
-    return out.map((x, i) => (i === 0 || i === at[0] ? free(x, V.v) : x));
+ const at = VARIABLE_AT[f];
+ if (!at || args.length < 2)
+  return args;
+ if (WHOLE.has(f)) {
+  const V = at.filter((k) => k < args.length).flatMap((k) => { const x = args[k]; return x.k === 'matrix' ? x.rows.flat() : [x]; }).map(letter);
+  return V.length && V.every((v) => v) ? args.map((x) => V.reduce((q, v) => free(q, v.v), x)) : args;
+ }
+ const F = args[0], n = LIMITS[f];
+ let out = args.slice();
+ const A = letter(args[1]);
+ if (f === 'integrate' && args.length === 2) {
+  if (!A)
+   return args;
+  if (A.v === 'x' && uses(F, 'x'))
+   return [F];
+  const u = { k: 'name', name: 'undefined', as: 'const', a: F.b, b: F.b };
+  out = [F, u, u, args[1]];
+ }
+ else if (n && args.length >= n + 2 && args.length <= (f === 'limit' ? 4 : n + 2) && A) {
+  const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v);
+  const first = !B ? true : A.unknown !== B.unknown ? A.unknown : a !== b ? a : A.v === 'x' || B.v === 'x' ? A.v === 'x' : n === 1 || !letter(args[2]);
+  if (first) {
+   if (!said.read.includes(f))
+    said.read.push(f);
+  }
+  if (first)
+   out = [F].concat(args.slice(2, 2 + n), args[1], args.slice(2 + n));
+ }
+ if (f === 'limit' && args.length === 2 && !uses(F, 'x')) {
+  const l = ['y', 'z', 'n'].find((c) => uses(F, c));
+  if (l)
+   out = [F, args[1], { k: 'name', name: l, as: 'unknown', a: F.b, b: F.b }];
+ }
+ const V = letter(out[at[0]]);
+ if (!V || (f === 'replace' && !uses(F, V.v)))
+  return out;
+ return out.map((x, i) => (i === 0 || i === at[0] ? free(x, V.v) : x));
 }
 const infinite = (n) => { const x = bare(n); return x.k === 'name' && x.as === 'const' && /^(?:∞|inf|infinity)$/.test(x.name); };
 function large(n) {
-    const x = bare(n), e = x.k === 'pow' ? bare(x.exp) : null, b = x.k === 'pow' ? bare(x.base) : null;
-    if (e && b && b.k === 'num' && b.text === '10')
-        return e.k === 'num' && /^\d+$/.test(e.text) && (e.text.length > 1 || e.text > '7');
-    const m = x.k === 'num' ? /^(\d+)(?:\.\d*)?(?:[eE]\+?(\d+))?$/.exec(x.text) : null;
-    return m !== null && m[1].replace(/^0+/, '') !== '' && m[1].replace(/^0+/, '').length + Number((m[2] || '0').slice(0, 9)) > 8;
+ const x = bare(n), e = x.k === 'pow' ? bare(x.exp) : null, b = x.k === 'pow' ? bare(x.base) : null;
+ if (e && b && b.k === 'num' && b.text === '10')
+  return e.k === 'num' && /^\d+$/.test(e.text) && (e.text.length > 1 || e.text > '7');
+ const m = x.k === 'num' ? /^(\d+)(?:\.\d*)?(?:[eE]\+?(\d+))?$/.exec(x.text) : null;
+ return m !== null && m[1].replace(/^0+/, '') !== '' && m[1].replace(/^0+/, '').length + Number((m[2] || '0').slice(0, 9)) > 8;
 }
 function withZero(f, args) {
-    const v = args.map((x) => { const y = bare(x), z = y.k === 'neg' ? bare(y.x) : y; return z.k === 'num' && /^\d+$/.test(z.text) ? BigInt(z.text) : null; });
-    if (v.includes(null) || !v.includes(BigInt(0)))
-        return '';
-    const g = (a, b) => { while (b) {
-        const c = a % b;
-        a = b;
-        b = c;
-    } return a; };
-    return (f === 'gcd' ? v.reduce(g) : BigInt(0)).toString();
+ const v = args.map((x) => { const y = bare(x), z = y.k === 'neg' ? bare(y.x) : y; return z.k === 'num' && /^\d+$/.test(z.text) ? BigInt(z.text) : null; });
+ if (v.includes(null) || !v.includes(BigInt(0)))
+  return '';
+ const g = (a, b) => { while (b) {
+  const c = a % b;
+  a = b;
+  b = c;
+ } return a; };
+ return (f === 'gcd' ? v.reduce(g) : BigInt(0)).toString();
 }
 const hasFactorial = (n) => (n.k === 'post' && /^!/.test(n.op)) || (n.k === 'call' && (n.name === 'factorial' || ownBody(n.name) !== null)) || parts(n).some(hasFactorial);
 function putIn(n, params, values) {
-    const f = (x) => putIn(x, params, values);
-    if (n.k !== 'name')
-        return mapped(n, f);
-    const i = n.as === 'const' ? -1 : params.indexOf(n.name);
-    return i < 0 ? n : { k: 'group', x: values[i], a: n.a, b: n.b };
+ const f = (x) => putIn(x, params, values);
+ if (n.k !== 'name')
+  return mapped(n, f);
+ const i = n.as === 'const' ? -1 : params.indexOf(n.name);
+ return i < 0 ? n : { k: 'group', x: values[i], a: n.a, b: n.b };
 }
 function written(n, w) {
-    if (!w.diff || w.deep > 7 || ownBody(n.name) === null)
-        return null;
-    const b = bodyOf(n.name), t = b ? parse(b.expr) : null;
-    return !b || !t || t.k === 'other' || t.k === 'refused' || b.params.length !== n.args.length || !hasFactorial(t) ? null : putIn(t, b.params, n.args);
+ if (!w.diff || w.deep > 7 || ownBody(n.name) === null)
+  return null;
+ const b = bodyOf(n.name), t = b ? parse(b.expr) : null;
+ return !b || !t || t.k === 'other' || t.k === 'refused' || b.params.length !== n.args.length || !hasFactorial(t) ? null : putIn(t, b.params, n.args);
 }
 function call(n, w) {
-    const own = written(n, w);
-    if (own)
-        return '(' + write1(own, { ...w, deep: w.deep + 1 }) + ')';
-    let name = (n.inverse ? 'arc' : '') + n.name;
-    if (/^arc.+h$/.test(name))
-        name = 'ar' + name.slice(3);
-    if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix')
-        name = 'multisolve';
-    const args = variables(n.name, n.args, w.said), arg = (x, i) => write1(bare(x), { ...w, diff: w.diff || (GAMMA_IN.has(name) && i === 0) });
-    if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2]))
-        w.said.infinite = true;
-    if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0]))
-        w.said.large = true;
-    if (/^(?:gcd|lcm)$/.test(name) && args.length > 1) {
-        const v = withZero(name, args);
-        if (v !== '')
-            return v;
-    }
-    if (n.name === 'root4')
-        return 'root(' + arg(args[0], 0) + ', 4)';
-    if (n.base !== undefined)
-        return 'log(' + arg(args[0], 0) + ', ' + n.base + ')';
-    if (name === 'factorial' && args.length === 1)
-        return '(' + factorial('!', args[0], w) + ')';
-    if (name === 'subtract' && args.length > 1)
-        return '(' + args.map((x) => as(x, w)).join('-') + ')';
-    return name + '(' + args.map(arg).join(', ') + ')';
+ const own = written(n, w);
+ if (own)
+  return '(' + write1(own, { ...w, deep: w.deep + 1 }) + ')';
+ let name = (n.inverse ? 'arc' : '') + n.name;
+ if (/^arc...h$/.test(name))
+  name = 'ar' + name.slice(3);
+ if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix')
+  name = 'multisolve';
+ const args = variables(n.name, n.args, w.said), arg = (x, i) => write1(bare(x), { ...w, diff: w.diff || (GAMMA_IN.has(name) && i === 0) });
+ if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2]))
+  w.said.infinite = true;
+ if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0]))
+  w.said.large = true;
+ if (/^(?:gcd|lcm)$/.test(name) && args.length > 1) {
+  const v = withZero(name, args);
+  if (v !== '')
+   return v;
+ }
+ if (n.name === 'root4')
+  return 'root(' + arg(args[0], 0) + ', 4)';
+ if (n.base !== undefined)
+  return 'log(' + arg(args[0], 0) + ', ' + n.base + ')';
+ if (name === 'factorial' && args.length === 1)
+  return '(' + factorial('!', args[0].k === 'name' ? { k: 'group', x: args[0], a: args[0].a, b: args[0].b } : args[0], w) + ')';
+ if (name === 'subtract' && args.length > 1)
+  return '(' + args.map((x) => as(x, w)).join('-') + ')';
+ return name + '(' + args.map(arg).join(', ') + ')';
 }
 function factorial(op, x, w) {
-    if (large(x))
-        w.said.large = true;
-    const v = op === '!' ? whole(x, w) : true;
-    return v === false || (v === null && (w.diff || w.real)) ? 'gamma(' + as(x, w) + '+1)' : tight(x, w) + op;
+ if (large(x))
+  w.said.large = true;
+ const v = op === '!' ? whole(x, w) : true;
+ return v === false || (v === null && (w.diff || w.real)) ? 'gamma(' + as(x, w) + '+1)' : tight(x, w) + op;
 }
 const REL = { '=': ' = ', '≠': ' != ', '≤': ' <= ', '≥': ' >= ', '<': ' < ', '>': ' > ', '∈': ' ∈ ', '∉': ' ∉ ' };
 function write1(n, w) {
-    switch (n.k) {
-        case 'num': return number(n.text);
-        case 'text':
-        case 'date':
-        case 'ref': return n.text;
-        case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : n.name.length > 1 && !/[₀-₉_]/.test(n.name) && Array.from(n.name).length > 1 ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' ? 'pi' : n.name === 'inf' ? '∞' : n.name;
-        case 'group': return '(' + write1(n.x, w) + ')';
-        case 'call': return call(n, w);
-        case 'pow': return tight(n.base, w) + '^' + (plain(bare(n.exp)) ? as(n.exp, w) : '(' + write1(bare(n.exp), w) + ')');
-        case 'prod': return factors(n.x, n.side, w);
-        case 'neg': return '-' + as(n.x, w);
-        case 'sum': {
-            let s = as(n.x[0].v, w), only = isPercent(n.x[0].v);
-            if (n.x[0].sign === '−')
-                s = '-' + s;
-            for (const t of n.x.slice(1)) {
-                const pc = isPercent(t.v), sign = t.sign === '−' ? '-' : '+';
-                s = pc && !only ? '(' + s + ')*(1' + sign + as(t.v, w) + ')' : s + sign + as(t.v, w);
-                only = only && pc;
-            }
-            return s;
-        }
-        case 'post': {
-            if (/^!/.test(n.op))
-                return factorial(n.op, n.x, w);
-            const x = as(n.x, w);
-            return n.op === '%' ? x + '/100' : n.op === '‰' ? x + '/1000' : x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
-        }
-        case 'rel': return rel(n.l, w) + REL[n.op] + rel(n.r, w);
-        case 'logic': return n.x.map((x) => as(x, w)).join(' ' + n.op + ' ');
-        case 'bits': return as(n.l, w) + ' ' + n.op + ' ' + as(n.r, w);
-        case 'range': return n.op === '±%' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + '/100)' : as(n.l, w) + '±' + as(n.r, w);
-        case 'not': return n.op + '(' + write1(n.x, w) + ')';
-        case 'list': return '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
-        case 'matrix': return '[' + n.rows.map((r) => r.map((x) => write1(x, w)).join(', ')).join('; ') + ']';
-        case 'to': return as(n.x, w) + ' to ' + n.to;
-        case 'where': {
-            const given = Object.assign({}, w.given);
-            for (const y of n.by)
-                if (y.k === 'rel' && y.op === '=' && y.l.k === 'name')
-                    given[y.l.name] = whole(y.r, w);
-            return as(n.x, { ...w, given }) + ' where ' + n.by.map((x) => write1(x, w)).join(' and ');
-        }
-        case 'define': return n.head + ' ' + write1(n.x, w);
-    }
+ switch (n.k) {
+  case 'num': return number(n.text);
+  case 'text':
+  case 'date':
+  case 'ref': return n.text;
+  case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : n.name.length > 1 && !/[₀-₉_]/.test(n.name) && Array.from(n.name).length > 1 ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' ? 'pi' : n.name === 'inf' ? '∞' : n.name;
+  case 'group': return '(' + write1(n.x, w) + ')';
+  case 'call': return call(n, w);
+  case 'pow': return tight(n.base, w) + '^' + (plain(bare(n.exp)) ? as(n.exp, w) : '(' + write1(bare(n.exp), w) + ')');
+  case 'prod': return factors(n.x, n.side, w);
+  case 'neg': return '-' + as(n.x, w);
+  case 'sum': {
+   let s = as(n.x[0].v, w), only = isPercent(n.x[0].v);
+   if (n.x[0].sign === '−')
+    s = '-' + s;
+   for (const t of n.x.slice(1)) {
+    const pc = isPercent(t.v), sign = t.sign === '−' ? '-' : '+';
+    s = pc && !only ? '(' + s + ')*(1' + sign + as(t.v, w) + ')' : s + dated(s, sign, t.v) + as(t.v, w);
+    only = only && pc;
+   }
+   return s;
+  }
+  case 'post': {
+   if (/^!/.test(n.op))
+    return factorial(n.op, n.x, w);
+   const x = as(n.x, w);
+   return n.op === '%' ? x + '/100' : n.op === '‰' ? x + '/1000' : x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
+  }
+  case 'rel': return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? n.l.name : rel(n.l, w)) + REL[n.op] + rel(n.r, w);
+  case 'logic': return n.x.map((x) => as(x, w)).join(' ' + n.op + ' ');
+  case 'bits': return as(n.l, w) + ' ' + n.op + ' ' + as(n.r, w);
+  case 'range': return n.op === '±%' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + '/100)' : as(n.l, w) + '±' + as(n.r, w);
+  case 'not': return n.op + '(' + write1(n.x, w) + ')';
+  case 'list': return '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
+  case 'matrix': return '[' + n.rows.map((r) => r.map((x) => write1(x, w)).join(', ')).join('; ') + ']';
+  case 'to': return as(n.x, w) + ' to ' + n.to;
+  case 'where': {
+   const given = Object.assign({}, w.given);
+   for (const y of n.by)
+    if (y.k === 'rel' && y.op === '=' && y.l.k === 'name')
+     given[y.l.name] = whole(y.r, w);
+   return as(n.x, { ...w, given }) + ' where ' + n.by.map((x) => write1(x, w)).join(' and ');
+  }
+  case 'define': return n.head + ' ' + write1(n.x, w);
+ }
 }
 const rel = (n, w) => (n.k === 'name' || n.k === 'num' ? write1(n, w) : as(n, w));
 function forEngine(n, said, real = false) {
-    try {
-        return write1(n, { diff: false, real, deep: 0, given: NONE, said: said || { read: [], large: false, infinite: false } });
-    }
-    catch (e) {
-        return { other: unread(e).why };
-    }
+ try {
+  return write1(n, { diff: false, real, top: n, deep: 0, given: NONE, said: said || { read: [], large: false, infinite: false } });
+ }
+ catch (e) {
+  return { other: unread(e).why };
+ }
 }
 return Object.freeze({ forEngine });
 })();
