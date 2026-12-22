@@ -158,6 +158,7 @@ const work = {
         k.click();
         for (let i = 0; i < 60 && !(S.top() && S.top().querySelector('.vt-tbl')); i++) await S.wait(30);
         for (const [q, v] of [['a', a], ['b', b], ['step', st]]) S.set(S.top().querySelector('[data-k="' + q + '"] input'), v);
+        await S.wait(450); // (the table is worked out 0.35 s after the last change)
         const cells = () => Array.from(S.top().querySelectorAll('.vt-tbl tbody tr')).map((r) => Array.from(r.cells).map(S.text));
         const s = await S.settle(() => (S.seen(S.top().querySelector('.vt-btns')) ? cells() : Math.random()), 60000);
         if (s.unsettled !== undefined) return { shown: ['unsettled'], kept: [] };
