@@ -17,6 +17,7 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-22 18:2x、レビュー担当）オーナーの決定（D-126）：QCalc実装2・3・4 の、不具合を未然に防ぐリファクタリングは、全部 2.2.1 に入れる。** 基点は review/integ-221-q（b9cea27a）。枝は refactor/ に分け、移すだけのコミットと動きを変えるコミットも分ける。触るファイルを、始める前に自分の欄に書く（QCalc実装2 は mlTidy と mltex.js のかっこの判断）。写真・PDF と全体試験の本番は、これらが入った後。
 - **（12-22 18:1x、レビュー担当）integration/2.2.1 を 37c35917 → 8777b74e に進めた（review/integ-221-o、CI は全部合格）。次の束は review/integ-221-q（b9cea27a、CI 中）。**
   - 束 q ＝ o ＋ fix/giac-timeout-221 8954c226（オーナーの決定、D-122。Giac の .so は 4388847f）、fix/next-value-221 67690c24、fix/reading-calc-221 25296ba8（d8f21fc6 と製品のコードは同じ）。手元の 87 項目は合格。
   - **全体試験の試し流し 2 回目（review/integ-221-p 51d11c9b、run 51013933819）：phase・engine・sanitize・screens は合格。** 画面の組の不合格は 2 本だけで、runner の用意の不足（lang122 は TypeScript、names220 は 2.1.1 のサーバー）。次の束で直す（手元では 30/30 と 4/4）。
