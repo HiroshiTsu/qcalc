@@ -99,6 +99,14 @@ const EQUIVALENT = [
   ['numbers.ts', 'if (r.m !== 0n && (v.m < 0n) !== (r.m < 0n)) return false;', '0n→1n', '(QRF-30) m < 1 is m ≤ 0 for a BigInt: as <→<='],
   ['numbers.ts', 'const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;', '<→<=', '(QRF-30) at m = 0, −0 is 0: the same size'],
   ['numbers.ts', 'const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;', '0n→1n', '(QRF-30) m < 1 is m ≤ 0 for a BigInt: as <→<='],
+  // ((2.2.1, GR-5) the value of a slider)
+  ['numbers.ts', 'const placesOf = (x: number): number =>', '<→<=', '(GR-5) at e = 0, −0: compared and subtracted as 0'],
+  ['numbers.ts', 'if (d.e >= -k) return d;', '>=→>', '(GR-5) at e = −k, p = 1 and (2a + 1)/2 is a: the same number'],
+  ['numbers.ts', 'const p = 10n ** BigInt(-k - d.e), a = d.m < 0n ? -d.m : d.m, r = (2n * a + p) / (2n * p);', '<→<=', '(GR-5) at m = 0, −0 is 0: the same size'],
+  ['numbers.ts', 'const p = 10n ** BigInt(-k - d.e), a = d.m < 0n ? -d.m : d.m, r = (2n * a + p) / (2n * p);', '0n→1n', '(GR-5) m < 1 is m ≤ 0 for a BigInt: as <→<='],
+  ['numbers.ts', 'return mk(d.m < 0n ? -r : r, -k);', '<→<=', '(GR-5) at m = 0, r is 0, and −0 is 0'],
+  ['numbers.ts', 'return mk(d.m < 0n ? -r : r, -k);', '0n→1n', '(GR-5) m < 1 is m ≤ 0 for a BigInt: as <→<='],
+  ['numbers.ts', "r = n > 8 ? toPlaces(d, -(d.e + n - 8)) : d, s = decText(r);", '>→>=', '(GR-5) at n = 8 the places asked for are those it has: toPlaces gives d'],
   ['result.ts', 'if (s === null || !parseDec(value)) return null;', '||→&&', '(QRF-30) with the number shown not a decimal, or the value not one, every fitsShown after it is false: null all the same'],
   ['history.ts', 'if (Number.isSafeInteger(last) && last >= 0 && last < MAX_LINE_NO && !used.has(last + 1)) return last + 1;', '>=→>', '(2.2.0, QRF-39) last = 0: last + 1 is 1, and when no line has 1 the smallest number no line has is 1 too (the same); when a line has it, both go on to the smallest'],
   ['settings.ts', "if (!src || !src.nf || typeof src.nf.dec !== 'string' || typeof src.nf.group !== 'string') throw new TypeError('snapshot", '||→&&', '(R1) the first two: with src null or src.nf missing, the && reads a property of null or undefined, a TypeError all the same (the test checks a TypeError); the third is killed by a number format whose dec is not a text']
