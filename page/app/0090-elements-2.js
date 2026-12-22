@@ -248,7 +248,8 @@
           one = !sugData || sugData.byText.has(n) || sugData.names.has(n);
         }
         if (!called && (one || /^[xyzeiπ]+$/.test(n))) continue; // (km²(3) is km² · 3, xy²(3) is x · y² · 3)
-        notes.push(Object.assign(new String(trf('t.is-not-a-function-check-the.abf508', '"{0}" is not a function: check the spelling', '「{0}」という関数はありません。つづりを確認してください', n)), { unknownFn: n, split: !one }));
+        // ((2.2.1, SL-8, the owner's decision D-130) and tr(…): written for the trace of a matrix, it is a turn for the engine, [1 tr 2 tr …]: no answer)
+        notes.push(Object.assign(new String(trf('t.is-not-a-function-check-the.abf508', '"{0}" is not a function: check the spelling', '「{0}」という関数はありません。つづりを確認してください', n)), { unknownFn: n, split: !one || n === 'tr' }));
       }
     }
     // ((2.2.1, G2 of handoff/growth-1221) a sine, cosine or tangent of an angle written as in degrees (30, 45, 90 …) with radians set:

@@ -455,6 +455,23 @@ export function hasTopComma(s: string, i: number, j: number): boolean {
 // ((2.2.1, fix/reading-calc-221) and one written with its groups of three, 1 000 000 or 0.333 333 3: log₂ 1 000 was log(1, 2) 000)
 const RUN_SPACE = /[ \u00a0]*/y, RUN_NUM = /(?:\d{1,3}(?:[ \u00a0\u202f\u2009]\d{3})+(?!\d)(?:\.\d*)?|\d*\.\d{3}(?:[ \u00a0\u202f\u2009]\d{3})*[ \u00a0\u202f\u2009]\d{1,3}(?!\d)|[\d.]+)(?:[eE][+\-−]?\d+)?/y, RUN_NAME = /(?:(?![⁰¹²³⁴⁵⁶⁷⁸⁹])[\p{L}\p{N}_])+/uy, RUN_SUB = /[₀-₉]*/y;
 const runEnd = (re: RegExp, s: string, i: number): number => { re.lastIndex = i; return re.test(s) ? re.lastIndex : i; };
+// the end of the name (RUN_NAME) that starts at i. A row of operands is read from the last one, each with the whole rest of its run of letters (elog1elog1…): the
+// run read last is kept, and a start in front of it goes on to its end (NG-7: the square of the length before)
+const NAME_CHARS = 64;
+let runOf = '', runFrom = 0, runTo = 0;
+function nameEnd(s: string, i: number): number {
+  let at = i;
+  for (;;) {
+    if (runOf === s && at >= runFrom && at < runTo) { at = runTo; break; }
+    const part = s.slice(at, at + NAME_CHARS), n = runEnd(RUN_NAME, part, 0);
+    // (a pair of surrogates is not cut: the part ends before it)
+    if (n === 0) break;
+    at += n;
+    if (n < part.length) { if (runOf === s && at >= runFrom && at < runTo) continue; break; }
+  }
+  if (at !== i) { runOf = s; runFrom = i; runTo = at; }
+  return at;
+}
 /** The operand that starts at i (spaces skipped): a group in brackets, a number, or a name with its arguments; [start, end) or null.
  *  (close: the closers of s, when the caller has them: the brackets in one step; known: where the operands of the logs or roots further on end, so that a long row of them is read once.)
  *  ((2.2.1, fix/nested-log-221, SY-1) and a root sign or a log with its base (√16, log₃ 9) with the operand after it: until then the operand
@@ -508,12 +525,14 @@ const LETTER = '\\\\?\\p{L}(?![\\p{L}\\p{N}_₀-₉])';
 export const POWER = '(?:[\\-−]?\\d+(?:\\.\\d+)?(?![\\d.]|[eE][+\\-−]?\\d)|' + LETTER + '|\\((?:[ \\u00a0\\d.+\\-−*×·÷/]|' + LETTER + ')+\\))(?![ \\u00a0]*[\\^!%⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻])';
 // is the name around place i one of the user's (a variable xlog or logx is read whole)?
 const LETTER_RUN = /[\p{L}\p{Nd}_]/u;
+// (each name looked for around i, not the whole run of letters: a long run with many names took the square of its length, NG-7)
 export function ownWord(s: string, i: number): boolean {
-  let a = i, b = i;
-  while (LETTER_RUN.test(s.charAt(a - 1))) a--;
-  while (LETTER_RUN.test(s.charAt(b))) b++;
-  const w = s.slice(a, b).replace(/^\d+/, '');
-  for (const n of givenNames()) if (n === w) return true;
+  for (const n of givenNames()) for (let p = i - n.length + 1; p <= i; p++) {
+    if (!s.startsWith(n, p) || LETTER_RUN.test(s.charAt(p + n.length))) continue;
+    let a = p;
+    while (/\d/.test(s.charAt(a - 1))) a--;
+    if (!LETTER_RUN.test(s.charAt(a - 1))) return true;
+  }
   return false;
 }
 // ((2.2.1, AB-1, D-130) which | open and close an absolute value, |x|, and which are the operator "or" (5|3). One opens where an operand is to come: at the
@@ -575,7 +594,7 @@ function operandOnly(s: string, a: number, close?: Int32Array): [number, number]
   if (n !== a) return [a, n];
   if (s.charAt(a) === '∞') return [a, a + 1];
   if (s.charAt(a) === '|') { const b = barAt(s, a); return b === -1 ? null : [a, b + 1]; } // (log₂|x|, ∜|x|)
-  const b = s.charAt(a) === '\\' ? a + 1 : a, w = runEnd(RUN_NAME, s, b); // (an unknown, \y)
+  const b = s.charAt(a) === '\\' ? a + 1 : a, w = nameEnd(s, b); // (an unknown, \y)
   if (w === b) return null;
   if (s.charAt(w) !== '(') return [a, w];
   const c = shut(w);
@@ -719,8 +738,11 @@ export function givenNames(): Iterable<string> {
   if (!namesOf) return [];
   try { return namesOf() || []; } catch (e) { return []; }
 }
-/** The user's variables for readSymbols and readings when none are passed (the page: () => definedVars; null: none). */
-export function useDefined(f: (() => Iterable<string>) | null): void { namesOf = f; }
+/** The user's variables for readSymbols and readings when none are passed (the page: () => definedVars; null: none); their functions; is the value of one a whole number? */
+export function useDefined(f: (() => Iterable<string>) | null, funcs?: (n: string) => boolean, whole?: (n: string) => boolean): void { namesOf = f; functionOf = funcs || null; wholeOf = whole || null; }
+let functionOf: ((n: string) => boolean) | null = null, wholeOf: ((n: string) => boolean) | null = null;
+export const ownFunction = (n: string): boolean => functionOf !== null && functionOf(n);
+export const ownWhole = (n: string): boolean => wholeOf !== null && wholeOf(n);
 /** The first name of readSymbols (D-054 ③, QCalc実装): the same, without the user's variables. */
 export function toEngine(expr: string): string { return readSymbols(String(expr)); }
 // the small Greek letters to keep as typed: the user's variables (definedVars of the page: after β = 5, β is 5), and the letter defined at
@@ -740,13 +762,17 @@ const NCR_BOUND = /[\s+\-−×÷*/()[\]{}]/, NCR_RUN = /[^\s+\-−×÷*/()[\]{}]
 type NcrAt = { readonly at: number; readonly end: number; readonly name: string; readonly ok: boolean; readonly k: 'C' | 'P' };
 function ncrsOf(s: string): NcrAt[] {
   const out: NcrAt[] = [];
+  let from = 0, till = 0, end0 = 0; // (the run of the last one: a long run with many is walked once, NG-7)
   for (const m of s.matchAll(/n([CP])r/g)) {
     // (spaces: charAt gives '' before the start and after the end, which stops them)
     let a = m.index;
     while (/[ \u00a0]/.test(s.charAt(a - 1))) a--;
-    const b = runEnd(RUN_SPACE, s, m.index + 3), b0 = runEnd(NCR_RUN, s, b);
+    const b = runEnd(RUN_SPACE, s, m.index + 3), b0 = b < end0 ? end0 : runEnd(NCR_RUN, s, b);
+    end0 = b0;
     let a0 = a;
-    while (a0 > 0 && !NCR_BOUND.test(s[a0 - 1])) a0--;
+    while (a0 > till && !NCR_BOUND.test(s[a0 - 1])) a0--;
+    if (a0 === till && till !== 0 && !NCR_BOUND.test(s[a0 - 1])) a0 = from;
+    from = a0; till = a;
     const n = s.slice(a0, a), r = s.slice(b, b0), k = m[1] as 'C' | 'P', num = /^\d+(?:\.\d+)?$/;
     out.push({ at: a0, end: b0, name: (k === 'C' ? 'comb(' : 'perm(') + n + ', ' + r + ')', ok: num.test(n) && num.test(r), k });
   }
