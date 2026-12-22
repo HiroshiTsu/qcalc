@@ -61,7 +61,7 @@
   const pc = (x, d) => S(x * 100, d || 4) + ' %';
   const eqv = (t) => (/^≈/.test(t) ? t : '= ' + t);
   // a list of numbers on a line (spaces, or commas when the decimal sign is a point), each exact
-  const rList = (t, what, max) => { const p = String(t || '').trim().split(A.commaMode() ? /[;\s]+/ : /[,;\s]+/).filter(Boolean); if (p.length > max) throw SetErr('t.up-to-numbers.706e72', '{0}: up to {1} numbers', '{0}：数は {1} 個までです', what, max); return p.map((x) => rIn(x, what)); };
+  const rList = (t, what, max) => { const p = H.numParts(String(t || '').trim(), A.commaMode() ? /[;\s]+/ : /[,;\s]+/); if (p.length > max) throw SetErr('t.up-to-numbers.706e72', '{0}: up to {1} numbers', '{0}：数は {1} 個までです', what, max); return p.map((x) => rIn(x, what)); };
 
   // ------------------------------------------------------------ the normal distribution (three-point estimates, safety stock)
   function erfc(x) {
@@ -108,7 +108,7 @@
   // ------------------------------------------------------------ linear programming
   // a linear expression ("3x + 2y − 4", "x1 − 0.5 x2", "1/2 x") as coefficients of the names and a constant
   function linParse(src, names) {
-    const s = String(src).replace(/[−–]/g, '-').replace(/[×·*]/g, ' ');
+    const s = String(src).replace(/[−–]/g, '-').replace(/[×·]/g, '*');
     const co = new Map();
     let c = ZERO, i = 0, any = false;
     const sp = () => { while (i < s.length && /\s/.test(s[i])) i++; };
@@ -117,17 +117,32 @@
       if (i >= s.length) break;
       let sign = 1n;
       while (s[i] === '+' || s[i] === '-') { if (s[i] === '-') sign = -sign; i++; sp(); }
-      let k = null;
-      const mn = /^\d+(?:[.,]\d+)?(?:\s*\/\s*\d+(?![.,\d]))?/.exec(s.slice(i));
-      if (mn) { i += mn[0].length; const f = /^(\d+)\s*\/\s*(\d+)$/.exec(mn[0]); k = f ? R(BigInt(f[1]), BigInt(f[2])) : rDec(numIn(mn[0], T('t.coefficient.720b8d', 'Coefficient', '係数'))); sp(); }
+      const number = () => {
+        const mn = /^(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:\s*\/\s*\d+(?![.,\d]))?/.exec(s.slice(i));
+        if (!mn) return null;
+        i += mn[0].length;
+        const f = /^(\d+)\s*\/\s*(\d+)$/.exec(mn[0]);
+        return f ? R(BigInt(f[1]), BigInt(f[2])) : rDec(numIn(mn[0], T('t.coefficient.720b8d', 'Coefficient', '係数')));
+      };
+      const bad = () => SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', s.slice(i, i + 8));
+      let k = number();
+      sp();
+      const star = !!k && s[i] === '*';
+      if (star) { i++; sp(); }
       const mv = /^[\p{L}_][\p{L}\p{N}_]*/u.exec(s.slice(i));
       if (mv) {
         i += mv[0].length;
         if (!names.includes(mv[0])) { if (names.length >= 6) throw SetErr('t.up-to-variables.75c869', 'Up to {0} variables', '変数は {0} 個までです', 6); names.push(mv[0]); }
+        // ((2.2.1, LP-1) x*2 is 2x: the * was a space, and the 2 a number added to x)
+        sp();
+        if (s[i] === '*') { i++; sp(); const k2 = number(); if (!k2) throw bad(); k = mul(k || ONE, k2); }
         co.set(mv[0], add(co.get(mv[0]) || ZERO, mul(R(sign), k || ONE)));
-      } else if (k) c = add(c, mul(R(sign), k));
-      else throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', s.slice(i, i + 8));
+      } else if (k && !star) c = add(c, mul(R(sign), k));
+      else throw bad();
       any = true;
+      // (a sign before the next term: 1 000 was 1 + 0, 3x 2y was 3x + 2y)
+      sp();
+      if (i < s.length && s[i] !== '+' && s[i] !== '-') throw bad();
     }
     if (!any) throw SetErr('t.an-expression-is-missing.81c2ec', 'An expression is missing', '式がありません');
     return { co, c };
@@ -382,11 +397,17 @@
       const ind = l.replace(/\t/g, '  ').match(/^ */)[0].length;
       const m = /^\s*(.*?)(?:\s+(\d+(?:[.,]\d+)?\s*%?|\d+\s*\/\s*\d+))?\s*[:：]\s*(\S.*)?$/.exec(l);
       if (!m) throw SetErr('t.line-name-value-a-chance.2d365f', 'Line {0}: “name: value” (a chance branch: “name 0.6: value”)', '{0} 行目：「名前: 値」（確率の枝は「名前 0.6: 値」）', li + 1);
-      const node = { name: m[1].trim(), p: m[2] ? rIn(m[2].replace(/\s/g, ''), T('t.probability.d9fdae', 'Probability', '確率'), { min: 0, max: 1 }) : null, v: m[3] ? rIn(m[3].trim(), m[1].trim() || '?') : ZERO, kids: [], depth: ind };
+      const node = { name: m[1].trim(), whole: m[2] && /^\d+$/.test(m[2]) ? m[2] : '', p: m[2] && !/^(?:[2-9]|[1-9]\d+)$/.test(m[2]) ? rIn(m[2].replace(/\s/g, ''), T('t.probability.d9fdae', 'Probability', '確率'), { min: 0, max: 1 }) : null, v: m[3] ? rIn(m[3].trim(), m[1].trim() || '?') : ZERO, kids: [], depth: ind };
       while (stack[stack.length - 1].depth >= ind) stack.pop();
       stack[stack.length - 1].kids.push(node);
       stack.push(node);
     });
+    // ((2.2.1, TD-1) "Plan 1: 500", "Plan 2: 300": the number is of the name, not a probability, unless another branch beside it has one with a
+    // decimal, a % or a fraction (or it is the only branch))
+    (function names(n) {
+      const chance = n.kids.some((k) => k.p && !k.whole);
+      for (const k of n.kids) { if (k.whole && !(chance && k.p) && !(n.kids.length === 1 && k.p)) { k.name = (k.name + ' ' + k.whole).trim(); k.p = null; } names(k); }
+    })(root);
     return root;
   }
   function treeEval(n, steps) {
@@ -432,6 +453,28 @@
     draw(root, true);
     return el('div', { class: 'it-tw' }, s);
   }
+
+  // the items of the ABC analysis. ((2.2.1, UI-1) "P01 4 000" is not the item "P01 4" with the value 0)
+  const abcItems = (x) => H.lines(x, 10000).map((l, i) => { const m = /^(.*?)[\s,;\t]+([-+]?[\d.,]+)\s*$/.exec(l); if (!m) throw SetErr('t.line-a-name-and-a-value.f245b3', 'Line {0}: a name and a value', '{0} 行目：名前と値を書いてください', i + 1); H.numParts((/\s([-+]?\d{1,3})$/.exec(' ' + m[1]) || ['', ''])[1] + ' ' + m[2], /\s+/); return { name: m[1].trim(), v: rIn(m[2], m[1].trim(), { min: 0 }) }; });
+  // ------------------------------------------------------------ the internal rate of return: the sign changes of NPV(x) on a grid, each refined by
+  // bisection. ((2.2.1, NV-1) the grid went to 1205 % and began at −95 %: −1, 100 had "none", not 9900 %)
+  const npvAt = (cf) => (x) => cf.reduce((s, c, t) => s + num(c) / (1 + x) ** t, 0);
+  function irrOf(cf) {
+    const F = npvAt(cf), grid = [], roots = [];
+    for (let i = 60; i > 0; i--) grid.push(-1 + 0.05 * 0.8 ** i);
+    for (let i = 0; i < 200; i++) grid.push(-0.95 + i * 0.005);
+    for (let i = 0; i <= 600; i++) grid.push(0.05 + i * 0.02);
+    for (let x = 12.5; x < 1e9; x *= 1.05) grid.push(x);
+    for (let i = 1; i < grid.length; i++) {
+      const a0 = grid[i - 1], b0 = grid[i], fa = F(a0), fb = F(b0);
+      if (!Number.isFinite(fa) || !Number.isFinite(fb) || fa === 0 || fa * fb > 0) continue;
+      let a = a0, b = b0;
+      for (let k = 0; k < 200; k++) { const m = (a + b) / 2; if (F(a) * F(m) <= 0) b = m; else a = m; }
+      roots.push((a + b) / 2);
+    }
+    return roots;
+  }
+  Object.assign(Q._.mgmt, { irrOf, treeParse, treeEval, abcItems, rDec });
 
   // ------------------------------------------------------------ the diagrams of the review of 12-06 18:11: three-point estimate, EVM,
   // depreciation, function points. The parts of the answer, the table and the diagram with the same data-lk light together (it.js form).
@@ -905,7 +948,7 @@
       hint: T('t.sorted-by-value-from-the.ceb57f', 'Sorted by value from the largest, with the cumulative share: A up to the first limit (the few that matter most), B up to the second, C the rest. The Pareto chart shows the bars and the cumulative line.', '値の大きい順に並べて累積比率を求め、最初の境までを A（重要な少数）、次の境までを B、残りを C とします。パレート図に棒と累積の線を描きます。'),
       input: (v) => H.oneLine(v.x).slice(0, 80),
       compute: async (v) => {
-        const L = H.lines(v.x, 10000).map((l, i) => { const m = /^(.*?)[\s,;\t]+([-+]?[\d.,]+)\s*$/.exec(l); if (!m) throw SetErr('t.line-a-name-and-a-value.f245b3', 'Line {0}: a name and a value', '{0} 行目：名前と値を書いてください', i + 1); return { name: m[1].trim(), v: rIn(m[2], m[1].trim(), { min: 0 }) }; });
+        const L = abcItems(v.x);
         if (!L.length) return null;
         const cut = rList(v.cut || '70 90', T('t.limits.61a0ae', 'Limits', '境'), 2).map((x) => num(x) / 100);
         if (cut.length !== 2 || !(cut[0] > 0 && cut[0] < cut[1] && cut[1] <= 1)) throw SetErr('t.limits-two-percentages-the.b40306', 'Limits: two percentages, the first smaller (70 90)', '境は % を 2 つ、最初を小さく（70 90）');
@@ -1050,9 +1093,9 @@
           if (opt(v.q)) { const q = rIn(v.q, T('t.units.127482', 'Units', '数量'), { min: 0 }); S0 = mul(s0, q); V0 = mul(v0, q); } else S0 = null;
         }
         if (S0) {
-          const cm = sub(S0, V0), prof = sub(cm, F), mos = div(sub(S0, bepS), S0);
-          steps.push(TF('t.contribution-margin-profit.44bf26', 'Contribution margin = {0} − {1} = {2}; profit = {2} − {3} = {4}', '限界利益 = {0} − {1} = {2}、営業利益 = {2} − {3} = {4}', rs(S0), rs(V0), rs(cm), rs(F), rs(prof)), TF('t.margin-of-safety.30ce43', 'Margin of safety = ({0} − {1}) ÷ {0} = {2}', '安全余裕率 = ({0} − {1}) ÷ {0} = {2}', rs(S0), rsD(bepS), pc(num(mos), 5)));
-          notes.push(TF('t.profit-margin-of-safety.0f066f', 'Profit {0}, margin of safety {1}', '営業利益 {0}、安全余裕率 {1}', rs(prof), pc(num(mos), 5)));
+          const cm = sub(S0, V0), prof = sub(cm, F), mos = isZ(S0) ? null : div(sub(S0, bepS), S0);
+          steps.push(TF('t.contribution-margin-profit.44bf26', 'Contribution margin = {0} − {1} = {2}; profit = {2} − {3} = {4}', '限界利益 = {0} − {1} = {2}、営業利益 = {2} − {3} = {4}', rs(S0), rs(V0), rs(cm), rs(F), rs(prof)), TF('t.margin-of-safety.30ce43', 'Margin of safety = ({0} − {1}) ÷ {0} = {2}', '安全余裕率 = ({0} − {1}) ÷ {0} = {2}', rs(S0), rsD(bepS), mos ? pc(num(mos), 5) : '—'));
+          notes.push(TF('t.profit-margin-of-safety.0f066f', 'Profit {0}, margin of safety {1}', '営業利益 {0}、安全余裕率 {1}', rs(prof), mos ? pc(num(mos), 5) : '—'));
         }
         if (opt(v.tp)) { const tp = rIn(v.tp, T('t.target-profit.4cee8f', 'Target profit', '目標利益')); const need = div(add(F, tp), ratio); notes.push(TF('t.sales-for-a-profit-of.ffed51', 'Sales for a profit of {0}: {1}', '利益 {0} に要る売上高：{1}', rs(tp), rsD(need))); steps.push(TF('t.x.666243', '({0} + {1}) ÷ {2} = {3}', '({0} + {1}) ÷ {2} = {3}', rs(F), rs(tp), rsD(ratio), rsD(need))); }
         const xmax = Math.max(num(bepS) * 1.8, S0 ? num(S0) * 1.2 : 0), vr = num(v0) / num(s0);
@@ -1111,19 +1154,7 @@
           if (payD === null && t > 0 && cp0.n < 0n && cumP.n >= 0n) payD = t - 1 + num(neg(cp0)) / num(pvx);
           rows.push([String(t), rs(x), rsD(dfac), rsD(pvx), rs(cum), rsD(cumP)]);
         });
-        // IRR: sign changes of NPV(x) on a grid, each refined by bisection
-        const F = (x) => cf.reduce((s, c, t) => s + num(c) / (1 + x) ** t, 0);
-        const grid = [];
-        for (let i = 0; i < 200; i++) grid.push(-0.95 + i * 0.005);
-        for (let i = 0; i <= 600; i++) grid.push(0.05 + i * 0.02);
-        const roots = [];
-        for (let i = 1; i < grid.length; i++) {
-          const a0 = grid[i - 1], b0 = grid[i], fa = F(a0), fb = F(b0);
-          if (!Number.isFinite(fa) || !Number.isFinite(fb) || fa === 0 || fa * fb > 0) continue;
-          let a = a0, b = b0;
-          for (let k = 0; k < 200; k++) { const m = (a + b) / 2; if (F(a) * F(m) <= 0) b = m; else a = m; }
-          roots.push((a + b) / 2);
-        }
+        const F = npvAt(cf), roots = irrOf(cf);
         let chk = null;
         if (roots.length === 1) chk = await eng('newtonsolve(' + cf.map((c, t) => '(' + rDecStr(c) + ')/(1+x)^' + t).join('+') + ';' + roots[0] + ')');
         const npvE = await eng(cf.map((c, t) => '(' + rDecStr(c) + ')/(1+' + rDecStr(r) + ')^' + t).join('+'));

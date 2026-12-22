@@ -2491,6 +2491,7 @@
     "t.s-r-1-is-not-allowed-for-an.b81b9d": "SR 플립플롭의 S = R = 1은 금지입니다(Q가 정해지지 않음). 빨간색으로 보이고 Q는 그대로",
     "t.characteristic-table.fe8cde": "특성표",
     // 2.0.0 group 3 item 12: number representation and errors
+    "t.a-list-has-no-thousands.77a215": "목록에서는 천 단위 구분 기호를 쓸 수 없습니다. 한 개의 수는 {0} 대신 {1}로, 여러 개의 수는 사이에 공백을 넣어 입력하세요",
     "t.a-number-is-needed.460f44": "{0}: 숫자를 넣어 주세요",
     "t.not-a-number.4172e2": "{0}: 숫자로 읽을 수 없습니다: {1}",
     "t.too-large.b2eb6a": "{0}: 너무 큽니다",

@@ -5631,7 +5631,9 @@
   // a number typed in the language of the page ("1,5" in German) as an internal decimal text; what: its name for the message
   function numIn(t, what, o) {
     o = o || {};
-    const s = A.toInternal(String(t == null ? '' : t).trim()).replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/_/g, '');
+    // ((2.2.1, UI-1) a space between digits only in groups of three, as the calculator (D-072): 1 2 was 12 without a word)
+    const raw = String(t == null ? '' : t).trim(), split = /[\d.,]\s+[\d.,]/.test(raw) && !/^[-+−–]?\s*\d{1,3}(?:\s\d{3})*(?:[.,](?:\d{3}\s)*\d{1,3})?$/.test(raw);
+    const s = split ? raw : A.toInternal(raw).replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/_/g, '');
     if (!s) { if (o.empty !== undefined) return o.empty; throw SetErr('t.a-number-is-needed.460f44', '{0}: a number is needed', '{0}：数を入れてください', what); }
     if (!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(s)) throw SetErr('t.not-a-number.4172e2', '{0}: not a number: {1}', '{0}：数として読めません：{1}', what, clipT(String(t), 16));
     const x = Number(s);
@@ -5641,13 +5643,21 @@
     if (o.int && !Number.isInteger(x)) throw SetErr('t.a-whole-number.d0eccf', '{0}: a whole number', '{0}：整数にしてください', what);
     return s.replace(/^\+/, '');
   }
+  // the parts of a list of numbers. ((2.2.1, UI-1) 1,000 2,000 was 1, 0, 2, 0 without a word: a number written with its thousands is told from a
+  // separator when another space or line parts the list, or a group starts with 0; then what to type is said)
+  function numParts(raw, sep) {
+    const words = raw.split(/[;\s]+/).map((x) => x.replace(/^,+|,+$/g, '')).filter(Boolean);
+    const g = (A.commaMode() ? undefined : words.find((x) => /^[-+−]?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(x) && (words.length > 1 || /,0/.test(x))))
+      || (/(?:^|[;,\s])([-+−]?[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})*[ \u00a0\u202f]0\d\d(?:[ \u00a0\u202f]0\d\d)*)(?![\d.,]\d)/.exec(raw) || [])[1];
+    if (g) throw SetErr('t.a-list-has-no-thousands.77a215', 'A list has no thousands separators: type {1} for one number, not {0} (several numbers: a space between them)', '数の並びの中では、桁区切りは使えません。1 つの数なら {0} でなく {1}、いくつかの数なら間を空白にしてください', g, g.replace(/[,\s]/g, ''));
+    return raw.split(sep).filter(Boolean);
+  }
   // a list of numbers (commas, semicolons, spaces or lines between; the decimal comma: semicolons or spaces between)
   function numList(t, what, max) {
     const raw = String(t || '').trim();
     if (!raw) return [];
     // ((2.2.1, M4-5) with the decimal comma, a comma and a space separate too: 1, 2, 3 typed before the format was changed)
-    const parts = A.commaMode() ? raw.split(/[;\s]+|,(?=\s)/) : raw.split(/[,;\s]+/);
-    const a = parts.filter(Boolean);
+    const a = numParts(raw, A.commaMode() ? /[;\s]+|,(?=\s)/ : /[,;\s]+/);
     if (a.length > max) throw SetErr('t.up-to-numbers.706e72', '{0}: up to {1} numbers', '{0}：数は {1} 個までです', what, max);
     return a.map((x) => Number(numIn(x, what)));
   }
@@ -5681,6 +5691,9 @@
   }
   // a form of a mode: m = { k, label, fields: [[key, label, default, { ph, multi, rows, mode, pick: [[value, label]], signs }]], ex: [[label, values]],
   // hint, input(v) (the input as a line of the history), compute: async (v, ctx) → { ans, sub, note, steps, blocks, table, answer, memo, copy } }
+  // the values of an example: a box that it does not name goes back to its first text. ((2.2.1, UI-3) until then it kept what the example before had
+  // put there: after the slerp of the quaternions the other four said "give the second axis"). A choice (the method of a sort) stays as chosen
+  const exampleOf = (m, vals) => Object.assign(Object.fromEntries(m.fields.filter((f) => !(f[3] && f[3].pick)).map((f) => [f[0], f[2]])), vals);
   function form(id, m, v0, onSave) {
     const ins = {}, rows = [];
     let run = () => { };
@@ -5741,7 +5754,7 @@
       for (const b of r.blocks || []) if (b) out.append(b);
       if (lk) { if (lkAll(lk).length) lightUp(lk); else lk = ''; }
     }, 250);
-    node.append(m.ex && m.ex.length ? exampleRow(m.ex, (vals) => { set(vals); run(); }) : '', ...rows,
+    node.append(m.ex && m.ex.length ? exampleRow(m.ex, (vals) => { set(exampleOf(m, vals)); run(); }) : '', ...rows,
       // ((2.2.1, FX-G) f(x) of the numerical tools: its log is log10, the calculator's log(x) the natural one: said under the fields)
       m.fx ? el('div', { class: 'form-hint', 'data-fxlog': '1', text: 'log = ' + T('t.common-logarithm-base-10.f827ff', 'Common logarithm (base 10)', '常用対数（底は 10）') }) : '', msg, out, m.hint ? el('div', { class: 'form-hint', text: m.hint }) : '');
     return { node, run, get, set: (v) => { set(v); run(); }, ins };
@@ -5863,7 +5876,7 @@
     return p;
   }
   window.QIT.h = { A: () => A, T, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, oneLine, svg, num, keep, kept,
-    toolPanel, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, numList,
+    toolPanel, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, numParts, numList, exampleOf,
     show, showN, form, modeTool, EXT };
 
   window.QIT.calc = function (kind, expr, api, dry) {

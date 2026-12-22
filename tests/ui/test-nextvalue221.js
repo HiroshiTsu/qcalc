@@ -8,6 +8,9 @@
 //   NV07  0 decimal places, a formula of one's own y = k × 1.5 with k = 2.345: 3.5175, not 4 (OF-1)
 //   NV08  "As a decimal" under 1/8, with ",": the line kept is 0.125 (until then "0,125": the vector 0, 125), and #n of it (KS-1)
 //   NV09  "As a decimal" under 3/8 with 0 decimal places: #n of it is 3/8, not 0
+//   NV10  0 decimal places: a circle of the radius 0.3 m has the area 0.282743 m² (the digits of the tool), not 0, and #n of it (SH-1)
+//   NV11  the weight of a solid "887.814 kg (typical)": #n × 2 is 1776 kg (until then "typical" was read as units: ng²·m⁴) (SH-2)
+//   NV12  0 decimal places: the area between x²/3 and the axis from 0 to 1 is 1/9, not 0 (SH-1)
 //   NV--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-nextvalue221.js
 const { chromium, counter, open, inPage } = require('./lib-sweep2.js');
@@ -71,6 +74,27 @@ const C = counter('NV');
       C.check(id, 'As a decimal with ' + JSON.stringify(st) + ': the line and #n of it', text.test(kept.result) && !!nx && (id === 'NV08' ? /^125$/ : /^375$/).test(nx.result), { k, kept, nx });
       await H.ctx.close();
     }
+    H = await page({ max_decimals: 0 });
+    const shape = (id) => H.page.evaluate(async (id) => {
+      const S = window.__sw;
+      await S.tool(id); await S.wait(500);
+      const has = (v) => Array.from(S.top().querySelectorAll('select')).find((q) => Array.from(q.options).some((o) => o.value === v));
+      for (const x of Array.from(S.top().querySelectorAll('.geo-size input')).filter(S.seen)) S.set(x, '0.3');
+      S.set(has('m'), 'm');
+      if (id === 'solids') S.set(has('iron'), 'iron');
+      await S.wait(600);
+      await S.settle(() => { const r = S.read(); return r.rows.length ? r.rows : Math.random(); }, 20000);
+      return S.keepRows(id === 'solids' ? 3 : 1);
+    }, id);
+    const c1 = (await shape('flat'))[0][1], c2 = await line(H, '#' + c1.n + ' × 1000 to m^2');
+    C.check('NV10', 'a circle of the radius 0.3 m with 0 decimal places', c1.result === '0.282743 m²' && /\(0\.282743 m²\)/.test(c2.asked || ''), { c1, c2 });
+    const w1 = (await shape('solids'))[2][1], w2 = await line(H, '#' + w1.n + ' × 2');
+    C.check('NV11', 'the weight of a solid, twice', / kg/.test(w1.result) && /^1776(\.\d+)? kg$/.test(w2.result), { w1, w2 });
+    await H.page.evaluate(() => window.__sw.back());
+    await H.graph('2D'); await H.draw('x^2/3', ['0', '1'], 4500); await H.act('area');
+    const ar = await H.page.evaluate(async () => { const S = window.__sw, o = () => S.top().querySelector('.area-out'); const t = await S.settle(() => (o() && /\d/.test(o().textContent) ? S.text(o()) : Math.random()), 30000); return String(t); });
+    C.check('NV12', 'the area under x²/3 from 0 to 1 with 0 decimal places', /\d/.test(ar) && !/≈\s*0(?![.\d])/.test(ar), ar);
+    await H.ctx.close();
   } catch (e) { C.check('NV..', String((e && e.stack) || e).slice(0, 600), false); }
   C.check('NV--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();

@@ -286,7 +286,7 @@
   const DEC_ONLY = /^[\s\d.+\-−×*^()]+$/;
   const decimalsOnly = (expr) => S.fraction === 'auto' && DEC_ONLY.test(String(expr || '')) && /\d\.\d/.test(String(expr || ''));
   const optsFor = (expr, base) => {
-    const o = TO_ONE.test(String(expr || '')) ? Object.assign(base || engineOpts(), { mixed_units: false }) : base || engineOpts();
+    const o = TO_ONE.test(String(expr || '')) ? Object.assign(base || engineOpts.shown(), { mixed_units: false }) : base || engineOpts.shown();
     return decimalsOnly(expr) ? Object.assign(o, { fraction: 'decimal' }) : o;
   };
   // (V2, V3) the forms of an answer: a fraction with a denominator of 5 digits or more is not the first form, its decimal is
@@ -337,6 +337,15 @@
     if (!o.fraction) o.fraction = o.approx === 'approx' || own.fraction === 'decimal' ? 'decimal' : 'auto';
     return o;
   };
+  // ((2.2.1, refactor/engine-opts-221, D-126) what a request is for is said by its name; engineOpts() itself is only used here (core/tools/ratchet.mjs,
+  // bareOpts: 0):
+  //   engineOpts.value({ … })   a value taken further: every decimal place, base 10, plain numbers
+  //   engineOpts.tool({ … })    the answer of a tool with digits of its own (digitsText): every decimal place, the rest as the calculator shows it
+  //   engineOpts.shown({ … })   as the calculator shows it, with its decimal places: a line, or an answer that is only read on the screen; in a
+  //                             request that is not a line, with "// shown-only: <why>" on the line
+  // Until then a tool that forgot max_decimals: -1 gave 0 m² for a circle of the radius 0.3 m with 0 decimal places (SH-1; OF-1, CV-4, HL-2)
+  engineOpts.shown = (...more) => Object.assign(engineOpts(), ...more);
+  engineOpts.tool = (...more) => Object.assign(engineOpts(), { max_decimals: -1 }, ...more);
   // The time limit of a calculation with "=" in seconds (setting "Time limit"). The engine accepts up
   // to one hour (MAX_CALC_TIMEOUT in qalc-engine.cc); the preview always stops after 1.5 s.
   const MIN_TIME_LIMIT = 1, MAX_TIME_LIMIT = 3600, DEFAULT_TIME_LIMIT = 20;
