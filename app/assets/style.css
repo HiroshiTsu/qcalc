@@ -711,7 +711,7 @@ html.big-keys #expr::placeholder { font-size: .8em; }
   border-radius: 0;
 }
 .ex-row:active { background: var(--surface-2); }
-.ex-row .ex-expr { display: block; color: var(--accent); font-size: 15px; word-break: break-all; }
+.ex-row .ex-expr { display: block; color: var(--accent); font-size: 15px; word-break: break-all; } .ex-row.ex-open .ex-expr { word-break: normal; overflow-wrap: anywhere; } /* ((2.2.1, fix/random-walk-221, RW-7) words, not an expression: "20 tahu/n" */
 .ex-row .ex-note { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; line-height: 1.45; }
 .tips { margin: 0; padding-left: 1.2em; }
 .tips li { margin: 4px 0; line-height: 1.6; }
@@ -801,6 +801,7 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
 .view3d-menu button { min-height: 48px; padding: 0 14px; text-align: left; flex: 0 0 auto; border: 0; background: none; border-radius: 8px; color: var(--text); font-size: 15px; }
 .view3d-menu button:active { background: var(--surface-2); }
 .plot-tip {
+  max-width: calc(100% - 72px); box-sizing: border-box; /* ((2.2.1, fix/random-walk-221, RW-5) not over the buttons at the right: at 320 px the last one, ↗, was under it */
   position: absolute; left: 8px; bottom: 8px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -1659,7 +1660,7 @@ body.hselect .h-no { pointer-events: none; }
 /* the tabs of the lists */
 .seg.list-tabs { display: flex; margin-bottom: 10px; }
 .seg.list-tabs button { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 13px; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
-@media (max-width: 340px) { .seg.list-tabs button { padding-left: 2px; padding-right: 2px; font-size: 12px; } }
+@media (max-width: 340px) { .seg.list-tabs button { flex-basis: auto; padding-left: 2px; padding-right: 2px; font-size: 12px; } } /* ((2.2.1, fix/random-walk-221, RW-4) as wide as the words need: "Konstanta" was broken, "Konstant/a", beside "Fungsi" with room left */
 .seg.mini.solid-kinds { display: flex; flex-wrap: wrap; margin: 2px 0 8px; }
 .seg.mini.solid-kinds button { flex: 1 1 auto; }
 .adv-settings { margin-top: 14px; }
@@ -2184,6 +2185,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 /* math notation in the same letters as the other results: the digits, signs and names of KaTeX in the app's font, its
    weight and size (KaTeX's own fonts only for the big signs: roots, brackets, fraction bars) */
 .r-line.math { overflow-x: auto; overflow-y: hidden; white-space: nowrap; padding: .22em 0 .12em; } /* (room for the app's letters, a little taller than KaTeX's) */
+.geo-val .r-line.math:has(.mfrac) { padding: .42em 0 .3em; } /* ((2.2.1, fix/random-walk-221, RW-6) a fraction whole in its box: with large letters the ends of π and 9 were at the very edge, or past it */
 .r-line.math .katex { font: inherit; line-height: 1.25; }
 .r-line.math .katex .mord, .r-line.math .katex .mbin, .r-line.math .katex .mrel, .r-line.math .katex .mpunct,
 .r-line.math .katex .mopen, .r-line.math .katex .mclose, .r-line.math .katex .mop, .r-line.math .katex .mathrm { font-family: inherit; }
@@ -3413,6 +3415,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-ht-k { fill: var(--text); font-weight: 700; }
 .it-ht-w { fill: var(--muted); font-size: 10px; }
 .it-mono { margin: 4px 0; padding: 8px 10px; max-width: 100%; overflow: auto; border-radius: 8px; background: var(--surface-2); color: var(--text); font: 13px/1.35 ui-monospace, "Roboto Mono", monospace; white-space: pre; }
+.it-mono.it-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 .it-partbl tr.it-par-row td, .it-partbl td:last-child { background: var(--accent-soft); font-weight: 600; }
 /* (item 15) syntax trees and derivation trees */
 .it-stree { display: block; font: 13px system-ui, sans-serif; }

@@ -47,7 +47,7 @@ function audit(o) {
     const b = r.getBoundingClientRect();
     if (b.width < 1 || b.height < 1) continue;
     // (a space at the end of a line hangs past it: the edges of the text wrapped are those of its lines less that space)
-    const wraps = r.getClientRects().length > 1, hang = wraps ? parseFloat(style(e).fontSize) * 0.35 : 0;
+    const wraps = r.getClientRects().length > 1, hang = wraps ? parseFloat(style(e).fontSize) * (/[）」』】]\s/.test(n.data) ? 1 : 0.35) : 0; // (a closing 「）」 at the end of a line is drawn half as wide as its box)
     texts.push({ e, n, b: hang ? { left: b.left + hang, right: b.right - hang, top: b.top, bottom: b.bottom, width: b.width, height: b.height } : b, math: !!e.closest('.katex') });
   }
   for (const t of texts) {
@@ -92,7 +92,7 @@ function audit(o) {
   for (const e of root.querySelectorAll('input[placeholder], textarea[placeholder]')) if (vis(e) && !e.value && e.tagName === 'INPUT' && e.scrollWidth > e.clientWidth + 1) out.dots.push({ at: where(e), text: short(e.placeholder), by: e.scrollWidth - e.clientWidth });
 
   // (only two texts that scroll together: one that has scrolled under a bar is not over it)
-  const scroller = (e) => { for (let x = e.parentElement; x && x !== root; x = x.parentElement) if (/auto|scroll/.test(style(x).overflowY + style(x).overflowX)) return x; return root; };
+  const scroller = (e) => { for (let x = e; x && x !== root; x = x.parentElement) if (/auto|scroll/.test(style(x).overflowY + style(x).overflowX)) return x; return root; };
   // two texts over each other (not math notation, not in a box that scrolls sideways, not what floats over the page on purpose)
   const floats = (e) => { for (let x = e; x && x !== root; x = x.parentElement) if (/fixed|sticky/.test(style(x).position)) return true; return false; };
   const flat = texts.filter((t) => !t.math && !t.side && !t.clipped && t.b.bottom > -1e5 && !floats(t.e)).sort((a, b) => a.b.top - b.b.top);
@@ -110,7 +110,7 @@ function audit(o) {
   // broken by a hyphen (hyphens: auto) is right: it is still on two lines when no word may be broken anywhere (overflow-wrap: normal)
   const WORD = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{M}]{3,}/gu;
   for (const t of texts) {
-    if (t.math || t.e.closest('.h-expr, .h-res, .h-live, .preview, .parsed, .mathview, .geo-val, .cf-expr, code, pre, .mono, [contenteditable], .file-name')) continue;
+    if (t.math || t.e.closest('.h-expr, .h-res, .h-live, .preview, .parsed, .mathview, .geo-val, .cf-expr, code, pre, .mono, .it-hex, .it-mono, [contenteditable], .file-name')) continue;
     const r = document.createRange(); r.selectNodeContents(t.n);
     if (r.getClientRects().length < 2) continue;
     const lines = (m) => { r.setStart(t.n, m.index); r.setEnd(t.n, m.index + m[0].length); const c = Array.from(r.getClientRects()).filter((q) => q.width > 0.5); return c.some((q) => q.top > c[0].top + 3); };

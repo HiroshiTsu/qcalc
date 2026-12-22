@@ -2192,6 +2192,8 @@
     "t.answers-copied-as-a-column.7f51d4": "{0} Ergebnisse als Spalte kopiert: in eine Tabellenkalkulation einfügen",
     "t.could-not-calculate-it.994c04": "Konnte nicht berechnen: Es wird durch null geteilt",
     "t.has-right-after-it.0c2f47": "Direkt nach #{0} steht „{1}“",
+    "t.there-is-no-answer-for-yet.827f32": "Für „{0}“ gibt es noch kein Ergebnis",
+    "t.cannot-be-read-as-a-value.ab783c": "Kann nicht als Wert gelesen werden: „{0}“",
     "t.there-is-no-line-numbered.d1d0b5": "Es gibt keine Zeile mit der Nummer #{0}",
     "t.not-worked-out-again-could.933a0b": "Nicht neu berechnet (#{0} ließ sich nicht neu berechnen)",
     "t.the-units-or-kinds-money.452ef8": "Die Einheiten oder Arten (Geld, Matrizen) passen nicht zusammen, daher lässt sich nicht addieren",

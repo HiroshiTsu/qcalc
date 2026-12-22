@@ -2193,6 +2193,8 @@
     "t.answers-copied-as-a-column.7f51d4": "已將 {0} 個結果複製成 1 欄（可貼到試算表）",
     "t.could-not-calculate-it.994c04": "無法計算（除以零）",
     "t.has-right-after-it.0c2f47": "#{0} 後面緊接著「{1}」",
+    "t.there-is-no-answer-for-yet.827f32": "還沒有可用於「{0}」的答案",
+    "t.cannot-be-read-as-a-value.ab783c": "無法讀取為數值：「{0}」",
     "t.there-is-no-line-numbered.d1d0b5": "沒有編號為 #{0} 的行",
     "t.not-worked-out-again-could.933a0b": "未重新計算（因為 #{0} 無法重新計算）",
     "t.the-units-or-kinds-money.452ef8": "單位或種類（金額、矩陣）不一致，無法加總",

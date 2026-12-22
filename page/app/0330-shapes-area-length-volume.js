@@ -382,7 +382,7 @@
       return m ? { n: Number(m[1].replace(/−/g, '-')), unit: m[2].trim() } : null;
     };
     const check = tr('t.check-the-sizes-a-size-is-a.dd12e6', 'Check the sizes: a size is a positive number, such as 2, 1/3 or √2', '大きさを確認してください（2、1/3、√2 のような正の数で入れます）');
-    const a = await val(txt);
+    const a = QalcCore.box.unread(t) ? null : await val(txt); // ((2.2.1, RW-10) "5 +" was 5, with no word)
     if (!a || !isFinite(a.n)) return check;
     if (!(a.n > 0)) return tr('t.the-sizes-must-be-positive.8772b4', 'The sizes must be positive numbers', '大きさは正の数にしてください');
     if (!a.unit) return '';

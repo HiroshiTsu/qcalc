@@ -784,6 +784,9 @@
     let e = normalizeExpr(raw);
     if (key === 'dT') e = e.replace(/°C|℃/g, 'K').replace(/°F|℉/g, '* (5/9) K');
     else if (unit === 'K' && /°C|℃|°F|℉/.test(e)) e = '((' + e + ') to K)';
+    // ((2.2.1, fix/random-walk-221, RW-13) an expression of numbers alone (1/3, √2, 2 × 3) is a number alone too: in the unit shown beside the box,
+    // as the size of a shape. It had none, and the formula said "No real answer for these values"
+    else if (unit && QalcCore.box.numbersOnly(e)) return { e: '((' + e + ')' + (unit === '°' ? '°' : ' ' + unit) + ')', assumed: true };
     return { e: '(' + e + ')', assumed: false };
   }
   // the result of the engine: { num, unit (as shown), shown (the whole), approx }
@@ -804,6 +807,7 @@
       if (k === find) continue;
       const t = String(vals[k] === undefined ? '' : vals[k]).trim();
       if (!t) return { msg: trf('t.enter.5323b4', 'Enter {0}', '{0} を入れてください', sym + ' (' + PVn[nk] + ')'), bad: k };
+      if (QalcCore.box.unread(normalizeExpr(t))) return { msg: sym + ': ' + trf('t.cannot-be-read-as-a-value.ab783c', 'Cannot be read as a value: “{0}”', '値として読めません：「{0}」', clip(t, 30)), bad: k }; // ((2.2.1, RW-10) a = "(" was 0, and v = 10 m/s)
       const v = physValue(t, unit, k);
       // (a temperature in °C or °F: made kelvins by the engine first, 27 °C → 300.15 K; "to" works only for a whole expression)
       if (unit === 'K' && k !== 'dT' && /°C|℃|°F|℉/.test(t)) {

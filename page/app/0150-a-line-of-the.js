@@ -328,6 +328,18 @@
   // (1.16.0, feature/hist-excel) "#12" in the expression of line i: the answer of line 12 as the history has it now, or the
   // error (a line that is gone, or not above line i)
   const refsAt = (expr, i, prec) => expandHistRefs(expr, history[i] ? history[i].n : histNo + 1, prec);
+  // ((2.2.1, fix/random-walk-221, RW-1) ans (ans2 …) in any request with no answer before it: said, and nothing is sent, as for #n of no line. The
+  // engine has the word "undefined" for it: ans × 2 in an empty history was "= 2 × undefined", also after = and in what used that line
+  {
+    const send = Bridge.send;
+    Bridge.send = (cmd, p) => {
+      if (p && typeof p === 'object') for (const k of Object.keys(p)) if (k !== 'name') for (const t of [].concat(p[k])) {
+        const d = typeof t === 'string' ? QalcCore.lex.ansIn(t).find((n) => n <= 5 && !ansOf(null, history.length, n)) : 0;
+        if (d) return Promise.resolve({ ok: false, code: 'ref', error: trf('t.there-is-no-answer-for-yet.827f32', 'There is no answer for “{0}” yet', '「{0}」に入る前の答えがまだありません', d > 1 ? 'ans' + d : 'ans'), messages: [] });
+      }
+      return send(cmd, p);
+    };
+  }
   // ((2.1.0, fix/ans-tool-lines, B-10 A02) the error when ans (ans2 …) of line i is a line no longer in the history (deleted, cleared or
   // gone past 300 lines): it is not worked out again with the ans of now, as "#12" of a line deleted; or null
   function ansGone(expr, i, u) {

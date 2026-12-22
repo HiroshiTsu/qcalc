@@ -5469,7 +5469,7 @@
         s.addEventListener('keyup', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (h && ARROWS[e.key] && onDone) onDone(); });
       };
       const res = el('div', { class: 'it-out', 'aria-live': 'polite' });
-      let state = { a: null, b: null, c: null, size: null };
+      let state = { a: null, b: null, c: null, size: null }, drawnW = 0;
       const useBar = (text, mm, deg) => {
         const bar = answerBar({ tool: 'ruler', input: () => (deg !== undefined ? T('t.protractor.c2dfdb', 'Protractor', '分度器') : T('t.ruler.c2281c', 'Ruler', '定規')), text: () => text, state: () => ({}), title: T('t.ruler.c2281c', 'Ruler', '定規') });
         bar.append(A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('t.into-the-input-field.31b79a', 'Into the input field', '入力欄へ') }, () => { A.closePanel(); A.setExpr(deg !== undefined ? num(String(Math.round(deg * 10) / 10)) + '°' : num(String(valIn(mm))) + ' ' + unit); A.focusExpr(); }));
@@ -5478,7 +5478,7 @@
       };
       function draw() {
         box.textContent = ''; res.textContent = '';
-        const W = Math.max(240, Math.min(box.clientWidth || (box.parentNode && box.parentNode.clientWidth) || 360, 900)), k = cal(); // (the picture at 1 CSS px a px: not scaled, or the lengths would be wrong)
+        const W = drawnW = Math.max(240, Math.min(box.clientWidth || (box.parentNode && box.parentNode.clientWidth) || 360, 900)), k = cal(); // (the picture at 1 CSS px a px: not scaled, or the lengths would be wrong)
         if (mode === 'cal') {
           // a circle (a coin) or a rectangle (a card) made as large as the real thing with the slider, or a line measured with a ruler
           const refs = RULER_REF(), cur = refs.find((r) => r[0] === (state.ref || sv.ref || 'yen1')) || refs[0];
@@ -5580,6 +5580,14 @@
       modes(); units(); showStatus();
       p.body.append(el('div', { class: 'it-tool' }, modeRow, status, box, res));
       p.run = () => { measured = false; showStatus(); draw(); };
+      // ((2.2.1, fix/random-walk-221, RW-12) the phone turned: drawn again as wide as the screen is now (the ruler of a phone on its side went
+      // 366 px past the edge upright); the points that are off the picture then go back to where they start
+      if (typeof ResizeObserver === 'function') new ResizeObserver(() => {
+        const w = box.clientWidth, W = Math.max(240, Math.min(w, 900));
+        if (!w || !drawnW || W === drawnW) return;
+        if ([state.a, state.b, state.c, state.p1, state.p2].some((q) => q && q[0] > W)) state.a = state.b = state.c = null;
+        draw();
+      }).observe(box);
       setTimeout(draw, 50);
     });
     if (p.run) p.run();

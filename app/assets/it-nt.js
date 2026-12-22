@@ -123,7 +123,8 @@
     if (!r || !r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
     return { v: r.result.replace(/−/g, '-').trim(), probably: (r.messages || []).some((m) => /probabl/i.test(m.text || '')) };
   }
-  const mono = (text) => el('div', { class: 'it-mono' }, text);
+  // ((2.2.1, fix/random-walk-221, RW-9) numbers in a row, the digits of a hash: on the next line, not past the edge of the box, where nothing said that it scrolls
+  const mono = (text) => el('div', { class: 'it-mono it-wrap' }, text);
 
   // a clock of n hours with the answer lit (n ≤ 24)
   function clock(n, hits) {
