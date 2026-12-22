@@ -9,7 +9,7 @@
   const { BARE_NAMES, isBare, isOther, isPowered } = window.QalcCore.functions; // ((2.2.1, refactor/function-names-221) the one list of names)
   const SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+' };
   const SUP_RE = /^[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/;
-  const OPS = '+-−×*·÷/^!%=≠<>≤≥±(),;[]√∛∜°→∞□≈';
+  const OPS = '+-−×*·÷/^!%=≠<>≤≥±(),;[]√∛∜°→∞□≈|';
 
   // is the end of the tokens t inside the brackets of a matrix?
   const inMatrix = (t) => t.reduce((n, x) => n + (x.k !== 'op' ? 0 : x.v === '[' ? 1 : x.v === ']' ? -1 : 0), 0) > 0;
@@ -31,8 +31,15 @@
     const g = GLUED.exec(v), d = k && k.k === 'op' && k.v === '^' ? /^([xyzei]+)(\d+)$/.exec(v) : null;
     return g ? [...g[1], g[2]] : d ? [...d[1], d[2]] : /^[xyzei]+$/.test(v) ? [...v] : [v];
   }
+  // ((2.2.1, fix/draw-bars-221) which bars are the two of an absolute value: core/src/bars.ts, for the drawing and the calculation alike. Not drawn when they are not)
+  function barsOf(s) {
+    const at = new Map(), pairs = s.includes('|') ? window.QalcCore.bars.barPairs(window.QalcCore.lex.scan(s).map((k) => (k.k === 'text' ? 'x'.repeat(k.b - k.a) : s.slice(k.a, k.b))).join('')) : []; // (no bar of a text in quotes)
+    if (!pairs) throw new Error('bars');
+    for (const [a, b] of pairs) { at.set(a, 1); if (b >= 0) at.set(b, -1); }
+    return at;
+  }
   function tokenize(s) {
-    const t = [];
+    const t = [], bars = barsOf(s);
     let i = 0, sp = false, last = null;
     // ((1.16.3, ②) each token knows whether a space was before it: for the elements of a matrix written with spaces)
     // ((1.20.0, the natural display) and where it is in the text: i its first character, j after its last)
@@ -66,6 +73,7 @@
       if (rest.startsWith('>=')) { push({ k: 'op', v: '≥' }); i += 2; continue; }
       if (rest.startsWith('!=')) { push({ k: 'op', v: '≠' }); i += 2; continue; }
       if (rest.startsWith('**')) { push({ k: 'op', v: '^' }); i += 2; continue; }
+      if (c === '|') { push({ k: 'op', v: '|', opens: bars.get(i) === 1 }); i++; continue; }
       if (OPS.indexOf(c) >= 0) { push({ k: 'op', v: c === '-' ? '−' : c === '*' || c === '·' ? '×' : c }); i++; continue; }
       if (c === '′' || c === "'") { push({ k: 'op', v: '′' }); i++; continue; }
       throw new Error('char');
@@ -124,7 +132,7 @@
     const isId = (v) => tokens[p] && tokens[p].k === 'id' && tokens[p].v === v;
     const next = () => tokens[p++];
     const startsOperand = (tk) => tk && (tk.k === 'num' || tk.k === 'id' || tk.k === 'str' ||
-      (tk.k === 'op' && '([√∛∜∞□'.indexOf(tk.v) >= 0));
+      (tk.k === 'op' && ('([√∛∜∞□'.indexOf(tk.v) >= 0 || !!tk.opens)));
     const KEYWORDS = new Set(['to', 'where', 'mod', 'and', 'or']);
     // is the token k "rem" between two operands?
     const isRem = (k) => {
@@ -177,6 +185,13 @@
           return { t: 'paren', e, o: tk, c };
         }
         case '[': return matrix(tk);
+        // (|x|: the function abs, with its bars where abs( ) has its brackets; the second one missing while it is typed)
+        case '|': {
+          if (!tk.opens) { p--; return { t: 'hole' }; }
+          const e = isOp('|') && !peek().opens ? { t: 'hole' } : expr(0), c = isOp('|') ? next() : null;
+          if (!c && peek()) throw new Error('bar');
+          return { t: 'call', name: 'abs', args: [e], o: tk, c };
+        }
         case '√': case '∛': case '∜': {
           const name = { '√': 'sqrt', '∛': 'cbrt', '∜': 'root4' }[tk.v];
           // (√²(x), as sin²(x))

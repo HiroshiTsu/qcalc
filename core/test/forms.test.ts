@@ -10,12 +10,12 @@ const all = (list: readonly (readonly [string, string])[]): void => {
 const same = (list: readonly string[]): void => all(list.map((t) => [t, t] as const));
 test('RF1 the power of a function is on its value', () => all([
   ['ln²(x)', 'ln(x)^(2)'], ['ln^2(x)', 'ln(x)^(2)'], ['ln^ 2.5(x)', 'ln(x)^(2.5)'], ['ln²³(x)', 'ln(x)^(23)'], ['arcsin²(x)', 'arcsin(x)^(2)'], ['exp²(x)y', 'exp(x)^(2)y'], ['√²(x)', '√(x)^(2)'], ['∛²x', '∛(x)^(2)'],
-  ['ln² x', 'ln(x)^(2)'], ['ln²x y', 'ln(x)^(2) y'], ['ln² 2x', 'ln(2x)^(2)'], ['ln²-x', 'ln(-x)^(2)'], ['ln² |x| + |y|', 'ln(|x|)^(2) + |y|'], ['2ln²(x)', '2ln(x)^(2)'], ['ln²(ln²(x))', 'ln(ln(x)^(2))^(2)'], ['ln²(x)!', '(ln(x)^(2))!'], ['ln²(x)^3', '(ln(x)^(2))^3'],
+  ['ln² x', 'ln(x)^(2)'], ['ln²x y', 'ln(x)^(2) y'], ['ln² 2x', 'ln(2x)^(2)'], ['ln²-x', 'ln(-x)^(2)'], ['ln² |x| + |y|', 'ln(abs(x))^(2) + abs(y)'], ['2ln²(x)', '2ln(x)^(2)'], ['ln²(ln²(x))', 'ln(ln(x)^(2))^(2)'], ['ln²(x)!', '(ln(x)^(2))!'], ['ln²(x)^3', '(ln(x)^(2))^3'],
   ['ln²(x) ²', '(ln(x)^(2)) ²'], ['ln²4!', '(ln(4)^(2))!'], ['ln²(x)+ln²(y)', 'ln(x)^(2)+ln(y)^(2)'], ['ln² ln x', 'ln(ln x)^(2)'], ['ln ln²4', 'ln(ln(4)^(2))'], ['ln ln²(4)', 'ln ln(4)^(2)']
 ]));
 test('RF1b and so is a power written with ^ before an argument without brackets (the owner, 12-22 16:15); -1 is the inverse', () => {
   all([['sin^2 x', 'sin(x)^(2)'], ['sin^2x', 'sin(x)^(2)'], ['cos^3 x', 'cos(x)^(3)'], ['ln^2 x', 'ln(x)^(2)'], ['sin^(2)(1)', 'sin(1)^(2)'], ['sin^n(1)', 'sin(1)^(n)'], ['sin^(n+1) x', 'sin(x)^(n+1)'], ['sin^\\n x', 'sin(x)^(\\n)'], ['ln^x(2)', 'ln(2)^(x)'],
-    ['sin^-2(x)', 'sin(x)^(-2)'], ['sin⁻²(x)', 'sin(x)^(-2)'], ['sin⁻¹² x', 'sin(x)^(-12)'], ['sin^ 2 |x|', 'sin(|x|)^(2)'], ['1-sin^2x+2cos^2 x y', '1-sin(x)^(2)+2cos(x)^(2) y'], ['sin^2 2x', 'sin(2x)^(2)'], ['sin^2 x!', '(sin(x)^(2))!'],
+    ['sin^-2(x)', 'sin(x)^(-2)'], ['sin⁻²(x)', 'sin(x)^(-2)'], ['sin⁻¹² x', 'sin(x)^(-12)'], ['sin^ 2 |x|', 'sin(abs(x))^(2)'], ['1-sin^2x+2cos^2 x y', '1-sin(x)^(2)+2cos(x)^(2) y'], ['sin^2 2x', 'sin(2x)^(2)'], ['sin^2 x!', '(sin(x)^(2))!'],
     ['√sin^2 x', '√(sin(x)^(2))'], ['ln ln²(8)^2', 'ln((ln(8)^(2))^2)'], ['sin² ln^2(8)^2', 'sin((ln(8)^(2))^2)^(2)'], ['ln(ln²(8)^2)', 'ln((ln(8)^(2))^2)'], ['ln cos^n 2x', 'ln(cos(2x)^(n))'], ['ln sin^-1 x', 'ln(sin^-1(x))'], ['sin^-1 x', 'sin^-1(x)'], ['sin^-1 0.5', 'sin^-1(0.5)'], ['sin^-1 ln x', 'sin^-1(ln x)'], ['sin⁻¹ ln x', 'sin⁻¹(ln x)'], ['log2^2 8', 'log2(8)^(2)']]);
   same(['sin^-1(x)', 'sin^(-1)(x)', 'sin^( − 1 ) x', 'sin⁻¹ x', 'sin^2(x)', 'sin^2 (x)', 'sin^2.5(x)', 'sin^2', 'sin^n', 'sin^2 + 1', 'sin^2 - x', 'sin^2 × 3', 'sin^22', 'sin^2^3 x', 'sin^2! x', 'sin^2% x', 'sin^2e3 x', 'sin^ab(1)', 'asin^2']);
   for (const [t, r] of [['log₂ sin^2 x', 'log(sin^2 x, 2)'], ['∜sin^n x y', 'root(sin^n x, 4) y'], ['log₂ sin^-1 x', 'log(sin^-1 x, 2)'], ['log₂ sin⁻¹ x', 'log(sin⁻¹ x, 2)']]) assert.equal(readSymbols(t), r, t);
@@ -35,7 +35,7 @@ test('RF6 50%² is (50%)²', () => all([
 ]));
 test('RF7 what the engine reads well stays as typed', () => {
   same(['', 'x', '2x²', 'sin²(x)', 'sin² x', 'sin^2(x)', 'sin⁻¹(x)', 'ln⁻¹(x)', 'ln(x)²', 'ln (x)^2', 'ln x', 'ln 2x²', 'ln x!', 'ln sin(x)', 'ln √x', '√2x', '√(2)', '√16²', '2^50%²', 'x²%²', '50%', '50%+2', '50%3', '3^2!', '2e3^2', '2e3', '5e-2x', '(5e-2)²', '0x1E3²', '0x1E-6', 'x2e3',
-    'sinx²', 'xln²', 'maxln²(x)', '\\ln²(x)', 'ln²', 'ln²(x', 'ln² +', 'ln^2', ')%²', '%²', '#1²', 'log_x²(3)', 'log2(8)', 'log2x', 'ln2(x)', 'round(2.5)', 'abs(x)²', '√', '√²', '√ ', 'ln² |x', '7'.repeat(50) + '²']);
+    'sinx²', 'xln²', 'maxln²(x)', '\\ln²(x)', 'ln²', 'ln²(x', 'ln² +', 'ln^2', ')%²', '%²', '#1²', 'log_x²(3)', 'log2(8)', 'log2x', 'ln2(x)', 'round(2.5)', 'abs(x)²', '√', '√²', '√ ', '7'.repeat(50) + '²']);
 });
 test('RF8 the operand of log₂ and ∜ may be a function without brackets, and log₂² a power', () => {
   for (const [t, s] of [['log₂ sin x', 'log(sin x, 2)'], ['log₂ sin x y', 'log(sin x, 2) y'], ['∜ln 5', 'root(ln 5, 4)'], ['log₂ sin² x', 'log(sin² x, 2)'], ['log₂ sin²x', 'log(sin²x, 2)'], ['log₂²(8)', 'log(8, 2)^(2)'], ['log₂² 8 + 1', 'log(8, 2)^(2) + 1'], ['log₂²(log₃ 9)', 'log(log(9, 3), 2)^(2)'], ['log₂ sin(x)', 'log(sin(x), 2)'], ['log₂ sinx', 'log(sinx, 2)'], ['log₂ sin', 'log(sin, 2)']]) assert.equal(readSymbols(t), s, t);
@@ -74,9 +74,9 @@ test('RF13 a name that goes on with a number and its bracket is not a bare name:
 });
 test('RF14 log and round take a second value: without brackets the engine read "log 100 + 1" as log(100 +) · 1, 1 less without a word', () => {
   for (const [s, want] of [['log 100 + 1', 'log(100) + 1'], ['log x − 1', 'log(x) − 1'], ['round 1.4 + 1.4', 'round(1.4) + 1.4'], ['2 log 5 × 3', '2 log(5) × 3'], ['log 100 - log 10', 'log(100) - log(10)'],
-    ['log 2 x', 'log(2) x'], ['log 2x + 1', 'log(2x) + 1'], ['log -3 + 1', 'log(-3) + 1'], ['ln log 5 + 1', 'ln(log(5)) + 1'], ['log log 50 + 1', 'log(log(50)) + 1'], ['√log 5 + 1', '√(log(5)) + 1'], ['log |x| + 1', 'log(|x|) + 1'], ['max(log 100 + 1, 2)', 'max(log(100) + 1, 2)'], ['solve(log x = 2)', 'solve(log(x) = 2)'], ['round2.5 + 1', 'round(2.5) + 1'], ['log 5! + 1', 'log(5)! + 1'],
+    ['log 2 x', 'log(2) x'], ['log 2x + 1', 'log(2x) + 1'], ['log -3 + 1', 'log(-3) + 1'], ['ln log 5 + 1', 'ln(log(5)) + 1'], ['log log 50 + 1', 'log(log(50)) + 1'], ['√log 5 + 1', '√(log(5)) + 1'], ['log |x| + 1', 'log(abs(x)) + 1'], ['max(log 100 + 1, 2)', 'max(log(100) + 1, 2)'], ['solve(log x = 2)', 'solve(log(x) = 2)'], ['round2.5 + 1', 'round(2.5) + 1'], ['log 5! + 1', 'log(5)! + 1'],
     // (with a second value after it: inside brackets it is the next value of the outer function; outside all of them it is the base)
-    ['max(log 8, 2)', 'max(log(8), 2)'], ['[log 8, 2]', '[log(8), 2]'], ['(1) log 8, 2', '(1) log 8, 2'], ['x, log |y| + 1', 'x, log(|y|) + 1'], [', log |y| + 1', ', log(|y|) + 1']])
+    ['max(log 8, 2)', 'max(log(8), 2)'], ['[log 8, 2]', '[log(8), 2]'], ['(1) log 8, 2', '(1) log 8, 2'], ['x, log |y| + 1', 'x, log(abs(y)) + 1'], [', log |y| + 1', ', log(abs(y)) + 1']])
     assert.equal(readForms(s), want, s);
   for (const s of ['log(100) + 1', 'log(8, 2) + 1', 'round(2.345, 1) + 1', 'ln 100 + 1', 'log2x', 'log2x + 1', 'log2 x + 1', 'log 8, 2', 'round 2.345, 1', 'log', 'log + 1', 'clog 5', 'logn(3, 2)']) assert.equal(readForms(s), s, s);
 });

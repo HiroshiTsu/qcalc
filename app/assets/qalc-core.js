@@ -94,6 +94,126 @@ function once(load) {
 }
 return Object.freeze({ LANES, latest, countValue, once });
 })();
+// ---- core/src/functions.ts
+core.functions = (function () {
+const CIRCULAR = Object.freeze(['sin', 'cos', 'tan', 'sec', 'csc', 'cot']);
+const hyper = (l) => l.map((f) => f + 'h');
+const POWERED_NAMES = Object.freeze(CIRCULAR.concat(hyper(CIRCULAR)));
+const INVERSE_NAMES = ['a', 'arc'].flatMap((p) => CIRCULAR.map((f) => p + f)).concat(['a', 'ar', 'arc'].flatMap((p) => hyper(CIRCULAR).map((f) => p + f)));
+const PLAIN = ['ln', 'log', 'log2', 'log10', 'exp', 'exp2', 'exp10', 'sqrt', 'cbrt', 'abs', 'floor', 'ceil', 'round'];
+const BARE_NAMES = Object.freeze(POWERED_NAMES.concat(INVERSE_NAMES, PLAIN).sort((a, b) => b.length - a.length));
+const CALL_START = '(?<=(?:^|[^\\p{L}_\\\\])(?:[xeiπ]{1,8}|z(?=cos))?)';
+const oneOf = (names) => names.join('|');
+const BARE_SET = new Set(BARE_NAMES), POWERED_SET = new Set(POWERED_NAMES);
+const isBare = (name) => BARE_SET.has(name);
+const isPowered = (name) => POWERED_SET.has(name);
+const OTHER_NAMES = Object.freeze(`
+  Chi Ei FV GCD GCF HCF Li Shi Si accrint accrintm add addDays addMonths addTime addYears adj airy allroots arctan2 area arg atan2 average awg awgd base
+  bcd bernoulli besselj bessely beta betadist betainc betaincinv bijective bin binomdist binomial bitcmp bitget bitrot bitset bmi cauchydist char
+  characters chisqdist chisqdistinv circle circshift circumference cis clip code coeff cofactor colon column columns comb combine command compound
+  concatenate cone cone_sa conj continuous cor correl coshint cosint count coupnum cov covar cross csum cube cube_sa cubicfit cylinder cylinder_sa date
+  datetime daysInMonth dec decile deftorad denominator derangements derivative det diff digamma digitGet digitSet digitSum digitalRoot dimension disc
+  div divide divisors dof dollarde dollarfr dot drillbit dsolve effect elasticity element elements entrywise erf erfc erfi erfinv error errorPart even
+  expint expinv expondist export extremum factor factorial factorial2 fdist fdistinv fibonacci find flip float floatBits floatError floatParts
+  floatValue for foreach frac fresnelc fresnels function fv g_duration gamma gammadist gammainc gcd gcf genvector geodistance geomean gpsdistance
+  hadamard harmmean hcf heaviside hex horzcat hyperfactorial hypot identity if igamma im int integerDigits integral integrate intersect interval intrate
+  inv inverse ipmt iqr isInteger isMember isNumber isRational isReal isSubset ispmt isprime kron kronecker kronecker_delta lambertw latex lcm lcoeff
+  ldegree len level_coupon lg limit limits linearfit linearfunction load log_10 log_2 logint logistic logit lowerEndpoint lunarphase lxor magnitude
+  matrix matrix2vector max mean meandev median mergevectors message midpoint mod mode montecarlo multifactorial multilimit multiples multiply multisolve
+  neg newtonsolve nextlunarphase nextprime nominal norm normdist normdistinv nounit nper nthprime number numberDigit numerator oct odd parallel
+  parallelogram parallelogram_perimeter pareto part pcontent pearson percentile perm permanent plot pmt poisson polylog poolvar popCount pow power
+  power_mod powertower powmod ppmt prevprime pricedisc pricemat primePi prime_pi primes primpart probit process processm product productlog pttest punit
+  pv pyramid qError qFormat quadraticfit quartile radtodef raid raise ramlatency ramp rand randbetween randexp randnorm randpoisson randrayleigh
+  randuniform range rank rate rayleigh rayleightail rdivide re received rect rect_perimeter rectangular rectprism rectprism_sa register replace
+  replacePart representsInteger representsNumber representsRational representsReal reshape rk rms roman romberg root row rows rref save secantsolve
+  select setbits setdiff setxor sgn shift sigmoid sinc sinhint sinint slice sln solve solve2 sort spearman sphere sphere_sa sq sqpyramid
+  sqpyramid_height sqpyramid_sa sqrtpi square square_perimeter stack stamptodate stderr stdev stdevp strcat string strip_units subtract sum
+  superfactorial syd tbilleq tbillprice tbillyield tcoeff tdist tdistinv tetrahedron tetrahedron_height tetrahedron_sa time times timestamp timevalue
+  title total totient transpose trapezoid triangle triangle_perimeter triangleprism triangular trimmean triple triple_product trunc ttest uncertainty
+  union unique unix2date upperEndpoint valuePart var variations varp vector vertcat warning wblinv weekday weibulldist weighmean while winsormean xor
+  yearday yearfrac ymd zero_coupon zeta
+`.trim().split(/\s+/));
+const OTHER_SET = new Set(OTHER_NAMES);
+const isOther = (name) => OTHER_SET.has(name);
+return Object.freeze({ CIRCULAR, POWERED_NAMES, BARE_NAMES, CALL_START, oneOf, isBare, isPowered, OTHER_NAMES, isOther });
+})();
+// ---- core/src/bars.ts
+core.bars = (function () {
+var BARE_NAMES = core.functions.BARE_NAMES, CALL_START = core.functions.CALL_START, oneOf = core.functions.oneOf;
+const SKIP = /[ \u00a0]/;
+const CALLS = new RegExp(CALL_START + '(?:' + oneOf(BARE_NAMES) + ')(?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\\^[\\-−]?\\d+)?$|(?<![\\p{L}_\\\\])(?:mod|rem|and|or|xor|not|to|where)$', 'u');
+const END = /[\p{L}\p{N}_.)\]}!%°′'"∞□⁰¹²³⁴⁵⁶⁷⁸⁹]/u;
+const WHOLE = /^[ \u00a0]*(?:\d+|0[xX][\dA-Fa-f]+|0[bB][01]+)[ \u00a0]*$/;
+const NUMBER_BEFORE = /(?:^|[^\p{L}\p{N}_.])(?:\d+|0[xX][\dA-Fa-f]+|0[bB][01]+)[ \u00a0]*$/u, NUMBER_AFTER = /^[ \u00a0]*\d/;
+function barPairs(s) {
+    if (!s.includes('|'))
+        return [];
+    const out = [], levels = [{ open: [], factor: [] }];
+    let last = -1;
+    let shut = -1;
+    for (let i = 0; i !== s.length; i++) {
+        const c = s[i], top = levels[levels.length - 1];
+        if (SKIP.test(c))
+            continue;
+        if ('([{'.includes(c))
+            levels.push({ open: [], factor: [] });
+        else if (')]}'.includes(c)) {
+            if (top.open.length || levels.length < 2)
+                return null;
+            levels.pop();
+        }
+        else if (c === '|') {
+            const value = last >= 0 && (last === shut || (END.test(s[last]) && !CALLS.test(s.slice(Math.max(0, last - 23), last + 1))));
+            if (value && top.open.length) {
+                const k = top.open.pop(), p = out[k];
+                if (top.factor.pop() && WHOLE.test(s.slice(p[0] + 1, i)) && NUMBER_BEFORE.test(s.slice(Math.max(0, p[0] - 40), p[0])) && NUMBER_AFTER.test(s.slice(i + 1, i + 40)))
+                    return null;
+                p[1] = i;
+                shut = i;
+            }
+            else {
+                if (value && s[i + 1] === '|')
+                    return null;
+                top.open.push(out.length);
+                top.factor.push(value);
+                out.push([i, -1]);
+            }
+        }
+        last = i;
+    }
+    if (levels.some((l) => l.factor.some(Boolean)))
+        return null;
+    for (let k = 0; k < out.length; k++) {
+        const [a, b] = out[k], n = out[k + 1];
+        if (!s.slice(a + 1, b === -1 ? a + 50 : Math.min(b, a + 50)).trim())
+            return null;
+        if (n && n[0] === a + 1 && n[1] === b - 1)
+            return null;
+    }
+    return out;
+}
+const FUNCTION = new RegExp(CALL_START + '(?:' + oneOf(BARE_NAMES) + ')(?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)?$', 'u');
+function readBars(s) {
+    const pairs = barPairs(s);
+    if (!pairs || !pairs.length)
+        return s;
+    const at = new Map();
+    for (const [a, b] of pairs) {
+        const name = /[\p{L}_⁰¹²³⁴⁵⁶⁷⁸⁹]/u.test(s.charAt(a - 1)) ? s.slice(Math.max(0, a - 24), a) : '', call = FUNCTION.test(name), on = b !== -1 && /[^ \u00a0)\]},;+\-−*×·÷/=<>≤≥≠%|]/u.test(s.charAt(b + 1));
+        const [l, r] = call && on ? [' ', ''] : call || /[\p{L}_]$/u.test(name) ? ['(', ')'] : ['', ''];
+        at.set(a, l + 'abs(');
+        if (b !== -1)
+            at.set(b, ')' + r);
+    }
+    let o = '', from = 0;
+    for (const i of Array.from(at.keys()).sort((x, y) => x - y)) {
+        o += s.slice(from, i) + at.get(i);
+        from = i + 1;
+    }
+    return o + s.slice(from);
+}
+return Object.freeze({ barPairs, readBars });
+})();
 // ---- core/src/clock.ts
 core.clock = (function () {
 function system() {
@@ -382,49 +502,6 @@ function firstArgLength(rest) {
     return -1;
 }
 return Object.freeze({ settlePM, pmRight, pmLost, raiseDigits, toolAnswer, MAX_DEF_INPUT, definitionLength, changesSomething, isAutoSafe });
-})();
-// ---- core/src/functions.ts
-core.functions = (function () {
-const CIRCULAR = Object.freeze(['sin', 'cos', 'tan', 'sec', 'csc', 'cot']);
-const hyper = (l) => l.map((f) => f + 'h');
-const POWERED_NAMES = Object.freeze(CIRCULAR.concat(hyper(CIRCULAR)));
-const INVERSE_NAMES = ['a', 'arc'].flatMap((p) => CIRCULAR.map((f) => p + f)).concat(['a', 'ar', 'arc'].flatMap((p) => hyper(CIRCULAR).map((f) => p + f)));
-const PLAIN = ['ln', 'log', 'log2', 'log10', 'exp', 'exp2', 'exp10', 'sqrt', 'cbrt', 'abs', 'floor', 'ceil', 'round'];
-const BARE_NAMES = Object.freeze(POWERED_NAMES.concat(INVERSE_NAMES, PLAIN).sort((a, b) => b.length - a.length));
-const CALL_START = '(?<=(?:^|[^\\p{L}_\\\\])(?:[xeiπ]{1,8}|z(?=cos))?)';
-const oneOf = (names) => names.join('|');
-const BARE_SET = new Set(BARE_NAMES), POWERED_SET = new Set(POWERED_NAMES);
-const isBare = (name) => BARE_SET.has(name);
-const isPowered = (name) => POWERED_SET.has(name);
-const OTHER_NAMES = Object.freeze(`
-  Chi Ei FV GCD GCF HCF Li Shi Si accrint accrintm add addDays addMonths addTime addYears adj airy allroots arctan2 area arg atan2 average awg awgd base
-  bcd bernoulli besselj bessely beta betadist betainc betaincinv bijective bin binomdist binomial bitcmp bitget bitrot bitset bmi cauchydist char
-  characters chisqdist chisqdistinv circle circshift circumference cis clip code coeff cofactor colon column columns comb combine command compound
-  concatenate cone cone_sa conj continuous cor correl coshint cosint count coupnum cov covar cross csum cube cube_sa cubicfit cylinder cylinder_sa date
-  datetime daysInMonth dec decile deftorad denominator derangements derivative det diff digamma digitGet digitSet digitSum digitalRoot dimension disc
-  div divide divisors dof dollarde dollarfr dot drillbit dsolve effect elasticity element elements entrywise erf erfc erfi erfinv error errorPart even
-  expint expinv expondist export extremum factor factorial factorial2 fdist fdistinv fibonacci find flip float floatBits floatError floatParts
-  floatValue for foreach frac fresnelc fresnels function fv g_duration gamma gammadist gammainc gcd gcf genvector geodistance geomean gpsdistance
-  hadamard harmmean hcf heaviside hex horzcat hyperfactorial hypot identity if igamma im int integerDigits integral integrate intersect interval intrate
-  inv inverse ipmt iqr isInteger isMember isNumber isRational isReal isSubset ispmt isprime kron kronecker kronecker_delta lambertw latex lcm lcoeff
-  ldegree len level_coupon lg limit limits linearfit linearfunction load log_10 log_2 logint logistic logit lowerEndpoint lunarphase lxor magnitude
-  matrix matrix2vector max mean meandev median mergevectors message midpoint mod mode montecarlo multifactorial multilimit multiples multiply multisolve
-  neg newtonsolve nextlunarphase nextprime nominal norm normdist normdistinv nounit nper nthprime number numberDigit numerator oct odd parallel
-  parallelogram parallelogram_perimeter pareto part pcontent pearson percentile perm permanent plot pmt poisson polylog poolvar popCount pow power
-  power_mod powertower powmod ppmt prevprime pricedisc pricemat primePi prime_pi primes primpart probit process processm product productlog pttest punit
-  pv pyramid qError qFormat quadraticfit quartile radtodef raid raise ramlatency ramp rand randbetween randexp randnorm randpoisson randrayleigh
-  randuniform range rank rate rayleigh rayleightail rdivide re received rect rect_perimeter rectangular rectprism rectprism_sa register replace
-  replacePart representsInteger representsNumber representsRational representsReal reshape rk rms roman romberg root row rows rref save secantsolve
-  select setbits setdiff setxor sgn shift sigmoid sinc sinhint sinint slice sln solve solve2 sort spearman sphere sphere_sa sq sqpyramid
-  sqpyramid_height sqpyramid_sa sqrtpi square square_perimeter stack stamptodate stderr stdev stdevp strcat string strip_units subtract sum
-  superfactorial syd tbilleq tbillprice tbillyield tcoeff tdist tdistinv tetrahedron tetrahedron_height tetrahedron_sa time times timestamp timevalue
-  title total totient transpose trapezoid triangle triangle_perimeter triangleprism triangular trimmean triple triple_product trunc ttest uncertainty
-  union unique unix2date upperEndpoint valuePart var variations varp vector vertcat warning wblinv weekday weibulldist weighmean while winsormean xor
-  yearday yearfrac ymd zero_coupon zeta
-`.trim().split(/\s+/));
-const OTHER_SET = new Set(OTHER_NAMES);
-const isOther = (name) => OTHER_SET.has(name);
-return Object.freeze({ CIRCULAR, POWERED_NAMES, BARE_NAMES, CALL_START, oneOf, isBare, isPowered, OTHER_NAMES, isOther });
 })();
 // ---- core/src/lex.ts
 core.lex = (function () {
@@ -1656,6 +1733,7 @@ return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, closeOf, hasTopComma, ope
 })();
 // ---- core/src/forms.ts
 core.forms = (function () {
+var readBars = core.bars.readBars;
 var CIRCULAR = core.functions.CIRCULAR, CALL_START = core.functions.CALL_START, OTHER_NAMES = core.functions.OTHER_NAMES, POWERED_NAMES = core.functions.POWERED_NAMES, isPowered = core.functions.isPowered, oneOf = core.functions.oneOf;
 var BARE = core.symbols.BARE, POWER = core.symbols.POWER, operandAt = core.symbols.operandAt;
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
@@ -1669,7 +1747,7 @@ function taken(s, heads) {
         const m = heads[h];
         if (!TWO.test(m[2]) || NOT_TWO.test(s.slice(m.index, m.index + 5)))
             return false;
-        if (end === -1 || !/[,;]/.test(s.charAt(skip(s, end))))
+        if (!/[,;]/.test(s.charAt(skip(s, end))))
             return true;
         if (!depth) {
             depth = new Int32Array(s.length);
@@ -1729,10 +1807,6 @@ function calls(s) {
         let from = k, end = -1;
         if (call)
             end = close[k] === -1 ? -1 : close[k] + 1;
-        else if (s[k] === '|') {
-            if (pow || two(h, -1))
-                end = s.lastIndexOf('|') > k ? s.indexOf('|', k + 1) + 1 : -1;
-        }
         else if (!m[4] || !/[+\-−]/.test(s.charAt(k))) {
             const op = operandAt(s, k, close, known);
             if (op)
@@ -1798,7 +1872,7 @@ const factors = (s) => s.replace(PC_FACTOR, (all, name, pc) => (name && WORDS.te
 const PLUS = /(?:\^|\*\*)[ \u00a0]*\+[ \u00a0]*(?=[\p{L}\d.([{√∛∜\\|#∞])/gu;
 const ARC_H = new RegExp(CALL_START + 'arc((?:' + oneOf(CIRCULAR) + ')h)(?![\\p{L}_₀-₉])', 'gu');
 function readForms(src) {
-    const s = String(src || '');
+    const s = readBars(String(src || ''));
     const t = s.replace(ARC_H, 'ar$1');
     if (!NEEDS.test(t))
         return t;

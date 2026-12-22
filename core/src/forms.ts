@@ -1,5 +1,6 @@
 // QCalc core: the forms that libqalculate reads as no textbook does, written so that it reads them as one does (2.2.1, C1 to C6 of
 // tests/reading, the owner's decision of 12-22 15:1x). The text only: no number is read. One pass from the right, linear, as symbols.ts.
+import { readBars } from './bars.ts';
 import { CIRCULAR, CALL_START, OTHER_NAMES, POWERED_NAMES, isPowered, oneOf } from './functions.ts';
 import { BARE, POWER, operandAt } from './symbols.ts';
 
@@ -23,7 +24,7 @@ function taken(s: string, heads: readonly RegExpMatchArray[]): (h: number, end: 
   return (h, end) => {
     const m = heads[h] as RegExpMatchArray & { index: number };
     if (!TWO.test(m[2]) || NOT_TWO.test(s.slice(m.index, m.index + 5))) return false;
-    if (end === -1 || !/[,;]/.test(s.charAt(skip(s, end)))) return true;
+    if (!/[,;]/.test(s.charAt(skip(s, end)))) return true;
     if (!depth) { depth = new Int32Array(s.length); for (let i = 0; i !== s.length; i++) depth[i + 1] = depth[i] + ('([{'.includes(s[i]) ? 1 : ')]}'.includes(s[i]) ? -1 : 0); }
     return depth[m.index] > 0;
   };
@@ -75,7 +76,6 @@ function calls(s: string): string {
     const call = s[k] === '(', pow = n !== '' && !(isPowered(m[2]) && (m[3] ? n.charAt(0) !== '-' : call && /^\d/.test(m[4])));
     let from = k, end = -1;
     if (call) end = close[k] === -1 ? -1 : close[k] + 1;
-    else if (s[k] === '|') { if (pow || two(h, -1)) end = s.lastIndexOf('|') > k ? s.indexOf('|', k + 1) + 1 : -1; }
     else if (!m[4] || !/[+\-−]/.test(s.charAt(k))) { const op = operandAt(s, k, close, known); if (op) [from, end] = op; } // (sin^2 - x: no argument)
     known.set(m.index, end);
     // (ln ln²(8)^2: what comes in brackets for its power is not the whole argument: those of the outer name are put too)
@@ -146,7 +146,7 @@ const ARC_H = new RegExp(CALL_START + 'arc((?:' + oneOf(CIRCULAR) + ')h)(?![\\p{
  * and 50%² (50%)²; a function without brackets may be the operand of another (ln sin x); log2 8(5) is log₂(8 · 5). Given to itself: the same.
  */
 export function readForms(src: string): string {
-  const s = String(src || '');
+  const s = readBars(String(src || '')); // (|x| is abs(x): AB-1, AB-2)
   // (arcsinh(2): the engine has arsinh and asinh, and read arcsin(2 h); so is sinh⁻¹ of the textbook input sent)
   const t = s.replace(ARC_H, 'ar$1');
   if (!NEEDS.test(t)) return t;

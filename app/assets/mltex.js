@@ -455,7 +455,7 @@
         // ((2.2.1, MV-5) the operand of a function without brackets ends at the next function: \sin x\cos x is sin(x)·cos(x); it was read sin(x·cos(x)))
         if (factorsOnly && !termOnly && t.t === 'cs' && Object.prototype.hasOwnProperty.call(FUNCS, t.v) && n > 0) break;
         const isDiv = (t.t === 'cs' && t.v === 'div') || isCh(t, '÷'), sign = t.t === 'ch' ? /^[-+−]$/.test(t.v) && !parts : false;
-        const breaks = (t.t === 'ch' && /^[-+−*×·=<>,;&]$/.test(t.v)) || (t.t === 'cs' && (SPACE.has(t.v) || Object.prototype.hasOwnProperty.call(OPS, t.v)));
+        const breaks = (t.t === 'ch' && /^[-+−*×·=<>,;&]$/.test(t.v)) || (t.t === 'cs' && (SPACE.has(t.v) || t.v === 'mathbin' || Object.prototype.hasOwnProperty.call(OPS, t.v)));
         if (div >= 0 && breaks && !sign) shut();
         const a = atom();
         out = join(out, a);
