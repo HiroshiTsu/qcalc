@@ -576,6 +576,9 @@
   function undoneMessage(result, messages, expr) {
     const all = String(result || ''), t = all.split(' ≈ ')[0], last = all.split(/ [=≈] /).pop();
     const M = messages || [];
+    // ((2.2.1, NG-32) f(x) := [x 1] − [1 1]: the answer is the text of the function made, nothing left undone. Not with an integral, a sum or a limit in it: the engine
+    // keeps it without its variable, and f(x) would then be another value, so it is refused as before)
+    if (/^".*"$/s.test(all) && QalcCore.lex.defName(expr) && !M.some((m) => m.type === 'error' || (m.unknownFn && m.split)) && !/(?:integrate|sum|product|limit)\(/.test(all)) return '';
     // (1.16.0, the review of 11-24 (4), H8) 1/0 stayed "= 1/0" with a warning, and the lines with it went on (#1 × 2 = 2/0)
     if (M.some((m) => /^Division by zero/.test(String(m.text || ''))) && /\/\s*0(?![\d.,])/.test(t)) return tr('t.could-not-calculate-it.994c04', 'Could not calculate: it divides by zero', '計算できませんでした（ゼロで割っています）');
     if (/\]\s*[+−-]\s*\[/.test(t)) return tr('t.could-not-calculate-the.865ae4', 'Could not calculate: the vectors or matrices are not the same size', '計算できませんでした（ベクトルや行列の大きさが違います）');
@@ -1444,9 +1447,10 @@
     const nm = args && args.length >= 2 ? /^(['"])(.+)\1$/.exec(args[1]) : null;
     if (!nm) return;
     const fm = /^\s*([^\s(]+)\s*\(/.exec(nm[2]);
+    const D = QalcCore.vars.definitionTyped(nm[2].trim(), args[0]); // ((2.2.1, NG-32) f(\p) with 'p'² in it, as the engine is given it: f(p), p²)
     const name = fm ? fm[1] : nm[2].trim();
     const kind = fm || new RegExp('^\\s*' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\(').test(expr) ? 'function' : 'variable';
-    if (kind === 'function') tempFuncs.set(name, { sig: fm ? nm[2].trim() : name + '(x)', expr: args[0], body: (/^"(.+)"$/.exec(String(r.result)) || [])[1] }); // (body: its expression in \x, \y, \z; in expr an "a" is "are")
+    if (kind === 'function') tempFuncs.set(name, { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^"(.+)"$/.exec(String(r.result)) || [])[1] }); // (body: its expression in \x, \y, \z; in expr an "a" is "are")
     invalidateCatalogs();
     const shown = kind === 'function' ? name + '()' : name;
     toast(kind === 'function' ? trf('t.is-defined.99d754', '{0} is defined', '{0} を定義しました', shown)

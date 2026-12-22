@@ -139,6 +139,27 @@ function readWhere(s: string): string {
   });
   return f + 'where ' + parts.join('');
 }
+// f(p) := 2p + p!: the engine keeps its own functions in \x, \y, \z, and puts them only where it reads the argument as something it knows: p, 2q, 3k² were left out
+// or taken as 1000 (f(3) = 1). So the arguments, and their places in the body, are written as unknowns. With more than three, the engine's 4th, 5th … are named
+// a, b … themselves: such a letter has a _ after it
+const DEFINITION = /^(\s*[\p{L}_][\p{L}\p{N}_]*\s*\()([^()]*)(\)\s*:=)([\s\S]*)$/u;
+function readDefinition(s: string): string {
+  const m = DEFINITION.exec(s);
+  if (!m) return s;
+  const parts = m[2].split(/([,;])/), by: Record<string, string> = {}, many = parts.length > 5;
+  const args = parts.map((a) => {
+    const V = variableIn(a);
+    if (!V) return a;
+    by[V.v] = many && /^[a-w]$/.test(V.v) ? '"' + V.v + '_"' : unknown(V.v);
+    return a.replace(/\S+/, () => by[V.v]);
+  });
+  return m[1] + args.join('') + m[3] + putAll(m[4], by);
+}
+/** The name and the arguments, and the expression, of a function as the engine writes them, as they were typed: q("rate", \p), 'p'² → q(rate, p), p². */
+export function definitionTyped(sig: string, expr: string): { sig: string; expr: string } {
+  const names = (/\(([^()]*)\)/.exec(sig) || ['', ''])[1].split(/[,;]/).map((a) => a.trim().replace(/^(?:\\|["'])|["']$/g, '')), typed = (n: string): string => n.replace(/^([a-w])_$/, '$1');
+  return { sig: sig.replace(/\\(?=\p{L})|["']/gu, '').replace(/(?<![\p{L}\p{N}_])([a-w])_(?![\p{L}\p{N}_])/gu, '$1'), expr: scan(expr).map((k) => { const w = expr.slice(k.a, k.b), n = k.k === 'text' ? w.slice(1, -1) : ''; return n && names.includes(n) ? typed(n) : w; }).join('') };
+}
 type Call = { readonly at: number; readonly name: string; readonly typed: string; readonly open: number; close: number; readonly cuts: number[]; readonly inside: Call[]; now: string };
 const OPENS = '([{';
 /** s with the variable of every call of a function that has one in its place and as an unknown; read: the functions whose arguments were put in another order
@@ -147,7 +168,7 @@ export function readCalls(s: string): { expr: string; read: string[]; endless: b
   const read: string[] = [];
   let endless = false;
   let t = String(s == null ? '' : s);
-  const end = (q: string): { expr: string; read: string[]; endless: boolean } => ({ expr: q.includes('where') ? readWhere(q) : q, read, endless });
+  const end = (q: string): { expr: string; read: string[]; endless: boolean } => ({ expr: readDefinition(q.includes('where') ? readWhere(q) : q), read, endless });
   const calls = Array.from(t.matchAll(CALL)).filter((m) => {
     let b = m.index;
     while (/[\p{L}\p{N}_\\]/u.test(t.charAt(b - 1)) && m.index - b !== 60) b--;

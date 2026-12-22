@@ -82,6 +82,7 @@ const ROWS = [
 const OPEN = [
   ['[5% 10%] × 2', '[0.1  0.2]', 'NG-33'], ['[3% 4%]', '[0.03  0.04]', 'NG-33'], // (a space parts the elements, as in [5 10]; 0 today: 3 rem 4 %)
   ['∫ x^2 dx', 'x³ / 3 + C', 'NG-34'], ['∫ 2x dx', 'x² + C', 'NG-34'], // ((x⁴ / 3 + Cx) d today: x² · d · x)
-  ['nCr(5, 2) + 1', 11, 'NG-21'], ['nPr(8, 2)', 56, 'NG-21'] // (2.1.1 worked them out)
+  ['nCr(5, 2) + 1', 11, 'NG-21'], ['nPr(8, 2)', 56, 'NG-21'], // (2.1.1 worked them out)
+  ['diff(x²) where x = 3', 6, 'VA-1'], ['diff(x², x) where x = 3', 6, 'VA-1'] // (0 today: the engine puts 3 in before it differentiates)
 ];
 module.exports = { ROWS, SAID, OPEN };
