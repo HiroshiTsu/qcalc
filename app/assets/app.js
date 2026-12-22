@@ -2698,19 +2698,11 @@
     let expr = '', bad = '';
     if (latex.trim()) { try { expr = window.QalcLatex.toExpr(latex).expr; } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
     ML.bad = bad;
-    const v = bad ? '' : toDisplay(mlTidy(expr));
+    const v = bad ? '' : toDisplay(window.QalcLatex.tidy(expr));
     ML.last = v;
     ML.sync = true;
     try { exprEl.value = v; exprEl.setSelectionRange(v.length, v.length); exprChanged(true); } finally { ML.sync = false; }
     mlWords();
-  }
-  // mltex.js's expression as the field shows it: × for *, √( for sqrt(, and no brackets around one number or one letter where they hold nothing more
-  // (((1)/(4)) is (1/4), x^(2) is x^2). A bracket after a name, a number or ")" (a function, a product), or before what would join the
-  // number or the letter (x^(2)3 is x²·3, not x^23; (f)(2) is not f(2)), stays
-  function mlTidy(e) {
-    let t = String(e).replace(/\*/g, '×').replace(/(^|[^\p{L}\p{N}_\\])sqrt\(/gu, '$1√('), u; // (√( as the key √ types it)
-    do { u = t; t = t.replace(/(^|[^\p{L}\p{N}_)\]√∛∜])\(([\p{N}.]+|\\?\p{L})\)(?![\p{L}\p{N}_.(])/gu, '$1$2'); } while (t !== u); // (√(2) stays: √2^2 would be √(2²))
-    return t;
   }
   // the words a screen reader gets for the formula of the math-field (the field itself is read as text)
   function mlWords() {

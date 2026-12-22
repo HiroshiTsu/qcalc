@@ -448,5 +448,13 @@
     const s = tokens.map((t) => (t.t === 'cs' ? '\\' + t.v + (/^[A-Za-z]/.test(t.v) ? ' ' : '') : t.unk ? '\\mathit{' + t.v + '}' : t.v)).join('');
     return convert(s);
   }
-  window.QalcLatex = { toExpr: convert, tokenize };
+  // ((2.2.1, refactor/brackets-221: from page/app, mlTidy) the expression read as the field shows it: × for *, √( for sqrt(, and no brackets around one number or one letter where they hold nothing more
+  // (((1)/(4)) is (1/4), x^(2) is x^2). A bracket after a name, a number or ")" (a function, a product), or before what would join the
+  // number or the letter (x^(2)3 is x²·3, not x^23; (f)(2) is not f(2)), stays
+  function tidy(e) {
+    let t = String(e).replace(/\*/g, '×').replace(/(^|[^\p{L}\p{N}_\\])sqrt\(/gu, '$1√('), u; // (√( as the key √ types it)
+    do { u = t; t = t.replace(/(^|[^\p{L}\p{N}_)\]√∛∜])\(([\p{N}.]+|\\?\p{L})\)(?![\p{L}\p{N}_.(])/gu, '$1$2'); } while (t !== u); // (√(2) stays: √2^2 would be √(2²))
+    return t;
+  }
+  window.QalcLatex = { toExpr: convert, tidy, tokenize };
 })();

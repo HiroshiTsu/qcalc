@@ -2,7 +2,7 @@
 // side. An expression made at random is read in three ways, and each must give the value of the first:
 //   typed   as typed in the field → normalizeExpr, engineForm (the page) → the engine
 //   drawn   as typed → the notation (QMath.toTeX, app/assets/mathview.js) → the textbook input's reader (QalcLatex.toExpr, mltex.js) and
-//           its tidying (mlTidy) → as typed
+//           its tidying (QalcLatex.tidy) → as typed
 //   asked   an expression with gcd or lcm: the engine asked without what the page works out first (engineForm; GC-1, 2.2.1)
 //   tool    an expression in x: the reader of the tools' f(x) (fxParse, app/assets/it.js), at three x
 // A reader may refuse (the text is then said to be not understood): counted, not a difference. A difference is made as short as it can be
@@ -27,7 +27,7 @@ const KNOWN = JSON.parse(fs.readFileSync(path.join(__dirname, 'known.json'), 'ut
 
 // ---------------------------------------------------------------- the readers
 const ASSETS = path.join(ROOT, 'app/assets');
-const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeExpr, engineForm, formatProblem, mlTidy, toDisplay, toInternal, readForms: QalcCore.forms.readForms };', {});
+const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, readForms: QalcCore.forms.readForms };', {});
 const W = { window: {} };
 vm.createContext(W);
 for (const f of ['mathview.js', 'mltex.js']) vm.runInContext(fs.readFileSync(path.join(ASSETS, f), 'utf8'), W);
@@ -46,7 +46,7 @@ const forEngine = (t) => page.engineForm(page.normalizeExpr(t)).expr;
 const refused = (t) => !!page.formatProblem(t);
 const drawn = (t) => {
   const r = W.window.QMath.toTeX(page.normalizeExpr(t), { unk: true });
-  return r ? page.toDisplay(page.mlTidy(W.window.QalcLatex.toExpr(r.tex).expr)) : null;
+  return r ? page.toDisplay(W.window.QalcLatex.tidy(W.window.QalcLatex.toExpr(r.tex).expr)) : null;
 };
 // each: (typed) → { expr } for the engine, { f } a function of x, or null: refused
 const READERS = {
