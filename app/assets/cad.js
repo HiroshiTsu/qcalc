@@ -499,9 +499,12 @@
     S.ui = { info, msg, area, trial };
   }
   function showError(x) { if (!S.ui) return; S.ui.msg.textContent = errText(x); S.ui.msg.hidden = false; }
-  // a file read: bytes and its name
+  // a file read: bytes and its name. ((2.2.1, CD-1) the newest file asked for is the one shown: a file whose reading ends after another was
+  // opened is let go, with its error. Until then a STEP file read for seconds took the place of the drawing opened meanwhile
+  const loads = window.QalcCore.async.latest('cadLoad');
   async function load(name, bytes) {
     if (!S.ui) return;
+    const g = loads.next();
     S.ui.msg.textContent = ''; S.ui.msg.hidden = true;
     if (bytes.length > MAXB) { showError({ code: 'too-big' }); return; }
     const C = window.CADP(), kind = C.kindOf(name, bytes);
@@ -517,7 +520,8 @@
         doc = await occtRun({ format: kind, bytes: bytes.slice(0), target: DISP_TRIS, lo: LO_TRIS });
       }
       else { const x = new Error('kind'); x.code = 'kind'; throw x; }
-    } catch (x) { S.ui.info.textContent = ''; showError(x); return; }
+    } catch (x) { if (loads.current(g)) { S.ui.info.textContent = ''; showError(x); } return; }
+    if (!loads.current(g)) return;
     doc.name = String(name || '').slice(0, 120);
     if (doc.kind === '3d') show3d(doc);
     else { S.model = null; show2d(doc); }
@@ -691,7 +695,12 @@
         busy = false;
         if (C.axis === r.axis && C.value() === r.c) { C.exact = r; if (C.onChange) C.onChange(); }
         if (again && C.on) ask();
-      }, (x) => { busy = false; C.exact = { err: x.code || 'broken' }; if (C.onChange) C.onChange(); });
+      }, (x) => {
+        busy = false;
+        // ((2.2.1, CD-3) the plane moved meanwhile: that of now is asked, and the failure is not said of it
+        if (again && C.on) { ask(); return; }
+        C.exact = { err: x.code || 'broken' }; if (C.onChange) C.onChange();
+      });
     };
     C.set = (o) => {
       const was = [C.on, C.axis, C.f, C.side];
