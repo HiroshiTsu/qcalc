@@ -28,6 +28,15 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :tip: Tap an answer in the history: it goes into the input field at the cursor ([Tap to insert a result](#tap-insert)).
 :mistake: The letter x is a variable, not "times". Multiply with the × key (or *).
 
+## new-2-2-1 | New in 2.2.1
+QCalc 2.2.1 starts in degrees on a new phone, and uses the exact value where an answer is shown rounded.
+- **Degrees from the start**: on a phone where QCalc is used for the first time, the angle unit is degrees (DEG). A phone with settings or a history from before keeps its unit. In radians, a line under the answer says so when `sin(30)` and the like are worked out ([Typing an expression](#typing)).
+- **Opened as the calculator**: QCalc can be chosen for the calculator key of an external keyboard and for “open the calculator” in another app ([Widget, tile and shortcuts](#widget)).
+- **M+ and M−** add and subtract the exact value, also when the answer is shown rounded ([Memory keys (M+ M− MR MC)](#memory-keys)).
+- **Statistics and graphs** take the value of a line of the history, not its rounded answer ([Adding up lines](#select-sum)).
+- **Editing a line** works out again also the lines that use it in a form such as x² or ans² ([Editing a line of the history](#edit-line)).
+- **Symbolic calculations** (Giac): nothing of the calculation before, neither values nor settings, is left for the next one ([Derivatives, integrals, limits, sums](#calculus)).
+
 ## new-2-2 | New in 2.2
 QCalc 2.2 reads more of the signs of mathematics as textbooks write them, and says how it read an expression where calculators differ.
 - **Signs of the textbooks**: `≦` and `≧`, `₅C₂`, `₅P₂` and `₃H₂`, `log₂ 8`, `∜16`, `‖v‖` and `ℯ` are worked out. Small Greek letters but π (α, β, θ, σ …) are letters, as in a textbook; the constants have their names (`fine_structure`, `golden`) ([How expressions are read](#reading)).
@@ -204,6 +213,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :step: Write units and currencies by name (`5 km`, `100 USD`). Convert with "to" (`5 km to mi`).
 :step: Press [[!=]] to calculate.
 :example: `2^10` → `= 1024`, `5!` → `= 120`, `sin(30°)` → `= 1/2`
+:tip: The chip RAD or DEG at the top is the angle unit: `sin(30)` is 1/2 in degrees and ≈ −0.988 in radians. In radians, a line under the answer says so for angles usual in degrees (15, 30, 45 … 360). For degrees, tap RAD, or write `sin(30°)`, which is in degrees with either.
 :tip: “in” between a value and a unit is the inch, as the engine reads it: `5 km in m` is 5 km × 1 in × 1 m = 127 m³. A line under the answer says so and offers `5 km to m`; a tap puts it into the field. To convert, write “to”.
 :tip: An operator too many, as in `2+*3`, is left out and said under the answer (worked out as 2 + 3); the line of the history keeps a mark.
 :tip: ÷ × + and the like in an empty input field continue from the last answer, "ans".
@@ -285,7 +295,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :step: Change the expression and press [[!=]]. The line gets the new expression and answer in the same place. ★ and the short note stay, and the menu ⋯ shows the time of the change beside the time of the line.
 :step: While you type, the line shows the expression and its new answer in its place, with the line as it was in small grey letters below it (“Before: …”). A line can be edited in the line itself or in the field below: tap the expression in the line to put the caret there, and the keys, ◀ ▶, ⌫, ⌨, pasting and taps on other answers work there; tap the field to go on typing there. What is typed in one shows at once in the other. The history itself changes only when you press [[!=]].
 :step: "[[Edited]]" and [[Undo]] show for a few seconds. [[Undo]] brings back the expression and answer as they were.
-:step: When the lines below use the answer of this line (ans or #12) or a variable it defines, the app asks whether to work them out again ("Also the 2 lines below") or [[Only this line]]. The lines worked out again flash for a moment, and [[Undo]] takes them back too. With [[Only this line]], the lines below get a note that their answer may be out of date. [[Cancel]] changes nothing: the new expression stays in the field and you go on editing.
+:step: When the lines below use the answer of this line (ans or #12) or a variable it defines, the app asks whether to work them out again ("Also the 2 lines below") or [[Only this line]]. The lines worked out again flash for a moment, and [[Undo]] takes them back too. With [[Only this line]], the lines below get a note that their answer may be out of date. [[Cancel]] changes nothing: the new expression stays in the field and you go on editing. A variable or ans with a power (x², ans²) counts as used too.
 :step: To work it out as a new line below instead, press [[As a new line]] in the band, then [[!=]]. [[Cancel]] in the band, AC, the back button or Esc stops editing and changes nothing (the tip of the first time says so too).
 :tip: A line keeps the angle unit (degrees, radians) it was worked out with. Editing it, working out the lines below again and other digits use that unit, and the band says so. Lines worked out before 1.16 use the unit set now; with a function of angles the band says so.
 :tip: The other settings (base and the like) are those of now. A line worked out in another base says so in the band and gets the base of now.
@@ -324,7 +334,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :step: The sum and the average show below, with their unit when the units agree. Lines shown as decimals add up to a decimal. [[Copy]] copies the lines (without digit grouping).
 :step: [[Copy as a table]] copies the expressions and answers of the chosen lines in two columns, with a tab between them: pasted into a spreadsheet, they make a column of expressions and a column of answers.
 :step: [[Copy as a table]] lets you choose "Expression and answer (2 columns)" or "Answers only (1 column)"; the one chosen last comes first.
-:step: The ⋯ of the bar takes the answers of the lines selected to [[See them in the statistics (the answers as data)]] (one column of data, with a histogram), [[Draw them in a graph (the number of each line and its answer)]] (two lines or more: the number of the line across, the answer up) or [[Send them to the calculation notes]] (line by line; a line that uses ans or #12 sends its answer). The statistics and the graph take the numbers without their unit (when the units differ, the reason is shown). [[Text size]] for the lines selected is there too.
+:step: The ⋯ of the bar takes the answers of the lines selected to [[See them in the statistics (the answers as data)]] (one column of data, with a histogram), [[Draw them in a graph (the number of each line and its answer)]] (two lines or more: the number of the line across, the answer up) or [[Send them to the calculation notes]] (line by line; a line that uses ans or #12 sends its answer). The statistics and the graph take the numbers without their unit (when the units differ, the reason is shown). [[Text size]] for the lines selected is there too. Each line gives its value, not the rounded answer: a decimal with all its digits, a fraction or a root (1/7, √2) with 20 digits, or with the precision set when that is higher.
 :tip: [[Copy as a table]] is free. Saving the whole history as a CSV file ([Exporting the history](#export)) is a QCalc Pro feature.
 :mistake: Lines in different units (m and kg) cannot be added; the reason is shown.
 :step: In the ⋯ of the bar, [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] puts the sum of the chosen lines into the input field as #3 + #4 + …. After [[!=]], editing one of those lines can work the sum out again.
@@ -344,6 +354,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :step: Open [[More settings]] in [[Settings]] and turn on [[Show the memory keys (M+ M− MR MC)]].
 :step: With an answer shown, M+ adds it to the memory and M− subtracts it.
 :step: MR puts the memory into the input field; MC clears it.
+:tip: M+ and M− use the exact value, not the rounded answer: with 1/7 shown as 0.1429, M+ keeps 1/7, and MR × 7 is 1.
 
 # keys | Keys and typing help
 
@@ -900,10 +911,12 @@ The formulas:
 :step: The answer shows below; [[!=]] keeps it in the history.
 :shot: form | The form of an integral
 :example: ∫ x² sin(x) dx from 0 to π → `= π² − 4`, then `≈ 5.869 604 401 089 36`
+:note: The examples with sin on this page are in radians. In degrees (DEG), x counts as degrees and π/180 comes into the answers: the derivative of sin(x) is then π cos(x)/180. Tap the chip at the top until it shows RAD, or write `sin(x rad)`, which is in radians with any setting.
 :tip: A limit can be [[Both sides]], [[From the right (+)]] or [[From the left (−)]].
 :step: taylor ([[Taylor series]]) on the [[Calculus]] page takes a function f(x), a center a (0 at first) and a degree n (5 at first, up to 20) and gives the Taylor polynomial from its lowest degree up, as `x − x³/6 + x⁵/120 + O(x⁶)`. The coefficients stay exact where they can (fractions, √, π). `taylor(sin(x), x, 0, 5)` typed in the input field works too.
 :step: [[Compare in a graph]] draws the function and its Taylor polynomial together in the 2D graph.
 :tip: When the function or a derivative has no finite value at the center (√x or 1/x at x = 0), the app says so; a value given by a limit, as sin(x)/x at x = 0, works. When it takes long, try a lower degree.
+:tip: The symbolic calculations (Giac) with sin, cos and the like, such as `laplace(sin(t), t, s)`, work in radians only; in degrees the app says so. Each calculation starts afresh: no value or setting is left from the one before.
 
 ## equations | Equations
 :what: Solves equations and systems of equations.
@@ -1320,7 +1333,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :what: The settings used most are at the top; those most people never change are in [[More settings]]. A change applies at once.
 :shot: settings | The settings
 | Setting | What it changes |
-| [[Angle unit]] | Radians, degrees, gradians |
+| [[Angle unit]] | Radians, degrees, gradians. Degrees at first on a phone where QCalc is used for the first time |
 | [[Exact or approximate]] | Automatic, always exact, always approximate |
 | [[Number format]] | The decimal sign and the digit groups ([Number format](#number-format)) |
 | [[Fractions]] | Automatic, decimal, fraction, mixed fraction |
@@ -1337,7 +1350,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 | [[Hide the keys when scrolling back the history]] | On (the default): the keys fold away when the history is scrolled back a screen or more with a finger |
 | [[Update exchange rates now]] | Downloads the rates at once |
 | [[Check the units of the answer]] | On (the default): under an answer with units, the quantity and the answer in SI base units, and a warning for units that do not match ([Check with units](#unit-check)) |
-:tip: [[Reset all settings]] sets everything back to the defaults (the language stays).
+:tip: [[Reset all settings]] sets everything back to the defaults (the language stays). The angle unit goes back to the one this phone started with (degrees on a new phone).
 :tip: [[Reset everything…]] at the end of [[More settings]] clears what you choose: the history (its numbers start again at #1), the calculation notes, your variables and functions, the settings (as at the first start, the language as the device) and the study records. Your QCalc Pro purchase, the free trial of 3D and the marks of what you have seen are kept. [[Undo]] shows for about 10 seconds and puts everything back.
 
 ## themes | Themes: the look of the whole calculator
@@ -1406,6 +1419,7 @@ When the phone's backup is on, QCalc's data (the history, the calculation notes,
 :step: Choose the widget or the tile and follow the screen.
 :step: Touch and hold the icon for the shortcuts [[New calculation]], [[Tools]] and [[Convert]].
 :tip: The widget shows the last answer and buttons for Calculate, Tools and Convert.
+:tip: QCalc can also open with the calculator key of an external keyboard, or when another app opens “the calculator”. If Android asks which app to use, choose QCalc. (Android has no setting for a default calculator.)
 
 ## about | About this app and privacy
 :what: [[About this app]] shows the version, the privacy notes, the licenses and links to the source code.

@@ -384,7 +384,7 @@ function rawStores() {
   return out;
 }
 // ((2.2.1, stage 0, K3) the functions that write a shared state after an await with no check of a generation in between
-const GEN = /(seq|Seq|gen|Gen|current|stale|live|latest|alive)/, AWAIT_OK = /\/\/\s*await-ok:\s*\S/, ELEMENT = /^(textContent|innerHTML|value|hidden|className|checked|disabled)$/;
+const GEN = /(seq|Seq|gen|Gen|current|stale|live|latest|alive)/, AWAIT_OK = /\/\/\s*await-ok(?:\((\d+)\))?:\s*\S/, ELEMENT = /^(textContent|innerHTML|value|hidden|className|checked|disabled)$/;
 function awaitWrites() {
   const { sf, lines } = parse('app.js');
   const out = [];
@@ -392,9 +392,17 @@ function awaitWrites() {
   const names = (b, into) => { if (ts.isIdentifier(b)) into.add(b.text); else if (ts.isObjectBindingPattern(b) || ts.isArrayBindingPattern(b)) for (const e of b.elements) if (!ts.isOmittedExpression(e)) names(e.name, into); };
   const check = (f) => {
     if (!f.body || !(f.modifiers || []).some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)) return;
-    // ((2.2.1, stage 2) "// await-ok: <why>" on the line where the function starts: the whole function, for one that runs alone by its
+    // ((2.2.1, stage 2) "// await-ok(n): <why>" on the line where the function starts: the whole function, for one that runs alone by its
     // making (= with its busy mark, the start of the engine, a reset the user confirmed); its why says so)
-    if (AWAIT_OK.test(lines[sf.getLineAndCharacterOfPosition(f.getStart(sf)).line])) return;
+    // ((T2b-6, the reviewer 12-22 09:14) "await-ok(3): <why>": with how many awaits the function has (its own, not those of a function in
+    // it). Not that number, or none written: counted here, so that an await added later is read (the one of editDependents was not)
+    const at = sf.getLineAndCharacterOfPosition(f.getStart(sf)).line, ok = AWAIT_OK.exec(lines[at]);
+    if (ok) {
+      let has = 0;
+      (function walk(n) { if (n !== f.body && isFn(n)) return; if (ts.isAwaitExpression(n) || (ts.isForOfStatement(n) && n.awaitModifier)) has++; ts.forEachChild(n, walk); })(f.body);
+      if (ok[1] === undefined || Number(ok[1]) !== has) out.push({ line: at + 1, what: ownerName(f.body, sf) + ': await-ok(' + (ok[1] === undefined ? 'no number' : ok[1]) + '), it has ' + has + ' await(s): read what it writes after each wait, then write await-ok(' + has + ')' });
+      return;
+    }
     const own = new Set(), ev = [];
     for (const p of f.parameters) names(p.name, own);
     (function walk(n) {
@@ -524,7 +532,7 @@ function lateWrites() {
   // (after its first await))
   const check = (f, inThen) => {
     if (!f.body) return;
-    // ((2.2.1, stage 2) as awaitWrites: "// await-ok: <why>" on the line where the function starts, for one that runs alone by its making
+    // ((2.2.1, stage 2) as awaitWrites (which checks its number of awaits): "// await-ok(n): <why>" on the line where the function starts, for one that runs alone by its making
     if (AWAIT_OK.test(lines[sf.getLineAndCharacterOfPosition(f.getStart(sf)).line])) return;
     const own = new Set(), ev = [];
     for (const p of f.parameters) names(p.name, own);
@@ -673,11 +681,34 @@ function testTree() {
     .map((f) => ({ what: f }));
 }
 
+// ((2.2.1, T8 of appendix D, fix/java-stop-221) the app's Java (app/src*), counted under "java": javaCatches, a catch with nothing in it, not
+// even why (T6: a failure taken as no answer; a comment in it says why it may be let go); javaClock, the time of day read
+// (System.currentTimeMillis: it jumps; SystemClock.elapsedRealtime or System.nanoTime for how long), or // clock-ok: <why>
+function javaFind(re, ok) {
+  const out = [];
+  const walk = (d) => {
+    for (const e of existsSync(d) ? readdirSync(d, { withFileTypes: true }).sort((x, y) => (x.name < y.name ? -1 : 1)) : []) {
+      const f = join(d, e.name);
+      if (e.isDirectory()) { walk(f); continue; }
+      if (!/\.java$/.test(e.name)) continue;
+      const text = readFileSync(f, 'utf8');
+      for (const m of text.matchAll(re)) {
+        const line = text.slice(0, m.index).split('\n').length, src = text.split('\n')[line - 1];
+        if (!/^\s*(\/\/|\*|\/\*)/.test(src) && !(ok && ok.test(src))) out.push({ line, what: e.name + ': ' + src.trim().slice(0, 100) });
+      }
+    }
+  };
+  for (const s of ['src', 'src-ar', 'src-billing', 'src-filament', 'src-gltfio']) walk(join(repo, 'app', s));
+  return out;
+}
+const javaCatches = () => javaFind(/\bcatch\s*\([^)]*\)\s*\{\s*\}/g);
+const javaClock = () => javaFind(/\bSystem\s*\.\s*currentTimeMillis\b/g, /\/\/\s*clock-ok:\s*\S/);
+
 // ((2.2.1, T3 of appendix C of handoff/plan/refactor-prevention-221.md, the owner 12-22 06:1x) the kinds of the ratchet in one table:
 // measure, the check, the summary and --update are made from it. They were five lists written by hand, and two branches that each
 // added a kind clashed in all five (M4). A new kind: one line here (and its function above); a third item names what it is counted
 // under (app.js when none).
-const APP_KINDS = [['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['rowLists', rowLists], ['numCompare', numCompare], ['exprRegex', exprRegex], ['testTree', testTree, 'tests']];
+const APP_KINDS = [['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['rowLists', rowLists], ['numCompare', numCompare], ['exprRegex', exprRegex], ['testTree', testTree, 'tests'], ['javaCatches', javaCatches, 'java'], ['javaClock', javaClock, 'java']];
 const KINDS = ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 'engine'].concat(APP_KINDS.map(([k]) => k), ['testTexts', 'texts', 'orphans', 'tools']);
 // (kinds that must be 0 everywhere; tools: written to the limits file never, as before)
 const ZERO = new Set(['syntax', 'stores', 'clock', 'tools', 'rowLists']);

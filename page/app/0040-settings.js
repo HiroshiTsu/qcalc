@@ -104,7 +104,10 @@
     }
     return deg === true ? { angle: 'deg' } : {};
   })();
-  let S = Object.assign({}, DEFAULTS, angle221, store.get('qalc.settings', {}));
+  // ((2.2.1, M4-2, the owner's decision of 12-22) it is the default of this phone, so "Reset all settings" (0520) goes back to it too: until
+  // then a phone that had started in degrees was in radians after a reset
+  Object.assign(DEFAULTS, angle221);
+  let S = Object.assign({}, DEFAULTS, store.get('qalc.settings', {}));
   // ((1.22.0, the owner's choice of 12-05, 1) the natural display on from the start for those who install QCalc now; settings saved
   // before stay as they were (off, unless it was turned on), as on a phone with a history and no settings saved. Decided once, at the
   // first start of 1.22 or later (qalc.natural122: true for a new user), so that a new user's history does not turn it off later)

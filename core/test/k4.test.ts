@@ -275,18 +275,19 @@ test('WW-5 SAMPLES: the angle unit, complex numbers and units change the samples
 });
 // ((2.2.1, the owner 12-21 18:30) the notes: a table whose texts at its paths that are words (a comment, # or //) are kept as typed
 test('persist: words of a table kept as typed; the rest of its texts in the engine\'s form; words need fields and a regular expression', () => {
-  const R = registry({ 'qalc.notes': { kind: 'table', fields: ['memos.*.lines.*'], words: '^\\s*(#(?![\\d?])|\\/\\/)' } });
+  const R = registry({ 'qalc.notes': { kind: 'table', fields: ['memos.*.lines.*'], words: { 'memos.*.lines.*': '^\\s*(#(?![\\d?])|\\/\\/)' } } });
   const v = { memos: [{ title: 'Miete 1,5', lines: ['# Kosten; Strom 1,5', 'a = 1,5', '#3 + 0,5', '// 2,5 ok', ' #1,5'] }] };
   const kept = R.encode('qalc.notes', v, COMMA) as { t: { memos: { title: string; lines: string[] }[] } };
   assert.deepEqual(kept.t.memos[0].lines, ['# Kosten; Strom 1,5', 'a = 1.5', '#3 + 0.5', '// 2,5 ok', ' #1.5']);
   assert.equal(kept.t.memos[0].title, 'Miete 1,5');
   assert.deepEqual((R.decode('qalc.notes', kept, COMMA) as typeof v).memos[0].lines, v.memos[0].lines);
   assert.deepEqual((R.decode('qalc.notes', kept, DOT) as typeof v).memos[0].lines, ['# Kosten; Strom 1,5', 'a = 1.5', '#3 + 0.5', '// 2,5 ok', ' #1.5']);
-  assert.throws(() => registry({ 'qalc.a': { kind: 'table', own: 'f', words: '#' } }), /^TypeError: persist: the words of "qalc.a" need fields$/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'table', own: 'f', words: { f: '#' } } }), /^TypeError: persist: the words of "qalc.a" need fields$/);
   assert.throws(() => registry({ 'qalc.a': { kind: 'table', fields: ['x'], words: 5 as never } }), /^TypeError: persist: the words of "qalc.a" need fields$/);
-  assert.throws(() => registry({ 'qalc.a': { kind: 'expr', words: '#' } }), /^TypeError: persist: "qalc.a" is not a table \(fields, own, words\)$/);
-  assert.throws(() => registry({ 'qalc.a': { kind: 'table', fields: ['x'], words: '(' } }), SyntaxError);
-  assert.equal(registry(PAGE_KEYS).entry('qalc.notes')!.words, '^\\s*(#(?![\\d?])|\\/\\/)');
+  assert.throws(() => registry({ 'qalc.a': { kind: 'expr', words: { '': '#' } } }), /^TypeError: persist: "qalc.a" is not a table \(fields, own, words\)$/);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'table', fields: ['x'], words: { x: '(' } } }), SyntaxError);
+  assert.throws(() => registry({ 'qalc.a': { kind: 'table', fields: ['x'], words: { y: '#' } } }), /^TypeError: persist: the words of "qalc.a" need fields$/);
+  assert.equal(registry(PAGE_KEYS).entry('qalc.notes')!.words!['memos.*.lines.*'], '^\\s*(#(?![\\d?])|\\/\\/)');
   assert.deepEqual((registry(PAGE_KEYS).encode('qalc.forms', { int: { vals: { a: '0,5', f: 'x^2' }, dir: '' } }, COMMA) as { t: unknown }).t, { int: { vals: { a: '0.5', f: 'x^2' }, dir: '' } });
 });
 // ---- K8 (appendix B of the plan): every key with its part of the reset and of the data file; the history's fields with their kinds
@@ -339,4 +340,27 @@ test('K8 the fields of a line of the history are registered with their kinds: th
   assert.equal(rows.unc, 'engine');
   assert.equal(rows.result, 'engine');
   assert.equal(rows.approx, 'flag');
+});
+// ((2.2.1, fix/persist-words-221, UP-1) in the same format as typed, letter by letter; another format changes numbers, not words
+test('persist: a text the engine\'s form does not give back is kept beside it (d), and read as typed in the same format', () => {
+  const e = KEYS.encode('qalc.plot.exprs', 'max(a, 1.5)', COMMA) as { e: string; d: { [at: string]: string } };
+  assert.deepEqual(e.d, { '': 'max(a, 1.5)' });
+  assert.equal(KEYS.decode('qalc.plot.exprs', e, COMMA), 'max(a, 1.5)');
+  assert.ok(!('d' in (KEYS.encode('qalc.plot.exprs', 'x + 1,5', COMMA) as object)), 'nothing beside a text that comes back');
+  // d broken (a file of someone else): the engine's form is read
+  for (const d of [null, 5, { '': 5 }, []]) assert.equal(KEYS.decode('qalc.plot.exprs', { kept: 1, nf: ',.', e: 'x + 1.5', d }, COMMA), 'x + 1,5');
+  const v = { memos: [{ lines: ['a // x, y', '3 // 1,5'], table: { rows: [['a, b', '1,5'], ['22.12.2026', 'EUR 1,5'], ['Version 2.2', '1.234.567']] } }] };
+  const kept = registry(PAGE_KEYS).encode('qalc.notes', v, COMMA) as { t: typeof v; d: { [at: string]: string } };
+  assert.deepEqual(Object.keys(kept.d), ['memos.0.table.rows.0.0', 'memos.0.table.rows.1.0', 'memos.0.table.rows.2.0'].concat(COMMA.toEngine('1.234.567') === '1.234.567' ? ['memos.0.table.rows.2.1'] : []));
+  assert.deepEqual(registry(PAGE_KEYS).decode('qalc.notes', kept, COMMA), v);
+  const dot = registry(PAGE_KEYS).decode('qalc.notes', kept, DOT) as typeof v;
+  assert.deepEqual(dot.memos[0].lines, ['a // x, y', '3 // 1.5']);
+  assert.deepEqual(dot.memos[0].table.rows.map((r) => r[0]), ['a, b', '22.12.2026', 'Version 2.2']);
+  assert.deepEqual(dot.memos[0].table.rows.slice(0, 2).map((r) => r[1]), ['1.5', 'EUR 1.5']);
+  // typed with ".", read with ",": words with "." or "," stay, a note that is the whole text too, a comment in a cell (# …)
+  const w = registry(PAGE_KEYS).encode('qalc.notes', { memos: [{ lines: ['// x, 1.5'], table: { rows: [['Version 2.2', '22.12.2026', '# 1.5 * 2, 3', '2.5 * 3']] } }] }, DOT);
+  assert.deepEqual(registry(PAGE_KEYS).decode('qalc.notes', w, COMMA), { memos: [{ lines: ['// x, 1.5'], table: { rows: [['Version 2.2', '22.12.2026', '# 1.5 * 2, 3', '2,5 * 3']] } }] });
+  assert.equal(KEYS.decode('qalc.plot.exprs', KEYS.encode('qalc.plot.exprs', '// x, y', DOT), COMMA), '// x, y');
+  // ("d" beside a text whose engine's form is another: in another format the engine's form is read)
+  assert.equal(KEYS.decode('qalc.plot.exprs', { kept: 1, nf: ' ', e: 'x + 1.5', d: { '': 'x + 1, 5' } }, COMMA), 'x + 1,5');
 });

@@ -128,7 +128,7 @@
       const inputAt = (r, c) => table.querySelectorAll('input')[M.mode === 'sec' ? r * 2 + c : r * M.grid[0].length + c];
       // ((2.2.1, stage 3, K4) another number format: the rows, the spacings and the grid typed, written in it (as they are kept)
       store.onFormat('qalc.sections', () => ({ rows: M.rows, a: M.a, b: M.b, grid: M.grid }), (v) => { M.rows = v.rows; M.a = v.a; M.b = v.b; M.grid = v.grid; save(); build(); run(); });
-      const run = async () => { // await-ok: after each wait a check of M.gen, or show(…, seq), which gives false when this run is old
+      const run = async () => { // await-ok(9): after each wait a check of M.gen, or show(…, seq), which gives false when this run is old
         const seq = M.gen.next();
         msg.textContent = ''; outs.textContent = ''; how.textContent = '';
         if (M.mode === 'sec') {

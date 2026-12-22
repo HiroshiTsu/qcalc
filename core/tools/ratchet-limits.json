@@ -113,6 +113,12 @@
  "testTree": {
   "tests": 44
  },
+ "javaCatches": {
+  "java": 0
+ },
+ "javaClock": {
+  "java": 0
+ },
  "testTexts": {
   "tests": 5
  },

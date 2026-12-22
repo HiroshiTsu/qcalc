@@ -162,6 +162,7 @@
     "t.could-not-calculate-the.882729": "Tidak dapat dihitung: perhitungan simbolik (Giac) memakai radian; atur sudut ke radian",
     "t.could-not-calculate.106414": "Tidak dapat dihitung: terjadi masalah internal; perhitungan berikutnya dapat dilakukan",
     "t.could-not-calculate-it-took.393822": "Tidak dapat dihitung: melebihi batas waktu, juga dengan Giac",
+    "t.could-not-calculate-the.a2db03": "Tidak dapat dihitung: fungsi {0} tidak dapat digunakan di QCalc",
     "t.could-not-calculate-the.4172e2": "Tidak dapat dihitung: limitnya tidak ada",
     // 2.1.0 fix/interior-pole
     "t.the-integral-diverges-is-a.255e28": "Integral divergen ({0} = {1} adalah kutub di dalam selang)",

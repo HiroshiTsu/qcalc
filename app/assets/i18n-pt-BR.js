@@ -162,6 +162,7 @@
     "t.could-not-calculate-the.882729": "Não foi possível calcular: os cálculos simbólicos (Giac) são feitos em radianos; defina o ângulo em radianos",
     "t.could-not-calculate.106414": "Não foi possível calcular: ocorreu um problema interno; o próximo cálculo pode ser feito",
     "t.could-not-calculate-it-took.393822": "Não foi possível calcular: passou do tempo limite, também com o Giac",
+    "t.could-not-calculate-the.a2db03": "Não foi possível calcular: a função {0} não pode ser usada no QCalc",
     "t.could-not-calculate-the.4172e2": "Não foi possível calcular: o limite não existe",
     // 2.1.0 fix/interior-pole
     "t.the-integral-diverges-is-a.255e28": "A integral diverge ({0} = {1} é um polo dentro do intervalo)",

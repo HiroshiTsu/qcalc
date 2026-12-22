@@ -16,23 +16,38 @@ the same numbers).
   GS05 DIGITS: DIGITS(25) holds in its request (evalf(pi) there has 25 digits); after it, and after Digits:=40, evalf(pi) as before
   GS06 angle_radian and complex_mode: sin(90) and solve(x^2+4=0, x) as before after angle_radian(0) and complex_mode(1)
   GS07 every function: each name of the engine's list of Giac's built-in functions ("functions", with their other names) asked as
-       name(0), name(1) and name(x); the engine's "state" (its settings, the variables with their values, the functions the lexer
+       name(0), name(1), name(x), ((R1-a) name(1, 2), name(−1, 1, …, 6, 1) (13 numbers) and name([1, 2, 3])); the engine's "state" (its settings, the variables with their values, the functions the lexer
        knows, the mark of what the whole process keeps) after each is the state just before it. A request after which the engine ended (it
        changed what the process keeps and said "restart", it did not stop, or it ended): a new engine with the rules, counted
   GS08 the others: approx_mode(1), cas_setup(…) (also the threads and recursion of the process), epsilon, with_sqrt, maple_mode(1),
-       python_compat(2): cas_setup(), maple_mode(), python_compat() and integrate(x^2, x, 0, 1) as before; srand(5), randseed(5),
-       RandSeed(5) refused
+       python_compat(2), ((2.2.1, 08:2x) max_alg_ext_order_size(1): a setting of the whole process): cas_setup(), maple_mode(),
+       python_compat(), integrate(x^2, x, 0, 1) and normald(0) (1/√(2*pi)) as before; srand(5), randseed(5), RandSeed(5) refused
   GS09 also after an error (DIGITS(30)*0 + error("…")) and after a stop (angle_radian(0)*0 + size(seq(k, k, 1, 10^8)), 300 ms):
        evalf(pi) and sin(90) as before
   GS10 a rule defined in a request stays, with a setting function in the same request (qr_gs10(x) := x + 1; DIGITS(30)): the state
        after it differs from the state before by the rule only
-Usage: python3 -I tests/phase1/giac-store.py <giac-engine> [qemu] [--quick]
+((2.2.1, the owner's decision of 12-22 08:2x) the functions of Giac that end the engine (DROP, SWAP … on an empty stack, read …) or never
+end (input, getKey … wait for a key; draw_pixel …) are refused, from one table of the engine (giac-engine.cc GIAC_REFUSED, each with why:
+"ends" or "waits"), at once: {"ok": false, "code": "refused", "name"}; the page says "the function … cannot be used in QCalc". Until then
+GS07 found 68 such requests on a PC (37 ended the engine, 31 did not stop and the engine was ended after 2 s); ((R1-a) with the
+other forms, 27 more (23 ended it, 4 did not stop) of 18 functions, and 2 replies not UTF-8 (char, chr of −1)).
+  GS07 also: no request ends the engine or fails to stop (each answers, is stopped in its time, or is refused); with GIAC_STORE_OUT, the
+       answer of each request is written too (to compare two engines: the answers of the functions not refused the same)
+  GS12 (R1-a of the review b of 12-22) xyztrange(…13 numbers), gbasis_max_pairs(0), modgcd_cachesize(5), debug(1), watch(x), and what
+       tests/phase1/giac-order.py found (draw_line, pixon, SetFold(x), ZoomSto, plotfield, strassen_limit, invd_blocksize, grobx_on): what
+       the process keeps; xyztrange(0), modgcd_cachesize(x), gbasis_max_pairs(x), a rule (qcalc_defint, with its notes), get_pixel, show,
+       SetFold(0), ZoomRcl(0), plotfield(0) … after them as before
+  GS11 the table: at least 51 functions, each "ends", "waits" or ((R1-a) "keeps"); each asked as name(0), name(1), name(x) and inside an expression
+       (laplace(t, t, s) + name(0)) answers "refused" with its name within 2 s; a rule (RULES) and a function not in the table as before
+Usage: python3 -I tests/phase1/giac-store.py <giac-engine> [qemu] [--quick] [--reverse]
   (the engine runs in a new empty folder: a built-in function that writes a file writes it there. --quick: GS07 with name(x) only)
 """
 import json, os, re, subprocess, sys, tempfile
 
-args = [a for a in sys.argv[1:] if a != '--quick']
+args = [a for a in sys.argv[1:] if a not in ('--quick', '--reverse')]
 quick = '--quick' in sys.argv
+reverse = '--reverse' in sys.argv  # (GS07 from the last request to the first: an answer that differs from the other order is one that
+# depends on what came before it, a state the engine's "state" does not show; tests/phase1/giac-order.py compares the two answers files)
 eng = os.path.abspath(args[0])
 cmd = ([args[1]] if len(args) > 1 else []) + [eng]
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'assets', 'cas.js'), encoding='utf-8').read()
@@ -50,8 +65,13 @@ def limit():  # (on a PC: at most 3 GB of memory, so that a built-in function th
     resource.setrlimit(resource.RLIMIT_AS, (3 << 30, 3 << 30))
 
 
+not_utf8 = []
+
+
 def start():
-    E['p'] = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, cwd=folder,
+    # ((R1-a forms) a reply that is not UTF-8 (a byte of a file read) is read with U+FFFD, and GS07 counts it)
+    E['p'] = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding='utf-8',
+                              errors='replace', cwd=folder,
                               preexec_fn=None if len(args) > 1 else limit)
     send({'cmd': 'init'})
 
@@ -67,6 +87,8 @@ def send(req):
         line = ''
     if not line:
         return {'ok': False, 'ended': True}
+    if '\ufffd' in line:  # (bytes that are not UTF-8 in the reply itself: the engine writes U+FFFD as \ufffd)
+        not_utf8.append(req.get('expr') or req.get('cmd'))
     return json.loads(line)
 
 
@@ -123,13 +145,18 @@ check('GS06', sin0 == 'sin(90)' and sol0 == '[]' and a.get('ok') and c.get('ok')
 
 # GS07: every built-in function, and the state before and after it
 names = send({'cmd': 'functions'}).get('functions') or []
-forms = ['({})'.format(v) for v in (['x'] if quick else ['0', '1', 'x'])]
+# ((R1-a of QCalc実装2's review b, 12-22) also two arguments, four numbers and more, and a list: a function that changes something only
+# with more (xyztrange) was not found with one)
+forms = ['({})'.format(v) for v in (['x'] if quick else ['0', '1', 'x', '1, 2', '-1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6, 1', '[1, 2, 3]'])]
 base = state()
-asked, changed, ended, renewed, unstopped, stopped, refusals = 0, [], [], [], [], 0, 0
-for name in names:
-    for f in forms:
+asked, changed, ended, renewed, unstopped, stopped, refusals, said, answers = 0, [], [], [], [], 0, 0, [], {}
+for name in (names[::-1] if reverse else names):
+    for f in (forms[::-1] if reverse else forms):
         q = ask(name + f, 2000)
         asked += 1
+        answers[name + f] = 'ended' if q.get('ended') else 'restart' if q.get('restart') else str(q.get('result') if q.get('ok') else 'error: ' + str(q.get('error')))[:300]
+        if q.get('code') == 'refused':
+            said.append(name + f)
         if q.get('ended') or q.get('restart'):
             (renewed if q.get('restart') and not q.get('timeout') else unstopped if q.get('restart') else ended).append(name + f)
             if E['p'].poll() is None:
@@ -147,23 +174,60 @@ for name in names:
             changed.append([name + f, diff[:8]])
         base = now  # (each request against the state just before it)
 print('GS07: %d names, %d requests; %d refused as a store, %d stopped; a new engine after %d (what the process keeps changed: %s), '
-      'after %d that did not stop (%s) and %d after which the engine ended (%s)' % (len(names), asked, refusals, stopped, len(renewed),
-      renewed[:12], len(unstopped), unstopped[:40], len(ended), ended[:40]))
+      'after %d that did not stop (%s) and %d after which the engine ended (%s); %d refused as a function QCalc does not use'
+      % (len(names), asked, refusals, stopped, len(renewed), renewed[:12], len(unstopped), unstopped[:40], len(ended), ended[:40], len(said)))
 if os.environ.get('GIAC_STORE_OUT'):  # (the whole lists, for the record)
-    json.dump({'names': len(names), 'asked': asked, 'renewed': renewed, 'unstopped': unstopped, 'ended': ended, 'changed': changed}, open(os.environ['GIAC_STORE_OUT'], 'w'), indent=1)
-check('GS07', len(names) > 1000 and base.get('ok') and base.get('settings') and not changed,
-      'every built-in function (%d names, %d requests): the state after each is the state before' % (len(names), asked), changed[:40])
+    json.dump({'names': len(names), 'asked': asked, 'renewed': renewed, 'unstopped': unstopped, 'ended': ended, 'changed': changed,
+               'refused': said, 'not_utf8': not_utf8, 'answers': answers}, open(os.environ['GIAC_STORE_OUT'], 'w'), indent=1, ensure_ascii=False)
+check('GS07', len(names) > 1000 and base.get('ok') and base.get('settings') and not changed and not ended and not unstopped and not not_utf8,
+      'every built-in function (%d names, %d requests): the state after each is the state before; none ends the engine or fails to stop; '
+      'each reply is UTF-8' % (len(names), asked), [changed[:20], ended, unstopped, not_utf8[:20]])
 
-look = lambda: [ask(e).get('result') for e in ('cas_setup()', 'maple_mode()', 'python_compat()', 'integrate(x^2, x, 0, 1)')]
+# GS11: the table of the functions refused
+if E['p'].poll() is not None:
+    start()
+    ask(';'.join(rules))
+table = send({'cmd': 'functions'}).get('refused') or []
+bad, slow = [], []
+for row in table:
+    nm = row[0] if isinstance(row, list) and row else None
+    for e in (nm + '(0)', nm + '(1)', nm + '(x)', 'laplace(t, t, s) + ' + nm + '(0)') if nm else ():
+        q = ask(e, 2000)
+        if not (q.get('ok') is False and q.get('code') == 'refused' and q.get('name') == nm and nm in (q.get('error') or '')):
+            bad.append([e, q])
+        if q.get('timeout') or q.get('ended') or q.get('restart') or (q.get('ms') or 0) > 2000:
+            slow.append([e, q])
+rule_ok = ask('qcalc_defint(ln(1+x)/x, x, 0, 1)')
+plain = ask('factor(x^2 - 1)')
+check('GS11', len(table) >= 51 and all(isinstance(r, list) and len(r) == 2 and r[1] in ('ends', 'waits', 'keeps') for r in table) and not bad and not slow
+      and rule_ok.get('ok') and 'pi' in (rule_ok.get('result') or '') and plain.get('result') == '(x-1)*(x+1)',
+      'the table of the functions refused (%d): each in 4 forms refused at once with its name; a rule and factor as before' % len(table),
+      [table[:4], bad[:4], slow[:4], rule_ok, plain])
+
+look = lambda: [ask(e).get('result') for e in ('cas_setup()', 'maple_mode()', 'python_compat()', 'integrate(x^2, x, 0, 1)', 'normald(0)')]
 before = look()
 sets = ['approx_mode(1)*0', 'cas_setup(1, 1, 1, 0, 0, [1e-3, 1e-9], 30, [1, 50, 0, 5], 1, 0, 1, 0)*0', 'epsilon(1e-3)*0', 'with_sqrt(0)*0',
-        'maple_mode(1)*0', 'python_compat(2)*0']
+        'maple_mode(1)*0', 'python_compat(2)*0', 'max_alg_ext_order_size(1)*0']
 done = [ask(s) for s in sets]
 later = look()
 seeds = [ask(s) for s in ('srand(5)', 'randseed(5)', 'RandSeed(5)', '1 + srand(5)*0')]
 check('GS08', before[3] == '1/3' and all(q.get('ok') for q in done) and later == before and all(refused(q) for q in seeds),
       'approx_mode, cas_setup, epsilon, with_sqrt, maple_mode, python_compat do not stay; srand, randseed, RandSeed refused',
       [before, done, later, seeds])
+# GS12 (R1-a): what the whole process keeps, read with the functions themselves (the state of the engine before 2.2.1 has none of it)
+see = lambda: [ask('xyztrange(0)').get('result'), ask('modgcd_cachesize(x)').get('result'), ask('gbasis_max_pairs(x)').get('result'),
+               {k: v for k, v in ask('qcalc_defint(ln(1+x)/x, x, 0, 1)').items() if k not in ('id', 'ms')}] + [
+               str(ask(e).get('result')) for e in ('get_pixel(1, 2)', 'pixon([])', 'show(0)', 'SetFold(0)', 'ZoomRcl(0)', 'plotfield(0)',
+                                                    'strassen_limit(x)', 'invd_blocksize(x)', 'grobx_on(x)')]
+was = see()
+moved = [ask(s) for s in ('xyztrange(-1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6, 1)', 'gbasis_max_pairs(0)', 'modgcd_cachesize(5)', 'debug(1)',
+                          'watch(x)', 'laplace(t, t, s) + xyztrange(-7, 7, -7, 7)*0', 'draw_line(0, 2, 5, 2, 4)', 'pixon(3)', 'pixon(1, 2)',
+                          'SetFold(x)', 'ZoomSto(0)', 'plotfield([1, 1], [x, y])', 'strassen_limit(5)', 'invd_blocksize(5)', 'grobx_on(1)')]
+now12 = see()
+check('GS12', was[0] and was[3].get('ok') and now12 == was,
+      'the plot ranges (xyztrange), gbasis_max_pairs, modgcd_cachesize, the debugger (debug(1), watch), the screen and pixels (draw_line, '
+      'pixon), the folder (SetFold), ZoomSto, plotfield\'s last field and the plot history, strassen_limit, invd_blocksize, grobx_on do not '
+      'stay', [was, moved, now12])
 e = ask('DIGITS(30)*0 + error("stop here")')
 pi_e = ask('evalf(pi)').get('result')
 s = ask('angle_radian(0)*0 + size(seq(k, k, 1, 10^8))', 300)
