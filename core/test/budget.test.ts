@@ -21,14 +21,17 @@
 // the noise. The budget 265,000 → 275,000.
 // ((2.2.1, refactor/calculus-sweep-221) vars.ts, the one reading of where a variable stands: 269,031 → 277,775 bytes. The keys drawn (as above, measured
 // twice): 366 343, 340 350 ms before (054c59a5), 320 325, 332 354 ms after: no difference above the noise. The budget 275,000 → 285,000.
+// ((2.2.1, the reviewer 12-23, fix/factorial-221 and fix/bars-nested-221 together) what a factorial is of, and the bars paired in every way: 277,775 →
+// 286,632 bytes. The keys drawn (as above, measured twice): 284 283, 306 330 ms before (6bf6857a, 269,156 bytes), 293 292, 296 255 ms after; the script
+// alone 13 to 21 ms and 18 to 19 ms: no difference above the noise. The budget 285,000 → 295,000.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { nameIndex, LANGS } from '../src/symbols.ts';
 
-test('the core script app/assets/qalc-core.js stays under 285,000 bytes', () => {
+test('the core script app/assets/qalc-core.js stays under 295,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 285000, n + ' bytes');
+  assert.ok(n < 295000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {
