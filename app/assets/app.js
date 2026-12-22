@@ -3273,7 +3273,7 @@
         if (!fn) {
           // (other names of a function, such as asin for arcsin, are not in the list: the engine is
           // asked. Only a name that is not a function leaves the parentheses of "name()" empty.)
-          const r = await Bridge.send('calc', { expr: n + '()', opts: engineOpts(), timeout: 800 });
+          const r = await Bridge.send('calc', { expr: n + '()', opts: engineOpts(), timeout: 800 }); // digits-ok: only whether there is a function of the name
           fn = !r.ok || !!r.timeout || !(r.messages || []).some((x) => /Empty expression in parentheses/.test(x.text));
         }
         callKind.set(n, fn); // await-ok: the engine answers in order: a definition made after this request empties callKind after this answer
@@ -6439,7 +6439,7 @@
     CF.timer = setTimeout(async () => {
       if (!engineReady) return;
       CF.nodes.res.textContent = '…';
-      const r = await Bridge.send('calc', { expr, opts: engineOpts(), timeout: 1500, max_chars: 20000 });
+      const r = await Bridge.send('calc', { expr, opts: engineOpts(), timeout: 1500, max_chars: 20000 }); // digits-ok: only shown (the preview of the form)
       if (!CF.gen.current(seq) || !CF.id) return;
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
       CF.nodes.msg.className = 'cf-msg error';
@@ -6965,7 +6965,7 @@
   async function markFaultyBox(seq) {
     const ks = CF.order.filter((k) => { const t = boxText(k); return t && !NUM_RE.test(t) && !(k === 'v'); }).slice(0, 12);
     for (const k of ks) {
-      const r = await Bridge.send('calc', { expr: boxText(k), opts: engineOpts(), timeout: 800 });
+      const r = await Bridge.send('calc', { expr: boxText(k), opts: engineOpts(), timeout: 800 }); // digits-ok: only whether it has an error
       if (!CF.gen.current(seq) || !CF.id) return;
       if (r.ok && !r.timeout && (r.messages || []).some((m) => m.type === 'error') && CF.boxes[k]) { CF.boxes[k].classList.add('bad'); return; }
     }
@@ -8505,8 +8505,15 @@
   }
   // a value of f: { shown, copy, num } (shown as in the history: ≈ for an approximation; num for the graph and the statistics), or
   // { none: true } when there is no real value there
+  // ((2.2.1, VO-a) worked out with every decimal place: num and copy go on to the statistics, the graph, the notes and a file. Until then with
+  // "Maximum decimal places" 2 they got 1/300 as 0. Only shown is in the decimal places set (vtShown)
+  const vtAsk = (expr, opts) => Bridge.send('calc', { expr, opts, timeout: 4000 });
+  async function vtShown(expr, r) {
+    const o = engineOpts(), q = o.max_decimals >= 0 ? await vtAsk(expr, o) : r; // num-ok: count
+    return q && q.ok && q.result && !q.timeout ? q : r;
+  }
   async function vtValue(f, x) {
-    const ask = () => Bridge.send('calc', { expr: `(${f}) where x = (${x})`, opts: engineOpts(), timeout: 4000 });
+    const expr = `(${f}) where x = (${x})`, ask = () => vtAsk(expr, engineOpts.value());
     let r = await ask();
     // ((2.0.0, the review of 12-06, 5) after a row that took too long the engine starts again: the next row had no answer and showed "no
     // real value"; it is asked again a little later)
@@ -8518,7 +8525,7 @@
     if (t && (msgs.some((m) => /overflow/i.test(m.text || '')) || /\^\(?[−-]?\d{5,}/.test(t.split(/ [≈=] /).pop()))) return { none: true, slow: true, big: true };
     if (!t || msgs.some((m) => m.type === 'error' || /division by zero|undefined/i.test(m.text || '')) || /∞|undefined|nan|\/ 0\b/i.test(t) ||
       /(^|[^\p{L}_])i($|[^\p{L}_])/u.test(t) || /(^|[^\p{L}_])x($|[^\p{L}_])/u.test(t)) return { none: true };
-    const shown = resultText(r).replace(/^= /, '');
+    const shown = resultText(await vtShown(expr, r)).replace(/^= /, '');
     const plain = (v) => ungroupText(displayText(v)).trim();
     const ap = t.split(/ [≈=] /);
     const copy = plain(ap[ap.length - 1].replace(/^≈\s*/, ''));
@@ -8602,10 +8609,10 @@
           // (the x of a decimal step: as typed, with "−"; of π/6 and the like: as the engine writes it, = and ≈ as in the history)
           let xShown = groupText(toDisplay(X.xs[i])).replace(/^-/, '−'), xNum = Number(X.xs[i]), xCopy = decSign(X.xs[i]);
           if (!X.exact) {
-            const r = await Bridge.send('calc', { expr: X.xs[i], opts: engineOpts(), timeout: 3000 });
+            const r = await vtAsk(X.xs[i], engineOpts.value());
             if (!live()) return;
             const t = r && r.ok ? String(r.result || '') : '';
-            xShown = t ? resultText(r).replace(/^= /, '') : toDisplay(X.xs[i]);
+            xShown = t ? resultText(await vtShown(X.xs[i], r)).replace(/^= /, '') : toDisplay(X.xs[i]);
             xNum = Number(numberPart(t));
             xCopy = t ? ungroupText(displayText(t.split(/ [≈=] /).pop().replace(/^≈\s*/, ''))).trim() : String(xNum);
           }
@@ -24554,7 +24561,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const pfEx = !D.smooth, oV = '(' + pfExact(o) + ')', iV = i ? '(' + pfExact(i) + ')' : '';
         let outerText = '≈ ' + pk(so.volume, 'vol') + u3, outerExpr = approxExpr(so.volume) + ' ' + u + '^3';
         if (!D.smooth) {
-          const r = await Bridge.send('calc', { expr: pfExact(o), opts: engineOpts(), timeout: 4000 });
+          const r = await Bridge.send('calc', { expr: pfExact(o), opts: engineOpts.value(), timeout: 4000 });
           if (!D.gen.current(seq)) return;
           if (r.ok && r.result && !r.timeout) { const ex = r.result.split(' ≈ ')[0].split(' = ')[0].trim(); outerText = '= ' + ex + u3 + (/π|√/.test(ex) ? ' ≈ ' + pk(so.volume, 'vol') + u3 : ''); outerExpr = '(' + pfExact(o) + ') ' + u + '^3'; }
         }
@@ -25471,7 +25478,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // define_func refuse it)
     if (Array.from(String(value)).length > QalcCore.engine.MAX_DEF_INPUT) return localMessage('The definition is too long (at most 20,000 characters)');
     if (/["'\\]/.test(sig) || /"/.test(value)) return tr('t.the-name-cannot-have-quotes.cefde7', 'The name cannot have quotes', '名前に引用符は使えません');
-    const r = await Bridge.commit('calc', { expr: 'save((' + value + '), "' + sig + '")', opts: engineOpts(), timeout: 3000 });
+    const r = await Bridge.commit('calc', { expr: 'save((' + value + '), "' + sig + '")', opts: engineOpts(), timeout: 3000 }); // digits-ok: the value kept is exact, whatever is shown
     if (!r.ok) return localMessage(r.error) || tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした');
     if (r.timeout) return localMessage('The definition took too long and was stopped');
     if (r.restart) return tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした');
@@ -25600,7 +25607,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           }
           // the value worked out (2 π ≈ 6.28…, a value that has other names in it), one at a time
           for (const [v, node] of vals) {
-            const c = await Bridge.send('calc', { expr: v.name, opts: engineOpts(), timeout: 1500 });
+            const c = await Bridge.send('calc', { expr: v.name, opts: engineOpts(), timeout: 1500 }); // digits-ok: only shown
             if (!defsGen.current(my)) return;
             if (!c.ok || !c.result || c.timeout || c.deferred || (c.messages || []).some((m) => m.type === 'error')) continue;
             const flat = (t) => String(t).replace(/[\s\u202f\u2009()]/g, '');
@@ -29432,7 +29439,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             if (res) { res.textContent = refErr; res.classList.add('bad'); }
             continue;
           }
-          const r = await withGiac(ex.expr, engineOpts(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts(), timeout: 4000 })); // ((2.1.0, LOW-5) and Giac
+          const r = await withGiac(ex.expr, engineOpts(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts(), timeout: 4000 })); // digits-ok: only shown (a name in the notes stands for its expression). ((2.1.0, LOW-5) and Giac
           if (!N.gen.current(seq)) return;
           c.done = true;
           // ((2.1.0) an answer the engine did not work out, as after = (undoneMessage): ∫₀^∞ sin x / x dx was "= Si(x) + C" in the notes)

@@ -4,6 +4,7 @@
 // area were rounded before they were added, and the rate 1 KRW = 0.0007… USD was 0.
 // Each item worked out with no limit and with 2 places (an answer that is only shown keeps the 2 places the user set):
 //   VO01 lines of the history (1/7, 1/300, 2.123456789) to the statistics: the same
+//   VO02 (VO-a) the table of values of x/300, x from 0 by π/7: to the statistics the same x and f(x); shown with 2 places
 //   VO03 a circle of radius 1/1000: worked out, π/1000000
 //   VO04 two graphs: the same crossing point; the area the same but for the 2 places shown
 //   VO06 the exchange rate of the won: the same rate and value
@@ -36,6 +37,15 @@ const flat = (t) => String(t).replace(/[\u202f\u2009\s]+/g, ' ').trim();
       for (const i of [0, 1, 2]) { await page.locator('#history .h-item').nth(i).tap({ position: { x: 60, y: 12 } }); await sleep(400); }
       await page.evaluate(() => document.querySelector('.hs-more').click()); await sleep(800);
       await H.sheetKey('stats'); G.stats = await stats();
+      // VO02
+      await H.back(); await H.calc('x/300');
+      await page.evaluate(() => { const l = document.querySelectorAll('#history .h-item .h-more'), b = l[l.length - 1]; for (const t of ['pointerdown', 'pointerup']) b.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 8, clientX: 10, clientY: 10 })); b.click(); });
+      await sleep(700); await H.sheetKey('f-table'); await sleep(900);
+      await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(), f = Array.from(p.querySelectorAll('input, textarea')).filter((x) => x.offsetParent); ['x/300', '1', '1 + 2*pi/7', 'pi/7'].forEach((v, i) => { f[i].value = v; f[i].dispatchEvent(new InputEvent('input', { bubbles: true })); }); });
+      G.vtab = await settled();
+      await page.evaluate(() => localStorage.removeItem('qalc.stats'));
+      await page.evaluate((t) => Array.from(document.querySelectorAll('.panel.open .vt-btns button')).find((b) => b.textContent.trim() === t).click(), H.L('t.into-the-statistics.295988')); // text-ok: the page's own text by its id
+      for (let i = 0; i < 40; i++) { await sleep(300); const s = J(await page.evaluate(() => localStorage.getItem('qalc.stats'))); if (s && s.rows && s.rows.length > 1) { G.vstats = s.rows.map((r) => r.join(' ')); break; } }
       // VO03
       await H.back(); await H.tool('flat'); await sleep(1000); await fill('input[type="text"], input:not([type])', '1/1000'); G.circle = (await settled()).slice(0, 700);
       // VO06
@@ -52,6 +62,7 @@ const flat = (t) => String(t).replace(/[\u202f\u2009\s]+/g, ' ').trim();
     }
     const A = got[-1], B = got[2], same = (id, name, k) => C.check(id, name, !!A[k] && JSON.stringify(A[k]) === JSON.stringify(B[k]), { none: A[k], two: B[k] });
     same('VO01', 'lines to the statistics: the value of the line', 'stats');
+    C.check('VO02', 'the table of values to the statistics: the same x and f(x), shown with the places set', !!A.vstats && JSON.stringify(A.vstats) === JSON.stringify(B.vstats) && /0[.,]00\d/.test(A.vstats[0]) && !/0[.,]00\d/.test(B.vtab), { none: A.vstats, two: B.vstats, shown: B.vtab.slice(-200) });
     C.check('VO03', 'a circle of radius 1/1000: worked out', [A, B].every((g) => /1,000,000 ?π/.test(g.circle)), { none: A.circle.slice(-460, -200), two: B.circle.slice(-460, -200) });
     const cross = (t) => (/: ([\d.]+) Area/.exec(t) || [])[1], area = (t) => (/≈ ([\d. ]+)/.exec(t) || [])[1];
     const a2 = area(A.area), b2 = area(B.area);

@@ -3901,9 +3901,9 @@
   // also the bit rate, the sampling period 1/fs, the levels 2ⁿ and the sampling theorem (fs > 2 fmax). Every number is worked out by the engine.
   const PCM_LIM = { f: 1e12, t: 1e9, n: 64, ch: 1024 };
   // the settings of a request of the tools ((2.2.1, fix/tool-opts-221) not those of the calculator's own line where they change the value:
-  // angles in radians, as the tools' own JavaScript works, every decimal place, complex numbers as a + bi. Until then in degrees, where a
+  // angles in radians, as the tools' own JavaScript works, every decimal place, 30 digits (TO-a), complex numbers as a + bi. Until then in degrees, where a
   // new phone starts, ∫₀¹ sin x dx was "exact 0.0087", and with 1 decimal place 1.23456 s was 1.2 s. The digits shown are each tool's own)
-  const engOpts = (o) => Object.assign(A.engineOpts(), { angle: 'rad', max_decimals: -1, complex: 'rect' }, o);
+  const engOpts = (o) => Object.assign(A.engineOpts(), { angle: 'rad', max_decimals: -1, precision: 30, complex: 'rect' }, o);
   // the engine: a value as a decimal (internal), approx when it is not exact
   async function eng(expr) {
     const r = await A.Bridge.send('calc', { expr, opts: engOpts({ approx: 'auto', fraction: 'decimal', base: 10, grouping: false, notation: 'auto', precision: 30, units: 'none' }), timeout: 3000 });
