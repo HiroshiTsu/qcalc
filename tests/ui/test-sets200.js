@@ -12,6 +12,8 @@
 //   SE--  no page errors
 // Usage: node test-sets200.js <url>
 const { chromium } = require('playwright');
+const { seedOf, seedPage } = require('../lib/seeded.js');
+const SEED = seedOf('sets200');
 const { execFileSync } = require('child_process');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -58,8 +60,9 @@ async function open(browser, o) {
   check('SE01', 'Tools: "IT and computing" › Sets; (A ∪ B) ∩ C = {3, 6}, a Venn diagram of 3 sets, filled, 3 and 6 in bold', grp.indexOf('IT and computing') >= 0 && r1.v === '{3, 6}' && r1.circles === 3 && r1.fills >= 1 && r1.bold.join() === '3,6', { grp, r1 });
   // SE02
   const engine = async (e) => page.evaluate(async (e) => { const r = await window.QalcLearn.calc(e, {}); return r && r.result; }, e);
+  await seedPage(page, SEED);
   const cases = await page.evaluate(() => {
-    const S = window.QIT._.sets, R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+    const S = window.QIT._.sets, R = (a, b) => a + Math.floor(RND() * (b - a + 1));
     const rs = () => { const n = R(0, 8), s = new Set(); while (s.size < n) s.add(R(1, 20)); return Array.from(s); };
     const out = [];
     for (let i = 0; i < 300; i++) {

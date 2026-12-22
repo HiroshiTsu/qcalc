@@ -403,6 +403,7 @@
   function halfUlp(dec) {
     const m = /^[−-]?\d+(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(String(dec));
     if (!m) return '';
+    if (!/[1-9]/.test(String(dec).split('E')[0])) return '0'; // ((2.2.1, NG-25) ≈ 0 with no digit after it (0.4! × 0) is a 0, as ans has it, not 0 ± 0.5: #1 + 1/3 was "no digit is sure")
     return '5E' + ((m[2] ? Number(m[2].replace('−', '-')) : 0) - (m[1] ? m[1].length : 0) - 1);
   }
   // ((2.2.1, the reviewer's whole review of 12-21, CW-1) the value to keep of an answer of the engine (the memory keys): what the next

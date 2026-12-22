@@ -54,3 +54,4 @@ handoff/plan/one-parser-221.md の G。同じ式を、画面の道の全部（fo
 - 違いの判定：decided.cjs の値、木の値（mpmath）、手で決めた理由（`shadow-why.json`：`form` 正規表現、`right` は new・old・both、`why`）の順。どれにも当たらない違い（NOT JUDGED）と、新しい道が誤る違いがあれば失敗。前の道も新しい道も断るか注意を出す形は、saidByBoth に数えるだけ。
 - `--other`：木にできない形を、理由ごとに一覧にする。
 - `read-twice.cjs`：木が書いた文字は、出口でもう一度読まれる。2 回目に別の値にならないこと。
+- 2.2.1 の決まり D-137（`ln 5!`、`2 − (3%)`、`diff(2t)`）は、式の木（tree-write.cjs）と `--groups d137` にある。`√5!` は決まっていないので作らない。

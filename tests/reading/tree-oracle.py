@@ -394,7 +394,7 @@ def value(t, env):
             raise No('integral')
         return ok(v)
     if k in ('deriv', 'derivx'):
-        at = f(value(t['at'], env)) if k == 'deriv' else f(env[t['v']])
+        at = f(value(t['at'], env)) if k == 'deriv' else f(env['x'])
 
         def g2(p):
             return f(value(t['a'][0], dict(env, **{t['v']: p})))
