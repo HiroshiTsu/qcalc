@@ -33,4 +33,4 @@ UL-10 に追加：入力欄の上の「変数 1」「元に戻す」「次の欄
 ## 試験
 
 - test-uiaudit221（20 の形、3,808 画面）：5 件不合格 → 直して、関係する 8 画面 × 5 つの形（40 画面）を流し直して 0。**直した後の 3,808 画面の全部は流していない。**
-- ui-screens-listed 3/3、uifix221 11/11、npm test、ratchet・型・parts。
+- ui-screens-listed 3/3、uifix221 11/11、npm test 213/0、ratchet・型・parts。tests/refactor（check.yml の 69 本）と tests/perf/regex-scan：全部合格。
