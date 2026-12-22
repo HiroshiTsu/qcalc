@@ -17,6 +17,10 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-22 09:3x）Giac の直しを push した：fix/giac-refused-221 48087c90（基点 ab9aecb1）。** 記録 handoff/integration/fix-giac-refused-221.md
+  - 断る表は 51（決まっていた 31 と、GS07 に形を足して見つけた 20）。R1-a は控えて戻す。R1-b は記録に手順。ページは案 (a)、test-giacrefused221 の GR01。
+  - 変えた所：bridge/giac-engine.cc、電話の Giac（22945de6）、page/app/0100（1 行）、10 言語の文 1 つ。計算エンジンは変えていない。
+- **（12-22 09:3x）見直し（bridge・cas.js・engine-bridge.js）を push した：review/qcalc-impl-all 0118c989。高 5・中 4・低 5。まだ直していない。** 高は全部 cas.js の toGiac（solve(x! = 6) が「x < 6 または x > 6」など）。
 - **（12-22 07:5x）全体試験（d545fd6f）が終わった：全部合格（試験の作りを直して流し直したものを含む）。** 記録 handoff/integration/full-test-2.2.1-d545fd6f.md（fix/full-test-harness-221 2db1a573）。
   - サニタイザー 0・0・0、エンジンの段 73/0（20 万桁 PASS）、engine-defs 32/32、giac-store 4/4、800 問 800/800、画面 212 job 1,655/0。
   - 止まったのは試験の作りだけ：core を読まない 3 本、BASE を受け取らない 6 本（run_all が渡していなかった）、段 3 の前の形で計算メモを読む 4 本。どれも直して流し直した。
