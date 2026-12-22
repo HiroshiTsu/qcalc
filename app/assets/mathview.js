@@ -759,7 +759,7 @@
       case 'abs': return { t: 'call', name: 'abs', args: [fromTree(n.x)] };
       case 'norm': return { t: 'norm', e: fromTree(n.x) };
       case 'matrix': return { t: 'mat', rows: n.rows.map((r) => r.map(fromTree)) };
-      case 'call': return Object.assign({ t: 'call', sure: true, name: n.inv ? n.name.replace(/^arc|^a(?=sin|cos|tan|sec|csc|cot)/, '') : n.name, args: drawnArgs(n, at) }, n.inv ? { inv: {} } : {});
+      case 'call': return Object.assign({ t: 'call', sure: true, name: n.inv ? n.name.replace(/^arc/, '') : n.name, args: drawnArgs(n, at) }, n.inv ? { inv: {} } : {});
       case 'pow': return { t: 'pow', a: at(7)(n.base), b: fromTree(n.exp) };
       case 'post': return { t: 'post', op: n.op, a: at(7)(n.x) };
       case 'neg': return { t: n.op === '+' ? 'pos' : 'neg', e: at(leads(n.x) ? 6 : 4)(n.x) };
