@@ -17,6 +17,14 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-22 23:10、レビュー担当）integration/2.2.1 は 7c87b404（束 z、CI 全部合格）。束 aa：review/integ-221-aa（054c59a5）を CI と全体試験の試し流し 4 回目（run 51076775824）に流した。手元の CI の段 89 は全部合格。次の枝の基点は aa。**
+  - aa ＝ z ＋ refactor/reading-symbols-221 a2135165（fix/bars-joined-221 a2f236db を含む。AB-1〜3・SL-1・3・4・6 高）＋ fix/page-failure-221 24f21322（round-zeros、physics を含む）＋ fix/convert-ignored-221 1556c756 ＋ refactor/ui-all-screens-221 bd000da8 ＋ feature/manual-last-221 b0b10457。重なる CI は止めた。
+  - QCalc実装：fix/factorial-221（NG-1 高・NG-2・3・7、「関数(…)!」を全部の関数で試す、SL-8 は案 B＝断る）。
+  - QCalc実装2：fix/drawing-rem-221（DR-1・DR-2）、symbols.test.ts の時間の見方。
+  - QCalc実装3：refactor/calculus-sweep-221（「変数が式にあるか」の型を総当たりで探し、1 か所にまとめる）。
+  - QCalc実装4：z と aa の差分の見直し（review/qcalc-impl4-night に足す）、そのあと公開メモの案（feature/notes-last-221）。
+  - QCalc実装5：feature/ui-230（2.3.0）。写真と PDF の合図は、上が全部入ってから送る。
+  - **朝にオーナーへ聞く：NG-4（`log₂ 8!`・`ln 5!` を ln(5!) と読むか）。**
 - **（12-22 22:00、レビュー担当）束 z：review/integ-221-z（7c87b404）＝ 束 y ＋ fix/tool-fields-221 8c8932b7（KN-1・KY-1・NT-1 高ほか）＋ 試験 1 行。** 束 y の CI は、変異の試験 2/3 が 1 つの漏れ（async.ts の待ち時間の計算）で落ちた。試験を足した。ほかの段は合格していた。手元の CI の段 88 は全部合格。**次の枝の基点は z。**
   - QCalc実装4：次は feature/manual-last-221（説明書 10 言語の文を今日の直しに合わせる）、そのあと別の目の見直し（束 v と z の差分、review/qcalc-impl4-night）。
   - QCalc実装：refactor/reading-symbols-221 の後に、APK の試しビルド（Java が変わったため）。
