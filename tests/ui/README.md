@@ -100,6 +100,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-readings220.js` | (2.2.0, D-054 S1, D-058, QCalc実装2) The symbols in the field: log without a base the natural logarithm, said; small Greek letters as letters (a defined one the user's), 6÷2 (1+2) and 6 ÷ 2 (1 + 2), 0⁰ with why, ≈ ≒ stopped with why, ¬(1 > 2) and ¬5, lb(8) and 5 lb, ₅C₂ log₂ ≦ ℯ, the polar graph with θ, your own physics formula with μ, a Greek variable in ∫ Σ lim d/dx; the notes in 10 languages, German at 360 px (RD01–RD13); (D-061 ①) ζ ψ β worked out as zeta, digamma, beta, θ(x) φ(n) σ(n) letters times the bracket, said (RD14) |
 | `test-failed-kept221.js` | (2.2.1, fix/failed-not-kept-221) What the engine did not answer is not kept as its answer: the steps when another way is chosen while they are checked (PG-2), a total of a table of the notes whose calculation was stopped or took too long (PG-3) |
 | `test-steps-angle221.js` | (2.2.1, fix/steps-angle-221) With degrees set, the steps of an integral kept in the history have the values the steps say (2 for ∫ sin(x) dx from 0 to π) |
+| `test-mem-refs221.js` | (2.2.1, fix/mem-refs-221) What M+ adds: #n and ans in the field, the answer of the line kept after = |
 
 ## Running them
 
@@ -214,6 +215,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-readings220.js` | （2.2.0、D-054 S1、D-058、QCalc実装2）入力欄の記号：底のない log は自然対数で、その表示。ギリシャ文字の小文字は文字（決めた文字はその値）。6÷2 (1+2) と 6 ÷ 2 (1 + 2)。0⁰ の理由。≈・≒ は理由を出して止める。¬(1 > 2) と ¬5。lb(8) と 5 lb。₅C₂・log₂・≦・ℯ。θ の極座標のグラフ、μ の自分の物理の公式、∫・Σ・lim・d/dx のギリシャ文字の変数。10 言語の表示、ドイツ語の 360 px（RD01〜RD13） |
 | `test-failed-kept221.js` | （2.2.1、fix/failed-not-kept-221）エンジンが答えなかった問いを、答えとして覚えない：確かめている間に別の解き方を選んだときの途中式（PG-2）、計算が止まった・時間切れになった計算メモの表の合計（PG-3） |
 | `test-steps-angle221.js` | （2.2.1、fix/steps-angle-221）度の設定で、積分の途中式を履歴に残したときの値が、途中式のとおり（∫₀^π sin(x) dx の 2） |
+| `test-mem-refs221.js` | （2.2.1、fix/mem-refs-221）M+ が足す値：入力欄の #n と ans、= の後に残した行の答え |
 
 ## 動かし方
 
