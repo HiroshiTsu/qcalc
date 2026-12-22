@@ -5,6 +5,7 @@
 1. **計算**：打った式 → normalizeExpr・engineForm → 計算エンジン。
 2. **数式の表示**（drawn）：打った式 → QMath.toTeX（mathview.js）→ QalcLatex.toExpr（mltex.js）→ 計算エンジン。
 3. **道具の f(x)**（tool）：fxParse（it.js）。x は 3 点。
+4. **画面が先に計算しない形**（asked）：gcd か lcm のある式を、engineForm を通さずにエンジンに聞く。画面の置き換えが答えを変えないことを見る（GC-1、2.2.1）。
 
 ```
 node tests/reading/reading-cross.cjs --n 3000 --seed 5     # 種を変えて流す

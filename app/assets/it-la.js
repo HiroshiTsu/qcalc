@@ -246,7 +246,7 @@
         return { ans: 'cos θ = ' + (ec ? show(ec.v, ec.approx) : S(c)), sub: TF('t.x.9c65fb', '(θ ≈ {0}°)', '（θ ≈ {0}°）', S(Math.acos(Math.max(-1, Math.min(1, c))) * 180 / Math.PI, 5).replace(/^≈ /, '')),
           steps: [TF('t.a-b.128642', 'a·b = {0}', 'a・b = {0}', S(dot)), TF('t.a-b.7a5fb8', '|a| = {0}, |b| = {1}', '|a| = {0}、|b| = {1}', S(na), S(nb)), TF('t.cos.124e3a', 'cos θ = {0} ÷ ({1} × {2}) = {3}', 'cos θ = {0} ÷ ({1} × {2}) = {3}', S(dot), S(na), S(nb), S(c))], answer: 'cos = ' + S(c) };
       } },
-    { k: 'root', label: T('t.bisection-newton.d911f8', 'Bisection, Newton', '二分法・ニュートン法'),
+    { k: 'root', fx: true, label: T('t.bisection-newton.d911f8', 'Bisection, Newton', '二分法・ニュートン法'),
       fields: [['f', 'f(x)', 'x^3 - 2x - 5', {}], ['m', T('t.method.883069', 'Method', '方法'), 'newton', { pick: [['bis', T('t.bisection.e4e227', 'Bisection', '二分法')], ['newton', T('t.newton.006b8c', 'Newton', 'ニュートン法')]] }], ['a', T('t.a-start-for-newton.e67b65', 'a (start for Newton)', 'a（ニュートン法の初期値）'), '2', {}], ['b', T('t.b-bisection.d1eff8', 'b (bisection)', 'b（二分法）'), '3', {}], ['tol', T('t.stop-when-the-change-is.f4ee8b', 'Stop when the change is under', '変化がこれより小さくなったら停止'), '1e-10', {}]],
       ex: [['x³ − 2x − 5', { f: 'x^3 - 2x - 5', a: '2', b: '3' }], ['√2: x² − 2', { f: 'x^2 - 2', a: '1', b: '2' }], ['cos x − x', { f: 'cos(x) - x', a: '0', b: '1' }]],
       hint: T('t.bisection-f-a-and-f-b-of.134225', 'Bisection: f(a) and f(b) of opposite signs; halve the interval keeping the sign change (slow but sure; the error halves each step). Newton: xₙ₊₁ = xₙ − f(xₙ)/f′(xₙ) (fast near the root; f′ by a small difference). The engine gives the root to compare.', '二分法：f(a) と f(b) が異符号；符号が変わる側を残して区間を半分に（遅いが確実、誤差は 1 回で半分）。ニュートン法：xₙ₊₁ = xₙ − f(xₙ)/f′(xₙ)（根の近くでとても速い。f′ は小さな差で求める）。比べる根はエンジンで求めます。'),
@@ -296,7 +296,7 @@
         return { ans: 'P(' + fshow(X) + ') = ' + fshow(val), sub: val.d !== 1n ? '(≈ ' + S(fnum(val)).replace(/^≈ /, '') + ')' : '', note: 'P(x) = ' + pTxt, steps: terms,
           blocks: [plot(fP, lo - pad, hi + pad, pts.map((p) => [fnum(p[0]), fnum(p[1])]).concat([[fnum(X), fnum(val)]]))], answer: 'P(' + ftext(X) + ') = ' + ftext(val) + '; P(x) = ' + pTxt };
       } },
-    { k: 'euler', label: T('t.euler-s-method.c0e444', 'Euler’s method', 'オイラー法'),
+    { k: 'euler', fx: true, label: T('t.euler-s-method.c0e444', 'Euler’s method', 'オイラー法'),
       fields: [['f', 'dy/dx = f(x, y)', 'x + y', {}], ['x0', 'x₀', '0', {}], ['y0', 'y₀', '1', {}], ['h', T('t.step-h.1e5d85', 'Step h', '刻み h'), '0.1', {}], ['xe', T('t.to-x.2ef081', 'To x', '終わりの x'), '1', {}], ['ex', T('t.exact-y-x-to-compare.2ff5a1', 'Exact y(x) to compare (optional)', '比べる正確な解 y(x)（なくてもよい）'), '2exp(x) - x - 1', {}]],
       ex: [["y' = x + y", { f: 'x + y', x0: '0', y0: '1', h: '0.1', xe: '1', ex: '2exp(x) - x - 1' }], ["y' = y (h = 0.25)", { f: 'y', x0: '0', y0: '1', h: '0.25', xe: '1', ex: 'exp(x)' }], [T('t.cooling.5569ac', 'Cooling', '冷却'), { f: '-0.2*(y - 20)', x0: '0', y0: '90', h: '1', xe: '10', ex: '20 + 70exp(-0.2x)' }]],
       hint: T('t.y-y-h-f-x-y-the-slope-at-the.8fd4df', 'yₙ₊₁ = yₙ + h·f(xₙ, yₙ): the slope at the start of each step. The error of one step is about h², at the end about h (halve h, halve the error). The improved method (Heun) is shown beside it.', 'yₙ₊₁ = yₙ ＋ h・f(xₙ, yₙ)：各刻みの最初の傾きで進みます。1 回の誤差は約 h²、最後では約 h（h を半分にすると誤差も約半分）。改良オイラー法（ホイン法）も並べます。'),
@@ -321,7 +321,7 @@
         return { ans: 'y(' + S(x, 6).replace(/^≈ /, '') + ') ≈ ' + S(y, 8).replace(/^≈ /, ''), sub: '(' + TF('t.steps.b491ad', '{0} steps', '{0} 回', N) + ')', note: exact ? TF('t.exact-error-of-euler-of-heun.c106dc', 'Exact {0}: error of Euler {1}, of Heun {2}', '正確な値 {0}：オイラー法の誤差 {1}、ホイン法の誤差 {2}', S(ey, 8), S(y - ey, 3), S(yh - ey, 3)) : '',
           blocks: [table(['n', 'x', T('t.euler.722e3c', 'Euler', 'オイラー'), T('t.heun.d328b2', 'Heun', 'ホイン'), T('t.exact.0cae74', 'Exact', '正確')], rows)], answer: "Euler y' = " + v.f + ': y(' + S(x, 6) + ') ≈ ' + S(y, 8) };
       } },
-    { k: 'integ', label: T('t.trapezoid-simpson.ee0524', 'Trapezoid, Simpson', '台形・シンプソン'),
+    { k: 'integ', fx: true, label: T('t.trapezoid-simpson.ee0524', 'Trapezoid, Simpson', '台形・シンプソン'),
       fields: [['f', 'f(x)', 'exp(-x^2)', {}], ['a', 'a', '0', {}], ['b', 'b', '1', {}], ['n', T('t.intervals-n.9be135', 'Intervals n', '区間の数 n'), '4', { mode: 'numeric' }]],
       ex: [['e^(−x²), 0–1', { f: 'exp(-x^2)', a: '0', b: '1', n: '4' }], ['x³, 0–2', { f: 'x^3', a: '0', b: '2', n: '2' }], ['sin x, 0–π', { f: 'sin(x)', a: '0', b: 'pi', n: '6' }], ['1/x, 1–2', { f: '1/x', a: '1', b: '2', n: '10' }]],
       hint: T('t.trapezoid-h-f-2-f-f-f-2.59109e', 'Trapezoid: h·(f₀/2 + f₁ + … + fₙ₋₁ + fₙ/2), error about h². Simpson (n even): h/3·(f₀ + 4f₁ + 2f₂ + 4f₃ + … + fₙ), error about h⁴ — exact for polynomials up to x³. The exact value by the engine’s integral.', '台形公式：h・(f₀/2 + f₁ + … + fₙ₋₁ + fₙ/2)、誤差は約 h²。シンプソンの公式（n は偶数）：h/3・(f₀ + 4f₁ + 2f₂ + 4f₃ + … + fₙ)、誤差は約 h⁴（3 次までの多項式なら正確）。正確な値はエンジンの積分で求めます。'),

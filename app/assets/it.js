@@ -5741,7 +5741,9 @@
       for (const b of r.blocks || []) if (b) out.append(b);
       if (lk) { if (lkAll(lk).length) lightUp(lk); else lk = ''; }
     }, 250);
-    node.append(m.ex && m.ex.length ? exampleRow(m.ex, (vals) => { set(vals); run(); }) : '', ...rows, msg, out, m.hint ? el('div', { class: 'form-hint', text: m.hint }) : '');
+    node.append(m.ex && m.ex.length ? exampleRow(m.ex, (vals) => { set(vals); run(); }) : '', ...rows,
+      // ((2.2.1, FX-G) f(x) of the numerical tools: its log is log10, the calculator's log(x) the natural one: said under the fields)
+      m.fx ? el('div', { class: 'form-hint', 'data-fxlog': '1', text: 'log = ' + T('t.common-logarithm-base-10.f827ff', 'Common logarithm (base 10)', '常用対数（底は 10）') }) : '', msg, out, m.hint ? el('div', { class: 'form-hint', text: m.hint }) : '');
     return { node, run, get, set: (v) => { set(v); run(); }, ins };
   }
   // ((2.0.0, the review of 12-07 14:38, 5) Infinity or NaN anywhere in what a mode would show (the words of JavaScript: shown values use ∞)

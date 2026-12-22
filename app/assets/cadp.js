@@ -863,9 +863,12 @@ function CADP() {
       // 180° may be written on either side of it: a whole band was 353° now and then)
       const turns = [-1, 0, 1].flatMap((k) => spans.map(([a0, a1]) => [a0 + 2 * Math.PI * k, a1 + 2 * Math.PI * k])).sort((p, q) => p[0] - q[0]);
       const from = spans.reduce((m, x) => Math.min(m, x[0]), Infinity);
-      let gap = 0, reach = -Infinity;
-      for (const [a0, a1] of turns) { if (reach >= from && reach < from + 2 * Math.PI) gap = Math.max(gap, a0 - reach); reach = Math.max(reach, a1); }
+      let gap = 0, reach = -Infinity, first = from;
+      for (const [a0, a1] of turns) { if (reach >= from && reach < from + 2 * Math.PI && a0 - reach > gap) { gap = a0 - reach; first = a0; } reach = Math.max(reach, a1); }
       const ts = pts.map((p) => (p[0] - C.c[0]) * ax[0] + (p[1] - C.c[1]) * ax[1] + (p[2] - C.c[2]) * ax[2]);
+      // (CD-a: where it begins and ends along the axis, and where it begins around it, with a direction a little further on)
+      const along = (t) => [0, 1, 2].map((k) => C.c[k] + t * ax[k]), side = (a) => [0, 1, 2].map((k) => Math.cos(a) * C.u[k] + Math.sin(a) * C.w[k]);
+      f.at = { ends: [along(Math.min(...ts)), along(Math.max(...ts))], around: [side(first), side(first + 0.1)] };
       Object.assign(f, { kind: 'cyl', r: snapR(C.r, C.dev, q), axis: ax, c: C.c, hole: inward < 0, sweep: gap < 1e-6 ? 2 * Math.PI : 2 * Math.PI - gap, flat: C.r * flat, len: Math.max(...ts) - Math.min(...ts) });
     }
     // the edges: pieces of triangles of two faces, joined into lines
@@ -985,12 +988,23 @@ function CADP() {
     for (const f of F) if (f.kind === 'sph' && !f.exact && !FE[f.id].some((i) => !crumb(f, edges[i])) && Math.abs(f.area / (4 * Math.PI * f.r * f.r) - 1) < 0.02) { f.areaT = f.area; f.area = 4 * Math.PI * f.r * f.r; f.exact = true; f.va = [0, 0, 0]; f.t01 = [-f.r, f.r]; }
     // the holes: cylinders looking toward their axis, one hole for each axis and radius (a hole may be two faces)
     const sameRound = (h, f) => Math.abs(h.r - f.r) <= Math.max(1e-7 * Math.max(1, f.r), 2 * rt(f.r)) && (Math.abs(Math.abs(h.axis[0] * f.axis[0] + h.axis[1] * f.axis[1] + h.axis[2] * f.axis[2]) - 1) < 1e-9 || parL(h.axis, f.axis, Math.max(h.len, f.len))) && (() => { const d = [f.c[0] - h.c[0], f.c[1] - h.c[1], f.c[2] - h.c[2]], t = d[0] * h.axis[0] + d[1] * h.axis[1] + d[2] * h.axis[2]; return Math.hypot(d[0] - t * h.axis[0], d[1] - t * h.axis[1], d[2] - t * h.axis[2]) <= Math.max(1e-7 * size, 4 * gtol); })();
-    const holes = [];
+    // ((2.2.1, CD-a of handoff/reviews/qcalc-impl2-221c-impl4.md, the owner's decision) one hole for the faces of one axis and radius that touch along
+    // it, and only when they go all the way around together. Until then the angles of all of them were added: two holes with a keyway (330°) in two
+    // ears were one hole all around, and a rounded inside corner (90°) was a hole too)
+    const holes = [], bores = [];
     for (const f of F) {
       if (f.kind !== 'cyl' || !f.hole) continue;
-      const same = holes.find((h) => sameRound(h, f));
-      if (same) { same.faces.push(f.id); same.sweep += f.sweep; same.len = Math.max(same.len, f.len); }
-      else holes.push({ r: f.r, axis: f.axis, c: f.c, faces: [f.id], sweep: f.sweep, len: f.len });
+      const same = bores.find((b) => sameRound(b[0], f));
+      if (same) same.push(f); else bores.push([f]);
+    }
+    for (const b of bores) {
+      const h = b[0], ax = h.axis, on = (p) => (p[0] - h.c[0]) * ax[0] + (p[1] - h.c[1]) * ax[1] + (p[2] - h.c[2]) * ax[2], tol = Math.max(1e-6 * size, 4 * gtol);
+      const parts = b.map((f) => { const [p, q] = f.at.ends.map(on); return { f, t0: Math.min(p, q), t1: Math.max(p, q) }; }).sort((p, q) => p.t0 - q.t0), runs = [];
+      for (const p of parts) { const l = runs[runs.length - 1]; if (l && p.t0 <= l.t1 + tol) { l.fs.push(p.f); l.t1 = Math.max(l.t1, p.t1); } else runs.push({ fs: [p.f], t0: p.t0, t1: p.t1 }); }
+      for (const l of runs) {
+        const sweep = coverOf(l.fs, h);
+        if (sweep > 2 * Math.PI * (1 - 1e-6)) holes.push({ r: h.r, axis: ax, c: h.c, faces: l.fs.map((f) => f.id), sweep, len: l.t1 - l.t0 });
+      }
     }
     // ((2.0.0, the review of 12-07, 3) the outside round faces all around (a shaft, a boss), one for each axis and radius, as the holes
     const bosses = [];
@@ -999,9 +1013,24 @@ function CADP() {
       const same = bosses.find((h) => sameRound(h, f));
       if (same) { same.faces.push(f.id); same.len += f.len; } else bosses.push({ r: f.r, d: 2 * f.r, axis: f.axis, c: f.c, faces: [f.id], len: f.len });
     }
-    for (const f of F) delete f.pts;
+    for (const f of F) { delete f.pts; delete f.at; }
     const edgesK = edges.filter((e) => !(F[e.f[0]] && F[e.f[0]].kind === 'sph' && crumb(F[e.f[0]], e)));
-    return { faces: F, edges: edgesK, holes: holes.map((h) => Object.assign(h, { d: 2 * h.r, full: h.sweep > 2 * Math.PI * (1 - 1e-6) })), bosses };
+    return { faces: F, edges: edgesK, holes: holes.map((h) => Object.assign(h, { d: 2 * h.r, full: true })), bosses };
+  }
+  // (CD-a) how far around the axis of h the round faces fs go together: the turn less the gaps between them (one below 0.00001 is none)
+  function coverOf(fs, h) {
+    const [u, w] = h.at.around, k = u[0] * w[0] + u[1] * w[1] + u[2] * w[2], v = [0, 1, 2].map((i) => w[i] - k * u[i]), T = 2 * Math.PI; // (u and v: two directions across the axis)
+    const angle = (d) => Math.atan2((d[0] * v[0] + d[1] * v[1] + d[2] * v[2]) / Math.hypot(v[0], v[1], v[2]), d[0] * u[0] + d[1] * u[1] + d[2] * u[2]), turn = (a) => a - T * Math.floor(a / T);
+    const arcs = [];
+    for (const f of fs) {
+      if (f.sweep > T * (1 - 1e-6)) return T;
+      const a = angle(f.at.around[0]), ahead = turn(angle(f.at.around[1]) - a) < Math.PI, a0 = turn(ahead ? a : a - f.sweep);
+      arcs.push([a0, a0 + f.sweep], [a0 + T, a0 + T + f.sweep]);
+    }
+    arcs.sort((p, q) => p[0] - q[0]);
+    let reach = arcs[0][1], gaps = 0;
+    for (const [a0, a1] of arcs) { if (a0 > arcs[0][0] + T) break; if (a0 - reach > 1e-5) gaps += a0 - reach; reach = Math.max(reach, a1); }
+    return T - gaps;
   }
   // ((2.0.0, the review of 12-07) a sphere through the points: centre and radius (the algebraic fit, about the mean) and the largest
   // distance from it
