@@ -2,6 +2,7 @@
 //   UF01 a tool with nothing typed asks for its values in gray and marks no box; a wrong value is still red (UI-03)
 //   UF02 while a panel, a sheet or the menu is open, what is under it is inert, it has a name and the focus; back in the field after (UI-13)
 //   UF03 the hint of the axes of the 2D graph goes with the graph (UI-08)
+//   UF05 closing a sheet over a tool does not give the focus back to a box (the phone's keyboard)
 //   UF04 lines being chosen: every answer whole at 360 px, and as wide as before after "Done" (UI-02)
 const { chromium } = require('playwright');
 const lib = require('./lib-review210.js');
@@ -29,6 +30,14 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
   await p.tap('#btn-hist'); await sleep(400); r.sheet = await top();
   await p.evaluate(() => window.qalcBack()); await sleep(400); r.after2 = await top();
   C.check('UF02', 'the menu, a panel, a sheet: the rest inert, a name, the focus; then the field', [r.menu, r.settings, r.sheet].every((x) => x.app && x.name && x.inside) && [r.start, r.after, r.after2].every((x) => !x.app && x.field), r);
+  // a box of a tool with the focus, a sheet over it closed: the box is not given the focus again (the phone's keyboard would open)
+  await H.tool('loan'); await H.fill({ amount: '1000', rate: '1', years: '2' });
+  await p.evaluate(() => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(); P.querySelector('input').focus(); P.querySelector('.geo-row').click(); });
+  await sleep(500);
+  const over = await top();
+  await p.evaluate(() => window.qalcBack()); await sleep(400);
+  const kb = await p.evaluate(() => { const a = document.activeElement; return { tag: a.tagName, inPanel: !!a.closest('.panel.open') }; });
+  C.check('UF05', 'a sheet over a tool closed: the focus in the tool, not in a box that opens the keyboard', over.inside && kb.inPanel && kb.tag !== 'INPUT', { over, kb });
   await p.evaluate(() => { localStorage.removeItem('qalc.revhint'); });
   await p.evaluate(async () => { window.qalcOpen('tools'); await new Promise((q) => setTimeout(q, 400)); document.querySelector('.panel.open .tool-row[data-tool="revolution"]').click(); });
   const toast = () => p.evaluate(() => { const t = document.getElementById('toast'); return t.classList.contains('show') ? t.textContent : ''; });

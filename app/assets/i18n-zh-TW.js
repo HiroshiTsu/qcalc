@@ -163,6 +163,7 @@
     "t.could-not-calculate-the.882729": "無法計算（符號計算（Giac）以弧度計算，請將角度設為弧度）",
     "t.could-not-calculate.106414": "無法計算（內部發生問題，可以進行下一個計算）",
     "t.could-not-calculate-it-took.393822": "無法計算（用 Giac 也超過時間限制）",
+    "t.could-not-calculate-the.a2db03": "無法計算（函數 {0} 不能在 QCalc 中使用）",
     "t.could-not-calculate-the.4172e2": "無法計算（極限不存在）",
     // 2.1.0 fix/interior-pole
     "t.the-integral-diverges-is-a.255e28": "積分發散（{0} = {1} 是區間內的極點）",

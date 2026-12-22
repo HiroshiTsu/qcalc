@@ -811,7 +811,7 @@
         }
       };
       // the number of a line: what can be done with the line (a reference to it in the line being edited, insert, move, delete)
-      const lineSheet = async (i) => { // await-ok: what the user chose in the sheet
+      const lineSheet = async (i) => { // await-ok(1): what the user chose in the sheet
         const L = memo().lines, f = N.focus, acts = [];
         if (f !== null && f > i && f < L.length) acts.push(['ref', trf('t.write-in-line.b87763', 'Write #{0} in line {1}', '{1} 行目に #{0} を書く', i + 1, f + 1), 'accent']);
         acts.push(['above', tr('t.insert-a-line-above.776fb4', 'Insert a line above', '上に行を入れる')], ['below', tr('t.insert-a-line-below.74fc99', 'Insert a line below', '下に行を入れる')]);
@@ -1298,7 +1298,7 @@
       const lock = () => (PRO_GATES.notes === 'pro' && !hasPro() ? '  ⭐ Pro' : '');
       const titleIn = el('input', { inputmode: 'text', 'aria-label': tr('t.name-of-the-memo.f0af6e', 'Name of the memo', 'メモの名前') });
       titleIn.addEventListener('input', () => { memo().title = titleIn.value.trim() || tr('t.memo.1fd79b', 'Memo', 'メモ'); save(); fillPick(); });
-      const delBtn = tapButton({ class: 'btn', text: tr('t.delete-this-memo.9cf520', 'Delete this memo', 'このメモを消す') }, async () => { // await-ok: the memo deleted after the user confirmed it
+      const delBtn = tapButton({ class: 'btn', text: tr('t.delete-this-memo.9cf520', 'Delete this memo', 'このメモを消す') }, async () => { // await-ok(1): the memo deleted after the user confirmed it
         const k = await sheet(tr('t.delete-this-memo.fe019c', 'Delete this memo?', 'このメモを消しますか？'), [['del', tr('t.delete.f6fdbe', 'Delete', '消す'), 'danger']]);
         if (k !== 'del') return;
         N.memos = N.memos.filter((m) => m.id !== N.cur);
@@ -1309,7 +1309,7 @@
       // or one line into the input field; (1.16.0) a CSV file with two columns or more also as a table (its first row: the
       // names of the columns; QCalc Pro, as tables are); ((2.0.1) true when the lines went into a memo: not when the sheet was
       // closed, a Pro feature was asked for, the memo was full, or the line went into the input field)
-      p.importLines = async (got) => { // await-ok: the lines the user chose to put in, after the sheet
+      p.importLines = async (got) => { // await-ok(1): the lines the user chose to put in, after the sheet
         // (P1: values pasted into the input field go into the example memo of a first start, as into an empty memo)
         const example = got.pasted && N.memos.length === 1 && !isTable() && JSON.stringify(memo().lines) === JSON.stringify(NOTE_EX()[0][1].map(decSign));
         const L = memo().lines, empty = example || (!isTable() && L.every((l) => !String(l).trim())), n = got.lines.length;

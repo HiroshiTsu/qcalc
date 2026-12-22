@@ -140,7 +140,7 @@
     if (store.get('qalc.revhint', false)) return;
     store.persist('qalc.revhint', true);
     // ((2.2.1, UI-08) only over the graph: until then it stayed up to 6 s over the tool or the calculator opened next, and covered its boxes)
-    const node = panels.plot && panels.plot.node, up = () => !!node && node.classList.contains('open');
+    const node = Array.from(document.querySelectorAll('.panel.open')).pop(), up = () => !!node && node.classList.contains('open');
     setTimeout(() => {
       if (!up()) return;
       const say = tr('t.tap-an-axis-to-turn-around.be72e7', 'Tap an axis to turn around it. Drag an edge ↔ to change the range.', '軸をタップすると、回す軸が変わります。端の ↔ をドラッグすると、範囲が変わります');

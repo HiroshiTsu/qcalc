@@ -744,7 +744,7 @@
     const w = l.clientWidth, src = l._mathSrc;
     if (!src || !w || l._mjw === w || MJ.error) return;
     l._mjw = w;
-    mjChain = mjChain.then(async () => { // await-ok: checked after its wait: the element is still there with the same source and width
+    mjChain = mjChain.then(async () => { // await-ok(2): checked after its wait: the element is still there with the same source and width
       let J;
       try { J = await mjLoad(); } catch (e) { return; }
       if (!l.isConnected || l._mathSrc !== src || l._mjw !== w) return;

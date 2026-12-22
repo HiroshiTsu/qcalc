@@ -8,8 +8,17 @@
 # setting that blocks actions not pinned by SHA is done with the owner.
 name: check
 
+# (2.2.1, the reviewer 12-22 10:2x: five branches at once waited up to 15 minutes for a runner, and a push of only a record ran everything
+# again and cancelled the run of the code before it) not for a push that changes only records (Markdown under handoff/, ui-review/); the
+# generated lists of handoff/refactor/ are checked, so a change there runs. The branch is integrated when the run of its last commit with
+# code passed and only records came after it.
 on:
   push:
+    paths:
+      - '**'
+      - '!handoff/**/*.md'
+      - '!ui-review/**'
+      - 'handoff/refactor/**'
   pull_request:
 
 permissions:
@@ -133,6 +142,8 @@ jobs:
         run: node --test tests/refactor/k2-ask-commit.cjs
       - name: stage 3 of the refactoring (K4, WW-2, N-2) every save through store.persist with its kind, typed values kept with their number format, the derived caches and the version of the definitions
         run: node --test tests/refactor/k4-fresh-persist.cjs
+      - name: What is kept in the same number format is read letter by letter in the 10 languages, words and dates in every format, what 2.2.0 kept too (2.2.1, UP-1 and UP-2; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/persist-words-221.cjs
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
         run: node core/tools/ratchet.mjs
       - name: The TypeScript errors of app.js (checkJs) may not go up (2.2.0)
@@ -151,6 +162,8 @@ jobs:
         run: python3 -I manual/build.py --check
       - name: The core build refuses every import and export it does not know
         run: node tests/refactor/build-core-guard.mjs .
+      - name: The app's Java on a computer - the engines' processes (stop, ans given back), the purchases, the saved state and its generations, AR measuring (2.2.1, T8 of appendix D; QCalc実装3)
+        run: bash tests/java/run.sh
       - name: check6-strict (ChatGPT's sixth review, exit code)
         run: node tests/review6/check6-strict.cjs .
       - name: How near the job is to its 15 minutes, and the core script to its budget (T3 of appendix C)

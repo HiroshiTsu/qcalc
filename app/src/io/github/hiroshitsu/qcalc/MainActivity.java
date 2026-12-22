@@ -655,6 +655,7 @@ public class MainActivity extends Activity {
                 if ("dark".equals(a) || "light".equals(a)) return a;
             }
         } catch (Exception ignored) {
+            // (settings that cannot be read: the phone's own setting)
         } finally {
             StrictMode.setThreadPolicy(policy);
         }
@@ -801,6 +802,7 @@ public class MainActivity extends Activity {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(other)));
             } catch (Exception ignored) {
+                // (no browser either: nothing opens)
             }
         }
     }
@@ -987,7 +989,7 @@ public class MainActivity extends Activity {
     private String readPendingSave() {
         synchronized (saveLock) {
             File f = new File(getCacheDir(), PENDING_SAVE);
-            if (!f.isFile() || f.length() > 4L * MAX_SAVE || System.currentTimeMillis() - f.lastModified() > 24L * 3600 * 1000) return null;
+            if (!f.isFile() || f.length() > 4L * MAX_SAVE || System.currentTimeMillis() - f.lastModified() > 24L * 3600 * 1000) return null; // clock-ok: against the time of a file
             try {
                 java.io.FileInputStream in = new java.io.FileInputStream(f);
                 try {
@@ -1372,6 +1374,7 @@ public class MainActivity extends Activity {
                 o.put("dark", isSystemDark()); // the phone's setting; the page applies its own setting
                 o.put("fontScale", (double) getResources().getConfiguration().fontScale); // the phone's font size (1.12.0)
             } catch (Exception ignored) {
+                // (what could be read is given)
             }
             return o.toString();
         }
@@ -1394,6 +1397,7 @@ public class MainActivity extends Activity {
                     android.content.pm.ConfigurationInfo ci = am != null ? am.getDeviceConfigurationInfo() : null;
                     if (ci != null) o.put("gles", ci.getGlEsVersion());
                 } catch (Exception ignored) {
+                    // (not known: the page leaves it out)
                 }
                 // the Vulkan version of the hardware (android.hardware.vulkan.version: major << 22 | minor << 12 | patch), and its level
                 int vk = 0, vkLevel = -1;
@@ -1419,6 +1423,7 @@ public class MainActivity extends Activity {
                     PackageInfo ar = getPackageManager().getPackageInfo("com.google.ar.core", 0);
                     o.put("arcore", ar.versionName);
                 } catch (Exception ignored) {
+                    // (not installed)
                 }
                 // ((2.1.0, feature/ar-filament, D-026) whether this build has Filament for the AR screen (its classes and libfilament-jni.so)
                 try {
@@ -1430,6 +1435,7 @@ public class MainActivity extends Activity {
                 // ((2.1.0, feature/filament-viewer, D-027) whether this build has the realistic view (Filament and gltfio)
                 o.put("realview", Real.built());
             } catch (Exception ignored) {
+                // (what could be read is given)
             }
             return o.toString();
         }
@@ -1700,7 +1706,7 @@ public class MainActivity extends Activity {
                             if (!dir.isDirectory() && !dir.mkdirs()) throw new IllegalStateException("dir");
                             File[] old = dir.listFiles();
                             if (old != null) for (File f : old) if (ShareFiles.isName(f.getName())) f.delete();
-                            final String name = ShareFiles.nameFor(mime, System.currentTimeMillis());
+                            final String name = ShareFiles.nameFor(mime, System.currentTimeMillis()); // clock-ok: a name
                             FileOutputStream out = new FileOutputStream(new File(dir, name));
                             try {
                                 out.write(bytes);

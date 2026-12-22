@@ -296,14 +296,41 @@
   // ((2.2.1, T2b, the owner's decision of 12-22) what line i uses: the core's reading of its text and the engine's, asked when the line was
   // kept (askUses, 0070; when e is still its text): zqπ uses zq and ansα ans, which the core reads as one word each
   const keptUses = (e, i) => QalcCore.lex.lineUses(e, history[i] && history[i].expr === e ? history[i].uses : null);
+  // ((2.2.1, T2b-4 and T2b-5 of QCalc実装2's review handoff/reviews/qcalc-impl2-221b.md) one question about the text e of line h, with the
+  // line's settings (opts), as its calculation (until then the engine's defaults). The answer; false when the engine answered that it
+  // cannot read the text; undefined when it gave none (no reply, stopped, started again): asked again later, 3 times at most for one text
+  // (until then such a line had uses: false for good, and was read by the core alone)
+  const USES_NO_REPLY = ['timeout', 'cancelled', 'crash', 'engine', 'absent'];
+  const usesTries = new WeakMap();
+  async function askUsesOf(e, h) {
+    const t = usesTries.get(h), n = t && t.e === e ? t.n + 1 : 1; // (the questions about this text, counted before it is sent)
+    usesTries.set(h, { e, n });
+    let r = null;
+    try { r = await Bridge.send('uses', { expr: QalcCore.lex.usesText(e), opts: optsFor(e, lineOpts(h)), timeout: 5000 }); } catch (x) { r = null; }
+    if (r && r.ok && Array.isArray(r.names)) return { names: r.names.filter((n) => typeof n === 'string').slice(0, 200), ans: (Array.isArray(r.ans) ? r.ans : []).filter((a) => [1, 2, 3, 4, 5].indexOf(a) >= 0) };
+    return r && !r.timeout && !r.restart && USES_NO_REPLY.indexOf(r.code) < 0 || n >= 3 ? false : undefined;
+  }
+  // ((2.2.1, T2b-2 and T2b-3 of QCalc実装2's review 221b) a word of the core's reading in which the engine may read more: a name of names
+  // inside it (zqπ, bqub), or ans inside it (ansπ). A line with such a word and no answer of the engine yet (a line of a history read
+  // back, of before 2.2.1, or not answered yet) is asked when it matters: a line above it edited, or the line worked out. Until then it was
+  // read by the core alone: bqub + 0 stayed 30 after bq was edited, with no question about the lines below
+  const mayHide = (e, names) => QalcCore.lex.namesIn(e).some((w) => (w.indexOf('ans') >= 0 && !/^ans[1-9]?$/.test(w)) || Array.from(names).some((nm) => nm !== w && w.indexOf(nm) >= 0));
+  async function fillUses(h) { const e = h.expr, got = await askUsesOf(e, h); if (got !== undefined && h.expr === e && h.uses === undefined) h.uses = got; }
+  // what line h uses when its text is e (e: also a text it is edited into): what it keeps, else the engine asked now when a word may hide
+  async function usesNow(h, e) {
+    if (h && h.expr === e && h.uses !== undefined) return h.uses;
+    if (!h || !mayHide(e, [])) return null;
+    if (h.expr === e) { await fillUses(h); return h.uses || null; }
+    return (await askUsesOf(e, h)) || null;
+  }
   // the expression of line i with ans (ans2 …) as the results of the lines above it then (not the newest ans)
   // (1.16.0, feature/hist-excel) "#12" in the expression of line i: the answer of line 12 as the history has it now, or the
   // error (a line that is gone, or not above line i)
   const refsAt = (expr, i, prec) => expandHistRefs(expr, history[i] ? history[i].n : histNo + 1, prec);
   // ((2.1.0, fix/ans-tool-lines, B-10 A02) the error when ans (ans2 …) of line i is a line no longer in the history (deleted, cleared or
   // gone past 300 lines): it is not worked out again with the ans of now, as "#12" of a line deleted; or null
-  function ansGone(expr, i) {
-    for (const d of keptUses(expr, i).ans) { // ((T2b) also an ans the engine reads in a word: ansα
+  function ansGone(expr, i, u) {
+    for (const d of (u || keptUses(expr, i)).ans) { // ((T2b) also an ans the engine reads in a word: ansα
       const a = ansOf(history[i], i, d);
       if (!a || a.gone !== undefined) return trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', a ? a.gone : '?');
       const p = history[a.k];
@@ -354,18 +381,27 @@
     // ((2.2.0, ChatGPT's 2nd review, QRF-56) the line itself: a line above deleted while the lines it uses are worked out again moves its place
     const target = history[i];
     if (lineRefs(expr).length) await refineRefs(expr, own, prec, clock.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
+    const u = QalcCore.lex.lineUses(expr, await usesNow(target, expr)); // ((T2b-3) asked now when not known: a line edited into ansπ
     i = history.indexOf(target);
     if (i < 0) return { error: trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', own) };
     const rx = refsAt(expr, i, prec);
     if (rx.error) return { error: rx.error };
-    const gone = ansGone(expr, i); // ((2.1.0, B-10 A02))
+    const gone = ansGone(expr, i, u); // ((2.1.0, B-10 A02))
     if (gone) return { error: gone };
     const ex = applyUnc(withAns(expr, i, prec), history[i] && history[i].unc); // ((2.0.0, 0-A-2) its approximate decimals, as when it was made)
     // ((2.2.1, T2b) an ans the engine reads in a word of the line (ansα: ans × α), which its text cannot show: no value can be put in
     // the text for it, so the engine's ans is made that of the line's own first (ans only: set_ans); until then it took the ans of now
-    if (keptUses(expr, i).hidden.indexOf(1) >= 0) { const k = ansIdx(i, 1), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
-    const opts = optsFor(expr, lineOpts(history[i]));
-    const r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.commit('calc', { expr: ex, opts, timeout: timeLimit() * 1000, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts)), rx.notes); // ((2.1.0, LOW-5) and Giac
+    // ((T2b-1 of QCalc実装2's review 221b) and given back after it, whatever way it ended: the engine's ans is the newest line's again (until
+    // then the ans given was left: 5, ansπ, 100, line 1 edited to 6, and ans + 0 was 6, not 100)
+    let moved = false;
+    if (u.hidden.indexOf(1) >= 0) { const k = ansIdx(i, 1), a = k >= 0 ? ansBack(history[k]) : null; if (a) { await Bridge.send('set_ans', a); moved = true; } }
+    const opts = optsFor(expr, lineOpts(target));
+    let r;
+    try {
+      r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.commit('calc', { expr: ex, opts, timeout: timeLimit() * 1000, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts)), rx.notes); // ((2.1.0, LOW-5) and Giac
+    } finally {
+      if (moved) { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
+    }
     if (r.ok && r.result && !r.timeout) await withNotes(r, expr);
     if (!r.ok || r.timeout || !r.result) {
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
@@ -403,7 +439,17 @@
   }
   // the lines below line i that go on from it (or from a line that does): ans of a changed line above, or a name that a
   // changed line defines (until a line defines it again)
-  function editDependents(i, names) {
+  // ((T2b-2, T2b-3) the lines below with a word in which the engine may read more and no answer of the engine yet (ask): asked first, then
+  // read again with their answers (each line asked once for one edit)
+  async function editDependents(i, names) {
+    const tried = new Set(); // cache-ok: work (one edit)
+    for (;;) {
+      const ask = [], list = dependentsOf(i, new Set(names), ask, tried);
+      if (!ask.length) return list;
+      for (const h of ask) { tried.add(h); await fillUses(h); }
+    }
+  }
+  function dependentsOf(i, names, ask, tried) {
     const changed = new Set([i]), list = [];
     // (1.16.0, feature/hist-excel: and "#12" of a changed line, by its number)
     const changedNo = new Set([history[i] && history[i].n]);
@@ -414,6 +460,7 @@
       // (5'3": what follows is not hidden), and 2budget uses budget (until then the name had to follow a character that is no digit)
       // ((2.2.1, T2b) and the engine's reading of the line when it was kept: zqπ uses zq, ansα ans (QalcCore.lex.lineUses)
       const e = history[j].expr, dn = defName(e), u = QalcCore.lex.lineUses(dn ? String(e).replace(/^[^=]*=/, '') : e, history[j].uses), used = u.names;
+      if (history[j].uses === undefined && !history[j].tool && !tried.has(history[j]) && mayHide(e, names)) ask.push(history[j]);
       const dep = u.ans.some((n) => changed.has(ansIdx(j, n))) || Array.from(names).some((nm) => used.indexOf(nm) >= 0) || lineRefs(e).some((n) => changedNo.has(n)); // ((2.1.0, B-10 A02) ans as the engine had it
       if (dep) changedNo.add(history[j].n);
       if (dep) { changed.add(j); list.push(j); if (dn) names.add(dn); } else if (dn) names.delete(dn);
@@ -496,11 +543,12 @@
   // "=" while a line is edited: that line gets the new expression and result (s: the fields of recalcLine)
   // (raw, typed: the field and its expression when = was pressed, from commit; fg: the generation of the field's lane then, 2.2.1 stage 2:
   // the field typed in after = is told by it, also when the same text is typed again)
-  async function applyHistEdit(h, s, raw, typed, fg) { // await-ok: part of = (committing): after its wait it checks the line edited and the field's lane
+  async function applyHistEdit(h, s, raw, typed, fg) { // await-ok(9): part of = (committing): after its wait it checks the line edited and the field's lane
     // ((2.2.0, ChatGPT's 2nd review, QRF-63) the answer comes back after the field was typed in again, the line deleted or another one
     // edited: the history and what was typed stay, and the names it touched are as the history has them (until then the field was emptied,
     // and 99 typed meanwhile was lost)
-    if (raw !== undefined && (!histEdit || histEdit.h !== h || !history.includes(h) || !exprEl.gen.current(fg))) {
+    const left = () => raw !== undefined && (!histEdit || histEdit.h !== h || !history.includes(h) || !exprEl.gen.current(fg));
+    if (left()) {
       await engineAsHistory(false, new Set([defName(h.expr), defName(typed)].filter(Boolean)));
       return;
     }
@@ -515,7 +563,17 @@
     // lines below were saved while the question was open (closed then: 4 and 3, with no note). Cancel: nothing changes, the line is still
     // edited with the new expression in the field; the history changed meanwhile: the same. The lines below get the note first, and lose it
     // as they are worked out again
-    const deps = editDependents(i, new Set(names));
+    const below = history.slice(i);
+    const deps = await editDependents(i, new Set(names));
+    // ((2.2.1, T2b-6, the reviewer 12-22 09:14) the same check again after this wait (the engine asked about the lines below): the field
+    // typed in, Cancel, or the lines moved (one above deleted): nothing changes, and the engine is as the history has it. Until then the
+    // text typed was emptied, the question came after Cancel, and with a line above deleted the lines below kept old answers with no word
+    const gone = left();
+    if (gone || history.indexOf(h) !== i || below.some((x, k) => history[i + k] !== x)) {
+      await engineAsHistory(isAnsNow(h), touched);
+      if (!gone) toast(tr('t.nothing-changed-still.47ff6e', 'Nothing changed: still editing the line', '何も変えていません（直している途中に戻しました）'), 2500);
+      return;
+    }
     const depLines = deps.map((j) => history[j]);
     let done = 0, stopped = 0, a = null, loopToast = false;
     if (deps.length) {
@@ -589,8 +647,11 @@
             failedRows.add(d); failNo.set(d.n, root); if (dn0) failNames.set(dn0, d.n);
             continue;
           }
-          const n = await recalcLine(j, d.expr);
+          const e0 = d.expr, n = await recalcLine(j, e0);
           if (!history.includes(d)) continue;
+          // ((2.2.1, OV-1) the line edited by the user while it was worked out again (a slow one: Giac): it stays as edited, and Undo of
+          // this edit leaves it. Until then the answer of its old expression took its place: 100 + 1 went back to bq + 2
+          if (d.expr !== e0) { before.delete(d); continue; }
           if (stop && n.error) { d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]); stopped++; continue; } // ((HV-5) stopped on it)
           if (n.error) { d.msgs = [{ type: 'error', text: trf('t.not-worked-out-again.638fc4', 'Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failedRows.add(d); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
           const dn = defName(d.expr); if (dn) touched.add(dn);
@@ -862,7 +923,9 @@
     for (const p of Object.values(panels)) p.node.inert = p.node !== top;
     if (top && !top.contains(document.activeElement)) top.focus({ preventScroll: true });
     const lost = !document.activeElement || document.activeElement === document.body || document.activeElement === top || (was && was.contains(document.activeElement));
-    if (!top) { if (lost) focusExpr(); } else if (lost && back && back.isConnected && top.contains(back)) back.focus({ preventScroll: true });
+    // (a box that brings up the phone's keyboard is not given the focus again: closing a sheet would open the keyboard by itself)
+    const keys = (x) => x.matches('input:not([type="checkbox"], [type="radio"], [type="range"]), textarea') && x.inputMode !== 'none';
+    if (!top) { if (lost && !keys(exprEl)) focusExpr(); } else if (lost && back && back.isConnected && top.contains(back) && !keys(back)) back.focus({ preventScroll: true });
   }
   for (const x of [$('#sheet'), $('#drawer')]) { x.tabIndex = -1; new MutationObserver(layers).observe(x, { attributes: true, attributeFilter: ['class'] }); }
   const panels = {};

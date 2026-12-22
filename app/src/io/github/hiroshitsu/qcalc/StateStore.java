@@ -269,6 +269,7 @@ final class StateStore {
         try {
             l.failed(name, generation(data));
         } catch (RuntimeException ignored) {
+            // (the listener's own fault must not stop the writer)
         }
     }
 }
