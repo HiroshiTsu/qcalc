@@ -875,7 +875,7 @@
     if (!commaMode || !t) return t;
     t = ungroupDots(t);
     return mapSeps(t, (c, i, inB) => {
-      if (c === ',') return (isDigit(t[i + 1] || '') && (isDigit(t[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(t[i - 1] || ''))) ? '.' : ',';
+      if (c === ',') return (isDigit(t[i + 1] || '') && (isDigit(t[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(t[i - 1] || ''))) || QalcCore.lex.hexPoint(t, i) ? '.' : ',';
       if (c === ';') return inB ? ';' : ',';
       if ((c === '\u202f' || c === '\u00a0') && NF.group === '\u202f' && isDigit(t[i - 1] || '') && isDigit(t[i + 1] || '')) return '';
       return c;
@@ -885,7 +885,7 @@
   function toDisplay(t) {
     if (!commaMode || !t) return t;
     return mapSeps(t, (c, i, inB) => {
-      if (c === '.') return isDigit(t[i + 1] || '') ? ',' : '.';
+      if (c === '.') return isDigit(t[i + 1] || '') || QalcCore.lex.hexPoint(t, i) ? ',' : '.';
       if (c === ',') return inB ? (t[i + 1] === ' ' ? ' ' : '  ') : ';';
       return c;
     });
@@ -914,7 +914,7 @@
     if (!commaMode) return t;
     // (as toInternal, but the narrow spaces between groups stay)
     return mapSeps(t, (c, i, inB) => {
-      if (c === ',') return (isDigit(t[i + 1] || '') && (isDigit(t[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(t[i - 1] || ''))) ? '.' : ',';
+      if (c === ',') return (isDigit(t[i + 1] || '') && (isDigit(t[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(t[i - 1] || ''))) || QalcCore.lex.hexPoint(t, i) ? '.' : ',';
       if (c === ';') return inB ? ';' : ',';
       return c;
     });
@@ -3312,6 +3312,8 @@
   //   sni(30)          a name before "(" that is not a function is letters multiplied (s × n × i × 30)
   // a name before "(": true when it is a function (a function defined by the user is one: emptied when a definition changes)
   const callKind = Bridge.fresh.derivedCache('callKind', { defs: true });
+  // a name before its bracket, and the power between the two, if any: foo(3), foo²(3), foo^2(3), foo^n (3), foo^(n+1)(3)
+  const POWERED_CALL = new RegExp('(^|[^\\p{L}\\p{N}_\\\\])([\\p{L}_][\\p{L}\\p{Nd}_₀-₉]+)(?:((?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|(?:\\^|\\*\\*)[ \\u00a0]*' + QalcCore.symbols.POWER + ')[ \\u00a0]*))?\\(', 'gu');
   // ((2.2.1 stage 4, K7) what it reads is the expression outside its texts in quotes (QalcCore.lex.outsideTexts): until then a "," or
   // sin(30) inside a text was noted)
   // opts: the settings it is worked out with (a line of the history being edited or worked out again keeps its own angle unit)
@@ -3325,10 +3327,15 @@
         m[1], m[1].replace(/,/g, ''))
         : tr('t.separates-values-so-the.73086a', '"," separates values, so the result is a list of values (the decimal point is ".")', '「,」は値の区切りなので、結果は値の並びになります（小数点は「.」）'));
     }
-    const names = new Set();
-    for (const m of expr.matchAll(/(^|[^\p{L}\p{N}_\\])([\p{L}_][\p{L}\p{N}_]+)\(/gu)) names.add(m[2]);
-    for (const n of names) {
-      if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) continue; // ((2.1.0, feature/cas-giac) a function of Giac
+    // ((2.2.1, UF-b) a power after the name is not of it: foo²(3) and foo^2(3) are of foo; and x²(3) is x² · 3, it was refused as the function "x²")
+    const names = new Map();
+    for (const m of expr.matchAll(POWERED_CALL)) names.set(m[2], !m[3] || !!names.get(m[2]));
+    for (const [n, called] of names) {
+      if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) { // ((2.1.0, feature/cas-giac) a function of Giac
+        // ((2.2.1) not asked of Giac (giacRefused): the engine took its name for letters, and only "v" of eigenvalues was named)
+        if (QalcCore.lex.giacRefused(expr)) notes.push(Object.assign(new String(trf('t.could-not-calculate-check.6d054c', 'Could not calculate {0}: check what is in the brackets', '「{0}」を計算できませんでした。かっこの中を確認してください', n)), { unknownFn: n, split: true }));
+        continue;
+      }
       if (!callKind.has(n)) {
         let fn = false, known = true;
         try { fn = (await loadCatalog('functions')).some((it) => it.name === n); } catch (e) { known = false; }
@@ -3354,6 +3361,7 @@
           try { if (!sugData) await loadSugData(); } catch (e) { }
           one = !sugData || sugData.byText.has(n) || sugData.names.has(n);
         }
+        if (!called && (one || /^[xyzeiπ]+$/.test(n))) continue; // (km²(3) is km² · 3, xy²(3) is x · y² · 3)
         notes.push(Object.assign(new String(trf('t.is-not-a-function-check-the.abf508', '"{0}" is not a function: check the spelling', '「{0}」という関数はありません。つづりを確認してください', n)), { unknownFn: n, split: !one }));
       }
     }

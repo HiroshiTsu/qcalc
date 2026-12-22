@@ -54,6 +54,7 @@ TESTS=(
   failed-kept221
   giactext221
   nextvalue221
+  bars221
 )
 for t in "${TESTS[@]}"; do
   # (a test that takes its address only as an argument would ask a server that is not there: said here, not as "Error" in its log)

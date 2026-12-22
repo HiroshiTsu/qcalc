@@ -37,7 +37,7 @@ vm.createContext(IT);
 // (Math of the tools: a step that loses its digits — sin of a large number, a result near 0 that is 0 — is noted: no comparison then)
 let lossy = false;
 IT.lossy = () => { lossy = true; };
-vm.runInContext("for (const f of ['sin', 'cos', 'tan']) { const g = Math[f]; Math[f] = (v) => { const r = g(v); if (Math.abs(v) > 1e5 || Math.abs(r) < 1e-9) lossy(); return r; }; }", IT);
+vm.runInContext("for (const f of ['sin', 'cos', 'tan']) { const g = Math[f]; Math[f] = (v) => { const r = g(v); if (Math.abs(v) > 1e5 || Math.abs(r) < 1e-9) lossy(); return r; }; } const l = Math.log; Math.log = (v) => { if (v === Infinity) lossy(); return l(v); };", IT);
 vm.runInContext(fs.readFileSync(path.join(ASSETS, 'it.js'), 'utf8'), IT);
 IT.QIT.add('x', () => 0);
 IT.QIT.open('x', 0, { tr: (id, en) => en, trf: (id, en) => en, sym: () => '', commaMode: () => false, toInternal: page.toInternal, toDisplay: page.toDisplay, decSign: (t) => t });
@@ -48,11 +48,38 @@ const drawn = (t) => {
   const r = W.window.QMath.toTeX(page.normalizeExpr(t), { unk: true });
   return r ? page.toDisplay(W.window.QalcLatex.tidy(W.window.QalcLatex.toExpr(r.tex).expr)) : null;
 };
-// each: (typed) → { expr } for the engine, { f } a function of x, or null: refused
+// (an expression is made with ⟦ ⟧ for the bars, which |…| alone does not tell apart)
+const typedOf = (made) => made.replace(/[⟦⟧]/g, '|');
+const TAKES = /(?:[√∛∜]|(?<!\p{L}|0x[\dA-F]*)[xe]?(?:\p{L}+(?:10|2)?|log[₁₀₂]+))(?:[²³]|\^[23]|\^\([23]\))?$/u;
+const takes = (before) => { const h = TAKES.exec(before.trimEnd()); return !!h && !/^(?:x|e|pi|π|k|mod|rem)$/.test(h[0]); };
+// (bars that can be read in another way too: |x|π|7| and ||9||2| paired otherwise, x||(2)|!| with || for "or", and 2|x|3, "or" twice)
+const clear = (made) => {
+  const at = [];
+  for (let i = 0; i < made.length; i++) {
+    if (made[i] === '⟧') { if (at.pop() && /⟦\d+$/.test(made.slice(0, i)) && /^\s*[\p{L}\d(√∛∜⟦]/u.test(made.slice(i + 1)) && !/^\s*(?:mod|rem)/.test(made.slice(i + 1))) return false; continue; }
+    if (made[i] !== '⟦') continue;
+    const after = /[\p{L}\p{N})!%⟧²³]\s*$/u.test(made.slice(0, i)) && !/(?:mod|rem)\s*$/.test(made.slice(0, i)) && !takes(made.slice(0, i));
+    if (after && (at.length || made[i + 1] === '⟦')) return false;
+    at.push(after);
+  }
+  return true;
+};
+function asAbs(made) {
+  let s = made;
+  for (let m; (m = /( *)⟦([^⟦⟧]*)⟧((?:[²³⁻¹]|\^ ?(?:-?(?:\d+|x)|\((?:[^()⟦⟧]|\([^()⟦⟧]*\))*\)))*)/.exec(s));) {
+    const before = s.slice(0, m.index), own = takes(before);
+    s = before + (own ? '(abs(' + m[2] + ')' + m[3] + ')' : m[1] + '(abs(' + m[2] + '))' + m[3]) + s.slice(m.index + m[0].length);
+  }
+  return s;
+}
+// each: (typed, as made) → { expr } for the engine, { f } a function of x, or null: refused
 const READERS = {
   drawn: (t) => { let d = null; try { d = drawn(t); } catch (e) { return null; } return d === null || refused(d) ? null : { expr: forEngine(d), as: d }; },
   // (GC-1) what the page works out before the engine (gcd and lcm of numbers) against the engine alone (after readForms): 2 gcd(12, 8) was sent as 2 4
   asked: (t) => (/gcd|lcm/.test(t) && !/sum|product/.test(t) ? { expr: page.gammas(page.readForms(page.normalizeExpr(t))) } : null),
+  // ((2.2.1, AB-1) |x| written abs(x) by the marks the expression was made with: √|-16| was √0 − 16. After a root or a name it is its operand with its power)
+  bars: (t, made) => (made.includes('⟦') && clear(made) ? {
+    expr: forEngine(asAbs(made)), as: asAbs(made) } : null),
   // (log is log10 in the tools, by decision: FX-G)
   tool: (t) => { let f; if (/log(?![\d₀-₉])/.test(t)) return null; try { f = IT.QIT.h.fxParse(t); } catch (e) { return null; } return f ? { f: (x) => f({ x }) } : null; }
 };
@@ -131,10 +158,10 @@ function operand(d, x) {
     () => pick(['sin', 'cos', 'ln', 'tan']) + ' ' + a(), () => pick(FN_TWO) + ' ' + a(), () => 'atan2(' + e() + ', ' + e() + ')', () => pick(['sin', 'cos', 'tan']) + pick(['²', '^2', '⁻¹']) + '(' + e() + ')', () => pick(['sin', 'cos', 'tan', 'ln']) + '²' + pick(['', ' ']) + a(), () => pick(['sin', 'cos', 'tan', 'ln']) + pick([() => pick(['^2', '^3', '^x', '^-2']) + pick([() => ' ' + a(), () => '(' + e() + ')'])(), () => '^2x', () => '^(2)' + pick(['', ' ']) + a()])(),
     () => a() + pick(['^', '^', sp() + '^' + sp()]) + small(), () => a() + pick(['²', '³', '⁻¹', '²']), () => pick(['√', '∛', '∜']) + pick([number, () => (x ? 'x' : '7'), () => '(' + e() + ')', a])(),
     () => pick(['log₂', 'log₁₀']) + pick([' ', '']) + pick([number, () => '(' + e() + ')'])(), () => 'log(' + e() + ', ' + (2 + rnd(8)) + ')', () => (1 + rnd(5)) + '!', () => '(' + (1 + rnd(3)) + sp() + '+' + sp() + '1)!',
-    () => '|' + e() + '|', () => digit() + '0%', () => 'root(' + e() + ', ' + (2 + rnd(3)) + ')', () => pick(['sum', 'product']) + '(' + pick(['k', 'k^2', 'k+1', '2k', '1/k']) + ', 1, ' + (2 + rnd(3)) + ', k)'])();
+    () => '⟦' + e() + '⟧', () => pick(['√', '∛', 'ln', 'sin', 'x', 'ln²', '2', 'log₂', 'abs ', 'gamma', 'log ', 'arctan']) + '⟦' + e() + '⟧' + pick(['', '', '²', '^2']), () => '⟦' + small() + '⟧!', () => digit() + '0%', () => 'root(' + e() + ', ' + (2 + rnd(3)) + ')', () => pick(['sum', 'product']) + '(' + pick(['k', 'k^2', 'k+1', '2k', '1/k']) + ', 1, ' + (2 + rnd(3)) + ', k)'])();
 }
 // side by side without a sign: not where the two run into one number or name (2 3, x3, 0xFx, 2e and a digit), which is another question
-const beside = (a, b) => !/^[\d.]/.test(b) || (/[)|!%]$/.test(a));
+const beside = (a, b) => !/^[\d.]/.test(b) || (/[)⟧!%]$/.test(a));
 const besideTight = (a, b) => beside(a, b) && !(/(^|[^\p{L}\d])0x[\dA-F]+$/u.test(a) || (/[\p{L}]$/u.test(a) && /^\p{L}/u.test(b)) || (/[\d.]$/.test(a) && /^e(?![xp])/.test(b)));
 function term(d, x) {
   let t = operand(d, x);
@@ -162,20 +189,21 @@ function divided() {
 
 // ---------------------------------------------------------------- one expression in each way: the readers whose value is another
 const count = { made: 0, noValue: 0, refusedTyped: 0, same: {}, refused: {}, differ: {} };
-async function look(E, t, only, tally) {
+async function look(E, made, only, tally) {
+  const t = typedOf(made);
   const x = /(^|[^a-z])x|(?:log|ln|round)x/i.test(t), out = [];
   if (refused(t)) { if (tally) count.refusedTyped++; return out; }
   let said = null;
   const ask = async (e, at) => { const r = await E.ask({ cmd: 'calc', expr: e + (at === null ? '' : ' where x = ' + at), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }); said = said || notice(r); return valueOf(r); };
   const at = x ? X : [null], typed = forEngine(t), V = [];
   for (const v of at) V.push(await ask(typed, v));
-  if (said && (!only || only === 'notice')) { out.push({ reader: 'notice', typed, x: null, want: said, got: '' }); if (tally) count.differ.notice = (count.differ.notice || 0) + 1; }
+  if (said && !(made.includes('⟦') && !clear(made)) && (!only || only === 'notice')) { out.push({ reader: 'notice', typed, x: null, want: said, got: '' }); if (tally) count.differ.notice = (count.differ.notice || 0) + 1; }
   const has = V.some((v) => v !== null);
   if (tally && !has) count.noValue++;
   if (!has) return out;
   for (const [name, read] of Object.entries(READERS)) {
     if (only && only !== name) continue;
-    const r = read(t);
+    const r = read(t, made);
     if (!r) { if (tally) count.refused[name] = (count.refused[name] || 0) + 1; continue; }
     let bad = null;
     for (let i = 0; i < at.length && !bad; i++) {
@@ -210,7 +238,7 @@ const sensible = (T) => T.every((t, i) => {
   if (/^0x/.test(t) && b && /^\p{L}/u.test(b)) return false;
   if (/^[√∛∜]$/.test(t) && /^\s*[+×*·/÷)⁻⁰¹²³⁴⁵⁶⁷⁸⁹]|^\s*-\s/.test(T.slice(i + 1).join(''))) return false;
   if (isFn(t) && /^[²³]/.test(b || '') && !/^\s*[\d.\p{L}(√∛∜|]/u.test(T.slice(i + 2).join(''))) return false;
-  if (isFn(t) && (b === undefined || !(/^[(²³]/.test(b) || (b === '^' && T[i + 2] === '2' && T[i + 3] === '(') || (/^\s/.test(b) ? /^[\d.\p{L}(√∛∜|]/u.test(T[i + 2] || '') : /^log[₁₂]/.test(t) && /^[\d.(]/.test(b))))) return false;
+  if (isFn(t) && (b === undefined || !(/^[(²³⟦]/.test(b) || (b === '^' && T[i + 2] === '2' && T[i + 3] === '(') || (/^\s/.test(b) ? /^[\d.\p{L}(√∛∜|]/u.test(T[i + 2] || '') : /^log[₁₂]/.test(t) && /^[\d.(]/.test(b))))) return false;
   if ((/^(root|sum|product|atan2)$/.test(t) || FN2.includes(t)) && b !== '(') return false;
   return true;
 });
@@ -232,7 +260,7 @@ async function shorter(E, t, reader, any) {
     });
     const size = (c) => c.length + (/pi|sin|ln|1\.5/.test(c) ? 0.1 : 0);
     for (const c of Array.from(tries).filter((c) => c && c.trim() === c && size(c) < size(s)).sort((a, b) => size(a) - size(b))) {
-      let ok = (c.match(/\(/g) || []).length === (c.match(/\)/g) || []).length && !/\(\s*\)|[-+×*·/÷(]\s*[+×*·/÷)]|[-+×*·/÷]$/.test(c) && sensible(c.match(TOK)) && (any || known(reader, s) || !known(reader, c));
+      let ok = (c.match(/\(/g) || []).length === (c.match(/\)/g) || []).length && /^[^⟦⟧]*(?:⟦[^⟦⟧]*(?:⟦[^⟦⟧]*⟧[^⟦⟧]*)*⟧[^⟦⟧]*)*$/.test(c) && !/⟦\s*(?:[⟧²³⁻¹!×*·/÷^]|rem|mod)|[-−+×*·/÷^√∛∜]\s*⟧|(?:rem|mod)\s*⟧|^[!²³]/.test(c) && !/\(\s*\)|[-+×*·/÷(]\s*[+×*·/÷)]|[-+×*·/÷]$/.test(c) && sensible(c.match(TOK)) && (any || known(reader, s) || !known(reader, c));
       if (/\^\s*\+|\^-[-−]|\de-?[.\s(]|[/÷]\s*[-−]|%\s*%/.test(c)) ok = false;
       if (ok) try { ok = (await look(E, c, reader)).length > 0; } catch (e) { ok = false; }
       if (ok) { s = c; again = true; break; }
@@ -240,7 +268,7 @@ async function shorter(E, t, reader, any) {
   }
   return s;
 }
-const known = (reader, s) => KNOWN.find((k) => k.readers.includes(reader) && k.re.test(s));
+const known = (reader, s) => KNOWN.find((k) => k.readers.includes(reader) && k.re.test(typedOf(s)));
 
 // (2.2.1, D-130) a sign the engine says it left out of an expression that is right is a fault of the reading, also when the value happens to be the same
 const LEFT_OUT = /ignored|is not a valid variable|left out/;
@@ -324,7 +352,7 @@ async function decided(E) {
   for (const r of args.includes('--all') ? rows : fresh) console.log((known(r.reader, r.s) ? 'known ' : 'DIFF  ') + r.reader + '  ' + r.s + (r.x === null ? '' : '  (x = ' + r.x + ')') + '  engine ' + r.want + '  ' + r.reader + ' ' + r.got + (r.as ? '  read back ' + r.as : '') + '  ×' + r.n + (r.from !== r.s ? '  from ' + r.from : ''));
   console.log(JSON.stringify({ decided: one === null ? require('./decided.cjs').ROWS.length - wrong.length : 0, decidedWrong: wrong.length, seed: SEED, made: count.made, refusedTyped: count.refusedTyped, noValue: count.noValue, same: count.same, refused: count.refused, differ: count.differ, forms: rows.length, known: Object.fromEntries(KNOWN.map((w) => [w.id, w.seen])), fresh: fresh.length, seconds: Math.round(took / 1000), all: Math.round((Date.now() - t0) / 1000) }));
   // (a reader that refuses nearly all would pass without a word: a part of the expressions must have been compared)
-  const enough = one !== null || args.includes('--divided') ? (count.same.drawn || 0) >= count.made * 0.9 || one !== null : Object.keys(READERS).every((n) => (count.same[n] || 0) >= count.made * ({ tool: 0.1, asked: 0.02 }[n] || 0.4));
+  const enough = one !== null || args.includes('--divided') ? (count.same.drawn || 0) >= count.made * 0.9 || one !== null : Object.keys(READERS).every((n) => (count.same[n] || 0) >= count.made * ({ tool: 0.1, asked: 0.02, bars: 0.02 }[n] || 0.4));
   if (!enough) console.log('too few expressions compared');
   process.exit(fresh.length || wrong.length || !enough ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

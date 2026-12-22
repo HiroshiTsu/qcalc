@@ -14,9 +14,9 @@ const PLAIN = ['ln', 'log', 'log2', 'log10', 'exp', 'exp2', 'exp10', 'sqrt', 'cb
 /** All of them, the longest first (so that a pattern made of them takes log10, not log). */
 export const BARE_NAMES: readonly string[] = Object.freeze(POWERED_NAMES.concat(INVERSE_NAMES, PLAIN).sort((a, b) => b.length - a.length));
 
-/** What may stand right before a name of a function (a lookbehind): no letter, as of a longer name, but x, e, i and π, which the engine takes as
+/** What may stand right before a name of a function (a lookbehind): no letter, as of a longer name, but x, e, i, π and pi, which the engine takes as
  *  factors: xln(5) is x · ln(5) (and z before cos: zcos). Until 2.2.1 (BG-1) such a name was not seen: xln²(5) was x · ln(2 · 5). */
-export const CALL_START = '(?<=(?:^|[^\\p{L}_\\\\])(?:[xeiπ]{1,8}|z(?=cos))?)';
+export const CALL_START = '(?<=(?:^|[^\\p{L}_\\\\])(?:(?:[xeiπ]|pi){1,8}|z(?=cos))?)';
 
 /** A pattern (its source, no groups) that matches any of the names. */
 export const oneOf = (names: readonly string[]): string => names.join('|');
@@ -62,3 +62,11 @@ export const REST_NAMES: readonly string[] = Object.freeze(['sgn', 'zeta', 'lamb
 const OTHER_SET: ReadonlySet<string> = new Set(OTHER_NAMES);
 /** Is it the name of another function of the engine, whose brackets are needed (gamma, max)? */
 export const isOther = (name: string): boolean => OTHER_SET.has(name);
+/** Names that stand between two values (x mod y): what follows is no argument of theirs. */
+export const INFIX_NAMES: readonly string[] = Object.freeze(['mod', 'rem', 'div', 'and', 'or', 'xor', 'nand', 'nor', 'not', 'dot', 'cross', 'hadamard', 'to', 'where']);
+
+/** The letters of a name that a number runs into, ln of ln2 (ln2|x| is ln(2|x|)); '' when it is no such name, or one of its own (log2). */
+export function beforeNumber(name: string): string {
+  const m = isBare(name) ? null : /^(\p{L}+)\d+$/u.exec(name);
+  return m ? m[1] : '';
+}
