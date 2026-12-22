@@ -83,9 +83,8 @@
   // a key that could not be written while the data was changed: what was there is put back (the keys, then the variables and functions),
   // and said; the mark stays when not all could be put back (the next start tries again)
   async function undoAfterFailure(ru) {
-    let ok = putBackKeys(ru);
-    if (ru.defs && !(await putBackDefs(ru))) ok = false;
-    if (ok) { store.del(RESET_STEP); store.del(RESET_UNDO); }
+    const keys = putBackKeys(ru), defs = !ru.defs || await putBackDefs(ru);
+    if (keys && defs) { store.del(RESET_STEP); store.del(RESET_UNDO); } else putBackLater(ru, keys);
     messageSheet(tr('t.nothing-was-changed-the-data.59da10', 'Nothing was changed: the data could not be saved (the storage of QCalc is full). What was here before was put back.',
       '何も変えていません：データを保存できませんでした（QCalc の保存場所がいっぱいです）。前のデータに戻しました。'), true);
   }
@@ -130,16 +129,28 @@
     if (!engineReady) return false;
     // ((1.21.0) after a data file was read in: its variables and functions go first, then those of before come back)
     if (ru.kind === 'import') { const d = await userDefs(); if (d.ok) await deleteUserDefs(d); }
-    for (const v of ru.defs.variables || []) await defineAgain('variable', v.name, v.name, v.value, v.temporary, true);
-    for (const f of ru.defs.functions || []) await defineAgain('function', f.name, f.sig || f.name + '(x)', f.expr, f.temporary, true);
-    invalidateCatalogs();
-    return true;
+    // ((2.2.1, fix/undo-defs-221, RS-1) looked at whether they came back, as for a data file (defineAll), and those that did not made once more, up to
+    // three times: until then the engine stopped or started again in the middle counted as done, the copy was deleted, and they were gone
+    const defs = { variables: ru.defs.variables || [], functions: (ru.defs.functions || []).map((f) => Object.assign({}, f, { sig: f.sig || f.name + '(x)' })) };
+    for (let k = 0; k < 3; k++) {
+      if (k) await new Promise((r) => setTimeout(r, 400 * k));
+      if (!(await defineAll(defs))) return true;
+    }
+    return false;
+  }
+  // ((RS-1) not all put back (keys: whether the keys were): what is left stays in the copy, for the next start; three starts at most, and only what is
+  // left, so that what is made meanwhile is not taken back (a data file's own definitions are not deleted again: kind)
+  function putBackLater(ru, keys) {
+    const tries = (Number(ru.tries) || 0) + 1; // num-ok: count
+    if (tries > 3) { store.del(RESET_STEP); store.del(RESET_UNDO); return; }
+    const left = Object.assign({}, ru, { tries, kind: 'left' }, keys ? { keys: [], data: {}, parts: ['defs'] } : {});
+    delete left.held;
+    quietly(() => { store.persist(RESET_UNDO, left); store.persist(RESET_STEP, { at: ru.at, open: true }); });
   }
   async function resetUndo(ru) { // await-ok(1): the undo of a reset the user asked for; the store is held at its end, before the page starts again
     // ((2.1.0, B-10 H01) the mark open again while Undo works: the app ended in the middle, its next start finishes it)
     store.persist(RESET_STEP, { at: ru.at, open: true });
-    let ok = putBackKeys(ru);
-    if (ru.defs && !(await putBackDefs(ru))) ok = false;
+    const keys = putBackKeys(ru), defs = !ru.defs || await putBackDefs(ru);
     if ((ru.parts || []).indexOf('settings') >= 0) {
       const l = (ru.data || {})['qalc.lang'];
       try {
@@ -151,7 +162,7 @@
     // ((2.1.0, B-10 H04) the history of before back: the engine's ans its line, given by the page at the start)
     if ((ru.parts || []).indexOf('history') >= 0) setAnsFromPage(true);
     // (not all held: the copy and the mark stay, and the next start puts back what is left)
-    if (ok) { store.del(RESET_UNDO); store.del(RESET_STEP); }
+    if (keys && defs) { store.del(RESET_UNDO); store.del(RESET_STEP); } else putBackLater(ru, keys);
     storeFrozen = true;
     location.reload();
   }
@@ -165,7 +176,9 @@
       if ((back.parts || []).indexOf('history') >= 0) setAnsFromPage(true); // ((2.1.0, B-10 H04) before the engine starts: see step('ans')
       (async () => {
         // (the engine not started: the mark stays, and the next start makes them again)
-        if (!back.defs || await putBackDefs(back)) { store.del(RESET_STEP); store.del(RESET_UNDO); }
+        const defs = !back.defs || await putBackDefs(back);
+        if (!defs || back.held === false) { putBackLater(back, back.held !== false); return; } // ((RS-1) not said to be back when it is not
+        store.del(RESET_STEP); store.del(RESET_UNDO);
         messageSheet(tr('t.the-last-change-of-your-data.303573', 'The last change of your data (Reset everything or Read data…) did not finish: what was here before was put back.',
           '前回のデータの変更（すべてリセット、またはデータの読み込み）が終わっていませんでした。前のデータに戻しました。'), true);
       })().catch((e) => { try { console.error('put back', e); } catch (e2) { } });
