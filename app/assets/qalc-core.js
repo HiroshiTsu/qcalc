@@ -1303,14 +1303,16 @@ function notsOf(s, close) {
     return out;
 }
 const AFTER_LOG = /(?<![\p{L}_\\])(?:log[₀-₉]+[ \u00a0]*[\d.]*)+$/u;
-const AFTER_NUM = /(?:^|[^\p{L}\p{N}\p{M}_\\.])[\d.]+$/u;
+const AFTER_NUM = /(?:^|[^\p{L}\p{N}\p{M}_\\.])[\d.]+(?:[eE]\d+)?$/u;
+const LOG_START = new RegExp('(?<=\\p{L})' + CALL_START + '$', 'u');
 function logBase(s) {
     if (s.indexOf('log') === -1)
         return s;
     const close = closers(s), starts = [], ends = [], known = new Map();
     for (const g of Array.from(s.matchAll(/log/g)).reverse()) {
         const i = g.index;
-        if (isWord(s[i - 1]) && !/[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(s.charAt(i - 1)) && !AFTER_NUM.test(s.slice(Math.max(0, i - 64), i)) && !AFTER_LOG.test(s.slice(Math.max(0, i - 64), i)))
+        const before = s.slice(Math.max(0, i - 64), i);
+        if (isWord(s[i - 1]) && !/[⁰¹²³⁴⁵⁶⁷⁸⁹]$/.test(before) && !AFTER_NUM.test(before) && !AFTER_LOG.test(before) && (!LOG_START.test(before) || ownWord(s, i)))
             continue;
         const j = runEnd(RUN_SUB, s, i + 3);
         if (j === i + 3)

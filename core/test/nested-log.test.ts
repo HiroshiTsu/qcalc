@@ -33,7 +33,7 @@ test('SY-02 with and without brackets the same', () => {
 });
 test('SY-03 as before', () => all([
   ['log₂ 8', 'log(8, 2)'], ['log₂(x + 1)', 'log(x + 1, 2)'], ['∜(16)', 'root((16), 4)'], ['∜16', 'root(16, 4)'], ['∜(16', '∜(16'], ['log₂(8', 'log₂(8'], ['log₂', 'log₂'], ['∜', '∜'], ['log₂ √', 'log₂ √'],
-  ['xlog₂ 8', 'xlog₂ 8'], ['x2log₂ 8', 'x2log₂ 8'], ['√16', '√16'], ['"log₂ log₃ 9"', '"log₂ log₃ 9"']
+  ['xlog₂ 8', 'xlog(8, 2)'], ['2πlog₂ 8', '2πlog(8, 2)'], ['3e1log₂ 8', '3e1log(8, 2)'], ['√3e1log₂(8)', '√3e1log(8, 2)'], ['alog₂ 8', 'alog₂ 8'], ['0x3e1log₂ 8', '0x3e1log₂ 8'], ['x2log₂ 8', 'x2log₂ 8'], ['√16', '√16'], ['"log₂ log₃ 9"', '"log₂ log₃ 9"']
 ]));
 // (the owner's decision of 12-22: until then log₂ 8² was log(8, 2)² = 9, where log₂ x² was log(x², 2) and ln 8² is ln(8²))
 test('SY-05 the powers belong to what they are on', () => all([

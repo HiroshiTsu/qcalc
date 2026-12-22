@@ -336,7 +336,7 @@ test('log with a subscript base is log(x, base) (2.1.1: log₂(8) was −∞)', 
   assert.equal(toEngine('log₂ 8'), 'log(8, 2)');
   assert.equal(toEngine('log₂(8'), 'log₂(8');
   // not log: a name that ends in log
-  assert.equal(toEngine('xlog₂(8)'), 'xlog₂(8)');
+  assert.equal(toEngine('xlog₂(8)'), 'xlog(8, 2)'); // (2.2.1, LG-1: x, e, i and π before a name are factors, as in xln(8); it was left as typed)
 });
 
 test('Γ( is gamma(; ∜ is root(…, 4); ℯ ⅇ are e; ⅈ is i; ‖v‖ is norm(v) (2.1.1: not read)', () => {
