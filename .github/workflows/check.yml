@@ -158,6 +158,8 @@ jobs:
         run: node --test tests/refactor/k4-fresh-persist.cjs
       - name: The math view draws an expression as the engine reads it (tests/mathview; the roots without brackets, SY-2 and SY-4; QCalc実装3)
         run: node tests/mathview/reading.cjs
+      - name: A line number (#n) in any request of the page is the answer of that line, never a comment of the engine (RG-1; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/refs-gate-221.cjs
       - name: What is kept in the same number format is read letter by letter in the 10 languages, words and dates in every format, what 2.2.0 kept too (2.2.1, UP-1 and UP-2; QCalc実装3) - failed before its fix
         run: node --test tests/refactor/persist-words-221.cjs
       - name: What Undo brings back after another number format (UF-1; QCalc実装3) - failed before its fix
