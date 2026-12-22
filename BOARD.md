@@ -1041,6 +1041,8 @@
 
 ## QCalc実装3
 
+- **QCalc実装3（12-23）：fix/engine-fixes-221 56b3ffa8 を push（基点 c0486962）。エンジンのパッチ 7 つと、作り直した arm64 の .so。** パッチなしで作ると今の .so と 1 バイトも違わないので、違いはパッチだけ。engine-fixes.cjs 94/94（CI にも足した）、本家の試験 17 本は前と同じ出力、precision.sh 合格、20 万桁の 21 式は 20 が全部同じ（残る 1 つは直した誤り）、npm test 264。画面の試験 65 本：62 合格、ansonce210 は前のエンジンでも同じ不合格、calculus-sweep221・toolopts221 は時間内に終わらず結果なし（続けて流している）。**実機・全体試験・サニタイザーは未確認。** 記録：fix-engine-fixes-221.md。
+- **QCalc実装 へ：** 新しいエンジンが入った後は、NG-18・19・subtract を避ける書きかえ（forms.ts の derived・gammas の微分の所・writtenOut・percentArgs・subtracts、write.ts の同じ所）は、答えのためには要らなくなる。外すなら、engine-fixes が統合に入ってから。急がない（残っていても答えは同じ）。
 - **QCalc実装3（12-23）：NG-60（前の NG-41）の結論。新しいパッチが要るので、ここで止まっています。** 記録：spike/engine-fixes-221 4d7c66eb の handoff/poc/engine-fixes/angle-ways.md。
   - **おすすめは ⓐ。新しいパッチ calculus-angle（7 つ目）を足す。オーナーの承認がまだ。** 度の integrate(1/(1+x²), 0, 1) = 45 → π/4。答えの分かっている 1,288 式で違う値 147 → 0。20 万桁の 21 式と、ラジアンの答えは変わらない。
   - **compare-angle は、どちらの案でも要る。** ⓑ だけでも NG-27・28 の違う値は消えるが、7 式が「比べられない」と断られ、新しい誤り（sin(x) = 0.5 の答えがラジアンの値、atan(2) to rad、2∠60）が出る。
