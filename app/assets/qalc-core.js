@@ -1089,7 +1089,7 @@ const RUN_SIGN = /[+\-−]*/y, FACTOR = /[\p{L}\p{N}([{√∛∜∞\\]|\.(?=\d)/
 function factorsEnd(s, i, close, known) {
     for (let at = i;;) {
         const j = powersEnd(s, at, close, known), u = runEnd(UNIT, s, j);
-        const end = u !== j ? u : (runEnd(FACTOR, s, j) !== j || barAt(s, j) !== -1) && runEnd(WORD_OP, s, j) === j ? rootEnd(s, j, close, known) : -1;
+        const end = u !== j ? u : (runEnd(FACTOR, s, j) !== j || s.charAt(j) === '|') && runEnd(WORD_OP, s, j) === j ? rootEnd(s, j, close, known) : -1;
         if (end === -1)
             return j;
         at = end;
@@ -1135,7 +1135,6 @@ function ownWord(s, i) {
 const INFIX = ['mod', 'rem', 'div', 'and', 'or', 'xor', 'nand', 'nor', 'not', 'dot', 'cross', 'hadamard', 'to', 'where'];
 const BAR_HEAD = new RegExp('(?:[√∛∜]|' + CALL_START + '(?:log[₀-₉]+|' + BARE + '|' + oneOf(OTHER_NAMES.filter((n) => !INFIX.includes(n))) + '))(?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\\^[ \\u00a0]*' + POWER + ')?$', 'u');
 const NO_END = new RegExp('(?:^|[+\\-−×*·⋅÷/^,;:=<>≤≥≠≈([{&~√∛∜→]|(?<![\\p{L}\\p{N}_])(?:' + INFIX.join('|') + '))$', 'u');
-const NO_OPERAND = /^[ \u00a0]*(?:$|[+\-−×*·⋅÷/^)\]},;=<>≤≥≠!%⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻→]|(?:mod|rem|to|and|or|xor)(?![\p{L}\p{N}_]))/u;
 const INT = /^(?:0[xX][\dA-Fa-f]+|0[bBoO]\d+|\d+)$/, INT_BEFORE = /(?<![\p{L}\p{N}_.)])(?:0[xX][\dA-Fa-f]+|0[bBoO]\d+|\d+)$/u, INT_AFTER = /^(?:0[xX][\dA-Fa-f]+|0[bBoO]\d+|\d+)(?![\p{L}\p{N}_.(])/u;
 function barPairs(s) {
     const out = [];
@@ -1171,7 +1170,7 @@ function barPairs(s) {
             continue;
         }
         shuts.set(i, from.a);
-        if (!from.or || (last === i - 1 && (NO_OPERAND.test(s.slice(i + 1, i + 60)) || !(INT_BEFORE.test(s.slice(Math.max(0, from.a - 60), from.a)) && INT.test(s.slice(from.a + 1, i)) && INT_AFTER.test(s.slice(i + 1, i + 60))))))
+        if (!from.or || (last === i - 1 && !(INT_BEFORE.test(s.slice(Math.max(0, from.a - 60), from.a)) && INT.test(s.slice(from.a + 1, i)) && INT_AFTER.test(s.slice(i + 1, i + 60)))))
             out.push({ a: from.a, b: i, head: from.head, norm: shuts.get(i - 1) === from.a + 1 });
     }
     const inner = new Set(out.filter((p) => p.norm).map((p) => p.a + 1));
