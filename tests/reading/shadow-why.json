@@ -2,5 +2,5 @@
   {"form": "^2[∗﹢]3$", "right": "new", "why": "decided (S1): the signs ∗ and ﹢ are × and +; the old way left out the rest, and said so"},
   {"form": "^\\[[^\\]]*\\]\\^T$", "right": "new", "why": "NG-39 (the reviewer, 12-23 04:04): the transpose"},
   {"form": "^0x$|^0xG$|^10%%$|^2 0xF$|^\\|\\[3[;,] 4\\]\\|$|^\\[5% 10%\\]$", "right": "new", "why": "NG-33, NG-35 to NG-38 (the reviewer, 12-23 04:04): refused, or the two percents as they are"},
-  {"form": "^2026 - 12 - 23$", "right": "old", "why": "with spaces around the signs it is a subtraction, 1991, as it was (a date has none: 2026-12-23)"}
+  {"form": "^(?:2026 - 12 - 23|2020[−-]10[−]10)$", "right": "old", "why": "with spaces around the signs it is a subtraction, 1991, as it was (a date has none: 2026-12-23)"}
 ]

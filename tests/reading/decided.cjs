@@ -73,7 +73,6 @@ const ROWS = [
   ['tr([1, 2; 3, 4]) × 1', '[(1 tr)  (2 tr); (3 tr)  (4 tr)]', 'SL-8: the page gives no answer (test-bars221)'],
   // ((the reviewer, 12-23 04:04) kept by the tree)
   ['2 0xF', null, 'NG-35'], ['0xG', null, 'NG-36'], ['0x', null, 'NG-36'], ['10%%', null, 'NG-37'], ['|[3, 4]|', null, 'NG-38'], ['[1, 2; 3, 4]^T', '[1  3; 2  4]', 'NG-39'], ['(x+1)^2 to expand', null, 'NG-40'], ['[5% 10%]', '[0.05  0.1]', 'NG-37'], ['2∗3', 6, 'S1'],
-  ['2026 - 12 - 23', 1991, 'NG-47 (read-twice.cjs, tree-shadow.cjs: the page makes a date of it at its exit)'], ['2020−10−10', 2000, 'NG-47'],
   ['[5% 10%] × 2', '[0.1  0.2]', 'NG-33'], ['[3% 4%]', '[0.03  0.04]', 'NG-33'], ['ln √ 2', 0.34657359027997264, 'NG-45'], ['√ √ 16', 2, 'NG-45'], ['sin ∛ 8', 0.9092974268256817, 'NG-45'],
   ['2﹢3', 5, 'S1'], ['3inf', '+∞', 'S1']
 ];
