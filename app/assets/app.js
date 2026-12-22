@@ -3316,9 +3316,10 @@
         m[1], m[1].replace(/,/g, ''))
         : tr('t.separates-values-so-the.73086a', '"," separates values, so the result is a list of values (the decimal point is ".")', '「,」は値の区切りなので、結果は値の並びになります（小数点は「.」）'));
     }
-    const names = new Set();
-    for (const m of expr.matchAll(/(^|[^\p{L}\p{N}_\\])([\p{L}_][\p{L}\p{N}_]+)\(/gu)) names.add(m[2]);
-    for (const n of names) {
+    // ((2.2.1, UF-b) a power after the name is not of it: foo²(3) and foo^2(3) are of foo; and x²(3) is x² · 3, it was refused as the function "x²")
+    const names = new Map();
+    for (const m of expr.matchAll(/(^|[^\p{L}\p{N}_\\])([\p{L}_][\p{L}\p{Nd}_₀-₉]+)([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+|\^[-−]?\d+)?\(/gu)) names.set(m[2], !m[3] || !!names.get(m[2]));
+    for (const [n, called] of names) {
       if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) continue; // ((2.1.0, feature/cas-giac) a function of Giac
       if (!callKind.has(n)) {
         let fn = false, known = true;
@@ -3345,6 +3346,7 @@
           try { if (!sugData) await loadSugData(); } catch (e) { }
           one = !sugData || sugData.byText.has(n) || sugData.names.has(n);
         }
+        if (one && !called) continue; // (km²(3) is km² · 3)
         notes.push(Object.assign(new String(trf('t.is-not-a-function-check-the.abf508', '"{0}" is not a function: check the spelling', '「{0}」という関数はありません。つづりを確認してください', n)), { unknownFn: n, split: !one }));
       }
     }
