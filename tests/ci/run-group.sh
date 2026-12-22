@@ -10,7 +10,8 @@
 # The app's own engine and Giac (app/jniLibs/arm64-v8a, static arm64 programs) run as they are on an arm64 computer (the arm64 runner
 # of GitHub Actions) and under qemu-aarch64-static on another (then the tests that read QCALC_TIME_LIMIT get 240 s). The tests of
 # the page need the test server (tests/server/dev_server.py) with Giac, and test-intervalanswer210 two more with the simulated lossy
-# engine (tests/server/lossy_engine.py), without and with Giac, test-i3-lastwins one more with the slowed engine (slow_engine.py). The exit status is run_all.py's: 0 only when every job ran and passed.
+# engine (tests/server/lossy_engine.py), without and with Giac, test-i3-lastwins one more with the slowed engine (slow_engine.py), test-names220 the
+# server of 2.1.1. The exit status is run_all.py's: 0 only when every job ran and passed.
 set -uo pipefail
 GROUP=${1:?GROUP: phase, engine, sanitize, screens or ui-K}
 OUT=${2:?OUT: a folder for the results}
@@ -129,6 +130,15 @@ else
     serve 8815 sim "${SIM_ENV[@]}" || exit 3
     serve 8816 simg "${SIM_ENV[@]}" DEV_GIAC="$GIAC" || exit 3
     ARGS+=(--sim http://127.0.0.1:8815/ --simg http://127.0.0.1:8816/)
+  fi
+  if grep -qx 'UI-test-names220' "$OUT/names.txt"; then
+    # (2.1.1 as it was published, the head of release/2.1.1: its page, its engine and its test server)
+    PREV=$(mktemp -d)
+    git archive 99d4fe82 app/assets app/jniLibs/arm64-v8a/libqalcengine.so tests/server | tar -x -C "$PREV" || { echo "no commit 99d4fe82 (release/2.1.1): the whole history is needed"; exit 3; }
+    env DEV_HOME="$(mktemp -d)" python3 "$PREV/tests/server/dev_server.py" 8818 > "$OUT/servers/prev.log" 2>&1 &
+    PIDS+=($!)
+    for i in $(seq 1 120); do curl -s -o /dev/null "http://127.0.0.1:8818/" && break; sleep 1; done
+    ARGS+=(--prev http://127.0.0.1:8818/)
   fi
   if grep -qx 'UI-test-i3-lastwins' "$OUT/names.txt"; then
     serve 8817 slow DEV_QEMU="$ROOT/tests/server/slow_engine.py" ${QEMU:+SLOW_QEMU="$QEMU"} || exit 3
