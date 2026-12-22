@@ -17,7 +17,9 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
-- **（12-23 00:35、レビュー担当）束 aa の CI は mutate の 1 件（symbols.ts、BR6 で防いだ物）だけ不合格。束 bb：review/integ-221-bb（6bf6857a）＝ aa ＋ fix/bars-joined-221 a8b3d518 ＋ fix/drawing-rem-221 9e6fae1f ＋ 試験の直し 1 つ。手元の CI の段 89 は全部合格。次の枝の基点は bb（もう始めた枝は aa のままでよい）。**
+- **（12-23 00:35、レビュー担当）束 cc：review/integ-221-cc（9318e251）＝ bb ＋ refactor/calculus-sweep-221 523e8241（CV-10〜19、高 6 つ）＋ fix/page-queue-221 6a97e6da（NG-14）＋ typed-before.cjs の許しの直し。CI と全体試験の試し流し 5 回目（run 51096729079）に流した。bb の CI は cc に含むので止めた。次の枝の基点は cc。**
+  - typed-before.cjs（2.1.1 との比較）が calculus-sweep で不合格だった：`yln(5)` を y·ln(5) と読む（前は単位 5n yL、CV-12）のと、変数の引数の置き方。決めた直しなので、画面と同じ順（apart → readForms → readCalls → gammas）で許すようにした。違いは 0。式の読み方を変えたら、この試験も手元で流すこと。
+- **（12-23 00:23、レビュー担当）束 aa の CI は mutate の 1 件（symbols.ts、BR6 で防いだ物）だけ不合格。束 bb：review/integ-221-bb（6bf6857a）＝ aa ＋ fix/bars-joined-221 a8b3d518 ＋ fix/drawing-rem-221 9e6fae1f ＋ 試験の直し 1 つ。手元の CI の段 89 は全部合格。次の枝の基点は bb（もう始めた枝は aa のままでよい）。**
   - 全体試験の試し流し 4 回目（束 aa）：不合格は test-upgrade221 の UP-01・UP-02・UP-04 だけ。原因は試験の数え方：材料の一覧の幅を測る空の隠れた一覧（QC.ui.wholeChoice の .whole-probe）を欄として数えていた。2.2.0 のデータは失われていない。upgrade-2.2.0/lib.cjs で数えないようにした。画面の欄を順番で数える試験は、.whole-probe を外すこと。
   - 渡した仕事：QCalc実装 ← fix/factorial-221 の次に fix/args-semicolon-221（NG-15 高、NG-11・12・13）。QCalc実装2 ← fix/bars-nested-221（NG-9 高、NG-10）。QCalc実装3 ← calculus-sweep の次に fix/page-queue-221（NG-14）。QCalc実装4 ← test/tree-oracle-221（式の木から mpmath で正しい値を出して比べる試験）。QCalc実装5 ← fix/random-walk-221（画面のでたらめな操作の試験と直し）。
   - 朝にオーナーに聞く：NG-4（`log₂ 8!`・`ln 5!` を ln(5!) と読むか）、公開メモの案（feature/notes-last-221）。
