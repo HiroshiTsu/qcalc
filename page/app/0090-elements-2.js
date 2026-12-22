@@ -93,6 +93,25 @@
   // "5 km to" while the unit is still to be typed or chosen: what is before the "to" is calculated
   // (the engine would read a "to" at the end as units, t·o: "255 to" gave "255 B·t")
   function withoutOpenTo(expr) { return expr.replace(/\s+(?:to|→|->)$/i, ''); }
+  function asRead(raw) { return withoutOpenTo(normalizeExpr(raw)); }
+  // ((2.2.1, the reviewer 12-23 04:04) what the tree does not read, by decision (QalcCore.tree, 'refused'): 2 0xF, 0xG, 10%%, |[3, 4]|, … to expand)
+  function treeProblem(raw, sent) { // (sent: already in the engine's form)
+    const t = sent ? raw : asRead(raw);
+    if (Bridge.READ.way !== 'tree' || t.indexOf('□') >= 0) return ''; // (the boxes still to fill in are said by the field)
+    const n = QalcCore.tree.parse(t);
+    if (n.k !== 'refused') return '';
+    const [a, b, c] = [n.text, n.first, n.second].map((s) => toDisplay(s));
+    if (n.why === 'digits') return trf('t.a-space-between-digits-joins.8ade4c', 'A space between digits joins them: “{0}” would be {1}. Type {1} without the space, or {2} to multiply', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。{1} と続けて書くか、掛け算は {2} と書いてください', a, b, c);
+    if (n.why === 'bars') return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', a, b, c);
+    // ((2.2.1, D-140) nothing goes to the engine as typed that the tree does not read: 7 ×× 3 was 343, max(5,) 5, -.π 0)
+    if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の所に数や式が足りません', a);
+    if (n.why === 'unread') return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の所が読めません。書き方を確かめてください', clip(a, 40));
+    if (n.why === 'inverse' && c) return trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', a, b, c);
+    if (n.why === 'target') return trf('t.is-nothing-to-convert-to.28999d', '“{0}” is nothing to convert to: after “to”, type a unit, or a form such as hex, fraction or factors', '「{0}」には変換できません。to の後ろには、単位か、hex・fraction・factors などの形を入れてください', a);
+    return trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', a);
+  }
+  // is it an expression that more may be typed to (5 +)? The preview says nothing of it, as until 2.2.0
+  const isOpen = (raw) => { const n = QalcCore.tree.parse(asRead(raw)); return n.k === 'refused' && n.why === 'hole' && !!n.open; };
   // The expression in math notation above the input field (setting "Math notation"; mathview.js and
   // KaTeX): only when it shows more than the text does (fractions, powers, roots, integrals …).
   const mathEl = $('#mathview');
@@ -233,7 +252,7 @@
         if (!fn && known) {
           // (other names of a function, such as asin for arcsin, are not in the list: the engine is
           // asked. Only a name that is not a function leaves the parentheses of "name()" empty.)
-          const r = await Bridge.send('calc', { expr: n + '()', opts: engineOpts.shown(), timeout: 800 }); // shown-only: only whether there is a function of the name
+          const r = await Bridge.send('calc', { expr: Bridge.asIs(n + '()'), opts: engineOpts.shown(), timeout: 800 }); // shown-only: only whether there is a function of the name
           known = !!r.ok && !r.timeout;
           fn = known && !(r.messages || []).some((x) => /Empty expression in parentheses/.test(x.text));
         }
@@ -307,7 +326,7 @@
     raw = String(raw || '').trim();
     if (!raw) return {};
     if (!engineReady) return { note: tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です') };
-    const expr = withoutOpenTo(normalizeExpr(raw));
+    const expr = asRead(raw);
     if (!expr) return {};
     const fp = formatProblem(raw);
     if (fp) return { note: fp, error: true };
@@ -357,9 +376,10 @@
     const raw = exprEl.value.trim();
     // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT)
     if (raw && !histEdit && itKindOf(raw)) { itPreview(itKindOf(raw), raw); return; }
-    const expr = raw && withoutOpenTo(normalizeExpr(raw));
+    const expr = raw && asRead(raw);
     if (!expr || /^[()[\]{}|\s]*$/.test(raw)) { showPreview(null); return; } // (a bracket alone: more is coming; = says that it is no value)
     const fp = formatProblem(raw);
+    if (fp && isOpen(raw)) { showPreview(null); return; } // (more is coming)
     if (fp) { showPreview(null); msgEl.textContent = fp; msgEl.className = 'msg error' + (QalcCore.symbols.stopSymbol(raw) ? ' has-sym' : ''); return; } // ((2.2.0) a reason of a symbol: whole)
     if (expr.indexOf('□') >= 0) { // a template with boxes still to fill in
       showPreview(null);

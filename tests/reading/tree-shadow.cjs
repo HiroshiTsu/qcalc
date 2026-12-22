@@ -58,8 +58,8 @@ function same(a, b) {
   return a.text === b.text || last(a.text) === last(b.text);
 }
 function is(a, want) {
+  if (want === null) return !!a.bad; // (decided: no answer)
   if (want === undefined || a.none) return undefined;
-  if (want === null) return a.bad || undefined; // (decided: no answer)
   if (Array.isArray(want)) return a.v ? close(a.v, [want[0], want[1] || 0]) : undefined;
   if (typeof want === 'number') return a.v ? close(a.v, [want, 0]) : false;
   return a.text === plain(want) || last(a.text) === plain(want) || a.text.split(/[≈=]/)[0] === plain(want);

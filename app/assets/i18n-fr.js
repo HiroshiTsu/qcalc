@@ -2290,6 +2290,8 @@
     "t.a-table-has-up-to-columns.dd0885": "Un tableau a au plus {0} colonnes",
     "t.add.61cc55": "Ajouter",
     "t.a-cell-can-have-a-unit-or-a.769711": "Une cellule peut avoir une unité ou une monnaie (3 kg, 120 JPY). Touchez le nom d’une colonne pour sa formule (« Quantité × Prix »), un numéro de ligne ou un nom de colonne pour insérer, déplacer ou supprimer ; un résultat ou un total pour les trois actions. Les mots (le nom d’un article) ne comptent pas dans les totaux.",
+    "t.a-value-is-missing-at.df56d7": "Il manque une valeur à « {0} »",
+    "t.cannot-be-read-here-check.d4bce9": "« {0} » ne peut pas être lu ici : vérifiez l’écriture",
     "t.is-nothing-to-convert-to.28999d": "« {0} » n’est pas une cible de conversion : après « to », tapez une unité ou une forme comme hex, fraction ou factors",
     "t.is-read-as-the-variable.52a099": "{0} est lu comme la variable",
     "t.is-not-a-value.685ba9": "« {0} » n’est pas une valeur",

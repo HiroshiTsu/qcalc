@@ -105,8 +105,9 @@ test('PW-03 another number format: the numbers written in it; words, dates, vers
 test('PW-07 every cell the page works out is sent to the engine the same after another number format; a cell that is words is words for both', () => {
   const TOKENS = ['Preis', 'EUR', '1,5', '2.2', '22.12.2026', '2,50', ' ', ' ', '·', '⋅', '×', '-', '+', '<', '%', '√', '²', '(', ')', ';', '/', '5', 'a', ':'];
   let seed = 7;
+  // (15,000 for 6,000: 2.2.1, D-140, more of them are no expression, 5 +, ×2)
   const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 2147483648 * n); };
-  const made = Array.from({ length: 6000 }, () => Array.from({ length: 1 + rnd(5) }, () => TOKENS[rnd(TOKENS.length)]).join(''));
+  const made = Array.from({ length: 15000 }, () => Array.from({ length: 1 + rnd(5) }, () => TOKENS[rnd(TOKENS.length)]).join(''));
   const cells = COMMA.memos[0].table.rows.map((r) => r[0]).concat(['Preis · 1,5', 'Preis 1,5', 'EUR2,50', 'days(22.12.2026; 1,5)'], made);
   const a = setup('comma'), b0 = notes([], cells);
   a.persist('qalc.notes', b0);

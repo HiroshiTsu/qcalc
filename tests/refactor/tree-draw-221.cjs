@@ -47,7 +47,7 @@ function same(n) {
   const remainder = (m) => { const q = m.x[m.x.length - 1]; return [q.op, one(m.x.slice(0, -1)), S(q.v)]; };
   switch (n.k) {
     case 'num': return /^\d.*[eE]/.test(n.text) && !/^0x/i.test(n.text) ? ['·', factors(n, true, [])] : ['num', n.text.replace(/ /g, '')];
-    case 'name': return ['name', n.name === 'pi' ? 'π' : n.name];
+    case 'name': return ['name', n.name === 'pi' ? 'π' : n.name === 'alpha' ? 'α' : n.name];
     case 'text': case 'date': case 'time': return [n.k, n.text.replace(/["']/g, '')];
     case 'hole': return ['hole'];
     case 'group': return S(n.x);
