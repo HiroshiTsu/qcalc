@@ -1,0 +1,63 @@
+// The faults of the screens put right in 2.2.1 that the measures of test-uiaudit221.js do not see (QCalc実装5, handoff/integration/fix-ui-221.md).
+//   UF01 a tool with nothing typed asks for its values in gray and marks no box; a wrong value is still red (UI-03)
+//   UF02 while a panel, a sheet or the menu is open, what is under it is inert, it has a name and the focus; back in the field after (UI-13)
+//   UF03 the hint of the axes of the 2D graph goes with the graph (UI-08)
+//   UF05 closing a sheet over a tool does not give the focus back to a box (the phone's keyboard)
+//   UF04 lines being chosen: every answer whole at 360 px, and as wide as before after "Done" (UI-02)
+const { chromium } = require('playwright');
+const lib = require('./lib-review210.js');
+const { sleep } = lib;
+const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
+(async () => {
+  const C = lib.counter(), browser = await chromium.launch();
+  const H = await lib.open(browser, BASE, C, { lang: 'en', w: 360, h: 740 }), p = H.page;
+  const top = () => p.evaluate(() => { const a = document.activeElement, t = document.querySelector('#sheet.open') || document.querySelector('#drawer.open') || Array.from(document.querySelectorAll('.panel.open')).pop(); return { app: document.getElementById('app').inert, name: t ? t.getAttribute('aria-label') || '' : null, inside: !!t && t.contains(a), field: a === document.getElementById('expr') }; });
+  const msg = () => p.evaluate(() => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(), m = P.querySelector('.geo-msg'), v = getComputedStyle(document.documentElement); const c = document.createElement('i'); c.style.color = 'var(--danger)'; P.append(c); const red = getComputedStyle(c).color; c.remove(); return { text: m.textContent, red: getComputedStyle(m).color === red, bad: P.querySelectorAll('[aria-invalid="true"]').length }; });
+  const seen = {};
+  for (const t of ['price', 'loan', 'physics']) { await H.tool(t); await sleep(400); seen[t] = await msg(); }
+  await H.tool('loan'); await H.fill({ amount: '1.2.3' }).catch(() => 0);
+  const boxes = await H.read();
+  await p.evaluate(() => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(); P.querySelectorAll('input').forEach((x) => { if (x.offsetParent) { x.value = '1.2.3'; x.dispatchEvent(new InputEvent('input', { bubbles: true })); } }); });
+  await sleep(700);
+  const wrong = await msg();
+  C.check('UF01', 'nothing typed: asked in gray, no box marked; "1.2.3": red, the box marked', Object.values(seen).every((m) => m.text && !m.red && !m.bad) && wrong.red && wrong.bad > 0, { seen, wrong, boxes: Object.keys(boxes.boxes) });
+  await H.page.evaluate(async () => { for (let i = 0; i < 6; i++) { window.qalcBack(); await new Promise((r) => setTimeout(r, 120)); } });
+  await sleep(400);
+  const r = { start: await top() };
+  await p.tap('#btn-menu'); await sleep(400); r.menu = await top();
+  await p.tap('#drawer [data-menu="settings"]'); await sleep(600); r.settings = await top();
+  await p.evaluate(() => window.qalcBack()); await sleep(600); r.after = await top();
+  await p.tap('#btn-hist'); await sleep(400); r.sheet = await top();
+  await p.evaluate(() => window.qalcBack()); await sleep(400); r.after2 = await top();
+  C.check('UF02', 'the menu, a panel, a sheet: the rest inert, a name, the focus; then the field', [r.menu, r.settings, r.sheet].every((x) => x.app && x.name && x.inside) && [r.start, r.after, r.after2].every((x) => !x.app && x.field), r);
+  // a box of a tool with the focus, a sheet over it closed: the box is not given the focus again (the phone's keyboard would open)
+  await H.tool('loan'); await H.fill({ amount: '1000', rate: '1', years: '2' });
+  await p.evaluate(() => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(); P.querySelector('input').focus(); P.querySelector('.geo-row').click(); });
+  await sleep(500);
+  const over = await top();
+  await p.evaluate(() => window.qalcBack()); await sleep(400);
+  const kb = await p.evaluate(() => { const a = document.activeElement; return { tag: a.tagName, inPanel: !!a.closest('.panel.open') }; });
+  C.check('UF05', 'a sheet over a tool closed: the focus in the tool, not in a box that opens the keyboard', over.inside && kb.inPanel && kb.tag !== 'INPUT', { over, kb });
+  await p.evaluate(() => { localStorage.removeItem('qalc.revhint'); });
+  await p.evaluate(async () => { window.qalcOpen('tools'); await new Promise((q) => setTimeout(q, 400)); document.querySelector('.panel.open .tool-row[data-tool="revolution"]').click(); });
+  const toast = () => p.evaluate(() => { const t = document.getElementById('toast'); return t.classList.contains('show') ? t.textContent : ''; });
+  let hint = '';
+  for (let i = 0; i < 60 && !hint; i++) { await sleep(150); hint = await toast(); }
+  await p.evaluate(async () => { for (let i = 0; i < 3; i++) window.qalcBack(); });
+  await sleep(300);
+  const left = await toast();
+  C.check('UF03', 'the hint of the axes is shown over the graph and goes with it', /axis/.test(hint) && !left, { hint, left });
+  await H.calc('2^200'); await H.calc('100 km/h to m/s');
+  const cut = () => p.evaluate(() => Array.from(document.querySelectorAll('#history .h-res')).filter((x) => x.offsetParent && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.trim()));
+  const size = () => p.evaluate(() => Array.from(document.querySelectorAll('#history .h-res .r-line')).map((x) => getComputedStyle(x).fontSize).join());
+  await p.tap('#btn-menu'); await sleep(400); await p.evaluate(() => window.qalcBack()); await sleep(500); // (the line kept in the field goes to the history first)
+  const b0 = await size();
+  await p.evaluate(async () => { document.getElementById('btn-hist').click(); await new Promise((q) => setTimeout(q, 300)); document.querySelector('#sheet [data-key="h-select"]').click(); });
+  await sleep(500);
+  const cutNow = await cut();
+  await p.evaluate(() => window.qalcBack()); await sleep(500);
+  C.check('UF04', 'choosing lines: no answer cut; the sizes as before after it', !cutNow.length && await size() === b0, { cutNow, b0, after: await size() });
+  C.check('UF99', 'no errors of the page', !C.errors.length, C.errors);
+  await browser.close();
+  C.done();
+})();

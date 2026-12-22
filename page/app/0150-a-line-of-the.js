@@ -923,6 +923,28 @@
 
   // ============================================================ panels
   const panelStack = [];
+  // ((2.2.1, UI-13) only what is on top is read aloud and takes the keys of a keyboard: the calculator and the panels under it are inert
+  // while a sheet, the menu or a panel is over them. Until then TalkBack read the keys and the history behind an open panel, and a sheet
+  // had no name. The focus goes to what opened, and back to where it was; a box that took the focus itself keeps it
+  const layer = { on: null, from: new WeakMap() }; // cache-ok: state (what is on top; where the focus was)
+  function layers() {
+    const sh = $('#sheet'), dr = $('#drawer'), pn = panelStack.length ? panelStack[panelStack.length - 1].node : null;
+    const top = sh.classList.contains('open') ? sh : dr.classList.contains('open') ? dr : pn, had = document.activeElement;
+    if (top === sh) sh.setAttribute('aria-label', ((sh.querySelector('.stitle, .hedit-t, .pro-sheet-t') || sh.querySelector('button') || sh).textContent || '').trim().slice(0, 200));
+    if (top === layer.on) return;
+    if (top && !layer.from.has(top) && had && had !== document.body) layer.from.set(top, had);
+    const was = layer.on, back = was && layer.from.get(was);
+    if (layer.on && layer.on !== pn && layer.on !== top) layer.from.delete(layer.on);
+    layer.on = top;
+    $('#app').inert = !!top;
+    for (const p of Object.values(panels)) p.node.inert = p.node !== top;
+    if (top && !top.contains(document.activeElement)) top.focus({ preventScroll: true });
+    const lost = !document.activeElement || document.activeElement === document.body || document.activeElement === top || (was && was.contains(document.activeElement));
+    // (a box that brings up the phone's keyboard is not given the focus again: closing a sheet would open the keyboard by itself)
+    const keys = (x) => x.matches('input:not([type="checkbox"], [type="radio"], [type="range"]), textarea') && x.inputMode !== 'none';
+    if (!top) { if (lost && !keys(exprEl)) focusExpr(); } else if (lost && back && back.isConnected && top.contains(back) && !keys(back)) back.focus({ preventScroll: true });
+  }
+  for (const x of [$('#sheet'), $('#drawer')]) { x.tabIndex = -1; new MutationObserver(layers).observe(x, { attributes: true, attributeFilter: ['class'] }); }
   const panels = {};
   function panel(id, title, build) {
     if (kept && id !== 'whole') releaseKept('clear'); // ((1.17.1) another screen; ⤢ of the kept line keeps it)
@@ -931,8 +953,8 @@
       const body = el('div', { class: 'panel-body' });
       const bar = el('div', { class: 'panel-bar' },
         el('button', { class: 'icon-btn', 'aria-label': tr('t.back.b52b36', 'Back', '戻る'), onclick: () => closePanel(), html: '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' }),
-        el('div', { class: 'ptitle', text: title }));
-      p = { node: el('section', { class: 'panel' }, bar, body), body, bar };
+        el('div', { class: 'ptitle', role: 'heading', 'aria-level': '1', text: title }));
+      p = { node: el('section', { class: 'panel', role: 'dialog', 'aria-label': title, tabindex: '-1' }, bar, body), body, bar };
       document.body.append(p.node);
       panels[id] = p;
       build(p);
@@ -958,8 +980,9 @@
       document.body.append(p.node);
       p.body.scrollTop = y;
     }
-    requestAnimationFrame(() => { p.node.classList.add('open'); fitTitle(p); if (p.pinLater) p.pinLater(); });
+    requestAnimationFrame(() => { p.node.classList.add('open'); if (layer.on === p.node && !p.node.contains(document.activeElement)) p.node.focus({ preventScroll: true }); fitTitle(p); if (p.pinLater) p.pinLater(); });
     panelStack.push(p);
+    layers();
     return p;
   }
   // ((1.17.1, the owner's request of 11-29 16:03 (C②)) In a tool with a card of results (the shapes, the tank, the conversions, the
@@ -1051,6 +1074,7 @@
     const a = document.activeElement;
     if (a && a.blur) a.blur();
     p.node.classList.remove('open');
+    layers();
     if (p.onClose) p.onClose();
     if (!panelStack.length) setTimeout(focusExpr, 220);
     return true;

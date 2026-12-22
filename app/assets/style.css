@@ -90,6 +90,11 @@ html:lang(ko) body { font-family: system-ui, -apple-system, "Roboto", "Noto Sans
 html:lang(zh-TW) body { font-family: system-ui, -apple-system, "Roboto", "Noto Sans TC", "Noto Sans CJK TC", sans-serif; }
 button { font: inherit; color: inherit; }
 input, select, textarea { font: inherit; color: inherit; }
+/* ((2.2.1, UI-04) the browser's own gray of an example in a box is 4.1:1 on the background of the boxes) */
+::placeholder { color: var(--muted); opacity: 1; }
+/* ((2.2.1, UI-05) a box or a choice of a panel with no look of its own (the coin of the ruler, the answer of a practice problem) looks as
+   the others do, not as the browser draws it; :where: any class of its own comes first) */
+:where(.panel-body) :where(select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])) { padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); max-width: 100%; }
 
 #app {
   position: fixed;
@@ -311,7 +316,7 @@ input, select, textarea { font: inherit; color: inherit; }
   user-select: text;
   caret-color: var(--accent);
 }
-#expr::placeholder { color: var(--muted); opacity: 1; } /* (1.12.0: readable, was .6; 1.16.2 R5: .85 left 4.2:1 on white, now 5.7:1) */
+#expr::placeholder { color: var(--muted); opacity: 1; font-size: min(1em, 7.2vw); /* ((2.2.1, UI-09) "Escribe una expresión" whole at 320 px, text 200 %) */ } /* (1.12.0: readable, was .6; 1.16.2 R5: .85 left 4.2:1 on white, now 5.7:1) */
 /* 1.12.0 (F, 要判断 39): the empty field keeps one line (the hint cut with …): with large text on a small screen the
    hint took two lines ("Ausdruck eingeben" at 320 px and 200 %), and the history lost a line for it */
 #expr:placeholder-shown { white-space: nowrap; overflow: hidden; }
@@ -331,7 +336,7 @@ input, select, textarea { font: inherit; color: inherit; }
   font-variant-numeric: tabular-nums;
 }
 .preview.dim { color: var(--muted); } /* (R1) "…", Calculating…, a hint: not a result */
-.msg { font-size: calc(12px * var(--fs)); color: var(--warn); text-align: right; min-height: 0; max-height: 3.2em; overflow-y: auto; }
+.msg { font-size: calc(12px * var(--fs)); color: var(--warn); text-align: right; min-height: 0; max-height: 8.4em; overflow-y: auto; } /* ((2.2.1, UI-09) six lines: 3.2em cut the third one in half, where German and French say what to do; the field's area gives way by itself (fitEntry)) */
 /* (1.18.0, ④ Check with units) under an answer with units: the quantity and the answer in the SI base units, one small line */
 .unit-line { font-size: calc(12.5px * var(--fs)); line-height: 1.4; color: var(--muted); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .unit-line[hidden] { display: none; }
@@ -431,7 +436,7 @@ input, select, textarea { font: inherit; color: inherit; }
 #pages.tabs-signs .ptab-s { display: block; white-space: nowrap; font-size: 15px; }
 #pages.tabs-tight { gap: 1px; grid-auto-columns: minmax(0, 1fr); } /* (six tabs at 320 px: the tabs share the room, little inside them) */
 .pages-row #pages.tabs-tight.tabs-signs .ptab { padding: 0 1px; }
-#pages.tabs-tight .ptab#tab-sym .ptab-t { letter-spacing: 0; }
+#pages.tabs-tight .ptab#tab-sym .ptab-t { letter-spacing: -.5px; font-size: 11.5px; } /* ((2.2.1, UI-06) "≦∈α" whole at 320 px, not "≦…") */
 /* ((1.22.0, 6) with the fifth tab (Bits) a little less room inside the tabs: "Funktionen" lacked 1 px at 360 px and ended in "…") */
 .pages-row .pages:has(#tab-prog) .ptab, .keypad.kb-compact .pages:has(#tab-prog) .ptab,
 .pages-row .pages:has(#tab-sym) .ptab, .keypad.kb-compact .pages:has(#tab-sym) .ptab { padding: 0 3px; } /* ((2.2.0, S2) the tab of symbols too */
@@ -590,8 +595,8 @@ html.big-keys #expr::placeholder { font-size: .8em; }
   padding: 10px 12px;
   margin-bottom: 8px;
 }
-.item .row1 { display: flex; align-items: flex-start; gap: 8px; }
-.item .t { font-weight: 600; flex: 1; font-size: 15px; }
+.item .row1 { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; } /* ((2.2.1, UI-10) the buttons under a name with no room beside them: "Einfügen" was off the screen at 360 px, and the whole list slid sideways) */
+.item .t { font-weight: 600; flex: 1 1 88px; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
 .item .t .ja { font-weight: 500; font-size: 13.5px; color: var(--muted); margin-left: 8px; }
 .item .n { font-family: ui-monospace, "Roboto Mono", "Noto Sans Mono", monospace; font-size: 13px; color: var(--accent); margin-top: 3px; word-break: break-all; }
 .item .c { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
@@ -601,7 +606,7 @@ html.big-keys #expr::placeholder { font-size: .8em; }
   white-space: pre-wrap;
 }
 .item.expanded .d { -webkit-line-clamp: unset; display: block; }
-.item .acts { display: flex; gap: 6px; flex: 0 0 auto; }
+.item .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex: 0 0 auto; max-width: 100%; margin-left: auto; }
 .btn {
   border: 1px solid var(--line);
   background: var(--surface-2);
@@ -655,6 +660,9 @@ html.big-keys #expr::placeholder { font-size: .8em; }
 }
 .setting .lbl { flex: 1; min-width: 0; overflow-wrap: anywhere; hyphens: auto; } /* (1.11.0: a label of one long word, as in German, may break: the row stayed wider than the screen) */
 .setting select { min-width: 0; }
+/* ((2.2.1, UI-11) a choice wider than half the row goes under its name, whole: "p ∧ q, p ∨ q, ¬p, Aᶜ (Mathematik)" lost 123 px at 360 px) */
+.setting:has(> select) { flex-wrap: wrap; }
+.setting:has(> select) > .lbl { flex: 1 1 46%; }
 .setting .lbl .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
 .setting select, .setting input[type=number] {
   border: 1px solid var(--line);
@@ -664,6 +672,7 @@ html.big-keys #expr::placeholder { font-size: .8em; }
   font-size: 14px;
   max-width: 52%;
 }
+.setting > select { max-width: 100%; margin-left: auto; }
 .setting input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); }
 .card {
   background: var(--surface);
@@ -952,6 +961,7 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
 }
 /* phone in landscape: history and entry on the left, keypad on the right */
 @media (orientation: landscape) and (max-height: 560px) {
+  .plot-ctl { display: grid; grid-template-columns: repeat(2, auto); direction: rtl; } /* ((2.2.1, UI-12) two columns: the sixth button was below the edge of a graph 252 px high) */
   #app { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 52px minmax(0, 1fr) auto; }
   .bar { grid-column: 1 / 3; grid-row: 1; }
   .history { grid-column: 1; grid-row: 2; }
@@ -1051,6 +1061,8 @@ body.cform-open #history, body.cform-open .entry { display: none; }
   font-size: 14px;
   font-weight: 600;
 }
+.cf-next { position: relative; }
+.cf-next::before { content: ""; position: absolute; left: -3px; right: -8px; top: -7px; bottom: -7px; }
 .cf-next:active { background: var(--key-press); }
 .cf-body {
   flex: 1 0 auto;
@@ -1067,7 +1079,11 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .cf-op .cf-row { flex-wrap: nowrap; gap: 3px; }
 .cf-op .cf-box { font-size: calc(16px * var(--fs)); min-height: 34px; }
 .cf-big { font-family: KaTeX_Size2, KaTeX_Main, "Times New Roman", serif; font-size: 44px; line-height: 1; padding: 0 2px; }
+.cf-big { pointer-events: none; }
 .cf-big.int { font-size: 50px; font-style: normal; }
+/* ((2.2.1, UI-14) the limits right of the ends of ∫, as in a book: the sign was drawn over the upper box ("upper"), and took its taps */
+.cf-op:has(> .cf-big.int) > .cf-big.int { align-self: flex-start; }
+.cf-op:has(> .cf-big.int) > .cf-box { margin-left: 42px; }
 .cf-big.lim { font-family: KaTeX_Main, "Times New Roman", serif; font-size: 26px; }
 .cf-big.bar { font-family: KaTeX_Main, serif; font-size: 40px; color: var(--muted); }
 .cf-t { font-family: KaTeX_Main, "Times New Roman", serif; font-size: calc(22px * var(--fs)); white-space: nowrap; }
@@ -1087,7 +1103,7 @@ body.cform-open #history, body.cform-open .entry { display: none; }
   user-select: text;
 }
 .cf-box.wide { text-align: left; }
-.cf-box::placeholder { color: var(--muted); opacity: .55; }
+.cf-box::placeholder { color: var(--muted); opacity: 1; } /* ((2.2.1, UI-04) .55 was 2.2:1) */
 .cf-box.on { border-style: solid; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .cf-box.missing { border-style: solid; border-color: var(--danger); }
 .cf-opts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; }
@@ -1123,7 +1139,7 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 /* the buttons stay at the bottom while the form scrolls */
 .cf-actions { position: sticky; bottom: 0; display: flex; gap: 10px; padding: 6px 12px 10px; background: var(--surface); border-top: 1px solid var(--line); margin-top: auto; }
 .cf-eqs { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 100%; }
-.cf-actions .btn { flex: 1 1 0; min-height: 44px; font-size: 15px; border-radius: 12px; }
+.cf-actions .btn { flex: 1 1 0; min-height: 48px; font-size: 15px; border-radius: 12px; }
 .cf-actions .cf-graph { flex: 0 0 52px; font-size: 20px; padding: 0; }
 .cf-actions .cf-graph[hidden] { display: none; }
 
@@ -1158,7 +1174,7 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .varpop .key { width: 40px; height: 44px; font-size: 19px; background: var(--key-fn); flex: 0 0 auto; }
 /* ((2.2.0, D-054 S2) the page of symbols: the name of its field over two keys; the list of the fields in the pop-up of the x key, a grid of
    their names (48 dp high, the one shown marked); the symbols in the font of the keys, not shrunk below 16 px */
-.grid .key.sym-field { grid-column: span 2; font-size: calc(14px * var(--fs, 1)); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grid .key.sym-field { grid-column: span 2; font-size: calc(14px * var(--fs, 1)); font-weight: 700; overflow: hidden; white-space: normal; line-height: 1.1; padding: 0 2px; } /* ((2.2.1) on two lines rather than "Relacio…") */
 .grid .key.sym-key { font-size: max(16px, calc(19px * var(--fs, 1))); }
 .varpop.sym-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); right: 6px; max-height: 60vh; overflow-y: auto; }
 .varpop.sym-fields .key { width: auto; min-height: 48px; height: auto; font-size: 14px; padding: 4px 6px; overflow-wrap: anywhere; }
@@ -1236,7 +1252,6 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .cf-brk::after { right: 2px; border-left: 0; }
 .cf-mat { display: grid; gap: 6px; align-items: center; justify-items: center; }
 .cf-box.cell { font-size: calc(18px * var(--fs)); min-height: 38px; }
-.cf-box.cell::placeholder { opacity: .35; }
 .cf-bar-v { width: 2px; align-self: stretch; background: var(--muted); }
 .cf-ops { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 460px; }
 .cf-op-btn {
@@ -1256,7 +1271,7 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .area-box { margin-top: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .area-box[hidden] { display: none; }
 .area-box select { flex: 1 1 0; min-width: 0; max-width: 46%; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
-.area-cross { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
+.area-cross { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 8px; margin: 6px 0; }
 .area-lbl { font-size: 12.5px; color: var(--muted); width: 100%; }
 .area-cross .area-chip { border: 1px solid var(--line); border-radius: 15px; padding: 4px 10px; background: var(--surface-2); font-size: 13px; }
 .area-out { font-size: 17px; font-weight: 600; margin: 6px 2px; overflow-wrap: anywhere; }
@@ -1292,7 +1307,7 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 
 /* shapes: area, length, volume (1.7.0) */
 .geo-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin: 10px 0 12px; }
-.geo-chip { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 7px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font-size: 12.5px; line-height: 1.25; text-align: center; }
+.geo-chip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px 7px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font-size: 12.5px; line-height: 1.25; text-align: center; min-width: 0; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; } /* ((2.2.1, UI-06) "Kraftstoffverbrauch" stuck out of its chip) */
 .geo-chip svg { width: 56px; height: 38px; }
 .geo-chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .geo-pic svg, .geo-chip svg { overflow: visible; }
@@ -1310,6 +1325,7 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .geo-pic { flex: 0 0 42%; max-width: 190px; }
 .geo-pic svg { width: 100%; height: auto; display: block; }
 .geo-side { flex: 1 1 0; min-width: 0; }
+.geo-side .geo-size select { flex: 1 1 auto; width: auto; max-width: 100%; } /* ((2.2.1, UI-11)) */
 .geo-size { display: flex; align-items: center; gap: 6px; margin: 6px 0; font-size: 14px; }
 .geo-lbl { flex: 0 0 auto; max-width: 56%; }
 .geo-lbl i { color: var(--accent); font: italic 600 15px Georgia, "Times New Roman", serif; }
@@ -1317,11 +1333,14 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .geo-unit { flex: 0 0 auto; color: var(--muted); }
 .geo-unit:empty { display: none; }
 .geo-msg { color: var(--danger); font-size: 14px; margin: 8px 2px 0; }
+.geo-msg.ask { color: var(--muted); } /* ((2.2.1, UI-03) what to enter, before anything is typed: not an error) */
 /* 1.11.0: radius or diameter, the units of the results, the weight and the height from an amount */
 .geo-rd { margin: 0 0 4px; flex-wrap: wrap; max-width: 100%; } /* (BG18: "Radius | Durchmesser" with large text at 320 px) */
 .geo-rd button { flex: 1 0 auto; }
 .geo-units, .geo-weight { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
-.geo-units select, .geo-units .dig-sel, .geo-weight select, .geo-weight input, .geo-amt input { flex: 1 1 140px; min-width: 0; min-height: 40px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 15px; }
+.geo-units select, .geo-units .dig-sel, .geo-weight select { flex: 1 1 auto; max-width: 100%; } /* ((2.2.1, UI-11) as wide as the choice, not cut at 140 px) */
+.geo-weight input, .geo-amt input { flex: 1 1 140px; }
+.geo-units select, .geo-units .dig-sel, .geo-weight select, .geo-weight input, .geo-amt input { min-width: 0; min-height: 40px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 15px; }
 .geo-weight .geo-val, .geo-amt .geo-val { flex: 1 1 100%; font-size: 15px; }
 .geo-weight .geo-val:empty, .geo-amt .geo-val:empty { display: none; }
 .geo-amt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 14px; }
@@ -1387,7 +1406,7 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .tool-fields .phys-field .geo-lbl { grid-column: 1 / -1; }
 .phys-field input { min-width: 0; width: 100%; }
 .phys-unit { flex: 0 0 auto; min-width: 2.6em; color: var(--muted); font-size: 13px; }
-.phys-ex { margin: 2px 0 6px; min-height: 48px; }
+.phys-ex { margin: 2px 0 6px; min-height: 48px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); font-size: 14px; } /* ((2.2.1, UI-05) it had the browser's own look) */
 .phys-row .geo-name { flex: 0 0 auto; color: var(--muted); font-size: 13px; }
 .phys-row .geo-val { flex: 1 1 auto; text-align: right; overflow-wrap: anywhere; font-size: 14px; }
 .phys-ok .geo-val { color: var(--ok); }
@@ -1419,7 +1438,14 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .pr-choice .seg.mini button { min-height: 48px; }
 /* (1.18 ⑥) Learn: the levels side by side, a row for each card (its name and one sentence); a card: the level, the sentence in large,
    sections with a small heading, the formula, the small graph, the examples as rows to tap, the related cards as chips */
-.learn-seg { display: flex; flex-wrap: wrap; margin: 4px 12px 6px; }
+/* ((2.2.1, UI-06) the choices that wrap (the levels of Learn, the topics of the practice) in columns of one width with a line between
+   them: each row had its own widths, and the lines between them did not meet) */
+.learn-seg, .pr-choice .seg.mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.learn-seg button, .pr-choice .seg.mini button { box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); }
+.learn-seg button + button, .pr-choice .seg.mini button + button { border-left: 0; }
+.learn-seg button, .pr-choice .seg.mini button { padding-left: 6px; padding-right: 6px; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; } /* ((UI-a) a long German word parted at a syllable with its hyphen, not anywhere) */
+.geo-size.pr-choice { flex-direction: column; align-items: stretch; } .geo-size.pr-choice .seg.mini { flex: none; } /* (their names over them: beside them each row began elsewhere) */
+.learn-seg { margin: 8px 0 6px; }
 .learn-seg button { flex: 1 1 auto; min-height: 48px; padding: 6px 8px; }
 .learn-list { padding: 0 8px 8px; }
 .learn-row { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 56px; padding: 8px 10px; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: inherit; }
@@ -1470,7 +1496,7 @@ body.cform-open #history, body.cform-open .entry { display: none; }
   scroll-snap-align: start;
 }
 .sample canvas { width: 84px; height: 60px; display: block; }
-.sample span { max-width: 100%; font-size: 11.5px; line-height: 1.25; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sample span { max-width: 100%; font-size: 11.5px; line-height: 1.25; color: var(--text); overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; text-align: center; } /* ((2.2.1, UI-06) on two lines, not "Tangente und…") */
 .sample:active { background: var(--key-press); }
 .sample.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 /* the example of a shape comes last in the box of a graph tool, below a line */
@@ -1485,9 +1511,10 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .cf-ic:active { background: var(--key-press); }
 .cf-more { font-size: 24px; line-height: 1; font-weight: 700; padding-bottom: 6px; }
 @media (max-width: 380px) {
-  .cf-title { font-size: 15px; }
+  .cf-title { font-size: 12px; }
+  .cf-bar { gap: 1px; } /* ((2.2.1, UI-15) room for the name of the form: "Integral" was "Int…" at 360 px) */
   .cf-ic { width: 32px; }
-  .cf-next { padding: 4px 10px; }
+  .cf-next { padding: 4px 8px; font-size: 12.5px; }
 }
 /* a box that cannot be used as it is (a "," in a cell, a ")" too many, an expression with an error) */
 .cf-box.bad { border-style: solid; border-color: var(--danger); background: rgba(220, 38, 38, .09); }
@@ -1531,10 +1558,10 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .rev-box .form-hint.warn:empty { display: none; }
 .rev-box .geo-out:empty { display: none; }
 .rev-box .area-out:empty { display: none; }
-.rev-ex { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 4px; }
+.rev-ex { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 8px; margin: 10px 0 8px; }
 .rev-ex .area-chip { border: 1px solid var(--line); border-radius: 15px; padding: 6px 12px; background: var(--surface-2); font-size: 13px; color: var(--text); }
 /* (1.18.1) the pair on the screen among the pairs used last of the converter */
-.rev-ex .area-chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.rev-ex .area-chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--key-op-text); font-weight: 600; } /* ((2.2.1, UI-04) the accent on it was 4.35:1) */
 .rev-box .form-hint.warn { color: var(--warn); }
 
 /* 1.11.0: regions typed as formulas in "Volume and surface" (3D) */
@@ -1618,7 +1645,8 @@ body.hselect .h-no { pointer-events: none; }
 .tool-found:not(:empty) { margin-top: 8px; }
 /* the tabs of the lists */
 .seg.list-tabs { display: flex; margin-bottom: 10px; }
-.seg.list-tabs button { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 13px; overflow-wrap: anywhere; }
+.seg.list-tabs button { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 13px; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
+@media (max-width: 340px) { .seg.list-tabs button { padding-left: 2px; padding-right: 2px; font-size: 12px; } }
 .seg.mini.solid-kinds { display: flex; flex-wrap: wrap; margin: 2px 0 8px; }
 .seg.mini.solid-kinds button { flex: 1 1 auto; }
 .adv-settings { margin-top: 14px; }
@@ -1646,7 +1674,8 @@ body.hselect .h-no { pointer-events: none; }
 .chip::after { content: ""; position: absolute; left: -1px; right: -1px; top: -10px; bottom: -10px; }
 /* (F) the examples on the first screen (36 px high): 48 px to touch, up to the middle of the gaps */
 .ex-chips .ex-chip { position: relative; }
-.ex-chips .ex-chip::before { content: ""; position: absolute; left: -3px; right: -3px; top: -6px; bottom: -6px; }
+.ex-chips .ex-chip::before { content: ""; position: absolute; left: -3px; right: -3px; top: -7px; bottom: -7px; }
+.empty .ex-chips { row-gap: 12px; } /* ((2.2.1, UI-01)) */
 .empty > .btn { min-height: 48px; padding: 10px 16px; } /* (F) "Examples and tips" on the first screen: was 35 px high */
 .toolbar { margin-bottom: 6px; }
 .toolbar .key { height: 40px; position: relative; }
@@ -1719,6 +1748,14 @@ html.dual-keys .ptab[hidden] { display: none; }
 .panel-body .area-chip, .panel-body .ex-chip, .panel-body .sample { position: relative; }
 .panel-body .area-chip::before, .panel-body .ex-chip::before, .panel-body .cats button::before { content: ""; position: absolute; left: -5px; right: -5px; top: -10px; bottom: -10px; }
 .panel-body .cats button { position: relative; }
+/* ((2.2.1, UI-01) chips in rows: 36 px to see, 12 px between the rows, 6 px above and below to tap: 48 px each. Until then 6 px between
+   rows whose chips each took 10 px around them: the chip below took them from the one above, and 33 to 44 px were left; the box under a
+   row lost 3 px to it. The one place for every row of chips of the panels) */
+.panel-body :is(.rev-ex, .area-cross, .itx-chips) .area-chip { min-height: 36px; }
+.panel-body :is(.rev-ex, .area-cross, .itx-chips) .area-chip::before { left: -5px; right: -5px; top: -7px; bottom: -7px; } /* (the border's 1 px, and 6) */
+.panel-body :is(.it-signs, .it-ex, .it-abar, .it-picks, .it-modes, .cad-ex, .ar-modes, .ar-units) { gap: 12px 8px; }
+.panel-body :is(.it-signs, .it-ex, .it-abar, .it-picks, .it-modes, .cad-ex, .ar-modes, .ar-units) .chip { min-height: 36px; }
+.panel-body :is(.it-signs, .it-ex, .it-abar, .it-picks, .it-modes, .cad-ex, .ar-modes, .ar-units) .chip::after { left: -5px; right: -5px; top: -7px; bottom: -7px; }
 .panel-body .card a { display: inline-block; padding: 14px 0; }
 .adv-settings > summary { min-height: 48px; }
 .panel-body .cats button { min-height: 48px; } /* (the row scrolls sideways and so clips anything around the chips) */
@@ -1793,7 +1830,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 /* high precision has no photo: its digits stand for it, in the size of a photo (540 × 300) */
 .pro-digits { aspect-ratio: 540 / 300; border-radius: 12px; border: 1px solid var(--line); background: var(--accent-soft); color: var(--text, inherit);
   padding: 12px 14px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; gap: 6px; }
-.pro-digits-n { font-size: 28px; font-weight: 700; color: var(--accent); letter-spacing: .02em; }
+.pro-digits-n { font-size: 28px; font-weight: 700; color: var(--key-op-text); letter-spacing: .02em; }
 .pro-digits-pi { font-size: 12px; line-height: 1.45; word-break: break-all; opacity: .85; }
 .sheet .pro-shot img {
   display: block; width: auto; height: auto; max-width: 100%; max-height: 25vh; margin: 0 auto;
@@ -1982,11 +2019,13 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .geo-chip { position: relative; }
 .geo-chip::before { content: ""; position: absolute; left: -4px; right: -4px; top: -6px; bottom: -6px; }
 .conv-kinds .geo-chip { min-height: 40px; }
+.conv-kinds { row-gap: 8px; } .conv-kinds .geo-chip::before { top: -5px; bottom: -5px; } /* ((2.2.1, UI-01) 48 px each: 6 px around in rows 6 px apart left 46) */
 .conv-kinds { margin-bottom: 8px; }
 /* a field with small choices (three tax rates in Spanish and French): the field keeps room for a
    number, and the choices go under it when the row is too narrow */
 .geo-size:has(.tool-mini-chips) input { min-width: 88px; }
 .tool-mini-chips { margin-left: auto; }
+:is(.tool-mini-chips, .tool-units) .area-chip::before { content: none; } /* ((2.2.1, UI-01) 48 px as drawn: the area around them took 3 to 6 px of the boxes above and below) */
 /* ((2.2.0, D-053) the words a box may end with (円 万 億, % 割): beside the box, as its examples are, 48 px to the finger) */
 .tool-units { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
 .tool-units .area-chip { min-height: 48px; min-width: 48px; padding: 0 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 15px; }
@@ -2228,7 +2267,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .sl-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
 .sl-field .sheet-input { margin: 0; width: 100%; box-sizing: border-box; }
 /* (1.15.0) the next steps under the newest answer: one row of buttons that scrolls sideways */
-.h-steps { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 10px; margin: -4px 0 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.h-steps { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 10px; margin: -2px 0 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .h-steps::-webkit-scrollbar { display: none; }
 .step-chip { flex: 0 0 auto; min-height: 48px; padding: 0 14px; border-radius: 24px; border: 1px solid var(--line); background: var(--surface); color: var(--accent); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .step-chip:active { background: var(--line); }
@@ -2279,11 +2318,11 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .seg.stat-mode { display: flex; margin: 0 0 10px; }
 .seg.stat-mode button { flex: 1 1 0; min-height: 48px; }
 .seg.mini.stat-models, .seg.mini.stat-dists { display: flex; flex-wrap: wrap; margin: 4px 0 8px; }
-.seg.mini.stat-models button, .seg.mini.stat-dists button { flex: 1 1 auto; min-height: 44px; }
+.seg.mini.stat-models button, .seg.mini.stat-dists button { flex: 1 1 auto; min-height: 48px; }
 .seg.mini.stat-models button.off { color: var(--muted); text-decoration: line-through; }
 .stat-charts { margin: 8px 0; }
 .stat-charts .seg.mini { display: flex; margin-bottom: 6px; }
-.stat-charts .seg.mini button { flex: 1 1 0; min-height: 44px; }
+.stat-charts .seg.mini button { flex: 1 1 0; min-height: 48px; }
 .stat-chart { width: 100%; }
 .stat-chart canvas.st-chart { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; }
 .stat-bwrow .stat-bw { flex: 1 1 0; }
@@ -2303,7 +2342,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .ah-sig { flex: 1 1 auto; min-width: 0; font-family: ui-monospace, "Roboto Mono", "Noto Sans Mono", monospace; font-size: 14px; overflow-wrap: anywhere; }
 .ah-sig b { color: var(--accent); font-weight: 700; }
 .ah-name { font-weight: 600; }
-.ah-x { flex: 0 0 auto; width: 40px; height: 36px; margin: -4px 0; border: 0; border-radius: 18px; background: transparent; color: var(--muted); font-size: 16px; }
+.ah-x { flex: 0 0 auto; width: 48px; height: 36px; margin: -4px 0; border: 0; border-radius: 18px; background: transparent; color: var(--muted); font-size: 16px; }
 .ah-desc { color: var(--text); }
 .ah-ex { color: var(--muted); font-family: ui-monospace, "Roboto Mono", "Noto Sans Mono", monospace; font-size: 12.5px; overflow-wrap: anywhere; }
 /* 1.16.0 (feature/trading-tools): a box of several lines in a tool (the buys of "Average cost"), under its label */
@@ -2317,7 +2356,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
    kept such boxes on the screen (the discount of "Price: discount and tax" with "with tax" chosen) */
 .geo-size[hidden] { display: none; }
 /* 1.16.0 (feature/notes-table): the numbers of the lines of a memo (a tap: insert, move, delete, "#n"), and a memo as a table */
-.note-line .note-no { flex: 0 0 auto; min-width: 40px; min-height: 48px; padding: 0 4px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: inherit; font-size: calc(13px * var(--fs)); font-variant-numeric: tabular-nums; text-align: right; }
+.note-line .note-no { flex: 0 0 auto; min-width: 44px; min-height: 48px; padding: 0 4px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: inherit; font-size: calc(13px * var(--fs)); font-variant-numeric: tabular-nums; text-align: right; }
 .note-line .note-no:focus-visible, .note-tbl .note-no:focus-visible { outline: 2px solid var(--accent); }
 .note-line input { flex-basis: 8em; }
 .note-mode { display: flex; margin: 6px 0; }
@@ -2330,7 +2369,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .note-tbl tbody tr:last-child th, .note-tbl tbody tr:last-child td { border-bottom: 2px solid var(--line); }
 .note-tbl tfoot tr:last-child th, .note-tbl tfoot tr:last-child td { border-bottom: 0; }
 .note-tbl .note-no-c { position: sticky; left: 0; z-index: 1; min-width: 44px; background: var(--surface); color: var(--muted); font-weight: 400; font-size: calc(13px * var(--fs)); text-align: center; border-right: 1px solid var(--line); white-space: nowrap; padding: 0 4px; }
-.note-tbl .note-no { min-width: 40px; min-height: 48px; border: 0; background: none; color: var(--muted); font: inherit; }
+.note-tbl .note-no { min-width: 44px; min-height: 48px; border: 0; background: none; color: var(--muted); font: inherit; }
 .note-tbl .note-col { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 6.5em; min-height: 52px; padding: 4px 8px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; }
 .note-tbl .note-col-n { white-space: nowrap; }
 .note-tbl .note-col-f { font-size: calc(12px * var(--fs)); font-weight: 400; color: var(--accent); white-space: nowrap; }
@@ -2391,7 +2430,8 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .wv-btns { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface); }
 .wv-btns .btn { min-height: 48px; }
 .wv-btns .wv-x { margin-left: auto; min-width: 48px; }
-#wholebtn { font-size: 16px; }
+#wholebtn { font-size: 16px; position: relative; }
+#wholebtn::before { content: ""; position: absolute; inset: -10px -5px; } /* ((2.2.1, UI-01) 30 px high to see, 48 to tap) */
 
 /* ------------------------------------------------------------ 1.16.3 */
 /* (W2, the review of 11-25 05:42 and the owner's choice of 06:02) ⋯ a little darker and larger, easier to find; ⤢ "View whole"
@@ -3038,12 +3078,13 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-field { display: flex; align-items: center; gap: 6px; margin: 6px 0; font-size: 14px; }
 .it-field-multi { flex-direction: column; align-items: stretch; }
 .it-lbl { flex: 0 0 auto; max-width: 46%; color: var(--text); }
+.it-field-multi > .it-lbl { max-width: 100%; } /* ((2.2.1, UI-06) over its box: the whole width, not 46 % in 4 lines) */
 .it-in { flex: 1 1 0; min-width: 0; width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 16px; font-family: inherit; }
-.it-multi { resize: vertical; min-height: 4.5em; line-height: 1.4; }
+.it-multi { resize: vertical; min-height: calc(4.2em + 18px); line-height: 1.4; } /* ((2.2.1, UI-06) three whole lines: 4.5em cut the third in half) */
 .it-in[aria-invalid="true"] { border-color: var(--danger); }
-.it-signs { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
-.it-sign { min-width: 40px; min-height: 40px; justify-content: center; font-size: 16px; }
-.it-ex { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; }
+.it-signs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+.it-sign { min-width: 40px; font-size: 16px; }
+.it-ex { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 8px; }
 .it-ex-l { color: var(--muted); font-size: 13px; }
 .it-ex-b { min-height: 36px; }
 .it-out:empty { display: none; }
@@ -3054,7 +3095,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-ov { text-decoration: overline; text-decoration-thickness: 1px; }
 .it-note { color: var(--muted); font-size: 13px; margin: 6px 2px 0; line-height: 1.5; }
 .it-fold { margin: 12px 0 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.it-fold > summary { min-height: 44px; display: flex; align-items: center; padding: 0 12px; cursor: pointer; font-size: 14px; font-weight: 600; }
+.it-fold > summary { min-height: 48px; display: flex; align-items: center; padding: 0 12px; cursor: pointer; font-size: 14px; font-weight: 600; }
 .it-fold[open] > summary { border-bottom: 1px solid var(--line); }
 .it-fold > :not(summary) { margin: 8px 10px 10px; }
 .it-tw { max-width: 100%; overflow-x: auto; }
@@ -3163,7 +3204,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .rr-chip { display: inline-block; padding: 1px 6px; border-radius: 5px; font: 14px ui-monospace, monospace; overflow-wrap: anywhere; }
 .it-mean td:last-child { line-height: 1.45; }
 .it-rxlines { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-.it-rxline { display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: 15px ui-monospace, monospace; min-height: 44px; width: 100%; }
+.it-rxline { display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: 15px ui-monospace, monospace; min-height: 48px; width: 100%; }
 .it-rxline.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .it-rxline .it-rxmark { font-weight: 700; min-width: 1.2em; }
 .it-rxline.ok .it-rxmark { color: #2e7d32; }
@@ -3172,7 +3213,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-rxn { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .it-rxempty { color: var(--muted); font-style: italic; }
 /* (2.0.0, the review of 12-06, 3) the answer used: Copy, Keep in the history, To the notes; a line of a tool in the history */
-.it-abar { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.it-abar { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
 .it-abtn { font-size: 13px; }
 .h-item.h-tool .h-tool-ico { display: inline-block; min-width: 1.4em; text-align: center; color: var(--accent); font-weight: 700; }
 .h-item.h-tool .h-tool-ans { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92em; }
@@ -3244,7 +3285,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-dijk td.it-nz { color: var(--accent); font-weight: 700; }
 .it-dijk td.it-final { background: var(--accent-soft); }
 .it-walkl { margin: 4px 0; padding-left: 22px; } .it-walkl li.on .chip { background: var(--accent-soft); }
-.it-gsh { white-space: nowrap; min-height: 32px; }
+.it-gsh { white-space: nowrap; min-height: 48px; border-radius: 24px; }
 .it-gkinds td:first-child { min-width: 6.5em; overflow-wrap: normal; word-break: normal; }
 .it-gkinds td:nth-child(2) { font-weight: 700; text-align: center; }
 .it-gtbl th { white-space: nowrap; }
@@ -3302,7 +3343,8 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 /* ((2.0.0, group 3) the frame of the tools of modes; item 12: the bits of IEEE 754 in colours */
 .it-pickrow { flex-wrap: wrap; }
 .it-picks { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; min-width: 0; }
-.it-modes { margin-bottom: 4px; }
+.it-modes { margin-bottom: 12px; }
+.panel-body :is(.it-signs, .it-ex, .it-abar) + :is(.it-signs, .it-ex, .it-abar) { margin-top: 12px; } /* ((2.2.1, UI-01) two rows of chips one after the other: as far apart as two lines of one) */
 .it-form[hidden] { display: none; }
 .it-ieee { font-family: ui-monospace, "Roboto Mono", monospace; overflow-wrap: anywhere; word-break: break-all; letter-spacing: .02em; }
 .it-ieee-s { color: #c62828; }
@@ -3312,6 +3354,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 :root.dark .it-ieee-s { color: #ef9a9a; } :root.dark .it-ieee-e { color: #90caf9; } :root.dark .it-ieee-f { color: #a5d6a7; }
 /* a chip never wider than the screen (long German labels with large text wrap inside it) */
 .it-abar .chip, .it-ex .chip, .it-picks .chip, .it-signs .chip, .it-modes .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: start; }
+.it-signs .chip { text-align: center; } /* ((2.2.1, UI-06) a sign in the middle of its chip, as on a key) */
 /* (item 13) circuits: gates, wires lit when 1, switches, the lamp; the timing chart */
 .it-circ { display: block; max-width: none; font: 12px system-ui, sans-serif; }
 .it-gate-b { fill: var(--surface); stroke: var(--text); stroke-width: 1.6; }
@@ -3415,7 +3458,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-ipn { color: var(--accent); font-weight: 700; }
 .it-iph { color: var(--text); }
 .it-ipd { color: var(--muted); }
-.it-tbl tr.it-ok td { background: #e8f5e9; }
+.it-tbl tr.it-ok td { background: #edf7ee; } /* ((2.2.1, UI-04) the blue of a number on it: 4.46:1 on #e8f5e9) */
 :root.dark .it-tbl tr.it-ok td { background: #1b3a1f; }
 .it-iprow { padding: 4px 0; border-bottom: 1px solid var(--line); }
 .it-iprow:last-child { border-bottom: 0; }
@@ -3606,7 +3649,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .learn-list .itx-f { margin-bottom: 8px; }
 .itx-chips .area-chip { border: 1px solid var(--line); border-radius: 15px; padding: 6px 12px; background: var(--surface-2); font-size: 13px; color: var(--text); min-height: 34px; }
 .itx-chips .area-chip.itx-card, .itx-chips .area-chip.itx-pr { background: var(--accent-soft); }
-.itx-chips { row-gap: 10px; }
+.itx-chips { gap: 12px 8px; padding: 4px 0; }
 /* (2.0.0, item 27: in German at 360 px with text 200 % "10 Aufgaben … drucken ⭐ Pro" was wider than the screen) */
 .pr-print-row .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; height: auto; padding-top: 8px; padding-bottom: 8px; text-align: center; }
 /* (2.0.0, group 4) CAD drawings and models */
@@ -3756,3 +3799,7 @@ body.typing-next #history .h-steps { display: none; }
   --selection-background-color: color-mix(in srgb, var(--accent) 22%, transparent); --contains-highlight-background-color: color-mix(in srgb, var(--accent) 8%, transparent); }
 #mlfield::part(virtual-keyboard-toggle), #mlfield::part(menu-toggle) { display: none; }
 .entry.textbook textarea#expr { font-size: calc(15px * var(--fs, 1)) !important; color: var(--muted); }
+/* ((2.2.1, UI-10) long words of a button of a panel on two lines, not past the edge of the screen */
+.panel-body :is(.digits-all, .dev-review-now, .dev-try3d) { max-width: 100%; white-space: normal; height: auto; }
+/* ((2.2.1, UI-13) what is on top has the focus when it opens: no frame around the whole of it */
+:is(.panel, .sheet, .drawer):focus { outline: none; }

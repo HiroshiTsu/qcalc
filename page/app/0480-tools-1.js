@@ -884,7 +884,9 @@
         try { res = await physSolve(F, f, vals()); } catch (e) { res = { msg: tr('t.could-not-calculate-this.f27a9a', 'Could not calculate this', '計算できませんでした') }; }
         if (!physGen.current(my)) return;
         outs.textContent = ''; msg.textContent = '';
-        if (res.msg) { msg.textContent = res.msg; outs.hidden = true; if (res.bad && inputs[res.bad]) inputs[res.bad].setAttribute('aria-invalid', 'true'); return; }
+        const ask = Object.values(inputs).every((x) => !x.value.trim()); // ((2.2.1, UI-03) nothing typed yet: asked in gray, not marked wrong)
+        msg.classList.toggle('ask', ask && !!res.msg);
+        if (res.msg) { msg.textContent = res.msg; outs.hidden = true; if (!ask && res.bad && inputs[res.bad]) inputs[res.bad].setAttribute('aria-invalid', 'true'); return; }
         outs.hidden = false;
         const target = F[4].find((x) => x[0] === f), name = target[1] + '（' + PVn[target[2]] + '）';
         const unitShown = res.pr.unit ? ' ' + res.pr.unit : '';

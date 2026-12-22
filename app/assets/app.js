@@ -8042,6 +8042,7 @@
     fadesIn(root); // (1.16.2, S2, S3)
     if (inHist) placeNumbers(); // ((1.16.3, W2) ⤢ where something goes past the edge)
   }
+  document.addEventListener('qc-width', () => fitMatrices(histEl)); // ((2.2.1, UI-02) the lines of the history got narrower or wider (choosing lines))
   // ((1.17.1, the owner's request of 11-29 16:03 (C①)) a short line of the history in one row: "#12  12 × 7 = 84", when its expression
   // and its answer fit in one row at the size of now (nothing made smaller for it). Two rows as before for a line that does not
   // fit, a matrix or math notation, the exact and the approximate answers, a note, a message, the line being edited (and the line
@@ -11368,6 +11369,28 @@
 
   // ============================================================ panels
   const panelStack = [];
+  // ((2.2.1, UI-13) only what is on top is read aloud and takes the keys of a keyboard: the calculator and the panels under it are inert
+  // while a sheet, the menu or a panel is over them. Until then TalkBack read the keys and the history behind an open panel, and a sheet
+  // had no name. The focus goes to what opened, and back to where it was; a box that took the focus itself keeps it
+  const layer = { on: null, from: new WeakMap() }; // cache-ok: state (what is on top; where the focus was)
+  function layers() {
+    const sh = $('#sheet'), dr = $('#drawer'), pn = panelStack.length ? panelStack[panelStack.length - 1].node : null;
+    const top = sh.classList.contains('open') ? sh : dr.classList.contains('open') ? dr : pn, had = document.activeElement;
+    if (top === sh) sh.setAttribute('aria-label', ((sh.querySelector('.stitle, .hedit-t, .pro-sheet-t') || sh.querySelector('button') || sh).textContent || '').trim().slice(0, 200));
+    if (top === layer.on) return;
+    if (top && !layer.from.has(top) && had && had !== document.body) layer.from.set(top, had);
+    const was = layer.on, back = was && layer.from.get(was);
+    if (layer.on && layer.on !== pn && layer.on !== top) layer.from.delete(layer.on);
+    layer.on = top;
+    $('#app').inert = !!top;
+    for (const p of Object.values(panels)) p.node.inert = p.node !== top;
+    if (top && !top.contains(document.activeElement)) top.focus({ preventScroll: true });
+    const lost = !document.activeElement || document.activeElement === document.body || document.activeElement === top || (was && was.contains(document.activeElement));
+    // (a box that brings up the phone's keyboard is not given the focus again: closing a sheet would open the keyboard by itself)
+    const keys = (x) => x.matches('input:not([type="checkbox"], [type="radio"], [type="range"]), textarea') && x.inputMode !== 'none';
+    if (!top) { if (lost && !keys(exprEl)) focusExpr(); } else if (lost && back && back.isConnected && top.contains(back) && !keys(back)) back.focus({ preventScroll: true });
+  }
+  for (const x of [$('#sheet'), $('#drawer')]) { x.tabIndex = -1; new MutationObserver(layers).observe(x, { attributes: true, attributeFilter: ['class'] }); }
   const panels = {};
   function panel(id, title, build) {
     if (kept && id !== 'whole') releaseKept('clear'); // ((1.17.1) another screen; ⤢ of the kept line keeps it)
@@ -11376,8 +11399,8 @@
       const body = el('div', { class: 'panel-body' });
       const bar = el('div', { class: 'panel-bar' },
         el('button', { class: 'icon-btn', 'aria-label': tr('t.back.b52b36', 'Back', '戻る'), onclick: () => closePanel(), html: '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' }),
-        el('div', { class: 'ptitle', text: title }));
-      p = { node: el('section', { class: 'panel' }, bar, body), body, bar };
+        el('div', { class: 'ptitle', role: 'heading', 'aria-level': '1', text: title }));
+      p = { node: el('section', { class: 'panel', role: 'dialog', 'aria-label': title, tabindex: '-1' }, bar, body), body, bar };
       document.body.append(p.node);
       panels[id] = p;
       build(p);
@@ -11403,8 +11426,9 @@
       document.body.append(p.node);
       p.body.scrollTop = y;
     }
-    requestAnimationFrame(() => { p.node.classList.add('open'); fitTitle(p); if (p.pinLater) p.pinLater(); });
+    requestAnimationFrame(() => { p.node.classList.add('open'); if (layer.on === p.node && !p.node.contains(document.activeElement)) p.node.focus({ preventScroll: true }); fitTitle(p); if (p.pinLater) p.pinLater(); });
     panelStack.push(p);
+    layers();
     return p;
   }
   // ((1.17.1, the owner's request of 11-29 16:03 (C②)) In a tool with a card of results (the shapes, the tank, the conversions, the
@@ -11496,6 +11520,7 @@
     const a = document.activeElement;
     if (a && a.blur) a.blur();
     p.node.classList.remove('open');
+    layers();
     if (p.onClose) p.onClose();
     if (!panelStack.length) setTimeout(focusExpr, 220);
     return true;
@@ -14848,7 +14873,15 @@
   function revHint() {
     if (store.get('qalc.revhint', false)) return;
     store.persist('qalc.revhint', true);
-    setTimeout(() => toast(tr('t.tap-an-axis-to-turn-around.be72e7', 'Tap an axis to turn around it. Drag an edge ↔ to change the range.', '軸をタップすると、回す軸が変わります。端の ↔ をドラッグすると、範囲が変わります'), 6000), 400);
+    // ((2.2.1, UI-08) only over the graph: until then it stayed up to 6 s over the tool or the calculator opened next, and covered its boxes)
+    const node = Array.from(document.querySelectorAll('.panel.open')).pop(), up = () => !!node && node.classList.contains('open');
+    setTimeout(() => {
+      if (!up()) return;
+      const say = tr('t.tap-an-axis-to-turn-around.be72e7', 'Tap an axis to turn around it. Drag an edge ↔ to change the range.', '軸をタップすると、回す軸が変わります。端の ↔ をドラッグすると、範囲が変わります');
+      toast(say, 6000);
+      const gone = new MutationObserver(() => { if (up()) return; gone.disconnect(); if ($('#toast').textContent === say) $('#toast').classList.remove('show'); });
+      gone.observe(node, { attributes: true, attributeFilter: ['class'] });
+    }, 400);
   }
   // the solid of "Make a solid" is calculated (the 3D view can be opened): with Pro, "⟳ 3D" pressed before
   // opens it now; without Pro, the row "Turn it in 3D (QCalc Pro)" stands for "View in 3D" (BG20)
@@ -18613,6 +18646,9 @@
     const input = (key, def) => el('input', { value: store.kept(key, def), inputmode: 'text', autocapitalize: 'off' });
     const xmin = input('qalc.plot3d.xmin', '-5'), xmax = input('qalc.plot3d.xmax', '5');
     const ymin = input('qalc.plot3d.ymin', '-5'), ymax = input('qalc.plot3d.ymax', '5');
+    // ((2.2.1, UI-07) read aloud as the boxes of the 2D graph are, y in the place of x; until then "-5, edit box")
+    const boxFrom = tr('t.graph-x-from.4460db', 'Graph: x from', 'グラフの x の始め'), boxTo = tr('t.graph-x-to.916310', 'Graph: x to', 'グラフの x の終わり');
+    for (const [x, name] of [[xmin, boxFrom], [xmax, boxTo], [ymin, boxFrom.replace(/\bx\b/, 'y')], [ymax, boxTo.replace(/\bx\b/, 'y')]]) x.setAttribute('aria-label', name);
     // ((2.2.1, stage 3, K4) another number format: the box and the ranges written in it (as they are kept)
     store.onFormat('qalc.plot3d.exprs', () => ta.value, (v) => { ta.value = v; });
     for (const [k, i] of [['xmin', xmin], ['xmax', xmax], ['ymin', ymin], ['ymax', ymax]]) store.onFormat('qalc.plot3d.' + k, () => i.value, (v) => { i.value = v; });
@@ -25869,6 +25905,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     selBar.hidden = false;
     for (const it of histEl.querySelectorAll('.h-item')) it.classList.remove('sel');
     refreshSteps();
+    document.dispatchEvent(new Event('qc-width')); // ((2.2.1, UI-02) the lines are 32 px narrower beside their boxes: "× 10⁶⁰" was cut to "× 10⁶")
     // ((K-C) many: the lines found by the search, all selected at once
     if (many) {
       for (const it of histEl.querySelectorAll('.h-item')) if (many.indexOf(it._h) >= 0) { histSel.add(it._h); it.classList.add('sel'); it.setAttribute('aria-selected', 'true'); }
@@ -25885,6 +25922,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     selBar.hidden = true;
     for (const it of histEl.querySelectorAll('.h-item.sel')) { it.classList.remove('sel'); it.removeAttribute('aria-selected'); }
     refreshSteps();
+    document.dispatchEvent(new Event('qc-width')); // ((2.2.1, UI-02) and as wide as before)
     focusExpr();
     return true;
   }
@@ -27288,12 +27326,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         for (const x of Object.values(inputs)) x.removeAttribute('aria-invalid'); // (the boxes marked before; the wrong one again below)
         if (!r || r.msg) {
           msg.textContent = (r && r.msg) || ''; outs.hidden = true;
+          // ((2.2.1, UI-03) nothing typed yet: what to enter is asked in gray, and no box is marked; red is for what is wrong)
+          const ask = !trying && spec.fields.every((f) => f.opts || !inputs[f.k].value.trim() || inputs[f.k].value === decSign(String(defOf(f) == null ? '' : defOf(f))));
+          msg.classList.toggle('ask', ask);
           // ((2.1.0, fix/time-ampm-twelve, B-10 C2) choices that put a box right (a time read two ways): [label, the box, its new text]
           if (r && r.choices) msg.append(el('div', { class: 'geo-msg-acts' }, ...r.choices.filter((c) => inputs[c[1]]).map(([label, k, val]) => tapButton({ class: 'btn', text: label }, () => {
             if (!gen.current(my)) return;
             inputs[k].value = val; inputs[k].dispatchEvent(new InputEvent('input', { bubbles: true }));
           }))));
-          if (r && r.bad && inputs[r.bad]) {
+          if (r && r.bad && inputs[r.bad] && !ask) {
             inputs[r.bad].setAttribute('aria-invalid', 'true');
             // ((2.1.0, B-10 R5-04) a box in "More" that is wrong: "More" opened, so that the box marked is seen)
             if (more && !more.open && moreRows.some((x) => x._f.k === r.bad)) more.open = true;
@@ -32007,7 +32048,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         try { res = await physSolve(F, f, vals()); } catch (e) { res = { msg: tr('t.could-not-calculate-this.f27a9a', 'Could not calculate this', '計算できませんでした') }; }
         if (!physGen.current(my)) return;
         outs.textContent = ''; msg.textContent = '';
-        if (res.msg) { msg.textContent = res.msg; outs.hidden = true; if (res.bad && inputs[res.bad]) inputs[res.bad].setAttribute('aria-invalid', 'true'); return; }
+        const ask = Object.values(inputs).every((x) => !x.value.trim()); // ((2.2.1, UI-03) nothing typed yet: asked in gray, not marked wrong)
+        msg.classList.toggle('ask', ask && !!res.msg);
+        if (res.msg) { msg.textContent = res.msg; outs.hidden = true; if (!ask && res.bad && inputs[res.bad]) inputs[res.bad].setAttribute('aria-invalid', 'true'); return; }
         outs.hidden = false;
         const target = F[4].find((x) => x[0] === f), name = target[1] + '（' + PVn[target[2]] + '）';
         const unitShown = res.pr.unit ? ' ' + res.pr.unit : '';
