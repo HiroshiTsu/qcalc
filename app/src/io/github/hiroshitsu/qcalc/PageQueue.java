@@ -7,7 +7,8 @@ import java.util.ArrayList;
  * a shortcut or the tile asked for, and the events of what was shared or picked. It waits until the page says that it is ready
  * (pageReady), at the start and, since JV-4, each time the page is loaded again (Reset everything, Read data): until then what came
  * during such a load was given to the page that was going away, and lost. After a load that never ends so, waited() gives it all the
- * same: nothing is held back for good. Used on the UI thread. Plain Java, tested without Android (tests/java/PageQueueTest.java).
+ * same: nothing is held back for good. When the activity is made again (its renderer gone) it goes to the next one with what waits
+ * (next, NG-8; until then a file shared meanwhile was lost). Used on the UI thread. Plain Java, tested without Android (tests/java/PageQueueTest.java).
  */
 final class PageQueue {
     /** The page (null: there is none now). */
@@ -21,6 +22,24 @@ final class PageQueue {
     private boolean loading;
     private String place;
     private final ArrayList<String> events = new ArrayList<String>();
+
+    /** The activity is made again: its page is a new one, to be ready for the first time; what waits is kept for it. */
+    void next() {
+        seen = false;
+        loading = false;
+    }
+
+    /**
+     * The answer to a request of the page (a line of JSON that begins with its id) that could not be given to its engine: failed, with
+     * that id. "" when it cannot be read. (NG-6: until then always "", which the page takes for its oldest request: another one, being
+     * worked out, failed, and the one refused waited.)
+     */
+    static String refused(String request) {
+        java.util.regex.Matcher m = REQUEST.matcher(request == null ? "" : request);
+        return m.find() ? "{\"id\":" + m.group(1) + ",\"ok\":false,\"code\":\"engine\"}" : "";
+    }
+
+    private static final java.util.regex.Pattern REQUEST = java.util.regex.Pattern.compile("^\\{\"id\":(\\d+|\"g\\d+\"),");
 
     /** The page has been ready once: the first load waits for that alone, however long. */
     boolean seen() {
