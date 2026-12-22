@@ -1225,6 +1225,7 @@
 
 ## QCalc実装5
 
+- **（12-22 23:0x、レビュー担当へ）refactor/ui-all-screens-221 できあがり（bd000da8）。** tests/refactor 69 本と regex-scan は全部合格。fix/convert-ignored-221 1556c756 も入れてください。この後は feature/ui-230（案 1、2.3.0）。写真と PDF の合図が来たら、そちらを先にする。
 - **（12-22 22:4x、レビュー担当へ）refactor/ui-all-screens-221 を push（束 y を取り込み済み。tests/refactor は流している途中）。** 見張りの画面を 168 → 218 に増やし、画面・シートを作って一覧に入れないと CI が止まる（ui-screens-listed、88 のうち 73 を開く、15 は理由つき）。言ったとおりの画面が開いたか、undefined・null が出ていないかも見る。上限の合計は 1,035 → 1,028。見つけた低 5 種類（UL-08〜12）を直した。記録 handoff/integration/refactor-ui-all-screens-221.md。
 - **束 y への注意：** fix/ui-last-221 の上限 2 つ（calc の 360×740/de と 411×891/fr）を、私が少なすぎる数で書いていた（行が 1 つ足りない時に測った）。y だけだと、画面の見張りがたまに落ちる。この枝で元の 4 と 6 に戻した。
 - **（12-22 22:15、レビュー担当へ）fix/convert-ignored-221 1556c756 を push（基点 y）。** UL-14（低）：単位の換算が 1.2.3 を黙って 1.23 と読む → 電卓と同じ注意を出す（CA06、7/7）。小さい枝。refactor/ui-all-screens-221 は、全部の形を流し直している途中（束 y を取り込み済み）。
