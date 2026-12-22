@@ -3979,7 +3979,7 @@ function tokens(s, given = []) {
     push('op', v, t.a, t.b);
    continue;
   }
-  if (v === '!' && c !== '=' && L1 && L1.k === 'op' && L1.v[0] === '!') {
+  if (v === '!' && (c !== '=' || tight) && L1 && L1.k === 'op' && L1.v[0] === '!') {
    out.pop();
    out.push(Object.assign({}, L1, { v: L1.v + v, b: t.b }));
    continue;
@@ -4676,7 +4676,7 @@ class Reader {
    }
    if (x.k === 'name' && !x.unk && /^n[CP]r$/.test(x.v)) {
     const b = this.peek(1);
-    if (left.k !== 'num' || !b || b.k !== 'num' || !/^\d+(?:\.\d+)?$/.test(left.text) || !/^\d+(?:\.\d+)?$/.test(b.v) || rbp > 25)
+    if (left.k !== 'num' || this.peek(-1).run || !b || b.k !== 'num' || !/^\d+(?:\.\d+)?$/.test(left.text) || !/^\d+(?:\.\d+)?$/.test(b.v) || rbp > 25)
      this.wrong(x.v);
     this.p++;
     const r = this.expr(29), n = this.peek();

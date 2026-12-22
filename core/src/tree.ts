@@ -241,7 +241,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
     const two = v + c, L1 = last(), tight = !!L1 && L1.k === 'op' && L1.b === t.a;
     if (SUP[v] !== undefined) { if (L1 && L1.k === 'sup' && L1.b === t.a) { out.pop(); out.push(Object.assign({}, L1, { v: L1.v + SUP[v], b: t.b })); } else push('sup', SUP[v], t.a, t.b); continue; }
     if (/[₀-₉]/.test(v)) { if (tight && /^[₀-₉]/.test(L1!.v)) { out.pop(); out.push(Object.assign({}, L1, { v: L1!.v + v, b: t.b })); } else push('op', v, t.a, t.b); continue; }
-    if (v === '!' && c !== '=' && L1 && L1.k === 'op' && L1.v[0] === '!') { out.pop(); out.push(Object.assign({}, L1, { v: L1!.v + v, b: t.b })); continue; }
+    // (5!!=15: a double factorial and =, as the engine reads it; x!=6 and 5! != 6 are ≠)
+    if (v === '!' && (c !== '=' || tight) && L1 && L1.k === 'op' && L1.v[0] === '!') { out.pop(); out.push(Object.assign({}, L1, { v: L1!.v + v, b: t.b })); continue; }
     const PAIR: Readonly<Record<string, string>> = { '**': '^', '->': '→', '<=': '≤', '>=': '≥', '!=': '≠', '==': '=', ':=': ':=', '&&': 'and', '<<': '<<', '>>': '>>', '//': '//' };
     if (PAIR[two] && !(two === '==' && s[t.b + 1] === '=')) { push('op', PAIR[two], t.a, t.b + 1); n++; continue; }
     if (v === '|') {
@@ -647,7 +648,7 @@ class Reader {
       }
       if (x.k === 'name' && !x.unk && /^n[CP]r$/.test(x.v)) {
         const b = this.peek(1);
-        if (left.k !== 'num' || !b || b.k !== 'num' || !/^\d+(?:\.\d+)?$/.test(left.text) || !/^\d+(?:\.\d+)?$/.test(b.v) || rbp > 25) this.wrong(x.v);
+        if (left.k !== 'num' || this.peek(-1)!.run || !b || b.k !== 'num' || !/^\d+(?:\.\d+)?$/.test(left.text) || !/^\d+(?:\.\d+)?$/.test(b.v) || rbp > 25) this.wrong(x.v);
         this.p++;
         const r = this.expr(29), n = this.peek(); // (5 nCr 2² is 5 nCr (2²), NG-71)
         if (n && !n.sp && (n.k !== 'op' || !/^[+−×÷/),;\]]$/.test(n.v))) this.wrong(x.v);

@@ -108,6 +108,9 @@ test('TR17 what is after to is read: up to a where, and no sum with a number (NG
     '2+3)': '(2+3)', '2)+3)*2': '((2)+3)*2', 'sin(30)) + 1': '(sin(30))+1', '¬p ∨ q': '(~(p)) | q', '¬true': '!(true)', '5|3': '5 | 3', '-nCr(20, 2)': '-comb(20, 2)'
   });
 });
+test('TR20 !! before = is the double factorial; one ! before = is ≠', () => {
+  all({ '5!!=15': '(5!!) = 15', '5!!!=10': '(5!!!) = 10', 'x!=6': 'x != 6', '5! = 120': '(5!) = 120', '5! != 6': '(5!) != 6', '3!!==3': '(3!!) = 3' });
+});
 test('TR19 a word the engine knows is not cut at a name of the user (NG-74), a variable before a function is a factor (NG-77)', () => {
   useDefined(() => ['ab', 'si', 'ma', 'mi', 'an', 't']);
   try { all({ 'abs(-2)': 'abs(-2)', 'sin(2)': 'sin(2)', 'sinx': 'sin(x)', 'max(2, 3)': 'max(2, 3)', '5 min': '5*min', '1 and 2': '1 and 2', 'ab + 1': 'ab+1', 'abx': 'ab*x', 'tln 2': 't*ln(2)' }); } finally { useDefined(null); }
@@ -117,7 +120,7 @@ test('TR18 minutes beside an angle, % of, a root with its index, and what is sai
   all({
     '90° − 30′': '(90*deg)-(30*arcmin)', '15′ + 20′ + 30°': '(15*arcmin)+(20*arcmin)+(30*deg)', '1°/1′': '(1*deg)/(1*arcmin)', '6 ft − 3″': '(6*ft)-(3*in)', '30° + 5 ft': '(30*deg)+(5*ft)',
     '2 × 10% of 50': '2*(10/100)*50', '50% of 30% of 200': '(50/100)*(30/100)*200', '√[3]8': 'root(8, 3)', '√[n](x)': 'root(x, n)', '√[4]': 'sqrt([4])', '√[3, 4]': 'sqrt([3, 4])',
-    '5 nCr 2²': 'comb(5, 2^2)', 'ln|x|!': 'ln(abs(x)!)', 'ln 2|x|!': 'ln(2*(abs(x)!))',
+    '5 nCr 2²': 'comb(5, 2^2)', 'x1 nCr 2': 'other: nCr', '2^5 nCr 2': 'other: nCr', 'ln|x|!': 'ln(abs(x)!)', 'ln 2|x|!': 'ln(2*(abs(x)!))',
     'ln⁻¹(2)': 'inverse: ln⁻¹ | 1/ln(x) | e^x', 'exp^-1(2)': 'inverse: exp^-1 | 1/exp(x) | ln(x)', 'H₃': 'value: H₃', 'x₁ x₂ where x₁ = 3, x₂ = 4': '("x₁"*"x₂") where "x₁" = 3 and "x₂" = 4', 'a : b': 'value: : b', '|5|3|': 'value: |5|3|', 'z̄': 'value: z̄', '2ⁿ': 'value: 2ⁿ'
   });
 });
