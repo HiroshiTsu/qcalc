@@ -321,7 +321,7 @@
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (r.deferred) return { note: tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
     if (r.timeout) return { note: '…' };
-    const undone = undoneMessage(r.result, r.messages, r.srcExpr);
+    const undone = undoneMessage(r.result, r.messages, r.srcExpr, r.asked);
     if (undone) return { note: undone, error: true };
     if (err) return { note: localMessage(err.text), error: true };
     const warns = (r.messages || []).filter((m) => m.type === 'warning').slice(0, 2).map((m) => localMessage(m.text));
@@ -1056,4 +1056,3 @@
     return '';
   }
   const TOO_LARGE = () => tr('t.could-not-calculate-the.afbc36', 'Could not calculate: the number is too large', '計算できませんでした（大きすぎます）');
-  const UNEVAL_FN = new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas)\\(\\s*([−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?|π))\\s*(?:,\\s*([−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?|π))\\s*)?\\)', 'u');

@@ -1,0 +1,66 @@
+// core/src/answer.ts (fix/answer-forms-221, NG-42 to NG-44): what an answer of the engine says. The texts are those the engine gave (12-23).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { undone, withoutPolar, leftCall, answerForm, lastForm, fullInput, refusedExact, withConstant } from '../src/answer.ts';
+import { basePoint } from '../src/lex.ts';
+const why = (t: string, o?: { exact?: boolean; angle?: string }): string => undone(t, o).why;
+
+test('AN1 a complex number in polar form is an answer (NG-42)', () => {
+  for (const t of ['5(cos(arctan(4/3)) + i × sin(arctan(4/3))) ≈ 5(cos(0.927295218001612) + i × sin(0.927295218001612))', '2(cos(90) + i × sin(90))', 'cos(60) + i × sin(60) ≈ 1(cos(60) + i × sin(60))',
+    '[√(2)(cos(45) + i × sin(45))  2] ≈ [1.4142135623731(cos(45) + i × sin(45))  2]', '3(cos(1.5708) + i × sin(1.5708))']) assert.equal(why(t), '', t);
+  assert.equal(withoutPolar('2(cos(a) + i × sin(b))'), '2(cos(a) + i × sin(b))'); // (two angles: not a polar form)
+  assert.equal(withoutPolar('arccos(1) + i × sin(1)'), 'arccos(1) + i × sin(1)');
+  assert.equal(why('(cos(90) + i × sin(90)) + gamma(−1)'), 'pole');
+  assert.equal(why('cos(2)'), 'none');
+});
+test('AN2 "Always exact": what has a value is the answer (NG-43)', () => {
+  for (const t of ['cos(2)', 'tan(2)', 'gamma(1.2)', 'gamma(0.2)', 'zeta(3)', 'digamma(2)', '1 / sin(2)', '1 + cos(2)', 'sin(1E30)', 'mod(π, 2)', 'tan(1) / tan(90)', '2 × cos(π / 7)']) assert.equal(why(t, { exact: true }), '', t);
+  for (const [t, w, name] of [['tan(0.5π)', 'pole', 'tan'], ['tan(π / 2)', 'pole', 'tan'], ['tan((3π) / 2)', 'pole', 'tan'], ['zeta(1)', 'pole', 'zeta'], ['gamma(−1)', 'pole', 'gamma'], ['digamma(0)', 'pole', 'digamma'], ['mod(7, 0)', 'zero', undefined],
+    ['factorial(−2)', 'negfact', undefined], ['factorial(100000000000)', 'large', undefined], ['cos(2) + zeta(1)', 'pole', 'zeta'], ['0⁰', 'zeropow', undefined], ['∞ − ∞', 'notdefined', undefined], ['∫(x^x, 0, 1)', 'integral', undefined]] as const) {
+    const u = undone(t, { exact: true }); assert.equal(u.why, w, t); assert.equal(u.name, name, t);
+  }
+  assert.equal(why('tan(90)', { exact: true, angle: 'deg' }), 'pole'); assert.equal(why('tan(0.5π)', { exact: true, angle: 'deg' }), ''); assert.equal(why('tan(100)', { exact: true, angle: 'gra' }), 'pole');
+});
+test('AN3 the other settings as before', () => {
+  for (const [t, w] of [['tan(π / 2) ≈ tan(1.5707963267949)', 'pole'], ['gamma(−1)', 'pole'], ['zeta(3)', 'none'], ['gamma(1.2)', 'large'], ['−0.416146836547142', ''], ['sin(1E30) ≈ −0.0901169019121381', ''], ['2 × 5!', 'large'], ['∑(1/x)', ''], ['Σ(1/x, 1, ∞)', 'sum'],
+    ['limit(sin(1/x), 0)', 'limit'], ['[1  2] + [1  2  3]', 'sizes'], ['1 / sin(2) ≈ 1.09975017029462', '']] as const) assert.equal(why(t), w, t);
+});
+test('AN4 a function of the calculus still there', () => {
+  for (const t of ['integrate(x^x)', '∫(x^x, 0, 1)', 'diff(f(x), x)', '2 × limit(x, 0)', 'Σ(x, 1, n)', 'dsolve(y)', '3solve(x)']) assert.equal(leftCall(t), !/^3/.test(t), t);
+  for (const t of ['sin(x)', 'different(x)', 'x² + C', '']) assert.equal(leftCall(t), false, t);
+  assert.equal(lastForm('a = b ≈ c'), 'c');
+});
+test('AN5 a complex number read again is the same (NG-44)', () => {
+  for (const [a, b] of [['1 cis (−5/6) × π', '1 cis ((−5/6) × π)'], ['2 cis (π / 2) ≈ 2 cis 1.5708', '2 cis (π / 2) ≈ 2 cis 1.5708'], ['5.5242 × cos(2.0355) + 5.5242i × sin(2.0355)', '5.5242(cos(2.0355) + i × sin(2.0355))'],
+    ['5 × cos(2) + 4i × sin(2)', '5 × cos(2) + 4i × sin(2)'], ['(0 + 0i)(cos(0.0032±(√(1.24E−87 × δ(6E−45i)))', '0'], ['0 cis 1.57±δ(2)', '0'], ['δ(x)', 'δ(x)'], ['cos(2)', 'cos(2)']] as const) assert.equal(answerForm(a), b, a);
+});
+test('AN6 the point of an answer in base 11 to 36 (NG-41)', () => {
+  const at = (t: string, base = true): boolean => basePoint(t, t.indexOf('.'), base);
+  for (const t of ['0.A972', '4.B', '−0.WE', '1A.B3', '[0.A  1]']) { assert.equal(at(t), true, t); assert.equal(at(t, false), true, t); }
+  assert.equal(at('B.A'), true); assert.equal(at('B.A', false), false);
+  for (const t of ['0.5', 'U.S', 'a1.B', 'x.A', '1.a']) assert.equal(at(t, false), false, t);
+  const t0 = Date.now(); assert.equal(at('1'.repeat(200000) + '.A'), false || at('1'.repeat(500) + '.A')); assert.ok(Date.now() - t0 < 500);
+});
+test('AN7 #n of a complex number in polar form has all the digits', () => {
+  const v = 'interval(7.28996526325393279, 7.28996526325393281)*(1.00000*i*sin(interval(1.3635537176043104, 1.3635537176043106) rad)+cos(interval(1.3635537176043104, 1.3635537176043106) rad))';
+  assert.equal(fullInput('7.2900(cos(1.3636 rad) + i × sin(1.3636 rad))', v), '7.28996526325393279(cos(1.3635537176043104 rad) + i × sin(1.3635537176043104 rad))');
+  assert.equal(fullInput('7.2900(cos(−1.3636°) + i × sin(−1.3636°))', v.replace(/1\.36/g, '-1.36').replace(/rad/g, 'deg')), '7.28996526325393279(cos(−1.3635537176043104 °) + i × sin(−1.3635537176043104 °))');
+  for (const t of ['√(π² + ln(2)²)(cos(arctan(π / ln(2)) × rad) + i × sin(arctan(π / ln(2)) × rad))', 'cos(2 rad)', '1.5 + 8i']) assert.equal(fullInput(t, v), t); // (the exact form is better)
+  const t0 = Date.now(), d = '1.' + '0'.repeat(200000) + '1'; assert.ok(fullInput('cos(1.5 rad)', 'interval(' + d + ', ' + d + ')*i').startsWith(d)); assert.ok(Date.now() - t0 < 500);
+});
+test('AN8 refused by "Always exact" only', () => {
+  const err = (text: string): { messages: unknown } => ({ messages: [{ type: 'error', text }] });
+  assert.equal(refusedExact(err('Argument 1, Non-negative value, in sqrtpi() must be a number >= 0.')), true);
+  assert.equal(refusedExact(err('Argument 2, Rate (λ), in expinv() must be a number >= 0.')), true);
+  assert.equal(refusedExact({ result: '2 × ans', messages: [] }), true); assert.equal(refusedExact({ result: 'transpose(x)' }), false);
+  assert.equal(refusedExact(err('Unknown function')), false); assert.equal(refusedExact({}), false);
+  assert.equal(why('mod(factorial2(4), e)', { exact: true }), ''); assert.equal(why('factorial2(4)'), 'none');
+});
+test('AN9 the constant of an antiderivative, not a digit C', () => {
+  for (const t of ['Si(x) + C', 'x² / 2 + C', 'C + x', 'C − 2']) { assert.equal(withConstant(t), true, t); assert.equal(withConstant(t, 16), true, t); }
+  for (const t of ['0x7B.C', '7B,C', 'C', '−C.C', '0xC']) assert.equal(withConstant(t, 16), false, t);
+  assert.equal(withConstant('C'), true); assert.equal(withConstant('2.5'), false);
+});
+test('AN10 a real number in polar form is the number', () => {
+  for (const [a, b] of [['(cos(0) + i × sin(0)) × gamma(1.2)', 'gamma(1.2)'], ['2 × sqrtpi(π)(cos(0) + i × sin(0)) ≈ 6.28', '2 × sqrtpi(π) ≈ 6.28'], ['1 / (cos(0) + i × sin(0))', '1 / (cos(0) + i × sin(0))'], ['ln(cos(0) + i × sin(0))', 'ln(cos(0) + i × sin(0))']] as const) assert.equal(answerForm(a), b, a);
+});
