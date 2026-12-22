@@ -113,19 +113,31 @@ function audit(o) {
   const mix = (f, b) => [0, 1, 2].map((i) => f[i] * f[3] + b[i] * (1 - f[3])).concat(1);
   const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-  const behind = (e) => { // the colors behind e, from the page up; null: a picture
+  // the colors behind e, from the page up: one, or of a gradient (the calculators of QCalc Pro) each of its stops; null: a picture
+  const behind = (e) => {
     const list = []; for (let x = e; x; x = x.parentElement) list.unshift(x);
-    let c = [255, 255, 255, 1];
-    for (const x of list) { const s = style(x); if (s.backgroundImage !== 'none' && x !== document.body) return null; const b = rgb(s.backgroundColor); if (b && b[3]) c = mix(b, c); }
-    return c;
+    let cs = [[255, 255, 255, 1]];
+    for (const x of list) {
+      const s = style(x), b = rgb(s.backgroundColor), im = s.backgroundImage;
+      if (b && b[3]) cs = cs.map((c) => mix(b, c));
+      if (im !== 'none' && x !== document.body) {
+        if (/url\(/.test(im)) return null;
+        // (the layers from the last, each with its stops)
+        const layers = im.split(/,\s*(?=(?:repeating-)?(?:linear|radial|conic)-gradient)/).reverse();
+        for (const g of layers) { const stops = (g.match(/rgba?\([^)]+\)/g) || []).map(rgb); if (stops.length) cs = cs.flatMap((c) => stops.map((k) => mix(k, c))); }
+        cs = Array.from(new Map(cs.map((c) => [c.map(Math.round).join(), c])).values()).slice(0, 24);
+      }
+    }
+    return cs;
   };
   const colorOf = (e, color, more) => {
     if (e.closest(':disabled, [aria-disabled="true"]')) return;
-    const b = behind(e); if (!b) return;
+    // (the small letters over a key of a calculator of QCalc Pro stand on the case, not on their key)
+    const bs = behind(e.matches('.khint') ? e.closest('.keypad') : e); if (!bs) return;
     let f = rgb(color); if (!f) return;
     let op = 1; for (let x = e; x; x = x.parentElement) op *= Number(style(x).opacity);
-    f = mix([f[0], f[1], f[2], f[3] * op], b);
-    const r = ratio(f, b);
+    // (the worst of them)
+    const r = Math.min(...bs.map((b) => ratio(mix([f[0], f[1], f[2], f[3] * op], b), b)));
     if (r < 4.495) add('color', e, Object.assign({ ratio: Math.round(r * 100) / 100, size: style(e).fontSize }, more || {}));
   };
   for (const t of texts) if (LETTER.test(t.n.data) && !(t.math && t.e.closest('.katex') !== t.e.closest('.katex-html > .base > span'))) colorOf(t.e, style(t.e).color);
@@ -147,7 +159,9 @@ function audit(o) {
   }
   if (o.tap !== false) {
     const keep = [root].concat(Array.from(root.querySelectorAll('*'))).filter((x) => x.scrollTop || x.scrollLeft).map((x) => [x, x.scrollTop, x.scrollLeft]);
-    for (const e of taps) {
+    // (o.few: a long list, its rows alike: 60 of them, from its beginning, its middle and its end)
+    const some = o.few && taps.length > 60 ? taps.slice(0, 30).concat(taps.slice(taps.length >> 1, (taps.length >> 1) + 15), taps.slice(-15)) : taps;
+    for (const e of some) {
       if (e.closest('p, li') && e.tagName === 'A') continue; // (a link in a sentence)
       if (e.tagName === 'INPUT' && e.type === 'file') continue;
       let r = e.getBoundingClientRect();

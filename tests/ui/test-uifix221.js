@@ -4,6 +4,7 @@
 //   UF03 the hint of the axes of the 2D graph goes with the graph (UI-08)
 //   UF05 closing a sheet over a tool does not give the focus back to a box (the phone's keyboard)
 //   UF04 lines being chosen: every answer whole at 360 px, and as wide as before after "Done" (UI-02)
+//   UF06 the sentence that says which part two surfaces enclose stays on the screen (UI-19)
 const { chromium } = require('playwright');
 const lib = require('./lib-review210.js');
 const { sleep } = lib;
@@ -57,6 +58,20 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
   const cutNow = await cut();
   await p.evaluate(() => window.qalcBack()); await sleep(500);
   C.check('UF04', 'choosing lines: no answer cut; the sizes as before after it', !cutNow.length && await size() === b0, { cutNow, b0, after: await size() });
+  await p.evaluate(async () => {
+    const q = (ms) => new Promise((r) => setTimeout(r, ms));
+    document.getElementById('btn-menu').click(); await q(400); document.querySelector('#drawer [data-menu="plot"]').click(); await q(600);
+    const P = Array.from(document.querySelectorAll('.panel.open')).pop();
+    P.querySelector('.seg').querySelectorAll('button')[1].click(); await q(1000);
+    const f = Array.from(P.querySelectorAll('.plot-mode')).find((x) => x.offsetParent), t = f.querySelector('textarea');
+    t.value = 'x^2-3\nsin(x)'; t.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    Array.from(f.querySelectorAll('button.btn.primary')).find((x) => x.offsetParent).click(); await q(1500);
+    const v = f.querySelector('.vol-toggle'); if (!v.classList.contains('on')) v.click();
+  });
+  let enc = null;
+  for (let i = 0; i < 100 && !(enc && enc.text); i++) { await sleep(200); enc = await p.evaluate(() => { const e = document.querySelector('.panel.open .enc-text'), b = e.closest('.panel-body'); e.scrollIntoView({ block: 'center' }); return { text: e.textContent, right: Math.round(e.getBoundingClientRect().right), wide: b.scrollWidth - b.clientWidth }; }); }
+  if (process.env.UF_SHOT) await p.screenshot({ path: process.env.UF_SHOT, type: 'jpeg', quality: 70 });
+  C.check('UF06', 'the part two surfaces enclose: its sentence on the screen', enc.text.length > 60 && enc.right <= 360 && enc.wide <= 1, enc);
   C.check('UF99', 'no errors of the page', !C.errors.length, C.errors);
   await browser.close();
   C.done();
