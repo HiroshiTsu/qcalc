@@ -5,6 +5,7 @@
 //         notice named "v" alone); one it cannot be asked for is named whole
 //   BR04  (NG-1 to NG-3) a factorial of a value that is not whole: min(0.5, 2)!, (1/2)!, sin(1)!, 0.5 !, and of a function of the user's; it is never "too large"
 //   BR05  (SL-8) tr([1, 2; 3, 4]) gives no answer and no line in the history (tr is the engine's unit "turn"; it was a matrix of turns)
+//   BR06  2||-3|-5| = 4, |2|-3|| = 6 (they were 1 and refused); |-2|-3|-4| can be read in two ways: said, with the two to type
 // Run: BASE=http://127.0.0.1:PORT/ GIAC_BASE=http://127.0.0.1:PORT2/ node tests/ui/test-bars221.js
 const { chromium, counter, open } = require('./lib-invariants.js');
 const BASE = process.env.BASE || 'http://127.0.0.1:8877/', GIAC = process.env.GIAC_BASE;
@@ -26,6 +27,9 @@ const C = counter('BR');
     C.check('BR04', 'a factorial of a value that is not whole, whatever makes it', gotF.every((g) => g.ok), gotF.filter((g) => !g.ok));
     const last = await H.calc('2+3'), t = await H.calc('tr([1, 2; 3, 4])');
     C.check('BR05', 'tr(…) gives no answer', last.result === '5' && !t.result && /tr/.test(t.msg || ''), t);
+    const c6 = await ask([['2||-3|-5|', '4'], ['|2|-3||', '6'], ['|2|x|+1| where x = -3', '7'], ['|-1|+2|-3|', '7'], ['|2|-3|+1|', '7']]), d = [];
+    for (const e of ['|-2|-3|-4|', '|x|y|z|']) { const r = await H.calc(e); if (r.result || !/two ways: type .*abs\(.* or .*abs\(/.test(JSON.stringify(r) + await H.page.evaluate(() => document.body.innerText))) d.push({ e, r }); }
+    C.check('BR06', 'one absolute value in another; bars that pair in two ways are not worked out, and the two to type are said', right(c6) && !d.length, { c6, d });
     await H.ctx.close();
     if (!GIAC) C.skip('BR03', 'eigenvalues of a matrix with ";"', 'no server with Giac (GIAC_BASE): 未実施');
     else {

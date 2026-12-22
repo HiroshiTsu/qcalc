@@ -3908,6 +3908,7 @@
     "t.automatic-as-in-your-region.1025af": "自動：依所在地區（{0}）",
     "t.the-decimal-sign-of-the.6c8668": "輸入與顯示的數字所用的小數點。使用 1,5 時，引數以「;」分隔：max(1,5; 2)",
     "t.a-space-between-digits-joins.ae2b30": "數字之間的空白會被連在一起讀（「{0}」會是 {1}）。帶分數請寫成 {2}",
+    "t.can-be-read-in-two-ways-type.20e265": "{0} 有兩種讀法：請輸入 {1} 或 {2}",
     "t.can-be-read-in-two-ways-type.ef17f0": "{0} 有兩種讀法：倒數請輸入 {1}，反函數請輸入 {2}",
     "t.can-be-read-in-two-ways-for.adfc34": "{0} 有兩種讀法：倒數請輸入 {1}",
     "t.a-space-between-digits-joins.8ade4c": "數字之間的空白會被連在一起讀（「{0}」會是 {1}）。請連續寫成 {1}，乘法請寫成 {2}",

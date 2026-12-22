@@ -3916,6 +3916,7 @@
     "t.automatic-as-in-your-region.1025af": "Automático: como en tu región ({0})",
     "t.the-decimal-sign-of-the.6c8668": "El signo decimal de los números que escribes y ves. Con 1,5 los argumentos se separan con \";\": max(1,5; 2)",
     "t.a-space-between-digits-joins.ae2b30": "Un espacio entre cifras las une: «{0}» sería {1}. Para un entero con fracción, escribe {2}",
+    "t.can-be-read-in-two-ways-type.20e265": "{0} se puede leer de dos formas: escribe {1} o {2}",
     "t.can-be-read-in-two-ways-type.ef17f0": "{0} se puede leer de dos formas: escribe {1}, o {2} para la función inversa",
     "t.can-be-read-in-two-ways-for.adfc34": "{0} se puede leer de dos formas: para el recíproco, escribe {1}",
     "t.a-space-between-digits-joins.8ade4c": "Un espacio entre cifras las une: «{0}» sería {1}. Escribe {1} sin espacio, o {2} para multiplicar",

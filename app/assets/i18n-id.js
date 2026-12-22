@@ -3895,6 +3895,7 @@
     "t.automatic-as-in-your-region.1025af": "Otomatis: seperti di wilayah Anda ({0})",
     "t.the-decimal-sign-of-the.6c8668": "Tanda desimal angka yang Anda ketik dan lihat. Dengan 1,5 argumen dipisahkan dengan “;”: max(1,5; 2)",
     "t.a-space-between-digits-joins.ae2b30": "Spasi di antara angka menggabungkannya: “{0}” menjadi {1}. Untuk bilangan bulat dengan pecahan, ketik {2}",
+    "t.can-be-read-in-two-ways-type.20e265": "{0} bisa dibaca dengan dua cara: ketik {1} atau {2}",
     "t.can-be-read-in-two-ways-type.ef17f0": "{0} bisa dibaca dengan dua cara: ketik {1}, atau {2} untuk fungsi inversnya",
     "t.can-be-read-in-two-ways-for.adfc34": "{0} bisa dibaca dengan dua cara: untuk kebalikannya, ketik {1}",
     "t.a-space-between-digits-joins.8ade4c": "Spasi di antara angka menggabungkannya: “{0}” menjadi {1}. Ketik {1} tanpa spasi, atau {2} untuk mengalikan",

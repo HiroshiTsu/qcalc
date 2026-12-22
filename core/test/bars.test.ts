@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import { linear } from './linear.ts';
 import { barsOf, readSymbols } from '../src/symbols.ts';
 import { beforeNumber } from '../src/functions.ts';
-import { readForms } from '../src/forms.ts';
+import { readForms, unclearBars } from '../src/forms.ts';
 // the pairs shown: the inside of each, in the order of the opening bars (a missing closing bar: …)
 const inside = (s: string): string[] | null => { const { pairs, plain } = barsOf(s); return plain ? pairs.map((p) => [p.a, p.b]).sort((x, y) => x[0] - y[0]).map(([a, b]) => (b < 0 ? s.slice(a + 1) + '…' : s.slice(a + 1, b))) : null; };
 test('BR1 the two bars of an absolute value', () => {
-  for (const [s, want] of [['|x|', ['x']], ['2|-3|+1', ['-3']], ['|x|y|z|', ['x', 'z']], ['|x-|y||', ['x-|y|', 'y']], ['||x|-1|', ['|x|-1', 'x']], ['|x| |y|', ['x', 'y']], ['|x||y|', ['x', 'y']], ['ln|-8|', ['-8']], ['√|-16|', ['-16']],
+  for (const [s, want] of [['|x|', ['x']], ['2|-3|+1', ['-3']], ['|x-|y||', ['x-|y|', 'y']], ['||x|-1|', ['|x|-1', 'x']], ['|x| |y|', ['x', 'y']], ['|x||y|', ['x', 'y']], ['ln|-8|', ['-8']], ['√|-16|', ['-16']],
     ['|ln|x||', ['ln|x|', 'x']], ['|sin²|x||', ['sin²|x|', 'x']], ['|2 mod |x||', ['2 mod |x|', 'x']], ['2|x|y', ['x']], ['(|x|)|y|', ['x', 'y']], ['|(x|y|)|', ['(x|y|)', 'y']], ['x²|y|!', ['y']], ['5%|x|', ['x']], ['| x |', [' x ']],
     ['3|(1)|2', ['(1)']], ['3|2x|', ['2x']], ['2|3|', ['3']], ['|2|3', ['2']], ['π|x|', ['x']], ['|\\x|', ['\\x']], ['|x', ['x…']], ['2×|x', ['x…']], ['|x-|y|', ['x-|y|…', 'y']], ['1+1', []], ['', []]] as [string, string[]][]) assert.deepEqual(inside(s), want, s);
 });
@@ -24,3 +24,12 @@ test('BR4 written for the engine', () => {
 });
 test('BR5 the name that a number runs into', () => { for (const [n, want] of [['ln2', 'ln'], ['xln25', 'xln'], ['log2', ''], ['log23', 'log'], ['ln', ''], ['ln2x', ''], ['2', ''], ['x_2', '']]) assert.equal(beforeNumber(n), want, n); });
 test('BR6 an operand whose second bar is not typed yet is none for readSymbols (readForms closes it first)', () => { for (const t of ['log₂|x', '∜|x', 'log₂|x + 1']) assert.equal(readSymbols(t), t, t); });
+// NG-9, NG-10 (fix/bars-nested-221): one in another right after a value; the same bars in two ways of another value are not worked out (the reviewer, 12-23)
+// (a + right after a bar that would open is counted twice: nobody writes |+2| after a value)
+test('BR7 one absolute value in another, and bars that pair in two ways', () => {
+  for (const [s, want] of [['2||-3|-5|', '2abs(abs(-3)-5)'], ['x||-3|-5|', 'x(abs(abs(-3)-5))'], ['(2)||-3|-5|', '(2)abs(abs(-3)-5)'], ['|2|-3||', 'abs(2abs(-3))'], ['|x+2|-3||', 'abs(x+2abs(-3))'], ['|2|x|+1|', 'abs(2abs(x)+1)'], ['||x||y||', 'abs(abs(x)abs(y))'],
+    ['|x|+2|y|', 'abs(x)+2abs(y)'], ['|2 |-3|+1|', 'abs(2 abs(-3)+1)'], ['|2|-3|+1|', 'abs(2abs(-3)+1)'], ['|-1|+2|-3|', 'abs(-1)+2abs(-3)'], ['| x |+2| y |', 'abs( x )+2| y |'], ['x||y||z', 'x||y||z'], ['a||b', 'a||b']]) { assert.equal(readForms(s), want, s); assert.equal(unclearBars(s), null, s); }
+  for (const [s, first, second] of [['|x|y|z|', 'abs(x)y(abs(z))', 'abs(x(abs(y))z)'], ['1+(|-2|-3|-4|)', '1+(abs(-2)-3abs(-4))', '1+(abs(-2abs(-3)-4))']]) { assert.deepEqual(unclearBars(s), { typed: s, first, second }, s); assert.equal(barsOf(s).plain, false, s); }
+  const deep = '|1+'.repeat(12) + 'x' + '|'.repeat(12); assert.equal(readForms(deep), 'abs(1+'.repeat(12) + 'x' + ')'.repeat(12)); assert.equal(readForms('|1+' + deep + '|'), 'abs(1+' + readForms(deep) + ')');
+  linear('|2|x|+1|+…', 2000, (n) => { barsOf('|2|x|+1|+'.repeat(n) + '1'); });
+});
