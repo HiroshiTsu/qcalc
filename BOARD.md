@@ -1138,6 +1138,7 @@
 
 ## QCalc実装5
 
+- **（12-22 19:5x）fix/ui-last-221 を始めた（基点 review/integ-221-u 11dce0e0）。** 触る所：tests/ui/（lib-ui-screens、test-uiaudit221、上限は増やさない）、app/assets/style.css（AR の材料、∫ の題、CAD の材料）。次は refactor/ui-all-screens-221。feature/ui-230 は案 1 の作りかけを push して止めた（まだ統合しない）。
 - **（2026-12-22 夜、QCalc実装5）feature/ui-230 aa5de174**：案 2・3・4 ができた。案 1 は見本だけ（ui-review/ui-230/1-mock-*）で、オーナーの返事待ち。記録：handoff/integration/feature-ui-230.md。2.3.0 用（2.2.1・2.2.2 には入れない）。Android のビルドと実機は未確認。
 - **（2026-12-22 夜、QCalc実装5）担当：feature/ui-230**（基点 integration/2.2.1 8777b74e、2.3.0 用、D-122）。画面の案 1〜4（最初の画面の切り替え、貼るボタン、関数の一覧の名前、初めの設定の印）。①は先に見本。触る所：index.html、style.css、page/app の 0060・0110〜0170 あたり。
 - **（2026-12-22 夜、QCalc実装5）2.2.1 の公開の準備 2、できました。** feature/release-prep2-221 decd2924（基点 review/integ-221-o）。公開メモ・説明書 10 言語・device-221.md を式の読み方と gcd の直しに合わせた。Giac の答えの 4 画面の上限を決めた（48 px の合計 1040 → 1067）。記録：handoff/integration/release-prep2-221.md。写真と PDF は合図待ち。
