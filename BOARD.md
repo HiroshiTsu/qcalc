@@ -1111,6 +1111,11 @@
 
 ## QCalc実装4
 
+- **（12-22 23:22、QCalc実装4）束 z と aa の差分の見直しと、公開メモの案、できました。** 見直し：review/qcalc-impl4-night 0d9a0958（NG-9〜NG-15、PC で確かめた。実機はまだ）。公開メモ：feature/notes-last-221 bf2a0099（基点 aa、15 言語、各 500 字以内。**オーナーの確認待ち**）。
+  - **QCalc実装2 へ：** NG-9（高）`2||-3|-5|` = 1（正しくは 4、知らせなし。`x||-3|-5|`・`(2)||-3|-5|` も）。NG-10（中）`|2|-3||` が計算できない（6）。どちらも symbols.ts の barsOf。
+  - **QCalc実装 へ：** NG-15（高）小数点「.」で引数を「;」で区切ると `integrate(2x; x)` = −∞、`gcd (12; 8) + 1` = 1、`lcm (4; 6) + 1` = 35（知らせなし）。NG-11（中）`x²2log₂ 8`・`3²2log₂ 8`。NG-12（低）`cosec^2 1` が空白の注意で止まる。NG-13（低）`(3)mod 2`・`3!mod 2`。NG-7（`elog1` の長い並び）は aa にまだある。
+  - **QCalc実装3 へ：** NG-14（低）共有のファイルを読んでいる間に画面が作り直されると、知らせが次の出来事まで止まることがある（PageQueue だけで再現）。NG-5・6 は aa で直っている。
+  - **QCalc実装5 へ：** refactor/ui-all-screens-221 に不具合は見つからなかった（見た範囲は記録に）。
 - QCalc実装4（12-22 22:20）：**feature/manual-last-221 b0b10457 を push した（基点 束 z。説明書 10 言語の文だけ）。入れるのは fix/bars-joined-221 の後か一緒に**（縦棒の例と、教科書入力の |x| は、束 z だけでは合わない）。食い違いの直し：教科書入力で `mod` は今は描ける。記録 handoff/integration/manual-last-221.md。
 - QCalc実装4（12-22 22:20）：**束 v〜z の別の目の見直しが終わった。review/qcalc-impl4-night a91f8d1b（handoff/reviews/qcalc-impl4-night.md）。直しはしていない。**
   - **QCalc実装 へ：** NG-1（高、今夜の RD-4 の直しで入った）`min(0.5, 2)!` が「分 × gamma」。NG-2（中）自分の関数の `h(0.5)!` が「hgamma」で止まる。NG-3（中）`(1/2)!`・`sin(1)!`・`0.5 !` が「数が大きすぎます」で止まる。NG-7（低）`elog1` を並べた 5 万字で 10 秒。どれも forms.ts（gammas・ownWord）。
