@@ -576,9 +576,9 @@
   function undoneMessage(result, messages, expr) {
     const all = String(result || ''), t = all.split(' ≈ ')[0], last = all.split(/ [=≈] /).pop();
     const M = messages || [];
-    // ((2.2.1, NG-32) f(x) := [x 1] − [1 1]: the answer is the text of the function made, nothing left undone. Not with an integral, a sum or a limit in it: the engine
-    // keeps it without its variable, and f(x) would then be another value, so it is refused as before)
-    if (/^".*"$/s.test(all) && QalcCore.lex.defName(expr) && !M.some((m) => m.type === 'error' || (m.unknownFn && m.split)) && !/(?:integrate|sum|product|limit)\(/.test(all)) return '';
+    // ((2.2.1, NG-32, NG-63) f(x) := [x 1] − [1 1], f(x) := sum(t x, 1, 3, t): the answer is the text of the function made, nothing left undone in it: the engine has it, and refused
+    // here f was no function of the user's for the page (u(2) was then 2 u). Its variables have names of their own (write.ts, define), so it is right for every argument
+    if (/^(["']).*\1$/s.test(all) && QalcCore.lex.defName(expr) && !M.some((m) => m.type === 'error' || (m.unknownFn && m.split))) return '';
     // (1.16.0, the review of 11-24 (4), H8) 1/0 stayed "= 1/0" with a warning, and the lines with it went on (#1 × 2 = 2/0)
     if (M.some((m) => /^Division by zero/.test(String(m.text || ''))) && /\/\s*0(?![\d.,])/.test(t)) return tr('t.could-not-calculate-it.994c04', 'Could not calculate: it divides by zero', '計算できませんでした（ゼロで割っています）');
     if (/\]\s*[+−-]\s*\[/.test(t)) return tr('t.could-not-calculate-the.865ae4', 'Could not calculate: the vectors or matrices are not the same size', '計算できませんでした（ベクトルや行列の大きさが違います）');
@@ -1076,7 +1076,10 @@
       else {
         if (casK === 'rule' && !stopping) r = await engineNow();
         if (c && c.fail && (casK === 'rule' ? r && casUnsolved(r, rx.expr) : c.fail === 'differ' || c.fail === 'check' || casK === 'only' || casUnsolved(r, rx.expr)) && casFailText(c)) r = { ok: true, result: '', messages: [{ type: 'error', text: casFailText(c) }], srcExpr: rx.expr };
-        else if (!r) r = { ok: true, result: '', messages: [{ type: 'error', text: tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
+        else if (!r) { // (a function of Giac alone with something in it that Giac does not take, eigenvalues([2 1; 1 3 km]): named)
+          const n = GIAC_ONLY.filter((f) => rx.expr.includes(f + '(')).sort((p, q) => q.length - p.length)[0];
+          r = { ok: true, result: '', messages: [{ type: 'error', text: n ? trf('t.could-not-calculate-check.6d054c', 'Could not calculate {0}: check what is in the brackets', '「{0}」を計算できませんでした。かっこの中を確認してください', n) : tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
+        }
       }
       // (no line: the engine's own answer, kept as ans when it had a value, gives way to the newest line's ans again, as ansAgain)
       if (r0 && r !== r0 && !r.cas) { ansAgain(r0); ansBack = true; }
@@ -1453,7 +1456,9 @@
     const D = QalcCore.vars.definitionTyped(nm[2].trim(), args[0]); // ((2.2.1, NG-32) f(\p) with 'p'² in it, as the engine is given it: f(p), p²)
     const name = fm ? fm[1] : nm[2].trim();
     const kind = fm || new RegExp('^\\s*' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\(').test(expr) ? 'function' : 'variable';
-    if (kind === 'function') tempFuncs.set(name, { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^"(.+)"$/.exec(String(r.result)) || [])[1] }); // (body: its expression in \x, \y, \z; in expr an "a" is "are")
+    // ((NG-63) as it was typed: the engine keeps a sum or an integral without its variable)
+    const own = QalcCore.vars.definitionOf(Bridge.typedOf(expr));
+    if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.+)\1$/.exec(String(r.result)) || [])[2] }); // (body: its expression in \x, \y, \z; in expr an "a" is "are")
     invalidateCatalogs();
     const shown = kind === 'function' ? name + '()' : name;
     toast(kind === 'function' ? trf('t.is-defined.99d754', '{0} is defined', '{0} を定義しました', shown)

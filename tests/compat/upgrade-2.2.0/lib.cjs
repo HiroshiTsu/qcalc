@@ -109,9 +109,13 @@ async function start(browser, base, o) {
     await sleep(600);
     return r;
   };
+  // (as the page shows them: the text typed, qalc.defs.typed, beside the one that the engine has, (x^2)+1.5: page/app/0030-bridge.js, since 2.2.1)
   H.defs = () => page.evaluate(() => new Promise((res) => {
+    let typed = {}; try { typed = JSON.parse((localStorage.getItem('qalc.defs.typed') || '{}').replace(/^\u0001g\d+\u0001/, '')) || {}; } catch (e) { }
+    const as = (l, at, k) => (l || []).map((x) => { const t = (typed[at] || {})[x.name]; return t && t[0] === x[k] ? Object.assign({}, x, { [k]: t[1] }) : x; });
+    const asTyped = (j) => Object.assign({}, j, { variables: as(j.variables, 'v', 'value'), functions: as(j.functions, 'f', 'expr') });
     const B = window.QalcBridge, id = 900000007, o = B.receiveText;
-    B.receiveText = (l) => { try { const j = JSON.parse(l); if (j.id === id) { B.receiveText = o; res(j); return undefined; } } catch (e) { } return o(l); };
+    B.receiveText = (l) => { try { const j = JSON.parse(l); if (j.id === id) { B.receiveText = o; res(asTyped(j)); return undefined; } } catch (e) { } return o(l); };
     window.QalcDev.send(JSON.stringify({ id, cmd: 'user_defs' }));
   }));
   const settings = async () => { await H.menu('⚙'); await page.evaluate(() => { const d = document.querySelector('.panel.open details.adv-settings'); if (d) d.open = true; }); await sleep(400); };

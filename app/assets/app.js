@@ -504,16 +504,18 @@
   const READ = Bridge.READ = { way: 'tree' };
   // the text for the engine and what is said beside it (QalcCore.write), or null: the old way
   // (NG-47) what the tree wrote is not read once more on its way out (the last 64 texts, by the text itself: the same text means the same)
-  const written = new Set(); // cache-ok: state (texts, no answers)
-  const treeForm = Bridge.treeForm = (e, real) => {
+  // each with the text that it was written from (typed) and whether that has a divisor side by side, 6/2(1 + 2)
+  const written = new Map(); // cache-ok: state (texts, no answers)
+  Bridge.typedOf = (e) => { const w = written.get(e); return w && w.typed !== undefined ? w.typed : e; }; // (for what is said of an expression as it was typed)
+  const treeForm = Bridge.treeForm = (e, real, inFunction) => {
     if (READ.way !== 'tree') return null;
     const n = QalcCore.tree.parse(e), said = { read: [], variable: [], large: false, infinite: false };
     if (n.k === 'refused') return { refused: n };
     if (n.k === 'other') return null;
-    const expr = QalcCore.write.forEngine(n, said, real);
+    const expr = QalcCore.write.forEngine(n, said, real, inFunction);
     if (typeof expr !== 'string') return null;
-    written.delete(expr); written.add(expr);
-    if (written.size > 64) written.delete(written.values().next().value);
+    written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous });
+    if (written.size > 64) written.delete(written.keys().next().value);
     return { expr, said };
   };
   // (S3) the drawing, the caret and the words of an expression (mathview.js) by the same switch
@@ -551,14 +553,40 @@
   {
     // ((2.2.1, fix/reading-calc-221, C1 to C6) every expression of a request read as a textbook reads it (QalcCore.forms.readForms: ln²(x), √5e-2, 2e3²,
     // ln sin x, log2 8(5), 50%²): the calculation (engineForm does it before, for Giac too), the graphs, the tables, the tools, in this one place
-    const raw = Bridge.send, forms = (real) => (t) => { if (typeof t !== 'string' || !t.trim() || (READ.way === 'tree' && written.has(t))) return t; const T = treeForm(t, real); if (T && !T.refused) return T.expr; const H = QalcCore.lex.hideTexts(t); return H.back(QalcCore.vars.readCalls(QalcCore.forms.readForms(QalcCore.vars.apart(H.text))).expr); };
+    const raw = Bridge.send, forms = (real, inFunction) => (t) => { if (typeof t !== 'string' || !t.trim() || (READ.way === 'tree' && written.has(t))) return t; const T = treeForm(t, real, inFunction); if (T && !T.refused) return T.expr; const H = QalcCore.lex.hideTexts(t); return H.back(QalcCore.vars.readCalls(QalcCore.forms.readForms(QalcCore.vars.apart(H.text))).expr); };
+    // what the engine said of 6/2(1 + 2) as it was typed, now that it is given every bracket; and the variables with a name of their own (t__, core/src/write.ts) as typed
+    const AMBIGUOUS = 'The expression is ambiguous (be careful when combining implicit multiplication and division)';
+    const said = (r, ambiguous) => {
+      if (r && r.ok) { for (const k of ['result', 'parsed', 'input']) if (typeof r[k] === 'string') r[k] = QalcCore.write.namesTyped(r[k]); if (ambiguous && !(r.messages || []).some((m) => m.text === AMBIGUOUS)) r.messages = [{ type: 'warning', text: AMBIGUOUS }].concat(r.messages || []); }
+      return r;
+    };
+    // ((NG-66) a definition saved is shown, and kept in the data file, as it was typed (x^2 + 1), not as it was written for the engine ((x^2)+1): the text typed beside the
+    // one the engine has, and only for that one. A definition saved by another version, or gone, has none
+    const DEFS_TYPED = 'qalc.defs.typed';
+    const typedDefs = {
+      put(cmd, p, q) {
+        const f = cmd === 'define_func', at = f ? 'f' : 'v', name = String(p.name), text = f ? 'expr' : 'value', all = store.get(DEFS_TYPED, {}), d = Object.assign({ f: {}, v: {} }, all && typeof all === 'object' ? all : {});
+        d[at] = Object.assign({}, d[at]);
+        if (p[text] === q[text]) { if (!d[at][name]) return; delete d[at][name]; } else d[at][name] = [q[text], p[text]];
+        store.persist(DEFS_TYPED, d);
+      },
+      shown(r) {
+        const d = r && r.ok ? store.get(DEFS_TYPED, null) : null;
+        if (!d) return r;
+        const as = (l, at, text) => (l || []).map((x) => { const t = (d[at] || {})[x.name]; return Array.isArray(t) && t[0] === x[text] ? Object.assign({}, x, { [text]: t[1] }) : x; });
+        return Object.assign({}, r, { variables: as(r.variables, 'v', 'value'), functions: as(r.functions, 'f', 'expr') });
+      }
+    };
     const send = (cmd, p) => {
+      if (cmd === 'user_defs') return raw(cmd, p).then((r) => typedDefs.shown(r));
       if (!p || !/^(?:calc|plot|plot3d|set_ans|uses|define_\w+)$/.test(cmd)) return raw(cmd, p);
       const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' ? Bridge.refused(t) : '')).find(Boolean);
       if (iv) return Promise.resolve({ ok: false, error: iv, messages: [] });
-      const q = {}, read = forms(/^plot/.test(cmd)); // (a graph: x! is of every x)
+      const q = {}, read = forms(/^(?:plot|define_func)/.test(cmd), cmd === 'define_func'); // (a graph, a function: x! is of every x)
       for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(read) : read(p[k]);
-      return raw(cmd, q);
+      const w = cmd === 'calc' && typeof q.expr === 'string' ? written.get(q.expr) : undefined;
+      if (/^define_/.test(cmd)) return raw(cmd, q).then((r) => { if (r && r.ok) typedDefs.put(cmd, p, q); return r; });
+      return (w && w.ambiguous) || (typeof q.expr === 'string' && q.expr.includes('__')) ? raw(cmd, q).then((r) => said(r, w && w.ambiguous)) : raw(cmd, q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
     const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));
@@ -3366,7 +3394,7 @@
   // sin(30) inside a text was noted)
   // opts: the settings it is worked out with (a line of the history being edited or worked out again keeps its own angle unit)
   async function inputNotes(expr0, opts) {
-    const notes = [], expr = QalcCore.lex.outsideTexts(expr0);
+    const notes = [], expr = QalcCore.lex.outsideTexts(Bridge.typedOf(expr0)); // (as typed: tr([1, 2]) and km(3) go to the engine as tr*([1, 2]) and km*(3))
     let d = 0, top = false;
     for (const c of expr) { if ('([{'.indexOf(c) >= 0) d++; else if (')]}'.indexOf(c) >= 0) d--; else if (c === ',' && d <= 0) top = true; }
     if (top && !commaMode) {
@@ -3381,7 +3409,7 @@
     for (const [n, called] of names) {
       if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) { // ((2.1.0, feature/cas-giac) a function of Giac
         // ((2.2.1) not asked of Giac (giacRefused): the engine took its name for letters, and only "v" of eigenvalues was named)
-        if (QalcCore.lex.giacRefused(expr)) notes.push(Object.assign(new String(trf('t.could-not-calculate-check.6d054c', 'Could not calculate {0}: check what is in the brackets', '「{0}」を計算できませんでした。かっこの中を確認してください', n)), { unknownFn: n, split: true }));
+        if (QalcCore.lex.giacRefused(expr0)) notes.push(Object.assign(new String(trf('t.could-not-calculate-check.6d054c', 'Could not calculate {0}: check what is in the brackets', '「{0}」を計算できませんでした。かっこの中を確認してください', n)), { unknownFn: n, split: true }));
         continue;
       }
       if (!callKind.has(n)) {
@@ -3444,7 +3472,7 @@
     }
     // (C4) in the functions that take a variable, a single letter that the engine reads as a unit (a: are, m: metre …), a constant or a prefix, probably meant as
     // a letter: said, with what it was taken for ((2.2.1, fix/letter-notice-221) also in 2a x, ax, a(x + 1) and a²x, and in all those functions)
-    for (const n of await Bridge.letterNotes([QalcCore.vars.inCalls(expr) || (/dsolve\s*\(/.test(expr) ? expr : '')])) if (notes.length < 5) notes.push(n);
+    for (const n of await Bridge.letterNotes([QalcCore.vars.inCalls(QalcCore.lex.outsideTexts(expr0)) || (/dsolve\s*\(/.test(expr) ? expr : '')])) if (notes.length < 5) notes.push(n);
     return notes;
   }
   // the notes go with the messages of the engine, in front of them
@@ -4794,9 +4822,9 @@
   function undoneMessage(result, messages, expr) {
     const all = String(result || ''), t = all.split(' ≈ ')[0], last = all.split(/ [=≈] /).pop();
     const M = messages || [];
-    // ((2.2.1, NG-32) f(x) := [x 1] − [1 1]: the answer is the text of the function made, nothing left undone. Not with an integral, a sum or a limit in it: the engine
-    // keeps it without its variable, and f(x) would then be another value, so it is refused as before)
-    if (/^".*"$/s.test(all) && QalcCore.lex.defName(expr) && !M.some((m) => m.type === 'error' || (m.unknownFn && m.split)) && !/(?:integrate|sum|product|limit)\(/.test(all)) return '';
+    // ((2.2.1, NG-32, NG-63) f(x) := [x 1] − [1 1], f(x) := sum(t x, 1, 3, t): the answer is the text of the function made, nothing left undone in it: the engine has it, and refused
+    // here f was no function of the user's for the page (u(2) was then 2 u). Its variables have names of their own (write.ts, define), so it is right for every argument
+    if (/^(["']).*\1$/s.test(all) && QalcCore.lex.defName(expr) && !M.some((m) => m.type === 'error' || (m.unknownFn && m.split))) return '';
     // (1.16.0, the review of 11-24 (4), H8) 1/0 stayed "= 1/0" with a warning, and the lines with it went on (#1 × 2 = 2/0)
     if (M.some((m) => /^Division by zero/.test(String(m.text || ''))) && /\/\s*0(?![\d.,])/.test(t)) return tr('t.could-not-calculate-it.994c04', 'Could not calculate: it divides by zero', '計算できませんでした（ゼロで割っています）');
     if (/\]\s*[+−-]\s*\[/.test(t)) return tr('t.could-not-calculate-the.865ae4', 'Could not calculate: the vectors or matrices are not the same size', '計算できませんでした（ベクトルや行列の大きさが違います）');
@@ -5294,7 +5322,10 @@
       else {
         if (casK === 'rule' && !stopping) r = await engineNow();
         if (c && c.fail && (casK === 'rule' ? r && casUnsolved(r, rx.expr) : c.fail === 'differ' || c.fail === 'check' || casK === 'only' || casUnsolved(r, rx.expr)) && casFailText(c)) r = { ok: true, result: '', messages: [{ type: 'error', text: casFailText(c) }], srcExpr: rx.expr };
-        else if (!r) r = { ok: true, result: '', messages: [{ type: 'error', text: tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
+        else if (!r) { // (a function of Giac alone with something in it that Giac does not take, eigenvalues([2 1; 1 3 km]): named)
+          const n = GIAC_ONLY.filter((f) => rx.expr.includes(f + '(')).sort((p, q) => q.length - p.length)[0];
+          r = { ok: true, result: '', messages: [{ type: 'error', text: n ? trf('t.could-not-calculate-check.6d054c', 'Could not calculate {0}: check what is in the brackets', '「{0}」を計算できませんでした。かっこの中を確認してください', n) : tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
+        }
       }
       // (no line: the engine's own answer, kept as ans when it had a value, gives way to the newest line's ans again, as ansAgain)
       if (r0 && r !== r0 && !r.cas) { ansAgain(r0); ansBack = true; }
@@ -5671,7 +5702,9 @@
     const D = QalcCore.vars.definitionTyped(nm[2].trim(), args[0]); // ((2.2.1, NG-32) f(\p) with 'p'² in it, as the engine is given it: f(p), p²)
     const name = fm ? fm[1] : nm[2].trim();
     const kind = fm || new RegExp('^\\s*' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\(').test(expr) ? 'function' : 'variable';
-    if (kind === 'function') tempFuncs.set(name, { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^"(.+)"$/.exec(String(r.result)) || [])[1] }); // (body: its expression in \x, \y, \z; in expr an "a" is "are")
+    // ((NG-63) as it was typed: the engine keeps a sum or an integral without its variable)
+    const own = QalcCore.vars.definitionOf(Bridge.typedOf(expr));
+    if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.+)\1$/.exec(String(r.result)) || [])[2] }); // (body: its expression in \x, \y, \z; in expr an "a" is "are")
     invalidateCatalogs();
     const shown = kind === 'function' ? name + '()' : name;
     toast(kind === 'function' ? trf('t.is-defined.99d754', '{0} is defined', '{0} を定義しました', shown)

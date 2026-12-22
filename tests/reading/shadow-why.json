@@ -1,0 +1,13 @@
+[
+  {"form": "^2[∗﹢]3$", "right": "new", "why": "decided (S1): the signs ∗ and ﹢ are × and +; the old way left out the rest, and said so"},
+  {"form": "^\\[[^\\]]*\\]\\^T$", "right": "new", "why": "NG-39 (the reviewer, 12-23 04:04): the transpose"},
+  {"form": "^0x$|^0xG$|^10%%$|^2 0xF$|^\\|\\[3[;,] 4\\]\\|$|^\\[5% 10%\\]$", "right": "new", "why": "NG-33, NG-35 to NG-38 (the reviewer, 12-23 04:04): refused, or the two percents as they are"},
+  {"form": "^(?:2026 - 12 - 23|2020[−-]10[−]10)$", "right": "old", "why": "with spaces around the signs it is a subtraction, 1991, as it was (a date has none: 2026-12-23)"},
+  {"form": "∪", "right": "new", "why": "the union of two sets (the reviewer, 12-23 05:01); a product of rows until then"},
+  {"form": "ᵀ$", "right": "new", "why": "the transpose (NG-39)"},
+  {"form": "[(+\\-−*/×·^,|]0x|^0x|０ｘ", "right": "new", "why": "0xA2 × |…| was shown as a time, 13d+19min+21s; the value is the same"},
+  {"form": "^100 \\+ \\(10%\\)$|^2 − \\(3%\\)$", "right": "new", "why": "D-137: a percent in brackets is a number alone"},
+  {"form": "^5 \\+% 3$|^2π∫.* ds$|^y = x and y = x², y axis$|^[AP]\\d* [\\d.]+n|^R1 - R2|^0 -1n1 0$|^%E6", "right": "both", "why": "no expression, or a formula of the manual with letters: neither way has a meaning for it"},
+  {"form": "^³√27$", "right": "new", "why": "the cube root (S2)"},
+  {"form": "^∫ x\\^2 dx$", "right": "new", "why": "NG-34"}
+]
