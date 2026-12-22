@@ -101,6 +101,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-undodefs221.js` | (2.2.1, fix/undo-defs-221, QCalc実装3) Undo of "Read data…" and "Reset everything…" when it cannot be finished at once, with the app's engine: the engine not ready (UD01), one function not made (UD02), the notes not held, the storage full (UD03). The next start makes only what is left, and what was changed meanwhile stays |
 | `test-undowords221.js` | (2.2.1, fix/undo-words-221, QCalc実装3) What could not be put back after three starts is said, with the values, and copied (UW01); ansπ with other digits, and edited, takes the ans of its line (UW02), and is not offered when that has no exact value (UW03) |
 | `test-refsgate221.js` | (2.2.1, fix/refs-gate-221, QCalc実装3) #n in a box of a tool is the answer of that line, with the app's engine: the converter (#1, #1 + 1, an approximate line, a line that is not there), a circle of the radius #1 |
+| `test-symangle221.js` | (2.2.1, fix/symdict-angle-221, QCalc実装3) The dictionary of symbols, the 11 examples "(in radians)" in radians, degrees and gradians: worked out in radians (SA01), and what a tap puts into the field has the same answer (SA02) |
 | `test-pendulum221.js` | (2.2.1, fix/pendulum-angle-221, QCalc実装3) The exact period of the pendulum in the physics tool is the same in radians, degrees and gradians, with the app's engine |
 | `test-names220.js` | (2.2.0, the review of 12-20, H1 and M1, QCalc実装2) Greek letters in names: ε_0, μ_B, sin2θ_W, m_μ … the same answers as the page and engine of 2.1.1 (a second server of release/2.1.1); β saved as a name in "Your variables", then β + 1 = 6; x_α = 5. Usage: node test-names220.js <url of 2.2.0> <url of 2.1.1> |
 | `test-readings220.js` | (2.2.0, D-054 S1, D-058, QCalc実装2) The symbols in the field: log without a base the natural logarithm, said; small Greek letters as letters (a defined one the user's), 6÷2 (1+2) and 6 ÷ 2 (1 + 2), 0⁰ with why, ≈ ≒ stopped with why, ¬(1 > 2) and ¬5, lb(8) and 5 lb, ₅C₂ log₂ ≦ ℯ, the polar graph with θ, your own physics formula with μ, a Greek variable in ∫ Σ lim d/dx; the notes in 10 languages, German at 360 px (RD01–RD13); (D-061 ①) ζ ψ β worked out as zeta, digamma, beta, θ(x) φ(n) σ(n) letters times the bracket, said (RD14) |
@@ -225,6 +226,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-undodefs221.js` | （2.2.1、fix/undo-defs-221、QCalc実装3）「データの読み込み」「すべてリセット」の「元に戻す」が一度で終わらないとき（アプリのエンジンで）：エンジンが準備中（UD01）、関数 1 つが作れない（UD02）、保存場所がいっぱいで計算メモが戻らない（UD03）。次の起動では残りだけを戻し、その間に変えたものは残る |
 | `test-undowords221.js` | （2.2.1、fix/undo-words-221、QCalc実装3）3 回の起動でも戻せなかったものを、値つきで知らせてコピーできる（UW01）。ansπ の「桁数を変えて計算し直す」と編集は、その行の ans で計算する（UW02）。その ans に正確な値がなければ、その操作を出さない（UW03） |
 | `test-refsgate221.js` | （2.2.1、fix/refs-gate-221、QCalc実装3）道具の欄の #n は、その行の答え（アプリのエンジンで）：単位の換算（#1、#1 + 1、近似値の行、ない行）、半径 #1 の円 |
+| `test-symangle221.js` | （2.2.1、fix/symdict-angle-221、QCalc実装3）記号の辞典の「（ラジアンで）」の例 11 個：ラジアン・度・グラードのどの設定でもラジアンで計算する（SA01）。タップで入る式も同じ答えになる（SA02） |
 | `test-pendulum221.js` | （2.2.1、fix/pendulum-angle-221、QCalc実装3）物理の公式の振り子の周期（正確な式）が、ラジアン・度・グラードのどの設定でも同じ（アプリのエンジンで） |
 
 ## 動かし方
