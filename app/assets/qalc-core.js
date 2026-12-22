@@ -1050,7 +1050,10 @@ function rootEnd(s, a, close, known) {
     return op ? op[1] : -1;
 }
 const BARE = 'a(?:rc|r)?(?:sinh|cosh|tanh)|(?:a(?:rc)?)?(?:sin|cos|tan|sec|csc|cot)|(?:sin|cos|tan|sec|csc|cot)h|ln|log(?:2|10)?|exp|sqrt|cbrt|abs|floor|ceil|round';
-const POWER = '(?:[\\-−]?\\d+(?:\\.\\d+)?|\\\\?\\p{L}(?![\\p{L}\\p{N}_₀-₉])|\\((?:[ \\u00a0\\d.+\\-−*×·÷/]|\\\\?\\p{L}(?![\\p{L}\\p{N}_₀-₉]))+\\))(?![\\d.]|[eE][+\\-−]?\\d|[ \\u00a0]*[\\^!%⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻])';
+const LETTER = '\\\\?\\p{L}(?![\\p{L}\\p{N}_₀-₉])';
+const POWER = '(?:[\\-−]?\\d+(?:\\.\\d+)?(?![\\d.]|[eE][+\\-−]?\\d)|' + LETTER + '|\\((?:[ \\u00a0\\d.+\\-−*×·÷/]|' + LETTER + ')+\\))(?![ \\u00a0]*[\\^!%⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻])';
+const POWER_ARG = new RegExp('(?<![\\p{L}_])(?:' + BARE + ')\\^ *[\\-−]?\\d+(?:[.,]\\d+)? +(?=[\\d.,])', 'gu');
+const partPowers = (s) => s.replace(POWER_ARG, '§ ');
 const PREFIX = new RegExp('(?:[√∛∜]|log[₀-₉]+(?![\\p{L}_\\d]))[⁰¹²³⁴⁵⁶⁷⁸⁹]*|(?:' + BARE + ')(?![\\p{L}_₀-₉])(?:(?!\\d)⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]*(?=[ \\u00a0]+[^ \\u00a0(+*/^×÷·,;)=<>!%])|(?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\\^[ \\u00a0]*' + POWER + ')(?=[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\]))', 'uy');
 const prefixEnd = (s, i) => runEnd(PREFIX, s, i);
 function operandOnly(s, a, close) {
@@ -1605,7 +1608,7 @@ function pinDropped(list, id) {
 function candidates(typed, lang, max) {
     return findSymbols(typed, lang, max * 4).filter(keyable).slice(0, max).map((s) => keyOf(s, lang));
 }
-return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, closeOf, hasTopComma, operandAt, BARE, POWER, readSymbols, useDefined, toEngine, readings, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, latexSymbol, KEY_FIELDS, fieldName, keyOf, keysOf, used, pinned, pinDropped, candidates });
+return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, closeOf, hasTopComma, operandAt, BARE, POWER, partPowers, readSymbols, useDefined, toEngine, readings, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, latexSymbol, KEY_FIELDS, fieldName, keyOf, keysOf, used, pinned, pinDropped, candidates });
 })();
 // ---- core/src/forms.ts
 core.forms = (function () {
@@ -1674,7 +1677,8 @@ function calls(s) {
                 [from, end] = op;
         }
         known.set(m.index, end);
-        if (end === -1 || !(pow || (!call && (inv && m[4] && /\d$/.test(m[0]) || odd[end] - odd[from] > 0 || (/\d$/.test(m[2]) && /[\d.]/.test(s[from]))))))
+        const shut = (starts.get(from) || { ins: '' }).ins.charAt(0) === '(';
+        if (end === -1 || !(pow || (!call && (shut || inv && m[4] && /\d$/.test(m[0]) || odd[end] - odd[from] > 0 || (/\d$/.test(m[2]) && /[\d.]/.test(s[from]))))))
             continue;
         const more = n !== '' && MORE.test(s.charAt(skip(s, end)));
         starts.set(m.index, { ins: (more ? '(' : '') + name + (call ? '' : '('), to: from });

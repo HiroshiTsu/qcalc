@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readForms } from '../src/forms.ts';
-import { readSymbols, operandAt } from '../src/symbols.ts';
+import { readSymbols, operandAt, partPowers } from '../src/symbols.ts';
 const all = (list: readonly (readonly [string, string])[]): void => {
   for (const [typed, sent] of list) { const r = readForms(typed); assert.equal(r, sent, typed); assert.equal(readForms(r), r, 'again: ' + typed); }
 };
@@ -16,8 +16,8 @@ test('RF1 the power of a function is on its value', () => all([
 test('RF1b and so is a power written with ^ before an argument without brackets (the owner, 12-22 16:15); -1 is the inverse', () => {
   all([['sin^2 x', 'sin(x)^(2)'], ['sin^2x', 'sin(x)^(2)'], ['cos^3 x', 'cos(x)^(3)'], ['ln^2 x', 'ln(x)^(2)'], ['sin^(2)(1)', 'sin(1)^(2)'], ['sin^n(1)', 'sin(1)^(n)'], ['sin^(n+1) x', 'sin(x)^(n+1)'], ['sin^\\n x', 'sin(x)^(\\n)'], ['ln^x(2)', 'ln(2)^(x)'],
     ['sin^-2(x)', 'sin(x)^(-2)'], ['sin⁻²(x)', 'sin(x)^(-2)'], ['sin⁻¹² x', 'sin(x)^(-12)'], ['sin^ 2 |x|', 'sin(|x|)^(2)'], ['1-sin^2x+2cos^2 x y', '1-sin(x)^(2)+2cos(x)^(2) y'], ['sin^2 2x', 'sin(2x)^(2)'], ['sin^2 x!', '(sin(x)^(2))!'],
-    ['√sin^2 x', '√(sin(x)^(2))'], ['ln cos^n 2x', 'ln(cos(2x)^(n))'], ['ln sin^-1 x', 'ln(sin^-1 x)'], ['sin^-1 ln x', 'sin^-1(ln x)'], ['sin⁻¹ ln x', 'sin⁻¹(ln x)'], ['log2^2 8', 'log2(8)^(2)']]);
-  same(['sin^-1(x)', 'sin^-1 x', 'sin^(-1)(x)', 'sin^( − 1 ) x', 'sin⁻¹ x', 'sin^2(x)', 'sin^2 (x)', 'sin^2.5(x)', 'sin^2', 'sin^n', 'sin^2 + 1', 'sin^2 - x', 'sin^2 × 3', 'sin^22', 'sin^2^3 x', 'sin^2! x', 'sin^2% x', 'sin^2e3 x', 'sin^ab(1)', 'asin^2']);
+    ['√sin^2 x', '√(sin(x)^(2))'], ['ln ln²(8)^2', 'ln((ln(8)^(2))^2)'], ['sin² ln^2(8)^2', 'sin((ln(8)^(2))^2)^(2)'], ['ln(ln²(8)^2)', 'ln((ln(8)^(2))^2)'], ['ln cos^n 2x', 'ln(cos(2x)^(n))'], ['ln sin^-1 x', 'ln(sin^-1(x))'], ['sin^-1 x', 'sin^-1(x)'], ['sin^-1 0.5', 'sin^-1(0.5)'], ['sin^-1 ln x', 'sin^-1(ln x)'], ['sin⁻¹ ln x', 'sin⁻¹(ln x)'], ['log2^2 8', 'log2(8)^(2)']]);
+  same(['sin^-1(x)', 'sin^(-1)(x)', 'sin^( − 1 ) x', 'sin⁻¹ x', 'sin^2(x)', 'sin^2 (x)', 'sin^2.5(x)', 'sin^2', 'sin^n', 'sin^2 + 1', 'sin^2 - x', 'sin^2 × 3', 'sin^22', 'sin^2^3 x', 'sin^2! x', 'sin^2% x', 'sin^2e3 x', 'sin^ab(1)', 'asin^2']);
   for (const [t, r] of [['log₂ sin^2 x', 'log(sin^2 x, 2)'], ['∜sin^n x y', 'root(sin^n x, 4) y'], ['log₂ sin^-1 x', 'log(sin^-1 x, 2)'], ['log₂ sin⁻¹ x', 'log(sin⁻¹ x, 2)']]) assert.equal(readSymbols(t), r, t);
 });
 test('RF2 5e-2 is one number after a root and a name', () => all([
@@ -51,4 +51,9 @@ test('RF9 long texts, in time, and a number of 200,000 digits as it is', () => {
   for (const [u, v, w] of [['ln ', 'x', ''], ['ln²(', 'x', ')'], ['√', '5e-2', ''], ['5%²+', '1', ''], ['2e3²+', '1', ''], ['(', '5', ')%²'], ['1e', '', ''], ['ln²', 'x', '']]) assert.ok(readForms(u.repeat(40000) + v + w.repeat(40000)).length > 0, u);
   const ms = Number(process.hrtime.bigint() - t0) / 1e6;
   assert.ok(ms < 8000, ms + ' ms');
+});
+test('RF10 the space after the power of a function, and an operand written with its groups of three', () => {
+  for (const [t, r] of [['sin^2 30', '§ 30'], ['2 ln^-1 .5', '2 § .5'], ['cos^ 2,5 3', '§ 3'], ['x^2 3', 'x^2 3'], ['xsin^2 3', 'xsin^2 3'], ['sin^2 x', 'sin^2 x']]) assert.equal(partPowers(t), r, t);
+  for (const [t, r] of [['log₂ 1 000', 'log(1 000, 2)'], ['log₂ 1 000.5x', 'log(1 000.5x, 2)'], ['log₂ 0.333 333 3', 'log(0.333 333 3, 2)'], ['log₂ .333 33', 'log(.333 33, 2)'], ['log₂ 8 00', 'log(8, 2) 00'], ['log₂ 1 0000', 'log(1, 2) 0000'], ['log₂ 1 000 000e3 x', 'log(1 000 000e3, 2) x']]) assert.equal(readSymbols(t), r, t);
+  assert.equal(readForms('ln² 1 000 x'), 'ln(1 000)^(2) x');
 });

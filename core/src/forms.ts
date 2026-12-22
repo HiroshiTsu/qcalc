@@ -61,7 +61,9 @@ function calls(s: string): string {
     else if (s[k] === '|') { if (pow) end = s.lastIndexOf('|') > k ? s.indexOf('|', k + 1) + 1 : -1; }
     else if (!m[4] || !/[+\-−]/.test(s.charAt(k))) { const op = operandAt(s, k, close, known); if (op) [from, end] = op; } // (sin^2 - x: no argument)
     known.set(m.index, end);
-    if (end === -1 || !(pow || (!call && (inv && m[4] && /\d$/.test(m[0]) || odd[end] - odd[from] > 0 || (/\d$/.test(m[2]) && /[\d.]/.test(s[from])))))) continue;
+    // (ln ln²(8)^2: what comes in brackets for its power is not the whole argument: those of the outer name are put too)
+    const shut = (starts.get(from) || { ins: '' }).ins.charAt(0) === '(';
+    if (end === -1 || !(pow || (!call && (shut || inv && m[4] && /\d$/.test(m[0]) || odd[end] - odd[from] > 0 || (/\d$/.test(m[2]) && /[\d.]/.test(s[from])))))) continue;
     // (ln² 4! is ((ln 4)²)!, as ln 4! is (ln 4)!, and ln²(x)^3 the third power of the square: they would be of the exponent)
     const more = n !== '' && MORE.test(s.charAt(skip(s, end)));
     starts.set(m.index, { ins: (more ? '(' : '') + name + (call ? '' : '('), to: from });

@@ -502,7 +502,11 @@ function rootEnd(s: string, a: number, close?: Int32Array, known?: ReadonlyMap<n
 /** The functions of one number that are read without brackets (ln x). */
 export const BARE = 'a(?:rc|r)?(?:sinh|cosh|tanh)|(?:a(?:rc)?)?(?:sin|cos|tan|sec|csc|cot)|(?:sin|cos|tan|sec|csc|cot)h|ln|log(?:2|10)?|exp|sqrt|cbrt|abs|floor|ceil|round';
 /** The power written after such a name with ^ (sin^2 x, sin^n(1), sin^-1 x): a number, a letter or simple brackets that nothing goes on. */
-export const POWER = '(?:[\\-−]?\\d+(?:\\.\\d+)?|\\\\?\\p{L}(?![\\p{L}\\p{N}_₀-₉])|\\((?:[ \\u00a0\\d.+\\-−*×·÷/]|\\\\?\\p{L}(?![\\p{L}\\p{N}_₀-₉]))+\\))(?![\\d.]|[eE][+\\-−]?\\d|[ \\u00a0]*[\\^!%⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻])';
+const LETTER = '\\\\?\\p{L}(?![\\p{L}\\p{N}_₀-₉])';
+export const POWER = '(?:[\\-−]?\\d+(?:\\.\\d+)?(?![\\d.]|[eE][+\\-−]?\\d)|' + LETTER + '|\\((?:[ \\u00a0\\d.+\\-−*×·÷/]|' + LETTER + ')+\\))(?![ \\u00a0]*[\\^!%⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻])';
+const POWER_ARG = new RegExp('(?<![\\p{L}_])(?:' + BARE + ')\\^ *[\\-−]?\\d+(?:[.,]\\d+)? +(?=[\\d.,])', 'gu');
+/** A text with the numbers that are powers of a function (sin^2 30) taken out, for the check of a space between two numbers. */
+export const partPowers = (s: string): string => s.replace(POWER_ARG, '§ ');
 const PREFIX = new RegExp('(?:[√∛∜]|log[₀-₉]+(?![\\p{L}_\\d]))[⁰¹²³⁴⁵⁶⁷⁸⁹]*|(?:' + BARE + ')(?![\\p{L}_₀-₉])(?:(?!\\d)⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]*(?=[ \\u00a0]+[^ \\u00a0(+*/^×÷·,;)=<>!%])|(?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\\^[ \\u00a0]*' + POWER + ')(?=[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\]))', 'uy');
 const prefixEnd = (s: string, i: number): number => runEnd(PREFIX, s, i);
 function operandOnly(s: string, a: number, close?: Int32Array): [number, number] | null {
