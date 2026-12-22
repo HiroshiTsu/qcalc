@@ -59,6 +59,8 @@
   // ((2.2.1, stage 3, K4) the number format of now (its name: dec + group), for the expressions and the tables of typed texts the page keeps
   // (store.persist, store.kept), and the format kept with the tools and the statistics below
   store.form = () => ({ nf: NF.dec + NF.group, toEngine: toInternal, toShown: toDisplay });
+  // ((2.2.1, RW-21) what 2.2.0 kept of the input field is the engine's form, whatever the number format was
+  store.engineDraft = (v) => (typeof v === 'string' ? { kept: 1, nf: store.form().nf, e: v } : v);
   // ((2.2.1, NF-1) a value of a data file made by 2.2.0 or before, which has no format with it, typed in the format fmt (the setting of the file):
   // as it is kept now, with that format. Until then the notes alone of a file with "1,5", read where "." is set, were "1,5": two values
   store.typedIn = (k, v, fmt) => {
@@ -134,6 +136,7 @@
       const e = store.saved.entry(k), l = e && !e.own && (e.kind === 'expr' || e.kind === 'table') ? localStorage.getItem(k) : null;
       if (l === null || /^(?:\u0001g\d+\u0001)?(?:$|\{"kept":1,)/.test(l.slice(0, 40))) continue;
       const v = store.get(k, null);
+      if (k === 'qalc.draft') { store.persist(k, store.engineDraft(v), true); continue; }
       if (v !== null && store.saved.fits(k, v) && !(typeof v === 'object' && v.kept === 1)) store.persist(k, v);
     } catch (e) { }
   }

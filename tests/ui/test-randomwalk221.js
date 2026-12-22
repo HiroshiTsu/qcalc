@@ -206,6 +206,7 @@ async function walk(browser, seed, plan) {
       await openTool(tool);
       const now = await p.evaluate(() => window.__rw.state()), d = {};
       for (const k of new Set(Object.keys(was).concat(Object.keys(now)))) if (was[k] !== now[k]) d[k] = [was[k], now[k]];
+      for (const x of Object.keys(d)) if (d[x][0] == null && d[x][1] === '') delete d[x]; // (a box that was not there and is empty: "Solids" chosen in the panel of the tanks, then the tanks opened)
       if (Object.keys(d).length) await fault('lost', { tool, d });
     }
   };

@@ -295,7 +295,8 @@
     if (k === 'qalc.histno') { const n = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN; return Number.isSafeInteger(n) && n >= 0 && n <= QalcCore.history.MAX_LINE_NO ? n : undefined; } // num-ok: count
     // ((2.2.0, QRF-38) the names of the settings changed: a list of names of settings, as the start reads them; else left out
     if (k === 'qalc.touched') { const ok = QalcCore.settings.touchedNames(v, Object.keys(DEFAULTS)); return ok && ok.length === v.length ? ok : undefined; }
-    if (k === 'qalc.draft' || k === 'qalc.memory') return typeof v === 'string' && v.length <= MAX_INPUT ? v : undefined;
+    if (k === 'qalc.memory') return typeof v === 'string' && v.length <= MAX_INPUT ? v : undefined;
+    if (k === 'qalc.draft') { const e = plainObj(v) && v.kept === 1 && typeof v.nf === 'string' ? v.e : v; return typeof e === 'string' && e.length <= MAX_INPUT ? store.engineDraft(v) : undefined; } // ((2.2.1, RW-21) until then the engine's form alone
     // ((M4-5) the sets named in the input field: names and texts; the tools of IT and AR: of the kind they are kept in
     if (k === 'qalc.it.setvars') return plainObj(v) && Object.keys(v).length <= BACKUP_DEFS_MAX && Object.keys(v).every((n) => nameOk(n) && textOk(v[n])) ? v : undefined;
     if (/^qalc\.(it\.|ar$)/.test(k)) return store.saved.fits(k, keptInner(v)) ? v : undefined;
@@ -688,6 +689,6 @@
   }
   window.qalcPause = function () {
     store.persist('qalc.history', trimHistory(history));
-    store.persist('qalc.draft', toInternal(exprEl.value));
+    store.persist('qalc.draft', exprEl.value);
   };
 

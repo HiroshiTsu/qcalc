@@ -76,12 +76,14 @@ test('PW-01 every expression and table of typed texts, in the 10 languages: kept
   }
   assert.equal(nfs.size, 3, 'the three number formats: ' + JSON.stringify([...nfs]));
 });
+// ((12-23, RW-21) not the input field: 2.2.0 kept its engine's form, "a, b" for "a; b" typed with ",": test-walkfix221.js WF15b)
+const OLD = TYPED.filter((k) => k !== 'qalc.draft');
 test('PW-02 what 2.2.0 kept (as typed, with no format): read the same by two starts', () => {
   for (const locale of ['ja-JP', 'de-DE', 'fr-FR']) for (const x of TEXTS) {
-    const old = Object.fromEntries(TYPED.map((k) => [k, valueOf(k, x, k !== 'qalc.forms' && k !== 'qalc.it.x')]));
+    const old = Object.fromEntries(OLD.map((k) => [k, valueOf(k, x, k !== 'qalc.forms' && k !== 'qalc.it.x')]));
     const a = setup('auto', old, locale), b = setup('auto', keptOf(a), locale);
     // (a table the page itself writes again when it starts is compared at the texts given)
-    for (const k of TYPED) { assert.deepEqual(plain(a.kept(k, null)), old[k], locale + ' ' + k); assert.deepEqual(plain(b.kept(k, null)), old[k], locale + ' ' + k + ', the 2nd start'); }
+    for (const k of OLD) { assert.deepEqual(plain(a.kept(k, null)), old[k], locale + ' ' + k); assert.deepEqual(plain(b.kept(k, null)), old[k], locale + ' ' + k + ', the 2nd start'); }
   }
 });
 const notes = (lines, cells) => ({ memos: [{ id: 1, title: 'Mai, 1,5', lines, table: { cols: [{ n: 'a, b', f: '' }], rows: cells.map((c) => [c]) } }], cur: 1 });

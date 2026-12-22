@@ -12,6 +12,9 @@
 //   WF10 the answer in one line at the bottom: no words for screen readers in it, its name whole beside a long one
 //   WF11 a size with a power of ten (2e3, 1.5E2, 2e3 cm) in the shapes: a number, not the unit e; WF12 the test design with a step wider than a class
 //   WF13 an end of the range of a graph left empty or "(": said (2D, t); WF14 the empty word of an automaton is there after a start
+//   WF15 the input field after a start: as typed, in each number format ("1.000" with "," as the decimal sign came back as "1,000", 1); after the
+//        format is changed, the same value in the new one; WF15b what 2.2.0 kept of it (the engine's form) is read as it was
+//   WF16 the string typed for the automaton of a regular expression is there after a start, and when another automaton is chosen
 // Usage: node tests/ui/test-walkfix221.js [<url>]
 const lib = require('./lib-review210.js');
 const { audit } = require('./lib-ui-audit.js');
@@ -108,6 +111,21 @@ const areaDone = (p) => until(p, () => /[=≈]/.test((document.querySelector('.a
   await H.tool('automata'); const word = () => p.evaluate(() => { const x = Array.from(Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('.it-block input.it-in')); return x.map((e) => e.value); });
   await p.evaluate(() => { const x = Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.it-block input.it-in'); x.value = ''; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(700); await again(H); await H.tool('automata'); await sleep(500);
   const a14 = await word(); C.check('WF14', 'the empty word', a14[0] === '', a14);
+  await H.tool('regex'); await sleep(1500); const w16 = () => p.evaluate(() => (Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.it-block .it-field > input.it-in') || {}).value);
+  await p.evaluate(() => { const x = Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.it-block .it-field > input.it-in'); x.value = 'abab'; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(500);
+  await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open button.it-mode'))[1].click()); await sleep(1200); const a16 = [await w16()];
+  await again(H); await H.tool('regex'); await sleep(1500); a16.push(await w16()); C.check('WF16', 'the string of the regular expression', a16.join() === 'abab,abab', a16);
+  await H.ctx.close();
+  const a15 = [], field = () => p.evaluate(() => document.getElementById('expr').value), type = (v) => p.evaluate((v) => { const x = document.getElementById('expr'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, v);
+  for (const [fmt, list] of [['comma', ['1.000', '1..2', '1.5', '1,5 + max(1; 2,5)', '2+']], ['dot', ['1..2', '1.5 + max(1, 2)', '1,000']]]) {
+    H = await open(b, BASE, C, { lang: 'en', numfmt: fmt }); p = H.page;
+    for (const v of list) { await type(v); await sleep(700); await again(H); await sleep(600); const x = await field(); if (x !== v) a15.push([fmt, v, x]); }
+    if (fmt === 'comma') { await type('1,5 + 2'); await sleep(700); await p.evaluate(() => window.qalcPause()); await sleep(400); await p.evaluate(() => { const g = /^\u0001g\d+\u0001/, l = localStorage.getItem('qalc.settings'), m = (g.exec(l) || [''])[0], s = JSON.parse(l.slice(m.length)); s.numfmt = 'dot'; localStorage.setItem('qalc.settings', m + JSON.stringify(s)); }); await p.reload(); await sleep(2500); const x = await field(); if (x !== '1.5 + 2') a15.push(['comma → dot', x]); }
+    await H.ctx.close();
+  }
+  C.check('WF15', 'the input field after a start', !a15.length, a15);
+  H = await open(b, BASE, C, { lang: 'en', numfmt: 'comma', store: { draft: '1.5 + max(1, 2)' } }); p = H.page; await sleep(800); const b15 = await field();
+  C.check('WF15b', 'the input field as 2.2.0 kept it', b15 === '1,5 + max(1; 2)', b15);
   await H.ctx.close(); await b.close();
   C.check('WF--', 'no page errors', !C.errors.length, C.errors);
   C.done();
