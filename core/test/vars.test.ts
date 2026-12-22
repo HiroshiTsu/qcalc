@@ -1,7 +1,7 @@
 // Unit tests of core/src/vars.ts (node --test): where the variable stands in an expression, and which argument of a call is it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placesOf, uses, put, putAll, variableIn, readCalls, apart } from '../src/vars.ts';
+import { placesOf, uses, put, putAll, variableIn, readCalls, apart, lettersRead, inCalls } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 
 const marked = (s: string, v: string): string => put(s, v, '□');
@@ -67,4 +67,16 @@ test('VA10 200,000 digits, in time', () => {
   const d = '7'.repeat(200000), t0 = Date.now();
   assert.equal(readCalls(d).expr, d); assert.equal(apart(d + ' × y'), d + ' × y'); assert.equal(readCalls('integrate(' + d + 'x, x)').expr, 'integrate(' + d + 'x)');
   assert.ok(Date.now() - t0 < 2000, (Date.now() - t0) + ' ms');
+});
+const read = (s: string, except?: string): string => lettersRead(s, except).map((r) => r.c + ':' + r.as).join(' ');
+test('VA12 the letters read as units, constants and prefixes, wherever they stand', () => {
+  for (const [s, want] of [['a x', 'a:unit'], ['2a x', 'a:unit'], ['ax', 'a:unit'], ['a(x+1)', 'a:unit'], ['a²x', 'a:unit'], ['x+2a', 'a:unit'], ['πa', 'a:unit'], ['a x + b', 'a:unit b:unit'], ['bh', 'b:unit h:unit'], ['cx', 'c:constant'], ['2G', 'G:constant'], ['aln x', 'a:unit'],
+    ['2k x', 'k:prefix'], ['2 kx', 'k:prefix'], ['2M²', 'M:prefix'], ['k x', ''], ['x2k', ''], ['2x k', ''], ['a x + a', 'a:unit'], ['\\t a', 'a:unit'], ['\\ta', 'a:unit'], ['2\\k', ''], ['"a" + x', ''],
+    ['3 kg', ''], ['2 mm', ''], ['30 °C', ''], ['30 °F', ''], ['amax(x, 1)', 'a:unit'], ['abxy', 'a:unit b:unit'], ['lx', ''], ['sin(x)', ''], ['log(x)', ''], ['e^x', ''], ['i + n', ''], ['a1', ''], ['abcde', ''], ['xyz', ''], ['undefined', ''], ['0x1C', '']] as const) assert.equal(read(s), want, s);
+  assert.equal(read('t a', 't'), 'a:unit'); assert.equal(read('t a'), 't:unit a:unit');
+  useDefined(() => ['a']); try { assert.equal(read('a x + b'), 'b:unit'); } finally { useDefined(null); }
+});
+test('VA13 what stands in the calls that take a variable', () => {
+  assert.equal(inCalls('5 m + integrate(a x, x) + ∫(sum(b, 1, 2), 1)'), 'a x, x; sum(b, 1, 2), 1'); assert.equal(inCalls('sin(a) + max(1, b)'), ''); assert.equal(inCalls('diff(a x'), 'a x');
+  useDefined(() => ['integral']); try { assert.equal(inCalls('integral(a)'), ''); } finally { useDefined(null); }
 });

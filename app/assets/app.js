@@ -3396,20 +3396,9 @@
       else notes.push(n !== null ? trf('t.is-a-multifactorial-every-th.6fcc37', '{0}{1} is a multifactorial: every {2}th number multiplied ({0} × {3} × …)', '{0}{1} は {2} つおきに掛ける多重階乗（{0} × {3} × …）です', n, mf[2], k, Math.max(n - k, 0))
         : trf('t.is-a-multifactorial-every-th.35ac8f', '{0} is a multifactorial: every {1}th number multiplied', '{0} は {1} つおきに掛ける多重階乗です', mf[2], k));
     }
-    // (C4) in solve, diff, integrate …, a single letter that the engine reads as a unit (a: are, m: metre, g: gram, s: second, h: hour,
-    // t: tonne …), probably meant as a variable: said, with the unit it was taken for
-    if (/(^|[^\p{L}])(solve|diff|integrate|dsolve|limit|taylor|newtonsolve|secantsolve|multisolve)\s*\(/u.test(expr)) {
-      const seen = new Set();
-      for (const m of expr.matchAll(/(^|[^\p{L}\p{N}_°\\'])([a-wA-WΩ])(?![\p{L}\p{N}_('])/gu)) {
-        const c = m[2];
-        if (seen.has(c) || 'ei'.indexOf(c) >= 0) continue;
-        seen.add(c);
-        try { if (!sugData) await loadSugData(); } catch (e) { }
-        const u = sugData && sugData.byText.get(c);
-        if (u && !definedVars.has(c)) notes.push(trf('t.was-taken-as-the-unit-for-an.702cc2', '"{0}" was taken as the unit {1}; for an unknown, use x, y or z', '「{0}」は単位の「{1}」として計算しました。未知数には x、y、z を使ってください', c, (JA && u._ja ? u._ja.split(' ')[0] : '') || u.title || u.name));
-        if (notes.length > 4) break;
-      }
-    }
+    // (C4) in the functions that take a variable, a single letter that the engine reads as a unit (a: are, m: metre …), a constant or a prefix, probably meant as
+    // a letter: said, with what it was taken for ((2.2.1, fix/letter-notice-221) also in 2a x, ax, a(x + 1) and a²x, and in all those functions)
+    for (const n of await Bridge.letterNotes([QalcCore.vars.inCalls(expr) || (/dsolve\s*\(/.test(expr) ? expr : '')])) if (notes.length < 5) notes.push(n);
     return notes;
   }
   // the notes go with the messages of the engine, in front of them
@@ -8777,6 +8766,8 @@
         const X = await vtXs(toInternal(inA.value).trim(), toInternal(inB.value).trim(), toInternal(inS.value).trim());
         if (!live()) return;
         if (X.msg) { msg.textContent = X.msg; if (X.bad && p.in[X.bad]) p.in[X.bad].setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
+        const letters = await Bridge.letterNotes([f]); // ((2.2.1) 2a x: a read as the are)
+        if (!live()) return;
         tbody.textContent = ''; p.rows = []; btns.hidden = true;
         for (let i = 0; i < X.xs.length; i++) {
           status.textContent = trf('t.calculating.ec686b', 'Calculating {0} / {1}', '計算中 {0} / {1}', i + 1, X.xs.length);
@@ -8801,7 +8792,7 @@
         }
         const slow = p.rows.filter((r) => r.v.slow && !r.v.big).length, big = p.rows.filter((r) => r.v.big).length;
         status.textContent = trf('t.rows.1b97d0', '{0} rows', '{0} 行', X.xs.length) + (slow ? tr('t.x.b858cb', ' ', '') + trf('t.rows-took-too-long-so-they.81db3b', '(“…”: {0} rows took too long, so they were stopped)', '（「…」の {0} 行は時間がかかるので止めました）', slow) : '') +
-          (big ? tr('t.x.b858cb', ' ', '') + trf('t.rows-too-large-to-work-out.76eb8c', '(“…”: {0} rows too large to work out)', '（「…」の {0} 行は大きすぎて計算できません）', big) : '');
+          (big ? tr('t.x.b858cb', ' ', '') + trf('t.rows-too-large-to-work-out.76eb8c', '(“…”: {0} rows too large to work out)', '（「…」の {0} 行は大きすぎて計算できません）', big) : '') + letters.map((t) => ' ' + t).join('');
         btns.hidden = false;
       }, 350);
       p.run = run;
@@ -12370,6 +12361,20 @@
     return found;
   }
   function unitNote(it) { return (JA && it._ja ? it._ja.split(' ')[0] : it.title) || ''; }
+  // ((2.2.1, fix/letter-notice-221) the letters of the expressions of a function, a graph or a table of values that are read as units, constants or prefixes
+  // (QalcCore.vars.lettersRead, the one place that says which): a sentence for each. vars: the letters that are variables there
+  Bridge.letterNotes = async (exprs, vars) => {
+    const seen = new Map();
+    for (const e of exprs) for (const r of QalcCore.vars.lettersRead(QalcCore.lex.outsideTexts(e || ''), vars)) seen.set(r.c, r.as);
+    if (!seen.size) return [];
+    try { if (!sugData) await loadSugData(); } catch (e) { }
+    return Array.from(seen).slice(0, 5).map(([c, as]) => {
+      if (as === 'prefix') return trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', c, c === 'k' ? '1000' : '1000000');
+      const it = as === 'unit' ? sugData && sugData.byText.get(own({ l: 'L', o: 'B' }, c) || c) : (catalogs.variables || []).find((x) => x.name === c || x.abbr === c || x.name === own({ G: 'newtonian_constant' }, c)), name = it ? unitNote(it) || it.name : c;
+      return as === 'unit' ? trf('t.was-taken-as-the-unit-for-an.702cc2', '"{0}" was taken as the unit {1}; for an unknown, use x, y or z', '「{0}」は単位の「{1}」として計算しました。未知数には x、y、z を使ってください', c, name)
+        : trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', c, name);
+    });
+  };
   // after "to", before anything is typed
   function conversionChips(src) {
     const found = unitsIn(src);
@@ -13764,6 +13769,8 @@
     }
     if (!r.ok) { P.msg.textContent = r.error === 'invalid range' ? tr('t.check-the-range-of-x.2c4676', 'Check the range of x', 'x の範囲を確認してください') : (localMessage(r.error) || tr('t.could-not-calculate-the.b1e144', 'Could not calculate the graph', 'グラフを計算できませんでした')); return; }
     if (!Array.isArray(r.series)) { P.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
+    if (!quick) P.letterNotes = (await Bridge.letterNotes(exprs.concat((P.curves || []).filter((C) => C.F).map((C) => C.F)))).concat(await Bridge.letterNotes((P.curves || []).flatMap((C) => [C.x, C.y, C.r].filter(Boolean)), 't')); // ((2.2.1) ax: a read as the are)
+    if (!P.drawGen.current(gen)) return;
     const own = quick ? exprs : await withoutC(exprs, r.series.map((s) => s.y));
     if (!P.drawGen.current(gen)) return;
     own.forEach((e, i) => { if (e !== exprs[i]) P.slLabels.set(e, shownExpr(exprs[i])); });
@@ -13777,7 +13784,7 @@
     if (!P.drawGen.current(gen)) return;
     const err = (r.messages || []).find((m) => m.type === 'error');
     const curveNotes = (P.curves || []).map((C) => (C.error ? C.error : C.kind === 'implicit' && C.empty ? trf('t.no-curve-of-in-the-view-try.29e769', 'No curve of {0} in the view: try another range', '{0}の曲線は表示範囲にありません（範囲を変えてみてください）', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : (C.kind !== 'implicit' && !(C.xs || []).some((x) => x !== null)) ? trf('t.no-values-for-check-the.648e7d', 'No values for {0}: check the expression and the range', '{0}は値が出ません。式と範囲を確認してください', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : '')).filter(Boolean);
-    P.msg.textContent = [P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : '', plotNote(err, P.exprs, P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr), 6, false)].concat(curveNotes).filter(Boolean).join(' ');
+    P.msg.textContent = [P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : '', plotNote(err, P.exprs, P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr), 6, false)].concat(curveNotes, P.letterNotes || []).filter(Boolean).join(' ');
     let x0 = Infinity, x1 = -Infinity;
     for (const s of P.series) for (const x of s.x) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
     const cb = curvesBox();
@@ -19723,6 +19730,8 @@
       return;
     }
     if (!Array.isArray(r.series) || !Array.isArray(r.x) || !Array.isArray(r.y)) { Q3.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
+    if (!quick) Q3.letterNotes = await Bridge.letterNotes(exprs);
+    if (!Q3.gen.current(seq)) return;
     const own = quick ? exprs : await withoutC(exprs, r.series.map((s) => s.z));
     if (!Q3.gen.current(seq)) return;
     Q3.sampleKey = key;
@@ -19750,7 +19759,7 @@
     const note = (Q3.refused && Q3.refused.length ? Bridge.refusedNote(Q3.refused) + ' ' : '') + (err ? localMessage(err.text)
       : series.some((s) => !s.complete) ? tr('t.the-calculation-took-too.f10935', 'The calculation took too long: only part of the graph was calculated', '時間がかかりすぎたため、途中までしか計算できませんでした')
       : !vals.length ? tr('t.there-are-no-real-values.f1f144', 'There are no real values (check the expression and the ranges of x and y)', '実数の値がありません（式と、x と y の範囲を確認してください）')
-      : plotNote(null, Q3.exprs, series.filter((q) => !q.z.some((v) => v === v)).map((q) => q.label), 4, true));
+      : plotNote(null, Q3.exprs, series.filter((q) => !q.z.some((v) => v === v)).map((q) => q.label), 4, true)) + (Q3.letterNotes || []).map((t) => ' ' + t).join('');
     let shown = false;
     const show = () => {
       if (shown || !Q3.gen.current(seq)) return;

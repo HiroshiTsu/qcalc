@@ -3514,6 +3514,46 @@ function apart(s) {
         return n && /^[xyzπei]*[yz]$/.test(w.slice(0, n)) && !(w[n - 1] === 'z' && w.slice(n) === 'cos') ? w.slice(0, n) + ' ' + w.slice(n) : w;
     }).join('');
 }
-return Object.freeze({ placesOf, uses, putAll, put, variableIn, VARIABLE_AT, OTHER_NAME, readCalls, apart });
+const LETTERS = Object.freeze({ unit: 'abdghlmostuABCDFHJKLNPRSTUVWΩ', constant: 'cG', prefix: 'kM' });
+function lettersRead(s, except = '') {
+    const t = String(s == null ? '' : s), out = [];
+    let num = false;
+    for (const k of scan(t)) {
+        const after = num;
+        num = k.k === 'num' || (num && k.k === 'space');
+        let w = t.slice(k.a, k.b);
+        if (k.k !== 'name' || t[k.a - 1] === '°')
+            continue;
+        const own = t[k.a - 1] === '\\';
+        if (own)
+            w = w.slice(1);
+        if (!w || given(w) || isFunction(w) || CONSTANT.test(w))
+            continue;
+        const n = factors(w, t[k.b] || ''), p = n ? w.slice(0, n) : w;
+        if (p.length > 4 || /[^\p{L}]/u.test(p) || (p.length > 1 && isUnit(p)))
+            continue;
+        Array.from(p).forEach((c, i) => {
+            if ('xyzπei'.includes(c) || except.includes(c) || out.some((r) => r.c === c))
+                return;
+            const as = LETTERS.unit.includes(c) ? 'unit' : LETTERS.constant.includes(c) ? 'constant' : LETTERS.prefix.includes(c) && i === 0 && after && !own ? 'prefix' : null;
+            if (as)
+                out.push({ c, as });
+        });
+    }
+    return out;
+}
+function inCalls(s) {
+    const t = String(s == null ? '' : s), out = [];
+    let to = 0;
+    for (const m of t.matchAll(CALL)) {
+        if (m.index < to || !nameOf(m[1]) || given(m[1]))
+            continue;
+        const from = m.index + m[0].length, close = closeOf(t, from - 1);
+        to = close < 0 ? t.length : close;
+        out.push(t.slice(from, to));
+    }
+    return out.join('; ');
+}
+return Object.freeze({ placesOf, uses, putAll, put, variableIn, VARIABLE_AT, OTHER_NAME, readCalls, apart, LETTERS, lettersRead, inCalls });
 })();
 })();

@@ -2221,6 +2221,7 @@
     "t.this-is-the-principal-value.f7f522": "Das ist der Hauptwert (eine komplexe Zahl). Die reelle Kubikwurzel ist cbrt(−{0}) (∛)",
     "t.this-is-the-principal-value.c936c2": "Das ist der Hauptwert (eine komplexe Zahl). Die reelle Wurzel ist root(−{0}, {1})",
     "t.was-taken-as-the-unit-for-an.702cc2": "„{0}“ wurde als Einheit {1} gelesen; für eine Unbekannte x, y oder z verwenden",
+    "t.was-read-as.6acf5d": "„{0}“ wurde als {1} gelesen",
     "t.could-not-calculate-the.865ae4": "Nicht berechenbar: Die Vektoren oder Matrizen sind nicht gleich groß",
     "t.could-not-calculate-the.5d9cff": "Nicht berechenbar: Die Fakultät einer negativen ganzen Zahl ist nicht definiert",
     "t.birthday.a6b9d6": "Geburtstag",

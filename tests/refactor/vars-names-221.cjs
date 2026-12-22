@@ -2,6 +2,7 @@
 // table of core/src/vars.ts. ∫(2x, x) and integral(2x, x) were −∞: integrate( was mended, its other names were not in the table.
 //   VN01  the engine's data (libqalculate in third_party, data/functions.xml): the functions, their places and names, both ways
 //   VN02  each name, as the page sends it: the engine's first name, the variable as an unknown in its place
+//   VN03  the letters read as units, constants and prefixes (QalcCore.vars.LETTERS) are those of the engine's data
 // node --test tests/refactor/vars-names-221.cjs
 'use strict';
 const path = require('node:path');
@@ -45,4 +46,14 @@ test('VN02 each name, as sent', () => {
     const own = V.slice(0, at.length), want = name + '(' + args.map((a) => a.replace(/[a-z]/, (l) => (own.includes(l) ? '\\' + l : l))).join(', ') + ')';
     for (const w of [n, n[0].toUpperCase() + n.slice(1)]) assert.equal(sent(w + '(' + args.join(', ') + ')'), want, w);
   }
+});
+test('VN03 the letters alone that the engine reads as a unit, a constant or a prefix', () => {
+  const data = (f) => execFileSync('tar', ['-xJOf', T.at('third_party/libqalculate-5.13.2.tar.xz'), 'libqalculate-5.13.2/data/' + f], { encoding: 'utf8', maxBuffer: 1 << 26 }).replace(/<!--[\s\S]*?-->/g, '');
+  const letters = (f) => new Set(Array.from(data(f).matchAll(/<_?(?:names|abbreviation|unicode)[^>]*>([^<]*)</g)).flatMap((m) => m[1].split(',').map((n) => n.trim().replace(/^[^:]*:/, ''))).filter((n) => /^[A-Za-zΩ]$/.test(n)));
+  const L = P.vars.LETTERS, unit = letters('units.xml.in'), constant = letters('variables.xml.in'), prefix = letters('prefixes.xml.in');
+  // (x, y, z, n, e, i and C: the unknowns, the numbers and the constant of an integral)
+  assert.deepEqual(Array.from(unit).filter((c) => !L.unit.includes(c) && !L.constant.includes(c)), []); assert.deepEqual(Array.from(L.unit).filter((c) => !unit.has(c)), []);
+  assert.deepEqual(Array.from(constant).filter((c) => !L.constant.includes(c) && !L.unit.includes(c) && !'xyzneiC'.includes(c)), []); assert.deepEqual(Array.from(L.constant).filter((c) => !constant.has(c)), []);
+  // (of the prefixes alone after a number the engine takes k and M: asked, the others are units or constants, or are left out with a message)
+  assert.ok(Array.from(L.prefix).every((c) => prefix.has(c)));
 });

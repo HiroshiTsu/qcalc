@@ -2222,6 +2222,7 @@
     "t.this-is-the-principal-value.f7f522": "這是主值（複數）。實數立方根請用 cbrt(−{0})（∛）",
     "t.this-is-the-principal-value.c936c2": "這是主值（複數）。實數方根請用 root(−{0}, {1})",
     "t.was-taken-as-the-unit-for-an.702cc2": "「{0}」被當作單位「{1}」計算。未知數請用 x、y、z",
+    "t.was-read-as.6acf5d": "「{0}」讀作 {1}",
     "t.could-not-calculate-the.865ae4": "無法計算（向量或矩陣的大小不同）",
     "t.could-not-calculate-the.5d9cff": "無法計算（負整數的階乘沒有定義）",
     "t.birthday.a6b9d6": "生日",

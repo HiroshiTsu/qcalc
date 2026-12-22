@@ -2221,6 +2221,7 @@
     "t.this-is-the-principal-value.f7f522": "이것은 주값(복소수)입니다. 실수 세제곱근은 cbrt(−{0})(∛)로 구합니다",
     "t.this-is-the-principal-value.c936c2": "이것은 주값(복소수)입니다. 실수 거듭제곱근은 root(−{0}, {1})로 구합니다",
     "t.was-taken-as-the-unit-for-an.702cc2": "\"{0}\"은(는) 단위 {1}(으)로 계산했습니다. 미지수에는 x, y, z를 쓰세요",
+    "t.was-read-as.6acf5d": "\"{0}\"을(를) {1}(으)로 읽었습니다",
     "t.could-not-calculate-the.865ae4": "계산할 수 없습니다(벡터나 행렬의 크기가 다릅니다)",
     "t.could-not-calculate-the.5d9cff": "계산할 수 없습니다(음의 정수의 계승은 정의되지 않습니다)",
     "t.birthday.a6b9d6": "생일",
