@@ -5,6 +5,7 @@
 // dictionary are made from it. The calculation stays the engine's: the text is rewritten (strings in, strings out, no JavaScript Number),
 // so a number of 200,000 digits goes through as it is.
 // The texts of the dictionary (what it is for, the rule, examples) are not here: they are loaded when the dictionary opens (§4).
+import { BARE_NAMES, oneOf } from './functions.ts';
 import { scan } from './lex.ts';
 
 // ---- the languages, fields and stages ---------------------------------------------------------------------------------------------
@@ -500,7 +501,7 @@ function rootEnd(s: string, a: number, close?: Int32Array, known?: ReadonlyMap<n
 // ((2.2.1, C4, the owner's decision of 12-22) and the name of a function without brackets, with a power after it (sin²): the operand of log₂ sin x is
 // sin x; it was "sin". Its brackets, when it has them, are read with the name (operandOnly))
 /** The functions of one number that are read without brackets (ln x). */
-export const BARE = 'a(?:rc|r)?(?:sinh|cosh|tanh)|(?:a(?:rc)?)?(?:sin|cos|tan|sec|csc|cot)|(?:sin|cos|tan|sec|csc|cot)h|ln|(?:log|exp)(?:2|10)?|sqrt|cbrt|abs|floor|ceil|round';
+export const BARE = oneOf(BARE_NAMES);
 /** The power written after such a name with ^ (sin^2 x, sin^n(1), sin^-1 x): a number, a letter or simple brackets that nothing goes on. */
 const LETTER = '\\\\?\\p{L}(?![\\p{L}\\p{N}_₀-₉])';
 export const POWER = '(?:[\\-−]?\\d+(?:\\.\\d+)?(?![\\d.]|[eE][+\\-−]?\\d)|' + LETTER + '|\\((?:[ \\u00a0\\d.+\\-−*×·÷/]|' + LETTER + ')+\\))(?![ \\u00a0]*[\\^!%⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻])';

@@ -14,8 +14,10 @@
 'use strict';
 const fs = require('node:fs');
 const vm = require('node:vm');
-const win = {};
-vm.runInNewContext(fs.readFileSync(process.argv[2] || 'app/assets/mathview.js', 'utf8'), { window: win });
+const path = require('node:path');
+const win = {}, file = process.argv[2] || 'app/assets/mathview.js';
+// (the core first, as index.html loads them: the names of the functions)
+for (const f of [path.join(path.dirname(file), 'qalc-core.js'), file]) vm.runInNewContext(fs.readFileSync(f, 'utf8'), { window: win });
 const CASES = [
   ['MV01', '1/2 π', '(1 / 2) × pi', '\\frac{1}{2}\\,\\pi'],
   ['MV02', '6/2 (1+2)', '(6 / 2) × (1 + 2)', '\\frac{6}{2}\\,\\left(1 + 2\\right)'],

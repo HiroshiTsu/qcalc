@@ -24,7 +24,7 @@ const root = path.resolve(process.argv[2] || path.join(__dirname, '../..'), 'app
 const W = { document: { createElement: () => ({}), head: { append() { } } } };
 W.window = W;
 vm.createContext(W);
-for (const f of ['mathview.js', 'mltex.js', 'it.js']) vm.runInContext(T.read('app/assets', f), W);
+for (const f of ['qalc-core.js', 'mathview.js', 'mltex.js', 'it.js']) vm.runInContext(T.read('app/assets', f), W);
 W.QIT.add('x', () => 0);
 W.QIT.open('x', 0, { tr: (id, en) => en, trf: (id, en) => en, sym: () => '', commaMode: () => false, toInternal: (t) => t });
 const { fxParse, engFx } = W.QIT.h;

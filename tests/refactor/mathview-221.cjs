@@ -17,7 +17,7 @@ const assert = require('node:assert/strict');
 const { treeOf } = require('../lib/tree.cjs');
 const W = { window: {} };
 vm.createContext(W);
-for (const f of ['mathview.js', 'mltex.js']) vm.runInContext(treeOf().read('app/assets', f), W);
+for (const f of ['qalc-core.js', 'mathview.js', 'mltex.js']) vm.runInContext(treeOf().read('app/assets', f), W);
 const { QMath, QalcLatex } = W.window;
 const katex = require(path.join(__dirname, '../../app/assets/katex/katex.min.js'));
 const tex = (f, o) => { const r = QMath.toTeX(f, o); return r && r.tex; };

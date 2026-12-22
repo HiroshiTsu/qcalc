@@ -1,6 +1,6 @@
 # app.js の関数の地図（自動で作る：node core/tools/function-map.mjs）
 
-R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 36,505、ページの関数の一番上の関数 1,595、共有の変数（let）124。
+R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 36,505、ページの関数の一番上の関数 1,596、共有の変数（let）124。
 
 - 「書く変数」は、その関数（中の関数も含む）が代入する共有の変数。同じ名前を中で宣言した関数の分は数えない（簡単な決まり）。
 - 部分は app.js の「// ------- 名前」の区切り。行は今の app.js の行。
@@ -375,6 +375,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | showResult | 3922 | 20 | — | 0090-elements-2.js |
 | showReply | 3942 | 1 | — | 0090-elements-2.js |
 | fitLines | 3945 | 27 | — | 0090-elements-2.js |
+| isMathWord | 3975 | 1 | — | 0090-elements-2.js |
 | mathResult | 3978 | 5 | — | 0090-elements-2.js |
 | isMisplaced | 4119 | 1 | — | 0090-elements-2.js |
 | ignoredNote | 4120 | 6 | — | 0090-elements-2.js |
