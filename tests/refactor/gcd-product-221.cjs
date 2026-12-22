@@ -5,12 +5,11 @@
 //   GC-02  a divisor, a power, a sign, 0 and numbers of 40 digits: as before
 // node --test tests/refactor/gcd-product-221.cjs, on another tree: node tests/refactor/gcd-product-221.cjs <tree>
 'use strict';
-const path = require('node:path');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { pageVm } = require('../lib/page-vm.cjs');
-const root = process.argv[2] ? path.resolve(process.argv[2]) : path.join(__dirname, '../..');
-const page = pageVm(path.join(root, 'app/assets'), 'en-US', 'dot', 'en', [], 'window.qa = { normalizeExpr, engineForm };', {});
+const { treeOf } = require('../lib/tree.cjs');
+const page = pageVm(treeOf().at('app/assets'), 'en-US', 'dot', 'en', [], 'window.qa = { normalizeExpr, engineForm };', {});
 const sent = (t) => page.engineForm(page.normalizeExpr(t)).expr;
 // the value of what is sent, read as the engine reads it: digits with a space between them are one number, two factors side by side are a product
 const G = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; }, L = (a, b) => a * b / G(a, b);
