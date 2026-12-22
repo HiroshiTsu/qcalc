@@ -1,0 +1,78 @@
+// The screens of the page that the measures of tests/ui/lib-ui-audit.js look at (2.2.1, appendix E; QCalc実装5). Not a test by itself.
+// Each is opened as a person does, by its data-* or id (never by its words: the 10 languages). The tools are read from the list of Tools
+// itself, so a tool added later is looked at without a change here.
+const lib = require('./lib-review210.js');
+const { sleep } = lib;
+const LINES = ['2+3*4', '1/3', '50000*1.1', 'sqrt(2)', '100 km/h to m/s', '2^200'];
+const go = (page, f, arg) => page.evaluate(f, arg);
+const home = (page) => go(page, async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (let i = 0; i < 12 && window.qalcBack(); i++) await wait(30);
+  await wait(250); // (the panels slide out)
+  const x = document.getElementById('expr');
+  if (x.value) { x.value = ''; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }
+  await wait(60);
+});
+const menu = (key) => async (H) => { await go(H.page, (key) => document.querySelector('#drawer button[data-menu="' + key + '"]').click(), key); await sleep(key === 'plot' ? 1500 : 500); };
+const type = async (page, v) => { await go(page, (v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, v); await sleep(900); };
+const equals = async (page) => { await go(page, () => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click()); await sleep(1500); };
+const press = async (H, sel, ms) => { const ok = await go(H.page, (sel) => { const b = Array.from((Array.from(document.querySelectorAll('.panel.open')).pop() || document).querySelectorAll(sel)).find((x) => x.offsetParent); if (b) b.click(); return !!b; }, sel); if (!ok) throw new Error('nothing to tap: ' + sel); await sleep(ms || 500); };
+const seg = (i, ms) => async (H) => { await go(H.page, (i) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); p.querySelector('.seg').querySelectorAll('button')[i].click(); }, i); await sleep(ms || 1500); };
+// the empty boxes of a tool filled with the number of their own example ("e.g. 1000"), or 12
+const fill = async (H) => { await go(H.page, async () => {
+  const p = Array.from(document.querySelectorAll('.panel.open')).pop();
+  if (!p) return; // (the programmer's keys: no panel)
+  for (const x of p.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=search]):not([type=range]):not([type=file]):not([type=date]):not([type=color])')) if (x.offsetParent && !x.value && !x.readOnly) {
+    const m = /\d+(?:[.,:]\d+)*/.exec(x.placeholder || '');
+    x.value = m ? m[0] : '12'; x.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  }
+}); await sleep(900); };
+
+function screens(tools) {
+  const S = [];
+  const add = (id, run, o) => S.push(Object.assign({ id, run }, o || {}));
+  add('calc', async () => { });
+  add('calc-typing', async (H) => { await type(H.page, '12.5*(3+4)-sqrt(2'); });
+  add('calc-error', async (H) => { await type(H.page, '2+*3)'); await equals(H.page); });
+  add('calc-kept', async (H) => { await type(H.page, '12345.678*9'); await equals(H.page); });
+  for (let i = 0; i < 6; i++) add('keys-' + (i + 1), async (H) => { const ok = await go(H.page, (i) => { const b = document.querySelectorAll('#pages .ptab')[i]; if (b) b.click(); return !!b; }, i); if (!ok) return false; await sleep(250); });
+  add('keys-first', async (H) => { await go(H.page, () => document.querySelectorAll('#pages .ptab')[0].click()); }, { quiet: true });
+  add('menu', async (H) => { await go(H.page, () => document.getElementById('btn-menu').click()); await sleep(350); });
+  add('hist-menu', async (H) => { await go(H.page, () => document.getElementById('btn-hist').click()); await sleep(350); });
+  for (const k of ['h-search', 'h-select', 'clear']) add('hist-' + k.replace('h-', ''), async (H) => { await go(H.page, async (k) => { document.getElementById('btn-hist').click(); await new Promise((r) => setTimeout(r, 300)); document.querySelector('#sheet button[data-key="' + k + '"]').click(); await new Promise((r) => setTimeout(r, 400)); if (k === 'h-select') document.querySelectorAll('#history .h-item').forEach((x, i) => { if (i < 3) x.click(); }); }, k); await sleep(500); });
+  add('line-menu', async (H) => { await go(H.page, () => { const b = Array.from(document.querySelectorAll('#history .h-more')).pop(); b.click(); }); await sleep(500); });
+  for (const c of ['angle', 'approx', 'base', 'prec']) add('chip-' + c, async (H) => { await go(H.page, () => { window.__chips = window.__chips || ['chip-angle', 'chip-approx', 'chip-base'].map((k) => [k, document.getElementById(k).textContent]); }); const ok = await go(H.page, (c) => { const b = document.getElementById('chip-' + c); if (!b || !b.offsetParent) return false; b.click(); return !!document.querySelector('#sheet.open'); }, c); await sleep(350); if (ok) return true; await go(H.page, () => { for (const [k, v] of window.__chips || []) { const b = document.getElementById(k); for (let i = 0; i < 6 && b && b.textContent !== v; i++) b.click(); } }); return false; });
+  for (const k of ['examples', 'tools', 'pro', 'settings', 'language', 'about']) add(k, menu(k));
+  add('settings-all', async (H) => { await menu('settings')(H); await go(H.page, () => document.querySelectorAll('.panel.open details').forEach((d) => { d.open = true; })); await sleep(400); });
+  add('manual', async (H) => { await menu('about')(H); await go(H.page, () => { const b = Array.from(document.querySelectorAll('.panel.open .help-btn')).pop(); if (b) b.click(); }); await sleep(1500); }, { tap: false });
+  for (const [i, k] of ['functions', 'units', 'variables', 'defs'].entries()) add('list-' + k, async (H) => { await go(H.page, (k) => localStorage.setItem('qalc.lists.tab', JSON.stringify(k)), k); await menu('lists')(H); await sleep(i < 3 ? 1200 : 500); }, { long: i < 3 });
+  // (its level by the place of its tab: the panel is kept from one time to the next)
+  for (const [lv, at] of [['jh', 0], ['work', 3], ['it', 4], ['sym', 6]]) add('learn-' + lv, async (H) => { await menu('learn')(H); await go(H.page, (at) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); p.querySelectorAll('.learn-seg button')[at].click(); }, at); await sleep(500); }, { long: true });
+  add('graph-2d', async (H) => { await menu('plot')(H); });
+  add('graph-2d-drawn', async (H) => { await menu('plot')(H); await go(H.page, () => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(), f = Array.from(p.querySelectorAll('.plot-mode')).find((x) => x.offsetParent) || p, t = f.querySelector('textarea'); t.value = 'x^2-3\nsin(x)'; t.dispatchEvent(new InputEvent('input', { bubbles: true })); Array.from(f.querySelectorAll('button.btn.primary')).find((b) => b.offsetParent).click(); }); await sleep(2500); });
+  add('graph-2d-calculus', async (H) => { await menu('plot')(H); await go(H.page, () => document.querySelectorAll('.panel.open .area-toggle').forEach((b) => { if (b.offsetParent) b.click(); })); await sleep(700); });
+  add('graph-3d', async (H) => { await menu('plot')(H); await seg(1)(H); });
+  const tab = (H, i) => go(H.page, (i) => document.querySelectorAll('#pages .ptab')[i].click(), i);
+  const key = (H, t) => go(H.page, (t) => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === t); if (!k) throw new Error('no key ' + t); k.click(); }, t);
+  for (const [n, t] of [['integral', '∫'], ['limit', 'lim'], ['sum', 'Σ']]) add('form-' + n, async (H) => { await go(H.page, () => document.getElementById('tab-calc').click()); await sleep(200); await key(H, t); await sleep(600); });
+  add('form-close', async (H) => { await home(H.page); await tab(H, 0); }, { quiet: true });
+  add('whole', async (H) => { await type(H.page, '1/3+1/7'); await go(H.page, () => { const b = document.getElementById('wholebtn'); if (b) b.click(); }); await sleep(700); });
+  add('learn-card', async (H) => { await menu('learn')(H); await go(H.page, () => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); p.querySelector('.learn-seg button').click(); }); await sleep(500); await go(H.page, () => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); p.querySelector('.learn-list button').click(); }); await sleep(900); });
+  add('stats-two', async (H) => { await go(H.page, async () => { window.qalcOpen('tools'); await new Promise((r) => setTimeout(r, 250)); document.querySelector('.panel.open .tool-row[data-tool="stats"]').click(); await new Promise((r) => setTimeout(r, 700)); const p = Array.from(document.querySelectorAll('.panel.open')).pop(); p.querySelector('.seg.mini').querySelectorAll('button')[1].click(); }); await sleep(900); });
+  add('notes-table', async (H) => { await go(H.page, async () => { window.qalcOpen('tools'); await new Promise((r) => setTimeout(r, 250)); document.querySelector('.panel.open .tool-row[data-tool="memo"]').click(); await new Promise((r) => setTimeout(r, 700)); const p = Array.from(document.querySelectorAll('.panel.open')).pop(); p.querySelector('.seg.mini').querySelectorAll('button')[1].click(); }); await sleep(900); });
+  add('reset', async (H) => { await menu('settings')(H); await go(H.page, () => { document.querySelectorAll('.panel.open details').forEach((d) => { d.open = true; }); const b = Array.from(document.querySelectorAll('.panel.open .btn')).filter((x) => x.offsetParent).pop(); b.click(); }); await sleep(500); });
+  for (const t of tools) {
+    const open = async (H) => { await go(H.page, async (id) => { window.qalcOpen('tools'); await new Promise((r) => setTimeout(r, 250)); const row = document.querySelector('.panel.open .tool-row[data-tool="' + id + '"]'); if (!row) throw new Error('no tool ' + id); row.click(); }, t); await sleep(900); };
+    if (t === 'quick') { add('tool-quick', open); continue; }
+    add('tool-' + t, open);
+    add('tool-' + t + '+', async (H) => { await open(H); await fill(H); });
+  }
+  return S;
+}
+// the screens that need another start of the page: the first use, the card of what is new, the offer of QCalc Pro
+const STARTS = [
+  ['first', { fresh: true }],
+  ['news', { lines: true, store: { news: '2.0' } }],
+  ['pro-offer', { url: '?pro=play', run: async (H) => { await menu('pro')(H); } }]
+];
+module.exports = { STARTS, screens, home, LINES, go, sleep };
