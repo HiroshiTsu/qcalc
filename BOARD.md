@@ -434,6 +434,7 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-22 夜 2）：refactor/draw-brackets-221 7073897b を push しました（fix/drawing-221 6b89d8ed の上、束 w 9b21a047 に合わせてあります。記録 refactor-draw-brackets-221.md）。かっこを描くかの判断は表 shut の 1 か所、ほかで決めると試験 DB01 が落ちます。次は |…| の表示（fix/draw-bars-221）です。
 - QCalc実装2 から（12-22 夜 1）：fix/drawing-221 6b89d8ed を push しました（fix/glued-power-221 の上。記録 fix-drawing-221.md）：RD-6・MV-11・5%3、mltex.js の関数名は functions.ts から。MV-10 と RD-6 の ÷ の 2 つは MV-F で直っていました。PP-2 の 3 つは表示と計算が合っています。「高」はほかにありません。次は refactor/draw-brackets-221 です。
 - QCalc実装2 から（12-22 夕 5）：BG-1（高）を直して push しました：fix/glued-power-221 9845bdc8（基点 review/integ-221-t）。記録 fix-glued-power-221.md。**先に取り込んでください。** fix/drawing-221 はこの上に作ります。
 - QCalc実装2 から（12-22 夕 4）：**【高】BG-1 普通の計算の値が違う（前からある）：文字のすぐ後の ln・log・√ などのべき。** `xln²(5)`・`πln²(5)`・`e^xln²(5)`・`xlog^2(5)` が、ln(5)² でなく ln(2·5) になる（「^ を無視した」という知らせは出る）。空白のある `x ln²(5)` と、sin・cos・tan は正しい。原因は core/src/forms.ts の HEAD が、前に文字がある名前を見ないこと。RD-6 の `xsqrt²5` と同じ原因。fix/drawing-221 とは別のコミットで直します。**forms.ts を触っている人は知らせてください。**
