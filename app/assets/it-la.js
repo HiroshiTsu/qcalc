@@ -78,46 +78,8 @@
   }
   Object.assign(Q._.la, { F, fparse, ftext, matParse, gaussJordan, det });
 
-  // ------------------------------------------------------------ a function of x (and y) in JavaScript, for the tables (the engine checks)
-  const FN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log10, sqrt: Math.sqrt, abs: Math.abs, atan: Math.atan, asin: Math.asin, acos: Math.acos };
-  function fxParse(src, vars) {
-    vars = vars || ['x'];
-    let s = A.toInternal(String(src)).replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/√/g, 'sqrt').replace(/π/g, 'pi').replace(/²/g, '^2').replace(/³/g, '^3');
-    if (s.length > 200) throw SetErr('t.up-to-letters.c4379a', 'Up to {0} letters', '{0} 文字までです', 200);
-    let i = 0;
-    const ws = () => { while (s[i] === ' ') i++; };
-    const peek = () => { ws(); return s[i]; };
-    const prim = () => {
-      ws();
-      const m = /^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(s.slice(i));
-      if (m) { i += m[0].length; const v = Number(m[0]); return mulNext(() => v); }
-      const w = /^[a-z]+/i.exec(s.slice(i));
-      if (w) {
-        i += w[0].length;
-        const nm = w[0].toLowerCase();
-        if (vars.indexOf(nm) >= 0) return mulNext((e) => e[nm]);
-        if (nm === 'pi') return mulNext(() => Math.PI);
-        if (nm === 'e') return mulNext(() => Math.E);
-        if (!FN[nm]) throw SetErr('t.not-known-here.56a8fe', 'Not known here: {0}', 'ここでは使えません：{0}', nm);
-        const a = peek() === '(' ? prim() : pow();
-        return mulNext((e) => FN[nm](a(e)));
-      }
-      if (peek() === '(') { i++; const a = add(); if (peek() !== ')') throw SetErr('t.a-is-missing.2f8601', 'A “)” is missing', '「)」がありません'); i++; return mulNext(a); }
-      throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', clipT(s.slice(i) || '…', 8));
-    };
-    // 2x, 2(x + 1), x(…): side by side is a product
-    const mulNext = (a) => { const c = peek(); if (c && (/[a-z(]/i.test(c)) && !/^(e[-+]?\d)/i.test(s.slice(i))) { const b = pow(); return (e) => a(e) * b(e); } return a; };
-    const pow = () => { const a = prim(); if (peek() === '^') { i++; const b = unary(); return (e) => Math.pow(a(e), b(e)); } return a; };
-    const unary = () => { if (peek() === '-') { i++; const a = unary(); return (e) => -a(e); } if (peek() === '+') { i++; return unary(); } return pow(); };
-    const mul = () => { let a = unary(); for (;;) { const c = peek(); if (c === '*' || c === '/') { i++; const b = unary(), l = a; a = c === '*' ? (e) => l(e) * b(e) : (e) => l(e) / b(e); } else return a; } };
-    const add = () => { let a = mul(); for (;;) { const c = peek(); if (c === '+' || c === '-') { i++; const b = mul(), l = a; a = c === '+' ? (e) => l(e) + b(e) : (e) => l(e) - b(e); } else return a; } };
-    if (!s.trim()) return null;
-    const f = add();
-    if (peek() !== undefined) throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', clipT(s.slice(i), 8));
-    return f;
-  }
-  // the same function for the engine (x as a number put in): the text with the decimal point
-  const engF = (src) => A.toInternal(String(src)).replace(/[−–]/g, '-').replace(/\bln\(/g, 'ln(').replace(/\blog\(/g, 'log10(');
+  // ------------------------------------------------------------ a function of x (and y) in JavaScript, for the tables (the engine checks): it.js
+  const { fxParse, engFx: engF } = H;
   Object.assign(Q._.la, { fxParse });
   // a small chart of y = f(x) with points
   function plot(f, a, b, pts, o) {
