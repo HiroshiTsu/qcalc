@@ -17,7 +17,8 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
-- **（12-22 12時台）GT-b を直して push した：fix/engine-guards-221 abefa981（Giac fc5c6f01、断る表 53）。** オーナーの承認 12:07。見つけたもの：Giac の rm・mkdir が動く（ページは送らない）。足すかはオーナーに聞く。
+- **（12-22 12:30 ごろ）Giac の rm・mkdir・ls・pwd も断る表に足して push した：fix/engine-guards-221 dc6ddbbd（Giac b7f90f08、断る表 57）。** オーナーの承認 12:20。giac-store 13/13。GT-a・BR・GT-b とも、見直し（QCalc実装2）と CI を待っている。
+- **（12-22 12時台）GT-b を直して push した：fix/engine-guards-221 abefa981（Giac fc5c6f01、断る表 53）。** オーナーの承認 12:07。見つけたもの：Giac の rm・mkdir が動く（ページは送らない）。→ 上の行で断った。
 - **（12-22 12時すぎ）GT-a を直して push した：fix/giac-text-221 b40c6e4f。** 記録 handoff/integration/fix-giac-text-221.md
   - 省いた変数は cas.js の freeLetter が 1 か所で選ぶ（x → y → z → アルファベット順。値のある文字と、決まらない形は送らない）。FN と 0100 の検算で使う。
   - 乱数 500 式の違い 36 → 0。Giac の画面の試験 110/110。2.2.0 でも起きる。
