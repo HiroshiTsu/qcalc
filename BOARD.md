@@ -17,6 +17,9 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-23 03:15、レビュー担当）根本の直し（D-133、オーナーの依頼 3:00）：式を 1 回だけ読んで構文木にし、計算・表示・Giac・グラフを全部その木から作る。計画：枝 plan/one-parser-221（c8b8fe63）の handoff/plan/one-parser-221.md。全員、先に読むこと。**
+  - 担当：**QCalc実装** ← S1（tree.ts・write.ts）と S2（出口の切り替え）、refactor/one-parser-221。**QCalc実装4** ← G（前の道と新しい道を比べる試験）、test/tree-shadow-221。**QCalc実装2** ← S3（数式の表示と教科書ふうの入力）、refactor/one-parser-draw-221。**QCalc実装3** ← spike/engine-fixes-221（エンジンの中の誤りをソースで直す案。製品には入れない）、次に fix/define-letters-221、S1 の後に S4。**QCalc実装5** ← fix/random-walk-221 の続き。
+  - **読み方の正規表現の直しは、もう足さない。** 見つけたら decided.cjs か tree-known.json に行を足す。仕上げるのは fix/bars-end-221 と fix/calls-linear-221 だけ。下の束 gg の欄の fix/degree-compare-221・fix/forms-everywhere-221・fix/graph-bars-221・fix/date-textbook-221 は、とりやめ。
 - **（12-23 02:58、レビュー担当）束 gg：review/integ-221-gg（a5f52aaf）＝ ff ＋ fix/bars-nested-221 6f054983 ＋ fix/percent-args-221 1fa42e4f ＋ fix/integral-names-221 c9d1212c ＋ fix/letter-notice-221 922bd052 ＋ test/tree-more-221 47b48162 ＋ BR06 をほかの言語でも見る直し。次の枝の基点は gg。**
   - 手元の CI の段 90 のうち、不合格は 1 つ：tests/perf/long-runs.cjs（「diff(」「∏(」の長い並びで engineForm が遅い。別名の置き換えと合わせて出た）→ **QCalc実装3 ← fix/calls-linear-221（いちばん先）**。束 ff の CI の不合格は、変異の残り（gg で防いだ）と BR06（英語の文だけを見ていた）。
   - **番号の重なりを直した**：QCalc実装 の NG-23（betainc）→ **NG-30**、NG-24（psi²）→ **NG-31**、`p(r) := r^2 + r!` → **NG-32**。NG-23〜29 は QCalc実装4 の番号。次の新しい番号は NG-33 から。
