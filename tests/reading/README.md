@@ -43,3 +43,14 @@ node tests/reading/tree-oracle.cjs --n 20000 --seed 5 --refused   # 断った式
 - mpmath がないときは、理由を書いてすぐに終わる（終了コード 2）。日付と読む形（`8281-9-2`）は作らない。
 - **種類**（`--kind`、`tree-kinds.cjs`）：`deg`（度）、`base`（16 進・2 進・8 進）、`complex`、`matrix`、`unit`。入口は calc だけ（deg は refs も）。
 - `--old DIR,…`：この版で正しくない式を、古い版の木（git worktree）にも計算させ、古い版だけが正しい物（LOST）を失敗にする。
+
+## 前の道と新しい道を並べる試験（tree-shadow.cjs、2.2.1 の G）
+
+handoff/plan/one-parser-221.md の G。同じ式を、画面の道の全部（formatProblem → normalizeExpr → engineForm → Bridge.send）に 2 回通す。1 回は Bridge.READ.way = 'old'、もう 1 回は 'tree'。エンジンに届く文字が違えば、両方を計算させて答えを比べる。
+
+- 'tree' でも、木にできない形（other）は画面が前の道に戻すので、比べずに数える。
+- Bridge.READ がない版では、比べずに終了コード 3。`--new DIR` で、別の版の木を新しい道の代わりに入れて試せる。`--answers` は、前の道（`--tree` なら新しい道）の答えだけを書き出す。
+- 式の集まり（`shadow-texts.cjs`）：decided、手で書いた 683 の式（単位・換算・where・行列・日付・論理・16 進・関数・打ちかけなど）とその小数点「,」版、800 の問題、説明書 10 言語、記号の辞書、アプリの中の例、2.1.1 のキーの式（typed-before の作り方）、式の木（6 種類）。
+- 違いの判定：decided.cjs の値、木の値（mpmath）、手で決めた理由（`shadow-why.json`：`form` 正規表現、`right` は new・old・both、`why`）の順。どれにも当たらない違い（NOT JUDGED）と、新しい道が誤る違いがあれば失敗。前の道も新しい道も断るか注意を出す形は、saidByBoth に数えるだけ。
+- `--other`：木にできない形を、理由ごとに一覧にする。
+- `read-twice.cjs`：木が書いた文字は、出口でもう一度読まれる。2 回目に別の値にならないこと。
