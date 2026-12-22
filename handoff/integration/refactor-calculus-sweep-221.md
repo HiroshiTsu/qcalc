@@ -4,17 +4,17 @@
 - 防ぐ型：画面の正規表現が、前後の文字だけで変数を探す。形によって見落とし、変数を「下端」や「単位」としてエンジンに送る（integrate(2x, x) = −∞）。同じことを決める所が 12 か所あり、見落とす形がそれぞれ違った。
 - 直し：**core/src/vars.ts（新）だけが決める**。`uses`（あるか）、`put`・`putAll`（置き換える）、`readCalls`（integrate・sum・limit ほか 23 の関数の、どの引数が変数か）、`apart`（yln(y)）。計算の行だけでなく、グラフ・表・道具の依頼もすべて（0030 の Bridge）で同じに読む。
 
-## 見つけて直したもの（束 aa と公開中の 2.2.0 のコードにある。知らせなしは「高」）
+## 見つけて直したもの（どれも束 aa と、公開中の 2.2.0 のコードで起きることを、エンジンで確かめた。知らせなしの違う答えは「高」）
 
 | 番号 | 重さ | 入力 | 前 | 今 |
 |---|---|---|---|---|
 | CV-10 | 高 | integrate(x², x)・integrate(2x³, x)・integrate(πx, x) | +∞・−∞・−∞ | x³/3 + C ほか |
-| CV-11 | 高 | integrate(5, x)、integrate(y², x)（式に x がない） | +∞ | 5x + C、xy² + C |
-| CV-12 | 高 | yln(y)・zsin(z)（微分・積分・和） | yL·n などの単位 | y × ln(y) |
-| CV-13 | 高 | sum(3t²+2t, t, 1, 4)、tln t・kln k・ksin(k) | t² がトンのまま、kl·n | 110 ほか |
+| CV-11 | 高 | integrate(5, x)、integrate(y², x)（式に x がない） | +∞（注意は出る）、y³ − xy² | 5x + C、xy² + C |
+| CV-12 | 高 | yln(y)・zsin(z)（微分・積分・和） | 500ny² rL + C のような単位 | y² ln(y)/2 − y²/4 + C |
+| CV-13 | 高 | sum(3t²+2t, t, 1, 4)、tln t・kln k・ksin(k) | 12 t² + 20（2.2.0 はエラー）、10000n L | 110、10.227… |
 | CV-14 | 中 | diff(t², t)・solve(t² = 4, t)・extremum(t²−2t, t)・multisolve([t+s=3, …],[t, s]) | エラー、または式のまま | 計算できる |
-| CV-15 | 高 | 長い名前：integrate(foo², foo)・replace(foo², foo, 2) | fB·B という単位 | foo³/3 + C、4 |
-| CV-16 | 中 | kln(k) where k = 2 | 2n m³ | 2 ln 2 |
+| CV-15 | 高 | 長い名前：integrate(foo², foo)・replace(foo², foo, 2) | (x / 1E15) B³ + C、1E−15 B³ | foo³/3 + C、4 |
+| CV-16 | 中 | kln(k) where k = 2 | 2000n L | 2 ln 2 |
 | CV-17 | 中 | limit(2y, 1.2)（x がない） | 2y のまま | 2.4 |
 | CV-18 | 中 | グラフの sum(x k, k, 1, 3) の k にスライダーが付き、計算できない | エラー | 6x |
 | CV-19 | 中 | 媒介変数 (πt, …) の長さ・面積、πx・xsin(x) への値の代入（subXY） | t・x が残る | 置き換わる |
