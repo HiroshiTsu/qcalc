@@ -148,6 +148,8 @@ jobs:
         run: node --test tests/refactor/refine-221.cjs
       - name: The graphs send no definition to the engine, empty every kept answer on a definition and are drawn again for other settings (QCalc実装2's whole review of 12-21, WW-3, WW-4, WW-5) - failed before its fix
         run: node --test tests/refactor/graph-review8.cjs
+      - name: The limits between the sizes of a shape, for sizes with units and expressions too (2.2.1, GR-20)
+        run: node --test tests/refactor/shape-sizes-221.cjs
       - name: The area beyond the drawn range, the settings of a value the page reads (2.2.1, GR-14, GR-9)
         run: node --test tests/refactor/graph-area-221.cjs
       - name: Stage 1 of the refactoring (K2) - Bridge.ask and Bridge.commit, isAutoSafe, no request that changes something outside engineCommit - failed before stage 1
