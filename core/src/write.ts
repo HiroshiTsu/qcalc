@@ -140,7 +140,7 @@ function onlyLetter(n: Tree): string {
   const v = Array.from(l);
   return v.length === 1 && v[0] !== 'x' ? v[0] : '';
 }
-function variables(f: string, typed: readonly Tree[], said: Said, sure = false): readonly Tree[] {
+function variables(f: string, typed: readonly Tree[], said: Said, sure = false, keep: readonly string[] = []): readonly Tree[] {
   const at = VARIABLE_AT[f], short = at && DEFAULT.has(f) && (typed.length === at[0] || (f === 'integrate' && typed.length === 1)), v = short ? onlyLetter(typed[0]) : '';
   const own: Tree = { k: 'name', name: v, as: 'unknown', a: typed[0].b, b: typed[0].b }, args = v ? typed.concat(own) : typed;
   if (v && !said.variable.includes(v)) said.variable.push(v);
@@ -159,7 +159,7 @@ function variables(f: string, typed: readonly Tree[], said: Said, sure = false):
     out = [F, u, u, args[1]];
   } else if (!sure && n && args.length >= n + 2 && args.length <= (f === 'limit' ? 4 : n + 2) && A) {
     const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v);
-    const first = !B ? true : A.unknown !== B.unknown ? A.unknown : a !== b ? a : A.v === 'x' || B.v === 'x' ? A.v === 'x' : n === 1 || !letter(args[2]);
+    const first = !B ? true : (A.unknown && !keep.includes(A.v)) !== (B.unknown && !keep.includes(B.v)) ? A.unknown && !keep.includes(A.v) : a !== b ? a : A.v === 'x' || B.v === 'x' ? A.v === 'x' : n === 1 || !letter(args[2]);
     if (first) { if (!said.read.includes(f)) said.read.push(f); }
     if (first) out = [F].concat(args.slice(2, 2 + n), args[1], args.slice(2 + n));
   }
@@ -255,7 +255,7 @@ function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   let name = (n.inverse ? 'arc' : '') + n.name; // (the engine has arsinh, not arcsinh)
   if (/^arc...h$/.test(name)) name = 'ar' + name.slice(3);
   if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix') name = 'multisolve';
-  const args = apart(n.name, variables(n.name, n.args, w.said, n.sure), w.keep), arg = (x: Tree, i: number): string => write1(bare(x), { ...w, diff: w.diff || (GAMMA_IN.has(name) && i === 0) });
+  const args = apart(n.name, variables(n.name, n.args, w.said, n.sure, w.keep), w.keep), arg = (x: Tree, i: number): string => write1(bare(x), { ...w, diff: w.diff || (GAMMA_IN.has(name) && i === 0) });
   if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2])) w.said.infinite = true;
   if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0])) w.said.large = true;
   if (/^(?:gcd|lcm)$/.test(name) && args.length > 1) { const v = withZero(name, args); if (v !== '') return v; }
@@ -278,7 +278,7 @@ function write1(n: Tree, w: Where): string {
     case 'num': return number(n.text);
     case 'text': case 'date': case 'ref': return n.text;
     case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !n.name.includes('_') && Array.from(n.name).length > 1) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' ? 'pi' : n.name === 'inf' ? '∞' : n.name;
-    case 'group': return n.x.k === 'time' ? '(' + n.x.text + ')' : '(' + write1(n.x, w) + ')'; // (the brackets typed stay; (1:30) is 1 to 30 to the engine)
+    case 'group': return '(' + write1(n.x, w) + ')'; // (the brackets typed stay; (10:30) is a time, D-138)
     case 'call': return call(n, w);
     case 'pow': return tight(n.base, w) + '^' + (plain(bare(n.exp)) ? as(n.exp, w) : '(' + write1(bare(n.exp), w) + ')');
     case 'prod': return factors(n.x, n.side, w);
@@ -309,7 +309,7 @@ function write1(n: Tree, w: Where): string {
     case 'range': return n.op === '±%' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + '/100)' : as(n.l, w) + '±' + as(n.r, w);
     case 'not': if (n.x.k === 'hole') other('no value'); return n.op + '(' + write1(n.x, w) + ')';
     case 'list': return n.open ? n.x.map((x) => write1(x, w)).join(', ') : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
-    case 'matrix': return '[' + n.rows.map((r) => r.map((x) => write1(x, w)).join(', ')).join('; ') + ']';
+    case 'matrix': return '[' + n.rows.map((r) => r.map((x) => (x.k === 'time' ? x.text : write1(x, w))).join(', ')).join('; ') + ']'; // ([10:30]: the row 10 to 30, D-138)
     case 'to': return (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + n.to;
     case 'where': {
       // (the engine reads all after its to as the unit: x where x = 255 to hex, NG-68)

@@ -25,6 +25,7 @@ const N = Number(opt('n', 5000)), SEED = Number(opt('seed', 1)), ROOT = path.joi
     const b = once(a);
     if (a === b) { count.sameText++; continue; }
     if (b.k === 'other') { count.other++; continue; } // (goes on as it is written)
+    if (/\(\s*[,)]|,\s*[,)]/.test(a)) { count.other++; continue; } // (a value left out, rem(#1, piPtround()): the engine says so in both)
     if (seen.has(a)) continue; seen.add(a);
     if (typeof b === 'string') { // (brackets more or fewer: the values are asked)
       const v = []; for (const expr of [a, b]) v.push(await E.ask({ cmd: 'calc', expr: expr + ' where x = 1.7', opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }));

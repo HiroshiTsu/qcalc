@@ -25,7 +25,8 @@ const LETTER = /^\p{L}$/u, NOWHERE = { a: -1, b: -1 } as const;
 
 function tokens(s: string): Tok[] {
   const out: Tok[] = [];
-  for (const m of s.matchAll(/\\([A-Za-z]+) *|\\([\s\S])|(\d+(?:\.\d+)?|\.\d+)(?:\{,\}(\d+))?|\s+|(\\$)|([\s\S])/gu)) {
+  // (\left.2t: no sign on the left, not 0.2)
+  for (const m of s.matchAll(/\\([A-Za-z]+) *|\\([\s\S])|(\d+(?:\.\d+)?|(?<!\\(?:left|right) *)\.\d+)(?:\{,\}(\d+))?|\s+|(\\$)|([\s\S])/gu)) {
     if (m[1] !== undefined || m[2] !== undefined) out.push({ t: 'cs', v: m[1] !== undefined ? m[1] : m[2] });
     // (MathLive writes a decimal comma as {,}: 1{,}5)
     else if (m[3] !== undefined) { if (m[4] === undefined || !m[3].includes('.')) out.push({ t: 'num', v: m[3] + (m[4] === undefined ? '' : '.' + m[4]) }); else out.push({ t: 'num', v: m[3] }, { t: 'ch', v: ',' }, { t: 'num', v: m[4] }); } else if (m[5] !== undefined) throw new Error('a lone \\');
