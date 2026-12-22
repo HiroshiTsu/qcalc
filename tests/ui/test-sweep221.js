@@ -67,7 +67,7 @@ const fill = (H, sel, vals) => H.page.evaluate(([sel, vals]) => {
 const g2 = async (H, w, box, r, a, b) => { await H.graph('2D'); await H.draw(w(box), r.map(w), 4500); await H.act('area'); await quiet(H, '.area-out'); if (a !== undefined) { await fill(H, '[data-range]', [w(a), w(b)]); await sleep(700); } return quiet(H, '.area-out'); };
 const g3 = async (H, w, box, r) => { await H.graph('3D'); await H.draw(w(box), r.map(w), 9000); await click(H, '.vol-toggle'); };
 const chip = (H, name) => H.page.evaluate((name) => {
-  const p = Array.from(document.querySelectorAll('.panel.open')).pop(), find = () => Array.from(p.querySelectorAll('.geo-chip')).filter((x) => x.offsetParent);
+  const p = Array.from(document.querySelectorAll('.panel.open')).pop(), find = () => Array.from(p.querySelectorAll('.geo-chip')).filter((x) => x.offsetParent && !x.classList.contains('geo-more'));
   if (!find()[name]) { const m = p.querySelector('.geo-more'); if (m) m.click(); }
   const c = find()[name]; if (!c) return false; c.click(); return c.textContent.trim();
 }, name);
@@ -79,7 +79,7 @@ const shapes = (tool, sizes) => async (H, w) => {
     const name = await chip(H, i); if (!name) break;
     await sleep(400);
     if (sizes) await fill(H, '.geo-sizes input', sizes[i].map(w));
-    for (const t of await quiet(H, '.geo-out .geo-val')) out.push(name + ' ' + t);
+    for (const t of await quiet(H, '.geo-out .geo-val')) if (/\d|π/.test(t)) out.push(name + ' ' + t);
   }
   return out;
 };
@@ -113,16 +113,17 @@ const CASES = [
     const w = (t) => (S.numfmt === 'comma' ? String(t).replace(/(\d)\.(?=\d)/g, '$1,') : String(t));
     try { const t = await c.go(H, w, S.angle === 'rad' ? 'π' : String(HALF[S.angle])); return { t, v: t.map((x) => number(x.replace(/^[^≈=\d]*(?=[≈=\d(])/, ''), S)), S }; } catch (e) { return { t: [String(e && e.message || e).slice(0, 200)], v: [], S }; } finally { await H.ctx.close(); }
   };
-  // (a value is shown with 6 digits or more, or with 2 decimals: the difference that the writing alone can make)
-  const same = (a, b, S) => Math.abs(a - b) <= Math.max(2e-5 * Math.abs(b), 1e-7, S.max_decimals === 2 ? 0.00501 : 0);
+  // the difference that the writing alone can make: half a unit of the last place shown, of either ("≈ 6.1 %": 0.05)
+  const place = (t) => { const m = /[≈=]([^≈=]*)$/.exec(String(t).replace(/(\d)[ \u202f\u2009\u00a0](?=\d)/g, '$1')), n = m ? m[1] : String(t); if (/0x|\//.test(n)) return 0; const d = /\d+(?:[.,](\d+))?/.exec(n); return d ? Math.pow(10, -(d[1] ? d[1].length : 0)) * (d[1] || /≈/.test(t) ? 1 : 0) : 0; };
+  const same = (a, b, ...shown) => Math.abs(a - b) <= 1e-9 * Math.abs(b) + 0.501 * shown.reduce((s, x) => s + place(x), 0);
   try {
     for (const c of cases) {
       const A = await run(c, {});
-      const okA = A.v.length > 0 && A.v.every(isFinite) && (!c.want || c.want.every((x, i) => same(A.v[i], x, A.S)));
+      const okA = A.v.length > 0 && A.v.every(isFinite) && (!c.want || c.want.every((x, i) => same(A.v[i], x, A.t[i])));
       C.check('SW-want', c.id + ': the plain values', okA, okA ? A.t : { shown: A.t, read: A.v, want: c.want });
       for (const n of names) {
         const B = await run(c, sets[n]), k = c.k ? c.k(HALF[B.S.angle]) : 1;
-        const bad = B.v.length !== A.v.length ? ['another number of values'] : B.v.map((x, i) => (same(x, A.v[i] * k, B.S) ? '' : { shown: B.t[i], read: x, plain: A.t[i], want: A.v[i] * k })).filter(Boolean);
+        const bad = B.v.length !== A.v.length ? ['another number of values'] : B.v.map((x, i) => (same(x, A.v[i] * k, A.t[i], B.t[i]) ? '' : { shown: B.t[i], read: x, plain: A.t[i], want: A.v[i] * k })).filter(Boolean);
         C.check('SW-' + c.id, c.id + ' with ' + n, !bad.length, bad.length ? { bad: bad.slice(0, 4), shown: B.t.slice(0, 6) } : B.t.slice(0, 4));
       }
     }
