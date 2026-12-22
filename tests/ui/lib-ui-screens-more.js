@@ -6,13 +6,15 @@ module.exports = function more(add, t) {
   const { go, sleep, tap, tool, menu, seg, type, equals, home, fill } = t;
   const P = (H) => H.page;
   const top = async (H, sel) => { await P(H).waitForFunction((sel) => document.querySelector(sel || '#sheet.open'), sel, { timeout: 20000 }); await sleep(300); };
+  // (tapped again every 2 s until the sheet is there: a graph not drawn yet, or a calculation still going on, answers a tap with nothing)
+  const until = async (H, act) => { for (let i = 0; i < 12; i++) { await act(); if (await P(H).waitForFunction(() => document.querySelector('#sheet.open'), null, { timeout: 2500 }).then(() => true, () => false)) { await sleep(300); return; } } throw new Error('the sheet did not open'); };
   const value = (H, sel, v, i) => go(P(H), ([sel, v, i]) => { const p = document.querySelector('#sheet.open') || Array.from(document.querySelectorAll('.panel.open')).pop() || document, x = Array.from(p.querySelectorAll(sel)).filter((e) => e.offsetParent)[i || 0]; x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, v, i]);
   const last = async (H) => { await P(H).locator('#history .h-more').filter({ visible: true }).last().tap(); await top(H); };
   const pick = async (H, key) => { await tap(P(H), '#sheet.open button[data-key="' + key + '"]', 0, true); await sleep(400); };
   // ---- a line of the history
   for (const [id, key, opens, sel] of [['details', 'details', 'openDetails', '#sheet.open .dt-row'], ['whole-line', 'whole', 'panel whole', '.panel.open'], ['digits', 'digits', 'recalcWithDigits', '#sheet.open'], ['note', 'note', 'promptSheet', '#sheet.open .sheet-input'], ['size', 'l-size', 'lineSizeSheet', '#sheet.open']])
     add('line-' + id, async (H) => { await last(H); await pick(H, key); await top(H, sel); }, { opens: [opens, 'historyMenu', 'sheet'] });
-  add('line-details-row', async (H) => { await last(H); await pick(H, 'details'); await top(H, '#sheet.open .dt-row'); await tap(P(H), '.dt-row', 0); await P(H).waitForFunction(() => document.querySelector('#sheet.open button[data-key]'), null, { timeout: 20000 }); }, { opens: ['rowActions'] });
+  add('line-details-row', async (H) => { await last(H); await pick(H, 'details'); await top(H, '#sheet.open .dt-row'); for (let i = 0; i < 10; i++) { await sleep(700); if (await go(P(H), () => { if (document.querySelector('#sheet.open button[data-key]')) return true; const r = document.querySelector('#sheet.open .dt-row'); if (r) r.click(); return false; })) break; } await top(H, '#sheet.open button[data-key]'); }, { opens: ['rowActions'] });
   // (its keys and its field are those of the calculator, counted on calc)
   add('line-edit', async (H) => { await last(H); await pick(H, 'edit'); await P(H).waitForFunction(() => document.querySelector('.h-item.editing'), null, { timeout: 20000 }); }, { tap: false });
   add('steps', async (H) => { await type(P(H), '2x+3=7'); await equals(P(H)); await P(H).evaluate(() => window.qalcBack()); await tap(P(H), '.h-steps [data-step="steps"]', -1, true); await top(H); }, { opens: ['openSteps'] });
@@ -49,7 +51,7 @@ module.exports = function more(add, t) {
   add('graph-sliders', async (H) => { await plot(H, 0, 'a*x^2+b'); await P(H).waitForFunction(() => document.querySelector('.panel.open .sl-val'), null, { timeout: 20000 }); });
   add('slider-value', async (H) => { await plot(H, 0, 'a*x^2+b'); await tap(P(H), '.sl-val', 0); await top(H); }, { opens: ['sliderBox.typeValue', 'promptSheet'] });
   add('slider-settings', async (H) => { await plot(H, 0, 'a*x^2+b'); await tap(P(H), '.sl-more', 0); await top(H); }, { opens: ['sliderBox.settings'] });
-  add('graph-3d-share', async (H) => { await plot(H, 1, 'x^2-y^2'); await tap(P(H), '.share-g', 0); await top(H); }, { opens: ['shareGraph3d'] });
+  add('graph-3d-share', async (H) => { await plot(H, 1, 'x^2-y^2'); await until(H, () => tap(P(H), '.share-g', 0)); }, { opens: ['shareGraph3d'] });
   add('graph-3d-views', async (H) => { await plot(H, 1, 'x^2-y^2'); await tap(P(H), 'button.views', 0); await top(H, '.view3d-menu'); });
   add('value-table', async (H) => { await type(P(H), 'x^2+1'); await equals(P(H)); await tap(P(H), '.h-steps [data-step="vtable"], #sheet.open button[data-key="f-table"]', 0, true); await top(H, '.panel.open'); await sleep(900); }, { opens: ['panel vtable'] });
   // ---- Learn, the lists
@@ -69,6 +71,6 @@ module.exports = function more(add, t) {
     await type(P(H), '7+1'); await equals(P(H)); await type(P(H), 'ans*2'); await equals(P(H)); await go(P(H), () => window.qalcOpen('calc'));
     await P(H).locator('#history .h-more').filter({ visible: true }).nth(-1).waitFor(); const n = await P(H).locator('#history .h-more').filter({ visible: true }).count();
     await P(H).locator('#history .h-more').filter({ visible: true }).nth(n - 1).tap(); await top(H); await pick(H, 'edit'); await P(H).waitForFunction(() => document.querySelector('.h-item.editing'), null, { timeout: 20000 });
-    await type(P(H), '7+2'); await equals(P(H)); await top(H);
+    await type(P(H), '7+2'); await until(H, () => go(P(H), () => { if (!document.querySelector('#sheet.open')) Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click(); }));
   }, { opens: ['applyHistEdit'] });
 };

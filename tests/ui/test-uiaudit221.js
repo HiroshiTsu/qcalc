@@ -15,7 +15,7 @@ const { GIAC, LOOKS, LOOK_SCREENS, STARTS, screens, home, still, LINES, sleep } 
 const FILE = path.join(__dirname, 'ui-audit-limits.json');
 // (tap 1040 → 1067: Giac's four answers have limits since release-prep2-221; all of them are keys and fields of the calculator, seen at the same sizes on its other screens)
 // ((fix/ui-last-221) dots 68 → 45, over 14 → 0, tap 1067 → 1035: the names of the forms, the box of Σ measured by its letters, the menu of a line really open)
-const MOST = { wide: 0, cut: 2, dots: 45, over: 0, split: 0, tap: 1035, color: 0, name: 0 };
+const MOST = { wide: 0, cut: 2, dots: 43, over: 0, split: 0, tap: 1028, color: 0, name: 0 };
 // every language at 360 px, the longest also at 320, with the text at 200 %, on its side and wide; the dark look twice
 const CONFIGS = ['360x740/en', '360x740/ja', '360x740/de', '360x740/es', '360x740/fr', '360x740/it', '360x740/pt-BR', '360x740/id', '360x740/ko', '360x740/zh-TW',
   '320x640/de', '320x640/ja/dark', '320x640/es/fs', '411x891/fr/fs/dark', '740x360/de', '640x900/fr', '900x1000/de',
@@ -67,7 +67,7 @@ async function walk(browser, cfg) {
   const H = await open(browser, cfg), R = {};
   // (each line is in the history before the next: on a busy computer one was missing now and then, and the lines counted on "calc" were others)
   for (const [i, e] of LINES.entries()) {
-    await H.calc(e);
+    await H.calc(COMMA.includes(cfg.split('/')[1]) ? e.replace('.', ',') : e); // (50000*1.1 with "," set was refused, and never in the history there)
     await H.page.waitForFunction((n) => { const t = localStorage.getItem('qalc.history') || '[]'; try { return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t).length >= n; } catch (x) { return false; } }, i + 1, { timeout: 60000 }).catch(() => { throw new Error('the line ' + e + ' did not come'); });
   }
   const tools = await H.page.evaluate(async () => { window.qalcOpen('tools'); await new Promise((r) => setTimeout(r, 500)); return Array.from(new Set(Array.from(document.querySelectorAll('.panel.open .tool-row')).map((x) => x.dataset.tool).filter(Boolean))); });
@@ -104,6 +104,7 @@ async function walk(browser, cfg) {
       if (m.url) { await G.page.goto(BASE + m.url); await sleep(1500); }
       if (m.run) await m.run(G);
       await sleep(600);
+      await G.page.evaluate(() => document.getElementById('toast').classList.remove('show'));
       await still(G.page);
       if (shots) await G.page.screenshot({ path: path.join(shots, cfg.replace(/[^\w.-]+/g, '-') + '_' + id + '.jpg'), type: 'jpeg', quality: 60 });
       R[id] = await measure(G.page, { tap: m.tap !== false && !cfg.includes(':') });
@@ -138,7 +139,8 @@ async function walk(browser, cfg) {
     }
     // (without Giac its answers are not looked at: their limits stay)
     for (const { id } of GIAC) if (lim[id] && !(id in result[cfg])) out[id] = lim[id];
-    if (!only) next[cfg] = out;
+    // (a configuration whose page did not start: its limits stay as they are)
+    if (result[cfg].start) { /* kept */ } else if (!only) next[cfg] = out;
     else for (const id of Object.keys(result[cfg])) { next[cfg] = next[cfg] || {}; if (out[id]) next[cfg][id] = out[id]; else delete next[cfg][id]; }
     console.log((more.length ? 'FAIL' : 'PASS') + ' UA  ' + cfg + ': ' + Object.keys(result[cfg]).length + ' screens' + (more.length ? '\n' + more.join('\n') : ''));
   }

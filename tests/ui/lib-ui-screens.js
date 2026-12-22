@@ -52,7 +52,14 @@ const menu = (key) => async (H) => { await go(H.page, (key) => document.querySel
 // (until nothing on the calculator has moved or changed for half a second: the answer, its note and the next steps come one after another)
 const settle = async (page) => { let was = '', n = 0; for (let i = 0; i < 40 && n < 5; i++) { await sleep(100); const now = await go(page, () => ['.entry', '#history', '#keypad'].map((q) => { const e = document.querySelector(q); return e ? e.offsetTop + '/' + e.offsetHeight + '/' + e.scrollHeight + '/' + e.textContent.length : ''; }).join()); if (now === was) n++; else { n = 0; was = now; } } };
 const type = async (page, v) => { await go(page, (v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, v); await sleep(900); await settle(page); };
-const equals = async (page) => { await go(page, () => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click()); await sleep(1500); await settle(page); };
+// (= pressed again when nothing came of it in 4 s: while the engine works on something else, or is starting, it is not taken)
+const equals = async (page) => {
+  for (let i = 0; i < 8; i++) {
+    await go(page, () => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click());
+    if (await page.waitForFunction(() => document.querySelector('.entry.kept') || document.querySelector('#sheet.open') || (document.getElementById('msg').textContent || '').trim() || !document.getElementById('expr').value.trim(), null, { timeout: 4000 }).then(() => true, () => false)) break;
+  }
+  await sleep(800); await settle(page);
+};
 const press = async (H, sel, ms) => { await tap(H.page, sel); await sleep(ms || 500); };
 const seg = (i, ms) => async (H) => { await tap(H.page, '.seg button', i); await sleep(ms || 1500); };
 // the empty boxes of a tool filled with the number of their own example ("e.g. 1000"), or 12

@@ -71,7 +71,7 @@
  },
  "360x740/de": {
   "calc": {
-   "tap": 2
+   "tap": 4
   },
   "hist-search": {
    "tap": 4
@@ -528,9 +528,6 @@
   "settings-all": {
    "dots": 2
   },
-  "graph-2d-calculus": {
-   "tap": 1
-  },
   "form-integral": {
    "tap": 6
   },
@@ -549,20 +546,8 @@
   "tool-sections+": {
    "dots": 2
   },
-  "tool-revolution": {
-   "tap": 1
-  },
-  "tool-revolution+": {
-   "tap": 1
-  },
   "tool-profile": {
-   "dots": 2
-  },
-  "tool-area2d": {
-   "tap": 1
-  },
-  "tool-area2d+": {
-   "tap": 1
+   "dots": 1
   },
   "tool-physics": {
    "dots": 1
@@ -591,7 +576,7 @@
  },
  "411x891/fr/fs/dark": {
   "calc": {
-   "tap": 5
+   "tap": 6
   },
   "calc-typing": {
    "tap": 1
