@@ -48,7 +48,7 @@ function same(n) {
   switch (n.k) {
     case 'num': return /^\d.*[eE]/.test(n.text) && !/^0x/i.test(n.text) ? ['·', factors(n, true, [])] : ['num', n.text.replace(/ /g, '')];
     case 'name': return ['name', n.name === 'pi' ? 'π' : n.name];
-    case 'text': case 'date': return [n.k, n.text.replace(/["']/g, '')];
+    case 'text': case 'date': case 'time': return [n.k, n.text.replace(/["']/g, '')];
     case 'hole': return ['hole'];
     case 'group': return S(n.x);
     case 'list': return ['list', n.x.map(S)];
@@ -84,7 +84,8 @@ function same(n) {
       return [f.replace(/^asin$/, 'arcsin').replace(/^acos$/, 'arccos').replace(/^atan$/, 'arctan'), a];
     }
     case 'rel': return [n.op, S(n.l), S(n.r)];
-    case 'range': return [n.op, S(n.l), S(n.r)];
+    case 'range': case 'bits': return [n.op, S(n.l), S(n.r)];
+    case 'not': return ['not', S(n.x)];
     case 'logic': return [n.op, n.x.map(S)];
     case 'to': return ['to', S(n.x), n.to];
     case 'where': return ['where', S(n.x), n.by.map(S)];
@@ -174,7 +175,7 @@ const { maker, write: typeTree, Undecided } = require('../reading/tree-write.cjs
 // as typed → its tree → drawn → read back → the text of the field → its tree: the same all the way; and the text is no longer than it need be read
 function around(t) {
   const n = parse(t);
-  if (n.k === 'other' || n.k === 'refused') return 'unread';
+  if (n.k === 'other' || n.k === 'refused' || JSON.stringify(n).includes('"k":"hole"')) return 'unread'; // (a value left out: TD06)
   const r = QMath.toTeX(t, { unk: true });
   if (!r) return 'not drawn';
   let back, text = '';
@@ -190,7 +191,7 @@ test('TD04 what is typed, drawn, read back and written for the field', () => {
     let t;
     try { t = typeTree(G()); } catch (e) { if (e instanceof Undecided) continue; throw e; }
     if (/[！-～]|\d,\d|;/.test(t)) continue; // (what the page writes the usual way first: toInternal)
-    const n = parse(t), e = n.k === 'other' || n.k === 'refused' ? '' : write.forEngine(n), again = e && parse(e), plain = (x) => String(x).replace(/[()\s]/g, '');
+    const n = parse(t), e = n.k === 'other' || n.k === 'refused' ? '' : write.forEngine(n), again = typeof e === 'string' && e && parse(e), plain = (x) => String(x).replace(/[()\s]/g, '');
     // (the text for the engine is read again when it is sent: the same again, but for its brackets; arcosh(2) was sent arosh(2))
     if (again && again.k !== 'other' && plain(write.forEngine(again)) !== plain(e)) { wrong.push(t + '\n    ' + e + '\n    ' + (again.k === 'refused' ? again.why : write.forEngine(again))); continue; }
     const w = around(t);
@@ -202,7 +203,8 @@ test('TD04 what is typed, drawn, read back and written for the field', () => {
 const DECIDED = require('../reading/decided.cjs').ROWS.map((r) => r[0]);
 test('TD05 the readings decided', () => {
   const wrong = [], count = {};
-  for (const t of DECIDED) { if (/[！-～]|\d,\d|;/.test(t)) continue; const w = around(t); if (w === 'unread' || w === 'not drawn') (count[w] = count[w] || []).push(t); else if (w) wrong.push(t + '\n    ' + (Array.isArray(w) ? w.join('\n    ') : w)); }
+  for (const t of DECIDED) { if (/[！-～]|\d,\d|;|diff\(.*where/.test(t)) continue; // (diff(x²) where x = 3 is drawn as the derivative at 3, its value: diff(x², x, 1, 3))
+    const w = around(t); if (w === 'unread' || w === 'not drawn') (count[w] = count[w] || []).push(t); else if (w) wrong.push(t + '\n    ' + (Array.isArray(w) ? w.join('\n    ') : w)); }
   assert.equal(wrong.length, 0, wrong.join('\n'));
   assert.ok(count.unread.length < 60 && count['not drawn'].length < 20, JSON.stringify(count)); // (5|3, ∖: read, and shown as typed)
 });
@@ -218,7 +220,7 @@ test('TD06 letter by letter, against the old way', () => {
       const a = draw(s, 'old'), b = draw(s, 'tree');
       if (a && !b) wrong.push(s + ' is not drawn');
       // (the brackets of an exponent before the argument, sin^(2)(x), are its box now; and what stands after it is one place)
-      if (!a || a !== b || /[²³]sum|\^\(/.test(s)) continue;
+      if (!a || a !== b || /[²³]sum|\^\(|^not /.test(s)) continue; // (not 1 > 2 is not (1 > 2) now)
       const x = all4(s, 'old'), y = all4(s, 'tree');
       for (const k of Object.keys(x)) if (JSON.stringify(x[k]) !== JSON.stringify(y[k])) wrong.push(s + ' ' + k + '\n    ' + JSON.stringify(x[k]) + '\n    ' + JSON.stringify(y[k])); else many[k] = (many[k] || 0) + 1;
       if (wrong.length > 12) break;

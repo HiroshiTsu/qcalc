@@ -4374,6 +4374,8 @@ class Reader {
   if (x.k === 'name') {
    if (x.unk)
     return x.quoted ? { k: 'name', name: x.v, as: 'unknown', quoted: true, ...at } : { k: 'name', name: x.v, as: 'unknown', ...at };
+   if (x.v === 'not' && this.holes && !this.peek())
+    return this.letters(x);
    if (x.v === 'not')
     return this.put({ k: 'not', op: '!', x: this.expr(3.5) }, x.a);
    if (INFIX.has(x.v))
@@ -4809,10 +4811,11 @@ function dateIn(s) {
  return d && Number(d[3]) >= 1 && Number(d[3]) <= 12 && Number(d[4]) >= 1 && Number(d[4]) <= 31 ? [d[0], '"' + d[1] + '-' + d[3].padStart(2, '0') + '-' + d[4].padStart(2, '0') + '"'] : null;
 }
 const supOf = (x) => {
+ let p = x.a;
  const at = { a: x.a, b: x.b }, all = x.v.match(/[−+]?\d+/g) || [];
  if (all.join('') !== x.v || !all.length)
   other('a power: ' + x.v);
- const n = (t) => ({ k: 'num', text: t.replace(/^[−+]/, ''), ...at });
+ const n = (t) => { const text = t.replace(/^[−+]/, ''), a = p + t.length - text.length; p += t.length; return { k: 'num', text, a, b: p }; };
  if (all.length > 1)
   return { k: 'sum', x: all.map((t) => ({ sign: t[0] === '−' ? '−' : '+', v: n(t) })), ...at };
  return all[0][0] === '−' ? { k: 'neg', x: n(all[0]), ...at } : n(all[0]);
@@ -5847,6 +5850,8 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
     return num(s.replace(/ /g, ''));
    if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s))
     return mk({ k: 'date', text: '"' + s + '"' });
+   if (/^\d+:\d{1,2}(?::\d{1,2}(?:\.\d+)?)?$/.test(s))
+    return mk({ k: 'time', text: s });
    if (/^“[^”]*”$/.test(s))
     return mk({ k: 'text', text: '"' + s.slice(1, -1) + '"' });
    if (v === 'mathit')
@@ -6052,7 +6057,16 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   return mk({ k: 'to', x: l, to: typedText(whole()) });
  }
  spaces();
- const e = whole();
+ let e = whole();
+ if (p < T.length && ch(',')) {
+  const l = [e];
+  while (ch(',')) {
+   p++;
+   l.push(whole());
+   spaces();
+  }
+  e = mk({ k: 'list', x: l, open: true });
+ }
  if (p < T.length)
   fail('left over: ' + T.slice(p).map((t) => t.v).join(''));
  return e;

@@ -269,6 +269,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       if (v === 'mathnormal' || v === 'mathup') return /^[\d.]+$/.test(s) ? num(s) : name(s);
       if (/^(?:0[xX][\dA-Fa-f ]+|0[bB][01 ]+|0[oO][0-7 ]+)$/.test(s)) return num(s.replace(/ /g, ''));
       if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) return mk({ k: 'date' as const, text: '"' + s + '"' });
+      if (/^\d+:\d{1,2}(?::\d{1,2}(?:\.\d+)?)?$/.test(s)) return mk({ k: 'time' as const, text: s });
       if (/^“[^”]*”$/.test(s)) return mk({ k: 'text' as const, text: '"' + s.slice(1, -1) + '"' });
       if (v === 'mathit') return name(s, true);
       if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (ch('(') || cs('left')))) return func(s === 'Re' || s === 'Im' ? s.toLowerCase() : s);
@@ -409,7 +410,8 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     return mk({ k: 'to' as const, x: l, to: typedText(whole()) });
   }
   spaces();
-  const e = whole();
+  let e = whole();
+  if (p < T.length && ch(',')) { const l = [e]; while (ch(',')) { p++; l.push(whole()); spaces(); } e = mk({ k: 'list' as const, x: l, open: true }); } // (1, 2)
   if (p < T.length) fail('left over: ' + T.slice(p).map((t) => t.v).join(''));
   return e;
 }

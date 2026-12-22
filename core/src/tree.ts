@@ -469,6 +469,7 @@ class Reader {
     if (x.k === 'fn') return this.called(x);
     if (x.k === 'name') {
       if (x.unk) return x.quoted ? { k: 'name', name: x.v, as: 'unknown', quoted: true, ...at } : { k: 'name', name: x.v, as: 'unknown', ...at };
+      if (x.v === 'not' && this.holes && !this.peek()) return this.letters(x);
       if (x.v === 'not') return this.put({ k: 'not' as const, op: '!', x: this.expr(3.5) as Tree }, x.a); // (not 1 > 2 is not (1 > 2))
       if (INFIX.has(x.v)) return TIMES.has(x.v) && (this.op('(') || (this.peek() && this.peek()!.k === 'sup' && this.op('(', 1)) || (this.op('^') && this.op('(', 2))) ? this.called(x) : this.wrong(x.v);
       if (/^n[CP]r$/.test(x.v)) return this.wrong(x.v);
@@ -732,9 +733,10 @@ function dateIn(s: string): readonly [string, string] | null {
 }
 // a run of raised signs is one exponent: x²⁻¹ is x^(2 − 1)
 const supOf = (x: Tok): Tree => {
+  let p = x.a;
   const at = { a: x.a, b: x.b }, all: readonly string[] = x.v.match(/[−+]?\d+/g) || [];
   if (all.join('') !== x.v || !all.length) other('a power: ' + x.v);
-  const n = (t: string): Tree => ({ k: 'num', text: t.replace(/^[−+]/, ''), ...at });
+  const n = (t: string): Tree => { const text = t.replace(/^[−+]/, ''), a = p + t.length - text.length; p += t.length; return { k: 'num', text, a, b: p }; };
   if (all.length > 1) return { k: 'sum', x: all.map((t): Term => ({ sign: t[0] === '−' ? '−' : '+', v: n(t) })), ...at };
   return all[0][0] === '−' ? { k: 'neg', x: n(all[0]), ...at } : n(all[0]);
 };

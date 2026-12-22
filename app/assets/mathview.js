@@ -786,6 +786,7 @@
         case 'call': return called(n, a);
         case 'pow': return power(n);
         case 'post': return { t: 'post', op: { arcmin: '′', arcsec: '″' }[n.op] || n.op, a: at(7)(n.x), tk: sign(n.x.b, n.b) };
+        case 'not': if (UNK || !letter(text[a] || '¬')) break; return { t: 'imul', a: { t: 'id', v: 'not', tk: tok(a, a + 3, 'id', 'not') }, b: at(2)(n.x) }; // (as typed; the textbook input has no not)
         case 'neg': return { t: 'neg', e: at(leads(n.x) ? 6 : 4)(n.x), tk: tok(a, a + 1, 'op', '−') };
         case 'range': { const l = at(7)(n.l), tk = sign(n.l.b, n.r.a), r = at(7)(n.r); return two('bin', '±', l, n.op === '±%' ? { t: 'post', op: '%', a: r, tk: sign(n.r.b, n.b) } : r, tk); }
         case 'prod': return product(n);
@@ -841,7 +842,7 @@
     }
     function power(n) {
       const e = n.exp, sup = s !== undefined && e.b > e.a && '⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺'.includes(text[e.a]), base = at(7)(n.base);
-      if (sup) return { t: 'pow', a: base, b: { t: 'num', v: e.k === 'neg' ? '-' + e.x.text : e.text }, sup: true, tk: tok(e.a, e.b, 'sup', text.slice(e.a, e.b)) };
+      if (sup) return { t: 'pow', a: base, b: { t: 'num', v: e.k === 'neg' ? '-' + e.x.text : e.k === 'sum' ? e.x.map((q, i) => (q.sign === '−' ? '-' : i ? '+' : '') + q.v.text).join('') : e.text }, sup: true, tk: tok(e.a, e.b, 'sup', text.slice(e.a, e.b)) };
       let i = e.a - 1;
       while (i > 0 && /\s/.test(text[i])) i--;
       const two2 = text[i] === '*' && text[i - 1] === '*';
