@@ -5,7 +5,7 @@
 // dictionary are made from it. The calculation stays the engine's: the text is rewritten (strings in, strings out, no JavaScript Number),
 // so a number of 200,000 digits goes through as it is.
 // The texts of the dictionary (what it is for, the rule, examples) are not here: they are loaded when the dictionary opens (§4).
-import { BARE_NAMES, CALL_START, OTHER_NAMES, REST_NAMES, oneOf } from './functions.ts';
+import { BARE_NAMES, CALL_START, INFIX_NAMES, OTHER_NAMES, REST_NAMES, oneOf } from './functions.ts';
 import { scan } from './lex.ts';
 
 // ---- the languages, fields and stages ---------------------------------------------------------------------------------------------
@@ -519,23 +519,25 @@ export function ownWord(s: string, i: number): boolean {
 // ((2.2.1, AB-1, D-130) which | open and close an absolute value, |x|, and which are the operator "or" (5|3). One opens where an operand is to come: at the
 // start, after an operator, an opening bracket, a root or the name of a function (√|x|, ln |x|, sin²|x|). After an operand one closes the last that is
 // open; with none open it may be a factor, 2|x| + 1, when one closes it, with no space inside
-const INFIX = ['mod', 'rem', 'div', 'and', 'or', 'xor', 'nand', 'nor', 'not', 'dot', 'cross', 'hadamard', 'to', 'where'];
-const BAR_HEAD = new RegExp('(?:[√∛∜]|' + CALL_START + '(?:log[₀-₉]+|' + BARE + '|' + oneOf(OTHER_NAMES.filter((n) => !INFIX.includes(n))) + '))(?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\\^[ \\u00a0]*' + POWER + ')?$', 'u');
-const NO_END = new RegExp('(?:^|[+\\-−×*·⋅÷/^,;:=<>≤≥≠≈([{&~√∛∜→]|(?<![\\p{L}\\p{N}_])(?:' + INFIX.join('|') + '))$', 'u');
+const BAR_HEAD = new RegExp('(?:[√∛∜]|' + CALL_START + '(?:log[₀-₉]+|' + BARE + '|' + oneOf(OTHER_NAMES.filter((n) => !INFIX_NAMES.includes(n))) + '))(?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\\^[ \\u00a0]*' + POWER + ')?$', 'u');
+const NO_END = new RegExp('(?:^|[+\\-−×*·⋅÷/^,;:=<>≤≥≠≈([{&~√∛∜→]|(?<![\\p{L}\\p{N}_])(?:' + INFIX_NAMES.join('|') + '))$', 'u');
 const NO_OPERAND = /^[ \u00a0]*(?:$|[+\-−×*·⋅÷/^)\]},;=<>≤≥≠!%⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻→]|(?:mod|rem|to|and|or|xor)(?![\p{L}\p{N}_]))/u;
 // (whole numbers alone side by side are "or", 5|3|1; any other is a factor: 2|x|y, 2|-3|4)
 const INT = /^(?:0[xX][\dA-Fa-f]+|0[bBoO]\d+|\d+)$/, INT_BEFORE = /(?<![\p{L}\p{N}_.)])(?:0[xX][\dA-Fa-f]+|0[bBoO]\d+|\d+)$/u, INT_AFTER = /^(?:0[xX][\dA-Fa-f]+|0[bBoO]\d+|\d+)(?![\p{L}\p{N}_.(])/u;
 /** An absolute value: the places of its two bars; head: it is the operand of the root or name before it; norm: the two around another, ‖x‖. */
 export type BarPair = { readonly a: number; readonly b: number; readonly head: boolean; readonly norm: boolean };
-export function barPairs(s: string): BarPair[] {
+/** pairs: with b −1 the last of those typed is not closed yet (|x), as a bracket is not; plain: every | of the text is of an absolute value with something in it: none is
+ *  the operator "or", a stray one or of a norm (the drawing has only those). */
+export type Bars = { readonly pairs: readonly BarPair[]; readonly plain: boolean };
+export function barsOf(s: string): Bars {
   const out: BarPair[] = [];
-  if (!s.includes('|')) return out;
+  if (!s.includes('|')) return { pairs: out, plain: true };
   const levels: { a: number; head: boolean; or: boolean }[][] = [[]], shuts = new Map<number, number>();
-  let or = -1; // (the second bar of a || b)
+  let or = -1, stray = false; // (the second bar of a || b; a closing bracket of none)
   for (const m of s.matchAll(/[([{)\]}]|\|/g)) {
     const i = m.index, open = levels[levels.length - 1];
     if (OPEN.includes(m[0])) { levels.push([]); continue; }
-    if (m[0] !== '|') { if (levels.length > 1) levels.pop(); continue; }
+    if (m[0] !== '|') { if (levels.length > 1) levels.pop(); else stray = true; continue; }
     if (i === or) continue;
     const at = Math.max(0, i - 60), before = s.slice(at, i).trimEnd(), last = at + before.length - 1;
     const h = BAR_HEAD.exec(before), head = h !== null && !ownWord(s, at + h.index);
@@ -545,16 +547,26 @@ export function barPairs(s: string): BarPair[] {
     shuts.set(i, from.a);
     if (!from.or || (last === i - 1 && (NO_OPERAND.test(s.slice(i + 1, i + 60)) || !(INT_BEFORE.test(s.slice(Math.max(0, from.a - 60), from.a)) && INT.test(s.slice(from.a + 1, i)) && INT_AFTER.test(s.slice(i + 1, i + 60)))))) out.push({ a: from.a, b: i, head: from.head, norm: shuts.get(i - 1) === from.a + 1 });
   }
+  for (const l of levels) for (const o of l) if (!o.or) out.push({ a: o.a, b: -1, head: o.head, norm: false });
+  const paired = out.reduce((n, p) => n + (p.b === -1 ? 1 : 2), 0);
   // (the inner bars of a norm go with the outer ones)
   const inner = new Set(out.filter((p) => p.norm).map((p) => p.a + 1));
-  return out.filter((p) => !inner.has(p.a));
+  const full = (p: BarPair): boolean => !p.norm && s.slice(p.a + 1, p.b === -1 ? undefined : p.b).trim() !== '';
+  return { pairs: out.filter((p) => !inner.has(p.a)), plain: !stray && paired === s.split('|').length - 1 && out.every(full) };
 }
 const POWER_ARG = new RegExp(CALL_START + '(?:' + BARE + ')\\^ *[\\-−]?\\d+(?:[.,]\\d+)? +(?=[\\d.,])', 'gu');
 /** A text with the numbers that are powers of a function (sin^2 30) taken out, for the check of a space between two numbers. */
 export const partPowers = (s: string): string => s.replace(POWER_ARG, '§ ');
 const PREFIX = new RegExp('(?:[√∛∜]|log[₀-₉]+(?![\\p{L}_]))[⁰¹²³⁴⁵⁶⁷⁸⁹]*|(?:' + BARE + '|' + oneOf(REST_NAMES) + ')(?![\\p{L}_₀-₉])(?:(?!\\d)⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]*(?=[ \\u00a0]+[^ \\u00a0(+*/^×÷·,;)=<>!%])|(?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\\^[ \\u00a0]*' + POWER + ')(?=[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\]))', 'uy');
-// the bar that closes the absolute value that opens at i (−1: none does)
-const barAt = (s: string, i: number): number => { const p = s.charAt(i) === '|' ? barPairs(s).find((q) => q.a === i) : undefined; return p ? p.b : -1; };
+// the bar that closes the absolute value that opens at i (−1: none does). Those of the last text are kept: it is asked at each of its bars, and 3,000 of
+// log₂|x| took 75 s
+let barText = '', barEnds: ReadonlyMap<number, number> = new Map();
+function barAt(s: string, i: number): number {
+  if (s.charAt(i) !== '|') return -1;
+  if (s !== barText) { barEnds = new Map(barsOf(s).pairs.map((p) => [p.a, p.b])); barText = s; }
+  const b = barEnds.get(i);
+  return b === undefined ? -1 : b;
+}
 const prefixEnd = (s: string, i: number): number => runEnd(PREFIX, s, i);
 function operandOnly(s: string, a: number, close?: Int32Array): [number, number] | null {
   const shut = (k: number): number => (close ? close[k] : closeOf(s, k));

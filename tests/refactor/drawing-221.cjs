@@ -22,7 +22,7 @@ const katex = require(path.join(__dirname, '../../app/assets/katex/katex.min.js'
 const { QMath, QalcLatex } = W;
 const back = (f) => { const r = QMath.toTeX(f, { unk: true }); if (!r) return null; katex.renderToString(r.tex, { throwOnError: true, strict: 'ignore' }); return QalcLatex.tidy(QalcLatex.toExpr(r.tex).expr); };
 const same = (list) => { for (const [f, want] of list) assert.equal(back(f), want, f); };
-test('DR01 % between two operands', () => same([['5%3', '5 % 3'], ['5% x', '5 % x'], ['3! %2', '3! % 2'], ['2x%3', '2 x % 3'], ['5%3%2', '5 % 3 % 2'], ['3!%2', '3!% 2'], ['5%', '5%'], ['5%-3', '5%-3'], ['5%×3', '5%×3'],
+test('DR01 % between two operands', () => same([['5%3', '5 % 3'], ['5% x', '5 % x'], ['3! %2', '3! % 2'], ['2x%3', '2 x % 3'], ['5%3%2', '5 % 3 % 2'], ['3!%2', '3!% 2'], ['5%', '5%'], ['5%-3', '5%-3'], ['5%×3', '5%×3'], ['2÷2%2', '2/2 % 2'],
   ['3%^2', '(3%)^2'], ['√4^2!', '√(4^2)!'], ['√16^2%', '√((16^2)%)']]));
 test('DR02 a space ends an argument', () => same([['ln pi (2)', 'ln(π) 2'], ['ln pi(2)', 'ln(π (2))'], ['√phi (2)', '√(φ) 2'], ['1/pi (2)', '(1/π) 2'], ['ln x (2)', 'ln(x) 2'], ['max (1, 2)', 'max(1, 2)'], ['sin (x)', 'sin(x)']]));
 test('DR03 a number of base 16 before e²', () => same([['0xF e²', '(0xF) e^2'], ['0xF e³ x', '(0xF) e^3 x'], ['0xF e', '0xFe'], ['0xF e^2', '0xFe^2'], ['0xF 2²', '0xF2^2'], ['0x1F exp(x)', '(0x1F) e^x'], ['7 mod 0xF e²', '7 mod (0xF) e^2']]));
