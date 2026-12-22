@@ -118,10 +118,15 @@ final class Engine {
             @Override
             public void run() {
                 synchronized (Engine.this) {
+                    // ((2.2.1, JV-a) busy, as for a request: a stop while ans is given back does not lose ans)
+                    cancelled = false;
+                    busy = true;
                     try {
                         ensureRunning();
                     } catch (IOException ignored) {
                         // (the first request starts it again, and says why it cannot)
+                    } finally {
+                        busy = false;
                     }
                 }
             }
