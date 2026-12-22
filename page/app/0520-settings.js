@@ -361,7 +361,14 @@
   }
   let mathShown = S.math_view, groupShown = S.grouping; // (1.15.0: the groups of digits are made when shown, groupText)
   let wrapShown = wrapMode() + wrapChars(); // (1.16.3, F1: the history drawn again when the wrapping changes)
+  // ((2.3.0, D-122, proposal 4) the chips of the approximation, the base and the digits only when they are not what they are at first: the angle
+  // always. One that was shown stays until the app is started again, so that it does not go away under the finger that taps through its values
+  const chipShown = { approx: false, base: false, prec: false };
+  function chipNeeded(k, is) { chipShown[k] = chipShown[k] || !is; $('#chip-' + k).hidden = !chipShown[k]; }
   function updateChips() {
+    chipNeeded('approx', S.approx === DEFAULTS.approx || !APPROX_LABEL[S.approx]);
+    chipNeeded('base', Number(S.base) === DEFAULTS.base);
+    chipNeeded('prec', Number(S.precision) === DEFAULTS.precision);
     $('#chip-angle').textContent = ANGLE_LABEL[S.angle] || 'RAD';
     $('#chip-approx').textContent = APPROX_LABEL[S.approx] || APPROX_LABEL.auto;
     $('#chip-base').textContent = BASE_LABEL[String(S.base)] || String(S.base);

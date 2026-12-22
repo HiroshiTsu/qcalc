@@ -79,6 +79,9 @@ function screens(tools) {
 const STARTS = [
   ['first', { fresh: true }],
   ['news', { lines: true, store: { news: '2.0' } }],
+  // ((2.3.0) the four chips of the top, shown when they are not as at first; the sheet of the digits)
+  ['calc-chips', { store: { settings: { base: 16, precision: 30, approx: 'approx', natural: false, auto_rates: false } } }],
+  ['chip-prec', { store: { settings: { precision: 30, natural: false, auto_rates: false } }, run: async (H) => { await go(H.page, () => { document.getElementById('chip-prec').click(); }); await sleep(500); } }],
   ['pro-offer', { url: '?pro=play', run: async (H) => { await menu('pro')(H); } }]
 ];
 // Giac's answers (only with a test server that has Giac, DEV_GIAC): what it works out, its details, one it cannot
