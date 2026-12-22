@@ -98,6 +98,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-refine221.js` | (2.2.1, fix/review7-refine, QCalc実装2) CW-4 of the reviewer's whole review of 12-21 with the app's engine, from its probe: line 1 a := sqrt(2) (approximate, without its exact form, as read from a file); a := 5, a, #1 + 0, a: a stays 5 (it was √2 again), and #1 + 0 uses the digits of line 1 with their ±. 2 of 3 failed before the fix. |
 | `test-names220.js` | (2.2.0, the review of 12-20, H1 and M1, QCalc実装2) Greek letters in names: ε_0, μ_B, sin2θ_W, m_μ … the same answers as the page and engine of 2.1.1 (a second server of release/2.1.1); β saved as a name in "Your variables", then β + 1 = 6; x_α = 5. Usage: node test-names220.js <url of 2.2.0> <url of 2.1.1> |
 | `test-readings220.js` | (2.2.0, D-054 S1, D-058, QCalc実装2) The symbols in the field: log without a base the natural logarithm, said; small Greek letters as letters (a defined one the user's), 6÷2 (1+2) and 6 ÷ 2 (1 + 2), 0⁰ with why, ≈ ≒ stopped with why, ¬(1 > 2) and ¬5, lb(8) and 5 lb, ₅C₂ log₂ ≦ ℯ, the polar graph with θ, your own physics formula with μ, a Greek variable in ∫ Σ lim d/dx; the notes in 10 languages, German at 360 px (RD01–RD13); (D-061 ①) ζ ψ β worked out as zeta, digamma, beta, θ(x) φ(n) σ(n) letters times the bracket, said (RD14) |
+| `test-mem-refs221.js` | (2.2.1, fix/mem-refs-221) What M+ adds: #n and ans in the field, the answer of the line kept after = |
 
 ## Running them
 
@@ -210,6 +211,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-news220.js` | （2.2.0、D-054 S1）2.1 以前を使った人への 2.2 の新しい機能のカード：2 行（教科書の記号、読み方の表示）と「試す」、1 回だけ、説明書の「2.2 の新しい機能」とそこから「式の読み方」へ。ドイツ語・イタリア語・インドネシア語の 360 px（NW01〜NW06） |
 | `test-symbols220.js` | （2.2.0、D-054 ③、QCalc実装）2.1.1 が間違えた・読めなかった記号を打って = で計算（英語とドイツ語、#n）：≦、比べの ¬、₅C₂、log₂(8)、Γ(5)、∜、ℯ（SY01〜SY07） |
 | `test-readings220.js` | （2.2.0、D-054 S1、D-058、QCalc実装2）入力欄の記号：底のない log は自然対数で、その表示。ギリシャ文字の小文字は文字（決めた文字はその値）。6÷2 (1+2) と 6 ÷ 2 (1 + 2)。0⁰ の理由。≈・≒ は理由を出して止める。¬(1 > 2) と ¬5。lb(8) と 5 lb。₅C₂・log₂・≦・ℯ。θ の極座標のグラフ、μ の自分の物理の公式、∫・Σ・lim・d/dx のギリシャ文字の変数。10 言語の表示、ドイツ語の 360 px（RD01〜RD13） |
+| `test-mem-refs221.js` | （2.2.1、fix/mem-refs-221）M+ が足す値：入力欄の #n と ans、= の後に残した行の答え |
 
 ## 動かし方
 
