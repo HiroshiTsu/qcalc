@@ -69,6 +69,13 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 14:0x、レビュー担当）束 review/integ-221-i を e38272c5 に進めた。review/integ-221-h は使わない**（中身は全部 i にある）。
+  - 足したもの（読んだ。どれもよい）：fix/log-product-221（SY-3）、fix/memo-undo-221（NT-1）、fix/one-value-221（GR-23・GR-26）、fix/mathview-221（MV-1〜MV-6）。
+  - h と i の CI で落ちた 2 つを直した：①変異試験（∜∜ のように中身のない列の答えを見る試験がなかった。SY-07 を足し、二重の確かめを 1 つ消した）②画面の試験の写真の名前に「:」が入り、保存で落ちた（test-uiaudit221）。check の 79 の手順は手元で合格。CI は待ち。
+  - **計画に付録 F を足した（plan/refactor-prevention-221 8e99064c）：重い不具合と防ぎの対応、足りない 2 つ。オーナーの決定で 2.2.1 に入れる。**
+    - F-1 読み方の突き合わせ（計算・数式の表示・道具の f(x) を乱数の式で比べる）：QCalc実装4、refactor/reading-cross-221。
+    - F-2 設定の総当たり（グラフ・図形・体積）：QCalc実装2、refactor/settings-sweep-221。
+  - 次の束に回すもの：fix/reset-replace-221、fix/old-kept-guard-221（まだ読んでいない）。
 - **（12-22 13:2x、レビュー担当）その次の束 review/integ-221-i（f23efcf5）を作った。** review/integ-221-h（CI は途中）の中身を全部含む。
   - 足したもの（読んだ。どれもよい）：fix/nested-log-221 の先端（SY-1・SY-2・SY-4）、fix/undo-words-221（知らせの文、DL-b）、fix/region-words-221（GR-18・GR-19）、fix/refs-gate-221（RG-1）、fix/graph-area-221 の先端、fix/tool-scripts-221（M4-9、CD-5、SV-1〜5、FX-1）、fix/gl-lost-221（GR-24）、fix/shape-sizes-221（GR-20）、fix/pendulum-angle-221（PH-1）、fix/ui-221 の先端（UI-17〜19）。QCalc実装2 の別の目を待たなくてよい。
   - check の 74 の手順は手元で全部通った。CI は待ち。
