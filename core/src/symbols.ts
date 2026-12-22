@@ -454,9 +454,23 @@ export function hasTopComma(s: string, i: number, j: number): boolean {
 const RUN_SPACE = /[ \u00a0]*/y, RUN_NUM = /[\d.]+(?:[eE][+\-−]?\d+)?/y, RUN_NAME = /[\p{L}\p{N}_]+/uy, RUN_SUB = /[₀-₉]*/y;
 const runEnd = (re: RegExp, s: string, i: number): number => { re.lastIndex = i; return re.test(s) ? re.lastIndex : i; };
 /** The operand that starts at i (spaces skipped): a group in brackets, a number, or a name with its arguments; [start, end) or null.
- *  (close: the closers of s, when the caller has them: the brackets in one step.) */
-export function operandAt(s: string, i: number, close?: Int32Array): [number, number] | null {
+ *  (close: the closers of s, when the caller has them: the brackets in one step; known: where the operands of the logs or roots further on end, so that a long row of them is read once.)
+ *  ((2.2.1, fix/nested-log-221, SY-1) and a root sign or a log with its base (√16, log₃ 9) with the operand after it: until then the operand
+ *  of log₂ log₃ 9 was "log₃" alone, and the answer ∞ + 2.86i with no word) */
+export function operandAt(s: string, i: number, close?: Int32Array, known?: ReadonlyMap<number, number>): [number, number] | null {
   const a = runEnd(RUN_SPACE, s, i);
+  let from = a;
+  for (let m = prefixEnd(s, from); m !== from; m = prefixEnd(s, from)) {
+    const end = known && known.get(from);
+    if (end !== undefined) return [a, end];
+    from = runEnd(RUN_SPACE, s, m);
+  }
+  const op = operandOnly(s, from, close);
+  return op && [a, op[1]];
+}
+const PREFIX = /[√∛∜]|log[₀-₉]+(?![\p{L}\p{N}_])/uy;
+const prefixEnd = (s: string, i: number): number => runEnd(PREFIX, s, i);
+function operandOnly(s: string, a: number, close?: Int32Array): [number, number] | null {
   const shut = (k: number): number => (close ? close[k] : closeOf(s, k));
   if (OPEN.includes(s.charAt(a)) && s.charAt(a) !== '') { const b = shut(a); return b === -1 ? null : [a, b + 1]; }
   const n = runEnd(RUN_NUM, s, a);
@@ -535,36 +549,37 @@ function notsOf(s: string, close: Int32Array): NotAt[] {
 
 // log₂(x), log₂ x → log(x, 2): "log" not inside a longer name, subscript digits, spaces, then the operand (QCalc実装's logBase took brackets
 // only; S1 reads log₂ 8 and log₂ sin(x) as textbooks write them)
+const AFTER_NUM = /(?:^|[^\p{L}\p{N}\p{M}_\\.])[\d.]+$/u;
 function logBase(s: string): string {
   if (s.indexOf('log') === -1) return s;
-  const close = closers(s), edits: Edit[] = [];
-  for (const g of s.matchAll(/log/g)) {
+  const close = closers(s), starts: Edit[] = [], ends: Edit[] = [], known = new Map<number, number>();
+  for (const g of Array.from(s.matchAll(/log/g)).reverse()) {
     const i = g.index;
-    if (isWord(s[i - 1])) continue;
+    if (isWord(s[i - 1]) && !AFTER_NUM.test(s.slice(Math.max(0, i - 64), i))) continue; // (2log₂ 8 is 2 × log₂ 8, as 2ln 8; not x2log₂)
     const j = runEnd(RUN_SUB, s, i + 3);
     if (j === i + 3) continue;
     const base = subDigits(s.slice(i + 3, j)), k = runEnd(RUN_SPACE, s, j);
     if (s[k] === '(') {
       if (close[k] === -1) continue;
-      edits.push({ at: i, del: k - i, ins: 'log' }, { at: close[k], del: 0, ins: ', ' + base });
+      known.set(i, close[k] + 1); starts.push({ at: i, del: k - i, ins: 'log' }); ends.push({ at: close[k], del: 0, ins: ', ' + base });
       continue;
     }
-    const op = operandAt(s, k, close);
-    if (op) edits.push({ at: i, del: op[0] - i, ins: 'log(' }, { at: op[1], del: 0, ins: ', ' + base + ')' });
+    const op = operandAt(s, k, close, known);
+    if (op) { known.set(i, op[1]); starts.push({ at: i, del: op[0] - i, ins: 'log(' }); ends.push({ at: op[1], del: 0, ins: ', ' + base + ')' }); }
   }
-  return apply(s, edits);
+  return apply(s, ends.concat(starts));
 }
+// ((SY-1) both from the right, the ends first: where two end at one place (log₂(log₃ 9)), the inner one closes first; where one ends and the
+// next begins (log₂ 8log₃ 9), the end comes first)
 // ∜(x) → root((x), 4), ∜16 → root(16, 4), ∜sin(x) → root(sin(x), 4) (QCalc実装's fourthRoot; a name with its brackets: S1)
 function fourthRoot(s: string): string {
   if (s.indexOf('∜') === -1) return s;
-  const close = closers(s), edits: Edit[] = [];
-  for (const g of s.matchAll(/∜/g)) {
-    const i = g.index, k = runEnd(RUN_SPACE, s, i + 1);
-    if (s[k] === '(') { if (close[k] !== -1) edits.push({ at: i, del: k - i, ins: 'root(' }, { at: close[k] + 1, del: 0, ins: ', 4)' }); continue; }
-    const op = operandAt(s, k, close);
-    if (op) edits.push({ at: i, del: k - i, ins: 'root(' }, { at: op[1], del: 0, ins: ', 4)' });
+  const close = closers(s), starts: Edit[] = [], ends: Edit[] = [], known = new Map<number, number>();
+  for (const g of Array.from(s.matchAll(/∜/g)).reverse()) {
+    const i = g.index, k = runEnd(RUN_SPACE, s, i + 1), op = s[k] === '(' && close[k] === -1 ? null : operandAt(s, k, close, known);
+    if (op) { known.set(i, op[1]); starts.push({ at: i, del: k - i, ins: 'root(' }); ends.push({ at: op[1], del: 0, ins: ', 4)' }); }
   }
-  return apply(s, edits);
+  return apply(s, ends.concat(starts));
 }
 // ‖v‖ → norm(v), pairs from the left (a ‖ without its pair is left)
 const norms = (s: string): string => (s.indexOf('‖') === -1 ? s : s.replace(/‖([^‖]*)‖/g, 'norm($1)'));

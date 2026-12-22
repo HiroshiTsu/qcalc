@@ -1865,8 +1865,21 @@ function hasTopComma(s, i, j) {
 }
 const RUN_SPACE = /[ \u00a0]*/y, RUN_NUM = /[\d.]+(?:[eE][+\-−]?\d+)?/y, RUN_NAME = /[\p{L}\p{N}_]+/uy, RUN_SUB = /[₀-₉]*/y;
 const runEnd = (re, s, i) => { re.lastIndex = i; return re.test(s) ? re.lastIndex : i; };
-function operandAt(s, i, close) {
+function operandAt(s, i, close, known) {
     const a = runEnd(RUN_SPACE, s, i);
+    let from = a;
+    for (let m = prefixEnd(s, from); m !== from; m = prefixEnd(s, from)) {
+        const end = known && known.get(from);
+        if (end !== undefined)
+            return [a, end];
+        from = runEnd(RUN_SPACE, s, m);
+    }
+    const op = operandOnly(s, from, close);
+    return op && [a, op[1]];
+}
+const PREFIX = /[√∛∜]|log[₀-₉]+(?![\p{L}\p{N}_])/uy;
+const prefixEnd = (s, i) => runEnd(PREFIX, s, i);
+function operandOnly(s, a, close) {
     const shut = (k) => (close ? close[k] : closeOf(s, k));
     if (OPEN.includes(s.charAt(a)) && s.charAt(a) !== '') {
         const b = shut(a);
@@ -1946,13 +1959,14 @@ function notsOf(s, close) {
     }
     return out;
 }
+const AFTER_NUM = /(?:^|[^\p{L}\p{N}\p{M}_\\.])[\d.]+$/u;
 function logBase(s) {
     if (s.indexOf('log') === -1)
         return s;
-    const close = closers(s), edits = [];
-    for (const g of s.matchAll(/log/g)) {
+    const close = closers(s), starts = [], ends = [], known = new Map();
+    for (const g of Array.from(s.matchAll(/log/g)).reverse()) {
         const i = g.index;
-        if (isWord(s[i - 1]))
+        if (isWord(s[i - 1]) && !AFTER_NUM.test(s.slice(Math.max(0, i - 64), i)))
             continue;
         const j = runEnd(RUN_SUB, s, i + 3);
         if (j === i + 3)
@@ -1961,31 +1975,33 @@ function logBase(s) {
         if (s[k] === '(') {
             if (close[k] === -1)
                 continue;
-            edits.push({ at: i, del: k - i, ins: 'log' }, { at: close[k], del: 0, ins: ', ' + base });
+            known.set(i, close[k] + 1);
+            starts.push({ at: i, del: k - i, ins: 'log' });
+            ends.push({ at: close[k], del: 0, ins: ', ' + base });
             continue;
         }
-        const op = operandAt(s, k, close);
-        if (op)
-            edits.push({ at: i, del: op[0] - i, ins: 'log(' }, { at: op[1], del: 0, ins: ', ' + base + ')' });
+        const op = operandAt(s, k, close, known);
+        if (op) {
+            known.set(i, op[1]);
+            starts.push({ at: i, del: op[0] - i, ins: 'log(' });
+            ends.push({ at: op[1], del: 0, ins: ', ' + base + ')' });
+        }
     }
-    return apply(s, edits);
+    return apply(s, ends.concat(starts));
 }
 function fourthRoot(s) {
     if (s.indexOf('∜') === -1)
         return s;
-    const close = closers(s), edits = [];
-    for (const g of s.matchAll(/∜/g)) {
-        const i = g.index, k = runEnd(RUN_SPACE, s, i + 1);
-        if (s[k] === '(') {
-            if (close[k] !== -1)
-                edits.push({ at: i, del: k - i, ins: 'root(' }, { at: close[k] + 1, del: 0, ins: ', 4)' });
-            continue;
+    const close = closers(s), starts = [], ends = [], known = new Map();
+    for (const g of Array.from(s.matchAll(/∜/g)).reverse()) {
+        const i = g.index, k = runEnd(RUN_SPACE, s, i + 1), op = s[k] === '(' && close[k] === -1 ? null : operandAt(s, k, close, known);
+        if (op) {
+            known.set(i, op[1]);
+            starts.push({ at: i, del: k - i, ins: 'root(' });
+            ends.push({ at: op[1], del: 0, ins: ', 4)' });
         }
-        const op = operandAt(s, k, close);
-        if (op)
-            edits.push({ at: i, del: k - i, ins: 'root(' }, { at: op[1], del: 0, ins: ', 4)' });
     }
-    return apply(s, edits);
+    return apply(s, ends.concat(starts));
 }
 const norms = (s) => (s.indexOf('‖') === -1 ? s : s.replace(/‖([^‖]*)‖/g, 'norm($1)'));
 function letters(s) {
