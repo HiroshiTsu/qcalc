@@ -14651,10 +14651,12 @@
   // it divides by zero: the ends of a circle, the corner of the heart at 0): { text, points }, or null
   // (worked out exactly: with the setting "auto" the derivative of the heart's lower half came with
   // 10-digit decimals, 1 − 0.7071067812 × √(|x|), which is not real a little before x = 2)
+  // (null: no such text; ((2.2.1, PG-4) undefined: the engine gave no answer in time or at all, which revArc does not keep)
   async function symInfo(expr) {
     let r = await Bridge.send('calc', { expr, opts: iOpts({ approx: 'exact' }), timeout: 4000 });
     const bad = (q) => !q.ok || !q.result || q.timeout || (q.messages || []).some((m) => m.type === 'error');
     if (bad(r)) r = await Bridge.send('calc', { expr, opts: iOpts(), timeout: 4000 });
+    if (!r.ok || r.timeout) return undefined;
     if (bad(r)) return null;
     const text = r.result.split(' ≈ ')[0].trim();
     if (/integrate|∫|diff\(|=/.test(text)) return null;
@@ -15418,6 +15420,8 @@
     const key = e;
     if (revArcCache.has(key)) return revArcCache.get(key);
     const s = await symInfo(`√(1 + (diff(${e}, x))^2)`);
+    // ((2.2.1, PG-4) an answer that did not come is not kept: asked again the next time (until then the surface had no value until a restart)
+    if (s === undefined) return null;
     const res = s ? { L: recipSqrt(s.text), points: s.points } : null;
     revArcCache.set(key, res);
     if (revArcCache.size > 60) revArcCache.delete(revArcCache.keys().next().value);
@@ -15431,7 +15435,8 @@
     const key = e;
     if (revSolveCache.has(key)) return revSolveCache.get(key);
     const rs = await Bridge.send('calc', { expr: `solve((${e}) = 0)`, opts: engineOpts.value({ precision: 15, grouping: false }), timeout: 1500 });
-    const res = rs.ok && rs.result && !rs.timeout && !/solve\(/.test(rs.result) ? splitRoots(rs.result) : [];
+    if (!rs.ok || rs.timeout) return []; // ((PG-4) no answer: not kept, the crossings found by secantsolve() this time)
+    const res = rs.result && !/solve\(/.test(rs.result) ? splitRoots(rs.result) : [];
     revSolveCache.set(key, res);
     if (revSolveCache.size > 60) revSolveCache.delete(revSolveCache.keys().next().value);
     return res;
@@ -23675,6 +23680,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const e = ctx.base ? `(${geoValue(v[n], '', ctx.unit)}) / (1 ${ctx.base})` : geoValue(v[n], '', ''); // (BG22: a number without a unit)
       s[n] = await numValue(e);
     }
+    // ((2.2.1, PG-4) a size with no value (the engine did not answer, or a text half typed) is not kept: asked again
+    if (!Object.keys(s).every((n) => isFinite(s[n]))) return s;
     if (headCache.size > 40) headCache.clear(); // await-ok: the cache's own size kept down; its entries are keyed by the sizes and units
     headCache.set(key, s);
     return s;

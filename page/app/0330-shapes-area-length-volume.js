@@ -206,6 +206,8 @@
       const e = ctx.base ? `(${geoValue(v[n], '', ctx.unit)}) / (1 ${ctx.base})` : geoValue(v[n], '', ''); // (BG22: a number without a unit)
       s[n] = await numValue(e);
     }
+    // ((2.2.1, PG-4) a size with no value (the engine did not answer, or a text half typed) is not kept: asked again
+    if (!Object.keys(s).every((n) => isFinite(s[n]))) return s;
     if (headCache.size > 40) headCache.clear(); // await-ok: the cache's own size kept down; its entries are keyed by the sizes and units
     headCache.set(key, s);
     return s;

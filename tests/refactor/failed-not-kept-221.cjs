@@ -5,6 +5,7 @@
 //   FN-02  what the engine did answer is kept: asked once, for a function and for a name that is none
 //   FN-03  the guard: every value the page keeps after an await in a store of its own (store.set(key, value), store[key] = value) is in the list
 //          KEPT below, with what happens to an answer that did not come. A new one stops here until its reason is written
+//   FN-05  (PG-4) the derivative and the roots of a solid of revolution, the sizes of a tank with heads: asked again after no answer, kept after one
 //   FN-04  the guard finds one put in
 //   FN-05  the guard: "done" is not set to true by itself after an await (x.done = true: the lines of the notes kept an answer that did not come,
 //          FK-a). Other ways of keeping one in a part of an object are not seen here
@@ -28,7 +29,7 @@ const vmCode = fs.readFileSync(path.join(__dirname, '..', 'lib', 'page-vm.cjs'),
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;');
 const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page', 'core', 'module'])(require, page, core, {});
 function setup() {
-  const q = pageVm(root, 'en-US', 'dot', 'en', [], '\nengineReady = true;\nwindow.qa = { Bridge, inputNotes };', {});
+  const q = pageVm(root, 'en-US', 'dot', 'en', [], '\nengineReady = true;\nwindow.qa = { Bridge, inputNotes, revArc, revSolve, headSizes };', {});
   q.up = true; q.asks = [];
   q.Bridge.send = async (cmd, p) => {
     q.asks.push(cmd === 'calc' ? p.expr : cmd + ' ' + (p.kind || ''));
@@ -54,6 +55,27 @@ test('FN-02 what the engine answered is kept: asked once', async () => {
   assert.equal(q.asks.filter((x) => x === 'catalog functions').length, 1);
 });
 
+test('FN-05 a solid of revolution and a tank with heads: no answer is not kept, an answer is', async () => {
+  const q = setup();
+  q.up = true;
+  q.Bridge.send = async (cmd, p) => {
+    q.asks.push(p.expr);
+    if (q.up === 'slow') return { ok: true, timeout: true, result: '', messages: [] };
+    if (!q.up) return { ok: false, code: 'cancelled', error: 'The calculation was stopped', messages: [] };
+    return { ok: true, result: /solve/.test(p.expr) ? 'x = 1' : /diff/.test(p.expr) ? 'sqrt(1 + 4x^2)' : '2', messages: [] };
+  };
+  const ctx = { unit: '', base: '' };
+  for (const none of [false, 'slow']) {
+    const f = 'x^2 + ' + String(none), v = { r: none ? '3' : '4', a: '1' };
+    q.up = none;
+    assert.equal(await q.revArc(f), null); assert.equal((await q.revSolve(f)).length, 0); assert.ok(!(Object.values(await q.headSizes('k', v, ctx)).every(Number.isFinite)));
+    q.up = true;
+    const n0 = q.asks.length;
+    for (let i = 0; i < 2; i++) { assert.ok((await q.revArc(f)).L, 'the derivative, after ' + none); assert.equal((await q.revSolve(f)).length, 1); assert.deepEqual(Object.values(await q.headSizes('k', v, ctx)), [2, 2]); }
+    assert.equal(q.asks.length - n0, 4, 'asked once more, then kept');
+  }
+});
+
 // file and store → what is done with an answer that did not come
 const KEPT = {
   '0090 callKind': 'kept only when the engine answered (known)',
@@ -64,15 +86,15 @@ const KEPT = {
   '0170 catalogs': 'a list that did not come throws before it',
   '0210 exactCache': 'no answer: not kept; too long: kept with its time limit, asked again with a longer one',
   '0220 realPartsCache': 'no samples: returned before it',
-  '0240 revArcCache': 'OPEN (reported in handoff/reviews/qcalc-impl3-all.md, PG-4): null is kept too',
-  '0240 revSolveCache': 'OPEN (PG-4): [] is kept too',
+  '0240 revArcCache': 'no answer: not kept (PG-4)',
+  '0240 revSolveCache': 'no answer: not kept (PG-4)',
   '0260 realRegionCache': 'undefined (no answer): returned before it',
   '0260 encCache': 'made of the grid drawn',
   '0270 nums': 'not a cache: the numbers of this run',
   '0290 Q3.range': 'not a cache: the ranges typed',
   '0290 series[jb.si].rim': 'not a cache: the rims of this drawing',
   '0290 series[b].rim': 'not a cache: the rims of this drawing',
-  '0330 headCache': 'OPEN (PG-4): NaN is kept too',
+  '0330 headCache': 'only when every size has a value (PG-4)',
   '0380 tempFuncs': 'not a cache: a function the user defined, after the engine took it',
   '0460 memo().lines': 'not a cache: the line typed',
   '0460 TB.calc': 'no answer: not kept; too long: kept the second time (PG-3)',
