@@ -17,6 +17,11 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-23 08:23、レビュー担当）束 nn = review/integ-221-nn d192d04f：木の S1〜S4（S4 は ca845c1b）＋ NG-69〜80 ＋ 画面の直し ＋ エンジンの 7 つ ＋ answer-forms ＋ 探す試験（M1・M2）。** これが 2.2.1 の全部の部品が初めてそろった束。CI と全体試験の試し（51196518433）を流している。木の仕事の基点はこれにする。
+  - 合わせる時に変えた物：tree-known.json から NG-24・27・28・30・41〜44・74〜76 を外した。giac-no-store の `integrate(x==2,x)` は、木が == を = と読むので「送る」側へ（= は Giac に何も残さない）。核の上限は S5 まで 400,000（今 396,158）。lex.test に basePoint の試験（生き残った変異 3 つ）。
+  - jj の全体試験の試し（51181167373）：不合格 29、全部が前の 42 の中か DL06。どれも nn では直っているはず。
+  - 分担：**QCalc実装** = NG-82〜85（D-140）、画面の側の避け方 NG-18・19・subtract を外せるか。**QCalc実装2** = refactor/one-parser-fx-221（ca845c1b の見直し、exParse、道具で断る式を減らす、式を読む所の一覧）。**QCalc実装3** = fix/giac-own-221（NG-62）、その後 20 万桁と速さの比べ。**QCalc実装4** = test/tree-search-221（新しい種、度を多め、M4）。**QCalc実装5** = 木での random walk（基点を nn にする）。
+  - 木なしの控え：束 kk a3ff0c76（CI 中）。
 - **（12-23 07:28、レビュー担当）オーナーの決定（D-139）：2.2.1 は、新しい読み方（S1〜S4）とエンジンの 7 つのパッチまで入れて出す。見つけた不具合は「低」も全部 2.2.1 で直す（線は引かない）。** 区切り：全部直り、全体試験の不合格 0、探す試験を新しい種で 1 回ずつ流して新しい不具合 0。S5 は区切りの条件に入れない。
   - 束 kk = review/integ-221-kk 21c07b6e（木なし：ii ＋ answer-forms ＋ seeded-tests ＋ tree-settings）。CI が全部合格したら integration/2.2.1 にする。
   - **束 ll = review/integ-221-ll 047997a7（木あり：jj ＋ refactor/one-parser-221 3222347c ＋ kk）。手元の CI の段は全部合格。木の仕事の基点はこれにする。** 0030 の衝突は、QCalc実装2 の said・typedDefs と QCalc実装5 の asked・answerForm を両方使う形に直した（見直しを QCalc実装5 に）。
