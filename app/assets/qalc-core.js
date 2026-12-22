@@ -2016,7 +2016,7 @@ function fourthRoot(s) {
         return s;
     const close = closers(s), starts = [], ends = [], known = new Map();
     for (const g of Array.from(s.matchAll(/∜/g)).reverse()) {
-        const i = g.index, k = runEnd(RUN_SPACE, s, i + 1), op = s[k] === '(' && close[k] === -1 ? null : operandAt(s, k, close, known);
+        const i = g.index, k = runEnd(RUN_SPACE, s, i + 1), op = operandAt(s, k, close, known);
         known.set(i, op ? op[1] : -1);
         if (op) {
             starts.push({ at: i, del: k - i, ins: 'root(' });

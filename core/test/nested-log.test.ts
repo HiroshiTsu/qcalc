@@ -3,6 +3,7 @@
 //   SY-01  what is sent to the engine, case by case
 //   SY-02  300 nestings made at random: with and without brackets the same is sent
 //   SY-03  what was right stays as it was
+//   SY-06  with nothing after it, as typed
 // The answers of the real engine for the same inputs: handoff/integration/fix-nested-log-221.md.
 // node --test core/test/nested-log.test.ts
 import { test } from 'node:test';
@@ -41,6 +42,8 @@ test('SY-05 the powers belong to what they are on', () => all([
   ['∜16²', 'root(16², 4)'], ['∜16^2', 'root(16^2, 4)'], ['∜x^2', 'root(x^2, 4)'], ['∜∜16²', 'root(root(16², 4), 4)'],
   ['log₂(8)²', 'log(8, 2)²'], ['log₂ (8)^2', 'log(8, 2)^2'], ['∜(16)²', 'root((16), 4)²'], ['log₂ 8 ^ 2', 'log(8, 2) ^ 2'], ['log₂ 8^', 'log(8, 2)^'], ['log₂ 8^ 2', 'log(8^ 2, 2)'], ['log₂ 5!', 'log(5, 2)!'], ['log₂ 5²!', 'log(5², 2)!']
 ]));
+// (a row with nothing after it stays as it was typed: the engine says what is wrong with it)
+test('SY-06 roots and logs without an operand, and a bracket that does not close', () => all(['∜∜', '∜', '∜ ', 'log₂ log₃ ', 'log₂ log₃', 'log₂ ∜', '1+∜∜', 'log₂ log₃ log₅ ', '∜(16', 'log₂ (8', '2+∜∜∜'].map((t) => [t, t])));
 test('SY-04 200,000 characters, in time', () => {
   const t = process.hrtime.bigint();
   S.toEngine('√'.repeat(100000) + 'log₂ 8'); S.toEngine('log₂ '.repeat(40000) + '8'); S.toEngine('log₂ 8' + '^2'.repeat(100000)); S.toEngine('∜'.repeat(100000)); S.toEngine('8^log₂ '.repeat(20000) + '8'); S.toEngine('log₂ √'.repeat(20000));

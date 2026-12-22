@@ -73,7 +73,7 @@ async function walk(browser, cfg) {
     try {
       await home(H.page);
       if (await s.run(H) === false || s.quiet) continue;
-      if (shots) await H.page.screenshot({ path: path.join(shots, cfg.replace(/\//g, '-') + '_' + s.id + '.jpg'), type: 'jpeg', quality: 60 });
+      if (shots) await H.page.screenshot({ path: path.join(shots, cfg.replace(/[^\w.-]+/g, '-') + '_' + s.id + '.jpg'), type: 'jpeg', quality: 60 });
       a = await measure(H.page, { tap: s.tap !== false && !cfg.includes(':'), few: s.long, hist: s.id === 'calc' || /^hist-s/.test(s.id) });
     } catch (e) { R[s.id] = { error: String(e.message).split('\n')[0] }; continue; }
     R[s.id] = a;
@@ -86,7 +86,7 @@ async function walk(browser, cfg) {
       if (m.url) { await G.page.goto(BASE + m.url); await sleep(1500); }
       if (m.run) await m.run(G);
       await sleep(600);
-      if (shots) await G.page.screenshot({ path: path.join(shots, cfg.replace(/\//g, '-') + '_' + id + '.jpg'), type: 'jpeg', quality: 60 });
+      if (shots) await G.page.screenshot({ path: path.join(shots, cfg.replace(/[^\w.-]+/g, '-') + '_' + id + '.jpg'), type: 'jpeg', quality: 60 });
       R[id] = await measure(G.page, { tap: !cfg.includes(':') });
       await G.ctx.close();
     } catch (e) { R[id] = { error: String(e.message).split('\n')[0] }; }

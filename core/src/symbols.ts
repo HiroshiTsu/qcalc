@@ -593,7 +593,7 @@ function fourthRoot(s: string): string {
   if (s.indexOf('∜') === -1) return s;
   const close = closers(s), starts: Edit[] = [], ends: Edit[] = [], known = new Map<number, number>();
   for (const g of Array.from(s.matchAll(/∜/g)).reverse()) {
-    const i = g.index, k = runEnd(RUN_SPACE, s, i + 1), op = s[k] === '(' && close[k] === -1 ? null : operandAt(s, k, close, known);
+    const i = g.index, k = runEnd(RUN_SPACE, s, i + 1), op = operandAt(s, k, close, known); // (a bracket that does not close: null there)
     known.set(i, op ? op[1] : -1);
     if (op) { starts.push({ at: i, del: k - i, ins: 'root(' }); ends.push({ at: op[1], del: 0, ins: ', 4)' }); }
   }
