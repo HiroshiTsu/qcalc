@@ -31,7 +31,7 @@ const FORMS = ['2x^2', 'x^2(x+1)', 'sin(x)cos(x)', 'x sin(x)', 'sin(x) x', 'e^2x
         const f = Array.from(p.querySelectorAll('input, textarea')).filter((x) => x.offsetParent);
         for (const i of Object.keys(vals)) { f[i].value = vals[i]; f[i].dispatchEvent(new InputEvent('input', { bubbles: true })); }
         let t = '', n = 0;
-        for (let i = 0; i < 60 && n < 5; i++) { await w(250); const u = Array.from(p.querySelectorAll('.it-out, .it-msg')).filter((x) => x.offsetParent).map((x) => x.innerText).join(' '); n = u === t && u ? n + 1 : 0; t = u; }
+        for (let i = 0; i < 60 && n < 5; i++) { await w(250); const u = Array.from(p.querySelectorAll('.it-out, .it-msg')).filter((x) => x.offsetParent).map((x) => x.innerText).join(' '); n = u === t && u ? n + 1 : 0; t = u; } // text-ok: the output compared with that of a moment before (it has settled), no word looked for
         return t.replace(/\s+/g, ' ');
       }, [k, vals]);
     };
