@@ -35,13 +35,28 @@
   // { t: 'list', a: […] } { t: 'cmp', op, a, b }
   const SIGN = { '=': '=', '≠': '!=', '≤': '<=', '≥': '>=', '<': '<', '>': '>' };
   const INVERSE = { sin: 'asin', cos: 'acos', tan: 'atan', sec: 'asec', csc: 'acsc', cot: 'acot', sinh: 'asinh', cosh: 'acosh', tanh: 'atanh' };
-  function read(s) {
-    const n = window.QalcCore.tree.parse(s);
+  // ((2.2.1, NG-62) the user's functions and variables: Giac has neither, so what they stand for goes in their place, or there is no request (write.ts
+  // opened). Until then f went as a letter, f·x, and q as the unknown 'q': integrate(q e^(−x), 0, ∞) with q := √2 was 'q', sum(k^n, 0, ∞, n) with
+  // k := −3, which diverges, 1/(1 − 'k'))
+  const MAX_OPEN = 200; // (h(x) := g(x) + g(x), g the same of another …: each one more than doubles the text; f of itself)
+  let opens = 0;
+  function own(n) {
+    const o = window.QalcCore.write.opened(n);
+    if (o === undefined) return null;
+    if (!o || ++opens > MAX_OPEN) no();
+    return Object.assign({}, of(o.tree), { from: o.letters });
+  }
+  // (v: the variable that the part of an expression stands under: x in the e^(−x) of integrate(e^(-x), 0, 1, x), also where x := 5)
+  function read(s, v) {
+    const t = window.QalcCore.tree.parse(s), n = v ? window.QalcCore.write.free(t, v) : t;
+    opens = 0;
     return n.k === 'other' || n.k === 'refused' ? no() : of(n);
   }
   const bin = (op, a, b) => ({ t: 'bin', op, a, b });
   const num = (v) => ({ t: 'num', v });
   function of(n) {
+    const its = own(n);
+    if (its) return its;
     switch (n.k) {
       case 'num': return /^0[xbo]/i.test(n.text) ? no() : num(n.text.replace('−', '-').replace('E', 'e'));
       case 'name': {
@@ -162,19 +177,21 @@
   const isLetter = (q) => q.t === 'sym' && /^[A-Za-z]$/.test(q.v) && q.v !== 'e' && q.v !== 'i';
   // (where each function has its variable among its arguments)
   const NAMED = { diff: () => 1, integrate: (n) => (n === 2 ? 1 : 3), sum: () => 3, product: () => 3, limit: () => 2, solve: () => 1, laplace: () => 1, ilaplace: () => 1 };
-  function letters(q, got = new Set(), used = new Set()) {
+  function letters(q, got = new Set(), used = new Set(), from = new Set()) {
     if (isLetter(q)) got.add(q.v);
+    for (const l of q.from || []) from.add(l);
     if (q.t === 'call' && has(NAMED, q.f)) {
       const l = q.a[NAMED[q.f](q.a.length)], v = l ? (isLetter(l) ? l.v : null) : q.f === 'limit' ? 'x' : freeLetter(q.a[0]);
       if (v) used.add(v);
     }
-    for (const c of [].concat(q.a || [], q.b || [])) letters(c, got, used);
+    for (const c of [].concat(q.a || [], q.b || [])) letters(c, got, used, from);
     return got;
   }
   function freeLetter(q) {
-    const used = new Set(), got = letters(q, new Set(), used);
+    const used = new Set(), from = new Set(), got = letters(q, new Set(), used, from);
     const first = (l) => ['x', 'y', 'z'].find((v) => l.includes(v)) || (l.length > 1 && (l.includes('n') || l.includes('C')) ? null : l.sort()[0] || 'x');
     const all = Array.from(got), v = first(all);
+    if (from.size && first(all.filter((l) => !from.has(l))) !== v) return null; // ((NG-62) y only in what f stands for: not sure to be the engine's variable)
     return all.length < 2 || !used.size || first(all.filter((l) => !used.has(l))) === v ? v : null;
   }
   const free = (q) => freeLetter(q) || no();
@@ -292,12 +309,12 @@
   }
   // (a matrix with ";" between the rows as the rows it has: until 2.2.1 eigenvalues([2 1; 1 3]) was not asked of Giac)
   const plain = (expr) => window.QalcCore.lex.matrixRows(String(expr || '')).trim();
-  function toGiac(expr) {
+  function toGiac(expr, v) {
     const s = plain(expr);
     // ((2.2.1 stage 4, K7) what Giac is not asked for, one rule with the page's casKind: QalcCore.lex.giacRefused (:=, a text in quotes,
     // also in '' as the engine reads it, #, to, °, %, ;, and "=>" and "=<", which store in Giac: RF-1 of the review of 12-21, K2)
     if (!s || s.length > 2000 || window.QalcCore.lex.giacRefused(s)) return null;
-    try { return write(read(s)).s || null; } catch (e) { if (e instanceof NoRead) return null; throw e; }
+    try { return write(read(s, v)).s || null; } catch (e) { if (e instanceof NoRead) return null; throw e; }
   }
 
   // ((2.1.0, feature/cas-rules, D-024, D-028; PoC-11; R-9 of the review of 12-13) definite integrals Giac leaves as they are, worked out
@@ -408,7 +425,8 @@
     // ((feature/cas-rules) a derivative of ψ (Psi(x, n): trigamma …) the engine has no function for: not passed on
     if (/\bPsi\([^()]*(\([^()]*\)[^()]*)*,/.test(s)) return { none: 'unread' };
     if (/\bbounded_function\b/.test(s)) return { none: 'nolimit' };
-    if (/\bundef\b|\?/.test(s)) return { none: 'undef' };
+    // (infinity without a sign: Giac's infinity of no direction, 1/x at 0, Σ (−3)ⁿ; +infinity and -infinity have one. The page looks for the sign: casSigned)
+    if (/\bundef\b|\?/.test(s) || /(?:^|[^-+\w])infinity\b/.test(s)) return { none: 'undef' };
     if (/^list\[\s*\]$|^\[\s*\]$|^\{\s*\}$/.test(s)) return { none: 'empty' };
     s = s.replace(/^list\[/, '[');
     s = s.replace(/(\d\.?)[eE]([-+]?)(\d+)(?![\w.])/g, (m, d, g, k) => d + '*10^(' + (g === '-' ? '-' : '') + k + ')'); // ((CA-6) 1.2e10: e10 was read as a name, and the answer lost)
@@ -420,7 +438,7 @@
       if (vals.every((x) => /^-?\d+(?:\.\d+)?$/.test(x))) vals.sort((p, q) => parseFloat(p) - parseFloat(q));
       s = '[' + vals.join(',') + ']';
     }
-    s = s.replace(/[+]?infinity\b/g, (m, o, all) => '∞').replace(/-∞/g, '−∞');
+    s = s.replace(/\(\+infinity\)!/g, '+infinity').replace(/[+]?infinity\b/g, '∞').replace(/-∞/g, '−∞');
     s = s.replace(/\bGamma\(/g, 'gamma(').replace(/\bZeta\(/g, 'zeta(').replace(/\bPsi\(/g, 'digamma(').replace(/\bBeta\(/g, 'beta(').replace(/\bsign\(/g, 'sgn(')
       .replace(/\bsurd\(/g, 'root(').replace(/\blog\(/g, 'ln(').replace(/\bHeaviside\(/g, 'heaviside(').replace(/\bDirac\(/g, 'dirac(')
       // ((2.1.0, feature/cas-rules) the dilogarithm and Euler's constant of the rules: the engine's Li(2, z) and euler

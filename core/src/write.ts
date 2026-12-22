@@ -3,7 +3,7 @@
 import { bodyOf } from './forms.ts';
 import { parse, other, unread, mapped, type Tree, type Factor } from './tree.ts';
 import { isWhole } from './functions.ts';
-import { ownBody, ownWhole } from './symbols.ts';
+import { ownBody, ownFunction, ownValue, ownWhole } from './symbols.ts';
 import { lettersBefore, WHOLE, LIMITS, VARIABLE_AT, inWord, LETTERS, isUnit, type LetterRead } from './vars.ts';
 
 /** What is said of an expression beside its text: read: the functions whose variable was written second and is put in its place (integrate(f, x, 0, 1)); variable: the letters read as the
@@ -121,7 +121,7 @@ function runOn(x: readonly Factor[], v: string): readonly Factor[] {
   return [...x.slice(0, at), ...letters, { op: '×', v: { k: 'call', name: w.name.slice(n), args: [arg], bare: true, a: w.a + n, b: last.b } }, ...x.slice(to)];
 }
 // n with the letter v an unknown wherever it stands (2t, πt, xt)
-function free(n: Tree, v: string): Tree {
+export function free(n: Tree, v: string): Tree {
   if (n.k === 'call') { // (aln(a) with the variable a: a · ln(a))
     const i = lettersBefore(n.name, '('), f = n.name.slice(i), args = n.args.map((x) => free(x, v));
     return i && n.name.slice(0, i).includes(v) ? { k: 'prod', side: true, x: Array.from(n.name.slice(0, i)).map((c, j): Factor => ({ op: j ? '×' : '', v: { k: 'name', name: c, as: c === v ? 'unknown' : 'word', a: n.a, b: n.b } })).concat({ op: '×', v: { ...n, name: f, args } }), a: n.a, b: n.b } : { ...n, args };
@@ -205,6 +205,43 @@ function putIn(n: Tree, params: readonly string[], values: readonly Tree[]): Tre
   if (n.k !== 'name') return mapped(n, f);
   const i = n.as === 'const' ? -1 : params.indexOf(n.name);
   return i < 0 ? n : { k: 'group', x: values[i], a: n.a, b: n.b };
+}
+// the names in n
+const namesIn = (n: Tree): readonly Extract<Tree, { k: 'name' }>[] => (n.k === 'name' ? [n] : parts(n).flatMap(namesIn));
+const binds = (n: Tree): boolean => (n.k === 'call' && (BOUND.has(n.name) || !!VARIABLE_AT[n.name])) || parts(n).some(binds);
+// sin(\x rad), as the engine writes the sin of a definition made in radians: sin(\x). (One in degrees keeps its deg, a unit: not for Giac)
+const TRIG = /^(?:arc)?(?:sin|cos|tan|sec|csc|cot)$/;
+const radians = (n: Tree, inside: boolean): Tree => (n.k === 'name' && n.name === 'rad' && n.as === 'word' && inside ? { k: 'num', text: '1', a: n.a, b: n.b } : mapped(n, (x) => radians(x, inside || (n.k === 'call' && TRIG.test(n.name)))));
+/** A name of the user's own with what it stands for in its place, for Giac, which has neither the functions nor the values (NG-62): f(t) as f's expression with t in it, q as its value;
+ * letters: the unknowns that come with it. null where that is not sure to be what the engine works out: a unit in it (5 g), a letter given a value since, a variable of its own that an argument
+ * could be taken for (f(x) := integrate(x t, t, 0, 1), f(t)). undefined: not the user's own */
+export function opened(n: Tree): { readonly tree: Tree; readonly letters: readonly string[] } | null | undefined {
+  const f = n.k === 'call' && ownFunction(n.name) ? n : null;
+  if (!f && !(n.k === 'name' && (n.as === 'own' || (n.as === 'word' && ownFunction(n.name))))) return undefined;
+  const b = f ? bodyOf(f.name) : null, value = n.k === 'name' && n.as === 'own' ? ownValue(n.name) : null, text = b ? b.expr : value, params = b ? b.params : [];
+  if (text === null || (f && (f.inverse || f.base !== undefined || params.length !== f.args.length))) return null;
+  const read = parse(text);
+  if (read.k === 'other' || read.k === 'refused') return null;
+  const t = radians(read, false);
+  const names = namesIn(t).filter((x) => x.as !== 'const' && !params.includes(x.name));
+  if (names.some((x) => (x.as === 'word' && !/^[xyz]$/.test(x.name)) || x.as === 'ans' || (x.as === 'own' && /^[xyz]$/.test(x.name)))) return null;
+  if (f && binds(t) && f.args.some((x) => namesIn(x).some((y) => y.as !== 'const'))) return null;
+  const tree = f ? putIn(t, params, f.args) : t;
+  return { tree, letters: names.filter((x) => x.as === 'unknown' || x.as === 'word').map((x) => x.name) };
+}
+/** typed with the expressions and the values of the user's own that it uses after it: what is looked for in it (a sin in degrees) is found in them too. */
+export function withOwn(typed: string): string {
+  const seen = new Set<string>();
+  let out = typed;
+  (function add(s: string): void {
+    for (const [w] of s.matchAll(/[\p{L}_][\p{L}\p{N}_]*/gu)) for (let i = 0; i < w.length; i++) for (const n of i ? [w.slice(i)] : [w].concat(Array.from(w))) {
+      if (seen.has(n)) continue;
+      seen.add(n);
+      const b = bodyOf(n), t = b ? b.expr : ownValue(n);
+      if (t) { out += ' ' + t; add(t); }
+    }
+  })(typed);
+  return out;
 }
 function written(n: Extract<Tree, { k: 'call' }>, w: Where): Tree | null {
   if (!w.diff || w.deep > 7 || ownBody(n.name) === null) return null;
