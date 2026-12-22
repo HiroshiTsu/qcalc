@@ -9,6 +9,7 @@
 //   MV18–MV20 the engine's own order, as before: sum(x^2, 1, 10), integrate(x^2, 0, 1), limit(f, 0, x, 1)
 //   MV24–MV34 under a root without brackets: its powers, and for √ and ∛ the factors with no space (√2x is √(2x); it was drawn √2 x)
 //   MV40–MV48 %, ° and ′ after a power are of the power, not of its exponent (16^2% is (16²)%; it was drawn 16 to the power of 2%); ! is of the exponent
+//   MV49–MV53 an exponent with a sign ends as one without (10^-3 x is (10^−3)·x; it was drawn 10 to the power of −3x)
 // Usage, from the root of the repository: node tests/mathview/reading.cjs [app/assets/mathview.js]
 'use strict';
 const fs = require('node:fs');
@@ -60,7 +61,12 @@ const CASES = [
   ['MV45', '2^(3%)', '2^(3 × percent)', '2^{3\\%}'],
   ['MV46', '2^√4%', '2^sqrt(4 × percent)', '2^{\\sqrt{4\\%}}'],
   ['MV47', '2^3!%', '(2^factorial(3)) × percent', '\\left(2^{3!}\\right)\\%'],
-  ['MV48', '2^3!', '2^factorial(3)', '2^{3!}']
+  ['MV48', '2^3!', '2^factorial(3)', '2^{3!}'],
+  ['MV49', '10^-3 x', '(10^−3) × x', '10^{-3}\\,x'],
+  ['MV50', '2^-3x', '(2^−3) × x', '2^{-3}\\,x'],
+  ['MV51', '2^-3^2', '2^(−(3^2))', '2^{-3^{2}}'],
+  ['MV52', '2^-(3x)', '2^−(3 × x)', '2^{-\\left(3x\\right)}'],
+  ['MV53', '−2x^2', '−2 × x²', '-2x^{2}']
 ];
 let passed = 0, failed = 0;
 for (const [id, expr, reading, want] of CASES) {
