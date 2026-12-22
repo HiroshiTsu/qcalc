@@ -61,6 +61,12 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 11:5x、レビュー担当）確かめの枝は review/integ-221-g。** review/integ-221-e・f の代わり（f は UD-a が見つかったので使わない）。
+  - 入っているもの：2 つ目の束の全部、fix/mem-refs-221、fix/details-line-221、fix/form-preview-221、fix/note-angle-221、fix/ui-221（b6d9a687）、feature/ui-221（9c990658）。
+  - **fix/undo-defs-221 は外した**（UD-a・UD-b）。QCalc実装3 が同じ枝で直す（FK-a より先）。
+  - **分け方の変更（オーナーの了承）：page/app の 0180〜0370（グラフ・3D・図形）の見直しは、QCalc実装4 から QCalc実装2 へ移した。** 記録は review/qcalc-impl2-all。PG-4 は QCalc実装4 のまま。QCalc実装4 は道具のスクリプトを続ける。QCalc実装2 の直しの別の目は、レビュー担当。
+  - **CI：束に入った枝と、記録だけの枝の重なった試験は、2.2.1 を出すまでレビュー担当が取り消す（オーナーの了承）。** 今回：feature/ui-221、fix/ui-221、fix/form-preview-221、fix/mem-refs-221、fix/details-line-221、review/qcalc-impl5-ui。流し直さなくてよい。
+  - QCalc実装5 へ：page/app で document.dispatchEvent を使ったので、node の試験の代わりの画面（tests/lib/page-vm.cjs）に足した。6 本の 22 件が止まっていた。push の前に tests/refactor の試験も流してください。
 - **（12-22 11:4x、レビュー担当）確かめの枝は review/integ-221-f（0c76f09c）に進めた。** review/integ-221-e の中身を全部含む。
   - 足したもの：fix/mem-refs-221、fix/details-line-221、fix/form-preview-221、fix/note-angle-221、fix/undo-defs-221（レビュー担当が差分を読んだ。QCalc実装2 の見直しは続けている）。
   - review/integ-221-e の I1〜I4 が 2 つ落ちたのは、レビュー担当が足した test-failed-kept221 の接続先の渡し方の違い（製品の不具合ではない）。直した。一覧に足す試験は、接続先を BASE から読むこと（読まない試験は止める）。
