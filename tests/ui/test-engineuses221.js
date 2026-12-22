@@ -184,6 +184,7 @@ const sorted = (o) => JSON.stringify(o && typeof o === 'object' ? Object.keys(o)
         // (ub was defined by the line deleted: the engine still has it)
         C.check(id, 'line 1 deleted while = waits: nothing changed, still editing with bq := 5; = again: 5 and 50', held > 0 && kept && !see.asked && see.editing && see.field === 'bq := 5' && JSON.stringify(out.again) === JSON.stringify([['bq := 5', '5'], ['bqub + 0', '50']]), out);
       } else {
+        if (what === 'typed' && see.editing) { await D.page.evaluate(() => document.querySelector('#hist-edit .hedit-cancel').click()); await sleep(500); } // (still editing: stopped, so that bq + 0 is a new line)
         out.bq = (await D.calc('bq + 0')).result;
         C.check(id, what === 'typed' ? '99+1 typed while = waits stays in the field; the lines and bq as they were' : 'Cancel while = waits: no question after it; the lines and bq as they were',
           held > 0 && kept && !see.asked && String(out.bq) === '3' && (what === 'typed' ? field === '99+1' : !see.editing), out);

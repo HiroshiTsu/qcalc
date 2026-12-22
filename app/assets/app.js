@@ -10781,7 +10781,7 @@
     // then the ans given was left: 5, ansπ, 100, line 1 edited to 6, and ans + 0 was 6, not 100)
     let moved = false;
     if (u.hidden.indexOf(1) >= 0) { const k = ansIdx(i, 1), a = k >= 0 ? ansBack(history[k]) : null; if (a) { await Bridge.send('set_ans', a); moved = true; } }
-    const opts = optsFor(expr, lineOpts(history[i]));
+    const opts = optsFor(expr, lineOpts(target));
     let r;
     try {
       r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.commit('calc', { expr: ex, opts, timeout: timeLimit() * 1000, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts)), rx.notes); // ((2.1.0, LOW-5) and Giac
@@ -10933,7 +10933,8 @@
     // ((2.2.0, ChatGPT's 2nd review, QRF-63) the answer comes back after the field was typed in again, the line deleted or another one
     // edited: the history and what was typed stay, and the names it touched are as the history has them (until then the field was emptied,
     // and 99 typed meanwhile was lost)
-    if (raw !== undefined && (!histEdit || histEdit.h !== h || !history.includes(h) || !exprEl.gen.current(fg))) {
+    const left = () => raw !== undefined && (!histEdit || histEdit.h !== h || !history.includes(h) || !exprEl.gen.current(fg));
+    if (left()) {
       await engineAsHistory(false, new Set([defName(h.expr), defName(typed)].filter(Boolean)));
       return;
     }
@@ -10948,7 +10949,17 @@
     // lines below were saved while the question was open (closed then: 4 and 3, with no note). Cancel: nothing changes, the line is still
     // edited with the new expression in the field; the history changed meanwhile: the same. The lines below get the note first, and lose it
     // as they are worked out again
+    const below = history.slice(i);
     const deps = await editDependents(i, new Set(names));
+    // ((2.2.1, T2b-6, the reviewer 12-22 09:14) the same check again after this wait (the engine asked about the lines below): the field
+    // typed in, Cancel, or the lines moved (one above deleted): nothing changes, and the engine is as the history has it. Until then the
+    // text typed was emptied, the question came after Cancel, and with a line above deleted the lines below kept old answers with no word
+    const gone = left();
+    if (gone || history.indexOf(h) !== i || below.some((x, k) => history[i + k] !== x)) {
+      await engineAsHistory(isAnsNow(h), touched);
+      if (!gone) toast(tr('t.nothing-changed-still.47ff6e', 'Nothing changed: still editing the line', '何も変えていません（直している途中に戻しました）'), 2500);
+      return;
+    }
     const depLines = deps.map((j) => history[j]);
     let done = 0, stopped = 0, a = null, loopToast = false;
     if (deps.length) {
