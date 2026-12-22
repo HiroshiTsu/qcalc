@@ -75,12 +75,17 @@
   // may the brackets around a single thing go, with the characters before and after them? Not after a name, a number, ")" or "]" (a function, a
   // product), nor after a root (√(2)^2 is not √2^2, √(2²)); nor before what would run on into it (x^(2)3 is x²·3, not x^23; (f)(2) is not f(2))
   const mayDrop = (before, after) => !(joins(before) || (before !== '' && ')]√∛∜'.includes(before))) && !(joins(after) || after === '.' || after === '(');
+  // and across a space (l: what is before it, r: after it; none: ''): the engine joins digits, and takes e into a number of base 16 (2 2^x is 22^x, 0x1F e
+  // 0x1Fe), so a bracket after a name or a number stays, and that of a number before another number
+  const apart = (l, cs, r) => !joins(l) && !((DIGIT.test(r) || r === '.') && !LETTER.test(cs[0]));
   // is e one word, \foo or 12.5 or abc: what a power after it takes whole?
   const oneWord = (e) => chars(e).length > 0 && chars(e).every((c) => LETTER.test(c) || (e[0] !== '\\' && (c === '.' || DIGIT.test(c))));
   // e without the one pair of brackets around all of it (as paren made it)
   const inside = (e) => (e.startsWith('(') && e.endsWith(')') ? e.slice(1, -1) : e);
   // the letters and digits of e alone, to compare it (an exponent −1) or to make a name of it (x_{1})
   const plain = (e) => e.replace(/[()\s]/g, '');
+  // the character after the spaces at one side of t[i] (d: −1 or 1), '' when there is no space
+  const beyond = (t, i, d) => { let k = i + d; while (t[k] === ' ') k += d; return k === i + d ? '' : t[k] || ''; };
   // the expression read (toExpr) as the field shows it: × for *, √( for sqrt( (as the key √ types it), and no brackets around a single thing where
   // they hold nothing more (((1)/(4)) is (1/4), x^(2) is x^2)
   function tidy(e) {
@@ -91,7 +96,9 @@
       for (let i = 0; i < t.length;) {
         let j = i + 1;
         if (t[i] === '(') while (j < t.length && t[j] !== '(' && t[j] !== ')') j++;
-        const esc = t[i + 1] === '\\', drop = t[i] === '(' && t[j] === ')' && single(t.slice(i + (esc ? 2 : 1), j), esc) && mayDrop(t[i - 1] || '', t[j + 1] || '');
+        const esc = t[i + 1] === '\\', cs = t[i] === '(' && t[j] === ')' ? t.slice(i + (esc ? 2 : 1), j) : [];
+        // (what is before it as written out: a bracket dropped just before leaves its digit there, x^(2) (3))
+        const drop = single(cs, esc) && mayDrop(out[out.length - 1] || '', t[j + 1] || '') && apart(beyond(out, out.length, -1), cs, beyond(t, j, 1));
         if (drop) { for (let k = i + 1; k < j; k++) out.push(t[k]); i = j + 1; changed = true; } else out.push(t[i++]);
       }
       t = out;

@@ -1,6 +1,8 @@
 // refactor/brackets-221 (2.2.1): the brackets of what the textbook input reads (app/assets/mltex.js): one place decides which may go.
 //   BR01  the brackets around one number or one letter that hold nothing more go, the others stay (as before the refactoring)
 //   BR02  no other place of the page takes a bracket away: mlTidy is not in the page, and outside its section mltex.js cuts none from a text
+//   BR03  a bracket after a space stays beside a name or a number, and before a number: (2) 2^x was put in the field as 2 2^x, which the engine reads 22^x
+//         and the page refuses; 0x1F (2) as 0x1F 2
 // node --test tests/refactor/brackets-221.cjs, on another tree: node tests/refactor/brackets-221.cjs <tree>
 'use strict';
 const vm = require('node:vm');
@@ -22,3 +24,6 @@ test('BR02 one place', () => {
   assert.ok(!/function mlTidy/.test(T.read('app/assets', 'app.js')));
   assert.equal(tidy(toExpr('\\frac{x}{2}').expr), '(x/2)');
 });
+test('BR03 across a space', () => same([
+  ['(2) 2^(x)', '(2) 2^x'], ['x^(2) (3)', 'x^2 (3)'], ['0x1F (2)', '0x1F (2)'], ['0x1F (e)', '0x1F (e)'], ['e (x)/e x', 'e (x)/e x'], ['2  (3)', '2  (3)'],
+  ['(x) 3', 'x 3'], ['(2) x', '2 x'], ['(1) + (2)', '1 + 2'], ['sin(x) (y)', 'sin(x) y'], ['(4) 0x1E', '(4) 0x1E']]));
