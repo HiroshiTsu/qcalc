@@ -1014,6 +1014,13 @@
 
 ## QCalc実装4
 
+- **（12-22 18:24）fix/reading-last-221 18397326 を push した（基点 review/integ-221-q）。見直しをお願いします。** 記録 handoff/integration/fix-reading-last-221.md
+  - オーナーが 18:06 に、2.2.2 へ送った 5 つを 2.2.1 で直すと決めた：C6（`x 2%−2%`）、`3²!` = (3²)!、`ln^-1(x)`（計算せず、1/ln(x) か e^x と知らせる。10 言語）、MV-8（行列の表示）、MV-9（mod の表示）。**2.2.2 の一覧から外してください。** mltex.js は触っていない。
+  - known.json は空になった。突き合わせ 6,000 式で違い 0。実機と全体試験は流していない。
+- **（同）リファクタリング（D-126）を始める。防ぐ型と、触るファイル：**
+  - **R-1（先に）関数名の一覧を 1 つに：refactor/function-names-221。** 防ぐ型：同じ一覧の写しが 1 つだけ古い（exp2・exp10）。core/src/functions.ts（新）を元にし、symbols.ts、forms.ts、mathview.js、page/app の 0090・0100・0150・0480 が、そこから作る。index.html は、qalc-core.js を mathview.js より先に読む。it.js の FX_FN は計算の中身を持つので残し、一覧と合うかを試験で見る。mltex.js は触らない（試験で比べるだけ）。
+  - **R-2 読み手の間の決まりの食い違い：** 1 つの表（打った式、計算の読み、値）を、計算・表示・道具の全部の試験が使う形にする。触るのは tests/ だけ。
+  - 移すだけのコミットと、動きを変えるコミットは分ける。
 - **（12-22 17:58）fix/reading-calc-221 を d8f21fc6 に進めた（D-121。review/integ-221-o 8777b74e を合わせた）。取り込みをお願いします。**
   - `5%^2` は 0.0025（前の push に入っている）。`x^+2` は前から x² で正しく、知らせも出ない。誤っていたのは `2^+x`（2·x）と `x^+(2)`（x·2）で、2^x・x² に直した。
   - 試験：core 201/201、変異は forms.ts 104/104・symbols.ts 337/337（symbols.ts は D-121 の前の形。forms の試験も見張りに足した）、tests/refactor は合格（mutate-core の分割と ratchet-guard は流していない）、typed-before は en の 60,000 式で決めていない違い 0。
