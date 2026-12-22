@@ -47,8 +47,8 @@ async function look(W, tree) {
   const symbolic = tree.k === 'anti' || tree.k === 'derivx', x = !symbolic && free(tree, 'x');
   // (x of a sum and x of its own in one expression: x is given its value for the whole here, "where x = 1.7")
   if ((x || tree.a.some((c) => symbolic && binds(c, 'x'))) && binds(tree, 'x') && !(symbolic && !tree.a.some((c) => binds(c, 'x')))) return { typed, is: 'unclear' };
-  if ((K ? !tree.a.length : ['num', 'var', 'const', 'ref'].includes(tree.k)) || (D.needs && !D.needs(tree)) || (symbolic && DOOR !== 'calc')) return { typed, is: 'unclear' };
-  if (!D.oneWay && (!KIND || KIND === 'deg') && !barsClear(typed)) return { typed, is: 'unclear' };
+  if ((K ? !tree.a.length && tree.k !== 'form' : ['num', 'var', 'const', 'ref'].includes(tree.k)) || (D.needs && !D.needs(tree)) || (symbolic && DOOR !== 'calc')) return { typed, is: 'unclear' };
+  if (!D.oneWay && (!KIND || KIND === 'deg' || KIND === 'forms' || KIND === 'names') && !barsClear(typed)) return { typed, is: 'unclear' };
   const want = await W.O.value(tree);
   if (want === null) return { typed, is: 'novalue' };
   const s = await D.run(W, tree, typed, x, K && K.opts ? K.opts(tree) : null), eps = s.loose ? 1e-6 : D.eps || (symbolic ? 1e-7 : 1e-9);
@@ -113,7 +113,7 @@ function* smaller(tree) {
   const put = (p, v) => { const t = copy(tree); if (!p.length) { const r = copy(v); r.way = tree.way; if (tree.kind) r.kind = tree.kind; if (tree.set) r.set = tree.set; return r; } const up = get(t, p.slice(0, -1)), [k, i] = p[p.length - 1]; if (i === undefined) up[k] = copy(v); else up[k][i] = copy(v); return t; };
   if (tree.way) for (const k of ['wide', 'comma', 'semi']) if (tree.way[k]) { const t = copy(tree); t.way[k] = false; yield t; }
   for (const p of nodes) { const n = get(tree, p); for (const c of n.a.concat(PARTS.filter((k) => n[k]).map((k) => n[k]))) yield put(p, c); }
-  for (const p of nodes) { const n = get(tree, p); if (n.k === 'num' && n.v.length === 1) continue; if (K && K !== KINDS.deg && n.k !== 'num') continue; for (const v of n.k === 'num' ? ['2', '3', '5'] : ['2', '3']) yield put(p, num(v)); if (!['num', 'var', 'const'].includes(n.k)) yield put(p, T('var', [], { v: 'x' })); }
+  for (const p of nodes) { const n = get(tree, p); if (n.k === 'num' && n.v.length === 1) continue; if (K && K !== KINDS.deg && K !== KINDS.forms && K !== KINDS.names && n.k !== 'num') continue; for (const v of n.k === 'num' ? ['2', '3', '5'] : ['2', '3']) yield put(p, num(v)); if (!['num', 'var', 'const'].includes(n.k)) yield put(p, T('var', [], { v: 'x' })); }
   for (const p of nodes) { const n = get(tree, p); if (n.k === 'fn' && n.a.length > 2 && LISTS.has(n.f)) for (let i = 0; i < n.a.length; i++) { const m = copy(n); m.a.splice(i, 1); yield put(p, m); } }
   for (const p of nodes) { const n = get(tree, p); for (let i = 0; i < n.s.length; i++) if (n.s[i]) { const m = copy(n); m.s[i] = 0; yield put(p, m); } }
 }
@@ -164,7 +164,9 @@ const BARS = [['2||-3|-5|', 1], ['|2|-3|+1|', 0], ['|2|-3||', 1], ['||-3|-|-5||'
     if (!await E.send({ cmd: 'init' })) throw new Error('the engine did not start: ' + root);
     // (an answer of the engine with its own number, which its events have: shared.sent)
     for (const p of [ps.dot, ps.comma]) p.connect((q) => E.ask(q).then((r) => { if (shared.sent && q.store) shared.sent(r); return r; }));
-    return { E, O, at: a, root, shared, pages: ps, old: [], page: (t) => (t.way && t.way.comma ? ps.comma : ps.dot) };
+    const made = { E, O, at: a, root, shared, pages: ps, old: [], page: (t) => (t.way && t.way.comma ? ps.comma : ps.dot) };
+    if (K && K.setup) await K.setup(made);
+    return made;
   };
   const engines = await Promise.all(Array.from({ length: JOBS }, async () => { const O = new Oracle();
     await O.ready;
