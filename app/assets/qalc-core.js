@@ -38,6 +38,7 @@ const LANES = Object.freeze({
     distribution: 'the distributions',
     convert: 'the unit converter',
     cad: 'a CAD file read in parts',
+    cadLoad: 'the CAD file shown (the newest asked for)',
     itPreview: 'the preview of the IT tools',
     physics: 'the physics formulas',
     practice: 'the practice problems',
