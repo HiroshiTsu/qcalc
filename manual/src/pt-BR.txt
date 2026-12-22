@@ -376,6 +376,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :what: A página ≦∈α das teclas tem os sinais da matemática por área: relações (≤ ≠ ≈), conjuntos (∈ ∪ ∩), lógica (∧ ∨ ¬), cálculo (∫ Σ lim), letras gregas e mais. O dicionário de [[Learn: the math of each calculation]] diz para cada um dos 183 sinais como se lê, o que significa e como o QCalc o calcula.
 :step: Toque na aba ≦∈α. ◀ e ▶ vão para a área anterior e a seguinte; o nome da área abre a lista de todas as áreas.
 :step: Toque num sinal para digitá-lo. ∫, Σ, ∏, lim e d/dx abrem os seus formulários, como na página [[Calculus]]; |x|, ⌊x⌋ e ‖v‖ digitam os dois sinais com o cursor entre eles.
+:tip: O [[!=]] azul embaixo à direita calcula a expressão, como nas outras páginas. Um grupo com os 20 lugares ocupados (como as letras gregas) não o tem; o = das relações só escreve o sinal.
 :step: Toque e segure um sinal para fixá-lo em "Meus símbolos", a primeira área (toque e segure de novo para soltá-lo). Lá, depois dos fixados, vêm os sinais usados por último.
 :example: Na área "Relações", toque em ≤ → `x ≤ 3` é digitado sem o teclado do telefone
 :tip: Um nome digitado mostra o sinal entre as sugestões: `leq` dá ≤, `alpha` dá α, `sum` dá Σ, e também nomes em português como `raiz`. Ao tocá-lo, o sinal fica no lugar do nome.
@@ -508,6 +509,7 @@ As constantes físicas são os valores do CODATA 2022 incluídos no motor de cá
 :legend: 1 “?”: abre este manual na ferramenta; 2 Exemplos: um toque os preenche; 3 Caixas: digite os números (um número cinza é um exemplo); 4 Resultados: os botões embaixo do principal o guardam no histórico ou o copiam, e um toque em qualquer um coloca a expressão no campo de entrada, guarda o resultado no histórico ou o copia; 5 Uma linha de cuidado (ferramentas de dinheiro ou segurança); 6 Uma linha de explicação
 :step: Abra [[Tools]] pelo ☰.
 :step: Digite o que você quer fazer na caixa do topo, como “empréstimo”, “tanque” ou “média”.
+:step: Ou toque em um grupo na linha abaixo da caixa: a lista vai para esse grupo.
 :step: Toque na ferramenta.
 :step: Toque em um exemplo ou digite os números. A resposta aparece na hora.
 :shot: tools | A tela Ferramentas: a caixa de busca e os grupos de ferramentas
@@ -796,6 +798,7 @@ As fórmulas:
 :tip: Toque no nome de uma coluna e depois em [[See it in the statistics]]: os valores da coluna viram uma coluna de dados. [[Draw it in a graph (the number of each row and its value)]] os desenha com o número da linha na horizontal e o valor na vertical. Os dois pegam os números sem a unidade.
 :tip: Uma célula só de palavras (o nome de um item) fica fora dos totais. Valores em unidades diferentes (3 kg e 500 g) do mesmo tipo são somados juntos.
 :tip: Uma célula com um dígito que não pode ser lido como valor (“maçãs 2 un.”) também fica fora do total e da média.
+:tip: Uma célula que tem só uma data com pontos (22.12.2026), uma versão (v2.2.1) ou um comentário (# ou //) também não entra no total nem na média.
 :tip: Uma tabela copiada de uma planilha e colada em uma célula entra nas células dali para a direita e para baixo; as linhas e colunas que faltam são adicionadas (até 12 colunas). Colada na célula do canto superior esquerdo com uma primeira linha de cabeçalhos (sem dígitos), a tabela vira a que foi colada, com a primeira linha como nomes das colunas. Uma coluna de fórmula mantém a fórmula.
 :tip: Valores de tipos diferentes em uma coluna (3 kg e 2) fazem o total e a média dizerem “Valores de unidades diferentes estão misturados”. A média de uma coluna de dinheiro tem 2 casas decimais (≈ ¥346,67).
 :step: [[Save as CSV]] em [[More ▾]] salva a tabela como arquivo CSV (os números das linhas, os nomes das colunas, os valores, o total e a média). Um arquivo CSV escolhido com [[Open a file]] pode ser lido [[As a table (the first row: the names of the columns)]].
@@ -818,6 +821,7 @@ As fórmulas:
 :tip: As letras com controle deslizante vão de a a z e de A a Z, uma letra cada, exceto e, i, t, x, y e E, I, X, Y. Os valores delas valem só neste gráfico: na calculadora, a continua sendo o are, c a velocidade da luz e g o grama. Uma variável com um valor seu (como k := 2) mantém esse valor, e uma letra usada como função, como f em f(x), não ganha controle. Escreva uma letra separada de x: `a x` ou `a*x` (`ax` é um nome só).
 :tip: [[Calculus ▾]] dá a derivada, as tangentes, os zeros e os extremos.
 :tip: Toque em um exemplo embaixo do gráfico para desenhá-lo. Quando o gráfico está fora de vista, a página volta até ele.
+:tip: Com o celular na horizontal, os campos e botões ficam à esquerda e o gráfico à direita, para você ver os dois. O gráfico 3D e a área e o comprimento funcionam do mesmo jeito.
 
 ## area-length | Área e comprimento
 :what: A área entre uma curva e o eixo x ou entre duas curvas, e o comprimento de uma curva. Arraste com o dedo as pontas do intervalo.
@@ -1007,7 +1011,7 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 :what: Cada ferramenta de TI tem exemplos para tocar, caixas ou linhas para digitar seus próprios valores, a resposta com as contas e um diagrama ligado à resposta.
 :step: Abra [[Tools]] pelo ☰ e escolha uma ferramenta em TI e computação (ou busque: “sub-rede”, “Huffman”, “estado”).
 :step: Toque em um exemplo em “Experimente:” para ver como funciona, e depois digite seus próprios valores.
-:step: Uma ferramenta com vários cálculos tem chips no topo (os modos): escolha um.
+:step: Uma ferramenta com vários cálculos tem chips no topo (os modos): escolha um. Uma ferramenta com sete cálculos ou mais tem no topo uma única caixa de escolha: toque nela para ver a lista.
 :step: Embaixo da resposta, [[Copy]], [[Keep in the history]] e [[To the notes]] a reutilizam; uma tabela também tem [[Copy as a table]], [[Into the notes as a table]] e [[Save as CSV]] (os dois últimos são recursos do QCalc Pro).
 :tip: Uma linha guardada no histórico mostra a marca da ferramenta, o que você digitou e a resposta; um toque nela abre a ferramenta de novo com a mesma entrada.
 :tip: Um toque em uma parte da resposta destaca a mesma coisa no diagrama e nas tabelas, e vice-versa. ▶ avança uma execução um passo a cada meio segundo.

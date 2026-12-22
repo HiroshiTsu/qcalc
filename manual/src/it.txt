@@ -376,6 +376,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :what: La pagina ≦∈α dei tasti ha i segni della matematica per campo: relazioni (≤ ≠ ≈), insiemi (∈ ∪ ∩), logica (∧ ∨ ¬), analisi (∫ Σ lim), lettere greche e altro. Il dizionario di [[Learn: the math of each calculation]] dice per ciascuno dei 183 segni come si legge, che cosa significa e come QCalc lo calcola.
 :step: Tocca la scheda ≦∈α. ◀ e ▶ passano al campo precedente e al successivo; il nome del campo apre l'elenco di tutti i campi.
 :step: Tocca un segno per digitarlo. ∫, Σ, ∏, lim e d/dx aprono i loro moduli, come nella pagina [[Calculus]]; |x|, ⌊x⌋ e ‖v‖ digitano entrambi i segni con il cursore in mezzo.
+:tip: Il [[!=]] blu in basso a destra calcola l'espressione, come nelle altre pagine. Un gruppo con tutti i 20 posti occupati (come le lettere greche) non ce l'ha; l'= delle relazioni scrive solo il segno.
 :step: Tieni premuto un segno per fissarlo in «Miei simboli», il primo campo (tienilo premuto di nuovo per toglierlo). Lì, dopo quelli fissati, vengono i segni usati per ultimi.
 :example: Nel campo «Relazioni», tocca ≤ → `x ≤ 3` è digitato senza la tastiera del telefono
 :tip: Un nome digitato mostra il segno tra i suggerimenti: `leq` dà ≤, `alpha` dà α, `sum` dà Σ, e anche nomi in italiano come `radice`. Toccandolo, il segno prende il posto del nome.
@@ -508,6 +509,7 @@ Le costanti fisiche sono i valori CODATA 2022 integrati nel motore di calcolo; n
 :legend: 1 “?”: apre questo manuale allo strumento; 2 Esempi: un tocco li compila; 3 Caselle: scrivi i numeri (un numero grigio è un esempio); 4 Risultati: i pulsanti sotto quello principale lo tengono nella cronologia o lo copiano, e un tocco su uno qualsiasi mette l'espressione nel campo di inserimento, tiene il risultato nella cronologia o lo copia; 5 Una riga di avvertenza (strumenti per denaro o sicurezza); 6 Una riga di spiegazione
 :step: Apri [[Tools]] da ☰.
 :step: Scrivi ciò che vuoi fare nella casella in alto, come “prestito”, “serbatoio” o “media”.
+:step: Oppure tocca un gruppo nella riga sotto la casella: l'elenco va a quel gruppo.
 :step: Tocca lo strumento.
 :step: Tocca un esempio o scrivi i numeri. La risposta compare subito.
 :shot: tools | La schermata Strumenti: la casella di ricerca e i gruppi di strumenti
@@ -796,6 +798,7 @@ Le formule:
 :tip: Tocca il nome di una colonna, poi [[See it in the statistics]]: i valori della colonna diventano una colonna di dati. [[Draw it in a graph (the number of each row and its value)]] li disegna con il numero della riga in orizzontale e il valore in verticale. Entrambi prendono i numeri senza la loro unità.
 :tip: Una cella di sole parole (il nome di un articolo) è tralasciata dai totali. Valori in unità diverse (3 kg e 500 g) dello stesso tipo si sommano insieme.
 :tip: Anche una cella con una cifra che non si può leggere come valore (“mele 2 pz”) è tralasciata dal totale e dalla media.
+:tip: Anche una cella che contiene solo una data con i punti (22.12.2026), una versione (v2.2.1) o un commento (# o //) non conta nel totale e nella media.
 :tip: Una tabella copiata in un foglio di calcolo e incollata in una cella va nelle celle da lì verso destra e verso il basso; le righe e le colonne che mancano vengono aggiunte (fino a 12 colonne). Incollata nella cella in alto a sinistra con una prima riga di intestazioni (senza cifre), la tabella diventa quella incollata, con la prima riga come nomi delle colonne. Una colonna con formula tiene la sua formula.
 :tip: Valori di tipi diversi in una colonna (3 kg e 2) fanno dire al totale e alla media “Sono mescolati valori con unità diverse”. La media di una colonna di denaro ha 2 decimali (≈ ¥346,67).
 :step: [[Save as CSV]] sotto [[More ▾]] salva la tabella come file CSV (i numeri delle righe, i nomi delle colonne, i valori, il totale e la media). Un file CSV scelto con [[Open a file]] si può leggere [[As a table (the first row: the names of the columns)]].
@@ -818,6 +821,7 @@ Le formule:
 :tip: Le lettere con cursore sono da a a z e da A a Z, una lettera ciascuna, tranne e, i, t, x, y ed E, I, X, Y. I loro valori valgono solo in questo grafico: nella calcolatrice a resta l'ara, c la velocità della luce e g il grammo. Una variabile con un tuo valore (come k := 2) tiene quel valore, e una lettera usata come funzione, come f in f(x), non riceve cursore. Scrivi una lettera staccata da x: `a x` o `a*x` (`ax` è un solo nome).
 :tip: [[Calculus ▾]] dà la derivata, le tangenti, gli zeri e gli estremi.
 :tip: Tocca un esempio sotto il grafico per disegnarlo. Quando il grafico è fuori vista, la pagina torna su fino a esso.
+:tip: Con il telefono in orizzontale, i campi e i pulsanti sono a sinistra e il grafico a destra, così vedi entrambi. Lo stesso vale per il grafico 3D e per area e lunghezza.
 
 ## area-length | Area e lunghezza
 :what: L'area tra una curva e l'asse x o tra due curve, e la lunghezza di una curva. Trascina con un dito le estremità dell'intervallo.
@@ -1007,7 +1011,7 @@ QCalc 2.0 ha 27 strumenti per la matematica dell'informatica. Sono calcolatrici 
 :what: Ogni strumento di informatica ha esempi da toccare, caselle o righe per scrivere i tuoi valori, la risposta con lo svolgimento e un diagramma collegato alla risposta.
 :step: Apri [[Tools]] da ☰ e scegli uno strumento sotto Informatica (o cerca: “sottorete”, “Huffman”, “stato”).
 :step: Tocca un esempio sotto “Prova:” per vederlo funzionare, poi scrivi i tuoi valori.
-:step: Uno strumento con più calcoli ha dei chip in alto (le modalità): scegline uno.
+:step: Uno strumento con più calcoli ha dei chip in alto (le modalità): scegline uno. Uno strumento con sette calcoli o più ha invece in alto un solo menu di scelta: toccalo per vedere l'elenco.
 :step: Sotto la risposta, [[Copy]], [[Keep in the history]] e [[To the notes]] la riusano; una tabella ha anche [[Copy as a table]], [[Into the notes as a table]] e [[Save as CSV]] (gli ultimi due sono funzioni di QCalc Pro).
 :tip: Una riga tenuta nella cronologia mostra il segno dello strumento, ciò che hai scritto e la risposta; un tocco su di essa riapre lo strumento con lo stesso input.
 :tip: Un tocco su una parte della risposta illumina la stessa cosa nel diagramma e nelle tabelle, e viceversa. ▶ fa avanzare un'esecuzione di un passo ogni mezzo secondo.
