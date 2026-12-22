@@ -503,14 +503,37 @@
         placeholder: tr('t.what-do-you-want-to-do.8d4f6e', 'What do you want to do?', 'やりたいことで探す'), 'aria-label': tr('t.find-a-tool-by-what-you-want.4e2066', 'Find a tool by what you want to do', 'やりたいことで道具を探す') });
       const found = el('div', { class: 'tool-found', 'aria-live': 'polite' });
       const lists = el('div', { class: 'tool-lists' });
-      p.body.append(search, el('div', { class: 'form-hint tool-eg', text: tr('t.for-example-tax-loan-days.575c55', 'For example: tax, loan, days, tank, volume', '例：消費税、ローン、日数、タンク、体積') }), found, lists);
+      // ((2.2.1, IM-01) the groups in one row that stays at the top: a tap goes to the group. 57 tools are 8 screens of 360 × 740: "Graphics and
+      // games" took 8 swipes. The group in sight is marked; not shown while a word is searched
+      const jump = el('div', { class: 'tool-jump', role: 'group', 'aria-label': tr('t.tools.4fa8cc', 'Tools', '道具') });
+      const heads = new Map(); // cache-ok: state (the headings now in the list)
+      const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const gap = () => jump.offsetHeight + 4;
+      const goTo = (g) => { const h = heads.get(g); if (h) p.body.scrollTo({ top: p.body.scrollTop + h.getBoundingClientRect().top - p.body.getBoundingClientRect().top - gap(), behavior: calm() ? 'auto' : 'smooth' }); };
+      for (const [g, name] of TOOL_GROUPS) jump.append(tapButton({ class: 'area-chip', text: name, 'data-group': g }, () => goTo(g)));
+      const mark = () => {
+        const y = p.body.getBoundingClientRect().top + gap() + 24, end = p.body.scrollTop + p.body.clientHeight >= p.body.scrollHeight - 2;
+        let on = null;
+        for (const [g, h] of heads) if (end || h.getBoundingClientRect().top <= y) on = g;
+        for (const b of jump.children) {
+          const is = b.dataset.group === on;
+          if (is === b.classList.contains('on')) continue;
+          b.classList.toggle('on', is); b.setAttribute('aria-pressed', String(is));
+          if (is) jump.scrollTo({ left: b.offsetLeft - (jump.clientWidth - b.offsetWidth) / 2, behavior: calm() ? 'auto' : 'smooth' });
+        }
+      };
+      let due = 0;
+      p.body.addEventListener('scroll', () => { if (!due) due = requestAnimationFrame(() => { due = 0; mark(); }); }, { passive: true });
+      p.body.append(search, el('div', { class: 'form-hint tool-eg', text: tr('t.for-example-tax-loan-days.575c55', 'For example: tax, loan, days, tank, volume', '例：消費税、ローン、日数、タンク、体積') }), jump, found, lists);
       const fill = () => {
         lists.textContent = '';
         const recent = (store.get('qalc.tools.recent', []) || []).map((id) => TOOLS.find((t) => t[0] === id)).filter(Boolean);
         if (recent.length) lists.append(el('div', { class: 'section-title', text: tr('t.used-last.49defc', 'Used last', '最近使った道具') }), el('div', { class: 'card tool-list' }, ...recent.map(toolRow)));
         for (const [g, name] of TOOL_GROUPS) {
           const in_ = TOOLS.filter((t) => t[1] === g);
-          if (in_.length) lists.append(el('div', { class: 'section-title', text: name }), el('div', { class: 'card tool-list' }, ...in_.map(toolRow)));
+          const head = el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: name });
+          heads.set(g, head);
+          if (in_.length) lists.append(head, el('div', { class: 'card tool-list' }, ...in_.map(toolRow)));
         }
         // 1.12.0 (C3): in the app, the widget and the tile
         if (quickApi()) lists.append(el('div', { class: 'section-title', text: tr('t.home-screen.b6716b', 'Home screen', 'ホーム画面') }), el('div', { class: 'card tool-list' }, quickRow()));
@@ -518,7 +541,7 @@
       const find = () => {
         const q = search.value;
         found.textContent = '';
-        lists.hidden = !!q.trim();
+        lists.hidden = jump.hidden = !!q.trim();
         if (!q.trim()) return;
         const hits = TOOLS.filter((t) => toolMatches(t, q)).map(toolRow);
         if (quickMatches(q)) hits.push(quickRow());
@@ -526,7 +549,7 @@
         else found.append(el('div', { class: 'card muted', text: tr('t.no-tool-was-found-for-this.672ad8', 'No tool was found for this. Try another word, or choose from the list below the search box after clearing it. Many calculations can also be typed directly, for example 5 km to mi.', 'この言葉では道具が見つかりませんでした。別の言葉で探すか、検索欄を空にして一覧から選んでください。5 km to mi のように、計算画面に直接入れて計算できることも多くあります。') }));
       };
       search.addEventListener('input', find);
-      p.refresh = () => { fill(); find(); };
+      p.refresh = () => { fill(); find(); mark(); };
     });
     p.refresh();
     return p;

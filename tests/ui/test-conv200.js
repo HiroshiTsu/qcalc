@@ -51,7 +51,7 @@ async function open(browser, o) {
     await sleep(800);
     return H.state();
   };
-  H.mode = async (k) => { await page.evaluate((k) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); Array.from(p.querySelectorAll('.it-mode'))[k].click(); }, k); await sleep(800); return H.state(); };
+  H.mode = async (k) => { await page.evaluate((k) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const s = p.querySelector('.it-mode-pick'); if (s) { s.selectedIndex = k; s.dispatchEvent(new Event('change', { bubbles: true })); } else Array.from(p.querySelectorAll('.it-mode'))[k].click(); }, k); await sleep(800); return H.state(); };
   H.state = () => page.evaluate(() => {
     const p = Array.from(document.querySelectorAll('.panel.open')).pop();
     const tb = (t) => Array.from(t.querySelectorAll('tr')).map((r) => Array.from(r.cells).map((x) => x.textContent));
