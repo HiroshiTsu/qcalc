@@ -3,6 +3,7 @@
 # handoff/plan/refactor-prevention-221.md: CI had none)
 #   EngineTest.java                    the engines' processes, stop, ans given back, the purchases (stand-ins: stubs/, fake-engine.py)
 #   tests/phase1/state.sh, tests/state-gen/state-gen.sh   the files of the saved state and their generations
+#   PageQueueTest.java                 what the page is told when it is ready (JV-4)
 #   tests/ar/ArGeomTest.java           the arithmetic of AR measuring
 # Run: bash tests/java/run.sh [the tree tested, default this one]
 set -u
@@ -26,6 +27,7 @@ P
 step "the engines and the purchases" engine
 step "the saved state (tests/phase1/state.sh)" bash -c "cd '$TREE' && sh tests/phase1/state.sh"
 step "the generations of the saved state (tests/state-gen)" bash -c "cd '$TREE' && bash tests/state-gen/state-gen.sh"
+step "what waits for the page (PageQueueTest)" bash -c "javac -d '$d/pq' '$A/PageQueue.java' '$HERE/tests/java/PageQueueTest.java' && java -cp '$d/pq' io.github.hiroshitsu.qcalc.PageQueueTest"
 step "AR measuring (tests/ar)" bash -c "javac -d '$d/ar' '$TREE/app/src-ar/io/github/hiroshitsu/qcalc/ArGeom.java' '$TREE/tests/ar/ArGeomTest.java' && java -cp '$d/ar' io.github.hiroshitsu.qcalc.ArGeomTest"
 echo "java: exit $fail"
 exit $fail

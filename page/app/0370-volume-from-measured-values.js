@@ -96,7 +96,7 @@
           // ((1.18.1, found by the search for buttons that do nothing) a row without a value (Simpson's rule with two sections) did
           // nothing when tapped: it says its reason again)
           if (!r.expr) { const t = val.textContent.trim(); if (t && t !== '…') toast(name + tr('t.x.ceca32', ': ', '：') + t, 3500); return; }
-          resultSheet({ title: name, expr: r.expr, shown: r.result, value: { asShown: 'the digits chosen for the tool' } });
+          resultSheet({ title: name, expr: r.expr, shown: r.result, value: { ask: r.expr, near: true } });
         });
         r.node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
         outs.append(r.node);

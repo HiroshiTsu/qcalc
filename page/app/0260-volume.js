@@ -262,7 +262,7 @@
     for (const v of so.values()) {
       const val = el('span', { class: 'geo-val' });
       if (v.result) showResult(val, valueShown(v.result)); else val.textContent = v.text || '…';
-      const node = tapButton({ class: 'geo-row' }, () => { if (v.expr) resultSheet({ title: v.name, expr: v.expr, shown: v.result ? valueShown(v.result) : v.text, value: { asShown: 'worked out on the page' } }); else if (v.text) valueSheet(v.name, v.text); });
+      const node = tapButton({ class: 'geo-row' }, () => { if (v.expr) resultSheet({ title: v.name, expr: v.expr, shown: v.result ? valueShown(v.result) : v.text, value: { ask: v.expr, near: true } }); else if (v.text) valueSheet(v.name, v.text); });
       node.append(el('span', { class: 'geo-name' }, v.name, v.small ? el('small', { text: v.small }) : ''), val);
       U.solidBox.append(node);
     }

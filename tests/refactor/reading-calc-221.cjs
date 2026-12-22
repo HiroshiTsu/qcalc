@@ -57,7 +57,9 @@ test('RQ03 what was read well, and 200,000 digits', () => {
 });
 test('RQ04 the textbook input', () => {
   const W = { window: {} };
-  vm.runInNewContext(T.read('app/assets', 'mltex.js'), W);
+  vm.createContext(W);
+  W.window = W; W.console = console;
+  for (const f of ['qalc-core.js', 'mltex.js']) vm.runInContext(T.read('app/assets', f), W);
   for (const [tex, want] of [['7\\div2\\pi', '7/(2π)'], ['7\\div2\\left(1+2\\right)', '7/(2(1+2))'], ['7\\div2\\times\\pi', '7/2*π'], ['7\\div2\\,\\pi', '7/2 π'], ['7\\div2!', '7/2!'], ['7\\div-2x+1', '7/(-2 x)+1'], ['7\\div2', '7/2'], ['7\\div x^2y\\div3z', '7/(x^(2)y)/(3 z)'], ['\\sqrt{7\\div2\\pi}', 'sqrt(7/(2π))'], ['6\\div2\\%', '6/2%']])
     assert.equal(W.window.QalcLatex.toExpr(tex).expr, want, tex);
 });

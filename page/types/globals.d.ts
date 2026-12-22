@@ -10,6 +10,7 @@ declare const QalcCore: {
   engine: typeof import('../../core/src/engine.ts');
   async: typeof import('../../core/src/async.ts');
   clock: typeof import('../../core/src/clock.ts');
+  native: typeof import('../../core/src/native.ts'); // (2.2.1, refactor/native-calls-221)
   symbols: typeof import('../../core/src/symbols.ts'); // (2.2.0, D-054)
   functions: typeof import('../../core/src/functions.ts'); // (2.2.1, refactor/function-names-221)
   forms: typeof import('../../core/src/forms.ts'); // (2.2.1, fix/reading-calc-221)

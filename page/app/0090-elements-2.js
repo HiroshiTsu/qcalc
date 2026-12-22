@@ -221,7 +221,7 @@
         if (!fn && known) {
           // (other names of a function, such as asin for arcsin, are not in the list: the engine is
           // asked. Only a name that is not a function leaves the parentheses of "name()" empty.)
-          const r = await Bridge.send('calc', { expr: n + '()', opts: engineOpts(), timeout: 800 }); // digits-ok: only whether there is a function of the name
+          const r = await Bridge.send('calc', { expr: n + '()', opts: engineOpts.shown(), timeout: 800 }); // shown-only: only whether there is a function of the name
           known = !!r.ok && !r.timeout;
           fn = known && !(r.messages || []).some((x) => /Empty expression in parentheses/.test(x.text));
         }
@@ -246,11 +246,11 @@
     // ((2.2.1, G2 of handoff/growth-1221) a sine, cosine or tangent of an angle written as in degrees (30, 45, 90 …) with radians set:
     // one line that says so and how to have degrees. The engine answers it in radians without a word (sin(30) ≈ −0.988); an angle with a
     // unit (30°, 45 deg) or any other number is not noted
-    if ((opts || engineOpts()).angle === 'rad') { // ((2.2.1, fix/note-angle-221, NA-1) until then the unit of now: under a line in degrees too)
+    if ((opts || engineOpts.shown()).angle === 'rad') { // ((2.2.1, fix/note-angle-221, NA-1) until then the unit of now: under a line in degrees too)
       const dm = new RegExp('(^|[^\\p{L}\\p{N}_\\\\])((?:' + QalcCore.functions.CIRCULAR.join('|') + ')\\s*\\(\\s*([−-]?)\\s*(15|30|45|60|75|90|105|120|135|150|165|180|210|225|240|270|300|315|330|360)\\s*\\))', 'u').exec(expr);
       // ((NA-a, the owner's decision of 12-22) a line with radians of its own while degrees are set: not "tap RAD", which is not at the top then)
       const da = dm && [dm[2].replace(/\s+/g, '').replace(/-/g, '−'), (dm[3] ? '−' : '') + dm[4]];
-      if (da) notes.push(engineOpts().angle === 'rad' ? trf('t.angle-in-radians-is-not-for.376e9f', 'Angle in radians: {0} is not {1}°. For degrees, tap RAD at the top or type {1}°', '角度はラジアンです。{0} は {1}° ではありません。度にするには、上の RAD をタップするか {1}° と書いてください', ...da)
+      if (da) notes.push(engineOpts.shown().angle === 'rad' ? trf('t.angle-in-radians-is-not-for.376e9f', 'Angle in radians: {0} is not {1}°. For degrees, tap RAD at the top or type {1}°', '角度はラジアンです。{0} は {1}° ではありません。度にするには、上の RAD をタップするか {1}° と書いてください', ...da)
         : trf('t.angle-in-radians-is-not-for.b72cc4', 'Angle in radians: {0} is not {1}°. For degrees, type {1}°', '角度はラジアンです。{0} は {1}° ではありません。度にするには、{1}° と書いてください', ...da));
     }
     // (1.16.0, the review of 11-24, C2) a negative number to the power 1/odd: its principal value is complex ((−8)^(1/3) = 1 + 1.73…i);
@@ -750,11 +750,10 @@
   // digits). Only the parts for TeX and the HTML output, with the font New Computer Modern (app/assets/mathjax, unchanged), loaded the
   // first time such a formula is drawn: the others are drawn by KaTeX as before, as fast. With the setting of long lines "at the edge
   // of the screen" (the others scroll sideways on purpose)
-  const MJ = { p: null, used: 0, error: '' };
-  function mjLoad() {
-    if (MJ.error) return Promise.reject(new Error(MJ.error));
-    if (!MJ.p) {
-      MJ.p = new Promise((res, rej) => {
+  const MJ = { used: 0, error: '' };
+  const mjLoad = QalcCore.async.once(() => { // ((2.2.1, LD-1) as mlLoad)
+      MJ.error = '';
+      return new Promise((res, rej) => {
         window.MathJax = {
           loader: { load: ['input/tex', 'output/chtml'], paths: { mathjax: 'mathjax', 'mathjax-newcm': 'mathjax/newcm' } },
           output: { font: 'mathjax-newcm', displayOverflow: 'linebreak', linebreaks: { inline: true, width: '100%' }, displayAlign: 'right', displayIndent: '0' },
@@ -766,18 +765,16 @@
         sc.onerror = () => rej(new Error('mathjax/startup.js could not be read'));
         document.head.append(sc);
       }).catch((e) => { MJ.error = String((e && e.message) || e); throw e; });
-    }
-    return MJ.p;
-  }
+  }, { tries: 3, wait: 10000, now: clock.now });
   // (one at a time, in order; the line's KaTeX drawing stays until MathJax's is ready)
   let mjChain = Promise.resolve();
   function mjRedraw(l) {
     const w = l.clientWidth, src = l._mathSrc;
-    if (!src || !w || l._mjw === w || MJ.error) return;
+    if (!src || !w || l._mjw === w) return;
     l._mjw = w;
     mjChain = mjChain.then(async () => { // await-ok(2): checked after its wait: the element is still there with the same source and width
       let J;
-      try { J = await mjLoad(); } catch (e) { return; }
+      try { J = await mjLoad(); } catch (e) { l._mjw = 0; return; } // (its KaTeX drawing stays; asked again the next time it is drawn)
       if (!l.isConnected || l._mathSrc !== src || l._mjw !== w) return;
       const r = QMath.toTeX(src, { nf: NF });
       if (!r) return;

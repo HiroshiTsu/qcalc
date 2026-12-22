@@ -5,12 +5,12 @@
 //   QalcLatex.toExpr(latex) -> { expr, unsure: [what was guessed] }   or throws an Error (a layout that has no expression)
 (function () {
   'use strict';
-  const FUNCS = {
-    sin: 'sin', cos: 'cos', tan: 'tan', cot: 'cot', sec: 'sec', csc: 'csc', arcsin: 'arcsin', arccos: 'arccos', arctan: 'arctan',
-    arccot: 'arccot', sinh: 'sinh', cosh: 'cosh', tanh: 'tanh', coth: 'coth', arsinh: 'arcsinh', arcosh: 'arccosh', artanh: 'arctanh',
-    ln: 'ln', log: 'log', lg: 'log10', lb: 'log2', exp: 'exp', max: 'max', min: 'min', gcd: 'gcd', det: 'det', arg: 'arg', deg: 'deg',
+  // the functions of LaTeX: those of the engine by their own names (core/src/functions.ts, the one list), and LaTeX's other names
+  const { BARE_NAMES, isPowered } = window.QalcCore.functions;
+  const FUNCS = Object.assign(Object.fromEntries(BARE_NAMES.map((n) => [n, n])), {
+    lg: 'log10', lb: 'log2', max: 'max', min: 'min', gcd: 'gcd', det: 'det', arg: 'arg', deg: 'deg',
     dim: 'dim', ker: 'ker', Pr: 'Pr', sgn: 'sgn', Re: 're', Im: 'im', operatorname: null
-  };
+  });
   const CONST = { pi: 'π', infty: '∞', infin: '∞', exponentialE: 'e', imaginaryI: 'i', imaginaryJ: 'i', degree: '°', circ: '°', ell: 'ℓ',
     alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'θ', iota: 'ι',
     kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', rho: 'ρ', sigma: 'σ', tau: 'τ', upsilon: 'υ', phi: 'φ', varphi: 'φ', chi: 'χ',
@@ -221,7 +221,7 @@
       if (sup !== null) {
         const v = plain(sup);
         // ((2.2.1, RC-5) the inverse only with −1 on the name: \sin(x)^{-1} is 1/sin(x))
-        if (own && v === '-1' && /^(sin|cos|tan|cot|sec|csc|sinh|cosh|tanh)$/.test(name)) s = 'arc' + name + (a.startsWith('(') ? a : paren(a));
+        if (own && v === '-1' && isPowered(name)) s = 'arc' + name + (a.startsWith('(') ? a : paren(a));
         else s = paren(s) + '^' + paren(sup);
       }
       return more === null ? s : paren(s) + '^' + paren(more);
@@ -340,6 +340,7 @@
       }
       // ((2.1.0, feature/mathlive) what is typed right after an unknown \mathit{t}: MathLive writes it \mathnormal{s}, \mathnormal{2}
       // (the style set back); an expression like any other)
+      if (v === 'mathbin') { const s = arg().trim(); return s === '%' ? ' % ' : s; } // (5 % 3, the remainder)
       if (v === 'mathnormal' || v === 'mathup') { const e = arg().trim(); return powerOf(oneWord(e) ? e : paren(e)); }
       if (v === 'text' || v === 'mathrm' || v === 'mathit' || v === 'textrm' || v === 'mathbf' || v === 'mathsf' || v === 'operatorname' || v === 'textit' || v === 'mbox') {
         const s = rawGroup().trim();
@@ -472,7 +473,8 @@
       if (!b) return a;
       const l = a[a.length - 1], f = b[0];
       if (/\d/.test(l) && f === 'π') return a + b; // (2π÷2 π: a space in 2 π would make 2 π the divisor's too)
-      if ('0123456789abcdefABCDEF'.includes(f) && a.includes('0x') && isFinite(a.slice(a.lastIndexOf('0x')))) return a.trimEnd() + '*' + b; // (0xF e is the number 0xFE; MV-C)
+      const x = a.lastIndexOf('0x');
+      if (x >= 0 && '0123456789abcdefABCDEF'.includes(f) && isFinite(a.slice(x))) return a.slice(0, x) + paren(a.slice(x).trim()) + ' ' + b; // (0xF e is the number 0xFE; MV-C. In brackets, not with *: 7 mod 0xF e² is 7 mod (0xF · e²))
       if ((joins(l) || ".°'".includes(l)) && (joins(f) || f === '.')) return a + ' ' + b;
       if ((LETTER.test(l) || l === '_') && f === '\\') return a + ' ' + b; // (x \t, not the name x\t)
       return a + b;

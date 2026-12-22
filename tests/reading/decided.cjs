@@ -3,6 +3,9 @@
 // [as typed, the value (null: not worked out, what to type is said), the decision]. x is 1.7. A new decision about a reading is written here first.
 'use strict';
 const { sin, cos, tan, asin, atan, log, log2, log10, sqrt, cbrt, exp, pow, asinh, atanh, sinh, PI, E, abs } = Math;
+// (gamma for a positive number, by Lanczos: 15 digits)
+const GAMMA = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+const gamma = (z) => { const t = z + 6.5; return sqrt(2 * PI) * pow(t, z - 0.5) * exp(-t) * GAMMA.reduce((s, c, i) => s + (i ? c / (z - 1 + i) : c), 0); }, zeta3 = 1.2020569031595942, half = gamma(1.5);
 const x = 1.7, fact = (n) => (n < 2 ? 1 : n * fact(n - 1));
 module.exports = [
   // powers, signs, products side by side (付録 A of the rules)
@@ -25,5 +28,13 @@ module.exports = [
   ['7 mod 4/2', 1.5, 'RC-1'], ['−7 mod 3', 2, 'manual'], ['2 gcd(12, 8)', 8, 'GC-1'], ['3 lcm(4, 6)', 36, 'GC-1'],
   ['log 100 + 1', log(100) + 1, 'RD-B'], ['2 log 5 × 3', 6 * log(5), 'RD-B'], ['round 1.4 + 1.4', 2.4, 'RD-B'], ['atan2(5e-1, 2)', Math.atan2(0.5, 2), 'RD-A'], ['atan2²(1, 2)', Math.atan2(1, 2) ** 2, 'C10'],
   ['-2 x/3 x', -2 / 3, 'RD-3'], ['-(2) x÷5 x', -0.4, 'RD-3'], ['e(x)÷e x', x * x, 'MV-F'], ['2x÷3 x', 2 * x * x / 3, 'MV-F'],
-  ['e^x x', exp(x) * x, 'FX-1'], ['|−x|x', abs(x) * x, 'manual'], ['∛8x', cbrt(8 * x), 'manual'], ['log10 x', log10(x), 'FX-2'], ['tan x²', tan(x * x), 'manual'], ['eπ', E * PI, 'manual']
+  ['e^x x', exp(x) * x, 'FX-1'], ['|−x|x', abs(x) * x, 'manual'], ['∛8x', cbrt(8 * x), 'manual'], ['log10 x', log10(x), 'FX-2'], ['tan x²', tan(x * x), 'manual'], ['eπ', E * PI, 'manual'],
+  // the factorial of a function's value, and of a number with an exponent; log and the others that take a second value (RD-1, RD-2, RD-4, RD-5), and the
+  // sign of an exponent after a root or a log of another function (RD-7)
+  ['sin(0.5)!', gamma(sin(0.5) + 1), 'RD-1'], ['sin 0.5!', gamma(sin(0.5) + 1), 'RD-1'], ['√(0.5)!', gamma(sqrt(0.5) + 1), 'RD-1'], ['√0.5!', gamma(sqrt(0.5) + 1), 'RD-1'], ['2 cbrt(0.5)! + 1', 2 * gamma(cbrt(0.5) + 1) + 1, 'RD-1'], ['sin²(0.5)!', gamma(sin(0.5) ** 2 + 1), 'RD-1'],
+  ['0.5!', half, 'manual'], ['(0.5)!', half, 'manual'], ['2(0.5)!', 2 * half, 'RD-1'], ['x(0.5)!', x * half, 'RD-1'], ['-0.5!', -half, 'manual'], ['sin(0.5!)', sin(half), 'manual'],
+  ['5e-1!', half, 'RD-4'], ['1e+1!', fact(10), 'RD-4'], ['25e-1!', gamma(3.5), 'RD-4'], ['-5e-1!', -half, 'RD-4'], ['5e-1! + 1', half + 1, 'RD-4'], ['2×3e+0!', 12, 'RD-4'], ['1e1!', fact(10), 'manual'], ['√5e-1!', gamma(sqrt(0.5) + 1), 'RD-4'], ['2.55e1!/25.5!', 1, 'RD-4'], ['(5×10^(-1))!', half, 'RD-4'], ['((0.5)! + 0.5)!', gamma(half + 1.5), 'RD-4'], ['(0.5×4)!', 2, 'manual'], ['3!', 6, 'manual'], ['(1+2)!', 6, 'manual'],
+  ['logx + 1', log(x) + 1, 'RD-2'], ['logx − 1', log(x) - 1, 'RD-2'], ['2logx^2 + 1', 2 * log(x * x) + 1, 'RD-2'], ['xlogx + 1', x * log(x) + 1, 'RD-2'], ['logπ + 1', log(PI) + 1, 'RD-2'], ['roundx + 1', 3, 'RD-2'], ['xlog 5 + 1', x * log(5) + 1, 'RD-2'], ['log2x + 1', log2(x) + 1, 'RD-2'], ['logx', log(x), 'manual'], ['lnx + 1', log(x) + 1, 'manual'],
+  ['sgn 1.3 + 0.9', 1.9, 'RD-5'], ['zeta 3 + 1', zeta3 + 1, 'RD-5'], ['2 zeta 3 × 2', 4 * zeta3, 'RD-5'], ['lambertw e + 1', 2, 'RD-5'], ['norm 3 + 2', 5, 'RD-5'], ['zeta 2 − π^2/6', 0, 'RD-5'], ['sgn(1.3) + 0.9', 1.9, 'manual'],
+  ['√x²2e-2', sqrt(x * x * 0.02), 'RD-7'], ['log₂ x²5e-1', log2(x * x * 0.5), 'RD-7'], ['log₂ log₃5e+1', log2(log(50) / log(3)), 'RD-7'], ['log₂log₂8e+0', log2(3), 'RD-7'], ['log₃5e-1', log(0.5) / log(3), 'RD-7'], ['log₂ log₃9x', log2(log(9 * x) / log(3)), 'SY-2']
 ];
