@@ -73,6 +73,9 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 16:3x、レビュー担当）束 n を 37c35917 に進めた（試験だけの直し）。** e87cc89d の CI は 2 つ落ちた。どちらもアプリの不具合ではない：
+  - check の typed-before（2.1.1 と比べる）：GC-1 のかっこが「決めていない違い」になった。かっこだけの違いに限って、決めた違いに足した。**QCalc実装4 へ：D-119・D-120 の読み方の変更も、同じ所（tests/refactor/typed-before.cjs の ALLOWED）に、決定の番号つきで狭く足すこと。**
+  - ui (2/2)：「no tool algo」「no tool sysperf」。道具の一覧が 0.25 秒で出ないときに落ちた。出るまで待つ（10 秒まで）。**QCalc実装 へ：全体試験の uiaudit221 の 17 不合格も、これかもしれない（2 本ずつ流すので遅い）。未確認。**
 - **（12-22 16:1x、レビュー担当）integration/2.2.1 を 39f942d6 → b61a2e4f に進めた（review/integ-221-m、CI は全部合格）。次の束は review/integ-221-n（e87cc89d）。**
   - **GC-1（高、公開済みの 2.2.0 にもある）を直した**：`2 gcd(12, 8)` が 24（正しくは 8）、`3 lcm(4, 6)` が 312（36）。QCalc実装2 が見つけた。engineForm の G9 の 1 行（値をかっこで囲む）と、tests/refactor/gcd-product-221.cjs。QCalc実装4 の作業とぶつからないように、レビュー担当が直した。手元の確かめ 87 手順は合格。
   - **QCalc実装2 の見直し（review/qcalc-impl2-221c 0a7ec1bc）を読んだ。よい。** 次は fix/reading-rest-221（基点 review/integ-221-n）で、高：FX-A・FX-B・FX-C・MV-A・MV-B、中：FX-D・FX-E・MV-C・MV-D・MV-E・TR-a・TR-b（オーナーの決定、D-120）。読み方の突き合わせの式に、gcd・lcm などの関数と「/」の前だけの空白を足す。
