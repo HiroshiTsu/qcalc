@@ -17,12 +17,13 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-22 12時台）GT-b を直して push した：fix/engine-guards-221 abefa981（Giac fc5c6f01、断る表 53）。** オーナーの承認 12:07。見つけたもの：Giac の rm・mkdir が動く（ページは送らない）。足すかはオーナーに聞く。
 - **（12-22 12時すぎ）GT-a を直して push した：fix/giac-text-221 b40c6e4f。** 記録 handoff/integration/fix-giac-text-221.md
   - 省いた変数は cas.js の freeLetter が 1 か所で選ぶ（x → y → z → アルファベット順。値のある文字と、決まらない形は送らない）。FN と 0100 の検算で使う。
   - 乱数 500 式の違い 36 → 0。Giac の画面の試験 110/110。2.2.0 でも起きる。
 - **（12-22 12時すぎ）BR-1〜BR-6 を直して push した：fix/engine-guards-221 153defb5（計算エンジン de3c6c24）。** 記録 handoff/integration/fix-engine-guards-221.md
   - engine-defs 35/41 → 41/41、20 万桁 合格、サニタイザーのスタックあふれ 2 → 0。2.2.0 でも BR-1〜BR-5 は起きる。
-  - 2 つの枝は、ぶつからずに合わさる。どちらも CI 待ち、見直し（QCalc実装2）待ち。GT-b（locate・RANDSEED）は、まだしていない。
+  - 2 つの枝は、ぶつからずに合わさる。どちらも CI 待ち、見直し（QCalc実装2）待ち。GT-b は上の行。
 - **（12-22 09:3x）Giac の直しを push した：fix/giac-refused-221 48087c90（基点 ab9aecb1）。** 記録 handoff/integration/fix-giac-refused-221.md
   - 断る表は 51（決まっていた 31 と、GS07 に形を足して見つけた 20）。R1-a は控えて戻す。R1-b は記録に手順。ページは案 (a)、test-giacrefused221 の GR01。
   - 変えた所：bridge/giac-engine.cc、電話の Giac（22945de6）、page/app/0100（1 行）、10 言語の文 1 つ。計算エンジンは変えていない。
