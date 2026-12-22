@@ -332,6 +332,18 @@
     if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
     return r;
   }
+  // ((2.2.1, fix/form-preview-221, FM-2) a form with #n in a box: read as the preview of the field reads it (the answer of that line put in),
+  // into the form's nodes (res, msg). false: no #n in it (nothing is asked). Until then "#1 × x" went to the engine as it stands, where # starts
+  // a comment, and the form said that integrate() has too few arguments, where "Calculate" gives the answer
+  async function previewRefs(expr, nodes, live) {
+    if (!QalcCore.lex.refsIn(expr).length) return false;
+    const q = await previewFor(toDisplay(expr));
+    if (!live()) return true;
+    if (q.result) showResult(nodes.res, q.result); else nodes.res.textContent = '';
+    nodes.msg.className = 'cf-msg' + (q.error ? ' error' : q.result ? ' warning' : '');
+    nodes.msg.textContent = q.note || '';
+    return true;
+  }
   async function runPreview() {
     if (!engineReady) return;
     if (previewBusy) { previewAgain = true; return; }
@@ -816,6 +828,7 @@
       node.append(grid);
     }
   }
+  const showReply = (node, r) => showResult(node, resultText(r)); // (a reply of the engine, as a result)
   // the lines of results under root made to fit (after they are on the page): smaller letters down to 80 %, then a
   // plain line may break (where numberNodes allows it); a line in math notation scrolls sideways instead
   function fitLines(root) {
