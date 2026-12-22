@@ -10,9 +10,9 @@
   {"id": "NG-42", "door": "settings", "kind": "complex", "form": "", "got": "^Could not calculate: .*\\[complex:polar", "who": "QCalc実装", "why": "with the form of complex numbers \"Polar\" every complex answer is refused, 3 + 4i too: its cos( and sin( are taken for a function left as it is (UNEVAL_FN, undoneMessage); in 2.1.1 and 2.2.0 too"},
   {"id": "NG-43", "door": "settings", "form": "", "got": "^Could not calculate: .*\\[approx:exact", "who": "QCalc実装", "why": "with \"Always exact\", a value with no plainer exact form is refused with a reason that is not true: cos(2) no answer was found, tan(2) is a point with no value, 0.2! is too large (UNEVAL_FN, undoneMessage: the function left as it is is the exact answer); ln(2) is answered; in 2.1.1 and 2.2.0 too"},
   {"id": "NG-44", "door": "settings", "kind": "complex", "form": "", "got": "^= [^;]* cis \\([^)]*\\) × π$", "who": "QCalc実装", "why": "with the form cis, the exact form of the angle has no brackets of its own: 1 cis (−5/6) × π, which is π cis (−5/6) when it is typed"},
-  {"id": "NG-69", "kind": "forms", "form": "° ?[-+−] ?\\d+′", "who": "QCalc実装", "why": "90° − 30′: the minutes are taken for feet"},
-  {"id": "NG-70", "kind": "forms", "form": "% of", "who": "QCalc実装", "why": "2 × 10% of 50, 50% of 30% of 200, -40% of 140: 'of' is read as letters"},
   {"id": "NG-74", "kind": "names", "form": "", "who": "QCalc実装", "why": "a variable of the user's named as a function begins (ab, si, ma) takes the function apart: abs(-2) = −6 s"},
-  {"id": "NG-75", "kind": "forms", "form": "0x[0-9a-fA-F]+\\s\\d[A-F]", "who": "QCalc実装", "why": "0x5F 4D is 0x5F × 4 × D"},
-  {"id": "NG-76", "kind": "forms", "form": "\\(\\d+:\\d+", "who": "the reviewer is asked", "why": "a time alone in brackets, (5:29), is a list of the numbers from 5 to 29"}
+  {"id": "NG-75", "kind": "forms", "form": "0x[0-9a-fA-F]+\\s\\d+[\\p{L}√(]", "who": "QCalc実装", "why": "0x5F 4D is 0x5F × 4 × D; 0x75 42π is 0x75 × 42 × π"},
+  {"id": "NG-76", "kind": "forms", "form": "\\(\\d+:\\d+", "who": "the reviewer is asked", "why": "a time alone in brackets, (5:29), is a list of the numbers from 5 to 29"},
+  {"id": "NG-79", "kind": "forms", "form": "[;,]\\s?([a-w])\\) where \\1 =", "who": "QCalc実装", "why": "the letter of a limit that where gives is taken for the variable (ordered in write.ts, A.unknown !== B.unknown): integrate(k t, t, 0, k) where k = 2 is −0.5 t³, not 4"},
+  {"id": "NG-81", "kind": "forms", "form": "0x[0-9A-Fa-f\\s]+\\se", "who": "the reviewer is asked", "why": "0x68 A6 e: the constant e after a space is taken for a digit"}
 ]

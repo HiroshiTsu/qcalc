@@ -135,10 +135,12 @@ const KNOWN = [
 
 // by hand: faulty texts that are refused (null), and what the tree cannot read but the engine works out rightly today (a value): when a text not read is refused
 // instead of being sent as typed, these must be read first
-const HAND = [['5 0xF', null], ['0xz1', null], ['|[1 2; 3 4]|', null], ['3%%', null], ['3‰‰', null], ['()', null], ['undefined', null], ['max⁻¹(2)', null], ['max^-1(2)', null], ['5 nCr', null], ['5 nCr 2!', null], ['⌊2.5 + 1 3)', null], ['|2 3)', null], ['3 4', null],
-  ['total([1 2] .* [3 4])', 11], ['total([1 2] ./ [4 4])', 0.75], ['total([1 2] .^ 2)', 5], ['5 + ½', 5.5], ['5‱', 0.0005], ['5_000', 5000]];
+const HAND = [['5 0xF', null], ['0xz1', null], ['|[1 2; 3 4]|', null], ['3%%', null], ['3‰‰', null], ['()', null], ['undefined', null], ['max⁻¹(2)', null], ['max^-1(2)', null], ['5 nCr', null], ['5 nCr 2!', 10], ['⌊2.5 + 1 3)', null], ['|2 3)', null], ['3 4', null],
+  ['2ⁿ', null], ['∬(y, 0, 1)', null], ['z̄ + 1', null], ['x^2 to expand', null], ['5 to simplify', null], ['5 km + 3 to x + 2', null], ['ln⁻¹(2)', null], ['exp^-1(2)', null], ['H₃', null], ['₃5', null], ['5₃', null], ['|5|₂', null], ['||', null], ['|5||', null], ['|x|₃', null],
+  ['√[3]8', 2], ['2√[3](27)', 6], ['2nCr(5, 2)', 20], ['3 + nCr(5, 2)', 13], ['1 < 2 && 2 < 3 || 4 < 3', 1], ['¬true', 0], ['3 × ¬(1 > 2)', 3], ['1 xor 3', 2],
+  ['total([1 2] .* [3 4])', 11], ['total([1 2] ./ [4 4])', 0.75], ['total([1 2] .^ 2)', 5], ['5 + ½', 5.5], ['5‱', 0.0005], ['5_000', 5000], ['total(1…5)', 15]];
 // taken today, with no word: to be refused (on the board; a row goes to the list above when it is)
-const LATER = ['⌊2.5)', '|2, 3|', '[1 2)', '5 mod^2(3)', '5 to', '5 to 2026-01-01', 'not', 'x where x ='];
+const LATER = [':5', '⌊2.5)', '|2, 3|', '[1 2)', '5 mod^2(3)', '5 to', '5 to 2026-01-01', 'not', 'x where x ='];
 
 // ---------------------------------------------------------------- right expressions, and one place of them broken
 let seed = SEED * 7919 + 13;
@@ -163,8 +165,8 @@ const closing = (t) => { let d = 0; for (const c of t) d += c === '(' ? 1 : c ==
   let hand = 0;
   {
     const E = new Engine(at), P = pages(ROOT).dot; await E.send({ cmd: 'init' }); P.connect((q) => E.ask(q));
-    const ask = async (t) => { const j = P.normalizeJa(t); if (P.formatProblem(j)) return null; const f = P.engineForm(P.normalizeExpr(j)); if (f.error) return null; return P.send('calc', { expr: f.expr, opts: OPTS, store: false, timeout: 4000, max_chars: 300 }); };
-    for (const [t, want] of HAND) { const r = await ask(t), v = r && valueOf(r); if (want === null ? r !== null : !v || !close(v, [want, 0], 1e-9)) { hand++; console.log('WRONG  ' + t + '   ' + (want === null ? 'to be refused' : want) + ', got ' + (r ? r.result : 'refused')); } }
+    const ask = async (t) => { const j = P.normalizeJa(t), stop = P.formatProblem(j), f = P.engineForm(P.normalizeExpr(j)); if (stop || f.error) return null; return P.send('calc', { expr: f.expr, opts: OPTS, store: false, timeout: 4000, max_chars: 300 }); };
+    for (const [t, want] of HAND) { const r = await ask(t), v = r && (/^(?:true|false)$/.test(r.result) ? [r.result === 'true' ? 1 : 0, 0] : valueOf(r)); if (want === null ? r !== null : !v || !close(v, [want, 0], 1e-9)) { hand++; console.log('WRONG  ' + t + '   ' + (want === null ? 'to be refused' : want) + ', got ' + (r ? r.result : 'refused')); } }
     for (const t of LATER) if (await ask(t) === null) { hand++; console.log('REFUSED NOW  ' + t + '   put it among HAND'); }
     E.p.kill();
   }

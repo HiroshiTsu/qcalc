@@ -48,6 +48,7 @@ async function look(W, tree) {
   // (x of a sum and x of its own in one expression: x is given its value for the whole here, "where x = 1.7")
   if ((x || tree.a.some((c) => symbolic && binds(c, 'x'))) && binds(tree, 'x') && !(symbolic && !tree.a.some((c) => binds(c, 'x')))) return { typed, is: 'unclear' };
   if ((K ? !tree.a.length && tree.k !== 'form' : ['num', 'var', 'const', 'ref'].includes(tree.k)) || (D.needs && !D.needs(tree)) || (symbolic && DOOR !== 'calc')) return { typed, is: 'unclear' };
+  if (KIND === 'forms' && /∠/.test(typed) && /floor|ceil|round|trunc|⌊|⌈|mod|rem|\/\//.test(typed)) return { typed, is: 'unclear' }; // (the engine has 7∠3 near 7 only: the whole number below may be 6)
   if (!D.oneWay && (!KIND || KIND === 'deg' || KIND === 'forms' || KIND === 'names') && !barsClear(typed)) return { typed, is: 'unclear' };
   const want = await W.O.value(tree);
   if (want === null) return { typed, is: 'novalue' };

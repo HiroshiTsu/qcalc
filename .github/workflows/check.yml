@@ -386,6 +386,11 @@ jobs:
           # (2.2.1, D-133: the old way of reading and the tree side by side through all of the page; what the tree wrote is not read another way at the exit)
           node tests/reading/tree-shadow.cjs --groups decided,hand,handcomma,manual,dict,trees,unit,deg --n 1500 --seed 1
           node tests/reading/read-twice.cjs --n 1500
+          # (2.2.1, M1 and M2 of methods-221.md: the rarer forms, a user's own names, expressions a little broken, and the share of the parser they go through)
+          node tests/reading/tree-oracle.cjs --kind forms --n 8000 --seed 1
+          node tests/reading/tree-oracle.cjs --kind names --n 2000 --seed 1
+          node tests/reading/tree-broken.cjs --n 20000 --seed 1
+          node tests/reading/cover.cjs
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

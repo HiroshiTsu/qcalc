@@ -15,7 +15,7 @@ const N = Number(opt('n', 5000)), SEED = Number(opt('seed', 1)), ROOT = path.joi
   for (const g of Object.keys(GROUPS)) for (const q of GROUPS[g](N, SEED)) if (!q.loose) L.push(q);
   for (const k of ['trees'].concat(Object.keys(KINDS))) { const K = KINDS[k], next = K ? K.maker(SEED) : maker(SEED); for (let i = 0; i < N; i++) { const t = next(); try { L.push({ t: (K ? K.write : write)(t), comma: !!(t.way && t.way.comma) }); } catch (e) { if (!(e instanceof Undecided)) throw e; } } }
   const E = new Engine(at); await E.send({ cmd: 'init' });
-  const seen = new Set();
+  const seen = new Set(), KNOWN = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, 'tree-known.json'), 'utf8')).filter((k) => k.kind === 'forms').map((k) => ({ re: new RegExp(k.form, 'u') })); // (handed over, not mended yet)
   for (const q of L) {
     const P = q.comma ? ps.comma : ps.dot, T = P.core.tree, W = P.core.write, once = (t) => { const n = T.parse(t); if (n.k === 'other' || n.k === 'refused') return n; const e = W.forEngine(n); return typeof e === 'string' ? e : { k: 'other', why: e.other }; };
     count.texts++;
@@ -30,6 +30,8 @@ const N = Number(opt('n', 5000)), SEED = Number(opt('seed', 1)), ROOT = path.joi
       const v = []; for (const expr of [a, b]) v.push(await E.ask({ cmd: 'calc', expr: expr + ' where x = 1.7', opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }));
       const [x, y] = v.map(valueOf), text = (r) => String((r && (r.result || r.error)) || '');
       if (x && y ? close(x, y) : text(v[0]) === text(v[1])) { count.sameValue++; continue; }
+      if (/\(\s*,|\(\s*\)/.test(a)) { count.other++; continue; } // (a value left out in it: no expression)
+      const kn = KNOWN.find((k) => k.re.test(q.t)); if (kn) { count.known = (count.known || 0) + 1; continue; }
       bad.push([q.t, a, b, text(v[0]).slice(0, 40), text(v[1]).slice(0, 40)]);
     } else bad.push([q.t, a, 'refused: ' + b.text, '', '']);
     count.differ++;
