@@ -42,7 +42,7 @@ test('TR6 matrices: a space parts two elements where the row has no comma', () =
   all({ '[1 2; 3 4]': '[1, 2; 3, 4]', '[1 -2]': '[1, -2]', '[1 - 2]': '[1-2]', '[2, 6 969]': '[2, 6969]', '[1 000 2]': '[1, 000, 2]', '[5 m 3 m]': '[5*m, 3*m]', '[5% 10%]': '[5/100, 10/100]' });
 });
 test('TR7 a form that is not read is said, never guessed', () => {
-  for (const t of ['2)', '1.2.3', '1 2 3', '"abc', '7 mod', '%', '!', '5 and', '2ⁿ', '1 nand 1 nor 0']) assert.match(sent(t), /^other: /, t);
+  for (const t of ['1.2.3', '1 2 3', '"abc', '7 mod', '%', '!', '5 and', '1 nand 1 nor 0']) assert.match(sent(t), /^other: /, t);
 });
 test('TR11 what is not worked out by decision, with what to say (the reviewer, 12-23 04:04)', () => {
   all({
@@ -90,7 +90,7 @@ test('TR12 x! where x has a value, in a graph, and in a function of the user’s
 });
 test('TR14 times, values between commas, not, sets, a transpose, a root with its index; brackets alone are no value', () => {
   all({
-    '10:30 + 1:45': '(10+30/60)+(1+45/60)', '1:30:15.5': '(1+30/60+15.5/3600)', '1:30:00 to s': '(1+30/60+00/3600)*h to s', '10:30 to time': '(10+30/60) to time', '2 × 1:30': '2*(1+30/60)', '(1:30)': 'other: a time', '1, 2+3': '1, 2+3',
+    '10:30 + 1:45': '(10+30/60)+(1+45/60)', '1:30:15.5': '(1+30/60+15.5/3600)', '1:30:00 to s': '(1+30/60+00/3600)*h to s', '10:30 to time': '(10+30/60) to time', '2 × 1:30': '2*(1+30/60)', '(1:30)': '(1:30)', '1, 2+3': '1, 2+3',
     'not 5': '!(5)', 'not 1 > 2': '!(1 > 2)', '!(1 > 2)': '!((1 > 2))', 'not 1 > 2 and 3 > 1': '(!(1 > 2)) and (3 > 1)', '{1, 2} ∪ {2, 3}': 'union([1, 2], [2, 3])', '({1, 2} ∪ {2, 3}) ∩ {2}': '((union([1, 2], [2, 3]))∩(2))',
     '[1, 2; 3, 4]ᵀ': 'transpose([1, 2; 3, 4])', '[1, 2; 3, 4]⊤': 'transpose([1, 2; 3, 4])', '³√27': 'root(27, 3)', '2 × ³√27x': '2*root(27*x, 3)', '3 ³√8': '3*root(8, 3)', '3³√8': '(3^3)*sqrt(8)', '+x': 'x',
     '(': 'value: (', '()': 'value: ()', 'undefined': 'value: undefined', '|': 'value: |'
@@ -101,6 +101,20 @@ test('TR15 what is still being typed, for its drawing', () => {
   assert.equal(kinds('1/'), '{"k":"prod","side":false,"x":[{"op":"","v":{"k":"num","text":"1"}},{"op":"/","v":{"k":"hole"}}]}');
   for (const t of ['2^', '√', 'sin(', 'log(', '1+', '(', '□+1', '2×', '[1 2; ', 'max(1,', '|', '()']) assert.match(kinds(t), /"k":"hole"/, t);
   assert.ok(!/hole/.test(kinds('1/2'))); assert.deepEqual(parse('1/2', true), parse('1/2'));
+});
+test('TR17 what is after to is read: up to a where, and no sum with a number (NG-68)', () => {
+  all({
+    'x to hex where x = 255': 'x where x = 255 to hex', 'x km to m where x = 2': '(x*km) where x = 2 to m', '5 km to m + 3': 'target: m + 3', '5 km to m*2': 'target: m*2', '3 h to h + min': '(3*h) to h + min', '1.5 to 1/8': '1.5 to 1/8', '30 to base 7': '30 to base 7', '5 km to km/h': '(5*km) to km/h', '5 N m to J s^-1 × s': '(5*N*m) to J s^-1 × s', '2nCr(5, 2)': '2*comb(5, 2)',
+    '2+3)': '(2+3)', '2)+3)*2': '((2)+3)*2', 'sin(30)) + 1': '(sin(30))+1', '¬p ∨ q': '(~(p)) | q', '¬true': '!(true)', '5|3': '5 | 3', '-nCr(20, 2)': '-comb(20, 2)'
+  });
+});
+test('TR18 minutes beside an angle, % of, a root with its index, and what is said, not guessed (NG-69 to 71)', () => {
+  all({
+    '90° − 30′': '(90*deg)-(30*arcmin)', '15′ + 20′ + 30°': '(15*arcmin)+(20*arcmin)+(30*deg)', '1°/1′': '(1*deg)/(1*arcmin)', '6 ft − 3″': '(6*ft)-(3*in)', '30° + 5 ft': '(30*deg)+(5*ft)',
+    '2 × 10% of 50': '2*(10/100)*50', '50% of 30% of 200': '(50/100)*(30/100)*200', '√[3]8': 'root(8, 3)', '√[n](x)': 'root(x, n)', '√[4]': 'sqrt([4])', '√[3, 4]': 'sqrt([3, 4])',
+    '5 nCr 2²': 'comb(5, 2^2)', 'ln|x|!': 'ln(abs(x)!)', 'ln 2|x|!': 'ln(2*(abs(x)!))',
+    'ln⁻¹(2)': 'inverse: ln⁻¹ | 1/ln(x) | e^x', 'exp^-1(2)': 'inverse: exp^-1 | 1/exp(x) | ln(x)', 'H₃': 'value: H₃', 'x₁ x₂ where x₁ = 3, x₂ = 4': '("x₁"*"x₂") where "x₁" = 3 and "x₂" = 4', 'a : b': 'value: : b', '|5|3|': 'value: |5|3|', 'z̄': 'value: z̄', '2ⁿ': 'value: 2ⁿ'
+  });
 });
 test('TR16 the owner’s decisions of 12-23 05:35 (D-137): ln 5!, 2 − (3%), the only letter as the variable; and before or', () => {
   all({

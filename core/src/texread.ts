@@ -5,7 +5,7 @@
 // What follows ÷ is its divisor up to the next sign or space (7 ÷ 2π is 7 ÷ (2π); C7, the owner, 12-22). A box that is still empty is a hole.
 import { BARE_NAMES, isPowered } from './functions.ts';
 import { GREEK_FN } from './symbols.ts';
-import { nameAs, type Factor, type Term, type Tree } from './tree.ts';
+import { angles, nameAs, type Factor, type Term, type Tree } from './tree.ts';
 import { typedText } from './typed.ts';
 
 type Tok = { readonly t: 'cs' | 'ch' | 'num'; readonly v: string; readonly unk?: boolean };
@@ -175,6 +175,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     if (!ch('_')) return group([e]);
     p++;
     const c = box();
+    if (c.k === 'logic' && c.op === 'and' && c.x.every((q) => q.k === 'rel' && q.op === '=' && q.l.k === 'name') && !(from > 0 || p < T.length)) return mk({ k: 'where' as const, x: e, by: c.x });
     if (c.k !== 'rel' || c.op !== '=' || c.l.k !== 'name') return fail('a value at a point without x = a');
     const v = c.l.name;
     if (e.k === 'call' && e.name === 'diff' && e.args.length < 4 && e.args[1].k === 'name' && e.args[1].name === v) return call('diff', [e.args[0], e.args[1], e.args[2] || num('1'), c.r]);
@@ -407,11 +408,12 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     const l = logic(['xor'], () => logic(['or', 'nor'], () => logic(['and', 'nand'], compare)));
     if (!T[p] || T[p].t !== 'cs' || !TO.has(T[p].v)) return l;
     p++;
-    return mk({ k: 'to' as const, x: l, to: typedText(whole()) });
+    const u = whole();
+    return mk({ k: 'to' as const, x: l, to: u.k === 'name' ? u.name : typedText(u) }); // (hex and ° are read only after to)
   }
   spaces();
   let e = whole();
   if (p < T.length && ch(',')) { const l = [e]; while (ch(',')) { p++; l.push(whole()); spaces(); } e = mk({ k: 'list' as const, x: l, open: true }); } // (1, 2)
   if (p < T.length) fail('left over: ' + T.slice(p).map((t) => t.v).join(''));
-  return e;
+  return angles(e);
 }

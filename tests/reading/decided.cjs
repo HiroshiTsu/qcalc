@@ -59,7 +59,7 @@ const ROWS = [
   ['gcd (12, 8) + 1', 5, 'SL-3'], ['atan2 (1, 2) − 1', Math.atan2(1, 2) - 1, 'SL-3'], ['2 lcm (4, 6) + 1', 25, 'SL-3'], ['comb (5, 2) + 1', 11, 'SL-3'], ['gcd² (12, 8) + 1', 17, 'SL-3'], ['5 xor (2, 3)', '[7  6]', 'manual'], ['20% mod 3', 0.2, 'SL-4'], ['20% rem 3 + 1', 1.2, 'SL-4'], ['x% mod 3', 0.017, 'SL-4'], ['7 mod 50%', 0, 'manual'], ['log₂7log₂9', log2(7 * log2(9)), 'SL-5'], ['log₂ 7log₂ 9', log2(7 * log2(9)), 'SY-3'],
   ['(α+β+γ+δ+ε+ζ+η+θ+ι+κ+λ+μ+ν+ξ+ο+ρ+σ+τ+υ+φ+χ+ψ+ω) − (α+β+γ+δ+ε+ζ+η+θ+ι+κ+λ+μ+ν+ξ+ο+ρ+σ+τ+υ+φ+χ+ψ+ω)', 0, 'ledger'], ['lb 8', '8 lb', 'the unit'], ['rank([30, 10, 20])', '[3  1  2]', 'ledger'],
   // (the signs of the ledger that no function of the engine is for: said, not worked out)
-  ['2ⁿ', SAID, 'ledger'], ['[1, 2; 3, 4]ᵀ', '[1  3; 2  4]', 'the reviewer 12-23 05:01 (it was only said)'], ['[1, 2; 3, 4]⊤', '[1  3; 2  4]', 'the reviewer 12-23 05:01 (it was only said)'], ['∬(y, 0, 1)', SAID, 'ledger'], ['z̄', SAID, 'ledger'], ['abs(2∠3)', 2, 'ledger'], ['Θ+Λ', SAID, 'ledger'], ['Ξ+Π', SAID, 'ledger'], ['Φ+Ψ', SAID, 'ledger'], ['Δ', SAID, 'ledger'], ['I + 1', SAID, 'ledger'], ['log (100, 10) + 1', 3, 'manual'],
+  ['2ⁿ', null, 'NG-71: it was 2 with a notice'], ['[1, 2; 3, 4]ᵀ', '[1  3; 2  4]', 'the reviewer 12-23 05:01 (it was only said)'], ['[1, 2; 3, 4]⊤', '[1  3; 2  4]', 'the reviewer 12-23 05:01 (it was only said)'], ['∬(y, 0, 1)', null, 'NG-71'], ['z̄', null, 'NG-71: it was z with a notice'], ['abs(2∠3)', 2, 'ledger'], ['Θ+Λ', SAID, 'ledger'], ['Ξ+Π', SAID, 'ledger'], ['Φ+Ψ', SAID, 'ledger'], ['Δ', SAID, 'ledger'], ['I + 1', SAID, 'ledger'], ['log (100, 10) + 1', 3, 'manual'],
   // the factorial of a value that is not whole for sure (fix/factorial-221): min is the minute too; a quotient, a root, π, a function of a whole number, and a space before the !
   ['min(0.5, 2)!', half, 'NG-1'], ['2min(1.5, 2)! + 1', 2 * gamma(2.5) + 1, 'NG-1'], ['min(3, 4)!', 6, 'NG-1'], ['min²(1.5, 2)', 2.25, 'NG-1'], ['(1/2)!', half, 'NG-3'], ['(3/2)! + 1', gamma(2.5) + 1, 'NG-3'], ['(4/2)!', 2, 'NG-3'], ['sin(1)!', gamma(sin(1) + 1), 'NG-3'], ['2 sin(1)!', 2 * gamma(sin(1) + 1), 'NG-3'],
   ['0.5 !', half, 'NG-3'], ['ln √2!', 0.22619128676100345, 'D-137: √ keeps its !'], ['9 mod (1/4)!', 9 % gamma(1.25), 'NG-3'], ['ln sin (3)', log(sin(3)), 'D-130'], ['tan²50% mod 6', tan(0.5) ** 2, 'D-130'], ['2²3²!', 4 * fact(9), 'D-130'], ['(0.5) ! + 1', half + 1, 'NG-3'], ['√5!', gamma(sqrt(5) + 1), 'NG-3'], ['√4!', 2, 'NG-3'], ['π!', gamma(PI + 1), 'NG-3'], ['2e!', 2 * gamma(E + 1), 'NG-3'], ['50%!', half, 'NG-3'], ['sin(30°)!', half, 'NG-3'], ['((1/2)! + 0.5)!', gamma(half + 1.5), 'NG-3'], ['xsin(0.5)!', x * gamma(sin(0.5) + 1), 'NG-3'], ['|−1/2|!', half, 'NG-3'],
@@ -92,6 +92,45 @@ const ROWS = [
   , ['ln √ 2', 0.34657359027997264, 'NG-45'], ['√ √ 16', 2, 'NG-45'], ['sin ∛ 8', 0.9092974268256817, 'NG-45']
   // (open until the tree: NG-21, 33, 34)
   , ['[5% 10%] × 2', '[0.1  0.2]', 'NG-33'], ['[3% 4%]', '[0.03  0.04]', 'NG-33'], ['∫ x^2 dx', 'x³ / 3 + C', 'NG-34'], ['∫ 2x dx', 'x² + C', 'NG-34'], ['∫(x^2)dx', 'x³ / 3 + C', 'NG-34'], ['∫ xdx', 'x² / 2 + C', 'NG-34'], ['∫ t² dt', "'t'³ / 3 + C", 'NG-34'], ['nCr(5, 2) + 1', 11, 'NG-21'], ['nPr(8, 2)', 56, 'NG-21']
+  , ['x to hex where x = 255', '0xFF', 'NG-68']
+  , ['x km to m where x = 2', '2000 m', 'NG-68']
+  , ['5 km to m + 3', null, 'NG-68']
+  , ['5 km to m*2', null, 'NG-68']
+  , ['90° − 30′ to °', '89.5°', 'NG-69']
+  , ['30° + 2 × 15′ to °', '30.5°', 'NG-69']
+  , ['15′ + 30° to °', '30.25°', 'NG-69']
+  , ['90° − (30′ + 30″) to °', '89.491666666666666667°', 'NG-69']
+  , ['1°/1′', 60, 'NG-69']
+  , ['1° > 30′', 'true', 'NG-69']
+  , ['6 ft − 3″ to in', '69 in', 'NG-69']
+  , ['2 × 10% of 50', 10, 'NG-70']
+  , ['50% of 30% of 200', 30, 'NG-70']
+  , ['10% of 50 + 2', 7, 'NG-70']
+  , ['100 − 10% of 50', 95, 'NG-70']
+  , ['√[3]8', 2, 'NG-71']
+  , ['√[3](8) + 1', 3, 'NG-71']
+  , ['2√[4]16', 4, 'NG-71']
+  , ['5 nCr 2²', 5, 'NG-71']
+  , ['5 nCr 2 + 1', 11, 'NG-71']
+  , ['ln⁻¹(2)', null, 'NG-71']
+  , ['log⁻¹(2)', null, 'NG-71']
+  , ['exp⁻¹(2)', null, 'NG-71']
+  , ['log₂⁻¹(8)', null, 'NG-71']
+  , ['H₃', null, 'NG-71']
+  , ['H₄,₂', null, 'NG-71']
+  , ['x₁ + x₁', null, 'NG-71']
+  , ['x₁ where x₁ = 3', 3, 'NG-71'], ['x₁ x₂ where x₁ = 3, x₂ = 4', 12, 'NG-71: it was 9 with a notice']
+  , ['a : b', null, 'NG-71']
+  , ['|5|3|', null, 'NG-71']
+  , ['ln|-3|!', 1.791759469228055, 'D-137']
+  , ['ln 2|-3|!', 2.4849066497880004, 'D-137']
+  , ['ln 2×3!', 4.1588830833596715, 'D-137']
+  , ['2+3)', 5, 'S2']
+  , ['(2+3))+1', 6, 'S2']
+  , ['2)+3)*2', 10, 'S2']
+  , ['2nCr(5, 2)', 20, 'S2']
+  , ['-nCr(20, 2)', -190, 'S2']
+  , ['5|3', 7, 'S2']
 ];
 // (2.2.1, the reviewer 12-23 03:08) read wrong today, handed over and not mended: [as typed, what is right, its number]. reading-cross.cjs says how many are still so, and
 // stops at one that is right now: take it up to ROWS then
