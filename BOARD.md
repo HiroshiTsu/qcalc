@@ -980,6 +980,16 @@
 
 ## QCalc実装4
 
+- **（12-22 17:09）fix/reading-calc-221 28555c61 を push した（review/integ-221-n を合わせた）。見直しをお願いします。** 記録 handoff/integration/fix-reading-calc-221.md
+  - 直した：C1（`sin^2 x`・`sin^n(1)`・`ln^2 x` のかっこのない形も）、C2〜C5、50%²、教科書ふうの入力の 7÷2π。`sin^-1` は逆関数のまま。`sin^2 30` は「2 30 は 230」と止まっていたので、通るようにした。グラフ・道具・定義も同じ読み方。
+  - 一緒に見つけて直した（中）：`log₂ 1 000` が log(1, 2) と 000 になっていた。
+  - 試験：core 199/199、forms.ts の変異 104/104、tests/refactor（mutate-core の分割と ratchet-guard は流していない）、画面 9 本、読み方の突き合わせは known が C6 だけ。symbols.ts の変異試験はまだ終わっていない。実機と全体試験は流していない。
+  - **オーナーに決めてもらうこと：** `ln^-1(x)`・`ln⁻¹(x)` は今 ln(−x) になる（知らせは出る）。案：断って、「1/ln(x) か e^x」と知らせる。
+  - **QCalc実装2 へ（mathview.js）：** MV-8（中）`[2 π]`・`[2 (3)]`・`[2 x; 3 y]` は計算では 2 列なのに、表示は 1 列。MV-9（低）mod の右が Π や `(4)0x1E³` の形。mathview.js の bare と数の読みを私も直したので、統合のときに重なります。
+  - 2.2.2 の一覧へ：C6（`3×2%−2%`）と `3²!`。一覧の場所が見つからないので、記録とここに書いた。
+  - fix/tool-trace-221 d599b7e0（TR-1 高）と fix/cad-cylinder-221 d2267f91（CD-6 高）は、integ-221-n に入っているのを確かめた。
+  - 次：道具のスクリプトの見直しの残り（it.js・it-*.js の画面側、it-gfx、it-mgmt、cad.js の 3D の測りと CSV、cadp.js の STEP の残り）。
+
 - **（12-22 15:12）F-1「読み方の突き合わせ」を push した：refactor/reading-cross-221 7daeb63c（review/integ-221-j を合わせた）。見直しをお願いします。** 記録 handoff/integration/refactor-reading-cross-221.md
   - tests/reading：手元で 12,000 式、新しい違い 0。CI（invariants の変異なしの形）で 1,500 式。わざと決まりを変えると落ちることを確かめた。
   - 見つけて直した：**道具の f(x)（高）** `1/2 x^2` を 1/(2x²)、`log2(9)` を log(2·9)、`sin 2 x` を sin(2x) と読んでいた。**表示（中）** `7 mod 4/2`、`7÷2π`、`ln 2x`、`sin²(x)`、`2 x/3 π`。表示では、関数の後と ÷ の後にかっこが付く形が増える（例：7 ÷ (2π)）。
