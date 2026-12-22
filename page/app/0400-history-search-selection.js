@@ -169,7 +169,7 @@
     if (!selGen.current(seq)) return;
     if (j.reason) { selInfo.append(el('div', { class: 'form-hint warn', text: j.text })); return; }
     // the average as a decimal (9/2 = 4 + 1/2 = 4.5 is more than the bar needs)
-    const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum);
+    const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum); // shown-only: the average on the bar
     if (!selGen.current(seq)) return;
     const row = (name, rr, cls) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el('div', { class: 'hs-row ' + (cls || '') }, el('span', { class: 'hs-l', text: name }), v); };
     selInfo.append(row(tr('t.sum.fc9ce1', 'Sum', '合計'), r, 'sum'));

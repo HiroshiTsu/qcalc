@@ -38,7 +38,7 @@ function inPage() {
     for (let i = 0; i < 80 && !k; i++) { await wait(25); const s = sheet(); if (s) { k = s.querySelector('button[data-key="keep"]'); if (!k) { await unsheet(); return null; } } }
     if (!k) return null;
     k.click();
-    for (let i = 0; i < 400; i++) { await wait(25); const h = lines().pop(); if (h && h.n !== n0) return { n: h.n, expr: h.expr, result: h.result, input: h.input }; }
+    for (let i = 0; i < 400; i++) { await wait(25); const h = lines().pop(); if (h && h.n !== n0) return { n: h.n, expr: h.expr, result: h.result, input: h.input, base: h.base }; }
     return { none: true };
   };
   const set = (x, v) => { x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); };
