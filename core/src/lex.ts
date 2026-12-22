@@ -73,6 +73,18 @@ export function defName(s: string): string | null {
   return m && !/^ans\d?$/.test(m[1]) ? m[1] : null;
 }
 
+/** s with `by` in the place of a name that stands alone, where the engine reads it as that name: after a number (2s), before a raised digit (s²),
+ * before a bracket (s(4 − s)), after π; not inside another name (as, s2), nor in a text. */
+export function putName(s: string, name: string, by: string): string {
+  const t = String(s == null ? '' : s);
+  let out = '';
+  for (const k of scan(t)) {
+    const w = t.slice(k.a, k.b), pre = k.k === 'name' ? (/^[πθ]*/.exec(w) as RegExpExecArray)[0] : '';
+    out += k.k === 'name' && w.slice(pre.length) === name ? pre + by : w;
+  }
+  return out;
+}
+
 /** The names outside the texts, once each (2budget: budget). */
 export function namesIn(s: string): string[] {
   const t = String(s == null ? '' : s), seen: string[] = [];
