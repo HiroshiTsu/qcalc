@@ -62,7 +62,7 @@ function inPage() {
     await back();
     const x = document.getElementById('expr'), n0 = window.__asks.length;
     x.focus(); set(x, t);
-    for (let i = 0; i < 80; i++) { await wait(40); const a = window.__asks.slice(n0).filter((r) => r.cmd === 'calc'); if (a.length) { set(x, ''); return a[0].expr; } }
+    for (let i = 0; i < 80; i++) { await wait(40); const a = window.__asks.slice(n0).filter((r) => r.cmd === 'calc' && (t[0] !== '[' || r.expr[0] === '[')); if (a.length) { set(x, ''); return a[0].expr; } } // (a list: not a late question of the tool just closed)
     set(x, '');
     return null;
   };
