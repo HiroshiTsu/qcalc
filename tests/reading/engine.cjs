@@ -24,6 +24,7 @@ class Engine {
       for (let k; (k = buf.indexOf('\n')) >= 0;) {
         const l = buf.slice(0, k); buf = buf.slice(k + 1);
         let o; try { o = JSON.parse(l); } catch (e) { continue; }
+        if (o.event && this.event) this.event(o); // (what comes after an answer: its exact form, for the history)
         const f = !o.event && this.wait.get(o.id);
         if (f) { this.wait.delete(o.id); f(o); }
       }
@@ -36,7 +37,7 @@ class Engine {
     if (r && r.restart) this.p.kill();
     return r;
   }
-  send(q) { return new Promise((ok) => { const id = ++this.id; this.wait.set(id, ok); this.p.stdin.write(JSON.stringify(Object.assign({ id }, q)) + '\n'); }); }
+  send(q) { return new Promise((ok) => { const id = ++this.id; this.wait.set(id, ok); this.p.stdin.write(JSON.stringify(Object.assign({}, q, { id })) + '\n'); }); }
 }
 
 // the value of an answer: [real, imaginary], or null (an error, a unit, an answer that is not a number)

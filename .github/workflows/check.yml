@@ -371,7 +371,11 @@ jobs:
       # tree the expression was written from; 20,000 of them, a minute or two. The faults handed over are in tests/reading/tree-known.json)
       - name: Trees of expressions written in many ways, against their values by mpmath (tests/reading/tree-oracle.cjs)
         if: always() && !matrix.variant
-        run: node tests/reading/tree-oracle.cjs --n 20000 --seed 1
+        run: |
+          node tests/reading/tree-oracle.cjs --n 20000 --seed 1
+          for d in textbook tool graph table refs giac; do node tests/reading/tree-oracle.cjs --door $d --n 4000 --seed 1; done
+          for k in deg base complex matrix unit; do node tests/reading/tree-oracle.cjs --kind $k --n 4000 --seed 1; done
+          node tests/reading/tree-oracle.cjs --kind deg --door refs --n 4000 --seed 1
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
