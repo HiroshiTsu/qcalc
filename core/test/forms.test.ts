@@ -143,3 +143,20 @@ test('RF21 an exponent after a power, or after log₃ inside log₂, is the numb
   for (const [s, want] of [['√x²2e-2', '√(x²2e-2)'], ['ln x²2e-2 + 1', 'ln(x²2e-2) + 1']]) assert.equal(readForms(s), want, s);
   for (const [s, want] of [['log₂ log₃5e-1', 'log(log(5e-1, 3), 2)'], ['log₂log₂8', 'log(log(8, 2), 2)'], ['log₂ log₃9x', 'log(log(9x, 3), 2)']]) assert.equal(readSymbols(s), want, s);
 });
+
+// refactor/reading-symbols-221 (SL-1 to SL-7; the values are in tests/reading/decided.cjs)
+test('RF30 a name, a space and brackets with several values: the space goes', () => {
+  for (const [s, want] of [['gcd (12, 8) + 1', 'gcd(12, 8) + 1'], ['2 lcm  (4, 6)', '2 lcm(4, 6)'], ['f (g (1, 2), 3)', 'f(g(1, 2), 3)'], ['xor (5, 2) − 1', 'xor(5, 2) − 1'], ['1 + dot ([1, 2], [3, 4])', '1 + dot([1, 2], [3, 4])'], ['gcd² (12, 8)', 'gcd(12, 8)^(2)']]) assert.equal(readForms(s), want, s);
+  for (const s of ['sin (x) y', 'gcd ([12, 8])', '5 xor (2, 3)', '(1) mod (2, 3)', 'a and (1, 2)', '\\k (1, 2)', '5 (1, 2)', 'gcd (12, 8', 'gcd (12) + (1, 2)']) assert.equal(readForms(s), s, s);
+});
+test('RF31 a number with % before mod and rem', () => {
+  for (const [s, want] of [['20% mod 3', '(20%) mod 3'], ['x + 20 % rem 3', 'x + (20 %) rem 3'], ['tan 80% mod 1', 'tan (80%) mod 1']]) assert.equal(readForms(s), want, s);
+  for (const s of ['20% model', '7 mod 50%', '20%3']) assert.equal(readForms(s), s, s);
+});
+test('RF32 the signs of the ledger the engine has no name for', () => {
+  for (const [s, want] of [['cosec 1', 'csc 1'], ['2cosec²(1)', '2csc²(1)'], ['cosech x', 'csch x'], ['5‼', '5!!'], ['1.5ᴇ−3', '1.5E−3'], ['2∏(k, 1, 4, k)', '2 product(k, 1, 4, k)'], ['∑ (k, 1, 4, k)', 'sum (k, 1, 4, k)'], ['∂(x, x)', 'diff(x, x)'], ['lim(x, x, 0)', 'limit(x, x, 0)'], ['ⅉ²', 'i ²'],
+    ['log₂7log₂9', 'log(7log(9, 2), 2)'], ['x²log₂ 8', 'x²log(8, 2)'], ['tan 80% mod 1 + log₂ 8% mod 3', 'tan 80% mod 1 + log(8%, 2) mod 3']]) assert.equal(readSymbols(s), want, s);
+  for (const s of ['xcosec 1', 'cosecant', 'limit(x, 0)', 'lim + 1', 'xlim(x)', '∏ + 1', 'aᴇ3']) assert.equal(readSymbols(s), s, s);
+  useDefined(() => ['cosec', 'lim']);
+  try { for (const s of ['cosec 1', 'lim(2)']) assert.equal(readSymbols(s), s, s); } finally { useDefined(null); }
+});

@@ -1075,7 +1075,7 @@ function operandAt(s, i, close, known) {
         return null;
     return [a, s.charAt(a) === '(' ? end : factorsEnd(s, end, close, known)];
 }
-const RUN_SIGN = /[+\-−]*/y, FACTOR = /[\p{L}\p{N}([{√∛∜∞\\]|\.(?=\d)/uy, UNIT = /[‰°′″]|%(?=[ \u00a0]*(?:$|[+\-−×*·⋅÷/)\]},;=<>≤≥≠^!⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]))/uy, WORD_OP = /(?:mod|to|and|or|xor|nand|nor|where)(?![\p{L}\p{N}_])/uy;
+const RUN_SIGN = /[+\-−]*/y, FACTOR = /[\p{L}\p{N}([{√∛∜∞\\]|\.(?=\d)/uy, UNIT = /[‰°′″]|%(?=[ \u00a0]*(?:$|(?:mod|rem|div)(?![\p{L}\p{N}_])|[+\-−×*·⋅÷/)\]},;=<>≤≥≠^!⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]))/uy, WORD_OP = /(?:mod|to|and|or|xor|nand|nor|where)(?![\p{L}\p{N}_])/uy;
 function factorsEnd(s, i, close, known) {
     for (let at = i;;) {
         const j = powersEnd(s, at, close, known), u = runEnd(UNIT, s, j);
@@ -1158,7 +1158,7 @@ function apply(s, edits) {
     }
     return out + s.slice(last);
 }
-const NEEDS = /[≦≧¬₀-₉ₙᵣΓ∜ℯⅇⅈ‖α-ορ-ωϕϑϵϱ]|n[CP]r/u;
+const NEEDS = /[≦≧¬₀-₉ₙᵣΓ∜ℯⅇⅈⅉ‖α-ορ-ωϕϑϵϱ‼ᴇ∏∑∂]|n[CP]r|cosec|lim/u;
 const GREEK = /[α-ορ-ωϕϑϵϱ]/u;
 const LOGIC = /[<>≤≥≦≧=≠∧∨⊻⊕⇒⇔↔]|(?<![\p{L}\p{N}_])(?:and|or|xor|not|true|false)(?![\p{L}\p{N}_])/gu;
 function notsOf(s, close) {
@@ -1195,7 +1195,7 @@ function notsOf(s, close) {
     }
     return out;
 }
-const AFTER_LOG = /(?<![\p{L}_\\])(?:log[₀-₉]+)+$/u;
+const AFTER_LOG = /(?<![\p{L}_\\])(?:log[₀-₉]+[ \u00a0]*[\d.]*)+$/u;
 const AFTER_NUM = /(?:^|[^\p{L}\p{N}\p{M}_\\.])[\d.]+$/u;
 function logBase(s) {
     if (s.indexOf('log') === -1)
@@ -1203,7 +1203,7 @@ function logBase(s) {
     const close = closers(s), starts = [], ends = [], known = new Map();
     for (const g of Array.from(s.matchAll(/log/g)).reverse()) {
         const i = g.index;
-        if (isWord(s[i - 1]) && !AFTER_NUM.test(s.slice(Math.max(0, i - 64), i)) && !AFTER_LOG.test(s.slice(Math.max(0, i - 16), i)))
+        if (isWord(s[i - 1]) && !/[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(s.charAt(i - 1)) && !AFTER_NUM.test(s.slice(Math.max(0, i - 64), i)) && !AFTER_LOG.test(s.slice(Math.max(0, i - 64), i)))
             continue;
         const j = runEnd(RUN_SUB, s, i + 3);
         if (j === i + 3)
@@ -1243,9 +1243,9 @@ function fourthRoot(s) {
 }
 const norms = (s) => (s.indexOf('‖') === -1 ? s : s.replace(/‖([^‖]*)‖/g, 'norm($1)'));
 function letters(s) {
-    if (!/[ℯⅇⅈ]/u.test(s))
+    if (!/[ℯⅇⅈⅉ]/u.test(s))
         return s;
-    return s.replace(/[ℯⅇⅈ]/gu, (c, at, all) => (isWord(all[at - 1]) ? ' ' : '') + (c === 'ⅈ' ? 'i' : 'e') + (isWord(all[at + 1]) ? ' ' : ''));
+    return s.replace(/[ℯⅇⅈⅉ]/gu, (c, at, all) => (isWord(all[at - 1]) ? ' ' : '') + (c === 'ⅈ' || c === 'ⅉ' ? 'i' : 'e') + (isWord(all[at + 1]) ? ' ' : ''));
 }
 function readSymbols(src, defined) {
     if (!src || !NEEDS.test(src))
@@ -1299,8 +1299,13 @@ const ncrWhy = (f) => deepFreeze({
     ko: '옆에 수만 있지 않습니다(거듭제곱, 계승, 이름, 수의 일부). 계산기마다 읽는 방법이 다르므로 ' + f + '(으)로 쓰십시오',
     'zh-TW': '旁邊不只是數（次方、階乘、名稱或數的一部分），各計算機的讀法不同：請寫成 ' + f,
 });
+const named = (w) => { for (const n of givenNames())
+    if (n === w)
+        return true; return false; };
 function readPart(s0, keep, from) {
     let s = s0.replace(/[≦≧]/g, (c) => (c === '≦' ? '≤' : '≥'));
+    s = s.replace(/‼/g, '!!').replace(/(\d)ᴇ(?=[+\-−]?\d)/g, '$1E').replace(/[∏∑∂](?=[ \u00a0]*\()/g, (c, at) => (isWord(s0.charAt(at - 1)) ? ' ' : '') + (c === '∏' ? 'product' : c === '∑' ? 'sum' : 'diff'))
+        .replace(/(?<![\p{L}\p{M}_\\])(?:cosec(h?)(?![\p{L}\p{Nd}_₀-₉])|lim(?=[ \u00a0]*\())/gu, (all, h) => (named(all) ? all : h === undefined ? 'limit' : 'csc' + h));
     if (s.indexOf('¬') !== -1)
         s = apply(s, notsOf(s, closers(s)).filter((x) => x.kind === 'not-logic').map((x) => ({ at: x.at, del: x.op - x.at, ins: '!' })));
     s = s.replace(/(?<![₀-₉ₙ])([₀-₉ₙ]+)([CPH])([₀-₉ᵣ]+)/gu, (all, n, k, r, at, whole) => {
@@ -1673,7 +1678,7 @@ core.forms = (function () {
 var CIRCULAR = core.functions.CIRCULAR, CALL_START = core.functions.CALL_START, OTHER_NAMES = core.functions.OTHER_NAMES, POWERED_NAMES = core.functions.POWERED_NAMES, REST_NAMES = core.functions.REST_NAMES, isBare = core.functions.isBare, isOther = core.functions.isOther, isPowered = core.functions.isPowered, oneOf = core.functions.oneOf;
 var BARE = core.symbols.BARE, POWER = core.symbols.POWER, givenNames = core.symbols.givenNames, operandAt = core.symbols.operandAt;
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-const NEEDS = new RegExp('[√∛%' + SUP + '^]|\\*\\*|\\d[eE][+\\-−]\\d+!|(?:log|round)[xyzeiπ]|(?:' + BARE + '|' + oneOf(REST_NAMES) + ')[ \\u00a0\\d.]', 'u');
+const NEEDS = new RegExp('[√∛%' + SUP + '^]|\\*\\*|[\\p{L}\\p{N}_][ \\u00a0]+\\(|\\d[eE][+\\-−]\\d+!|(?:log|round)[xyzeiπ]|(?:' + BARE + '|' + oneOf(REST_NAMES) + ')[ \\u00a0\\d.]', 'u');
 const CALLED = '(?:' + oneOf(OTHER_NAMES) + ')(?=(?:⁻?[' + SUP + ']+|\\^[ \\u00a0]*' + POWER + ')[ \\u00a0]*\\()';
 const REST = '(?:' + oneOf(REST_NAMES) + ')(?=[ \\u00a0]+[^ \\u00a0(])';
 const HEAD = new RegExp('(?:([√∛])|' + CALL_START + '(' + CALLED + '|' + REST + '|' + BARE + ')(?![\\p{L}_₀-₉]|\\d+\\())(?:(⁻?[' + SUP + ']+)|\\^[ \\u00a0]*(' + POWER + '))?', 'gu');
@@ -1739,6 +1744,28 @@ function ownWord(s, i) {
 }
 const GLUED = new RegExp(CALL_START + '(log|round)(?=[xyzeiπ]+(?![\\p{L}\\p{N}_(]))', 'gu');
 const parted = (s) => s.replace(GLUED, (all, name, at) => (ownWord(s, at) ? all : name + ' '));
+const SPACED = /(?<![\p{L}\p{M}_\\])(?!(?:(?<![+\-−×*·⋅/÷^([{,;=][ \u00a0]*|^[ \u00a0]*)(?:mod|rem|div|xor|nand|nor|dot|cross|hadamard)|and|or|not|to|where)[ \u00a0])[\p{L}_][\p{L}\p{Nd}_]*([ \u00a0]+)\(/gu;
+function spaced(s) {
+    const hits = Array.from(s.matchAll(SPACED));
+    if (!hits.length)
+        return s;
+    const close = pairs(s), starts = new Map();
+    const comma = new Set(), open = [];
+    for (const m of s.matchAll(/[([{)\]},]/g)) {
+        if ('([{'.includes(m[0]))
+            open.push(m.index);
+        else if (m[0] !== ',')
+            open.pop();
+        else if (open.length)
+            comma.add(open[open.length - 1]);
+    }
+    for (const m of hits) {
+        const b = m.index + m[0].length - 1;
+        if (close[b] !== -1 && comma.has(b))
+            starts.set(b - m[1].length, { ins: '', to: b });
+    }
+    return put(s, starts, new Map());
+}
 function calls(s) {
     const heads = Array.from(s.matchAll(HEAD)).filter((m) => !/[xeiπz]/.test(s.charAt(m.index - 1)) || !ownWord(s, m.index));
     if (!heads.length)
@@ -1779,7 +1806,7 @@ function calls(s) {
     return put(s, starts, ends);
 }
 const E_POW = new RegExp('(?<![\\p{L}\\p{N}_.])((?:\\d+(?:\\.\\d*)?|\\.\\d+)[eE][+\\-−]?\\d+)(?=[ \\u00a0]?[' + SUP + '⁺⁻])', 'gu');
-const PC_POW = new RegExp('%(?=[ \\u00a0]*(?:[' + SUP + '⁺⁻]|\\^))', 'gu');
+const PC_POW = new RegExp('[ \\u00a0]?%(?=[ \\u00a0]*(?:[' + SUP + '⁺⁻]|\\^|(?:mod|rem|div)(?![\\p{L}\\p{N}_])))', 'gu');
 const EXPONENT = new RegExp('[\\^' + SUP + ']', 'u');
 const PART = new RegExp('[^' + SUP + '\\P{L}]|[\\p{Nd}_.\\\\₀-₉]', 'u');
 function operandStart(s, i, open) {
@@ -1817,7 +1844,7 @@ function wrapped(s, hits, base) {
     }
     return put(s, starts, ends);
 }
-const percents = (s) => wrapped(s, Array.from(s.matchAll(PC_POW), (m) => [m.index, m.index + 1]));
+const percents = (s) => wrapped(s, Array.from(s.matchAll(PC_POW), (m) => [m.index, m.index + m[0].length]));
 const SUP_FACT = new RegExp('(?<![' + SUP + '⁺⁻])[⁺⁻]?[' + SUP + ']+(?=!(?!=))', 'gu');
 const NAME_END = new RegExp(CALL_START + '(?:' + BARE + ')$', 'u');
 const BASE = /(?:(?<![\p{L}\p{N}_.])(?:\d+(?:\.\d*)?|\.\d+)[eE][+\-−]?\d+|\\?[\p{L}_][\p{L}\p{N}_]*)$/u;
@@ -1833,7 +1860,7 @@ function readForms(src) {
     const t = s.replace(ARC_H, 'ar$1');
     if (!NEEDS.test(t))
         return t;
-    return factors(factorials(percents(calls(parted(t.replace(PLUS, '^')).replace(E_FACT, '($1)'))))).replace(E_POW, '($1)');
+    return factors(factorials(percents(calls(parted(spaced(t).replace(PLUS, '^')).replace(E_FACT, '($1)'))))).replace(E_POW, '($1)');
 }
 const INVERSE = new RegExp('(?:[√∛∜]|' + CALL_START + '(?:log[₀-₉]+|(?!(?:' + oneOf(POWERED_NAMES) + ')(?![\\p{L}_]))(?:' + BARE + '|' + CALLED + ')(?![\\p{L}_₀-₉])))(?=(⁻¹(?![' + SUP + '])|[ \\u00a0]*\\^[ \\u00a0]*(?:[\\-−][ \\u00a0]*1(?![\\d.])|\\([ \\u00a0]*[\\-−][ \\u00a0]*1[ \\u00a0]*\\)))[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\#])', 'u');
 const INVERSES = new Map([['ln', 'e^x'], ['log10', '10^x'], ['log2', '2^x'], ['exp', 'ln(x)'], ['√', 'x^2'], ['sqrt', 'x^2'], ['∛', 'x^3'], ['cbrt', 'x^3'], ['∜', 'x^4'], ['log₂', '2^x'], ['log₁₀', '10^x']]);

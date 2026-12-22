@@ -27,7 +27,7 @@ const KNOWN = JSON.parse(fs.readFileSync(path.join(__dirname, 'known.json'), 'ut
 
 // ---------------------------------------------------------------- the readers
 const ASSETS = path.join(ROOT, 'app/assets');
-const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, readForms: QalcCore.forms.readForms, gammas: QalcCore.forms.gammas };', {});
+const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, readForms: QalcCore.forms.readForms, gammas: QalcCore.forms.gammas, functions: QalcCore.functions };', {});
 const W = { window: {} };
 vm.createContext(W);
 for (const f of ['qalc-core.js', 'mathview.js', 'mltex.js']) vm.runInContext(fs.readFileSync(path.join(ASSETS, f), 'utf8'), W);
@@ -116,7 +116,8 @@ let plain = false;
 const TOOLFN = ['sin', 'cos', 'tan', 'ln', 'exp', 'sqrt', 'abs', 'tanh', 'log10', 'log2', 'exp2', 'exp10'];
 const FN2 = ['gcd', 'lcm', 'gcd', 'lcm', 'max', 'min'];
 const FN_TWO = ['log', 'round']; // ((2.2.1, fix/atan2-forms-221) those with a second value, without brackets: log 100 + 1 lost its 1)
-const FN = ['sin', 'cos', 'tan', 'ln', 'exp', 'sqrt', 'abs', 'arctan', 'sinh', 'cosh', 'tanh', 'log10', 'log2', 'cbrt', 'floor', 'ceil', 'arsinh', 'arcsinh', 'arctanh', 'asec', 'acsch', 'sech', 'gamma', 'erf', 'sgn'];
+// (all those of the core's list but log and round, FN_TWO, and arcsec, the arcsecond without brackets)
+const FN = page.functions.BARE_NAMES.filter((n) => !/^(?:log|round|arcsec)$/.test(n)).concat(['gamma', 'erf', 'sgn']);
 // small: an operand that keeps the values small (an exponent, under a factorial)
 const small = () => pick([() => String(1 + rnd(3)), () => String(1 + rnd(4)), () => '-' + (1 + rnd(3)), () => '(1' + sp() + '/' + sp() + (2 + rnd(3)) + ')', () => 'x', () => '(x-1)', () => '-x'])();
 function operand(d, x) {
@@ -164,9 +165,11 @@ const count = { made: 0, noValue: 0, refusedTyped: 0, same: {}, refused: {}, dif
 async function look(E, t, only, tally) {
   const x = /(^|[^a-z])x|(?:log|ln|round)x/i.test(t), out = [];
   if (refused(t)) { if (tally) count.refusedTyped++; return out; }
-  const ask = async (e, at) => valueOf(await E.ask({ cmd: 'calc', expr: e + (at === null ? '' : ' where x = ' + at), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }));
+  let said = null;
+  const ask = async (e, at) => { const r = await E.ask({ cmd: 'calc', expr: e + (at === null ? '' : ' where x = ' + at), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }); said = said || notice(r); return valueOf(r); };
   const at = x ? X : [null], typed = forEngine(t), V = [];
   for (const v of at) V.push(await ask(typed, v));
+  if (said && (!only || only === 'notice')) { out.push({ reader: 'notice', typed, x: null, want: said, got: '' }); if (tally) count.differ.notice = (count.differ.notice || 0) + 1; }
   const has = V.some((v) => v !== null);
   if (tally && !has) count.noValue++;
   if (!has) return out;
@@ -239,13 +242,61 @@ async function shorter(E, t, reader, any) {
 }
 const known = (reader, s) => KNOWN.find((k) => k.readers.includes(reader) && k.re.test(s));
 
+// (2.2.1, D-130) a sign the engine says it left out of an expression that is right is a fault of the reading, also when the value happens to be the same
+const LEFT_OUT = /ignored|is not a valid variable|left out/;
+const notice = (r) => ((r && r.messages) || []).map((m) => String(m.text)).find((t) => LEFT_OUT.test(t)) || null;
+// every function of the core's lists (--names): f(a) in the ways it stands in an expression, each against the value of f(a) alone worked out here.
+// A name with no number for any of the arguments must be in no-number.cjs with why; one that is there and has a number is said too (not a reason that
+// begins with "!": its number is not one to compare)
+const ARGS = ['0.7', '2.5', '3', '5, 2', '0.4, 3', '6, 2, 3', '0.3, 2, 3'], OWN = { ppmt: '0.1, 1, 12, 100', ipmt: '0.1, 1, 12, 100', ispmt: '0.1, 1, 12, 100', rate: '12, -10, 100', syd: '100, 10, 5, 1', binomdist: '2, 5, 0.5', pearson: '[1, 2, 3], [2, 4, 7]', cor: '[1, 2, 3], [2, 4, 7]', correl: '[1, 2, 3], [2, 4, 7]', spearman: '[1, 2, 3], [2, 4, 7]', pttest: '[1, 2, 3], [2, 4, 7]' };
+async function names(engines) {
+  const F = page.functions, none = require('./no-number.cjs'), why = new Map(Object.entries(none).flatMap(([w, l]) => l.split(' ').map((n) => [n, w]))), all = F.BARE_NAMES.concat(F.OTHER_NAMES), bad = [], skip = new Set(Object.entries(none).filter(([w]) => w[0] === '!').flatMap(([, l]) => l.split(' ')));
+  let k = 0, asked = 0;
+  await Promise.all(engines.map(async (E) => {
+    const value = async (e) => { const r = await E.ask({ cmd: 'calc', expr: e, opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }); return { v: valueOf(r), n: notice(r) }; };
+    while (k < all.length) {
+      const f = all[k++];
+      if (skip.has(f)) continue;
+      let had = false;
+      for (const a of ARGS.concat(OWN[f] || [])) {
+        const g = f.replace(/^arc((?:sin|cos|tan|sec|csc|cot)h)$/, 'ar$1'), { v, n } = await value(g + '(' + a + ')');
+        if (v === null || n) continue;
+        had = true;
+        const w = v, sq = [w[0] * w[0] - w[1] * w[1], 2 * w[0] * w[1]], one = !a.includes(','), at = f + '(' + a + ')';
+        const ways = [[at + ' + 2', [w[0] + 2, w[1]]], ['2' + at, [2 * w[0], 2 * w[1]]], ['-' + at, [-w[0], -w[1]]], [at + '^2', sq], [f + '²(' + a + ')', sq], [f + '^2(' + a + ') + 1', [sq[0] + 1, sq[1]]], ['3 ' + at + ' ' + at, [3 * sq[0], 3 * sq[1]]], [f + ' (' + a + ') − 1', [w[0] - 1, w[1]]],
+          ['1/' + at, null], [f + '(' + a.replace(/^0\.(\d)/, '$1e-1') + ')×2', [2 * w[0], 2 * w[1]]], ['x' + at, [1.7 * w[0], 1.7 * w[1]]]];
+        if (one && (F.isBare(f) || F.REST_NAMES.includes(f))) ways.push([f + ' ' + a + ' + 2', [w[0] + 2, w[1]]], [f + ' ' + a + ' × 3', [3 * w[0], 3 * w[1]]], [f + '² ' + a + ' + 1', F.isBare(f) ? [sq[0] + 1, sq[1]] : null]);
+        for (const [t, want] of ways) {
+          if (!want) continue;
+          asked++;
+          const got = await value(forEngine(t) + (t[0] === 'x' ? ' where x = 1.7' : ''));
+          if (got.v === null || !close(got.v, want) || got.n) bad.push(t + '  want ' + want + ', got ' + (got.v && got.v.join()) + ' of ' + forEngine(t) + (got.n ? '  (' + got.n + ')' : ''));
+        }
+        break;
+      }
+      if (!had && !why.has(f)) bad.push(f + ': no number for ' + ARGS.join('; ') + ': write in no-number.cjs why');
+      if (had && why.has(f)) bad.push(f + ': has a number, and is in no-number.cjs');
+    }
+  }));
+  for (const n of why.keys()) if (!all.includes(n)) bad.push(n + ': in no-number.cjs, no function of the core');
+  for (const b of bad.sort()) console.log('NAME  ' + b);
+  console.log(JSON.stringify({ names: all.length, asked, wrong: bad.length }));
+  return bad.length === 0 && asked > 2000;
+}
+
 // the readings decided, by their values (decided.cjs): the calculation and each reader against a value worked out without them
+const { SAID } = require('./decided.cjs');
 async function decided(E) {
   const bad = [];
-  for (const [t, want, why] of require('./decided.cjs')) {
+  for (const [t, want, why] of require('./decided.cjs').ROWS) {
     if (want === null || refused(t)) { if (want !== null || !refused(t)) bad.push([t, why, want === null ? 'worked out: ' + forEngine(t) : 'refused: ' + page.formatProblem(t)]); continue; }
     const at = /(^|[^a-z])x|(?:log|ln|round)x/i.test(t) ? 1.7 : null;
-    const got = valueOf(await E.ask({ cmd: 'calc', expr: forEngine(t) + (at === null ? '' : ' where x = ' + at), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }));
+    const r = await E.ask({ cmd: 'calc', expr: forEngine(t) + (at === null ? '' : ' where x = ' + at), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 });
+    // (a text: the last form of the answer, for one that is no number; SAID: the engine must say that it cannot, never answer without a word)
+    if (want === SAID) { if (!(r.messages || []).length) bad.push([t, why, 'no word, and ' + r.result]); continue; }
+    if (notice(r)) bad.push([t, why, notice(r)]);
+    if (typeof want === 'string') { const s = String(r.result).split(/ [≈=] /).pop(); if (s !== want) bad.push([t, why, 'want ' + want + ', got ' + s]); continue; }
+    const got = valueOf(r);
     if (got === null || !close(got, [want, 0])) bad.push([t, why, 'want ' + want + ', got ' + (got && got[0]) + ' of ' + forEngine(t)]);
     else for (const d of await look(E, t, null)) bad.push([t, why, d.reader + ' ' + d.got]);
   }
@@ -255,6 +306,7 @@ async function decided(E) {
 (async () => {
   if (!fs.existsSync(EXE) || (process.arch !== 'arm64' && !process.env.READ_ENGINE && !QEMU)) { console.error('no engine to ask (' + EXE + ', qemu-aarch64)'); process.exit(2); }
   const engines = await Promise.all(Array.from({ length: JOBS }, async () => { const E = new Engine(); const r = await E.send({ cmd: 'init' }); if (!r) throw new Error('the engine did not start'); return E; }));
+  if (args.includes('--names')) { const ok = await names(engines); for (const E of engines) E.p.kill(); process.exit(ok ? 0 : 1); }
   const one = opt('expr', null), list = [];
   if (one !== null) list.push(one); else if (args.includes('--divided')) list.push(...divided()); else { const seen = new Set(); while (list.length < N) { plain = rnd(3) === 0; const t = expr(1 + rnd(3), rnd(2) === 1).trim(); if (t.length <= 60 && !seen.has(t)) { seen.add(t); list.push(t); } } }
   const wrong = one === null ? await decided(engines[0]) : [];
@@ -265,12 +317,12 @@ async function decided(E) {
   const took = Date.now() - t0, forms = new Map();
   let k = 0;
   // (each difference made short; the same short form once)
-  await Promise.all(engines.map(async (E) => { while (k < found.length) { const f = found[k++]; const s = args.includes('--raw') ? f.t : await shorten(E, f.t, f.reader); const key = f.reader + ' ' + s, d = (await look(E, s, f.reader))[0] || f; if (!forms.has(key)) forms.set(key, Object.assign({}, d, { s, n: 0, from: f.t })); forms.get(key).n++; } }));
+  await Promise.all(engines.map(async (E) => { while (k < found.length) { const f = found[k++]; const s = args.includes('--raw') || f.reader === 'notice' ? f.t : await shorten(E, f.t, f.reader); const key = f.reader + ' ' + s, d = (await look(E, s, f.reader))[0] || f; if (!forms.has(key)) forms.set(key, Object.assign({}, d, { s, n: 0, from: f.t })); forms.get(key).n++; } }));
   for (const E of engines) E.p.kill();
   const rows = Array.from(forms.values()).sort((a, b) => b.n - a.n), fresh = rows.filter((r) => !known(r.reader, r.s));
   for (const r of rows) { const w = known(r.reader, r.s); if (w) w.seen += r.n; }
   for (const r of args.includes('--all') ? rows : fresh) console.log((known(r.reader, r.s) ? 'known ' : 'DIFF  ') + r.reader + '  ' + r.s + (r.x === null ? '' : '  (x = ' + r.x + ')') + '  engine ' + r.want + '  ' + r.reader + ' ' + r.got + (r.as ? '  read back ' + r.as : '') + '  ×' + r.n + (r.from !== r.s ? '  from ' + r.from : ''));
-  console.log(JSON.stringify({ decided: one === null ? require('./decided.cjs').length - wrong.length : 0, decidedWrong: wrong.length, seed: SEED, made: count.made, refusedTyped: count.refusedTyped, noValue: count.noValue, same: count.same, refused: count.refused, differ: count.differ, forms: rows.length, known: Object.fromEntries(KNOWN.map((w) => [w.id, w.seen])), fresh: fresh.length, seconds: Math.round(took / 1000), all: Math.round((Date.now() - t0) / 1000) }));
+  console.log(JSON.stringify({ decided: one === null ? require('./decided.cjs').ROWS.length - wrong.length : 0, decidedWrong: wrong.length, seed: SEED, made: count.made, refusedTyped: count.refusedTyped, noValue: count.noValue, same: count.same, refused: count.refused, differ: count.differ, forms: rows.length, known: Object.fromEntries(KNOWN.map((w) => [w.id, w.seen])), fresh: fresh.length, seconds: Math.round(took / 1000), all: Math.round((Date.now() - t0) / 1000) }));
   // (a reader that refuses nearly all would pass without a word: a part of the expressions must have been compared)
   const enough = one !== null || args.includes('--divided') ? (count.same.drawn || 0) >= count.made * 0.9 || one !== null : Object.keys(READERS).every((n) => (count.same[n] || 0) >= count.made * ({ tool: 0.1, asked: 0.02 }[n] || 0.4));
   if (!enough) console.log('too few expressions compared');

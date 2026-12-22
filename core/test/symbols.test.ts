@@ -83,7 +83,7 @@ test('readSymbols: a text without the symbols is not changed (random ASCII expre
     if (/log|n[CP]r/.test(s)) continue;
     assert.equal(readSymbols(s), s, s);
   }
-  for (const s of ['√2 × π', '∛(27)', '∑(x^2, 1, 10, x)', '∫(x^2, 0, 1)', '2 ≤ 3 ≠ 4', '|−3|', '⌊2.7⌋', '30°', '1 + 2i', '{1, 2} ∪ {2, 3}', '¥1,234', '100 km → mi', '6÷2(1+2)'])
+  for (const s of ['√2 × π', '∛(27)', '∫(x^2, 0, 1)', '2 ≤ 3 ≠ 4', '|−3|', '⌊2.7⌋', '30°', '1 + 2i', '{1, 2} ∪ {2, 3}', '¥1,234', '100 km → mi', '6÷2(1+2)'])
     assert.equal(readSymbols(s), s, s);
 });
 

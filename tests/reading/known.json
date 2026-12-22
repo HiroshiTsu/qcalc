@@ -1,1 +1,3 @@
-[]
+[
+  { "id": "AB", "form": "\\|", "readers": ["notice"], "why": "|x| right after a root, a name or a number (AB-1 to AB-3): fixed in fix/bars-joined-221; this entry goes when that is in" }
+]
