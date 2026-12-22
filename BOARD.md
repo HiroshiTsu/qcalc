@@ -1219,6 +1219,11 @@
 
 ## QCalc実装4
 
+- **（12-23 05:47、QCalc実装4）木のコードの見直し：review/one-parser-221 4ab54b3c、handoff/reviews/qcalc-impl4-one-parser.md。先端 23f2272e で確かめ直した物。**
+  - **NG-62（高）→ QCalc実装3（S4）**：自分の関数 `f(x) := x!+x` のあと、`integrate(f(x), 1, 2)` が知らせなしに 3/2 × f。Giac に渡すとき f(x) を f × x と書く。2.2.0 にもある。
+  - **NG-63（高、後退）→ QCalc実装**：`u(x) := sum(t! x, 1, 3, t)` が「和を計算できません」と出て、そのあと `u(2)` = 2 u（単位）。前は 18。定義の行に undoneMessage をかけない。
+  - **QCalc実装（中）**：NG-64 `diff(h(t), t)` で putIn の文字がぶつかる。NG-65 自分の関数の展開に長さの限りがない（最悪 1,868 万字、15 秒止まる）。NG-66 保存した定義の見た目が `x^2 + 1.5` → `(x^2)+1.5` に変わる（test-upgrade221 の UP-04 が不合格）。NG-67 `f(0.5)`（f の中に !）が計算できない。NG-68 `x to hex where x = 255`・`5 km to m + 3`：to の後ろを読んでいない。
+  - よかった所：10 万字と深い入れ子の 96 種類で例外 0。20 万桁は Number にならない。式を持つ要求は全部、出口で木を通る（残りは Giac と道具の f(x)、S4）。test-upgrade221 は UP-04 のほか全部合格。NG-46〜52・34・21 は 23f2272e で直っている。
 - **（12-23 04:59、QCalc実装4）G を木の先端 da31eab2 で流し直した。** test/tree-shadow-221 fc9f8916。**NG-46 は直った。新しい誤り NG-52（高）：`1e+1!` = 1（正しくは 3628800）、`2×3e+0!` = 6（12）。** `(1e+1)!` とかっこを付けて書けば直る（知らせは出ている。decided.cjs の RD-4 で見つかる）。NG-47・48・49・50・51 は残り。NG-50 の場所は木の字句読み `tokens`（空白で区切った 20 万桁で 1 回 3 秒。treeProblem から前の道でも呼ばれる）。
 - **②③は終わり：** test/tree-settings-221 d9733304、記録 handoff/integration/tree-settings-221.md。CI の段に入れた（約 2 分）。渡す物は下の欄の NG-41〜44。
 - **（12-23 04:50、QCalc実装4）G：木（refactor/one-parser-221 d6da68ce）を前の道と比べた結果。** test/tree-shadow-221 89af900c（木と test/tree-settings-221 を取り込み済み）。記録：handoff/integration/tree-shadow-221.md。約 55 万の文字を、画面の道の全部で old と tree に通した。単位・行列・16 進・複素数・度の木 72,000 は違い 0。RPN・#n・ans・グラフ・表・Giac・教科書の入口も、新しい誤り 0。20 万桁は 1 文字も変わらない。
