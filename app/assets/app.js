@@ -8505,8 +8505,8 @@
     if (!it) { openConverter(); return; }
     const kind = JP_UNIT_KIND[it.name] || JP_UNIT_KIND[it.abbr] || Object.keys(KIND_ALIASES).find((k) => KIND_ALIASES[k].indexOf(it._top) >= 0) || it._top;
     const saved = store.kept('qalc.conv', null) || {};
-    store.persist('qalc.conv', Object.assign({}, saved, { kind, a: it.name, b: saved.kind === kind && saved.b !== it.name ? saved.b : '', va: toDisplay(x.v) }));
-    openConverter();
+    store.persist('qalc.conv', { kind, a: it.name, b: saved.kind === kind && saved.b !== it.name ? saved.b : '', va: toDisplay(x.v) });
+    openConverter(true);
   }
   async function runStep(h, s) {
     await runStepOnly(h, s);
@@ -31178,14 +31178,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     });
     return p;
   }
-  function openConverter() {
+  // given: a value was put into qalc.conv for it (convertWith)
+  function openConverter(given) {
     const p = panel('convert', tr('t.convert-units-and-currencies.7e4c55', 'Convert units and currencies', '単位・通貨の換算'), (p) => {
-      const saved = store.kept('qalc.conv', null) || {};
-      const C = { kind: saved.kind || 'Length', a: saved.a || '', b: saved.b || '', from: 'a', gen: QalcCore.async.latest('convert'), units: [] };
-      const save = () => store.persist('qalc.conv', { kind: C.kind, a: uA.value, b: uB.value, va: vA.value });
+      const C = { kind: 'Length', from: 'a', gen: QalcCore.async.latest('convert'), units: [] };
+      // (vb: the value typed in the second box, when the first follows it; ((2.2.1, fix/convert-answer-221, CV-2) until then not kept)
+      const save = () => store.persist('qalc.conv', Object.assign({ kind: C.kind, a: uA.value, b: uB.value, va: vA.value }, C.from === 'b' ? { vb: vB.value } : {}));
       // ((2.2.1, stage 3, K4) another number format: the value written in it, and converted again
-      store.onFormat('qalc.conv', () => ({ va: vA.value }), (v) => { vA.value = v.va; vA.dispatchEvent(new Event('input', { bubbles: true })); });
-      const vA = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', value: typeof saved.va === 'string' ? saved.va : '1', 'aria-label': tr('t.value-to-convert.99202d', 'Value to convert', '換算する値') });
+      store.onFormat('qalc.conv', () => (C.from === 'b' ? { va: vA.value, vb: vB.value } : { va: vA.value }), (v) => { const b = C.from === 'b'; vA.value = v.va; if (b) vB.value = v.vb; (b ? vB : vA).dispatchEvent(new Event('input', { bubbles: true })); });
+      const vA = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', value: '1', 'aria-label': tr('t.value-to-convert.99202d', 'Value to convert', '換算する値') });
       const vB = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', 'aria-label': tr('t.converted-value.448b80', 'Converted value', '換算した値') });
       const uA = el('select', { 'aria-label': tr('t.unit-of-the-first-value.8fa59c', 'Unit of the first value', '1 つめの単位') }), uB = el('select', { 'aria-label': tr('t.unit-of-the-second-value.a15dbc', 'Unit of the second value', '2 つめの単位') });
       const swap = tapButton({ class: 'btn conv-swap', 'aria-label': tr('t.swap-the-units.f176ca', 'Swap the units', '単位を入れ替える'), text: '⇅' }, () => {
@@ -31220,13 +31221,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const findUnit = (list, wants) => list.find((it) => wants.some((w) => it.name === w || it.abbr === w)) || null;
       const setKind = (kind, keepUnits) => {
         C.kind = kind;
-        const list = unitsOf(kind);
+        const list = unitsOf(kind), own = keepUnits && keepUnits[0];
+        // (the unit of an answer that the list leaves out: at its end, never another unit in its place)
+        if (own && !list.some((u) => u.name === own)) { const u = (catalogs.units || []).find((x) => x.name === own); if (u) list.push(u); }
         C.units = list;
         for (const sel of [uA, uB]) { sel.textContent = ''; for (const it of list) sel.append(el('option', { value: it.name, text: label(it) })); }
         const def = CONV_KINDS().find((k) => k[0] === kind);
         const a0 = keepUnits && list.some((u) => u.name === keepUnits[0]) ? keepUnits[0] : (def && findUnit(list, def[2]) || list[0] || {}).name;
         const b0 = keepUnits && list.some((u) => u.name === keepUnits[1]) ? keepUnits[1] : (def && findUnit(list, def[3]) || list[1] || list[0] || {}).name;
-        if (a0) uA.value = a0; if (b0) uB.value = b0;
+        if (a0) uA.value = a0; if (b0) uB.value = b0 === a0 && !(keepUnits && keepUnits[1]) ? ((def && [findUnit(list, def[2])].concat(list) || list).find((u) => u && u.name !== a0) || { name: b0 }).name : b0;
         kinds.querySelectorAll('button').forEach((b) => { const on = b.dataset.kind === kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
         other.value = CONV_KINDS().some((k) => k[0] === kind) ? '' : kind;
         rates.textContent = '';
@@ -31316,10 +31319,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           ...list.map((q) => { const on = q.kind === C.kind && q.a === uA.value && q.b === uB.value; return tapButton({ class: 'area-chip' + (on ? ' on' : ''), 'aria-pressed': String(on), text: abbr(q.kind, q.a) + ' → ' + abbr(q.kind, q.b) }, () => { setKind(q.kind, [q.a, q.b]); C.from = 'a'; convert(); }); }));
       };
       vA.addEventListener('input', () => { C.from = 'a'; save(); convert(); });
-      vB.addEventListener('input', () => { C.from = 'b'; convert(); });
+      vB.addEventListener('input', () => { C.from = 'b'; save(); convert(); });
       uA.addEventListener('change', () => { save(); convert(); });
       uB.addEventListener('change', () => { save(); convert(); });
       other.addEventListener('change', () => { if (other.value) { setKind(other.value); C.from = 'a'; convert(); } });
+      // what is kept, shown: when the converter is made, and when an answer is given to it (convertWith: ((2.2.1, CV-3) until then only when it
+      // was made, and a unit without a second one was not taken: 5 g came as 5 kg = 11.02 lb)
+      const load = () => {
+        const saved = store.kept('qalc.conv', null) || {}, b = typeof saved.vb === 'string';
+        vA.value = typeof saved.va === 'string' ? saved.va : '1'; vB.value = b ? saved.vb : ''; C.from = b ? 'b' : 'a';
+        setKind(saved.kind || 'Length', saved.a ? [saved.a, saved.b] : null);
+        convert();
+      };
       msg.textContent = tr('t.loading-the-units.542677', 'Loading the units…', '単位を読み込み中…');
       loadCatalog('units').then(() => {
         msg.textContent = ''; // await-ok: the converter's own message, when the units have come
@@ -31329,12 +31340,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         const tops = Array.from(new Set((catalogs.units || []).map((it) => it._top))).filter((t) => t && !CONV_KINDS().some((k) => (KIND_ALIASES[k[0]] || [k[0]]).indexOf(t) >= 0)).sort((x, y) => catName(x).localeCompare(catName(y)));
         other.append(el('option', { value: '', text: tr('t.choose.c3b69e', 'Choose…', '選ぶ…') }), ...tops.map((t) => el('option', { value: t, text: catName(t) })));
-        setKind(C.kind, saved.a && saved.b ? [saved.a, saved.b] : null);
         showRecent();
-        convert();
+        p.conv.ready = true;
+        load();
       }).catch(() => { msg.textContent = tr('t.could-not-load-the-units.3c04bc', 'Could not load the units', '単位を読み込めませんでした'); });
-      p.conv = { vA, vB, uA, uB, setKind };
+      p.conv = { vA, vB, uA, uB, setKind, load, ready: false };
     });
+    if (given && p.conv.ready) p.conv.load(); // (else it is read when the units have come)
     return p;
   }
 
