@@ -152,6 +152,8 @@ jobs:
         run: node --test tests/refactor/refine-221.cjs
       - name: The graphs send no definition to the engine, empty every kept answer on a definition and are drawn again for other settings (QCalc実装2's whole review of 12-21, WW-3, WW-4, WW-5) - failed before its fix
         run: node --test tests/refactor/graph-review8.cjs
+      - name: The digit E of a hexadecimal number is not an exponent (2.2.1, HX-1)
+        run: node --test tests/refactor/hex-exp-221.cjs
       - name: The limits between the sizes of a shape, for sizes with units and expressions too (2.2.1, GR-20)
         run: node --test tests/refactor/shape-sizes-221.cjs
       - name: A vector of one value is read, and no real value is shown with i (2.2.1, GR-23, GR-26)
