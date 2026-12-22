@@ -276,6 +276,7 @@ public class MainActivity extends Activity {
                 // whole app would be closed. History and the current input are saved, so start again.
                 if (view != web) return true;
                 web = null;
+                waiting.next(); // (what comes until the next page is ready waits for it)
                 ViewGroup parent = (ViewGroup) view.getParent();
                 if (parent != null) parent.removeView(view);
                 view.destroy();
@@ -639,6 +640,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         destroyed = true;
+        waiting.next();
         if (isChangingConfigurations()) left = waiting; // (recreate(): the next one is made right after this)
         StateStore.clearFailureListener(stateFailures);
         Engine.get(this).clearEventListener(events);

@@ -18,13 +18,19 @@ final class PageQueue {
         void event(String json);
     }
 
+    /**
+     * The page that said it is ready: told also what comes from the activity before it, which has none (NG-14: a shared file read to its
+     * end after the new page was ready waited for the next event).
+     */
+    private Page now;
     private boolean seen;
     private boolean loading;
     private String place;
     private final ArrayList<String> events = new ArrayList<String>();
 
-    /** The activity is made again: its page is a new one, to be ready for the first time; what waits is kept for it. */
+    /** The page is gone (its renderer), or the activity is made again: the next page is to be ready for the first time; what waits is kept for it. */
     void next() {
+        now = null;
         seen = false;
         loading = false;
     }
@@ -54,6 +60,7 @@ final class PageQueue {
 
     /** The page says that it is ready. */
     void ready(Page page) {
+        now = page;
         seen = true;
         loading = false;
         give(page);
@@ -61,6 +68,7 @@ final class PageQueue {
 
     /** The page loaded again has not said in time that it is ready: told as if it were. */
     void waited(Page page) {
+        if (page == null) return; // (the time of a page that is gone)
         loading = false;
         give(page);
     }
@@ -77,7 +85,8 @@ final class PageQueue {
         give(page);
     }
 
-    private void give(Page page) {
+    private void give(Page from) {
+        Page page = from == null ? now : from;
         if (!seen || loading || page == null) return;
         if (place != null) {
             String target = place;
