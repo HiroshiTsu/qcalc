@@ -697,7 +697,7 @@ function apply(s: string, edits: Edit[]): string {
   return out + s.slice(last);
 }
 
-const NEEDS = /[≦≧¬₀-₉ₙᵣΓ∜ℯⅇⅈⅉ‖α-ορ-ωϕϑϵϱ‼ᴇ∏∑∂]|n[CP]r|cosec|lim/u;
+const NEEDS = /[;≦≧¬₀-₉ₙᵣΓ∜ℯⅇⅈⅉ‖α-ορ-ωϕϑϵϱ‼ᴇ∏∑∂]|n[CP]r|cosec|lim/u;
 // the small Greek letters but π (π is the constant): a letter alone is an unknown (D-058 ②, as corrected 12-19 22:05)
 const GREEK = /[α-ορ-ωϕϑϵϱ]/u;
 
@@ -740,7 +740,7 @@ function notsOf(s: string, close: Int32Array): NotAt[] {
 // log₂(x), log₂ x → log(x, 2): "log" not inside a longer name, subscript digits, spaces, then the operand (QCalc実装's logBase took brackets
 // only; S1 reads log₂ 8 and log₂ sin(x) as textbooks write them)
 const AFTER_LOG = /(?<![\p{L}_\\])(?:log[₀-₉]+[ \u00a0]*[\d.]*)+$/u;
-const AFTER_NUM = /(?:^|[^\p{L}\p{N}\p{M}_\\.])[\d.]+(?:[eE]\d+)?$/u; // (3e1log₂ 8 is 30 · log₂ 8, as 3e1ln 8: it was not read, and "₂" named as unknown)
+const AFTER_NUM = /(?:^|[^\p{L}\p{Nd}₀-₉\p{M}_\\.])[\d.]+(?:[eE][+\-−]?\d+)?$/u; // (4e3log₂ 8, and x²2log₂ 8: the number after a power is one of its own, NG-11)
 const LOG_START = new RegExp('(?<=\\p{L})' + CALL_START + '$', 'u'); // (xlog₂(8) is x · log₂ 8, as xln(8): it was x · log(0 × 8), −∞, with "₂" named as unknown)
 function logBase(s: string): string {
   if (s.indexOf('log') === -1) return s;
@@ -801,7 +801,18 @@ function letters(s: string): string {
 export function readSymbols(src: string, defined?: Iterable<string>): string {
   if (!src || !NEEDS.test(src)) return src;
   const keep = kept(src, defined);
-  return partsOf(src).map((p) => (p.quoted ? p.s : readPart(p.s, keep, p.from))).join('');
+  const open: string[] = [];
+  return partsOf(src).map((p) => (p.quoted ? p.s : readPart(commas(p.s, open), keep, p.from))).join('');
+}
+// ((NG-15, high, 2.2.1) integrate(2x; x) → integrate(2x, x): the values of a call may be separated by ";" as by ",", the engine has both, but what the page
+// reads before it (the variable of an integral, gcd (12; 8) with a space) knew "," alone: −∞ and 1 without a word. Every ";" right in ( ) is that; in [ ]
+// it ends a row, and stays. open: the brackets open at the start of the part, kept over the texts in quotes)
+function commas(s: string, open: string[]): string {
+  return s.replace(/[;([{)\]}]/g, (c) => {
+    if (c === ';') return open[open.length - 1] === '(' ? ',' : c;
+    if (OPEN.includes(c)) open.push(c); else open.pop();
+    return c;
+  });
 }
 // the names of the user's variables as the page gives them once (useDefined, S2: the page passed definedVars on each call, read in a
 // try/catch while start() had not declared it yet, FP-D1)

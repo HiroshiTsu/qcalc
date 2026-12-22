@@ -153,9 +153,9 @@ function operand(d, x) {
   if (plain) return pick([number, () => (x ? 'x' : number()), () => '(' + e() + ')', () => '(' + e() + ')', () => pick(TOOLFN) + '(' + e() + ')', () => pick(['sin', 'cos', 'ln', 'log2']) + ' ' + a(), () => pick(['sin', 'cos', 'tan']) + pick(['²', '^2']) + '(' + e() + ')',
     () => a() + pick(['^', '^', sp() + '^' + sp()]) + small(), () => a() + pick(['²', '³']), () => '√' + pick([number, () => (x ? 'x' : '7'), () => '(' + e() + ')'])()])();
   // (2.2.1, fix/reading-rest-221: functions of two numbers; a name run on after x or after a power: 2^xsin(3) is 2^x · sin(3), MV-A)
-  if (rnd(9) === 0) return pick([() => pick(FN2) + '(' + (2 + rnd(20)) + ',' + sp() + (2 + rnd(20)) + ')', () => (x ? pick(['x', digit() + '^x', 'e^-x', 'e^x']) : 'e') + pick(['sin', 'cos', 'ln', 'exp', 'sqrt']) + pick(['', '', '²', '^2']) + '(' + e() + ')'])();
+  if (rnd(9) === 0) return pick([() => pick(FN2) + pick(['(', '(', ' (']) + (2 + rnd(20)) + pick([',', ',', ';']) + sp() + (2 + rnd(20)) + ')', () => (x ? pick(['x', digit() + '^x', 'e^-x', 'e^x']) : 'e') + pick(['sin', 'cos', 'ln', 'exp', 'sqrt']) + pick(['', '', '²', '^2']) + '(' + e() + ')'])();
   return pick([number, () => pick(['gamma', 'erf', 'sgn', 'frac', 'arcsinh', 'max']) + pick(['²', '^2', '⁻²', '^x']) + '(' + e() + ')', () => (x ? 'x' : number()), () => '(' + e() + ')', () => '(' + e() + ')', () => pick(FN) + '(' + e() + ')', () => pick(FN) + '(' + e() + ')',
-    () => pick(['sin', 'cos', 'ln', 'tan']) + ' ' + a(), () => pick(FN_TWO) + ' ' + a(), () => 'atan2(' + e() + ', ' + e() + ')', () => pick(['sin', 'cos', 'tan']) + pick(['²', '^2', '⁻¹']) + '(' + e() + ')', () => pick(['sin', 'cos', 'tan', 'ln']) + '²' + pick(['', ' ']) + a(), () => pick(['sin', 'cos', 'tan', 'ln']) + pick([() => pick(['^2', '^3', '^x', '^-2']) + pick([() => ' ' + a(), () => '(' + e() + ')'])(), () => '^2x', () => '^(2)' + pick(['', ' ']) + a()])(),
+    () => pick(['sin', 'cos', 'ln', 'tan']) + ' ' + a(), () => pick(FN_TWO) + ' ' + a(), () => 'atan2(' + e() + pick([', ', '; ', ';']) + e() + ')', () => pick(['sin', 'cos', 'tan']) + pick(['²', '^2', '⁻¹']) + '(' + e() + ')', () => pick(['sin', 'cos', 'tan', 'ln']) + '²' + pick(['', ' ']) + a(), () => pick(['sin', 'cos', 'tan', 'ln']) + pick([() => pick(['^2', '^3', '^x', '^-2']) + pick([() => ' ' + a(), () => '(' + e() + ')'])(), () => '^2x', () => '^(2)' + pick(['', ' ']) + a()])(),
     () => a() + pick(['^', '^', sp() + '^' + sp()]) + small(), () => a() + pick(['²', '³', '⁻¹', '²']), () => pick(['√', '∛', '∜']) + pick([number, () => (x ? 'x' : '7'), () => '(' + e() + ')', a])(),
     () => pick(['log₂', 'log₁₀']) + pick([' ', '']) + pick([number, () => '(' + e() + ')'])(), () => 'log(' + e() + ', ' + (2 + rnd(8)) + ')', () => (1 + rnd(5)) + '!', () => '(' + (1 + rnd(3)) + sp() + '+' + sp() + '1)!',
     () => '⟦' + e() + '⟧', () => pick(['√', '∛', 'ln', 'sin', 'x', 'ln²', '2', 'log₂', 'abs ', 'gamma', 'log ', 'arctan']) + '⟦' + e() + '⟧' + pick(['', '', '²', '^2']), () => '⟦' + small() + '⟧!', () => pick(['', '2', 'x']) + pick(['sin', 'exp', 'cosh', 'sqrt', 'abs', 'min', 'max', 'floor']) + '(' + pick(['0.5', '2', '1/2', '3']) + ')!', () => pick(['(1/2)', '0.5', '(3/2)', '√2', '2.5', 'π']) + pick(['!', ' !']), () => digit() + '0%', () => 'root(' + e() + ', ' + (2 + rnd(3)) + ')', () => pick(['sum', 'product']) + '(' + pick(['k', 'k^2', 'k+1', '2k', '1/k']) + ', 1, ' + (2 + rnd(3)) + ', k)'])();
@@ -166,7 +166,8 @@ const besideTight = (a, b) => beside(a, b) && !(/(^|[^\p{L}\d])0x[\dA-F]+$/u.tes
 function term(d, x) {
   let t = operand(d, x);
   for (let n = pick([0, 0, 1, 1, 2]); n > 0; n--) {
-    const o = operand(d - 1, x), k = pick(['×', '*', '·', '/', '/', '÷', ' × ', ' / ', ' ÷ ', ' /', '/ ', ' ÷', '', '', ' ', ' ', '×-']);
+    const o = operand(d - 1, x), k = pick(['×', '*', '·', '/', '/', '÷', ' × ', ' / ', ' ÷ ', ' /', '/ ', ' ÷', '', '', ' ', ' ', '×-', / $|^$/.test(t) || !/[)!²³]$/.test(t) ? '×' : pick(['mod ', 'rem ', 'mod', 'rem'])]);
+    if (/^(?:mod|rem)$/.test(k)) { t += k + '(' + o + ')'; continue; } // (NG-13)
     t += (k === '' && !besideTight(t, o)) || (k === ' ' && !beside(t, o)) ? '×' + o : k + o;
   }
   return t;
@@ -297,6 +298,9 @@ async function names(engines) {
         const ways = [[at + ' + 2', [w[0] + 2, w[1]]], ['2' + at, [2 * w[0], 2 * w[1]]], ['-' + at, [-w[0], -w[1]]], [at + '^2', sq], [f + '²(' + a + ')', sq], [f + '^2(' + a + ') + 1', [sq[0] + 1, sq[1]]], ['3 ' + at + ' ' + at, [3 * sq[0], 3 * sq[1]]], [f + ' (' + a + ') − 1', [w[0] - 1, w[1]]],
           ['1/' + at, null], [f + '(' + a.replace(/^0\.(\d)/, '$1e-1') + ')×2', [2 * w[0], 2 * w[1]]], ['x' + at, [1.7 * w[0], 1.7 * w[1]]]];
         if (one && (F.isBare(f) || F.REST_NAMES.includes(f))) ways.push([f + ' ' + a + ' + 2', [w[0] + 2, w[1]]], [f + ' ' + a + ' × 3', [3 * w[0], 3 * w[1]]], [f + '² ' + a + ' + 1', F.isBare(f) ? [sq[0] + 1, sq[1]] : null]);
+        // (NG-15) the values separated by ";": gcd (12; 8) + 1 was 1. (NG-13) mod and rem right after brackets, 100 and a function's: 3 × mod(2), and 35 rem
+        if (!one) { const s = a.includes('[') ? a.replace(/\], \[/g, ']; [') : a.replace(/,/g, ';'); ways.push([f + '(' + s + ') + 2', [w[0] + 2, w[1]]], [f + ' (' + s + ') − 1', [w[0] - 1, w[1]]], ['2' + f + '(' + s.replace(/ /g, '') + ')', [2 * w[0], 2 * w[1]]], [f + '²(' + s + ')', sq]); }
+        if (w[1] === 0 && Math.abs(w[0]) < 1e9) ways.push([at + 'mod 97', [((w[0] % 97) + 97) % 97, 0]], ['(' + at + ')rem 97 + 1', [w[0] % 97 + 1, 0]], ['(' + at + ')mod(97)', [((w[0] % 97) + 97) % 97, 0]], [at + ' + 5!rem 97', [w[0] + 23, 0]]);
         for (const [t, want] of ways) {
           if (!want || (F.CALL_NAMES.includes(f) && one && /[²^]\d?\(|²\(/.test(t))) continue; // (min²(3): square minutes)
           asked++;

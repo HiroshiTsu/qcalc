@@ -5,7 +5,7 @@ import { BARE, type BarPair, POWER, givenNames, hasTopComma, ownFunction, ownWho
 
 // a text without any of them is given back as it is (the 800 problems, a number of 200,000 digits)
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-const NEEDS = new RegExp('[√∛%|' + SUP + '^]|\\*\\*|[\\p{L}\\p{N}_][ \\u00a0]+\\(|\\d[eE][+\\-−]\\d+!|(?:log|round)[xyzeiπ]|(?:' + BARE + '|' + oneOf(REST_NAMES) + ')[ \\u00a0\\d.]', 'u');
+const NEEDS = new RegExp('[√∛%|' + SUP + '^]|\\*\\*|[\\p{L}\\p{N}_][ \\u00a0]+\\(|[)\\]!\\d][ \\u00a0]*(?:mod|rem|div|x?or|n?and|nor|to|cross)|[ \\u00a0](?:mod|rem|div|xor|cross)\\(|\\d[eE][+\\-−]\\d+!|(?:log|round)[xyzeiπ]|(?:' + BARE + '|' + oneOf(REST_NAMES) + ')[ \\u00a0\\d.]', 'u');
 // a root sign, or the name of a function (after a letter it is part of a longer name; after a number it is a factor: 2ln x), and the power
 // right after it: ln², ln⁻², or after ^ a number, a letter or simple brackets (sin^2 x, sin^n(1), sin^(n+1) x; the owner's decision of 12-22 16:15:
 // (sin x)²). Not a name that goes on with a number and its bracket: atan2(5e-1, 2) is a function of its own (it was atan(2(5e-1, 2))), and so is a
@@ -73,6 +73,23 @@ function wordAt(s: string, i: number): string {
   while (a > i - 40 && WORD_CHAR.test(s.charAt(a - 1))) a--;
   return s.charAt(a - 1) === '\\' ? '' : s.slice(a, i).replace(/^\d+/, '');
 }
+// the brackets with a "," or ";" of their own
+function several(s: string): Set<number> {
+  const out = new Set<number>(), open: number[] = [];
+  for (const m of s.matchAll(/[([{)\]},;]/g)) { if ('([{'.includes(m[0])) open.push(m.index); else if (!',;'.includes(m[0])) open.pop(); else if (open.length) out.add(open[open.length - 1]); }
+  return out;
+}
+// ((NG-13, 2.2.1) (3)mod 2, 3!mod 2, 3mod 2 → (3) mod 2: with no space before it the engine took the word for a function, mod(2), or for units: (7)rem 5 was
+// 35 rem, (7)and 5 35 na·d, (7)or 8 7 B, without a word. And 5 mod(3) → 5 mod (3); with several values in its brackets it is the function, 5mod(7, 3))
+const INFIX_AT = /([)\]!%⁰¹²³⁴⁵⁶⁷⁸⁹]|[\p{L}_](?=[ \u00a0])|(?<![\p{L}\p{M}\p{N}_.\\])[\d.]+)([ \u00a0]*)(mod|rem|div|xor|nand|nor|and|or|to|cross)(?![\p{L}\p{M}\p{N}_])(?=[ \u00a0]*([([]?))/gu;
+function apart(s: string): string {
+  let comma: Set<number> | null = null;
+  return s.replace(INFIX_AT, (all: string, before: string, gap: string, word: string, call: string, at: number) => {
+    const end = at + all.length, k = skip(s, end), w = wordAt(s, at + 1);
+    if ((call === '(' && (comma = comma || several(s)).has(k)) || isBare(w) || WORDS.test(w)) return all;
+    return before + (gap || ' ') + word + (call && k === end ? ' ' : '');
+  });
+}
 function spaced(s: string): string {
   const hits = Array.from(s.matchAll(SPACED)).filter((m) => {
     const w = wordAt(s, m.index + 1), at = m.index + 1 - w.length;
@@ -80,8 +97,7 @@ function spaced(s: string): string {
   });
   if (!hits.length) return s;
   const close = pairs(s), starts = new Map<number, Put>();
-  const comma = new Set<number>(), open: number[] = []; // (comma: the brackets with a "," of their own)
-  for (const m of s.matchAll(/[([{)\]},]/g)) { if ('([{'.includes(m[0])) open.push(m.index); else if (m[0] !== ',') open.pop(); else if (open.length) comma.add(open[open.length - 1]); }
+  const comma = several(s);
   for (const m of hits) { const b = m.index + m[0].length - 1; if (close[b] !== -1 && (comma.has(b) || isBare(wordAt(s, m.index + 1)))) starts.set(b - m[1].length, { ins: '', to: b }); }
   return put(s, starts, new Map());
 }
@@ -103,12 +119,21 @@ function bars(s: string, list: readonly BarPair[] = barsOf(s).pairs): string {
   return starts.size ? put(s, starts, ends) : s;
 }
 
+// the brackets not closed yet closed at the end, as the engine does
+function closed(s: string): string {
+  const close = pairs(s);
+  let o = s;
+  for (const m of Array.from(s.matchAll(/[([{]/g)).reverse()) if (close[m.index] === -1) o += m[0] === '(' ? ')' : m[0] === '[' ? ']' : '}';
+  return o;
+}
 /** ln²(x) → ln(x)^(2); √5e-2 → √(5e-2); ln sin x → ln(sin x); log2 8(5) → log2(8(5)). */
 function calls(s: string): string {
   const heads = Array.from(s.matchAll(HEAD)).filter((m) => !/[xeiπz]/.test(s.charAt(m.index - 1)) || !ownWord(s, m.index));
   if (!heads.length) return s;
   const close = pairs(s), known = new Map<number, number>(), starts = new Map<number, Put>(), ends = new Map<number, string>();
   const two = taken(s, heads), next = heads.map((m) => skip(s, m.index + m[0].length));
+  // (ln²(5 not closed yet was ln(2 · 5), with a notice)
+  if (heads.some((m, h) => (m[3] || m[4]) && s[next[h]] === '(' && close[next[h]] === -1)) return calls(closed(s));
   // (odd[i]: how many of the forms above, and of the names without brackets, start before i: whether an operand holds one is a subtraction)
   const odd = new Int32Array(s.length + 1);
   for (const m of s.matchAll(ODD)) odd[m.index + 1]++;
@@ -181,7 +206,7 @@ const factorials = (s: string): string => wrapped(s, Array.from(s.matchAll(SUP_F
 // x 2% → x (2%): a factor before a number with %, with a space or after brackets. The engine took both as one percentage, (2x)%, and A − B% (and + B%)
 // followed another rule than for 3×2% (the owner, 12-22 18:06: one rule, A − B% is A × (1 − B%)). Not after a function (ln 2%) or an operator in words
 const PC_FACTOR = /(?:([\p{L}\p{Nd}_])[ \u00a0]+|[)\]!⁰¹²³⁴⁵⁶⁷⁸⁹][ \u00a0]*)((?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+\-−]?\d+)?%)(?=[ \u00a0]*(?:$|[+\-−×*·⋅÷/)\]},;=<>≤≥≠]))/gu;
-const WORDS = new RegExp('^(?:' + BARE + '|mod|rem|to|and|or|xor|nand|nor|not|where)$', 'u');
+const WORDS = new RegExp('^(?:' + BARE + '|mod|rem|div|cross|to|and|or|xor|nand|nor|not|where)$', 'u');
 const factors = (s: string): string => s.replace(PC_FACTOR, (all: string, word: string | undefined, pc: string, at: number) => {
   const w = word === undefined ? '' : wordAt(s, at + word.length);
   return word !== undefined && (w === '' || WORDS.test(w)) ? all : all.slice(0, -pc.length) + '(' + pc + ')';
@@ -202,7 +227,7 @@ export function readForms(src: string): string {
   // (arcsinh(2): the engine has arsinh and asinh, and read arcsin(2 h); so is sinh⁻¹ of the textbook input sent)
   const t = s.replace(ARC_H, 'ar$1');
   if (!NEEDS.test(t)) return t;
-  return factors(factorials(percents(calls(parted(spaced(bars(t)).replace(PLUS, '^')).replace(E_FACT, '($1)'))))).replace(E_POW, '($1)');
+  return factors(factorials(percents(calls(parted(spaced(apart(bars(t))).replace(PLUS, '^')).replace(E_FACT, '($1)'))))).replace(E_POW, '($1)');
 }
 
 // ln^-1(x), ln⁻¹ x, log₂⁻¹(8), √⁻¹(4): 1/ln(x) or the inverse, eˣ? The engine read ln(−x). Only sin, cos, tan and theirs have the inverse so

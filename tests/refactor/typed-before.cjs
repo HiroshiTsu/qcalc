@@ -12,7 +12,7 @@ const path = require('node:path');
 const root = path.resolve(process.argv[2] || '.'), before = path.resolve(process.argv[3]);
 const N = Number(process.argv[4] || 100000), fmt = process.argv[6] || 'dot', lang = process.argv[7] || 'en';
 const { pageVm } = require(path.join(root, 'tests/lib/page-vm.cjs'));
-const hook = 'window.qa={normalizeExpr, engineForm, lex: typeof QalcCore !== "undefined" && QalcCore.lex ? QalcCore.lex : null, forms: typeof QalcCore !== "undefined" && QalcCore.forms ? QalcCore.forms : null, vars: typeof QalcCore !== "undefined" && QalcCore.vars ? QalcCore.vars : null};';
+const hook = 'window.qa={normalizeExpr, engineForm, lex: typeof QalcCore !== "undefined" && QalcCore.lex ? QalcCore.lex : null, forms: typeof QalcCore !== "undefined" && QalcCore.forms ? QalcCore.forms : null, symbols: typeof QalcCore !== "undefined" && QalcCore.symbols ? QalcCore.symbols : null, vars: typeof QalcCore !== "undefined" && QalcCore.vars ? QalcCore.vars : null};';
 const LOCALE = { en: 'en-US', ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', ko: 'ko-KR', 'zh-TW': 'zh-TW', 'pt-BR': 'pt-BR', it: 'it-IT', id: 'id-ID' };
 const loc = LOCALE[lang] || lang + '-' + lang.toUpperCase();
 const A = pageVm(before, loc, fmt, lang, [], hook);
@@ -64,16 +64,19 @@ const gcdKept = (src, a, b) => /(?:gcd|lcm)\(/.test(src) && worked(a) === worked
 // ((2.2.1, CV-12) and with y or z before a function as its factor (QalcCore.vars.apart: yln(5), zsin(1), which the engine read as units, 5n yL, 1 zs·in), and the
 // variable of integrate, diff, solve … in its place (QalcCore.vars.readCalls: CV-10 to CV-15)
 const D119 = 'a form read as textbooks do (D-119, D-120, 2.2.1: QalcCore.forms.readForms)';
-const formsRead = (src, b) => {
+// ((NG-15, 2.2.1) ";" between the values of a call written ",": what the version before gave with that alone changed is what this one gives)
+const NG15 = '";" between the values of a call is "," (NG-15, D-130, 2.2.1: core/test/symbols.test.ts)';
+const semi = (src) => { const n = A.normalizeExpr(src), m = B.symbols.readSymbols(n); return m !== n && m.length === n.length && Array.from(m).every((c, i) => c === n[i] || (c === ',' && n[i] === ';')) ? m : null; };
+const formsRead = (src, b, as) => {
   if (!B.forms) return false;
   try {
-    const n = A.normalizeExpr(src), H = B.lex.hideTexts(n), V = B.vars, r0 = B.forms.readForms(V ? V.apart(H.text) : H.text), r1 = V ? V.readCalls(r0).expr : r0, t = B.forms.gammas ? B.forms.gammas(r1) : r1, f = A.engineForm(t);
-    if (t === H.text) return false;
+    const n = as === undefined ? A.normalizeExpr(src) : as, H = B.lex.hideTexts(n), V = B.vars, r0 = B.forms.readForms(V ? V.apart(H.text) : H.text), r1 = V ? V.readCalls(r0).expr : r0, t = B.forms.gammas ? B.forms.gammas(r1) : r1, f = A.engineForm(t);
+    if (t === H.text && as === undefined) return false;
     const r = JSON.stringify([n, f && f.expr !== undefined ? H.back(f.expr) : f, f && f.error ? 'error' : '']);
     return r === b || gcdKept(src, r, b);
   } catch (e) { return false; }
 };
-const allowed = new Map(ALLOWED.map((a) => [a[0], 0]).concat([[K7, 0], [GC1, 0], [D119, 0]])), bad = [];
+const allowed = new Map(ALLOWED.map((a) => [a[0], 0]).concat([[K7, 0], [GC1, 0], [D119, 0], [NG15, 0]])), bad = [];
 let differ = 0, threwA = 0, threwB = 0;
 for (let i = 0; i < N; i++) {
   const src = gen(), a = read(A, src), b = read(B, src);
@@ -82,7 +85,7 @@ for (let i = 0; i < N; i++) {
   if (a === b) continue;
   differ++;
   const ok = ALLOWED.find((x) => x[1].test(src));
-  if (ok) allowed.set(ok[0], allowed.get(ok[0]) + 1); else if (textsKept(src, b)) allowed.set(K7, allowed.get(K7) + 1); else if (gcdKept(src, a, b)) allowed.set(GC1, allowed.get(GC1) + 1); else if (formsRead(src, b)) allowed.set(D119, allowed.get(D119) + 1); else bad.push([src, a, b]);
+  if (ok) allowed.set(ok[0], allowed.get(ok[0]) + 1); else if (textsKept(src, b)) allowed.set(K7, allowed.get(K7) + 1); else if (gcdKept(src, a, b)) allowed.set(GC1, allowed.get(GC1) + 1); else if (formsRead(src, b)) allowed.set(D119, allowed.get(D119) + 1); else if (semi(src) !== null && formsRead(src, b, semi(src))) allowed.set(NG15, allowed.get(NG15) + 1); else bad.push([src, a, b]);
 }
 console.log(JSON.stringify({ expressions: N, fmt, lang, differ, decided: Object.fromEntries(allowed), notDecided: bad.length, threwBefore: threwA, threwNow: threwB }));
 bad.sort((x, y) => x[0].length - y[0].length);

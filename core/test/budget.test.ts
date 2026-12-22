@@ -19,6 +19,9 @@
 // ((2.2.1, refactor/reading-symbols-221 with fix/bars-joined-221) the readings of |x|, of names before brackets and of the ledger's signs: 261,691 →
 // 269,031 bytes. The keys drawn (as above, measured twice): 236 237, 221 211 ms before (7c87b404), 243 220, 216 234 ms after: no difference above
 // the noise. The budget 265,000 → 275,000.
+// ((2.2.1, fix/args-semicolon-221) factorials of values that are not whole, ";" between the values of a call, words right after brackets: 269,031 →
+// 275,600 bytes. The keys drawn (as above, measured twice): 363 369, 414 390 ms before (0eebaa54), 350 381, 369 328 ms after: no difference above the
+// noise. The budget there 275,000 → 280,000.
 // ((2.2.1, refactor/calculus-sweep-221) vars.ts, the one reading of where a variable stands: 269,031 → 277,775 bytes. The keys drawn (as above, measured
 // twice): 366 343, 340 350 ms before (054c59a5), 320 325, 332 354 ms after: no difference above the noise. The budget 275,000 → 285,000.
 // ((2.2.1, the reviewer 12-23, fix/factorial-221 and fix/bars-nested-221 together) what a factorial is of, and the bars paired in every way: 277,775 →
