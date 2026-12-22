@@ -6,6 +6,7 @@
 //   MR-04  an approximate line: with its ±, as #n of it (the memory says ≈)
 //   MR-05  the field empty (the newest line), a value typed, the memory kept: as before
 //   MR-06  M+ pressed, then another line worked out before its turn: the value of when it was pressed
+//   MR-07  (MM-3) the band of the programmer's page in base 16 after ans × 3 =: the answer of that line, asked in base 10
 // The engine is a stand-in (tests/lib/page-vm.cjs).
 // node --test tests/refactor/mem-refs-221.cjs, on another tree: node tests/refactor/mem-refs-221.cjs <tree>
 'use strict';
@@ -27,7 +28,7 @@ const line = (n, expr, result, more) => Object.assign({ n, t: n, expr, result, a
 function setup(lines, field) {
   const q = pageVm(root, 'en-US', 'dot', 'en', lines, `
 engineReady = true;
-window.qa = { S, Bridge, exprEl, history, memOp, msg: [], keep: (h, raw) => { kept = { h, raw, opts: '' }; } };
+window.qa = { S, Bridge, exprEl, history, memOp, band: () => { page = 'prog'; progEl = progEl || el('div'); return progPaint(); }, msg: [], keep: (h, raw) => { kept = { h, raw, opts: '' }; } };
 toast = (t) => { window.qa.msg.push(String(t)); };`, {});
   q.sent = [];
   q.Bridge.send = async (cmd, p) => { if (cmd === 'calc') q.sent.push(p.expr); return { ok: true, result: '1', input: '1', approx: false, messages: [] }; };
@@ -58,4 +59,10 @@ test('MR-06 the value of when the key was pressed', async () => {
   const q = setup([line(1, '7', '7')], '#1'), first = q.memOp('M+');
   q.history[0].result = q.history[0].input = '9'; q.exprEl.value = '5';
   await first; assert.equal(q.sent[0], '(0) + ((7))');
+});
+test('MR-07 the band of the programmer\'s page', async () => {
+  const q = setup([line(1, '7', '7', { base: 16 }), line(2, 'ans × 3', '15', { ansAt: [1], base: 16, input: '21' })], 'ans × 3');
+  q.S.base = 16; q.S.prog_keys = true; q.keep(q.history[1], 'ans × 3');
+  try { await q.band(); } catch (e) { /* (drawing: the stand-in has no page) */ }
+  assert.deepEqual(q.sent, ['(21)']);
 });
