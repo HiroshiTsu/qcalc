@@ -23983,19 +23983,29 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (!m) continue;
       num[n] = Number(m[1]) / (m[2] ? Number(m[2]) : 1) / (dia && dl ? 2 : 1);
       if (!(num[n] > 0)) return tr('t.the-sizes-must-be-positive.8772b4', 'The sizes must be positive numbers', '大きさは正の数にしてください');
-      if (kind === 'n' && (num[n] < 3 || num[n] % 1)) return tr('t.the-number-of-sides-is-a.2a3de3', 'The number of sides is a whole number from 3', '辺の数は 3 以上の整数にしてください');
-      if (kind === 'deg' && num[n] > 360) return tr('t.the-angle-is-from-0-to-360.60a8a6', 'The angle is from 0 to 360 degrees', '中心角は 0〜360 度にしてください');
+    }
+    return geoLimits(sh, num, 0);
+  }
+  // what is wrong with the sizes as numbers in one unit (radii, not diameters), or ''; one that is not known (NaN, left out) is not judged.
+  // ((2.2.1, GR-20) also for the sizes with their own units and the expressions, once the engine has worked them out: until then only plain
+  // numbers were looked at: 4 m in a tank 3 m high was 133.3 % full. tol: how far such a value may be off, so that h = 2 × √2 in r = √2 is full)
+  function geoLimits(sh, num, tol) {
+    const up = 1 + tol;
+    for (const [n, , kind] of sh.p) {
+      if (!isFinite(num[n])) continue;
+      if (kind === 'n' && (num[n] < 3 - tol || Math.abs(num[n] - Math.round(num[n])) > tol * num[n])) return tr('t.the-number-of-sides-is-a.2a3de3', 'The number of sides is a whole number from 3', '辺の数は 3 以上の整数にしてください');
+      if (kind === 'deg' && num[n] > 360 * up) return tr('t.the-angle-is-from-0-to-360.60a8a6', 'The angle is from 0 to 360 degrees', '中心角は 0〜360 度にしてください');
     }
     const { a, b, c } = num;
-    if (sh.k === 'tri3' && [a, b, c].every(isFinite) && (a + b <= c || b + c <= a || c + a <= b)) return tr('t.these-three-sides-do-not.be161d', 'These three sides do not make a triangle (each side must be shorter than the other two together)', 'この 3 辺では三角形になりません（どの辺も、ほかの 2 辺の和より短くします）');
-    if (sh.k === 'torus' && isFinite(num.R) && isFinite(num.r) && num.r > num.R) return tr('t.the-tube-must-not-be-wider.2c20d3', 'The tube must not be wider than the ring (r ≤ R)', '管の半径は輪の半径以下にしてください（r ≤ R）');
+    if (sh.k === 'tri3' && [a, b, c].every(isFinite) && (a + b <= c * up || b + c <= a * up || c + a <= b * up)) return tr('t.these-three-sides-do-not.be161d', 'These three sides do not make a triangle (each side must be shorter than the other two together)', 'この 3 辺では三角形になりません（どの辺も、ほかの 2 辺の和より短くします）');
+    if (sh.k === 'torus' && isFinite(num.R) && isFinite(num.r) && num.r > num.R * up) return tr('t.the-tube-must-not-be-wider.2c20d3', 'The tube must not be wider than the ring (r ≤ R)', '管の半径は輪の半径以下にしてください（r ≤ R）');
     // (1.11.0)
-    if (sh.k === 'cap' && num.h > 2 * num.r) return tr('t.the-height-of-the-cap-is-at.8f7a11', 'The height of the cap is at most the diameter of the sphere (h ≤ 2r)', '球欠の高さは球の直径以下にしてください（h ≤ 2r）');
-    if (sh.k === 'pipe' && num.r >= num.R) return tr('t.the-inner-size-must-be.98cf23', 'The inner size must be smaller than the outer one', '内側の大きさは外側より小さくしてください');
-    if ((sh.k === 'htank' || sh.k === 'stank') && num.h > 2 * num.r) return tr('t.the-liquid-cannot-be-higher.570615', 'The liquid cannot be higher than the tank (h ≤ 2r)', '液面はタンクの高さ以下にしてください（h ≤ 2r）');
-    if ((sh.k === 'vtank' || sh.k === 'ctank') && num.h > num.H) return tr('t.the-liquid-cannot-be-higher.46e485', 'The liquid cannot be higher than the tank (h ≤ H)', '液面はタンクの高さ以下にしてください（h ≤ H）');
+    if (sh.k === 'cap' && num.h > 2 * num.r * up) return tr('t.the-height-of-the-cap-is-at.8f7a11', 'The height of the cap is at most the diameter of the sphere (h ≤ 2r)', '球欠の高さは球の直径以下にしてください（h ≤ 2r）');
+    if (sh.k === 'pipe' && num.r * up >= num.R) return tr('t.the-inner-size-must-be.98cf23', 'The inner size must be smaller than the outer one', '内側の大きさは外側より小さくしてください');
+    if ((sh.k === 'htank' || sh.k === 'stank') && num.h > 2 * num.r * up) return tr('t.the-liquid-cannot-be-higher.570615', 'The liquid cannot be higher than the tank (h ≤ 2r)', '液面はタンクの高さ以下にしてください（h ≤ 2r）');
+    if ((sh.k === 'vtank' || sh.k === 'ctank') && num.h > num.H * up) return tr('t.the-liquid-cannot-be-higher.46e485', 'The liquid cannot be higher than the tank (h ≤ H)', '液面はタンクの高さ以下にしてください（h ≤ H）');
     // (1.12.0, D1) tanks with heads
-    if (sh.head && sh.base === 'htank' && num.h > 2 * num.r) return tr('t.the-liquid-cannot-be-higher.570615', 'The liquid cannot be higher than the tank (h ≤ 2r)', '液面はタンクの高さ以下にしてください（h ≤ 2r）');
+    if (sh.head && sh.base === 'htank' && num.h > 2 * num.r * up) return tr('t.the-liquid-cannot-be-higher.570615', 'The liquid cannot be higher than the tank (h ≤ 2r)', '液面はタンクの高さ以下にしてください（h ≤ 2r）');
     if (sh.head && sh.base === 'vtank' && isFinite(num.h) && isFinite(num.H) && isFinite(num.r)) {
       const a = sh.head === 'eld' ? num.a : headGeo(sh.head, num.r).a;
       if (isFinite(a) && num.h > num.H + 2 * a * (1 + 1e-12)) return tr('t.the-liquid-cannot-be-higher.6b46e9', 'The liquid cannot be higher than the tank (h ≤ H + 2a, with the heads)', '液面はタンクの高さ以下にしてください（h ≤ H + 2a、鏡板を含む）');
@@ -24107,7 +24117,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const s = {};
         for (const [n, , kind, , dl] of sh.p) {
           if (n === 'h') continue;
-          const e = geoValue(v[n], kind, G.unit), x = await numValue(base ? `(${e}) / (1 ${base})` : e);
+          const e = geoValue(v[n], kind, G.unit || baseOf(sh, v).target), x = await numValue(base ? `(${e}) / (1 ${base})` : e);
           if (!G.gen.current(seq)) return;
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
@@ -24161,7 +24171,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const s = {};
         for (const [n, , kind, , dl] of sh.p) {
           if (n === 'h') continue;
-          const e = geoValue(v[n], kind, G.unit), x = await numValue(base ? `(${e}) / (1 ${base})` : e);
+          const e = geoValue(v[n], kind, G.unit || baseOf(sh, v).target), x = await numValue(base ? `(${e}) / (1 ${base})` : e);
           if (!G.gen.current(seq)) return;
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
@@ -24241,6 +24251,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             if (problem) break;
           }
         }
+        // ((2.2.1, GR-20) the limits between the sizes, for those that are not plain numbers too)
+        if (!problem && !sh.p.every(([n]) => /^[\d.]+$/.test(v[n]))) {
+          const s = await sizesNum(sh, v);
+          if (!G.gen.current(seq)) return;
+          problem = geoLimits(sh, s, 1e-12);
+        }
         outs.classList.toggle('bad', !!problem);
         msg.textContent = problem;
         for (const row of rows) { row.expr = ''; row.vol = ''; row.result = ''; row.node.dataset.value = ''; if (problem) { row.val.textContent = '—'; row.val.classList.remove('math'); } }
@@ -24249,17 +24265,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // (12π), and the unit of the panel is written after the result (cm³). Sizes with units of
         // their own are calculated with them; the result is asked for in their unit when they all
         // have the same one (else the engine chooses, and "2π × 2 in" would come out in feet and inches).
-        const own = Array.from(new Set([].concat(...sh.p.map(([n, , kind]) => (kind && kind !== 'a2' ? [] : v[n].replace(/π/g, '').match(/\p{L}+/gu) || [])))));
-        const target = own.length === 1 ? own[0] : G.unit;
         // (1.11.0: the length unit the sizes are turned into for a row worked out here, and for the height)
-        const base = G.unit || (own.length ? target || 'm' : '');
+        const { own, target, base } = baseOf(sh, v);
         for (const row of rows) {
           const pow = row.def[3], to = (u) => ' to ' + u + (pow > 1 ? '^' + pow : '');
           // a diameter is halved where a radius goes (1.11.0)
           const sub = (unit) => row.def[2].replace(/\{(\w+)\}/g, (m, n) => { if (n === 'turn') return fullTurn(); const q = sh.p.find((x) => x[0] === n) || [], g = geoValue(v[n], q[2], unit); return G.dia && q[4] ? `(${g} / 2)` : g; });
           // a row worked out by the page itself (the surface of an ellipsoid, 1.11.0)
           if (typeof row.def[2] === 'function') {
-            const rr = await row.def[2](G.dia ? Object.keys(v).reduce((o, n) => { o[n] = (sh.p.find((q) => q[0] === n) || [])[4] ? `(${v[n]}) / 2` : v[n]; return o; }, {}) : v, { unit: G.unit, base, vu: G.vu });
+            const rr = await row.def[2](G.dia ? Object.keys(v).reduce((o, n) => { o[n] = (sh.p.find((q) => q[0] === n) || [])[4] ? `(${v[n]}) / 2` : v[n]; return o; }, {}) : v, { unit: G.unit || target, base, vu: G.vu });
             if (!G.gen.current(seq)) return;
             if (!rr) { row.val.textContent = '—'; row.val.classList.remove('math'); continue; }
             row.expr = rr.expr; row.result = rr.result; row.shown = rr.shown; row.vol = rr.vol || ''; row.num = rr.num;
@@ -24365,12 +24379,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const baseOf = (sh, v) => {
         const own = Array.from(new Set([].concat(...sh.p.map(([n, , kind]) => (kind && kind !== 'a2' ? [] : v[n].replace(/π/g, '').match(/\p{L}+/gu) || [])))));
         const target = own.length === 1 ? own[0] : G.unit;
-        return { own, base: G.unit || (own.length ? target || 'm' : '') };
+        return { own, target, base: G.unit || (own.length ? target || 'm' : '') };
       };
-      const sizesNum = async (sh, v, base) => {
-        const s = {};
+      // (a size without a unit has the unit of the others, as in the results: "2 in" and "4" are both in inches)
+      const sizesNum = async (sh, v) => {
+        const s = {}, { target, base } = baseOf(sh, v);
         for (const [n, , kind, , dl] of sh.p) {
-          const e = geoValue(v[n], kind, G.unit), pw = kind === 'a2' ? 2 : 1;
+          const e = geoValue(v[n], kind, G.unit || target), pw = kind === 'a2' ? 2 : 1;
           const x = await numValue(base && kind !== 'n' && kind !== 'deg' ? `(${e}) / (1 ${base}${pw > 1 ? '^' + pw : ''})` : e);
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
@@ -24402,7 +24417,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         const v = values();
         if (msg.textContent) { toast(msg.textContent, 2600); return; }
-        const { own, base } = baseOf(sh, v), s = await sizesNum(sh, v, base);
+        const { own, base } = baseOf(sh, v), s = await sizesNum(sh, v);
         if (G.k !== sh.k) return;
         const model = Object.values(s).every((x) => isFinite(x)) ? shapeModel(sh.k, s, labelsOf(sh, s, base)) : null;
         if (!model) { toast(tr('t.these-sizes-cannot-be-drawn.d5f630', 'These sizes cannot be drawn in 3D', 'この大きさでは 3D で描けません'), 2600); return; }
