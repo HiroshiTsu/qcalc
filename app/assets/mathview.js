@@ -314,6 +314,11 @@
     if (n.t === 'imul' || (n.t === 'bin' && (n.op === '×' || n.op === '÷' || REST[n.op]))) return openEnd(n.b);
     return (n.t === 'neg' || n.t === 'pos') && openEnd(n.e);
   }
+  // ((2.2.1, MV-F) a product divided with ÷ before one more factor: e(x)÷e x and 2x÷3 x are (e(x)÷e) · x and (2x÷3) · x for the engine, but e (x) ÷ e x
+  // and 2 x ÷ 3 x, with the space a product is drawn or read back with, are (e x)/(e x) and (2 x)/(3 x): in brackets, for the eye and for the
+  // textbook input, which gave another value)
+  const product = (n) => n.t === 'imul' || ((n.t === 'neg' || n.t === 'pos') && product(n.e)) || (n.t === 'bin' && (n.op === '×' || n.op === '÷' || REST[n.op]) && (product(n.a) || product(n.b)));
+  const divided = (n) => n.t === 'bin' && n.op === '÷' && product(n.a);
   // a function's argument that is shown without parentheses when it is simple (∫ x² dx, d/dx sin(x))
   const simpleArg = (n) => ['num', 'id', 'call', 'paren', 'inf', 'hole', 'mat'].indexOf(n.t) >= 0 ||
     (n.t === 'pow' && ['num', 'id', 'paren', 'call'].indexOf(n.a.t) >= 0) || n.t === 'frac' || n.t === 'post';
@@ -507,7 +512,7 @@
       case 'bin': return (REST[n.op] && openEnd(n.a) ? paren(T(n.a)) : T(n.a)) + ' ' + cb(n.tk) + BIN[n.op] + ca(n.tk) + ' ' + ((n.op === '÷' && n.b.t === 'imul') || ('÷modrem%'.indexOf(n.op) >= 0 && (hasSci(n.b) || (n.b.t === 'imul' && T(n.b).includes('\\cdot ')))) ? paren(T(n.b)) : T(n.b));
       case 'imul': {
         // (2/3)x³: the fraction needs no parentheses in front of what it multiplies
-        const a = n.a.t === 'paren' && n.a.e.t === 'frac' ? T(n.a.e) : openEnd(n.a) ? paren(T(n.a)) : T(n.a), b = T(n.b); // (MV-1)
+        const a = n.a.t === 'paren' && n.a.e.t === 'frac' ? T(n.a.e) : openEnd(n.a) || divided(n.a) ? paren(T(n.a)) : T(n.a), b = T(n.b); // (MV-1)
         if (/^\\mathrm\{0[xbo]/.test(b) && n.b.t === 'num') return a + '\\,' + paren(b);
         const sep = (/\d$/.test(a) && /^[\d.]/.test(b)) || /^\\mathrm\{0[xbo]/.test(b) ? '\\cdot ' : (n.a.t === 'num' && (n.b.t === 'id' && n.b.v.length === 1 || n.b.t === 'paren' || n.b.t === 'pow')) ? '' : '\\,';
         return a + sep + b;
@@ -757,7 +762,7 @@
       case 'neg': return W.neg(S(n.e));
       case 'pos': return W.pos(S(n.e));
       case 'bin': if (n.op === '%') return W.post('%', S(n.a)) + ' ' + S(n.b); if (n.op === 'rem') return S(n.a) + ' ' + W.id('rem') + ' ' + S(n.b); return W.bin(n.op, REST[n.op] && openEnd(n.a) ? W.paren(S(n.a)) : S(n.a), S(n.b));
-      case 'imul': return (openEnd(n.a) ? W.paren(S(n.a)) : S(n.a.t === 'paren' && n.a.e.t === 'frac' ? n.a.e : n.a)) + ' ' + S(n.b);
+      case 'imul': return (openEnd(n.a) || divided(n.a) ? W.paren(S(n.a)) : S(n.a.t === 'paren' && n.a.e.t === 'frac' ? n.a.e : n.a)) + ' ' + S(n.b);
       // (a function in a fraction too: "open bracket sine of x close bracket over x" is not the sine of x over x)
       case 'frac': { const P = (x) => (strip(x).t === 'call' && !RADICAL[strip(x).name] && !/^(integrate|integral|sum|product|limit|diff|derivative)$/.test(strip(x).name) ? W.paren(S(strip(x))) : G(x)); return W.frac(P(n.a), P(n.b)); }
       case 'pow': return W.pow(grp(n.a), G(n.b), strip(n.b).t === 'num' ? strip(n.b).v : null);

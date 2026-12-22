@@ -360,7 +360,7 @@ jobs:
       # as it is, 1,500 expressions of one seed. Once a run: the variants change the language and the clock, not the readers)
       - name: The readers of an expression side by side (tests/reading)
         if: always() && !matrix.variant
-        run: node tests/reading/reading-cross.cjs --n 1500 --seed 1
+        run: node tests/reading/reading-cross.cjs --n 1500 --seed 1 && node tests/reading/reading-cross.cjs --divided
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

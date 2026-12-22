@@ -8,6 +8,7 @@
 // A reader may refuse (the text is then said to be not understood): counted, not a difference. A difference is made as short as it can be
 // (letters taken away while the values still differ) and listed; tests/reading/known.json holds those left as they are, with why. A new
 // reader of expressions is added here (READERS).
+//   node tests/reading/reading-cross.cjs --divided [--full]   (every form of a product divided, MV-F)
 //   node tests/reading/reading-cross.cjs [tree] [--n 1500] [--seed 1] [--jobs 2] [--all] [--expr "√2x+1"]
 // The engine: app/jniLibs/arm64-v8a/libqalcengine.so (READ_ENGINE: another), under qemu-aarch64 where the computer is not arm64.
 // Exit code 0 only when every expression was compared, none differs but the known ones, and enough of them were read by each reader.
@@ -148,6 +149,16 @@ function expr(d, x) {
   return t;
 }
 
+// (2.2.1, fix/brackets-221, MV-F) every form of a product divided with a factor after it (--divided): where the spaces are decides for the engine what
+// is divided by what, so each of them drawn and read back must keep its value: e(x)÷e x was read back (e x)/(e x), 2x÷3 x (2 x)/(3 x)
+function divided() {
+  const out = [], all = args.includes('--full'), few = (n, l) => (all ? l : l.slice(0, n)); // (the first ones for the CI, some 20 s; all: 3 minutes)
+  for (const a of few(8, ['2x', 'e(x)', 'x(2)', '-2x', '2×3x', 'x sin(x)', '2 x', 'xx mod 3', 'xx', '2(x)', '(x)(3)', '√2x', '3', 'x²x', '2x+3x', 'x rem 2x']))
+    for (const o of few(5, ['÷', '/', ' ÷ ', ' mod ', ' rem ', ' / ', '÷ ', ' ÷', '/ ', ' /', '×'])) for (const b of few(3, ['3', 'x', 'e(2)', '(x)', '3x']))
+      for (const c of few(6, [' x', ' (x)', ' sin(x)', '(x)', '÷3 x', ' x²', '', 'x', '×2 x'])) if (!(/x$/.test(b) && c === 'x' && b === 'x')) out.push(a + o + b + c);
+  return out;
+}
+
 // ---------------------------------------------------------------- one expression in each way: the readers whose value is another
 const count = { made: 0, noValue: 0, refusedTyped: 0, same: {}, refused: {}, differ: {} };
 async function look(E, t, only, tally) {
@@ -232,7 +243,7 @@ const known = (reader, s) => KNOWN.find((k) => k.readers.includes(reader) && k.r
   if (!fs.existsSync(EXE) || (process.arch !== 'arm64' && !process.env.READ_ENGINE && !QEMU)) { console.error('no engine to ask (' + EXE + ', qemu-aarch64)'); process.exit(2); }
   const engines = await Promise.all(Array.from({ length: JOBS }, async () => { const E = new Engine(); const r = await E.send({ cmd: 'init' }); if (!r) throw new Error('the engine did not start'); return E; }));
   const one = opt('expr', null), list = [];
-  if (one !== null) list.push(one); else { const seen = new Set(); while (list.length < N) { plain = rnd(3) === 0; const t = expr(1 + rnd(3), rnd(2) === 1).trim(); if (t.length <= 60 && !seen.has(t)) { seen.add(t); list.push(t); } } }
+  if (one !== null) list.push(one); else if (args.includes('--divided')) list.push(...divided()); else { const seen = new Set(); while (list.length < N) { plain = rnd(3) === 0; const t = expr(1 + rnd(3), rnd(2) === 1).trim(); if (t.length <= 60 && !seen.has(t)) { seen.add(t); list.push(t); } } }
   const found = [], t0 = Date.now();
   let next = 0;
   await Promise.all(engines.map(async (E) => { while (next < list.length) { const t = list[next++]; count.made++; for (const d of await look(E, t, null, true)) found.push(Object.assign({ t }, d)); } }));
@@ -246,7 +257,7 @@ const known = (reader, s) => KNOWN.find((k) => k.readers.includes(reader) && k.r
   for (const r of args.includes('--all') ? rows : fresh) console.log((known(r.reader, r.s) ? 'known ' : 'DIFF  ') + r.reader + '  ' + r.s + (r.x === null ? '' : '  (x = ' + r.x + ')') + '  engine ' + r.want + '  ' + r.reader + ' ' + r.got + (r.as ? '  read back ' + r.as : '') + '  ×' + r.n + (r.from !== r.s ? '  from ' + r.from : ''));
   console.log(JSON.stringify({ seed: SEED, made: count.made, refusedTyped: count.refusedTyped, noValue: count.noValue, same: count.same, refused: count.refused, differ: count.differ, forms: rows.length, known: Object.fromEntries(KNOWN.map((w) => [w.id, w.seen])), fresh: fresh.length, seconds: Math.round(took / 1000), all: Math.round((Date.now() - t0) / 1000) }));
   // (a reader that refuses nearly all would pass without a word: a part of the expressions must have been compared)
-  const enough = one !== null || Object.keys(READERS).every((n) => (count.same[n] || 0) >= count.made * ({ tool: 0.1, asked: 0.02 }[n] || 0.4));
+  const enough = one !== null || args.includes('--divided') ? (count.same.drawn || 0) >= count.made * 0.9 || one !== null : Object.keys(READERS).every((n) => (count.same[n] || 0) >= count.made * ({ tool: 0.1, asked: 0.02 }[n] || 0.4));
   if (!enough) console.log('too few expressions compared');
   process.exit(fresh.length || !enough ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
