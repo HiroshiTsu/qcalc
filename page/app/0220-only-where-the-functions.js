@@ -122,10 +122,15 @@
     if (realPartsCache.size > 50) realPartsCache.delete(realPartsCache.keys().next().value);
     return res;
   }
+  const numberPartVec = (t) => String(t).split(' ≈ ').pop().split(' = ').pop().trim();
+  // a and b as numbers (as they are: NaN for what is not a number), or []
+  async function limitNums(a, b) {
+    const lim = await Bridge.send('calc', { expr: `[${a}, ${b}]`, opts: engineOpts.value({ approx: 'approx', precision: 15, grouping: false }), timeout: 1500 });
+    return lim.ok && lim.result ? (parseMatrix(numberPartVec(lim.result)) || { rows: [[]] }).rows[0].map((x) => Number(x.replace(/−/g, '-'))) : [];
+  }
   // the range a..b as numbers, smaller first, with the texts in the same order: { lo, hi, a, b }, or null
   async function rangeNums(a, b) {
-    const lim = await Bridge.send('calc', { expr: `[${a}, ${b}]`, opts: engineOpts.value({ approx: 'approx', precision: 15, grouping: false }), timeout: 1500 });
-    const nums = lim.ok && lim.result ? (parseMatrix(numberPartVec(lim.result)) || { rows: [[]] }).rows[0].map((x) => Number(x.replace(/−/g, '-'))) : [];
+    const nums = await limitNums(a, b);
     if (nums.length !== 2 || !nums.every(isFinite) || nums[0] === nums[1]) return null;
     return nums[0] < nums[1] ? { lo: nums[0], hi: nums[1], a, b } : { lo: nums[1], hi: nums[0], a: b, b: a };
   }

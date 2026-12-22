@@ -329,7 +329,14 @@
   // ((2.2.1, M4-6) the settings of a value the page takes further (statistics, crossing points, the pieces of an area, a rate, a size
   // checked …): every decimal place, whatever "Maximum decimal places" shows. Until then, with 2 places, 1/300 was 0 in the statistics and
   // the rate of the won 0. (core/tools/ratchet.mjs, looseOpts)
-  engineOpts.value = (...more) => Object.assign(engineOpts(), { max_decimals: -1 }, ...more);
+  // ((2.2.1, GR-9) and in a form the page can read, whatever the calculator shows: base 10, plain numbers, decimals where an approximate
+  // value is asked. With "As a fraction" the range 0.5 … 2.5 came as [1/2 5/2], in base 16 as [0x0.8 0x2.8]: no number was read, and the
+  // area of x − 1 was 1 instead of 1.25, not cut at 1. What is asked by name in "more" stays)
+  engineOpts.value = (...more) => {
+    const own = engineOpts(), o = Object.assign({}, own, { max_decimals: -1, base: 10, notation: 'auto', fraction: '' }, ...more);
+    if (!o.fraction) o.fraction = o.approx === 'approx' || own.fraction === 'decimal' ? 'decimal' : 'auto';
+    return o;
+  };
   // The time limit of a calculation with "=" in seconds (setting "Time limit"). The engine accepts up
   // to one hour (MAX_CALC_TIMEOUT in qalc-engine.cc); the preview always stops after 1.5 s.
   const MIN_TIME_LIMIT = 1, MAX_TIME_LIMIT = 3600, DEFAULT_TIME_LIMIT = 20;

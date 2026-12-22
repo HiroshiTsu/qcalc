@@ -1310,7 +1310,14 @@
   // ((2.2.1, M4-6) the settings of a value the page takes further (statistics, crossing points, the pieces of an area, a rate, a size
   // checked …): every decimal place, whatever "Maximum decimal places" shows. Until then, with 2 places, 1/300 was 0 in the statistics and
   // the rate of the won 0. (core/tools/ratchet.mjs, looseOpts)
-  engineOpts.value = (...more) => Object.assign(engineOpts(), { max_decimals: -1 }, ...more);
+  // ((2.2.1, GR-9) and in a form the page can read, whatever the calculator shows: base 10, plain numbers, decimals where an approximate
+  // value is asked. With "As a fraction" the range 0.5 … 2.5 came as [1/2 5/2], in base 16 as [0x0.8 0x2.8]: no number was read, and the
+  // area of x − 1 was 1 instead of 1.25, not cut at 1. What is asked by name in "more" stays)
+  engineOpts.value = (...more) => {
+    const own = engineOpts(), o = Object.assign({}, own, { max_decimals: -1, base: 10, notation: 'auto', fraction: '' }, ...more);
+    if (!o.fraction) o.fraction = o.approx === 'approx' || own.fraction === 'decimal' ? 'decimal' : 'auto';
+    return o;
+  };
   // The time limit of a calculation with "=" in seconds (setting "Time limit"). The engine accepts up
   // to one hour (MAX_CALC_TIMEOUT in qalc-engine.cc); the preview always stops after 1.5 s.
   const MIN_TIME_LIMIT = 1, MAX_TIME_LIMIT = 3600, DEFAULT_TIME_LIMIT = 20;
@@ -14641,10 +14648,15 @@
     if (realPartsCache.size > 50) realPartsCache.delete(realPartsCache.keys().next().value);
     return res;
   }
+  const numberPartVec = (t) => String(t).split(' ≈ ').pop().split(' = ').pop().trim();
+  // a and b as numbers (as they are: NaN for what is not a number), or []
+  async function limitNums(a, b) {
+    const lim = await Bridge.send('calc', { expr: `[${a}, ${b}]`, opts: engineOpts.value({ approx: 'approx', precision: 15, grouping: false }), timeout: 1500 });
+    return lim.ok && lim.result ? (parseMatrix(numberPartVec(lim.result)) || { rows: [[]] }).rows[0].map((x) => Number(x.replace(/−/g, '-'))) : [];
+  }
   // the range a..b as numbers, smaller first, with the texts in the same order: { lo, hi, a, b }, or null
   async function rangeNums(a, b) {
-    const lim = await Bridge.send('calc', { expr: `[${a}, ${b}]`, opts: engineOpts.value({ approx: 'approx', precision: 15, grouping: false }), timeout: 1500 });
-    const nums = lim.ok && lim.result ? (parseMatrix(numberPartVec(lim.result)) || { rows: [[]] }).rows[0].map((x) => Number(x.replace(/−/g, '-'))) : [];
+    const nums = await limitNums(a, b);
     if (nums.length !== 2 || !nums.every(isFinite) || nums[0] === nums[1]) return null;
     return nums[0] < nums[1] ? { lo: nums[0], hi: nums[1], a, b } : { lo: nums[1], hi: nums[0], a: b, b: a };
   }
@@ -15082,22 +15094,26 @@
   }
   // Where f and g (or the x axis) cross, in the drawn values, made exact with solve() or precise
   // with secantsolve(): [{ x, text }] (text is the exact value when there is one)
-  async function findCrossings(f, g) {
+  // ((2.2.1, GR-14) with where they were looked for: from … to (up to the last one when the search stopped at its limit), of f and g;
+  // steep: a jump taken for a pole and left out. o.span: the height that tells a pole, o.max: null when there are more than these)
+  async function findCrossings(f, g, o) {
     // the functions are sampled at different points: g is read at the points of f
     const gy = (k) => seriesY(g, f.x[k]);
-    const found = [];
+    const found = [], max = o && o.max ? o.max : 12;
+    let steep = false, to = f.x[f.x.length - 1];
     for (let k = 1; k < f.x.length; k++) {
       const d0 = f.y[k - 1] - gy(k - 1), d1 = f.y[k] - gy(k);
       if (!isFinite(d0) || !isFinite(d1) || f.y[k] === null || f.y[k - 1] === null) continue;
       if (d0 === 0 || (d0 < 0) !== (d1 < 0)) {
         // not across a pole (tan(x)): the values on both sides stay moderate
-        const span = P.view ? (P.view.y1 - P.view.y0) : 1;
-        if (Math.abs(d0 - d1) > span * 2) continue;
+        const span = o ? o.span : P.view ? (P.view.y1 - P.view.y0) : 1;
+        if (Math.abs(d0 - d1) > span * 2) { steep = true; continue; }
         found.push({ lo: f.x[k - 1], hi: f.x[k], x: d0 === 0 ? f.x[k - 1] : f.x[k - 1] + (f.x[k] - f.x[k - 1]) * d0 / (d0 - d1) });
-        if (found.length > 12) break;
+        if (found.length > max) { to = f.x[k]; break; }
       }
     }
-    const pts = found.filter((p, i) => i === 0 || p.x - found[i - 1].x > 1e-9);
+    if (o && found.length > max) return null;
+    const pts = Object.assign(found.filter((p, i) => i === 0 || p.x - found[i - 1].x > 1e-9), { f, g, from: f.x[0], to, steep });
     const fe = f.expr, ge = g ? g.expr : '0';
     // exact crossing points when the engine can solve the equation
     let exact = [];
@@ -15113,6 +15129,21 @@
       p.text = niceNumber(p.x) || String(+p.x.toPrecision(10));
     }
     return pts;
+  }
+  // ((2.2.1, GR-14) the crossing points of f and g over lo … hi (texts a, b), or null when they cannot be told: those of the graph when they
+  // were looked for there, else looked for in new samples of a … b. Until then those of the drawn range were taken for any a … b: sin(x)
+  // drawn 0 … 3 had the area 0 from 0 to 2π. null for more than the area is cut into (8 pieces), and for a jump that may be a pole)
+  async function crossingsOver(f, g, a, b, lo, hi) {
+    const C = P.areaCross;
+    if (C && C.f === f && C.g === g && !C.steep && lo >= C.from && hi <= C.to) return C;
+    const r = await Bridge.send('plot', { exprs: g ? [f.expr, g.expr] : [f.expr], min: a, max: b, steps: 600, var: 'x', opts: sampleOpts(), timeout: 8000 });
+    if (!r.ok || !Array.isArray(r.series) || r.series.length !== (g ? 2 : 1)) return null;
+    const F = Object.assign({ expr: f.expr }, r.series[0]), G = g ? Object.assign({ expr: g.expr }, r.series[1]) : null;
+    // the height of the middle 90 % of f − g (a pole reaches far out of it)
+    const d = F.x.map((x, i) => (F.y[i] === null ? NaN : F.y[i] - seriesY(G, x))).filter(isFinite).sort((p, q) => p - q);
+    if (!d.length) return null;
+    const pts = await findCrossings(F, G, { span: d[Math.floor(0.95 * (d.length - 1))] - d[Math.floor(0.05 * (d.length - 1))], max: 7 });
+    return pts && !pts.steep ? pts : null;
   }
   // a precise number that is a simple fraction or a simple multiple of π (3.14159265358979 -> π,
   // 4.71238898038469 -> 3π/2, 0.25 -> 1/4), as exact text, or ''
@@ -15200,8 +15231,7 @@
     const g = areaG(), key = areaKey(), live = () => areaKey() === key; // (another range or other functions meanwhile: that run writes, 1.12.0)
     if (!shadeOnly) { U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); U.areaKey = ''; U.ins.hidden = true; }
     // the limits as numbers, for the shading and to find the crossing points between them
-    const lim = await Bridge.send('calc', { expr: `[${a}, ${b}]`, opts: engineOpts.value({ approx: 'approx', precision: 15, grouping: false }), timeout: 1500 });
-    const nums = lim.ok && lim.result ? (parseMatrix(numberPartVec(lim.result)) || { rows: [[]] }).rows[0].map((x) => Number(x.replace(/−/g, '-'))) : [];
+    const nums = await limitNums(a, b);
     // f − g keeps its sign between crossing points: the area is the sum of |∫(f − g)| over those
     // pieces, which the engine can often give exactly (with abs() inside it often cannot)
     const d = g ? `(${f.expr}) − (${g.expr})` : f.expr;
@@ -15223,7 +15253,10 @@
       return;
     }
     const pieces = [];
-    const crossIn = (lo, hi) => { const eps = (hi - lo) * 1e-9; return (P.areaCross || []).filter((p) => p.x > lo + eps && p.x < hi - eps).map((p) => p.text); };
+    const known = nums.length === 2 && nums.every(isFinite), up = known && nums[0] <= nums[1];
+    const cross = known && nums[0] !== nums[1] ? await crossingsOver(f, g, up ? a : b, up ? b : a, Math.min(nums[0], nums[1]), Math.max(nums[0], nums[1])) : [];
+    if (!live()) return;
+    const crossIn = (lo, hi) => { const eps = (hi - lo) * 1e-9; return (cross || []).filter((p) => p.x > lo + eps && p.x < hi - eps).map((p) => p.text); };
     if (real) {
       for (const p of real.parts) {
         const bounds = [p.a].concat(crossIn(p.lo, p.hi), [p.b]);
@@ -15231,14 +15264,15 @@
       }
     } else {
       let cuts = [];
-      if (nums.length === 2 && nums.every(isFinite) && P.areaCross) {
+      if (known) {
         cuts = crossIn(Math.min(nums[0], nums[1]), Math.max(nums[0], nums[1]));
-        if (nums[0] > nums[1]) cuts.reverse();
+        if (!up) cuts.reverse();
       }
       const bounds = [a].concat(cuts, [b]);
       for (let i = 0; i + 1 < bounds.length; i++) pieces.push(`abs(integrate(${d}, ${bounds[i]}, ${bounds[i + 1]}))`);
     }
-    const expr = pieces.length <= 8 ? pieces.join(' + ') : real ? real.parts.map((p) => `integrate(abs(${d}), ${p.a}, ${p.b})`).join(' + ') : `integrate(abs(${d}), ${a}, ${b})`;
+    // (where the sign changes cannot be told: the integral of |f − g|, not |∫(f − g)|, which would take one half from the other)
+    const expr = cross && pieces.length <= 8 ? pieces.join(' + ') : real ? real.parts.map((p) => `integrate(abs(${d}), ${p.a}, ${p.b})`).join(' + ') : `integrate(abs(${d}), ${a}, ${b})`;
     // (the engine works with the digits shown + 4: 12 when recommended, 24 at most; feature/screen-digits)
     const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { precision: digitsPrecision('graph', null, null, 'area') }), timeout: auto ? Math.min(5000, timeLimit() * 1000) : timeLimit() * 1000 });
     if (!live()) return;
@@ -15264,7 +15298,6 @@
       draw();
     }
   }
-  const numberPartVec = (t) => String(t).split(' ≈ ').pop().split(' = ').pop().trim();
   // the shaded area: along f from a to b and back along g (or the x axis)
   // the value of a drawn function at x, between its sampled points (0 for the x axis, NaN where it has none)
   function seriesY(s, x) {
