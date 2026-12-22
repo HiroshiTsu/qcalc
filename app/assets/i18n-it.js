@@ -2156,6 +2156,7 @@
     "t.put-into-lines.001c54": "Inserite in «{0}»: {1} righe",
     "t.is-not-a-function-check-the.abf508": "«{0}» non è una funzione: controlla come è scritto",
     "t.angle-in-radians-is-not-for.376e9f": "Angolo in radianti: {0} non è {1}°. Per i gradi, tocca RAD in alto o scrivi {1}°",
+    "t.angle-in-radians-is-not-for.b72cc4": "Angolo in radianti: {0} non è {1}°. Per i gradi, scrivi {1}°",
     "t.could-not-calculate-is-for.deb111": "Impossibile calcolare: !! è solo per interi da −1 in su",
     "t.could-not-calculate-check.3f897f": "Impossibile calcolare: controlla l’espressione",
     // (2.1.0, fix/interval-answer) an answer the engine lost its digits in

@@ -2151,6 +2151,7 @@
     "t.put-into-lines.001c54": "Colocadas em “{0}”: {1} linhas",
     "t.is-not-a-function-check-the.abf508": "“{0}” não é uma função: confira a grafia",
     "t.angle-in-radians-is-not-for.376e9f": "Ângulo em radianos: {0} não é {1}°. Para graus, toque em RAD no alto ou escreva {1}°",
+    "t.angle-in-radians-is-not-for.b72cc4": "Ângulo em radianos: {0} não é {1}°. Para graus, escreva {1}°",
     "t.could-not-calculate-is-for.deb111": "Não foi possível calcular: !! é só para inteiros a partir de −1",
     "t.could-not-calculate-check.3f897f": "Não foi possível calcular: confira a expressão",
     // (2.1.0, fix/interval-answer) an answer the engine lost its digits in

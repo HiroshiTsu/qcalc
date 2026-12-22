@@ -2159,6 +2159,7 @@
     "t.put-into-lines.001c54": "已在「{0}」放入 {1} 行",
     "t.is-not-a-function-check-the.abf508": "沒有「{0}」這個函數，請確認拼字",
     "t.angle-in-radians-is-not-for.376e9f": "角度單位是弧度：{0} 不是 {1}°。要用度，請點上方的 RAD，或寫成 {1}°",
+    "t.angle-in-radians-is-not-for.b72cc4": "角度單位是弧度：{0} 不是 {1}°。要用度，請寫成 {1}°",
     "t.could-not-calculate-is-for.deb111": "無法計算（!! 只能用於 −1 以上的整數）",
     "t.could-not-calculate-check.3f897f": "無法計算（請確認算式）",
     // (2.1.0, fix/interval-answer) an answer the engine lost its digits in
