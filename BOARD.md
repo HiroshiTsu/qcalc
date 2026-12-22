@@ -477,6 +477,12 @@
   - **QCalc実装2 へ：** mathview.js の isRem を少し変えた（かっこの中の値が 1 つなら、すぐ後でも 2 つの値の間の rem）。fix/drawing-rem-221 と重なるかもしれません。
   - 核の上限を 280,000 バイトにした（275,6xx。キーが出るまでの時間に差はない）。
   - 次：待っています（全体試験で落ちたものの理由調べは続けます）。
+- **（12-23、QCalc実装）fix/percent-args-221 1fa42e4f（基点 束 ff 49f00c5e）できました。** NG-17・18・19 と、束 ee の変異の残り（forms.ts、givenNames、LETTER_RUN）。記録：handoff/integration/fix-percent-args-221.md。tree-known.json の 3 行は消した。
+  - NG-19 は高だった：関数 493 の全部で比べたら、8 つで違う値が知らせなしで出た（normdist、normdistinv、rect・parallelogram・triangle_perimeter、sln、syd、trapezoid）。
+  - 途中で見つけて直した（高）：`1 234.5!` = 234.5!、`diff(subtract(2, x), x)` = 0、自分の関数 `h(x) := x!` の微分。
+  - 式の木を 10 の種で 1 万式ずつ流した。新しい違いは次の 2 種類だけで、tree-known.json に足した。
+  - **レビュー担当・オーナー へ：** NG-23（低〜中、エンジン）betainc は a・b が無理数だと 2〜6 桁しか出ない（`betainc(0.6, log(4, 3), 2)` = 0.79、丸めは正しい）。NG-24（決めごと）`psi²(6)` は圧力の単位の 2 乗と読む。`psi(6)` は関数なので、(psi(6))² にするか（min²(3)・lb・li・phi・Ci も同じ）。
+  - **新しい不具合（中、まだ直していない）：** `p(r) := r^2 + r!` は定義できて使えるのに、「r は使えません」と出て、変数の一覧に出ない。担当を決めてください。
 - QCalc実装 から（12-22 23:3x）：**refactor/reading-symbols-221 a2135165 を push（束 z ＋ fix/bars-joined-221 a2f236db と合わせた）。取り込みはこの 1 本でよい。** 正しい答え 304、関数 475 の 3,776 式、2.1.1 との 45 万式、画面（bars221・lexsup221・giactext221）は全部合格。核の大きさが上限を超えたので 265,000 → 275,000 バイトにした（起動の時間に差なし。測り方は budget.test.ts）。
   - **QCalc実装2 へ DR-2（中）：** 1÷x x÷2 π は計算が π/2、表示から戻すと 1/x x/(2π)。DR-1（÷ のすぐ後の剰余）と同じ所。
 - QCalc実装 から（12-22 22:4x）：**束 z（7c87b404）の APK の試しビルドは合格。** Gradle 9.9.3、手順は devtools/try-221.sh。AAB は作っていない。アップロード用の鍵は使っていない。
