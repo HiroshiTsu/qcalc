@@ -699,9 +699,16 @@ function CADP() {
     // the loops: end to start, by position (a tolerance of 1e-9 of the size of the cut)
     const tol = Math.max(1e-12, (hi - lo) * 1e-9 || 1e-12), key = (p) => Math.round(p[0] / tol) + ',' + Math.round(p[1] / tol), starts = new Map();
     segs.forEach((s, i) => { const kk = key(s[0]); const l = starts.get(kk); if (l) l.push(i); else starts.set(kk, [i]); });
-    const used = new Uint8Array(segs.length), loops = [];
+    // ((2.2.1, CD-5) an open mesh (a sheet): its lines are followed from their ends first, and a line of one segment is a line; until then a line
+    // was followed from the first segment read, in pieces of one segment that were let go, and a sheet was "not cut". A segment of no length
+    // (a triangle that only touches the plane) is none
+    const ends = new Set();
+    const used = new Uint8Array(segs.length), loops = [], order = [];
+    segs.forEach((s, i) => { const e = key(s[1]); if (key(s[0]) === e) used[i] = 1; else ends.add(e); });
+    segs.forEach((s, i) => { if (!used[i] && !ends.has(key(s[0]))) order.push(i); });
+    for (let i = 0; i < segs.length; i++) order.push(i);
     let open = 0;
-    for (let i = 0; i < segs.length; i++) {
+    for (const i of order) {
       if (used[i]) continue;
       const loop = [segs[i][0]], k0 = key(segs[i][0]);
       let cur = i, guard = 0, shut = false;
@@ -712,10 +719,10 @@ function CADP() {
         cur = cand === undefined ? -1 : cand;
       }
       if (!shut) open++;
-      if (loop.length > 2) { loop.shut = shut; loops.push(loop); }
+      if (loop.length > 1) { loop.shut = shut; loops.push(loop); }
     }
     let area = 0, per = 0;
-    for (const L of loops) { let a = 0; for (let j = 0; j + 1 < L.length; j++) { a += L[j][0] * L[j + 1][1] - L[j + 1][0] * L[j][1]; per += Math.hypot(L[j + 1][0] - L[j][0], L[j + 1][1] - L[j][1]); } area += a / 2; }
+    for (const L of loops) { let a = 0; for (let j = 0; j + 1 < L.length; j++) { a += L[j][0] * L[j + 1][1] - L[j + 1][0] * L[j][1]; per += Math.hypot(L[j + 1][0] - L[j][0], L[j + 1][1] - L[j][1]); } if (!L.shut) { const p = L[L.length - 1], q = L[0]; a += p[0] * q[1] - q[0] * p[1]; } area += a / 2; } // (an open line: the area its fill has, closed by a straight line)
     return { loops: loops.map((L) => ({ pts: L, shut: L.shut })), area: Math.abs(area), per, segs: segs.length, open, axis: ax, c };
   }
   // a mesh read, made ready: joined, measured, and its mesh for the screen (no more than target triangles), with a coarser one (lo, no

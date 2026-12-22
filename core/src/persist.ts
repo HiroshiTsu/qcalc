@@ -190,8 +190,9 @@ const CELL = new RegExp(CELL_WORDS, 'u');
  */
 export const cellWord = (text: string): boolean => CELL.test(text);
 // ((M4-5) the texts of the tools of IT that are not a number (with its unit) or numbers alone (1.5, 2.5; 3): kept as typed. The numbers are
-// kept with their format; two of the same sign in a row are an address, a date or a list with no spaces (10.0.0.1, 22.12.2026, 1,2,3)
-const TOOL_WORDS = '^(?!(?![^]*([.,])\\d+\\1\\d)(?=\\D*\\d)(?:[\\s\\d.,;()+−–-]+|\\s*[+−–-]?\\d*(?:[.,]\\d+)?(?:[eE][+−-]?\\d+)?\\s*[^\\d.,;:=|(){}\\[\\]\\n]*)$)';
+// kept with their format; two of the same sign in a row are an address, a date or a list with no spaces (10.0.0.1, 22.12.2026, 1,2,3), and
+// two signs together a range (0..100); a list of whole numbers (1, 2, 3) is the same in both formats: as typed
+const TOOL_WORDS = '^(?!(?![^]*(?:([.,])\\d+\\1\\d|[.,;]{2}))(?=\\D*\\d)(?:(?=[^]*\\d[.,]\\d)[\\s\\d.,;()+−–-]+|\\s*[+−–-]?\\d*(?:[.,]\\d+)?(?:[eE][+−-]?\\d+)?\\s*[^\\d.,;:=|(){}\\[\\]\\n]*)$)';
 /**
  * Every key app.js saves (the page's registry: QalcCore.persist.registry(PAGE_KEYS)), with its kind and ((K8) its part of "Reset
  * everything…" and of the data file: a key added without them stops the tests).

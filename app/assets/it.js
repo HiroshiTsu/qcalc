@@ -5642,7 +5642,8 @@
   function numList(t, what, max) {
     const raw = String(t || '').trim();
     if (!raw) return [];
-    const parts = A.commaMode() ? raw.split(/[;\s]+/) : raw.split(/[,;\s]+/);
+    // ((2.2.1, M4-5) with the decimal comma, a comma and a space separate too: 1, 2, 3 typed before the format was changed)
+    const parts = A.commaMode() ? raw.split(/[;\s]+|,(?=\s)/) : raw.split(/[,;\s]+/);
     const a = parts.filter(Boolean);
     if (a.length > max) throw SetErr('t.up-to-numbers.706e72', '{0}: up to {1} numbers', '{0}：数は {1} 個までです', what, max);
     return a.map((x) => Number(numIn(x, what)));

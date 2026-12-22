@@ -8,6 +8,7 @@
 //        a list, a text and an address (1, 2, 3; 255.255.255.0) stay as typed
 //   TK04 the values as 2.2.0 kept them (no format) are read, also when the format changes after the first start of this version
 //   TK05 (M4-7) a line kept in the history by a tool, its number typed with ",": opened again after a change to ".", the same number
+//   TK06 a range (0..100) and a list of whole numbers (1, 2, 4) kept with ".": read with "," as they are; a list with a decimal (1.5, 2.5) written in it
 //   TK-- no page errors, and no key without its registration (lib-invariants K8)
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-toolkeep221.js
 const fs = require('fs');
@@ -102,6 +103,21 @@ const J = (t) => (t === null || t === undefined ? null : ((x) => (x ? JSON.parse
     await H.page.mouse.click(pt[0], pt[1]); await H.page.waitForSelector('.panel.open', { timeout: 20000 }); await sleep(1800);
     const t5 = { boxes: await boxes(H), msg: await msg(H) };
     C.check('TK05', 'a line of a tool in the history: opened again in another number format, the same number', t5.boxes[0] === '22.05 kHz' && t5.boxes[3] === '2.5' && !t5.msg, t5);
+    await H.ctx.close();
+    // TK06
+    H = await open(browser, BASE, C, { numfmt: 'dot' });
+    const mode = async (id, k) => { await H.tool(id); await sleep(900); await H.page.evaluate((k) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(), c = p.querySelector('.it-mode[data-k="' + k + '"]'), s = p.querySelector('.it-mode-pick'); if (c) c.click(); else { s.value = k; s.dispatchEvent(new Event('change', { bubbles: true })); } }, k); await sleep(2500); };
+    const t6 = {};
+    await mode('emb', 'pid'); t6.pid = await msg(H);
+    for (const [n, v] of [['whole', '1, 2, 4'], ['dec', '1.5, 2.5, 4']]) {
+      await mode('prob', 'smooth'); await fill(H, { 0: v }); const a = await H.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .it-out')).filter((x) => x.offsetParent).map((x) => x.textContent).join(' '));
+      await H.numfmt('comma'); if (n === 'whole') { await mode('emb', 'pid'); t6.pid2 = await msg(H); }
+      await mode('prob', 'smooth');
+      const b = await H.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .it-out')).filter((x) => x.offsetParent).map((x) => x.textContent).join(' ')), d = (x) => x.replace(/[\s,.;]/g, '');
+      t6[n] = { box: (await boxes(H))[0], msg: await msg(H), same: d(a) === d(b), some: a.length };
+      await H.numfmt('dot');
+    }
+    C.check('TK06', 'a range and lists kept: read in the other format', !t6.pid && !t6.pid2 && t6.whole.box === '1, 2, 4' && t6.dec.box === '1,5; 2,5; 4' && [t6.whole, t6.dec].every((x) => x.same && x.some > 5 && !x.msg), t6);
     await H.ctx.close();
   } catch (e) { C.check('TK..', String(e && e.stack || e).slice(0, 600), false); }
   C.check('TK--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
