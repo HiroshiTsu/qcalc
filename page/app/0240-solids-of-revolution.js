@@ -375,8 +375,9 @@
     let F;
     if (d[0] === 'own') {
       const own = normalizeExpr(R.ownIn.value);
-      if (!own || !/\bs\b/.test(own)) return fail(tr('t.enter-a-s-in-s-for-example-s.cb5d4a', 'Enter A(s) in s, for example s^2/2', 'A(s) を s の式で入れてください（例：s^2/2）'));
-      F = own.replace(/\bs\b/g, `abs${s}`);
+      // ((2.2.1, GR-16) s wherever it stands alone: 2s and 3s² as 2 s; until then "2s" was refused)
+      F = QalcCore.lex.putName(own || '', 's', `(abs${s})`);
+      if (!own || F === own) return fail(tr('t.enter-a-s-in-s-for-example-s.cb5d4a', 'Enter A(s) in s, for example s^2/2', 'A(s) を s の式で入れてください（例：s^2/2）'));
     } else if (d[0] === 'rect') {
       const kk = normalizeExpr(R.skIn.value), kv = kk ? await numValue(kk) : NaN;
       if (stale()) return;

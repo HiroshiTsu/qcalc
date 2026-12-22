@@ -3,7 +3,7 @@
 // build of refactor/k9-engine-table-221) with preview: its "parsed" text shows a text in quotes as "…" or '…'.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, GIAC_APART, replaceAns } from '../src/lex.ts';
+import { scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, GIAC_APART, replaceAns, putName } from '../src/lex.ts';
 
 const kinds = (s: string): string => scan(s).filter((k) => k.k !== 'space').map((k) => k.k + ':' + s.slice(k.a, k.b)).join(' ');
 
@@ -150,4 +150,8 @@ test('lineUses: the core reading and the engine kept with the line, together; hi
   // (a name or an ans both readings have, the first of the list among them: once)
   assert.deepEqual(L.lineUses('zq + 1', { names: ['zq', 'q'] }), { names: ['zq', 'q'], ans: [], refs: [], hidden: [] });
   assert.deepEqual(L.lineUses('ans + 1', { names: [], ans: [1] }), { names: ['ans'], ans: [1], refs: [], hidden: [] });
+});
+
+test('putName: a letter wherever it stands alone (GR-16: A(s) of a cross section)', () => {
+  for (const [t, want] of [['2s', '2#'], ['3s²', '3#²'], ['s(4 − s)', '#(4 − #)'], ['πs', 'π#'], ['sin(2s)', 'sin(2#)'], ['1.5s/2', '1.5#/2'], ['s^2', '#^2'], ['as + s2 + sin(1)', 'as + s2 + sin(1)'], ['"s" + s', '"s" + #'], ['', '']]) assert.equal(putName(t!, 's', '#'), want);
 });

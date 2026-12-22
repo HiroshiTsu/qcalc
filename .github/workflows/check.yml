@@ -154,6 +154,8 @@ jobs:
         run: node --test tests/refactor/graph-review8.cjs
       - name: The digit E of a hexadecimal number is not an exponent (2.2.1, HX-1)
         run: node --test tests/refactor/hex-exp-221.cjs
+      - name: A value typed for a slider is used as typed, and A(s) reads 2s (2.2.1, GR-5, GR-16)
+        run: node --test tests/refactor/slider-typed-221.cjs
       - name: The limits between the sizes of a shape, for sizes with units and expressions too (2.2.1, GR-20)
         run: node --test tests/refactor/shape-sizes-221.cjs
       - name: A vector of one value is read, and no real value is shown with i (2.2.1, GR-23, GR-26)

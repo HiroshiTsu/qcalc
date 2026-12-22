@@ -1,7 +1,7 @@
 // Unit tests of core/src/numbers.ts (node --test, the .ts run as it is). The answers are those of 2.1.0 (the code moved as it was).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { exactDec, roundExact, decOf, frac, dec } from '../src/numbers.ts';
+import { exactDec, roundExact, decOf, frac, dec , sliderText, sliderShort } from '../src/numbers.ts';
 import { readAmount } from '../src/numbers.ts';
 
 const DOT = { dec: '.', group: ',' }, COMMA = { dec: ',', group: '.' }, SPACE = { dec: ',', group: ' ' };
@@ -401,4 +401,13 @@ test('property: decQuotText rounded is the exact rounding (2,000 random quotient
     assert.equal(BigInt(digits), num / den, t);
     assert.equal(extra, num % den !== 0n, t);
   }
+});
+
+test('sliderText, sliderShort: typed as typed, by the finger with the places of the step (GR-5)', () => {
+  const D = { min: -5, step: 0.1 };
+  assert.equal(sliderText({ ...D, v: 3.14159, typed: true }), '3.14159'); assert.equal(sliderText({ ...D, v: 3.14159 }), '3.1'); assert.equal(sliderText({ ...D, v: -0.04 }), '0');
+  assert.equal(sliderText({ min: 0.5, step: 1, v: 1.5 }), '1.5'); assert.equal(sliderText({ min: Math.PI, step: 0.1, v: Math.PI + 0.1 }), '3.2');
+  assert.equal(sliderShort({ ...D, v: 1 / 3, typed: true }), '≈ 0.33333333'); assert.equal(sliderShort({ ...D, v: 3.14159, typed: true }), '3.14159'); assert.equal(sliderShort({ ...D, v: 1e-7, typed: true }), '0.0000001');
+  assert.equal(sliderText({ min: 0, step: 0.25, v: 0.75 }), '0.75'); assert.equal(sliderText({ min: 0, step: 0.1, v: 0.30000000000000004 }), '0.3'); assert.equal(sliderText({ min: 0, step: 100, v: 1500 }), '1500');
+  assert.equal(sliderShort({ min: 0, step: 1, v: 1234567891, typed: true }), '≈ 1234567900');
 });
