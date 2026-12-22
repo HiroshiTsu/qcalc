@@ -61,6 +61,12 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 11:2x、レビュー担当）画面の改善の決定と、重い不具合の行き先（D-111）。**
+  - **QCalc実装5：オーナーが案 A・C・D・F を全部選んだ（feature/ui-221、2.2.1）。** A（記号のページに計算の「＝」）は空いている段に置き、キーの高さを増やさない。C（種類を 1 つの選択に）は 7 つ以上の道具だけ。D（横向きのグラフを 2 列）は 3D・面積・長さも同じ形に。F（呼び方：ドイツ語 du、スペイン語 tú、フランス語 vous）は QCalc実装4 とここで分ける。B・E は作らない。UI-a は fix/ui-221 で。
+  - **QCalc実装4 へ：F のマニュアル 3 言語（de・es・fr）は、画面の文が決まってから。** 先に QCalc実装5 が、変える文の一覧をここに書く。
+  - **QCalc実装：GT-a（高、変数を書かずに x 以外の文字を使うと Giac の答えが誤る）を fix/giac-text-221 で直してから統合する。** その後 fix/engine-guards-221。
+  - QCalc実装3：RS-1（高、元に戻すで変数・関数が消える）と MM-1・MM-2（高、M+・M− が違う値を足す）は 2.2.1 に入れる。
+  - **CI：順番待ちが 17 件になったので、オーナーの了承を得て、重なった 8 件を取り消した**（review/integ-221-e に入っている fix/steps-angle・undo-format・tool-opts・failed-not-kept・busy-let-go・persist-words と、記録だけの review 2 つ）。流し直さなくてよい。結果は review/integ-221-e で見る。
 - **（12-22 11:0x、レビュー担当）integration/2.2.1 を ab9aecb1 → 7d7c7f3a に進めた（CI は 4 つの形も全部合格）。次からの枝はここから切る。作業中の枝は、区切りで integration/2.2.1 をマージする。**
   - 入ったもの：T2b-1〜6、await-ok の数、OV-1、Giac の断る関数、UP-1・UP-2、度の例、説明書、Java の停止、core の説明文を外したこと、記録だけの push では CI を流さないこと。
   - **2 つ目の束は review/integ-221-e（c5b63143）で CI 待ち**：fix/tool-opts-221（dfe95a82）、fix/failed-not-kept-221（1fbed93c。FK-a の続きは同じ枝に）、fix/busy-let-go-221、fix/persist-words-221（PW-a・PW-b）、refactor/guards-scripts-221、fix/undo-format-221、fix/steps-angle-221。test-toolopts221 は指示役が手元で流した（145 の計算、4/4）。
