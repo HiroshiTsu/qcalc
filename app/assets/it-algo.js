@@ -121,7 +121,7 @@
 
   // ------------------------------------------------------------ hashing
   function hashKey(k, m) {
-    if (/^-?\d+$/.test(k)) return ((Number(k) % m) + m) % m;
+    if (/^-?\d+$/.test(k)) { const M = BigInt(m); return Number(((BigInt(k) % M) + M) % M); } // ((2.2.1, HK-1) exact: a key of 17 digits or more was rounded)
     let s = 0; for (const c of Array.from(k)) s += c.codePointAt(0); return s % m;
   }
   function hashRun(keys, m, way) {

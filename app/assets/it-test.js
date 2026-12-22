@@ -44,7 +44,8 @@
   // rules with the same action that differ in one place merged into "—" (as far as it goes)
   function dtMerge(rules) {
     let cur = rules.map((r) => ({ v: r.v.slice(), act: r.act }));
-    for (let pass = 0; pass < 20; pass++) {
+    // ((2.2.1, DT-1) until nothing merges, each merge a rule fewer: after 20 merges it stopped, and 32 rules of one action stayed 12)
+    for (;;) {
       let done = false;
       outer: for (let i = 0; i < cur.length; i++) for (let j = i + 1; j < cur.length; j++) {
         const a = cur[i], b = cur[j];

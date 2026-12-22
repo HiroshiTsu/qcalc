@@ -117,8 +117,11 @@
   // a received block (the parity bits included): which row and column fail
   function parityCheck(rows, odd) {
     const want = odd ? 1 : 0;
-    const badR = rows.map((r, i) => (ones(r) % 2 !== want ? i : -1)).filter((i) => i >= 0);
     const w = rows[0].length, badC = [];
+    // ((2.2.1, PB-1) the corner is the parity of its column (parityBlock). With odd parity the last row is then odd only when the block has as many
+    // rows as columns, or differs by an even number: until then the tool's own block of 3 × 4 bits was "more than one bit is wrong")
+    const last = odd ? (w + rows.length - 1) % 2 : 0;
+    const badR = rows.map((r, i) => (ones(r) % 2 !== (i === rows.length - 1 ? last : want) ? i : -1)).filter((i) => i >= 0);
     for (let j = 0; j < w; j++) if (ones(rows.map((r) => r[j]).join('')) % 2 !== want) badC.push(j);
     return { badR, badC };
   }

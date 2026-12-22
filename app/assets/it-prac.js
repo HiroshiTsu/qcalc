@@ -369,7 +369,8 @@
       const note = other ? TF('t.is-also-used-for.c429c1', '{0} {1} is also used for {2}.', '{0}{1} はほかの意味にも使われます：{2}。', base, k, other) : base;
       return { fixed: o, label: k + ' ' + offS(o), note };
     }
-    const m = /^(?:utc|gmt)?\s*([+-−])(\d{1,2})(?::?(\d{2}))?$/i.exec(s);
+    // ((2.2.1, TM-1) the sign is one of + - −: written [+-−] it was a range that holds the digits and the letters, and 09:00 was read −9:00)
+    const m = /^(?:utc|gmt)?\s*([+\-−])(\d{1,2})(?::?(\d{2}))?$/i.exec(s);
     if (m) { const o = (m[1] === '+' ? 1 : -1) * (Number(m[2]) * 60 + Number(m[3] || 0)); if (Math.abs(o) > 14 * 60) throw SetErr('t.an-offset-from-14-00-to-14.a533d9', 'An offset from −14:00 to +14:00', 'オフセットは −14:00〜+14:00 です'); return { fixed: o, label: offS(o) }; }
     try { new Intl.DateTimeFormat('en-US', { timeZone: s }).format(0); } catch (e) { throw SetErr('t.not-a-time-zone-09-00-utc.4528cc', 'Not a time zone: {0} (+09:00, UTC, Asia/Tokyo)', 'タイムゾーンとして読めません：{0}（+09:00、UTC、Asia/Tokyo）', H.clipT(s, 30)); }
     return { name: s };
@@ -390,7 +391,7 @@
     const s = String(l).trim();
     const n = /^(-?\d+(?:\.\d+)?)\s*(ms|s)?$/i.exec(s.replace(/[_,']/g, '').replace(/^−/, '-'));
     if (n) { const v = Number(n[1]); const ms = n[2] ? (n[2].toLowerCase() === 'ms' ? v : v * 1000) : Math.abs(v) >= 1e11 ? v : v * 1000; return { ms, how: n[2] ? n[2].toLowerCase() : Math.abs(v) >= 1e11 ? 'ms' : 's' }; }
-    const m = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,9}))?)?)?\s*(Z|[+-−]\d{2}:?\d{2})?$/i.exec(s);
+    const m = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,9}))?)?)?\s*(Z|[+\-−]\d{2}:?\d{2})?$/i.exec(s);
     if (!m) throw SetErr('t.not-a-time-1796548260-2026.3ee6f0', 'Not a time: {0} (1796548260, 2026-12-06T18:11:00+09:00)', '時刻として読めません：{0}（1796548260、2026-12-06T18:11:00+09:00）', H.clipT(s, 30));
     const [Y, Mo, D, h, mi, se] = [m[1], m[2], m[3], m[4] || 0, m[5] || 0, m[6] || 0].map(Number), frac = m[7] ? Number('0.' + m[7]) * 1000 : 0;
     const wall = Date.UTC(Y, Mo - 1, D, h, mi, se) + frac;
@@ -399,6 +400,8 @@
     let o;
     if (m[8]) { o = /z/i.test(m[8]) ? 0 : ((m[8][0] === '+' ? 1 : -1) * (Number(m[8].slice(1, 3)) * 60 + Number(m[8].slice(-2)))); return { ms: wall - o * 60000, how: 'iso' }; }
     o = offAt(z, wall); o = offAt(z, wall - o * 60000);
+    // ((2.2.1, TM-2) a time that the clock of the zone leaves out, when summer time begins: it was read an hour early without a word)
+    if (offAt(z, wall - o * 60000) !== o) throw SetErr('t.no-such-date-or-time.c1c7ec', 'No such date or time: {0}', 'その日付や時刻はありません：{0}', H.clipT(s, 30));
     return { ms: wall - o * 60000, how: 'local' };
   }
   function isoWeek(d) {
