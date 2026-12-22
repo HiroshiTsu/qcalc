@@ -295,6 +295,31 @@
     rx.approx = used;
     return rx;
   }
+  // ((2.2.1, fix/refs-gate-221, RG-1) #n in any request of the page: the answer of that line put in here, the one place. "=", the preview and the
+  // lines of the history put it in before (nothing is left for this); a box of a tool, of a shape, of a definition did not, and the engine reads
+  // # as the start of a comment: #1 km in the converter was 0 mi, with no word. A line that is gone: the message, and nothing is sent.
+  // calc: an approximate line with its uncertainty, the answer settled as after = (settleUnc); any other request: its decimal
+  {
+    const send = Bridge.send;
+    Bridge.send = (cmd, p) => {
+      const has = (t) => typeof t === 'string' && QalcCore.lex.refsIn(t).length > 0;
+      const keys = p && typeof p === 'object' ? Object.keys(p).filter((k) => k !== 'name' && [].concat(p[k]).some(has)) : [];
+      if (!keys.length) return send(cmd, p);
+      const q = Object.assign({}, p), prec = p.opts && Number(p.opts.precision), refs = []; // num-ok: count
+      let error = null;
+      const put = (t) => {
+        if (!has(t)) return t;
+        const rx = expandHistRefs(t, histNo + 1, prec);
+        error = error || rx.error;
+        refs.push(...rx.approx);
+        return cmd === 'calc' ? rx.expr : rx.approx.reduce((e, a) => e.split(a.text).join(a.text.split('±')[0]), rx.expr);
+      };
+      for (const k of keys) q[k] = Array.isArray(p[k]) ? p[k].map(put) : put(p[k]);
+      if (error) return Promise.resolve({ ok: false, code: 'ref', error, messages: [] });
+      const r = send(cmd, q);
+      return cmd === 'calc' && refs.length ? Promise.resolve(r).then((x) => settleUnc(x, q.expr, p.expr, refs, prec)) : r;
+    };
+  }
   // ((2.2.1 stage 4, K1: §2.1 of ChatGPT's plan, moved out of expandHistRefs as it was) what a line gives the next calculation, one
   // decision: op, a QalcCore.result Operand. A long exact answer: its expression, worked out again with the same answer (HT-2); an
   // approximate line with no exact form: its decimal with its uncertainty (0-B; approx: what refApprox gives, for settleUnc); else the
