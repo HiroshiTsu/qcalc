@@ -33,24 +33,41 @@ A の原因は 1 つ：**式を木にせず、文字のまま何度も書き換�
 教科書ふうの入力 ─────→ 構文木（文字に戻さない）
 ```
 
-木の節（案。S1 で決める）：
+木の節（S1 で決めた。core/src/tree.ts の型のまま）：
 
 ```ts
-type At = { readonly a: number; readonly b: number };            // 打った文字の場所（誤りの印、表示に使う）
-type Node = At & (
-  | { k: 'num'; text: string }                                    // 打ったままの文字。Number にしない（20 万桁）
-  | { k: 'name'; name: string; as: 'const' | 'var' | 'unknown' | 'unit' | 'own' }
-  | { k: 'ref' | 'ans' | 'text' | 'date'; text: string }
-  | { k: 'call'; name: string; args: Node[]; bare: boolean }      // sin x（かっこなし）も、√ も
-  | { k: 'pow'; base: Node; exp: Node }                           // sin²(x) は pow(call)
-  | { k: 'mul'; how: '×' | 'tight' | 'space'; x: Node[] }         // 書かない掛け算は、強さが違うので分ける
-  | { k: 'div' | 'mod' | 'rem' | 'compare' | 'logic'; op: string; l: Node; r: Node }
-  | { k: 'add'; x: { sign: '+' | '−'; pct: boolean; v: Node }[] } // 100 + 10% − 10%
-  | { k: 'neg' | 'post'; op: string; x: Node }                    // −x、x!、x‼、x%、x°
-  | { k: 'abs' | 'norm' | 'group' | 'matrix' | 'interval'; x: Node[] }
-  | { k: 'to' | 'where' | 'define'; x: Node; by: Node[] | string }
-  | { k: 'other' })                                               // まだ読めない形：式の全体を今の道で読む
+export type At = { readonly a: number; readonly b: number }; // 打った文字の場所
+export type Term = { readonly sign: '+' | '−'; readonly v: Tree };
+export type Factor = { readonly op: string; readonly v: Tree }; // op：× / mod rem div // cross dot hadamard ∩ ∖ ∠（最初は ''）
+export type Tree = At & (
+  | { readonly k: 'num'; readonly text: string } // as typed, without the spaces of its groups; never a Number (200,000 digits)
+  | { readonly k: 'name'; readonly name: string; readonly as: 'const' | 'unknown' | 'own' | 'word' | 'ans' } // word: a unit, or letters the engine knows
+  | { readonly k: 'text' | 'date' | 'ref'; readonly text: string }
+  | { readonly k: 'call'; readonly name: string; readonly args: readonly Tree[]; readonly bare: boolean; readonly inverse?: boolean; readonly base?: string }
+  | { readonly k: 'pow'; readonly base: Tree; readonly exp: Tree }
+  | { readonly k: 'prod'; readonly side: boolean; readonly x: readonly Factor[] } // side: side by side, no sign between them; the first has the op ''
+  | { readonly k: 'sum'; readonly x: readonly Term[] }
+  | { readonly k: 'neg'; readonly x: Tree }
+  | { readonly k: 'post'; readonly op: string; readonly x: Tree } // ! !! % ‰ ° ′ ″, and arcmin, arcsec after a °
+  | { readonly k: 'rel' | 'bits' | 'range'; readonly op: string; readonly l: Tree; readonly r: Tree } // bits: << >>
+  | { readonly k: 'logic'; readonly op: string; readonly x: readonly Tree[] } // and, or, xor, nand, nor, & and |: all of one kind in a row
+  | { readonly k: 'not'; readonly op: string; readonly x: Tree }
+  | { readonly k: 'group'; readonly x: Tree }
+  | { readonly k: 'list'; readonly x: readonly Tree[] } // (1, 2)
+  | { readonly k: 'matrix'; readonly rows: readonly (readonly Tree[])[] }
+  | { readonly k: 'to'; readonly x: Tree; readonly to: string }
+  | { readonly k: 'where'; readonly x: Tree; readonly by: readonly Tree[] }
+  | { readonly k: 'define'; readonly head: string; readonly x: Tree }
+);
 ```
+
+案から変えた点（S1）：
+- 掛け算と割り算と mod は 1 つの並び（prod）。side: true は記号のない掛け算（強さが違う）。和も 1 つの並び（sum）。長い式で入れ子にならず、時間は長さに比例する。
+- 1 語の役（as）は 'unit' でなく 'word'：単位か、エンジンの定数か、エンジンが文字ごとに読む語。単位の一覧はエンジンの中にあり、core には全部はない。
+- |x| は call の abs、‖x‖ は norm、⌊x⌋ は floor。% は post のままで、「A + B%」の意味は write.ts が付ける。
+- 読めない形は、式の全体が { k: 'other', why }（parse の答え）。木の途中には出てこない。
+- 入れ子はかっこ約 500 段・関数 1,000 段まで（エンジンの限りは 300〜500 段）。超えたら why は 'too deep'。
+- 入口は parse(打った文字)、出口は forEngine(木)（文字、または { other: why }）。試験は READ=tree（tests/reading/read-tree.cjs）で木の道を通る。
 
 守ること：
 

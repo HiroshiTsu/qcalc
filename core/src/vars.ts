@@ -81,9 +81,9 @@ export const VARIABLE_AT: Readonly<Record<string, readonly number[]>> = Object.f
   select: [2], find: [2], foreach: [3, 4], for: [1, 6], while: [3], process: [1, 3, 4], processm: [1, 3, 4, 5], csum: [4, 5, 7, 8], entrywise: [2, 4, 6] });
 /** The other names the engine has for them; the page and Giac are given the first one. A name of letters is also read in capitals, as the engine does (Integrate). */
 export const OTHER_NAME: Readonly<Record<string, string>> = Object.freeze({ integral: 'integrate', '∫': 'integrate', derivative: 'diff', 'Σ': 'sum', '∑': 'sum', 'Π': 'product', '∏': 'product' });
-export const WHOLE: ReadonlySet<string> = new Set(['bernoulli', 'solve2', 'multisolve', 'multilimit', 'select', 'find', 'foreach', 'for', 'while', 'process', 'processm', 'csum', 'entrywise']);
+export const WHOLE: ReadonlySet<string> = Object.freeze(new Set(['bernoulli', 'solve2', 'multisolve', 'multilimit', 'select', 'find', 'foreach', 'for', 'while', 'process', 'processm', 'csum', 'entrywise']));
 // the limits: the two or the one it has before the variable, which people write after it
-export const LIMITS: Readonly<Record<string, number>> = { integrate: 2, sum: 2, product: 2, limit: 1 };
+export const LIMITS: Readonly<Record<string, number>> = Object.freeze({ integrate: 2, sum: 2, product: 2, limit: 1 });
 const CALL = new RegExp('(' + Object.keys(VARIABLE_AT).concat(Object.keys(OTHER_NAME)).join('|') + ')[ \\u00a0]*\\(', 'giu');
 const nameOf = (w: string): string => { const l = /^[a-z0-9]+$/i.test(w) ? w.toLowerCase() : w; return OTHER_NAME[l] || (l in VARIABLE_AT ? l : ''); };
 

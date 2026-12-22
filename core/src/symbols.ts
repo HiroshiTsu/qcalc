@@ -920,7 +920,7 @@ function greekAt(s: string, i: number): boolean {
 // wherever they are in a run of letters (2ε0, ε0μ0, ε0x: 2 × ε0, ε0 × μ0, ε0 × x), as 2.1.1 sent them. From the data of libqalculate
 // 5.13.2 (variables, units, functions, prefixes: a name with a Greek letter and the flag s, without its underscore, and the other names
 // of more than one character); tests/engine-names.cjs checks this list against that data.
-const ENGINE_GREEK: readonly string[] = Object.freeze(['ε0', 'μ0', 'µ0', 'μB', 'µB', 'Φ0', 'μN', 'µN', 'mτ', 'mμ', 'mµ', 'mα', 'λC', 'λCμ', 'ƛCμ',
+export const ENGINE_GREEK: readonly string[] = Object.freeze(['ε0', 'μ0', 'µ0', 'μB', 'µB', 'Φ0', 'μN', 'µN', 'mτ', 'mμ', 'mµ', 'mα', 'λC', 'λCμ', 'ƛCμ',
   'λCn', 'λCp', 'λCτ', 'ƛCτ', 'σt', 'sin2θW', 'σ0', 'σ1', 'σ2', 'σ3', 'abΩ', 'statΩ', 'primeπ']);
 // the places of a run that are in a name of the engine (every place of every name found: overlapping names, λCμ and λC, cover the same)
 function engineNameAt(run: string): Uint8Array {
@@ -951,7 +951,7 @@ function greekUnknowns(s: string, keep: (c: string, i: number) => boolean, from:
 // D-061 ① (the owner, 12-20 05:3x): a small Greek letter alone before brackets is a letter times the bracket (θ(x) = θ × (x), as D-058),
 // but for the three the engine had no reading of (each an error until then): ζ(s), ζ(s, a) → zeta (Riemann's, Hurwitz's), ψ(x) → digamma,
 // β(a, b) → beta. With other arguments (ψ(1, 2): digamma would take [1, 2]; β(2)) they are letters. Γ(x) → gamma is readPart's.
-const GREEK_FN: { readonly [c: string]: { readonly name: string; readonly args: readonly number[] } } = Object.freeze({
+export const GREEK_FN: { readonly [c: string]: { readonly name: string; readonly args: readonly number[] } } = Object.freeze({
   'ζ': Object.freeze({ name: 'zeta', args: Object.freeze([1, 2]) }), 'ψ': Object.freeze({ name: 'digamma', args: Object.freeze([1]) }),
   'β': Object.freeze({ name: 'beta', args: Object.freeze([2]) }),
 });

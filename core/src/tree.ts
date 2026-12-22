@@ -1,10 +1,10 @@
 // QCalc core: an expression as it is typed, read once, from the left, into one tree (2.2.1, D-133, handoff/plan/one-parser-221.md). What goes to the engine
 // (write.ts) is written from the tree, with every bracket and every ×, so that nothing is left for the engine to guess. The rules are those decided:
-// tests/reading/decided.cjs. A form not read yet is thrown as Other with its name, and the whole expression goes the old way (forms.ts).
+// tests/reading/decided.cjs. A form not read yet is given back as k 'other' with why, and the whole expression goes the old way (forms.ts).
 import { scan } from './lex.ts';
-import { barsOf, givenNames, ownFunction } from './symbols.ts';
+import { ENGINE_GREEK, GREEK_FN, barsOf, givenNames, ownFunction } from './symbols.ts';
 import { CALL_NAMES, REST_NAMES, INFIX_NAMES, isBare, isOther, isPowered } from './functions.ts';
-import { isUnit as longUnit } from './vars.ts';
+import { inWord, isUnit as longUnit } from './vars.ts';
 
 /** [a, b): the place in the text that was typed. */
 export type At = { readonly a: number; readonly b: number };
@@ -30,12 +30,19 @@ export type Tree = At & (
   | { readonly k: 'where'; readonly x: Tree; readonly by: readonly Tree[] }
   | { readonly k: 'define'; readonly head: string; readonly x: Tree }
 );
-/** A form that is not read into a tree: which (said on the board, and made fewer). */
-export class Other extends Error { readonly form: string; constructor(form: string) { super('other: ' + form); this.form = form; } }
+export type Unread = { readonly k: 'other'; readonly why: string };
+/** Throws: a form that is not read into a tree, and which. */
+export function other(form: string): never { throw Object.assign(new Error('other: ' + form), { form }); }
+/** What is given back for an error thrown by other, or by the stack that a deep expression filled. */
+export function unread(e: unknown): Unread {
+  if (e instanceof RangeError) return { k: 'other', why: DEEPER };
+  if (e instanceof Error && typeof (e as { form?: unknown }).form === 'string') return { k: 'other', why: (e as unknown as { form: string }).form };
+  throw e;
+}
 
 // ---------------------------------------------------------------- the words
 type Kind = 'num' | 'name' | 'fn' | 'sup' | 'text' | 'date' | 'ref' | 'op';
-type Tok = { readonly k: Kind; readonly v: string; readonly a: number; b: number; readonly sp: boolean; readonly unk?: boolean; readonly side?: 1 | -1; readonly base?: string; readonly run?: boolean; readonly many?: boolean };
+type Tok = { readonly k: Kind; readonly v: string; readonly a: number; b: number; readonly sp: boolean; readonly unk?: boolean; readonly side?: 1 | -1; readonly base?: string; readonly run?: boolean; readonly many?: number };
 
 const SUP: Readonly<Record<string, string>> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '−', '⁺': '+' };
 const subDigits = (s: string): string => Array.from(s).map((c) => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).filter((d) => d >= 0).join('');
@@ -45,6 +52,7 @@ const CALLS: ReadonlySet<string> = new Set(CALL_NAMES), RESTS: ReadonlySet<strin
 const CONST: ReadonlySet<string> = new Set(['pi', 'π', 'e', 'i', 'inf', 'infinity', '∞', 'undefined', 'true', 'false']);
 const isUnit = (w: string): boolean => /^[ABCFHJKLNSTVWabdghlmst]$/.test(w) || longUnit(w);
 const FACTORS = /^(?:pi|[xyzπei])/, GREEK_SMALL = /^[α-ορ-ωϕϑϵϱ]/u;
+const GREEK_NAME = new RegExp('^(?:' + ENGINE_GREEK.slice().sort((a, b) => b.length - a.length).join('|') + ')');
 // a function that may stand before "(" only (a unit too: min, psi), or whose operand may come without brackets
 const canon = (w: string): string => (Object.prototype.hasOwnProperty.call(ALIAS, w) ? ALIAS[w] : w);
 const known = (w: string): boolean => isBare(w) || isOther(w) || w === 'Re' || w === 'Im' || Object.prototype.hasOwnProperty.call(ALIAS, w);
@@ -60,7 +68,7 @@ function tokens(s: string): Tok[] {
   const bars = new Map<number, { side: 1 | -1; norm: boolean }>();
   if (s.includes('|')) {
     const B = barsOf(L.map((t) => (t.k === 'text' ? 'x'.repeat(t.b - t.a) : s.slice(t.a, t.b))).join(''));
-    if (B.unclear) throw new Other('bars in two ways');
+    if (B.unclear) other('bars in two ways');
     for (const p of B.pairs) { bars.set(p.a, { side: 1, norm: p.norm }); if (p.b >= 0) bars.set(p.norm ? p.b - 1 : p.b, { side: -1, norm: p.norm }); }
   }
   const nest: string[] = [], commas = commaRows(L, s);
@@ -100,7 +108,7 @@ function tokens(s: string): Tok[] {
       if (mine) { put('name', mine.length); continue; }
       if ((m = /^(?:0x[\dA-Fa-f]+|0b[01]+|0o[0-7]+|\d+(?:[eE]\d+)?)/.exec(r))) { put('num', m[0].length, undefined, { run: true }); continue; }
       if ((m = /^log([₀-₉]+)/.exec(r))) { put('fn', m[0].length, 'log', { base: subDigits(m[1]) }); continue; }
-      if (whole && INFIX.has(r)) { put('name', r.length); continue; }
+      if (whole && (INFIX.has(r) || (r === r.toUpperCase() && INFIX.has(r.toLowerCase())))) { put('name', r.length, r.toLowerCase()); continue; } // (A NAND B too)
       if (whole && functionOf(r) && !(r.length === 1 && next !== '(')) { put('fn', r.length, functionOf(r)); continue; }
       if (whole && CALLS.has(r) && next === '(') { put('fn', r.length); continue; }
       if (/^[ℯⅇⅈⅉ]/.test(r)) { put('name', 1, /^[ℯⅇ]/.test(r) ? 'e' : 'i'); continue; }
@@ -115,7 +123,10 @@ function tokens(s: string): Tok[] {
         if (!runs) look();
         if (m[0] === 'π' || ends[i + m[0].length] || runs![i + m[0].length]) { put('name', m[0].length); continue; }
       }
+      if ((m = GREEK_NAME.exec(r))) { put('name', m[0].length); continue; }
       if (GREEK_SMALL.test(r) && !/^μ[A-Za-z]/.test(r) && !/^.[₀-₉]/u.test(r) && !r.includes('_')) { const c = Array.from(r)[0]; put('name', c.length, c, { unk: true }); continue; }
+      // (nx²: n · x²; the engine reads the letters of a word it does not know as factors, and the power belongs to the last)
+      if (/[\^²³⁰-⁹⁻!]/.test(next) && whole && /[xyz]$/.test(r) && r.length > 1 && inWord(r, r[r.length - 1], '').includes(r.length - 1)) { put('name', r.length - 1); continue; }
       put('name', w.length - i, w.slice(i));
     }
   };
@@ -125,13 +136,14 @@ function tokens(s: string): Tok[] {
     if (t.k === 'ref') { push('ref', v, t.a, t.b); continue; }
     if (t.k === 'text') {
       const q = /^'(\p{L}[\p{L}\p{N}_]*)'$/u.exec(v);
+      if (v.length < 2 || v[v.length - 1] !== v[0]) other('quotes that are not closed');
       if (q && !'xyz'.includes(q[1])) push('name', q[1], t.a, t.b, { unk: true }); else push('text', v, t.a, t.b);
       continue;
     }
     if (t.k === 'num') {
       const L1 = last(), more = !!L1 && L1.k === 'num' && L1.b === t.a;
       if (more) { // (the .5 of ln2.5x)
-        if (!/^\.\d/.test(v) || L1!.v.includes('.')) throw new Other('two numbers together');
+        if (!/^\.\d/.test(v) || L1!.v.includes('.')) other('two numbers together');
         out.pop(); out.push(Object.assign({}, L1, { v: L1!.v + v, b: t.b })); continue;
       }
       const d = /^\d{4}$/.test(v) && !/[\d.,"\p{L}_]/u.test(s.charAt(t.a - 1)) ? /^(\d{4})([-/])(\d{1,2})\2(\d{1,2})(?![\d.,"\p{L}_])/u.exec(s.slice(t.a, t.a + 11)) : null;
@@ -150,8 +162,8 @@ function tokens(s: string): Tok[] {
         const x = based ? (/^0x/i.test(v) ? /^(?:[\dA-Fa-f]*\d|[\dA-Fa-f]+)$/ : /^0b/i.test(v) ? /^[01]+$/ : /^[0-7]+$/) : /^\d+(?:\.\d*)?(?:[eE][+\-−]?\d+)?$/;
         if (!(w.k === 'num' || (based && w.k === 'name')) || !x.test(g) || (based && SUP[s.charAt(w.b)] !== undefined && w.k === 'name')) break;
         if (based && /[\p{L}\p{N}_.]/u.test(s.charAt(w.b))) break;
-        if (!based && !narrow && (!/^\d{3}(?:\.\d*)?$/.test(g) && !(text.includes('.') && /^\d{1,3}$/.test(g)))) throw new Other('a space between digits');
-        if (!based && text.includes('.') && g.includes('.')) throw new Other('two decimal points');
+        if (!based && !narrow && (!/^\d{3}(?:\.\d*)?$/.test(g) && !(text.includes('.') && /^\d{1,3}$/.test(g)))) other('a space between digits');
+        if (!based && text.includes('.') && g.includes('.')) other('two decimal points');
         text += g; b = w.b; n += 2;
       }
       push('num', text, t.a, b);
@@ -178,12 +190,14 @@ function tokens(s: string): Tok[] {
       const C = /^n([CP])r(\d*)$/.exec(v);
       if (C && L1) { push('name', 'n' + C[1] + 'r', t.a, t.a + 3); if (C[2]) push('num', C[2], t.a + 3, t.b); continue; }
       // (ln5e-2, log₃5e+1: the number run into the name goes on with its exponent)
-      const X = /^(.*?)(\d+)([eE])$/u.exec(v), o = L[n + 1], q = L[n + 2];
-      if (X && X[1] !== '' && o && q && o.a === t.b && q.a === o.b && q.k === 'num' && /^[+\-−]$/.test(s.slice(o.a, o.b)) && /^\d+$/.test(s.slice(q.a, q.b))) {
-        word(X[1], t.a, '0');
-        if (last() && last()!.k === 'fn') { push('num', X[2] + 'E' + s.slice(o.a, o.b).replace('−', '-') + s.slice(q.a, q.b), t.a + X[1].length, q.b); n += 2; continue; }
-        throw new Other('a number run into a name: ' + v);
+      const o = L[n + 1], q = L[n + 2], D = digitsAt(v, v.length), X = /[eE]$/.test(v) ? digitsAt(v, v.length - 1) : null;
+      if (D && o && o.a === t.b && o.k === 'num' && s[o.a] === '.') { word(D[0], t.a, '0'); push('num', D[1] + s.slice(o.a, o.b), t.a + D[0].length, o.b, { run: true }); n++; continue; } // (T2.5, ln2.5x)
+      if (X && o && q && o.a === t.b && q.a === o.b && q.k === 'num' && /^[+\-−]$/.test(s.slice(o.a, o.b)) && /^\d+$/.test(s.slice(q.a, q.b))) {
+        word(X[0], t.a, '0');
+        if (last() && last()!.k === 'fn') { push('num', X[1] + 'E' + s.slice(o.a, o.b).replace('−', '-') + s.slice(q.a, q.b), t.a + X[0].length, q.b); n += 2; continue; }
+        other('a number run into a name: ' + v);
       }
+      if (v[0] === '_' && last() && last()!.k === 'num' && last()!.b === t.a) other('a _ after a number');
       word(v, t.a, c === ' ' || c === '\u00a0' ? (/^[ \u00a0]*\(/.test(s.slice(t.b, t.b + 8)) ? '(' : c) : c);
       continue;
     }
@@ -192,11 +206,11 @@ function tokens(s: string): Tok[] {
     if (SUP[v] !== undefined) { if (L1 && L1.k === 'sup' && L1.b === t.a && !/[−+]/.test(SUP[v])) { out.pop(); out.push(Object.assign({}, L1, { v: L1.v + SUP[v], b: t.b })); } else push('sup', SUP[v], t.a, t.b); continue; }
     if (/[₀-₉]/.test(v)) { if (tight && /^[₀-₉]+$/.test(L1!.v)) { out.pop(); out.push(Object.assign({}, L1, { v: L1!.v + v, b: t.b })); } else push('op', v, t.a, t.b); continue; }
     if (v === '!' && c !== '=' && tight && /^!+$/.test(L1!.v)) { out.pop(); out.push(Object.assign({}, L1, { v: L1!.v + v, b: t.b })); continue; }
-    const PAIR: Readonly<Record<string, string>> = { '**': '^', '->': '→', '<=': '≤', '>=': '≥', '!=': '≠', '==': '=', ':=': ':=', '&&': '∧', '<<': '<<', '>>': '>>', '//': '//' };
+    const PAIR: Readonly<Record<string, string>> = { '**': '^', '->': '→', '<=': '≤', '>=': '≥', '!=': '≠', '==': '=', ':=': ':=', '&&': 'and', '<<': '<<', '>>': '>>', '//': '//' };
     if (PAIR[two] && !(two === '==' && s[t.b + 1] === '=')) { push('op', PAIR[two], t.a, t.b + 1); n++; continue; }
     if (v === '|') {
       const B = bars.get(t.a);
-      if (!B) { if (c === '|') { push('op', '∨', t.a, t.b + 1); n++; } else push('op', '|', t.a, t.b); continue; }
+      if (!B) { if (c === '|') { push('op', 'or', t.a, t.b + 1); n++; } else push('op', '|', t.a, t.b); continue; }
       const long = B.norm ? 2 : 1;
       push('op', B.norm ? '‖' : '|', t.a, t.a + long, { side: B.side });
       if (B.norm) n++;
@@ -206,9 +220,12 @@ function tokens(s: string): Tok[] {
     if (ALIAS[v]) { push('fn', ALIAS[v], t.a, t.b); continue; }
     if (v === '∞') { push('name', v, t.a, t.b); continue; }
     if (v === '‼') { push('op', '!!', t.a, t.b); continue; }
-    if (v === '-') { push('op', '−', t.a, t.b); continue; }
-    if ('*·⋅'.includes(v)) { push('op', '×', t.a, t.b); continue; }
-    if (v === '⁄') { push('op', '/', t.a, t.b); continue; }
+    if (v === '-' || v === '﹣') { push('op', '−', t.a, t.b); continue; }
+    if (v === '﹢') { push('op', '+', t.a, t.b); continue; }
+    if ('*·⋅∙∗'.includes(v)) { push('op', '×', t.a, t.b); continue; }
+    if (/\p{Sc}/u.test(v)) { if (/\p{L}/u.test(s.charAt(t.a - 1))) other('a currency of letters and a sign'); push('name', v, t.a, t.b); continue; }
+    if (v === '∧' || v === '∨') { push('op', v === '∧' ? '&' : '|', t.a, t.b); continue; } // (as the engine has them: 5 ∧ 3 is 1, 5 ∨ 3 is 7)
+    if (v === '⁄' || v === '∕') { push('op', '/', t.a, t.b); continue; }
     if (v === '≦' || v === '≧') { push('op', v === '≦' ? '≤' : '≥', t.a, t.b); continue; }
     if (v === ';' && nest[nest.length - 1] !== '[') { push('op', ',', t.a, t.b); continue; }
     if (v === '°' && /^[CFR]$/.test(c) && L[n + 1] && L[n + 1].b === t.b + 1) { push('name', '°' + c, t.a, t.b + 1); n++; continue; }
@@ -224,7 +241,7 @@ function counted(t: Tok[]): Tok[] {
   t.forEach((x, j) => {
     if (x.k !== 'op' || x.v.length !== 1) return;
     if ('([{'.includes(x.v)) st.push(j); else if (')]}'.includes(x.v)) st.pop();
-    else if (x.v === ',' && st.length) { const o = t[st[st.length - 1]]; if (!o.many) t[st[st.length - 1]] = { ...o, many: true }; }
+    else if (x.v === ',' && st.length) { const o = t[st[st.length - 1]]; t[st[st.length - 1]] = { ...o, many: (o.many || 1) + 1 }; }
   });
   return t;
 }
@@ -234,6 +251,10 @@ function meant(t: Tok[]): Tok[] {
   for (let j = 0; j < t.length; j++) {
     const x = t[j];
     if (x.k === 'name' && !x.unk && x.v === 'd' && is(j + 1, '/') && t[j + 2] && t[j + 2].k === 'name' && /^d\p{L}$/u.test(t[j + 2].v) && is(j + 3, '(')) { out.push({ ...x, k: 'fn', v: 'diff', b: t[j + 2].b, base: 'd' + t[j + 2].v.slice(1) }); j += 2; continue; }
+    if (x.k === 'name' && x.unk && x.b - x.a === 1 && is(j + 1, '(')) { // (ζ(s), ψ(x), β(a, b): functions, with as many values as they have; not \ζ)
+      const g = Object.prototype.hasOwnProperty.call(GREEK_FN, x.v) ? GREEK_FN[x.v] : null;
+      if (g && g.args.includes(t[j + 1].many || 1)) { out.push({ ...x, k: 'fn', v: g.name, unk: undefined }); continue; }
+    }
     if (x.k === 'name' && !x.unk && (CALLS.has(x.v) || TIMES.has(x.v))) {
       const k = t[j + 1] && t[j + 1].k === 'sup' ? j + 2 : is(j + 1, '^') && t[j + 2] && t[j + 2].k === 'num' ? j + 3 : 0;
       if (k && is(k, '(')) {
@@ -243,6 +264,12 @@ function meant(t: Tok[]): Tok[] {
     out.push(x);
   }
   return out;
+}
+// w up to end, as what is before the digits it ends with, and the digits; null: no digits, or nothing before them
+function digitsAt(w: string, end: number): readonly [string, string] | null {
+  let i = end;
+  while (i > 0 && w[i - 1] >= '0' && w[i - 1] <= '9') i--;
+  return i === end || i === 0 ? null : [w.slice(0, i), w.slice(i, end)];
 }
 // the rows of the matrices that have a comma, by where they begin (their "[" or ";")
 function commaRows(L: readonly { readonly k: string; readonly a: number; readonly b: number }[], s: string): ReadonlySet<number> {
@@ -280,7 +307,7 @@ function rows(t: Tok[], own: ReadonlySet<string>): Tok[] {
   });
   const out: Tok[] = [];
   let unitBefore = false;
-  const ends = (x: Tok): boolean => x.k !== 'op' ? x.k !== 'fn' : op(x, ')]!%°′″') || (x.v === '|' && x.side === -1);
+  const ends = (x: Tok): boolean => x.k !== 'op' ? x.k !== 'fn' : op(x, ')]!°′″') || (op(x, '%') && !x.sp) || (x.v === '|' && x.side === -1);
   const starts = (x: Tok | undefined): boolean => !!x && (x.k !== 'op' ? x.k !== 'sup' : op(x, '([√∛∜') || x.side === 1);
   t.forEach((x, j) => {
     const p = out[out.length - 1], q = t[j + 1];
@@ -296,9 +323,9 @@ function rows(t: Tok[], own: ReadonlySet<string>): Tok[] {
 // (while it is read: what a divisor after it takes in, see over)
 type Made = Tree & { spaced?: boolean; lone?: boolean; wide?: boolean };
 const DEEP = 1000;
-/** The form of an expression that is nested too deeply (the engine takes fewer levels than are read here). */
-export const DEEPER = 'too deep';
-const RELATIONS = '=≠<>≤≥', LOGIC: Readonly<Record<string, string>> = { and: 'and', or: 'or', '∧': 'and', '∨': 'or', xor: 'xor', '⊻': 'xor', '⊕': 'xor', nand: 'nand', nor: 'nor' };
+// (nested too deeply: the engine takes fewer levels than are read here)
+const DEEPER = 'too deep';
+const RELATIONS = '=≠<>≤≥∈∉', LOGIC: Readonly<Record<string, string>> = { and: 'and', or: 'or', xor: 'xor', '⊻': 'xor', '⊕': 'xor', nand: 'nand', nor: 'nor' };
 const TIMES: ReadonlySet<string> = new Set(['mod', 'rem', 'div', 'cross', 'dot', 'hadamard', 'xor', 'nand', 'nor']);
 
 class Reader {
@@ -313,11 +340,11 @@ class Reader {
   private word(v: string, n = 0): boolean { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && x.v === v; }
   private starts(x: Tok | undefined, n = -1): boolean { if (x && n >= 0 && x.k === 'name' && !x.unk && TIMES.has(x.v) && this.op('(', n + 1) && !this.peek(n + 1)!.sp && this.several(n + 1)) return true; return !!x && (x.k === 'op' ? /^[([{√∛∜⌊⌈]$/.test(x.v) || x.side === 1 || (x.v === '‖' && x.side === undefined && !this.inNorm) || /^[₀-₉]+$/.test(x.v) : x.k !== 'sup' && !(x.k === 'name' && !x.unk && (INFIX.has(x.v) || /^n[CP]r$/.test(x.v)))); }
   private inNorm = false;
-  private wrong(form: string): never { throw new Other(form); }
+  private wrong(form: string): never { return other(form); }
   private at(from: number): At { return { a: from, b: this.p > 0 ? this.t[this.p - 1].b : from }; }
 
   // are there several values in the brackets that open n words on?
-  private several(n: number): boolean { const x = this.peek(n); return !!x && x.many === true; }
+  private several(n: number): boolean { const x = this.peek(n); return !!x && x.many !== undefined; }
   // is the word at p an operator in words between two values (7 mod 3, (7)rem(5)), not the function rem(7, 5) nor the unit rem?
   private between(): boolean {
     const x = this.peek(), n = this.peek(1);
@@ -332,7 +359,7 @@ class Reader {
     for (;;) {
       if (this.word('to') || this.op('→')) {
         const x = this.t[this.p]; this.p = this.t.length;
-        e = { k: 'to', x: e, to: this.s.slice(x.b).trim(), a: from, b: this.s.length };
+        e = { k: 'to', x: e, to: dated(this.s.slice(x.b).trim()), a: from, b: this.s.length };
         if (e.to === '') this.wrong('to nothing');
       } else if (this.word('where')) {
         this.p++;
@@ -401,7 +428,7 @@ class Reader {
       if (INFIX.has(x.v)) return TIMES.has(x.v) && (this.op('(') || (this.peek() && this.peek()!.k === 'sup' && this.op('(', 1)) || (this.op('^') && this.op('(', 2))) ? this.called(x) : this.wrong('a word with nothing before it: ' + x.v);
       if (/^n[CP]r$/.test(x.v)) return this.wrong(x.v);
       const as = /^ans[1-9]?$/.test(x.v) ? 'ans' as const : CONST.has(x.v) ? 'const' as const : own(x.v) ? 'own' as const : 'word' as const;
-      if (as === 'word' && x.v.length > 1 && this.op('(') && !this.peek()!.sp && !isUnit(x.v)) return this.wrong('no function: ' + x.v);
+      if (as === 'word' && x.v.length > 1 && this.op('(') && !this.peek()!.sp && !isUnit(x.v)) return this.called(x); // (a function that is not the engine's: laplace( … ))
       return { k: 'name', name: x.v, as, ...at };
     }
     switch (x.v) {
@@ -412,7 +439,7 @@ class Reader {
         while (this.op(',')) { this.p++; l.push(this.expr(0)); }
         this.inNorm = inNorm;
         if (this.op(shut)) this.p++; else if (this.peek()) this.wrong('in brackets: ' + this.peek()!.v);
-        if (l.length > 1 && x.v === '{') this.wrong('a set');
+        if (x.v === '{' && l.length > 1) return Object.assign({ k: 'matrix' as const, rows: [l] }, this.at(x.a)); // (a set: a row, as the engine has it)
         return l.length === 1 ? Object.assign({ k: 'group' as const, x: l[0] }, this.at(x.a)) : Object.assign({ k: 'list' as const, x: l }, this.at(x.a));
       }
       case '[': return this.matrix(x.a);
@@ -437,7 +464,7 @@ class Reader {
       }
     }
     if (x.v === '¬' || x.v === '~') { // (¬ of a comparison is false or true, of a number its bits turned over, as ~)
-      const e = this.expr(25), y = e.k === 'group' ? e.x : e, logic = y.k === 'rel' || y.k === 'logic' || y.k === 'not';
+      const e = this.expr(24), y = e.k === 'group' ? e.x : e, logic = y.k === 'rel' || y.k === 'logic' || y.k === 'not';
       if (x.v === '¬' && !logic && y.k !== 'num') this.wrong('¬');
       return Object.assign({ k: 'not' as const, op: x.v === '¬' && logic ? '!' : '~', x: e as Tree }, this.at(x.a));
     }
@@ -487,6 +514,7 @@ class Reader {
     };
     if (this.op('(')) { this.p++; const was = this.inNorm; this.inNorm = false; const a = this.args(); this.inNorm = was; return mine(a, false); }
     const root = /^(?:sqrt|cbrt|root4)$/.test(v) && /^[√∛∜]$/.test(this.s.charAt(x.a));
+    if (v === 'arcsec' && !this.starts(n, 0)) return { k: 'name', name: v, as: 'word', a: x.a, b: x.b }; // (3600 arcsec: the unit)
     if (!(isBare(v) || root || (n && ((n.k === 'op' && (n.v === '|' || n.v === '‖') && n.side !== -1) || (n.sp && (RESTS.has(v) || isOther(v))))))) { this.p = from; return this.wrong('a function without its brackets: ' + v); }
     if (!this.starts(n, 0) && !(this.op('−') && this.starts(this.peek(1), 1) && !this.peek(1)!.sp)) this.wrong('a function of nothing: ' + v);
     // (an absolute value as the operand takes its powers alone, as brackets do: ln|x|y is ln(|x|) · y)
@@ -504,7 +532,7 @@ class Reader {
       if (barred && x.k !== 'sup' && !(x.k === 'op' && x.v === '^')) break;
       if (root && (x.sp || (x.k === 'op' && /^!/.test(x.v)))) break;
       if (x.k === 'sup') { if (rbp >= 40) break; this.p++; left = Object.assign({ k: 'pow' as const, base: left as Tree, exp: supOf(x) }, this.at(from)); continue; }
-      if (this.between() && !(x.k === 'name' && LOGIC[x.v] && x.v !== 'xor')) {
+      if (!(x.k === 'name' && LOGIC[x.v]) && this.between()) {
         if (rbp >= 20) break;
         this.p++;
         const b = this.expr(20);
@@ -523,9 +551,10 @@ class Reader {
       if (x.k === 'name' && !x.unk && x.v === 'of' && left.k === 'post' && left.op === '%') { if (rbp >= 20) break; this.p++; left = over(product(left, '×', this.expr(20), false, from), false, false); continue; }
       const logic = !x.unk && (x.k === 'name' || x.k === 'op') ? LOGIC[x.v] : undefined;
       if (logic && !(x.k === 'name' && this.starts(x, 0))) {
-        if (rbp >= 3) break;
+        const n = logic === 'xor' ? 4.2 : 3; // (5 xor 3 & 1 is 5 xor (3 & 1), 5 xor 3 | 2 (5 xor 3) | 2)
+        if (rbp >= n) break;
         this.p++;
-        left = this.row(left, x.v, this.expr(3), from);
+        left = this.row(left, x.v, this.expr(n), from);
         continue;
       }
       if (x.k === 'name' && !x.unk && (x.v === 'to' || x.v === 'where')) break;
@@ -541,6 +570,7 @@ class Reader {
             continue;
           }
           if (rbp >= 29 || (tight && x.sp)) break;
+          if (left.k === 'post' && left.op === v) this.wrong('two percent signs');
           this.p++; left = Object.assign({ k: 'post' as const, op: v, x: left as Tree }, this.at(from)); continue;
         }
         if (/^!/.test(v)) { if (rbp >= 40) break; this.p++; left = Object.assign({ k: 'post' as const, op: v, x: left as Tree }, this.at(from)); continue; }
@@ -570,7 +600,15 @@ class Reader {
         // (1 << 2 + 1 is 1 << 3, and 1 << 2 << 1 is 1 << 4, as the engine reads them)
         if (v === '<<' || v === '>>') { if (rbp >= 8) break; this.p++; left = Object.assign({ k: 'bits' as const, op: v, l: left as Tree, r: this.expr(7) as Tree }, this.at(from)); continue; }
         if (v === '//' || v === '\\') { if (rbp >= 20) break; this.p++; left = over(product(left, '//', this.expr(20), false, from), false, false); continue; }
-        if (v === '±') { if (rbp >= 9) break; this.p++; left = Object.assign({ k: 'range' as const, op: v, l: left as Tree, r: this.expr(9) as Tree }, this.at(from)); continue; }
+        // (± is before all but !: 12±2π is (12±2) · π and 2^3±1 2^(3±1), as the engine reads them; 12±5% is 5 % of the 12)
+        if (v === '±') {
+          if (rbp >= 35) break;
+          this.p++;
+          const r = this.expr(35), pc = this.op('%') && !this.starts(this.peek(1), 1);
+          if (pc) this.p++;
+          left = Object.assign({ k: 'range' as const, op: pc ? '±%' : v, l: left as Tree, r: r as Tree }, this.at(from));
+          continue;
+        }
         if (v === '+' || v === '−') {
           if (rbp >= 10) break;
           this.p++;
@@ -582,8 +620,8 @@ class Reader {
         if (v === '×' || v === '÷' || v === '/') {
           if (rbp >= 20) break;
           this.p++;
-          const n = this.peek(), q = v !== '×' && this.quantity() && isQuantity(left), was = left.spaced;
-          let b = this.expr(20, !q && v !== '×' && ((!x.sp && !!n && !n.sp && !left.wide) || this.unit(0)));
+          const n = this.peek(), apart = x.sp || (!!n && n.sp), q = v !== '×' && this.quantity() && (apart || (!left.lone && isQuantity(left))), was = left.spaced;
+          let b = this.expr(20, !q && v !== '×' && !apart && (!left.wide || this.unit(0)));
           if (q && (this.op('/') || this.op('÷')) && this.unit(1)) { // (6 m / 2 m/s: the 2 m/s together)
             const at = this.peek(-1)!.a; this.p++;
             b = product(b, '/', this.expr(24, true), false, at);
@@ -593,7 +631,8 @@ class Reader {
           continue;
         }
         if (v === '^') { if (rbp >= 30) break; this.p++; left = Object.assign({ k: 'pow' as const, base: left as Tree, exp: this.expr(29, false, root) as Tree }, this.at(from)); continue; }
-        if (v === '∠' || v === '∖') { if (rbp >= 20) break; this.p++; left = over(product(left, v, this.expr(20), false, from), false, false); continue; }
+        if (v === '∩' || v === '∖') { const n = v === '∩' ? 5.5 : 5.7; if (rbp >= n) break; this.p++; left = over(product(left, v, this.expr(n), false, from), false, false); continue; }
+        if (v === '∠') { if (rbp >= 20) break; this.p++; left = over(product(left, v, this.expr(20), false, from), false, false); continue; }
         if (!this.starts(x)) break;
       }
       if (this.starts(x, 0)) {
@@ -610,14 +649,19 @@ class Reader {
 }
 // has a value a unit, 6 m, 6 m/s, 3 × 4 m² / 2? Not in brackets
 function isQuantity(n: Tree): boolean {
-  if (n.k === 'prod') return n.x.some((f) => isQuantity(f.v));
-  if (n.k === 'pow') return isQuantity(n.base);
+  if (n.k === 'prod') return n.x.some((f, i) => (f.v.k === 'prod' ? isQuantity(f.v) : i > 0 && hasUnit(f.v) && !hasUnit(n.x[0].v)));
+  return false;
+}
+function hasUnit(n: Tree): boolean {
+  if (n.k === 'pow') return hasUnit(n.base);
   return n.k === 'name' && n.as === 'word' && isUnit(n.name);
 }
 const own = (n: string): boolean => { for (const m of givenNames()) if (m === n) return true; return false; };
+// (what is after to: as typed, but a date is a date there too)
+const dated = (to: string): string => { const d = /^(\d{4})([-/])(\d{1,2})\2(\d{1,2})$/.exec(to); return d ? '"' + d[1] + '-' + d[3].padStart(2, '0') + '-' + d[4].padStart(2, '0') + '"' : to; };
 const supOf = (x: Tok): Tree => {
   const m = /^([−+]?)(\d+)$/.exec(x.v);
-  if (!m) throw new Other('a power: ' + x.v);
+  if (!m) other('a power: ' + x.v);
   const n: Tree = { k: 'num', text: m[2], a: x.a, b: x.b };
   return m[1] === '−' ? { k: 'neg', x: n, a: x.a, b: x.b } : n;
 };
@@ -630,11 +674,13 @@ function product(l: Made, op: string, r: Made, side: boolean, from: number): Mad
   return { k: 'prod', side, x: [{ op: '', v: l }, { op, v: r }], a: from, b: r.b };
 }
 
-/** The tree of an expression as it is typed (the decimal sign "."; the width of the characters made one). Throws Other for a form that is not read yet. */
-export function parse(typed: string): Tree { try { return parseIn(typed); } catch (e) { if (e instanceof RangeError) throw new Other(DEEPER); throw e; } }
+/** The tree of an expression as it is typed (the decimal sign "."; the width of the characters made one); k 'other': a form that is not read yet, and why. */
+export function parse(typed: string): Tree | Unread {
+  try { return parseIn(typed); } catch (e) { return unread(e); }
+}
 function parseIn(typed: string): Tree {
   const s = String(typed == null ? '' : typed), d = /^(\s*(?:[\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*(?::=|=(?!=)))([\s\S]+)$/u.exec(s);
-  if (/[ⁿᵀ⊤∬̄…]/u.test(s)) throw new Other('a sign that is said');
+  if (/[ⁿᵀ⊤∬̄…]/u.test(s)) other('a sign that is said');
   if (d && (d[1].includes(':=') || d[1].includes('('))) return { k: 'define', head: d[1].trim(), x: new Reader(tokens(d[2]), d[2]).read(), a: 0, b: s.length };
   return new Reader(tokens(s), s).read();
 }

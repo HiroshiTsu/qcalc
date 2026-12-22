@@ -5,11 +5,10 @@ const on = process.env.READ === 'tree';
 const T = on ? require('../../core/src/tree.ts') : null, W = on ? require('../../core/src/write.ts') : null;
 const count = { tree: 0, other: {} };
 function read(P, typed) {
-  try { const expr = W.write(T.parse(P.toInternal(P.normalizeJa(typed)))); count.tree++; return { expr }; } catch (e) {
-    if (!(e instanceof T.Other)) throw e;
-    const k = e.form.split(':')[0]; count.other[k] = (count.other[k] || 0) + 1;
-    return { refused: 'other: ' + e.form };
-  }
+  const n = T.parse(P.toInternal(P.normalizeJa(typed))), e = n.k === 'other' ? { other: n.why } : W.forEngine(n);
+  if (typeof e === 'string') { count.tree++; return { expr: e }; }
+  const k = e.other.split(':')[0]; count.other[k] = (count.other[k] || 0) + 1;
+  return { refused: 'other: ' + e.other };
 }
 const share = () => { const n = Object.values(count.other).reduce((a, b) => a + b, 0); return { tree: count.tree, other: n, share: count.tree / Math.max(1, count.tree + n), kinds: count.other }; };
 const useDefined = (...a) => { if (on) require('../../core/src/symbols.ts').useDefined(...a); }; // (the user's names, of the core the tree is read with)

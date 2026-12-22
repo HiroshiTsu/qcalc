@@ -1,0 +1,62 @@
+// The tree of an expression as it is typed, and what is written from it for the engine (core/src/tree.ts, write.ts; S1 of handoff/plan/one-parser-221.md). The values
+// are asked of the engine by tests/reading (READ=tree); here: what stands where, that nothing is lost, the time and the depth.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parse } from '../src/tree.ts';
+import { forEngine } from '../src/write.ts';
+import { useDefined } from '../src/symbols.ts';
+
+const sent = (t: string): string => { const n = parse(t); if (n.k === 'other') return 'other: ' + n.why; const e = forEngine(n); return typeof e === 'string' ? e : 'other: ' + e.other; };
+const all = (rows: Readonly<Record<string, string>>): void => { for (const [t, want] of Object.entries(rows)) assert.equal(sent(t), want, t); };
+
+test('TR1 the order of the signs, every bracket and × written', () => {
+  all({
+    '1+2×3': '1+(2*3)', '-2^2': '-(2^2)', '2^3^2': '2^(3^2)', '2^-1': '2^(-1)', '1/2x': '1/(2*x)', '1/2 x': '(1/2)*x', '2 x/3 π': '(2*x)/(3*pi)', '6/2(1+2)': '6/(2*(1+2))', '2^3!': '2^(3!)',
+    '3²!': '(3^2)!', '7 mod 3 + 1': '(mod(7, 3))+1', '5%3': 'rem(5, 3)', '100+10%': '(100)*(1+(10/100))', '100-10%+5': '(100)*(1-(10/100))+5', '50%-10%': '(50/100)-(10/100)', '200×15%': '200*(15/100)',
+    '12±2π': '(12±2)*pi', '1<<2+1': '1 << (2+1)', '5|3&1': '5 | (3 & 1)', '1<2<3': '(1 < 2) and (2 < 3)', '(2+3': '2+3'
+  });
+});
+test('TR2 the names: functions without brackets, letters typed on, unknowns', () => {
+  all({
+    'sin x+1': 'sin(x)+1', 'xln x': 'x*ln(x)', 'sin^2 x': 'sin(x)^2', 'sin⁻¹(1)': 'arcsin(1)', 'log₂8': 'log(8, 2)', 'log₂4 067': 'log(4067, 2)', 'ln2.5x': 'ln(2.5*x)', '√2x': 'sqrt(2*x)', '√2 x': 'sqrt(2)*x',
+    'x2': 'x*2', '2xy²': '2*x*(y^2)', '\\t+1': '\\t+1', 'θ+1': '\\θ+1', '3 ln|x|y': '3*ln(abs(x))*y', '||-3|·2|': 'abs(abs(-3)*2)', 'gcd(12; 8)': 'gcd(12, 8)', '₅C₂': 'comb(5, 2)', 'ζ(2)': 'zeta(2)', 'max²(1, 2)': 'max(1, 2)^2'
+  });
+});
+test('TR3 factorials: ! of what is surely whole, the gamma function of what is not, and of every unknown that is differentiated', () => {
+  all({ '5!': '5!', '0.5!': 'gamma(0.5+1)', '(6/2)!': '(6/2)!', '(5/2)!': 'gamma((5/2)+1)', 'sin(1)!': 'gamma(sin(1)+1)', 'gcd(4, 6)!': 'gcd(4, 6)!', 'x!': 'x!', 'diff(x!, x)': 'diff(gamma(x+1), x)', 'factorial(3)!': '(3!)!', '5e-1!': 'gamma((5e-1)+1)' });
+});
+test('TR4 the variable of a sum, an integral, a limit: free in all of the expression, and put where the engine has it', () => {
+  all({
+    'integrate(x^2, x)': 'integrate(x^2)', 'integrate(t^2, t, 0, 3)': 'integrate(\\t^2, 0, 3, \\t)', 'sum(k, k, 1, 10)': 'sum(\\k, 1, 10, \\k)', '∫(2t, 0, 1, t)': 'integrate(2*\\t, 0, 1, \\t)',
+    'limit(sin(x)/x, x, 0)': 'limit(sin(x)/x, 0, x)', 'diff(t^3, t)': 'diff(\\t^3, \\t)', 'd/dy(y^3)': 'diff(y^3, y)'
+  });
+});
+test('TR5 units: a number and its unit are divided by together, and 4 h 7 min is one value', () => {
+  all({ '6 m/2 m/s': '(6*m)/((2*m)/s)', '6/2 m/s': '((6/2)*m)/s', '5 J/kg K': '((5*J)/kg)*K', '4 h 7 min': '(4 h 7 min)', '30°15′': '(30*deg)+(15*arcmin)', '20 °C to °F': '(20*°C) to °F', '2k+1': '(2*1000)+1', 'km²': 'km^2' });
+});
+test('TR6 matrices: a space parts two elements where the row has no comma', () => {
+  all({ '[1 2; 3 4]': '[1, 2; 3, 4]', '[1 -2]': '[1, -2]', '[1 - 2]': '[1-2]', '[2, 6 969]': '[2, 6969]', '[1 000 2]': '[1, 000, 2]', '[5 m 3 m]': '[5*m, 3*m]', '[5% 10%]': '[5/100, 10/100]' });
+});
+test('TR7 a form that is not read is said, never guessed', () => {
+  for (const t of ['2+', '*3', '2)', '1.2.3', '10%%', '5 and 3 or 0', '1 2 3', '"abc', 'sin', '7 mod', '()', '6 m/2 m/s/s', '2ⁿ']) assert.match(sent(t), /^other: /, t);
+});
+test('TR8 the user’s names', () => {
+  useDefined(() => ['rate', 'q'], (n) => n === 'f', (n) => n === 'q');
+  try { all({ '2rate+1': '(2*rate)+1', 'q!': 'q!', 'rate!': 'gamma(rate+1)', 'f(3)': 'f(3)', '2f(3)': '2*f(3)' }); } finally { useDefined(null); }
+});
+test('TR9 a number stays as it was typed, whatever its length', () => {
+  const n = '1' + '23456789'.repeat(25000);
+  assert.equal(sent(n + '+0.5'), n + '+0.5');
+  assert.equal(sent('1 000 000.5'), '1000000.5');
+});
+test('TR10 in a time that grows with the length, and nested as deep as the engine takes', () => {
+  const N = 20000;
+  for (const [t, u] of [['1', '+1'], ['2', '×3'], ['', '2x'], ['', '(x)'], ['', 'x'], ['', 'xsin(1)'], ['1', '+1%'], ['7', ' mod 5'], ['1', ' 000'], ['', '|1|+'], ['1', '=1'], ['', '2max(1,2)']] as const) {
+    const t0 = performance.now();
+    const r = sent(t + u.repeat(N) + (/\+$/.test(u) ? '1' : ''));
+    assert.ok(!/^other/.test(r), u + ': ' + r.slice(0, 60));
+    assert.ok(performance.now() - t0 < 3000, u + ': ' + Math.round(performance.now() - t0) + ' ms');
+  }
+  assert.equal(sent('('.repeat(400) + '1' + ')'.repeat(400)), '1');
+  for (const n of [2000, 50000]) { assert.equal(sent('('.repeat(n) + '1' + ')'.repeat(n)), 'other: too deep'); assert.equal(sent('sin '.repeat(n) + '1'), 'other: too deep'); }
+});
