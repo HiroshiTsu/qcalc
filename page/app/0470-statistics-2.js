@@ -1069,7 +1069,7 @@
           const fr = digitsRule('convert', { m: 'dec', n: 2 }, null, 'js');
           const t = roundDigits(jsDigits(y), fr.m, fr.n, fr.zeros);
           dst.value = fmtOut(t);
-          showRow(fmtOut(String(+x.toPrecision(10))) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], '');
+          showRow(fmtOut(String(+x.toPrecision(10))) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], t + ' ' + FUEL.find((f) => f[0] === du)[1], false); // (CV-5: the engine's form; with "," set 6,45 L was two values)
           return;
         }
         // ((2.1.0, fix/convert-whole, B-10 R3-07) the whole value in the unit: an expression in parentheses (2 + 3 m to cm was 2 + 300 cm,
@@ -1090,7 +1090,7 @@
         // decimals: also as many as the size of the answer, found the first time)
         const cur = C.kind === 'Currency' && /^[A-Z]{3}$/.test(B.abbr);
         const auto = cur ? { m: 'dec', n: currencyDecimals(B.abbr) + 2 } : { m: 'sig', n: 8 };
-        const ask = (prec) => Bridge.send('calc', { expr: q, opts: Object.assign(engineOpts(), { approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: prec }), timeout: 3000 }); // digits-ok: the conversion as it is shown
+        const ask = (prec) => Bridge.send('calc', { expr: q, opts: Object.assign(engineOpts(), { approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', max_decimals: -1, mixed_units: false, units: 'none', precision: prec }), timeout: 3000 }); // digits-ok: the digits of the converter (digitsRule). ((2.2.1, CV-4) not the decimal places of the calculator: with 0 of them 0.0123 kg was "= 0 lb", and the next calculation got 0
         const answer = (r) => { const res = r.ok && r.result ? r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '') : ''; return res.match(/^([−-]?[\d.]+(?:E[−+-]?\d+)?)\s*(°?[A-Za-zµ°]*)$/); };
         const p1 = digitsPrecision('convert', auto, Math.abs(boxAmount(raw)) || 0);
         let r = await ask(p1);
@@ -1106,10 +1106,11 @@
         let num = !rule.chosen && !cur && !r.approx ? m[1] : (roundDigits(m[1], rule.m, rule.n, rule.zeros, rule.minDec) || m[1]).replace(/^-/, '−');
         if (cur && !rule.chosen) { const k = currencyDecimals(B.abbr), f = (num.split('.')[1] || '').length; if (k > f && !/E/.test(num)) num += (f ? '' : '.') + '0'.repeat(k - f); }
         dst.value = fmtOut(num);
-        showRow(toDisplay(v) + ' ' + A.abbr, fmtOut(num) + ' ' + B.abbr, expr);
+        showRow(toDisplay(v) + ' ' + A.abbr, fmtOut(num) + ' ' + B.abbr, expr, num.replace('−', '-') !== m[1].replace('−', '-') || r.approx);
       }, 150);
-      const showRow = (from, to, expr) => {
-        const node = tapButton({ class: 'geo-row tool-main' }, () => { resultSheet(from, expr || to, '= ' + to, to); });
+      // (rounded: ((2.2.1, CV-4) the value shown is not the whole one: kept with ≈, and #n of it is the whole; undefined for the fuel, worked out here)
+      const showRow = (from, to, expr, rounded) => {
+        const node = tapButton({ class: 'geo-row tool-main' }, () => { resultSheet(from, expr, '= ' + to, to, undefined, undefined, undefined, undefined, C.kind === 'fuel' ? undefined : { ask: expr, base: 10, rounded }); });
         node.append(el('span', { class: 'geo-name', text: from }), el('span', { class: 'geo-val', text: '= ' + to }));
         outs.append(node);
         // the pair, remembered (the four last)

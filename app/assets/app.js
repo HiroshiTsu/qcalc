@@ -1528,7 +1528,7 @@
     } finally { asking.uses = false; }
   }
   const askUsesSoon = debounce(() => { askUses(); }, 1000);
-  function saveHistoryNow() { keptStillNewest(); numberLines(); store.persist('qalc.history', trimHistory(history)); syncWidget(); askUsesSoon(); }
+  function saveHistoryNow() { keptStillNewest(); numberLines(); store.persist('qalc.history', trimHistory(history)); syncWidget(); askUsesSoon(); knowSure(history[history.length - 1]); }
   const saveHistory = debounce(saveHistoryNow, 300);
   // the history cut to 300 lines: the oldest lines go, but not those pinned with a star (1.12.0)
   function trimHistory(list) {
@@ -7708,6 +7708,11 @@
   // the right ones); worked out again with the digits of now when it had fewer and can be (refineRefs: hpCache); a decimal with many
   // more digits than now rounded to the digits of now and 10 more (also a line too long to be put in whole, 20,000 characters: big)
   const hpCache = new WeakMap();
+  // ((2.2.1, fix/next-value-221, HL-1) a decimal that is exact and only shown rounded by the settings (255.5 with 0 decimal places is 256, 151.29 in
+  // base 16): the engine says ≈ of what it shows, and #n took it for an approximate value, 255.5±0.05: #1 × 1000 was ≈ 260000. Asked of the
+  // engine once more with every decimal place in base 10 (knowSure), and then used as it is. Kept for this session only
+  const sureCache = new WeakMap();
+  const isSure = (h) => { const c = sureCache.get(h); return !!c && c.sure && c.src === h.result; };
   // ((fix/hist-table-220, HT-2) a line whose exact answer is too long to keep (h.big: over MAX_INPUT characters, 2^100000; or its text taken
   // away by fitHistory): its expression, worked out again now and giving the same answer as the line, is what #n uses, exact (as the engine's
   // ans keeps it). Until then #n was the decimal shown with 10 digits, give or take half a unit of its last digit: #1 mod 7 was ≈ 4 (2), and
@@ -7716,7 +7721,7 @@
   const bigGet = (h) => { const c = h && bigCache.get(h); return c && c.src === h.result ? c.ex : ''; };
   // ((2.2.0, ChatGPT's 2nd review, QRF-57) what was worked out again from an answer, forgotten when the line gets another (putEntry): the
   // same text shown can be another value (2^100000 edited to 2^100000 + 1 shows the same 15 digits)
-  function forgetWorked(h) { bigCache.delete(h); hpCache.delete(h); }
+  function forgetWorked(h) { bigCache.delete(h); hpCache.delete(h); sureCache.delete(h); }
   const bigTried = (h) => { const c = h && bigCache.get(h); return !!c && c.src === h.result; }; // ((HV-7) kept, or marked as not to be kept)
   const hpGet = (h, prec) => { const c = hpCache.get(h); return c && c.p >= prec && c.src === h.result ? c.v : ''; };
   // ((2.2.0, ChatGPT's 2nd review, QRF-58) the values of the lines selected (vals: insertText of each, changed in place) with the uncertainty
@@ -7741,10 +7746,12 @@
   }
   // #n of an approximate line: { text: "0.7834305107±5E-11", label, p, low } or null (exact: as it is)
   function refApprox(h, v, prec) {
+    if (isSure(h)) return null;
     if (h.shownRound && h.input) return null; // ((2.1.0, B-10 R6-06) shown rounded, its value exact: 1648, not 1648 ± 0.5
     let d = v ? approxDecimal(v, h.approx) : '';
     if (!d) d = bigDecimal(h);
     if (!d) return null;
+    if (!sureCache.has(h)) knowSure(h); // (a line of before the start of the app: known the next time, and at "=": refineRefs)
     const p = Number(h.prec) || sigDigits(d), hp = hpGet(h, prec);
     let use = hp || d, u = halfUlp(use);
     if (sigDigits(use) > prec + 10) { const r = roundSig(use, prec + 10); use = r.text; u = r.ulp; }
@@ -7755,6 +7762,7 @@
   // the approximate lines that expr uses as #n, worked out again with prec digits when they were worked out with fewer (the lines they use
   // first), in the time left; kept only when the new value agrees with the old one (a value that changed: rates, a variable defined again)
   async function refineRefs(expr, own, prec, deadline, depth) {
+    if (!depth && !stopping) await sureRefs(expr, prec); // ((HL-1)
     for (const n of new Set(lineRefs(expr))) {
       if (n === '?' || (own && n >= own) || stopping || clock.now() > deadline - 300) continue;
       const i = history.findIndex((x) => x && x.n === n), h = history[i];
@@ -7784,6 +7792,36 @@
       } catch (e) { try { console.warn('history: #' + n + ' not worked out again', e && e.message); } catch (e2) { } }
     }
   }
+  // ((2.2.1, fix/next-value-221, NK-1) the value of a row shown with the settings of the calculator (the notes) or rounded (the converter), for #n: the
+  // form the engine gives a line after = (√(2), 1/7), whatever is shown. Until then #n was the text shown: in base 2 the notes' 10 was
+  // "0000 1010", read as 1010, and √2 with 1 decimal place was 1.4. x: { ask: the expression ('': not asked), base: that of the text shown (that of
+  // the settings when left out), rounded: the text shown is not the whole value, opts }
+  async function askExact(x) {
+    const now = engineOpts(), r = x.ask ? await lineAgain(x.ask, engineOpts.value({ fraction: 'auto' }, x.opts || {}), 4000) : null;
+    const input = r && r.ok && !r.timeout && !r.deferred && typeof r.input === 'string' && !hasAns(r.input) ? r.input : '';
+    return { input, asked: true, base: x.base || now.base, rounded: !!x.rounded, exact: !!input && !approxDecimal(input, r.approx), dec: !!approxDecimal(input, true) };
+  }
+  // ((HL-1) whether the decimal of line h is exact: a line worked out here (h.prec), ≈, whose value is a decimal other than the one shown (shown
+  // whole and ≈, it is approximate); its expression asked again with nothing of the display. The lines it uses first (an exact one of them had its ±)
+  async function knowSure(h, prec, depth) {
+    prec = prec || curPrecision();
+    if (!h || !h.approx || h.cmp || h.tool || h.noans || h.big || h.cas || !h.prec) return;
+    const c = sureCache.get(h);
+    if (c && c.src === h.result) return c.work;
+    const d = approxDecimal(insertText(h), true);
+    if (!d || (String(h.base) === '10' && String(h.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '') === d) || !QalcCore.engine.isAutoSafe(String(h.expr || '')) || NO_AGAIN.test(h.expr)) return;
+    const own = { src: h.result, sure: false, work: null };
+    sureCache.set(h, own); // (asked once: who asks meanwhile waits for the same answer)
+    return (own.work = (async () => {
+      for (const n of new Set(lineRefs(h.expr))) if (n !== '?' && n < h.n && (depth || 0) < 4) await knowSure(history.find((x) => x && x.n === n), prec, (depth || 0) + 1);
+      const rx = editRefs(h.expr, h, prec);
+      if (rx.error || rx.hidden || !history.includes(h)) return;
+      const r = await lineAgain(rx.expr, engineOpts.value(h.angle ? { angle: h.angle } : {}, { precision: h.prec, approx: 'auto', fraction: 'auto' }), 1500);
+      if (r && r.ok && !r.timeout && !r.deferred) own.sure = !r.approx && approxDecimal(String(r.input || r.result), true) === d; // await-ok: own is of the answer it was asked for (src). (no answer in the time: approximate, as it says)
+    })().catch((e) => { try { console.warn('history: #' + h.n + ' not looked at again', e && e.message); } catch (e2) { } }));
+  }
+  // the lines a text uses; the newest line as soon as it is kept (the preview puts #n in at once)
+  const sureRefs = async (expr, prec) => { for (const n of new Set(lineRefs(expr))) if (n !== '?') await knowSure(history.find((x) => x && x.n === n), prec, 0); };
   // ((HT-2) line h (at i) worked out again from its expression with the digits and the angle it was worked out with: kept for #n when the
   // answer is the same as the line's (not when a value it used has changed since, or it used an approximate value: "±")
   // a line of the history worked out again for #n (refineRefs, bigExact): its exact form asked too, not kept as ans
@@ -26484,7 +26522,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // its ±), not the answer shown; as a preview, which changes nothing (a definition in the field, save(7, "zz"), is not run: the engine
     // says it is deferred, and nothing is added, as before)
     const ex = '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + m.ex + ')';
-    const r = await Bridge.send('calc', { expr: ex, opts: Object.assign(engineOpts(), { base: 10 }), timeout: 3000, store: false, preview: true, input: true });
+    const r = await Bridge.send('calc', { expr: ex, opts: engineOpts.value({ fraction: 'auto' }), timeout: 3000, store: false, preview: true, input: true }); // ((2.2.1, HL-2) every decimal place: with 0 of them 255.5 was kept as 255.5±0.05)
     if (!memGen.current(g)) return; // ((CW-2) MC meanwhile
     const t = r.ok && !r.timeout ? keptValue(r, ex, m.v) : '';
     const err = (r.messages || []).find((m) => m.type === 'error');
@@ -29571,7 +29609,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const lineRow = (i) => {
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', value: memo().lines[i] || '', placeholder: i === 0 ? tr('t.e-g-rent-85000-jpy.9d1b4b', 'e.g. rent = 85000 JPY', '例：家賃 = 85000 JPY') : '', 'aria-label': trf('t.line.fd08bf', 'Line {0}', '{0} 行目', i + 1), enterkeyhint: 'next' });
         const no = tapButton({ class: 'note-no', text: String(i + 1), 'aria-label': trf('t.line-insert-move-delete-or.b85f81', 'Line {0}: insert, move, delete, or use it as #{0}', '{0} 行目：行を入れる・移す・消す、#{0} として使う', i + 1) }, () => lineSheet(i));
-        const res = tapButton({ class: 'note-res', 'aria-label': trf('t.result-of-line.24a231', 'Result of line {0}', '{0} 行目の結果', i + 1) }, () => { const c = N.cache[i]; if (c && c.ok) resultSheet(memo().lines[i], c.expr, c.shown); });
+        const res = tapButton({ class: 'note-res', 'aria-label': trf('t.result-of-line.24a231', 'Result of line {0}', '{0} 行目の結果', i + 1) }, () => { const c = N.cache[i]; if (c && c.ok) resultSheet(memo().lines[i], c.expr, c.shown, undefined, undefined, undefined, undefined, undefined, { ask: c.expr }); });
         inp.addEventListener('input', () => { memo().lines[i] = inp.value; save(); run(i); });
         const keep = () => { N.focus = i; N.caret = inp.selectionStart; };
         inp.addEventListener('focus', keep); inp.addEventListener('keyup', keep); inp.addEventListener('click', keep); inp.addEventListener('blur', keep);
@@ -29875,7 +29913,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const body = t.rows.map((r, i) => el('tr', {}, el('th', { class: 'note-no-c', scope: 'row' }, tapButton({ class: 'note-no', text: String(i + 1), 'aria-label': trf('t.row-insert-move-delete.9cc2bc', 'Row {0}: insert, move, delete', '{0} 行目：行を入れる・移す・消す', i + 1) }, () => rowSheet(i))),
           ...t.cols.map((c, j) => {
             if (c.f) {
-              const b = tapButton({ class: 'note-fx', 'aria-label': trf('t.row.56c521', '{0}, row {1}', '{0}、{1} 行目', colName(j), i + 1) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, false); return; } if (v && v.ok) resultSheet(colName(j) + ' ' + trf('t.row.7e5e8f', '(row {0})', '（{0} 行目）', i + 1), v.expr, v.shown); });
+              const b = tapButton({ class: 'note-fx', 'aria-label': trf('t.row.56c521', '{0}, row {1}', '{0}、{1} 行目', colName(j), i + 1) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, false); return; } if (v && v.ok) resultSheet(colName(j) + ' ' + trf('t.row.7e5e8f', '(row {0})', '（{0} 行目）', i + 1), v.expr, v.shown, undefined, undefined, undefined, undefined, undefined, { ask: v.expr }); });
               TB.fx[i][j] = b;
               return el('td', { class: 'note-fxc' }, b);
             }
@@ -29901,7 +29939,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           })));
         const footRow = (kind, label) => el('tr', { class: 'note-foot' }, el('th', { class: 'note-no-c', scope: 'row', text: label }),
           ...t.cols.map((c, j) => {
-            const b = tapButton({ class: 'note-fx note-tot', 'aria-label': trf('t.x.4d3c41', '{0}: {1}', '{0}：{1}', label, colName(j)) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, true); return; } if (v && v.ok) resultSheet(label + ' ' + colName(j), v.expr, v.shown); });
+            const b = tapButton({ class: 'note-fx note-tot', 'aria-label': trf('t.x.4d3c41', '{0}: {1}', '{0}：{1}', label, colName(j)) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, true); return; } if (v && v.ok) resultSheet(label + ' ' + colName(j), v.expr, v.shown, undefined, undefined, undefined, undefined, undefined, { ask: v.expr }); });
             (TB.foot[j] || (TB.foot[j] = {}))[kind] = b;
             return el('td', {}, b);
           }));
@@ -29989,7 +30027,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // (1.16.0, the owner's note of 11-24, L4) values of different units in a column (3 kg and 2) stay a sum ("3 kg + 2"):
           // said in the total and the average, not shown as their values
           const top = tot.ok ? String(tot.shown).split(' ≈ ')[0].replace(/\([^()]*\)/g, '') : '';
-          if (/\s[+−]\s/.test(top) && /[A-Za-z¥$€£₩₹]/.test(top.replace(/\d\s*i$/, ''))) {
+          if (/\s[+−]\s/.test(top) && /[A-Za-z¥$€£₩₹]/.test(top.replace(/\d\s*i$/, '').replace(/\b0[xob][\dA-F.]+/gi, '0'))) { // ((2.2.1, NK-2) 0x4 + 0x215/0x2BC has no unit)
             const mixed = { ok: false, err: tr('t.values-of-different-units.2e7c7f', 'Values of different units are mixed', '単位のちがう値が混じっています') };
             paint(f.tot, mixed); paint(f.avg, mixed); continue;
           }
@@ -31269,7 +31307,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const fr = digitsRule('convert', { m: 'dec', n: 2 }, null, 'js');
           const t = roundDigits(jsDigits(y), fr.m, fr.n, fr.zeros);
           dst.value = fmtOut(t);
-          showRow(fmtOut(String(+x.toPrecision(10))) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], '');
+          showRow(fmtOut(String(+x.toPrecision(10))) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], t + ' ' + FUEL.find((f) => f[0] === du)[1], false); // (CV-5: the engine's form; with "," set 6,45 L was two values)
           return;
         }
         // ((2.1.0, fix/convert-whole, B-10 R3-07) the whole value in the unit: an expression in parentheses (2 + 3 m to cm was 2 + 300 cm,
@@ -31290,7 +31328,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // decimals: also as many as the size of the answer, found the first time)
         const cur = C.kind === 'Currency' && /^[A-Z]{3}$/.test(B.abbr);
         const auto = cur ? { m: 'dec', n: currencyDecimals(B.abbr) + 2 } : { m: 'sig', n: 8 };
-        const ask = (prec) => Bridge.send('calc', { expr: q, opts: Object.assign(engineOpts(), { approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: prec }), timeout: 3000 }); // digits-ok: the conversion as it is shown
+        const ask = (prec) => Bridge.send('calc', { expr: q, opts: Object.assign(engineOpts(), { approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', max_decimals: -1, mixed_units: false, units: 'none', precision: prec }), timeout: 3000 }); // digits-ok: the digits of the converter (digitsRule). ((2.2.1, CV-4) not the decimal places of the calculator: with 0 of them 0.0123 kg was "= 0 lb", and the next calculation got 0
         const answer = (r) => { const res = r.ok && r.result ? r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '') : ''; return res.match(/^([−-]?[\d.]+(?:E[−+-]?\d+)?)\s*(°?[A-Za-zµ°]*)$/); };
         const p1 = digitsPrecision('convert', auto, Math.abs(boxAmount(raw)) || 0);
         let r = await ask(p1);
@@ -31306,10 +31344,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         let num = !rule.chosen && !cur && !r.approx ? m[1] : (roundDigits(m[1], rule.m, rule.n, rule.zeros, rule.minDec) || m[1]).replace(/^-/, '−');
         if (cur && !rule.chosen) { const k = currencyDecimals(B.abbr), f = (num.split('.')[1] || '').length; if (k > f && !/E/.test(num)) num += (f ? '' : '.') + '0'.repeat(k - f); }
         dst.value = fmtOut(num);
-        showRow(toDisplay(v) + ' ' + A.abbr, fmtOut(num) + ' ' + B.abbr, expr);
+        showRow(toDisplay(v) + ' ' + A.abbr, fmtOut(num) + ' ' + B.abbr, expr, num.replace('−', '-') !== m[1].replace('−', '-') || r.approx);
       }, 150);
-      const showRow = (from, to, expr) => {
-        const node = tapButton({ class: 'geo-row tool-main' }, () => { resultSheet(from, expr || to, '= ' + to, to); });
+      // (rounded: ((2.2.1, CV-4) the value shown is not the whole one: kept with ≈, and #n of it is the whole; undefined for the fuel, worked out here)
+      const showRow = (from, to, expr, rounded) => {
+        const node = tapButton({ class: 'geo-row tool-main' }, () => { resultSheet(from, expr, '= ' + to, to, undefined, undefined, undefined, undefined, C.kind === 'fuel' ? undefined : { ask: expr, base: 10, rounded }); });
         node.append(el('span', { class: 'geo-name', text: from }), el('span', { class: 'geo-val', text: '= ' + to }));
         outs.append(node);
         // the pair, remembered (the four last)
@@ -32278,7 +32317,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const target = F[4].find((x) => x[0] === f), name = target[1] + '（' + PVn[target[2]] + '）';
         const unitShown = res.pr.unit ? ' ' + res.pr.unit : '';
         const value = sigRound(res.pr.num, res.nd) + unitShown;
-        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet(name, res.expr, (res.pr.approx ? '≈ ' : '= ') + res.pr.shown, res.pr.shown));
+        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet(name, res.expr, (res.pr.approx ? '≈ ' : '= ') + displayText(res.pr.shown), displayText(res.pr.shown))); // ((2.2.1, PF-1) in the number format, as resultSheet reads it back: with "," set 0.048 m was kept as 48 m)
         main.append(el('span', { class: 'geo-name' }, JA ? name : target[1] + ' (' + PVn[target[2]] + ')', el('small', { text: trf('t.significant-digits-as-the.bc50c1', '{0} significant digits, as the values typed', '有効数字 {0} 桁（入れた値に合わせて）', res.nd) })), el('span', { class: 'geo-val', text: target[1] + ' = ' + value }));
         main.dataset.value = value;
         outs.append(main, el('div', { class: 'tool-acts' },
@@ -32357,7 +32396,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!r.ok || r.timeout || err || !r.result || /solve\(/.test(r.result)) { msg.textContent = (err && localMessage(err.text)) || tr('t.the-engine-could-not-solve.ff7a4d', 'The engine could not solve it for this quantity', 'この量についてエンジンで解けませんでした'); return; }
         outs.hidden = false;
         const shown = String(r.result).replace(/^[≈=]\s*/, '');
-        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet(o.find, expr, (r.approx ? '≈ ' : '= ') + shown, shown));
+        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet(o.find, expr, (r.approx ? '≈ ' : '= ') + displayText(shown), displayText(shown))); // (PF-1)
         main.append(el('span', { class: 'geo-name', text: o.find }), el('span', { class: 'geo-val', text: o.find + ' = ' + groupText(displayText(shown)) }));
         main.dataset.value = shown;
         outs.append(main, el('div', { class: 'tool-acts' },
@@ -33689,7 +33728,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const own = h.expr === expr && rx0.own ? await rx0.own() : null; // ((2.2.1, DL-b) an ans inside a word of it: that of the line)
     if (own === false) { toast(tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 3500); return; }
     // ((2.0.0, 0-B) the approximate lines it uses worked out again with n digits first, when they can be; the answer the digits that are right)
-    if (lineRefs(expr).length) await refineRefs(expr, h.n, n, clock.now() + Math.min(timeLimit() * 1000, 15000), 0);
+    await refineRefs(expr, h.n, n, clock.now() + Math.min(timeLimit() * 1000, 15000), 0);
     const calc = async (e) => { // ((2.1.0, LOW-5) and Giac
       const rx = editRefs(e, h, n);
       if (rx.error || !history.includes(h)) return { ok: false, error: rx.error };
@@ -33708,7 +33747,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const plain = displayResult({ result: r.result, approx: r.approx, cmp: r.comparison });
     // (the long number breaks only after a group of digits, as the answers do: a zero-width space after each separator)
     const sep = new RegExp('([' + (NF.group === '.' ? '\\.' : NF.group) + '\u202f])(?=\\d)', 'g');
-    await resultSheet(trf('t.digits.7dc856', '{0} digits:', '{0} 桁：', n), expr, groupText(plain).replace(sep, '$1\u200b'), plain.replace(/^[=≈]\s*/, ''), 600, plain);
+    await resultSheet(trf('t.digits.7dc856', '{0} digits:', '{0} 桁：', n), expr, groupText(plain).replace(sep, '$1\u200b'), plain.replace(/^[=≈]\s*/, ''), 600, plain, undefined, undefined,
+      // ((2.2.1, fix/next-value-221, NK-1) the base of the text; its value asked when the expression says it all (no #n, no ans, which are the line's)
+      own || rx0.hidden || rx0.expr !== h.expr ? { ask: '' } : { ask: expr, opts: Object.assign({ precision: n }, h.angle ? { angle: h.angle } : {}) });
   }
   // ------------------------------------------------------- result actions
   // A tap on a result of a tool offers the same three things in every tool (1.12.0): put its
@@ -33738,6 +33779,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // (both: ((2.1.0, feature/stats-two-values, I-03) a value of a row of two, with the text of both for "Copy both values")
   // (exact: ((2.1.0, fix/unit-history, R5-12) the value before rounding, for keepResult; o: more by name, as valueSheet's (o.full, I-04))
+  // ((2.2.1, fix/next-value-221) exact may be { ask: … }: asked when the row is kept (askExact)
   async function resultSheet(title, expr, result, copy, max, plain, note, both, exact, o) {
     const full = (o && o.full) || null;
     const shown = String(result || '');
@@ -33745,7 +33787,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60) + beforeNote(full, true, o && o.js), [['use', tr('t.put-the-expression-into-the.405eb2', 'Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
       ['keep', tr('t.keep-it-in-the-history.a41ced', 'Keep it in the history', '履歴に残す')]].concat(copyActs(full), both ? [['both', tr('t.copy-both-values.4a83d1', 'Copy both values', '両方の値をコピー')]] : []), !!full);
     if (k === 'use') useExample(expr);
-    else if (k === 'keep') { keepResult(expr, shownToEngine(plain || shown), note, exact); reviewMoment('tool'); }
+    else if (k === 'keep') { keepResult(expr, shownToEngine(plain || shown), note, exact && typeof exact.ask === 'string' ? await askExact(exact) : exact); reviewMoment('tool'); }
     else if (k === 'copy') { copyText(ungroupText(copy || shown)); reviewMoment('tool'); } // (1.16.0, R8: without the groups of digits)
     else if (k === 'full') { copyText(ungroupText(full)); reviewMoment('tool'); }
     else if (k === 'both') { copyText(ungroupText(both)); reviewMoment('tool'); }
@@ -33774,7 +33816,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!expr || !t) return;
     const num = (x) => Number(String(x).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-'));
     let shownRound = false, shownHow = '';
-    if (exact && exact.input) {
+    if (exact && exact.asked) {
+      input = exact.input;
+      if (input && (exact.rounded || !exact.exact)) approx = true;
+      // (shown rounded, its value an exact decimal: not one give or take half a unit)
+      if (approx && exact.exact && exact.dec) shownRound = true;
+    } else if (exact && exact.input) {
       input = exact.input;
       // ((2.1.0, fix/price-shown-value, B-10 R6-06) the ≈ of a value shown rounded for the screen (shownRound): its input is the value, not
       // a decimal give or take half a unit (refApprox), as the ≈ of a calculation that is approximate is
@@ -33802,7 +33849,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // and a sum of 20 digits was kept as 12345678901234567000)
       input = QalcCore.result.shownDec(t.slice(0, -unitWord().length));
     }
-    histStore.add(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: clock.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, shownHow ? { shownHow } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
+    histStore.add(Object.assign({ expr, result: t, approx, base: exact && exact.base || 10, angle: S.angle, msgs: [], t: clock.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, shownHow ? { shownHow } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
     histStore.keep(history);
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;
