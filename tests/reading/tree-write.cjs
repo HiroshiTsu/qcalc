@@ -82,7 +82,7 @@ function maker(seed0, only) {
       () => call(d, vars), () => call(d, vars), () => call(d, vars), () => call(d, vars), () => call(d, vars), () => (rnd(3) ? call(d, vars) : counted(d, vars))])();
   }
   const next = () => {
-    const vars = rnd(2) || only ? ['x'] : [], d = 1 + rnd(3), root = !only && rnd(60) === 0 ? N(pick(['anti', 'derivx']), [tree(Math.min(d, 2), ['x', 'x'])], { v: 'x' }) : tree(d, vars);
+    const LONE = rnd(2) ? ['x', 'x'] : Array(2).fill(pick(['t', 'y', 'k', 'n', 'a', 'm'])), vars = rnd(2) || only ? ['x'] : [], d = 1 + rnd(3), root = !only && rnd(60) === 0 ? N(pick(['anti', 'derivx']), [tree(Math.min(d, 2), LONE)], { v: LONE[0] }) : tree(d, vars);
     // (how the whole is typed: with the decimal comma, with ";" between the arguments, in full-width characters)
     root.way = only ? { comma: rnd(4) === 0 } : { comma: rnd(4) === 0, semi: rnd(6) === 0, wide: rnd(12) === 0 };
     return root;
@@ -96,10 +96,13 @@ const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹', SUB = '₀₁₂₃₄₅₆₇₈₉
 const sup = (t) => t.replace(/./g, (c) => (c === '-' ? '⁻' : SUP[Number(c)]));
 // A tree that no rule of the manual says how to write: thrown, and the tree is left out
 class Undecided extends Error {}
-// is it a percent, in brackets too? 2 − (3%) is worked out as 2 − 3% (1.94): whether the brackets make it 0.03 no rule says, nor what 3% is of in (2%) + 3%
+// is it a percent, in brackets too? What 3% is of in (2%) + 3% no rule says
 const percent = (n) => n.k === 'pct' || (n.k === 'neg' && percent(n.a[0]));
 // A text written: { t, c: its kind, neg: begins with a sign, bare: ends with a function without brackets, first: begins with a percent, mod: its first factor is a mod }
 // c: sum | mul | side (a product with no sign, no space) | far (with a space) | neg | pow | num | name | par | call | callsp (a space before its bracket) | rootp | bare | bars | fact | pct | mod
+// (D-137: diff(2t) is 2 and integrate(2t) t² + C: a variable that is the only letter may be left out)
+const lone = (n) => n.s[2] % 2 === 1 && free(n.a[0], n.v) && !BOUND.some((k) => has(n.a[0], k));
+const has = (n, k) => n.k === k || n.a.some((c) => has(c, k));
 function write(root) {
   const way = root.way || {};
   const sep = (n, i) => (way.comma || way.semi ? ';' : ',') + (n.s[i] % 3 === 1 ? '' : ' ');
@@ -110,8 +113,10 @@ function write(root) {
   const TIGHT = ['num', 'name', 'par', 'call', 'bars'];
   const args = (n) => n.a.map((x) => W(x).t).join(sep(n, 3));
   const op = (n, i, o) => at(n, i, [' ' + o + ' ', o, o, ' ' + o + ' ', o, o + ' ', ' ' + o]);
-  function bareArg(n) { // what a function without brackets takes, and nothing that a rule does not give it
+  function bareArg(n, root) { // what a function without brackets takes, and nothing that a rule does not give it
     const w = W(n);
+    // (D-137, the owner 12-23 05:35: ln 5! is ln(5!), sin 0.5! sin(0.5!); of √5! and sqrt 5! nothing is said there)
+    if ((n.k === 'fact' || n.k === 'dfact') && !root && ['num', 'var', 'const'].includes(n.a[0].k) && !/^0x/i.test(n.a[0].v)) return { t: w.t };
     if (n.k === 'num' && !/^0x/i.test(n.v)) return { t: w.t };
     if (n.k === 'var' || n.k === 'const') return { t: w.t };
     if (n.k === 'mul' && w.c === 'side' && n.a[0].k === 'num' && !/^0x/i.test(n.a[0].v) && ['var', 'const'].includes(n.a[1].k)) return { t: w.t };
@@ -125,7 +130,7 @@ function write(root) {
     const root = /^[√∛∜]$/.test(n.n), log = /^log[₂₃₅₁]/.test(n.n), one = n.a.length === 1, name = n.n;
     if (!power && INVERSE.test(n.f) && n.s[1] % 5 === 4) return call(Object.assign({}, n, { f: n.f.slice(1), n: n.f.slice(1), s: [n.s[0], 0, n.s[2], n.s[3], n.s[4]] }), n.s[2] % 2 ? '^-1' : '⁻¹');
     if (n.bare && one && n.s[0] % 2) {
-      const b = bareArg(n.a[0]);
+      const b = bareArg(n.a[0], root || /^(?:sqrt|cbrt)$/.test(name));
       if (b && !(power && /^(?:lg|sgn|zeta|lambertw|productlog|digitSum|digitalRoot|normdist)$/.test(name)) && !(root && power && !/^²/.test(power))) {
         const gap = root ? (n.s[2] % 6 === 5 ? ' ' : '') : /^\|/.test(b.t) ? (n.s[2] % 2 ? ' ' : '') : log && /^\d/.test(b.t) ? (n.s[2] % 2 ? ' ' : '') : b.t === 'x' && !power && /^(?:sin|cos|tan|ln|log)$/.test(name) && n.s[2] % 7 === 6 ? '' : ' ';
         return { t: name + (power || '') + gap + b.t, c: 'bare', bare: true };
@@ -149,8 +154,8 @@ function write(root) {
       case 'var': return { t: n.v, c: 'name' };
       case 'const': return { t: n.v === 'pi' ? at(n, 0, ['π', 'π', 'pi']) : at(n, 0, ['e', 'e', 'ℯ']), c: 'name' };
       case 'add': case 'sub': {
-        if (percent(n.a[1])) throw new Undecided();
-        const a = W(n.a[0]), b = as(n.a[1], ['mul', 'side', 'far', 'pow', 'num', 'name', 'par', 'call', 'callsp', 'rootp', 'bare', 'bars', 'fact', 'mod'], (w) => !w.neg && !w.first);
+        // (D-137: a percent in brackets is a number alone, 2 − (3%) is 1.97 and 100 + (10%) 100.1; without them it is of what is before it, addpct)
+        const a = W(n.a[0]), b = percent(n.a[1]) ? par(n.a[1]) : as(n.a[1], ['mul', 'side', 'far', 'pow', 'num', 'name', 'par', 'call', 'callsp', 'rootp', 'bare', 'bars', 'fact', 'mod'], (w) => !w.neg && !w.first);
         return { t: a.t + op(n, 0, n.k === 'add' ? '+' : at(n, 1, ['-', '−'])) + b.t, c: 'sum', neg: a.neg, bare: b.bare, first: a.first || a.c === 'pct' };
       }
       // (x + 10% is x · 1.1, also where x is a sum; what the percent is of when it begins with a sign is not decided)
@@ -212,8 +217,8 @@ function write(root) {
       case 'deriv': return { t: at(n, 0, ['diff', 'diff', 'derivative']) + '(' + [W(n.a[0]).t, n.v, '1', W(n.at).t].join(sep(n, 3)) + ')', c: 'call' };
       case 'limit': return { t: at(n, 0, ['limit', 'limit', 'lim']) + '(' + [W(n.a[0]).t, W(n.at).t, n.v].join(sep(n, 3)) + ')', c: 'call' };
       case 'solve': return { t: 'solve(' + W(n.a[0]).t + n.v + op(n, 0, '+') + W(n.a[1]).t + op(n, 1, '=') + W(n.a[2]).t + sep(n, 3) + n.v + ')', c: 'call' };
-      case 'anti': return { t: at(n, 0, ['integrate', 'integrate', '∫', 'integral']) + (n.s[1] % 6 === 5 ? ' ' : '') + '(' + W(n.a[0]).t + sep(n, 3) + n.v + ')', c: 'call' };
-      case 'derivx': return { t: at(n, 0, ['diff', 'diff', 'derivative']) + (n.s[1] % 6 === 5 ? ' ' : '') + '(' + W(n.a[0]).t + sep(n, 3) + n.v + ')', c: 'call' };
+      case 'anti': return { t: at(n, 0, ['integrate', 'integrate', '∫', 'integral']) + (n.s[1] % 6 === 5 ? ' ' : '') + '(' + W(n.a[0]).t + (lone(n) ? '' : sep(n, 3) + n.v) + ')', c: 'call' };
+      case 'derivx': return { t: at(n, 0, ['diff', 'diff', 'derivative']) + (n.s[1] % 6 === 5 ? ' ' : '') + '(' + W(n.a[0]).t + (lone(n) ? '' : sep(n, 3) + n.v) + ')', c: 'call' };
       default: throw new Error('a kind of tree not known: ' + n.k);
     }
   }

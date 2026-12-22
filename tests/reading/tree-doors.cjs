@@ -22,7 +22,7 @@ const X = '1.7';
 // (only the native side is the test's: what the page sends goes through all of its own Bridge.send, which reads an expression once more for a graph or a table)
 const HOOK = `QalcNative.send = (t) => { const q = JSON.parse(t); native(q).then((r) => QalcBridge.receiveText(JSON.stringify(Object.assign({}, r || { ok: false, error: 'engine' }, { id: q.id })))); };
   let native = null;
-  window.qa = { normalizeJa, connect: (f) => { native = f; }, send: (cmd, p) => Bridge.send(cmd, p), normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, plotItems, vtValue, engineOpts, histStore: typeof histStore === 'undefined' ? null : histStore, setInput, expandHistRefs, hasX, S, optsFor, plainerForms, resultText, undoneMessage, settleUnc, settleLoss, refineRefs, lineRefs,
+  window.qa = { way: (x) => { if (Bridge.READ) Bridge.READ.way = x; return !!Bridge.READ; }, core: QalcCore, normalizeJa, connect: (f) => { native = f; }, send: (cmd, p) => Bridge.send(cmd, p), normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, plotItems, vtValue, engineOpts, histStore: typeof histStore === 'undefined' ? null : histStore, setInput, expandHistRefs, hasX, S, optsFor, plainerForms, resultText, undoneMessage, settleUnc, settleLoss, refineRefs, lineRefs,
     rpn: typeof RPN === 'undefined' ? null : { RPN, key: rpnKey, enter: rpnEnter, shown: rpnShown, arg: rpnArg, type: (t) => { exprEl.value = t; }, idle: () => !rpnBusy, work: (f) => { commit = f; } } };`; // (work: RPN gives its = to f)
 function pages(root) {
   const assets = path.join(root, 'app/assets');
@@ -204,6 +204,8 @@ function shownNumber(text, comma, base) {
   const d = /^(-?\d+(?:\.(\d+))?)(?:E([+-]?\d+))?$/.exec(t);
   return d ? { v: Number(t), ulp: Math.pow(10, Number(d[3] || 0) - (d[2] || '').length) } : null;
 }
+// (an answer as a person would type it again: without the groups of its digits)
+const ungroup = (t, comma) => { t = t.replace(/[\u202f\u2009]/g, ''); return comma ? t.replace(/(\d)\.(?=\d{3})/g, '$1') : t.replace(/(\d),(?=\d{3}(?!\d))/g, '$1'); };
 // 5/2, 2 + 1/2 as they are shown, or null
 function shownFraction(t, comma) {
   const m = /^(−?)(?:([\d., \u202f]+) \+ )?([\d., \u202f]+)\/([\d., \u202f]+)$/.exec(t), q = (y) => (y === undefined ? 0 : (shownNumber(y, comma, 10) || { v: NaN }).v);
@@ -241,7 +243,7 @@ const settings = {
         if (frac !== null) { out.push({ sign: forms[i], t, v: [frac, 0], ulp: 0 }); continue; }
         if (one) { out.push({ sign: forms[i], t, v: [one.v, 0], ulp: one.ulp, point: comma && base !== 10 && /\./.test(t) }); continue; }
         // (√2 + 1, 2 × e^(iπ/3): worked out by the engine with its usual settings, as it is written)
-        const back = await w.E.ask({ cmd: 'calc', expr: P.toInternal(t.replace(/[\u202f\u2009]/g, '')), opts: Object.assign({}, OPTS, more), store: false, timeout: 4000 });
+        const back = await w.E.ask({ cmd: 'calc', expr: P.toInternal(ungroup(t, comma)), opts: Object.assign({}, OPTS, more), store: false, timeout: 4000 });
         out.push({ sign: forms[i], t, reply: back, ulp: -1 });
       }
       P.histStore.set([h]);
@@ -292,7 +294,7 @@ const rpn = {
       const it = R.RPN.stack[0], text = R.shown(it), base = 10, forms = [], ap = /^≈ /.test(text), frac = shownFraction(text, comma), one = shownNumber(text.replace(/^≈ /, ''), comma, base);
       if (frac !== null) forms.push({ sign: '=', t: text, v: [frac, 0], ulp: 0 });
       else if (one) forms.push({ sign: ap ? '≈' : '=', t: text, v: [one.v, 0], ulp: one.ulp });
-      else forms.push({ sign: '=', t: text, reply: await w.E.ask({ cmd: 'calc', expr: P.toInternal(text.replace(/^≈ /, '').replace(/[\u202f\u2009]/g, '')), opts: OPTS, store: false, timeout: 4000 }), ulp: -1 });
+      else forms.push({ sign: '=', t: text, reply: await w.E.ask({ cmd: 'calc', expr: P.toInternal(ungroup(text.replace(/^≈ /, ''), comma)), opts: OPTS, store: false, timeout: 4000 }), ulp: -1 });
       const unc = [], arg = R.arg(it, unc), rx = /^#/.test(arg) ? P.expandHistRefs(arg, (w.shared.n || 0) + 1) : { expr: arg }, ref = rx.error ? null : await w.E.ask({ cmd: 'calc', expr: rx.expr, opts: OPTS, store: false, timeout: 4000 });
       return { check: { forms, ref, refExpr: rx.expr || rx.error, digits: Number(P.S.precision), places: Number(P.S.max_decimals), base, text }, sent, word: '' };
     } finally { Object.assign(P.S, was); P.busy = null; free1(); }

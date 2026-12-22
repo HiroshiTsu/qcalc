@@ -340,7 +340,7 @@ async function decided(E) {
   // (those handed over: said when one is right now)
   let still = 0;
   if (one === null) for (const [t, want, id] of require('./decided.cjs').OPEN) {
-    const r = refused(t) ? null : await engines[0].ask({ cmd: 'calc', expr: forEngine(t), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }), v = r && valueOf(r);
+    const r = refused(t) ? null : await engines[0].ask({ cmd: 'calc', expr: forEngine(t) + (/(^|[^a-z])x/i.test(t) && typeof want === 'number' ? ' where x = 1.7' : ''), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }), v = r && valueOf(r);
     if (r && (typeof want === 'number' ? v && close(v, [want, 0]) : String(r.result).split(/ [≈=] /).pop() === want)) wrong.push([t, id, 'is right now: take it from OPEN to ROWS in decided.cjs']); else still++;
   }
   for (const b of wrong) console.log('DECIDED  ' + b[0] + '  (' + b[1] + ')  ' + b[2]);
