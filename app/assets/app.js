@@ -8576,7 +8576,7 @@
     const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
     if (!r.ok || !r.result || r.timeout || err) { toast(tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 2000); return; }
     // ((2.2.1, KS-1) in the engine's form, and with its value: with "," the line kept "0,125", two values, and #n × 1000 was [0  125000])
-    await keepResult(expr, resultText(r), undefined, { ask: expr, shown: true, opts: opts.angle ? { angle: opts.angle } : {} });
+    await keepResult({ expr, shown: resultText(r), value: { ask: expr, opts: opts.angle ? { angle: opts.angle } : {} } });
     const k = history[history.length - 1];
     if (k && opts.angle) k.angle = opts.angle; // ((DT-1) the exact form of a line in another unit than now)
     if (k && note) { k.note = note; historyChanged(); }
@@ -14952,8 +14952,8 @@
     // the expression of the result shown: the integral of the area, or of the length
     ins.addEventListener('click', () => { const e = P.areaUI.mode === 'len' ? P.lenExpr : P.areaExpr; if (e) useExample(e); });
     // a tap on the result offers the three actions of every tool
-    out.addEventListener('click', () => { const U = P.areaUI; if (P.areaExpr && U.areaText && U.areaKey) resultSheet(tr('t.area.2745de', 'Area', '面積'), P.areaExpr, U.areaText); });
-    len.addEventListener('click', () => { const U = P.areaUI; if (P.lenExpr && U.lenText && U.lenKey) resultSheet(U.lenName || tr('t.length.3bade3', 'Length', '長さ・周'), P.lenExpr, valueShown(U.lenText, 'graph', 'len')); });
+    out.addEventListener('click', () => { const U = P.areaUI; if (P.areaExpr && U.areaText && U.areaKey) resultSheet({ title: tr('t.area.2745de', 'Area', '面積'), expr: P.areaExpr, shown: U.areaText, value: { asShown: 'worked out on the page' } }); });
+    len.addEventListener('click', () => { const U = P.areaUI; if (P.lenExpr && U.lenText && U.lenKey) resultSheet({ title: U.lenName || tr('t.length.3bade3', 'Length', '長さ・周'), expr: P.lenExpr, shown: valueShown(U.lenText, 'graph', 'len'), value: { asShown: 'worked out on the page' } }); });
     P.areaUI = { f1, f2, a, b, cross, out, ins, box, common, areaOnly, areaOpen: false, len, rev, toggle, go, lenBtn, mode: store.get('qalc.area.mode', 'area') === 'len' ? 'len' : 'area', pairGen: QalcCore.async.latest('areaRange'), lenGen: QalcCore.async.latest('areaLength') };
     showAreaMode();
     syncAreaBox(); // "Make a solid" open since the last time (qalc.rev, also of 1.11.0)
@@ -16171,7 +16171,7 @@
     const row = { val, expr: '', result: '' };
     row.node = tapButton({ class: 'geo-row' }, async () => {
       if (!row.expr) return;
-      resultSheet(name, row.expr, valueShown(row.result, 'solid', row.kind || 'vol'));
+      resultSheet({ title: name, expr: row.expr, shown: valueShown(row.result, 'solid', row.kind || 'vol'), value: { asShown: 'worked out on the page' } });
     });
     row.node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
     R.outs.append(row.node);
@@ -17275,7 +17275,7 @@
     for (const v of so.values()) {
       const val = el('span', { class: 'geo-val' });
       if (v.result) showResult(val, valueShown(v.result)); else val.textContent = v.text || '…';
-      const node = tapButton({ class: 'geo-row' }, () => { if (v.expr) resultSheet(v.name, v.expr, v.result ? valueShown(v.result) : v.text); else if (v.text) valueSheet(v.name, v.text); });
+      const node = tapButton({ class: 'geo-row' }, () => { if (v.expr) resultSheet({ title: v.name, expr: v.expr, shown: v.result ? valueShown(v.result) : v.text, value: { asShown: 'worked out on the page' } }); else if (v.text) valueSheet(v.name, v.text); });
       node.append(el('span', { class: 'geo-name' }, v.name, v.small ? el('small', { text: v.small }) : ''), val);
       U.solidBox.append(node);
     }
@@ -24278,7 +24278,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       // a tap on the weight row: its sheet (into the input field, kept in the history, copied), or what it needs
       const weightTap = async () => { // await-ok(1): the unit the user chose in the sheet
-        if (wRow.state === 'ok' && wRow.expr) { resultSheet(wTitle(), wRow.expr, wRow.shown, wRow.copy); return; }
+        if (wRow.state === 'ok' && wRow.expr) { resultSheet({ title: wTitle(), expr: wRow.expr, shown: wRow.shown, copy: wRow.copy, value: { asShown: 'the digits chosen for the tool' } }); return; }
         if (wRow.state === 'mat') { dens.scrollIntoView({ block: 'center' }); dens.focus(); try { dens.showPicker(); } catch (e) { } return; }
         if (wRow.state === 'own' || wRow.state === 'dens') { densIn.hidden = false; densIn.scrollIntoView({ block: 'center' }); densIn.focus(); return; }
         if (wRow.state === 'unit') {
@@ -24412,7 +24412,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const row = { def, val, expr: '', result: '' };
           row.node = tapButton({ class: 'geo-row' }, async () => {
             if (!row.expr) return;
-            resultSheet(def[0], row.expr, row.shown || valueShown(row.result, 'shapes', geoKind(def)));
+            resultSheet({ title: def[0], expr: row.expr, shown: row.shown || valueShown(row.result, 'shapes', geoKind(def)), value: { asShown: 'the digits chosen for the tool' } });
           });
           row.node.append(el('span', { class: 'geo-name' }, def[0], el('small', { text: def[1] })), val);
           return row;
@@ -24820,7 +24820,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // ((2.2.1, stage 3, K4) another number format: the rows, the shrinkage and the density typed, written in it (as they are kept)
       store.onFormat('qalc.profile', () => ({ shrink: D.shrink, rows: D.rows, inner: D.inner, dv: D.dv }), (v) => { D.shrink = v.shrink; shrinkIn.value = D.shrink; D.rows = v.rows; D.inner = v.inner; D.dv = v.dv; densIn.value = D.dv; save(); build(); run(); });
       const row = (name, small, shown, expr) => {
-        const node = tapButton({ class: 'geo-row' }, () => { if (expr) resultSheet(name, expr, shown); else if (shown) valueSheet(name, shown); }); // ((1.18.1) without an expression: its value to copy)
+        const node = tapButton({ class: 'geo-row' }, () => { if (expr) resultSheet({ title: name, expr, shown, value: { asShown: 'the digits chosen for the tool' } }); else if (shown) valueSheet(name, shown); }); // ((1.18.1) without an expression: its value to copy)
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), el('span', { class: 'geo-val', text: shown }));
         outs.append(node);
         D.vals.push({ name, small, text: shown, expr }); // (BG21: for the 3D view)
@@ -25585,7 +25585,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((1.18.1, found by the search for buttons that do nothing) a row without a value (Simpson's rule with two sections) did
           // nothing when tapped: it says its reason again)
           if (!r.expr) { const t = val.textContent.trim(); if (t && t !== '…') toast(name + tr('t.x.ceca32', ': ', '：') + t, 3500); return; }
-          resultSheet(name, r.expr, r.result);
+          resultSheet({ title: name, expr: r.expr, shown: r.result, value: { asShown: 'the digits chosen for the tool' } });
         });
         r.node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
         outs.append(r.node);
@@ -27569,15 +27569,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((2.2.0, fix/result-rounding, QRF-27) a row with its exact value (the price, the split: row.exact) says its own value before
           // rounding; until then it was looked up by the text shown, and two rows shown the same (3,000円 of 3,400 and of 3,300) said none
           const own = row.copy == null && row.exact && typeof row.exact.value === 'string' ? shownBeforeValue(row.value, row.exact.value) : undefined;
+          const rowValue = (q) => q.exact || rowExact(q.value, seen) || { asShown: 'rounded as its purpose (a price with tax)' };
           const how = {}, full = row.copy != null ? null : own !== undefined ? own : shownBefore(row.value, seen, how);
-          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (!gen.current(my)) return; if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value, undefined, undefined, undefined, undefined, row.exact || rowExact(row.value, seen), { full, js: how.js }); else valueSheet(row.name, row.value, row.copy, { full, js: how.js }); });
+          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (!gen.current(my)) return; if (row.expr) resultSheet({ title: row.name, expr: row.expr, shown: '= ' + row.value, copy: row.value, value: rowValue(row), full, js: how.js }); else valueSheet(row.name, row.value, row.copy, { full, js: how.js }); });
           node.append(el('span', { class: 'geo-name' }, row.name, row.small ? el('small', { text: row.small }) : ''), el('span', { class: 'geo-val', text: row.value }));
           outs.append(node);
           // ((1.17.0, item 10 of the list, the owner's choice of 11-29 00:30) under the main answer, what a tap on it offers, in sight:
           // Keep it in the history and Copy (the other rows keep it behind a tap, as before)
           if (i === 0 && row.expr) {
             outs.append(el('div', { class: 'tool-acts' },
-              tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す'), 'aria-label': trf('t.keep-in-the-history.804b06', 'Keep “{0}” in the history', '「{0}」を履歴に残す', row.name) }, () => { if (!gen.current(my)) return; keepResult(row.expr, shownToEngine('= ' + row.value), undefined, row.exact || rowExact(row.value, seen)); reviewMoment('tool'); }),
+              tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す'), 'aria-label': trf('t.keep-in-the-history.804b06', 'Keep “{0}” in the history', '「{0}」を履歴に残す', row.name) }, () => { if (!gen.current(my)) return; keepResult({ expr: row.expr, shown: '= ' + row.value, value: rowValue(row) }); reviewMoment('tool'); }),
               tapButton({ class: 'btn', text: tr('t.copy.af74f7', 'Copy', 'コピー'), 'aria-label': trf('t.copy.af6367', 'Copy “{0}”', '「{0}」をコピー', row.name) }, () => { if (!gen.current(my)) return; copyText(ungroupText(row.value)); reviewMoment('tool'); })));
           }
         });
@@ -29612,7 +29613,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const lineRow = (i) => {
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', value: memo().lines[i] || '', placeholder: i === 0 ? tr('t.e-g-rent-85000-jpy.9d1b4b', 'e.g. rent = 85000 JPY', '例：家賃 = 85000 JPY') : '', 'aria-label': trf('t.line.fd08bf', 'Line {0}', '{0} 行目', i + 1), enterkeyhint: 'next' });
         const no = tapButton({ class: 'note-no', text: String(i + 1), 'aria-label': trf('t.line-insert-move-delete-or.b85f81', 'Line {0}: insert, move, delete, or use it as #{0}', '{0} 行目：行を入れる・移す・消す、#{0} として使う', i + 1) }, () => lineSheet(i));
-        const res = tapButton({ class: 'note-res', 'aria-label': trf('t.result-of-line.24a231', 'Result of line {0}', '{0} 行目の結果', i + 1) }, () => { const c = N.cache[i]; if (c && c.ok) resultSheet(memo().lines[i], c.expr, c.shown, undefined, undefined, undefined, undefined, undefined, { ask: c.expr }); });
+        const res = tapButton({ class: 'note-res', 'aria-label': trf('t.result-of-line.24a231', 'Result of line {0}', '{0} 行目の結果', i + 1) }, () => { const c = N.cache[i]; if (c && c.ok) resultSheet({ title: memo().lines[i], expr: c.expr, shown: c.shown, value: { ask: c.expr } }); });
         inp.addEventListener('input', () => { memo().lines[i] = inp.value; save(); run(i); });
         const keep = () => { N.focus = i; N.caret = inp.selectionStart; };
         inp.addEventListener('focus', keep); inp.addEventListener('keyup', keep); inp.addEventListener('click', keep); inp.addEventListener('blur', keep);
@@ -29916,7 +29917,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const body = t.rows.map((r, i) => el('tr', {}, el('th', { class: 'note-no-c', scope: 'row' }, tapButton({ class: 'note-no', text: String(i + 1), 'aria-label': trf('t.row-insert-move-delete.9cc2bc', 'Row {0}: insert, move, delete', '{0} 行目：行を入れる・移す・消す', i + 1) }, () => rowSheet(i))),
           ...t.cols.map((c, j) => {
             if (c.f) {
-              const b = tapButton({ class: 'note-fx', 'aria-label': trf('t.row.56c521', '{0}, row {1}', '{0}、{1} 行目', colName(j), i + 1) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, false); return; } if (v && v.ok) resultSheet(colName(j) + ' ' + trf('t.row.7e5e8f', '(row {0})', '（{0} 行目）', i + 1), v.expr, v.shown, undefined, undefined, undefined, undefined, undefined, { ask: v.expr }); });
+              const b = tapButton({ class: 'note-fx', 'aria-label': trf('t.row.56c521', '{0}, row {1}', '{0}、{1} 行目', colName(j), i + 1) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, false); return; } if (v && v.ok) resultSheet({ title: colName(j) + ' ' + trf('t.row.7e5e8f', '(row {0})', '（{0} 行目）', i + 1), expr: v.expr, shown: v.shown, value: { ask: v.expr } }); });
               TB.fx[i][j] = b;
               return el('td', { class: 'note-fxc' }, b);
             }
@@ -29942,7 +29943,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           })));
         const footRow = (kind, label) => el('tr', { class: 'note-foot' }, el('th', { class: 'note-no-c', scope: 'row', text: label }),
           ...t.cols.map((c, j) => {
-            const b = tapButton({ class: 'note-fx note-tot', 'aria-label': trf('t.x.4d3c41', '{0}: {1}', '{0}：{1}', label, colName(j)) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, true); return; } if (v && v.ok) resultSheet(label + ' ' + colName(j), v.expr, v.shown, undefined, undefined, undefined, undefined, undefined, { ask: v.expr }); });
+            const b = tapButton({ class: 'note-fx note-tot', 'aria-label': trf('t.x.4d3c41', '{0}: {1}', '{0}：{1}', label, colName(j)) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, true); return; } if (v && v.ok) resultSheet({ title: label + ' ' + colName(j), expr: v.expr, shown: v.shown, value: { ask: v.expr } }); });
             (TB.foot[j] || (TB.foot[j] = {}))[kind] = b;
             return el('td', {}, b);
           }));
@@ -30695,8 +30696,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // the answer "y = 2x", and #n gave the engine y (another value once a variable y is made)
       const row = (box, name, small, shown, expr, main) => {
         const how = {}, val = el('span', { class: 'geo-val', text: shown }), full = shownBefore(shown, seen, how);
-        const exact = main === 'formula' && expr ? { input: expr, formula: true } : undefined;
-        const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet(name, expr, shown.replace(/^(?![=≈])/, '= '), undefined, undefined, undefined, undefined, undefined, exact, { full, js: how.js }); else if (shown) valueSheet(name, shown, undefined, { full, js: how.js }); }); // ((1.18.1) without an expression: its value to copy)
+        const value = main === 'formula' && expr ? { input: expr, formula: true } : { asShown: 'the digits chosen for the statistics' };
+        const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet({ title: name, expr, shown: shown.replace(/^(?![=≈])/, '= '), value, full, js: how.js }); else if (shown) valueSheet(name, shown, undefined, { full, js: how.js }); }); // ((1.18.1) without an expression: its value to copy)
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
         box.append(node);
         if (window.QalcDev && window.QalcDev.rows) window.QalcDev.rows.push({ tool: 'stats', name, value: shown, expr }); // ((2.2.0) the test server only: tests/ui/test-exprrows220.js
@@ -30711,7 +30712,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const both = a[1] + ' / ' + b[1];
         const part = (p) => {
           const how = {}, full = shownBefore(p[1], seen, how);
-          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet(name + ' — ' + p[0], p[2], '= ' + p[1], undefined, undefined, undefined, undefined, both, undefined, { full, js: how.js }); else valueSheet(name, p[1], undefined, { full, js: how.js }); });
+          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet({ title: name + ' — ' + p[0], expr: p[2], shown: '= ' + p[1], both, value: { asShown: 'the digits chosen for the statistics' }, full, js: how.js }); else valueSheet(name, p[1], undefined, { full, js: how.js }); });
           btn.append(el('small', { text: p[0] }), el('span', { text: p[1] }));
           if (window.QalcDev && window.QalcDev.rows) window.QalcDev.rows.push({ tool: 'stats', name: name + ' ' + p[0], value: p[1], expr: p[2] }); // ((2.2.0) the test server only
           return btn;
@@ -31351,7 +31352,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       }, 150);
       // (rounded: ((2.2.1, CV-4) the value shown is not the whole one: kept with ≈, and #n of it is the whole; undefined for the fuel, worked out here)
       const showRow = (from, to, expr, rounded) => {
-        const node = tapButton({ class: 'geo-row tool-main' }, () => { resultSheet(from, expr, '= ' + to, to, undefined, undefined, undefined, undefined, C.kind === 'fuel' ? undefined : { ask: expr, base: 10, rounded }); });
+        const node = tapButton({ class: 'geo-row tool-main' }, () => { resultSheet({ title: from, expr, shown: '= ' + to, copy: to, value: C.kind === 'fuel' ? { asShown: 'worked out on the page, 2 decimals' } : { ask: expr, base: 10, rounded } }); });
         node.append(el('span', { class: 'geo-name', text: from }), el('span', { class: 'geo-val', text: '= ' + to }));
         outs.append(node);
         // the pair, remembered (the four last)
@@ -32320,11 +32321,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const target = F[4].find((x) => x[0] === f), name = target[1] + '（' + PVn[target[2]] + '）';
         const unitShown = res.pr.unit ? ' ' + res.pr.unit : '';
         const value = sigRound(res.pr.num, res.nd) + unitShown;
-        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet(name, res.expr, (res.pr.approx ? '≈ ' : '= ') + displayText(res.pr.shown), displayText(res.pr.shown))); // ((2.2.1, PF-1) in the number format, as resultSheet reads it back: with "," set 0.048 m was kept as 48 m)
+        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet({ title: name, expr: res.expr, engine: (res.pr.approx ? '≈ ' : '= ') + res.pr.shown, value: { asShown: 'the digits chosen for the formulas' } })); // ((2.2.1, PF-1) the engine's text, said so: with "," set 0.048 m was read as shown and kept as 48 m)
         main.append(el('span', { class: 'geo-name' }, JA ? name : target[1] + ' (' + PVn[target[2]] + ')', el('small', { text: trf('t.significant-digits-as-the.bc50c1', '{0} significant digits, as the values typed', '有効数字 {0} 桁（入れた値に合わせて）', res.nd) })), el('span', { class: 'geo-val', text: target[1] + ' = ' + value }));
         main.dataset.value = value;
         outs.append(main, el('div', { class: 'tool-acts' },
-          tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す') }, () => { keepResult(res.expr, (res.pr.approx ? '≈ ' : '= ') + res.pr.shown); reviewMoment('tool'); }),
+          tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す') }, () => { keepResult({ expr: res.expr, engine: (res.pr.approx ? '≈ ' : '= ') + res.pr.shown, value: { asShown: 'the digits chosen for the formulas' } }); reviewMoment('tool'); }),
           tapButton({ class: 'btn', text: tr('t.copy.af74f7', 'Copy', 'コピー') }, () => { copyText(ungroupText(value)); reviewMoment('tool'); })));
         const row = (n, v, cls) => { const r = el('div', { class: 'geo-row phys-row' + (cls ? ' ' + cls : '') }, el('span', { class: 'geo-name', text: n }), el('span', { class: 'geo-val', text: v })); outs.append(r); return r; };
         row(tr('t.the-formula-for-it.c67f60', 'The formula for it', '変形した式'), F[5][f][0]);
@@ -32399,11 +32400,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!r.ok || r.timeout || err || !r.result || /solve\(/.test(r.result)) { msg.textContent = (err && localMessage(err.text)) || tr('t.the-engine-could-not-solve.ff7a4d', 'The engine could not solve it for this quantity', 'この量についてエンジンで解けませんでした'); return; }
         outs.hidden = false;
         const shown = String(r.result).replace(/^[≈=]\s*/, '');
-        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet(o.find, expr, (r.approx ? '≈ ' : '= ') + displayText(shown), displayText(shown))); // (PF-1)
+        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet({ title: o.find, expr, engine: (r.approx ? '≈ ' : '= ') + shown, value: { asShown: 'the digits chosen for the formulas' } })); // (PF-1)
         main.append(el('span', { class: 'geo-name', text: o.find }), el('span', { class: 'geo-val', text: o.find + ' = ' + groupText(displayText(shown)) }));
         main.dataset.value = shown;
         outs.append(main, el('div', { class: 'tool-acts' },
-          tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す') }, () => { keepResult(expr, (r.approx ? '≈ ' : '= ') + shown); reviewMoment('tool'); }),
+          tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す') }, () => { keepResult({ expr, engine: (r.approx ? '≈ ' : '= ') + shown, value: { asShown: 'the digits chosen for the formulas' } }); reviewMoment('tool'); }),
           tapButton({ class: 'btn', text: tr('t.copy.af74f7', 'Copy', 'コピー') }, () => { copyText(ungroupText(shown)); reviewMoment('tool'); })));
         if (r.units && r.units.dim) outs.append(el('div', { class: 'geo-row phys-row' }, el('span', { class: 'geo-name', text: tr('t.units.127482', 'Units', '単位の確かめ') }), el('span', { class: 'geo-val', text: dimText(r.units.dim) + (quantityName(r.units.dim) ? tr('t.x.d21048', ' (', '（') + quantityName(r.units.dim) + tr('t.x.e7064f', ')', '）') : '') })));
         if (r.mismatch) msg.textContent = mismatchNote(r.mismatch);
@@ -33750,9 +33751,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const plain = displayResult({ result: r.result, approx: r.approx, cmp: r.comparison });
     // (the long number breaks only after a group of digits, as the answers do: a zero-width space after each separator)
     const sep = new RegExp('([' + (NF.group === '.' ? '\\.' : NF.group) + '\u202f])(?=\\d)', 'g');
-    await resultSheet(trf('t.digits.7dc856', '{0} digits:', '{0} 桁：', n), expr, groupText(plain).replace(sep, '$1\u200b'), plain.replace(/^[=≈]\s*/, ''), 600, plain, undefined, undefined,
+    await resultSheet({
+      title: trf('t.digits.7dc856', '{0} digits:', '{0} 桁：', n), expr, shown: groupText(plain).replace(sep, '$1\u200b'), copy: plain.replace(/^[=≈]\s*/, ''), max: 600, plain,
       // ((2.2.1, fix/next-value-221, NK-1) the base of the text; its value asked when the expression says it all (no #n, no ans, which are the line's)
-      own || rx0.hidden || rx0.expr !== h.expr ? { ask: '' } : { ask: expr, opts: Object.assign({ precision: n }, h.angle ? { angle: h.angle } : {}) });
+      value: own || rx0.hidden || rx0.expr !== h.expr ? { ask: '' } : { ask: expr, opts: Object.assign({ precision: n }, h.angle ? { angle: h.angle } : {}) }
+    });
   }
   // ------------------------------------------------------- result actions
   // A tap on a result of a tool offers the same three things in every tool (1.12.0): put its
@@ -33780,17 +33783,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (k === 'copy') { copyText(text != null ? text : ungroupText(value)); reviewMoment('tool'); }
     else if (k === 'full') { copyText(ungroupText(full)); reviewMoment('tool'); }
   }
-  // (both: ((2.1.0, feature/stats-two-values, I-03) a value of a row of two, with the text of both for "Copy both values")
-  // (exact: ((2.1.0, fix/unit-history, R5-12) the value before rounding, for keepResult; o: more by name, as valueSheet's (o.full, I-04))
-  // ((2.2.1, fix/next-value-221) exact may be { ask: … }: asked when the row is kept (askExact)
-  async function resultSheet(title, expr, result, copy, max, plain, note, both, exact, o) {
-    const full = (o && o.full) || null;
-    const shown = String(result || '');
+  // ((2.2.1, refactor/result-value-221, D-126) by name, and each call says two things (core/tools/ratchet.mjs, results: 0):
+  //   shown or engine   the text of the answer: in the number format, as on the screen (shown), or as the engine writes it (engine). One read as
+  //                     the other kept 0.048 m as 48 m (PF-1) and 0.125 as two values (KS-1) with ","
+  //   value             what the next calculation gets (#n): { ask: expr } the engine is asked, whatever the settings show; { input, value } the
+  //                     value before rounding; { input, formula: true }; { asShown: '<why>' } the number shown is the value. The text shown was
+  //                     taken for it unsaid (NK-1, CV-4)
+  // more: copy (the text to copy), max (characters shown), plain (shown, without the breaks of a long number), note, both (the text of a row of two values), full, js (the value before rounding)
+  /** @param {any} o */
+  async function resultSheet({ title, expr, shown, engine, value, copy, max, plain, note, both, full = null, js }) {
+    shown = String((engine === undefined ? shown : displayText(engine)) || '');
     if (copy === undefined) copy = shown.replace(/^[=≈]\s*/, '');
-    const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60) + beforeNote(full, true, o && o.js), [['use', tr('t.put-the-expression-into-the.405eb2', 'Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
+    const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60) + beforeNote(full, true, js), [['use', tr('t.put-the-expression-into-the.405eb2', 'Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
       ['keep', tr('t.keep-it-in-the-history.a41ced', 'Keep it in the history', '履歴に残す')]].concat(copyActs(full), both ? [['both', tr('t.copy-both-values.4a83d1', 'Copy both values', '両方の値をコピー')]] : []), !!full);
     if (k === 'use') useExample(expr);
-    else if (k === 'keep') { await keepResult(expr, shownToEngine(plain || shown), note, exact); reviewMoment('tool'); }
+    else if (k === 'keep') { await keepResult(engine === undefined ? { expr, shown: plain || shown, value, note } : { expr, engine, value, note }); reviewMoment('tool'); }
     else if (k === 'copy') { copyText(ungroupText(copy || shown)); reviewMoment('tool'); } // (1.16.0, R8: without the groups of digits)
     else if (k === 'full') { copyText(ungroupText(full)); reviewMoment('tool'); }
     else if (k === 'both') { copyText(ungroupText(both)); reviewMoment('tool'); }
@@ -33809,14 +33816,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // exact: ((2.1.0, fix/unit-history, B-10 R5-12, D-038) { input, value } of a row whose value is shown rounded (a unit price 33.3 for
   // 100/3): the line keeps input, the value before rounding, for #n (it used 33.3: #n × 3 was 99.9); the line says ≈ when what it
   // shows is not that value. A row rounded as its purpose (a price with tax: floor(…)) gives none and keeps its result
-  // ((2.2.1, fix/next-value-221) exact may be { ask: … }: the value asked now (askExact); with shown: true the text is in the number format
-  async function keepResult(expr, shown, note, exact) { // await-ok(1): nothing of the page is read before the value is there
-    if (exact && exact.shown) shown = shownToEngine(shown);
-    if (exact && typeof exact.ask === 'string') exact = await askExact(exact);
+  // ((2.2.1, refactor/result-value-221) shown or engine, and value: as resultSheet
+  /** @param {any} o */
+  async function keepResult({ expr, shown, engine, value, note }) { // await-ok(1): nothing of the page is read before the value is there
+    const text = engine === undefined ? shownToEngine(shown) : engine, exact = value && typeof value.ask === 'string' ? await askExact(value) : value;
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the same
     if (!histStore.room()) return;
     if (kept) releaseKept('clear');
-    let t = String(shown || '').trim(), approx = false, input = '';
+    let t = String(text || '').trim(), approx = false, input = '';
     if (t.indexOf('= ') === 0) t = t.slice(2);
     else if (t.indexOf('≈ ') === 0) { t = t.slice(2); approx = true; }
     if (!expr || !t) return;
