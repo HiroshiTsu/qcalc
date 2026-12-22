@@ -57,7 +57,7 @@ function factors(all: readonly Factor[], side: boolean, w: Where): string {
     else if (op === '∩' || op === '∖' || op === '∠') s = '(' + s + op + as(v, w) + ')';
     else if (op === '∪') s = 'union(' + s + ', ' + write1(v, w) + ')';
     else if (op === '//') s = 'trunc(' + s + '/' + as(v, w) + ')';
-    else if (op === 'mod' || op === 'rem' || op === 'div' || op === 'cross' || op === 'dot' || op === 'hadamard') s = op + '(' + [s, write1(v, w)].filter(Boolean).join(', ') + ')';
+    else if (op === 'mod' || op === 'rem' || op === 'div' || op === 'cross' || op === 'dot' || op === 'hadamard') s = op + '(' + s + (v.k === 'hole' ? '' : (x[0].v.k === 'hole' && v === x[1].v ? '' : ', ') + write1(v, w)) + ')';
     else s = '((' + s + ') ' + op + ' ' + as(v, w) + ')';
   }
   return s;
