@@ -11,7 +11,7 @@ is loaded again). The page talks to it through window.QalcDev (tests/server/dev.
                              next start)
   engine's lines          -> GET  __dev/events?sid=      (Server-Sent Events; QalcBridge.receiveText or receiveEvent)
   QalcDev.proInfo()       -> ?pro=all: QCalc Pro bought; ?pro=play: Google Play, bought when localStorage qalc.dev.pro is
-                             'true'; without: a build without billing (nothing locked)
+                             'true' (?pro=play-noprice: before the price comes); without: a build without billing (nothing locked)
   POST engine             -> one request line (JSON with an id) to an engine of its own, its reply line: for the tests that
                              check an answer with the engine themselves (tests/ui/test-itmath200.js, as the server up to 2.0.0)
   QalcDev.giacSend(line)  -> POST __dev/giac?sid=   ((2.1.0, feature/cas-giac) a request to Giac, its reply line in the response,
