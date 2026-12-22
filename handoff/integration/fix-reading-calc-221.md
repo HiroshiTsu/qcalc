@@ -36,7 +36,7 @@
   - 種 101・103・105 も 0（この後の直しは `ln ln²(8)^2` の形だけ）。種 102 で 1 つ見つけて直した（`sin²sin^-2(8)^2`）。
   - 種 104 で、表示だけの低い違いが 2 つ残る：`80 mod product(k,1,4,k) mod 6`、`2 mod (4)0x1E³`（教科書ふうの入力に開くと、mod の範囲が変わる）。fix/reading-rest-221 の側（mathview.js）へ。
 - 20 万桁：20 万桁の数を含む式は、送る文字が 1 文字も変わらない（RQ03）。engineForm の時間は、数だけ 2.5 ms（前と同じ）、`√` と 20 万桁は 18.5 ms（前は 10.5 ms）。エンジンは変えていないので、precision.sh は流していない。
-- core の試験 199/199、変異試験 forms.ts 104/104（symbols.ts は、まだ終わっていない。結果は板に書く）。tests/refactor は check.yml のとおり（mutate-core の分割と ratchet-guard は流していない）。tests/mathview 50/50。
+- core の試験 199/199、変異試験 forms.ts 104/104、symbols.ts 337/337。tests/refactor は check.yml のとおり（mutate-core の分割と ratchet-guard は流していない）。tests/mathview 50/50。
 - 画面：readcalc221 4/4（直す前は 2 つ落ちる）、mathlive210 17/17、mathdisplay210 13/13、latex122 10/10、latex200 4/4、fxread221 5/5、ml200 10/10、la200 9/9、itmath200 6/6
 - 全体試験、実機は流していない。
 
