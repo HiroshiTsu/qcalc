@@ -115,6 +115,8 @@ jobs:
         run: node --test tests/refactor/k4b-readers.cjs
       - name: The history's CSV file and the history kept (ChatGPT's 3rd review of 2.2.0, A1-A6, A13, A11 of the CSV; QCalc実装2) - failed before its fix
         run: node --test tests/refactor/csv-hist-review7.cjs
+      - name: A mark put on for a wait is let go whatever ends the wait (T5 of appendix D; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/busy-let-go-221.cjs
       - name: ChatGPT's 37 cases of its 3rd review of 2.2.0 (A1-A16) as written; the 3 the owner decided otherwise are listed with their reasons (D-078, D-080), any other failure stops (step 0 of ChatGPT's plan of refactoring)
         run: node tests/refactor/chatgpt-review-221.mjs
       - name: What the page sends to Giac never stores in Giac's session ("=>" and "=<" are stores there, ≥ and ≤ for the engine; RF-1 of the review of 12-21, K2) - failed before its fix

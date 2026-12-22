@@ -26,7 +26,8 @@ const vmCode = fs.readFileSync(path.join(__dirname, '..', 'lib', 'page-vm.cjs'),
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;');
 const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page', 'core', 'module'])(require, page, core, {});
 function setup(send) {
-  const q = pageVm(root, 'en-US', 'dot', 'en', [], '\nengineReady = true;\nwindow.qa = { Bridge, exprEl, runPreview };', {});
+  const q = pageVm(root, 'en-US', 'dot', 'en', [], '\nengineReady = true;\nwindow.qa = { Bridge, exprEl, runPreview, previewEl };', {});
+  q.previewEl.childNodes = []; // (the stand-in of the page has none)
   q.asks = [];
   q.Bridge.send = async (cmd, p) => { if (cmd !== 'calc') return { ok: true, items: [] }; q.asks.push(p.expr); return send(p.expr, q); };
   q.preview = async (t) => { q.exprEl.value = t; try { await q.runPreview(); } catch (e) { /* (the exception itself is not what is tested) */ } };
