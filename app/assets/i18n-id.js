@@ -2185,6 +2185,8 @@
     "t.answers-copied-as-a-column.7f51d4": "{0} hasil disalin sebagai kolom: tempelkan ke spreadsheet",
     "t.could-not-calculate-it.994c04": "Tidak dapat dihitung: pembagian dengan nol",
     "t.has-right-after-it.0c2f47": "#{0} diikuti langsung oleh “{1}”",
+    "t.there-is-no-answer-for-yet.827f32": "Belum ada jawaban untuk “{0}”",
+    "t.cannot-be-read-as-a-value.ab783c": "Tidak dapat dibaca sebagai nilai: “{0}”",
     "t.there-is-no-line-numbered.d1d0b5": "Tidak ada baris bernomor #{0}",
     "t.not-worked-out-again-could.933a0b": "Tidak dihitung ulang (#{0} tidak dapat dihitung ulang)",
     "t.the-units-or-kinds-money.452ef8": "Satuan atau jenisnya (uang, matriks) tidak cocok, jadi tidak dapat dijumlahkan",

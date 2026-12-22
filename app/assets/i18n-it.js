@@ -2190,6 +2190,8 @@
     "t.answers-copied-as-a-column.7f51d4": "{0} risultati copiati come colonna: incollali in un foglio di calcolo",
     "t.could-not-calculate-it.994c04": "Impossibile calcolare: divide per zero",
     "t.has-right-after-it.0c2f47": "#{0} ha «{1}» subito dopo",
+    "t.there-is-no-answer-for-yet.827f32": "Non c’è ancora un risultato per «{0}»",
+    "t.cannot-be-read-as-a-value.ab783c": "Non si può leggere come valore: «{0}»",
     "t.there-is-no-line-numbered.d1d0b5": "Non c’è nessuna riga numero #{0}",
     "t.not-worked-out-again-could.933a0b": "Non ricalcolata (#{0} non si è potuta ricalcolare)",
     "t.the-units-or-kinds-money.452ef8": "Le unità o i tipi (denaro, matrici) non corrispondono, quindi non si possono sommare",

@@ -385,6 +385,31 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+  # ((2.2.1, fix/random-walk-221, QCalc実装5) the page used at random: a few walks with fixed seeds, and what earlier walks found; a few minutes.
+  # The app's engine as for "invariants"; the same safety
+  walk:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: The tools (tests/ci/setup.sh)
+        run: bash tests/ci/setup.sh
+      - name: The page used at random (tests/ci/ui-walk.sh)
+        run: bash tests/ci/ui-walk.sh "$RUNNER_TEMP/ui-walk"
+      - name: Keep the logs and the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-walk
+          path: ${{ runner.temp }}/ui-walk
+          if-no-files-found: warn
+          retention-days: 14
   # ((2.2.1, appendix E of handoff/plan/refactor-prevention-221.md, D-106, QCalc実装5) the screens of the page counted: nothing wider than
   # the screen, cut or drawn over something else, 48 px to tap, 4.5:1 of every text, a name to read aloud; every tool of the list of
   # Tools, 10 languages at 360 px, also 320 px, text 200 %, on its side, wide and dark. The numbers of now are the limit

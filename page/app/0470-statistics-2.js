@@ -1055,6 +1055,7 @@
         msg.textContent = ''; outs.textContent = '';
         const raw = src.value.trim();
         if (!raw) { dst.value = ''; return; }
+        if (QalcCore.box.unread(normalizeExpr(raw))) { dst.value = ''; msg.textContent = trf('t.cannot-be-read-as-a-value.ab783c', 'Cannot be read as a value: “{0}”', '値として読めません：「{0}」', clip(raw, 30)); return; } // ((2.2.1, RW-10) "(" km was 0 mi)
         if (C.kind === 'fuel') {
           let x = boxAmount(raw);
           // ((2.1.0, B-10 R3-13, D-035) an expression (1/3, 2 + 3, 100 / 6.5) as in the other kinds: worked out by the engine, and taken
@@ -1133,13 +1134,15 @@
         recentRow.append(el('span', { class: 'area-lbl', text: tr('t.used-last.dc7bc0', 'Used last: ', '最近：') }),
           // ((1.18.1, found by the search for buttons that do nothing) the pair on the screen (always the first) is marked as chosen: a
           // tap on it changed nothing, and nothing said that it was the one shown)
-          ...list.map((q) => { const on = q.kind === C.kind && q.a === uA.value && q.b === uB.value; return tapButton({ class: 'area-chip' + (on ? ' on' : ''), 'aria-pressed': String(on), text: abbr(q.kind, q.a) + ' → ' + abbr(q.kind, q.b) }, () => { setKind(q.kind, [q.a, q.b]); C.from = 'a'; convert(); }); }));
+          ...list.map((q) => { const on = q.kind === C.kind && q.a === uA.value && q.b === uB.value; return tapButton({ class: 'area-chip' + (on ? ' on' : ''), 'aria-pressed': String(on), text: abbr(q.kind, q.a) + ' → ' + abbr(q.kind, q.b) }, () => { C.from = 'a'; setKind(q.kind, [q.a, q.b]); convert(); }); }));
       };
       vA.addEventListener('input', () => { C.from = 'a'; save(); convert(); });
       vB.addEventListener('input', () => { C.from = 'b'; save(); convert(); });
       uA.addEventListener('change', () => { save(); convert(); });
       uB.addEventListener('change', () => { save(); convert(); });
-      other.addEventListener('change', () => { if (other.value) { setKind(other.value); C.from = 'a'; convert(); } });
+      // ((2.2.1, fix/random-walk-221, RW-3) the first box is the one converted from before the kind is kept (setKind): it was kept with the second box
+      // typed in before, and the app started again showed that box, not the values seen
+      other.addEventListener('change', () => { if (other.value) { C.from = 'a'; setKind(other.value); convert(); } });
       // what is kept, shown: when the converter is made, and when an answer is given to it (convertWith: ((2.2.1, CV-3) until then only when it
       // was made, and a unit without a second one was not taken: 5 g came as 5 kg = 11.02 lb)
       const load = () => {
@@ -1153,7 +1156,7 @@
         msg.textContent = ''; // await-ok: the converter's own message, when the units have come
         for (const [k, name] of CONV_KINDS()) {
           if (k !== 'fuel' && !unitsOf(k).length) continue;
-          kinds.append(tapButton({ class: 'geo-chip', 'data-kind': k, 'aria-pressed': 'false', text: name }, () => { setKind(k); C.from = 'a'; convert(); }));
+          kinds.append(tapButton({ class: 'geo-chip', 'data-kind': k, 'aria-pressed': 'false', text: name }, () => { C.from = 'a'; setKind(k); convert(); }));
         }
         const tops = Array.from(new Set((catalogs.units || []).map((it) => it._top))).filter((t) => t && !CONV_KINDS().some((k) => (KIND_ALIASES[k[0]] || [k[0]]).indexOf(t) >= 0)).sort((x, y) => catName(x).localeCompare(catName(y)));
         other.append(el('option', { value: '', text: tr('t.choose.c3b69e', 'Choose…', '選ぶ…') }), ...tops.map((t) => el('option', { value: t, text: catName(t) })));

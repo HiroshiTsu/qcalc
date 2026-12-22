@@ -2181,7 +2181,7 @@
       const out = el('div', { class: 'it-out' });
       const hint = el('div', { class: 'form-hint', text: T('t.a-transition-q0-0-q1-q0-0-q1.00f77a', 'A transition: “q0 0 q1”, “q0 -0-> q1”, “(q0, 0) → q1” or “δ(q0, 0) = q1”; “q0 a,b q1” is a or b; several next states or ε make an NFA (“q0 ε q1”). “start q0” and “accept q2 q3”, or the marks →q0 (the start) and *q2 or q2* (accepting); without a start, the first state. A table: the symbols on the first line (“state a b”), then a row a state, the cells its next states ({q1, q2} for several, − for none). A symbol is a character or a word (login, ok, timeout: an event; then the input is typed with spaces between). Up to 200 states and 64 symbols.',
         '遷移は「q0 0 q1」「q0 -0-> q1」「(q0, 0) → q1」「δ(q0, 0) = q1」のどれでも。「q0 a,b q1」は a か b。次の状態が 2 つ以上や ε（「q0 ε q1」）があると NFA です。「start q0」と「accept q2 q3」、または印 →q0（初期）と *q2・q2*（受理）。初期状態がなければ最初の状態。表なら 1 行目に記号（「state a b」）、2 行目から 1 行に 1 つの状態、マスに次の状態（2 つ以上は {q1, q2}、なしは −）。記号は 1 文字か語（login、ok、timeout などのイベント。そのときは入力を空白で区切ります）。状態は 200 個、記号は 64 種類まで。') });
-      let word = sv.word || '1011';
+      let word = typeof sv.word === 'string' ? sv.word : '1011'; // ((2.2.1, fix/random-walk-221, RW-19) the empty word is one too, not the first example again
       const run = A.debounce(() => {
         keep('automata', { text: inT.value, word });
         msg.textContent = ''; out.textContent = '';
@@ -4720,7 +4720,7 @@
     const summary = TF('t.vertices-edges.0f160d', '{0} vertices, {1} edges', '頂点 {0} 個、辺 {1} 本', n, m) + ' · ' + kindsTxt.join(T('t.x.d3bc9a', ', ', '、'));
     out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: summary })),
       ...G.notes.map((t) => el('div', { class: 'it-note', text: t })),
-      answerBar({ tool: 'graph', input: () => oneLine(G.E.map(eText).join('\n')).slice(0, 300), text: () => summary, state: () => ({ text: p.body.querySelector('.it-in').value, s: o.s, t: o.t, k: o.k, w: o.w }), title: T('t.graph.9a7405', 'Graph', 'グラフ'),
+      answerBar({ tool: 'graph', input: () => oneLine(G.E.map((x, e) => eText(e)).join('\n')).slice(0, 300), text: () => summary, state: () => ({ text: p.body.querySelector('.it-in').value, s: o.s, t: o.t, k: o.k, w: o.w }), title: T('t.graph.9a7405', 'Graph', 'グラフ'),
         table: () => ({ head: G.wt ? ['from', 'to', 'weight'] : ['from', 'to'], rows: G.E.map((x) => [vName(x.u), vName(x.v)].concat(G.wt ? [grDecText(G, x.wi)] : [])), title: T('t.edges.dffa33', 'Edges', '辺'), name: 'graph-edges' }) })));
     if (big) dia.append(el('div', { class: 'it-note', text: TF('t.the-picture-is-drawn-for-up.18d20c', 'The picture is drawn for up to {0} vertices; the tables have them all.', '図は頂点 {0} 個までです。表にはすべてあります。', GR_DIA) }));
     out.append(block(T('t.graph.9a7405', 'Graph', 'グラフ'), dia, ctl, info, el('div', { class: 'it-note', text: T('t.a-vertex-can-be-moved-with-a.686b03', 'A vertex can be moved with a finger. A tap on a vertex or an edge lights it here and in the tables.', '頂点は指で動かせます。頂点や辺をタップすると、図と表の同じところが光ります。') })));
@@ -5469,7 +5469,7 @@
         s.addEventListener('keyup', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (h && ARROWS[e.key] && onDone) onDone(); });
       };
       const res = el('div', { class: 'it-out', 'aria-live': 'polite' });
-      let state = { a: null, b: null, c: null, size: null };
+      let state = { a: null, b: null, c: null, size: null }, drawnW = 0;
       const useBar = (text, mm, deg) => {
         const bar = answerBar({ tool: 'ruler', input: () => (deg !== undefined ? T('t.protractor.c2dfdb', 'Protractor', '分度器') : T('t.ruler.c2281c', 'Ruler', '定規')), text: () => text, state: () => ({}), title: T('t.ruler.c2281c', 'Ruler', '定規') });
         bar.append(A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('t.into-the-input-field.31b79a', 'Into the input field', '入力欄へ') }, () => { A.closePanel(); A.setExpr(deg !== undefined ? num(String(Math.round(deg * 10) / 10)) + '°' : num(String(valIn(mm))) + ' ' + unit); A.focusExpr(); }));
@@ -5478,7 +5478,7 @@
       };
       function draw() {
         box.textContent = ''; res.textContent = '';
-        const W = Math.max(240, Math.min(box.clientWidth || (box.parentNode && box.parentNode.clientWidth) || 360, 900)), k = cal(); // (the picture at 1 CSS px a px: not scaled, or the lengths would be wrong)
+        const W = drawnW = Math.max(240, Math.min(box.clientWidth || (box.parentNode && box.parentNode.clientWidth) || 360, 900)), k = cal(); // (the picture at 1 CSS px a px: not scaled, or the lengths would be wrong)
         if (mode === 'cal') {
           // a circle (a coin) or a rectangle (a card) made as large as the real thing with the slider, or a line measured with a ruler
           const refs = RULER_REF(), cur = refs.find((r) => r[0] === (state.ref || sv.ref || 'yen1')) || refs[0];
@@ -5580,6 +5580,14 @@
       modes(); units(); showStatus();
       p.body.append(el('div', { class: 'it-tool' }, modeRow, status, box, res));
       p.run = () => { measured = false; showStatus(); draw(); };
+      // ((2.2.1, fix/random-walk-221, RW-12) the phone turned: drawn again as wide as the screen is now (the ruler of a phone on its side went
+      // 366 px past the edge upright); the points that are off the picture then go back to where they start
+      if (typeof ResizeObserver === 'function') new ResizeObserver(() => {
+        const w = box.clientWidth, W = Math.max(240, Math.min(w, 900));
+        if (!w || !drawnW || W === drawnW) return;
+        if ([state.a, state.b, state.c, state.p1, state.p2].some((q) => q && q[0] > W)) state.a = state.b = state.c = null;
+        draw();
+      }).observe(box);
       setTimeout(draw, 50);
     });
     if (p.run) p.run();

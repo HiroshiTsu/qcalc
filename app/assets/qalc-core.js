@@ -106,6 +106,32 @@ function once(load, rest) {
 }
 return Object.freeze({ LANES, latest, countValue, once });
 })();
+// ---- core/src/box.ts
+core.box = (function () {
+function unread(t) {
+    const s = String(t).replace(/[\s\u2009\u202f\u00a0]+/g, '').replace(/\*\*/g, '^');
+    if (!s)
+        return false;
+    if (!/[\p{L}\p{N}#√∞%‰°]/u.test(s))
+        return true;
+    if (/[+\-−×÷*/^·⋅∙=<>≤≥≠([{,;]$/.test(s) || /^[×÷*/^)\]]/.test(s))
+        return true;
+    if (/[+\-−×÷*/^·⋅([{][×÷*/^·⋅)\]]/.test(s.replace(/[\p{L}\p{N}_]\(\)/gu, 'x')))
+        return true;
+    return /[.,]{2}|\d\.\d*\./.test(s);
+}
+function unitWords(t) {
+    const s = String(t).replace(/π/g, ' ').replace(/([\d.])[eE](?=[+\-−]?\d)/g, '$1 '), out = [];
+    for (const m of s.matchAll(/\p{L}+/gu))
+        if (m[0] !== 'pi' && s[(m.index || 0) + m[0].length] !== '(')
+            out.push(m[0]);
+    return out;
+}
+function numbersOnly(e) {
+    return /\d/.test(e) && !/[°'"#]/.test(e) && !unitWords(e).length;
+}
+return Object.freeze({ unread, unitWords, numbersOnly });
+})();
 // ---- core/src/clock.ts
 core.clock = (function () {
 function system() {
@@ -3133,6 +3159,7 @@ const PAGE_KEYS = Object.freeze({
     'qalc.plot.param.min': k('expr', 'settings'), 'qalc.plot.param.max': k('expr', 'settings'), 'qalc.plot.polar.min': k('expr', 'settings'),
     'qalc.plot.polar.max': k('expr', 'settings'), 'qalc.plot3d.exprs': k('expr', 'settings'), 'qalc.plot3d.xmin': k('expr', 'settings'),
     'qalc.plot3d.xmax': k('expr', 'settings'), 'qalc.plot3d.ymin': k('expr', 'settings'), 'qalc.plot3d.ymax': k('expr', 'settings'),
+    'qalc.area': t('settings', 'a', 'b'),
     'qalc.conv': t('settings', 'va', 'vb'), 'qalc.plot.equalFor': t('settings', 'exprs'), 'qalc.plot3d.equal': t('settings', 'exprs'),
     'qalc.tool.vtable': t('settings', 'a', 'b', 'step'), 'qalc.stl': t('settings', 'mm'), 'qalc.rev': t('settings', 'k', 'sk', 'own'),
     'qalc.vol.custom': t('settings', 'vals.*.*'), 'qalc.shapes': t('settings', 'v.*.*', 'amt.*', 'dv'),

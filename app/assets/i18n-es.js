@@ -2204,6 +2204,8 @@
     "t.answers-copied-as-a-column.7f51d4": "{0} resultados copiados en una columna: pégalos en una hoja de cálculo",
     "t.could-not-calculate-it.994c04": "No se pudo calcular: divide entre cero",
     "t.has-right-after-it.0c2f47": "Justo después de #{0} hay «{1}»",
+    "t.there-is-no-answer-for-yet.827f32": "Todavía no hay ningún resultado para «{0}»",
+    "t.cannot-be-read-as-a-value.ab783c": "No se puede leer como valor: «{0}»",
     "t.there-is-no-line-numbered.d1d0b5": "No hay ninguna línea con el número #{0}",
     "t.not-worked-out-again-could.933a0b": "No se recalculó (#{0} no se pudo recalcular)",
     "t.the-units-or-kinds-money.452ef8": "Las unidades o los tipos (dinero, matrices) no coinciden, así que no se pueden sumar",

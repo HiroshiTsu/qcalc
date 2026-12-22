@@ -2192,6 +2192,8 @@
     "t.answers-copied-as-a-column.7f51d4": "{0} résultats copiés en colonne : collez-les dans un tableur",
     "t.could-not-calculate-it.994c04": "Calcul impossible : division par zéro",
     "t.has-right-after-it.0c2f47": "« {1} » suit directement #{0}",
+    "t.there-is-no-answer-for-yet.827f32": "Il n’y a pas encore de résultat pour « {0} »",
+    "t.cannot-be-read-as-a-value.ab783c": "Impossible à lire comme valeur : « {0} »",
     "t.there-is-no-line-numbered.d1d0b5": "Aucune ligne ne porte le numéro #{0}",
     "t.not-worked-out-again-could.933a0b": "Non recalculé (#{0} n’a pas pu être recalculé)",
     "t.the-units-or-kinds-money.452ef8": "Les unités ou les types (argent, matrices) ne concordent pas : impossible d’additionner",

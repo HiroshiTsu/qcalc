@@ -591,6 +591,10 @@
       if ((cmd === 'plot' || cmd === 'plot3d') && p) {
         const bad = texts(p).filter((t) => !QalcCore.engine.isAutoSafe(t));
         if (bad.length) return Promise.resolve({ ok: false, refused: true, error: Bridge.refusedNote(bad), messages: [] });
+        // ((2.2.1, fix/random-walk-221, RW-20) an end of the range left empty, or no whole value ("("): the range is not right, as the engine says of one that
+        // it cannot read; it took them for 0, and the graph was drawn from 0 with no word
+        const r = [['', 'min', 'max'], ['x ', 'xmin', 'xmax'], ['y ', 'ymin', 'ymax']].find((e) => e.slice(1).some((k) => typeof p[k] === 'string' && (!p[k].trim() || QalcCore.box.unread(p[k]))));
+        if (r) return Promise.resolve({ ok: false, error: 'invalid ' + r[0] + 'range', messages: [] });
       }
       return send(cmd, p);
     };
@@ -3090,7 +3094,8 @@
     if (!tabs) return;
     // (the names measured with their words: the signs off for the moment, in the same frame, so that nothing is drawn in between)
     tabs.classList.remove('tabs-signs', 'tabs-tight');
-    const cut = Array.from(tabs.querySelectorAll('.ptab:not([hidden]) .ptab-t')).some((s) => s.scrollWidth > s.clientWidth + 1);
+    const cut = Array.from(tabs.querySelectorAll('.ptab:not([hidden]) .ptab-t')).some((s) => s.scrollWidth > s.clientWidth + 1) ||
+      tabs.scrollWidth > tabs.clientWidth + 1; // ((2.2.1, fix/random-walk-221, RW-11) with ⌨ beside them (large letters) the tabs keep their width: ≦∈α was under ⌨ at 320 px
     if (!cut) return;
     for (const id of Object.keys(TAB_SIGNS)) {
       const b = document.getElementById(id);
@@ -10925,6 +10930,18 @@
   // (1.16.0, feature/hist-excel) "#12" in the expression of line i: the answer of line 12 as the history has it now, or the
   // error (a line that is gone, or not above line i)
   const refsAt = (expr, i, prec) => expandHistRefs(expr, history[i] ? history[i].n : histNo + 1, prec);
+  // ((2.2.1, fix/random-walk-221, RW-1) ans (ans2 …) in any request with no answer before it: said, and nothing is sent, as for #n of no line. The
+  // engine has the word "undefined" for it: ans × 2 in an empty history was "= 2 × undefined", also after = and in what used that line
+  {
+    const send = Bridge.send;
+    Bridge.send = (cmd, p) => {
+      if (p && typeof p === 'object') for (const k of Object.keys(p)) if (k !== 'name') for (const t of [].concat(p[k])) {
+        const d = typeof t === 'string' ? QalcCore.lex.ansIn(t).find((n) => n <= 5 && !ansOf(null, history.length, n)) : 0;
+        if (d) return Promise.resolve({ ok: false, code: 'ref', error: trf('t.there-is-no-answer-for-yet.827f32', 'There is no answer for “{0}” yet', '「{0}」に入る前の答えがまだありません', d > 1 ? 'ans' + d : 'ans'), messages: [] });
+      }
+      return send(cmd, p);
+    };
+  }
   // ((2.1.0, fix/ans-tool-lines, B-10 A02) the error when ans (ans2 …) of line i is a line no longer in the history (deleted, cleared or
   // gone past 300 lines): it is not worked out again with the ans of now, as "#12" of a line deleted; or null
   function ansGone(expr, i, u) {
@@ -11650,7 +11667,8 @@
     // (the value as shown, in plain text: an exact value in math notation and its approximation → the approximation)
     const pinValue = (row) => {
       const v = row.querySelector('.geo-val');
-      let t = v.querySelector('.katex') ? row.dataset.value || '' : v.textContent;
+      let t = v.querySelector('.katex') ? row.dataset.value || '' : '';
+      // (without the words for screen readers: ((2.2.1, fix/random-walk-221, RW-15) "× 10⁻⁵⁹ times 10 to the power of −59" was shown)
       if (!t) { const c = v.cloneNode(true); c.querySelectorAll('.katex-mathml, .sr-only, annotation').forEach((x) => x.remove()); t = c.textContent; }
       t = t.replace(/\s+/g, ' ').trim();
       const i = t.lastIndexOf('≈');
@@ -11660,6 +11678,7 @@
     const later = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
     p.pinLater = later;
     p.body.addEventListener('scroll', later, { passive: true });
+    if (typeof ResizeObserver === 'function') new ResizeObserver(later).observe(p.body); // ((2.2.1, fix/random-walk-221, RW-15) the phone turned, the keyboard opened: the answer may be out of sight now
     new MutationObserver(later).observe(p.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
     window.addEventListener('resize', later);
     if (window.visualViewport) {
@@ -12187,7 +12206,8 @@
   function catalogRow(kind, it) {
     const acts = el('div', { class: 'acts' });
     const row = el('div', { class: 'item' }, el('div', { class: 'row1' },
-      el('div', { class: 't' }, it.title || it.name, it._ja ? el('span', { class: 'ja', text: it._ja.split(' ')[0] }) : null), acts));
+      // ((2.2.1, fix/random-walk-221, RW-14) lang: the engine's names are English: broken with a hyphen where they must (in Chinese "Complementar/y" had none)
+      el('div', { class: 't', lang: 'en' }, it.title || it.name, it._ja ? el('span', { class: 'ja', lang: 'ja', text: it._ja.split(' ')[0] }) : null), acts));
     // ((1.18.0, ⑥) 📖: the card of the function (its own, or one made from the list), of converting units, of the constant)
     acts.append(el('button', { class: 'btn learn-btn', text: '📖', title: tr('t.the-math-of-this.657902', 'The math of this', 'この計算の数学'), 'aria-label': trf('t.the-math-of-this.94e06d', 'The math of this: {0}', 'この計算の数学：{0}', it.title || it.name), onclick: (e) => {
       e.stopPropagation();
@@ -13550,11 +13570,15 @@
       store.onFormat('qalc.plot.exprs', () => ta.value, (v) => { ta.value = v; });
       store.onFormat('qalc.plot.min', () => xmin.value, (v) => { xmin.value = v; });
       store.onFormat('qalc.plot.max', () => xmax.value, (v) => { xmax.value = v; });
+      // ((2.2.1, fix/random-walk-221, RW-8) what was typed is kept when its box is left, not only with "Draw": the app ended before it had the range of before
+      const saveTyped = () => {
+        const k = 'qalc.plot.' + (rangeVar === 'x' ? '' : rangeVar + '.');
+        store.persist('qalc.plot.exprs', ta.value); store.persist(k + 'min', xmin.value); store.persist(k + 'max', xmax.value);
+      };
+      for (const x of [ta, xmin, xmax]) x.addEventListener('change', saveTyped);
       go.addEventListener('click', () => {
         if (P.sl) P.sl.stop(true);
-        store.persist('qalc.plot.exprs', ta.value);
-        if (rangeVar === 'x') { store.persist('qalc.plot.min', xmin.value); store.persist('qalc.plot.max', xmax.value); }
-        else { store.persist('qalc.plot.' + rangeVar + '.min', xmin.value); store.persist('qalc.plot.' + rangeVar + '.max', xmax.value); }
+        saveTyped();
         document.activeElement && document.activeElement.blur();
         // points and marks belong to the graph they were made for (a matrix, a form), not to one drawn by hand
         if (!P.keep) {
@@ -13654,6 +13678,7 @@
   // input 0.5 as "1/2" and 2.5 as "2 + 1/2", which were not read as numbers: the circle of radius 0.5
   // in the 2D graph was refused with "The size must be a positive number")
   async function numValue(expr) {
+    if (!String(expr).trim() || QalcCore.box.unread(expr)) return NaN; // ((2.2.1, RW-10) "(", "5 +": no value, as the tool then says; nor an empty box, which was 0)
     const a = await askEngine(String(expr), engineOpts.value({ approx: 'approx', precision: 15, grouping: false, fraction: 'decimal' }), 1500);
     return a.ok ? Number(numberPart(a.text)) : NaN;
   }
@@ -14993,8 +15018,8 @@
     // opened: the area between the first function and the x axis (or the second function) is shown at once
     toggle.setAttribute('aria-expanded', 'false');
     toggle.addEventListener('click', () => setAreaOpen(!P.areaUI.areaOpen));
-    f1.addEventListener('change', () => { P.areaUI.auto = true; areaPairChanged(); });
-    f2.addEventListener('change', () => { P.areaUI.auto = true; areaPairChanged(); });
+    for (const f of [f1, f2]) f.addEventListener('change', () => { P.areaUI.auto = true; P.areaUI.back = null; P.areaUI.keep(false); areaPairChanged(); });
+    store.onFormat('qalc.area', () => ({ a: a.value, b: b.value }), (v) => { a.value = v.a; b.value = v.b; });
     // a typed range is calculated when it is left (or Enter): the chosen result follows by itself
     for (const inp of [a, b]) {
       inp.addEventListener('change', () => computeArea());
@@ -15008,6 +15033,12 @@
     out.addEventListener('click', () => { const U = P.areaUI; if (P.areaExpr && U.areaText && U.areaKey) resultSheet({ title: tr('t.area.2745de', 'Area', '面積'), expr: P.areaExpr, shown: U.areaText, value: { ask: P.areaExpr, near: true } }); });
     len.addEventListener('click', () => { const U = P.areaUI; if (P.lenExpr && U.lenText && U.lenKey) resultSheet({ title: U.lenName || tr('t.length.3bade3', 'Length', '長さ・周'), expr: P.lenExpr, shown: valueShown(U.lenText, 'graph', 'len'), value: { ask: P.lenExpr, near: true } }); });
     P.areaUI = { f1, f2, a, b, cross, out, ins, box, common, areaOnly, areaOpen: false, len, rev, toggle, go, lenBtn, mode: store.get('qalc.area.mode', 'area') === 'len' ? 'len' : 'area', pairGen: QalcCore.async.latest('areaRange'), lenGen: QalcCore.async.latest('areaLength') };
+    // ((2.2.1, fix/random-walk-221, RW-8) the second function chosen and the range typed (or an edge dragged, a range between crossing points tapped)
+    // are kept with the functions they are for (qalc.area): the app started again put its own range in their place. back: what was kept, given once
+    // to the first graph drawn, when it is of the same functions
+    P.areaUI.back = store.kept('qalc.area', null);
+    P.areaUI.exprs = () => P.series.map((s) => s.expr).join('\n');
+    P.areaUI.keep = (range) => { if (P.series && P.series.length) store.persist('qalc.area', Object.assign({ exprs: P.areaUI.exprs(), f1: f1.value, f2: f2.value }, range ? { a: a.value, b: b.value } : {})); };
     showAreaMode();
     syncAreaBox(); // "Make a solid" open since the last time (qalc.rev, also of 1.11.0)
     return el('div', { class: 'area-wrap' }, el('div', { class: 'area-toggles' }, toggle, rev.toggle), box);
@@ -15172,6 +15203,10 @@
     U.f1.value = same && ok(keep1) ? keep1 : '0';
     U.f2.value = same && (keep2 === 'axis' || ok(keep2)) ? keep2 : (P.series.length > 1 ? '1' : 'axis');
     if (U.f2.value === U.f1.value) U.f2.value = 'axis';
+    if (U.back && P.series.length) {
+      if (U.back.exprs !== U.exprs() || (P.pending && P.pending.area)) U.back = null;
+      else if (ok(U.back.f1) && (U.back.f2 === 'axis' || ok(U.back.f2)) && U.back.f1 !== U.back.f2) { U.f1.value = U.back.f1; U.f2.value = U.back.f2; }
+    }
     syncCurveMode(); // ((1.18.1) the functions and the range shown with functions; with a line, its row)
     if (!U.box.hidden) areaPairChanged();
   }
@@ -15242,8 +15277,10 @@
     else if (real && real.clipped && real.parts.length) { lo = String(real.parts[0].a); hi = String(real.parts[real.parts.length - 1].b); }
     else if (view) { lo = view.a; hi = view.b; }
     // (VR01) only into a field the person has not changed since this search began
-    if (lo !== null && U.typed.a === typed0.a) U.a.value = toDisplay(lo);
-    if (hi !== null && U.typed.b === typed0.b) U.b.value = toDisplay(hi);
+    const was = U.back && typeof U.back.a === 'string' && typeof U.back.b === 'string' ? U.back : null;
+    U.back = null;
+    if (lo !== null && U.typed.a === typed0.a) U.a.value = was ? was.a : toDisplay(lo);
+    if (hi !== null && U.typed.b === typed0.b) U.b.value = was ? was.b : toDisplay(hi);
     if (auto) await computeArea(true);
     else if (U.rev && !U.rev.box.hidden) computeRevolution(true);
   }
@@ -15356,6 +15393,7 @@
   async function computeArea(auto) {
     const U = P.areaUI;
     if (!U) return;
+    if (!auto) U.keep(true); // (a range of one's own, not the one found)
     if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
     if (!U.areaOpen) await computeAreaOnly(auto, true); // only "Make a solid" open: the shaded region (B0a)
     else if (U.mode === 'len') { await computeAreaOnly(auto, true); await computeLength(); }
@@ -19707,11 +19745,11 @@
     const seq = Q3.gen.next();
     const [x0, x1, y0, y1] = Q3.range;
     const key = Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES); // ((2.2.1, WW-5, K4) the definitions and settings these samples are made with
-    const r = await Bridge.send('plot3d', { exprs, xmin: x0 || '-5', xmax: x1 || '5', ymin: y0 || '-5', ymax: y1 || '5', nx: Q3.res, ny: Q3.res, opts: engineOpts.shown(), timeout: 15000 });
+    const r = await Bridge.send('plot3d', { exprs, xmin: x0 === undefined ? '-5' : x0, xmax: x1 === undefined ? '5' : x1, ymin: y0 === undefined ? '-5' : y0, ymax: y1 === undefined ? '5' : y1, nx: Q3.res, ny: Q3.res, opts: engineOpts.shown(), timeout: 15000 });
     if (!Q3.gen.current(seq)) return; // ((2.2.1, stage 2) a newer 3D graph meanwhile: nothing of this one (its error, its swapped range)
     if (!r.ok && /^invalid [xy] range$/.test(r.error || '') && !Q3.swapped) {
       const k = r.error === 'invalid x range' ? 0 : 2;
-      const a = await numValue(Q3.range[k] || '-5'), b = await numValue(Q3.range[k + 1] || '5');
+      const a = await numValue(Q3.range[k]), b = await numValue(Q3.range[k + 1]);
       if (Q3.gen.current(seq) && isFinite(a) && isFinite(b) && a > b) {
         const t = Q3.inputs[k].value; Q3.inputs[k].value = Q3.inputs[k + 1].value; Q3.inputs[k + 1].value = t;
         const q = Q3.range[k]; Q3.range[k] = Q3.range[k + 1]; Q3.range[k + 1] = q;
@@ -24064,11 +24102,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const AREA_UNITS = [['m^2', 'm²'], ['cm^2', 'cm²'], ['mm^2', 'mm²'], ['ft^2', 'ft²'], ['in^2', 'in²']];
   const GEO_UNITS = ['', 'mm', 'cm', 'm', 'km', 'in', 'ft'];
   // a size as it goes into an expression: with the unit of the panel when it has none of its own
+  // ((2.2.1, fix/random-walk-221, RW-16) whether it has one: QalcCore.box.unitWords, not every letter; 2e3 was 2000 of the unit e, the area 4.9 × 10⁴⁴ e²)
   function geoValue(v, kind, unit) {
     v = normalizeExpr(v);
     v += ')'.repeat(scanBox(v).open); // a "(" that was not closed
-    if (!kind && unit && !/\p{L}/u.test(v.replace(/π/g, ''))) return `(${v} ${unit})`;
-    if (kind === 'a2' && unit && !/\p{L}/u.test(v.replace(/π/g, ''))) return `(${v} ${unit}^2)`; // (an area, 1.11.0)
+    if (!kind && unit && !QalcCore.box.unitWords(v).length) return `(${v} ${unit})`;
+    if (kind === 'a2' && unit && !QalcCore.box.unitWords(v).length) return `(${v} ${unit}^2)`; // (an area, 1.11.0)
     return /^[\d.]+$/.test(v) ? v : `(${v})`;
   }
   // A size that is not a plain number (√2, 1/3, 2 cm, −2, abc): the engine works it out. It must
@@ -24086,7 +24125,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       return m ? { n: Number(m[1].replace(/−/g, '-')), unit: m[2].trim() } : null;
     };
     const check = tr('t.check-the-sizes-a-size-is-a.dd12e6', 'Check the sizes: a size is a positive number, such as 2, 1/3 or √2', '大きさを確認してください（2、1/3、√2 のような正の数で入れます）');
-    const a = await val(txt);
+    const a = QalcCore.box.unread(t) ? null : await val(txt); // ((2.2.1, RW-10) "5 +" was 5, with no word)
     if (!a || !isFinite(a.n)) return check;
     if (!(a.n > 0)) return tr('t.the-sizes-must-be-positive.8772b4', 'The sizes must be positive numbers', '大きさは正の数にしてください');
     if (!a.unit) return '';
@@ -24276,7 +24315,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       unit.value = G.unit;
       const graph = tapButton({ class: 'btn geo-graph', text: tr('t.show-in-a-graph.9bddf6', '📈 Show in a graph', '📈 グラフで見る') }, () => {
         const sh = cur(), v = values();
-        if (sh.p.some(([n]) => !v[n] || /\p{L}/u.test(v[n].replace(/π/g, '')))) { toast(tr('t.the-graph-is-drawn-from.7cac9e', 'The graph is drawn from sizes that are numbers without units', 'グラフは、単位のない数の大きさで描きます'), 2600); return; }
+        if (sh.p.some(([n]) => !v[n] || QalcCore.box.unitWords(v[n]).length)) { toast(tr('t.the-graph-is-drawn-from.7cac9e', 'The graph is drawn from sizes that are numbers without units', 'グラフは、単位のない数の大きさで描きます'), 2600); return; }
         if (sh.k === 'sphere') showSphere(v.r); else drawShape2d(sh.k, v);
       });
       let inputs = {}, rows = [];
@@ -24296,7 +24335,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!G.gen.current(seq)) return;
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
-        const withUnit = /\p{L}/u.test(a.replace(/π/g, '')), ve = withUnit && base ? `(${a}) / (1 ${base}^3)` : !withUnit && base && G.vu ? `(${a} ${G.vu}) / (1 ${base}^3)` : a;
+        const withUnit = QalcCore.box.unitWords(a).length > 0, ve = withUnit && base ? `(${a}) / (1 ${base}^3)` : !withUnit && base && G.vu ? `(${a} ${G.vu}) / (1 ${base}^3)` : a;
         const want = await numValue(ve);
         if (!G.gen.current(seq)) return;
         const top = tankTop(sh.k, s), full = TANK_V[sh.k](s, top);
@@ -24499,7 +24538,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // the unit the sizes are turned into (as for the results: run), and the sizes as numbers in it (a diameter
       // halved where a radius goes)
       const baseOf = (sh, v) => {
-        const own = Array.from(new Set([].concat(...sh.p.map(([n, , kind]) => (kind && kind !== 'a2' ? [] : v[n].replace(/π/g, '').match(/\p{L}+/gu) || [])))));
+        const own = Array.from(new Set([].concat(...sh.p.map(([n, , kind]) => (kind && kind !== 'a2' ? [] : QalcCore.box.unitWords(v[n]))))));
         const target = own.length === 1 ? own[0] : G.unit;
         return { own, target, base: G.unit || (own.length ? target || 'm' : '') };
       };
@@ -31361,6 +31400,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         msg.textContent = ''; outs.textContent = '';
         const raw = src.value.trim();
         if (!raw) { dst.value = ''; return; }
+        if (QalcCore.box.unread(normalizeExpr(raw))) { dst.value = ''; msg.textContent = trf('t.cannot-be-read-as-a-value.ab783c', 'Cannot be read as a value: “{0}”', '値として読めません：「{0}」', clip(raw, 30)); return; } // ((2.2.1, RW-10) "(" km was 0 mi)
         if (C.kind === 'fuel') {
           let x = boxAmount(raw);
           // ((2.1.0, B-10 R3-13, D-035) an expression (1/3, 2 + 3, 100 / 6.5) as in the other kinds: worked out by the engine, and taken
@@ -31439,13 +31479,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         recentRow.append(el('span', { class: 'area-lbl', text: tr('t.used-last.dc7bc0', 'Used last: ', '最近：') }),
           // ((1.18.1, found by the search for buttons that do nothing) the pair on the screen (always the first) is marked as chosen: a
           // tap on it changed nothing, and nothing said that it was the one shown)
-          ...list.map((q) => { const on = q.kind === C.kind && q.a === uA.value && q.b === uB.value; return tapButton({ class: 'area-chip' + (on ? ' on' : ''), 'aria-pressed': String(on), text: abbr(q.kind, q.a) + ' → ' + abbr(q.kind, q.b) }, () => { setKind(q.kind, [q.a, q.b]); C.from = 'a'; convert(); }); }));
+          ...list.map((q) => { const on = q.kind === C.kind && q.a === uA.value && q.b === uB.value; return tapButton({ class: 'area-chip' + (on ? ' on' : ''), 'aria-pressed': String(on), text: abbr(q.kind, q.a) + ' → ' + abbr(q.kind, q.b) }, () => { C.from = 'a'; setKind(q.kind, [q.a, q.b]); convert(); }); }));
       };
       vA.addEventListener('input', () => { C.from = 'a'; save(); convert(); });
       vB.addEventListener('input', () => { C.from = 'b'; save(); convert(); });
       uA.addEventListener('change', () => { save(); convert(); });
       uB.addEventListener('change', () => { save(); convert(); });
-      other.addEventListener('change', () => { if (other.value) { setKind(other.value); C.from = 'a'; convert(); } });
+      // ((2.2.1, fix/random-walk-221, RW-3) the first box is the one converted from before the kind is kept (setKind): it was kept with the second box
+      // typed in before, and the app started again showed that box, not the values seen
+      other.addEventListener('change', () => { if (other.value) { C.from = 'a'; setKind(other.value); convert(); } });
       // what is kept, shown: when the converter is made, and when an answer is given to it (convertWith: ((2.2.1, CV-3) until then only when it
       // was made, and a unit without a second one was not taken: 5 g came as 5 kg = 11.02 lb)
       const load = () => {
@@ -31459,7 +31501,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         msg.textContent = ''; // await-ok: the converter's own message, when the units have come
         for (const [k, name] of CONV_KINDS()) {
           if (k !== 'fuel' && !unitsOf(k).length) continue;
-          kinds.append(tapButton({ class: 'geo-chip', 'data-kind': k, 'aria-pressed': 'false', text: name }, () => { setKind(k); C.from = 'a'; convert(); }));
+          kinds.append(tapButton({ class: 'geo-chip', 'data-kind': k, 'aria-pressed': 'false', text: name }, () => { C.from = 'a'; setKind(k); convert(); }));
         }
         const tops = Array.from(new Set((catalogs.units || []).map((it) => it._top))).filter((t) => t && !CONV_KINDS().some((k) => (KIND_ALIASES[k[0]] || [k[0]]).indexOf(t) >= 0)).sort((x, y) => catName(x).localeCompare(catName(y)));
         other.append(el('option', { value: '', text: tr('t.choose.c3b69e', 'Choose…', '選ぶ…') }), ...tops.map((t) => el('option', { value: t, text: catName(t) })));
@@ -32259,6 +32301,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let e = normalizeExpr(raw);
     if (key === 'dT') e = e.replace(/°C|℃/g, 'K').replace(/°F|℉/g, '* (5/9) K');
     else if (unit === 'K' && /°C|℃|°F|℉/.test(e)) e = '((' + e + ') to K)';
+    // ((2.2.1, fix/random-walk-221, RW-13) an expression of numbers alone (1/3, √2, 2 × 3) is a number alone too: in the unit shown beside the box,
+    // as the size of a shape. It had none, and the formula said "No real answer for these values"
+    else if (unit && QalcCore.box.numbersOnly(e)) return { e: '((' + e + ')' + (unit === '°' ? '°' : ' ' + unit) + ')', assumed: true };
     return { e: '(' + e + ')', assumed: false };
   }
   // the result of the engine: { num, unit (as shown), shown (the whole), approx }
@@ -32279,6 +32324,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (k === find) continue;
       const t = String(vals[k] === undefined ? '' : vals[k]).trim();
       if (!t) return { msg: trf('t.enter.5323b4', 'Enter {0}', '{0} を入れてください', sym + ' (' + PVn[nk] + ')'), bad: k };
+      if (QalcCore.box.unread(normalizeExpr(t))) return { msg: sym + ': ' + trf('t.cannot-be-read-as-a-value.ab783c', 'Cannot be read as a value: “{0}”', '値として読めません：「{0}」', clip(t, 30)), bad: k }; // ((2.2.1, RW-10) a = "(" was 0, and v = 10 m/s)
       const v = physValue(t, unit, k);
       // (a temperature in °C or °F: made kelvins by the engine first, 27 °C → 300.15 K; "to" works only for a whole expression)
       if (unit === 'K' && k !== 'dT' && /°C|℃|°F|℉/.test(t)) {

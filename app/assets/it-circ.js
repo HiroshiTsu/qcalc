@@ -324,7 +324,10 @@
     return GFN[g.kind](g.kids.map((k) => circValue(k, env)));
   }
   // the drawing: inputs as switches (tap: 0 ↔ 1), wires lit when 1, the output as a lamp
-  function circDraw(root, lay, env, onTap) {
+  // ((2.2.1, fix/random-walk-221, RW-2) the layout is made here, of the tree drawn: it was given beside it, and the half adder got that of another
+  // copy of its tree: every place NaN, and nothing was drawn)
+  function circDraw(root, env, onTap) {
+    const lay = circLayout(root);
     const cw = 92, rh = 44, y0 = 16;
     const labs = [];
     const lw0 = (g) => { if (g.kind === 'in') labs.push(g.v + '=0'); (g.kids || []).forEach(lw0); };
@@ -544,7 +547,7 @@
         const out = el('div', { class: 'it-note', 'aria-live': 'polite' });
         const paint = () => {
           holder.textContent = '';
-          holder.append(circDraw(root, lay, env, (name) => { env[name] = 1 - env[name]; const f = ctx.out.closest('.it-form'); const inp = f && f.querySelector('.it-in[data-k="in"]'); if (inp) inp.value = vars.map((x) => x + '=' + env[x]).join(' '); paint(); }));
+          holder.append(circDraw(root, env, (name) => { env[name] = 1 - env[name]; const f = ctx.out.closest('.it-form'); const inp = f && f.querySelector('.it-in[data-k="in"]'); if (inp) inp.value = vars.map((x) => x + '=' + env[x]).join(' '); paint(); }));
           out.textContent = vars.map((x) => x + ' = ' + env[x]).join(', ') + ' → Y = ' + (circValue(root, env) ? 1 : 0);
         };
         paint();
@@ -576,9 +579,9 @@
         const dec = (t) => BigInt('0b' + t).toString();
         const steps = r.rows.map((x) => TF('t.bit-carry-s-carry.9ea957', 'Bit {0}: {1} + {2} + {3} (carry) = {4} → S = {5}, carry {6}', '{0} ビット目：{1} + {2} + {3}（桁上がり）= {4} → S = {5}、桁上がり {6}', x.i, x.a, x.b, x.cin, x.a + x.b + x.cin, x.s, x.cout));
         // the half and full adders drawn (as circuits of their expressions)
-        const half = circDraw(toGates(L().logParse('A ⊕ B')), circLayout(toGates(L().logParse('A ⊕ B'))), { A: 1, B: 1 }, () => { });
+        const half = circDraw(toGates(L().logParse('A ⊕ B')), { A: 1, B: 1 }, () => { });
         const fa = toGates(L().logParse('(A ∧ B) ∨ (C ∧ (A ⊕ B))'));
-        const full = circDraw(fa, circLayout(fa), { A: 1, B: 0, C: 1 }, () => { });
+        const full = circDraw(fa, { A: 1, B: 0, C: 1 }, () => { });
         return { ans: (r.carry ? '1' : '') + r.sum, sub: '= ' + A.groupText(dec((r.carry ? '1' : '') + r.sum)) + ' (' + A.groupText(dec(a)) + ' + ' + A.groupText(dec(b)) + ')',
           note: r.carry ? TF('t.a-carry-out-of-bit-in-bits.dd27bb', 'A carry out of bit {0}: in {1} bits (unsigned) it overflows and {2} is left', '{0} ビット目から桁上がり：{1} ビット（符号なし）ではあふれて {2} が残ります', r.n - 1, r.n, r.sum) : '',
           steps, blocks: [table([T('t.bit.e8835c', 'Bit', 'ビット'), 'A', 'B', 'Cin', 'S', 'Cout'], rows),
