@@ -246,21 +246,82 @@
     return out.filter((s) => s.pts.length > 1 && s.pts.every((p) => fin(p[0]) && fin(p[1])));
   }
   const LEN = { mm: 1, cm: 10, in: 25.4, pt: 25.4 / 72, pc: 25.4 / 6, px: 25.4 / 96, '': 25.4 / 96 };
+  // ((2.2.1, fix/svg-nested-221) what a <style> of the drawing says of each element: the browser reads the rules (in a document of its own that is
+  // never shown, so nothing of the drawing reaches the page and nothing is fetched), and the rule of the greatest weight, then the last, is
+  // the one kept. Until then a <style> was not read: what its classes hide was drawn, and their colours and sizes were not there)
+  // → (element, property) → { v, imp } or undefined
+  function svgRules(doc) {
+    const css = Array.from(doc.getElementsByTagNameNS('*', 'style')).filter((s) => !/^\s*print\s*$/i.test(s.getAttribute('media') || '')).map((s) => s.textContent).join('\n');
+    const by = new Map(); // cache-ok: the rules of one drawing, dropped with the reading of it
+    if (!css.trim()) return () => undefined;
+    const own = document.implementation.createHTMLDocument(''), st = own.createElement('style');
+    st.textContent = css; own.head.append(st);
+    // (ids, then classes, attributes and :states, then elements)
+    const weight = (sel) => { const t = sel.replace(/\[[^\]]*\]/g, '.x').replace(/::[\w-]+/g, ' x').replace(/:(not|is)\(/g, ' ').replace(/:[\w-]+(\([^)]*\))?/g, '.x'); const n = (re) => (t.match(re) || []).length; return n(/#[\w-]+/g) * 1e6 + n(/\.[\w-]+/g) * 1e3 + n(/(^|[\s>+~(])[a-zA-Z][\w-]*/g); };
+    let order = 0;
+    const read = (rules) => {
+      for (const R of Array.from(rules)) {
+        if (R.selectorText && R.style) {
+          order++;
+          for (const sel of R.selectorText.split(/,(?![^(]*\))/)) {
+            let on = [];
+            try { on = doc.querySelectorAll(sel); } catch (x) { continue; }
+            const w = weight(sel);
+            for (const e of Array.from(on)) {
+              let m = by.get(e);
+              if (!m) { m = {}; by.set(e, m); }
+              for (const k of Array.from(R.style)) { const imp = R.style.getPropertyPriority(k) === 'important', was = m[k]; if (!was || (imp !== was.imp ? imp : w >= was.w)) m[k] = { v: R.style.getPropertyValue(k).trim(), imp, w }; }
+            }
+          }
+        } else if (R.cssRules && (!R.media || window.matchMedia(R.media.mediaText).matches)) read(R.cssRules);
+      }
+    };
+    if (st.sheet) read(st.sheet.cssRules);
+    return (e, k) => { const m = by.get(e); return m && m[k]; };
+  }
+  // a colour as #rrggbb, by its name too ('' when it is none: url(#…), currentColor), so that white is known on white (colOf)
+  let paint = null;
+  function svgColor(t) {
+    if (!t || /^(none|inherit|currentcolor|context-|url|var)/i.test(t)) return '';
+    paint = paint || el('canvas').getContext('2d');
+    paint.fillStyle = '#000001'; paint.fillStyle = t;
+    return paint.fillStyle === '#000001' ? '' : paint.fillStyle;
+  }
+  // a viewBox put into a box of w × h, as preserveAspectRatio says (kept in proportion and centred when it says nothing) → a matrix; null: not drawn
+  function svgFit(vb, par, w, h) {
+    if (vb.length !== 4 || !vb.every(fin)) return [1, 0, 0, 1, 0, 0];
+    if (!(vb[2] > 0 && vb[3] > 0)) return null;
+    let sx = w / vb[2], sy = h / vb[3];
+    const m = /x(Min|Mid|Max)Y(Min|Mid|Max)/.exec(par || '') || [0, 'Mid', 'Mid'], at = { Min: 0, Mid: 0.5, Max: 1 };
+    if (/^\s*none/.test(par || '')) return [sx, 0, 0, sy, -vb[0] * sx, -vb[1] * sy];
+    sx = sy = /slice/.test(par || '') ? Math.max(sx, sy) : Math.min(sx, sy);
+    return [sx, 0, 0, sy, (w - vb[2] * sx) * at[m[1]] - vb[0] * sx, (h - vb[3] * sy) * at[m[2]] - vb[1] * sy];
+  }
   function readSvg(text) {
     if (text.length > 20 * 1024 * 1024) { const e = new Error('too-big'); e.code = 'too-big'; throw e; }
     const doc = new DOMParser().parseFromString(text, 'image/svg+xml'), root = doc.documentElement;
     if (!root || root.nodeName.toLowerCase() !== 'svg' || doc.getElementsByTagName('parsererror').length) { const e = new Error('svg-broken'); e.code = 'svg-broken'; throw e; }
-    // the size of a user unit in mm: width and its unit against the viewBox (no unit: CSS pixels, 1/96 in)
-    const vb = (root.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number), wAttr = /^\s*([\d.]+)\s*(mm|cm|in|pt|pc|px)?\s*$/.exec(root.getAttribute('width') || '');
-    let mmPer = 25.4 / 96;
-    if (wAttr && vb.length === 4 && vb[2] > 0) mmPer = Number(wAttr[1]) * LEN[wAttr[2] || ''] / vb[2];
+    // the size of a user unit in mm: width and height with their units against the viewBox (no unit: CSS pixels, 1/96 in)
+    // ((2.2.1, fix/svg-nested-221) height too: the smaller of the two scales, or as preserveAspectRatio says; until then the width alone)
+    const boxOf = (e) => (e.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    // (in mm, so that 100 mm over 100 units is 1 and not 1 less a rounding)
+    const size = (t) => { const q = /^\s*\+?(\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?\s*(mm|cm|in|pt|pc|px)?\s*$/.exec(t || ''); return q ? parseFloat(t) * LEN[q[2] || ''] : 0; }; // num-ok: draw
+    const vb = boxOf(root), hasBox = vb.length === 4 && vb.every(fin) && vb[2] > 0 && vb[3] > 0;
+    let W = size(root.getAttribute('width')), H = size(root.getAttribute('height'));
+    if (hasBox) { if (!W) W = H ? H * vb[2] / vb[3] : vb[2] * LEN.px; if (!H) H = W * vb[3] / vb[2]; }
+    const fit = hasBox ? svgFit(vb, root.getAttribute('preserveAspectRatio'), W, H) : [LEN.px, 0, 0, LEN.px, 0, 0], mmPer = fit[0];
     // ((2.2.1, SV-4) with no viewBox a unit of the drawing is a CSS pixel, whatever the unit of width: until then width="100mm" made it 1 mm)
     const ents = [], layers = {};
     const layerOf = (n) => { if (!layers[n]) layers[n] = { name: n, color: '', on: true, n: 0 }; return layers[n]; };
-    const styleOf = (e, k) => { const st = (e.getAttribute('style') || '').split(';').map((x) => x.split(':')).find((x) => x[0] && x[0].trim() === k); return st ? st[1].trim() : e.getAttribute(k); };
+    // (an !important rule, then style="", then the other rules, then the attribute)
+    const rule = svgRules(doc);
+    const cssOf = (e, k) => { const R = rule(e, k), st = (e.getAttribute('style') || '').split(';').map((x) => x.split(':')).filter((x) => x.length > 1 && x[0].trim() === k).pop(); return R && R.imp ? R.v : st ? st.slice(1).join(':').replace(/\s*!\s*important\s*$/i, '').trim() : R ? R.v : null; };
+    const styleOf = (e, k) => { const v = cssOf(e, k); return v === null ? e.getAttribute(k) : v; };
+    // the sizes that a style may give too (width: 30px)
+    const GEOM = /^(x|y|cx|cy|r|rx|ry|width|height)$/, FREE = /^(text|tspan|line|svg|use)$/; // (a browser takes no size of an <svg> inside from a style)
     let count = 0, stop = false;
     // y turned up (SVG goes down) and the units in mm
-    const Mroot = mulM([mmPer, 0, 0, -mmPer, 0, 0], [1, 0, 0, 1, -(vb[0] || 0), -(vb[1] || 0)]);
+    const Mroot = mulM([1, 0, 0, -1, 0, 0], fit);
     // ((2.0.0, the review of 12-07 14:38, 3) what is not drawn is counted and said under the drawing, as for a DXF; <use>, <a> and
     // <switch> are drawn)
     const notes = { skip: {}, over: 0, spent: 0, deep: 0, tilted: 0 }, MAXS = window.CADP().LIM.insertEnts;
@@ -268,29 +329,47 @@
     const IGNORED = /^(script|style|defs|symbol|clipPath|mask|pattern|marker|metadata|title|desc|linearGradient|radialGradient|filter)$/i;
     const XLINK = 'http://www.w3.org/1999/xlink';
     const byId = (id) => { try { return doc.querySelector('[id="' + id.replace(/["\\]/g, '\\$&') + '"]'); } catch (x) { return null; } };
-    function walk(node, M, layer, color, depth, chain) {
+    // (I: what a group hands down to what is in it: color, hidden, the size and place of its texts (fs, anchor), and the box, vw × vh, that a % is of)
+    function walk(node, M, layer, I, depth, chain) {
       if (depth > 40) { notes.deep++; return; }
-      for (const e of Array.from(node.children)) { if (stop) return; item(e, M, layer, color, depth, chain); }
+      for (const e of Array.from(node.children)) { if (stop) return; item(e, M, layer, I, depth, chain); }
     }
-    function item(e, M, layer, color, depth, chain) {
+    // what is in an <svg> or a <symbol>, in its own box of w × h at the place of M
+    function inBox(e, M, w, h, L, I, depth, chain) {
+      if (!(w > 0 && h > 0)) return;
+      const v2 = boxOf(e), F = svgFit(v2, e.getAttribute('preserveAspectRatio'), w, h), own = v2.length === 4 && v2.every(fin);
+      if (F) walk(e, mulM(M, F), L, Object.assign({}, I, { vw: own ? v2[2] : w, vh: own ? v2[3] : h }), depth + 1, chain);
+    }
+    function item(e, M, layer, I0, depth, chain) {
       const tag = e.localName;
       if (IGNORED.test(tag)) return;
       if (tag === 'image' || tag === 'foreignObject') { notes.skip[tag] = (notes.skip[tag] || 0) + 1; return; }
-      if (styleOf(e, 'display') === 'none' || styleOf(e, 'visibility') === 'hidden') return;
-      const MM2 = mulM(M, parseTransform(e.getAttribute('transform')));
-      const stroke = styleOf(e, 'stroke'), col = stroke && stroke !== 'none' && /^#[0-9a-f]{3,8}$|^rgb/i.test(stroke) ? stroke : color;
+      if (styleOf(e, 'display') === 'none') return;
+      const MM2 = mulM(M, parseTransform(cssOf(e, 'transform') || e.getAttribute('transform')));
+      const I = Object.assign({}, I0), seen = styleOf(e, 'visibility'), fsz0 = styleOf(e, 'font-size'), anch = styleOf(e, 'text-anchor');
+      I.color = svgColor(styleOf(e, 'stroke')) || I.color;
+      if (seen && seen !== 'inherit') I.hidden = seen !== 'visible';
+      if (fsz0) { const k = /^\s*([\d.]+)\s*(em|%)\s*$/.exec(fsz0); I.fs = (k ? I.fs * parseFloat(k[1]) / (k[2] === '%' ? 100 : 1) : size(fsz0) / LEN.px) || I.fs; } // num-ok: draw
+      if (anch && anch !== 'inherit') I.anchor = anch;
       // ((2.2.1, SV-3) a size with its unit (width="50mm") in units of the drawing (CSS pixels, 96 in an inch); until then it was read as 0 and the
       // shape was left out)
-      const n = (a) => { const q = /^\s*([-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)\s*(mm|cm|in|pt|pc|px)?\s*$/.exec(e.getAttribute(a) || ''), v = q ? Number(q[1]) * (q[2] ? LEN[q[2]] / LEN.px : 1) : 0; return fin(v) ? v : 0; };
+      // ((2.2.1, fix/svg-nested-221) and in %, of the box that it is in; from a style too)
+      const n = (a, dflt = '') => {
+        const t = String((GEOM.test(a) && !FREE.test(tag) ? styleOf(e, a) : e.getAttribute(a)) || dflt), q = /^\s*([-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)\s*(mm|cm|in|pt|pc|px|%)?\s*$/.exec(t);
+        if (!q) return 0;
+        const of = /^(x|x1|x2|cx|rx|width)$/.test(a) ? I0.vw : /^r$/.test(a) ? Math.sqrt((I0.vw * I0.vw + I0.vh * I0.vh) / 2) : I0.vh;
+        const v = parseFloat(q[1]) * (q[2] === '%' ? of / 100 : q[2] ? LEN[q[2]] / LEN.px : 1); // num-ok: draw
+        return fin(v) ? v : 0;
+      };
       let L = layer;
       if (tag === 'g' || tag === 'a') {
         if (tag === 'g' && depth === 0) L = e.getAttribute('inkscape:label') || e.getAttributeNS('http://www.inkscape.org/namespaces/inkscape', 'label') || e.getAttribute('id') || layer;
-        walk(e, MM2, L, col, depth + 1, chain);
+        walk(e, MM2, L, I, depth + 1, chain);
         return;
       }
-      if (tag === 'svg') { walk(e, MM2, L, col, depth + 1, chain); return; }
+      if (tag === 'svg') { inBox(e, mulM(MM2, [1, 0, 0, 1, n('x'), n('y')]), n('width', '100%'), n('height', '100%'), L, I, depth, chain); return; }
       // (a <switch> shows its first child that can be shown)
-      if (tag === 'switch') { const first = Array.from(e.children).find((c) => !/^(title|desc|metadata)$/i.test(c.localName)); if (first) item(first, MM2, L, col, depth + 1, chain); return; }
+      if (tag === 'switch') { const first = Array.from(e.children).find((c) => !/^(title|desc|metadata)$/i.test(c.localName)); if (first) item(first, MM2, L, I, depth + 1, chain); return; }
       if (tag === 'use') {
         const href = e.getAttribute('href') || e.getAttributeNS(XLINK, 'href') || e.getAttribute('xlink:href') || '';
         if (!href.startsWith('#')) return; // (a file outside is not read)
@@ -298,23 +377,24 @@
         if (chain.includes(id) || chain.length > 20) { notes.deep++; return; }
         const ref = byId(id);
         if (!ref) return;
-        let Mu = mulM(MM2, [1, 0, 0, 1, n('x'), n('y')]);
-        if (ref.localName === 'symbol') {
-          // (a symbol with a viewBox fills the width and height of the <use>, kept in proportion and centred)
-          const v2 = (ref.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number), w = Number(e.getAttribute('width')), h = Number(e.getAttribute('height'));
-          if (v2.length === 4 && v2.every(fin) && v2[2] > 0 && v2[3] > 0 && w > 0 && h > 0) { const s = Math.min(w / v2[2], h / v2[3]); Mu = mulM(Mu, [s, 0, 0, s, (w - v2[2] * s) / 2 - v2[0] * s, (h - v2[3] * s) / 2 - v2[1] * s]); }
-          walk(ref, Mu, L, col, depth + 1, chain.concat(id));
-        } else item(ref, Mu, L, col, depth + 1, chain.concat(id));
+        const Mu = mulM(MM2, [1, 0, 0, 1, n('x'), n('y')]);
+        // (a <symbol> and an <svg> fill the width and height of the <use>, else their own, else all of the box around)
+        if (ref.localName === 'symbol' || ref.localName === 'svg') {
+          if (styleOf(ref, 'display') === 'none') return;
+          const len = (a) => n(a, ref.getAttribute(a) || '100%'), at = ref.localName === 'svg' ? [1, 0, 0, 1, size(ref.getAttribute('x')) / LEN.px, size(ref.getAttribute('y')) / LEN.px] : [1, 0, 0, 1, 0, 0];
+          inBox(ref, mulM(Mu, at), len('width'), len('height'), L, I, depth, chain.concat(id));
+        } else item(ref, Mu, L, I, depth + 1, chain.concat(id));
         return;
       }
-      const base = { layer: L, color: col || '', dim: null };
+      if (I.hidden) return;
+      const base = { layer: L, color: I.color, dim: null };
       const lay = layerOf(L);
       const polyOf = (pts, closed, curve) => { const q = pts.map((p) => apM(MM2, p)); if (q.length > 1) { push(Object.assign({ t: 'poly', pts: q, closed, curve: !!curve }, base)); lay.n++; } };
       const uniform = Math.abs(Math.hypot(MM2[0], MM2[1]) - Math.hypot(MM2[2], MM2[3])) < 1e-9 * Math.hypot(MM2[0], MM2[1]) && Math.abs(MM2[0] * MM2[2] + MM2[1] * MM2[3]) < 1e-12 * (MM2[0] * MM2[0] + MM2[1] * MM2[1] + 1);
       if (tag === 'line') { push(Object.assign({ t: 'line', a: apM(MM2, [n('x1'), n('y1')]), b: apM(MM2, [n('x2'), n('y2')]) }, base)); lay.n++; }
       else if (tag === 'rect') { const x = n('x'), y = n('y'), w = n('width'), h = n('height'); if (w > 0 && h > 0) {
         // ((2.2.1, SV-2) its corners round (rx, ry; one given stands for both, half the side at most); until then they were drawn sharp)
-        const has = (k) => e.getAttribute(k) !== null && n(k) >= 0, rx = Math.min(has('rx') ? n('rx') : has('ry') ? n('ry') : 0, w / 2), ry = Math.min(has('ry') ? n('ry') : has('rx') ? n('rx') : 0, h / 2);
+        const has = (k) => styleOf(e, k) !== null && styleOf(e, k) !== 'auto' && n(k) >= 0, rx = Math.min(has('rx') ? n('rx') : has('ry') ? n('ry') : 0, w / 2), ry = Math.min(has('ry') ? n('ry') : has('rx') ? n('rx') : 0, h / 2);
         if (rx > 0 && ry > 0) { const A = `a${rx} ${ry} 0 0 1 `; polyOf(pathPts(`M${x + rx} ${y}h${w - 2 * rx}${A}${rx} ${ry}v${h - 2 * ry}${A}${-rx} ${ry}h${2 * rx - w}${A}${-rx} ${-ry}v${2 * ry - h}${A}${rx} ${-ry}z`)[0].pts.slice(0, -1), true, true);
           // (its corners as arcs of a circle, measured exactly and found by a tap, when they are: from and to are their places among the points)
           const o = ents[ents.length - 1], N = 12, sg = MM2[0] * MM2[3] - MM2[1] * MM2[2] < 0 ? -1 : 1;
@@ -341,12 +421,11 @@
       else if (tag === 'text') {
         const s = (e.textContent || '').trim();
         if (!s) return;
-        const fsz = Number(String(styleOf(e, 'font-size') || '16').replace(/px$/, '')) || 16;
-        push(Object.assign({ t: 'text', p: apM(MM2, [n('x'), n('y')]), h: fsz * 0.72 * Math.hypot(MM2[2], MM2[3]), rot: Math.atan2(-MM2[1], MM2[0]) * -1, s: s.slice(0, 500), hal: styleOf(e, 'text-anchor') === 'middle' ? 1 : styleOf(e, 'text-anchor') === 'end' ? 2 : 0 }, base));
+        push(Object.assign({ t: 'text', p: apM(MM2, [n('x'), n('y')]), h: I.fs * 0.72 * Math.hypot(MM2[2], MM2[3]), rot: Math.atan2(-MM2[1], MM2[0]) * -1, s: s.slice(0, 500), hal: I.anchor === 'middle' ? 1 : I.anchor === 'end' ? 2 : 0 }, base));
         lay.n++;
       }
     }
-    walk(root, Mroot, 'SVG', '', 0, []);
+    walk(root, Mroot, 'SVG', { color: svgColor(styleOf(root, 'stroke')), hidden: false, fs: size(styleOf(root, 'font-size')) / LEN.px || 16, anchor: styleOf(root, 'text-anchor') || '', vw: hasBox ? vb[2] : W / LEN.px || 300, vh: hasBox ? vb[3] : H / LEN.px || 150 }, 0, []);
     if (!ents.length) { const x = new Error('no-shapes'); x.code = 'no-shapes'; x.extra = notes; throw x; }
     return { kind: '2d', format: 'SVG', ents, layers: Object.values(layers).filter((L) => L.n > 0), unit: 'mm', unitCode: 4, svgScale: mmPer, notes };
   }
@@ -460,7 +539,7 @@
       XLINE: ['t.construction-lines.6aabb4', 'construction lines', '構築線'], RAY: ['t.construction-lines.6aabb4', 'construction lines', '構築線'], TOLERANCE: ['t.tolerances.c5ba17', 'tolerances', '幾何公差'],
       OLE2FRAME: ['t.embedded-objects.c47b3b', 'embedded objects', '埋め込みオブジェクト'], OLEFRAME: ['t.embedded-objects.c47b3b', 'embedded objects', '埋め込みオブジェクト']
     };
-    const by = new Map();
+    const by = new Map(); // cache-ok: the rules of one drawing, dropped with the reading of it
     for (const [k, n] of Object.entries(skip || {})) {
       const nm = names[k] ? T(names[k][0], names[k][1], names[k][2]) : String(k).slice(0, 24);
       by.set(nm, (by.get(nm) || 0) + n);
