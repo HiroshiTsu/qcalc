@@ -1,6 +1,6 @@
 # app.js の関数の地図（自動で作る：node core/tools/function-map.mjs）
 
-R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 36,102、ページの関数の一番上の関数 1,579、共有の変数（let）124。
+R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 36,115、ページの関数の一番上の関数 1,580、共有の変数（let）124。
 
 - 「書く変数」は、その関数（中の関数も含む）が代入する共有の変数。同じ名前を中で宣言した関数の分は数えない（簡単な決まり）。
 - 部分は app.js の「// ------- 名前」の区切り。行は今の app.js の行。
@@ -65,14 +65,14 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | liveCellOn | 1536 | 7 | 2 | liveCell, liveCellOff |
 | page | 1818 | 7 | 2 | setPage, settingsChanged |
 | sugData | 12050 | 6 | 2 | buildSugData, invalidateCatalogs |
-| backupTip | 35730 | 5 | 2 | closeBackupTip, maybeBackupTip |
+| backupTip | 35743 | 5 | 2 | closeBackupTip, maybeBackupTip |
 | newsCard | 1507 | 4 | 2 | closeNews, showNews |
 | memory | 1509 | 4 | 2 | memAdd, memOp |
 | fromBand | 1537 | 4 | 2 | hideFromBand, showFromBand |
 | ansLater | 488 | 3 | 2 | ansAgain, ansBack |
 | committing | 5068 | 3 | 2 | commit, commitWork |
 | stopping | 5068 | 3 | 2 | commit, commitWork |
-| skinTip | 35795 | 3 | 2 | closeSkinTip, maybeSkinTip |
+| skinTip | 35808 | 3 | 2 | closeSkinTip, maybeSkinTip |
 | histQuery | 1507 | 2 | 2 | closeHistSearch, openHistSearch |
 | liveComposing | 1536 | 2 | 2 | liveCell, liveCellOff |
 | autoFolded | 1607 | 2 | 2 | autoFold, foldKeys |
@@ -1869,62 +1869,63 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | undoReady | 35200 | 4 | — | 0570-back-pause.js |
 | UNDO_FULL | 35204 | 2 | — | 0570-back-pause.js |
 | ENGINE_WAIT | 35206 | 1 | — | 0570-back-pause.js |
-| undoAfterFailure | 35209 | 7 | — | 0570-back-pause.js |
-| resetAll | 35216 | 29 | histNo | 0570-back-pause.js |
-| deleteUserDefs | 35246 | 5 | — | 0570-back-pause.js |
-| putBackDefs | 35252 | 10 | — | 0570-back-pause.js |
-| resetUndo | 35262 | 20 | — | 0570-back-pause.js |
-| BACKUP_PARTS | 35322 | 7 | — | 0570-back-pause.js |
-| backupPartOf | 35331 | 4 | — | 0570-back-pause.js |
-| plainObj | 35335 | 1 | — | 0570-back-pause.js |
-| keptInner | 35337 | 1 | — | 0570-back-pause.js |
-| nameOk | 35339 | 1 | — | 0570-back-pause.js |
-| textOk | 35340 | 1 | — | 0570-back-pause.js |
-| defVarOk | 35341 | 1 | — | 0570-back-pause.js |
-| defFuncOk | 35342 | 1 | — | 0570-back-pause.js |
-| symIdsOk | 35345 | 2 | — | 0570-back-pause.js |
-| backupValue | 35348 | 53 | — | 0570-back-pause.js |
-| backupCheck | 35404 | 45 | — | 0570-back-pause.js |
-| backupDefsOf | 35453 | 4 | — | 0570-back-pause.js |
-| utf8Size | 35478 | 10 | — | 0570-back-pause.js |
-| megabytes | 35488 | 1 | — | 0570-back-pause.js |
-| groupedInt | 35489 | 1 | — | 0570-back-pause.js |
-| backupOver | 35491 | 35 | — | 0570-back-pause.js |
-| backupData | 35527 | 23 | — | 0570-back-pause.js |
-| backupExport | 35550 | 36 | savingWhat | 0570-back-pause.js |
-| backupSaved | 35587 | 12 | — | 0570-back-pause.js |
-| backupImportPick | 35601 | 18 | backupPicker | 0570-back-pause.js |
-| backupFailText | 35619 | 13 | — | 0570-back-pause.js |
-| backupArrived | 35633 | 7 | — | 0570-back-pause.js |
-| backupSheet | 35641 | 25 | sheetResolve | 0570-back-pause.js |
-| defineAll | 35671 | 12 | — | 0570-back-pause.js |
-| backupApply | 35683 | 44 | — | 0570-back-pause.js |
-| closeBackupTip | 35731 | 1 | backupTip | 0570-back-pause.js |
-| maybeBackupTip | 35732 | 21 | backupTip | 0570-back-pause.js |
+| undoAfterFailure | 35209 | 6 | — | 0570-back-pause.js |
+| resetAll | 35215 | 29 | histNo | 0570-back-pause.js |
+| deleteUserDefs | 35245 | 5 | — | 0570-back-pause.js |
+| putBackDefs | 35251 | 14 | — | 0570-back-pause.js |
+| putBackLater | 35267 | 7 | — | 0570-back-pause.js |
+| resetUndo | 35274 | 19 | — | 0570-back-pause.js |
+| BACKUP_PARTS | 35335 | 7 | — | 0570-back-pause.js |
+| backupPartOf | 35344 | 4 | — | 0570-back-pause.js |
+| plainObj | 35348 | 1 | — | 0570-back-pause.js |
+| keptInner | 35350 | 1 | — | 0570-back-pause.js |
+| nameOk | 35352 | 1 | — | 0570-back-pause.js |
+| textOk | 35353 | 1 | — | 0570-back-pause.js |
+| defVarOk | 35354 | 1 | — | 0570-back-pause.js |
+| defFuncOk | 35355 | 1 | — | 0570-back-pause.js |
+| symIdsOk | 35358 | 2 | — | 0570-back-pause.js |
+| backupValue | 35361 | 53 | — | 0570-back-pause.js |
+| backupCheck | 35417 | 45 | — | 0570-back-pause.js |
+| backupDefsOf | 35466 | 4 | — | 0570-back-pause.js |
+| utf8Size | 35491 | 10 | — | 0570-back-pause.js |
+| megabytes | 35501 | 1 | — | 0570-back-pause.js |
+| groupedInt | 35502 | 1 | — | 0570-back-pause.js |
+| backupOver | 35504 | 35 | — | 0570-back-pause.js |
+| backupData | 35540 | 23 | — | 0570-back-pause.js |
+| backupExport | 35563 | 36 | savingWhat | 0570-back-pause.js |
+| backupSaved | 35600 | 12 | — | 0570-back-pause.js |
+| backupImportPick | 35614 | 18 | backupPicker | 0570-back-pause.js |
+| backupFailText | 35632 | 13 | — | 0570-back-pause.js |
+| backupArrived | 35646 | 7 | — | 0570-back-pause.js |
+| backupSheet | 35654 | 25 | sheetResolve | 0570-back-pause.js |
+| defineAll | 35684 | 12 | — | 0570-back-pause.js |
+| backupApply | 35696 | 44 | — | 0570-back-pause.js |
+| closeBackupTip | 35744 | 1 | backupTip | 0570-back-pause.js |
+| maybeBackupTip | 35745 | 21 | backupTip | 0570-back-pause.js |
 
 ### boot
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| SKINS | 35765 | 3 | — | 0580-boot.js |
-| activeSkin | 35768 | 1 | — | 0580-boot.js |
-| skinFace | 35770 | 6 | — | 0580-boot.js |
-| openSettingAt | 35777 | 8 | — | 0580-boot.js |
-| openThemes | 35786 | 5 | — | 0580-boot.js |
-| closeSkinTip | 35796 | 1 | skinTip | 0580-boot.js |
-| maybeSkinTip | 35797 | 21 | skinTip | 0580-boot.js |
-| tellBars | 35821 | 8 | barsTold | 0580-boot.js |
-| applyKeyHints | 35831 | 7 | — | 0580-boot.js |
-| addKeyHint | 35839 | 4 | — | 0580-boot.js |
-| syncKeyHints | 35843 | 6 | — | 0580-boot.js |
-| fitKeyHints | 35851 | 13 | — | 0580-boot.js |
-| applyTheme | 35865 | 23 | appearanceTold, skinShown | 0580-boot.js |
-| autoUpdateRates | 35896 | 17 | ratesTime | 0580-boot.js |
-| localizeStatic | 35920 | 20 | — | 0580-boot.js |
-| chooseLanguage | 35943 | 5 | — | 0580-boot.js |
-| langAutoLabel | 35949 | 5 | — | 0580-boot.js |
-| langAutoNote | 35954 | 1 | — | 0580-boot.js |
-| setLanguage | 35955 | 25 | — | 0580-boot.js |
-| boot | 36004 | 28 | — | 0580-boot.js |
-| startupMark | 36037 | 8 | — | 0580-boot.js |
-| startEngine | 36045 | 41 | commitWaiting, engineError, engineName, engineReady, ratesTime | 0580-boot.js |
+| SKINS | 35778 | 3 | — | 0580-boot.js |
+| activeSkin | 35781 | 1 | — | 0580-boot.js |
+| skinFace | 35783 | 6 | — | 0580-boot.js |
+| openSettingAt | 35790 | 8 | — | 0580-boot.js |
+| openThemes | 35799 | 5 | — | 0580-boot.js |
+| closeSkinTip | 35809 | 1 | skinTip | 0580-boot.js |
+| maybeSkinTip | 35810 | 21 | skinTip | 0580-boot.js |
+| tellBars | 35834 | 8 | barsTold | 0580-boot.js |
+| applyKeyHints | 35844 | 7 | — | 0580-boot.js |
+| addKeyHint | 35852 | 4 | — | 0580-boot.js |
+| syncKeyHints | 35856 | 6 | — | 0580-boot.js |
+| fitKeyHints | 35864 | 13 | — | 0580-boot.js |
+| applyTheme | 35878 | 23 | appearanceTold, skinShown | 0580-boot.js |
+| autoUpdateRates | 35909 | 17 | ratesTime | 0580-boot.js |
+| localizeStatic | 35933 | 20 | — | 0580-boot.js |
+| chooseLanguage | 35956 | 5 | — | 0580-boot.js |
+| langAutoLabel | 35962 | 5 | — | 0580-boot.js |
+| langAutoNote | 35967 | 1 | — | 0580-boot.js |
+| setLanguage | 35968 | 25 | — | 0580-boot.js |
+| boot | 36017 | 28 | — | 0580-boot.js |
+| startupMark | 36050 | 8 | — | 0580-boot.js |
+| startEngine | 36058 | 41 | commitWaiting, engineError, engineName, engineReady, ratesTime | 0580-boot.js |

@@ -204,7 +204,7 @@
     const st = store.get(RESET_STEP, null);
     if (st && typeof st === 'object' && st.open) {
       const ru = store.get(RESET_UNDO, null);
-      if (ru && typeof ru === 'object' && ru.at === st.at) { putBackKeys(ru); resetPutBack = ru; }
+      if (ru && typeof ru === 'object' && ru.at === st.at) resetPutBack = Object.assign({}, ru, { held: putBackKeys(ru) }); // (held: RS-1, putBackLater)
       else store.del(RESET_STEP);
     }
   }
