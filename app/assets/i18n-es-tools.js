@@ -2522,7 +2522,6 @@
     "t.the-sign-is-not-c-d-or-f.6d7067": "El signo {0} no es C, D ni F",
     "t.up-to-letters.c4379a": "Hasta {0} caracteres",
     "t.not-known-here-exp-ln-abs.0bafbe": "No se conoce aquí: {0} (√ exp ln abs)",
-    "t.a-is-missing.2f8601": "Falta un «)»",
     "t.not-understood-at.6db5f9": "No se entiende en «{0}»",
     "t.a-base-is-a-whole-number.78e68e": "Una base es un número entero de 2 a 36",
     "t.from-base.2e0ba7": "De base",

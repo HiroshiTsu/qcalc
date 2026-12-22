@@ -5797,61 +5797,93 @@
     if (r.table && [r.table.head || []].concat(r.table.rows || []).some((row) => (row.cells || row || []).some((c) => bad(txt(c))))) return true;
     return (r.blocks || []).some((b) => b instanceof Node && bad(b.textContent));
   }
-  // ((2.2.1, FX-1 of handoff/reviews/qcalc-impl4-all.md) a function of x (and y …) in JavaScript, for the tables and the charts of the numerical
-  // tools (the engine checks). (S4 of handoff/plan/one-parser-221.md) read once, by the tree of the calculator (QalcCore.tree): until then by a reader of its
-  // own here, the third one that had to be kept as the engine reads. vars: the names; the function takes them as { x: … }. log is the common logarithm
-  // (log10), as engFx gives it to the engine
-  const FX_FN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, exp2: (x) => Math.pow(2, x), exp10: (x) => Math.pow(10, x), ln: Math.log, log: Math.log10, log10: Math.log10, log2: Math.log2, sqrt: Math.sqrt, abs: Math.abs, atan: Math.atan, asin: Math.asin, acos: Math.acos, sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh, cbrt: Math.cbrt };
-  const FX_AS = { arcsin: 'asin', arccos: 'acos', arctan: 'atan', log: 'log10' }, FX_INVERSE = { sin: 'asin', cos: 'acos', tan: 'atan' };
-  // ((2.2.1, FX-A of handoff/reviews/qcalc-impl2-221c-impl4.md) each part keeps the text of itself for the engine (.src), every operation in its
-  // brackets and every function by the engine's name: what is drawn and what the engine works out are one reading (engFx))
-  const fxPart = (f, src) => Object.assign(f, { src });
-  const fxBin = (a, b, op, f) => fxPart((e) => f(a(e), b(e)), '(' + a.src + op + b.src + ')');
-  const fxMul = (a, b) => fxBin(a, b, '*', (x, y) => x * y);
-  const fxNum = (n, t) => fxPart(() => n, t);
-  const fxNeg = (a) => fxPart((e) => -a(e), '(-' + a.src + ')');
-  function fxParse(src, vars) {
-    vars = vars || ['x'];
-    const s = A.toInternal(String(src));
-    if (s.length > 200) throw SetErr('t.up-to-letters.c4379a', 'Up to {0} letters', '{0} 文字までです', 200);
-    if (!s.trim()) return null;
-    const unknown = (w) => SetErr('t.not-known-here.56a8fe', 'Not known here: {0}', 'ここでは使えません：{0}', w);
-    const bad = (n) => SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', clipT((n && n.b > n.a && s.slice(n.a, n.b)) || s.trim() || '…', 8));
-    const name = (n) => {
-      const one = vars.find((v) => v === n.name) || vars.find((v) => v === n.name.toLowerCase());
-      if (one) return fxPart((e) => e[one], one);
-      if (n.name === 'pi' || n.name === 'π') return fxNum(Math.PI, 'pi');
-      if (n.name === 'e') return fxNum(Math.E, 'e');
-      const l = Array.from(n.name);
-      if (l.length > 1 && l.every((c) => vars.indexOf(c) >= 0)) return l.map((c) => fxPart((e) => e[c], c)).reduce(fxMul);
-      throw unknown(n.name);
-    };
-    const call = (n) => {
-      const own = (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null), w = n.inverse ? FX_INVERSE[n.name] : n.base === '2' || n.base === '10' ? n.name + n.base : n.base === undefined ? n.name : '', f = own(FX_AS, w) || w, fn = own(FX_FN, f);
-      if (!fn) throw unknown(n.name);
-      // ((FX-E) log23, which is log2(3) for the engine, is not read)
-      if (n.args.length !== 1 || (/^(?:log|exp)$/.test(n.name) && n.bare && /^[a-z]\d/i.test(s.slice(n.args[0].a - 1)))) throw bad(n);
-      const a = of(n.args[0]);
-      return fxPart((e) => fn(a(e)), f + '(' + a.src + ')');
-    };
-    const of = (n) => {
-      switch (n.k) {
-        case 'num': return fxNum(Number(n.text.replace('−', '-')), /e/i.test(n.text) && !/^0x/i.test(n.text) ? '(' + n.text + ')' : n.text); // num-ok: draw (the tables and charts of the tools; the engine checks)
-        case 'name': return name(n);
-        case 'call': return call(n);
-        case 'group': return of(n.x);
-        case 'neg': return fxNeg(of(n.x));
-        case 'pow': return fxBin(of(n.base), of(n.exp), '^', Math.pow);
-        case 'prod': return n.x.slice(1).reduce((q, m) => { if (m.op !== '×' && m.op !== '/') throw bad(n); return m.op === '/' ? fxBin(q, of(m.v), '/', (x, y) => x / y) : fxMul(q, of(m.v)); }, of(n.x[0].v));
-        case 'sum': return n.x.slice(1).reduce((q, t) => (t.sign === '−' ? fxBin(q, of(t.v), '-', (x, y) => x - y) : fxBin(q, of(t.v), '+', (x, y) => x + y)), n.x[0].sign === '−' ? fxNeg(of(n.x[0].v)) : of(n.x[0].v));
-        default: throw bad(n); // (what is not typed to its end, an equation, a list, a unit …)
-      }
-    };
-    return of(window.QalcCore.tree.parse(s));
+  // ((2.2.1, S4 of handoff/plan/one-parser-221.md) what is typed in the numerical tools, read by the one parser (QalcCore.fx): the text for the engine (.src) and
+  // the tree of that text (.tree), from which the tool works out its own values: what is drawn, what the engine works out and what the calculator reads are one.
+  // log is the common logarithm (log10), said under the fields. null: nothing typed
+  const fxUnknown = (w) => SetErr('t.not-known-here.56a8fe', 'Not known here: {0}', 'ここでは使えません：{0}', A.toDisplay ? A.toDisplay(w) : w);
+  const fxBad = (t) => SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', clipT(t, 8));
+  function readTyped(src, vars, most) {
+    const typed = String(src), s = A.normalizeExpr ? A.normalizeExpr(typed) : A.toInternal(typed);
+    if (s.length > most) throw SetErr('t.up-to-letters.c4379a', 'Up to {0} letters', '{0} 文字までです', most);
+    const r = window.QalcCore.fx.readOf(s, vars);
+    if (r && !r.tree) throw fxBad(r.text || typed.trim());
+    return r;
   }
-  // the same function for the engine, from the same reading (fxParse), log as log10. ((2.2.1, FX-A) until then the text as typed, with log( and
-  // "log " changed by a search that missed 2log(x) and LOG(x): the exact value beside the numerical ones was that of another function)
-  const engFx = (src, vars) => { const f = fxParse(src, vars); return f ? f.src : ''; };
+  // a function of x (and y …) for the tables and the charts: the computer's own numbers (the answer itself is the engine's)
+  const fxWhole = (x) => Number.isInteger(x);
+  const FX_LANCZOS = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  function fxFactorial(n, step = 1) { let r = 1; for (let k = n; k > 1 && r < Infinity; k -= step) r *= k; return r; }
+  function fxGamma(z) {
+    if (fxWhole(z)) return z > 0 ? fxFactorial(z - 1) : NaN;
+    if (z < 0.5) return Math.PI / (Math.sin(Math.PI * z) * fxGamma(1 - z));
+    const t = z + 6.5; // num-ok: draw (Lanczos, 15 digits)
+    return Math.sqrt(2 * Math.PI) * Math.pow(t, (z - 0.5) / 2) * Math.exp(-t) * Math.pow(t, (z - 0.5) / 2) * FX_LANCZOS.reduce((s, c, i) => s + (i ? c / (z - 1 + i) : c), 0);
+  }
+  const fxGcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); if (!fxWhole(a) || !fxWhole(b)) return NaN; while (b) [a, b] = [b, a % b]; return a; };
+  const fxRounded = (x) => Math.sign(x) * Math.floor(Math.abs(x) + 0.5); // (a half away from 0)
+  // (b in a a whole number of times, but for the last digits of the computer's numbers: x rem (x/2590) is 0)
+  const fxDivides = (a, b) => { const q = a / b; return Math.abs(q - Math.round(q)) <= 1e-15 * Math.abs(q); };
+  // the functions by the names of the engine, as write.ts writes them, with how many values they take
+  const FX_ONE = Object.freeze({
+    sin: Math.sin, cos: Math.cos, tan: Math.tan, sec: (x) => 1 / Math.cos(x), csc: (x) => 1 / Math.sin(x), cot: (x) => 1 / Math.tan(x),
+    sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh, sech: (x) => 1 / Math.cosh(x), csch: (x) => 1 / Math.sinh(x), coth: (x) => 1 / Math.tanh(x),
+    sin1: Math.asin, cos1: Math.acos, tan1: Math.atan, sec1: (x) => Math.acos(1 / x), csc1: (x) => Math.asin(1 / x), cot1: (x) => Math.atan(1 / x),
+    sinh1: Math.asinh, cosh1: Math.acosh, tanh1: Math.atanh, sech1: (x) => Math.acosh(1 / x), csch1: (x) => Math.asinh(1 / x), coth1: (x) => Math.atanh(1 / x),
+    exp: Math.exp, exp2: (x) => Math.pow(2, x), exp10: (x) => Math.pow(10, x), ln: Math.log, log10: Math.log10, lg: Math.log10, log2: Math.log2, lb: Math.log2, sqrt: Math.sqrt, cbrt: Math.cbrt,
+    abs: Math.abs, floor: Math.floor, ceil: Math.ceil, round: fxRounded, trunc: Math.trunc, int: Math.trunc, sgn: Math.sign, gamma: fxGamma,
+    factorial: (x) => (fxWhole(x) && x >= 0 ? fxFactorial(x) : NaN)
+  });
+  const FX_TWO = Object.freeze({
+    log: (x, b) => Math.log(x) / Math.log(b), atan2: (y, x) => Math.atan2(y + 0, x + 0), mod: (a, b) => (fxDivides(a, b) ? 0 : a - b * Math.floor(a / b)), rem: (a, b) => (fxDivides(a, b) ? 0 : a % b), round: (x, n) => fxRounded(x * 10 ** n) / 10 ** n,
+    root: (x, n) => (!fxWhole(n) || n <= 0 ? NaN : x < 0 ? (n % 2 ? -Math.pow(-x, 1 / n) : NaN) : Math.pow(x, 1 / n))
+  });
+  const FX_MANY = Object.freeze({ max: Math.max, min: Math.min, gcd: (...x) => x.reduce(fxGcd), lcm: (...x) => x.reduce((a, b) => (a && b ? Math.abs(a * b) / fxGcd(a, b) : 0)) });
+  const FX_BIG = Object.freeze({ k: 1000, M: 1000000 });
+  const fxHas = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  // arcsin, asin, arsinh, asinh: the inverse of sin, sinh
+  const fxInverse = (name) => { const p = ['arc', 'ar', 'a'].find((q) => name.startsWith(q) && fxHas(FX_ONE, name.slice(q.length) + '1')); return p ? name.slice(p.length) + '1' : name; };
+  // the value of a tree that was written for the engine: names, numbers, brackets, × / + − ^, calls (each other form is written with these: 5%, 7 mod 3, 30°)
+  function fxValue(n, vars, typed) {
+    const unknown = (w) => { throw fxUnknown(w); }, bad = (t) => { throw fxBad(t || typed); };
+    const go = (x) => fxValue(x, vars, typed);
+    switch (n.k) {
+      case 'num': { const v = Number(n.text.replace('−', '-')); if (v !== v) bad(n.text); return () => v; } // num-ok: draw
+      case 'name': {
+        const name = n.name;
+        if (vars.includes(name)) return (at) => at[name];
+        const v = name === 'pi' || name === 'π' ? Math.PI : name === 'e' && n.as === 'const' ? Math.E : name === 'deg' ? Math.PI / 180 : NaN;
+        return v === v ? () => v : unknown(name);
+      }
+      case 'group': return go(n.x);
+      case 'neg': { const a = go(n.x); return (at) => -a(at); }
+      case 'pow': { const a = go(n.base), b = go(n.exp); return (at) => Math.pow(a(at), b(at)); }
+      case 'prod': {
+        // (2k, 3M: thousands and millions right after a number, as the engine takes them, and 2k² is (2k)²)
+        const big = (v) => (n.side && v.k === 'name' && v.as === 'word' && !vars.includes(v.name) && fxHas(FX_BIG, v.name) ? FX_BIG[v.name] : 0), L = [];
+        n.x.forEach((q, i) => {
+          const pow = q.v.k === 'pow', b = i && n.x[i - 1].v.k === 'num' ? big(pow ? q.v.base : q.v) : 0;
+          if (!b) { L.push({ op: q.op, v: go(q.v) }); return; }
+          const a = L.pop(), e = pow ? go(q.v.exp) : null;
+          L.push({ op: a.op, v: e ? (at) => Math.pow(a.v(at) * b, e(at)) : (at) => a.v(at) * b });
+        });
+        return L.reduce((a, q) => (a === null ? q.v : q.op === '×' ? (at) => a(at) * q.v(at) : q.op === '/' ? (at) => a(at) / q.v(at) : bad()), null);
+      }
+      case 'sum': return n.x.map((q) => ({ minus: q.sign === '−', v: go(q.v) })).reduce((a, q) => (a === null ? (q.minus ? (at) => -q.v(at) : q.v) : q.minus ? (at) => a(at) - q.v(at) : (at) => a(at) + q.v(at)), null);
+      case 'post': {
+        const a = go(n.x), step = n.op.length;
+        return /^!+$/.test(n.op) ? (at) => { const v = a(at); return fxWhole(v) && v >= 0 ? fxFactorial(v, step) : NaN; } : bad(n.op);
+      }
+      case 'call': {
+        const name = fxInverse(n.name), a = n.args.flatMap((x) => (x.k === 'matrix' && fxHas(FX_MANY, name) ? x.rows.flat() : [x])).map(go), // (max([1, x]))
+          v = a.length === 1 && fxHas(FX_ONE, name) ? FX_ONE[name] : null, w = a.length === 2 && fxHas(FX_TWO, name) ? FX_TWO[name] : null, l = a.length && fxHas(FX_MANY, name) ? FX_MANY[name] : null;
+        return v ? (at) => v(a[0](at)) : w ? (at) => w(a[0](at), a[1](at)) : l ? (at) => l(...a.map((f) => f(at))) : unknown(n.name);
+      }
+      default: return bad();
+    }
+  }
+  // vars: the names; the function takes them as { x: … }
+  const fxParse = (src, vars) => { const v = vars || ['x'], r = readTyped(src, v, 200); return r && fxValue(r.tree, v, String(src).trim()); };
+  const engFx = (src, vars) => { const r = readTyped(src, vars || ['x'], 200); return r ? r.src : ''; };
   // a tool of modes (kept: { m: the mode, v: { mode: its values } })
   function modeTool(id, title, modes, arg) {
     const p = toolPanel(id, title, (p) => {
@@ -5887,7 +5919,7 @@
     return p;
   }
   window.QIT.h = { A: () => A, T, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, oneLine, svg, num, keep, kept,
-    toolPanel, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, numParts, joinDigits, numList, exampleOf,
+    toolPanel, readTyped, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, numParts, joinDigits, numList, exampleOf,
     show, showN, form, modeTool, EXT };
 
   window.QIT.calc = function (kind, expr, api, dry) {

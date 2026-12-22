@@ -179,7 +179,9 @@ const digits = (s) => String(s).split(/ ≈ /).pop().replace(/[^0-9.]/g, '');
   await T.ctx.close();
   // AP06: before a restart, in a context of its own: e^π and ln(ans); then e^π, a restart and the first 1 + 1 timed; then e^π, a
   // restart and ln(ans) (each its own context: the line 1 + 1 would be the newest line, ans = 2)
-  const ctx3 = async (prec, pro, f) => { const X = await context(browser, { natural: false, auto_rates: false, precision: prec }); try { return await f(X, pro); } finally { await X.ctx.close(); } };
+  // (the time limit of these is 60 s: e^π with 200,000 digits takes 22 to 24 s on a PC as slow as the runners, over the 20 s of the setting, and AP06 is about the start
+  // and the digits kept, not about the speed; D-139, the reviewer 12-23)
+  const ctx3 = async (prec, pro, f) => { const X = await context(browser, { natural: false, auto_rates: false, precision: prec, time_limit: Math.max(60, TIME_LIMIT || 0) }); try { return await f(X, pro); } finally { await X.ctx.close(); } };
   const lnBefore = await ctx3(200000, true, async (X) => { await X.open(true); await X.calc('e^π'); return X.calc('ln(ans)'); });
   const t6 = await ctx3(200000, true, async (X) => { await X.open(true); await X.calc('e^π'); await X.open(true); const st = await X.sent(); return { st, f: await X.timed('1+1') }; });
   const a6 = await ctx3(200000, true, async (X) => { await X.open(true); await X.calc('e^π'); await X.open(true); const l = await X.calc('ln(ans)'); return { l, sent: await X.sent() }; });

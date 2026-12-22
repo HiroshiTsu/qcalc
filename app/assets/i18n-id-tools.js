@@ -2522,7 +2522,6 @@
     "t.the-sign-is-not-c-d-or-f.6d7067": "Tanda {0} bukan C, D, atau F",
     "t.up-to-letters.c4379a": "Paling banyak {0} karakter",
     "t.not-known-here-exp-ln-abs.0bafbe": "Tidak dikenal di sini: {0} (√ exp ln abs)",
-    "t.a-is-missing.2f8601": "Kurang “)”",
     "t.not-understood-at.6db5f9": "Tidak dipahami pada “{0}”",
     "t.a-base-is-a-whole-number.78e68e": "Basis adalah bilangan bulat 2 sampai 36",
     "t.from-base.2e0ba7": "Dari basis",
