@@ -1,5 +1,5 @@
 // (2.2.1, fix/refs-gate-221, RG-1) #n in a box of a tool is the answer of that line of the history, with the app's engine. Until then the engine
-// read # as the start of a comment and the box counted as 0, with no word. Lines: #1 10/4 = 2.5, #2 sin(1) (approximate)
+// read # as the start of a comment and the box counted as 0, with no word. Lines: #1 10/4 = 2.5, #2 sin(1) (approximate; degrees)
 //   RG01 the converter: #1 km, #1 + 1, #2 (its digits), #9 (no such line: said)
 //   RG02 a shape: the radius #1
 //   RG--  no page errors
@@ -36,7 +36,7 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
     await type(v);
     got[v] = await page.evaluate(() => { const q = Array.from(document.querySelectorAll('.panel.open')).pop(); return [q.querySelectorAll('.conv-row input')[1].value, q.querySelector('.geo-msg').textContent]; });
   }
-  check('RG01', 'the converter, km to mi', got['#1'][0] === '1.553428' && got['#1 + 1'][0] === '2.1747992' && got['#2'][0] === '0.52286582' && got['#9'][0] === '' && /#9/.test(got['#9'][1]), got);
+  check('RG01', 'the converter, km to mi', got['#1'][0] === '1.553428' && got['#1 + 1'][0] === '2.1747992' && got['#2'][0] === '0.010844423' && got['#9'][0] === '' && /#9/.test(got['#9'][1]), got);
   await open('flat'); await type('#1');
   const flat = await text();
   check('RG02', 'a circle of the radius #1', /19[.]63/.test(flat) && /Diameter 2 r = 5/.test(flat), flat.slice(200, 600));
