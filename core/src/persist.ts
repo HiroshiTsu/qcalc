@@ -30,7 +30,7 @@ export type Entry = {
   readonly rows?: { readonly [field: string]: RowKind };
 };
 /** The parts of "Reset everything…" and of the data file ("Export data…", "Read data…"). */
-export type Part = 'history' | 'notes' | 'settings' | 'study';
+export type Part = 'history' | 'notes' | 'defs' | 'settings' | 'study';
 /** The kind of a field of a row: a text in the engine's form, a text that is words, a flag, a number, a value as the page gives it. */
 export type RowKind = 'engine' | 'text' | 'flag' | 'count' | 'data';
 /** The page's number format now: its name (dec + group), and its two ways of writing a text typed (toInternal and toDisplay of app.js). */
@@ -54,7 +54,7 @@ export type Saved = {
 };
 
 const KINDS: readonly Kind[] = ['flag', 'count', 'text', 'data', 'expr', 'table'];
-const PARTS: readonly Part[] = ['history', 'notes', 'settings', 'study'];
+const PARTS: readonly Part[] = ['history', 'notes', 'defs', 'settings', 'study'];
 const ROW_KINDS: readonly RowKind[] = ['engine', 'text', 'flag', 'count', 'data'];
 const PART = /^[A-Za-z0-9_]+$/;
 
@@ -189,6 +189,9 @@ const CELL = new RegExp(CELL_WORDS, 'u');
  * page's calculation and for what is kept (PW-a).
  */
 export const cellWord = (text: string): boolean => CELL.test(text);
+// ((M4-5) the texts of the tools of IT that are not a number (with its unit) or numbers alone (1.5, 2.5; 3): kept as typed. The numbers are
+// kept with their format; two of the same sign in a row are an address, a date or a list with no spaces (10.0.0.1, 22.12.2026, 1,2,3)
+const TOOL_WORDS = '^(?!(?![^]*([.,])\\d+\\1\\d)(?=\\D*\\d)(?:[\\s\\d.,;()+−–-]+|\\s*[+−–-]?\\d*(?:[.,]\\d+)?(?:[eE][+−-]?\\d+)?\\s*[^\\d.,;:=|(){}\\[\\]\\n]*)$)';
 /**
  * Every key app.js saves (the page's registry: QalcCore.persist.registry(PAGE_KEYS)), with its kind and ((K8) its part of "Reset
  * everything…" and of the data file: a key added without them stops the tests).
@@ -227,6 +230,11 @@ export const PAGE_KEYS: { readonly [key: string]: Entry } = Object.freeze({
   'qalc.forms': t('settings', '*.vals.*'),
   // tables that keep their number format themselves: the statistics (fmt) and the tools (f, src, hold: toolSaved of app.js)
   'qalc.stats': k('table', 'settings', { own: 'fmt' }), 'qalc.tool.*': k('table', 'settings', { own: 'f' }),
+  // ((M4-5, the owner 12-22) the tools of IT (their boxes: { box: text }, or { m, v: { mode: { box: text } } }) and AR measuring; the sets
+  // named in the input field are with the variables
+  'qalc.it.setvars': k('data', 'defs'), 'qalc.it.code': k('text', 'settings'), 'qalc.it.stepsopen': k('flag', 'settings'),
+  'qalc.it.*': k('table', 'settings', { fields: Object.freeze(['*', 'v.*.*']), words: Object.freeze({ '*': TOOL_WORDS, 'v.*.*': TOOL_WORDS }) }),
+  'qalc.ar': t('settings', 'mat.own'),
   // ---- in neither the reset nor the data file: what was shown or tried once, the first starts, what is under way, the RPN stack, caches
   'qalc.ansFromPage': k('flag', null), 'qalc.defaults115': k('flag', null), 'qalc.hedittip': k('flag', null), 'qalc.moved112': k('flag', null),
   'qalc.natural122': k('flag', null), 'qalc.plot.ok': k('flag', null), 'qalc.plot3d.ok': k('flag', null), 'qalc.rev3dfree': k('flag', null),

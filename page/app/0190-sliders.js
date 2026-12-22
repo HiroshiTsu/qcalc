@@ -399,7 +399,7 @@
     else { const X = sub(C.x), Y = sub(C.y); expr = what === 'area' ? `abs(integrate(((${X}) × diff(${Y}, x) − (${Y}) × diff(${X}, x)) / 2, ${a}, ${b}))` : `integrate(sqrt(diff(${X}, x)^2 + diff(${Y}, x)^2), ${a}, ${b})`; }
     if (what === 'area' && C.kind === 'param' && crossesItself(C)) { out.textContent = tr('t.area-the-line-crosses-itself.079247', 'Area: the line crosses itself, so no area is given', '面積：線が自分と交わるので出しません'); return; }
     out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { angle: 'rad', grouping: false }, what === 'len' ? { approx: 'approx', precision: 12 } : {}), timeout: 5000 });
+    const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ angle: 'rad', grouping: false }, what === 'len' ? { approx: 'approx', precision: 12 } : {}), timeout: 5000 });
     const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
     const name = what === 'area' ? tr('t.area.2745de', 'Area', '面積') : tr('t.length.3bade3', 'Length', '長さ');
     out.textContent = !r.ok || r.timeout || err || !r.result || /integrate|diff/.test(r.result) ? name + tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした') : shortValue(name, resultText(r), r.approx); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
@@ -730,7 +730,7 @@
   }
   // the exact text of a result, as an expression (the part before ≈ or "="), or ''
   async function exactText(expr) {
-    const a = await askEngine(expr, Object.assign(engineOpts(), { grouping: false }), 3000);
+    const a = await askEngine(expr, engineOpts.value({ grouping: false }), 3000);
     return a.ok ? a.text.split(' ≈ ')[0].split(' = ')[0].trim() : '';
   }
   // after a graph was drawn: the marks, the area, the tangent asked for by openPlotWith

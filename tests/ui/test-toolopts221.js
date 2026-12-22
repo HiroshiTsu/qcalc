@@ -12,13 +12,13 @@
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
 const C = counter('TO');
-const SETS = { A: { angle: 'rad', max_decimals: -1 }, B: { angle: 'deg', max_decimals: 1, complex: false } };
+const SETS = { A: { angle: 'rad', max_decimals: -1 }, B: { angle: 'deg', max_decimals: 1, precision: 4, complex: false } };
 
 // a mode of a tool with some values (by the place of its boxes): what it shows, once it stays the same
 const shown = (H, mode, vals) => H.page.evaluate(async ([mode, vals]) => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const p = Array.from(document.querySelectorAll('.panel.open')).pop();
-  if (mode) { const c = p.querySelector('.it-mode[data-k="' + mode + '"]'); if (!c) return 'no mode ' + mode; c.click(); await wait(100); }
+  if (mode) { const c = p.querySelector('.it-mode[data-k="' + mode + '"]'), s = p.querySelector('.it-mode-pick'); if (c) c.click(); else if (s) { s.value = mode; s.dispatchEvent(new Event('change', { bubbles: true })); } else return 'no mode ' + mode; await wait(100); }
   const boxes = Array.from(p.querySelectorAll('input, textarea')).filter((i) => i.offsetParent);
   for (const [i, v] of Object.entries(vals || {})) { boxes[i].value = v; boxes[i].dispatchEvent(new InputEvent('input', { bubbles: true })); }
   await wait(450);
@@ -40,14 +40,14 @@ const shown = (H, mode, vals) => H.page.evaluate(async ([mode, vals]) => {
       for (const id of ids) {
         try { await H.tool(id); } catch (e) { G.all[id] = 'not opened'; continue; }
         await sleep(600);
-        const modes = await H.page.evaluate(() => Array.from(Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('.it-mode[data-k]')).map((x) => x.dataset.k));
+        const modes = await H.page.evaluate(() => Array.from(Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('.it-mode[data-k], .it-mode-pick option')).map((x) => x.dataset.k || x.value));
         for (const m of modes.length ? modes : ['']) G.all[id + (m ? '.' + m : '')] = await shown(H, m);
         if (id === 'linalg') {
           G.num.root = await shown(H, 'root', { 0: 'cos(x) - x' });
           G.num.integ = await shown(H, 'integ', { 0: 'sin(x)' });
           G.num.euler = await shown(H, 'euler', { 0: 'sin(x)' });
         }
-        if (id === 'ml') G.num.gd = await shown(H, 'gd', { 0: 'sin(x)', 1: '1' });
+        if (id === 'ml') G.num.gd = await shown(H, 'gd', { 0: 'sin(x) + 1.2345678x^2', 1: '1' });
         if (id === 'pcm') G.num.pcm = await shown(H, '', { 3: '1.23456 s' });
       }
       await H.ctx.close();
@@ -64,7 +64,5 @@ const shown = (H, mode, vals) => H.page.evaluate(async ([mode, vals]) => {
   } catch (e) { C.check('TO..', String(e && e.stack || e).slice(0, 500), false); }
   C.check('TO--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();
-  // (what the tools keep, qalc.it.*, is not registered yet: M4-5 of handoff/reviews/qcalc-impl4-all.md; this test is about the values)
-  for (const k of Array.from(C.unregistered)) if (k.startsWith('qalc.it.')) C.unregistered.delete(k);
   C.done();
 })();

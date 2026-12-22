@@ -165,7 +165,7 @@
       if ([a, b, c].some((v) => v === null || !isFinite(v))) continue;
       const d0 = b - a, d1 = c - b;
       if ((d0 > 0 && d1 < 0) || (d0 < 0 && d1 > 0)) {
-        const r = df && !/diff\(/.test(df) ? await Bridge.send('calc', { expr: `secantsolve(${df}, ${engineNum(f.x[k - 1])}, ${engineNum(f.x[k + 1])})`, opts: Object.assign(engineOpts(), { precision: 16, approx: 'approx', grouping: false }), timeout: 1500 }) : {};
+        const r = df && !/diff\(/.test(df) ? await Bridge.send('calc', { expr: `secantsolve(${df}, ${engineNum(f.x[k - 1])}, ${engineNum(f.x[k + 1])})`, opts: engineOpts.value({ precision: 16, approx: 'approx', grouping: false }), timeout: 1500 }) : {};
         if (!live()) { gone(); return; }
         let x = r.ok && r.result ? Number(numberPart(r.result)) : NaN;
         if (!isFinite(x) || x < f.x[k - 1] - (f.x[k + 1] - f.x[k - 1]) || x > f.x[k + 1] + (f.x[k + 1] - f.x[k - 1])) x = f.x[k];

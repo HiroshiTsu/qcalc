@@ -861,7 +861,7 @@
       if (!engineReady) return;
       CF.nodes.res.textContent = '…';
       if (await previewRefs(expr, CF.nodes, () => CF.gen.current(seq) && !!CF.id)) { revealResult(); return; } // ((2.2.1, FM-2) #n in a box
-      const r = await Bridge.send('calc', { expr, opts: engineOpts(), timeout: 1500, max_chars: 20000 });
+      const r = await Bridge.send('calc', { expr, opts: engineOpts(), timeout: 1500, max_chars: 20000 }); // digits-ok: only shown (the preview of the form)
       if (!CF.gen.current(seq) || !CF.id) return;
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null, undone = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr) : '';
       CF.nodes.msg.className = 'cf-msg error';
@@ -1390,7 +1390,7 @@
   async function markFaultyBox(seq) {
     const ks = CF.order.filter((k) => { const t = boxText(k); return t && !NUM_RE.test(t) && !(k === 'v'); }).slice(0, 12);
     for (const k of ks) {
-      const r = await Bridge.send('calc', { expr: boxText(k), opts: engineOpts(), timeout: 800 });
+      const r = await Bridge.send('calc', { expr: boxText(k), opts: engineOpts(), timeout: 800 }); // digits-ok: only whether it has an error
       if (!CF.gen.current(seq) || !CF.id) return;
       if (r.ok && !r.timeout && (r.messages || []).some((m) => m.type === 'error') && CF.boxes[k]) { CF.boxes[k].classList.add('bad'); return; }
     }
@@ -1429,7 +1429,7 @@
   }
   // the numbers in a result ("[4/5; 7/5] = [0.8; 1.4]", "[3  2]", "x = 2"), or null
   async function resultNumbers(expr) {
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 12, grouping: false }), timeout: 3000 });
+    const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ approx: 'approx', precision: 12, grouping: false }), timeout: 3000 });
     if (!r.ok || !r.result || /\bi\b|undefined|solve/.test(r.result)) return null;
     const t = r.result.split(' ≈ ').pop().split(' = ').pop().trim();
     const m = parseMatrix(t);

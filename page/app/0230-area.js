@@ -331,12 +331,12 @@
     const fe = f.expr, ge = g ? g.expr : '0';
     // exact crossing points when the engine can solve the equation
     let exact = [];
-    const rs = await Bridge.send('calc', { expr: `solve((${fe}) = (${ge}))`, opts: Object.assign(engineOpts(), { precision: 15, grouping: false }), timeout: 1500 });
+    const rs = await Bridge.send('calc', { expr: `solve((${fe}) = (${ge}))`, opts: engineOpts.value({ precision: 15, grouping: false }), timeout: 1500 });
     if (rs.ok && rs.result && !/solve\(/.test(rs.result)) exact = splitRoots(rs.result);
     for (const p of pts) {
       const e = exact.find((r) => Math.abs(r.v - p.x) < Math.max(1e-6, Math.abs(p.x) * 1e-6) || (Math.abs(r.v - p.x) < (p.hi - p.lo)));
       if (e) { p.text = e.text; p.x = e.v; continue; }
-      const r = await Bridge.send('calc', { expr: `secantsolve((${fe}) − (${ge}), ${engineNum(p.lo)}, ${engineNum(p.hi)})`, opts: Object.assign(engineOpts(), { precision: 16, approx: 'approx', grouping: false }), timeout: 1500 });
+      const r = await Bridge.send('calc', { expr: `secantsolve((${fe}) − (${ge}), ${engineNum(p.lo)}, ${engineNum(p.hi)})`, opts: engineOpts.value({ precision: 16, approx: 'approx', grouping: false }), timeout: 1500 });
       const v = r.ok && r.result ? Number(numberPart(r.result)) : NaN;
       p.x = isFinite(v) ? v : p.x;
       // 10 digits read well in the boxes for a and b (the area hardly changes: f − g is 0 there)
@@ -430,7 +430,7 @@
     const g = areaG(), key = areaKey(), live = () => areaKey() === key; // (another range or other functions meanwhile: that run writes, 1.12.0)
     if (!shadeOnly) { U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); U.areaKey = ''; U.ins.hidden = true; }
     // the limits as numbers, for the shading and to find the crossing points between them
-    const lim = await Bridge.send('calc', { expr: `[${a}, ${b}]`, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false }), timeout: 1500 });
+    const lim = await Bridge.send('calc', { expr: `[${a}, ${b}]`, opts: engineOpts.value({ approx: 'approx', precision: 15, grouping: false }), timeout: 1500 });
     const nums = lim.ok && lim.result ? (parseMatrix(numberPartVec(lim.result)) || { rows: [[]] }).rows[0].map((x) => Number(x.replace(/−/g, '-'))) : [];
     // f − g keeps its sign between crossing points: the area is the sum of |∫(f − g)| over those
     // pieces, which the engine can often give exactly (with abs() inside it often cannot)

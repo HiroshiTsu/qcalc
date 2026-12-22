@@ -7,11 +7,11 @@
   // and length in degrees too); polar coordinates go round a full turn in that unit (2π, 360° or
   // 400 gradians) and are scaled to radians by 2π / (full turn).
   // (feature/screen-digits: the values of the graph are calculated with the digits shown + 4, 12 when recommended, 24 at most)
-  const iOpts = (more) => Object.assign(engineOpts(), { grouping: false, precision: digitsPrecision('graph') }, iRad ? { angle: 'rad' } : {}, more || {});
+  const iOpts = (more) => engineOpts.value({ grouping: false, precision: digitsPrecision('graph') }, iRad ? { angle: 'rad' } : {}, more || {});
   // ((1.18.1) while the solid of a parametric or polar line is worked out: its parameter is in radians, as when it is drawn)
   let iRad = 0;
   // (the samples of the curves and surfaces stay with the precision of the settings: they are doubles anyway)
-  const sampleOpts = (more) => Object.assign(engineOpts(), { grouping: false }, more || {});
+  const sampleOpts = (more) => engineOpts.value({ grouping: false }, more || {});
   const fullTurn = () => ({ deg: '360', gra: '400' })[S.angle] || '2π';
   // x and y of an expression replaced by other expressions; "2xy" (x times y) counts too
   function subXY(expr, xs, ys) {

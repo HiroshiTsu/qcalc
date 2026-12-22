@@ -947,7 +947,7 @@ The formulas:
 
 ## steps | Steps of the working
 :what: The working of a calculation, line by line, each line with its reason: linear equations (clearing the fractions, removing the parentheses, moving and collecting the terms, dividing, and the check), quadratic equations in three ways ([[Factoring]], [[Quadratic formula]], [[Completing the square]]), derivatives (the sum, a constant factor, the product, quotient and chain rules, and the table of derivatives), and from 1.22 fractions (a common denominator, reducing, dividing by a fraction), expanding and factoring polynomials (each term by each term, the formulas, the common factor, the two numbers, the factor theorem) and integrals (the sum and a constant factor, the table of integrals, a substitution u = ax + b, integration by parts, definite integrals with their limits).
-:step: Calculate an equation such as `2(x − 3) = x + 4` or a derivative such as `diff(x^2 × sin(x), x)`.
+:step: Calculate an equation such as `2(x − 3) = x + 4` or a derivative such as `diff(x^2 × ln(x))`.
 :step: Tap [[Steps]] in the row under the answer, or [[Steps of the working]] in the ⋯ of its line of the history.
 :step: The first line shows. [[Next line]] shows one more; [[Show all]] shows them all. For a quadratic equation, choose the way of solving at the top.
 :step: [[Keep in the history]] keeps each line (worked out by the engine, with its reason as the note); [[Send to the notes]] puts them in the calculation notes.

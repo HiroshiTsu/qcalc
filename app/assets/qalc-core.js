@@ -1080,7 +1080,7 @@ return Object.freeze({ scan, outsideTexts, mapOutsideTexts, defName, namesIn, re
 core.persist = (function () {
 var LINE_KINDS = core.history.ROW_KINDS;
 const KINDS = ['flag', 'count', 'text', 'data', 'expr', 'table'];
-const PARTS = ['history', 'notes', 'settings', 'study'];
+const PARTS = ['history', 'notes', 'defs', 'settings', 'study'];
 const ROW_KINDS = ['engine', 'text', 'flag', 'count', 'data'];
 const PART = /^[A-Za-z0-9_]+$/;
 const isKept = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && x.kept === 1 && typeof x.nf === 'string';
@@ -1234,6 +1234,7 @@ const COMMENT = '^\\s*(#(?![\\d?])|\\/\\/)';
 const CELL_WORDS = COMMENT + '|^[^0-9０-９]*$|^(?=[\\p{L}\\d\\s.,:]*$)([^]*[^\\d.])?(?!\\d{1,3}(\\.\\d{3})+(?![\\d.]))\\d+(\\.\\d+){2,}';
 const CELL = new RegExp(CELL_WORDS, 'u');
 const cellWord = (text) => CELL.test(text);
+const TOOL_WORDS = '^(?!(?![^]*([.,])\\d+\\1\\d)(?=\\D*\\d)(?:[\\s\\d.,;()+−–-]+|\\s*[+−–-]?\\d*(?:[.,]\\d+)?(?:[eE][+−-]?\\d+)?\\s*[^\\d.,;:=|(){}\\[\\]\\n]*)$)';
 const PAGE_KEYS = Object.freeze({
     'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('data', 'history'),
     'qalc.memory': k('data', 'history'), 'qalc.ansnos': k('data', 'history'), 'qalc.histimport': k('count', 'history', { file: false }),
@@ -1259,6 +1260,9 @@ const PAGE_KEYS = Object.freeze({
     'qalc.profile': t('settings', 'shrink', 'rows.*.*', 'inner.*.*', 'dv'), 'qalc.sections': t('settings', 'rows.*.*', 'a', 'b', 'grid.*.*'),
     'qalc.forms': t('settings', '*.vals.*'),
     'qalc.stats': k('table', 'settings', { own: 'fmt' }), 'qalc.tool.*': k('table', 'settings', { own: 'f' }),
+    'qalc.it.setvars': k('data', 'defs'), 'qalc.it.code': k('text', 'settings'), 'qalc.it.stepsopen': k('flag', 'settings'),
+    'qalc.it.*': k('table', 'settings', { fields: Object.freeze(['*', 'v.*.*']), words: Object.freeze({ '*': TOOL_WORDS, 'v.*.*': TOOL_WORDS }) }),
+    'qalc.ar': t('settings', 'mat.own'),
     'qalc.ansFromPage': k('flag', null), 'qalc.defaults115': k('flag', null), 'qalc.hedittip': k('flag', null), 'qalc.moved112': k('flag', null),
     'qalc.natural122': k('flag', null), 'qalc.plot.ok': k('flag', null), 'qalc.plot3d.ok': k('flag', null), 'qalc.rev3dfree': k('flag', null),
     'qalc.revhint': k('flag', null), 'qalc.shape3dfree': k('flag', null), 'qalc.angle221': k('flag', null),

@@ -192,8 +192,15 @@
   }
   // a value of f: { shown, copy, num } (shown as in the history: ≈ for an approximation; num for the graph and the statistics), or
   // { none: true } when there is no real value there
+  // ((2.2.1, VO-a) worked out with every decimal place: num and copy go on to the statistics, the graph, the notes and a file. Until then with
+  // "Maximum decimal places" 2 they got 1/300 as 0. Only shown is in the decimal places set (vtShown)
+  const vtAsk = (expr, opts) => Bridge.send('calc', { expr, opts, timeout: 4000 });
+  async function vtShown(expr, r) {
+    const o = engineOpts(), q = o.max_decimals >= 0 ? await vtAsk(expr, o) : r; // num-ok: count
+    return q && q.ok && q.result && !q.timeout ? q : r;
+  }
   async function vtValue(f, x) {
-    const ask = () => Bridge.send('calc', { expr: `(${f}) where x = (${x})`, opts: engineOpts(), timeout: 4000 });
+    const expr = `(${f}) where x = (${x})`, ask = () => vtAsk(expr, engineOpts.value());
     let r = await ask();
     // ((2.0.0, the review of 12-06, 5) after a row that took too long the engine starts again: the next row had no answer and showed "no
     // real value"; it is asked again a little later)
@@ -205,7 +212,7 @@
     if (t && (msgs.some((m) => /overflow/i.test(m.text || '')) || /\^\(?[−-]?\d{5,}/.test(t.split(/ [≈=] /).pop()))) return { none: true, slow: true, big: true };
     if (!t || msgs.some((m) => m.type === 'error' || /division by zero|undefined/i.test(m.text || '')) || /∞|undefined|nan|\/ 0\b/i.test(t) ||
       /(^|[^\p{L}_])i($|[^\p{L}_])/u.test(t) || /(^|[^\p{L}_])x($|[^\p{L}_])/u.test(t)) return { none: true };
-    const shown = resultText(r).replace(/^= /, '');
+    const shown = resultText(await vtShown(expr, r)).replace(/^= /, '');
     const plain = (v) => ungroupText(displayText(v)).trim();
     const ap = t.split(/ [≈=] /);
     const copy = plain(ap[ap.length - 1].replace(/^≈\s*/, ''));
@@ -289,10 +296,10 @@
           // (the x of a decimal step: as typed, with "−"; of π/6 and the like: as the engine writes it, = and ≈ as in the history)
           let xShown = groupText(toDisplay(X.xs[i])).replace(/^-/, '−'), xNum = Number(X.xs[i]), xCopy = decSign(X.xs[i]);
           if (!X.exact) {
-            const r = await Bridge.send('calc', { expr: X.xs[i], opts: engineOpts(), timeout: 3000 });
+            const r = await vtAsk(X.xs[i], engineOpts.value());
             if (!live()) return;
             const t = r && r.ok ? String(r.result || '') : '';
-            xShown = t ? resultText(r).replace(/^= /, '') : toDisplay(X.xs[i]);
+            xShown = t ? resultText(await vtShown(X.xs[i], r)).replace(/^= /, '') : toDisplay(X.xs[i]);
             xNum = Number(numberPart(t));
             xCopy = t ? ungroupText(displayText(t.split(/ [≈=] /).pop().replace(/^≈\s*/, ''))).trim() : String(xNum);
           }

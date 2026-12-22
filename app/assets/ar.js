@@ -29,13 +29,13 @@
   }
   function data() {
     if (!D) {
-      const s = A.store.get('qalc.ar', null) || {};
+      const s = A.store.kept('qalc.ar', null) || {};
       D = { mode: MODES.indexOf(s.mode) >= 0 ? s.mode : 'dist', units: s.units === 'imperial' || s.units === 'metric' ? s.units : defaultUnits(),
         mat: s.mat && typeof s.mat.k === 'string' ? { k: s.mat.k, own: String(s.mat.own || '').slice(0, 40) } : { k: 'wood', own: '' }, last: validLast(s.last) };
     }
     return D;
   }
-  const save = () => A.store.set('qalc.ar', D);
+  const save = () => A.store.persist('qalc.ar', D);
   const imp = () => data().units === 'imperial';
   const dec = () => A.dec();
   const withDec = (s) => (dec() === ',' ? String(s).replace('.', ',') : String(s));
@@ -316,7 +316,11 @@
   window.QAR = {
     open(api) {
       A = api;
-      const p = A.panel('ar', T('t.ar-measuring-camera.fe2c6d', 'AR measuring (camera)', 'AR 計測（カメラ）'), (pp) => build(pp));
+      const p = A.panel('ar', T('t.ar-measuring-camera.fe2c6d', 'AR measuring (camera)', 'AR 計測（カメラ）'), (pp) => {
+        build(pp);
+        // ((2.2.1, M4-5) another number format: the density typed is read again from what is kept
+        A.store.onFormat('qalc.ar', () => null, () => { D = null; build(pp); });
+      });
       S.p = p;
       S.polls = 0;
       check();

@@ -947,7 +947,7 @@ Rumus-rumusnya:
 
 ## steps | Langkah pengerjaan
 :what: Pengerjaan suatu perhitungan, baris demi baris, setiap baris dengan alasannya: persamaan linear (menghilangkan pecahan, membuka kurung, memindah dan mengumpulkan suku, membagi, dan pemeriksaan), persamaan kuadrat dengan tiga cara ([[Factoring]], [[Quadratic formula]], [[Completing the square]]), turunan (aturan jumlah, faktor konstan, aturan hasil kali, hasil bagi, dan rantai, serta tabel turunan), dan sejak 1.22 pecahan (penyebut yang sama, penyederhanaan, pembagian dengan pecahan), penjabaran dan pemfaktoran polinomial (setiap suku dikali setiap suku, rumus-rumus, faktor persekutuan, dua bilangan, teorema faktor) serta integral (aturan jumlah dan faktor konstan, tabel integral, substitusi u = ax + b, integral parsial, integral tentu beserta batasnya).
-:step: Hitung persamaan seperti `2(x − 3) = x + 4` atau turunan seperti `diff(x^2 × sin(x); x)`.
+:step: Hitung persamaan seperti `2(x − 3) = x + 4` atau turunan seperti `diff(x^2 × ln(x))`.
 :step: Ketuk [[Steps]] di baris di bawah jawaban, atau [[Steps of the working]] di ⋯ barisnya di riwayat.
 :step: Baris pertama tampil. [[Next line]] menampilkan satu baris lagi; [[Show all]] menampilkan semuanya. Untuk persamaan kuadrat, pilih cara penyelesaiannya di atas.
 :step: [[Keep in the history]] menyimpan setiap baris (dihitung mesin, dengan alasannya sebagai catatan); [[Send to the notes]] memasukkannya ke catatan perhitungan.

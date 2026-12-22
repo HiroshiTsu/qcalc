@@ -947,7 +947,7 @@ As fórmulas:
 
 ## steps | Passo a passo das contas
 :what: As contas de um cálculo, linha por linha, cada linha com seu motivo: equações do 1º grau (tirar as frações, tirar os parênteses, mover e juntar os termos, dividir, e a verificação), equações do 2º grau de três jeitos ([[Factoring]], [[Quadratic formula]], [[Completing the square]]), derivadas (a soma, um fator constante, as regras do produto, do quociente e da cadeia, e a tabela de derivadas), e desde a 1.22 frações (um denominador comum, a simplificação, a divisão por uma fração), expansão e fatoração de polinômios (cada termo por cada termo, os produtos notáveis, o fator comum, os dois números, o teorema do fator) e integrais (a soma e um fator constante, a tabela de integrais, uma substituição u = ax + b, integração por partes, integrais definidas com seus limites).
-:step: Calcule uma equação como `2(x − 3) = x + 4` ou uma derivada como `diff(x^2 × sin(x); x)`.
+:step: Calcule uma equação como `2(x − 3) = x + 4` ou uma derivada como `diff(x^2 × ln(x))`.
 :step: Toque em [[Steps]] na linha embaixo da resposta, ou em [[Steps of the working]] no ⋯ da linha dela no histórico.
 :step: A primeira linha aparece. [[Next line]] mostra mais uma; [[Show all]] mostra todas. Para uma equação do 2º grau, escolha no topo o jeito de resolver.
 :step: [[Keep in the history]] guarda cada linha (calculada pelo motor, com seu motivo como nota); [[Send to the notes]] as coloca nas notas de cálculo.

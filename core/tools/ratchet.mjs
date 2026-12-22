@@ -536,6 +536,37 @@ function exprRegex() {
   })(sf);
   return out;
 }
+// ((2.2.1, M4-4 of handoff/reviews/qcalc-impl4-all.md) looseOpts: a value asked with the settings of the calculator's own line, which
+// change it (in degrees ∫₀¹ sin x dx was 0.0087 in a tool; with 2 decimal places 1/300 was 0 in the statistics):
+//   a tool's script   every engineOpts(): the settings of its requests come from engOpts (it.js) alone
+//   app.js            Object.assign(engineOpts(), { … grouping … }), the form of an answer that is read by the page, with no max_decimals
+//                     in it: a value taken further is asked with engineOpts.value({ … }) (0060). An answer shown as the user set it, not
+//                     read further: "// digits-ok: <why>" on the line
+const DIGITS_OK = /\/\/\s*digits-ok:\s*\S/;
+function looseOpts() {
+  const { sf, lines } = parse(FILE);
+  const out = [];
+  const isOpts = (e) => ts.isCallExpression(e) && (ts.isIdentifier(e.expression) ? e.expression.text === 'engineOpts' : ts.isPropertyAccessExpression(e.expression) && e.expression.name.text === 'engineOpts');
+  const has = (o, name) => ts.isObjectLiteralExpression(o) && o.properties.some((p) => p.name && p.name.getText(sf) === name);
+  (function walk(n, inOwn) {
+    const own = inOwn || (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.name.text === 'engOpts')
+      || (ts.isBinaryExpression(n) && n.left.getText(sf) === 'engineOpts.value');
+    let hit = false;
+    if (!own && FILE !== 'app.js' && isOpts(n)) hit = true;
+    if (!own && FILE === 'app.js' && ts.isCallExpression(n) && n.expression.getText(sf) === 'Object.assign' && n.arguments.length > 1 && isOpts(n.arguments[0])) {
+      const rest = n.arguments.slice(1);
+      hit = rest.some((o) => has(o, 'grouping')) && !rest.some((o) => has(o, 'max_decimals'));
+    }
+    // ((VO-a) a calculation asked with the bare settings, { expr, opts: engineOpts() }: its answer is only shown, or marked why it may be)
+    if (!own && FILE === 'app.js' && ts.isPropertyAssignment(n) && n.name.getText(sf) === 'opts' && isOpts(n.initializer) && has(n.parent, 'expr')) hit = true;
+    if (hit) {
+      const l = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line;
+      if (!DIGITS_OK.test(lines[l])) out.push({ line: l + 1, what: n.getText(sf).slice(0, 90) + ' in ' + ownerName(n, sf) });
+    }
+    ts.forEachChild(n, (c) => walk(c, own));
+  })(sf, false);
+  return out;
+}
 const LATE_MUTATORS = /^(push|pop|shift|unshift|splice|sort|reverse|fill|copyWithin|set|add|delete|clear)$/;
 function lateWrites() {
   const { sf, lines } = parse(FILE);
@@ -725,7 +756,7 @@ const javaClock = () => javaFind(/\bSystem\s*\.\s*currentTimeMillis\b/g, /\/\/\s
 // under (app.js when none).
 // ((2.2.1, T8 of appendix D) the kinds counted in every script of QCalc's own, one count for each file: the limit of a script is its count
 // of 12-22 (ab9aecb1), made to go down as its faults are taken out; a new script starts at 0
-const SPREAD = [['latest', handSeq], ['clock', rawTime], ['engine', rawAsks], ['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['numCompare', numCompare], ['exprRegex', exprRegex]];
+const SPREAD = [['latest', handSeq], ['clock', rawTime], ['engine', rawAsks], ['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['numCompare', numCompare], ['exprRegex', exprRegex], ['looseOpts', looseOpts]];
 const APP_KINDS = [['rowLists', rowLists], ['testTree', testTree, 'tests'], ['javaCatches', javaCatches, 'java'], ['javaClock', javaClock, 'java']];
 const KINDS = ['numbers', 'syntax', 'shared', 'stores'].concat(SPREAD.map(([k]) => k), APP_KINDS.map(([k]) => k), ['testTexts', 'texts', 'orphans', 'tools']);
 // (kinds that must be 0 everywhere; tools: written to the limits file never, as before)

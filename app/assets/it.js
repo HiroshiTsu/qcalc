@@ -85,11 +85,11 @@
       cur = k;
       box.textContent = langs.find((x) => x[0] === k)[2];
       for (const c of chips.children) c.setAttribute('aria-selected', String(c.dataset.k === k));
-      try { A.store.set('qalc.it.code', k); } catch (e) { }
+      A.store.persist('qalc.it.code', k);
     };
     for (const [k, label] of langs) chips.append(A.tapButton({ class: 'chip it-code-chip', type: 'button', role: 'tab', 'data-k': k, text: label }, () => pick(k)));
     const copy = A.tapButton({ class: 'btn it-copy', type: 'button', text: T('t.copy.af74f7', 'Copy', 'コピー') }, () => { A.copyText(box.textContent); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); });
-    const want = A.store.get('qalc.it.code', '');
+    const want = A.store.kept('qalc.it.code', '');
     pick(langs.some((x) => x[0] === want) ? want : langs[0][0]);
     return el('div', { class: 'it-codebox' }, chips, box, copy);
   }
@@ -120,10 +120,20 @@
   // a number as shown on the page (the decimal comma)
   const num = (x) => A.decSign(String(x));
   // the inputs kept between visits of a tool
-  const keep = (k, o) => { try { A.store.set('qalc.it.' + k, o); } catch (e) { } };
-  const kept = (k) => { try { return A.store.get('qalc.it.' + k, null); } catch (e) { return null; } };
-  // a tool's panel: built once, then shown again with what it had
-  function toolPanel(id, title, build) { return A.panel('it-' + id, title, build); }
+  // ((2.2.1, M4-5) registered as what the page keeps (persist.ts, qalc.it.*): in Reset everything and the data file, a number with its format)
+  const keep = (k, o) => A.store.persist('qalc.it.' + k, o);
+  const kept = (k) => A.store.kept('qalc.it.' + k, null);
+  // a tool's panel: built once, then shown again with what it had; ((2.2.1, M4-5) built again from what is kept after another number format
+  // is chosen: at once when it is on screen, else when it is opened)
+  function toolPanel(id, title, build) {
+    const again = (p) => { p.oldForm = false; p.body.textContent = ''; build(p); };
+    const p = A.panel('it-' + id, title, (p) => {
+      build(p);
+      A.store.onFormat('qalc.it.' + id, () => null, () => { if (p.node.classList.contains('open')) again(p); else p.oldForm = true; });
+    });
+    if (p.oldForm) again(p);
+    return p;
+  }
 
   // ================================================================ 1. sets
   // Values: a set is { set: Map(key → element) }, an element { k, t } (k: the key that makes it the same, t: as written), a number or
@@ -3893,9 +3903,9 @@
   // also the bit rate, the sampling period 1/fs, the levels 2ⁿ and the sampling theorem (fs > 2 fmax). Every number is worked out by the engine.
   const PCM_LIM = { f: 1e12, t: 1e9, n: 64, ch: 1024 };
   // the settings of a request of the tools ((2.2.1, fix/tool-opts-221) not those of the calculator's own line where they change the value:
-  // angles in radians, as the tools' own JavaScript works, every decimal place, complex numbers as a + bi. Until then in degrees, where a
+  // angles in radians, as the tools' own JavaScript works, every decimal place, 30 digits (TO-a), complex numbers as a + bi. Until then in degrees, where a
   // new phone starts, ∫₀¹ sin x dx was "exact 0.0087", and with 1 decimal place 1.23456 s was 1.2 s. The digits shown are each tool's own)
-  const engOpts = (o) => Object.assign(A.engineOpts(), { angle: 'rad', max_decimals: -1, complex: 'rect' }, o);
+  const engOpts = (o) => Object.assign(A.engineOpts(), { angle: 'rad', max_decimals: -1, precision: 30, complex: 'rect' }, o);
   // the engine: a value as a decimal (internal), approx when it is not exact
   async function eng(expr) {
     const r = await A.Bridge.send('calc', { expr, opts: engOpts({ approx: 'auto', fraction: 'decimal', base: 10, grouping: false, notation: 'auto', precision: 30, units: 'none' }), timeout: 3000 });

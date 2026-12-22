@@ -374,7 +374,7 @@
     if (/^[\d.]+$/.test(t)) return '';
     const txt = t + ')'.repeat(sc.open);
     const val = async (e) => {
-      const r = await Bridge.send('calc', { expr: e, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 12, grouping: false, base: 10 }), timeout: 1500 });
+      const r = await Bridge.send('calc', { expr: e, opts: engineOpts.value({ approx: 'approx', precision: 12, grouping: false, base: 10 }), timeout: 1500 });
       if (!r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
       const m = /^(?:≈\s*)?([−-]?(?:\d+\.?\d*|\.\d+)(?:E[−+-]?\d+)?)\s*(.*)$/.exec(r.result.replace(/[\u202f\u2009]/g, '').trim());
       return m ? { n: Number(m[1].replace(/−/g, '-')), unit: m[2].trim() } : null;

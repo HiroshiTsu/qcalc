@@ -117,8 +117,9 @@
   // ((2.2.1, fix/persist-words-221, UP-2) what 2.2.0 and before kept of them has no format: it is as it was typed in the format of the first
   // start of this version, and kept with it then (as fmt0 and fmt above), so that a later change of the format writes it in the new one. The
   // form of the keys written since is seen without reading them (a large memo is not read twice at each start).
-  // Here and not above: toInternal needs GROUP_DOTS and isDigit. Each key on its own (PW-b): one that throws does not leave the others out
-  for (const k of store.saved.keys()) {
+  // Here and not above: toInternal needs GROUP_DOTS and isDigit. Each key on its own (PW-b): one that throws does not leave the others out.
+  // ((M4-5) the keys here too, so that those of a pattern (qalc.it.*) are found too)
+  for (const k of (() => { const all = store.saved.keys(); try { return all.concat(Object.keys(localStorage)); } catch (e) { return all; } })()) {
     try {
       const e = store.saved.entry(k), l = e && !e.own && (e.kind === 'expr' || e.kind === 'table') ? localStorage.getItem(k) : null;
       if (l === null || /^(?:\u0001g\d+\u0001)?(?:$|\{"kept":1,)/.test(l.slice(0, 40))) continue;
