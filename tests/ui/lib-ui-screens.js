@@ -50,12 +50,14 @@ function screens(tools) {
   for (const [i, k] of ['functions', 'units', 'variables', 'defs'].entries()) add('list-' + k, async (H) => { await go(H.page, (k) => localStorage.setItem('qalc.lists.tab', JSON.stringify(k)), k); await menu('lists')(H); await sleep(i < 3 ? 1200 : 500); }, { long: i < 3 });
   // (its level by the place of its tab: the panel is kept from one time to the next)
   for (const [lv, at] of [['jh', 0], ['work', 3], ['it', 4], ['sym', 6]]) add('learn-' + lv, async (H) => { await menu('learn')(H); await go(H.page, (at) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); p.querySelectorAll('.learn-seg button')[at].click(); }, at); await sleep(500); }, { long: true });
+  // (CAD: the samples opened; the last, STEP, is read by OpenCASCADE)
+  for (const c of ['plate', 'logo', 'part', 'step']) add('cad-' + c, async (H) => { await go(H.page, async (c) => { window.qalcOpen('tools'); await new Promise((r) => setTimeout(r, 250)); document.querySelector('.panel.open .tool-row[data-tool="cad"]').click(); for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 100)); const b = document.querySelector('.panel.open .cad-sample[data-s="' + c + '"]'); if (b && b.offsetParent) { b.click(); return; } } throw new Error('no sample ' + c); }, c); await sleep(c === 'step' ? 5000 : 2500); });
   add('graph-2d', async (H) => { await menu('plot')(H); });
   add('graph-2d-drawn', async (H) => { await menu('plot')(H); await go(H.page, () => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(), f = Array.from(p.querySelectorAll('.plot-mode')).find((x) => x.offsetParent) || p, t = f.querySelector('textarea'); t.value = 'x^2-3\nsin(x)'; t.dispatchEvent(new InputEvent('input', { bubbles: true })); Array.from(f.querySelectorAll('button.btn.primary')).find((b) => b.offsetParent).click(); }); await sleep(2500); });
   add('graph-2d-calculus', async (H) => { await menu('plot')(H); await go(H.page, () => document.querySelectorAll('.panel.open .area-toggle').forEach((b) => { if (b.offsetParent) b.click(); })); await sleep(700); });
   add('graph-3d', async (H) => { await menu('plot')(H); await seg(1)(H); });
   const tab = (H, i) => go(H.page, (i) => document.querySelectorAll('#pages .ptab')[i].click(), i);
-  const key = (H, t) => go(H.page, (t) => { const k = Array.from(document.querySelectorAll('#keypad .key')).find((x) => x.offsetParent && x.textContent.trim() === t); if (!k) throw new Error('no key ' + t); k.click(); }, t);
+  const key = (H, t) => go(H.page, (t) => { const k = Array.from(document.querySelectorAll('#keypad .key')).find((x) => x.offsetParent && (x.firstChild ? x.firstChild.textContent : '').trim() === t); if (!k) throw new Error('no key ' + t); k.click(); }, t);
   for (const [n, t] of [['integral', '∫'], ['limit', 'lim'], ['sum', 'Σ']]) add('form-' + n, async (H) => { await go(H.page, () => document.getElementById('tab-calc').click()); await sleep(200); await key(H, t); await sleep(600); });
   add('form-close', async (H) => { await home(H.page); await tab(H, 0); }, { quiet: true });
   add('whole', async (H) => { await type(H.page, '1/3+1/7'); await go(H.page, () => { const b = document.getElementById('wholebtn'); if (b) b.click(); }); await sleep(700); });
@@ -77,4 +79,10 @@ const STARTS = [
   ['news', { lines: true, store: { news: '2.0' } }],
   ['pro-offer', { url: '?pro=play', run: async (H) => { await menu('pro')(H); } }]
 ];
-module.exports = { STARTS, screens, home, LINES, go, sleep };
+// Giac's answers (only with a test server that has Giac, DEV_GIAC): what it works out, its details, one it cannot
+const GIAC = [['giac-answer', 'laplace(sin(a*t),t,s)'], ['giac-integral', 'integrate(1/(x^4+1),x)'], ['giac-ilaplace', 'ilaplace(1/(s^2+1),s,t)'], ['giac-none', 'integrate(x^x,x)']]
+  .map(([id, e]) => ({ id, run: async (H) => { await type(H.page, e); await equals(H.page); await sleep(4000); await settle(H.page); } }));
+// the looks: the colours (light and dark) and the six calculators of QCalc Pro, on the screens where their colours differ
+const LOOKS = ['green', 'teal', 'purple', 'rose', 'orange', 'graphite'].flatMap((t) => ['theme:' + t, 'theme:' + t + '/dark']).concat(['black/dark', 'silver', 'navy/dark', 'rose', 'retro/dark', 'carbon/dark'].map((s) => 'skin:' + s));
+const LOOK_SCREENS = /^(calc|calc-typing|calc-error|calc-kept|keys-[1-6]|menu|hist-select|hist-search|line-menu|chip-prec|settings|pro|list-units|learn-card|form-integral|graph-2d-calculus|tool-(price|price\+|convert\+|stats\+|flat\+|algo|logic|mgmt|memo\+|prog|practice)|news|first|pro-offer)$/;
+module.exports = { GIAC, LOOKS, LOOK_SCREENS, STARTS, screens, home, LINES, go, sleep };

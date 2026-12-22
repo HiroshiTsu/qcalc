@@ -11,26 +11,30 @@ const path = require('path');
 const { chromium } = require('playwright');
 const lib = require('./lib-review210.js');
 const { audit } = require('./lib-ui-audit.js');
-const { STARTS, screens, home, LINES, sleep } = require('./lib-ui-screens.js');
+const { GIAC, LOOKS, LOOK_SCREENS, STARTS, screens, home, LINES, sleep } = require('./lib-ui-screens.js');
 const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
 const FILE = path.join(__dirname, 'ui-audit-limits.json');
 const MOST = { wide: 0, cut: 2, dots: 68, over: 14, tap: 1040, color: 0, name: 0 };
 // every language at 360 px, the longest also at 320, with the text at 200 %, on its side and wide; the dark look twice
 const CONFIGS = ['360x740/en', '360x740/ja', '360x740/de', '360x740/es', '360x740/fr', '360x740/it', '360x740/pt-BR', '360x740/id', '360x740/ko', '360x740/zh-TW',
-  '320x640/de', '320x640/ja/dark', '320x640/es/fs', '411x891/fr/fs/dark', '740x360/de', '640x900/fr', '900x1000/de'];
+  '320x640/de', '320x640/ja/dark', '320x640/es/fs', '411x891/fr/fs/dark', '740x360/de', '640x900/fr', '900x1000/de',
+  // (a colour and two of the calculators of QCalc Pro, on the screens of LOOK_SCREENS; all twelve: --looks)
+  '360x740/en/theme:green', '360x740/en/skin:silver', '360x740/en/skin:navy/dark'];
 const COMMA = ['de', 'es', 'fr', 'it', 'id', 'pt-BR'];
 const args = process.argv.slice(2), opt = (n) => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1]; };
 const shots = opt('--shots'), only = opt('--only'), wi = args.indexOf('--write'), write = wi >= 0 && !!args.splice(wi, 1);
 // (UI_PART=1/2, 2/2: every second configuration, for two jobs of the CI side by side)
 const part = /^(\d+)\/(\d+)$/.exec(process.env.UI_PART || '');
+const li = args.indexOf('--looks'); if (li >= 0) args.splice(li, 1, ...LOOKS.map((l) => '360x740/en/' + l));
 const configs = args.length ? args : part ? CONFIGS.filter((c, i) => i % part[2] === part[1] - 1) : CONFIGS;
 const KINDS = Object.keys(MOST);
 const errors = [];
 
 async function open(browser, cfg, more) {
   const [size, lang, ...f] = cfg.split('/'), [w, h] = size.split('x').map(Number);
+  const kind = f.map((x) => x.split(':')).find((x) => x.length === 2), look = kind ? { [kind[0]]: kind[1], appearance: f.includes('dark') ? 'dark' : 'light' } : null;
   return lib.open(browser, BASE, { errors }, { w, h, lang, numfmt: COMMA.includes(lang) ? 'comma' : 'dot', dark: f.includes('dark'), fresh: !!(more && more.fresh), locale: more && more.fresh ? { ja: 'ja-JP', de: 'de-DE' }[lang] || lang : 'en-US',
-    store: Object.assign({}, f.includes('fs') ? { 'dev.fontscale': 2 } : {}, more && more.store) });
+    store: Object.assign({}, look ? { settings: Object.assign({ natural: false, auto_rates: false, numfmt: 'dot' }, look) } : {}, f.includes('fs') ? { 'dev.fontscale': 2 } : {}, more && more.store) });
 }
 const measure = (page, o) => page.evaluate('(' + audit.toString() + ')(' + JSON.stringify(o || {}) + ')');
 
@@ -59,20 +63,23 @@ async function walk(browser, cfg) {
   for (const e of LINES) await H.calc(e);
   const tools = await H.page.evaluate(async () => { window.qalcOpen('tools'); await new Promise((r) => setTimeout(r, 500)); return Array.from(new Set(Array.from(document.querySelectorAll('.panel.open .tool-row')).map((x) => x.dataset.tool).filter(Boolean))); });
   if (tools.length < 40) throw new Error(cfg + ': the list of Tools has only ' + tools.length);
-  for (const s of screens(tools)) {
+  // (--looks: the screens of LOOKS; a server with Giac: its answers too)
+  const giac = !cfg.includes(':') && await H.page.evaluate(() => fetch('__dev/giac').then((r) => r.json()).then((o) => o === true).catch(() => false));
+  for (const s of screens(tools).concat(giac ? GIAC : [])) {
+    if (cfg.includes(':') && !s.quiet && !LOOK_SCREENS.test(s.id)) continue;
     if (only && !s.quiet && !new RegExp(only).test(s.id)) continue;
     let a = null;
     try {
       await home(H.page);
       if (await s.run(H) === false || s.quiet) continue;
       if (shots) await H.page.screenshot({ path: path.join(shots, cfg.replace(/\//g, '-') + '_' + s.id + '.jpg'), type: 'jpeg', quality: 60 });
-      a = await measure(H.page, { tap: !s.long && s.tap !== false, hist: s.id === 'calc' || /^hist-s/.test(s.id) });
+      a = await measure(H.page, { tap: s.tap !== false, few: s.long, hist: s.id === 'calc' || /^hist-s/.test(s.id) });
     } catch (e) { R[s.id] = { error: String(e.message).split('\n')[0] }; continue; }
     R[s.id] = a;
   }
   const kept = await H.page.evaluate(() => JSON.parse(((t) => (t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history') || '[]')));
   await H.ctx.close();
-  for (const [id, m] of STARTS) if (!only || new RegExp(only).test(id)) {
+  for (const [id, m] of STARTS) if ((!cfg.includes(':') || LOOK_SCREENS.test(id)) && (!only || new RegExp(only).test(id))) {
     try {
       const G = await open(browser, cfg, m.lines ? { store: Object.assign({ history: kept }, m.store) } : m);
       if (m.url) { await G.page.goto(BASE + m.url); await sleep(1500); }
