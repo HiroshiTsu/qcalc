@@ -114,16 +114,21 @@ const CASES = [
     try { const t = await c.go(H, w, S.angle === 'rad' ? 'π' : String(HALF[S.angle])); return { t, v: t.map((x) => number(x.replace(/^[^≈=\d]*(?=[≈=\d(])/, ''), S)), S }; } catch (e) { return { t: [String(e && e.message || e).slice(0, 200)], v: [], S }; } finally { await H.ctx.close(); }
   };
   // the difference that the writing alone can make: half a unit of the last place shown, of either ("≈ 6.1 %": 0.05)
-  const place = (t) => { const m = /[≈=]([^≈=]*)$/.exec(String(t).replace(/(\d)[ \u202f\u2009\u00a0](?=\d)/g, '$1')), n = m ? m[1] : String(t); if (/0x|\//.test(n)) return 0; const d = /\d+(?:[.,](\d+))?/.exec(n); return d ? Math.pow(10, -(d[1] ? d[1].length : 0)) * (d[1] || /≈/.test(t) ? 1 : 0) : 0; };
-  const same = (a, b, ...shown) => Math.abs(a - b) <= 1e-9 * Math.abs(b) + 0.501 * shown.reduce((s, x) => s + place(x), 0);
+  const place = (t, S) => {
+    const m = /[≈=]([^≈=]*)$/.exec(String(t)); let n = (m ? m[1] : String(t)).replace(/[\s\u202f\u2009\u00a0]/g, '');
+    if (/0x|\/|√/.test(n)) return 0;
+    n = S.numfmt === 'comma' ? n.replace(/\./g, '').replace(',', '.') : n.replace(/,/g, '');
+    const d = /\d+(?:\.(\d+))?/.exec(n); return d ? (d[1] ? Math.pow(10, -d[1].length) : /≈/.test(t) ? 1 : 0) : 0;
+  };
+  const same = (a, b, near) => Math.abs(a - b) <= 1e-9 * Math.abs(b) + 0.501 * near;
   try {
     for (const c of cases) {
       const A = await run(c, {});
-      const okA = A.v.length > 0 && A.v.every(isFinite) && (!c.want || c.want.every((x, i) => same(A.v[i], x, A.t[i])));
+      const okA = A.v.length > 0 && A.v.every(isFinite) && (!c.want || c.want.every((x, i) => same(A.v[i], x, place(A.t[i], A.S))));
       C.check('SW-want', c.id + ': the plain values', okA, okA ? A.t : { shown: A.t, read: A.v, want: c.want });
       for (const n of names) {
         const B = await run(c, sets[n]), k = c.k ? c.k(HALF[B.S.angle]) : 1;
-        const bad = B.v.length !== A.v.length ? ['another number of values'] : B.v.map((x, i) => (same(x, A.v[i] * k, A.t[i], B.t[i]) ? '' : { shown: B.t[i], read: x, plain: A.t[i], want: A.v[i] * k })).filter(Boolean);
+        const bad = B.v.length !== A.v.length ? ['another number of values'] : B.v.map((x, i) => (same(x, A.v[i] * k, place(A.t[i], A.S) * k + place(B.t[i], B.S)) ? '' : { shown: B.t[i], read: x, plain: A.t[i], want: A.v[i] * k })).filter(Boolean);
         C.check('SW-' + c.id, c.id + ' with ' + n, !bad.length, bad.length ? { bad: bad.slice(0, 4), shown: B.t.slice(0, 6) } : B.t.slice(0, 4));
       }
     }

@@ -30,7 +30,7 @@ test('ST-01 as typed', () => {
   assert.equal(q.sliderValues(K, ['a']).a, '0.3333333333333333'); assert.equal(q.sliderShown(q.sliderOf(K, 'a')), '≈ 0.33333333');
   q.sliderSet(K, 'a', Object.assign({}, D, { v: -1e-7, typed: true }), true);
   assert.equal(Number(q.sliderValues(K, ['a']).a.replace('E', 'e').replace('−', '-')), -1e-7);
-  // (beyond the range: its end)
+  // (a value kept outside the range kept with it, as no version writes it: its end)
   q.sliderSet(K, 'a', Object.assign({}, D, { v: 7.25, typed: true }), true);
   assert.equal(q.sliderValues(K, ['a']).a, '5');
 });
