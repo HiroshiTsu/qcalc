@@ -217,8 +217,10 @@ function write(root) {
       case 'deriv': return { t: at(n, 0, ['diff', 'diff', 'derivative']) + '(' + [W(n.a[0]).t, n.v, '1', W(n.at).t].join(sep(n, 3)) + ')', c: 'call' };
       case 'limit': return { t: at(n, 0, ['limit', 'limit', 'lim']) + '(' + [W(n.a[0]).t, W(n.at).t, n.v].join(sep(n, 3)) + ')', c: 'call' };
       case 'solve': return { t: 'solve(' + W(n.a[0]).t + n.v + op(n, 0, '+') + W(n.a[1]).t + op(n, 1, '=') + W(n.a[2]).t + sep(n, 3) + n.v + ')', c: 'call' };
-      case 'anti': return { t: at(n, 0, ['integrate', 'integrate', '∫', 'integral']) + (n.s[1] % 6 === 5 ? ' ' : '') + '(' + W(n.a[0]).t + (lone(n) ? '' : sep(n, 3) + n.v) + ')', c: 'call' };
+      case 'anti': if (n.s[2] % 4 === 2) return { t: '∫ ' + W(n.a[0]).t + ' d' + n.v, c: 'call' }; // (∫ 2x + 1 dx)
+        return { t: at(n, 0, ['integrate', 'integrate', '∫', 'integral']) + (n.s[1] % 6 === 5 ? ' ' : '') + '(' + W(n.a[0]).t + (lone(n) ? '' : sep(n, 3) + n.v) + ')', c: 'call' };
       case 'derivx': return { t: at(n, 0, ['diff', 'diff', 'derivative']) + (n.s[1] % 6 === 5 ? ' ' : '') + '(' + W(n.a[0]).t + (lone(n) ? '' : sep(n, 3) + n.v) + ')', c: 'call' };
+      case 'form': { const list = way.comma || way.semi ? ';' : ',', t = n.t.replace(/\u0001/g, way.comma ? ',' : '.').replace(/\u0002/g, list + (n.s[0] % 3 ? ' ' : '')); if (way.comma && /\d\.(?!\d)/.test(t)) throw new Undecided(); return { t: way.comma ? t.replace(/(\d), (?=\p{L})/gu, '$1; ') : t, c: n.c, first: n.first }; } // (tree-forms.cjs)
       default: throw new Error('a kind of tree not known: ' + n.k);
     }
   }

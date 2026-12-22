@@ -1,0 +1,16 @@
+{
+ "least": {
+  "tree.ts": 94.3,
+  "write.ts": 91
+ },
+ "goal": 95,
+ "why": [
+  "tree.ts, the holes (□, letters, hole): only the drawing and the textbook input read with holes; they have their own tests (tests/ui)",
+  "tree.ts, ref: #n is put in by the page before the calculation; graphs and tables give it to the tree",
+  "tree.ts, longOwn and DEEPER: a name of the user's over 64 characters, brackets over 1,000 deep: no expression of that size is made here",
+  "tree.ts, no base, a power: 2⁺, log_(…): faulty texts that go to the engine as typed today (NG-85); rows of tree-broken.cjs when they are refused",
+  "write.ts, large and infinite: a word for sums and factorials over 10^8, which give no value to compare",
+  "write.ts, define: a definition a := 3 has no value of its own; test-upgrade and tests/ui store and read them",
+  "both, the rest: second halves of conditions (&&, ||, ?:) that a form could reach: next to be added"
+ ]
+}

@@ -44,6 +44,19 @@ node tests/reading/tree-oracle.cjs --n 20000 --seed 5 --refused   # 断った式
 - **種類**（`--kind`、`tree-kinds.cjs`）：`deg`（度）、`base`（16 進・2 進・8 進）、`complex`、`matrix`、`unit`。入口は calc だけ（deg は refs も）。
 - `--old DIR,…`：この版で正しくない式を、古い版の木（git worktree）にも計算させ、古い版だけが正しい物（LOST）を失敗にする。
 
+## まれな形、少しだけ壊れた式、通った割合（2.2.1、methods-221.md の M1・M2）
+
+```
+node tests/reading/tree-oracle.cjs --kind forms --n 8000      # 木の葉に、まれな形（tree-forms.cjs）を置く
+node tests/reading/tree-oracle.cjs --kind names --n 2000      # 自分で決めた名前（ab、si、ma など）が入った式
+node tests/reading/tree-broken.cjs --n 20000 [--said]         # 正しい式の 1 か所を消す・重ねる・入れ替える
+node tests/reading/cover.cjs [--list DIR] [--set]             # 上の試験が tree.ts・write.ts を通る割合
+```
+
+- `tree-broken.cjs`：断る、知らせる、式どおりの値、のどれかなら合格。値は、中にある小さな厳しい読み手が出す（決まりの分かれる形は比べない：unclear）。単位や文字が残った答えは、読み違いが見えるので数えるだけ（shape）。
+  - `KNOWN`：板に載せて、まだ直っていない型。直ったら行を消す。`HAND`：断る式と、木が読めなくても今は正しく計算できる式。`LATER`：これから断る式（断るようになると試験が知らせる）。
+- `cover.cjs`：割合が `cover.json` より下がったら不合格。上がったら `--set` で上げる。届かない所の理由も `cover.json` にある。
+
 ## 前の道と新しい道を並べる試験（tree-shadow.cjs、2.2.1 の G）
 
 handoff/plan/one-parser-221.md の G。同じ式を、画面の道の全部（formatProblem → normalizeExpr → engineForm → Bridge.send）に 2 回通す。1 回は Bridge.READ.way = 'old'、もう 1 回は 'tree'。エンジンに届く文字が違えば、両方を計算させて答えを比べる。
