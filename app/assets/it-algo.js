@@ -295,8 +295,17 @@
 
   // ------------------------------------------------------------ the modes
   const nums = (t, what, max) => { const a = H.numList(t, what, max); return a; };
-  const keysIn = (t, max) => { const a = String(t || '').trim().split(A.commaMode() ? /[;\s]+/ : /[,;\s]+/).filter(Boolean); if (a.length > max) throw SetErr('t.up-to-keys.a8e3e3', 'Up to {0} keys', 'キーは {0} 個までです', max); return a; };
+  const keysIn = (t, max) => { const a = H.numParts(String(t || '').trim(), A.commaMode() ? /[;\s]+/ : /[,;\s]+/); if (a.length > max) throw SetErr('t.up-to-keys.a8e3e3', 'Up to {0} keys', 'キーは {0} 個までです', max); return a; };
   const intKeys = (t, max) => keysIn(t, max).map((x) => { const s = A.toInternal(x).replace(/[−–]/g, '-'); if (!/^-?\d{1,9}$/.test(s)) throw SetErr('t.keys-whole-numbers.12f187', 'Keys: whole numbers ({0})', 'キーは整数です（{0}）', clipT(x, 10)); return Number(s); });
+  // the items of a knapsack: a weight, a value and a name (one a line). ((2.2.1, KN-1) 3 1,000 was a value of 1 named 000)
+  const knapItems = (t) => H.lines(t, 40).map((l, i) => {
+    const p = H.numParts(l, A.commaMode() ? /[;\s]+|,(?=\s)/ : /[,;\s]+/);
+    if (p.length < 2) throw SetErr('t.line-a-weight-and-a-value.24736d', 'Line {0}: a weight and a value', '{0} 行目：重さと価値を書いてください', i + 1);
+    return { w: Number(numIn(p[0], T('t.weight.69c0b8', 'Weight', '重さ'), { int: true, min: 1, max: 10000 })), v: Number(numIn(p[1], T('t.value.8dce17', 'Value', '価値'), { min: 0 })), name: p[2] || String(i + 1) };
+  });
+  // the values after the word of an operation, n of them. ((2.2.1, ST-1) push 3 5 dropped the 5, and append alone put "undefined")
+  const opWords = (line, n) => { const a = line.split(/\s+/).slice(1); if (a.length !== n) throw SetErr('t.one-operation-on-each-line.ddac2e', 'One operation on each line, with its value: {0}', '1 行に 1 つの操作と、その値を書いてください：{0}', clipT(line, 24)); return a; };
+  Object.assign(Q._.algo, { knapItems, opWords, keysIn, intKeys });
   const DATA0 = '5 3 8 1 9 2 7 4 6';
   const MODES = () => [
     { k: 'sort', label: T('t.sorting.378e9e', 'Sorting', '整列（ソート）'),
@@ -371,19 +380,19 @@
           const [cmd0, ...args] = line.split(/\s+/), cmd = cmd0.toLowerCase();
           let res = '';
           if (v.kind === 'stack') {
-            if (cmd === 'push') { if (!args[0]) throw SetErr('t.push-needs-a-value.7980c4', 'push needs a value', 'push には値が要ります'); a.push(args[0]); }
-            else if (cmd === 'pop') { if (!a.length) throw SetErr('t.the-stack-is-empty.65c4f6', '“{0}”: the stack is empty', '「{0}」：スタックが空です', line); res = a.pop(); outs.push(res); }
-            else if (cmd === 'peek' || cmd === 'top') { if (!a.length) throw SetErr('t.the-stack-is-empty.65c4f6', '“{0}”: the stack is empty', '「{0}」：スタックが空です', line); res = a[a.length - 1]; }
+            if (cmd === 'push') { if (!args[0]) throw SetErr('t.push-needs-a-value.7980c4', 'push needs a value', 'push には値が要ります'); opWords(line, 1); a.push(args[0]); }
+            else if (cmd === 'pop') { if (!a.length) throw SetErr('t.the-stack-is-empty.65c4f6', '“{0}”: the stack is empty', '「{0}」：スタックが空です', line); opWords(line, 0); res = a.pop(); outs.push(res); }
+            else if (cmd === 'peek' || cmd === 'top') { if (!a.length) throw SetErr('t.the-stack-is-empty.65c4f6', '“{0}”: the stack is empty', '「{0}」：スタックが空です', line); opWords(line, 0); res = a[a.length - 1]; }
             else throw SetErr('t.not-an-operation-of-a-stack.3637bd', 'Not an operation of a stack: {0} (push, pop, peek)', 'スタックの操作ではありません：{0}（push・pop・peek）', cmd0);
           } else if (v.kind === 'queue') {
-            if (cmd === 'enqueue' || cmd === 'enq' || cmd === 'push') { if (!args[0]) throw SetErr('t.enqueue-needs-a-value.8788c8', 'enqueue needs a value', 'enqueue には値が要ります'); a.push(args[0]); }
-            else if (cmd === 'dequeue' || cmd === 'deq' || cmd === 'pop') { if (!a.length) throw SetErr('t.the-queue-is-empty.1a4429', '“{0}”: the queue is empty', '「{0}」：キューが空です', line); res = a.shift(); outs.push(res); }
-            else if (cmd === 'front' || cmd === 'peek') { if (!a.length) throw SetErr('t.the-queue-is-empty.1a4429', '“{0}”: the queue is empty', '「{0}」：キューが空です', line); res = a[0]; }
+            if (cmd === 'enqueue' || cmd === 'enq' || cmd === 'push') { if (!args[0]) throw SetErr('t.enqueue-needs-a-value.8788c8', 'enqueue needs a value', 'enqueue には値が要ります'); opWords(line, 1); a.push(args[0]); }
+            else if (cmd === 'dequeue' || cmd === 'deq' || cmd === 'pop') { if (!a.length) throw SetErr('t.the-queue-is-empty.1a4429', '“{0}”: the queue is empty', '「{0}」：キューが空です', line); opWords(line, 0); res = a.shift(); outs.push(res); }
+            else if (cmd === 'front' || cmd === 'peek') { if (!a.length) throw SetErr('t.the-queue-is-empty.1a4429', '“{0}”: the queue is empty', '「{0}」：キューが空です', line); opWords(line, 0); res = a[0]; }
             else throw SetErr('t.not-an-operation-of-a-queue.0f6f9a', 'Not an operation of a queue: {0} (enqueue, dequeue, front)', 'キューの操作ではありません：{0}（enqueue・dequeue・front）', cmd0);
           } else {
-            if (cmd === 'append' || cmd === 'add') a.push(args[0]);
-            else if (cmd === 'insert') { const i = Number(args[0]); if (!Number.isInteger(i) || i < 1 || i > a.length + 1 || args[1] === undefined) throw SetErr('t.insert-i-x-with-i-from-1-to.32a5a5', '“{0}”: insert i x with i from 1 to {1}', '「{0}」：insert i x（i は 1〜{1}）', line, a.length + 1); a.splice(i - 1, 0, args[1]); }
-            else if (cmd === 'delete' || cmd === 'remove') { const i = Number(args[0]); if (!Number.isInteger(i) || i < 1 || i > a.length) throw SetErr('t.delete-i-with-i-from-1-to.8f9ad4', '“{0}”: delete i with i from 1 to {1}', '「{0}」：delete i（i は 1〜{1}）', line, a.length); res = a.splice(i - 1, 1)[0]; }
+            if (cmd === 'append' || cmd === 'add') a.push(opWords(line, 1)[0]);
+            else if (cmd === 'insert') { const i = Number(args[0]); if (!Number.isInteger(i) || i < 1 || i > a.length + 1 || args[1] === undefined) throw SetErr('t.insert-i-x-with-i-from-1-to.32a5a5', '“{0}”: insert i x with i from 1 to {1}', '「{0}」：insert i x（i は 1〜{1}）', line, a.length + 1); a.splice(i - 1, 0, opWords(line, 2)[1]); }
+            else if (cmd === 'delete' || cmd === 'remove') { const i = Number(args[0]); if (!Number.isInteger(i) || i < 1 || i > a.length) throw SetErr('t.delete-i-with-i-from-1-to.8f9ad4', '“{0}”: delete i with i from 1 to {1}', '「{0}」：delete i（i は 1〜{1}）', line, a.length); opWords(line, 1); res = a.splice(i - 1, 1)[0]; }
             else throw SetErr('t.not-an-operation-of-a-list.9a7ffb', 'Not an operation of a list: {0} (append, insert, delete)', 'リストの操作ではありません：{0}（append・insert・delete）', cmd0);
           }
           rows.push([line, res, a.length ? (v.kind === 'stack' ? '[' + a.join(' ') + ' ←' : v.kind === 'queue' ? '← ' + a.join(' ') + ' ←' : a.join(' → ')) : T('t.empty.48b2f0', '(empty)', '（空）')]);
@@ -503,7 +512,7 @@
       hint: T('t.dp-i-c-the-best-value-with.88135d', 'dp[i][c]: the best value with the first i items and capacity c = max(dp[i−1][c], dp[i−1][c − wᵢ] + vᵢ). The table is filled row by row; the items taken are found by going back. (Each item at most once: 0-1 knapsack.)', 'dp[i][c]：最初の i 個の品物・容量 c での最大の価値 = max(dp[i−1][c], dp[i−1][c − wᵢ] + vᵢ)。表を 1 行ずつ埋め、逆にたどって選んだ品物を求めます（各品物は 1 回まで：0-1 ナップサック）。'),
       input: (v) => H.oneLine(v.it) + ' / ' + v.c,
       compute: async (v) => {
-        const items = H.lines(v.it, 40).map((l, i) => { const p = l.split(/[\s,;]+/); if (p.length < 2) throw SetErr('t.line-a-weight-and-a-value.24736d', 'Line {0}: a weight and a value', '{0} 行目：重さと価値を書いてください', i + 1); return { w: Number(numIn(p[0], T('t.weight.69c0b8', 'Weight', '重さ'), { int: true, min: 1, max: 10000 })), v: Number(numIn(p[1], T('t.value.8dce17', 'Value', '価値'), { min: 0 })), name: p[2] || String(i + 1) }; });
+        const items = knapItems(v.it);
         if (!items.length) return null;
         const cap = Number(numIn(v.c, T('t.capacity.45bd90', 'Capacity', '容量'), { int: true, min: 0, max: 2000 }));
         const r = knapsack(items, cap);
