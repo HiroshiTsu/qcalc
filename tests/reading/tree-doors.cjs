@@ -22,7 +22,7 @@ const X = '1.7';
 // (only the native side is the test's: what the page sends goes through all of its own Bridge.send, which reads an expression once more for a graph or a table)
 const HOOK = `QalcNative.send = (t) => { const q = JSON.parse(t); native(q).then((r) => QalcBridge.receiveText(JSON.stringify(Object.assign({}, r || { ok: false, error: 'engine' }, { id: q.id })))); };
   let native = null;
-  window.qa = { normalizeJa, connect: (f) => { native = f; }, send: (cmd, p) => Bridge.send(cmd, p), normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, plotItems, vtValue, engineOpts, histStore: typeof histStore === 'undefined' ? null : histStore, setInput, expandHistRefs, hasX, S, optsFor, plainerForms, resultText, undoneMessage, settleUnc, settleLoss, refineRefs, lineRefs,
+  window.qa = { fullInput: QalcCore.answer.fullInput, normalizeJa, connect: (f) => { native = f; }, send: (cmd, p) => Bridge.send(cmd, p), normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, plotItems, vtValue, engineOpts, histStore: typeof histStore === 'undefined' ? null : histStore, setInput, expandHistRefs, hasX, S, optsFor, plainerForms, resultText, undoneMessage, settleUnc, settleLoss, refineRefs, lineRefs,
     rpn: typeof RPN === 'undefined' ? null : { RPN, key: rpnKey, enter: rpnEnter, shown: rpnShown, arg: rpnArg, type: (t) => { exprEl.value = t; }, idle: () => !rpnBusy, work: (f) => { commit = f; } } };`; // (work: RPN gives its = to f)
 function pages(root) {
   const assets = path.join(root, 'app/assets');
@@ -138,7 +138,7 @@ const refs = {
     // (the line as = makes it, page/app/0100: its answer, and the exact form that comes after it)
     for (let i = 0; i < 40 && !(e1 && e1.id === id1); i++) await new Promise((yes) => setTimeout(yes, 5));
     const n = w.shared.n = (w.shared.n || 0) + 1, h = { n, expr: s1.expr, result: r1.result, approx: r1.approx, cmp: r1.comparison, base: 10, angle: (more && more.angle) || 'rad', msgs: [], t: 0, prec: 15 };
-    if (e1 && e1.id === id1) P.setInput(h, e1.input);
+    if (e1 && e1.id === id1) P.setInput(h, P.fullInput(e1.input, e1.value));
     P.histStore.set([h]);
     const now = typed.replace(/[#＃][1１]/, '#' + n), no = field(P, now);
     if (no) return no;
@@ -180,7 +180,7 @@ async function lineOf(w, P, expr, opts, shown, refs) {
   if (!r || !r.ok || !r.result || r.timeout || (r.messages || []).some((m) => m.type === 'error')) return { r };
   for (let i = 0; i < 40 && !(event && event.id === id); i++) await new Promise((yes) => setTimeout(yes, 5));
   const n = w.shared.n = (w.shared.n || 0) + 1, h = { n, expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(opts.base), angle: opts.angle, msgs: [], t: 0, prec: opts.precision };
-  if (event && event.id === id) P.setInput(h, event.input);
+  if (event && event.id === id) P.setInput(h, P.fullInput(event.input, event.value));
   return { r, h };
 }
 // a number as it is shown: { v, ulp } (ulp: one of its last digit), or null. Not a function of the app
@@ -226,7 +226,7 @@ const settings = {
       const { r, h } = await lineOf(w, P, s.expr, P.optsFor(s.expr));
       const set = JSON.stringify(tree.set).replace(/["{}]/g, ''), at = s.expr + '  [' + set + ']';
       // (what the page itself says of the answer, page/app/0100: "Could not calculate" in its place. With this setting and not with the usual ones: a failure)
-      const undone = (q) => (!q || !q.ok || !q.result || q.timeout ? says(q) || (q && q.error) || 'no answer' : P.undoneMessage(q.result, q.messages, s.expr)), no = h ? undone(r) : says(r) || 'no answer';
+      const undone = (q) => (!q || !q.ok || !q.result || q.timeout ? says(q) || (q && q.error) || 'no answer' : P.undoneMessage(q.result, q.messages, s.expr, q.asked)), no = h ? undone(r) : says(r) || 'no answer';
       if (no) {
         Object.assign(P.S, was, more || {});
         const usual = await P.send('calc', { expr: s.expr, opts: P.optsFor(s.expr), store: false, timeout: 4000, max_chars: 4000 });
@@ -267,7 +267,7 @@ const rpn = {
         if (!no && P.lineRefs(line).length) await P.refineRefs(line, top, Number(P.S.precision), Date.now() + 8000, 0); // (a line only shown rounded, 0.3 as 0: as it is)
         const rx = no ? { error: no.refused } : P.expandHistRefs(line, top);
         if (rx.error) { why = String(rx.error); return; }
-        const { r, h } = await lineOf(w, P, rx.expr, P.optsFor(rx.expr), typed, rx.approx), bad = h ? P.undoneMessage(r.result, r.messages, rx.expr) : says(r) || 'no answer';
+        const { r, h } = await lineOf(w, P, rx.expr, P.optsFor(rx.expr), typed, rx.approx), bad = h ? P.undoneMessage(r.result, r.messages, rx.expr, r.asked) : says(r) || 'no answer';
         if (bad) { why = String(bad); return; }
         P.histStore.add(h);
       });

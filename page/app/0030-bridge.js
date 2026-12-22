@@ -34,7 +34,21 @@
       if (iv) return Promise.resolve({ ok: false, error: iv, messages: [] });
       const q = {};
       for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(forms) : forms(p[k]);
-      return raw(cmd, q);
+      if (cmd !== 'calc') return raw(cmd, q);
+      // ((2.2.1, fix/answer-forms-221) how it was asked goes with the answer (undoneMessage: "Always exact", the unit of the angles), and a complex
+      // number is written so that it is read again as it is (NG-44)
+      const asked = (o) => Promise.resolve(raw(cmd, o)).then((r) => {
+        if (!r || typeof r !== 'object') return r;
+        const O = o.opts || {};
+        // (with "Always exact" the engine refuses a number it has not worked out, sqrtpi(π): "must be a number >= 0", and leaves an ans
+        // that is a decimal as "ans"; worked out with decimals then; what it
+        // kept of the refused one as ans is taken back first)
+        if (O.approx === 'exact' && QalcCore.answer.refusedExact(r)) { if (o.store) ansAgain(r); return asked(Object.assign({}, o, { opts: Object.assign({}, O, { approx: 'auto' }) })); }
+        r.asked = QalcCore.answer.askedAs(O);
+        if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
+        return r;
+      });
+      return asked(q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
     const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));

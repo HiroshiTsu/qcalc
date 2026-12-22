@@ -153,7 +153,7 @@
     if (!r.ok || r.timeout) return undefined;
     if (bad(r)) return null;
     const text = r.result.split(' ≈ ')[0].trim();
-    if (/integrate|∫|diff\(|=/.test(text)) return null;
+    if (QalcCore.answer.leftCall(text) || text.indexOf('=') >= 0) return null;
     const points = [];
     for (const m of r.messages || []) {
       const k = /must be true:\s*(.*?)\.?\s*$/.exec(m.text || '');

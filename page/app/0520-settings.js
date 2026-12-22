@@ -364,7 +364,8 @@
   function updateChips() {
     $('#chip-angle').textContent = ANGLE_LABEL[S.angle] || 'RAD';
     $('#chip-approx').textContent = APPROX_LABEL[S.approx] || APPROX_LABEL.auto;
-    $('#chip-base').textContent = BASE_LABEL[String(S.base)] || String(S.base);
+    const base = String(S.base);
+    $('#chip-base').textContent = BASE_LABEL[base] || base;
     // (1.15.0) the precision at once: "15 dig" (short in every language), said "Precision: 15 significant digits"
     const pc = $('#chip-prec');
     pc.textContent = trf('t.dig.3a45cd', '{0} dig', '{0}桁', S.precision);
