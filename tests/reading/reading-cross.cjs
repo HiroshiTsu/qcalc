@@ -116,7 +116,7 @@ let plain = false;
 const TOOLFN = ['sin', 'cos', 'tan', 'ln', 'exp', 'sqrt', 'abs', 'tanh', 'log10', 'log2', 'exp2', 'exp10'];
 const FN2 = ['gcd', 'lcm', 'gcd', 'lcm', 'max', 'min'];
 const FN_TWO = ['log', 'round']; // ((2.2.1, fix/atan2-forms-221) those with a second value, without brackets: log 100 + 1 lost its 1)
-const FN = ['sin', 'cos', 'tan', 'ln', 'exp', 'sqrt', 'abs', 'arctan', 'sinh', 'cosh', 'tanh', 'log10', 'log2', 'cbrt', 'floor', 'ceil'];
+const FN = ['sin', 'cos', 'tan', 'ln', 'exp', 'sqrt', 'abs', 'arctan', 'sinh', 'cosh', 'tanh', 'log10', 'log2', 'cbrt', 'floor', 'ceil', 'arsinh', 'arcsinh', 'arctanh', 'asec', 'acsch', 'sech', 'gamma', 'erf', 'sgn'];
 // small: an operand that keeps the values small (an exponent, under a factorial)
 const small = () => pick([() => String(1 + rnd(3)), () => String(1 + rnd(4)), () => '-' + (1 + rnd(3)), () => '(1' + sp() + '/' + sp() + (2 + rnd(3)) + ')', () => 'x', () => '(x-1)', () => '-x'])();
 function operand(d, x) {
@@ -126,7 +126,7 @@ function operand(d, x) {
     () => a() + pick(['^', '^', sp() + '^' + sp()]) + small(), () => a() + pick(['²', '³']), () => '√' + pick([number, () => (x ? 'x' : '7'), () => '(' + e() + ')'])()])();
   // (2.2.1, fix/reading-rest-221: functions of two numbers; a name run on after x or after a power: 2^xsin(3) is 2^x · sin(3), MV-A)
   if (rnd(9) === 0) return pick([() => pick(FN2) + '(' + (2 + rnd(20)) + ',' + sp() + (2 + rnd(20)) + ')', () => (x ? pick(['x', digit() + '^x', 'e^-x', 'e^x']) : 'e') + pick(['sin', 'cos', 'ln', 'exp', 'sqrt']) + '(' + e() + ')'])();
-  return pick([number, () => (x ? 'x' : number()), () => '(' + e() + ')', () => '(' + e() + ')', () => pick(FN) + '(' + e() + ')', () => pick(FN) + '(' + e() + ')',
+  return pick([number, () => pick(['gamma', 'erf', 'sgn', 'frac', 'arcsinh', 'max']) + pick(['²', '^2', '⁻²', '^x']) + '(' + e() + ')', () => (x ? 'x' : number()), () => '(' + e() + ')', () => '(' + e() + ')', () => pick(FN) + '(' + e() + ')', () => pick(FN) + '(' + e() + ')',
     () => pick(['sin', 'cos', 'ln', 'tan']) + ' ' + a(), () => pick(FN_TWO) + ' ' + a(), () => 'atan2(' + e() + ', ' + e() + ')', () => pick(['sin', 'cos', 'tan']) + pick(['²', '^2', '⁻¹']) + '(' + e() + ')', () => pick(['sin', 'cos', 'tan', 'ln']) + '²' + pick(['', ' ']) + a(), () => pick(['sin', 'cos', 'tan', 'ln']) + pick([() => pick(['^2', '^3', '^x', '^-2']) + pick([() => ' ' + a(), () => '(' + e() + ')'])(), () => '^2x', () => '^(2)' + pick(['', ' ']) + a()])(),
     () => a() + pick(['^', '^', sp() + '^' + sp()]) + small(), () => a() + pick(['²', '³', '⁻¹', '²']), () => pick(['√', '∛', '∜']) + pick([number, () => (x ? 'x' : '7'), () => '(' + e() + ')', a])(),
     () => pick(['log₂', 'log₁₀']) + pick([' ', '']) + pick([number, () => '(' + e() + ')'])(), () => 'log(' + e() + ', ' + (2 + rnd(8)) + ')', () => (1 + rnd(5)) + '!', () => '(' + (1 + rnd(3)) + sp() + '+' + sp() + '1)!',
@@ -239,11 +239,26 @@ async function shorter(E, t, reader, any) {
 }
 const known = (reader, s) => KNOWN.find((k) => k.readers.includes(reader) && k.re.test(s));
 
+// the readings decided, by their values (decided.cjs): the calculation and each reader against a value worked out without them
+async function decided(E) {
+  const bad = [];
+  for (const [t, want, why] of require('./decided.cjs')) {
+    if (want === null || refused(t)) { if (want !== null || !refused(t)) bad.push([t, why, want === null ? 'worked out: ' + forEngine(t) : 'refused: ' + page.formatProblem(t)]); continue; }
+    const at = /(^|[^a-z])x/i.test(t) ? 1.7 : null;
+    const got = valueOf(await E.ask({ cmd: 'calc', expr: forEngine(t) + (at === null ? '' : ' where x = ' + at), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }));
+    if (got === null || !close(got, [want, 0])) bad.push([t, why, 'want ' + want + ', got ' + (got && got[0]) + ' of ' + forEngine(t)]);
+    else for (const d of await look(E, t, null)) bad.push([t, why, d.reader + ' ' + d.got]);
+  }
+  return bad;
+}
+
 (async () => {
   if (!fs.existsSync(EXE) || (process.arch !== 'arm64' && !process.env.READ_ENGINE && !QEMU)) { console.error('no engine to ask (' + EXE + ', qemu-aarch64)'); process.exit(2); }
   const engines = await Promise.all(Array.from({ length: JOBS }, async () => { const E = new Engine(); const r = await E.send({ cmd: 'init' }); if (!r) throw new Error('the engine did not start'); return E; }));
   const one = opt('expr', null), list = [];
   if (one !== null) list.push(one); else if (args.includes('--divided')) list.push(...divided()); else { const seen = new Set(); while (list.length < N) { plain = rnd(3) === 0; const t = expr(1 + rnd(3), rnd(2) === 1).trim(); if (t.length <= 60 && !seen.has(t)) { seen.add(t); list.push(t); } } }
+  const wrong = one === null ? await decided(engines[0]) : [];
+  for (const b of wrong) console.log('DECIDED  ' + b[0] + '  (' + b[1] + ')  ' + b[2]);
   const found = [], t0 = Date.now();
   let next = 0;
   await Promise.all(engines.map(async (E) => { while (next < list.length) { const t = list[next++]; count.made++; for (const d of await look(E, t, null, true)) found.push(Object.assign({ t }, d)); } }));
@@ -255,9 +270,9 @@ const known = (reader, s) => KNOWN.find((k) => k.readers.includes(reader) && k.r
   const rows = Array.from(forms.values()).sort((a, b) => b.n - a.n), fresh = rows.filter((r) => !known(r.reader, r.s));
   for (const r of rows) { const w = known(r.reader, r.s); if (w) w.seen += r.n; }
   for (const r of args.includes('--all') ? rows : fresh) console.log((known(r.reader, r.s) ? 'known ' : 'DIFF  ') + r.reader + '  ' + r.s + (r.x === null ? '' : '  (x = ' + r.x + ')') + '  engine ' + r.want + '  ' + r.reader + ' ' + r.got + (r.as ? '  read back ' + r.as : '') + '  ×' + r.n + (r.from !== r.s ? '  from ' + r.from : ''));
-  console.log(JSON.stringify({ seed: SEED, made: count.made, refusedTyped: count.refusedTyped, noValue: count.noValue, same: count.same, refused: count.refused, differ: count.differ, forms: rows.length, known: Object.fromEntries(KNOWN.map((w) => [w.id, w.seen])), fresh: fresh.length, seconds: Math.round(took / 1000), all: Math.round((Date.now() - t0) / 1000) }));
+  console.log(JSON.stringify({ decided: one === null ? require('./decided.cjs').length - wrong.length : 0, decidedWrong: wrong.length, seed: SEED, made: count.made, refusedTyped: count.refusedTyped, noValue: count.noValue, same: count.same, refused: count.refused, differ: count.differ, forms: rows.length, known: Object.fromEntries(KNOWN.map((w) => [w.id, w.seen])), fresh: fresh.length, seconds: Math.round(took / 1000), all: Math.round((Date.now() - t0) / 1000) }));
   // (a reader that refuses nearly all would pass without a word: a part of the expressions must have been compared)
   const enough = one !== null || args.includes('--divided') ? (count.same.drawn || 0) >= count.made * 0.9 || one !== null : Object.keys(READERS).every((n) => (count.same[n] || 0) >= count.made * ({ tool: 0.1, asked: 0.02 }[n] || 0.4));
   if (!enough) console.log('too few expressions compared');
-  process.exit(fresh.length || !enough ? 1 : 0);
+  process.exit(fresh.length || wrong.length || !enough ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

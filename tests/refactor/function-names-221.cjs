@@ -2,10 +2,12 @@
 // the core, the drawing, the tools and the page had a copy each, and exp2 and exp10 were missing in one: exp10(2e-2) was exp(10(2e-2)).
 //   FN01  every name of the list is read by each reader: the engine's text (readForms), the drawing (QMath.toTeX) and the textbook input
 //   FN02  a reader with a table of its own (it.js FX_FN: how each is worked out; mltex.js FUNCS: LaTeX's names) has no name that the list has not
+//   FN04  the lists are the engine's (its data in third_party); FN05 gamma²(5) is gamma(5)², arcsinh is the engine's arsinh
 //   FN03  no list of them is written by hand again in the core, the page or the scripts (what is left: listed in HAND with why)
 // node --test tests/refactor/function-names-221.cjs, on another tree: node tests/refactor/function-names-221.cjs <tree>
 'use strict';
 const vm = require('node:vm');
+const { execFileSync } = require('node:child_process');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { treeOf } = require('../lib/tree.cjs');
@@ -15,12 +17,13 @@ vm.createContext(W);
 for (const f of ['qalc-core.js', 'mathview.js', 'mltex.js']) vm.runInContext(T.read('app/assets', f), W);
 const NAMES = Array.from(W.QalcCore.functions.BARE_NAMES), isPowered = W.QalcCore.functions.isPowered;
 const back = (t) => W.QalcLatex.toExpr(W.QMath.toTeX(t, { unk: true }).tex).expr;
+const sent = (n) => n.replace(/^arc((?:sin|cos|tan|sec|csc|cot)h)$/, 'ar$1'); // (the engine's name)
 const bare = (t) => t.replace(/^\((.*)\)\^/, '$1^');
 test('FN01 each name in each reader', () => {
   assert.ok(NAMES.length >= 46);
   for (const n of NAMES) {
-    assert.equal(W.QalcCore.forms.readForms(n + ' sin x'), n + '(sin x)', n);
-    if (!isPowered(n)) assert.equal(W.QalcCore.forms.readForms(n + '²(x)'), n + '(x)^(2)', n);
+    assert.equal(W.QalcCore.forms.readForms(n + ' sin x'), sent(n) + '(sin x)', n);
+    if (!isPowered(n)) assert.equal(W.QalcCore.forms.readForms(n + '²(x)'), sent(n) + '(x)^(2)', n);
     assert.equal(bare(back(n + '² 2x')), bare(back('(' + n + '(2x))^2')), n);
     assert.equal(back(n + ' 2x'), back(n + '(2x)'), n);
   }
@@ -38,6 +41,19 @@ const HAND = {
   'functions.ts': 1, // the list
   'mltex.js': 1 // (QCalc実装2's now: ⁻¹ of LaTeX's names)
 };
+test('FN04 the lists are those of the engine (libqalculate in third_party, data/functions.xml): an engine with more functions shows here', () => {
+  const data = (f) => execFileSync('tar', ['-xJOf', T.at('third_party/libqalculate-5.13.2.tar.xz'), 'libqalculate-5.13.2/data/' + f], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  const names = (f) => Array.from(data(f).matchAll(/<_?names[^>]*>([^<]*)<\/_?names>/g)).flatMap((m) => m[1].split(',').map((p) => p.trim().replace(/^[^:]*:/, '')));
+  const other = new Set(names('variables.xml.in').concat(names('units.xml.in'))), F = new Set(names('functions.xml.in').filter((n) => /^[A-Za-z][A-Za-z0-9_]+$/.test(n)));
+  assert.ok(F.size > 400);
+  // (arcsinh …: the page writes them arsinh, forms.ts; the rest the engine must have)
+  assert.deepEqual(NAMES.filter((n) => !F.has(n) && !/^arc(?:sin|cos|tan|sec|csc|cot)h$/.test(n)), []);
+  assert.deepEqual(Array.from(W.QalcCore.functions.OTHER_NAMES).sort(), Array.from(F).filter((n) => !other.has(n) && !NAMES.includes(n)).sort());
+});
+test('FN05 the power of the other functions, and arcsinh, in the text for the engine and in the drawing', () => {
+  for (const [t, want] of [['gamma²(5)', 'gamma(5)^(2)'], ['max^2(1, 2)', 'max(1, 2)^(2)'], ['arcsinh(2)', 'arsinh(2)'], ['km²(3)', 'km²(3)'], ['min²(3)', 'min²(3)']]) assert.equal(W.QalcCore.forms.readForms(t), want, t);
+  assert.equal(back('gamma²(5)'), back('(gamma(5))^2')); assert.equal(back('max²(1, 2)').replace(/^\((.*)\)\^/, '$1^'), 'max(1, 2)^(2)');
+});
 test('FN03 no copy written by hand', () => {
   const found = {};
   const at = (dir, files) => { for (const f of files) T.read(dir, f).split('\n').forEach((l) => { if (/\(?(?:\?:)?\bsin\|cos\|tan\b/.test(l.replace(/^\s*\/\/.*/, '')) || /'sin', 'cos', 'tan'/.test(l.replace(/^\s*\/\/.*/, ''))) found[f] = (found[f] || 0) + 1; }); };

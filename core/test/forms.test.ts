@@ -92,3 +92,9 @@ test('RF17 the inverse of ln and the others is asked', () => {
   two('√⁻¹4', '√⁻¹', '1/√(x)', 'x^2'); two('arcsin^-1(x)', 'arcsin^-1', '1/arcsin(x)', ''); two('sin⁻¹(ln⁻¹(2))', 'ln⁻¹', '1/ln(x)', 'e^x'); two('log10^-1(2)', 'log10^-1', '1/log10(x)', '10^x');
   for (const t of ['', 'sin^-1(x)', 'sinh⁻¹ x', 'coth^-1 x', 'sech⁻¹(2)', 'ln(x)^-1', 'ln^-12 x', 'ln⁻¹² x', 'ln^-1.5 x', 'ln^-1', 'ln^-1 + 2', 'xln^-1(2)', '\\ln^-1(2)', 'ln^2 x']) assert.equal(unclearInverse(t), null, t);
 });
+test('RF15 the power of the other functions, with their brackets, and arcsinh', () => {
+  all([['gamma²(5)', 'gamma(5)^(2)'], ['2max^2 (1,2)', '2max(1,2)^(2)'], ['erf⁻²(1)', 'erf(1)^(-2)'], ['gamma^n(5)', 'gamma(5)^(n)'], ['gamma²(max²(1,2))', 'gamma(max(1,2)^(2))^(2)'], ['log_2²(8)!', '(log_2(8)^(2))!'],
+    ['arcsinh(2)', 'arsinh(2)'], ['arccosh²(3)', 'arcosh(3)^(2)'], ['ln arctanh 0.5', 'ln(artanh 0.5)'], ['1+arccsch x', '1+arcsch x']]);
+  same(['km²(3)', 'min²(3)', 'foo²(3)', 'gamma²', 'gamma² 5', '\\gamma²(5)', 'x²(3)', 'myarcsinh(2)', '\\arcsinh', 'xgamma²(3)']);
+  assert.deepEqual(unclearInverse('2 gamma^-1(5)'), { typed: 'gamma^-1', reciprocal: '1/gamma(x)', inverse: '' }); assert.equal(unclearInverse('km⁻¹(3)'), null); assert.equal(unclearInverse('gamma⁻¹'), null);
+});
