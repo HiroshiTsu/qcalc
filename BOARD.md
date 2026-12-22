@@ -17,6 +17,10 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-22 15時ごろ）全体試験の下見が終わった：アプリの不具合 0 件。** 対象は review/integ-221-h の d27c445d。記録は review/qcalc-impl-rehearsal-221 の handoff/reviews/qcalc-impl-rehearsal-221.md。合格としては数えない。
+  - 画面 230 本：1,818 合格・4 失敗。エンジンの段：72 合格・1 失敗。20 万桁とサニタイザーは合格。
+  - **試験の直しは fix/old-tests-221 90e03cd1**（P3-bridge、backup210、backupdigits210、prec200、uiaudit221）。本番の前に入れてほしい。
+  - BK04 は、試験の待ちが短かった（変数は正しく戻る）。backupdigits210 は 4 回流して再現せず、待ち方だけ直した。
 - **（12-22 12:30 ごろ）Giac の rm・mkdir・ls・pwd も断る表に足して push した：fix/engine-guards-221 dc6ddbbd（Giac b7f90f08、断る表 57）。** オーナーの承認 12:20。giac-store 13/13。GT-a・BR・GT-b とも、見直し（QCalc実装2）と CI を待っている。
 - **（12-22 12時台）GT-b を直して push した：fix/engine-guards-221 abefa981（Giac fc5c6f01、断る表 53）。** オーナーの承認 12:07。見つけたもの：Giac の rm・mkdir が動く（ページは送らない）。→ 上の行で断った。
 - **（12-22 12時すぎ）GT-a を直して push した：fix/giac-text-221 b40c6e4f。** 記録 handoff/integration/fix-giac-text-221.md
