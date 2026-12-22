@@ -64,22 +64,22 @@ const row = (n, expr, result = expr, props = {}) => ({n, expr, result, input: re
 const tick = () => new Promise(r => setImmediate(r));
 const same = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
 
-test('R1 2budget (2 × budget) follows the variable budget', () => {
+test('R1 2budget (2 × budget) follows the variable budget', async () => {
   const q = setup([row(1, 'budget:=3', '3'), row(2, '2budget', '6'), row(3, '7', '7')]);
-  same(q.editDependents(0, new Set(['budget'])), [1]);
+  same(await q.editDependents(0, new Set(['budget'])), [1]);
 });
-test("R2 'budget' in single quotes is a text, as the engine reads it: len('budget') does not follow budget", () => {
+test("R2 'budget' in single quotes is a text, as the engine reads it: len('budget') does not follow budget", async () => {
   const q = setup([row(1, 'budget:=3', '3'), row(2, "len('budget')", '6'), row(3, 'budget+1', '4')]);
-  same(q.editDependents(0, new Set(['budget'])), [2]);
+  same(await q.editDependents(0, new Set(['budget'])), [2]);
 });
 test("R3 a reference after feet and inches (5'3\" + #1 + 2') is a reference", () => {
   const q = setup();
   same(q.lineRefs("5'3\" + #1 + 2'"), [1]);
   assert.equal(q.referenceText("5'3\" + #1"), "5'3\" + #1");
 });
-test('R4 controls: len("budget") does not follow budget, budget + 1 does; #1 inside "" is a text; ans and ans2', () => {
+test('R4 controls: len("budget") does not follow budget, budget + 1 does; #1 inside "" is a text; ans and ans2', async () => {
   const q = setup([row(1, 'budget:=3', '3'), row(2, 'len("budget")', '6'), row(3, 'budget+1', '4')]);
-  same(q.editDependents(0, new Set(['budget'])), [2]);
+  same(await q.editDependents(0, new Set(['budget'])), [2]);
   same(q.lineRefs('#1 + "#2" + #3'), [1, 3]);
   assert.equal(q.replaceRefs('#1 + "#1"', () => '(5)'), '(5) + "#1"');
   same(q.ansUses('ans + ans2 + "ans3"'), [1, 2]);

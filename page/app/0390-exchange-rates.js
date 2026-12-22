@@ -17,7 +17,7 @@
       p.body.append(info, btn, result,
         el('div', { class: 'card muted', style: 'margin-top:14px', html: tr('t.currency-conversion-for.9ca06c', 'Currency conversion (for example <span class="mono">100 USD to EUR</span>) uses rates from the same sources as the official Qalculate! (the European Central Bank, Coinbase and others). Updating needs an internet connection.', '通貨の換算（例：<span class="mono">100 USD to JPY</span>）には、公式の Qalculate! と同じ取得元（欧州中央銀行、Coinbase など）のレートを使います。更新にはインターネット接続が必要です。') }));
       const show = () => { info.innerHTML = ''; info.append(el('div', { text: tr('t.last-updated.1133d9', 'Last updated: ', '最終更新：') + fmtTime(ratesTime) })); };
-      btn.addEventListener('click', async () => { // await-ok: the button is disabled until the rates come back
+      btn.addEventListener('click', async () => { // await-ok(1): the button is disabled until the rates come back
         btn.disabled = true;
         result.textContent = tr('t.downloading.c177e4', 'Downloading…', 'ダウンロード中…');
         let r; // ((2.2.1, fix/busy-let-go-221) the button on again, and the reason said, after an exception too
