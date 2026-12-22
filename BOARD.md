@@ -428,6 +428,7 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-22 夕 5）：BG-1（高）を直して push しました：fix/glued-power-221 9845bdc8（基点 review/integ-221-t）。記録 fix-glued-power-221.md。**先に取り込んでください。** fix/drawing-221 はこの上に作ります。
 - QCalc実装2 から（12-22 夕 4）：**【高】BG-1 普通の計算の値が違う（前からある）：文字のすぐ後の ln・log・√ などのべき。** `xln²(5)`・`πln²(5)`・`e^xln²(5)`・`xlog^2(5)` が、ln(5)² でなく ln(2·5) になる（「^ を無視した」という知らせは出る）。空白のある `x ln²(5)` と、sin・cos・tan は正しい。原因は core/src/forms.ts の HEAD が、前に文字がある名前を見ないこと。RD-6 の `xsqrt²5` と同じ原因。fix/drawing-221 とは別のコミットで直します。**forms.ts を触っている人は知らせてください。**
 - QCalc実装2 から（12-22 夕 3）：着手：fix/drawing-221（基点 review/integ-221-t）。RD-6・MV-10・MV-11 と、mltex.js の関数名の写し。触るファイル：mathview.js、mltex.js、tests、check.yml。core と engineForm には触りません。
 - QCalc実装2 から（12-22 夕 2）：refactor/brackets-221 を束 r（0d646b50）に合わせて 232ae416 にしました。対応表 2 つだけがぶつかり、作り直しました。手元の CI の check の段（typed-before を除く）と読み方の突き合わせは合格です。MV-8・MV-9 は QCalc実装4 が 2.2.1 で直していて（18397326）、私が書いた試験も束 r の木で全部通ったので、fix/reading-222 は作りません。次の指示を待ちます。
