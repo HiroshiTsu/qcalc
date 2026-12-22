@@ -835,7 +835,7 @@
     if (!best) { clearMark3d(); draw3d(); return; }
     if (Q3.meas && Q3.measUI) { measTap3d(best); return; }
     Q3.mark = best;
-    const i = best.k % D.nx, j = Math.floor(best.k / D.nx), num = (v) => Number(v.toPrecision(10));
+    const i = best.k % D.nx, j = Math.floor(best.k / D.nx), num = (v) => toDisplay(String(Number(v.toPrecision(10))));
     Q3.tip.textContent = toDisplay(best.s.label || best.s.expr) + tr('t.x.4fcf61', ':  x = ', '：x = ') + num(D.xs[i]) + ', y = ' + num(D.ys[j]) + ', z = ' + num(best.s.z[best.k]);
     Q3.tip.style.display = 'block';
     draw3d();

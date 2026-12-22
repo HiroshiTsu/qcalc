@@ -27,8 +27,8 @@
     const box = el('div', { class: 'area-box' },
       el('div', { class: 'plot-range calc-row' }, el('span', { text: tr('t.function.f1e410', 'Function', '関数') }), f),
       el('div', { class: 'calc-btns' },
-        tapButton({ class: 'btn', text: tr('t.draw-f.64ae2a', "Draw f′", 'f′（導関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`diff(${s1.expr})`); }),
-        tapButton({ class: 'btn', text: tr('t.draw-f.35221d', 'Draw ∫f', '∫f（原始関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`integrate(${s1.expr})`); }),
+        tapButton({ class: 'btn', text: tr('t.draw-f.64ae2a', "Draw f′", 'f′（導関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`diff(${shownExpr(s1.expr)})`); }),
+        tapButton({ class: 'btn', text: tr('t.draw-f.35221d', 'Draw ∫f', '∫f（原始関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`integrate(${shownExpr(s1.expr)})`); }),
         tapButton({ class: 'btn', text: tr('t.zeros-and-extrema.0b0485', 'Zeros and extrema', '零点・極値を表示'), 'data-act': 'zeros' }, async () => { const s1 = await needFresh(); if (s1) markFeatures(s1, out); })),
       el('div', { class: 'plot-range', 'data-row': 'tangent' }, el('span', { text: tr('t.tangent-at-x.234ff2', 'Tangent at x =', '接線 x =') }), at,
         tapButton({ class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描く') }, async () => {
@@ -96,7 +96,7 @@
     const M = P.meas, U = P.measUI, v = P.view, live = () => P.meas === M; // ((2.2.1, stage 2) the measure of this drawing (a new one: P.meas made again)
     if (!M || !U) return false;
     if (M.pts.length >= 2) { M.pts = []; U.out.textContent = ''; }
-    const pt = { label: M.pts.length ? 'B' : 'A' };
+    const pt = {};
     if (best && best.expr && best.t === undefined && !best.kind) {
       pt.x = measRound(best.x, v.x1 - v.x0);
       const ye = await exactText(`(${best.expr}) where x = (${pt.x})`);
@@ -105,6 +105,8 @@
       if (!live()) return true;
     } else if (best) { pt.x = measRound(best.x, v.x1 - v.x0); pt.y = measRound(best.y, v.y1 - v.y0); pt.nx = Number(pt.x); pt.ny = Number(pt.y); }
     else { pt.x = measRound(d.x, v.x1 - v.x0); pt.y = measRound(d.y, v.y1 - v.y0); pt.nx = Number(pt.x); pt.ny = Number(pt.y); }
+    if (M.pts.length >= 2) return true; // ((2.2.1, GR-8) named when it is put in, not before the wait: two quick taps were both "A")
+    pt.label = M.pts.length ? 'B' : 'A';
     M.pts.push(pt);
     U.info.textContent = M.pts.map((q) => q.label + ' (' + toDisplay(q.x) + ', ' + toDisplay(q.y) + ')' + (q.on ? tr('t.on.bac8e7', ' on ', '：') + q.on : '')).join('   ') + (M.pts.length < 2 ? '   ' + tr('t.now-tap-point-b.f42643', 'Now tap point B', '次に点 B をタップ') : '');
     draw();
@@ -182,8 +184,8 @@
     P.marks = (P.marks || []).filter((k) => k.tangent);
     out.textContent = '';
     const nice = (v) => niceNumber(v) || short(v);
-    const pair = (x, y) => '(' + nice(x) + ', ' + nice(y) + ')';
-    for (const z of zeros) { P.marks.push({ x: z.x, y: 0, label: '' }); out.append(el('span', { class: 'area-chip', text: tr('t.zero-x.8904dc', 'zero x = ', '零点 x = ') + (z.text.length < 14 ? z.text : short(z.x)) })); }
+    const pair = (x, y) => '(' + toDisplay(nice(x)) + ', ' + toDisplay(nice(y)) + ')';
+    for (const z of zeros) { P.marks.push({ x: z.x, y: 0, label: '' }); out.append(el('span', { class: 'area-chip', text: tr('t.zero-x.8904dc', 'zero x = ', '零点 x = ') + toDisplay(z.text.length < 14 ? z.text : short(z.x)) })); }
     ext.forEach((e, k) => {
       const yy = ys[k];
       P.marks.push({ x: e.x, y: yy, label: e.max ? tr('t.max.070602', 'max', '極大') : tr('t.min.b6c935', 'min', '極小') });

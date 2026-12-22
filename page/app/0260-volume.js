@@ -55,7 +55,7 @@
       cusFields.textContent = ''; C.inputs = {};
       const v = C.vals[C.kind];
       // (a rectangle starts as the drawn range)
-      if (C.kind === 'rect') ['a', 'b', 'c', 'd'].forEach((k, i) => { if (!v[k]) v[k] = Q3.range[i] || ['-5', '5', '-5', '5'][i]; });
+      if (C.kind === 'rect') ['a', 'b', 'c', 'd'].forEach((k, i) => { if (!v[k]) v[k] = toDisplay(Q3.range[i] || ['-5', '5', '-5', '5'][i]); });
       const kname = CUS_KINDS.find((k) => k[0] === C.kind)[1];
       for (const row of CUS_ROWS[C.kind]) {
         const r = el('div', { class: 'cus-row' });
@@ -204,7 +204,7 @@
       U.box.hidden = false; U.toggle.classList.add('on');
       volumeSurfacesChanged(true);
       U.s1.value = '0'; U.s2.value = '1';
-      U.setRegion('disk', true); U.R.value = r;
+      U.setRegion('disk', true); U.R.value = toDisplay(r);
       clearTimeout(U.timer);
       await volumeAndSurface(U.gen.next());
     };
@@ -299,8 +299,8 @@
     U.s2.value = same && (k2 === 'plane' || ok(k2)) ? k2 : (series.length > 1 ? '1' : 'plane');
     if (U.s2.value === U.s1.value) U.s2.value = 'plane';
     const [x0, x1, y0, y1] = Q3.range;
-    U.rangeText.textContent = 'x ' + (x0 || '-5') + ' 〜 ' + (x1 || '5') + tr('t.x.d3bc9a', ', ', '、') + 'y ' + (y0 || '-5') + ' 〜 ' + (y1 || '5');
-    if (!U.R.value) U.R.value = r6(Math.min(Math.abs(Number(x0) || 5), Math.abs(Number(x1) || 5), Math.abs(Number(y0) || 5), Math.abs(Number(y1) || 5)));
+    U.rangeText.textContent = 'x ' + toDisplay(x0 || '-5') + ' 〜 ' + toDisplay(x1 || '5') + tr('t.x.d3bc9a', ', ', '、') + 'y ' + toDisplay(y0 || '-5') + ' 〜 ' + toDisplay(y1 || '5');
+    if (!U.R.value) U.R.value = toDisplay(r6(Math.min(Math.abs(Number(x0) || 5), Math.abs(Number(x1) || 5), Math.abs(Number(y0) || 5), Math.abs(Number(y1) || 5))));
     U.out.textContent = ''; U.ins.hidden = true;
     // (1.11.0: for a new graph, "Enclosed" when the chosen surfaces cross or end inside the drawn
     // range, else the rectangle as before; a sample or the sphere of the shapes sets its own region after this)
