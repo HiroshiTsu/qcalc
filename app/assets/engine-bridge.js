@@ -61,7 +61,11 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
     try { r = JSON.parse(t); } catch (e) { r = null; }
     // ((2.2.1, NC-4) an answer that says of no request (the app's side failed before it read one): as one that cannot be read. Until then the
     // request waited for its last resort, 2 minutes or more
-    if (r && typeof r === 'object' && r.id !== null && r.id !== undefined) { receive(r); return; }
+    if (r && typeof r === 'object' && r.id !== null && r.id !== undefined) {
+      // ((2.2.1, NG-6) refused by the app's side, which has no words for it)
+      if (r.ok === false && r.code === 'engine' && !r.error) r.error = tr('t.cannot-connect-to-the.676f0d', 'Cannot connect to the calculation engine', '計算エンジンに接続できません');
+      receive(r); return;
+    }
     // unreadable response: fail the oldest waiting request so the screen does not hang
     const first = pending.keys().next();
     if (!first.done) receive({ id: first.value, ok: false, error: tr('t.could-not-read-the-reply-of.7db00b', 'Could not read the reply of the calculation engine', '計算エンジンの応答を読み取れませんでした') });

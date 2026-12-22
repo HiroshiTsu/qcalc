@@ -94,6 +94,18 @@ test('NC05 the page', async () => {
     assert.equal((await wait(B.giac('eval', { expr: '1' }))).ok, false, 'giac ' + reply);
   }
 });
+test('NC07 a request refused fails itself, not the one being worked out (NG-6)', async () => {
+  for (const m of ['send', 'giacSend']) assert.ok(methods(JAVA).get(m).body.includes('PageQueue.refused(request)'), m);
+  const w = { setTimeout, clearTimeout }; w.window = w;
+  vm.runInNewContext(read('app', 'assets', 'engine-bridge.js'), w);
+  const B = w.QalcEngineBridge((id, en) => en), sent = [], refuse = (t) => JSON.stringify({ id: JSON.parse(t).id, ok: false, code: 'engine' });
+  w.QalcNative = { send: (t) => { sent.push(t); if (sent.length === 2) B.receiveText(refuse(t)); }, giacSend: (t) => { sent.push(t); if (sent.length === 4) B.receiveGiac(refuse(t)); } };
+  const one = B.send('calc', { expr: '1' }), two = await B.send('calc', { expr: '2' });
+  assert.equal(two.ok, false); assert.equal(two.error, 'Cannot connect to the calculation engine');
+  B.receiveText(JSON.stringify({ id: JSON.parse(sent[0]).id, ok: true, result: '1' })); assert.equal((await one).result, '1');
+  const g = B.giac('eval', { expr: '1' }); assert.equal((await B.giac('eval', { expr: '2' })).ok, false);
+  B.receiveGiac(JSON.stringify({ id: JSON.parse(sent[2]).id, ok: true, result: '1' })); assert.equal((await g).result, '1');
+});
 test('NC06 the test finds what it is for', () => {
   const at = JAVA.indexOf('        @JavascriptInterface'), add = (t) => JAVA.slice(0, at) + t + JAVA.slice(at);
   assert.ok(methods(add('        @JavascriptInterface\n        public void more() {\n        }\n\n')).has('more'));

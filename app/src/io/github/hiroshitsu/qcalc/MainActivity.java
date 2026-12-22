@@ -148,7 +148,9 @@ public class MainActivity extends Activity {
      * file pickers: when the system made the activity again while the picker was open (little memory, "Don't keep activities"), the result
      * came right after onCreate, before the page was loaded, and was lost. (2.2.1, JV-4) Also while the page is loaded again.
      */
-    private final PageQueue waiting = new PageQueue();
+    private PageQueue waiting = new PageQueue();
+    /** That of the activity before this one while it is made again (NG-8). */
+    private static PageQueue left;
     /** How long a page loaded again is waited for (PageQueue.waited), in ms. */
     private static final long PAGE_WAIT_MS = 15000;
     private final Runnable pageWaited = new Runnable() {
@@ -193,6 +195,12 @@ public class MainActivity extends Activity {
         }
         appearance = savedAppearance();
         loadBarColors(StateStore.value(this, "qalc.barcolors"));
+        // (NG-8: what waited for the page of the activity before this one, made again)
+        if (left != null) {
+            waiting = left;
+            left = null;
+            waiting.next();
+        }
         // opened from the widget, a shortcut of the icon or the tile; not when the system makes the
         // activity again or it is opened from the list of recent apps (the same intent once more)
         if (savedInstanceState == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
@@ -631,6 +639,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         destroyed = true;
+        if (isChangingConfigurations()) left = waiting; // (recreate(): the next one is made right after this)
         StateStore.clearFailureListener(stateFailures);
         Engine.get(this).clearEventListener(events);
         if (pro != null) pro.end();
@@ -1193,7 +1202,7 @@ public class MainActivity extends Activity {
                 });
             } catch (RuntimeException e) {
                 Log.e(TAG, "send", e);
-                deliver(""); // (an answer that cannot be read: the page fails the request that waits)
+                deliver(PageQueue.refused(request)); // (NG-6: this request fails, not the oldest one)
             }
         }
 
@@ -1212,7 +1221,7 @@ public class MainActivity extends Activity {
                 });
             } catch (RuntimeException e) {
                 Log.e(TAG, "giacSend", e);
-                runScript("window.QalcBridge && QalcBridge.receiveGiac && QalcBridge.receiveGiac('')");
+                runScript("window.QalcBridge && QalcBridge.receiveGiac && QalcBridge.receiveGiac(" + JSONObject.quote(PageQueue.refused(request)) + ")");
             }
         }
 
