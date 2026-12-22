@@ -1,6 +1,7 @@
 // QCalc 2.2.1 (fix/slider-typed-221, GR-5 and GR-16, the owner's decisions of 12-22), with the app's engine.
 //   ST11 the value of a slider typed: 3.14159 (step 0.1) is drawn and shown as typed (3.1 until then); 1/3 as ≈ 0.33333333, drawn with all its digits
-//   ST12 typed beyond the range: the end of the range, which stays (it widened until then); an arrow key after it: a step, with the step's digits
+//   ST12 typed beyond the range: the range is widened to it, and it is used as typed (7.3 until then); an arrow key after it: a step, with the
+//        step's digits; typed below the range too
 //   ST13 the page opened again: the typed value is still there
 //   ST14 A(s) of the cross sections over y = x, 0 … 1: 2s, 3s², s(4 − s), πs, √(s): ∫ = 1, 1, 5/3, π/2, 2/3 (2s refused until then)
 //   ST-- no page errors
@@ -26,7 +27,8 @@ const C = counter('ST');
     const c = await type('7.25');
     await p.evaluate(() => document.querySelector('.panel.open .sl-row input').focus()); await p.keyboard.press('ArrowLeft'); await sleep(2500);
     const d = Object.assign(await shown(), { drawn: await drawn() });
-    C.check('ST12', 'typed 7.25, then a step back', c.v === '5' && c.max === '5' && c.drawn === '(5)x' && d.v === '4.9' && d.drawn === '(4.9)x', { c, d });
+    const e = await type('-6.125');
+    C.check('ST12', 'typed 7.25, a step back, then −6.125', c.v === '7.25' && c.max === '7.25' && c.drawn === '(7.25)x' && /^7\.[12]$/.test(d.v) && d.drawn === '(' + d.v + ')x' && e.v === '−6.125' && e.min === '-6.125' && e.max === '7.25' && /^\([-−]6\.125\)x$/.test(e.drawn), { c, d, e });
     await type('-2.71828'); kept = await H.kept(['plot.sliders', 'plot.exprs']);
   } catch (e) { C.check('ST..', String(e && e.stack || e).slice(0, 400), false); }
   await H.ctx.close();

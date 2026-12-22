@@ -12950,7 +12950,9 @@
       const n = await numValue(normalizeExpr(String(v)));
       if (!isFinite(n)) { toast(tr('t.enter-a-number.44f5c8', 'Enter a number', '数を入れてください'), 1800); return; }
       S.stop(true);
-      // (a value outside the range: the end of the range; (2.2.1) the owner, 12-22. Until then it widened the range)
+      // (a value outside the range widens it)
+      if (n < o.min) o.min = n; if (n > o.max) o.max = n;
+      sliderSet(cfg.key, l, o, false);
       setV(l, n, true, false, true);
     };
     const settings = async (l) => {
