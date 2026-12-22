@@ -572,5 +572,5 @@ test('NG-15 ";" between the values of a call is ","; the rows of a matrix keep i
     assert.equal(readSymbols(s), want, s);
 });
 test('NG-11 a number after a power is one of its own: x²2log₂ 8 is x² · 2 log₂ 8', () => {
-  for (const [s, want] of [['x²2log₂ 8', 'x²2log(8, 2)'], ['3²2log₂(8)', '3²2log(8, 2)'], ['2^3²1.5log₂ 8', '2^3²1.5log(8, 2)'], ['cos²3log₂.8', 'cos²3log(.8, 2)'], ['x2log₂ 8', 'x2log₂ 8'], ['x₂2log₂ 8', 'x₂2log₂ 8']] as const) assert.equal(readSymbols(s), want, s);
+  for (const [s, want] of [['x²2log₂ 8', 'x²2log(8, 2)'], ['3²2log₂(8)', '3²2log(8, 2)'], ['2^3²1.5log₂ 8', '2^3²1.5log(8, 2)'], ['cos²3log₂.8', 'cos²3log(.8, 2)'], ['4e3log₂ 8', '4e3log(8, 2)'], ['1.5E−2log₂ 8', '1.5E−2log(8, 2)'], ['xe3log₂ 8', 'xe3log₂ 8'], ['x2log₂ 8', 'x2log₂ 8'], ['x₂2log₂ 8', 'x₂2log₂ 8']] as const) assert.equal(readSymbols(s), want, s);
 });

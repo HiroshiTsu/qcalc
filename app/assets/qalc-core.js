@@ -1320,7 +1320,7 @@ function notsOf(s, close) {
     return out;
 }
 const AFTER_LOG = /(?<![\p{L}_\\])(?:log[₀-₉]+[ \u00a0]*[\d.]*)+$/u;
-const AFTER_NUM = /(?:^|[^\p{L}\p{Nd}₀-₉\p{M}_\\.])[\d.]+$/u;
+const AFTER_NUM = /(?:^|[^\p{L}\p{Nd}₀-₉\p{M}_\\.])[\d.]+(?:[eE][+\-−]?\d+)?$/u;
 function logBase(s) {
     if (s.indexOf('log') === -1)
         return s;

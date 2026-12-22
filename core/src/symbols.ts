@@ -665,7 +665,7 @@ function notsOf(s: string, close: Int32Array): NotAt[] {
 // log₂(x), log₂ x → log(x, 2): "log" not inside a longer name, subscript digits, spaces, then the operand (QCalc実装's logBase took brackets
 // only; S1 reads log₂ 8 and log₂ sin(x) as textbooks write them)
 const AFTER_LOG = /(?<![\p{L}_\\])(?:log[₀-₉]+[ \u00a0]*[\d.]*)+$/u;
-const AFTER_NUM = /(?:^|[^\p{L}\p{Nd}₀-₉\p{M}_\\.])[\d.]+$/u; // (x²2log₂ 8 too: the number after a power is one of its own, NG-11)
+const AFTER_NUM = /(?:^|[^\p{L}\p{Nd}₀-₉\p{M}_\\.])[\d.]+(?:[eE][+\-−]?\d+)?$/u; // (4e3log₂ 8, and x²2log₂ 8: the number after a power is one of its own, NG-11)
 function logBase(s: string): string {
   if (s.indexOf('log') === -1) return s;
   const close = closers(s), starts: Edit[] = [], ends: Edit[] = [], known = new Map<number, number>();
