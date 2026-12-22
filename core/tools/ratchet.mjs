@@ -596,7 +596,7 @@ function results() {
   return out;
 }
 // ((2.2.1, fix/full-value-221, D-130) asShown: an answer kept in the history whose number shown is its value, value: { asShown: '<why>' }: a price
-// rounded as its purpose, the fuel economy (2 decimals, worked out on the page), a formula with its significant figures. The count only goes down
+// rounded as its purpose, the fuel economy (2 decimals, worked out on the page). The count only goes down
 function asShown() {
   const { sf } = parse(FILE);
   const out = [];
