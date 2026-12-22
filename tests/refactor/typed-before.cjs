@@ -12,7 +12,7 @@ const path = require('node:path');
 const root = path.resolve(process.argv[2] || '.'), before = path.resolve(process.argv[3]);
 const N = Number(process.argv[4] || 100000), fmt = process.argv[6] || 'dot', lang = process.argv[7] || 'en';
 const { pageVm } = require(path.join(root, 'tests/lib/page-vm.cjs'));
-const hook = 'window.qa={normalizeExpr, engineForm, lex: typeof QalcCore !== "undefined" && QalcCore.lex ? QalcCore.lex : null, forms: typeof QalcCore !== "undefined" && QalcCore.forms ? QalcCore.forms : null};';
+const hook = 'window.qa={normalizeExpr, engineForm, lex: typeof QalcCore !== "undefined" && QalcCore.lex ? QalcCore.lex : null, forms: typeof QalcCore !== "undefined" && QalcCore.forms ? QalcCore.forms : null, vars: typeof QalcCore !== "undefined" && QalcCore.vars ? QalcCore.vars : null};';
 const LOCALE = { en: 'en-US', ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', ko: 'ko-KR', 'zh-TW': 'zh-TW', 'pt-BR': 'pt-BR', it: 'it-IT', id: 'id-ID' };
 const loc = LOCALE[lang] || lang + '-' + lang.toUpperCase();
 const A = pageVm(before, loc, fmt, lang, [], hook);
@@ -59,11 +59,13 @@ const gcdKept = (src, a, b) => /(?:gcd|lcm)\(/.test(src) && worked(a) === worked
 // only when the version before, given the expression with those forms written out (QalcCore.forms.readForms of this version, tested in
 // core/test/forms.test.ts and asked of the engine in tests/reading), gives what this version gives. (RD-1, RD-4, 2.2.1) So with the factorials of numbers
 // that are not whole written as gamma (QalcCore.forms.gammas: sin(0.5)!, 5e-1!)
+// ((2.2.1, CV-12) and with y or z before a function as its factor (QalcCore.vars.apart: yln(5), zsin(1), which the engine read as units, 5n yL, 1 zs·in), and the
+// variable of integrate, diff, solve … in its place (QalcCore.vars.readCalls: CV-10 to CV-15)
 const D119 = 'a form read as textbooks do (D-119, D-120, 2.2.1: QalcCore.forms.readForms)';
 const formsRead = (src, b) => {
   if (!B.forms) return false;
   try {
-    const n = A.normalizeExpr(src), H = B.lex.hideTexts(n), r0 = B.forms.readForms(H.text), t = B.forms.gammas ? B.forms.gammas(r0) : r0, f = A.engineForm(t);
+    const n = A.normalizeExpr(src), H = B.lex.hideTexts(n), V = B.vars, r0 = B.forms.readForms(V ? V.apart(H.text) : H.text), r1 = V ? V.readCalls(r0).expr : r0, t = B.forms.gammas ? B.forms.gammas(r1) : r1, f = A.engineForm(t);
     if (t === H.text) return false;
     const r = JSON.stringify([n, f && f.expr !== undefined ? H.back(f.expr) : f, f && f.error ? 'error' : '']);
     return r === b || gcdKept(src, r, b);
