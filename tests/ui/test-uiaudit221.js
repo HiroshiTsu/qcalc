@@ -108,7 +108,7 @@ async function walk(browser, cfg) {
       await G.page.evaluate(() => document.getElementById('toast').classList.remove('show'));
       await still(G.page);
       if (shots) await G.page.screenshot({ path: path.join(shots, cfg.replace(/[^\w.-]+/g, '-') + '_' + id + '.jpg'), type: 'jpeg', quality: 60 });
-      R[id] = await measure(G.page, { tap: m.tap !== false && !cfg.includes(':') });
+      R[id] = await measure(G.page, { tap: m.tap !== false && !cfg.includes(':'), hist: m.hist });
       await G.ctx.close();
     } catch (e) { R[id] = { error: String(e.message).split('\n')[0] }; }
   }

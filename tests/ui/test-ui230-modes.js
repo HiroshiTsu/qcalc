@@ -146,7 +146,12 @@ const touch = (p, sel) => p.evaluate((sel) => Array.from(document.querySelectorA
     await mode(p, 'func'); await p.evaluate(() => document.getElementById('tab-calc').click()); await sleep(200);
     await p.evaluate(() => document.querySelector('#grid button').click()); await sleep(500);
     const open1 = await p.evaluate(() => document.body.classList.contains('cform-open')), band = await p.evaluate(() => document.getElementById('keymodes').offsetHeight);
-    await p.evaluate(() => window.qalcBack()); await sleep(300); await mode(p, 'easy');
+    await p.evaluate(() => window.qalcBack()); await sleep(300);
+    await p.setViewportSize({ width: 320, height: 640 }); await p.evaluate(() => document.getElementById('tab-prog').click()); await sleep(400);
+    const bits = await p.evaluate(() => [document.getElementById('keymodes').offsetHeight, Math.round(document.getElementById('grid').getBoundingClientRect().bottom)]);
+    C.check('U109b', 'the page of Bits at 320 × 640: every key on the screen (the band of the three gives its place)', bits[0] === 0 && bits[1] <= 640, bits);
+    await p.evaluate(() => document.getElementById('tab-num').click()); await p.setViewportSize({ width: 360, height: 740 }); await sleep(300);
+    await mode(p, 'easy');
     C.check('U109', 'a form: no band; after it Simple can be chosen', open1 && band === 0 && await now(p) === 'easykm-easy', { open1, band, n: await now(p) });
     await H.ctx.close();
   }

@@ -3865,11 +3865,12 @@ html.km-conv .entry { display: none; }
 body:is(.cform-open, .hselect) .convpane { display: none; }
 .convpane { flex: 0 0 auto; min-width: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 0 14px 4px; }
 .convpane[hidden] { display: none; }
-.convpane .conv-kinds { display: flex; gap: 8px; margin: 0 -14px; padding: 5px 14px; overflow-x: auto; scrollbar-width: none; }
+.convpane .conv-kinds { display: flex; gap: 8px; margin: 0 -14px; padding: 6px 14px; overflow-x: auto; scrollbar-width: none; }
 .convpane .conv-kinds::-webkit-scrollbar { display: none; }
+.convpane .geo-chip::before { top: -7px; bottom: -7px; }
 .convpane .geo-chip { flex: 0 0 auto; min-height: 38px; padding: 4px 14px; border-radius: 19px; font-size: 14px; white-space: nowrap; }
 :root[data-skin] .convpane .geo-chip.on { color: var(--text); }
-.convpane .conv-kinds select { flex: 0 0 auto; max-width: 160px; height: 48px; margin: -5px 0; border: 0; background: transparent; color: var(--accent); font-size: 14px; font-weight: 600; }
+.convpane .conv-kinds select { flex: 0 0 auto; max-width: 160px; height: 48px; margin: -6px 0; border: 0; background: transparent; color: var(--accent); font-size: 14px; font-weight: 600; }
 .cp-rows { position: relative; padding-right: 54px; }
 .cp-row { display: flex; align-items: center; gap: 8px; height: 52px; }
 .cp-row + .cp-row { border-top: 1px solid var(--line); }
@@ -3887,7 +3888,8 @@ body:is(.cform-open, .hselect) .convpane { display: none; }
   #app { grid-template-rows: auto minmax(0, 1fr) auto auto auto; grid-template-areas: "bar keys" "hist keys" "entry keys" "modes keys" "form keys"; }
   .keymodes { grid-area: modes; margin: 0; border-radius: 0; height: 48px; padding: 4px 14px; background: var(--surface); }
   .kmode::before { top: -4px; bottom: -4px; }
-  .pages-row { margin-bottom: 6px; } .kb-fold::before, .tb-toggle::before { top: -4px; bottom: -6px; }
+  .pages-row { margin-bottom: 6px; } .kb-fold::before, .tb-toggle::before { top: -6px; bottom: -8px; }
+  #expr { min-height: 48px; }
   .grid.easy-grid .key, html.km-conv .grid.easy-grid .key { height: auto; }
 }
 /* ((2.2.1, refactor/ui-all-screens-221) "Update now" after the time of the rates: 48 px to touch */
@@ -3895,3 +3897,7 @@ body:is(.cform-open, .hselect) .convpane { display: none; }
 /* ((2.2.1, UL-11) the range of an area: its boxes 44 px wide or more, the choice of the axis whole */
 .area-box .plot-range > input { min-width: 44px; }
 .area-common .plot-range > select { padding-inline: 4px; min-width: 44px; }
+@media (max-width: 340px) { .cp-row select { font-size: 12.5px; } }
+/* (the page of Bits, six rows and its band of the answer: no room for the band of the three on a phone: the last row was off the screen at 320 × 640; it is back
+   on the other pages) */
+@media (max-height: 820px) and (max-width: 599px) { .keypad:has(> .prog-grid) > .keymodes { display: none; } }

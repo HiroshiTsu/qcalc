@@ -137,8 +137,8 @@ const STARTS = [
   ['news', { lines: true, store: { news: '2.0' } }],
   // ((2.3.0) the four chips of the top, shown when they are not as at first; the sheet of the digits)
   // (2.3.0: the two other uses of the keys, with an answer)
-  ['mode-easy', { lines: true, store: { keymode: 'easy' } }],
-  ['mode-conv', { lines: true, store: { keymode: 'conv' }, run: async (H) => { await H.page.waitForFunction(() => document.querySelectorAll('#convpane .geo-chip').length > 5, null, { timeout: 30000 }); await sleep(900); } }],
+  ['mode-easy', { lines: true, hist: false, store: { keymode: 'easy' } }],
+  ['mode-conv', { lines: true, hist: false, store: { keymode: 'conv' }, run: async (H) => { await H.page.waitForFunction(() => document.querySelectorAll('#convpane .geo-chip').length > 5, null, { timeout: 30000 }); await sleep(900); } }],
   ['calc-chips', { store: { settings: { base: 16, precision: 30, approx: 'approx', natural: false, auto_rates: false } } }],
   ['chip-prec', { store: { settings: { precision: 30, natural: false, auto_rates: false } }, run: async (H) => { await go(H.page, () => { document.getElementById('chip-prec').click(); }); await sleep(500); } }],
   ['calc-paste', { run: async (H) => { await go(H.page, () => { window.__clip = { stamp: Date.now(), text: '1980' }; window.qalcClip(); }); await sleep(400); } }],
@@ -150,5 +150,5 @@ const GIAC = [['giac-answer', 'laplace(sin(a*t),t,s)'], ['giac-integral', 'integ
   .map(([id, e]) => ({ id, run: async (H) => { await type(H.page, e); await equals(H.page); await sleep(4000); await settle(H.page); } }));
 // the looks: the colours (light and dark) and the six calculators of QCalc Pro, on the screens where their colours differ
 const LOOKS = ['green', 'teal', 'purple', 'rose', 'orange', 'graphite'].flatMap((t) => ['theme:' + t, 'theme:' + t + '/dark']).concat(['black/dark', 'silver', 'navy/dark', 'rose', 'retro/dark', 'carbon/dark'].map((s) => 'skin:' + s));
-const LOOK_SCREENS = /^(calc|calc-typing|calc-error|calc-kept|keys-[1-6]|menu|hist-select|hist-search|line-menu|chip-prec|settings|pro|list-units|learn-card|form-integral|graph-2d-calculus|tool-(price|price\+|convert\+|stats\+|flat\+|algo|logic|mgmt|memo\+|prog|practice)|news|first|pro-offer)$/;
+const LOOK_SCREENS = /^(mode-easy|mode-conv|calc|calc-typing|calc-error|calc-kept|keys-[1-6]|menu|hist-select|hist-search|line-menu|chip-prec|settings|pro|list-units|learn-card|form-integral|graph-2d-calculus|tool-(price|price\+|convert\+|stats\+|flat\+|algo|logic|mgmt|memo\+|prog|practice)|news|first|pro-offer)$/;
 module.exports = { still, tap, tool, GIAC, LOOKS, LOOK_SCREENS, STARTS, screens, home, LINES, go, sleep };
