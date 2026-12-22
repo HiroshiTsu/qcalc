@@ -8,6 +8,8 @@
 //             integrate(f, t), limit(f, x, 0), product(f, k, 1, 5)
 //   MV18–MV20 the engine's own order, as before: sum(x^2, 1, 10), integrate(x^2, 0, 1), limit(f, 0, x, 1)
 //   MV24–MV36 under a root without brackets: its powers and the factors with no space (∜ too: SY-3) (√2x is √(2x); it was drawn √2 x)
+//   MV40–MV48 %, ° and ′ after a power are of the power, not of its exponent (16^2% is (16²)%; it was drawn 16 to the power of 2%); ! is of the exponent
+//   MV49–MV53 an exponent with a sign ends as one without (10^-3 x is (10^−3)·x; it was drawn 10 to the power of −3x)
 // Usage, from the root of the repository: node tests/mathview/reading.cjs [app/assets/mathview.js]
 'use strict';
 const fs = require('node:fs');
@@ -52,7 +54,21 @@ const CASES = [
   ['MV35', '∜16 x', 'root(16, 4) × x', '\\sqrt[4]{16}\\,x'],
   ['MV36', '∜(16)x', 'root(16, 4) × x', '\\sqrt[4]{16}\\,x'],
   ['MV33', '∛8x²', 'cbrt(8 × x²)', '\\sqrt[3]{8x^{2}}'],
-  ['MV34', '√x²y', 'sqrt(x² × y)', '\\sqrt{x^{2}\\,y}']
+  ['MV34', '√x²y', 'sqrt(x² × y)', '\\sqrt{x^{2}\\,y}'],
+  ['MV40', '16^2%', '16² × percent', '\\left(16^{2}\\right)\\%'],
+  ['MV41', '√16^2%', 'sqrt(16² × percent)', '\\sqrt{\\left(16^{2}\\right)\\%}'],
+  ['MV42', '2^-3%', '(2^−3) × percent', '\\left(2^{-3}\\right)\\%'],
+  ['MV43', '2^3^2%', '(2^(3^2)) × percent', '\\left(2^{3^{2}}\\right)\\%'],
+  ['MV44', '2^3°', '2³ degrees', '\\left(2^{3}\\right)^{\\circ}'],
+  ['MV45', '2^(3%)', '2^(3 × percent)', '2^{3\\%}'],
+  ['MV46', '2^√4%', '2^sqrt(4 × percent)', '2^{\\sqrt{4\\%}}'],
+  ['MV47', '2^3!%', '(2^factorial(3)) × percent', '\\left(2^{3!}\\right)\\%'],
+  ['MV48', '2^3!', '2^factorial(3)', '2^{3!}'],
+  ['MV49', '10^-3 x', '(10^−3) × x', '10^{-3}\\,x'],
+  ['MV50', '2^-3x', '(2^−3) × x', '2^{-3}\\,x'],
+  ['MV51', '2^-3^2', '2^(−(3^2))', '2^{-3^{2}}'],
+  ['MV52', '2^-(3x)', '2^−(3 × x)', '2^{-\\left(3x\\right)}'],
+  ['MV53', '−2x^2', '−2 × x²', '-2x^{2}']
 ];
 let passed = 0, failed = 0;
 for (const [id, expr, reading, want] of CASES) {

@@ -90,8 +90,8 @@
 
   // ---------------------------------------------------------------- parser (precedence climbing)
   // the functions read without brackets, and those of them with a power before the argument (libqalculate 5.13: sin² x; not ln² x)
-  const POWFN = new Set(['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'sinh', 'cosh', 'tanh', 'sech']);
-  const BAREFN = new Set(['ln', 'log', 'log10', 'log2', 'exp', 'sqrt', 'cbrt', 'abs', 'floor', 'ceil', 'arcsin', 'arccos', 'arctan', 'asin', 'acos', 'atan', 'coth'].concat(Array.from(POWFN)));
+  const POWFN = ['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'sinh', 'cosh', 'tanh', 'sech'];
+  const BAREFN = ['ln', 'log', 'log10', 'log2', 'exp', 'sqrt', 'cbrt', 'abs', 'floor', 'ceil', 'arcsin', 'arccos', 'arctan', 'asin', 'acos', 'atan', 'coth'].concat(POWFN);
   const FUNCS_1 = new Set(['f', 'g', 'h', 'O']); // single letters that are written as functions: f(x); O(x⁶), the remainder of a Taylor series (1.15.0)
   function parse(tokens) {
     let p = 0;
@@ -168,14 +168,14 @@
     // Drawn as a name and a product until then: sin²(x) was read back as another expression)
     function bare(tk) {
       const v = tk.v, at = p;
-      if (!BAREFN.has(v)) return null;
+      if (!BAREFN.includes(v)) return null;
       let pw = null;
-      if (POWFN.has(v) && peek() && peek().k === 'sup' && !/^-/.test(v === 'sech' ? peek().v : peek().v.replace(/^-1$/, ''))) { const x = next(); pw = { b: { t: 'num', v: x.v }, sup: true, tk: x }; }
-      else if (POWFN.has(v) && isOp('^') && tokens[p + 1] && tokens[p + 1].k === 'num' && tokens[p + 2] && tokens[p + 2].k === 'op' && tokens[p + 2].v === '(') { const x = next(), n = next(); pw = { b: { t: 'num', v: n.v, tk: n }, tk: x }; }
+      if (POWFN.includes(v) && peek() && peek().k === 'sup' && !/^-/.test(v === 'sech' ? peek().v : peek().v.replace(/^-1$/, ''))) { const x = next(); pw = { b: { t: 'num', v: x.v }, sup: true, tk: x }; }
+      else if (POWFN.includes(v) && isOp('^') && tokens[p + 1] && tokens[p + 1].k === 'num' && tokens[p + 2] && tokens[p + 2].k === 'op' && tokens[p + 2].v === '(') { const x = next(), n = next(); pw = { b: { t: 'num', v: n.v, tk: n }, tk: x }; }
       const n = peek();
       if (!startsOperand(n) && !(n && n.k === 'op' && n.v === '−' && startsOperand(tokens[p + 1]) && !tokens[p + 1].sp)) { p = at; return null; }
       // (a function name right after it is not its argument for the engine: ln sin x)
-      if (n.k === 'id' && BAREFN.has(n.v)) { p = at; return null; }
+      if (n.k === 'id' && BAREFN.includes(n.v)) { p = at; return null; }
       const f = n.k === 'op' && n.v === '(' ? callOf(v, tk) : { t: 'call', name: v, args: [expr(24, false, true)], nt: tk };
       if (!pw) return f;
       // (sin⁻¹: the inverse)
@@ -200,8 +200,7 @@
           if (v === '+' || v === '−') { if (rbp >= 10) break; next(); left = { t: 'bin', op: v, a: left, b: expr(10), tk }; continue; }
           if (v === '×' || v === '÷' || v === '/') { if (rbp >= 20) break; next(); const nt = peek(); left = { t: v === '/' ? 'frac' : 'bin', op: v, a: left, b: expr(20, v !== '×' && !tk.sp && nt && !nt.sp && !left.wide), tk }; left.wide = left.a.wide || (v === '×' && left.b.wide); continue; }
           if (v === '^') { if (rbp >= 30) break; next(); left = { t: 'pow', a: left, b: expr(29, false, root), tk }; continue; }
-          if (v === '!' || v === '%' || v === '°' || v === '′') { if (rbp >= 40 || (v === '%' && (rbp >= 29 || (tight && tk.sp)))) break; // ((2.2.1, RC-4) 2^50% is (2^50)%)
-            next(); left = { t: 'post', op: v, a: left, tk }; continue; }
+          if (v === '!' || v === '%' || v === '°' || v === '′') { if (rbp >= (v === '!' ? 40 : 29) || (v === '%' && tight && tk.sp)) break; next(); left = { t: 'post', op: v, a: left, tk }; continue; } // (2^3% is (2³)%, as the engine; 2^3! is 2^(3!): PP-1)
           if (v === '→') break;
         }
         if (tk.k === 'sup') { if (rbp >= 40) break; next(); left = { t: 'pow', a: left, b: { t: 'num', v: tk.v }, sup: true, tk }; continue; }

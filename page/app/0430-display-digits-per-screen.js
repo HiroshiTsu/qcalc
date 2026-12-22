@@ -322,8 +322,9 @@
     let at = s.indexOf('≈');
     const head = at >= 0 ? s.slice(0, at + 1) : '', tail = at >= 0 ? s.slice(at + 1) : s;
     if (at < 0 && approx) at = 0;
-    const re = /(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:E[−+-]?\d+)?/g;
+    const re = /0x[\dA-F]+(?:\.[\dA-F]+)?|(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:E[−+-]?\d+)?/g; // ((2.2.1, HX-1) a hexadecimal number whole)
     const out = tail.replace(re, (num, intPart, off, all) => {
+      if (num[1] === 'x') return num; // (not decimal digits: 0xA.5E3B was made 0xA.5000B)
       if (at < 0 && num.indexOf('.') < 0 && num.indexOf('E') < 0) return num; // an integer of an exact text
       if (/[\p{L}_^]/u.test(all[off - 1] || '') && !/[×·]/.test(all[off - 1])) return num; // a power or a name (x^2.5, a2)
       const sign = /[−-]$/.test(all.slice(0, off)) ? '-' : '';
