@@ -1498,7 +1498,14 @@ const t = (part, ...fields) => k('table', part, { fields: Object.freeze(fields) 
 // ((§2.1 of appendix A; K8) the parts of a history line and their kinds: from history.ts ROW_FIELDS (unc apart from the answer)
 const ROW = LINE_KINDS;
 const COMMENT = '^\\s*(#(?![\\d?])|\\/\\/)';
-const CELL_WORDS = COMMENT + '|^[^0-9０-９]*$|(^|[^\\d.])(?!\\d{1,3}(\\.\\d{3})+(?![\\d.]))\\d+(\\.\\d+){2,}|^\\s*(?![A-Z]{3}\\s)\\p{L}{3,}[^-=+*/^()#−×÷]*$';
+// a cell of a table that is words: a comment, no digit, or a date or a version (22.12.2026, v2.2.1) with no sign of a calculation in the cell
+const CELL_WORDS = COMMENT + '|^[^0-9０-９]*$|^(?=[\\p{L}\\d\\s.,:]*$)([^]*[^\\d.])?(?!\\d{1,3}(\\.\\d{3})+(?![\\d.]))\\d+(\\.\\d+){2,}';
+const CELL = new RegExp(CELL_WORDS, 'u');
+/**
+ * Whether a cell of a table of the notes is words (kept as typed, left out of the totals) and not an expression: the one place for it, for the
+ * page's calculation and for what is kept (PW-a).
+ */
+const cellWord = (text) => CELL.test(text);
 /**
  * Every key app.js saves (the page's registry: QalcCore.persist.registry(PAGE_KEYS)), with its kind and ((K8) its part of "Reset
  * everything…" and of the data file: a key added without them stops the tests).
@@ -1508,8 +1515,8 @@ const PAGE_KEYS = Object.freeze({
     'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('data', 'history'),
     'qalc.memory': k('data', 'history'), 'qalc.ansnos': k('data', 'history'), 'qalc.histimport': k('count', 'history', { file: false }),
     // ---- the notes: their lines and the cells and formulas of their tables. Words, kept as typed: a line that is a comment (NOTE_COMMENT of
-    // app.js), the titles and the names of the columns, a cell with no digit, a date or a version (22.12.2026), or a word and then a
-    // number with no sign of a calculation (Version 2.2; not EUR 2,5) (UP-1)
+    // app.js), the titles and the names of the columns, a cell that is words (cellWord: no digit, a date
+    // or a version; any other cell is worked out, and written in the format of now: Preis · 1,5) (UP-1, PW-a)
     'qalc.notes': k('table', 'notes', { fields: Object.freeze(['memos.*.lines.*', 'memos.*.table.rows.*.*', 'memos.*.table.cols.*.f']), words: Object.freeze({ 'memos.*.lines.*': COMMENT, 'memos.*.table.rows.*.*': CELL_WORDS }) }),
     // ---- study records
     'qalc.practice.redo': k('data', 'study'), 'qalc.physics.own': t('study', '*.eq'), 'qalc.tool.physics': t('study', 'vals.*.*', 'own.eq', 'own.vals.*'),
@@ -1548,7 +1555,7 @@ const PAGE_KEYS = Object.freeze({
     // the format of the phone's locale; written straight to storage: the developer's switches, the temporary functions (sessionStorage)
     'qalc.nfcache': k('data', null), 'qalc.dev.*': k('text', null), 'qalc.tempfuncs': k('data', null)
 });
-return Object.freeze({ registry, PAGE_KEYS });
+return Object.freeze({ registry, cellWord, PAGE_KEYS });
 })();
 // ---- core/src/result.ts
 core.result = (function () {
