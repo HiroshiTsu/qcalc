@@ -3354,6 +3354,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 :root.dark .it-ieee-s { color: #ef9a9a; } :root.dark .it-ieee-e { color: #90caf9; } :root.dark .it-ieee-f { color: #a5d6a7; }
 /* a chip never wider than the screen (long German labels with large text wrap inside it) */
 .it-abar .chip, .it-ex .chip, .it-picks .chip, .it-signs .chip, .it-modes .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: start; }
+.panel-body .it-zoom .chip:last-child::after { right: 0; } /* ((2.2.1) at the right edge of a diagram: its area made the diagram scroll 4 px sideways (CV07)) */
 .it-signs .chip { text-align: center; } /* ((2.2.1, UI-06) a sign in the middle of its chip, as on a key) */
 /* (item 13) circuits: gates, wires lit when 1, switches, the lamp; the timing chart */
 .it-circ { display: block; max-width: none; font: 12px system-ui, sans-serif; }
