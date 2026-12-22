@@ -8,7 +8,7 @@
   // Giac's answer is worked out by the engine with the settings and digits of now (a stored calculation: the line's answer and ans
   // are the engine's, the numbers text, as up to 2.0; up to 200,000 digits). 1 ÷ 0 stays the engine's (D-020).
   const GIAC_ONLY = ['eigenvalues', 'eigenvectors', 'laplace', 'ilaplace', 'invlaplace', 'partfrac'];
-  const GIAC_ONLY_RE = new RegExp('(^|[^\\p{L}\\p{N}_])(' + GIAC_ONLY.join('|') + ')\\s*\\(', 'u');
+  const GIAC_ONLY_RE = new RegExp('(^|[^\\p{L}\\p{N}_])[\\d.]*(' + GIAC_ONLY.join('|') + ')\\s*\\(', 'u'); // ((2.2.1, CA-9) 2laplace(…) too: it was units multiplied, nJ·s·rad·m²
   const casOn = () => { try { return Bridge.giacPresent(); } catch (e) { return false; } };
   function casKind(expr) {
     const e = String(expr || '');
@@ -162,7 +162,7 @@
   const listOf = (t) => { const x = String(t).trim(); if (!/^\[/.test(x)) return [x]; const a = topArgs(x.slice(1).replace(/\]$/, ')')); return a ? a.map((q) => q.trim()) : null; };
   async function casCheck(expr, ans, giacAns, opts) {
     const m = /^\s*(integrate|solve|dsolve|eigenvalues|partfrac|sum|product)\(/.exec(expr);
-    if (!m) return 'unknown';
+    if (!m) return (await (await casLoad()).transforms(expr, async (e) => { const r = await Bridge.giac('eval', { expr: e, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; })) || 'unknown'; // ((2.2.1, CA-8) laplace, ilaplace
     const a = topArgs(expr.slice(m[0].length));
     if (!a || expr.slice(m[0].length + a.join(',').length).trim() !== ')') return 'unknown';
     const f = m[1], loose = /\d\.\d/.test(ans);

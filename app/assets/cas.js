@@ -8,59 +8,297 @@
  *   first     a definite integral with a limit at ±∞, a sum with an upper limit that is a letter or ∞: Giac first, checked with the engine
  *   fallback  integrate, limit, sum, product, solve, dsolve that the engine leaves as they are (dsolve: a differential equation of the
  *             second order or more, which libqalculate cannot work out)
- * The translation is strict: a name the engine may read as a unit (more than one letter, not a function known to both), a unit, a line
- * reference, a definition or a conversion makes no request (null), and the engine's answer stands. */
+ * The translation is strict: only what is sure to mean the same for both is sent (below); anything else makes no request (null), and the
+ * engine's answer stands. */
 (function () {
-  // the functions known to both, and Giac's name for them
-  const SAME = 'sin cos tan sec csc cot asin acos atan sinh cosh tanh asinh acosh atanh exp ln sqrt abs floor ceil round erf erfc Si Ci Ei re im arg conj det transpose factorial max min diff'.split(' ');
-  const MAP = { arcsin: 'asin', arccos: 'acos', arctan: 'atan', arcsinh: 'asinh', arccosh: 'acosh', arctanh: 'atanh', asec: 'asec', acsc: 'acsc', acot: 'acot',
-    gamma: 'Gamma', zeta: 'Zeta', digamma: 'Psi', beta: 'Beta', sgn: 'sign', signum: 'sign', binomial: 'comb', inverse: 'inv', log10: 'log10' };
-  for (const f of SAME) MAP[f] = f;
-  const CONST = { pi: 'pi', e: 'e', i: 'i', inf: 'inf', infinity: 'inf' };
-  // the functions given to Giac by the order of their arguments (the page sends the engine's order)
-  // ((2.1.0, fix/cas-wrong, B-10 H09) an argument that is not what it must be, or one more than the function takes, makes no request
-  // (null): until then laplace(t, 5, s) went as laplace(t, t, s), sum(x, 1, n, x, 22) as sum(x, x, 1, n), limit(x, 0, x, 7) as
-  // limit(x, x, 0) — another expression than the one typed. VAR: the variable at k (a letter), d when there is none, null when it is
-  // something else
-  const VAR = (a, k, d) => (a[k] === undefined ? d : /^[a-zA-Z]$/.test(a[k].trim()) ? a[k].trim() : null);
-  const SIDE = (a, k) => (a[k] === undefined ? '' : /^[+-]?1$/.test(a[k].trim()) ? ',' + a[k].trim() : null);
-  const SPECIAL = {
-    integrate: (a) => {
-      if (a.length === 1) return 'integrate(' + a[0] + ',x)';
-      if (a.length === 2) return /^[a-zA-Z]$/.test(a[1].trim()) ? 'integrate(' + a[0] + ',' + a[1].trim() + ')' : null;
-      if (a.length > 4) return null;
-      const v = VAR(a, 3, 'x');
-      if (v === null) return null;
-      // (the page's antiderivative in a variable: integrate(f, undefined, undefined, v))
-      if (a[1].trim() === 'undefined' && a[2].trim() === 'undefined') return 'integrate(' + a[0] + ',' + v + ')';
-      return /\bundefined\b/.test(a[1] + a[2]) ? null : 'integrate(' + a[0] + ',' + v + ',' + a[1] + ',' + a[2] + ')';
+  // ---- ((2.2.1, CA-1 to CA-7 of handoff/reviews/qcalc-impl-all.md, the owner's decision of 12-22 10:15) the text for Giac.
+  // The expression is read into a tree as the calculation engine reads it, and the tree is written for Giac with every × and the parentheses
+  // of every operand, so that nothing is left for Giac to read its own way. Until then the text went nearly as typed, and Giac read x! = 6
+  // (without its spaces) as x ≠ 6, 5!! as (5!)!, t/2pi as (t/2)·pi, √3x as √3·x, and rounded a decimal to about 12 digits.
+  //   the engine's reading (asked of it: tests/cas-text/readings.txt): factors written without a space or a sign between them belong
+  //   together before × and / (1/2x = 1/(2·x), 1/2 x = (1/2)·x); a power takes one factor and is read from the right (2^3x = 2³·x);
+  //   −2^2 = −(2²); √ without "(" takes the whole run after it (√3x = √(3·x), √x^2 = √(x²)); a single "!" with "=" right after it is ≠
+  //   (x!=6; x! = 6 and x!!=6 are factorials); "2 3" is 23 there: not sent
+  // What is not sure to mean the same makes no request (null), and the engine's answer stands: a function (or a number of arguments) not in
+  // the table FN, a word, 1..2, 2//3, a chain of comparisons, a vector times a vector, a vector or matrix where a number belongs.
+  // A decimal goes as a fraction (1.25 → 125/100): exact, as the engine reads it; the digits shown are the engine's.
+  const OPS = { '×': '*', '·': '*', '⋅': '*', '∙': '*', '÷': '/', '∕': '/', '−': '-', '–': '-', '≤': '<=', '≥': '>=', '≠': '!=' };
+  const SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+' };
+  const CONST = { pi: 'pi', e: 'e', i: 'i', inf: 'inf', infinity: 'inf', 'π': 'pi', '∞': 'inf' };
+  const MAX_EXP = 1000n, MAX_FACT = 1000n; // (1e1000 as a number, 1000!! worked out here; past them no request)
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const zeros = (n) => ''.padEnd(String(n), '0'); // (n a BigInt)
+  class NoRead extends Error { }
+  const no = () => { throw new NoRead('not sure to mean the same for Giac'); };
+
+  // the tokens: { t: 'num' | 'name' | 'sup' | 'fact' | 'op', v, sp: a space before it }
+  function tokens(s) {
+    const out = [];
+    let i = 0, sp = false;
+    const push = (t, v, n) => { out.push({ t, v, sp }); sp = false; i += n; };
+    while (i < s.length) {
+      const c = s[i], rest = s.slice(i);
+      let m;
+      if (/\s/.test(c)) { sp = true; i++; continue; }
+      if ((m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][-+−]?\d+)?/.exec(rest))) {
+        const p = out[out.length - 1];
+        if (/^[.\d]/.test(rest.slice(m[0].length)) || (p && p.t === 'num') || (/e/i.test(m[0]) && /^e/i.test(rest.slice(m[0].length)))) no(); // (1.5.2; "2 3"; 1e2e-1)
+        push('num', m[0].replace('−', '-').replace('E', 'e'), m[0].length);
+      } else if ((m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(rest))) push('name', m[0], m[0].length);
+      else if (c === 'π' || c === '∞') push('name', c, 1);
+      else if (has(SUP, c)) { let v = ''; while (has(SUP, s[i + v.length] || '')) v += s[i + v.length]; push('sup', Array.from(v, (q) => SUP[q]).join(''), v.length); }
+      else if ((m = /^!+/.exec(rest))) { if (m[0].length === 1 && s[i + 1] === '=') push('op', '!=', 2); else push('fact', m[0].length, m[0].length); }
+      else if ((m = /^(?:\*\*|<>|[<>]\s*=)/.exec(rest))) push('op', m[0] === '**' ? '^' : m[0] === '<>' ? '!=' : m[0][0] + '=', m[0].length);
+      else if (has(OPS, c)) push('op', OPS[c], 1);
+      else if ('+-*/^()[],=<>√∛'.indexOf(c) >= 0) push('op', c, 1);
+      else no(); // (°, %, #, ", :, ;, units' signs, anything else)
+    }
+    return out;
+  }
+
+  // the tree: { t: 'num', v } { t: 'sym', v } { t: 'bin', op, a, b } { t: 'neg', a } { t: 'fact', n, a } { t: 'call', f, a: […] }
+  // { t: 'list', a: […] } { t: 'cmp', op, a, b }
+  function read(s) {
+    const T = tokens(s);
+    let p = 0;
+    const is = (v) => p < T.length && T[p].t === 'op' && T[p].v === v;
+    const eat = (v) => (is(v) ? (p++, true) : false);
+    const need = (v) => { if (!eat(v)) no(); };
+    const starts = () => p < T.length && (T[p].t === 'num' || T[p].t === 'name' || is('(') || is('[') || is('√') || is('∛'));
+    const bin = (op, a, b) => ({ t: 'bin', op, a, b });
+    function list(end) {
+      const a = [];
+      if (eat(end)) return a;
+      do a.push(cmp()); while (eat(','));
+      need(end);
+      return a;
+    }
+    function cmp() {
+      const a = sum();
+      const rel = () => p < T.length && T[p].t === 'op' && /^(?:=|<|>|<=|>=|!=)$/.test(T[p].v);
+      if (!rel()) return a;
+      const op = T[p++].v, b = sum();
+      if (rel()) no(); // (1 < x < 3, x == 2)
+      return { t: 'cmp', op, a, b };
+    }
+    function sum() {
+      let a = term();
+      while (is('+') || is('-')) { const op = T[p++].v; a = bin(op, a, term()); }
+      return a;
+    }
+    function term() {
+      let a = run(), gap = false; // (gap: a product by a space so far)
+      for (;;) {
+        if (is('*') || is('/')) {
+          const op = T[p].v, wide = T[p++].sp || (p < T.length && T[p].sp);
+          a = bin(op, a, run());
+          if (op === '/' && (wide || gap) && starts()) no(); // (1 / 2 x is 1/(2·x) for the engine, 1/2 x is (1/2)·x; 3 y/2 x is (3·y)/(2·x))
+        } else if (starts()) { gap = true; a = bin('*', a, run()); } // (a space between: a product as any other)
+        else return a;
+      }
+    }
+    // factors written together: before × and /
+    function run() {
+      let a = signed();
+      while (starts() && !T[p].sp) a = bin('*', a, power());
+      return a;
+    }
+    function signed() {
+      if (eat('+')) return signed();
+      if (eat('-')) return { t: 'neg', a: signed() };
+      return power();
+    }
+    function power() {
+      let a = base();
+      for (;;) {
+        if (p < T.length && T[p].t === 'sup') {
+          if (!/^[-+]?\d+$/.test(T[p].v)) no();
+          const v = T[p++].v, n = { t: 'num', v: v.replace(/^[-+]/, '') };
+          if ((p < T.length && T[p].t === 'fact') || (a.t === 'num' && /e/.test(a.v))) no(); // (5²! is 5^(2!) for the engine, 1e2³ is 1·10^(2³))
+          a = bin('^', a, v[0] === '-' ? { t: 'neg', a: n } : n);
+        } else if (p < T.length && T[p].t === 'fact') a = { t: 'fact', n: T[p++].v, a };
+        else break;
+      }
+      return eat('^') ? bin('^', a, signed()) : a;
+    }
+    function base() {
+      const k = T[p++];
+      if (!k) no();
+      if (k.t === 'num') return { t: 'num', v: k.v };
+      if (k.t === 'name') {
+        if (is('(') && has(FN, k.v)) { p++; return { t: 'call', f: k.v, a: list(')') }; }
+        if (k.v === 'undefined') return { t: 'none' };
+        if (has(CONST, k.v)) return { t: 'sym', v: CONST[k.v] };
+        // (a letter: a symbol for Giac, before "(" a product as in the engine: x(x + 1); a word: a unit, a variable, a function not given)
+        return /^[A-Za-z]$/.test(k.v) ? { t: 'sym', v: k.v } : no();
+      }
+      if (k.t !== 'op') no();
+      if (k.v === '(') { const a = cmp(); need(')'); return a; }
+      if (k.v === '[') { const a = list(']'); return a.length ? { t: a.length === 1 && a[0].t !== 'list' ? 'one' : 'list', a } : no(); }
+      if (k.v !== '√' && k.v !== '∛') no();
+      const f = k.v === '√' ? 'sqrt' : 'cbrt';
+      if (eat('(')) { const a = cmp(); need(')'); return { t: 'call', f, a: [a] }; }
+      const from = p, a = run();
+      // (√x! is (√x)! for the engine, √x ^2 is (√x)²: a space ends what √ takes)
+      if (T[p - 1].t === 'fact' || T.slice(from + 1, p).some((q) => q.sp)) no();
+      return { t: 'call', f, a: [a] };
+    }
+    const a = cmp();
+    return p === T.length ? a : no();
+  }
+
+  // a decimal as a whole number or a fraction, in text: 1.25 → 125/100, 2e3 → 2000
+  function exactNum(v) {
+    const m = /^(\d*)\.?(\d*)(?:e([-+]?)(\d+))?$/.exec(v);
+    if (!m || (m[4] && m[4].length > 4)) no();
+    const digits = (m[1] + m[2]).replace(/^0+(?=\d)/, ''), e = m[4] ? BigInt((m[3] === '-' ? '-' : '') + m[4]) : 0n, ex = e - BigInt(m[2].length);
+    if (e > MAX_EXP || e < -MAX_EXP) no();
+    return ex >= 0n ? long(digits + (digits === '0' ? '' : zeros(ex))) : long(digits) + '/' + (-ex > 15n ? '10^' + String(-ex) : '1' + zeros(-ex));
+  }
+  // a whole number for Giac: one of more than about 20 digits written out is a decimal there (12-22: 123456789012345678901 is "real", with a
+  // double's digits in laplace), so 15 digits at a time: (123456*10^15+789012345678901)
+  function long(d) {
+    if (d.length <= 18) return d;
+    const lo = d.slice(-15).replace(/^0+(?=\d)/, '');
+    return '(' + long(d.slice(0, -15)) + '*10^15' + (lo === '0' ? '' : '+' + lo) + ')';
+  }
+  // a whole number typed as such (3, −3), as a BigInt; else null
+  const whole = (n) => (n.t === 'num' && /^\d+$/.test(n.v) ? BigInt(n.v) : n.t === 'neg' && n.a.t === 'num' && /^\d+$/.test(n.a.v) ? -BigInt(n.a.v) : null);
+  function multiFactorial(n, k) {
+    const x = whole(n);
+    if (x === null || x < 0n || x > MAX_FACT) no();
+    let r = 1n;
+    for (let q = x; q > 0n; q -= BigInt(k)) r *= q;
+    return String(r);
+  }
+
+  // The tree written for Giac: { s: the text, atom: no parentheses needed as an operand, k: 'num' a number or an expression of numbers and
+  // letters, 'vec', 'mat' (r × c), 'cmp' a comparison, 'any' an answer that is not sure to be one of these (used alone only) }
+  const N = (s, atom) => ({ s, atom: !!atom, k: 'num' });
+  const par = (x) => (x.atom ? x.s : '(' + x.s + ')');
+  const isNum = (x) => (x.k === 'num' ? x : no());
+  function write(n) {
+    if (n.t === 'num') { const s = exactNum(n.v); return N(s, /^(?:\d+|\([^/]*\))$/.test(s)); }
+    if (n.t === 'sym') return N(n.v, true);
+    if (n.t === 'raw') return N(n.s, true); // (ode)
+    if (n.t === 'none') return { s: '', atom: true, k: 'none' };
+    if (n.t === 'call') { const f = FN[n.f][n.a.length] || FN[n.f].n; return f ? f(n.a.map(write), n.a) : no(); }
+    if (n.t === 'neg') { const a = write(n.a); return /cmp|any|none/.test(a.k) ? no() : Object.assign({}, a, { s: '-' + par(a), atom: false }); }
+    if (n.t === 'fact') return n.n > 1 ? N(long(multiFactorial(n.a, n.n)), true) : N('factorial(' + isNum(write(n.a)).s + ')', true);
+    if (n.t === 'cmp') return { s: isNum(write(n.a)).s + n.op + isNum(write(n.b)).s, atom: false, k: 'cmp' };
+    if (n.t === 'one') return write(n.a[0]); // ([x] is x for the engine; [[1], [2]] a matrix, not written here)
+    if (n.t === 'list') {
+      if (n.a.some((x) => x.t === 'one')) no();
+      const a = n.a.map(write), s = '[' + a.map((x) => x.s).join(',') + ']';
+      if (a.every((x) => x.k === 'num')) return { s, atom: true, k: 'vec', c: a.length };
+      return a.length > 1 && a.every((x) => x.k === 'vec' && x.c === a[0].c) ? { s, atom: true, k: 'mat', r: a.length, c: a[0].c } : no();
+    }
+    const a = write(n.a), b = write(n.b), kinds = a.k + ' ' + b.k;
+    if (/cmp|any|none/.test(kinds)) no();
+    const out = (s, x) => Object.assign({}, x, { s, atom: false });
+    if (n.op === '+' || n.op === '-') {
+      if (a.k !== b.k || a.r !== b.r || a.c !== b.c) no();
+      return out((n.a.t === 'bin' && (n.a.op === '+' || n.a.op === '-') ? a.s : par(a)) + n.op + par(b), a); // (a + b + c: from the left for both)
+    }
+    if (n.op === '*') {
+      if (a.k === 'num') return out(par(a) + '*' + par(b), b);
+      if (b.k === 'num') return out(par(a) + '*' + par(b), a);
+      return kinds === 'mat mat' && a.c === b.r ? out(par(a) + '*' + par(b), { k: 'mat', r: a.r, c: b.c }) : no();
+    }
+    if (n.op === '/') {
+      if (b.k === 'num') return out(par(a) + '/' + par(b), a);
+      return kinds === 'num mat' && b.r === b.c ? out(par(a) + '*inv(' + b.s + ')', b) : no();
+    }
+    if (b.k !== 'num') no();
+    if (a.k === 'num') return out(par(a) + '^' + par(b), a);
+    const e = whole(n.b);
+    if (a.k !== 'mat' || a.r !== a.c || e === null || e === 0n) no();
+    return e > 0n ? out(par(a) + '^' + par(b), a) : out('inv(' + a.s + ')^' + String(-e), a);
+  }
+
+  // (not arcsinh, arccosh, arctanh, signum: the engine has none, and reads arcsinh(2) as arcsin(2 h))
+  // The functions given to Giac, by name and number of arguments (n: any number): what is written, from the arguments written (a) and their
+  // trees (q). The same for both, looked at with numbers (tests/cas-text/engines.cjs). The arguments in the engine's order.
+  // ((2.1.0, fix/cas-wrong, B-10 H09) an argument that is not what it must be makes no request: until then laplace(t, 5, s) went as
+  // laplace(t, t, s))
+  const call = (g) => (a) => N(g + '(' + a.map((x) => isNum(x).s).join(',') + ')', true);
+  const letter = (q) => (q.t === 'sym' && /^[A-Za-z]$/.test(q.v) && q.v !== 'e' && q.v !== 'i' ? q.v : no());
+  const both = (a, i) => (a[i].k === 'num' || a[i].k === 'vec' ? a[i] : no()); // (worked out for each element by both)
+  const FN = {
+    // (Giac's round takes −2.5 to −2, the engine's to −3: away from zero, written out)
+    round: { 1: (a) => N('sign(' + isNum(a[0]).s + ')*floor(abs(' + a[0].s + ')+1/2)'), 2: (a, q) => {
+      const d = whole(q[1]);
+      if (d === null || d < 0n || d > 100n) no();
+      const t = '1' + zeros(d);
+      return N('sign(' + isNum(a[0]).s + ')*floor(abs(' + a[0].s + ')*' + t + '+1/2)/' + t);
+    } },
+    log: { 1: call('ln'), 2: (a) => N('ln(' + isNum(a[0]).s + ')/ln(' + isNum(a[1]).s + ')') },
+    log2: { 1: (a) => N('ln(' + isNum(a[0]).s + ')/ln(2)') },
+    log10: { 1: (a) => N('ln(' + isNum(a[0]).s + ')/ln(10)') },
+    cbrt: { 1: (a) => N('surd(' + isNum(a[0]).s + ',3)', true) },
+    root: { 2: (a, q) => (whole(q[1]) !== null && whole(q[1]) > 0n ? N('surd(' + isNum(a[0]).s + ',' + a[1].s + ')', true) : no()) },
+    max: { 1: (a) => (a[0].k === 'vec' ? N('max(' + a[0].s + ')', true) : no()), n: call('max') },
+    min: { 1: (a) => (a[0].k === 'vec' ? N('min(' + a[0].s + ')', true) : no()), n: call('min') },
+    det: { 1: (a) => (a[0].k === 'mat' && a[0].r === a[0].c ? N('det(' + a[0].s + ')', true) : no()) },
+    transpose: { 1: (a) => (a[0].k === 'mat' ? { s: 'transpose(' + a[0].s + ')', atom: true, k: 'mat', r: a[0].c, c: a[0].r } : no()) },
+    inverse: { 1: (a) => (a[0].k === 'mat' && a[0].r === a[0].c ? Object.assign({}, a[0], { s: 'inv(' + a[0].s + ')' }) : no()) },
+    diff: {
+      1: (a) => Object.assign({}, both(a, 0), { s: 'diff(' + a[0].s + ',x)', atom: true }),
+      2: (a, q) => Object.assign({}, both(a, 0), { s: 'diff(' + a[0].s + ',' + letter(q[1]) + ')', atom: true }),
+      3: (a, q) => { const d = whole(q[2]); return d === null || d < 1n || d > 100n ? no() : Object.assign({}, both(a, 0), { s: 'diff(' + a[0].s + ',' + letter(q[1]) + ',' + String(d) + ')', atom: true }); }
     },
-    limit: (a) => (a.length < 2 || a.length > 4 || VAR(a, 2, 'x') === null || SIDE(a, 3) === null ? null : 'limit(' + a[0] + ',' + VAR(a, 2, 'x') + ',' + a[1] + SIDE(a, 3) + ')'),
-    sum: (a) => (a.length < 3 || a.length > 4 || VAR(a, 3, 'x') === null ? null : 'sum(' + a[0] + ',' + VAR(a, 3, 'x') + ',' + a[1] + ',' + a[2] + ')'),
-    product: (a) => (a.length < 3 || a.length > 4 || VAR(a, 3, 'x') === null ? null : 'product(' + a[0] + ',' + VAR(a, 3, 'x') + ',' + a[1] + ',' + a[2] + ')'),
-    solve: (a) => (a.length === 1 ? 'solve(' + a[0] + ',x)' : a.length === 2 && /^[a-zA-Z]$/.test(a[1].trim()) ? 'solve(' + a[0] + ',' + a[1].trim() + ')' : null),
-    log: (a) => (a.length === 1 ? 'ln(' + a[0] + ')' : a.length === 2 ? 'logb(' + a[0] + ',' + a[1] + ')' : null),
-    log2: (a) => (a.length === 1 ? '(ln(' + a[0] + ')/ln(2))' : null),
-    cbrt: (a) => (a.length === 1 ? 'surd(' + a[0] + ',3)' : null),
-    root: (a) => (a.length === 2 ? 'surd(' + a[0] + ',' + a[1] + ')' : null),
-    eigenvalues: (a) => (a.length === 1 ? 'eigenvals(' + a[0] + ')' : null),
-    eigenvectors: (a) => (a.length === 1 ? 'eigenvects(' + a[0] + ')' : null),
-    laplace: (a) => (a.length >= 1 && a.length <= 3 && VAR(a, 1, 't') !== null && VAR(a, 2, 's') !== null ? 'laplace(' + a[0] + ',' + VAR(a, 1, 't') + ',' + VAR(a, 2, 's') + ')' : null),
-    ilaplace: (a) => (a.length >= 1 && a.length <= 3 && VAR(a, 1, 's') !== null && VAR(a, 2, 't') !== null ? 'invlaplace(' + a[0] + ',' + VAR(a, 1, 's') + ',' + VAR(a, 2, 't') + ')' : null),
-    partfrac: (a) => (a.length <= 2 && VAR(a, 1, 'x') !== null ? 'partfrac(' + a[0] + ',' + VAR(a, 1, 'x') + ')' : null),
+    integrate: {
+      1: (a) => integral(a[0], 'x'), 2: (a, q) => integral(a[0], letter(q[1])),
+      3: (a) => integral(a[0], 'x', a[1], a[2]), 4: (a, q) => integral(a[0], letter(q[3]), a[1], a[2])
+    },
+    limit: {
+      2: (a) => N('limit(' + isNum(a[0]).s + ',x,' + isNum(a[1]).s + ')', true), 3: (a, q) => N('limit(' + isNum(a[0]).s + ',' + letter(q[2]) + ',' + isNum(a[1]).s + ')', true),
+      4: (a, q) => { const d = whole(q[3]); return d === 1n || d === -1n ? N('limit(' + isNum(a[0]).s + ',' + letter(q[2]) + ',' + isNum(a[1]).s + ',' + String(d) + ')', true) : no(); }
+    },
+    sum: { 3: (a) => series('sum', a, 'x'), 4: (a, q) => series('sum', a, letter(q[3])) },
+    product: { 3: (a) => series('product', a, 'x'), 4: (a, q) => series('product', a, letter(q[3])) },
+    solve: { 1: (a) => alone('solve(' + eqn(a[0]) + ',x)'), 2: (a, q) => alone('solve(' + eqn(a[0]) + ',' + letter(q[1]) + ')') },
+    eigenvalues: { 1: (a) => (a[0].k === 'mat' && a[0].r === a[0].c ? alone('eigenvals(' + a[0].s + ')') : no()) },
+    eigenvectors: { 1: (a) => (a[0].k === 'mat' && a[0].r === a[0].c ? alone('eigenvects(' + a[0].s + ')') : no()) },
+    laplace: { 1: (a) => trans('laplace', a, 't', 's'), 2: (a, q) => trans('laplace', a, letter(q[1]), 's'), 3: (a, q) => trans('laplace', a, letter(q[1]), letter(q[2])) },
+    ilaplace: { 1: (a) => trans('invlaplace', a, 's', 't'), 2: (a, q) => trans('invlaplace', a, letter(q[1]), 't'), 3: (a, q) => trans('invlaplace', a, letter(q[1]), letter(q[2])) },
+    partfrac: { 1: (a) => N('partfrac(' + isNum(a[0]).s + ',x)', true), 2: (a, q) => N('partfrac(' + isNum(a[0]).s + ',' + letter(q[1]) + ')', true) },
     // ((2.1.0, D-018) a differential equation in y and x, as the page's form writes it: dsolve(diff(y, x, 2) = −y) or with y(0):
     // dsolve(…, 5). Giac's: desolve(diff(y(x),x,2)=-y(x),x,y), with the value at 0 desolve([…, y(0)=5],x,y))
-    dsolve: (a) => {
-      if (a.length < 1 || a.length > 2) return null;
-      const d = [];
-      let eq = a[0].replace(/\s+/g, '').replace(/diff\(y,x(?:,(\d+))?\)/g, (m, n) => { d.push(n || '1'); return '\u0001' + (d.length - 1) + '\u0001'; });
-      if (!d.length || /diff\(/.test(eq)) return null; // (no derivative of y in x, or a derivative of something else)
-      eq = eq.replace(/(^|[^A-Za-z0-9_])y(?![A-Za-z0-9_(])/g, '$1y(x)').replace(/\u0001(\d+)\u0001/g, (m, k) => 'diff(y(x),x' + (d[k] === '1' ? '' : ',' + d[k]) + ')');
-      return a.length === 2 ? 'desolve([' + eq + ',y(0)=' + a[1].trim() + '],x,y)' : 'desolve(' + eq + ',x,y)';
-    }
+    dsolve: { 1: (a, q) => alone('desolve(' + ode(q[0]) + ',x,y)'), 2: (a, q) => alone('desolve([' + ode(q[0]) + ',y(0)=' + isNum(a[1]).s + '],x,y)') }
   };
-  SPECIAL.invlaplace = SPECIAL.ilaplace;
-  const SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+' };
+  for (const f of 'sin cos tan sec csc cot asin acos atan asec acsc acot sinh cosh tanh asinh acosh atanh exp ln sqrt abs floor ceil erf erfc Si Ci Ei re im arg conj factorial'.split(' ')) FN[f] = { 1: call(f) };
+  for (const [f, g, n] of [['arcsin', 'asin', 1], ['arccos', 'acos', 1], ['arctan', 'atan', 1],
+    ['gamma', 'Gamma', 1], ['zeta', 'Zeta', 1], ['digamma', 'Psi', 1], ['beta', 'Beta', 2], ['sgn', 'sign', 1], ['binomial', 'comb', 2]]) FN[f] = { [n]: call(g) };
+  FN.invlaplace = FN.ilaplace;
+  function alone(s) { return { s, atom: true, k: 'any' }; }
+  const eqn = (x) => (x.k === 'cmp' || x.k === 'num' ? x.s : no());
+  const trans = (g, a, v, w) => Object.assign({}, both(a, 0), { s: g + '(' + a[0].s + ',' + v + ',' + w + ')', atom: true });
+  const series = (g, a, v) => N(g + '(' + isNum(a[0]).s + ',' + v + ',' + isNum(a[1]).s + ',' + isNum(a[2]).s + ')', true);
+  function integral(f, v, lo, hi) {
+    if (f.k !== 'num' && f.k !== 'vec' && f.k !== 'cmp') no();
+    // (the page's antiderivative in a variable: integrate(f, undefined, undefined, v))
+    const none = lo && lo.k === 'none' && hi.k === 'none';
+    return Object.assign({}, f, { k: f.k === 'cmp' ? 'num' : f.k, atom: true, s: 'integrate(' + f.s + ',' + v + (lo && !none ? ',' + isNum(lo).s + ',' + isNum(hi).s : '') + ')' });
+  }
+  function ode(q) {
+    let d = 0;
+    const sub = (n) => {
+      if (n.t === 'call' && n.f === 'diff') {
+        const k = n.a.length === 3 ? whole(n.a[2]) : 1n;
+        if (n.a.length < 2 || n.a[0].t !== 'sym' || n.a[0].v !== 'y' || letter(n.a[1]) !== 'x' || k === null || k < 1n || k > 20n) no(); // (a derivative of something else)
+        d++;
+        return { t: 'raw', s: 'diff(y(x),x' + (k === 1n ? '' : ',' + String(k)) + ')' };
+      }
+      if (n.t === 'sym' && n.v === 'y') return { t: 'raw', s: 'y(x)' };
+      const out = Object.assign({}, n);
+      if (Array.isArray(n.a)) out.a = n.a.map(sub); else if (n.a) out.a = sub(n.a);
+      if (n.b) out.b = sub(n.b);
+      return out;
+    };
+    const t = sub(q);
+    return d ? eqn(write(t)) : no();
+  }
 
   // the top-level arguments of the text after "(" at i, and the index after the ")" that closes it; null when it does not close
   function args(s, i) {
@@ -76,93 +314,13 @@
     }
     return null;
   }
-  // the expression (the engine's form) in Giac's words, or null
-  function tr(s) {
-    let out = '', i = 0, prev = '';
-    while (i < s.length) {
-      const c = s[i];
-      if (/[A-Za-z_]/.test(c)) {
-        let j = i;
-        while (j < s.length && /[A-Za-z0-9_]/.test(s[j])) j++;
-        const name = s.slice(i, j);
-        let k = j;
-        while (s[k] === ' ') k++;
-        if (s[k] === '(' && (Object.prototype.hasOwnProperty.call(MAP, name) || Object.prototype.hasOwnProperty.call(SPECIAL, name))) {
-          const A = args(s, k + 1);
-          if (!A) return null;
-          const parts = [];
-          for (const a of A.args) { const t = tr(a); if (t === null) return null; parts.push(t); }
-          const call = Object.prototype.hasOwnProperty.call(SPECIAL, name) ? SPECIAL[name](parts) : MAP[name] + '(' + parts.join(',') + ')';
-          if (call === null) return null;
-          if (/[0-9A-Za-z_)\]]$/.test(prev)) out += '*';
-          out += call; prev = ')'; i = A.end;
-          continue;
-        }
-        let w;
-        if (Object.prototype.hasOwnProperty.call(CONST, name)) w = CONST[name];
-        else if (/^[a-zA-Z]$/.test(name)) w = name; // (a letter: a symbol for Giac; the engine's own answer stands for a unit)
-        else return null; // (a word: a unit, a variable of the user, a function Giac is not asked)
-        if (/[0-9A-Za-z_)\]]$/.test(prev)) out += '*';
-        out += w; prev = 'a'; i = j;
-        // (a letter before "(" is a product in the engine: x(x + 1))
-        continue;
-      }
-      if (/[0-9.]/.test(c)) {
-        const m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][-+−]?\d+)?/.exec(s.slice(i));
-        // ((2.1.0, fix/cas-wrong, B-10 M01, H09) a "." that is no number (partfrac(., x)) made an exception here, and = stayed busy; a
-        // number after a number and a space ("1 2") is no request: the spaces were taken out and "1 2" was sent as 12
-        if (!m || (prev === '0' && /\s$/.test(out))) return null;
-        if (/[A-Za-z_)\]]$/.test(prev)) out += '*';
-        out += m[0].replace('−', '-'); prev = '0'; i += m[0].length;
-        continue;
-      }
-      if (SUP[c] !== undefined) {
-        let j = i, t = '';
-        while (j < s.length && SUP[s[j]] !== undefined) { t += SUP[s[j]]; j++; }
-        out += '^(' + t + ')'; prev = ')'; i = j;
-        continue;
-      }
-      if (c === '(' && /[0-9A-Za-z_)\]]$/.test(prev)) out += '*';
-      if (c === '√' || c === '∛') {
-        // √x, √(…), √2: the root of what follows
-        let k = i + 1, body;
-        if (s[k] === '(') { const A = args(s, k + 1); if (!A || A.args.length !== 1) return null; body = tr(A.args[0]); k = A.end; }
-        // ((2.1.0, fix/cas-wrong, B-10 A10) a whole name after it: √pi was read √p · i (laplace(√pi·t) → i·√p/s²). A constant (π, e) or one
-        // letter is taken; a longer name (a function, a unit) makes no request
-        else if (s[k] === 'π') { body = 'pi'; k++; }
-        else {
-          const m = /^(?:[A-Za-z_][A-Za-z0-9_]*|\d+\.?\d*)/.exec(s.slice(k));
-          if (!m || (/^[A-Za-z_]/.test(m[0]) && m[0].length > 1 && !Object.prototype.hasOwnProperty.call(CONST, m[0]))) return null;
-          if (s[k + m[0].length] === '(' && /^[A-Za-z]/.test(m[0])) return null; // (√f(x): which is under the root is not sure)
-          body = tr(m[0]); k += m[0].length;
-        }
-        if (body === null) return null;
-        if (/[0-9A-Za-z_)\]]$/.test(prev)) out += '*';
-        out += c === '√' ? 'sqrt(' + body + ')' : 'surd(' + body + ',3)'; prev = ')'; i = k;
-        continue;
-      }
-      const ops = { '×': '*', '·': '*', '⋅': '*', '∙': '*', '÷': '/', '∕': '/', '−': '-', '–': '-', '∞': 'inf', 'π': 'pi', '≤': '<=', '≥': '>=', '≠': '!=' };
-      if (ops[c] !== undefined) {
-        const w = ops[c];
-        if ((w === 'inf' || w === 'pi') && /[0-9A-Za-z_)\]]$/.test(prev)) out += '*';
-        out += w; prev = /^[a-z]+$/.test(w) ? 'a' : w.slice(-1); i++;
-        continue;
-      }
-      if ('+-*/^()[],=<>! '.indexOf(c) >= 0) { out += c; if (c !== ' ') prev = c; i++; continue; }
-      return null; // (°, %, #, ", :, ;, units' signs, anything else)
-    }
-    return out;
-  }
   function toGiac(expr) {
     // (the page writes a letter the engine would read as a unit with a backslash, \k: a symbol, as for Giac)
     const s = String(expr || '').trim().replace(/\\([A-Za-z])(?![A-Za-z0-9_])/g, '$1');
     // ((2.2.1 stage 4, K7) what Giac is not asked for, one rule with the page's casKind: QalcCore.lex.giacRefused (:=, a text in quotes,
     // also in '' as the engine reads it, #, to, °, %, ;, and "=>" and "=<", which store in Giac: RF-1 of the review of 12-21, K2)
     if (!s || s.length > 2000 || window.QalcCore.lex.giacRefused(s)) return null;
-    const t = tr(s);
-    // ((RF-1) looked at in the text Giac would get too (no spaces: x = > 2))
-    const g = t ? t.replace(/\s+/g, '') : '';
-    return /[A-Za-z0-9]/.test(g) && !/=>|=</.test(g) ? g : null;
+    try { return write(read(s)).s || null; } catch (e) { if (e instanceof NoRead) return null; throw e; }
   }
 
   // ((2.1.0, feature/cas-rules, D-024, D-028; PoC-11; R-9 of the review of 12-13) definite integrals Giac leaves as they are, worked out
@@ -218,6 +376,50 @@
     return n ? out + g.slice(i) : null;
   }
 
+  // ((2.2.1, CA-8) Giac's transforms are often wrong, with no sign of it: laplace(√t) = 0, laplace(1/(t² + 1)), e^(−t²), erf(t), √(t + 1),
+  // |t² − 4|, floor(t) = 0 (the app's Giac, 12-22), and they were shown unchecked. Each laplace( ) and ilaplace( ) of the expression is
+  // looked at with a numerical integral: F(p) = ∫₀^∞ f(t)·e^(−p·t) dt at two p for which it converges (t = u⁴, for the roots at 0; other
+  // letters given values; to p·t = 40). ask: a request to Giac, its answer or null. The numbers stay text, compared by Giac.
+  // null: no transform in it; 'contradicted': one that is not its integral; 'verified': the expression is one transform and it is right
+  async function transforms(expr, ask) {
+    const g = toGiac(expr), re = /(^|[^A-Za-z0-9_])((?:inv)?laplace)\(/g;
+    if (!g || !re.test(g)) return null;
+    let all = true, m;
+    for (re.lastIndex = 0; (m = re.exec(g));) {
+      const at = m.index + m[1].length, a = args(g, at + m[2].length + 1);
+      if (!a || a.args.length !== 3) return 'unknown';
+      const got = await ask(g.slice(at, a.end)), inv = m[2] !== 'laplace';
+      const v = got === null || /laplace\(|undef|Dirac/.test(got) ? 'unknown' : await (inv ? transformIs(got, a.args[2], a.args[0], a.args[1], ask) : transformIs(a.args[0], a.args[1], got, a.args[2], ask));
+      if (v === 'contradicted') return v;
+      if (v !== 'verified' || at !== 0 || a.end !== g.length) all = false;
+    }
+    return all ? 'verified' : 'unknown';
+  }
+  async function transformIs(f, t, F, s, ask) {
+    const put = (text, x, v) => text.replace(new RegExp('(?<![A-Za-z0-9_])' + x + '(?![A-Za-z0-9_])', 'g'), '(' + v + ')');
+    let k = 0;
+    for (const c of new Set((f + ' ' + F).match(/(?<![A-Za-z0-9_])[A-Za-z](?![A-Za-z0-9_])/g) || [])) {
+      if (c === t || c === s || c === 'e' || c === 'i') continue;
+      const val = String(14 + 3 * k++) + '/10';
+      f = put(f, c, val); F = put(F, c, val);
+    }
+    const near = async (x, y, tol) => (await ask('evalf(abs((' + x + ')-(' + y + ')))<' + tol + '*(evalf(abs(' + y + '))+10^(-9))')) === 'true';
+    let ok = 0, bad = 0;
+    for (const p of ['3/5', '1', '2', '3', '6', '12']) {
+      if (!await near('(' + put(f, t, '40/(' + p + ')') + ')*exp(-40)', '0', '10')) continue; // (it does not go to 0: no integral)
+      const q = await ask('evalf(romberg((' + put(f, t, 'qcu^4') + ')*exp(-(' + p + ')*qcu^4)*4*qcu^3,qcu,1/1000,evalf((40/(' + p + '))^(1/4))))');
+      const L = q === null ? [] : q.replace(/^\[|\]$/g, '').split(','), num = (x) => /^-?\d+(?:\.\d*)?(?:e[-+]?\d+)?$/.test(x);
+      // (a jump or a corner: Giac gives its last estimates, [a, b, …]; used when they agree)
+      if (!L.length || !L.every(num)) continue;
+      const loose = L.length > 1;
+      if ((loose && !await near(L[0], L[1], '1/1000')) || await near(L[0], '0', '10^6')) continue; // (or less than 1/1000: Giac's estimate is good to a size, not to a share of it)
+      const same = await near(put(F, s, p), L[loose ? 1 : 0], loose ? '1/100' : '1/10000');
+      if (same) ok++; else if (await near(put(F, s, p) + '-(' + put(F, s, p) + ')', '0', '1')) bad++; // (a value there, another one)
+      if (ok + bad === 2) break;
+    }
+    return bad ? 'contradicted' : ok ? 'verified' : 'unknown';
+  }
+
   // Giac's answer as an expression for the engine: { expr, letters } (letters: the free letters, quoted for the engine: 's' is a symbol,
   // not the second), or { none: why } ('unsolved': still an integral, a limit…; 'nolimit': the limit does not exist; 'undef'; 'empty':
   // no solution; 'unread': a form not made into the engine's)
@@ -232,6 +434,7 @@
     if (/\bundef\b|\?/.test(s)) return { none: 'undef' };
     if (/^list\[\s*\]$|^\[\s*\]$|^\{\s*\}$/.test(s)) return { none: 'empty' };
     s = s.replace(/^list\[/, '[');
+    s = s.replace(/(\d\.?)[eE]([-+]?)(\d+)(?![\w.])/g, (m, d, g, k) => d + '*10^(' + (g === '-' ? '-' : '') + k + ')'); // ((CA-6) 1.2e10: e10 was read as a name, and the answer lost)
     // a sequence (eigenvalues: 3,1) as a list
     const top = args(s + ')', 0);
     if (top && top.args.length > 1) {
@@ -266,5 +469,5 @@
     for (const c of consts) letters.add(c);
     return { expr: s, letters: Array.from(letters) };
   }
-  window.QCAS = { toGiac, fromGiac, rulesDefs, rulesCall };
+  window.QCAS = { toGiac, fromGiac, rulesDefs, rulesCall, transforms };
 })();

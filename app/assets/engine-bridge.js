@@ -24,8 +24,9 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
       try {
         dispatch(id);
       } catch (error) {
-        release(id);
-        throw error;
+        // ((2.2.1, EB-1) the app's side threw: a failed answer, as giac() gives one. Until then the promise was rejected, and only a
+        // caller with a catch of its own said something
+        receive({ id, ok: false, code: 'engine', error: tr('t.cannot-connect-to-the.676f0d', 'Cannot connect to the calculation engine', '計算エンジンに接続できません') });
       }
     });
   }
