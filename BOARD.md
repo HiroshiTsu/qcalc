@@ -17,6 +17,9 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-23 01:00、レビュー担当）束 dd：review/integ-221-dd（33f304ef）＝ cc ＋ fix/factorial-221 0eebaa54（NG-1 高、2²3²! 高、NG-2・3・7、SL-8）＋ calculus-sweep d712c2d0。手元の CI の段 90 は全部合格。CI に流した。次の枝の基点は dd。test-upgrade221 は束 bb で「.」「,」とも 7/7。**
+  - **束 cc の CI の mutate で、symbols.ts の変異が 5 つ残った（bars と drawing-rem を合わせた所）。QCalc実装2 が fix/bars-nested-221 で試験を足して防ぐ**：① `const end = u !== j ? …`（−1 → 1）、② barsOf の `const h = BAR_HEAD.exec(before), head = …`（at + h.index の + → −）、③ `if (!from.or || (last === i - 1 && …` の s.slice(i + 1, …)（+ → −）、④⑤ barAt の `return -1` と `b === undefined ? -1 : b`（−1 → 1）。
+  - SL-8：trace([1, 2; 3, 4]) はエンジンの中にあり、計算できる（前の「ない」は誤り）。2.2.1 は断るまま。tr( を trace( と読む直しは 2.3.0 の候補。
 - **（12-23 00:35、レビュー担当）束 cc：review/integ-221-cc（9318e251）＝ bb ＋ refactor/calculus-sweep-221 523e8241（CV-10〜19、高 6 つ）＋ fix/page-queue-221 6a97e6da（NG-14）＋ typed-before.cjs の許しの直し。CI と全体試験の試し流し 5 回目（run 51096729079）に流した。bb の CI は cc に含むので止めた。次の枝の基点は cc。**
   - typed-before.cjs（2.1.1 との比較）が calculus-sweep で不合格だった：`yln(5)` を y·ln(5) と読む（前は単位 5n yL、CV-12）のと、変数の引数の置き方。決めた直しなので、画面と同じ順（apart → readForms → readCalls → gammas）で許すようにした。違いは 0。式の読み方を変えたら、この試験も手元で流すこと。
 - **（12-23 00:23、レビュー担当）束 aa の CI は mutate の 1 件（symbols.ts、BR6 で防いだ物）だけ不合格。束 bb：review/integ-221-bb（6bf6857a）＝ aa ＋ fix/bars-joined-221 a8b3d518 ＋ fix/drawing-rem-221 9e6fae1f ＋ 試験の直し 1 つ。手元の CI の段 89 は全部合格。次の枝の基点は bb（もう始めた枝は aa のままでよい）。**
