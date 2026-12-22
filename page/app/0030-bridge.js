@@ -1,5 +1,17 @@
   // ------------------------------------------------------------- bridge
   const Bridge = window.QalcEngineBridge(tr);
+  // ((2.2.1, S2 of handoff/plan/one-parser-221.md, D-133) how an expression is read for the engine. 'tree': once, into one tree (core/src/tree.ts), and written from
+  // it with every bracket and × (core/src/write.ts); a form that is not read into a tree goes the old way. 'old': the old way, the text rewritten step by step
+  // (QalcCore.forms, vars, symbols). The one place to go back from.)
+  const READ = Bridge.READ = { way: 'tree' };
+  // the text for the engine and what is said beside it (QalcCore.write), or null: the old way
+  const treeForm = Bridge.treeForm = (e) => {
+    if (READ.way !== 'tree') return null;
+    const n = QalcCore.tree.parse(e), said = { read: [], large: false, infinite: false };
+    if (n.k === 'other') return null;
+    const expr = QalcCore.write.forEngine(n, said);
+    return typeof expr === 'string' ? { expr, said } : null;
+  };
   // ((2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4) the freshness of what the page keeps from the engine (QalcCore.fresh,
   // core/src/fresh.ts): the version of the user's definitions, and the caches of answers, emptied by themselves when the version or the
   // settings they depend on are not those they were kept with (until then each was emptied by hand in invalidateCatalogs: WW-4)
@@ -27,7 +39,7 @@
   {
     // ((2.2.1, fix/reading-calc-221, C1 to C6) every expression of a request read as a textbook reads it (QalcCore.forms.readForms: ln²(x), √5e-2, 2e3²,
     // ln sin x, log2 8(5), 50%²): the calculation (engineForm does it before, for Giac too), the graphs, the tables, the tools, in this one place
-    const raw = Bridge.send, forms = (t) => { if (typeof t !== 'string') return t; const H = QalcCore.lex.hideTexts(t); return H.back(QalcCore.vars.readCalls(QalcCore.forms.readForms(QalcCore.vars.apart(H.text))).expr); };
+    const raw = Bridge.send, forms = (t) => { if (typeof t !== 'string' || !t.trim()) return t; const T = treeForm(t); if (T) return T.expr; const H = QalcCore.lex.hideTexts(t); return H.back(QalcCore.vars.readCalls(QalcCore.forms.readForms(QalcCore.vars.apart(H.text))).expr); };
     const send = (cmd, p) => {
       if (!p || !/^(?:calc|plot|plot3d|set_ans|uses|define_\w+)$/.test(cmd)) return raw(cmd, p);
       const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' ? Bridge.refused(t) : '')).find(Boolean);

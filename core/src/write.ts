@@ -5,7 +5,10 @@ import { isWhole } from './functions.ts';
 import { ownWhole } from './symbols.ts';
 import { WHOLE, LIMITS, VARIABLE_AT, inWord } from './vars.ts';
 
-type Where = { readonly diff: boolean }; // (in what is differentiated)
+/** What is said of an expression beside its text: read: the functions whose variable was written second and is put in its place (integrate(f, x, 0, 1)); large: a
+ * factorial too large to be worked out; infinite: a sum or a product to ∞ (the engine works out neither). */
+export type Said = { read: string[]; large: boolean; infinite: boolean };
+type Where = { readonly diff: boolean; readonly said: Said }; // (diff: in what is differentiated)
 const GAMMA_IN: ReadonlySet<string> = new Set(['diff', 'extremum', 'elasticity']);
 const NAME: Readonly<Record<string, string>> = { root4: 'root', arcsinh: 'arsinh', arccosh: 'arcosh', arctanh: 'artanh', arcsech: 'arsech', arccsch: 'arcsch', arccoth: 'arcoth' };
 const TEXT_ARGS: ReadonlySet<string> = new Set(['atom', 'planet', 'code', 'base', 'hex', 'oct', 'bin', 'bcd', 'roman', 'len', 'char']);
@@ -19,20 +22,20 @@ function number(t: string): string { return t.replace('−', '-').replace(/\.$/,
 const as = (n: Tree, w: Where): string => (plain(n) ? write1(n, w) : n.k === 'group' ? as(n.x, w) : '(' + write1(n, w) + ')');
 
 // 4 h 7 min, 5 ft 3 in: the engine adds the parts of one kind (and multiplies those that are not): written side by side, in brackets
-function mixed(x: readonly Factor[]): readonly Factor[] {
+function mixed(x: readonly Factor[], w: Where): readonly Factor[] {
   const pair = (i: number): boolean => i + 1 < x.length && x[i].v.k === 'num' && x[i + 1].v.k === 'name' && (x[i + 1].v as { as: string }).as === 'word' && x[i + 1].op === '×';
   const out: Factor[] = [];
   for (let i = 0; i < x.length;) {
     let j = i;
     while (pair(j)) j += 2;
     if (j - i < 4) { out.push(x[i++]); continue; }
-    out.push({ op: x[i].op, v: { k: 'text', text: '(' + x.slice(i, j).map((q) => write1(q.v, { diff: false })).join(' ') + ')', a: x[i].v.a, b: x[j - 1].v.b } });
+    out.push({ op: x[i].op, v: { k: 'text', text: '(' + x.slice(i, j).map((q) => write1(q.v, w)).join(' ') + ')', a: x[i].v.a, b: x[j - 1].v.b } });
     i = j;
   }
   return out;
 }
 function factors(all: readonly Factor[], side: boolean, w: Where): string {
-  const x = side ? mixed(all) : all;
+  const x = side ? mixed(all, w) : all;
   let s = as(x[0].v, w), last = x[0].v;
   for (const { op, v } of x.slice(1)) {
     // (2k, 3M: a thousand and a million right after a number, as the engine has them)
@@ -116,7 +119,7 @@ const parts = (n: Tree): readonly Tree[] => { switch (n.k) {
   case 'rel': case 'bits': case 'range': return [n.l, n.r]; case 'logic': case 'list': return n.x; case 'matrix': return n.rows.flat(); case 'where': return [n.x].concat(n.by); default: return [];
 } };
 const uses = (n: Tree, v: string): boolean => (n.k === 'name' ? (n.name === v && n.as !== 'const') || (n.as === 'word' && v.length === 1 && inWord(n.name, v, '').length > 0) : parts(n).some((x) => uses(x, v)));
-function variables(f: string, args: readonly Tree[]): readonly Tree[] {
+function variables(f: string, args: readonly Tree[], said: Said): readonly Tree[] {
   const at = VARIABLE_AT[f];
   if (!at || args.length < 2) return args;
   if (WHOLE.has(f)) { // (its variables one or a list of them, free in all that it has)
@@ -134,6 +137,7 @@ function variables(f: string, args: readonly Tree[]): readonly Tree[] {
   } else if (n && args.length >= n + 2 && args.length <= (f === 'limit' ? 4 : n + 2) && A) {
     const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v);
     const first = !B ? true : A.unknown !== B.unknown ? A.unknown : a !== b ? a : A.v === 'x' || B.v === 'x' ? A.v === 'x' : n === 1 || !letter(args[2]);
+    if (first) { if (!said.read.includes(f)) said.read.push(f); }
     if (first) out = [F].concat(args.slice(2, 2 + n), args[1], args.slice(2 + n));
   }
   if (f === 'limit' && args.length === 2 && !uses(F, 'x')) { const l = ['y', 'z', 'n'].find((c) => uses(F, c)); if (l) out = [F, args[1], { k: 'name', name: l, as: 'unknown', a: F.b, b: F.b }]; }
@@ -142,11 +146,29 @@ function variables(f: string, args: readonly Tree[]): readonly Tree[] {
   return out.map((x, i) => (i === 0 || i === at[0] ? free(x, V.v) : x));
 }
 
+const infinite = (n: Tree): boolean => { const x = bare(n); return x.k === 'name' && x.as === 'const' && /^(?:∞|inf|infinity)$/.test(x.name); };
+// 100 000 000 or more, as a number or a power of 10
+function large(n: Tree): boolean {
+  const x = bare(n), e = x.k === 'pow' ? bare(x.exp) : null, b = x.k === 'pow' ? bare(x.base) : null;
+  if (e && b && b.k === 'num' && b.text === '10') return e.k === 'num' && /^\d+$/.test(e.text) && (e.text.length > 1 || e.text > '7');
+  const m = x.k === 'num' ? /^(\d+)(?:\.\d*)?(?:[eE]\+?(\d+))?$/.exec(x.text) : null;
+  return m !== null && m[1].replace(/^0+/, '') !== '' && m[1].replace(/^0+/, '').length + Number((m[2] || '0').slice(0, 9)) > 8; // num-ok: count (digits)
+}
+// gcd and lcm of whole numbers with a 0 among them ((G9) the engine refuses it); '': others
+function withZero(f: string, args: readonly Tree[]): string {
+  const v = args.map((x) => { const y = bare(x), z = y.k === 'neg' ? bare(y.x) : y; return z.k === 'num' && /^\d+$/.test(z.text) ? BigInt(z.text) : null; });
+  if (v.includes(null) || !v.includes(BigInt(0))) return '';
+  const g = (a: bigint, b: bigint): bigint => { while (b) { const c = a % b; a = b; b = c; } return a; };
+  return (f === 'gcd' ? (v as bigint[]).reduce(g) : BigInt(0)).toString();
+}
 function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   let name = NAME[n.name] || n.name;
   if (n.inverse) name = /h$/.test(name) ? 'ar' + name : 'arc' + name;
   if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix') name = 'multisolve';
-  const args = variables(n.name, n.args), arg = (x: Tree, i: number): string => write1(bare(x), { diff: w.diff || (GAMMA_IN.has(name) && i === 0) });
+  const args = variables(n.name, n.args, w.said), arg = (x: Tree, i: number): string => write1(bare(x), { diff: w.diff || (GAMMA_IN.has(name) && i === 0), said: w.said });
+  if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2])) w.said.infinite = true;
+  if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0])) w.said.large = true;
+  if (/^(?:gcd|lcm)$/.test(name) && args.length > 1) { const v = withZero(name, args); if (v !== '') return v; }
   if (n.name === 'root4') return 'root(' + arg(args[0], 0) + ', 4)';
   if (n.base !== undefined) return 'log(' + arg(args[0], 0) + ', ' + n.base + ')';
   if (name === 'factorial' && args.length === 1) return '(' + factorial('!', args[0], w) + ')';
@@ -156,6 +178,7 @@ function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
 }
 // x! of a value that is not whole is a value of the gamma function; in a derivative, that of every unknown too (the engine's derivative of x! is wrong, NG-18)
 function factorial(op: string, x: Tree, w: Where): string {
+  if (large(x)) w.said.large = true;
   const v = op === '!' ? whole(x) : true;
   return v === false || (v === null && w.diff) ? 'gamma(' + as(x, w) + '+1)' : as(x, w) + op;
 }
@@ -201,7 +224,7 @@ function write1(n: Tree, w: Where): string {
 }
 const rel = (n: Tree, w: Where): string => (n.k === 'name' || n.k === 'num' ? write1(n, w) : as(n, w));
 
-/** The expression of a tree for the engine; { other }: a form that is not written yet, and why. */
-export function forEngine(n: Tree): string | { readonly other: string } {
-  try { return write1(n, { diff: false }); } catch (e) { return { other: unread(e).why }; }
+/** The expression of a tree for the engine; { other }: a form that is not written yet, and why. said: filled with what is said of it. */
+export function forEngine(n: Tree, said?: Said): string | { readonly other: string } {
+  try { return write1(n, { diff: false, said: said || { read: [], large: false, infinite: false } }); } catch (e) { return { other: unread(e).why }; }
 }

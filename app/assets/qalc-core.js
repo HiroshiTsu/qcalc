@@ -4646,7 +4646,7 @@ const plain = (n) => (n.k === 'num' ? !/[eE]/.test(n.text) || /^0x/i.test(n.text
 const isPercent = (n) => { const y = bare(n), x = y.k === 'neg' ? bare(y.x) : y; return x.k === 'post' && (x.op === '%' || x.op === '‰'); };
 function number(t) { return t.replace('−', '-').replace(/\.$/, '').replace(/^\./, '0.'); }
 const as = (n, w) => (plain(n) ? write1(n, w) : n.k === 'group' ? as(n.x, w) : '(' + write1(n, w) + ')');
-function mixed(x) {
+function mixed(x, w) {
     const pair = (i) => i + 1 < x.length && x[i].v.k === 'num' && x[i + 1].v.k === 'name' && x[i + 1].v.as === 'word' && x[i + 1].op === '×';
     const out = [];
     for (let i = 0; i < x.length;) {
@@ -4657,13 +4657,13 @@ function mixed(x) {
             out.push(x[i++]);
             continue;
         }
-        out.push({ op: x[i].op, v: { k: 'text', text: '(' + x.slice(i, j).map((q) => write1(q.v, { diff: false })).join(' ') + ')', a: x[i].v.a, b: x[j - 1].v.b } });
+        out.push({ op: x[i].op, v: { k: 'text', text: '(' + x.slice(i, j).map((q) => write1(q.v, w)).join(' ') + ')', a: x[i].v.a, b: x[j - 1].v.b } });
         i = j;
     }
     return out;
 }
 function factors(all, side, w) {
-    const x = side ? mixed(all) : all;
+    const x = side ? mixed(all, w) : all;
     let s = as(x[0].v, w), last = x[0].v;
     for (const { op, v } of x.slice(1)) {
         const big = side && last.k === 'num' && v.k === 'name' && v.as === 'word' ? { k: '1000', M: '1000000' }[v.name] : undefined;
@@ -4790,7 +4790,7 @@ const parts = (n) => {
     }
 };
 const uses = (n, v) => (n.k === 'name' ? (n.name === v && n.as !== 'const') || (n.as === 'word' && v.length === 1 && inWord(n.name, v, '').length > 0) : parts(n).some((x) => uses(x, v)));
-function variables(f, args) {
+function variables(f, args, said) {
     const at = VARIABLE_AT[f];
     if (!at || args.length < 2)
         return args;
@@ -4812,6 +4812,10 @@ function variables(f, args) {
     else if (n && args.length >= n + 2 && args.length <= (f === 'limit' ? 4 : n + 2) && A) {
         const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v);
         const first = !B ? true : A.unknown !== B.unknown ? A.unknown : a !== b ? a : A.v === 'x' || B.v === 'x' ? A.v === 'x' : n === 1 || !letter(args[2]);
+        if (first) {
+            if (!said.read.includes(f))
+                said.read.push(f);
+        }
         if (first)
             out = [F].concat(args.slice(2, 2 + n), args[1], args.slice(2 + n));
     }
@@ -4825,13 +4829,41 @@ function variables(f, args) {
         return out;
     return out.map((x, i) => (i === 0 || i === at[0] ? free(x, V.v) : x));
 }
+const infinite = (n) => { const x = bare(n); return x.k === 'name' && x.as === 'const' && /^(?:∞|inf|infinity)$/.test(x.name); };
+function large(n) {
+    const x = bare(n), e = x.k === 'pow' ? bare(x.exp) : null, b = x.k === 'pow' ? bare(x.base) : null;
+    if (e && b && b.k === 'num' && b.text === '10')
+        return e.k === 'num' && /^\d+$/.test(e.text) && (e.text.length > 1 || e.text > '7');
+    const m = x.k === 'num' ? /^(\d+)(?:\.\d*)?(?:[eE]\+?(\d+))?$/.exec(x.text) : null;
+    return m !== null && m[1].replace(/^0+/, '') !== '' && m[1].replace(/^0+/, '').length + Number((m[2] || '0').slice(0, 9)) > 8;
+}
+function withZero(f, args) {
+    const v = args.map((x) => { const y = bare(x), z = y.k === 'neg' ? bare(y.x) : y; return z.k === 'num' && /^\d+$/.test(z.text) ? BigInt(z.text) : null; });
+    if (v.includes(null) || !v.includes(BigInt(0)))
+        return '';
+    const g = (a, b) => { while (b) {
+        const c = a % b;
+        a = b;
+        b = c;
+    } return a; };
+    return (f === 'gcd' ? v.reduce(g) : BigInt(0)).toString();
+}
 function call(n, w) {
     let name = NAME[n.name] || n.name;
     if (n.inverse)
         name = /h$/.test(name) ? 'ar' + name : 'arc' + name;
     if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix')
         name = 'multisolve';
-    const args = variables(n.name, n.args), arg = (x, i) => write1(bare(x), { diff: w.diff || (GAMMA_IN.has(name) && i === 0) });
+    const args = variables(n.name, n.args, w.said), arg = (x, i) => write1(bare(x), { diff: w.diff || (GAMMA_IN.has(name) && i === 0), said: w.said });
+    if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2]))
+        w.said.infinite = true;
+    if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0]))
+        w.said.large = true;
+    if (/^(?:gcd|lcm)$/.test(name) && args.length > 1) {
+        const v = withZero(name, args);
+        if (v !== '')
+            return v;
+    }
     if (n.name === 'root4')
         return 'root(' + arg(args[0], 0) + ', 4)';
     if (n.base !== undefined)
@@ -4845,6 +4877,8 @@ function call(n, w) {
     return name + '(' + args.map(arg).join(', ') + ')';
 }
 function factorial(op, x, w) {
+    if (large(x))
+        w.said.large = true;
     const v = op === '!' ? whole(x) : true;
     return v === false || (v === null && w.diff) ? 'gamma(' + as(x, w) + '+1)' : as(x, w) + op;
 }
@@ -4891,9 +4925,9 @@ function write1(n, w) {
     }
 }
 const rel = (n, w) => (n.k === 'name' || n.k === 'num' ? write1(n, w) : as(n, w));
-function forEngine(n) {
+function forEngine(n, said) {
     try {
-        return write1(n, { diff: false });
+        return write1(n, { diff: false, said: said || { read: [], large: false, infinite: false } });
     }
     catch (e) {
         return { other: unread(e).why };
