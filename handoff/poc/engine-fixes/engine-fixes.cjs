@@ -39,7 +39,7 @@ const calc = [
   ['compare-angle', 'abs(70 - atan(2))', '70 − arctan(2)', 'deg'], ['compare-angle', 'abs(2 - atan(2))', '2 − arctan(2)', 'rad'],
   ['compare-angle', 'max(2, atan(2))', 2, 'rad'], ['compare-angle', 'max(1, atan(2))', 1.1071487177940905, 'rad'],
   ['compare-angle', 'max(2 rad, atan(2))', '2 rad', 'deg'], ['compare-angle', 'max(1 rad, atan(2))', ATAN2, 'deg'],
-  // NG-41：度・グラードのときの積分・微分・極限（答えは mpmath）
+  // NG-60：度・グラードのときの積分・微分・極限（答えは mpmath）
   ['calculus-angle', 'integrate(1/(1+x^2), 0, 1)', 0.785398163397448310, 'deg'], ['calculus-angle', 'integrate(1/(1+x^2), 0, 1)', 0.785398163397448310, 'gra'], ['calculus-angle', 'integrate(1/(1+x^2), 0, 1)', 0.785398163397448310, 'rad'],
   ['calculus-angle', 'integrate(1/(4+x^2), 0, 2)', 0.392699081698724155, 'deg'], ['calculus-angle', 'integrate(1/(x^2+x+1), 0, 1)', 0.604599788078072616, 'deg'], ['calculus-angle', 'integrate(1/sqrt(1-x^2), 0, 1)', 1.57079632679489662, 'deg'],
   ['calculus-angle', 'integrate(atan(x), 0, 1)', 25.1427959862613566, 'deg'], ['calculus-angle', 'integrate(x, 0, atan(1))', 1012.5, 'deg'], ['calculus-angle', 'integrate(sin(x), 0, 90)', 57.2957795130823209, 'deg'],

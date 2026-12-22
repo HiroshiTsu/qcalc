@@ -1,4 +1,4 @@
-QCalc 2.2.1 (proposal, NG-41): integrals, limits and derivatives with inverse trigonometric functions, when the default angle
+QCalc 2.2.1 (proposal, NG-60): integrals, limits and derivatives with inverse trigonometric functions, when the default angle
 unit is not the radian. The antiderivative of 1/(1+x^2) is arctan(x) in radians, but it was worked out in the default unit:
 integrate(1/(1+x^2), 0, 1) was 45 with degrees (pi/4 is right), diff(atan(x), x) had no 180/pi, and cauchydist(…, 1) was not
 a probability; the uncertainty of atan(2±0.1) was ±0.020 degrees (±1.2). Now integrate(), limit() and dsolve() work in radians: the inverse functions of the expression are multiplied by one
