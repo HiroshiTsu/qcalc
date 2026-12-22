@@ -3491,7 +3491,7 @@
     }
     // (C4) in the functions that take a variable, a single letter that the engine reads as a unit (a: are, m: metre …), a constant or a prefix, probably meant as
     // a letter: said, with what it was taken for ((2.2.1, fix/letter-notice-221) also in 2a x, ax, a(x + 1) and a²x, and in all those functions)
-    for (const n of await Bridge.letterNotes([QalcCore.vars.inCalls(QalcCore.lex.outsideTexts(expr0)) || (/dsolve\s*\(/.test(expr) ? expr : '')])) if (notes.length < 5) notes.push(n);
+    for (const n of await Bridge.letterNotes([expr0], '', true)) if (notes.length < 5) notes.push(n);
     return notes;
   }
   // the notes go with the messages of the engine, in front of them
@@ -12472,10 +12472,10 @@
   }
   function unitNote(it) { return (JA && it._ja ? it._ja.split(' ')[0] : it.title) || ''; }
   // ((2.2.1, fix/letter-notice-221) the letters of the expressions of a function, a graph or a table of values that are read as units, constants or prefixes
-  // (QalcCore.vars.lettersRead, the one place that says which): a sentence for each. vars: the letters that are variables there
-  Bridge.letterNotes = async (exprs, vars) => {
+  // (QalcCore.write.letters, from the tree, S4): a sentence for each. vars: the letters that are variables there; calls: only in the functions that take a variable
+  Bridge.letterNotes = async (exprs, vars, calls) => {
     const seen = new Map();
-    for (const e of exprs) for (const r of QalcCore.vars.lettersRead(QalcCore.lex.outsideTexts(e || ''), vars)) seen.set(r.c, r.as);
+    for (const e of exprs) { const n = QalcCore.tree.parse(String(e || '')); if (n.k !== 'other' && n.k !== 'refused') for (const r of QalcCore.write.letters(n, vars, calls)) seen.set(r.c, r.as); }
     if (!seen.size) return [];
     try { if (!sugData) await loadSugData(); } catch (e) { }
     return Array.from(seen).slice(0, 5).map(([c, as]) => {

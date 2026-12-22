@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse, type Tree } from '../src/tree.ts';
-import { forEngine, type Said } from '../src/write.ts';
+import { forEngine, letters, type Said } from '../src/write.ts';
 import { useDefined } from '../src/symbols.ts';
 
 const sent = (t: string): string => { const n = parse(t); if (n.k === 'other') return 'other: ' + n.why; if (n.k === 'refused') return n.why + ': ' + [n.text, n.first, n.second].filter(Boolean).join(' | '); const e = forEngine(n); return typeof e === 'string' ? e : 'other: ' + e.other; };
@@ -150,4 +150,23 @@ test('TR15 a function of the user’s own with a sum, an integral, a limit in it
     const said = { read: [], variable: [], large: false, infinite: false }, t0 = performance.now(), e = forEngine(parse('diff(gg(x), x, 1, 2)') as Tree, said); // clock-ok: a time
     assert.ok(said.large && typeof e === 'string' && e.length < 400000 && performance.now() - t0 < 3000);
   } finally { useDefined(null); }
+});
+test('TR19 !! right before = is the double factorial; one ! before = is ≠', () => {
+  all({ '5!!=15': '(5!!) = 15', '5!!!=10': '(5!!!) = 10', 'x!=6': 'x != 6', '5! = 120': '(5!) = 120', '5! !=6': '(5!) != 6' });
+});
+const read = (s: string, except?: string, calls = false): string => { const n = parse(s); return n.k === 'other' || n.k === 'refused' ? '' : letters(n, except, calls).map((r) => r.c + ':' + r.as).join(' '); };
+test('TR20 (VA12) the letters read as units, constants and prefixes, wherever they stand', () => {
+  for (const [s, want] of [['a x', 'a:unit'], ['2a x', 'a:unit'], ['ax', 'a:unit'], ['a(x+1)', 'a:unit'], ['a²x', 'a:unit'], ['x+2a', 'a:unit'], ['πa', 'a:unit'], ['a x + b', 'a:unit b:unit'], ['bh', 'b:unit h:unit'], ['cx', 'c:constant'], ['2G', 'G:constant'], ['aln x', 'a:unit'],
+    ['2k x', 'k:prefix'], ['2 kx', 'k:prefix'], ['2M²', 'M:prefix'], ['k x', ''], ['x2k', ''], ['2x k', ''], ['a x + a', 'a:unit'], ['\\t a', 'a:unit'], ['\\ta', 'a:unit'], ['2\\k', ''], ['"a" + x', ''],
+    ['3 kg', ''], ['2 mm', ''], ['30 °C', ''], ['30 °F', ''], ['amax(x, 1)', 'a:unit'], ['abxy', 'a:unit b:unit'], ['lx', ''], ['sin(x)', ''], ['log(x)', ''], ['e^x', ''], ['i + n', ''], ['a1', ''], ['abcde', ''], ['xyz', ''], ['undefined', ''], ['0x1C', '']] as const) assert.equal(read(s), want, s);
+  assert.equal(read('t a', 't'), 'a:unit'); assert.equal(read('t a'), 't:unit a:unit');
+  useDefined(() => ['a']); try { assert.equal(read('a x + b'), 'b:unit'); } finally { useDefined(null); }
+});
+test('TR21 (VA13) the letters in the functions that take a variable only, the variable and what where gives a value not among them', () => {
+  for (const [s, want] of [['5 m + integrate(a x, x) + ∫(sum(b x, x, 1, 2), 1)', 'a:unit b:unit'], ['sin(a) + max(1, b)', ''], ['integrate(aln(a), a)', ''], ['integrate(2k x, x)', 'k:prefix'], ['diff(2k²x, x)', 'k:prefix'], ['sum(m t, t, 1, 3) where m = 2', ''],
+    ['sum(m t, t, 1, 3)', 'm:unit'], ['integrate(3 kg × x, x)', ''], ['dsolve(diff(y, x) = a y)', 'a:unit'], ['f(a) := integrate(a x + b, x)', 'b:unit'], ['integrate(c x, x)', 'c:constant'], ['2a x', '']] as const) assert.equal(read(s, '', true), want, s);
+});
+test('TR22 letters run on before a function without brackets, one of them the variable', () => {
+  all({ 'integrate(tln t, t)': 'integrate(\\t*ln(\\t), undefined, undefined, \\t)', 'diff(kln 2k, k)': 'diff(\\k*ln(2*\\k), \\k)', 'diff(2tsin t cos t, t)': 'diff(2*\\t*sin(\\t)*cos(\\t), \\t)', 'integrate(tln t², t)': 'integrate(\\t*ln(\\t^2), undefined, undefined, \\t)',
+    'integrate(xln x, x)': 'integrate(x*ln(x))', 'integrate(kg t, t)': 'integrate(kg*\\t, undefined, undefined, \\t)' });
 });

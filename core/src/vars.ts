@@ -229,38 +229,3 @@ export function apart(s: string): string {
 export type LetterRead = { readonly c: string; readonly as: 'unit' | 'constant' | 'prefix' };
 /** The letters alone that the engine (5.13.2) reads so; a k or an M only right after a number. Kept to its data by tests/refactor/vars-names-221.cjs. */
 export const LETTERS: Readonly<Record<LetterRead['as'], string>> = Object.freeze({ unit: 'abdghlmostuABCDFHJKLNPRSTUVWΩ', constant: 'cG', prefix: 'kM' });
-/** Each letter of s that is read so, once: also in 2a, ax, a(x + 1), a²x. Not an unknown (\t), a letter of except (the variables), of a unit as it is written (kg,
- *  mm) or of a longer name. */
-export function lettersRead(s: string, except = ''): LetterRead[] {
-  const t = String(s == null ? '' : s), out: LetterRead[] = [];
-  let num = false;
-  for (const k of scan(t)) {
-    const after = num;
-    num = k.k === 'num' || (num && k.k === 'space');
-    let w = t.slice(k.a, k.b);
-    if (k.k !== 'name' || t[k.a - 1] === '°') continue;
-    const own = t[k.a - 1] === '\\';
-    if (own) w = w.slice(1);
-    if (!w || given(w) || isFunction(w) || CONSTANT.test(w)) continue;
-    const n = lettersBefore(w, t[k.b] || ''), p = n ? w.slice(0, n) : w;
-    if (p.length > 4 || /[^\p{L}]/u.test(p) || (p.length > 1 && isUnit(p))) continue;
-    Array.from(p).forEach((c, i) => {
-      if ('xyzπei'.includes(c) || except.includes(c) || out.some((r) => r.c === c)) return;
-      const as = LETTERS.unit.includes(c) ? 'unit' : LETTERS.constant.includes(c) ? 'constant' : LETTERS.prefix.includes(c) && i === 0 && after && !own ? 'prefix' : null;
-      if (as) out.push({ c, as });
-    });
-  }
-  return out;
-}
-/** What stands in the brackets of the functions of s that take a variable. */
-export function inCalls(s: string): string {
-  const t = String(s == null ? '' : s), out: string[] = [];
-  let to = 0;
-  for (const m of t.matchAll(CALL)) {
-    if (m.index < to || !nameOf(m[1]) || given(m[1])) continue;
-    const from = m.index + m[0].length, close = closeOf(t, from - 1);
-    to = close < 0 ? t.length : close;
-    out.push(t.slice(from, to));
-  }
-  return out.join('; ');
-}

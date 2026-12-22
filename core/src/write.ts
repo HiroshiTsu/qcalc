@@ -4,7 +4,7 @@ import { bodyOf } from './forms.ts';
 import { parse, other, unread, mapped, type Tree, type Factor } from './tree.ts';
 import { isWhole } from './functions.ts';
 import { ownBody, ownWhole } from './symbols.ts';
-import { lettersBefore, WHOLE, LIMITS, VARIABLE_AT, inWord } from './vars.ts';
+import { lettersBefore, WHOLE, LIMITS, VARIABLE_AT, inWord, LETTERS, isUnit, type LetterRead } from './vars.ts';
 
 /** What is said of an expression beside its text: read: the functions whose variable was written second and is put in its place (integrate(f, x, 0, 1)); variable: the letters read as the
  * variable where none is written (diff(2t): t, the only letter there; D-137); large: a
@@ -109,12 +109,26 @@ const letter = (n: Tree | undefined): { v: string; unknown: boolean } | null => 
   if (!n || n.k !== 'name' || n.as === 'const' || n.as === 'ans') return null;
   return /^[a-zA-Zα-ορ-ωϕϑϵϱ_]/u.test(n.name) ? { v: n.name, unknown: n.as === 'unknown' } : null;
 };
+// tln t, kln 2k with the variable t, k: t · ln(t), as xln x is read without being told (the letters before the name of a function are factors when one of them is
+// the variable; until then t · l · n, and ∫ tln t dt was 1000/3 n t³ mL). The function takes what is written together after it
+function runOn(x: readonly Factor[], v: string): readonly Factor[] {
+  const at = x.findIndex((q, i) => i + 1 < x.length && q.v.k === 'name' && q.v.as === 'word' && q.v.name.slice(0, lettersBefore(q.v.name, '')).includes(v));
+  if (at < 0) return x;
+  const w = x[at].v as Tree & { k: 'name' }, n = lettersBefore(w.name, '');
+  let to = at + 2;
+  while (to < x.length && x[to].v.a === x[to - 1].v.b) to++;
+  const own = x.slice(at + 1, to), first = own[0].v, last = own[own.length - 1].v;
+  const arg: Tree = own.length > 1 ? { k: 'prod', side: true, x: own.map((q, i): Factor => ({ op: i ? '×' : '', v: q.v })), a: first.a, b: last.b } : first;
+  const letters = Array.from(w.name.slice(0, n)).map((c, i): Factor => ({ op: at + i ? '×' : '', v: { k: 'name', name: c, as: /[eiπ]/.test(c) ? 'const' : 'word', a: w.a, b: w.b } }));
+  return [...x.slice(0, at), ...letters, { op: '×', v: { k: 'call', name: w.name.slice(n), args: [arg], bare: true, a: w.a + n, b: last.b } }, ...x.slice(to)];
+}
 // n with the letter v an unknown wherever it stands (2t, πt, xt)
 function free(n: Tree, v: string): Tree {
   if (n.k === 'call') { // (aln(a) with the variable a: a · ln(a))
     const i = lettersBefore(n.name, '('), f = n.name.slice(i), args = n.args.map((x) => free(x, v));
     return i && n.name.slice(0, i).includes(v) ? { k: 'prod', side: true, x: Array.from(n.name.slice(0, i)).map((c, j): Factor => ({ op: j ? '×' : '', v: { k: 'name', name: c, as: c === v ? 'unknown' : 'word', a: n.a, b: n.b } })).concat({ op: '×', v: { ...n, name: f, args } }), a: n.a, b: n.b } : { ...n, args };
   }
+  if (n.k === 'prod' && n.side) { const x = runOn(n.x, v); if (x !== n.x) return free({ ...n, x }, v); }
   if (n.k !== 'name') return mapped(n, (x) => free(x, v));
   if (n.name === v && n.as !== 'const') return { ...n, as: 'unknown' };
   if (n.as !== 'word' || v.length !== 1 || !inWord(n.name, v, '').length) return n;
@@ -140,7 +154,8 @@ function onlyLetter(n: Tree): string {
   const v = Array.from(l);
   return v.length === 1 && v[0] !== 'x' ? v[0] : '';
 }
-function variables(f: string, typed: readonly Tree[], said: Said, sure = false, keep: readonly string[] = []): readonly Tree[] {
+/** The arguments of a call as the engine has them: the variable in its place, and free where it stands. */
+export function variables(f: string, typed: readonly Tree[], said: Said = { read: [], variable: [], large: false, infinite: false }, sure = false, keep: readonly string[] = []): readonly Tree[] {
   const at = VARIABLE_AT[f], short = at && DEFAULT.has(f) && (typed.length === at[0] || (f === 'integrate' && typed.length === 1)), v = short ? onlyLetter(typed[0]) : '';
   const own: Tree = { k: 'name', name: v, as: 'unknown', a: typed[0].b, b: typed[0].b }, args = v ? typed.concat(own) : typed;
   if (v && !said.variable.includes(v)) said.variable.push(v);
@@ -333,4 +348,35 @@ const rel = (n: Tree, w: Where): string => (n.k === 'name' || n.k === 'num' ? wr
  * function); inFunction: the expression of a function saved, in x, y and z. */
 export function forEngine(n: Tree, said?: Said, real = false, inFunction = false): string | { readonly other: string } {
   try { return write1(n, { diff: false, real, top: n, deep: 0, keep: inFunction ? ['x', 'y', 'z'] : [], given: NONE, define: inFunction, spent: { n: 0 }, said: said || { read: [], variable: [], large: false, infinite: false } }); } catch (e) { return { other: unread(e).why }; }
+}
+/** Each letter of an expression that the engine reads as a unit, a constant or a prefix, once (S4; until then read from its text, vars.ts): in 2a, ax, a(x + 1),
+ * a²x; not an unknown (\t), a variable, a letter that where gives a value, one of except, of a unit as it is written (kg), or of a longer name. calls: only in
+ * the functions that take a variable. */
+export function letters(n: Tree, except = '', calls = false): LetterRead[] {
+  const out: LetterRead[] = [];
+  const word = (name: string, not: string, num: boolean): void => {
+    const w = name.slice(0, lettersBefore(name, '') || name.length); // (aln x)
+    if (w.length > 4 || /[^\p{L}]/u.test(w) || (w.length > 1 && isUnit(w))) return;
+    Array.from(w).forEach((c, i) => {
+      if ('xyzπei'.includes(c) || not.includes(c) || out.some((r) => r.c === c)) return;
+      const as = LETTERS.unit.includes(c) ? 'unit' : LETTERS.constant.includes(c) ? 'constant' : num && i === 0 && LETTERS.prefix.includes(c) ? 'prefix' : null;
+      if (as) out.push({ c, as });
+    });
+  };
+  const look = (x: Tree, not: string, told: boolean, num: boolean): void => {
+    if (x.k === 'name') { if (told && x.as === 'word') word(x.name, not, num); return; }
+    if (x.k === 'prod') { x.x.forEach((f, i) => look(f.v, not, told, x.side && i > 0 && x.x[i - 1].v.k === 'num')); return; }
+    if (x.k === 'pow') { look(x.base, not, told, num); look(x.exp, not, told, false); return; }
+    if (x.k === 'where') { look(x.x, not + x.by.map((b) => (b.k === 'rel' && b.l.k === 'name' ? b.l.name : '')).join(''), told, false); x.by.forEach((b) => look(b.k === 'rel' ? b.r : b, not, told, false)); return; }
+    if (x.k === 'define') { look(x.x, not + (/\(([^()]*)\)/.exec(x.head) || ['', ''])[1], told, false); return; }
+    if (x.k === 'call') {
+      const before = lettersBefore(x.name, '('), name = before ? x.name.slice(before) : x.name;
+      if (told && before) word(x.name.slice(0, before), not, num);
+      for (const a of variables(name, x.args)) look(a, not, told || !!VARIABLE_AT[name] || name === 'dsolve', false);
+      return;
+    }
+    parts(x).forEach((y) => look(y, not, told, false));
+  };
+  look(n, except, !calls, false);
+  return out;
 }

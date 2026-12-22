@@ -37,7 +37,7 @@ vm.createContext(IT);
 let lossy = false;
 IT.lossy = () => { lossy = true; };
 vm.runInContext("for (const f of ['sin', 'cos', 'tan']) { const g = Math[f]; Math[f] = (v) => { const r = g(v); if (Math.abs(v) > 1e5 || Math.abs(r) < 1e-9) lossy(); return r; }; } const l = Math.log; Math.log = (v) => { if (v === Infinity) lossy(); return l(v); };", IT);
-vm.runInContext(fs.readFileSync(path.join(ASSETS, 'it.js'), 'utf8'), IT);
+for (const f of ['qalc-core.js', 'it.js']) vm.runInContext(fs.readFileSync(path.join(ASSETS, f), 'utf8'), IT); // (the core: it.js reads f(x) by its tree, S4)
 IT.QIT.add('x', () => 0);
 IT.QIT.open('x', 0, { tr: (id, en) => en, trf: (id, en) => en, sym: () => '', commaMode: () => false, toInternal: page.toInternal, toDisplay: page.toDisplay, decSign: (t) => t });
 const X = [1.7, 0.6, 3];

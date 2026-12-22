@@ -16,8 +16,13 @@ const win = {};
 vm.runInNewContext(fs.readFileSync('app/assets/qalc-core.js', 'utf8'), { window: win });
 vm.runInNewContext(fs.readFileSync(opt('cas', 'app/assets/cas.js'), 'utf8'), { window: win, QalcCore: win.QalcCore });
 const { toGiac } = win.QCAS;
+// (2.2.1, S4: the engine is given what the page gives it, written from the same tree)
+// (true: x! of any x)
+const forEngine = (e) => { const t = win.QalcCore.tree.parse(e), s = t.k === 'other' || t.k === 'refused' ? null : win.QalcCore.write.forEngine(t, undefined, true); return typeof s === 'string' ? s : e; };
 
 // what must be compared (the engine's readings of 12-22, and the functions of the table FN each with its arguments)
+// (read by the tree since S4: until then not sure to be read as the engine reads them)
+const READ = `√x!|5²!|1e2³|1e2e-1|√x ^2|√2^x ^y|1 / 2 x|1/ 2 x|1 /2 x|2 y/2 x|1+x y/2 x`.split('|');
 const FIXED = `1/2x|1/2 x|1 / 2x|1/2 * x|1/2pi|1/2 pi|1/2(3)|1/2 (3)|1/(2)(3)|1/x(2)|1/x y|x/2y^2|x/2^2y|1/2√3|1/2√(3)|1/√3x|1/√(3)x|√3x|√(3)x|√x^2|√x²|√2^4|√(2)^4|∛8x|2√3√5|√√16|√2/3|√3 x|√3x^2|2√3x|√x²y|√2^x y|√3sin(x)|1/2√3 x
 1/2sin(x)|1/sin(x)cos(x)|1/2 sin(x)|1/sin(x) cos(x)|1/2x/3y|1/2x*3y|2x/3y|x*1/2y|1/2x^3y|1/2(x+1)(x+2)|1/2x(x+1)|1/2x y|1/2 x(3)|2^3x|2^3(4)|2^3 x|2^x(3)|2^3^2|2^-3x|2^-3^2|2^√4x|2^3!x|2^sin(x)y|2^sin(x)^2|-2^2|-2x|3-2x|2*-3|2^-1/2|x²^3|x^2²|x²y|1/x²y|1/2x²|2²³|2²x³|x⁻¹|2^3²|-x²|2/-3x|2*-3x|-x²y|1/-x y|x*-y^2|3-+2x
 2!3|3!x|3!(2)|3! 2|3!^2|3!²|(3)!|(2+1)!|5!!|3!!!|7!!x|1/2!x|5!/3!|2--3|2+-3|2*+3|--3|2**3|2÷3x|2∕3x|2·3x|1/2·x|x(2)|x(y+1)|e(2)|π(2)|2πx|1/2πx|πx|x π|(2)3|(2) 3|x²3|2e3|2E3|2e|2e x|2e+3|2e-x|2.5e-3x|.5x|2.x|3.|6/2(1+2)|1/3/2|2^0.5|1.5e-3|0.1234567890123456789|10^20+1
@@ -27,7 +32,7 @@ det([[1,2],[3,4]])|det([[1,2],[3,4]]^2)|det(inverse([[1,2],[3,4]]))|det(2[[1,2],
 sum(x^2,1,5)|sum(\\k^2,1,5,\\k)|product(x,1,5)|integrate(x^2,0,1)|integrate(\\t^2,0,2,\\t)|limit(sin(x)/x,0)|integrate(x^2/2pi,0,1)|sum(1/2x,1,4)
 integrate(y^2,0,1)|integrate(\\t^2,0,1)|integrate(1/(y+1),0,1)|sum(y^2,1,5)|sum(\\k^2,1,5)|sum(1/\\k^2,1,40)|product(y,1,4)|product(\\k,1,4)|sum(3,1,5)|integrate(sum(\\k*y,1,3,\\k),0,1)|integrate(integrate(y*x,0,1,x),0,1,y)|limit(sin(x)/x,0,x)|limit(y^2,2,y)`.split(/[|\n]/);
 // no request: the two do not read it the same, or what the engine reads is not sure
-const NONE = `2//3|2 3|x 2 3|1..2|1.5.2|x==2|1<x<3|x=y=2|√x!|5²!|x!!|x!!!|1e2³|1e2e-1|√x ^2|√2^x ^y|1 / 2 x|1/ 2 x|1 /2 x|2 y/2 x|1+x y/2 x|(-3)!!|[1,2]*[3,4]|[1,2]^2|[1,2][1,2]|[1,2]+1|1/[2,4]|[[1],[2]]|()|2()|(1,2)|[]|zeta(3,2)|gamma(5,2)|digamma(3,1)|diff(x^3,x,1,2)|sin(1,2)|sin([1,2])|DROP(0)|foo(2)|arcsinh(2)|arccosh(2)|arctanh(0.3)|signum(4)|km|2km|sum(i,1,5,i)|laplace(t,5,s)|limit(x,0,x,7)|partfrac(.,x)|root(8,x)|round(x,y)|beta(2)|1e99999|2* *3|eigenvalues([[1,2],[3,4]])*2|integrate(\\n*\\k,0,1)|integrate(sum(x*y,1,3),0,1)|integrate(integrate(y*x,0,1),0,1)|integrate(diff(x*y),0,1)|integrate(sum(\\a*\\k,1,3,\\a),0,1)|laplace(sin(x))|ilaplace(1/x)`.split('|');
+const NONE = `2//3|2 3|x 2 3|1..2|1.5.2|1<x<3|x=y=2|x!!|x!!!|(-3)!!|[1,2]*[3,4]|[1,2]^2|[1,2][1,2]|[1,2]+1|1/[2,4]|[[1],[2]]|()|2()|(1,2)|[]|zeta(3,2)|gamma(5,2)|digamma(3,1)|diff(x^3,x,1,2)|sin(1,2)|sin([1,2])|DROP(0)|foo(2)|arcsinh(2)|arccosh(2)|arctanh(0.3)|signum(4)|km|2km|sum(i,1,5,i)|laplace(t,5,s)|limit(x,0,x,7)|partfrac(.,x)|root(8,x)|round(x,y)|beta(2)|1e99999|2* *3|eigenvalues([[1,2],[3,4]])*2|integrate(\\n*\\k,0,1)|integrate(sum(x*y,1,3),0,1)|integrate(integrate(y*x,0,1),0,1)|integrate(diff(x*y),0,1)|integrate(sum(\\a*\\k,1,3,\\a),0,1)|laplace(sin(x))|ilaplace(1/x)`.split('|');
 
 // ---- the random expressions
 let seed = parseInt(opt('seed', '1'), 10) >>> 0;
@@ -111,8 +116,9 @@ const X = '13/10', Y = '7/10';
 const BOUND = /^(?:sum|product|integrate|limit|diff)\(/;
 function numbers(list, value) { // (value: the letter with a value in each, or the default: x and y, none for a variable of its own)
   const g = list.map((e) => toGiac(e)), sent = list.map((e, i) => i).filter((i) => g[i] !== null);
+  const L = list.map(forEngine);
   const gr = ask(opt('giac'), sent.map((i) => ({ id: i, cmd: 'approx', expr: value ? (value[i] ? g[i].replace(new RegExp('(?<![A-Za-z0-9_])' + value[i].replace('\\', '') + '(?![A-Za-z0-9_])', 'g'), '(' + Y + ')') : g[i]) : BOUND.test(list[i]) ? g[i] : g[i].replace(/\bx\b/g, '(' + X + ')').replace(/\by\b/g, '(' + Y + ')'), digits: 30, timeout: 10000 })));
-  const er = ask(opt('engine'), sent.map((i) => ({ id: i, cmd: 'calc', preview: true, expr: value ? (value[i] ? '(' + list[i] + ') where ' + value[i] + ' = ' + Y : list[i]) : BOUND.test(list[i]) ? list[i] : '(' + list[i] + ') where x = ' + X + ' and y = ' + Y, timeout: 10000, opts: { angle: 'rad', approx: 'approx', precision: 30, fraction: 'decimal', units: 'none' } })));
+  const er = ask(opt('engine'), sent.map((i) => ({ id: i, cmd: 'calc', preview: true, expr: value ? (value[i] ? '(' + L[i] + ') where ' + value[i] + ' = ' + Y : L[i]) : BOUND.test(list[i]) ? L[i] : '(' + L[i] + ') where x = ' + X + ' and y = ' + Y, timeout: 10000, opts: { angle: 'rad', approx: 'approx', precision: 30, fraction: 'decimal', units: 'none' } })));
   return list.map((e, i) => (g[i] === null ? { e, g: null } : { e, g: g[i], giac: (gr.get(i) || {}).ok ? String(gr.get(i).result) : null, eng: (er.get(i) || {}).ok && !er.get(i).timeout ? String(er.get(i).result) : null, why: (gr.get(i) || {}).error }));
 }
 // a complex number in text as [re, im] (doubles: the comparison only), or null
@@ -133,8 +139,8 @@ function verdict(r) {
 let failed = 0;
 const check = (id, ok, what, got) => { console.log((ok ? 'PASS ' : 'FAIL ') + id + ' ' + what + (ok ? '' : '  ← ' + JSON.stringify(got).slice(0, 3000))); if (!ok) failed++; };
 
-const fx = numbers(FIXED), bad = fx.filter((r) => r.g === null || verdict(r) !== 'same'), kept = NONE.filter((e) => toGiac(e) !== null);
-check('CT01', !bad.length && !kept.length, FIXED.length + ' fixed expressions agree, ' + NONE.length + ' make no request', { bad: bad.map((r) => [r.e, r.g, r.giac, r.eng, r.why]), kept: kept.map((e) => [e, toGiac(e)]) });
+const fx = numbers(FIXED.concat(READ)), bad = fx.filter((r) => r.g === null || verdict(r) !== 'same'), kept = NONE.filter((e) => toGiac(e) !== null);
+check('CT01', !bad.length && !kept.length, (FIXED.length + READ.length) + ' fixed expressions agree, ' + NONE.length + ' make no request', { bad: bad.map((r) => [r.e, r.g, r.giac, r.eng, r.why]), kept: kept.map((e) => [e, toGiac(e)]) });
 const n = parseInt(opt('n', '2500'), 10), list = Array.from({ length: n }, () => (rnd() < 0.5 ? term(1) : sum(1))), rr = numbers(list), by = { same: [], apart: [], skip: [] };
 for (const r of rr) if (r.g !== null) by[verdict(r)].push(r);
 const none = rr.filter((r) => r.g === null).length;
@@ -145,7 +151,7 @@ check('CT03', none <= n * 0.15, 'at most 15 % of the random expressions make no 
 const all = Array.from({ length: Math.max(200, Math.round(n / 5)) }, calculus), cl = all.filter((c) => !c.v), dl = all.filter((c) => c.v);
 // (a derivative: each engine's own, then its value at 13/10)
 const bare = (v) => v.replace('\\', ''), dg = dl.map((c) => toGiac(c.e)), at = (c, l) => (l === c.v ? '13/10' : Y);
-const g1 = ask(opt('giac'), dg.map((g, i) => ({ id: i, cmd: 'eval', expr: g, timeout: 5000 })).filter((r) => r.expr !== null)), e1 = ask(opt('engine'), dl.map((c, i) => ({ id: i, cmd: 'calc', preview: true, expr: c.e, opts: { approx: 'exact', precision: 30, fraction: 'decimal', units: 'none' }, timeout: 5000 })));
+const g1 = ask(opt('giac'), dg.map((g, i) => ({ id: i, cmd: 'eval', expr: g, timeout: 5000 })).filter((r) => r.expr !== null)), e1 = ask(opt('engine'), dl.map((c, i) => ({ id: i, cmd: 'calc', preview: true, expr: forEngine(c.e), opts: { approx: 'exact', precision: 30, fraction: 'decimal', units: 'none' }, timeout: 5000 })));
 const put = (t, c) => [c.v, c.p].filter(Boolean).reduce((s, l) => s.replace(new RegExp('(?<![A-Za-z0-9_])' + bare(l) + '(?![A-Za-z0-9_])', 'g'), '(' + at(c, l) + ')'), t);
 const g2 = ask(opt('giac'), dl.map((c, i) => ({ id: i, cmd: 'approx', digits: 30, expr: put(String((g1.get(i) || {}).result), c), timeout: 5000 })));
 const e2 = ask(opt('engine'), dl.map((c, i) => ({ id: i, cmd: 'calc', preview: true, expr: '(' + (e1.get(i) || {}).result + ')' + ' where ' + [c.v, c.p].filter(Boolean).map((l) => l + ' = ' + at(c, l)).join(' and '), opts: { angle: 'rad', approx: 'approx', precision: 30, fraction: 'decimal', units: 'none' }, timeout: 5000 })));
