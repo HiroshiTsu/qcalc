@@ -368,7 +368,7 @@ function derived(s: string): Uint8Array | null {
 }
 // (h(x) := x!, and diff(h(x), x): the engine differentiates what h stands for, so it is written out where it has a factorial. An h of another h too, a few deep)
 const CALL_AT = /(?<![\p{L}\p{M}_\\])(\p{L}[\p{L}\p{N}_]*)[ \u00a0]*\(/gu, FACTORIAL = /!|factorial/;
-function bodyOf(n: string): { params: string[]; expr: string } | null {
+export function bodyOf(n: string): { params: string[]; expr: string } | null {
   const b = ownBody(n);
   if (!b) return null;
   const expr = b.body || b.expr, XYZ = ['x', 'y', 'z'], given = b.sig === undefined ? null : valuesOf(b.sig.replace(/^[^(]*\(|\)\s*$/g, '').replace(/;/g, ','));

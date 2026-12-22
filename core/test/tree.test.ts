@@ -23,7 +23,7 @@ test('TR2 the names: functions without brackets, letters typed on, unknowns', ()
   });
 });
 test('TR3 factorials: ! of what is surely whole, the gamma function of what is not, and of every unknown that is differentiated', () => {
-  all({ '5!': '5!', '0.5!': 'gamma(0.5+1)', '(6/2)!': '(6/2)!', '(5/2)!': 'gamma((5/2)+1)', 'sin(1)!': 'gamma(sin(1)+1)', 'gcd(4, 6)!': 'gcd(4, 6)!', 'x!': 'x!', 'diff(x!, x)': 'diff(gamma(x+1), x)', 'factorial(3)!': '(3!)!', '5e-1!': 'gamma((5e-1)+1)' });
+  all({ '5!': '5!', '0.5!': 'gamma(0.5+1)', '(6/2)!': '(6/2)!', '(5/2)!': 'gamma((5/2)+1)', 'sin(1)!': 'gamma(sin(1)+1)', 'gcd(4, 6)!': 'gcd(4, 6)!', 'x!': 'x!', 'diff(x!, x)': 'diff(gamma(x+1), x)', 'factorial(3)!': '(3!)!', '5e+1!': '(5e+1)!', '5e-1!': 'gamma(5e-1+1)' });
 });
 test('TR4 the variable of a sum, an integral, a limit: free in all of the expression, and put where the engine has it', () => {
   all({
@@ -65,4 +65,14 @@ test('TR10 in a time that grows with the length, and nested as deep as the engin
   }
   assert.equal(sent('('.repeat(400) + '1' + ')'.repeat(400)), '('.repeat(400) + '1' + ')'.repeat(400));
   for (const n of [2000, 50000]) { assert.equal(sent('('.repeat(n) + '1' + ')'.repeat(n)), 'other: too deep'); assert.equal(sent('sin '.repeat(n) + '1'), 'other: too deep'); }
+});
+test('TR12 x! where x has a value, in a graph, and in a function of the user’s own that is differentiated', () => {
+  all({ 'x! where x = 1.7': '(gamma(x+1)) where x = 1.7', 'x! where x = 3': '(x!) where x = 3', '(x/2)! where x = 6': '(gamma((x/2)+1)) where x = 6' });
+  const n = parse('x!/x'); assert.ok(n.k !== 'other' && n.k !== 'refused'); assert.equal(forEngine(n, undefined, true), '(gamma(x+1))/x');
+  const F: Record<string, { sig?: string; expr: string }> = { h: { expr: 'factorial(\\x)' }, g: { expr: 'factorial(\\x)*\\y' }, k: { expr: 'h(x)+1' }, s: { expr: 'x^2' }, r: { expr: 'r(x)!' } };
+  useDefined(null, (f) => f in F, () => false, (f) => F[f] || null);
+  try {
+    all({ 'h(x)': 'h(x)', 'diff(h(x), x)': 'diff(((gamma((x)+1))), x)', 'diff(g(x, 2), x)': 'diff(((gamma((x)+1))*(2)), x)', 'diff(k(2x), x)': 'diff((((gamma(((2*x))+1)))+1), x)', 'diff(s(x), x)': 'diff(s(x), x)' });
+    assert.match(sent('diff(r(x), x)'), /^diff\(.*r\(/);
+  } finally { useDefined(null); }
 });
