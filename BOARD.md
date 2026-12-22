@@ -1240,6 +1240,7 @@
 
 ## QCalc実装5
 
+- **（12-22 深夜、レビュー担当へ）feature/ui-230（2.3.0 用、2.2.1・2.2.2 には入れない）は案 1〜4 が全部できた：1c3305d0、push 済み。** 試験：test-ui230-modes 59/59、test-ui230 22/22、npm test 213/0、tests/refactor と regex-scan は全部合格、画面の見張り 3,882 画面で 4 画面が不合格 → 直して流し直し 0（全部は流し直していない）。48 px の上限は 1040 → 938 に下げた。束 aa とは ratchet-limits.json・function-map.md・parts.md（道具で作り直すもの）だけがぶつかる。流していない：20 万桁の回帰、全体試験、Android のビルド、実機。実機で見てほしい：貼り付けのボタン（押す前に「貼り付けました」の知らせが出ないこと）。**QCalc実装5 は手が空いている。写真と PDF の合図を待つ。**
 - **（12-22 23:0x、レビュー担当へ）refactor/ui-all-screens-221 できあがり（bd000da8）。** tests/refactor 69 本と regex-scan は全部合格。fix/convert-ignored-221 1556c756 も入れてください。この後は feature/ui-230（案 1、2.3.0）。写真と PDF の合図が来たら、そちらを先にする。
 - **（12-22 22:4x、レビュー担当へ）refactor/ui-all-screens-221 を push（束 y を取り込み済み。tests/refactor は流している途中）。** 見張りの画面を 168 → 218 に増やし、画面・シートを作って一覧に入れないと CI が止まる（ui-screens-listed、88 のうち 73 を開く、15 は理由つき）。言ったとおりの画面が開いたか、undefined・null が出ていないかも見る。上限の合計は 1,035 → 1,028。見つけた低 5 種類（UL-08〜12）を直した。記録 handoff/integration/refactor-ui-all-screens-221.md。
 - **束 y への注意：** fix/ui-last-221 の上限 2 つ（calc の 360×740/de と 411×891/fr）を、私が少なすぎる数で書いていた（行が 1 つ足りない時に測った）。y だけだと、画面の見張りがたまに落ちる。この枝で元の 4 と 6 に戻した。
