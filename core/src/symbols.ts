@@ -458,15 +458,31 @@ const runEnd = (re: RegExp, s: string, i: number): number => { re.lastIndex = i;
  *  ((2.2.1, fix/nested-log-221, SY-1) and a root sign or a log with its base (√16, log₃ 9) with the operand after it: until then the operand
  *  of log₂ log₃ 9 was "log₃" alone, and the answer ∞ + 2.86i with no word) */
 export function operandAt(s: string, i: number, close?: Int32Array, known?: ReadonlyMap<number, number>): [number, number] | null {
-  const a = runEnd(RUN_SPACE, s, i);
+  const a = runEnd(RUN_SPACE, s, i), end = rootEnd(s, a, close, known);
+  if (end === -1) return null;
+  return [a, s.charAt(a) === '(' ? end : powersEnd(s, end, close, known)];
+}
+// ((SY-2, the owner's decision of 12-22) the powers right after an operand belong to it, a number, a letter or a function: log₂ 8² is log₂(8²), as
+// ln 8² and log₂ x² (until then 9, log₂ x² being 2 log₂ x). Not after brackets: log₂(8)² is (log₂ 8)², as ln(8)²; nor after a space (8 ^ 2), as ln
+const RUN_SUP = /[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ]*/uy, RUN_POW = /(?:(?:\^|\*\*)[+\-−]*)?/y;
+function powersEnd(s: string, i: number, close?: Int32Array, known?: ReadonlyMap<number, number>): number {
+  for (let at = i; ;) {
+    const j = runEnd(RUN_SUP, s, at), k = runEnd(RUN_POW, s, j);
+    const end = k === j ? j : rootEnd(s, runEnd(RUN_SPACE, s, k), close, known);
+    if (end === at || end === -1) return j;
+    at = end;
+  }
+}
+// (the end of what starts at a, with its signs of roots and logs, without its powers; −1: nothing there, also in known: a row of ∜ alone)
+function rootEnd(s: string, a: number, close?: Int32Array, known?: ReadonlyMap<number, number>): number {
   let from = a;
   for (let m = prefixEnd(s, from); m !== from; m = prefixEnd(s, from)) {
     const end = known && known.get(from);
-    if (end !== undefined) return [a, end];
+    if (end !== undefined) return end;
     from = runEnd(RUN_SPACE, s, m);
   }
   const op = operandOnly(s, from, close);
-  return op && [a, op[1]];
+  return op ? op[1] : -1;
 }
 const PREFIX = /[√∛∜]|log[₀-₉]+(?![\p{L}\p{N}_])/uy;
 const prefixEnd = (s: string, i: number): number => runEnd(PREFIX, s, i);
@@ -565,7 +581,8 @@ function logBase(s: string): string {
       continue;
     }
     const op = operandAt(s, k, close, known);
-    if (op) { known.set(i, op[1]); starts.push({ at: i, del: op[0] - i, ins: 'log(' }); ends.push({ at: op[1], del: 0, ins: ', ' + base + ')' }); }
+    known.set(i, op ? op[1] : -1);
+    if (op) { starts.push({ at: i, del: op[0] - i, ins: 'log(' }); ends.push({ at: op[1], del: 0, ins: ', ' + base + ')' }); }
   }
   return apply(s, ends.concat(starts));
 }
@@ -577,7 +594,8 @@ function fourthRoot(s: string): string {
   const close = closers(s), starts: Edit[] = [], ends: Edit[] = [], known = new Map<number, number>();
   for (const g of Array.from(s.matchAll(/∜/g)).reverse()) {
     const i = g.index, k = runEnd(RUN_SPACE, s, i + 1), op = s[k] === '(' && close[k] === -1 ? null : operandAt(s, k, close, known);
-    if (op) { known.set(i, op[1]); starts.push({ at: i, del: k - i, ins: 'root(' }); ends.push({ at: op[1], del: 0, ins: ', 4)' }); }
+    known.set(i, op ? op[1] : -1);
+    if (op) { starts.push({ at: i, del: k - i, ins: 'root(' }); ends.push({ at: op[1], del: 0, ins: ', 4)' }); }
   }
   return apply(s, ends.concat(starts));
 }

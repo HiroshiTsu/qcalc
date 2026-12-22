@@ -1866,16 +1866,31 @@ function hasTopComma(s, i, j) {
 const RUN_SPACE = /[ \u00a0]*/y, RUN_NUM = /[\d.]+(?:[eE][+\-−]?\d+)?/y, RUN_NAME = /[\p{L}\p{N}_]+/uy, RUN_SUB = /[₀-₉]*/y;
 const runEnd = (re, s, i) => { re.lastIndex = i; return re.test(s) ? re.lastIndex : i; };
 function operandAt(s, i, close, known) {
-    const a = runEnd(RUN_SPACE, s, i);
+    const a = runEnd(RUN_SPACE, s, i), end = rootEnd(s, a, close, known);
+    if (end === -1)
+        return null;
+    return [a, s.charAt(a) === '(' ? end : powersEnd(s, end, close, known)];
+}
+const RUN_SUP = /[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ]*/uy, RUN_POW = /(?:(?:\^|\*\*)[+\-−]*)?/y;
+function powersEnd(s, i, close, known) {
+    for (let at = i;;) {
+        const j = runEnd(RUN_SUP, s, at), k = runEnd(RUN_POW, s, j);
+        const end = k === j ? j : rootEnd(s, runEnd(RUN_SPACE, s, k), close, known);
+        if (end === at || end === -1)
+            return j;
+        at = end;
+    }
+}
+function rootEnd(s, a, close, known) {
     let from = a;
     for (let m = prefixEnd(s, from); m !== from; m = prefixEnd(s, from)) {
         const end = known && known.get(from);
         if (end !== undefined)
-            return [a, end];
+            return end;
         from = runEnd(RUN_SPACE, s, m);
     }
     const op = operandOnly(s, from, close);
-    return op && [a, op[1]];
+    return op ? op[1] : -1;
 }
 const PREFIX = /[√∛∜]|log[₀-₉]+(?![\p{L}\p{N}_])/uy;
 const prefixEnd = (s, i) => runEnd(PREFIX, s, i);
@@ -1981,8 +1996,8 @@ function logBase(s) {
             continue;
         }
         const op = operandAt(s, k, close, known);
+        known.set(i, op ? op[1] : -1);
         if (op) {
-            known.set(i, op[1]);
             starts.push({ at: i, del: op[0] - i, ins: 'log(' });
             ends.push({ at: op[1], del: 0, ins: ', ' + base + ')' });
         }
@@ -1995,8 +2010,8 @@ function fourthRoot(s) {
     const close = closers(s), starts = [], ends = [], known = new Map();
     for (const g of Array.from(s.matchAll(/∜/g)).reverse()) {
         const i = g.index, k = runEnd(RUN_SPACE, s, i + 1), op = s[k] === '(' && close[k] === -1 ? null : operandAt(s, k, close, known);
+        known.set(i, op ? op[1] : -1);
         if (op) {
-            known.set(i, op[1]);
             starts.push({ at: i, del: k - i, ins: 'root(' });
             ends.push({ at: op[1], del: 0, ins: ', 4)' });
         }

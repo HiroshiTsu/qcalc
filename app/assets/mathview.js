@@ -138,7 +138,10 @@
         case '√': case '∛': case '∜': {
           const name = { '√': 'sqrt', '∛': 'cbrt', '∜': 'root4' }[tk.v];
           if (isOp('(')) return callOf(name, tk);
-          return { t: 'call', name, args: [unary(40)], nt: tk };
+          // ((2.2.1, fix/nested-log-221, SY-2 and SY-4) without brackets, what follows with no space is under the root, as the engine reads it: its
+          // powers (√16² is √(16²)), and for √ and ∛ its factors (√2x is √(2x), √2 x is √2 · x). ! is on the root. Until then √2x was drawn √2 x,
+          // and worked out as √(2x)
+          return { t: 'call', name, args: [tk.v === '∜' ? expr(29, false, true) : expr(24, false, true)], nt: tk };
         }
         case '∞': return { t: 'inf', tk };
         case '□': return { t: 'hole', tk };
@@ -152,11 +155,12 @@
     // binding powers: relations 5, ± 9, + − 10, mod 15, × ÷ / 20, implicit multiplication 25, ^ 30, postfix 40
     // ((2.1.0, fix/mathview-reading) tight: the divisor of a / or ÷ with no space on either side, as the engine reads it: a factor after a
     // space is not in it (1/2 π is (1/2)·π, 6/2 (1+2) is (6/2)·(1 + 2); 1/2π, 1 / 2 π and 6/2(1+2) as before). It was drawn 1/(2π))
-    function expr(rbp, tight) {
+    function expr(rbp, tight, root) {
       let left = primary();
       for (;;) {
         const tk = peek();
         if (!tk) break;
+        if (root && (tk.sp || (tk.k === 'op' && tk.v === '!'))) break;
         if (tk.k === 'op') {
           const v = tk.v;
           if ('=≠<>≤≥≈'.indexOf(v) >= 0) { if (rbp >= 5) break; next(); left = { t: 'rel', op: v, a: left, b: expr(5), tk }; continue; }
@@ -170,7 +174,7 @@
         if (tk.k === 'sup') { if (rbp >= 40) break; next(); left = { t: 'pow', a: left, b: { t: 'num', v: tk.v }, sup: true, tk }; continue; }
         if (tk.k === 'id' && tk.v === 'mod') { if (rbp >= 15) break; next(); left = { t: 'bin', op: 'mod', a: left, b: expr(15), tk }; continue; }
         if (tk.k === 'id' && KEYWORDS.has(tk.v)) break;
-        if (startsOperand(tk)) { if (rbp >= 25 || (tight && tk.sp)) break; left = { t: 'imul', a: left, b: expr(25) }; continue; }
+        if (startsOperand(tk)) { if (rbp >= 25 || (tight && tk.sp)) break; left = { t: 'imul', a: left, b: expr(25, false, root) }; continue; }
         break;
       }
       return left;
