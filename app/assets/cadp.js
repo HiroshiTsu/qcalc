@@ -12,6 +12,18 @@ function CADP() {
   const err = (code, extra) => { const e = new Error(code); e.code = code; e.extra = extra; return e; };
   const fin = (x) => typeof x === 'number' && isFinite(x);
 
+  // ------------------------------------------------------------ what a file has and the drawing does not
+  // ((2.2.1, refactor/readers-say-221, D-130) the one place where the readers of files (DXF, SVG, STL, OBJ, PLY, STEP, IGES) count what they leave
+  // out; the page says it under the drawing (notesLines of cad.js). Plain numbers only, as they go out of the worker. A reader leaves nothing
+  // out without a word here, or without "// quiet: <why>" on the line (tests/refactor/readers-say-221.cjs)
+  //   skip    the kinds of things not drawn, how many of each   over    the shapes drawn reached the limit
+  //   spent   the things visited inside blocks reached the limit   deep    blocks or references too deep or inside themselves
+  //   tilted  shapes not on the XY plane, drawn projected
+  const newNotes = () => ({ skip: {}, over: 0, spent: 0, deep: 0, tilted: 0 });
+  const say = {
+    skip: (N, kind, n = 1) => { if (n > 0) N.skip[kind] = (N.skip[kind] || 0) + n; }
+  };
+
   // ------------------------------------------------------------ text of a file (DXF, OBJ, ASCII STL and PLY headers)
   function decodeText(bytes, hint) {
     const td = (enc, fatal) => new TextDecoder(enc, { fatal: !!fatal }).decode(bytes);
@@ -163,10 +175,9 @@ function CADP() {
     // drawn, the shapes over the limit, the blocks nested too deep (or inside themselves), the shapes on other planes drawn projected
     // (over: the shapes drawn reached the limit, and nothing after is drawn; spent: the entities visited inside blocks reached the limit,
     // and the blocks after are not opened, while the entities of the drawing itself still are)
-    const NOTE = { skip: {}, over: 0, spent: 0, deep: 0, tilted: 0 };
+    const NOTE = newNotes();
     const deepNames = new Set(), tooDeep = (bn) => { deepNames.add(String(bn)); NOTE.deep = deepNames.size; };
     const QUIET = { VIEWPORT: 1, ATTDEF: 1, SEQEND: 1, VERTEX: 1, ENDBLK: 1, BLOCK: 1, ENDSEC: 1, EOF: 1, SECTION: 1, DICTIONARY: 1, LAYER: 1 };
-    const skipKind = (k) => { NOTE.skip[k] = (NOTE.skip[k] || 0) + 1; };
     const visit = (depth) => {
       if (stop) return false;
       if (++visits > LIM.visits && depth > 0) { NOTE.spent = 1; return false; }
@@ -238,7 +249,7 @@ function CADP() {
     }
     function polyline(e, vEnts, M, inLayer, inColor) {
       const g = groups(e), flags = parseInt(g[70] || '0', 10);
-      if (flags & (16 | 64)) { skipKind('POLYMESH'); return; } // (polyface and polygon meshes: 3D, not drawn in 2D)
+      if (flags & (16 | 64)) { say.skip(NOTE, 'POLYMESH'); return; } // (polyface and polygon meshes: 3D, not drawn in 2D)
       const verts = [], zs = [];
       for (const ve of vEnts) {
         const h = groups(ve), vf = parseInt(h[70] || '0', 10);
@@ -371,7 +382,7 @@ function CADP() {
         }
         return;
       }
-      if (!QUIET[t]) skipKind(t);
+      if (!QUIET[t]) say.skip(NOTE, t);
     }
     function polyOut(verts, closed, M, base, L) {
       const pts = [];
@@ -1405,6 +1416,6 @@ function CADP() {
     if (k === 'ply') return ply(bytes);
     throw err('kind', k);
   }
-  return { straight, loopOf, read, kindOf, dxf, stl, obj, ply, weld, analyze, simplify, display, section, prep3d, brepOf, fromOcct, circleFit, sphereFit, fileUnit, sewOrient, decodeText, LIM, OCCT_DEFL };
+  return { newNotes, say, straight, loopOf, read, kindOf, dxf, stl, obj, ply, weld, analyze, simplify, display, section, prep3d, brepOf, fromOcct, circleFit, sphereFit, fileUnit, sewOrient, decodeText, LIM, OCCT_DEFL };
 }
 if (typeof window !== 'undefined') window.CADP = CADP;

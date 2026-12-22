@@ -324,7 +324,7 @@
     const Mroot = mulM([1, 0, 0, -1, 0, 0], fit);
     // ((2.0.0, the review of 12-07 14:38, 3) what is not drawn is counted and said under the drawing, as for a DXF; <use>, <a> and
     // <switch> are drawn)
-    const notes = { skip: {}, over: 0, spent: 0, deep: 0, tilted: 0 }, MAXS = window.CADP().LIM.insertEnts;
+    const { newNotes, say, LIM } = window.CADP(), notes = newNotes(), MAXS = LIM.insertEnts;
     const push = (o) => { if (stop) return; if (count >= MAXS) { stop = true; notes.over = 1; return; } ents.push(o); count++; };
     const IGNORED = /^(script|style|defs|symbol|clipPath|mask|pattern|marker|metadata|title|desc|linearGradient|radialGradient|filter)$/i;
     const XLINK = 'http://www.w3.org/1999/xlink';
@@ -343,7 +343,7 @@
     function item(e, M, layer, I0, depth, chain) {
       const tag = e.localName;
       if (IGNORED.test(tag)) return;
-      if (tag === 'image' || tag === 'foreignObject') { notes.skip[tag] = (notes.skip[tag] || 0) + 1; return; }
+      if (tag === 'image' || tag === 'foreignObject') { say.skip(notes, tag); return; }
       if (styleOf(e, 'display') === 'none') return;
       const MM2 = mulM(M, parseTransform(cssOf(e, 'transform') || e.getAttribute('transform')));
       const I = Object.assign({}, I0), seen = styleOf(e, 'visibility'), fsz0 = styleOf(e, 'font-size'), anch = styleOf(e, 'text-anchor');
