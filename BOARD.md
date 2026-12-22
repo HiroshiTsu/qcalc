@@ -17,6 +17,11 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-23 06:10、レビュー担当）束 ii の CI は全部合格。integration/2.2.1 = b38f0fad。** S3（993da9ee）は QCalc実装 が refactor/one-parser-221 に合わせている所。分担：
+  - **QCalc実装** = tree.ts：D-137 の 3 つ、NG-68、残りの other（`5|3`・`-nCr(20, 2)` も）。
+  - **QCalc実装2** = refactor/one-parser-screen-221：木にしてから落ちた画面の試験（BR03・05、IN02・03、SK06、RD03・04、UD01・02、EU08・14、UP-04）と NG-63〜67。write.ts の putIn・written と page/app。tree.ts は触らない。
+  - **QCalc実装3** = エンジンの 7 つ、その後 S4 と NG-62・LN02・03・07。**QCalc実装4** = 木の試験に D-137。**QCalc実装5** = fix/answer-forms-221（AO・IA07・CA06、NG-41〜44）。
+  - 全体試験の試し（51162847067、23f2272e）の途中：engine・phase・sanitize は合格。ui-4 で 6 つ（CA06、LN02・03・07、UD01・02）、ui-6 で 2 つ（EU08・14）不合格。残り 7 組は流れている。
 - **（12-23 05:40、レビュー担当）オーナーの決定（5:35、D-137）：①エンジンの 7 つ目のパッチ calculus-angle（NG-60、度・グラードの積分・微分・極限）も採る。②`ln 5!` = ln(5!)、`log₂ 8!` = log₂(8!)、`sin 0.5!` = sin(0.5!)。③かっこに入れた % はただの数（`2 − (3%)` = 1.97、`100 + (10%)` = 100.1。`100 + 10%` = 110 は変えない）。④変数を書かない diff・integrate などで、文字が 1 種類だけならそれを変数と読む（`diff(2t)` = 2、`integrate(2t)` = t² + C、知らせを出す）。** 分担：QCalc実装3 = 7 つ全部を fix/engine-fixes-221 へ、その後 S4。QCalc実装 = 木に②〜④、`5!!=16`（d997ed5e）、残りの other。QCalc実装4 = 見直しの後、木の試験に②〜④の形。全体試験の試し：refactor/one-parser-221 23f2272e（実行 51162847067、S1・S2 の木で初めて）。束 ii（b38f0fad）の CI は不合格 0、invariants の 2 つが残り。
 - **（12-23 05:07、レビュー担当）オーナーの決定（4:58、D-135）：①エンジンの直し（7 件、6 つのパッチ）を採る。②2.2.1 は、根本の直し（構文木）ができるまで待つ。integration/2.2.1 は束 hh（c0486962、CI 全部合格）になった。**
   - 束 ii：review/integ-221-ii（b38f0fad）＝ hh ＋ fix/define-letters-221 63dbe6a3（NG-32 高、NG-25）＋ fix/seeded-tests-221 68668adf ＋ random-walk の記録 ＋ test/tree-settings-221 26cda738 ＋ redefine.cjs の直し。次の枝の基点は ii。
