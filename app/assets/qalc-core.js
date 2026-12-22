@@ -3265,7 +3265,7 @@ const CELL = new RegExp(CELL_WORDS, 'u');
 const cellWord = (text) => CELL.test(text);
 const TOOL_WORDS = '^(?!(?![^]*(?:([.,])\\d+\\1\\d|[.,;]{2}))(?=\\D*\\d)(?:(?=[^]*\\d[.,]\\d)[\\s\\d.,;()+−–-]+|\\s*[+−–-]?\\d*(?:[.,]\\d+)?(?:[eE][+−-]?\\d+)?\\s*[^\\d.,;:=|(){}\\[\\]\\n]*)$)';
 const PAGE_KEYS = Object.freeze({
- 'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('data', 'history'),
+ 'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('expr', 'history'),
  'qalc.memory': k('data', 'history'), 'qalc.ansnos': k('data', 'history'), 'qalc.histimport': k('count', 'history', { file: false }),
  'qalc.notes': k('table', 'notes', { fields: Object.freeze(['memos.*.lines.*', 'memos.*.table.rows.*.*', 'memos.*.table.cols.*.f']), words: Object.freeze({ 'memos.*.lines.*': COMMENT, 'memos.*.table.rows.*.*': CELL_WORDS }) }),
  'qalc.practice.redo': k('data', 'study'), 'qalc.physics.own': t('study', '*.eq'), 'qalc.tool.physics': t('study', 'vals.*.*', 'own.eq', 'own.vals.*'),

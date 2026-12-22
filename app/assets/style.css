@@ -1959,7 +1959,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 /* (1.16.2) the words of the slider (how opaque), a chip that cannot be chosen (the liquid in a tank whose container is
    opaque) and the line that says why */
 .see-row .see-lbl { color: var(--muted); font-size: .92em; }
-.see-row .see-op { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: max-content; }
+.see-row .see-op { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; }
 .see-row .see-op[hidden] { display: none; }
 .see-row .see-chip:disabled { opacity: .5; }
 .see-row .see-shut { flex-basis: 100%; font-size: 13px; color: var(--muted, #6b7280); }

@@ -148,6 +148,8 @@
     form: null,
     /** @type {(k: string, v: any, fmt: any) => any} */
     typedIn: (k, v) => v,
+    /** @type {(v: any) => any} */
+    engineDraft: (v) => v,
     persist(k, v, asKept) {
       const e = store.saved.entry(k);
       if (!e || (!asKept && !store.saved.fits(k, v))) { store.misfits.push(k); try { console.warn('persist: ' + k + (e ? ' is not a ' + e.kind : ' is not registered')); } catch (err) { } }
@@ -900,6 +902,8 @@
   // ((2.2.1, stage 3, K4) the number format of now (its name: dec + group), for the expressions and the tables of typed texts the page keeps
   // (store.persist, store.kept), and the format kept with the tools and the statistics below
   store.form = () => ({ nf: NF.dec + NF.group, toEngine: toInternal, toShown: toDisplay });
+  // ((2.2.1, RW-21) what 2.2.0 kept of the input field is the engine's form, whatever the number format was
+  store.engineDraft = (v) => (typeof v === 'string' ? { kept: 1, nf: store.form().nf, e: v } : v);
   // ((2.2.1, NF-1) a value of a data file made by 2.2.0 or before, which has no format with it, typed in the format fmt (the setting of the file):
   // as it is kept now, with that format. Until then the notes alone of a file with "1,5", read where "." is set, were "1,5": two values
   store.typedIn = (k, v, fmt) => {
@@ -975,6 +979,7 @@
       const e = store.saved.entry(k), l = e && !e.own && (e.kind === 'expr' || e.kind === 'table') ? localStorage.getItem(k) : null;
       if (l === null || /^(?:\u0001g\d+\u0001)?(?:$|\{"kept":1,)/.test(l.slice(0, 40))) continue;
       const v = store.get(k, null);
+      if (k === 'qalc.draft') { store.persist(k, store.engineDraft(v), true); continue; }
       if (v !== null && store.saved.fits(k, v) && !(typeof v === 'object' && v.kept === 1)) store.persist(k, v);
     } catch (e) { }
   }
@@ -3245,7 +3250,7 @@
   // ======================================================= live preview
   let previewBusy = false, previewAgain = false, previewTimer = null, engineReady = false;
   // the expression being typed survives closing the app or the page being reloaded
-  const saveDraft = debounce(() => store.persist('qalc.draft', kept ? '' : toInternal(exprEl.value)), 500); // (in the engine's form, 1.12.0; (1.17.1) not a kept line)
+  const saveDraft = debounce(() => store.persist('qalc.draft', kept ? '' : exprEl.value), 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
   // The steps of the input field, for Ctrl+Z and Ctrl+Y of a hardware keyboard (1.12.0): every
   // change, typing in a row (within 0.7 s) as one step
@@ -35965,7 +35970,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (k === 'qalc.histno') { const n = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN; return Number.isSafeInteger(n) && n >= 0 && n <= QalcCore.history.MAX_LINE_NO ? n : undefined; } // num-ok: count
     // ((2.2.0, QRF-38) the names of the settings changed: a list of names of settings, as the start reads them; else left out
     if (k === 'qalc.touched') { const ok = QalcCore.settings.touchedNames(v, Object.keys(DEFAULTS)); return ok && ok.length === v.length ? ok : undefined; }
-    if (k === 'qalc.draft' || k === 'qalc.memory') return typeof v === 'string' && v.length <= MAX_INPUT ? v : undefined;
+    if (k === 'qalc.memory') return typeof v === 'string' && v.length <= MAX_INPUT ? v : undefined;
+    if (k === 'qalc.draft') { const e = plainObj(v) && v.kept === 1 && typeof v.nf === 'string' ? v.e : v; return typeof e === 'string' && e.length <= MAX_INPUT ? store.engineDraft(v) : undefined; } // ((2.2.1, RW-21) until then the engine's form alone
     // ((M4-5) the sets named in the input field: names and texts; the tools of IT and AR: of the kind they are kept in
     if (k === 'qalc.it.setvars') return plainObj(v) && Object.keys(v).length <= BACKUP_DEFS_MAX && Object.keys(v).every((n) => nameOk(n) && textOk(v[n])) ? v : undefined;
     if (/^qalc\.(it\.|ar$)/.test(k)) return store.saved.fits(k, keptInner(v)) ? v : undefined;
@@ -36358,7 +36364,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   window.qalcPause = function () {
     store.persist('qalc.history', trimHistory(history));
-    store.persist('qalc.draft', toInternal(exprEl.value));
+    store.persist('qalc.draft', exprEl.value);
   };
 
   // ---------------------------------------------------------------- boot
@@ -36621,9 +36627,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     step('chips', updateChips);
     step('history', () => renderHistory(true));
     step('draft', () => {
-      const draft = store.get('qalc.draft', '');
+      const draft = store.kept('qalc.draft', '');
       if (draft && typeof draft === 'string' && !exprEl.value) {
-        exprEl.value = toDisplay(draft);
+        exprEl.value = draft;
         exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
       }
     });
