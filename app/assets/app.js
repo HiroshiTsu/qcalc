@@ -5919,10 +5919,12 @@
     // typed, where the form is opened for a second matrix: [1, 2; 3, 4] × …)
     const kept = formDrafts[id] && formDrafts[id].vals && !(formDrafts[id].used && exprEl.value.trim()) ? formDrafts[id] : null;
     const D = !given(init) && !selected.trim() ? kept : null;
+    // ((2.2.1, FD-1) init: in the engine's form (formFromExpr, a line of the history): written in the number format of now. Until then the form of
+    // integrate(1,5x; 0; 2,5) opened from the field had 1.5x and 2.5 in its boxes with the decimal comma
     if (!F.matrix && !F.eqs) {
       for (const [k, ph] of F.boxes) {
         const b = makeFormBox(k, ph, k === 'f' || k === 'r' ? 'wide' : '');
-        b.value = init[k] !== undefined ? String(init[k]) : D ? String(D.vals[k] || '') : '';
+        b.value = init[k] !== undefined ? toDisplay(String(init[k])) : D ? String(D.vals[k] || '') : '';
         CF.boxes[k] = b;
       }
       if (D && !init.dir && D.dir) CF.dir = D.dir;
@@ -5933,7 +5935,7 @@
       if (D) CF.eq = { n: Math.max(1, Math.min(Number(D.n) || 1, EQ_MAX)), vals: Object.assign({}, D.vals) };
       else {
         // equations: from init.eqs, else an equation (or an expression = 0) selected in the input field
-        const eqs = init.eqs || (selected && selected.trim() ? [selected.trim()] : ['']);
+        const eqs = init.eqs ? init.eqs.map(toDisplay) : (selected && selected.trim() ? [selected.trim()] : ['']);
         CF.eq = { n: Math.min(eqs.length, EQ_MAX), vals: { v: init.vars || '' } };
         eqs.slice(0, EQ_MAX).forEach((e, i) => {
           const m = /^(.*?)\s*=\s*(.*)$/.exec(e);
