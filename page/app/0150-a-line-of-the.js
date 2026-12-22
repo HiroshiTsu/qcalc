@@ -364,6 +364,9 @@
     const rx = expandHistRefs(expr, h.n, prec);
     rx.error = rx.error || ansGone(expr, i);
     if (!rx.error) rx.expr = applyUnc(ansUses(expr).length ? withAns(expr, i, prec) : rx.expr, h.unc);
+    // ((2.2.1, fix/details-line-221, DL-a) hidden: an ans the engine reads inside a word of the line (ansπ), or may read and was not asked about:
+    // it is still in rx.expr, and would be the ans of now
+    rx.hidden = keptUses(expr, i).hidden.length > 0 || (!(h.uses && h.expr === expr) && mayHide(expr, []));
     return rx;
   }
   // ((2.1.0, LOW-5) and cas: a line of Giac edited into one of the engine kept "Calculated with Giac" and Giac's old answer, which #n with
