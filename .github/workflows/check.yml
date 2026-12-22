@@ -113,6 +113,8 @@ jobs:
         run: node --test tests/refactor/k4-waits.cjs
       - name: 2.2.1 stage 4, the rest of K7 (engineForm, inputNotes, casKind and toGiac read no text in quotes, tests/refactor/k4b-readers.cjs)
         run: node --test tests/refactor/k4b-readers.cjs
+      - name: An answer that did not come is not kept (T6 of appendix D; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/failed-not-kept-221.cjs
       - name: The history's CSV file and the history kept (ChatGPT's 3rd review of 2.2.0, A1-A6, A13, A11 of the CSV; QCalc実装2) - failed before its fix
         run: node --test tests/refactor/csv-hist-review7.cjs
       - name: ChatGPT's 37 cases of its 3rd review of 2.2.0 (A1-A16) as written; the 3 the owner decided otherwise are listed with their reasons (D-078, D-080), any other failure stops (step 0 of ChatGPT's plan of refactoring)

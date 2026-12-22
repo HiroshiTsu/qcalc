@@ -3248,14 +3248,18 @@
     for (const n of names) {
       if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) continue; // ((2.1.0, feature/cas-giac) a function of Giac
       if (!callKind.has(n)) {
-        let fn = false;
-        try { fn = (await loadCatalog('functions')).some((it) => it.name === n); } catch (e) { fn = true; }
-        if (!fn) {
+        let fn = false, known = true;
+        try { fn = (await loadCatalog('functions')).some((it) => it.name === n); } catch (e) { known = false; }
+        if (!fn && known) {
           // (other names of a function, such as asin for arcsin, are not in the list: the engine is
           // asked. Only a name that is not a function leaves the parentheses of "name()" empty.)
           const r = await Bridge.send('calc', { expr: n + '()', opts: engineOpts(), timeout: 800 });
-          fn = !r.ok || !!r.timeout || !(r.messages || []).some((x) => /Empty expression in parentheses/.test(x.text));
+          known = !!r.ok && !r.timeout;
+          fn = known && !(r.messages || []).some((x) => /Empty expression in parentheses/.test(x.text));
         }
+        // ((2.2.1, T6) only an answer is kept: the engine stopped or started again gives none, and nothing is said of the name this time.
+        // Until then it was kept as a function until a definition was made, and foo(3) was worked out as letters multiplied without a word)
+        if (!known) continue;
         callKind.set(n, fn); // await-ok: the engine answers in order: a definition made after this request empties callKind after this answer
       }
       // (1.16.0, G8: marked, so that = does not make a line of the letters multiplied: prime(10^15) = 0)
