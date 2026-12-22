@@ -3501,12 +3501,31 @@ function readWhere(s) {
     });
     return f + 'where ' + parts.join('');
 }
+const DEFINITION = /^(\s*[\p{L}_][\p{L}\p{N}_]*\s*\()([^()]*)(\)\s*:=)([\s\S]*)$/u;
+function readDefinition(s) {
+    const m = DEFINITION.exec(s);
+    if (!m)
+        return s;
+    const parts = m[2].split(/([,;])/), by = {}, many = parts.length > 5;
+    const args = parts.map((a) => {
+        const V = variableIn(a);
+        if (!V)
+            return a;
+        by[V.v] = many && /^[a-w]$/.test(V.v) ? '"' + V.v + '_"' : unknown(V.v);
+        return a.replace(/\S+/, () => by[V.v]);
+    });
+    return m[1] + args.join('') + m[3] + putAll(m[4], by);
+}
+function definitionTyped(sig, expr) {
+    const names = (/\(([^()]*)\)/.exec(sig) || ['', ''])[1].split(/[,;]/).map((a) => a.trim().replace(/^(?:\\|["'])|["']$/g, '')), typed = (n) => n.replace(/^([a-w])_$/, '$1');
+    return { sig: sig.replace(/\\(?=\p{L})|["']/gu, '').replace(/(?<![\p{L}\p{N}_])([a-w])_(?![\p{L}\p{N}_])/gu, '$1'), expr: scan(expr).map((k) => { const w = expr.slice(k.a, k.b), n = k.k === 'text' ? w.slice(1, -1) : ''; return n && names.includes(n) ? typed(n) : w; }).join('') };
+}
 const OPENS = '([{';
 function readCalls(s) {
     const read = [];
     let endless = false;
     let t = String(s == null ? '' : s);
-    const end = (q) => ({ expr: q.includes('where') ? readWhere(q) : q, read, endless });
+    const end = (q) => ({ expr: readDefinition(q.includes('where') ? readWhere(q) : q), read, endless });
     const calls = Array.from(t.matchAll(CALL)).filter((m) => {
         let b = m.index;
         while (/[\p{L}\p{N}_\\]/u.test(t.charAt(b - 1)) && m.index - b !== 60)
@@ -3610,6 +3629,6 @@ function inCalls(s) {
     }
     return out.join('; ');
 }
-return Object.freeze({ placesOf, uses, putAll, put, variableIn, VARIABLE_AT, OTHER_NAME, readCalls, apart, LETTERS, lettersRead, inCalls });
+return Object.freeze({ placesOf, uses, putAll, put, variableIn, VARIABLE_AT, OTHER_NAME, definitionTyped, readCalls, apart, LETTERS, lettersRead, inCalls });
 })();
 })();

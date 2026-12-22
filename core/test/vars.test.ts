@@ -1,7 +1,7 @@
 // Unit tests of core/src/vars.ts (node --test): where the variable stands in an expression, and which argument of a call is it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placesOf, uses, put, putAll, variableIn, readCalls, apart, lettersRead, inCalls } from '../src/vars.ts';
+import { placesOf, uses, put, putAll, variableIn, readCalls, apart, lettersRead, inCalls, definitionTyped } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 
 const marked = (s: string, v: string): string => put(s, v, '□');
@@ -87,4 +87,18 @@ test('VA12 the letters read as units, constants and prefixes, wherever they stan
 test('VA13 what stands in the calls that take a variable', () => {
   assert.equal(inCalls('5 m + integrate(a x, x) + ∫(sum(b, 1, 2), 1)'), 'a x, x; sum(b, 1, 2), 1'); assert.equal(inCalls('sin(a) + max(1, b)'), ''); assert.equal(inCalls('diff(a x'), 'a x');
   useDefined(() => ['integral']); try { assert.equal(inCalls('integral(a)'), ''); } finally { useDefined(null); }
+});
+test('VA16 the arguments of a function being defined are unknowns, in it and in its body (NG-32)', () => {
+  for (const [s, want] of [
+    ['p(r) := r^2 + r!', 'p(\\r) := \\r^2 + \\r!'], ['f(p, q) := p q + pq+2q²', 'f(\\p, \\q) := \\p \\q + \\p\\q+2\\q²'], ['f(k) := 3k²+km', 'f(\\k) := 3\\k²+km'], ['f(rate) := 2rate+1', 'f("rate") := 2"rate"+1'],
+    ['f(p;q;r;s;a) := p+a', 'f("p_";"q_";"r_";"s_";"a_") := "p_"+"a_"'], ['f(p) := p + q where q = 2p', 'f(\\p) := \\p + \\q where \\q = 2\\p'],
+    ['f(p,q,r) := p r', 'f(\\p,\\q,\\r) := \\p \\r'], ['f(x) := 2x+p', 'f(x) := 2x+p'], ['f(e) := e²', 'f(e) := e²'], ['f() := 2p', 'f() := 2p'], ['f(p) = 2p', 'f(p) = 2p'], ['p := 2p', 'p := 2p']]) {
+    const r = readCalls(s).expr;
+    assert.equal(r, want, s);
+    if (!r.includes('"')) assert.equal(readCalls(r).expr, r, 'twice: ' + s);
+  }
+});
+test('VA17 the function as it was typed, from what the engine writes', () => {
+  assert.deepEqual(definitionTyped('f(\\p, x)', "'p'² + (x × 'q')"), { sig: 'f(p, x)', expr: "p² + (x × 'q')" });
+  assert.deepEqual(definitionTyped('f("rate","a_")', '2 × "rate" + \'a_\''), { sig: 'f(rate,a)', expr: '2 × rate + a' });
 });
