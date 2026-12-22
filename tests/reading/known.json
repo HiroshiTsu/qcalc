@@ -1,3 +1,4 @@
 [
-  {"readers": ["drawn", "asked"], "form": "(?:\\p{L}+|\\p{L}+[₀-₉²³]+|\\^\\S+) *(?!\\()[^ ]*!", "why": "D-137 (the owner, 12-23 05:35): ln 5! is ln(5!) in the calculation; the drawing (S3, QCalc実装2) and the old way (asked, taken away by S5) still have (ln 5)!"}
+  {"readers": ["drawn", "asked"], "form": "(?:\\p{L}+|\\p{L}+[₀-₉²³]+|\\^\\S+) *(?!\\()[^ ]*!", "why": "D-137 (the owner, 12-23 05:35): ln 5! is ln(5!) in the calculation; the drawing (S3, QCalc実装2) and the old way (asked, taken away by S5) still have (ln 5)!"},
+  {"readers": ["drawn"], "form": "(?:sum|product)\\(\\w+,", "why": "D-137: sum(k, 1, 4) has k as its variable, the only letter; drawn with x until S3"}
 ]

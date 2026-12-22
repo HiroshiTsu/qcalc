@@ -3923,7 +3923,7 @@ function tokens(s, given = []) {
   }
   const two = v + c, L1 = last(), tight = !!L1 && L1.k === 'op' && L1.b === t.a;
   if (SUP[v] !== undefined) {
-   if (L1 && L1.k === 'sup' && L1.b === t.a && !/[−+]/.test(SUP[v])) {
+   if (L1 && L1.k === 'sup' && L1.b === t.a) {
     out.pop();
     out.push(Object.assign({}, L1, { v: L1.v + SUP[v], b: t.b }));
    }
@@ -3940,7 +3940,7 @@ function tokens(s, given = []) {
     push('op', v, t.a, t.b);
    continue;
   }
-  if (v === '!' && c !== '=' && tight && L1.v[0] === '!') {
+  if (v === '!' && c !== '=' && L1 && L1.k === 'op' && L1.v[0] === '!') {
    out.pop();
    out.push(Object.assign({}, L1, { v: L1.v + v, b: t.b }));
    continue;
@@ -4804,11 +4804,13 @@ function dateIn(s) {
  return d && Number(d[3]) >= 1 && Number(d[3]) <= 12 && Number(d[4]) >= 1 && Number(d[4]) <= 31 ? [d[0], '"' + d[1] + '-' + d[3].padStart(2, '0') + '-' + d[4].padStart(2, '0') + '"'] : null;
 }
 const supOf = (x) => {
- const m = /^([−+]?)(\d+)$/.exec(x.v);
- if (!m)
+ const at = { a: x.a, b: x.b }, all = x.v.match(/[−+]?\d+/g) || [];
+ if (all.join('') !== x.v || !all.length)
   other('a power: ' + x.v);
- const n = { k: 'num', text: m[2], a: x.a, b: x.b };
- return m[1] === '−' ? { k: 'neg', x: n, a: x.a, b: x.b } : n;
+ const n = (t) => ({ k: 'num', text: t.replace(/^[−+]/, ''), ...at });
+ if (all.length > 1)
+  return { k: 'sum', x: all.map((t) => ({ sign: t[0] === '−' ? '−' : '+', v: n(t) })), ...at };
+ return all[0][0] === '−' ? { k: 'neg', x: n(all[0]), ...at } : n(all[0]);
 };
 function over(n, spaced, lone) { n.spaced = !!spaced; n.lone = !!lone; n.wide = !!spaced && !lone; return n; }
 function product(l, op, r, side, from) {

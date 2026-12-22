@@ -224,7 +224,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
     const two = v + c, L1 = last(), tight = !!L1 && L1.k === 'op' && L1.b === t.a;
     if (SUP[v] !== undefined) { if (L1 && L1.k === 'sup' && L1.b === t.a) { out.pop(); out.push(Object.assign({}, L1, { v: L1.v + SUP[v], b: t.b })); } else push('sup', SUP[v], t.a, t.b); continue; }
     if (/[₀-₉]/.test(v)) { if (tight && /^[₀-₉]/.test(L1!.v)) { out.pop(); out.push(Object.assign({}, L1, { v: L1!.v + v, b: t.b })); } else push('op', v, t.a, t.b); continue; }
-    if (v === '!' && c !== '=' && tight && L1!.v[0] === '!') { out.pop(); out.push(Object.assign({}, L1, { v: L1!.v + v, b: t.b })); continue; }
+    if (v === '!' && c !== '=' && L1 && L1.k === 'op' && L1.v[0] === '!') { out.pop(); out.push(Object.assign({}, L1, { v: L1!.v + v, b: t.b })); continue; }
     const PAIR: Readonly<Record<string, string>> = { '**': '^', '->': '→', '<=': '≤', '>=': '≥', '!=': '≠', '==': '=', ':=': ':=', '&&': 'and', '<<': '<<', '>>': '>>', '//': '//' };
     if (PAIR[two] && !(two === '==' && s[t.b + 1] === '=')) { push('op', PAIR[two], t.a, t.b + 1); n++; continue; }
     if (v === '|') {
@@ -730,7 +730,7 @@ function dateIn(s: string): readonly [string, string] | null {
 }
 // a run of raised signs is one exponent: x²⁻¹ is x^(2 − 1)
 const supOf = (x: Tok): Tree => {
-  const at = { a: x.a, b: x.b }, all = x.v.match(/[−+]?\d+/g) || [];
+  const at = { a: x.a, b: x.b }, all: readonly string[] = x.v.match(/[−+]?\d+/g) || [];
   if (all.join('') !== x.v || !all.length) other('a power: ' + x.v);
   const n = (t: string): Tree => ({ k: 'num', text: t.replace(/^[−+]/, ''), ...at });
   if (all.length > 1) return { k: 'sum', x: all.map((t): Term => ({ sign: t[0] === '−' ? '−' : '+', v: n(t) })), ...at };
