@@ -41,7 +41,7 @@ const C = counter('ST');
     await R.graph('2D'); await R.draw('x', ['0', '1'], 4500);
     await p.evaluate(() => document.querySelector('.panel.open .rev-toggle').click()); await sleep(4000);
     for (const t of ['2 s', '2s', '3s²', 's(4 − s)', 'πs', '√(s)']) {
-      await p.evaluate((t) => { const l = Array.from(document.querySelectorAll('.panel.open label.plot-range')).find((x) => x.offsetParent && /A\(s\)/.test(x.textContent)), i = l.querySelector('input'); i.value = t; i.dispatchEvent(new InputEvent('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); }, t);
+      await p.evaluate((t) => { const l = Array.from(document.querySelectorAll('.panel.open label.plot-range')).find((x) => x.offsetParent && /A\(s\)/.test(x.textContent)), i = l.querySelector('input'); i.value = t; i.dispatchEvent(new InputEvent('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); }, t); // text-ok: "A(s) =" is the same in every language
       let v = '', n = 0; for (let i = 0; i < 60 && n < 4; i++) { await sleep(400); const u = await p.evaluate(() => { const q = document.querySelector('.panel.open .rev-out .geo-row'); const m = document.querySelector('.panel.open .rev-box .area-out'); return q ? (q.querySelector('.r-ap') || q.querySelector('.geo-val')).textContent.replace(/[\s\u202f]/g, '') : 'msg ' + (m ? m.textContent : ''); }); n = u === v && !/…/.test(u) ? n + 1 : 0; v = u; }
       own.push([t, v]);
     }
