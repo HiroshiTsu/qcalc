@@ -454,19 +454,35 @@ export function hasTopComma(s: string, i: number, j: number): boolean {
 const RUN_SPACE = /[ \u00a0]*/y, RUN_NUM = /[\d.]+(?:[eE][+\-−]?\d+)?/y, RUN_NAME = /[\p{L}\p{N}_]+/uy, RUN_SUB = /[₀-₉]*/y;
 const runEnd = (re: RegExp, s: string, i: number): number => { re.lastIndex = i; return re.test(s) ? re.lastIndex : i; };
 /** The operand that starts at i (spaces skipped): a group in brackets, a number, or a name with its arguments; [start, end) or null.
- *  (close: the closers of s, when the caller has them: the brackets in one step; known: where the operands of the logs or roots further on end, -1 for one without an operand, so that a long row of them is read once.)
+ *  (close: the closers of s, when the caller has them: the brackets in one step; known: where the operands of the logs or roots further on end, so that a long row of them is read once.)
  *  ((2.2.1, fix/nested-log-221, SY-1) and a root sign or a log with its base (√16, log₃ 9) with the operand after it: until then the operand
  *  of log₂ log₃ 9 was "log₃" alone, and the answer ∞ + 2.86i with no word) */
 export function operandAt(s: string, i: number, close?: Int32Array, known?: ReadonlyMap<number, number>): [number, number] | null {
-  const a = runEnd(RUN_SPACE, s, i);
+  const a = runEnd(RUN_SPACE, s, i), end = rootEnd(s, a, close, known);
+  if (end === -1) return null;
+  return [a, s.charAt(a) === '(' ? end : powersEnd(s, end, close, known)];
+}
+// ((SY-2, the owner's decision of 12-22) the powers right after an operand belong to it, a number, a letter or a function: log₂ 8² is log₂(8²), as
+// ln 8² and log₂ x² (until then 9, log₂ x² being 2 log₂ x). Not after brackets: log₂(8)² is (log₂ 8)², as ln(8)²; nor after a space (8 ^ 2), as ln
+const RUN_SUP = /[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ]*/uy, RUN_POW = /(?:(?:\^|\*\*)[+\-−]*)?/y;
+function powersEnd(s: string, i: number, close?: Int32Array, known?: ReadonlyMap<number, number>): number {
+  for (let at = i; ;) {
+    const j = runEnd(RUN_SUP, s, at), k = runEnd(RUN_POW, s, j);
+    const end = k === j ? j : rootEnd(s, runEnd(RUN_SPACE, s, k), close, known);
+    if (end === at || end === -1) return j;
+    at = end;
+  }
+}
+// (the end of what starts at a, with its signs of roots and logs, without its powers; −1: nothing there, also in known: a row of ∜ alone)
+function rootEnd(s: string, a: number, close?: Int32Array, known?: ReadonlyMap<number, number>): number {
   let from = a;
   for (let m = prefixEnd(s, from); m !== from; m = prefixEnd(s, from)) {
     const end = known && known.get(from);
-    if (end !== undefined) return end < 0 ? null : [a, end];
+    if (end !== undefined) return end;
     from = runEnd(RUN_SPACE, s, m);
   }
   const op = operandOnly(s, from, close);
-  return op && [a, op[1]];
+  return op ? op[1] : -1;
 }
 const PREFIX = /[√∛∜]|log[₀-₉]+(?![\p{L}\p{N}_])/uy;
 const prefixEnd = (s: string, i: number): number => runEnd(PREFIX, s, i);

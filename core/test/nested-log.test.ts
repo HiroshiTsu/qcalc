@@ -30,11 +30,19 @@ test('SY-02 with and without brackets the same', () => {
   }
 });
 test('SY-03 as before', () => all([
-  ['log₂ 8', 'log(8, 2)'], ['log₂(x + 1)', 'log(x + 1, 2)'], ['log₂ 8²', 'log(8, 2)²'], ['∜(16)', 'root((16), 4)'], ['∜16', 'root(16, 4)'], ['∜(16', '∜(16'], ['log₂(8', 'log₂(8'], ['log₂', 'log₂'], ['∜', '∜'], ['log₂ √', 'log₂ √'],
+  ['log₂ 8', 'log(8, 2)'], ['log₂(x + 1)', 'log(x + 1, 2)'], ['∜(16)', 'root((16), 4)'], ['∜16', 'root(16, 4)'], ['∜(16', '∜(16'], ['log₂(8', 'log₂(8'], ['log₂', 'log₂'], ['∜', '∜'], ['log₂ √', 'log₂ √'],
   ['xlog₂ 8', 'xlog₂ 8'], ['x2log₂ 8', 'x2log₂ 8'], ['√16', '√16'], ['"log₂ log₃ 9"', '"log₂ log₃ 9"']
+]));
+// (the owner's decision of 12-22: until then log₂ 8² was log(8, 2)² = 9, where log₂ x² was log(x², 2) and ln 8² is ln(8²))
+test('SY-05 the powers belong to what they are on', () => all([
+  ['log₂ 8²', 'log(8², 2)'], ['log₂ 8^2', 'log(8^2, 2)'], ['log₂ 8**2', 'log(8**2, 2)'], ['log₂ x²', 'log(x², 2)'], ['log₂ x^2', 'log(x^2, 2)'], ['log₂ 8^2^2 + 1', 'log(8^2^2, 2) + 1'],
+  ['log₂ 8^−2', 'log(8^−2, 2)'], ['log₂ 8⁻²', 'log(8⁻², 2)'], ['log₂ 8^(1/2)', 'log(8^(1/2), 2)'], ['log₂ 8^sin(1)', 'log(8^sin(1), 2)'], ['log₂ 8²^2', 'log(8²^2, 2)'], ['log₂ 8^√4', 'log(8^√4, 2)'],
+  ['log₂ sin(1)²', 'log(sin(1)², 2)'], ['log₂ sin(1)^2', 'log(sin(1)^2, 2)'], ['log₂ √16²', 'log(√16², 2)'], ['log₂ log₃ 9²', 'log(log(9², 3), 2)'], ['log₂ log₃(9)²', 'log(log(9, 3)², 2)'],
+  ['∜16²', 'root(16², 4)'], ['∜16^2', 'root(16^2, 4)'], ['∜x^2', 'root(x^2, 4)'], ['∜∜16²', 'root(root(16², 4), 4)'],
+  ['log₂(8)²', 'log(8, 2)²'], ['log₂ (8)^2', 'log(8, 2)^2'], ['∜(16)²', 'root((16), 4)²'], ['log₂ 8 ^ 2', 'log(8, 2) ^ 2'], ['log₂ 8^', 'log(8, 2)^'], ['log₂ 8^ 2', 'log(8^ 2, 2)'], ['log₂ 5!', 'log(5, 2)!'], ['log₂ 5²!', 'log(5², 2)!']
 ]));
 test('SY-04 200,000 characters, in time', () => {
   const t = process.hrtime.bigint();
-  S.toEngine('√'.repeat(100000) + 'log₂ 8'); S.toEngine('log₂ '.repeat(40000) + '8');
+  S.toEngine('√'.repeat(100000) + 'log₂ 8'); S.toEngine('log₂ '.repeat(40000) + '8'); S.toEngine('log₂ 8' + '^2'.repeat(100000)); S.toEngine('∜'.repeat(100000)); S.toEngine('8^log₂ '.repeat(20000) + '8'); S.toEngine('log₂ √'.repeat(20000));
   assert.ok(Number(process.hrtime.bigint() - t) / 1e6 < 5000);
 });
