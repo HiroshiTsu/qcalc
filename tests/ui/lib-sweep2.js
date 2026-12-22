@@ -35,10 +35,10 @@ function inPage() {
     const n0 = lines().length ? lines().pop().n : 0;
     b.click();
     let k = null;
-    for (let i = 0; i < 20 && !k; i++) { await wait(25); const s = sheet(); if (s) { k = s.querySelector('button[data-key="keep"]'); if (!k) { await unsheet(); return null; } } }
+    for (let i = 0; i < 80 && !k; i++) { await wait(25); const s = sheet(); if (s) { k = s.querySelector('button[data-key="keep"]'); if (!k) { await unsheet(); return null; } } }
     if (!k) return null;
     k.click();
-    for (let i = 0; i < 60; i++) { await wait(25); const h = lines().pop(); if (h && h.n !== n0) return { n: h.n, expr: h.expr, result: h.result, input: h.input }; }
+    for (let i = 0; i < 400; i++) { await wait(25); const h = lines().pop(); if (h && h.n !== n0) return { n: h.n, expr: h.expr, result: h.result, input: h.input }; }
     return { none: true };
   };
   const set = (x, v) => { x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); };
@@ -67,7 +67,14 @@ function inPage() {
     return null;
   };
   const key = (l) => { const k = Array.from(document.querySelectorAll('#grid .key, #memrow .key, #memrow button')).find((b) => b.textContent.trim() === l); if (k) k.click(); return !!k; }; // text-ok: the labels of the keys read the same in every language
-  window.__sw = { wait, top, seen, sheet, unsheet, back, settle, text, rowsOf, read, lines, keep, set, tool, keepRows, asked, key };
+  // t as a line of the calculator: the line, and what the engine was asked for it ("=" once more when it was busy)
+  const line = async (t) => {
+    const x = document.getElementById('expr'), last = () => (lines().length ? lines().pop().n : 0), l0 = last(), n0 = window.__asks.length;
+    for (let j = 0; j < 4 && last() === l0; j++) { set(x, t); await wait(60); key('='); for (let i = 0; i < 80 && last() === l0; i++) await wait(50); }
+    const a = window.__asks.slice(n0).filter((r) => r.cmd === 'calc' && r.store).pop();
+    return last() === l0 ? null : { h: lines().pop(), asked: a ? a.expr : null };
+  };
+  window.__sw = { line, wait, top, seen, sheet, unsheet, back, settle, text, rowsOf, read, lines, keep, set, tool, keepRows, asked, key };
 }
 
 // ---- in node

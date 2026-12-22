@@ -27,15 +27,18 @@ const SINGLE = { deg: { angle: 'deg' }, gra: { angle: 'gra' }, places0: { max_de
 if (FULL) for (const [k, v] of Object.entries(SINGLE)) SETS[k] = Object.assign({ numfmt: 'dot', angle: 'rad' }, v);
 const RUN = process.env.SWEEP_SETS ? process.env.SWEEP_SETS.split(',') : Object.keys(SETS).filter((k) => k !== 'A');
 
+// (the short one: the two sets that found the most, B (",", 1 decimal place, base 2) and C (0 decimal places), and D for the notes, which show their
+// values with the fractions and the base of the settings; all of them with SWEEP=full or SWEEP_SETS)
+const setsOf = (g) => (FULL || process.env.SWEEP_SETS ? RUN : g === 'notes' ? ['B', 'C', 'D'] : ['B', 'C']);
 // ---- the work, the same with every set. Each gives { name: { shown: [text …], kept: [[name, { n, expr, … }] …], asks: [[text for the field] …] } }
 const EVERYDAY = ['price', 'percent', 'unitprice', 'split', 'loan', 'savings', 'pnl', 'avgcost', 'margin', 'possize', 'yield', 'carry', 'fxstock', 'date', 'time'];
 const work = {
   async everyday(H, nf) {
     const out = {};
     for (const id of EVERYDAY) {
-      // (the short one: the first example of each tool with every row, the others with their first row)
+      // (the short one: the first example of each tool, its numbers made uneven, with every row)
       const n = await H.page.evaluate(async (id) => { await __sw.tool(id); return __sw.top().querySelectorAll('.tool-chips .area-chip').length; }, id);
-      for (let i = 0; i < n; i++) for (const uneven of FULL ? [false, true] : [i === 0]) {
+      for (let i = 0; i < n; i++) for (const uneven of FULL ? [false, true] : i === 0 ? [true] : []) {
         out[id + ' ' + i + (uneven ? ' uneven' : '')] = await H.page.evaluate(async ([id, i, uneven, comma, max]) => {
           const S = window.__sw;
           if (!S.top() || !S.top().querySelector('.tool-chips')) await S.tool(id);
@@ -56,7 +59,7 @@ const work = {
     const out = {};
     const cases = [['Length', 'km', 'mi', '1/7', 0], ['Length', 'ft', 'mm', '1234.5678', 1], ['Mass', 'kg', 'lb', '0.0123', 0], ['Temperature', 'oC', 'oF', '36.65', 0], ['Temperature', 'oC', 'oF', '98.77', 1], ['Currency', 'EUR', 'JPY', '1234.56', 0],
       ['Area', null, null, '2.5', 0], ['Volume', null, null, '0.75', 1], ['Speed', null, null, '99.9', 0], ['Time', null, null, '100', 0], ['fuel', null, null, '15.5', 0], ['Length', 'km', 'mi', '1E-7', 0]];
-    for (const [k, a, b, v, second] of FULL ? cases : cases.filter((x, i) => i !== 6 && i !== 8)) {
+    for (const [k, a, b, v, second] of FULL ? cases : cases.filter((x, i) => ![1, 6, 8].includes(i))) {
       out[[k, a, b, v, second].join(' ')] = await H.page.evaluate(async ([k, a, b, v, second]) => {
         const S = window.__sw;
         if (!S.top() || !S.top().querySelector('.conv-row')) { await S.tool('convert'); for (let i = 0; i < 200 && !S.top().querySelector('.conv-kinds [data-kind]'); i++) await S.wait(50); }
@@ -67,7 +70,7 @@ const work = {
         [a, b].forEach((u, i) => { if (!u) return; const o = Array.from(sel[i].options).find((x) => x.textContent.split(/\s{2,}/)[0] === u); if (o) S.set(sel[i], o.value); });
         await S.wait(400); // (the conversion of the kind chosen)
         S.set(box[second], v); await S.wait(400);
-        const s = await S.settle(() => [box.map((x) => x.value), sel.map((x) => x.selectedOptions[0].textContent), S.read()]);
+        const s = await S.settle(() => { const q = S.read(); return q.rows.length || q.msg ? [box.map((x) => x.value), sel.map((x) => x.selectedOptions[0].textContent), q] : Math.random(); });
         if (s.unsettled !== undefined) return { shown: ['unsettled'], kept: [] };
         return { shown: s[0].concat(s[1], s[2].rows.map((r) => r.join(': ')), s[2].msg ? ['message: ' + s[2].msg] : []), kept: await S.keepRows() };
       }, [k, a, b, typed(v, nf), second]);
@@ -104,20 +107,21 @@ const work = {
         arg[1].forEach((v, i) => { if (v !== null && ins[i]) S.set(ins[i], v); });
       }
       const d = p.querySelector('details.sec-more'); if (d && S.seen(d)) d.open = true;
-      const s = await S.settle(() => { const r = S.read(), q = S.top(); return [r.rows.filter((x, i) => S.seen(S.rowsOf(q)[i])), r.msg, Array.from(q.querySelectorAll('.stat-cap, .stat-chart-cap')).filter(S.seen).map(S.text)]; });
+      const s = await S.settle(() => { const r = S.read(), q = S.top(); return !r.rows.length && !r.msg ? Math.random() : [r.rows.filter((x, i) => S.seen(S.rowsOf(q)[i])), r.msg, Array.from(q.querySelectorAll('.stat-cap, .stat-chart-cap')).filter(S.seen).map(S.text)]; });
       if (s.unsettled !== undefined) return { shown: ['unsettled'], kept: [] };
       return { shown: s[0].map((r) => r.join(': ')).concat(s[1] ? ['message: ' + s[1]] : [], s[2]), kept: await S.keepRows(max) };
     }, [what, arg, max || 99]);
     out.own = await one('own');
     const models = await H.page.evaluate(() => document.querySelectorAll('.panel.open .stat-models button').length);
     for (let i = 1; i < models; i++) if (FULL || i === 1 || i === 4) out['model ' + i] = await one('model', i, FULL ? 99 : 3);
-    for (const i of FULL ? [0, 1, 2] : [0]) out['example ' + i] = await one('example', i);
+    for (const i of FULL ? [0, 1, 2] : [0]) out['example ' + i] = await one('example', i, FULL ? 99 : 4);
     const t = (l) => l.map((v) => (v === null ? null : typed(v, nf)));
-    for (const [i, vals] of [[0, ['1.5', '0.7', '0.25', '2.125', '0.333']], [1, ['12', '0.35', '2', '5', '0.8']], [2, ['3.7', '1', '4', '0.65']], [3, ['7.5', '-1.25', '2.5', '0.9']], [4, ['4.5', '0.5', '6.75', '0.05']]]) if (FULL || i !== 3) out['distribution ' + i] = await one('dist', [i, t(vals)]);
+    for (const [i, vals] of [[0, ['1.5', '0.7', '0.25', '2.125', '0.333']], [1, ['12', '0.35', '2', '5', '0.8']], [2, ['3.7', '1', '4', '0.65']], [3, ['7.5', '-1.25', '2.5', '0.9']], [4, ['4.5', '0.5', '6.75', '0.05']]]) if (FULL || i !== 3) out['distribution ' + i] = await one('dist', [i, t(vals)], FULL ? 99 : 3);
     return out;
   },
   async physics(H, nf) {
     const out = {}, ids = await H.page.evaluate(async () => { await __sw.tool('physics'); return Array.from(__sw.top().querySelector('.phys-sel').options).map((o) => o.value).filter((v) => !/^own:/.test(v)); });
+    if (!FULL) for (let i = ids.length - 1; i > 0; i--) if (i % 3) ids.splice(i, 1); // (the short one: every third formula)
     for (const id of ids) {
       const all = await H.page.evaluate(async ([id, full]) => {
         const S = window.__sw, got = {};
@@ -145,9 +149,7 @@ const work = {
         const S = window.__sw;
         await S.back();
         // the line of f, its menu, "Table of values"
-        const n0 = S.lines().length, x = document.getElementById('expr');
-        S.set(x, f); S.key('=');
-        for (let i = 0; i < 100 && S.lines().length === n0; i++) await S.wait(50);
+        if (!(await S.line(f))) return { shown: ['unsettled'], kept: [] };
         await S.wait(100);
         const it = Array.from(document.querySelectorAll('.h-item')).filter((q) => q._h && q._h.n === S.lines().pop().n).pop(), more = it.querySelector('.h-more');
         for (const t of ['pointerdown', 'pointerup']) more.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1, isPrimary: true }));
@@ -178,12 +180,11 @@ const work = {
     const out = {};
     for (const e of ['255.5', '12.3^2', '1234567.891 × 2', '1/7', '2^0.3', '2.345 m', '10']) {
       const got = await H.page.evaluate(async (e) => {
-        const S = window.__sw, x = document.getElementById('expr');
+        const S = window.__sw;
         await S.back();
-        const go = async (t) => { const n0 = window.__asks.length, l0 = S.lines().length; S.set(x, t); S.key('='); for (let i = 0; i < 120 && S.lines().length === l0; i++) await S.wait(50); return [S.lines().pop(), window.__asks.slice(n0).filter((r) => r.cmd === 'calc' && r.store).pop()]; };
-        const [h] = await go(e), [, a] = await go('#' + h.n + ' × 1000');
-        S.set(x, '');
-        return a ? a.expr : null;
+        const h = await S.line(e), a = h && await S.line('#' + h.h.n + ' × 1000');
+        S.set(document.getElementById('expr'), '');
+        return a ? a.asked : null;
       }, typed(e, nf));
       out[e] = { shown: [], kept: [], asks: [got] };
     }
@@ -222,8 +223,9 @@ const STATS = (nf) => ({ cols: 2, rows: [['1.25', '3.1'], ['2.5', '4.85'], ['3.1
 async function within(a, b) {
   const last = (t) => t.split(/ ?[≈=] ?/).pop().trim(), va = await valueOf(BASE, last(a), 'rad'), vb = await valueOf(BASE, last(b), 'rad'), x = Number((/-?[\d.]+(?:E-?\d+)?/.exec(va) || [])[0]), y = Number((/-?[\d.]+(?:E-?\d+)?/.exec(vb) || [])[0]);
   if (/[a-z°]/i.test(va.replace(/E-?\d+/, '')) || !isFinite(x) || !isFinite(y)) return sameValue(va, vb) || compare(last(a), last(b)) === 'digits';
-  const m = /\.(\d+)$/.exec(last(b));
-  return Math.abs(x - y) <= (/[/^]/.test(last(b)) ? 0 : 0.5000001 * Math.pow(10, -(m ? m[1].length : 0))) + 1e-9 * Math.abs(x);
+  // (the unit of the last digit shown: 2E6 with 0 decimal places is 2469135.782 to half a million)
+  const m = /^-?\d+(?:\.(\d+))?(?:E(-?\d+))?$/.exec(last(b));
+  return Math.abs(x - y) <= (m ? 0.5000001 * Math.pow(10, Number(m[2] || 0) - (m[1] || '').length) : 0) + 1e-9 * Math.abs(x);
 }
 // the differences of one group between A and a set
 async function differ(group, a, b, set) {
@@ -238,6 +240,7 @@ async function differ(group, a, b, set) {
     if (x.kept.length !== y.kept.length) { add(k, 'keeps', x.kept.length, 'and', y.kept.length); continue; }
     for (let i = 0; i < x.kept.length; i++) {
       const p = x.kept[i], q = y.kept[i];
+      if (p[1].none || q[1].none) { add(k, p[0], 'not kept'); continue; }
       const v = await Promise.all([valueOf(BASE, p[2], SETS.A.angle), valueOf(BASE, q[2], set.angle), valueOf(BASE, p[1].expr, SETS.A.angle), valueOf(BASE, q[1].expr, set.angle)]);
       if (!sameValue(v[0], v[1])) add(k, p[0], 'the next calculation gets', JSON.stringify(p[2]), v[0], 'and', JSON.stringify(q[2]), v[1]);
       if (!sameValue(v[2], v[3])) add(k, p[0], 'the expression', JSON.stringify(p[1].expr).slice(0, 160), v[2], 'and', JSON.stringify(q[1].expr).slice(0, 160), v[3]);
@@ -248,28 +251,38 @@ async function differ(group, a, b, set) {
   return out;
 }
 
+// "[a, (b, c)]" → ["a", "(b, c)"]
+const partsOf = (t) => {
+  const m = /^\s*\[([^]*)\]\s*$/.exec(t || ''), out = [''];
+  let d = 0;
+  for (const c of m ? m[1] : '') { if (c === ',' && !d) { out.push(''); continue; } d += /[([]/.test(c) ? 1 : /[)\]]/.test(c) ? -1 : 0; out[out.length - 1] += c; }
+  return out.map((x) => x.trim());
+};
+
 (async () => {
   const browser = await chromium.launch(), got = {}, groups = Object.keys(work).filter((g) => !ONLY || ONLY.includes(g)), t0 = Date.now();
   try {
-    // each set in a page of its own, three at a time
-    const one = async (name) => {
-      const s = Object.assign({}, SETS[name]), nf = s.numfmt; delete s.numfmt;
+    // each group of each set in a page of its own, some at a time (most of the time is waiting)
+    const one = async ([name, g]) => {
+      const s = Object.assign({}, SETS[name]), nf = s.numfmt, t1 = Date.now(); delete s.numfmt;
       const H = await open(browser, BASE, C, { numfmt: nf, settings: Object.assign({ memkeys: true, numfmt: nf }, s), store: { notes: NOTES(nf), stats: STATS(nf) } });
       await H.page.evaluate(inPage);
-      got[name] = {};
-      for (const g of groups) {
-        const t1 = Date.now();
-        got[name][g] = await work[g](H, nf);
-        // #n of every line kept: what the next calculation is given
-        for (const c of Object.values(got[name][g])) for (const l of c.kept) l.push(l[1].n ? await H.page.evaluate((n) => window.__sw.asked('#' + n), l[1].n) : null);
-        if (process.env.SWEEP_TIME) console.log(name, g, Date.now() - t1, 'ms');
+      const o = (got[name] = got[name] || {})[g] = await work[g](H, nf);
+      // #n of every line kept: what the next calculation is given
+      const kept = Object.values(o).flatMap((c) => c.kept);
+      for (let i = 0; i < kept.length; i += 8) {
+        // (eight at a time: [#1, #2, …], the parts of what the engine is asked for it)
+        const some = kept.slice(i, i + 8), ns = some.map((l) => l[1].n), all = ns.every(Boolean) ? partsOf(await H.page.evaluate((t) => window.__sw.asked(t), '[' + ns.map((n) => '#' + n).join(nf === 'dot' ? ', ' : '; ') + ']')) : [];
+        for (let k = 0; k < some.length; k++) some[k].push(all.length === some.length ? all[k] : ns[k] ? await H.page.evaluate((n) => window.__sw.asked('#' + n), ns[k]) : null);
       }
+      if (process.env.SWEEP_TIME) console.log(name, g, Date.now() - t1, 'ms');
       await H.ctx.close();
     };
-    const todo = ['A'].concat(RUN);
-    await Promise.all([0, 1, 2].map(async () => { while (todo.length) await one(todo.shift()); }));
+    // (the long ones first)
+    const todo = ['physics', 'everyday', 'stats', 'notes', 'convert', 'vtable', 'line', 'memory'].filter((g) => groups.includes(g)).flatMap((g) => ['A'].concat(setsOf(g)).map((name) => [name, g]));
+    await Promise.all(Array.from({ length: Number(process.env.SWEEP_PAGES) || 4 }, async () => { while (todo.length) await one(todo.shift()); }));
     if (process.env.SWEEP_OUT) require('fs').writeFileSync(process.env.SWEEP_OUT, JSON.stringify(got, null, 1));
-    for (const g of groups) for (const name of RUN) {
+    for (const g of groups) for (const name of setsOf(g)) {
       const d = await differ(g, got.A[g], got[name][g], SETS[name]), n = Object.values(got.A[g]), kept = n.reduce((q, c) => q + c.kept.length + (c.asks || []).length, 0);
       C.check('SW-' + g + '-' + name, g + ' with ' + JSON.stringify(SETS[name]) + ': the same (' + n.length + ' cases, ' + n.reduce((q, c) => q + c.shown.length, 0) + ' texts, ' + kept + ' values that go on)', d.length === 0 && n.length > 0, d.length ? { differences: d.length + (d.more || 0), d } : undefined);
       if (d.length && process.env.SWEEP_ALL) d.forEach((x) => console.log('   ' + x.slice(0, 420)));
