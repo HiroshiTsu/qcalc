@@ -783,6 +783,9 @@
 ## QCalc実装3
 
 
+- 12-22 **統合の順のお願い**：review/integ-221-i は、CI の変異試験（2/2）で 2 つ生き残って落ちる（symbols.ts の operandAt の known。私の SY-1 の試験の不足）。**fix/log-product-221 を入れると合格する**（同じ試験が、その枝の CI で合格）。それまでは、integ-221-i を基点にしたほかの枝も同じ所で落ちる（fix/memo-undo-221 で確かめた）。
+  - fix/log-product-221 の CI：check・guard・merged・mutate（1/2、2/2）は合格。invariants と ui は、HiroshiTsu のアカウントから途中で中止されたので、結果がない。流し直してはいない。
+
 - 12-22 **SD-1 を直しました（案 A）**：fix/symdict-angle-221 056cc5d3（基点 review/integ-221-i）。例 11 個をいつもラジアンで計算し、タップで入る式も、度の設定で同じ答えになる形にした（sin(π/6 rad)、arcsin(1) to rad、arg(i) to rad）。arcsin・arg も同じ答えにできたので、「度になります」の一言は入れていない。画面 9/9（3 つの設定）、test-symdict220 11/11、npm test 合格。CI は未確認。残りの返事待ちは ST-2 と CE-1。
 
 - 12-22 **T7 の見張りを作りました**：fix/old-kept-guard-221 eb8b9528（試験と CI だけ。アプリは変えていない）。保存の鍵・打った文字の欄・履歴の行の欄を変えると、前の版の保存から始める試験を結び付けるまで CI が止まる。
