@@ -17,6 +17,11 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-23 03:05、レビュー担当）束 gg：review/integ-221-gg（a5f52aaf）＝ ff ＋ fix/bars-nested-221 6f054983 ＋ fix/percent-args-221 1fa42e4f ＋ fix/integral-names-221 c9d1212c ＋ fix/letter-notice-221 922bd052 ＋ test/tree-more-221 47b48162 ＋ BR06 をほかの言語でも見る直し。次の枝の基点は gg。**
+  - 手元の CI の段 90 のうち、不合格は 1 つ：tests/perf/long-runs.cjs（「diff(」「∏(」の長い並びで engineForm が遅い。別名の置き換えと合わせて出た）→ **QCalc実装3 ← fix/calls-linear-221（いちばん先）**。束 ff の CI の不合格は、変異の残り（gg で防いだ）と BR06（英語の文だけを見ていた）。
+  - **番号の重なりを直した**：QCalc実装 の NG-23（betainc）→ **NG-30**、NG-24（psi²）→ **NG-31**、`p(r) := r^2 + r!` → **NG-32**。NG-23〜29 は QCalc実装4 の番号。次の新しい番号は NG-33 から。
+  - 渡した仕事：**QCalc実装** ← fix/degree-compare-221（NG-27・28 高）、次に fix/forms-everywhere-221（NG-23・29・31）。**QCalc実装2** ← fix/bars-end-221（NG-22 高）、次に fix/date-textbook-221（NG-26、0xF e、5mod(7, 3) の表示）。**QCalc実装3** ← fix/calls-linear-221、次に fix/graph-bars-221（NG-24 高、VA-1、NG-32、NG-25）。**QCalc実装4** ← test/tree-settings-221（束 gg の差分の見直し、設定を変えた式の木、1,000 桁と 5,000 桁）。**QCalc実装5** ← fix/random-walk-221 の続き。
+  - **決定**：NG-26 ＝ 教科書ふうの入力では、月と日が 2 桁ずつのときだけ日付（文字の入力は今のまま）。NG-31 ＝ psi・phi・li・lb・Ci は、値が 1 つのかっこが続けば関数のべき（psi²(6) = (psi(6))²）。min² は今のまま。NG-30 ＝ エンジンの中なので 2.2.1 では直さない（見せる桁は正しい）。
 - **（12-23 01:48、レビュー担当）束 ff：review/integ-221-ff（49f00c5e）＝ dd ＋ fix/bars-nested-221 cb6b85c9 ＋ fix/args-semicolon-221 79c0523b ＋ fix/graph-constant-221 d056affb ＋ test/tree-oracle-221 959f2be1 ＋ 試験の直し（TK03 は履歴を書き終わる前に読んでいた。核の上限は 295,000 バイト）。次の枝の基点は ff。**
   - 束 ff で式の木を流した（種 77 で 5 万式、種 1 で 2 万式）。NG-1・9・10・13・15 と 21 は直っている。残りは次のとおり。tree-known.json に書いた。**直したら、その行を消すこと。**
   - **QCalc実装2 ← fix/bars-end-221**：NG-22（高、知らせなし）：最後の縦棒が続き、その後に何かあるとき。`|2 |5.13|| 3` = 1（30.78）、`2||2|| - 2%` = 1（3.92）、`2 ||2|| - 2` = 1（2）、`||2|| ||2| - 2|` = 8（0）。「||」を「または」と読んでいる。束 ee の mutate で symbols.ts の縦棒の所に残った変異（約 20）も、試験を足して防ぐ。
