@@ -11033,8 +11033,11 @@
             failedRows.add(d); failNo.set(d.n, root); if (dn0) failNames.set(dn0, d.n);
             continue;
           }
-          const n = await recalcLine(j, d.expr);
+          const e0 = d.expr, n = await recalcLine(j, e0);
           if (!history.includes(d)) continue;
+          // ((2.2.1, OV-1) the line edited by the user while it was worked out again (a slow one: Giac): it stays as edited, and Undo of
+          // this edit leaves it. Until then the answer of its old expression took its place: 100 + 1 went back to bq + 2
+          if (d.expr !== e0) { before.delete(d); continue; }
           if (stop && n.error) { d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]); stopped++; continue; } // ((HV-5) stopped on it)
           if (n.error) { d.msgs = [{ type: 'error', text: trf('t.not-worked-out-again.638fc4', 'Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failedRows.add(d); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
           const dn = defName(d.expr); if (dn) touched.add(dn);
