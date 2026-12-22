@@ -2,6 +2,7 @@
 //   UF-01  2,5 × 2 cleared (AC), the number format changed from "," to ".": Undo gives 2.5 × 2 (until then 2,5 × 2, which is read as [2  10])
 //   UF-02  the steps of Ctrl+Z and Ctrl+Y the same, and the change of the format is not a step of its own
 //   UF-03  another setting changed: the texts stay letter by letter (1.234,5 is not written again as 1234,5)
+//   UF-04  (UF-a) the text the field gets back when the editing of a line is cancelled
 // The engine is a stand-in (tests/lib/page-vm.cjs).
 // node --test tests/refactor/undo-format-221.cjs, on another tree: node tests/refactor/undo-format-221.cjs <tree>
 'use strict';
@@ -20,7 +21,7 @@ const vmCode = fs.readFileSync(path.join(__dirname, '..', 'lib', 'page-vm.cjs'),
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;');
 const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page', 'core', 'module'])(require, page, core, {});
 function setup(numfmt) {
-  const q = pageVm(root, 'en-US', numfmt, 'en', [], '\nwindow.qa = { S, exprEl, settingsChanged, action, stepField, exprChanged, fieldSteps, undo: () => undoText };', {});
+  const q = pageVm(root, 'en-US', numfmt, 'en', [{ n: 1, t: 1, expr: '1 + 1', result: '2', approx: false, base: 10, angle: 'rad', msgs: [], input: '2' }], '\nwindow.qa = { S, exprEl, settingsChanged, action, stepField, exprChanged, fieldSteps, history, edit: (h) => { histEdit = { h, keep: exprEl.value }; }, endHistEdit, undo: () => undoText };', {});
   q.type = (t) => { q.exprEl.value = t; q.fieldSteps.t = 0; q.exprChanged(); };
   return q;
 }
@@ -47,4 +48,11 @@ test('UF-03 another setting: as typed', () => {
   q.S.precision = 20; q.settingsChanged();
   assert.equal(q.undo(), '1.234,5 + 1');
   assert.ok(q.fieldSteps.past.indexOf('1.234,5 + 1') >= 0);
+});
+test('UF-04 the text of the field before a line is edited, back at Cancel', () => {
+  const q = setup('comma');
+  q.type('2,5 × 2'); q.edit(q.history[0]);
+  q.S.numfmt = 'dot'; q.settingsChanged();
+  q.endHistEdit();
+  assert.equal(q.exprEl.value, '2.5 × 2');
 });
