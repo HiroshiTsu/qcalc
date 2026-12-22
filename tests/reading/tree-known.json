@@ -1,0 +1,10 @@
+[
+  {"id": "NG-9/10", "form": "\\|\\s*\\|", "who": "QCalc実装2", "why": "bars in bars right after a value or before what follows (barsOf): 2||-3|-5| = 1 (4), |2|x||+2 = 1 (5.4), |||2|||-1 = 2 (1)"},
+  {"id": "NG-13", "form": "[)|!%‼](?:mod|rem) ", "who": "QCalc実装", "why": "no space before mod and rem after a bracket, a bar, ! or %: (3+4)rem 2 = 14 rem, the unit (1)"},
+  {"id": "NG-15", "form": "\\p{L}[\\d₂₃₅]* \\([^()]*(?:\\([^()]*\\)[^()]*)*;", "who": "QCalc実装", "why": "\";\" between the arguments after a space, with the decimal point: gcd (12; 8) + 1 = 1 (5)"},
+  {"id": "NG-1", "form": "(?:^|[^\\p{L}])(?:min|lb) ?\\((?:[^()]|\\([^()]*\\))*\\)!", "who": "QCalc実装", "why": "min(0.5, 2)! = [(0.886 min) (2 min)]: mingamma(…); lb(…)! the same"},
+  {"id": "NG-16", "form": "^(?:integrate|integral|∫) ?\\(.*(?<![,;]\\s+[\\d.,]+)[,;]\\s*x\\)$", "who": "QCalc実装3", "why": "an antiderivative with \", x\" whose variable is not seen: integrate(x², x), ∫(2x, x), integral(x, x), integrate(xx, x), integrate(5, x), integrate(2x; x) = ∞"},
+  {"id": "NG-17", "form": "(?<![\\d.,])\\d \\d{3}%", "who": "QCalc実装", "why": "a number with a space in its digits and %, before mod, rem or a power: 1 000% mod 7 = 0 (3), 1 389%^2 = 15.1321 (192.9321)"},
+  {"id": "NG-18", "form": "(?:diff|derivative) ?\\(.*!", "who": "the engine (the owner)", "why": "diff(x!, x) = digamma(x + 1) × factorial(x + 1); right: digamma(x + 1) × x!"},
+  {"id": "NG-19", "form": "normdist ?\\(.*%", "who": "the engine (the owner)", "why": "a percent as an argument of a function that the engine works out by a formula: normdist(2, 2%, 2), x − 2% is x · 0.98 there"}
+]

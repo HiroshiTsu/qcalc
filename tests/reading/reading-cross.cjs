@@ -17,7 +17,6 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
-const { spawn, spawnSync } = require('node:child_process');
 const { pageVm } = require('../lib/page-vm.cjs');
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args[i + 1]; };
@@ -84,52 +83,8 @@ const READERS = {
   tool: (t) => { let f; if (/log(?![\d₀-₉])/.test(t)) return null; try { f = IT.QIT.h.fxParse(t); } catch (e) { return null; } return f ? { f: (x) => f({ x }) } : null; }
 };
 
-// ---------------------------------------------------------------- the engine
-const EXE = process.env.READ_ENGINE || path.join(ROOT, 'app/jniLibs/arm64-v8a/libqalcengine.so');
-const QEMU = process.arch === 'arm64' || process.env.READ_ENGINE ? null : ['qemu-aarch64-static', 'qemu-aarch64'].find((q) => spawnSync(q, ['--version']).status === 0);
-const OPTS = { angle: 'rad', approx: 'approximate', fraction: 'off', precision: 20, max_decimals: -1, base: 10, notation: 'auto', units: 'optimal', mixed_units: true, complex: 'rect', grouping: false };
-class Engine {
-  constructor() { this.home = fs.mkdtempSync(path.join(os.tmpdir(), 'read-')); this.wait = new Map(); this.id = 0; this.start(); }
-  start() {
-    const env = Object.assign({}, process.env, { HOME: this.home, QALCULATE_USER_DIR: path.join(this.home, 'q'), LANG: 'C.UTF-8', TZ: 'JST-9', QALC_CURRENCY: 'JPY' });
-    this.p = spawn(QEMU || EXE, QEMU ? [EXE] : [], { env, cwd: this.home, stdio: ['pipe', 'pipe', 'ignore'] });
-    let buf = '';
-    this.p.stdout.setEncoding('utf8');
-    this.p.stdout.on('data', (d) => {
-      buf += d;
-      for (let k; (k = buf.indexOf('\n')) >= 0;) {
-        const l = buf.slice(0, k); buf = buf.slice(k + 1);
-        let o; try { o = JSON.parse(l); } catch (e) { continue; }
-        const f = !o.event && this.wait.get(o.id);
-        if (f) { this.wait.delete(o.id); f(o); }
-      }
-    });
-    this.p.on('exit', () => { for (const f of this.wait.values()) f(null); this.wait.clear(); });
-  }
-  async ask(q) {
-    if (this.p.exitCode !== null) { this.start(); await this.send({ cmd: 'init' }); }
-    const r = await this.send(q);
-    if (r && r.restart) this.p.kill();
-    return r;
-  }
-  send(q) { return new Promise((ok) => { const id = ++this.id; this.wait.set(id, ok); this.p.stdin.write(JSON.stringify(Object.assign({ id }, q)) + '\n'); }); }
-}
-
-// the value of an answer: [real, imaginary], or null (an error, a unit, an answer that is not a number)
-const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-function valueOf(r) {
-  if (!r || !r.ok || r.timeout || (r.messages || []).some((m) => m.type === 'error')) return null;
-  let t = String(r.result).split(/[≈=]/).pop().replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-')
-    .replace(/[×·*]?10\^?\(?([-⁻]?)([⁰¹²³⁴⁵⁶⁷⁸⁹]+|\d+)\)?/g, (m, s, d, at, all) => (at > 0 || /\^|[⁰-⁹¹²³⁻]/.test(m) ? (/^[×·*]/.test(m) ? '' : at ? m : '1') + (/^[×·*]/.test(m) || !at ? 'E' + (s ? '-' : '') + Array.from(d).map((c) => (SUP.indexOf(c) >= 0 ? SUP.indexOf(c) : c)).join('') : '') : m));
-  const num = '\\d+(?:\\.\\d+)?(?:E-?\\d+)?';
-  let m = new RegExp('^([-+]?' + num + ')$').exec(t);
-  if (m) return [Number(m[1]), 0];
-  if ((m = new RegExp('^([-+]?)(' + num + ')?i$').exec(t))) return [0, Number(m[1] + (m[2] || 1))];
-  if ((m = new RegExp('^([-+]?' + num + ')([-+])(' + num + ')?i$').exec(t))) return [Number(m[1]), Number(m[2] + (m[3] || 1))];
-  return null;
-}
-const EPS = 1e-9;
-const close = (a, b, eps = EPS) => { if (a[0] === b[0] && a[1] === b[1]) return true; const d = Math.hypot(a[0] - b[0], a[1] - b[1]), s = Math.max(Math.hypot(...a), Math.hypot(...b)); return d <= eps * s || d <= 1e-12; };
+const { engineOf, Engine, OPTS, valueOf, close } = require('./engine.cjs'); // (the engine, and the value of its answer)
+const AT = engineOf(ROOT);
 
 // ---------------------------------------------------------------- an expression at random (the seed fixed: the same ones each time)
 let seed = SEED * 7919 + 13;
@@ -362,8 +317,8 @@ async function decided(E) {
 }
 
 (async () => {
-  if (!fs.existsSync(EXE) || (process.arch !== 'arm64' && !process.env.READ_ENGINE && !QEMU)) { console.error('no engine to ask (' + EXE + ', qemu-aarch64)'); process.exit(2); }
-  const engines = await Promise.all(Array.from({ length: JOBS }, async () => { const E = new Engine(); const r = await E.send({ cmd: 'init' }); if (!r) throw new Error('the engine did not start'); return E; }));
+  if (!AT.there) { console.error('no engine to ask (' + AT.EXE + ', qemu-aarch64)'); process.exit(2); }
+  const engines = await Promise.all(Array.from({ length: JOBS }, async () => { const E = new Engine(AT); const r = await E.send({ cmd: 'init' }); if (!r) throw new Error('the engine did not start'); return E; }));
   if (args.includes('--names')) { const ok = await names(engines); for (const E of engines) E.p.kill(); process.exit(ok ? 0 : 1); }
   const one = opt('expr', null), list = [];
   if (one !== null) list.push(one); else if (args.includes('--divided')) list.push(...divided()); else { const seen = new Set(); while (list.length < N) { plain = rnd(3) === 0; const t = expr(1 + rnd(3), rnd(2) === 1).trim(); if (t.length <= 60 && !seen.has(t)) { seen.add(t); list.push(t); } } }

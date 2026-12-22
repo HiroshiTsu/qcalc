@@ -1,0 +1,164 @@
+// A tree of an expression → the ways a person writes it → the answer of the page, against the value of the tree worked out by mpmath (2.2.1, the reviewer
+// 12-23). reading-cross.cjs compares the readers of the page with each other: an expression that all of them read wrong in the same way (NG-1, NG-9,
+// NG-15) is not seen there. Here the right value never comes from a text: tree-write.cjs makes a tree and writes it, tree-oracle.py works out the tree.
+//   node tests/reading/tree-oracle.cjs [tree of files] [--n 3000] [--seed 1] [--jobs 2] [--raw] [--refused] [--out file.json]
+// A failure: an answer that is another number, and no word about it. Another number with a word (a message), a refusal, an answer that is no number:
+// counted only (--refused: the shortest of them). Each failure is made as small as it can be, on the tree, so the right value of the small one is known.
+// tests/reading/tree-known.json: those handed over and not yet mended, with who has them; take the line away with the fix.
+// Exit code 0 only when nothing new fails and enough expressions were compared. mpmath is on the PC only (tests/ci/requirements.txt).
+'use strict';
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const { pageVm } = require('../lib/page-vm.cjs');
+const { engineOf, Engine, OPTS, valueOf, close } = require('./engine.cjs');
+const { T, num, maker, write, barsClear, free, binds, Undecided, FNS } = require('./tree-write.cjs');
+const argv = process.argv.slice(2);
+const opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
+const ROOT = argv[0] && !argv[0].startsWith('--') ? path.resolve(argv[0]) : path.join(__dirname, '../..');
+const N = Number(opt('n', 3000)), SEED = Number(opt('seed', 1)), JOBS = Number(opt('jobs', Math.min(4, os.cpus().length))), X = '1.7';
+const KNOWN = JSON.parse(fs.readFileSync(path.join(__dirname, 'tree-known.json'), 'utf8')).map((k) => Object.assign(k, { re: new RegExp(k.form, 'u'), seen: 0 }));
+
+// ---------------------------------------------------------------- the page: the text typed → what the engine gets
+const HOOK = 'window.qa = { normalizeExpr, engineForm, formatProblem };';
+const PAGES = { dot: pageVm(path.join(ROOT, 'app/assets'), 'en-US', 'dot', 'en', [], HOOK, {}), comma: pageVm(path.join(ROOT, 'app/assets'), 'de-DE', 'comma', 'en', [], HOOK, {}) };
+function sent(typed, comma) {
+  const p = comma ? PAGES.comma : PAGES.dot, stop = p.formatProblem(typed);
+  if (stop) return { refused: String(stop) };
+  const r = p.engineForm(p.normalizeExpr(typed));
+  return r.error ? { refused: String(r.error) } : { expr: r.expr };
+}
+
+// ---------------------------------------------------------------- the right value
+class Oracle {
+  constructor() {
+    this.wait = new Map(); this.id = 0;
+    this.p = spawn(process.env.QCALC_CI_VENV ? path.join(process.env.QCALC_CI_VENV, 'bin/python3') : 'python3', [path.join(__dirname, 'tree-oracle.py')], { stdio: ['pipe', 'pipe', 'inherit'] });
+    let buf = '';
+    this.p.stdout.setEncoding('utf8');
+    this.p.stdout.on('data', (d) => { buf += d; for (let k; (k = buf.indexOf('\n')) >= 0;) { const o = JSON.parse(buf.slice(0, k)); buf = buf.slice(k + 1); this.wait.get(o.id)(o); this.wait.delete(o.id); } });
+    this.p.on('exit', (code) => { if (this.wait.size) { console.error('tree-oracle.py stopped (' + code + ')'); process.exit(2); } });
+  }
+  value(t) { return new Promise((yes) => { const id = ++this.id; this.wait.set(id, (o) => yes(o.v === null ? null : Number(o.v))); this.p.stdin.write(JSON.stringify({ id, t, x: X }) + '\n'); }); }
+}
+
+// ---------------------------------------------------------------- one tree
+// (a word about the reading: a sign left out, a name not known, an expression that can be read in two ways. "Did you mean digamma" for a name that was
+// not typed, "No unknown variable", what is always said of a limit or a log are no word that the answer is another)
+const WORD = /ignored|left out|not a valid|expression is ambiguous/i;
+// (an expression that is a number alone is answered as a fraction, 5 + 4/5)
+function numberOf(r) {
+  const v = valueOf(r), m = v === null && r && r.ok && /^([-−]?)(?:(\d+) [+] )?(\d+)\/(\d+)$/.exec(String(r.result).replace(/[\u202f\u2009]/g, '').trim());
+  return m ? [(m[1] ? -1 : 1) * (Number(m[2] || 0) + m[3] / m[4]), 0] : v;
+}
+async function look(E, O, tree) {
+  let typed;
+  try { typed = write(tree); } catch (e) { if (e instanceof Undecided) return { typed: '', is: 'unclear' }; throw e; }
+  const symbolic = tree.k === 'anti' || tree.k === 'derivx', x = !symbolic && free(tree, 'x');
+  // (x of a sum and x of its own in one expression: x is given its value for the whole here, "where x = 1.7")
+  if ((x || tree.a.some((c) => symbolic && binds(c, 'x'))) && binds(tree, 'x') && !(symbolic && !tree.a.some((c) => binds(c, 'x')))) return { typed, is: 'unclear' };
+  if (['num', 'var', 'const'].includes(tree.k)) return { typed, is: 'unclear' };
+  if (!barsClear(typed)) return { typed, is: 'unclear' };
+  const want = await O.value(tree);
+  if (want === null) return { typed, is: 'novalue' };
+  const s = sent(typed, tree.way && tree.way.comma);
+  if (s.refused) return { typed, want, is: 'refused', word: s.refused };
+  const ask = (expr) => E.ask({ cmd: 'calc', expr, opts: OPTS, store: false, timeout: 4000, max_chars: 4000 });
+  const r = await ask(s.expr + (x ? ' where x = ' + X : ''));
+  const all = ((r && r.messages) || []).map((m) => String(m.text)).join(' / '), word = WORD.test(all) ? all : '';
+  if (!r || r.timeout) return { typed, want, sent: s.expr, is: 'noanswer', word: 'time' };
+  let got = numberOf(r);
+  if (symbolic && got === null && r.ok && !/(?:diff|integrate|∫)\s*\(|\|.*\|.*\|/.test(String(r.result))) { // (left as diff(…), or with bars in bars, which would be read again: no answer. x² + C: its difference between two points; 2x: its value)
+    const f = '(' + String(r.result).split(/ [≈=] /)[0].replace(/\bC\b/, '0') + ')', v = [];
+    for (const at of tree.k === 'anti' ? [X, '0.6'] : [X]) v.push(numberOf(await ask(f + ' where x = ' + at)));
+    got = v.includes(null) || /∞/.test(f) ? (/∞/.test(f) ? [Infinity, 0] : null) : [v[0][0] - (v[1] ? v[1][0] : 0), v[0][1] - (v[1] ? v[1][1] : 0)];
+  }
+  if (got === null && r.ok && /^[−-]?\+?∞$/.test(String(r.result).trim())) got = [Infinity, 0];
+  // (a text for an answer: 14 rem, the unit, for (3+4)rem 2. A function left as it is, factorial(1.7), is no answer)
+  if (got === null && r.ok && !(r.messages || []).some((m) => m.type === 'error') && !/[\p{L}∫∑∏]\s*\(|\|/u.test(String(r.result))) got = [String(r.result).slice(0, 60), 0];
+  if (got === null) return { typed, want, sent: s.expr, is: 'noanswer', word: all || 'not a number: ' + String(r.result || r.error || '').slice(0, 60) };
+  const same = typeof got[0] === 'number' && got[0] !== Infinity && close(got, [want, 0], symbolic ? 1e-7 : 1e-9);
+  return { typed, want, sent: s.expr, got: got[1] ? got[0] + (got[1] < 0 ? '' : '+') + got[1] + 'i' : got[0], is: same ? 'right' : word || /±/.test(String(got[0])) ? 'said' : 'wrong', word: all };
+}
+
+// ---------------------------------------------------------------- made small: a part put for the whole, a number for a part, the plainest way of writing
+const copy = (n) => JSON.parse(JSON.stringify(n));
+const LISTS = new Set(FNS.filter((x) => /l/i.test(x.args)).map((x) => x.f)); // (the functions of as many as are given)
+const PARTS = ['lo', 'hi', 'at'];
+function* smaller(tree) {
+  const nodes = [];
+  (function walk(n, path) { nodes.push(path); n.a.forEach((c, i) => walk(c, path.concat([['a', i]]))); for (const k of PARTS) if (n[k]) walk(n[k], path.concat([[k]])); })(tree, []);
+  const get = (t, p) => p.reduce((n, [k, i]) => (i === undefined ? n[k] : n[k][i]), t);
+  const put = (p, v) => { const t = copy(tree); if (!p.length) { const r = copy(v); r.way = tree.way; return r; } const up = get(t, p.slice(0, -1)), [k, i] = p[p.length - 1]; if (i === undefined) up[k] = copy(v); else up[k][i] = copy(v); return t; };
+  if (tree.way) for (const k of ['wide', 'comma', 'semi']) if (tree.way[k]) { const t = copy(tree); t.way[k] = false; yield t; }
+  for (const p of nodes) { const n = get(tree, p); for (const c of n.a.concat(PARTS.filter((k) => n[k]).map((k) => n[k]))) yield put(p, c); }
+  for (const p of nodes) { const n = get(tree, p); if (n.k === 'num' && n.v.length === 1) continue; for (const v of n.k === 'num' ? ['2', '3', '5'] : ['2', '3']) yield put(p, num(v)); if (!['num', 'var', 'const'].includes(n.k)) yield put(p, T('var', [], { v: 'x' })); }
+  for (const p of nodes) { const n = get(tree, p); if (n.k === 'fn' && n.a.length > 2 && LISTS.has(n.f)) for (let i = 0; i < n.a.length; i++) { const m = copy(n); m.a.splice(i, 1); yield put(p, m); } }
+  for (const p of nodes) { const n = get(tree, p); for (let i = 0; i < n.s.length; i++) if (n.s[i]) { const m = copy(n); m.s[i] = 0; yield put(p, m); } }
+}
+const size = (t) => { let k = 0; (function walk(n) { k += (n.k === 'num' ? n.v.length : n.k === 'var' ? 1.1 : 2) + n.s.filter(Boolean).length * 0.01; n.a.forEach(walk); for (const p of PARTS) if (n[p]) walk(n[p]); })(t); return k + (t.way ? ['comma', 'semi', 'wide'].filter((w) => t.way[w]).length * 0.5 : 0); };
+async function shorten(E, O, tree, first, kind) {
+  let best = tree, at = first;
+  for (let again = true; again;) {
+    again = false;
+    for (const t of smaller(best)) {
+      if (size(t) >= size(best) - 1e-9) continue;
+      let r = null; try { r = await look(E, O, t); } catch (e) { continue; }
+      // (another failure than the first is one of its own, and has its own trees: a known one never takes the place of a new one)
+      if (r.is === kind && !(known(r.typed) && !known(at.typed))) { best = t; at = r; again = true; break; }
+    }
+  }
+  return at;
+}
+const half = (t) => t.replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+const known = (typed) => KNOWN.find((k) => k.re.test(half(typed)));
+
+// the check that bars can be paired in one way only, by hand (1: one way)
+const BARS = [['2||-3|-5|', 1], ['|2|-3|+1|', 0], ['|2|-3||', 1], ['||-3|-|-5||', 1], ['|-3||-5|', 1], ['√|x|', 1], ['2|-3|+1', 1], ['5|3', 0], ['|x|+|x|', 1], ['||x||', 1], ['2|-3|4|-5|', 0], ['max(|x|, |-3|)', 1], ['√|sin|-1||', 1], ['|x|x|x|', 0], ['ln|x|²', 1]];
+(async () => {
+  const at = engineOf(ROOT);
+  for (const [t, w] of BARS) if (barsClear(t) !== !!w) { console.error('barsClear: ' + t); process.exit(1); }
+  if (!at.there) { console.error('no engine to ask (' + at.EXE + ', qemu-aarch64)'); process.exit(2); }
+  const engines = await Promise.all(Array.from({ length: JOBS }, async () => { const E = new Engine(at), O = new Oracle(); if (!await E.send({ cmd: 'init' })) throw new Error('the engine did not start'); return { E, O }; }));
+  const count = { right: 0, wrong: 0, said: 0, refused: 0, noanswer: 0 }, drop = { unclear: 0, novalue: 0, long: 0, again: 0 }, kinds = {}, names = new Set(), wrong = [], other = { said: [], refused: [], noanswer: [] }, seen = new Set(), t0 = Date.now(), next = maker(SEED);
+  let done = 0, broke = 0;
+  await Promise.all(engines.map(async ({ E, O }) => {
+    while (done < N) {
+      const tree = next();
+      let typed;
+      try { typed = write(tree); } catch (e) { if (e instanceof Undecided) { drop.unclear++; continue; } throw e; }
+      if (typed.length > 60) { drop.long++; continue; }
+      if (seen.has(typed)) { drop.again++; continue; }
+      seen.add(typed);
+      let r;
+      try { r = await look(E, O, tree); } catch (e) { broke++; console.log('BROKE  ' + typed + '  ' + String(e.stack).split('\n').slice(0, 2).join(' ')); continue; }
+      if (drop[r.is] !== undefined) { drop[r.is]++; continue; }
+      if (done >= N) break;
+      done++; count[r.is]++;
+      (function walk(n) { kinds[n.k] = (kinds[n.k] || 0) + 1; if (n.k === 'fn') names.add(n.n); n.a.forEach(walk); })(tree);
+      if (r.is === 'wrong' || r.is === 'said') wrong.push({ tree, r }); if (other[r.is]) other[r.is].push(r);
+    }
+  }));
+  if (argv.includes('--refused')) console.error('compared in ' + Math.round((Date.now() - t0) / 1000) + ' s, ' + wrong.length + ' to make small');
+  const took = Math.round((Date.now() - t0) / 1000), forms = new Map();
+  let k = 0;
+  await Promise.all(engines.map(async ({ E, O }) => {
+    while (k < wrong.length) {
+      const w = wrong[k++], s = argv.includes('--raw') || (known(w.r.typed) && !argv.includes('--all')) ? w.r : await shorten(E, O, w.tree, w.r, w.r.is), key = w.r.is + s.typed.replace(/\d+/g, '2');
+      if (!forms.has(key)) forms.set(key, Object.assign({ n: 0, from: w.r.typed }, s));
+      const f = forms.get(key); f.n++; if (s.typed.length < f.typed.length) Object.assign(f, s, { from: w.r.typed });
+    }
+  }));
+  for (const { E, O } of engines) { E.p.kill(); O.p.removeAllListeners('exit'); O.p.kill(); }
+  const rows = Array.from(forms.values()).sort((a, b) => b.n - a.n), fresh = [];
+  for (const r of rows) { const w = known(r.typed); if (w) w.seen += r.n; else if (r.is === 'wrong') fresh.push(r); }
+  for (const r of argv.includes('--all') ? rows : rows.filter((q) => !known(q.typed) && (q.is === 'wrong' || argv.includes('--refused')))) console.log((known(r.typed) ? 'known  ' : r.is === 'said' ? 'SAID   ' : 'WRONG  ') + r.typed + '  right ' + r.want + '  got ' + r.got + (r.word ? '  {' + r.word.slice(0, 90) + '}' : '') + '  sent ' + r.sent + '  ×' + r.n + (r.from === r.typed ? '' : '  from ' + r.from));
+  if (argv.includes('--refused')) for (const [n, l] of Object.entries(other)) { const by = new Map(); for (const r of l) { const w = String(r.word).replace(/[“"][^”"]*[”"]|\d+/g, '…').slice(0, 90); if (!by.has(w)) by.set(w, []); by.get(w).push(r); } for (const [w, q] of Array.from(by).sort((a, b) => b[1].length - a[1].length)) console.log(n + '  ×' + q.length + '  ' + w + '\n      ' + q.sort((a, b) => a.typed.length - b.typed.length).slice(0, 6).map((r) => r.typed + (n === 'said' ? ' {' + r.want + ' / ' + r.got + '}' : '')).join('   ')); }
+  if (opt('out', null)) fs.writeFileSync(opt('out'), JSON.stringify({ rows, other }, null, 1));
+  console.log(JSON.stringify({ seed: SEED, compared: done, count, dropped: drop, broke, names: names.size, kinds, known: Object.fromEntries(KNOWN.map((w) => [w.id, w.seen])), forms: rows.length, fresh: fresh.length, seconds: took, all: Math.round((Date.now() - t0) / 1000) }));
+  // (a page that refused nearly all, or trees with no value, would pass without a word)
+  const enough = done >= N && count.right >= N * 0.8 && !broke;
+  if (!enough) console.log('too few expressions compared');
+  process.exit(fresh.length || !enough ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
