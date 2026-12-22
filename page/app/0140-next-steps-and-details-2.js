@@ -1335,9 +1335,12 @@
       for (const b of [bNext, bAll, bKeep, bNotes]) b.disabled = true;
       msg.textContent = tr('t.checking-each-line-with-the.e304bf', 'Checking each line with the engine…', '1 行ずつエンジンで確かめています…');
       const lines = built.head.concat(built.methods[w]);
-      if (!cache[w]) cache[w] = { lines, ok: await stepCheck(job, lines, () => live() && way === w) };
+      // ((2.2.1, fix/failed-not-kept-221, PG-2) kept only when every line was gone through: stopped on the way (another way chosen) or without an
+      // answer, it is checked again when this way is chosen again; until then "could not be checked" stayed while the sheet was open
+      const got = cache[w] || { lines, ok: await stepCheck(job, lines, () => live() && way === w) };
+      if (got.ok) cache[w] = got; // await-ok: under the name of the way they were checked for
       if (!live() || way !== w) return;
-      const { ok } = cache[w], ans = lines.findIndex((L) => L.ans);
+      const { ok } = got, ans = lines.findIndex((L) => L.ans);
       if (!ok || !ok[ans]) { vis = []; shown = 0; render(); msg.textContent = tr('t.the-steps-could-not-be.bc0e43', 'The steps could not be checked with the engine, so they are not shown', '途中式をエンジンで確かめられなかったので、出していません'); return; }
       vis = lines.filter((L, j) => ok[j]);
       const left = lines.length - vis.length;

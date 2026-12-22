@@ -27,6 +27,8 @@
     const key = e;
     if (revArcCache.has(key)) return revArcCache.get(key);
     const s = await symInfo(`√(1 + (diff(${e}, x))^2)`);
+    // ((2.2.1, PG-4) an answer that did not come is not kept: asked again the next time (until then the surface had no value until a restart)
+    if (s === undefined) return null;
     const res = s ? { L: recipSqrt(s.text), points: s.points } : null;
     revArcCache.set(key, res);
     if (revArcCache.size > 60) revArcCache.delete(revArcCache.keys().next().value);
@@ -40,7 +42,8 @@
     const key = e;
     if (revSolveCache.has(key)) return revSolveCache.get(key);
     const rs = await Bridge.send('calc', { expr: `solve((${e}) = 0)`, opts: engineOpts.value({ precision: 15, grouping: false }), timeout: 1500 });
-    const res = rs.ok && rs.result && !rs.timeout && !/solve\(/.test(rs.result) ? splitRoots(rs.result) : [];
+    if (!rs.ok || rs.timeout) return []; // ((PG-4) no answer: not kept, the crossings found by secantsolve() this time)
+    const res = rs.result && !/solve\(/.test(rs.result) ? splitRoots(rs.result) : [];
     revSolveCache.set(key, res);
     if (revSolveCache.size > 60) revSolveCache.delete(revSolveCache.keys().next().value);
     return res;

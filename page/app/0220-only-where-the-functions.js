@@ -133,10 +133,12 @@
   // it divides by zero: the ends of a circle, the corner of the heart at 0): { text, points }, or null
   // (worked out exactly: with the setting "auto" the derivative of the heart's lower half came with
   // 10-digit decimals, 1 − 0.7071067812 × √(|x|), which is not real a little before x = 2)
+  // (null: no such text; ((2.2.1, PG-4) undefined: the engine gave no answer in time or at all, which revArc does not keep)
   async function symInfo(expr) {
     let r = await Bridge.send('calc', { expr, opts: iOpts({ approx: 'exact' }), timeout: 4000 });
     const bad = (q) => !q.ok || !q.result || q.timeout || (q.messages || []).some((m) => m.type === 'error');
     if (bad(r)) r = await Bridge.send('calc', { expr, opts: iOpts(), timeout: 4000 });
+    if (!r.ok || r.timeout) return undefined;
     if (bad(r)) return null;
     const text = r.result.split(' ≈ ')[0].trim();
     if (/integrate|∫|diff\(|=/.test(text)) return null;
