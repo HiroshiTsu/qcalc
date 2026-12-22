@@ -38,7 +38,13 @@
   // Object.prototype (a user variable may be called "constructor")
   function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
   const own = (table, key) => (Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined);
-  QC.text = Object.freeze({ clip });
+  // ((2.3.0) moved as it was from page/app/0230-area.js)
+  // "≈ 0.7390851332", "= 1" … -> the number
+  function numberPart(t) {
+    const m = String(t).split('≈').pop().split('=').pop().trim().replace(/−/g, '-').replace(/\s/g, '');
+    return m;
+  }
+  QC.text = Object.freeze({ clip, numberPart });
   QC.fn = Object.freeze({ debounce, own });
   QC.num = Object.freeze({ decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
 })();

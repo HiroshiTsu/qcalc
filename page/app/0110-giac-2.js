@@ -440,7 +440,7 @@
         tapButton({ class: 'btn primary', text: tr('t.calculate.8e5903', 'Calculate', '計算する') }, () => formCalculate())));
     if (id === 'taylor') { CF.nodes.graph.textContent = '📈 ' + tr('t.compare-in-a-graph.a8ca2a', 'Compare in a graph', 'グラフで比べる'); CF.nodes.graph.setAttribute('aria-label', tr('t.compare-f-and-the-polynomial.e2f677', 'Compare f and the polynomial in a graph', 'f と多項式をグラフで比べる')); }
     cformEl.hidden = false;
-    document.body.classList.add('cform-open');
+    document.body.classList.add('cform-open'); kmSync();
     const first = init.focus || formMissing()[0] || CF.order[0];
     editTarget = CF.boxes[first] || CF.boxes[CF.order[0]];
     CF.reveal = true; // a form opened with its boxes filled in (from the history) shows its result
@@ -762,7 +762,7 @@
     editTarget = null;
     cformEl.hidden = true;
     cformEl.textContent = '';
-    document.body.classList.remove('cform-open');
+    document.body.classList.remove('cform-open'); kmSync();
     focusExpr();
   }
   // "Next box": the box after the one that has the focus (from the last one back to the first)

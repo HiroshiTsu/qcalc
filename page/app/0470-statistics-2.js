@@ -989,21 +989,35 @@
     });
     return p;
   }
-  // given: a value was put into qalc.conv for it (convertWith)
+  // given: a value was put into qalc.conv for it (convertWith). ((2.3.0) with Convert above the keys (KM.pane, the same qalc.conv) it reads it too)
   function openConverter(given) {
-    const p = panel('convert', tr('t.convert-units-and-currencies.7e4c55', 'Convert units and currencies', '単位・通貨の換算'), (p) => {
-      const C = { kind: 'Length', from: 'a', gen: QalcCore.async.latest('convert'), units: [] };
+    const p = panel('convert', tr('t.convert-units-and-currencies.7e4c55', 'Convert units and currencies', '単位・通貨の換算'), (p) => { buildConverter(p, false); });
+    if ((given || KM.pane) && p.conv.ready) p.conv.load(); // (else it is read when the units have come)
+    return p;
+  }
+  // ((2.3.0, feature/ui-230, proposal 1) the converter in the place of the input field, typed in with the keys (KM, 0086): the same boxes,
+  // digits and answers as the tool, and = keeps the answer in the history, as "Keep it in the history" of the tool's sheet does
+  function convertPane(entry) {
+    const p = { body: el('section', { class: 'convpane', id: 'convpane', 'aria-label': tr('t.convert-units-and-currencies.7e4c55', 'Convert units and currencies', '単位・通貨の換算'), hidden: true }) };
+    entry.after(p.body);
+    buildConverter(p, true);
+    return Object.assign(p.conv, { show: (on) => { const was = !p.body.hidden; p.body.hidden = !on; if (on && !was && p.conv.ready) p.conv.load(); } });
+  }
+  // the converter in a panel, or in its pane (pane: the keys type into it)
+  function buildConverter(p, pane) {
+      const C = { kind: 'Length', from: 'a', at: 'a', keep: false, gen: QalcCore.async.latest('convert'), units: [] };
       // (vb: the value typed in the second box, when the first follows it; ((2.2.1, fix/convert-answer-221, CV-2) until then not kept)
       const save = () => store.persist('qalc.conv', Object.assign({ kind: C.kind, a: uA.value, b: uB.value, va: vA.value }, C.from === 'b' ? { vb: vB.value } : {}));
       // ((2.2.1, stage 3, K4) another number format: the value written in it, and converted again
       store.onFormat('qalc.conv', () => (C.from === 'b' ? { va: vA.value, vb: vB.value } : { va: vA.value }), (v) => { const b = C.from === 'b'; vA.value = v.va; if (b) vB.value = v.vb; (b ? vB : vA).dispatchEvent(new Event('input', { bubbles: true })); });
-      const vA = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', value: '1', 'aria-label': tr('t.value-to-convert.99202d', 'Value to convert', '換算する値') });
-      const vB = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', 'aria-label': tr('t.converted-value.448b80', 'Converted value', '換算した値') });
+      const mode = pane ? 'none' : 'decimal';
+      const vA = el('input', { type: 'text', inputmode: mode, autocapitalize: 'off', spellcheck: 'false', value: '1', 'aria-label': tr('t.value-to-convert.99202d', 'Value to convert', '換算する値') });
+      const vB = el('input', { type: 'text', inputmode: mode, autocapitalize: 'off', spellcheck: 'false', 'aria-label': tr('t.converted-value.448b80', 'Converted value', '換算した値') });
       const uA = el('select', { 'aria-label': tr('t.unit-of-the-first-value.8fa59c', 'Unit of the first value', '1 つめの単位') }), uB = el('select', { 'aria-label': tr('t.unit-of-the-second-value.a15dbc', 'Unit of the second value', '2 つめの単位') });
       const swap = tapButton({ class: 'btn conv-swap', 'aria-label': tr('t.swap-the-units.f176ca', 'Swap the units', '単位を入れ替える'), text: '⇅' }, () => {
         const ua = uA.value; uA.value = uB.value; uB.value = ua;
-        const va = vA.value; vA.value = vB.value || va; C.from = 'a';
-        save(); convert();
+        const va = vA.value; vA.value = vB.value || va; C.from = C.at = 'a';
+        choose(); save(); convert();
       });
       const kinds = el('div', { class: 'geo-chips conv-kinds', role: 'group', 'aria-label': tr('t.kind-of-units.0021bf', 'Kind of units', '単位の種類') });
       const other = el('select', { 'aria-label': tr('t.other-kinds.c8a22e', 'Other kinds', 'ほかの種類') });
@@ -1012,11 +1026,16 @@
       const msg = el('div', { class: 'geo-msg', role: 'alert' });
       const rates = el('div', { class: 'form-hint conv-rates' });
       const rowA = el('div', { class: 'conv-row' }, vA, uA), rowB = el('div', { class: 'conv-row' }, vB, uB);
-      p.body.append(kinds, el('div', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.other-kinds.c8a22e', 'Other kinds', 'ほかの種類') }), other),
+      if (pane) {
+        kinds.append(other);
+        p.body.append(kinds, el('div', { class: 'cp-rows' }, el('div', { class: 'cp-row' }, uA, vA), el('div', { class: 'cp-row' }, uB, vB), swap), msg, rates);
+      } else p.body.append(kinds, el('div', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.other-kinds.c8a22e', 'Other kinds', 'ほかの種類') }), other),
         rowA, el('div', { class: 'conv-mid' }, swap), rowB, msg, outs, rates, recentRow,
         el('div', { class: 'form-hint', text: tr('t.type-in-either-box-the-other.7ad83a', 'Type in either box: the other follows. A value can be an expression (1/3, 2 + 3). Tap the result to keep it, put it into the field or copy it.', 'どちらの欄に入れても、もう一方が換算されます。値は式でもかまいません（1/3、2 + 3）。結果をタップすると、履歴に残す・入力欄に入れる・コピーができます。') }));
       const fmtOut = (t) => toDisplay(String(t).replace(/^-/, '−'));
-      digitsButton(p, 'convert'); digitsRefresh.convert = () => convert();
+      if (!pane) digitsButton(p, 'convert');
+      const others = digitsRefresh.convert; // (the tool and the pane: both follow the digits chosen)
+      digitsRefresh.convert = () => { if (others) others(); convert(); };
       // the units of a kind (the engine's order: the common ones first)
       const unitsOf = (kind) => {
         if (kind === 'fuel') return FUEL.map(([n, label]) => ({ name: n, abbr: label, title: '' }));
@@ -1044,6 +1063,7 @@
         kinds.querySelectorAll('button').forEach((b) => { const on = b.dataset.kind === kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
         other.value = CONV_KINDS().some((k) => k[0] === kind) ? '' : kind;
         rates.textContent = '';
+        if (pane) { const on = kinds.querySelector('.on'); if (on) kinds.scrollLeft = on.offsetLeft - (kinds.clientWidth - on.offsetWidth) / 2; }
         if (kind === 'Currency') { rates.append(tr('t.exchange-rates-updated.1734aa', 'Exchange rates updated: ', '為替レートの更新：') + fmtTime(ratesTime) + ' ', el('a', { href: '#', text: tr('t.update-now.c4cbac', 'Update now', '今すぐ更新'), onclick: (e) => { e.preventDefault(); openRates(); } })); }
         save();
       };
@@ -1051,7 +1071,7 @@
         const seq = C.gen.next(), src = C.from === 'a' ? vA : vB, dst = C.from === 'a' ? vB : vA, su = C.from === 'a' ? uA.value : uB.value, du = C.from === 'a' ? uB.value : uA.value;
         msg.textContent = ''; outs.textContent = '';
         const raw = src.value.trim();
-        if (!raw) { dst.value = ''; return; }
+        if (!raw) { dst.value = ''; C.keep = false; fit(); return; }
         if (C.kind === 'fuel') {
           let x = boxAmount(raw);
           // ((2.1.0, B-10 R3-13, D-035) an expression (1/3, 2 + 3, 100 / 6.5) as in the other kinds: worked out by the engine, and taken
@@ -1063,7 +1083,7 @@
             const m = /^([−-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[−+-]?\d+)?)$/.exec(res);
             x = m ? Number(m[1].replace('−', '-')) : NaN;
           }
-          if (!(x > 0) || !Number.isFinite(x)) { msg.textContent = tr('t.enter-a-number-above-0-such.efb87c', 'Enter a number above 0, such as 15', '15 のように、0 より大きい数を入れてください'); dst.value = ''; return; }
+          if (!(x > 0) || !Number.isFinite(x)) { msg.textContent = tr('t.enter-a-number-above-0-such.efb87c', 'Enter a number above 0, such as 15', '15 のように、0 より大きい数を入れてください'); dst.value = ''; C.keep = false; return; }
           const y = fuelFrom(fuelTo(x, su), du);
           // (fuel economy: 2 decimals, recommended, without zeros at the end; calculated in JavaScript, so 12 digits at most)
           const fr = digitsRule('convert', { m: 'dec', n: 2 }, null, 'js');
@@ -1100,7 +1120,7 @@
           const p2 = digitsPrecision('convert', auto, Math.abs(Number(m[1].replace('−', '-'))));
           if (p2 > p1) { r = await ask(p2); if (!C.gen.current(seq)) return; m = answer(r); }
         }
-        if (!r.ok || r.timeout || !m || (!temp && m[2]) || (r.messages || []).some((x) => x.type === 'error')) { msg.textContent = localMessage(r.error) || tr('t.this-cannot-be-converted.5ff110', 'This cannot be converted: check the value', '換算できません。値を確かめてください'); dst.value = ''; return; }
+        if (!r.ok || r.timeout || !m || (!temp && m[2]) || (r.messages || []).some((x) => x.type === 'error')) { msg.textContent = localMessage(r.error) || tr('t.this-cannot-be-converted.5ff110', 'This cannot be converted: check the value', '換算できません。値を確かめてください'); dst.value = ''; C.keep = false; return; }
         const rule = digitsRule('convert', auto);
         // (an exact answer is shown in full when the digits are the recommended ones: 1 acre = 4046.8564224 m²)
         let num = !rule.chosen && !cur && !r.approx ? m[1] : (roundDigits(m[1], rule.m, rule.n, rule.zeros, rule.minDec) || m[1]).replace(/^-/, '−');
@@ -1110,7 +1130,14 @@
       }, 150);
       // (rounded: ((2.2.1, CV-4) the value shown is not the whole one: kept with ≈, and #n of it is the whole; undefined for the fuel, worked out here)
       const showRow = (from, to, expr, rounded) => {
-        const node = tapButton({ class: 'geo-row tool-main' }, () => { resultSheet(from, expr, '= ' + to, to, undefined, undefined, undefined, undefined, C.kind === 'fuel' ? undefined : { ask: expr, base: 10, rounded }); });
+        const exact = C.kind === 'fuel' ? undefined : { ask: expr, base: 10, rounded };
+        fit();
+        if (C.keep) { // ((2.3.0) = of the pane)
+          C.keep = false;
+          const now = C.gen.now();
+          (exact ? askExact(exact) : Promise.resolve(undefined)).then((x) => { keepResult(expr, shownToEngine('= ' + to), undefined, x); if (C.gen.current(now)) choose(); });
+        }
+        const node = tapButton({ class: 'geo-row tool-main' }, () => { resultSheet(from, expr, '= ' + to, to, undefined, undefined, undefined, undefined, exact); });
         node.append(el('span', { class: 'geo-name', text: from }), el('span', { class: 'geo-val', text: '= ' + to }));
         outs.append(node);
         // the pair, remembered (the four last)
@@ -1130,8 +1157,20 @@
           // tap on it changed nothing, and nothing said that it was the one shown)
           ...list.map((q) => { const on = q.kind === C.kind && q.a === uA.value && q.b === uB.value; return tapButton({ class: 'area-chip' + (on ? ' on' : ''), 'aria-pressed': String(on), text: abbr(q.kind, q.a) + ' → ' + abbr(q.kind, q.b) }, () => { setKind(q.kind, [q.a, q.b]); C.from = 'a'; convert(); }); }));
       };
-      vA.addEventListener('input', () => { C.from = 'a'; save(); convert(); });
-      vB.addEventListener('input', () => { C.from = 'b'; save(); convert(); });
+      vA.addEventListener('input', () => { C.from = C.at = 'a'; C.keep = false; save(); convert(); });
+      vB.addEventListener('input', () => { C.from = C.at = 'b'; C.keep = false; save(); convert(); });
+      // ---- the pane: the box the keys type into (C.at), its value taken as a whole at first (what is typed takes its place, an operator
+      // goes on from it), and the numbers smaller when they are long
+      const field = () => (C.at === 'b' ? vB : vA);
+      const mark = () => { vA.parentNode.classList.toggle('on', C.at === 'a'); vB.parentNode.classList.toggle('on', C.at === 'b'); };
+      const choose = () => { if (!pane) return; mark(); const f = field(); f.setSelectionRange(0, f.value.length); CF.navSel = f; };
+      const fit = () => { if (pane) for (const f of [vA, vB]) { f.style.fontSize = ''; for (let n = 24; n >= 14 && f.scrollWidth > f.clientWidth + 1; n -= 2) f.style.fontSize = n + 'px'; } };
+      const keep = () => { C.keep = true; convert(); };
+      if (pane) for (const [f, at] of [[vA, 'a'], [vB, 'b']]) {
+        f.addEventListener('focus', () => { if (C.at !== at) { C.at = at; choose(); } });
+        f.addEventListener('click', () => { if (CF.navSel !== f || f.selectionStart === f.selectionEnd) CF.navSel = null; });
+        f.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); keep(); } });
+      }
       uA.addEventListener('change', () => { save(); convert(); });
       uB.addEventListener('change', () => { save(); convert(); });
       other.addEventListener('change', () => { if (other.value) { setKind(other.value); C.from = 'a'; convert(); } });
@@ -1139,16 +1178,18 @@
       // was made, and a unit without a second one was not taken: 5 g came as 5 kg = 11.02 lb)
       const load = () => {
         const saved = store.kept('qalc.conv', null) || {}, b = typeof saved.vb === 'string';
-        vA.value = typeof saved.va === 'string' ? saved.va : '1'; vB.value = b ? saved.vb : ''; C.from = b ? 'b' : 'a';
+        vA.value = typeof saved.va === 'string' ? saved.va : '1'; vB.value = b ? saved.vb : ''; C.from = C.at = b ? 'b' : 'a';
         setKind(saved.kind || 'Length', saved.a ? [saved.a, saved.b] : null);
+        choose();
         convert();
       };
       msg.textContent = tr('t.loading-the-units.542677', 'Loading the units…', '単位を読み込み中…');
       loadCatalog('units').then(() => {
         msg.textContent = ''; // await-ok: the converter's own message, when the units have come
-        for (const [k, name] of CONV_KINDS()) {
+        // (the pane: money right after length, the two used most in sight without scrolling)
+        for (const [k, name] of pane ? CONV_KINDS().sort((x, y) => (y[0] === 'Length') - (x[0] === 'Length') || (y[0] === 'Currency') - (x[0] === 'Currency')) : CONV_KINDS()) {
           if (k !== 'fuel' && !unitsOf(k).length) continue;
-          kinds.append(tapButton({ class: 'geo-chip', 'data-kind': k, 'aria-pressed': 'false', text: name }, () => { setKind(k); C.from = 'a'; convert(); }));
+          kinds.insertBefore(tapButton({ class: 'geo-chip', 'data-kind': k, 'aria-pressed': 'false', text: name }, () => { setKind(k); C.from = C.at = 'a'; choose(); convert(); }), pane ? other : null);
         }
         const tops = Array.from(new Set((catalogs.units || []).map((it) => it._top))).filter((t) => t && !CONV_KINDS().some((k) => (KIND_ALIASES[k[0]] || [k[0]]).indexOf(t) >= 0)).sort((x, y) => catName(x).localeCompare(catName(y)));
         other.append(el('option', { value: '', text: tr('t.choose.c3b69e', 'Choose…', '選ぶ…') }), ...tops.map((t) => el('option', { value: t, text: catName(t) })));
@@ -1156,9 +1197,7 @@
         p.conv.ready = true; // await-ok: the converter's own mark, once, when the units have come
         load();
       }).catch(() => { msg.textContent = tr('t.could-not-load-the-units.3c04bc', 'Could not load the units', '単位を読み込めませんでした'); });
-      p.conv = { vA, vB, uA, uB, setKind, load, ready: false };
-    });
-    if (given && p.conv.ready) p.conv.load(); // (else it is read when the units have come)
-    return p;
+      p.conv = { vA, vB, uA, uB, setKind, load, ready: false, field, keep,
+        typed: () => { CF.navSel = null; field().dispatchEvent(new Event('input', { bubbles: true })); } };
   }
 

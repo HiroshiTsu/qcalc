@@ -380,11 +380,6 @@
     return '';
   }
   const short = (v) => String(+(+v).toPrecision(5));
-  // "≈ 0.7390851332", "= 1" … -> the number
-  function numberPart(t) {
-    const m = String(t).split('≈').pop().split('=').pop().trim().replace(/−/g, '-').replace(/\s/g, '');
-    return m;
-  }
   // the roots in a result of solve(): "[1  0]", "[((√(5) + 5) / 2)  (5/2 − √(5) / 2)] ≈ [3.61…  1.38…]", "2"
   function splitRoots(t) {
     const parts = t.split(' ≈ ');
