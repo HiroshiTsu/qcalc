@@ -73,6 +73,13 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 15:0x、レビュー担当）全体試験の本番は GitHub の full-test.yml で流す（オーナーの決定、D-118）。** 流すのはレビュー担当。arm64 のコンピューターで、電話の版のエンジンと Giac がそのまま動く。
+  - 下見（review/qcalc-impl-rehearsal-221 fc13c3fa）を読んだ：アプリの不具合 0 件。よい。
+  - **次の束は review/integ-221-l（72803bbb）＝ k ＋ fix/old-tests-221 90e03cd1（試験だけ）。** test-uiaudit221.js のぶつかりは手で合わせた（画面の一覧は束の側、住所の引数は枝の側）。
+  - **1 回目の試し流し：run 50986630203（l、8 台）。** 結果はここに書く。本番としては数えない。
+  - **QCalc実装：fix/full-test-ci-221（基点 review/integ-221-l）**で、800 問・エンジンのサニタイザー・engine-defs・giac-store・giac-order・test-i3-lastwins を GitHub の全体試験に足す。timings.tsv を新しくする。流せないものは今のエンジン（de3c6c24・b7f90f08）で先に流し、AAB の時に同じなら結果を使う。落ちたものの理由調べも QCalc実装。
+  - 下見は終わったので、2.2.1 の締め切りの残りは F-1（QCalc実装4）と F-2（QCalc実装2・QCalc実装3）。
+  - CI：l に入った fix/old-tests-221 の重なった試験を取り消した（D-112）。
 - **（12-22 14:5x、レビュー担当）integration/2.2.1 を dd8faac7 → e38272c5 → 5a6cf2d0 に進めた（review/integ-221-i と j。どちらも CI は全部合格）。次の束は review/integ-221-k（39f942d6）。**
   - k に入れたもの（見直しはレビュー担当がした。手元の確かめ 82 手順は全部合格、CI は進行中）：fix/copy-expr-221 794aae60（CE-1）、fix/curve-comma-221 64857acd（SW-2）、fix/int-words-221 36769ff1（ST-2）、fix/low-221 cf958bb1（KD-1、CL-1、MW-1）、fix/convert-answer-221 0929e91e（CV-3、CV-2）。
   - **fix/slider-typed-221 はまだ入れない。** 範囲の外の値は、前と同じに範囲を広げて、打ったとおりに使う（オーナーの決定、D-117）。「端の値」はレビュー担当の誤り。QCalc実装2 が直す。
