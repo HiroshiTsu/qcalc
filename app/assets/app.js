@@ -852,7 +852,8 @@
   // form of the keys written since is seen without reading them (a large memo is not read twice at each start).
   // Here and not above: toInternal needs GROUP_DOTS and isDigit
   try {
-    for (const k of store.saved.keys()) {
+    // ((M4-5) the keys here too, so that those of a pattern (qalc.it.*) are found too)
+    for (const k of new Set(store.saved.keys().concat(Object.keys(localStorage)))) {
       const e = store.saved.entry(k), l = e && !e.own && (e.kind === 'expr' || e.kind === 'table') ? localStorage.getItem(k) : null;
       if (l === null || /^(?:\u0001g\d+\u0001)?(?:$|\{"kept":1,)/.test(l.slice(0, 40))) continue;
       const v = store.get(k, null);
@@ -35093,7 +35094,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function resetKeys(part) {
     const ls = [];
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('qalc.') === 0) ls.push(k); } } catch (e) { }
-    return part === 'defs' ? [] : store.saved.resetKeys(part, ls);
+    return store.saved.resetKeys(part, ls); // ((M4-5) 'defs': the sets named in the input field; the variables and functions are the engine's)
   }
   function resetSheet() {
     if (sheetResolve) closeSheet(null);
@@ -35306,6 +35307,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((2.2.0, QRF-38) the names of the settings changed: a list of names of settings, as the start reads them; else left out
     if (k === 'qalc.touched') { const ok = QalcCore.settings.touchedNames(v, Object.keys(DEFAULTS)); return ok && ok.length === v.length ? ok : undefined; }
     if (k === 'qalc.draft' || k === 'qalc.memory') return typeof v === 'string' && v.length <= MAX_INPUT ? v : undefined;
+    // ((M4-5) the sets named in the input field: names and texts; the tools of IT and AR: of the kind they are kept in
+    if (k === 'qalc.it.setvars') return plainObj(v) && Object.keys(v).length <= BACKUP_DEFS_MAX && Object.keys(v).every((n) => nameOk(n) && textOk(v[n])) ? v : undefined;
+    if (/^qalc\.(it\.|ar$)/.test(k)) return store.saved.fits(k, keptInner(v)) ? v : undefined;
     if (k === 'qalc.lang') return LANGS.indexOf(v) >= 0 ? v : undefined;
     if (k === 'qalc.notes') {
       // ((2.1.0, B-10 H02) every memo whole (its lines texts), and no more than BACKUP_MEMOS_MAX; else none. (fix/notes-memo-limit) The
@@ -35345,7 +35349,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     try { f = JSON.parse(text.replace(/^﻿/, '')); } catch (e) { return { error: 'json' }; }
     if (!plainObj(f) || f.format !== BACKUP_FORMAT || !Number.isInteger(f.version) || f.version < 1) return { error: 'format' };
     if (f.version > BACKUP_VERSION) return { error: 'newer' };
-    const keys = { history: {}, notes: {}, settings: {}, study: {} };
+    const keys = { history: {}, notes: {}, defs: {}, settings: {}, study: {} };
     for (const [k, v] of Object.entries(plainObj(f.keys) ? f.keys : {})) {
       const part = backupPartOf(k);
       if (!part) continue;
@@ -35397,7 +35401,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     decode: (text) => {
       const c = backupCheck(text);
       if (c.error) return { ok: false, why: c.error + (c.part ? ' (' + c.part + ')' : '') };
-      return { ok: true, value: { keys: Object.assign({}, c.keys.history, c.keys.notes, c.keys.settings, c.keys.study), defs: c.defs } };
+      return { ok: true, value: { keys: Object.assign({}, ...Object.keys(c.keys).map((p) => c.keys[p])), defs: c.defs } };
     },
     keys: (d) => {
       const out = [];
@@ -35467,7 +35471,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!d.ok) return null;
     const keys = {};
     for (const [part] of BACKUP_PARTS()) {
-      if (part === 'defs') continue;
       for (const k of resetKeys(part)) {
         if (backupPartOf(k) !== part) continue;
         const v = store.get(k, undefined);
@@ -35477,6 +35480,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((2.1.0, B-10 H02) the lines the next start keeps (histLineCheck), as Read data… takes them)
     keys['qalc.history'] = trimHistory(history).filter((h) => histLineCheck(Object.assign({}, h)) > 0);
     keys['qalc.histno'] = histNo;
+    // ((M4-5) written with no set too: a file without the key (2.2.0) leaves the sets that are here, one of none clears them)
+    if (!keys['qalc.it.setvars']) keys['qalc.it.setvars'] = {};
     let app = '';
     try { if (window.QalcNative) app = String(JSON.parse(QalcNative.appInfo()).version || ''); } catch (e) { }
     return {
@@ -35620,7 +35625,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   async function backupApply(got, chosen) { // await-ok(5): a backup the user confirmed; the store is held at its end, before the page starts again
     for (let i = 0; i < 100 && !engineReady; i++) await new Promise((r) => setTimeout(r, 100));
     const all = [];
-    for (const part of chosen) if (part !== 'defs') all.push(...resetKeys(part).filter((k) => backupPartOf(k) === part), ...Object.keys(got.keys[part] || {}));
+    for (const part of chosen) all.push(...(part === 'defs' ? [] : resetKeys(part).filter((k) => backupPartOf(k) === part)), ...Object.keys(got.keys[part] || {}));
     const keys = Array.from(new Set(all)), data = {};
     for (const k of keys) { const v = store.get(k, undefined); if (v !== undefined) data[k] = v; }
     if (chosen.indexOf('history') >= 0) { data['qalc.history'] = trimHistory(history); data['qalc.histno'] = histNo; }

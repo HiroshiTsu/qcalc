@@ -225,7 +225,7 @@
  },
  "rawStores": {
   "app.js": 0,
-  "ar.js": 1,
+  "ar.js": 0,
   "cad.js": 0,
   "cadp.js": 0,
   "cas.js": 0,
@@ -246,7 +246,7 @@
   "it-sys.js": 0,
   "it-test.js": 0,
   "it-trace.js": 0,
-  "it.js": 2,
+  "it.js": 0,
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,

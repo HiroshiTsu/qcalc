@@ -41,7 +41,8 @@ const LANGS = { en: 'en-US', ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR',
 const TEXTS = ['Brot, Käse', 'りんご、パン', 'a; b', '22.12.2026', '1/12/2026', '2026-12-22', 'Version 2.2', 'v2.2.1', '10.20.30.40', '1.234.567,89', '1,234,567.89', '1 234 567,5', '1\u202f234,5', '1.234', '1,234',
   '1,5', '1.5', ',5', '.5', '1,', '1.', '1,5e3', 'EUR 2,50', '2.5 km', 'x^2 + 1,5', 'x^2 + 1.5', 'max(1,5; 2)', 'max(1.5, 2)', 'max(a, b)', 'f(x,y)', '[1,5 2; 3 4]', '[1;2]', '7,5 // 2,5', '3 // Mai, Juni',
   '# Kosten, 1.5; 2,5', '// a, 1.5', '"a, b" 1,5', '5\'3"', 'sin(x)\nx^2/10, 2', '', ' ', '#1 * 1,5', '０，５'];
-const PAGE = core.persist.PAGE_KEYS;
+// (a key of a pattern, qalc.it.*: one of its keys, qalc.it.x)
+const PAGE = Object.fromEntries(Object.entries(core.persist.PAGE_KEYS).map(([k, e]) => [k.replace('*', 'x'), e]));
 const TYPED = Object.keys(PAGE).filter((k) => (PAGE[k].kind === 'expr' || PAGE[k].kind === 'table') && !PAGE[k].own);
 // a value for a key with a text at each of its paths ("*" as a list, or a record with a name)
 const at = (v, parts, x, list) => {
@@ -70,7 +71,7 @@ test('PW-01 every expression and table of typed texts, in the 10 languages: kept
 });
 test('PW-02 what 2.2.0 kept (as typed, with no format): read the same by two starts', () => {
   for (const locale of ['ja-JP', 'de-DE', 'fr-FR']) for (const x of TEXTS) {
-    const old = Object.fromEntries(TYPED.map((k) => [k, valueOf(k, x, k !== 'qalc.forms')]));
+    const old = Object.fromEntries(TYPED.map((k) => [k, valueOf(k, x, k !== 'qalc.forms' && k !== 'qalc.it.x')]));
     const a = setup('auto', old, locale), b = setup('auto', keptOf(a), locale);
     // (a table the page itself writes again when it starts is compared at the texts given)
     for (const k of TYPED) { assert.deepEqual(plain(a.kept(k, null)), old[k], locale + ' ' + k); assert.deepEqual(plain(b.kept(k, null)), old[k], locale + ' ' + k + ', the 2nd start'); }

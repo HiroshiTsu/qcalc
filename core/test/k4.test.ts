@@ -364,3 +364,23 @@ test('persist: a text the engine\'s form does not give back is kept beside it (d
   // ("d" beside a text whose engine's form is another: in another format the engine's form is read)
   assert.equal(KEYS.decode('qalc.plot.exprs', { kept: 1, nf: ' ', e: 'x + 1.5', d: { '': 'x + 1, 5' } }, COMMA), 'x + 1,5');
 });
+
+test('M4-5: the tools of IT and AR are registered: a number is kept with its format, the other texts as typed', () => {
+  const R = registry(PAGE_KEYS);
+  const there = (v: string, from: typeof COMMA, to: typeof COMMA) => ((R.decode('qalc.it.prob', R.encode('qalc.it.prob', { m: 'st', v: { st: { x: v } } }, from), to)) as { v: { st: { x: string } } }).v.st.x;
+  for (const [a, b] of [['44,1 kHz', '44.1 kHz'], ['1,5', '1.5'], ['−0,25', '−0.25'], ['1,5e−3 s', '1.5e−3 s'], ['16', '16'], ['1,5; 2,5; 3', '1.5, 2.5, 3'], ['1,5 2\n3,5 4', '1.5 2\n3.5 4']]) {
+    assert.equal(there(a, COMMA, DOT), b);
+    assert.equal(there(a, COMMA, COMMA), a);
+  }
+  assert.equal(there('1.5, 2.5, 3', DOT, COMMA), '1,5; 2,5; 3');
+  for (const w of ['A = {1, 2, 3}', '255.255.255.0', '10.0.0.0/8', '22.12.2026', '1,2,3', 'A B 4,5', 'q0, a, q1', '', 'a.b', '[1,5]', '2001:db8::1', '0x1F, 3']) {
+    assert.equal(there(w, COMMA, DOT), w); assert.equal(there(w, DOT, COMMA), w);
+  }
+  // (long texts: read at once)
+  const at = Date.now(), long = '1,1 '.repeat(20000) + 'x';
+  assert.equal(there(long, COMMA, DOT), long); assert.equal(there('1'.repeat(50000) + '!', COMMA, DOT), '1'.repeat(50000) + '!');
+  assert.ok(Date.now() - at < 1500);
+  assert.equal(R.filePart('qalc.it.setvars'), 'defs'); assert.equal(R.filePart('qalc.it.pcm'), 'settings'); assert.equal(R.filePart('qalc.ar'), 'settings');
+  assert.deepEqual(R.resetKeys('defs', ['qalc.it.pcm', 'qalc.it.setvars']), ['qalc.it.setvars']);
+  assert.ok(R.resetKeys('settings', ['qalc.it.pcm', 'qalc.ar']).includes('qalc.it.pcm'));
+});

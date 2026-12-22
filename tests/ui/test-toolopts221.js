@@ -64,7 +64,5 @@ const shown = (H, mode, vals) => H.page.evaluate(async ([mode, vals]) => {
   } catch (e) { C.check('TO..', String(e && e.stack || e).slice(0, 500), false); }
   C.check('TO--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();
-  // (what the tools keep, qalc.it.*, is not registered yet: M4-5 of handoff/reviews/qcalc-impl4-all.md; this test is about the values)
-  for (const k of Array.from(C.unregistered)) if (k.startsWith('qalc.it.')) C.unregistered.delete(k);
   C.done();
 })();
