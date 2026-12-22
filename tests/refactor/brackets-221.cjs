@@ -9,9 +9,11 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { treeOf } = require('../lib/tree.cjs');
-const T = treeOf(), src = T.read('app/assets', 'mltex.js'), W = { window: {} };
-vm.runInNewContext(src, W);
-const { toExpr, tidy } = W.window.QalcLatex;
+const T = treeOf(), src = T.read('app/assets', 'mltex.js'), W = { console };
+W.window = W;
+vm.createContext(W);
+for (const t of [T.read('app/assets', 'qalc-core.js'), src]) vm.runInContext(t, W);
+const { toExpr, tidy } = W.QalcLatex;
 const same = (list) => { for (const [e, want] of list) assert.equal(tidy(e), want, e); };
 test('BR01 what goes and what stays', () => same([
   ['((1)/(4))', '(1/4)'], ['x^(2)', 'x^2'], ['x^(2)3', 'x^(2)3'], ['(f)(2)', '(f)(2)'], ['x^(12.5)', 'x^12.5'], ['(x+1)*(2)', '(x+1)×2'], ['sqrt(2)^2', '√(2)^2'], ['asqrt(2)', 'asqrt(2)'],

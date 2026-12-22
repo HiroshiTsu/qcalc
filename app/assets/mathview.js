@@ -48,8 +48,9 @@
       // ((2.2.1, MV-3) a number in another base (0xFF, 0b101, 0o17) is one number (its groups too: 0xF e is 0xFE), and so are the groups of a number typed with spaces
       // (1 000 000, outside a matrix), as the engine reads them: they were drawn 0 · xFF and 1 · 000 · 000
       // ((2.2.1, MV-C) with a name run on after it (0x1Fx is 0x1F · x: it was drawn 0 · x1Fx); 0xF e, with a space, is one number too, 0xFe)
+      // ((RD-6) 0xF e² is 0xF · e² for the engine: a letter with a ² is no digit)
       // (its groups end at a space after √ or a function without brackets, and in a matrix)
-      if ((m = /^0(?:x[\dA-Fa-f]+(?: +[\dA-Fa-f]+(?![\p{L}\d_.]))*(?![\dA-Fa-f_.])|b[01]+(?: +[01]+(?![\p{L}\d_.]))*(?![\d_.]|E[\d+−-])|o[0-7]+(?: +[0-7]+(?![\p{L}\d_.]))*(?![\d_.]|E[\d+−-]))/u.exec(rest))) { const v = m[0].includes(' ') && (inMatrix(t) || afterBare(t)) ? m[0].split(' ')[0] : m[0]; push({ k: 'num', v: v.replace(/ +/g, '\u202f') }); i += v.length; continue; }
+      if ((m = /^0(?:x[\dA-Fa-f]+(?: +(?:[\dA-Fa-f]*\d|[\dA-Fa-f]+(?![⁰¹²³⁴⁵⁶⁷⁸⁹⁻]))(?![\p{L}\d_.]))*(?![\dA-Fa-f_.])|b[01]+(?: +[01]+(?![\p{L}\d_.]))*(?![\d_.]|E[\d+−-])|o[0-7]+(?: +[0-7]+(?![\p{L}\d_.]))*(?![\d_.]|E[\d+−-]))/u.exec(rest))) { const v = m[0].includes(' ') && (inMatrix(t) || afterBare(t)) ? m[0].split(' ')[0] : m[0]; push({ k: 'num', v: v.replace(/ +/g, '\u202f') }); i += v.length; continue; }
       if ((m = /^\d{1,3}(?: \d{3})+(?:\.\d+)?(?! *[\d.])/.exec(rest)) && !inMatrix(t) && !fnPower(t)) { push({ k: 'num', v: m[0].replace(/ /g, '\u202f') }); i += m[0].length; continue; }
       if ((m = /^(?:\d+(?:[\u202f\u2009]\d+)*(?:\.(?:\d+(?:[\u202f\u2009]\d+)*)?)?|\.\d+(?:[\u202f\u2009]\d+)*)(?:[Ee][−+-]?\d+)?/.exec(rest))) { push({ k: 'num', v: m[0] }); i += m[0].length; continue; }
       if ((m = SUP_RE.exec(rest))) { push({ k: 'sup', v: Array.from(m[0]).map((x) => SUP[x]).join('') }); i += m[0].length; continue; }
@@ -163,7 +164,9 @@
       if (tk.k === 'str') return { t: 'str', v: tk.v, tk };
       if (tk.k === 'id') {
         if (KEYWORDS.has(tk.v)) throw new Error('keyword');
-        if (isOp('(') && (tk.v.length > 1 || FUNCS_1.has(tk.v))) return callOf(tk.v, tk);
+        // ((2.2.1, RD-6) pi is no function, and a space ends the argument of one without brackets: ln pi (2) is ln(π) · 2; it was drawn ln(pi(2)))
+        if (isRem(p - 1)) throw new Error('rem'); // (- rem (x): nothing to divide; the engine leaves the sign out)
+        if (isOp('(') && !(root && peek().sp) && tk.v !== 'pi' && (tk.v.length > 1 || FUNCS_1.has(tk.v))) return callOf(tk.v, tk);
         return bare(tk) || { t: 'id', v: tk.v, tk };
       }
       switch (tk.v) {
@@ -188,7 +191,7 @@
         case '□': return { t: 'hole', tk };
         // ((2.2.1, MV-2) in an exponent the sign takes no factor after it: 10^-3 m is 10⁻³ · m for the engine; it was drawn 10^(−3 m))
         // (wide: that of what the sign is before, as without it: -2 x/3 x is (-2 x)/(3 x) for the engine; it was drawn (-2x/3) · x (2.2.1, RD-3))
-        case '−': case '+': { const e = expr(Math.max(22, rbp), tight, root); return { t: tk.v === '+' ? 'pos' : 'neg', e, tk, wide: !!e.wide }; }
+        case '−': case '+': { const e = expr(Math.max(22, rbp), tight, root); return over({ t: tk.v === '+' ? 'pos' : 'neg', e, tk }, e.spaced, e.lone); }
         case ')': case ',': case ';': case ']': p--; return { t: 'hole' };
       }
       throw new Error('primary');
@@ -229,7 +232,12 @@
       // (sin⁻¹: the inverse)
       return pw.inv || pw.b.neg1 ? Object.assign(f, { inv: pw.tk }) : { t: 'pow', a: f, b: pw.b, sup: pw.sup, tk: pw.tk };
     }
-    function unary(rbp) { return expr(rbp); }
+    // What a divisor after n takes in (n.wide): with a space between two factors of n, all up to the next sign: 2 x/3 π is (2 x)/(3 π) for the engine, 2x/3 π is
+    // (2x/3) · π. Not when the last factor is a whole number right after a space: x 9/x y is (x 9/x) · y, but x 9z/x y, x 9²/x y and x 1.5/x y are wide
+    // ((2.2.1, MV-11) until then a number there took the width of all before it: (x) 9x/x x was drawn (9x²/x) · x)
+    const over = (n, spaced, lone) => Object.assign(n, { spaced: !!spaced, lone: !!lone, wide: !!spaced && !lone });
+    const WHOLE = /^\d[\d\u202f\u2009]*(?:[eE][+\-−]?\d+)?$/;
+    const chain = (op, a, b, tk) => over({ t: 'bin', op, a, b, tk }, a.spaced || b.spaced, b.lone);
     // binding powers: relations 5, ± 9, + − 10, × ÷ / mod 20, implicit multiplication 25, ^ 30, postfix 40
     // ((2.1.0, fix/mathview-reading) tight: the divisor of a / or ÷ with no space on either side, as the engine reads it: a factor after a
     // space is not in it (1/2 π is (1/2)·π, 6/2 (1+2) is (6/2)·(1 + 2); 1/2π, 1 / 2 π and 6/2(1+2) as before). It was drawn 1/(2π))
@@ -243,21 +251,22 @@
           const v = tk.v;
           // ((2.2.1, RC-4) % with an operand after it is the remainder for the engine, as × and ÷: ln 2%(x) is ln(2) % x)
           if (v === '%' && isRem(p + 1)) throw new Error('% rem'); // (2% rem x is 2 mod x for the engine, as 2% mod x: not drawn)
-          if (v === '%' && startsOperand(tokens[p + 1])) { if (rbp >= 20) break; next(); left = { t: 'bin', op: '%', a: left, b: expr(20), tk }; continue; }
+          // (3!%2 is 3!% · 2, 3! %2 the remainder)
+          if (v === '%' && startsOperand(tokens[p + 1]) && !(left.t === 'post' && left.op === '!' && !tk.sp)) { if (rbp >= 20) break; next(); left = chain('%', left, expr(20), tk); continue; }
           if ('=≠<>≤≥≈'.indexOf(v) >= 0) { if (rbp >= 5) break; next(); left = { t: 'rel', op: v, a: left, b: expr(5), tk }; continue; }
           if (v === '±') { if (rbp >= 9) break; next(); left = { t: 'bin', op: '±', a: left, b: expr(9), tk }; continue; }
           if (v === '+' || v === '−') { if (rbp >= 10) break; next(); left = { t: 'bin', op: v, a: left, b: expr(10), tk }; continue; }
-          if (v === '×' || v === '÷' || v === '/') { if (rbp >= 20) break; next(); const nt = peek(); left = { t: v === '/' ? 'frac' : 'bin', op: v, a: left, b: expr(20, v !== '×' && !tk.sp && nt && !nt.sp && !left.wide), tk }; left.wide = left.a.wide || (v === '×' && left.b.wide); continue; }
+          if (v === '×' || v === '÷' || v === '/') { if (rbp >= 20) break; next(); const nt = peek(); left = { t: v === '/' ? 'frac' : 'bin', op: v, a: left, b: expr(20, v !== '×' && !tk.sp && nt && !nt.sp && !left.wide), tk }; over(left, left.a.spaced || (v === '×' && left.b.spaced), v === '×' && left.b.lone); continue; }
           if (v === '^') { if (rbp >= 30) break; next(); left = { t: 'pow', a: left, b: expr(29, false, root), tk }; continue; }
           if (v === '!' || v === '%' || v === '°' || v === '′') { if (rbp >= (v === '!' ? 40 : 29) || (v === '%' && tight && tk.sp)) break; next(); left = { t: 'post', op: v, a: left, tk }; continue; } // (2^3% is (2³)%, as the engine; 2^3! is 2^(3!): PP-1)
           if (v === '→') break;
         }
         if (tk.k === 'sup') { if (rbp >= 40) break; next(); left = { t: 'pow', a: left, b: { t: 'num', v: tk.v }, sup: true, tk }; continue; }
-        if (tk.k === 'id' && tk.v === 'mod') { if (rbp >= 20) break; next(); left = { t: 'bin', op: 'mod', a: left, b: expr(20), tk }; left.wide = left.a.wide || left.b.wide; continue; } // ((2.2.1, RC-1) as × and ÷, from the left: 7 mod 4/2 is (7 mod 4)/2; it was drawn 7 mod (4/2))
+        if (tk.k === 'id' && tk.v === 'mod') { if (rbp >= 20) break; next(); left = chain('mod', left, expr(20), tk); continue; } // ((2.2.1, RC-1) as × and ÷, from the left: 7 mod 4/2 is (7 mod 4)/2; it was drawn 7 mod (4/2))
         // ((2.2.1, MV-B) rem between two operands, as mod: 17 / 5 rem 3 is (17/5) rem 3; it was drawn 17/(5 rem 3). (3 rem alone is the unit; rem(7, 3) the function))
-        if (isRem(p)) { if (rbp >= 20) break; next(); left = { t: 'bin', op: 'rem', a: left, b: expr(20), tk }; left.wide = left.a.wide || left.b.wide; continue; }
+        if (isRem(p)) { if (rbp >= 20) break; next(); left = chain('rem', left, expr(20), tk); continue; }
         if (tk.k === 'id' && KEYWORDS.has(tk.v)) break;
-        if (startsOperand(tk)) { if (rbp >= 25 || (tight && tk.sp)) break; left = { t: 'imul', a: left, b: expr(25, false, root), wide: tk.k !== 'num' && (left.wide || (tk.sp && left.t !== 'frac')) }; continue; } // (wide: a space between two factors: 2 x/3 π is (2 x)/(3 π) for the engine)
+        if (startsOperand(tk)) { if (rbp >= 25 || (tight && tk.sp)) break; const a = left, b = expr(25, false, root); left = over({ t: 'imul', a, b }, a.spaced || (tk.sp && a.t !== 'frac'), tk.sp && b.t === 'num' && WHOLE.test(b.v)); continue; }
         break;
       }
       return left;
@@ -323,7 +332,7 @@
   const simpleArg = (n) => ['num', 'id', 'call', 'paren', 'inf', 'hole', 'mat'].indexOf(n.t) >= 0 ||
     (n.t === 'pow' && ['num', 'id', 'paren', 'call'].indexOf(n.a.t) >= 0) || n.t === 'frac' || n.t === 'post';
   const paren = (s) => '\\left(' + s + '\\right)';
-  const BIN = { '%': '\\%\\,', '+': '+', '−': '-', '×': '\\times', '÷': '\\div', '±': '\\pm', mod: '\\bmod', rem: '\\,\\mathrm{rem}\\,', and: '\\;\\text{and}\\;', or: '\\;\\text{or}\\;' };
+  const BIN = { '%': '\\mathbin{\\%}', '+': '+', '−': '-', '×': '\\times', '÷': '\\div', '±': '\\pm', mod: '\\bmod', rem: '\\,\\mathrm{rem}\\,', and: '\\;\\text{and}\\;', or: '\\;\\text{or}\\;' };
   const REL = { '=': '=', '≠': '\\ne', '<': '<', '>': '>', '≤': '\\le', '≥': '\\ge', '≈': '\\approx' };
 
   // (1.15.0) the signs of a number as shown (opts.nf of render: the decimal sign and the sign between groups of

@@ -153,8 +153,8 @@ function expr(d, x) {
 // is divided by what, so each of them drawn and read back must keep its value: e(x)÷e x was read back (e x)/(e x), 2x÷3 x (2 x)/(3 x)
 function divided() {
   const out = [], all = args.includes('--full'), few = (n, l) => (all ? l : l.slice(0, n)); // (the first ones for the CI, some 20 s; all: 3 minutes)
-  for (const a of few(8, ['2x', 'e(x)', 'x(2)', '-2x', '2×3x', 'x sin(x)', '2 x', 'xx mod 3', 'xx', '2(x)', '(x)(3)', '√2x', '3', 'x²x', '2x+3x', 'x rem 2x']))
-    for (const o of few(5, ['÷', '/', ' ÷ ', ' mod ', ' rem ', ' / ', '÷ ', ' ÷', '/ ', ' /', '×'])) for (const b of few(3, ['3', 'x', 'e(2)', '(x)', '3x']))
+  for (const a of few(11, ['2x', '(x) 9x', 'x 9', 'x 1.5', 'e(x)', 'x(2)', '-2x', '2×3x', 'x sin(x)', '2 x', 'xx mod 3', 'xx', '2(x)', '(x)(3)', '√2x', '3', 'x²x', '2x+3x', 'x rem 2x']))
+    for (const o of few(6, ['÷', '/', ' ÷ ', '%', ' mod ', ' rem ', ' / ', '÷ ', ' ÷', '/ ', ' /', '×'])) for (const b of few(3, ['3', 'x', 'e(2)', '(x)', '3x']))
       for (const c of few(6, [' x', ' (x)', ' sin(x)', '(x)', '÷3 x', ' x²', '', 'x', '×2 x'])) if (!(/x$/.test(b) && c === 'x' && b === 'x')) out.push(a + o + b + c);
   return out;
 }
