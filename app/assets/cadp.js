@@ -846,13 +846,27 @@ function CADP() {
       // (a hole when the faces look toward the axis)
       let inward = 0;
       for (const [x, y, z, n, ar] of cen[f.id]) { const d = [x - C.c[0], y - C.c[1], z - C.c[2]], t = d[0] * ax[0] + d[1] * ax[1] + d[2] * ax[2], r = [d[0] - t * ax[0], d[1] - t * ax[1], d[2] - t * ax[2]]; inward += (r[0] * n[0] + r[1] * n[1] + r[2] * n[2]) * ar; }
-      // (how far around: the largest gap between the angles of its points)
-      const ang = C.xy.map(([x, y]) => Math.atan2(y - C.cy, x - C.cx)).sort((p, q) => p - q);
-      let gap = ang[0] + 2 * Math.PI - ang[ang.length - 1];
-      for (let i = 1; i < ang.length; i++) gap = Math.max(gap, ang[i] - ang[i - 1]);
+      // (how far around: what its triangles cover; and its area: each triangle laid flat (r × angle, along the axis), where its lines and arcs
+      // are straight, so that a face bounded by them has its exact area, whatever its shape)
+      // ((2.2.1, CD-6) until then the angle was the gap between its points, all around when no gap was wider than 60° (a face of 310° was
+      // 360°), and the area the angle × the length: a shaft with a keyway at its end had the area of one without, as an exact value)
+      let flat = 0;
+      const spans = [];
+      for (let t = f.first; t <= f.last; t++) {
+        const q3 = [0, 1, 2].map((k) => { const p = tri(t, k), d = [p[0] - C.c[0], p[1] - C.c[1], p[2] - C.c[2]], z = d[0] * ax[0] + d[1] * ax[1] + d[2] * ax[2]; return [Math.atan2(d[0] * C.w[0] + d[1] * C.w[1] + d[2] * C.w[2], d[0] * C.u[0] + d[1] * C.u[1] + d[2] * C.u[2]), z]; });
+        for (const k of [1, 2]) q3[k][0] -= 2 * Math.PI * Math.round((q3[k][0] - q3[0][0]) / (2 * Math.PI));
+        flat += Math.abs((q3[1][0] - q3[0][0]) * (q3[2][1] - q3[0][1]) - (q3[2][0] - q3[0][0]) * (q3[1][1] - q3[0][1])) / 2;
+        const a0 = Math.min(q3[0][0], q3[1][0], q3[2][0]), a1 = Math.max(q3[0][0], q3[1][0], q3[2][0]);
+        if (a1 > a0) spans.push([a0, a1]);
+      }
+      // (the gaps of one turn, from the first angle covered: each span also a turn before and a turn after, since a triangle over the seam at
+      // 180° may be written on either side of it: a whole band was 353° now and then)
+      const turns = [-1, 0, 1].flatMap((k) => spans.map(([a0, a1]) => [a0 + 2 * Math.PI * k, a1 + 2 * Math.PI * k])).sort((p, q) => p[0] - q[0]);
+      const from = spans.reduce((m, x) => Math.min(m, x[0]), Infinity);
+      let gap = 0, reach = -Infinity;
+      for (const [a0, a1] of turns) { if (reach >= from && reach < from + 2 * Math.PI) gap = Math.max(gap, a0 - reach); reach = Math.max(reach, a1); }
       const ts = pts.map((p) => (p[0] - C.c[0]) * ax[0] + (p[1] - C.c[1]) * ax[1] + (p[2] - C.c[2]) * ax[2]);
-      // (all around when no gap is wider than 60°: the points of a whole circle are some 15° apart)
-      Object.assign(f, { kind: 'cyl', r: snapR(C.r, C.dev, q), axis: ax, c: C.c, hole: inward < 0, sweep: gap < Math.PI / 3 ? 2 * Math.PI : 2 * Math.PI - gap, len: Math.max(...ts) - Math.min(...ts) });
+      Object.assign(f, { kind: 'cyl', r: snapR(C.r, C.dev, q), axis: ax, c: C.c, hole: inward < 0, sweep: gap < 1e-6 ? 2 * Math.PI : 2 * Math.PI - gap, flat: C.r * flat, len: Math.max(...ts) - Math.min(...ts) });
     }
     // the edges: pieces of triangles of two faces, joined into lines
     const pair = new Map(), EK = new Map();
@@ -930,7 +944,7 @@ function CADP() {
       for (const f of F) if (f.kind === 'sph' && [...fv[f.id]].every((v) => onEdge[f.id].has(v))) { f.kind = 'other'; delete f.r; delete f.c; delete f.hollow; delete f.pts; } }
     // the faces' edges; the exact area of a plane bounded by lines, circles and arcs (its triangles, and for each arc the pieces of the
     // circle beyond its chords: added where the arc's centre is inside the face, taken away where it is outside, as for a hole), and of a
-    // cylinder bounded by circles across its axis and lines along it (r × the angle around × its length)
+    // cylinder bounded by circles across its axis and lines along it (laid flat: r × the angle around × its length for a whole band)
     const FE = F.map(() => []);
     edges.forEach((e, i) => { for (const fi of e.f) if (fi >= 0 && F[fi]) { FE[fi].push(i); if (e.kind !== 'line') F[fi].curved = true; } });
     const inFace = (f, q) => {
@@ -964,7 +978,7 @@ function CADP() {
       } else if (f.kind === 'cyl') {
         const ax = f.axis, par = (v, L) => Math.abs(Math.abs(v[0] * ax[0] + v[1] * ax[1] + v[2] * ax[2]) - 1) < 1e-9 || parL(v, ax, L);
         const ok = es.every((e) => (e.kind === 'line' ? par(dirOf(e.pts), e.len) : par(e.n, f.r) && Math.abs(e.r - f.r) <= Math.max(1e-7 * f.r, 2 * rt(f.r))));
-        if (ok) { f.areaT = f.area; f.area = f.r * f.sweep * f.len; f.exact = true; f.va = f.sweep > 2 * Math.PI * (1 - 1e-6) ? [0, 0, 0] : null; }
+        if (ok) { f.areaT = f.area; const box = f.r * f.sweep * f.len, whole = Math.abs(f.flat / box - 1) < 1e-6; f.area = whole ? box : f.flat; f.exact = true; f.va = whole && f.sweep > 2 * Math.PI * (1 - 1e-6) ? [0, 0, 0] : null; }
       } else if (f.kind === 'sph') sphereArea(f, es);
     }
     // (a face of no edges: the whole sphere when its triangles cover it)

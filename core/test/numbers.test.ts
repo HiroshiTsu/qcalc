@@ -410,4 +410,8 @@ test('sliderText, sliderShort: typed as typed, by the finger with the places of 
   assert.equal(sliderShort({ ...D, v: 1 / 3, typed: true }), '≈ 0.33333333'); assert.equal(sliderShort({ ...D, v: 3.14159, typed: true }), '3.14159'); assert.equal(sliderShort({ ...D, v: 1e-7, typed: true }), '0.0000001');
   assert.equal(sliderText({ min: 0, step: 0.25, v: 0.75 }), '0.75'); assert.equal(sliderText({ min: 0, step: 0.1, v: 0.30000000000000004 }), '0.3'); assert.equal(sliderText({ min: 0, step: 100, v: 1500 }), '1500');
   assert.equal(sliderShort({ min: 0, step: 1, v: 1234567891, typed: true }), '≈ 1234567900');
+  // (a value below 0 keeps its sign; a step of 10 does not round the units away; a start with 4 places keeps them, one with 5 does not)
+  assert.equal(sliderText({ ...D, v: -3.14159 }), '-3.1'); assert.equal(sliderText({ ...D, v: -0.05 }), '-0.1'); assert.equal(sliderText({ min: 10, step: 10, v: 15 }), '15');
+  assert.equal(sliderText({ min: 0.0625, step: 1, v: 1.0625 }), '1.0625'); assert.equal(sliderText({ min: 0.03125, step: 1, v: 1.03125 }), '1');
+  assert.equal(sliderText({ min: 0, step: NaN, v: 1.4 }), '1'); // (a step that is no number has no places)
 });

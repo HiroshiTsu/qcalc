@@ -29,7 +29,7 @@
       const rest = s.slice(i);
       let m;
       if ((m = /^\s+/.exec(rest))) { i += m[0].length; continue; }
-      if ((m = /^\d+(?:\.\d+)?/.exec(rest))) { out.push({ t: 'num', v: Number(m[0]) }); i += m[0].length; continue; }
+      if ((m = /^\d+(?:\.\d+)?/.exec(rest))) { out.push({ t: 'num', v: Number(m[0]), real: m[0].includes('.') }); i += m[0].length; continue; }
       if ((m = /^"([^"]*)"|^“([^”]*)”|^「([^」]*)」|^'([^']*)'/.exec(rest))) { const v = m[1] !== undefined ? m[1] : m[2] !== undefined ? m[2] : m[3] !== undefined ? m[3] : m[4]; out.push({ t: 'str', v }); i += m[0].length; continue; }
       if ((m = /^の\s*要素数/.exec(rest))) { out.push({ t: 'len' }); i += m[0].length; continue; }
       if ((m = /^(≦|≧|≠|<=|>=|!=|<>|==|←|<-|[+\-−×*÷/<>=()[\]{},])/.exec(rest))) {
@@ -75,7 +75,7 @@
       const t = at();
       if (!t) throw fail();
       p++;
-      if (t.t === 'num' || t.t === 'str') return { k: 'lit', v: t.v };
+      if (t.t === 'num' || t.t === 'str') return { k: 'lit', v: t.v, real: !!t.real };
       if (t.t === 'kw' && (t.v === 'true' || t.v === 'false')) return { k: 'lit', v: t.v === 'true' };
       if (t.t === 'kw' && t.v === '未定義') return { k: 'lit', v: UNDEF };
       if (t.t === 'op' && t.v === '(') { const e = or(); if (!isOp(')')) throw fail(); p++; return e; }
@@ -112,7 +112,7 @@
     const raw = String(src || '').replace(/\r/g, '').split('\n');
     if (raw.length > LIM.lines) throw SetErr('t.up-to-lines.d752a5', 'Up to {0} lines', '{0} 行までです', LIM.lines);
     const text = raw.join('\n').replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
-    const lines = text.split('\n').map((l, i) => ({ n: i + 1, s: norm(l.replace(/\/\/.*$/, '')).trim() }));
+    const lines = text.split('\n').map((l, i) => ({ n: i + 1, s: norm(l.replace(/("[^"]*"|“[^”]*”|「[^」]*」|'[^']*')|\/\/.*$/g, (m, q) => q || '')).trim() }));
     const funcs = {}, globals = [];
     let fn = null, body = null;
     const stack = [];
@@ -185,7 +185,7 @@
   };
   const copy = (v) => (Array.isArray(v) ? v.map(copy) : v);
   function run(prog, callSrc) {
-    const rows = [], G = {}, frames = [];
+    const rows = [], G = {}, GT = {}, frames = [];
     let steps = 0;
     const STOP = { stop: true };
     const err = (ln, id, en, ja, ...p) => { const e = SetErr(id, en, ja, ...p); e.ln = ln; return e; };
@@ -212,6 +212,20 @@
       }
       return { a, k: idx[idx.length - 1] - 1 };
     };
+    // ((2.2.1, TR-1) is the expression of 実数型? By its declarations, as the language has types: a variable, an element, a function declared 実数型, a
+    // number written with a point, and what is worked out from one. ÷ drops the fraction only for two of 整数型: the mean of 1, 2, 4 in a 実数型
+    // was 2, not 2.333…, without a word)
+    const typeOf = (name, fr) => (fr && fr.types[name]) || GT[name] || '';
+    function isReal(e, fr) {
+      if (e.k === 'lit') return !!e.real;
+      if (e.k === 'var') return /^実数型/.test(typeOf(e.name, fr));
+      if (e.k === 'idx') return isReal(e.a, fr);
+      if (e.k === 'arr') return e.items.some((x) => isReal(x, fr));
+      if (e.k === 'call') { const f = prog.funcs[e.name]; return !!f && /^実数型/.test(f.ret); }
+      if (e.k === 'un') return isReal(e.a, fr);
+      return e.k === 'bin' && (isReal(e.a, fr) || isReal(e.b, fr));
+    }
+    const same = (a, b) => (Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((x, i) => same(x, b[i])) : a === b);
     function ev(e, fr, ln) {
       switch (e.k) {
         case 'lit': return e.v;
@@ -230,10 +244,10 @@
             case '+': if (typeof a === 'string' || typeof b === 'string') { const s = String(typeof a === 'string' ? a : fmt(a)) + String(typeof b === 'string' ? b : fmt(b)); if (s.length > LIM.str) throw err(ln, 't.line-the-string-is-too-long.c24730', 'Line {0}: the string is too long', '{0} 行目：文字列が長すぎます', ln); return s; } return fin(num(a, ln) + num(b, ln), ln);
             case '-': return fin(num(a, ln) - num(b, ln), ln);
             case '×': return fin(num(a, ln) * num(b, ln), ln);
-            case '÷': { num(a, ln); if (num(b, ln) === 0) throw err(ln, 't.line-a-division-by-0.936275', 'Line {0}: a division by 0', '{0} 行目：0 で割っています', ln); return Number.isInteger(a) && Number.isInteger(b) ? Math.trunc(a / b) : fin(a / b, ln); }
+            case '÷': { num(a, ln); if (num(b, ln) === 0) throw err(ln, 't.line-a-division-by-0.936275', 'Line {0}: a division by 0', '{0} 行目：0 で割っています', ln); return Number.isInteger(a) && Number.isInteger(b) && !isReal(e.a, fr) && !isReal(e.b, fr) ? Math.trunc(a / b) : fin(a / b, ln); }
             case 'mod': { if (!Number.isInteger(num(a, ln)) || !Number.isInteger(num(b, ln))) throw err(ln, 't.line-mod-of-whole-numbers.0e005a', 'Line {0}: mod of whole numbers', '{0} 行目：mod は整数に使います', ln); if (b === 0) throw err(ln, 't.line-a-division-by-0.936275', 'Line {0}: a division by 0', '{0} 行目：0 で割っています', ln); return a % b; }
-            case '=': return Array.isArray(a) || Array.isArray(b) ? fmt(a) === fmt(b) : a === b;
-            case '≠': return Array.isArray(a) || Array.isArray(b) ? fmt(a) !== fmt(b) : a !== b;
+            case '=': return same(a, b); // ((2.2.1, TR-2) every element: arrays were compared by their shown text, the first 40)
+            case '≠': return !same(a, b);
             default: {
               if (!((typeof a === 'number' && typeof b === 'number') || (typeof a === 'string' && typeof b === 'string'))) throw err(ln, 't.line-and-cannot-be-compared.7ecbe6', 'Line {0}: {1} and {2} cannot be compared', '{0} 行目：{1} と {2} は比べられません', ln, fmt(a), fmt(b));
               return e.op === '<' ? a < b : e.op === '>' ? a > b : e.op === '≦' ? a <= b : a >= b;
@@ -255,7 +269,7 @@
         if (s.k === 'decl') {
           for (const d of s.vars) {
             const v = d.init ? copy(ev(d.init, fr, ln)) : /配列/.test(d.type) ? [] : UNDEF;
-            (s.global ? G : fr.vars)[d.name] = v;
+            (s.global ? G : fr.vars)[d.name] = v; (s.global ? GT : fr.types)[d.name] = d.type;
             log(ln, src(ln), d.name + ' ← ' + fmt(v), fr);
           }
         } else if (s.k === 'set') { const v = ev(s.e, fr, ln); set(s.target, v, fr, ln); log(ln, src(ln), fmt(v), fr); }
@@ -297,8 +311,8 @@
       if (args.length !== f.params.length) throw err(ln, 't.line-takes-arguments.41b6d9', 'Line {0}: {1} takes {2} arguments', '{0} 行目：{1} の引数は {2} 個です', ln, name, f.params.length);
       if (frames.length >= LIM.depth) throw err(ln, 't.line-calls-nested-deeper.8a3623', 'Line {0}: calls nested deeper than {1}', '{0} 行目：呼出しの深さが {1} を超えました', ln, LIM.depth);
       // (arrays are passed as they are, so that a procedure can change them; other values are copied)
-      const fr = { fn: f, vars: {} };
-      f.params.forEach((p, i) => { fr.vars[p.name] = args[i]; });
+      const fr = { fn: f, vars: {}, types: {} };
+      f.params.forEach((p, i) => { fr.vars[p.name] = args[i]; fr.types[p.name] = p.type || ''; });
       frames.push(fr);
       log(f.ln, src(f.ln), name + '(' + args.map((a) => fmt(a)).join(', ') + ')', fr);
       const r = exec(f.body, fr);

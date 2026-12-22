@@ -132,6 +132,10 @@ jobs:
         run: node --test tests/refactor/failed-not-kept-221.cjs
       - name: The cut of an open mesh in the CAD tool (CD-5 of appendix D; QCalc実装4) - failed before its fix
         run: node --test tests/refactor/cad-section-221.cjs
+      - name: The pseudo-language trace, division by its types (TR-1; QCalc実装4) - failed before its fix
+        run: node --test tests/refactor/trace-221.cjs
+      - name: The area and the angle of a round face of a STEP file (CD-6; QCalc実装4) - failed before its fix
+        run: node --test tests/refactor/cad-cylinder-221.cjs
       - name: a formula drawn, and read back by the textbook input (fix/mathview-221)
         run: node --test tests/refactor/mathview-221.cjs tests/refactor/reading-forms-221.cjs tests/refactor/reading-calc-221.cjs
       - name: The code the IT tools write, and values that were wrong without a word (QCalc実装4) - failed before their fixes
@@ -216,6 +220,8 @@ jobs:
         run: node tests/refactor/build-core-guard.mjs .
       - name: The app's Java on a computer - the engines' processes (stop, ans given back), the purchases, the saved state and its generations, AR measuring (2.2.1, T8 of appendix D; QCalc実装3)
         run: bash tests/java/run.sh
+      - name: The value of gcd and lcm beside a factor (GC-1; QCalc実装2 found it) - failed before its fix
+        run: node --test tests/refactor/gcd-product-221.cjs
       - name: check6-strict (ChatGPT's sixth review, exit code)
         run: node tests/review6/check6-strict.cjs .
       - name: How near the job is to its 15 minutes, and the core script to its budget (T3 of appendix C)

@@ -37,7 +37,7 @@
   const event = (o) => setTimeout(() => { const B = window.QalcBridge; if (B && B.receiveEvent) B.receiveEvent(JSON.stringify(o)); }, 0);
   const devPro = () => { try { return localStorage.getItem('qalc.dev.pro') === 'true'; } catch (e) { return false; } };
   const setDevPro = (on) => { try { localStorage.setItem('qalc.dev.pro', on ? 'true' : 'false'); } catch (e) { } };
-  const info = () => (mode === 'all' ? { billing: 'debug', pro: true } : mode === 'play' ? { billing: 'play', pro: devPro(), price: '¥600' } : { billing: 'none' });
+  const info = () => (mode === 'all' ? { billing: 'debug', pro: true } : mode === 'play' ? { billing: 'play', pro: devPro(), price: '¥600' } : mode === 'play-noprice' ? { billing: 'play', pro: devPro(), price: '' } : { billing: 'none' }); // (play-noprice: before Google Play sends the price; the photos of the manual)
   window.__shared = window.__shared || [];
   let giacThere = null;
   window.QalcDev = {

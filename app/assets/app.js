@@ -4879,7 +4879,7 @@
       const ns = list.split(',').map((x) => { const v = BigInt(x.trim().replace('−', '-')); return v < 0n ? -v : v; });
       const g2 = (a, b) => { while (b) { [a, b] = [b, a % b]; } return a; };
       const v = f === 'gcd' ? ns.reduce(g2) : ns.reduce((a, b) => (a === 0n || b === 0n ? 0n : (a / g2(a, b)) * b));
-      return pre + v.toString();
+      return pre + '(' + v.toString() + ')'; // ((2.2.1, GC-1) in brackets: 2 gcd(12, 8) was sent as 2 4, and the answer was 24)
     });
     return { expr: s, error: '', notes };
   }
