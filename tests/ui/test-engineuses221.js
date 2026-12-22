@@ -27,6 +27,9 @@
 //   EU13 line 1 deleted: nothing changed (3, 30), the line is still edited with bq := 5 in the field, and = again then works (5, 50)
 //   Until the fix the text typed was emptied (EU11), the question came after Cancel and its answer edited the line (EU12), and a line
 //   above deleted meanwhile was not looked at (EU13)
+//   EU14 (OV-1, found reading applyHistEdit again) bq := 3, bq + 1, bq + 2; line 1 edited to bq := 5 with the lines below; while line 3 is
+//        worked out again (a slow answer) it is edited to 100 + 1: it stays 101, also after Undo of the edit of line 1. Until the fix it
+//        went back to bq + 2 = 7
 //   EU10 a line edited into ansπ: its ans is the line above it (6π, so 6π²), not the engine's ans of now; ans + 0 stays the newest line
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-engineuses221.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -191,6 +194,31 @@ const sorted = (o) => JSON.stringify(o && typeof o === 'object' ? Object.keys(o)
       }
       await D.ctx.close();
     }
+
+    const O = await open(browser, BASE, C, {});
+    for (const e of ['bq := 3', 'bq + 1', 'bq + 2']) await O.calc(e);
+    await answered(O, 3);
+    // the calculation of line 3 held back (as a slow one: Giac)
+    await O.page.evaluate(() => {
+      const d = window.QalcDev, send = d.send.bind(d);
+      window.__slow = [];
+      window.__go = () => { const l = window.__slow; window.__slow = null; for (const x of l) send(x); };
+      d.send = (line) => { const o = JSON.parse(line); if (window.__slow && o.cmd === 'calc' && !o.preview && /bq \+ 2/.test(o.expr)) { window.__slow.push(line); return undefined; } return send(line); };
+    });
+    const asked14 = await edit(O, 1, 'bq := 5');
+    let slow = 0;
+    for (let i = 0; i < 60 && !slow; i++) { await sleep(250); slow = await O.page.evaluate(() => window.__slow.length); }
+    await edit(O, 3, '100 + 1');
+    const mid = await settle(O, (l) => l[2] && l[2].result === '101');
+    await O.page.evaluate(() => window.__go());
+    await sleep(4000);
+    const l14 = (await O.lines()).map((h) => [h.expr, h.result]);
+    const undo = await O.page.evaluate(() => { const b = document.querySelector('#toast.show.with-action button'); if (b) b.click(); return !!b; });
+    await sleep(3000);
+    const u14 = (await O.lines()).map((h) => [h.expr, h.result]);
+    C.check('EU14', 'line 3 edited to 100 + 1 while it was worked out again: it stays 101; Undo of line 1 leaves it', slow > 0 && mid[2].result === '101'
+      && JSON.stringify(l14) === JSON.stringify([['bq := 5', '5'], ['bq + 1', '6'], ['100 + 1', '101']]) && undo && JSON.stringify(u14) === JSON.stringify([['bq := 3', '3'], ['bq + 1', '4'], ['100 + 1', '101']]), { asked14, slow, l14, undo, u14 });
+    await O.ctx.close();
   } catch (e) {
     C.check('EU-ERR', 'the test ran', false, String((e && e.stack) || e).slice(0, 600));
   } finally {
