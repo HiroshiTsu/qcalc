@@ -53,6 +53,9 @@ echo "== Playwright (tests/ci/package-lock.json) and its Chromium"
 (cd "$ROOT/tests/ci" && npm ci --ignore-scripts --no-audit --no-fund)
 (cd "$ROOT/tests/ci" && npx --no-install playwright install --with-deps chromium)
 
+echo "== the development tools of the root (package-lock.json: TypeScript, which tests/lib/i18n-catalog.cjs reads the texts with: test-lang122)"
+(cd "$ROOT" && npm ci --ignore-scripts --no-audit --no-fund)
+
 echo "== the fonts of the page: Inter for system-ui and sans-serif (/etc/fonts/conf.d/$FONT_RULE)"
 sudo install -m 0644 "$ROOT/tests/ci/fontconfig/$FONT_RULE" "/etc/fonts/conf.d/$FONT_RULE"
 sudo fc-cache -f >/dev/null

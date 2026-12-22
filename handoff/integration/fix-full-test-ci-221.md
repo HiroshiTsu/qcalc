@@ -56,3 +56,10 @@
 - 直し（断る表に 1 行）は **fix/giac-timeout-221** に作ってある。**Giac の .so が変わる（b7f90f08 → 4388847f）ので、入れるかはレビュー担当とオーナーが決める。**
   - 前からと後ろからの違いで残るものは 3 → 0。giac-store 13/13。サニタイザーは b7f90f08 と同じ 10 件だけ。
 - **入れないと、EN-giac-order は GitHub でも落ちることがある**（中断は時間によるので、毎回とは限らない）。
+
+## 2 回目の試し流し（レビュー担当、12-22 17:45〜。run 51013933819、review/integ-221-p 51d11c9b）
+
+- phase、engine（800 問、giac-store、giac-order を含む）、sanitize、screens は合格。画面の組の不合格は 2 本だけで、どちらも runner の用意が足りなかった（アプリの不具合ではない）：
+  - UI-test-lang122：根の node_modules（TypeScript）がなかった。tests/ci/setup.sh で根の `npm ci` も流す。
+  - UI-test-names220：2.1.1 のページとエンジンのサーバー（8788）がなかった。tests/ci/run-group.sh が release/2.1.1 を git から出して立て、run_all.py の `--before` で渡す。
+- 直した後、手元で run-group.sh から流した：lang122 30/30、names220 4/4。GitHub ではまだ流していない。

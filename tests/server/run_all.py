@@ -36,7 +36,7 @@ LANG_TESTS = None  # found from the files: those that take a language (or a list
 # URLs of two simulation servers there (tests/server/lossy_engine.py), and was given "ja", opened as a page, and waited until the time
 # limit (3,246 s); it is given --sim and --simg when they are set, else its URL alone (its simulation parts are then left out by it)
 LANG_ARG = re.compile(r'\b(?:LANG|LANGS|ONLY)\s*=\s*\(?\s*process\.argv\[3\]')
-EXTRA = {'test-intervalanswer210': ('sim', 'simg')}
+EXTRA = {'test-intervalanswer210': ('sim', 'simg'), 'test-names220': ('before',)}  # (names220: the page and the engine of release/2.1.1)
 # ((2.2.1, the full test of d545fd6f) the tests that read their server from BASE (those of lib-invariants.js, review8graph …) get it: until
 # then they went to their own default (8877) and stopped at once (I1, I2-display, I4, K8, review8graph). I3 wants the engine made slow
 # (tests/server/slow_engine.py, as tests/ci/invariants.sh starts it): --slow, or it is left out
@@ -90,6 +90,7 @@ def main():
     a.add_argument('--sim', default='', help='the test server with tests/server/lossy_engine.py as DEV_QEMU, no Giac (test-intervalanswer210)')
     a.add_argument('--simg', default='', help='the same with Giac (test-intervalanswer210)')
     a.add_argument('--giac', default='', help='the test server with Giac, for the tests that read GIAC_BASE (may be the same as --url)')
+    a.add_argument('--before', default='', help='the test server with the page and the engine of release/2.1.1 (test-names220; its own default is port 8788)')
     a.add_argument('--slow', default='', help='the test server with tests/server/slow_engine.py as DEV_QEMU (test-i3-lastwins; without it left out)')
     a.add_argument('--list', default='', help='write the jobs as JSON to this file and run nothing (ci/full-test)')
     a.add_argument('--names', default='', help='a file with the names of the jobs to run, one a line (ci/full-test)')
