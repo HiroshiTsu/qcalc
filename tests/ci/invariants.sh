@@ -77,6 +77,9 @@ if [ -z "$V" ]; then
   # here, about 3 minutes; the whole of it in the full test)
   QUICK=1 BASE="http://127.0.0.1:$P1/" node tests/ui/test-calculus-sweep221.js > "$OUT/calculus-sweep221.log" 2>&1 || fail=1
   tail -4 "$OUT/calculus-sweep221.log"
+  # ((2.2.1) a letter read as a unit, a constant or a prefix is said, in those functions, the graphs and the table of values
+  BASE="http://127.0.0.1:$P1/" node tests/ui/test-letternotice221.js > "$OUT/letternotice221.log" 2>&1 || fail=1
+  tail -4 "$OUT/letternotice221.log"
 fi
 # ((2.2.1, CA-1 to CA-8) the text for Giac means what the calculation engine reads: about 200 expressions and 2,500 random ones worked out by
 # both, and Giac's transforms against their integrals; no page, so in one variant only (about 15 s)
