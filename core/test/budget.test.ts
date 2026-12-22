@@ -13,14 +13,17 @@
 // readers goes to the core too).
 // ((2.2.1, the reviewer 12-22 10:2x) the comments of core/src left out of the script (core/build-core.mjs): 289,377 bytes with UP-1's fix →
 // 237,254 (52,123 of comments, 18 %); the code is the same token by token. The budget 290,000 → 255,000: it counts code only now.
+// ((2.2.1, the reviewer 12-22 evening) the names of the engine's other functions (functions.ts, C10: gamma²(5)), the forms of D-119 to D-127: 247,569 →
+// 255,095 bytes. The keys drawn (tests/perf/start-keys.js, PC, the median of 5 loads, two runs, measured twice): 373 361, 305 272 ms before
+// (b9cea27a), 326 308, 347 326 ms after: no difference above the noise. The budget 255,000 → 265,000.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { nameIndex, LANGS } from '../src/symbols.ts';
 
-test('the core script app/assets/qalc-core.js stays under 255,000 bytes', () => {
+test('the core script app/assets/qalc-core.js stays under 265,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 255000, n + ' bytes');
+  assert.ok(n < 265000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {
