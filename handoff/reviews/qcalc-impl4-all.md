@@ -37,12 +37,22 @@
 | TM-2・DT-1・CG-2・HK-1 | 低 | S・K4 | it-prac.js、it-test.js、it.js、it-algo.js | 夏時間で飛ばされる時刻、決定表のまとめ、べき集合の Python、長いキーのハッシュ | 直した（fix/tool-code-221） |
 | C1〜C5・C7・50%² | 高〜低 | K6 | core の forms.ts、engineForm | `ln²(x)` が ln(2x)、`sin^2 x` が sin(2)·x、`√5e-2` が √(5e) − 2、`2e3²`、`ln sin x`、`log2 8(5)`、`7÷2π`、`50%²` | 直した（fix/reading-calc-221。オーナーの決定） |
 | C8 | 中 | K6 | symbols.ts | `log₂ 1 000`（3 桁ずつの空白）が log(1, 2) と 000 | 直した（fix/reading-calc-221） |
-| C6・`3²!` | 低 | K6 | 計算（エンジン） | `3×2%−2%` と `x 2%−2%`、`3²!` = 3^(2!) | 2.2.2（オーナーの決定） |
-| C9 | 中 | K6 | 計算（エンジン） | `ln^-1(x)`・`ln⁻¹(x)` が ln(−x)（知らせは Misplaced operator だけ） | オーナーの決めを待つ |
+| C6・`3²!` | 低 | K6 | 計算（エンジン） | `3×2%−2%` と `x 2%−2%`、`3²!` = 3^(2!) | 直した（fix/reading-last-221 18397326） |
+| C9 | 中 | K6 | 計算（エンジン） | `ln^-1(x)`・`ln⁻¹(x)` が ln(−x)（知らせは Misplaced operator だけ） | 直した（fix/reading-last-221 18397326） |
 | TR-1〜TR-3 | 高・低・低 | S | it-trace.js | 実数型の割り算を切り捨てる、41 番目からの配列の違い、文字列の中の // | 直した（fix/tool-trace-221） |
 | CD-6 | 高 | S | cadp.js の brepOf | 切り欠きのある STEP の円筒の面積と角度が「正確な値」で誤る | 直した（fix/cad-cylinder-221） |
-| MV-8 | 中 | K6 | mathview.js（行列） | `[2 π]`・`[2 (3)]`・`[2 sin(x)]`・`[2 x; 3 y]` は計算では 2 列。表示は 1 列（2π）で描く | 直していない（mathview.js は QCalc実装2 が作業中） |
-| MV-9 | 低 | K6 | mathview.js（mod） | `80 mod product(k,1,4,k) mod 6`、`2 mod (4)0x1E³` は、教科書ふうの入力に開くと mod の範囲が変わる | 同上 |
+| MV-8 | 中 | K6 | mathview.js（行列） | `[2 π]`・`[2 (3)]`・`[2 sin(x)]`・`[2 x; 3 y]` は計算では 2 列。表示は 1 列（2π）で描く | 直した（fix/reading-last-221 18397326） |
+| MV-9 | 低 | K6 | mathview.js（mod） | `80 mod product(k,1,4,k) mod 6`、`2 mod (4)0x1E³` は、教科書ふうの入力に開くと mod の範囲が変わる | 直した（fix/reading-last-221 18397326） |
+| C10 | 中 | K6 | 計算（読み取り） | `gamma²(5)` のように、関数の名前のすぐ後のべき | 直した（fix/function-powers-221 25f56580） |
+| C11 | 中 | K6 | 計算（読み取り） | arcsinh など、別名の逆関数 | 同上 |
+| RC-1 | 高 | S | cad.js・ar.js（束 u・v だけ。2.2.0 にはない） | 測った値の行をタップすると題が「undefined」、履歴に残せない | 直した（fix/result-callers-221 caf48035） |
+| GR-21 | 高 | K6 | 画面 0270（2.2.0 にもある） | 2 本目からのグラフの α x・∜x・log₂ x・Γ(x) が別の値 | 直した（fix/tool-rest-221 dd53a50f） |
+| CD-8 | 高 | S | cad.js | 「場所」の座標が ×0・×1・×2 | 同上 |
+| UI-1 | 高 | P | it.js・it-mgmt.js | 桁区切りのある値の並び（1 000、1,000）を別の値に読む | 同上（ABC 分析は fix/tool-low-221） |
+| LP-1 | 高 | P | it-mgmt.js（線形計画） | `x*2`、`1 000`、`3x 2y` | 同上 |
+| GX-1 | 高 | P | it-gfx.js | 対称 `F y = x`、直線 `2 3x` | 同上 |
+| UI-3・CD-7・GX-2・GX-3・NV-1・TD-1 | 中 | — | it.js・cad.js・it-gfx.js・it-mgmt.js | 内容は handoff/integration/fix-tool-low-221.md | 直した（fix/tool-low-221 63a425ad） |
+| LP-2・BE-1・CD-9 | 低 | — | it-mgmt.js・cad.js | 同上 | 同上 |
 
 M4-5 の確かめ：
 
