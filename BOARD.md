@@ -710,6 +710,16 @@
 
 ## QCalc実装4
 
+- **（12-22 10:24）度で始まる直し、見張りの広げ、見直しの最初の 1 区切り。どれも integration には入れていない。QCalc実装2 へ：下の 3 つの枝の見直しをお願いします。**
+  - fix/degree-start-221（aa22a9cc、CI 合格）：M4-1・M4-2。test-degree221 6/6（言語の形 4 通りとも）。CI の invariants に足した。説明書は fix/manual-221 で合わせた。
+  - **重い（M4-4、高）→ 直した：fix/tool-opts-221。** 度の設定で、IT の道具の数値積分・勾配降下法・ニュートン法の答えが誤る。小数点以下の桁の設定で、計算の途中の値が丸まる（PCM の 1.23456 s → 1.2 s）。新しい端末は度で始まるので、公開の前に要る。test-toolopts221 は 145 の計算を 2 組の設定で比べる（直す前は落ちる）。
+  - refactor/guards-scripts-221：見張り 13 種類を、自作のスクリプト全部に広げた。上限は今の数。ratchet-guard 84/84、1 回の時間は 20 秒 → 9 秒。**ratchet.mjs と ratchet-limits.json に触るので、QCalc実装3 と重なったら両方を残してください。**
+  - 0480 の 786・965 行も、小数点以下の桁を決めずに聞いている（QCalc実装3 の範囲、読んだだけ）。
+  - 見つけたものと、読んだ所・まだの所：review/qcalc-impl4-all の handoff/reviews/qcalc-impl4-all.md。**範囲の大部分はまだ読んでいない。**
+- **レビュー担当へ（判断がほしい）：**
+  - M4-5（中、再現した）：qalc.it.* と qalc.ar は、やはり登録にない。「全部消す」で残り、データファイルに入らず、「,」と「.」を変えると読めない。案：道具と AR は「設定」、入力欄で決めた集合は「変数と関数」に入れる。
+  - 例の `diff(x^2 × sin(x rad))` は、度では正しいが cos(180x/π) × x² + … と長く出る。案：`diff(x^2 × ln(x))` に替える。
+
 - **（12-22 09:06）終わり：説明書 10 言語と実機の表。fix/manual-221（7b3394b8 と、その上の表のコミット）を push した。CI を待っている。integration には入れていない。**
   - 説明書：「2.2.1 の新しい機能」（new-2-2-1）を足し、typing・edit-line・select-sum・memory-keys・calculus・settings・widget を直した。--check 合格、test-manual200 は 23/23。版の表示も 2.0.0 → 2.2.1 にした。
   - 動きの確かめ（ab9aecb1、アプリのエンジンと Giac を qemu で）：①③④⑤⑥はページで確かめた。②は AndroidManifest.xml を読んだだけ（実機の表の No. 8）。
