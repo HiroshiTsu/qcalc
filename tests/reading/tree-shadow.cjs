@@ -121,7 +121,7 @@ function list(group) {
         if (same(A, B) && must !== undefined && !b.refused && is(B, must) === false) { c.bothWrong++; diffs.push({ group, t: q.t, comma: q.comma, old: A, new: B, by: 'decided', right: 'neither', want: String(must), a, b }); continue; }
         if (same(A, B)) { c.sameAnswer++; if (!A.none && !B.none && A.words.join() !== B.words.join()) { c.words++; if (news.length < 400) news.push({ t: q.t, old: A.words, new: B.words }); } continue; }
         // (a text of the app that was never an expression)
-        if (q.loose && (A.none || A.bad || A.words.length) ) { c.loose++; continue; }
+        if (q.loose && (A.none || A.bad || A.words.length || B.none || B.bad || B.words.length)) { c.loose++; continue; }
         let want = q.want === undefined && !q.comma ? DECIDED.get(q.t) : q.want, from = want === undefined ? '' : 'decided';
         if (q.tree) { const v = await W.O.value(q.tree); if (v !== null && !(Array.isArray(v) && ['matrix', 'unit', 'base'].includes(q.group))) { want = v; from = 'mpmath'; } else if (v !== null) { const R = KINDS[q.group].read, near = (r) => (r.none ? undefined : R({ result: r.text }, q.tree, valueOf)); want = undefined; const ok = (r) => { const l = near(r); return !!l && l.length === v.length && l.every((z, i) => Math.abs(z - v[i]) <= 1e-8 * Math.max(1, ...v.map(Math.abs))); }; const oa = ok(A), ob = ok(B); if (oa !== ob) { c[ob ? 'newRight' : 'oldRight']++; diffs.push({ group, t: q.t, old: A, new: B, by: 'mpmath', right: ob ? 'new' : 'old', want: v.join(' '), a, b }); continue; } } }
         // (0.27! left as factorial(0.27); 162 × 27 shown as 13d+19min+21s: the old way had no plain number, the new one has it)
