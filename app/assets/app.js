@@ -14409,7 +14409,8 @@
     // integrate(2π x² √(4x² + 1), 0, 1) = 3.809729705: it was shown with "=" as if it were exact)
     if (r.ok && r.result && !/∫|integrate/.test(r.result) && !(r.approx && r.result.indexOf(' ≈ ') < 0) && !(r.messages || []).some((m) => m.type === 'error' || /integrate|approximated/i.test(m.text))) {
       const v = Number(numberPart(r.result));
-      if (isFinite(v)) res = { text: r.result, exact: r.result.split(' ≈ ')[0].trim(), v };
+      // ((2.2.1, GR-26) nor a real value written with i: the slanted disk x + 3 had the area "π − i × √(−2) × π"; the numeric one is shown)
+      if (isFinite(v) && !/(^|[\s(−×])i($|[\s)×])/.test(r.result)) res = { text: r.result, exact: r.result.split(' ≈ ')[0].trim(), v };
     }
     // (an engine that did not answer, after a restart or a lost request, is not remembered)
     if (r.ok || r.timeout) {
@@ -14423,8 +14424,10 @@
   async function sumVector(expr, digits) {
     const r = await Bridge.send('calc', { expr, opts: iOpts({ approx: 'approx', precision: digits }), timeout: Math.max(20000, timeLimit() * 1000) });
     if (!r.ok || !r.result || r.timeout || (r.messages || []).some((m) => m.type === 'error')) return null;
-    const m = parseMatrix(numberPartVec(r.result));
-    if (!m || !m.rows.length) return null;
+    const t = numberPartVec(r.result);
+    // ((2.2.1, GR-23) a vector of one value comes as the value alone: "[3]" is 3; until then a region given by one inequality had no pieces)
+    const m = parseMatrix(t) || { rows: [[numberPart(t)]] };
+    if (!m.rows.length) return null;
     const v = (m.rows.length === 1 ? m.rows[0] : m.rows.map((x) => x[0])).map((x) => Number(String(x).replace(/−/g, '-').replace(/\s/g, '')));
     return v.every(isFinite) ? v : null;
   }

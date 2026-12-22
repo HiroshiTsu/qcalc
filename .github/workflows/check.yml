@@ -152,6 +152,8 @@ jobs:
         run: node --test tests/refactor/graph-review8.cjs
       - name: The limits between the sizes of a shape, for sizes with units and expressions too (2.2.1, GR-20)
         run: node --test tests/refactor/shape-sizes-221.cjs
+      - name: A vector of one value is read, and no real value is shown with i (2.2.1, GR-23, GR-26)
+        run: node --test tests/refactor/one-value-221.cjs
       - name: The area beyond the drawn range, the settings of a value the page reads (2.2.1, GR-14, GR-9)
         run: node --test tests/refactor/graph-area-221.cjs
       - name: The conditions of a region in the 10 languages and with a decimal comma (2.2.1, GR-19, GR-18)
