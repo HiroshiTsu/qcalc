@@ -300,20 +300,30 @@ async function names(engines) {
 // the readings decided, by their values (decided.cjs): the calculation and each reader against a value worked out without them
 const { SAID } = require('./decided.cjs');
 async function decided(E) {
-  const bad = [];
-  for (const [t, want, why] of require('./decided.cjs').ROWS) {
-    if (want === null || refused(t)) { if (want !== null || !refused(t)) bad.push([t, why, want === null ? 'worked out: ' + forEngine(t) : 'refused: ' + page.formatProblem(t)]); continue; }
+  const all = [];
+  let bad = [];
+  // (a row that waits, its fourth value: shown when it is still wrong, and to have its mark taken away when it is right)
+  const wait = [], row = (w) => { if (w) wait.push(w); else all.push(...bad); };
+  for (const [t, want, why, waits] of require('./decided.cjs').ROWS) await one([t, want, why], waits);
+  async function one([t, want, why], waits) {
+    bad = [];
+    await read([t, want, why]);
+    row(waits ? [t, waits, bad.length] : null);
+  }
+  for (const [t, w, n] of wait) console.log((n ? 'waits  ' : 'RIGHT NOW, take its mark away  ') + t + '  (' + w + ')');
+  return all;
+  async function read([t, want, why]) {
+    if (want === null || refused(t)) { if (want !== null || !refused(t)) bad.push([t, why, want === null ? 'worked out: ' + forEngine(t) : 'refused: ' + page.formatProblem(t)]); return; }
     const at = /(^|[^a-z])x|(?:log|ln|round)x/i.test(t) ? 1.7 : null;
     const r = await E.ask({ cmd: 'calc', expr: forEngine(t) + (at === null ? '' : ' where x = ' + at), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 });
     // (a text: the last form of the answer, for one that is no number; SAID: the engine must say that it cannot, never answer without a word)
-    if (want === SAID) { if (!(r.messages || []).length) bad.push([t, why, 'no word, and ' + r.result]); continue; }
+    if (want === SAID) { if (!(r.messages || []).length) bad.push([t, why, 'no word, and ' + r.result]); return; }
     if (notice(r)) bad.push([t, why, notice(r)]);
-    if (typeof want === 'string') { const s = String(r.result).split(/ [≈=] /).pop(); if (s !== want) bad.push([t, why, 'want ' + want + ', got ' + s]); continue; }
+    if (typeof want === 'string') { const s = String(r.result).split(/ [≈=] /).pop(); if (s !== want) bad.push([t, why, 'want ' + want + ', got ' + s]); return; }
     const got = valueOf(r);
     if (got === null || !close(got, [want, 0])) bad.push([t, why, 'want ' + want + ', got ' + (got && got[0]) + ' of ' + forEngine(t)]);
     else for (const d of await look(E, t, null)) bad.push([t, why, d.reader + ' ' + d.got]);
   }
-  return bad;
 }
 
 (async () => {

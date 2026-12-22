@@ -28,7 +28,7 @@ const C = counter('BR');
     C.check('BR04', 'a factorial of a value that is not whole, whatever makes it', gotF.every((g) => g.ok), gotF.filter((g) => !g.ok));
     const last = await H.calc('2+3'), t = await H.calc('tr([1, 2; 3, 4])');
     C.check('BR05', 'tr(…) gives no answer', last.result === '5' && !t.result && /tr/.test(t.msg || ''), t);
-    const c6 = await ask([['2||-3|-5|', '4'], ['|2|-3||', '6'], ['|2|x|+1| where x = -3', '7'], ['|-1|+2|-3|', '7'], ['|2|-3|+1|', '7']]), d = [];
+    const c6 = await ask([['2||-3|-5|', '4'], ['|2|-3||', '6'], ['|2|x|+1| where x = -3', '7'], ['|-1|+2|-3|', '7'], ['|2|-3|+1|', '7'], ['|2 |5.13|| 3', '30.78'], ['2||2|| - 2%', '98/25 = 3.92'], ['2 ||2|| - 2', '2'], ['||2|| ||2| - 2|', '0'], ['||[3, 4]||', '5']]), d = [];
     for (const e of ['|-2|-3|-4|', '|x|y|z|']) { const r = await H.calc(e); if (r.result || !/two ways: type .*abs\(.* or .*abs\(/.test(JSON.stringify(r) + await H.page.evaluate(() => document.body.innerText))) d.push({ e, r }); }
     C.check('BR06', 'one absolute value in another; bars that pair in two ways are not worked out, and the two to type are said', right(c6) && !d.length, { c6, d });
     const m7 = await ask([['integrate(2x; x)', 'x² + C'], ['gcd (12; 8) + 1', '5'], ['lcm (4; 6) + 1', '13'], ['3²2log₂ 8', '54'], ['(3)mod 2', '1'], ['3!mod 4', '2'], ['(7)rem 5', '2']]), c = await H.calc('cosec^2 1');

@@ -1,6 +1,6 @@
 // The readings decided, each with its value worked out here in JavaScript from the same expression written with all its brackets (2.2.1, D-126: the
 // faults that the comparison side by side cannot see, all the readers going through one function, core/src/forms.ts, and wrong together).
-// [as typed, the value (null: not worked out, what to type is said), the decision]. x is 1.7. A new decision about a reading is written here first.
+// [as typed, the value (null: not worked out, what to type is said), the decision, who mends it when it is not right yet]. x is 1.7. A new decision about a reading is written here first.
 'use strict';
 const { sin, cos, tan, asin, atan, log, log2, log10, sqrt, cbrt, exp, pow, asinh, atanh, sinh, PI, E, abs } = Math;
 // (gamma for a positive number, by Lanczos: 15 digits)
@@ -67,5 +67,10 @@ const ROWS = [
   ['gcd (12; 8) + 1', 5, 'NG-15'], ['lcm (4; 6) + 1', 13, 'NG-15'], ['max(1;2) + max(det([1, 2; 3, 4]); 0)', 2, 'NG-15'], ['sum(k; 1; 4; k)', 10, 'NG-15'], ['3²2log₂ 8', 54, 'NG-11'], ['3²2log₂(8)', 54, 'NG-11'],
   ['cosec^2 1', 1 / sin(1) ** 2, 'NG-12'], ['(3)mod 2', 1, 'NG-13'], ['3!mod 4', 2, 'NG-13'], ['3!mod(4)', 2, 'NG-13'], ['3mod 2', 1, 'NG-13'], ['(7)rem 5', 2, 'NG-13'], ['(7)rem(5)', 2, 'NG-13'], ['5mod(7, 3)', 5, 'NG-13'], ['3²mod 4', 1, 'NG-13'], ['(7)xor(3)', 4, 'NG-13'], ['ln²(5', log(5) ** 2, 'D-130'], ['gcd²(12, 8', 16, 'D-130'],
   ['tr([1, 2; 3, 4]) × 1', '[(1 tr)  (2 tr); (3 tr)  (4 tr)]', 'SL-8: the page gives no answer (test-bars221)']
+  // NG-22 (fix/bars-end-221): bars that end together, with something after them; between two values "or" as well, so said
+  , ['|2 |5.13|| 3', 30.78, 'NG-22'], ['2||2|| - 2%', 3.92, 'NG-22'], ['2 ||2|| - 2', 2, 'NG-22'], ['||2|| ||2| - 2|', 0, 'NG-22'], ['2||-3|-5|', 4, 'NG-9'], ['|2|-3||', 6, 'NG-10'], ['|2|x|+1|', 2 * x + 1, 'NG-11'], ['|x|+2|x|', 3 * x, 'NG-11'],
+  ['2||2|| 3', null, 'NG-22'], ['|-2|-3|-4|', null, 'NG-12'],
+  // waiting for the one parser (handoff/plan/one-parser-221.md, S3): right in the calculation, another value when drawn and read back
+  ['4878 − 7 − 2', 4869, 'NG-26: read back 4878-7-2, a date; a date in the textbook input only with two digits each, 2026-12-23', 'S3'], ['-ln^(2)0xF e', -(log(15) ** 2) * E, 'read back 0xFe, the number', 'S3']
 ];
 module.exports = { ROWS, SAID };
