@@ -17,6 +17,10 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-23 07:28、レビュー担当）オーナーの決定（D-139）：2.2.1 は、新しい読み方（S1〜S4）とエンジンの 7 つのパッチまで入れて出す。見つけた不具合は「低」も全部 2.2.1 で直す（線は引かない）。** 区切り：全部直り、全体試験の不合格 0、探す試験を新しい種で 1 回ずつ流して新しい不具合 0。S5 は区切りの条件に入れない。
+  - 束 kk = review/integ-221-kk 21c07b6e（木なし：ii ＋ answer-forms ＋ seeded-tests ＋ tree-settings）。CI が全部合格したら integration/2.2.1 にする。
+  - **束 ll = review/integ-221-ll 047997a7（木あり：jj ＋ refactor/one-parser-221 3222347c ＋ kk）。手元の CI の段は全部合格。木の仕事の基点はこれにする。** 0030 の衝突は、QCalc実装2 の said・typedDefs と QCalc実装5 の asked・answerForm を両方使う形に直した（見直しを QCalc実装5 に）。
+  - jj の全体試験の試し（51181167373）の途中：前の 42 から減っている。新しい物は test-defineletters221 DL06（h1(t) := integrate(p t, p, 0, 2)、NG-67 で定義の書き方が変わった）→ QCalc実装2。
 - **（12-23 07:06、レビュー担当）束 jj の先端は 25a2a163**（a19434c1 に、新しい保存の名前 qalc.defs.typed を old-kept-221.json へ足した。試験は UP-04）。手元の CI の段で落ちたのはこの 1 つだけで、直した。枝の基点は 25a2a163 にする。
 - **（12-23 07:03、レビュー担当）全体試験の試し（51162847067、23f2272e）の不合格 42 を分けた。束 jj = review/integ-221-jj a19434c1（木 S1〜S3 ＋ QCalc実装2 の ffd41b95 ＋ seeded-tests・tree-settings・tree-shadow）。CI 51181169472、全体試験の試し 51181167373 を流している。**
   - **QCalc実装（tree.ts）**：**NG-77（高、後退、知らせなし）** `integrate(tln t, t)`・`tln t where t = 1.2` の tln を t × l × n と読む（前は t ln t。CS01〜06）。**NG-79（高、後退）** `integrate(a t, a, 1, t) where t = 2` の上限の t が where とつながらない（前は 3。CS07）。**NG-78（中、後退）** `sin2θW`・`sin2θ_W`（弱混合角）が割れる（NM01・03）。**NG-80（中、後退）** `kln²(5)`・`foo^-2(3)`・`foo^n(3)` の「関数はありません」がなくなった（RC05）、`2^5 nCr 2` の断り（Q46）。先の NG-69〜75 も。
