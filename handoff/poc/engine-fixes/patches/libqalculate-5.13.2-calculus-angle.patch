@@ -1,0 +1,150 @@
+QCalc 2.2.1 (proposal, NG-41): integrals, limits and derivatives with inverse trigonometric functions, when the default angle
+unit is not the radian. The antiderivative of 1/(1+x^2) is arctan(x) in radians, but it was worked out in the default unit:
+integrate(1/(1+x^2), 0, 1) was 45 with degrees (pi/4 is right), diff(atan(x), x) had no 180/pi, and cauchydist(…, 1) was not
+a probability; the uncertainty of atan(2±0.1) was ±0.020 degrees (±1.2). Now integrate(), limit() and dsolve() work in radians: the inverse functions of the expression are multiplied by one
+radian in the default unit before, and those of the answer divided by it after; differentiate() has the factor for asin, acos
+and atan; the formula of cauchydist() has radtodef(pi). Nothing changes when the unit is the radian.
+Not fixed in libqalculate's main branch (4146526, 2026-12-18).
+
+--- a/data/functions.xml.in
++++ b/data/functions.xml.in
+@@ -2993,7 +2993,7 @@ Note that you must use units for weight (ex. 59kg) and length (ex. 174cm).</desc
+         <title>Cauchy Distribution</title>
+         <names>r:cauchydist</names>
+         <description>Returns the probability density or cumulative distribution function of the Cauchy distribution.</description>
+-        <expression>if(\A{0},1/pi*atan((\x-\y)/\z)+1/2,1/(pi*\z*(1+((\x-\y)/(\z))^2)))</expression>
++        <expression>if(\A{0},1/radtodef(pi)*atan((\x-\y)/\z)+1/2,1/(pi*\z*(1+((\x-\y)/(\z))^2)))</expression>
+         <argument type="number" index="1">
+           <title>X</title>
+           <min include_equals="true">0</min>
+--- a/libqalculate/BuiltinFunctions-algebra.cc
++++ b/libqalculate/BuiltinFunctions-algebra.cc
+@@ -1301,6 +1301,16 @@ DSolveFunction::DSolveFunction() : MathFunction("dsolve", 1, 3) {
+ 	setDefaultValue(3, "0");
+ }
+ int DSolveFunction::calculate(MathStructure &mstruct, const MathStructure &vargs, const EvaluationOptions &eo) {
++	if(!DEFAULT_RADIANS(eo.parse_options.angle_unit)) {
++		// worked out in radians, as integrals are (see inverse_trig_unit())
++		MathStructure m_args(vargs);
++		inverse_trig_unit(m_args, eo, false);
++		EvaluationOptions eo_rad = eo;
++		eo_rad.parse_options.angle_unit = ANGLE_UNIT_RADIANS;
++		int ret = calculate(mstruct, m_args, eo_rad);
++		inverse_trig_unit(mstruct, eo, true);
++		return ret;
++	}
+ 	MathStructure m_eqn(vargs[0]);
+ 	EvaluationOptions eo2 = eo;
+ 	eo2.isolate_x = false;
+--- a/libqalculate/BuiltinFunctions-calculus.cc
++++ b/libqalculate/BuiltinFunctions-calculus.cc
+@@ -754,13 +754,51 @@ LimitFunction::LimitFunction() : MathFunction("limit", 2, 4) {
+ 	setArgumentDefinition(4, iarg);
+ 	setDefaultValue(4, "0");
+ }
++// Integrals, limits and differential equations are worked out in radians, whatever the default angle unit: the antiderivative of 1/(1+x^2) is arctan(x) in radians.
++// The inverse trigonometric functions of the expression, which give a value in the default unit, are multiplied by one radian in that unit,
++// and those of the answer are divided by it (sine, cosine and tangent have the unit in their argument).
++bool inverse_trig_unit(MathStructure &m, const EvaluationOptions &eo, bool divide) {
++	bool b = false;
++	for(size_t i = 0; i < m.size(); i++) {
++		if(inverse_trig_unit(m[i], eo, divide)) {m.childUpdated(i + 1); b = true;}
++	}
++	if(m.isFunction() && (m.function()->id() == FUNCTION_ID_ASIN || m.function()->id() == FUNCTION_ID_ACOS || m.function()->id() == FUNCTION_ID_ATAN || m.function()->id() == FUNCTION_ID_ATAN2 || m.function()->id() == FUNCTION_ID_ARG)) {
++		if(divide) {
++			m.multiply(CALCULATOR->getVariableById(VARIABLE_ID_PI));
++			m.divide(angle_units_in_turn(eo, 1, 2));
++		} else {
++			m.multiply(angle_units_in_turn(eo, 1, 2));
++			m.divide(CALCULATOR->getVariableById(VARIABLE_ID_PI));
++		}
++		return true;
++	}
++	return b;
++}
++class InRadians {
++	public:
++		EvaluationOptions eo;
++		InRadians(MathStructure &m, const MathStructure &x_var, const EvaluationOptions &eo_user) : eo(eo_user), user(eo_user), used(!DEFAULT_RADIANS(eo_user.parse_options.angle_unit)) {
++			if(!used) return;
++			calculate_userfunctions(m, x_var, user);
++			inverse_trig_unit(m, user, false);
++			eo.parse_options.angle_unit = ANGLE_UNIT_RADIANS;
++		}
++		void done(MathStructure &m) {if(used) inverse_trig_unit(m, user, true);}
++	private:
++		const EvaluationOptions &user;
++		bool used;
++};
++
+ int LimitFunction::calculate(MathStructure &mstruct, const MathStructure &vargs, const EvaluationOptions &eo) {
+ 	if(vargs[1].isVector()) return 0;
+ 	mstruct = vargs[0];
+ 	EvaluationOptions eo2 = eo;
+ 	eo2.approximation = APPROXIMATION_EXACT;
+ 	CALCULATOR->error(false, _("%s() is incomplete and unreliable."), preferredDisplayName().name.c_str(), NULL);
+-	if(mstruct.calculateLimit(vargs[2], vargs[1], eo2, vargs[3].number().intValue())) return 1;
++	InRadians rad(mstruct, vargs[2], eo2);
++	bool b = mstruct.calculateLimit(vargs[2], vargs[1], rad.eo, vargs[3].number().intValue());
++	rad.done(mstruct);
++	if(b) return 1;
+ 	CALCULATOR->error(true, _("Unable to find limit."), NULL);
+ 	return -1;
+ }
+@@ -912,11 +950,14 @@ IntegrateFunction::IntegrateFunction() : MathFunction("integrate", 1, 5) {
+ }
+ int IntegrateFunction::calculate(MathStructure &mstruct, const MathStructure &vargs, const EvaluationOptions &eo) {
+ 	mstruct = vargs[0];
+-	if(vargs.size() >= 2 && (vargs.size() == 2 || vargs[2].isUndefined()) && (vargs[1].isSymbolic() || (vargs[1].isVariable() && !vargs[1].variable()->isKnown()))) {
+-		if(mstruct.integrate(vargs.size() < 3 ? m_undefined : vargs[2], vargs.size() < 4 ? m_undefined : vargs[3], vargs[1], eo, vargs.size() >= 4 && vargs[4].number().getBoolean(), true)) return 1;
+-	} else {
+-		if(mstruct.integrate(vargs.size() < 2 ? m_undefined : vargs[1], vargs.size() < 3 ? m_undefined : vargs[2], vargs.size() < 3 ? CALCULATOR->getVariableById(VARIABLE_ID_X) : vargs[3], eo, vargs.size() >= 4 && vargs[4].number().getBoolean(), true)) return 1;
+-	}
+-	return -1;
++	bool b_indefinite = vargs.size() >= 2 && (vargs.size() == 2 || vargs[2].isUndefined()) && (vargs[1].isSymbolic() || (vargs[1].isVariable() && !vargs[1].variable()->isKnown()));
++	MathStructure m_var(b_indefinite ? vargs[1] : (vargs.size() < 3 ? CALCULATOR->getVariableById(VARIABLE_ID_X) : vargs[3]));
++	MathStructure m_from(b_indefinite ? (vargs.size() < 3 ? m_undefined : vargs[2]) : (vargs.size() < 2 ? m_undefined : vargs[1]));
++	MathStructure m_to(b_indefinite ? (vargs.size() < 4 ? m_undefined : vargs[3]) : (vargs.size() < 3 ? m_undefined : vargs[2]));
++	InRadians rad(mstruct, m_var, eo);
++	InRadians rad_from(m_from, m_var, eo), rad_to(m_to, m_var, eo);
++	bool b = mstruct.integrate(m_from, m_to, m_var, rad.eo, vargs.size() >= 4 && vargs[4].number().getBoolean(), true);
++	rad.done(mstruct);
++	return b ? 1 : -1;
+ }
+ 
+--- a/libqalculate/MathStructure-differentiate.cc
++++ b/libqalculate/MathStructure-differentiate.cc
+@@ -536,6 +536,7 @@ bool MathStructure::differentiate(const MathStructure &x_var, const EvaluationOp
+ 				add(m_one);
+ 				raise(Number(-1, 2));
+ 				multiply(mstruct);
++				if(!DEFAULT_RADIANS(eo.parse_options.angle_unit)) multiply_by_fraction_of_radian(*this, eo, 1, 1);
+ 			} else if(o_function->id() == FUNCTION_ID_ACOS && SIZE == 1) {
+ 				// acos(f)'=-f'/sqrt(1-f^2)
+ 				MathStructure mstruct(CHILD(0));
+@@ -547,6 +548,7 @@ bool MathStructure::differentiate(const MathStructure &x_var, const EvaluationOp
+ 				raise(Number(-1, 2));
+ 				negate();
+ 				multiply(mstruct);
++				if(!DEFAULT_RADIANS(eo.parse_options.angle_unit)) multiply_by_fraction_of_radian(*this, eo, 1, 1);
+ 			} else if(o_function->id() == FUNCTION_ID_ATAN && SIZE == 1) {
+ 				// asin(f)'=f'/(1+f^2)
+ 				MathStructure mstruct(CHILD(0));
+@@ -556,6 +558,7 @@ bool MathStructure::differentiate(const MathStructure &x_var, const EvaluationOp
+ 				add(m_one);
+ 				raise(m_minus_one);
+ 				multiply(mstruct);
++				if(!DEFAULT_RADIANS(eo.parse_options.angle_unit)) multiply_by_fraction_of_radian(*this, eo, 1, 1);
+ 			} else if(o_function->id() == FUNCTION_ID_ASINH && SIZE == 1) {
+ 				// asinh(f)'=f'/sqrt(1+f^2)
+ 				MathStructure mstruct(CHILD(0));
+--- a/libqalculate/MathStructure-support.h
++++ b/libqalculate/MathStructure-support.h
+@@ -264,6 +264,7 @@ MathStructure angle_units_in_turn(const EvaluationOptions &eo, long int num = 1,
+ void convert_to_radians(const MathStructure &mpre, MathStructure &mstruct, const EvaluationOptions &eo);
+ void set_fraction_of_turn(MathStructure &mstruct, const EvaluationOptions &eo, long int num, long int den);
+ void add_fraction_of_turn(MathStructure &mstruct, const EvaluationOptions &eo, long int num, long int den, bool append = false);
++bool inverse_trig_unit(MathStructure &m, const EvaluationOptions &eo, bool divide);
+ void multiply_by_fraction_of_radian(MathStructure &mstruct, const EvaluationOptions &eo, long int num, long int den);
+ Unit *default_angle_unit(const EvaluationOptions &eo, bool return_rad_if_none = false);
+ 
