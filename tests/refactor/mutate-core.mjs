@@ -147,7 +147,9 @@ function mutants(file) {
 // ((2.2.1, T3 of appendix C) --shard i/n: every n-th mutant from the i-th, so that CI runs the mutants in n jobs side by side (the one job
 // took 12 min 45 s of its 15). Without it, all of them as before
 const SHARD = (() => { const k = args.indexOf('--shard'); if (k < 0) return null; const m = /^(\d+)\/(\d+)$/.exec(args[k + 1] || ''); if (!m || +m[1] < 1 || +m[1] > +m[2]) { console.error('--shard i/n'); process.exit(2); } return [+m[1] - 1, +m[2]]; })();
-const all = FILES.flatMap(mutants).slice(0, MAX).filter((m, i) => !SHARD || i % SHARD[1] === SHARD[0]);
+// (--file x.ts --lines 500-560: those of some lines, for a change in a large file)
+const LINES = (() => { const m = /^(\d+)-(\d+)$/.exec(args[args.indexOf('--lines') + 1] || ''); if (args.indexOf('--lines') < 0 || !m || !ONLY) return null; const at = readFileSync(join(repo, 'core', 'src', ONLY), 'utf8').split('\n').map((l) => l.length + 1); const sum = (n) => at.slice(0, n).reduce((a, b) => a + b, 0); return [sum(+m[1] - 1), sum(+m[2])]; })();
+const all = FILES.flatMap(mutants).slice(0, MAX).filter((m, i) => !SHARD || i % SHARD[1] === SHARD[0]).filter((m) => !LINES || (m.at >= LINES[0] && m.at <= LINES[1]));
 if (LIST) { for (const m of all) console.log(m.file, m.from + '→' + m.to, m.line.slice(0, 100)); console.log(all.length + ' mutants'); process.exit(0); }
 const root = mkdtempSync(join(tmpdir(), 'qcalc-mutants-'));
 const runOne = (m, i) => new Promise((done) => {

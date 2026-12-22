@@ -193,9 +193,11 @@ const OWNER = new RegExp('(?:[√∛]|(?<![\\p{L}_\\\\])(\\p{L}[\\p{L}\\p{N}_]*?
 const LETTERS = /\p{L}[\p{L}\p{N}_]*/gu, PART_NUM = new RegExp('(?<![\\p{L}\\p{N}_.])' + NUM, 'gu'), UNDER = /\^[ \u00a0]*\(?[ \u00a0]*[\-−]|⁻/;
 // is it whole? 25e-1 is not, 5.0 and 2.5e1 are
 function whole(num: string): boolean {
-  const m = /(\d*)\.?(\d*)(?:[eE]([+\-−]?\d+))?$/.exec(num)!;
-  const places = m[2].length - Number((m[3] || '0').replace('−', '-')), n = (m[1] + m[2]).replace(/^0+/, ''); // num-ok: count (places)
-  return n === '' || /0*$/.exec(n)![0].length >= places;
+  const m = /^(\d*)(?:\.(\d*))?(?:[eE]([+\-−]?\d+))?$/.exec(num)!, after = m[2] || '';
+  const places = after.length - Number((m[3] || '0').replace('−', '-')), n = (m[1] + after).replace(/^0+/, ''); // num-ok: count (places)
+  let zeros = 0; // (at the end; not /0*$/, whose time grows with the square of a run of zeros)
+  while (n[n.length - 1 - zeros] === '0') zeros++;
+  return n === '' || zeros >= places;
 }
 const isValue = (name: string): boolean => name === 'π' || name === 'pi' || name === 'e' || isBare(name) || isOther(name);
 function partial(inner: string): boolean {

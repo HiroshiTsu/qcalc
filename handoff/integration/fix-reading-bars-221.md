@@ -44,6 +44,12 @@
 | 正しい答えの一覧（decided） | 189 のうち違い 0 |
 | 突き合わせ：合わせる前 5 万式（種 21〜30）、束 w と合わせた後 3.5 万式 | 違い 0（道具の JavaScript の数があふれた 1 つは、比べないようにした） |
 | core の試験 | 216 合格（束 w と合わせた後） |
-| わざと壊す試験（forms.ts 219 個） | 生き残り 0。symbols.ts・lex.ts は流している途中 |
+| わざと壊す試験 | forms.ts 223、symbols.ts の新しい所 80、lex.ts 123（同じ意味の 12 を除く）：生き残り 0 |
+| 正規表現の時間（tests/perf/regex-scan.cjs） | 合格（レビュー担当の ff0fbe58 を入れて。入れる前は終わらない） |
 | 2.1.1 と比べる（CI の 4 つの種、45 万式） | 決めていない違い 0 |
 | 画面：bars221 3（Giac あり） | 全部合格 |
+
+**この枝はここで止めた（レビュー担当 12-22 21:17）。** QCalc実装2 が fix/bars-joined-221 で fix/draw-bars-221 と 1 つにまとめる。まとめるときに残してほしいもの：
+- |…| のほか：SW-3（lex.hexPoint、0050）、eigenvalues（lex.matrixRows、cas.js の plain、0090 の知らせ、訳 8）、CALL_START の pi、sin^ 2 (3)。
+- 試験：decided.cjs の AB・BG の行、突き合わせの読み手 bars、RF22・RF23、hex-comma-221.cjs、test-bars221.js、mutate-core.mjs の --lines。
+- symbols.ts の「わざと壊す試験」全部は、時間がかかるので新しい行（460〜482、509〜560）だけ流した。全部は CI で流れる。

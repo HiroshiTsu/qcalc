@@ -1916,9 +1916,12 @@ const FACT = new RegExp('(?:(?<![\\p{Nd}₀-₉.]|(?<!\\d)0[xX][\\da-fA-F.]*)(' 
 const OWNER = new RegExp('(?:[√∛]|(?<![\\p{L}_\\\\])(\\p{L}[\\p{L}\\p{N}_]*?))(?:⁻?[' + SUP + ']+|\\^[ \\u00a0]*' + POWER + ')?[ \\u00a0]*$', 'u');
 const LETTERS = /\p{L}[\p{L}\p{N}_]*/gu, PART_NUM = new RegExp('(?<![\\p{L}\\p{N}_.])' + NUM, 'gu'), UNDER = /\^[ \u00a0]*\(?[ \u00a0]*[\-−]|⁻/;
 function whole(num) {
-    const m = /(\d*)\.?(\d*)(?:[eE]([+\-−]?\d+))?$/.exec(num);
-    const places = m[2].length - Number((m[3] || '0').replace('−', '-')), n = (m[1] + m[2]).replace(/^0+/, '');
-    return n === '' || /0*$/.exec(n)[0].length >= places;
+    const m = /^(\d*)(?:\.(\d*))?(?:[eE]([+\-−]?\d+))?$/.exec(num), after = m[2] || '';
+    const places = after.length - Number((m[3] || '0').replace('−', '-')), n = (m[1] + after).replace(/^0+/, '');
+    let zeros = 0;
+    while (n[n.length - 1 - zeros] === '0')
+        zeros++;
+    return n === '' || zeros >= places;
 }
 const isValue = (name) => name === 'π' || name === 'pi' || name === 'e' || isBare(name) || isOther(name);
 function partial(inner) {
