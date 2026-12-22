@@ -860,14 +860,17 @@
       CF.nodes.res.textContent = '…';
       const r = await Bridge.send('calc', { expr, opts: engineOpts(), timeout: 1500, max_chars: 20000 });
       if (!CF.gen.current(seq) || !CF.id) return;
-      const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
+      const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null, undone = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr) : '';
       CF.nodes.msg.className = 'cf-msg error';
       if (!r.ok) { CF.nodes.res.textContent = ''; CF.nodes.msg.textContent = localMessage(r.error) || ''; }
       else if (r.timeout && CF.id === 'taylor') { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.it-takes-long-press.2d97f2', 'It takes long: press "Calculate" (with the time limit of the settings), or try a lower degree', '時間がかかります。「計算する」を押す（設定の制限時間まで計算します）か、次数を下げてみてください'); }
       else if (r.timeout) { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.press-calculate-to-calculate.08bcb2', 'Press "Calculate" to calculate it (it takes longer)', '時間がかかるため「計算する」で計算してください'); }
+      // ((2.2.1, fix/form-preview-221, FM-1) an answer the engine did not work out, as after = and in the notes (undoneMessage): the form of ∫ showed
+      // "= Si(x) + C" for sin(x)/x from 0 to ∞, where "Calculate" says that it could not be found
+      else if (undone) { CF.nodes.res.textContent = ''; CF.nodes.msg.textContent = undone; }
       else if (err || !r.result) { CF.nodes.res.textContent = ''; CF.nodes.msg.textContent = err ? localMessage(err.text) : tr('t.check-the-boxes.b02edb', 'Check the boxes', '欄を確認してください'); markFaultyBox(seq); }
       else {
-        showResult(CF.nodes.res, resultText(r));
+        showReply(CF.nodes.res, r);
         const warn = (r.messages || []).find((m) => m.type === 'warning');
         if (warn) { CF.nodes.msg.className = 'cf-msg warning'; CF.nodes.msg.textContent = localMessage(warn.text); }
       }

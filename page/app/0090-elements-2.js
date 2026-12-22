@@ -804,6 +804,7 @@
       node.append(grid);
     }
   }
+  const showReply = (node, r) => showResult(node, resultText(r)); // (a reply of the engine, as a result)
   // the lines of results under root made to fit (after they are on the page): smaller letters down to 80 %, then a
   // plain line may break (where numberNodes allows it); a line in math notation scrolls sideways instead
   function fitLines(root) {
