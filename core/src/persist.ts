@@ -3,15 +3,14 @@
 //   flag   true or false
 //   count  a number (a count, a time)
 //   text   a text that is not a number or an expression typed by the user (a date, a name, a choice)
-//   data   a value the page keeps as it gives it: with no number typed in it, or with its numbers in the engine's form (the settings, the
-//          history, the memory, the input field's draft since 1.12.0)
-//   expr   an expression or a number typed by the user, as shown: kept in the engine's form with the number format it was typed in
-//          ({ kept: 1, nf, e }) and read in the format of now. Until 2.2.1 it was kept as shown, and read as it was in another format:
-//          a graph of x^2 + 1,5 on −0,5 … 2,5 kept with "," was drawn with "." as x^2 + 1 and 5 (WW-2)
-//   table  a value with such texts at its paths (fields: "va", "rows.*.*", "v.*", "*.eq"; * is every element or field): kept as
-//          { kept: 1, nf, t }, those texts in the engine's form. own: the table keeps its number format itself (the tools' f, the
-//          statistics' fmt) and is kept as it is given
-// A value kept before 2.2.1 (with no "kept") is read as it was: its texts as shown in the format of now.
+//   data   a value the page keeps as it gives it: no number typed in it, or its numbers in the engine's form (the history, the memory)
+//   expr   an expression or a number typed by the user: kept in the engine's form with the number format it was typed in ({ kept: 1, nf,
+//          e }), read in the format of now (WW-2)
+//   table  a value with such texts at its paths (fields: "va", "rows.*.*", "*.eq"; * is every element or field): { kept: 1, nf, t }.
+//          own: the table keeps its number format itself (the tools' f, the statistics' fmt) and is kept as it is given
+// d (UP-1): the texts the engine's form does not give back as typed (Brot, Käse; 1.234,5), by path ('' for an expr): read as typed in the
+// same format. Words (words) are the same in the engine's form, and in every format.
+// A value kept before 2.2.1 (no "kept") is read as it was, in the format of now (0050 keeps it with that format at the start).
 // The keys: exact names, or patterns with * for one part between dots (qalc.tool.*); an exact name is looked up first, then the patterns
 // in their order.
 
@@ -21,10 +20,10 @@ import { ROW_KINDS as LINE_KINDS } from './history.ts';
 export type Kind = 'flag' | 'count' | 'text' | 'data' | 'expr' | 'table';
 /**
  * A key's entry: its kind; for a table, the paths of its typed texts, or own (the field where it keeps its number format itself), and words:
- * the source of a regular expression of the texts at those paths that are words, kept as typed (the comments of the notes).
+ * for a path, the source of a regular expression of the texts there that are words, kept as typed.
  */
 export type Entry = {
-  readonly kind: Kind; readonly fields?: readonly string[]; readonly own?: string; readonly words?: string;
+  readonly kind: Kind; readonly fields?: readonly string[]; readonly own?: string; readonly words?: { readonly [path: string]: string };
   /** ((K8) the part of "Reset everything…" and of the data file the key belongs to (null: neither); file false: reset only, not in the file */
   readonly part?: Part | null; readonly file?: boolean;
   /** ((K8, §2.1 of appendix A) the kinds of the fields of a row of a list kept (the history's lines) */
@@ -59,18 +58,18 @@ const PARTS: readonly Part[] = ['history', 'notes', 'settings', 'study'];
 const ROW_KINDS: readonly RowKind[] = ['engine', 'text', 'flag', 'count', 'data'];
 const PART = /^[A-Za-z0-9_]+$/;
 
-type Kept = { kept: 1; nf: string; e?: unknown; t?: unknown };
+type Kept = { kept: 1; nf: string; e?: unknown; t?: unknown; d?: { [path: string]: unknown } };
 const isKept = (x: unknown): x is Kept => !!x && typeof x === 'object' && !Array.isArray(x) && (x as Kept).kept === 1 && typeof (x as Kept).nf === 'string';
 const isObject = (x: unknown): x is { [k: string]: unknown } => !!x && typeof x === 'object';
 
-// the texts at a path of v (parts of it: a name, or * for every element or field), changed by f; v itself is changed (a copy is given)
-function mapPath(v: unknown, parts: readonly string[], f: (t: string) => string): unknown {
-  if (!parts.length) return typeof v === 'string' ? f(v) : v;
+// the texts at a path of v (parts of it: a name, or * for every element or field), changed by f(text, its place 'rows.0.1'); v is changed
+function mapPath(v: unknown, parts: readonly string[], f: (t: string, at: string) => string, at = ''): unknown {
+  if (!parts.length) return typeof v === 'string' ? f(v, at.slice(1)) : v;
   if (!isObject(v)) return v;
   const [head, ...rest] = parts;
   const o = v as { [k: string]: unknown };
   const names = head === '*' ? Object.keys(o) : Object.prototype.hasOwnProperty.call(o, head) ? [head] : [];
-  for (const k of names) o[k] = mapPath(o[k], rest, f);
+  for (const k of names) o[k] = mapPath(o[k], rest, f, at + '.' + k);
   return o;
 }
 const copy = (v: unknown): unknown => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -91,8 +90,8 @@ export function registry(table: { readonly [key: string]: Kind | Entry }): Saved
       if (!(Array.isArray(e.fields) && e.fields.length) === !(typeof e.own === 'string' && e.own)) throw new TypeError('persist: the table "' + key + '" needs its fields or own (one of them)');
       for (const p of e.fields || []) if (!p || !p.split('.').every((q) => q === '*' || PART.test(q))) throw new TypeError('persist: "' + p + '" of "' + key + '" is not a path');
     } else if (e.fields !== undefined || e.own !== undefined || e.words !== undefined) throw new TypeError('persist: "' + key + '" is not a table (fields, own, words)');
-    if (e.words !== undefined && (typeof e.words !== 'string' || !e.fields)) throw new TypeError('persist: the words of "' + key + '" need fields');
-    if (e.words !== undefined) new RegExp(e.words); // (a source that is not one throws here)
+    if (e.words !== undefined && (!isObject(e.words) || !Object.keys(e.words).every((p) => (e.fields || []).indexOf(p) >= 0))) throw new TypeError('persist: the words of "' + key + '" need fields');
+    for (const p of Object.keys(e.words || {})) new RegExp(e.words![p], 'u'); // (a source that is not one throws here)
     if (e.part !== undefined && e.part !== null && PARTS.indexOf(e.part) < 0) throw new TypeError('persist: "' + String(e.part) + '" of "' + key + '" is not a part');
     if (e.file !== undefined && (typeof e.file !== 'boolean' || !e.part)) throw new TypeError('persist: the file of "' + key + '" needs its part');
     if (e.rows !== undefined && (e.kind !== 'data' || !e.rows || typeof e.rows !== 'object' || !Object.keys(e.rows).every((f) => ROW_KINDS.indexOf(e.rows![f]) >= 0)))
@@ -109,11 +108,33 @@ export function registry(table: { readonly [key: string]: Kind | Entry }): Saved
     for (const p of patterns) if (p.re.test(key)) return p.e;
     return null;
   };
-  const texts = (e: Entry, v: unknown, f: (t: string) => string): unknown => {
-    let out = copy(v);
-    const words = e.words !== undefined ? new RegExp(e.words) : null;
-    const g = words ? (t: string): string => (words.test(t) ? t : f(t)) : f;
-    for (const p of e.fields || []) out = mapPath(out, p.split('.'), g);
+  // a text through f, but a note at its end ("// Mai, Juni": "//" is also the engine's whole division, 7,5 // 2,5)
+  const through = (x: string, f: (t: string) => string): string => {
+    const at = x.search(/\/\/\s*\p{L}[^-\d()[\]{}=+*/^#−×÷]*$/u);
+    return at < 0 ? f(x) : f(x.slice(0, at)) + x.slice(at);
+  };
+  // v with the texts of e in the engine's form, and d
+  const write = (e: Entry, v: unknown, form: Form): { t: unknown; d?: { [path: string]: string } } => {
+    let t = copy(v), some = false;
+    const d: { [path: string]: string } = {};
+    for (const p of e.fields || ['']) {
+      const words = e.words && e.words[p] ? new RegExp(e.words[p], 'u') : null;
+      t = mapPath(t, p ? p.split('.') : [], (x, at) => {
+        const word = !!words && words.test(x), y = word ? x : through(x, form.toEngine);
+        if (word ? /[.,;]/.test(x) : through(y, form.toShown) !== x) { d[at] = x; some = true; }
+        return y;
+      });
+    }
+    return some ? { t, d } : { t };
+  };
+  // and back in the format of now: as typed in the same format; in another, a text the same in both forms (words) as it is
+  const read = (e: Entry, t: unknown, kept: Kept, form: Form): unknown => {
+    const d = isObject(kept.d) ? kept.d : {};
+    let out = copy(t);
+    for (const p of e.fields || ['']) out = mapPath(out, p ? p.split('.') : [], (y, at) => {
+      const x = Object.prototype.hasOwnProperty.call(d, at) ? d[at] : null;
+      return typeof x === 'string' && (kept.nf === form.nf || x === y) ? x : through(y, form.toShown);
+    });
     return out;
   };
   return Object.freeze({
@@ -131,8 +152,9 @@ export function registry(table: { readonly [key: string]: Kind | Entry }): Saved
     encode(key: string, v: unknown, form: Form): unknown {
       const e = entry(key);
       if (!e || (e.kind !== 'expr' && e.kind !== 'table') || (e.kind === 'table' && e.own)) return v;
-      if (e.kind === 'expr') return typeof v === 'string' ? { kept: 1, nf: form.nf, e: form.toEngine(v) } : v;
-      return isObject(v) ? { kept: 1, nf: form.nf, t: texts(e, v, (t) => form.toEngine(t)) } : v;
+      if (e.kind === 'expr' ? typeof v !== 'string' : !isObject(v)) return v;
+      const { t, d } = write(e, v, form);
+      return Object.assign({ kept: 1, nf: form.nf }, e.kind === 'expr' ? { e: t } : { t }, d ? { d } : {});
     },
     resetKeys(part: Part, present: readonly string[]): string[] {
       const out: string[] = [];
@@ -147,8 +169,8 @@ export function registry(table: { readonly [key: string]: Kind | Entry }): Saved
     decode(key: string, stored: unknown, form: Form): unknown {
       const e = entry(key);
       if (!e || !isKept(stored) || (e.kind !== 'expr' && e.kind !== 'table') || (e.kind === 'table' && e.own)) return stored;
-      if (e.kind === 'expr') return typeof stored.e === 'string' ? form.toShown(stored.e) : stored;
-      return isObject(stored.t) ? texts(e, stored.t, (t) => form.toShown(t)) : stored;
+      if (e.kind === 'expr') return typeof stored.e === 'string' ? read(e, stored.e, stored, form) : stored;
+      return isObject(stored.t) ? read(e, stored.t, stored, form) : stored;
     }
   });
 }
@@ -158,18 +180,20 @@ const k = (kind: Kind, part: Part | null, more?: Partial<Entry>): Entry => Objec
 const t = (part: Part | null, ...fields: string[]): Entry => k('table', part, { fields: Object.freeze(fields) });
 // ((§2.1 of appendix A; K8) the parts of a history line and their kinds: from history.ts ROW_FIELDS (unc apart from the answer)
 const ROW = LINE_KINDS;
+const COMMENT = '^\\s*(#(?![\\d?])|\\/\\/)';
+const CELL_WORDS = COMMENT + '|^[^0-9０-９]*$|(^|[^\\d.])(?!\\d{1,3}(\\.\\d{3})+(?![\\d.]))\\d+(\\.\\d+){2,}|^\\s*(?![A-Z]{3}\\s)\\p{L}{3,}[^-=+*/^()#−×÷]*$';
 /**
  * Every key app.js saves (the page's registry: QalcCore.persist.registry(PAGE_KEYS)), with its kind and ((K8) its part of "Reset
- * everything…" and of the data file: a key added without them stops the tests). An expression typed and the tables of typed texts keep
- * their number format from 2.2.1 (WW-2; the calculation notes and the drafts of the forms too, the owner 12-21 18:30).
+ * everything…" and of the data file: a key added without them stops the tests).
  */
 export const PAGE_KEYS: { readonly [key: string]: Entry } = Object.freeze({
   // ---- the history: its lines (their fields: ROW), its numbers, the input field's draft, the memory; what lasts a moment, reset only
   'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('data', 'history'),
   'qalc.memory': k('data', 'history'), 'qalc.ansnos': k('data', 'history'), 'qalc.histimport': k('count', 'history', { file: false }),
-  // ---- the notes: their lines and the cells and formulas of their tables; a line that is a comment (# or //, NOTE_COMMENT of app.js) is
-  // words and kept as typed, as the titles and the names of the columns (the owner 12-21 18:30)
-  'qalc.notes': k('table', 'notes', { fields: Object.freeze(['memos.*.lines.*', 'memos.*.table.rows.*.*', 'memos.*.table.cols.*.f']), words: '^\\s*(#(?![\\d?])|\\/\\/)' }),
+  // ---- the notes: their lines and the cells and formulas of their tables. Words, kept as typed: a line that is a comment (NOTE_COMMENT of
+  // app.js), the titles and the names of the columns, a cell with no digit, a date or a version (22.12.2026), or a word and then a
+  // number with no sign of a calculation (Version 2.2; not EUR 2,5) (UP-1)
+  'qalc.notes': k('table', 'notes', { fields: Object.freeze(['memos.*.lines.*', 'memos.*.table.rows.*.*', 'memos.*.table.cols.*.f']), words: Object.freeze({ 'memos.*.lines.*': COMMENT, 'memos.*.table.rows.*.*': CELL_WORDS }) }),
   // ---- study records
   'qalc.practice.redo': k('data', 'study'), 'qalc.physics.own': t('study', '*.eq'), 'qalc.tool.physics': t('study', 'vals.*.*', 'own.eq', 'own.vals.*'),
   'qalc.tool.practice': k('data', 'study'), 'qalc.learn': k('data', 'study'), 'qalc.symlearned': k('data', 'study'),
@@ -188,8 +212,7 @@ export const PAGE_KEYS: { readonly [key: string]: Entry } = Object.freeze({
   'qalc.plot.param.min': k('expr', 'settings'), 'qalc.plot.param.max': k('expr', 'settings'), 'qalc.plot.polar.min': k('expr', 'settings'),
   'qalc.plot.polar.max': k('expr', 'settings'), 'qalc.plot3d.exprs': k('expr', 'settings'), 'qalc.plot3d.xmin': k('expr', 'settings'),
   'qalc.plot3d.xmax': k('expr', 'settings'), 'qalc.plot3d.ymin': k('expr', 'settings'), 'qalc.plot3d.ymax': k('expr', 'settings'),
-  // tables with typed texts at their fields. ((K8) qalc.rev, the solid of revolution's axis, k and cross sections, was in neither the
-  // reset nor the data file before stage 3 (a list made by hand: the others of the tools were)
+  // tables with typed texts at their fields. (qalc.rev: in neither the reset nor the data file before stage 3)
   'qalc.conv': t('settings', 'va'), 'qalc.plot.equalFor': t('settings', 'exprs'), 'qalc.plot3d.equal': t('settings', 'exprs'),
   'qalc.tool.vtable': t('settings', 'a', 'b', 'step'), 'qalc.stl': t('settings', 'mm'), 'qalc.rev': t('settings', 'k', 'sk', 'own'),
   'qalc.vol.custom': t('settings', 'vals.*.*'), 'qalc.shapes': t('settings', 'v.*.*', 'amt.*', 'dv'),
@@ -197,8 +220,7 @@ export const PAGE_KEYS: { readonly [key: string]: Entry } = Object.freeze({
   'qalc.forms': t('settings', '*.vals.*'),
   // tables that keep their number format themselves: the statistics (fmt) and the tools (f, src, hold: toolSaved of app.js)
   'qalc.stats': k('table', 'settings', { own: 'fmt' }), 'qalc.tool.*': k('table', 'settings', { own: 'f' }),
-  // ---- in neither the reset nor the data file: what was shown or tried once, the purchase and the first starts, the marks of what is
-  // under way, the RPN stack (as before 2.2.1), the caches
+  // ---- in neither the reset nor the data file: what was shown or tried once, the first starts, what is under way, the RPN stack, caches
   'qalc.ansFromPage': k('flag', null), 'qalc.defaults115': k('flag', null), 'qalc.hedittip': k('flag', null), 'qalc.moved112': k('flag', null),
   'qalc.natural122': k('flag', null), 'qalc.plot.ok': k('flag', null), 'qalc.plot3d.ok': k('flag', null), 'qalc.rev3dfree': k('flag', null),
   'qalc.revhint': k('flag', null), 'qalc.shape3dfree': k('flag', null), 'qalc.angle221': k('flag', null),
@@ -206,7 +228,6 @@ export const PAGE_KEYS: { readonly [key: string]: Entry } = Object.freeze({
   'qalc.trycadon': k('count', null), 'qalc.news': k('text', null), 'qalc.mark122': k('text', null), 'qalc.backuptip': k('text', null),
   'qalc.skintip': k('text', null), 'qalc.try3d': k('text', null), 'qalc.trycad': k('text', null), 'qalc.review': k('data', null),
   'qalc.rpn': k('data', null), 'qalc.resetundo': k('data', null), 'qalc.resetstep': k('data', null),
-  // written straight to storage: the format of the phone's locale found at a start (localeFormat), the switches of the developer's screen
-  // (localStorage only), the temporary functions of the engine's session (sessionStorage)
+  // the format of the phone's locale; written straight to storage: the developer's switches, the temporary functions (sessionStorage)
   'qalc.nfcache': k('data', null), 'qalc.dev.*': k('text', null), 'qalc.tempfuncs': k('data', null)
 });
