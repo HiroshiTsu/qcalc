@@ -61,7 +61,7 @@
   const pc = (x, d) => S(x * 100, d || 4) + ' %';
   const eqv = (t) => (/^≈/.test(t) ? t : '= ' + t);
   // a list of numbers on a line (spaces, or commas when the decimal sign is a point), each exact
-  const rList = (t, what, max) => { const p = String(t || '').trim().split(A.commaMode() ? /[;\s]+/ : /[,;\s]+/).filter(Boolean); if (p.length > max) throw SetErr('t.up-to-numbers.706e72', '{0}: up to {1} numbers', '{0}：数は {1} 個までです', what, max); return p.map((x) => rIn(x, what)); };
+  const rList = (t, what, max) => { const p = H.numParts(String(t || '').trim(), A.commaMode() ? /[;\s]+/ : /[,;\s]+/); if (p.length > max) throw SetErr('t.up-to-numbers.706e72', '{0}: up to {1} numbers', '{0}：数は {1} 個までです', what, max); return p.map((x) => rIn(x, what)); };
 
   // ------------------------------------------------------------ the normal distribution (three-point estimates, safety stock)
   function erfc(x) {
@@ -108,7 +108,7 @@
   // ------------------------------------------------------------ linear programming
   // a linear expression ("3x + 2y − 4", "x1 − 0.5 x2", "1/2 x") as coefficients of the names and a constant
   function linParse(src, names) {
-    const s = String(src).replace(/[−–]/g, '-').replace(/[×·*]/g, ' ');
+    const s = String(src).replace(/[−–]/g, '-').replace(/[×·]/g, '*');
     const co = new Map();
     let c = ZERO, i = 0, any = false;
     const sp = () => { while (i < s.length && /\s/.test(s[i])) i++; };
@@ -117,17 +117,32 @@
       if (i >= s.length) break;
       let sign = 1n;
       while (s[i] === '+' || s[i] === '-') { if (s[i] === '-') sign = -sign; i++; sp(); }
-      let k = null;
-      const mn = /^\d+(?:[.,]\d+)?(?:\s*\/\s*\d+(?![.,\d]))?/.exec(s.slice(i));
-      if (mn) { i += mn[0].length; const f = /^(\d+)\s*\/\s*(\d+)$/.exec(mn[0]); k = f ? R(BigInt(f[1]), BigInt(f[2])) : rDec(numIn(mn[0], T('t.coefficient.720b8d', 'Coefficient', '係数'))); sp(); }
+      const number = () => {
+        const mn = /^\d+(?:[.,]\d+)?(?:\s*\/\s*\d+(?![.,\d]))?/.exec(s.slice(i));
+        if (!mn) return null;
+        i += mn[0].length;
+        const f = /^(\d+)\s*\/\s*(\d+)$/.exec(mn[0]);
+        return f ? R(BigInt(f[1]), BigInt(f[2])) : rDec(numIn(mn[0], T('t.coefficient.720b8d', 'Coefficient', '係数')));
+      };
+      const bad = () => SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', s.slice(i, i + 8));
+      let k = number();
+      sp();
+      const star = !!k && s[i] === '*';
+      if (star) { i++; sp(); }
       const mv = /^[\p{L}_][\p{L}\p{N}_]*/u.exec(s.slice(i));
       if (mv) {
         i += mv[0].length;
         if (!names.includes(mv[0])) { if (names.length >= 6) throw SetErr('t.up-to-variables.75c869', 'Up to {0} variables', '変数は {0} 個までです', 6); names.push(mv[0]); }
+        // ((2.2.1, LP-1) x*2 is 2x: the * was a space, and the 2 a number added to x)
+        sp();
+        if (s[i] === '*') { i++; sp(); const k2 = number(); if (!k2) throw bad(); k = mul(k || ONE, k2); }
         co.set(mv[0], add(co.get(mv[0]) || ZERO, mul(R(sign), k || ONE)));
-      } else if (k) c = add(c, mul(R(sign), k));
-      else throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', s.slice(i, i + 8));
+      } else if (k && !star) c = add(c, mul(R(sign), k));
+      else throw bad();
       any = true;
+      // (a sign before the next term: 1 000 was 1 + 0, 3x 2y was 3x + 2y)
+      sp();
+      if (i < s.length && s[i] !== '+' && s[i] !== '-') throw bad();
     }
     if (!any) throw SetErr('t.an-expression-is-missing.81c2ec', 'An expression is missing', '式がありません');
     return { co, c };

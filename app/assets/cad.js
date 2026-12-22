@@ -1406,7 +1406,7 @@
       st.pts.push(v.p);
       if (st.pts.length < need) { Mb.say(TF('t.point.73a991', 'Point {0}: {1}', '{0} 点目：{1}', st.pts.length, fmtPt(v.p))); A.redraw3d(); return true; }
       st.done = true;
-      const P = st.pts, wh = P.map(fmtPt).join(' – ');
+      const P = st.pts, wh = P.map((p) => fmtPt(p)).join(' – ');
       if (mode === 'pt') Mb.show([{ what: T('t.point.f79a28', 'Point', '座標'), dim: 'pt', p: P[0], unit: u() }]);
       else if (mode === 'dist') {
         const d = [0, 1, 2].map((k) => P[1][k] - P[0][k]);

@@ -2491,6 +2491,7 @@
     "t.s-r-1-is-not-allowed-for-an.b81b9d": "S = R = 1 no está permitido en un biestable SR (Q no está definido): en rojo, Q se mantiene",
     "t.characteristic-table.fe8cde": "Tabla característica",
     // 2.0.0 group 3 item 12: number representation and errors
+    "t.a-list-has-no-thousands.77a215": "En una lista no hay separadores de miles: escribe {1} para un número, no {0} (varios números: un espacio entre ellos)",
     "t.a-number-is-needed.460f44": "{0}: se necesita un número",
     "t.not-a-number.4172e2": "{0}: no es un número: {1}",
     "t.too-large.b2eb6a": "{0}: demasiado grande",

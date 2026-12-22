@@ -2491,6 +2491,7 @@
     "t.s-r-1-is-not-allowed-for-an.b81b9d": "S = R = 1 ist beim SR-Flipflop verboten (Q ist nicht bestimmt): rot gezeigt, Q bleibt",
     "t.characteristic-table.fe8cde": "Charakteristische Tabelle",
     // 2.0.0 group 3 item 12: number representation and errors
+    "t.a-list-has-no-thousands.77a215": "In einer Liste gibt es keine Tausendertrennzeichen: für eine Zahl {1} eingeben, nicht {0} (mehrere Zahlen: ein Leerzeichen dazwischen)",
     "t.a-number-is-needed.460f44": "{0}: Bitte eine Zahl eingeben",
     "t.not-a-number.4172e2": "{0}: keine Zahl: {1}",
     "t.too-large.b2eb6a": "{0}: zu groß",
