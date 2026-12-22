@@ -38,11 +38,22 @@ fail=0
 # ((T2, appendix C) and the table of the kinds of characters beside a name, ans and #n: the lexer against the engine
 # ((T2b, appendix C) and the lines worked out again with the engine's reading of a kept line (bqub, ansub)
 # ((2.2.1, the owner 12-22 08:2x) and the functions of Giac QCalc refuses (GIAC_BASE)
-for t in i1-noeffects i2-display i2-stats i4-fresh k8-rows lexsup221 lexkinds221 engineuses221 giacrefused221; do
+for t in i1-noeffects i2-display i2-stats i4-fresh k8-rows lexsup221 lexkinds221 engineuses221 giacrefused221 giactext221; do
   BASE="http://127.0.0.1:$P1/" node "tests/ui/test-$t.js" > "$OUT/$t$V.log" 2>&1 || fail=1
   tail -4 "$OUT/$t$V.log"
   grep -m3 -E "Error:|Cannot find|not found" "$OUT/$t$V.log" || true
 done
+# ((2.2.1, CA-1 to CA-8) the text for Giac means what the calculation engine reads: about 200 expressions and 2,500 random ones worked out by
+# both, and Giac's transforms against their integrals; no page, so in one variant only (about 15 s)
+if [ -z "$V" ]; then
+  QALC_BIN="$ROOT/app/jniLibs/arm64-v8a/libqalcengine.so"; RUN=; [ "$(uname -m)" = aarch64 ] || RUN="$(command -v qemu-aarch64-static) "
+  if [ -n "$GIAC" ]; then
+    for t in engines transforms; do
+      node "tests/cas-text/$t.cjs" --giac "$GIAC" --engine "${RUN}$QALC_BIN" > "$OUT/cas-text-$t.log" 2>&1 || fail=1
+      cut -c1-1500 "$OUT/cas-text-$t.log"
+    done
+  else echo "cas-text: 未実施 (no Giac)"; fi
+fi
 BASE="http://127.0.0.1:$P2/" node tests/ui/test-i3-lastwins.js > "$OUT/i3-lastwins$V.log" 2>&1 || fail=1
 tail -4 "$OUT/i3-lastwins$V.log"
 grep -m3 -E "Error:|Cannot find|not found" "$OUT/i3-lastwins$V.log" || true
