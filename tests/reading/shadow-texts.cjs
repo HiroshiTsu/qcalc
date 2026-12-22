@@ -77,7 +77,8 @@ const GROUPS = {
       ['diff(2t)', 2], ['diff(3k + 1)', 3], ['diff(2a)', 2], ['diff(5m)', 5], ['integrate(2t, 0, 3)', 9], ['integrate(k², 0, 3)', 9], ['sum(k², 1, 3)', 14], ['sum(2n, 1, 4)', 20], ['product(k, 1, 4)', 24], ['limit(sin(t)/t, 0)', 1], ['diff(2x)', 2], ['diff(2t, t)', 2], ['diff(a x)', undefined], ['solve(2t = 6)', 3]]
       .filter((q) => q[1] !== 0.7894).map(([t, want, x]) => Object.assign({ t }, want === undefined ? {} : { want }, x ? { x: true } : {}));
   },
-  decided: () => { const D = require('./decided.cjs'); return D.ROWS.map(([t, want]) => ({ t, want: want === D.SAID ? undefined : want })).concat((D.OPEN || []).map(([t, want, id]) => ({ t, want, id }))); },
+  // (x is 1.7 where the value decided is a number, as in reading-cross.cjs)
+  decided: () => { const D = require('./decided.cjs'); return D.ROWS.concat(D.OPEN || []).map(([t, want]) => ({ t, want: want === D.SAID ? undefined : want, x: typeof want === 'number' && /(^|[^a-z])x|(?:log|ln|round)x/i.test(t) && !/where/.test(t) })); },
   hand: () => hand().map((t) => ({ t })),
   handcomma: () => hand().map((t) => ({ t: t.replace(/,/g, ';').replace(/(\d)\.(\d)/g, '$1,$2'), comma: true })),
   problems: () => json('handoff/reviews/problems/development-800.json').concat(json('handoff/reviews/problems/development-extra-220.json')).filter((p) => p.qcalc_candidate).map((p) => ({ t: p.qcalc_candidate, id: p.id })),
