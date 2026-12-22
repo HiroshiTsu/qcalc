@@ -20808,7 +20808,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       Object.assign(GL3D, {
         cv, gl, main: prog(GL3D_VS, GL3D_FS, ['aP', 'aN', 'aC', 'aG', 'aK']), shadow: prog(GL3D_SVS, GL3D_SFS, ['aP', 'aN', 'aC', 'aG', 'aK']), quad: prog(GL3D_QVS, GL3D_QFS, ['aQ']),
-        vbo: gl.createBuffer(), ibo: gl.createBuffer(), qbo: gl.createBuffer(), vao: gl.createVertexArray(), qvao: gl.createVertexArray(), mesh: null, nIdx: 0, fb: null, w: 0, h: 0
+        vbo: gl.createBuffer(), ibo: gl.createBuffer(), qbo: gl.createBuffer(), vao: gl.createVertexArray(), qvao: gl.createVertexArray(), mesh: null, nIdx: 0, fb: null, w: 0, h: 0,
+        vcap: 0 // ((2.2.1, GR-24) the new buffer has no room yet: with the old context's size kept here it was never made, and after a context was lost no surface was drawn)
       });
       gl.bindVertexArray(GL3D.vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, GL3D.vbo);
@@ -20833,7 +20834,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       GL3D.SH = 2048; GL3D.shTex = tex(GL3D.SH, GL3D.SH, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, true);
       GL3D.shFb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, GL3D.shFb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, GL3D.shTex, 0);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); GL3D.state = 0; GL3D.gl = null; });
+      cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (GL3D.gl !== gl) return; GL3D.state = 0; GL3D.gl = null; }); // (told late: another context may be in use by then)
       GL3D.renderer = (() => { const x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? String(gl.getParameter(x.UNMASKED_RENDERER_WEBGL)) : String(gl.getParameter(gl.RENDERER)); })();
       GL3D.state = 1;
     } catch (e) { GL3D.state = -1; GL3D.error = String(e && e.message || e).slice(0, 200); }
