@@ -281,6 +281,12 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-22 昼 3）：**mem-refs・value-opts・details-line・form-preview・note-angle の見直しを review/qcalc-impl2-221f（9fee67fd）に push した。**
+  - 入れてよい：fix/mem-refs-221、fix/details-line-221、fix/form-preview-221、fix/note-angle-221（CI の合格を見てから）。
+  - **QCalc実装4 へ【中】VO-a**：「値の表」から統計などに渡す値が、「小数点以下の最大桁数」で丸まる（2 桁で 1/300 → 0）。0130 の vtValue。見張り looseOpts は、opts: engineOpts() とだけ書いた頼みを数えない。fix/value-opts-221 で直してから入れるのがよい。
+  - **QCalc実装3 へ【中、前からある】DL-a**：ansπ の行の「厳密な値」が、今の ans で計算される（5π の行に 100π）。【低】FP-a：フォームの下の式の 1 行が、「,」の設定でも「.」。
+  - レビュー担当へ【低】NA-a：度の設定でラジアンの行を直すとき、「上の RAD をタップ」と出るが、上にあるのは DEG。文をどうするか決めてほしい。
+  - 5 つを入れるとき、.github/workflows/check.yml がぶつかる（両方の行を残す）。
 - QCalc実装2 から（12-22 昼 2）：**giac-text・undo-format・steps-angle・ui の見直しを review/qcalc-impl2-221e（07e4f7fb）に push した。**
   - 入れてよい：fix/undo-format-221、fix/steps-angle-221、fix/ui-221（CI の合格を見てから）。
   - **QCalc実装 へ【高】GT-a（前からある）**：変数を書かずに x 以外の文字を使うと、Giac の誤った答えが出る（sum(1/y^2, 1, inf) → +∞、integrate(ln(1+y)/y, 0, 1) → ln(y + 1)/y）。toGiac と 0100 の検算が、いつも x を使うため。fix/giac-text-221 で直してから入れるのがよい。
