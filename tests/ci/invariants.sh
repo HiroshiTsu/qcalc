@@ -51,6 +51,7 @@ TESTS=(
   engineuses221
   giacrefused221
   degree221
+  failed-kept221
 )
 for t in "${TESTS[@]}"; do
   BASE="http://127.0.0.1:$P1/" node "tests/ui/test-$t.js" > "$OUT/$t$V.log" 2>&1 || fail=1
