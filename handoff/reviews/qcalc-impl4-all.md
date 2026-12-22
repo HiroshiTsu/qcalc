@@ -35,8 +35,14 @@
 | RC-1〜RC-5 | 中 | K6 | mathview.js、mltex.js | 表示：`7 mod 4/2`、`7÷2π`、`ln 2x`、`sin²(x)`、`2 x/3 π`、sin(x) の −1 乗（F-1 で見つけた） | 直した（refactor/reading-cross-221） |
 | CG-1・TM-1・PB-1 | 中 | S・K4 | it.js の autoCode、it-prac.js、it-code.js | オートマトンの Verilog が拒否する語を受理する。タイムゾーン `09:00` を −09:00 と読む。奇数パリティの自分のブロックを誤りと言う | 直した（fix/tool-code-221） |
 | TM-2・DT-1・CG-2・HK-1 | 低 | S・K4 | it-prac.js、it-test.js、it.js、it-algo.js | 夏時間で飛ばされる時刻、決定表のまとめ、べき集合の Python、長いキーのハッシュ | 直した（fix/tool-code-221） |
-| C1・C2 | 高 | K6 | 計算（エンジン） | `ln²(x)` が ln(2x)、`√5e-2` が √(5e) − 2 | 直していない。オーナーの決めを待つ |
-| C3〜C6 | 中・低 | K6 | 計算（エンジン） | `2e3²`、`ln sin x`、`log2 8(5)`、`3×2%−2%` | 直していない。オーナーの決めを待つ |
+| C1〜C5・C7・50%² | 高〜低 | K6 | core の forms.ts、engineForm | `ln²(x)` が ln(2x)、`sin^2 x` が sin(2)·x、`√5e-2` が √(5e) − 2、`2e3²`、`ln sin x`、`log2 8(5)`、`7÷2π`、`50%²` | 直した（fix/reading-calc-221。オーナーの決定） |
+| C8 | 中 | K6 | symbols.ts | `log₂ 1 000`（3 桁ずつの空白）が log(1, 2) と 000 | 直した（fix/reading-calc-221） |
+| C6・`3²!` | 低 | K6 | 計算（エンジン） | `3×2%−2%` と `x 2%−2%`、`3²!` = 3^(2!) | 2.2.2（オーナーの決定） |
+| C9 | 中 | K6 | 計算（エンジン） | `ln^-1(x)`・`ln⁻¹(x)` が ln(−x)（知らせは Misplaced operator だけ） | オーナーの決めを待つ |
+| TR-1〜TR-3 | 高・低・低 | S | it-trace.js | 実数型の割り算を切り捨てる、41 番目からの配列の違い、文字列の中の // | 直した（fix/tool-trace-221） |
+| CD-6 | 高 | S | cadp.js の brepOf | 切り欠きのある STEP の円筒の面積と角度が「正確な値」で誤る | 直した（fix/cad-cylinder-221） |
+| MV-8 | 中 | K6 | mathview.js（行列） | `[2 π]`・`[2 (3)]`・`[2 sin(x)]`・`[2 x; 3 y]` は計算では 2 列。表示は 1 列（2π）で描く | 直していない（mathview.js は QCalc実装2 が作業中） |
+| MV-9 | 低 | K6 | mathview.js（mod） | `80 mod product(k,1,4,k) mod 6`、`2 mod (4)0x1E³` は、教科書ふうの入力に開くと mod の範囲が変わる | 同上 |
 
 M4-5 の確かめ：
 
