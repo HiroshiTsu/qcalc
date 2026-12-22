@@ -1,6 +1,6 @@
 // The lanes of the page (2.2.1, refactor-prevention-221 stage 2, K3): each way of the page that waits for an answer and then writes
 // takes its generations from QalcCore.async.latest(lane), and lane is a name of the one table QalcCore.async.LANES (core/src/async.ts).
-// Checked on app/assets/app.js (as it is shipped) and app/assets/qalc-core.js:
+// Checked on app/assets/app.js (as it is shipped), the scripts of the tools beside it (2.2.1, CD-1: cad.js has a lane too) and app/assets/qalc-core.js:
 //   AL01 every use of QalcCore.async.latest is a call with one string literal, a lane of LANES (no other name, no name made at run time,
 //        no latest() without its lane, no copy of the function under another name);
 //   AL02 every lane of LANES is used by the page (a lane nothing uses is an old line of the table);
@@ -25,15 +25,20 @@ vm.runInContext(fs.readFileSync('app/assets/qalc-core.js', 'utf8'), box, {filena
 const QC = box.QalcCore || box.window.QalcCore;
 const LANES = QC.async.LANES;
 
-// the uses of QalcCore.async.latest in app.js, with the line and the name of the lane (null: not a call with one string literal)
-function uses() {
-  const sf = ts.createSourceFile('app.js', app, ts.ScriptTarget.ES2020, true, ts.ScriptKind.JS);
+// the scripts of app/assets that name it: app.js, and the tools' (window.QalcCore there)
+const scripts = fs.readdirSync('app/assets').filter((f) => f.endsWith('.js') && f !== 'qalc-core.js').sort()
+  .map((f) => [f, f === 'app.js' ? app : fs.readFileSync('app/assets/' + f, 'utf8')]).filter(([, t]) => t.includes('QalcCore.async'));
+
+// the uses of QalcCore.async.latest in them, with the script, the line and the name of the lane (null: not a call with one string literal)
+function uses() { return scripts.flatMap(([file, text]) => usesIn(file, text)); }
+function usesIn(file, text) {
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.ES2020, true, ts.ScriptKind.JS);
   const out = [];
   (function walk(n) {
-    if (ts.isPropertyAccessExpression(n) && n.name.text === 'latest' && n.expression.getText(sf) === 'QalcCore.async') {
+    if (ts.isPropertyAccessExpression(n) && n.name.text === 'latest' && /^(?:window\.)?QalcCore\.async$/.test(n.expression.getText(sf))) {
       const call = n.parent;
       const ok = call && ts.isCallExpression(call) && call.expression === n && call.arguments.length === 1 && ts.isStringLiteral(call.arguments[0]);
-      out.push({line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, lane: ok ? call.arguments[0].text : null, text: (call || n).getText(sf).slice(0, 60)});
+      out.push({file, line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, lane: ok ? call.arguments[0].text : null, text: (call || n).getText(sf).slice(0, 60)});
     }
     ts.forEachChild(n, walk);
   })(sf);
@@ -46,7 +51,7 @@ test('AL01 every QalcCore.async.latest of the page is a call with one lane of LA
   const bad = u.filter((x) => x.lane === null || !Object.prototype.hasOwnProperty.call(LANES, x.lane));
   assert.deepEqual(bad, [], 'not a call with a lane of LANES');
   // (the function taken under another name, or the async module as a whole, would make lanes the table does not see)
-  assert.doesNotMatch(app, /=\s*QalcCore\.async\s*[;,)]|\{\s*latest\s*\}\s*=\s*QalcCore\.async|=\s*QalcCore\.async\.latest\s*[;,)]/);
+  for (const [file, text] of scripts) assert.doesNotMatch(text, /=\s*QalcCore\.async\s*[;,)]|\{\s*latest\s*\}\s*=\s*QalcCore\.async|=\s*QalcCore\.async\.latest\s*[;,)]/, file);
 });
 
 test('AL02 every lane of LANES is used by the page', () => {
