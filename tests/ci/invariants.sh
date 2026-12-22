@@ -53,6 +53,7 @@ TESTS=(
   degree221
   failed-kept221
   giactext221
+  nextvalue221
 )
 for t in "${TESTS[@]}"; do
   # (a test that takes its address only as an argument would ask a server that is not there: said here, not as "Error" in its log)
@@ -61,6 +62,12 @@ for t in "${TESTS[@]}"; do
   tail -4 "$OUT/$t$V.log"
   grep -m3 -E "Error:|Cannot find|not found" "$OUT/$t$V.log" || true
 done
+# ((2.2.1, F-2, part 2) the settings changed all at once: what the statistics, the notes, the converter, the tools, the physics, the table of
+# values and the memory show, and what goes on to the next calculation (about 2 minutes, with settings of its own: in one variant only)
+if [ -z "$V" ]; then
+  BASE="http://127.0.0.1:$P1/" node tests/ui/test-sweep2-221.js > "$OUT/sweep2-221.log" 2>&1 || fail=1
+  tail -4 "$OUT/sweep2-221.log"
+fi
 # ((2.2.1, CA-1 to CA-8) the text for Giac means what the calculation engine reads: about 200 expressions and 2,500 random ones worked out by
 # both, and Giac's transforms against their integrals; no page, so in one variant only (about 15 s)
 if [ -z "$V" ]; then

@@ -623,6 +623,11 @@
   // the right ones); worked out again with the digits of now when it had fewer and can be (refineRefs: hpCache); a decimal with many
   // more digits than now rounded to the digits of now and 10 more (also a line too long to be put in whole, 20,000 characters: big)
   const hpCache = new WeakMap();
+  // ((2.2.1, fix/next-value-221, HL-1) a decimal that is exact and only shown rounded by the settings (255.5 with 0 decimal places is 256, 151.29 in
+  // base 16): the engine says ≈ of what it shows, and #n took it for an approximate value, 255.5±0.05: #1 × 1000 was ≈ 260000. Asked of the
+  // engine once more with every decimal place in base 10 (knowSure), and then used as it is. Kept for this session only
+  const sureCache = new WeakMap();
+  const isSure = (h) => { const c = sureCache.get(h); return !!c && c.sure && c.src === h.result; };
   // ((fix/hist-table-220, HT-2) a line whose exact answer is too long to keep (h.big: over MAX_INPUT characters, 2^100000; or its text taken
   // away by fitHistory): its expression, worked out again now and giving the same answer as the line, is what #n uses, exact (as the engine's
   // ans keeps it). Until then #n was the decimal shown with 10 digits, give or take half a unit of its last digit: #1 mod 7 was ≈ 4 (2), and
@@ -631,7 +636,7 @@
   const bigGet = (h) => { const c = h && bigCache.get(h); return c && c.src === h.result ? c.ex : ''; };
   // ((2.2.0, ChatGPT's 2nd review, QRF-57) what was worked out again from an answer, forgotten when the line gets another (putEntry): the
   // same text shown can be another value (2^100000 edited to 2^100000 + 1 shows the same 15 digits)
-  function forgetWorked(h) { bigCache.delete(h); hpCache.delete(h); }
+  function forgetWorked(h) { bigCache.delete(h); hpCache.delete(h); sureCache.delete(h); }
   const bigTried = (h) => { const c = h && bigCache.get(h); return !!c && c.src === h.result; }; // ((HV-7) kept, or marked as not to be kept)
   const hpGet = (h, prec) => { const c = hpCache.get(h); return c && c.p >= prec && c.src === h.result ? c.v : ''; };
   // ((2.2.0, ChatGPT's 2nd review, QRF-58) the values of the lines selected (vals: insertText of each, changed in place) with the uncertainty
@@ -656,10 +661,12 @@
   }
   // #n of an approximate line: { text: "0.7834305107±5E-11", label, p, low } or null (exact: as it is)
   function refApprox(h, v, prec) {
+    if (isSure(h)) return null;
     if (h.shownRound && h.input) return null; // ((2.1.0, B-10 R6-06) shown rounded, its value exact: 1648, not 1648 ± 0.5
     let d = v ? approxDecimal(v, h.approx) : '';
     if (!d) d = bigDecimal(h);
     if (!d) return null;
+    if (!sureCache.has(h)) knowSure(h); // (a line of before the start of the app: known the next time, and at "=": refineRefs)
     const p = Number(h.prec) || sigDigits(d), hp = hpGet(h, prec);
     let use = hp || d, u = halfUlp(use);
     if (sigDigits(use) > prec + 10) { const r = roundSig(use, prec + 10); use = r.text; u = r.ulp; }
@@ -670,6 +677,7 @@
   // the approximate lines that expr uses as #n, worked out again with prec digits when they were worked out with fewer (the lines they use
   // first), in the time left; kept only when the new value agrees with the old one (a value that changed: rates, a variable defined again)
   async function refineRefs(expr, own, prec, deadline, depth) {
+    if (!depth && !stopping) await sureRefs(expr, prec); // ((HL-1)
     for (const n of new Set(lineRefs(expr))) {
       if (n === '?' || (own && n >= own) || stopping || clock.now() > deadline - 300) continue;
       const i = history.findIndex((x) => x && x.n === n), h = history[i];
@@ -699,6 +707,36 @@
       } catch (e) { try { console.warn('history: #' + n + ' not worked out again', e && e.message); } catch (e2) { } }
     }
   }
+  // ((2.2.1, fix/next-value-221, NK-1) the value of a row shown with the settings of the calculator (the notes) or rounded (the converter), for #n: the
+  // form the engine gives a line after = (√(2), 1/7), whatever is shown. Until then #n was the text shown: in base 2 the notes' 10 was
+  // "0000 1010", read as 1010, and √2 with 1 decimal place was 1.4. x: { ask: the expression ('': not asked), base: that of the text shown (that of
+  // the settings when left out), rounded: the text shown is not the whole value, opts }
+  async function askExact(x) {
+    const now = engineOpts(), r = x.ask ? await lineAgain(x.ask, engineOpts.value({ fraction: 'auto' }, x.opts || {}), 4000) : null;
+    const input = r && r.ok && !r.timeout && !r.deferred && typeof r.input === 'string' && !hasAns(r.input) ? r.input : '';
+    return { input, asked: true, base: x.base || now.base, rounded: !!x.rounded, exact: !!input && !approxDecimal(input, r.approx), dec: !!approxDecimal(input, true) };
+  }
+  // ((HL-1) whether the decimal of line h is exact: a line worked out here (h.prec), ≈, whose value is a decimal other than the one shown (shown
+  // whole and ≈, it is approximate); its expression asked again with nothing of the display. The lines it uses first (an exact one of them had its ±)
+  async function knowSure(h, prec, depth) {
+    prec = prec || curPrecision();
+    if (!h || !h.approx || h.cmp || h.tool || h.noans || h.big || h.cas || !h.prec) return;
+    const c = sureCache.get(h);
+    if (c && c.src === h.result) return c.work;
+    const d = approxDecimal(insertText(h), true);
+    if (!d || (String(h.base) === '10' && String(h.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '') === d) || !QalcCore.engine.isAutoSafe(String(h.expr || '')) || NO_AGAIN.test(h.expr)) return;
+    const own = { src: h.result, sure: false, work: null };
+    sureCache.set(h, own); // (asked once: who asks meanwhile waits for the same answer)
+    return (own.work = (async () => {
+      for (const n of new Set(lineRefs(h.expr))) if (n !== '?' && n < h.n && (depth || 0) < 4) await knowSure(history.find((x) => x && x.n === n), prec, (depth || 0) + 1);
+      const rx = editRefs(h.expr, h, prec);
+      if (rx.error || rx.hidden || !history.includes(h)) return;
+      const r = await lineAgain(rx.expr, engineOpts.value(h.angle ? { angle: h.angle } : {}, { precision: h.prec, approx: 'auto', fraction: 'auto' }), 1500);
+      if (r && r.ok && !r.timeout && !r.deferred) own.sure = !r.approx && approxDecimal(String(r.input || r.result), true) === d; // await-ok: own is of the answer it was asked for (src). (no answer in the time: approximate, as it says)
+    })().catch((e) => { try { console.warn('history: #' + h.n + ' not looked at again', e && e.message); } catch (e2) { } }));
+  }
+  // the lines a text uses; the newest line as soon as it is kept (the preview puts #n in at once)
+  const sureRefs = async (expr, prec) => { for (const n of new Set(lineRefs(expr))) if (n !== '?') await knowSure(history.find((x) => x && x.n === n), prec, 0); };
   // ((HT-2) line h (at i) worked out again from its expression with the digits and the angle it was worked out with: kept for #n when the
   // answer is the same as the line's (not when a value it used has changed since, or it used an approximate value: "±")
   // a line of the history worked out again for #n (refineRefs, bigExact): its exact form asked too, not kept as ans

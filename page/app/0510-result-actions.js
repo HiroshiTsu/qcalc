@@ -26,6 +26,7 @@
   }
   // (both: ((2.1.0, feature/stats-two-values, I-03) a value of a row of two, with the text of both for "Copy both values")
   // (exact: ((2.1.0, fix/unit-history, R5-12) the value before rounding, for keepResult; o: more by name, as valueSheet's (o.full, I-04))
+  // ((2.2.1, fix/next-value-221) exact may be { ask: … }: asked when the row is kept (askExact)
   async function resultSheet(title, expr, result, copy, max, plain, note, both, exact, o) {
     const full = (o && o.full) || null;
     const shown = String(result || '');
@@ -33,7 +34,7 @@
     const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60) + beforeNote(full, true, o && o.js), [['use', tr('t.put-the-expression-into-the.405eb2', 'Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
       ['keep', tr('t.keep-it-in-the-history.a41ced', 'Keep it in the history', '履歴に残す')]].concat(copyActs(full), both ? [['both', tr('t.copy-both-values.4a83d1', 'Copy both values', '両方の値をコピー')]] : []), !!full);
     if (k === 'use') useExample(expr);
-    else if (k === 'keep') { keepResult(expr, shownToEngine(plain || shown), note, exact); reviewMoment('tool'); }
+    else if (k === 'keep') { keepResult(expr, shownToEngine(plain || shown), note, exact && typeof exact.ask === 'string' ? await askExact(exact) : exact); reviewMoment('tool'); }
     else if (k === 'copy') { copyText(ungroupText(copy || shown)); reviewMoment('tool'); } // (1.16.0, R8: without the groups of digits)
     else if (k === 'full') { copyText(ungroupText(full)); reviewMoment('tool'); }
     else if (k === 'both') { copyText(ungroupText(both)); reviewMoment('tool'); }
@@ -62,7 +63,12 @@
     if (!expr || !t) return;
     const num = (x) => Number(String(x).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-'));
     let shownRound = false, shownHow = '';
-    if (exact && exact.input) {
+    if (exact && exact.asked) {
+      input = exact.input;
+      if (input && (exact.rounded || !exact.exact)) approx = true;
+      // (shown rounded, its value an exact decimal: not one give or take half a unit)
+      if (approx && exact.exact && exact.dec) shownRound = true;
+    } else if (exact && exact.input) {
       input = exact.input;
       // ((2.1.0, fix/price-shown-value, B-10 R6-06) the ≈ of a value shown rounded for the screen (shownRound): its input is the value, not
       // a decimal give or take half a unit (refApprox), as the ≈ of a calculation that is approximate is
@@ -90,7 +96,7 @@
       // and a sum of 20 digits was kept as 12345678901234567000)
       input = QalcCore.result.shownDec(t.slice(0, -unitWord().length));
     }
-    histStore.add(Object.assign({ expr, result: t, approx, base: 10, angle: S.angle, msgs: [], t: clock.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, shownHow ? { shownHow } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
+    histStore.add(Object.assign({ expr, result: t, approx, base: exact && exact.base || 10, angle: S.angle, msgs: [], t: clock.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, shownHow ? { shownHow } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
     histStore.keep(history);
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;

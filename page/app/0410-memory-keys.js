@@ -52,7 +52,7 @@
     // its ±), not the answer shown; as a preview, which changes nothing (a definition in the field, save(7, "zz"), is not run: the engine
     // says it is deferred, and nothing is added, as before)
     const ex = '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + m.ex + ')';
-    const r = await Bridge.send('calc', { expr: ex, opts: Object.assign(engineOpts(), { base: 10 }), timeout: 3000, store: false, preview: true, input: true });
+    const r = await Bridge.send('calc', { expr: ex, opts: engineOpts.value({ fraction: 'auto' }), timeout: 3000, store: false, preview: true, input: true }); // ((2.2.1, HL-2) every decimal place: with 0 of them 255.5 was kept as 255.5±0.05)
     if (!memGen.current(g)) return; // ((CW-2) MC meanwhile
     const t = r.ok && !r.timeout ? keptValue(r, ex, m.v) : '';
     const err = (r.messages || []).find((m) => m.type === 'error');
