@@ -3,6 +3,7 @@
 # by estimate (the libraries built anew). Only to share the jobs out among the runners evenly (tests/ci/plan.py); a job not here counts 120 s.
 job	seconds
 EN-engine-defs	20
+EN-engine-fixes	10
 EN-eval800	1121
 EN-giac-order	138
 EN-giac-store	79

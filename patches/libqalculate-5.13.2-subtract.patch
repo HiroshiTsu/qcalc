@@ -1,0 +1,15 @@
+QCalc 2.2.1: subtract() named no index variable for its sum(), so sum() took the x of the arguments for it:
+subtract(x, 30) gave x - element([2 30], "i"). All the other formulas name it. Not fixed in libqalculate's main branch
+(4146526, 2026-12-18).
+
+--- a/data/functions.xml.in
++++ b/data/functions.xml.in
+@@ -816,7 +816,7 @@
+       <function>
+         <title>Subtract</title>
+         <names>r:subtract</names>
+-        <expression>element(\x,1)-sum(element(\x,"i"),2,elements(\x))</expression>
++        <expression>element(\x,1)-sum(element(\x,"i"),2,elements(\x),"i")</expression>
+         <condition>elements(\x)&gt;=2</condition>
+         <argument type="vector" index="1">
+           <title>Terms</title>

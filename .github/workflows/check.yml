@@ -364,6 +364,11 @@ jobs:
         run: bash tests/ci/setup.sh
       - name: I1 to I4 (tests/ci/invariants.sh)
         run: bash tests/ci/invariants.sh "$RUNNER_TEMP/invariants"
+      # ((2.2.1, D-135, D-137) the patches to libqalculate: rem and frac below 0, the derivative of x!, a percentage as an argument, comparisons and integrals
+      # in degrees, betainc; 94 expressions and graphs with known answers, a few seconds)
+      - name: The patches to the engine, each with its right answers (tests/engine/engine-fixes.cjs)
+        if: always() && !matrix.variant
+        run: node tests/engine/engine-fixes.cjs
       # (F-1 of appendix F, tests/reading/README.md: the calculation, the notation and the tools' f(x) read an expression the same way; the engine
       # as it is, 1,500 expressions of one seed. Once a run: the variants change the language and the clock, not the readers)
       - name: The readers of an expression side by side (tests/reading)
