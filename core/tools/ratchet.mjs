@@ -571,6 +571,8 @@ function looseOpts() {
 // not say both the form of its text (shown: in the number format, or engine: as the engine writes it, one of them) and its value (value: what
 // #n of it gives), each written out in the call. 0. (The text of one form read as the other kept 0.048 m as 48 m and 0.125 as two values; the
 // text shown taken for the value, unsaid, made 0.0123 kg "= 0 lb" for the next calculation.) A value that is the text shown: { asShown: '<why>' }
+// ((2.2.1, fix/result-callers-221) also as A.resultSheet(…), as the scripts of the tools write it: the three calls of cad.js and ar.js were left by
+// position when the form changed, and were not seen: a value measured was "undefined" and could not be kept)
 function results() {
   const { sf } = parse(FILE);
   const out = [];
@@ -588,7 +590,7 @@ function results() {
     return why ? !(ts.isPropertyAssignment(why) && ts.isStringLiteralLike(why.initializer) && why.initializer.text.trim()) : !(k.has('ask') || k.has('input'));
   };
   (function walk(n) {
-    if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && /^(resultSheet|keepResult)$/.test(n.expression.text) && bad(n)) out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.getText(sf).slice(0, 90) + ' in ' + ownerName(n, sf) });
+    if (ts.isCallExpression(n) && /^(?:A\.|QApp\.)?(resultSheet|keepResult)$/.test(n.expression.getText(sf)) && bad(n)) out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.getText(sf).slice(0, 90) + ' in ' + ownerName(n, sf) });
     ts.forEachChild(n, walk);
   })(sf);
   return out;
