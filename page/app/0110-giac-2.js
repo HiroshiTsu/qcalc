@@ -1411,8 +1411,7 @@
   // or of a substitution, the solution of a differential equation, the two sides of an equation
   // with their crossing points, the lines (2D) or planes (3D) of a system with its solution, the
   // characteristic polynomial with the eigenvalues, the rows of a matrix as points.
-  const hasX = (t) => /(^|[^\p{L}_])x(?![\p{L}\p{Nd}_])/u.test(t);
-  const hasVar = (t, v) => new RegExp('(^|[^\\p{L}_\\\\])' + v + '(?![\\p{L}\\p{Nd}_])', 'u').test(t);
+  const hasVar = QalcCore.vars.uses, hasX = (t) => hasVar(t, 'x');
   const r6 = (v) => engineNum(+(+v).toPrecision(6));
   function eqVars() {
     const v = normalizeExpr(CF.boxes.v ? CF.boxes.v.value : '');

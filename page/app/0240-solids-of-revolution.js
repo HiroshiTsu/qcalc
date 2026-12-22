@@ -672,7 +672,7 @@
   // the expressions of a line in the engine's x (its parameter t or θ): the place along the axis w and the signed
   // distance from it u
   function curveSolidExprs(C, ax) {
-    const sub = (e) => String(e).replace(/(?<![\p{L}_][\p{L}\p{N}_]*)t(?![\p{L}\p{N}_])/gu, 'x');
+    const sub = (e) => QalcCore.vars.put(e, 't', 'x');
     const X = C.kind === 'polar' ? `(${sub(C.r)}) × cos(x)` : `(${sub(C.x)})`, Y = C.kind === 'polar' ? `(${sub(C.r)}) × sin(x)` : `(${sub(C.y)})`;
     const k = ax.k === '0' ? '' : ' − ' + revParen(ax.k);
     return ax.kind === 'h' ? { u: Y + k, w: X } : { u: X + k, w: Y };
@@ -1148,7 +1148,7 @@
   // ds/dt of a line, in the engine's x (its parameter), with the angle in radians: √(r² + r′²) for a polar line, √(x′² + y′²) for a
   // parametric one, as the engine writes it (√(2cos(x) + 2) for the cardioid); '' when it cannot
   async function curveSpeed(C) {
-    const sub = (e) => String(e).replace(/(?<![\p{L}_][\p{L}\p{N}_]*)t(?![\p{L}\p{N}_])/gu, 'x');
+    const sub = (e) => QalcCore.vars.put(e, 't', 'x');
     const e = C.kind === 'polar' ? `√((${sub(C.r)})^2 + (diff(${sub(C.r)}, x))^2)` : `√((diff(${sub(C.x)}, x))^2 + (diff(${sub(C.y)}, x))^2)`;
     return radText(e);
   }

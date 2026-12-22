@@ -140,7 +140,7 @@
       const lo = need(k1), hi = need(k2);
       if (!lo) return bad(k1, tr('t.enter-a-function.8fa1c9', 'Enter a function', '関数を入れてください'));
       if (!hi) return bad(k2, tr('t.enter-a-function.8fa1c9', 'Enter a function', '関数を入れてください'));
-      for (const [k, e] of [[k1, lo], [k2, hi]]) if (new RegExp('(^|[^\\p{L}])' + w + '([^\\p{L}]|$)', 'u').test(e)) return bad(k, trf('t.use-only-here.c79f69', 'Use only {0} here', 'ここでは {0} だけを使ってください', v));
+      for (const [k, e] of [[k1, lo], [k2, hi]]) if (QalcCore.vars.uses(e, w)) return bad(k, trf('t.use-only-here.c79f69', 'Use only {0} here', 'ここでは {0} だけを使ってください', v));
       // (sampled as functions of x: a function of y is read with y named x)
       const asX = (e) => (v === 'x' ? e : subXY(e, 'y', 'x'));
       const sm = await revSamplesOf([asX(lo), asX(hi), `(${asX(hi)}) − (${asX(lo)})`], tx(ka), tx(kb));
@@ -166,7 +166,7 @@
   async function ineqPieces(conds, S, seq) {
     const X0 = await numValue(S.x0), X1 = await numValue(S.x1), Y0 = await numValue(S.y0), Y1 = await numValue(S.y1);
     if (![X0, X1, Y0, Y1].every(isFinite)) return null;
-    const hasY = (e) => /(^|[^\p{L}\\])y([^\p{L}]|$)/u.test(e);
+    const hasY = (e) => QalcCore.vars.uses(e, 'y');
     // the curves where a condition holds with equality, as functions of x (y = …); conditions in x
     // alone give the places of x where they change
     const curves = [S.y0, S.y1], xcuts = [];

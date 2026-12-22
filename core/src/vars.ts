@@ -1,0 +1,170 @@
+// QCalc core: the variable of an expression, in one place (2.2.1, refactor/calculus-sweep-221): where a letter or a name stands in it as the variable (2x, x²,
+// x²y, πt, xln x, |x|, \t), and which argument of integrate, sum, limit … is the variable. Until then eight places of the page asked patterns of their own, each
+// wrong for some form, and the engine was sent the variable as the lower limit: integrate(2x, x) = −∞, integrate(x², x) = +∞, without a word.
+// tests/refactor/vars-221.cjs has every function and form; core/tools/ratchet.mjs (varRegex) stops a pattern for it anywhere else.
+import { scan } from './lex.ts';
+import { closeOf, givenNames } from './symbols.ts';
+import { BARE_NAMES, OTHER_NAMES, INFIX_NAMES, isBare, isOther } from './functions.ts';
+
+/** A place of the variable: [a, b), with its \ or its quotes, and whether it is written as an unknown there (\t, 't'); word: letters before it in the same word. */
+export type Place = { readonly a: number; readonly b: number; readonly unknown: boolean; readonly word: boolean };
+
+const NAMES = [...BARE_NAMES, ...OTHER_NAMES].sort((a, b) => b.length - a.length), INFIX: ReadonlySet<string> = new Set(INFIX_NAMES);
+// the units of two and three letters (libqalculate 5.13.2), and those of one that a prefix goes before (kg, ft, ms; yL): such a word is the unit
+const UNITS: ReadonlySet<string> = new Set(('Ba Bq Ci Da EB GB Gy Ha Hz MB Mx Np Oe PB PS Pa Rd Ry St Sv TB Wb au bu cL cP cd ch cm dB dL dd dm dr eV fc ft gf gi gr ha hg hp in kB kJ kg km lb li lm lx ly mL mi mm nm oC oF oR oz pc ph pk pt rd sb sr th tr yd'
+  + ' atm bar bit btu cal cup deg dyn erg fur gal hph kat kph lbf min mol mph nmi ohm ozf ppm ppb psi rad rem rpm sec tex tsp ton yr day oct').split(' '));
+const PREFIXED = /^(?:da|[QRYZEPTGMkhcdmuμµnpfazyrq])(?:[gmstLJWVNACKFHTSBdab]|eV|Hz|Pa|cd|lm|lx|ly|oz|Bq|Gy|Sv|Wb|mol|bar|bit|cal|rad|dyn|ohm|pc|ha|hp|ft|in|yd)$/;
+const isUnit = (w: string): boolean => UNITS.has(w) || PREFIXED.test(w);
+const isFunction = (w: string): boolean => isBare(w) || isOther(w) || INFIX.has(w);
+const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
+const given = (w: string): boolean => { for (const n of givenNames()) if (n === w) return true; return false; };
+
+// a function's name at the end of w, after letters that are factors (xln of xln x, ysin of ysin(y)): how many letters are before it; 0: none
+function factors(w: string, after: string): number {
+  if (isFunction(w)) return 0;
+  const f = NAMES.find((n) => n.length < w.length && w.endsWith(n) && (isBare(n) || after === '('));
+  return f && !given(w) ? w.length - f.length : 0;
+}
+// where v (one letter) stands in the word w as a factor. w: letters; the engine reads a word it does not know as the product of what it knows in it
+function inWord(w: string, v: string, after: string): number[] {
+  if (w === v) return [0];
+  if (!w.includes(v) || given(w) || isFunction(w)) return [];
+  const n = factors(w, after), p = n ? w.slice(0, n) : w;
+  // (x1, x_2: names of their own; ym with the variable m is y times m; four letters or more: a word)
+  if (/[^\p{L}]/u.test(p) || (p !== v && (CONSTANT.test(p) || (UNITS.has(p) || (isUnit(p) && !(/^[yz]/.test(p) && p.slice(1) === v)))))) return [];
+  if (p.length > 3 && !Array.from(p).every((c) => c === v || 'xyzπei'.includes(c))) return [];
+  return Array.from(p).flatMap((c, i) => (c === v ? [i] : []));
+}
+/** Every place of s where v (a letter, or a longer name: rate, x_1) is the variable; not in a text, a unit (lx) or a function's name (exp). */
+export function placesOf(s: string, v: string): Place[] {
+  const t = String(s == null ? '' : s), out: Place[] = [];
+  if (!v || !t.includes(v)) return out;
+  for (const k of scan(t)) {
+    let a = k.a, w = t.slice(a, k.b);
+    // (an answer of the engine has 't' for \t; x, y and z are never written so: "x" is a text)
+    if (k.k === 'text' && w.slice(1, -1) === v && !'xyz'.includes(v)) out.push({ a, b: k.b, unknown: true, word: false });
+    if (k.k !== 'name') continue;
+    if (t[a - 1] === '\\') {
+      if (w === v || (v.length === 1 && w[0] === v && !/[\p{N}_]/u.test(w[1]))) out.push({ a: a - 1, b: a + v.length, unknown: true, word: false });
+      if (w === v) continue;
+      a++; w = w.slice(1);
+    }
+    for (const i of v.length === 1 ? inWord(w, v, t[k.b] || '') : w === v && t[k.b] !== '(' ? [0] : []) out.push({ a: a + i, b: a + i + v.length, unknown: false, word: a + i > k.a });
+  }
+  return out;
+}
+/** Is v a variable of s? */
+export const uses = (s: string, v: string): boolean => placesOf(s, v).length > 0;
+/** s with by[v] in every place of each variable v of by: at once, so that what is put in is not read again. */
+export function putAll(s: string, by: Readonly<Record<string, string>>): string {
+  const t = String(s == null ? '' : s), all = Object.keys(by).flatMap((v) => placesOf(t, v).map((p) => ({ p, to: by[v] }))).sort((q, r) => q.p.a - r.p.a);
+  let out = '', at = 0;
+  // (brackets after a letter are a product: πx is π × (…), not a function π(…))
+  for (const { p, to } of all) { out += t.slice(at, p.a) + (p.word && to[0] === '(' ? ' × ' : '') + to; at = p.b; }
+  return out + t.slice(at);
+}
+export const put = (s: string, v: string, by: string): string => putAll(s, { [v]: by });
+// how the engine is given the variable v: x, y and z are its unknowns; \t (t alone is the tonne); a longer name in quotes
+const unknown = (v: string): string => (v.length > 1 ? '"' + v + '"' : 'xyz'.includes(v) ? v : '\\' + v);
+
+/** An argument that is a variable alone: its letter or name, and whether it is written as an unknown (\t); null when it is anything else (0, 2x, e, π, ln). */
+export function variableIn(arg: string | undefined): { readonly v: string; readonly unknown: boolean } | null {
+  const m = /^\s*(\\?)([\p{L}_][\p{L}\p{N}_]*)\s*$/u.exec(arg || '');
+  if (!m || /^[^a-zA-Zα-ορ-ωϕϑϵϱ_]/u.test(m[2]) || /[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(m[2])) return null;
+  return m[1] || (!/^[ei]$/.test(m[2]) && (m[2] === 'C' || !CONSTANT.test(m[2])) && !isBare(m[2]) && !INFIX.has(m[2])) ? { v: m[2], unknown: !!m[1] } : null;
+}
+
+// where each function has its variable among its arguments (the engine's order); limits: the two or the one it has before it, which people write after it
+const AT: Readonly<Record<string, number>> = { diff: 1, integrate: 3, sum: 3, product: 3, limit: 2, solve: 1, extremum: 1, newtonsolve: 2, secantsolve: 3, romberg: 5, taylor: 1, genvector: 4, coeff: 2,
+  lcoeff: 1, tcoeff: 1, degree: 1, ldegree: 1, punit: 1, primpart: 1, pcontent: 1, elasticity: 2, replace: 1 };
+const LIMITS: Readonly<Record<string, number>> = { integrate: 2, sum: 2, product: 2, limit: 1 };
+const CALL = new RegExp('(' + Object.keys(AT).concat('multisolve', 'solve2').join('|') + ')\\(', 'gu');
+
+function argsOf(s: string): string[] {
+  const out: string[] = [];
+  let from = 0;
+  for (let i = 0; i < s.length; i++) {
+    if ('([{'.includes(s[i])) { const j = closeOf(s, i); if (j < 0) break; i = j; } else if (s[i] === ',' || s[i] === ';') { out.push(s.slice(from, i)); from = i + 1; }
+  }
+  return out.concat(s.slice(from));
+}
+// integrate(f, x, 1, 2) as other calculators write it (true), or the engine's integrate(f, 1, 2, x)? Asked of the letters: the one written \t, then the one that f
+// has, then x; of two that f has, sum(k n, k, 1, n), the first when a number follows it
+function variableFirst(f: string, args: readonly string[], n: number): boolean {
+  const A = variableIn(args[1]), B = variableIn(args[1 + n]);
+  if (!A || !B) return !!A;
+  if (A.unknown !== B.unknown) return A.unknown;
+  const a = uses(f, A.v), b = uses(f, B.v);
+  if (a !== b) return a;
+  if (A.v === 'x' || B.v === 'x') return A.v === 'x';
+  return n === 1 || !/\p{L}/u.test(args[2]);
+}
+function readCall(f: string, args: readonly string[]): { args: string[]; order: boolean } | null {
+  const F = args[0], n = LIMITS[f];
+  if (f === 'multisolve' || f === 'solve2') {
+    const list = f === 'solve2' ? args.slice(2) : (/^\s*\[([^[\]]*)\]\s*$/.exec(args[1] || '') || ['', ''])[1].split(/[,;]/), V = list.map(variableIn);
+    if (!V.length || V.some((v) => !v)) return null;
+    const as = (t: string): string => V.reduce((q, v) => put(q, v!.v, unknown(v!.v)), t);
+    return { args: f === 'solve2' ? args.map(as) : [as(F), as(args[1])], order: false };
+  }
+  let out = args.slice(), order = false, at = AT[f];
+  if (f === 'integrate' && args.length === 2) {
+    const V = variableIn(args[1]);
+    if (!V) return null;
+    // (the engine's own choice when x is there)
+    if (V.v === 'x' && uses(F, 'x')) return { args: [F], order: false };
+    out = [F, ' undefined', ' undefined', ' ' + V.v];
+  } else if (n && args.length >= n + 2 && args.length <= (f === 'limit' ? 4 : n + 2) && variableFirst(F, args, n)) {
+    out = [F].concat(args.slice(2, 2 + n), args[1], args.slice(2 + n)); order = true;
+  }
+  // (limit takes x when none is given; the engine takes y, then z, for the others when there is no x)
+  if (f === 'limit' && args.length === 2 && !uses(F, 'x')) { const l = ['y', 'z', 'n'].find((v) => uses(F, v)) || (/\\\p{L}/u.exec(F) || [''])[0]; if (l) return readCall(f, [F, args[1], ' ' + l]); }
+  const V = variableIn(out[at]);
+  if (!V) return null;
+  if (f === 'replace' && !uses(F, V.v)) return null;
+  out[0] = put(F, V.v, unknown(V.v)); out[at] = put(out[at], V.v, unknown(V.v));
+  return { args: out, order };
+}
+// f where k = 2 (and t = 3): the letters given a value there are variables of f (kln k: k times ln k, not kl·n)
+const WHERE = /^([\s\S]*?[^\p{L}\p{N}_])where\s+([\s\S]+)$/u, GIVEN = /^(\s*)(\\?[\p{L}_][\p{L}\p{N}_]*)(\s*=(?!=)[\s\S]*)$/u;
+function readWhere(s: string): string {
+  const m = WHERE.exec(s);
+  if (!m) return s;
+  let f = m[1];
+  const parts = m[2].split(/(,|(?<![\p{L}\p{N}_])and(?![\p{L}\p{N}_]))/u).map((p, i) => {
+    const g = i % 2 ? null : GIVEN.exec(p), V = g && variableIn(g[2]);
+    if (!g || !V || !uses(f, V.v)) return p;
+    f = put(f, V.v, unknown(V.v));
+    return g[1] + unknown(V.v) + g[3];
+  });
+  return f + 'where ' + parts.join('');
+}
+/** s with the variable of every call of a function that has one in its place and as an unknown; read: the functions whose arguments were put in another order
+ *  than they were written (an indefinite integral is not said: its + C says so). */
+export function readCalls(s: string): { expr: string; read: string[] } {
+  const read: string[] = [];
+  let t = String(s == null ? '' : s);
+  const end = (q: string): { expr: string; read: string[] } => ({ expr: q.includes('where') ? readWhere(q) : q, read });
+  if (!/[,;]/.test(t)) return end(t);
+  const at = Array.from(t.matchAll(CALL)).filter((m) => !/[\p{L}_\\]/u.test(t.charAt(m.index - 1)) || factors((/[\p{L}_]*$/u.exec(t.slice(0, m.index)) as RegExpExecArray)[0] + m[1], '(') > 0);
+  // (from the last to the first: the calls inside are read first)
+  for (const m of at.reverse()) {
+    const from = m.index + m[0].length, end = closeOf(t, from - 1), stop = end < 0 ? t.length : end;
+    const args = argsOf(t.slice(from, stop));
+    const r = args.length > 1 ? readCall(m[1], args) : null;
+    if (!r) continue;
+    if (r.order) read.push(m[1]);
+    const now = r.args.join(',');
+    t = t.slice(0, from) + now + t.slice(stop);
+  }
+  return end(t);
+}
+/** s with a space between y or z and the function it is a factor of: yln(y), zsin(z), which the engine reads as units (yL·n, zs·in); it reads xln(x). */
+export function apart(s: string): string {
+  const t = String(s == null ? '' : s);
+  if (!/[yz]\p{L}{2}/u.test(t)) return t;
+  return scan(t).map((k) => {
+    const w = t.slice(k.a, k.b), n = k.k === 'name' && t[k.a - 1] !== '\\' ? factors(w, t[k.b] || '') : 0;
+    return n && /^[xyzπei]*[yz]$/.test(w.slice(0, n)) && !(w[n - 1] === 'z' && w.slice(n) === 'cos') ? w.slice(0, n) + ' ' + w.slice(n) : w;
+  }).join('');
+}

@@ -49,7 +49,6 @@
   // ((2.0.0, group 2, item 11) measuring on the graph: two points tapped (on a line: its x made round for the view and its y worked out
   // exactly by the engine; elsewhere: the place tapped, made round), then the distance, the slope and the angle by the engine, = when exact
   // and ≈; the same on the surfaces of the 3D graph (measure3d). Free (the reviewer's rules of 12-06)
-  const MEAS_X = /(?<![A-Za-z_\p{L}])x(?![A-Za-z_0-9\p{L}])/gu, MEAS_Y = /(?<![A-Za-z_\p{L}])y(?![A-Za-z_0-9\p{L}])/gu;
   const measRound = (v, span) => { const st = Math.pow(10, Math.floor(Math.log10(Math.abs(span) / 40 || 1))); const dec = Math.max(0, -Math.round(Math.log10(st))); return Number((Math.round(v / st) * st).toFixed(dec)).toString(); };
   async function measShow(expr, deg) {
     const r = await Bridge.send('calc', { expr, opts: engineOpts.shown(deg ? { angle: 'deg' } : {}), timeout: 4000 }); // shown-only: a measure on the graph, to read

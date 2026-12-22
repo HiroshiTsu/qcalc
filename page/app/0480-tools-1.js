@@ -1174,7 +1174,7 @@
       return { ok: pts.every((p, j) => { const a = vs[j], b = vs[j + 3]; return !!b && Math.abs(a.re - b.re) + Math.abs(a.im - b.im) <= 1e-9 * Math.max(1, Math.abs(b.re)); }) };
     }
     const parts = prParts(raw);
-    if (!parts.length || parts.length > 4 || parts.some((s) => /(?:^|[^A-Za-z_])x(?![A-Za-z_])/.test(s))) return { msg: tr('t.write-the-answer-as-numbers.bc0234', 'Write the answer as numbers (2, or 2, 3 for two solutions)', '答えは数で書いてください（2 つなら「2, 3」のように）') };
+    if (!parts.length || parts.length > 4 || parts.some((s) => QalcCore.vars.uses(s, 'x'))) return { msg: tr('t.write-the-answer-as-numbers.bc0234', 'Write the answer as numbers (2, or 2, 3 for two solutions)', '答えは数で書いてください（2 つなら「2, 3」のように）') };
     const vs = await stepValues(parts.map((s) => '(' + s + ')'));
     if (vs.some((v) => !v)) return { msg: tr('t.check-the-answer-it-could.745fdf', 'Check the answer: it could not be read as a number', '答えを確かめてください（数として読めませんでした）') };
     const want = P.ans.map((q) => q[0] / q[1]);

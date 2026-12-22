@@ -2936,4 +2936,194 @@ function unitsText(a, money) {
 }
 return Object.freeze({ toMoney, toPeople, toAmountDec, toRate, toStep, moneyStepText, moneyScale, roundFn, price, split, splitExact, unitsText });
 })();
+// ---- core/src/vars.ts
+core.vars = (function () {
+var scan = core.lex.scan;
+var closeOf = core.symbols.closeOf, givenNames = core.symbols.givenNames;
+var BARE_NAMES = core.functions.BARE_NAMES, OTHER_NAMES = core.functions.OTHER_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, isBare = core.functions.isBare, isOther = core.functions.isOther;
+const NAMES = [...BARE_NAMES, ...OTHER_NAMES].sort((a, b) => b.length - a.length), INFIX = new Set(INFIX_NAMES);
+const UNITS = new Set(('Ba Bq Ci Da EB GB Gy Ha Hz MB Mx Np Oe PB PS Pa Rd Ry St Sv TB Wb au bu cL cP cd ch cm dB dL dd dm dr eV fc ft gf gi gr ha hg hp in kB kJ kg km lb li lm lx ly mL mi mm nm oC oF oR oz pc ph pk pt rd sb sr th tr yd'
+    + ' atm bar bit btu cal cup deg dyn erg fur gal hph kat kph lbf min mol mph nmi ohm ozf ppm ppb psi rad rem rpm sec tex tsp ton yr day oct').split(' '));
+const PREFIXED = /^(?:da|[QRYZEPTGMkhcdmuμµnpfazyrq])(?:[gmstLJWVNACKFHTSBdab]|eV|Hz|Pa|cd|lm|lx|ly|oz|Bq|Gy|Sv|Wb|mol|bar|bit|cal|rad|dyn|ohm|pc|ha|hp|ft|in|yd)$/;
+const isUnit = (w) => UNITS.has(w) || PREFIXED.test(w);
+const isFunction = (w) => isBare(w) || isOther(w) || INFIX.has(w);
+const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
+const given = (w) => { for (const n of givenNames())
+    if (n === w)
+        return true; return false; };
+function factors(w, after) {
+    if (isFunction(w))
+        return 0;
+    const f = NAMES.find((n) => n.length < w.length && w.endsWith(n) && (isBare(n) || after === '('));
+    return f && !given(w) ? w.length - f.length : 0;
+}
+function inWord(w, v, after) {
+    if (w === v)
+        return [0];
+    if (!w.includes(v) || given(w) || isFunction(w))
+        return [];
+    const n = factors(w, after), p = n ? w.slice(0, n) : w;
+    if (/[^\p{L}]/u.test(p) || (p !== v && (CONSTANT.test(p) || (UNITS.has(p) || (isUnit(p) && !(/^[yz]/.test(p) && p.slice(1) === v))))))
+        return [];
+    if (p.length > 3 && !Array.from(p).every((c) => c === v || 'xyzπei'.includes(c)))
+        return [];
+    return Array.from(p).flatMap((c, i) => (c === v ? [i] : []));
+}
+function placesOf(s, v) {
+    const t = String(s == null ? '' : s), out = [];
+    if (!v || !t.includes(v))
+        return out;
+    for (const k of scan(t)) {
+        let a = k.a, w = t.slice(a, k.b);
+        if (k.k === 'text' && w.slice(1, -1) === v && !'xyz'.includes(v))
+            out.push({ a, b: k.b, unknown: true, word: false });
+        if (k.k !== 'name')
+            continue;
+        if (t[a - 1] === '\\') {
+            if (w === v || (v.length === 1 && w[0] === v && !/[\p{N}_]/u.test(w[1])))
+                out.push({ a: a - 1, b: a + v.length, unknown: true, word: false });
+            if (w === v)
+                continue;
+            a++;
+            w = w.slice(1);
+        }
+        for (const i of v.length === 1 ? inWord(w, v, t[k.b] || '') : w === v && t[k.b] !== '(' ? [0] : [])
+            out.push({ a: a + i, b: a + i + v.length, unknown: false, word: a + i > k.a });
+    }
+    return out;
+}
+const uses = (s, v) => placesOf(s, v).length > 0;
+function putAll(s, by) {
+    const t = String(s == null ? '' : s), all = Object.keys(by).flatMap((v) => placesOf(t, v).map((p) => ({ p, to: by[v] }))).sort((q, r) => q.p.a - r.p.a);
+    let out = '', at = 0;
+    for (const { p, to } of all) {
+        out += t.slice(at, p.a) + (p.word && to[0] === '(' ? ' × ' : '') + to;
+        at = p.b;
+    }
+    return out + t.slice(at);
+}
+const put = (s, v, by) => putAll(s, { [v]: by });
+const unknown = (v) => (v.length > 1 ? '"' + v + '"' : 'xyz'.includes(v) ? v : '\\' + v);
+function variableIn(arg) {
+    const m = /^\s*(\\?)([\p{L}_][\p{L}\p{N}_]*)\s*$/u.exec(arg || '');
+    if (!m || /^[^a-zA-Zα-ορ-ωϕϑϵϱ_]/u.test(m[2]) || /[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(m[2]))
+        return null;
+    return m[1] || (!/^[ei]$/.test(m[2]) && (m[2] === 'C' || !CONSTANT.test(m[2])) && !isBare(m[2]) && !INFIX.has(m[2])) ? { v: m[2], unknown: !!m[1] } : null;
+}
+const AT = { diff: 1, integrate: 3, sum: 3, product: 3, limit: 2, solve: 1, extremum: 1, newtonsolve: 2, secantsolve: 3, romberg: 5, taylor: 1, genvector: 4, coeff: 2,
+    lcoeff: 1, tcoeff: 1, degree: 1, ldegree: 1, punit: 1, primpart: 1, pcontent: 1, elasticity: 2, replace: 1 };
+const LIMITS = { integrate: 2, sum: 2, product: 2, limit: 1 };
+const CALL = new RegExp('(' + Object.keys(AT).concat('multisolve', 'solve2').join('|') + ')\\(', 'gu');
+function argsOf(s) {
+    const out = [];
+    let from = 0;
+    for (let i = 0; i < s.length; i++) {
+        if ('([{'.includes(s[i])) {
+            const j = closeOf(s, i);
+            if (j < 0)
+                break;
+            i = j;
+        }
+        else if (s[i] === ',' || s[i] === ';') {
+            out.push(s.slice(from, i));
+            from = i + 1;
+        }
+    }
+    return out.concat(s.slice(from));
+}
+function variableFirst(f, args, n) {
+    const A = variableIn(args[1]), B = variableIn(args[1 + n]);
+    if (!A || !B)
+        return !!A;
+    if (A.unknown !== B.unknown)
+        return A.unknown;
+    const a = uses(f, A.v), b = uses(f, B.v);
+    if (a !== b)
+        return a;
+    if (A.v === 'x' || B.v === 'x')
+        return A.v === 'x';
+    return n === 1 || !/\p{L}/u.test(args[2]);
+}
+function readCall(f, args) {
+    const F = args[0], n = LIMITS[f];
+    if (f === 'multisolve' || f === 'solve2') {
+        const list = f === 'solve2' ? args.slice(2) : (/^\s*\[([^[\]]*)\]\s*$/.exec(args[1] || '') || ['', ''])[1].split(/[,;]/), V = list.map(variableIn);
+        if (!V.length || V.some((v) => !v))
+            return null;
+        const as = (t) => V.reduce((q, v) => put(q, v.v, unknown(v.v)), t);
+        return { args: f === 'solve2' ? args.map(as) : [as(F), as(args[1])], order: false };
+    }
+    let out = args.slice(), order = false, at = AT[f];
+    if (f === 'integrate' && args.length === 2) {
+        const V = variableIn(args[1]);
+        if (!V)
+            return null;
+        if (V.v === 'x' && uses(F, 'x'))
+            return { args: [F], order: false };
+        out = [F, ' undefined', ' undefined', ' ' + V.v];
+    }
+    else if (n && args.length >= n + 2 && args.length <= (f === 'limit' ? 4 : n + 2) && variableFirst(F, args, n)) {
+        out = [F].concat(args.slice(2, 2 + n), args[1], args.slice(2 + n));
+        order = true;
+    }
+    if (f === 'limit' && args.length === 2 && !uses(F, 'x')) {
+        const l = ['y', 'z', 'n'].find((v) => uses(F, v)) || (/\\\p{L}/u.exec(F) || [''])[0];
+        if (l)
+            return readCall(f, [F, args[1], ' ' + l]);
+    }
+    const V = variableIn(out[at]);
+    if (!V)
+        return null;
+    if (f === 'replace' && !uses(F, V.v))
+        return null;
+    out[0] = put(F, V.v, unknown(V.v));
+    out[at] = put(out[at], V.v, unknown(V.v));
+    return { args: out, order };
+}
+const WHERE = /^([\s\S]*?[^\p{L}\p{N}_])where\s+([\s\S]+)$/u, GIVEN = /^(\s*)(\\?[\p{L}_][\p{L}\p{N}_]*)(\s*=(?!=)[\s\S]*)$/u;
+function readWhere(s) {
+    const m = WHERE.exec(s);
+    if (!m)
+        return s;
+    let f = m[1];
+    const parts = m[2].split(/(,|(?<![\p{L}\p{N}_])and(?![\p{L}\p{N}_]))/u).map((p, i) => {
+        const g = i % 2 ? null : GIVEN.exec(p), V = g && variableIn(g[2]);
+        if (!g || !V || !uses(f, V.v))
+            return p;
+        f = put(f, V.v, unknown(V.v));
+        return g[1] + unknown(V.v) + g[3];
+    });
+    return f + 'where ' + parts.join('');
+}
+function readCalls(s) {
+    const read = [];
+    let t = String(s == null ? '' : s);
+    const end = (q) => ({ expr: q.includes('where') ? readWhere(q) : q, read });
+    if (!/[,;]/.test(t))
+        return end(t);
+    const at = Array.from(t.matchAll(CALL)).filter((m) => !/[\p{L}_\\]/u.test(t.charAt(m.index - 1)) || factors(/[\p{L}_]*$/u.exec(t.slice(0, m.index))[0] + m[1], '(') > 0);
+    for (const m of at.reverse()) {
+        const from = m.index + m[0].length, end = closeOf(t, from - 1), stop = end < 0 ? t.length : end;
+        const args = argsOf(t.slice(from, stop));
+        const r = args.length > 1 ? readCall(m[1], args) : null;
+        if (!r)
+            continue;
+        if (r.order)
+            read.push(m[1]);
+        const now = r.args.join(',');
+        t = t.slice(0, from) + now + t.slice(stop);
+    }
+    return end(t);
+}
+function apart(s) {
+    const t = String(s == null ? '' : s);
+    if (!/[yz]\p{L}{2}/u.test(t))
+        return t;
+    return scan(t).map((k) => {
+        const w = t.slice(k.a, k.b), n = k.k === 'name' && t[k.a - 1] !== '\\' ? factors(w, t[k.b] || '') : 0;
+        return n && /^[xyzπei]*[yz]$/.test(w.slice(0, n)) && !(w[n - 1] === 'z' && w.slice(n) === 'cos') ? w.slice(0, n) + ' ' + w.slice(n) : w;
+    }).join('');
+}
+return Object.freeze({ placesOf, uses, putAll, put, variableIn, readCalls, apart });
+})();
 })();

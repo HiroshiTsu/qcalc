@@ -290,8 +290,6 @@
   // the names an expression defines ("x = 5", "x := 5", "f(x) := x^2") and whether it uses a name or ans
   const defName = (e) => QalcCore.lex.defName(e); // ((2.2.1, T2b) moved as it was to the core (lex.defName): lex.usesText reads it too
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  // ((2.2.1, SL-6) also right after a number: the k of 2k, not of x2k)
-  const usesName = (e, name) => new RegExp(escRe(name) + '(?![\\p{L}\\p{N}_])(?<![\\p{L}_][\\p{L}\\p{N}_]*' + escRe(name) + ')', 'u').test(e || '');
   // ((2.2.1 stage 4, K7) ans, ans2 … of an expression as the core reads them (QalcCore.lex: not in a text)
   const ansUses = (e) => QalcCore.lex.ansIn(e);
   // ((2.2.1, T2b, the owner's decision of 12-22) what line i uses: the core's reading of its text and the engine's, asked when the line was

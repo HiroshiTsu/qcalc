@@ -343,7 +343,7 @@
   }
   // the variable of a function written without one (integrate(f, 0, 1), sum(f, 1, n), solve(f = 0) …), as f writes it (\t with its
   // backslash), or null when it is not sure: for the checks of the page, the same one as the text for Giac has
-  const written = (v, f) => (v && new RegExp('\\\\' + v + '(?![A-Za-z0-9_])').test(f) ? '\\' + v : v);
+  const written = (v, f) => (v && f.includes('\\' + v) ? '\\' + v : v); // ((2.2.1) also the \t of \tx, t times x)
   function variable(f) {
     try { return written(freeLetter(read(plain(f))), f); } catch (e) { if (!(e instanceof NoRead)) throw e; }
     return null;
@@ -444,7 +444,7 @@
     return all ? 'verified' : 'unknown';
   }
   async function transformIs(f, t, F, s, ask) {
-    const put = (text, x, v) => text.replace(new RegExp('(?<![A-Za-z0-9_])' + x + '(?![A-Za-z0-9_])', 'g'), '(' + v + ')');
+    const put = (text, x, v) => text.replace(new RegExp('(?<![A-Za-z0-9_])' + x + '(?![A-Za-z0-9_])', 'g'), '(' + v + ')'); // var-ok: Giac's own text, with every * written
     let k = 0;
     for (const c of new Set((f + ' ' + F).match(/(?<![A-Za-z0-9_])[A-Za-z](?![A-Za-z0-9_])/g) || [])) {
       if (c === t || c === s || c === 'e' || c === 'i') continue;
