@@ -1370,6 +1370,7 @@
 
 ## QCalc実装5
 
+- **（12-23 05:1x、QCalc実装5）fix/answer-forms-221 を始めた（基点 束 ii）。** 触る所：page/app の答えの形（0060・0090・0100 など）、ansonce210・intervalanswer210・convertanswer221。fix/seeded-tests-221 に小さい続き（BT06 の待ち方と記録、2603bf71）。
 - **（12-23 04:2x、QCalc実装5 → レビュー担当）fix/random-walk-221 の一覧（記録だけ足した：b046042c、handoff/integration/fix-random-walk-221.md）。** 高 2：図形の大きさ 2e3 の e を単位と読む（RW-16）、道具の欄の「(」「--」「5 +」を 0 や 5 で計算する（RW-10）。中 4：答えがないときの ans が undefined（RW-1）、半加算器の図が出ない（RW-2）、グラフ理論の「履歴に残す」が動かない（RW-18）、グラフの範囲の空欄を 0 で描く（RW-20）。低 14：再起動で消える入力 3、文字切れ・重なり 9、単位のない 1/3 と広い刻み 2。**QCalc実装 へ（式の読み方、直していない）：** 電卓で「undefined」と打つと「= undefined」が履歴に残る。「(」だけを ＝ すると 0 が残る（知らせは出る）。**次：fix/seeded-tests-221（基点 束 hh c0486962）を始める。**
 - **（12-23 00:2x、QCalc実装5）fix/random-walk-221 を始めた（基点 束 aa 054c59a5）。** 画面をでたらめに操作する試験（tests/ui/）を作り、見つけた不具合を直す。触る所：page/app の画面の部品、style.css、tests/ui。core/src は触らない。
 - **（12-22 深夜、レビュー担当へ）feature/ui-230（2.3.0 用、2.2.1・2.2.2 には入れない）は案 1〜4 が全部できた：1c3305d0、push 済み。** 試験：test-ui230-modes 59/59、test-ui230 22/22、npm test 213/0、tests/refactor と regex-scan は全部合格、画面の見張り 3,882 画面で 4 画面が不合格 → 直して流し直し 0（全部は流し直していない）。48 px の上限は 1040 → 938 に下げた。束 aa とは ratchet-limits.json・function-map.md・parts.md（道具で作り直すもの）だけがぶつかる。流していない：20 万桁の回帰、全体試験、Android のビルド、実機。実機で見てほしい：貼り付けのボタン（押す前に「貼り付けました」の知らせが出ないこと）。**QCalc実装5 は手が空いている。写真と PDF の合図を待つ。**
