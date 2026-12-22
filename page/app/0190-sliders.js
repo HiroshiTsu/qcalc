@@ -844,6 +844,7 @@
     const cb = curvesBox();
     if (cb && !P.series.length) { x0 = cb.x0; x1 = cb.x1; }
     P.dataX = isFinite(x0) ? [x0, x1] : null;
+    P.rangeText = [String(min), String(max)]; // (the range asked for, as it is typed: 1/3)
     P.legend.textContent = '';
     for (const q of P.items || []) {
       const s = q.kind === 'fx' ? P.series[P.exprs.indexOf(q.f)] : null;

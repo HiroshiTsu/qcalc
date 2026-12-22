@@ -7845,11 +7845,11 @@
   }
   // whether the number shown (the last of "= 9π/100 m² ≈ 0.282743 m²"; the words in brackets after it left out) is the value, to a unit of its last digit
   async function sameAsShown(value, text) {
-    const t = String(text).split(/(?:^|\s)[=≈]\s/).pop().replace(/[\u202f\u2009]/g, '').replace(/\s*[(（][^()（）]*[)）]$/, '').trim();
-    const m = /^([−-]?\d+(?:\.(\d+))?)(?:E([−-]?\d+))?(?![\d.])([^\d+*/^(]*)$/.exec(t);
+    const t = String(text).split(/(?:^|\s)[=≈]\s/).pop().replace(/[\u202f\u2009]/g, '').replace(/(?:\s+\(|（)[^()（）]*[)）]$/, '').trim();
+    const m = /^([−-]?\d+(?:\.(\d+))?)(?:E([−-]?\d+))?(?![\d.])(?:$| ?([\p{L}°%‰][^+=≈]*)$)/u.exec(t); // regex-ok: an answer shown, not an expression (a unit after it: m/s², J/(kg·K), K^−1)
     if (!m) return !/\d\.\d/.test(t); // (an exact form: 4440π mm³)
-    const e = (m[3] || '0').replace('−', '-'), unit = m[4].trim();
-    const r = await lineAgain(`abs((${value}) − (${t})) ≤ 1.01 × 10^(${e} − ${(m[2] || '').length}) ${unit}`, engineOpts.value({ approx: 'approx', precision: 30 }), 3000);
+    const e = (m[3] || '0').replace('−', '-'), unit = m[4] ? ' × (1 ' + m[4].trim() + ')' : '';
+    const r = await lineAgain(`abs((${value}) − (${t})) ≤ 1.01 × 10^(${e} − ${(m[2] || '').length})${unit}`, engineOpts.value({ approx: 'approx', precision: 30 }), 3000);
     return !!r && r.ok && !r.timeout && /^(true|1)$/.test(String(r.result).trim());
   }
   // ((HL-1) whether the decimal of line h is exact: a line worked out here (h.prec), ≈, whose value is a decimal other than the one shown (shown
@@ -13783,6 +13783,7 @@
     const cb = curvesBox();
     if (cb && !P.series.length) { x0 = cb.x0; x1 = cb.x1; }
     P.dataX = isFinite(x0) ? [x0, x1] : null;
+    P.rangeText = [String(min), String(max)]; // (the range asked for, as it is typed: 1/3)
     P.legend.textContent = '';
     for (const q of P.items || []) {
       const s = q.kind === 'fx' ? P.series[P.exprs.indexOf(q.f)] : null;
@@ -15209,8 +15210,11 @@
     if (P.dataX) {
       // the part of the graph on the screen (the values reach further than the screen after moving it)
       const v = P.view || {}, lo = Math.max(P.dataX[0], isFinite(v.x0) ? v.x0 : -Infinity), hi = Math.min(P.dataX[1], isFinite(v.x1) ? v.x1 : Infinity);
-      view = { lo: +lo.toPrecision(6), hi: +hi.toPrecision(6) };
-      if (view.hi > view.lo) real = await realParts(g ? [f.expr, g.expr] : [f.expr], engineNum(view.lo), engineNum(view.hi), view.lo, view.hi);
+      // ((2.2.1, GR-22) an end of the range drawn as it was typed (1/3); an end of the screen with 6 digits. Until then both had 6: from 0 to 1/3 the
+      // area and the solid were worked out to 0.333333)
+      const end = (x, i) => (P.rangeText && x === P.dataX[i] ? { n: x, t: P.rangeText[i] } : { n: +x.toPrecision(6), t: engineNum(+x.toPrecision(6)) }), p = end(lo, 0), q = end(hi, 1);
+      view = { lo: p.n, hi: q.n, a: p.t, b: q.t };
+      if (view.hi > view.lo) real = await realParts(g ? [f.expr, g.expr] : [f.expr], view.a, view.b, view.lo, view.hi);
       if (!U.pairGen.current(seq) || U.f1.value !== String(P.series.indexOf(f))) return;
       if (real && real.clipped) {
         const span = P.view ? Math.abs(P.view.y1 - P.view.y0) : 1;
@@ -15238,7 +15242,7 @@
     let lo = null, hi = null;
     if (pts.length >= 2) { lo = pts[0].text; hi = pts[pts.length - 1].text; }
     else if (real && real.clipped && real.parts.length) { lo = String(real.parts[0].a); hi = String(real.parts[real.parts.length - 1].b); }
-    else if (view) { lo = String(view.lo); hi = String(view.hi); }
+    else if (view) { lo = view.a; hi = view.b; }
     // (VR01) only into a field the person has not changed since this search began
     if (lo !== null && U.typed.a === typed0.a) U.a.value = toDisplay(lo);
     if (hi !== null && U.typed.b === typed0.b) U.b.value = toDisplay(hi);
@@ -32376,11 +32380,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const target = F[4].find((x) => x[0] === f), name = target[1] + '（' + PVn[target[2]] + '）';
         const unitShown = res.pr.unit ? ' ' + res.pr.unit : '';
         const value = sigRound(res.pr.num, res.nd) + unitShown;
-        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet({ title: name, expr: res.expr, engine: (res.pr.approx ? '≈ ' : '= ') + res.pr.shown, value: { asShown: 'the digits chosen for the formulas' } })); // ((2.2.1, PF-1) the engine's text, said so: with "," set 0.048 m was read as shown and kept as 48 m)
+        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet({ title: name, expr: res.expr, engine: (res.pr.approx ? '≈ ' : '= ') + res.pr.shown, value: { ask: res.expr, near: true } })); // ((2.2.1, PF-1) the engine's text, said so: with "," set 0.048 m was read as shown and kept as 48 m)
         main.append(el('span', { class: 'geo-name' }, JA ? name : target[1] + ' (' + PVn[target[2]] + ')', el('small', { text: trf('t.significant-digits-as-the.bc50c1', '{0} significant digits, as the values typed', '有効数字 {0} 桁（入れた値に合わせて）', res.nd) })), el('span', { class: 'geo-val', text: target[1] + ' = ' + value }));
         main.dataset.value = value;
         outs.append(main, el('div', { class: 'tool-acts' },
-          tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す') }, () => { keepResult({ expr: res.expr, engine: (res.pr.approx ? '≈ ' : '= ') + res.pr.shown, value: { asShown: 'the digits chosen for the formulas' } }); reviewMoment('tool'); }),
+          tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す') }, () => { keepResult({ expr: res.expr, engine: (res.pr.approx ? '≈ ' : '= ') + res.pr.shown, value: { ask: res.expr, near: true } }); reviewMoment('tool'); }),
           tapButton({ class: 'btn', text: tr('t.copy.af74f7', 'Copy', 'コピー') }, () => { copyText(ungroupText(value)); reviewMoment('tool'); })));
         const row = (n, v, cls) => { const r = el('div', { class: 'geo-row phys-row' + (cls ? ' ' + cls : '') }, el('span', { class: 'geo-name', text: n }), el('span', { class: 'geo-val', text: v })); outs.append(r); return r; };
         row(tr('t.the-formula-for-it.c67f60', 'The formula for it', '変形した式'), F[5][f][0]);
@@ -32455,11 +32459,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!r.ok || r.timeout || err || !r.result || /solve\(/.test(r.result)) { msg.textContent = (err && localMessage(err.text)) || tr('t.the-engine-could-not-solve.ff7a4d', 'The engine could not solve it for this quantity', 'この量についてエンジンで解けませんでした'); return; }
         outs.hidden = false;
         const shown = String(r.result).replace(/^[≈=]\s*/, '');
-        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet({ title: o.find, expr, engine: (r.approx ? '≈ ' : '= ') + shown, value: { asShown: 'the digits chosen for the formulas' } })); // (PF-1)
+        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet({ title: o.find, expr, engine: (r.approx ? '≈ ' : '= ') + shown, value: { ask: expr, near: true } })); // (PF-1)
         main.append(el('span', { class: 'geo-name', text: o.find }), el('span', { class: 'geo-val', text: o.find + ' = ' + groupText(displayText(shown)) }));
         main.dataset.value = shown;
         outs.append(main, el('div', { class: 'tool-acts' },
-          tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す') }, () => { keepResult({ expr, engine: (r.approx ? '≈ ' : '= ') + shown, value: { asShown: 'the digits chosen for the formulas' } }); reviewMoment('tool'); }),
+          tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す') }, () => { keepResult({ expr, engine: (r.approx ? '≈ ' : '= ') + shown, value: { ask: expr, near: true } }); reviewMoment('tool'); }),
           tapButton({ class: 'btn', text: tr('t.copy.af74f7', 'Copy', 'コピー') }, () => { copyText(ungroupText(shown)); reviewMoment('tool'); })));
         if (r.units && r.units.dim) outs.append(el('div', { class: 'geo-row phys-row' }, el('span', { class: 'geo-name', text: tr('t.units.127482', 'Units', '単位の確かめ') }), el('span', { class: 'geo-val', text: dimText(r.units.dim) + (quantityName(r.units.dim) ? tr('t.x.d21048', ' (', '（') + quantityName(r.units.dim) + tr('t.x.e7064f', ')', '）') : '') })));
         if (r.mismatch) msg.textContent = mismatchNote(r.mismatch);

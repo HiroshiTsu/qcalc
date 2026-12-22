@@ -721,11 +721,11 @@
   }
   // whether the number shown (the last of "= 9π/100 m² ≈ 0.282743 m²"; the words in brackets after it left out) is the value, to a unit of its last digit
   async function sameAsShown(value, text) {
-    const t = String(text).split(/(?:^|\s)[=≈]\s/).pop().replace(/[\u202f\u2009]/g, '').replace(/\s*[(（][^()（）]*[)）]$/, '').trim();
-    const m = /^([−-]?\d+(?:\.(\d+))?)(?:E([−-]?\d+))?(?![\d.])([^\d+*/^(]*)$/.exec(t);
+    const t = String(text).split(/(?:^|\s)[=≈]\s/).pop().replace(/[\u202f\u2009]/g, '').replace(/(?:\s+\(|（)[^()（）]*[)）]$/, '').trim();
+    const m = /^([−-]?\d+(?:\.(\d+))?)(?:E([−-]?\d+))?(?![\d.])(?:$| ?([\p{L}°%‰][^+=≈]*)$)/u.exec(t); // regex-ok: an answer shown, not an expression (a unit after it: m/s², J/(kg·K), K^−1)
     if (!m) return !/\d\.\d/.test(t); // (an exact form: 4440π mm³)
-    const e = (m[3] || '0').replace('−', '-'), unit = m[4].trim();
-    const r = await lineAgain(`abs((${value}) − (${t})) ≤ 1.01 × 10^(${e} − ${(m[2] || '').length}) ${unit}`, engineOpts.value({ approx: 'approx', precision: 30 }), 3000);
+    const e = (m[3] || '0').replace('−', '-'), unit = m[4] ? ' × (1 ' + m[4].trim() + ')' : '';
+    const r = await lineAgain(`abs((${value}) − (${t})) ≤ 1.01 × 10^(${e} − ${(m[2] || '').length})${unit}`, engineOpts.value({ approx: 'approx', precision: 30 }), 3000);
     return !!r && r.ok && !r.timeout && /^(true|1)$/.test(String(r.result).trim());
   }
   // ((HL-1) whether the decimal of line h is exact: a line worked out here (h.prec), ≈, whose value is a decimal other than the one shown (shown

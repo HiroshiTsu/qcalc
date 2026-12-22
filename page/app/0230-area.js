@@ -255,8 +255,11 @@
     if (P.dataX) {
       // the part of the graph on the screen (the values reach further than the screen after moving it)
       const v = P.view || {}, lo = Math.max(P.dataX[0], isFinite(v.x0) ? v.x0 : -Infinity), hi = Math.min(P.dataX[1], isFinite(v.x1) ? v.x1 : Infinity);
-      view = { lo: +lo.toPrecision(6), hi: +hi.toPrecision(6) };
-      if (view.hi > view.lo) real = await realParts(g ? [f.expr, g.expr] : [f.expr], engineNum(view.lo), engineNum(view.hi), view.lo, view.hi);
+      // ((2.2.1, GR-22) an end of the range drawn as it was typed (1/3); an end of the screen with 6 digits. Until then both had 6: from 0 to 1/3 the
+      // area and the solid were worked out to 0.333333)
+      const end = (x, i) => (P.rangeText && x === P.dataX[i] ? { n: x, t: P.rangeText[i] } : { n: +x.toPrecision(6), t: engineNum(+x.toPrecision(6)) }), p = end(lo, 0), q = end(hi, 1);
+      view = { lo: p.n, hi: q.n, a: p.t, b: q.t };
+      if (view.hi > view.lo) real = await realParts(g ? [f.expr, g.expr] : [f.expr], view.a, view.b, view.lo, view.hi);
       if (!U.pairGen.current(seq) || U.f1.value !== String(P.series.indexOf(f))) return;
       if (real && real.clipped) {
         const span = P.view ? Math.abs(P.view.y1 - P.view.y0) : 1;
@@ -284,7 +287,7 @@
     let lo = null, hi = null;
     if (pts.length >= 2) { lo = pts[0].text; hi = pts[pts.length - 1].text; }
     else if (real && real.clipped && real.parts.length) { lo = String(real.parts[0].a); hi = String(real.parts[real.parts.length - 1].b); }
-    else if (view) { lo = String(view.lo); hi = String(view.hi); }
+    else if (view) { lo = view.a; hi = view.b; }
     // (VR01) only into a field the person has not changed since this search began
     if (lo !== null && U.typed.a === typed0.a) U.a.value = toDisplay(lo);
     if (hi !== null && U.typed.b === typed0.b) U.b.value = toDisplay(hi);
