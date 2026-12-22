@@ -26,7 +26,7 @@ const KNOWN = JSON.parse(fs.readFileSync(path.join(__dirname, 'known.json'), 'ut
 
 // ---------------------------------------------------------------- the readers
 const ASSETS = path.join(ROOT, 'app/assets');
-const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeJa, normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, readForms: QalcCore.forms.readForms, gammas: QalcCore.forms.gammas, functions: QalcCore.functions, useDefined: QalcCore.symbols.useDefined };', {});
+const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeJa, normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, readForms: QalcCore.forms.readForms, symbols: QalcCore.symbols.readSymbols, gammas: QalcCore.forms.gammas, functions: QalcCore.functions, useDefined: QalcCore.symbols.useDefined };', {});
 const W = { window: {} };
 vm.createContext(W);
 for (const f of ['qalc-core.js', 'mathview.js', 'mltex.js']) vm.runInContext(fs.readFileSync(path.join(ASSETS, f), 'utf8'), W);
@@ -67,9 +67,9 @@ const clear = (made) => {
 };
 function asAbs(made) {
   let s = made;
-  for (let m; (m = /( *)⟦([^⟦⟧]*)⟧((?:[²³⁻¹]|\^ ?(?:-?(?:\d+|x)|\((?:[^()⟦⟧]|\([^()⟦⟧]*\))*\)))*)/.exec(s));) {
-    const before = s.slice(0, m.index), own = takes(before);
-    s = before + (own ? '(abs(' + m[2] + ')' + m[3] + ')' : m[1] + '(abs(' + m[2] + '))' + m[3]) + s.slice(m.index + m[0].length);
+  for (let m; (m = /( *)⟦([^⟦⟧]*)⟧((?:[²³⁻¹]|\^ ?(?:-?(?:\d+|x)|\((?:[^()⟦⟧]|\([^()⟦⟧]*\))*\)))*)(!*)/.exec(s));) {
+    const before = s.slice(0, m.index), own = takes(before), root = /[√∛∜]\s*$/.test(before); // (D-137: ln|x|! is ln(|x|!), √|x|! (√|x|)!)
+    s = before + (own ? '(abs(' + m[2] + ')' + m[3] + (root ? ')' + m[4] : m[4] + ')') : m[1] + '(abs(' + m[2] + '))' + m[3] + m[4]) + s.slice(m.index + m[0].length);
   }
   return s;
 }
@@ -77,7 +77,7 @@ function asAbs(made) {
 const READERS = {
   drawn: (t) => { let d = null; try { d = drawn(t); } catch (e) { return null; } return d === null || refused(d) ? null : { expr: forEngine(d), as: d }; },
   // (GC-1) what the page works out before the engine (gcd and lcm of numbers) against the engine alone (after readForms): 2 gcd(12, 8) was sent as 2 4
-  asked: (t) => (/gcd|lcm/.test(t) && !/sum|product/.test(t) ? { expr: page.gammas(page.readForms(page.normalizeExpr(t))) } : null),
+  asked: (t) => (/gcd|lcm/.test(t) && !/sum|product/.test(t) ? { expr: page.gammas(page.readForms(page.symbols(page.normalizeExpr(t)))) } : null),
   // ((2.2.1, AB-1) |x| written abs(x) by the marks the expression was made with: √|-16| was √0 − 16. After a root or a name it is its operand with its power)
   bars: (t, made) => (made.includes('⟦') && clear(made) ? {
     expr: forEngine(asAbs(made)), as: asAbs(made) } : null),

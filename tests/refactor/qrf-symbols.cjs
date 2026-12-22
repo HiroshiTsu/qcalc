@@ -46,10 +46,10 @@ const check = (id, name, ok, detail) => { if (ok) passed++; else failed++; conso
   }
   // QRF-47 (the page: symbolNote, in German with the decimal comma)
   {
-    const de = pageVm(root, 'de-DE', 'comma', 'de', [], 'engineReady = true; userDefs = async () => ({ ok: true, variables: [], functions: [] }); window.qa = { symbolNote, normalizeExpr };');
-    const n = { beta: de.symbolNote('β(1,5)'), psi: de.symbolNote('ψ(1,5)'), not: de.symbolNote('¬(1≦2)'), sentBeta: de.normalizeExpr('β(1,5)'), sentPsi: de.normalizeExpr('ψ(1,5)') };
+    const de = pageVm(root, 'de-DE', 'comma', 'de', [], 'engineReady = true; userDefs = async () => ({ ok: true, variables: [], functions: [] }); window.qa = { symbolNote, normalizeExpr, engineForm };');
+    const n = { beta: de.symbolNote('β(1,5)'), psi: de.symbolNote('ψ(1,5)'), not: de.symbolNote('¬(1≦2)'), sentBeta: de.engineForm(de.normalizeExpr('β(1,5)')).expr, sentPsi: de.engineForm(de.normalizeExpr('ψ(1,5)')).expr };
     check('QRF-47', 'the note reads as the calculation: β(1,5) a letter times (1,5), ψ(1,5) digamma, ¬(1≦2) not (German, decimal comma)',
-      n.sentBeta === '\\β(1.5)' && /×/.test(n.beta) && !/beta/.test(n.beta) && n.sentPsi === 'digamma(1.5)' && /digamma/.test(n.psi) && /„nicht“|nicht/.test(n.not) && !/Bits/.test(n.not), n);
+      n.sentBeta === '\\β*(1.5)' && /×/.test(n.beta) && !/beta/.test(n.beta) && n.sentPsi === 'digamma(1.5)' && /digamma/.test(n.psi) && /„nicht“|nicht/.test(n.not) && !/Bits/.test(n.not), n);
   }
   // QRF-31 and QRF-37: the tool of sets, each case in a process of its own with a time limit
   const sets = (x) => { const r = spawnSync(process.execPath, [path.join(__dirname, 'qrf-sets-case.cjs'), root, x], { encoding: 'utf8', timeout: 5000 });

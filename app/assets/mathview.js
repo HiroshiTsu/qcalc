@@ -786,7 +786,7 @@
         case 'call': return called(n, a);
         case 'pow': return power(n);
         case 'post': return { t: 'post', op: { arcmin: '′', arcsec: '″' }[n.op] || n.op, a: at(7)(n.x), tk: sign(n.x.b, n.b) };
-        case 'not': if (UNK || !letter(text[a] || '¬')) break; return { t: 'imul', a: { t: 'id', v: 'not', tk: tok(a, a + 3, 'id', 'not') }, b: at(2)(n.x) }; // (as typed; the textbook input has no not)
+        case 'not': { if (UNK) break; const w = text.slice(a, a + 3) === 'not' ? 'not' : text[a]; return { t: 'imul', a: { t: 'id', v: w, tk: tok(a, a + w.length, 'id', w) }, b: at(2)(n.x) }; } // (as typed; the textbook input has no not)
         case 'neg': return { t: 'neg', e: at(leads(n.x) ? 6 : 4)(n.x), tk: tok(a, a + 1, 'op', '−') };
         case 'range': { const l = at(7)(n.l), tk = sign(n.l.b, n.r.a), r = at(7)(n.r); return two('bin', '±', l, n.op === '±%' ? { t: 'post', op: '%', a: r, tk: sign(n.r.b, n.b) } : r, tk); }
         case 'prod': return product(n);
@@ -806,10 +806,10 @@
           return two('bin', n.op, l, at(2)(r), sign(q.b, r.a));
         }, at(2)(n.x[0]));
         case 'to': {
-          const u = window.QalcCore.tree.parse(n.to, true), i = text.length - n.to.length, x = at(1)(n.x);
-          return { t: 'conv', a: x, b: n.to === '' ? { t: 'hole' } : u.k === 'other' || u.k === 'refused' ? { t: 'str', v: n.to } : within(u, i), tk: sign(n.x.b, i) };
+          const u = window.QalcCore.tree.parse(n.to, true), m = /^\s*(?:to|→)\s*/.exec(text.slice(n.x.b)), i = m ? n.x.b + m[0].length : text.length - n.to.length, x = at(1)(n.x);
+          return { t: 'conv', a: x, b: n.to === '' ? { t: 'hole' } : /^[°′″'"]$/.test(n.to) ? { t: 'id', v: n.to, tk: tok(i, i + 1, 'id', n.to) } : u.k === 'other' || u.k === 'refused' ? { t: 'str', v: n.to } : within(u, i), tk: sign(n.x.b, i) };
         }
-        case 'where': return { t: 'where', a: at(1)(n.x), b: n.by.map(at(1)).reduce((l, r) => two('bin', 'and', l, r)), tk: sign(n.x.b, n.by[0].a) };
+        case 'where': return { t: 'where', a: at(n.x.k === 'to' ? 0 : 1)(n.x), b: n.by.map(at(1)).reduce((l, r) => two('bin', 'and', l, r)), tk: sign(n.x.b, n.by[0].a) };
         case 'define': {
           const h = /^(.*[^\s:=])\s*=$/.exec(n.head), u = h ? window.QalcCore.tree.parse(h[1]) : null, d = text.indexOf('=') + 1;
           if (!u || u.k === 'other' || u.k === 'refused') break;
