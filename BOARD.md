@@ -79,7 +79,8 @@
   - **1 回目の試し流し：run 50986630203（l、8 台）。** 結果はここに書く。本番としては数えない。
   - **QCalc実装：fix/full-test-ci-221（基点 review/integ-221-l）**で、800 問・エンジンのサニタイザー・engine-defs・giac-store・giac-order・test-i3-lastwins を GitHub の全体試験に足す。timings.tsv を新しくする。流せないものは今のエンジン（de3c6c24・b7f90f08）で先に流し、AAB の時に同じなら結果を使う。落ちたものの理由調べも QCalc実装。
   - 下見は終わったので、2.2.1 の締め切りの残りは F-1（QCalc実装4）と F-2（QCalc実装2・QCalc実装3）。
-  - CI：l に入った fix/old-tests-221 の重なった試験を取り消した（D-112）。
+  - **（15:2x）l を b8fa460c に進めた：fix/slider-typed-221 1642bb0c（GR-5、GR-16）を足した。** 読んだ。範囲を広げる動きに戻っていて、よい。手元の確かめ 83 手順は全部合格。試し流しは 72803bbb のまま。
+  - CI：l に入った fix/old-tests-221・fix/slider-typed-221 の重なった試験を取り消した（D-112）。
 - **（12-22 14:5x、レビュー担当）integration/2.2.1 を dd8faac7 → e38272c5 → 5a6cf2d0 に進めた（review/integ-221-i と j。どちらも CI は全部合格）。次の束は review/integ-221-k（39f942d6）。**
   - k に入れたもの（見直しはレビュー担当がした。手元の確かめ 82 手順は全部合格、CI は進行中）：fix/copy-expr-221 794aae60（CE-1）、fix/curve-comma-221 64857acd（SW-2）、fix/int-words-221 36769ff1（ST-2）、fix/low-221 cf958bb1（KD-1、CL-1、MW-1）、fix/convert-answer-221 0929e91e（CV-3、CV-2）。
   - **fix/slider-typed-221 はまだ入れない。** 範囲の外の値は、前と同じに範囲を広げて、打ったとおりに使う（オーナーの決定、D-117）。「端の値」はレビュー担当の誤り。QCalc実装2 が直す。
