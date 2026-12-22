@@ -17,7 +17,7 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
-- **（12-23 03:05、レビュー担当）束 gg：review/integ-221-gg（a5f52aaf）＝ ff ＋ fix/bars-nested-221 6f054983 ＋ fix/percent-args-221 1fa42e4f ＋ fix/integral-names-221 c9d1212c ＋ fix/letter-notice-221 922bd052 ＋ test/tree-more-221 47b48162 ＋ BR06 をほかの言語でも見る直し。次の枝の基点は gg。**
+- **（12-23 02:58、レビュー担当）束 gg：review/integ-221-gg（a5f52aaf）＝ ff ＋ fix/bars-nested-221 6f054983 ＋ fix/percent-args-221 1fa42e4f ＋ fix/integral-names-221 c9d1212c ＋ fix/letter-notice-221 922bd052 ＋ test/tree-more-221 47b48162 ＋ BR06 をほかの言語でも見る直し。次の枝の基点は gg。**
   - 手元の CI の段 90 のうち、不合格は 1 つ：tests/perf/long-runs.cjs（「diff(」「∏(」の長い並びで engineForm が遅い。別名の置き換えと合わせて出た）→ **QCalc実装3 ← fix/calls-linear-221（いちばん先）**。束 ff の CI の不合格は、変異の残り（gg で防いだ）と BR06（英語の文だけを見ていた）。
   - **番号の重なりを直した**：QCalc実装 の NG-23（betainc）→ **NG-30**、NG-24（psi²）→ **NG-31**、`p(r) := r^2 + r!` → **NG-32**。NG-23〜29 は QCalc実装4 の番号。次の新しい番号は NG-33 から。
   - 渡した仕事：**QCalc実装** ← fix/degree-compare-221（NG-27・28 高）、次に fix/forms-everywhere-221（NG-23・29・31）。**QCalc実装2** ← fix/bars-end-221（NG-22 高）、次に fix/date-textbook-221（NG-26、0xF e、5mod(7, 3) の表示）。**QCalc実装3** ← fix/calls-linear-221、次に fix/graph-bars-221（NG-24 高、VA-1、NG-32、NG-25）。**QCalc実装4** ← test/tree-settings-221（束 gg の差分の見直し、設定を変えた式の木、1,000 桁と 5,000 桁）。**QCalc実装5** ← fix/random-walk-221 の続き。
