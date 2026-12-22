@@ -5691,6 +5691,9 @@
   }
   // a form of a mode: m = { k, label, fields: [[key, label, default, { ph, multi, rows, mode, pick: [[value, label]], signs }]], ex: [[label, values]],
   // hint, input(v) (the input as a line of the history), compute: async (v, ctx) → { ans, sub, note, steps, blocks, table, answer, memo, copy } }
+  // the values of an example: a box that it does not name goes back to its first text. ((2.2.1, UI-3) until then it kept what the example before had
+  // put there: after the slerp of the quaternions the other four said "give the second axis"). A choice (the method of a sort) stays as chosen
+  const exampleOf = (m, vals) => Object.assign(Object.fromEntries(m.fields.filter((f) => !(f[3] && f[3].pick)).map((f) => [f[0], f[2]])), vals);
   function form(id, m, v0, onSave) {
     const ins = {}, rows = [];
     let run = () => { };
@@ -5751,7 +5754,7 @@
       for (const b of r.blocks || []) if (b) out.append(b);
       if (lk) { if (lkAll(lk).length) lightUp(lk); else lk = ''; }
     }, 250);
-    node.append(m.ex && m.ex.length ? exampleRow(m.ex, (vals) => { set(vals); run(); }) : '', ...rows,
+    node.append(m.ex && m.ex.length ? exampleRow(m.ex, (vals) => { set(exampleOf(m, vals)); run(); }) : '', ...rows,
       // ((2.2.1, FX-G) f(x) of the numerical tools: its log is log10, the calculator's log(x) the natural one: said under the fields)
       m.fx ? el('div', { class: 'form-hint', 'data-fxlog': '1', text: 'log = ' + T('t.common-logarithm-base-10.f827ff', 'Common logarithm (base 10)', '常用対数（底は 10）') }) : '', msg, out, m.hint ? el('div', { class: 'form-hint', text: m.hint }) : '');
     return { node, run, get, set: (v) => { set(v); run(); }, ins };
@@ -5873,7 +5876,7 @@
     return p;
   }
   window.QIT.h = { A: () => A, T, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, oneLine, svg, num, keep, kept,
-    toolPanel, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, numParts, numList,
+    toolPanel, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, numParts, numList, exampleOf,
     show, showN, form, modeTool, EXT };
 
   window.QIT.calc = function (kind, expr, api, dry) {
