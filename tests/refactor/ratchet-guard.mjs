@@ -100,6 +100,10 @@ const cases = [
   ['RG73', 'a new test of tests/refactor that reads the working folder (path.resolve(\'app/assets\')) (testTree, T4)', ['tests/refactor/guard-new.cjs', "'use strict';\nconst path = require('node:path');\nconst root = path.resolve('app/assets');\n"], 1],
   ['RG74', 'the same test taking its tree from tests/lib/tree.cjs (treeOf) → not counted', ['tests/refactor/guard-new.cjs', "'use strict';\nconst { treeOf } = require('../lib/tree.cjs');\nconst root = treeOf().at('app/assets');\n"], 0],
   ['RG75', 'a tool of the tests that reads no tree, marked // tree-ok: → not counted', ['tests/refactor/guard-tool.mjs', "// tree-ok: the guard's tool, it reads no tree\nexport const x = 1;\n"], 0],
+  // ((2.2.1, T8 of appendix D) the app's Java
+  ['RGJ1', 'Java: a catch with nothing in it, not even why (javaCatches, T6)', ['app/src/Guard.java', 'class Guard { void f() { try { g(); } catch (Exception e) {\n    }\n } void g() { } }\n'], 1],
+  ['RGJ2', 'Java: the same with why, and a time marked // clock-ok: → not counted', ['app/src/Guard.java', 'class Guard { long f() { try { g(); } catch (Exception e) {\n // (nothing to do)\n }\n return System.currentTimeMillis(); // clock-ok: a name\n } void g() { } }\n'], 0],
+  ['RGJ3', 'Java: the time of day for how long something takes (javaClock)', ['app/src-ar/Guard.java', 'class Guard { long f() {\n return System.currentTimeMillis() + 500;\n } }\n'], 1],
 ];
 // ((2.2.1, T3 of appendix C, M4) no number of cases to write again with each case: every id once, and at least FLOOR cases (raised on
 // purpose, not with each case added; two branches that each add cases no longer clash here)
@@ -122,9 +126,9 @@ const run = (id, what, change, want) => new Promise((done) => {
   const t = join(dir, id, 'tests', 'refactor');
   mkdirSync(t, { recursive: true });
   for (const f of readdirSync(join(root, 'tests', 'refactor'))) if (/\.(c|m)?js$/.test(f)) copyFileSync(join(root, 'tests', 'refactor', f), join(t, f));
-  // (a change: [file, text added at its end], or a list of them; a file of app/assets, or tests/… from the top of the copy, new or not)
+  // (a change: [file, text added at its end], or a list of them; a file of app/assets, or tests/… and app/… from the top of the copy, new or not)
   for (const [f, t] of change ? (Array.isArray(change[0]) ? change : [change]) : []) {
-    const p = f.startsWith('tests/') ? join(dir, id, f) : join(a, f);
+    const p = /^(tests|app)\//.test(f) ? join(dir, id, f) : join(a, f);
     mkdirSync(dirname(p), { recursive: true });
     writeFileSync(p, (existsSync(p) ? readFileSync(p, 'utf8') : '') + t);
   }

@@ -673,11 +673,34 @@ function testTree() {
     .map((f) => ({ what: f }));
 }
 
+// ((2.2.1, T8 of appendix D, fix/java-stop-221) the app's Java (app/src*), counted under "java": javaCatches, a catch with nothing in it, not
+// even why (T6: a failure taken as no answer; a comment in it says why it may be let go); javaClock, the time of day read
+// (System.currentTimeMillis: it jumps; SystemClock.elapsedRealtime or System.nanoTime for how long), or // clock-ok: <why>
+function javaFind(re, ok) {
+  const out = [];
+  const walk = (d) => {
+    for (const e of existsSync(d) ? readdirSync(d, { withFileTypes: true }).sort((x, y) => (x.name < y.name ? -1 : 1)) : []) {
+      const f = join(d, e.name);
+      if (e.isDirectory()) { walk(f); continue; }
+      if (!/\.java$/.test(e.name)) continue;
+      const text = readFileSync(f, 'utf8');
+      for (const m of text.matchAll(re)) {
+        const line = text.slice(0, m.index).split('\n').length, src = text.split('\n')[line - 1];
+        if (!/^\s*(\/\/|\*|\/\*)/.test(src) && !(ok && ok.test(src))) out.push({ line, what: e.name + ': ' + src.trim().slice(0, 100) });
+      }
+    }
+  };
+  for (const s of ['src', 'src-ar', 'src-billing', 'src-filament', 'src-gltfio']) walk(join(repo, 'app', s));
+  return out;
+}
+const javaCatches = () => javaFind(/\bcatch\s*\([^)]*\)\s*\{\s*\}/g);
+const javaClock = () => javaFind(/\bSystem\s*\.\s*currentTimeMillis\b/g, /\/\/\s*clock-ok:\s*\S/);
+
 // ((2.2.1, T3 of appendix C of handoff/plan/refactor-prevention-221.md, the owner 12-22 06:1x) the kinds of the ratchet in one table:
 // measure, the check, the summary and --update are made from it. They were five lists written by hand, and two branches that each
 // added a kind clashed in all five (M4). A new kind: one line here (and its function above); a third item names what it is counted
 // under (app.js when none).
-const APP_KINDS = [['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['rowLists', rowLists], ['numCompare', numCompare], ['exprRegex', exprRegex], ['testTree', testTree, 'tests']];
+const APP_KINDS = [['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['rowLists', rowLists], ['numCompare', numCompare], ['exprRegex', exprRegex], ['testTree', testTree, 'tests'], ['javaCatches', javaCatches, 'java'], ['javaClock', javaClock, 'java']];
 const KINDS = ['numbers', 'syntax', 'shared', 'stores', 'latest', 'clock', 'engine'].concat(APP_KINDS.map(([k]) => k), ['testTexts', 'texts', 'orphans', 'tools']);
 // (kinds that must be 0 everywhere; tools: written to the limits file never, as before)
 const ZERO = new Set(['syntax', 'stores', 'clock', 'tools', 'rowLists']);
