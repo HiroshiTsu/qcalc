@@ -140,6 +140,8 @@
     misfits: [],
     /** @type {null | (() => { nf: string, toEngine: (t: string) => string, toShown: (t: string) => string })} */
     form: null,
+    /** @type {(k: string, v: any, fmt: any) => any} */
+    typedIn: (k, v) => v,
     persist(k, v, asKept) {
       const e = store.saved.entry(k);
       if (!e || (!asKept && !store.saved.fits(k, v))) { store.misfits.push(k); try { console.warn('persist: ' + k + (e ? ' is not a ' + e.kind : ' is not registered')); } catch (err) { } }

@@ -74,9 +74,9 @@ function countValue(el, gen) {
             gen.next(); }
     });
 }
-function once(load) {
-    let p = null;
-    return () => {
+function once(load, rest) {
+    let p = null, failed = null, tries = 0;
+    const ask = () => {
         if (p)
             return p;
         let started;
@@ -89,6 +89,18 @@ function once(load) {
         const q = started.then((v) => v, (e) => { if (p === q)
             p = null; throw e; });
         p = q;
+        return q;
+    };
+    if (!rest)
+        return ask;
+    return () => {
+        if (failed && (tries >= rest.tries || rest.now() - failed.at < rest.wait))
+            return Promise.reject(failed.e);
+        if (p)
+            return p;
+        failed = null;
+        const q = ask();
+        q.catch((e) => { tries++; failed = { e, at: rest.now() }; });
         return q;
     };
 }

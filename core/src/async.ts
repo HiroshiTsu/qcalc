@@ -81,15 +81,26 @@ export function countValue(el: { value: string }, gen: Latest): void {
 /**
  * The load of something once: the function given is called at the first ask and its promise shared by every ask after it; when it
  * fails (rejects, or throws as it starts), the failure goes to those who asked, and the next ask calls it again.
+ * rest: one asked often (each line drawn): after a failure the next asks get the same failure for rest.wait ms, and after rest.tries
+ * failures always (LD-1: a script that failed to load once was never asked for again, until the app was closed).
  */
-export function once<T>(load: () => Promise<T>): () => Promise<T> {
-  let p: Promise<T> | null = null;
-  return (): Promise<T> => {
+export function once<T>(load: () => Promise<T>, rest?: { readonly tries: number; readonly wait: number; readonly now: () => number }): () => Promise<T> {
+  let p: Promise<T> | null = null, failed: { e: unknown; at: number } | null = null, tries = 0;
+  const ask = (): Promise<T> => {
     if (p) return p;
     let started: Promise<T>;
     try { started = Promise.resolve(load()); } catch (e) { return Promise.reject(e); }
     const q: Promise<T> = started.then((v) => v, (e) => { if (p === q) p = null; throw e; });
     p = q;
+    return q;
+  };
+  if (!rest) return ask;
+  return (): Promise<T> => {
+    if (failed && (tries >= rest.tries || rest.now() - failed.at < rest.wait)) return Promise.reject(failed.e);
+    if (p) return p;
+    failed = null;
+    const q = ask();
+    q.catch((e) => { tries++; failed = { e, at: rest.now() }; });
     return q;
   };
 }
