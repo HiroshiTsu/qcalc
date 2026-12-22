@@ -185,18 +185,24 @@
       return !!r && !r.bad && !r.del && r.g === (genSeen.get(k) || 0);
     } catch (e) { return false; }
   }
-  // the keys a reset or a data file changed, as they were (ru: the copy for Undo); the deletions first (room for the rest): true when
-  // all are held
+  // the keys a reset or a data file changed, as they were (ru: the copy for Undo); the deletions first (room for the rest). The keys that are not held:
+  // none when all are back
+  // ((2.2.1, fix/undo-defs-221, UD-c) once more when some are not, with those that are back taken out of the copy first (room for the rest)
   function putBackKeys(ru) {
-    const data = ru.data || {}, keys = Array.isArray(ru.keys) ? ru.keys.filter((k) => typeof k === 'string') : [];
-    const had = (k) => Object.prototype.hasOwnProperty.call(data, k);
+    const data = ru.data || {}, had = (k) => Object.prototype.hasOwnProperty.call(data, k);
+    const put = (keys) => keys.filter((k) => !had(k)).concat(keys.filter(had)).filter((k) => {
+      if (had(k)) store.persist(k, data[k], true); else store.del(k);
+      return !storeHeld(k, !had(k));
+    });
     return quietly(() => {
-      let ok = true;
-      for (const k of keys) if (!had(k)) { store.del(k); if (!storeHeld(k, true)) ok = false; }
-      for (const k of keys) if (had(k)) { store.persist(k, data[k], true); if (!storeHeld(k)) ok = false; }
-      return ok;
+      const keys = Array.isArray(ru.keys) ? ru.keys.filter((k) => typeof k === 'string') : [], left = put(keys);
+      if (!left.length || left.length === keys.length) return left;
+      store.persist(RESET_UNDO, keysLeft(ru, left));
+      return put(left);
     });
   }
+  // (the copy for Undo with the keys that are not back only)
+  const keysLeft = (ru, left) => Object.assign({}, ru, { keys: left, data: Object.fromEntries(Object.entries(ru.data || {}).filter((e) => left.indexOf(e[0]) >= 0)) });
   // the app ended while such a change was made (the mark still open): what was there before is put back before anything is read (the
   // history, the settings, the language); the variables and functions once the engine has started (resetPutBack, see resetUndo)
   let resetPutBack = null;
@@ -204,7 +210,7 @@
     const st = store.get(RESET_STEP, null);
     if (st && typeof st === 'object' && st.open) {
       const ru = store.get(RESET_UNDO, null);
-      if (ru && typeof ru === 'object' && ru.at === st.at) resetPutBack = Object.assign({}, ru, { held: putBackKeys(ru) }); // (held: RS-1, putBackLater)
+      if (ru && typeof ru === 'object' && ru.at === st.at) resetPutBack = Object.assign({}, ru, { left: putBackKeys(ru) }); // (left: RS-1, putBackLater)
       else store.del(RESET_STEP);
     }
   }
