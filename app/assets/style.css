@@ -977,6 +977,12 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
   .ptab { height: 22px; font-size: 12.5px; }
   .pages { margin-bottom: 5px; }
   .plot-wrap { height: 70vh; }
+  /* ((2.2.1, the owner's choice D) the graph on the right, in sight while the formulas, "Calculus", "Area and length", the solids and the
+     samples scroll on the left; 2D and 3D the same. Until then a phone on its side showed the fields and 40 px of the graph */
+  .plot-mode:not([hidden]) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 12px; align-items: start; }
+  .plot-mode > * { grid-column: 1; min-width: 0; }
+  .plot-mode > .plot-wrap { grid-column: 2; grid-row: 1 / span 60; position: sticky; top: 0; height: calc(100vh - 142px); min-height: 200px; }
+  .ranges3d { flex-wrap: wrap; gap: 0 14px; }
   .ranges3d { display: flex; gap: 14px; }
   .ranges3d .plot-range { flex: 1; min-width: 0; }
 }
@@ -3352,6 +3358,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-picks { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; min-width: 0; }
 .it-modes { margin-bottom: 12px; }
 .panel-body :is(.it-signs, .it-ex, .it-abar) + :is(.it-signs, .it-ex, .it-abar) { margin-top: 12px; } /* ((2.2.1, UI-01) two rows of chips one after the other: as far apart as two lines of one) */
+.it-mode-pick { flex: none; min-height: 48px; margin: 4px 0 10px; font-weight: 600; } /* ((2.2.1, C) the calculations of a tool with seven or more */
 .it-form[hidden] { display: none; }
 .it-ieee { font-family: ui-monospace, "Roboto Mono", monospace; overflow-wrap: anywhere; word-break: break-all; letter-spacing: .02em; }
 .it-ieee-s { color: #c62828; }

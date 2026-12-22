@@ -32,7 +32,7 @@ async function open(browser, BASE, C, o) {
   };
   // the mode chosen (its chip), then the answer waited for
   H.mode = async (k) => {
-    await page.evaluate((k) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const c = p.querySelector('.it-modes [data-k="' + k + '"]'); if (c) c.click(); }, k);
+    await page.evaluate((k) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const c = p.querySelector('.it-modes [data-k="' + k + '"]'), s = p.querySelector('.it-mode-pick'); if (c) c.click(); else if (s) { s.value = k; s.dispatchEvent(new Event('change', { bubbles: true })); } }, k); // ((2.2.1, C) seven or more: one choice
     await page.waitForSelector('.panel.open .it-form[data-mode="' + k + '"]:not([hidden])', { timeout: 10000 });
     await sleep(700);
     return H.state();

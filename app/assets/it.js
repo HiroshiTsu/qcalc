@@ -5742,19 +5742,23 @@
       let cur = modes.some((m) => m.k === sv.m) ? sv.m : modes[0].k;
       const vals = Object.assign({}, sv.v || {});
       const chips = el('div', { class: 'it-ex it-modes', role: 'tablist', 'aria-label': T('t.calculations.05d27d', 'Calculations', '計算') });
+      // ((2.2.1, the owner's choice C) seven calculations or more in one choice: up to 15 chips took six rows, and the answer was out of sight
+      const pick = modes.length >= 7 ? el('select', { class: 'it-in it-mode-pick', 'aria-label': T('t.calculations.05d27d', 'Calculations', '計算') }, ...modes.map((m) => el('option', { value: m.k, text: m.label }))) : null;
+      if (pick) pick.addEventListener('change', () => { A.vibrate(); showMode(pick.value); });
       const area = el('div');
       const built = {};
       const save = () => keep(id, { m: cur, v: vals });
       const showMode = (k, st) => {
         cur = k;
+        if (pick) pick.value = k;
         for (const c of chips.children) { const on = c.dataset.k === k; c.classList.toggle('on', on); c.setAttribute('aria-selected', String(on)); }
         if (!built[k]) { const m = modes.find((x) => x.k === k); built[k] = form(id, m, vals[k] || {}, (v) => { vals[k] = v; save(); }); area.append(built[k].node); }
         for (const kk of Object.keys(built)) built[kk].node.hidden = kk !== k;
         if (st) built[k].set(st); else built[k].run();
         save();
       };
-      for (const m of modes) chips.append(A.tapButton({ class: 'chip it-mode', type: 'button', role: 'tab', 'data-k': m.k, text: m.label }, () => showMode(m.k)));
-      p.body.append(el('div', { class: 'it-tool' }, modes.length > 1 ? chips : '', area));
+      if (!pick) for (const m of modes) chips.append(A.tapButton({ class: 'chip it-mode', type: 'button', role: 'tab', 'data-k': m.k, text: m.label }, () => showMode(m.k)));
+      p.body.append(el('div', { class: 'it-tool' }, pick || (modes.length > 1 ? chips : ''), area));
       p.showMode = showMode;
       p.setState = (st) => showMode(modes.some((m) => m.k === st.m) ? st.m : cur, st.v || null);
       p.mode = () => cur;
