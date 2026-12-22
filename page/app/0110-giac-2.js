@@ -860,6 +860,7 @@
     CF.timer = setTimeout(async () => {
       if (!engineReady) return;
       CF.nodes.res.textContent = '…';
+      if (await previewRefs(expr, CF.nodes, () => CF.gen.current(seq) && !!CF.id)) { revealResult(); return; } // ((2.2.1, FM-2) #n in a box
       const r = await Bridge.send('calc', { expr, opts: engineOpts(), timeout: 1500, max_chars: 20000 });
       if (!CF.gen.current(seq) || !CF.id) return;
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null, undone = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr) : '';
