@@ -354,7 +354,7 @@
   async function crossingsOver(f, g, a, b, lo, hi) {
     const C = P.areaCross;
     if (C && C.f === f && C.g === g && !C.steep && lo >= C.from && hi <= C.to) return C;
-    const r = await Bridge.send('plot', { exprs: g ? [f.expr, g.expr] : [f.expr], min: a, max: b, steps: 600, var: 'x', opts: sampleOpts(), timeout: 8000 });
+    const r = await Bridge.send('plot', { exprs: g ? [f.expr, g.expr] : [f.expr], min: a, max: b, steps: 600, var: 'x', opts: engineOpts.value({ grouping: false }), timeout: 8000 });
     if (!r.ok || !Array.isArray(r.series) || r.series.length !== (g ? 2 : 1)) return null;
     const F = Object.assign({ expr: f.expr }, r.series[0]), G = g ? Object.assign({ expr: g.expr }, r.series[1]) : null;
     // the height of the middle 90 % of f − g (a pole reaches far out of it)
