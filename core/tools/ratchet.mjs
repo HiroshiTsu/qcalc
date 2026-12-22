@@ -595,6 +595,24 @@ function results() {
   })(sf);
   return out;
 }
+// ((2.2.1, refactor/engine-opts-221, D-126) bareOpts: a request does not say what its answer is for. 0. In app.js: engineOpts() itself (only
+// engineOpts.value, .tool and .shown may use it, 0060), and { expr, …, opts: engineOpts.shown(…) }, an answer rounded by "Maximum decimal places",
+// without "// shown-only: <why>" on the line: its answer is only read on the screen, or it is the line itself
+function bareOpts() {
+  if (FILE !== 'app.js') return [];
+  const { sf, lines } = parse(FILE);
+  const out = [];
+  const add = (n) => out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.getText(sf).slice(0, 110) + ' in ' + ownerName(n, sf) });
+  (function walk(n, own) {
+    if (ts.isBinaryExpression(n) && /^engineOpts\.(value|tool|shown)$/.test(n.left.getText(sf))) own = true;
+    if (!own && ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'engineOpts') add(n);
+    if (ts.isPropertyAssignment(n) && n.name.getText(sf) === 'opts' && ts.isCallExpression(n.initializer) && n.initializer.expression.getText(sf) === 'engineOpts.shown'
+      && ts.isObjectLiteralExpression(n.parent) && n.parent.properties.some((p) => p.name && p.name.getText(sf) === 'expr')
+      && !SHOWN_ONLY.test(lines[sf.getLineAndCharacterOfPosition(n.getStart(sf)).line])) add(n);
+    ts.forEachChild(n, (c) => walk(c, own));
+  })(sf, false);
+  return out;
+}
 // ((2.2.1, refactor/result-value-221, D-126) mixedOpts: the settings of the calculator's own line, engineOpts(), with a part of the form of the answer
 // changed (base, notation, fraction) and not the decimal places (max_decimals): a value asked so is rounded by "Maximum decimal
 // places" (a formula of one's own was 4 for 3.5175, the memory kept 255.5 give or take 0.05). engineOpts.value({ … }), or with an answer that is
@@ -604,8 +622,9 @@ function mixedOpts() {
   const { sf, lines } = parse(FILE);
   const out = [];
   (function walk(n) {
-    if (ts.isCallExpression(n) && n.expression.getText(sf) === 'Object.assign' && n.arguments.length > 1 && ts.isCallExpression(n.arguments[0]) && /(^|\.)engineOpts$/.test(n.arguments[0].expression.getText(sf))) {
-      const props = n.arguments.slice(1).filter(ts.isObjectLiteralExpression).flatMap((o) => o.properties.filter((p) => p.name).map((p) => p.name.getText(sf)));
+    const shown = ts.isCallExpression(n) && /(^|\.)engineOpts\.shown$/.test(n.expression.getText(sf));
+    if (shown || (ts.isCallExpression(n) && n.expression.getText(sf) === 'Object.assign' && n.arguments.length > 1 && ts.isCallExpression(n.arguments[0]) && /(^|\.)engineOpts$/.test(n.arguments[0].expression.getText(sf)))) {
+      const props = n.arguments.slice(shown ? 0 : 1).filter(ts.isObjectLiteralExpression).flatMap((o) => o.properties.filter((p) => p.name).map((p) => p.name.getText(sf)));
       const l = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line;
       if (props.some((p) => /^(base|notation|fraction)$/.test(p)) && !props.includes('max_decimals') && !SHOWN_ONLY.test(lines[l])) out.push({ line: l + 1, what: n.getText(sf).slice(0, 110) + ' in ' + ownerName(n, sf) });
     }
@@ -802,11 +821,11 @@ const javaClock = () => javaFind(/\bSystem\s*\.\s*currentTimeMillis\b/g, /\/\/\s
 // under (app.js when none).
 // ((2.2.1, T8 of appendix D) the kinds counted in every script of QCalc's own, one count for each file: the limit of a script is its count
 // of 12-22 (ab9aecb1), made to go down as its faults are taken out; a new script starts at 0
-const SPREAD = [['latest', handSeq], ['clock', rawTime], ['engine', rawAsks], ['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['numCompare', numCompare], ['exprRegex', exprRegex], ['looseOpts', looseOpts], ['results', results], ['mixedOpts', mixedOpts]];
+const SPREAD = [['latest', handSeq], ['clock', rawTime], ['engine', rawAsks], ['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['numCompare', numCompare], ['exprRegex', exprRegex], ['looseOpts', looseOpts], ['results', results], ['mixedOpts', mixedOpts], ['bareOpts', bareOpts]];
 const APP_KINDS = [['rowLists', rowLists], ['testTree', testTree, 'tests'], ['javaCatches', javaCatches, 'java'], ['javaClock', javaClock, 'java']];
 const KINDS = ['numbers', 'syntax', 'shared', 'stores'].concat(SPREAD.map(([k]) => k), APP_KINDS.map(([k]) => k), ['testTexts', 'texts', 'orphans', 'tools']);
 // (kinds that must be 0 everywhere; tools: written to the limits file never, as before)
-const ZERO = new Set(['syntax', 'stores', 'tools', 'rowLists', 'results', 'mixedOpts']);
+const ZERO = new Set(['syntax', 'stores', 'tools', 'rowLists', 'results', 'mixedOpts', 'bareOpts']);
 // (0 in app.js, whatever the limits file says; a tool's script has its own limit)
 const ZERO_APP = new Set(['clock']);
 const NOT_WRITTEN = new Set(['tools']);

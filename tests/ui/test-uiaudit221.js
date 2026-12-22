@@ -11,7 +11,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 const lib = require('./lib-review210.js');
 const { audit } = require('./lib-ui-audit.js');
-const { GIAC, LOOKS, LOOK_SCREENS, STARTS, screens, home, LINES, sleep } = require('./lib-ui-screens.js');
+const { GIAC, LOOKS, LOOK_SCREENS, STARTS, screens, home, still, LINES, sleep } = require('./lib-ui-screens.js');
 const FILE = path.join(__dirname, 'ui-audit-limits.json');
 // (tap 1040 → 1067: Giac's four answers have limits since release-prep2-221; all of them are keys and fields of the calculator, seen at the same sizes on its other screens)
 const MOST = { wide: 0, cut: 2, dots: 68, over: 14, tap: 1067, color: 0, name: 0 };
@@ -75,6 +75,7 @@ async function walk(browser, cfg) {
     try {
       await home(H.page);
       if (await s.run(H) === false || s.quiet) continue;
+      await still(H.page);
       if (shots) await H.page.screenshot({ path: path.join(shots, cfg.replace(/[^\w.-]+/g, '-') + '_' + s.id + '.jpg'), type: 'jpeg', quality: 60 });
       a = await measure(H.page, { tap: s.tap !== false && !cfg.includes(':'), few: s.long, hist: s.id === 'calc' || /^hist-s/.test(s.id) });
     } catch (e) { R[s.id] = { error: String(e.message).split('\n')[0] }; continue; }
@@ -88,6 +89,7 @@ async function walk(browser, cfg) {
       if (m.url) { await G.page.goto(BASE + m.url); await sleep(1500); }
       if (m.run) await m.run(G);
       await sleep(600);
+      await still(G.page);
       if (shots) await G.page.screenshot({ path: path.join(shots, cfg.replace(/[^\w.-]+/g, '-') + '_' + id + '.jpg'), type: 'jpeg', quality: 60 });
       R[id] = await measure(G.page, { tap: !cfg.includes(':') });
       await G.ctx.close();

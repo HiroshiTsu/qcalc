@@ -1151,11 +1151,11 @@
     return job;
   }
   // the engine's values of several expressions (worked out as one vector): [{ re, im } or null]
-  const STEP_OPTS = () => Object.assign(engineOpts(), { approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', notation: 'auto', base: 10, angle: 'rad', complex: 'rect', max_decimals: -1 });
+  const STEP_OPTS = () => engineOpts.value({ approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', angle: 'rad', complex: 'rect' });
   // ((2.2.1, fix/steps-angle-221, ST-1) the settings the lines of the steps are kept in the history with: those of a derivative and of an integral
   // are written, and checked, in radians. Until then an integral's were worked out in degrees when degrees are set: ∫ sin(x) dx from 0 to π, whose
   // step says 2, was kept as −cos(π) − (−cos(0)) ≈ 0.0015
-  const stepKeepOpts = (job) => Object.assign(engineOpts(), job.kind === 'diff' || job.kind === 'int' ? { angle: 'rad' } : {});
+  const stepKeepOpts = (job) => engineOpts.shown(job.kind === 'diff' || job.kind === 'int' ? { angle: 'rad' } : {});
   function stepNum(s) {
     s = String(s || '').replace(/[−–]/g, '-').replace(/\s+/g, '');
     if (/^\(.*\)$/.test(s)) s = s.slice(1, -1);
@@ -1303,7 +1303,7 @@
     const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
     done.then(() => { stepGen.end(seq); sh.style.minHeight = ''; }); // await-ok: the sheet's own height, let go when its steps have ended
     // the engine's reading ("parsed": × and the parentheses written out), read again here
-    const r0 = await Bridge.send('calc', { expr: h.expr, opts: Object.assign(engineOpts(), { angle: 'rad' }), timeout: 4000 });
+    const r0 = await Bridge.send('calc', { expr: h.expr, opts: engineOpts.shown({ angle: 'rad' }), timeout: 4000 }); // shown-only: only its reading (parsed) is used
     if (!live()) return;
     const cmd = (r0 && r0.ok && r0.parsed && STEPS.command(r0.parsed, job.want)) || STEPS.command(h.expr, job.want);
     const built = cmd && STEPS.build(cmd);

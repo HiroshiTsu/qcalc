@@ -117,7 +117,7 @@
   }
   // a value worked out with other settings of the display, kept as a line of the history with a note
   async function keepWithOpts(expr, opts, note) {
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), opts), timeout: timeLimit() * 1000 });
+    const r = await Bridge.send('calc', { expr, opts: engineOpts.shown(opts), timeout: timeLimit() * 1000 }); // shown-only: the text of the line; its value is asked by keepResult
     const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
     if (!r.ok || !r.result || r.timeout || err) { toast(tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 2000); return; }
     // ((2.2.1, KS-1) in the engine's form, and with its value: with "," the line kept "0,125", two values, and #n × 1000 was [0  125000])
@@ -197,7 +197,7 @@
   // "Maximum decimal places" 2 they got 1/300 as 0. Only shown is in the decimal places set (vtShown)
   const vtAsk = (expr, opts) => Bridge.send('calc', { expr, opts, timeout: 4000 });
   async function vtShown(expr, r) {
-    const o = engineOpts(), q = o.max_decimals >= 0 ? await vtAsk(expr, o) : r; // num-ok: count
+    const o = engineOpts.shown(), q = o.max_decimals >= 0 ? await vtAsk(expr, o) : r; // num-ok: count
     return q && q.ok && q.result && !q.timeout ? q : r;
   }
   async function vtValue(f, x) {
@@ -553,7 +553,7 @@
     const seen = String(answer).split(/\s*(?:^|\n|\s)[=≈]\s*/).map((x) => x.trim()).filter(Boolean); // (each line of the answer)
     (async () => {
       for (const row of rows) {
-        const r = await Bridge.send('calc', { expr: row.expr, opts: Object.assign(engineOpts(), row.opts || {}), timeout: 3000 });
+        const r = await Bridge.send('calc', { expr: row.expr, opts: engineOpts.shown(row.opts || {}), timeout: 3000 }); // shown-only: a form of the answer, to read and copy
         if (!live()) return;
         const err = r.ok ? (r.messages || []).find((x) => x.type === 'error') : null;
         const shown = r.ok && r.result && !r.timeout && !err ? resultText(r).replace(/^= /, '') : '';
@@ -615,7 +615,7 @@
           }
           continue;
         }
-        const r = await Bridge.send('calc', { expr: row.expr, opts: Object.assign(engineOpts(), row.opts || {}), timeout: 3000 });
+        const r = await Bridge.send('calc', { expr: row.expr, opts: engineOpts.shown(row.opts || {}), timeout: 3000 }); // shown-only: a form of the answer, to read and copy
         if (!live()) return;
         const err = r.ok ? (r.messages || []).find((x) => x.type === 'error') : null;
         const shown = r.ok && r.result && !r.timeout && !err ? shownOf(r) : '';
@@ -635,7 +635,7 @@
   }
   // a small graph of f(x) from −10 to 10 (the engine's values); a tap opens the 2D graph
   async function detailGraph(box, fx, live) {
-    const r = await Bridge.send('plot', { exprs: [fx], min: '-10', max: '10', steps: 160, var: 'x', opts: engineOpts(), timeout: 3000 });
+    const r = await Bridge.send('plot', { exprs: [fx], min: '-10', max: '10', steps: 160, var: 'x', opts: engineOpts.shown(), timeout: 3000 });
     if (!live() || !r.ok || !Array.isArray(r.series) || !r.series[0]) return false;
     const s = r.series[0], ys = s.y.filter((y) => y !== null && isFinite(y)).sort((a, b) => a - b);
     if (ys.length < 10) return false;
@@ -667,7 +667,7 @@
   }
   // the value in the other units of its kind (the first unit of a kind it converts to cleanly tells the kind)
   async function unitRows(v, live) {
-    const opts = Object.assign(engineOpts(), { mixed_units: false, approx: 'approx' });
+    const opts = engineOpts.shown({ mixed_units: false, approx: 'approx' });
     const to = async (u) => { const r = await Bridge.send('calc', { expr: `(${v}) to ${u}`, opts, timeout: 1500 }); return r.ok && r.result && !r.timeout ? r.result.split(' ≈ ').pop() : ''; };
     const ends = (res, u) => new RegExp('^[−-]?[\\d.\\s\\u202f\\u2009]+(?:E[−-]?\\d+)?\\s*' + u.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '$').test(res);
     const own = v.replace(UNIT_RES, (m) => m).replace(/^\(?[−-]?\d[\d.]*(?:E[−-]?\d+)?\)?\s+/, '').trim();

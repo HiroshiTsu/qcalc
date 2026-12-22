@@ -896,7 +896,7 @@
     const seq = Q3.gen.next();
     const [x0, x1, y0, y1] = Q3.range;
     const key = Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES); // ((2.2.1, WW-5, K4) the definitions and settings these samples are made with
-    const r = await Bridge.send('plot3d', { exprs, xmin: x0 || '-5', xmax: x1 || '5', ymin: y0 || '-5', ymax: y1 || '5', nx: Q3.res, ny: Q3.res, opts: engineOpts(), timeout: 15000 });
+    const r = await Bridge.send('plot3d', { exprs, xmin: x0 || '-5', xmax: x1 || '5', ymin: y0 || '-5', ymax: y1 || '5', nx: Q3.res, ny: Q3.res, opts: engineOpts.shown(), timeout: 15000 });
     if (!Q3.gen.current(seq)) return; // ((2.2.1, stage 2) a newer 3D graph meanwhile: nothing of this one (its error, its swapped range)
     if (!r.ok && /^invalid [xy] range$/.test(r.error || '') && !Q3.swapped) {
       const k = r.error === 'invalid x range' ? 0 : 2;
@@ -1162,7 +1162,7 @@
     });
     Q3.clipJobs = jobs.length;
     if (!jobs.length || jobs.length > 2400) return false;
-    const opts = Object.assign(engineOpts(), { approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto', max_decimals: -1 });
+    const opts = engineOpts.tool({ approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto' });
     const B = batchOf(series.map((s) => s.expr));
     for (let step = 0; step < 12; step++) {
       for (let b0 = 0; b0 < jobs.length; b0 += B) {
@@ -1343,7 +1343,7 @@
       jb.z = series[jb.si].z[jb.p];
     }
     // (plain decimal numbers whatever the settings of the results are: base 16 or 2 decimals, 1.8.3)
-    const opts = Object.assign(engineOpts(), { approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto', max_decimals: -1 });
+    const opts = engineOpts.tool({ approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto' });
     const B = batchOf(series.map((s) => s.expr));
     const keep = () => { series.forEach((s) => { s.rim = {}; }); for (const jb of jobs) series[jb.si].rim[jb.key] = { x: jb.px, y: jb.py, z: jb.z }; };
     // (with guesses: first the guess itself, then 8 halvings of what is left)
@@ -1389,7 +1389,7 @@
       }
     }
     if (!todo.length || todo.length > 1200) return false;
-    const opts = Object.assign(engineOpts(), { approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto', max_decimals: -1 });
+    const opts = engineOpts.tool({ approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto' });
     const B = batchOf(series.map((s) => s.expr)), t0 = clock.now();
     let left = todo;
     for (let step = 0; step < 10 && left.length && clock.now() - t0 < 4000; step++) {

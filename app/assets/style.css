@@ -3798,6 +3798,7 @@ body.typing-next #history .h-steps { display: none; }
 .msg.has-ign { max-height: none; color: var(--warn); }
 .msg .ignored { font-size: calc(14px * var(--fs)); font-weight: 600; line-height: 1.35; text-align: right; }
 .h-msg.h-ignored { font-size: calc(13.5px * var(--hfs) * var(--lfs, 1)); font-weight: 600; }
+.h-item.sel .h-msg.warning { color: color-mix(in srgb, var(--warn) 80%, var(--text)); } /* ((2.2.1, UL-04) 4.3:1 on the blue of a line chosen) */
 :root[data-skin] .arghint { background: var(--sk-lcd-bottom); border-top-color: var(--sk-lcd-line); } /* ((2.2.1, UI-17) on the display of the calculator, whose letters it has: dark letters on the dark case, 1.04:1, with Navy and Retro */
 .arghint.ah-small { padding-top: 2px; padding-bottom: 2px; }
 .arghint.ah-small .ah-sig { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
