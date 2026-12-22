@@ -145,13 +145,13 @@ test('RF21 an exponent after a power, or after log₃ inside log₂, is the numb
 test('RF22 |x| is abs(x): after a root or a name its operand (AB-1), with its factorial, bars in bars; ‖v‖ and "or" stay', () => {
   for (const [typed, want] of [['√|-16|', '√(abs(-16))'], ['ln|-8|', 'ln(abs(-8))'], ['∛|-27|', '∛(abs(-27))'], ['sin|-1|', 'sin(abs(-1))'], ['2ln|-8|²', '2ln(abs(-8)²)'], ['ln|x|^2 + 1', 'ln(abs(x)^2) + 1'], ['log₂|x|', 'log₂(abs(x))'],
     ['ln²|x|', 'ln(abs(x))^(2)'], ['xln|x|', 'xln(abs(x))'], ['sin^-1|x|', 'sin^-1(abs(x))'], ['gamma|x|', 'gamma(abs(x))'], ['sgn|x| + 1', 'sgn(abs(x)) + 1'], ['sin|x|cos|y|', 'sin(abs(x))cos(abs(y))'], ['√|sin|x||', '√(abs(sin(abs(x))))'], ['(√|x|)', '(√(abs(x)))'],
-    ['√||[3,4]||', '√((||[3,4]||))'], ['||x||!', '(||x||)!'], ['|x| + ||y||', 'abs(x) + ||y||'], ['√|(|x|+1)|', '√(abs((abs(x)+1)))'], ['ln |x|', 'ln(abs(x))'], ['π'.repeat(70) + ' + ln|x|', 'π'.repeat(70) + ' + ln(abs(x))'], ['√|x', '√(abs(x'], ['log₂|x', 'log₂(abs(x'],
+    ['√||[3,4]||', '√((||[3,4]||))'], ['||x||!', '(||x||)!'], ['|x| + ||y||', 'abs(x) + (||y||)'], ['||x||', '(||x||)'], ['x||y||+1', 'x(||y||)+1'], ['√|(|x|+1)|', '√(abs((abs(x)+1)))'], ['ln |x|', 'ln(abs(x))'], ['π'.repeat(70) + ' + ln|x|', 'π'.repeat(70) + ' + ln(abs(x))'], ['√|x', '√(abs(x'], ['log₂|x', 'log₂(abs(x'],
     ['|x', 'abs(x'], ['ln|x', 'ln(abs(x'], ['|-8|!', 'abs(-8)!'], ['|x| !', 'abs(x) !'], ['|-3|²!', '(abs(-3)²)!'], ['|x|%²', '(abs(x)%)²'], ['x|y|!', 'x(abs(y))!'], ['3|y|!', '3abs(y)!'], ['|x|!=3', 'abs(x)!=3'],
     ['||x|-5|', 'abs(abs(x)-5)'], ['|5-|x||', 'abs(5-abs(x))'], ['||x|-|y||', 'abs(abs(x)-abs(y))'], ['|x| ÷x 5', 'abs(x) ÷x 5'], ['5 mod |x|', '5 mod abs(x)'], ['5 xor |x|', '5 xor abs(x)'], ['not |x|', 'not abs(x)'], ['2^|x|', '2^abs(x)'], ['max(|x|, 2)', 'max(abs(x), 2)'], ['[|x| 2]', '[abs(x) 2]'],
     ['2|x|+1', '2abs(x)+1'], ['2 |x| - 1', '2 abs(x) - 1'], ['x|y|−1', 'x(abs(y))−1'], ['(x)|y|+1', '(x)abs(y)+1'], ['3|x|', '3abs(x)'], ['2|x| mod 3', '2abs(x) mod 3'], ['|x||y|', 'abs(x)abs(y)'], ['x|y|²', 'x(abs(y))²'], ['2|x|y', '2abs(x)y'], ['x|y|z', 'x(abs(y))z'], ['2|-3|4', '2abs(-3)4'], ['x/2|y|+1', 'x/2abs(y)+1'], ['5-2|-3|+1', '5-2abs(-3)+1'], ['2.5|3|4', '2.5abs(3)4'], ['2|3|4x', '2abs(3)4x'], ['5|||x|', '5||abs(x)'], ['5 || |x|', '5 || abs(x)']] as const) {
     assert.equal(readForms(typed), want, typed); assert.equal(readForms(want), want, want);
   }
-  for (const s of ['5|3', '5||3', '2|3|4', '2 | x | + 1', '2| x|+1', '2|x |+1', 'x||y||+1', '||x||', 'x|', '(|x)|+1', '1|(2|3)+1', '5 | |', 'a or b']) assert.equal(readForms(s), s, s);
+  for (const s of ['5|3', '5||3', '2|3|4', '2 | x | + 1', '2| x|+1', '2|x |+1', 'x|', '(|x)|+1', '1|(2|3)+1', '5 | |', 'a or b']) assert.equal(readForms(s), s, s);
   useDefined(() => ['xln']); assert.equal(readForms('xln|x|'), 'xln(abs(x))'); useDefined(null);
 });
 test('RF23 a power after x, e, i, π or pi and a name (BG-1), and one written ^ 2 with a space', () => {

@@ -21,7 +21,7 @@ const katex = require(path.join(__dirname, '../../app/assets/katex/katex.min.js'
 const { QMath, QalcLatex } = W, tex = (f, o) => { const r = QMath.toTeX(f, o || { unk: true }); return r && r.tex; };
 test('BV01 for the engine', () => {
   const q = pageVm(path.resolve(process.argv[2] || path.join(__dirname, '../..'), 'app/assets'), 'en-US', 'dot', 'en', [], 'window.qa={normalizeExpr,engineForm};');
-  for (const [f, want] of [['2|-3|+1', '2abs(-3)+1'], ['√|-16|', '√(abs(-16))'], ['2ln|-8|', '2ln(abs(-8))'], ['5|3|1', '5|3|1'], ['x|y', 'x|y'], ['||[3, 4]||', '||[3, 4]||'], ['"a|b|c"', '"a|b|c"'], ['1/x|y| z', '1/x(abs(y)) z']]) assert.equal(q.engineForm(q.normalizeExpr(f)).expr, want, f);
+  for (const [f, want] of [['2|-3|+1', '2abs(-3)+1'], ['√|-16|', '√(abs(-16))'], ['2ln|-8|', '2ln(abs(-8))'], ['5|3|1', '5|3|1'], ['x|y', 'x|y'], ['||[3, 4]||', '(||[3, 4]||)'], ['2||2|| - 2%', '2(||2||) - 2%'], ['"a|b|c"', '"a|b|c"'], ['1/x|y| z', '1/x(abs(y)) z']]) assert.equal(q.engineForm(q.normalizeExpr(f)).expr, want, f);
 });
 test('BV02 drawn, and read back', () => {
   for (const [f, want, back] of [['|-3|', '\\left|-3\\right|', 'abs(-3)'], ['2|-3|', '2\\,\\left|-3\\right|', '2 abs(-3)'], ['√|-16|', '\\sqrt{\\left|-16\\right|}', '√(abs(-16))'], ['|x-|y||', '\\left|x - \\left|y\\right|\\right|', 'abs(x-abs(y))'],
