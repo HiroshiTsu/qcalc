@@ -63,7 +63,9 @@
     const plain = displayResult({ result: r.result, approx: r.approx, cmp: r.comparison });
     // (the long number breaks only after a group of digits, as the answers do: a zero-width space after each separator)
     const sep = new RegExp('([' + (NF.group === '.' ? '\\.' : NF.group) + '\u202f])(?=\\d)', 'g');
-    await resultSheet(trf('t.digits.7dc856', '{0} digits:', '{0} 桁：', n), expr, groupText(plain).replace(sep, '$1\u200b'), plain.replace(/^[=≈]\s*/, ''), 600, plain, undefined, undefined,
+    await resultSheet({
+      title: trf('t.digits.7dc856', '{0} digits:', '{0} 桁：', n), expr, shown: groupText(plain).replace(sep, '$1\u200b'), copy: plain.replace(/^[=≈]\s*/, ''), max: 600, plain,
       // ((2.2.1, fix/next-value-221, NK-1) the base of the text; its value asked when the expression says it all (no #n, no ans, which are the line's)
-      own || rx0.hidden || rx0.expr !== h.expr ? { ask: '' } : { ask: expr, opts: Object.assign({ precision: n }, h.angle ? { angle: h.angle } : {}) });
+      value: own || rx0.hidden || rx0.expr !== h.expr ? { ask: '' } : { ask: expr, opts: Object.assign({ precision: n }, h.angle ? { angle: h.angle } : {}) }
+    });
   }

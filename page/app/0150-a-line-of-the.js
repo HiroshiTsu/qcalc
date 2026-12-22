@@ -55,7 +55,7 @@
   // version has none: the setting of now, and the band says so when its expression has a function of angles.
   const ANGLE_FN = new RegExp('(^|[^\\p{L}\\p{N}_])(?:a|arc)?(?:' + QalcCore.functions.CIRCULAR.join('|') + ')(?!h)\\s*\\(|atan2\\s*\\(|arg\\s*\\(|cis\\b|°', 'u');
   const ANGLE_NAME = () => ({ rad: tr('t.radians.75a9c8', 'radians', 'ラジアン'), deg: tr('t.degrees.a63788', 'degrees', '度'), gra: tr('t.gradians.252ace', 'gradians', 'グラード') });
-  const lineOpts = (h) => Object.assign(engineOpts(), h && h.angle ? { angle: h.angle } : {});
+  const lineOpts = (h) => engineOpts.shown(h && h.angle ? { angle: h.angle } : {});
   function angleNote(h) {
     const N = ANGLE_NAME();
     if (h.angle && h.angle !== S.angle) return trf('t.this-line-was-worked-out-in.678091', 'This line was worked out in {0}: it is worked out in {0} again', 'この行は{0}で計算しました。{0}のまま計算します', N[h.angle] || h.angle);

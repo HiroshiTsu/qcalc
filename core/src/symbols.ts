@@ -5,7 +5,7 @@
 // dictionary are made from it. The calculation stays the engine's: the text is rewritten (strings in, strings out, no JavaScript Number),
 // so a number of 200,000 digits goes through as it is.
 // The texts of the dictionary (what it is for, the rule, examples) are not here: they are loaded when the dictionary opens (§4).
-import { BARE_NAMES, OTHER_NAMES, REST_NAMES, oneOf } from './functions.ts';
+import { BARE_NAMES, CALL_START, OTHER_NAMES, REST_NAMES, oneOf } from './functions.ts';
 import { scan } from './lex.ts';
 
 // ---- the languages, fields and stages ---------------------------------------------------------------------------------------------
@@ -506,8 +506,6 @@ export const BARE = oneOf(BARE_NAMES);
 /** The power written after such a name with ^ (sin^2 x, sin^n(1), sin^-1 x): a number, a letter or simple brackets that nothing goes on. */
 const LETTER = '\\\\?\\p{L}(?![\\p{L}\\p{N}_₀-₉])';
 export const POWER = '(?:[\\-−]?\\d+(?:\\.\\d+)?(?![\\d.]|[eE][+\\-−]?\\d)|' + LETTER + '|\\((?:[ \\u00a0\\d.+\\-−*×·÷/]|' + LETTER + ')+\\))(?![ \\u00a0]*[\\^!%⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻])';
-// (x, e, i, π and pi run into the name are factors for the engine too: xlog 5 + 1, πln²(3); y and z are not: ysin is ys · in)
-export const FREE = '(?:(?<![\\p{L}_\\\\])|(?<=(?<![\\p{L}_\\\\])(?:[xeiπ]|pi){1,3}))';
 // is the name around place i one of the user's (a variable xlog or logx is read whole)?
 const LETTER_RUN = /[\p{L}\p{Nd}_]/u;
 export function ownWord(s: string, i: number): boolean {
@@ -520,11 +518,13 @@ export function ownWord(s: string, i: number): boolean {
 }
 // ((2.2.1, AB-1, D-130) which | open and close an absolute value, |x|, and which are the operator "or" (5|3). One opens where an operand is to come: at the
 // start, after an operator, an opening bracket, a root or the name of a function (√|x|, ln |x|, sin²|x|). After an operand one closes the last that is
-// open; with none open it may be a factor, 2|x| + 1, when one closes it with no space inside and no operand comes after (2|3|4 is "or"))
+// open; with none open it may be a factor, 2|x| + 1, when one closes it, with no space inside
 const INFIX = ['mod', 'rem', 'div', 'and', 'or', 'xor', 'nand', 'nor', 'not', 'dot', 'cross', 'hadamard', 'to', 'where'];
-const BAR_HEAD = new RegExp('(?:[√∛∜]|' + FREE + '(?:log[₀-₉]+|' + BARE + '|' + oneOf(OTHER_NAMES.filter((n) => !INFIX.includes(n))) + '))(?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\\^[ \\u00a0]*' + POWER + ')?$', 'u');
+const BAR_HEAD = new RegExp('(?:[√∛∜]|' + CALL_START + '(?:log[₀-₉]+|' + BARE + '|' + oneOf(OTHER_NAMES.filter((n) => !INFIX.includes(n))) + '))(?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\\^[ \\u00a0]*' + POWER + ')?$', 'u');
 const NO_END = new RegExp('(?:^|[+\\-−×*·⋅÷/^,;:=<>≤≥≠≈([{&~√∛∜→]|(?<![\\p{L}\\p{N}_])(?:' + INFIX.join('|') + '))$', 'u');
 const NO_OPERAND = /^[ \u00a0]*(?:$|[+\-−×*·⋅÷/^)\]},;=<>≤≥≠!%⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻→]|(?:mod|rem|to|and|or|xor)(?![\p{L}\p{N}_]))/u;
+// (whole numbers alone side by side are "or", 5|3|1; any other is a factor: 2|x|y, 2|-3|4)
+const INT = /^(?:0[xX][\dA-Fa-f]+|0[bBoO]\d+|\d+)$/, INT_BEFORE = /(?<![\p{L}\p{N}_.)])(?:0[xX][\dA-Fa-f]+|0[bBoO]\d+|\d+)$/u, INT_AFTER = /^(?:0[xX][\dA-Fa-f]+|0[bBoO]\d+|\d+)(?![\p{L}\p{N}_.(])/u;
 /** An absolute value: the places of its two bars; head: it is the operand of the root or name before it; norm: the two around another, ‖x‖. */
 export type BarPair = { readonly a: number; readonly b: number; readonly head: boolean; readonly norm: boolean };
 export function barPairs(s: string): BarPair[] {
@@ -543,13 +543,13 @@ export function barPairs(s: string): BarPair[] {
     const from = open.pop();
     if (!from) { if (s.charAt(i + 1) === '|') or = i + 1; else if (!/[ \u00a0]/.test(s.charAt(i + 1))) open.push({ a: i, head: false, or: true }); continue; }
     shuts.set(i, from.a);
-    if (!from.or || (last === i - 1 && NO_OPERAND.test(s.slice(i + 1, i + 60)))) out.push({ a: from.a, b: i, head: from.head, norm: shuts.get(i - 1) === from.a + 1 });
+    if (!from.or || (last === i - 1 && (NO_OPERAND.test(s.slice(i + 1, i + 60)) || !(INT_BEFORE.test(s.slice(Math.max(0, from.a - 60), from.a)) && INT.test(s.slice(from.a + 1, i)) && INT_AFTER.test(s.slice(i + 1, i + 60)))))) out.push({ a: from.a, b: i, head: from.head, norm: shuts.get(i - 1) === from.a + 1 });
   }
   // (the inner bars of a norm go with the outer ones)
   const inner = new Set(out.filter((p) => p.norm).map((p) => p.a + 1));
   return out.filter((p) => !inner.has(p.a));
 }
-const POWER_ARG = new RegExp('(?<![\\p{L}_])(?:' + BARE + ')\\^ *[\\-−]?\\d+(?:[.,]\\d+)? +(?=[\\d.,])', 'gu');
+const POWER_ARG = new RegExp(CALL_START + '(?:' + BARE + ')\\^ *[\\-−]?\\d+(?:[.,]\\d+)? +(?=[\\d.,])', 'gu');
 /** A text with the numbers that are powers of a function (sin^2 30) taken out, for the check of a space between two numbers. */
 export const partPowers = (s: string): string => s.replace(POWER_ARG, '§ ');
 const PREFIX = new RegExp('(?:[√∛∜]|log[₀-₉]+(?![\\p{L}_]))[⁰¹²³⁴⁵⁶⁷⁸⁹]*|(?:' + BARE + '|' + oneOf(REST_NAMES) + ')(?![\\p{L}_₀-₉])(?:(?!\\d)⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]*(?=[ \\u00a0]+[^ \\u00a0(+*/^×÷·,;)=<>!%])|(?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\\^[ \\u00a0]*' + POWER + ')(?=[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\]))', 'uy');

@@ -120,7 +120,7 @@ function setup(locale='ja-JP',numfmt='dot',lang='ja',history=[]){
  "dist:(k,P,fields)=>{const disc=k==='binom'||k==='pois',aIn={setAttribute(){}},bIn=aIn,qIn=aIn,distMsg={},dAt=()=>fields,PT=Object.fromEntries(Object.keys(P).map((n)=>[n,String(P[n])]));", // ((2.2.0, D-060【３】) PT: the parameters as typed (runDist writes them as typed); the fixtures' numbers as their text
  cut("        const at = dAt(), num =","        const [mean, vr] = distMoments", "const runDist = async () =>"),
  "return {rows,msg:distMsg.textContent}},",
- "keep:async r=>{await resultSheet(r.name,r.expr,'= '+r.value,r.value,undefined,undefined,undefined,undefined,r.exact);return history.at(-1)},",
+ "keep:async r=>{await(resultSheet.length>1?resultSheet(r.name,r.expr,'= '+r.value,r.value,undefined,undefined,undefined,undefined,r.exact):resultSheet({title:r.name,expr:r.expr,shown:'= '+r.value,copy:r.value,value:r.exact}));return history.at(-1)},",
  "backup:async()=>{engineReady=true;userDefs=async()=>({ok:true,variables:[],functions:[]});saveSettings();const b=await backupData(),d=backupCheck(JSON.stringify(b));return [b.keys['qalc.settings'],d.keys.settings['qalc.settings'],d.keys.history['qalc.history']]},",
  "stats:(input)=>{",
  cut("      const saved = store.get('qalc.stats'", "      const snap = ", "function openStatsTool("),

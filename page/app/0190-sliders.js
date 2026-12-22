@@ -727,7 +727,7 @@
   // input 0.5 as "1/2" and 2.5 as "2 + 1/2", which were not read as numbers: the circle of radius 0.5
   // in the 2D graph was refused with "The size must be a positive number")
   async function numValue(expr) {
-    const a = await askEngine(String(expr), Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', base: 10, notation: 'auto', max_decimals: -1 }), 1500);
+    const a = await askEngine(String(expr), engineOpts.value({ approx: 'approx', precision: 15, grouping: false, fraction: 'decimal' }), 1500);
     return a.ok ? Number(numberPart(a.text)) : NaN;
   }
   // the exact text of a result, as an expression (the part before ≈ or "="), or ''
@@ -811,7 +811,7 @@
     // (feature/ratings, VR01) what a and b had been changed by the person when this graph was asked for: typed after it, they stay
     const typedAtDraw = P.areaUI ? Object.assign({ a: 0, b: 0 }, P.areaUI.typed) : null;
     const exprs = P.exprs.slice(), key = Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES); // ((2.2.1, WW-5, K4) the definitions and settings these samples are made with
-    const r = exprs.length ? await Bridge.send('plot', { exprs, min: String(min), max: String(max), steps: 600, var: 'x', opts: engineOpts(), timeout: 12000 }) : { ok: true, series: [], messages: [] };
+    const r = exprs.length ? await Bridge.send('plot', { exprs, min: String(min), max: String(max), steps: 600, var: 'x', opts: engineOpts.shown(), timeout: 12000 }) : { ok: true, series: [], messages: [] };
     if (!P.drawGen.current(gen)) return;
     if (!r.ok && r.error === 'invalid range' && !keepView && !P.swapped) {
       // the range the wrong way round ("5 to 1"): the two ends change places

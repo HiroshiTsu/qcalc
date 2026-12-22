@@ -113,7 +113,7 @@
   async function sampleCurve(C) {
     const [a, b] = tRange(C.kind);
     const exprs = C.kind === 'param' ? [C.x, C.y] : [C.r];
-    const r = await Bridge.send('plot', { exprs, min: engineNum(normalizeExpr(a)), max: engineNum(normalizeExpr(b)), steps: 900, var: 't', opts: Object.assign(engineOpts(), { angle: 'rad' }), timeout: 6000 });
+    const r = await Bridge.send('plot', { exprs, min: engineNum(normalizeExpr(a)), max: engineNum(normalizeExpr(b)), steps: 900, var: 't', opts: engineOpts.shown({ angle: 'rad' }), timeout: 6000 });
     C.xs = []; C.ys = []; C.ts = [];
     if (!r.ok || !Array.isArray(r.series)) { C.error = r.ok ? '' : r.error === 'invalid range' ? (C.kind === 'param' ? tr('t.check-the-range-of-t.10295b', 'Check the range of t', 't の範囲を確認してください') : tr('t.check-the-range-of.364fea', 'Check the range of θ', 'θ の範囲を確認してください')) : localMessage(r.error); return; }
     const s0 = r.series[0], s1 = r.series[1];
@@ -197,7 +197,7 @@
     const t0 = clock.now();
     const W = Math.max(1, (P.canvas && P.canvas.clientWidth) || 360), H = Math.max(1, (P.canvas && P.canvas.clientHeight) || 300);
     const nx = 97, ny = Math.max(41, Math.min(121, Math.round(97 * H / W)));
-    const r = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(win.x0), xmax: engineNum(win.x1), ymin: engineNum(win.y0), ymax: engineNum(win.y1), nx, ny, opts: engineOpts(), timeout: 6000 });
+    const r = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(win.x0), xmax: engineNum(win.x1), ymin: engineNum(win.y0), ymax: engineNum(win.y1), nx, ny, opts: engineOpts.shown(), timeout: 6000 });
     if (!live()) return;
     for (const C of items) { C.segs = []; C.win = Object.assign({}, win); }
     if (!r.ok || !Array.isArray(r.series)) { for (const C of items) C.error = r.ok ? '' : localMessage(r.error); return; }
@@ -219,7 +219,7 @@
       if (quick || clock.now() - t0 > 650 || fine.length >= 40) break; // (not while a slider moves)
       const i0 = o.bi * B, j0 = o.bj * B, i1 = Math.min(nx - 1, i0 + B), j1 = Math.min(ny - 1, j0 + B);
       const m = (i1 - i0) * 4 + 1, n2 = (j1 - j0) * 4 + 1;
-      const rr = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(xs[i0]), xmax: engineNum(xs[i1]), ymin: engineNum(ys[j0]), ymax: engineNum(ys[j1]), nx: m, ny: n2, opts: engineOpts(), timeout: 1500 });
+      const rr = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(xs[i0]), xmax: engineNum(xs[i1]), ymin: engineNum(ys[j0]), ymax: engineNum(ys[j1]), nx: m, ny: n2, opts: engineOpts.shown(), timeout: 1500 });
       if (!live()) return;
       if (!rr.ok || !Array.isArray(rr.series)) break;
       fine.push({ x0: xs[i0], x1: xs[i1], y0: ys[j0], y1: ys[j1], segs: items.map((C, k) => marchCells(rr.series[k].z, rr.x, rr.y, m, n2, null)) });

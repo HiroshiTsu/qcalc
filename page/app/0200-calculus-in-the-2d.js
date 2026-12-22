@@ -52,7 +52,7 @@
   const MEAS_X = /(?<![A-Za-z_\p{L}])x(?![A-Za-z_0-9\p{L}])/gu, MEAS_Y = /(?<![A-Za-z_\p{L}])y(?![A-Za-z_0-9\p{L}])/gu;
   const measRound = (v, span) => { const st = Math.pow(10, Math.floor(Math.log10(Math.abs(span) / 40 || 1))); const dec = Math.max(0, -Math.round(Math.log10(st))); return Number((Math.round(v / st) * st).toFixed(dec)).toString(); };
   async function measShow(expr, deg) {
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), deg ? { angle: 'deg' } : {}), timeout: 4000 });
+    const r = await Bridge.send('calc', { expr, opts: engineOpts.shown(deg ? { angle: 'deg' } : {}), timeout: 4000 }); // shown-only: a measure on the graph, to read
     return r.ok && r.result && !(r.messages || []).some((m) => m.type === 'error') ? displayResult({ result: r.result, tail: r.tail, approx: r.approx }) : '';
   }
   // the lines of the answer of two points: the distance, (2D) the slope and the angle with the x axis, each with its expression

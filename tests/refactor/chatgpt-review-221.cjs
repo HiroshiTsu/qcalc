@@ -27,8 +27,8 @@ function add(q,t){q.choose('add');return q.readHistoryFile(t)}
 const rounded=(x)=>row(1,'x','1600',{input:x,noans:true,approx:true,shownRound:true});
 test('A1 append distinguishes same displayed result and different operand; second append is idempotent',async()=>{
  const q=setup(),b=setup();
- for(const [app,x] of [[q,'1648'],[b,'1649']]){app.keepResult('price','1600',null,{value:x,input:x});app.saveHistoryNow()}
- b.keepResult('#1+1','1650');b.saveHistoryNow();q.get()[0].t=b.get()[0].t;
+ for(const [app,x] of [[q,'1648'],[b,'1649']]){app.keepResult({expr:'price',engine:'1600',note:null,value:{value:x,input:x}});app.saveHistoryNow()}
+ b.keepResult({expr:'#1+1',engine:'1650',value:undefined});b.saveHistoryNow();q.get()[0].t=b.get()[0].t;
  const f=b.historyFileText();
  assert.ok(f.ok);await add(q,f.text);assert.equal(q.expandHistRefs(q.get().at(-1).expr,999).expr,'(1649)+1');
  await add(q,f.text);assert.equal(q.get().length,3);assert.equal(q.get()[0].input,'1648');

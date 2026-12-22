@@ -843,7 +843,7 @@
       const lineRow = (i) => {
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', value: memo().lines[i] || '', placeholder: i === 0 ? tr('t.e-g-rent-85000-jpy.9d1b4b', 'e.g. rent = 85000 JPY', '例：家賃 = 85000 JPY') : '', 'aria-label': trf('t.line.fd08bf', 'Line {0}', '{0} 行目', i + 1), enterkeyhint: 'next' });
         const no = tapButton({ class: 'note-no', text: String(i + 1), 'aria-label': trf('t.line-insert-move-delete-or.b85f81', 'Line {0}: insert, move, delete, or use it as #{0}', '{0} 行目：行を入れる・移す・消す、#{0} として使う', i + 1) }, () => lineSheet(i));
-        const res = tapButton({ class: 'note-res', 'aria-label': trf('t.result-of-line.24a231', 'Result of line {0}', '{0} 行目の結果', i + 1) }, () => { const c = N.cache[i]; if (c && c.ok) resultSheet(memo().lines[i], c.expr, c.shown, undefined, undefined, undefined, undefined, undefined, { ask: c.expr }); });
+        const res = tapButton({ class: 'note-res', 'aria-label': trf('t.result-of-line.24a231', 'Result of line {0}', '{0} 行目の結果', i + 1) }, () => { const c = N.cache[i]; if (c && c.ok) resultSheet({ title: memo().lines[i], expr: c.expr, shown: c.shown, value: { ask: c.expr } }); });
         inp.addEventListener('input', () => { memo().lines[i] = inp.value; save(); run(i); });
         const keep = () => { N.focus = i; N.caret = inp.selectionStart; };
         inp.addEventListener('focus', keep); inp.addEventListener('keyup', keep); inp.addEventListener('click', keep); inp.addEventListener('blur', keep);
@@ -983,7 +983,7 @@
             if (res) { res.textContent = refErr; res.classList.add('bad'); }
             continue;
           }
-          const r = await withGiac(ex.expr, engineOpts(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts(), timeout: 4000 })); // digits-ok: only shown (a name in the notes stands for its expression). ((2.1.0, LOW-5) and Giac
+          const r = await withGiac(ex.expr, engineOpts.shown(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts.shown(), timeout: 4000 })); // shown-only: only shown (a name in the notes stands for its expression). ((2.1.0, LOW-5) and Giac
           if (!N.gen.current(seq)) return;
           // ((2.2.1, fix/failed-not-kept-221, FK-a) no answer (the engine stopped or started again) is not kept: the line is asked again, with the
           // lines below it, the next time the notes are worked out; one that took too long is asked again once (as the cells of the table)
@@ -1014,7 +1014,7 @@
       const calcOne = async (expr, prec, more) => {
         const key = (prec || '') + '|' + (more ? JSON.stringify(more) : '') + '|' + expr;
         if (TB.calc.has(key)) return TB.calc.get(key);
-        const o = Object.assign(engineOpts(), prec ? { precision: Math.min(prec, Number(S.precision) || prec) } : {}, more || {});
+        const o = engineOpts.shown(prec ? { precision: Math.min(prec, Number(S.precision) || prec) } : {}, more || {});
         const r = await withGiac(expr, o, 4000, () => Bridge.send('calc', { expr, opts: o, timeout: 4000 })); // ((2.1.0, LOW-5) and Giac
         const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr) : ''; // ((2.1.0) as a line of the notes
         const v = r.ok && r.result && !r.timeout && !und && !(r.messages || []).some((q) => q.type === 'error') ? { ok: true, expr, shown: groupText(resultText(r)).replace(/^=\s*/, '') }
@@ -1147,7 +1147,7 @@
         const body = t.rows.map((r, i) => el('tr', {}, el('th', { class: 'note-no-c', scope: 'row' }, tapButton({ class: 'note-no', text: String(i + 1), 'aria-label': trf('t.row-insert-move-delete.9cc2bc', 'Row {0}: insert, move, delete', '{0} 行目：行を入れる・移す・消す', i + 1) }, () => rowSheet(i))),
           ...t.cols.map((c, j) => {
             if (c.f) {
-              const b = tapButton({ class: 'note-fx', 'aria-label': trf('t.row.56c521', '{0}, row {1}', '{0}、{1} 行目', colName(j), i + 1) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, false); return; } if (v && v.ok) resultSheet(colName(j) + ' ' + trf('t.row.7e5e8f', '(row {0})', '（{0} 行目）', i + 1), v.expr, v.shown, undefined, undefined, undefined, undefined, undefined, { ask: v.expr }); });
+              const b = tapButton({ class: 'note-fx', 'aria-label': trf('t.row.56c521', '{0}, row {1}', '{0}、{1} 行目', colName(j), i + 1) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, false); return; } if (v && v.ok) resultSheet({ title: colName(j) + ' ' + trf('t.row.7e5e8f', '(row {0})', '（{0} 行目）', i + 1), expr: v.expr, shown: v.shown, value: { ask: v.expr } }); });
               TB.fx[i][j] = b;
               return el('td', { class: 'note-fxc' }, b);
             }
@@ -1173,7 +1173,7 @@
           })));
         const footRow = (kind, label) => el('tr', { class: 'note-foot' }, el('th', { class: 'note-no-c', scope: 'row', text: label }),
           ...t.cols.map((c, j) => {
-            const b = tapButton({ class: 'note-fx note-tot', 'aria-label': trf('t.x.4d3c41', '{0}: {1}', '{0}：{1}', label, colName(j)) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, true); return; } if (v && v.ok) resultSheet(label + ' ' + colName(j), v.expr, v.shown, undefined, undefined, undefined, undefined, undefined, { ask: v.expr }); });
+            const b = tapButton({ class: 'note-fx note-tot', 'aria-label': trf('t.x.4d3c41', '{0}: {1}', '{0}：{1}', label, colName(j)) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, true); return; } if (v && v.ok) resultSheet({ title: label + ' ' + colName(j), expr: v.expr, shown: v.shown, value: { ask: v.expr } }); });
             (TB.foot[j] || (TB.foot[j] = {}))[kind] = b;
             return el('td', {}, b);
           }));

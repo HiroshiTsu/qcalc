@@ -768,7 +768,7 @@
   async function unitDim(u) {
     if (!u) return '';
     if (unitDims.has(u)) return unitDims.get(u);
-    const r = await Bridge.send('calc', { expr: '1 ' + u, opts: Object.assign(engineOpts(), { units: 'none' }), timeout: 1500 });
+    const r = await Bridge.send('calc', { expr: '1 ' + u, opts: engineOpts.shown({ units: 'none' }), timeout: 1500 }); // shown-only: only the dimension of the unit is used
     const d = r.ok && r.units ? String(r.units.dim || '') : null;
     if (d !== null) unitDims.set(u, d); // await-ok: the dimension of a unit, the same whenever it is asked
     return d;
@@ -821,7 +821,7 @@
     const calc = forms[find][1].replace(/\{(\w+)\}/g, (m, k) => known[k]);
     const expr = unit ? '(' + calc + ') to ' + unit : calc;
     // (a quantity without a unit, as a refractive index: its units cancel in the base units, εᵣ = C d / (ε₀ S))
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', notation: 'auto', units: unit ? 'none' : 'base', base: 10, max_decimals: -1, complex: 'rect' }), timeout: 6000 });
+    const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', units: unit ? 'none' : 'base', complex: 'rect' }), timeout: 6000 });
     if (!r.ok || r.timeout) return { msg: tr('t.could-not-calculate-this.f27a9a', 'Could not calculate this', '計算できませんでした') };
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (err || !r.result) return { msg: localMessage(err ? err.text : '') || tr('t.could-not-calculate-this.f27a9a', 'Could not calculate this', '計算できませんでした') };
@@ -915,11 +915,11 @@
         const target = F[4].find((x) => x[0] === f), name = target[1] + '（' + PVn[target[2]] + '）';
         const unitShown = res.pr.unit ? ' ' + res.pr.unit : '';
         const value = sigRound(res.pr.num, res.nd) + unitShown;
-        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet(name, res.expr, (res.pr.approx ? '≈ ' : '= ') + displayText(res.pr.shown), displayText(res.pr.shown))); // ((2.2.1, PF-1) in the number format, as resultSheet reads it back: with "," set 0.048 m was kept as 48 m)
+        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet({ title: name, expr: res.expr, engine: (res.pr.approx ? '≈ ' : '= ') + res.pr.shown, value: { asShown: 'the digits chosen for the formulas' } })); // ((2.2.1, PF-1) the engine's text, said so: with "," set 0.048 m was read as shown and kept as 48 m)
         main.append(el('span', { class: 'geo-name' }, JA ? name : target[1] + ' (' + PVn[target[2]] + ')', el('small', { text: trf('t.significant-digits-as-the.bc50c1', '{0} significant digits, as the values typed', '有効数字 {0} 桁（入れた値に合わせて）', res.nd) })), el('span', { class: 'geo-val', text: target[1] + ' = ' + value }));
         main.dataset.value = value;
         outs.append(main, el('div', { class: 'tool-acts' },
-          tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す') }, () => { keepResult(res.expr, (res.pr.approx ? '≈ ' : '= ') + res.pr.shown); reviewMoment('tool'); }),
+          tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す') }, () => { keepResult({ expr: res.expr, engine: (res.pr.approx ? '≈ ' : '= ') + res.pr.shown, value: { asShown: 'the digits chosen for the formulas' } }); reviewMoment('tool'); }),
           tapButton({ class: 'btn', text: tr('t.copy.af74f7', 'Copy', 'コピー') }, () => { copyText(ungroupText(value)); reviewMoment('tool'); })));
         const row = (n, v, cls) => { const r = el('div', { class: 'geo-row phys-row' + (cls ? ' ' + cls : '') }, el('span', { class: 'geo-name', text: n }), el('span', { class: 'geo-val', text: v })); outs.append(r); return r; };
         row(tr('t.the-formula-for-it.c67f60', 'The formula for it', '変形した式'), F[5][f][0]);
@@ -988,17 +988,17 @@
           return Object.prototype.hasOwnProperty.call(sub, n) && !/^\s*\(/.test(all.slice(at + w.length)) ? sub[n] : w;
         });
         const expr = 'solve((' + put(normalizeExpr(parts[0])) + ') = (' + put(normalizeExpr(parts[1])) + '), x)';
-        const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10, notation: 'auto', max_decimals: -1 }), timeout: 6000 }); // ((2.2.1, OF-1) 15 digits, as the other formulas: with 0 decimal places 3.5175 was 4, and so was #n of it)
+        const r = await Bridge.send('calc', { expr, opts: engineOpts.tool({ approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10, notation: 'auto' }), timeout: 6000 }); // ((2.2.1, OF-1) 15 digits, as the other formulas: with 0 decimal places 3.5175 was 4, and so was #n of it)
         if (!physGen.current(my)) return;
         const err = (r.messages || []).find((m) => m.type === 'error');
         if (!r.ok || r.timeout || err || !r.result || /solve\(/.test(r.result)) { msg.textContent = (err && localMessage(err.text)) || tr('t.the-engine-could-not-solve.ff7a4d', 'The engine could not solve it for this quantity', 'この量についてエンジンで解けませんでした'); return; }
         outs.hidden = false;
         const shown = String(r.result).replace(/^[≈=]\s*/, '');
-        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet(o.find, expr, (r.approx ? '≈ ' : '= ') + displayText(shown), displayText(shown))); // (PF-1)
+        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet({ title: o.find, expr, engine: (r.approx ? '≈ ' : '= ') + shown, value: { asShown: 'the digits chosen for the formulas' } })); // (PF-1)
         main.append(el('span', { class: 'geo-name', text: o.find }), el('span', { class: 'geo-val', text: o.find + ' = ' + groupText(displayText(shown)) }));
         main.dataset.value = shown;
         outs.append(main, el('div', { class: 'tool-acts' },
-          tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す') }, () => { keepResult(expr, (r.approx ? '≈ ' : '= ') + shown); reviewMoment('tool'); }),
+          tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す') }, () => { keepResult({ expr, engine: (r.approx ? '≈ ' : '= ') + shown, value: { asShown: 'the digits chosen for the formulas' } }); reviewMoment('tool'); }),
           tapButton({ class: 'btn', text: tr('t.copy.af74f7', 'Copy', 'コピー') }, () => { copyText(ungroupText(shown)); reviewMoment('tool'); })));
         if (r.units && r.units.dim) outs.append(el('div', { class: 'geo-row phys-row' }, el('span', { class: 'geo-name', text: tr('t.units.127482', 'Units', '単位の確かめ') }), el('span', { class: 'geo-val', text: dimText(r.units.dim) + (quantityName(r.units.dim) ? tr('t.x.d21048', ' (', '（') + quantityName(r.units.dim) + tr('t.x.e7064f', ')', '）') : '') })));
         if (r.mismatch) msg.textContent = mismatchNote(r.mismatch);

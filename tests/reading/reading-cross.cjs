@@ -56,7 +56,7 @@ const takes = (before) => { const h = TAKES.exec(before.trimEnd()); return !!h &
 const clear = (made) => {
   const at = [];
   for (let i = 0; i < made.length; i++) {
-    if (made[i] === '⟧') { if (at.pop() && /^\s*[\p{L}\d(√∛∜⟦]/u.test(made.slice(i + 1)) && !/^\s*(?:mod|rem)/.test(made.slice(i + 1))) return false; continue; }
+    if (made[i] === '⟧') { if (at.pop() && /⟦\d+$/.test(made.slice(0, i)) && /^\s*[\p{L}\d(√∛∜⟦]/u.test(made.slice(i + 1)) && !/^\s*(?:mod|rem)/.test(made.slice(i + 1))) return false; continue; }
     if (made[i] !== '⟦') continue;
     const after = /[\p{L}\p{N})!%⟧²³]\s*$/u.test(made.slice(0, i)) && !/(?:mod|rem)\s*$/.test(made.slice(0, i)) && !takes(made.slice(0, i));
     if (after && (at.length || made[i + 1] === '⟦')) return false;
@@ -152,7 +152,7 @@ function operand(d, x) {
   if (plain) return pick([number, () => (x ? 'x' : number()), () => '(' + e() + ')', () => '(' + e() + ')', () => pick(TOOLFN) + '(' + e() + ')', () => pick(['sin', 'cos', 'ln', 'log2']) + ' ' + a(), () => pick(['sin', 'cos', 'tan']) + pick(['²', '^2']) + '(' + e() + ')',
     () => a() + pick(['^', '^', sp() + '^' + sp()]) + small(), () => a() + pick(['²', '³']), () => '√' + pick([number, () => (x ? 'x' : '7'), () => '(' + e() + ')'])()])();
   // (2.2.1, fix/reading-rest-221: functions of two numbers; a name run on after x or after a power: 2^xsin(3) is 2^x · sin(3), MV-A)
-  if (rnd(9) === 0) return pick([() => pick(FN2) + '(' + (2 + rnd(20)) + ',' + sp() + (2 + rnd(20)) + ')', () => (x ? pick(['x', digit() + '^x', 'e^-x', 'e^x']) : 'e') + pick(['sin', 'cos', 'ln', 'exp', 'sqrt']) + '(' + e() + ')'])();
+  if (rnd(9) === 0) return pick([() => pick(FN2) + '(' + (2 + rnd(20)) + ',' + sp() + (2 + rnd(20)) + ')', () => (x ? pick(['x', digit() + '^x', 'e^-x', 'e^x']) : 'e') + pick(['sin', 'cos', 'ln', 'exp', 'sqrt']) + pick(['', '', '²', '^2']) + '(' + e() + ')'])();
   return pick([number, () => pick(['gamma', 'erf', 'sgn', 'frac', 'arcsinh', 'max']) + pick(['²', '^2', '⁻²', '^x']) + '(' + e() + ')', () => (x ? 'x' : number()), () => '(' + e() + ')', () => '(' + e() + ')', () => pick(FN) + '(' + e() + ')', () => pick(FN) + '(' + e() + ')',
     () => pick(['sin', 'cos', 'ln', 'tan']) + ' ' + a(), () => pick(FN_TWO) + ' ' + a(), () => 'atan2(' + e() + ', ' + e() + ')', () => pick(['sin', 'cos', 'tan']) + pick(['²', '^2', '⁻¹']) + '(' + e() + ')', () => pick(['sin', 'cos', 'tan', 'ln']) + '²' + pick(['', ' ']) + a(), () => pick(['sin', 'cos', 'tan', 'ln']) + pick([() => pick(['^2', '^3', '^x', '^-2']) + pick([() => ' ' + a(), () => '(' + e() + ')'])(), () => '^2x', () => '^(2)' + pick(['', ' ']) + a()])(),
     () => a() + pick(['^', '^', sp() + '^' + sp()]) + small(), () => a() + pick(['²', '³', '⁻¹', '²']), () => pick(['√', '∛', '∜']) + pick([number, () => (x ? 'x' : '7'), () => '(' + e() + ')', a])(),

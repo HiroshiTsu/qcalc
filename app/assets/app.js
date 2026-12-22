@@ -1306,7 +1306,7 @@
   const DEC_ONLY = /^[\s\d.+\-−×*^()]+$/;
   const decimalsOnly = (expr) => S.fraction === 'auto' && DEC_ONLY.test(String(expr || '')) && /\d\.\d/.test(String(expr || ''));
   const optsFor = (expr, base) => {
-    const o = TO_ONE.test(String(expr || '')) ? Object.assign(base || engineOpts(), { mixed_units: false }) : base || engineOpts();
+    const o = TO_ONE.test(String(expr || '')) ? Object.assign(base || engineOpts.shown(), { mixed_units: false }) : base || engineOpts.shown();
     return decimalsOnly(expr) ? Object.assign(o, { fraction: 'decimal' }) : o;
   };
   // (V2, V3) the forms of an answer: a fraction with a denominator of 5 digits or more is not the first form, its decimal is
@@ -1357,6 +1357,15 @@
     if (!o.fraction) o.fraction = o.approx === 'approx' || own.fraction === 'decimal' ? 'decimal' : 'auto';
     return o;
   };
+  // ((2.2.1, refactor/engine-opts-221, D-126) what a request is for is said by its name; engineOpts() itself is only used here (core/tools/ratchet.mjs,
+  // bareOpts: 0):
+  //   engineOpts.value({ … })   a value taken further: every decimal place, base 10, plain numbers
+  //   engineOpts.tool({ … })    the answer of a tool with digits of its own (digitsText): every decimal place, the rest as the calculator shows it
+  //   engineOpts.shown({ … })   as the calculator shows it, with its decimal places: a line, or an answer that is only read on the screen; in a
+  //                             request that is not a line, with "// shown-only: <why>" on the line
+  // Until then a tool that forgot max_decimals: -1 gave 0 m² for a circle of the radius 0.3 m with 0 decimal places (SH-1; OF-1, CV-4, HL-2)
+  engineOpts.shown = (...more) => Object.assign(engineOpts(), ...more);
+  engineOpts.tool = (...more) => Object.assign(engineOpts(), { max_decimals: -1 }, ...more);
   // The time limit of a calculation with "=" in seconds (setting "Time limit"). The engine accepts up
   // to one hour (MAX_CALC_TIMEOUT in qalc-engine.cc); the preview always stops after 1.5 s.
   const MIN_TIME_LIMIT = 1, MAX_TIME_LIMIT = 3600, DEFAULT_TIME_LIMIT = 20;
@@ -3321,7 +3330,7 @@
         if (!fn && known) {
           // (other names of a function, such as asin for arcsin, are not in the list: the engine is
           // asked. Only a name that is not a function leaves the parentheses of "name()" empty.)
-          const r = await Bridge.send('calc', { expr: n + '()', opts: engineOpts(), timeout: 800 }); // digits-ok: only whether there is a function of the name
+          const r = await Bridge.send('calc', { expr: n + '()', opts: engineOpts.shown(), timeout: 800 }); // shown-only: only whether there is a function of the name
           known = !!r.ok && !r.timeout;
           fn = known && !(r.messages || []).some((x) => /Empty expression in parentheses/.test(x.text));
         }
@@ -3346,11 +3355,11 @@
     // ((2.2.1, G2 of handoff/growth-1221) a sine, cosine or tangent of an angle written as in degrees (30, 45, 90 …) with radians set:
     // one line that says so and how to have degrees. The engine answers it in radians without a word (sin(30) ≈ −0.988); an angle with a
     // unit (30°, 45 deg) or any other number is not noted
-    if ((opts || engineOpts()).angle === 'rad') { // ((2.2.1, fix/note-angle-221, NA-1) until then the unit of now: under a line in degrees too)
+    if ((opts || engineOpts.shown()).angle === 'rad') { // ((2.2.1, fix/note-angle-221, NA-1) until then the unit of now: under a line in degrees too)
       const dm = new RegExp('(^|[^\\p{L}\\p{N}_\\\\])((?:' + QalcCore.functions.CIRCULAR.join('|') + ')\\s*\\(\\s*([−-]?)\\s*(15|30|45|60|75|90|105|120|135|150|165|180|210|225|240|270|300|315|330|360)\\s*\\))', 'u').exec(expr);
       // ((NA-a, the owner's decision of 12-22) a line with radians of its own while degrees are set: not "tap RAD", which is not at the top then)
       const da = dm && [dm[2].replace(/\s+/g, '').replace(/-/g, '−'), (dm[3] ? '−' : '') + dm[4]];
-      if (da) notes.push(engineOpts().angle === 'rad' ? trf('t.angle-in-radians-is-not-for.376e9f', 'Angle in radians: {0} is not {1}°. For degrees, tap RAD at the top or type {1}°', '角度はラジアンです。{0} は {1}° ではありません。度にするには、上の RAD をタップするか {1}° と書いてください', ...da)
+      if (da) notes.push(engineOpts.shown().angle === 'rad' ? trf('t.angle-in-radians-is-not-for.376e9f', 'Angle in radians: {0} is not {1}°. For degrees, tap RAD at the top or type {1}°', '角度はラジアンです。{0} は {1}° ではありません。度にするには、上の RAD をタップするか {1}° と書いてください', ...da)
         : trf('t.angle-in-radians-is-not-for.b72cc4', 'Angle in radians: {0} is not {1}°. For degrees, type {1}°', '角度はラジアンです。{0} は {1}° ではありません。度にするには、{1}° と書いてください', ...da));
     }
     // (1.16.0, the review of 11-24, C2) a negative number to the power 1/odd: its principal value is complex ((−8)^(1/3) = 1 + 1.73…i);
@@ -4238,7 +4247,7 @@
     // the preview says so, as = will ("angle"), when Giac would have been asked at once or the engine has no answer of its own. Until then
     // it showed the engine's reading of Giac's name as units: laplace(sin(t), t, s) ≈ 5.12… × sin(1 t) × pGy·s·rad·m² … "Did you mean
     // replace?". An answer of the engine's own stays (an integral of sin in degrees)
-    if (casAngled(engineOpts(), expr)) {
+    if (casAngled(engineOpts.shown(), expr)) {
       const k0 = casKind(expr);
       return k0 && (k0 === 'only' || casUnsolved(r, expr)) ? CAS_FAIL().angle : '';
     }
@@ -4271,7 +4280,7 @@
   // pass), and ∫₀¹ x⁷·ln(1 + x) dx ≈ 0.079 was "0", so Giac's 533/6720 was not the same and was not shown. The angle, the units, the
   // precision and the structuring stay as set
   const CAS_PLAIN = { max_decimals: -1, base: 10, fraction: 'auto', notation: 'auto', complex: 'rect' };
-  const casPlain = (opts, more) => Object.assign({}, opts || engineOpts(), CAS_PLAIN, more || {});
+  const casPlain = (opts, more) => Object.assign({}, opts || engineOpts.shown(), CAS_PLAIN, more || {});
   const casShownPlain = (opts) => !opts || Object.keys(CAS_PLAIN).every((k) => opts[k] === undefined || String(opts[k]) === String(CAS_PLAIN[k]));
   // ((M04) the engine's answer as it is with those settings, for the choices made from it (left unworked out, only a decimal, an
   // antiderivative with i or decimals) and its value compared with Giac's: r itself when they are the settings, else worked out again
@@ -4315,7 +4324,7 @@
   // a and b (numbers as text, or expressions of them) the same within 10⁻¹² (10⁻⁸ for an answer with decimals) of their size, or of
   // size (the size of the terms that cancel in a and b: an equation put in, whose sides are 0 by cancelling terms of 10¹⁹ at x = 2.71)
   async function casClose(a, b, loose, size) {
-    const r = await Bridge.ask('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000 });
+    const r = await Bridge.ask('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: casPlain(engineOpts.shown(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000 });
     const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -4390,7 +4399,7 @@
       if (!ls || n < 1 || ls.length !== n) return 'unknown';
       let all = true;
       for (const l of ls) {
-        const r = await Bridge.ask('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000 });
+        const r = await Bridge.ask('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: casPlain(engineOpts.shown(), { approx: 'approx', precision: 30 }), timeout: 8000 });
         const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
         if (/^(false|0)$/.test(t)) return 'contradicted';
         if (!/^(true|1)$/.test(t)) all = false;
@@ -4402,7 +4411,7 @@
       if (all) {
         const P = (x) => ls.map((l) => '((' + l + ') − (' + x + '))').join(' × '), D = (x) => 'det((' + M + ') − (' + x + ') × identity(' + n + '))';
         for (let x = 0; x < n; x++) {
-          const r = await Bridge.ask('calc', { expr: 'abs(' + D(x) + ' − ' + P(x) + ') ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + D(x) + ') + abs(' + P(x) + '))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000 });
+          const r = await Bridge.ask('calc', { expr: 'abs(' + D(x) + ' − ' + P(x) + ') ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + D(x) + ') + abs(' + P(x) + '))', opts: casPlain(engineOpts.shown(), { approx: 'approx', precision: 30 }), timeout: 8000 });
           const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
           if (/^(false|0)$/.test(t)) return 'contradicted';
           if (!/^(true|1)$/.test(t)) all = false;
@@ -4430,7 +4439,7 @@
   }
   // the engine's true or false for a condition of numbers (60 digits), or null
   async function casBoolNum(expr) {
-    const r = await Bridge.ask('calc', { expr, opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000 });
+    const r = await Bridge.ask('calc', { expr, opts: casPlain(engineOpts.shown(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000 });
     const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
     return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
   }
@@ -4512,7 +4521,7 @@
         const Le = /infinity/.test(L) ? null : C.fromGiac(L);
         const pole = /^[+-]?infinity$/.test(L) || (!!Le && !Le.none && !Le.letters.length && (await casBoolNum('abs(' + Le.expr + ') > 0')) === true);
         if (!pole) continue;
-        const shown = await Bridge.send('calc', { expr: c.expr, opts: Object.assign(engineOpts(), { approx: 'exact', fraction: 'fraction' }), timeout: 3000, store: false, preview: true }); // (1/2, π/2)
+        const shown = await Bridge.send('calc', { expr: c.expr, opts: engineOpts.shown({ approx: 'exact', fraction: 'fraction' }), timeout: 3000, store: false, preview: true }); // (1/2, π/2) // shown-only: the point said in the message
         const at = shown && shown.ok && shown.result && !shown.timeout ? String(shown.result).split(/ [=≈] /)[0].trim() : c.expr;
         return { fail: 'pole', text: trf('t.the-integral-diverges-is-a.255e28', 'The integral diverges ({0} = {1} is a pole inside the interval)', '積分は発散します（{0} = {1} が区間の中の極です）', v, at) };
       }
@@ -4537,7 +4546,7 @@
       if (/^-infinity$/.test(t)) return { inf: -1, text: '−∞' };
       const b = t && !/infinity|undef|bounded_function/.test(t) ? C.fromGiac(t) : null;
       if (!b || b.none || b.letters.length) return null;
-      const shown = await Bridge.send('calc', { expr: b.expr, opts: Object.assign(engineOpts(), { approx: 'exact', fraction: 'fraction' }), timeout: 3000, store: false, preview: true });
+      const shown = await Bridge.send('calc', { expr: b.expr, opts: engineOpts.shown({ approx: 'exact', fraction: 'fraction' }), timeout: 3000, store: false, preview: true }); // shown-only: the point said in the message
       return shown && shown.ok && shown.result && !shown.timeout ? { e: b.expr, text: String(shown.result).split(/ [=≈] /)[0].trim() } : null;
     };
     const L = await side(-1), R = L ? await side(1) : null;
@@ -4902,7 +4911,7 @@
   // form is asked again with them, only "approx" changed. Until then with the settings of now: a line of radians edited in degrees had
   // its exact form worked out in degrees (x ≈ −1.976…·x)
   async function exactAgain(r, expr, opts) {
-    const e = String(expr || ''), t = String((r && r.result) || ''), o = opts || engineOpts();
+    const e = String(expr || ''), t = String((r && r.result) || ''), o = opts || engineOpts.shown();
     if (!r || !r.ok || r.timeout || !t || !r.approx || (o.approx || S.approx) !== 'auto' || !EXACT_AGAIN.test(e) || /\d\.\d/.test(e)) return r;
     if (/ [=≈] /.test(t) || !/\d\.\d/.test(t) || !/(^|[^\p{L}\p{N}_])'?[a-df-hj-zA-Z]'?(?![\p{L}\p{N}_(])/u.test(t)) return r;
     const ex = await Bridge.send('calc', { expr: e, opts: Object.assign({}, o, { approx: 'exact' }), timeout: 5000, store: false, preview: true, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
@@ -4923,7 +4932,7 @@
     let e = r.approx ? String(r.input || '').trim() : String(r.result).split(/ = | ≈ /)[0].trim();
     if (!e) {
       // the preview and = do not ask for the text to insert: asked here (only for these integrals)
-      const r1 = await Bridge.ask('calc', { expr, opts: opts || engineOpts(), timeout: 3000, input: true });
+      const r1 = await Bridge.ask('calc', { expr, opts: opts || engineOpts.shown(), timeout: 3000, input: true });
       e = String((r1 && r1.ok && r1.input) || '').trim();
     }
     if (!/∞/.test(e) && !/erf\(\s*i/.test(e)) return r;
@@ -4934,7 +4943,7 @@
     e = e.replace(/^\(\s*[+−-]?∞\s*\)\s*([+−-])\s*/, (m, sg) => (sg === '+' ? '' : '−')).replace(/\s*[+−-]\s*\(\s*[+−-]?∞\s*\)\s*$/, '');
     if (/∞/.test(e) || !e) return r;
     e = e.replace(/erf\(\s*i\s*(?:×\s*)?('[^']+'|[\p{L}_][\p{L}\p{N}_]*|\([^()]*\))\s*\)/gu, '(i × erfi($1))');
-    const r2 = await Bridge.ask('calc', { expr: e, opts: opts || engineOpts(), timeout: 3000, input: true }); // ((A11) the line's settings
+    const r2 = await Bridge.ask('calc', { expr: e, opts: opts || engineOpts.shown(), timeout: 3000, input: true }); // ((A11) the line's settings
     if (!r2.ok || !r2.result || r2.timeout || /∞/.test(r2.result)) return r;
     const plus = withC || /∞/.test(r.result) ? ' + C' : '';
     // the exact form only, as above
@@ -5410,7 +5419,7 @@
   // change (RAD → DEG, exact → approximate, another base, other digits …), the line goes back into the history as it was and the
   // expression stays in the field as a new calculation, its answer under it with the new settings; "=" makes it a new line. Until
   // then the answer under the field (the new settings) and the line #n (the old ones) differed, and "=" did nothing)
-  const keptOpts = () => { try { return JSON.stringify(engineOpts()); } catch (e) { return ''; } };
+  const keptOpts = () => { try { return JSON.stringify(engineOpts.shown()); } catch (e) { return ''; } };
   function keptStale() { return !!kept && kept.opts !== keptOpts(); }
   // what is typed goes on from the answer: an operator, a power, a factorial or a percentage, a conversion
   function keptGoesOn(text, isOp) { return !!isOp || /^\s*(?:[+\-−×÷*/^·!%²³⁻\uFF0B\uFF0D\uFF0A\uFF0F]|to\b|→|mod\b)/i.test(String(text || '')); }
@@ -5445,7 +5454,7 @@
     fitMatrices(previewEl);
     showUnitLine(h.units, h.result, h); // (1.18.0, ④)
     keptCut();
-    // (made to fit again at its new size: the preview grows into it in .16 s, style.css)
+    // (made to fit again at its new size: the preview grows into it in .16 s, style.css; ((2.2.1, fix/ui-last-221, UL-01) and at the end of the growth itself, transitionend below)
     setTimeout(() => { if (kept && kept.h === h) { fitMatrices(previewEl); keptCut(); } }, 220);
     const notes = (h.msgs || []).filter((m) => m && m.type === 'warning' && !isMisplaced(m)).slice(0, 2).map((m) => localMessage(m.text));
     const ign = ignoredNote(h.msgs, h.ign);
@@ -5520,7 +5529,8 @@
     syncTyping();
     saveDraft();
   }
-  window.addEventListener('resize', () => { if (kept) { keptFit(); fitMatrices(previewEl); keptCut(); } }); // (turned, a split screen: fitted to the new width)
+  window.addEventListener('resize', () => { if (kept) { keptFit(); fitMatrices(previewEl); keptCut(); } }); // (turned, a split screen: fitted to the new width; UL-01: and at the end of its growth, the next)
+  previewEl.addEventListener('transitionend', (e) => { if (kept && e.target === previewEl && e.propertyName === 'font-size') { fitMatrices(previewEl); keptCut(); } });
   // ((1.17.1, the owner's request of 11-29 15:48) the kept answer as high as its lines allow (one, or two where the history has
   // room): when it is longer, only its start is seen and it says so: a number with a power of ten keeps "× 10ⁿ" in sight and its
   // digits end with "…" (≈ 3.273 39… × 10¹⁵⁰, never a number that looks smaller); another answer ends with "…" where it is cut
@@ -5548,7 +5558,7 @@
     if (!first) return;
     const n = parseInt(getComputedStyle(entryEl).getPropertyValue('--kept-lines'), 10) || 1;
     const lh = parseFloat(getComputedStyle(first).lineHeight) || 0;
-    if (lh) { previewEl.style.maxHeight = Math.ceil(n * lh) + 'px'; previewEl.style.setProperty('--kept-lh', lh + 'px'); }
+    if (lh) { const em = lh / (parseFloat(getComputedStyle(previewEl).fontSize) || lh); previewEl.style.maxHeight = 'calc(' + n * em + 'em + 1px)'; previewEl.style.setProperty('--kept-lh', em + 'em'); } // num-ok: draw (UL-01: in em, it grows with the letters: in px, read while they grew, it cut them on a slow phone)
     // (too high, or a line that does not break wider than the screen)
     const over = () => previewEl.scrollHeight > previewEl.clientHeight + 2 || Array.from(previewEl.querySelectorAll(':scope > .r-line')).some((l) => l.scrollWidth > l.clientWidth + 2);
     if (!over()) return;
@@ -6521,7 +6531,7 @@
       if (!engineReady) return;
       CF.nodes.res.textContent = '…';
       if (await previewRefs(expr, CF.nodes, () => CF.gen.current(seq) && !!CF.id)) { revealResult(); return; } // ((2.2.1, FM-2) #n in a box
-      const r = await Bridge.send('calc', { expr, opts: engineOpts(), timeout: 1500, max_chars: 20000 }); // digits-ok: only shown (the preview of the form)
+      const r = await Bridge.send('calc', { expr, opts: engineOpts.shown(), timeout: 1500, max_chars: 20000 }); // shown-only: only shown (the preview of the form)
       if (!CF.gen.current(seq) || !CF.id) return;
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null, undone = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr) : '';
       CF.nodes.msg.className = 'cf-msg error';
@@ -7050,7 +7060,7 @@
   async function markFaultyBox(seq) {
     const ks = CF.order.filter((k) => { const t = boxText(k); return t && !NUM_RE.test(t) && !(k === 'v'); }).slice(0, 12);
     for (const k of ks) {
-      const r = await Bridge.send('calc', { expr: boxText(k), opts: engineOpts(), timeout: 800 }); // digits-ok: only whether it has an error
+      const r = await Bridge.send('calc', { expr: boxText(k), opts: engineOpts.shown(), timeout: 800 }); // shown-only: only whether it has an error
       if (!CF.gen.current(seq) || !CF.id) return;
       if (r.ok && !r.timeout && (r.messages || []).some((m) => m.type === 'error') && CF.boxes[k]) { CF.boxes[k].classList.add('bad'); return; }
     }
@@ -7590,7 +7600,7 @@
     // ((2.2.0, D-053) montecarlo: its ± is the spread of a random sample (a new one at each =), not digits lost: more digits never make
     // it smaller, and the answer was "could not calculate exactly". Shown as the engine gives it, 0.3416±0.0096)
     if (/(^|[^\p{L}\p{N}_])montecarlo\s*\(/u.test(String(expr || ''))) return '';
-    const o = opts || engineOpts(), prec = Number(o.precision) || curPrecision(), t = String(r.result);
+    const o = opts || engineOpts.shown(), prec = Number(o.precision) || curPrecision(), t = String(r.result);
     if (t.indexOf('±') >= 0) return pmRight(t) >= prec ? 'settle' : 'interval';
     if (!r.approx || !casShownPlain(o) || !LOSS_FN.test(String(expr || '')) || NUM_APPROXED(r)) return '';
     const last = t.split(/ [=≈] /).pop().replace(/[\s\u202f\u2009]/g, '');
@@ -7624,7 +7634,7 @@
   async function settleLoss(r, expr, opts, limitMs, stopped) {
     const kind = lossKind(r, expr, opts);
     if (!kind) return r;
-    const o = opts || engineOpts(), prec = Number(o.precision) || curPrecision(), t0 = clock.now();
+    const o = opts || engineOpts.shown(), prec = Number(o.precision) || curPrecision(), t0 = clock.now();
     if (kind === 'settle') return Object.assign({}, r, { result: settlePM(String(r.result)), approx: true, lossDone: true });
     // ((R3, 2.2.0) the loop moved as it was to the core: QalcCore.engine.raiseDigits (4 × P + 20 at a time, at most 3 times, within the
     // time), with the engine given to it. (≈ 0 again: with "Always approximate" an exact 0 is ≈ 0 too (∫₀^{2π} sin x dx), and 0 with 80
@@ -7815,7 +7825,7 @@
   // "0000 1010", read as 1010, and √2 with 1 decimal place was 1.4. x: { ask: the expression ('': not asked), base: that of the text shown (that of
   // the settings when left out), rounded: the text shown is not the whole value, opts }
   async function askExact(x) {
-    const now = engineOpts(), r = x.ask ? await lineAgain(x.ask, engineOpts.value({ fraction: 'auto' }, x.opts || {}), 4000) : null;
+    const now = engineOpts.shown(), r = x.ask ? await lineAgain(x.ask, engineOpts.value({ fraction: 'auto' }, x.opts || {}), 4000) : null;
     const input = r && r.ok && !r.timeout && !r.deferred && typeof r.input === 'string' && !hasAns(r.input) ? r.input : '';
     return { input, asked: true, base: x.base || now.base, rounded: !!x.rounded, exact: !!input && !approxDecimal(input, r.approx), dec: !!approxDecimal(input, true) };
   }
@@ -8583,11 +8593,11 @@
   }
   // a value worked out with other settings of the display, kept as a line of the history with a note
   async function keepWithOpts(expr, opts, note) {
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), opts), timeout: timeLimit() * 1000 });
+    const r = await Bridge.send('calc', { expr, opts: engineOpts.shown(opts), timeout: timeLimit() * 1000 }); // shown-only: the text of the line; its value is asked by keepResult
     const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
     if (!r.ok || !r.result || r.timeout || err) { toast(tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 2000); return; }
     // ((2.2.1, KS-1) in the engine's form, and with its value: with "," the line kept "0,125", two values, and #n × 1000 was [0  125000])
-    await keepResult(expr, resultText(r), undefined, { ask: expr, shown: true, opts: opts.angle ? { angle: opts.angle } : {} });
+    await keepResult({ expr, shown: resultText(r), value: { ask: expr, opts: opts.angle ? { angle: opts.angle } : {} } });
     const k = history[history.length - 1];
     if (k && opts.angle) k.angle = opts.angle; // ((DT-1) the exact form of a line in another unit than now)
     if (k && note) { k.note = note; historyChanged(); }
@@ -8663,7 +8673,7 @@
   // "Maximum decimal places" 2 they got 1/300 as 0. Only shown is in the decimal places set (vtShown)
   const vtAsk = (expr, opts) => Bridge.send('calc', { expr, opts, timeout: 4000 });
   async function vtShown(expr, r) {
-    const o = engineOpts(), q = o.max_decimals >= 0 ? await vtAsk(expr, o) : r; // num-ok: count
+    const o = engineOpts.shown(), q = o.max_decimals >= 0 ? await vtAsk(expr, o) : r; // num-ok: count
     return q && q.ok && q.result && !q.timeout ? q : r;
   }
   async function vtValue(f, x) {
@@ -9019,7 +9029,7 @@
     const seen = String(answer).split(/\s*(?:^|\n|\s)[=≈]\s*/).map((x) => x.trim()).filter(Boolean); // (each line of the answer)
     (async () => {
       for (const row of rows) {
-        const r = await Bridge.send('calc', { expr: row.expr, opts: Object.assign(engineOpts(), row.opts || {}), timeout: 3000 });
+        const r = await Bridge.send('calc', { expr: row.expr, opts: engineOpts.shown(row.opts || {}), timeout: 3000 }); // shown-only: a form of the answer, to read and copy
         if (!live()) return;
         const err = r.ok ? (r.messages || []).find((x) => x.type === 'error') : null;
         const shown = r.ok && r.result && !r.timeout && !err ? resultText(r).replace(/^= /, '') : '';
@@ -9081,7 +9091,7 @@
           }
           continue;
         }
-        const r = await Bridge.send('calc', { expr: row.expr, opts: Object.assign(engineOpts(), row.opts || {}), timeout: 3000 });
+        const r = await Bridge.send('calc', { expr: row.expr, opts: engineOpts.shown(row.opts || {}), timeout: 3000 }); // shown-only: a form of the answer, to read and copy
         if (!live()) return;
         const err = r.ok ? (r.messages || []).find((x) => x.type === 'error') : null;
         const shown = r.ok && r.result && !r.timeout && !err ? shownOf(r) : '';
@@ -9101,7 +9111,7 @@
   }
   // a small graph of f(x) from −10 to 10 (the engine's values); a tap opens the 2D graph
   async function detailGraph(box, fx, live) {
-    const r = await Bridge.send('plot', { exprs: [fx], min: '-10', max: '10', steps: 160, var: 'x', opts: engineOpts(), timeout: 3000 });
+    const r = await Bridge.send('plot', { exprs: [fx], min: '-10', max: '10', steps: 160, var: 'x', opts: engineOpts.shown(), timeout: 3000 });
     if (!live() || !r.ok || !Array.isArray(r.series) || !r.series[0]) return false;
     const s = r.series[0], ys = s.y.filter((y) => y !== null && isFinite(y)).sort((a, b) => a - b);
     if (ys.length < 10) return false;
@@ -9133,7 +9143,7 @@
   }
   // the value in the other units of its kind (the first unit of a kind it converts to cleanly tells the kind)
   async function unitRows(v, live) {
-    const opts = Object.assign(engineOpts(), { mixed_units: false, approx: 'approx' });
+    const opts = engineOpts.shown({ mixed_units: false, approx: 'approx' });
     const to = async (u) => { const r = await Bridge.send('calc', { expr: `(${v}) to ${u}`, opts, timeout: 1500 }); return r.ok && r.result && !r.timeout ? r.result.split(' ≈ ').pop() : ''; };
     const ends = (res, u) => new RegExp('^[−-]?[\\d.\\s\\u202f\\u2009]+(?:E[−-]?\\d+)?\\s*' + u.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '$').test(res);
     const own = v.replace(UNIT_RES, (m) => m).replace(/^\(?[−-]?\d[\d.]*(?:E[−-]?\d+)?\)?\s+/, '').trim();
@@ -10323,11 +10333,11 @@
     return job;
   }
   // the engine's values of several expressions (worked out as one vector): [{ re, im } or null]
-  const STEP_OPTS = () => Object.assign(engineOpts(), { approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', notation: 'auto', base: 10, angle: 'rad', complex: 'rect', max_decimals: -1 });
+  const STEP_OPTS = () => engineOpts.value({ approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', angle: 'rad', complex: 'rect' });
   // ((2.2.1, fix/steps-angle-221, ST-1) the settings the lines of the steps are kept in the history with: those of a derivative and of an integral
   // are written, and checked, in radians. Until then an integral's were worked out in degrees when degrees are set: ∫ sin(x) dx from 0 to π, whose
   // step says 2, was kept as −cos(π) − (−cos(0)) ≈ 0.0015
-  const stepKeepOpts = (job) => Object.assign(engineOpts(), job.kind === 'diff' || job.kind === 'int' ? { angle: 'rad' } : {});
+  const stepKeepOpts = (job) => engineOpts.shown(job.kind === 'diff' || job.kind === 'int' ? { angle: 'rad' } : {});
   function stepNum(s) {
     s = String(s || '').replace(/[−–]/g, '-').replace(/\s+/g, '');
     if (/^\(.*\)$/.test(s)) s = s.slice(1, -1);
@@ -10475,7 +10485,7 @@
     const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
     done.then(() => { stepGen.end(seq); sh.style.minHeight = ''; }); // await-ok: the sheet's own height, let go when its steps have ended
     // the engine's reading ("parsed": × and the parentheses written out), read again here
-    const r0 = await Bridge.send('calc', { expr: h.expr, opts: Object.assign(engineOpts(), { angle: 'rad' }), timeout: 4000 });
+    const r0 = await Bridge.send('calc', { expr: h.expr, opts: engineOpts.shown({ angle: 'rad' }), timeout: 4000 }); // shown-only: only its reading (parsed) is used
     if (!live()) return;
     const cmd = (r0 && r0.ok && r0.parsed && STEPS.command(r0.parsed, job.want)) || STEPS.command(h.expr, job.want);
     const built = cmd && STEPS.build(cmd);
@@ -10636,7 +10646,7 @@
   // version has none: the setting of now, and the band says so when its expression has a function of angles.
   const ANGLE_FN = new RegExp('(^|[^\\p{L}\\p{N}_])(?:a|arc)?(?:' + QalcCore.functions.CIRCULAR.join('|') + ')(?!h)\\s*\\(|atan2\\s*\\(|arg\\s*\\(|cis\\b|°', 'u');
   const ANGLE_NAME = () => ({ rad: tr('t.radians.75a9c8', 'radians', 'ラジアン'), deg: tr('t.degrees.a63788', 'degrees', '度'), gra: tr('t.gradians.252ace', 'gradians', 'グラード') });
-  const lineOpts = (h) => Object.assign(engineOpts(), h && h.angle ? { angle: h.angle } : {});
+  const lineOpts = (h) => engineOpts.shown(h && h.angle ? { angle: h.angle } : {});
   function angleNote(h) {
     const N = ANGLE_NAME();
     if (h.angle && h.angle !== S.angle) return trf('t.this-line-was-worked-out-in.678091', 'This line was worked out in {0}: it is worked out in {0} again', 'この行は{0}で計算しました。{0}のまま計算します', N[h.angle] || h.angle);
@@ -12726,7 +12736,7 @@
   async function sampleCurve(C) {
     const [a, b] = tRange(C.kind);
     const exprs = C.kind === 'param' ? [C.x, C.y] : [C.r];
-    const r = await Bridge.send('plot', { exprs, min: engineNum(normalizeExpr(a)), max: engineNum(normalizeExpr(b)), steps: 900, var: 't', opts: Object.assign(engineOpts(), { angle: 'rad' }), timeout: 6000 });
+    const r = await Bridge.send('plot', { exprs, min: engineNum(normalizeExpr(a)), max: engineNum(normalizeExpr(b)), steps: 900, var: 't', opts: engineOpts.shown({ angle: 'rad' }), timeout: 6000 });
     C.xs = []; C.ys = []; C.ts = [];
     if (!r.ok || !Array.isArray(r.series)) { C.error = r.ok ? '' : r.error === 'invalid range' ? (C.kind === 'param' ? tr('t.check-the-range-of-t.10295b', 'Check the range of t', 't の範囲を確認してください') : tr('t.check-the-range-of.364fea', 'Check the range of θ', 'θ の範囲を確認してください')) : localMessage(r.error); return; }
     const s0 = r.series[0], s1 = r.series[1];
@@ -12810,7 +12820,7 @@
     const t0 = clock.now();
     const W = Math.max(1, (P.canvas && P.canvas.clientWidth) || 360), H = Math.max(1, (P.canvas && P.canvas.clientHeight) || 300);
     const nx = 97, ny = Math.max(41, Math.min(121, Math.round(97 * H / W)));
-    const r = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(win.x0), xmax: engineNum(win.x1), ymin: engineNum(win.y0), ymax: engineNum(win.y1), nx, ny, opts: engineOpts(), timeout: 6000 });
+    const r = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(win.x0), xmax: engineNum(win.x1), ymin: engineNum(win.y0), ymax: engineNum(win.y1), nx, ny, opts: engineOpts.shown(), timeout: 6000 });
     if (!live()) return;
     for (const C of items) { C.segs = []; C.win = Object.assign({}, win); }
     if (!r.ok || !Array.isArray(r.series)) { for (const C of items) C.error = r.ok ? '' : localMessage(r.error); return; }
@@ -12832,7 +12842,7 @@
       if (quick || clock.now() - t0 > 650 || fine.length >= 40) break; // (not while a slider moves)
       const i0 = o.bi * B, j0 = o.bj * B, i1 = Math.min(nx - 1, i0 + B), j1 = Math.min(ny - 1, j0 + B);
       const m = (i1 - i0) * 4 + 1, n2 = (j1 - j0) * 4 + 1;
-      const rr = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(xs[i0]), xmax: engineNum(xs[i1]), ymin: engineNum(ys[j0]), ymax: engineNum(ys[j1]), nx: m, ny: n2, opts: engineOpts(), timeout: 1500 });
+      const rr = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(xs[i0]), xmax: engineNum(xs[i1]), ymin: engineNum(ys[j0]), ymax: engineNum(ys[j1]), nx: m, ny: n2, opts: engineOpts.shown(), timeout: 1500 });
       if (!live()) return;
       if (!rr.ok || !Array.isArray(rr.series)) break;
       fine.push({ x0: xs[i0], x1: xs[i1], y0: ys[j0], y1: ys[j1], segs: items.map((C, k) => marchCells(rr.series[k].z, rr.x, rr.y, m, n2, null)) });
@@ -13623,7 +13633,7 @@
   // input 0.5 as "1/2" and 2.5 as "2 + 1/2", which were not read as numbers: the circle of radius 0.5
   // in the 2D graph was refused with "The size must be a positive number")
   async function numValue(expr) {
-    const a = await askEngine(String(expr), Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', base: 10, notation: 'auto', max_decimals: -1 }), 1500);
+    const a = await askEngine(String(expr), engineOpts.value({ approx: 'approx', precision: 15, grouping: false, fraction: 'decimal' }), 1500);
     return a.ok ? Number(numberPart(a.text)) : NaN;
   }
   // the exact text of a result, as an expression (the part before ≈ or "="), or ''
@@ -13707,7 +13717,7 @@
     // (feature/ratings, VR01) what a and b had been changed by the person when this graph was asked for: typed after it, they stay
     const typedAtDraw = P.areaUI ? Object.assign({ a: 0, b: 0 }, P.areaUI.typed) : null;
     const exprs = P.exprs.slice(), key = Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES); // ((2.2.1, WW-5, K4) the definitions and settings these samples are made with
-    const r = exprs.length ? await Bridge.send('plot', { exprs, min: String(min), max: String(max), steps: 600, var: 'x', opts: engineOpts(), timeout: 12000 }) : { ok: true, series: [], messages: [] };
+    const r = exprs.length ? await Bridge.send('plot', { exprs, min: String(min), max: String(max), steps: 600, var: 'x', opts: engineOpts.shown(), timeout: 12000 }) : { ok: true, series: [], messages: [] };
     if (!P.drawGen.current(gen)) return;
     if (!r.ok && r.error === 'invalid range' && !keepView && !P.swapped) {
       // the range the wrong way round ("5 to 1"): the two ends change places
@@ -14261,7 +14271,7 @@
   const MEAS_X = /(?<![A-Za-z_\p{L}])x(?![A-Za-z_0-9\p{L}])/gu, MEAS_Y = /(?<![A-Za-z_\p{L}])y(?![A-Za-z_0-9\p{L}])/gu;
   const measRound = (v, span) => { const st = Math.pow(10, Math.floor(Math.log10(Math.abs(span) / 40 || 1))); const dec = Math.max(0, -Math.round(Math.log10(st))); return Number((Math.round(v / st) * st).toFixed(dec)).toString(); };
   async function measShow(expr, deg) {
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), deg ? { angle: 'deg' } : {}), timeout: 4000 });
+    const r = await Bridge.send('calc', { expr, opts: engineOpts.shown(deg ? { angle: 'deg' } : {}), timeout: 4000 }); // shown-only: a measure on the graph, to read
     return r.ok && r.result && !(r.messages || []).some((m) => m.type === 'error') ? displayResult({ result: r.result, tail: r.tail, approx: r.approx }) : '';
   }
   // the lines of the answer of two points: the distance, (2D) the slope and the angle with the x axis, each with its expression
@@ -14963,8 +14973,8 @@
     // the expression of the result shown: the integral of the area, or of the length
     ins.addEventListener('click', () => { const e = P.areaUI.mode === 'len' ? P.lenExpr : P.areaExpr; if (e) useExample(e); });
     // a tap on the result offers the three actions of every tool
-    out.addEventListener('click', () => { const U = P.areaUI; if (P.areaExpr && U.areaText && U.areaKey) resultSheet(tr('t.area.2745de', 'Area', '面積'), P.areaExpr, U.areaText); });
-    len.addEventListener('click', () => { const U = P.areaUI; if (P.lenExpr && U.lenText && U.lenKey) resultSheet(U.lenName || tr('t.length.3bade3', 'Length', '長さ・周'), P.lenExpr, valueShown(U.lenText, 'graph', 'len')); });
+    out.addEventListener('click', () => { const U = P.areaUI; if (P.areaExpr && U.areaText && U.areaKey) resultSheet({ title: tr('t.area.2745de', 'Area', '面積'), expr: P.areaExpr, shown: U.areaText, value: { asShown: 'worked out on the page' } }); });
+    len.addEventListener('click', () => { const U = P.areaUI; if (P.lenExpr && U.lenText && U.lenKey) resultSheet({ title: U.lenName || tr('t.length.3bade3', 'Length', '長さ・周'), expr: P.lenExpr, shown: valueShown(U.lenText, 'graph', 'len'), value: { asShown: 'worked out on the page' } }); });
     P.areaUI = { f1, f2, a, b, cross, out, ins, box, common, areaOnly, areaOpen: false, len, rev, toggle, go, lenBtn, mode: store.get('qalc.area.mode', 'area') === 'len' ? 'len' : 'area', pairGen: QalcCore.async.latest('areaRange'), lenGen: QalcCore.async.latest('areaLength') };
     showAreaMode();
     syncAreaBox(); // "Make a solid" open since the last time (qalc.rev, also of 1.11.0)
@@ -15321,7 +15331,7 @@
   // what the result depends on: when it is the same, a result already calculated is shown at once
   function areaKey() {
     const U = P.areaUI, f = P.series[Number(U.f1.value)], g = areaG();
-    return f ? [f.expr, g ? g.expr : '', U.a.value, U.b.value, JSON.stringify(engineOpts())].join('\u0001') : '';
+    return f ? [f.expr, g ? g.expr : '', U.a.value, U.b.value, JSON.stringify(engineOpts.shown())].join('\u0001') : '';
   }
   function showAreaMode() {
     const U = P.areaUI, m = U.mode;
@@ -15402,8 +15412,8 @@
     }
     // (where the sign changes cannot be told: the integral of |f − g|, not |∫(f − g)|, which would take one half from the other)
     const expr = cross && pieces.length <= 8 ? pieces.join(' + ') : real ? real.parts.map((p) => `integrate(abs(${d}), ${p.a}, ${p.b})`).join(' + ') : `integrate(abs(${d}), ${a}, ${b})`;
-    // (the engine works with the digits shown + 4: 12 when recommended, 24 at most; feature/screen-digits)
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { precision: digitsPrecision('graph', null, null, 'area') }), timeout: auto ? Math.min(5000, timeLimit() * 1000) : timeLimit() * 1000 });
+    // (the engine works with the digits shown + 4: 12 when recommended, 24 at most; feature/screen-digits). ((2.2.1, SH-1) max_decimals -1: the digits of the tool, not the decimal places of the calculator: with 0 of them the area 1/9 was ≈ 0)
+    const r = await Bridge.send('calc', { expr, opts: engineOpts.tool({ precision: digitsPrecision('graph', null, null, 'area') }), timeout: auto ? Math.min(5000, timeLimit() * 1000) : timeLimit() * 1000 });
     if (!live()) return;
     const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
     // a result the engine could not integrate exactly still has its approximate value after ≈
@@ -16182,7 +16192,7 @@
     const row = { val, expr: '', result: '' };
     row.node = tapButton({ class: 'geo-row' }, async () => {
       if (!row.expr) return;
-      resultSheet(name, row.expr, valueShown(row.result, 'solid', row.kind || 'vol'));
+      resultSheet({ title: name, expr: row.expr, shown: valueShown(row.result, 'solid', row.kind || 'vol'), value: { asShown: 'worked out on the page' } });
     });
     row.node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
     R.outs.append(row.node);
@@ -16242,7 +16252,7 @@
   }
   // a number and a text worked out with the angle in radians (the parameter of a line), whatever the settings say
   async function radValue(expr) {
-    const r = await Bridge.send('calc', { expr: String(expr), opts: Object.assign(engineOpts(), { angle: 'rad', approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', base: 10, notation: 'auto', max_decimals: -1 }), timeout: 3000 });
+    const r = await Bridge.send('calc', { expr: String(expr), opts: engineOpts.value({ angle: 'rad', approx: 'approx', precision: 20, grouping: false, fraction: 'decimal' }), timeout: 3000 });
     return r.ok && r.result ? Number(numberPart(r.result)) : NaN;
   }
   async function radText(expr) {
@@ -17286,7 +17296,7 @@
     for (const v of so.values()) {
       const val = el('span', { class: 'geo-val' });
       if (v.result) showResult(val, valueShown(v.result)); else val.textContent = v.text || '…';
-      const node = tapButton({ class: 'geo-row' }, () => { if (v.expr) resultSheet(v.name, v.expr, v.result ? valueShown(v.result) : v.text); else if (v.text) valueSheet(v.name, v.text); });
+      const node = tapButton({ class: 'geo-row' }, () => { if (v.expr) resultSheet({ title: v.name, expr: v.expr, shown: v.result ? valueShown(v.result) : v.text, value: { asShown: 'worked out on the page' } }); else if (v.text) valueSheet(v.name, v.text); });
       node.append(el('span', { class: 'geo-name' }, v.name, v.small ? el('small', { text: v.small }) : ''), val);
       U.solidBox.append(node);
     }
@@ -18390,7 +18400,7 @@
   function plotExprs(text, max) {
     const all = [];
     for (const line of text.split('\n')) all.push(...topParts(line)); // ((2.2.1, GR-18) the one reader of these commas; a copy of it until then)
-    const list = all.map(normalizeExpr).filter(Boolean);
+    const list = all.map((t) => normalizeExpr(t)).filter(Boolean);
     const out = list.slice(0, max);
     out.more = list.length - out.length;
     return out;
@@ -19660,7 +19670,7 @@
     const seq = Q3.gen.next();
     const [x0, x1, y0, y1] = Q3.range;
     const key = Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES); // ((2.2.1, WW-5, K4) the definitions and settings these samples are made with
-    const r = await Bridge.send('plot3d', { exprs, xmin: x0 || '-5', xmax: x1 || '5', ymin: y0 || '-5', ymax: y1 || '5', nx: Q3.res, ny: Q3.res, opts: engineOpts(), timeout: 15000 });
+    const r = await Bridge.send('plot3d', { exprs, xmin: x0 || '-5', xmax: x1 || '5', ymin: y0 || '-5', ymax: y1 || '5', nx: Q3.res, ny: Q3.res, opts: engineOpts.shown(), timeout: 15000 });
     if (!Q3.gen.current(seq)) return; // ((2.2.1, stage 2) a newer 3D graph meanwhile: nothing of this one (its error, its swapped range)
     if (!r.ok && /^invalid [xy] range$/.test(r.error || '') && !Q3.swapped) {
       const k = r.error === 'invalid x range' ? 0 : 2;
@@ -19926,7 +19936,7 @@
     });
     Q3.clipJobs = jobs.length;
     if (!jobs.length || jobs.length > 2400) return false;
-    const opts = Object.assign(engineOpts(), { approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto', max_decimals: -1 });
+    const opts = engineOpts.tool({ approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto' });
     const B = batchOf(series.map((s) => s.expr));
     for (let step = 0; step < 12; step++) {
       for (let b0 = 0; b0 < jobs.length; b0 += B) {
@@ -20107,7 +20117,7 @@
       jb.z = series[jb.si].z[jb.p];
     }
     // (plain decimal numbers whatever the settings of the results are: base 16 or 2 decimals, 1.8.3)
-    const opts = Object.assign(engineOpts(), { approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto', max_decimals: -1 });
+    const opts = engineOpts.tool({ approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto' });
     const B = batchOf(series.map((s) => s.expr));
     const keep = () => { series.forEach((s) => { s.rim = {}; }); for (const jb of jobs) series[jb.si].rim[jb.key] = { x: jb.px, y: jb.py, z: jb.z }; };
     // (with guesses: first the guess itself, then 8 halvings of what is left)
@@ -20153,7 +20163,7 @@
       }
     }
     if (!todo.length || todo.length > 1200) return false;
-    const opts = Object.assign(engineOpts(), { approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto', max_decimals: -1 });
+    const opts = engineOpts.tool({ approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto' });
     const B = batchOf(series.map((s) => s.expr)), t0 = clock.now();
     let left = todo;
     for (let step = 0; step < 10 && left.length && clock.now() - t0 < 4000; step++) {
@@ -24275,7 +24285,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!row) { showWeight('unit', tr('t.shown-when-the-lengths-have.b98490', 'Shown when the lengths have a unit', '単位を付けると出ます')); return; }
         showWeight('busy', '…');
         const expr = `(${row.vol}) × (${d}) to kg`;
-        const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: digitsPrecision('shapes', null, null, 'mass') }), timeout: 4000 });
+        const r = await Bridge.send('calc', { expr, opts: engineOpts.tool({ approx: 'approx', precision: digitsPrecision('shapes', null, null, 'mass') }), timeout: 4000 });
         if (!G.gen.current(seq)) return;
         const ok = r.ok && r.result && !r.timeout && !(r.messages || []).some((m) => m.type === 'error') && / kg$/.test(r.result);
         if (!ok) { showWeight('dens', decSign(tr('t.check-the-density-for.ad4eb2', 'Check the density (for example 0.9 g/cm³)', '密度を確かめてください（例：0.9 g/cm³）'))); return; }
@@ -24289,7 +24299,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       // a tap on the weight row: its sheet (into the input field, kept in the history, copied), or what it needs
       const weightTap = async () => { // await-ok(1): the unit the user chose in the sheet
-        if (wRow.state === 'ok' && wRow.expr) { resultSheet(wTitle(), wRow.expr, wRow.shown, wRow.copy); return; }
+        if (wRow.state === 'ok' && wRow.expr) { resultSheet({ title: wTitle(), expr: wRow.expr, shown: wRow.shown, copy: wRow.copy, value: { ask: wRow.expr, base: 10, rounded: true } }); return; } // ((2.2.1, SH-2) not the text: #n of "90.4779 kg (typical)" read "typical" as units, and × 2 was 0.766 ng²·m⁴)
         if (wRow.state === 'mat') { dens.scrollIntoView({ block: 'center' }); dens.focus(); try { dens.showPicker(); } catch (e) { } return; }
         if (wRow.state === 'own' || wRow.state === 'dens') { densIn.hidden = false; densIn.scrollIntoView({ block: 'center' }); densIn.focus(); return; }
         if (wRow.state === 'unit') {
@@ -24357,8 +24367,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           else if (!own.length && G.unit) { if (pow) { full = `(${sub(G.unit)})` + to(G.unit); suffix = ' ' + G.unit + ['', '', '²', '³'][pow]; } }
           else if (own.length && pow) { expr = sub(G.unit || target); if (target) expr = `(${expr})` + to(target); full = expr; } // "2 in" and "4": both in inches
           else if (own.length) { expr = sub(G.unit || target); full = expr; }
+          // ((2.2.1, SH-1) max_decimals: every one, then the digits of the tool: with 0 decimal places a circle of the radius 0.3 m had the area 0 m²)
           const kind = geoKind(row.def);
-          const r0 = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { precision: digitsPrecision('shapes', null, null, kind) }, row.def[4] ? { approx: 'approx' } : {}), timeout: 4000 });
+          const r0 = await Bridge.send('calc', { expr, opts: engineOpts.tool({ precision: digitsPrecision('shapes', null, null, kind) }, row.def[4] ? { approx: 'approx' } : {}), timeout: 4000 });
           if (!G.gen.current(seq)) return;
           const bad = !r0.ok || !r0.result || r0.timeout || (r0.messages || []).some((m) => m.type === 'error') || /(^|[^\p{L}])i($|[^\p{L}])|undefined/u.test(r0.result);
           if (bad) { row.val.textContent = '—'; row.val.classList.remove('math'); continue; }
@@ -24423,7 +24434,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const row = { def, val, expr: '', result: '' };
           row.node = tapButton({ class: 'geo-row' }, async () => {
             if (!row.expr) return;
-            resultSheet(def[0], row.expr, row.shown || valueShown(row.result, 'shapes', geoKind(def)));
+            resultSheet({ title: def[0], expr: row.expr, shown: row.shown || valueShown(row.result, 'shapes', geoKind(def)), value: { asShown: 'the digits chosen for the tool' } });
           });
           row.node.append(el('span', { class: 'geo-name' }, def[0], el('small', { text: def[1] })), val);
           return row;
@@ -24831,7 +24842,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // ((2.2.1, stage 3, K4) another number format: the rows, the shrinkage and the density typed, written in it (as they are kept)
       store.onFormat('qalc.profile', () => ({ shrink: D.shrink, rows: D.rows, inner: D.inner, dv: D.dv }), (v) => { D.shrink = v.shrink; shrinkIn.value = D.shrink; D.rows = v.rows; D.inner = v.inner; D.dv = v.dv; densIn.value = D.dv; save(); build(); run(); });
       const row = (name, small, shown, expr) => {
-        const node = tapButton({ class: 'geo-row' }, () => { if (expr) resultSheet(name, expr, shown); else if (shown) valueSheet(name, shown); }); // ((1.18.1) without an expression: its value to copy)
+        const node = tapButton({ class: 'geo-row' }, () => { if (expr) resultSheet({ title: name, expr, shown, value: { asShown: 'the digits chosen for the tool' } }); else if (shown) valueSheet(name, shown); }); // ((1.18.1) without an expression: its value to copy)
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), el('span', { class: 'geo-val', text: shown }));
         outs.append(node);
         D.vals.push({ name, small, text: shown, expr }); // (BG21: for the 3D view)
@@ -25596,7 +25607,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((1.18.1, found by the search for buttons that do nothing) a row without a value (Simpson's rule with two sections) did
           // nothing when tapped: it says its reason again)
           if (!r.expr) { const t = val.textContent.trim(); if (t && t !== '…') toast(name + tr('t.x.ceca32', ': ', '：') + t, 3500); return; }
-          resultSheet(name, r.expr, r.result);
+          resultSheet({ title: name, expr: r.expr, shown: r.result, value: { asShown: 'the digits chosen for the tool' } });
         });
         r.node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
         outs.append(r.node);
@@ -25792,7 +25803,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // define_func refuse it)
     if (Array.from(String(value)).length > QalcCore.engine.MAX_DEF_INPUT) return localMessage('The definition is too long (at most 20,000 characters)');
     if (/["'\\]/.test(sig) || /"/.test(value)) return tr('t.the-name-cannot-have-quotes.cefde7', 'The name cannot have quotes', '名前に引用符は使えません');
-    const r = await Bridge.commit('calc', { expr: 'save((' + value + '), "' + sig + '")', opts: engineOpts(), timeout: 3000 }); // digits-ok: the value kept is exact, whatever is shown
+    const r = await Bridge.commit('calc', { expr: 'save((' + value + '), "' + sig + '")', opts: engineOpts.shown(), timeout: 3000 }); // shown-only: the value kept is exact, whatever is shown
     if (!r.ok) return localMessage(r.error) || tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした');
     if (r.timeout) return localMessage('The definition took too long and was stopped');
     if (r.restart) return tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした');
@@ -25921,7 +25932,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           }
           // the value worked out (2 π ≈ 6.28…, a value that has other names in it), one at a time
           for (const [v, node] of vals) {
-            const c = await Bridge.send('calc', { expr: v.name, opts: engineOpts(), timeout: 1500 }); // digits-ok: only shown
+            const c = await Bridge.send('calc', { expr: v.name, opts: engineOpts.shown(), timeout: 1500 }); // shown-only: only shown
             if (!defsGen.current(my)) return;
             if (!c.ok || !c.result || c.timeout || c.deferred || (c.messages || []).some((m) => m.type === 'error')) continue;
             const flat = (t) => String(t).replace(/[\s\u202f\u2009()]/g, '');
@@ -26203,7 +26214,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!selGen.current(seq)) return;
     if (j.reason) { selInfo.append(el('div', { class: 'form-hint warn', text: j.text })); return; }
     // the average as a decimal (9/2 = 4 + 1/2 = 4.5 is more than the bar needs)
-    const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: Object.assign(engineOpts(), { approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum);
+    const avg = unc.settle(await Bridge.send('calc', { expr: '(' + sum + ') / ' + list.length, opts: engineOpts.shown({ approx: 'approx', fraction: 'decimal' }), timeout: 3000 }), sum); // shown-only: the average on the bar
     if (!selGen.current(seq)) return;
     const row = (name, rr, cls) => { const v = el('span', { class: 'hs-v' }); showResult(v, resultText(rr)); return el('div', { class: 'hs-row ' + (cls || '') }, el('span', { class: 'hs-l', text: name }), v); };
     selInfo.append(row(tr('t.sum.fc9ce1', 'Sum', '合計'), r, 'sum'));
@@ -26215,7 +26226,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // with the same settings one request, waited for by both; it gives { r, sum, unc, why } (why: the reason the units cannot be added up, or
   // ''). Until then the formula did not look at the bar's answer: 30° and 5, 5 km and 3 kg, refused by the bar, went in as #1 + #2
   const selJudged = { key: '', done: null, state: '' };
-  const selKey = (list) => JSON.stringify([engineOpts(), list.map((h) => [h.n, h.expr, h.result, h.input, h.units || null, h.prec])]);
+  const selKey = (list) => JSON.stringify([engineOpts.shown(), list.map((h) => [h.n, h.expr, h.result, h.input, h.units || null, h.prec])]);
   function selJudge(list) {
     const key = selKey(list);
     if (selJudged.done && selJudged.key === key) return selJudged.done;
@@ -26228,7 +26239,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // the formula (A10, the owner's decision of 12-21: a sum the engine did not give is put in as before, = works it out); the bar says
     // every reason. text: what is said. key: the lines' versions it was judged for
     const done = (async () => {
-      const r = unc.settle(await Bridge.send('calc', { expr: sum, opts: Object.assign(engineOpts(), dec ? { fraction: 'decimal' } : {}), timeout: 3000 }), sum);
+      const r = unc.settle(await Bridge.send('calc', { expr: sum, opts: engineOpts.shown(dec ? { fraction: 'decimal' } : {}), timeout: 3000 }), sum); // shown-only: the sum on the bar
       const why = selUnitsWhy(list, r), undone = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages) : '';
       const reason = r.lossFail ? 'loss' : r.timeout ? 'timeout' : !r.ok || !r.result ? 'error' : undone ? 'undone' : why ? 'units' : '';
       const text = reason === 'loss' ? r.messages[0].text : reason === 'error' || reason === 'timeout' ? localMessage(r.error) || tr('t.could-not-add-them-up.106be2', 'Could not add them up', '合計を計算できませんでした') : reason === 'undone' ? undone : why;
@@ -27580,15 +27591,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((2.2.0, fix/result-rounding, QRF-27) a row with its exact value (the price, the split: row.exact) says its own value before
           // rounding; until then it was looked up by the text shown, and two rows shown the same (3,000円 of 3,400 and of 3,300) said none
           const own = row.copy == null && row.exact && typeof row.exact.value === 'string' ? shownBeforeValue(row.value, row.exact.value) : undefined;
+          const rowValue = (q) => q.exact || rowExact(q.value, seen) || { asShown: 'rounded as its purpose (a price with tax)' };
           const how = {}, full = row.copy != null ? null : own !== undefined ? own : shownBefore(row.value, seen, how);
-          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (!gen.current(my)) return; if (row.expr) resultSheet(row.name, row.expr, '= ' + row.value, row.value, undefined, undefined, undefined, undefined, row.exact || rowExact(row.value, seen), { full, js: how.js }); else valueSheet(row.name, row.value, row.copy, { full, js: how.js }); });
+          const node = tapButton({ class: 'geo-row' + (i === 0 ? ' tool-main' : '') }, () => { if (!gen.current(my)) return; if (row.expr) resultSheet({ title: row.name, expr: row.expr, shown: '= ' + row.value, copy: row.value, value: rowValue(row), full, js: how.js }); else valueSheet(row.name, row.value, row.copy, { full, js: how.js }); });
           node.append(el('span', { class: 'geo-name' }, row.name, row.small ? el('small', { text: row.small }) : ''), el('span', { class: 'geo-val', text: row.value }));
           outs.append(node);
           // ((1.17.0, item 10 of the list, the owner's choice of 11-29 00:30) under the main answer, what a tap on it offers, in sight:
           // Keep it in the history and Copy (the other rows keep it behind a tap, as before)
           if (i === 0 && row.expr) {
             outs.append(el('div', { class: 'tool-acts' },
-              tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す'), 'aria-label': trf('t.keep-in-the-history.804b06', 'Keep “{0}” in the history', '「{0}」を履歴に残す', row.name) }, () => { if (!gen.current(my)) return; keepResult(row.expr, shownToEngine('= ' + row.value), undefined, row.exact || rowExact(row.value, seen)); reviewMoment('tool'); }),
+              tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す'), 'aria-label': trf('t.keep-in-the-history.804b06', 'Keep “{0}” in the history', '「{0}」を履歴に残す', row.name) }, () => { if (!gen.current(my)) return; keepResult({ expr: row.expr, shown: '= ' + row.value, value: rowValue(row) }); reviewMoment('tool'); }),
               tapButton({ class: 'btn', text: tr('t.copy.af74f7', 'Copy', 'コピー'), 'aria-label': trf('t.copy.af6367', 'Copy “{0}”', '「{0}」をコピー', row.name) }, () => { if (!gen.current(my)) return; copyText(ungroupText(row.value)); reviewMoment('tool'); })));
           }
         });
@@ -29623,7 +29635,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const lineRow = (i) => {
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', value: memo().lines[i] || '', placeholder: i === 0 ? tr('t.e-g-rent-85000-jpy.9d1b4b', 'e.g. rent = 85000 JPY', '例：家賃 = 85000 JPY') : '', 'aria-label': trf('t.line.fd08bf', 'Line {0}', '{0} 行目', i + 1), enterkeyhint: 'next' });
         const no = tapButton({ class: 'note-no', text: String(i + 1), 'aria-label': trf('t.line-insert-move-delete-or.b85f81', 'Line {0}: insert, move, delete, or use it as #{0}', '{0} 行目：行を入れる・移す・消す、#{0} として使う', i + 1) }, () => lineSheet(i));
-        const res = tapButton({ class: 'note-res', 'aria-label': trf('t.result-of-line.24a231', 'Result of line {0}', '{0} 行目の結果', i + 1) }, () => { const c = N.cache[i]; if (c && c.ok) resultSheet(memo().lines[i], c.expr, c.shown, undefined, undefined, undefined, undefined, undefined, { ask: c.expr }); });
+        const res = tapButton({ class: 'note-res', 'aria-label': trf('t.result-of-line.24a231', 'Result of line {0}', '{0} 行目の結果', i + 1) }, () => { const c = N.cache[i]; if (c && c.ok) resultSheet({ title: memo().lines[i], expr: c.expr, shown: c.shown, value: { ask: c.expr } }); });
         inp.addEventListener('input', () => { memo().lines[i] = inp.value; save(); run(i); });
         const keep = () => { N.focus = i; N.caret = inp.selectionStart; };
         inp.addEventListener('focus', keep); inp.addEventListener('keyup', keep); inp.addEventListener('click', keep); inp.addEventListener('blur', keep);
@@ -29763,7 +29775,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             if (res) { res.textContent = refErr; res.classList.add('bad'); }
             continue;
           }
-          const r = await withGiac(ex.expr, engineOpts(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts(), timeout: 4000 })); // digits-ok: only shown (a name in the notes stands for its expression). ((2.1.0, LOW-5) and Giac
+          const r = await withGiac(ex.expr, engineOpts.shown(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts.shown(), timeout: 4000 })); // shown-only: only shown (a name in the notes stands for its expression). ((2.1.0, LOW-5) and Giac
           if (!N.gen.current(seq)) return;
           // ((2.2.1, fix/failed-not-kept-221, FK-a) no answer (the engine stopped or started again) is not kept: the line is asked again, with the
           // lines below it, the next time the notes are worked out; one that took too long is asked again once (as the cells of the table)
@@ -29794,7 +29806,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const calcOne = async (expr, prec, more) => {
         const key = (prec || '') + '|' + (more ? JSON.stringify(more) : '') + '|' + expr;
         if (TB.calc.has(key)) return TB.calc.get(key);
-        const o = Object.assign(engineOpts(), prec ? { precision: Math.min(prec, Number(S.precision) || prec) } : {}, more || {});
+        const o = engineOpts.shown(prec ? { precision: Math.min(prec, Number(S.precision) || prec) } : {}, more || {});
         const r = await withGiac(expr, o, 4000, () => Bridge.send('calc', { expr, opts: o, timeout: 4000 })); // ((2.1.0, LOW-5) and Giac
         const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr) : ''; // ((2.1.0) as a line of the notes
         const v = r.ok && r.result && !r.timeout && !und && !(r.messages || []).some((q) => q.type === 'error') ? { ok: true, expr, shown: groupText(resultText(r)).replace(/^=\s*/, '') }
@@ -29927,7 +29939,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const body = t.rows.map((r, i) => el('tr', {}, el('th', { class: 'note-no-c', scope: 'row' }, tapButton({ class: 'note-no', text: String(i + 1), 'aria-label': trf('t.row-insert-move-delete.9cc2bc', 'Row {0}: insert, move, delete', '{0} 行目：行を入れる・移す・消す', i + 1) }, () => rowSheet(i))),
           ...t.cols.map((c, j) => {
             if (c.f) {
-              const b = tapButton({ class: 'note-fx', 'aria-label': trf('t.row.56c521', '{0}, row {1}', '{0}、{1} 行目', colName(j), i + 1) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, false); return; } if (v && v.ok) resultSheet(colName(j) + ' ' + trf('t.row.7e5e8f', '(row {0})', '（{0} 行目）', i + 1), v.expr, v.shown, undefined, undefined, undefined, undefined, undefined, { ask: v.expr }); });
+              const b = tapButton({ class: 'note-fx', 'aria-label': trf('t.row.56c521', '{0}, row {1}', '{0}、{1} 行目', colName(j), i + 1) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, false); return; } if (v && v.ok) resultSheet({ title: colName(j) + ' ' + trf('t.row.7e5e8f', '(row {0})', '（{0} 行目）', i + 1), expr: v.expr, shown: v.shown, value: { ask: v.expr } }); });
               TB.fx[i][j] = b;
               return el('td', { class: 'note-fxc' }, b);
             }
@@ -29953,7 +29965,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           })));
         const footRow = (kind, label) => el('tr', { class: 'note-foot' }, el('th', { class: 'note-no-c', scope: 'row', text: label }),
           ...t.cols.map((c, j) => {
-            const b = tapButton({ class: 'note-fx note-tot', 'aria-label': trf('t.x.4d3c41', '{0}: {1}', '{0}：{1}', label, colName(j)) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, true); return; } if (v && v.ok) resultSheet(label + ' ' + colName(j), v.expr, v.shown, undefined, undefined, undefined, undefined, undefined, { ask: v.expr }); });
+            const b = tapButton({ class: 'note-fx note-tot', 'aria-label': trf('t.x.4d3c41', '{0}: {1}', '{0}：{1}', label, colName(j)) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, true); return; } if (v && v.ok) resultSheet({ title: label + ' ' + colName(j), expr: v.expr, shown: v.shown, value: { ask: v.expr } }); });
             (TB.foot[j] || (TB.foot[j] = {}))[kind] = b;
             return el('td', {}, b);
           }));
@@ -30706,8 +30718,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // the answer "y = 2x", and #n gave the engine y (another value once a variable y is made)
       const row = (box, name, small, shown, expr, main) => {
         const how = {}, val = el('span', { class: 'geo-val', text: shown }), full = shownBefore(shown, seen, how);
-        const exact = main === 'formula' && expr ? { input: expr, formula: true } : undefined;
-        const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet(name, expr, shown.replace(/^(?![=≈])/, '= '), undefined, undefined, undefined, undefined, undefined, exact, { full, js: how.js }); else if (shown) valueSheet(name, shown, undefined, { full, js: how.js }); }); // ((1.18.1) without an expression: its value to copy)
+        const value = main === 'formula' && expr ? { input: expr, formula: true } : { asShown: 'the digits chosen for the statistics' };
+        const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet({ title: name, expr, shown: shown.replace(/^(?![=≈])/, '= '), value, full, js: how.js }); else if (shown) valueSheet(name, shown, undefined, { full, js: how.js }); }); // ((1.18.1) without an expression: its value to copy)
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
         box.append(node);
         if (window.QalcDev && window.QalcDev.rows) window.QalcDev.rows.push({ tool: 'stats', name, value: shown, expr }); // ((2.2.0) the test server only: tests/ui/test-exprrows220.js
@@ -30722,7 +30734,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const both = a[1] + ' / ' + b[1];
         const part = (p) => {
           const how = {}, full = shownBefore(p[1], seen, how);
-          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet(name + ' — ' + p[0], p[2], '= ' + p[1], undefined, undefined, undefined, undefined, both, undefined, { full, js: how.js }); else valueSheet(name, p[1], undefined, { full, js: how.js }); });
+          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet({ title: name + ' — ' + p[0], expr: p[2], shown: '= ' + p[1], both, value: { asShown: 'the digits chosen for the statistics' }, full, js: how.js }); else valueSheet(name, p[1], undefined, { full, js: how.js }); });
           btn.append(el('small', { text: p[0] }), el('span', { text: p[1] }));
           if (window.QalcDev && window.QalcDev.rows) window.QalcDev.rows.push({ tool: 'stats', name: name + ' ' + p[0], value: p[1], expr: p[2] }); // ((2.2.0) the test server only
           return btn;
@@ -31342,7 +31354,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // decimals: also as many as the size of the answer, found the first time)
         const cur = C.kind === 'Currency' && /^[A-Z]{3}$/.test(B.abbr);
         const auto = cur ? { m: 'dec', n: currencyDecimals(B.abbr) + 2 } : { m: 'sig', n: 8 };
-        const ask = (prec) => Bridge.send('calc', { expr: q, opts: Object.assign(engineOpts(), { approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', max_decimals: -1, mixed_units: false, units: 'none', precision: prec }), timeout: 3000 }); // digits-ok: the digits of the converter (digitsRule). ((2.2.1, CV-4) not the decimal places of the calculator: with 0 of them 0.0123 kg was "= 0 lb", and the next calculation got 0
+        const ask = (prec) => Bridge.send('calc', { expr: q, opts: engineOpts.value({ approx: 'approx', grouping: false, fraction: 'decimal', mixed_units: false, units: 'none', precision: prec }), timeout: 3000 }); // digits-ok: the digits of the converter (digitsRule). ((2.2.1, CV-4) not the decimal places of the calculator: with 0 of them 0.0123 kg was "= 0 lb", and the next calculation got 0
         const answer = (r) => { const res = r.ok && r.result ? r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '') : ''; return res.match(/^([−-]?[\d.]+(?:E[−+-]?\d+)?)\s*(°?[A-Za-zµ°]*)$/); };
         const p1 = digitsPrecision('convert', auto, Math.abs(boxAmount(raw)) || 0);
         let r = await ask(p1);
@@ -31362,7 +31374,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       }, 150);
       // (rounded: ((2.2.1, CV-4) the value shown is not the whole one: kept with ≈, and #n of it is the whole; undefined for the fuel, worked out here)
       const showRow = (from, to, expr, rounded) => {
-        const node = tapButton({ class: 'geo-row tool-main' }, () => { resultSheet(from, expr, '= ' + to, to, undefined, undefined, undefined, undefined, C.kind === 'fuel' ? undefined : { ask: expr, base: 10, rounded }); });
+        const node = tapButton({ class: 'geo-row tool-main' }, () => { resultSheet({ title: from, expr, shown: '= ' + to, copy: to, value: C.kind === 'fuel' ? { asShown: 'worked out on the page, 2 decimals' } : { ask: expr, base: 10, rounded } }); });
         node.append(el('span', { class: 'geo-name', text: from }), el('span', { class: 'geo-val', text: '= ' + to }));
         outs.append(node);
         // the pair, remembered (the four last)
@@ -32184,7 +32196,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   async function unitDim(u) {
     if (!u) return '';
     if (unitDims.has(u)) return unitDims.get(u);
-    const r = await Bridge.send('calc', { expr: '1 ' + u, opts: Object.assign(engineOpts(), { units: 'none' }), timeout: 1500 });
+    const r = await Bridge.send('calc', { expr: '1 ' + u, opts: engineOpts.shown({ units: 'none' }), timeout: 1500 }); // shown-only: only the dimension of the unit is used
     const d = r.ok && r.units ? String(r.units.dim || '') : null;
     if (d !== null) unitDims.set(u, d); // await-ok: the dimension of a unit, the same whenever it is asked
     return d;
@@ -32237,7 +32249,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const calc = forms[find][1].replace(/\{(\w+)\}/g, (m, k) => known[k]);
     const expr = unit ? '(' + calc + ') to ' + unit : calc;
     // (a quantity without a unit, as a refractive index: its units cancel in the base units, εᵣ = C d / (ε₀ S))
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', notation: 'auto', units: unit ? 'none' : 'base', base: 10, max_decimals: -1, complex: 'rect' }), timeout: 6000 });
+    const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', units: unit ? 'none' : 'base', complex: 'rect' }), timeout: 6000 });
     if (!r.ok || r.timeout) return { msg: tr('t.could-not-calculate-this.f27a9a', 'Could not calculate this', '計算できませんでした') };
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (err || !r.result) return { msg: localMessage(err ? err.text : '') || tr('t.could-not-calculate-this.f27a9a', 'Could not calculate this', '計算できませんでした') };
@@ -32331,11 +32343,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const target = F[4].find((x) => x[0] === f), name = target[1] + '（' + PVn[target[2]] + '）';
         const unitShown = res.pr.unit ? ' ' + res.pr.unit : '';
         const value = sigRound(res.pr.num, res.nd) + unitShown;
-        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet(name, res.expr, (res.pr.approx ? '≈ ' : '= ') + displayText(res.pr.shown), displayText(res.pr.shown))); // ((2.2.1, PF-1) in the number format, as resultSheet reads it back: with "," set 0.048 m was kept as 48 m)
+        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet({ title: name, expr: res.expr, engine: (res.pr.approx ? '≈ ' : '= ') + res.pr.shown, value: { asShown: 'the digits chosen for the formulas' } })); // ((2.2.1, PF-1) the engine's text, said so: with "," set 0.048 m was read as shown and kept as 48 m)
         main.append(el('span', { class: 'geo-name' }, JA ? name : target[1] + ' (' + PVn[target[2]] + ')', el('small', { text: trf('t.significant-digits-as-the.bc50c1', '{0} significant digits, as the values typed', '有効数字 {0} 桁（入れた値に合わせて）', res.nd) })), el('span', { class: 'geo-val', text: target[1] + ' = ' + value }));
         main.dataset.value = value;
         outs.append(main, el('div', { class: 'tool-acts' },
-          tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す') }, () => { keepResult(res.expr, (res.pr.approx ? '≈ ' : '= ') + res.pr.shown); reviewMoment('tool'); }),
+          tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す') }, () => { keepResult({ expr: res.expr, engine: (res.pr.approx ? '≈ ' : '= ') + res.pr.shown, value: { asShown: 'the digits chosen for the formulas' } }); reviewMoment('tool'); }),
           tapButton({ class: 'btn', text: tr('t.copy.af74f7', 'Copy', 'コピー') }, () => { copyText(ungroupText(value)); reviewMoment('tool'); })));
         const row = (n, v, cls) => { const r = el('div', { class: 'geo-row phys-row' + (cls ? ' ' + cls : '') }, el('span', { class: 'geo-name', text: n }), el('span', { class: 'geo-val', text: v })); outs.append(r); return r; };
         row(tr('t.the-formula-for-it.c67f60', 'The formula for it', '変形した式'), F[5][f][0]);
@@ -32404,17 +32416,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           return Object.prototype.hasOwnProperty.call(sub, n) && !/^\s*\(/.test(all.slice(at + w.length)) ? sub[n] : w;
         });
         const expr = 'solve((' + put(normalizeExpr(parts[0])) + ') = (' + put(normalizeExpr(parts[1])) + '), x)';
-        const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10, notation: 'auto', max_decimals: -1 }), timeout: 6000 }); // ((2.2.1, OF-1) 15 digits, as the other formulas: with 0 decimal places 3.5175 was 4, and so was #n of it)
+        const r = await Bridge.send('calc', { expr, opts: engineOpts.tool({ approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10, notation: 'auto' }), timeout: 6000 }); // ((2.2.1, OF-1) 15 digits, as the other formulas: with 0 decimal places 3.5175 was 4, and so was #n of it)
         if (!physGen.current(my)) return;
         const err = (r.messages || []).find((m) => m.type === 'error');
         if (!r.ok || r.timeout || err || !r.result || /solve\(/.test(r.result)) { msg.textContent = (err && localMessage(err.text)) || tr('t.the-engine-could-not-solve.ff7a4d', 'The engine could not solve it for this quantity', 'この量についてエンジンで解けませんでした'); return; }
         outs.hidden = false;
         const shown = String(r.result).replace(/^[≈=]\s*/, '');
-        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet(o.find, expr, (r.approx ? '≈ ' : '= ') + displayText(shown), displayText(shown))); // (PF-1)
+        const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet({ title: o.find, expr, engine: (r.approx ? '≈ ' : '= ') + shown, value: { asShown: 'the digits chosen for the formulas' } })); // (PF-1)
         main.append(el('span', { class: 'geo-name', text: o.find }), el('span', { class: 'geo-val', text: o.find + ' = ' + groupText(displayText(shown)) }));
         main.dataset.value = shown;
         outs.append(main, el('div', { class: 'tool-acts' },
-          tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す') }, () => { keepResult(expr, (r.approx ? '≈ ' : '= ') + shown); reviewMoment('tool'); }),
+          tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す') }, () => { keepResult({ expr, engine: (r.approx ? '≈ ' : '= ') + shown, value: { asShown: 'the digits chosen for the formulas' } }); reviewMoment('tool'); }),
           tapButton({ class: 'btn', text: tr('t.copy.af74f7', 'Copy', 'コピー') }, () => { copyText(ungroupText(shown)); reviewMoment('tool'); })));
         if (r.units && r.units.dim) outs.append(el('div', { class: 'geo-row phys-row' }, el('span', { class: 'geo-name', text: tr('t.units.127482', 'Units', '単位の確かめ') }), el('span', { class: 'geo-val', text: dimText(r.units.dim) + (quantityName(r.units.dim) ? tr('t.x.d21048', ' (', '（') + quantityName(r.units.dim) + tr('t.x.e7064f', ')', '）') : '') })));
         if (r.mismatch) msg.textContent = mismatchNote(r.mismatch);
@@ -33239,7 +33251,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // a small graph of f(x) from a to b (the engine's values, in radians); false when there is not enough to draw
   async function cardGraph(box, fx, a, b) {
-    const r = await Bridge.send('plot', { exprs: [fx], min: String(a), max: String(b), steps: 160, var: 'x', opts: Object.assign(engineOpts(), { angle: 'rad' }), timeout: 3000 });
+    const r = await Bridge.send('plot', { exprs: [fx], min: String(a), max: String(b), steps: 160, var: 'x', opts: engineOpts.shown({ angle: 'rad' }), timeout: 3000 });
     if (!r.ok || !Array.isArray(r.series) || !r.series[0]) return false;
     const s = r.series[0], ys = s.y.filter((y) => y !== null && isFinite(y)).sort((p, q) => p - q);
     if (ys.length < 10) return false;
@@ -33283,7 +33295,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const shown = prettyExpr(toDisplay(expr)).replace(/(^|[\s(])-(?=[\s\d(\p{L}])/gu, '$1−') + (o.note || '');
     row.append(el('span', { class: 'lc-ex-e', text: shown }), val);
     list.append(row);
-    return Bridge.send('calc', { expr: sent || expr, opts: Object.assign(engineOpts(), { mixed_units: false }, o.rad ? { angle: 'rad' } : {}), timeout: 4000 }).then((r) => {
+    return Bridge.send('calc', { expr: sent || expr, opts: engineOpts.shown({ mixed_units: false }, o.rad ? { angle: 'rad' } : {}), timeout: 4000 }).then((r) => { // shown-only: an example on a card
       if (!live()) return false;
       const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
       if (!r || !r.ok || !r.result || r.timeout || err) { row.remove(); return false; }
@@ -33344,7 +33356,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // same answer: sin(π/6 rad), arcsin(1) to rad
   function symExample(list, input, angle) {
     const expr = QalcCore.symbols.readSymbols(input), note = angle ? tr('t.in-radians.49f82a', ' (in radians)', '（ラジアンで）') : '';
-    const inRad = () => (engineOpts().angle === 'rad' ? expr : /^(?:sin|cos|tan|cot|sec|csc)\([^()]*\)$/.test(expr) ? expr.slice(0, -1) + ' rad)' : expr + ' to rad');
+    const inRad = () => (engineOpts.shown().angle === 'rad' ? expr : /^(?:sin|cos|tan|cot|sec|csc)\([^()]*\)$/.test(expr) ? expr.slice(0, -1) + ' rad)' : expr + ' to rad');
     cardExample(list, expr, () => list.isConnected, undefined, angle ? { rad: true, note, put: inRad } : {});
     const e = list.lastElementChild && list.lastElementChild.querySelector('.lc-ex-e');
     if (e) e.textContent = prettyExpr(toDisplay(input)) + note;
@@ -33499,7 +33511,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         for (const s of sets) {
           if (!live()) return;
           const e = it.name + '(' + s.join(', ') + ')';
-          const r = await Bridge.send('calc', { expr: e, opts: Object.assign(engineOpts(), { mixed_units: false }), timeout: 2500 });
+          const r = await Bridge.send('calc', { expr: e, opts: engineOpts.shown({ mixed_units: false }), timeout: 2500 }); // shown-only: only whether the example works
           const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
           if (r && r.ok && r.result && !r.timeout && !err && !/\b[a-z]{2,}\(/.test(r.result.replace(/[√∛]/g, ''))) { await cardExample(exList, e, live); break; }
         }
@@ -33668,7 +33680,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   if (window.QalcDev && !window.QalcNative) window.QalcLearn = { it: (id, arg) => openIT(id, arg), plotPx: (x, y) => { if (!P.view || !P.canvas) return null; const r = P.canvas.getBoundingClientRect(), v = P.view; return [r.left + (x - v.x0) / (v.x1 - v.x0) * r.width, r.top + (v.y1 - y) / (v.y1 - v.y0) * r.height]; }, cards: () => LEARN_CARDS(), app: () => APP_CARDS(), keyCard: KEY_CARD, fnCard: FN_CARD, sectionCard: SECTION_CARD, cardSection: CARD_SECTION, open: (id, sec) => openCard(id, sec),
     // ((1.18.0, 11-30 06:43) the lines "In QCalc, type it like this" and the links, for the test link118)
     lessonHow: LESSON_HOW, lessonFill: (id, v) => lessonFill(LESSONS2D.find((d) => d.id === id), v), lessons: () => LESSONS2D.map((d) => ({ id: d.id, sl: d.sl, f: d.f.length })), cardForLine: (h) => cardForLine(h), cardHow: (id) => { const c = cardOf(id); const b = c && c.ex ? cardHow(c) : null; return b ? b.querySelector('.how-ex').dataset.how : null; }, prHow: (P) => prHow(P), keyWhere: (k) => keyWhere(k),
-    calc: (expr, o) => Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), o || {}), timeout: 8000 }) };
+    calc: (expr, o) => Bridge.send('calc', { expr, opts: engineOpts.shown(o || {}), timeout: 8000 }) }; // shown-only: the test page only
   // (the test page only, dev.js: the formulas and their calculation, for the test that puts every answer back into its formula)
   // ((2.1.0, fix/test-waits) the test server's page only: whether = or a step of RPN is being worked out, so that the tests wait for the
   // answer, not for a time (fixed waits failed with the engine under qemu, slower than a phone)
@@ -33761,9 +33773,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const plain = displayResult({ result: r.result, approx: r.approx, cmp: r.comparison });
     // (the long number breaks only after a group of digits, as the answers do: a zero-width space after each separator)
     const sep = new RegExp('([' + (NF.group === '.' ? '\\.' : NF.group) + '\u202f])(?=\\d)', 'g');
-    await resultSheet(trf('t.digits.7dc856', '{0} digits:', '{0} 桁：', n), expr, groupText(plain).replace(sep, '$1\u200b'), plain.replace(/^[=≈]\s*/, ''), 600, plain, undefined, undefined,
+    await resultSheet({
+      title: trf('t.digits.7dc856', '{0} digits:', '{0} 桁：', n), expr, shown: groupText(plain).replace(sep, '$1\u200b'), copy: plain.replace(/^[=≈]\s*/, ''), max: 600, plain,
       // ((2.2.1, fix/next-value-221, NK-1) the base of the text; its value asked when the expression says it all (no #n, no ans, which are the line's)
-      own || rx0.hidden || rx0.expr !== h.expr ? { ask: '' } : { ask: expr, opts: Object.assign({ precision: n }, h.angle ? { angle: h.angle } : {}) });
+      value: own || rx0.hidden || rx0.expr !== h.expr ? { ask: '' } : { ask: expr, opts: Object.assign({ precision: n }, h.angle ? { angle: h.angle } : {}) }
+    });
   }
   // ------------------------------------------------------- result actions
   // A tap on a result of a tool offers the same three things in every tool (1.12.0): put its
@@ -33791,17 +33805,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (k === 'copy') { copyText(text != null ? text : ungroupText(value)); reviewMoment('tool'); }
     else if (k === 'full') { copyText(ungroupText(full)); reviewMoment('tool'); }
   }
-  // (both: ((2.1.0, feature/stats-two-values, I-03) a value of a row of two, with the text of both for "Copy both values")
-  // (exact: ((2.1.0, fix/unit-history, R5-12) the value before rounding, for keepResult; o: more by name, as valueSheet's (o.full, I-04))
-  // ((2.2.1, fix/next-value-221) exact may be { ask: … }: asked when the row is kept (askExact)
-  async function resultSheet(title, expr, result, copy, max, plain, note, both, exact, o) {
-    const full = (o && o.full) || null;
-    const shown = String(result || '');
+  // ((2.2.1, refactor/result-value-221, D-126) by name, and each call says two things (core/tools/ratchet.mjs, results: 0):
+  //   shown or engine   the text of the answer: in the number format, as on the screen (shown), or as the engine writes it (engine). One read as
+  //                     the other kept 0.048 m as 48 m (PF-1) and 0.125 as two values (KS-1) with ","
+  //   value             what the next calculation gets (#n): { ask: expr } the engine is asked, whatever the settings show; { input, value } the
+  //                     value before rounding; { input, formula: true }; { asShown: '<why>' } the number shown is the value. The text shown was
+  //                     taken for it unsaid (NK-1, CV-4)
+  // more: copy (the text to copy), max (characters shown), plain (shown, without the breaks of a long number), note, both (the text of a row of two values), full, js (the value before rounding)
+  /** @param {any} o */
+  async function resultSheet({ title, expr, shown, engine, value, copy, max, plain, note, both, full = null, js }) {
+    shown = String((engine === undefined ? shown : displayText(engine)) || '');
     if (copy === undefined) copy = shown.replace(/^[=≈]\s*/, '');
-    const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60) + beforeNote(full, true, o && o.js), [['use', tr('t.put-the-expression-into-the.405eb2', 'Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
+    const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60) + beforeNote(full, true, js), [['use', tr('t.put-the-expression-into-the.405eb2', 'Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
       ['keep', tr('t.keep-it-in-the-history.a41ced', 'Keep it in the history', '履歴に残す')]].concat(copyActs(full), both ? [['both', tr('t.copy-both-values.4a83d1', 'Copy both values', '両方の値をコピー')]] : []), !!full);
     if (k === 'use') useExample(expr);
-    else if (k === 'keep') { await keepResult(expr, shownToEngine(plain || shown), note, exact); reviewMoment('tool'); }
+    else if (k === 'keep') { if (engine === undefined) await keepResult({ expr, shown: plain || shown, value, note }); else await keepResult({ expr, engine, value, note }); reviewMoment('tool'); }
     else if (k === 'copy') { copyText(ungroupText(copy || shown)); reviewMoment('tool'); } // (1.16.0, R8: without the groups of digits)
     else if (k === 'full') { copyText(ungroupText(full)); reviewMoment('tool'); }
     else if (k === 'both') { copyText(ungroupText(both)); reviewMoment('tool'); }
@@ -33820,14 +33838,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // exact: ((2.1.0, fix/unit-history, B-10 R5-12, D-038) { input, value } of a row whose value is shown rounded (a unit price 33.3 for
   // 100/3): the line keeps input, the value before rounding, for #n (it used 33.3: #n × 3 was 99.9); the line says ≈ when what it
   // shows is not that value. A row rounded as its purpose (a price with tax: floor(…)) gives none and keeps its result
-  // ((2.2.1, fix/next-value-221) exact may be { ask: … }: the value asked now (askExact); with shown: true the text is in the number format
-  async function keepResult(expr, shown, note, exact) { // await-ok(1): nothing of the page is read before the value is there
-    if (exact && exact.shown) shown = shownToEngine(shown);
-    if (exact && typeof exact.ask === 'string') exact = await askExact(exact);
+  // ((2.2.1, refactor/result-value-221) shown or engine, and value: as resultSheet
+  /** @param {any} o */
+  async function keepResult({ expr, shown, engine, value, note }) { // await-ok(1): nothing of the page is read before the value is there
+    const text = engine === undefined ? shownToEngine(shown) : engine, exact = value && typeof value.ask === 'string' ? await askExact(value) : value;
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the same
     if (!histStore.room()) return;
     if (kept) releaseKept('clear');
-    let t = String(shown || '').trim(), approx = false, input = '';
+    let t = String(text || '').trim(), approx = false, input = '';
     if (t.indexOf('= ') === 0) t = t.slice(2);
     else if (t.indexOf('≈ ') === 0) { t = t.slice(2); approx = true; }
     if (!expr || !t) return;

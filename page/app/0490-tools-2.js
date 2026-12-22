@@ -422,7 +422,7 @@
   }
   // a small graph of f(x) from a to b (the engine's values, in radians); false when there is not enough to draw
   async function cardGraph(box, fx, a, b) {
-    const r = await Bridge.send('plot', { exprs: [fx], min: String(a), max: String(b), steps: 160, var: 'x', opts: Object.assign(engineOpts(), { angle: 'rad' }), timeout: 3000 });
+    const r = await Bridge.send('plot', { exprs: [fx], min: String(a), max: String(b), steps: 160, var: 'x', opts: engineOpts.shown({ angle: 'rad' }), timeout: 3000 });
     if (!r.ok || !Array.isArray(r.series) || !r.series[0]) return false;
     const s = r.series[0], ys = s.y.filter((y) => y !== null && isFinite(y)).sort((p, q) => p - q);
     if (ys.length < 10) return false;
@@ -466,7 +466,7 @@
     const shown = prettyExpr(toDisplay(expr)).replace(/(^|[\s(])-(?=[\s\d(\p{L}])/gu, '$1−') + (o.note || '');
     row.append(el('span', { class: 'lc-ex-e', text: shown }), val);
     list.append(row);
-    return Bridge.send('calc', { expr: sent || expr, opts: Object.assign(engineOpts(), { mixed_units: false }, o.rad ? { angle: 'rad' } : {}), timeout: 4000 }).then((r) => {
+    return Bridge.send('calc', { expr: sent || expr, opts: engineOpts.shown({ mixed_units: false }, o.rad ? { angle: 'rad' } : {}), timeout: 4000 }).then((r) => { // shown-only: an example on a card
       if (!live()) return false;
       const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
       if (!r || !r.ok || !r.result || r.timeout || err) { row.remove(); return false; }
@@ -527,7 +527,7 @@
   // same answer: sin(π/6 rad), arcsin(1) to rad
   function symExample(list, input, angle) {
     const expr = QalcCore.symbols.readSymbols(input), note = angle ? tr('t.in-radians.49f82a', ' (in radians)', '（ラジアンで）') : '';
-    const inRad = () => (engineOpts().angle === 'rad' ? expr : /^(?:sin|cos|tan|cot|sec|csc)\([^()]*\)$/.test(expr) ? expr.slice(0, -1) + ' rad)' : expr + ' to rad');
+    const inRad = () => (engineOpts.shown().angle === 'rad' ? expr : /^(?:sin|cos|tan|cot|sec|csc)\([^()]*\)$/.test(expr) ? expr.slice(0, -1) + ' rad)' : expr + ' to rad');
     cardExample(list, expr, () => list.isConnected, undefined, angle ? { rad: true, note, put: inRad } : {});
     const e = list.lastElementChild && list.lastElementChild.querySelector('.lc-ex-e');
     if (e) e.textContent = prettyExpr(toDisplay(input)) + note;
@@ -682,7 +682,7 @@
         for (const s of sets) {
           if (!live()) return;
           const e = it.name + '(' + s.join(', ') + ')';
-          const r = await Bridge.send('calc', { expr: e, opts: Object.assign(engineOpts(), { mixed_units: false }), timeout: 2500 });
+          const r = await Bridge.send('calc', { expr: e, opts: engineOpts.shown({ mixed_units: false }), timeout: 2500 }); // shown-only: only whether the example works
           const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
           if (r && r.ok && r.result && !r.timeout && !err && !/\b[a-z]{2,}\(/.test(r.result.replace(/[√∛]/g, ''))) { await cardExample(exList, e, live); break; }
         }
@@ -851,7 +851,7 @@
   if (window.QalcDev && !window.QalcNative) window.QalcLearn = { it: (id, arg) => openIT(id, arg), plotPx: (x, y) => { if (!P.view || !P.canvas) return null; const r = P.canvas.getBoundingClientRect(), v = P.view; return [r.left + (x - v.x0) / (v.x1 - v.x0) * r.width, r.top + (v.y1 - y) / (v.y1 - v.y0) * r.height]; }, cards: () => LEARN_CARDS(), app: () => APP_CARDS(), keyCard: KEY_CARD, fnCard: FN_CARD, sectionCard: SECTION_CARD, cardSection: CARD_SECTION, open: (id, sec) => openCard(id, sec),
     // ((1.18.0, 11-30 06:43) the lines "In QCalc, type it like this" and the links, for the test link118)
     lessonHow: LESSON_HOW, lessonFill: (id, v) => lessonFill(LESSONS2D.find((d) => d.id === id), v), lessons: () => LESSONS2D.map((d) => ({ id: d.id, sl: d.sl, f: d.f.length })), cardForLine: (h) => cardForLine(h), cardHow: (id) => { const c = cardOf(id); const b = c && c.ex ? cardHow(c) : null; return b ? b.querySelector('.how-ex').dataset.how : null; }, prHow: (P) => prHow(P), keyWhere: (k) => keyWhere(k),
-    calc: (expr, o) => Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), o || {}), timeout: 8000 }) };
+    calc: (expr, o) => Bridge.send('calc', { expr, opts: engineOpts.shown(o || {}), timeout: 8000 }) }; // shown-only: the test page only
   // (the test page only, dev.js: the formulas and their calculation, for the test that puts every answer back into its formula)
   // ((2.1.0, fix/test-waits) the test server's page only: whether = or a step of RPN is being worked out, so that the tests wait for the
   // answer, not for a time (fixed waits failed with the engine under qemu, slower than a phone)

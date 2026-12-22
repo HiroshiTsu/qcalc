@@ -754,6 +754,29 @@ function CADP() {
     }
     return [0, 1, 2].map((k) => ({ val: a[k][k], vec: [v[0][k], v[1][k], v[2][k]] })).sort((x, y) => x.val - y.val);
   }
+  // is a line of pieces straight (each point within a two-thousandth of its length from its chord)? ((2.2.1, CD-7) a circle of more than 360 pieces
+  // turns by less than the 1° allowed from one to the next: a few of its pieces were given as a straight edge)
+  function straight(pts) {
+    const a = pts[0], b = pts[pts.length - 1], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[1], d[2]);
+    if (!(L > 0)) return false;
+    return pts.every((p) => { const q = [p[0] - a[0], p[1] - a[1], p[2] - a[2]], t = (q[0] * d[0] + q[1] * d[1] + q[2] * d[2]) / (L * L); return Math.hypot(q[0] - t * d[0], q[1] - t * d[1], q[2] - t * d[2]) <= 5e-4 * L; });
+  }
+  // what the loop of an edge of a mesh is: 'round' (its points within 1.5 % of a circle fitted to them, in one plane), 'corners' (they are, but its
+  // pieces turn by more than 40°: a hexagon, whose edge is one of its sides) or 'loop'; per: the length around. ((2.2.1, CD-7) the sides of a nut
+  // were "⌀", and the middle was the mean of the points, off where they are closer on one side)
+  function loopOf(L) {
+    const n = L.length, N = [0, 0, 0], m = [0, 1, 2].map((k) => L.reduce((s, p) => s + p[k], 0) / n);
+    let per = 0, turn = 0;
+    for (let k = 0; k < n; k++) {
+      const p = L[k], q = L[(k + 1) % n], w = L[(k + 2) % n], u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], v = [w[0] - q[0], w[1] - q[1], w[2] - q[2]], lu = Math.hypot(u[0], u[1], u[2]), lv = Math.hypot(v[0], v[1], v[2]);
+      per += lu;
+      if (lu && lv) turn = Math.max(turn, Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (lu * lv)))));
+      N[0] += (p[1] - q[1]) * (p[2] + q[2]); N[1] += (p[2] - q[2]) * (p[0] + q[0]); N[2] += (p[0] - q[0]) * (p[1] + q[1]);
+    }
+    const nl = Math.hypot(N[0], N[1], N[2]), nn = N.map((x) => x / nl), C = nl > 0 ? circleFit(L, nn) : null;
+    if (!C || C.dev > 0.015 * C.r || !L.every((p) => Math.abs((p[0] - m[0]) * nn[0] + (p[1] - m[1]) * nn[1] + (p[2] - m[2]) * nn[2]) <= 0.015 * C.r)) return { kind: 'loop', per };
+    return { kind: turn > 40 * Math.PI / 180 ? 'corners' : 'round', r: C.r, c: C.c, per };
+  }
   // two directions across the unit vector n
   function across(n) {
     const t = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
@@ -1382,6 +1405,6 @@ function CADP() {
     if (k === 'ply') return ply(bytes);
     throw err('kind', k);
   }
-  return { read, kindOf, dxf, stl, obj, ply, weld, analyze, simplify, display, section, prep3d, brepOf, fromOcct, circleFit, sphereFit, fileUnit, sewOrient, decodeText, LIM, OCCT_DEFL };
+  return { straight, loopOf, read, kindOf, dxf, stl, obj, ply, weld, analyze, simplify, display, section, prep3d, brepOf, fromOcct, circleFit, sphereFit, fileUnit, sewOrient, decodeText, LIM, OCCT_DEFL };
 }
 if (typeof window !== 'undefined') window.CADP = CADP;

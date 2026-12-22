@@ -2491,6 +2491,7 @@
     "t.s-r-1-is-not-allowed-for-an.b81b9d": "SR 正反器的 S = R = 1 禁止（Q 不確定）：以紅色顯示，Q 保持不變",
     "t.characteristic-table.fe8cde": "特性表",
     // 2.0.0 group 3 item 12: number representation and errors
+    "t.a-list-has-no-thousands.77a215": "數列中不能使用千分位分隔符：一個數請輸入 {1}，不要輸入 {0}（多個數請用空格隔開）",
     "t.a-number-is-needed.460f44": "{0}：請輸入數字",
     "t.not-a-number.4172e2": "{0}：無法讀成數字：{1}",
     "t.too-large.b2eb6a": "{0}：太大",
