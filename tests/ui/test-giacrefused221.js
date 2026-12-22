@@ -5,7 +5,7 @@
 // says so in its language: "Could not calculate: the function DROP cannot be used in QCalc" (tr id t.could-not-calculate-the.a2db03, read
 // by its id: the same test in every language of the invariants job). A server with Giac (GIAC_BASE; tests/ci/invariants.sh starts one),
 // else 未実施 (SKIP).
-//   GR01 the engine's table (at least 53 functions): none is sent by the page (cas.js toGiac gives null for laplace(t, t, s) + NAME(0),
+//   GR01 the engine's table (at least 57 functions): none is sent by the page (cas.js toGiac gives null for laplace(t, t, s) + NAME(0),
 //        NAME(x) and integrate(NAME(x), x, 0, 1))
 //   GR02 laplace(t, t, s) + DROP(0), DROP(0), input(x) typed: an answer at once (a message, no line), and Giac not asked for them
 //   GR03 a reply of Giac "refused" (the page's request for laplace(t, t, s) answered so): the message with the function's name, no line
@@ -43,7 +43,7 @@ const C = counter('GR');
       const c = await timed('laplace(t, t, s) + 1');  // (the control first: cas.js is loaded with the first calculation of Giac)
       const sent = await H.page.evaluate((names) => names.map((n) => [n, ['laplace(t, t, s) + ' + n + '(0)', n + '(x)', 'integrate(' + n + '(x), x, 0, 1)']
         .map((e) => window.QCAS.toGiac(e))]).filter(([, g]) => g.some((x) => x !== null)), table);
-      C.check('GR01', 'the engine\'s table (' + table.length + ' functions): none is sent to Giac by the page', table.length >= 53 && sent.length === 0, [table.length, sent.slice(0, 5)]);
+      C.check('GR01', 'the engine\'s table (' + table.length + ' functions): none is sent to Giac by the page', table.length >= 57 && sent.length === 0, [table.length, sent.slice(0, 5)]);
       await H.page.evaluate(() => { window.__gsent = []; });
       const typed = [];
       for (const e of ['laplace(t, t, s) + DROP(0)', 'DROP(0)', 'input(x)']) typed.push(Object.assign(await timed(e), { e }));
