@@ -120,7 +120,7 @@
   // Here and not above: toInternal needs GROUP_DOTS and isDigit
   try {
     // ((M4-5) the keys here too, so that those of a pattern (qalc.it.*) are found too)
-    for (const k of new Set(store.saved.keys().concat(Object.keys(localStorage)))) {
+    for (const k of store.saved.keys().concat(Object.keys(localStorage))) {
       const e = store.saved.entry(k), l = e && !e.own && (e.kind === 'expr' || e.kind === 'table') ? localStorage.getItem(k) : null;
       if (l === null || /^(?:\u0001g\d+\u0001)?(?:$|\{"kept":1,)/.test(l.slice(0, 40))) continue;
       const v = store.get(k, null);

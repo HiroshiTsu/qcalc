@@ -7,6 +7,7 @@
 //   TK03 a number typed with "," is the same number after a change to "." (in the same run, and after a start again), and back as typed;
 //        a list, a text and an address (1, 2, 3; 255.255.255.0) stay as typed
 //   TK04 the values as 2.2.0 kept them (no format) are read, also when the format changes after the first start of this version
+//   TK05 (M4-7) a line kept in the history by a tool, its number typed with ",": opened again after a change to ".", the same number
 //   TK-- no page errors, and no key without its registration (lib-invariants K8)
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-toolkeep221.js
 const fs = require('fs');
@@ -87,6 +88,19 @@ const J = (t) => (t === null || t === undefined ? null : ((x) => (x ? JSON.parse
     const ok3 = (o) => o.dot[0] === '44.1 kHz' && o.dot[3] === '1.5' && !o.msg && o.again[0] === '44.1 kHz' && o.again[3] === '1.5' && !o.msg2 && o.back[0] === '44,1 kHz' && o.back[3] === '1,5';
     C.check('TK03', 'a number typed with ",": the same number with ".", and back; lists and texts as typed', ok3(t3.now) && t3.now.words, t3.now);
     C.check('TK04', 'the values of 2.2.0 (no format): the same', ok3(t3.old) && JSON.stringify(t3.old.ar).includes('0.7'), t3.old);
+
+    // TK05
+    H = await open(browser, BASE, C, { numfmt: 'comma', store: {} });
+    await H.tool('pcm'); await sleep(900); await fill(H, { 0: '22,05 kHz', 3: '2,5' });
+    await H.page.evaluate((t) => Array.from(document.querySelectorAll('.panel.open button')).filter((x) => x.offsetParent && x.textContent.trim() === t)[0].click(), H.L('t.keep-in-the-history.6677fd')); await sleep(900); // text-ok: the page's own text by its id
+    await fill(H, { 0: '8 kHz' });
+    await H.numfmt('dot'); await H.back(); await sleep(400);
+    await H.page.evaluate(() => { for (let i = 0; i < 8 && document.querySelector('.panel.open'); i++) window.qalcBack(); }); await sleep(600);
+    const pt = await H.page.evaluate(() => { const r = Array.from(document.querySelectorAll('.h-item.h-tool')).pop().querySelector('.h-tool-ans').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await H.page.mouse.click(pt[0], pt[1]); await H.page.waitForSelector('.panel.open', { timeout: 20000 }); await sleep(1800);
+    const t5 = { boxes: await boxes(H), msg: await msg(H) };
+    C.check('TK05', 'a line of a tool in the history: opened again in another number format, the same number', t5.boxes[0] === '22.05 kHz' && t5.boxes[3] === '2.5' && !t5.msg, t5);
+    await H.ctx.close();
   } catch (e) { C.check('TK..', String(e && e.stack || e).slice(0, 600), false); }
   C.check('TK--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();
