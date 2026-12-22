@@ -64,6 +64,9 @@ const chips = (p) => p.evaluate(() => Array.from(document.querySelectorAll('.bar
     await copy('7'); const s4 = await st();
     await p.evaluate(() => { const e = document.getElementById('expr'); e.value = ''; e.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(300); const s4b = await st();
     C.check('U203', 'not while something is typed; when it is deleted, yes', !s4.on && s4b.on, { s4, s4b });
+    await copy('8'); await H.calc('2+3'); const s4c = await st();
+    C.check('U203d', 'not over the line kept after =', !s4c.on && s4c.v !== '', s4c);
+    await p.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === 'AC'); k.click(); }); await sleep(400);
     await copy('7', 11 * 60000); const s5 = await st(); await copy('', 0); const s5b = await st();
     C.check('U203b', 'not after 10 minutes, not without a text', !s5.on && !s5b.on, { s5, s5b });
     await copy('Hello there'); const s6 = await tap();
