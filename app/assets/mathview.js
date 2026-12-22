@@ -161,6 +161,8 @@
       throw new Error('primary');
     }
     function unary(rbp) { return expr(rbp); }
+    // an exponent: a sign, then as without one (10^-3 x is (10^−3)·x as the engine reads it; until 2.2.1 drawn 10^(−3x))
+    function expo() { const tk = peek(); return tk && tk.k === 'op' && (tk.v === '−' || tk.v === '+') ? (next(), { t: tk.v === '−' ? 'neg' : 'pos', e: expo(), tk }) : expr(29); }
     // binding powers: relations 5, ± 9, + − 10, mod 15, × ÷ / 20, implicit multiplication 25, ^ 30, postfix 40
     // ((2.1.0, fix/mathview-reading) tight: the divisor of a / or ÷ with no space on either side, as the engine reads it: a factor after a
     // space is not in it (1/2 π is (1/2)·π, 6/2 (1+2) is (6/2)·(1 + 2); 1/2π, 1 / 2 π and 6/2(1+2) as before). It was drawn 1/(2π))
@@ -176,8 +178,8 @@
           if (v === '±') { if (rbp >= 9) break; next(); left = { t: 'bin', op: '±', a: left, b: expr(9), tk }; continue; }
           if (v === '+' || v === '−') { if (rbp >= 10) break; next(); left = { t: 'bin', op: v, a: left, b: expr(10), tk }; continue; }
           if (v === '×' || v === '÷' || v === '/') { if (rbp >= 20) break; next(); const nt = peek(); left = { t: v === '/' ? 'frac' : 'bin', op: v, a: left, b: expr(20, v !== '×' && !tk.sp && nt && !nt.sp), tk }; continue; }
-          if (v === '^') { if (rbp >= 30) break; next(); left = { t: 'pow', a: left, b: expr(29), tk }; continue; }
-          if (v === '!' || v === '%' || v === '°' || v === '′') { if (rbp >= 40) break; next(); left = { t: 'post', op: v, a: left, tk }; continue; }
+          if (v === '^') { if (rbp >= 30) break; next(); left = { t: 'pow', a: left, b: expo(), tk }; continue; }
+          if (v === '!' || v === '%' || v === '°' || v === '′') { if (rbp >= (v === '!' ? 40 : 29)) break; next(); left = { t: 'post', op: v, a: left, tk }; continue; } // (2^3% is (2³)%, as the engine; 2^3! is 2^(3!))
           if (v === '→') break;
         }
         if (tk.k === 'sup') { if (rbp >= 40) break; next(); left = { t: 'pow', a: left, b: { t: 'num', v: tk.v }, sup: true, tk }; continue; }
