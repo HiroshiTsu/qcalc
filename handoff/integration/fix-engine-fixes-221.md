@@ -56,7 +56,7 @@ patches/ の全部、patches/README.md（英日）、README・README.ja・third_
 | 本家の試験 tests/*.batch 17 本 | 前の .so と出力が同じ。units.batch だけ前から不合格（馬力の値を units のパッチで直したため） |
 | tests/phase1/engine-defs.py | 41/41 |
 | npm test | 264/264 |
-| 画面の試験のうち、角度・積分・微分・極限・rem などに触れる 65 本 | 62 本が合格。ansonce210 は、前のエンジンでも同じ 4 項目が不合格（この環境で前から）。calculus-sweep221 と toolopts221 は、重なって流したため時間内に終わらず、結果なし（続けて流している） |
+| 画面の試験のうち、角度・積分・微分・極限・rem などに触れる 65 本 | 62 本が合格。ansonce210 は、前のエンジンでも同じ 4 項目が不合格（この環境で前から）。calculus-sweep221 と toolopts221 は、qemu では時間内に終わらなかったので、PC 用に作った同じ 7 つ入りのエンジンで流し、合格（13/13、4/4） |
 | tests/reading/reading-cross.cjs（3,000 式、--divided） | 違い 0。--names は Li（多重対数）だけ、時間切れで答えなし。前の .so でも Li で起きる |
 
 画面の試験の補足：qemu で遅いので、時間切れのものは上限を延ばして流し直した（4 本、前と後のエンジンで合格）。prec200 は qemu では時間の判定で落ちたので、PC 用に作ったエンジン（パッチなし・7 つ入り）で流し、どちらも 7/7。
