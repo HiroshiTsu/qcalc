@@ -204,7 +204,8 @@
     const out = [];
     let i = 0, cmd = '', cur = [0, 0], start = [0, 0], sub = null, lastC = null, lastQ = null;
     const num = () => Number(tok[i++]);
-    const isNum = () => i < tok.length && !/[a-zA-Z]/.test(tok[i]);
+    // ((2.2.1, SV-12) 1e-1 is a number: its e made it a command until then, and the rest of the path went elsewhere)
+    const isCmd = (t) => /^[a-zA-Z]/.test(t), isNum = () => i < tok.length && !isCmd(tok[i]);
     const add = (p) => { if (!sub) { sub = { pts: [cur.slice()], closed: false }; out.push(sub); } sub.pts.push(p); cur = p; };
     const cubic = (p0, p1, p2, p3) => { const n = 16; for (let k = 1; k <= n; k++) { const t = k / n, u = 1 - t; add([u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]); } };
     const quad = (p0, p1, p2) => { const n = 12; for (let k = 1; k <= n; k++) { const t = k / n, u = 1 - t; add([u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]]); } };
@@ -227,7 +228,7 @@
     };
     let guard = 0;
     while (i < tok.length && guard++ < 2e6) {
-      if (/[a-zA-Z]/.test(tok[i])) cmd = tok[i++];
+      if (isCmd(tok[i])) cmd = tok[i++];
       const rel = cmd === cmd.toLowerCase(), C = cmd.toUpperCase();
       const P = (x, y) => (rel ? [cur[0] + x, cur[1] + y] : [x, y]);
       if (C === 'M') { const p = P(num(), num()); sub = { pts: [p], closed: false }; out.push(sub); cur = p; start = p; cmd = rel ? 'l' : 'L'; lastC = lastQ = null; continue; }
