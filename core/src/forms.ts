@@ -1,11 +1,11 @@
 // QCalc core: the forms that libqalculate reads as no textbook does, written so that it reads them as one does (2.2.1, C1 to C6 of
 // tests/reading, the owner's decision of 12-22 15:1x). The text only: no number is read. One pass from the right, linear, as symbols.ts.
-import { CIRCULAR, CALL_START, OTHER_NAMES, POWERED_NAMES, REST_NAMES, isBare, isOther, isPowered, oneOf } from './functions.ts';
-import { BARE, POWER, givenNames, operandAt } from './symbols.ts';
+import { CALL_START, CIRCULAR, OTHER_NAMES, POWERED_NAMES, REST_NAMES, isBare, isOther, isPowered, oneOf } from './functions.ts';
+import { BARE, POWER, barsOf, operandAt, ownWord, powersEnd } from './symbols.ts';
 
 // a text without any of them is given back as it is (the 800 problems, a number of 200,000 digits)
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-const NEEDS = new RegExp('[√∛%' + SUP + '^]|\\*\\*|\\d[eE][+\\-−]\\d+!|(?:log|round)[xyzeiπ]|(?:' + BARE + '|' + oneOf(REST_NAMES) + ')[ \\u00a0\\d.]', 'u');
+const NEEDS = new RegExp('[√∛%|' + SUP + '^]|\\*\\*|[\\p{L}\\p{N}_][ \\u00a0]+\\(|\\d[eE][+\\-−]\\d+!|(?:log|round)[xyzeiπ]|(?:' + BARE + '|' + oneOf(REST_NAMES) + ')[ \\u00a0\\d.]', 'u');
 // a root sign, or the name of a function (after a letter it is part of a longer name; after a number it is a factor: 2ln x), and the power
 // right after it: ln², ln⁻², or after ^ a number, a letter or simple brackets (sin^2 x, sin^n(1), sin^(n+1) x; the owner's decision of 12-22 16:15:
 // (sin x)²). Not a name that goes on with a number and its bracket: atan2(5e-1, 2) is a function of its own (it was atan(2(5e-1, 2))), and so is a
@@ -24,7 +24,7 @@ function taken(s: string, heads: readonly RegExpMatchArray[]): (h: number, end: 
   return (h, end) => {
     const m = heads[h] as RegExpMatchArray & { index: number };
     if (!TWO.test(m[2]) || NOT_TWO.test(s.slice(m.index, m.index + 5))) return false;
-    if (end === -1 || !/[,;]/.test(s.charAt(skip(s, end)))) return true;
+    if (!/[,;]/.test(s.charAt(skip(s, end)))) return true;
     if (!depth) { depth = new Int32Array(s.length); for (let i = 0; i !== s.length; i++) depth[i + 1] = depth[i] + ('([{'.includes(s[i]) ? 1 : ')]}'.includes(s[i]) ? -1 : 0); }
     return depth[m.index] > 0;
   };
@@ -58,19 +58,39 @@ function put(s: string, starts: ReadonlyMap<number, Put>, ends: ReadonlyMap<numb
   return o + s.slice(last);
 }
 
-// is the name around place i one of the user's (a variable xlog or logx is read whole)?
-const LETTER_RUN = /[\p{L}\p{Nd}_]/u;
-function ownWord(s: string, i: number): boolean {
-  let a = i, b = i;
-  while (LETTER_RUN.test(s.charAt(a - 1))) a--;
-  while (LETTER_RUN.test(s.charAt(b))) b++;
-  const w = s.slice(a, b).replace(/^\d+/, '');
-  for (const n of givenNames()) if (n === w) return true;
-  return false;
-}
 // logx → log x, roundx → round x: the engine takes the name apart from the letters after it, but then the rest as well (logx + 1 was ln x)
 const GLUED = new RegExp(CALL_START + '(log|round)(?=[xyzeiπ]+(?![\\p{L}\\p{N}_(]))', 'gu');
 const parted = (s: string): string => s.replace(GLUED, (all: string, name: string, at: number) => (ownWord(s, at) ? all : name + ' '));
+
+// gcd (12, 8) + 1 → gcd(12, 8) + 1: with a space the engine takes all that follows for the first of the values, gcd([12 8] + 1), 1 without a word. Only
+// brackets with more than one value (sin (x) y is another question), and not an operator in words between two values (5 xor (2, 3))
+const SPACED = /(?<![\p{L}\p{M}_\\])(?!(?:(?<![+\-−×*·⋅/÷^([{,;=][ \u00a0]*|^[ \u00a0]*)(?:mod|rem|div|xor|nand|nor|dot|cross|hadamard)|and|or|not|to|where)[ \u00a0])[\p{L}_][\p{L}\p{Nd}_]*([ \u00a0]+)\(/gu;
+function spaced(s: string): string {
+  const hits = Array.from(s.matchAll(SPACED));
+  if (!hits.length) return s;
+  const close = pairs(s), starts = new Map<number, Put>();
+  const comma = new Set<number>(), open: number[] = []; // (comma: the brackets with a "," of their own)
+  for (const m of s.matchAll(/[([{)\]},]/g)) { if ('([{'.includes(m[0])) open.push(m.index); else if (m[0] !== ',') open.pop(); else if (open.length) comma.add(open[open.length - 1]); }
+  for (const m of hits) { const b = m.index + m[0].length - 1; if (close[b] !== -1 && comma.has(b)) starts.set(b - m[1].length, { ins: '', to: b }); }
+  return put(s, starts, new Map());
+}
+// |x| is written abs(…): after a root or the name of a function without brackets (√|-16|, ln|x|) the engine took nothing for the operand, √0 − 16, and
+// the bars for the operator "or"; it left the ! of |-8|! out, and read |x| ÷x 5 as no other operand. After a name it is in the brackets of the name,
+// with the powers right after it (ln|x|² is ln(|x|²), as ln x²). ‖v‖ stays, the norm; 5|3, 2|3|4 and 2 | x | 1 too, the operator (symbols.ts, barsOf)
+function bars(s: string): string {
+  const starts = new Map<number, Put>(), ends = new Map<number, string>();
+  const run = (a: number): boolean => /[\p{L}_]/u.test(s.charAt(a - 1)); // (x|y|: abs would run into the name; tight as typed, 1/x|2| is 1/(2x))
+  for (const b of barsOf(s).pairs) {
+    // (not closed yet, ln|x: nor are the brackets, which the engine closes at the end)
+    if (b.b === -1 && skip(s, b.a + 1) === s.length) continue;
+    if (b.b === -1) { starts.set(b.a, { ins: (b.head || run(b.a) ? '(' : '') + 'abs(', to: b.a + 1 }); continue; }
+    if (b.norm && !b.head && !/^!(?!=)/.test(s.slice(skip(s, b.b + 1)))) continue;
+    starts.set(b.a, { ins: (b.head || run(b.a) ? '(' : '') + (b.norm ? '(|' : 'abs('), to: b.a + 1 });
+    starts.set(b.b, { ins: (b.norm ? '|)' : ')') + (run(b.a) && !b.head ? ')' : ''), to: b.b + 1 });
+    if (b.head) { const end = powersEnd(s, b.b + 1); ends.set(end, (ends.get(end) || '') + ')'); }
+  }
+  return starts.size ? put(s, starts, ends) : s;
+}
 
 /** ln²(x) → ln(x)^(2); √5e-2 → √(5e-2); ln sin x → ln(sin x); log2 8(5) → log2(8(5)). */
 function calls(s: string): string {
@@ -87,10 +107,9 @@ function calls(s: string): string {
     const m = heads[h], k = next[h], p = (m[3] ? digits(m[3]) : (m[4] || '').replace(/^\(|\)$/g, '')).trim();
     // (sin^-1 and sin⁻¹ are the inverse: written as typed)
     const inv = /^[\-−][ \u00a0]*1$/.test(p), n = inv ? '' : p, name = inv ? m[0] : m[1] || m[2];
-    const call = s[k] === '(', pow = n !== '' && !(isPowered(m[2]) && (m[3] ? n.charAt(0) !== '-' : call && /^\d/.test(m[4])));
+    const call = s[k] === '(', pow = n !== '' && !(isPowered(m[2]) && (m[3] ? n.charAt(0) !== '-' : call && /\^\d/.test(m[0])));
     let from = k, end = -1;
     if (call) end = close[k] === -1 ? -1 : close[k] + 1;
-    else if (s[k] === '|') { if (pow || two(h, -1)) end = s.lastIndexOf('|') > k ? s.indexOf('|', k + 1) + 1 : -1; }
     else if (!m[4] || !/[+\-−]/.test(s.charAt(k))) { const op = operandAt(s, k, close, known); if (op) [from, end] = op; } // (sin^2 - x: no argument)
     known.set(m.index, end);
     // (ln ln²(8)^2: what comes in brackets for its power is not the whole argument: those of the outer name are put too)
@@ -108,7 +127,8 @@ function calls(s: string): string {
 const E_POW = new RegExp('(?<![\\p{L}\\p{N}_.])((?:\\d+(?:\\.\\d*)?|\\.\\d+)[eE][+\\-−]?\\d+)(?=[ \\u00a0]?[' + SUP + '⁺⁻])', 'gu');
 // 50%², 50%^2 → (50%)², (50%)^2: the engine takes the power to the % alone (50 · %²). What is before the %: a number, a name, brackets (with
 // the name before them), a factorial; not one that is itself an exponent (2^50%²: left as it is)
-const PC_POW = new RegExp('%(?=[ \\u00a0]*(?:[' + SUP + '⁺⁻]|\\^))', 'gu');
+// ((2.2.1, SL-4) and 20% mod 3, 20% rem 3: the engine left the % out, 20 mod 3, for rem without a word)
+const PC_POW = new RegExp('[ \\u00a0]?%(?=[ \\u00a0]*(?:[' + SUP + '⁺⁻]|\\^|(?:mod|rem|div)(?![\\p{L}\\p{N}_])))', 'gu');
 const EXPONENT = new RegExp('[\\^' + SUP + ']', 'u');
 const PART = new RegExp('[^' + SUP + '\\P{L}]|[\\p{Nd}_.\\\\₀-₉]', 'u');
 // where the operand that ends at i starts: a number, a name, brackets (with the name before them), its factorials; i itself when there is none, or
@@ -137,7 +157,7 @@ function wrapped(s: string, hits: readonly (readonly [number, number])[], base?:
   }
   return put(s, starts, ends);
 }
-const percents = (s: string): string => wrapped(s, Array.from(s.matchAll(PC_POW), (m) => [m.index, m.index + 1] as const));
+const percents = (s: string): string => wrapped(s, Array.from(s.matchAll(PC_POW), (m) => [m.index, m.index + m[0].length] as const));
 // 3²! → (3²)!: the engine takes the factorial to the exponent, 3^(2!); as it is drawn, the square comes first (the owner, 12-22 18:06)
 const SUP_FACT = new RegExp('(?<![' + SUP + '⁺⁻])[⁺⁻]?[' + SUP + ']+(?=!(?!=))', 'gu');
 const NAME_END = new RegExp(CALL_START + '(?:' + BARE + ')$', 'u');
@@ -167,7 +187,7 @@ export function readForms(src: string): string {
   // (arcsinh(2): the engine has arsinh and asinh, and read arcsin(2 h); so is sinh⁻¹ of the textbook input sent)
   const t = s.replace(ARC_H, 'ar$1');
   if (!NEEDS.test(t)) return t;
-  return factors(factorials(percents(calls(parted(t.replace(PLUS, '^')).replace(E_FACT, '($1)'))))).replace(E_POW, '($1)');
+  return factors(factorials(percents(calls(parted(spaced(bars(t)).replace(PLUS, '^')).replace(E_FACT, '($1)'))))).replace(E_POW, '($1)');
 }
 
 // ln^-1(x), ln⁻¹ x, log₂⁻¹(8), √⁻¹(4): 1/ln(x) or the inverse, eˣ? The engine read ln(−x). Only sin, cos, tan and theirs have the inverse so

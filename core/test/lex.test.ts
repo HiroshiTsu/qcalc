@@ -3,7 +3,7 @@
 // build of refactor/k9-engine-table-221) with preview: its "parsed" text shows a text in quotes as "…" or '…'.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, GIAC_APART, replaceAns, putName } from '../src/lex.ts';
+import { scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName } from '../src/lex.ts';
 
 const kinds = (s: string): string => scan(s).filter((k) => k.k !== 'space').map((k) => k.k + ':' + s.slice(k.a, k.b)).join(' ');
 
@@ -83,6 +83,15 @@ test('hideTexts: the texts as marks no reading takes, and back the same (the res
 test('giacRefused: what Giac is not asked for (the rule of toGiac and casKind)', () => {
   for (const s of ['a := 3', 'x => 2', 'x = > 2', 'x =< 2', "laplace('t', t, s)", 'len("a")', '#1 + 2', '3 to m', '30°', '5%', 'a; b', '\\alpha + 1', '1 → 2']) assert.equal(giacRefused(s), true, s);
   for (const s of ['integrate(x^2, x)', 'laplace(\\t, \\t, s)', 'x >= 2', "f'(x)", 'eigenvalues([[2,1],[1,2]])', '']) assert.equal(giacRefused(s), false, s);
+});
+test('matrixRows: a matrix with ";" between its rows as Giac reads it; not when its cells are not sure', () => {
+  for (const [s, want] of [['eigenvalues([2 1;1 3])', 'eigenvalues([[2,1],[1,3]])'], ['[2, 1; 1, 3]', '[[2,1],[1,3]]'], ['[1 -2; −3 4]', '[[1,-2],[−3,4]]'], ['[ 1  2 ; 3  4 ]', '[[1,2],[3,4]]'], ['[(1 + 2) f(x, 1); √2 .5]', '[[(1 + 2),f(x,1)],[√2,.5]]'], ['[1 2;3 4]·[5 6;7 8]', '[[1,2],[3,4]]·[[5,6],[7,8]]'], ['[x! 2; 3 4]', '[[x!,2],[3,4]]']]) assert.equal(matrixRows(s), want, s);
+  for (const s of ['[1 2 3]', '[1; 2]', '[1 2; 3]', '[1 + 2 3; 4 5]', '[1 2; 3 4;]', '[1 2; 3 4%]', '[1,,2; 3 4 5]', 'a; b', '[[1,2],[3,4]]', '[1 - 2; 3 4]', '']) assert.equal(matrixRows(s), s, s);
+  assert.equal(giacRefused('eigenvalues([2 1;1 3])'), false); assert.equal(giacRefused('eigenvalues([1 + 2 3; 4 5])'), true);
+});
+test('hexPoint: the point of a number of base 16, with either sign', () => {
+  for (const [s, i] of [['0x0.F7', 3], ['0x0,F7', 3], ['1+0Xa.b', 5], ['0x.8', 2]] as const) assert.equal(hexPoint(s, i), true, s);
+  for (const [s, i] of [['x1.A', 2], ['0x1.', 3], ['0x1.g', 3], ['a0x1.A', 4], ['0x1.2.3', 5], ['1.5', 1], ['0b1.1', 3], ['0x' + '1'.repeat(500) + '.A', 502]] as const) assert.equal(hexPoint(s, i), false, s.slice(0, 20));
 });
 test('GIAC_APART: each writing of the table is refused, alone in an expression', () => {
   assert.ok(Object.isFrozen(GIAC_APART) && GIAC_APART.length === 9);

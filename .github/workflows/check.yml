@@ -139,7 +139,7 @@ jobs:
       - name: The area and the angle of a round face of a STEP file (CD-6; QCalc実装4) - failed before its fix
         run: node --test tests/refactor/cad-cylinder-221.cjs
       - name: a formula drawn, and read back by the textbook input (fix/mathview-221)
-        run: node --test tests/refactor/mathview-221.cjs tests/refactor/reading-forms-221.cjs tests/refactor/reading-calc-221.cjs tests/refactor/review-impl4-221.cjs tests/refactor/function-names-221.cjs tests/refactor/brackets-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/list-args-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/readers-say-221.cjs tests/refactor/tool-fields-221.cjs tests/refactor/drawing-221.cjs tests/refactor/draw-brackets-221.cjs
+        run: node --test tests/refactor/mathview-221.cjs tests/refactor/reading-forms-221.cjs tests/refactor/reading-calc-221.cjs tests/refactor/review-impl4-221.cjs tests/refactor/function-names-221.cjs tests/refactor/reading-cover-221.cjs tests/refactor/brackets-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/list-args-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/readers-say-221.cjs tests/refactor/tool-fields-221.cjs tests/refactor/drawing-221.cjs tests/refactor/draw-brackets-221.cjs tests/refactor/bars-221.cjs tests/refactor/hex-comma-221.cjs
       - name: The code the IT tools write, and values that were wrong without a word (QCalc実装4) - failed before their fixes
         run: node --test tests/refactor/tool-code-221.cjs tests/refactor/tool-values-221.cjs
       - name: The history's CSV file and the history kept (ChatGPT's 3rd review of 2.2.0, A1-A6, A13, A11 of the CSV; QCalc実装2) - failed before its fix
@@ -362,7 +362,7 @@ jobs:
       # as it is, 1,500 expressions of one seed. Once a run: the variants change the language and the clock, not the readers)
       - name: The readers of an expression side by side (tests/reading)
         if: always() && !matrix.variant
-        run: node tests/reading/reading-cross.cjs --n 1500 --seed 1 && node tests/reading/reading-cross.cjs --divided
+        run: node tests/reading/reading-cross.cjs --n 1500 --seed 1 && node tests/reading/reading-cross.cjs --divided && node tests/reading/reading-cross.cjs --names
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

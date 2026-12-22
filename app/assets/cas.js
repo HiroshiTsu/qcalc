@@ -360,7 +360,8 @@
     } catch (e) { if (!(e instanceof NoRead)) throw e; }
     return got;
   }
-  const plain = (expr) => String(expr || '').trim().replace(/\\([A-Za-z])(?![A-Za-z0-9_])/g, '$1');
+  // (a matrix with ";" between the rows as the rows it has: until 2.2.1 eigenvalues([2 1; 1 3]) was not asked of Giac)
+  const plain = (expr) => window.QalcCore.lex.matrixRows(String(expr || '')).trim().replace(/\\([A-Za-z])(?![A-Za-z0-9_])/g, '$1');
   function toGiac(expr) {
     // (the page writes a letter the engine would read as a unit with a backslash, \k: a symbol, as for Giac)
     const s = plain(expr);

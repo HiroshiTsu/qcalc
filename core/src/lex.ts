@@ -128,9 +128,29 @@ export const GIAC_APART: readonly (readonly [string, string, string])[] = Object
   ['#', '#n, a comment', 'a comment'], ['to →', 'a conversion', 'other'], ['° ‰', 'units', 'other'], [';', 'an argument (decimal comma)', 'the end of a command'],
   ['\\', 'an unknown', 'other']
 ] as const);
+const HEX = /[\dA-Fa-f]/, HEX_BEFORE = /(?<![\p{L}\p{N}_.,])0[xX][\dA-Fa-f]*$/u;
+/** ((2.2.1, SW-3) Is the sign at i the point of a number of base 16 (0x0.F74A, and 0x0,F74A with the decimal comma)? Until then only one between
+ *  decimal digits was written with the comma, 0x6,12DB beside 0x0.F74A, and 0xA,8 typed was a list. */
+export const hexPoint = (s: string, i: number): boolean => HEX.test(s.charAt(i + 1)) && HEX_BEFORE.test(s.slice(Math.max(0, i - 400), i));
+// the cells of a row of a matrix, between "," or spaces as the engine takes them ([1 -2; 3 4] has four); null when it is not sure ([x + 1 2; 3 4])
+function cellsOf(row: string): string[] | null {
+  const out: string[] = [];
+  let depth = 0, a = 0;
+  const r = row.trim().replace(/\s*,\s*/g, ',');
+  for (let i = 0; i <= r.length; i++) {
+    const c = r.charAt(i);
+    if (i === r.length || (depth === 0 && /[,\s]/.test(c))) { if (i > a || c === ',') out.push(r.slice(a, i)); a = i + 1; } else depth += '([{'.includes(c) ? 1 : ')]}'.includes(c) ? -1 : 0;
+  }
+  return out.every((c) => /^[+\-−]?[\p{L}\p{N}(.√∛]/u.test(c) && /[\p{L}\p{N})!]$/u.test(c)) ? out : null;
+}
+/** The matrices with ";" between the rows ([2 1; 1 3], as the grid of cells writes them) as lists of rows, [[2,1],[1,3]]: Giac reads those. */
+export const matrixRows = (s: string): string => s.replace(/\[([^[\]]*;[^[\]]*)\]/g, (all: string, inner: string) => {
+  const rows = inner.split(';').map(cellsOf), n = rows[0] ? rows[0].length : 0;
+  return n > 1 && rows.every((r) => r !== null && r.length === n) ? '[' + rows.map((r) => '[' + r!.join(',') + ']').join(',') + ']' : all;
+});
 /** True when Giac is not to be asked for s: GIAC_APART, a text in quotes ('x' too: an unevaluated x for Giac; 5' is feet), a \ left. */
 export function giacRefused(s: string): boolean {
-  const t = String(s == null ? '' : s).trim().replace(/\\([A-Za-z])(?![A-Za-z0-9_])/g, '$1'), g = t.replace(/\s+/g, '');
+  const t = matrixRows(String(s == null ? '' : s)).trim().replace(/\\([A-Za-z])(?![A-Za-z0-9_])/g, '$1'), g = t.replace(/\s+/g, '');
   return GIAC_APART.some(([w]) => w.split(' ').some((x) => (x === 'to' ? /\bto\b/.test(t) : g.indexOf(x) >= 0))) || scan(t).some((k) => k.k === 'text');
 }
 

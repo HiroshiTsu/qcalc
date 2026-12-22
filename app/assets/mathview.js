@@ -6,10 +6,10 @@
 // end, and a missing operand (x^, an empty function argument, a □ to fill in) is shown as □.
 (function () {
   'use strict';
-  const { BARE_NAMES, isBare, isOther, isPowered } = window.QalcCore.functions; // ((2.2.1, refactor/function-names-221) the one list of names)
+  const { BARE_NAMES, INFIX_NAMES, beforeNumber, isBare, isOther, isPowered } = window.QalcCore.functions; // ((2.2.1, refactor/function-names-221) the one list of names)
   const SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+' };
   const SUP_RE = /^[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/;
-  const OPS = '+-−×*·÷/^!%=≠<>≤≥±(),;[]√∛∜°→∞□≈';
+  const OPS = '+-−×*·÷/^!%=≠<>≤≥±(),;[]√∛∜°→∞□≈|';
 
   // is the end of the tokens t inside the brackets of a matrix?
   const inMatrix = (t) => t.reduce((n, x) => n + (x.k !== 'op' ? 0 : x.v === '[' ? 1 : x.v === ']' ? -1 : 0), 0) > 0;
@@ -31,8 +31,24 @@
     const g = GLUED.exec(v), d = k && k.k === 'op' && k.v === '^' ? /^([xyzei]+)(\d+)$/.exec(v) : null;
     return g ? [...g[1], g[2]] : d ? [...d[1], d[2]] : /^[xyzei]+$/.test(v) ? [...v] : [v];
   }
+  // ((2.2.1) which bars are the two of an absolute value: core/src/symbols.ts (barsOf), for the calculation, the drawing and the textbook input alike;
+  // a formula with other bars (5|3, "or"; ‖x‖) is not drawn)
+  function barSides(s) {
+    const at = new Map();
+    if (!s.includes('|')) return at;
+    const { pairs, plain } = window.QalcCore.symbols.barsOf(window.QalcCore.lex.scan(s).map((k) => (k.k === 'text' ? 'x'.repeat(k.b - k.a) : s.slice(k.a, k.b))).join('')); // (no bar of a text in quotes)
+    if (!plain) throw new Error('bars');
+    for (const p of pairs) { at.set(p.a, 1); if (p.b >= 0) at.set(p.b, -1); }
+    return at;
+  }
+  // ln2|x| and xln2.5x, the number of the argument run into the name: ln(2|x|) and x · ln(2.5x), as the engine reads them (they were drawn as a name ln2, read
+  // back with a space after it: ln(2) · |x|)
+  function numbered(v, on, t) {
+    const n = on && !ownName(v) ? beforeNumber(v) : '', l = n ? pieces(n, t) : [];
+    return n && isBare(l[l.length - 1]) ? l : null; // (the number is the next token)
+  }
   function tokenize(s) {
-    const t = [];
+    const t = [], bars = barSides(s);
     let i = 0, sp = false, last = null;
     // ((1.16.3, ②) each token knows whether a space was before it: for the elements of a matrix written with spaces)
     // ((1.20.0, the natural display) and where it is in the text: i its first character, j after its last)
@@ -59,13 +75,14 @@
       if ((m = /^(?:\\([\p{L}_][\p{L}\p{Nd}_]*)|'([\p{L}_][\p{L}\p{Nd}_]*)')/u.exec(rest))) { push({ k: 'id', v: m[1] || m[2], unk: true }); i += m[0].length; continue; }
       // a name (π stands alone: iπ is i × π; ² after a name is a power, not part of it)
       if (c === 'π') { push({ k: 'id', v: 'π' }); i++; continue; }
-      if ((m = /^[\p{L}_][\p{L}\p{Nd}_]*/u.exec(rest))) { const v = m[0].split('π')[0]; for (const w of pieces(v, t)) { if (last) last.j = i; push({ k: /^\d/.test(w) ? 'num' : 'id', v: w }); i += w.length; } continue; }
+      if ((m = /^[\p{L}_][\p{L}\p{Nd}_]*/u.exec(rest))) { const v = m[0].split('π')[0]; for (const w of numbered(v, bars.get(i + v.length) === 1 || (rest[v.length] === '.' && rest[v.length + 1] >= '0' && rest[v.length + 1] <= '9'), t) || pieces(v, t)) { if (last) last.j = i; push({ k: /^\d/.test(w) ? 'num' : 'id', v: w }); i += w.length; } continue; }
       if ((m = /^"[^"]*"/.exec(rest))) { push({ k: 'str', v: m[0].slice(1, -1) }); i += m[0].length; continue; }
       if (rest.startsWith('->')) { push({ k: 'op', v: '→' }); i += 2; continue; }
       if (rest.startsWith('<=')) { push({ k: 'op', v: '≤' }); i += 2; continue; }
       if (rest.startsWith('>=')) { push({ k: 'op', v: '≥' }); i += 2; continue; }
       if (rest.startsWith('!=')) { push({ k: 'op', v: '≠' }); i += 2; continue; }
       if (rest.startsWith('**')) { push({ k: 'op', v: '^' }); i += 2; continue; }
+      if (c === '|') { push({ k: 'op', v: '|', opens: bars.get(i) === 1 }); i++; continue; }
       if (OPS.indexOf(c) >= 0) { push({ k: 'op', v: c === '-' ? '−' : c === '*' || c === '·' ? '×' : c }); i++; continue; }
       if (c === '′' || c === "'") { push({ k: 'op', v: '′' }); i++; continue; }
       throw new Error('char');
@@ -124,7 +141,7 @@
     const isId = (v) => tokens[p] && tokens[p].k === 'id' && tokens[p].v === v;
     const next = () => tokens[p++];
     const startsOperand = (tk) => tk && (tk.k === 'num' || tk.k === 'id' || tk.k === 'str' ||
-      (tk.k === 'op' && '([√∛∜∞□'.indexOf(tk.v) >= 0));
+      (tk.k === 'op' && ('([√∛∜∞□'.indexOf(tk.v) >= 0 || !!tk.opens)));
     const KEYWORDS = new Set(['to', 'where', 'mod', 'and', 'or']);
     // is the token k "rem" between two operands?
     const isRem = (k) => {
@@ -177,6 +194,13 @@
           return { t: 'paren', e, o: tk, c };
         }
         case '[': return matrix(tk);
+        // (|x|: the function abs, with its bars where abs( ) has its brackets; the second one missing while it is typed)
+        case '|': {
+          if (!tk.opens) { p--; return { t: 'hole' }; }
+          const e = isOp('|') && !peek().opens ? { t: 'hole' } : expr(0), c = isOp('|') ? next() : null;
+          if (!c && peek()) throw new Error('bar');
+          return { t: 'call', name: 'abs', args: [e], o: tk, c };
+        }
         case '√': case '∛': case '∜': {
           const name = { '√': 'sqrt', '∛': 'cbrt', '∜': 'root4' }[tk.v];
           // (√²(x), as sin²(x))
@@ -191,7 +215,7 @@
         case '□': return { t: 'hole', tk };
         // ((2.2.1, MV-2) in an exponent the sign takes no factor after it: 10^-3 m is 10⁻³ · m for the engine; it was drawn 10^(−3 m))
         // (wide: that of what the sign is before, as without it: -2 x/3 x is (-2 x)/(3 x) for the engine; it was drawn (-2x/3) · x (2.2.1, RD-3))
-        case '−': case '+': { const e = expr(Math.max(22, rbp), tight, root); return over({ t: tk.v === '+' ? 'pos' : 'neg', e, tk }, e.spaced, e.lone); }
+        case '−': case '+': { const e = expr(Math.max(22, rbp), tight, root && 'signed'); return over({ t: tk.v === '+' ? 'pos' : 'neg', e, tk }, e.spaced, e.lone); }
         case ')': case ',': case ';': case ']': p--; return { t: 'hole' };
       }
       throw new Error('primary');
@@ -220,12 +244,14 @@
     }
     function bare(tk) {
       const v = tk.v, at = p;
-      if (!isBare(v) && !isOther(v)) return null; // (another function, gamma²(5): with a power and its brackets only)
+      const other = !isBare(v) && isOther(v) && !INFIX_NAMES.includes(v);
+      if (!isBare(v) && !other) return null;
       let pw = null;
       if (peek() && peek().k === 'sup' && (peek().v !== '-1' || isPowered(v))) { const x = next(); pw = { b: { t: 'num', v: x.v }, sup: true, tk: x, inv: x.v === '-1' }; }
       else if (isOp('^')) { const x = next(), b = powerOf(); if (!b || (b.neg1 && !isPowered(v)) || !startsOperand(peek())) { p = at; return null; } pw = { b, tk: x }; }
       const n = peek();
-      if (!isBare(v) && !(pw && isOp('('))) { p = at; return null; }
+      // (another function, with a power: gamma²(5), gamma²|x|; without: gamma|x|, and after a space all that is an operand, gamma 9 + 1: it was drawn γ · 9)
+      if (other && !(pw ? isOp('(') || isOp('|') : isOp('|') || (n && n.sp && !isOp('(')))) { p = at; return null; }
       if (!startsOperand(n) && !(n && n.k === 'op' && n.v === '−' && startsOperand(tokens[p + 1]) && !tokens[p + 1].sp)) { p = at; return null; }
       const f = n.k === 'op' && n.v === '(' ? callOf(v, tk) : { t: 'call', name: v, args: [expr(24, false, true)], nt: tk };
       if (!pw) return f;
@@ -242,10 +268,13 @@
     // ((2.1.0, fix/mathview-reading) tight: the divisor of a / or ÷ with no space on either side, as the engine reads it: a factor after a
     // space is not in it (1/2 π is (1/2)·π, 6/2 (1+2) is (6/2)·(1 + 2); 1/2π, 1 / 2 π and 6/2(1+2) as before). It was drawn 1/(2π))
     function expr(rbp, tight, root) {
-      let left = primary(rbp, tight, root);
+      // (an absolute value as the operand of a root or a name takes its powers only, as brackets do: ln|x|y is ln(|x|) · y)
+      const barred = root === true && isOp('|');
+      let left = primary(rbp, tight, root && !barred);
       for (;;) {
         const tk = peek();
         if (!tk) break;
+        if (barred && tk.k !== 'sup' && !(tk.k === 'op' && tk.v === '^')) break;
         if (root && (tk.sp || (tk.k === 'op' && tk.v === '!'))) break;
         if (tk.k === 'op') {
           const v = tk.v;
