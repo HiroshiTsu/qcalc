@@ -388,14 +388,42 @@ core.functions = (function () {
 const CIRCULAR = Object.freeze(['sin', 'cos', 'tan', 'sec', 'csc', 'cot']);
 const hyper = (l) => l.map((f) => f + 'h');
 const POWERED_NAMES = Object.freeze(CIRCULAR.concat(hyper(CIRCULAR)));
-const INVERSE_NAMES = ['a', 'arc'].flatMap((p) => CIRCULAR.map((f) => p + f)).concat(['a', 'ar', 'arc'].flatMap((p) => hyper(CIRCULAR.slice(0, 3)).map((f) => p + f)));
+const INVERSE_NAMES = ['a', 'arc'].flatMap((p) => CIRCULAR.map((f) => p + f)).concat(['a', 'ar', 'arc'].flatMap((p) => hyper(CIRCULAR).map((f) => p + f)));
 const PLAIN = ['ln', 'log', 'log2', 'log10', 'exp', 'exp2', 'exp10', 'sqrt', 'cbrt', 'abs', 'floor', 'ceil', 'round'];
-const BARE_NAMES = Object.freeze(POWERED_NAMES.concat(INVERSE_NAMES, PLAIN).sort((a, b) => b.length - a.length || (a < b ? -1 : 1)));
+const BARE_NAMES = Object.freeze(POWERED_NAMES.concat(INVERSE_NAMES, PLAIN).sort((a, b) => b.length - a.length));
 const oneOf = (names) => names.join('|');
 const BARE_SET = new Set(BARE_NAMES), POWERED_SET = new Set(POWERED_NAMES);
 const isBare = (name) => BARE_SET.has(name);
 const isPowered = (name) => POWERED_SET.has(name);
-return Object.freeze({ CIRCULAR, POWERED_NAMES, BARE_NAMES, oneOf, isBare, isPowered });
+const OTHER_NAMES = Object.freeze(`
+  Chi Ei FV GCD GCF HCF Li Shi Si accrint accrintm add addDays addMonths addTime addYears adj airy allroots arctan2 area arg atan2 average awg awgd base
+  bcd bernoulli besselj bessely beta betadist betainc betaincinv bijective bin binomdist binomial bitcmp bitget bitrot bitset bmi cauchydist char
+  characters chisqdist chisqdistinv circle circshift circumference cis clip code coeff cofactor colon column columns comb combine command compound
+  concatenate cone cone_sa conj continuous cor correl coshint cosint count coupnum cov covar cross csum cube cube_sa cubicfit cylinder cylinder_sa date
+  datetime daysInMonth dec decile deftorad denominator derangements derivative det diff digamma digitGet digitSet digitSum digitalRoot dimension disc
+  div divide divisors dof dollarde dollarfr dot drillbit dsolve effect elasticity element elements entrywise erf erfc erfi erfinv error errorPart even
+  expint expinv expondist export extremum factor factorial factorial2 fdist fdistinv fibonacci find flip float floatBits floatError floatParts
+  floatValue for foreach frac fresnelc fresnels function fv g_duration gamma gammadist gammainc gcd gcf genvector geodistance geomean gpsdistance
+  hadamard harmmean hcf heaviside hex horzcat hyperfactorial hypot identity if igamma im int integerDigits integral integrate intersect interval intrate
+  inv inverse ipmt iqr isInteger isMember isNumber isRational isReal isSubset ispmt isprime kron kronecker kronecker_delta lambertw latex lcm lcoeff
+  ldegree len level_coupon lg limit limits linearfit linearfunction load log_10 log_2 logint logistic logit lowerEndpoint lunarphase lxor magnitude
+  matrix matrix2vector max mean meandev median mergevectors message midpoint mod mode montecarlo multifactorial multilimit multiples multiply multisolve
+  neg newtonsolve nextlunarphase nextprime nominal norm normdist normdistinv nounit nper nthprime number numberDigit numerator oct odd parallel
+  parallelogram parallelogram_perimeter pareto part pcontent pearson percentile perm permanent plot pmt poisson polylog poolvar popCount pow power
+  power_mod powertower powmod ppmt prevprime pricedisc pricemat primePi prime_pi primes primpart probit process processm product productlog pttest punit
+  pv pyramid qError qFormat quadraticfit quartile radtodef raid raise ramlatency ramp rand randbetween randexp randnorm randpoisson randrayleigh
+  randuniform range rank rate rayleigh rayleightail rdivide re received rect rect_perimeter rectangular rectprism rectprism_sa register replace
+  replacePart representsInteger representsNumber representsRational representsReal reshape rk rms roman romberg root row rows rref save secantsolve
+  select setbits setdiff setxor sgn shift sigmoid sinc sinhint sinint slice sln solve solve2 sort spearman sphere sphere_sa sq sqpyramid
+  sqpyramid_height sqpyramid_sa sqrtpi square square_perimeter stack stamptodate stderr stdev stdevp strcat string strip_units subtract sum
+  superfactorial syd tbilleq tbillprice tbillyield tcoeff tdist tdistinv tetrahedron tetrahedron_height tetrahedron_sa time times timestamp timevalue
+  title total totient transpose trapezoid triangle triangle_perimeter triangleprism triangular trimmean triple triple_product trunc ttest uncertainty
+  union unique unix2date upperEndpoint valuePart var variations varp vector vertcat warning wblinv weekday weibulldist weighmean while winsormean xor
+  yearday yearfrac ymd zero_coupon zeta
+`.trim().split(/\s+/));
+const OTHER_SET = new Set(OTHER_NAMES);
+const isOther = (name) => OTHER_SET.has(name);
+return Object.freeze({ CIRCULAR, POWERED_NAMES, BARE_NAMES, oneOf, isBare, isPowered, OTHER_NAMES, isOther });
 })();
 // ---- core/src/lex.ts
 core.lex = (function () {
@@ -1627,11 +1655,12 @@ return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, closeOf, hasTopComma, ope
 })();
 // ---- core/src/forms.ts
 core.forms = (function () {
-var POWERED_NAMES = core.functions.POWERED_NAMES, isPowered = core.functions.isPowered, oneOf = core.functions.oneOf;
+var CIRCULAR = core.functions.CIRCULAR, OTHER_NAMES = core.functions.OTHER_NAMES, POWERED_NAMES = core.functions.POWERED_NAMES, isPowered = core.functions.isPowered, oneOf = core.functions.oneOf;
 var BARE = core.symbols.BARE, POWER = core.symbols.POWER, operandAt = core.symbols.operandAt;
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 const NEEDS = new RegExp('[√∛%' + SUP + '^]|\\*\\*|(?:' + BARE + ')[ \\u00a0\\d.]', 'u');
-const HEAD = new RegExp('(?:([√∛])|(?<![\\p{L}_\\\\])(' + BARE + ')(?![\\p{L}_₀-₉]))(?:(⁻?[' + SUP + ']+)|\\^[ \\u00a0]*(' + POWER + '))?', 'gu');
+const CALLED = '(?:' + oneOf(OTHER_NAMES) + ')(?=(?:⁻?[' + SUP + ']+|\\^[ \\u00a0]*' + POWER + ')[ \\u00a0]*\\()';
+const HEAD = new RegExp('(?:([√∛])|(?<![\\p{L}_\\\\])(' + BARE + '|' + CALLED + ')(?![\\p{L}_₀-₉]))(?:(⁻?[' + SUP + ']+)|\\^[ \\u00a0]*(' + POWER + '))?', 'gu');
 const ODD = new RegExp('\\d\\.?[eE](?:[+\\-−]\\d|\\d+[ \\u00a0]?[' + SUP + '⁺⁻])|%[ \\u00a0]*(?:[' + SUP + '⁺⁻]|\\^)|0[xX][\\dA-Fa-f]*[eE](?=[+\\-−])', 'gu');
 const MORE = new RegExp('[!^' + SUP + '⁺⁻]', 'u');
 const digits = (s) => { let o = ''; for (const c of s)
@@ -1749,13 +1778,15 @@ const PC_FACTOR = /(?:([\p{L}_][\p{L}\p{N}_]*)[ \u00a0]+|[)\]!⁰¹²³⁴⁵⁶
 const WORDS = new RegExp('^(?:' + BARE + '|mod|rem|to|and|or|xor|nand|nor|not|where)$', 'u');
 const factors = (s) => s.replace(PC_FACTOR, (all, name, pc) => (name && WORDS.test(name) ? all : all.slice(0, -pc.length) + '(' + pc + ')'));
 const PLUS = /(?:\^|\*\*)[ \u00a0]*\+[ \u00a0]*(?=[\p{L}\d.([{√∛∜\\|#∞])/gu;
+const ARC_H = new RegExp('(?<![\\p{L}_\\\\])arc((?:' + oneOf(CIRCULAR) + ')h)(?![\\p{L}_₀-₉])', 'gu');
 function readForms(src) {
     const s = String(src || '');
-    if (!NEEDS.test(s))
-        return s;
-    return factors(factorials(percents(calls(s.replace(PLUS, '^'))))).replace(E_POW, '($1)');
+    const t = s.replace(ARC_H, 'ar$1');
+    if (!NEEDS.test(t))
+        return t;
+    return factors(factorials(percents(calls(t.replace(PLUS, '^'))))).replace(E_POW, '($1)');
 }
-const INVERSE = new RegExp('(?:[√∛∜]|(?<![\\p{L}_\\\\])(?:log[₀-₉]+|(?!(?:' + oneOf(POWERED_NAMES) + ')(?![\\p{L}_]))(?:' + BARE + ')(?![\\p{L}_₀-₉])))(?=(⁻¹(?![' + SUP + '])|[ \\u00a0]*\\^[ \\u00a0]*(?:[\\-−][ \\u00a0]*1(?![\\d.])|\\([ \\u00a0]*[\\-−][ \\u00a0]*1[ \\u00a0]*\\)))[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\#])', 'u');
+const INVERSE = new RegExp('(?:[√∛∜]|(?<![\\p{L}_\\\\])(?:log[₀-₉]+|(?!(?:' + oneOf(POWERED_NAMES) + ')(?![\\p{L}_]))(?:' + BARE + '|' + CALLED + ')(?![\\p{L}_₀-₉])))(?=(⁻¹(?![' + SUP + '])|[ \\u00a0]*\\^[ \\u00a0]*(?:[\\-−][ \\u00a0]*1(?![\\d.])|\\([ \\u00a0]*[\\-−][ \\u00a0]*1[ \\u00a0]*\\)))[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\#])', 'u');
 const INVERSES = new Map([['ln', 'e^x'], ['log10', '10^x'], ['log2', '2^x'], ['exp', 'ln(x)'], ['√', 'x^2'], ['sqrt', 'x^2'], ['∛', 'x^3'], ['cbrt', 'x^3'], ['∜', 'x^4'], ['log₂', '2^x'], ['log₁₀', '10^x']]);
 function unclearInverse(s) {
     const m = INVERSE.exec(s);

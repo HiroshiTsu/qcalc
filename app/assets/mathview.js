@@ -6,7 +6,7 @@
 // end, and a missing operand (x^, an empty function argument, a □ to fill in) is shown as □.
 (function () {
   'use strict';
-  const { BARE_NAMES, isBare, isPowered } = window.QalcCore.functions; // ((2.2.1, refactor/function-names-221) the one list of names)
+  const { BARE_NAMES, isBare, isOther, isPowered } = window.QalcCore.functions; // ((2.2.1, refactor/function-names-221) the one list of names)
   const SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+' };
   const SUP_RE = /^[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/;
   const OPS = '+-−×*·÷/^!%=≠<>≤≥±(),;[]√∛∜°→∞□≈';
@@ -217,11 +217,12 @@
     }
     function bare(tk) {
       const v = tk.v, at = p;
-      if (!isBare(v)) return null;
+      if (!isBare(v) && !isOther(v)) return null; // (another function, gamma²(5): with a power and its brackets only)
       let pw = null;
       if (peek() && peek().k === 'sup' && (peek().v !== '-1' || isPowered(v))) { const x = next(); pw = { b: { t: 'num', v: x.v }, sup: true, tk: x, inv: x.v === '-1' }; }
       else if (isOp('^')) { const x = next(), b = powerOf(); if (!b || (b.neg1 && !isPowered(v)) || !startsOperand(peek())) { p = at; return null; } pw = { b, tk: x }; }
       const n = peek();
+      if (!isBare(v) && !(pw && isOp('('))) { p = at; return null; }
       if (!startsOperand(n) && !(n && n.k === 'op' && n.v === '−' && startsOperand(tokens[p + 1]) && !tokens[p + 1].sp)) { p = at; return null; }
       const f = n.k === 'op' && n.v === '(' ? callOf(v, tk) : { t: 'call', name: v, args: [expr(24, false, true)], nt: tk };
       if (!pw) return f;

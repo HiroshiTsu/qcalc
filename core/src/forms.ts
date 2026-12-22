@@ -1,6 +1,6 @@
 // QCalc core: the forms that libqalculate reads as no textbook does, written so that it reads them as one does (2.2.1, C1 to C6 of
 // tests/reading, the owner's decision of 12-22 15:1x). The text only: no number is read. One pass from the right, linear, as symbols.ts.
-import { POWERED_NAMES, isPowered, oneOf } from './functions.ts';
+import { CIRCULAR, OTHER_NAMES, POWERED_NAMES, isPowered, oneOf } from './functions.ts';
 import { BARE, POWER, operandAt } from './symbols.ts';
 
 // a text without any of them is given back as it is (the 800 problems, a number of 200,000 digits)
@@ -9,7 +9,9 @@ const NEEDS = new RegExp('[√∛%' + SUP + '^]|\\*\\*|(?:' + BARE + ')[ \\u00a0
 // a root sign, or the name of a function (after a letter it is part of a longer name; after a number it is a factor: 2ln x), and the power
 // right after it: ln², ln⁻², or after ^ a number, a letter or simple brackets (sin^2 x, sin^n(1), sin^(n+1) x; the owner's decision of 12-22 16:15:
 // (sin x)²)
-const HEAD = new RegExp('(?:([√∛])|(?<![\\p{L}_\\\\])(' + BARE + ')(?![\\p{L}_₀-₉]))(?:(⁻?[' + SUP + ']+)|\\^[ \\u00a0]*(' + POWER + '))?', 'gu');
+// (the other functions, gamma²(5), max^2(1, 2), only with their brackets)
+const CALLED = '(?:' + oneOf(OTHER_NAMES) + ')(?=(?:⁻?[' + SUP + ']+|\\^[ \\u00a0]*' + POWER + ')[ \\u00a0]*\\()';
+const HEAD = new RegExp('(?:([√∛])|(?<![\\p{L}_\\\\])(' + BARE + '|' + CALLED + ')(?![\\p{L}_₀-₉]))(?:(⁻?[' + SUP + ']+)|\\^[ \\u00a0]*(' + POWER + '))?', 'gu');
 // what is read otherwise after a root or a name with no brackets: 5e-2 (as 5e − 2), 0x1E-6 (as a number), 2e3², 50%²
 const ODD = new RegExp('\\d\\.?[eE](?:[+\\-−]\\d|\\d+[ \\u00a0]?[' + SUP + '⁺⁻])|%[ \\u00a0]*(?:[' + SUP + '⁺⁻]|\\^)|0[xX][\\dA-Fa-f]*[eE](?=[+\\-−])', 'gu');
 const MORE = new RegExp('[!^' + SUP + '⁺⁻]', 'u');
@@ -120,6 +122,8 @@ const factors = (s: string): string => s.replace(PC_FACTOR, (all: string, name: 
 // 2^+x → 2^x, x^+(2) → x^(2): the engine leaves the sign out, and the power with it (2 · x); 2^+3 it reads (the owner, D-121)
 const PLUS = /(?:\^|\*\*)[ \u00a0]*\+[ \u00a0]*(?=[\p{L}\d.([{√∛∜\\|#∞])/gu;
 
+const ARC_H = new RegExp('(?<![\\p{L}_\\\\])arc((?:' + oneOf(CIRCULAR) + ')h)(?![\\p{L}_₀-₉])', 'gu');
+
 /**
  * An expression (its texts in quotes hidden: lex.hideTexts) with the forms that the engine reads as no textbook does written so that it does:
  * the power of a function is on its value (ln²(x), arcsin^2(x), √²(x), as sin²(x)); 5e-2 is one number also right after √ or a name; 2e3² is (2e3)²
@@ -127,12 +131,14 @@ const PLUS = /(?:\^|\*\*)[ \u00a0]*\+[ \u00a0]*(?=[\p{L}\d.([{√∛∜\\|#∞])
  */
 export function readForms(src: string): string {
   const s = String(src || '');
-  if (!NEEDS.test(s)) return s;
-  return factors(factorials(percents(calls(s.replace(PLUS, '^'))))).replace(E_POW, '($1)');
+  // (arcsinh(2): the engine has arsinh and asinh, and read arcsin(2 h); so is sinh⁻¹ of the textbook input sent)
+  const t = s.replace(ARC_H, 'ar$1');
+  if (!NEEDS.test(t)) return t;
+  return factors(factorials(percents(calls(t.replace(PLUS, '^'))))).replace(E_POW, '($1)');
 }
 
 // ln^-1(x), ln⁻¹ x, log₂⁻¹(8), √⁻¹(4): 1/ln(x) or the inverse, eˣ? The engine read ln(−x). Only sin, cos, tan and theirs have the inverse so
-const INVERSE = new RegExp('(?:[√∛∜]|(?<![\\p{L}_\\\\])(?:log[₀-₉]+|(?!(?:' + oneOf(POWERED_NAMES) + ')(?![\\p{L}_]))(?:' + BARE + ')(?![\\p{L}_₀-₉])))(?=(⁻¹(?![' + SUP + '])|[ \\u00a0]*\\^[ \\u00a0]*(?:[\\-−][ \\u00a0]*1(?![\\d.])|\\([ \\u00a0]*[\\-−][ \\u00a0]*1[ \\u00a0]*\\)))[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\#])', 'u');
+const INVERSE = new RegExp('(?:[√∛∜]|(?<![\\p{L}_\\\\])(?:log[₀-₉]+|(?!(?:' + oneOf(POWERED_NAMES) + ')(?![\\p{L}_]))(?:' + BARE + '|' + CALLED + ')(?![\\p{L}_₀-₉])))(?=(⁻¹(?![' + SUP + '])|[ \\u00a0]*\\^[ \\u00a0]*(?:[\\-−][ \\u00a0]*1(?![\\d.])|\\([ \\u00a0]*[\\-−][ \\u00a0]*1[ \\u00a0]*\\)))[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\#])', 'u');
 const INVERSES = new Map([['ln', 'e^x'], ['log10', '10^x'], ['log2', '2^x'], ['exp', 'ln(x)'], ['√', 'x^2'], ['sqrt', 'x^2'], ['∛', 'x^3'], ['cbrt', 'x^3'], ['∜', 'x^4'], ['log₂', '2^x'], ['log₁₀', '10^x']]);
 /** The first function with ⁻¹ that can be read in two ways (texts in quotes hidden): as typed, and the two to type instead (inverse '' when it has no plain form); null when there is none. */
 export function unclearInverse(s: string): { typed: string; reciprocal: string; inverse: string } | null {

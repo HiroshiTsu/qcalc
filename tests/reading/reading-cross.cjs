@@ -113,7 +113,7 @@ const number = () => pick([digit, digit, digit, () => digit() + rnd(10), () => d
 let plain = false;
 const TOOLFN = ['sin', 'cos', 'tan', 'ln', 'exp', 'sqrt', 'abs', 'tanh', 'log10', 'log2', 'exp2', 'exp10'];
 const FN2 = ['gcd', 'lcm', 'gcd', 'lcm', 'max', 'min'];
-const FN = ['sin', 'cos', 'tan', 'ln', 'exp', 'sqrt', 'abs', 'arctan', 'sinh', 'cosh', 'tanh', 'log10', 'log2', 'cbrt', 'floor', 'ceil'];
+const FN = ['sin', 'cos', 'tan', 'ln', 'exp', 'sqrt', 'abs', 'arctan', 'sinh', 'cosh', 'tanh', 'log10', 'log2', 'cbrt', 'floor', 'ceil', 'arsinh', 'arcsinh', 'arctanh', 'asec', 'acsch', 'sech', 'gamma', 'erf', 'sgn'];
 // small: an operand that keeps the values small (an exponent, under a factorial)
 const small = () => pick([() => String(1 + rnd(3)), () => String(1 + rnd(4)), () => '-' + (1 + rnd(3)), () => '(1' + sp() + '/' + sp() + (2 + rnd(3)) + ')', () => 'x', () => '(x-1)', () => '-x'])();
 function operand(d, x) {
@@ -123,7 +123,7 @@ function operand(d, x) {
     () => a() + pick(['^', '^', sp() + '^' + sp()]) + small(), () => a() + pick(['²', '³']), () => '√' + pick([number, () => (x ? 'x' : '7'), () => '(' + e() + ')'])()])();
   // (2.2.1, fix/reading-rest-221: functions of two numbers; a name run on after x or after a power: 2^xsin(3) is 2^x · sin(3), MV-A)
   if (rnd(9) === 0) return pick([() => pick(FN2) + '(' + (2 + rnd(20)) + ',' + sp() + (2 + rnd(20)) + ')', () => (x ? pick(['x', digit() + '^x', 'e^-x', 'e^x']) : 'e') + pick(['sin', 'cos', 'ln', 'exp', 'sqrt']) + '(' + e() + ')'])();
-  return pick([number, () => (x ? 'x' : number()), () => '(' + e() + ')', () => '(' + e() + ')', () => pick(FN) + '(' + e() + ')', () => pick(FN) + '(' + e() + ')',
+  return pick([number, () => pick(['gamma', 'erf', 'sgn', 'frac', 'arcsinh', 'max']) + pick(['²', '^2', '⁻²', '^x']) + '(' + e() + ')', () => (x ? 'x' : number()), () => '(' + e() + ')', () => '(' + e() + ')', () => pick(FN) + '(' + e() + ')', () => pick(FN) + '(' + e() + ')',
     () => pick(['sin', 'cos', 'ln', 'tan']) + ' ' + a(), () => pick(['sin', 'cos', 'tan']) + pick(['²', '^2', '⁻¹']) + '(' + e() + ')', () => pick(['sin', 'cos', 'tan', 'ln']) + '²' + pick(['', ' ']) + a(), () => pick(['sin', 'cos', 'tan', 'ln']) + pick([() => pick(['^2', '^3', '^x', '^-2']) + pick([() => ' ' + a(), () => '(' + e() + ')'])(), () => '^2x', () => '^(2)' + pick(['', ' ']) + a()])(),
     () => a() + pick(['^', '^', sp() + '^' + sp()]) + small(), () => a() + pick(['²', '³', '⁻¹', '²']), () => pick(['√', '∛', '∜']) + pick([number, () => (x ? 'x' : '7'), () => '(' + e() + ')', a])(),
     () => pick(['log₂', 'log₁₀']) + pick([' ', '']) + pick([number, () => '(' + e() + ')'])(), () => 'log(' + e() + ', ' + (2 + rnd(8)) + ')', () => (1 + rnd(5)) + '!', () => '(' + (1 + rnd(3)) + sp() + '+' + sp() + '1)!',
