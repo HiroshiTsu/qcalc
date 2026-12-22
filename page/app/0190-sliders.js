@@ -404,7 +404,7 @@
     const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ angle: 'rad', grouping: false }, what === 'len' ? { approx: 'approx', precision: 12 } : {}), timeout: 5000 });
     const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
     const name = what === 'area' ? tr('t.area.2745de', 'Area', '面積') : tr('t.length.3bade3', 'Length', '長さ');
-    out.textContent = !r.ok || r.timeout || err || !r.result || /integrate|diff/.test(r.result) ? name + tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした') : shortValue(name, resultText(r), r.approx); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
+    out.textContent = !r.ok || r.timeout || err || !r.result || /integrate|diff/.test(r.result) ? name + tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした') : shortValue(name, r.result, r.approx); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
   }
   function curveToolsChanged() {
     const box = P.curveTools;
