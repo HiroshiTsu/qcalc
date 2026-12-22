@@ -23,7 +23,8 @@
       if (jt) { it.title = jt[0]; it.description = jt[1]; }
       const ja = JA ? it._ja + ' ' + it._cat.split('/').map((c) => own(CATEGORY_JA, c) || '').join(' ')
         : it._cat.split('/').map((c) => own(CATEGORIES, c) || '').join(' ');
-      it._q = [it.name, it.abbr, it.display, it.title, it.description, it._cat, ja].join(' ').toLowerCase();
+      it._own = localName(kind, it); // ((2.3.0) found by the name shown)
+      it._q = [it.name, it.abbr, it.display, it.title, it.description, it._cat, ja, it._own].join(' ').toLowerCase();
     }
     items.sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name));
     catalogs[kind] = items; // await-ok: the engine answers in order: a definition made after this request empties the catalogs after this answer
@@ -215,8 +216,8 @@
         if (q) {
           const rank = (it) => {
             const name = String(it.name || '').toLowerCase(), abbr = String(it.abbr || '').toLowerCase();
-            const title = String(it.title || '').toLowerCase(), ja = it._ja.toLowerCase();
-            if (name === q || abbr === q || ja.split(' ').indexOf(q) >= 0) return 0;
+            const title = String(it.title || '').toLowerCase(), ja = (it._ja || it._own || '').toLowerCase();
+            if (name === q || abbr === q || ja === q || ja.split(' ').indexOf(q) >= 0) return 0;
             if (name.indexOf(q) === 0 || title.indexOf(q) === 0 || ja.indexOf(q) >= 0) return 1;
             return title.indexOf(q) >= 0 || name.indexOf(q) >= 0 ? 2 : 3;
           };
@@ -271,10 +272,23 @@
     if (cat) p.setCategory(cat);
     return p;
   }
+  // ((2.3.0, D-122, proposal 3) the name of an item in the user's language, '' when there is none: in Japanese its name of the tables above; in the
+  // other languages, for a function that has a hint of its arguments (about 60), the first words of the hint, which is translated:
+  // "Größter gemeinsamer Teiler", "Kombinationen" (what comes after a colon, in brackets or as a formula left out; not those whose first words
+  // say nothing without the rest)
+  const NO_HINT_NAME = ['atan2', 'normdistinv', 'isprime'];
+  function localName(kind, it) {
+    if (JA) return it._ja ? it._ja.split(' ')[0] : '';
+    if (kind !== 'functions' || LANG === 'en') return '';
+    const h = NO_HINT_NAME.includes(it.name) ? null : own(HINT_NAMES, own(ARG_ALIAS, it.name) || it.name);
+    return h ? h[1].split(/\s*(?:[(（:：√]|n! =)/)[0].trim() : '';
+  }
   function catalogRow(kind, it) {
     const acts = el('div', { class: 'acts' });
+    // ((2.3.0, D-122, proposal 3) the name in the user's language first and bold, the engine's English one after it, smaller)
+    const own1 = it._own || '', en = it.title || it.name;
     const row = el('div', { class: 'item' }, el('div', { class: 'row1' },
-      el('div', { class: 't' }, it.title || it.name, it._ja ? el('span', { class: 'ja', text: it._ja.split(' ')[0] }) : null), acts));
+      el('div', { class: 't' }, own1 || en, own1 && own1 !== en && en.indexOf(own1) < 0 ? el('span', { class: 'ja', lang: 'en', text: en }) : null), acts));
     // ((1.18.0, ⑥) 📖: the card of the function (its own, or one made from the list), of converting units, of the constant)
     acts.append(el('button', { class: 'btn learn-btn', text: '📖', title: tr('t.the-math-of-this.657902', 'The math of this', 'この計算の数学'), 'aria-label': trf('t.the-math-of-this.94e06d', 'The math of this: {0}', 'この計算の数学：{0}', it.title || it.name), onclick: (e) => {
       e.stopPropagation();
@@ -643,6 +657,7 @@
     hypot: ['sidea sideb', tr('t.the-hypotenuse-a-b.948ee5', 'The hypotenuse √(a² + b²)', '斜辺 √(a² + b²)'), 'hypot(3, 4) = 5'],
     isprime: ['n', tr('t.1-when-the-number-is-prime.04c3ad', '1 when the number is prime, else 0', '素数なら 1、そうでなければ 0'), 'isprime(97) = 1'],
   });
+  const HINT_NAMES = ARG_FUNCS('rad'); // ((2.3.0) localName)
   const ARG_ALIAS = {'arcsin': 'asin', 'arccos': 'acos', 'arctan': 'atan', 'inv': 'inverse'};
   const ahEl = $('#arghint');
   let ahHidden = ''; // the call whose hint was closed with ✕ ("name@position of its parenthesis")

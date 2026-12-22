@@ -1,0 +1,52 @@
+// The improvements of the screens of 2.3.0 (D-122, handoff/reviews/ui-top-apps-1222.md): with the app's engine (tests/server/dev_server.py)
+//   U401 a phone as it is at first: only the angle at the top; 48 px to touch
+//   U402 what is not as at first shows its chip: 16 as the base, 30 digits, always approximate; after a start too
+//   U403 a chip tapped through its values does not go away under the finger; after the next start it does
+//   U301 the list of functions: the name in the language first and bold, the English one after it; without one, the English as before
+//   U302 found by that name, the function itself first
+// Usage: node tests/ui/test-ui230.js [<url>]
+const { chromium } = require('playwright');
+const { open, counter, sleep } = require('./lib-review210.js');
+const BASE = process.argv[2] || process.env.BASE || 'http://127.0.0.1:8787/';
+const C = counter('U');
+const chips = (p) => p.evaluate(() => Array.from(document.querySelectorAll('.bar .chip')).filter((x) => x.offsetParent).map((x) => x.id.replace('chip-', '') + ':' + x.textContent));
+
+(async () => {
+  const b = await chromium.launch();
+  {
+    const H = await open(b, BASE, C, { w: 360, h: 740, lang: 'en' }), p = H.page;
+    const s = await chips(p), title = await p.evaluate(() => document.querySelector('.bar .title').offsetWidth > 20);
+    C.check('U401', 'as at first: the angle only, and the name of the app has its place', s.length === 1 && /^angle:/.test(s[0]) && title, { s, title });
+    await p.evaluate(() => document.getElementById('chip-angle').click()); await sleep(300);
+    const s2 = await chips(p);
+    C.check('U401b', 'the angle changed: still the only one', s2.length === 1 && s2[0] !== s[0], s2);
+    await H.ctx.close();
+  }
+  {
+    const H = await open(b, BASE, C, { w: 360, h: 740, lang: 'en', store: { settings: { base: 16, precision: 30, approx: 'approx', auto_rates: false } } }), p = H.page;
+    const s = await chips(p);
+    C.check('U402', 'what was changed shows after a start', s.length === 4 && /30/.test(s[3]), s);
+    for (let i = 0; i < 3; i++) { await p.click('#chip-base'); await sleep(250); }
+    const s3 = await chips(p), base = s3.find((x) => /^base:/.test(x));
+    C.check('U403', 'the base tapped to 10 again: its chip stays under the finger', base === 'base:DEC', s3);
+    await sleep(800); await p.reload(); await sleep(2500);
+    const s4 = await chips(p);
+    C.check('U403b', 'after the next start it is not shown, the others are', s4.length === 3 && !s4.some((x) => /^base:/.test(x)), s4);
+    await H.ctx.close();
+  }
+  for (const [lang, name, en, word, fn] of [['ja', '最大公約数', 'Greatest Common Divisor', '最大公約数', 'gcd'], ['de', 'Größter gemeinsamer Teiler', 'Greatest Common Divisor', 'quadratwurzel', 'sqrt'], ['zh-TW', '最大公因數', 'Greatest Common Divisor', '平方根', 'sqrt'], ['en', 'Greatest Common Divisor', null, 'square root', 'sqrt']]) {
+    const H = await open(b, BASE, C, { w: 360, h: 740, lang, store: { 'lists.tab': 'functions' } }), p = H.page;
+    await p.evaluate(async () => { document.getElementById('btn-menu').click(); await new Promise((r) => setTimeout(r, 400)); document.querySelector('#drawer [data-menu="lists"]').click(); });
+    await p.waitForSelector('.panel.open .item', { timeout: 20000 });
+    const rows = () => p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .item')).map((x) => { const t = x.querySelector('.t'), j = t.querySelector('.ja'); return { fn: x.querySelector('.n').textContent.split('(')[0], first: t.firstChild.textContent, second: j ? j.textContent : null }; }));
+    const all = await rows(), g = all.find((x) => x.fn === 'gcd'), a2 = all.find((x) => x.fn === 'accrintm');
+    C.check('U301', lang, !!g && g.first === name && g.second === en && !!a2 && /^Accrued interest/.test(a2.first) && a2.second === null, { g, a2 });
+    await p.fill('.panel.open input.search', word); await sleep(700);
+    const f = await rows();
+    C.check('U302', lang + ' ' + word, f.length > 0 && f[0].fn === fn, f.slice(0, 3));
+    await H.ctx.close();
+  }
+  await b.close();
+  C.check('U99', 'no errors of the page', !C.errors.length, C.errors);
+  C.done ? C.done() : (process.exitCode = C.failed ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
