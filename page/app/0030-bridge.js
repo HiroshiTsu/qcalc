@@ -33,11 +33,28 @@
       const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' ? Bridge.refused(t) : '')).find(Boolean);
       if (iv) return Promise.resolve({ ok: false, error: iv, messages: [] });
       const q = {};
-      for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(forms) : forms(p[k]);
-      return raw(cmd, q);
+      if (cmd === 'set_ans' && QalcCore.forms.hasAngle(String(p.expr))) angled = true;
+      // ((2.2.1, NG-27, NG-28) with the angle in degrees, what gives an angle is a number where it is compared: max(2, atan(2)) was 2. A graph is written for radians)
+      const graph = /^plot/.test(cmd), deg = p.opts && p.opts.angle && p.opts.angle !== 'rad', each = (f) => { for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(f) : f(p[k]); };
+      const outside = (f) => (t) => { if (typeof t !== 'string') return t; const H = QalcCore.lex.hideTexts(t); return H.back(f(H.text)); };
+      each(graph ? (t) => outside(QalcCore.forms.plotted)(forms(t)) : forms);
+      if (deg) {
+        const texts = [], put = [];
+        if (graph) { for (const k of Object.keys(q)) if (k !== 'var') [].concat(q[k]).forEach((t) => { if (typeof t === 'string') texts.push(t); }); }
+        const read = graph && QalcCore.forms.forRadians(texts, p.opts.angle === 'gra' ? '200' : '180');
+        const f = read ? (t) => (typeof t === 'string' ? read[put.push(t) - 1] : t) : outside((t) => QalcCore.forms.degrees(t, () => Bridge.ansAngled()));
+        for (const k of Object.keys(q)) if (k !== 'name' && k !== 'var') q[k] = Array.isArray(q[k]) ? q[k].map(f) : f(q[k]);
+        if (read) q.opts = Object.assign({}, p.opts, { angle: 'rad' });
+      }
+      const sent = raw(cmd, q);
+      if (!deg || cmd !== 'calc') return sent;
+      // (the reading and the answer as the expression was typed)
+      return Promise.resolve(sent).then((r) => { if (r) for (const k of ['parsed', 'result', 'input']) if (typeof r[k] === 'string' && r[k].includes('uncertainty(')) r[k] = QalcCore.forms.asTyped(r[k]); return r; });
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
     const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));
+    let angled = false; // (an ans, or ans2 …, given by the page was an angle)
+    Bridge.ansAngled = () => angled; // (0110: or one the engine gave, or a line of the history)
     Bridge.refused = () => ''; // (why an expression is not sent, given by 0100: formatProblem of what goes to the engine)
     let gate = null; // (while the set_ans of a line's decimal may still have to follow: the requests that use ans wait for it)
     // ((2.2.1, DL-b) while the engine's ans is another line's for one calculation (ownAns, until p is done): a calculation of = and what uses ans wait)

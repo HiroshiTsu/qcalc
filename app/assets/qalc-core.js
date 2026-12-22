@@ -2260,8 +2260,8 @@ function valueOf(text, degrees) {
     return (t.match(PART_NUM) || []).every((n) => whole(n) && !/^\d+\.\d+$/.test(n));
 }
 const WORD = /[√∛∜]|(?<![\p{L}_\\])\p{L}[\p{L}\p{Nd}_]*/gu, BARE_FIRST = new RegExp('^(?:' + BARE + ')(?=\\d)', 'u'), A_POWER = new RegExp('(?:⁻?[' + SUP + ']+|\\^[ \\u00a0]*' + POWER + ')?[ \\u00a0]*', 'uy');
-function functionEnds(s, close) {
-    const out = new Map(), known = new Map();
+function functionEnds(s, close, known = new Map()) {
+    const out = new Map();
     for (const m of Array.from(s.matchAll(WORD)).reverse()) {
         let at = m.index, w = m[0], name = '';
         for (let f = null;; at += f[0].length, w = w.slice(f[0].length)) {
@@ -2311,14 +2311,14 @@ function bodyOf(n) {
     const used = Array.from(expr.matchAll(/\p{L}[\p{L}\p{N}_]*/gu), (m) => m[0]);
     return { params: given === null ? XYZ.filter((p) => used.includes(p)) : b.body ? XYZ.slice(0, given.length) : given, expr };
 }
-function writtenOut(s) {
+function writtenOut(s, zone = derived, wants = FACTORIAL) {
     let t = s;
     for (let deep = 0; deep !== 8 && t.length < 20000; deep++) {
-        const w = derived(t), close = pairs(t), starts = new Map();
+        const w = zone(t), close = pairs(t), starts = new Map();
         let last = 0;
         for (const m of w ? t.matchAll(CALL_AT) : []) {
-            const k = m.index + m[0].length - 1, body = w[m.index] && m.index > last && close[k] !== -1 ? bodyOf(m[1]) : null;
-            if (!body || !(FACTORIAL.test(body.expr) || Array.from(body.expr.matchAll(CALL_AT)).some((c) => ownBody(c[1]) !== null)))
+            const k = m.index + m[0].length - 1, body = w[m.index] && m.index >= last && close[k] !== -1 ? bodyOf(m[1]) : null;
+            if (!body || !(wants.test(body.expr) || Array.from(body.expr.matchAll(CALL_AT)).some((c) => ownBody(c[1]) !== null)))
                 continue;
             const values = valuesOf(t.slice(k + 1, close[k]));
             if (values.length !== body.params.length)
@@ -2400,7 +2400,121 @@ function unclearBars(s) {
     const b = barsOf(s);
     return b.unclear ? { typed: s, first: bars(s, b.pairs), second: bars(s, b.other) } : null;
 }
-return Object.freeze({ readForms, unclearInverse, gammas, unclearBars });
+const ANGLE = '(?:(?:a|arc)(?:sin|cos|tan|sec|csc|cot)|a(?:rc)?tan2|arg)(?![\\p{L}\\p{N}_])|(?:sin|cos|tan|sec|csc|cot)(?:⁻¹|[ \\u00a0]*\\^[ \\u00a0]*(?:[\\-−]1|\\([\\-−]1\\))(?!\\d))';
+const ANGLED = new RegExp(CALL_START + '(?:' + ANGLE + ')|cauchydist', 'u'), ANGLE_HEAD = new RegExp('^(?:' + ANGLE + ')', 'u');
+const PLAIN = /^(?:a|ar|arc)?(?:sin|cos|tan|sec|csc|cot)h?$/, LOOKS = /[√∛∜|<>≤≥≠!⁻]|(?:\^|\*\*)(?![ \u00a0]*\d+(?![\d.]|[ \u00a0]*\/))/;
+const SYMBOLIC = /(?<![\p{L}_\\])(?:diff|derivative|integrate|integral|limit|\p{L}*solve\p{L}*|taylor|extremum|elasticity|laplace|ilaplace|save)[ \u00a0]*\(|∫/u, NAMES = /\\?\p{L}[\p{L}\p{N}_]*/gu;
+const hasAngle = (s) => ANGLED.test(s);
+function degrees(typed, angled = () => false) {
+    if (/^[ \u00a0]*\p{L}[\p{L}\p{N}_]*[ \u00a0]*\([^()]*\)[ \u00a0]*:?=(?!=)/u.test(typed))
+        return typed;
+    const s = withBodies(typed, ANGLED).replace(/(?<![\p{L}_])ans[1-5]?(?![\p{L}\p{N}_])/gu, (n) => (angled(n) ? '\uE001' + n : n));
+    if (!ANGLED.test(s) && !s.includes('\uE001'))
+        return typed;
+    const out = compared(cauchy(s));
+    return out === s ? typed : out.replace(/\uE001/g, '');
+}
+function withBodies(typed, wants) {
+    let s = writtenOut(typed, (t) => new Uint8Array(t.length).fill(1), wants);
+    for (let deep = 0; deep !== 8; deep++) {
+        const t = s.replace(NAMES, (n, at) => { const b = s[at + n.length] === '(' || !ownWord(s, at) ? null : ownBody(n); return b && wants.test(b.expr) ? '(' + b.expr + ')' : n; });
+        if (t === s)
+            break;
+        s = t;
+    }
+    return s;
+}
+const TRIG = new RegExp(CALL_START + '(?:(?:a|arc)?(?:sin|cos|tan|sec|csc|cot)|a(?:rc)?tan2|arg)(?![\\p{L}])', 'u'), DIRECT = /^(?:sin|cos|tan|sec|csc|cot)(?![\p{L}\p{N}_])/u;
+const UNIT = /[°′″∠]|(?<![\p{L}_])(?:rad|radians?|deg|degrees?|gra|grad|gradians?|turns?|arcmin|arcsec)(?![\p{L}_])/u, BY_MODE = /∠|(?<![\p{L}_])(?:ans|deftorad|radtodef|cis)(?![\p{L}_])/u;
+function forRadians(typed, turn) {
+    const all = typed.map((s) => withBodies(s, TRIG));
+    if (all.some((s) => BY_MODE.test(s)) || !all.some((s) => looked(s)))
+        return null;
+    return all.map((s) => radians(s, turn));
+}
+function radians(s, turn) {
+    const known = new Map(), close = pairs(s), starts = new Map(), ends = new Map();
+    functionEnds(s, close, known);
+    for (const [a, end] of known) {
+        if (end < 1)
+            continue;
+        const inverse = ANGLE_HEAD.test(s.slice(a, a + 24)), head = DIRECT.exec(s.slice(a, a + 4));
+        if (inverse) {
+            starts.set(a, { ins: '(' + (starts.get(a) || { ins: '' }).ins, to: a });
+            ends.set(end, '*' + turn + '/pi)' + (ends.get(end) || ''));
+            continue;
+        }
+        if (!head)
+            continue;
+        A_POWER.lastIndex = a + head[0].length;
+        A_POWER.test(s);
+        const k = A_POWER.lastIndex;
+        if (UNIT.test(s.slice(k, end)))
+            continue;
+        starts.set(k, { ins: '((' + (starts.get(k) || { ins: '' }).ins, to: k });
+        ends.set(end, (ends.get(end) || '') + ')*pi/' + turn + ')');
+    }
+    return put(s, starts, ends);
+}
+function plotted(s) {
+    const close = pairs(s), starts = new Map();
+    for (const m of s.matchAll(new RegExp(CALL_START + 'abs\\(', 'gu'))) {
+        const k = m.index + 3;
+        if (close[k] !== -1 && /(?<!\p{L})(?:rem|frac)(?!\p{L})|%/u.test(s.slice(k, close[k]))) {
+            starts.set(m.index, { ins: 'sqrt((', to: k + 1 });
+            starts.set(close[k], { ins: ')^2)', to: close[k] + 1 });
+        }
+    }
+    return starts.size ? put(s, starts, new Map()) : s;
+}
+function cauchy(s) {
+    const close = pairs(s), starts = new Map();
+    for (const m of s.matchAll(/cauchydist[ \u00a0]*\(/g)) {
+        const k = m.index + m[0].length - 1, v = close[k] === -1 ? [] : valuesOf(s.slice(k + 1, close[k]));
+        if (v.length === 4 && v[3] !== '0')
+            starts.set(m.index, { ins: 'if((' + v[3] + ') != 0, im(ln(1 + i*(((' + v[0] + ') - (' + v[1] + '))/(' + v[2] + '))))/pi + 1/2, cauchydist(' + v.slice(0, 3).join(', ') + '))', to: close[k] + 1 });
+    }
+    return put(s, starts, new Map());
+}
+function angles(s) {
+    const known = new Map(), all = [];
+    functionEnds(s, pairs(s), known);
+    let last = 0, rest = '';
+    for (const [a, end] of Array.from(known).sort((x, y) => x[0] - y[0])) {
+        const h = a < last || end < 1 ? null : ANGLE_HEAD.exec(s.slice(a, a + 24));
+        if (!h)
+            continue;
+        all.push([a, a + h[0].length, end]);
+        rest += s.slice(last, a) + '1';
+        last = end;
+    }
+    rest += s.slice(last);
+    return { all, looks: LOOKS.test(rest) || Array.from(rest.matchAll(NAMES)).some((m) => /^(?:mod|rem)$/.test(m[0]) || (isFunction(m[0]) && !PLAIN.test(m[0]))) };
+}
+const looked = (s) => { const { all, looks } = angles(s); return (looks && all.length > 0) || s.includes('cauchydist') || all.some((p) => looked(s.slice(p[1], p[2]))); };
+function compared(s) {
+    const { all, looks } = angles(s), known = (text) => Array.from(text.matchAll(NAMES)).every((m) => isFunction(m[0]) || /^(?:pi|π|e|i)$/.test(m[0]) || ownWord(text, m.index));
+    let o = '', last = 0;
+    for (const [a, k, end] of all) {
+        const text = s.slice(a, k) + compared(s.slice(k, end));
+        o += s.slice(last, a) + (looks && (!SYMBOLIC.test(s) || known(text)) ? 'uncertainty(' + text + ', 0)' : text);
+        last = end;
+    }
+    o += s.slice(last);
+    return looks ? o.replace(/\uE001(ans[1-5]?)/g, 'uncertainty($1, 0)') : o;
+}
+function asTyped(s) {
+    const close = pairs(s), starts = new Map();
+    for (const m of s.matchAll(/uncertainty\(/g)) {
+        const end = close[m.index + 11];
+        if (/,\s*0$/.test(s.slice(Math.max(0, end - 4), end))) {
+            starts.set(m.index, { ins: '', to: m.index + 12 });
+            starts.set(s.lastIndexOf(',', end), { ins: '', to: end + 1 });
+        }
+    }
+    return starts.size ? put(s, starts, new Map()) : s;
+}
+return Object.freeze({ readForms, unclearInverse, gammas, unclearBars, hasAngle, degrees, forRadians, plotted, asTyped });
 })();
 // ---- core/src/fresh.ts
 core.fresh = (function () {

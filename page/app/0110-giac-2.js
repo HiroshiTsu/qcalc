@@ -54,6 +54,10 @@
         : name === 'saveState' ? tr('t.could-not-save-the-phone-s.47c18f', 'Could not save: the phone’s storage may be full', '保存できませんでした。端末の空き容量が足りないかもしれません')
           : tr('t.the-phone-could-not-do-this.a62dc0', 'The phone could not do this', '端末でできませんでした'), 3500);
   }
+  // (NG-28) with the angle in degrees an ans that is an angle, 2 − arctan(2), is compared as a number: one the engine gave, or a line of the history (a new start)
+  let ansSeenAngle = false;
+  const ansGiven = Bridge.ansAngled;
+  Bridge.ansAngled = () => ansSeenAngle || ansGiven() || history.slice(-5).some((h) => QalcCore.forms.hasAngle(String(h.input || h.result || '').slice(0, 20000)));
   Bridge.setEventHandler((ev) => {
     if (ev.event === 'pro') { proChanged(ev); return; }
     // ((2.0.1) the file of a saved value could not be written (StateStore): see store.fileFailed)
@@ -70,6 +74,7 @@
     if (ev.event === 'realview') { realArrived(ev); return; } // ((2.1.0, feature/filament-viewer) what the realistic view gave back
     if (ev.event === 'armeasure') { loadAR().then((Q) => { if (!Q.isOpen()) Q.open(arApi()); Q.result(ev); }).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } }); return; }
     if (ev.event !== 'ans') return;
+    if (typeof ev.value === 'string' && ev.value.length < 20000 && QalcCore.forms.hasAngle(ev.value)) ansSeenAngle = true; // (NG-28: ans in degrees is compared as a number)
     if (unkeptAns.delete(ev.id)) return; // ((2.1.0) the ans of an answer that was not kept: the page gives the newest line's (ansAgain))
     setAnsFromPage(false); // (the app keeps this ans for its next start)
     const h = sessionEntries.get(ev.id);

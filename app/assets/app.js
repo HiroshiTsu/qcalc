@@ -531,11 +531,28 @@
       const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' ? Bridge.refused(t) : '')).find(Boolean);
       if (iv) return Promise.resolve({ ok: false, error: iv, messages: [] });
       const q = {};
-      for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(forms) : forms(p[k]);
-      return raw(cmd, q);
+      if (cmd === 'set_ans' && QalcCore.forms.hasAngle(String(p.expr))) angled = true;
+      // ((2.2.1, NG-27, NG-28) with the angle in degrees, what gives an angle is a number where it is compared: max(2, atan(2)) was 2. A graph is written for radians)
+      const graph = /^plot/.test(cmd), deg = p.opts && p.opts.angle && p.opts.angle !== 'rad', each = (f) => { for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(f) : f(p[k]); };
+      const outside = (f) => (t) => { if (typeof t !== 'string') return t; const H = QalcCore.lex.hideTexts(t); return H.back(f(H.text)); };
+      each(graph ? (t) => outside(QalcCore.forms.plotted)(forms(t)) : forms);
+      if (deg) {
+        const texts = [], put = [];
+        if (graph) { for (const k of Object.keys(q)) if (k !== 'var') [].concat(q[k]).forEach((t) => { if (typeof t === 'string') texts.push(t); }); }
+        const read = graph && QalcCore.forms.forRadians(texts, p.opts.angle === 'gra' ? '200' : '180');
+        const f = read ? (t) => (typeof t === 'string' ? read[put.push(t) - 1] : t) : outside((t) => QalcCore.forms.degrees(t, () => Bridge.ansAngled()));
+        for (const k of Object.keys(q)) if (k !== 'name' && k !== 'var') q[k] = Array.isArray(q[k]) ? q[k].map(f) : f(q[k]);
+        if (read) q.opts = Object.assign({}, p.opts, { angle: 'rad' });
+      }
+      const sent = raw(cmd, q);
+      if (!deg || cmd !== 'calc') return sent;
+      // (the reading and the answer as the expression was typed)
+      return Promise.resolve(sent).then((r) => { if (r) for (const k of ['parsed', 'result', 'input']) if (typeof r[k] === 'string' && r[k].includes('uncertainty(')) r[k] = QalcCore.forms.asTyped(r[k]); return r; });
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
     const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));
+    let angled = false; // (an ans, or ans2 …, given by the page was an angle)
+    Bridge.ansAngled = () => angled; // (0110: or one the engine gave, or a line of the history)
     Bridge.refused = () => ''; // (why an expression is not sent, given by 0100: formatProblem of what goes to the engine)
     let gate = null; // (while the set_ans of a line's decimal may still have to follow: the requests that use ans wait for it)
     // ((2.2.1, DL-b) while the engine's ans is another line's for one calculation (ownAns, until p is done): a calculation of = and what uses ans wait)
@@ -5587,7 +5604,7 @@
     const r = await Bridge.send('user_defs');
     if (!r.ok) return;
     for (const s of [definedVars, definedVars.whole, definedVars.funcs, definedVars.bodies]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
-    for (const v of r.variables || []) { definedVars.add(v.name); if (/^[−-]?\d+$/.test(v.value)) definedVars.whole.add(v.name); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const v of r.variables || []) { definedVars.add(v.name); definedVars.bodies.set(v.name, { expr: v.value }); if (/^[−-]?\d+$/.test(v.value)) definedVars.whole.add(v.name); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
     defCount = (r.variables || []).length + (r.functions || []).filter((f) => !tempFuncs.has(f.name)).length + tempFuncs.size; // await-ok: the engine answers in order: the answer of the newest request comes last
     updateVarsBtn();
   }
@@ -5700,6 +5717,10 @@
         : name === 'saveState' ? tr('t.could-not-save-the-phone-s.47c18f', 'Could not save: the phone’s storage may be full', '保存できませんでした。端末の空き容量が足りないかもしれません')
           : tr('t.the-phone-could-not-do-this.a62dc0', 'The phone could not do this', '端末でできませんでした'), 3500);
   }
+  // (NG-28) with the angle in degrees an ans that is an angle, 2 − arctan(2), is compared as a number: one the engine gave, or a line of the history (a new start)
+  let ansSeenAngle = false;
+  const ansGiven = Bridge.ansAngled;
+  Bridge.ansAngled = () => ansSeenAngle || ansGiven() || history.slice(-5).some((h) => QalcCore.forms.hasAngle(String(h.input || h.result || '').slice(0, 20000)));
   Bridge.setEventHandler((ev) => {
     if (ev.event === 'pro') { proChanged(ev); return; }
     // ((2.0.1) the file of a saved value could not be written (StateStore): see store.fileFailed)
@@ -5716,6 +5737,7 @@
     if (ev.event === 'realview') { realArrived(ev); return; } // ((2.1.0, feature/filament-viewer) what the realistic view gave back
     if (ev.event === 'armeasure') { loadAR().then((Q) => { if (!Q.isOpen()) Q.open(arApi()); Q.result(ev); }).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } }); return; }
     if (ev.event !== 'ans') return;
+    if (typeof ev.value === 'string' && ev.value.length < 20000 && QalcCore.forms.hasAngle(ev.value)) ansSeenAngle = true; // (NG-28: ans in degrees is compared as a number)
     if (unkeptAns.delete(ev.id)) return; // ((2.1.0) the ans of an answer that was not kept: the page gives the newest line's (ansAgain))
     setAnsFromPage(false); // (the app keeps this ans for its next start)
     const h = sessionEntries.get(ev.id);

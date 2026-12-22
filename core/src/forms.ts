@@ -328,8 +328,8 @@ function valueOf(text: string, degrees: boolean): boolean | null {
 // The functions of s with what they take, by where that ends: end → where the outermost one that ends there starts. A factorial right after it is of its value,
 // as the engine reads ln 4!, ln 2(3)! and √2√3! (sin(2)(3)! is sin(2) · 3!). x, e, i, π and pi before a name are factors
 const WORD = /[√∛∜]|(?<![\p{L}_\\])\p{L}[\p{L}\p{Nd}_]*/gu, BARE_FIRST = new RegExp('^(?:' + BARE + ')(?=\\d)', 'u'), A_POWER = new RegExp('(?:⁻?[' + SUP + ']+|\\^[ \\u00a0]*' + POWER + ')?[ \\u00a0]*', 'uy');
-function functionEnds(s: string, close: Int32Array): Map<number, number> {
-  const out = new Map<number, number>(), known = new Map<number, number>();
+function functionEnds(s: string, close: Int32Array, known = new Map<number, number>()): Map<number, number> {
+  const out = new Map<number, number>();
   for (const m of Array.from(s.matchAll(WORD)).reverse()) {
     let at = m.index, w = m[0], name = '';
     for (let f: RegExpExecArray | null = null; ; at += f[0].length, w = w.slice(f[0].length)) {
@@ -374,14 +374,14 @@ function bodyOf(n: string): { params: string[]; expr: string } | null {
   const used = Array.from(expr.matchAll(/\p{L}[\p{L}\p{N}_]*/gu), (m) => m[0]);
   return { params: given === null ? XYZ.filter((p) => used.includes(p)) : b.body ? XYZ.slice(0, given.length) : given, expr };
 }
-function writtenOut(s: string): string {
+function writtenOut(s: string, zone: (t: string) => Uint8Array | null = derived, wants = FACTORIAL): string {
   let t = s;
   for (let deep = 0; deep !== 8 && t.length < 20000; deep++) {
-    const w = derived(t), close = pairs(t), starts = new Map<number, Put>();
+    const w = zone(t), close = pairs(t), starts = new Map<number, Put>();
     let last = 0;
     for (const m of w ? t.matchAll(CALL_AT) : []) {
-      const k = m.index + m[0].length - 1, body = w![m.index] && m.index > last && close[k] !== -1 ? bodyOf(m[1]) : null;
-      if (!body || !(FACTORIAL.test(body.expr) || Array.from(body.expr.matchAll(CALL_AT)).some((c) => ownBody(c[1]) !== null))) continue;
+      const k = m.index + m[0].length - 1, body = w![m.index] && m.index >= last && close[k] !== -1 ? bodyOf(m[1]) : null;
+      if (!body || !(wants.test(body.expr) || Array.from(body.expr.matchAll(CALL_AT)).some((c) => ownBody(c[1]) !== null))) continue;
       const values = valuesOf(t.slice(k + 1, close[k]));
       if (values.length !== body.params.length) continue;
       last = close[k];
@@ -439,4 +439,113 @@ export function gammas(typed: string): string {
 export function unclearBars(s: string): { typed: string; first: string; second: string } | null {
   const b = barsOf(s);
   return b.unclear ? { typed: s, first: bars(s, b.pairs), second: bars(s, b.other) } : null;
+}
+
+// ((NG-27, NG-28, high, 2.2.1) with the angle in degrees the engine gives atan(2) as 63.43, but compares it, and finds its sign, as 1.107 (MathStructure::compare
+// works in radians whatever the setting): max(2, atan(2)) was 2, and |2 − atan(2)| the exact form 2 − arctan(2), −61.43 in the next line. Written uncertainty(…, 0)
+// it is a number before it is compared, with all the digits asked for; the exact form is lost, so only where something looks at a size or a sign)
+const ANGLE = '(?:(?:a|arc)(?:sin|cos|tan|sec|csc|cot)|a(?:rc)?tan2|arg)(?![\\p{L}\\p{N}_])|(?:sin|cos|tan|sec|csc|cot)(?:⁻¹|[ \\u00a0]*\\^[ \\u00a0]*(?:[\\-−]1|\\([\\-−]1\\))(?!\\d))';
+const ANGLED = new RegExp(CALL_START + '(?:' + ANGLE + ')|cauchydist', 'u'), ANGLE_HEAD = new RegExp('^(?:' + ANGLE + ')', 'u');
+// (what looks at none: + − × ÷, whole powers, the trigonometric functions; every other function and sign may)
+const PLAIN = /^(?:a|ar|arc)?(?:sin|cos|tan|sec|csc|cot)h?$/, LOOKS = /[√∛∜|<>≤≥≠!⁻]|(?:\^|\*\*)(?![ \u00a0]*\d+(?![\d.]|[ \u00a0]*\/))/;
+// (there a function of an unknown is worked with as it is, not as a number; save( keeps the function of the user as it was written)
+const SYMBOLIC = /(?<![\p{L}_\\])(?:diff|derivative|integrate|integral|limit|\p{L}*solve\p{L}*|taylor|extremum|elasticity|laplace|ilaplace|save)[ \u00a0]*\(|∫/u, NAMES = /\\?\p{L}[\p{L}\p{N}_]*/gu;
+/** Does a text give an angle: arctan(2), arg(z)? */
+export const hasAngle = (s: string): boolean => ANGLED.test(s);
+/** An expression for the engine with the angle not in radians: what gives an angle a number where it is compared. angled: is ans (ans2 …) one? */
+export function degrees(typed: string, angled: (n: string) => boolean = () => false): string {
+  // (f(x) := …: kept as it is written, and written out where it is used)
+  if (/^[ \u00a0]*\p{L}[\p{L}\p{N}_]*[ \u00a0]*\([^()]*\)[ \u00a0]*:?=(?!=)/u.test(typed)) return typed;
+  const s = withBodies(typed, ANGLED).replace(/(?<![\p{L}_])ans[1-5]?(?![\p{L}\p{N}_])/gu, (n) => (angled(n) ? '\uE001' + n : n));
+  if (!ANGLED.test(s) && !s.includes('\uE001')) return typed;
+  const out = compared(cauchy(s));
+  return out === s ? typed : out.replace(/\uE001/g, '');
+}
+// the user's functions and variables that have such a name in them written out
+function withBodies(typed: string, wants: RegExp): string {
+  let s = writtenOut(typed, (t) => new Uint8Array(t.length).fill(1), wants);
+  for (let deep = 0; deep !== 8; deep++) {
+    const t = s.replace(NAMES, (n, at: number) => { const b = s[at + n.length] === '(' || !ownWord(s, at) ? null : ownBody(n); return b && wants.test(b.expr) ? '(' + b.expr + ')' : n; });
+    if (t === s) break;
+    s = t;
+  }
+  return s;
+}
+// A graph takes the sign of a function of x as it stands, before x is a number: there the whole expression is written for radians, sin((x)*pi/180) and atan(x)*180/pi.
+const TRIG = new RegExp(CALL_START + '(?:(?:a|arc)?(?:sin|cos|tan|sec|csc|cot)|a(?:rc)?tan2|arg)(?![\\p{L}])', 'u'), DIRECT = /^(?:sin|cos|tan|sec|csc|cot)(?![\p{L}\p{N}_])/u;
+const UNIT = /[°′″∠]|(?<![\p{L}_])(?:rad|radians?|deg|degrees?|gra|grad|gradians?|turns?|arcmin|arcsec)(?![\p{L}_])/u, BY_MODE = /∠|(?<![\p{L}_])(?:ans|deftorad|radtodef|cis)(?![\p{L}_])/u;
+/** Expressions of a graph with the angle not in radians, written for radians (turn: the units of half a turn, 180); null: they stay, nothing in them compares an angle. */
+export function forRadians(typed: readonly string[], turn: string): string[] | null {
+  const all = typed.map((s) => withBodies(s, TRIG));
+  if (all.some((s) => BY_MODE.test(s)) || !all.some((s) => looked(s))) return null;
+  return all.map((s) => radians(s, turn));
+}
+function radians(s: string, turn: string): string {
+  const known = new Map<number, number>(), close = pairs(s), starts = new Map<number, Put>(), ends = new Map<number, string>();
+  functionEnds(s, close, known);
+  for (const [a, end] of known) {
+    if (end < 1) continue;
+    const inverse = ANGLE_HEAD.test(s.slice(a, a + 24)), head = DIRECT.exec(s.slice(a, a + 4));
+    if (inverse) { starts.set(a, { ins: '(' + (starts.get(a) || { ins: '' }).ins, to: a }); ends.set(end, '*' + turn + '/pi)' + (ends.get(end) || '')); continue; }
+    if (!head) continue;
+    A_POWER.lastIndex = a + head[0].length;
+    A_POWER.test(s);
+    const k = A_POWER.lastIndex;
+    if (UNIT.test(s.slice(k, end))) continue;
+    starts.set(k, { ins: '((' + (starts.get(k) || { ins: '' }).ins, to: k });
+    ends.set(end, (ends.get(end) || '') + ')*pi/' + turn + ')');
+  }
+  return put(s, starts, ends);
+}
+/** |X| of a graph, X with rem or frac: the engine takes those for not negative, and drew |(x − 8) rem 1| below 0 (NG-24). */
+export function plotted(s: string): string {
+  const close = pairs(s), starts = new Map<number, Put>();
+  for (const m of s.matchAll(new RegExp(CALL_START + 'abs\\(', 'gu'))) {
+    const k = m.index + 3;
+    if (close[k] !== -1 && /(?<!\p{L})(?:rem|frac)(?!\p{L})|%/u.test(s.slice(k, close[k]))) { starts.set(m.index, { ins: 'sqrt((', to: k + 1 }); starts.set(close[k], { ins: ')^2)', to: close[k] + 1 }); }
+  }
+  return starts.size ? put(s, starts, new Map()) : s;
+}
+// cauchydist(x, a, b, 1), 1/2 + arctan((x − a)/b)/π, had its arctan in degrees: −5.37 for a probability (im(ln(1 + i u)) is arctan u in radians)
+function cauchy(s: string): string {
+  const close = pairs(s), starts = new Map<number, Put>();
+  for (const m of s.matchAll(/cauchydist[ \u00a0]*\(/g)) {
+    const k = m.index + m[0].length - 1, v = close[k] === -1 ? [] : valuesOf(s.slice(k + 1, close[k]));
+    if (v.length === 4 && v[3] !== '0') starts.set(m.index, { ins: 'if((' + v[3] + ') != 0, im(ln(1 + i*(((' + v[0] + ') - (' + v[1] + '))/(' + v[2] + '))))/pi + 1/2, cauchydist(' + v.slice(0, 3).join(', ') + '))', to: close[k] + 1 });
+  }
+  return put(s, starts, new Map());
+}
+// the parts of s that give an angle: [where it starts, where what it takes starts, where it ends], and does what is around them look at a size or a sign?
+function angles(s: string): { all: (readonly [number, number, number])[]; looks: boolean } {
+  const known = new Map<number, number>(), all: (readonly [number, number, number])[] = [];
+  functionEnds(s, pairs(s), known);
+  let last = 0, rest = '';
+  for (const [a, end] of Array.from(known).sort((x, y) => x[0] - y[0])) {
+    const h = a < last || end < 1 ? null : ANGLE_HEAD.exec(s.slice(a, a + 24));
+    if (!h) continue;
+    all.push([a, a + h[0].length, end]); rest += s.slice(last, a) + '1'; last = end;
+  }
+  rest += s.slice(last);
+  return { all, looks: LOOKS.test(rest) || Array.from(rest.matchAll(NAMES)).some((m) => /^(?:mod|rem)$/.test(m[0]) || (isFunction(m[0]) && !PLAIN.test(m[0]))) };
+}
+const looked = (s: string): boolean => { const { all, looks } = angles(s); return (looks && all.length > 0) || s.includes('cauchydist') || all.some((p) => looked(s.slice(p[1], p[2]))); };
+function compared(s: string): string {
+  const { all, looks } = angles(s), known = (text: string): boolean => Array.from(text.matchAll(NAMES)).every((m) => isFunction(m[0]) || /^(?:pi|π|e|i)$/.test(m[0]) || ownWord(text, m.index));
+  let o = '', last = 0;
+  for (const [a, k, end] of all) {
+    const text = s.slice(a, k) + compared(s.slice(k, end));
+    o += s.slice(last, a) + (looks && (!SYMBOLIC.test(s) || known(text)) ? 'uncertainty(' + text + ', 0)' : text);
+    last = end;
+  }
+  o += s.slice(last);
+  return looks ? o.replace(/\uE001(ans[1-5]?)/g, 'uncertainty($1, 0)') : o;
+}
+/** What the engine says of such an expression, as it was typed: uncertainty(arctan(2), 0) → arctan(2). */
+export function asTyped(s: string): string {
+  const close = pairs(s), starts = new Map<number, Put>();
+  for (const m of s.matchAll(/uncertainty\(/g)) {
+    const end = close[m.index + 11];
+    if (/,\s*0$/.test(s.slice(Math.max(0, end - 4), end))) { starts.set(m.index, { ins: '', to: m.index + 12 }); starts.set(s.lastIndexOf(',', end), { ins: '', to: end + 1 }); }
+  }
+  return starts.size ? put(s, starts, new Map()) : s;
 }
