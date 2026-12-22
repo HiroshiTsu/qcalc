@@ -6,6 +6,7 @@
 //   CA03 what came is kept: the same after the app is opened again
 //   CA04 (CV-2) a value typed in the second box: the same value in the same box after the app is opened again, also in another number format;
 //        then an answer converted, or the first box typed in, starts from the first box. Until then the first box had its value of before
+//   CA05 what 2.2.0 kept (the first box only): read as before
 //   CA-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-convertanswer221.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -53,6 +54,11 @@ const CASES = [['2 g + 3 g', '5', 'g'], ['4 cm + 1 cm', '50', 'mm'], ['30 °C', 
     const then = await answer(H, '2 g + 3 g');
     await set(H, 0, '7'); await again(H); await H.tool('convert'); await sleep(1800); const first = await conv(H);
     C.check('CA04', 'a value typed in the second box is still there', back[1][0] === '2.5' && JSON.stringify(back) === JSON.stringify(typed) && comma[1][0] === '2,5' && right(then, '5', 'g') && right(first, '7', 'g'), { typed, back, comma, then, first });
+    await H.ctx.close();
+
+    H = await open(browser, BASE, C, { store: { conv: { kind: 'Mass', a: 'g', b: 'lb', va: '7' } } });
+    await H.tool('convert'); for (let i = 0; i < 40; i++) { await sleep(200); const c = await conv(H); if (c[1] && c[1][0]) break; } const was = await conv(H);
+    C.check('CA05', 'what 2.2.0 kept (no vb): read as before, 7 g in the first box', right(was, '7', 'g'), was);
     await H.ctx.close();
   } catch (e) { C.check('CA..', String(e && e.stack || e).slice(0, 500), false); }
   C.check('CA--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
