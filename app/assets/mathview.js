@@ -331,6 +331,17 @@
   // a function's argument that is shown without parentheses when it is simple (∫ x² dx, d/dx sin(x))
   const simpleArg = (n) => ['num', 'id', 'call', 'paren', 'inf', 'hole', 'mat'].indexOf(n.t) >= 0 ||
     (n.t === 'pow' && ['num', 'id', 'paren', 'call'].indexOf(n.a.t) >= 0) || n.t === 'frac' || n.t === 'post';
+  // ---- which parts are drawn in brackets of their own (2.2.1, refactor/draw-brackets-221): shut[the place of n](n, the sign beside it, how n is drawn). The
+  // drawing (tex) and the words (say) ask here, and decide nowhere else: brackets left out where the layout does not group are another value for the eye and
+  // for the textbook input (Σk squared, 7 ÷ 2π, (2x ÷ 3) x). tests/refactor/draw-brackets-221.cjs fails when another place decides
+  const shut = {
+    left: (n, op) => !!REST[op] && openEnd(n),
+    right: (n, op, drawn) => (op === '÷' && n.t === 'imul') || ((op === '÷' || !!REST[op]) && (hasSci(n) || (n.t === 'imul' && drawn.includes('\\cdot ')))),
+    factor: (n) => openEnd(n) || divided(n), // (a factor before another one)
+    next: (n, op, drawn) => n.t === 'num' && /^\\mathrm\{0[xbo]/.test(drawn), // (a factor after another one: 2 · (0x1F))
+    base: complexBase, // (of a power, of ! % ° ′)
+    arg: (n) => !simpleArg(n) // (of ∫, ∑, lim, d/dx)
+  };
   const paren = (s) => '\\left(' + s + '\\right)';
   const BIN = { '%': '\\mathbin{\\%}', '+': '+', '−': '-', '×': '\\times', '÷': '\\div', '±': '\\pm', mod: '\\bmod', rem: '\\,\\mathrm{rem}\\,', and: '\\;\\text{and}\\;', or: '\\;\\text{or}\\;' };
   const REL = { '=': '=', '≠': '\\ne', '<': '<', '>': '>', '≤': '\\le', '≥': '\\ge', '≈': '\\approx' };
@@ -502,7 +513,9 @@
 
   function tex(n, rich) {
     const T = (x) => tex(x, rich);
-    const arg = (x) => (simpleArg(x) ? T(x) : paren(T(strip(x))));
+    // (the part n at its place, in brackets when shut says so)
+    const P = (place, x, op) => { const t = T(x); return shut[place](x, op, t) ? paren(t) : t; };
+    const arg = (x) => (shut.arg(x) ? paren(T(strip(x))) : T(x));
     switch (n.t) {
       case 'num': {
         const m = isBased(n.v) ? null : /^(.*)[Ee]([−+-]?\d+)$/.exec(n.v);
@@ -518,11 +531,11 @@
       case 'neg': return cb(n.tk) + '-' + ca(n.tk) + T(n.e);
       case 'pos': return cb(n.tk) + '+' + ca(n.tk) + T(n.e);
       // ((2.2.1, RC-2) what the engine divides by, in brackets where the drawing would not show it: 7÷2π is 7 ÷ (2π), 2÷2e3 is 2 ÷ (2 × 10³))
-      case 'bin': return (REST[n.op] && openEnd(n.a) ? paren(T(n.a)) : T(n.a)) + ' ' + cb(n.tk) + BIN[n.op] + ca(n.tk) + ' ' + ((n.op === '÷' && n.b.t === 'imul') || ('÷modrem%'.indexOf(n.op) >= 0 && (hasSci(n.b) || (n.b.t === 'imul' && T(n.b).includes('\\cdot ')))) ? paren(T(n.b)) : T(n.b));
+      case 'bin': return P('left', n.a, n.op) + ' ' + cb(n.tk) + BIN[n.op] + ca(n.tk) + ' ' + P('right', n.b, n.op);
       case 'imul': {
         // (2/3)x³: the fraction needs no parentheses in front of what it multiplies
-        const a = n.a.t === 'paren' && n.a.e.t === 'frac' ? T(n.a.e) : openEnd(n.a) || divided(n.a) ? paren(T(n.a)) : T(n.a), b = T(n.b); // (MV-1)
-        if (/^\\mathrm\{0[xbo]/.test(b) && n.b.t === 'num') return a + '\\,' + paren(b);
+        const a = n.a.t === 'paren' && n.a.e.t === 'frac' ? T(n.a.e) : P('factor', n.a), t = T(n.b), b = shut.next(n.b, '', t) ? paren(t) : t; // (MV-1)
+        if (b !== t) return a + '\\,' + b;
         const sep = (/\d$/.test(a) && /^[\d.]/.test(b)) || /^\\mathrm\{0[xbo]/.test(b) ? '\\cdot ' : (n.a.t === 'num' && (n.b.t === 'id' && n.b.v.length === 1 || n.b.t === 'paren' || n.b.t === 'pow')) ? '' : '\\,';
         return a + sep + b;
       }
@@ -539,15 +552,14 @@
         rich.v = true;
         // ((2.2.1, MV-D) a power after °: on the sign alone, as the engine reads it (30°^2 is 30 · °²); ^{\circ}^{2} could not be drawn)
         const deg = n.a.t === 'post' && n.a.op === '°' ? n.a : null, D = deg && deg.a;
-        const b = deg ? (complexBase(D) ? paren(T(D)) : T(D)) + cb(deg.tk) + '{^{\\circ}}' + ca(deg.tk) : complexBase(n.a) ? paren(T(n.a)) : T(n.a);
+        const b = deg ? P('base', D) + cb(deg.tk) + '{^{\\circ}}' + ca(deg.tk) : P('base', n.a);
         if (n.sup) return b + cb(n.tk) + '^{' + T(n.b).replace('−', '-') + '}' + ca(n.tk);
         const B = n.b, pb = B.t === 'paren';
         const ex = boxIn(B, ca(n.tk) + (pb ? cb(B.o) + ca(B.o) + T(B.e) + cb(B.c) : T(B)));
         return b + cb(n.tk) + '^{' + ex.replace('−', '-') + '}' + (pb ? ca(B.c) : '');
       }
       case 'post': {
-        const a = complexBase(n.a) ? paren(T(n.a)) : T(n.a);
-        return a + cb(n.tk) + { '!': '!', '%': '\\%', '°': '^{\\circ}', '′': "'" }[n.op] + ca(n.tk);
+        return P('base', n.a) + cb(n.tk) + { '!': '!', '%': '\\%', '°': '^{\\circ}', '′': "'" }[n.op] + ca(n.tk);
       }
       case 'rel': return T(n.a) + ' ' + cb(n.tk) + REL[n.op] + ca(n.tk) + ' ' + T(n.b);
       case 'conv': return T(n.a) + ' \\;' + cb(n.tk) + '\\rightarrow' + ca(n.tk) + '\\; ' + T(n.b);
@@ -621,7 +633,7 @@
       case 'exp': rich.v = true; return around('e^{' + X(0) + '}');
       case 'floor': return '\\left\\lfloor ' + A(0) + '\\right\\rfloor';
       case 'ceil': return '\\left\\lceil ' + A(0) + '\\right\\rceil';
-      case 'factorial': return (complexBase(strip(a[0]) || { t: 'hole' }) ? paren(A(0)) : A(0)) + '!';
+      case 'factorial': return (shut.base(strip(a[0]) || { t: 'hole' }) ? paren(A(0)) : A(0)) + '!';
       case 'log10': rich.v = true; return '\\log_{10}' + paren(A(0));
       case 'log2': rich.v = true; return '\\log_{2}' + paren(A(0));
       case 'log': if (a.length > 1) { rich.v = true; return '\\log_{' + A(1) + '}' + paren(A(0)); } return '\\log' + paren(A(0));
@@ -756,7 +768,7 @@
   function say(n, W) {
     const S = (x) => say(x, W);
     // (the base of a power or of !, %, °: in brackets when the drawing puts it in brackets, and a function (cos(x)³ is not cos(x³)))
-    const grp = (x) => (complexBase(x) || (x.t === 'call' && !RADICAL[x.name]) ? W.paren(S(x)) : S(x));
+    const grp = (x) => (shut.base(x) || (x.t === 'call' && !RADICAL[x.name]) ? W.paren(S(x)) : S(x));
     const G = (x) => (compound(strip(x)) ? W.paren(S(strip(x))) : S(strip(x)));
     switch (n.t) {
       case 'num': {
@@ -770,8 +782,8 @@
       case 'paren': return W.paren(S(n.e));
       case 'neg': return W.neg(S(n.e));
       case 'pos': return W.pos(S(n.e));
-      case 'bin': if (n.op === '%') return W.post('%', S(n.a)) + ' ' + S(n.b); if (n.op === 'rem') return S(n.a) + ' ' + W.id('rem') + ' ' + S(n.b); return W.bin(n.op, REST[n.op] && openEnd(n.a) ? W.paren(S(n.a)) : S(n.a), S(n.b));
-      case 'imul': return (openEnd(n.a) || divided(n.a) ? W.paren(S(n.a)) : S(n.a.t === 'paren' && n.a.e.t === 'frac' ? n.a.e : n.a)) + ' ' + S(n.b);
+      case 'bin': if (n.op === '%') return W.post('%', S(n.a)) + ' ' + S(n.b); if (n.op === 'rem') return S(n.a) + ' ' + W.id('rem') + ' ' + S(n.b); return W.bin(n.op, shut.left(n.a, n.op) ? W.paren(S(n.a)) : S(n.a), S(n.b));
+      case 'imul': return (shut.factor(n.a) ? W.paren(S(n.a)) : S(n.a.t === 'paren' && n.a.e.t === 'frac' ? n.a.e : n.a)) + ' ' + S(n.b);
       // (a function in a fraction too: "open bracket sine of x close bracket over x" is not the sine of x over x)
       case 'frac': { const P = (x) => (strip(x).t === 'call' && !RADICAL[strip(x).name] && !/^(integrate|integral|sum|product|limit|diff|derivative)$/.test(strip(x).name) ? W.paren(S(strip(x))) : G(x)); return W.frac(P(n.a), P(n.b)); }
       case 'pow': return W.pow(grp(n.a), G(n.b), strip(n.b).t === 'num' ? strip(n.b).v : null);
@@ -805,7 +817,7 @@
       case 'exp': return W.exp(F(0));
       case 'floor': return W.floor(F(0));
       case 'ceil': return W.ceil(F(0));
-      case 'factorial': return W.post('!', complexBase(strip(a[0]) || { t: 'hole' }) ? W.paren(A(0)) : A(0));
+      case 'factorial': return W.post('!', shut.base(strip(a[0]) || { t: 'hole' }) ? W.paren(A(0)) : A(0));
       case 'log10': return W.logb(F(0), W.num('10'));
       case 'log2': return W.logb(F(0), W.num('2'));
       case 'log': return a.length > 1 ? W.logb(F(0), F(1)) : W.fn('log', [F(0)]);
