@@ -3,7 +3,7 @@
 //   SY-01  what is sent to the engine, case by case
 //   SY-02  300 nestings made at random: with and without brackets the same is sent
 //   SY-03  what was right stays as it was
-//   SY-06  with nothing after it, as typed
+//   SY-07  with nothing after it, as typed
 // The answers of the real engine for the same inputs: handoff/integration/fix-nested-log-221.md.
 // node --test core/test/nested-log.test.ts
 import { test } from 'node:test';
