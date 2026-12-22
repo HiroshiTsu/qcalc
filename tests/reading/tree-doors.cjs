@@ -20,7 +20,7 @@ const X = '1.7';
 // (only the native side is the test's: what the page sends goes through all of its own Bridge.send, which reads an expression once more for a graph or a table)
 const HOOK = `QalcNative.send = (t) => { const q = JSON.parse(t); native(q).then((r) => QalcBridge.receiveText(JSON.stringify(Object.assign({}, r || { ok: false, error: 'engine' }, { id: q.id })))); };
   let native = null;
-  window.qa = { connect: (f) => { native = f; }, send: (cmd, p) => Bridge.send(cmd, p), normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, plotItems, vtValue, engineOpts, histStore, setInput, expandHistRefs, hasX };`;
+  window.qa = { normalizeJa, connect: (f) => { native = f; }, send: (cmd, p) => Bridge.send(cmd, p), normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, plotItems, vtValue, engineOpts, histStore, setInput, expandHistRefs, hasX };`;
 function pages(root) {
   const assets = path.join(root, 'app/assets');
   return { dot: pageVm(assets, 'en-US', 'dot', 'en', [], HOOK, {}), comma: pageVm(assets, 'de-DE', 'comma', 'en', [], HOOK, {}) };
@@ -34,6 +34,7 @@ function field(P, typed) {
   return stop ? { refused: String(stop) } : null;
 }
 function sent(P, typed) {
+  typed = P.normalizeJa(typed); // (the field itself writes ［４ ６］ as [4 6] as it is typed)
   const no = field(P, typed);
   if (no) return no;
   const r = P.engineForm(P.normalizeExpr(typed));
@@ -44,9 +45,9 @@ function sent(P, typed) {
 // { reply, sent } (an answer of the engine) | { got, sent, word } (a number), eps }
 const calc = {
   write,
-  async run(w, tree, typed, x) {
+  async run(w, tree, typed, x, more) {
     const s = sent(w.page(tree), typed);
-    return s.refused ? s : { reply: await w.page(tree).send('calc', { expr: s.expr + (x ? ' where x = ' + X : ''), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }), sent: s.expr };
+    return s.refused ? s : { reply: await w.page(tree).send('calc', { expr: s.expr + (x ? ' where x = ' + X : ''), opts: more ? Object.assign({}, OPTS, more) : OPTS, store: false, timeout: 4000, max_chars: 4000 }), sent: s.expr };
   }
 };
 const textbook = {
@@ -118,7 +119,7 @@ const refs = {
   },
   write,
   eps: 1e-9,
-  async run(w, tree, typed, x) {
+  async run(w, tree, typed, x, more) {
     const P = w.page(tree), line = [];
     (function walk(n) { if (n.k === 'ref') line.push(n); n.a.forEach(walk); })(tree);
     if (line.length !== 1) return { refused: 'no line' };
@@ -129,18 +130,18 @@ const refs = {
     w.E.event = (o) => { if (o.event === 'ans') e1 = o; };
     let id1 = null;
     w.shared.sent = (r) => { id1 = r && r.id; };
-    const r1 = await P.send('calc', { expr: s1.expr, opts: P.engineOpts.shown(), store: true, timeout: 4000, max_chars: 4000 });
+    const r1 = await P.send('calc', { expr: s1.expr, opts: P.engineOpts.shown(more || {}), store: true, timeout: 4000, max_chars: 4000 });
     if (!r1 || !r1.ok || !r1.result || (r1.messages || []).some((m) => m.type === 'error')) return { refused: 'the line has no answer' };
     // (the line as = makes it, page/app/0100: its answer, and the exact form that comes after it)
     for (let i = 0; i < 40 && !(e1 && e1.id === id1); i++) await new Promise((yes) => setTimeout(yes, 5));
-    const n = w.shared.n = (w.shared.n || 0) + 1, h = { n, expr: s1.expr, result: r1.result, approx: r1.approx, cmp: r1.comparison, base: 10, angle: 'rad', msgs: [], t: 0, prec: 15 };
+    const n = w.shared.n = (w.shared.n || 0) + 1, h = { n, expr: s1.expr, result: r1.result, approx: r1.approx, cmp: r1.comparison, base: 10, angle: (more && more.angle) || 'rad', msgs: [], t: 0, prec: 15 };
     if (e1 && e1.id === id1) P.setInput(h, e1.input);
     P.histStore.set([h]);
     const now = typed.replace(/[#＃][1１]/, '#' + n), no = field(P, now);
     if (no) return no;
     const rx = P.expandHistRefs(P.normalizeExpr(now), n + 1);
     if (rx.error) return { refused: String(rx.error) };
-    return { reply: await P.send('calc', { expr: rx.expr + (x ? ' where x = ' + X : ''), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }), sent: rx.expr, line: first + ' = ' + r1.result, loose: /±/.test(rx.expr) || (r1.approx && !(h.input && !/^[−-]?[\d.]+(?:E[−-]?\d+)?$/.test(h.input))) };
+    return { reply: await P.send('calc', { expr: rx.expr + (x ? ' where x = ' + X : ''), opts: Object.assign({}, OPTS, more), store: false, timeout: 4000, max_chars: 4000 }), sent: rx.expr, line: first + ' = ' + r1.result, loose: /±/.test(rx.expr) || (r1.approx && !(h.input && !/^[−-]?[\d.]+(?:E[−-]?\d+)?$/.test(h.input))) };
   }
 };
 const giac = {

@@ -14,6 +14,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { engineOf, Engine, OPTS, valueOf, close } = require('./engine.cjs');
 const { T, num, maker, barsClear, free, binds, Undecided, FNS } = require('./tree-write.cjs');
+const { KINDS } = require('./tree-kinds.cjs');
 const { DOORS, pages, says } = require('./tree-doors.cjs');
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
@@ -21,7 +22,8 @@ const ROOT = argv[0] && !argv[0].startsWith('--') ? path.resolve(argv[0]) : path
 const N = Number(opt('n', 3000)), SEED = Number(opt('seed', 1)), JOBS = Number(opt('jobs', Math.min(4, os.cpus().length))), X = '1.7';
 const KNOWN = JSON.parse(fs.readFileSync(path.join(__dirname, 'tree-known.json'), 'utf8')).map((k) => Object.assign(k, { re: new RegExp(k.form, 'u'), seen: 0 }));
 
-const DOOR = opt('door', 'calc'), D = DOORS[DOOR];
+const DOOR = opt('door', 'calc'), KIND = opt('kind', ''), K = KIND ? KINDS[KIND] : null, D = K ? Object.assign({}, DOORS[DOOR], { write: K.write, only: null }) : DOORS[DOOR];
+if (KIND && (!K || !(DOOR === 'calc' || (KIND === 'deg' && DOOR === 'refs')))) { console.error('--kind: one of ' + Object.keys(KINDS).join(', ') + ', with the door calc (deg: refs too)'); process.exit(2); }
 if (!D) { console.error('--door: one of ' + Object.keys(DOORS).join(', ')); process.exit(2); }
 
 // ---------------------------------------------------------------- the right value
@@ -40,7 +42,7 @@ class Oracle {
     this.p.stdout.on('data', (d) => { buf += d; for (let k; (k = buf.indexOf('\n')) >= 0;) { const o = JSON.parse(buf.slice(0, k)); buf = buf.slice(k + 1); this.wait.get(o.id)(o); this.wait.delete(o.id); } });
   }
   end() { this.done = true; this.p.kill(); }
-  value(t) { return new Promise((yes) => { const id = ++this.id; this.wait.set(id, (o) => yes(o.v === null ? null : Number(o.v))); this.p.stdin.write(JSON.stringify({ id, t, x: X }) + '\n'); }); }
+  value(t) { return new Promise((yes) => { const id = ++this.id; this.wait.set(id, (o) => yes(o.v === null ? null : Array.isArray(o.v) ? o.v.map(Number) : Number(o.v))); this.p.stdin.write(JSON.stringify({ id, t, x: X }) + '\n'); }); }
 }
 
 // ---------------------------------------------------------------- one tree
@@ -60,11 +62,11 @@ async function look(W, tree) {
   const symbolic = tree.k === 'anti' || tree.k === 'derivx', x = !symbolic && free(tree, 'x');
   // (x of a sum and x of its own in one expression: x is given its value for the whole here, "where x = 1.7")
   if ((x || tree.a.some((c) => symbolic && binds(c, 'x'))) && binds(tree, 'x') && !(symbolic && !tree.a.some((c) => binds(c, 'x')))) return { typed, is: 'unclear' };
-  if (['num', 'var', 'const', 'ref'].includes(tree.k) || (D.needs && !D.needs(tree)) || (symbolic && DOOR !== 'calc')) return { typed, is: 'unclear' };
-  if (!D.oneWay && !barsClear(typed)) return { typed, is: 'unclear' };
+  if ((K ? !tree.a.length : ['num', 'var', 'const', 'ref'].includes(tree.k)) || (D.needs && !D.needs(tree)) || (symbolic && DOOR !== 'calc')) return { typed, is: 'unclear' };
+  if (!D.oneWay && (!KIND || KIND === 'deg') && !barsClear(typed)) return { typed, is: 'unclear' };
   const want = await W.O.value(tree);
   if (want === null) return { typed, is: 'novalue' };
-  const s = await D.run(W, tree, typed, x), eps = s.loose ? 1e-6 : D.eps || (symbolic ? 1e-7 : 1e-9);
+  const s = await D.run(W, tree, typed, x, K && K.opts ? K.opts(tree) : null), eps = s.loose ? 1e-6 : D.eps || (symbolic ? 1e-7 : 1e-9);
   if (s.refused) return { typed, want, is: 'refused', word: s.refused };
   if (s.line) typed += '  (#1, ans: ' + s.line + ')';
   if ('got' in s) { // (a number, not an answer of the engine)
@@ -74,6 +76,11 @@ async function look(W, tree) {
   }
   const r = s.reply, all = says(r), word = WORD.test(all) ? all : '';
   if (!r || r.timeout) return { typed, want, sent: s.sent, is: 'noanswer', word: 'time' };
+  if (K && K.read) { // (another kind of value: all of its numbers)
+    const v = r.ok && !(r.messages || []).some((m) => m.type === 'error') ? K.read(r, tree, numberOf) : null, near = Math.max(...want.map(Math.abs)) * 1e-9;
+    if (v === null && (word || !r.ok || !r.result || (r.messages || []).some((m) => m.type === 'error') || /\p{L}\s*\(/u.test(String(r.result)))) return { typed, want, sent: s.sent, is: 'noanswer', word: all || String(r.result || r.error || '').slice(0, 60) };
+    return { typed, want: want.join(' '), sent: s.sent, got: v ? v.join(' ') : String(r.result).slice(0, 80), is: v && v.length === want.length && v.every((q, i) => Math.abs(q - want[i]) <= near) ? 'right' : word ? 'said' : 'wrong', word: all };
+  }
   let got = numberOf(r);
   if (symbolic && got === null && r.ok && !/(?:diff|integrate|∫)\s*\(|\|.*\|.*\|/.test(String(r.result))) { // (left as diff(…), or with bars in bars, which would be read again: no answer. x² + C: its difference between two points; 2x: its value)
     const f = '(' + String(r.result).split(/ [≈=] /)[0].replace(/\bC\b/, '0') + ')', v = [];
@@ -96,10 +103,10 @@ function* smaller(tree) {
   const nodes = [];
   (function walk(n, path) { nodes.push(path); n.a.forEach((c, i) => walk(c, path.concat([['a', i]]))); for (const k of PARTS) if (n[k]) walk(n[k], path.concat([[k]])); })(tree, []);
   const get = (t, p) => p.reduce((n, [k, i]) => (i === undefined ? n[k] : n[k][i]), t);
-  const put = (p, v) => { const t = copy(tree); if (!p.length) { const r = copy(v); r.way = tree.way; return r; } const up = get(t, p.slice(0, -1)), [k, i] = p[p.length - 1]; if (i === undefined) up[k] = copy(v); else up[k][i] = copy(v); return t; };
+  const put = (p, v) => { const t = copy(tree); if (!p.length) { const r = copy(v); r.way = tree.way; if (tree.kind) r.kind = tree.kind; return r; } const up = get(t, p.slice(0, -1)), [k, i] = p[p.length - 1]; if (i === undefined) up[k] = copy(v); else up[k][i] = copy(v); return t; };
   if (tree.way) for (const k of ['wide', 'comma', 'semi']) if (tree.way[k]) { const t = copy(tree); t.way[k] = false; yield t; }
   for (const p of nodes) { const n = get(tree, p); for (const c of n.a.concat(PARTS.filter((k) => n[k]).map((k) => n[k]))) yield put(p, c); }
-  for (const p of nodes) { const n = get(tree, p); if (n.k === 'num' && n.v.length === 1) continue; for (const v of n.k === 'num' ? ['2', '3', '5'] : ['2', '3']) yield put(p, num(v)); if (!['num', 'var', 'const'].includes(n.k)) yield put(p, T('var', [], { v: 'x' })); }
+  for (const p of nodes) { const n = get(tree, p); if (n.k === 'num' && n.v.length === 1) continue; if (K && K !== KINDS.deg && n.k !== 'num') continue; for (const v of n.k === 'num' ? ['2', '3', '5'] : ['2', '3']) yield put(p, num(v)); if (!['num', 'var', 'const'].includes(n.k)) yield put(p, T('var', [], { v: 'x' })); }
   for (const p of nodes) { const n = get(tree, p); if (n.k === 'fn' && n.a.length > 2 && LISTS.has(n.f)) for (let i = 0; i < n.a.length; i++) { const m = copy(n); m.a.splice(i, 1); yield put(p, m); } }
   for (const p of nodes) { const n = get(tree, p); for (let i = 0; i < n.s.length; i++) if (n.s[i]) { const m = copy(n); m.s[i] = 0; yield put(p, m); } }
 }
@@ -118,7 +125,7 @@ async function shorten(W, tree, first, kind) {
   return at;
 }
 const half = (t) => t.replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
-const known = (typed) => KNOWN.find((k) => (!k.door || k.door.split(' ').includes(DOOR)) && k.re.test(half(typed)));
+const known = (typed) => KNOWN.find((k) => (!k.kind || k.kind.split(' ').includes(KIND)) && (!k.door || k.door.split(' ').includes(DOOR)) && k.re.test(half(typed)));
 
 // the check that bars can be paired in one way only, by hand (1: one way)
 const BARS = [['2||-3|-5|', 1], ['|2|-3|+1|', 0], ['|2|-3||', 1], ['||-3|-|-5||', 1], ['|-3||-5|', 1], ['√|x|', 1], ['2|-3|+1', 1], ['5|3', 0], ['|x|+|x|', 1], ['||x||', 1], ['2|-3|4|-5|', 0], ['max(|x|, |-3|)', 1], ['√|sin|-1||', 1], ['|x|x|x|', 0], ['ln|x|²', 1]];
@@ -135,7 +142,7 @@ const shared = {};
     for (const p of [ps.dot, ps.comma]) p.connect((q) => E.ask(q).then((r) => { if (shared.sent && q.store) shared.sent(r); return r; }));
     return { E, O, at, root: ROOT, shared, pages: ps, page: (t) => (t.way && t.way.comma ? ps.comma : ps.dot) };
   }));
-  const count = { right: 0, wrong: 0, said: 0, refused: 0, noanswer: 0 }, drop = { unclear: 0, novalue: 0, long: 0, again: 0 }, kinds = {}, names = new Set(), wrong = [], other = { said: [], refused: [], noanswer: [] }, seen = new Set(), t0 = Date.now(), next = maker(SEED, D.only);
+  const count = { right: 0, wrong: 0, said: 0, refused: 0, noanswer: 0 }, drop = { unclear: 0, novalue: 0, long: 0, again: 0 }, kinds = {}, names = new Set(), wrong = [], other = { said: [], refused: [], noanswer: [] }, seen = new Set(), t0 = Date.now(), next = K ? K.maker(SEED) : maker(SEED, D.only);
   let done = 0, broke = 0;
   await Promise.all(engines.map(async (W) => {
     while (done < N) {
@@ -171,7 +178,7 @@ const shared = {};
   for (const r of argv.includes('--all') ? rows : rows.filter((q) => !known(q.typed) && (q.is === 'wrong' || argv.includes('--refused')))) console.log((known(r.typed) ? 'known  ' : r.is === 'said' ? 'SAID   ' : 'WRONG  ') + r.typed + '  right ' + r.want + '  got ' + r.got + (r.word ? '  {' + r.word.slice(0, 90) + '}' : '') + '  sent ' + r.sent + '  ×' + r.n + (r.from === r.typed ? '' : '  from ' + r.from));
   if (argv.includes('--refused')) for (const [n, l] of Object.entries(other)) { const by = new Map(); for (const r of l) { const w = String(r.word).replace(/[“"][^”"]*[”"]|\d+/g, '…').slice(0, 90); if (!by.has(w)) by.set(w, []); by.get(w).push(r); } for (const [w, q] of Array.from(by).sort((a, b) => b[1].length - a[1].length)) console.log(n + '  ×' + q.length + '  ' + w + '\n      ' + q.sort((a, b) => a.typed.length - b.typed.length).slice(0, 6).map((r) => r.typed + (n === 'said' ? ' {' + r.want + ' / ' + r.got + '}' : '')).join('   ')); }
   if (opt('out', null)) fs.writeFileSync(opt('out'), JSON.stringify({ rows, other }, null, 1));
-  console.log(JSON.stringify({ door: DOOR, seed: SEED, compared: done, count, dropped: drop, broke, names: names.size, kinds, known: Object.fromEntries(KNOWN.map((w) => [w.id, w.seen])), forms: rows.length, fresh: fresh.length, seconds: took, all: Math.round((Date.now() - t0) / 1000) }));
+  console.log(JSON.stringify({ door: DOOR, kind: KIND || undefined, seed: SEED, compared: done, count, dropped: drop, broke, names: names.size, kinds, known: Object.fromEntries(KNOWN.map((w) => [w.id, w.seen])), forms: rows.length, fresh: fresh.length, seconds: took, all: Math.round((Date.now() - t0) / 1000) }));
   // (a page that refused nearly all, or trees with no value, would pass without a word)
   const enough = done >= N && count.right >= N * (D.enough || 0.8) && !broke;
   if (!enough) console.log('too few expressions compared');

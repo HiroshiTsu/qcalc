@@ -116,7 +116,7 @@ function write(root) {
     if (n.k === 'var' || n.k === 'const') return { t: w.t };
     if (n.k === 'mul' && w.c === 'side' && n.a[0].k === 'num' && !/^0x/i.test(n.a[0].v) && ['var', 'const'].includes(n.a[1].k)) return { t: w.t };
     if (n.k === 'pow' && n.a[0].k === 'var' && n.a[1].k === 'num' && /^\d$/.test(n.a[1].v)) return { t: W(n.a[0]).t + (n.s[0] % 2 ? '^' + n.a[1].v : sup(n.a[1].v)) };
-    if (n.k === 'abs') return { t: w.t };
+    if (n.k === 'abs' || n.k === 'degree') return { t: w.t };
     if (n.k === 'pow' && n.a[0].k === 'abs' && n.a[1].k === 'num' && /^\d$/.test(n.a[1].v)) return { t: W(n.a[0]).t + (n.s[0] % 2 ? '^' + n.a[1].v : sup(n.a[1].v)) };
     if (n.k === 'fn' && (w.c === 'bare' || w.c === 'call')) return { t: w.t };
     return null;
@@ -201,6 +201,7 @@ function write(root) {
         return { t: a.t + near + n.k + ' ' + b.t, c: 'mod', neg: a.neg };
       }
       case 'fn': return call(n);
+      case 'degree': return { t: W(n.a[0]).t + '°', c: 'par' };
       case 'ref': return { t: n.how, c: 'ref' };
       case 'sum': case 'product': {
         const name = n.k === 'sum' ? at(n, 0, ['sum', 'sum', '∑', 'Σ']) : at(n, 0, ['product', 'product', '∏', 'Π']), p = [W(n.a[0]).t, W(n.lo).t, W(n.hi).t], s = sep(n, 3);

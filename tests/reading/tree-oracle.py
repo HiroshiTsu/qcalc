@@ -357,6 +357,8 @@ MANY = {'gcd', 'lcm', 'max', 'min', 'total', 'mean', 'median', 'range', 'number'
 
 def value(t, env):
     k = t['k']
+    if k == 'degree':  # (30°: in radians)
+        return mul(value(t['a'][0], env), mp.pi / 180)
     if k == 'num':
         return Q(t['v'])
     if k == 'var':
@@ -405,6 +407,11 @@ def value(t, env):
         a, b, c = (value(p, env) for p in t['a'])
         return ok(div(add(c, -b), a))
     a = [value(p, env) for p in t['a']]
+    if k == 'fn' and env.get('deg'):  # (the angle in degrees)
+        if t['f'] in ('sin', 'cos', 'tan', 'sec', 'csc', 'cot'):
+            return ok(turn(t['f'], a[0]))
+        if t['f'] in ('asin', 'acos', 'atan', 'asec', 'acsc', 'acot', 'atan2'):
+            return ok(f(F[t['f']](*a)) * 180 / mp.pi)
     if k == 'ref':  # (a part worked out before, and used as #n or ans)
         return a[0]
     if k == 'fn':
@@ -438,6 +445,184 @@ def value(t, env):
     raise ValueError('a kind of tree not known: ' + k)
 
 
+def turn(name, a):  # (sin 30 is 1/2, tan 45 is 1, cos 90 is 0; tan 90 has no value)
+    if isinstance(a, Q):
+        a = a % 360
+        q = a / 90
+        if q.denominator == 1:
+            s, c = [(0, 1), (1, 0), (0, -1), (-1, 0)][int(q)]
+            n, d = {'sin': (s, 1), 'cos': (c, 1), 'tan': (s, c), 'sec': (1, c), 'csc': (1, s), 'cot': (c, s)}[name]
+            return div(Q(n), Q(d))
+    return F[name](f(a) * mp.pi / 180)
+
+
+# ---------------------------------------------------------------- the other kinds of values (tree-kinds.cjs): a list of numbers
+def base(t):
+    k = t['k']
+    if k == 'whole':
+        return t['v']
+    a = [base(p) for p in t['a']]
+    if k == 'to':
+        if a[0] < 0 and t['to']:
+            raise No('a negative number in another base')
+        return a[0]
+    if k in ('band', 'bor', 'bxor', 'shl', 'shr') and min(a) < 0:
+        raise No('the bits of a negative number')
+    r = {'add': lambda: a[0] + a[1], 'sub': lambda: a[0] - a[1], 'mul': lambda: a[0] * a[1], 'band': lambda: a[0] & a[1], 'bor': lambda: a[0] | a[1], 'bxor': lambda: a[0] ^ a[1], 'shl': lambda: a[0] << t['by'], 'shr': lambda: a[0] >> t['by'], 'num': lambda: int(t['v'])}[k]()
+    if abs(r) > 2 ** 45:
+        raise No('large')
+    return r
+
+
+def cplx(t):
+    k = t['k']
+    if k == 'num':
+        return mp.mpc(f(Q(t['v'])))
+    if k == 'i':
+        return mp.mpc(0, 1)
+    a = [cplx(p) for p in t['a']]
+    if k == 'fn' and t['f'] == 'arg' and abs(a[0].imag) < mp.mpf('1e-20') and a[0].real <= 0:
+        raise No('on the cut')
+    r = {'im': lambda: a[0] * 1j, 'root': lambda: mp.sqrt(a[0]) * 1j, 'polar': lambda: mp.exp(1j * mp.pi / a[0]), 'add': lambda: a[0] + a[1], 'sub': lambda: a[0] - a[1], 'mul': lambda: a[0] * a[1], 'side': lambda: a[0] * a[1], 'neg': lambda: -a[0],
+         'div': lambda: a[0] / a[1], 'pow': lambda: a[0] ** int(t['e']), 'abs': lambda: abs(a[0]), 'fn': lambda: {'conj': mp.conj, 're': mp.re, 'Re': mp.re, 'im': mp.im, 'Im': mp.im, 'arg': mp.arg, 'exp': mp.exp, 'abs': abs}[t['f']](a[0])}[k]()
+    r = mp.mpc(r)
+    if abs(r) > 10 ** 12 or (0 < abs(r) < mp.mpf('1e-9')):
+        raise No('size')
+    return mp.mpc(0 if abs(r.real) < mp.mpf('1e-25') else r.real, 0 if abs(r.imag) < mp.mpf('1e-25') else r.imag)
+
+
+def det(m):
+    if len(m) == 1:
+        return m[0][0]
+    return sum((-1) ** j * m[0][j] * det([r[:j] + r[j + 1:] for r in m[1:]]) for j in range(len(m)))
+
+
+def inverse(m):
+    d, n = det(m), len(m)
+    if d == 0:
+        raise No('singular')
+    if n == 1:
+        return [[1 / d]]
+    return [[(-1) ** (i + j) * det([r[:i] + r[i + 1:] for r in m[:j] + m[j + 1:]]) / d for j in range(n)] for i in range(n)]
+
+
+def times(a, b):
+    if len(a[0]) != len(b):
+        raise No('shape')
+    return [[sum(x * b[k][j] for k, x in enumerate(r)) for j in range(len(b[0]))] for r in a]
+
+
+def mat(t):
+    k = t['k']
+    if k == 'num':
+        return Q(t['v'])
+    if k == 'm':
+        return [[Q(x) for x in r] for r in t['rows']]
+    a = [mat(p) for p in t['a']]
+    ms = [isinstance(x, list) for x in a]
+    each = lambda g, *m: [[g(*x) for x in zip(*r)] for r in zip(*m)]  # noqa: E731
+    if k in ('add', 'sub'):
+        g = (lambda x, y: x + y) if k == 'add' else (lambda x, y: x - y)
+        if not any(ms):
+            return g(*a)
+        if not all(ms) or (len(a[0]), len(a[0][0])) != (len(a[1]), len(a[1][0])):
+            raise No('shape')
+        return each(g, *a)
+    if k in ('mul', 'side'):
+        if all(ms):
+            return times(*a)
+        return a[0] * a[1] if not any(ms) else each(lambda x: x * a[1 if ms[0] else 0], a[0 if ms[0] else 1])
+    if k == 'div':
+        if ms[1]:
+            raise No('shape')
+        return each(lambda x: x / a[1], a[0]) if ms[0] else a[0] / a[1]
+    if k == 'neg':
+        return each(lambda x: -x, a[0]) if ms[0] else -a[0]
+    if k == 'norm':
+        return mp.sqrt(f(sum(x * x for x in a[0][0]))) if ms[0] and len(a[0]) == 1 else no('shape')
+    if not all(ms):
+        raise No('shape')
+    if k == 'fn' and t['f'] == 'transpose':
+        return [list(r) for r in zip(*a[0])]
+    if k == 'fn' and t['f'] == 'dot':
+        if len(a[0]) != 1 or len(a[1]) != 1 or len(a[0][0]) != len(a[1][0]):
+            raise No('shape')
+        return sum(x * y for x, y in zip(a[0][0], a[1][0]))
+    if k == 'fn' and t['f'] == 'cross':
+        if [len(a[0]), len(a[1]), len(a[0][0]), len(a[1][0])] != [1, 1, 3, 3]:
+            raise No('shape')
+        x, y = a[0][0], a[1][0]
+        return [[x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]]
+    if len(a[0]) != len(a[0][0]):
+        raise No('shape')
+    if k == 'fn':
+        return det(a[0]) if t['f'] == 'det' else inverse(a[0])
+    e, m = int(t['e']), a[0]
+    r = inverse(m) if e < 0 else m
+    for _ in range(abs(e) - 1):
+        r = times(r, m)
+    return r
+
+
+def no(why):
+    raise No(why)
+
+
+IN = Q('0.0254')
+LB = Q('0.45359237')
+SI = {'m': (Q(1), 'L'), 'cm': (Q(1, 100), 'L'), 'km': (Q(1000), 'L'), 'mm': (Q(1, 1000), 'L'), 'in': (IN, 'L'), 'ft': (12 * IN, 'L'), 'yd': (36 * IN, 'L'), 'mi': (63360 * IN, 'L'),
+      'kg': (Q(1), 'M'), 'g': (Q(1, 1000), 'M'), 'mg': (Q(1, 10 ** 6), 'M'), 'lb': (LB, 'M'), 'oz': (LB / 16, 'M'), 't': (Q(1000), 'M'), 's': (Q(1), 'T'), 'min': (Q(60), 'T'), 'h': (Q(3600), 'T'), 'd': (Q(86400), 'T'), 'ms': (Q(1, 1000), 'T'),
+      'm²': (Q(1), 'A'), 'm^2': (Q(1), 'A'), 'cm²': (Q(1, 10 ** 4), 'A'), 'km²': (Q(10 ** 6), 'A'), 'ha': (Q(10 ** 4), 'A'), 'L': (Q(1, 1000), 'V'), 'mL': (Q(1, 10 ** 6), 'V'), 'm³': (Q(1), 'V'), 'cm³': (Q(1, 10 ** 6), 'V'),
+      'm/s': (Q(1), 'S'), 'km/h': (Q(5, 18), 'S'), 'N': (Q(1), 'F'), 'kN': (Q(1000), 'F'), 'J': (Q(1), 'E'), 'kJ': (Q(1000), 'E'), 'Wh': (Q(3600), 'E'), 'kWh': (Q(3600000), 'E'), 'W': (Q(1), 'P'), 'kW': (Q(1000), 'P')}
+DIM = {'L': (1, 0, 0), 'M': (0, 1, 0), 'T': (0, 0, 1), 'A': (2, 0, 0), 'V': (3, 0, 0), 'S': (1, 0, -1), 'F': (1, 1, -2), 'E': (2, 1, -2), 'P': (2, 1, -3)}
+
+
+def quantity(t):
+    k = t['k']
+    if k == 'num':
+        return Q(t['v']), (0, 0, 0)
+    if k == 'q':
+        s, d = SI[t['u']]
+        return Q(t['v']) * s, DIM[d]
+    a = [quantity(p) for p in t['a']]
+    (x, d), (y, e) = a[0], a[-1]
+    if k == 'to':
+        s, u = SI[t['to']]
+        return (x / s, d) if d == DIM[u] else no('dimension')
+    if k in ('add', 'sub', 'mixed') or (k == 'fn' and t['f'] in ('max', 'min')):
+        if d != e:
+            raise No('dimension')
+        return {'add': x + y, 'mixed': x + y, 'sub': x - y}[k] if k != 'fn' else (max(x, y) if t['f'] == 'max' else min(x, y)), d
+    if k == 'mul':
+        return x * y, tuple(i + j for i, j in zip(d, e))
+    if k == 'div':
+        return (x / y, tuple(i - j for i, j in zip(d, e))) if y != 0 else no('by zero')
+    if k == 'pow':
+        return x ** int(t['e']), tuple(i * int(t['e']) for i in d)
+    return {'abs': abs(x), 'neg': -x}[k], d
+
+
+def kinds(t):
+    k = t['kind']
+    if k == 'base':
+        return [base(t)]
+    if k == 'complex':
+        z = cplx(t)
+        return [z.real, z.imag]
+    if k == 'matrix':
+        m = mat(t)
+        r = [len(m), len(m[0])] + [x for r in m for x in r] if isinstance(m, list) else [m]
+        return r if all(abs(f(Q(x) if isinstance(x, int) else x)) < 10 ** 9 for x in r) else no('large')
+    v, d = quantity(t)
+    if t['k'] != 'to' and d != (0, 0, 0):
+        raise No('dimension')
+    return [v]
+
+
+def text(v):
+    return mp.nstr(f(Q(v) if isinstance(v, int) else v), 25)
+
+
 def main():
     if '--functions' in sys.argv:
         print(json.dumps(sorted(F)))
@@ -446,7 +631,11 @@ def main():
     for line in sys.stdin:
         q = json.loads(line)
         try:
-            r = {'v': mp.nstr(f(value(q['t'], {'x': Q(q['x'])})), 25)}
+            t = q['t']
+            if t.get('kind', 'deg') != 'deg':
+                r = {'v': [text(v) for v in kinds(t)]}
+            else:
+                r = {'v': text(value(t, {'x': Q(q['x']), 'deg': t.get('kind') == 'deg' and not t['way'].get('rad')}))}
         except (No, ZeroDivisionError, OverflowError, mp.libmp.NoConvergence, ValueError) as e:
             if 'not known' in str(e):
                 raise
