@@ -256,6 +256,8 @@ async function names(engines) {
         // (NG-15) the values separated by ";": gcd (12; 8) + 1 was 1. (NG-13) mod and rem right after brackets, 100 and a function's: 3 × mod(2), and 35 rem
         if (!one) { const s = a.includes('[') ? a.replace(/\], \[/g, ']; [') : a.replace(/,/g, ';'); ways.push([f + '(' + s + ') + 2', [w[0] + 2, w[1]]], [f + ' (' + s + ') − 1', [w[0] - 1, w[1]]], ['2' + f + '(' + s.replace(/ /g, '') + ')', [2 * w[0], 2 * w[1]]], [f + '²(' + s + ')', sq]); }
         if (w[1] === 0 && Math.abs(w[0]) < 1e9) ways.push([at + 'mod 97', [((w[0] % 97) + 97) % 97, 0]], ['(' + at + ')rem 97 + 1', [w[0] % 97 + 1, 0]], ['(' + at + ')mod(97)', [((w[0] % 97) + 97) % 97, 0]], [at + ' + 5!rem 97', [w[0] + 23, 0]]);
+        // (NG-19) each value written as a percentage, normdist(2, 2%, 2): in 10 functions the engine read x − 2% of its own formula as x · 0.98; and (NG-17) with groups, 1 000%
+        if (!one && !a.includes('[') && !/^(?:base|code|atom|planet|raid)$/.test(f)) a.split(', ').forEach((v0, i, all0) => { const pc = String(Number((v0 * 100).toPrecision(12))).replace(/^(-?\d)(\d{3})$/, '$1 $2') + '%'; ways.push([f + '(' + all0.map((z, j) => (j === i ? pc : z)).join(', ') + ')', w]); });
         for (const [t, want] of ways) {
           if (!want || (F.CALL_NAMES.includes(f) && one && /[²^]\d?\(|²\(/.test(t))) continue; // (min²(3): square minutes)
           asked++;

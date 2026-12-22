@@ -66,6 +66,10 @@ const ROWS = [
   ['gcd(4, 6)!', 2, 'manual'], ['floor(2.5)!', 2, 'manual'], ['sum(k, 1, 4, k)!', fact(10), 'manual'], // ((fix/args-semicolon-221) ";" between the values of a call; a number after a power; a word right after brackets, ! or a number; brackets not closed yet)
   ['gcd (12; 8) + 1', 5, 'NG-15'], ['lcm (4; 6) + 1', 13, 'NG-15'], ['max(1;2) + max(det([1, 2; 3, 4]); 0)', 2, 'NG-15'], ['sum(k; 1; 4; k)', 10, 'NG-15'], ['3²2log₂ 8', 54, 'NG-11'], ['3²2log₂(8)', 54, 'NG-11'],
   ['cosec^2 1', 1 / sin(1) ** 2, 'NG-12'], ['(3)mod 2', 1, 'NG-13'], ['3!mod 4', 2, 'NG-13'], ['3!mod(4)', 2, 'NG-13'], ['3mod 2', 1, 'NG-13'], ['(7)rem 5', 2, 'NG-13'], ['(7)rem(5)', 2, 'NG-13'], ['5mod(7, 3)', 5, 'NG-13'], ['3²mod 4', 1, 'NG-13'], ['(7)xor(3)', 4, 'NG-13'], ['ln²(5', log(5) ** 2, 'D-130'], ['gcd²(12, 8', 16, 'D-130'],
+  // ((fix/percent-args-221) a number with its groups and %; a percentage as a value of a function; the derivative of a factorial, ψ(3) · 2! at 2)
+  ['1 000% mod 7', 3, 'NG-17'], ['1 389%^2', 192.9321, 'NG-17'], ['4 973% mod 1', 0.73, 'NG-17'], ['1 000%!', fact(10), 'NG-17'], ['sin²1 000% mod 7', sin(10) ** 2, 'NG-17'], ['1 234%² + 1', 153.2756, 'NG-17'],
+  ['normdist(2, 2%, 2)', 0.12219517545349978, 'NG-19'], ['normdist(2, -2%, 2)', 0.11977554886400668, 'NG-19'], ['rect_perimeter(5, 2%)', 10.04, 'NG-19'], ['rect_perimeter(5, (2%)^2)', 10.0008, 'NG-19'], ['sln(6, 200%, 3)', 4 / 3, 'NG-19'], ['2 - (3%)', 1.94, 'the owner is asked'], ['max(3%, 2%) + 1', 1.03, 'NG-19'],
+  ['diff(y!, y, 1, 2)', 2 * 0.9227843350984671, 'NG-18'], ['3diff(factorial(y), y, 1, 2)', 6 * 0.9227843350984671, 'NG-18'], ['diff((2y)!, y, 1, 1)', 4 * 0.9227843350984671, 'NG-18'], ['diff(subtract(2, y), y, 1, 3)', -1, 'D-130'], ['subtract(5, 2%)', 4.98, 'D-130'],
   ['tr([1, 2; 3, 4]) × 1', '[(1 tr)  (2 tr); (3 tr)  (4 tr)]', 'SL-8: the page gives no answer (test-bars221)']
 ];
 module.exports = { ROWS, SAID };

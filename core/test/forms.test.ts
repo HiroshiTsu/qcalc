@@ -54,7 +54,7 @@ test('RF9 long texts, in linear time, and a number of 200,000 digits as it is', 
 test('RF10 the space after the power of a function, and an operand written with its groups of three', () => {
   for (const [t, r] of [['sin^2 30', '§ 30'], ['2 ln^-1 .5', '2 § .5'], ['cos^ 2,5 3', '§ 3'], ['x^2 3', 'x^2 3'], ['xsin^2 3', 'x§ 3'], ['axsin^2 3', 'axsin^2 3'], ['sin^2 x', 'sin^2 x']]) assert.equal(partPowers(t), r, t);
   for (const [t, r] of [['log₂ 1 000', 'log(1 000, 2)'], ['log₂ 1 000.5x', 'log(1 000.5x, 2)'], ['log₂ 0.333 333 3', 'log(0.333 333 3, 2)'], ['log₂ .333 33', 'log(.333 33, 2)'], ['log₂ 8 00', 'log(8, 2) 00'], ['log₂ 1 0000', 'log(1, 2) 0000'], ['log₂ 1 000 000e3 x', 'log(1 000 000e3, 2) x']]) assert.equal(readSymbols(t), r, t);
-  assert.equal(readForms('ln² 1 000 x'), 'ln(1 000)^(2) x');
+  assert.equal(readForms('ln² 1 000 x'), 'ln(1000)^(2) x');
 });
 // (found when the branches were put together, 12-22: exp10(2e-2) was read as exp(10(2e-2)), 1.2214 for 1.0471)
 test('RF6 exp2 and exp10 are names, as log2 and log10', () => {
@@ -69,7 +69,7 @@ test('RF13 a name that goes on with a number and its bracket is not a bare name:
   for (const s of ['atan2(5e-1, 2)', 'atan2(sin(1), cos 1)', '2atan2(1, 2e-3)', 'atan2(3, 4)', 'log3(5e-1)', 'ln2(sin(1))']) assert.equal(readForms(s), s, s);
   assert.equal(readForms('atan2(ln sin x, 1)'), 'atan2(ln(sin x), 1)');
   assert.equal(readForms('sin atan2(1e-1, 1)'), 'sin(atan2(1e-1, 1))');
-  assert.equal(readForms('atan2(1, 50%²)'), 'atan2(1, (50%)²)');
+  assert.equal(readForms('atan2(1, 50%²)'), 'atan2(1, (50%)²+0)');
 });
 test('RF14 log and round take a second value: without brackets the engine read "log 100 + 1" as log(100 +) · 1, 1 less without a word', () => {
   for (const [s, want] of [['log 100 + 1', 'log(100) + 1'], ['log x − 1', 'log(x) − 1'], ['round 1.4 + 1.4', 'round(1.4) + 1.4'], ['2 log 5 × 3', '2 log(5) × 3'], ['log 100 - log 10', 'log(100) - log(10)'],
@@ -205,5 +205,47 @@ test('RF36 (NG-13) a word between two values right after a number, brackets, a p
   for (const s of ['5mod(7, 3)', 'sin mod(2)', '7 and rem(5)', 'not rem(5)', 'sin rem(5)', '5 mod(7, 3)', '(2)rem(7; 3)', 'x2mod 3', 'a_1and 2', '(3)model', '(3)total', 'mod(7, 3)', '2 + mod(7, 3)', '3 % 2']) assert.equal(readForms(s), s, s);
 });
 test('RF37 a power of a function whose brackets are not closed yet: ln²(5 is ln(5)²', () => {
-  for (const [s, want] of [['ln²(5', 'ln(5)^(2)'], ['ln²(x', 'ln(x)^(2)'], ['gcd²(12, 8', 'gcd(12, 8)^(2)'], ['2[1, ln²(5', '2[1, ln(5)^(2)]'], ['{ln²((5', '{ln((5))^(2)}'], ['ln²(5) + (3', 'ln(5)^(2) + (3']] as const) assert.equal(readForms(s), want, s);
+  for (const [s, want] of [['ln²(5', 'ln(5)^(2)'], ['ln²(x', 'ln(x)^(2)'], ['ln² sin(5', 'ln(sin(5))^(2)'], ['√sin(5e-1', '√(sin(5e-1))'], ['√sin(5', '√sin(5'], ['ln(5) + ln(2', 'ln(5) + ln(2'], ['gcd²(12, 8', 'gcd(12, 8)^(2)'], ['2[1, ln²(5', '2[1, ln(5)^(2)]'], ['{ln²((5', '{ln((5))^(2)}'], ['ln²(5) + (3', 'ln(5)^(2) + (3']] as const) assert.equal(readForms(s), want, s);
+});
+test('RF38 (NG-17) a number written with its groups is one number: 1 000% mod 7 was 1 · (000%) mod 7; in [ ] a space parts the elements', () => {
+  for (const [s, want] of [['1 000% mod 7', '(1000%) mod 7'], ['1 389%^2', '(1389%)^2'], ['1\u00a0000%²', '(1000%)²'], ['1 234 567.5%²', '(1234567.5%)²'], ['0.333 333 3% mod 1', '(0.3333333%) mod 1'], ['2 + 1 000%²', '2 + (1000%)²'], ['1 000e-1!', '(1000e-1)!'],
+    ['sin²1 000% mod 7', 'sin²(1000%) mod 7'], ['sin^-1 300%²', 'sin^-1((300%)²)'], ['sin^−1 1 000%²', 'sin^−1((1000%)²)'], ['[1 200%², 3]', '[1 (200%)², 3]'], ['[(1 200%²), 3]', '[((1200%)²), 3]'], ['[1] 1 200%²', '[1] (1200%)²'], ['(1) 1 200%²', '(1) (1200%)²'], ['a_1 200%²', 'a_1 (200%)²'],
+    ['{1 200%²}', '{(1200%)²}'], ['x^-1 200%²', 'x^-(1200%)²']] as const) assert.equal(readForms(s), want, s);
+  for (const [s, want] of [['1 234.5!', 'gamma(1234.5 + 1)'], ['1 000!', '1000!'], ['[1 0.5!]', '[1 gamma(0.5 + 1)]'], ['1 000', '1 000']] as const) assert.equal(gammas(s), want, s);
+});
+test('RF39 (NG-19) a percentage as a value of a function with several values, or of one of the user\'s: normdist(2, 2%, 2) worked with x − 2% as x · 0.98', () => {
+  useDefined(() => ['h'], (n) => n === 'h');
+  try {
+    for (const [s, want] of [['normdist(2, 2%, 2)', 'normdist(2, (2/100), 2)'], ['normdist(2%, -2.5 %; 2)', 'normdist((2/100), (-2.5 /100); 2)'], ['sln(5,1 000%', 'sln(5,(1000/100)'], ['sln(5, sin(1)%)', 'sln(5, sin(1)%+0)'], ['sln(5, (2%), 1)', 'sln(5, (2%)+0, 1)'], ['sln(5, ((2%)^2), 1)', 'sln(5, ((2%)^2)+0, 1)'],
+      ['sln(5, 5‰)', 'sln(5, 5‰+0)'], ['h(5%)', 'h((5/100))'], ['2h(x%)', '2h(x%+0)'], ['sln(sln(1, 2%), 3)', 'sln(sln(1, (2/100)), 3)'], ['sln(5%, 2) + 3%', 'sln((5/100), 2) + 3%'], ['sln((1, 2%), 3)', 'sln((1, 2%)+0, 3)'], ['sln(2, 3%); 5%', 'sln(2, (3/100)); 5%'],
+      ['sln(2, 3%) + (5%', 'sln(2, (3/100)) + (5%'], ['min²(3%, 2)', 'min((3/100), 2)^(2)']] as const) assert.equal(readForms(s), want, s);
+    for (const s of ['2 − (3%)', '100 + 2%', 'sin(50%)', 'sin(sin(50%), 2)', 'x(5%, 2)', 'solve(x = 2%, x)', 'if(x > 2%, 1, 0)', 'base(10%, 2)', 'code(5, 2%)', 'sln([2%, 3], 2)', 'hex(70%)', '2%, 3', '5‰', '2%), 3(', '(2%, 3)']) assert.equal(readForms(s), s, s);
+  } finally { useDefined(null); }
+});
+test('RF40 (NG-18) what is differentiated has gamma for every factorial with an unknown: diff(x!, x) was digamma(x + 1) · (x + 1)!', () => {
+  for (const [s, want] of [['diff(x!, x)', 'diff(gamma(x + 1), x)'], ['diff(x !, x) + x!', 'diff(gamma(x + 1), x) + x!'], ['3diff(3! x!, x)', '3diff(3! gamma(x + 1), x)'], ['xdiff(2x!, x)', 'xdiff(2gamma(x + 1), x)'], ['diff(xy!, y)', 'diff(x(gamma(y + 1)), y)'], ['derivative ((2x)!, x)', 'derivative (gamma((2x) + 1), x)'],
+    ['diff(sin x!, x)', 'diff(gamma((sin x) + 1), x)'], ['diff(\\k!, \\k)', 'diff(gamma(\\k + 1), \\k)'], ['diff(a_1!, a_1)', 'diff(gamma(a_1 + 1), a_1)'], ['extremum(x!, x)', 'extremum(gamma(x + 1), x)'], ['diff(factorial(x), x)', 'diff(gamma(1 + x), x)'], ['diff(2factorial (x) + 3!, x)', 'diff(2gamma(1 + x) + 3!, x)'],
+    ['diff([x!, y!], x, y!)', 'diff([gamma(x + 1), gamma(y + 1)], x, y!)'], ['diff(e^x!', 'diff(e^gamma(x + 1)'], ['diff(diff(x!, x), x)', 'diff(diff(gamma(x + 1), x), x)'], ['diff({x!}, x!)', 'diff({gamma(x + 1)}, x!)'], ['diff(diff(x, x) + x!, x)', 'diff(diff(x, x) + gamma(x + 1), x)'], ['diff(1 000 + 0!, x)y!', 'diff(1000 + 0!, x)y!'], ['max(1 000, diff(x!, x))', 'max(1000, diff(gamma(x + 1), x))']] as const) assert.equal(gammas(s), want, s);
+  for (const s of ['x!', 'factorial(x)', 'mydiff(x!, x)', 'diff(x, x!)', 'diff(3!, x)', 'diff(x!!, x)', 'diff(x!=1, x)', 'diff(x, x) + factorial(x)', '\\diff(x!, x)']) assert.equal(gammas(s), s, s);
+});
+test('RF41 (NG-18) a function of the user\'s with a factorial is written out in what is differentiated', () => {
+  const F: Record<string, { sig?: string; expr: string; body?: string }> = { h: { expr: 'factorial(\\x)' }, g: { expr: 'factorial(\\x)*\\y' }, k: { expr: 'h(x)+1' }, s: { expr: 'x^2' }, r: { expr: 'r(x)' }, t: { sig: 't(a)', expr: 'a! at' }, p: { sig: 'p(a; b)', expr: 'factorial(are) × barns', body: 'factorial(\\x)*\\y' } };
+  useDefined(() => Object.keys(F), (n) => n in F, undefined, (n) => F[n] || null);
+  try {
+    for (const [s, want] of [['diff(h(x), x)', 'diff((gamma(1 + (x))), x)'], ['diff(2h(2x) + s(x), x) + h(x)', 'diff(2(gamma(1 + (2x))) + s(x), x) + h(x)'], ['diff(g(x, max(1, 2)), x)', 'diff((gamma(1 + (x))*(max(1, 2))), x)'], ['diff(k(x), x)', 'diff(((gamma(1 + ((x))))+1), x)'], ['diff(h(h(x)), x)', 'diff((gamma(1 + ((gamma(1 + (x)))))), x)'],
+      ['diff(t(x), x)', 'diff((gamma((x) + 1) at), x)'], ['diff(p(x, 3), x)', 'diff((gamma(1 + (x))*(3)), x)']] as const) assert.equal(gammas(s), want, s);
+    for (const s of ['h(x)', 'diff(g(x), x)', 'diff(p(x), x)', 'diff(s(x), x)', 'diff(h(x', 'diff(x, h(x))']) assert.equal(gammas(s), s, s);
+    assert.ok(gammas('diff(r(x), x)').length < 300);
+  } finally { useDefined(null); }
+});
+test('RF42 subtract(a, b) is written as a subtraction: with an unknown the engine lost the second value, and its derivative was 0', () => {
+  for (const [s, want] of [['subtract(5, x)', '((5)-( x))'], ['2subtract (5,x,1)²', '2((5)-(x)-(1))²'], ['diff(subtract(2, x), x)', 'diff(((2)-( x)), x)'], ['subtract(max(1, 2), subtract(3, 1)) + (1, 2)', '((max(1, 2))-( ((3)-( 1)))) + (1, 2)'], ['subtract([1, 2], [3; 4])', '(([1, 2])-( [3; 4]))'], ['subtract(5, 2%)', '((5)-( (2/100)))']] as const) assert.equal(readForms(s), want, s);
+  for (const s of ['subtract([5, 2])', 'subtract(5', 'subtract(5, 2', 'subtract + (1, 2)', 'mysubtract(5, 2)']) assert.equal(readForms(s), s, s);
+});
+test('RF43 a name of the user\'s is looked for around the place asked about, whole: not one before it, nor the start of a longer one', () => {
+  try {
+    useDefined(() => ['ab']); assert.equal(readForms('ab logx + 1'), 'ab log(x) + 1'); assert.equal(readForms('ab + 1'), 'ab + 1');
+    useDefined(() => ['xlog']); assert.equal(readForms('xlogx + 1'), 'xlog x + 1'); assert.equal(readForms('xlog + 1'), 'xlog + 1');
+    useDefined(() => ['logx', 'zz']); assert.equal(readForms('logx + 1'), 'logx + 1'); assert.equal(readForms('2logx + 1'), '2logx + 1'); assert.equal(readForms('xlogx + 1'), 'xlog(x) + 1');
+  } finally { useDefined(null); }
 });

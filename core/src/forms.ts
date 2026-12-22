@@ -1,11 +1,11 @@
 // QCalc core: the forms that libqalculate reads as no textbook does, written so that it reads them as one does (2.2.1, C1 to C6 of
 // tests/reading, the owner's decision of 12-22 15:1x). The text only: no number is read. One pass from the right, linear, as symbols.ts.
 import { CALL_NAMES, CALL_START, CIRCULAR, OTHER_NAMES, POWERED_NAMES, REST_NAMES, isBare, isOther, isPowered, isWhole, oneOf } from './functions.ts';
-import { BARE, type BarPair, POWER, givenNames, hasTopComma, ownFunction, ownWhole, barsOf, operandAt, ownWord, powersEnd } from './symbols.ts';
+import { BARE, type BarPair, POWER, givenNames, hasTopComma, ownBody, ownFunction, ownWhole, barsOf, operandAt, ownWord, powersEnd } from './symbols.ts';
 
 // a text without any of them is given back as it is (the 800 problems, a number of 200,000 digits)
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-const NEEDS = new RegExp('[√∛%|' + SUP + '^]|\\*\\*|[\\p{L}\\p{N}_][ \\u00a0]+\\(|[)\\]!\\d][ \\u00a0]*(?:mod|rem|div|x?or|n?and|nor|to|cross)|[ \\u00a0](?:mod|rem|div|xor|cross)\\(|\\d[eE][+\\-−]\\d+!|(?:log|round)[xyzeiπ]|(?:' + BARE + '|' + oneOf(REST_NAMES) + ')[ \\u00a0\\d.]', 'u');
+const NEEDS = new RegExp('subtract|[√∛%‰|' + SUP + '^]|\\*\\*|[\\p{L}\\p{N}_][ \\u00a0]+\\(|[)\\]!\\d][ \\u00a0]*(?:mod|rem|div|x?or|n?and|nor|to|cross)|[ \\u00a0](?:mod|rem|div|xor|cross)\\(|\\d[eE][+\\-−]\\d+!|(?:log|round)[xyzeiπ]|(?:' + BARE + '|' + oneOf(REST_NAMES) + ')[ \\u00a0\\d.]', 'u');
 // a root sign, or the name of a function (after a letter it is part of a longer name; after a number it is a factor: 2ln x), and the power
 // right after it: ln², ln⁻², or after ^ a number, a letter or simple brackets (sin^2 x, sin^n(1), sin^(n+1) x; the owner's decision of 12-22 16:15:
 // (sin x)²). Not a name that goes on with a number and its bracket: atan2(5e-1, 2) is a function of its own (it was atan(2(5e-1, 2))), and so is a
@@ -36,6 +36,16 @@ const digits = (s: string): string => { let o = ''; for (const c of s) o += c ==
 const SPACE = /[ \u00a0]*/y;
 const skip = (s: string, i: number): number => { SPACE.lastIndex = i; SPACE.test(s); return SPACE.lastIndex; };
 
+// ((NG-17, high, 2.2.1) 1 000%² → 1000%²: a number written with its groups is one number for every form below, which saw its last group alone (1 · (000%)²).
+// The engine joins the digits itself, but in [ ], where a space parts the elements
+const GROUPED = /[([{)\]}]|(?<![\p{L}\p{M}\p{Nd}₀-₉_.\\#])\d[\d.]*(?:[ \u00a0\u202f\u2009]+\d[\d.]*)+/gu;
+function joined(s: string): string {
+  const open: string[] = [];
+  return s.replace(GROUPED, (m) => {
+    if ('([{'.includes(m)) open.push(m); else if (')]}'.includes(m)) open.pop(); else if (open[open.length - 1] !== '[') return m.replace(/[^\d.]+/g, '');
+    return m;
+  });
+}
 // the bracket that closes each opening one, and the one that opens each closing one; −1 where there is none
 function pairs(s: string): Int32Array {
   const out = new Int32Array(s.length).fill(-1), open: number[] = [];
@@ -133,7 +143,7 @@ function calls(s: string): string {
   const close = pairs(s), known = new Map<number, number>(), starts = new Map<number, Put>(), ends = new Map<number, string>();
   const two = taken(s, heads), next = heads.map((m) => skip(s, m.index + m[0].length));
   // (ln²(5 not closed yet was ln(2 · 5), with a notice)
-  if (heads.some((m, h) => (m[3] || m[4]) && s[next[h]] === '(' && close[next[h]] === -1)) return calls(closed(s));
+  if (next.some((k) => s[k] === '(' && close[k] === -1)) { const c = closed(s), r = calls(c); return r === c ? s : r; }
   // (odd[i]: how many of the forms above, and of the names without brackets, start before i: whether an operand holds one is a subtraction)
   const odd = new Int32Array(s.length + 1);
   for (const m of s.matchAll(ODD)) odd[m.index + 1]++;
@@ -147,7 +157,7 @@ function calls(s: string): string {
     const inv = /^[\-−][ \u00a0]*1$/.test(p), n = inv ? '' : p, name = inv ? m[0] : m[1] || m[2];
     const call = s[k] === '(', pow = n !== '' && !(isPowered(m[2]) && (m[3] ? n.charAt(0) !== '-' : call && /\^\d/.test(m[0])));
     let from = k, end = -1;
-    if (call) end = close[k] === -1 ? -1 : close[k] + 1;
+    if (call) end = close[k] + 1;
     else if (!m[4] || !/[+\-−]/.test(s.charAt(k))) { const op = operandAt(s, k, close, known); if (op) [from, end] = op; } // (sin^2 - x: no argument)
     known.set(m.index, end);
     // (ln ln²(8)^2: what comes in brackets for its power is not the whole argument: those of the outer name are put too)
@@ -201,7 +211,7 @@ const NAME_END = new RegExp(CALL_START + '(?:' + BARE + ')$', 'u');
 // (the base of the power: 2x² is 2 · x², 2e3² (2e3)²)
 const BASE = /(?:(?<![\p{L}\p{N}_.])(?:\d+(?:\.\d*)?|\.\d+)[eE][+\-−]?\d+|\\?[\p{L}_][\p{L}\p{N}_]*)$/u;
 // 5e-1! → (5e-1)!: the engine takes the factorial to the exponent, and leaves its sign out: 5 · 1! (1e1! it reads well)
-const E_FACT = /(?<![\p{L}\p{N}_.])((?:\d+(?:\.\d*)?|\.\d+)[eE][+\-−]\d+)(?=!(?!=))/gu;
+const E_FACT = /(?<![\p{L}\p{N}_.])((?:\d{1,3}(?:[ \u00a0\u202f\u2009]\d{3})+|\d+(?:\.\d*)?|\.\d+)[eE][+\-−]\d+)(?=!(?!=))/gu;
 const factorials = (s: string): string => wrapped(s, Array.from(s.matchAll(SUP_FACT)).filter((m) => !NAME_END.test(s.slice(Math.max(0, m.index - 8), m.index))).map((m) => [m.index, m.index + m[0].length] as const), BASE);
 // x 2% → x (2%): a factor before a number with %, with a space or after brackets. The engine took both as one percentage, (2x)%, and A − B% (and + B%)
 // followed another rule than for 3×2% (the owner, 12-22 18:06: one rule, A − B% is A × (1 − B%)). Not after a function (ln 2%) or an operator in words
@@ -227,7 +237,7 @@ export function readForms(src: string): string {
   // (arcsinh(2): the engine has arsinh and asinh, and read arcsin(2 h); so is sinh⁻¹ of the textbook input sent)
   const t = s.replace(ARC_H, 'ar$1');
   if (!NEEDS.test(t)) return t;
-  return factors(factorials(percents(calls(parted(spaced(apart(bars(t))).replace(PLUS, '^')).replace(E_FACT, '($1)'))))).replace(E_POW, '($1)');
+  return subtracts(percentArgs(factors(factorials(percents(joined(calls(parted(spaced(apart(bars(t))).replace(PLUS, '^')).replace(E_FACT, '($1)')))))).replace(E_POW, '($1)')));
 }
 
 // ln^-1(x), ln⁻¹ x, log₂⁻¹(8), √⁻¹(4): 1/ln(x) or the inverse, eˣ? The engine read ln(−x). Only sin, cos, tan and theirs have the inverse so
@@ -244,6 +254,51 @@ export function unclearInverse(s: string): { typed: string; reciprocal: string; 
 // 2.2.1 sin(0.5!), 0.77 for 0.89
 const NUM = '(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+\\-−]?\\d+)?';
 const FACT = new RegExp('(?:(?<![\\p{Nd}₀-₉.]|(?<!\\d)0[xX][\\da-fA-F.]*)(' + NUM + ')|(π|pi|e)(?<![\\p{L}_\\\\]\\d*(?:π|pi|e))|\\))([ \\u00a0]*)!(?![!=])', 'gu');
+// ((NG-19, 2.2.1) normdist(2, 2%, 2) → normdist(2, (2/100), 2): the engine works a function out by a formula with the text of its values, and x − 2% in it was
+// x · 0.98; so in rect_perimeter, sln, trapezoid … (10 of them) and the user's own. Another value with a percentage of its own, sin(1)% or (2%)^2, has "+0" after
+// it, which makes it a number too. Not those that take a text (base, code)
+const ONLY_PC = new RegExp('^[ \\u00a0]*[+\\-−]?' + NUM + '(?=[ \\u00a0]*%[ \\u00a0]*$)', 'u'), TEXT_CALL = /^(?:base|code|atom|planet)$/;
+function percentArgs(s: string): string {
+  if (!/[%‰]/.test(s)) return s;
+  const many = several(s), starts = new Map<number, Put>(), ends = new Map<number, string>();
+  // (at: where the value starts; pc: has it a percentage of its own; rel: a relation is left as it is)
+  type Frame = { call: boolean; round: boolean; at: number; pc: boolean; rel: boolean };
+  const open: Frame[] = [];
+  const done = (f: Frame, end: number): void => {
+    if (!f.call || !f.pc || f.rel) return;
+    const text = s.slice(f.at, end), m = ONLY_PC.exec(text);
+    if (!m) { ends.set(end, '+0'); return; }
+    const at = skip(s, f.at);
+    starts.set(at, { ins: '(', to: at });
+    starts.set(s.indexOf('%', f.at), { ins: '/100)', to: end });
+  };
+  for (const m of s.matchAll(/[([{)\]},;%‰=<>≤≥≠]/g)) {
+    const c = m[0], i = m.index, f = open[open.length - 1];
+    if ('([{'.includes(c)) { const w = c === '(' ? wordAt(s, i) : ''; open.push({ call: ownFunction(w) || (many.has(i) && isFunction(w) && !TEXT_CALL.test(w)), round: c === '(' && !isFunction(w), at: i + 1, pc: false, rel: false }); continue; }
+    if (!f) continue;
+    if (c === '%' || c === '‰') f.pc = true;
+    else if (c === ',' || c === ';') { done(f, i); f.at = i + 1; f.pc = f.rel = false; }
+    else if (')]}'.includes(c)) { done(f, i); open.pop(); if (f.round && !f.call && f.pc && open.length) open[open.length - 1].pc = true; }
+    else f.rel = true;
+  }
+  if (open.length) done(open[open.length - 1], s.length);
+  return put(s, starts, ends);
+}
+// subtract(5, x) → ((5)-(x)): with an unknown the engine did not find its second value, and diff(subtract(5, x), x) was 0
+const SUBTRACT = new RegExp(CALL_START + 'subtract[ \\u00a0]*(?=\\()', 'gu');
+function subtracts(s: string): string {
+  const heads = new Map(Array.from(s.matchAll(SUBTRACT), (m) => [m.index + m[0].length, m.index] as const));
+  if (!heads.size) return s;
+  const many = several(s), close = pairs(s), starts = new Map<number, Put>(), open: boolean[] = [];
+  for (const m of s.matchAll(/[([{)\]},]/g)) {
+    const c = m[0], i = m.index, at = heads.get(i);
+    if ('([{'.includes(c)) { const on = at !== undefined && many.has(i) && close[i] !== -1; if (on) starts.set(at!, { ins: '((', to: i + 1 }); open.push(on); continue; }
+    if (!open[open.length - 1]) { if (c !== ',') open.pop(); continue; }
+    starts.set(i, { ins: c === ',' ? ')-(' : '))', to: i + 1 });
+    if (c !== ',') open.pop();
+  }
+  return put(s, starts, new Map());
+}
 const LETTERS = /\p{L}[\p{L}\p{Nd}_]*/gu, PART_NUM = new RegExp('(?<![\\p{L}\\p{N}_.])' + NUM, 'gu'), UNDER = /\^[ \u00a0]*\(?[ \u00a0]*[\-−]|⁻/;
 // is it whole? 25e-1 is not, 5.0 and 2.5e1 are
 function whole(num: string): boolean {
@@ -294,9 +349,64 @@ function functionEnds(s: string, close: Int32Array): Map<number, number> {
   }
   return out;
 }
+// ((NG-18, high, 2.2.1) the engine has (x + 1)! for x! in the derivative of x!, digamma(x + 1) · (x + 1)!, without a word; that of gamma(x + 1) is right.
+// Where s is differentiated: 1 in the first value of diff( and of what is worked out with it; null: nowhere)
+const DIFF = new RegExp(CALL_START + '(?:diff|derivative|extremum|elasticity)[ \\u00a0]*\\(', 'gu'), FACT_CALL = new RegExp(CALL_START + 'factorial[ \\u00a0]*\\(', 'gu');
+function derived(s: string): Uint8Array | null {
+  const heads = new Set(Array.from(s.matchAll(DIFF), (m) => m.index + m[0].length - 1));
+  if (!heads.size) return null;
+  const out = new Uint8Array(s.length), open: number[] = []; // (open: 1 in such a value, 0 after its first ",")
+  for (let i = 0; i !== s.length; i++) {
+    const c = s[i], now = open.length ? open[open.length - 1] : 0;
+    out[i] = now ? 1 : 0;
+    if (c === '(' || c === '[' || c === '{') open.push(heads.has(i) ? 2 : now ? 1 : 0);
+    else if (c === ')' || c === ']' || c === '}') open.pop();
+    else if (c === ',' && now === 2) open[open.length - 1] = 0;
+  }
+  return out;
+}
+// (h(x) := x!, and diff(h(x), x): the engine differentiates what h stands for, so it is written out where it has a factorial. An h of another h too, a few deep)
+const CALL_AT = /(?<![\p{L}\p{M}_\\])(\p{L}[\p{L}\p{N}_]*)[ \u00a0]*\(/gu, FACTORIAL = /!|factorial/;
+function bodyOf(n: string): { params: string[]; expr: string } | null {
+  const b = ownBody(n);
+  if (!b) return null;
+  const expr = b.body || b.expr, XYZ = ['x', 'y', 'z'], given = b.sig === undefined ? null : valuesOf(b.sig.replace(/^[^(]*\(|\)\s*$/g, '').replace(/;/g, ','));
+  const used = Array.from(expr.matchAll(/\p{L}[\p{L}\p{N}_]*/gu), (m) => m[0]);
+  return { params: given === null ? XYZ.filter((p) => used.includes(p)) : b.body ? XYZ.slice(0, given.length) : given, expr };
+}
+function writtenOut(s: string): string {
+  let t = s;
+  for (let deep = 0; deep !== 8 && t.length < 20000; deep++) {
+    const w = derived(t), close = pairs(t), starts = new Map<number, Put>();
+    let last = 0;
+    for (const m of w ? t.matchAll(CALL_AT) : []) {
+      const k = m.index + m[0].length - 1, body = w![m.index] && m.index > last && close[k] !== -1 ? bodyOf(m[1]) : null;
+      if (!body || !(FACTORIAL.test(body.expr) || Array.from(body.expr.matchAll(CALL_AT)).some((c) => ownBody(c[1]) !== null))) continue;
+      const values = valuesOf(t.slice(k + 1, close[k]));
+      if (values.length !== body.params.length) continue;
+      last = close[k];
+      const expr = body.expr.replace(/(?<![\p{L}\p{M}\p{N}_])\\?(\p{L}[\p{L}\p{N}_]*)/gu, (n, p: string) => { const at = body.params.indexOf(p); return at === -1 ? n : '(' + values[at] + ')'; });
+      starts.set(m.index, { ins: '(' + expr + ')', to: last + 1 });
+    }
+    if (!starts.size) return t;
+    t = put(t, starts, new Map());
+  }
+  return t;
+}
+// the values in the brackets of a call
+function valuesOf(s: string): string[] {
+  const out: string[] = [];
+  let depth = 0, from = 0;
+  for (const m of s.matchAll(/[([{)\]},]/g)) { if ('([{'.includes(m[0])) depth++; else if (m[0] !== ',') depth--; else if (depth === 0) { out.push(s.slice(from, m.index).trim()); from = m.index + 1; } }
+  return out.concat(s.slice(from).trim());
+}
 /** 0.5!, (1/2)! and sin(1)! as the gamma function, for the engine. What is whole for sure, 3000! or gcd(4, 6)!, and what has an unknown stay. */
-export function gammas(s: string): string {
-  if (!s.includes('!')) return s;
+export function gammas(typed: string): string {
+  const src = writtenOut(typed);
+  // (factorial(x) is x! too)
+  const w0 = derived(src), s1 = w0 ? src.replace(FACT_CALL, (m, at: number) => (w0[at] ? 'gamma(1 + ' : m)) : src;
+  if (!s1.includes('!')) return s1;
+  const s = joined(s1), wrt = w0 && derived(s);
   // [where the value starts, where it ends, after the !]
   const hits = new Map<number, readonly [number, number]>(), brackets: (readonly [number, number])[] = [];
   for (const m of s.matchAll(FACT)) { const end = m.index + m[0].length, e = end - 1 - m[3].length; if (m[1] || m[2]) hits.set(e, [m.index, end]); else brackets.push([e, end]); }
@@ -305,6 +415,11 @@ export function gammas(s: string): string {
     const e = i + n.length, k = skip(s, e);
     if (s[k] === '!' && !/[!=]/.test(s.charAt(k + 1)) && ownWord(s, i) && s[i - 1] !== '\\') hits.set(e, [i, k + 1]);
   }
+  // ((NG-18) an unknown: x!, \k!, and y of xy!; it stays where nothing is differentiated)
+  if (wrt) for (const m of s.matchAll(/(?:\\\p{L}+|\p{L}(?:_[\p{L}\p{N}]+)?)(?=([ \u00a0]*)!(?![!=]))/gu)) {
+    const e = m.index + m[0].length;
+    if (m[0].includes('_') || !hits.has(e)) hits.set(e, [m.index, e + m[1].length + 1]);
+  }
   const close = pairs(s), starts = new Map<number, Put>(), ends = new Map<number, string>(), of = functionEnds(s, close);
   for (const [e, end] of brackets) if (close[e - 1] !== -1) hits.set(e, [close[e - 1], end]);
   for (const e of of.keys()) { const k = skip(s, e); if (s[k] === '!' && !/[!=]/.test(s.charAt(k + 1))) hits.set(e, [of.get(e)!, k + 1]); }
@@ -312,7 +427,7 @@ export function gammas(s: string): string {
     const own = of.has(e), from = own ? of.get(e)! : i, text = s.slice(from, e);
     // (whole(…): a number of any length)
     const number = !own && /^[\d.]/.test(text), sure = number ? whole(text) && !/^\d+\.\d+$/.test(text) : valueOf(text, own);
-    if (sure !== false) continue;
+    if (sure === true || (sure === null && !(wrt && wrt[from]))) continue;
     const run = !own && /[\p{L}_]/u.test(s.charAt(from - 1)); // (x(0.5)!: gamma would run into the name)
     starts.set(from, { ins: (run ? '(' : '') + 'gamma(' + (own ? '(' : ''), to: from }); // (each hit has a start and an end of its own)
     ends.set(e, (own ? ')' : '') + ' + 1)' + (run ? ')' : ''));

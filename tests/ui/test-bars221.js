@@ -7,6 +7,7 @@
 //   BR05  (SL-8) tr([1, 2; 3, 4]) gives no answer and no line in the history (tr is the engine's unit "turn"; it was a matrix of turns)
 //   BR06  2||-3|-5| = 4, |2|-3|| = 6 (they were 1 and refused); |-2|-3|-4| can be read in two ways: said, with the two to type
 //   BR07  (NG-11, 12, 13, 15) integrate(2x; x), gcd (12; 8) + 1 (they were −∞ and 1), 3²2log₂ 8, cosec^2 1 (stopped by a notice of a space), (3)mod 2
+//   BR07  (NG-17 to NG-19) 1 000% mod 7 = 3, normdist(2, 2%, 2) = 0.12220, the derivative of x! and of the user's h(x) := x!, g(x) := 100 - x of 5%
 // Run: BASE=http://127.0.0.1:PORT/ GIAC_BASE=http://127.0.0.1:PORT2/ node tests/ui/test-bars221.js
 const { chromium, counter, open } = require('./lib-invariants.js');
 const BASE = process.env.BASE || 'http://127.0.0.1:8877/', GIAC = process.env.GIAC_BASE;
@@ -33,6 +34,10 @@ const C = counter('BR');
     C.check('BR06', 'one absolute value in another; bars that pair in two ways are not worked out, and the two to type are said', right(c6) && !d.length, { c6, d });
     const m7 = await ask([['integrate(2x; x)', 'x² + C'], ['gcd (12; 8) + 1', '5'], ['lcm (4; 6) + 1', '13'], ['3²2log₂ 8', '54'], ['(3)mod 2', '1'], ['3!mod 4', '2'], ['(7)rem 5', '2']]), c = await H.calc('cosec^2 1');
     C.check('BR07', '";" between the values, a number after a power, mod right after brackets, cosec^2 1', right(m7) && /1\.41228/.test(String(c.result)), { m7, c });
+    await H.calc('f(x) := x!'); await H.calc('g(x) := 100 - x'); await H.calc('p(a, b) := a! b');
+    const D = [['1 000% mod 7', /^3$/], ['1 389%^2', /192\.932 ?1/], ['normdist(2, 2%, 2)', /0\.122195/], ['diff(x!, x, 1, 2)', /1\.845568/], ['diff(f(x), x, 1, 2)', /1\.845568/], ['diff(p(x, 3), x, 1, 2)', /5\.5367/], ['f(3)', /^6$/], ['g(5%)', /99\.95/]], gotD = [];
+    for (const [e, want] of D) { const r = await H.calc(e); gotD.push({ e, ok: want.test(String(r.result)), result: r.result, msg: r.msg }); }
+    C.check('BR07', 'a number with groups and %, a percentage as a value, the derivative of a factorial', gotD.every((g) => g.ok), gotD.filter((g) => !g.ok));
     await H.ctx.close();
     if (!GIAC) C.skip('BR03', 'eigenvalues of a matrix with ";"', 'no server with Giac (GIAC_BASE): 未実施');
     else {

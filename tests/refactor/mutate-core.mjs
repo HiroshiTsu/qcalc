@@ -24,6 +24,9 @@ const FILES = ['numbers.ts', 'shop.ts', 'history.ts', 'settings.ts', 'codec.ts',
 const TESTS = { 'vars.ts': ['core/test/vars.test.ts'], 'functions.ts': ['core/test/forms.test.ts', 'core/test/bars.test.ts'], 'numbers.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts', 'core/test/rounding.test.ts', 'core/test/cells.test.ts', 'core/test/written.test.ts'], 'shop.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts'], 'history.ts': ['core/test/r1.test.ts', 'core/test/rows.test.ts'], 'settings.ts': ['core/test/r1.test.ts'], 'codec.ts': ['core/test/r2.test.ts'], 'result.ts': ['core/test/r2.test.ts', 'core/test/rounding.test.ts', 'core/test/operand.test.ts'], 'async.ts': ['core/test/r3.test.ts'], 'engine.ts': ['core/test/r3.test.ts', 'core/test/gate.test.ts', 'core/test/histtable.test.ts'], 'clock.ts': ['core/test/clock.test.ts'], 'symbols.ts': ['core/test/bars.test.ts', 'core/test/forms.test.ts', 'core/test/symbols.test.ts', 'core/test/nested-log.test.ts'] , 'fresh.ts': ['core/test/k4.test.ts'], 'persist.ts': ['core/test/k4.test.ts'], 'lex.ts': ['core/test/lex.test.ts'], 'forms.ts': ['core/test/forms.test.ts'] };
 // mutants that cannot change an answer (equivalent), by file, the text of the line and the mutation: each with why
 const EQUIVALENT = [
+  // ((2.2.1, fix/percent-args-221) writtenOut
+  ['forms.ts', 'for (let deep = 0; deep !== 8 && t.length < 20000; deep++) {', '<→<=', '(writtenOut) a stop for a text that grows without end: 20,000 or 20,001 characters'],
+  ['forms.ts', 'm.index > last && close[k] !== -1', '>→>=', '(writtenOut) last is a ")" (or the start): no name begins there'],
   // ((2.2.1, refactor/calculus-sweep-221) vars.ts)
   ['vars.ts', "const f = NAMES.find((n) => n.length < w.length && w.endsWith(n)", '<→<=', 'a word that is a whole name has gone back already (isFunction)'],
   ['vars.ts', 'for (let i = 0; i < s.length; i++) {', '<→<=', '(argsOf) the character after the end is undefined: no bracket, no comma'],

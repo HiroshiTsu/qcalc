@@ -98,6 +98,7 @@ test('FN-06 the parts of a range with real values: no answer about a run is not 
 const KEPT = {
   '0090 callKind': 'kept only when the engine answered (known)',
   '0100 sessionEntries': 'not an answer kept: the line waiting for its exact form',
+  '0100 definedVars.bodies': 'no answer (r.ok is false): nothing is written, the list before stays, as the names of definedVars',
   '0120 hpCache': 'only a value that agrees with the line shown',
   '0120 bigCache': 'a time limit or no answer returns before it (HV-7)',
   '0140 cache': 'only when every line was gone through (PG-2)',
