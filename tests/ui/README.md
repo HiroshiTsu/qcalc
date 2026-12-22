@@ -102,6 +102,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-undowords221.js` | (2.2.1, fix/undo-words-221, QCalc実装3) What could not be put back after three starts is said, with the values, and copied (UW01); ansπ with other digits, and edited, takes the ans of its line (UW02), and is not offered when that has no exact value (UW03) |
 | `test-refsgate221.js` | (2.2.1, fix/refs-gate-221, QCalc実装3) #n in a box of a tool is the answer of that line, with the app's engine: the converter (#1, #1 + 1, an approximate line, a line that is not there), a circle of the radius #1 |
 | `test-memoundo221.js` | Calculation notes, "Undo" of a line moved above a line it uses: only in the memo it is from, and only while its lines are as they were left (NT-1; MU01–MU03; until then it put them over the lines of the memo shown) |
+| `test-resetreplace221.js` | "Reset all settings" and "Replace <= >= != -> as you type": the setting and its box go back to on (RS-2; RR01, RR02) |
 | `test-pendulum221.js` | (2.2.1, fix/pendulum-angle-221, QCalc実装3) The exact period of the pendulum in the physics tool is the same in radians, degrees and gradians, with the app's engine |
 | `test-names220.js` | (2.2.0, the review of 12-20, H1 and M1, QCalc実装2) Greek letters in names: ε_0, μ_B, sin2θ_W, m_μ … the same answers as the page and engine of 2.1.1 (a second server of release/2.1.1); β saved as a name in "Your variables", then β + 1 = 6; x_α = 5. Usage: node test-names220.js <url of 2.2.0> <url of 2.1.1> |
 | `test-readings220.js` | (2.2.0, D-054 S1, D-058, QCalc実装2) The symbols in the field: log without a base the natural logarithm, said; small Greek letters as letters (a defined one the user's), 6÷2 (1+2) and 6 ÷ 2 (1 + 2), 0⁰ with why, ≈ ≒ stopped with why, ¬(1 > 2) and ¬5, lb(8) and 5 lb, ₅C₂ log₂ ≦ ℯ, the polar graph with θ, your own physics formula with μ, a Greek variable in ∫ Σ lim d/dx; the notes in 10 languages, German at 360 px (RD01–RD13); (D-061 ①) ζ ψ β worked out as zeta, digamma, beta, θ(x) φ(n) σ(n) letters times the bracket, said (RD14) |
@@ -227,6 +228,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-undowords221.js` | （2.2.1、fix/undo-words-221、QCalc実装3）3 回の起動でも戻せなかったものを、値つきで知らせてコピーできる（UW01）。ansπ の「桁数を変えて計算し直す」と編集は、その行の ans で計算する（UW02）。その ans に正確な値がなければ、その操作を出さない（UW03） |
 | `test-refsgate221.js` | （2.2.1、fix/refs-gate-221、QCalc実装3）道具の欄の #n は、その行の答え（アプリのエンジンで）：単位の換算（#1、#1 + 1、近似値の行、ない行）、半径 #1 の円 |
 | `test-memoundo221.js` | 計算メモの行を動かした後の「元に戻す」：元のメモで、行がそのままのときだけ戻す（NT-1、MU01〜MU03。前は、開いているメモの行を上書きした） |
+| `test-resetreplace221.js` | 「設定を初期値に戻す」で、「<= などを ≤ に置き換える」の設定と欄がオンに戻る（RS-2、RR01・RR02） |
 | `test-pendulum221.js` | （2.2.1、fix/pendulum-angle-221、QCalc実装3）物理の公式の振り子の周期（正確な式）が、ラジアン・度・グラードのどの設定でも同じ（アプリのエンジンで） |
 
 ## 動かし方
