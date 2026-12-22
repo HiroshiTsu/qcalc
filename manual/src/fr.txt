@@ -28,6 +28,15 @@ QCalc est une calculatrice où vous tapez un calcul comme sur papier et obtenez 
 :tip: Touchez un résultat de l'historique : il entre dans le champ de saisie, à la position du curseur ([Insérer un résultat d'un toucher](#tap-insert)).
 :mistake: La lettre x est une variable, pas « fois ». Multipliez avec la touche × (ou *).
 
+## new-2-2-1 | Nouveautés de la 2.2.1
+QCalc 2.2.1 démarre en degrés sur un nouvel appareil et utilise la valeur exacte même quand le résultat est affiché arrondi.
+- **En degrés dès le départ** : sur un appareil où QCalc sert pour la première fois, l’unité d’angle est le degré (DEG). Un appareil qui a déjà des réglages ou un historique garde son unité. En radians, une ligne sous le résultat le signale quand on calcule `sin(30)` ou un angle semblable ([Saisir un calcul](#typing)).
+- **Ouvrir comme calculatrice** : QCalc peut être choisi pour la touche calculatrice d’un clavier externe et pour « ouvrir la calculatrice » dans une autre app ([Widget, vignette et raccourcis](#widget)).
+- **M+ et M−** ajoutent et soustraient la valeur exacte, même quand le résultat est affiché arrondi ([Touches mémoire (M+ M− MR MC)](#memory-keys)).
+- **Les statistiques et les graphiques** prennent la valeur d’une ligne de l’historique, pas son résultat arrondi ([Additionner des lignes](#select-sum)).
+- **Modifier une ligne** recalcule aussi les lignes qui l’utilisent sous une forme comme x² ou ans² ([Modifier une ligne de l’historique](#edit-line)).
+- **Calcul symbolique** (Giac) : rien du calcul précédent ne reste pour le suivant, ni valeurs ni réglages ([Dérivées, intégrales, limites, sommes](#calculus)).
+
 ## new-2-2 | Nouveautés de la 2.2
 QCalc 2.2 lit davantage de signes mathématiques tels que les manuels les écrivent, et indique comment il a lu une expression là où les calculatrices diffèrent.
 - **Signes des manuels** : `≦` et `≧`, `₅C₂`, `₅P₂` et `₃H₂`, `log₂ 8`, `∜16`, `‖v‖` et `ℯ` sont calculés. Les lettres grecques minuscules sauf π (α, β, θ, σ…) sont des lettres, comme dans un manuel ; les constantes ont leur nom (`fine_structure`, `golden`) ([Comment les expressions sont lues](#reading)).
@@ -204,6 +213,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Les unités et les devises s'écrivent par leur nom (`5 km`, `100 USD`). Pour convertir, utilisez « to » (`5 km to mi`).
 :step: Appuyez sur [[!=]] pour calculer.
 :example: `2^10` → `= 1024`, `5!` → `= 120`, `sin(30°)` → `= 1/2`
+:tip: RAD ou DEG, en haut, est l’unité d’angle : `sin(30)` vaut 1/2 en degrés et ≈ −0,988 en radians. En radians, une ligne sous le résultat le signale pour les angles courants en degrés (15, 30, 45 … 360). Pour passer en degrés, touchez RAD, ou écrivez `sin(30°)`, calculé en degrés dans les deux cas.
 :tip: « in » entre une valeur et une unité est le pouce, comme le lit le moteur : `5 km in m` vaut 5 km × 1 in × 1 m = 127 m³. Une ligne sous la réponse le dit et propose `5 km to m` ; une touche le met dans le champ. Pour convertir, écrivez « to ».
 :tip: Un opérateur en trop, comme dans `2+*3`, est ignoré et signalé sous la réponse (calculé comme 2 + 3) ; la ligne de l’historique garde une marque.
 :tip: ÷ × + et autres dans un champ vide continuent à partir du dernier résultat, « ans ».
@@ -285,7 +295,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Modifiez l’expression et appuyez sur [[!=]]. La ligne reçoit la nouvelle expression et le nouveau résultat à la même place. ★ et la note courte restent, et le menu ⋯ affiche l’heure de la modification à côté de l’heure de la ligne.
 :step: Pendant la saisie, la ligne affiche à sa place l’expression et son nouveau résultat, avec en dessous, en petit et en gris, la ligne telle qu’elle était (« Avant : … »). Une ligne se modifie dans la ligne elle-même ou dans le champ du bas : touchez l’expression dans la ligne pour y mettre le curseur ; les touches, ◀ ▶, ⌫, ⌨, le collage et les touchers sur d’autres résultats y agissent. Touchez le champ pour continuer à y taper. Ce qui est tapé dans l’un apparaît aussitôt dans l’autre. L’historique ne change qu’avec [[!=]].
 :step: Pendant quelques secondes, « [[Edited]] » et [[Undo]] s’affichent. [[Undo]] rétablit l’expression et le résultat d’avant.
-:step: Si les lignes en dessous utilisent le résultat de cette ligne (ans ou #12) ou une variable qu’elle définit, l’application demande s’il faut les recalculer (« Aussi les 2 lignes en dessous ») ou [[Only this line]]. Les lignes recalculées s’illuminent un instant, et [[Undo]] les rétablit aussi. Avec [[Only this line]], les lignes en dessous reçoivent une note : leur résultat n’est peut-être plus à jour. [[Cancel]] ne change rien : la nouvelle expression reste dans le champ et vous continuez la modification.
+:step: Si les lignes en dessous utilisent le résultat de cette ligne (ans ou #12) ou une variable qu’elle définit, l’application demande s’il faut les recalculer (« Aussi les 2 lignes en dessous ») ou [[Only this line]]. Les lignes recalculées s’illuminent un instant, et [[Undo]] les rétablit aussi. Avec [[Only this line]], les lignes en dessous reçoivent une note : leur résultat n’est peut-être plus à jour. [[Cancel]] ne change rien : la nouvelle expression reste dans le champ et vous continuez la modification. Une variable ou ans avec une puissance (x², ans²) compte aussi comme utilisée.
 :step: Pour la calculer plutôt comme une nouvelle ligne en dessous, appuyez sur [[As a new line]] dans la bande, puis sur [[!=]]. [[Cancel]] dans la bande, AC, le bouton Retour ou Échap arrête la modification sans rien changer (l’astuce de la première fois le dit aussi).
 :tip: Une ligne garde l’unité d’angle (degrés, radians) avec laquelle elle a été calculée. La modifier, recalculer les lignes en dessous et d’autres chiffres utilisent cette unité, et la bande l’indique. Les lignes calculées avant la 1.16 utilisent l’unité actuelle ; avec une fonction d’angles, la bande l’indique.
 :tip: Les autres réglages (base et autres) sont les réglages actuels. Une ligne calculée dans une autre base le signale dans la bande et prend la base actuelle.
@@ -324,7 +334,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: La somme et la moyenne s'affichent en bas, avec leur unité si les unités concordent. Des lignes affichées en décimales donnent une somme décimale. [[Copy]] copie les lignes (sans séparateurs de milliers).
 :step: [[Copy as a table]] copie les expressions et les résultats des lignes choisies en deux colonnes séparées par une tabulation : collées dans un tableur, elles forment une colonne d'expressions et une colonne de résultats.
 :step: [[Copy as a table]] propose « Expression et résultat (2 colonnes) » ou « Résultats seulement (1 colonne) » ; le dernier choix vient en premier.
-:step: Le ⋯ de la barre envoie les réponses des lignes choisies vers [[See them in the statistics (the answers as data)]] (une colonne de données, avec un histogramme), [[Draw them in a graph (the number of each line and its answer)]] (deux lignes ou plus : le numéro de la ligne en abscisse, la réponse en ordonnée) ou [[Send them to the calculation notes]] (ligne par ligne ; une ligne qui utilise ans ou #12 envoie sa réponse). Les statistiques et le graphique prennent les nombres sans leur unité (si les unités diffèrent, la raison s'affiche). [[Text size]] pour les lignes choisies s'y trouve aussi.
+:step: Le ⋯ de la barre envoie les réponses des lignes choisies vers [[See them in the statistics (the answers as data)]] (une colonne de données, avec un histogramme), [[Draw them in a graph (the number of each line and its answer)]] (deux lignes ou plus : le numéro de la ligne en abscisse, la réponse en ordonnée) ou [[Send them to the calculation notes]] (ligne par ligne ; une ligne qui utilise ans ou #12 envoie sa réponse). Les statistiques et le graphique prennent les nombres sans leur unité (si les unités diffèrent, la raison s'affiche). [[Text size]] pour les lignes choisies s'y trouve aussi. Chaque ligne envoie sa valeur, pas le résultat arrondi : un nombre décimal avec tous ses chiffres, une fraction ou une racine (1/7, √2) avec 20 chiffres, ou avec la précision réglée si elle est plus grande.
 :tip: [[Copy as a table]] est gratuit. Enregistrer tout l'historique dans un fichier CSV ([Exporter l'historique](#export)) est une fonction de QCalc Pro.
 :mistake: Des lignes d'unités différentes (m et kg) ne s'additionnent pas ; la raison s'affiche.
 :step: Dans le ⋯ de la barre, [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] met la somme des lignes choisies dans le champ sous la forme #3 + #4 + …. Après [[!=]], modifier l’une de ces lignes permet de recalculer la somme.
@@ -344,6 +354,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Ouvrez [[More settings]] dans [[Settings]] et activez [[Show the memory keys (M+ M− MR MC)]].
 :step: Avec un résultat affiché, M+ l'ajoute à la mémoire et M− le soustrait.
 :step: MR met la mémoire dans le champ de saisie ; MC l'efface.
+:tip: M+ et M− utilisent la valeur exacte, pas le résultat arrondi : même si 1/7 s’affiche 0,1429, M+ garde 1/7, et MR × 7 donne 1.
 
 # keys | Touches et aides à la saisie
 
@@ -900,10 +911,12 @@ Les formules :
 :step: Le résultat s'affiche en bas ; [[!=]] le garde dans l'historique.
 :shot: form | Le formulaire d'une intégrale
 :example: ∫ x² sin(x) dx de 0 à π → `= π² − 4`, dessous `≈ 5,869 604 401 089 36`
+:note: Les exemples avec sin de cette page sont en radians. En degrés (DEG), x est compté en degrés et π/180 entre dans les résultats : la dérivée de sin(x) est alors π cos(x)/180. Touchez l’unité d’angle en haut jusqu’à ce qu’elle affiche RAD.
 :tip: Une limite peut être [[Both sides]], [[From the right (+)]] ou [[From the left (−)]].
 :step: taylor ([[Taylor series]]) sur la page [[Calculus]] prend une fonction f(x), un centre a (0 au départ) et un degré n (5 au départ, jusqu’à 20) et donne le polynôme de Taylor à partir du plus petit degré, comme `x − x³/6 + x⁵/120 + O(x⁶)`. Les coefficients restent exacts si possible (fractions, √, π). Saisir `taylor(sin(x), x, 0, 5)` dans le champ marche aussi.
 :step: [[Compare in a graph]] trace la fonction et son polynôme de Taylor ensemble sur le graphique 2D.
 :tip: Si la fonction ou une dérivée n’a pas de valeur finie au centre (√x ou 1/x en x = 0), l’application le signale ; une valeur donnée par une limite, comme sin(x)/x en x = 0, fonctionne. Si c’est long, essayez un degré plus petit.
+:tip: Le calcul symbolique (Giac) avec sin, cos et les autres, comme `laplace(sin(t), t, s)`, ne marche qu’en radians ; en degrés, l’application le dit. Chaque calcul repart de zéro : aucune valeur, aucun réglage du précédent ne reste.
 
 ## equations | Équations
 :what: Résout des équations et des systèmes d'équations.
@@ -1319,7 +1332,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 ## settings | Réglages
 :what: Les réglages les plus utilisés sont en haut ; ceux que presque personne ne change sont dans [[More settings]]. Un changement s'applique aussitôt.
 | Réglage | Ce qu'il change |
-| [[Angle unit]] | Radians, degrés, grades |
+| [[Angle unit]] | Radians, degrés, grades. Degrés au départ sur un appareil où QCalc sert pour la première fois |
 | [[Exact or approximate]] | Automatique, toujours exact, toujours approché |
 | [[Number format]] | Le séparateur décimal et les groupes de chiffres ([Format des nombres](#number-format)) |
 | [[Fractions]] | Automatique, décimal, fraction, fraction mixte |
@@ -1406,6 +1419,7 @@ Si la sauvegarde du téléphone est activée, les données de QCalc (l’histori
 :step: Choisissez le widget ou la vignette et suivez l'écran.
 :step: Maintenez l'icône appuyée pour les raccourcis [[New calculation]], [[Tools]] et [[Convert]].
 :tip: Le widget affiche le dernier résultat et des boutons pour calculer, les outils et convertir.
+:tip: QCalc peut aussi s’ouvrir avec la touche calculatrice d’un clavier externe, ou quand une autre app ouvre « la calculatrice ». Si Android demande quelle application utiliser, choisissez QCalc. (Android n’a pas de réglage pour une calculatrice par défaut.)
 
 ## about | À propos de cette app et confidentialité
 :what: [[About this app]] montre la version, la confidentialité, les licences et des liens vers le code source.

@@ -28,6 +28,15 @@ QCalc ist ein Rechner, in den Sie einen Ausdruck so eingeben, wie Sie ihn auf Pa
 :tip: Tippen Sie auf ein Ergebnis im Verlauf: Es kommt an der Cursorposition ins Eingabefeld ([Ergebnis durch Tippen einfügen](#tap-insert)).
 :mistake: Der Buchstabe x ist eine Variable, kein „mal“. Multiplizieren Sie mit der Taste × (oder *).
 
+## new-2-2-1 | Neu in 2.2.1
+QCalc 2.2.1 beginnt auf einem neuen Gerät in Grad und rechnet mit dem genauen Wert weiter, wo ein Ergebnis gerundet angezeigt wird.
+- **Grad von Anfang an**: Wo QCalc zum ersten Mal benutzt wird, ist die Winkeleinheit Grad (DEG). Ein Gerät mit Einstellungen oder einem Verlauf von früher behält seine Einheit. Im Bogenmaß weist eine Zeile unter dem Ergebnis darauf hin, wenn `sin(30)` und Ähnliches berechnet wird ([Einen Ausdruck eingeben](#typing)).
+- **Als Rechner öffnen**: QCalc ist für die Rechner-Taste einer externen Tastatur und für „Rechner öffnen“ in einer anderen App wählbar ([Widget, Kachel und Verknüpfungen](#widget)).
+- **M+ und M−** addieren und subtrahieren den genauen Wert, auch wenn das Ergebnis gerundet angezeigt wird ([Speichertasten (M+ M− MR MC)](#memory-keys)).
+- **Statistik und Graphen** nehmen den Wert einer Zeile des Verlaufs, nicht ihr gerundetes Ergebnis ([Zeilen addieren](#select-sum)).
+- **Eine Zeile bearbeiten**: Auch die Zeilen, die sie in einer Form wie x² oder ans² verwenden, werden neu berechnet ([Eine Zeile des Verlaufs bearbeiten](#edit-line)).
+- **Symbolisches Rechnen** (Giac): Von der vorigen Rechnung bleibt für die nächste nichts übrig, weder Werte noch Einstellungen ([Ableitungen, Integrale, Grenzwerte, Summen](#calculus)).
+
 ## new-2-2 | Neu in 2.2
 QCalc 2.2 liest mehr Zeichen der Mathematik so, wie Schulbücher sie schreiben, und zeigt, wie ein Ausdruck gelesen wurde, wo Rechner ihn verschieden lesen.
 - **Zeichen der Schulbücher**: `≦` und `≧`, `₅C₂`, `₅P₂` und `₃H₂`, `log₂ 8`, `∜16`, `‖v‖` und `ℯ` werden berechnet. Kleine griechische Buchstaben außer π (α, β, θ, σ …) sind Buchstaben wie im Schulbuch; die Konstanten haben ihre Namen (`fine_structure`, `golden`) ([Wie Ausdrücke gelesen werden](#reading)).
@@ -204,6 +213,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Einheiten und Währungen schreiben Sie mit Namen (`5 km`, `100 USD`). Umgerechnet wird mit „to“ (`5 km to mi`).
 :step: Drücken Sie [[!=]], um zu rechnen.
 :example: `2^10` → `= 1024`, `5!` → `= 120`, `sin(30°)` → `= 1/2`
+:tip: RAD oder DEG oben ist die Winkeleinheit: `sin(30)` ist 1/2 in Grad und ≈ −0,988 im Bogenmaß. Im Bogenmaß weist eine Zeile unter dem Ergebnis bei Winkeln, die in Grad üblich sind (15, 30, 45 … 360), darauf hin. Für Grad tippen Sie auf RAD oder schreiben `sin(30°)`; das wird mit beiden Einstellungen in Grad gerechnet.
 :tip: „in“ zwischen einem Wert und einer Einheit ist der Zoll, so wie die Engine es liest: `5 km in m` ist 5 km × 1 in × 1 m = 127 m³. Eine Zeile unter der Antwort sagt es und bietet `5 km to m` an; ein Tippen setzt es ins Feld. Zum Umrechnen schreiben Sie „to“.
 :tip: Ein Operator zu viel, wie in `2+*3`, wird weggelassen und unter der Antwort genannt (als 2 + 3 berechnet); die Zeile des Verlaufs behält eine Markierung.
 :tip: ÷ × + und Ähnliches in einem leeren Eingabefeld rechnen mit dem letzten Ergebnis „ans“ weiter.
@@ -285,7 +295,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Ändern Sie den Ausdruck und drücken Sie [[!=]]. Die Zeile bekommt an derselben Stelle den neuen Ausdruck und das neue Ergebnis. ★ und die kurze Notiz bleiben; das Menü ⋯ zeigt neben der Zeit der Zeile die Zeit der Änderung.
 :step: Während Sie tippen, zeigt die Zeile an ihrer Stelle den Ausdruck und das neue Ergebnis, darunter klein und grau die Zeile, wie sie war („Vorher: …“). Eine Zeile lässt sich in der Zeile selbst oder im Feld darunter bearbeiten: Tippen Sie auf den Ausdruck in der Zeile, um den Cursor dorthin zu setzen; Tasten, ◀ ▶, ⌫, ⌨, Einfügen und das Antippen anderer Ergebnisse wirken dort. Tippen Sie auf das Feld, um dort weiterzuschreiben. Was in einem getippt wird, erscheint sofort im anderen. Der Verlauf selbst ändert sich erst mit [[!=]].
 :step: Einige Sekunden lang erscheinen „[[Edited]]“ und [[Undo]]. [[Undo]] stellt Ausdruck und Ergebnis wieder her.
-:step: Wenn Zeilen darunter das Ergebnis dieser Zeile (ans oder #12) oder eine hier definierte Variable verwenden, fragt die App, ob sie neu berechnet werden sollen („Auch die 2 Zeilen darunter“) oder [[Only this line]]. Neu berechnete Zeilen leuchten kurz auf, und [[Undo]] nimmt auch sie zurück. Bei [[Only this line]] bekommen die Zeilen darunter einen Hinweis, dass ihr Ergebnis veraltet sein kann. [[Cancel]] ändert nichts: Der neue Ausdruck bleibt im Feld, und Sie bearbeiten weiter.
+:step: Wenn Zeilen darunter das Ergebnis dieser Zeile (ans oder #12) oder eine hier definierte Variable verwenden, fragt die App, ob sie neu berechnet werden sollen („Auch die 2 Zeilen darunter“) oder [[Only this line]]. Neu berechnete Zeilen leuchten kurz auf, und [[Undo]] nimmt auch sie zurück. Bei [[Only this line]] bekommen die Zeilen darunter einen Hinweis, dass ihr Ergebnis veraltet sein kann. [[Cancel]] ändert nichts: Der neue Ausdruck bleibt im Feld, und Sie bearbeiten weiter. Auch eine Variable oder ans mit einer Potenz (x², ans²) zählt als verwendet.
 :step: Um stattdessen eine neue Zeile darunter zu rechnen, drücken Sie [[As a new line]] im Band und dann [[!=]]. [[Cancel]] im Band, AC, die Zurück-Taste oder Esc beendet das Bearbeiten, ohne etwas zu ändern (der Hinweis beim ersten Mal sagt es auch).
 :tip: Eine Zeile behält die Winkeleinheit (Grad, Bogenmaß), mit der sie berechnet wurde. Beim Bearbeiten, beim Neuberechnen der Zeilen darunter und mit anderen Stellen wird diese Einheit verwendet, und das Band sagt es. Zeilen von vor 1.16 verwenden die jetzt eingestellte Einheit; bei einer Winkelfunktion sagt das Band es.
 :tip: Die anderen Einstellungen (Zahlensystem und Ähnliches) sind die von jetzt. Eine Zeile aus einem anderen Zahlensystem sagt das im Band und bekommt das Zahlensystem von jetzt.
@@ -324,7 +334,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Summe und Mittelwert erscheinen unten, mit Einheit, wenn die Einheiten passen. Als Dezimalzahl angezeigte Zeilen ergeben eine Dezimalzahl. [[Copy]] kopiert die Zeilen (ohne Zifferngruppierung).
 :step: [[Copy as a table]] kopiert Ausdrücke und Ergebnisse der gewählten Zeilen in zwei Spalten mit einem Tabulator dazwischen: In eine Tabellenkalkulation eingefügt, ergeben sie eine Spalte der Ausdrücke und eine Spalte der Ergebnisse.
 :step: Bei [[Copy as a table]] wählen Sie „Ausdruck und Ergebnis (2 Spalten)“ oder „Nur die Ergebnisse (1 Spalte)“; die zuletzt gewählte Möglichkeit steht oben.
-:step: Das ⋯ der Leiste bringt die Antworten der ausgewählten Zeilen zu [[See them in the statistics (the answers as data)]] (eine Datenspalte mit Histogramm), [[Draw them in a graph (the number of each line and its answer)]] (ab zwei Zeilen: die Nummer der Zeile nach rechts, die Antwort nach oben) oder [[Send them to the calculation notes]] (Zeile für Zeile; eine Zeile mit ans oder #12 sendet ihre Antwort). Statistik und Graph nehmen die Zahlen ohne ihre Einheit (passen die Einheiten nicht, wird der Grund angezeigt). Auch [[Text size]] für die ausgewählten Zeilen steht dort.
+:step: Das ⋯ der Leiste bringt die Antworten der ausgewählten Zeilen zu [[See them in the statistics (the answers as data)]] (eine Datenspalte mit Histogramm), [[Draw them in a graph (the number of each line and its answer)]] (ab zwei Zeilen: die Nummer der Zeile nach rechts, die Antwort nach oben) oder [[Send them to the calculation notes]] (Zeile für Zeile; eine Zeile mit ans oder #12 sendet ihre Antwort). Statistik und Graph nehmen die Zahlen ohne ihre Einheit (passen die Einheiten nicht, wird der Grund angezeigt). Auch [[Text size]] für die ausgewählten Zeilen steht dort. Jede Zeile gibt ihren Wert weiter, nicht das gerundete Ergebnis: eine Dezimalzahl mit allen Stellen, einen Bruch oder eine Wurzel (1/7, √2) mit 20 Stellen oder mit der eingestellten Genauigkeit, wenn sie höher ist.
 :tip: [[Copy as a table]] ist kostenlos. Den ganzen Verlauf als CSV-Datei zu speichern ([Den Verlauf exportieren](#export)) ist eine Funktion von QCalc Pro.
 :mistake: Zeilen mit verschiedenen Einheiten (m und kg) lassen sich nicht addieren; der Grund wird angezeigt.
 :step: Im ⋯ der Leiste setzt [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] die Summe der gewählten Zeilen als #3 + #4 + … ins Eingabefeld. Nach [[!=]] kann die Summe neu berechnet werden, wenn eine dieser Zeilen bearbeitet wird.
@@ -344,6 +354,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Öffnen Sie [[More settings]] in den [[Settings]] und schalten Sie [[Show the memory keys (M+ M− MR MC)]] ein.
 :step: Bei einem angezeigten Ergebnis addiert M+ es zum Speicher, M− zieht es ab.
 :step: MR setzt den Speicher ins Eingabefeld, MC löscht ihn.
+:tip: M+ und M− verwenden den genauen Wert, nicht das gerundete Ergebnis: Wird 1/7 als 0,1429 angezeigt, speichert M+ trotzdem 1/7, und MR × 7 ergibt 1.
 
 # keys | Tasten und Eingabehilfen
 
@@ -900,10 +911,12 @@ Die Formeln:
 :step: Das Ergebnis erscheint darunter; [[!=]] legt es im Verlauf ab.
 :shot: form | Das Formular eines Integrals
 :example: ∫ x² sin(x) dx von 0 bis π → `= π² − 4`, darunter `≈ 5,869 604 401 089 36`
+:note: Die Beispiele mit sin auf dieser Seite gelten im Bogenmaß. In Grad (DEG) zählt x als Grad, und π/180 kommt in die Ergebnisse: Die Ableitung von sin(x) ist dann π cos(x)/180. Tippen Sie oben auf die Winkeleinheit, bis RAD erscheint.
 :tip: Ein Grenzwert kann [[Both sides]], [[From the right (+)]] oder [[From the left (−)]] sein.
 :step: taylor ([[Taylor series]]) auf der Seite [[Calculus]] nimmt eine Funktion f(x), eine Mitte a (zuerst 0) und einen Grad n (zuerst 5, bis 20) und gibt das Taylorpolynom vom kleinsten Grad an, etwa `x − x³/6 + x⁵/120 + O(x⁶)`. Die Koeffizienten bleiben exakt, wo es geht (Brüche, √, π). `taylor(sin(x), x, 0, 5)` im Eingabefeld geht auch.
 :step: [[Compare in a graph]] zeichnet die Funktion und ihr Taylorpolynom zusammen im 2D-Graphen.
 :tip: Hat die Funktion oder eine Ableitung in der Mitte keinen endlichen Wert (√x oder 1/x bei x = 0), sagt es die App; ein Wert aus einem Grenzwert wie sin(x)/x bei x = 0 geht. Dauert es lange, einen kleineren Grad versuchen.
+:tip: Symbolisches Rechnen (Giac) mit sin, cos und Ähnlichem, etwa `laplace(sin(t), t, s)`, geht nur im Bogenmaß; in Grad sagt die App das. Jede Rechnung beginnt neu: Von der vorigen bleiben weder Werte noch Einstellungen.
 
 ## equations | Gleichungen
 :what: Löst Gleichungen und Gleichungssysteme.
@@ -1319,7 +1332,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 ## settings | Einstellungen
 :what: Die meistgenutzten Einstellungen stehen oben; die, die kaum jemand ändert, unter [[More settings]]. Eine Änderung gilt sofort.
 | Einstellung | Was sie ändert |
-| [[Angle unit]] | Radiant, Grad, Gon |
+| [[Angle unit]] | Radiant, Grad, Gon. Wo QCalc zum ersten Mal benutzt wird, zuerst Grad |
 | [[Exact or approximate]] | Automatisch, immer exakt, immer genähert |
 | [[Number format]] | Dezimalzeichen und Zifferngruppen ([Zahlenformat](#number-format)) |
 | [[Fractions]] | Automatisch, dezimal, Bruch, gemischter Bruch |
@@ -1406,6 +1419,7 @@ Ist die Sicherung des Handys eingeschaltet, werden die Daten von QCalc (Verlauf,
 :step: Wählen Sie Widget oder Kachel und folgen Sie dem Bildschirm.
 :step: Halten Sie das Symbol gedrückt für die Verknüpfungen [[New calculation]], [[Tools]] und [[Convert]].
 :tip: Das Widget zeigt das letzte Ergebnis und Knöpfe für Rechnen, Werkzeuge und Umrechnen.
+:tip: QCalc lässt sich auch mit der Rechner-Taste einer externen Tastatur öffnen oder wenn eine andere App „den Rechner“ öffnet. Fragt Android, welche App verwendet werden soll, wählen Sie QCalc. (Android hat keine Einstellung für einen Standardrechner.)
 
 ## about | Über diese App und Datenschutz
 :what: [[About this app]] zeigt die Version, den Datenschutz, die Lizenzen und Links zum Quellcode.

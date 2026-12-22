@@ -28,6 +28,15 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 :tip: Toca un resultado del historial: entra en el campo de entrada, en la posición del cursor ([Insertar un resultado con un toque](#tap-insert)).
 :mistake: La letra x es una variable, no «por». Multiplica con la tecla × (o *).
 
+## new-2-2-1 | Novedades de la 2.2.1
+QCalc 2.2.1 empieza en grados en un teléfono nuevo y usa el valor exacto aunque el resultado se muestre redondeado.
+- **Grados desde el principio**: en un teléfono donde se usa QCalc por primera vez, la unidad de ángulo son los grados (DEG). Un teléfono con ajustes o historial anteriores conserva su unidad. En radianes, una línea bajo el resultado lo avisa cuando se calcula `sin(30)` y similares ([Escribir una expresión](#typing)).
+- **Abrir como calculadora**: puedes elegir QCalc para la tecla de calculadora de un teclado externo y para «abrir la calculadora» en otra app ([Widget, mosaico y accesos directos](#widget)).
+- **M+ y M−** suman y restan el valor exacto, también cuando el resultado se muestra redondeado ([Teclas de memoria (M+ M− MR MC)](#memory-keys)).
+- **La estadística y las gráficas** toman el valor de una línea del historial, no su resultado redondeado ([Sumar líneas](#select-sum)).
+- **Al editar una línea** se recalculan también las líneas que la usan en una forma como x² o ans² ([Editar una línea del historial](#edit-line)).
+- **Cálculo simbólico** (Giac): del cálculo anterior no queda nada para el siguiente, ni valores ni ajustes ([Derivadas, integrales, límites, sumas](#calculus)).
+
 ## new-2-2 | Novedades de la 2.2
 QCalc 2.2 lee más signos de las matemáticas tal como los escriben los libros de texto, y dice cómo leyó una expresión cuando las calculadoras la leen de formas distintas.
 - **Signos de los libros de texto**: se calculan `≦` y `≧`, `₅C₂`, `₅P₂` y `₃H₂`, `log₂ 8`, `∜16`, `‖v‖` y `ℯ`. Las letras griegas minúsculas, salvo π (α, β, θ, σ…), son letras, como en un libro de texto; las constantes tienen sus nombres (`fine_structure`, `golden`) ([Cómo se leen las expresiones](#reading)).
@@ -204,6 +213,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :step: Las unidades y monedas se escriben por su nombre (`5 km`, `100 USD`). Para convertir, usa «to» (`5 km to mi`).
 :step: Pulsa [[!=]] para calcular.
 :example: `2^10` → `= 1024`, `5!` → `= 120`, `sin(30°)` → `= 1/2`
+:tip: RAD o DEG, arriba, es la unidad de ángulo: `sin(30)` es 1/2 en grados y ≈ −0.988 en radianes. En radianes, una línea bajo el resultado lo avisa con los ángulos habituales en grados (15, 30, 45 … 360). Para usar grados, toca RAD o escribe `sin(30°)`, que se calcula en grados con cualquiera de los dos.
 :tip: «in» entre un valor y una unidad es la pulgada, como lo lee el motor: `5 km in m` es 5 km × 1 in × 1 m = 127 m³. Una línea bajo la respuesta lo dice y ofrece `5 km to m`; un toque lo pone en el campo. Para convertir, escriba «to».
 :tip: Un operador de más, como en `2+*3`, se omite y se dice bajo la respuesta (calculado como 2 + 3); la línea del historial guarda una marca.
 :tip: ÷ × + y similares en un campo vacío continúan desde el último resultado, «ans».
@@ -285,7 +295,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :step: Cambia la expresión y pulsa [[!=]]. La línea recibe la nueva expresión y el nuevo resultado en el mismo lugar. ★ y la nota corta se mantienen, y el menú ⋯ muestra la hora del cambio junto a la hora de la línea.
 :step: Mientras escribes, la línea muestra en su lugar la expresión y su nuevo resultado, y debajo, en letra pequeña y gris, la línea como era («Antes: …»). Una línea se puede editar en la propia línea o en el campo de abajo: toca la expresión en la línea para poner allí el cursor; las teclas, ◀ ▶, ⌫, ⌨, pegar y tocar otros resultados funcionan allí. Toca el campo para seguir escribiendo en él. Lo que se escribe en uno aparece al momento en el otro. El historial solo cambia al pulsar [[!=]].
 :step: Durante unos segundos aparecen «[[Edited]]» y [[Undo]]. [[Undo]] devuelve la expresión y el resultado de antes.
-:step: Si las líneas de abajo usan el resultado de esta línea (ans o #12) o una variable que define, la app pregunta si calcularlas de nuevo («También las 2 líneas de abajo») o [[Only this line]]. Las líneas recalculadas se iluminan un momento, y [[Undo]] las devuelve también. Con [[Only this line]], las líneas de abajo reciben una nota de que su resultado puede estar desactualizado. [[Cancel]] no cambia nada: la nueva expresión se queda en el campo y sigues editando.
+:step: Si las líneas de abajo usan el resultado de esta línea (ans o #12) o una variable que define, la app pregunta si calcularlas de nuevo («También las 2 líneas de abajo») o [[Only this line]]. Las líneas recalculadas se iluminan un momento, y [[Undo]] las devuelve también. Con [[Only this line]], las líneas de abajo reciben una nota de que su resultado puede estar desactualizado. [[Cancel]] no cambia nada: la nueva expresión se queda en el campo y sigues editando. También cuentan las que usan la variable o ans con una potencia (x², ans²).
 :step: Para calcularla como una línea nueva abajo, pulsa [[As a new line]] en la banda y luego [[!=]]. [[Cancel]] en la banda, AC, el botón Atrás o Esc dejan de editar sin cambiar nada (la pista de la primera vez también lo dice).
 :tip: Una línea guarda la unidad de ángulo (grados, radianes) con que se calculó. Al editarla, al recalcular las líneas de abajo y con otras cifras se usa esa unidad, y la banda lo indica. Las líneas calculadas antes de la 1.16 usan la unidad de ahora; con una función de ángulos la banda lo indica.
 :tip: Los demás ajustes (base y similares) son los de ahora. Una línea calculada en otra base lo indica en la banda y recibe la base de ahora.
@@ -324,7 +334,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :step: La suma y el promedio aparecen abajo, con su unidad si las unidades coinciden. Las líneas mostradas como decimales suman un decimal. [[Copy]] copia las líneas (sin separadores de miles).
 :step: [[Copy as a table]] copia las expresiones y los resultados de las líneas elegidas en dos columnas, separadas por un tabulador: pegadas en una hoja de cálculo, forman una columna de expresiones y otra de resultados.
 :step: En [[Copy as a table]] puedes elegir «Expresión y resultado (2 columnas)» o «Solo los resultados (1 columna)»; la última elegida sale primero.
-:step: El ⋯ de la barra lleva las respuestas de las líneas elegidas a [[See them in the statistics (the answers as data)]] (una columna de datos, con un histograma), [[Draw them in a graph (the number of each line and its answer)]] (dos líneas o más: el número de la línea en horizontal, la respuesta en vertical) o [[Send them to the calculation notes]] (línea a línea; una línea que usa ans o #12 envía su respuesta). La estadística y la gráfica usan los números sin su unidad (si las unidades no coinciden, se dice por qué). [[Text size]] para las líneas elegidas también está ahí.
+:step: El ⋯ de la barra lleva las respuestas de las líneas elegidas a [[See them in the statistics (the answers as data)]] (una columna de datos, con un histograma), [[Draw them in a graph (the number of each line and its answer)]] (dos líneas o más: el número de la línea en horizontal, la respuesta en vertical) o [[Send them to the calculation notes]] (línea a línea; una línea que usa ans o #12 envía su respuesta). La estadística y la gráfica usan los números sin su unidad (si las unidades no coinciden, se dice por qué). [[Text size]] para las líneas elegidas también está ahí. Cada línea envía su valor, no el resultado redondeado: un decimal con todos sus dígitos, una fracción o una raíz (1/7, √2) con 20 dígitos, o con la precisión elegida si es mayor.
 :tip: [[Copy as a table]] es gratis. Guardar todo el historial como archivo CSV ([Exportar el historial](#export)) es una función de QCalc Pro.
 :mistake: No se pueden sumar líneas con unidades distintas (m y kg); se muestra el motivo.
 :step: En el ⋯ de la barra, [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] pone la suma de las líneas elegidas en el campo como #3 + #4 + …. Después de [[!=]], al editar una de esas líneas se puede calcular la suma de nuevo.
@@ -344,6 +354,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :step: Abre [[More settings]] en [[Settings]] y activa [[Show the memory keys (M+ M− MR MC)]].
 :step: Con un resultado en pantalla, M+ lo suma a la memoria y M− lo resta.
 :step: MR pone la memoria en el campo de entrada; MC la borra.
+:tip: M+ y M− usan el valor exacto, no el resultado redondeado: aunque 1/7 se muestre como 0.1429, M+ guarda 1/7, y MR × 7 da 1.
 
 # keys | Teclas y ayudas para escribir
 
@@ -900,10 +911,12 @@ Las fórmulas:
 :step: El resultado aparece abajo; [[!=]] lo guarda en el historial.
 :shot: form | El formulario de una integral
 :example: ∫ x² sin(x) dx de 0 a π → `= π² − 4`, debajo `≈ 5.869 604 401 089 36`
+:note: Los ejemplos con sin de esta página están en radianes. En grados (DEG), x cuenta como grados y π/180 aparece en los resultados: la derivada de sin(x) es entonces π cos(x)/180. Toca la unidad de ángulo de arriba hasta que muestre RAD.
 :tip: Un límite puede ser [[Both sides]], [[From the right (+)]] o [[From the left (−)]].
 :step: taylor ([[Taylor series]]) en la página [[Calculus]] toma una función f(x), un centro a (0 al principio) y un grado n (5 al principio, hasta 20) y da el polinomio de Taylor desde el grado más bajo, como `x − x³/6 + x⁵/120 + O(x⁶)`. Los coeficientes quedan exactos cuando se puede (fracciones, √, π). También funciona escribir `taylor(sin(x), x, 0, 5)` en el campo de entrada.
 :step: [[Compare in a graph]] dibuja la función y su polinomio de Taylor juntos en la gráfica 2D.
 :tip: Si la función o una derivada no tiene un valor finito en el centro (√x o 1/x en x = 0), la app lo indica; un valor dado por un límite, como sin(x)/x en x = 0, funciona. Si tarda, prueba un grado menor.
+:tip: El cálculo simbólico (Giac) con sin, cos y similares, como `laplace(sin(t), t, s)`, solo funciona en radianes; en grados, la app lo dice. Cada cálculo empieza de cero: no quedan valores ni ajustes del anterior.
 
 ## equations | Ecuaciones
 :what: Resuelve ecuaciones y sistemas de ecuaciones.
@@ -1319,7 +1332,7 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 ## settings | Ajustes
 :what: Los ajustes más usados están arriba; los que casi nadie cambia, en [[More settings]]. Un cambio se aplica al momento.
 | Ajuste | Qué cambia |
-| [[Angle unit]] | Radianes, grados, gradianes |
+| [[Angle unit]] | Radianes, grados, gradianes. Grados al principio en un teléfono donde se usa QCalc por primera vez |
 | [[Exact or approximate]] | Automático, siempre exacto, siempre aproximado |
 | [[Number format]] | El separador decimal y los grupos de cifras ([Formato de números](#number-format)) |
 | [[Fractions]] | Automático, decimal, fracción, fracción mixta |
@@ -1406,6 +1419,7 @@ Si la copia de seguridad del teléfono está activada, los datos de QCalc (el hi
 :step: Elige el widget o el mosaico y sigue la pantalla.
 :step: Mantén pulsado el icono para los accesos directos [[New calculation]], [[Tools]] y [[Convert]].
 :tip: El widget muestra el último resultado y botones para calcular, herramientas y convertir.
+:tip: QCalc también puede abrirse con la tecla de calculadora de un teclado externo o cuando otra app abre «la calculadora». Si Android pregunta qué app usar, elige QCalc. (Android no tiene un ajuste para la calculadora predeterminada.)
 
 ## about | Acerca de esta app y privacidad
 :what: [[About this app]] muestra la versión, la privacidad, las licencias y enlaces al código fuente.

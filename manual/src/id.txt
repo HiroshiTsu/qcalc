@@ -28,6 +28,15 @@ QCalc adalah kalkulator tempat Anda mengetik ekspresi seperti menuliskannya di k
 :tip: Ketuk jawaban di riwayat: jawaban itu masuk ke kolom input di posisi kursor ([Ketuk untuk menyisipkan hasil](#tap-insert)).
 :mistake: Huruf x adalah variabel, bukan “kali”. Kalikan dengan tombol × (atau *).
 
+## new-2-2-1 | Yang baru di 2.2.1
+QCalc 2.2.1 mulai dengan derajat di ponsel baru, dan memakai nilai yang tepat meskipun jawabannya ditampilkan dibulatkan.
+- **Derajat sejak awal**: di ponsel yang baru pertama kali memakai QCalc, satuan sudutnya derajat (DEG). Ponsel yang sudah punya setelan atau riwayat tetap memakai satuannya. Dalam radian, sebuah baris di bawah jawaban memberi tahu bila `sin(30)` dan sejenisnya dihitung ([Mengetik ekspresi](#typing)).
+- **Dibuka sebagai kalkulator**: QCalc bisa dipilih untuk tombol kalkulator di keyboard eksternal dan untuk “buka kalkulator” di aplikasi lain ([Widget, ubin, dan pintasan](#widget)).
+- **M+ dan M−** menambah dan mengurangi dengan nilai yang tepat, juga saat jawabannya ditampilkan dibulatkan ([Tombol memori (M+ M− MR MC)](#memory-keys)).
+- **Statistik dan grafik** mengambil nilai baris riwayat, bukan jawabannya yang dibulatkan ([Menjumlahkan baris](#select-sum)).
+- **Mengedit baris** juga menghitung ulang baris yang memakainya dalam bentuk seperti x² atau ans² ([Mengedit baris riwayat](#edit-line)).
+- **Perhitungan simbolik** (Giac): tidak ada sisa dari perhitungan sebelumnya untuk yang berikutnya, baik nilai maupun setelan ([Turunan, integral, limit, jumlah](#calculus)).
+
 ## new-2-2 | Yang baru di 2.2
 QCalc 2.2 membaca lebih banyak tanda matematika seperti yang ditulis buku pelajaran, dan menunjukkan cara sebuah ekspresi dibaca bila kalkulator berbeda-beda membacanya.
 - **Tanda buku pelajaran**: `≦` dan `≧`, `₅C₂`, `₅P₂` dan `₃H₂`, `log₂ 8`, `∜16`, `‖v‖`, dan `ℯ` dihitung. Huruf Yunani kecil kecuali π (α, β, θ, σ …) adalah huruf, seperti di buku pelajaran; konstanta punya namanya (`fine_structure`, `golden`) ([Cara ekspresi dibaca](#reading)).
@@ -204,6 +213,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Tulis satuan dan mata uang dengan namanya (`5 km`, `100 USD`). Konversi dengan “to” (`5 km to mi`).
 :step: Tekan [[!=]] untuk menghitung.
 :example: `2^10` → `= 1024`, `5!` → `= 120`, `sin(30°)` → `= 1/2`
+:tip: RAD atau DEG di bagian atas adalah satuan sudut: `sin(30)` adalah 1/2 dalam derajat dan ≈ −0,988 dalam radian. Dalam radian, sebuah baris di bawah jawaban memberi tahu untuk sudut yang lazim dalam derajat (15, 30, 45 … 360). Untuk derajat, ketuk RAD, atau tulis `sin(30°)`, yang dihitung dalam derajat pada kedua setelan.
 :tip: “in” di antara nilai dan satuan adalah inci, sesuai cara mesin membacanya: `5 km in m` adalah 5 km × 1 in × 1 m = 127 m³. Satu baris di bawah jawaban mengatakannya dan menawarkan `5 km to m`; ketuk untuk memasukkannya ke kolom. Untuk konversi, tulis “to”.
 :tip: Operator yang berlebih, seperti dalam `2+*3`, diabaikan dan disebutkan di bawah jawaban (dihitung sebagai 2 + 3); baris riwayat menyimpan tanda.
 :tip: ÷ × + dan sejenisnya di kolom input yang kosong melanjutkan dari jawaban terakhir, “ans”.
@@ -285,7 +295,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Ubah ekspresi lalu tekan [[!=]]. Baris mendapat ekspresi dan jawaban baru di tempat yang sama. ★ dan catatan singkat tetap ada, dan menu ⋯ menampilkan waktu perubahan di samping waktu baris itu.
 :step: Selama Anda mengetik, baris menampilkan ekspresi dan jawaban barunya di tempatnya, dengan baris semula dalam huruf abu-abu kecil di bawahnya (“Sebelumnya: …”). Baris bisa diedit di baris itu sendiri atau di kolom di bawah: ketuk ekspresi di baris untuk menaruh kursor di sana, dan tombol, ◀ ▶, ⌫, ⌨, menempel, serta ketukan pada jawaban lain bekerja di sana; ketuk kolom untuk melanjutkan mengetik di sana. Yang diketik di satu tempat langsung tampil di tempat lain. Riwayat sendiri baru berubah saat Anda menekan [[!=]].
 :step: “[[Edited]]” dan [[Undo]] tampil selama beberapa detik. [[Undo]] mengembalikan ekspresi dan jawaban seperti semula.
-:step: Jika baris di bawahnya memakai jawaban baris ini (ans atau #12) atau variabel yang didefinisikannya, aplikasi menanyakan apakah baris-baris itu dihitung ulang (“Juga 2 baris di bawah”) atau [[Only this line]]. Baris yang dihitung ulang berkedip sebentar, dan [[Undo]] juga mengembalikannya. Dengan [[Only this line]], baris di bawahnya mendapat catatan bahwa jawabannya mungkin sudah tidak sesuai. [[Cancel]] tidak mengubah apa pun: ekspresi baru tetap di kolom dan Anda lanjut mengedit.
+:step: Jika baris di bawahnya memakai jawaban baris ini (ans atau #12) atau variabel yang didefinisikannya, aplikasi menanyakan apakah baris-baris itu dihitung ulang (“Juga 2 baris di bawah”) atau [[Only this line]]. Baris yang dihitung ulang berkedip sebentar, dan [[Undo]] juga mengembalikannya. Dengan [[Only this line]], baris di bawahnya mendapat catatan bahwa jawabannya mungkin sudah tidak sesuai. [[Cancel]] tidak mengubah apa pun: ekspresi baru tetap di kolom dan Anda lanjut mengedit. Variabel atau ans dengan pangkat (x², ans²) juga dihitung sebagai dipakai.
 :step: Untuk menghitungnya sebagai baris baru di bawah, tekan [[As a new line]] di pita, lalu [[!=]]. [[Cancel]] di pita, AC, tombol kembali, atau Esc menghentikan pengeditan tanpa mengubah apa pun (tips saat pertama kali juga menyebutkannya).
 :tip: Baris tetap memakai satuan sudut (derajat, radian) saat ia dihitung. Pengeditan, penghitungan ulang baris di bawahnya, dan jumlah digit lain memakai satuan itu, dan pita memberitahukannya. Baris yang dihitung sebelum 1.16 memakai satuan yang disetel sekarang; dengan fungsi sudut, pita memberitahukannya.
 :tip: Setelan lain (basis dan sejenisnya) adalah setelan saat ini. Baris yang dihitung dalam basis lain memberitahukannya di pita dan memakai basis saat ini.
@@ -324,7 +334,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Jumlah dan rata-rata tampil di bawah, beserta satuannya jika satuannya sama. Baris yang tampil sebagai desimal menghasilkan jumlah desimal. [[Copy]] menyalin baris-baris itu (tanpa pemisah ribuan).
 :step: [[Copy as a table]] menyalin ekspresi dan jawaban baris terpilih dalam dua kolom, dipisah tab: jika ditempel di spreadsheet, keduanya menjadi kolom ekspresi dan kolom jawaban.
 :step: [[Copy as a table]] memungkinkan Anda memilih “Ekspresi dan hasil (2 kolom)” atau “Hanya hasil (1 kolom)”; pilihan terakhir tampil paling atas.
-:step: ⋯ di bilah membawa jawaban baris terpilih ke [[See them in the statistics (the answers as data)]] (satu kolom data, dengan histogram), [[Draw them in a graph (the number of each line and its answer)]] (dua baris atau lebih: nomor baris mendatar, jawaban tegak), atau [[Send them to the calculation notes]] (baris demi baris; baris yang memakai ans atau #12 mengirim jawabannya). Statistik dan grafik mengambil angkanya tanpa satuan (jika satuannya berbeda, alasannya ditampilkan). [[Text size]] untuk baris terpilih juga ada di sana.
+:step: ⋯ di bilah membawa jawaban baris terpilih ke [[See them in the statistics (the answers as data)]] (satu kolom data, dengan histogram), [[Draw them in a graph (the number of each line and its answer)]] (dua baris atau lebih: nomor baris mendatar, jawaban tegak), atau [[Send them to the calculation notes]] (baris demi baris; baris yang memakai ans atau #12 mengirim jawabannya). Statistik dan grafik mengambil angkanya tanpa satuan (jika satuannya berbeda, alasannya ditampilkan). [[Text size]] untuk baris terpilih juga ada di sana. Setiap baris mengirim nilainya, bukan jawaban yang dibulatkan: desimal dengan semua angkanya, pecahan atau akar (1/7, √2) dengan 20 angka, atau dengan presisi yang disetel bila lebih tinggi.
 :tip: [[Copy as a table]] gratis. Menyimpan seluruh riwayat sebagai file CSV ([Mengekspor riwayat](#export)) adalah fitur QCalc Pro.
 :mistake: Baris dengan satuan berbeda (m dan kg) tidak bisa dijumlahkan; alasannya ditampilkan.
 :step: Di ⋯ pada bilah, [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] memasukkan jumlah baris yang dipilih ke kolom sebagai #3 + #4 + …. Setelah [[!=]], jika salah satu baris itu diedit, jumlahnya dapat dihitung ulang.
@@ -344,6 +354,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Buka [[More settings]] di [[Settings]] dan nyalakan [[Show the memory keys (M+ M− MR MC)]].
 :step: Saat jawaban tampil, M+ menambahkannya ke memori dan M− menguranginya.
 :step: MR menaruh isi memori di kolom input; MC menghapusnya.
+:tip: M+ dan M− memakai nilai yang tepat, bukan jawaban yang dibulatkan: meskipun 1/7 ditampilkan sebagai 0,1429, M+ menyimpan 1/7, dan MR × 7 menghasilkan 1.
 
 # keys | Tombol dan bantuan mengetik
 
@@ -900,10 +911,12 @@ Rumus-rumusnya:
 :step: Jawabannya tampil di bawah; [[!=]] menyimpannya di riwayat.
 :shot: form | Formulir integral
 :example: ∫ x² sin(x) dx dari 0 sampai π → `= π² − 4`, lalu `≈ 5,869 604 401 089 36`
+:note: Contoh dengan sin di halaman ini memakai radian. Dalam derajat (DEG), x dihitung sebagai derajat dan π/180 masuk ke jawabannya: turunan sin(x) menjadi π cos(x)/180. Ketuk satuan sudut di bagian atas sampai muncul RAD.
 :tip: Limit bisa [[Both sides]], [[From the right (+)]], atau [[From the left (−)]].
 :step: taylor ([[Taylor series]]) di halaman [[Calculus]] menerima fungsi f(x), pusat a (awalnya 0), dan derajat n (awalnya 5, sampai 20) lalu memberikan polinomial Taylor dari derajat terendah ke atas, seperti `x − x³/6 + x⁵/120 + O(x⁶)`. Koefisiennya tetap eksak bila memungkinkan (pecahan, √, π). `taylor(sin(x); x; 0; 5)` yang diketik di kolom input juga bisa.
 :step: [[Compare in a graph]] menggambar fungsi dan polinomial Taylor-nya bersama di grafik 2D.
 :tip: Jika fungsi atau turunannya tidak punya nilai berhingga di pusat (√x atau 1/x di x = 0), aplikasi memberitahukannya; nilai yang diberikan limit, seperti sin(x)/x di x = 0, bisa dipakai. Jika terlalu lama, coba derajat yang lebih rendah.
+:tip: Perhitungan simbolik (Giac) dengan sin, cos, dan sejenisnya, seperti `laplace(sin(t), t, s)`, hanya bekerja dalam radian; dalam derajat, aplikasi memberi tahu. Setiap perhitungan mulai dari awal: tidak ada nilai atau setelan yang tersisa dari yang sebelumnya.
 
 ## equations | Persamaan
 :what: Menyelesaikan persamaan dan sistem persamaan.
@@ -1320,7 +1333,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :what: Setelan yang paling sering dipakai ada di atas; yang hampir tidak pernah diubah orang ada di [[More settings]]. Perubahan langsung berlaku.
 :shot: settings | Setelan
 | Setelan | Yang diubah |
-| [[Angle unit]] | Radian, derajat, gradian |
+| [[Angle unit]] | Radian, derajat, gradian. Awalnya derajat di ponsel yang baru pertama kali memakai QCalc |
 | [[Exact or approximate]] | Otomatis, selalu eksak, selalu perkiraan |
 | [[Number format]] | Tanda desimal dan kelompok digit ([Format angka](#number-format)) |
 | [[Fractions]] | Otomatis, desimal, pecahan, pecahan campuran |
@@ -1406,6 +1419,7 @@ Jika cadangan ponsel menyala, data QCalc (riwayat, catatan perhitungan, setelan,
 :step: Pilih widget atau ubin, lalu ikuti petunjuk di layar.
 :step: Sentuh lama ikonnya untuk pintasan [[New calculation]], [[Tools]], dan [[Convert]].
 :tip: Widget menampilkan jawaban terakhir serta tombol Hitung, Alat, dan Konversi.
+:tip: QCalc juga bisa dibuka dengan tombol kalkulator di keyboard eksternal, atau saat aplikasi lain membuka “kalkulator”. Jika Android menanyakan aplikasi yang dipakai, pilih QCalc. (Android tidak punya setelan untuk kalkulator bawaan.)
 
 ## about | Tentang aplikasi ini dan privasi
 :what: [[About this app]] menampilkan versi, catatan privasi, lisensi, dan tautan ke kode sumber.
