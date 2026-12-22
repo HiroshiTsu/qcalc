@@ -110,7 +110,9 @@
         if (!M.gen.current(seq)) return false;
         if (!v.ok || !v.result || v.timeout || (v.messages || []).some((m) => m.type === 'error')) { r.val.textContent = tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); return false; }
         const exact = v.result.split(' ≈ ')[0].split(' = ')[0].trim(), dec = numberPart(v.result).replace(/-/g, '−');
-        let text = '= ' + exact + ' ' + u + '³';
+        // ((2.2.1, GR-22) a value the engine gives by its digits alone (14.5/3): "≈", and the expression itself for the input field, not those digits)
+        const about = !!v.approx && v.result.indexOf(' ≈ ') < 0;
+        let text = (about ? '≈ ' : '= ') + exact + ' ' + u + '³';
         if (dec !== exact) text += (v.result.indexOf(' ≈ ') >= 0 || v.approx ? ' ≈ ' : ' = ') + dec + ' ' + u + '³';
         for (const to of (u === 'm' ? [] : ['m^3']).concat(['L'])) {
           const c = await Bridge.send('calc', { expr: `${withUnit} to ${to}`, opts: iOpts({ approx: 'approx', precision: digitsPrecision('sections', digitsAuto('sections')) }), timeout: 3000 });
@@ -120,7 +122,7 @@
         }
         // (as plain text: the math notation would put the unit into the fraction; BG13: in the number format)
         r.val.textContent = valueShown(text, 'sections');
-        r.result = valueShown(text, 'sections'); r.expr = withUnit.replace(`(${e})`, '(' + exact + ')');
+        r.result = valueShown(text, 'sections'); r.expr = about ? withUnit : withUnit.replace(`(${e})`, '(' + exact + ')');
         return true;
       };
       const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: await numValue(s) } : null; };
