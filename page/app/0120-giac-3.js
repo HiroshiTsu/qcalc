@@ -710,11 +710,23 @@
   // ((2.2.1, fix/next-value-221, NK-1) the value of a row shown with the settings of the calculator (the notes) or rounded (the converter), for #n: the
   // form the engine gives a line after = (√(2), 1/7), whatever is shown. Until then #n was the text shown: in base 2 the notes' 10 was
   // "0000 1010", read as 1010, and √2 with 1 decimal place was 1.4. x: { ask: the expression ('': not asked), base: that of the text shown (that of
-  // the settings when left out), rounded: the text shown is not the whole value, opts }
-  async function askExact(x) {
+  // the settings when left out), rounded: the text shown is not the whole value, opts; near: ((2.2.1, D-130) the graphs, the shapes and the solids,
+  // whose value may be worked out on the page another way than expr says (its own angle, the drawn points): taken only when the number shown
+  // is of it, to a unit of its last digit; else the number shown, as until then }. text: what is kept, in the engine's form
+  async function askExact(x, text) {
     const now = engineOpts.shown(), r = x.ask ? await lineAgain(x.ask, engineOpts.value({ fraction: 'auto' }, x.opts || {}), 4000) : null;
     const input = r && r.ok && !r.timeout && !r.deferred && typeof r.input === 'string' && !hasAns(r.input) ? r.input : '';
+    if (x.near) return { input: input && await sameAsShown(input, text) ? input : '', asked: true, base: 10, rounded: false, exact: !approxDecimal(input, r && r.approx), dec: false };
     return { input, asked: true, base: x.base || now.base, rounded: !!x.rounded, exact: !!input && !approxDecimal(input, r.approx), dec: !!approxDecimal(input, true) };
+  }
+  // whether the number shown (the last of "= 9π/100 m² ≈ 0.282743 m²"; the words in brackets after it left out) is the value, to a unit of its last digit
+  async function sameAsShown(value, text) {
+    const t = String(text).split(/(?:^|\s)[=≈]\s/).pop().replace(/[\u202f\u2009]/g, '').replace(/\s*[(（][^()（）]*[)）]$/, '').trim();
+    const m = /^([−-]?\d+(?:\.(\d+))?)(?:E([−-]?\d+))?(?![\d.])([^\d+*/^(]*)$/.exec(t);
+    if (!m) return !/\d\.\d/.test(t); // (an exact form: 4440π mm³)
+    const e = (m[3] || '0').replace('−', '-'), unit = m[4].trim();
+    const r = await lineAgain(`abs((${value}) − (${t})) ≤ 1.01 × 10^(${e} − ${(m[2] || '').length}) ${unit}`, engineOpts.value({ approx: 'approx', precision: 30 }), 3000);
+    return !!r && r.ok && !r.timeout && /^(true|1)$/.test(String(r.result).trim());
   }
   // ((HL-1) whether the decimal of line h is exact: a line worked out here (h.prec), ≈, whose value is a decimal other than the one shown (shown
   // whole and ≈, it is approximate); its expression asked again with nothing of the display. The lines it uses first (an exact one of them had its ±)

@@ -593,6 +593,17 @@ function results() {
   })(sf);
   return out;
 }
+// ((2.2.1, fix/full-value-221, D-130) asShown: an answer kept in the history whose number shown is its value, value: { asShown: '<why>' }: a price
+// rounded as its purpose, the fuel economy (2 decimals, worked out on the page), a formula with its significant figures. The count only goes down
+function asShown() {
+  const { sf } = parse(FILE);
+  const out = [];
+  (function walk(n) {
+    if (ts.isPropertyAssignment(n) && n.name.getText(sf) === 'asShown') out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.getText(sf).slice(0, 90) + ' in ' + ownerName(n, sf) });
+    ts.forEachChild(n, walk);
+  })(sf);
+  return out;
+}
 // ((2.2.1, refactor/engine-opts-221, D-126) bareOpts: a request does not say what its answer is for. 0. In app.js: engineOpts() itself (only
 // engineOpts.value, .tool and .shown may use it, 0060), and { expr, …, opts: engineOpts.shown(…) }, an answer rounded by "Maximum decimal places",
 // without "// shown-only: <why>" on the line: its answer is only read on the screen, or it is the line itself
@@ -819,7 +830,7 @@ const javaClock = () => javaFind(/\bSystem\s*\.\s*currentTimeMillis\b/g, /\/\/\s
 // under (app.js when none).
 // ((2.2.1, T8 of appendix D) the kinds counted in every script of QCalc's own, one count for each file: the limit of a script is its count
 // of 12-22 (ab9aecb1), made to go down as its faults are taken out; a new script starts at 0
-const SPREAD = [['latest', handSeq], ['clock', rawTime], ['engine', rawAsks], ['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['numCompare', numCompare], ['exprRegex', exprRegex], ['looseOpts', looseOpts], ['results', results], ['mixedOpts', mixedOpts], ['bareOpts', bareOpts]];
+const SPREAD = [['latest', handSeq], ['clock', rawTime], ['engine', rawAsks], ['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['numCompare', numCompare], ['exprRegex', exprRegex], ['looseOpts', looseOpts], ['results', results], ['mixedOpts', mixedOpts], ['bareOpts', bareOpts], ['asShown', asShown]];
 const APP_KINDS = [['rowLists', rowLists], ['testTree', testTree, 'tests'], ['javaCatches', javaCatches, 'java'], ['javaClock', javaClock, 'java']];
 const KINDS = ['numbers', 'syntax', 'shared', 'stores'].concat(SPREAD.map(([k]) => k), APP_KINDS.map(([k]) => k), ['testTexts', 'texts', 'orphans', 'tools']);
 // (kinds that must be 0 everywhere; tools: written to the limits file never, as before)
