@@ -53,3 +53,4 @@ handoff/plan/one-parser-221.md の G。同じ式を、画面の道の全部（fo
 - 式の集まり（`shadow-texts.cjs`）：decided、手で書いた 683 の式（単位・換算・where・行列・日付・論理・16 進・関数・打ちかけなど）とその小数点「,」版、800 の問題、説明書 10 言語、記号の辞書、アプリの中の例、2.1.1 のキーの式（typed-before の作り方）、式の木（6 種類）。
 - 違いの判定：decided.cjs の値、木の値（mpmath）、手で決めた理由（`shadow-why.json`：`form` 正規表現、`right` は new・old・both、`why`）の順。どれにも当たらない違い（NOT JUDGED）と、新しい道が誤る違いがあれば失敗。前の道も新しい道も断るか注意を出す形は、saidByBoth に数えるだけ。
 - `--other`：木にできない形を、理由ごとに一覧にする。
+- `read-twice.cjs`：木が書いた文字は、出口でもう一度読まれる。2 回目に別の値にならないこと。
