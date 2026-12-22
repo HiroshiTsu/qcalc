@@ -128,7 +128,7 @@ th { background: var(--box); }
 <section class="m-sec" id="new-2-2-1">
 <h3>2.2.1 的新功能</h3>
 <p>QCalc 2.2.1 在第一次使用的手機上以「度」開始；即使結果顯示為四捨五入後的值，後續計算也使用精確值。</p>
-<ul><li><b>照教科書的讀法</b>：<code>sin^2 x</code> 是 (sin x)²，<code>ln²(x)</code> 是 (ln x)²，<code>√5e-2</code> 是 √0.05，<code>50%²</code> 是 1/4。先前的版本可能有不同的讀法而得出錯誤答案。原本得到 24 的 <code>2 gcd(12, 8)</code>，現在是 8。歷史記錄中先前版本的答案不會改變，重要的答案請重新計算（<a href="#reading">式子的讀法</a>）。</li><li><b>一開始就是「度」</b>：第一次使用 QCalc 的手機，角度單位是度（DEG）。已有設定或歷史記錄的手機維持原來的單位。在弧度下計算 <code>sin(30)</code> 等時，結果下方會提醒（<a href="#typing">輸入算式</a>）。</li><li><b>當作計算機打開</b>：外接鍵盤的計算機鍵，或其他 App 的「打開計算機」，都可以選擇 QCalc（<a href="#widget">小工具、圖塊與捷徑</a>）。</li><li><b>M+ 與 M−</b> 即使結果顯示為四捨五入後的值，也以精確值加減（<a href="#memory-keys">記憶鍵（M+ M− MR MC）</a>）。</li><li><b>統計與圖形</b> 使用歷史記錄那一行的值，而不是四捨五入後的結果（<a href="#select-sum">加總多行</a>）。</li><li><b>修改一行時</b>，以 x² 或 ans² 等形式使用它的行也能重新計算（<a href="#edit-line">修改歷史紀錄的一行</a>）。</li><li><b>符號計算</b>（Giac）：前一次計算的值或設定不會留到下一次（<a href="#calculus">微分、積分、極限、總和</a>）。</li></ul>
+<ul><li><b>照教科書的讀法</b>：<code>sin^2 x</code> 是 (sin x)²，<code>ln²(x)</code> 是 (ln x)²，<code>√5e-2</code> 是 √0.05，<code>50%²</code> 是 1/4，<code>√|-16|</code> 是 4。先前的版本可能有不同的讀法而得出錯誤答案。原本得到 24 的 <code>2 gcd(12, 8)</code>，現在是 8。歷史記錄中先前版本的答案不會改變，重要的答案請重新計算（<a href="#reading">式子的讀法</a>）。</li><li><b>一開始就是「度」</b>：第一次使用 QCalc 的手機，角度單位是度（DEG）。已有設定或歷史記錄的手機維持原來的單位。在弧度下計算 <code>sin(30)</code> 等時，結果下方會提醒（<a href="#typing">輸入算式</a>）。</li><li><b>當作計算機打開</b>：外接鍵盤的計算機鍵，或其他 App 的「打開計算機」，都可以選擇 QCalc（<a href="#widget">小工具、圖塊與捷徑</a>）。</li><li><b>M+ 與 M−</b> 即使結果顯示為四捨五入後的值，也以精確值加減（<a href="#memory-keys">記憶鍵（M+ M− MR MC）</a>）。</li><li><b>`#12`、統計與圖形</b> 使用歷史記錄那一行的完整值，而不是四捨五入後的結果（<a href="#select-sum">加總多行</a>）。</li><li><b>修改一行時</b>，以 x² 或 ans² 等形式使用它的行也能重新計算（<a href="#edit-line">修改歷史紀錄的一行</a>）。</li><li><b>符號計算</b>（Giac）：前一次計算的值或設定不會留到下一次（<a href="#calculus">微分、積分、極限、總和</a>）。</li></ul>
 </section>
 <section class="m-sec" id="new-2-2">
 <h3>2.2 的新功能</h3>
@@ -246,7 +246,7 @@ th { background: var(--box); }
 <section class="m-sec" id="reading">
 <h3>式子的讀法</h3>
 <p class="m-what"><span class="m-lbl">可以做什麼</span> 各種計算機讀法不同的式子，QCalc 依下列規則讀取。讀法會以小字顯示在輸入欄上方（計算引擎的讀法）與答案下方。</p>
-<ul><li><b>log</b>：沒有底數的 <code>log(x)</code> 是自然對數 ln（高中數學與大學教科書的寫法）。常用對數是函數頁的 log₁₀ 鍵、<code>lg(x)</code> 或 <code>log₁₀(x)</code>；以 2 為底的對數是 <code>lb(x)</code> 或 <code>log₂ x</code>。數字後的 lb 是磅：<code>5 lb to kg</code>。</li><li><b>除法與省略符號的乘法</b>：<code>6 ÷ 2(1 + 2)</code> 是 1，讀成 6 ÷ (2(1 + 2))：數字與括號之間省略的乘法先算，並會出現提醒。只有除法不加空格、後面接空格時，如 <code>6÷2 (1+2)</code>，才由左至右算成 (6 ÷ 2) × (1 + 2) = 9；÷ 前後有空格的 <code>6 ÷ 2 (1 + 2)</code> 仍是 1。同樣地，<code>1/2π</code> 是 1/(2π)，<code>1/2 π</code> 是 π/2，<code>1 / 2 π</code> 是 1/(2π)。加上括號最確實。</li><li><b>函數的次方、帶指數的數、百分比的次方</b>：<code>sin^2 x</code> 與 <code>sin²(x)</code> 是 (sin x)²，<code>ln²(x)</code> 是 (ln x)²（角度為度時 <code>sin^2 30</code> = 1/4）。只有 <code>sin^-1 x</code> 是反函數 arcsin x。次方寫在最後的 <code>sin x^2</code> 是 sin(x²)。<code>√5e-2</code> 是 √(5 × 10⁻²) = √0.05，<code>2e3²</code> 是 (2 × 10³)² = 4 × 10⁶，<code>50%²</code> 是 (50%)² = 1/4。</li><li><b>希臘小寫字母</b>：π 以外（α、β、γ、θ、σ、φ 等）都是字母（未知數）：<code>α + β</code>、<code>sin(θ)</code>。常數請用名稱輸入，或從常數列表中選擇：精細結構常數 <code>fine_structure</code>、黃金比 <code>golden</code>、歐拉常數 <code>euler</code>、史特凡－波茲曼常數 <code>stefan</code>。設定 <code>α = 0.5</code> 後，α 就是 0.5。單位維持原樣：Ω，以及單位前的 μ（μm、μs）。Σ 與 Π 也維持原樣。括號前的字母是「字母 × 括號」：<code>θ(x)</code> 是 θ × (x)，<code>σ(12)</code> 是 12σ。黑維塞階梯函數、狄拉克 δ、歐拉 φ 函數請用名稱 <code>heaviside(x)</code>、<code>dirac(x)</code>、<code>totient(n)</code>。只有 <code>ζ(s)</code>、<code>ψ(x)</code>、<code>β(a, b)</code>、<code>Γ(x)</code> 當作函數計算（<code>zeta</code>、<code>digamma</code>、<code>beta</code>、<code>gamma</code>）。讀法顯示在答案下方。</li><li><b>0⁰</b>：不計算。0⁰ 沒有確定的值：教科書的 a⁰ = 1 是在 a ≠ 0 時成立，二項式定理等處也有約定取 1。</li><li><b>¬</b>：後面括號中是比較式或邏輯式時，是邏輯的「非」：<code>¬(1 &gt; 2)</code> = 1（真）。在數字前是位元反轉：<code>¬5</code> = −6。含字母的式子（<code>¬p ∨ q</code>）由邏輯工具計算。</li><li><b>書寫用的符號</b>：≈、≒、∀、⊥ 等不能用於計算的符號，會說明理由並停止計算。在引號中（備註）可以寫：<code>1/3 "≈ 0.333"</code>。</li><li><b>教科書的寫法</b>：<code>≦</code>、<code>≧</code> 是 ≤、≥；<code>₅C₂</code>、<code>₅P₂</code>、<code>₃H₂</code> 是組合、排列、重複組合；<code>log₂ 8</code> 是以 2 為底的對數；<code>∜16</code> 是四次方根；<code>‖v‖</code> 是向量的長度；<code>ℯ</code> 是 e。</li></ul>
+<ul><li><b>log</b>：沒有底數的 <code>log(x)</code> 是自然對數 ln（高中數學與大學教科書的寫法）。常用對數是函數頁的 log₁₀ 鍵、<code>lg(x)</code> 或 <code>log₁₀(x)</code>；以 2 為底的對數是 <code>lb(x)</code> 或 <code>log₂ x</code>。數字後的 lb 是磅：<code>5 lb to kg</code>。省略括號時，log 的內容到 + 或 − 之前為止：<code>log x + 1</code> 是 log(x) + 1。</li><li><b>除法與省略符號的乘法</b>：<code>6 ÷ 2(1 + 2)</code> 是 1，讀成 6 ÷ (2(1 + 2))：數字與括號之間省略的乘法先算，並會出現提醒。只有除法不加空格、後面接空格時，如 <code>6÷2 (1+2)</code>，才由左至右算成 (6 ÷ 2) × (1 + 2) = 9；÷ 前後有空格的 <code>6 ÷ 2 (1 + 2)</code> 仍是 1。同樣地，<code>1/2π</code> 是 1/(2π)，<code>1/2 π</code> 是 π/2，<code>1 / 2 π</code> 是 1/(2π)。加上括號最確實。</li><li><b>函數的次方、帶指數的數、百分比的次方</b>：<code>sin^2 x</code> 與 <code>sin²(x)</code> 是 (sin x)²，<code>ln²(x)</code> 是 (ln x)²（角度為度時 <code>sin^2 30</code> = 1/4）。只有 <code>sin^-1 x</code> 是反函數 arcsin x。次方寫在最後的 <code>sin x^2</code> 是 sin(x²)。<code>√5e-2</code> 是 √(5 × 10⁻²) = √0.05，<code>2e3²</code> 是 (2 × 10³)² = 4 × 10⁶，<code>50%²</code> 是 (50%)² = 1/4。</li><li><b>|…|、! 與 %</b>：<code>|…|</code> 是絕對值，緊接在 √、函數或數字之後也一樣：<code>√|-16|</code> = 4、<code>2|-3|+1</code> = 7。只有整數時，<code>5|3</code> 是逐位元的 OR（7）。函數後的 <code>!</code> 是函數值的階乘：<code>sin(0.5)!</code> 是 (sin 0.5)!，<code>sin(0.5!)</code> 是 0.5! 的 sin。兩個數字之間的 % 是除法的餘數：<code>5%3</code> = 2。3 的 5 % 要加上 ×：<code>5% × 3</code> = 0.15。</li><li><b>希臘小寫字母</b>：π 以外（α、β、γ、θ、σ、φ 等）都是字母（未知數）：<code>α + β</code>、<code>sin(θ)</code>。常數請用名稱輸入，或從常數列表中選擇：精細結構常數 <code>fine_structure</code>、黃金比 <code>golden</code>、歐拉常數 <code>euler</code>、史特凡－波茲曼常數 <code>stefan</code>。設定 <code>α = 0.5</code> 後，α 就是 0.5。單位維持原樣：Ω，以及單位前的 μ（μm、μs）。Σ 與 Π 也維持原樣。括號前的字母是「字母 × 括號」：<code>θ(x)</code> 是 θ × (x)，<code>σ(12)</code> 是 12σ。黑維塞階梯函數、狄拉克 δ、歐拉 φ 函數請用名稱 <code>heaviside(x)</code>、<code>dirac(x)</code>、<code>totient(n)</code>。只有 <code>ζ(s)</code>、<code>ψ(x)</code>、<code>β(a, b)</code>、<code>Γ(x)</code> 當作函數計算（<code>zeta</code>、<code>digamma</code>、<code>beta</code>、<code>gamma</code>）。讀法顯示在答案下方。</li><li><b>0⁰</b>：不計算。0⁰ 沒有確定的值：教科書的 a⁰ = 1 是在 a ≠ 0 時成立，二項式定理等處也有約定取 1。</li><li><b>¬</b>：後面括號中是比較式或邏輯式時，是邏輯的「非」：<code>¬(1 &gt; 2)</code> = 1（真）。在數字前是位元反轉：<code>¬5</code> = −6。含字母的式子（<code>¬p ∨ q</code>）由邏輯工具計算。</li><li><b>書寫用的符號</b>：≈、≒、∀、⊥ 等不能用於計算的符號，會說明理由並停止計算。在引號中（備註）可以寫：<code>1/3 "≈ 0.333"</code>。</li><li><b>教科書的寫法</b>：<code>≦</code>、<code>≧</code> 是 ≤、≥；<code>₅C₂</code>、<code>₅P₂</code>、<code>₃H₂</code> 是組合、排列、重複組合；<code>log₂ 8</code> 是以 2 為底的對數；<code>∜16</code> 是四次方根；<code>‖v‖</code> 是向量的長度；<code>ℯ</code> 是 e。</li></ul>
 <div class="m-box m-ex"><div class="m-lbl">例子</div><p><code>6÷2 (1+2)</code> → <code>= 9</code>，下方顯示「6÷2 (1+2)：因為除法後有空格，由左至右算成 (a÷b) × c」</p></div>
 </section>
 <section class="m-sec" id="results">
@@ -274,7 +274,7 @@ th { background: var(--box); }
 <div class="m-steps"><div class="m-lbl">步驟</div><ol><li>打開 <b class="ui">設定</b>。</li><li>在 <b class="ui">數字格式</b> 中選擇 <b class="ui">自動</b>、1,234.5、1.234,5 或 1 234,5。</li><li>輸入和顯示都依照所選的格式。</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">例子</div><p>選 1.234,5 時，二點五寫成 <code>2,5</code>：<code>2,5 + 3,75</code> → <code>= 6,25</code></p></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>小數點是「,」時，函數的引數用「;」分隔：<code>max(1,5; 2)</code>。</p></div>
-<div class="m-box m-mis"><div class="m-lbl">常見錯誤</div><ul><li>小數點是「,」時寫 <code>1.5</code> 會出現錯誤；訊息會顯示正確寫法。</li></ul></div>
+<div class="m-box m-mis"><div class="m-lbl">常見錯誤</div><ul><li>小數點是「,」時寫 <code>1.5</code> 會出現錯誤；訊息會顯示正確寫法。</li><li>在工具中列出多個數字的欄位裡使用千分位。請輸入 <code>1000 2000</code>：那裡的空格用來分隔兩個數字（<code>1 234</code> 是 1 和 234），輸入 <code>1,000 2,000</code> 時，訊息會告訴你該怎麼輸入。</li></ul></div>
 </section>
 </section>
 <section class="m-ch" id="history">
@@ -305,7 +305,7 @@ th { background: var(--box); }
 </section>
 <section class="m-sec" id="hist-refs">
 <h3>歷史紀錄的行號與 #12</h3>
-<p class="m-what"><span class="m-lbl">可以做什麼</span> 歷史紀錄的每一行都有編號（⋯ 下方的小字「#12」）。算式中的 <code>#12</code> 就是第 12 行的結果，和試算表參照儲存格一樣。</p>
+<p class="m-what"><span class="m-lbl">可以做什麼</span> 歷史紀錄的每一行都有編號（⋯ 下方的小字「#12」）。算式中的 <code>#12</code> 就是第 12 行的結果，和試算表參照儲存格一樣。使用的是完整的值，而不是顯示出來的位數：第 12 行的 1/7 顯示為 0.14 時，<code>#12 × 7</code> 仍是 1。從圖形或形狀保留到歷史紀錄的值也一樣。</p>
 <div class="m-steps"><div class="m-lbl">步驟</div><ol><li>在一行的 ⋯ 中選「將 #12 插入運算式（以編號使用這一行）」，輸入欄就會放入 <code>#12</code>。也可以直接輸入 <code>#</code> 和數字。</li><li>輸入時，用到 <code>#12</code> 的結果會顯示在輸入欄下方。</li><li>編號屬於那一行：刪除其他行也不會改變，同一個編號也不會用兩次。</li><li>🕘 中的 <b class="ui">清除全部記錄</b> 會讓編號重新開始：下一行是 #1。立刻按 <b class="ui">復原</b>，舊的行會以原本的編號回來，期間計算的行會接著編號（其中的 #2 也會跟著改）。輸入欄中留下的舊 #12 會變成 #?（該行已不在歷史紀錄中），不會誤用新的行。</li><li>修改第 12 行時，會詢問是否也重新計算下方用到 <code>#12</code> 的行（<a href="#edit-line">修改歷史紀錄的一行</a>）。</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">例子</div><p>第 12 行是 <code>= 250</code>、第 13 行是 <code>= 3</code> 時：<code>#12 × #13</code> → <code>= 750</code></p></div>
 <div class="m-box m-mis"><div class="m-lbl">常見錯誤</div><ul><li>不能使用已刪除的行的編號，或正在修改的行下方的行的編號；會顯示說明。用到的行被刪除時，該行下方會註明。</li></ul></div>
@@ -398,7 +398,7 @@ th { background: var(--box); }
 <div class="m-steps"><div class="m-lbl">步驟</div><ol><li>在 <b class="ui">設定</b> 的 <b class="ui">輸入</b> 開啟 <b class="ui">課本式輸入（MathLive）：照課本的樣子輸入分數、次方和根號</b>。</li><li>用按鍵輸入：長按 ÷ 輸入分數；xʸ 產生指數的方框，√ 產生根號內的方框。</li><li>◀ ▶ 在算式中從一個方框移到另一個方框。</li><li>按 <b class="ui">=</b> 計算。若還有空的方框，訊息會告訴你。</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">例子</div><p>以兩個分數輸入 <code>2/3 + 1/6</code> → <b class="ui">=</b> → <code>= 5/6</code></p></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>課本式輸入用來取代自然顯示（<a href="#natural">自然顯示</a>）。在同一處關閉即可回到單行輸入。</p></div>
-<div class="m-box m-tip"><div class="m-lbl">提示</div><p>有些算式無法畫成課本的樣子，例如用「to」的單位換算（<code>100 °F to °C</code>）、<code>mod</code> 和 <code>|x|</code>：訊息會告訴你。請關閉課本式輸入再輸入。</p></div>
+<div class="m-box m-tip"><div class="m-lbl">提示</div><p>有些算式無法畫成課本的樣子，例如用「to」的單位換算（<code>100 °F to °C</code>）：訊息會告訴你。請關閉課本式輸入再輸入。</p></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>螢幕閱讀器只會用英文讀出課本式輸入的算式（MathLive 本身的朗讀）；下方的輸入欄照舊朗讀。</p></div>
 </section>
 <section class="m-sec" id="programmer">
@@ -876,7 +876,7 @@ th { background: var(--box); }
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>極限可選 <b class="ui">兩側</b>、<b class="ui">從右側（+）</b> 或 <b class="ui">從左側（−）</b>。</p></div>
 <div class="m-steps"><div class="m-lbl">步驟</div><ol><li>在 <b class="ui">微積分</b> 頁的 taylor（<b class="ui">泰勒展開</b>）輸入函數 f(x)、中心 a（預設 0）與次數 n（預設 5，最多 20），會從低次開始列出泰勒多項式，例如 <code>x − x³/6 + x⁵/120 + O(x⁶)</code>。係數盡量以分數或 √、π 的精確值表示。在輸入欄寫 <code>taylor(sin(x), x, 0, 5)</code> 也能計算。</li><li>按 <b class="ui">用圖形比較</b>，會把原函數與泰勒多項式疊在 2D 圖形上。</li></ol></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>函數或導函數在中心的值不是有限值時（例如 √x 或 1/x 在 x = 0），會告知；像 sin(x)/x 在 x = 0 這樣由極限決定的值則可以展開。花太久時間時，請降低次數。</p></div>
-<div class="m-box m-tip"><div class="m-lbl">提示</div><p>含 sin、cos 等的符號計算（Giac，例如 <code>laplace(sin(t), t, s)</code>）只能用弧度；在度時 App 會說明。每次計算都重新開始，不會留下前一次的值或設定。</p></div>
+<div class="m-box m-tip"><div class="m-lbl">提示</div><p>含 sin、cos 等的符號計算（Giac，例如 <code>laplace(sin(t), t, s)</code>）只能用弧度；在度時 App 會說明。每次計算都重新開始，不會留下前一次的值或設定。Giac 本身的指令中，會等待輸入、使用檔案或操作堆疊的（<code>input</code>、<code>DROP</code> 等）無法使用。</p></div>
 </section>
 <section class="m-sec" id="equations">
 <h3>方程式</h3>
@@ -1199,6 +1199,7 @@ th { background: var(--box); }
 <h3>開啟檔案</h3>
 <div class="m-steps"><div class="m-lbl">步驟</div><ol><li>開啟 <b class="ui">工具</b> 的 <b class="ui">CAD 圖面與模型</b>。</li><li>按 <b class="ui">開啟檔案…</b>，在 Android 的檔案選擇畫面選擇檔案（最大 64 MB）。也可以點一下範例試試。</li><li>圖面會顯示在畫面上；模型會在 3D 畫面中開啟。</li></ol></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>檔案只在手機上讀取，只在工具顯示期間放在記憶體中，不會傳送到任何地方。</p></div>
+<div class="m-box m-tip"><div class="m-lbl">提示</div><p>檔案中有、但無法讀取或繪製的內容，會顯示在檔案名稱下方：未繪製的圖形種類、檔案中沒有的零件、無法讀取的數值，以及中途結束的檔案。</p></div>
 <div class="m-box m-mis"><div class="m-lbl">常見錯誤</div><ul><li>無法讀取 DWG：請先在 CAD 軟體中存成 DXF。</li></ul></div>
 </section>
 <section class="m-sec" id="cad-2d">

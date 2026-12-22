@@ -30,11 +30,11 @@ QCalc ist ein Rechner, in den du einen Ausdruck so eingibst, wie du ihn auf Papi
 
 ## new-2-2-1 | Neu in 2.2.1
 QCalc 2.2.1 beginnt auf einem neuen Gerät in Grad und rechnet mit dem genauen Wert weiter, wo ein Ergebnis gerundet angezeigt wird.
-- **Gelesen wie im Lehrbuch**: `sin^2 x` ist (sin x)², `ln²(x)` ist (ln x)², `√5e-2` ist √0,05 und `50%²` ist 1/4. Frühere Versionen konnten das anders lesen und ein falsches Ergebnis liefern. `2 gcd(12; 8)` ergab 24 und ergibt jetzt 8. Ergebnisse früherer Versionen bleiben im Verlauf unverändert: Rechne wichtige neu ([Wie Ausdrücke gelesen werden](#reading)).
+- **Gelesen wie im Lehrbuch**: `sin^2 x` ist (sin x)², `ln²(x)` ist (ln x)², `√5e-2` ist √0,05, `50%²` ist 1/4 und `√|-16|` ist 4. Frühere Versionen konnten das anders lesen und ein falsches Ergebnis liefern. `2 gcd(12; 8)` ergab 24 und ergibt jetzt 8. Ergebnisse früherer Versionen bleiben im Verlauf unverändert: Rechne wichtige neu ([Wie Ausdrücke gelesen werden](#reading)).
 - **Grad von Anfang an**: Wo QCalc zum ersten Mal benutzt wird, ist die Winkeleinheit Grad (DEG). Ein Gerät mit Einstellungen oder einem Verlauf von früher behält seine Einheit. Im Bogenmaß weist eine Zeile unter dem Ergebnis darauf hin, wenn `sin(30)` und Ähnliches berechnet wird ([Einen Ausdruck eingeben](#typing)).
 - **Als Rechner öffnen**: QCalc ist für die Rechner-Taste einer externen Tastatur und für „Rechner öffnen“ in einer anderen App wählbar ([Widget, Kachel und Verknüpfungen](#widget)).
 - **M+ und M−** addieren und subtrahieren den genauen Wert, auch wenn das Ergebnis gerundet angezeigt wird ([Speichertasten (M+ M− MR MC)](#memory-keys)).
-- **Statistik und Graphen** nehmen den Wert einer Zeile des Verlaufs, nicht ihr gerundetes Ergebnis ([Zeilen addieren](#select-sum)).
+- **`#12`, Statistik und Graphen** nehmen den ganzen Wert einer Zeile des Verlaufs, nicht ihr gerundetes Ergebnis ([Zeilen addieren](#select-sum)).
 - **Eine Zeile bearbeiten**: Auch die Zeilen, die sie in einer Form wie x² oder ans² verwenden, werden neu berechnet ([Eine Zeile des Verlaufs bearbeiten](#edit-line)).
 - **Symbolisches Rechnen** (Giac): Von der vorigen Rechnung bleibt für die nächste nichts übrig, weder Werte noch Einstellungen ([Ableitungen, Integrale, Grenzwerte, Summen](#calculus)).
 
@@ -226,9 +226,10 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 
 ## reading | Wie Ausdrücke gelesen werden
 :what: Wo Rechner einen Ausdruck verschieden lesen, folgt QCalc den Regeln unten. Wie er gelesen wurde, steht klein über dem Eingabefeld (so liest ihn die Engine) und unter dem Ergebnis.
-- **log**: `log(x)` ohne Basis ist der natürliche Logarithmus ln, wie in Büchern der Oberstufe und der Hochschule. Der Zehnerlogarithmus ist die Taste log₁₀ auf der Seite Funktionen, `lg(x)` oder `log₁₀(x)`; der Logarithmus zur Basis 2 ist `lb(x)` oder `log₂ x`. lb nach einer Zahl ist das Pfund: `5 lb to kg`.
+- **log**: `log(x)` ohne Basis ist der natürliche Logarithmus ln, wie in Büchern der Oberstufe und der Hochschule. Der Zehnerlogarithmus ist die Taste log₁₀ auf der Seite Funktionen, `lg(x)` oder `log₁₀(x)`; der Logarithmus zur Basis 2 ist `lb(x)` oder `log₂ x`. lb nach einer Zahl ist das Pfund: `5 lb to kg`. Ohne Klammern endet das, was log nimmt, vor + oder −: `log x + 1` ist log(x) + 1.
 - **Division und Multiplikation ohne Zeichen**: `6 ÷ 2(1 + 2)` ist 1, gelesen als 6 ÷ (2(1 + 2)): Die Multiplikation ohne Zeichen zwischen einer Zahl und Klammern kommt zuerst, und ein Hinweis sagt es. Nur wenn die Division ohne Leerzeichen geschrieben ist und danach ein Leerzeichen folgt, wie in `6÷2 (1+2)`, wird von links gerechnet: (6 ÷ 2) × (1 + 2) = 9; mit Leerzeichen um ÷ ist `6 ÷ 2 (1 + 2)` wieder 1. Ebenso ist `1/2π` gleich 1/(2π), `1/2 π` gleich π/2 und `1 / 2 π` gleich 1/(2π). Klammern machen es eindeutig.
 - **Potenzen einer Funktion, einer Zahl mit Exponent und eines Prozentwerts**: `sin^2 x` und `sin²(x)` sind (sin x)², `ln²(x)` ist (ln x)²; in Grad ist `sin^2 30` = 1/4. Nur `sin^-1 x` ist die Umkehrfunktion arcsin x. Steht die Potenz am Ende, ist `sin x^2` gleich sin(x²). `√5e-2` ist √(5 × 10⁻²) = √0,05, `2e3²` ist (2 × 10³)² = 4 × 10⁶ und `50%²` ist (50 %)² = 1/4.
+- **|…|, ! und %**: `|…|` ist der Betrag, auch direkt nach √, einer Funktion oder einer Zahl: `√|-16|` = 4, `2|-3|+1` = 7. Nur zwischen ganzen Zahlen allein ist `5|3` das bitweise ODER (7). `!` nach einer Funktion nimmt den Wert der Funktion: `sin(0,5)!` ist (sin 0,5)!, und `sin(0,5!)` ist der Sinus von 0,5!. % direkt zwischen zwei Zahlen ist der Rest einer Division: `5%3` = 2. Schreibe 5 Prozent von 3 mit ×: `5% × 3` = 0,15.
 - **Kleine griechische Buchstaben**: alle außer π (α, β, γ, θ, σ, φ …) sind Buchstaben (Unbekannte): `α + β`, `sin(θ)`. Konstanten gibt man mit ihrem Namen ein oder wählt sie aus der Liste der Konstanten: die Feinstrukturkonstante `fine_structure`, der Goldene Schnitt `golden`, die Euler-Mascheroni-Konstante `euler`, die Stefan-Boltzmann-Konstante `stefan`. Nach `α = 0,5` ist α gleich 0,5. Einheiten bleiben: Ω, und μ vor einer Einheit (μm, μs). Σ und Π bleiben auch. Vor Klammern ist ein Buchstabe ein Buchstabe mal die Klammer: `θ(x)` ist θ × (x), `σ(12)` ist 12σ; Heaviside-Funktion, Dirac-Delta und Eulersche Phi-Funktion haben ihre Namen `heaviside(x)`, `dirac(x)` und `totient(n)`. Nur `ζ(s)`, `ψ(x)`, `β(a, b)` und `Γ(x)` werden als Funktionen gerechnet: `zeta`, `digamma`, `beta` und `gamma`. Unter dem Ergebnis steht, wie alles gelesen wurde.
 - **0⁰**: wird nicht berechnet. 0⁰ hat keinen festen Wert: Das a⁰ = 1 der Schulbücher gilt für a ≠ 0, und manche Regeln, etwa im binomischen Lehrsatz, setzen es als 1 fest.
 - **¬**: Vor Klammern mit einem Vergleich oder mit Logik ist es „nicht“: `¬(1 > 2)` = 1 (wahr). Vor einer Zahl kehrt es die Bits um: `¬5` = −6. Mit Buchstaben (`¬p ∨ q`) rechnet das Werkzeug für Logik.
@@ -263,13 +264,14 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :tip: Eine aus dem Verlauf gelöschte Zeile lässt sich ebenfalls einige Sekunden lang mit [[Undo]] unten am Bildschirm zurückholen.
 
 ## number-format | Zahlenformat: das Dezimalzeichen
-:what: Wähle, ob das Dezimalzeichen „.“ oder „,“ ist und wie Ziffern gruppiert werden. Anfangs schreibt QCalc Zahlen wie die Region Ihres Telefons.
+:what: Wähle, ob das Dezimalzeichen „.“ oder „,“ ist und wie Ziffern gruppiert werden. Anfangs schreibt QCalc Zahlen wie die Region deines Telefons.
 :step: Öffne die [[Settings]].
 :step: Wähle unter [[Number format]] [[Automatic]], 1,234.5, 1.234,5 oder 1 234,5.
 :step: Eingabe und Anzeige folgen dem gewählten Format.
 :example: Bei 1.234,5 tippe zweieinhalb als `2,5`: `2,5 + 3,75` → `= 6,25`
 :tip: Mit Dezimalkomma trenne die Argumente einer Funktion mit „;“: `max(1,5; 2)`.
 :mistake: `1.5` mit Dezimalkomma ergibt einen Fehler; die Meldung zeigt die richtige Schreibweise.
+:mistake: Gruppierte Ziffern in einer Liste von Zahlen in einem Werkzeug. Tippe `1000 2000`: Ein Leerzeichen trennt dort zwei Zahlen (`1 234` ist 1 und 234), und bei `1 000 2 000` sagt eine Meldung, was zu tippen ist.
 
 # history | Verlauf und Speicher
 :what: Ausdrücke und Ergebnisse bleiben im Verlauf, bis zu 300 Zeilen. 🕘 oben rechts sucht, summiert ausgewählte Zeilen, exportiert und löscht.
@@ -306,7 +308,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Während die Zeilen darunter neu berechnet werden, zeigt der Status den Fortschritt. [[Stop]] hält an: Die noch nicht erreichten Zeilen behalten ihr Ergebnis, mit dem Hinweis, dass es veraltet sein kann. [[Undo]] nimmt alles zurück.
 
 ## hist-refs | Zeilennummern und #12
-:what: Jede Zeile des Verlaufs hat eine Nummer (das kleine „#12“ unter ihrem ⋯). `#12` in einem Ausdruck ist das Ergebnis von Zeile 12, wie ein Bezug auf eine Zelle in einer Tabellenkalkulation.
+:what: Jede Zeile des Verlaufs hat eine Nummer (das kleine „#12“ unter ihrem ⋯). `#12` in einem Ausdruck ist das Ergebnis von Zeile 12, wie ein Bezug auf eine Zelle in einer Tabellenkalkulation. Es ist der ganze Wert, nicht die angezeigten Ziffern: Ist Zeile 12 gleich 1/7, angezeigt als 0,14, so ist `#12 × 7` gleich 1. Auch ein Wert, der aus einem Graphen oder einer Form in den Verlauf kam, ist ganz.
 :step: Wähle „#12 einfügen (diese Zeile über ihre Nummer)“ im ⋯ einer Zeile: `#12` kommt ins Eingabefeld. `#` und die Nummer einzutippen geht auch.
 :step: Während du tippst, erscheint das Ergebnis mit `#12` unter dem Eingabefeld.
 :step: Eine Nummer gehört zu ihrer Zeile: Das Löschen anderer Zeilen ändert sie nicht, und keine Nummer wird zweimal vergeben.
@@ -418,7 +420,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: [[!=]] rechnet. Ist ein Kästchen noch leer, sagt es die Meldung.
 :example: `2/3 + 1/6` als zwei Brüche eingegeben → [[!=]] → `= 5/6`
 :tip: Die Lehrbuch-Eingabe wird statt der natürlichen Anzeige verwendet ([Natürliche Anzeige](#natural)). Schalte sie an derselben Stelle aus, um wieder einzeilig zu tippen.
-:tip: Manche Ausdrücke lassen sich nicht in Lehrbuchform zeichnen, etwa eine Umrechnung von Einheiten mit „to“ (`100 °F to °C`), `mod` und `|x|`: Die Meldung sagt es. Gib sie bei ausgeschalteter Lehrbuch-Eingabe ein.
+:tip: Manche Ausdrücke lassen sich nicht in Lehrbuchform zeichnen, etwa eine Umrechnung von Einheiten mit „to“ (`100 °F to °C`): Die Meldung sagt es. Gib sie bei ausgeschalteter Lehrbuch-Eingabe ein.
 :tip: Ein Screenreader liest die Formel der Lehrbuch-Eingabe nur auf Englisch (die eigene Vorlesung von MathLive); das Eingabefeld darunter wird wie bisher gelesen.
 
 ## programmer | Tasten für Programmierer (Bits)
@@ -923,7 +925,7 @@ Die Formeln:
 :step: taylor ([[Taylor series]]) auf der Seite [[Calculus]] nimmt eine Funktion f(x), eine Mitte a (zuerst 0) und einen Grad n (zuerst 5, bis 20) und gibt das Taylorpolynom vom kleinsten Grad an, etwa `x − x³/6 + x⁵/120 + O(x⁶)`. Die Koeffizienten bleiben exakt, wo es geht (Brüche, √, π). `taylor(sin(x), x, 0, 5)` im Eingabefeld geht auch.
 :step: [[Compare in a graph]] zeichnet die Funktion und ihr Taylorpolynom zusammen im 2D-Graphen.
 :tip: Hat die Funktion oder eine Ableitung in der Mitte keinen endlichen Wert (√x oder 1/x bei x = 0), sagt es die App; ein Wert aus einem Grenzwert wie sin(x)/x bei x = 0 geht. Dauert es lange, einen kleineren Grad versuchen.
-:tip: Symbolisches Rechnen (Giac) mit sin, cos und Ähnlichem, etwa `laplace(sin(t), t, s)`, geht nur im Bogenmaß; in Grad sagt die App das. Jede Rechnung beginnt neu: Von der vorigen bleiben weder Werte noch Einstellungen.
+:tip: Symbolisches Rechnen (Giac) mit sin, cos und Ähnlichem, etwa `laplace(sin(t), t, s)`, geht nur im Bogenmaß; in Grad sagt die App das. Jede Rechnung beginnt neu: Von der vorigen bleiben weder Werte noch Einstellungen. Eigene Befehle von Giac, die auf eine Eingabe warten, Dateien benutzen oder auf seinem Stapel arbeiten (`input`, `DROP`), lassen sich nicht verwenden.
 
 ## equations | Gleichungen
 :what: Löst Gleichungen und Gleichungssysteme.
@@ -1242,6 +1244,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 :step: Drücke [[Open a file…]] und wähle die Datei in der Dateiauswahl von Android (bis 64 MB). Oder tippe ein Muster unter „Beispiel:“ an.
 :step: Eine Zeichnung erscheint auf dem Bildschirm; ein Modell öffnet sich in der 3D-Ansicht.
 :tip: Die Datei wird nur auf dem Telefon gelesen, nur im Speicher gehalten, solange das Werkzeug sie zeigt, und nirgendwohin gesendet.
+:tip: Was in der Datei steht und nicht gelesen oder gezeichnet werden konnte, steht unter dem Dateinamen: Arten von Formen, die nicht gezeichnet sind, Teile, die nicht in der Datei sind, Werte, die nicht gelesen werden können, und eine Datei, die zu früh endet.
 :mistake: DWG kann nicht gelesen werden: Speichere es zuerst in deinem CAD-Programm als DXF.
 
 ## cad-2d | Zeichnungen: Ebenen und Einheiten

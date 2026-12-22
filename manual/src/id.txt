@@ -30,11 +30,11 @@ QCalc adalah kalkulator tempat Anda mengetik ekspresi seperti menuliskannya di k
 
 ## new-2-2-1 | Yang baru di 2.2.1
 QCalc 2.2.1 mulai dengan derajat di ponsel baru, dan memakai nilai yang tepat meskipun jawabannya ditampilkan dibulatkan.
-- **Dibaca seperti di buku pelajaran**: `sin^2 x` adalah (sin x)², `ln²(x)` adalah (ln x)², `√5e-2` adalah √0,05, dan `50%²` adalah 1/4. Versi sebelumnya bisa membacanya dengan cara lain dan memberi jawaban yang salah. `2 gcd(12; 8)`, yang dulu 24, sekarang 8. Jawaban versi sebelumnya di riwayat tidak berubah, jadi hitung ulang yang penting ([Cara ekspresi dibaca](#reading)).
+- **Dibaca seperti di buku pelajaran**: `sin^2 x` adalah (sin x)², `ln²(x)` adalah (ln x)², `√5e-2` adalah √0,05, `50%²` adalah 1/4, dan `√|-16|` adalah 4. Versi sebelumnya bisa membacanya dengan cara lain dan memberi jawaban yang salah. `2 gcd(12; 8)`, yang dulu 24, sekarang 8. Jawaban versi sebelumnya di riwayat tidak berubah, jadi hitung ulang yang penting ([Cara ekspresi dibaca](#reading)).
 - **Derajat sejak awal**: di ponsel yang baru pertama kali memakai QCalc, satuan sudutnya derajat (DEG). Ponsel yang sudah punya setelan atau riwayat tetap memakai satuannya. Dalam radian, sebuah baris di bawah jawaban memberi tahu bila `sin(30)` dan sejenisnya dihitung ([Mengetik ekspresi](#typing)).
 - **Dibuka sebagai kalkulator**: QCalc bisa dipilih untuk tombol kalkulator di keyboard eksternal dan untuk “buka kalkulator” di aplikasi lain ([Widget, ubin, dan pintasan](#widget)).
 - **M+ dan M−** menambah dan mengurangi dengan nilai yang tepat, juga saat jawabannya ditampilkan dibulatkan ([Tombol memori (M+ M− MR MC)](#memory-keys)).
-- **Statistik dan grafik** mengambil nilai baris riwayat, bukan jawabannya yang dibulatkan ([Menjumlahkan baris](#select-sum)).
+- **`#12`, statistik, dan grafik** mengambil nilai lengkap baris riwayat, bukan jawabannya yang dibulatkan ([Menjumlahkan baris](#select-sum)).
 - **Mengedit baris** juga menghitung ulang baris yang memakainya dalam bentuk seperti x² atau ans² ([Mengedit baris riwayat](#edit-line)).
 - **Perhitungan simbolik** (Giac): tidak ada sisa dari perhitungan sebelumnya untuk yang berikutnya, baik nilai maupun setelan ([Turunan, integral, limit, jumlah](#calculus)).
 
@@ -226,9 +226,10 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 
 ## reading | Cara ekspresi dibaca
 :what: Bila kalkulator membaca sebuah ekspresi dengan cara yang berbeda-beda, QCalc mengikuti aturan di bawah. Cara ekspresi dibaca ditampilkan kecil di atas kolom (seperti mesin hitung membacanya) dan di bawah jawaban.
-- **log**: `log(x)` tanpa basis adalah logaritma natural ln, seperti di buku SMA dan perguruan tinggi. Logaritma basis 10 adalah tombol log₁₀ di halaman fungsi, `lg(x)`, atau `log₁₀(x)`; logaritma basis 2 adalah `lb(x)` atau `log₂ x`. lb setelah bilangan adalah pon: `5 lb to kg`.
+- **log**: `log(x)` tanpa basis adalah logaritma natural ln, seperti di buku SMA dan perguruan tinggi. Logaritma basis 10 adalah tombol log₁₀ di halaman fungsi, `lg(x)`, atau `log₁₀(x)`; logaritma basis 2 adalah `lb(x)` atau `log₂ x`. lb setelah bilangan adalah pon: `5 lb to kg`. Tanpa tanda kurung, isi log berakhir sebelum + atau −: `log x + 1` adalah log(x) + 1.
 - **Pembagian dan perkalian tanpa tanda**: `6 ÷ 2(1 + 2)` adalah 1, dibaca 6 ÷ (2(1 + 2)): perkalian tanpa tanda antara bilangan dan kurung didahulukan, dan sebuah peringatan menyebutkannya. Hanya bila pembagian ditulis tanpa spasi lalu diikuti spasi, seperti `6÷2 (1+2)`, perhitungan dilakukan dari kiri: (6 ÷ 2) × (1 + 2) = 9; dengan spasi di sekitar ÷, `6 ÷ 2 (1 + 2)` kembali menjadi 1. Begitu juga `1/2π` adalah 1/(2π), `1/2 π` adalah π/2, dan `1 / 2 π` adalah 1/(2π). Tanda kurung membuatnya pasti.
 - **Pangkat fungsi, bilangan dengan eksponen, dan persentase**: `sin^2 x` dan `sin²(x)` adalah (sin x)², dan `ln²(x)` adalah (ln x)²; dalam derajat, `sin^2 30` = 1/4. Hanya `sin^-1 x` yang merupakan fungsi invers, arcsin x. Bila pangkatnya di akhir, `sin x^2` adalah sin(x²). `√5e-2` adalah √(5 × 10⁻²) = √0,05, `2e3²` adalah (2 × 10³)² = 4 × 10⁶, dan `50%²` adalah (50%)² = 1/4.
+- **|…|, !, dan %**: `|…|` adalah nilai mutlak, juga tepat setelah √, fungsi, atau bilangan: `√|-16|` = 4, `2|-3|+1` = 7. Di antara bilangan bulat saja, `5|3` adalah OR bit-bitnya (7). `!` setelah fungsi mengambil nilai fungsinya: `sin(0,5)!` adalah (sin 0,5)!, dan `sin(0,5!)` adalah sinus dari 0,5!. % tepat di antara dua bilangan adalah sisa pembagian: `5%3` = 2. Tulis 5 persen dari 3 dengan ×: `5% × 3` = 0,15.
 - **Huruf Yunani kecil**: semua kecuali π (α, β, γ, θ, σ, φ …) adalah huruf (variabel yang tidak diketahui): `α + β`, `sin(θ)`. Konstanta diketik dengan namanya atau dipilih dari daftar konstanta: konstanta struktur halus `fine_structure`, rasio emas `golden`, konstanta Euler `euler`, konstanta Stefan–Boltzmann `stefan`. Setelah `α = 0,5`, α bernilai 0,5. Satuan tetap seperti adanya: Ω, dan μ di depan satuan (μm, μs). Σ dan Π juga. Sebelum tanda kurung, huruf adalah huruf kali tanda kurung: `θ(x)` adalah θ × (x), `σ(12)` adalah 12σ; fungsi tangga Heaviside, delta Dirac, dan fungsi φ Euler punya namanya: `heaviside(x)`, `dirac(x)`, dan `totient(n)`. Hanya `ζ(s)`, `ψ(x)`, `β(a, b)`, dan `Γ(x)` yang dihitung sebagai fungsi: `zeta`, `digamma`, `beta`, dan `gamma`. Di bawah jawaban QCalc menampilkan cara tiap huruf dibaca.
 - **0⁰**: tidak dihitung. 0⁰ tidak punya nilai yang tetap: a⁰ = 1 di buku pelajaran berlaku untuk a ≠ 0, dan beberapa aturan, seperti teorema binomial, menyepakatinya sebagai 1.
 - **¬**: di depan kurung yang berisi perbandingan atau logika, artinya “bukan” logika: `¬(1 > 2)` = 1 (benar). Di depan bilangan, tanda ini membalik bit: `¬5` = −6. Dengan huruf (`¬p ∨ q`), alat logika yang menghitungnya.
@@ -270,6 +271,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :example: Dengan 1.234,5, dua setengah diketik `2,5`: `2,5 + 3,75` → `= 6,25`
 :tip: Dengan koma desimal, pisahkan argumen fungsi dengan “;”: `max(1,5; 2)`.
 :mistake: Mengetik `1.5` dengan koma desimal menghasilkan galat; pesannya menunjukkan cara penulisan yang benar.
+:mistake: Mengelompokkan digit dalam daftar bilangan di sebuah alat. Ketik `1000 2000`: di sana spasi memisahkan dua bilangan (`1 234` adalah 1 dan 234), dan untuk `1 000 2 000` sebuah pesan memberi tahu apa yang harus diketik.
 
 # history | Riwayat dan memori
 :what: Ekspresi dan jawaban tersimpan di riwayat, sampai 300 baris. 🕘 di kanan atas untuk mencari, menjumlahkan baris yang dipilih, mengekspor, dan menghapus.
@@ -306,7 +308,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Selama baris di bawah dihitung ulang, status menunjukkan kemajuannya. [[Stop]] menghentikannya: baris yang belum tercapai tetap dengan hasilnya, dengan catatan bahwa mungkin sudah usang. [[Undo]] mengembalikan semuanya.
 
 ## hist-refs | Nomor baris dan #12
-:what: Setiap baris riwayat punya nomor (“#12” kecil di bawah ⋯-nya). `#12` dalam ekspresi adalah jawaban baris 12, seperti rujukan ke sel di spreadsheet.
+:what: Setiap baris riwayat punya nomor (“#12” kecil di bawah ⋯-nya). `#12` dalam ekspresi adalah jawaban baris 12, seperti rujukan ke sel di spreadsheet. Yang dipakai adalah nilai lengkapnya, bukan digit yang ditampilkan: bila baris 12 adalah 1/7 yang ditampilkan 0,14, `#12 × 7` adalah 1. Nilai yang disimpan dari grafik atau bangun juga lengkap.
 :step: Pilih “Sisipkan #12 (baris ini lewat nomornya)” di ⋯ suatu baris: `#12` masuk ke kolom input. Mengetik `#` dan nomornya juga bisa.
 :step: Jawaban dengan `#12` tampil di bawah kolom input selama Anda mengetik.
 :step: Nomor melekat pada barisnya: menghapus baris lain tidak mengubahnya, dan tidak ada nomor yang diberikan dua kali.
@@ -418,7 +420,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: [[!=]] menghitung. Bila sebuah kotak masih kosong, pesannya memberitahukan.
 :example: `2/3 + 1/6` diketik sebagai dua pecahan → [[!=]] → `= 5/6`
 :tip: Input buku pelajaran dipakai sebagai pengganti tampilan alami ([Tampilan alami](#natural)). Matikan di tempat yang sama untuk mengetik dalam satu baris lagi.
-:tip: Beberapa ekspresi tidak bisa digambar dalam bentuk buku pelajaran, seperti konversi satuan dengan “to” (`100 °F to °C`), `mod`, dan `|x|`: pesannya memberitahukan. Ketik ekspresi itu dengan input buku pelajaran dimatikan.
+:tip: Beberapa ekspresi tidak bisa digambar dalam bentuk buku pelajaran, seperti konversi satuan dengan “to” (`100 °F to °C`): pesannya memberitahukan. Ketik ekspresi itu dengan input buku pelajaran dimatikan.
 :tip: Pembaca layar membaca rumus input buku pelajaran hanya dalam bahasa Inggris (pembacaan MathLive sendiri); kolom input di bawahnya dibaca seperti sebelumnya.
 
 ## programmer | Tombol pemrogram (bit)
@@ -923,7 +925,7 @@ Rumus-rumusnya:
 :step: taylor ([[Taylor series]]) di halaman [[Calculus]] menerima fungsi f(x), pusat a (awalnya 0), dan derajat n (awalnya 5, sampai 20) lalu memberikan polinomial Taylor dari derajat terendah ke atas, seperti `x − x³/6 + x⁵/120 + O(x⁶)`. Koefisiennya tetap eksak bila memungkinkan (pecahan, √, π). `taylor(sin(x); x; 0; 5)` yang diketik di kolom input juga bisa.
 :step: [[Compare in a graph]] menggambar fungsi dan polinomial Taylor-nya bersama di grafik 2D.
 :tip: Jika fungsi atau turunannya tidak punya nilai berhingga di pusat (√x atau 1/x di x = 0), aplikasi memberitahukannya; nilai yang diberikan limit, seperti sin(x)/x di x = 0, bisa dipakai. Jika terlalu lama, coba derajat yang lebih rendah.
-:tip: Perhitungan simbolik (Giac) dengan sin, cos, dan sejenisnya, seperti `laplace(sin(t), t, s)`, hanya bekerja dalam radian; dalam derajat, aplikasi memberi tahu. Setiap perhitungan mulai dari awal: tidak ada nilai atau setelan yang tersisa dari yang sebelumnya.
+:tip: Perhitungan simbolik (Giac) dengan sin, cos, dan sejenisnya, seperti `laplace(sin(t), t, s)`, hanya bekerja dalam radian; dalam derajat, aplikasi memberi tahu. Setiap perhitungan mulai dari awal: tidak ada nilai atau setelan yang tersisa dari yang sebelumnya. Perintah milik Giac sendiri yang menunggu masukan, memakai file, atau bekerja pada tumpukannya (`input`, `DROP`) tidak bisa dipakai.
 
 ## equations | Persamaan
 :what: Menyelesaikan persamaan dan sistem persamaan.
@@ -1242,6 +1244,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :step: Tekan [[Open a file…]] lalu pilih filenya di pemilih file Android (sampai 64 MB). Atau ketuk contoh di bawah “Coba:”.
 :step: Gambar tampil di layar; model terbuka di tampilan 3D.
 :tip: File hanya dibaca di ponsel, disimpan di memori selama alat menampilkannya, dan tidak dikirim ke mana pun.
+:tip: Isi file yang tidak bisa dibaca atau digambar disebutkan di bawah nama file: jenis bentuk yang tidak digambar, bagian yang tidak ada di dalam file, nilai yang tidak bisa dibaca, dan file yang berakhir terlalu awal.
 :mistake: DWG tidak bisa dibaca: simpan dulu sebagai DXF di program CAD Anda.
 
 ## cad-2d | Gambar: lapisan dan satuan
