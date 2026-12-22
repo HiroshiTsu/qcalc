@@ -10,6 +10,7 @@
 // 5. it is run as a classic script in a fresh vm, as the WebView runs it.
 // ((2.2.1, the reviewer 12-22) the comments of core/src are left out of the script: 18 % of what every start of the app loads and reads.
 // They are in core/src, the source; the script names it in its first line and before each module)
+// ((2.2.1, S2) tsc's indentation of 4 spaces written as 1: 12 % of the script)
 // Usage: node core/build-core.mjs            write app/assets/qalc-core.js
 //        node core/build-core.mjs --check    exit 1 when the committed file is not what tsc gives now (CI)
 import { createRequire } from 'node:module';
@@ -83,7 +84,7 @@ const classic = (context) => (sf) => {
   // the list keeps its place in the source too: the comment at the head of a file (detached by a blank line) is placed by it
   return f.updateSourceFile(sf, ts.setTextRange(f.createNodeArray(statements), sf.statements));
 };
-const res = program.emit(undefined, (name, text) => { if (name.endsWith('.js')) emitted.set(basename(name, '.js'), text.replace(/\r\n/g, '\n').trimEnd()); }, undefined, false, { after: [classic] });
+const res = program.emit(undefined, (name, text) => { if (name.endsWith('.js')) emitted.set(basename(name, '.js'), text.replace(/\r\n/g, '\n').replace(/^(?: {4})+/gm, (m) => ' '.repeat(m.length / 4)).trimEnd()); }, undefined, false, { after: [classic] });
 if (res.emitSkipped) fail('tsc did not emit');
 if (res.diagnostics.length) fail(ts.formatDiagnostics(res.diagnostics, { getCanonicalFileName: (f) => f, getCurrentDirectory: () => repo, getNewLine: () => '\n' }));
 for (const m of mods) if (!emitted.has(m) || !names.has(m)) fail('core/src/' + m + '.ts was not emitted');
@@ -103,6 +104,7 @@ const sf = ts.createSourceFile('qalc-core.js', out, ts.ScriptTarget.ES2020, true
 if (sf.parseDiagnostics && sf.parseDiagnostics.length) fail('not a valid script: ' + ts.flattenDiagnosticMessageText(sf.parseDiagnostics[0].messageText, '\n'));
 const bad = [];
 (function walk(n) {
+  if ((ts.isStringLiteralLike(n) || ts.isTemplateHead(n) || ts.isTemplateMiddleOrTemplateTail(n)) && n.getText(sf).includes('\n')) bad.push('a text over two lines (its indentation would be changed)');
   if (n.questionDotToken) bad.push('?.');
   if (n.kind === ts.SyntaxKind.BinaryExpression && n.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken) bad.push('??');
   if (n.kind === ts.SyntaxKind.PrivateIdentifier) bad.push('#');

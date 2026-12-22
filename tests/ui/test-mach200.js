@@ -17,6 +17,8 @@
 //   MA--  no page errors
 // Usage: node test-mach200.js <url>
 const { chromium } = require('playwright');
+const { seedOf, seedPage } = require('../lib/seeded.js');
+const SEED = seedOf('mach200');
 const { execFileSync } = require('child_process');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -77,6 +79,7 @@ const outOf = (s) => (s.res.find((x) => /^Output string/.test(x)) || '').replace
   check('MA02', 'Moore (odd number of 1s): E /0 and O /1 in the circles; 1101 → 01001, λ(q₀) first said; the table t = 0 … 4',
     /A Moore machine/.test(s2a.kind) && /λ: K → Λ/.test(s2.defs[1]) && s2.subs.join() === '/0,/1' && outOf(s2) === '01001' && s2.notes.some((n) => /output of q₀ first/.test(n)) && s2.trace.length === 6 && s2.trace[5].join() === '4,O,1,,' && JSON.stringify(s2.tbls[0][1]) === JSON.stringify(['→E', 'E', 'O', '0']), { subs: s2.subs, out: outOf(s2), trace: s2.trace, t: s2.tbls[0] });
   // MA03
+  await seedPage(page, SEED);
   const same = await page.evaluate(() => {
     const Mc = window.QIT._.mach, ws = ['', '0110111', '1111', '010101', '1'];
     const forms = ['A 0/0 A\nA 1/0 B\nB 0/0 A\nB 1/1 B', '| | 0 | 1 |\n|---|---|---|\n| A | A/0 | B/0 |\n| B | A/0 | B/1 |', 'state 0 1\nA A0 B0\nB A0 B1', 'δ(A,0)=A\nλ(A,0)=0\nδ(A,1)=B\nλ(A,1)=0\nδ(B,0)=A\nλ(B,0)=0\nδ(B,1)=B\nλ(B,1)=1', 'A -0/0-> A\nA -1/0-> B\nB -0/0-> A\nB -1/1-> B', 'A 0 A 0\nA 1 B 0\nB 0 A 0\nB 1 B 1'];
@@ -84,7 +87,7 @@ const outOf = (s) => (s.res.find((x) => /^Output string/.test(x)) || '').replace
     const tw = Mc.machParse('state 0 1\nA A0 B1\nB B1 B0');
     const bad = [];
     for (let i = 0; i < 60; i++) {
-      const n = 1 + Math.floor(Math.random() * 255), bits = Array.from({ length: 8 }, (x, k) => String(n >> k & 1)).join('');
+      const n = 1 + Math.floor(RND() * 255), bits = Array.from({ length: 8 }, (x, k) => String(n >> k & 1)).join('');
       const o = Mc.machRun(tw, Array.from(bits)).outs, v = o.reduce((s, b, k) => s + Number(b) * (1 << k), 0);
       if (v !== 256 - n) bad.push([n, bits, o.join('')]);
     }
@@ -95,15 +98,16 @@ const outOf = (s) => (s.res.find((x) => /^Output string/.test(x)) || '').replace
   check('MA03', 'a table with A0 B1 (two’s complement), pipes, δ( ) λ( ), arrows, four columns: the same machines; 01100 → 01011; 60 random bytes: 256 − n',
     same.outs.every((x) => x === same.outs[0]) && same.outs[0] === '|0010011|0111|000000|0' && same.bad.length === 0 && /Mealy/.test(s3.kind) && outOf(s3b) === '01011', { same, out: outOf(s3b) });
   // MA04
+  await seedPage(page, SEED);
   const rnd = await page.evaluate(() => {
-    const Mc = window.QIT._.mach, R = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick = (a) => a[R(0, a.length - 1)];
+    const Mc = window.QIT._.mach, R = (a, b) => a + Math.floor(RND() * (b - a + 1)), pick = (a) => a[R(0, a.length - 1)];
     const res = { bad: [], n: 0, py: [] };
     for (let i = 0; i < 200; i++) {
       const nq = R(1, 7), ins = pick([['0', '1'], ['a', 'b', 'c'], ['x', "'", '\\'], ['login', 'ok', 'time_out']]), outs = pick([['0', '1'], ['p', 'q', 'r'], ['1', '2', '3', '4'], ['show', 'beep', 'none']]);
       const names = Array.from({ length: nq }, (x, j) => pick(['ABCDEFG'[j], 'q' + j, 'Zα' + j]));
       const moore = i % 2 === 1, lines = ['start ' + names[0]];
       if (moore) names.forEach((q) => lines.push('out ' + q + ' ' + pick(outs)));
-      for (const q of names) for (const a of ins) if (Math.random() > 0.1) lines.push(q + ' ' + a + (moore ? '' : '/' + pick(outs)) + ' ' + pick(names));
+      for (const q of names) for (const a of ins) if (RND() > 0.1) lines.push(q + ' ' + a + (moore ? '' : '/' + pick(outs)) + ' ' + pick(names));
       if (!moore && lines.length === 1) lines.push(names[0] + ' ' + ins[0] + '/' + outs[0] + ' ' + names[0]); // (at least one transition: a machine with no output at all is refused)
       // ((2.0.1, the full run of 12-12) a Moore machine needs one too: with none its inputs are none, and the random strings picked from
       // them were [undefined …], "typed" in MA04 failed in about 1 run in 20: start A, out A 0)

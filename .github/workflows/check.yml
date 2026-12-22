@@ -112,6 +112,8 @@ jobs:
         run: node tests/refactor/address-forms.cjs .
       - name: Every panel and sheet of the page is opened by a screen of the measures of the screens, or has a reason (2.2.1, D-130)
         run: node tests/refactor/ui-screens-listed.cjs .
+      - name: No random number without a seed in the tests (2.2.1, fix/seeded-tests-221)
+        run: node tests/refactor/seeded-tests.cjs .
       - name: Every name, reading and why of the ledger of symbols in the 10 languages (the reviewer's K-3, R-3, 2.2.0)
         run: node tests/refactor/names-languages.cjs .
       - name: Defining again after a time limit, a file not saved or a delete that failed is a failure (2.2.0, QRF-40)
@@ -376,6 +378,11 @@ jobs:
           for d in textbook tool graph table refs giac; do node tests/reading/tree-oracle.cjs --door $d --n 4000 --seed 1; done
           for k in deg base complex matrix unit; do node tests/reading/tree-oracle.cjs --kind $k --n 4000 --seed 1; done
           node tests/reading/tree-oracle.cjs --kind deg --door refs --n 4000 --seed 1
+          node tests/reading/tree-oracle.cjs --door settings --n 4000 --seed 1
+          for k in complex deg; do node tests/reading/tree-oracle.cjs --door settings --kind $k --n 1000 --seed 1; done
+          node tests/reading/tree-oracle.cjs --door rpn --n 2000 --seed 1
+          node tests/reading/tree-digits.cjs --digits 1000 --n 1500 --seed 1
+          node tests/reading/tree-digits.cjs --digits 5000 --n 200 --seed 1
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

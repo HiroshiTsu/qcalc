@@ -50,7 +50,7 @@ async function open(browser) {
   });
   H.ready = async () => { await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 }); await sleep(800); };
   H.raw = (cmd, o) => page.evaluate(([cmd, o]) => new Promise((done) => {
-    const id = 't' + Math.random(), B = window.QalcBridge, old = B.receiveText;
+    const id = 't' + Date.now() + '-' + (window.__askNo = (window.__askNo || 0) + 1), B = window.QalcBridge, old = B.receiveText;
     B.receiveText = (l) => { const j = JSON.parse(l); if (j.id === id) { B.receiveText = old; done(j); } else old.call(B, l); };
     (window.QalcNative || window.QalcDev).send(JSON.stringify(Object.assign({ id, cmd, timeout: 5000 }, o)));
   }), [cmd, o || {}]);
