@@ -132,6 +132,8 @@ jobs:
         run: node --test tests/refactor/failed-not-kept-221.cjs
       - name: The cut of an open mesh in the CAD tool (CD-5 of appendix D; QCalc実装4) - failed before its fix
         run: node --test tests/refactor/cad-section-221.cjs
+      - name: The code the IT tools write, and values that were wrong without a word (QCalc実装4) - failed before their fixes
+        run: node --test tests/refactor/tool-code-221.cjs tests/refactor/tool-values-221.cjs
       - name: The history's CSV file and the history kept (ChatGPT's 3rd review of 2.2.0, A1-A6, A13, A11 of the CSV; QCalc実装2) - failed before its fix
         run: node --test tests/refactor/csv-hist-review7.cjs
       - name: A mark put on for a wait is let go whatever ends the wait (T5 of appendix D; QCalc実装3) - failed before its fix
