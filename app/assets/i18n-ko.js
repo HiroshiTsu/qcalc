@@ -1743,6 +1743,7 @@
     "t.completing-the-square.76a371": "완전제곱식",
     "t.the-steps-could-not-be.bc0e43": "풀이 과정을 엔진으로 확인하지 못해 보여 주지 않습니다",
     "t.derivatives-are-worked-out.d654d2": "미분은 각도를 라디안으로 계산합니다(도로 하면 sin, cos, tan의 미분에 π/180이 붙습니다). ",
+    "t.integrals-are-worked-out.4e7887": "적분은 각도를 라디안으로 계산합니다. 그래서 이 풀이 과정의 답은 각도 단위를 ‘{0}’로 설정하여 계산한 답과 다릅니다. ",
     "t.each-line-was-checked-with.668f23": "각 줄은 x에 값을 넣어 엔진으로 확인했습니다",
     "t.lines-that-could-not-be.0cbbcb": " (확인하지 못한 {0}줄은 보여 주지 않습니다)",
     "t.steps.d9fdb0": "풀이 과정: {0}",

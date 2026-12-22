@@ -1743,6 +1743,7 @@
     "t.completing-the-square.76a371": "Quadratische Ergänzung",
     "t.the-steps-could-not-be.bc0e43": "Der Rechenweg ließ sich nicht mit der Engine prüfen und wird darum nicht gezeigt",
     "t.derivatives-are-worked-out.d654d2": "Ableitungen werden im Bogenmaß gerechnet (in Grad hat jede Ableitung von sin, cos und tan den Faktor π/180). ",
+    "t.integrals-are-worked-out.4e7887": "Integrale werden im Bogenmaß gerechnet. Deshalb ist das Ergebnis dieser Schritte ein anderes als das mit der Winkeleinstellung „{0}“ berechnete. ",
     "t.each-line-was-checked-with.668f23": "Jede Zeile wurde mit der Engine geprüft, mit eingesetzten Werten für x",
     "t.lines-that-could-not-be.0cbbcb": " ({0} Zeilen, die sich nicht prüfen ließen, sind weggelassen)",
     "t.steps.d9fdb0": "Rechenweg: {0}",

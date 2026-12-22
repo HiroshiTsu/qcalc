@@ -1743,6 +1743,7 @@
     "t.completing-the-square.76a371": "Forme canonique",
     "t.the-steps-could-not-be.bc0e43": "Les étapes n’ont pas pu être vérifiées par le moteur : elles ne sont pas affichées",
     "t.derivatives-are-worked-out.d654d2": "Les dérivées sont calculées en radians (en degrés, chaque dérivée de sin, cos et tan a un facteur π/180). ",
+    "t.integrals-are-worked-out.4e7887": "Les intégrales sont calculées en radians. Le résultat de ces étapes est donc différent de celui calculé avec l’angle en {0}. ",
     "t.each-line-was-checked-with.668f23": "Chaque ligne a été vérifiée par le moteur, avec des valeurs de x",
     "t.lines-that-could-not-be.0cbbcb": " ({0} lignes non vérifiables sont omises)",
     "t.steps.d9fdb0": "Étapes : {0}",

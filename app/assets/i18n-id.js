@@ -1737,6 +1737,7 @@
     "t.completing-the-square.76a371": "Melengkapkan kuadrat",
     "t.the-steps-could-not-be.bc0e43": "Langkah-langkah tidak dapat diperiksa dengan mesin, jadi tidak ditampilkan",
     "t.derivatives-are-worked-out.d654d2": "Turunan dihitung dalam radian (dalam derajat, setiap turunan sin, cos, dan tan punya faktor π/180). ",
+    "t.integrals-are-worked-out.4e7887": "Integral dihitung dalam radian. Karena itu, hasil langkah-langkah ini berbeda dari hasil yang dihitung dengan sudut dalam {0}. ",
     "t.each-line-was-checked-with.668f23": "Setiap baris diperiksa dengan mesin, dengan nilai yang dimasukkan untuk x",
     "t.lines-that-could-not-be.0cbbcb": " ({0} baris yang tidak dapat diperiksa dilewati)",
     "t.steps.d9fdb0": "Langkah-langkah: {0}",

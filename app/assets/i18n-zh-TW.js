@@ -1744,6 +1744,7 @@
     "t.completing-the-square.76a371": "配方法",
     "t.the-steps-could-not-be.bc0e43": "無法用引擎檢查計算過程，所以不顯示",
     "t.derivatives-are-worked-out.d654d2": "微分以弧度計算（用度時，sin、cos、tan 的導數會多出 π/180）。",
+    "t.integrals-are-worked-out.4e7887": "積分以弧度計算，因此這個計算過程的答案，與角度設為{0}時算出的答案不同。",
     "t.each-line-was-checked-with.668f23": "每一行都把值代入 x，用引擎檢查過",
     "t.lines-that-could-not-be.0cbbcb": "（無法檢查的 {0} 行不顯示）",
     "t.steps.d9fdb0": "計算過程：{0}",

@@ -1742,6 +1742,7 @@
     "t.completing-the-square.76a371": "Completamento del quadrato",
     "t.the-steps-could-not-be.bc0e43": "Non è stato possibile verificare i passaggi con il motore, quindi non vengono mostrati",
     "t.derivatives-are-worked-out.d654d2": "Le derivate si calcolano in radianti (in gradi ogni derivata di sin, cos e tan ha un fattore π/180). ",
+    "t.integrals-are-worked-out.4e7887": "Gli integrali si calcolano in radianti. Per questo il risultato di questi passaggi è diverso da quello calcolato con l’angolo in {0}. ",
     "t.each-line-was-checked-with.668f23": "Ogni riga è stata verificata con il motore, mettendo dei valori al posto di x",
     "t.lines-that-could-not-be.0cbbcb": " ({0} righe che non si sono potute verificare sono escluse)",
     "t.steps.d9fdb0": "Passaggi: {0}",
