@@ -242,7 +242,7 @@ test('readSymbols and readings at their edges (each rule once more, where a near
   for (const [s, want] of cases) assert.equal(readSymbols(s), want, s);
   const R = (s: string) => readings(s).map((r) => r.kind + ':' + r.part).join(' | ');
   const rs: readonly (readonly [string, string])[] = [['"α" + β', 'greek:β'], ["'x' + β + 'γ'", 'greek:β'], ['¬(2x)', ''], ['¬(−1)', 'not-bits:(−1)'], ['¬ (π)', ''],
-    ['6÷2  (1)', 'spaced-div:6÷2  (1)'], ['1/2 √2', 'spaced-div:1/2 √2'], ['1/2 √', 'spaced-div:1/2 √'], ['x6 ÷ 2 (1)', ''], ['(6 ÷ 2) (1)', ''],
+    ['6÷2  (1)', 'spaced-div:6÷2  (1)'], ['1/2 √2', 'spaced-div:1/2 √2'], ['1/2 √', 'spaced-div:1/2 √'], ['1/2 √(2)x', 'spaced-div:1/2 √(2)'], ['3 + 1/2 √(2)x', 'spaced-div:1/2 √(2)'], ['x6 ÷ 2 (1)', ''], ['(6 ÷ 2) (1)', ''],
     ['(1) + lb(8)', 'lb-log:lb(8)'], ['lb(8) + 1', 'lb-log:lb(8)'], ['lb(8', 'lb-log:lb(8'], ['5 lb (8)', 'lb-log:lb (8)'], ['albedo(1)', '']];
   for (const [s, want] of rs) assert.equal(R(s), want, s);
   assert.equal(stopSymbol('5 P'), null); assert.equal(stopSymbol('E(X) + B(n, p)'), null); const st = stopSymbol('x ∥ y "≈"'); assert.equal(st && st.char, '∥');

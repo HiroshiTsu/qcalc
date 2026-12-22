@@ -16,6 +16,8 @@
 | C5 | 中 | `log2 8(5)` | log₂₈ 5 | log₂ 40 |
 | ⑥ | 中 | `50%²`、`50%^2` | 0.005 | 0.25 |
 | C7 | 中 | 教科書ふうの入力の `7÷2π` | (7/2)·π | 7/(2π) |
+| D-121 | 低 | `2^+x`、`x^+(2)`（`x^+2` は前から x² で正しい。知らせも出ない） | 2 · x（「+」を無視したとの知らせ） | 2^x、x² |
+| D-121 | 低 | `5%^2` | 0.0005 | 0.0025 |
 | 見つけた | 中 | `log₂ 1 000`、`log₂ 0.333 333 3`（3 桁ずつの空白） | log(1, 2) と 000 | log₂ 1000 |
 | 見つけた | 低 | 表示の `0xF e`（空白のある 16 進の数、0xFE） | 0xF · e と描いた | 1 つの数 |
 
@@ -36,8 +38,9 @@
   - 種 101・103・105 も 0（この後の直しは `ln ln²(8)^2` の形だけ）。種 102 で 1 つ見つけて直した（`sin²sin^-2(8)^2`）。
   - 種 104 で、表示だけの低い違いが 2 つ残る：`80 mod product(k,1,4,k) mod 6`、`2 mod (4)0x1E³`（教科書ふうの入力に開くと、mod の範囲が変わる）。fix/reading-rest-221 の側（mathview.js）へ。
 - 20 万桁：20 万桁の数を含む式は、送る文字が 1 文字も変わらない（RQ03）。engineForm の時間は、数だけ 2.5 ms（前と同じ）、`√` と 20 万桁は 18.5 ms（前は 10.5 ms）。エンジンは変えていないので、precision.sh は流していない。
-- core の試験 199/199、変異試験 forms.ts 104/104（symbols.ts は、まだ終わっていない。結果は板に書く）。tests/refactor は check.yml のとおり（mutate-core の分割と ratchet-guard は流していない）。tests/mathview 50/50。
+- core の試験 199/199、変異試験 forms.ts 104/104、symbols.ts 337/337。tests/refactor は check.yml のとおり（mutate-core の分割と ratchet-guard は流していない）。tests/mathview 50/50。
 - 画面：readcalc221 4/4（直す前は 2 つ落ちる）、mathlive210 17/17、mathdisplay210 13/13、latex122 10/10、latex200 4/4、fxread221 5/5、ml200 10/10、la200 9/9、itmath200 6/6
+- D-121 の後（review/integ-221-o を合わせた形）：core 201/201、forms.ts の変異 104/104、tests/refactor、typed-before 60,000 式（決めていない違い 0）、reading-cross 種 111・112 の 3,000 式で新しい違い 0、画面は readcalc221・mathlive210・mathdisplay210。
 - 全体試験、実機は流していない。
 
 ## 2.2.2 へ（オーナーの決定）

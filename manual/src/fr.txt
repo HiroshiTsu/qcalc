@@ -30,6 +30,7 @@ QCalc est une calculatrice où vous tapez un calcul comme sur papier et obtenez 
 
 ## new-2-2-1 | Nouveautés de la 2.2.1
 QCalc 2.2.1 démarre en degrés sur un nouvel appareil et utilise la valeur exacte même quand le résultat est affiché arrondi.
+- **Lu comme dans les manuels** : `sin^2 x` est (sin x)², `ln²(x)` est (ln x)², `√5e-2` est √0,05 et `50%²` est 1/4. Les versions précédentes pouvaient les lire autrement et donner un résultat faux. `2 gcd(12; 8)`, qui donnait 24, donne maintenant 8. Les résultats des versions précédentes restent tels quels dans l’historique : refaites les calculs importants ([Comment les expressions sont lues](#reading)).
 - **En degrés dès le départ** : sur un appareil où QCalc sert pour la première fois, l’unité d’angle est le degré (DEG). Un appareil qui a déjà des réglages ou un historique garde son unité. En radians, une ligne sous le résultat le signale quand on calcule `sin(30)` ou un angle semblable ([Saisir un calcul](#typing)).
 - **Ouvrir comme calculatrice** : QCalc peut être choisi pour la touche calculatrice d’un clavier externe et pour « ouvrir la calculatrice » dans une autre app ([Widget, vignette et raccourcis](#widget)).
 - **M+ et M−** ajoutent et soustraient la valeur exacte, même quand le résultat est affiché arrondi ([Touches mémoire (M+ M− MR MC)](#memory-keys)).
@@ -227,6 +228,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :what: Là où les calculatrices lisent une expression de façons différentes, QCalc suit les règles ci-dessous. La façon dont elle a été lue s'affiche en petit au-dessus du champ (telle que le moteur de calcul la lit) et sous le résultat.
 - **log** : `log(x)` sans base est le logarithme naturel ln, comme dans les manuels du lycée et de l'université. Le logarithme décimal est la touche log₁₀ de la page des fonctions, `lg(x)` ou `log₁₀(x)` ; le logarithme en base 2 est `lb(x)` ou `log₂ x`. lb après un nombre est la livre : `5 lb to kg`.
 - **Une division et une multiplication sans signe** : `6 ÷ 2(1 + 2)` vaut 1, lu comme 6 ÷ (2(1 + 2)) : la multiplication sans signe entre un nombre et une parenthèse passe d'abord, et un avertissement le dit. Seulement quand la division est écrite sans espace et suivie d'une espace, comme dans `6÷2 (1+2)`, le calcul se fait de gauche à droite : (6 ÷ 2) × (1 + 2) = 9 ; avec des espaces autour de ÷, `6 ÷ 2 (1 + 2)` vaut de nouveau 1. De même, `1/2π` vaut 1/(2π), `1/2 π` vaut π/2 et `1 / 2 π` vaut 1/(2π). Les parenthèses lèvent le doute.
+- **Puissances d’une fonction, d’un nombre avec exposant et d’un pourcentage** : `sin^2 x` et `sin²(x)` sont (sin x)², et `ln²(x)` est (ln x)² ; en degrés, `sin^2 30` = 1/4. Seul `sin^-1 x` est la fonction réciproque, arcsin x. Avec la puissance à la fin, `sin x^2` est sin(x²). `√5e-2` est √(5 × 10⁻²) = √0,05, `2e3²` est (2 × 10³)² = 4 × 10⁶ et `50%²` est (50 %)² = 1/4.
 - **Lettres grecques minuscules** : toutes sauf π (α, β, γ, θ, σ, φ…) sont des lettres (inconnues) : `α + β`, `sin(θ)`. Les constantes s'écrivent par leur nom ou se choisissent dans la liste des constantes : la constante de structure fine `fine_structure`, le nombre d'or `golden`, la constante d'Euler `euler`, la constante de Stefan-Boltzmann `stefan`. Après `α = 0,5`, α vaut 0,5. Les unités restent : Ω, et μ devant une unité (μm, μs). Σ et Π aussi. Devant une parenthèse, une lettre est la lettre fois la parenthèse : `θ(x)` vaut θ × (x), `σ(12)` vaut 12σ ; la fonction de Heaviside, la distribution de Dirac et l'indicatrice d'Euler ont leur nom : `heaviside(x)`, `dirac(x)` et `totient(n)`. Seules `ζ(s)`, `ψ(x)`, `β(a, b)` et `Γ(x)` sont calculées comme des fonctions : `zeta`, `digamma`, `beta` et `gamma`. Sous le résultat, QCalc indique comment chacune a été lue.
 - **0⁰** : n'est pas calculé. 0⁰ n'a pas de valeur fixée : le a⁰ = 1 des manuels vaut pour a ≠ 0, et certaines règles, comme dans la formule du binôme, conviennent de le prendre égal à 1.
 - **¬** : devant une parenthèse qui contient une comparaison ou de la logique, c'est le « non » logique : `¬(1 > 2)` = 1 (vrai). Devant un nombre, il inverse les bits : `¬5` = −6. Avec des lettres (`¬p ∨ q`), l'outil de logique le calcule.
@@ -459,6 +461,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 | Tapez | Signifie |
 | `sqrt(x)`, `√x` | Racine carrée |
 | `x^2` | Puissance |
+| `sin^2 x`, `sin²(x)` | (sin x)² |
 | `5 km to mi` | Convertir une unité |
 | `100 USD to EUR` | Convertir une devise (avec les taux de change) |
 | `solve(x^2 − 5x + 6 = 0)` | Résoudre une équation |

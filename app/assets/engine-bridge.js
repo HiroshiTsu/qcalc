@@ -59,7 +59,9 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
   function receiveText(t) {
     let r = null;
     try { r = JSON.parse(t); } catch (e) { r = null; }
-    if (r && typeof r === 'object') { receive(r); return; }
+    // ((2.2.1, NC-4) an answer that says of no request (the app's side failed before it read one): as one that cannot be read. Until then the
+    // request waited for its last resort, 2 minutes or more
+    if (r && typeof r === 'object' && r.id !== null && r.id !== undefined) { receive(r); return; }
     // unreadable response: fail the oldest waiting request so the screen does not hang
     const first = pending.keys().next();
     if (!first.done) receive({ id: first.value, ok: false, error: tr('t.could-not-read-the-reply-of.7db00b', 'Could not read the reply of the calculation engine', '計算エンジンの応答を読み取れませんでした') });
@@ -89,7 +91,11 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
   function receiveGiac(t) {
     let r = null;
     try { r = JSON.parse(t); } catch (e) { r = null; }
-    if (!r || typeof r !== 'object') return;
+    if (!r || typeof r !== 'object' || r.id === null || r.id === undefined) { // (NC-4)
+      const first = gpending.keys().next();
+      if (first.done) return;
+      r = Object.assign({ code: 'engine', error: 'giac' }, r && typeof r === 'object' ? r : {}, { id: first.value, ok: false });
+    }
     const p = gpending.get(r.id);
     if (!p) return;
     gpending.delete(r.id);

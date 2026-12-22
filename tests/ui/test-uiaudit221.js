@@ -11,10 +11,12 @@ const path = require('path');
 const { chromium } = require('playwright');
 const lib = require('./lib-review210.js');
 const { audit } = require('./lib-ui-audit.js');
-const { GIAC, LOOKS, LOOK_SCREENS, STARTS, screens, home, LINES, sleep } = require('./lib-ui-screens.js');
+const { GIAC, LOOKS, LOOK_SCREENS, STARTS, screens, home, still, LINES, sleep } = require('./lib-ui-screens.js');
 const FILE = path.join(__dirname, 'ui-audit-limits.json');
-// (2.3.0: tap 1040 → 1052, two more screens of the calculator, calc-chips and calc-paste, with its keys at 320 px and on its side)
-const MOST = { wide: 0, cut: 2, dots: 68, over: 14, tap: 1052, color: 0, name: 0 };
+// (tap 1040 → 1067: Giac's four answers have limits since release-prep2-221; all of them are keys and fields of the calculator, seen at the same sizes on its other screens)
+// ((fix/ui-last-221) dots 68 → 45, over 14 → 0, tap 1067 → 1035: the names of the forms, the box of Σ measured by its letters, the menu of a line really open)
+// (2.3.0: tap 1035 → 1047, two more screens of the calculator, calc-chips and calc-paste, with its keys at 320 px and on its side)
+const MOST = { wide: 0, cut: 2, dots: 45, over: 0, split: 0, tap: 1047, color: 0, name: 0 };
 // every language at 360 px, the longest also at 320, with the text at 200 %, on its side and wide; the dark look twice
 const CONFIGS = ['360x740/en', '360x740/ja', '360x740/de', '360x740/es', '360x740/fr', '360x740/it', '360x740/pt-BR', '360x740/id', '360x740/ko', '360x740/zh-TW',
   '320x640/de', '320x640/ja/dark', '320x640/es/fs', '411x891/fr/fs/dark', '740x360/de', '640x900/fr', '900x1000/de',
@@ -52,6 +54,7 @@ async function selfCheck(browser) {
     d.innerHTML = '<button style="width:20px;height:20px;padding:0;margin:20px;display:block" aria-label="small">a</button><button style="width:60px;height:60px;display:block"></button>' +
       '<p style="color:#bbb;background:#fff">Pale words</p><p style="width:700px;white-space:nowrap">Words that go on and on past the edge of the screen and are not seen by anyone</p>' +
       '<p style="width:60px;overflow:hidden;white-space:nowrap">Words that are cut here</p><p style="width:60px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Words that are shortened</p>' +
+      '<p style="width:60px;overflow-wrap:anywhere">Temperaturunterschied</p>' +
       '<p style="margin:0">Words under others</p><p style="margin:-18px 0 30px">Words over others</p>';
     document.getElementById('drawer').append(d);
   });
@@ -75,6 +78,7 @@ async function walk(browser, cfg) {
     try {
       await home(H.page);
       if (await s.run(H) === false || s.quiet) continue;
+      await still(H.page);
       if (shots) await H.page.screenshot({ path: path.join(shots, cfg.replace(/[^\w.-]+/g, '-') + '_' + s.id + '.jpg'), type: 'jpeg', quality: 60 });
       a = await measure(H.page, { tap: s.tap !== false && !cfg.includes(':'), few: s.long, hist: s.id === 'calc' || /^hist-s/.test(s.id) });
     } catch (e) { R[s.id] = { error: String(e.message).split('\n')[0] }; continue; }
@@ -88,6 +92,7 @@ async function walk(browser, cfg) {
       if (m.url) { await G.page.goto(BASE + m.url); await sleep(1500); }
       if (m.run) await m.run(G);
       await sleep(600);
+      await still(G.page);
       if (shots) await G.page.screenshot({ path: path.join(shots, cfg.replace(/[^\w.-]+/g, '-') + '_' + id + '.jpg'), type: 'jpeg', quality: 60 });
       R[id] = await measure(G.page, { tap: !cfg.includes(':') });
       await G.ctx.close();
@@ -119,6 +124,8 @@ async function walk(browser, cfg) {
         if (keep) (out[id] = out[id] || {})[k] = keep;
       }
     }
+    // (without Giac its answers are not looked at: their limits stay)
+    for (const { id } of GIAC) if (lim[id] && !(id in result[cfg])) out[id] = lim[id];
     if (!only) next[cfg] = out;
     else for (const id of Object.keys(result[cfg])) { next[cfg] = next[cfg] || {}; if (out[id]) next[cfg][id] = out[id]; else delete next[cfg][id]; }
     console.log((more.length ? 'FAIL' : 'PASS') + ' UA  ' + cfg + ': ' + Object.keys(result[cfg]).length + ' screens' + (more.length ? '\n' + more.join('\n') : ''));

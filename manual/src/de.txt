@@ -30,6 +30,7 @@ QCalc ist ein Rechner, in den du einen Ausdruck so eingibst, wie du ihn auf Papi
 
 ## new-2-2-1 | Neu in 2.2.1
 QCalc 2.2.1 beginnt auf einem neuen Gerät in Grad und rechnet mit dem genauen Wert weiter, wo ein Ergebnis gerundet angezeigt wird.
+- **Gelesen wie im Lehrbuch**: `sin^2 x` ist (sin x)², `ln²(x)` ist (ln x)², `√5e-2` ist √0,05 und `50%²` ist 1/4. Frühere Versionen konnten das anders lesen und ein falsches Ergebnis liefern. `2 gcd(12; 8)` ergab 24 und ergibt jetzt 8. Ergebnisse früherer Versionen bleiben im Verlauf unverändert: Rechne wichtige neu ([Wie Ausdrücke gelesen werden](#reading)).
 - **Grad von Anfang an**: Wo QCalc zum ersten Mal benutzt wird, ist die Winkeleinheit Grad (DEG). Ein Gerät mit Einstellungen oder einem Verlauf von früher behält seine Einheit. Im Bogenmaß weist eine Zeile unter dem Ergebnis darauf hin, wenn `sin(30)` und Ähnliches berechnet wird ([Einen Ausdruck eingeben](#typing)).
 - **Als Rechner öffnen**: QCalc ist für die Rechner-Taste einer externen Tastatur und für „Rechner öffnen“ in einer anderen App wählbar ([Widget, Kachel und Verknüpfungen](#widget)).
 - **M+ und M−** addieren und subtrahieren den genauen Wert, auch wenn das Ergebnis gerundet angezeigt wird ([Speichertasten (M+ M− MR MC)](#memory-keys)).
@@ -227,6 +228,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :what: Wo Rechner einen Ausdruck verschieden lesen, folgt QCalc den Regeln unten. Wie er gelesen wurde, steht klein über dem Eingabefeld (so liest ihn die Engine) und unter dem Ergebnis.
 - **log**: `log(x)` ohne Basis ist der natürliche Logarithmus ln, wie in Büchern der Oberstufe und der Hochschule. Der Zehnerlogarithmus ist die Taste log₁₀ auf der Seite Funktionen, `lg(x)` oder `log₁₀(x)`; der Logarithmus zur Basis 2 ist `lb(x)` oder `log₂ x`. lb nach einer Zahl ist das Pfund: `5 lb to kg`.
 - **Division und Multiplikation ohne Zeichen**: `6 ÷ 2(1 + 2)` ist 1, gelesen als 6 ÷ (2(1 + 2)): Die Multiplikation ohne Zeichen zwischen einer Zahl und Klammern kommt zuerst, und ein Hinweis sagt es. Nur wenn die Division ohne Leerzeichen geschrieben ist und danach ein Leerzeichen folgt, wie in `6÷2 (1+2)`, wird von links gerechnet: (6 ÷ 2) × (1 + 2) = 9; mit Leerzeichen um ÷ ist `6 ÷ 2 (1 + 2)` wieder 1. Ebenso ist `1/2π` gleich 1/(2π), `1/2 π` gleich π/2 und `1 / 2 π` gleich 1/(2π). Klammern machen es eindeutig.
+- **Potenzen einer Funktion, einer Zahl mit Exponent und eines Prozentwerts**: `sin^2 x` und `sin²(x)` sind (sin x)², `ln²(x)` ist (ln x)²; in Grad ist `sin^2 30` = 1/4. Nur `sin^-1 x` ist die Umkehrfunktion arcsin x. Steht die Potenz am Ende, ist `sin x^2` gleich sin(x²). `√5e-2` ist √(5 × 10⁻²) = √0,05, `2e3²` ist (2 × 10³)² = 4 × 10⁶ und `50%²` ist (50 %)² = 1/4.
 - **Kleine griechische Buchstaben**: alle außer π (α, β, γ, θ, σ, φ …) sind Buchstaben (Unbekannte): `α + β`, `sin(θ)`. Konstanten gibt man mit ihrem Namen ein oder wählt sie aus der Liste der Konstanten: die Feinstrukturkonstante `fine_structure`, der Goldene Schnitt `golden`, die Euler-Mascheroni-Konstante `euler`, die Stefan-Boltzmann-Konstante `stefan`. Nach `α = 0,5` ist α gleich 0,5. Einheiten bleiben: Ω, und μ vor einer Einheit (μm, μs). Σ und Π bleiben auch. Vor Klammern ist ein Buchstabe ein Buchstabe mal die Klammer: `θ(x)` ist θ × (x), `σ(12)` ist 12σ; Heaviside-Funktion, Dirac-Delta und Eulersche Phi-Funktion haben ihre Namen `heaviside(x)`, `dirac(x)` und `totient(n)`. Nur `ζ(s)`, `ψ(x)`, `β(a, b)` und `Γ(x)` werden als Funktionen gerechnet: `zeta`, `digamma`, `beta` und `gamma`. Unter dem Ergebnis steht, wie alles gelesen wurde.
 - **0⁰**: wird nicht berechnet. 0⁰ hat keinen festen Wert: Das a⁰ = 1 der Schulbücher gilt für a ≠ 0, und manche Regeln, etwa im binomischen Lehrsatz, setzen es als 1 fest.
 - **¬**: Vor Klammern mit einem Vergleich oder mit Logik ist es „nicht“: `¬(1 > 2)` = 1 (wahr). Vor einer Zahl kehrt es die Bits um: `¬5` = −6. Mit Buchstaben (`¬p ∨ q`) rechnet das Werkzeug für Logik.
@@ -459,6 +461,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 | Schreibweise | Bedeutung |
 | `sqrt(x)`, `√x` | Quadratwurzel |
 | `x^2` | Potenz |
+| `sin^2 x`, `sin²(x)` | (sin x)² |
 | `5 km to mi` | Einheit umrechnen |
 | `100 USD to EUR` | Währung umrechnen (mit den Wechselkursen) |
 | `solve(x^2 − 5x + 6 = 0)` | Gleichung lösen |

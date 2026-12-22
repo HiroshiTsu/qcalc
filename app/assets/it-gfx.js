@@ -28,6 +28,8 @@
   const eVec = (a) => '[' + a.map(eNum).join(', ') + ']';
   const add = (a, b) => a.map((x, i) => x + b[i]), sub = (a, b) => a.map((x, i) => x - b[i]), mul = (a, k) => a.map((x) => x * k);
   const dot = (a, b) => a.reduce((t, x, i) => t + x * b[i], 0), norm = (a) => Math.sqrt(dot(a, a));
+  // ((2.2.1, GX-2) 0 when x is only what the rounding of its parts (of the size s) leaves: (0.1, 0.2) and (0.3, 0.6) were said to turn left)
+  const zeroOf = (x, s) => (Math.abs(x) <= 1e-13 * s ? 0 : x);
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const pn = (x) => (x < 0 ? '(' + SN(x) + ')' : SN(x));
 
@@ -147,7 +149,7 @@
     const rest = toks.filter((x) => !/^(about|around|at|by|中心|を中心に|deg|°)$/i.test(x)).map((x) => x.replace(/°$/, ''));
     const nums = (n0, n1) => { if (rest.length < n0 || rest.length > n1) throw SetErr('t.line-numbers-after.126e64', 'Line {0}: {1} numbers after {2}', '{0} 行目：{2} のあとに数を {1} 個', i + 1, n0 === n1 ? n0 : n0 + '–' + n1, w0); return rest.map((x) => Number(numIn(x, TF('t.line.fd08bf', 'Line {0}', '{0} 行目', i + 1)))); };
     if (k === 'F') {
-      const p = (rest[0] || '').toLowerCase().replace('−', '-');
+      const p = rest.filter((x) => !/^(axis|plane|軸|平面)$/i.test(x)).join('').toLowerCase().replace('−', '-').replace('＝', '='); // ((2.2.1, GX-1) all of it: F y = x was F y, the y axis)
       const ok2 = ['x', 'y', 'o', 'origin', 'y=x', 'y=-x'], ok3 = ['xy', 'yz', 'zx', 'xz', 'o', 'origin'];
       if (!(dim === 2 ? ok2 : ok3).includes(p)) throw SetErr('t.line-f-and.eb3ab9', 'Line {0}: F and {1}', '{0} 行目：F と {1}', i + 1, (dim === 2 ? ok2 : ok3).filter((x) => x !== 'origin').join(' / '));
       return { k, pl: p === 'origin' ? 'o' : p === 'xz' ? 'zx' : p, line: l.trim() };
@@ -277,14 +279,14 @@
     if (!opt(v.a) || !opt(v.b)) return null;
     const a = vecIn(v.a, 'a', [2, 3]), b = vecIn(v.b, 'b', [2, 3]);
     if (a.length !== b.length) throw SetErr('t.a-and-b-need-the-same-number.e9986a', 'a and b need the same number of parts', 'a と b の成分の数をそろえてください');
-    const n = a.length, d = dot(a, b), na = norm(a), nb = norm(b);
+    const n = a.length, na = norm(a), nb = norm(b), d = zeroOf(dot(a, b), na * nb);
     const ea = eVec(a), eb = eVec(b);
     const [eD, eNa, eNb, eC, eTh, eCr] = await Promise.all([engX('dot(' + ea + '; ' + eb + ')'), engX('norm(' + ea + ')'), engX('norm(' + eb + ')'),
       na && nb ? engX('dot(' + ea + '; ' + eb + ')/(norm(' + ea + ')*norm(' + eb + '))') : null, na && nb ? engX('acos(dot(' + ea + '; ' + eb + ')/(norm(' + ea + ')*norm(' + eb + ')))*180/pi') : null,
       n === 3 ? engX('norm(cross(' + ea + '; ' + eb + '))') : null]);
     if (ctx.stale()) return null;
     const cosT = na && nb ? Math.max(-1, Math.min(1, d / (na * nb))) : null, th = cosT === null ? null : Math.acos(cosT) * 180 / Math.PI;
-    const cr = n === 3 ? cross(a, b) : null, cz = n === 2 ? a[0] * b[1] - a[1] * b[0] : null, area = n === 3 ? norm(cr) : Math.abs(cz);
+    const cr = n === 3 ? cross(a, b) : null, cz = n === 2 ? zeroOf(a[0] * b[1] - a[1] * b[0], na * nb) : null, area = n === 3 ? zeroOf(norm(cr), na * nb) : Math.abs(cz);
     const steps = [], rows = [];
     steps.push(TF('t.a-b.8b58dc', 'a · b = {0} = {1}', 'a・b = {0} = {1}', a.map((x, i) => pn(x) + '×' + pn(b[i])).join(' + '), exS(d, eD)));
     steps.push(TF('t.a-b.197c46', '|a| = √({0}) = {1}; |b| = √({2}) = {3}', '|a| = √({0}) = {1}、|b| = √({2}) = {3}', a.map((x) => pn(x) + '²').join(' + '), exS(na, eNa), b.map((x) => pn(x) + '²').join(' + '), exS(nb, eNb)));
@@ -332,7 +334,7 @@
       D.s.append(grp('na', arrow(O[0], O[1], pa[0], pa[1], 'it-gx-a'), D.lab(pa[0] + 4, pa[1] - 4, 'a')), grp('nb', arrow(O[0], O[1], pb[0], pb[1], 'it-gx-b'), D.lab(pb[0] + 4, pb[1] - 4, 'b')));
       if (area > 1e-12) D.s.append(grp('cr', arrow(O[0], O[1], pc[0], pc[1], 'it-gx-c'), D.lab(pc[0] + 4, pc[1] - 4, 'a × b')));
     }
-    const rel = Math.abs(d) < 1e-12 * Math.max(1, na * nb) ? T('t.perpendicular-a-b-0.4b51e3', 'perpendicular: a · b = 0', '垂直：a・b = 0') : area < 1e-12 * Math.max(1, na * nb) ? T('t.parallel-a-b-0.29dc1e', 'parallel: a × b = 0', '平行：a × b = 0') : '';
+    const rel = d === 0 ? T('t.perpendicular-a-b-0.4b51e3', 'perpendicular: a · b = 0', '垂直：a・b = 0') : area === 0 ? T('t.parallel-a-b-0.29dc1e', 'parallel: a × b = 0', '平行：a × b = 0') : '';
     const ansT = 'a · b = ' + SN(d) + (cosT !== null ? LJ() + 'θ ' + (SA(th, 6).startsWith('≈') ? '≈ ' : '= ') + SN(th, 6) + '°' : '');
     return { ans: el('span', { 'data-lk': 'dot', tabindex: '0', text: ansT }), sub: rel ? '(' + rel + ')' : '', steps, note: checked(okE),
       blocks: [el('div', { class: 'it-tw' }, D.s), table([T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows)], answer: 'a ' + vN(a) + ', b ' + vN(b) + ': ' + ansT,
@@ -342,6 +344,7 @@
   // ------------------------------------------------------------ a point and a line
   // ax + by + c = 0 from "3x + 4y − 12 = 0", "y = 2x + 1", "x = 3"
   function linEq(s) {
+    if (/\d\s+\d/.test(String(s))) throw SetErr('t.the-line-an-equation-like-3x.f4a14c', 'The line: an equation like 3x + 4y − 12 = 0 or y = 2x + 1', '直線：3x + 4y − 12 = 0 や y = 2x + 1 のような式'); // (2 3x is not 23x)
     const t = A.toInternal(String(s)).replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/[＝]/g, '=').toLowerCase();
     const sides = t.split('=');
     if (sides.length !== 2 || !sides[0] || !sides[1]) throw SetErr('t.the-line-an-equation-like-3x.f4a14c', 'The line: an equation like 3x + 4y − 12 = 0 or y = 2x + 1', '直線：3x + 4y − 12 = 0 や y = 2x + 1 のような式');
@@ -394,8 +397,8 @@
     else steps.push(TF('t.t-ap-ab-ab-the-foot-h-a-t-ab.bf9668', 't = AP · AB ÷ |AB|² = {0} ÷ {1} = {2}; the foot H = A + t·AB = {3}', 't = AP・AB ÷ |AB|² = {0} ÷ {1} = {2}、垂線の足 H = A + t・AB = {3}', SN(dot(AP, dv)), SN(dot(dv, dv)), SA(t), vS(Hf)));
     if (!useEq) steps.push(t >= 0 && t <= 1 ? TF('t.0-t-1-h-is-on-the-segment-ab.8e11d9', '0 ≤ t ≤ 1: H is on the segment AB; to the segment also {0}', '0 ≤ t ≤ 1：H は線分 AB の上、線分までも {0}', SA(dSeg)) : TF('t.t-is-outside-0-1-the-nearest.e27620', 't is outside 0…1: the nearest point of the segment is {0} {1}, at {2}', 't が 0〜1 の外：線分でいちばん近いのは {0} {1}、距離 {2}', t < 0 ? 'A' : 'B', vS(Cs), SA(dSeg)));
     let side = '';
-    if (n === 2 && useEq) { const z = a * P[0] + b * P[1] + c; side = Math.abs(z) < 1e-12 ? T('t.p-is-on-the-line.5571a4', 'P is on the line', 'P は直線の上') : z > 0 ? T('t.p-is-on-the-side-where-ax-by.f395ef', 'P is on the side where ax + by + c > 0', 'P は ax + by + c > 0 の側') : T('t.p-is-on-the-side-where-ax-by.7278f4', 'P is on the side where ax + by + c < 0', 'P は ax + by + c < 0 の側'); }
-    else if (n === 2) { const z = dv[0] * AP[1] - dv[1] * AP[0]; side = Math.abs(z) < 1e-12 ? T('t.p-is-on-the-line.5571a4', 'P is on the line', 'P は直線の上') : z > 0 ? T('t.p-is-to-the-left-of-a-b.07d876', 'P is to the left of A → B', 'P は A → B の左') : T('t.p-is-to-the-right-of-a-b.f15d4a', 'P is to the right of A → B', 'P は A → B の右'); }
+    if (n === 2 && useEq) { const z = zeroOf(a * P[0] + b * P[1] + c, Math.abs(a * P[0]) + Math.abs(b * P[1]) + Math.abs(c)); side = z === 0 ? T('t.p-is-on-the-line.5571a4', 'P is on the line', 'P は直線の上') : z > 0 ? T('t.p-is-on-the-side-where-ax-by.f395ef', 'P is on the side where ax + by + c > 0', 'P は ax + by + c > 0 の側') : T('t.p-is-on-the-side-where-ax-by.7278f4', 'P is on the side where ax + by + c < 0', 'P は ax + by + c < 0 の側'); }
+    else if (n === 2) { const z = zeroOf(dv[0] * AP[1] - dv[1] * AP[0], norm(dv) * (norm(P) + norm(Aa))); side = z === 0 ? T('t.p-is-on-the-line.5571a4', 'P is on the line', 'P は直線の上') : z > 0 ? T('t.p-is-to-the-left-of-a-b.07d876', 'P is to the left of A → B', 'P は A → B の左') : T('t.p-is-to-the-right-of-a-b.f15d4a', 'P is to the right of A → B', 'P は A → B の右'); }
     const okE = eDist && near(eDist.v, dist, 1e-8);
     const rows = [lkRow('d', [T('t.distance-to-the-line.1d0d07', 'Distance to the line', '直線までの距離'), exS(dist, eDist)]), lkRow('h', [T('t.foot-of-the-perpendicular-h.acfb31', 'Foot of the perpendicular H', '垂線の足 H'), vS(Hf)])].concat(useEq ? [] : [lkRow('h', ['t', SA(t)])]);
     if (!useEq) rows.push(lkRow('seg', [T('t.distance-to-the-segment-ab.1664a7', 'Distance to the segment AB', '線分 AB までの距離'), SA(dSeg)]), lkRow('seg', [T('t.nearest-point-of-the-segment.2410f1', 'Nearest point of the segment', '線分でいちばん近い点'), vS(Cs)]));
@@ -536,16 +539,26 @@
   }
   // the length ∫₀¹ |B′(t)| dt: Gauss–Legendre with 10 points on 32 pieces
   const GL = [[0.1488743389816312, 0.2955242247147529], [0.4333953941292472, 0.2692667193099963], [0.6794095682990244, 0.219086362515982], [0.8650633666889845, 0.1494513491505806], [0.9739065285171717, 0.0666713443086881]];
-  const arcLen = (cx, cy) => { const dx = deriv(cx), dy = deriv(cy), sp = (t) => Math.hypot(pval(dx, t), pval(dy, t)); let L = 0; const m = 32; for (let k = 0; k < m; k++) { const a0 = k / m, h = 0.5 / m, mid = a0 + h; for (const [x, w] of GL) L += w * h * (sp(mid - h * x) + sp(mid + h * x)); } return L; };
+  // ((2.2.1, GX-3) the pieces also end where x′ or y′ is 0, where a curve may turn back on itself: (0, 0) (3, 0) (1, 0) was 2.600 02 long, not 2.6.
+  // digits: those that a finer division leaves the same, 8 at most)
+  const arcLen = (...cs) => {
+    const dv = cs.map(deriv), sp = (t) => Math.hypot(...dv.map((q) => pval(q, t))), over = (m) => {
+      const cuts = Array.from({ length: m + 1 }, (_, k) => k / m).concat(...dv.map(roots01)).sort((a, b) => a - b);
+      let L = 0;
+      for (let k = 1; k < cuts.length; k++) { const h = (cuts[k] - cuts[k - 1]) / 2, mid = cuts[k - 1] + h; for (const [x, w] of GL) L += w * h * (sp(mid - h * x) + sp(mid + h * x)); }
+      return L;
+    };
+    const L = over(64), err = Math.abs(L - over(32)) / (L || 1);
+    return { L, digits: err > 0 ? Math.max(3, Math.min(8, Math.floor(-Math.log10(err)))) : 8 };
+  };
   let bezRefocus = -1;
   const bezNames = (n) => { const a = ['', TC('Bézier', 't.linear.af502f', 'Linear', '1 次'), T('t.quadratic.0691e7', 'Quadratic', '2 次'), T('t.cubic.7a120f', 'Cubic', '3 次'), T('t.quartic.71eb48', 'Quartic', '4 次'), T('t.quintic.feb447', 'Quintic', '5 次')]; return Object.assign(a, { [n]: a[n] || TF('t.degree.56460b', 'Degree {0}', '{0} 次', n) }); };
   // ((2.0.0) a Bézier curve in 3D: the same values from x, y and z (the length ∫₀¹ |B′(t)| dt with three parts, checked by the engine), drawn
   // in the oblique view of the 3D transforms; its points are changed in the box (they cannot be dragged in a drawing of 3D)
   async function bezier3(v, ctx, P, t) {
     const n = P.length - 1, L = casteljau(P, t), Bt = L[n][0], Dt = mul(sub(L[n - 1][1], L[n - 1][0]), n);
-    const c = [0, 1, 2].map((d) => powerForm(P, d)), dv = c.map(deriv), sp = (u) => Math.hypot(...dv.map((q) => pval(q, u)));
-    let len = 0;
-    for (let k = 0; k < 32; k++) { const h = 0.5 / 32, mid = k / 32 + h; for (const [x, w] of GL) len += w * h * (sp(mid - h * x) + sp(mid + h * x)); }
+    const c = [0, 1, 2].map((d) => powerForm(P, d)), dv = c.map(deriv);
+    const { L: len, digits: lenD } = arcLen(...c);
     const bb = [0, 1, 2].map((d) => { const vs = [0, 1].concat(roots01(dv[d])).map((u) => pval(c[d], u)); return [Math.min(...vs), Math.max(...vs)]; });
     const eLen = await engX('integrate(sqrt(' + dv.map((q) => '(' + (polyE(q, 'x') || '0') + ')^2').join('+') + '); 0; 1)');
     if (ctx.stale()) return null;
@@ -555,8 +568,8 @@
     for (let k = 1; k <= n; k++) steps.push(TF('t.de-casteljau-1-t-p-t-p.826289', 'de Casteljau {0}: (1 − t)·Pᵢ + t·Pᵢ₊₁ → {1}', 'ド・カステリョ {0} 段目：(1 − t)・Pᵢ + t・Pᵢ₊₁ → {1}', k, L[k].map((p) => vS(p)).join(' · ')));
     steps.push(TF('t.b-t-speed-b.671730', 'B′(t) = {0} × ({1} − {2}) = {3}; speed |B′| = {4}', 'B′(t) = {0} × ({1} − {2}) = {3}、速さ |B′| = {4}', n, vN(L[n - 1][1]), vN(L[n - 1][0]), vS(Dt), SA(norm(Dt))));
     steps.push('x(t) = ' + polyS(c[0], 't') + LJ() + 'y(t) = ' + polyS(c[1], 't') + LJ() + 'z(t) = ' + polyS(c[2], 't'));
-    steps.push(TF('t.length-x-t-y-t-z-t-dt.01e4db', 'Length = ∫₀¹ √(x′(t)² + y′(t)² + z′(t)²) dt = {0}', '長さ = ∫₀¹ √(x′(t)² + y′(t)² + z′(t)²) dt = {0}', SA(len, 8)));
-    const rows = [lkRow('bt', ['B(' + SN(t) + ')', vS(Bt)]), lkRow('tan', ["B′(" + SN(t) + ')', vS(Dt)]), lkRow('len', [T('t.length-of-the-curve.bce23c', 'Length of the curve', '曲線の長さ'), SA(len, 8)]),
+    steps.push(TF('t.length-x-t-y-t-z-t-dt.01e4db', 'Length = ∫₀¹ √(x′(t)² + y′(t)² + z′(t)²) dt = {0}', '長さ = ∫₀¹ √(x′(t)² + y′(t)² + z′(t)²) dt = {0}', SA(len, lenD)));
+    const rows = [lkRow('bt', ['B(' + SN(t) + ')', vS(Bt)]), lkRow('tan', ["B′(" + SN(t) + ')', vS(Dt)]), lkRow('len', [T('t.length-of-the-curve.bce23c', 'Length of the curve', '曲線の長さ'), SA(len, lenD)]),
       lkRow('bb', [T('t.bounding-box-3d.5e91d9', 'Bounding box (3D)', '外接する直方体'), vN(bb.map((r) => r[0])) + ' – ' + vN(bb.map((r) => r[1]))])];
     const crow = P.map((p, i) => lkRow('c' + i, ['P' + i, SN(p[0]), SN(p[1]), SN(p[2])]));
     const samp = Array.from({ length: 81 }, (_, i) => c.map((q) => pval(q, i / 80)));
@@ -570,7 +583,7 @@
       grp('tan', dl > 1e-12 ? arrow(b[0], b[1], tip[0], tip[1], 'it-gx-b') : []), grp('bt', svg('circle', { cx: f1(b[0]), cy: f1(b[1]), r: 5, class: 'it-gx-dp it-gx-bt' }), D.lab(b[0] + 7, b[1] - 8, 'B(' + SN(t, 3) + ')')),
       ...P.map((p, i) => { const q = S(p); return grp('c' + i, svg('circle', { cx: f1(q[0]), cy: f1(q[1]), r: 4, class: 'it-gx-hd' }), D.lab(q[0] + 7, q[1] + 13, 'P' + i, 'it-ch-t')); }));
     const ansT = 'B(' + SN(t) + ') = ' + vS(Bt);
-    return { ans: el('span', { 'data-lk': 'bt', tabindex: '0', text: ansT }), sub: TF('t.length.22921f', '(length {0})', '（長さ {0}）', SA(len, 6)), steps, note: checked(okE),
+    return { ans: el('span', { 'data-lk': 'bt', tabindex: '0', text: ansT }), sub: TF('t.length.22921f', '(length {0})', '（長さ {0}）', SA(len, Math.min(6, lenD))), steps, note: checked(okE),
       blocks: [el('div', { class: 'it-tw' }, D.s), table([T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows), table([T('t.control-point.cc1f1e', 'Control point', '制御点'), 'x', 'y', 'z'], crow)], answer: H.oneLine(v.p) + ', t = ' + SN(t) + ': ' + ansT,
       table: { head: [T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows: rows.map((r) => r.cells), title: T('t.b-zier-curve.aa252a', 'Bézier curve', 'ベジェ曲線') } };
   }
@@ -584,7 +597,7 @@
     const t = opt(v.t) ? Number(numIn(v.t, 't', { min: 0, max: 1 })) : 0.5;
     if (dim === 3) return bezier3(v, ctx, P, t);
     const n = P.length - 1, L = casteljau(P, t), Bt = L[n][0], Dt = mul(sub(L[n - 1][1], L[n - 1][0]), n);
-    const cx = powerForm(P, 0), cy = powerForm(P, 1), len = arcLen(cx, cy);
+    const cx = powerForm(P, 0), cy = powerForm(P, 1), { L: len, digits: lenD } = arcLen(cx, cy);
     const tx = [0, 1].concat(roots01(deriv(cx))), ty = [0, 1].concat(roots01(deriv(cy)));
     const xs = tx.map((u) => pval(cx, u)), ys = ty.map((u) => pval(cy, u));
     const bb = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
@@ -597,9 +610,9 @@
     for (let k = 1; k <= n; k++) steps.push(TF('t.de-casteljau-1-t-p-t-p.826289', 'de Casteljau {0}: (1 − t)·Pᵢ + t·Pᵢ₊₁ → {1}', 'ド・カステリョ {0} 段目：(1 − t)・Pᵢ + t・Pᵢ₊₁ → {1}', k, L[k].map((p) => vS(p)).join(' · ')));
     steps.push(TF('t.b-t-speed-b.671730', 'B′(t) = {0} × ({1} − {2}) = {3}; speed |B′| = {4}', 'B′(t) = {0} × ({1} − {2}) = {3}、速さ |B′| = {4}', n, vN(L[n - 1][1]), vN(L[n - 1][0]), vS(Dt), SA(norm(Dt))));
     steps.push('x(t) = ' + polyS(cx, 't') + LJ() + 'y(t) = ' + polyS(cy, 't'));
-    steps.push(TF('t.length-x-t-y-t-dt.2d91fc', 'Length = ∫₀¹ √(x′(t)² + y′(t)²) dt = {0}', '長さ = ∫₀¹ √(x′(t)² + y′(t)²) dt = {0}', SA(len, 8)));
+    steps.push(TF('t.length-x-t-y-t-dt.2d91fc', 'Length = ∫₀¹ √(x′(t)² + y′(t)²) dt = {0}', '長さ = ∫₀¹ √(x′(t)² + y′(t)²) dt = {0}', SA(len, lenD)));
     const rows = [lkRow('bt', ['B(' + SN(t) + ')', vS(Bt)]), lkRow('tan', ["B′(" + SN(t) + ')', vS(Dt)]), lkRow('tan', [T('t.direction-of-the-tangent.7099b3', 'Direction of the tangent', '接線の向き'), SA(Math.atan2(Dt[1], Dt[0]) * 180 / Math.PI, 5) + '°']),
-      lkRow('len', [T('t.length-of-the-curve.bce23c', 'Length of the curve', '曲線の長さ'), SA(len, 8)]), lkRow('bb', [T('t.bounding-box.732530', 'Bounding box', '外接する長方形'), vN([bb[0], bb[1]]) + ' – ' + vN([bb[2], bb[3]])])];
+      lkRow('len', [T('t.length-of-the-curve.bce23c', 'Length of the curve', '曲線の長さ'), SA(len, lenD)]), lkRow('bb', [T('t.bounding-box.732530', 'Bounding box', '外接する長方形'), vN([bb[0], bb[1]]) + ' – ' + vN([bb[2], bb[3]])])];
     const crow = P.map((p, i) => lkRow('c' + i, ['P' + i, SN(p[0]), SN(p[1])]));
     // the drawing, the control points dragged with a finger (the t point too)
     const samp = (Q2) => { const cxx = powerForm(Q2, 0), cyy = powerForm(Q2, 1); return Array.from({ length: 81 }, (_, i) => [pval(cxx, i / 80), pval(cyy, i / 80)]); };
@@ -653,7 +666,7 @@
     });
     if (bezRefocus >= 0) { const i = bezRefocus; bezRefocus = -1; setTimeout(() => { if (hds[i] && hds[i].isConnected && document.activeElement === document.body) hds[i].focus(); }, 0); }
     const ansT = 'B(' + SN(t) + ') = ' + vS(Bt);
-    return { ans: el('span', { 'data-lk': 'bt', tabindex: '0', text: ansT }), sub: TF('t.length.22921f', '(length {0})', '（長さ {0}）', SA(len, 6)), steps, note: checked(okE),
+    return { ans: el('span', { 'data-lk': 'bt', tabindex: '0', text: ansT }), sub: TF('t.length.22921f', '(length {0})', '（長さ {0}）', SA(len, Math.min(6, lenD))), steps, note: checked(okE),
       blocks: [el('div', { class: 'it-tw' }, D.s), table([T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows), table([T('t.control-point.cc1f1e', 'Control point', '制御点'), 'x', 'y'], crow)], answer: H.oneLine(v.p) + ', t = ' + SN(t) + ': ' + ansT,
       table: { head: [T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows: rows.map((r) => r.cells), title: T('t.b-zier-curve.aa252a', 'Bézier curve', 'ベジェ曲線') } };
   }
@@ -787,6 +800,6 @@
       input: (v) => v.th + '° · ' + v.ax + ' · v ' + v.v,
       compute: quat }
   ];
-  Q._.gfx.sets = { opLine, opMat, trigEx, casteljau, powerForm, arcLen, qmul, linEq, colIn };
+  Q._.gfx.sets = { zeroOf, opLine, opMat, trigEx, casteljau, powerForm, arcLen, qmul, linEq, colIn };
   Q.add('gfx', (arg) => H.modeTool('gfx', T('t.graphics-and-games.c227ca', 'Graphics and games', 'グラフィックス・ゲーム'), MODES(), arg));
 })();

@@ -454,8 +454,8 @@
       // the answer "y = 2x", and #n gave the engine y (another value once a variable y is made)
       const row = (box, name, small, shown, expr, main) => {
         const how = {}, val = el('span', { class: 'geo-val', text: shown }), full = shownBefore(shown, seen, how);
-        const exact = main === 'formula' && expr ? { input: expr, formula: true } : undefined;
-        const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet(name, expr, shown.replace(/^(?![=≈])/, '= '), undefined, undefined, undefined, undefined, undefined, exact, { full, js: how.js }); else if (shown) valueSheet(name, shown, undefined, { full, js: how.js }); }); // ((1.18.1) without an expression: its value to copy)
+        const value = main === 'formula' && expr ? { input: expr, formula: true } : { ask: expr, near: true };
+        const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet({ title: name, expr, shown: shown.replace(/^(?![=≈])/, '= '), value, full, js: how.js }); else if (shown) valueSheet(name, shown, undefined, { full, js: how.js }); }); // ((1.18.1) without an expression: its value to copy)
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
         box.append(node);
         if (window.QalcDev && window.QalcDev.rows) window.QalcDev.rows.push({ tool: 'stats', name, value: shown, expr }); // ((2.2.0) the test server only: tests/ui/test-exprrows220.js
@@ -470,7 +470,7 @@
         const both = a[1] + ' / ' + b[1];
         const part = (p) => {
           const how = {}, full = shownBefore(p[1], seen, how);
-          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet(name + ' — ' + p[0], p[2], '= ' + p[1], undefined, undefined, undefined, undefined, both, undefined, { full, js: how.js }); else valueSheet(name, p[1], undefined, { full, js: how.js }); });
+          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet({ title: name + ' — ' + p[0], expr: p[2], shown: '= ' + p[1], both, value: { ask: p[2], near: true }, full, js: how.js }); else valueSheet(name, p[1], undefined, { full, js: how.js }); });
           btn.append(el('small', { text: p[0] }), el('span', { text: p[1] }));
           if (window.QalcDev && window.QalcDev.rows) window.QalcDev.rows.push({ tool: 'stats', name: name + ' ' + p[0], value: p[1], expr: p[2] }); // ((2.2.0) the test server only
           return btn;
@@ -1110,7 +1110,7 @@
         // decimals: also as many as the size of the answer, found the first time)
         const cur = C.kind === 'Currency' && /^[A-Z]{3}$/.test(B.abbr);
         const auto = cur ? { m: 'dec', n: currencyDecimals(B.abbr) + 2 } : { m: 'sig', n: 8 };
-        const ask = (prec) => Bridge.send('calc', { expr: q, opts: Object.assign(engineOpts(), { approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', max_decimals: -1, mixed_units: false, units: 'none', precision: prec }), timeout: 3000 }); // digits-ok: the digits of the converter (digitsRule). ((2.2.1, CV-4) not the decimal places of the calculator: with 0 of them 0.0123 kg was "= 0 lb", and the next calculation got 0
+        const ask = (prec) => Bridge.send('calc', { expr: q, opts: engineOpts.value({ approx: 'approx', grouping: false, fraction: 'decimal', mixed_units: false, units: 'none', precision: prec }), timeout: 3000 }); // digits-ok: the digits of the converter (digitsRule). ((2.2.1, CV-4) not the decimal places of the calculator: with 0 of them 0.0123 kg was "= 0 lb", and the next calculation got 0
         const answer = (r) => { const res = r.ok && r.result ? r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '') : ''; return res.match(/^([−-]?[\d.]+(?:E[−+-]?\d+)?)\s*(°?[A-Za-zµ°]*)$/); };
         const p1 = digitsPrecision('convert', auto, Math.abs(boxAmount(raw)) || 0);
         let r = await ask(p1);
@@ -1130,14 +1130,14 @@
       }, 150);
       // (rounded: ((2.2.1, CV-4) the value shown is not the whole one: kept with ≈, and #n of it is the whole; undefined for the fuel, worked out here)
       const showRow = (from, to, expr, rounded) => {
-        const exact = C.kind === 'fuel' ? undefined : { ask: expr, base: 10, rounded };
+        const value = C.kind === 'fuel' ? { asShown: 'worked out on the page, 2 decimals' } : { ask: expr, base: 10, rounded };
         fit();
         if (C.keep) { // ((2.3.0) = of the pane)
           C.keep = false;
           const now = C.gen.now();
-          (exact ? askExact(exact) : Promise.resolve(undefined)).then((x) => { keepResult(expr, shownToEngine('= ' + to), undefined, x); if (C.gen.current(now)) choose(); });
+          keepResult({ expr, shown: '= ' + to, value }).then(() => { if (C.gen.current(now)) choose(); });
         }
-        const node = tapButton({ class: 'geo-row tool-main' }, () => { resultSheet(from, expr, '= ' + to, to, undefined, undefined, undefined, undefined, exact); });
+        const node = tapButton({ class: 'geo-row tool-main' }, () => { resultSheet({ title: from, expr, shown: '= ' + to, copy: to, value }); });
         node.append(el('span', { class: 'geo-name', text: from }), el('span', { class: 'geo-val', text: '= ' + to }));
         outs.append(node);
         // the pair, remembered (the four last)

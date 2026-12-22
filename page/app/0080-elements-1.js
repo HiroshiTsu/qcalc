@@ -1078,18 +1078,17 @@
   // out, made from the math-field's LaTeX by mltex.js (QalcLatex.toExpr), shown smaller under it: what is drawn is what is worked out, as
   // the PoC's round trip of 785 expressions checked. A screen reader reads the field and QCalc's words for the formula (mathWords), not
   // MathLive's English. Loaded (mathlive.min.js, mltex.js) the first time the setting is on.
-  const ML = { el: null, p: null, error: '', sync: false, bad: '', last: null };
+  const ML = { el: null, error: '', sync: false, bad: '', last: null };
   const mlOn = () => !!S.textbook && !!ML.el && !ML.error;
-  function mlLoad() {
-    if (ML.error) return Promise.reject(new Error(ML.error));
-    if (!ML.p) {
+  // ((2.2.1, LD-1) a script that could not be read is asked for again, 10 s later at the soonest, 3 times at most; until then never until the app was
+  // closed)
+  const mlLoad = QalcCore.async.once(() => {
+      ML.error = '';
       const one = (src) => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error(src + ' could not be read')); document.head.append(sc); });
-      ML.p = Promise.all([window.MathfieldElement ? null : one('mathlive/mathlive.min.js'), window.QalcLatex ? null : one('mltex.js')])
+      return Promise.all([window.MathfieldElement ? null : one('mathlive/mathlive.min.js'), window.QalcLatex ? null : one('mltex.js')])
         .then(() => window.customElements.whenDefined('math-field'))
         .catch((e) => { ML.error = String((e && e.message) || e); throw e; });
-    }
-    return ML.p;
-  }
+  }, { tries: 3, wait: 10000, now: clock.now });
   // the math-field made or taken away, with the setting
   function mlSetup() {
     if (!S.textbook) {
@@ -1142,19 +1141,11 @@
     let expr = '', bad = '';
     if (latex.trim()) { try { expr = window.QalcLatex.toExpr(latex).expr; } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
     ML.bad = bad;
-    const v = bad ? '' : toDisplay(mlTidy(expr));
+    const v = bad ? '' : toDisplay(window.QalcLatex.tidy(expr));
     ML.last = v;
     ML.sync = true;
     try { exprEl.value = v; exprEl.setSelectionRange(v.length, v.length); exprChanged(true); } finally { ML.sync = false; }
     mlWords();
-  }
-  // mltex.js's expression as the field shows it: × for *, √( for sqrt(, and no brackets around one number or one letter where they hold nothing more
-  // (((1)/(4)) is (1/4), x^(2) is x^2). A bracket after a name, a number or ")" (a function, a product), or before what would join the
-  // number or the letter (x^(2)3 is x²·3, not x^23; (f)(2) is not f(2)), stays
-  function mlTidy(e) {
-    let t = String(e).replace(/\*/g, '×').replace(/(^|[^\p{L}\p{N}_\\])sqrt\(/gu, '$1√('), u; // (√( as the key √ types it)
-    do { u = t; t = t.replace(/(^|[^\p{L}\p{N}_)\]√∛∜])\(([\p{N}.]+|\\?\p{L})\)(?![\p{L}\p{N}_.(])/gu, '$1$2'); } while (t !== u); // (√(2) stays: √2^2 would be √(2²))
-    return t;
   }
   // the words a screen reader gets for the formula of the math-field (the field itself is read as text)
   function mlWords() {

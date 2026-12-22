@@ -7,6 +7,8 @@
 //   FX-D  sin 2x ^2 and √2x ^2 are sin(2x)² and √(2x)²
 //   MV-A  e^xsin(x) is eˣ·sin(x), not e^(x sin(x)); xy defined by the user stays one name
 //   MV-B  17 / 5 rem 3 is 17/5 rem 3, not 17 over (5 rem 3)
+//   RD-3  -2 x/3 x is (-2 x)/(3 x), as 2 x/3 x is
+//   MV-F  e(x)÷e x is (e(x)÷e) x, 2x÷3 x (2x÷3) x: read back with a space in the product, they were (e x)/(e x) and (2 x)/(3 x)
 //   MV-C  0x1Fx is 0x1F · x;  MV-D  30°^2 can be drawn and read back, 5%^2 read back;  MV-E  cos^-1(0.5)^2 is arccos(0.5)²
 // The values: libqalculate 5.13.2, x = 1.7.
 // node --test tests/refactor/review-impl4-221.cjs, on another tree: node tests/refactor/review-impl4-221.cjs <tree>
@@ -22,7 +24,7 @@ const root = path.resolve(process.argv[2] || path.join(__dirname, '../..'), 'app
 const W = { document: { createElement: () => ({}), head: { append() { } } } };
 W.window = W;
 vm.createContext(W);
-for (const f of ['mathview.js', 'mltex.js', 'it.js']) vm.runInContext(T.read('app/assets', f), W);
+for (const f of ['qalc-core.js', 'mathview.js', 'mltex.js', 'it.js']) vm.runInContext(T.read('app/assets', f), W);
 W.QIT.add('x', () => 0);
 W.QIT.open('x', 0, { tr: (id, en) => en, trf: (id, en) => en, sym: () => '', commaMode: () => false, toInternal: (t) => t });
 const { fxParse, engFx } = W.QIT.h;
@@ -81,7 +83,7 @@ test('MV-A the names of the user, and names that are not products', () => {
   for (const [f, want] of [['ysin', '\\mathrm{ysin}'], ['x1', '\\mathrm{x1}'], ['ab', '\\mathrm{ab}'], ['exp(x)', 'e^{x}'], ['max(1,2)', '\\max\\left(1,2\\right)']]) assert.equal(tex(f), want, f);
 });
 test('MV-C a number in base 16, 2 or 8 with a factor run on', () => {
-  for (const [f, want] of [['0x1Fx', '0x1F x'], ['0b101x', '0b101 x'], ['0x1Fsin(x)', '0x1F sin(x)'], ['0o17x', '0o17 x'], ['0x1F exp(x)', '0x1F*e^(x)'], ['0x1F', '0x1F'], ['0xF e', '0xFe']]) assert.equal(back(f), want, f);
+  for (const [f, want] of [['0x1Fx', '0x1F x'], ['0b101x', '0b101 x'], ['0x1Fsin(x)', '0x1F sin(x)'], ['0o17x', '0o17 x'], ['0x1F exp(x)', '(0x1F) e^(x)'], ['0x1F', '0x1F'], ['0xF e', '0xFe']]) assert.equal(back(f), want, f);
 });
 test('MV-D a power on ° and %', () => {
   for (const [f, want] of [['30°^2', '30°^(2)'], ['30°²', '30°^(2)'], ['5%^2', '(5%)^(2)'], ['(30°)^2', '(30°)^(2)']]) { assert.equal(back(f), want, f); katex.renderToString(W.QMath.toTeX(f).tex, { throwOnError: true, strict: 'ignore' }); }
@@ -92,4 +94,11 @@ test('MV-E the inverse written ^-1', () => {
 test('MV-B rem read back', () => {
   for (const [f, want] of [['17 / 5 rem 3', '((17)/(5)) rem 3'], ['3 rem', '3 rem'], ['rem(7, 3)', 'rem(7, 3)'], ['17 rem -5', '17 rem -5']]) assert.equal(back(f).replace(/ +/g, ' '), want, f);
   assert.equal(W.QMath.toTeX('2% rem x'), null); // (the engine takes it as 2 rem x)
+});
+test('RD-3 a sign before a product with a space, divided: as without the sign', () => { // (each is that for the engine: −2/3, −0.4, −5/π, 7/3, −2; −2x² / 3)
+  for (const [f, want] of [['-2 x/3 x', '((-2 x)/(3 x))'], ['-(2) π÷5 π', '-(2) π/(5π)'], ['(-5 x/π x)', '(((-5 x)/(π x)))'], ['+2 x/3 x', '((+2 x)/(3 x))'], ['3-2 x/3 x', '3-((2 x)/(3 x))'], ['3×-2 x/3 x', '((3*-2 x)/(3 x))'], ['-2x/3 x', '((-2 x)/(3)) x']]) assert.equal(back(f), want, f);
+});
+test('MV-F a product divided with ÷, and a factor after a space', () => {
+  for (const [f, want] of [['e(x)÷e x', '(e (x)/e) x'], ['x(2)÷x x', '(x (2)/x) x'], ['2x÷3 x', '(2 x/3) x'], ['2(x)÷3 π', '(2(x)/3) π'], ['e(x) mod 3÷3 x', '(e (x) mod 3/3) x'], ['e(x)×2÷e x', '(e (x)*2/e) x'], ['-e(x)÷e x', '(-e (x)/e) x'], // (each is that for the engine)
+    ['1÷2 x', '1/2 x'], ['7÷2 π', '7/2 π'], ['e x÷e x', 'e x/(e x)'], ['e(x)÷e', 'e (x)/e']]) assert.equal(back(f), want, f); // (as before)
 });

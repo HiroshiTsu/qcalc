@@ -37,7 +37,8 @@ other forms, 27 more (23 ended it, 4 did not stop) of 18 functions, and 2 replie
        tests/phase1/giac-order.py found (draw_line, pixon, SetFold(x), ZoomSto, plotfield, strassen_limit, invd_blocksize, grobx_on): what
        the process keeps; xyztrange(0), modgcd_cachesize(x), gbasis_max_pairs(x), a rule (qcalc_defint, with its notes), get_pixel, show,
        SetFold(0), ZoomRcl(0), plotfield(0) … after them as before
-  GS11 the table: at least 57 functions ((the owner's decision of 12-22 12:20) rm, mkdir, ls, pwd: "files"; (GT-b of the review 221g) locate, which walks every file under the parent folder: its time is that
+  GS11 the table: at least 58 functions (set_timeout, Giac's own time limit for the whole process: found by giac-order.py in the full test,
+       a light request after set_timeout(1, 2) was "User interrupt" now and then; (the owner's decision of 12-22 12:20) rm, mkdir, ls, pwd: "files"; (GT-b of the review 221g) locate, which walks every file under the parent folder: its time is that
        of the files there; RANDSEED, another name of srand), each "ends", "waits" or ((R1-a) "keeps"); each asked as name(0), name(1), name(x) and inside an expression
        (laplace(t, t, s) + name(0)) answers "refused" with its name within 2 s; a rule (RULES) and a function not in the table as before
 Usage: python3 -I tests/phase1/giac-store.py <giac-engine> [qemu] [--quick] [--reverse]
@@ -200,7 +201,7 @@ for row in table:
             slow.append([e, q])
 rule_ok = ask('qcalc_defint(ln(1+x)/x, x, 0, 1)')
 plain = ask('factor(x^2 - 1)')
-check('GS11', len(table) >= 57 and {'locate', 'RANDSEED', 'rm', 'mkdir', 'ls', 'pwd'} <= {r[0] for r in table if isinstance(r, list) and r} and all(isinstance(r, list) and len(r) == 2 and r[1] in ('ends', 'waits', 'keeps', 'files') for r in table) and not bad and not slow
+check('GS11', len(table) >= 58 and {'set_timeout', 'locate', 'RANDSEED', 'rm', 'mkdir', 'ls', 'pwd'} <= {r[0] for r in table if isinstance(r, list) and r} and all(isinstance(r, list) and len(r) == 2 and r[1] in ('ends', 'waits', 'keeps', 'files') for r in table) and not bad and not slow
       and rule_ok.get('ok') and 'pi' in (rule_ok.get('result') or '') and plain.get('result') == '(x-1)*(x+1)',
       'the table of the functions refused (%d): each in 4 forms refused at once with its name; a rule and factor as before' % len(table),
       [table[:4], bad[:4], slow[:4], rule_ok, plain])

@@ -128,7 +128,21 @@ const cases = [
   ['RG102', 'a tool that asks with the settings of the calculator (A.engineOpts()) (looseOpts, it-emb.js)', ['it-emb.js', "\n;(function (A) { return Object.assign(A.engineOpts(), { base: 10 }); });\n"], 1],
   ['RG103', 'a value read by the page with no max_decimals (looseOpts, app.js)', ['app.js', "\n;(function (engineOpts) { return Object.assign(engineOpts(), { approx: 'approx', grouping: false }); });\n"], 1],
   ['RG105', 'a calculation asked with the bare settings, { expr, opts: engineOpts() } (looseOpts, app.js)', ['app.js', "\n;(function (engineOpts) { return { expr: '1/3', opts: engineOpts(), timeout: 1 }; });\n"], 1],
-  ['RG104', 'the same with max_decimals, and one marked // digits-ok: → not counted', ['app.js', "\n;(function (engineOpts) { return [Object.assign(engineOpts(), { grouping: false, max_decimals: -1 }),\n Object.assign(engineOpts(), { grouping: false })]; }); // digits-ok: shown\n"], 0],
+  ['RG104', 'engineOpts.value, .tool, and .shown marked // shown-only: → not counted', ['app.js', "\n;(function (engineOpts) { return [engineOpts.value({ grouping: false }), engineOpts.tool({ precision: 6 }),\n { expr: '1/3', opts: engineOpts.shown({ grouping: false }) }]; }); // shown-only: a label\n"], 0],
+  // ((2.2.1, refactor/result-value-221, D-126) an answer kept in the history says its form and its value
+  ['RG110', 'an answer kept with no value said (results, app.js)', ['app.js', "\n;(function (keepResult) { keepResult({ expr: '1/3', shown: '0.3' }); });\n"], 1],
+  ['RG111', 'an answer kept with no form said, or both (results, app.js)', ['app.js', "\n;(function (resultSheet) { resultSheet({ title: 'a', expr: '1/3', shown: '0.3', engine: '0.3', value: { ask: '1/3' } }); });\n"], 1],
+  ['RG112', 'as before, by position (results, app.js)', ['app.js', "\n;(function (resultSheet) { resultSheet('a', '1/3', '0.3'); });\n"], 1],
+  ['RG113', 'asShown with no why, or value: undefined (results, app.js)', ['app.js', "\n;(function (keepResult) { keepResult({ expr: '1', shown: '1', value: { asShown: '' } }); });\n"], 1],
+  ['RG113b', 'by position from the script of a tool (results, cad.js; fix/result-callers-221)', ['cad.js', "\n;(function (A) { A.resultSheet('a', '1/3', '0.3', undefined, undefined, undefined, 'n'); });\n"], 1],
+  ['RG114', 'form and value said → not counted', ['app.js', "\n;(function (keepResult) { keepResult({ expr: '1/3', engine: '0.3', value: { ask: '1/3' } }); keepResult({ expr: '1', shown: '1', value: { input: '1' } }); });\n"], 0],
+  ['RG115', 'a value asked in base 10 with the decimal places of the calculator (mixedOpts, app.js)', ['app.js', "\n;(function (engineOpts) { return Object.assign(engineOpts(), { base: 10 }); });\n"], 1],
+  ['RG116', 'the same marked digits-ok only (mixedOpts, app.js)', ['app.js', "\n;(function (engineOpts) { return Object.assign(engineOpts(), { grouping: false, base: 10 }); }); // digits-ok: as shown\n"], 1],
+  ['RG117', 'marked // shown-only: → not counted', ['app.js', "\n;(function (engineOpts) { return engineOpts.shown({ fraction: 'decimal' }); }); // shown-only: a label\n"], 0],
+  ['RG121', 'one more answer whose number shown is its value (asShown, app.js)', ['app.js', "\n;(function (keepResult) { keepResult({ expr: '1/3', shown: '0.3', value: { asShown: 'the digits chosen' } }); });\n"], 1],
+  ['RG118', 'a calculation asked as shown with no why (bareOpts, app.js)', ['app.js', "\n;(function (engineOpts) { return { expr: '1/3', opts: engineOpts.shown(), timeout: 1 }; });\n"], 1],
+  ['RG119', 'the settings of the calculator themselves (bareOpts, app.js)', ['app.js', "\n;(function (engineOpts) { const o = engineOpts(); return o; });\n"], 1],
+  ['RG120', 'a value asked as shown in base 10 (mixedOpts, app.js)', ['app.js', "\n;(function (engineOpts) { const o = engineOpts.shown({ base: 10 }); return o; });\n"], 1],
 ];
 // ((2.2.1, T3 of appendix C, M4) no number of cases to write again with each case: every id once, and at least FLOOR cases (raised on
 // purpose, not with each case added; two branches that each add cases no longer clash here)

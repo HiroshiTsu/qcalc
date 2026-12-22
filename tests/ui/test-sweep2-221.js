@@ -107,7 +107,10 @@ const work = {
         arg[1].forEach((v, i) => { if (v !== null && ins[i]) S.set(ins[i], v); });
       }
       const d = p.querySelector('details.sec-more'); if (d && S.seen(d)) d.open = true;
-      const s = await S.settle(() => { const r = S.read(), q = S.top(); return !r.rows.length && !r.msg ? Math.random() : [r.rows.filter((x, i) => S.seen(S.rowsOf(q)[i])), r.msg, Array.from(q.querySelectorAll('.stat-cap, .stat-chart-cap')).filter(S.seen).map(S.text)]; });
+      const s = await S.settle(() => {
+        const r = S.read(), q = S.top(), rows = r.rows.filter((x, i) => S.seen(S.rowsOf(q)[i]));
+        // (the t distribution: its quantile comes a second later)
+        return !r.msg && rows.length < (what === 'dist' && arg[0] === 3 ? 6 : 1) ? Math.random() : [rows, r.msg, Array.from(q.querySelectorAll('.stat-cap, .stat-chart-cap')).filter(S.seen).map(S.text)]; });
       if (s.unsettled !== undefined) return { shown: ['unsettled'], kept: [] };
       return { shown: s[0].map((r) => r.join(': ')).concat(s[1] ? ['message: ' + s[1]] : [], s[2]), kept: await S.keepRows(max) };
     }, [what, arg, max || 99]);
@@ -224,10 +227,22 @@ async function within(a, b) {
   const last = (t) => t.split(/ ?[≈=] ?/).pop().trim(), va = await valueOf(BASE, last(a), 'rad'), vb = await valueOf(BASE, last(b), 'rad'), x = Number((/-?[\d.]+(?:E-?\d+)?/.exec(va) || [])[0]), y = Number((/-?[\d.]+(?:E-?\d+)?/.exec(vb) || [])[0]);
   if (/[a-z°]/i.test(va.replace(/E-?\d+/, '')) || !isFinite(x) || !isFinite(y)) return sameValue(va, vb) || compare(last(a), last(b)) === 'digits';
   // (the unit of the last digit shown: 2E6 with 0 decimal places is 2469135.782 to half a million)
-  const m = /^-?\d+(?:\.(\d+))?(?:E(-?\d+))?$/.exec(last(b));
-  return Math.abs(x - y) <= (m ? 0.5000001 * Math.pow(10, Number(m[2] || 0) - (m[1] || '').length) : 0) + 1e-9 * Math.abs(x);
+  const half = (t) => { const m = /^-?\d+(?:\.(\d+))?(?:E(-?\d+))?$/.exec(t); return m ? 0.5000001 * Math.pow(10, Number(m[2] || 0) - (m[1] || '').length) : 0; };
+  // (either of them: an average is shown with 8 digits, and with the fractions as 35/18)
+  return Math.abs(x - y) <= Math.max(half(last(a)), half(last(b))) + 1e-9 * Math.abs(x);
+}
+// the text of a line kept (the engine's form, base 10) is of the value #n of it gives, to a unit of its last digit: a text of one form read as the
+// other is not (0.048 m kept as 48 m, PF-1). Numbers and numbers with a unit; not a formula, nor another base
+async function saysItsValue(l, asked, set) {
+  const t = String(l.result || '').split(/ ?[≈=] ?/).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim(), m = /^(-?\d+(?:\.\d+)?(?:E-?\d+)?)( ?[^\d\s+*/^-][^+]*)?$/.exec(t);
+  if (/[,;]/.test(t) && !/^[[(]/.test(t)) return false;
+  if (!m || !asked || (l.base && l.base !== 10)) return true;
+  const v = await Promise.all([valueOf(BASE, t, set.angle), valueOf(BASE, asked, set.angle)]), [x, y] = v.map((q) => Number((/-?[\d.]+(?:E-?\d+)?/.exec(String(q || '')) || [])[0])), d = (/\.(\d+)/.exec(m[1]) || ['', ''])[1].length, e = Number((/E(-?\d+)/.exec(m[1]) || [0, 0])[1]), n = Number(m[1]);
+  if (!isFinite(x) || !isFinite(y) || !n) return true;
+  return Math.abs(x - y) <= 1.01 * Math.pow(10, e - d) * Math.abs(x / n) + 1e-9 * Math.abs(x);
 }
 // the differences of one group between A and a set
+// (work 3, the angle of the work, acos(0.5): the engine says ≈ 60° in radians and = 60° in degrees, the same value: left as it is)
 async function differ(group, a, b, set) {
   const out = [], nf = set.numfmt, add = (...x) => { if (out.length < 60) out.push(x.join(' ')); else out.more = (out.more || 0) + 1; };
   for (const k of Object.keys(a)) {
@@ -235,13 +250,14 @@ async function differ(group, a, b, set) {
     if (!y) { add(k, 'missing'); continue; }
     if (x.shown.includes('unsettled') || y.shown.includes('unsettled')) { add(k, 'did not settle'); continue; }
     if (x.shown.length !== y.shown.length) add(k, 'shows', x.shown.length, 'and', y.shown.length, JSON.stringify(y.shown).slice(0, 200));
-    else if (!FOLLOWS.has(group)) x.shown.forEach((t, i) => { const d = compare(plain(t, 'dot'), plain(y.shown[i], nf)); if (d) add(k, d + ':', JSON.stringify(t), JSON.stringify(y.shown[i])); });
+    else if (!FOLLOWS.has(group)) x.shown.forEach((t, i) => { const d = compare(plain(t, 'dot'), plain(y.shown[i], nf)); if (d && !(k === 'work 3' && plain(t, 'dot').replace('≈', '=') === plain(y.shown[i], nf).replace('≈', '='))) add(k, d + ':', JSON.stringify(t), JSON.stringify(y.shown[i])); });
     else if (!set.base) for (let i = 0; i < x.shown.length; i++) for (const [t, u] of x.shown[i].split(' | ').map((c, j) => [plain(c, 'dot'), plain(y.shown[i].split(' | ')[j] || '', nf)])) if (t !== u && !(await within(t, u))) add(k, 'shows', JSON.stringify(t), 'and', JSON.stringify(u));
     if (x.kept.length !== y.kept.length) { add(k, 'keeps', x.kept.length, 'and', y.kept.length); continue; }
     for (let i = 0; i < x.kept.length; i++) {
       const p = x.kept[i], q = y.kept[i];
       if (p[1].none || q[1].none) { add(k, p[0], 'not kept'); continue; }
       const v = await Promise.all([valueOf(BASE, p[2], SETS.A.angle), valueOf(BASE, q[2], set.angle), valueOf(BASE, p[1].expr, SETS.A.angle), valueOf(BASE, q[1].expr, set.angle)]);
+      if (!(await saysItsValue(q[1], q[2], set))) add(k, q[0], 'the line says', JSON.stringify(q[1].result), 'and its value is', JSON.stringify(q[2]));
       if (!sameValue(v[0], v[1])) add(k, p[0], 'the next calculation gets', JSON.stringify(p[2]), v[0], 'and', JSON.stringify(q[2]), v[1]);
       if (!sameValue(v[2], v[3])) add(k, p[0], 'the expression', JSON.stringify(p[1].expr).slice(0, 160), v[2], 'and', JSON.stringify(q[1].expr).slice(0, 160), v[3]);
     }
@@ -273,7 +289,7 @@ const partsOf = (t) => {
       for (let i = 0; i < kept.length; i += 8) {
         // (eight at a time: [#1, #2, …], the parts of what the engine is asked for it)
         const some = kept.slice(i, i + 8), ns = some.map((l) => l[1].n), all = ns.every(Boolean) ? partsOf(await H.page.evaluate((t) => window.__sw.asked(t), '[' + ns.map((n) => '#' + n).join(nf === 'dot' ? ', ' : '; ') + ']')) : [];
-        for (let k = 0; k < some.length; k++) some[k].push(all.length === some.length ? all[k] : ns[k] ? await H.page.evaluate((n) => window.__sw.asked('#' + n), ns[k]) : null);
+        for (let k = 0; k < some.length; k++) some[k].push(all.length === some.length ? all[k] : ns[k] ? partsOf(await H.page.evaluate((n) => window.__sw.asked('[#' + n + ']'), ns[k])).join(', ') : null);
       }
       if (process.env.SWEEP_TIME) console.log(name, g, Date.now() - t1, 'ms');
       await H.ctx.close();

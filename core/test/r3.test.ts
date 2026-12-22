@@ -295,3 +295,14 @@ test('K2 isAutoSafe: true where changesSomething is false', () => {
   assert.equal(I('x^2'), true);
   assert.equal(I('a := 2'), false);
 });
+
+test('once with a rest (LD-1): the same failure for the time given, then asked again, a few times at most; one that worked is kept', async () => {
+  let now = 0, asks = 0, good = false;
+  const f = once(() => { asks++; return good ? Promise.resolve('ok') : Promise.reject(new Error('no ' + asks)); }, { tries: 3, wait: 100, now: () => now });
+  const why = async () => { try { return await f(); } catch (e) { return (e as Error).message; } };
+  assert.equal(await why(), 'no 1'); now = 99; assert.equal(await why(), 'no 1'); assert.equal(asks, 1);
+  now = 100; assert.equal(await why(), 'no 2'); now = 200; assert.equal(await why(), 'no 3'); now = 1e6; assert.equal(await why(), 'no 3'); assert.equal(asks, 3);
+  asks = 0; now = 0; good = false;
+  const g = once(() => { asks++; return good ? Promise.resolve('ok') : Promise.reject(new Error('no')); }, { tries: 3, wait: 100, now: () => now });
+  await assert.rejects(g()); good = true; now = 100; assert.equal(await g(), 'ok'); assert.equal(await g(), 'ok'); assert.equal(asks, 2);
+});

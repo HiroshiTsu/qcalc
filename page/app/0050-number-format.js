@@ -50,8 +50,8 @@
     },
   });
   const GROUP3 = groupLike(3, false, false), GROUP3_END = groupLike(3, false, true), GROUP4_HEX_END = groupLike(4, true, true);
-  function applyNumFmt() {
-    const k = S.numfmt === 'auto' || !own(NUMFMTS, S.numfmt) ? localeFormat(deviceLocale()) : S.numfmt;
+  function applyNumFmt(as) {
+    const k = as || (S.numfmt === 'auto' || !own(NUMFMTS, S.numfmt) ? localeFormat(deviceLocale()) : S.numfmt);
     NF = NUMFMTS[k];
     commaMode = NF.dec === ',';
   }
@@ -59,6 +59,14 @@
   // ((2.2.1, stage 3, K4) the number format of now (its name: dec + group), for the expressions and the tables of typed texts the page keeps
   // (store.persist, store.kept), and the format kept with the tools and the statistics below
   store.form = () => ({ nf: NF.dec + NF.group, toEngine: toInternal, toShown: toDisplay });
+  // ((2.2.1, NF-1) a value of a data file made by 2.2.0 or before, which has no format with it, typed in the format fmt (the setting of the file):
+  // as it is kept now, with that format. Until then the notes alone of a file with "1,5", read where "." is set, were "1,5": two values
+  store.typedIn = (k, v, fmt) => {
+    const e = store.saved.entry(k);
+    if (!own(NUMFMTS, fmt) || !e || e.own || (e.kind !== 'expr' && e.kind !== 'table') || !store.saved.fits(k, v) || (v && v.kept === 1)) return v;
+    applyNumFmt(fmt);
+    try { return store.saved.encode(k, v, store.form()); } finally { applyNumFmt(); }
+  };
   // ((2.1.0, B-10 A03-a) the values the tools kept before 2.1.0 have no number format with them (f): they were typed in that of the first
   // start of this version, kept once (toolSaved reads them in it after the format is changed); only when there are some
   try {
@@ -211,7 +219,16 @@
     return k - i; // (k > i: the first number is always taken)
   }
   // input that would mean something else than meant with a decimal comma: "1.5" (or 1.234 grouped)
-  function formatProblem(raw) {
+  // ((2.2.1, fix/reading-last-221, C9: the owner, 12-22 18:06) ln^-1(x), ln⁻¹ x: 1/ln(x) or eˣ? Not worked out; what to type instead. The engine read
+  // ln(−x). Asked for what is typed, and for every expression that goes to the engine (the graphs, the tools)
+  function inverseProblem(t) {
+    const u = QalcCore.forms.unclearInverse(QalcCore.lex.hideTexts(String(t)).text);
+    if (!u) return '';
+    return u.inverse ? trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', u.typed, u.reciprocal, u.inverse) : trf('t.can-be-read-in-two-ways-for.adfc34', '{0} can be read in two ways: for the reciprocal, type {1}', '{0} は読み方が 2 つあります。逆数なら {1} と入れてください', u.typed, u.reciprocal);
+  }
+  // (sent: what goes to the engine, in the decimal point's format: only what the engine would read without a word)
+  function formatProblem(raw, sent) {
+    if (sent) return inverseProblem(raw);
     const r0 = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(raw, '')) : ''; // ((2.2.1 stage 4, K7) the texts as the core reads them: 5' … 2' are feet)
     if (commaMode && /\d\.\d/.test(r0)) {
       // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
@@ -227,6 +244,8 @@
     // three are a number written with its groups (1 000, 1 234 567.5, and decimals as the answers show them, 0.333 333 3): read as before,
     // in every number format. Anything else stops, with how to write it (digitSpaces). Until then only the format 1 234,5 said anything,
     // and what it said was not so ("a space between digits would multiply them"): it refused 1 234 567,5 and let 1 234,5 through
+    const iv = inverseProblem(raw);
+    if (iv) return iv;
     const sp = digitSpaces(raw);
     if (sp) {
       return sp.frac ? trf('t.a-space-between-digits-joins.ae2b30', 'A space between digits joins them: “{0}” would be {1}. For a whole number and a fraction, type {2}', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。帯分数は {2} と書いてください', sp.typed, sp.joined, sp.write)

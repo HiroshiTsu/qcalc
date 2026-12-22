@@ -1151,11 +1151,11 @@
     return job;
   }
   // the engine's values of several expressions (worked out as one vector): [{ re, im } or null]
-  const STEP_OPTS = () => Object.assign(engineOpts(), { approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', notation: 'auto', base: 10, angle: 'rad', complex: 'rect', max_decimals: -1 });
+  const STEP_OPTS = () => engineOpts.value({ approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', angle: 'rad', complex: 'rect' });
   // ((2.2.1, fix/steps-angle-221, ST-1) the settings the lines of the steps are kept in the history with: those of a derivative and of an integral
   // are written, and checked, in radians. Until then an integral's were worked out in degrees when degrees are set: ∫ sin(x) dx from 0 to π, whose
   // step says 2, was kept as −cos(π) − (−cos(0)) ≈ 0.0015
-  const stepKeepOpts = (job) => Object.assign(engineOpts(), job.kind === 'diff' || job.kind === 'int' ? { angle: 'rad' } : {});
+  const stepKeepOpts = (job) => engineOpts.shown(job.kind === 'diff' || job.kind === 'int' ? { angle: 'rad' } : {});
   function stepNum(s) {
     s = String(s || '').replace(/[−–]/g, '-').replace(/\s+/g, '');
     if (/^\(.*\)$/.test(s)) s = s.slice(1, -1);
@@ -1303,7 +1303,8 @@
     const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
     done.then(() => { stepGen.end(seq); sh.style.minHeight = ''; }); // await-ok: the sheet's own height, let go when its steps have ended
     // the engine's reading ("parsed": × and the parentheses written out), read again here
-    const r0 = await Bridge.send('calc', { expr: h.expr, opts: Object.assign(engineOpts(), { angle: 'rad' }), timeout: 4000 });
+    const inUnit = (angle) => Bridge.send('calc', { expr: h.expr, opts: engineOpts.value({ angle, approx: 'approx', precision: 20 }), timeout: 4000 });
+    const r0 = await inUnit('rad');
     if (!live()) return;
     const cmd = (r0 && r0.ok && r0.parsed && STEPS.command(r0.parsed, job.want)) || STEPS.command(h.expr, job.want);
     const built = cmd && STEPS.build(cmd);
@@ -1317,6 +1318,11 @@
     const cache = {}; // cache-ok: work (the steps of each way, while the sheet of this expression is open)
     let way = built.order[0], vis = [], shown = 0;
     const deg = (job.kind === 'diff' || job.kind === 'int') && h.angle && h.angle !== 'rad' && /\b(?:sin|cos|tan)\b/.test(h.expr);
+    // whether the line in its own unit has another value than in radians (not known: yes)
+    const turned = QalcCore.async.once(async () => {
+      const v = (r) => (r && r.ok && !r.timeout ? String(r.result) : ''), a = v(r0), b = a && v(await inUnit(h.angle));
+      return !a || !b || a !== b;
+    });
     function render() {
       list.textContent = '';
       for (let j = 0; j < shown; j++) list.append(item(vis[j]));
@@ -1352,7 +1358,10 @@
       render();
       // ((2.2.1, ST-2, the owner's decision of 12-22) an integral has words of its own; until then those of the derivative, and nothing said why its
       // steps give 2 and the line 0.0861)
-      msg.textContent = (deg && job.kind === 'int' ? trf('t.integrals-are-worked-out.4e7887', 'Integrals are worked out in radians, so the answer of these steps is not the answer worked out with the angle set to {0}. ', '積分は角度をラジアンで考えます。そのため、この途中式の答えは、{0}の設定で計算した答えと違います。', h.angle === 'gra' ? tr('t.gradians.252ace', 'gradians', 'グラード') : tr('t.degrees.a63788', 'degrees', '度')) : deg ? tr('t.derivatives-are-worked-out.d654d2', 'Derivatives are worked out in radians (in degrees each derivative of sin, cos and tan has a factor π/180). ', '微分は角度をラジアンで考えます（度のままだと sin・cos・tan の微分に π/180 が付きます）。') : '')
+      // ((2.2.1, ST-3) said only when the two differ: ∫ sin(x) dx from −1 to 1 is 0 in both
+      const differs = deg && job.kind === 'int' ? await turned() : false; // await-ok: the way is looked at again below
+      if (!live() || way !== w) return;
+      msg.textContent = (differs ? trf('t.integrals-are-worked-out.4e7887', 'Integrals are worked out in radians, so the answer of these steps is not the answer worked out with the angle set to {0}. ', '積分は角度をラジアンで考えます。そのため、この途中式の答えは、{0}の設定で計算した答えと違います。', h.angle === 'gra' ? tr('t.gradians.252ace', 'gradians', 'グラード') : tr('t.degrees.a63788', 'degrees', '度')) : deg && job.kind !== 'int' ? tr('t.derivatives-are-worked-out.d654d2', 'Derivatives are worked out in radians (in degrees each derivative of sin, cos and tan has a factor π/180). ', '微分は角度をラジアンで考えます（度のままだと sin・cos・tan の微分に π/180 が付きます）。') : '')
         + (job.kind === 'frac' ? tr('t.each-line-was-checked-with.da1b58', 'Each line was checked with the engine: it has the value of the expression typed', '各行は、元の式と同じ値になることをエンジンで確かめてあります')
           : job.kind === 'int' ? tr('t.each-line-was-checked-with.235abc', 'Each line was checked with the engine: its derivative, with values put in for x, is the function under ∫', '各行は、x に値を入れて、その導関数が ∫ の中の関数になることをエンジンで確かめてあります')
             : tr('t.each-line-was-checked-with.668f23', 'Each line was checked with the engine, with values put in for x', '各行は、x に値を入れてエンジンで確かめてあります'))

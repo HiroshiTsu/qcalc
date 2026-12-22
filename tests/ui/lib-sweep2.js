@@ -38,7 +38,7 @@ function inPage() {
     for (let i = 0; i < 80 && !k; i++) { await wait(25); const s = sheet(); if (s) { k = s.querySelector('button[data-key="keep"]'); if (!k) { await unsheet(); return null; } } }
     if (!k) return null;
     k.click();
-    for (let i = 0; i < 400; i++) { await wait(25); const h = lines().pop(); if (h && h.n !== n0) return { n: h.n, expr: h.expr, result: h.result, input: h.input }; }
+    for (let i = 0; i < 400; i++) { await wait(25); const h = lines().pop(); if (h && h.n !== n0) return { n: h.n, expr: h.expr, result: h.result, input: h.input, base: h.base }; }
     return { none: true };
   };
   const set = (x, v) => { x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); };
@@ -62,7 +62,7 @@ function inPage() {
     await back();
     const x = document.getElementById('expr'), n0 = window.__asks.length;
     x.focus(); set(x, t);
-    for (let i = 0; i < 80; i++) { await wait(40); const a = window.__asks.slice(n0).filter((r) => r.cmd === 'calc'); if (a.length) { set(x, ''); return a[0].expr; } }
+    for (let i = 0; i < 80; i++) { await wait(40); const a = window.__asks.slice(n0).filter((r) => r.cmd === 'calc' && (t[0] !== '[' || r.expr[0] === '[')); if (a.length) { set(x, ''); return a[0].expr; } } // (a list: not a late question of the tool just closed)
     set(x, '');
     return null;
   };

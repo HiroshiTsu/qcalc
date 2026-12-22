@@ -5,12 +5,12 @@
 //   QalcLatex.toExpr(latex) -> { expr, unsure: [what was guessed] }   or throws an Error (a layout that has no expression)
 (function () {
   'use strict';
-  const FUNCS = {
-    sin: 'sin', cos: 'cos', tan: 'tan', cot: 'cot', sec: 'sec', csc: 'csc', arcsin: 'arcsin', arccos: 'arccos', arctan: 'arctan',
-    arccot: 'arccot', sinh: 'sinh', cosh: 'cosh', tanh: 'tanh', coth: 'coth', arsinh: 'arcsinh', arcosh: 'arccosh', artanh: 'arctanh',
-    ln: 'ln', log: 'log', lg: 'log10', lb: 'log2', exp: 'exp', max: 'max', min: 'min', gcd: 'gcd', det: 'det', arg: 'arg', deg: 'deg',
+  // the functions of LaTeX: those of the engine by their own names (core/src/functions.ts, the one list), and LaTeX's other names
+  const { BARE_NAMES, isPowered } = window.QalcCore.functions;
+  const FUNCS = Object.assign(Object.fromEntries(BARE_NAMES.map((n) => [n, n])), {
+    lg: 'log10', lb: 'log2', max: 'max', min: 'min', gcd: 'gcd', det: 'det', arg: 'arg', deg: 'deg',
     dim: 'dim', ker: 'ker', Pr: 'Pr', sgn: 'sgn', Re: 're', Im: 'im', operatorname: null
-  };
+  });
   const CONST = { pi: 'π', infty: '∞', infin: '∞', exponentialE: 'e', imaginaryI: 'i', imaginaryJ: 'i', degree: '°', circ: '°', ell: 'ℓ',
     alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'θ', iota: 'ι',
     kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', rho: 'ρ', sigma: 'σ', tau: 'τ', upsilon: 'υ', phi: 'φ', varphi: 'φ', chi: 'χ',
@@ -65,6 +65,47 @@
     }
     return T;
   }
+  // ---- the brackets (2.2.1, refactor/brackets-221). What is read gets brackets wherever the layout groups (paren); every place that takes some away
+  // asks here, and nowhere else: a bracket dropped where it held something is another value without a word (MV-F, x^(2)3, (f)(2)).
+  const paren = (e) => '(' + e + ')';
+  const LETTER = /\p{L}/u, DIGIT = /\p{N}/u, joins = (c) => LETTER.test(c) || DIGIT.test(c) || c === '_'; // (what runs on into a name or a number beside it)
+  const chars = (e) => Array.from(e[0] === '\\' ? e.slice(1) : e); // (\t, an unknown: its letters)
+  // are the characters cs (a \ before them: esc) one thing: one number, or one letter?
+  const single = (cs, esc) => (cs.length === 1 && LETTER.test(cs[0])) || (!esc && cs.length > 0 && cs.every((c) => c === '.' || DIGIT.test(c)));
+  // may the brackets around a single thing go, with the characters before and after them? Not after a name, a number, ")" or "]" (a function, a
+  // product), nor after a root (√(2)^2 is not √2^2, √(2²)); nor before what would run on into it (x^(2)3 is x²·3, not x^23; (f)(2) is not f(2))
+  const mayDrop = (before, after) => !(joins(before) || (before !== '' && ')]√∛∜'.includes(before))) && !(joins(after) || after === '.' || after === '(');
+  // and across a space (l: what is before it, r: after it; none: ''): the engine joins digits, and takes e into a number of base 16 (2 2^x is 22^x, 0x1F e
+  // 0x1Fe), so a bracket after a name or a number stays, and that of a number before another number
+  const apart = (l, cs, r) => !joins(l) && !((DIGIT.test(r) || r === '.') && !LETTER.test(cs[0]));
+  // is e one word, \foo or 12.5 or abc: what a power after it takes whole?
+  const oneWord = (e) => chars(e).length > 0 && chars(e).every((c) => LETTER.test(c) || (e[0] !== '\\' && (c === '.' || DIGIT.test(c))));
+  // e without the one pair of brackets around all of it (as paren made it)
+  const inside = (e) => (e.startsWith('(') && e.endsWith(')') ? e.slice(1, -1) : e);
+  // the letters and digits of e alone, to compare it (an exponent −1) or to make a name of it (x_{1})
+  const plain = (e) => e.replace(/[()\s]/g, '');
+  // the character after the spaces at one side of t[i] (d: −1 or 1), '' when there is no space
+  const beyond = (t, i, d) => { let k = i + d; while (t[k] === ' ') k += d; return k === i + d ? '' : t[k] || ''; };
+  // the expression read (toExpr) as the field shows it: × for *, √( for sqrt( (as the key √ types it), and no brackets around a single thing where
+  // they hold nothing more (((1)/(4)) is (1/4), x^(2) is x^2)
+  function tidy(e) {
+    let t = Array.from(String(e).replace(/\*/g, '×').replace(/(^|[^\p{L}\p{N}_\\])sqrt\(/gu, '$1√(')), changed = true;
+    while (changed) {
+      changed = false;
+      const out = [];
+      for (let i = 0; i < t.length;) {
+        let j = i + 1;
+        if (t[i] === '(') while (j < t.length && t[j] !== '(' && t[j] !== ')') j++;
+        const esc = t[i + 1] === '\\', cs = t[i] === '(' && t[j] === ')' ? t.slice(i + (esc ? 2 : 1), j) : [];
+        // (what is before it as written out: a bracket dropped just before leaves its digit there, x^(2) (3))
+        const drop = single(cs, esc) && mayDrop(out[out.length - 1] || '', t[j + 1] || '') && apart(beyond(out, out.length, -1), cs, beyond(t, j, 1));
+        if (drop) { for (let k = i + 1; k < j; k++) out.push(t[k]); i = j + 1; changed = true; } else out.push(t[i++]);
+      }
+      t = out;
+    }
+    return t.join('');
+  }
+
   const VAR_IS = /^\s*(\\?[\p{L}_][\p{L}\p{N}_]*)\s*=\s*([\s\S]+)$/u; // (k = 1 under a ∑, x = a at a bar)
   const letter = (t) => t && t.t === 'ch' && (/^[A-Za-z]$/.test(t.v) || (t.unk && /^\p{L}$/u.test(t.v)));
   const nameOf = (t) => (t.unk ? '\\' + t.v : t.v);
@@ -130,7 +171,6 @@
         return { sub, sup };
       }
     }
-    const paren = (e) => '(' + e + ')';
     // the operand of a function written without parentheses (\sin 2x): the next factors up to an operator
     function bareOperand() {
       const e = seq(null, 0, true);
@@ -141,7 +181,7 @@
     function powerOf(base) {
       const { sub, sup } = scripts();
       let s = base;
-      if (sub !== null) s = s + '_' + sub.replace(/[()\s]/g, '');
+      if (sub !== null) s = s + '_' + plain(sub);
       if (sup !== null) s = sup.trim() === '°' ? s + '°' : sup.trim() === "'" ? s + "'" : s + '^' + paren(sup);
       return s;
     }
@@ -173,16 +213,15 @@
         if (after.sub !== null) fail('a subscript after ' + name + '(…)');
       } else a = bareOperand();
       if (name === 'log' && sub !== null) {
-        const inner = a.replace(/^\(([\s\S]*)\)$/, '$1');
-        a = '(' + inner + ', ' + sub + ')';
+        a = paren(inside(a) + ', ' + sub);
         sub = null;
       }
       let s = name + (a.startsWith('(') ? a : paren(a));
       if (sub !== null) fail('a subscript on ' + name);
       if (sup !== null) {
-        const v = sup.replace(/[()\s]/g, '');
+        const v = plain(sup);
         // ((2.2.1, RC-5) the inverse only with −1 on the name: \sin(x)^{-1} is 1/sin(x))
-        if (own && v === '-1' && /^(sin|cos|tan|cot|sec|csc|sinh|cosh|tanh)$/.test(name)) s = 'arc' + name + (a.startsWith('(') ? a : paren(a));
+        if (own && v === '-1' && isPowered(name)) s = 'arc' + name + (a.startsWith('(') ? a : paren(a));
         else s = paren(s) + '^' + paren(sup);
       }
       return more === null ? s : paren(s) + '^' + paren(more);
@@ -301,7 +340,8 @@
       }
       // ((2.1.0, feature/mathlive) what is typed right after an unknown \mathit{t}: MathLive writes it \mathnormal{s}, \mathnormal{2}
       // (the style set back); an expression like any other)
-      if (v === 'mathnormal' || v === 'mathup') { const e = arg().trim(); return powerOf(/^(?:[\p{L}\p{N}.]+|\\\p{L}+)$/u.test(e) ? e : paren(e)); }
+      if (v === 'mathbin') { const s = arg().trim(); return s === '%' ? ' % ' : s; } // (5 % 3, the remainder)
+      if (v === 'mathnormal' || v === 'mathup') { const e = arg().trim(); return powerOf(oneWord(e) ? e : paren(e)); }
       if (v === 'text' || v === 'mathrm' || v === 'mathit' || v === 'textrm' || v === 'mathbf' || v === 'mathsf' || v === 'operatorname' || v === 'textit' || v === 'mbox') {
         const s = rawGroup().trim();
         if (v === 'mathrm' && s === 'rem') return ' rem '; // ((2.2.1, MV-B) between two operands, also before a bracket; the function is \operatorname{rem})
@@ -433,9 +473,10 @@
       if (!b) return a;
       const l = a[a.length - 1], f = b[0];
       if (/\d/.test(l) && f === 'π') return a + b; // (2π÷2 π: a space in 2 π would make 2 π the divisor's too)
-      if ('0123456789abcdefABCDEF'.includes(f) && a.includes('0x') && isFinite(a.slice(a.lastIndexOf('0x')))) return a.trimEnd() + '*' + b; // (0xF e is the number 0xFE; MV-C)
-      if (/[\p{L}\p{N}_.°']/u.test(l) && /[\p{L}\p{N}_.]/u.test(f)) return a + ' ' + b;
-      if (/[\p{L}_]/u.test(l) && f === '\\') return a + ' ' + b; // (x \t, not the name x\t)
+      const x = a.lastIndexOf('0x');
+      if (x >= 0 && '0123456789abcdefABCDEF'.includes(f) && isFinite(a.slice(x))) return a.slice(0, x) + paren(a.slice(x).trim()) + ' ' + b; // (0xF e is the number 0xFE; MV-C. In brackets, not with *: 7 mod 0xF e² is 7 mod (0xF · e²))
+      if ((joins(l) || ".°'".includes(l)) && (joins(f) || f === '.')) return a + ' ' + b;
+      if ((LETTER.test(l) || l === '_') && f === '\\') return a + ' ' + b; // (x \t, not the name x\t)
       return a + b;
     }
     const expr = seq(null);
@@ -448,5 +489,5 @@
     const s = tokens.map((t) => (t.t === 'cs' ? '\\' + t.v + (/^[A-Za-z]/.test(t.v) ? ' ' : '') : t.unk ? '\\mathit{' + t.v + '}' : t.v)).join('');
     return convert(s);
   }
-  window.QalcLatex = { toExpr: convert, tokenize };
+  window.QalcLatex = { toExpr: convert, tidy, tokenize };
 })();

@@ -30,6 +30,7 @@ QCalc is a calculator where you type an expression as you would write it on pape
 
 ## new-2-2-1 | New in 2.2.1
 QCalc 2.2.1 starts in degrees on a new phone, and uses the exact value where an answer is shown rounded.
+- **Read as in textbooks**: `sin^2 x` is (sin x)², `ln²(x)` is (ln x)², `√5e-2` is √0.05 and `50%²` is 1/4. Earlier versions could read them in another way and give a wrong answer. `2 gcd(12, 8)`, which gave 24, now gives 8. Answers of earlier versions in the history stay as they are, so work out the important ones again ([How expressions are read](#reading)).
 - **Degrees from the start**: on a phone where QCalc is used for the first time, the angle unit is degrees (DEG). A phone with settings or a history from before keeps its unit. In radians, a line under the answer says so when `sin(30)` and the like are worked out ([Typing an expression](#typing)).
 - **Opened as the calculator**: QCalc can be chosen for the calculator key of an external keyboard and for “open the calculator” in another app ([Widget, tile and shortcuts](#widget)).
 - **M+ and M−** add and subtract the exact value, also when the answer is shown rounded ([Memory keys (M+ M− MR MC)](#memory-keys)).
@@ -227,6 +228,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :what: Where calculators read an expression in different ways, QCalc follows the rules below. The way it was read is shown small above the field (as the engine reads it) and under the answer.
 - **log**: `log(x)` without a base is the natural logarithm ln, as in upper secondary and university textbooks. The common logarithm is the log₁₀ key on the functions page, `lg(x)` or `log₁₀(x)`; the logarithm to base 2 is `lb(x)` or `log₂ x`. lb after a number is the pound: `5 lb to kg`.
 - **A division and a multiplication without its sign**: `6 ÷ 2(1 + 2)` is 1, read as 6 ÷ (2(1 + 2)): the multiplication without a sign between a number and brackets comes first, and a warning says so. Only when the division is written without spaces and a space follows it, as in `6÷2 (1+2)`, is it worked out from the left: (6 ÷ 2) × (1 + 2) = 9; with spaces around ÷, `6 ÷ 2 (1 + 2)` is 1 again. In the same way `1/2π` is 1/(2π), `1/2 π` is π/2 and `1 / 2 π` is 1/(2π). Brackets make it certain.
+- **Powers of a function, of a number with an exponent and of a percentage**: `sin^2 x` and `sin²(x)` are (sin x)², and `ln²(x)` is (ln x)²; in degrees, `sin^2 30` = 1/4. Only `sin^-1 x` is the inverse function, arcsin x. With the power at the end, `sin x^2` is sin(x²). `√5e-2` is √(5 × 10⁻²) = √0.05, `2e3²` is (2 × 10³)² = 4 × 10⁶, and `50%²` is (50%)² = 1/4.
 - **Small Greek letters**: all but π (α, β, γ, θ, σ, φ …) are letters (unknowns): `α + β`, `sin(θ)`. The constants are typed by their names, or chosen from the list of constants: the fine-structure constant `fine_structure`, the golden ratio `golden`, Euler's constant `euler`, the Stefan–Boltzmann constant `stefan`. After `α = 0.5`, α is 0.5. Units stay as they are: Ω, and μ before a unit (μm, μs). Σ and Π stay too. Before brackets a letter is a letter times the bracket: `θ(x)` is θ × (x), `σ(12)` is 12σ; Heaviside's step function, Dirac's delta and Euler's totient have their names, `heaviside(x)`, `dirac(x)` and `totient(n)`. Only `ζ(s)`, `ψ(x)`, `β(a, b)` and `Γ(x)` are worked out as functions: `zeta`, `digamma`, `beta` and `gamma`. Under the answer QCalc says how each was read.
 - **0⁰**: not worked out. 0⁰ has no set value: the textbooks' a⁰ = 1 holds for a ≠ 0, and some rules, as in the binomial theorem, agree to take it as 1.
 - **¬**: before brackets with a comparison or logic in them, it is “not”: `¬(1 > 2)` = 1 (true). Before a number it inverts the bits: `¬5` = −6. With letters (`¬p ∨ q`) the tool of logic works it out.
@@ -459,6 +461,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 | Write | Meaning |
 | `sqrt(x)`, `√x` | Square root |
 | `x^2` | Power |
+| `sin^2 x`, `sin²(x)` | (sin x)² |
 | `5 km to mi` | Convert a unit |
 | `100 USD to EUR` | Convert a currency (with the exchange rates) |
 | `solve(x^2 − 5x + 6 = 0)` | Solve an equation |

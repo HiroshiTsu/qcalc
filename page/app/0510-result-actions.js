@@ -24,17 +24,21 @@
     if (k === 'copy') { copyText(text != null ? text : ungroupText(value)); reviewMoment('tool'); }
     else if (k === 'full') { copyText(ungroupText(full)); reviewMoment('tool'); }
   }
-  // (both: ((2.1.0, feature/stats-two-values, I-03) a value of a row of two, with the text of both for "Copy both values")
-  // (exact: ((2.1.0, fix/unit-history, R5-12) the value before rounding, for keepResult; o: more by name, as valueSheet's (o.full, I-04))
-  // ((2.2.1, fix/next-value-221) exact may be { ask: … }: asked when the row is kept (askExact)
-  async function resultSheet(title, expr, result, copy, max, plain, note, both, exact, o) {
-    const full = (o && o.full) || null;
-    const shown = String(result || '');
+  // ((2.2.1, refactor/result-value-221, D-126) by name, and each call says two things (core/tools/ratchet.mjs, results: 0):
+  //   shown or engine   the text of the answer: in the number format, as on the screen (shown), or as the engine writes it (engine). One read as
+  //                     the other kept 0.048 m as 48 m (PF-1) and 0.125 as two values (KS-1) with ","
+  //   value             what the next calculation gets (#n): { ask: expr } the engine is asked, whatever the settings show; { input, value } the
+  //                     value before rounding; { input, formula: true }; { asShown: '<why>' } the number shown is the value (rounded as its purpose: a price). The text shown was
+  //                     taken for it unsaid (NK-1, CV-4)
+  // more: copy (the text to copy), max (characters shown), plain (shown, without the breaks of a long number), note, both (the text of a row of two values), full, js (the value before rounding)
+  /** @param {any} o */
+  async function resultSheet({ title, expr, shown, engine, value, copy, max, plain, note, both, full = null, js }) {
+    shown = String((engine === undefined ? shown : displayText(engine)) || '');
     if (copy === undefined) copy = shown.replace(/^[=≈]\s*/, '');
-    const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60) + beforeNote(full, true, o && o.js), [['use', tr('t.put-the-expression-into-the.405eb2', 'Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
+    const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60) + beforeNote(full, true, js), [['use', tr('t.put-the-expression-into-the.405eb2', 'Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
       ['keep', tr('t.keep-it-in-the-history.a41ced', 'Keep it in the history', '履歴に残す')]].concat(copyActs(full), both ? [['both', tr('t.copy-both-values.4a83d1', 'Copy both values', '両方の値をコピー')]] : []), !!full);
     if (k === 'use') useExample(expr);
-    else if (k === 'keep') { keepResult(expr, shownToEngine(plain || shown), note, exact && typeof exact.ask === 'string' ? await askExact(exact) : exact); reviewMoment('tool'); }
+    else if (k === 'keep') { if (engine === undefined) await keepResult({ expr, shown: plain || shown, value, note }); else await keepResult({ expr, engine, value, note }); reviewMoment('tool'); }
     else if (k === 'copy') { copyText(ungroupText(copy || shown)); reviewMoment('tool'); } // (1.16.0, R8: without the groups of digits)
     else if (k === 'full') { copyText(ungroupText(full)); reviewMoment('tool'); }
     else if (k === 'both') { copyText(ungroupText(both)); reviewMoment('tool'); }
@@ -53,11 +57,14 @@
   // exact: ((2.1.0, fix/unit-history, B-10 R5-12, D-038) { input, value } of a row whose value is shown rounded (a unit price 33.3 for
   // 100/3): the line keeps input, the value before rounding, for #n (it used 33.3: #n × 3 was 99.9); the line says ≈ when what it
   // shows is not that value. A row rounded as its purpose (a price with tax: floor(…)) gives none and keeps its result
-  function keepResult(expr, shown, note, exact) {
+  // ((2.2.1, refactor/result-value-221) shown or engine, and value: as resultSheet
+  /** @param {any} o */
+  async function keepResult({ expr, shown, engine, value, note }) { // await-ok(1): nothing of the page is read before the value is there
+    const text = engine === undefined ? shownToEngine(shown) : engine, exact = value && typeof value.ask === 'string' ? await askExact(value, text) : value;
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the same
     if (!histStore.room()) return;
     if (kept) releaseKept('clear');
-    let t = String(shown || '').trim(), approx = false, input = '';
+    let t = String(text || '').trim(), approx = false, input = '';
     if (t.indexOf('= ') === 0) t = t.slice(2);
     else if (t.indexOf('≈ ') === 0) { t = t.slice(2); approx = true; }
     if (!expr || !t) return;

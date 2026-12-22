@@ -56,3 +56,23 @@
 - 直し（断る表に 1 行）は **fix/giac-timeout-221** に作ってある。**Giac の .so が変わる（b7f90f08 → 4388847f）ので、入れるかはレビュー担当とオーナーが決める。**
   - 前からと後ろからの違いで残るものは 3 → 0。giac-store 13/13。サニタイザーは b7f90f08 と同じ 10 件だけ。
 - **入れないと、EN-giac-order は GitHub でも落ちることがある**（中断は時間によるので、毎回とは限らない）。
+
+## 試し流し（run 50986630203）で落ちた 3 本（fix/full-test-prev-221、12-22）
+
+| 試験 | 理由 | 直し |
+|---|---|---|
+| UI-test-lang122 | GitHub の準備が、リポジトリの道具（TypeScript）を入れていなかった | setup.sh で npm ci（--ignore-scripts）。30/30 |
+| UI-test-names220 | 2.1.1 のサーバーと比べる試験なのに、立てていなかった。**手元では 8788 の別のサーバー（今の版）と比べて合格していた** | run-group.sh が 99d4fe82（release/2.1.1）のページ・エンジン・サーバーを取り出して立て、--prev で渡す。4/4 |
+| UI-test-uiaudit221 | Giac つきのサーバーでは、上限の決まっていない画面が 4 つ増える | 組 screens（上に書いた） |
+
+- 手元で GitHub と同じ run-group.sh で流した。GitHub ではまだ流していない。
+- （レビュー担当）同じ直しが review/integ-221-r に先に入っていたので、統合では 1 つにした（枝の --prev と 8818 ではなく、--before と 8788。setup.sh の npm ci は同じ）。
+
+## 2 回目の試し流し（レビュー担当、12-22 17:45〜。run 51013933819、review/integ-221-p 51d11c9b）
+
+- phase、engine（800 問、giac-store、giac-order を含む）、sanitize、screens は合格。画面の組の不合格は次の 3 本（ui-1 はこの記録の時点でまだ流れていた）。どれもアプリの不具合ではない（2 本は runner の用意、1 本は試験の待ち方）：
+  - UI-test-lang122：根の node_modules（TypeScript）がなかった。tests/ci/setup.sh で根の `npm ci` も流す。
+  - UI-test-names220：2.1.1 のページとエンジンのサーバー（8788）がなかった。tests/ci/run-group.sh が release/2.1.1 を git から出して立て、run_all.py の `--before` で渡す。
+  - UI-test-histtablek220 の TK03：300 行の計算の途中で「停止」を押す試験。押す前に 0.9 秒待つ決めで、本物の arm64 では先に全部の計算が終わったとみられる（ログには落ちた行が出ないので、項目は見立て。12 行に減らすと、同じ形で落ちることを手元で確かめた）。依頼を 20 ms ずつ遅らせ、停止が出たら押す形にした。
+- run_all.py は、落ちた項目の行をログにも出す（これまでは成果物の中だけだった）。
+- 直した後、手元で run-group.sh から流した：lang122 30/30、names220 4/4、histtablek220 6/6（2 回）。GitHub ではまだ流していない。
