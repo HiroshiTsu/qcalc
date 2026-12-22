@@ -4447,6 +4447,7 @@
     "t.the-gif-shows-the-solid.9d35fc": "O GIF mostra o sólido se formando ao girar (3 segundos).",
     "t.the-gif-shows-the-graph.7728e7": "O GIF mostra o gráfico dando uma volta completa (3 segundos).",
     "t.making-the-moving-picture.07ed71": "Criando a imagem animada…",
+    "t.no-app-on-this-phone-can.8403e9": "Nenhum app deste celular consegue abrir este link",
     "t.could-not-share-the-image.1b1bc8": "Não foi possível compartilhar a imagem",
     "t.rent-and-bills.857b88": "Aluguel e contas",
     "t.rent.511bd3": "aluguel",

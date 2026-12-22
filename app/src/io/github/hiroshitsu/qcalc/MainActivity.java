@@ -142,20 +142,36 @@ public class MainActivity extends Activity {
     private String configLocales;
     /** When onCreate began (SystemClock.elapsedRealtime), for the times of the start in the log. */
     private long createdAt;
-    /** The page has reported that it is ready (reportFullyDrawn is called once). */
-    private boolean fullyDrawn;
     /**
-     * The place the widget, a shortcut or the tile asked for (QuickText; 1.12.0), until the page is
-     * ready to be told (pageReady).
+     * What waits until the page is ready to be told (pageReady): the place the widget, a shortcut or the tile asked for (QuickText; 1.12.0),
+     * and text or a file shared to QCalc (the "import" event of NotesImport, 1.15.0) or (1.17.0, the ECC review of 1.16.5) sent back by the
+     * file pickers: when the system made the activity again while the picker was open (little memory, "Don't keep activities"), the result
+     * came right after onCreate, before the page was loaded, and was lost. (2.2.1, JV-4) Also while the page is loaded again.
      */
-    private String pendingOpen;
-    /**
-     * The events for the page that came before it was ready, in order: text or a file shared to QCalc (the "import" event of
-     * NotesImport, 1.15.0), and (1.17.0, the ECC review of 1.16.5) what the file pickers send back: when the system made the
-     * activity again while the picker was open (little memory, "Don't keep activities"), the result came right after onCreate,
-     * before the page was loaded, and was lost (the file chosen never came into the notes, with no message).
-     */
-    private final java.util.ArrayList<String> pendingEvents = new java.util.ArrayList<String>();
+    private final PageQueue waiting = new PageQueue();
+    /** How long a page loaded again is waited for (PageQueue.waited), in ms. */
+    private static final long PAGE_WAIT_MS = 15000;
+    private final Runnable pageWaited = new Runnable() {
+        @Override
+        public void run() {
+            waiting.waited(page());
+        }
+    };
+
+    /** The page as PageQueue tells it, null when there is none (UI thread). */
+    private PageQueue.Page page() {
+        return web == null ? null : new PageQueue.Page() {
+            @Override
+            public void open(String target) {
+                openPlace(target);
+            }
+
+            @Override
+            public void event(String json) {
+                sendEvent(json);
+            }
+        };
+    }
 
     // ((2.0.1, fix/state-generation) the file of a saved value could not be written (StateStore, on its thread): the page is told, and
     // says that it was not saved when its copy in localStorage failed too)
@@ -180,7 +196,7 @@ public class MainActivity extends Activity {
         // opened from the widget, a shortcut of the icon or the tile; not when the system makes the
         // activity again or it is opened from the list of recent apps (the same intent once more)
         if (savedInstanceState == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
-            pendingOpen = Quick.targetOf(getIntent());
+            waiting.place(Quick.targetOf(getIntent()), null);
             if (NotesImport.isShare(getIntent())) takeShare(getIntent());
         }
         configLocales = getResources().getConfiguration().getLocales().toLanguageTags();
@@ -232,6 +248,13 @@ public class MainActivity extends Activity {
         s.setSupportZoom(false);
         web.setBackgroundColor(backgroundColor());
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                if (view != web || !waiting.started()) return;
+                ui.removeCallbacks(pageWaited);
+                ui.postDelayed(pageWaited, PAGE_WAIT_MS);
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 if (url.startsWith("file:///android_asset/")) return false;
@@ -559,8 +582,7 @@ public class MainActivity extends Activity {
         }
         String target = Quick.targetOf(intent);
         if (target == null) return;
-        if (fullyDrawn && web != null) openPlace(target);
-        else pendingOpen = target;
+        waiting.place(target, page());
     }
 
     /** Text or a .txt or .csv file shared to QCalc (1.15.0): read on a background thread, then given to the page. */
@@ -578,8 +600,7 @@ public class MainActivity extends Activity {
         ui.post(new Runnable() {
             @Override
             public void run() {
-                if (fullyDrawn && web != null) sendEvent(json);
-                else pendingEvents.add(json);
+                waiting.event(json, page());
             }
         });
     }
@@ -798,13 +819,22 @@ public class MainActivity extends Activity {
             startActivity(i);
         } catch (Exception e) {
             String other = Links.fallback(url);
-            if (other == null) return;
+            if (other == null) {
+                cannotOpen(e);
+                return;
+            }
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(other)));
-            } catch (Exception ignored) {
-                // (no browser either: nothing opens)
+            } catch (Exception noBrowser) {
+                cannotOpen(noBrowser);
             }
         }
+    }
+
+    /** (2.2.1, JV-6) No app on the phone opens the link (no browser, no mail app): the page says so ("nativefail"); until then nothing happened. */
+    private void cannotOpen(Exception e) {
+        Log.w(TAG, "openExternal", e);
+        sendEvent("{\"event\":\"nativefail\",\"name\":\"openUrl\"}");
     }
 
     /** The app's version name (for example "1.1.0"), or "" if it cannot be read. */
@@ -1489,16 +1519,12 @@ public class MainActivity extends Activity {
             onUi("pageReady", new Runnable() {
                 @Override
                 public void run() {
-                    if (fullyDrawn) return;
-                    fullyDrawn = true;
-                    Log.i(TAG, "startup: page ready " + (SystemClock.elapsedRealtime() - createdAt) + " ms after onCreate");
-                    reportFullyDrawn();
-                    if (pendingOpen != null) {
-                        openPlace(pendingOpen);
-                        pendingOpen = null;
+                    ui.removeCallbacks(pageWaited);
+                    if (!waiting.seen()) {
+                        Log.i(TAG, "startup: page ready " + (SystemClock.elapsedRealtime() - createdAt) + " ms after onCreate");
+                        reportFullyDrawn();
                     }
-                    for (String ev : pendingEvents) sendEvent(ev);
-                    pendingEvents.clear();
+                    waiting.ready(page());
                 }
             });
         }
@@ -1858,12 +1884,22 @@ public class MainActivity extends Activity {
          */
         @JavascriptInterface
         public boolean realBegin(double bytes) {
-            return Real.begin(MainActivity.this, (long) bytes);
+            try {
+                return Real.begin(MainActivity.this, (long) bytes);
+            } catch (Throwable e) { // (2.2.1, JV-5: little memory too; the page then draws it itself)
+                Log.e(TAG, "realBegin", e);
+                return false;
+            }
         }
 
         @JavascriptInterface
         public boolean realPart(String b64) {
-            return Real.part(b64);
+            try {
+                return Real.part(b64);
+            } catch (Throwable e) {
+                Log.e(TAG, "realPart", e);
+                return false;
+            }
         }
 
         @JavascriptInterface

@@ -4447,6 +4447,7 @@
     "t.the-gif-shows-the-solid.9d35fc": "GIF menampilkan benda yang terbentuk sambil berputar (3 detik).",
     "t.the-gif-shows-the-graph.7728e7": "GIF menampilkan grafik berputar satu kali (3 detik).",
     "t.making-the-moving-picture.07ed71": "Membuat gambar bergerak…",
+    "t.no-app-on-this-phone-can.8403e9": "Tidak ada aplikasi di ponsel ini yang dapat membuka tautan ini",
     "t.could-not-share-the-image.1b1bc8": "Tidak dapat membagikan gambar",
     "t.rent-and-bills.857b88": "Sewa dan tagihan",
     "t.rent.511bd3": "sewa",
