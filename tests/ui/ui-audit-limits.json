@@ -423,6 +423,12 @@
   },
   "news": {
    "tap": 6
+  },
+  "calc-chips": {
+   "tap": 3
+  },
+  "calc-paste": {
+   "tap": 1
   }
  },
  "320x640/ja/dark": {
@@ -498,6 +504,12 @@
   },
   "news": {
    "tap": 5
+  },
+  "calc-chips": {
+   "tap": 1
+  },
+  "calc-paste": {
+   "tap": 1
   }
  },
  "320x640/es/fs": {
@@ -597,6 +609,12 @@
   },
   "news": {
    "tap": 7
+  },
+  "calc-chips": {
+   "tap": 2
+  },
+  "calc-paste": {
+   "tap": 2
   }
  },
  "411x891/fr/fs/dark": {
@@ -698,6 +716,12 @@
   },
   "news": {
    "tap": 5
+  },
+  "calc-chips": {
+   "tap": 1
+  },
+  "calc-paste": {
+   "tap": 1
   }
  },
  "640x900/fr": {
