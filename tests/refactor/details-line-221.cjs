@@ -3,6 +3,7 @@
 //   DL-02  its angle unit is its own, not that of now
 //   DL-03  no such row when a line it used is gone, or approximate
 //   DL-04  the expression in the field (not a line yet): as before
+//   DL-05  (DL-a) no such row for a line with an ans inside a word (ansπ), known from the engine or not asked yet: it would be the ans of now
 // The engine is a stand-in (tests/lib/page-vm.cjs).
 // node --test tests/refactor/details-line-221.cjs, on another tree: node tests/refactor/details-line-221.cjs <tree>
 'use strict';
@@ -38,3 +39,8 @@ test('DL-03 a line gone, an approximate one', () => {
   assert.equal(q.exact(q.history[0]), undefined); assert.equal(q.exact(q.history[2]), undefined);
 });
 test('DL-04 the expression in the field', () => { const q = setup([line(1, '2/3', '2/3')]); assert.equal(q.exact({ expr: '1/3 + 1', result: '4/3', approx: false, input: '4/3' }).expr, '1/3 + 1'); });
+test('DL-05 an ans inside a word', () => {
+  const q = setup([line(1, '5', '5'), line(2, 'ansπ', '5π', { ansAt: [1], uses: { names: [], ans: [1] } }), line(3, 'ansπ', '5π', { ansAt: [1] }), line(4, 'kπ', '3π', { uses: { names: ['k'], ans: [] } })]);
+  assert.equal(q.exact(q.history[1]), undefined); assert.equal(q.exact(q.history[2]), undefined);
+  assert.equal(q.exact(q.history[3]).expr, 'kπ');
+});

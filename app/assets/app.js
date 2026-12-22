@@ -8698,7 +8698,8 @@
     // its own; none when one of them is gone or approximate. Until then "ans × √(2)" was asked again as it stands ("Exact: = √(2) × ans"), and a
     // line in degrees with the unit of now
     const rx = editRefs(h.expr, history.indexOf(h) >= 0 ? h : null);
-    if (!rx.error && rx.expr.indexOf('±') < 0) R('exact', tr('t.exact.0cae74', 'Exact', '厳密な値'), rx.expr, Object.assign({ approx: 'exact', fraction: 'fraction' }, h.angle ? { angle: h.angle } : {}));
+    // ((DL-a) nor when an ans is hidden in a word of it: 5, ansπ, 100 showed 100π for the line ansπ)
+    if (!rx.error && !rx.hidden && rx.expr.indexOf('±') < 0) R('exact', tr('t.exact.0cae74', 'Exact', '厳密な値'), rx.expr, Object.assign({ approx: 'exact', fraction: 'fraction' }, h.angle ? { angle: h.angle } : {}));
     R('dec', tr('t.decimal.e4c3a2', 'Decimal', '小数'), t, { approx: 'approx', fraction: 'decimal' });
     const num = plainNumber(h);
     const isInt = !!num && /^-?\d+$/.test(num) && !h.approx;
@@ -10817,6 +10818,9 @@
     const rx = expandHistRefs(expr, h.n, prec);
     rx.error = rx.error || ansGone(expr, i);
     if (!rx.error) rx.expr = applyUnc(ansUses(expr).length ? withAns(expr, i, prec) : rx.expr, h.unc);
+    // ((2.2.1, fix/details-line-221, DL-a) hidden: an ans the engine reads inside a word of the line (ansπ), or may read and was not asked about:
+    // it is still in rx.expr, and would be the ans of now
+    rx.hidden = keptUses(expr, i).hidden.length > 0 || (!(h.uses && h.expr === expr) && mayHide(expr, []));
     return rx;
   }
   // ((2.2.1, fix/mem-refs-221, MM-1, MM-2) what M+ and M− add, read when the key is pressed: { v: the expression (none: ''), ex: the same for the
