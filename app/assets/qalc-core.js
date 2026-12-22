@@ -4745,7 +4745,7 @@ return Object.freeze({ PERCENT_IN_BRACKETS, other, unread, parse, nameAs });
 core.write = (function () {
 var bodyOf = core.forms.bodyOf;
 var parse = core.tree.parse, PERCENT_IN_BRACKETS = core.tree.PERCENT_IN_BRACKETS, other = core.tree.other, unread = core.tree.unread;
-var isWhole = core.functions.isWhole;
+var isBare = core.functions.isBare, isWhole = core.functions.isWhole;
 var ownBody = core.symbols.ownBody, ownWhole = core.symbols.ownWhole;
 var WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord;
 const NONE = Object.freeze({});
@@ -4987,7 +4987,7 @@ function call(n, w) {
     if (own)
         return '(' + write1(own, { ...w, deep: w.deep + 1 }) + ')';
     let name = (n.inverse ? 'arc' : '') + n.name;
-    if (/^arc(?:sin|cos|tan|sec|csc|cot)h$/.test(name))
+    if (name.startsWith('arc') && name.endsWith('h') && isBare(name.slice(3)))
         name = 'ar' + name.slice(3);
     if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix')
         name = 'multisolve';

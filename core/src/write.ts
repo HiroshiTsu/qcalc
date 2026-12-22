@@ -2,7 +2,7 @@
 // out here: a number goes as it was typed.
 import { bodyOf } from './forms.ts';
 import { parse, PERCENT_IN_BRACKETS, other, unread, type Tree, type Factor } from './tree.ts';
-import { isWhole } from './functions.ts';
+import { isBare, isWhole } from './functions.ts';
 import { ownBody, ownWhole } from './symbols.ts';
 import { WHOLE, LIMITS, VARIABLE_AT, inWord } from './vars.ts';
 
@@ -194,7 +194,7 @@ function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   const own = written(n, w);
   if (own) return '(' + write1(own, { ...w, deep: w.deep + 1 }) + ')';
   let name = (n.inverse ? 'arc' : '') + n.name; // (the engine has arsinh, not arcsinh)
-  if (/^arc(?:sin|cos|tan|sec|csc|cot)h$/.test(name)) name = 'ar' + name.slice(3); // (not arcosh, which it has: the text is read again when it is sent)
+  if (name.startsWith('arc') && name.endsWith('h') && isBare(name.slice(3))) name = 'ar' + name.slice(3); // (not arcosh, which it has: the text is read again when it is sent)
   if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix') name = 'multisolve';
   const args = variables(n.name, n.args, w.said, n.sure), arg = (x: Tree, i: number): string => write1(bare(x), { ...w, diff: w.diff || (GAMMA_IN.has(name) && i === 0) });
   if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2])) w.said.infinite = true;

@@ -7,6 +7,8 @@ declare const QalcCore: {
   vars: typeof import('../../core/src/vars.ts');
   tree: typeof import('../../core/src/tree.ts');
   write: typeof import('../../core/src/write.ts');
+  texread: typeof import('../../core/src/texread.ts');
+  typed: typeof import('../../core/src/typed.ts');
   settings: typeof import('../../core/src/settings.ts');
   history: typeof import('../../core/src/history.ts');
   codec: typeof import('../../core/src/codec.ts');
