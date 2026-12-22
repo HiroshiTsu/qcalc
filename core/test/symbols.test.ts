@@ -370,6 +370,9 @@ test('an expression without these symbols is given back the same (the same strin
   assert.equal(toEngine(big), big);
   const deep = '‖' + '(1+'.repeat(20000) + '1' + ')'.repeat(20000) + '‖', log = 'log₂(' + '('.repeat(30000) + '8' + ')'.repeat(30000) + ')';
   toEngine(deep); toEngine(log); toEngine('∜'.repeat(50000)); toEngine('log₂('.repeat(30000));
+  // (SY-1) rows of roots and logs with their base, with an operand at the end and with none: each read once (∜ × 50,000 with none took 78 s)
+  for (const x of ['log₂ ', '∜√', 'log₂ ∜', '√√√∜']) { toEngine(x.repeat(20000)); toEngine(x.repeat(20000) + '8'); }
+ 
   toEngine('₅'.repeat(200000)); toEngine('₅'.repeat(100000) + 'C'); toEngine('log' + '₂'.repeat(100000) + ' x'); toEngine('¬'.repeat(100000)); toEngine('¬('.repeat(30000) + '1 > 2' + ')'.repeat(30000)); toEngine('¬('.repeat(30000) + '5' + ')'.repeat(30000));
   // D-061 ①: ζ(ζ(…)) and β(1, β(…)) nested, and a long run of Greek letters before brackets: the arguments counted once (linear)
   const zz = 'ζ('.repeat(30000) + '2' + ')'.repeat(30000), bb = 'β(1, '.repeat(30000) + '2' + ')'.repeat(30000);

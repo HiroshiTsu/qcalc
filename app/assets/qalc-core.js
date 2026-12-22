@@ -1878,7 +1878,7 @@ function operandAt(s, i, close, known) {
     for (let m = prefixEnd(s, from); m !== from; m = prefixEnd(s, from)) {
         const end = known && known.get(from);
         if (end !== undefined)
-            return [a, end];
+            return end < 0 ? null : [a, end];
         from = runEnd(RUN_SPACE, s, m);
     }
     const op = operandOnly(s, from, close);
@@ -1988,8 +1988,8 @@ function logBase(s) {
             continue;
         }
         const op = operandAt(s, k, close, known);
+        known.set(i, op ? op[1] : -1);
         if (op) {
-            known.set(i, op[1]);
             starts.push({ at: i, del: op[0] - i, ins: 'log(' });
             ends.push({ at: op[1], del: 0, ins: ', ' + base + ')' });
         }
@@ -2002,8 +2002,8 @@ function fourthRoot(s) {
     const close = closers(s), starts = [], ends = [], known = new Map();
     for (const g of Array.from(s.matchAll(/∜/g)).reverse()) {
         const i = g.index, k = runEnd(RUN_SPACE, s, i + 1), op = s[k] === '(' && close[k] === -1 ? null : operandAt(s, k, close, known);
+        known.set(i, op ? op[1] : -1);
         if (op) {
-            known.set(i, op[1]);
             starts.push({ at: i, del: k - i, ins: 'root(' });
             ends.push({ at: op[1], del: 0, ins: ', 4)' });
         }

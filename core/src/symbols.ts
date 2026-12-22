@@ -454,7 +454,7 @@ export function hasTopComma(s: string, i: number, j: number): boolean {
 const RUN_SPACE = /[ \u00a0]*/y, RUN_NUM = /[\d.]+(?:[eE][+\-−]?\d+)?/y, RUN_NAME = /[\p{L}\p{N}_]+/uy, RUN_SUB = /[₀-₉]*/y;
 const runEnd = (re: RegExp, s: string, i: number): number => { re.lastIndex = i; return re.test(s) ? re.lastIndex : i; };
 /** The operand that starts at i (spaces skipped): a group in brackets, a number, or a name with its arguments; [start, end) or null.
- *  (close: the closers of s, when the caller has them: the brackets in one step; known: where the operands of the logs or roots further on end, so that a long row of them is read once.)
+ *  (close: the closers of s, when the caller has them: the brackets in one step; known: where the operands of the logs or roots further on end, -1 for one without an operand, so that a long row of them is read once.)
  *  ((2.2.1, fix/nested-log-221, SY-1) and a root sign or a log with its base (√16, log₃ 9) with the operand after it: until then the operand
  *  of log₂ log₃ 9 was "log₃" alone, and the answer ∞ + 2.86i with no word) */
 export function operandAt(s: string, i: number, close?: Int32Array, known?: ReadonlyMap<number, number>): [number, number] | null {
@@ -462,7 +462,7 @@ export function operandAt(s: string, i: number, close?: Int32Array, known?: Read
   let from = a;
   for (let m = prefixEnd(s, from); m !== from; m = prefixEnd(s, from)) {
     const end = known && known.get(from);
-    if (end !== undefined) return [a, end];
+    if (end !== undefined) return end < 0 ? null : [a, end];
     from = runEnd(RUN_SPACE, s, m);
   }
   const op = operandOnly(s, from, close);
@@ -565,7 +565,8 @@ function logBase(s: string): string {
       continue;
     }
     const op = operandAt(s, k, close, known);
-    if (op) { known.set(i, op[1]); starts.push({ at: i, del: op[0] - i, ins: 'log(' }); ends.push({ at: op[1], del: 0, ins: ', ' + base + ')' }); }
+    known.set(i, op ? op[1] : -1);
+    if (op) { starts.push({ at: i, del: op[0] - i, ins: 'log(' }); ends.push({ at: op[1], del: 0, ins: ', ' + base + ')' }); }
   }
   return apply(s, ends.concat(starts));
 }
@@ -577,7 +578,8 @@ function fourthRoot(s: string): string {
   const close = closers(s), starts: Edit[] = [], ends: Edit[] = [], known = new Map<number, number>();
   for (const g of Array.from(s.matchAll(/∜/g)).reverse()) {
     const i = g.index, k = runEnd(RUN_SPACE, s, i + 1), op = s[k] === '(' && close[k] === -1 ? null : operandAt(s, k, close, known);
-    if (op) { known.set(i, op[1]); starts.push({ at: i, del: k - i, ins: 'root(' }); ends.push({ at: op[1], del: 0, ins: ', 4)' }); }
+    known.set(i, op ? op[1] : -1);
+    if (op) { starts.push({ at: i, del: k - i, ins: 'root(' }); ends.push({ at: op[1], del: 0, ins: ', 4)' }); }
   }
   return apply(s, ends.concat(starts));
 }
