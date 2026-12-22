@@ -8399,7 +8399,7 @@
   // ((2.1.0, B-10 A03) in the number format of now. (A03-a) The values given are marked as typed in it (src); the others kept as they
   // are, read by toolSaved in the format they were typed in (it wrote them all again here, the dates as numbers, without the fields)
   function toolWith(id, vals, open) {
-    const o = Object.assign({}, store.get('qalc.tool.' + id, null) || {}), cur = nfKey(NF);
+    const o = Object.assign({}, store.get('qalc.tool.' + id, null) || {}), cur = store.form().nf;
     o.src = Object.assign({}, o.src && typeof o.src === 'object' ? o.src : {});
     o.hold = Object.assign({}, o.hold && typeof o.hold === 'object' ? o.hold : {});
     for (const [k, v] of Object.entries(vals)) { o[k] = v; if (typeof v === 'string') o.src[k] = [cur, v]; else delete o.src[k]; delete o.hold[k]; }
@@ -8443,6 +8443,7 @@
     if (!r.ok || !r.result || r.timeout || err) { toast(tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 2000); return; }
     keepResult(expr, resultText(r));
     const k = history[history.length - 1];
+    if (k && opts.angle) k.angle = opts.angle; // ((DT-1) the exact form of a line in another unit than now)
     if (k && note) { k.note = note; historyChanged(); }
   }
   // the row under the newest answer (drawn again with the history, after a result, and when its value comes)
@@ -8665,7 +8666,11 @@
       rows.push({ id: 'units', label: tr('t.other-units.65a0e8', 'Other units', 'ほかの単位'), units: v });
       return rows;
     }
-    R('exact', tr('t.exact.0cae74', 'Exact', '厳密な値'), h.expr, { approx: 'exact', fraction: 'fraction' });
+    // ((2.2.1, fix/details-line-221, DT-1) the expression as the line has it: its #n and ans the answers it was worked out with, its angle unit
+    // its own; none when one of them is gone or approximate. Until then "ans × √(2)" was asked again as it stands ("Exact: = √(2) × ans"), and a
+    // line in degrees with the unit of now
+    const rx = editRefs(h.expr, history.indexOf(h) >= 0 ? h : null);
+    if (!rx.error && rx.expr.indexOf('±') < 0) R('exact', tr('t.exact.0cae74', 'Exact', '厳密な値'), rx.expr, Object.assign({ approx: 'exact', fraction: 'fraction' }, h.angle ? { angle: h.angle } : {}));
     R('dec', tr('t.decimal.e4c3a2', 'Decimal', '小数'), t, { approx: 'approx', fraction: 'decimal' });
     const num = plainNumber(h);
     const isInt = !!num && /^-?\d+$/.test(num) && !h.approx;

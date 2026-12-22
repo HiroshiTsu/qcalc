@@ -156,6 +156,8 @@ jobs:
         run: node --test tests/refactor/steps-angle-221.cjs
       - name: What M+ and M- add - the answer of the line kept, of #n (MM-1, MM-2; QCalc実装3) - failed before its fix
         run: node --test tests/refactor/mem-refs-221.cjs
+      - name: The details of a line are of that line - its ans, its #n, its angle unit (DT-1; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/details-line-221.cjs
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
         run: node core/tools/ratchet.mjs
       - name: The TypeScript errors of app.js (checkJs) may not go up (2.2.0)
