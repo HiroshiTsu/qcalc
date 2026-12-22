@@ -377,7 +377,7 @@ test('M4-5: the tools of IT and AR are registered: a number is kept with its for
     assert.equal(there(a, COMMA, COMMA), a);
   }
   assert.equal(there('1.5, 2.5, 3', DOT, COMMA), '1,5; 2,5; 3');
-  for (const w of ['A = {1, 2, 3}', '255.255.255.0', '10.0.0.0/8', '22.12.2026', '1,2,3', 'A B 4,5', 'q0, a, q1', '', 'a.b', '[1,5]', '2001:db8::1', '0x1F, 3']) {
+  for (const w of ['A = {1, 2, 3}', '255.255.255.0', '10.0.0.0/8', '22.12.2026', '1,2,3', '1, 2, 3', '1; 2; 3', '0..100', 'A B 4,5', 'q0, a, q1', '', 'a.b', '[1,5]', '2001:db8::1', '0x1F, 3']) {
     assert.equal(there(w, COMMA, DOT), w); assert.equal(there(w, DOT, COMMA), w);
   }
   // (long texts: read at once)

@@ -161,13 +161,16 @@
 
   // ------------------------------------------------------------ SVG (on the page: DOMParser, nothing of it put into the page)
   // a transform attribute → [a, b, c, d, e, f]
+  // ((2.2.1, SV-5) the numbers of a list, also with no space before a sign or a second point, as programs that make files small write them
+  // (translate(10-5), points="0,0 10-5"): until then these were not read)
+  const nums = (t) => (String(t || '').match(/[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g) || []).map(Number);
   function parseTransform(s) {
     let M = [1, 0, 0, 1, 0, 0];
     const mul = (P, Q) => [P[0] * Q[0] + P[2] * Q[1], P[1] * Q[0] + P[3] * Q[1], P[0] * Q[2] + P[2] * Q[3], P[1] * Q[2] + P[3] * Q[3], P[0] * Q[4] + P[2] * Q[5] + P[4], P[1] * Q[4] + P[3] * Q[5] + P[5]];
     const re = /(matrix|translate|scale|rotate|skewX|skewY)\s*\(([^)]*)\)/g;
     let m;
     while ((m = re.exec(s || ''))) {
-      const a = m[2].split(/[\s,]+/).filter(Boolean).map(Number);
+      const a = nums(m[2]);
       let Q = [1, 0, 0, 1, 0, 0];
       if (m[1] === 'matrix' && a.length === 6) Q = a;
       else if (m[1] === 'translate') Q = [1, 0, 0, 1, a[0] || 0, a[1] || 0];
@@ -183,7 +186,21 @@
   const apM = (M, p) => [M[0] * p[0] + M[2] * p[1] + M[4], M[1] * p[0] + M[3] * p[1] + M[5]];
   // the commands of a path → subpaths of points (curves made into short lines)
   function pathPts(d) {
-    const tok = String(d || '').match(/[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g) || [];
+    // ((2.2.1, SV-1) the 4th and the 5th value of an arc are one character each, 0 or 1, and may have nothing after them (a5 5 0 0110 0):
+    // written apart first. Until then such an arc, and the rest of its path, was not drawn
+    const tok = String(d || '').replace(/[aA][^a-df-zA-DF-Z]*/g, (t) => {
+      const N = /[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/y, gap = /[\s,]*/y, flag = /[01]/y;
+      let out = t[0], at = 1;
+      for (let k = 0; at < t.length; k++) {
+        gap.lastIndex = at; at += gap.exec(t)[0].length;
+        const R = k % 7 === 3 || k % 7 === 4 ? flag : N;
+        R.lastIndex = at;
+        const m = R.exec(t);
+        if (!m) return out + ' ' + t.slice(at);
+        out += ' ' + m[0]; at += m[0].length;
+      }
+      return out + ' ';
+    }).match(/[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g) || [];
     const out = [];
     let i = 0, cmd = '', cur = [0, 0], start = [0, 0], sub = null, lastC = null, lastQ = null;
     const num = () => Number(tok[i++]);
@@ -237,7 +254,7 @@
     const vb = (root.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number), wAttr = /^\s*([\d.]+)\s*(mm|cm|in|pt|pc|px)?\s*$/.exec(root.getAttribute('width') || '');
     let mmPer = 25.4 / 96;
     if (wAttr && vb.length === 4 && vb[2] > 0) mmPer = Number(wAttr[1]) * LEN[wAttr[2] || ''] / vb[2];
-    else if (wAttr && wAttr[2]) mmPer = LEN[wAttr[2]];
+    // ((2.2.1, SV-4) with no viewBox a unit of the drawing is a CSS pixel, whatever the unit of width: until then width="100mm" made it 1 mm)
     const ents = [], layers = {};
     const layerOf = (n) => { if (!layers[n]) layers[n] = { name: n, color: '', on: true, n: 0 }; return layers[n]; };
     const styleOf = (e, k) => { const st = (e.getAttribute('style') || '').split(';').map((x) => x.split(':')).find((x) => x[0] && x[0].trim() === k); return st ? st[1].trim() : e.getAttribute(k); };
@@ -262,7 +279,9 @@
       if (styleOf(e, 'display') === 'none' || styleOf(e, 'visibility') === 'hidden') return;
       const MM2 = mulM(M, parseTransform(e.getAttribute('transform')));
       const stroke = styleOf(e, 'stroke'), col = stroke && stroke !== 'none' && /^#[0-9a-f]{3,8}$|^rgb/i.test(stroke) ? stroke : color;
-      const n = (a) => { const v = Number(e.getAttribute(a)); return fin(v) ? v : 0; };
+      // ((2.2.1, SV-3) a size with its unit (width="50mm") in units of the drawing (CSS pixels, 96 in an inch); until then it was read as 0 and the
+      // shape was left out)
+      const n = (a) => { const q = /^\s*([-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)\s*(mm|cm|in|pt|pc|px)?\s*$/.exec(e.getAttribute(a) || ''), v = q ? Number(q[1]) * (q[2] ? LEN[q[2]] / LEN.px : 1) : 0; return fin(v) ? v : 0; };
       let L = layer;
       if (tag === 'g' || tag === 'a') {
         if (tag === 'g' && depth === 0) L = e.getAttribute('inkscape:label') || e.getAttributeNS('http://www.inkscape.org/namespaces/inkscape', 'label') || e.getAttribute('id') || layer;
@@ -293,7 +312,16 @@
       const polyOf = (pts, closed, curve) => { const q = pts.map((p) => apM(MM2, p)); if (q.length > 1) { push(Object.assign({ t: 'poly', pts: q, closed, curve: !!curve }, base)); lay.n++; } };
       const uniform = Math.abs(Math.hypot(MM2[0], MM2[1]) - Math.hypot(MM2[2], MM2[3])) < 1e-9 * Math.hypot(MM2[0], MM2[1]) && Math.abs(MM2[0] * MM2[2] + MM2[1] * MM2[3]) < 1e-12 * (MM2[0] * MM2[0] + MM2[1] * MM2[1] + 1);
       if (tag === 'line') { push(Object.assign({ t: 'line', a: apM(MM2, [n('x1'), n('y1')]), b: apM(MM2, [n('x2'), n('y2')]) }, base)); lay.n++; }
-      else if (tag === 'rect') { const x = n('x'), y = n('y'), w = n('width'), h = n('height'); if (w > 0 && h > 0) polyOf([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], true); }
+      else if (tag === 'rect') { const x = n('x'), y = n('y'), w = n('width'), h = n('height'); if (w > 0 && h > 0) {
+        // ((2.2.1, SV-2) its corners round (rx, ry; one given stands for both, half the side at most); until then they were drawn sharp)
+        const has = (k) => e.getAttribute(k) !== null && n(k) >= 0, rx = Math.min(has('rx') ? n('rx') : has('ry') ? n('ry') : 0, w / 2), ry = Math.min(has('ry') ? n('ry') : has('rx') ? n('rx') : 0, h / 2);
+        if (rx > 0 && ry > 0) { const A = `a${rx} ${ry} 0 0 1 `; polyOf(pathPts(`M${x + rx} ${y}h${w - 2 * rx}${A}${rx} ${ry}v${h - 2 * ry}${A}${-rx} ${ry}h${2 * rx - w}${A}${-rx} ${-ry}v${2 * ry - h}${A}${rx} ${-ry}z`)[0].pts.slice(0, -1), true, true);
+          // (its corners as arcs of a circle, measured exactly and found by a tap, when they are: from and to are their places among the points)
+          const o = ents[ents.length - 1], N = 12, sg = MM2[0] * MM2[3] - MM2[1] * MM2[2] < 0 ? -1 : 1;
+          if (rx === ry && uniform && !stop && o && o.pts && o.pts.length === 4 * (N + 1)) o.arcs = [[x + w - rx, y + ry], [x + w - rx, y + h - ry], [x + rx, y + h - ry], [x + rx, y + ry]].map((c, k) => ({ c: apM(MM2, c), r: rx * Math.hypot(MM2[0], MM2[1]), th: sg * Math.PI / 2, from: k * (N + 1) + 1, to: k * (N + 1) + 1 + N }));
+        }
+        else polyOf([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], true);
+      } }
       else if (tag === 'circle' || tag === 'ellipse') {
         const cx = n('cx'), cy = n('cy'), rx = tag === 'circle' ? n('r') : n('rx'), ry = tag === 'circle' ? n('r') : n('ry');
         if (!(rx > 0 && ry > 0)) return;
@@ -306,7 +334,7 @@
           if (uniform && ents.length > was) { const s = Math.hypot(MM2[0], MM2[1]); ents[ents.length - 1].ellipse = { a: rx * s, b: ry * s, c: apM(MM2, [cx, cy]) }; }
         }
       } else if (tag === 'polyline' || tag === 'polygon') {
-        const a = (e.getAttribute('points') || '').trim().split(/[\s,]+/).map(Number), pts = [];
+        const a = nums(e.getAttribute('points')), pts = [];
         for (let k = 0; k + 1 < a.length; k += 2) if (fin(a[k]) && fin(a[k + 1])) pts.push([a[k], a[k + 1]]);
         polyOf(pts, tag === 'polygon');
       } else if (tag === 'path') { for (const sp of pathPts(e.getAttribute('d'))) polyOf(sp.pts, sp.closed, sp.pts.length > 8); }

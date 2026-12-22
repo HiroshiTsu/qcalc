@@ -1235,7 +1235,7 @@ const COMMENT = '^\\s*(#(?![\\d?])|\\/\\/)';
 const CELL_WORDS = COMMENT + '|^[^0-9０-９]*$|^(?=[\\p{L}\\d\\s.,:]*$)([^]*[^\\d.])?(?!\\d{1,3}(\\.\\d{3})+(?![\\d.]))\\d+(\\.\\d+){2,}';
 const CELL = new RegExp(CELL_WORDS, 'u');
 const cellWord = (text) => CELL.test(text);
-const TOOL_WORDS = '^(?!(?![^]*([.,])\\d+\\1\\d)(?=\\D*\\d)(?:[\\s\\d.,;()+−–-]+|\\s*[+−–-]?\\d*(?:[.,]\\d+)?(?:[eE][+−-]?\\d+)?\\s*[^\\d.,;:=|(){}\\[\\]\\n]*)$)';
+const TOOL_WORDS = '^(?!(?![^]*(?:([.,])\\d+\\1\\d|[.,;]{2}))(?=\\D*\\d)(?:(?=[^]*\\d[.,]\\d)[\\s\\d.,;()+−–-]+|\\s*[+−–-]?\\d*(?:[.,]\\d+)?(?:[eE][+−-]?\\d+)?\\s*[^\\d.,;:=|(){}\\[\\]\\n]*)$)';
 const PAGE_KEYS = Object.freeze({
     'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('data', 'history'),
     'qalc.memory': k('data', 'history'), 'qalc.ansnos': k('data', 'history'), 'qalc.histimport': k('count', 'history', { file: false }),
