@@ -918,7 +918,9 @@
       return;
     }
     if (!Array.isArray(r.series) || !Array.isArray(r.x) || !Array.isArray(r.y)) { Q3.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
-    if (Q3.gen.current(seq)) Q3.sampleKey = key;
+    const own = quick ? exprs : await withoutC(exprs);
+    if (!Q3.gen.current(seq)) return;
+    Q3.sampleKey = key;
     const nx = r.x.length, ny = r.y.length, vals = [];
     const series = r.series.map((s, i) => {
       const z = new Float64Array(nx * ny);
@@ -928,7 +930,7 @@
         if (z[k] === z[k]) vals.push(z[k]);
       }
       const color = COLORS[i % COLORS.length];
-      return { expr: exprs[i], label: Q3.exprs[i], z, complete: s.complete !== false, color, rgb: hexRgb(color) };
+      return { expr: own[i], label: Q3.exprs[i], z, complete: s.complete !== false, color, rgb: hexRgb(color) };
     });
     for (const p of Q3.points || []) vals.push(p.z);
     let [z0, z1] = zRange3d(vals);
