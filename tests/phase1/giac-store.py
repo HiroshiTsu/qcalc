@@ -37,7 +37,8 @@ other forms, 27 more (23 ended it, 4 did not stop) of 18 functions, and 2 replie
        tests/phase1/giac-order.py found (draw_line, pixon, SetFold(x), ZoomSto, plotfield, strassen_limit, invd_blocksize, grobx_on): what
        the process keeps; xyztrange(0), modgcd_cachesize(x), gbasis_max_pairs(x), a rule (qcalc_defint, with its notes), get_pixel, show,
        SetFold(0), ZoomRcl(0), plotfield(0) … after them as before
-  GS11 the table: at least 51 functions, each "ends", "waits" or ((R1-a) "keeps"); each asked as name(0), name(1), name(x) and inside an expression
+  GS11 the table: at least 53 functions ((GT-b of the review 221g) locate, which walks every file under the parent folder: its time is that
+       of the files there; RANDSEED, another name of srand), each "ends", "waits" or ((R1-a) "keeps"); each asked as name(0), name(1), name(x) and inside an expression
        (laplace(t, t, s) + name(0)) answers "refused" with its name within 2 s; a rule (RULES) and a function not in the table as before
 Usage: python3 -I tests/phase1/giac-store.py <giac-engine> [qemu] [--quick] [--reverse]
   (the engine runs in a new empty folder: a built-in function that writes a file writes it there. --quick: GS07 with name(x) only)
@@ -199,7 +200,7 @@ for row in table:
             slow.append([e, q])
 rule_ok = ask('qcalc_defint(ln(1+x)/x, x, 0, 1)')
 plain = ask('factor(x^2 - 1)')
-check('GS11', len(table) >= 51 and all(isinstance(r, list) and len(r) == 2 and r[1] in ('ends', 'waits', 'keeps') for r in table) and not bad and not slow
+check('GS11', len(table) >= 53 and {'locate', 'RANDSEED'} <= {r[0] for r in table if isinstance(r, list) and r} and all(isinstance(r, list) and len(r) == 2 and r[1] in ('ends', 'waits', 'keeps') for r in table) and not bad and not slow
       and rule_ok.get('ok') and 'pi' in (rule_ok.get('result') or '') and plain.get('result') == '(x-1)*(x+1)',
       'the table of the functions refused (%d): each in 4 forms refused at once with its name; a rule and factor as before' % len(table),
       [table[:4], bad[:4], slow[:4], rule_ok, plain])
@@ -211,9 +212,11 @@ sets = ['approx_mode(1)*0', 'cas_setup(1, 1, 1, 0, 0, [1e-3, 1e-9], 30, [1, 50, 
 done = [ask(s) for s in sets]
 later = look()
 seeds = [ask(s) for s in ('srand(5)', 'randseed(5)', 'RandSeed(5)', '1 + srand(5)*0')]
-check('GS08', before[3] == '1/3' and all(q.get('ok') for q in done) and later == before and all(refused(q) for q in seeds),
-      'approx_mode, cas_setup, epsilon, with_sqrt, maple_mode, python_compat do not stay; srand, randseed, RandSeed refused',
-      [before, done, later, seeds])
+seed2 = [ask(s) for s in ('RANDSEED(5)', '1 + RANDSEED(5)*0')]  # (GT-b: the same function by another name)
+check('GS08', before[3] == '1/3' and all(q.get('ok') for q in done) and later == before and all(refused(q) for q in seeds)
+      and all(q.get('code') == 'refused' for q in seed2),
+      'approx_mode, cas_setup, epsilon, with_sqrt, maple_mode, python_compat do not stay; srand, randseed, RandSeed, RANDSEED refused',
+      [before, done, later, seeds, seed2])
 # GS12 (R1-a): what the whole process keeps, read with the functions themselves (the state of the engine before 2.2.1 has none of it)
 see = lambda: [ask('xyztrange(0)').get('result'), ask('modgcd_cachesize(x)').get('result'), ask('gbasis_max_pairs(x)').get('result'),
                {k: v for k, v in ask('qcalc_defint(ln(1+x)/x, x, 0, 1)').items() if k not in ('id', 'ms')}] + [
