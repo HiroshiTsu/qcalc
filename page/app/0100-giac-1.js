@@ -427,7 +427,7 @@
     if (!g) return null;
     const gr = await Bridge.giac('eval', { expr: g, timeout: limitMs });
     if (stop && stop()) return { fail: 'stopped' };
-    if (!gr || !gr.ok) return (gr && gr.code !== 'absent' && !gr.timeout && gr.code !== 'timeout' && (await casSidesFail(expr, C))) || { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
+    if (!gr || !gr.ok) return (gr && gr.code === 'refused' && { fail: 'refused', text: trf('t.could-not-calculate-the.a2db03', 'Could not calculate: the function {0} cannot be used in QCalc', '計算できませんでした（関数 {0} は QCalc では使えません）', String(gr.name || '?')) }) || (gr && gr.code !== 'absent' && !gr.timeout && gr.code !== 'timeout' && (await casSidesFail(expr, C))) || { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
     const gText = giacPairExact(expr, gr); // ((fix/interval-answer) [exact, numerical value]: the exact value
     let back = C.fromGiac(gText), rule = null;
     if (/^undef$/.test(String(gr.result).trim())) { const sd = await casSidesFail(expr, C); if (sd) return sd; } // ((fix/limit-sides) e^(1/x) at 0

@@ -174,6 +174,7 @@
     "t.could-not-calculate-the.882729": "No se pudo calcular: los cálculos simbólicos (Giac) se hacen en radianes; ponga el ángulo en radianes",
     "t.could-not-calculate.106414": "No se pudo calcular: algo falló internamente; se puede hacer el siguiente cálculo",
     "t.could-not-calculate-it-took.393822": "No se pudo calcular: también con Giac tardó más que el tiempo límite",
+    "t.could-not-calculate-the.a2db03": "No se pudo calcular: la función {0} no se puede usar en QCalc",
     "t.could-not-calculate-the.4172e2": "No se pudo calcular: el límite no existe",
     // 2.1.0 fix/interior-pole
     "t.the-integral-diverges-is-a.255e28": "La integral diverge ({0} = {1} es un polo dentro del intervalo)",
