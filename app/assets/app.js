@@ -33183,14 +33183,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // an example row: the expression and the engine's answer (as the calculator works it out); a tap puts it into the input field
   // ((2.2.0, QRF-49 of ChatGPT's review) sent: the expression for the engine when it is not the one shown and put into the field (the
   // slider of Σ: sum(k^2, k, 1, n) in the field, which engineForm sends as sum(\k^2, 1, n, \k))
-  function cardExample(list, expr, live, sent) {
+  // ((2.2.1, fix/symdict-angle-221, SD-1) o.rad: worked out in radians whatever the settings, and said (o.note); o.put: what the field gets)
+  function cardExample(list, expr, live, sent, o = {}) {
     const val = el('span', { class: 'lc-ex-v', text: tr('t.calculating.c57377', 'Calculating…', '計算中…') });
-    const row = tapButton({ class: 'lc-ex', 'data-ex': expr }, () => useExample(toDisplay(expr)));
+    const row = tapButton({ class: 'lc-ex', 'data-ex': expr }, () => useExample(toDisplay(o.put ? o.put() : expr)));
     // shown with the real minus sign (−); the input field gets the expression as it is
-    const shown = prettyExpr(toDisplay(expr)).replace(/(^|[\s(])-(?=[\s\d(\p{L}])/gu, '$1−');
+    const shown = prettyExpr(toDisplay(expr)).replace(/(^|[\s(])-(?=[\s\d(\p{L}])/gu, '$1−') + (o.note || '');
     row.append(el('span', { class: 'lc-ex-e', text: shown }), val);
     list.append(row);
-    return Bridge.send('calc', { expr: sent || expr, opts: Object.assign(engineOpts(), { mixed_units: false }), timeout: 4000 }).then((r) => {
+    return Bridge.send('calc', { expr: sent || expr, opts: Object.assign(engineOpts(), { mixed_units: false }, o.rad ? { angle: 'rad' } : {}), timeout: 4000 }).then((r) => {
       if (!live()) return false;
       const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
       if (!r || !r.ok || !r.result || r.timeout || err) { row.remove(); return false; }
@@ -33245,12 +33246,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       }
     }, () => { wait.textContent = tr('t.the-dictionary-could-not-be.776108', 'The dictionary could not be opened', '辞典を開けませんでした'); }); // await-ok: the dictionary's own message, when its file failed
   }
-  // an example of a symbol: worked out as the field sends it (readSymbols) by cardExample, with the angle of the settings as in the field,
-  // shown as typed in the dictionary ("(in radians)" for the examples of angles); a tap puts it into the field (as the engine reads it)
+  // an example of a symbol: worked out as the field sends it (readSymbols) by cardExample, shown as typed in the dictionary; a tap puts it into
+  // the field (as the engine reads it). One of an angle says "(in radians)" and is worked out in them ((2.2.1, SD-1, the owner's decision of
+  // 12-22) until then in the unit of the settings: sin(π/6) (in radians) ≈ 0.0091 in degrees); in another unit the field gets the form with the
+  // same answer: sin(π/6 rad), arcsin(1) to rad
   function symExample(list, input, angle) {
-    cardExample(list, QalcCore.symbols.readSymbols(input), () => list.isConnected);
+    const expr = QalcCore.symbols.readSymbols(input), note = angle ? tr('t.in-radians.49f82a', ' (in radians)', '（ラジアンで）') : '';
+    const inRad = () => (engineOpts().angle === 'rad' ? expr : /^(?:sin|cos|tan|cot|sec|csc)\([^()]*\)$/.test(expr) ? expr.slice(0, -1) + ' rad)' : expr + ' to rad');
+    cardExample(list, expr, () => list.isConnected, undefined, angle ? { rad: true, note, put: inRad } : {});
     const e = list.lastElementChild && list.lastElementChild.querySelector('.lc-ex-e');
-    if (e) e.textContent = prettyExpr(toDisplay(input)) + (angle ? tr('t.in-radians.49f82a', ' (in radians)', '（ラジアンで）') : '');
+    if (e) e.textContent = prettyExpr(toDisplay(input)) + note;
   }
   // (§7) the slider of ∫ and Σ: the upper bound moved, the answer worked out again (cardExample, the newest only) and the area or the bars drawn
   function symSlider(id) {
