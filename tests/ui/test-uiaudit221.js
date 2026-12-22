@@ -12,7 +12,6 @@ const { chromium } = require('playwright');
 const lib = require('./lib-review210.js');
 const { audit } = require('./lib-ui-audit.js');
 const { GIAC, LOOKS, LOOK_SCREENS, STARTS, screens, home, LINES, sleep } = require('./lib-ui-screens.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
 const FILE = path.join(__dirname, 'ui-audit-limits.json');
 // (dots 68 → 72: the files of CAD open are looked at since the second round, four of them in Spanish at 200 %)
 const MOST = { wide: 0, cut: 2, dots: 72, over: 14, tap: 1040, color: 0, name: 0 };
@@ -22,7 +21,10 @@ const CONFIGS = ['360x740/en', '360x740/ja', '360x740/de', '360x740/es', '360x74
   // (a colour and two of the calculators of QCalc Pro, on the screens of LOOK_SCREENS; all twelve: --looks; what is tapped has the size of 360x740/en there)
   '360x740/en/theme:green', '360x740/en/skin:silver', '360x740/en/skin:navy/dark'];
 const COMMA = ['de', 'es', 'fr', 'it', 'id', 'pt-BR'];
-const args = process.argv.slice(2), opt = (n) => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1]; };
+// (the server as an argument too, as tests/server/run_all.py gives it to every test: it was read as a size of the screen, and nothing was looked at)
+const given = process.argv.slice(2), args = given.filter((a) => !/^https?:/.test(a));
+const BASE = given.find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8787/';
+const opt = (n) => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1]; };
 const shots = opt('--shots'), only = opt('--only'), wi = args.indexOf('--write'), write = wi >= 0 && !!args.splice(wi, 1);
 // (UI_PART=1/2, 2/2: every second configuration, for two jobs of the CI side by side)
 const part = /^(\d+)\/(\d+)$/.exec(process.env.UI_PART || '');

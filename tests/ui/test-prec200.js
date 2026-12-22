@@ -109,7 +109,9 @@ const agrees = (got, ref) => {
   }
   // PB03
   {
-    const P = await open(browser);
+    // ((2.2.1) 60 s for the first: it takes about 20 s, the limit of the settings, on a computer, and failed on a slower one; the digits are
+    // looked at here, and #1 is worked out again in 15 s at most whatever the setting)
+    const P = await open(browser, { settings: { time_limit: 60 } });
     const a = await P.eq('integrate(x^x, 0, 1)', 90000);
     await P.digits(40);
     const c = await P.eq('#1 × 2', 90000);
