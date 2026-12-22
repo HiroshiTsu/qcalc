@@ -17,6 +17,12 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-22 18:1x、レビュー担当）integration/2.2.1 を 37c35917 → 8777b74e に進めた（review/integ-221-o、CI は全部合格）。次の束は review/integ-221-q（b9cea27a、CI 中）。**
+  - 束 q ＝ o ＋ fix/giac-timeout-221 8954c226（オーナーの決定、D-122。Giac の .so は 4388847f）、fix/next-value-221 67690c24、fix/reading-calc-221 25296ba8（d8f21fc6 と製品のコードは同じ）。手元の 87 項目は合格。
+  - **全体試験の試し流し 2 回目（review/integ-221-p 51d11c9b、run 51013933819）：phase・engine・sanitize・screens は合格。** 画面の組の不合格は 2 本だけで、runner の用意の不足（lang122 は TypeScript、names220 は 2.1.1 のサーバー）。次の束で直す（手元では 30/30 と 4/4）。
+  - p の mutate は落ちた（symbols.ts の 3 つ）。同じコードの o では合格したので、時間の試験で「たまたま捕まる」変異があった。fix/next-value-221 と fix/reading-calc-221 の足した試験で見る（q）。
+  - **QCalc実装2（オーナーの決定、18:1x、D-124）：`e(x)÷e x` のかっこの直し（fix/brackets-221）と、かっこを外してよいかの判断を 1 か所にするリファクタリング（refactor/brackets-221）は 2.2.1。** 基点は review/integ-221-q。MV-8・MV-9 は 2.2.2。
+  - QCalc実装：束 o の読み方の直しを別の目で確かめる（5 万式、20 万桁の比べ）。QCalc実装5：公開メモ・説明書の文・見張りの数（feature/release-prep2-221）。写真と PDF の合図は、条件がそろったら送る（オーナーの承認済み）。
 - **（12-22 17:3x、レビュー担当）integration/2.2.1 を b61a2e4f → 37c35917 に進めた（review/integ-221-n、CI は全部合格）。次の束は review/integ-221-o（24871ddc、CI 中）。**
   - 束 o ＝ n ＋ fix/next-value-221 e59a08c8、fix/reading-calc-221 28555c61、fix/reading-rest-221 ba5ff9fd、fix/reading-low-221 ac1fbcb8、fix/full-test-ci-221 5b579544。手元の確かめ 87 項目は全部合格。読み方の突き合わせは、種 7・11・23 の各 2,500 式で違い 0。
   - **合わせるときに見つけて直した（高、出す前）：`exp10(2e-2)` が 1.2214（正しくは 1.0471）。** 関数名の一覧（symbols.ts の BARE）に exp2・exp10 がなかった（fix/reading-calc-221 から）。記録 handoff/integration/fix-exp2-forms-221.md、試験 RF6。
