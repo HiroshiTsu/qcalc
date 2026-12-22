@@ -64,6 +64,10 @@ done
 # ((2.2.1, CA-1 to CA-8) the text for Giac means what the calculation engine reads: about 200 expressions and 2,500 random ones worked out by
 # both, and Giac's transforms against their integrals; no page, so in one variant only (about 15 s)
 if [ -z "$V" ]; then
+  # ((2.2.1, F-2 of appendix F, type S) the values of the graphs, the solids, the shapes, the tanks and the sections with two mixes of the
+  # settings (the full sweep, each setting alone, is in the full test); it sets the language and the format itself, so in one variant only
+  SWEEP=short BASE="http://127.0.0.1:$P1/" node tests/ui/test-sweep221.js > "$OUT/sweep221.log" 2>&1 || fail=1
+  tail -4 "$OUT/sweep221.log"
   QALC_BIN="$ROOT/app/jniLibs/arm64-v8a/libqalcengine.so"; RUN=; [ "$(uname -m)" = aarch64 ] || RUN="$(command -v qemu-aarch64-static) "
   if [ -n "$GIAC" ]; then
     for t in engines transforms; do
