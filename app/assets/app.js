@@ -526,12 +526,15 @@
     const raw = Bridge.send, forms = (t) => { if (typeof t !== 'string') return t; const H = QalcCore.lex.hideTexts(t); return H.back(QalcCore.forms.readForms(H.text)); };
     const send = (cmd, p) => {
       if (!p || !/^(?:calc|plot|plot3d|set_ans|uses|define_\w+)$/.test(cmd)) return raw(cmd, p);
+      const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' ? Bridge.refused(t) : '')).find(Boolean);
+      if (iv) return Promise.resolve({ ok: false, error: iv, messages: [] });
       const q = {};
       for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(forms) : forms(p[k]);
       return raw(cmd, q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
     const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));
+    Bridge.refused = () => ''; // (why an expression is not sent, given by 0100: formatProblem of what goes to the engine)
     let gate = null; // (while the set_ans of a line's decimal may still have to follow: the requests that use ans wait for it)
     // ((2.2.1, DL-b) while the engine's ans is another line's for one calculation (ownAns, until p is done): a calculation of = and what uses ans wait)
     let held = null;
@@ -974,7 +977,16 @@
     return k - i; // (k > i: the first number is always taken)
   }
   // input that would mean something else than meant with a decimal comma: "1.5" (or 1.234 grouped)
-  function formatProblem(raw) {
+  // ((2.2.1, fix/reading-last-221, C9: the owner, 12-22 18:06) ln^-1(x), ln⁻¹ x: 1/ln(x) or eˣ? Not worked out; what to type instead. The engine read
+  // ln(−x). Asked for what is typed, and for every expression that goes to the engine (the graphs, the tools)
+  function inverseProblem(t) {
+    const u = QalcCore.forms.unclearInverse(QalcCore.lex.hideTexts(String(t)).text);
+    if (!u) return '';
+    return u.inverse ? trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', u.typed, u.reciprocal, u.inverse) : trf('t.can-be-read-in-two-ways-for.adfc34', '{0} can be read in two ways: for the reciprocal, type {1}', '{0} は読み方が 2 つあります。逆数なら {1} と入れてください', u.typed, u.reciprocal);
+  }
+  // (sent: what goes to the engine, in the decimal point's format: only what the engine would read without a word)
+  function formatProblem(raw, sent) {
+    if (sent) return inverseProblem(raw);
     const r0 = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(raw, '')) : ''; // ((2.2.1 stage 4, K7) the texts as the core reads them: 5' … 2' are feet)
     if (commaMode && /\d\.\d/.test(r0)) {
       // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
@@ -990,6 +1002,8 @@
     // three are a number written with its groups (1 000, 1 234 567.5, and decimals as the answers show them, 0.333 333 3): read as before,
     // in every number format. Anything else stops, with how to write it (digitSpaces). Until then only the format 1 234,5 said anything,
     // and what it said was not so ("a space between digits would multiply them"): it refused 1 234 567,5 and let 1 234,5 through
+    const iv = inverseProblem(raw);
+    if (iv) return iv;
     const sp = digitSpaces(raw);
     if (sp) {
       return sp.frac ? trf('t.a-space-between-digits-joins.ae2b30', 'A space between digits joins them: “{0}” would be {1}. For a whole number and a fraction, type {2}', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。帯分数は {2} と書いてください', sp.typed, sp.joined, sp.write)
@@ -5574,6 +5588,7 @@
   const definedVars = new Set(); // the names of the user's variables // cache-ok: state (the names the engine has)
   // ((2.2.0, D-054 S2) given to the core once: readSymbols and readings keep these letters without the page passing them (FP-D1: normalizeExpr
   // and symbolNote no longer read definedVars, declared here, from earlier parts in a try/catch)
+  Bridge.refused = (t) => formatProblem(t, true); // ((2.2.1, C9) ln^-1(x) in a graph or a tool)
   QalcCore.symbols.useDefined(() => definedVars); if (window.QMath) QMath.useNames((n) => definedVars.has(n)); // ((2.2.1, MV-A) xy defined by the user is one name, not x · y)
   // (1.16.0) the functions made with f(x) := … (temporary: the engine does not list them in user_defs, see userDefs):
   // name → { sig: "f(x)" as typed, expr: its expression as the engine wrote it }. Kept for the page's session (a page

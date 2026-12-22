@@ -2,7 +2,7 @@
 // tests/reading/reading-cross.cjs and tests/ui/test-readingcalc221.js ask it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readForms } from '../src/forms.ts';
+import { readForms, unclearInverse } from '../src/forms.ts';
 import { readSymbols, operandAt, partPowers } from '../src/symbols.ts';
 const all = (list: readonly (readonly [string, string])[]): void => {
   for (const [typed, sent] of list) { const r = readForms(typed); assert.equal(r, sent, typed); assert.equal(readForms(r), r, 'again: ' + typed); }
@@ -34,7 +34,7 @@ test('RF6 50%² is (50%)²', () => all([
   ['3×50%²+1', '3×(50%)²+1']
 ]));
 test('RF7 what the engine reads well stays as typed', () => {
-  same(['', 'x', '2x²', 'sin²(x)', 'sin² x', 'sin^2(x)', 'sin⁻¹(x)', 'ln⁻¹(x)', 'ln(x)²', 'ln (x)^2', 'ln x', 'ln 2x²', 'ln x!', 'ln sin(x)', 'ln √x', '√2x', '√(2)', '√16²', '2^50%²', 'x²%²', '50%', '50%+2', '50%3', '3²!', '2e3^2', '2e3', '5e-2x', '(5e-2)²', '0x1E3²', '0x1E-6', 'x2e3',
+  same(['', 'x', '2x²', 'sin²(x)', 'sin² x', 'sin^2(x)', 'sin⁻¹(x)', 'ln⁻¹(x)', 'ln(x)²', 'ln (x)^2', 'ln x', 'ln 2x²', 'ln x!', 'ln sin(x)', 'ln √x', '√2x', '√(2)', '√16²', '2^50%²', 'x²%²', '50%', '50%+2', '50%3', '3^2!', '2e3^2', '2e3', '5e-2x', '(5e-2)²', '0x1E3²', '0x1E-6', 'x2e3',
     'sinx²', 'xln²', 'maxln²(x)', '\\ln²(x)', 'ln²', 'ln²(x', 'ln² +', 'ln^2', ')%²', '%²', '#1²', 'log_x²(3)', 'log2(8)', 'log2x', 'ln2(x)', 'round(2.5)', 'abs(x)²', '√', '√²', '√ ', 'ln² |x', '7'.repeat(50) + '²']);
 });
 test('RF8 the operand of log₂ and ∜ may be a function without brackets, and log₂² a power', () => {
@@ -77,4 +77,18 @@ test('RF14 log and round take a second value: without brackets the engine read "
     ['log 2 x', 'log(2) x'], ['log 2x + 1', 'log(2x) + 1'], ['log -3 + 1', 'log(-3) + 1'], ['ln log 5 + 1', 'ln(log(5)) + 1'], ['log log 50 + 1', 'log(log(50)) + 1'], ['√log 5 + 1', '√(log(5)) + 1'], ['log |x| + 1', 'log(|x|) + 1'], ['max(log 100 + 1, 2)', 'max(log(100) + 1, 2)'], ['solve(log x = 2)', 'solve(log(x) = 2)'], ['round2.5 + 1', 'round(2.5) + 1'], ['log 5! + 1', 'log(5)! + 1']])
     assert.equal(readForms(s), want, s);
   for (const s of ['log(100) + 1', 'log(8, 2) + 1', 'round(2.345, 1) + 1', 'ln 100 + 1', 'log2x', 'log2x + 1', 'log2 x + 1', 'log 8, 2', 'round 2.345, 1', 'log', 'log + 1', 'clog 5', 'logn(3, 2)']) assert.equal(readForms(s), s, s);
+});
+test('RF15 3²! is (3²)!, as it is drawn (the owner, 12-22 18:06)', () => {
+  all([['3²!', '(3²)!'], ['2x²!', '2(x²)!'], ['(x+1)²!', '((x+1)²)!'], ['sin(x)²!', '(sin(x)²)!'], ['3!²!', '(3!²)!'], ['3²!!', '(3²)!!'], ['3⁻¹!', '(3⁻¹)!'], ['x₁²! + 1', '(x₁²)! + 1'], ['ln 2x²!', 'ln 2(x²)!'], ['10%²!', '((10%)²)!'], ['2e3²!', '((2e3)²)!'], ['3²³!', '(3²³)!']]);
+  same(['3²!=9', '2^3²!', 'sin²!', 'log2²!', '²!', ')²!', '3!²', '3²', '5!']);
+});
+test('RF16 x 2% is x × 2%: one rule for A − B%', () => {
+  all([['x 2%−2%', 'x (2%)−2%'], ['5+x 10%', '5+x (10%)'], ['(2/π)2%', '(2/π)(2%)'], ['3−(2/π) 2%', '3−(2/π) (2%)'], ['x² .5%', 'x² (.5%)'], ['a_1 5% × 2', 'a_1 (5%) × 2'], ['5! 10%', '5! (10%)'], ['x 2e-3%', 'x (2e-3%)'], ['[y 5%]', '[y (5%)]']]);
+  same(['3x%−2%', '50%−10%', 'ln 2%', 'x mod 2%', 'x 2% y', 'x 2%3', '200 × 10%−5%', '2%', 'x2%', 'x 2%(3)']);
+});
+test('RF17 the inverse of ln and the others is asked', () => {
+  const two = (t: string, a: string, r: string, i: string): void => assert.deepEqual(unclearInverse(t), { typed: a, reciprocal: r, inverse: i }, t);
+  two('ln^-1(x)', 'ln^-1', '1/ln(x)', 'e^x'); two('2+ln⁻¹ x', 'ln⁻¹', '1/ln(x)', 'e^x'); two('2 ln^( − 1 )(5)', 'ln^(−1)', '1/ln(x)', 'e^x'); two('log₂⁻¹(8)', 'log₂⁻¹', '1/log₂(x)', '2^x');
+  two('√⁻¹4', '√⁻¹', '1/√(x)', 'x^2'); two('arcsin^-1(x)', 'arcsin^-1', '1/arcsin(x)', ''); two('sin⁻¹(ln⁻¹(2))', 'ln⁻¹', '1/ln(x)', 'e^x'); two('log10^-1(2)', 'log10^-1', '1/log10(x)', '10^x');
+  for (const t of ['', 'sin^-1(x)', 'sinh⁻¹ x', 'coth^-1 x', 'sech⁻¹(2)', 'ln(x)^-1', 'ln^-12 x', 'ln⁻¹² x', 'ln^-1.5 x', 'ln^-1', 'ln^-1 + 2', 'xln^-1(2)', '\\ln^-1(2)', 'ln^2 x']) assert.equal(unclearInverse(t), null, t);
 });

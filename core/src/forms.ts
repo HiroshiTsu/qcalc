@@ -4,7 +4,7 @@ import { BARE, POWER, operandAt } from './symbols.ts';
 
 // a text without any of them is given back as it is (the 800 problems, a number of 200,000 digits)
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-const NEEDS = new RegExp('[√∛' + SUP + '^]|\\*\\*|(?:' + BARE + ')[ \\u00a0\\d.]', 'u');
+const NEEDS = new RegExp('[√∛%' + SUP + '^]|\\*\\*|(?:' + BARE + ')[ \\u00a0\\d.]', 'u');
 // a root sign, or the name of a function (after a letter it is part of a longer name; after a number it is a factor: 2ln x), and the power
 // right after it: ln², ln⁻², or after ^ a number, a letter or simple brackets (sin^2 x, sin^n(1), sin^(n+1) x; the owner's decision of 12-22 16:15:
 // (sin x)²). Not a name that goes on with a number and its bracket: atan2(5e-1, 2) is a function of its own (it was atan(2(5e-1, 2))), and so is a
@@ -94,24 +94,44 @@ const E_POW = new RegExp('(?<![\\p{L}\\p{N}_.])((?:\\d+(?:\\.\\d*)?|\\.\\d+)[eE]
 const PC_POW = new RegExp('%(?=[ \\u00a0]*(?:[' + SUP + '⁺⁻]|\\^))', 'gu');
 const EXPONENT = new RegExp('[\\^' + SUP + ']', 'u');
 const PART = new RegExp('[^' + SUP + '\\P{L}]|[\\p{Nd}_.\\\\₀-₉]', 'u');
-function percents(s: string): string {
-  const hits = Array.from(s.matchAll(PC_POW));
+// where the operand that ends at i starts: a number, a name, brackets (with the name before them), its factorials; i itself when there is none, or
+// when it is an exponent
+function operandStart(s: string, i: number, open: Int32Array): number {
+  let a = i;
+  while (s.charAt(a - 1) === '!') a--;
+  if (s.charAt(a - 1) === ')') { if (open[a - 1] === -1) return i; a = open[a - 1]; }
+  while (PART.test(s.charAt(a - 1))) a--;
+  // (2e-3%²: a number with a signed exponent)
+  if (/\d[eE][+\-−]$/.test(s.slice(Math.max(0, a - 3), a)) && /\d/.test(s.charAt(a))) { a -= 2; while (/[\d.]/.test(s.charAt(a - 1))) a--; }
+  return EXPONENT.test(s.charAt(a - 1)) ? i : a;
+}
+// each hit in brackets with its operand: [where the operand ends, where the bracket closes]
+function wrapped(s: string, hits: readonly (readonly [number, number])[], base?: RegExp): string {
   if (!hits.length) return s;
   const open = pairs(s), starts = new Map<number, Put>(), ends = new Map<number, string>();
-  for (const m of hits) {
-    let a = m.index;
-    while (s.charAt(a - 1) === '!') a--;
-    if (s.charAt(a - 1) === ')') { if (open[a - 1] === -1) continue; a = open[a - 1]; }
-    while (PART.test(s.charAt(a - 1))) a--;
-    // (2e-3%²: a number with a signed exponent)
-    if (/\d[eE][+\-−]$/.test(s.slice(Math.max(0, a - 3), a)) && /\d/.test(s.charAt(a))) { a -= 2; while (/[\d.]/.test(s.charAt(a - 1))) a--; }
-    if (a === m.index || EXPONENT.test(s.charAt(a - 1))) continue;
+  for (const [i, end] of hits) {
+    let a = operandStart(s, i, open);
+    if (a === i) continue;
+    const b = base ? base.exec(s.slice(a, i)) : null;
+    if (b) a += b.index;
     const st = starts.get(a);
     starts.set(a, { ins: '(' + (st ? st.ins : ''), to: a });
-    ends.set(m.index + 1, ')');
+    ends.set(end, ')');
   }
   return put(s, starts, ends);
 }
+const percents = (s: string): string => wrapped(s, Array.from(s.matchAll(PC_POW), (m) => [m.index, m.index + 1] as const));
+// 3²! → (3²)!: the engine takes the factorial to the exponent, 3^(2!); as it is drawn, the square comes first (the owner, 12-22 18:06)
+const SUP_FACT = new RegExp('(?<![' + SUP + '⁺⁻])[⁺⁻]?[' + SUP + ']+(?=!(?!=))', 'gu');
+const NAME_END = new RegExp('(?<![\\p{L}_\\\\])(?:' + BARE + ')$', 'u');
+// (the base of the power: 2x² is 2 · x², 2e3² (2e3)²)
+const BASE = /(?:(?<![\p{L}\p{N}_.])(?:\d+(?:\.\d*)?|\.\d+)[eE][+\-−]?\d+|\\?[\p{L}_][\p{L}\p{N}_]*)$/u;
+const factorials = (s: string): string => wrapped(s, Array.from(s.matchAll(SUP_FACT)).filter((m) => !NAME_END.test(s.slice(Math.max(0, m.index - 8), m.index))).map((m) => [m.index, m.index + m[0].length] as const), BASE);
+// x 2% → x (2%): a factor before a number with %, with a space or after brackets. The engine took both as one percentage, (2x)%, and A − B% (and + B%)
+// followed another rule than for 3×2% (the owner, 12-22 18:06: one rule, A − B% is A × (1 − B%)). Not after a function (ln 2%) or an operator in words
+const PC_FACTOR = /(?:([\p{L}_][\p{L}\p{N}_]*)[ \u00a0]+|[)\]!⁰¹²³⁴⁵⁶⁷⁸⁹][ \u00a0]*)((?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+\-−]?\d+)?%)(?=[ \u00a0]*(?:$|[+\-−×*·⋅÷/)\]},;=<>≤≥≠]))/gu;
+const WORDS = new RegExp('^(?:' + BARE + '|mod|rem|to|and|or|xor|nand|nor|not|where)$', 'u');
+const factors = (s: string): string => s.replace(PC_FACTOR, (all: string, name: string | undefined, pc: string) => (name && WORDS.test(name) ? all : all.slice(0, -pc.length) + '(' + pc + ')'));
 
 // 2^+x → 2^x, x^+(2) → x^(2): the engine leaves the sign out, and the power with it (2 · x); 2^+3 it reads (the owner, D-121)
 const PLUS = /(?:\^|\*\*)[ \u00a0]*\+[ \u00a0]*(?=[\p{L}\d.([{√∛∜\\|#∞])/gu;
@@ -124,5 +144,14 @@ const PLUS = /(?:\^|\*\*)[ \u00a0]*\+[ \u00a0]*(?=[\p{L}\d.([{√∛∜\\|#∞])
 export function readForms(src: string): string {
   const s = String(src || '');
   if (!NEEDS.test(s)) return s;
-  return percents(calls(s.replace(PLUS, '^'))).replace(E_POW, '($1)');
+  return factors(factorials(percents(calls(s.replace(PLUS, '^'))))).replace(E_POW, '($1)');
+}
+
+// ln^-1(x), ln⁻¹ x, log₂⁻¹(8), √⁻¹(4): 1/ln(x) or the inverse, eˣ? The engine read ln(−x). Only sin, cos, tan and theirs have the inverse so
+const INVERSE = new RegExp('(?:[√∛∜]|(?<![\\p{L}_\\\\])(?:log[₀-₉]+|(?!(?:sin|cos|tan|sec|csc|cot)h?(?![\\p{L}_]))(?:' + BARE + ')(?![\\p{L}_₀-₉])))(?=(⁻¹(?![' + SUP + '])|[ \\u00a0]*\\^[ \\u00a0]*(?:[\\-−][ \\u00a0]*1(?![\\d.])|\\([ \\u00a0]*[\\-−][ \\u00a0]*1[ \\u00a0]*\\)))[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\#])', 'u');
+const INVERSES = new Map([['ln', 'e^x'], ['log10', '10^x'], ['log2', '2^x'], ['exp', 'ln(x)'], ['√', 'x^2'], ['sqrt', 'x^2'], ['∛', 'x^3'], ['cbrt', 'x^3'], ['∜', 'x^4'], ['log₂', '2^x'], ['log₁₀', '10^x']]);
+/** The first function with ⁻¹ that can be read in two ways (texts in quotes hidden): as typed, and the two to type instead (inverse '' when it has no plain form); null when there is none. */
+export function unclearInverse(s: string): { typed: string; reciprocal: string; inverse: string } | null {
+  const m = INVERSE.exec(s);
+  return m && { typed: m[0] + m[1].replace(/[ \u00a0]/g, ''), reciprocal: '1/' + m[0] + '(x)', inverse: INVERSES.get(m[0]) || '' };
 }

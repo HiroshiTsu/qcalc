@@ -3903,6 +3903,8 @@
     "t.automatic-as-in-your-region.1025af": "Automatisch: wie in deiner Region ({0})",
     "t.the-decimal-sign-of-the.6c8668": "Das Dezimalzeichen der Zahlen, die du eingibst und siehst. Bei 1,5 werden die Argumente mit „;“ getrennt: max(1,5; 2)",
     "t.a-space-between-digits-joins.ae2b30": "Ein Leerzeichen zwischen Ziffern verbindet sie: „{0}“ wäre {1}. Für eine ganze Zahl mit Bruch {2} eingeben",
+    "t.can-be-read-in-two-ways-type.ef17f0": "{0} kann man auf zwei Arten lesen: {1} eingeben, oder {2} für die Umkehrfunktion",
+    "t.can-be-read-in-two-ways-for.adfc34": "{0} kann man auf zwei Arten lesen: für den Kehrwert {1} eingeben",
     "t.a-space-between-digits-joins.8ade4c": "Ein Leerzeichen zwischen Ziffern verbindet sie: „{0}“ wäre {1}. {1} ohne Leerzeichen eingeben, oder {2} zum Multiplizieren",
     "t.select.859822": "Wählen",
     "t.decimal-comma.2daba9": "Dezimalkomma",

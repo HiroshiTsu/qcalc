@@ -3906,6 +3906,8 @@
     "t.automatic-as-in-your-region.1025af": "자동: 지역의 표기({0})",
     "t.the-decimal-sign-of-the.6c8668": "입력하고 표시하는 수의 소수점입니다. 1,5 표기에서는 인수를 ‘;’로 구분합니다: max(1,5; 2)",
     "t.a-space-between-digits-joins.ae2b30": "숫자 사이의 공백은 이어서 읽습니다(“{0}”은(는) {1}). 대분수는 {2}(으)로 쓰세요",
+    "t.can-be-read-in-two-ways-type.ef17f0": "{0}은(는) 두 가지로 읽을 수 있습니다. 역수는 {1}, 역함수는 {2}로 입력하세요",
+    "t.can-be-read-in-two-ways-for.adfc34": "{0}은(는) 두 가지로 읽을 수 있습니다. 역수는 {1}로 입력하세요",
     "t.a-space-between-digits-joins.8ade4c": "숫자 사이의 공백은 이어서 읽습니다(“{0}”은(는) {1}). {1}처럼 붙여 쓰거나, 곱셈은 {2}(으)로 쓰세요",
     "t.select.859822": "선택",
     "t.decimal-comma.2daba9": "소수점(,)",

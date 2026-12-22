@@ -77,13 +77,14 @@
   // ([5 m 3 m]: 5 m and 3 m; [3 m/s 2 m/s]); "-2" and "+2" after a space (none after the sign) begin an element ([1 +2]: 1 and
   // 2), "1 - 2" is a subtraction; a row with a comma of its own is not split at its spaces ([1, 2 3] is 1 and 23 for the engine,
   // drawn as written)
+  const NOUNIT = /^(?:[cefijknpqrvwxyzEGIMOQXYZπ]|pi|phi)$/;
   function matrixSpaces(t) {
     // (first: the row of [ ] each token is in, and whether that row has a comma of its own)
     const rowOf = new Array(t.length).fill(-1), rowComma = [], st = [];
     for (let j = 0; j < t.length; j++) {
       const x = t[j], top = st[st.length - 1];
-      if (x.k === 'op' && x.v === '[') { st.push({ k: '[', row: rowComma.push(false) - 1 }); continue; }
-      if (x.k === 'op' && x.v === '(') { st.push({ k: '(' }); continue; }
+      if (x.k === 'op' && x.v === '[') { if (top && top.k === '[') rowOf[j] = top.row; st.push({ k: '[', row: rowComma.push(false) - 1 }); continue; }
+      if (x.k === 'op' && x.v === '(') { if (top && top.k === '[') rowOf[j] = top.row; st.push({ k: '(' }); continue; } // (MV-8: [2 (3)] has two elements)
       if (x.k === 'op' && (x.v === ']' || x.v === ')')) { st.pop(); continue; }
       if (!top || top.k !== '[') continue;
       if (x.k === 'op' && x.v === ';') { top.row = rowComma.push(false) - 1; continue; }
@@ -91,14 +92,19 @@
       rowOf[j] = top.row;
     }
     const out = [], stack = [];
+    let afterUnit = false;
     const ends = (x) => x && (x.k === 'num' || x.k === 'id' || x.k === 'str' || x.k === 'sup' || (x.k === 'op' && ')]!%°′∞□'.indexOf(x.v) >= 0));
     const starts = (x) => x && (x.k === 'num' || x.k === 'id' || x.k === 'str' || (x.k === 'op' && '([√∛∜∞□'.indexOf(x.v) >= 0));
     for (let j = 0; j < t.length; j++) {
       const x = t[j], prev = out[out.length - 1];
       const inRow = x.sp && stack[stack.length - 1] === '[' && rowOf[j] >= 0 && !rowComma[rowOf[j]] && ends(prev);
-      const unit = prev && prev.k === 'num' && x.k === 'id'; // (5 m: a unit with its number)
+      // (5 m: a unit with its number; (2.2.1, MV-8) not what is no unit for the engine: [2 π], [2 x; 3 y], [2 sin(x)] have two elements in a row)
+      const unit = prev && (prev.k === 'num' || afterUnit) && x.k === 'id' && !x.unk && !NOUNIT.test(x.v) && !ownName(x.v) && !BAREFN.includes(x.v) && !(t[j + 1] && t[j + 1].k === 'op' && t[j + 1].v === '(' && !t[j + 1].sp);
+      // (sin 3, ln x: the argument after the name of the function)
+      const arg = prev && prev.k === 'id' && !prev.unk && BAREFN.includes(prev.v);
       const signed = x.k === 'op' && (x.v === '−' || x.v === '+') && t[j + 1] && !t[j + 1].sp && starts(t[j + 1]);
-      if (inRow && ((starts(x) && !unit) || signed)) out.push({ k: 'op', v: ',' });
+      afterUnit = !!unit; // (2 kg m: one element)
+      if (inRow && !arg && ((starts(x) && !unit) || signed)) out.push({ k: 'op', v: ',' });
       out.push(x);
       if (x.k === 'op' && (x.v === '[' || x.v === '(')) stack.push(x.v);
       else if (x.k === 'op' && (x.v === ']' || x.v === ')')) stack.pop();
@@ -498,7 +504,7 @@
       case 'neg': return cb(n.tk) + '-' + ca(n.tk) + T(n.e);
       case 'pos': return cb(n.tk) + '+' + ca(n.tk) + T(n.e);
       // ((2.2.1, RC-2) what the engine divides by, in brackets where the drawing would not show it: 7÷2π is 7 ÷ (2π), 2÷2e3 is 2 ÷ (2 × 10³))
-      case 'bin': return (REST[n.op] && openEnd(n.a) ? paren(T(n.a)) : T(n.a)) + ' ' + cb(n.tk) + BIN[n.op] + ca(n.tk) + ' ' + ((n.op === '÷' && n.b.t === 'imul') || ('÷modrem%'.indexOf(n.op) >= 0 && hasSci(n.b)) ? paren(T(n.b)) : T(n.b));
+      case 'bin': return (REST[n.op] && openEnd(n.a) ? paren(T(n.a)) : T(n.a)) + ' ' + cb(n.tk) + BIN[n.op] + ca(n.tk) + ' ' + ((n.op === '÷' && n.b.t === 'imul') || ('÷modrem%'.indexOf(n.op) >= 0 && (hasSci(n.b) || (n.b.t === 'imul' && T(n.b).includes('\\cdot ')))) ? paren(T(n.b)) : T(n.b));
       case 'imul': {
         // (2/3)x³: the fraction needs no parentheses in front of what it multiplies
         const a = n.a.t === 'paren' && n.a.e.t === 'frac' ? T(n.a.e) : openEnd(n.a) ? paren(T(n.a)) : T(n.a), b = T(n.b); // (MV-1)

@@ -3894,6 +3894,8 @@
     "t.automatic-as-in-your-region.1025af": "Automático: como na sua região ({0})",
     "t.the-decimal-sign-of-the.6c8668": "O separador decimal dos números que você digita e vê. Com 1,5 os argumentos são separados por “;”: max(1,5; 2)",
     "t.a-space-between-digits-joins.ae2b30": "Um espaço entre algarismos junta-os: “{0}” seria {1}. Para um inteiro com fração, digite {2}",
+    "t.can-be-read-in-two-ways-type.ef17f0": "{0} pode ser lido de duas formas: digite {1}, ou {2} para a função inversa",
+    "t.can-be-read-in-two-ways-for.adfc34": "{0} pode ser lido de duas formas: para o recíproco, digite {1}",
     "t.a-space-between-digits-joins.8ade4c": "Um espaço entre algarismos junta-os: “{0}” seria {1}. Digite {1} sem espaço, ou {2} para multiplicar",
     "t.select.859822": "Escolher",
     "t.decimal-comma.2daba9": "Vírgula decimal",

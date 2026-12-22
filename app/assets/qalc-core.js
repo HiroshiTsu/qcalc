@@ -1614,7 +1614,7 @@ return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, closeOf, hasTopComma, ope
 core.forms = (function () {
 var BARE = core.symbols.BARE, POWER = core.symbols.POWER, operandAt = core.symbols.operandAt;
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-const NEEDS = new RegExp('[√∛' + SUP + '^]|\\*\\*|(?:' + BARE + ')[ \\u00a0\\d.]', 'u');
+const NEEDS = new RegExp('[√∛%' + SUP + '^]|\\*\\*|(?:' + BARE + ')[ \\u00a0\\d.]', 'u');
 const HEAD = new RegExp('(?:([√∛])|(?<![\\p{L}_\\\\])(' + BARE + ')(?![\\p{L}_₀-₉]|\\d+\\())(?:(⁻?[' + SUP + ']+)|\\^[ \\u00a0]*(' + POWER + '))?', 'gu');
 const POWERED = /^(?:sin|cos|tan|sec|csc|cot)h?$/;
 const TWO = /^(?:log|round)$/, NOT_TWO = /^log(?:2|10)/;
@@ -1707,43 +1707,63 @@ const E_POW = new RegExp('(?<![\\p{L}\\p{N}_.])((?:\\d+(?:\\.\\d*)?|\\.\\d+)[eE]
 const PC_POW = new RegExp('%(?=[ \\u00a0]*(?:[' + SUP + '⁺⁻]|\\^))', 'gu');
 const EXPONENT = new RegExp('[\\^' + SUP + ']', 'u');
 const PART = new RegExp('[^' + SUP + '\\P{L}]|[\\p{Nd}_.\\\\₀-₉]', 'u');
-function percents(s) {
-    const hits = Array.from(s.matchAll(PC_POW));
+function operandStart(s, i, open) {
+    let a = i;
+    while (s.charAt(a - 1) === '!')
+        a--;
+    if (s.charAt(a - 1) === ')') {
+        if (open[a - 1] === -1)
+            return i;
+        a = open[a - 1];
+    }
+    while (PART.test(s.charAt(a - 1)))
+        a--;
+    if (/\d[eE][+\-−]$/.test(s.slice(Math.max(0, a - 3), a)) && /\d/.test(s.charAt(a))) {
+        a -= 2;
+        while (/[\d.]/.test(s.charAt(a - 1)))
+            a--;
+    }
+    return EXPONENT.test(s.charAt(a - 1)) ? i : a;
+}
+function wrapped(s, hits, base) {
     if (!hits.length)
         return s;
     const open = pairs(s), starts = new Map(), ends = new Map();
-    for (const m of hits) {
-        let a = m.index;
-        while (s.charAt(a - 1) === '!')
-            a--;
-        if (s.charAt(a - 1) === ')') {
-            if (open[a - 1] === -1)
-                continue;
-            a = open[a - 1];
-        }
-        while (PART.test(s.charAt(a - 1)))
-            a--;
-        if (/\d[eE][+\-−]$/.test(s.slice(Math.max(0, a - 3), a)) && /\d/.test(s.charAt(a))) {
-            a -= 2;
-            while (/[\d.]/.test(s.charAt(a - 1)))
-                a--;
-        }
-        if (a === m.index || EXPONENT.test(s.charAt(a - 1)))
+    for (const [i, end] of hits) {
+        let a = operandStart(s, i, open);
+        if (a === i)
             continue;
+        const b = base ? base.exec(s.slice(a, i)) : null;
+        if (b)
+            a += b.index;
         const st = starts.get(a);
         starts.set(a, { ins: '(' + (st ? st.ins : ''), to: a });
-        ends.set(m.index + 1, ')');
+        ends.set(end, ')');
     }
     return put(s, starts, ends);
 }
+const percents = (s) => wrapped(s, Array.from(s.matchAll(PC_POW), (m) => [m.index, m.index + 1]));
+const SUP_FACT = new RegExp('(?<![' + SUP + '⁺⁻])[⁺⁻]?[' + SUP + ']+(?=!(?!=))', 'gu');
+const NAME_END = new RegExp('(?<![\\p{L}_\\\\])(?:' + BARE + ')$', 'u');
+const BASE = /(?:(?<![\p{L}\p{N}_.])(?:\d+(?:\.\d*)?|\.\d+)[eE][+\-−]?\d+|\\?[\p{L}_][\p{L}\p{N}_]*)$/u;
+const factorials = (s) => wrapped(s, Array.from(s.matchAll(SUP_FACT)).filter((m) => !NAME_END.test(s.slice(Math.max(0, m.index - 8), m.index))).map((m) => [m.index, m.index + m[0].length]), BASE);
+const PC_FACTOR = /(?:([\p{L}_][\p{L}\p{N}_]*)[ \u00a0]+|[)\]!⁰¹²³⁴⁵⁶⁷⁸⁹][ \u00a0]*)((?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+\-−]?\d+)?%)(?=[ \u00a0]*(?:$|[+\-−×*·⋅÷/)\]},;=<>≤≥≠]))/gu;
+const WORDS = new RegExp('^(?:' + BARE + '|mod|rem|to|and|or|xor|nand|nor|not|where)$', 'u');
+const factors = (s) => s.replace(PC_FACTOR, (all, name, pc) => (name && WORDS.test(name) ? all : all.slice(0, -pc.length) + '(' + pc + ')'));
 const PLUS = /(?:\^|\*\*)[ \u00a0]*\+[ \u00a0]*(?=[\p{L}\d.([{√∛∜\\|#∞])/gu;
 function readForms(src) {
     const s = String(src || '');
     if (!NEEDS.test(s))
         return s;
-    return percents(calls(s.replace(PLUS, '^'))).replace(E_POW, '($1)');
+    return factors(factorials(percents(calls(s.replace(PLUS, '^'))))).replace(E_POW, '($1)');
 }
-return Object.freeze({ readForms });
+const INVERSE = new RegExp('(?:[√∛∜]|(?<![\\p{L}_\\\\])(?:log[₀-₉]+|(?!(?:sin|cos|tan|sec|csc|cot)h?(?![\\p{L}_]))(?:' + BARE + ')(?![\\p{L}_₀-₉])))(?=(⁻¹(?![' + SUP + '])|[ \\u00a0]*\\^[ \\u00a0]*(?:[\\-−][ \\u00a0]*1(?![\\d.])|\\([ \\u00a0]*[\\-−][ \\u00a0]*1[ \\u00a0]*\\)))[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\#])', 'u');
+const INVERSES = new Map([['ln', 'e^x'], ['log10', '10^x'], ['log2', '2^x'], ['exp', 'ln(x)'], ['√', 'x^2'], ['sqrt', 'x^2'], ['∛', 'x^3'], ['cbrt', 'x^3'], ['∜', 'x^4'], ['log₂', '2^x'], ['log₁₀', '10^x']]);
+function unclearInverse(s) {
+    const m = INVERSE.exec(s);
+    return m && { typed: m[0] + m[1].replace(/[ \u00a0]/g, ''), reciprocal: '1/' + m[0] + '(x)', inverse: INVERSES.get(m[0]) || '' };
+}
+return Object.freeze({ readForms, unclearInverse });
 })();
 // ---- core/src/fresh.ts
 core.fresh = (function () {
