@@ -112,6 +112,8 @@ jobs:
         run: node tests/refactor/address-forms.cjs .
       - name: Every panel and sheet of the page is opened by a screen of the measures of the screens, or has a reason (2.2.1, D-130)
         run: node tests/refactor/ui-screens-listed.cjs .
+      - name: No random number without a seed in the tests (2.2.1, fix/seeded-tests-221)
+        run: node tests/refactor/seeded-tests.cjs .
       - name: Every name, reading and why of the ledger of symbols in the 10 languages (the reviewer's K-3, R-3, 2.2.0)
         run: node tests/refactor/names-languages.cjs .
       - name: Defining again after a time limit, a file not saved or a delete that failed is a failure (2.2.0, QRF-40)

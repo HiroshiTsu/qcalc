@@ -101,7 +101,7 @@ async function open(browser, BASE, C, o) {
   // the user's variables and functions of the page's own engine (user_defs, sent through the test server's bridge with an id of its own
   // and its reply taken before the page sees it: after every request sent before it), and whether a name is one of them
   H.defs = () => H.page.evaluate(() => new Promise((resolve) => {
-    const B = window.QalcBridge, id = 900000000 + Math.floor(Math.random() * 1e6), orig = B.receiveText;
+    const B = window.QalcBridge, id = 900000000 + Date.now() % 1e6 * 100 + (window.__askNo = ((window.__askNo || 0) + 1) % 100), orig = B.receiveText;
     const t = setTimeout(() => { B.receiveText = orig; resolve(null); }, 90000);
     B.receiveText = (line) => { try { const o = JSON.parse(line); if (o && o.id === id) { clearTimeout(t); B.receiveText = orig; resolve(o); return undefined; } } catch (e) { } return orig(line); };
     window.QalcDev.send(JSON.stringify({ id, cmd: 'user_defs' }));
@@ -197,8 +197,9 @@ async function open(browser, BASE, C, o) {
 }
 // a request straight to the test server's own engine (POST engine: one engine for all of them)
 async function engineDefined(BASE, name) { const d = await engine(BASE, { cmd: 'user_defs' }); return [].concat(d.variables || [], d.functions || []).some((v) => v.name === name); }
+let asked = 700000000; // (the numbers of these requests, one after another)
 async function engine(BASE, req) {
-  const r = await fetch(BASE.replace(/\/$/, '') + '/engine', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ id: Math.floor(Math.random() * 1e9) }, req)) });
+  const r = await fetch(BASE.replace(/\/$/, '') + '/engine', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ id: ++asked }, req)) });
   return r.json();
 }
 module.exports = { chromium: lib.chromium, sleep, counter, open, engine, engineDefined, textOf };

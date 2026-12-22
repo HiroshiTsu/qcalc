@@ -10,6 +10,8 @@
 //   SI--  no page errors
 // Usage: node test-simp200.js <url>
 const { chromium } = require('playwright');
+const { seedOf, seedPage } = require('../lib/seeded.js');
+const SEED = seedOf('simp200');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
@@ -55,12 +57,13 @@ async function open(browser, o) {
   check('SI01', 'Σm(0, 2, 5, 7, 8, 10, 13, 15): (¬B ∧ ¬D) ∨ (B ∧ D), 2 terms 4 letters ✓; a 4 × 4 map with frames; the canonical forms',
     /\(¬B ∧ ¬D\) ∨ \(B ∧ D\)|\(B ∧ D\) ∨ \(¬B ∧ ¬D\)|¬B ∧ ¬D ∨ B ∧ D|B ∧ D ∨ ¬B ∧ ¬D/.test(r1.ans[0]) && /✓/.test(r1.ans[0]) && r1.notes.some((n) => /2 terms, 4 letters/.test(n)) && r1.cells === 16 && r1.frames >= 5 && r1.bad === 0 && r1.tbls[0][1][1] === 'ΠM(1, 3, 4, 6, 9, 11, 12, 14)', { ans: r1.ans, frames: r1.frames, notes: r1.notes, t: r1.tbls[0] });
   // SI02
+  await seedPage(page, SEED);
   const fz = await page.evaluate(() => {
-    const Sm = window.QIT._.simp, L = window.QIT._.logic, R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+    const Sm = window.QIT._.simp, L = window.QIT._.logic, R = (a, b) => a + Math.floor(RND() * (b - a + 1));
     let bad = [], notMin = [], n2 = 0;
     for (let i = 0; i < 600; i++) {
       const n = R(2, 5), N = 1 << n, ones = [], dcs = [];
-      for (let m = 0; m < N; m++) { const r = Math.random(); if (r < 0.45) ones.push(m); else if (r < 0.52 && i % 3 === 0) dcs.push(m); }
+      for (let m = 0; m < N; m++) { const r = RND(); if (r < 0.45) ones.push(m); else if (r < 0.52 && i % 3 === 0) dcs.push(m); }
       const vars = ['A', 'B', 'C', 'D', 'E'].slice(0, n);
       const Q = Sm.qm(n, ones, dcs);
       const sop = Sm.sumTree(Q.cover.map((p) => Sm.impTree(p, vars, n)));

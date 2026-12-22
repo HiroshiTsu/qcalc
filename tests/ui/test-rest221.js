@@ -24,7 +24,7 @@ const C = counter('RE');
       await Promise.all([H.page.waitForNavigation({ timeout: 60000 }), H.page.evaluate((only) => { const s = document.querySelector('#sheet.open'), b = s.querySelector('input[data-part="settings"]'); if (only) { b.checked = false; b.dispatchEvent(new Event('change', { bubbles: true })); } s.querySelector('.backup-go').click(); }, only)]);
       await H.page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 60000 });
       await H.page.evaluate(inPage);
-      const got = await H.page.evaluate(async () => { const S = window.__sw; await S.tool('memo'); const res = () => Array.from(S.top().querySelectorAll('.note-line .note-res')).map(S.text); const r = await S.settle(() => (res().length && res().every((x) => x) ? res() : Math.random()), 30000); return { lines: Array.from(S.top().querySelectorAll('.note-line input, .note-line textarea')).map((x) => x.value), r }; });
+      const got = await H.page.evaluate(async () => { const S = window.__sw; await S.tool('memo'); const res = () => Array.from(S.top().querySelectorAll('.note-line .note-res')).map(S.text); const r = await S.settle(() => (res().length && res().every((x) => x) ? res() : S.notYet()), 30000); return { lines: Array.from(S.top().querySelectorAll('.note-line input, .note-line textarea')).map((x) => x.value), r }; });
       C.check(id, only ? 'the notes alone, in the format of now' : 'the notes with the settings of the file', JSON.stringify(got.lines.slice(0, 2)) === JSON.stringify(only ? ['1.5 × 2', 'max(1.5, 2)'] : ['1,5 × 2', 'max(1,5; 2)']) && /^= 3$/.test(got.r[0]) && /^= 2$/.test(got.r[1]), got);
       await H.ctx.close();
     }
@@ -40,7 +40,7 @@ const C = counter('RE');
     C.check('RE03', 'said only when the answers differ', !!same && !same.includes(said) && !!other && other.includes(said), { same, other, said });
     await H.ctx.close();
     H = await page({ max_decimals: 2 });
-    const det = await H.page.evaluate(async () => { const S = window.__sw; await S.line('1 mm'); for (let i = 0; i < 60 && !document.querySelector('.step-chip[data-step="details"]'); i++) await S.wait(50); document.querySelector('.step-chip[data-step="details"]').click(); return S.settle(() => { const t = document.querySelector('#sheet').textContent; return /km/.test(t) ? t : Math.random(); }, 20000); });
+    const det = await H.page.evaluate(async () => { const S = window.__sw; await S.line('1 mm'); for (let i = 0; i < 60 && !document.querySelector('.step-chip[data-step="details"]'); i++) await S.wait(50); document.querySelector('.step-chip[data-step="details"]').click(); return S.settle(() => { const t = document.querySelector('#sheet').textContent; return /km/.test(t) ? t : S.notYet(); }, 20000); });
     C.check('RE04', 'the details of 1 mm with 2 decimal places', /m0\.001 m/.test(det) && /km0\.000001 km/.test(det), det);
     await H.ctx.close();
     H = await page({ textbook: false });

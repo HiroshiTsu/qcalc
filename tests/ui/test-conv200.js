@@ -2,8 +2,8 @@
 //   CV01 the phone number (the first example): 5 lines, ✓ ✓ ✓ ✗ ✗; 6 parts in colours, 090-1234-5678 cut into them; the railroad diagram; a
 //        meaning for each part
 //   CV02 (a|b)*abb: the NFA of Thompson, the subsets (a table of sets), the smallest DFA (4 states, the rounds), the expression back: the same
-//   CV03 300 random expressions (classes, ., counts, groups, (?: ), ^ $): against JavaScript's RegExp (u) on 30 strings each, whole and every
-//        match with its groups and a replacement; the NFA, the DFA and the smallest DFA accept the same; 200 with lazy quantifiers: whole
+//   CV03 1,200 random expressions (classes, ., counts, groups, (?: ), ^ $): against JavaScript's RegExp (u) on 30 strings each, whole and every
+//        match with its groups and a replacement; the NFA, the DFA and the smallest DFA accept the same; 800 with lazy quantifiers: whole
 //   CV04 the same language: (ab)* = ε|a(ba)*b, \d{3} = [0-9][0-9][0-9], \w+ ≠ [a-z]+ with a string accepted by one only
 //   CV05 (changed by item 25 of the review of 12-07 16:10: \b, (?=, \1, [[:digit:]] and ^ in the middle are read now) \b and ^ in the middle
 //        drawn with their ε, (?= matched and "Not drawn", \1 matched and "No finite automaton"; a{ and []a] said; "Open in Finite automata"
@@ -16,6 +16,9 @@
 //   CV--  no page errors
 // Usage: node test-conv200.js <url>
 const { chromium } = require('playwright');
+const { seedOf, seedPage } = require('../lib/seeded.js');
+const { fuzz } = require('./lib-regexfuzz.js');
+const SEED = seedOf('conv200');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
@@ -82,36 +85,21 @@ async function open(browser, o) {
   check('CV02', '(a|b)*abb: the NFA of Thompson (ε), the subsets (a table of sets), the smallest DFA of 4 states with its rounds, the expression back: the same', /An NFA/.test(n1.kind) && n1.states > 8 && n1.lines.map((l) => l.ok).join() === 'true,false' && /DFA by subsets/.test(d1.h.join()) && d1.tbls.some((t) => t[0] && /Set of NFA states/.test(t[0][1])) && /smallest DFA \(4 states\)/.test(m1.h.join()) && m1.tbls.some((t) => t[0] && t[0][0] === 'Round') && !!back && same, { n: [n1.kind, n1.states], d1: d1.h, m1: m1.h, back, same });
   await H.mode(0);
   // CV03
-  const fz = await page.evaluate(() => {
-    const C = window.QIT._.conv, Au = window.QIT._.auto, R = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick = (a) => a[R(0, a.length - 1)];
-    const atoms = ['a', 'b', '0', '1', '-', '\\d', '\\w', '\\s', '\\D', '.', '[ab]', '[^a]', '[0-1a]', '[a-c]', 'é', '\\.', ' '];
-    const gen = (d, lazy) => { const q = lazy ? ['*', '+', '?', '*?', '+?', '??', '{1,2}?'] : ['*', '+', '?', '{2}', '{1,3}', '{0,2}', '{2,}']; const r = Math.random(); if (d <= 0 || r < 0.3) return pick(atoms); if (r < 0.5) return gen(d - 1, lazy) + gen(d - 1, lazy); if (r < 0.62) return '(' + gen(d - 1, lazy) + '|' + gen(d - 1, lazy) + ')'; if (r < 0.72) return '(?:' + gen(d - 1, lazy) + ')' + pick(q); if (r < 0.85) return '(' + gen(d - 1, lazy) + ')' + pick(q); return pick(atoms) + pick(q); };
-    const chars = ['a', 'b', '0', '1', '-', ' ', 'é', '😀', '\n', '.', 'c'];
-    const toCp = (s, i16) => Array.from(s.slice(0, i16)).length;
-    const bad = []; let n = 0, k2 = 0;
-    for (let i = 0; i < 500 && bad.length < 4; i++) {
-      const lazy = i >= 300;
-      let e = gen(R(1, 4), lazy); if (Math.random() < 0.1) e = '^' + e; if (Math.random() < 0.1) e = e + '$';
-      const tree = C.rxParse(e), M = C.pikeCompile(tree), src = C.rxSource(tree, 'js');
-      const re1 = new RegExp('^(?:' + src + ')$', 'u'), reg = new RegExp((tree.anchS ? '^' : '') + src + (tree.anchE ? '$' : ''), 'gu');
-      const N = C.rxToNFA(tree), D = C.subsetDFA(N).A, Mi = C.minimize(D).A;
-      n++;
-      for (let k = 0; k < 30; k++) {
-        const s = Array.from({ length: R(0, 7) }, () => pick(chars)).join('');
-        const want = re1.test(s), vm = C.rxMatches(M, s, true).list.length > 0, au = [Au.autoRun(N, s).ok, Au.autoRun(D, s).ok, Au.autoRun(Mi, s).ok];
-        if (vm !== want || au.some((x) => x !== want)) { bad.push(['whole', e, s, want, vm, au]); break; }
-        if (lazy) continue;
-        const js = [...s.matchAll(reg)].map((m) => [toCp(s, m.index), toCp(s, m.index + m[0].length)].concat(m.slice(1).map((g) => (g === undefined ? null : g))));
-        const r = C.rxMatches(M, s, false);
-        const mine = r.list.map((m) => [m.s, m.e].concat(Array.from({ length: M.G }, (x, g) => (m.caps[2 * g + 2] < 0 || m.caps[2 * g + 3] < 0 ? null : String.fromCodePoint(...r.cps.slice(m.caps[2 * g + 2], m.caps[2 * g + 3]))))));
-        if (JSON.stringify(js) !== JSON.stringify(mine)) { bad.push(['find', e, s, js, mine]); break; }
-        if (s.replace(reg, '[$1|$&]') !== C.rxReplace(M, s, '[$1|$&]', tree.names).text) { bad.push(['replace', e, s]); break; }
-        k2++;
-      }
-    }
-    return { n, k2, bad };
+  // (tests/ui/lib-regexfuzz.js: every expression from a seed of its own, the ones that differ all written; again alone: node tests/ui/lib-regexfuzz.js <url>
+  // --from <seed> --n 1)
+  await seedPage(page, SEED);
+  const fz = await page.evaluate(fuzz, { from: (SEED - 1) * 2000 + 1, n: 2000 });
+  for (const x of fz.bad) console.log('  CV03 differs: ' + JSON.stringify(x));
+  check('CV03', (fz.bad.length ? 'seeds ' + fz.bad.slice(0, 9).map((x) => x.seed).join(' ') + ': ' : '') + 'random expressions against RegExp (u): 1,200 whole + every match with groups + replace (' + fz.k2 + ' strings), 800 with lazy quantifiers whole; NFA, DFA, smallest DFA the same', fz.n === 2000 && fz.bad.length === 0 && fz.k2 === 36000, { n: fz.n, k2: fz.k2, bad: fz.bad.length });
+  // CV03b ((2.2.1, fix/seeded-tests-221) what random expressions found, one in some 50,000: a round of a repeat that has taken no character yet
+  const f3 = await page.evaluate(() => {
+    const C = window.QIT._.conv, str = (r, a, b) => (a < 0 || b < 0 ? null : String.fromCodePoint(...r.cps.slice(a, b)));
+    return [['(?:((?:a){1,3}){0,2}(a{0,2}|(?:b){1,3})){2,}', 'bbaabbb'], ['((((?:[^a])*|(?:\\w)*)){2})*', ' aé0.'], ['(a*)*b', 'aab'], ['(?:(a)|b)*', 'ab'], ['(a?)*?b', 'aab']].map(([e, s]) => {
+      const M = C.pikeCompile(C.rxParse(e)), r = C.rxMatches(M, s, false);
+      return [JSON.stringify(r.list.map((m) => Array.from({ length: M.G + 1 }, (x, g) => str(r, m.caps[2 * g], m.caps[2 * g + 1])))), JSON.stringify([...s.matchAll(new RegExp(e, 'gu'))].map((m) => Array.from(m, (x) => (x === undefined ? null : x))))];
+    });
   });
-  check('CV03', 'random expressions against RegExp (u): 300 whole + every match with groups + replace (' + fz.k2 + ' strings), 200 with lazy quantifiers whole; NFA, DFA, smallest DFA the same', fz.n === 500 && fz.bad.length === 0 && fz.k2 > 8000, fz);
+  check('CV03b', 'repeats in repeats, a round without a character: the matches and the groups of RegExp', f3.length === 5 && f3.every(([a, b]) => a === b) && /bbaabbb/.test(f3[0][0]), f3);
   // CV04
   const s4a = await H.fill({ a: '(ab)*', b: 'ε|a(ba)*b' }), s4b = await H.fill({ a: '\\d{3}', b: '[0-9][0-9][0-9]' }), s4c = await H.fill({ a: '\\w+', b: '[a-z]+' });
   const yes = (s) => s.ans.some((a) => /^Yes: the same language/.test(a)), no = (s) => s.ans.find((a) => /^No: /.test(a)) || '';

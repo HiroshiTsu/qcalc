@@ -70,7 +70,7 @@ const work = {
         [a, b].forEach((u, i) => { if (!u) return; const o = Array.from(sel[i].options).find((x) => x.textContent.split(/\s{2,}/)[0] === u); if (o) S.set(sel[i], o.value); });
         await S.wait(400); // (the conversion of the kind chosen)
         S.set(box[second], v); await S.wait(400);
-        const s = await S.settle(() => { const q = S.read(); return q.rows.length || q.msg ? [box.map((x) => x.value), sel.map((x) => x.selectedOptions[0].textContent), q] : Math.random(); });
+        const s = await S.settle(() => { const q = S.read(); return q.rows.length || q.msg ? [box.map((x) => x.value), sel.map((x) => x.selectedOptions[0].textContent), q] : S.notYet(); });
         if (s.unsettled !== undefined) return { shown: ['unsettled'], kept: [] };
         return { shown: s[0].concat(s[1], s[2].rows.map((r) => r.join(': ')), s[2].msg ? ['message: ' + s[2].msg] : []), kept: await S.keepRows() };
       }, [k, a, b, typed(v, nf), second]);
@@ -84,7 +84,7 @@ const work = {
       if (!S.top() || !S.top().querySelector('.note-pick')) await S.tool('memo');
       S.set(S.top().querySelector('.note-pick select'), String(id));
       const f = () => { const p = S.top(); return Array.from(p.querySelectorAll('.note-line .note-res, .note-fx')).filter(S.seen).map((x) => S.text(x)); };
-      await S.settle(() => { const l = f(); return l.length && l.every((x) => x) ? l : Math.random(); }, 60000);
+      await S.settle(() => { const l = f(); return l.length && l.every((x) => x) ? l : S.notYet(); }, 60000);
       const shown = f(), kept = [];
       const n = shown.length;
       for (let i = 0; i < n; i++) { const b = Array.from(S.top().querySelectorAll('.note-line .note-res, .note-fx')).filter(S.seen)[i], l = b ? await S.keep(b) : null; if (l) kept.push([title + ' ' + (i + 1), l]); }
@@ -110,7 +110,7 @@ const work = {
       const s = await S.settle(() => {
         const r = S.read(), q = S.top(), rows = r.rows.filter((x, i) => S.seen(S.rowsOf(q)[i]));
         // (the t distribution: its quantile comes a second later)
-        return !r.msg && rows.length < (what === 'dist' && arg[0] === 3 ? 6 : 1) ? Math.random() : [rows, r.msg, Array.from(q.querySelectorAll('.stat-cap, .stat-chart-cap')).filter(S.seen).map(S.text)]; });
+        return !r.msg && rows.length < (what === 'dist' && arg[0] === 3 ? 6 : 1) ? S.notYet() : [rows, r.msg, Array.from(q.querySelectorAll('.stat-cap, .stat-chart-cap')).filter(S.seen).map(S.text)]; });
       if (s.unsettled !== undefined) return { shown: ['unsettled'], kept: [] };
       return { shown: s[0].map((r) => r.join(': ')).concat(s[1] ? ['message: ' + s[1]] : [], s[2]), kept: await S.keepRows(max) };
     }, [what, arg, max || 99]);
@@ -136,7 +136,7 @@ const work = {
           const ex = S.top().querySelector('.phys-ex'); if (ex) ex.click();
           await S.wait(170);
           // (an answer or a message, not the time between them)
-          const s = await S.settle(() => { const q = S.read(); return q.rows.length || q.msg ? q : Math.random(); }, 12000);
+          const s = await S.settle(() => { const q = S.read(); return q.rows.length || q.msg ? q : S.notYet(); }, 12000);
           got[id + ' ' + i] = s.unsettled !== undefined ? { shown: ['unsettled'], kept: [] } : { shown: s.rows.map((r) => r.join(': ')).concat(s.msg ? ['message: ' + s.msg] : []), kept: await S.keepRows() };
         }
         return got;
@@ -165,7 +165,7 @@ const work = {
         for (const [q, v] of [['a', a], ['b', b], ['step', st]]) S.set(S.top().querySelector('[data-k="' + q + '"] input'), v);
         await S.wait(450); // (the table is worked out 0.35 s after the last change)
         const cells = () => Array.from(S.top().querySelectorAll('.vt-tbl tbody tr')).map((r) => Array.from(r.cells).map(S.text));
-        const s = await S.settle(() => (S.seen(S.top().querySelector('.vt-btns')) ? cells() : Math.random()), 60000);
+        const s = await S.settle(() => (S.seen(S.top().querySelector('.vt-btns')) ? cells() : S.notYet()), 60000);
         if (s.unsettled !== undefined) return { shown: ['unsettled'], kept: [] };
         // what goes on: "Into the statistics": the table kept there
         const btns = Array.from(S.top().querySelectorAll('.vt-btns button')).filter(S.seen);
