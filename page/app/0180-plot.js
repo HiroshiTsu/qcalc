@@ -268,7 +268,8 @@
       for (const q of items) {
         const raw = q.f;
         for (const k of ['f', 'x', 'y', 'r', 'F']) if (q[k]) q[k] = withSliders(q[k], vals);
-        if (q.kind === 'fx') P.slLabels.set(q.f, raw);
+        // ((2.2.1, GR-4) a x^2 and b x^2 with a = b are the same formula: a space more keeps each line its own name)
+        if (q.kind === 'fx') { while (P.slLabels.has(q.f)) q.f += ' '; P.slLabels.set(q.f, raw); }
       }
     }
     P.slVals = vals;
