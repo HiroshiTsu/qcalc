@@ -331,14 +331,21 @@
   // a function's argument that is shown without parentheses when it is simple (∫ x² dx, d/dx sin(x))
   const simpleArg = (n) => ['num', 'id', 'call', 'paren', 'inf', 'hole', 'mat'].indexOf(n.t) >= 0 ||
     (n.t === 'pow' && ['num', 'id', 'paren', 'call'].indexOf(n.a.t) >= 0) || n.t === 'frac' || n.t === 'post';
-  // ---- which parts are drawn in brackets of their own (2.2.1, refactor/draw-brackets-221): shut[the place of n](n, the sign beside it, how n is drawn). The
+  // ---- which parts are drawn in brackets of their own (2.2.1, refactor/draw-brackets-221): shut[the place of n](n, the sign beside it). The
   // drawing (tex) and the words (say) ask here, and decide nowhere else: brackets left out where the layout does not group are another value for the eye and
   // for the textbook input (Σk squared, 7 ÷ 2π, (2x ÷ 3) x). tests/refactor/draw-brackets-221.cjs fails when another place decides
+  // (by what the parts are, not by how they are drawn: with the marks of the caret in the text, the natural display had other brackets than the answer)
+  const endsNum = (n) => (n.t === 'num' ? !isBased(n.v) && !isSci(n) && /\d$/.test(n.v) : (n.t === 'neg' || n.t === 'pos') ? endsNum(n.e) : n.t === 'imul' ? endsNum(n.b) && !shut.next(n.b) : n.t === 'bin' && endsNum(n.b) && !shut.right(n.b, n.op));
+  const head = (n) => (n.t === 'imul' && !shut.factor(n.a) ? head(n.a) : (n.t === 'pow' || n.t === 'post') && !shut.base(n.a) ? head(n.a) : n); // (what the drawing of n begins with)
+  const based = (n) => n.t === 'num' && isBased(n.v);
+  // is a product drawn with a dot between its two factors: 2 · 3, x · 0x1E³? and is there one in the chain of n?
+  const dotted = (n) => !shut.next(n.b) && (based(head(n.b)) || (head(n.b).t === 'num' && !shut.factor(n.a) && endsNum(n.a)));
+  const dots = (n) => n.t === 'imul' && (dotted(n) || dots(n.a) || dots(n.b));
   const shut = {
     left: (n, op) => !!REST[op] && openEnd(n),
-    right: (n, op, drawn) => (op === '÷' && n.t === 'imul') || ((op === '÷' || !!REST[op]) && (hasSci(n) || (n.t === 'imul' && drawn.includes('\\cdot ')))),
+    right: (n, op) => (op === '÷' && n.t === 'imul') || ((op === '÷' || !!REST[op]) && (hasSci(n) || dots(n))),
     factor: (n) => openEnd(n) || divided(n), // (a factor before another one)
-    next: (n, op, drawn) => n.t === 'num' && /^\\mathrm\{0[xbo]/.test(drawn), // (a factor after another one: 2 · (0x1F))
+    next: (n) => based(n), // (a factor after another one: 2 · (0x1F))
     base: complexBase, // (of a power, of ! % ° ′)
     arg: (n) => !simpleArg(n) // (of ∫, ∑, lim, d/dx)
   };
@@ -514,7 +521,7 @@
   function tex(n, rich) {
     const T = (x) => tex(x, rich);
     // (the part n at its place, in brackets when shut says so)
-    const P = (place, x, op) => { const t = T(x); return shut[place](x, op, t) ? paren(t) : t; };
+    const P = (place, x, op) => (shut[place](x, op) ? paren(T(x)) : T(x));
     const arg = (x) => (shut.arg(x) ? paren(T(strip(x))) : T(x));
     switch (n.t) {
       case 'num': {
@@ -534,9 +541,8 @@
       case 'bin': return P('left', n.a, n.op) + ' ' + cb(n.tk) + BIN[n.op] + ca(n.tk) + ' ' + P('right', n.b, n.op);
       case 'imul': {
         // (2/3)x³: the fraction needs no parentheses in front of what it multiplies
-        const a = n.a.t === 'paren' && n.a.e.t === 'frac' ? T(n.a.e) : P('factor', n.a), t = T(n.b), b = shut.next(n.b, '', t) ? paren(t) : t; // (MV-1)
-        if (b !== t) return a + '\\,' + b;
-        const sep = (/\d$/.test(a) && /^[\d.]/.test(b)) || /^\\mathrm\{0[xbo]/.test(b) ? '\\cdot ' : (n.a.t === 'num' && (n.b.t === 'id' && n.b.v.length === 1 || n.b.t === 'paren' || n.b.t === 'pow')) ? '' : '\\,';
+        const a = n.a.t === 'paren' && n.a.e.t === 'frac' ? T(n.a.e) : P('factor', n.a), b = P('next', n.b); // (MV-1)
+        const sep = shut.next(n.b) ? '\\,' : dotted(n) ? '\\cdot ' : (n.a.t === 'num' && (n.b.t === 'id' && n.b.v.length === 1 || n.b.t === 'paren' || n.b.t === 'pow')) ? '' : '\\,';
         return a + sep + b;
       }
       case 'frac': {
@@ -782,7 +788,11 @@
       case 'paren': return W.paren(S(n.e));
       case 'neg': return W.neg(S(n.e));
       case 'pos': return W.pos(S(n.e));
-      case 'bin': if (n.op === '%') return W.post('%', S(n.a)) + ' ' + S(n.b); if (n.op === 'rem') return S(n.a) + ' ' + W.id('rem') + ' ' + S(n.b); return W.bin(n.op, shut.left(n.a, n.op) ? W.paren(S(n.a)) : S(n.a), S(n.b));
+      // (in brackets where the drawing has them: 7 ÷ (2π); 5%3 is a remainder, as rem: it was said "5 percent 3")
+      case 'bin': {
+        const w = (place, x) => (shut[place](x, n.op) ? W.paren(S(x)) : S(x)), a = w('left', n.a), b = w('right', n.b);
+        return n.op === '%' || n.op === 'rem' ? a + ' ' + W.id('rem') + ' ' + b : W.bin(n.op, a, b);
+      }
       case 'imul': return (shut.factor(n.a) ? W.paren(S(n.a)) : S(n.a.t === 'paren' && n.a.e.t === 'frac' ? n.a.e : n.a)) + ' ' + S(n.b);
       // (a function in a fraction too: "open bracket sine of x close bracket over x" is not the sine of x over x)
       case 'frac': { const P = (x) => (strip(x).t === 'call' && !RADICAL[strip(x).name] && !/^(integrate|integral|sum|product|limit|diff|derivative)$/.test(strip(x).name) ? W.paren(S(strip(x))) : G(x)); return W.frac(P(n.a), P(n.b)); }
