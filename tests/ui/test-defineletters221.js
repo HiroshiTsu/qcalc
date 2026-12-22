@@ -30,8 +30,8 @@ const C = counter('DL');
     C.check('DL04', 'the message and the list, as typed', /pp\(\) is defined/.test(typed.said) && /pp\(r\)/.test(row) && !/["'\\]/.test(row), [typed.said, row, list.slice(0, 700)]);
     bad = await defs([['h1(p) := 2p x', 'h1(3)', '6x'], ['h1(p) := p + q where q = 2p', 'h1(3)', '9'],
       ['h1(x) := [x 1] − [1 1]', 'h1(3)', '[2  0]']]);
-    // (an integral, a sum, a limit in the body: refused as before, not taken: the engine keeps them without their variable, and h1(x) would be 2p, not 2x)
-    for (const t of ['h1(t) := integrate(p t, p, 0, 2)', 'h1(p) := sum(p k, k, 1, 3)', 'h1(x) := limit(x t, t, 2)']) { const l = await line(t); if (l.r !== null) bad.push([t, l]); }
+    // (an integral, a sum, a limit in the body: refused until NG-63, for the engine keeps them without their variable; written out where they are used now, core/src/write.ts)
+    bad = bad.concat(await defs([['h1(t) := integrate(p t, 0, 2, p)', 'h1(3)', '6'], ['h1(p) := sum(p k, 1, 3, k)', 'h1(2)', '12'], ['h1(x) := limit(x t, 2, t)', 'h1(5)', '10']]));
     C.check('DL06', 'other letters in the body', !bad.length, bad);
     // changed and renamed in the list (the letters of the value as well)
     await line('r5(p) := 2p + 1');

@@ -18,6 +18,7 @@
 // Not here yet (未実施): a change of the precision or the number format on the kept answers of the area, 3D and shape tools; the shapes,
 // the sections and the solids from a profile kept in one format and read in the other.
 // Run: BASE=http://127.0.0.1:8877/ node tests/ui/test-i4-fresh.js   (NODE_PATH with playwright; KNOWN=none: no case known)
+const { bare } = require('../lib/sent.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const BASE = process.env.BASE || 'http://127.0.0.1:8877/';
 const C = counter('I4');
@@ -210,7 +211,7 @@ async function zeros(H) {
       const drawn = (await H.asks()).slice(n0).filter((r) => r.cmd === 'plot').map((r) => [r.exprs.join(';'), r.min, r.max]).pop() || null;
       await H.ctx.close();
       C.check('I4-09', 'the graph and the converter typed with ",", the format changed to "." in the running page: shown with "." and worked out so',
-        fmt && convComma[0] === '1,5' && convDot[0] === '1.5' && convDot[1] === convComma[1].replace(',', '.') && JSON.stringify(box) === JSON.stringify(['x^2 + 1.5', '-0.5', '2.5']) && JSON.stringify(drawn) === JSON.stringify(['x^2 + 1.5', '-0.5', '2.5']),
+        fmt && convComma[0] === '1,5' && convDot[0] === '1.5' && convDot[1] === convComma[1].replace(',', '.') && JSON.stringify(box) === JSON.stringify(['x^2 + 1.5', '-0.5', '2.5']) && !!drawn && JSON.stringify(drawn.map(bare)) === JSON.stringify(['x^2+1.5', '-0.5', '2.5']),
         { fmt, convComma, convDot, box, drawn });
     }
     // ---- I4-10: a size of the shapes, the format changed in the running page
