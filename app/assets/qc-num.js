@@ -2,7 +2,8 @@
 /* QCalc: QC.num, the decimals of the page's tools as { m, e } (m × 10^e, BigInt), the first part of app.js made a script of its own
  * (2.2.0, refactor/parts-qc, D-056 【３】; design-review-20261214 #1: plain scripts and one namespace QC, as math3d.js). Moved as they
  * were from app.js (page/app/0440-everyday-calculations.js): they use nothing of the page's function, only BigInt. The page's function
- * takes them back under the same names (page/app/0020-helpers.js, the top of start()). No JavaScript Number for a value here. */
+ * takes them back under the same names (page/app/0020-helpers.js, the top of start()). No JavaScript Number for a value here.
+ * QC.text (2.2.1): a function of texts that most parts use, moved in the same way. */
 (function () {
   const QC = window.QC = window.QC || {};
   // ((2.1.0, fix/margin-line, R5-01) exact decimals for the comparisons of the tools: sums, products and comparisons of { m, e } with
@@ -29,5 +30,9 @@
     const k = -a.e, t = d.padStart(k + 1, '0');
     return (neg ? '-' : '') + t.slice(0, t.length - k) + '.' + t.slice(t.length - k);
   }
+  // ((2.2.1, the parts' "cross" of core/tools/parts.mjs) moved as it was from page/app/0070-history.js: the beginning of a long text, for titles and
+  // announcements
+  function clip(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n) + '…' : t; }
+  QC.text = Object.freeze({ clip });
   QC.num = Object.freeze({ decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
 })();
