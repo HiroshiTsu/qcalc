@@ -2,7 +2,7 @@
 // engineForm) and their value put into the expression for the engine. Put there bare, a number beside it was joined to it: 2 gcd(12, 8) was sent as
 // "2 4", and the answer was 24, not 8, without a word (2.2.0 and before too).
 //   GC-01  a factor before, after, on both sides, and two of them side by side: the value stands alone, whatever is written round it
-//   GC-02  a divisor, a power, a sign, 0 and numbers of 40 digits: as before
+//   GC-02  a divisor, a power, a sign, 0 and numbers of 40 digits: as before; the value is put in only where there is a 0 (the engine refuses it)
 // node --test tests/refactor/gcd-product-221.cjs, on another tree: node tests/refactor/gcd-product-221.cjs <tree>
 'use strict';
 const { test } = require('node:test');
@@ -12,7 +12,7 @@ const { treeOf } = require('../lib/tree.cjs');
 const page = pageVm(treeOf().at('app/assets'), 'en-US', 'dot', 'en', [], 'window.qa = { normalizeExpr, engineForm };', {});
 const sent = (t) => page.engineForm(page.normalizeExpr(t)).expr;
 // the value of what is sent, read as the engine reads it: digits with a space between them are one number, two factors side by side are a product
-const G = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; }, L = (a, b) => a * b / G(a, b);
+const G = (...n) => n.reduce((a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; }), L = (...n) => n.reduce((a, b) => a * b / G(a, b));
 const value = (t) => {
   const s = sent(t).replace(/(\d) +(?=\d)/g, '$1').replace(/−/g, '-').replace(/([\d)]) *(?=\(|gcd|lcm)|\) *(?=\d)/g, (m) => m.trim() + '*').replace(/×/g, '*').replace(/\^/g, '**');
   assert.match(s, /^(?:gcd|lcm|[\d+\-*/(),. ])+$/, t + ' → ' + s);
@@ -25,5 +25,6 @@ test('GC-01 beside a factor', () => {
 test('GC-02 alone, divided by, a power, 0 and long numbers', () => {
   assert.equal(value('gcd(12, 8)'), 4); assert.equal(value('1/gcd(12, 8)'), 0.25); assert.equal(value('gcd(12, 8)^2'), 16); assert.equal(value('gcd(0, 5)'), 5); assert.equal(value('gcd(-12, 8)'), 4); assert.equal(value('lcm(4, 6, 10)'), 60);
   const a = '1234567890123456789012345678901234567890';
-  assert.equal(sent('gcd(' + a + ', ' + a + ')').replace(/[()]/g, ''), a);
+  assert.equal(sent('gcd(' + a + ', 0)').replace(/[()]/g, ''), a); assert.equal(value('2 gcd(0, 5) lcm(3, 0)'), 0); assert.equal(value('3 gcd(0, 5)'), 15);
+  assert.match(sent('ln gcd(7, 3)π'), /gcd\(7, 3\)/);
 });

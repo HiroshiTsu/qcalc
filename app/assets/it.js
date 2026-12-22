@@ -5758,8 +5758,16 @@
   // (x^2(x+1) is x²·(x+1), 1/2x is 1/(2x)), sin(x)cos(x) is a product, sin 2x cos x is sin(2x)·cos(x), sin²(x) is sin(x)². Until then the two
   // readers (it-la.js, it-ml.js) gave what follows to the power or to the function: x^2(x+1) was x^(2(x+1)) and sin(x)cos(x) sin(x·cos(x)).
   // vars: the names; the function takes them as { x: … }. log is the common logarithm (log10), as engFx gives it to the engine
-  const FX_FN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log10, log10: Math.log10, log2: Math.log2, sqrt: Math.sqrt, '√': Math.sqrt, abs: Math.abs, atan: Math.atan, asin: Math.asin, acos: Math.acos, tanh: Math.tanh };
+  const FX_FN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, exp2: (x) => Math.pow(2, x), exp10: (x) => Math.pow(10, x), ln: Math.log, log: Math.log10, log10: Math.log10, log2: Math.log2, sqrt: Math.sqrt, '√': Math.sqrt, abs: Math.abs, atan: Math.atan, asin: Math.asin, acos: Math.acos, tanh: Math.tanh };
   const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  // ((2.2.1, FX-A of handoff/reviews/qcalc-impl2-221c-impl4.md) each part read keeps the text of itself for the engine (.src), every operation in its
+  // brackets and every function by the engine's name: what is drawn and what the engine works out are one reading (engFx))
+  const fxPart = (f, src) => Object.assign(f, { src });
+  const fxBin = (a, b, op, f) => fxPart((e) => f(a(e), b(e)), '(' + a.src + op + b.src + ')');
+  const fxMul = (a, b) => fxBin(a, b, '*', (x, y) => x * y);
+  const fxPow = (a, b) => fxBin(a, b, '^', Math.pow);
+  const fxNum = (n, t) => fxPart(() => n, t);
+  const fxNeg = (a) => fxPart((e) => -a(e), '(-' + a.src + ')');
   function fxParse(src, vars) {
     vars = vars || ['x'];
     const s = A.toInternal(String(src)).replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-');
@@ -5767,54 +5775,57 @@
     let i = 0;
     const peek = () => { while (/\s/.test(s[i] || '')) i++; return s[i]; };
     const bad = () => SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', clipT(s.slice(i) || '…', 8));
-    // ((2.2.1, FX-2) log10 and log2 are names, as the engine reads them: log2(9) was read as log(2 · 9))
-    const word = () => { peek(); return (/^(?:log(?:10|2)(?![\d.])|[a-z]+|π|√)/i.exec(s.slice(i)) || [''])[0].toLowerCase(); };
+    // ((2.2.1, FX-2) log10 and log2 are names, as the engine reads them: log2(9) was read as log(2 · 9). (FX-C) exp10 and exp2 too: exp2(x) was
+    // read as exp(2 · x). (FX-E) with a digit after them (log23, which is log2(3) for the engine) they are not read)
+    const word = () => { peek(); const m = /^(?:(?:log|exp)(?:10|2)|[a-z]+|π|√)/i.exec(s.slice(i)); if (m && /\d$/.test(m[0]) && /[\d.]/.test(s[i + m[0].length] || '')) throw bad(); return (m || [''])[0].toLowerCase(); };
     // ((2.2.1, FX-3) as the engine reads them (tests/reading): a space ends what a function without brackets, √ and a divisor written with no space
     // around / take in: 1/2 x^2 is (1/2) · x², √2 x is √2 · x, sin 2 x is sin(2) · x, as 1/2x is 1/(2x) and √2x √(2x); and x²^3 is (x²)³. Until
     // then 1/2 x^2 was 1/(2x²), a wrong value without a word)
     const gap = () => /\s/.test(s[i] || '');
     const sup = () => { const m = /^[⁰¹²³⁴⁵⁶⁷⁸⁹]+/.exec(s.slice(i)); if (!m) return null; i += m[0].length; return Number(Array.from(m[0]).map((c) => SUPS.indexOf(c)).join('')); }; // num-ok: count (an exponent written ²)
     const isFn = (w) => !!w && vars.indexOf(w) < 0 && Object.prototype.hasOwnProperty.call(FX_FN, w);
-    const starts = () => /[a-z(π√]/i.test(peek() || '');
+    // ((FX-B) the spaces are left where they are: mul() asks whether one stands before the /: 2 /x x is 2/(x · x) for the engine)
+    const starts = () => /^\s*[a-z(π√]/i.test(s.slice(i));
     const group = () => { i++; const a = add(); if (peek() !== ')') throw SetErr('t.a-is-missing.2f8601', 'A “)” is missing', '「)」がありません'); i++; return a; };
     const prim = () => {
       const c = peek(), m = /^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(s.slice(i));
-      if (m) { i += m[0].length; const v = Number(m[0]); return () => v; } // num-ok: draw (the tables and charts of the tools; the engine checks)
+      if (m) { i += m[0].length; return fxNum(Number(m[0]), m[2] ? '(' + m[0] + ')' : m[0]); } // num-ok: draw (the tables and charts of the tools; the engine checks)
       if (c === '(') return group();
       const w = word();
       if (!w) throw bad();
       i += w.length;
-      if (vars.indexOf(w) >= 0) return (e) => e[w];
-      if (w === 'pi' || w === 'π') return () => Math.PI;
-      if (w === 'e') return () => Math.E;
+      if (vars.indexOf(w) >= 0) return fxPart((e) => e[w], w);
+      if (w === 'pi' || w === 'π') return fxNum(Math.PI, 'pi');
+      if (w === 'e') return fxNum(Math.E, 'e');
       if (!isFn(w)) throw SetErr('t.not-known-here.56a8fe', 'Not known here: {0}', 'ここでは使えません：{0}', w);
       const fn = FX_FN[w];
       let p = null;
       const q = sup();
-      if (q !== null) p = () => q;
+      if (q !== null) p = fxNum(q, String(q));
       // (sin²(x); sin^−1(x) could be 1/sin(x) or arcsin(x): not read)
       else if (peek() === '^') { i++; if (!/\d/.test(peek() || '')) throw bad(); p = prim(); }
-      const a = peek() === '(' ? group() : bare();
-      return p ? (e) => Math.pow(fn(a(e)), p(e)) : (e) => fn(a(e));
+      const a = peek() === '(' ? group() : bare(), f = fxPart((e) => fn(a(e)), ({ log: 'log10', '√': 'sqrt' }[w] || w) + '(' + a.src + ')');
+      return p ? fxPow(f, p) : f;
     };
-    // what follows a function without parentheses: its factors up to a space
-    const bare = () => { if (peek() === '-') { i++; const b = bare(); return (e) => -b(e); } let a = pow(true); while (!gap() && starts()) { const l = a, b = pow(true); a = (e) => l(e) * b(e); } return a; };
+    // what follows a function without parentheses: its factors up to a space ((2.2.1, FX-D) and no power after a space: sin 2x ^2 is sin(2x)²)
+    const bare = () => { if (peek() === '-') { i++; return fxNeg(bare()); } let a = pow(true); while (!gap() && starts()) a = fxMul(a, pow(true)); return a; };
     // a power, from the right; its exponent may have a sign
-    const pow = (tight) => { let a = prim(); const q = sup(); if (q !== null) { const l = a; a = (e) => Math.pow(l(e), q); } const g = i; if ((tight && gap()) || peek() !== '^') { i = g; return a; } i++; const b = expo(tight); return (e) => Math.pow(a(e), b(e)); };
-    const expo = (tight) => { const c = peek(); if (c === '-' || c === '+') { i++; const b = expo(tight); return c === '-' ? (e) => -b(e) : b; } return pow(tight); };
+    const pow = (tight) => { let a = prim(); const q = sup(); if (q !== null) a = fxPow(a, fxNum(q, String(q))); const g = i; if ((tight && gap()) || peek() !== '^') { i = g; return a; } i++; return fxPow(a, expo(tight)); };
+    const expo = (tight) => { const c = peek(); if (c === '-' || c === '+') { i++; const b = expo(tight); return c === '-' ? fxNeg(b) : b; } return pow(tight); };
     // (wide: the product just read has a space between two of its factors: 2 x/3 x is (2 x)/(3 x))
     let wide = false;
-    const side = (tight) => { let w = false, a = pow(); while (!(tight && gap())) { const g = gap(); if (!starts()) break; if (g) w = true; const l = a, b = pow(); a = (e) => l(e) * b(e); } wide = w; return a; };
-    const unary = (tight) => { const c = peek(); if (c === '-' || c === '+') { i++; const a = unary(tight); return c === '-' ? (e) => -a(e) : a; } return side(tight); };
-    const mul = () => { let a = unary(), sp = wide; for (;;) { const before = gap(), c = peek(); if (starts()) { const l = a, b = side(); a = (e) => l(e) * b(e); continue; } if (c !== '*' && c !== '/') return a; i++; const l = a, b = unary(c === '/' && !before && !gap() && !sp); if (c === '*' && wide) sp = true; a = c === '*' ? (e) => l(e) * b(e) : (e) => l(e) / b(e); } };
-    const add = () => { let a = mul(); for (;;) { const c = peek(); if (c !== '+' && c !== '-') return a; i++; const l = a, b = mul(); a = c === '+' ? (e) => l(e) + b(e) : (e) => l(e) - b(e); } };
+    const side = (tight) => { let w = false, a = pow(); while (!(tight && gap())) { const g = gap(); if (!starts()) break; if (g) w = true; a = fxMul(a, pow()); } wide = w; return a; };
+    const unary = (tight) => { const c = peek(); if (c === '-' || c === '+') { i++; const a = unary(tight); return c === '-' ? fxNeg(a) : a; } return side(tight); };
+    const mul = () => { let a = unary(), sp = wide; for (;;) { const before = gap(), c = peek(); if (starts()) { a = fxMul(a, side()); continue; } if (c !== '*' && c !== '/') return a; i++; const b = unary(c === '/' && !before && !gap() && !sp); if (c === '*' && wide) sp = true; a = c === '*' ? fxMul(a, b) : fxBin(a, b, '/', (x, y) => x / y); } };
+    const add = () => { let a = mul(); for (;;) { const c = peek(); if (c !== '+' && c !== '-') return a; i++; const b = mul(); a = c === '+' ? fxBin(a, b, '+', (x, y) => x + y) : fxBin(a, b, '-', (x, y) => x - y); } };
     if (!s.trim()) return null;
     const f = add();
     if (peek() !== undefined) throw bad();
     return f;
   }
-  // the same function for the engine: the text with the decimal point, and log as log10
-  const engFx = (src) => A.toInternal(String(src)).replace(/[−–]/g, '-').replace(/\blog(?=\s*\(|\s+[\w(])/g, 'log10');
+  // the same function for the engine, from the same reading (fxParse), log as log10. ((2.2.1, FX-A) until then the text as typed, with log( and
+  // "log " changed by a search that missed 2log(x) and LOG(x): the exact value beside the numerical ones was that of another function)
+  const engFx = (src, vars) => { const f = fxParse(src, vars); return f ? f.src : ''; };
   // a tool of modes (kept: { m: the mode, v: { mode: its values } })
   function modeTool(id, title, modes, arg) {
     const p = toolPanel(id, title, (p) => {

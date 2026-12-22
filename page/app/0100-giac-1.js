@@ -722,12 +722,10 @@
       // ((2.1.0, feature/cas-giac) with Giac: Giac works it out (D-018), the engine is not asked first)
       if (args && args.length >= 3 && /^\s*\+?\s*(?:∞|infinity)\s*$/.test(args[2]) && !casOn()) return { expr: s, error: tr('t.an-infinite-sum-cannot-be.581406', 'An infinite sum cannot be worked out (with a large upper limit you get a close value)', '無限の和は計算できません（上端を大きな数にすると近い値が出ます）'), notes };
     }
-    // G9
+    // G9 ((2.2.1, GC-1) only with a 0 among them, the value in brackets, the others left to the engine: 2 gcd(12, 8) was sent as 2 4, and the answer was 24)
     s = s.replace(/(^|[^\p{L}\p{N}_])(gcd|lcm)\(\s*([−-]?\d+(?:\s*,\s*[−-]?\d+)+)\s*\)/gu, (all, pre, f, list) => {
-      const ns = list.split(',').map((x) => { const v = BigInt(x.trim().replace('−', '-')); return v < 0n ? -v : v; });
-      const g2 = (a, b) => { while (b) { [a, b] = [b, a % b]; } return a; };
-      const v = f === 'gcd' ? ns.reduce(g2) : ns.reduce((a, b) => (a === 0n || b === 0n ? 0n : (a / g2(a, b)) * b));
-      return pre + '(' + v.toString() + ')'; // ((2.2.1, GC-1) in brackets: 2 gcd(12, 8) was sent as 2 4, and the answer was 24)
+      const ns = list.split(',').map((x) => { const v = BigInt(x.trim().replace('−', '-')); return v < 0n ? -v : v; }), g2 = (a, b) => { while (b) { [a, b] = [b, a % b]; } return a; };
+      return ns.includes(0n) ? pre + '(' + (f === 'gcd' ? ns.reduce(g2) : 0n).toString() + ')' : all; // (the lcm with a 0 is 0)
     });
     return { expr: s, error: '', notes };
   }
@@ -1425,7 +1423,7 @@
   const definedVars = new Set(); // the names of the user's variables // cache-ok: state (the names the engine has)
   // ((2.2.0, D-054 S2) given to the core once: readSymbols and readings keep these letters without the page passing them (FP-D1: normalizeExpr
   // and symbolNote no longer read definedVars, declared here, from earlier parts in a try/catch)
-  QalcCore.symbols.useDefined(() => definedVars);
+  QalcCore.symbols.useDefined(() => definedVars); if (window.QMath) QMath.useNames((n) => definedVars.has(n)); // ((2.2.1, MV-A) xy defined by the user is one name, not x · y)
   // (1.16.0) the functions made with f(x) := … (temporary: the engine does not list them in user_defs, see userDefs):
   // name → { sig: "f(x)" as typed, expr: its expression as the engine wrote it }. Kept for the page's session (a page
   // opened again keeps the engine, and with it these functions; a new start of the app has neither)

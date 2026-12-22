@@ -1,11 +1,3 @@
 [
-  {
-    "id": "C6",
-    "readers": [
-      "drawn",
-      "tool"
-    ],
-    "form": "%.*[-+−][^-+−]*%|[-+−][^-+−]*[) ]\\d+%",
-    "why": "3×2%−2% is worked out as (3 × 2%) × 98%, x 2%−2% as (x · 2%) − 2%, 3−(2/π) 2% as 3 × (1 − …): which rule A − B% follows depends on how A is written: a matter of the calculation"
-  }
+  {"id": "C6", "readers": ["drawn", "tool"], "form": "%.*[-+−][^-+−]*%|[-+−][^-+−]*[) ]\\d+%", "why": "3×2%−2% is worked out as (3 × 2%) × 98%, x 2%−2% as (x · 2%) − 2%, 3−(2/π) 2% as 3 × (1 − …): which rule A − B% follows depends on how A is written: a matter of the calculation"}
 ]

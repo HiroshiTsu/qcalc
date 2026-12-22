@@ -46,11 +46,12 @@ const textsKept = (src, b) => {
     return JSON.stringify([n, f && f.expr !== undefined ? H.back(f.expr) : f, f && f.error ? 'error' : '']) === b;
   } catch (e) { return false; }
 };
-// ((2.2.1, GC-1, handoff/integration/fix-gcd-product-221.md) the value of gcd and lcm goes to the engine in brackets (2 gcd(12, 8) was 2 4, read
-// as 24): allowed only when the brackets round whole numbers are the whole difference)
-const GC1 = 'the value of gcd and lcm in brackets (GC-1, 2.2.1)';
-const bare = (t) => t.replace(/\((\d+)\)/g, '$1');
-const gcdKept = (src, a, b) => /(?:gcd|lcm)\(/.test(src) && bare(a) === bare(b);
+// ((2.2.1, GC-1, handoff/integration/fix-gcd-product-221.md) gcd and lcm of whole numbers go to the engine as they are, or, with a 0 among them,
+// as their value in brackets (2 gcd(12, 8) was 2 4, read as 24): allowed only when, their values put in, nothing else differs
+const GC1 = 'gcd and lcm of whole numbers left to the engine, or their value in brackets (GC-1, 2.2.1)';
+const g2 = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
+const worked = (t) => t.replace(/(gcd|lcm)\(\s*([−-]?\d+(?:\s*,\s*[−-]?\d+)+)\s*\)/g, (all, f, l) => { const n = l.split(',').map((x) => BigInt(x.trim().replace(/[−-]/, ''))); return String(f === 'gcd' ? n.reduce(g2) : n.reduce((a, b) => (a && b ? (a / g2(a, b)) * b : 0n))); }).replace(/\((\d+)\)/g, '$1');
+const gcdKept = (src, a, b) => /(?:gcd|lcm)\(/.test(src) && worked(a) === worked(b);
 const allowed = new Map(ALLOWED.map((a) => [a[0], 0]).concat([[K7, 0], [GC1, 0]])), bad = [];
 let differ = 0, threwA = 0, threwB = 0;
 for (let i = 0; i < N; i++) {

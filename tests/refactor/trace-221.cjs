@@ -2,6 +2,8 @@
 //   TR11  ÷ keeps the fraction where 実数型 is in it (a variable, an element, a function, a number with a point), and drops it for two of 整数型
 //   TR12  arrays are compared element by element, not by their first 40
 //   TR13  // inside quotes is not a note
+//   TR14  (TR-a) a whole number beyond 2^53 is refused, not rounded without a word; a 実数型 is not
+//   TR15  (TR-b) a while loop inside a do … while
 // node --test tests/refactor/trace-221.cjs, on another tree: node tests/refactor/trace-221.cjs <tree>
 'use strict';
 const vm = require('node:vm');
@@ -31,4 +33,22 @@ test('TR12 long arrays', () => {
 });
 test('TR13 a note and a text', () => {
   assert.equal(run('○文字列型: f(整数型: n) // a note\nreturn "a//b" // and here', 'f(1)'), '"a//b"');
+});
+test('TR14 whole numbers too large', () => {
+  const fact = (t) => '○' + t + ': f(整数型: n)\n' + t + ': r ← 1\n整数型: i\nfor (i を 1 から n まで 1 ずつ増やす)\nr ← r × i\nendfor\nreturn r';
+  assert.equal(run(fact('整数型'), 'f(18)'), '6402373705728000');
+  assert.throws(() => run(fact('整数型'), 'f(25)'), /too large/);
+  assert.match(run(fact('実数型'), 'f(25)'), /^1\.5511210043/);
+  assert.throws(() => run('○整数型: f(整数型: n)\nreturn n × n', 'f(94906267)'), /too large/);
+  assert.throws(() => run('○整数型: f(整数型: n)\nreturn n + 1', 'f(9007199254740991)'), /too large/);
+  assert.throws(() => run('○整数型: f(整数型: n)\nreturn n', 'f(9007199254740993)'), /too large/);
+});
+test('TR15 while in do', () => {
+  const p = (body) => '○整数型: f(整数型: n)\n整数型: s ← 0, i\ndo\n' + body + '\nn ← n - 1\nwhile (n > 0)\nreturn s';
+  assert.equal(run(p('i ← 0\nwhile (i < n)\ns ← s + 1\ni ← i + 1\nendwhile'), 'f(3)'), '6');
+  assert.equal(run(p('i ← 0\ndo\ns ← s + 1\ni ← i + 1\nwhile (i < n)'), 'f(3)'), '6');
+  assert.equal(run(p('if (n > 1)\ni ← 0\nwhile (i < 2)\ndo\ns ← s + 1\ni ← i + 1\nwhile (i < 1)\nendwhile\nendif'), 'f(3)'), '4');
+  assert.equal(run(p('s ← s + 1'), 'f(3)'), '3');
+  assert.throws(() => run(p('endwhile'), 'f(3)'), /without its start/);
+  const t0 = Date.now(); assert.throws(() => trace.parse('○f()\n' + 'do\nwhile (1 = 1)\n'.repeat(60) + 'do\n'.repeat(60))); assert.ok(Date.now() - t0 < 2000);
 });
