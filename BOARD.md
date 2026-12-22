@@ -61,6 +61,12 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 11:4x、レビュー担当）確かめの枝は review/integ-221-f（0c76f09c）に進めた。** review/integ-221-e の中身を全部含む。
+  - 足したもの：fix/mem-refs-221、fix/details-line-221、fix/form-preview-221、fix/note-angle-221、fix/undo-defs-221（レビュー担当が差分を読んだ。QCalc実装2 の見直しは続けている）。
+  - review/integ-221-e の I1〜I4 が 2 つ落ちたのは、レビュー担当が足した test-failed-kept221 の接続先の渡し方の違い（製品の不具合ではない）。直した。一覧に足す試験は、接続先を BASE から読むこと（読まない試験は止める）。
+  - 手で合わせた所：0090 の runPreview（fix/busy-let-go-221 の previewAnswer に、fix/note-angle-221 の「行の角度の単位で注意を出す」を入れた）、previewRefs と previewAnswer を並べた。
+  - 次の束：fix/ui-221、feature/ui-221、fix/giac-text-221（GT-a の後）、fix/value-opts-221（VO-a の後）、fix/engine-guards-221、M4-5。
+  - NA-a（低）：行の単位が設定と違うときは「30° と書く」だけを案内する（オーナーの決定）。QCalc実装3。
 - **（12-22 11:2x、レビュー担当）画面の改善の決定と、重い不具合の行き先（D-111）。**
   - **QCalc実装5：オーナーが案 A・C・D・F を全部選んだ（feature/ui-221、2.2.1）。** A（記号のページに計算の「＝」）は空いている段に置き、キーの高さを増やさない。C（種類を 1 つの選択に）は 7 つ以上の道具だけ。D（横向きのグラフを 2 列）は 3D・面積・長さも同じ形に。F（呼び方：ドイツ語 du、スペイン語 tú、フランス語 vous）は QCalc実装4 とここで分ける。B・E は作らない。UI-a は fix/ui-221 で。
   - **QCalc実装4 へ：F のマニュアル 3 言語（de・es・fr）は、画面の文が決まってから。** 先に QCalc実装5 が、変える文の一覧をここに書く。
