@@ -990,7 +990,7 @@
           c.slow = !!(r.ok && r.timeout);
           c.done = !!r.ok && !(c.slow && !(was && was.slow && was.text === text));
           // ((2.1.0) an answer the engine did not work out, as after = (undoneMessage): ∫₀^∞ sin x / x dx was "= Si(x) + C" in the notes)
-          const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, ex.expr) : '';
+          const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, ex.expr, r.asked) : '';
           if (r.ok && r.result && !r.timeout && !und && !(r.messages || []).some((q) => q.type === 'error')) {
             c.ok = true; c.expr = ex.expr; c.shown = groupText(resultText(r)); // (1.15.0: the groups of digits as on the calculator)
             if (name) { c.name = name; c.aname = name; names[name] = ex.expr; delete errNames[name]; }
@@ -1016,7 +1016,7 @@
         if (TB.calc.has(key)) return TB.calc.get(key);
         const o = engineOpts.shown(prec ? { precision: Math.min(prec, Number(S.precision) || prec) } : {}, more || {});
         const r = await withGiac(expr, o, 4000, () => Bridge.send('calc', { expr, opts: o, timeout: 4000 })); // ((2.1.0, LOW-5) and Giac
-        const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr) : ''; // ((2.1.0) as a line of the notes
+        const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr, r.asked) : ''; // ((2.1.0) as a line of the notes
         const v = r.ok && r.result && !r.timeout && !und && !(r.messages || []).some((q) => q.type === 'error') ? { ok: true, expr, shown: groupText(resultText(r)).replace(/^=\s*/, '') }
           : { ok: false, err: r.timeout ? tr('t.took-too-long.e9ef5d', 'took too long', '時間がかかりすぎました') : und || localMessage(((r.messages || []).find((q) => q.type === 'error') || {}).text || r.error) || tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした') };
         if (TB.calc.size > 3000) TB.calc.clear(); // await-ok: the cache's own size kept down; each run of the table checks TB.gen

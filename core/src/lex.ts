@@ -132,6 +132,9 @@ const HEX = /[\dA-Fa-f]/, HEX_BEFORE = /(?<![\p{L}\p{N}_.,])0[xX][\dA-Fa-f]*$/u;
 /** ((2.2.1, SW-3) Is the sign at i the point of a number of base 16 (0x0.F74A, and 0x0,F74A with the decimal comma)? Until then only one between
  *  decimal digits was written with the comma, 0x6,12DB beside 0x0.F74A, and 0xA,8 typed was a list. */
 export const hexPoint = (s: string, i: number): boolean => HEX.test(s.charAt(i + 1)) && HEX_BEFORE.test(s.slice(Math.max(0, i - 400), i));
+/** (NG-41) Is the sign at i the point of an answer in a base from 11 to 36 (0.A972, 4.B in base 12)? Its digits are capital letters too, with nothing before
+ *  them that says so: a digit in the whole part, or base: the answers are in such a base now (B.A). Not U.S: two words. */
+export const basePoint = (s: string, i: number, base: boolean): boolean => /[A-Z]/.test(s.charAt(i + 1)) && (base ? /(?<![\p{L}\p{N}_.,])[0-9A-Z]+$/u : /(?<![\p{L}\p{N}_.,])[A-Z]*[0-9][0-9A-Z]*$/u).test(s.slice(Math.max(0, i - 400), i));
 // the cells of a row of a matrix, between "," or spaces as the engine takes them ([1 -2; 3 4] has four); null when it is not sure ([x + 1 2; 3 4])
 function cellsOf(row: string): string[] | null {
   const out: string[] = [];

@@ -44,7 +44,7 @@
     const r = await Bridge.send('calc', { expr, opts: iOpts(), timeout: 4000 });
     if (!r.ok || !r.result || r.timeout || (r.messages || []).some((m) => m.type === 'error')) return '';
     const t = r.result.split(' ≈ ')[0].trim();
-    return /integrate|∫|diff\(|=/.test(t) ? '' : t;
+    return QalcCore.answer.leftCall(t) || t.indexOf('=') >= 0 ? '' : t;
   }
   // exact values already looked for (1.8.2): drawing a surface again, or going back to a region,
   // shows them at once. Emptied when the user's definitions change (Bridge.fresh); the
@@ -62,7 +62,7 @@
     let res = null;
     // (1.11.0: nor a decimal the engine marks as approximate without saying so, as for
     // integrate(2π x² √(4x² + 1), 0, 1) = 3.809729705: it was shown with "=" as if it were exact)
-    if (r.ok && r.result && !/∫|integrate/.test(r.result) && !(r.approx && r.result.indexOf(' ≈ ') < 0) && !(r.messages || []).some((m) => m.type === 'error' || /integrate|approximated/i.test(m.text))) {
+    if (r.ok && r.result && !QalcCore.answer.leftCall(r.result) && !(r.approx && r.result.indexOf(' ≈ ') < 0) && !(r.messages || []).some((m) => m.type === 'error' || /integrate|approximated/i.test(m.text))) {
       const v = Number(numberPart(r.result));
       // ((2.2.1, GR-26) nor a real value written with i: the slanted disk x + 3 had the area "π − i × √(−2) × π"; the numeric one is shown)
       if (isFinite(v) && !/(^|[\s(−×])i($|[\s)×])/.test(r.result)) res = { text: r.result, exact: r.result.split(' ≈ ')[0].trim(), v };
@@ -239,6 +239,6 @@
     const r = await Bridge.send('calc', { expr, opts: iOpts({ approx: 'exact' }), timeout: 3000 });
     if (!r.ok || !r.result || r.timeout || r.approx || (r.messages || []).some((m) => m.type === 'error')) return '';
     const t = r.result.split(' ≈ ')[0].split(' = ')[0].trim();
-    return /integrate|∫|^[−-]?[\d.]+(e[−+-]?\d+)?$/.test(t) ? '' : t;
+    return QalcCore.answer.leftCall(t) || /^[−-]?[\d.]+(e[−+-]?\d+)?$/.test(t) ? '' : t;
   }
 

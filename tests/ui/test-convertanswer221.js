@@ -7,7 +7,9 @@
 //   CA04 (CV-2) a value typed in the second box: the same value in the same box after the app is opened again, also in another number format;
 //        then an answer converted, or the first box typed in, starts from the first box. Until then the first box had its value of before
 //   CA05 what 2.2.0 kept (the first box only): read as before
-//   CA06 (UL-14) a value with a decimal sign too many: said ("⚠ Misplaced decimal separator ignored"); until then converted without a word
+//   CA06 (UL-14) a value with a decimal sign too many: said and not converted ("Cannot be read as a value: “1.2.3”"); until 2.2.1 converted without a word.
+//        ((12-23) the first repair of 2.2.1 said "⚠ Misplaced decimal separator ignored" and converted 1.23; since fix/random-walk-221, RW-10, what is no
+//        number is the error of its box, as the rule of the boxes in AGENTS.md says: the expected value changed with it)
 //   CA-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-convertanswer221.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -67,7 +69,7 @@ const CASES = [['2 g + 3 g', '5', 'g'], ['4 cm + 1 cm', '50', 'mm'], ['30 °C', 
     const said = async (v) => { await set(H, 0, v); await sleep(900); const c = await conv(H); return [c[1][0], await H.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .geo-msg')).pop().textContent)]; };
     const odd = await said('1.2.3'), odd2 = await said('3..4'), good = await said('1.23');
     await H.page.evaluate(() => document.querySelector('.panel.open [data-kind="fuel"]').click()); await sleep(900); const fuel = await said('1.2.3');
-    C.check('CA06', '1.2.3 and 3..4: what was left out is said, as the calculator says it; 1.23: nothing', /⚠/.test(odd[1]) && /⚠/.test(odd2[1]) && /⚠/.test(fuel[1]) && good[1] === '' && odd[0] === good[0], { odd, odd2, good, fuel });
+    C.check('CA06', '1.2.3 and 3..4: said to be no value, nothing converted; 1.23: nothing said', odd[1] === 'Cannot be read as a value: “1.2.3”' && odd2[1] === 'Cannot be read as a value: “3..4”' && fuel[1] === odd[1] && odd[0] === '' && odd2[0] === '' && fuel[0] === '' && good[1] === '' && good[0] !== '', { odd, odd2, good, fuel });
     await H.ctx.close();
   } catch (e) { C.check('CA..', String(e && e.stack || e).slice(0, 500), false); }
   C.check('CA--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));

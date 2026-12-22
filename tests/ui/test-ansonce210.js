@@ -83,7 +83,9 @@ async function open(browser, o) {
   const browser = await chromium.launch();
   const I = 'integrate(x^4*(1-x)^5,0,1)';
   // ans … ans4 read at once (each = keeps its own answer as ans: reading them one by one would move them)
-  const ansv = async (P) => { const r = await P.calc('[ans, ans2, ans3, ans4]'); const t = String(r.line || '').split(/ [=≈] /)[0].trim(); return t.replace(/^\[|\]$/g, '').split(/\s{2,}/); };
+  // ((2.2.1, 12-23) only those there are: an ans that is not there is refused with the whole vector since fix/random-walk-221 (RW-1: "There is no answer
+  // for “ans3” yet"; until then it stood as "undefined" in it); a refused one keeps no ans, so the ones after it are the same)
+  const ansv = async (P) => { let r = null; for (const l of ['[ans, ans2, ans3, ans4]', '[ans, ans2, ans3]', '[ans, ans2]', '[ans]']) { r = await P.calc(l); if (r.line) break; } const t = String(r.line || '').split(/ [=≈] /)[0].trim(); return t.replace(/^\[|\]$/g, '').split(/\s{2,}/); };
   // AO01
   let P = await open(browser);
   await P.calc('7'); const a = await P.calc(I); const A = await ansv(P);
