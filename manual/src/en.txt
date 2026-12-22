@@ -376,6 +376,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :what: The page ≦∈α of the keys has the signs of mathematics by field: relations (≤ ≠ ≈), sets (∈ ∪ ∩), logic (∧ ∨ ¬), calculus (∫ Σ lim), Greek letters and more. The dictionary in [[Learn: the math of each calculation]] says for each of 183 signs how it is read, what it means and how QCalc works it out.
 :step: Tap the tab ≦∈α. ◀ and ▶ go to the field before and after; the name of the field opens the list of all fields.
 :step: Tap a sign to type it. ∫, Σ, ∏, lim and d/dx open their forms, as on the page [[Calculus]]; |x|, ⌊x⌋ and ‖v‖ type both signs with the cursor between them.
+:tip: The blue [[!=]] at the bottom right works out the expression, as on the other pages. A group with all 20 places taken (such as the Greek letters) does not have it; the = of the relations only types the sign.
 :step: Touch and hold a sign to pin it to "My symbols", the first field (touch and hold it again to unpin it). The signs used last follow the pinned ones there.
 :example: In the field "Relations", tap ≤ → `x ≤ 3` is typed without the keyboard of the phone.
 :tip: A typed name shows the sign among the suggestions: `leq` gives ≤, `alpha` gives α, `sum` gives Σ. Tap it to put the sign in place of the name.
@@ -508,6 +509,7 @@ The physical constants are the CODATA 2022 values built into the calculation eng
 :legend: 1 "?": opens this manual at the tool; 2 Examples: a tap fills them in; 3 Boxes: type the numbers (a grey number is an example); 4 Results: the buttons under the main one keep it in the history or copy it, and a tap on any of them puts the expression into the input field, keeps the result in the history or copies it; 5 A line of caution (tools for money or safety); 6 One line of explanation
 :step: Open [[Tools]] from ☰.
 :step: Type what you want to do in the box at the top, such as "loan", "tank" or "mean".
+:step: Or tap a group in the row under the box: the list goes to that group.
 :step: Tap the tool.
 :step: Tap an example or type the numbers. The answer appears at once.
 :shot: tools | The Tools screen: the search box and the groups of tools
@@ -796,6 +798,7 @@ The formulas:
 :tip: Tap the name of a column, then [[See it in the statistics]]: the values of the column become one column of data. [[Draw it in a graph (the number of each row and its value)]] draws them with the number of the row across and the value up. Both take the numbers without their unit.
 :tip: A cell with words only (the name of an item) is left out of the totals. Values in different units (3 kg and 500 g) of the same kind are added up together.
 :tip: A cell with a digit that cannot be read as a value ("apples 2 pcs") is also left out of the total and the average.
+:tip: A cell with only a date with dots (22.12.2026), a version (v2.2.1) or a remark (# or //) is left out of the total and the average too.
 :tip: A table copied in a spreadsheet and pasted into one cell goes into the cells from there to the right and down; the rows and columns missing are added (up to 12 columns). Pasted into the top left cell with a first row of headings (no digits), the table becomes the one pasted, its first row the names of the columns. A formula column keeps its formula.
 :tip: Values of different kinds in a column (3 kg and 2) make the total and the average say "Values of different units are mixed". The average of a column of money has 2 decimals (≈ ¥346.67).
 :step: [[Save as CSV]] under [[More ▾]] saves the table as a CSV file (the row numbers, the names of the columns, the values, the total and the average). A CSV file chosen with [[Open a file]] can be read [[As a table (the first row: the names of the columns)]].
@@ -818,6 +821,7 @@ The formulas:
 :tip: The letters with sliders are a to z and A to Z, one letter each, but e, i, t, x, y and E, I, X, Y. Their values are used in this graph only: in the calculator a stays the are, c the speed of light and g the gram. A variable with a value of your own (as k := 2) keeps that value, and a letter used as a function, as f in f(x), gets no slider. Write a letter apart from x: `a x` or `a*x` (`ax` is one name).
 :tip: [[Calculus ▾]] gives the derivative, tangents, zeros and extrema.
 :tip: Tap a sample below the graph to draw an example. When the graph is out of sight, the page goes back up to it.
+:tip: With the phone turned sideways, the fields and buttons are on the left and the graph on the right, so that both are in sight. The 3D graph and area and length are the same.
 
 ## area-length | Area and length
 :what: The area between a curve and the x axis or between two curves, and the length of a curve. Drag the ends of the range with a finger.
@@ -1007,7 +1011,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :what: Every IT tool has examples to tap, boxes or lines to type your own values, the answer with the working, and a diagram linked to the answer.
 :step: Open [[Tools]] from ☰ and choose a tool under IT and computing (or search: "subnet", "Huffman", "state").
 :step: Tap an example under "Try:" to see it work, then type your own values.
-:step: A tool with several calculations has chips at the top (the modes): choose one.
+:step: A tool with several calculations has chips at the top (the modes): choose one. A tool with seven calculations or more has one choice at the top instead: tap it for the list.
 :step: Under the answer, [[Copy]], [[Keep in the history]] and [[To the notes]] use it again; a table also has [[Copy as a table]], [[Into the notes as a table]] and [[Save as CSV]] (the last two are QCalc Pro features).
 :tip: A line kept in the history shows the tool's mark, what you typed and the answer; a tap on it opens the tool again with the same input.
 :tip: A tap on a part of the answer lights the same thing in the diagram and the tables, and the other way round. ▶ Play goes through a run one step every half second.

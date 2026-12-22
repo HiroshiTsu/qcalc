@@ -38,7 +38,7 @@ W = {
             index='Index', top='Back to the top', version='Version', web='Detailed version with photos (web)', photo='Screen photo', note='Note',
             lang='Language', app='The same text as the manual inside the app.'),
  'de': dict(what='Was es kann', steps='Schritte', example='Beispiel', tip='Tipp', mistakes='Häufige Fehler', pro='Dies ist eine Funktion von QCalc Pro.',
-            toc='Inhalt', search='In der Anleitung suchen', none='Nichts gefunden. Versuchen Sie ein anderes Wort.', pdf='Als PDF speichern',
+            toc='Inhalt', search='In der Anleitung suchen', none='Nichts gefunden. Versuche ein anderes Wort.', pdf='Als PDF speichern',
             index='Stichwortverzeichnis', top='Nach oben', version='Version', web='Ausführliche Fassung mit Fotos (Web)', photo='Foto des Bildschirms', note='Hinweis',
             lang='Sprache', app='Derselbe Text wie die Anleitung in der App.'),
  'es': dict(what='Qué hace', steps='Pasos', example='Ejemplo', tip='Consejo', mistakes='Errores frecuentes', pro='Es una función de QCalc Pro.',

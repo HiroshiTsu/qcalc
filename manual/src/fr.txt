@@ -376,6 +376,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :what: La page ≦∈α des touches a les signes des mathématiques par domaine : relations (≤ ≠ ≈), ensembles (∈ ∪ ∩), logique (∧ ∨ ¬), analyse (∫ Σ lim), lettres grecques et plus. Le dictionnaire de [[Learn: the math of each calculation]] dit pour chacun des 183 signes comment il se lit, ce qu'il veut dire et comment QCalc le calcule.
 :step: Touchez l'onglet ≦∈α. ◀ et ▶ passent au domaine précédent et au suivant ; le nom du domaine ouvre la liste de tous les domaines.
 :step: Touchez un signe pour le taper. ∫, Σ, ∏, lim et d/dx ouvrent leurs formulaires, comme sur la page [[Calculus]] ; |x|, ⌊x⌋ et ‖v‖ tapent les deux signes avec le curseur entre eux.
+:tip: Le [[!=]] bleu en bas à droite calcule l'expression, comme sur les autres pages. Un groupe dont les 20 places sont prises (comme les lettres grecques) ne l'a pas ; le = des relations écrit seulement le signe.
 :step: Touchez longuement un signe pour l'épingler à « Mes symboles », le premier domaine (touchez-le longuement à nouveau pour le retirer). Là, les signes utilisés en dernier suivent les épinglés.
 :example: Dans le domaine « Relations », touchez ≤ → `x ≤ 3` est tapé sans le clavier du téléphone
 :tip: Un nom tapé montre le signe parmi les suggestions : `leq` donne ≤, `alpha` donne α, `sum` donne Σ, et aussi des noms en français comme `racine`. Le toucher met le signe à la place du nom.
@@ -508,6 +509,7 @@ Les constantes physiques sont les valeurs de CODATA 2022 intégrées au moteur d
 :legend: 1 « ? » : ouvre ce manuel à l'outil ; 2 Exemples : un toucher les remplit ; 3 Cases : tapez les nombres (un nombre gris est un exemple) ; 4 Résultats : les boutons sous le principal le gardent dans l'historique ou le copient, et un toucher sur l'un d'eux met le calcul dans le champ, garde le résultat dans l'historique ou le copie ; 5 Une ligne d'avertissement (outils d'argent ou de sécurité) ; 6 Une ligne d'explication
 :step: Ouvrez [[Tools]] depuis ☰.
 :step: Tapez en haut ce que vous voulez faire, comme « prêt », « cuve » ou « moyenne ».
+:step: Ou touchez un groupe dans la rangée sous le champ : la liste va à ce groupe.
 :step: Touchez l'outil.
 :step: Touchez un exemple ou tapez les nombres. Le résultat s'affiche aussitôt.
 :shot: tools | L'écran des outils : la recherche et les groupes
@@ -796,6 +798,7 @@ Les formules :
 :tip: Touchez le nom d'une colonne, puis [[See it in the statistics]] : les valeurs de la colonne deviennent une colonne de données. [[Draw it in a graph (the number of each row and its value)]] les trace avec le numéro de la ligne en abscisse et la valeur en ordonnée. Les deux prennent les nombres sans leur unité.
 :tip: Une cellule qui ne contient que des mots (le nom d’un article) ne compte pas dans les totaux. Des valeurs en unités différentes d’une même grandeur (3 kg et 500 g) sont additionnées ensemble.
 :tip: Une cellule avec un chiffre qui ne se lit pas comme une valeur (« pommes 2 pièces ») n’entre pas non plus dans le total ni dans la moyenne.
+:tip: Une cellule qui ne contient qu'une date avec des points (22.12.2026), une version (v2.2.1) ou une remarque (# ou //) ne compte pas non plus dans le total et la moyenne.
 :tip: Un tableau copié dans un tableur et collé dans une cellule se répartit à partir d’elle vers la droite et vers le bas ; les lignes et colonnes manquantes sont ajoutées (jusqu’à 12 colonnes). Collé dans la cellule en haut à gauche avec une première ligne de titres (sans chiffres), le tableau devient celui collé, sa première ligne les noms des colonnes. Une colonne de formule garde sa formule.
 :tip: Des valeurs de natures différentes dans une colonne (3 kg et 2) : le total et la moyenne affichent « Des valeurs d’unités différentes sont mélangées ». La moyenne d’une colonne d’argent a 2 décimales (≈ ¥346,67).
 :step: [[Save as CSV]] sous [[More ▾]] enregistre le tableau en fichier CSV (les numéros de ligne, les noms des colonnes, les valeurs, le total et la moyenne). Un fichier CSV choisi avec [[Open a file]] peut être lu [[As a table (the first row: the names of the columns)]].
@@ -818,6 +821,7 @@ Les formules :
 :tip: Ont un curseur les lettres seules de a à z et de A à Z, sauf e, i, t, x, y et E, I, X, Y. Leurs valeurs ne servent que dans ce graphique : dans la calculatrice, a reste l’are, c la vitesse de la lumière et g le gramme. Une variable ayant votre propre valeur (comme k := 2) garde cette valeur, et une lettre utilisée comme fonction, comme f dans f(x), n’a pas de curseur. Séparez la lettre de x : `a x` ou `a*x` (`ax` est un seul nom).
 :tip: [[Calculus ▾]] donne la dérivée, des tangentes, les zéros et les extremums.
 :tip: Touchez un exemple sous le graphique pour le tracer. Si le graphique n’est plus visible, la page y revient.
+:tip: Quand le téléphone est à l'horizontale, les champs et les boutons sont à gauche et le graphique à droite : vous voyez les deux. C'est pareil pour le graphique 3D et pour l'aire et la longueur.
 
 ## area-length | Aire et longueur
 :what: L'aire entre une courbe et l'axe des x ou entre deux courbes, et la longueur d'une courbe. Les bornes de l'intervalle se glissent au doigt.
@@ -1007,7 +1011,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :what: Chaque outil d’informatique a des exemples à toucher, des cases ou des lignes pour vos propres valeurs, la réponse avec le raisonnement et un dessin relié à la réponse.
 :step: Ouvrez [[Tools]] depuis ☰ et choisissez un outil dans [[IT and computing]] (ou cherchez : « sous-réseau », « Huffman », « état »).
 :step: Touchez un exemple pour le voir fonctionner, puis saisissez vos propres valeurs.
-:step: Un outil avec plusieurs calculs a des puces en haut (les modes) : choisissez-en une.
+:step: Un outil avec plusieurs calculs a des puces en haut (les modes) : choisissez-en une. Un outil avec sept calculs ou plus a en haut un seul menu de choix : touchez-le pour voir la liste.
 :step: Sous la réponse, [[Copy]], [[Keep in the history]] et [[To the notes]] la réutilisent ; un tableau a aussi [[Copy as a table]], [[Into the notes as a table]] et [[Save as CSV]] (les deux derniers sont des fonctions de QCalc Pro).
 :tip: Une ligne gardée dans l’historique montre la marque de l’outil, la saisie et la réponse ; la toucher rouvre l’outil avec la même saisie.
 :tip: Toucher une partie de la réponse met en évidence la même chose dans le dessin et les tableaux, et inversement. ▶ déroule une exécution, un pas toutes les demi-secondes.

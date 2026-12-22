@@ -153,7 +153,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 - **Editar una línea del historial**: toca la expresión de una línea para editarla en su lugar; = pone allí el nuevo resultado, y las líneas de abajo se pueden calcular de nuevo ([Editar una línea del historial](#edit-line)).
 - **La precisión a mano**: la fila de arriba muestra la precisión (p. ej. 15 cif.); al pulsarla se elige 10, 15, 20, 30, 50, 100 u Otro…, y la expresión que se escribe se calcula de nuevo al instante. ⋯ → [[Work it out with other digits]] en el historial muestra una línea con otras cifras ([Leer el resultado](#results)).
 - **3D casi real**: el 3D se dibuja con la GPU del dispositivo (WebGL 2), con luz y sombras reales: la gráfica 3D, [[!⟳ 3D]] en la gráfica 2D, los sólidos y depósitos de las figuras y el sólido a partir de un perfil ([Gráfica 3D](#graph-3d)).
-- **Transparente**: con [[See-through]] se ve a través de superficies y sólidos: sus caras de atrás e interiores y dónde se cortan dos superficies. El control deslizante ajusta la opacidad y, si lo mueve con [[See-through]] desactivado, lo activa; con dos cosas o más, elija cuáles son transparentes (por ejemplo, solo el [[Container]] de un depósito).
+- **Transparente**: con [[See-through]] se ve a través de superficies y sólidos: sus caras de atrás e interiores y dónde se cortan dos superficies. El control deslizante ajusta la opacidad y, si lo mueves con [[See-through]] desactivado, lo activa; con dos cosas o más, elige cuáles son transparentes (por ejemplo, solo el [[Container]] de un depósito).
 - **Gire en cualquier dirección**: un dedo gira el 3D en cualquier dirección, también por encima y por debajo. El botón del cubo elige al instante [[From the front]], [[From above]] o [[From the side]].
 - **Materiales**: un sólido tiene el aspecto del material elegido en [[Material (density)]], y el líquido de un depósito el del agua, el agua de mar, el queroseno o la gasolina. Nuevos materiales: acero inoxidable, aluminio, cobre, latón, madera, PLA, ABS y acrílico.
 - **3D una vez gratis**: sin QCalc Pro, el 3D se puede abrir una vez gratis ([Qué es gratis](#pro-free)).
@@ -214,7 +214,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :step: Pulsa [[!=]] para calcular.
 :example: `2^10` → `= 1024`, `5!` → `= 120`, `sin(30°)` → `= 1/2`
 :tip: RAD o DEG, arriba, es la unidad de ángulo: `sin(30)` es 1/2 en grados y ≈ −0.988 en radianes. En radianes, una línea bajo el resultado lo avisa con los ángulos habituales en grados (15, 30, 45 … 360). Para usar grados, toca RAD o escribe `sin(30°)`, que se calcula en grados con cualquiera de los dos.
-:tip: «in» entre un valor y una unidad es la pulgada, como lo lee el motor: `5 km in m` es 5 km × 1 in × 1 m = 127 m³. Una línea bajo la respuesta lo dice y ofrece `5 km to m`; un toque lo pone en el campo. Para convertir, escriba «to».
+:tip: «in» entre un valor y una unidad es la pulgada, como lo lee el motor: `5 km in m` es 5 km × 1 in × 1 m = 127 m³. Una línea bajo la respuesta lo dice y ofrece `5 km to m`; un toque lo pone en el campo. Para convertir, escribe «to».
 :tip: Un operador de más, como en `2+*3`, se omite y se dice bajo la respuesta (calculado como 2 + 3); la línea del historial guarda una marca.
 :tip: ÷ × + y similares en un campo vacío continúan desde el último resultado, «ans».
 :tip: Una columna o una tabla copiada en una hoja de cálculo (Excel, Hojas de cálculo de Google), dos o más valores en líneas o con tabulaciones, pegada en el campo de entrada pregunta qué hacer: sumarlos con +, ponerlos como líneas en las notas de cálculo, usarlos como datos de la estadística o hacer una matriz (con dos o más columnas). Las celdas solo con palabras (encabezados) se omiten. Una sola línea se pega como antes.
@@ -376,6 +376,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :what: La página ≦∈α de las teclas tiene los signos de las matemáticas por campo: relaciones (≤ ≠ ≈), conjuntos (∈ ∪ ∩), lógica (∧ ∨ ¬), cálculo (∫ Σ lim), letras griegas y más. El diccionario de [[Learn: the math of each calculation]] dice de cada uno de los 183 signos cómo se lee, qué significa y cómo lo calcula QCalc.
 :step: Toca la pestaña ≦∈α. ◀ y ▶ pasan al campo anterior y al siguiente; el nombre del campo abre la lista de todos los campos.
 :step: Toca un signo para escribirlo. ∫, Σ, ∏, lim y d/dx abren sus formularios, como en la página [[Calculus]]; |x|, ⌊x⌋ y ‖v‖ escriben los dos signos con el cursor entre ellos.
+:tip: El [[!=]] azul de abajo a la derecha calcula la expresión, como en las otras páginas. Un grupo con los 20 sitios ocupados (como las letras griegas) no lo tiene; el = de las relaciones solo escribe el signo.
 :step: Mantén pulsado un signo para fijarlo en «Mis símbolos», el primer campo (mantenlo pulsado otra vez para quitarlo). Allí, tras los fijados, vienen los signos usados por última vez.
 :example: En el campo «Relaciones», toca ≤ → `x ≤ 3` queda escrito sin el teclado del teléfono
 :tip: Un nombre escrito muestra el signo entre las sugerencias: `leq` da ≤, `alpha` da α, `sum` da Σ, y también nombres en español como `raíz`. Al tocarlo, el signo ocupa el lugar del nombre.
@@ -508,6 +509,7 @@ Las constantes físicas son los valores de CODATA 2022 que trae el motor de cál
 :legend: 1 «?»: abre este manual en la herramienta; 2 Ejemplos: un toque los rellena; 3 Casillas: escribe los números (un número gris es un ejemplo); 4 Resultados: los botones bajo el principal lo guardan en el historial o lo copian, y un toque en cualquiera pone la expresión en el campo, guarda el resultado en el historial o lo copia; 5 Una línea de advertencia (herramientas de dinero o seguridad); 6 Una línea de explicación
 :step: Abre [[Tools]] desde ☰.
 :step: Escribe arriba lo que quieres hacer, como «préstamo», «tanque» o «media».
+:step: O toca un grupo en la fila que hay bajo la casilla: la lista va a ese grupo.
 :step: Toca la herramienta.
 :step: Toca un ejemplo o escribe los números. El resultado aparece al momento.
 :shot: tools | La pantalla de herramientas: la búsqueda y los grupos
@@ -688,8 +690,8 @@ Las fórmulas:
 ## shapes-3d | Sólidos y depósitos en 3D
 :pro:
 :what: La figura de [[Solids]] o [[Tanks]], con las medidas escritas, en 3D para girarla. Encima, en grande, el volumen y el área superficial de la herramienta (en un depósito, la cantidad de líquido y la capacidad).
-:step: En [[Solids]] o [[Tanks]] de las herramientas, elija una figura y escriba sus medidas.
-:step: Pulse [[!⟳ 3D]] arriba a la izquierda del dibujo (se lee como [[View in 3D]]). La figura crece en 3D.
+:step: En [[Solids]] o [[Tanks]] de las herramientas, elige una figura y escribe sus medidas.
+:step: Pulsa [[!⟳ 3D]] arriba a la izquierda del dibujo (se lee como [[View in 3D]]). La figura crece en 3D.
 :step: Gire en cualquier dirección con un dedo (también por encima y por debajo). Con dos dedos: pellizque para ampliar o reducir, deslícelos juntos para mover la imagen y gírelos para girarla en la pantalla. Un sólido de revolución muestra su corte con [[Cut in half]].
 :step: Con el botón del cubo elige al instante [[From the front]], [[From above]] o [[From the side]]. [[!⟲]] vuelve a la vista y el tamaño iniciales.
 :step: [[← Back to the shape]] vuelve a la herramienta con la misma figura y las mismas medidas.
@@ -796,6 +798,7 @@ Las fórmulas:
 :tip: Toca el nombre de una columna y luego [[See it in the statistics]]: los valores de la columna pasan a ser una columna de datos. [[Draw it in a graph (the number of each row and its value)]] los dibuja con el número de la fila en horizontal y el valor en vertical. Los dos usan los números sin su unidad.
 :tip: Una celda solo con palabras (el nombre de un artículo) no entra en los totales. Los valores en unidades distintas de la misma magnitud (3 kg y 500 g) se suman juntos.
 :tip: Una celda con una cifra que no se puede leer como valor («manzanas 2 uds.») tampoco entra en el total ni en la media.
+:tip: Una celda que solo tiene una fecha con puntos (22.12.2026), una versión (v2.2.1) o un comentario (# o //) tampoco entra en el total ni en la media.
 :tip: Una tabla copiada en una hoja de cálculo y pegada en una celda se reparte desde ahí hacia la derecha y hacia abajo; se añaden las filas y columnas que faltan (hasta 12 columnas). Pegada en la celda de arriba a la izquierda con una primera fila de encabezados (sin cifras), la tabla pasa a ser la pegada y su primera fila, los nombres de las columnas. Una columna de fórmula conserva su fórmula.
 :tip: Con valores de distinto tipo en una columna (3 kg y 2), el total y la media dicen «Hay valores con unidades distintas mezclados». La media de una columna de dinero tiene 2 decimales (≈ ¥346.67).
 :step: [[Save as CSV]] en [[More ▾]] guarda la tabla como archivo CSV (los números de fila, los nombres de las columnas, los valores, el total y la media). Un archivo CSV elegido con [[Open a file]] se puede leer [[As a table (the first row: the names of the columns)]].
@@ -818,6 +821,7 @@ Las fórmulas:
 :tip: Tienen deslizador las letras sueltas de a a z y de A a Z, salvo e, i, t, x, y y E, I, X, Y. Sus valores solo se usan en esta gráfica: en la calculadora a sigue siendo el área, c la velocidad de la luz y g el gramo. Una variable con un valor propio (como k := 2) conserva ese valor, y una letra usada como función, como f en f(x), no tiene deslizador. Separa la letra de x: `a x` o `a*x` (`ax` es un solo nombre).
 :tip: [[Calculus ▾]] da la derivada, tangentes, ceros y extremos.
 :tip: Toca un ejemplo bajo la gráfica para dibujarlo. Si la gráfica no se ve, la página vuelve a ella.
+:tip: Con el teléfono en horizontal, los campos y botones están a la izquierda y la gráfica a la derecha, así que ves las dos cosas a la vez. La gráfica 3D y el área y la longitud funcionan igual.
 
 ## area-length | Área y longitud
 :what: El área entre una curva y el eje x o entre dos curvas, y la longitud de una curva. Los extremos del intervalo se arrastran con el dedo.
@@ -858,7 +862,7 @@ Las fórmulas:
 :step: Escribe hasta cuatro funciones y los intervalos de x e y, y pulsa [[Draw]].
 :step: Gire en cualquier dirección con un dedo (también por encima y por debajo). Con dos dedos: pellizque para ampliar o reducir, deslícelos juntos para mover la imagen y gírelos para girarla en la pantalla.
 :step: Con el botón del cubo elige al instante [[From the front]], [[From above]] o [[From the side]]. [[!⟲]] vuelve a la vista y el tamaño iniciales.
-:step: [[See-through]] hace transparentes las superficies y los sólidos: se ven sus caras de atrás e interiores y dónde se cortan dos superficies, y los bordes se mantienen. El control deslizante de al lado ajusta la opacidad; si lo mueve con [[See-through]] desactivado, también lo activa (el interruptor de [[See-through]] pasa a activado). Pulse [[See-through]] otra vez para desactivarlo. Con dos cosas o más, los botones de debajo eligen cuáles son transparentes (por ejemplo, solo el [[Container]] de un depósito, con el [[Liquid]] opaco).
+:step: [[See-through]] hace transparentes las superficies y los sólidos: se ven sus caras de atrás e interiores y dónde se cortan dos superficies, y los bordes se mantienen. El control deslizante de al lado ajusta la opacidad; si lo mueves con [[See-through]] desactivado, también lo activa (el interruptor de [[See-through]] pasa a activado). Pulsa [[See-through]] otra vez para desactivarlo. Con dos cosas o más, los botones de debajo eligen cuáles son transparentes (por ejemplo, solo el [[Container]] de un depósito, con el [[Liquid]] opaco).
 :step: [[Box and axes]] oculta o muestra la caja con su cuadrícula y sus ejes.
 :shot: graph3d | La gráfica 3D (la esfera de ejemplo)
 :tip: El 3D se dibuja con la GPU del dispositivo (WebGL 2), con luz y sombras casi reales; los colores según la altura se mantienen. Si va lento, se dibuja algo más tosco mientras gira y nítido de nuevo al levantar el dedo.
@@ -1007,7 +1011,7 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 :what: Cada herramienta de TI tiene ejemplos para tocar, cuadros o líneas para tus propios valores, la respuesta con el procedimiento y un dibujo unido a la respuesta.
 :step: Abre [[Tools]] desde ☰ y elige una herramienta en [[IT and computing]] (o busca: «subred», «Huffman», «estado»).
 :step: Toca un ejemplo para verlo funcionar y luego escribe tus propios valores.
-:step: Una herramienta con varios cálculos tiene chips arriba (los modos): elige uno.
+:step: Una herramienta con varios cálculos tiene chips arriba (los modos): elige uno. Una herramienta con siete cálculos o más tiene arriba una sola casilla de selección: tócala para ver la lista.
 :step: Bajo la respuesta, [[Copy]], [[Keep in the history]] y [[To the notes]] la vuelven a usar; una tabla también tiene [[Copy as a table]], [[Into the notes as a table]] y [[Save as CSV]] (las dos últimas son funciones de QCalc Pro).
 :tip: Una línea guardada en el historial muestra la marca de la herramienta, lo escrito y la respuesta; al tocarla se abre la herramienta con la misma entrada.
 :tip: Tocar una parte de la respuesta resalta lo mismo en el dibujo y las tablas, y al revés. ▶ recorre una ejecución, un paso cada medio segundo.
@@ -1066,11 +1070,11 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 
 ## regex | Expresiones regulares
 :what: Prueba una expresión regular en cadenas, la lee parte por parte, busca y reemplaza, y la convierte en un AFN (Thompson), un AFD (subconjuntos), el AFD mínimo y de vuelta.
-:step: Abra [[Regular expressions: test, read and convert]] y escriba la expresión como la escriben los programas: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, lookahead y lookbehind (?= ) (?! ) (?<= ) (?<! ), retrorreferencias \1 \k<name>, (?> ) y a++. Los signos del examen | * + ? ( ) ε también se leen.
+:step: Abre [[Regular expressions: test, read and convert]] y escribe la expresión como la escriben los programas: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, lookahead y lookbehind (?= ) (?! ) (?<= ) (?<! ), retrorreferencias \1 \k<name>, (?> ) y a++. Los signos del examen | * + ? ( ) ε también se leen.
 :step: Elige «La cadena entera» o «Buscar en la cadena» y escribe las cadenas que probar, una por línea.
 :step: Cada línea muestra ✓ o ✗ con sus partes en colores; «Cómo se lee» explica cada parte.
 :example: Ejemplo de trabajo «Número de teléfono»: `0\d{1,4}-\d{1,4}-\d{4}` coincide con 03-1234-5678, 090-1234-5678 y 0120-12-3456, no con 03-1234-567 ni 3-1234-5678 (3 de 5 líneas).
-:tip: Los lookarounds, las retrorreferencias y (?> ) se comprueban con el RegExp del navegador (se detiene a los 2 segundos); no tienen autómata finito, y el diagrama dice por qué no se dibuja. La misma expresión se escribe para JavaScript, Python, Java y grep (grep -P si necesita lookarounds). Un toque en una línea la ejecuta en el autómata.
+:tip: Los lookarounds, las retrorreferencias y (?> ) se comprueban con el RegExp del navegador (se detiene a los 2 segundos); no tienen autómata finito, y el diagrama dice por qué no se dibuja. La misma expresión se escribe para JavaScript, Python, Java y grep (grep -P si necesitas lookarounds). Un toque en una línea la ejecuta en el autómata.
 :mistake: Lo que no se admite se dice («… no se admite»); nunca se lee con otro significado. Un espacio es un carácter que debe coincidir.
 
 ## machines | Máquinas secuenciales (Mealy, Moore)

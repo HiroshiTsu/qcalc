@@ -376,6 +376,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :what: Halaman tombol ≦∈α berisi tanda-tanda matematika menurut bidang: relasi (≤ ≠ ≈), himpunan (∈ ∪ ∩), logika (∧ ∨ ¬), kalkulus (∫ Σ lim), huruf Yunani, dan lainnya. Kamus di [[Learn: the math of each calculation]] menjelaskan untuk setiap tanda dari 183 tanda cara membacanya, artinya, dan cara QCalc menghitungnya.
 :step: Ketuk tab ≦∈α. ◀ dan ▶ pindah ke bidang sebelum dan sesudahnya; nama bidang membuka daftar semua bidang.
 :step: Ketuk sebuah tanda untuk mengetiknya. ∫, Σ, ∏, lim, dan d/dx membuka formulirnya, seperti di halaman [[Calculus]]; |x|, ⌊x⌋, dan ‖v‖ mengetik kedua tanda dengan kursor di antaranya.
+:tip: Tombol [[!=]] biru di kanan bawah menghitung ekspresi, seperti di halaman lain. Kelompok yang ke-20 tempatnya terisi (misalnya huruf Yunani) tidak memilikinya; tanda = pada kelompok relasi hanya mengetik tandanya.
 :step: Sentuh lama sebuah tanda untuk menyematkannya ke "Simbolku", bidang pertama (sentuh lama lagi untuk melepasnya). Di sana, tanda yang terakhir dipakai menyusul tanda yang disematkan.
 :example: Di bidang "Relasi", ketuk ≤ → `x ≤ 3` terketik tanpa papan ketik ponsel
 :tip: Nama yang diketik menampilkan tandanya di antara saran: `leq` memberi ≤, `alpha` memberi α, `sum` memberi Σ, juga nama dalam bahasa Indonesia seperti `akar`. Ketukan menaruh tanda di tempat nama itu.
@@ -508,6 +509,7 @@ Konstanta fisika adalah nilai CODATA 2022 yang tertanam di mesin hitung; tidak d
 :legend: 1 “?”: membuka panduan ini di bagian alat itu; 2 Contoh: satu ketukan mengisinya; 3 Kotak: ketik angkanya (angka abu-abu adalah contoh); 4 Hasil: tombol di bawah hasil utama menyimpannya di riwayat atau menyalinnya, dan ketukan pada hasil mana pun menaruh ekspresinya di kolom input, menyimpan hasilnya di riwayat, atau menyalinnya; 5 Satu baris peringatan (alat untuk uang atau keselamatan); 6 Satu baris penjelasan
 :step: Buka [[Tools]] dari ☰.
 :step: Ketik apa yang ingin Anda lakukan di kotak di atas, seperti “pinjaman”, “tangki”, atau “rata-rata”.
+:step: Atau ketuk sebuah kelompok di baris di bawah kotak: daftar pindah ke kelompok itu.
 :step: Ketuk alatnya.
 :step: Ketuk contoh atau ketik angkanya. Jawabannya langsung muncul.
 :shot: tools | Layar Alat: kotak pencarian dan kelompok alat
@@ -796,6 +798,7 @@ Rumus-rumusnya:
 :tip: Ketuk nama kolom, lalu [[See it in the statistics]]: nilai-nilai kolom menjadi satu kolom data. [[Draw it in a graph (the number of each row and its value)]] menggambarnya dengan nomor baris mendatar dan nilai tegak. Keduanya mengambil angka tanpa satuannya.
 :tip: Sel yang hanya berisi kata (nama barang) tidak ikut dijumlahkan. Nilai dengan satuan berbeda (3 kg dan 500 g) dari jenis yang sama dijumlahkan bersama.
 :tip: Sel dengan digit yang tidak bisa dibaca sebagai nilai (“apel 2 bh”) juga tidak ikut dalam total dan rata-rata.
+:tip: Sel yang hanya berisi tanggal dengan titik (22.12.2026), versi (v2.2.1), atau catatan (# atau //) juga tidak ikut dalam total dan rata-rata.
 :tip: Tabel yang disalin dari spreadsheet lalu ditempel ke satu sel masuk ke sel-sel dari situ ke kanan dan ke bawah; baris dan kolom yang kurang ditambahkan (sampai 12 kolom). Jika ditempel ke sel kiri atas dengan baris pertama berisi judul (tanpa digit), tabel menjadi tabel yang ditempel, dengan baris pertamanya sebagai nama kolom. Kolom rumus tetap memakai rumusnya.
 :tip: Nilai dengan jenis berbeda dalam satu kolom (3 kg dan 2) membuat total dan rata-rata menampilkan “Nilai dengan satuan berbeda tercampur”. Rata-rata kolom uang punya 2 desimal (≈ ¥346,67).
 :step: [[Save as CSV]] di bawah [[More ▾]] menyimpan tabel sebagai file CSV (nomor baris, nama kolom, nilai, total, dan rata-rata). File CSV yang dipilih dengan [[Open a file]] bisa dibaca [[As a table (the first row: the names of the columns)]].
@@ -818,6 +821,7 @@ Rumus-rumusnya:
 :tip: Huruf yang mendapat penggeser adalah a sampai z dan A sampai Z, satu huruf masing-masing, kecuali e, i, t, x, y dan E, I, X, Y. Nilainya hanya berlaku di grafik ini: di kalkulator, a tetap are, c kecepatan cahaya, dan g gram. Variabel dengan nilai Anda sendiri (seperti k := 2) tetap memakai nilai itu, dan huruf yang dipakai sebagai fungsi, seperti f pada f(x), tidak mendapat penggeser. Tulis huruf terpisah dari x: `a x` atau `a*x` (`ax` adalah satu nama).
 :tip: [[Calculus ▾]] memberikan turunan, garis singgung, titik nol, dan titik ekstrem.
 :tip: Ketuk contoh di bawah grafik untuk menggambarnya. Jika grafik tidak terlihat, halaman kembali naik ke grafik.
+:tip: Saat ponsel dimiringkan mendatar, kolom isian dan tombol ada di kiri dan grafik di kanan, sehingga keduanya terlihat. Grafik 3D serta luas dan panjang juga begitu.
 
 ## area-length | Luas dan panjang
 :what: Luas antara kurva dan sumbu x atau antara dua kurva, serta panjang kurva. Seret ujung-ujung rentang dengan jari.
@@ -1007,7 +1011,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :what: Setiap alat TI punya contoh untuk diketuk, kotak atau baris untuk mengetik nilai Anda sendiri, jawaban beserta pengerjaannya, dan diagram yang terhubung ke jawaban.
 :step: Buka [[Tools]] dari ☰ dan pilih alat di bawah TI dan komputasi (atau cari: “subnet”, “Huffman”, “keadaan”).
 :step: Ketuk contoh di bawah “Coba:” untuk melihat cara kerjanya, lalu ketik nilai Anda sendiri.
-:step: Alat yang punya beberapa perhitungan memiliki chip di atas (mode): pilih salah satu.
+:step: Alat yang punya beberapa perhitungan memiliki chip di atas (mode): pilih salah satu. Alat yang punya tujuh perhitungan atau lebih memakai satu kotak pilihan di atas: ketuk untuk melihat daftarnya.
 :step: Di bawah jawaban, [[Copy]], [[Keep in the history]], dan [[To the notes]] memakainya lagi; tabel juga punya [[Copy as a table]], [[Into the notes as a table]], dan [[Save as CSV]] (dua yang terakhir adalah fitur QCalc Pro).
 :tip: Baris yang disimpan di riwayat menampilkan tanda alatnya, yang Anda ketik, dan jawabannya; ketukan padanya membuka alat itu lagi dengan masukan yang sama.
 :tip: Ketukan pada bagian jawaban menyorot hal yang sama di diagram dan tabel, dan sebaliknya. ▶ menjalankan proses satu langkah setiap setengah detik.
