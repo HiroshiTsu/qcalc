@@ -139,7 +139,7 @@
   // The moving picture of the 3D graph: GIF_FRAMES frames drawn one after another (the angle of the solid
   // turning into being, or the turn of the graph), each scaled to at most GIF_W pixels wide; made smaller
   // when the file would be over 2 MB. A data URL, or null.
-  async function gif3d() { // await-ok: the 3D view is held for the capture and given back at its end
+  async function gif3d() { // await-ok(1): the 3D view is held for the capture and given back at its end
     const c = Q3.canvas;
     if (!c || !Q3.data || Q3.gifBusy) return null;
     Q3.gifBusy = true;
