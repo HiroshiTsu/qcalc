@@ -6,6 +6,8 @@
 //   FN-03  the guard: every value the page keeps after an await in a store of its own (store.set(key, value), store[key] = value) is in the list
 //          KEPT below, with what happens to an answer that did not come. A new one stops here until its reason is written
 //   FN-04  the guard finds one put in
+//   FN-05  the guard: "done" is not set to true by itself after an await (x.done = true: the lines of the notes kept an answer that did not come,
+//          FK-a). Other ways of keeping one in a part of an object are not seen here
 // (the steps and the tables of the notes, PG-2 and PG-3, on the page with the app's engine: tests/ui/test-failed-kept221.js)
 // The engine is a stand-in (tests/lib/page-vm.cjs).
 // node --test tests/refactor/failed-not-kept-221.cjs, on another tree: node tests/refactor/failed-not-kept-221.cjs <tree>
@@ -107,4 +109,30 @@ test('FN-04 the guard finds a store put in', () => {
   assert.deepEqual(f('o[k] = await ask(k);'), ['0999 o']);
   assert.deepEqual(f('c.set(k, 1); await ask(k);'), []);
   assert.deepEqual(f('const own = {}; const r = await ask(k); own[k] = r;'), []);
+});
+function doneAfterWait(parts) {
+  const text = parts.map((f) => f[1]).join(''), src = ts.createSourceFile('app.js', text, ts.ScriptTarget.Latest, true), out = [];
+  const visit = (n) => {
+    if (ts.isFunctionLike(n) && n.body && (n.modifiers || []).some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)) {
+      const waits = [], sets = [];
+      const walk = (m) => {
+        if (ts.isFunctionLike(m)) return;
+        if (ts.isAwaitExpression(m)) waits.push(m.pos);
+        if (ts.isBinaryExpression(m) && m.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isPropertyAccessExpression(m.left) && m.left.name.text === 'done' && m.right.kind === ts.SyntaxKind.TrueKeyword) sets.push(m);
+        ts.forEachChild(m, walk);
+      };
+      walk(n.body);
+      for (const m of sets) if (waits.some((p) => p < m.pos)) out.push(text.slice(text.lastIndexOf('\n', m.getStart()) + 1, text.indexOf('\n', m.getStart())).trim());
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(src);
+  return out;
+}
+test('FN-05 nothing is marked done after a wait without a look at the answer', () => {
+  assert.deepEqual(doneAfterWait(files), []);
+  const f = (body) => doneAfterWait([['0999-x.js', 'async function f(c) {\n' + body + '\n}\n']]).length;
+  assert.equal(f('const r = await ask(); c.done = true;'), 1);
+  assert.equal(f('const r = await ask(); c.done = r.ok;'), 0);
+  assert.equal(f('c.done = true; await ask();'), 0);
 });

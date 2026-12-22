@@ -4,6 +4,8 @@
 //   FK02 (PG-3) a table of the notes: the engine stopped while a cell was worked out: worked out again with the table (until then the error stayed
 //        in the cell, and the total left it out)
 //   FK03 (PG-3) a cell that takes too long is asked twice, not at every change of the table
+//   FK04 (FK-a) the lines of the notes: the engine stopped while the first line was worked out; another line changed: the first, and the line that
+//        uses it, have their answers (until then the error stayed). A line that takes too long is asked twice, then kept
 //   FK-- no page errors
 // Usage: node test-failed-kept221.js <url>
 const { chromium } = require('playwright');
@@ -30,7 +32,7 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
   await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 60000 });
   await sleep(600);
   // the engine as seen by the page: the answers to the expressions of __fail are taken away (mode 'stop': stopped; 'slow': too long)
-  await page.evaluate(() => {
+  const hook = () => {
     const N = window.QalcNative || window.QalcDev, send = N.send.bind(N);
     window.__fail = null; window.__asked = [];
     N.send = (line) => {
@@ -41,7 +43,9 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
       if (F && o && o.cmd === 'calc' && o.expr === F.expr) { setTimeout(() => window.QalcBridge.receiveText(JSON.stringify(F.mode === 'stop' ? { id: o.id, ok: false, code: 'cancelled', error: 'The calculation was stopped' } : { id: o.id, ok: true, timeout: true, result: '', messages: [] })), 5); return; }
       send(line);
     };
-  });
+  };
+  await page.evaluate(hook);
+
   // ---- FK01
   await page.evaluate(() => { const f = document.getElementById('expr'); f.value = 'x^2 − 5x + 6 = 0'; f.dispatchEvent(new Event('input', { bubbles: true })); });
   await sleep(400);
@@ -77,6 +81,23 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
   await type('3', '4'); await type('12', '13'); await type('13', '14'); await type('14', '15');
   const n = await page.evaluate(() => window.__asked.filter((e) => e === '(4) + (2)').length);
   check('FK03', 'a sum that takes too long: asked twice, then kept', n === 2, n);
+  // ---- FK04: a new memo of lines, in the page's storage, the page loaded again
+  await page.evaluate(() => { window.qalcPause(); localStorage.setItem('qalc.notes', JSON.stringify({ cur: 0, memos: [{ title: 'L', lines: ['11.25 + 1', '22.5 + 2', '#1 × 2'] }] })); });
+  await page.reload();
+  await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 60000 });
+  await page.evaluate(hook);
+  await page.evaluate(() => { window.__fail = { expr: '11.25 + 1', mode: 'stop' }; });
+  await page.evaluate(async () => { window.qalcOpen('tools'); await new Promise((r) => setTimeout(r, 700)); document.querySelector('.panel.open .tool-row[data-tool="memo"]').click(); });
+  await sleep(2500);
+  const lines = () => page.evaluate(() => Array.from(Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('.note-res')).map((x) => x.textContent));
+  const l1 = await lines();
+  await page.evaluate(() => { window.__fail = null; });
+  await type('22.5 + 2', '22.5 + 3');
+  const l2 = await lines();
+  await page.evaluate(() => { window.__fail = { expr: '7.5 + 1', mode: 'slow' }; window.__asked = []; });
+  await type('11.25 + 1', '7.5 + 1'); await type('22.5 + 3', '22.5 + 4'); await type('22.5 + 4', '22.5 + 5'); await type('22.5 + 5', '22.5 + 6');
+  const slow = await page.evaluate(() => window.__asked.filter((e) => e === '7.5 + 1').length);
+  check('FK04', 'the lines: asked again after the engine stopped; too long: asked twice', /stopped/.test(l1[0]) && /12\.25/.test(l2[0]) && /24\.5/.test(l2[2]) && slow === 2, { l1, l2, slow });
   check('FK--', 'no page errors', errors.length === 0, errors);
   await browser.close();
   console.log(passed + ' passed, ' + failed + ' failed');
