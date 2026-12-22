@@ -188,8 +188,8 @@
         case '∞': return { t: 'inf', tk };
         case '□': return { t: 'hole', tk };
         // ((2.2.1, MV-2) in an exponent the sign takes no factor after it: 10^-3 m is 10⁻³ · m for the engine; it was drawn 10^(−3 m))
-        case '−': return { t: 'neg', e: expr(Math.max(22, rbp), tight, root), tk };
-        case '+': return { t: 'pos', e: expr(Math.max(22, rbp), tight, root), tk };
+        // (wide: that of what the sign is before, as without it: -2 x/3 x is (-2 x)/(3 x) for the engine; it was drawn (-2x/3) · x (2.2.1, RD-3))
+        case '−': case '+': { const e = expr(Math.max(22, rbp), tight, root); return { t: tk.v === '+' ? 'pos' : 'neg', e, tk, wide: !!e.wide }; }
         case ')': case ',': case ';': case ']': p--; return { t: 'hole' };
       }
       throw new Error('primary');
