@@ -36,6 +36,7 @@ export const CALLS: { readonly [name: string]: Failure } = Object.freeze({
   setLang: quiet('the page keeps the language itself'),
   // the screen, and what the phone is
   setBarColors: quiet('a colour'), setAppearance: quiet('a colour'), pageReady: quiet('PageQueue.waited gives what waits after 15 s'),
+  clipState: value('empty: nothing is offered'), clipText: value('empty: the page says that there is nothing to paste'),
   appInfo: value('what could be read'), techInfo: value('what could be read'), installTime: value('0: not known'),
   // QCalc Pro and the review
   proInfo: value('billing none'), buyPro: say, restorePro: say, refreshPro: quiet('asked by the page itself; the state stays'),

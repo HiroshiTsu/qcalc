@@ -1192,7 +1192,7 @@
       loadCatalog('units').then(() => {
         msg.textContent = ''; // await-ok: the converter's own message, when the units have come
         // (the pane: money right after length, the two used most in sight without scrolling)
-        for (const [k, name] of pane ? CONV_KINDS().sort((x, y) => (y[0] === 'Length') - (x[0] === 'Length') || (y[0] === 'Currency') - (x[0] === 'Currency')) : CONV_KINDS()) {
+        for (const [k, name] of pane ? CONV_KINDS().sort((x, y) => { const at = (k) => (k === 'Length' ? 0 : k === 'Currency' ? 1 : 2); return at(x[0]) - at(y[0]); }) : CONV_KINDS()) {
           if (k !== 'fuel' && !unitsOf(k).length) continue;
           kinds.insertBefore(tapButton({ class: 'geo-chip', 'data-kind': k, 'aria-pressed': 'false', text: name }, () => { setKind(k); C.from = C.at = 'a'; choose(); convert(); }), pane ? other : null);
         }

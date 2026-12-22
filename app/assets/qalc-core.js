@@ -2407,6 +2407,7 @@ const CALLS = Object.freeze({
     startLang: value('en'), deviceLocale: value('empty: the locale of the page'), deviceLang: value('en'), setLangAuto: value('en'),
     setLang: quiet('the page keeps the language itself'),
     setBarColors: quiet('a colour'), setAppearance: quiet('a colour'), pageReady: quiet('PageQueue.waited gives what waits after 15 s'),
+    clipState: value('empty: nothing is offered'), clipText: value('empty: the page says that there is nothing to paste'),
     appInfo: value('what could be read'), techInfo: value('what could be read'), installTime: value('0: not known'),
     proInfo: value('billing none'), buyPro: say, restorePro: say, refreshPro: quiet('asked by the page itself; the state stays'),
     setTestPro: quiet('a test build only'), reviewAvailable: value('false'), requestReview: quiet('Google Play decides whether its sheet is shown'),

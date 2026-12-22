@@ -41,7 +41,7 @@ const chips = (p) => p.evaluate(() => Array.from(document.querySelectorAll('.bar
     const H = await open(b, BASE, C, { w: 360, h: 740, lang, store: { 'lists.tab': 'functions' } }), p = H.page;
     await p.evaluate(async () => { document.getElementById('btn-menu').click(); await new Promise((r) => setTimeout(r, 400)); document.querySelector('#drawer [data-menu="lists"]').click(); });
     await p.waitForSelector('.panel.open .item', { timeout: 20000 });
-    const rows = () => p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .item')).map((x) => { const t = x.querySelector('.t'), j = t.querySelector('.ja'); return { fn: x.querySelector('.n').textContent.split('(')[0], first: t.firstChild.textContent, second: j ? j.textContent : null }; }));
+    const rows = () => p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .item')).map((x) => { const t = x.querySelector('.t'), j = t.querySelector('.ja'); return { fn: x.querySelector('.n').textContent.split('(')[0], first: t.firstChild.textContent.trim(), second: j ? j.textContent : null }; }));
     const all = await rows(), g = all.find((x) => x.fn === 'gcd'), a2 = all.find((x) => x.fn === 'accrintm');
     C.check('U301', lang, !!g && g.first === name && g.second === en && !!a2 && /^Accrued interest/.test(a2.first) && a2.second === null, { g, a2 });
     await p.fill('.panel.open input.search', word); await sleep(700);

@@ -31,6 +31,10 @@ const now = (p) => p.evaluate(() => (Array.from(document.querySelectorAll('.kmod
 const field = (p) => p.evaluate(() => document.getElementById('expr').value);
 const conv = (p) => p.evaluate(() => { const c = document.getElementById('convpane'); const [a, b] = c.querySelectorAll('.cp-row input'), [ua, ub] = c.querySelectorAll('.cp-row select'); return { seen: c.offsetHeight > 0, entry: document.querySelector('.entry').offsetHeight, a: a.value, b: b.value, ua: ua.value, ub: ub.value, msg: c.querySelector('.geo-msg').textContent }; });
 const ready = (p) => p.waitForFunction(() => document.querySelectorAll('#convpane .geo-chip').length > 5, null, { timeout: 30000 });
+// (until the engine has answered the pane, not a fixed time: both boxes filled or both empty, or a message)
+const settled = async (p, ms) => { await sleep(ms); await p.waitForFunction(() => { const c = document.getElementById('convpane'), [a, b] = Array.from(c.querySelectorAll('.cp-row input'), (x) => !!x.value); return a === b || !!c.querySelector('.geo-msg').textContent; }, null, { timeout: 30000 }).catch(() => {}); };
+// (until the history has n lines)
+const rows = (p, n) => p.waitForFunction((n) => Array.from(document.querySelectorAll('#history > .h-item')).filter((x) => x.offsetHeight).length >= n, n, { timeout: 30000 }).catch(() => {}).then(() => sleep(300));
 const hist = (p) => p.evaluate(() => Array.from(document.querySelectorAll('#history > .h-item')).filter((x) => x.offsetHeight).map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
 const last = async (p) => { const h = await hist(p); return (h[h.length - 1] || '').replace(/[\u2009\u202f]|(?<=\.\d+) (?=\d)/g, ''); };
 const high = (p) => p.evaluate(() => document.getElementById('history').clientHeight);
@@ -56,6 +60,9 @@ const touch = (p, sel) => p.evaluate((sel) => Array.from(document.querySelectorA
     const H2 = await open(b, BASE, C, { w: 360, h: 740, lang: 'ja', store: { keymode: 'x<y', settings: { angle: 'deg' }, touched: { angle: true } } });
     C.check('U101c', 'a device in use, and a choice that is none: Functions', await now(H2.page) === 'func', await now(H2.page));
     await H2.ctx.close();
+    const H3 = await open(b, BASE, C, { w: 360, h: 740, lang: 'ja', store: { settings: { angle: 'deg' }, touched: { angle: true }, draft: { expr: '1+2' } } });
+    C.check('U101d', 'what 2.2.0 kept, with no choice in it: Functions, all three can be chosen', await now(H3.page) === 'func' && (await mode(H3.page, 'conv'), await now(H3.page)) !== 'func', await now(H3.page));
+    await H3.ctx.close();
   }
   {
     const H = await open(b, BASE, C, { w: 360, h: 740, lang: 'ja' }), p = H.page;
@@ -87,41 +94,41 @@ const touch = (p, sel) => p.evaluate((sel) => Array.from(document.querySelectorA
   {
     const H = await open(b, BASE, C, { w: 360, h: 740, lang: 'ja' }), p = H.page;
     await H.calc('30×12');
-    await mode(p, 'conv'); await ready(p); await sleep(900);
-    const s0 = await conv(p); await keys(p, '1 0 0'); await sleep(900); const s1 = await conv(p);
+    await mode(p, 'conv'); await ready(p); await settled(p, 900);
+    const s0 = await conv(p); await keys(p, '1 0 0'); await settled(p, 900); const s1 = await conv(p);
     C.check('U105', 'km to mi: 100 takes the place of 1', s0.seen && s0.entry === 0 && s1.a === '100' && /^62\.137119/.test(s1.b) && s1.ua === 'kilometer' === (s1.ua === 'kilometer') && (await hist(p)).some((x) => /360/.test(x)), { s0, s1 });
-    const kind = async (k) => { await p.evaluate((k) => document.querySelector('#convpane [data-kind="' + k + '"]').click(), k); await sleep(900); };
-    await key(p, '='); await sleep(1500); const h1 = await last(p);
+    const kind = async (k) => { await p.evaluate((k) => document.querySelector('#convpane [data-kind="' + k + '"]').click(), k); await settled(p, 900); };
+    await settled(p, 0); await key(p, '='); await rows(p, 1); const h1 = await last(p);
     C.check('U106', '= keeps it', /100 km/.test(h1) && /62\.137119/.test(h1), h1);
-    await keys(p, '× 2'); await sleep(900); const s2 = await conv(p); await keys(p, '5'); await sleep(900);
+    await keys(p, '× 2'); await settled(p, 900); const s2 = await conv(p); await keys(p, '5'); await sleep(900);
     C.check('U105b', 'an operator goes on from the value', s2.a === '100×2' && /^124\.27/.test(s2.b), s2);
-    await kind('Temperature'); await keys(p, '− 4 0'); await sleep(900); const t1 = await conv(p);
+    await kind('Temperature'); await keys(p, '− 4 0'); await settled(p, 900); const t1 = await conv(p);
     C.check('U105c', '−40 °C = −40 °F', t1.a === '−40' && /^[−-]40$/.test(t1.b), t1);
-    await kind('Area'); await keys(p, '3 3'); await sleep(900); const t2 = await conv(p);
+    await kind('Area'); await keys(p, '3 3'); await settled(p, 900); const t2 = await conv(p);
     C.check('U105d', '33 m² in 坪', /^9\.98/.test(t2.b), t2);
-    await kind('Currency'); await keys(p, '1 0 0 0'); await sleep(1200); const t3 = await conv(p), rates = await p.evaluate(() => document.querySelector('#convpane .conv-rates').innerText);
+    await kind('Currency'); await keys(p, '1 0 0 0'); await settled(p, 1200); const t3 = await conv(p), rates = await p.evaluate(() => document.querySelector('#convpane .conv-rates').innerText);
     C.check('U105e', 'money, and the day of the rates', /^[\d.,]+$/.test(t3.b) && !t3.msg && /\d{4}/.test(rates), { t3, rates });
-    await kind('Length'); await p.click('#convpane .cp-row:nth-child(2) input'); await sleep(200); await keys(p, '1 0'); await sleep(900); const t4 = await conv(p);
+    await kind('Length'); await p.click('#convpane .cp-row:nth-child(2) input'); await sleep(200); await keys(p, '1 0'); await settled(p, 900); const t4 = await conv(p);
     C.check('U106b', 'typed in the second box: 10 mi = 16.09344 km', t4.b === '10' && t4.a === '16.09344', t4);
-    await p.click('#convpane .conv-swap'); await sleep(900); const t5 = await conv(p);
+    await p.click('#convpane .conv-swap'); await settled(p, 900); const t5 = await conv(p);
     C.check('U106c', '⇅', t5.a === '10' && t5.b === '16.09344' && t5.ua === t4.ub, t5);
-    await keys(p, '1 ÷ 0'); await sleep(900); const t6 = await conv(p), n = (await hist(p)).length; await key(p, '='); await sleep(1200);
+    await keys(p, '1 ÷ 0'); await settled(p, 900); const t6 = await conv(p), n = (await hist(p)).length; await key(p, '='); await sleep(1200);
     C.check('U106d', '1 ÷ 0: said, nothing kept', !!t6.msg && t6.b === '' && (await hist(p)).length === n, t6);
-    await key(p, 'AC'); await sleep(600); await key(p, '='); await sleep(900); const t7 = await conv(p); await key(p, '7'); await sleep(1200);
+    await key(p, 'AC'); await sleep(600); await key(p, '='); await settled(p, 900); const t7 = await conv(p); await key(p, '7'); await sleep(1200);
     C.check('U106e', 'empty, =, then 7: nothing kept by itself', t7.a === '' && t7.b === '' && (await hist(p)).length === n, t7);
     // = right after a digit, and the whole value of the line
-    await key(p, '='); await sleep(1500); const h2 = await last(p), no = (/#?(\d+)/.exec(h2) || [])[1]; await mode(p, 'func');
+    await key(p, '='); await rows(p, n + 1); const h2 = await last(p), no = (/#?(\d+)/.exec(h2) || [])[1]; await mode(p, 'func');
     const r = await p.evaluate(() => { const h = JSON.parse(localStorage.getItem('qalc.history').replace(/^[^[]*/, '')); return h[h.length - 1]; });
     C.check('U106f', '= at once after the digit; the line has the whole value', /7 mi/.test(h2) && /11\.265408/.test(h2) && /11\.265408/.test(String(r.input || r.result)), { h2, no, r });
     await H.ctx.close();
   }
   {
     const D = await open(b, BASE, C, { w: 360, h: 740, lang: 'de', numfmt: 'comma' }), p = D.page;
-    await mode(p, 'conv'); await ready(p); await sleep(700);
+    await mode(p, 'conv'); await ready(p); await settled(p, 700);
     await p.evaluate(() => { const s = document.querySelectorAll('#convpane .cp-row select'); s[1].value = Array.from(s[1].options).find((o) => /^m /.test(o.text)).value; s[1].dispatchEvent(new Event('change')); });
-    await keys(p, '1 , 5'); await sleep(900); const s1 = await conv(p);
+    await keys(p, '1 , 5'); await settled(p, 900); const s1 = await conv(p);
     const v = '1,' + '1234567890'.repeat(6); await key(p, 'AC'); for (const c of v) await key(p, c); await sleep(1500);
-    const s2 = await conv(p); await key(p, '='); await sleep(1800);
+    const s2 = await conv(p); await key(p, '='); await rows(p, 1); await sleep(900);
     const r = await p.evaluate(() => { const h = JSON.parse(localStorage.getItem('qalc.history').replace(/^[^[]*/, '')); return h[h.length - 1]; });
     C.check('U107', '1,5 km = 1 500 m; 60 decimals as typed', /^1[.\s\u202f]?500$/.test(s1.b) && s2.a === v && String(r.expr).indexOf('1.' + '1234567890'.repeat(6)) === 0, { s1, a: s2.a.length, r });
     C.check('U107b', 'its value has every digit', String(r.input || r.result).replace(/[^\d]/g, '').indexOf('1123456789012345678901234567890123456789012345678901234567890'.slice(0, 40)) === 0, r.input || r.result);
@@ -179,17 +186,17 @@ const touch = (p, sel) => p.evaluate((sel) => Array.from(document.querySelectorA
   {
     const H = await open(b, BASE, C, { w: 360, h: 740, lang: 'en', store: { settings: { rpn: true } } }), p = H.page;
     await mode(p, 'easy'); const k1 = await p.evaluate(() => document.querySelector('#grid button:last-child').textContent);
-    await mode(p, 'conv'); await ready(p); await sleep(600); const k2 = await p.evaluate(() => document.querySelector('#grid button:last-child').textContent);
-    await keys(p, '2 × 3 ='); await sleep(1500); const l = await last(p);
+    await mode(p, 'conv'); await ready(p); await settled(p, 600); const k2 = await p.evaluate(() => document.querySelector('#grid button:last-child').textContent);
+    await keys(p, '2 × 3 ='); await rows(p, 1); const l = await last(p);
     C.check('U112', 'RPN', k1 === 'ENTER' && k2 === '=' && /3\.728/.test(l), { k1, k2, l });
     await H.ctx.close();
   }
   {
     const H = await open(b, BASE, C, { w: 360, h: 740, lang: 'en' }), p = H.page;
-    await mode(p, 'conv'); await ready(p); await sleep(1200);
+    await mode(p, 'conv'); await ready(p); await settled(p, 1200);
     // (the answer of 5 held back until after 8 and = : 8 is kept, not 5)
     await p.evaluate(() => { const s = document.querySelectorAll('#convpane .cp-row input')[0], k = (t) => Array.from(document.querySelectorAll('#grid button')).find((x) => x.textContent.trim() === t).click(); k('5'); return new Promise((r) => setTimeout(() => { k('AC'); k('8'); k('='); r(s.value); }, 170)); });
-    await sleep(2500); const h = await hist(p);
+    await sleep(2500); await rows(p, 1); const h = await hist(p);
     C.check('U113', '= while the answer before is on its way', h.length === 1 && /8 km/.test(h[0]) && /4\.970/.test(h[0]), h);
     await H.ctx.close();
   }

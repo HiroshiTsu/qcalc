@@ -12322,7 +12322,7 @@
     // ((2.3.0, D-122, proposal 3) the name in the user's language first and bold, the engine's English one after it, smaller)
     const own1 = it._own || '', en = it.title || it.name;
     const row = el('div', { class: 'item' }, el('div', { class: 'row1' },
-      el('div', { class: 't' }, own1 || en, own1 && own1 !== en && en.indexOf(own1) < 0 ? el('span', { class: 'ja', lang: 'en', text: en }) : null), acts));
+      el('div', { class: 't' }, ...(own1 && own1 !== en && en.indexOf(own1) < 0 ? [own1 + ' ', el('span', { class: 'ja', lang: 'en', text: en })] : [own1 || en])), acts));
     // ((1.18.0, ⑥) 📖: the card of the function (its own, or one made from the list), of converting units, of the constant)
     acts.append(el('button', { class: 'btn learn-btn', text: '📖', title: tr('t.the-math-of-this.657902', 'The math of this', 'この計算の数学'), 'aria-label': trf('t.the-math-of-this.94e06d', 'The math of this: {0}', 'この計算の数学：{0}', it.title || it.name), onclick: (e) => {
       e.stopPropagation();
@@ -31597,7 +31597,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       loadCatalog('units').then(() => {
         msg.textContent = ''; // await-ok: the converter's own message, when the units have come
         // (the pane: money right after length, the two used most in sight without scrolling)
-        for (const [k, name] of pane ? CONV_KINDS().sort((x, y) => (y[0] === 'Length') - (x[0] === 'Length') || (y[0] === 'Currency') - (x[0] === 'Currency')) : CONV_KINDS()) {
+        for (const [k, name] of pane ? CONV_KINDS().sort((x, y) => { const at = (k) => (k === 'Length' ? 0 : k === 'Currency' ? 1 : 2); return at(x[0]) - at(y[0]); }) : CONV_KINDS()) {
           if (k !== 'fuel' && !unitsOf(k).length) continue;
           kinds.insertBefore(tapButton({ class: 'geo-chip', 'data-kind': k, 'aria-pressed': 'false', text: name }, () => { setKind(k); C.from = C.at = 'a'; choose(); convert(); }), pane ? other : null);
         }

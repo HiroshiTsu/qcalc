@@ -117,6 +117,7 @@
   "line.shownHow": {"kept":"text","since":"2.2.0"},
   "line.round": {"kept":"data","since":"2.2.0"},
   "line.formula": {"kept":"flag","since":"2.2.0"},
+  "qalc.keymode": {"kept":"text","since":"2.3.0","old":"tests/ui/test-ui230-modes.js U101d"},
   "line.uses": {"kept":"data","since":"2.2.1","old":"tests/ui/test-engineuses221.js EU06"},
   "line.n": {"kept":"count","since":"2.2.0"},
   "line.t": {"kept":"count","since":"2.2.0"},

@@ -598,7 +598,7 @@ html.big-keys #expr::placeholder { font-size: .8em; }
 }
 .item .row1 { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; } /* ((2.2.1, UI-10) the buttons under a name with no room beside them: "Einfügen" was off the screen at 360 px, and the whole list slid sideways) */
 .item .t { font-weight: 600; flex: 1 1 88px; min-width: 0; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; font-size: 15px; }
-.item .t .ja { font-weight: 500; font-size: 13.5px; color: var(--muted); margin-left: 8px; }
+.item .t .ja { font-weight: 500; font-size: 13.5px; color: var(--muted); margin-left: 4px; }
 .item .n { font-family: ui-monospace, "Roboto Mono", "Noto Sans Mono", monospace; font-size: 13px; color: var(--accent); margin-top: 3px; overflow-wrap: anywhere; } /* ((2.2.1, UL-05) the names of the arguments whole: it broke them anywhere, "Annu" / "al rate") */
 .item .c { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 .item .d {
