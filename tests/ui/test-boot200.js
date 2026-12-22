@@ -123,7 +123,8 @@ async function open(browser, o) {
   await D.page.evaluate(() => { const f = document.getElementById('expr'); f.value = '2'; f.dispatchEvent(new Event('input', { bubbles: true })); });
   await D.calc('2'); await D.calc('3');
   await D.page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === '×'); k.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); k.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); });
-  await sleep(1800);
+  // (until 6 is there, 20 s at most: it took 2 s at times, and 1.8 s were waited)
+  await D.page.waitForFunction(() => /"6"/.test(localStorage.getItem('qalc.rpn') || ''), null, { timeout: 20000 }).catch(() => {});
   const st6 = await D.page.evaluate(() => (JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.rpn')) || '{"stack":[]}').stack || []).map((x) => x.v));
   check('BT06', 'RPN after a line of three sums: 2 ENTER 3 ENTER × → 6 on the stack', s6 && st6[st6.length - 1] === '6', { s6, st6 });
   await D.ctx.close();
