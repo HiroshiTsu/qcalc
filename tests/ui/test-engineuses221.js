@@ -20,6 +20,13 @@
 //   EU08 the question is asked with the line's settings (opts), as its calculation (T2b-5)
 //   EU09 a line whose question has not been answered yet when a line above it is edited: asked then, and worked out again (71). Until
 //        the fix read by the core alone (51) (T2b-3)
+//   (T2b-6, the reviewer 12-22 09:14) an old history (ub := 10, bq := 3, bqub + 0, no uses), line 2 edited to bq := 5; while = waits for
+//   the engine's answer about the line below:
+//   EU11 99+1 typed in the field: it stays there, no question comes, the lines stay 3 and 30, and bq is still 3 in the engine
+//   EU12 Cancel: no question about the lines below, the lines and bq stay
+//   EU13 line 1 deleted: nothing changed (3, 30), the line is still edited with bq := 5 in the field, and = again then works (5, 50)
+//   Until the fix the text typed was emptied (EU11), the question came after Cancel and its answer edited the line (EU12), and a line
+//   above deleted meanwhile was not looked at (EU13)
 //   EU10 a line edited into ansπ: its ans is the line above it (6π, so 6π²), not the engine's ans of now; ans + 0 stays the newest line
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-engineuses221.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -134,6 +141,55 @@ const sorted = (o) => JSON.stringify(o && typeof o === 'object' ? Object.keys(o)
     const u7 = (l7[4] && l7[4].uses) || {};
     C.check('EU07', 'a question that failed (no reply) is asked again: ubbq + 2 then has the engine\'s answer (ub and bq)', ['ub', 'bq'].every((n) => (u7.names || []).indexOf(n) >= 0), { afterFail: failed && failed.uses, lines: l7.map((h) => [h.expr, h.uses]) });
     await B.ctx.close();
+
+    // (T2b-6) what happens while = waits for the engine's answer about a line below
+    for (const [id, what] of [['EU11', 'typed'], ['EU12', 'cancel'], ['EU13', 'deleted']]) {
+      const D = await open(browser, BASE, C, {});
+      for (const e of ['ub := 10', 'bq := 3', 'bqub + 0']) await D.calc(e);
+      await answered(D, 3);
+      await D.page.evaluate(() => { const t = localStorage.getItem('qalc.history'), pre = t.charCodeAt(0) === 1 ? t.slice(0, t.indexOf('\u0001', 2) + 1) : '', l = JSON.parse(t.slice(pre.length)); l.forEach((h) => delete h.uses); localStorage.setItem('qalc.history', pre + JSON.stringify(l)); });
+      await D.page.reload();
+      await sleep(6000);
+      await watchUses(D);
+      await D.page.evaluate(() => { window.__holdUses = true; });
+      const line = (await D.page.evaluateHandle(() => { const it = Array.from(document.querySelectorAll('.h-item')).find((x) => x._h && x._h.n === 2); return it && it.querySelector('.h-expr'); })).asElement();
+      await line.scrollIntoViewIfNeeded(); await line.click(); await sleep(800);
+      const type = (t) => D.page.evaluate((t) => { const x = document.getElementById('expr'); x.value = t; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, t);
+      await type('bq := 5'); await sleep(1200);
+      await D.page.evaluate(() => document.querySelector('#grid .key.eq').click());
+      let held = 0;
+      for (let i = 0; i < 60 && !held; i++) { await sleep(250); held = await D.page.evaluate(() => window.__held.length); }
+      if (what === 'typed') await type('99+1');
+      if (what === 'cancel') await D.page.evaluate(() => document.querySelector('#hist-edit .hedit-cancel').click());
+      if (what === 'deleted') {
+        const more = (await D.page.evaluateHandle(() => Array.from(document.querySelectorAll('.h-item')).find((x) => x._h && x._h.n === 1).querySelector('.h-more'))).asElement();
+        await more.scrollIntoViewIfNeeded(); await more.click();
+        let del = false;
+        for (let i = 0; i < 30 && !del; i++) { await sleep(200); del = !!(await D.sheetKey('del')); }
+        if (!del) throw new Error('no Delete in the menu of line 1');
+        await sleep(600);
+      }
+      await D.page.evaluate(() => { window.__holdUses = false; window.__release(); });
+      await sleep(4000);
+      const see = await D.page.evaluate(() => ({ field: document.getElementById('expr').value, asked: !!document.querySelector('#sheet.open button[data-key="all"]'), editing: !document.getElementById('hist-edit').hidden }));
+      if (see.asked) { await D.sheetKey('all'); await sleep(4000); } // (answered, as the user would: until the fix the line was then edited)
+      const field = await D.page.evaluate(() => document.getElementById('expr').value);
+      const rows = (await D.lines()).map((h) => [h.n, h.expr, h.result]);
+      const kept = JSON.stringify(rows.slice(-2)) === JSON.stringify([[2, 'bq := 3', '3'], [3, 'bqub + 0', '30']]);
+      const out = { held, see, field, rows };
+      if (what === 'deleted') {
+        if (kept) { await D.page.evaluate(() => document.querySelector('#grid .key.eq').click()); for (let i = 0; i < 20; i++) { await sleep(300); if (await D.sheetKey('all')) break; } }
+        const l = kept ? await settle(D, (l) => l.length === 2) : [];
+        out.again = l.map((h) => [h.expr, h.result]);
+        // (ub was defined by the line deleted: the engine still has it)
+        C.check(id, 'line 1 deleted while = waits: nothing changed, still editing with bq := 5; = again: 5 and 50', held > 0 && kept && !see.asked && see.editing && see.field === 'bq := 5' && JSON.stringify(out.again) === JSON.stringify([['bq := 5', '5'], ['bqub + 0', '50']]), out);
+      } else {
+        out.bq = (await D.calc('bq + 0')).result;
+        C.check(id, what === 'typed' ? '99+1 typed while = waits stays in the field; the lines and bq as they were' : 'Cancel while = waits: no question after it; the lines and bq as they were',
+          held > 0 && kept && !see.asked && String(out.bq) === '3' && (what === 'typed' ? field === '99+1' : !see.editing), out);
+      }
+      await D.ctx.close();
+    }
   } catch (e) {
     C.check('EU-ERR', 'the test ran', false, String((e && e.stack) || e).slice(0, 600));
   } finally {
