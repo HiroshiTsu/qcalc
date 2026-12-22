@@ -29,14 +29,17 @@
 // alone 13 to 21 ms and 18 to 19 ms: no difference above the noise. The budget 285,000 → 295,000.
 // ((2.2.1, fix/percent-args-221) numbers with their groups, percentages as values, the derivative of a factorial: 288,134 → 294,398 bytes. The keys drawn (as above,
 // measured twice): 302 281, 238 255 ms before (49f00c5e), 236 306, 261 247 ms after: no difference above the noise. The budget 295,000 → 300,000.
+// ((2.2.1, the reviewer 12-23, the batch hh) the names of integrate and the others, the letters read as units, the norm in its brackets: 294,398 →
+// 300,438 bytes. The keys drawn (as above, measured twice): 476 481, 507 489 ms before (cb6b85c9, 272,795 bytes), 338 511, 437 473 ms after: no
+// difference above the noise. The budget 300,000 → 310,000. (One tree for an expression, handoff/plan/one-parser-221.md, takes the readers of the text away: S5)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { nameIndex, LANGS } from '../src/symbols.ts';
 
-test('the core script app/assets/qalc-core.js stays under 300,000 bytes', () => {
+test('the core script app/assets/qalc-core.js stays under 310,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 300000, n + ' bytes');
+  assert.ok(n < 310000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {

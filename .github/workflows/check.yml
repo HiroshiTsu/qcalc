@@ -243,7 +243,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ['1/3', '2/3', '3/3'] # (three since 12-22 21:1x: a half took 86 % of the 15 minutes)
+        shard: ['1/5', '2/5', '3/5', '4/5', '5/5'] # (three since 12-22 21:1x: a half took 86 % of the 15 minutes; five since 12-23 04:2x: tree.ts and texread.ts come, S1 and S3 of one-parser-221.md)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

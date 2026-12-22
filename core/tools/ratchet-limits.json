@@ -441,7 +441,7 @@
   "tech.js": 1
  },
  "exprRegex": {
-  "app.js": 153,
+  "app.js": 128,
   "ar.js": 0,
   "cad.js": 0,
   "cadp.js": 0,
@@ -466,7 +466,7 @@
   "it.js": 26,
   "math3d.js": 0,
   "mathview.js": 4,
-  "mltex.js": 12,
+  "mltex.js": 11,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
