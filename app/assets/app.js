@@ -34081,6 +34081,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           S = Object.assign({}, DEFAULTS, { lang: LANG_AUTO ? 'auto' : LANG }); touched.clear(); store.del('qalc.touched'); lastSaved = Object.assign({}, S); settingsChanged(); // the language stays (1.15.0: and nothing counts as changed)
           digitsClearAll(); // (feature/screen-digits: the digits of each tool too, and the shared digits of D7)
           for (const k of Object.keys(p.inputs)) { const i = p.inputs[k]; if (i.type === 'checkbox') i.checked = !!S[k]; else i.value = String(S[k]); }
+          // ((2.2.1, fix/reset-replace-221, RS-2) a setting with a key of its own (type 'store': qalc.symreplace) goes back too, and its box says so;
+          // until then its box went off while the setting stayed as it was)
+          for (const [, rows] of SETTINGS) for (const r of rows) if (r[2] === 'store') { store.del(r[0]); p.inputs[r[0]].checked = true; }
           for (const f of p.textShows || []) f(); // ((1.16.3) the sliders of the text sizes and the wrapping as they are now)
           if (p.precisionBack) p.precisionBack();
           if (p.digitsList) p.digitsList();
