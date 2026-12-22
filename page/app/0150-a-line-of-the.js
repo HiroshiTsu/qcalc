@@ -975,7 +975,7 @@
       const bar = el('div', { class: 'panel-bar' },
         el('button', { class: 'icon-btn', 'aria-label': tr('t.back.b52b36', 'Back', '戻る'), onclick: () => closePanel(), html: '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' }),
         el('div', { class: 'ptitle', role: 'heading', 'aria-level': '1', text: title }));
-      p = { node: el('section', { class: 'panel', role: 'dialog', 'aria-label': title, tabindex: '-1' }, bar, body), body, bar };
+      p = { node: el('section', { class: 'panel', 'data-panel': id, role: 'dialog', 'aria-label': title, tabindex: '-1' }, bar, body), body, bar };
       document.body.append(p.node);
       panels[id] = p;
       build(p);

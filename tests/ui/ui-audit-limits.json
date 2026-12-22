@@ -393,7 +393,7 @@
    "tap": 1
   },
   "news": {
-   "tap": 6
+   "tap": 5
   },
   "giac-answer": {
    "tap": 1
@@ -528,12 +528,6 @@
   "settings-all": {
    "dots": 2
   },
-  "graph-2d-calculus": {
-   "tap": 1
-  },
-  "graph-3d": {
-   "dots": 1
-  },
   "form-integral": {
    "tap": 6
   },
@@ -552,20 +546,8 @@
   "tool-sections+": {
    "dots": 2
   },
-  "tool-revolution": {
-   "tap": 1
-  },
-  "tool-revolution+": {
-   "tap": 1
-  },
   "tool-profile": {
-   "dots": 2
-  },
-  "tool-area2d": {
-   "tap": 1
-  },
-  "tool-area2d+": {
-   "tap": 1
+   "dots": 1
   },
   "tool-physics": {
    "dots": 1
@@ -762,7 +744,7 @@
    "tap": 1
   },
   "news": {
-   "tap": 5
+   "tap": 4
   }
  },
  "360x740/en/theme:green": {},

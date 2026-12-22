@@ -6,6 +6,7 @@
 //   UF04 lines being chosen: every answer whole at 360 px, and as wide as before after "Done" (UI-02)
 //   UF07 the answer after = is whole when its growth takes longer than on a fast phone (UL-01: "= 5" was cut by a third, and stayed so)
 //   UF08 every material of AR measuring, CAD, the solids and the solid from a profile whole in its box at 360 and 320 px (UL-02)
+//   UF09 "Variables 1" over the field: 48 px to touch (UL-10)
 //   UF06 the sentence that says which part two surfaces enclose stays on the screen (UI-19)
 const { chromium } = require('playwright');
 const lib = require('./lib-review210.js');
@@ -104,6 +105,14 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
     await home(q); await tool(q, 'cad'); await tap(q, '.cad-sample[data-s="part"]'); await q.waitForSelector('.panel.open .cad-mat', { timeout: 30000 }); await sleep(800); cut.cad = await each('.cad-mat');
     for (const t of ['solids', 'profile']) { await home(q); await tool(q, t); await q.waitForSelector('.panel.open .geo-weight select', { timeout: 20000 }); await sleep(800); cut[t] = await each('.geo-weight select'); }
     C.check('UF08', lang + ' ' + w + ' px: every material whole', Object.values(cut).every((x) => !x.length), cut);
+    await G.ctx.close();
+  }
+  {
+    const G = await lib.open(browser, BASE, C, { w: 360, h: 740, lang: 'de', numfmt: 'comma' }), q = G.page;
+    await G.calc('zk := 2');
+    await q.evaluate(() => { const x = document.getElementById('expr'); x.focus(); x.value = 'zk'; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(900);
+    const h = await q.evaluate(() => { const b = document.getElementById('varsbtn'), r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, own = (v) => { const e = document.elementFromPoint(x, v); return !!e && (e === b || b.contains(e)); }; let a = y, c = y; while (own(a - 0.5)) a -= 0.5; while (own(c + 0.5)) c += 0.5; return c - a; });
+    C.check('UF09', 'the button of one\'s own variables over the field: 48 px to touch', h >= 47, h);
     await G.ctx.close();
   }
   C.check('UF99', 'no errors of the page', !C.errors.length, C.errors);
