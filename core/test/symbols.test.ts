@@ -220,7 +220,7 @@ test('latexSymbol, textIn and the bracket helpers', () => {
   assert.deepEqual(operandAt('sin(x) + 1', 0), [0, 6]);
   assert.deepEqual(operandAt('(a(b))c', 0), [0, 6]);
   assert.equal(operandAt('  ', 0), null);
-  assert.equal(operandAt('+1', 0), null);
+  assert.deepEqual(operandAt('+1', 0), [0, 2]); // (since fix/log-product-221, SY-3: with its sign, as ln −8, and what follows with no space)
   assert.equal(operandAt('(1', 0), null);
 });
 
@@ -230,9 +230,10 @@ test('the scans: closeOf, hasTopComma, operandAt (nested brackets, unclosed ones
   assert.equal(hasTopComma('((1), 2)', 0, 7), true); assert.equal(hasTopComma('((1, 2))', 0, 7), false); assert.equal(hasTopComma('(1; 2)', 0, 5), true);
   assert.equal(hasTopComma('(1) , 2', 0, 2), false); assert.equal(hasTopComma('(f(a, b))', 0, 8), false);
   const O = (s: string, i: number) => { const r = operandAt(s, i); return r ? s.slice(r[0], r[1]) : null; };
-  assert.equal(O('  (1 + 2) x', 0), '(1 + 2)'); assert.equal(O('12.5x', 0), '12.5'); assert.equal(O('sin(x) + 1', 0), 'sin(x)'); assert.equal(O('abc + 1', 0), 'abc');
+  assert.equal(O('  (1 + 2) x', 0), '(1 + 2)'); assert.equal(O('12.5x', 0), '12.5x'); assert.equal(O('sin(x) + 1', 0), 'sin(x)'); assert.equal(O('abc + 1', 0), 'abc');
   assert.equal(O('sin (x)', 0), 'sin'); assert.equal(O('(1 + 2', 0), null); assert.equal(O('sin(x', 0), null); assert.equal(O('  + 1', 0), null); assert.equal(O('', 0), null);
   assert.equal(O('x', 1), null); assert.equal(O('[1, 2]', 0), '[1, 2]');
+  assert.equal(O('−2x y', 0), '−2x'); assert.equal(O('− 2', 0), null); assert.equal(O('(1)x', 0), '(1)'); assert.equal(O('2 x', 0), '2');
 });
 
 test('readSymbols and readings at their edges (each rule once more, where a near miss would read it differently)', () => {
@@ -535,7 +536,7 @@ test('QRF-46, R-2: n nCr r only between numbers alone; else stopped with "write 
   // the other readings of QRF-46: ∜ and log₂ take a whole number with its exponent, or nothing of it
   assert.equal(readSymbols('∜(1E4)'), 'root((1E4), 4)');
   assert.equal(readSymbols('∜1E4'), 'root(1E4, 4)'); assert.equal(readSymbols('log₂ 1E3'), 'log(1E3, 2)'); assert.equal(readSymbols('log₂ 1E-3'), 'log(1E-3, 2)');
-  assert.equal(readSymbols('log₂ 2.5e−3'), 'log(2.5e−3, 2)'); assert.equal(readSymbols('∜1.5E3'), 'root(1.5E3, 4)'); assert.equal(readSymbols('∜2e'), 'root(2, 4)e');
+  assert.equal(readSymbols('log₂ 2.5e−3'), 'log(2.5e−3, 2)'); assert.equal(readSymbols('∜1.5E3'), 'root(1.5E3, 4)'); assert.equal(readSymbols('∜2e'), 'root(2e, 4)'); // (SY-3, the owner's decision of 12-22: as √2e)
 });
 
 // R-4 (the reviewer's second review, LOW): with 20 symbols pinned, a 21st pushed the oldest off without a word. pinDropped says which one

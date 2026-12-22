@@ -7,7 +7,7 @@
 //   MV13–MV17 the variable second, as the page reads it before the engine (G6): sum(f, k, 1, 100), integrate(f, t, 0, 3),
 //             integrate(f, t), limit(f, x, 0), product(f, k, 1, 5)
 //   MV18–MV20 the engine's own order, as before: sum(x^2, 1, 10), integrate(x^2, 0, 1), limit(f, 0, x, 1)
-//   MV24–MV34 under a root without brackets: its powers, and for √ and ∛ the factors with no space (√2x is √(2x); it was drawn √2 x)
+//   MV24–MV36 under a root without brackets: its powers and the factors with no space (∜ too: SY-3) (√2x is √(2x); it was drawn √2 x)
 // Usage, from the root of the repository: node tests/mathview/reading.cjs [app/assets/mathview.js]
 'use strict';
 const fs = require('node:fs');
@@ -48,7 +48,9 @@ const CASES = [
   ['MV29', '√2 x', 'sqrt(2) × x', '\\sqrt{2}\\,x'],
   ['MV30', '1/√2x', '1 / sqrt(2 × x)', '\\frac{1}{\\sqrt{2x}}'],
   ['MV31', '√5²!', 'factorial(sqrt(5²))', '\\sqrt{5^{2}}!'],
-  ['MV32', '∜16x', 'root(16, 4) × x', '\\sqrt[4]{16}\\,x'],
+  ['MV32', '∜16x', 'root(16 × x, 4)', '\\sqrt[4]{16x}'],
+  ['MV35', '∜16 x', 'root(16, 4) × x', '\\sqrt[4]{16}\\,x'],
+  ['MV36', '∜(16)x', 'root(16, 4) × x', '\\sqrt[4]{16}\\,x'],
   ['MV33', '∛8x²', 'cbrt(8 × x²)', '\\sqrt[3]{8x^{2}}'],
   ['MV34', '√x²y', 'sqrt(x² × y)', '\\sqrt{x^{2}\\,y}']
 ];

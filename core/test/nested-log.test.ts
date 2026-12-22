@@ -14,7 +14,7 @@ test('SY-01 a log or a fourth root of another one', () => all([
   ['log₂ log₃ 9', 'log(log(9, 3), 2)'], ['log₂(log₃ 9)', 'log(log(9, 3), 2)'], ['log₂(log₃(9))', 'log(log(9, 3), 2)'], ['log₂ log₃x', 'log(log(x, 3), 2)'],
   ['log₂ log₃ log₁₀ x', 'log(log(log(x, 10), 3), 2)'], ['log₂ √16', 'log(√16, 2)'], ['log₂√16', 'log(√16, 2)'], ['log₂ ∛(64)', 'log(∛(64), 2)'], ['log₂ ∜256', 'log(root(256, 4), 2)'],
   ['∜∜65536', 'root(root(65536, 4), 4)'], ['∜√256', 'root(√256, 4)'], ['∜log₂ 65536', 'root(log(65536, 2), 4)'], ['log₂ 8 + log₃ 9', 'log(8, 2) + log(9, 3)'],
-  ['2log₂ 8', '2log(8, 2)'], ['1.5log₂(8)', '1.5log(8, 2)'], ['log₂ 8log₃ 9', 'log(8, 2)log(9, 3)']
+  ['2log₂ 8', '2log(8, 2)'], ['1.5log₂(8)', '1.5log(8, 2)'], ['log₂(8)log₃ 9', 'log(8, 2)log(9, 3)']
 ]));
 test('SY-02 with and without brackets the same', () => {
   let r = 221;
@@ -43,9 +43,21 @@ test('SY-05 the powers belong to what they are on', () => all([
   ['log₂(8)²', 'log(8, 2)²'], ['log₂ (8)^2', 'log(8, 2)^2'], ['∜(16)²', 'root((16), 4)²'], ['log₂ 8 ^ 2', 'log(8, 2) ^ 2'], ['log₂ 8^', 'log(8, 2)^'], ['log₂ 8^ 2', 'log(8^ 2, 2)'], ['log₂ 5!', 'log(5, 2)!'], ['log₂ 5²!', 'log(5², 2)!']
 ]));
 // (a row with nothing after it stays as it was typed: the engine says what is wrong with it)
-test('SY-06 roots and logs without an operand, and a bracket that does not close', () => all(['∜∜', '∜', '∜ ', 'log₂ log₃ ', 'log₂ log₃', 'log₂ ∜', '1+∜∜', 'log₂ log₃ log₅ ', '∜(16', 'log₂ (8', '2+∜∜∜'].map((t) => [t, t])));
+test('SY-07 roots and logs without an operand, and a bracket that does not close', () => all(['∜∜', '∜', '∜ ', 'log₂ log₃ ', 'log₂ log₃', 'log₂ ∜', '1+∜∜', 'log₂ log₃ log₅ ', '∜(16', 'log₂ (8', '2+∜∜∜'].map((t) => [t, t])));
+// (SY-3, the owner's decision of 12-22; as the engine reads ln: until then log₂ 2x was (log₂ 2)·x. In SY-01, log₂ 8log₃ 9 (now the log of 8·log₃ 9)
+// gave its place to log₂(8)log₃ 9)
+test('SY-06 what follows with no space belongs to the operand', () => all([
+  ['log₂ 2x', 'log(2x, 2)'], ['log₂ 2 x', 'log(2, 2) x'], ['log₂(2)x', 'log(2, 2)x'], ['log₂ (2)x', 'log(2, 2)x'], ['log₂ 2(3)', 'log(2(3), 2)'], ['log₂ 2(3)(4)x', 'log(2(3)(4)x, 2)'], ['log₂ 2 (3)', 'log(2, 2) (3)'],
+  ['log₂ 2x^2', 'log(2x^2, 2)'], ['log₂ 2x²y', 'log(2x²y, 2)'], ['log₂ 2^3x', 'log(2^3x, 2)'], ['log₂ 2^x y', 'log(2^x, 2) y'], ['log₂ 2sin(1)', 'log(2sin(1), 2)'], ['log₂ sin(1)x', 'log(sin(1)x, 2)'], ['log₂ 2√3', 'log(2√3, 2)'], ['log₂ √(2)x', 'log(√(2)x, 2)'],
+  ['log₂ 2π', 'log(2π, 2)'], ['log₂ 2∞', 'log(2∞, 2)'], ['log₂ 2\\y', 'log(2\\y, 2)'], ['log₂ \\y', 'log(\\y, 2)'], ['log₂ 2%', 'log(2%, 2)'], ['log₂ 2% + 1', 'log(2%, 2) + 1'], ['log₂ 5%3', 'log(5, 2)%3'], ['log₂ 2‰x', 'log(2‰x, 2)'], ['log₂ 9°', 'log(9°, 2)'],
+  ['log₂ 2x!', 'log(2x, 2)!'], ['log₂ 2!x', 'log(2, 2)!x'], ['log₂ 2|3|', 'log(2, 2)|3|'], ['log₂ 2x*3', 'log(2x, 2)*3'], ['log₂ 2x/3', 'log(2x, 2)/3'], ['log₂ 2x+1', 'log(2x, 2)+1'], ['log₂ 2x mod 3', 'log(2x, 2) mod 3'], ['log₂ 8mod 3', 'log(8, 2)mod 3'], ['log₂ 2x ^2', 'log(2x, 2) ^2'],
+  ['log₂ 8log₃ 9', 'log(8log(9, 3), 2)'], ['log₂ log₃ 9x', 'log(log(9x, 3), 2)'], ['log₂ log₃(9)x', 'log(log(9, 3)x, 2)'], ['log₂ [2]x', 'log([2]x, 2)'], ['log₂ 2‖[3 4]‖', 'log(2norm([3 4]), 2)'],
+  ['log₂ −8', 'log(−8, 2)'], ['log₂ −2x', 'log(−2x, 2)'], ['log₂ −(8)x', 'log(−(8)x, 2)'], ['log₂ - 8', 'log₂ - 8'], ['max(log₂ 2x, 1)', 'max(log(2x, 2), 1)'], ['log₂ 2x; 3', 'log(2x, 2); 3'],
+  ['log₂ y2.5', 'log(y2.5, 2)'], ['log₂ 2x.5', 'log(2x.5, 2)'], ['log₂ 3%^2', 'log(3%^2, 2)'], ['log₂ 3%²', 'log(3%², 2)'],
+  ['∜16x', 'root(16x, 4)'], ['∜16 x', 'root(16, 4) x'], ['∜(16)x', 'root((16), 4)x'], ['2∜16x + 1', '2root(16x, 4) + 1'], ['∜2∜16', 'root(2root(16, 4), 4)'], ['∜−16', 'root(−16, 4)']
+]));
 test('SY-04 200,000 characters, in time', () => {
   const t = process.hrtime.bigint();
-  S.toEngine('√'.repeat(100000) + 'log₂ 8'); S.toEngine('log₂ '.repeat(40000) + '8'); S.toEngine('log₂ 8' + '^2'.repeat(100000)); S.toEngine('∜'.repeat(100000)); S.toEngine('8^log₂ '.repeat(20000) + '8'); S.toEngine('log₂ √'.repeat(20000));
+  S.toEngine('√'.repeat(100000) + 'log₂ 8'); S.toEngine('log₂ '.repeat(40000) + '8'); S.toEngine('log₂ 8' + '^2'.repeat(100000)); S.toEngine('∜'.repeat(100000)); S.toEngine('log₂ 2' + 'x(3)'.repeat(50000)); S.toEngine('log₂ 2'.repeat(30000)); S.toEngine('∜2'.repeat(50000)); S.toEngine('log₂ ' + '−'.repeat(100000)); S.toEngine('8^log₂ '.repeat(20000) + '8'); S.toEngine('log₂ √'.repeat(20000));
   assert.ok(Number(process.hrtime.bigint() - t) / 1e6 < 5000);
 });

@@ -1873,10 +1873,20 @@ function hasTopComma(s, i, j) {
 const RUN_SPACE = /[ \u00a0]*/y, RUN_NUM = /[\d.]+(?:[eE][+\-−]?\d+)?/y, RUN_NAME = /[\p{L}\p{N}_]+/uy, RUN_SUB = /[₀-₉]*/y;
 const runEnd = (re, s, i) => { re.lastIndex = i; return re.test(s) ? re.lastIndex : i; };
 function operandAt(s, i, close, known) {
-    const a = runEnd(RUN_SPACE, s, i), end = rootEnd(s, a, close, known);
+    const a = runEnd(RUN_SPACE, s, i), end = rootEnd(s, runEnd(RUN_SIGN, s, a), close, known);
     if (end === -1)
         return null;
-    return [a, s.charAt(a) === '(' ? end : powersEnd(s, end, close, known)];
+    return [a, s.charAt(a) === '(' ? end : factorsEnd(s, end, close, known)];
+}
+const RUN_SIGN = /[+\-−]*/y, FACTOR = /[\p{L}\p{N}([{√∛∜∞\\]|\.(?=\d)/uy, UNIT = /[‰°′″]|%(?=[ \u00a0]*(?:$|[+\-−×*·⋅÷/)\]},;=<>≤≥≠^!²³]))/uy, WORD_OP = /(?:mod|to|and|or|xor|nand|nor|where)(?![\p{L}\p{N}_])/uy;
+function factorsEnd(s, i, close, known) {
+    for (let at = i;;) {
+        const j = powersEnd(s, at, close, known), u = runEnd(UNIT, s, j);
+        const end = u !== j ? u : runEnd(FACTOR, s, j) !== j && runEnd(WORD_OP, s, j) === j ? rootEnd(s, j, close, known) : -1;
+        if (end === -1)
+            return j;
+        at = end;
+    }
 }
 const RUN_SUP = /[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ]*/uy, RUN_POW = /(?:(?:\^|\*\*)[+\-−]*)?/y;
 function powersEnd(s, i, close, known) {
@@ -1910,8 +1920,10 @@ function operandOnly(s, a, close) {
     const n = runEnd(RUN_NUM, s, a);
     if (n !== a)
         return [a, n];
-    const w = runEnd(RUN_NAME, s, a);
-    if (w === a)
+    if (s.charAt(a) === '∞')
+        return [a, a + 1];
+    const b = s.charAt(a) === '\\' ? a + 1 : a, w = runEnd(RUN_NAME, s, b);
+    if (w === b)
         return null;
     if (s.charAt(w) !== '(')
         return [a, w];
@@ -2093,11 +2105,11 @@ function readPart(s0, keep, from) {
     });
     if (s.indexOf('n') !== -1)
         s = apply(s, ncrsOf(s).filter((x) => x.ok).map((x) => ({ at: x.at, del: x.end - x.at, ins: x.name })));
+    s = norms(s);
     s = logBase(s);
     s = s.replace(/Γ(?=[ \u00a0]*\()/g, (g, at, whole) => (/[\p{L}\p{M}_\\][\p{N}]*$/u.test(whole.slice(Math.max(0, at - 64), at)) ? g : 'gamma'));
     s = fourthRoot(s);
     s = letters(s);
-    s = norms(s);
     s = apply(s, greekCalls(s, keep, from).filter((g) => g.fn).map((g) => ({ at: g.at, del: 1, ins: g.name })));
     return greekUnknowns(s, keep, from);
 }

@@ -458,9 +458,21 @@ const runEnd = (re: RegExp, s: string, i: number): number => { re.lastIndex = i;
  *  ((2.2.1, fix/nested-log-221, SY-1) and a root sign or a log with its base (√16, log₃ 9) with the operand after it: until then the operand
  *  of log₂ log₃ 9 was "log₃" alone, and the answer ∞ + 2.86i with no word) */
 export function operandAt(s: string, i: number, close?: Int32Array, known?: ReadonlyMap<number, number>): [number, number] | null {
-  const a = runEnd(RUN_SPACE, s, i), end = rootEnd(s, a, close, known);
+  const a = runEnd(RUN_SPACE, s, i), end = rootEnd(s, runEnd(RUN_SIGN, s, a), close, known);
   if (end === -1) return null;
-  return [a, s.charAt(a) === '(' ? end : powersEnd(s, end, close, known)];
+  return [a, s.charAt(a) === '(' ? end : factorsEnd(s, end, close, known)];
+}
+// ((2.2.1, fix/log-product-221, SY-3, the owner's decision of 12-22) what follows an operand with no space belongs to it: its powers and its factors
+// with theirs: log₂ 2x is log₂(2x) and ∜16x is ∜(16x), as ln 2x and √2x (until then (log₂ 2)·x, with no word). Not after brackets (log₂(2)x) nor
+// after a space (log₂ 2 x), as ln; "!" and "|" end it; "%" with something after it is the remainder (5%3), and ends it too. And a sign: log₂ −8. (y2.5: the name y2 takes the 2, and .5 goes on)
+const RUN_SIGN = /[+\-−]*/y, FACTOR = /[\p{L}\p{N}([{√∛∜∞\\]|\.(?=\d)/uy, UNIT = /[‰°′″]|%(?=[ \u00a0]*(?:$|[+\-−×*·⋅÷/)\]},;=<>≤≥≠^!²³]))/uy, WORD_OP = /(?:mod|to|and|or|xor|nand|nor|where)(?![\p{L}\p{N}_])/uy;
+function factorsEnd(s: string, i: number, close?: Int32Array, known?: ReadonlyMap<number, number>): number {
+  for (let at = i; ;) {
+    const j = powersEnd(s, at, close, known), u = runEnd(UNIT, s, j);
+    const end = u !== j ? u : runEnd(FACTOR, s, j) !== j && runEnd(WORD_OP, s, j) === j ? rootEnd(s, j, close, known) : -1;
+    if (end === -1) return j;
+    at = end;
+  }
 }
 // ((SY-2, the owner's decision of 12-22) the powers right after an operand belong to it, a number, a letter or a function: log₂ 8² is log₂(8²), as
 // ln 8² and log₂ x² (until then 9, log₂ x² being 2 log₂ x). Not after brackets: log₂(8)² is (log₂ 8)², as ln(8)²; nor after a space (8 ^ 2), as ln
@@ -491,8 +503,9 @@ function operandOnly(s: string, a: number, close?: Int32Array): [number, number]
   if (OPEN.includes(s.charAt(a)) && s.charAt(a) !== '') { const b = shut(a); return b === -1 ? null : [a, b + 1]; }
   const n = runEnd(RUN_NUM, s, a);
   if (n !== a) return [a, n];
-  const w = runEnd(RUN_NAME, s, a);
-  if (w === a) return null;
+  if (s.charAt(a) === '∞') return [a, a + 1];
+  const b = s.charAt(a) === '\\' ? a + 1 : a, w = runEnd(RUN_NAME, s, b); // (an unknown, \y)
+  if (w === b) return null;
   if (s.charAt(w) !== '(') return [a, w];
   const c = shut(w);
   return c === -1 ? null : [a, c + 1];
@@ -688,13 +701,13 @@ function readPart(s0: string, keep: (c: string, i: number) => boolean, from: num
   // 5 nCr 2, 5 nPr 2 (the keys of other calculators; the engine read nanocoulombs): only those with numbers alone on both sides (QRF-46,
   // R-2: ncrsOf); the others are stopped by stopSymbol
   if (s.indexOf('n') !== -1) s = apply(s, ncrsOf(s).filter((x) => x.ok).map((x) => ({ at: x.at, del: x.end - x.at, ins: x.name })));
+  s = norms(s); // ((SY-3) before the logs: log₂ 2‖v‖)
   s = logBase(s);
   // ((QRF-32 of ChatGPT's review) Γ( is the gamma function only when Γ begins a name: in a_Γ(x), xΓ(2), x1Γ(2) it is part of the user's
   // name (a_Γ(x) := … was sent as a_gamma(x)). The run of name characters before it: none, or digits alone (2Γ(5): 2 × Γ(5)))
   s = s.replace(/Γ(?=[ \u00a0]*\()/g, (g: string, at: number, whole: string) => (/[\p{L}\p{M}_\\][\p{N}]*$/u.test(whole.slice(Math.max(0, at - 64), at)) ? g : 'gamma'));
   s = fourthRoot(s);
   s = letters(s);
-  s = norms(s);
   // (the rules above never change the start "β =" of a definition: its place is the same in s)
   s = apply(s, greekCalls(s, keep, from).filter((g) => g.fn).map((g) => ({ at: g.at, del: 1, ins: g.name })));
   return greekUnknowns(s, keep, from);
