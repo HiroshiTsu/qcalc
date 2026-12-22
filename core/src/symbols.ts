@@ -484,7 +484,7 @@ const RUN_SIGN = /[+\-−]*/y, FACTOR = /[\p{L}\p{N}([{√∛∜∞\\]|\.(?=\d)/
 function factorsEnd(s: string, i: number, close?: Int32Array, known?: ReadonlyMap<number, number>): number {
   for (let at = i; ;) {
     const j = powersEnd(s, at, close, known), u = runEnd(UNIT, s, j);
-    const end = u !== j ? u : (runEnd(FACTOR, s, j) !== j || barAt(s, j) !== -1) && runEnd(WORD_OP, s, j) === j ? rootEnd(s, j, close, known) : -1;
+    const end = u !== j ? u : (runEnd(FACTOR, s, j) !== j || s.charAt(j) === '|') && runEnd(WORD_OP, s, j) === j ? rootEnd(s, j, close, known) : -1;
     if (end === -1) return j;
     at = end;
   }
@@ -573,16 +573,17 @@ function pairings(s: string, bars: readonly Bar[]): boolean[][] | null {
     return at(k + 1, open - 1, false);
   };
   for (let k = n - 1; k >= 0; k--) for (let o = 0; o <= DEEP; o++) for (const up of [false, true]) least[k * wide + o * 2 + (up ? 1 : 0)] = Math.min(opens(k, o, up), closes(k, o, up));
-  if (at(0, 0, false) >= NONE) return null;
+  if (least[0] >= NONE) return null;
   // (the first way closes as soon as it can; the second opens at the first bar where both are as good)
   const walk = (other: boolean): boolean[] | null => {
     const out: boolean[] = [];
-    let open = 0, up = false, turned = !other;
+    let open = 0, turned = !other;
     for (let k = 0; k < n; k++) {
+      const up = !!out[k - 1];
       const a = opens(k, open, up), b = closes(k, open, up), both = a === b;
-      const take: boolean = both ? !turned : a < b;
+      const take: boolean = a < b || (both && !turned);
       if (both) turned = true;
-      out.push(take); open += take ? 1 : -1; up = take;
+      out.push(take); open += take ? 1 : -1;
     }
     return turned ? out : null;
   };
@@ -611,7 +612,7 @@ function fromLeft(s: string, bars: readonly Bar[], shut: boolean): BarPair[] {
     const from = open.pop();
     if (!from) { if (s.charAt(i + 1) === '|') or = i + 1; else if (!bars[k].after) open.push({ a: i, head: false, or: true }); continue; }
     shuts.set(i, from.a);
-    if (!from.or || (!before && (NO_OPERAND.test(s.slice(i + 1, i + 60)) || !orBits(s, from.a, i)))) out.push({ a: from.a, b: i, head: from.head, norm: shuts.get(i - 1) === from.a + 1 });
+    if (!from.or || (!before && !orBits(s, from.a, i))) out.push({ a: from.a, b: i, head: from.head, norm: shuts.get(i - 1) === from.a + 1 });
   }
   if (!shut) for (const o of open) if (!o.or) out.push({ a: o.a, b: -1, head: o.head, norm: false });
   return out;
@@ -652,10 +653,8 @@ const PREFIX = new RegExp('(?:[√∛∜]|log[₀-₉]+(?![\\p{L}_]))[⁰¹²³�
 // log₂|x| took 75 s
 let barText = '', barEnds: ReadonlyMap<number, number> = new Map();
 function barAt(s: string, i: number): number {
-  if (s.charAt(i) !== '|') return -1;
   if (s !== barText) { barEnds = new Map(barsOf(s).pairs.map((p) => [p.a, p.b])); barText = s; }
-  const b = barEnds.get(i);
-  return b === undefined ? -1 : b;
+  return barEnds.has(i) ? barEnds.get(i) as number : -1;
 }
 const prefixEnd = (s: string, i: number): number => runEnd(PREFIX, s, i);
 function operandOnly(s: string, a: number, close?: Int32Array): [number, number] | null {
