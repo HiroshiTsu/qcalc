@@ -69,6 +69,14 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 12:4x、レビュー担当）次の束は review/integ-221-h（d27c445d）。** review/integ-221-g（CI は残り 1 つ）の中身を全部含む。
+  - 入れたもの（見直しはレビュー担当がした）：fix/undo-defs-221（UD-a〜c）、fix/failed-not-kept-221（FK-a）、fix/details-line-221（DL-a）、fix/form-preview-221（FP-a）、fix/undo-format-221（UF-a）、fix/java-stop-221（JV-a）、fix/note-angle-221（NA-a）、fix/giac-text-221（GT-a）、fix/value-opts-221・fix/tool-keep-221（M4-5〜M4-7、VO-a、TO-a）、fix/no-answer-shapes-221（PG-4、ebf38c25 まで）、fix/engine-guards-221（BR-1〜BR-6、GT-b、rm など、dc6ddbbd）、fix/cad-load-221、fix/ui-221、feature/ui-221（F まで）、fix/manual-221。
+  - 組み合わせた形で流したもの：npm test 179/0、tests/refactor（決まっている 2 件だけ不合格）、画面の試験 undodefs 4/4、toolkeep 6/6、valueopts 7/7、failed-kept 5/5、degree 6/6、mem-refs。CI は待ち。
+  - 束の方で直したもの：codec-tools の 6 件（データのファイルに空の qalc.it.setvars が増えただけ。理由 M4-5 で承認）、道具の試験の代わりの保存場所に kept・persist、CI に「試験のスクリプトが読めるか」の確認。
+  - 次の束に回すもの：fix/graph-area-221（読んだ。よい）、fix/nested-log-221（読んだ。SY-2 を足す）、fix/no-answer-shapes-221 の GR-1（5d99e912、読んだ。よい）、fix/region-words-221、fix/shape-sizes-221、fix/undo-words-221。
+  - **担当：** QCalc実装＝全体試験の下見（review/integ-221-h、記録は review/qcalc-impl-rehearsal-221。合格としては数えない。test-backup210・test-backupdigits210 の原因も）。QCalc実装3＝fix/undo-words-221（戻せなかったときの知らせ、DL-b）、SY-2、見直しの続き。QCalc実装4＝道具のスクリプトの残り（0180〜0370 はしない）。QCalc実装2＝0180〜0370（0240 の revSolve の GR-9 の試験も）。
+  - **SY-2（オーナーの決定）：log₂ 8² = log₂(8²) = 6。** ln・log・∜ を、数でも文字でも同じ読み方にそろえる。
+  - CI の取り消し（同じコードが束に入っていることを確かめた）：上の「入れたもの」の枝の 16 件。流し直さなくてよい。
 - **（12-22 11:5x、レビュー担当）確かめの枝は review/integ-221-g。** review/integ-221-e・f の代わり（f は UD-a が見つかったので使わない）。
   - 入っているもの：2 つ目の束の全部、fix/mem-refs-221、fix/details-line-221、fix/form-preview-221、fix/note-angle-221、fix/ui-221（b6d9a687）、feature/ui-221（9c990658）。
   - **fix/undo-defs-221 は外した**（UD-a・UD-b）。QCalc実装3 が同じ枝で直す（FK-a より先）。
