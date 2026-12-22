@@ -21,13 +21,17 @@
 
   // ------------------------------------------------------------ reading
   // full-width letters, digits and signs as half-width; the Japanese comma and colon as , and :
-  const norm = (s) => s.replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[、，]/g, ',').replace(/：/g, ':').replace(/　/g, ' ');
+  // ((2.2.1, TR-c) not inside quotes: "Ａ、Ｂ" was printed "A,B"; full-width quotes as half-width ones)
+  const QUOTED = '"[^"\\n]*"|“[^”\\n]*”|「[^」\\n]*」|\'[^\'\\n]*\'';
+  const norm = (s) => s.replace(/＂([^＂\n]*)＂/g, '"$1"').replace(new RegExp('(' + QUOTED + ')|[^"“「\']+|[^]', 'g'), (m, q) => q || half(m));
+  const half = (s) => s.replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[、，]/g, ',').replace(/：/g, ':').replace(/　/g, ' ');
   // ((2.2.1, TR-a of handoff/reviews/qcalc-impl2-221c-impl4.md) a whole number beyond 2^53 is refused: 25! was 1.5511210043330986e+25 and 94906267² ended
   // in 288 for 289, rounded without a word)
   const TOO_LARGE = (ln) => SetErr('t.line-the-number-is-too-large.fe67dd', 'Line {0}: the number is too large', '{0} 行目：数が大きすぎます', ln);
-  function lex(s, ln) {
+  // (arrow: the line of a statement, where the first <- outside brackets is ←; elsewhere, as in if (i<-1), it is < and −)
+  function lex(s, ln, arrow) {
     const out = [];
-    let i = 0;
+    let i = 0, deep = 0;
     while (i < s.length) {
       const rest = s.slice(i);
       let m;
@@ -37,6 +41,8 @@
       if ((m = /^の\s*要素数/.exec(rest))) { out.push({ t: 'len' }); i += m[0].length; continue; }
       if ((m = /^(≦|≧|≠|<=|>=|!=|<>|==|←|<-|[+\-−×*÷/<>=()[\]{},])/.exec(rest))) {
         const map = { '<=': '≦', '>=': '≧', '!=': '≠', '<>': '≠', '==': '=', '<-': '←', '−': '-', '*': '×', '/': '÷' };
+        if (m[0] === '<-' && (!arrow || deep > 0 || out.some((x) => x.v === '←'))) m = ['<'];
+        if ('([{'.includes(m[0])) deep++; else if (')]}'.includes(m[0])) deep--;
         out.push({ t: 'op', v: map[m[0]] || m[0] }); i += m[0].length; continue;
       }
       if ((m = /^[\p{L}_][\p{L}\p{N}_]*/u.exec(rest))) {
@@ -96,7 +102,8 @@
     const out = []; let d = 0, q = '', cur = '';
     for (const c of s) {
       if (q) { if (c === q) q = ''; cur += c; continue; }
-      if (c === '"' || c === '「') { q = c === '「' ? '」' : '"'; cur += c; continue; }
+      const close = { '"': '"', '「': '」', '“': '”', "'": "'" }[c]; // (TR-c: '…' and “…” too: 'a,b' was cut at its comma)
+      if (close) { q = close; cur += c; continue; }
       if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) d--;
       if (c === ',' && d === 0) { out.push(cur.trim()); cur = ''; } else cur += c;
     }
@@ -106,7 +113,7 @@
   const isName = (s) => /^[\p{L}_][\p{L}\p{N}_]*$/u.test(s) && !KW[s];
   function decls(type, rest, ln) {
     return splitTop(rest).map((part) => {
-      const m = /^([^←]+?)\s*(?:←\s*(.+))?$/.exec(part.replace(/<-/g, '←'));
+      const m = /^([^←]+?)\s*(?:←\s*(.+))?$/.exec(part.replace(/^([^←"“「'<]+)<-/, '$1←')); // (the first alone: "a<-b" stays)
       if (!m || !isName(m[1].trim())) throw SetErr('t.line-not-a-name.920ac6', 'Line {0}: not a name: {1}', '{0} 行目：名前ではありません：{1}', ln, clipT(part, 12));
       return { name: m[1].trim(), type, init: m[2] ? exprOf(m[2], ln) : null };
     });
@@ -136,8 +143,8 @@
   function parse(src) {
     const raw = String(src || '').replace(/\r/g, '').split('\n');
     if (raw.length > LIM.lines) throw SetErr('t.up-to-lines.d752a5', 'Up to {0} lines', '{0} 行までです', LIM.lines);
-    const text = raw.join('\n').replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
-    const lines = text.split('\n').map((l, i) => ({ n: i + 1, s: norm(l.replace(/("[^"]*"|“[^”]*”|「[^」]*」|'[^']*')|\/\/.*$/g, (m, q) => q || '')).trim() }));
+    const text = raw.join('\n').replace(new RegExp('(' + QUOTED + ')|//.*|/\\*[^]*?\\*/', 'g'), (m, q) => q || m.replace(/[^\n]/g, ' ')); // (the notes; not inside quotes)
+    const lines = text.split('\n').map((l, i) => ({ n: i + 1, s: norm(l).trim() }));
     const funcs = {}, globals = [];
     let fn = null, body = null;
     const stack = [];
@@ -184,7 +191,7 @@
       if (s === 'endfor') { need('for', n, 'endfor'); pop(); continue; }
       if ((m = /^return(?:\s+(.+))?$/.exec(s))) { body.push({ k: 'ret', e: m[1] ? exprOf(m[1], n) : null, ln: n }); continue; }
       if ((m = /^(.+?)\s*の末尾\s*に\s*(.+?)\s*(?:の値)?\s*を追加する$/.exec(s))) { body.push({ k: 'push', target: exprOf(m[1], n), e: exprOf(m[2], n), ln: n }); continue; }
-      const toks = lex(s, n), ai = toks.findIndex((t) => t.t === 'op' && t.v === '←');
+      const toks = lex(s, n, true), ai = toks.findIndex((t) => t.t === 'op' && t.v === '←');
       if (ai > 0) {
         const target = parseExpr(toks, n, 0, ai);
         if (target.k !== 'var' && !(target.k === 'idx' && target.a.k === 'var')) throw SetErr('t.line-the-left-of-is-a.cc817c', 'Line {0}: the left of ← is a variable or an element', '{0} 行目：← の左は変数か配列の要素です', n);
@@ -242,7 +249,8 @@
     // ((2.2.1, TR-1) is the expression of 実数型? By its declarations, as the language has types: a variable, an element, a function declared 実数型, a
     // number written with a point, and what is worked out from one. ÷ drops the fraction only for two of 整数型: the mean of 1, 2, 4 in a 実数型
     // was 2, not 2.333…, without a word)
-    const typeOf = (name, fr) => (fr && fr.types[name]) || GT[name] || '';
+    // (TR-c: a parameter without a type is of none, whatever a global of its name is)
+    const typeOf = (name, fr) => (fr && Object.prototype.hasOwnProperty.call(fr.vars, name) ? fr.types[name] : GT[name]) || '';
     function isReal(e, fr) {
       if (e.k === 'lit') return !!e.real;
       if (e.k === 'var') return /^実数型/.test(typeOf(e.name, fr));

@@ -4,6 +4,7 @@
 //   TR13  // inside quotes is not a note
 //   TR14  (TR-a) a whole number beyond 2^53 is refused, not rounded without a word; a 実数型 is not
 //   TR15  (TR-b) a while loop inside a do … while
+//   TR16  (TR-c) a text in quotes stays as typed; '…' and “…” in a declaration; if (i<-1); a parameter without a type
 // node --test tests/refactor/trace-221.cjs, on another tree: node tests/refactor/trace-221.cjs <tree>
 'use strict';
 const vm = require('node:vm');
@@ -51,4 +52,12 @@ test('TR15 while in do', () => {
   assert.equal(run(p('s ← s + 1'), 'f(3)'), '3');
   assert.throws(() => run(p('endwhile'), 'f(3)'), /without its start/);
   const t0 = Date.now(); assert.throws(() => trace.parse('○f()\n' + 'do\nwhile (1 = 1)\n'.repeat(60) + 'do\n'.repeat(60))); assert.ok(Date.now() - t0 < 2000);
+});
+test('TR16 texts, <- and types', () => {
+  const says = (t) => run('○文字列型: f()\nreturn ' + t, 'f()');
+  for (const [t, want] of [['"Ａ、Ｂ：１！"', '"Ａ、Ｂ：１！"'], ['"a<-b"', '"a<-b"'], ['"a/*b*/c"', '"a/*b*/c"'], ['「x　y」 /* a note */ + "z" // another', '"x　yz"'], ['＂ａ＂', '"ａ"'], ["'//'", '"//"']]) assert.equal(says(t), want, t);
+  assert.equal(run("○文字列型: f()\n文字型: c ← 'a,b', d ← “x、y”\n文字列型: e ← \"p<-q\"\nreturn c + d + e", 'f()'), '"a,bx、yp<-q"');
+  assert.equal(run('○整数型: f(整数型: i)\nif (i<-1)\nreturn 1\nendif\nreturn 0', 'f(-2)'), '1');
+  assert.equal(run('○整数型: f(整数型: i)\n整数型: k<-3\nk<-k＋i<-2\nreturn k', 'f(-9)'), 'true');
+  assert.equal(run('大域: 実数型: x ← 1\n○整数型: f(x)\nreturn x ÷ 2', 'f(7)'), '3');
 });
