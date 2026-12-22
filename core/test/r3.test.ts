@@ -301,7 +301,7 @@ test('once with a rest (LD-1): the same failure for the time given, then asked a
   const f = once(() => { asks++; return good ? Promise.resolve('ok') : Promise.reject(new Error('no ' + asks)); }, { tries: 3, wait: 100, now: () => now });
   const why = async () => { try { return await f(); } catch (e) { return (e as Error).message; } };
   assert.equal(await why(), 'no 1'); now = 99; assert.equal(await why(), 'no 1'); assert.equal(asks, 1);
-  now = 100; assert.equal(await why(), 'no 2'); now = 200; assert.equal(await why(), 'no 3'); now = 1e6; assert.equal(await why(), 'no 3'); assert.equal(asks, 3);
+  now = 100; assert.equal(await why(), 'no 2'); now = 199; assert.equal(await why(), 'no 2'); assert.equal(asks, 2); now = 200; assert.equal(await why(), 'no 3'); now = 1e6; assert.equal(await why(), 'no 3'); assert.equal(asks, 3);
   asks = 0; now = 0; good = false;
   const g = once(() => { asks++; return good ? Promise.resolve('ok') : Promise.reject(new Error('no')); }, { tries: 3, wait: 100, now: () => now });
   await assert.rejects(g()); good = true; now = 100; assert.equal(await g(), 'ok'); assert.equal(await g(), 'ok'); assert.equal(asks, 2);
