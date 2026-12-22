@@ -5716,14 +5716,22 @@
       if (a) Bridge.send('set_ans', a);
     }).catch(() => { /* (the next = works out as before) */ });
   }
+  // ((2.2.1, JV-6, refactor/native-calls-221) what the phone was asked for (a method of QalcNative: QalcCore.native.CALLS) and could not do, said; until
+  // then the button did nothing: a link no app opens, a text too long to share, no printing
+  function nativeFailed(name, why) {
+    if (!QalcCore.native.said(name)) return;
+    toast(why === 'long' ? tr('t.this-is-too-long-for-the.ee2b3a', 'This is too long for the phone', '長すぎて、端末に渡せません')
+      : name === 'openUrl' ? tr('t.no-app-on-this-phone-can.8403e9', 'No app on this phone can open this link', 'このリンクを開けるアプリが、この端末にありません')
+        : name === 'saveState' ? tr('t.could-not-save-the-phone-s.47c18f', 'Could not save: the phone’s storage may be full', '保存できませんでした。端末の空き容量が足りないかもしれません')
+          : tr('t.the-phone-could-not-do-this.a62dc0', 'The phone could not do this', '端末でできませんでした'), 3500);
+  }
   Bridge.setEventHandler((ev) => {
     if (ev.event === 'pro') { proChanged(ev); return; }
     // ((2.0.1) the file of a saved value could not be written (StateStore): see store.fileFailed)
     if (ev.event === 'statefail') { store.fileFailed(String(ev.name || ''), Number(ev.gen)); return; }
     if (ev.event === 'saved') { fileSaved(ev); return; }
     if (ev.event === 'shared') { if (!ev.ok) toast(tr('t.could-not-share-the-image.1b1bc8', 'Could not share the image', '画像を共有できませんでした'), 3500); else reviewMoment('share'); return; }
-    // ((2.2.1, JV-6) what the phone was asked for and could not do: a link no app opens (no browser, no mail app); until then nothing was said)
-    if (ev.event === 'nativefail') { toast(tr('t.no-app-on-this-phone-can.8403e9', 'No app on this phone can open this link', 'このリンクを開けるアプリが、この端末にありません'), 3500); return; }
+    if (ev.event === 'nativefail') { nativeFailed(String(ev.name || ''), String(ev.why || '')); return; }
     if (ev.event === 'review') { reviewDone(ev); return; }
     if (ev.event === 'quick') { quickAnswer(ev); return; }
     if (ev.event === 'import') { importArrived(ev); return; } // (1.15.0: calculation notes read in)

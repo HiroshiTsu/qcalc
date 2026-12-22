@@ -810,7 +810,7 @@ public class MainActivity extends Activity {
         // the same page in the browser when no app opens it (a phone without the Play Store); nothing
         // else (Links)
         String kind = Links.kind(url);
-        if (kind == null) return;
+        if (kind == null) return; // quiet-ok: not a link QCalc has
         Uri u = Uri.parse(url);
         try {
             Intent i = new Intent(Links.MAIL.equals(kind) ? Intent.ACTION_SENDTO : Intent.ACTION_VIEW, u);
@@ -834,7 +834,15 @@ public class MainActivity extends Activity {
     /** (2.2.1, JV-6) No app on the phone opens the link (no browser, no mail app): the page says so ("nativefail"); until then nothing happened. */
     private void cannotOpen(Exception e) {
         Log.w(TAG, "openExternal", e);
-        sendEvent("{\"event\":\"nativefail\",\"name\":\"openUrl\"}");
+        nativeFailed("openUrl", "");
+    }
+
+    /**
+     * (2.2.1, refactor/native-calls-221) What the page asked for (a method of JsApi, by its name) could not be done: the page is told, and says
+     * it unless core/src/native.ts has it as quiet. why: "" or "long" (too long).
+     */
+    private void nativeFailed(String name, String why) {
+        sendEvent("{\"event\":\"nativefail\",\"name\":" + JSONObject.quote(name) + ",\"why\":" + JSONObject.quote(why) + "}");
     }
 
     /** The app's version name (for example "1.1.0"), or "" if it cannot be read. */
@@ -1090,7 +1098,8 @@ public class MainActivity extends Activity {
 
     /**
      * Runs r on the UI thread. An exception there is written to the log instead of closing the app
-     * (1.12.0: everything the page asks for goes through here or is caught in JsApi).
+     * (1.12.0: everything the page asks for goes through here or is caught in JsApi), and (2.2.1) told to the page.
+     * what: the name of the method of JsApi.
      */
     private void onUi(final String what, final Runnable r) {
         ui.post(new Runnable() {
@@ -1100,6 +1109,7 @@ public class MainActivity extends Activity {
                     if (!destroyed) r.run();
                 } catch (RuntimeException e) {
                     Log.e(TAG, what, e);
+                    nativeFailed(what, "");
                 }
             }
         });
@@ -1183,6 +1193,7 @@ public class MainActivity extends Activity {
                 });
             } catch (RuntimeException e) {
                 Log.e(TAG, "send", e);
+                deliver(""); // (an answer that cannot be read: the page fails the request that waits)
             }
         }
 
@@ -1201,6 +1212,7 @@ public class MainActivity extends Activity {
                 });
             } catch (RuntimeException e) {
                 Log.e(TAG, "giacSend", e);
+                runScript("window.QalcBridge && QalcBridge.receiveGiac && QalcBridge.receiveGiac('')");
             }
         }
 
@@ -1209,7 +1221,7 @@ public class MainActivity extends Activity {
             try {
                 GiacEngine.get(MainActivity.this).cancel();
             } catch (RuntimeException e) {
-                Log.e(TAG, "giacCancel", e);
+                Log.e(TAG, "giacCancel", e); // quiet-ok: core/src/native.ts
             }
         }
 
@@ -1263,7 +1275,7 @@ public class MainActivity extends Activity {
             try {
                 Engine.get(MainActivity.this).cancel();
             } catch (RuntimeException e) {
-                Log.e(TAG, "cancel", e);
+                Log.e(TAG, "cancel", e); // quiet-ok: core/src/native.ts
             }
         }
 
@@ -1340,7 +1352,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void setLang(String code) {
-            if (!Lang.valid(code)) return;
+            if (!Lang.valid(code)) return; // quiet-ok: not a language of the page
             try {
                 synchronized (MainActivity.this) {
                     // first, so that the change of the configuration that follows finds nothing new
@@ -1349,7 +1361,7 @@ public class MainActivity extends Activity {
                     if (setAppLocale(code)) StateStore.saveValue(MainActivity.this, "qalc.langsys", Lang.json(code));
                 }
             } catch (RuntimeException e) {
-                Log.e(TAG, "setLang", e);
+                Log.e(TAG, "setLang", e); // quiet-ok: core/src/native.ts
             }
         }
 
@@ -1369,18 +1381,23 @@ public class MainActivity extends Activity {
                 StateStore.save(MainActivity.this, name, data);
             } catch (RuntimeException e) {
                 Log.e(TAG, "saveState", e);
+                nativeFailed("saveState", "");
             }
         }
 
         @JavascriptInterface
         public void copy(final String text) {
-            if (text == null) return;
+            if (text == null) return; // quiet-ok: the page gives a text
             onUi("copy", new Runnable() {
                 @Override
                 public void run() {
                     ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                     try {
-                        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("QCalc", text));
+                        if (cm == null) {
+                            nativeFailed("copy", "");
+                            return;
+                        }
+                        cm.setPrimaryClip(ClipData.newPlainText("QCalc", text));
                     } catch (RuntimeException e) {
                         // the system passes the text in one transaction of at most about 1 MB
                         Toast.makeText(MainActivity.this, tr("Too long to copy", "長すぎてコピーできませんでした", "Es demasiado largo para copiarlo",
@@ -1404,7 +1421,7 @@ public class MainActivity extends Activity {
                 o.put("dark", isSystemDark()); // the phone's setting; the page applies its own setting
                 o.put("fontScale", (double) getResources().getConfiguration().fontScale); // the phone's font size (1.12.0)
             } catch (Exception ignored) {
-                // (what could be read is given)
+                // quiet-ok: what could be read is given
             }
             return o.toString();
         }
@@ -1427,7 +1444,7 @@ public class MainActivity extends Activity {
                     android.content.pm.ConfigurationInfo ci = am != null ? am.getDeviceConfigurationInfo() : null;
                     if (ci != null) o.put("gles", ci.getGlEsVersion());
                 } catch (Exception ignored) {
-                    // (not known: the page leaves it out)
+                    // quiet-ok: not known: the page leaves it out
                 }
                 // the Vulkan version of the hardware (android.hardware.vulkan.version: major << 22 | minor << 12 | patch), and its level
                 int vk = 0, vkLevel = -1;
@@ -1453,7 +1470,7 @@ public class MainActivity extends Activity {
                     PackageInfo ar = getPackageManager().getPackageInfo("com.google.ar.core", 0);
                     o.put("arcore", ar.versionName);
                 } catch (Exception ignored) {
-                    // (not installed)
+                    // quiet-ok: not installed
                 }
                 // ((2.1.0, feature/ar-filament, D-026) whether this build has Filament for the AR screen (its classes and libfilament-jni.so)
                 try {
@@ -1465,7 +1482,7 @@ public class MainActivity extends Activity {
                 // ((2.1.0, feature/filament-viewer, D-027) whether this build has the realistic view (Filament and gltfio)
                 o.put("realview", Real.built());
             } catch (Exception ignored) {
-                // (what could be read is given)
+                // quiet-ok: what could be read is given
             }
             return o.toString();
         }
@@ -1546,6 +1563,7 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     if (pro != null) pro.buy(MainActivity.this);
+                    else nativeFailed("buyPro", "");
                 }
             });
         }
@@ -1554,8 +1572,10 @@ public class MainActivity extends Activity {
         public void restorePro() {
             try {
                 if (pro != null) pro.restore();
+                else nativeFailed("restorePro", "");
             } catch (RuntimeException e) {
                 Log.e(TAG, "restorePro", e);
+                nativeFailed("restorePro", "");
             }
         }
 
@@ -1564,7 +1584,7 @@ public class MainActivity extends Activity {
             try {
                 if (pro != null) pro.refresh();
             } catch (RuntimeException e) {
-                Log.e(TAG, "refreshPro", e);
+                Log.e(TAG, "refreshPro", e); // quiet-ok: core/src/native.ts
             }
         }
 
@@ -1574,7 +1594,7 @@ public class MainActivity extends Activity {
             try {
                 if (pro != null) pro.setTestUnlocked(unlocked);
             } catch (RuntimeException e) {
-                Log.e(TAG, "setTestPro", e);
+                Log.e(TAG, "setTestPro", e); // quiet-ok: core/src/native.ts
             }
         }
 
@@ -1631,7 +1651,7 @@ public class MainActivity extends Activity {
             try {
                 Quick.setLast(MainActivity.this, expr, result);
             } catch (RuntimeException e) {
-                Log.e(TAG, "setWidget", e);
+                Log.e(TAG, "setWidget", e); // quiet-ok: core/src/native.ts
             }
         }
 
@@ -1641,7 +1661,7 @@ public class MainActivity extends Activity {
             try {
                 Quick.setLabels(MainActivity.this, json);
             } catch (RuntimeException e) {
-                Log.e(TAG, "setQuickLabels", e);
+                Log.e(TAG, "setQuickLabels", e); // quiet-ok: core/src/native.ts
             }
         }
 
@@ -1692,7 +1712,11 @@ public class MainActivity extends Activity {
         /** Shares a text (a calculation memo, 1.12.0 D5) through the system's share sheet. */
         @JavascriptInterface
         public void shareText(final String text) {
-            if (text == null || text.isEmpty() || text.length() > 100000) return;
+            if (text == null || text.isEmpty()) return; // quiet-ok: nothing to share
+            if (text.length() > 100000) {
+                nativeFailed("shareText", "long");
+                return;
+            }
             onUi("shareText", new Runnable() {
                 @Override
                 public void run() {
@@ -1703,6 +1727,7 @@ public class MainActivity extends Activity {
                         startActivity(Intent.createChooser(send, null));
                     } catch (RuntimeException e) {
                         Log.w(TAG, "shareText", e);
+                        nativeFailed("shareText", "");
                     }
                 }
             });
@@ -1850,7 +1875,7 @@ public class MainActivity extends Activity {
             try {
                 CadImport.done();
             } catch (Throwable e) {
-                Log.w(TAG, "cadDone", e);
+                Log.w(TAG, "cadDone", e); // quiet-ok: core/src/native.ts
             }
         }
 
@@ -1926,7 +1951,7 @@ public class MainActivity extends Activity {
             try {
                 CadImport.occtDone();
             } catch (Throwable e) {
-                Log.w(TAG, "occtDone", e);
+                Log.w(TAG, "occtDone", e); // quiet-ok: core/src/native.ts
             }
         }
 
@@ -1971,7 +1996,10 @@ public class MainActivity extends Activity {
          */
         @JavascriptInterface
         public void arStart(final String setup) {
-            if (setup == null || setup.length() > 20000) return;
+            if (setup == null || setup.length() > 20000) {
+                sendEvent(Ar.error("failed"));
+                return;
+            }
             onUi("arStart", new Runnable() {
                 @Override
                 public void run() {
@@ -1995,7 +2023,7 @@ public class MainActivity extends Activity {
                     try {
                         startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
                     } catch (RuntimeException e) {
-                        // (no settings app)
+                        nativeFailed("arSettings", ""); // (no settings app)
                     }
                 }
             });
@@ -2008,7 +2036,10 @@ public class MainActivity extends Activity {
          */
         @JavascriptInterface
         public void printHtml(final String title, final String html) {
-            if (title == null || html == null || title.length() > 120 || html.length() > MAX_PRINT) return;
+            if (title == null || html == null || title.length() > 120 || html.length() > MAX_PRINT) {
+                nativeFailed("printHtml", html != null && html.length() > MAX_PRINT ? "long" : "");
+                return;
+            }
             onUi("printHtml", new Runnable() {
                 @Override
                 public void run() {
@@ -2029,15 +2060,17 @@ public class MainActivity extends Activity {
 
                         @Override
                         public void onPageFinished(WebView view, String url) {
-                            if (started || view != printView || destroyed) return;
+                            if (started || view != printView || destroyed) return; // quiet-ok: another print has begun
                             started = true;
                             try {
                                 String job = title.replaceAll("[^\\p{L}\\p{N} ()（）：:・.-]", "").trim();
                                 if (job.isEmpty()) job = "QCalc";
                                 PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
                                 if (pm != null) pm.print(job, view.createPrintDocumentAdapter(job), null);
+                                else nativeFailed("printHtml", "");
                             } catch (RuntimeException e) {
                                 Log.e(TAG, "printHtml", e);
+                                nativeFailed("printHtml", "");
                             }
                         }
                     });

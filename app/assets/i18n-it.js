@@ -4453,6 +4453,8 @@
     "t.the-gif-shows-the-graph.7728e7": "La GIF mostra il grafico che fa un giro completo (3 secondi).",
     "t.making-the-moving-picture.07ed71": "Creazione dell’immagine animata…",
     "t.no-app-on-this-phone-can.8403e9": "Nessuna app su questo telefono può aprire questo link",
+    "t.the-phone-could-not-do-this.a62dc0": "Il telefono non è riuscito a farlo",
+    "t.this-is-too-long-for-the.ee2b3a": "È troppo lungo per il telefono",
     "t.could-not-share-the-image.1b1bc8": "Impossibile condividere l’immagine",
     "t.rent-and-bills.857b88": "Affitto e bollette",
     "t.rent.511bd3": "affitto",

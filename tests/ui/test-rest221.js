@@ -4,6 +4,7 @@
 //   RE03  degrees, the steps of ∫ sin(x) dx from −1 to 1, 0 in both units: nothing says the answers differ; from 0 to 1 it is said (ST-3)
 //   RE04  "Maximum decimal places" 2, the details of 1 mm: 0.001 m and 0.000001 km, not 0 (CV-6)
 //   RE05  the textbook input whose script fails to load once: asked for again when the setting is changed, 10 s later (LD-1)
+//   RE06  the phone says that it could not do something: said for a link and for a text too long, not for a colour (JV-6, refactor/native-calls-221)
 //   RE--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-rest221.js
 const { chromium, counter, open, inPage, sleep } = require('./lib-sweep2.js');
@@ -53,6 +54,11 @@ const C = counter('RE');
     await textbook(false); await sleep(10500); await textbook(true); await sleep(2500);
     const later = await H.page.evaluate(() => !!document.getElementById('mlfield'));
     C.check('RE05', 'the textbook input after a failed load', found && !first && soon === 1 && asks === 2 && later, { found, first, soon, asks, later });
+    await H.ctx.close();
+    H = await page({});
+    const told = async (name, why) => H.page.evaluate(async ([name, why]) => { const t = document.getElementById('toast'); t.textContent = ''; t.classList.remove('show'); window.QalcBridge.receiveEvent(JSON.stringify({ event: 'nativefail', name, why })); await new Promise((r) => setTimeout(r, 300)); return t.classList.contains('show') ? t.textContent : ''; }, [name, why]);
+    const says = [await told('openUrl', ''), await told('shareText', 'long'), await told('printHtml', ''), await told('setBarColors', '')];
+    C.check('RE06', 'what the phone could not do', says[0] === H.L('t.no-app-on-this-phone-can.8403e9') && says[1] === H.L('t.this-is-too-long-for-the.ee2b3a') && says[2] === H.L('t.the-phone-could-not-do-this.a62dc0') && says[3] === '', says);
     await H.ctx.close();
   } catch (e) { C.check('RE..', String((e && e.stack) || e).slice(0, 600), false); }
   C.check('RE--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));

@@ -4460,6 +4460,8 @@
     "t.the-gif-shows-the-graph.7728e7": "GIF는 그래프가 한 바퀴 도는 모습입니다(3초).",
     "t.making-the-moving-picture.07ed71": "움직이는 이미지를 만드는 중…",
     "t.no-app-on-this-phone-can.8403e9": "이 휴대전화에 이 링크를 열 수 있는 앱이 없습니다",
+    "t.the-phone-could-not-do-this.a62dc0": "휴대전화에서 실행하지 못했습니다",
+    "t.this-is-too-long-for-the.ee2b3a": "너무 길어서 휴대전화에 넘길 수 없습니다",
     "t.could-not-share-the-image.1b1bc8": "이미지를 공유할 수 없습니다",
     "t.rent-and-bills.857b88": "월세와 공과금",
     "t.rent.511bd3": "월세",

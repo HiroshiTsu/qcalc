@@ -4461,6 +4461,8 @@
     "t.the-gif-shows-the-graph.7728e7": "GIF 是圖形旋轉一圈的樣子（3 秒）。",
     "t.making-the-moving-picture.07ed71": "正在製作動態圖片…",
     "t.no-app-on-this-phone-can.8403e9": "這支手機上沒有能開啟此連結的 App",
+    "t.the-phone-could-not-do-this.a62dc0": "手機無法執行此操作",
+    "t.this-is-too-long-for-the.ee2b3a": "內容太長，無法交給手機處理",
     "t.could-not-share-the-image.1b1bc8": "無法分享圖片",
     "t.rent-and-bills.857b88": "房租與水電",
     "t.rent.511bd3": "房租",

@@ -4457,6 +4457,8 @@
     "t.the-gif-shows-the-graph.7728e7": "Das GIF zeigt den Graphen, der sich einmal dreht (3 Sekunden).",
     "t.making-the-moving-picture.07ed71": "Das bewegte Bild wird erstellt…",
     "t.no-app-on-this-phone-can.8403e9": "Auf diesem Gerät gibt es keine App, die diesen Link öffnen kann",
+    "t.the-phone-could-not-do-this.a62dc0": "Das Gerät konnte das nicht ausführen",
+    "t.this-is-too-long-for-the.ee2b3a": "Das ist zu lang für das Gerät",
     "t.could-not-share-the-image.1b1bc8": "Das Bild konnte nicht geteilt werden",
     "t.rent-and-bills.857b88": "Miete und Nebenkosten",
     "t.rent.511bd3": "Miete",
