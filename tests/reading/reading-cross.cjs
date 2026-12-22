@@ -26,7 +26,7 @@ const KNOWN = JSON.parse(fs.readFileSync(path.join(__dirname, 'known.json'), 'ut
 
 // ---------------------------------------------------------------- the readers
 const ASSETS = path.join(ROOT, 'app/assets');
-const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, readForms: QalcCore.forms.readForms, gammas: QalcCore.forms.gammas, functions: QalcCore.functions, useDefined: QalcCore.symbols.useDefined };', {});
+const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeJa, normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, readForms: QalcCore.forms.readForms, gammas: QalcCore.forms.gammas, functions: QalcCore.functions, useDefined: QalcCore.symbols.useDefined };', {});
 const W = { window: {} };
 vm.createContext(W);
 for (const f of ['qalc-core.js', 'mathview.js', 'mltex.js']) vm.runInContext(fs.readFileSync(path.join(ASSETS, f), 'utf8'), W);
@@ -41,7 +41,8 @@ vm.runInContext(fs.readFileSync(path.join(ASSETS, 'it.js'), 'utf8'), IT);
 IT.QIT.add('x', () => 0);
 IT.QIT.open('x', 0, { tr: (id, en) => en, trf: (id, en) => en, sym: () => '', commaMode: () => false, toInternal: page.toInternal, toDisplay: page.toDisplay, decSign: (t) => t });
 const X = [1.7, 0.6, 3];
-const forEngine = (t) => page.engineForm(page.normalizeExpr(t)).expr;
+const TREE = require('./read-tree.cjs'); // (READ=tree: the new way, plan/one-parser-221; a form not read into a tree has no value here, and is counted)
+const forEngine = (t) => { if (!TREE.on) return page.engineForm(page.normalizeExpr(t)).expr; const r = TREE.read(page, t); return r.refused ? '(' + r.refused + ')' : r.expr; };
 const refused = (t) => !!page.formatProblem(t);
 const drawn = (t) => {
   const r = W.window.QMath.toTeX(page.normalizeExpr(t), { unk: true });
@@ -286,13 +287,13 @@ async function names(engines) {
   // the user's own: a function h, a variable of 0.5 and one of 3
   const E = engines[0];
   for (const q of [['define_func', { name: 'h', expr: 'x + 1' }], ['define_func', { name: 'min2', expr: 'x * y' }], ['define_var', { name: 'bq', value: '0.5' }], ['define_var', { name: 'cq', value: '3' }]]) await E.ask(Object.assign({ cmd: q[0] }, q[1]));
-  page.useDefined(() => ['bq', 'cq'], (n) => n === 'h' || n === 'min2', (n) => n === 'cq');
+  for (const own of [page.useDefined, TREE.useDefined]) own(() => ['bq', 'cq'], (n) => n === 'h' || n === 'min2', (n) => n === 'cq');
   for (const [t, want] of [['h(0.5)!', fact(1.5)], ['h(3)!', 24], ['2h(0.5)! + 1', 2 * fact(1.5) + 1], ['(h(0.5))!', fact(1.5)], ['min2(0.5, 3)!', fact(1.5)], ['bq!', fact(0.5)], ['2bq! + 1', 2 * fact(0.5) + 1], ['(bq + 1)!', fact(1.5)], ['cq!', 6], ['(cq/2)!', fact(1.5)], ['h(bq)!', fact(1.5)], ['bq(0.5)!', 0.5 * fact(0.5)]]) {
     asked++;
     const r = await E.ask({ cmd: 'calc', expr: forEngine(t), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }), v = valueOf(r);
     if (v === null || !close(v, [want, 0]) || notice(r)) bad.push(t + '  want ' + want + ', got ' + (v && v.join()) + ' of ' + forEngine(t));
   }
-  page.useDefined(null);
+  page.useDefined(null); TREE.useDefined(null);
   for (const n of why.keys()) if (!all.includes(n)) bad.push(n + ': in no-number.cjs, no function of the core');
   for (const b of bad.sort()) console.log('NAME  ' + b);
   console.log(JSON.stringify({ names: all.length, asked, wrong: bad.length }));
@@ -346,6 +347,7 @@ async function decided(E) {
   console.log(JSON.stringify({ decided: one === null ? require('./decided.cjs').ROWS.length - wrong.length : 0, decidedWrong: wrong.length, open: still, seed: SEED, made: count.made, refusedTyped: count.refusedTyped, noValue: count.noValue, same: count.same, refused: count.refused, differ: count.differ, forms: rows.length, known: Object.fromEntries(KNOWN.map((w) => [w.id, w.seen])), fresh: fresh.length, seconds: Math.round(took / 1000), all: Math.round((Date.now() - t0) / 1000) }));
   // (a reader that refuses nearly all would pass without a word: a part of the expressions must have been compared)
   const enough = one !== null || args.includes('--divided') ? (count.same.drawn || 0) >= count.made * 0.9 || one !== null : Object.keys(READERS).every((n) => (count.same[n] || 0) >= count.made * ({ tool: 0.1, asked: 0.02, bars: 0.02 }[n] || 0.4));
+  if (TREE.on) console.log(JSON.stringify({ tree: TREE.share() }));
   if (!enough) console.log('too few expressions compared');
   process.exit(fresh.length || wrong.length || !enough ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

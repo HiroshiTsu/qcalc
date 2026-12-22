@@ -2289,6 +2289,7 @@
     "t.a-table-has-up-to-columns.dd0885": "表格最多 {0} 欄",
     "t.add.61cc55": "新增",
     "t.a-cell-can-have-a-unit-or-a.769711": "儲存格可寫單位或貨幣（3 kg、120 JPY）。點欄名稱可設定算式（「數量 × 價格」），點列號或欄名稱可插入、移動、刪除；點結果或合計可進行三種操作。文字（品項名稱等）不計入合計。",
+    "t.is-nothing-to-convert-to.28999d": "無法轉換為「{0}」：請在 to 後面輸入單位，或 hex、fraction、factors 等形式",
     "t.is-not-a-value.685ba9": "「{0}」不是數值",
     "t.a-csv-file-as-a-table-or-its.b847e2": "CSV 檔案：做成表格，或把第一欄讀成行",
     "t.as-a-table-the-first-row-the.b5ab9e": "做成表格（第一列當欄名稱）",

@@ -2285,6 +2285,7 @@
     "t.a-table-has-up-to-columns.dd0885": "Una tabella ha al massimo {0} colonne",
     "t.add.61cc55": "Aggiungi",
     "t.a-cell-can-have-a-unit-or-a.769711": "Una cella può avere un’unità o una valuta (3 kg, 120 JPY). Tocca il nome di una colonna per la sua formula («Qtà × Prezzo»), un numero di riga o un nome di colonna per inserire, spostare o eliminare; tocca un risultato o un totale per le tre azioni. Le parole (il nome di un articolo) sono escluse dai totali.",
+    "t.is-nothing-to-convert-to.28999d": "«{0}» non è una destinazione di conversione: dopo «to» scrivi un’unità o una forma come hex, fraction o factors",
     "t.is-not-a-value.685ba9": "«{0}» non è un valore",
     "t.a-csv-file-as-a-table-or-its.b847e2": "Un file CSV: come tabella, o la sua prima colonna come righe",
     "t.as-a-table-the-first-row-the.b5ab9e": "Come tabella (la prima riga: i nomi delle colonne)",

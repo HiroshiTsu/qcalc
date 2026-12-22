@@ -68,7 +68,7 @@ function before(n, seed0, fmt) {
 }
 
 const GROUPS = {
-  decided: () => { const D = require('./decided.cjs'); return D.ROWS.map(([t, want]) => ({ t, want: want === null ? 'refused' : want === D.SAID ? undefined : want })).concat((D.OPEN || []).map(([t, want, id]) => ({ t, want, id }))); },
+  decided: () => { const D = require('./decided.cjs'); return D.ROWS.map(([t, want]) => ({ t, want: want === D.SAID ? undefined : want })).concat((D.OPEN || []).map(([t, want, id]) => ({ t, want, id }))); },
   hand: () => hand().map((t) => ({ t })),
   handcomma: () => hand().map((t) => ({ t: t.replace(/,/g, ';').replace(/(\d)\.(\d)/g, '$1,$2'), comma: true })),
   problems: () => json('handoff/reviews/problems/development-800.json').concat(json('handoff/reviews/problems/development-extra-220.json')).filter((p) => p.qcalc_candidate).map((p) => ({ t: p.qcalc_candidate, id: p.id })),

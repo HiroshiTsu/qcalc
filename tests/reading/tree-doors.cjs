@@ -20,7 +20,7 @@ const X = '1.7';
 // (only the native side is the test's: what the page sends goes through all of its own Bridge.send, which reads an expression once more for a graph or a table)
 const HOOK = `QalcNative.send = (t) => { const q = JSON.parse(t); native(q).then((r) => QalcBridge.receiveText(JSON.stringify(Object.assign({}, r || { ok: false, error: 'engine' }, { id: q.id })))); };
   let native = null;
-  window.qa = { normalizeJa, connect: (f) => { native = f; }, send: (cmd, p) => Bridge.send(cmd, p), normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, plotItems, vtValue, engineOpts, histStore: typeof histStore === 'undefined' ? null : histStore, setInput, expandHistRefs, hasX, core: QalcCore, S, optsFor, plainerForms, resultText,
+  window.qa = { way: (x) => { if (Bridge.READ) Bridge.READ.way = x; return !!Bridge.READ; }, normalizeJa, connect: (f) => { native = f; }, send: (cmd, p) => Bridge.send(cmd, p), normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, plotItems, vtValue, engineOpts, histStore: typeof histStore === 'undefined' ? null : histStore, setInput, expandHistRefs, hasX, core: QalcCore, S, optsFor, plainerForms, resultText,
     rpn: typeof RPN === 'undefined' ? null : { RPN, key: rpnKey, enter: rpnEnter, shown: rpnShown, arg: rpnArg, type: (t) => { exprEl.value = t; }, idle: () => !rpnBusy, work: (f) => { commit = f; } } };`; // (work: RPN gives its = to f)
 function pages(root) {
   const assets = path.join(root, 'app/assets');
@@ -34,10 +34,12 @@ function field(P, typed) {
   const stop = P.formatProblem(typed);
   return stop ? { refused: String(stop) } : null;
 }
+const TREE = require('./read-tree.cjs'); // (READ=tree: the new way, plan/one-parser-221)
 function sent(P, typed) {
   typed = P.normalizeJa(typed); // (the field itself writes ［４ ６］ as [4 6] as it is typed)
   const no = field(P, typed);
   if (no) return no;
+  if (TREE.on) return TREE.read(P, typed);
   const r = P.engineForm(P.normalizeExpr(typed));
   return r.error ? { refused: String(r.error) } : { expr: r.expr };
 }
@@ -48,7 +50,7 @@ const calc = {
   write,
   async run(w, tree, typed, x, more) {
     const s = sent(w.page(tree), typed);
-    return s.refused ? s : { reply: await w.page(tree).send('calc', { expr: s.expr + (x ? ' where x = ' + X : ''), opts: more ? Object.assign({}, OPTS, more) : OPTS, store: false, timeout: 4000, max_chars: 4000 }), sent: s.expr };
+    return s.refused ? s : { reply: await (TREE.on ? (c, q) => w.E.ask(Object.assign({ cmd: c }, q)) : w.page(tree).send)('calc', { expr: s.expr + (x ? ' where x = ' + X : ''), opts: more ? Object.assign({}, OPTS, more) : OPTS, store: false, timeout: 4000, max_chars: 4000 }), sent: s.expr };
   }
 };
 const textbook = {

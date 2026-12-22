@@ -7,7 +7,7 @@
 //   the default: all. --n: how many of those made at random (before…, trees …), each. --other: the expressions the new way cannot read yet (k: 'other'), by why
 //   --answers: the answer of the old way to each, to read
 //   --new DIR: another tree of files in the place of the new way (its old way): to try this test itself, or to compare two versions
-// THE NEW WAY is called in one place, newWay below. While core/src/tree.ts is not there, the exit code is 3 (nothing compared).
+// Exit code 3: a page without Bridge.READ (nothing compared).
 'use strict';
 const fs = require('node:fs');
 const os = require('node:os');
@@ -24,24 +24,20 @@ const TREES = ['trees'].concat(Object.keys(KINDS)), WANTED = String(opt('groups'
 const WHY = JSON.parse(fs.readFileSync(path.join(__dirname, 'shadow-why.json'), 'utf8')).map((w) => Object.assign(w, { re: new RegExp(w.form, 'u'), seen: 0 }));
 const X = '1.7', LINE = '(7/3)'; // (#1 and ans are 7/3)
 
-// ---------------------------------------------------------------- the two ways: { expr } what the engine is sent, { refused: why } or { other: why }
-function oldWay(P, typed) {
+// ---------------------------------------------------------------- the two ways: all of the page's own road, Bridge.READ.way 'old' in one page and 'tree' in the other
+// { q: the request as the engine gets it }, { refused: why } or { other: why } (no tree: the page takes the old way)
+const DRY = { ok: true, result: '0', messages: [] }; // (the engine is asked later, and only when the two requests differ)
+async function road(P, typed, opts) {
   const t = P.normalizeJa(typed), stop = P.formatProblem(t);
   if (stop) return { refused: String(stop) };
-  const r = P.engineForm(P.normalizeExpr(t).replace(/#1(?!\d)/g, LINE)); // (as expandHistRefs, page/app/0120)
-  return r.error ? { refused: String(r.error) } : { expr: r.expr };
+  const n = P.normalizeExpr(t), r = P.engineForm(n.replace(/#1(?!\d)/g, LINE)); // (as expandHistRefs, page/app/0120)
+  if (r.error) return { refused: String(r.error) };
+  P.got = null;
+  const back = await P.send('calc', { expr: r.expr, opts, store: false, preview: true, timeout: 3000, max_chars: 4000 }), q = P.got;
+  if (!q) return { refused: String((back && back.error) || 'not sent') };
+  return { q, expr: q.expr };
 }
-// tree.ts reads the text as the field has it (full-width characters and the decimal comma made the engine's by the page); write.ts writes the tree for the engine
-function newWay(P, typed) {
-  const C = P.core, T = C && C.tree, S = C && C.write;
-  if (!T || !S || typeof T.parse !== 'function' || typeof S.forEngine !== 'function') return null;
-  const t = P.normalizeJa(typed), stop = P.formatProblem(t); // (S1: what the page refuses before it reads stays)
-  if (stop) return { refused: String(stop) };
-  const n = T.parse(P.toInternal(t).trim());
-  if (!n || n.k === 'other') return { other: String((n && n.why) || 'other') };
-  const e = S.forEngine(n);
-  return typeof e === 'string' ? { expr: e } : e;
-}
+const unread = (P, typed) => { const n = P.core.tree.parse(P.normalizeExpr(P.normalizeJa(typed)).replace(/#1(?!\d)/g, LINE)); return n.k === 'other' ? String(n.why) : ''; };
 
 // ---------------------------------------------------------------- an answer, and are two the same?
 const plain = (s) => String(s).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/\\/g, '');
@@ -63,6 +59,7 @@ function same(a, b) {
 }
 function is(a, want) {
   if (want === undefined || a.none) return undefined;
+  if (want === null) return a.bad || undefined; // (decided: no answer)
   if (Array.isArray(want)) return a.v ? close(a.v, [want[0], want[1] || 0]) : undefined;
   if (typeof want === 'number') return a.v ? close(a.v, [want, 0]) : false;
   return a.text === plain(want) || last(a.text) === plain(want) || a.text.split(/[≈=]/)[0] === plain(want);
@@ -86,45 +83,44 @@ function list(group) {
   const work = async () => {
     const at = engineOf(ROOT);
     if (!at.there) { console.error('no engine to ask (' + at.EXE + ')'); process.exit(2); }
-    const E = new Engine(at), O = new Oracle(), ps = pages(ROOT), qs = OTHER_ROOT ? pages(path.resolve(OTHER_ROOT)) : null;
+    const E = new Engine(at), O = new Oracle(), ps = pages(ROOT), qs = pages(OTHER_ROOT ? path.resolve(OTHER_ROOT) : ROOT);
     await O.ready;
     await E.send({ cmd: 'init' });
     await E.send({ cmd: 'set_ans', expr: '7/3', precision: 20, keep: true });
-    for (const p of [ps.dot, ps.comma].concat(qs ? [qs.dot, qs.comma] : [])) { p.connect((q) => E.ask(q)); if (p.histStore) p.histStore.set([{ n: 1, expr: '7/3', result: '7/3', input: '7/3', base: 10, angle: 'rad', msgs: [], t: 0, prec: 15 }]); }
+    for (const p of [ps.dot, ps.comma]) p.way('old');
+    const two = OTHER_ROOT || [qs.dot, qs.comma].every((p) => p.way('tree'));
+    if (!two) { console.error('a page without Bridge.READ: nothing compared'); process.exit(3); }
+    for (const p of [ps.dot, ps.comma, qs.dot, qs.comma]) { p.connect((q) => { if (q.cmd === 'calc') p.got = q; return Promise.resolve(DRY); }); if (p.histStore) p.histStore.set([{ n: 1, expr: '7/3', result: '7/3', input: '7/3', base: 10, angle: 'rad', msgs: [], t: 0, prec: 15 }]); }
     return { E, O, ps, qs };
   };
   const W0 = await work();
-  if (!OTHER_ROOT && !argv.includes('--answers') && newWay(W0.ps.dot, '1+2') === null) {
-    console.error('the new way is not there yet (QalcCore.tree.parse, QalcCore.write.forEngine): nothing compared. The expressions: ' + WANTED.map((g) => g + ' ' + list(g).length).join(', '));
-    process.exit(3);
-  }
+  const typedOf = (q) => q.t + (q.x ? ' where x = ' + (q.comma ? '1,7' : X) : ''), optsOf = (q, more) => Object.assign({}, OPTS, { angle: q.angle || 'rad' }, more);
+  const ask = (W, r) => (r.refused ? { none: 'refused: ' + r.refused.slice(0, 80) } : W.E.ask(r.q).then(answer, () => ({ none: 'throws' })));
+  const by = async (P, q, more) => { try { return await road(P, typedOf(q), optsOf(q, more)); } catch (e) { return { refused: 'THROWS ' + e.message }; } };
   if (argv.includes('--answers')) {
-    for (const g of WANTED) for (const q of list(g)) { const P = q.comma ? W0.ps.comma : W0.ps.dot, a = oldWay(P, q.t), A = a.refused ? { none: 'refused: ' + a.refused.slice(0, 60) } : answer(await P.send('calc', { expr: a.expr, opts: Object.assign({}, OPTS, { precision: 10, angle: q.angle || 'rad' }), store: false, preview: true, timeout: 3000, max_chars: 4000 })); console.log(q.t + '\t' + (A.none ? '(' + A.none + ')' : A.text.slice(0, 70) + (A.words.length ? ' {' + A.words[0].slice(0, 50) + '}' : ''))); }
+    for (const g of WANTED) for (const q of list(g)) { const p = argv.includes('--tree') ? W0.qs : W0.ps, A = await ask(W0, await by(q.comma ? p.comma : p.dot, q, { precision: 10 })); console.log(q.t + '\t' + (A.none ? '(' + A.none + ')' : A.text.slice(0, 70) + (A.words.length ? ' {' + A.words[0].slice(0, 50) + '}' : ''))); }
     process.exit(0);
   }
+  const DECIDED = new Map(GROUPS.decided().filter((x) => x.want !== undefined).map((x) => [x.t, x.want])); // (a text of another group that is decided)
   const workers = [W0].concat(await Promise.all(Array.from({ length: JOBS - 1 }, work)));
   const sum = {}, diffs = [], others = new Map(), news = [], t0 = Date.now();
   for (const group of WANTED) {
-    const L = list(group), c = sum[group] = { texts: L.length, sameText: 0, sameAnswer: 0, bothRefused: 0, other: 0, newRight: 0, oldRight: 0, why: 0, said: 0, unjudged: 0, loose: 0, words: 0 };
+    const L = list(group), c = sum[group] = { texts: L.length, sameText: 0, sameAnswer: 0, bothRefused: 0, other: 0, newRight: 0, oldRight: 0, why: 0, said: 0, unjudged: 0, throws: 0, loose: 0, words: 0 };
     let k = 0;
     await Promise.all(workers.map(async (W) => {
       while (k < L.length) {
-        const q = L[k++], P = q.comma ? W.ps.comma : W.ps.dot, o = Object.assign({}, OPTS, { angle: q.angle || 'rad' }), at = q.x ? ' where x = ' + X : '';
-        let a, b;
-        try { a = oldWay(P, q.t); } catch (e) { a = { refused: 'THROWS ' + e.message }; }
-        try { b = W.qs ? oldWay(q.comma ? W.qs.comma : W.qs.dot, q.t) : newWay(P, q.t); } catch (e) { b = { refused: 'THROWS ' + e.message }; }
+        const q = L[k++], a = await by(q.comma ? W.ps.comma : W.ps.dot, q), Q = q.comma ? W.qs.comma : W.qs.dot, no = OTHER_ROOT ? '' : unread(Q, typedOf(q)), b = no ? { other: no } : await by(Q, q);
+        for (const r of [a, b]) if (/^THROWS/.test(r.refused || '')) c.throws++;
         if (b.other) { c.other++; const w = b.other.slice(0, 70); if (!others.has(w)) others.set(w, []); others.get(w).push(q.t); continue; }
         if (a.refused && b.refused) { c.bothRefused++; continue; }
-        if (a.expr !== undefined && a.expr === b.expr && !W.qs) { c.sameText++; continue; }
-        const ask = (send, r, road) => (r.refused ? { none: 'refused: ' + r.refused.slice(0, 80) } : send({ expr: r.expr + at, opts: o, store: false, preview: true, timeout: 3000, max_chars: 4000 }).then(answer, () => ({ none: 'throws' })));
-        // (the old way through the page's own bridge, which reads once more; the new one as it is, #1 put in)
-        const A = await ask((p) => P.send('calc', p), a), B = await ask((p) => (W.qs ? (q.comma ? W.qs.comma : W.qs.dot).send('calc', p) : W.E.ask(Object.assign({ cmd: 'calc' }, p, { expr: p.expr.replace(/#1(?!\d)/g, LINE) }))), b);
+        if (a.expr !== undefined && a.expr === b.expr) { c.sameText++; continue; }
+        const A = await ask(W, a), B = await ask(W, b);
         if (same(A, B)) { c.sameAnswer++; if (!A.none && !B.none && A.words.join() !== B.words.join()) { c.words++; if (news.length < 400) news.push({ t: q.t, old: A.words, new: B.words }); } continue; }
         // (a text of the app that was never an expression)
         if (q.loose && (A.none || A.bad || A.words.length) ) { c.loose++; continue; }
-        let want = q.want, by = want === undefined ? '' : 'decided';
-        if (q.tree) { const v = await W.O.value(q.tree); if (v !== null && !(Array.isArray(v) && ['matrix', 'unit', 'base'].includes(q.group))) { want = v; by = 'mpmath'; } else if (v !== null) { const R = KINDS[q.group].read, near = (r) => (r.none ? undefined : R({ result: r.text }, q.tree, valueOf)); want = undefined; const ok = (r) => { const l = near(r); return !!l && l.length === v.length && l.every((z, i) => Math.abs(z - v[i]) <= 1e-8 * Math.max(1, ...v.map(Math.abs))); }; const oa = ok(A), ob = ok(B); if (oa !== ob) { c[ob ? 'newRight' : 'oldRight']++; diffs.push({ group, t: q.t, old: A, new: B, by: 'mpmath', right: ob ? 'new' : 'old', want: v.join(' '), a, b }); continue; } } }
-        const oa = want === 'refused' ? !!a.refused : is(A, want), ob = want === 'refused' ? !!b.refused : is(B, want);
+        let want = q.want === undefined && !q.comma ? DECIDED.get(q.t) : q.want, from = want === undefined ? '' : 'decided';
+        if (q.tree) { const v = await W.O.value(q.tree); if (v !== null && !(Array.isArray(v) && ['matrix', 'unit', 'base'].includes(q.group))) { want = v; from = 'mpmath'; } else if (v !== null) { const R = KINDS[q.group].read, near = (r) => (r.none ? undefined : R({ result: r.text }, q.tree, valueOf)); want = undefined; const ok = (r) => { const l = near(r); return !!l && l.length === v.length && l.every((z, i) => Math.abs(z - v[i]) <= 1e-8 * Math.max(1, ...v.map(Math.abs))); }; const oa = ok(A), ob = ok(B); if (oa !== ob) { c[ob ? 'newRight' : 'oldRight']++; diffs.push({ group, t: q.t, old: A, new: B, by: 'mpmath', right: ob ? 'new' : 'old', want: v.join(' '), a, b }); continue; } } }
+        const oa = want === null && a.refused ? true : is(A, want), ob = want === null && b.refused ? true : is(B, want);
         const w = WHY.find((y) => y.re.test(q.t));
         // (what the old way worked out with a sign left out, and said so: the new way refuses it, or says something too. Without a word, it is looked at)
         const said = !w && oa === undefined && ob === undefined && (A.none || A.bad || A.words.length) && (B.none || B.bad || B.words.length);
@@ -132,7 +128,7 @@ function list(group) {
         const right = ob && !oa ? 'new' : oa && !ob ? 'old' : w ? w.right : null;
         if (w && !(ob && !oa) && !(oa && !ob)) w.seen++;
         c[right === 'new' ? 'newRight' : right === 'old' ? 'oldRight' : right ? 'why' : 'unjudged']++;
-        diffs.push({ group, t: q.t, comma: q.comma, old: A, new: B, by: ob || oa ? by : w ? w.why : '', right: right || '?', want: want === undefined ? undefined : String(want), a, b });
+        diffs.push({ group, t: q.t, comma: q.comma, old: A, new: B, by: ob || oa ? from : w ? w.why : '', right: right || '?', want: want === undefined ? undefined : String(want), a, b });
       }
     }));
     console.log(JSON.stringify(Object.assign({ group }, c, { seconds: Math.round((Date.now() - t0) / 1000) })));
