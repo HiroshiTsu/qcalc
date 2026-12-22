@@ -103,6 +103,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-undodefs221.js` | (2.2.1, fix/undo-defs-221, QCalc実装3) Undo of "Read data…" and "Reset everything…" when it cannot be finished at once, with the app's engine: the engine not ready (UD01), one function not made (UD02), the notes not held, the storage full (UD03). The next start makes only what is left, and what was changed meanwhile stays |
 | `test-undowords221.js` | (2.2.1, fix/undo-words-221, QCalc実装3) What could not be put back after three starts is said, with the values, and copied (UW01); ansπ with other digits, and edited, takes the ans of its line (UW02), and is not offered when that has no exact value (UW03) |
 | `test-refsgate221.js` | (2.2.1, fix/refs-gate-221, QCalc実装3) #n in a box of a tool is the answer of that line, with the app's engine: the converter (#1, #1 + 1, an approximate line, a line that is not there), a circle of the radius #1 |
+| `test-copyexpr221.js` | (2.2.1, fix/copy-expr-221, QCalc実装3) "Copy expression" (the menu of a line, View whole) in the number format of the screen (CE01, CE03); put back, the same answer (CE02) |
 | `test-memoundo221.js` | Calculation notes, "Undo" of a line moved above a line it uses: only in the memo it is from, and only while its lines are as they were left (NT-1; MU01–MU03; until then it put them over the lines of the memo shown) |
 | `test-resetreplace221.js` | "Reset all settings" and "Replace <= >= != -> as you type": the setting and its box go back to on (RS-2; RR01, RR02) |
 | `test-symangle221.js` | (2.2.1, fix/symdict-angle-221, QCalc実装3) The dictionary of symbols, the 11 examples "(in radians)" in radians, degrees and gradians: worked out in radians (SA01), and what a tap puts into the field has the same answer (SA02) |
@@ -230,6 +231,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-undodefs221.js` | （2.2.1、fix/undo-defs-221、QCalc実装3）「データの読み込み」「すべてリセット」の「元に戻す」が一度で終わらないとき（アプリのエンジンで）：エンジンが準備中（UD01）、関数 1 つが作れない（UD02）、保存場所がいっぱいで計算メモが戻らない（UD03）。次の起動では残りだけを戻し、その間に変えたものは残る |
 | `test-undowords221.js` | （2.2.1、fix/undo-words-221、QCalc実装3）3 回の起動でも戻せなかったものを、値つきで知らせてコピーできる（UW01）。ansπ の「桁数を変えて計算し直す」と編集は、その行の ans で計算する（UW02）。その ans に正確な値がなければ、その操作を出さない（UW03） |
 | `test-refsgate221.js` | （2.2.1、fix/refs-gate-221、QCalc実装3）道具の欄の #n は、その行の答え（アプリのエンジンで）：単位の換算（#1、#1 + 1、近似値の行、ない行）、半径 #1 の円 |
+| `test-copyexpr221.js` | （2.2.1、fix/copy-expr-221、QCalc実装3）「式をコピー」（行のメニュー、全体を見る）が画面と同じ書き方（CE01・CE03）。貼り戻すと同じ答え（CE02） |
 | `test-memoundo221.js` | 計算メモの行を動かした後の「元に戻す」：元のメモで、行がそのままのときだけ戻す（NT-1、MU01〜MU03。前は、開いているメモの行を上書きした） |
 | `test-resetreplace221.js` | 「設定を初期値に戻す」で、「<= などを ≤ に置き換える」の設定と欄がオンに戻る（RS-2、RR01・RR02） |
 | `test-symangle221.js` | （2.2.1、fix/symdict-angle-221、QCalc実装3）記号の辞典の「（ラジアンで）」の例 11 個：ラジアン・度・グラードのどの設定でもラジアンで計算する（SA01）。タップで入る式も同じ答えになる（SA02） |
