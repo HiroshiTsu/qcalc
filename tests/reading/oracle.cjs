@@ -18,6 +18,8 @@ class Oracle {
     this.p.stdout.on('data', (d) => { buf += d; for (let k; (k = buf.indexOf('\n')) >= 0;) { const o = JSON.parse(buf.slice(0, k)); buf = buf.slice(k + 1); this.wait.get(o.id)(o); this.wait.delete(o.id); } });
   }
   end() { this.done = true; this.p.kill(); }
+  // (shown: the digits of an answer, to be counted: tree-digits.cjs)
+  ask(t, shown) { return new Promise((yes) => { const id = ++this.id; this.wait.set(id, yes); this.p.stdin.write(JSON.stringify(Object.assign({ id, t, x: X }, shown === undefined ? {} : { shown })) + '\n'); }); }
   value(t) { return new Promise((yes) => { const id = ++this.id; this.wait.set(id, (o) => yes(o.v === null ? null : Array.isArray(o.v) ? o.v.map(Number) : Number(o.v))); this.p.stdin.write(JSON.stringify({ id, t, x: X }) + '\n'); }); }
 }
 module.exports = { Oracle, X };

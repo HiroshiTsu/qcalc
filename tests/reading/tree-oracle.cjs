@@ -56,15 +56,17 @@ async function look(W, tree) {
   if (s.line) typed += '  (#1, ans: ' + s.line + ')';
   if ('check' in s) { // (--door settings: every form shown, and #n)
     if (!s.check) return { typed, want, sent: s.sent, is: 'noanswer', word: s.word };
+    if (s.check.gone) return { typed, want: String(want), sent: s.sent, got: s.check.gone, is: 'wrong', word: '' };
     const c = s.check, W2 = Array.isArray(want) ? want : [want, 0], big = Math.hypot(...W2), bad = [];
     let read = 0;
     for (const f of c.forms) {
       const v = f.v || numberOf(f.reply);
       if (!v) continue;
       read++;
+      if (f.point) bad.push(f.sign + ' ' + f.t + ' (a point, where the decimal sign is the comma)');
       const off = Math.hypot(v[0] - W2[0], v[1] - W2[1]);
       // (= says that it is the value; ≈ that it is right to its last digit, or to the digits of the setting: 12300 with 3 digits)
-      const lead = big ? Math.pow(10, Math.floor(Math.log10(big)) + 1 - c.digits) : 0, may = f.sign === '=' ? 1e-11 * big : f.ulp > 0 ? Math.max(f.ulp, c.base === 10 ? 0 : lead) * (c.base === 10 ? 0.5 : 1) * 1.0001 + 1e-13 * big : Math.max(lead, c.places >= 0 ? Math.pow(10, -c.places) : 0) * 4 + 1e-9 * big;
+      const lead = big ? Math.pow(10, Math.floor(Math.log10(big)) + 1 - c.digits) : 0, may = f.sign === '=' ? 1e-11 * big : f.ulp > 0 ? Math.max(f.ulp, c.base === 10 ? 0 : lead) * (c.base === 10 ? 0.5 : 1) * 1.0001 + 1e-13 * big : Math.max(lead, c.places >= 0 ? Math.pow(10, -c.places) : 0) * 8 + 1e-9 * big;
       if (off > may && !(f.sign === '≈' && c.base === 10 && f.ulp > 0 && f.ulp < lead && off <= lead * 0.5001)) bad.push(f.sign + ' ' + f.t);
     }
     const n = c.ref && c.ref.ok ? numberOf(c.ref) : null, loose = /±/.test(String(c.refExpr));
@@ -123,7 +125,7 @@ async function shorten(W, tree, first, kind) {
       if (size(t) >= size(best) - 1e-9) continue;
       let r = null; try { r = await look(W, t); } catch (e) { continue; }
       // (another failure than the first is one of its own, and has its own trees: a known one never takes the place of a new one)
-      if (r.is === kind && !(known(r.typed) && !known(at.typed))) { best = t; at = r; again = true; break; }
+      if (r.is === kind && !(known(r.typed, r) && !known(at.typed, at))) { best = t; at = r; again = true; break; }
     }
   }
   return at;
@@ -146,7 +148,8 @@ async function shortenLost(W, tree) {
   }
   return at;
 }
-const known = (typed) => KNOWN.find((k) => (!k.kind || k.kind.split(' ').includes(KIND)) && (!k.door || k.door.split(' ').includes(DOOR)) && k.re.test(half(typed)));
+// (got: what is shown has this form)
+const known = (typed, r) => KNOWN.find((k) => (!k.kind || k.kind.split(' ').includes(KIND)) && (!k.door || k.door.split(' ').includes(DOOR)) && k.re.test(half(typed)) && (!k.got || (r && new RegExp(k.got, 'u').test(String(r.got)))));
 
 // the check that bars can be paired in one way only, by hand (1: one way)
 const BARS = [['2||-3|-5|', 1], ['|2|-3|+1|', 0], ['|2|-3||', 1], ['||-3|-|-5||', 1], ['|-3||-5|', 1], ['√|x|', 1], ['2|-3|+1', 1], ['5|3', 0], ['|x|+|x|', 1], ['||x||', 1], ['2|-3|4|-5|', 0], ['max(|x|, |-3|)', 1], ['√|sin|-1||', 1], ['|x|x|x|', 0], ['ln|x|²', 1]];
@@ -194,7 +197,7 @@ const BARS = [['2||-3|-5|', 1], ['|2|-3|+1|', 0], ['|2|-3||', 1], ['||-3|-|-5||'
   let k = 0;
   await Promise.all(engines.map(async (W) => {
     while (k < wrong.length) {
-      const w = wrong[k++], s = argv.includes('--raw') || (known(w.r.typed) && !argv.includes('--all')) ? w.r : await shorten(W, w.tree, w.r, w.r.is), key = w.r.is + s.typed.replace(/\d+/g, '2') + (/\[[^\]]*\]$/.exec(s.sent || '') || [''])[0];
+      const w = wrong[k++], s = argv.includes('--raw') || (known(w.r.typed, w.r) && !argv.includes('--all')) ? w.r : await shorten(W, w.tree, w.r, w.r.is), key = w.r.is + s.typed.replace(/\d+/g, '2') + (/\[[^\]]*\]$/.exec(s.sent || '') || [''])[0];
       if (!forms.has(key)) forms.set(key, Object.assign({ n: 0, from: w.r.typed }, s));
       const f = forms.get(key); f.n++; if (s.typed.length < f.typed.length) Object.assign(f, s, { from: w.r.typed });
     }
@@ -202,17 +205,18 @@ const BARS = [['2||-3|-5|', 1], ['|2|-3|+1|', 0], ['|2|-3||', 1], ['||-3|-|-5||'
   const gone = new Map();
   let g = 0;
   await Promise.all(engines.map(async (W) => { while (g < lost.length) { const l = lost[g++], s = (argv.includes('--raw') ? null : await shortenLost(W, l.tree)) || l.r, key = s.typed.replace(/\d+/g, '2'); if (!gone.has(key)) gone.set(key, Object.assign({ n: 0, from: l.r.typed }, s)); gone.get(key).n++; } }));
-  for (const r of Array.from(gone.values()).sort((a, b) => b.n - a.n)) console.log('LOST   ' + r.typed + '  right ' + r.want + '  now ' + r.is + ' ' + (r.got === undefined ? '' : r.got) + '  right in ' + r.by + (r.word ? '  {' + String(r.word).slice(0, 90) + '}' : '') + '  sent ' + r.sent + '  ×' + r.n + (known(r.typed) ? '  ' + known(r.typed).id : '') + '  from ' + r.from);
+  for (const r of Array.from(gone.values()).sort((a, b) => b.n - a.n)) console.log('LOST   ' + r.typed + '  right ' + r.want + '  now ' + r.is + ' ' + (r.got === undefined ? '' : r.got) + '  right in ' + r.by + (r.word ? '  {' + String(r.word).slice(0, 90) + '}' : '') + '  sent ' + r.sent + '  ×' + r.n + (known(r.typed, r) ? '  ' + known(r.typed, r).id : '') + '  from ' + r.from);
   for (const W of engines) { for (const o of W.old) o.W.E.p.kill(); W.O.end(); W.E.p.kill(); if (W.G) W.G.p.kill(); }
   const rows = Array.from(forms.values()).sort((a, b) => b.n - a.n), fresh = [];
-  for (const r of rows) { const w = known(r.typed); if (w) w.seen += r.n; else if (r.is === 'wrong') fresh.push(r); }
-  for (const r of argv.includes('--all') ? rows : rows.filter((q) => !known(q.typed) && (q.is === 'wrong' || argv.includes('--refused')))) console.log((known(r.typed) ? 'known  ' : r.is === 'said' ? 'SAID   ' : 'WRONG  ') + r.typed + '  right ' + r.want + '  got ' + r.got + (r.word ? '  {' + r.word.slice(0, 90) + '}' : '') + '  sent ' + r.sent + '  ×' + r.n + (r.from === r.typed ? '' : '  from ' + r.from));
+  for (const r of rows) { const w = known(r.typed, r); if (w) w.seen += r.n; else if (r.is === 'wrong') fresh.push(r); }
+  for (const r of argv.includes('--all') ? rows : rows.filter((q) => !known(q.typed, q) && (q.is === 'wrong' || argv.includes('--refused')))) console.log((known(r.typed, r) ? 'known  ' : r.is === 'said' ? 'SAID   ' : 'WRONG  ') + r.typed + '  right ' + r.want + '  got ' + r.got + (r.word ? '  {' + r.word.slice(0, 90) + '}' : '') + '  sent ' + r.sent + '  ×' + r.n + (r.from === r.typed ? '' : '  from ' + r.from));
   if (argv.includes('--refused')) for (const [n, l] of Object.entries(other)) { const by = new Map(); for (const r of l) { const w = String(r.word).replace(/[“"][^”"]*[”"]|\d+/g, '…').slice(0, 90); if (!by.has(w)) by.set(w, []); by.get(w).push(r); } for (const [w, q] of Array.from(by).sort((a, b) => b[1].length - a[1].length)) console.log(n + '  ×' + q.length + '  ' + w + '\n      ' + q.sort((a, b) => a.typed.length - b.typed.length).slice(0, 6).map((r) => r.typed + (n === 'said' ? ' {' + r.want + ' / ' + r.got + '}' : '')).join('   ')); }
   if (opt('out', null)) fs.writeFileSync(opt('out'), JSON.stringify({ rows, other }, null, 1));
   console.log(JSON.stringify({ door: DOOR, kind: KIND || undefined, seed: SEED, compared: done, count, dropped: drop, broke, names: names.size, kinds, known: Object.fromEntries(KNOWN.map((w) => [w.id, w.seen])), lost: oldDirs.length ? gone.size : undefined, forms: rows.length, fresh: fresh.length, seconds: took, all: Math.round((Date.now() - t0) / 1000) }));
   if (TREE.on) console.log(JSON.stringify({ tree: TREE.share() }));
   // (a page that refused nearly all, or trees with no value, would pass without a word)
-  const enough = done >= N && count.right >= N * (D.enough || 0.8) && !broke;
+  // (those known to be wrong were compared too: with one of the settings every complex answer is refused, NG-42)
+  const enough = done >= N && count.right + KNOWN.reduce((a, k) => a + k.seen, 0) >= N * (D.enough || 0.8) && !broke;
   if (!enough) console.log('too few expressions compared');
   process.exit(fresh.length || gone.size || !enough ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

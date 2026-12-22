@@ -73,13 +73,16 @@ const ROWS = [
   ['tr([1, 2; 3, 4]) × 1', '[(1 tr)  (2 tr); (3 tr)  (4 tr)]', 'SL-8: the page gives no answer (test-bars221)'],
   // ((the reviewer, 12-23 04:04) kept by the tree)
   ['2 0xF', null, 'NG-35'], ['0xG', null, 'NG-36'], ['0x', null, 'NG-36'], ['10%%', null, 'NG-37'], ['|[3, 4]|', null, 'NG-38'], ['[1, 2; 3, 4]^T', '[1  3; 2  4]', 'NG-39'], ['(x+1)^2 to expand', null, 'NG-40'], ['[5% 10%]', '[0.05  0.1]', 'NG-37'], ['2∗3', 6, 'S1'],
+  ['[5% 10%] × 2', '[0.1  0.2]', 'NG-33'], ['[3% 4%]', '[0.03  0.04]', 'NG-33'], ['ln √ 2', 0.34657359027997264, 'NG-45'], ['√ √ 16', 2, 'NG-45'], ['sin ∛ 8', 0.9092974268256817, 'NG-45'],
   ['2﹢3', 5, 'S1'], ['3inf', '+∞', 'S1']
 ];
 // (2.2.1, the reviewer 12-23 03:08) read wrong today, handed over and not mended: [as typed, what is right, its number]. reading-cross.cjs says how many are still so, and
 // stops at one that is right now: take it up to ROWS then
 const OPEN = [
-  ['[5% 10%] × 2', '[0.1  0.2]', 'NG-33'], ['[3% 4%]', '[0.03  0.04]', 'NG-33'], // (a space parts the elements, as in [5 10]; 0 today: 3 rem 4 %)
-  ['∫ x^2 dx', 'x³ / 3 + C', 'NG-34'], ['∫ 2x dx', 'x² + C', 'NG-34'], // ((x⁴ / 3 + Cx) d today: x² · d · x)
-  ['nCr(5, 2) + 1', 11, 'NG-21'], ['nPr(8, 2)', 56, 'NG-21'] // (2.1.1 worked them out)
+  ['∫ x^2 dx', 'x³ / 3 + C', 'NG-34'], ['∫ 2x dx', 'x² + C', 'NG-34'], // ((x⁴ / 3 + Cx) d today: x² · d · x, by the tree too)
+  ['nCr(5, 2) + 1', 11, 'NG-21'], ['nPr(8, 2)', 56, 'NG-21'], // (2.1.1 worked them out)
+  ['||−3||-3|| +3', 12, 'NG-46'], // (12 without the space before the +; the old way −6, the tree 1, "or")
+  // (right the old way, not by the tree of d6da68ce)
+  ['2026 - 12 - 23', 1991, 'NG-47'], ['2020−10−10', 2000, 'NG-47'], ['3x² + 0x + 1', 9.67, 'NG-48'], ['0x² + 3', 3, 'NG-48']
 ];
 module.exports = { ROWS, SAID, OPEN };

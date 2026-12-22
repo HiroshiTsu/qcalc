@@ -5,6 +5,7 @@ One JSON a line in: {"id": 1, "t": tree, "x": "1.7"}; one out: {"id": 1, "v": "7
 not real, not defined, too large, too close to a step (floor, mod), or a sum whose digits cancel.
 Rational values stay exact (Fraction), so that mod, floor and gcd have no error of rounding."""
 import json
+import os
 import signal
 import sys
 from fractions import Fraction as Q
@@ -13,7 +14,11 @@ try:
 except ImportError:
     sys.exit('tree-oracle.py: this python3 (' + sys.executable + ') has no mpmath, which works out the right values: python3 -m pip install -r tests/ci/requirements.txt')
 
-mp.mp.dps = 40
+# (TREE_DIGITS: tree-digits.cjs asks whether so many digits of an answer are right)
+DIGITS = int(os.environ.get('TREE_DIGITS', '0'))
+if DIGITS and hasattr(sys, 'set_int_max_str_digits'):
+    sys.set_int_max_str_digits(0)
+mp.mp.dps = DIGITS + 60 if DIGITS else 40
 BIG = mp.mpf(10) ** 15
 
 
@@ -624,6 +629,17 @@ def text(v):
     return mp.nstr(f(Q(v) if isinstance(v, int) else v), 25)
 
 
+def right(v, shown):
+    """{how many digits of shown are there, by how many units of the last one it is off, whether it is the value itself}"""
+    m, _, e = shown.partition('E')
+    whole, _, part = m.lstrip('-').partition('.')
+    unit_ = mp.mpf(10) ** (int(e or 0) - len(part))
+    v = f(v)
+    off = abs(mp.mpf(shown) - v) / unit_
+    lead = abs(mp.mpf(shown) - v) / abs(v) if v != 0 else mp.mpf(0)
+    return {'digits': len((whole + part).lstrip('0')), 'off': mp.nstr(off, 5), 'good': 10 ** 9 if lead == 0 else int(-mp.log10(lead)), 'same': bool(lead < mp.mpf(10) ** -(DIGITS + 40))}
+
+
 def main():
     if '--functions' in sys.argv:
         print(json.dumps(sorted(F)))
@@ -635,13 +651,15 @@ def main():
     print(json.dumps({'id': 0, 'v': '1'}), flush=True)  # (ready: tree-oracle.cjs waits for it, so a python3 that cannot work is known at once)
     for line in sys.stdin:
         q = json.loads(line)
-        signal.alarm(10)
+        signal.alarm(60 if DIGITS else 10)
         try:
             t = q['t']
             if t.get('kind', 'deg') != 'deg':
                 r = {'v': [text(v) for v in kinds(t)]}
             else:
                 r = {'v': text(value(t, {'x': Q(q['x']), 'deg': t.get('kind') == 'deg' and not t['way'].get('rad')}))}
+                if 'shown' in q:
+                    r.update(right(value(t, {'x': Q(q['x']), 'deg': False}), q['shown']))
         except (No, ZeroDivisionError, OverflowError, mp.libmp.NoConvergence, ValueError) as e:
             if 'not known' in str(e):
                 raise

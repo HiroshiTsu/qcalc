@@ -6,6 +6,8 @@
 //   graph     a line of the graph: plotItems → the engine's plot, the value drawn at x = 1.7
 //   table     the table of values: its f(x) → vtValue at x = 1.7
 //   refs      a part worked out before, a line of the history, used as #n or ans: the line kept by the page's own code (its exact form or its decimal)
+//   settings  the field with other settings (digits, base, notation, fraction, complex form): the value shown and #n stay the same
+//   rpn       the same tree as the keys of RPN: each number, ENTER, each operation (rpnKey, rpnEnter), with some of the settings
 //   giac      what Giac is asked: engineForm → QCAS.toGiac → the app's Giac, evalf
 'use strict';
 const fs = require('node:fs');
@@ -20,7 +22,7 @@ const X = '1.7';
 // (only the native side is the test's: what the page sends goes through all of its own Bridge.send, which reads an expression once more for a graph or a table)
 const HOOK = `QalcNative.send = (t) => { const q = JSON.parse(t); native(q).then((r) => QalcBridge.receiveText(JSON.stringify(Object.assign({}, r || { ok: false, error: 'engine' }, { id: q.id })))); };
   let native = null;
-  window.qa = { way: (x) => { if (Bridge.READ) Bridge.READ.way = x; return !!Bridge.READ; }, normalizeJa, connect: (f) => { native = f; }, send: (cmd, p) => Bridge.send(cmd, p), normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, plotItems, vtValue, engineOpts, histStore: typeof histStore === 'undefined' ? null : histStore, setInput, expandHistRefs, hasX, core: QalcCore, S, optsFor, plainerForms, resultText,
+  window.qa = { way: (x) => { if (Bridge.READ) Bridge.READ.way = x; return !!Bridge.READ; }, core: QalcCore, normalizeJa, connect: (f) => { native = f; }, send: (cmd, p) => Bridge.send(cmd, p), normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, plotItems, vtValue, engineOpts, histStore: typeof histStore === 'undefined' ? null : histStore, setInput, expandHistRefs, hasX, S, optsFor, plainerForms, resultText, undoneMessage, settleUnc, settleLoss, refineRefs, lineRefs,
     rpn: typeof RPN === 'undefined' ? null : { RPN, key: rpnKey, enter: rpnEnter, shown: rpnShown, arg: rpnArg, type: (t) => { exprEl.value = t; }, idle: () => !rpnBusy, work: (f) => { commit = f; } } };`; // (work: RPN gives its = to f)
 function pages(root) {
   const assets = path.join(root, 'app/assets');
@@ -170,11 +172,13 @@ const SETS = [
   ['two', { precision: 5, notation: 'eng' }], ['two', { precision: 5, fraction: 'fraction' }], ['two', { max_decimals: 2, notation: 'sci' }], ['two', { max_decimals: 2, base: 16 }], ['two', { fraction: 'fraction', base: 16 }], ['two', { approx: 'exact', fraction: 'decimal' }], ['two', { precision: 5, base: 16 }],
   ['complex', { complex: 'rect' }], ['complex', { complex: 'exp' }], ['complex', { complex: 'polar' }], ['complex', { complex: 'cis' }], ['complex', { complex: 'polar', precision: 5 }], ['complex', { complex: 'exp', approx: 'approx' }]];
 // the line that = makes of an answer (page/app/0100), with its exact form
-async function lineOf(w, P, expr, opts) {
+async function lineOf(w, P, expr, opts, shown, refs) {
   let event = null, id = null;
   w.E.event = (o) => { if (o.event === 'ans') event = o; };
   w.shared.sent = (r) => { id = r && r.id; };
-  const r = await P.send('calc', { expr, opts, store: true, timeout: 4000, max_chars: 4000 });
+  // (as = does: the engine, a value made from approximate lines with its right digits, an answer that lost its digits worked out again)
+  const r0 = await P.send('calc', { expr, opts, store: true, timeout: 4000, max_chars: 4000 }), r1 = P.settleUnc(r0, expr, shown || expr, refs || [], Number(opts.precision));
+  const r = r1 && r1.ok && r1.result && !r1.timeout ? await P.settleLoss(r1, expr, opts, 4000) : r1;
   if (!r || !r.ok || !r.result || r.timeout || (r.messages || []).some((m) => m.type === 'error')) return { r };
   for (let i = 0; i < 40 && !(event && event.id === id); i++) await new Promise((yes) => setTimeout(yes, 5));
   const n = w.shared.n = (w.shared.n || 0) + 1, h = { n, expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(opts.base), angle: opts.angle, msgs: [], t: 0, prec: opts.precision };
@@ -185,18 +189,27 @@ async function lineOf(w, P, expr, opts) {
 const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 function shownNumber(text, comma, base) {
   let t = text.replace(/[\s\u202f\u2009\u00a0]/g, '').replace(/−/g, '-');
-  t = comma ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  t = comma ? t.replace(/\.(?=\d)/g, '').replace(',', '.') : t.replace(/,/g, '');
   if (base !== 10) {
     const m = /^(-?)(?:0x|0b|0d)?([\dA-FXE↊↋]+)(?:\.([\dA-FXE↊↋]+))?$/.exec(t.replace(base === 8 ? /^(-?)0o?/ : /^$/, '$1'));
     if (!m) return null;
     const dig = (c) => (base === 12 && /[XE↊↋AB]/.test(c) ? (/[X↊A]/.test(c) ? 10 : 11) : parseInt(c, 16)), all = Array.from(m[2] + (m[3] || '')).map(dig);
     if (all.some((d) => !(d < base))) return null;
     const ulp = Math.pow(base, -(m[3] || '').length);
+    // (a whole negative number of base 2 is shown as its bits, −5 as 1111 1011; 251 is 0000 0000 1111 1011)
+    if (base === 2 && !m[1] && !m[3] && m[2][0] === '1' && m[2].length % 8 === 0) return { v: all.reduce((a, d) => a * 2 + d, 0) - Math.pow(2, m[2].length), ulp };
     return { v: (m[1] ? -1 : 1) * all.reduce((a, d) => a * base + d, 0) * ulp, ulp };
   }
   t = t.replace(/[×·]10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/, (m, e) => 'E' + Array.from(e).map((c) => (c === '⁻' ? '-' : SUPS.indexOf(c))).join('')).replace(/^(-?)10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/, (m, g, e) => g + '1E' + Array.from(e).map((c) => (c === '⁻' ? '-' : SUPS.indexOf(c))).join(''));
   const d = /^(-?\d+(?:\.(\d+))?)(?:E([+-]?\d+))?$/.exec(t);
   return d ? { v: Number(t), ulp: Math.pow(10, Number(d[3] || 0) - (d[2] || '').length) } : null;
+}
+// (an answer as a person would type it again: without the groups of its digits)
+const ungroup = (t, comma) => { t = t.replace(/[\u202f\u2009]/g, ''); return comma ? t.replace(/(\d)\.(?=\d{3})/g, '$1') : t.replace(/(\d),(?=\d{3}(?!\d))/g, '$1'); };
+// 5/2, 2 + 1/2 as they are shown, or null
+function shownFraction(t, comma) {
+  const m = /^(−?)(?:([\d., \u202f]+) \+ )?([\d., \u202f]+)\/([\d., \u202f]+)$/.exec(t), q = (y) => (y === undefined ? 0 : (shownNumber(y, comma, 10) || { v: NaN }).v);
+  return m ? (m[1] ? -1 : 1) * (q(m[2]) + q(m[3]) / q(m[4])) : null;
 }
 const settings = {
   change(tree, rnd) {
@@ -216,15 +229,21 @@ const settings = {
       Object.assign(P.S, tree.set, more || {});
       const { r, h } = await lineOf(w, P, s.expr, P.optsFor(s.expr));
       const set = JSON.stringify(tree.set).replace(/["{}]/g, ''), at = s.expr + '  [' + set + ']';
-      if (!h) return { check: null, sent: at, word: says(r) || 'no answer' };
+      // (what the page itself says of the answer, page/app/0100: "Could not calculate" in its place. With this setting and not with the usual ones: a failure)
+      const undone = (q) => (!q || !q.ok || !q.result || q.timeout ? says(q) || (q && q.error) || 'no answer' : P.undoneMessage(q.result, q.messages, s.expr)), no = h ? undone(r) : says(r) || 'no answer';
+      if (no) {
+        Object.assign(P.S, was, more || {});
+        const usual = await P.send('calc', { expr: s.expr, opts: P.optsFor(s.expr), store: false, timeout: 4000, max_chars: 4000 });
+        return undone(usual) || (r && r.timeout) ? { check: null, sent: at, word: String(no) } : { check: { gone: String(no) + ', and ' + usual.result + ' with the usual settings [' + set + ']' }, sent: at, word: '' };
+      }
       P.plainerForms(r, s.expr);
       const text = P.resultText(r), comma = !!(tree.way && tree.way.comma), base = Number(P.S.base), forms = text.split(/(?:^| )([=≈]) /).slice(1), out = [];
       for (let i = 0; i < forms.length; i += 2) {
-        const t = forms[i + 1].trim(), frac = /^(−?)(?:([\d., \u202f]+) \+ )?([\d., \u202f]+)\/([\d., \u202f]+)$/.exec(t), one = shownNumber(t, comma, base);
-        if (frac && base === 10) { const q = (y) => (y === undefined ? 0 : (shownNumber(y, comma, 10) || { v: NaN }).v); out.push({ sign: forms[i], t, v: [(frac[1] ? -1 : 1) * (q(frac[2]) + q(frac[3]) / q(frac[4])), 0], ulp: 0 }); continue; }
-        if (one) { out.push({ sign: forms[i], t, v: [one.v, 0], ulp: one.ulp }); continue; }
+        const t = forms[i + 1].trim(), frac = base === 10 ? shownFraction(t, comma) : null, one = shownNumber(t, comma, base);
+        if (frac !== null) { out.push({ sign: forms[i], t, v: [frac, 0], ulp: 0 }); continue; }
+        if (one) { out.push({ sign: forms[i], t, v: [one.v, 0], ulp: one.ulp, point: comma && base !== 10 && /\./.test(t) }); continue; }
         // (√2 + 1, 2 × e^(iπ/3): worked out by the engine with its usual settings, as it is written)
-        const back = await w.E.ask({ cmd: 'calc', expr: P.toInternal(t.replace(/[\u202f\u2009]/g, '')), opts: Object.assign({}, OPTS, more), store: false, timeout: 4000 });
+        const back = await w.E.ask({ cmd: 'calc', expr: P.toInternal(ungroup(t, comma)), opts: Object.assign({}, OPTS, more), store: false, timeout: 4000 });
         out.push({ sign: forms[i], t, reply: back, ulp: -1 });
       }
       P.histStore.set([h]);
@@ -233,4 +252,52 @@ const settings = {
     } finally { Object.assign(P.S, was); P.busy = null; free1(); }
   }
 };
-module.exports = { DOORS: { calc, textbook, tool, graph, table, refs, giac, settings }, pages, says };
+// ---------------------------------------------------------------- the keys of RPN (--door rpn)
+const rpn = {
+  only: { fns: /^(?:sin|cos|tan|ln|exp|tanh|sinh|cosh|log10|log2|abs|asin|acos|atan|floor|ceil|gamma|erf|cbrt|sqrt|round|sgn)$/ },
+  needs: (tree) => !(function has(n) { return (n.k === 'fn' && n.a.length !== 1) || (n.k === 'num' && !/^[\d.]+$/.test(n.v)) || n.a.some(has); })(tree),
+  change(tree, rnd) { const l = SETS.filter((x) => !['complex', 'base'].includes(x[0]) && !x[1].base && x[1].approx !== 'exact'); tree.set = l[rnd(l.length)][1]; return tree; },
+  write,
+  async run(w, tree) {
+    const P = w.page(tree), R = P.rpn, comma = P === w.pages.comma, was = Object.assign({}, P.S), keys = [];
+    while (P.busy) await P.busy;
+    let free1; P.busy = new Promise((yes) => { free1 = yes; });
+    try {
+      Object.assign(P.S, tree.set);
+      P.histStore.set([]); R.RPN.stack.length = 0; R.RPN.undo.length = 0;
+      let why = '';
+      R.work(async (typed) => { // (what = makes of the line, page/app/0100)
+        const no = field(P, typed), top = (w.shared.n || 0) + 1, line = no ? '' : P.normalizeExpr(typed);
+        if (!no && P.lineRefs(line).length) await P.refineRefs(line, top, Number(P.S.precision), Date.now() + 8000, 0); // (a line only shown rounded, 0.3 as 0: as it is)
+        const rx = no ? { error: no.refused } : P.expandHistRefs(line, top);
+        if (rx.error) { why = String(rx.error); return; }
+        const { r, h } = await lineOf(w, P, rx.expr, P.optsFor(rx.expr), typed, rx.approx), bad = h ? P.undoneMessage(r.result, r.messages, rx.expr) : says(r) || 'no answer';
+        if (bad) { why = String(bad); return; }
+        P.histStore.add(h);
+      });
+      const idle = async () => { for (let i = 0; i < 4000 && !R.idle(); i++) await new Promise((yes) => setTimeout(yes, 2)); };
+      const key = async (label, o, n) => { keys.push(label); if (!R.key(label, o || {})) throw new Error('no key of RPN: ' + label); await idle(); return R.RPN.stack.length === n; };
+      const num = async (t, n) => { t = comma ? t.replace('.', ',') : t; keys.push(t, 'ENTER'); R.type(t); await R.enter(); return R.RPN.stack.length === n; };
+      const BIN = { add: '+', sub: '−', mul: '×', div: '÷', pow: 'xʸ' };
+      const go = async (n, at) => { // (at: how many values are on the stack before)
+        if (n.k === 'num') return num(n.v, at + 1);
+        if (n.k === 'var') return num(X, at + 1);
+        if (n.k === 'const') return num(n.v === 'pi' ? 'π' : 'e', at + 1);
+        if (n.k === 'neg') return await go(n.a[0], at) && await num('−1', at + 2) && key('×', {}, at + 1);
+        if (n.k === 'pow' && n.a[1].k === 'num' && n.a[1].v === '2') return await go(n.a[0], at) && key('x²', {}, at + 1);
+        if (BIN[n.k]) return await go(n.a[0], at) && await go(n.a[1], at + 1) && key(BIN[n.k], {}, at + 1);
+        if (n.k === 'fn') return await go(n.a[0], at) && key(n.f === 'sqrt' ? '√' : n.n, n.f === 'sqrt' ? {} : { ins: n.n + '()', back: 1 }, at + 1);
+        throw new Error('no RPN of ' + n.k);
+      };
+      const done = await go(tree, 0), sent = keys.join(' ') + '  [' + JSON.stringify(tree.set).replace(/["{}]/g, '') + ']';
+      if (!done) return { check: null, sent, word: why || 'a step without an answer' };
+      const it = R.RPN.stack[0], text = R.shown(it), base = 10, forms = [], ap = /^≈ /.test(text), frac = shownFraction(text, comma), one = shownNumber(text.replace(/^≈ /, ''), comma, base);
+      if (frac !== null) forms.push({ sign: '=', t: text, v: [frac, 0], ulp: 0 });
+      else if (one) forms.push({ sign: ap ? '≈' : '=', t: text, v: [one.v, 0], ulp: one.ulp });
+      else forms.push({ sign: '=', t: text, reply: await w.E.ask({ cmd: 'calc', expr: P.toInternal(ungroup(text.replace(/^≈ /, ''), comma)), opts: OPTS, store: false, timeout: 4000 }), ulp: -1 });
+      const unc = [], arg = R.arg(it, unc), rx = /^#/.test(arg) ? P.expandHistRefs(arg, (w.shared.n || 0) + 1) : { expr: arg }, ref = rx.error ? null : await w.E.ask({ cmd: 'calc', expr: rx.expr, opts: OPTS, store: false, timeout: 4000 });
+      return { check: { forms, ref, refExpr: rx.expr || rx.error, digits: Number(P.S.precision), places: Number(P.S.max_decimals), base, text }, sent, word: '' };
+    } finally { Object.assign(P.S, was); P.busy = null; free1(); }
+  }
+};
+module.exports = { DOORS: { calc, textbook, tool, graph, table, refs, giac, settings, rpn }, pages, says };

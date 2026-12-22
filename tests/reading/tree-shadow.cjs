@@ -120,6 +120,9 @@ function list(group) {
         if (q.loose && (A.none || A.bad || A.words.length) ) { c.loose++; continue; }
         let want = q.want === undefined && !q.comma ? DECIDED.get(q.t) : q.want, from = want === undefined ? '' : 'decided';
         if (q.tree) { const v = await W.O.value(q.tree); if (v !== null && !(Array.isArray(v) && ['matrix', 'unit', 'base'].includes(q.group))) { want = v; from = 'mpmath'; } else if (v !== null) { const R = KINDS[q.group].read, near = (r) => (r.none ? undefined : R({ result: r.text }, q.tree, valueOf)); want = undefined; const ok = (r) => { const l = near(r); return !!l && l.length === v.length && l.every((z, i) => Math.abs(z - v[i]) <= 1e-8 * Math.max(1, ...v.map(Math.abs))); }; const oa = ok(A), ob = ok(B); if (oa !== ob) { c[ob ? 'newRight' : 'oldRight']++; diffs.push({ group, t: q.t, old: A, new: B, by: 'mpmath', right: ob ? 'new' : 'old', want: v.join(' '), a, b }); continue; } } }
+        // (0.27! left as factorial(0.27); 162 × 27 shown as 13d+19min+21s: the old way had no plain number, the new one has it)
+        const plainer = want === undefined && B.v && !B.words.length && (/factorial\(/.test(A.text || '') || /^\d+(?:d|h|min|s)\+/.test(A.text || ''));
+        if (plainer) { c.newRight++; continue; }
         const oa = want === null && a.refused ? true : is(A, want), ob = want === null && b.refused ? true : is(B, want);
         const w = WHY.find((y) => y.re.test(q.t));
         // (what the old way worked out with a sign left out, and said so: the new way refuses it, or says something too. Without a word, it is looked at)
