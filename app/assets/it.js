@@ -5836,11 +5836,11 @@
     // a power, from the right; its exponent may have a sign
     const pow = (tight) => { let a = prim(); const q = sup(); if (q !== null) a = fxPow(a, fxNum(q, String(q))); const g = i; if ((tight && gap()) || peek() !== '^') { i = g; return a; } i++; return fxPow(a, expo(tight)); };
     const expo = (tight) => { const c = peek(); if (c === '-' || c === '+') { i++; const b = expo(tight); return c === '-' ? fxNeg(b) : b; } return pow(tight); };
-    // (wide: the product just read has a space between two of its factors: 2 x/3 x is (2 x)/(3 x))
+    // (wide: the product just read has a space between two of its factors: 2 x/3 x is (2 x)/(3 x); (DR-3) after a quotient too: 1/2 x x/3 x is (1/2 · x x)/(3 x), it was ((1/2 · x x)/3) · x)
     let wide = false;
     const side = (tight) => { let w = false, a = pow(); while (!(tight && gap())) { const g = gap(); if (!starts()) break; if (g) w = true; a = fxMul(a, pow()); } wide = w; return a; };
     const unary = (tight) => { const c = peek(); if (c === '-' || c === '+') { i++; const a = unary(tight); return c === '-' ? fxNeg(a) : a; } return side(tight); };
-    const mul = () => { let a = unary(), sp = wide; for (;;) { const before = gap(), c = peek(); if (starts()) { a = fxMul(a, side()); continue; } if (c !== '*' && c !== '/') return a; i++; const b = unary(c === '/' && !before && !gap() && !sp); if (c === '*' && wide) sp = true; a = c === '*' ? fxMul(a, b) : fxBin(a, b, '/', (x, y) => x / y); } };
+    const mul = () => { let a = unary(), sp = wide; for (;;) { const before = gap(), c = peek(); if (starts()) { a = fxMul(a, side()); if (wide) sp = true; continue; } if (c !== '*' && c !== '/') return a; i++; const b = unary(c === '/' && !before && !gap() && !sp); if (c === '*' && wide) sp = true; a = c === '*' ? fxMul(a, b) : fxBin(a, b, '/', (x, y) => x / y); } };
     const add = () => { let a = mul(); for (;;) { const c = peek(); if (c !== '+' && c !== '-') return a; i++; const b = mul(); a = c === '+' ? fxBin(a, b, '+', (x, y) => x + y) : fxBin(a, b, '-', (x, y) => x - y); } };
     if (!s.trim()) return null;
     const f = add();

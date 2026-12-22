@@ -65,7 +65,7 @@ test('MV-B rem after a division with spaces', () => {
   for (const [f, g] of [['17 / 5 rem 3', '17/5 rem 3'], ['17/ 5 rem 3', '17/5 rem 3'], ['x / 7 rem 3', 'x/7 rem 3']]) assert.equal(tex(f), tex(g), f);
 });
 test('FX-A the engine is given what the tool read', () => {
-  for (const [f, want] of [['2log(x)', '(2*log10(x))'], ['1/2x^2', '(1/(2*(x^2)))'], ['1/2 x^2', '((1/2)*(x^2))'], ['sin^2 x', '(sin(x)^2)'], ['√2x', 'sqrt((2*x))'], ['-x^2 + 2e3π', '((-(x^2))+((2e3)*pi))']]) assert.equal(engFx(f), want, f);
+  for (const [f, want] of [['2log(x)', '(2*log10(x))'], ['1/2x^2', '(1/(2*(x^2)))'], ['1/2 x^2', '((1/2)*(x^2))'], ['1/2 x x/3 x', '(((1/2)*(x*x))/(3*x))'], ['sin^2 x', '(sin(x)^2)'], ['√2x', 'sqrt((2*x))'], ['-x^2 + 2e3π', '((-(x^2))+((2e3)*pi))']]) assert.equal(engFx(f), want, f);
   assert.equal(engFx(''), '');
 });
 test('FX-D a space before ^ after a function without brackets', () => {
