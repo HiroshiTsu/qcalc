@@ -1,25 +1,26 @@
 // QCalc core: a tree (tree.ts) written for the engine, with every bracket and every ×: nothing is left for the engine to guess (2.2.1, D-133). No value is worked
 // out here: a number goes as it was typed.
-import { PERCENT_IN_BRACKETS, other, unread, type Tree, type Factor } from './tree.ts';
+import { bodyOf } from './forms.ts';
+import { parse, PERCENT_IN_BRACKETS, other, unread, type Tree, type Factor } from './tree.ts';
 import { isWhole } from './functions.ts';
-import { ownWhole } from './symbols.ts';
+import { ownBody, ownWhole } from './symbols.ts';
 import { WHOLE, LIMITS, VARIABLE_AT, inWord } from './vars.ts';
 
 /** What is said of an expression beside its text: read: the functions whose variable was written second and is put in its place (integrate(f, x, 0, 1)); large: a
  * factorial too large to be worked out; infinite: a sum or a product to ∞ (the engine works out neither). */
 export type Said = { read: string[]; large: boolean; infinite: boolean };
-type Where = { readonly diff: boolean; readonly said: Said }; // (diff: in what is differentiated)
+// diff: in what is differentiated; real: x is any number (a graph); given: the letters that have a value here (x! where x = 1.7), and whether it is whole
+type Where = { readonly diff: boolean; readonly real: boolean; readonly deep: number; readonly given: Readonly<Record<string, boolean | null>>; readonly said: Said };
+const NONE: Readonly<Record<string, boolean | null>> = Object.freeze({});
 const GAMMA_IN: ReadonlySet<string> = new Set(['diff', 'extremum', 'elasticity']);
-const NAME: Readonly<Record<string, string>> = { root4: 'root', arcsinh: 'arsinh', arccosh: 'arcosh', arctanh: 'artanh', arcsech: 'arsech', arccsch: 'arcsch', arccoth: 'arcoth' };
-const TEXT_ARGS: ReadonlySet<string> = new Set(['atom', 'planet', 'code', 'base', 'hex', 'oct', 'bin', 'bcd', 'roman', 'len', 'char']);
 
 const bare = (n: Tree): Tree => (n.k === 'group' ? bare(n.x) : n);
-const plain = (n: Tree): boolean => (n.k === 'num' ? !/[eE]/.test(n.text) || /^0x/i.test(n.text) : n.k === 'name' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
+const plain = (n: Tree): boolean => (n.k === 'num' || n.k === 'name' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
 const isPercent = (n: Tree): boolean => { const y = PERCENT_IN_BRACKETS() ? bare(n) : n, x = y.k === 'neg' ? bare(y.x) : y; return x.k === 'post' && (x.op === '%' || x.op === '‰'); };
 
 function number(t: string): string { return t.replace('−', '-').replace(/\.$/, '').replace(/^\./, '0.'); }
 // as an operand: in brackets, unless it is one word
-const as = (n: Tree, w: Where): string => (plain(n) ? write1(n, w) : n.k === 'group' ? as(n.x, w) : '(' + write1(n, w) + ')');
+const as = (n: Tree, w: Where): string => (plain(n) || n.k === 'group' ? write1(n, w) : '(' + write1(n, w) + ')');
 
 // 4 h 7 min, 5 ft 3 in: the engine adds the parts of one kind (and multiplies those that are not): written side by side, in brackets
 function mixed(x: readonly Factor[], w: Where): readonly Factor[] {
@@ -34,15 +35,23 @@ function mixed(x: readonly Factor[], w: Where): readonly Factor[] {
   }
   return out;
 }
+// before ! and ^: a number with an exponent in brackets too, (1e+1)!
+const tight = (n: Tree, w: Where): string => (n.k === 'num' && /^[^x]*e/i.test(n.text) ? '(' + number(n.text) + ')' : as(n, w));
+// a number of four digits before two of one or two with the same sign, 2026 − 12 − 23 and 9529 ÷ 7 ÷ 5: in brackets, or the text would be a day where it is read again
+const noDay = (s: string, i: number, sign: string, x: readonly { readonly v: Tree; readonly op?: string; readonly sign?: string }[], w: Where): string => {
+  const one = x[i + 1], two = x[i + 2], is = (t: typeof one): boolean => !!t && (t.op === sign || t.sign === sign);
+  return /^\d{4}$/.test(s) && is(one) && is(two) && /^\d\d?$/.test(as(one.v, w)) && /^\d\d?(?![\d.])/.test(as(two.v, w)) ? '(' + s + ')' : s;
+};
 function factors(all: readonly Factor[], side: boolean, w: Where): string {
   const x = side ? mixed(all, w) : all;
-  let s = as(x[0].v, w), last = x[0].v;
+  let s = noDay(as(x[0].v, w), 0, '/', x, w), last = x[0].v, i = 0;
   for (const { op, v } of x.slice(1)) {
+    i++;
     // (2k, 3M: a thousand and a million right after a number, as the engine has them)
     const big = side && last.k === 'num' && v.k === 'name' && v.as === 'word' ? { k: '1000', M: '1000000' }[v.name] : undefined;
     last = v;
     if (big !== undefined) s += '*' + big;
-    else if (op === '×') s += '*' + as(v, w);
+    else if (op === '×') s += '*' + noDay(as(v, w), i, '/', x, w);
     else if (op === '/') s += '/' + as(v, w);
     else if (op === '∩' || op === '∖' || op === '∠') s = '(' + s + op + as(v, w) + ')';
     else if (op === '//') s = 'trunc(' + s + '/' + as(v, w) + ')';
@@ -53,13 +62,13 @@ function factors(all: readonly Factor[], side: boolean, w: Where): string {
 }
 
 /** Is the value a whole number for sure (true), a number not whole for sure (false), or not known to be a number (null)? */
-function whole(n: Tree): boolean | null {
-  const all = (l: readonly Tree[]): boolean | null => { let r: boolean | null = true; for (const x of l) { const v = whole(x); if (v === null) return null; r = r && v; } return r; };
+function whole(n: Tree, w: Where): boolean | null {
+  const all = (l: readonly Tree[]): boolean | null => { let r: boolean | null = true; for (const x of l) { const v = whole(x, w); if (v === null) return null; r = r && v; } return r; };
   switch (n.k) {
     case 'num': return /^0[xbo]/i.test(n.text) || wholeText(n.text);
-    case 'group': return whole(n.x);
-    case 'neg': return whole(n.x);
-    case 'name': return n.as === 'const' ? (/^(?:pi|π|e)$/.test(n.name) ? false : null) : n.as === 'own' ? ownWhole(n.name) : null;
+    case 'group': return whole(n.x, w);
+    case 'neg': return whole(n.x, w);
+    case 'name': return n.as === 'const' ? (/^(?:pi|π|e)$/.test(n.name) ? false : null) : Object.prototype.hasOwnProperty.call(w.given, n.name) ? w.given[n.name] : n.as === 'own' ? ownWhole(n.name) : null;
     case 'sum': return n.x.some((t) => isPercent(t.v)) ? (all(n.x.map((t) => t.v)) === null ? null : false) : all(n.x.map((t) => t.v));
     case 'prod': {
       const r = all(n.x.map((f) => f.v));
@@ -68,7 +77,7 @@ function whole(n: Tree): boolean | null {
       return n.x.length === 2 && a.k === 'num' && b.k === 'num' && /^\d+$/.test(a.text) && /^\d+$/.test(b.text) && BigInt(b.text) !== BigInt(0) && BigInt(a.text) % BigInt(b.text) === BigInt(0);
     }
     case 'pow': { const r = all([n.base, n.exp]), e = bare(n.exp); return r === true ? e.k !== 'neg' : r; }
-    case 'post': { const r = whole(n.x); return r === null ? null : /^!/.test(n.op) && r; }
+    case 'post': { const r = whole(n.x, w); return r === null ? null : /^!/.test(n.op) && r; }
     case 'list': return all(n.x);
     case 'matrix': return all(n.rows.flat());
     case 'call': {
@@ -94,15 +103,15 @@ const letter = (n: Tree | undefined): { v: string; unknown: boolean } | null => 
 };
 // n with the letter v an unknown wherever it stands (2t, πt, xt)
 function free(n: Tree, v: string): Tree {
-  const f = (x: Tree): Tree => free(x, v), at = { a: n.a, b: n.b };
+  if (n.k !== 'name') return mapped(n, (x) => free(x, v));
+  if (n.name === v && n.as !== 'const') return { ...n, as: 'unknown' };
+  if (n.as !== 'word' || v.length !== 1 || !inWord(n.name, v, '').length) return n;
+  const at = { a: n.a, b: n.b };
+  return { k: 'prod', side: true, x: Array.from(n.name).map((c, j): Factor => ({ op: j ? '×' : '', v: { k: 'name', name: c, as: c === v ? 'unknown' : 'word', ...at } })), ...at };
+}
+// n with f of each of its parts
+function mapped(n: Tree, f: (x: Tree) => Tree): Tree {
   switch (n.k) {
-    case 'name': {
-      if (n.name === v && n.as !== 'const') return { ...n, as: 'unknown' };
-      if (n.as !== 'word' || v.length !== 1) return n;
-      const i = inWord(n.name, v, '');
-      if (!i.length) return n;
-      return { k: 'prod', side: true, x: Array.from(n.name).map((c, j): Factor => ({ op: j ? '×' : '', v: { k: 'name', name: c, as: c === v ? 'unknown' : 'word', ...at } })), ...at };
-    }
     case 'call': return { ...n, args: n.args.map(f) };
     case 'pow': return { ...n, base: f(n.base), exp: f(n.exp) };
     case 'prod': return { ...n, x: n.x.map((q) => ({ op: q.op, v: f(q.v) })) };
@@ -167,11 +176,27 @@ function withZero(f: string, args: readonly Tree[]): string {
   const g = (a: bigint, b: bigint): bigint => { while (b) { const c = a % b; a = b; b = c; } return a; };
   return (f === 'gcd' ? (v as bigint[]).reduce(g) : BigInt(0)).toString();
 }
+// a function of the user's own with a factorial in it, where it is differentiated: its expression with the values put in, for the engine's derivative of x! is wrong
+// (NG-18); null: none, or it stays (its body is not read, or defined by itself)
+const hasFactorial = (n: Tree): boolean => (n.k === 'post' && /^!/.test(n.op)) || (n.k === 'call' && (n.name === 'factorial' || ownBody(n.name) !== null)) || parts(n).some(hasFactorial);
+function putIn(n: Tree, params: readonly string[], values: readonly Tree[]): Tree {
+  const f = (x: Tree): Tree => putIn(x, params, values);
+  if (n.k !== 'name') return mapped(n, f);
+  const i = n.as === 'const' ? -1 : params.indexOf(n.name);
+  return i < 0 ? n : { k: 'group', x: values[i], a: n.a, b: n.b };
+}
+function written(n: Extract<Tree, { k: 'call' }>, w: Where): Tree | null {
+  if (!w.diff || w.deep > 7 || ownBody(n.name) === null) return null;
+  const b = bodyOf(n.name), t = b ? parse(b.expr) : null;
+  return !b || !t || t.k === 'other' || t.k === 'refused' || b.params.length !== n.args.length || !hasFactorial(t) ? null : putIn(t, b.params, n.args);
+}
 function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
-  let name = NAME[n.name] || n.name;
-  if (n.inverse) name = /h$/.test(name) ? 'ar' + name : 'arc' + name;
+  const own = written(n, w);
+  if (own) return '(' + write1(own, { ...w, deep: w.deep + 1 }) + ')';
+  let name = (n.inverse ? 'arc' : '') + n.name; // (the engine has arsinh, not arcsinh)
+  if (/^arc(?:sin|cos|tan|sec|csc|cot)h$/.test(name)) name = 'ar' + name.slice(3); // (not arcosh, which it has: the text is read again when it is sent)
   if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix') name = 'multisolve';
-  const args = variables(n.name, n.args, w.said, n.sure), arg = (x: Tree, i: number): string => write1(bare(x), { diff: w.diff || (GAMMA_IN.has(name) && i === 0), said: w.said });
+  const args = variables(n.name, n.args, w.said, n.sure), arg = (x: Tree, i: number): string => write1(bare(x), { ...w, diff: w.diff || (GAMMA_IN.has(name) && i === 0) });
   if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2])) w.said.infinite = true;
   if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0])) w.said.large = true;
   if (/^(?:gcd|lcm)$/.test(name) && args.length > 1) { const v = withZero(name, args); if (v !== '') return v; }
@@ -179,14 +204,13 @@ function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   if (n.base !== undefined) return 'log(' + arg(args[0], 0) + ', ' + n.base + ')';
   if (name === 'factorial' && args.length === 1) return '(' + factorial('!', args[0], w) + ')';
   if (name === 'subtract' && args.length > 1) return '(' + args.map((x) => as(x, w)).join('-') + ')';
-  if (TEXT_ARGS.has(name) && args.some((x) => JSON.stringify(x).includes('"op":"%"'))) other('a percentage of a text');
   return name + '(' + args.map(arg).join(', ') + ')';
 }
 // x! of a value that is not whole is a value of the gamma function; in a derivative, that of every unknown too (the engine's derivative of x! is wrong, NG-18)
 function factorial(op: string, x: Tree, w: Where): string {
   if (large(x)) w.said.large = true;
-  const v = op === '!' ? whole(x) : true;
-  return v === false || (v === null && w.diff) ? 'gamma(' + as(x, w) + '+1)' : as(x, w) + op;
+  const v = op === '!' ? whole(x, w) : true;
+  return v === false || (v === null && (w.diff || w.real)) ? 'gamma(' + as(x, w) + '+1)' : tight(x, w) + op;
 }
 
 const REL: Readonly<Record<string, string>> = { '=': ' = ', '≠': ' != ', '≤': ' <= ', '≥': ' >= ', '<': ' < ', '>': ' > ', '∈': ' ∈ ', '∉': ' ∉ ' };
@@ -194,19 +218,20 @@ function write1(n: Tree, w: Where): string {
   switch (n.k) {
     case 'num': return number(n.text);
     case 'text': case 'date': case 'ref': return n.text;
-    case 'name': return n.as === 'unknown' ? (/^[xyz]$/.test(n.name) ? n.name : n.name.length > 1 && !/[₀-₉_]/.test(n.name) && Array.from(n.name).length > 1 ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' ? 'pi' : n.name === 'inf' ? '∞' : n.name;
-    case 'group': return write1(n.x, w);
+    case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : n.name.length > 1 && !/[₀-₉_]/.test(n.name) && Array.from(n.name).length > 1 ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' ? 'pi' : n.name === 'inf' ? '∞' : n.name;
+    case 'group': return '(' + write1(n.x, w) + ')'; // (the brackets typed stay)
     case 'call': return call(n, w);
-    case 'pow': return as(n.base, w) + '^' + (plain(bare(n.exp)) ? as(n.exp, w) : '(' + write1(bare(n.exp), w) + ')');
+    case 'pow': return tight(n.base, w) + '^' + (plain(bare(n.exp)) ? as(n.exp, w) : '(' + write1(bare(n.exp), w) + ')');
     case 'prod': return factors(n.x, n.side, w);
     case 'neg': return '-' + as(n.x, w);
     case 'sum': {
       // (A + B% is A × (1 + B/100), from the left; a percentage added to percentages alone is a number: 50% − 10% is 40%)
-      let s = as(n.x[0].v, w), only = isPercent(n.x[0].v);
+      let s = noDay(as(n.x[0].v, w), 0, '−', n.x, w), only = isPercent(n.x[0].v), i = 0;
       if (n.x[0].sign === '−') s = '-' + s;
       for (const t of n.x.slice(1)) {
+        i++;
         const pc = isPercent(t.v), sign = t.sign === '−' ? '-' : '+';
-        s = pc && !only ? '(' + s + ')*(1' + sign + as(t.v, w) + ')' : s + sign + as(t.v, w);
+        s = pc && !only ? '(' + s + ')*(1' + sign + as(t.v, w) + ')' : s + sign + noDay(as(t.v, w), i, '−', n.x, w);
         only = only && pc;
       }
       return s;
@@ -224,14 +249,18 @@ function write1(n: Tree, w: Where): string {
     case 'list': return '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
     case 'matrix': return '[' + n.rows.map((r) => r.map((x) => write1(x, w)).join(', ')).join('; ') + ']';
     case 'to': return as(n.x, w) + ' to ' + n.to;
-    case 'where': return as(n.x, w) + ' where ' + n.by.map((x) => write1(x, w)).join(' and ');
+    case 'where': {
+      const given: Record<string, boolean | null> = Object.assign({}, w.given);
+      for (const y of n.by) if (y.k === 'rel' && y.op === '=' && y.l.k === 'name') given[y.l.name] = whole(y.r, w);
+      return as(n.x, { ...w, given }) + ' where ' + n.by.map((x) => write1(x, w)).join(' and ');
+    }
     case 'define': return n.head + ' ' + write1(n.x, w);
     case 'hole': return other('a hole');
   }
 }
 const rel = (n: Tree, w: Where): string => (n.k === 'name' || n.k === 'num' ? write1(n, w) : as(n, w));
 
-/** The expression of a tree for the engine; { other }: a form that is not written yet, and why. said: filled with what is said of it. */
-export function forEngine(n: Tree, said?: Said): string | { readonly other: string } {
-  try { return write1(n, { diff: false, said: said || { read: [], large: false, infinite: false } }); } catch (e) { return { other: unread(e).why }; }
+/** The expression of a tree for the engine; { other }: a form that is not written yet, and why. said: filled with what is said of it; real: x is any number (a graph). */
+export function forEngine(n: Tree, said?: Said, real = false): string | { readonly other: string } {
+  try { return write1(n, { diff: false, real, deep: 0, given: NONE, said: said || { read: [], large: false, infinite: false } }); } catch (e) { return { other: unread(e).why }; }
 }

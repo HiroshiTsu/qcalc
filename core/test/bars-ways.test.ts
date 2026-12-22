@@ -35,7 +35,7 @@ function value(t: string, x: number): number | null {
 }
 const XS = [1.7, -2.3];
 const worth = (t: string): string | null => { const v = XS.map((x) => value(t, x)); return v[0] === null ? null : v.map((y) => (y as number).toPrecision(9)).join(' '); };
-const signs = (t: string): number => Array.from(t.matchAll(/[\dx)!]⟦([+-])/g)).reduce((n, m) => n + (m[1] === '+' ? 2 : 1), 0); // (a + twice: |2|+3|x| is |2| + 3·|x|)
+const signs = (t: string): number => Array.from(t.matchAll(/[\dx)!]⟦+([+-])/g)).reduce((n, m) => n + (m[1] === '+' ? 2 : 1), 0); // (a + twice: |2|+3|x| is |2| + 3·|x|)
 let seed = 20261223;
 const rnd = (n: number): number => { seed = Math.imul(seed ^ (seed >>> 15), 2246822519) + 1831565813 | 0; return (seed >>> 8) % n; };
 const pick = (l: readonly string[]): string => l[rnd(l.length)];
@@ -69,6 +69,7 @@ test('BW1 BW2 the bars of texts made at random, beside every way they can pair',
     }
     assert.ok(ways.size, t);
     const b = barsOf(t);
+    if (b.unclear && /[\dx)!]\|\|.*\|\|[\dx(√l]/.test(t)) continue; // (2||x||3: "or" too, BR9)
     if (b.unclear) { refused++; least.sort((p, q) => p - q); assert.equal(least[0], least[1], t + ' refused, but one way is better'); if (ways.size === 1) same++; continue; }
     const u = Array.from(t); for (const p of b.pairs) { u[p.a] = '⟦'; u[p.b] = '⟧'; if (p.norm) { u[p.a + 1] = '⟦'; u[p.b - 1] = '⟧'; } }
     const got = worth(u.join(''));

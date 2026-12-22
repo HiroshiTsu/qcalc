@@ -790,6 +790,9 @@
         case 'range': { const l = at(7)(n.l), tk = sign(n.l.b, n.r.a), r = at(7)(n.r); return two('bin', '±', l, n.op === '±%' ? { t: 'post', op: '%', a: r, tk: sign(n.r.b, n.b) } : r, tk); }
         case 'prod': return product(n);
         case 'sum': {
+          // (2026 − 12 − 23 for the textbook input, which reads 2026-12-23 as a day: (2026) − 12 − 23)
+          const is = (t, d) => !!t && t.v.k === 'num' && t.v.text.length === d && t.v.text >= '0', year = n.x.findIndex((t, i) => UNK && is(t, 4) && is(n.x[i + 1], 2) && is(n.x[i + 2], 2) && n.x[i + 1].sign === '−' && n.x[i + 2].sign === '−');
+          if (year >= 0 && !n.year) return part({ ...n, year: true, x: n.x.map((t, i) => (i === year ? { sign: t.sign, v: { k: 'group', x: t.v, a: t.v.a, b: t.v.b } } : t)) }, a);
           const first = at(n.x[0].sign === '−' ? (leads(n.x[0].v) ? 6 : 4) : 3)(n.x[0].v);
           return n.x.slice(1).reduce((l, t, i) => two('bin', t.sign, l, at(4)(t.v), sign(n.x[i].v.b, t.v.a)), n.x[0].sign === '−' ? { t: 'neg', e: first } : first);
         }
@@ -912,10 +915,10 @@
   // (a letter typed draws the field twice, with the caret and without: the text is read once for one event, within which no definition changes)
   let way = () => 'tree', read1 = null;
   function readText(s) {
-    if (read1 && read1.s === s) return read1.r;
+    if (read1 && read1.s === s && read1.unk === UNK) return read1.r;
     const r = readNow(s);
     if (!read1) Promise.resolve().then(() => { read1 = null; }); // await-ok: only forgets
-    read1 = { s, r };
+    read1 = { s, r, unk: UNK };
     return r;
   }
   function readNow(s) {

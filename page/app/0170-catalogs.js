@@ -274,7 +274,8 @@
   function catalogRow(kind, it) {
     const acts = el('div', { class: 'acts' });
     const row = el('div', { class: 'item' }, el('div', { class: 'row1' },
-      el('div', { class: 't' }, it.title || it.name, it._ja ? el('span', { class: 'ja', text: it._ja.split(' ')[0] }) : null), acts));
+      // ((2.2.1, fix/random-walk-221, RW-14) lang: the engine's names are English: broken with a hyphen where they must (in Chinese "Complementar/y" had none)
+      el('div', { class: 't', lang: 'en' }, it.title || it.name, it._ja ? el('span', { class: 'ja', lang: 'ja', text: it._ja.split(' ')[0] }) : null), acts));
     // ((1.18.0, ⑥) 📖: the card of the function (its own, or one made from the list), of converting units, of the constant)
     acts.append(el('button', { class: 'btn learn-btn', text: '📖', title: tr('t.the-math-of-this.657902', 'The math of this', 'この計算の数学'), 'aria-label': trf('t.the-math-of-this.94e06d', 'The math of this: {0}', 'この計算の数学：{0}', it.title || it.name), onclick: (e) => {
       e.stopPropagation();

@@ -160,7 +160,8 @@ function write(root) {
         const [x, y] = n.a;
         if (n.s[0] % 2) { // side by side, where the rules read one product and the two do not run into one name or number
           const a = W(x), b = W(y);
-          const left = TIGHT.concat(['side', 'rootp']).includes(a.c) || (a.c === 'pow' && (/[²³⁴⁵⁶⁷⁸⁹⁰¹]$/.test(a.t) ? true : /^[\p{L}(]/u.test(b.t)));
+          // (3sin 9 and x after it would be 3 sin(9x))
+          const left = !a.bare && TIGHT.concat(['side', 'rootp']).includes(a.c) || (a.c === 'pow' && (/[²³⁴⁵⁶⁷⁸⁹⁰¹]$/.test(a.t) ? true : /^[\p{L}(]/u.test(b.t)));
           const right = ['name', 'par', 'call', 'rootp', 'bars', 'pow', 'bare'].includes(b.c) && !b.neg && !/^[\d.,]/.test(b.t);
           const joins = /\p{L}$/u.test(a.t) && /^\p{L}/u.test(b.t), number = /[\d.]$/.test(a.t);
           if (left && right && !a.neg) {

@@ -1,9 +1,12 @@
 // The names the page's script app/assets/app.js takes from the other scripts of index.html and from the Android app (2.2.0, D-056
 // 【２】: app.js checked by TypeScript with checkJs, core/tools/types.mjs). The core's modules are typed from their sources.
 declare const QalcCore: {
+  box: typeof import('../../core/src/box.ts');
   numbers: typeof import('../../core/src/numbers.ts');
   shop: typeof import('../../core/src/shop.ts');
   vars: typeof import('../../core/src/vars.ts');
+  tree: typeof import('../../core/src/tree.ts');
+  write: typeof import('../../core/src/write.ts');
   settings: typeof import('../../core/src/settings.ts');
   history: typeof import('../../core/src/history.ts');
   codec: typeof import('../../core/src/codec.ts');

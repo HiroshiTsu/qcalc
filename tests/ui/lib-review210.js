@@ -30,7 +30,7 @@ async function open(browser, BASE, C, o) {
   }, o);
   if (o.big) await ctx.addInitScript(() => { const st = document.createElement('style'); st.textContent = 'html{-webkit-text-size-adjust:200%!important}'; document.addEventListener('DOMContentLoaded', () => document.head.append(st)); });
   const page = await ctx.newPage();
-  page.on('pageerror', (e) => C.errors.push(e.message));
+  page.on('pageerror', (e) => C.errors.push(o.stack ? String(e.stack).split('\n').slice(0, 5).join(' ') : e.message));
   await page.goto(BASE + '?pro=all');
   await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 });
   await sleep(500);

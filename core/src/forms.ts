@@ -113,7 +113,8 @@ function spaced(s: string): string {
 }
 // |x| is written abs(…): after a root or the name of a function without brackets (√|-16|, ln|x|) the engine took nothing for the operand, √0 − 16, and
 // the bars for the operator "or"; it left the ! of |-8|! out, and read |x| ÷x 5 as no other operand. After a name it is in the brackets of the name,
-// with the powers right after it (ln|x|² is ln(|x|²), as ln x²). ‖v‖ stays, the norm; 5|3, 2|3|4 and 2 | x | 1 too, the operator (symbols.ts, barsOf)
+// with the powers right after it (ln|x|² is ln(|x|²), as ln x²). ‖v‖ is the norm, in brackets: with an operand on
+// both sides the engine took its bars for "or" (2||2|| - 2 was 1: NG-22); 5|3, 2|3|4 and 2 | x | 1 too, the operator (symbols.ts, barsOf)
 function bars(s: string, list: readonly BarPair[] = barsOf(s).pairs): string {
   const starts = new Map<number, Put>(), ends = new Map<number, string>();
   const run = (a: number): boolean => /[\p{L}_]/u.test(s.charAt(a - 1)); // (x|y|: abs would run into the name; tight as typed, 1/x|2| is 1/(2x))
@@ -121,9 +122,9 @@ function bars(s: string, list: readonly BarPair[] = barsOf(s).pairs): string {
     // (not closed yet, ln|x: nor are the brackets, which the engine closes at the end)
     if (b.b === -1 && skip(s, b.a + 1) === s.length) continue;
     if (b.b === -1) { starts.set(b.a, { ins: (b.head || run(b.a) ? '(' : '') + 'abs(', to: b.a + 1 }); continue; }
-    if (b.norm && !b.head && !/^!(?!=)/.test(s.slice(skip(s, b.b + 1)))) continue;
-    starts.set(b.a, { ins: (b.head || run(b.a) ? '(' : '') + (b.norm ? '(|' : 'abs('), to: b.a + 1 });
-    starts.set(b.b, { ins: (b.norm ? '|)' : ')') + (run(b.a) && !b.head ? ')' : ''), to: b.b + 1 });
+    if (b.norm && s.charAt(b.a - 1) === '(' && s.charAt(b.b + 1) === ')') continue; // (its own brackets: the text may come here twice)
+    starts.set(b.a, { ins: (b.head || (run(b.a) && !b.norm) ? '(' : '') + (b.norm ? '(|' : 'abs('), to: b.a + 1 });
+    starts.set(b.b, { ins: (b.norm ? '|)' : ')') + (run(b.a) && !b.head && !b.norm ? ')' : ''), to: b.b + 1 });
     if (b.head) { const end = powersEnd(s, b.b + 1); ends.set(end, (ends.get(end) || '') + ')'); }
   }
   return starts.size ? put(s, starts, ends) : s;
@@ -367,7 +368,7 @@ function derived(s: string): Uint8Array | null {
 }
 // (h(x) := x!, and diff(h(x), x): the engine differentiates what h stands for, so it is written out where it has a factorial. An h of another h too, a few deep)
 const CALL_AT = /(?<![\p{L}\p{M}_\\])(\p{L}[\p{L}\p{N}_]*)[ \u00a0]*\(/gu, FACTORIAL = /!|factorial/;
-function bodyOf(n: string): { params: string[]; expr: string } | null {
+export function bodyOf(n: string): { params: string[]; expr: string } | null {
   const b = ownBody(n);
   if (!b) return null;
   const expr = b.body || b.expr, XYZ = ['x', 'y', 'z'], given = b.sig === undefined ? null : valuesOf(b.sig.replace(/^[^(]*\(|\)\s*$/g, '').replace(/;/g, ','));
@@ -438,5 +439,6 @@ export function gammas(typed: string): string {
 /** The bars of an expression (its texts in quotes hidden) that pair in two ways of another value: as typed, and the two with abs( ) to type instead; null when there are none. */
 export function unclearBars(s: string): { typed: string; first: string; second: string } | null {
   const b = barsOf(s);
-  return b.unclear ? { typed: s, first: bars(s, b.pairs), second: bars(s, b.other) } : null;
+  // (what is left of x||y||z is "or", in a word)
+  return b.unclear ? { typed: s, first: bars(s, b.pairs), second: bars(s, b.other).replace(/[ \u00a0]*(?<!\()\|\|(?!\))[ \u00a0]*/g, ' or ') } : null;
 }

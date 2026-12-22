@@ -4,6 +4,7 @@
 // Run from the QCalc repository root with Node 24:
 // node --test tests/refactor/history-review-220.cjs
 // Page contracts only. No native arithmetic, browser layout or real user data.
+// (S2 of plan/one-parser-221, 2026-12-23: what is sent is written from the tree, with every bracket and ×; the text is another, what it means is not)
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -80,7 +81,7 @@ test('53 more digits after deletion cannot use current ans',async()=>{
 });
 test('64 do not resolve quoted references',()=>{
   const q=setup([row(1,'23'),row(2,'1')]);
-  assert.equal(q.withAns('"ans" + "#1" + #1',1),'"ans" + "#1" + (23)');
+  assert.equal(q.withAns('"ans" + "#1" + #1',1),'"ans"+"#1"+(23)');
   assert.ok(!q.expandHistRefs('"#99"',3).error);
 });
 // Controls independent of the proposed changes.
@@ -209,7 +210,7 @@ test('57 a rounded tool line becomes an approximate edit',()=>{
 });
 test('58 selection and #n carry the same uncertainty',async()=>{
   const q=setup(approx());q.select();await q.updateSelected();
-  assert.equal(q.calls[0],q.expandHistRefs('#1 + #2',3).expr);
+  assert.equal(q.calls[0].replace(/ /g,''),q.expandHistRefs('#1 + #2',3).expr); // (the selection's is taken before the tree writes it)
 });
 test('58 lost digits stop before averaging',async()=>{
   const q=setup(approx());q.select();

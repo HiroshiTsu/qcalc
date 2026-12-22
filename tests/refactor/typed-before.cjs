@@ -7,12 +7,13 @@
 // when either page threw on more than 1 % of the expressions, so that a page that does not run at all is not "the same")
 // Usage: node tests/refactor/typed-before.cjs <root of the repository> <assets of the version before> [how many, 100000] [seed] [dot|comma] [en|de|…]
 //   e.g.  mkdir -p /tmp/prev && git archive origin/release/2.1.1 app/assets | tar -x -C /tmp/prev && node tests/refactor/typed-before.cjs . /tmp/prev/app/assets
+// (S2 of plan/one-parser-221: these are the texts of the old way, READ.way 'old', kept until S5 takes it away; the tree's own: core/test/tree.test.ts, their values: tests/reading)
 'use strict';
 const path = require('node:path');
 const root = path.resolve(process.argv[2] || '.'), before = path.resolve(process.argv[3]);
 const N = Number(process.argv[4] || 100000), fmt = process.argv[6] || 'dot', lang = process.argv[7] || 'en';
 const { pageVm } = require(path.join(root, 'tests/lib/page-vm.cjs'));
-const hook = 'window.qa={normalizeExpr, engineForm, lex: typeof QalcCore !== "undefined" && QalcCore.lex ? QalcCore.lex : null, forms: typeof QalcCore !== "undefined" && QalcCore.forms ? QalcCore.forms : null, symbols: typeof QalcCore !== "undefined" && QalcCore.symbols ? QalcCore.symbols : null, vars: typeof QalcCore !== "undefined" && QalcCore.vars ? QalcCore.vars : null};';
+const hook = 'if (typeof Bridge !== "undefined" && Bridge.READ) Bridge.READ.way = "old"; window.qa={normalizeExpr, engineForm, lex: typeof QalcCore !== "undefined" && QalcCore.lex ? QalcCore.lex : null, forms: typeof QalcCore !== "undefined" && QalcCore.forms ? QalcCore.forms : null, symbols: typeof QalcCore !== "undefined" && QalcCore.symbols ? QalcCore.symbols : null, vars: typeof QalcCore !== "undefined" && QalcCore.vars ? QalcCore.vars : null};';
 const LOCALE = { en: 'en-US', ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', ko: 'ko-KR', 'zh-TW': 'zh-TW', 'pt-BR': 'pt-BR', it: 'it-IT', id: 'id-ID' };
 const loc = LOCALE[lang] || lang + '-' + lang.toUpperCase();
 const A = pageVm(before, loc, fmt, lang, [], hook);

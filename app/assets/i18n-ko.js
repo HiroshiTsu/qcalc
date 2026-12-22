@@ -2192,6 +2192,8 @@
     "t.answers-copied-as-a-column.7f51d4": "결과 {0}개를 1열로 복사했습니다(스프레드시트에 붙여 넣을 수 있습니다)",
     "t.could-not-calculate-it.994c04": "계산할 수 없습니다(0으로 나눕니다)",
     "t.has-right-after-it.0c2f47": "#{0} 바로 뒤에 ‘{1}’이(가) 있습니다",
+    "t.there-is-no-answer-for-yet.827f32": "“{0}”에 넣을 이전 답이 아직 없습니다",
+    "t.cannot-be-read-as-a-value.ab783c": "값으로 읽을 수 없습니다: “{0}”",
     "t.there-is-no-line-numbered.d1d0b5": "#{0}이라는 번호의 줄은 없습니다",
     "t.not-worked-out-again-could.933a0b": "다시 계산하지 못했습니다(#{0}을(를) 다시 계산할 수 없어서)",
     "t.the-units-or-kinds-money.452ef8": "단위나 종류(돈·행렬)가 맞지 않아 합계할 수 없습니다",

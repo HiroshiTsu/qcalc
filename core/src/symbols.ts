@@ -557,7 +557,7 @@ const orBits = (s: string, a: number, b: number): boolean => INT_BEFORE.test(s.s
 function pairings(s: string, bars: readonly Bar[]): boolean[][] | null {
   const n = bars.length, wide = (DEEP + 1) * 2, NONE = 1e9;
   // (bars with a space inside, | x |, tell by it which they are: from the left)
-  if (n % 2 || bars.some((b) => !b.value && b.after && b.next !== 3)) return null;
+  if (n % 2 || bars.some((b) => !b.value && !b.touch && b.after && b.next !== 3)) return null;
   const least = new Float64Array((n + 1) * wide).fill(NONE);
   least[n * wide] = 0;
   const at = (k: number, open: number, up: boolean): number => least[k * wide + open * 2 + (up ? 1 : 0)];
@@ -617,6 +617,7 @@ function fromLeft(s: string, bars: readonly Bar[], shut: boolean): BarPair[] {
   if (!shut) for (const o of open) if (!o.or) out.push({ a: o.a, b: -1, head: o.head, norm: false });
   return out;
 }
+const CONDITION = /[<>≤≥≠]|[=!]=|&&|(?<![\p{L}\p{N}_])(?:true|false)(?![\p{L}\p{N}_])/u;
 export function barsOf(s: string): Bars {
   const out: BarPair[] = [], other: BarPair[] = [];
   if (!s.includes('|')) return { pairs: out, plain: true, unclear: false, other };
@@ -624,19 +625,26 @@ export function barsOf(s: string): Bars {
   const done = (bars: readonly Bar[], shut: boolean): void => {
     if (!bars.length) return;
     const ways = pairings(s, bars), list = ways ? paired(bars, ways[0]) : fromLeft(s, bars, shut);
-    for (const p of list) out.push(p);
-    if (ways && ways.length > 1) unclear = true;
-    for (const p of ways && ways.length > 1 ? paired(bars, ways[1]) : list) other.push(p);
+    // (x||y||z is x · ‖y‖ · z, or "or" between three: in two ways; between conditions, x > 1||y > 2||z > 3, "or")
+    const valued = new Set(bars.filter((b) => b.value).map((b) => b.i)), open = new Set(bars.filter((b) => b.next === 0 && !/^[ \u00a0]*\|/.test(s.slice(b.i + 1, b.i + 60))).map((b) => b.i));
+    const chain = (p: BarPair): boolean => p.norm && valued.has(p.a) && open.has(p.b);
+    const said = (p: BarPair): boolean => p.norm && valued.has(p.a) && CONDITION.test(s.slice(p.a, p.b));
+    const without = (l: readonly BarPair[], drop: (p: BarPair) => boolean): BarPair[] => { const gone = new Set(l.filter(drop).map((p) => p.a)); return l.filter((p) => !gone.has(p.a) && !gone.has(p.a - 1)); };
+    const kept = without(list, said);
+    for (const p of kept) out.push(p);
+    const two = ways !== null && ways.length > 1;
+    if (two || kept.some(chain)) unclear = true;
+    for (const p of two ? paired(bars, ways[1]) : without(kept, chain)) other.push(p);
   };
   const levels: Bar[][] = [[]];
   for (const m of s.matchAll(/[([{)\]}]|\|/g)) {
     const i = m.index;
     if (OPEN.includes(m[0])) { levels.push([]); continue; }
     if (m[0] !== '|') { if (levels.length > 1) done(levels.pop() as Bar[], true); else stray = true; continue; }
-    const at = Math.max(0, i - 60), before = s.slice(at, i).trimEnd(), rest = s.slice(i + 1, i + 60), next = rest.trimStart();
+    const at = Math.max(0, i - 60), before = s.slice(at, i).trimEnd(), rest = s.slice(i + 1, i + 60), next = rest.trimStart(), sign = /^[| \u00a0]*([+\-−]?)/.exec(rest) as RegExpExecArray; // (of w||+ x|| too: past the bars that touch)
     const h = BAR_HEAD.exec(before), head = h !== null && !ownWord(s, at + h.index), touch = before.endsWith('|');
     levels[levels.length - 1].push({ i, head, touch, value: !head && !touch && !NO_END.test(before), before: before.length !== i - at, after: next.length !== rest.length,
-      next: next.startsWith('+') ? 2 : /^[\-−]/.test(next) ? 1 : NO_OPERAND.test(next) ? 3 : 0 });
+      next: sign[1] === '+' ? 2 : sign[1] ? 1 : NO_OPERAND.test(next) ? 3 : 0 });
   }
   for (const l of levels) done(l, false);
   const count = out.reduce((n, p) => n + (p.b === -1 ? 1 : 2), 0);

@@ -13,8 +13,12 @@ test('TR1 the order of the signs, every bracket and × written', () => {
   all({
     '1+2×3': '1+(2*3)', '-2^2': '-(2^2)', '2^3^2': '2^(3^2)', '2^-1': '2^(-1)', '1/2x': '1/(2*x)', '1/2 x': '(1/2)*x', '2 x/3 π': '(2*x)/(3*pi)', '6/2(1+2)': '6/(2*(1+2))', '2^3!': '2^(3!)',
     '3²!': '(3^2)!', '7 mod 3 + 1': '(mod(7, 3))+1', '5%3': 'rem(5, 3)', '100+10%': '(100)*(1+(10/100))', '100-10%+5': '(100)*(1-(10/100))+5', '50%-10%': '(50/100)-(10/100)', '200×15%': '200*(15/100)',
-    '12±2π': '(12±2)*pi', '1<<2+1': '1 << (2+1)', '5|3&1': '5 | (3 & 1)', '1<2<3': '(1 < 2) and (2 < 3)', '(2+3': '2+3'
+    '12±2π': '(12±2)*pi', '1<<2+1': '1 << (2+1)', '5|3&1': '5 | (3 & 1)', '1<2<3': '(1 < 2) and (2 < 3)', '(2+3': '(2+3)'
   });
+});
+test('TR13 the text for the engine is read again when it is sent, and stays what it is', () => {
+  all({ 'arccosh(2)': 'arcosh(2)', 'arcosh(2)': 'arcosh(2)', 'coth⁻¹(2)': 'arcoth(2)', 'arcsch(3)': 'arcsch(3)', 'arcsinh(2)': 'arsinh(2)', '2026 - 12 - 23': '(2026)-12-23', '(2026)-12-23': '(2026)-12-23',
+    '9529÷7÷5': '(9529)/7/5', '3+2026 − 1 − 2': '3+(2026)-1-2', '3×2026 ÷ 1 ÷ 2': '3*(2026)/1/2', '2026 - 12 - x': '2026-12-x', '2026 - 123 - 4': '2026-123-4', '2026-12-23': '"2026-12-23"' });
 });
 test('TR2 the names: functions without brackets, letters typed on, unknowns', () => {
   all({
@@ -23,7 +27,7 @@ test('TR2 the names: functions without brackets, letters typed on, unknowns', ()
   });
 });
 test('TR3 factorials: ! of what is surely whole, the gamma function of what is not, and of every unknown that is differentiated', () => {
-  all({ '5!': '5!', '0.5!': 'gamma(0.5+1)', '(6/2)!': '(6/2)!', '(5/2)!': 'gamma((5/2)+1)', 'sin(1)!': 'gamma(sin(1)+1)', 'gcd(4, 6)!': 'gcd(4, 6)!', 'x!': 'x!', 'diff(x!, x)': 'diff(gamma(x+1), x)', 'factorial(3)!': '(3!)!', '5e-1!': 'gamma((5e-1)+1)' });
+  all({ '5!': '5!', '0.5!': 'gamma(0.5+1)', '(6/2)!': '(6/2)!', '(5/2)!': 'gamma((5/2)+1)', 'sin(1)!': 'gamma(sin(1)+1)', 'gcd(4, 6)!': 'gcd(4, 6)!', 'x!': 'x!', 'diff(x!, x)': 'diff(gamma(x+1), x)', 'factorial(3)!': '(3!)!', '5e+1!': '(5e+1)!', '5e-1!': 'gamma(5e-1+1)' });
 });
 test('TR4 the variable of a sum, an integral, a limit: free in all of the expression, and put where the engine has it', () => {
   all({
@@ -32,7 +36,7 @@ test('TR4 the variable of a sum, an integral, a limit: free in all of the expres
   });
 });
 test('TR5 units: a number and its unit are divided by together, and 4 h 7 min is one value', () => {
-  all({ '6 m/2 m/s': '(6*m)/((2*m)/s)', '6/2 m/s': '((6/2)*m)/s', '5 J/kg K': '((5*J)/kg)*K', '4 h 7 min': '(4 h 7 min)', '30°15′': '(30*deg)+(15*arcmin)', '20 °C to °F': '(20*°C) to °F', '2k+1': '(2*1000)+1', 'km²': 'km^2' });
+  all({ '6 m/2 m/s': '(6*m)/((2*m)/s)', '6/2 m/s': '((6/2)*m)/s', '5 J/kg K': '((5*J)/kg)*K', '4 h 7 min': '(4 h 7 min)', '30°15′': '((30*deg)+(15*arcmin))', '20 °C to °F': '(20*°C) to °F', '2k+1': '(2*1000)+1', 'km²': 'km^2' });
 });
 test('TR6 matrices: a space parts two elements where the row has no comma', () => {
   all({ '[1 2; 3 4]': '[1, 2; 3, 4]', '[1 -2]': '[1, -2]', '[1 - 2]': '[1-2]', '[2, 6 969]': '[2, 6969]', '[1 000 2]': '[1, 000, 2]', '[5 m 3 m]': '[5*m, 3*m]', '[5% 10%]': '[5/100, 10/100]' });
@@ -63,6 +67,16 @@ test('TR10 in a time that grows with the length, and nested as deep as the engin
     assert.ok(!/^other/.test(r), u + ': ' + r.slice(0, 60));
     assert.ok(performance.now() - t0 < 3000, u + ': ' + Math.round(performance.now() - t0) + ' ms');
   }
-  assert.equal(sent('('.repeat(400) + '1' + ')'.repeat(400)), '1');
+  assert.equal(sent('('.repeat(400) + '1' + ')'.repeat(400)), '('.repeat(400) + '1' + ')'.repeat(400));
   for (const n of [2000, 50000]) { assert.equal(sent('('.repeat(n) + '1' + ')'.repeat(n)), 'other: too deep'); assert.equal(sent('sin '.repeat(n) + '1'), 'other: too deep'); }
+});
+test('TR12 x! where x has a value, in a graph, and in a function of the user’s own that is differentiated', () => {
+  all({ 'x! where x = 1.7': '(gamma(x+1)) where x = 1.7', 'x! where x = 3': '(x!) where x = 3', '(x/2)! where x = 6': '(gamma((x/2)+1)) where x = 6' });
+  const n = parse('x!/x'); assert.ok(n.k !== 'other' && n.k !== 'refused'); assert.equal(forEngine(n, undefined, true), '(gamma(x+1))/x');
+  const F: Record<string, { sig?: string; expr: string }> = { h: { expr: 'factorial(\\x)' }, g: { expr: 'factorial(\\x)*\\y' }, k: { expr: 'h(x)+1' }, s: { expr: 'x^2' }, r: { expr: 'r(x)!' } };
+  useDefined(null, (f) => f in F, () => false, (f) => F[f] || null);
+  try {
+    all({ 'h(x)': 'h(x)', 'diff(h(x), x)': 'diff(((gamma((x)+1))), x)', 'diff(g(x, 2), x)': 'diff(((gamma((x)+1))*(2)), x)', 'diff(k(2x), x)': 'diff((((gamma(((2*x))+1)))+1), x)', 'diff(s(x), x)': 'diff(s(x), x)' });
+    assert.match(sent('diff(r(x), x)'), /^diff\(.*r\(/);
+  } finally { useDefined(null); }
 });

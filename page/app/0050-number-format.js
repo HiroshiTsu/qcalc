@@ -231,8 +231,9 @@
   // (sent: what goes to the engine, in the decimal point's format: only what the engine would read without a word)
   // ((2.2.1, the reviewer 12-23 04:04) what the tree does not read, by decision (QalcCore.tree, 'refused'): 2 0xF, 0xG, 10%%, |[3, 4]|, … to expand)
   function treeProblem(t) {
-    const T = Bridge.treeForm(t), n = T && T.refused, [a, b, c] = n ? [n.text, n.first, n.second].map((s) => toDisplay(s)) : [];
-    if (!n) return '';
+    const n = QalcCore.tree.parse(t);
+    if (n.k !== 'refused') return '';
+    const [a, b, c] = [n.text, n.first, n.second].map((s) => toDisplay(s));
     if (n.why === 'digits') return trf('t.a-space-between-digits-joins.8ade4c', 'A space between digits joins them: “{0}” would be {1}. Type {1} without the space, or {2} to multiply', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。{1} と続けて書くか、掛け算は {2} と書いてください', a, b, c);
     if (n.why === 'bars') return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', a, b, c);
     if (n.why === 'target') return trf('t.is-nothing-to-convert-to.28999d', '“{0}” is nothing to convert to: after “to”, type a unit, or a form such as hex, fraction or factors', '「{0}」には変換できません。to の後ろには、単位か、hex・fraction・factors などの形を入れてください', a);

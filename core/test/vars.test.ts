@@ -55,6 +55,14 @@ const CALLS: [string, string][] = [
   ['max([1, 2], (3, 4))', 'max([1, 2], (3, 4))']];
 test('VA07 the calls', () => { for (const [s, want] of CALLS) { assert.equal(readCalls(s).expr, want, s); assert.equal(readCalls(want).expr, want, 'read once more: ' + want); } });
 test('VA11 a function of the user\'s with such a name is its own', () => { useDefined(() => ['integral', 'mydiff']); try { for (const t of ['integral(2x, x)', 'mydiff(t², t)']) assert.equal(readCalls(t).expr, t); } finally { useDefined(null); } });
+test('VA14 a sum or a product to ∞', () => {
+  for (const t of ['sum(1/k², k, 1, ∞)', '2 + product(k, 1, infinity, k)', '∑(sum(k, k, 1, +∞), 1, 2)']) assert.equal(readCalls(t).endless, true, t);
+  for (const t of ['sum(k, k, 1, 4)', 'integrate(1/x², x, 1, ∞)', 'sum(∞, 1, 2)', '∞', 'sum(k, k, ∞, 2)']) assert.equal(readCalls(t).endless, false, t);
+});
+test('VA15 a long run of calls, closed or not, in a time that grows with the length', () => {
+  const at = (u: string, n: number): number => { const t = u.repeat(Math.ceil(n / u.length)), t0 = performance.now(); readCalls(t); return performance.now() - t0; };
+  for (const u of ['diff(', '∏(', 'sum(k, k, 1, 2) + ', 'diff(x, x) ', 'where ']) assert.ok(at(u, 50000) < 1500, u);
+});
 test('VA08 what was put in another order is said, not an indefinite integral', () => {
   assert.deepEqual(readCalls('sum(k², k, 1, 4) + limit(1/x, x, 2)').read, ['limit', 'sum']);
   for (const s of ['integrate(2x, x)', 'sum(k², 1, 4, k)', 'diff(t², t)', 'solve2(t=1, s=2, t, s)']) assert.deepEqual(readCalls(s).read, [], s);

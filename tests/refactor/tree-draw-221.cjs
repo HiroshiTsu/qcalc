@@ -3,7 +3,7 @@
 //   TD01  trees made at random, every kind of node in every place of another
 //   TD02  LaTeX as MathLive writes it, read
 //   TD03  what is no expression is refused
-//   TD04  texts made at random, as typed: read, drawn, read back, written for the field, read again: the same tree
+//   TD04  texts made at random, as typed: read, drawn, read back, written for the field, read again: the same tree; and the text for the engine read again
 //   TD05  the same for every reading decided (tests/reading/decided.cjs)
 //   TD06  letter by letter against the old way: nothing drawn before is lost; where the drawing is the same, so are the words for a screen reader (whatever the
 //         language: they are made from the same parts), the places of ◀ ▶, ⌫ and the caret at every place
@@ -160,6 +160,7 @@ test('TD02 as MathLive writes it, and as it means with every bracket', () => {
   all([['\\int_0^1xdx', '\\int_{0}^{1}x\\,\\mathrm{d}x'], ['\\int_0^1\\int_0^2xydxdy', '\\int_{0}^{1}(\\int_{0}^{2}(xy)\\,\\mathrm{d}x)\\,\\mathrm{d}y'], ['\\int_0^1dx', '\\int_{0}^{1}1\\,\\mathrm{d}x'], ['\\int_0^1x^2dx+1', '(\\int_{0}^{1}(x^{2})\\,\\mathrm{d}x)+1'], ['\\int xdx', '\\int (x)\\differentialD x']]);
   all([['\\sum_{n=1}^{3}n\\sin x', '\\sum_{n=1}^{3}(n\\sin(x))'], ['\\sum_{n=1}^3n+1', '(\\sum_{n=1}^{3}n)+1'], ['\\prod_{k=1}^{3}k\\times2', '(\\prod_{k=1}^{3}k)\\times2'], ['\\lim_{x\\to0^{+}}\\frac1x', '\\lim_{x\\rightarrow 0^+}\\frac{1}{x}'], ['\\frac{d}{dx}x^2', '\\frac{\\mathrm{d}}{\\mathrm{d}x}(x^2)'], ['\\frac{d^2}{dx^2}x^3', '\\frac{\\mathrm{d}^{2}}{\\mathrm{d}x^{2}}(x^3)']]);
   // (three numbers with − are a date only with two digits for the month and the day; 0xF · e is not 0xFe)
+  assert.equal(readTeX(QMath.toTeX('2026 - 12 - 23', { unk: true }).tex).k, 'sum'); assert.ok(!QMath.toTeX('2026 - 12 - 23').tex.includes('('));
   assert.equal(readTeX('2026-12-23').k, 'date'); assert.equal(readTeX('4878 - 7 - 2').k, 'sum'); assert.equal(readTeX('4878-07-02+1').k, 'sum'); assert.equal(readTeX('2026-13-23').k, 'sum');
   assert.equal(said(readTeX('\\mathrm{0xF}\\,e')), said(N('prod', { side: true, x: row([num('0xF'), name('e')], '×') }))); assert.equal(said(readTeX('\\mathrm{0xF e}')), said(num('0xFe')));
   assert.equal(readTeX('p(2)').k, 'prod'); assert.equal(readTeX('p(2)', (l) => l === 'p').k, 'call'); assert.equal(readTeX('5\\bmod\\left(7\\right)').x[1].op, 'mod');
@@ -189,6 +190,9 @@ test('TD04 what is typed, drawn, read back and written for the field', () => {
     let t;
     try { t = typeTree(G()); } catch (e) { if (e instanceof Undecided) continue; throw e; }
     if (/[！-～]|\d,\d|;/.test(t)) continue; // (what the page writes the usual way first: toInternal)
+    const n = parse(t), e = n.k === 'other' || n.k === 'refused' ? '' : write.forEngine(n), again = e && parse(e), plain = (x) => String(x).replace(/[()\s]/g, '');
+    // (the text for the engine is read again when it is sent: the same again, but for its brackets; arcosh(2) was sent arosh(2))
+    if (again && again.k !== 'other' && plain(write.forEngine(again)) !== plain(e)) { wrong.push(t + '\n    ' + e + '\n    ' + (again.k === 'refused' ? again.why : write.forEngine(again))); continue; }
     const w = around(t);
     if (typeof w === 'string' && w.length < 12 && !w.includes('\n')) count[w] = (count[w] || 0) + 1; else if (w) wrong.push(Array.isArray(w) ? t + '\n    ' + w.join('\n    ') : w); else count.same = (count.same || 0) + 1;
   }

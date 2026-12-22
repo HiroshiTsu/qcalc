@@ -5,12 +5,12 @@
   // (QalcCore.forms, vars, symbols). The one place to go back from.)
   const READ = Bridge.READ = { way: 'tree' };
   // the text for the engine and what is said beside it (QalcCore.write), or null: the old way
-  const treeForm = Bridge.treeForm = (e) => {
+  const treeForm = Bridge.treeForm = (e, real) => {
     if (READ.way !== 'tree') return null;
     const n = QalcCore.tree.parse(e), said = { read: [], large: false, infinite: false };
     if (n.k === 'refused') return { refused: n };
     if (n.k === 'other') return null;
-    const expr = QalcCore.write.forEngine(n, said);
+    const expr = QalcCore.write.forEngine(n, said, real);
     return typeof expr === 'string' ? { expr, said } : null;
   };
   // (S3) the drawing, the caret and the words of an expression (mathview.js) by the same switch
@@ -48,13 +48,13 @@
   {
     // ((2.2.1, fix/reading-calc-221, C1 to C6) every expression of a request read as a textbook reads it (QalcCore.forms.readForms: ln²(x), √5e-2, 2e3²,
     // ln sin x, log2 8(5), 50%²): the calculation (engineForm does it before, for Giac too), the graphs, the tables, the tools, in this one place
-    const raw = Bridge.send, forms = (t) => { if (typeof t !== 'string' || !t.trim()) return t; const T = treeForm(t); if (T && !T.refused) return T.expr; const H = QalcCore.lex.hideTexts(t); return H.back(QalcCore.vars.readCalls(QalcCore.forms.readForms(QalcCore.vars.apart(H.text))).expr); };
+    const raw = Bridge.send, forms = (real) => (t) => { if (typeof t !== 'string' || !t.trim()) return t; const T = treeForm(t, real); if (T && !T.refused) return T.expr; const H = QalcCore.lex.hideTexts(t); return H.back(QalcCore.vars.readCalls(QalcCore.forms.readForms(QalcCore.vars.apart(H.text))).expr); };
     const send = (cmd, p) => {
       if (!p || !/^(?:calc|plot|plot3d|set_ans|uses|define_\w+)$/.test(cmd)) return raw(cmd, p);
       const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' ? Bridge.refused(t) : '')).find(Boolean);
       if (iv) return Promise.resolve({ ok: false, error: iv, messages: [] });
-      const q = {};
-      for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(forms) : forms(p[k]);
+      const q = {}, read = forms(/^plot/.test(cmd)); // (a graph: x! is of every x)
+      for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(read) : read(p[k]);
       return raw(cmd, q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
@@ -114,6 +114,10 @@
       if ((cmd === 'plot' || cmd === 'plot3d') && p) {
         const bad = texts(p).filter((t) => !QalcCore.engine.isAutoSafe(t));
         if (bad.length) return Promise.resolve({ ok: false, refused: true, error: Bridge.refusedNote(bad), messages: [] });
+        // ((2.2.1, fix/random-walk-221, RW-20) an end of the range left empty, or no whole value ("("): the range is not right, as the engine says of one that
+        // it cannot read; it took them for 0, and the graph was drawn from 0 with no word
+        const r = [['', 'min', 'max'], ['x ', 'xmin', 'xmax'], ['y ', 'ymin', 'ymax']].find((e) => e.slice(1).some((k) => typeof p[k] === 'string' && (!p[k].trim() || QalcCore.box.unread(p[k]))));
+        if (r) return Promise.resolve({ ok: false, error: 'invalid ' + r[0] + 'range', messages: [] });
       }
       return send(cmd, p);
     };

@@ -183,7 +183,7 @@ process.exitCode=1; // Fail closed on early exit.
  assert.equal(new Set(target.hist().map(x=>x.n)).size,target.hist().length);
  check('04',refs==='(9)*2',{duplicates:same.size,secondAdded:target.hist().length-sizeFirst,sequence:target.hist().map(x=>[x.n,x.expr,x.result]),refs});
  const fit=await a.keepFit([1,2,3],[2,4,6]),reuse=a.expandHistRefs('#'+fit.n+'+1').expr;
- check('05',reuse==='(2x)+1',{formula:fit.expr,shown:fit.result,reuse});
+ check('05',reuse==='(2*x)+1',{formula:fit.expr,shown:fit.result,reuse});
  a.store.set('qalc.digits.price',{m:'sig',n:2,zeros:true});
  const mark=a.digitsMark(),r=(await run(a.price,{price:'1499',tax:'10',round:'down'})).rows[0];
  const kept=await a.keep(r);

@@ -87,14 +87,6 @@ export const LIMITS: Readonly<Record<string, number>> = Object.freeze({ integrat
 const CALL = new RegExp('(' + Object.keys(VARIABLE_AT).concat(Object.keys(OTHER_NAME)).join('|') + ')[ \\u00a0]*\\(', 'giu');
 const nameOf = (w: string): string => { const l = /^[a-z0-9]+$/i.test(w) ? w.toLowerCase() : w; return OTHER_NAME[l] || (l in VARIABLE_AT ? l : ''); };
 
-function argsOf(s: string): string[] {
-  const out: string[] = [];
-  let from = 0;
-  for (let i = 0; i < s.length; i++) {
-    if ('([{'.includes(s[i])) { const j = closeOf(s, i); if (j < 0) break; i = j; } else if (s[i] === ',' || s[i] === ';') { out.push(s.slice(from, i)); from = i + 1; }
-  }
-  return out.concat(s.slice(from));
-}
 // integrate(f, x, 1, 2) as other calculators write it (true), or the engine's integrate(f, 1, 2, x)? Asked of the letters: the one written \t, then the one that f
 // has, then x; of two that f has, sum(k n, k, 1, n), the first when a number follows it
 function variableFirst(f: string, args: readonly string[], n: number): boolean {
@@ -147,25 +139,54 @@ function readWhere(s: string): string {
   });
   return f + 'where ' + parts.join('');
 }
+type Call = { readonly at: number; readonly name: string; readonly typed: string; readonly open: number; close: number; readonly cuts: number[]; readonly inside: Call[]; now: string };
+const OPENS = '([{';
 /** s with the variable of every call of a function that has one in its place and as an unknown; read: the functions whose arguments were put in another order
- *  than they were written (an indefinite integral is not said: its + C says so). */
-export function readCalls(s: string): { expr: string; read: string[] } {
+ *  than they were written (an indefinite integral is not said: its + C says so); endless: a sum or a product goes to ∞. */
+export function readCalls(s: string): { expr: string; read: string[]; endless: boolean } {
   const read: string[] = [];
+  let endless = false;
   let t = String(s == null ? '' : s);
-  const end = (q: string): { expr: string; read: string[] } => ({ expr: q.includes('where') ? readWhere(q) : q, read });
-  const at = Array.from(t.matchAll(CALL)).filter((m) => {
+  const end = (q: string): { expr: string; read: string[]; endless: boolean } => ({ expr: q.includes('where') ? readWhere(q) : q, read, endless });
+  const calls = Array.from(t.matchAll(CALL)).filter((m) => {
     let b = m.index;
     while (/[\p{L}\p{N}_\\]/u.test(t.charAt(b - 1)) && m.index - b !== 60) b--;
     const before = t.slice(b, m.index);
     return nameOf(m[1]) && !given(m[1]) && (/^\d*$/.test(before) || m[1].length === 1 || (!before.includes('\\') && factors(before.replace(/^\d+/, '') + m[1], '(') > 0));
-  });
-  // (from the last to the first: the calls inside are read first)
-  for (const m of at.reverse()) {
-    const name = nameOf(m[1]), from = m.index + m[0].length, close = closeOf(t, from - 1), stop = close < 0 ? t.length : close;
-    const args = argsOf(t.slice(from, stop)), r = args.length > 1 ? readCall(name, args) : null;
-    if (r && r.order) read.push(name);
-    if (r || name + '(' !== m[0]) t = t.slice(0, m.index) + (m[1].length === 1 && /\p{L}$/u.test(t.slice(0, m.index)) ? ' ' : '') + name + '(' + (r ? r.args.join(',') : t.slice(from, stop)) + t.slice(stop);
+  }).map((m): Call => ({ at: m.index, name: nameOf(m[1]), typed: m[1], open: m.index + m[0].length - 1, close: t.length, cuts: [], inside: [], now: '' }));
+  if (!calls.length) return end(t);
+  const all: Call = { at: 0, name: '', typed: '', open: 0, close: t.length, cuts: [], inside: [], now: '' };
+  // (each bracket and comma looked at once: the end of each call, its arguments and the calls inside it. The time grows with the length, not its square: tests/perf/long-runs.cjs)
+  const open: { readonly call: Call | null; readonly around: Call }[] = [];
+  let k = 0, around = all;
+  for (const m of t.matchAll(/[([{)\]},;]/g)) {
+    const top = open[open.length - 1];
+    if (OPENS.includes(m[0])) {
+      const call = k < calls.length && calls[k].open === m.index ? calls[k++] : null;
+      if (call) around.inside.push(call);
+      open.push({ call, around });
+      if (call) around = call;
+    } else if (m[0] === ',' || m[0] === ';') { if (top && top.call) top.call.cuts.push(m.index); } else if (top) {
+      if (top.call) top.call.close = m.index;
+      around = top.around; open.pop();
+    }
   }
+  // the text from a to b, with the calls of c in it as they are now (n: the first of them not written yet)
+  const text = (c: Call, a: number, b: number, n: { i: number }): string => {
+    let out = '', from = a;
+    for (; n.i < c.inside.length && c.inside[n.i].at < b; n.i++) { const q = c.inside[n.i]; out += t.slice(from, q.at) + q.now; from = q.close; }
+    return out + t.slice(from, b);
+  };
+  // (from the last to the first: the calls inside are read first; the closing bracket is not of the text of a call)
+  for (const c of calls.reverse()) {
+    const n = { i: 0 }, args = c.cuts.concat(c.close).map((b, i) => text(c, i ? c.cuts[i - 1] + 1 : c.open + 1, b, n)), r = args.length > 1 ? readCall(c.name, args) : null;
+    if (r && r.order) read.push(c.name);
+    if (c.name === 'sum' || c.name === 'product') endless = endless || /^\s*\+?\s*(?:∞|infinity)\s*$/.test((r ? r.args : args)[2] || '');
+    // (";" stays as it is typed in a call that is not written in another way)
+    const same = args.map((a, i) => (i ? t[c.cuts[i - 1]] : '') + a);
+    c.now = (c.typed.length === 1 && /\p{L}/u.test(t.charAt(c.at - 1)) ? ' ' : '') + c.name + '(' + (r ? r.args.join(',') : same.join(''));
+  }
+  t = text(all, 0, t.length, { i: 0 });
   return end(t);
 }
 /** s with a space between y or z and the function it is a factor of: yln(y), zsin(z), which the engine reads as units (yL·n, zs·in); it reads xln(x). */

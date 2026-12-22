@@ -9,6 +9,7 @@
 //   MR-07  (MM-3) the band of the programmer's page in base 16 after ans × 3 =: the answer of that line, asked in base 10
 // The engine is a stand-in (tests/lib/page-vm.cjs).
 // node --test tests/refactor/mem-refs-221.cjs, on another tree: node tests/refactor/mem-refs-221.cjs <tree>
+// (S2 of plan/one-parser-221, 2026-12-23: what is sent is written from the tree, with every bracket and ×; the text is another, what it means is not)
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -41,7 +42,7 @@ test('MR-01 the line kept in the field', async () => {
   q.keep(q.history[1], 'ans × 3');
   assert.equal(await q.plus(), '(0) + ((21))');
 });
-test('MR-02 #n in the field', async () => { assert.equal(await setup([line(1, '10/4', '2.5')], '#1 + 2').plus(), '(0) + ((2.5) + 2)'); });
+test('MR-02 #n in the field', async () => { assert.equal(await setup([line(1, '10/4', '2.5')], '#1 + 2').plus(), '(0) + ((2.5)+2)'); });
 test('MR-03 a line that is gone', async () => {
   const q = setup([line(2, '1', '1')], '#1');
   assert.equal(await q.plus(), undefined); assert.match(q.msg[0], /#1/);
@@ -52,7 +53,7 @@ test('MR-04 an approximate line', async () => {
 });
 test('MR-05 the newest line, a value typed', async () => {
   assert.match(await setup([line(1, '7', '7')], '').plus(), /^\(0\) \+ \(+7\)+$/);
-  assert.equal(await setup([line(1, '7', '7')], '2 × 3').plus(), '(0) + (2 × 3)');
+  assert.equal(await setup([line(1, '7', '7')], '2 × 3').plus(), '(0) + (2*3)');
   const q = setup([], ''); assert.equal(await q.plus(), undefined); assert.equal(q.msg.length, 1);
 });
 test('MR-06 the value of when the key was pressed', async () => {
