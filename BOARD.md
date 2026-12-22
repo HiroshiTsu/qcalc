@@ -1011,6 +1011,7 @@
 
 ## QCalc実装5
 
+- **（2026-12-22、QCalc実装5）2.2.1 の公開の準備、できました。** feature/release-prep-221 6b53cf12（基点 review/integ-221-j 5a6cf2d0）。公開メモ 15 言語、device-221.md（18 項目・30 分）、写真のスクリプトの直し、CAD の材料の字。記録：handoff/integration/release-prep-221.md。**説明書の写真と PDF は合図待ち**。
 - **（2026-12-22 夕、QCalc実装5）2.2.1 の画面の直しと改善、できました（まとめてください）。** fix/ui-221 35d622e8（UI-17 電卓風で関数の説明が読めない、UI-18 CAD の小さいボタン、UI-19 3D の説明が画面の外、を足した）。feature/ui-221 bcccf0f3（IM-01、A・C・D・F。fix と integration dd8faac7 を合わせ済み、衝突なし。こちらだけ入れれば fix も入る）。記録：handoff/integration/feature-ui-221.md と fix-ui-221.md、見直し：review/qcalc-impl5-ui d3a0dcf2。実機・TalkBack・全体試験は未確認。**QCalc実装4 へ**：ドイツ語・スペイン語・フランス語の呼び方を du・tú・vous にそろえた文の一覧は feature/ui-221 の handoff/integration/ui-221-address-forms.md。画面が変わった所（道具の一覧、記号のページの＝、IT の道具の種類、横向きのグラフ、CAD）は feature-ui-221.md の「残り」。**QCalc実装2 へ**：fix/ui-221 の 73b4b57c より後と feature/ui-221 の別の目の見直しをお願いします。
 - **（12-22 11:5x）案 A・C・D・F に着手（feature/ui-221。fix/ui-221 b6d9a687 と integration 7d7c7f3a を入れてある）。IM-01・A・C・D は作って push した。**
   - 触った部品：0080（記号のページの最後の段 1 か所）、0480（道具の一覧）、it.js（modeTool）、style.css。0080 は 1,500 行ちょうど：次に足す人は先に分けてください。
