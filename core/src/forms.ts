@@ -1,5 +1,6 @@
 // QCalc core: the forms that libqalculate reads as no textbook does, written so that it reads them as one does (2.2.1, C1 to C6 of
 // tests/reading, the owner's decision of 12-22 15:1x). The text only: no number is read. One pass from the right, linear, as symbols.ts.
+import { POWERED_NAMES, isPowered, oneOf } from './functions.ts';
 import { BARE, POWER, operandAt } from './symbols.ts';
 
 // a text without any of them is given back as it is (the 800 problems, a number of 200,000 digits)
@@ -9,8 +10,6 @@ const NEEDS = new RegExp('[√∛%' + SUP + '^]|\\*\\*|(?:' + BARE + ')[ \\u00a0
 // right after it: ln², ln⁻², or after ^ a number, a letter or simple brackets (sin^2 x, sin^n(1), sin^(n+1) x; the owner's decision of 12-22 16:15:
 // (sin x)²)
 const HEAD = new RegExp('(?:([√∛])|(?<![\\p{L}_\\\\])(' + BARE + ')(?![\\p{L}_₀-₉]))(?:(⁻?[' + SUP + ']+)|\\^[ \\u00a0]*(' + POWER + '))?', 'gu');
-// the functions whose power the engine reads as a textbook does (sin² x is (sin x)²)
-const POWERED = /^(?:sin|cos|tan|sec|csc|cot)h?$/;
 // what is read otherwise after a root or a name with no brackets: 5e-2 (as 5e − 2), 0x1E-6 (as a number), 2e3², 50%²
 const ODD = new RegExp('\\d\\.?[eE](?:[+\\-−]\\d|\\d+[ \\u00a0]?[' + SUP + '⁺⁻])|%[ \\u00a0]*(?:[' + SUP + '⁺⁻]|\\^)|0[xX][\\dA-Fa-f]*[eE](?=[+\\-−])', 'gu');
 const MORE = new RegExp('[!^' + SUP + '⁺⁻]', 'u');
@@ -55,7 +54,7 @@ function calls(s: string): string {
     const m = heads[h], k = next[h], p = (m[3] ? digits(m[3]) : (m[4] || '').replace(/^\(|\)$/g, '')).trim();
     // (sin^-1 and sin⁻¹ are the inverse: written as typed)
     const inv = /^[\-−][ \u00a0]*1$/.test(p), n = inv ? '' : p, name = inv ? m[0] : m[1] || m[2];
-    const call = s[k] === '(', pow = n !== '' && !(POWERED.test(m[2]) && (m[3] ? n.charAt(0) !== '-' : call && /^\d/.test(m[4])));
+    const call = s[k] === '(', pow = n !== '' && !(isPowered(m[2]) && (m[3] ? n.charAt(0) !== '-' : call && /^\d/.test(m[4])));
     let from = k, end = -1;
     if (call) end = close[k] === -1 ? -1 : close[k] + 1;
     else if (s[k] === '|') { if (pow) end = s.lastIndexOf('|') > k ? s.indexOf('|', k + 1) + 1 : -1; }
@@ -133,7 +132,7 @@ export function readForms(src: string): string {
 }
 
 // ln^-1(x), ln⁻¹ x, log₂⁻¹(8), √⁻¹(4): 1/ln(x) or the inverse, eˣ? The engine read ln(−x). Only sin, cos, tan and theirs have the inverse so
-const INVERSE = new RegExp('(?:[√∛∜]|(?<![\\p{L}_\\\\])(?:log[₀-₉]+|(?!(?:sin|cos|tan|sec|csc|cot)h?(?![\\p{L}_]))(?:' + BARE + ')(?![\\p{L}_₀-₉])))(?=(⁻¹(?![' + SUP + '])|[ \\u00a0]*\\^[ \\u00a0]*(?:[\\-−][ \\u00a0]*1(?![\\d.])|\\([ \\u00a0]*[\\-−][ \\u00a0]*1[ \\u00a0]*\\)))[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\#])', 'u');
+const INVERSE = new RegExp('(?:[√∛∜]|(?<![\\p{L}_\\\\])(?:log[₀-₉]+|(?!(?:' + oneOf(POWERED_NAMES) + ')(?![\\p{L}_]))(?:' + BARE + ')(?![\\p{L}_₀-₉])))(?=(⁻¹(?![' + SUP + '])|[ \\u00a0]*\\^[ \\u00a0]*(?:[\\-−][ \\u00a0]*1(?![\\d.])|\\([ \\u00a0]*[\\-−][ \\u00a0]*1[ \\u00a0]*\\)))[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\#])', 'u');
 const INVERSES = new Map([['ln', 'e^x'], ['log10', '10^x'], ['log2', '2^x'], ['exp', 'ln(x)'], ['√', 'x^2'], ['sqrt', 'x^2'], ['∛', 'x^3'], ['cbrt', 'x^3'], ['∜', 'x^4'], ['log₂', '2^x'], ['log₁₀', '10^x']]);
 /** The first function with ⁻¹ that can be read in two ways (texts in quotes hidden): as typed, and the two to type instead (inverse '' when it has no plain form); null when there is none. */
 export function unclearInverse(s: string): { typed: string; reciprocal: string; inverse: string } | null {
