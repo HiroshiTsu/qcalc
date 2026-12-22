@@ -18,7 +18,7 @@ const SETS = { A: { angle: 'rad', max_decimals: -1 }, B: { angle: 'deg', max_dec
 const shown = (H, mode, vals) => H.page.evaluate(async ([mode, vals]) => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const p = Array.from(document.querySelectorAll('.panel.open')).pop();
-  if (mode) { const c = p.querySelector('.it-mode[data-k="' + mode + '"]'), s = p.querySelector('.it-mode-pick'); if (c) c.click(); else if (s) { s.value = mode; s.dispatchEvent(new Event('change', { bubbles: true })); } else return 'no mode ' + mode; await wait(100); }
+  if (mode) { const c = p.querySelector('.it-mode[data-k="' + mode + '"]'); const s = p.querySelector('.it-mode-pick'); if (c) c.click(); else if (s && Array.from(s.options).some((o) => o.value === mode)) { s.value = mode; s.dispatchEvent(new Event('change', { bubbles: true })); } else return 'no mode ' + mode; await wait(100); }
   const boxes = Array.from(p.querySelectorAll('input, textarea')).filter((i) => i.offsetParent);
   for (const [i, v] of Object.entries(vals || {})) { boxes[i].value = v; boxes[i].dispatchEvent(new InputEvent('input', { bubbles: true })); }
   await wait(450);
