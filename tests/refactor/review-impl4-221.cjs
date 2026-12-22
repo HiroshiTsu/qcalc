@@ -57,6 +57,8 @@ test('FX-C exp2 and exp10 are not exp of 2x and of 10x', () => {
     near(v, want, f);
   }
 });
+// ((2.2.1, S3) the old way of reading for the drawing and the textbook input, kept to go back to (Bridge.READ); the way of the tree: tree-draw-221.cjs)
+W.QMath.useWay(() => 'old');
 const tex = (f) => W.QMath.toTeX(f, { unk: true }).tex.replace(/\\,|\s/g, '');
 test('MV-A a name run on after a power', () => {
   for (const [f, g] of [['e^xsin(x)', 'e^x sin(x)'], ['2^xln(x)', '2^x ln(x)'], ['e^-xsin(x)', 'e^-x sin(x)'], ['e^xx', 'e^x x']]) assert.equal(tex(f), tex(g), f);

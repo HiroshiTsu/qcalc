@@ -2291,6 +2291,7 @@
     "t.add.61cc55": "추가",
     "t.a-cell-can-have-a-unit-or-a.769711": "셀에는 단위나 통화도 쓸 수 있습니다(3 kg, 120 JPY). 열 이름을 탭하면 식(\"수량 × 가격\"), 행 번호나 열 이름으로 행·열 넣기·옮기기·삭제, 결과나 합계를 탭하면 세 가지 동작. 단어(품목 이름 등)는 합계에 들어가지 않습니다.",
     "t.is-nothing-to-convert-to.28999d": "‘{0}’(으)로는 변환할 수 없습니다. to 뒤에는 단위나 hex, fraction, factors 같은 형식을 입력하세요",
+    "t.is-read-as-the-variable.52a099": "{0}을(를) 변수로 읽었습니다",
     "t.is-not-a-value.685ba9": "‘{0}’은(는) 값이 아닙니다",
     "t.a-csv-file-as-a-table-or-its.b847e2": "CSV 파일: 표로 하거나 첫 번째 열을 줄로 읽습니다",
     "t.as-a-table-the-first-row-the.b5ab9e": "표로(첫 행을 열 이름으로)",

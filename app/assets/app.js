@@ -507,7 +507,7 @@
   const written = new Set(); // cache-ok: state (texts, no answers)
   const treeForm = Bridge.treeForm = (e, real) => {
     if (READ.way !== 'tree') return null;
-    const n = QalcCore.tree.parse(e), said = { read: [], large: false, infinite: false };
+    const n = QalcCore.tree.parse(e), said = { read: [], variable: [], large: false, infinite: false };
     if (n.k === 'refused') return { refused: n };
     if (n.k === 'other') return null;
     const expr = QalcCore.write.forEngine(n, said, real);
@@ -515,6 +515,14 @@
     written.delete(expr); written.add(expr);
     if (written.size > 64) written.delete(written.values().next().value);
     return { expr, said };
+  };
+  // (S3) the drawing, the caret and the words of an expression (mathview.js) by the same switch
+  if (window.QMath) QMath.useWay(() => READ.way);
+  // (S3) the expression that the LaTeX of the textbook input is, as it is typed: read into the tree (core/src/texread.ts) and written for the field (typed.ts), or
+  // as until 2.2.0 (mltex.js), which also reads what is not typed to its end yet (2+). Throws while a box is empty and for what is not an expression
+  Bridge.readTeX = (latex) => {
+    if (READ.way === 'tree') try { const t = QalcCore.typed.typedText(QalcCore.texread.readTeX(latex, (l) => 'fgh'.includes(l) || QalcCore.symbols.ownFunction(l))); if (!t.includes('□')) return t; } catch (e) { }
+    return window.QalcLatex.tidy(window.QalcLatex.toExpr(latex).expr);
   };
   // ((2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4) the freshness of what the page keeps from the engine (QalcCore.fresh,
   // core/src/fresh.ts): the version of the user's definitions, and the caches of answers, emptied by themselves when the version or the
@@ -2763,9 +2771,9 @@
     if (ML.sync || !ML.el) return; exprEl.gen.next(); // ((A9))
     const latex = ML.el.getValue('latex');
     let expr = '', bad = '';
-    if (latex.trim()) { try { expr = window.QalcLatex.toExpr(latex).expr; } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
+    if (latex.trim()) { try { expr = Bridge.readTeX(latex); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
     ML.bad = bad;
-    const v = bad ? '' : toDisplay(window.QalcLatex.tidy(expr));
+    const v = bad ? '' : toDisplay(expr);
     ML.last = v;
     ML.sync = true;
     try { exprEl.value = v; exprEl.setSelectionRange(v.length, v.length); exprChanged(true); } finally { ML.sync = false; }
@@ -4866,7 +4874,7 @@
     : f === 'limit' ? tr('t.read-in-the-order-limit.52aaac', 'Read in the order limit(expression, value approached, variable)', 'limit(式, 近づける値, 変数) の順に読み替えました')
       : trf('t.read-in-the-order-expression.2fcd2c', 'Read in the order {0}(expression, lower limit, upper limit, variable)', '{0}(式, 下限, 上限, 変数) の順に読み替えました', f));
   const INFINITE_SUM = () => tr('t.an-infinite-sum-cannot-be.581406', 'An infinite sum cannot be worked out (with a large upper limit you get a close value)', '無限の和は計算できません（上端を大きな数にすると近い値が出ます）');
-  function engineForm(e) { const T = Bridge.treeForm(String(e || '')); return T && T.refused ? { expr: String(e), error: formatProblem(String(e), true), notes: [] } : T ? { expr: T.expr, error: T.said.large ? TOO_LARGE() : T.said.infinite && !casOn() ? INFINITE_SUM() : '', notes: T.said.read.map(orderNote) } : engineFormOld(e); }
+  function engineForm(e) { const T = Bridge.treeForm(String(e || '')); return T && T.refused ? { expr: String(e), error: formatProblem(String(e), true), notes: [] } : T ? { expr: T.expr, error: T.said.large ? TOO_LARGE() : T.said.infinite && !casOn() ? INFINITE_SUM() : '', notes: T.said.read.map(orderNote).concat(T.said.variable.map((v) => trf('t.is-read-as-the-variable.52a099', '{0} is read as the variable', '{0} を変数として読みました', v))) } : engineFormOld(e); }
   function engineFormOld(e) { const H = QalcCore.lex.hideTexts(String(e || '')), r = engineFormOutside(H.text); r.expr = H.back(r.expr); return r; }
   function engineFormOutside(e) {
     let s = QalcCore.forms.readForms(QalcCore.vars.apart(String(e || ''))); // ((2.2.1, C1 to C6) ln²(x), √5e-2, 2e3², ln sin x, log2 8(5), 50%² as textbooks read them)

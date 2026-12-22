@@ -2303,6 +2303,7 @@
     "t.add.61cc55": "Añadir",
     "t.a-cell-can-have-a-unit-or-a.769711": "Una celda puede tener una unidad o una moneda (3 kg, 120 JPY). Toca el nombre de una columna para su fórmula («Cantidad × Precio»), un número de fila o un nombre de columna para insertar, mover o eliminar; un resultado o un total para las tres acciones. Las palabras (el nombre de un artículo) no entran en los totales.",
     "t.is-nothing-to-convert-to.28999d": "«{0}» no es algo a lo que convertir: después de «to» escribe una unidad o una forma como hex, fraction o factors",
+    "t.is-read-as-the-variable.52a099": "{0} se lee como la variable",
     "t.is-not-a-value.685ba9": "«{0}» no es un valor",
     "t.a-csv-file-as-a-table-or-its.b847e2": "Un archivo CSV: como tabla, o su primera columna como líneas",
     "t.as-a-table-the-first-row-the.b5ab9e": "Como tabla (la primera fila: los nombres de las columnas)",

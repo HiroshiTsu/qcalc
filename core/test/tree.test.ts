@@ -11,10 +11,14 @@ const all = (rows: Readonly<Record<string, string>>): void => { for (const [t, w
 
 test('TR1 the order of the signs, every bracket and × written', () => {
   all({
-    '1+2×3': '1+(2*3)', '-2^2': '-(2^2)', '2^3^2': '2^(3^2)', '2^-1': '2^(-1)', '1/2x': '1/(2*x)', '1/2 x': '(1/2)*x', '2 x/3 π': '(2*x)/(3*pi)', '6/2(1+2)': '6/(2*(1+2))', '2^3!': '2^(3!)',
-    '3²!': '(3^2)!', '7 mod 3 + 1': '(mod(7, 3))+1', '5%3': 'rem(5, 3)', '100+10%': '(100)*(1+(10/100))', '100-10%+5': '(100)*(1-(10/100))+5', '50%-10%': '(50/100)-(10/100)', '200×15%': '200*(15/100)',
+    '1+2×3': '1+(2*3)', '-2^2': '-(2^2)', '2^3^2': '2^(3^2)', '2^-1': '2^(-1)', '1/2x': '1/(2*x)', '1/2 x': '(1/2)*x', '2 x/3 π': '(2*x)/(3*pi)', '6/2(1+2)': '6/(2*(1+2))', '2^3!': '2^(3!)', 'x²⁻¹': 'x^(2-1)', '3⁻¹⁻¹': '3^(-1-1)', 'x²³': 'x^23',
+    '3²!': '(3^2)!', '3! !': '3!!', '7 mod 3 + 1': '(mod(7, 3))+1', '5%3': 'rem(5, 3)', '100+10%': '(100)*(1+(10/100))', '100-10%+5': '(100)*(1-(10/100))+5', '50%-10%': '(50/100)-(10/100)', '200×15%': '200*(15/100)',
     '12±2π': '(12±2)*pi', '1<<2+1': '1 << (2+1)', '5|3&1': '5 | (3 & 1)', '1<2<3': '(1 < 2) and (2 < 3)', '(2+3': '(2+3)'
   });
+});
+test('TR13 the text for the engine is read again when it is sent, and stays what it is', () => {
+  all({ 'arccosh(2)': 'arcosh(2)', 'arcosh(2)': 'arcosh(2)', 'coth⁻¹(2)': 'arcoth(2)', 'arcsch(3)': 'arcsch(3)', 'arcsinh(2)': 'arsinh(2)', '2026 - 12 - 23': '(2026)-12-23', '(2026)-12-23': '(2026)-12-23',
+    '9529÷7÷5': '(9529)/7/5', '3+2026 − 1 − 2': '3+(2026)-1-2', '3×2026 ÷ 1 ÷ 2': '3*(2026)/1/2', '2026 - 12 - x': '2026-12-x', '2026 - 123 - 4': '2026-123-4', '2026-12-23': '"2026-12-23"' });
 });
 test('TR2 the names: functions without brackets, letters typed on, unknowns', () => {
   all({
@@ -32,18 +36,18 @@ test('TR4 the variable of a sum, an integral, a limit: free in all of the expres
   });
 });
 test('TR5 units: a number and its unit are divided by together, and 4 h 7 min is one value', () => {
-  all({ '6 m/2 m/s': '(6*m)/((2*m)/s)', '6/2 m/s': '((6/2)*m)/s', '5 J/kg K': '((5*J)/kg)*K', '4 h 7 min': '(4 h 7 min)', '30°15′': '((30*deg)+(15*arcmin))', '20 °C to °F': '(20*°C) to °F', '2k+1': '(2*1000)+1', 'km²': 'km^2' });
+  all({ '6 m/2 m/s': '(6*m)/((2*m)/s)', '6/2 m/s': '((6/2)*m)/s', '5 J/kg K': '((5*J)/kg)*K', '4 h 7 min': '(4 h 7 min)', '30°15′': '((30*deg)+(15*arcmin))', '20 °C to °F': '(20*°C) to °F', '2k+1': '(2k)+1', '6 m/2 m/s/s': '(6*m)/((2*m)/s/s)', 'km²': 'km^2' });
 });
 test('TR6 matrices: a space parts two elements where the row has no comma', () => {
   all({ '[1 2; 3 4]': '[1, 2; 3, 4]', '[1 -2]': '[1, -2]', '[1 - 2]': '[1-2]', '[2, 6 969]': '[2, 6969]', '[1 000 2]': '[1, 000, 2]', '[5 m 3 m]': '[5*m, 3*m]', '[5% 10%]': '[5/100, 10/100]' });
 });
 test('TR7 a form that is not read is said, never guessed', () => {
-  for (const t of ['2+', '*3', '2)', '1.2.3', '5 and 3 or 0', '1 2 3', '"abc', 'sin', '7 mod', '6 m/2 m/s/s', '2ⁿ']) assert.match(sent(t), /^other: /, t);
+  for (const t of ['2)', '1.2.3', '1 2 3', '"abc', '7 mod', '%', '!', '5 and', '2ⁿ', '1 nand 1 nor 0']) assert.match(sent(t), /^other: /, t);
 });
 test('TR11 what is not worked out by decision, with what to say (the reviewer, 12-23 04:04)', () => {
   all({
     '2 0xF': 'digits: 2 0xF | 20xF | 2 × 0xF', '0xG': 'value: 0xG', '0x+1': '(0*x)+1', '0x²+3': '(0*(x^2))+3', '10%%': 'value: 10%%', '|[3, 4]|': 'bars: |[3, 4]| | abs([3, 4]) | norm([3, 4])', '(x+1)^2 to expand': 'target: expand',
-    '[1, 2; 3, 4]^T': 'transpose([1, 2; 3, 4])', '[5% 10%]': '[5/100, 10/100]', '2∗3': '2*3', '2﹢3': '2+3', '3inf': '3*∞', 'abs([3, 4])': 'abs([3, 4])', '10x+1': '(10*x)+1', '0xF': '0xF', '[2 0xF]': '[2, 0xF]', 'x^T': 'x^T', '90°²': '(90*deg)^2', 'α = 0.5': 'α = 0.5', '2 = α': '2 = \\α', 'factorial(kmx)': '((kmx)!)', '2026 − 12 − 23': '2026 - 12-23', '2026 / 12 / 23': '2026 / 12/23', 'days(2026-01-01, 2026-12-25)': 'days("2026-01-01", "2026-12-25")', '∫ x² dx + 1': 'integrate(x^2)+1', '∫∫ x dx dy': 'integrate(integrate(x), undefined, undefined, y)', 'nCr(5, 2)': 'comb(5, 2)'
+    '[1, 2; 3, 4]^T': 'transpose([1, 2; 3, 4])', '[5% 10%]': '[5/100, 10/100]', '2∗3': '2*3', '2﹢3': '2+3', '3inf': '3*∞', 'abs([3, 4])': 'abs([3, 4])', '10x+1': '(10*x)+1', '0xF': '0xF', '[2 0xF]': '[2, 0xF]', 'x^T': 'x^T', '90°²': '(90*deg)^2', 'α = 0.5': 'α = 0.5', '2 = α': '2 = \\α', 'factorial(kmx)': '((kmx)!)', '2026 − 12 − 23': '(2026)-12-23', '2026 / 12 / 23': '(2026)/12/23', 'days(2026-01-01, 2026-12-25)': 'days("2026-01-01", "2026-12-25")', '∫ x² dx + 1': 'integrate(x^2)+1', '∫∫ x dx dy': 'integrate(integrate(x), undefined, undefined, y)', 'nCr(5, 2)': 'comb(5, 2)'
   });
 });
 test('TR8 the user’s names', () => {
@@ -97,4 +101,12 @@ test('TR15 what is still being typed, for its drawing', () => {
   assert.equal(kinds('1/'), '{"k":"prod","side":false,"x":[{"op":"","v":{"k":"num","text":"1"}},{"op":"/","v":{"k":"hole"}}]}');
   for (const t of ['2^', '√', 'sin(', 'log(', '1+', '(', '□+1', '2×', '[1 2; ', 'max(1,', '|', '()']) assert.match(kinds(t), /"k":"hole"/, t);
   assert.ok(!/hole/.test(kinds('1/2'))); assert.deepEqual(parse('1/2', true), parse('1/2'));
+});
+test('TR16 the owner’s decisions of 12-23 05:35 (D-137): ln 5!, 2 − (3%), the only letter as the variable; and before or', () => {
+  all({
+    'ln 5!': 'ln(5!)', 'log₂ 8!': 'log(8!, 2)', 'sin 0.5!': 'sin(gamma(0.5+1))', '√5!': 'gamma(sqrt(5)+1)', 'ln √5!': 'ln(gamma(sqrt(5)+1))', '3²!': '(3^2)!', '2 - (3%)': '2-(3/100)', '100 + (10%)': '100+(10/100)', '100 + 10%': '(100)*(1+(10/100))', '100 + -10%': '(100)*(1+(-(10/100)))',
+    'diff(2t)': 'diff(2*\\t, \\t)', 'integrate(2t)': 'integrate(2*\\t, undefined, undefined, \\t)', 'integrate(t², 0, 3)': 'integrate(\\t^2, 0, 3, \\t)', 'diff(2t km)': 'diff(2*\\t*km, \\t)', 'diff(πa²)': 'diff(pi*(\\a^2), \\a)', 'diff(x t)': 'diff(x*t)', 'diff(x²)': 'diff(x^2)', 'diff(e^2)': 'diff(e^2)', 'sum(k, 1, 4)': 'sum(\\k, 1, 4, \\k)',
+    '5 and 3 or 0': '(5 and 3) or 0', '1 or 0 and 0': '1 or (0 and 0)', '5 +': '5+', '×3': '*3', '2+*3': '2+(*3)', 'sin': 'sin()', 'max(1,': 'max(1)'
+  });
+  const said = { read: [], variable: [], large: false, infinite: false }, n = parse('diff(2t)'); assert.ok(n.k !== 'other' && n.k !== 'refused'); forEngine(n, said); assert.deepEqual(said.variable, ['t']);
 });

@@ -35,14 +35,16 @@
 // ((2.2.1, S1 of plan/one-parser-221) tree.ts and write.ts beside the old way of reading, until S5 takes that away: 297,469 → 357,705 bytes. The script alone, run 60
 // times in a new context, the middle one, three times: 2.74 2.75 (15.5 the first) ms before (c8b8fe63), 2.79 2.95 (16.4) ms after. The budget 300,000 → 365,000 for now;
 // S5 sets it below 300,000 again.
+// ((2.2.1, S3) texread.ts and typed.ts, the textbook input read into the tree and written for the field, beside mltex.js until S5: 359,400 → 399,900 bytes. The budget
+// 365,000 → 405,000 for now.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { nameIndex, LANGS } from '../src/symbols.ts';
 
-test('the core script app/assets/qalc-core.js stays under 365,000 bytes', () => {
+test('the core script app/assets/qalc-core.js stays under 405,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 365000, n + ' bytes');
+  assert.ok(n < 405000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {
