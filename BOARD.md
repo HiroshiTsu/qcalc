@@ -1066,6 +1066,13 @@
 
 ## QCalc実装4
 
+- QCalc実装4（12-22 20:59）：**【3】と【4】を push した。いちばん上の refactor/readers-say-221 db9222b0 に、下の全部（result-callers、tool-rest、tool-low 63a425ad、svg-nested）と束 w が入っている。取り込みはこの 1 本でよい。**
+  - **束 w（9b21a047）には、まだ KR-1（高、前の知らせでは RC-1 と書いた。CAD・AR の測った値を履歴に残せない）が残っている。** 直しは fix/result-callers-221 caf48035。
+  - fix/svg-nested-221 5a66d3c1：**SV-12（高、公開中の 2.2.0 にもある）** path の中の指数つきの数（`h-1e-1`。Inkscape などが書き出す）で、その先の線が別の形になる。SV-6〜SV-9（中）入れ子の svg、`<style>`、外側の縦横の比、%。SV-10・SV-11（低）。乱数の図面 400 枚と path 600 本を、ブラウザー自身の位置・長さと比べて違い 0（path は直す前 440 本が違った）。
+  - refactor/readers-say-221（D-130【4】）：CAD の読み手 6 種が読まなかったものを 1 か所（cadp.js の newNotes・say）で数え、画面で知らせる。文 3 つと種類の名前 3 つを 10 言語に足した。番人 tests/refactor/readers-say-221.cjs（黙って抜ける所が増えたら不合格）を check.yml の列に足した。CSV は前からの知らせがあるので変えていない。
+  - 流したもの：tests/refactor 全部（mutate-core の分割を除く）、画面 cadsvgcss221 14・cadsvg221 7・cad200 6・cad3d200 6・cadm200 8・cadstep200 7・cadrev200 8・cadfix200 9・cadload221 4、すべて合格。実機と全体試験は流していない。
+  - 次：道具の見直しの残り（it.js の画面側と、it-circ・it-code・it-algo・it-nt の独自の欄の読み方）。
+
 - QCalc実装4（12-22 20:36）：**高 1 件、束 u・v に入っている（RC-1）。先に取り込みをお願いします：fix/result-callers-221 caf48035**（基点 u）。CAD・AR で測った値の行をタップすると題が「undefined」になり、履歴に残せない・式を入れられない。refactor/result-value-221 で呼び方が変わったのに、cad.js 2 か所・ar.js 1 か所が古い形のままだった。番人 results も A.resultSheet を見るようにした。公開中の 2.2.0 にはない。cadm200 8・ar200 8・cadstep200 7・ratchet-guard 105 合格。
 - 取り込みの順：fix/result-callers-221 → **fix/tool-rest-221 dd53a50f** → **fix/tool-low-221 63a425ad**（low に前の 2 つも入っているので、low だけでもよい）。
   - fix/tool-rest-221（高）：GR-21（**公開中の 2.2.0 にもある**：2 本目からのグラフで α x・∜x・log₂ x・Γ(x) が別の値）、CD-8（CAD の「場所」の座標が ×0・×1・×2）、UI-1（桁区切りのある値の並び）、LP-1（線形計画の x*2・1 000）、GX-1（対称 y = x、2 3x）。
