@@ -158,5 +158,5 @@ test('RF32 the signs of the ledger the engine has no name for', () => {
     ['log₂7log₂9', 'log(7log(9, 2), 2)'], ['x²log₂ 8', 'x²log(8, 2)'], ['tan 80% mod 1 + log₂ 8% mod 3', 'tan 80% mod 1 + log(8%, 2) mod 3']]) assert.equal(readSymbols(s), want, s);
   for (const s of ['xcosec 1', 'cosecant', 'limit(x, 0)', 'lim + 1', 'xlim(x)', '∏ + 1', 'aᴇ3']) assert.equal(readSymbols(s), s, s);
   useDefined(() => ['cosec', 'lim']);
-  try { for (const s of ['cosec 1', 'lim(2)']) assert.equal(readSymbols(s), s, s); } finally { useDefined(null); }
+  try { for (const s of ['cosec 1', 'lim(2)']) assert.equal(readSymbols(s), s, s); useDefined(() => ['q']); assert.equal(readSymbols('cosec 1'), 'csc 1'); } finally { useDefined(null); }
 });

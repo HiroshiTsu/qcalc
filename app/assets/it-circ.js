@@ -21,9 +21,10 @@
       if (b - a + 1 > PR_DOM) throw SetErr('t.a-range-has-up-to-values.66bc24', 'A range has up to {0} values', '範囲は {0} 個までです', PR_DOM);
       const out = []; for (let x = a; x <= b; x++) out.push(x); return out;
     }
-    const parts = (A.commaMode() ? s.split(/[;\s]+/) : s.split(/[,;\s]+/)).filter(Boolean);
+    // ((2.2.1, KY-1) read as every list of numbers is: 1,000, 2,000 was 1, 0, 2, 0, and with the decimal comma 1; 2 was not read)
+    const parts = Q.h.numParts(String(t).trim().replace(/[−–]/g, '-').replace(/^\{|\}$/g, '').trim(), A.commaMode() ? /[;\s]+|,(?=\s)/ : /[,;\s]+/);
     if (parts.length > PR_DOM) throw SetErr('t.a-range-has-up-to-values.66bc24', 'A range has up to {0} values', '範囲は {0} 個までです', PR_DOM);
-    return Array.from(new Set(parts.map((x) => { if (!/^-?\d+(\.\d+)?$/.test(x)) throw SetErr('t.not-a-number-of-a-range.410d0a', 'Not a number of a range: {0}', '範囲の数として読めません：{0}', x); return Number(x); })));
+    return Array.from(new Set(parts.map((x0) => { const x = A.toInternal(x0); if (!/^-?\d+(\.\d+)?$/.test(x)) throw SetErr('t.not-a-number-of-a-range.410d0a', 'Not a number of a range: {0}', '範囲の数として読めません：{0}', x); return Number(x); })));
   }
   // tokens of a formula
   function prTokens(src) {
@@ -392,6 +393,24 @@
     jk: { ins: ['J', 'K'], next: (q, [j, k]) => (j && k ? 1 - q : j ? 1 : k ? 0 : q), eq: 'Q⁺ = J·Q̄ + K̄·Q' },
     t: { ins: ['T'], next: (q, [t]) => (t ? 1 - q : q), eq: 'Q⁺ = T ⊕ Q' }
   };
+  // the inputs typed (A=1 B=0; the ones not named are 0). ((2.2.1, IN-1) A=2, A=10 and a name that is not there were passed over without a word)
+  function inputsIn(t, vars) {
+    const env = {}, bad = [];
+    for (const w of String(t || '').replace(/\s*=\s*/g, '=').split(/[\s,;]+/).filter(Boolean)) { const m = /^([\p{L}_][\p{L}\p{N}_]*)=([01])$/u.exec(w); if (m && vars.includes(m[1])) env[m[1]] = m[2] === '1' ? 1 : 0; else bad.push(w); }
+    if (bad.length) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めない文字：{0}', bad.slice(0, 3).join(' '));
+    for (const x of vars) if (!(x in env)) env[x] = 0;
+    return env;
+  }
+  // a number to add: bits (in groups too), or a whole number in base 10. ((2.2.1, NT-1) 1 2 was 12)
+  function bitsIn(t, nm, base) {
+    const s = String(t).trim();
+    if (!s) return null;
+    if (base === '10') return BigInt(Q.h.numIn(s, nm, { int: true, min: 0, max: 999999999999999 })).toString(2);
+    const b = s.replace(/^0b/i, '').replace(/[\s_]/g, '');
+    if (!/^[01]{1,64}$/.test(b)) throw SetErr('t.up-to-64-bits-of-0-and-1.77b4de', '{0}: up to 64 bits of 0 and 1', '{0}：0 と 1 で 64 ビットまでです', nm);
+    return b;
+  }
+  Object.assign(Q._.circ, { inputsIn, bitsIn });
   const FF_MAX = 64;
   function ffRun(kind, seq, q0) {
     const F = FF[kind], n = F.ins.length;
@@ -520,9 +539,7 @@
         if (vars.length > 6) throw SetErr('t.up-to-inputs.eb244b', 'Up to {0} inputs', '入力は {0} 個までです', 6);
         const root = toGates(tree), lay = circLayout(root);
         // the inputs typed (A=1 B=0) or tapped
-        const env = {};
-        for (const m of String(v.in || '').matchAll(/([\p{L}_][\p{L}\p{N}_]*)\s*=\s*([01])/gu)) env[m[1]] = Number(m[2]);
-        for (const x of vars) if (!(x in env)) env[x] = 0;
+        const env = inputsIn(v.in, vars);
         const holder = el('div', { class: 'it-tw it-scroll it-circbox' });
         const out = el('div', { class: 'it-note', 'aria-live': 'polite' });
         const paint = () => {
@@ -552,14 +569,7 @@
         '半加算器：S = A ⊕ B、C = A・B。全加算器：S = A ⊕ B ⊕ Cin、Cout = A・B ＋ Cin・(A ⊕ B)。全加算器を n 個つなぐと n ビットの加算（リプルキャリー加算器）。最上位からの桁上がりは、n ビット（符号なし）のあふれです。'),
       input: (v) => v.a + ' + ' + v.b + ' (' + v.base + ')',
       compute: async (v) => {
-        const rd = (t, nm) => {
-          const s = String(t).trim().replace(/^0b/i, '').replace(/[\s_]/g, '');
-          if (!s) return null;
-          if (v.base === '10') { if (!/^\d{1,15}$/.test(s)) throw SetErr('t.a-whole-number-from-0.54f1f7', '{0}: a whole number from 0', '{0}：0 以上の整数にしてください', nm); return Number(s).toString(2); }
-          if (!/^[01]{1,64}$/.test(s)) throw SetErr('t.up-to-64-bits-of-0-and-1.77b4de', '{0}: up to 64 bits of 0 and 1', '{0}：0 と 1 で 64 ビットまでです', nm);
-          return s;
-        };
-        const a = rd(v.a, 'A'), b = rd(v.b, 'B');
+        const a = bitsIn(v.a, 'A', v.base), b = bitsIn(v.b, 'B', v.base);
         if (!a || !b) return null;
         const r = addBits(a, b);
         const rows = r.rows.slice().reverse().map((x) => ({ cells: [String(x.i), String(x.a), String(x.b), String(x.cin), String(x.s), String(x.cout)], cls: x.cout ? 'it-one' : '' }));
