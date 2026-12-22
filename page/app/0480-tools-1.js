@@ -988,7 +988,7 @@
           return Object.prototype.hasOwnProperty.call(sub, n) && !/^\s*\(/.test(all.slice(at + w.length)) ? sub[n] : w;
         });
         const expr = 'solve((' + put(normalizeExpr(parts[0])) + ') = (' + put(normalizeExpr(parts[1])) + '), x)';
-        const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10 }), timeout: 6000 }); // digits-ok: the answer as it is shown
+        const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10, notation: 'auto', max_decimals: -1 }), timeout: 6000 }); // ((2.2.1, OF-1) 15 digits, as the other formulas: with 0 decimal places 3.5175 was 4, and so was #n of it)
         if (!physGen.current(my)) return;
         const err = (r.messages || []).find((m) => m.type === 'error');
         if (!r.ok || r.timeout || err || !r.result || /solve\(/.test(r.result)) { msg.textContent = (err && localMessage(err.text)) || tr('t.the-engine-could-not-solve.ff7a4d', 'The engine could not solve it for this quantity', 'この量についてエンジンで解けませんでした'); return; }

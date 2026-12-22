@@ -8575,7 +8575,8 @@
     const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), opts), timeout: timeLimit() * 1000 });
     const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
     if (!r.ok || !r.result || r.timeout || err) { toast(tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 2000); return; }
-    keepResult(expr, resultText(r));
+    // ((2.2.1, KS-1) in the engine's form, and with its value: with "," the line kept "0,125", two values, and #n × 1000 was [0  125000])
+    await keepResult(expr, resultText(r), undefined, { ask: expr, shown: true, opts: opts.angle ? { angle: opts.angle } : {} });
     const k = history[history.length - 1];
     if (k && opts.angle) k.angle = opts.angle; // ((DT-1) the exact form of a line in another unit than now)
     if (k && note) { k.note = note; historyChanged(); }
@@ -32392,7 +32393,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           return Object.prototype.hasOwnProperty.call(sub, n) && !/^\s*\(/.test(all.slice(at + w.length)) ? sub[n] : w;
         });
         const expr = 'solve((' + put(normalizeExpr(parts[0])) + ') = (' + put(normalizeExpr(parts[1])) + '), x)';
-        const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10 }), timeout: 6000 }); // digits-ok: the answer as it is shown
+        const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10, notation: 'auto', max_decimals: -1 }), timeout: 6000 }); // ((2.2.1, OF-1) 15 digits, as the other formulas: with 0 decimal places 3.5175 was 4, and so was #n of it)
         if (!physGen.current(my)) return;
         const err = (r.messages || []).find((m) => m.type === 'error');
         if (!r.ok || r.timeout || err || !r.result || /solve\(/.test(r.result)) { msg.textContent = (err && localMessage(err.text)) || tr('t.the-engine-could-not-solve.ff7a4d', 'The engine could not solve it for this quantity', 'この量についてエンジンで解けませんでした'); return; }
@@ -33789,7 +33790,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const k = await sheet(title + (max ? '\n' : '  ') + clip(shown, max || 60) + beforeNote(full, true, o && o.js), [['use', tr('t.put-the-expression-into-the.405eb2', 'Put the expression into the input field', '式を入力欄に入れる'), 'accent'],
       ['keep', tr('t.keep-it-in-the-history.a41ced', 'Keep it in the history', '履歴に残す')]].concat(copyActs(full), both ? [['both', tr('t.copy-both-values.4a83d1', 'Copy both values', '両方の値をコピー')]] : []), !!full);
     if (k === 'use') useExample(expr);
-    else if (k === 'keep') { keepResult(expr, shownToEngine(plain || shown), note, exact && typeof exact.ask === 'string' ? await askExact(exact) : exact); reviewMoment('tool'); }
+    else if (k === 'keep') { await keepResult(expr, shownToEngine(plain || shown), note, exact); reviewMoment('tool'); }
     else if (k === 'copy') { copyText(ungroupText(copy || shown)); reviewMoment('tool'); } // (1.16.0, R8: without the groups of digits)
     else if (k === 'full') { copyText(ungroupText(full)); reviewMoment('tool'); }
     else if (k === 'both') { copyText(ungroupText(both)); reviewMoment('tool'); }
@@ -33808,7 +33809,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // exact: ((2.1.0, fix/unit-history, B-10 R5-12, D-038) { input, value } of a row whose value is shown rounded (a unit price 33.3 for
   // 100/3): the line keeps input, the value before rounding, for #n (it used 33.3: #n × 3 was 99.9); the line says ≈ when what it
   // shows is not that value. A row rounded as its purpose (a price with tax: floor(…)) gives none and keeps its result
-  function keepResult(expr, shown, note, exact) {
+  // ((2.2.1, fix/next-value-221) exact may be { ask: … }: the value asked now (askExact); with shown: true the text is in the number format
+  async function keepResult(expr, shown, note, exact) { // await-ok(1): nothing of the page is read before the value is there
+    if (exact && exact.shown) shown = shownToEngine(shown);
+    if (exact && typeof exact.ask === 'string') exact = await askExact(exact);
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the same
     if (!histStore.room()) return;
     if (kept) releaseKept('clear');
