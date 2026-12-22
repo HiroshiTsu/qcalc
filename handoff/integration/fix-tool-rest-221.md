@@ -20,3 +20,5 @@
 7. 再発防止試験：tests/refactor/list-args-221.cjs（**番号が 2 つ目の引数に入る呼び方が増えると落ちる**）、tool-numbers-221.cjs。どちらも直す前は全部落ちる。
 8. 効果確認：道具の例 485 個を画面で全部流した（答えが出ないのは 6 個。3 個はわざとの例、3 個は次の枝で直す）。画面：itmath200 6/6、toolnum210 5/5、toolnumlines210 8/8、toolcsv210 6/6、toolkeep221 7/7、ml200 10/10、la200 9/9、cad3d200 6/6、cadm200 8/8、cadstep200 7/7、cadrev200 8/8、cadload221 4/4、cadfix200 9/9、graph200 13/13。tests/refactor（mutate-core の分割と ratchet-guard は流していない）、core 207/207。toolopts221 は、手元では 290 秒で終わらず、結果を見ていない。
 9. 残存リスク：「,」だけの並び（100,200,300）は、今までどおり 3 つの数。1 つだけの 1,234 も 2 つの数と読む。実機と全体試験は流していない。
+
+追記（12-22 夜）：画面の試験は review/integ-221-u を合わせる前に流したもの。合わせた後の版では cadm200 が CM04 で止まる（RC-1、fix/result-callers-221 で直した）。この枝は、必ず fix/result-callers-221 と一緒に取り込む。
