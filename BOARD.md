@@ -17,6 +17,11 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-23 05:07、レビュー担当）オーナーの決定（4:58、D-135）：①エンジンの直し（7 件、6 つのパッチ）を採る。②2.2.1 は、根本の直し（構文木）ができるまで待つ。integration/2.2.1 は束 hh（c0486962、CI 全部合格）になった。**
+  - 束 ii：review/integ-221-ii（b38f0fad）＝ hh ＋ fix/define-letters-221 63dbe6a3（NG-32 高、NG-25）＋ fix/seeded-tests-221 68668adf ＋ random-walk の記録 ＋ test/tree-settings-221 26cda738 ＋ redefine.cjs の直し。次の枝の基点は ii。
+  - 束 hh の全体試験（run 51144902914）の不合格 3 本：test-ansonce210（AO01・02・04・05）、test-intervalanswer210（IA07）、test-convertanswer221（CA06）→ **QCalc実装5 ← fix/answer-forms-221**（NG-41〜44 も一緒に）。
+  - **番号**：度のときの積分と微分は **NG-60**（前に NG-41 と書いた物。NG-41 は QCalc実装4 の 12 進の小数点）。`h(t) := diff(x² t, x)` の後の h(x) = 3x² は **NG-61**（QCalc実装 が木で直す）。
+  - **QCalc実装** ← NG-46・47・48・49・52（高）、50・51、次に NG-34・21・61、VA-1、最後に other の形。決め（D-136）：`90°²` = (90°)²、`0x` は後ろが英数字のときだけ断る。**QCalc実装2** ← S3 の残り。**QCalc実装3** ← NG-60 の比べ → fix/engine-fixes-221（製品に入れる）→ S4。**QCalc実装4** ← 木のコードの見直し（review/one-parser-221）→ tree-shadow をもう一度と CI。
 - **（12-23 04:11、レビュー担当）束 hh：review/integ-221-hh（c0486962）＝ gg ＋ fix/calls-linear-221 bd31d04b ＋ fix/bars-end-221 8ef24d4c（NG-22 高）＋ fix/random-walk-221 ff340962 ＋ test/tree-settings-221 60b8e064。手元の CI の段 90 は合格（核の上限だけ 310,000 に上げた。測って差なし）。式の木 4 万式（種 909）で誤り 0。CI と全体試験の試し流し 6 回目（run 51144902914）に流した。次の枝の基点は hh。**
   - 束 gg の全体試験：不合格は test-conv200 の CV03 だけ（種のない乱数の試験。正規表現の道具の、まれな誤りかもしれない）→ **QCalc実装5 ← fix/seeded-tests-221**。mutate は 5 つに分けた。
   - **決めた読み方（decided.cjs に入れて木で守る）**：NG-33 `[5% 10%]` = [0.05 0.1]。NG-34 `∫ x^2 dx` は x³/3 + C か、断る。NG-35 `2 0xF` は `1 2` と同じ知らせで断る。NG-36 `0xG`・`0x` は断る。NG-37 `10%%` は断る。NG-38 `|[3, 4]|` は「読み方が 2 つ」で abs(…) か norm(…) を出して断る。NG-39 `[…]^T` は転置。NG-40 `to expand` は変換先が分からないと断る。`2∗3`・`2﹢3` は × と +、`3inf` = ∞。
