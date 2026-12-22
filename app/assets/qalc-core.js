@@ -1614,7 +1614,7 @@ return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, closeOf, hasTopComma, ope
 core.forms = (function () {
 var BARE = core.symbols.BARE, POWER = core.symbols.POWER, operandAt = core.symbols.operandAt;
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-const NEEDS = new RegExp('[√∛' + SUP + '^]|(?:' + BARE + ')[ \\u00a0\\d.]', 'u');
+const NEEDS = new RegExp('[√∛' + SUP + '^]|\\*\\*|(?:' + BARE + ')[ \\u00a0\\d.]', 'u');
 const HEAD = new RegExp('(?:([√∛])|(?<![\\p{L}_\\\\])(' + BARE + ')(?![\\p{L}_₀-₉]))(?:(⁻?[' + SUP + ']+)|\\^[ \\u00a0]*(' + POWER + '))?', 'gu');
 const POWERED = /^(?:sin|cos|tan|sec|csc|cot)h?$/;
 const ODD = new RegExp('\\d\\.?[eE](?:[+\\-−]\\d|\\d+[ \\u00a0]?[' + SUP + '⁺⁻])|%[ \\u00a0]*(?:[' + SUP + '⁺⁻]|\\^)|0[xX][\\dA-Fa-f]*[eE](?=[+\\-−])', 'gu');
@@ -1719,11 +1719,12 @@ function percents(s) {
     }
     return put(s, starts, ends);
 }
+const PLUS = /(?:\^|\*\*)[ \u00a0]*\+[ \u00a0]*(?=[\p{L}\d.([{√∛∜\\|#∞])/gu;
 function readForms(src) {
     const s = String(src || '');
     if (!NEEDS.test(s))
         return s;
-    return percents(calls(s)).replace(E_POW, '($1)');
+    return percents(calls(s.replace(PLUS, '^'))).replace(E_POW, '($1)');
 }
 return Object.freeze({ readForms });
 })();

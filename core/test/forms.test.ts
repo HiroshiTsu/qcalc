@@ -62,3 +62,7 @@ test('RF6 exp2 and exp10 are names, as log2 and log10', () => {
   all([['exp2 5e-2', 'exp2(5e-2)'], ['exp10²(1)', 'exp10(1)^(2)'], ['exp2^2 1', 'exp2(1)^(2)'], ['exp2 sin 1', 'exp2(sin 1)'], ['ln exp10 2', 'ln(exp10(2))'], ['exp2 3x', 'exp2(3x)'], ['exp2(5%²)', 'exp2((5%)²)'], ['exp2(2e3²)', 'exp2((2e3)²)']]);
   same(['exp2(3)', 'exp10(2e-2)', 'exp2((x/4e+2))', 'exp2x', 'exp 2x', '2exp10(3)']);
 });
+test('RF11 a plus sign before an exponent', () => {
+  all([['2^+x', '2^x'], ['x^+(2)', 'x^(2)'], ['x^ + 2', 'x^2'], ['2**+x', '2^x'], ['sin^+2 x', 'sin(x)^(2)'], ['2^+√x', '2^√x']]);
+  same(['2^-x', '2 + x', '2^+', '2^+-3', '2^+)']);
+});
