@@ -12848,7 +12848,7 @@
   // name: "a x" or "a*x", not "ax" (one name of two letters).
   const SL_KEY2D = 'qalc.plot.sliders', SL_KEY3D = 'qalc.plot3d.sliders', SL_MAX = 6;
   const SL_NOT = new Set(['e', 'i', 't', 'x', 'y', 'E', 'I', 'X', 'Y']); // cache-ok: constant
-  const SL_TOKEN = /(?:(?![θπ])[\p{L}_])(?:(?![θπ])[\p{L}\p{N}_])*/gu; // (θ and π end a name: kθ is k times θ)
+  const SL_TOKEN = /(?:(?![θπ])[\p{L}_])(?:(?![θπ])[\p{L}\p{Nd}_])*/gu; // (θ and π end a name: kθ is k times θ)
   const slIsLetter = (w) => w.length === 1 && /^[a-zA-Z]$/.test(w) && !SL_NOT.has(w);
   // the letters of formulas (in their order), for sliders
   function sliderLetters(texts, three) {
@@ -12883,21 +12883,15 @@
   }
   function sliderSet(key, l, o, keep) {
     if (!SLV[key]) sliderOf(key, l);
-    SLV[key][l] = { min: o.min, max: o.max, step: o.step, v: o.v };
+    SLV[key][l] = Object.assign({ min: o.min, max: o.max, step: o.step, v: o.v }, o.typed ? { typed: true } : {});
     if (keep) store.persist(key, SLV[key]);
-  }
-  // a value with the digits of the step (no more), as plain digits
-  function sliderNum(v, step) {
-    const d = Math.max(0, Math.min(12, Math.ceil(-Math.log10(step) - 1e-9)));
-    const r = Number(v.toFixed(d));
-    return Object.is(r, -0) ? '0' : r.toFixed(d).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
   }
   function sliderValues(key, letters) {
     const vals = {};
-    for (const l of letters) { const o = sliderOf(key, l); vals[l] = engineNum(sliderNum(o.v, o.step)); }
+    for (const l of letters) { const o = sliderOf(key, l); vals[l] = engineNum(QalcCore.numbers.sliderText(o)); }
     return vals;
   }
-  const sliderShown = (o) => decSign(sliderNum(o.v, o.step)).replace(/^-/, '−');
+  const sliderShown = (o) => decSign(QalcCore.numbers.sliderShort(o)).replace(/^-|(?<=≈ )-/, '−');
   // The box of sliders under a graph. cfg: key (the store), redraw(final) → a promise of the drawing (final: when a slider
   // stops, everything is worked out again, the tools too), locked() (3D without Pro: a line instead of the sliders), gif(l)
   function sliderBox(cfg) {
@@ -12913,10 +12907,10 @@
       R.val.setAttribute('aria-label', trf('t.tap-to-type-a-value.b4eabe', '{0} = {1} (tap to type a value)', '{0} = {1}（タップで値を入力）', l, sliderShown(o)));
       R.rng.setAttribute('aria-valuetext', l + ' = ' + sliderShown(o));
     };
-    const setV = (l, v, final, snap) => {
+    const setV = (l, v, final, snap, typed) => {
       const o = cur(l);
       if (snap) v = o.min + Math.round((v - o.min) / o.step) * o.step;
-      o.v = Math.min(o.max, Math.max(o.min, v));
+      o.v = Math.min(o.max, Math.max(o.min, v)); o.typed = !!typed;
       sliderSet(cfg.key, l, o, final);
       show(l);
       return cfg.redraw(final);
@@ -12955,7 +12949,7 @@
     };
     const typeValue = async (l) => {
       const o = cur(l);
-      const v = await promptSheet(trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', l), decSign(sliderNum(o.v, o.step)), '', tr('t.ok.9ce3bd', 'OK', 'OK'));
+      const v = await promptSheet(trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', l), decSign(QalcCore.numbers.sliderText(o)), '', tr('t.ok.9ce3bd', 'OK', 'OK'));
       if (v === null || !String(v).trim()) return;
       const n = await numValue(normalizeExpr(String(v)));
       if (!isFinite(n)) { toast(tr('t.enter-a-number.44f5c8', 'Enter a number', '数を入れてください'), 1800); return; }
@@ -12963,7 +12957,7 @@
       // (a value outside the range widens it)
       if (n < o.min) o.min = n; if (n > o.max) o.max = n;
       sliderSet(cfg.key, l, o, false);
-      setV(l, n, true, false);
+      setV(l, n, true, false, true);
     };
     const settings = async (l) => {
       if (sheetResolve) closeSheet(null);
@@ -13054,12 +13048,12 @@
     if (cfg.busy()) return;
     cfg.busy(true);
     toast(tr('t.making-the-moving-picture.07ed71', 'Making the moving picture…', '動く画像を作っています…'), 3000);
-    const key = cfg.key, o0 = sliderOf(key, l), keep = o0.v;
+    const key = cfg.key, o0 = sliderOf(key, l), keep = o0.v, typed0 = !!o0.typed;
     const N = 20, frames = [];
     try {
       for (let f = 0; f <= N; f++) {
         const o = sliderOf(key, l);
-        o.v = o.min + (o.max - o.min) * f / N;
+        o.v = o.min + (o.max - o.min) * f / N; o.typed = false;
         sliderSet(key, l, o, false);
         await cfg.redraw(false);
         await new Promise((r) => requestAnimationFrame(() => r()));
@@ -13083,7 +13077,7 @@
       if (out) shareData(out, 'image/gif', cfg.words() + ' — QCalc');
       else toast(tr('t.the-moving-picture-would-be.169cb9', 'The moving picture would be too large', '動く画像が大きくなりすぎます'), 2500);
     } finally {
-      const o = sliderOf(key, l); o.v = keep; sliderSet(key, l, o, true);
+      const o = sliderOf(key, l); o.v = keep; o.typed = typed0; sliderSet(key, l, o, true);
       cfg.busy(false);
       cfg.box().set(cfg.box().letters);
       cfg.redraw(true);
@@ -15887,8 +15881,9 @@
     let F;
     if (d[0] === 'own') {
       const own = normalizeExpr(R.ownIn.value);
-      if (!own || !/\bs\b/.test(own)) return fail(tr('t.enter-a-s-in-s-for-example-s.cb5d4a', 'Enter A(s) in s, for example s^2/2', 'A(s) を s の式で入れてください（例：s^2/2）'));
-      F = own.replace(/\bs\b/g, `abs${s}`);
+      // ((2.2.1, GR-16) s wherever it stands alone: 2s and 3s² as 2 s; until then "2s" was refused)
+      F = QalcCore.lex.putName(own || '', 's', `(abs${s})`);
+      if (!own || F === own) return fail(tr('t.enter-a-s-in-s-for-example-s.cb5d4a', 'Enter A(s) in s, for example s^2/2', 'A(s) を s の式で入れてください（例：s^2/2）'));
     } else if (d[0] === 'rect') {
       const kk = normalizeExpr(R.skIn.value), kv = kk ? await numValue(kk) : NaN;
       if (stale()) return;

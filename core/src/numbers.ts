@@ -325,3 +325,27 @@ export function fitsShown(value: string, shown: string, how: ShownHow = 'near'):
   const d = how === 'down' ? decAdd(av, mk(-ar.m, ar.e)) : decAdd(ar, mk(-av.m, av.e));
   return d.m >= 0n && decCmp(d, unit) < 0;
 }
+
+/** The value of a slider of a graph: as typed (typed; the owner, 12-22: 3.14159 stays 3.14159 whatever the step), or where the finger left it. */
+export type SliderValue = { readonly v: number; readonly step: number; readonly min: number; readonly typed?: boolean };
+const placesOf = (x: number): number => { const d = decOf(x); return d && d.e < 0 ? -d.e : 0; };
+// d with k places at most (half away from 0)
+const toPlaces = (d: Dec, k: number): Dec => {
+  if (d.e >= -k) return d;
+  const p = 10n ** BigInt(-k - d.e), a = d.m < 0n ? -d.m : d.m, r = (2n * a + p) / (2n * p);
+  return mk(d.m < 0n ? -r : r, -k);
+};
+/** The value of a slider for the engine, in plain digits: one typed whole; one the finger left with the places of the step (12 at most),
+ * and those of the start of the range when it has 4 or fewer (0.5, 1.5, 2.5 … for 0.5 to 5 in steps of 1). */
+export function sliderText(o: SliderValue): string {
+  const d = decOf(o.v), m = placesOf(o.min);
+  if (!d) return String(o.v);
+  return decText(o.typed ? d : toPlaces(d, Math.max(Math.min(12, placesOf(o.step)), m <= 4 ? m : 0)));
+}
+/** The value of a slider beside it: 8 digits at most, "≈ 0.33333333" when there are more. */
+export function sliderShort(o: SliderValue): string {
+  const t = sliderText(o), d = decOf(t);
+  if (!d) return t;
+  const n = d.m.toString().replace('-', '').length, r = n > 8 ? toPlaces(d, -(d.e + n - 8)) : d, s = decText(r);
+  return s === t ? t : '≈ ' + s;
+}

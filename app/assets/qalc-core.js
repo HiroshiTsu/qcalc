@@ -729,7 +729,27 @@ function fitsShown(value, shown, how = 'near') {
     const d = how === 'down' ? decAdd(av, mk(-ar.m, ar.e)) : decAdd(ar, mk(-av.m, av.e));
     return d.m >= 0n && decCmp(d, unit) < 0;
 }
-return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, readCell, writtenPowers, writtenNumber, exprText, parseDec, decEq, groupThree, fitsShown });
+const placesOf = (x) => { const d = decOf(x); return d && d.e < 0 ? -d.e : 0; };
+const toPlaces = (d, k) => {
+    if (d.e >= -k)
+        return d;
+    const p = 10n ** BigInt(-k - d.e), a = d.m < 0n ? -d.m : d.m, r = (2n * a + p) / (2n * p);
+    return mk(d.m < 0n ? -r : r, -k);
+};
+function sliderText(o) {
+    const d = decOf(o.v), m = placesOf(o.min);
+    if (!d)
+        return String(o.v);
+    return decText(o.typed ? d : toPlaces(d, Math.max(Math.min(12, placesOf(o.step)), m <= 4 ? m : 0)));
+}
+function sliderShort(o) {
+    const t = sliderText(o), d = decOf(t);
+    if (!d)
+        return t;
+    const n = d.m.toString().replace('-', '').length, r = n > 8 ? toPlaces(d, -(d.e + n - 8)) : d, s = decText(r);
+    return s === t ? t : '≈ ' + s;
+}
+return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, readCell, writtenPowers, writtenNumber, exprText, parseDec, decEq, groupThree, fitsShown, sliderText, sliderShort });
 })();
 // ---- core/src/history.ts
 core.history = (function () {
@@ -984,6 +1004,15 @@ function defName(s) {
     const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(String(s == null ? '' : s));
     return m && !/^ans\d?$/.test(m[1]) ? m[1] : null;
 }
+function putName(s, name, by) {
+    const t = String(s == null ? '' : s);
+    let out = '';
+    for (const k of scan(t)) {
+        const w = t.slice(k.a, k.b), pre = k.k === 'name' ? /^[πθ]*/.exec(w)[0] : '';
+        out += k.k === 'name' && w.slice(pre.length) === name ? pre + by : w;
+    }
+    return out;
+}
 function namesIn(s) {
     const t = String(s == null ? '' : s), seen = [];
     for (const k of scan(t))
@@ -1075,7 +1104,7 @@ function lineUses(s, kept) {
         }
     return { names, ans, refs: refsIn(s), hidden };
 }
-return Object.freeze({ scan, outsideTexts, mapOutsideTexts, defName, namesIn, refsIn, ansIn, hideTexts, GIAC_APART, giacRefused, replaceAns, usesText, lineUses });
+return Object.freeze({ scan, outsideTexts, mapOutsideTexts, defName, putName, namesIn, refsIn, ansIn, hideTexts, GIAC_APART, giacRefused, replaceAns, usesText, lineUses });
 })();
 // ---- core/src/persist.ts
 core.persist = (function () {
