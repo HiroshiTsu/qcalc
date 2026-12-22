@@ -556,6 +556,8 @@
         xmin.setAttribute('aria-label', trf('t.graph-from.d47db1', 'Graph: {0} from', 'グラフの {0} の始め', v)); xmax.setAttribute('aria-label', trf('t.graph-to.93a84c', 'Graph: {0} to', 'グラフの {0} の終わり', v));
         ta.placeholder = KIND_PH()[k];
       };
+      // ((2.2.1, KD-1) its Undo, taken away when something is typed: until then it put the text of before over what was typed)
+      let kindUndo = null;
       const chooseKind = (k) => {
         if (boxKind(ta.value) === k && ta.value.trim()) return;
         const before = ta.value;
@@ -564,13 +566,14 @@
         if (k !== 'fx') { P.equal = true; }
         go.click();
         if (before.trim()) toast(tr('t.an-example-of-this-kind-is.29e7f3', 'An example of this kind is in the box', 'この種類の例を入れました'), 4000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { ta.value = before; syncKind(); go.click(); }]);
+        kindUndo = before.trim() ? $('#toast button') : null;
       };
       for (const k of KIND_IDS) {
         const b = el('button', { type: 'button', text: kindName(k), 'aria-pressed': 'false' });
         b.addEventListener('click', () => chooseKind(k));
         kindBtns[k] = b; kindSeg.append(b);
       }
-      ta.addEventListener('input', () => syncKind());
+      ta.addEventListener('input', () => { if (kindUndo) kindUndo.remove(); kindUndo = null; syncKind(); });
       // the range of x for the functions and the implicit lines (from the row when it is for x)
       P.xr = () => (rangeVar === 'x' ? [xmin.value, xmax.value] : [store.kept('qalc.plot.min', '-10'), store.kept('qalc.plot.max', '10')]).map((s) => normalizeExpr(String(s)));
       P.syncKind = syncKind;

@@ -105,6 +105,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-refsgate221.js` | (2.2.1, fix/refs-gate-221, QCalc実装3) #n in a box of a tool is the answer of that line, with the app's engine: the converter (#1, #1 + 1, an approximate line, a line that is not there), a circle of the radius #1 |
 | `test-copyexpr221.js` | (2.2.1, fix/copy-expr-221, QCalc実装3) "Copy expression" (the menu of a line, View whole) in the number format of the screen (CE01, CE03); put back, the same answer (CE02) |
 | `test-intwords221.js` | (2.2.1, fix/int-words-221, QCalc実装3) Under the steps of an integral in degrees or gradians: that its answer is in radians and not that of the line, in the 10 languages (IW01, IW04); a derivative has its own words (IW02), radians none (IW03) |
+| `test-low221.js` | (2.2.1, fix/low-221, QCalc実装3) Undo of an example of the graph not over what was typed (LO01); two columns of the notes never with one name (LO02); the words of a formula in the number format of now (LO03) |
 | `test-memoundo221.js` | Calculation notes, "Undo" of a line moved above a line it uses: only in the memo it is from, and only while its lines are as they were left (NT-1; MU01–MU03; until then it put them over the lines of the memo shown) |
 | `test-resetreplace221.js` | "Reset all settings" and "Replace <= >= != -> as you type": the setting and its box go back to on (RS-2; RR01, RR02) |
 | `test-symangle221.js` | (2.2.1, fix/symdict-angle-221, QCalc実装3) The dictionary of symbols, the 11 examples "(in radians)" in radians, degrees and gradians: worked out in radians (SA01), and what a tap puts into the field has the same answer (SA02) |
@@ -234,6 +235,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-refsgate221.js` | （2.2.1、fix/refs-gate-221、QCalc実装3）道具の欄の #n は、その行の答え（アプリのエンジンで）：単位の換算（#1、#1 + 1、近似値の行、ない行）、半径 #1 の円 |
 | `test-copyexpr221.js` | （2.2.1、fix/copy-expr-221、QCalc実装3）「式をコピー」（行のメニュー、全体を見る）が画面と同じ書き方（CE01・CE03）。貼り戻すと同じ答え（CE02） |
 | `test-intwords221.js` | （2.2.1、fix/int-words-221、QCalc実装3）度・グラードの設定で開いた積分の途中式の説明（10 言語、IW01・IW04）。微分は微分の説明（IW02）。ラジアンでは出ない（IW03） |
+| `test-low221.js` | （2.2.1、fix/low-221、QCalc実装3）グラフの種類の「元に戻す」が、後から打った式を消さない（LO01）。計算メモの表で列の名前が重ならない（LO02）。式の読み上げの区切りが今の書き方になる（LO03） |
 | `test-memoundo221.js` | 計算メモの行を動かした後の「元に戻す」：元のメモで、行がそのままのときだけ戻す（NT-1、MU01〜MU03。前は、開いているメモの行を上書きした） |
 | `test-resetreplace221.js` | 「設定を初期値に戻す」で、「<= などを ≤ に置き換える」の設定と欄がオンに戻る（RS-2、RR01・RR02） |
 | `test-symangle221.js` | （2.2.1、fix/symdict-angle-221、QCalc実装3）記号の辞典の「（ラジアンで）」の例 11 個：ラジアン・度・グラードのどの設定でもラジアンで計算する（SA01）。タップで入る式も同じ答えになる（SA02） |
