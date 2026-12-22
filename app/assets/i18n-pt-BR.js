@@ -1737,6 +1737,7 @@
     "t.completing-the-square.76a371": "Completar quadrados",
     "t.the-steps-could-not-be.bc0e43": "Não foi possível conferir o passo a passo com o motor, por isso ele não é mostrado",
     "t.derivatives-are-worked-out.d654d2": "As derivadas são calculadas em radianos (em graus, cada derivada de sin, cos e tan tem um fator π/180). ",
+    "t.integrals-are-worked-out.4e7887": "As integrais são calculadas em radianos. Por isso, o resultado destes passos é diferente do calculado com o ângulo em {0}. ",
     "t.each-line-was-checked-with.668f23": "Cada linha foi conferida com o motor, colocando valores no lugar de x",
     "t.lines-that-could-not-be.0cbbcb": " ({0} linhas que não puderam ser conferidas ficaram de fora)",
     "t.steps.d9fdb0": "Passo a passo: {0}",
