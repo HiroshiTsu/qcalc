@@ -14,6 +14,18 @@
   const inMatrix = (t) => t.reduce((n, x) => n + (x.k !== 'op' ? 0 : x.v === '[' ? 1 : x.v === ']' ? -1 : 0), 0) > 0;
   // a number in another base, as it is typed
   const isBased = (v) => /^0[xbo]/.test(v);
+  // ((2.2.1, MV-A of handoff/reviews/qcalc-impl2-221c-impl4.md) letters typed on without a space, as the engine takes them apart: xx, xe and exy are
+  // products of x y z e i; so is what stands before the name of a function (xsin is x · sin), of x, e and i alone (ysin is a unit for the
+  // engine: ys·in), before cos of z too; in an exponent x2 is x · 2. A power then ends after the first letter: e^xsin(x) is eˣ · sin(x). Until then
+  // they were one name, drawn in the exponent, and read back as another value. Not a name of the user's own (useNames, given by the page)
+  let ownName = () => false;
+  const GLUED = /^([xei]+|z(?=cos))((?:arc|a)?(?:sin|cos|tan)h?|sec|csc|cot|sech|coth|ln|log(?:10|2)?|exp(?:10|2)?|sqrt|cbrt|abs|floor|ceil|round|gcd|lcm|max|min|root|sum|product|integrate|diff|limit)$/;
+  function pieces(v, t) {
+    const l = t[t.length - 1], k = l && l.k === 'op' && l.v === '−' ? t[t.length - 2] : l;
+    if (v.length < 2 || ownName(v)) return [v];
+    const g = GLUED.exec(v), d = k && k.k === 'op' && k.v === '^' ? /^([xyzei]+)(\d+)$/.exec(v) : null;
+    return g ? [...g[1], g[2]] : d ? [...d[1], d[2]] : /^[xyzei]+$/.test(v) ? [...v] : [v];
+  }
   function tokenize(s) {
     const t = [];
     let i = 0, sp = false, last = null;
@@ -30,7 +42,8 @@
       // ((2.1.0, fix/mathview-reading) 2e3 and 1.5e−2 too, as the engine reads them (2 × 10³): they were drawn 2 × e3)
       // ((2.2.1, MV-3) a number in another base (0xFF, 0b101, 0o17) is one number, and so are the groups of a number typed with spaces
       // (1 000 000, outside a matrix), as the engine reads them: they were drawn 0 · xFF and 1 · 000 · 000
-      if ((m = /^0(?:x[\dA-Fa-f]+|b[01]+|o[0-7]+)(?![\p{L}\d_.])/u.exec(rest))) { push({ k: 'num', v: m[0] }); i += m[0].length; continue; }
+      // ((2.2.1, MV-C) with a name run on after it (0x1Fx is 0x1F · x: it was drawn 0 · x1Fx); 0xF e, with a space, is one number too, 0xFe)
+      if ((m = /^0(?:x[\dA-Fa-f]+(?: +[A-Fa-f\d]+(?![\p{L}\d_.]))*(?![\d_.])|b[01]+(?![\d_.]|E[\d+−-])|o[0-7]+(?![\d_.]|E[\d+−-]))/u.exec(rest))) { push({ k: 'num', v: m[0] }); i += m[0].length; continue; }
       if ((m = /^\d{1,3}(?: \d{3})+(?:\.\d+)?(?! *[\d.])/.exec(rest)) && !inMatrix(t)) { push({ k: 'num', v: m[0].replace(/ /g, '\u202f') }); i += m[0].length; continue; }
       if ((m = /^(?:\d+(?:[\u202f\u2009]\d+)*(?:\.(?:\d+(?:[\u202f\u2009]\d+)*)?)?|\.\d+(?:[\u202f\u2009]\d+)*)(?:[Ee][−+-]?\d+)?/.exec(rest))) { push({ k: 'num', v: m[0] }); i += m[0].length; continue; }
       if ((m = SUP_RE.exec(rest))) { push({ k: 'sup', v: Array.from(m[0]).map((x) => SUP[x]).join('') }); i += m[0].length; continue; }
@@ -39,7 +52,7 @@
       if ((m = /^(?:\\([\p{L}_][\p{L}\p{Nd}_]*)|'([\p{L}_][\p{L}\p{Nd}_]*)')/u.exec(rest))) { push({ k: 'id', v: m[1] || m[2], unk: true }); i += m[0].length; continue; }
       // a name (π stands alone: iπ is i × π; ² after a name is a power, not part of it)
       if (c === 'π') { push({ k: 'id', v: 'π' }); i++; continue; }
-      if ((m = /^[\p{L}_][\p{L}\p{Nd}_]*/u.exec(rest))) { const v = m[0].split('π')[0]; push({ k: 'id', v }); i += v.length; continue; }
+      if ((m = /^[\p{L}_][\p{L}\p{Nd}_]*/u.exec(rest))) { const v = m[0].split('π')[0]; for (const w of pieces(v, t)) { if (last) last.j = i; push({ k: /^\d/.test(w) ? 'num' : 'id', v: w }); i += w.length; } continue; }
       if ((m = /^"[^"]*"/.exec(rest))) { push({ k: 'str', v: m[0].slice(1, -1) }); i += m[0].length; continue; }
       if (rest.startsWith('->')) { push({ k: 'op', v: '→' }); i += 2; continue; }
       if (rest.startsWith('<=')) { push({ k: 'op', v: '≤' }); i += 2; continue; }
@@ -102,6 +115,11 @@
     const startsOperand = (tk) => tk && (tk.k === 'num' || tk.k === 'id' || tk.k === 'str' ||
       (tk.k === 'op' && '([√∛∜∞□'.indexOf(tk.v) >= 0));
     const KEYWORDS = new Set(['to', 'where', 'mod', 'and', 'or']);
+    // is the token k "rem" between two operands?
+    const isRem = (k) => {
+      const tk = tokens[k], n = tokens[k + 1], m = n && n.k === 'op' && n.v === '−' ? tokens[k + 2] : n;
+      return !!tk && tk.k === 'id' && tk.v === 'rem' && !!startsOperand(m) && !(n.k === 'op' && n.v === '(' && !n.sp);
+    };
 
     // (the "," between the arguments and the closing bracket are kept on the list: a.seps, a.close)
     function args(close) {
@@ -172,6 +190,11 @@
       let pw = null;
       if (POWFN.includes(v) && peek() && peek().k === 'sup' && !/^-/.test(v === 'sech' ? peek().v : peek().v.replace(/^-1$/, ''))) { const x = next(); pw = { b: { t: 'num', v: x.v }, sup: true, tk: x }; }
       else if (POWFN.includes(v) && isOp('^') && tokens[p + 1] && tokens[p + 1].k === 'num' && tokens[p + 2] && tokens[p + 2].k === 'op' && tokens[p + 2].v === '(') { const x = next(), n = next(); pw = { b: { t: 'num', v: n.v, tk: n }, tk: x }; }
+      // ((2.2.1, MV-E) sin^-1( and sin^(-1)( are the inverse for the engine, as sin⁻¹(: they were drawn as a name and a product)
+      else if (v !== 'sech' && POWFN.includes(v) && isOp('^')) {
+        const q = tokens.slice(p + 1, p + 6), b = q[0] && q[0].k === 'op' && q[0].v === '(' ? 1 : 0, is = (x, c) => !!x && x.k === 'op' && x.v === c;
+        if (is(q[b], '−') && q[b + 1] && q[b + 1].k === 'num' && q[b + 1].v === '1' && (!b || is(q[3], ')')) && is(q[b ? 4 : 2], '(')) { p += b ? 5 : 3; pw = { b: { t: 'num', v: '-1' }, sup: true, tk: q[b + 1] }; }
+      }
       const n = peek();
       if (!startsOperand(n) && !(n && n.k === 'op' && n.v === '−' && startsOperand(tokens[p + 1]) && !tokens[p + 1].sp)) { p = at; return null; }
       // (a function name right after it is not its argument for the engine: ln sin x)
@@ -194,6 +217,7 @@
         if (tk.k === 'op') {
           const v = tk.v;
           // ((2.2.1, RC-4) % with an operand after it is the remainder for the engine, as × and ÷: ln 2%(x) is ln(2) % x)
+          if (v === '%' && isRem(p + 1)) throw new Error('% rem'); // (2% rem x is 2 mod x for the engine, as 2% mod x: not drawn)
           if (v === '%' && startsOperand(tokens[p + 1])) { if (rbp >= 20) break; next(); left = { t: 'bin', op: '%', a: left, b: expr(20), tk }; continue; }
           if ('=≠<>≤≥≈'.indexOf(v) >= 0) { if (rbp >= 5) break; next(); left = { t: 'rel', op: v, a: left, b: expr(5), tk }; continue; }
           if (v === '±') { if (rbp >= 9) break; next(); left = { t: 'bin', op: '±', a: left, b: expr(9), tk }; continue; }
@@ -205,6 +229,8 @@
         }
         if (tk.k === 'sup') { if (rbp >= 40) break; next(); left = { t: 'pow', a: left, b: { t: 'num', v: tk.v }, sup: true, tk }; continue; }
         if (tk.k === 'id' && tk.v === 'mod') { if (rbp >= 20) break; next(); left = { t: 'bin', op: 'mod', a: left, b: expr(20), tk }; left.wide = left.a.wide || left.b.wide; continue; } // ((2.2.1, RC-1) as × and ÷, from the left: 7 mod 4/2 is (7 mod 4)/2; it was drawn 7 mod (4/2))
+        // ((2.2.1, MV-B) rem between two operands, as mod: 17 / 5 rem 3 is (17/5) rem 3; it was drawn 17/(5 rem 3). (3 rem alone is the unit; rem(7, 3) the function))
+        if (isRem(p)) { if (rbp >= 20) break; next(); left = { t: 'bin', op: 'rem', a: left, b: expr(20), tk }; left.wide = left.a.wide || left.b.wide; continue; }
         if (tk.k === 'id' && KEYWORDS.has(tk.v)) break;
         if (startsOperand(tk)) { if (rbp >= 25 || (tight && tk.sp)) break; left = { t: 'imul', a: left, b: expr(25, false, root), wide: tk.k !== 'num' && (left.wide || (tk.sp && left.t !== 'frac')) }; continue; } // (wide: a space between two factors: 2 x/3 π is (2 x)/(3 π) for the engine)
         break;
@@ -257,16 +283,17 @@
   const isSci = (n) => n.t === 'num' && !isBased(n.v) && /[Ee]/.test(n.v);
   const hasSci = (n) => (n.t === 'imul' ? hasSci(n.a) || hasSci(n.b) : isSci(n));
   // does the drawing of n end with the expression of a ∑, ∏, lim or d/dx, which would take in a factor written right after it?
+  const REST = { mod: 1, rem: 1, '%': 1 }; // (the remainders)
   function openEnd(n) {
     if (n.t === 'call') return !!BIG[n.name] && !/^integra/.test(n.name) && !(/^d/.test(n.name) && n.args[3] && n.args[3].t !== 'hole');
-    if (n.t === 'imul' || (n.t === 'bin' && (n.op === '×' || n.op === '÷'))) return openEnd(n.b);
+    if (n.t === 'imul' || (n.t === 'bin' && (n.op === '×' || n.op === '÷' || REST[n.op]))) return openEnd(n.b);
     return (n.t === 'neg' || n.t === 'pos') && openEnd(n.e);
   }
   // a function's argument that is shown without parentheses when it is simple (∫ x² dx, d/dx sin(x))
   const simpleArg = (n) => ['num', 'id', 'call', 'paren', 'inf', 'hole', 'mat'].indexOf(n.t) >= 0 ||
     (n.t === 'pow' && ['num', 'id', 'paren', 'call'].indexOf(n.a.t) >= 0) || n.t === 'frac' || n.t === 'post';
   const paren = (s) => '\\left(' + s + '\\right)';
-  const BIN = { '%': '\\%\\,', '+': '+', '−': '-', '×': '\\times', '÷': '\\div', '±': '\\pm', mod: '\\bmod', and: '\\;\\text{and}\\;', or: '\\;\\text{or}\\;' };
+  const BIN = { '%': '\\%\\,', '+': '+', '−': '-', '×': '\\times', '÷': '\\div', '±': '\\pm', mod: '\\bmod', rem: '\\,\\mathrm{rem}\\,', and: '\\;\\text{and}\\;', or: '\\;\\text{or}\\;' };
   const REL = { '=': '=', '≠': '\\ne', '<': '<', '>': '>', '≤': '\\le', '≥': '\\ge', '≈': '\\approx' };
 
   // (1.15.0) the signs of a number as shown (opts.nf of render: the decimal sign and the sign between groups of
@@ -452,7 +479,7 @@
       case 'neg': return cb(n.tk) + '-' + ca(n.tk) + T(n.e);
       case 'pos': return cb(n.tk) + '+' + ca(n.tk) + T(n.e);
       // ((2.2.1, RC-2) what the engine divides by, in brackets where the drawing would not show it: 7÷2π is 7 ÷ (2π), 2÷2e3 is 2 ÷ (2 × 10³))
-      case 'bin': return (n.op === 'mod' && openEnd(n.a) ? paren(T(n.a)) : T(n.a)) + ' ' + cb(n.tk) + BIN[n.op] + ca(n.tk) + ' ' + ((n.op === '÷' && n.b.t === 'imul') || ('÷mod%'.indexOf(n.op) >= 0 && hasSci(n.b)) ? paren(T(n.b)) : T(n.b));
+      case 'bin': return (REST[n.op] && openEnd(n.a) ? paren(T(n.a)) : T(n.a)) + ' ' + cb(n.tk) + BIN[n.op] + ca(n.tk) + ' ' + ((n.op === '÷' && n.b.t === 'imul') || ('÷modrem%'.indexOf(n.op) >= 0 && hasSci(n.b)) ? paren(T(n.b)) : T(n.b));
       case 'imul': {
         // (2/3)x³: the fraction needs no parentheses in front of what it multiplies
         const a = n.a.t === 'paren' && n.a.e.t === 'frac' ? T(n.a.e) : openEnd(n.a) ? paren(T(n.a)) : T(n.a), b = T(n.b); // (MV-1)
@@ -471,7 +498,9 @@
       }
       case 'pow': {
         rich.v = true;
-        const b = complexBase(n.a) ? paren(T(n.a)) : T(n.a);
+        // ((2.2.1, MV-D) a power after °: on the sign alone, as the engine reads it (30°^2 is 30 · °²); ^{\circ}^{2} could not be drawn)
+        const deg = n.a.t === 'post' && n.a.op === '°' ? n.a : null, D = deg && deg.a;
+        const b = deg ? (complexBase(D) ? paren(T(D)) : T(D)) + cb(deg.tk) + '{^{\\circ}}' + ca(deg.tk) : complexBase(n.a) ? paren(T(n.a)) : T(n.a);
         if (n.sup) return b + cb(n.tk) + '^{' + T(n.b).replace('−', '-') + '}' + ca(n.tk);
         const B = n.b, pb = B.t === 'paren';
         const ex = boxIn(B, ca(n.tk) + (pb ? cb(B.o) + ca(B.o) + T(B.e) + cb(B.c) : T(B)));
@@ -702,7 +731,7 @@
       case 'paren': return W.paren(S(n.e));
       case 'neg': return W.neg(S(n.e));
       case 'pos': return W.pos(S(n.e));
-      case 'bin': if (n.op === '%') return W.post('%', S(n.a)) + ' ' + S(n.b); return W.bin(n.op, n.op === 'mod' && openEnd(n.a) ? W.paren(S(n.a)) : S(n.a), S(n.b));
+      case 'bin': if (n.op === '%') return W.post('%', S(n.a)) + ' ' + S(n.b); if (n.op === 'rem') return S(n.a) + ' ' + W.id('rem') + ' ' + S(n.b); return W.bin(n.op, REST[n.op] && openEnd(n.a) ? W.paren(S(n.a)) : S(n.a), S(n.b));
       case 'imul': return (openEnd(n.a) ? W.paren(S(n.a)) : S(n.a.t === 'paren' && n.a.e.t === 'frac' ? n.a.e : n.a)) + ' ' + S(n.b);
       // (a function in a fraction too: "open bracket sine of x close bracket over x" is not the sine of x over x)
       case 'frac': { const P = (x) => (strip(x).t === 'call' && !RADICAL[strip(x).name] && !/^(integrate|integral|sum|product|limit|diff|derivative)$/.test(strip(x).name) ? W.paren(S(strip(x))) : G(x)); return W.frac(P(n.a), P(n.b)); }
@@ -787,5 +816,5 @@
     }
   }
 
-  window.QMath = { toTeX, render, stops, backspace, speak };
+  window.QMath = { toTeX, render, stops, backspace, speak, useNames: (f) => { ownName = f; } };
 })();

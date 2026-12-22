@@ -22,6 +22,9 @@
   // ------------------------------------------------------------ reading
   // full-width letters, digits and signs as half-width; the Japanese comma and colon as , and :
   const norm = (s) => s.replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[、，]/g, ',').replace(/：/g, ':').replace(/　/g, ' ');
+  // ((2.2.1, TR-a of handoff/reviews/qcalc-impl2-221c-impl4.md) a whole number beyond 2^53 is refused: 25! was 1.5511210043330986e+25 and 94906267² ended
+  // in 288 for 289, rounded without a word)
+  const TOO_LARGE = (ln) => SetErr('t.line-the-number-is-too-large.fe67dd', 'Line {0}: the number is too large', '{0} 行目：数が大きすぎます', ln);
   function lex(s, ln) {
     const out = [];
     let i = 0;
@@ -29,7 +32,7 @@
       const rest = s.slice(i);
       let m;
       if ((m = /^\s+/.exec(rest))) { i += m[0].length; continue; }
-      if ((m = /^\d+(?:\.\d+)?/.exec(rest))) { out.push({ t: 'num', v: Number(m[0]), real: m[0].includes('.') }); i += m[0].length; continue; }
+      if ((m = /^\d+(?:\.\d+)?/.exec(rest))) { const real = m[0].includes('.'), v = Number(m[0]); if (!real && !Number.isSafeInteger(v)) throw TOO_LARGE(ln); out.push({ t: 'num', v, real }); i += m[0].length; continue; }
       if ((m = /^"([^"]*)"|^“([^”]*)”|^「([^」]*)」|^'([^']*)'/.exec(rest))) { const v = m[1] !== undefined ? m[1] : m[2] !== undefined ? m[2] : m[3] !== undefined ? m[3] : m[4]; out.push({ t: 'str', v }); i += m[0].length; continue; }
       if ((m = /^の\s*要素数/.exec(rest))) { out.push({ t: 'len' }); i += m[0].length; continue; }
       if ((m = /^(≦|≧|≠|<=|>=|!=|<>|==|←|<-|[+\-−×*÷/<>=()[\]{},])/.exec(rest))) {
@@ -108,6 +111,28 @@
       return { name: m[1].trim(), type, init: m[2] ? exprOf(m[2], ln) : null };
     });
   }
+  // ((2.2.1, TR-b) which "while (…)" lines end a do … while, by their numbers: one right inside a do may also begin a loop of its own, up to its
+  // endwhile. The way in which every block of the procedure closes, the end of the do tried first (as before); null when there is none (the
+  // errors are then those of before). Until then a while loop in a do was refused: "endwhile" without its start. The blocks open are written
+  // as letters; a line with the same blocks open is tried once
+  function doEnds(lines) {
+    const kinds = [];
+    for (const { n, s } of lines) {
+      const k = RE_HEAD.test(s) ? 'head' : /^if\s*\(/.test(s) ? 'i' : s === 'endif' ? 'I' : /^for\s*\(/.test(s) ? 'f' : s === 'endfor' ? 'F' : s === 'do' ? 'd' : /^while\s*\(/.test(s) ? 'while' : s === 'endwhile' ? 'W' : '';
+      if (k) kinds.push({ n, k });
+    }
+    const seen = new Set(), todo = [{ i: 0, open: '', ends: [] }];
+    while (todo.length) {
+      const { i, open, ends } = todo.pop(), top = open.slice(-1);
+      if (i === kinds.length) { if (!open) return new Set(ends); continue; }
+      const key = i + open;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const { n, k } = kinds[i], go = (o, e) => todo.push({ i: i + 1, open: o, ends: e || ends });
+      if (k === 'head') { if (!open) go(''); } else if (k === 'while') { go(open + 'w'); if (top === 'd') go(open.slice(0, -1), ends.concat(n)); } else if (/[ifd]/.test(k)) go(open + k); else if (top === k.toLowerCase()) go(open.slice(0, -1));
+    }
+    return null;
+  }
   function parse(src) {
     const raw = String(src || '').replace(/\r/g, '').split('\n');
     if (raw.length > LIM.lines) throw SetErr('t.up-to-lines.d752a5', 'Up to {0} lines', '{0} 行までです', LIM.lines);
@@ -119,6 +144,7 @@
     const need = (kind, ln, word) => { const top = stack[stack.length - 1]; if (!top || top.kind !== kind) throw SetErr('t.line-without-its-start.bba668', 'Line {0}: “{1}” without its start', '{0} 行目：対応する始まりのない「{1}」です', ln, word); return top; };
     const pop = () => { const top = stack.pop(); body = top.parent; return top; };
     const condOf = (s, ln, word) => { const m = new RegExp('^' + word + '\\s*\\((.*)\\)$').exec(s); if (!m) throw SetErr('t.line-condition.6b446b', 'Line {0}: {1} (condition)', '{0} 行目：{1} (条件) の形にしてください', ln, word); return exprOf(m[1], ln); };
+    const closes = doEnds(lines);
     for (const { n, s } of lines) {
       if (!s) continue;
       let m;
@@ -145,7 +171,7 @@
       if (s === 'do') { const node = { k: 'do', body: [], cond: null, ln: n }; body.push(node); stack.push({ kind: 'do', node, parent: body }); body = node.body; continue; }
       if (/^while\s*\(/.test(s)) {
         const cond = condOf(s, n, 'while'), top = stack[stack.length - 1];
-        if (top && top.kind === 'do') { top.node.cond = cond; top.node.endLn = n; pop(); continue; }
+        if (top && top.kind === 'do' && (!closes || closes.has(n))) { top.node.cond = cond; top.node.endLn = n; pop(); continue; }
         const node = { k: 'while', cond, body: [], ln: n }; body.push(node); stack.push({ kind: 'while', node, parent: body }); body = node.body; continue;
       }
       if (s === 'endwhile') { need('while', n, 'endwhile'); pop(); continue; }
@@ -200,6 +226,7 @@
       throw err(ln, 't.line-is-not-declared.bc4d4b', 'Line {0}: {1} is not declared', '{0} 行目：{1} は宣言されていません', ln, name);
     };
     const num = (v, ln) => { if (typeof v !== 'number') throw err(ln, 't.line-a-number-is-needed.1f0380', 'Line {0}: a number is needed ({1})', '{0} 行目：数が必要です（{1}）', ln, fmt(v)); return v; };
+    const whole = (v, e, fr, ln) => { if (Number.isInteger(v) && !Number.isSafeInteger(v) && !isReal(e, fr)) throw Object.assign(TOO_LARGE(ln), { ln }); return fin(v, ln); }; // (TR-a)
     const fin = (v, ln) => { if (typeof v === 'number' && !Number.isFinite(v)) throw err(ln, 't.line-the-number-is-too-large.fe67dd', 'Line {0}: the number is too large', '{0} 行目：数が大きすぎます', ln); return v; };
     const bool = (v, ln) => { if (typeof v !== 'boolean') throw err(ln, 't.line-true-or-false-is-needed.15b0eb', 'Line {0}: true or false is needed ({1})', '{0} 行目：true か false が必要です（{1}）', ln, fmt(v)); return v; };
     const index = (arr, idx, ln) => {
@@ -241,9 +268,9 @@
           const a = ev(e.a, fr, ln), b = ev(e.b, fr, ln);
           if (a === UNDEF || b === UNDEF) { if (e.op === '=') return a === b; if (e.op === '≠') return a !== b; throw err(ln, 't.line-an-undefined-value-is.c8dd7d', 'Line {0}: an undefined value is used', '{0} 行目：未定義の値を使っています', ln); }
           switch (e.op) {
-            case '+': if (typeof a === 'string' || typeof b === 'string') { const s = String(typeof a === 'string' ? a : fmt(a)) + String(typeof b === 'string' ? b : fmt(b)); if (s.length > LIM.str) throw err(ln, 't.line-the-string-is-too-long.c24730', 'Line {0}: the string is too long', '{0} 行目：文字列が長すぎます', ln); return s; } return fin(num(a, ln) + num(b, ln), ln);
-            case '-': return fin(num(a, ln) - num(b, ln), ln);
-            case '×': return fin(num(a, ln) * num(b, ln), ln);
+            case '+': if (typeof a === 'string' || typeof b === 'string') { const s = String(typeof a === 'string' ? a : fmt(a)) + String(typeof b === 'string' ? b : fmt(b)); if (s.length > LIM.str) throw err(ln, 't.line-the-string-is-too-long.c24730', 'Line {0}: the string is too long', '{0} 行目：文字列が長すぎます', ln); return s; } return whole(num(a, ln) + num(b, ln), e, fr, ln);
+            case '-': return whole(num(a, ln) - num(b, ln), e, fr, ln);
+            case '×': return whole(num(a, ln) * num(b, ln), e, fr, ln);
             case '÷': { num(a, ln); if (num(b, ln) === 0) throw err(ln, 't.line-a-division-by-0.936275', 'Line {0}: a division by 0', '{0} 行目：0 で割っています', ln); return Number.isInteger(a) && Number.isInteger(b) && !isReal(e.a, fr) && !isReal(e.b, fr) ? Math.trunc(a / b) : fin(a / b, ln); }
             case 'mod': { if (!Number.isInteger(num(a, ln)) || !Number.isInteger(num(b, ln))) throw err(ln, 't.line-mod-of-whole-numbers.0e005a', 'Line {0}: mod of whole numbers', '{0} 行目：mod は整数に使います', ln); if (b === 0) throw err(ln, 't.line-a-division-by-0.936275', 'Line {0}: a division by 0', '{0} 行目：0 で割っています', ln); return a % b; }
             case '=': return same(a, b); // ((2.2.1, TR-2) every element: arrays were compared by their shown text, the first 40)

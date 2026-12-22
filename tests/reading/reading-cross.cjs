@@ -3,6 +3,7 @@
 //   typed   as typed in the field → normalizeExpr, engineForm (the page) → the engine
 //   drawn   as typed → the notation (QMath.toTeX, app/assets/mathview.js) → the textbook input's reader (QalcLatex.toExpr, mltex.js) and
 //           its tidying (mlTidy) → as typed
+//   asked   an expression with gcd or lcm: the engine asked without what the page works out first (engineForm; GC-1, 2.2.1)
 //   tool    an expression in x: the reader of the tools' f(x) (fxParse, app/assets/it.js), at three x
 // A reader may refuse (the text is then said to be not understood): counted, not a difference. A difference is made as short as it can be
 // (letters taken away while the values still differ) and listed; tests/reading/known.json holds those left as they are, with why. A new
@@ -49,6 +50,8 @@ const drawn = (t) => {
 // each: (typed) → { expr } for the engine, { f } a function of x, or null: refused
 const READERS = {
   drawn: (t) => { let d = null; try { d = drawn(t); } catch (e) { return null; } return d === null || refused(d) ? null : { expr: forEngine(d), as: d }; },
+  // (GC-1) what the page works out before the engine (gcd and lcm of numbers) against the engine alone: 2 gcd(12, 8) was sent as 2 4
+  asked: (t) => (/gcd|lcm/.test(t) && !/sum|product/.test(t) ? { expr: page.normalizeExpr(t) } : null),
   tool: (t) => { let f; try { f = IT.QIT.h.fxParse(t); } catch (e) { return null; } return f ? { f: (x) => f({ x }) } : null; }
 };
 
@@ -108,7 +111,8 @@ const digit = () => String(1 + rnd(9));
 const number = () => pick([digit, digit, digit, () => digit() + rnd(10), () => digit() + '.' + digit(), () => '0.' + digit(), () => digit() + 'e' + pick(['', '-', '+']) + (1 + rnd(3)), () => '0x' + pick(['F', '1E', 'A2']), () => '.' + digit()])();
 // (plain: only what the tools' f(x) knows, so that enough expressions are compared with it)
 let plain = false;
-const TOOLFN = ['sin', 'cos', 'tan', 'ln', 'exp', 'sqrt', 'abs', 'tanh', 'log10', 'log2'];
+const TOOLFN = ['sin', 'cos', 'tan', 'ln', 'exp', 'sqrt', 'abs', 'tanh', 'log10', 'log2', 'exp2', 'exp10'];
+const FN2 = ['gcd', 'lcm', 'gcd', 'lcm', 'max', 'min'];
 const FN = ['sin', 'cos', 'tan', 'ln', 'exp', 'sqrt', 'abs', 'arctan', 'sinh', 'cosh', 'tanh', 'log10', 'log2', 'cbrt', 'floor', 'ceil'];
 // small: an operand that keeps the values small (an exponent, under a factorial)
 const small = () => pick([() => String(1 + rnd(3)), () => String(1 + rnd(4)), () => '-' + (1 + rnd(3)), () => '(1' + sp() + '/' + sp() + (2 + rnd(3)) + ')', () => 'x', () => '(x-1)', () => '-x'])();
@@ -117,6 +121,8 @@ function operand(d, x) {
   if (d <= 0) return pick([number, number, () => (x ? 'x' : 'π'), () => (x ? 'x' : digit()), () => pick(['π', 'e', 'pi'])])();
   if (plain) return pick([number, () => (x ? 'x' : number()), () => '(' + e() + ')', () => '(' + e() + ')', () => pick(TOOLFN) + '(' + e() + ')', () => pick(['sin', 'cos', 'ln', 'log2']) + ' ' + a(), () => pick(['sin', 'cos', 'tan']) + pick(['²', '^2']) + '(' + e() + ')',
     () => a() + pick(['^', '^', sp() + '^' + sp()]) + small(), () => a() + pick(['²', '³']), () => '√' + pick([number, () => (x ? 'x' : '7'), () => '(' + e() + ')'])()])();
+  // (2.2.1, fix/reading-rest-221: functions of two numbers; a name run on after x or after a power: 2^xsin(3) is 2^x · sin(3), MV-A)
+  if (rnd(9) === 0) return pick([() => pick(FN2) + '(' + (2 + rnd(20)) + ',' + sp() + (2 + rnd(20)) + ')', () => (x ? pick(['x', digit() + '^x', 'e^-x', 'e^x']) : 'e') + pick(['sin', 'cos', 'ln', 'exp', 'sqrt']) + '(' + e() + ')'])();
   return pick([number, () => (x ? 'x' : number()), () => '(' + e() + ')', () => '(' + e() + ')', () => pick(FN) + '(' + e() + ')', () => pick(FN) + '(' + e() + ')',
     () => pick(['sin', 'cos', 'ln', 'tan']) + ' ' + a(), () => pick(['sin', 'cos', 'tan']) + pick(['²', '^2', '⁻¹']) + '(' + e() + ')', () => pick(['sin', 'cos', 'tan', 'ln']) + '²' + pick(['', ' ']) + a(),
     () => a() + pick(['^', '^', sp() + '^' + sp()]) + small(), () => a() + pick(['²', '³', '⁻¹', '²']), () => pick(['√', '∛', '∜']) + pick([number, () => (x ? 'x' : '7'), () => '(' + e() + ')', a])(),
@@ -129,14 +135,14 @@ const besideTight = (a, b) => beside(a, b) && !(/(^|[^\p{L}\d])0x[\dA-F]+$/u.tes
 function term(d, x) {
   let t = operand(d, x);
   for (let n = pick([0, 0, 1, 1, 2]); n > 0; n--) {
-    const o = operand(d - 1, x), k = pick(['×', '*', '·', '/', '/', '÷', ' × ', ' / ', ' ÷ ', '', '', ' ', ' ', '×-']);
+    const o = operand(d - 1, x), k = pick(['×', '*', '·', '/', '/', '÷', ' × ', ' / ', ' ÷ ', ' /', '/ ', ' ÷', '', '', ' ', ' ', '×-']);
     t += (k === '' && !besideTight(t, o)) || (k === ' ' && !beside(t, o)) ? '×' + o : k + o;
   }
   return t;
 }
 function expr(d, x) {
   let t = pick(['', '', '', '', '-', '−']) + term(d, x);
-  for (let n = pick([0, 0, 1, 1, 2]); n > 0; n--) t += pick(['+', '-', '−', ' + ', ' - ', ' mod ']) + term(d - 1, x);
+  for (let n = pick([0, 0, 1, 1, 2]); n > 0; n--) t += pick(['+', '-', '−', ' + ', ' - ', ' mod ', ' rem ']) + term(d - 1, x);
   return t;
 }
 
@@ -177,9 +183,9 @@ async function look(E, t, only, tally) {
 }
 // the shortest text that still differs for that reader: signs, numbers and names taken away, or put for a simpler one, while what is left
 // is still an expression of the kind made above (not a letter of a name)
-const TOK = /0x[\dA-F]+|(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?|log[₁₀₂]+|log\d+|\p{L}+|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+|\s+|./gu;
-const WORDS = new Set(FN.concat(['log', 'log₂', 'log₁₀', 'root', 'sum', 'product', 'mod', 'x', 'k', 'pi', 'π', 'e']));
-const isFn = (t) => FN.includes(t) || /^(log|root|sum|product)/.test(t);
+const TOK = /0x[\dA-F]+|(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?|log[₁₀₂]+|(?:log|exp)(?:10|2)|log\d+|\p{L}+|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+|\s+|./gu;
+const WORDS = new Set(FN.concat(FN2, ['sin', 'cos', 'ln', 'exp', 'sqrt'].flatMap((f) => ['x' + f, 'e' + f]), ['exp2', 'exp10', 'rem', 'log', 'log₂', 'log₁₀', 'root', 'sum', 'product', 'mod', 'x', 'k', 'pi', 'π', 'e']));
+const isFn = (t) => FN.includes(t.replace(/^[xe](?=sin|cos|ln|exp|sqrt)/, '')) || FN2.includes(t) || /^(log|root|sum|product|exp\d)/.test(t);
 const sensible = (T) => T.every((t, i) => {
   const a = T[i - 1], b = T[i + 1];
   if (/^\p{L}/u.test(t) && !WORDS.has(t)) return false;
@@ -189,7 +195,7 @@ const sensible = (T) => T.every((t, i) => {
   if (/^[√∛∜]$/.test(t) && /^\s*[+×*·/÷)⁻⁰¹²³⁴⁵⁶⁷⁸⁹]|^\s*-\s/.test(T.slice(i + 1).join(''))) return false;
   if (isFn(t) && /^[²³]/.test(b || '') && !/^\s*[\d.\p{L}(√∛∜|]/u.test(T.slice(i + 2).join(''))) return false;
   if (isFn(t) && (b === undefined || !(/^[(²³]/.test(b) || (b === '^' && T[i + 2] === '2' && T[i + 3] === '(') || (/^\s/.test(b) ? /^[\d.\p{L}(√∛∜|]/u.test(T[i + 2] || '') : /^log[₁₂]/.test(t) && /^[\d.(]/.test(b))))) return false;
-  if (/^(root|log|sum|product)$/.test(t) && b !== '(') return false;
+  if ((/^(root|log|sum|product)$/.test(t) || FN2.includes(t)) && b !== '(') return false;
   return true;
 });
 // (first among the texts without a known form, so that a known one does not hide another difference)
@@ -238,7 +244,7 @@ const known = (reader, s) => KNOWN.find((k) => k.readers.includes(reader) && k.r
   for (const r of args.includes('--all') ? rows : fresh) console.log((known(r.reader, r.s) ? 'known ' : 'DIFF  ') + r.reader + '  ' + r.s + (r.x === null ? '' : '  (x = ' + r.x + ')') + '  engine ' + r.want + '  ' + r.reader + ' ' + r.got + (r.as ? '  read back ' + r.as : '') + '  ×' + r.n + (r.from !== r.s ? '  from ' + r.from : ''));
   console.log(JSON.stringify({ seed: SEED, made: count.made, refusedTyped: count.refusedTyped, noValue: count.noValue, same: count.same, refused: count.refused, differ: count.differ, forms: rows.length, known: Object.fromEntries(KNOWN.map((w) => [w.id, w.seen])), fresh: fresh.length, seconds: Math.round(took / 1000), all: Math.round((Date.now() - t0) / 1000) }));
   // (a reader that refuses nearly all would pass without a word: a part of the expressions must have been compared)
-  const enough = one !== null || Object.keys(READERS).every((n) => (count.same[n] || 0) >= count.made * (n === 'tool' ? 0.1 : 0.4));
+  const enough = one !== null || Object.keys(READERS).every((n) => (count.same[n] || 0) >= count.made * ({ tool: 0.1, asked: 0.02 }[n] || 0.4));
   if (!enough) console.log('too few expressions compared');
   process.exit(fresh.length || !enough ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
