@@ -52,8 +52,10 @@ async function open(browser, seed, stop) {
   {
     const at = Date.now(), defs = { variables: [{ name: 'kv', value: '2.5' }], functions: [{ name: 'fq', sig: 'fq(x)', expr: 'x^2 + 1' }] };
     const H = await open(browser, { resetundo: { at, tries: 3, keys: ['qalc.notes'], data: { 'qalc.notes': { memos: [{ id: 1, title: 'M', lines: ['kept memo'] }], cur: 1 } }, defs, put: null, parts: ['notes', 'defs'] }, resetstep: { at, open: true } }, (o) => o.cmd === 'define_func' && o.name === 'fq');
-    await H.page.waitForSelector('#sheet.open .stitle', { timeout: 30000 }); await sleep(500);
-    const said = await H.page.evaluate(() => { const t = document.querySelector('#sheet.open .stitle'), r = t.getBoundingClientRect(); return [t.textContent, r.left >= 0 && r.right <= innerWidth && t.scrollWidth <= t.clientWidth + 1]; });
+    await H.page.waitForSelector('#sheet.open .stitle', { timeout: 30000 }).catch(() => { }); await sleep(500);
+    const said = await H.page.evaluate(() => { const t = document.querySelector('#sheet.open .stitle');
+      if (!t) return ['', false];
+      const r = t.getBoundingClientRect(); return [t.textContent, r.left >= 0 && r.right <= innerWidth && t.scrollWidth <= t.clientWidth + 1]; });
     if (process.env.SHOT) await H.page.screenshot({ path: process.env.SHOT });
     await H.tap('Copy');
     const copied = await H.page.evaluate(() => navigator.clipboard.readText().catch(() => ''));
