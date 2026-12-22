@@ -53,7 +53,7 @@ test('RF9 long texts, in time, and a number of 200,000 digits as it is', () => {
   assert.ok(ms < 8000, ms + ' ms');
 });
 test('RF10 the space after the power of a function, and an operand written with its groups of three', () => {
-  for (const [t, r] of [['sin^2 30', '§ 30'], ['2 ln^-1 .5', '2 § .5'], ['cos^ 2,5 3', '§ 3'], ['x^2 3', 'x^2 3'], ['xsin^2 3', 'xsin^2 3'], ['sin^2 x', 'sin^2 x']]) assert.equal(partPowers(t), r, t);
+  for (const [t, r] of [['sin^2 30', '§ 30'], ['2 ln^-1 .5', '2 § .5'], ['cos^ 2,5 3', '§ 3'], ['x^2 3', 'x^2 3'], ['xsin^2 3', 'x§ 3'], ['axsin^2 3', 'axsin^2 3'], ['sin^2 x', 'sin^2 x']]) assert.equal(partPowers(t), r, t);
   for (const [t, r] of [['log₂ 1 000', 'log(1 000, 2)'], ['log₂ 1 000.5x', 'log(1 000.5x, 2)'], ['log₂ 0.333 333 3', 'log(0.333 333 3, 2)'], ['log₂ .333 33', 'log(.333 33, 2)'], ['log₂ 8 00', 'log(8, 2) 00'], ['log₂ 1 0000', 'log(1, 2) 0000'], ['log₂ 1 000 000e3 x', 'log(1 000 000e3, 2) x']]) assert.equal(readSymbols(t), r, t);
   assert.equal(readForms('ln² 1 000 x'), 'ln(1 000)^(2) x');
 });
@@ -92,11 +92,22 @@ test('RF17 the inverse of ln and the others is asked', () => {
   const two = (t: string, a: string, r: string, i: string): void => assert.deepEqual(unclearInverse(t), { typed: a, reciprocal: r, inverse: i }, t);
   two('ln^-1(x)', 'ln^-1', '1/ln(x)', 'e^x'); two('2+ln⁻¹ x', 'ln⁻¹', '1/ln(x)', 'e^x'); two('2 ln^( − 1 )(5)', 'ln^(−1)', '1/ln(x)', 'e^x'); two('log₂⁻¹(8)', 'log₂⁻¹', '1/log₂(x)', '2^x');
   two('√⁻¹4', '√⁻¹', '1/√(x)', 'x^2'); two('arcsin^-1(x)', 'arcsin^-1', '1/arcsin(x)', ''); two('sin⁻¹(ln⁻¹(2))', 'ln⁻¹', '1/ln(x)', 'e^x'); two('log10^-1(2)', 'log10^-1', '1/log10(x)', '10^x');
-  for (const t of ['', 'sin^-1(x)', 'sinh⁻¹ x', 'coth^-1 x', 'sech⁻¹(2)', 'ln(x)^-1', 'ln^-12 x', 'ln⁻¹² x', 'ln^-1.5 x', 'ln^-1', 'ln^-1 + 2', 'xln^-1(2)', '\\ln^-1(2)', 'ln^2 x']) assert.equal(unclearInverse(t), null, t);
+  for (const t of ['', 'sin^-1(x)', 'sinh⁻¹ x', 'coth^-1 x', 'sech⁻¹(2)', 'ln(x)^-1', 'ln^-12 x', 'ln⁻¹² x', 'ln^-1.5 x', 'ln^-1', 'ln^-1 + 2', 'axln^-1(2)', '\\ln^-1(2)', 'ln^2 x']) assert.equal(unclearInverse(t), null, t);
 });
 test('RF15 the power of the other functions, with their brackets, and arcsinh', () => {
   all([['gamma²(5)', 'gamma(5)^(2)'], ['2max^2 (1,2)', '2max(1,2)^(2)'], ['erf⁻²(1)', 'erf(1)^(-2)'], ['gamma^n(5)', 'gamma(5)^(n)'], ['gamma²(max²(1,2))', 'gamma(max(1,2)^(2))^(2)'], ['log_2²(8)!', '(log_2(8)^(2))!'],
     ['arcsinh(2)', 'arsinh(2)'], ['arccosh²(3)', 'arcosh(3)^(2)'], ['ln arctanh 0.5', 'ln(artanh 0.5)'], ['1+arccsch x', '1+arcsch x']]);
-  same(['km²(3)', 'min²(3)', 'foo²(3)', 'gamma²', 'gamma² 5', '\\gamma²(5)', 'x²(3)', 'myarcsinh(2)', '\\arcsinh', 'xgamma²(3)']);
+  same(['km²(3)', 'min²(3)', 'foo²(3)', 'gamma²', 'gamma² 5', '\\gamma²(5)', 'x²(3)', 'myarcsinh(2)', '\\arcsinh', 'agamma²(3)']);
   assert.deepEqual(unclearInverse('2 gamma^-1(5)'), { typed: 'gamma^-1', reciprocal: '1/gamma(x)', inverse: '' }); assert.equal(unclearInverse('km⁻¹(3)'), null); assert.equal(unclearInverse('gamma⁻¹'), null);
+});
+
+// BG-1 (fix/glued-power-221): a function right after x, e, i or π, a factor for the engine (xln(5) is x · ln(5)), is read as one after a number or a
+// space: xln²(5) was sent as typed, and worked out as x · ln(2 · 5)
+test('RF12 a function right after a letter that is a factor', () => {
+  for (const [t, want] of [['xln²(5)', 'xln(5)^(2)'], ['πln²(5)', 'πln(5)^(2)'], ['xlog^2(5)', 'xlog(5)^(2)'], ['e^xln²(5)', 'e^xln(5)^(2)'], ['2xln²(5)', '2xln(5)^(2)'], ['xeln²(5)', 'xeln(5)^(2)'],
+    ['1/xsqrt²(5)', '1/xsqrt(5)^(2)'], ['xsqrt²5', 'xsqrt(5)^(2)'], ['xgamma²(5)', 'xgamma(5)^(2)'], ['xsqrt5e-2', 'xsqrt(5e-2)'], ['xln sin x', 'xln(sin x)'], ['xarcsinh(2)', 'xarsinh(2)'], ['xln²(5)^3', 'x(ln(5)^(2))^3']]) assert.equal(readForms(t), want, t);
+  // (as before: a longer name, a name of the engine's own, sin² that the engine reads)
+  for (const t of ['axln²(5)', 'x_ln²(5)', '\\xln²(5)', 'igamma²', 'xsin²(5)', 'xln(5)', 'maxln²(5)', 'yln²(5)']) assert.equal(readForms(t), t, t);
+  assert.equal(readForms('igamma²(1, 2)'), 'igamma(1, 2)^(2)');
+  assert.equal((unclearInverse('xln^-1(5)') || { typed: '' }).typed, 'ln^-1');
 });
