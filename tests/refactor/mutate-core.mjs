@@ -29,6 +29,7 @@ const EQUIVALENT = [
   ['vars.ts', 'for (let i = 0; i < s.length; i++) {', '<→<=', '(argsOf) the character after the end is undefined: no bracket, no comma'],
   ['vars.ts', "if ('([{'.includes(s[i])) { const j = closeOf(s, i);", '<→<=', '(argsOf) a bracket is closed after i, never at 0'],
   ['vars.ts', 'm.index - b !== 60) b--;', '-→+', 'only quicker: the 60 characters at most before a name'],
+  ['vars.ts', "if (r || name + '(' !== m[0]) t =", '+→-', 'the call written again as it was'],
   ['vars.ts', 'close = closeOf(t, from - 1), stop = close < 0', '<→<=', 'the end of a call is never at 0'],
   ['vars.ts', 'if (!v || !t.includes(v)) return out;', '||→&&', 'only quicker: with no v, or none in s, nothing is found below'],
   ['vars.ts', '} else if (n && args.length >= n + 2 &&', '+→-', 'with fewer arguments there is none in the place of the variable (AT): null'],
