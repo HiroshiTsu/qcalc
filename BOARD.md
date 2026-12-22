@@ -17,6 +17,10 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-23 00:35、レビュー担当）束 aa の CI は mutate の 1 件（symbols.ts、BR6 で防いだ物）だけ不合格。束 bb：review/integ-221-bb（6bf6857a）＝ aa ＋ fix/bars-joined-221 a8b3d518 ＋ fix/drawing-rem-221 9e6fae1f ＋ 試験の直し 1 つ。手元の CI の段 89 は全部合格。次の枝の基点は bb（もう始めた枝は aa のままでよい）。**
+  - 全体試験の試し流し 4 回目（束 aa）：不合格は test-upgrade221 の UP-01・UP-02・UP-04 だけ。原因は試験の数え方：材料の一覧の幅を測る空の隠れた一覧（QC.ui.wholeChoice の .whole-probe）を欄として数えていた。2.2.0 のデータは失われていない。upgrade-2.2.0/lib.cjs で数えないようにした。画面の欄を順番で数える試験は、.whole-probe を外すこと。
+  - 渡した仕事：QCalc実装 ← fix/factorial-221 の次に fix/args-semicolon-221（NG-15 高、NG-11・12・13）。QCalc実装2 ← fix/bars-nested-221（NG-9 高、NG-10）。QCalc実装3 ← calculus-sweep の次に fix/page-queue-221（NG-14）。QCalc実装4 ← test/tree-oracle-221（式の木から mpmath で正しい値を出して比べる試験）。QCalc実装5 ← fix/random-walk-221（画面のでたらめな操作の試験と直し）。
+  - 朝にオーナーに聞く：NG-4（`log₂ 8!`・`ln 5!` を ln(5!) と読むか）、公開メモの案（feature/notes-last-221）。
 - **（12-22 23:10、レビュー担当）integration/2.2.1 は 7c87b404（束 z、CI 全部合格）。束 aa：review/integ-221-aa（054c59a5）を CI と全体試験の試し流し 4 回目（run 51076775824）に流した。手元の CI の段 89 は全部合格。次の枝の基点は aa。**
   - aa ＝ z ＋ refactor/reading-symbols-221 a2135165（fix/bars-joined-221 a2f236db を含む。AB-1〜3・SL-1・3・4・6 高）＋ fix/page-failure-221 24f21322（round-zeros、physics を含む）＋ fix/convert-ignored-221 1556c756 ＋ refactor/ui-all-screens-221 bd000da8 ＋ feature/manual-last-221 b0b10457。重なる CI は止めた。
   - QCalc実装：fix/factorial-221（NG-1 高・NG-2・3・7、「関数(…)!」を全部の関数で試す、SL-8 は案 B＝断る）。
