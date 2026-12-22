@@ -1145,7 +1145,7 @@
   // it was copied (QalcNative.clipState). Asked for when the app is shown or gets the focus; what was pasted once is not offered again
   const CLIP = { stamp: 0, used: 0, most: 10 * 60000 }, clipApi = () => { const N = window.QalcNative || window.QalcDev; return N && N.clipState ? N : null; };
   const clipBtn = tapButton({ id: 'clipbtn', class: 'clip-btn', type: 'button', hidden: true, 'aria-label': tr('t.paste-what-was-copied.ec9bdb', 'Paste what was copied', 'コピーした数を貼り付ける'), text: tr('t.paste.db2483', 'Paste', '貼り付け') }, () => clipPaste());
-  exprEl.closest('.entry').append(clipBtn);
+  $('.entry').append(clipBtn);
   function clipShow() {
     const age = clock.now() - CLIP.stamp;
     clipBtn.hidden = !CLIP.stamp || CLIP.stamp === CLIP.used || age > CLIP.most || !!exprEl.value.trim() || !!CF.id || !!histEdit;
