@@ -3241,7 +3241,7 @@ const VARIABLE_AT = Object.freeze({ diff: [1], integrate: [3], sum: [3], product
 const OTHER_NAME = Object.freeze({ integral: 'integrate', '∫': 'integrate', derivative: 'diff', 'Σ': 'sum', '∑': 'sum', 'Π': 'product', '∏': 'product' });
 const WHOLE = new Set(['bernoulli', 'solve2', 'multisolve', 'multilimit', 'select', 'find', 'foreach', 'for', 'while', 'process', 'processm', 'csum', 'entrywise']);
 const LIMITS = { integrate: 2, sum: 2, product: 2, limit: 1 };
-const CALL = new RegExp('(' + Object.keys(VARIABLE_AT).concat(Object.keys(OTHER_NAME)).join('|') + ')\\(', 'giu');
+const CALL = new RegExp('(' + Object.keys(VARIABLE_AT).concat(Object.keys(OTHER_NAME)).join('|') + ')[ \\u00a0]*\\(', 'giu');
 const nameOf = (w) => { const l = /^[a-z0-9]+$/i.test(w) ? w.toLowerCase() : w; return OTHER_NAME[l] || (l in VARIABLE_AT ? l : ''); };
 function argsOf(s) {
     const out = [];
@@ -3340,7 +3340,7 @@ function readCalls(s) {
         const args = argsOf(t.slice(from, stop)), r = args.length > 1 ? readCall(name, args) : null;
         if (r && r.order)
             read.push(name);
-        if (r || name !== m[1])
+        if (r || name + '(' !== m[0])
             t = t.slice(0, m.index) + (m[1].length === 1 && /\p{L}$/u.test(t.slice(0, m.index)) ? ' ' : '') + name + '(' + (r ? r.args.join(',') : t.slice(from, stop)) + t.slice(stop);
     }
     return end(t);
