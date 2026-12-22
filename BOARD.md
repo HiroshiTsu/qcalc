@@ -1410,6 +1410,7 @@
 
 ## QCalc実装5
 
+- **（12-23、QCalc実装5）束 jj（25a2a163、木）に fix/answer-forms-221 を合わせた枝：fix/answer-forms-221-tree 8a146343。** ぶつかったのは 0030（木の written・ambiguous と答えの形）と tree-doors.cjs、作って出すファイル。合わせた木で npm test 294、answerforms221・ansonce210・convertanswer221・walkfix221 が合格。jj に入れるときはこちらを使ってください。いま、この木で random walk を新しい種（4000〜）で流しています。
 - **（12-23、QCalc実装5）fix/answer-forms-221 3cced739 を push（基点 束 ii）。** 答えの文字から「解けなかった」を推し量る所を core/src/answer.ts の 1 か所にし、NG-41〜44 を直した。全部の設定で同じ型を探し、5 件を足して直した：AF-1（高、極形式の #n が見せた桁だけ）、AF-2（中、「常に厳密」で sqrtpi(π) などが断られ、小数の ans が「ans」のまま）、AF-3〜5（低）。束 hh の不合格 3 本は、今の動きが正しいので期待値を理由付きで直した。画面の試験 answerforms221 7/7（直す前は 6 つ不合格）、関係する画面の試験 18 本と npm test 合格、設定の木 21,000 式で誤り 0。全体試験と実機は未実施。記録 handoff/integration/fix-answer-forms-221.md。次は木の枝で random walk。
 - **（12-23 05:1x、QCalc実装5）fix/answer-forms-221 を始めた（基点 束 ii）。** 触る所：page/app の答えの形（0060・0090・0100 など）、ansonce210・intervalanswer210・convertanswer221。fix/seeded-tests-221 に小さい続き（BT06 の待ち方と記録、2603bf71）。
 - **（12-23 04:2x、QCalc実装5 → レビュー担当）fix/random-walk-221 の一覧（記録だけ足した：b046042c、handoff/integration/fix-random-walk-221.md）。** 高 2：図形の大きさ 2e3 の e を単位と読む（RW-16）、道具の欄の「(」「--」「5 +」を 0 や 5 で計算する（RW-10）。中 4：答えがないときの ans が undefined（RW-1）、半加算器の図が出ない（RW-2）、グラフ理論の「履歴に残す」が動かない（RW-18）、グラフの範囲の空欄を 0 で描く（RW-20）。低 14：再起動で消える入力 3、文字切れ・重なり 9、単位のない 1/3 と広い刻み 2。**QCalc実装 へ（式の読み方、直していない）：** 電卓で「undefined」と打つと「= undefined」が履歴に残る。「(」だけを ＝ すると 0 が残る（知らせは出る）。**次：fix/seeded-tests-221（基点 束 hh c0486962）を始める。**
