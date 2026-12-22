@@ -10,6 +10,9 @@
 
   // ------------------------------------------------------------ the symbols and their weights (probabilities, counts, or a text counted)
   const SYM_MAX = 64, TEXT_MAX = 20000;
+  // a space and a new line, as the tables show them and the codes are kept. ((2.2.1, HF-1) the message is looked up so too: TOMATO POTATO, an
+  // example of the tool, had "no code" for its space)
+  const seen = (c) => (c === ' ' ? '␣' : c === '\n' ? '↵' : c);
   // "A 0.5, B 0.25, C 0.25" or "A:5 B:3" or lines "A 0.5"; plain text (when no number is in it) is counted letter by letter
   function weights(t, mode) {
     const s = String(t || '').trim();
@@ -19,7 +22,7 @@
       const m = new Map();
       for (const c of Array.from(s)) m.set(c, (m.get(c) || 0) + 1);
       if (m.size > SYM_MAX) throw SetErr('t.up-to-kinds-of-symbols.63d534', 'Up to {0} kinds of symbols', '記号は {0} 種類までです', SYM_MAX);
-      const list = Array.from(m.entries()).map(([k, w]) => ({ k: k === ' ' ? '␣' : k === '\n' ? '↵' : k, w }));
+      const list = Array.from(m.entries()).map(([k, w]) => ({ k: seen(k), w }));
       return { list, total: Array.from(s).length, counts: true };
     }
     const parts = s.split(/\n|;|,(?=\s*[^\d\s])/).map((x) => x.trim()).filter(Boolean);
@@ -61,7 +64,7 @@
     walk(root, '');
     return { root, steps, codes };
   }
-  Object.assign(Q._.code, { weights, entropy, huffman });
+  Object.assign(Q._.code, { weights, entropy, huffman, seen });
   // the tree drawn (leaves at the bottom; the weights in the nodes)
   function huffTree(root, total, counts) {
     const leaves = [];
@@ -96,9 +99,11 @@
     return runs;
   }
   function unrle(t) {
-    const out = [];
+    const out = [], PAIR = /(\D)(\d+)/g, left = String(t).replace(PAIR, ' ').replace(/[\s,;]+/g, ' ').trim();
+    // ((2.2.1, RL-1) a letter without its count was dropped: A4BC3)
+    if (left) throw SetErr('t.write-each-letter-and-its.b6f11c', 'Write each letter and its count: A4B3', '文字と回数を続けて書いてください：A4B3');
     let n = 0;
-    for (const m of String(t).matchAll(/(\D)(\d+)/g)) { const k = Number(m[2]); n += k; if (n > RL_MAX) throw SetErr('t.up-to-letters.c4379a', 'Up to {0} letters', '{0} 文字までです', RL_MAX); out.push(m[1].repeat(k)); }
+    for (const m of String(t).matchAll(PAIR)) { const k = Number(m[2]); n += k; if (n > RL_MAX) throw SetErr('t.up-to-letters.c4379a', 'Up to {0} letters', '{0} 文字までです', RL_MAX); out.push(m[1].repeat(k)); }
     if (!out.length) throw SetErr('t.write-each-letter-and-its.b6f11c', 'Write each letter and its count: A4B3', '文字と回数を続けて書いてください：A4B3');
     return out.join('');
   }
@@ -240,7 +245,7 @@
         const steps = h.steps.map((s) => TF('t.join-and.4ec906', 'Join {0} ({1}) and {2} ({3}) → {4}', '{0}（{1}）と {2}（{3}）をつなぐ → {4}', clipT(s.a.k, 10), wt(s.a), clipT(s.b.k, 10), wt(s.b), wt(s.n)));
         let enc = null;
         if (String(v.msg || '').trim()) {
-          const a = Array.from(String(v.msg).trim());
+          const a = Array.from(String(v.msg).trim()).map((c) => (h.codes[c] === undefined ? seen(c) : c));
           if (a.length > 2000) throw SetErr('t.up-to-letters.c4379a', 'Up to {0} letters', '{0} 文字までです', 2000);
           const miss = a.find((c) => !h.codes[c]);
           if (miss) throw SetErr('t.has-no-code.73c261', '“{0}” has no code', '「{0}」には符号がありません', miss);
@@ -403,7 +408,7 @@
         else if (v.w === 'isbn') { if (x.length !== 9) throw SetErr('t.isbn-10-9-digits-before-the.7ed39e', 'ISBN-10: 9 digits before the check digit', 'ISBN-10 はチェックディジットの前に 9 桁です'); o = { w: [10, 9, 8, 7, 6, 5, 4, 3, 2], m: 11, minus: true }; }
         else if (v.w === 'luhn') o = { luhn: true };
         else {
-          const [ws, ms] = String(v.ww || '').split('/');
+          const [ws, ...rest] = String(v.ww || '').split('/'), ms = rest.join('/');
           const w = (ws || '').trim().split(/[\s,]+/).filter(Boolean).map((t) => Number(numIn(t, T('t.weight.69c0b8', 'Weight', '重み'), { int: true, min: 0, max: 99 })));
           if (!w.length) throw SetErr('t.weights-are-needed-3-2-7-11.72ac39', 'Weights are needed: 3 2 7 … / 11', '重みを入れてください：3 2 7 … / 11');
           o = { w, m: Number(numIn((ms || '10').trim(), T('t.modulus.58a0f2', 'Modulus', '法'), { int: true, min: 2, max: 97 })), minus: true };

@@ -5643,6 +5643,15 @@
     if (o.int && !Number.isInteger(x)) throw SetErr('t.a-whole-number.d0eccf', '{0}: a whole number', '{0}：整数にしてください', what);
     return s.replace(/^\+/, '');
   }
+  // whole numbers written in groups of digits, as copied from a book (1 000 007, 12345 67890: groups as long as each other, of 3 or more, the first
+  // no longer) → without the spaces; 1 2 is two numbers, and said ((2.2.1, NT-1): it was 12 without a word)
+  function joinDigits(t, what) {
+    return String(t).replace(/\d+(?:[ \u00a0\u2009\u202f_']+\d+)+/g, (m) => {
+      const g = m.split(/[ \u00a0\u2009\u202f_']+/), n = g[1].length;
+      if (n < 3 || g[0].length > n || g.slice(1).some((x) => x.length !== n)) throw SetErr('t.not-a-number.4172e2', '{0}: not a number: {1}', '{0}：数として読めません：{1}', what, clipT(m, 16));
+      return g.join('');
+    });
+  }
   // the parts of a list of numbers. ((2.2.1, UI-1) 1,000 2,000 was 1, 0, 2, 0 without a word: a number written with its thousands is told from a
   // separator when another space or line parts the list, or a group starts with 0; then what to type is said)
   function numParts(raw, sep) {
@@ -5876,7 +5885,7 @@
     return p;
   }
   window.QIT.h = { A: () => A, T, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, oneLine, svg, num, keep, kept,
-    toolPanel, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, numParts, numList, exampleOf,
+    toolPanel, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, numParts, joinDigits, numList, exampleOf,
     show, showN, form, modeTool, EXT };
 
   window.QIT.calc = function (kind, expr, api, dry) {
