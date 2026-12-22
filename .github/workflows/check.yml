@@ -8,8 +8,17 @@
 # setting that blocks actions not pinned by SHA is done with the owner.
 name: check
 
+# (2.2.1, the reviewer 12-22 10:2x: five branches at once waited up to 15 minutes for a runner, and a push of only a record ran everything
+# again and cancelled the run of the code before it) not for a push that changes only records (Markdown under handoff/, ui-review/); the
+# generated lists of handoff/refactor/ are checked, so a change there runs. The branch is integrated when the run of its last commit with
+# code passed and only records came after it.
 on:
   push:
+    paths:
+      - '**'
+      - '!handoff/**/*.md'
+      - '!ui-review/**'
+      - 'handoff/refactor/**'
   pull_request:
 
 permissions:

@@ -668,8 +668,9 @@
   }
   function updateArgHint() {
     if (!ahEl) return;
-    const cx = S.arg_hints === false || CF.id || histSel ? null : argContext();
-    const F = cx ? ARG_FUNCS(S.angle) : null;
+    const { arg_hints: hints, angle } = S;
+    const cx = hints === false || CF.id || histSel ? null : argContext();
+    const F = cx ? ARG_FUNCS(angle) : null;
     const key = cx ? (own(F, cx.name) ? cx.name : own(ARG_ALIAS, cx.name) ? ARG_ALIAS[cx.name] : '') : '';
     const id = cx ? cx.name + '@' + cx.open : '';
     if (ahHidden && id !== ahHidden) ahHidden = ''; // (closed for that call only: once the caret leaves it, it shows again)

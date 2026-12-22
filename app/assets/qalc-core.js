@@ -4,8 +4,6 @@
 var core = window.QalcCore = window.QalcCore || {};
 // ---- core/src/async.ts
 core.async = (function () {
-// QCalc core: the states of waiting (R3). latest: only the newest request of a lane lives; once: a file loaded once for all who ask.
-/** ((2.2.1, K3) The lanes: each way of the page that waits and then writes (tests/refactor/async-lanes.cjs). */
 const LANES = Object.freeze({
     field: 'the input field: each change of its text',
     preview: 'the live answer (= makes it old too)',
@@ -45,10 +43,6 @@ const LANES = Object.freeze({
     practice: 'the practice problems',
     cardExample: 'the example of a tool card'
 });
-/**
- * A counter of generations of one lane of LANES (another name: a TypeError). next() makes the requests before it old; end(g) makes g old
- * too when it is the newest; now() is the newest generation, for a request that takes it when it starts and checks it later.
- */
 function latest(lane) {
     if (!Object.prototype.hasOwnProperty.call(LANES, lane))
         throw new TypeError('QalcCore.async.latest: "' + String(lane) + '" is not a lane of LANES');
@@ -61,7 +55,6 @@ function latest(lane) {
         now() { return g; }
     });
 }
-/** ((2.2.1, K3) Each change of el.value through the property is a generation of gen (typing: the page counts "input"). */
 function countValue(el, gen) {
     let proto = Object.getPrototypeOf(el), d;
     while (proto !== null && (d = Object.getOwnPropertyDescriptor(proto, 'value')) === undefined)
@@ -80,10 +73,6 @@ function countValue(el, gen) {
             gen.next(); }
     });
 }
-/**
- * The load of something once: the function given is called at the first ask and its promise shared by every ask after it; when it
- * fails (rejects, or throws as it starts), the failure goes to those who asked, and the next ask calls it again.
- */
 function once(load) {
     let p = null;
     return () => {
@@ -106,14 +95,9 @@ return Object.freeze({ LANES, latest, countValue, once });
 })();
 // ---- core/src/clock.ts
 core.clock = (function () {
-// QCalc core: the time, given from outside (R5, refactor-design.md version 7 §4: Clock). The page reads the time only through a clock
-// (app.js: clock.now(), clock.date()), so that a test gives it a clock of its own (fixed, or moved by hand) and the dates, the times of
-// the history and the waits come out the same at every run. The clock of the phone is system().
-/** The clock of the phone (Date.now(), new Date()). */
 function system() {
     return Object.freeze({ now: () => Date.now(), date: () => new Date() });
 }
-/** A clock for tests: it says ms until it is moved (by(step)) or set (to(t)). A TypeError when ms is not a whole number. */
 function fixed(ms) {
     if (!Number.isSafeInteger(ms))
         throw new TypeError('clock: a whole number of ms');
@@ -127,10 +111,6 @@ function fixed(ms) {
             throw new TypeError('clock: a whole number of ms'); t = x; }
     });
 }
-/**
- * ((2.2.1, the review of 12-21 18:26, K10) the day of a date on the user's own calendar (the zone of the phone), as YYYY-MM-DD: "today" is
- * this of clock.date(). toISOString().slice(0, 10) is the day in UTC: before 9:00 in Tokyo, yesterday; after 19:00 in Lima, tomorrow.
- */
 function localDay(d) {
     const z = (n, w) => String(n).padStart(w, '0');
     return z(d.getFullYear(), 4) + '-' + z(d.getMonth() + 1, 2) + '-' + z(d.getDate(), 2);
@@ -139,18 +119,7 @@ return Object.freeze({ system, fixed, localDay });
 })();
 // ---- core/src/codec.ts
 core.codec = (function () {
-// QCalc core: the forms the page saves and reads, each a pair (R2, refactor-design.md version 7 §4.3: Codec and SafeStore). A form
-// says how a value is written (encode), how a text is read back (decode) and what of a value the file promises to keep (key: one text
-// for each item, compared as texts, never as JavaScript numbers). Two rules for every form, here once:
-//   saveChecked: a text is given to be saved only when it reads back to the same keys (the J6-03 of ChatGPT's sixth review, for all);
-//   restoreSafely: a text is taken only when the whole of it was read (H01, H02): a decode that throws or says no gives nothing.
-// The forms themselves (the history's CSV, the backup's JSON …) are made by the page and registered with it; the core holds the rules.
 const msg = (e) => (e && typeof e === 'object' && 'message' in e ? String(e.message) : String(e));
-/**
- * The text of value in the form c, only when it reads back to the same keys: encode, decode, then the keys of both compared one by one
- * (the same count, each the same text). Anything else is not saved: an encode or a decode that throws or says no, a different count, or
- * the first item that differs.
- */
 function saveChecked(c, value) {
     let text;
     try {
@@ -179,7 +148,6 @@ function saveChecked(c, value) {
             return { ok: false, why: 'differs', at: i, detail: 'item ' + i };
     return { ok: true, text };
 }
-/** The value of text in the form c, only when all of it was read: a decode that throws, says no or gives nothing gives { ok: false }. */
 function restoreSafely(c, text) {
     if (typeof text !== 'string')
         return { ok: false, why: 'not a text' };
@@ -196,7 +164,6 @@ function restoreSafely(c, text) {
         return { ok: false, why: typeof d.why === 'string' && d.why ? d.why : 'not read' };
     return d;
 }
-/** A register of the forms of the page by name: a form is registered once (a second form of the same name is an error). */
 function registry() {
     const all = new Map();
     return Object.freeze({
@@ -218,18 +185,11 @@ return Object.freeze({ saveChecked, restoreSafely, registry });
 })();
 // ---- core/src/engine.ts
 core.engine = (function () {
-// QCalc core: the gate of the answers of the engine (R3, refactor-design.md version 7 §4: EngineGate; core/src/engine.ts, window.QalcCore.engine: a name of a module is one word for the build). What goes to the engine is text
-// only, and an answer whose digits may be lost (an interval "a±b", ≈ 0, fewer digits than asked) is worked out again with more digits,
-// 4 × P + 20 at a time, at most 3 times, within the time limit (fix/interval-answer of 2.1.0, written once here). The engine is given
-// to the gate (ask), so that the tests give it a false one (one that loses digits, is slow, stops, throws: ENG-FAKE). The texts of the
-// answers are read with BigInt: no JavaScript Number for a value (the exponents of the texts are counts within ±4000 here).
-// a number "a±b" in a text: its sign, a, a's exponent, b, b's exponent (the number never from inside a run of digits: 2.2.0)
 const PM_NUM = /([−-]?)((?<!\d)\d+(?:\.\d+)?)(?:E([−+-]?\d+))?±(\d+(?:\.\d+)?)(?:E([−+-]?\d+))?/g;
 const parts = (m, e) => {
     const [i, f = ''] = m.split('.');
-    return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length }; // num-ok: count (an exponent of an answer of the engine)
+    return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length };
 };
-// v (in units of 10^x) rounded to units of 10^p, half away from 0
 const roundTo = (v, p, x) => {
     const k = p - x;
     if (k <= 0)
@@ -237,10 +197,6 @@ const roundTo = (v, p, x) => {
     const q = 10n ** BigInt(k), h = q / 2n;
     return v >= 0n ? (v + h) / q : -((-v + h) / q);
 };
-/**
- * Each "a±b" of a text as the digits of it that are right (those where a − b and a + b round the same), written with a's exponent; a
- * "±0" or one whose two parts are too far apart (more than 4000 places) loses its "±…". (Moved as it was from settlePM of app.js.)
- */
 function settlePM(text) {
     return String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
         try {
@@ -263,7 +219,7 @@ function settlePM(text) {
                 p = top;
                 got = roundTo(a, p, x);
             }
-            const E = ae ? Number(String(ae).replace('−', '-')) : 0, q = p - E; // num-ok: count (the exponent of a)
+            const E = ae ? Number(String(ae).replace('−', '-')) : 0, q = p - E;
             const neg = got < 0n, s0 = (neg ? -got : got).toString();
             let s;
             if (q >= 0)
@@ -279,10 +235,6 @@ function settlePM(text) {
         }
     });
 }
-/**
- * The significant digits right in each "a±b" of a text, the fewest of them: 0 when one has none ("−1.1E37±2.2E37", "0±2048"),
- * Infinity for "±0" or a text with none (a count, compared with the digits asked). (Moved as it was from pmRight of app.js.)
- */
 function pmRight(text) {
     let least = Infinity;
     String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
@@ -312,12 +264,6 @@ function pmRight(text) {
     });
     return least;
 }
-/**
- * (fix/hist-table-220, HT-1: the reviewer's review of the history table, 12-20) Whether an answer made from approximate values that the page
- * gave the engine ("#1" of an approximate line, as "a±b") has no digit to show: an "a±b" whose a is not 0 and of which no digit is right
- * (pmRight 0: "3.5±3.5", the interval [0, 7] of #1 × 1E30 mod 7), or an interval the engine wrote as "interval(lo, hi)". Until then such an
- * answer was shown as a's first digit ("≈ 4"; the answer is 2). "0±b" is not lost (≈ 0, as #1 − #1 of an approximate line).
- */
 function pmLost(text) {
     const t = String(text);
     if (/(^|[^\p{L}\p{N}_])interval\s*\(/u.test(t))
@@ -330,11 +276,6 @@ function pmLost(text) {
     });
     return lost;
 }
-/**
- * The answer worked out again with more digits: 4 × P + 20 at a time (not above max), at most 3 times, while more than 200 ms are left
- * and the request is not stopped. Gives what was found (or null), the digits of the last try (P) and whether the time ran out.
- * (The loop of settleLoss of app.js, moved as it was.)
- */
 async function raiseDigits(o) {
     let P = o.prec, found = null, zeros = 0, timedOut = false;
     for (let i = 0; i < 3 && !found; i++) {
@@ -363,13 +304,6 @@ async function raiseDigits(o) {
     }
     return { found, P, timedOut };
 }
-/**
- * The answer of a tool's question as the gate takes it: none when the reply failed, timed out, said an error or gave nothing; an answer
- * with an interval "a±b" (the engine could not make all the digits asked certain) as the digits of it that are right (settlePM), or none
- * when fewer than want significant digits are right (pmRight), as the answers of the calculator are taken (lossKind of app.js: "settle"
- * or "interval"); else the text as it is. want: the digits asked of the engine. Until then a tool took "1.23±0.05" as an expression or
- * as no number at all, and an answer that came with an error as an answer.
- */
 function toolAnswer(r, want) {
     if (!r || !r.ok)
         return { ok: false, why: 'failed' };
@@ -386,24 +320,13 @@ function toolAnswer(r, want) {
         return { ok: false, why: 'interval' };
     return { ok: true, text: settlePM(t), approx: true };
 }
-/** ((2.2.0, QRF-41) the longest right side of a definition, in characters: the engine's MAX_DEF_INPUT (bridge/qalc-engine.cc, SAN-01),
- * the same number as the page's MAX_INPUT */
 const MAX_DEF_INPUT = 20000;
-/**
- * ((2.2.0, ChatGPT's review of 12-20, QRF-41) the length of the right side of a definition the engine makes when it works out expr, in
- * characters (code points, as the engine's utf8_chars counts them: the limit of define_var and define_func, MAX_DEF_INPUT): "name := body",
- * "name(args) := body", "name = body" (a name alone on the left: the engine defines it) and every "save(body, …)" in the expression (the
- * engine works out 1 + save(5, "s9") as 6 and defines s9; two save(…) define two): the longest of them. -1 for an expression that defines
- * nothing ("x^2 = 4", "a == b", "ans = 5", "mysave(…)", "save" in quotes). Until then a definition on = had no limit of length: the page
- * and the engine checked only "Save variable" and "Save function"; ((12-20 11:1x) and first only a save(…) at the start was seen)
- */
 function definitionLength(expr) {
     const t = String(expr).trim();
     let longest = -1;
     const m = /^([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(t);
     if (m && !/^ans\d?$/.test(m[1]))
         longest = Array.from(t.slice(m[0].length).trim()).length;
-    // every save( outside quotes, not the end of a longer name
     let quote = '';
     for (let i = 0; i < t.length; i++) {
         const c = t[i];
@@ -427,30 +350,13 @@ function definitionLength(expr) {
     }
     return longest;
 }
-/**
- * ((2.2.1, the whole review of 12-21, WW-3) whether working out expr would change something in the engine, as the graphs must not: the
- * engine's plot and plot3d work out what they are given without the check of the calc preview (deferred), so that a line of a graph
- * with a definition ran it (zv := x^2 drawn: zv was 99.55…; x + save(7, "zq"): zq was 7). True for a definition (definitionLength ≥ 0),
- * a := anywhere outside quotes, and a call of a function that the engine counts as changing something (changes_something in
- * bridge/qalc-engine.cc: save, export, command, register, stack, plot), also after a number (2save(1, "a") is 2 × save(…) and defines a).
- * Text in closed quotes is not read. A line y = f(x) is sent as f(x) and an equation as the difference of its sides: neither is caught
- */
 function changesSomething(expr) {
     const t = String(expr).replace(/"[^"]*"|'[^']*'/g, '""');
     return definitionLength(expr) >= 0 || /:=/.test(t) || /(?<![\p{L}_])(?:save|export|command|register|stack|plot)\s*\(/u.test(t);
 }
-/**
- * ((2.2.1, stage 1 of the refactoring, K2) whether an expression may be worked out on its own, not after "=": the opposite of
- * changesSomething. The one test of the page for what it works out by itself (a line worked out again for #n, the values of the notes and
- * the history, the lines and ranges of the graphs); "=" and the screen of definitions ask with Bridge.commit instead
- */
 function isAutoSafe(expr) {
     return !changesSomething(expr);
 }
-// ((2.2.1, the whole review of 12-21, WW-4) defCache and clearDefCaches, the registry of the kept answers emptied on a change of a definition,
-// were replaced by stage 3 (K4) with the page's Bridge.fresh (core/src/fresh.ts: derivedCache, emptied by the version of the definitions)
-// the characters of the first argument of a call, from just after its "(": up to the first comma outside quotes and brackets; -1 when the
-// call ends before one
 function firstArgLength(rest) {
     let depth = 0, quote = '';
     for (let i = 0; i < rest.length; i++) {
@@ -478,9 +384,6 @@ return Object.freeze({ settlePM, pmRight, pmLost, raiseDigits, toolAnswer, MAX_D
 })();
 // ---- core/src/fresh.ts
 core.fresh = (function () {
-/** What the samples of a graph depend on (WW-5, I4-01): the definitions, and the settings that change the values sampled (the angle unit:
- * sin(x) in degrees; complex numbers: which values are real; units). The digits, the notation, fractions and the base shown change only
- * how an answer is written. */
 const SAMPLES = Object.freeze({ defs: true, settings: Object.freeze(['angle', 'complex', 'units']) });
 const PICK = {
     angle: (s) => s.angle,
@@ -492,7 +395,6 @@ const PICK = {
     fraction: (s) => s.display.fraction
 };
 const known = (f) => Object.prototype.hasOwnProperty.call(PICK, f);
-/** The settings named, read from s, as one text (the same settings give the same text). A name that is not a setting: TypeError. */
 function settingsKey(fields, s) {
     return JSON.stringify(fields.map((f) => {
         if (!known(f))
@@ -500,7 +402,6 @@ function settingsKey(fields, s) {
         return [f, PICK[f](s)];
     }));
 }
-// a Map whose entries belong to one stamp: read, written or counted under another one, it is emptied first
 class Derived extends Map {
     constructor(now) {
         super();
@@ -534,7 +435,6 @@ function checkDeps(what, deps) {
         if (!known(f))
             throw new TypeError(what + ': "' + String(f) + '" is not a setting');
 }
-/** The freshness of one page (app.js makes one at its start; each page of the tests its own). */
 function scope() {
     let defs = 0, now = null;
     const registry = new Map();
@@ -577,10 +477,6 @@ return Object.freeze({ SAMPLES, settingsKey, scope });
 })();
 // ---- core/src/numbers.ts
 core.numbers = (function () {
-// QCalc core: reading the number boxes of the tools, and exact decimals and fractions (refactor/pilot-price-split, 12-15).
-// Moved out of app.js as they were (exactDec, roundExact, unitsValue, decOf; boxNum, exprNum and exprIn went to legacy.ts, which D-060 and D-061 removed): the number format passed in
-// (the core does not read the settings of the page). Erasable TypeScript only; no ?., ??, # (the syntax level of app.js, D-046 (2)).
-/** n / d as a Fraction, its denominator above 0 (a minus sign moved to n); a RangeError for a denominator of 0, a TypeError when not BigInts. */
 function frac(n, d) {
     if (typeof n !== 'bigint' || typeof d !== 'bigint')
         throw new TypeError('frac: two BigInts, not ' + typeof n + ' and ' + typeof d);
@@ -588,7 +484,6 @@ function frac(n, d) {
         throw new RangeError('frac: a denominator of 0');
     return (d < 0n ? [-n, -d] : [n, d]);
 }
-/** m × 10^e as a Dec; a TypeError when m is not a BigInt, a RangeError when e is not a whole number or the value is beyond LIMITS. */
 function dec(m, e) {
     if (typeof m !== 'bigint')
         throw new TypeError('dec: m must be a BigInt, not ' + typeof m);
@@ -598,17 +493,8 @@ function dec(m, e) {
         throw new RangeError('dec: beyond the limits of a decimal (LIMITS)');
     return { m, e };
 }
-// (the functions of this file make their results with mk: m is a BigInt and e a whole number by how they are worked out)
 const mk = (m, e) => ({ m, e });
-// ((ChatGPT's reviews of 12-15: QRF-05, and QRF-21, QRF-23 of the final review) the limits, apart for what is typed and what is worked
-// out. A box takes a number of at most LIMITS.input (200,000) significant digits, the most QCalc works with (readAmount: "bad", why
-// "size"). The decimals the core reads, makes and compares (dec, exactDec, decOf, parseDec, so decEq) keep one rule, with room for the
-// answers of such inputs (a price of 200,000 nines with 10 % of tax has 200,001 digits; a product of two inputs 400,000): at most
-// LIMITS.digits significant digits, and the exponent of the last digit (and of the last significant one) within ±LIMITS.exponent. Beyond
-// it a text is not a number (null) and dec throws: a power of ten made from "1e999999999" would take minutes and the memory of the phone.
-// (The arithmetic itself, decAdd, decMul and the fractions of shop.ts, has no limit of its own: its size comes from its inputs.)
 const LIMITS = Object.freeze({ input: 200000, digits: 1000000, exponent: 1000000 });
-// the span of the significant digits of digits (a text of digits): [a, b), without the zeros in front and at the end
 function sigSpan(digits) {
     let a = 0, b = digits.length;
     while (a < b && digits.charCodeAt(a) === 48)
@@ -617,24 +503,19 @@ function sigSpan(digits) {
         b--;
     return [a, b];
 }
-// whether the decimal of digits (|m| as written, zeros included) × 10^e is within the limits of a value (above): the text itself at most
-// LIMITS.digits + LIMITS.exponent long, its significant digits at most LIMITS.digits, the exponent of its last digit and of its last
-// significant digit within ±LIMITS.exponent
 function valueWithin(digits, e) {
     if (!Number.isSafeInteger(e) || digits.length > LIMITS.digits + LIMITS.exponent)
         return false;
     const [a, b] = sigSpan(digits);
     return b - a <= LIMITS.digits && Math.abs(e) <= LIMITS.exponent && Math.abs(e + (digits.length - b)) <= LIMITS.exponent;
 }
-// an exponent written in a text ("+12", "-007") as a number, or NaN when it has more than 7 digits (it is then beyond LIMITS.exponent)
 function expOf(t) {
     if (!t)
         return 0;
-    return t.replace(/^[+-]/, '').replace(/^0+/, '').length > 7 ? Number.NaN : parseInt(t, 10); // num-ok: count (7 digits at most)
+    return t.replace(/^[+-]/, '').replace(/^0+/, '').length > 7 ? Number.NaN : parseInt(t, 10);
 }
 const FULL_DIGITS = /[０-９]/g;
 const halfWidth = (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0);
-/** A number (or its text) as the exact fraction of its shortest decimal: 19.99 is 1999/100; null when it is not such a decimal. */
 function exactDec(v) {
     const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(v));
     if (!m)
@@ -649,10 +530,6 @@ function exactDec(v) {
         d *= 10n ** BigInt(-x);
     return frac(m[1] ? -n : n, d);
 }
-/**
- * n / d in units u rounded as the engine's floor (down), ceil (up) and round (near: half away from 0). ((QRF-06) a RangeError when the
- * unit is not a decimal above 0, the rounding is not one of the three, or f is not a fraction made by frac: never a guess.)
- */
 function roundExact(f, mode, u) {
     const U = exactDec(u);
     if (!U || U[0] <= 0n)
@@ -668,7 +545,6 @@ function roundExact(f, mode, u) {
         r = -r;
     return { r };
 }
-/** A number of a box as the decimal it was typed as ({ m, e }: m × 10^e), or null. */
 function decOf(x) {
     const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/.exec(String(x));
     if (!m)
@@ -678,12 +554,9 @@ function decOf(x) {
         return null;
     return mk(BigInt(m[1] + m[2] + f), e);
 }
-/** The shortest text of m × 10^e in the engine's form: "1500", "14.6", "-0.05", "0". */
 function decText(d) {
     if (d.m === 0n)
         return '0';
-    // ((ChatGPT's 2.1.1 review of 12-15, QRF-29) the zeros at the end taken off the text at once, as many as there are decimals (one at a
-    // time with BigInt took the square: 200,000 of them 24 s)
     const neg = d.m < 0n, all = d.m.toString().replace(/^-/, ''), [, b] = sigSpan(all), cut = d.e < 0 ? Math.min(all.length - b, -d.e) : 0;
     const s = all.slice(0, all.length - cut), e = d.e + cut;
     if (e >= 0)
@@ -695,18 +568,9 @@ const alignDec = (a, b) => {
     const e = Math.min(a.e, b.e);
     return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e];
 };
-/** a + b, exactly. */
 function decAdd(a, b) { const [x, y, e] = alignDec(a, b); return mk(x + y, e); }
-/** a × b, exactly. */
 function decMul(a, b) { return mk(a.m * b.m, a.e + b.e); }
-/** −1, 0 or 1 as a is below, equal to or above b. */
 function decCmp(a, b) { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
-/**
- * ((2.2.0, D-060【３】: the tools' values worked out in decimal) a / b written with n decimals, cut towards 0, and a last digit 1 after
- * them when something is left over ("0.33333…3" + "1"): rounded to fewer decimals or significant digits (roundDigits of the page, down,
- * up or half), it gives the exact rounding of a / b, as QC.num.decDivText does for a whole b. A RangeError for b = 0 or n not a whole
- * number from 0 (never a guess).
- */
 function decQuotText(a, b, n) {
     if (b.m === 0n)
         throw new RangeError('decQuotText: a division by 0');
@@ -714,7 +578,7 @@ function decQuotText(a, b, n) {
         throw new RangeError('decQuotText: n must be a whole number from 0, not ' + String(n));
     const neg = (a.m < 0n) !== (b.m < 0n);
     let num = a.m < 0n ? -a.m : a.m, den = b.m < 0n ? -b.m : b.m;
-    const k = a.e - b.e + n; // (num × 10^k / den is the quotient × 10^n)
+    const k = a.e - b.e + n;
     if (k >= 0)
         num *= 10n ** BigInt(k);
     else
@@ -723,10 +587,6 @@ function decQuotText(a, b, n) {
     const t = n ? q.slice(0, q.length - n) + '.' + q.slice(q.length - n) + (left ? '1' : '') : q + (left ? '.1' : '');
     return (neg && (left || /[1-9]/.test(q)) ? '-' : '') + t;
 }
-// a plain number in the number format: groups of three only before the decimal sign, with the format's separator or with spaces
-// (1 500, the format "space"); returns its decimal, or null. ((QRF-24) a space is one of the spaces of Unicode (Zs: the space, the no-break
-// and narrow no-break spaces, the thin spaces, the ideographic space): a tab, a new line or another control is not, and "1<tab>500" is not
-// a number; until then \s took them too)
 function plainDec(s, nf) {
     const dec = nf.dec === ',' ? ',' : '.', grp = nf.dec === ',' ? '.' : ',', at = s.indexOf(dec);
     let ip = at < 0 ? s : s.slice(0, at);
@@ -749,33 +609,18 @@ function plainDec(s, nf) {
     return decOf(t.replace(/^(-?)\./, '$10.'));
 }
 const POLICY = Object.freeze({
-    /** a sum of money: 1500, 1500円, 1億2000万 */
     money: Object.freeze({ percent: false, bigWords: true, currency: true, shares: false }),
-    /** a rate in %: 10, 10%, 3割 */
     rate: Object.freeze({ percent: true, bigWords: false, currency: false, shares: false }),
-    /** a count: 3, 1.5万 */
     count: Object.freeze({ percent: false, bigWords: true, currency: false, shares: false }),
-    /** (2.2.0, refactor/field-policy) shares or a trading unit: 100, 100株, 100 shares, 1万株 */
     shares: Object.freeze({ percent: false, bigWords: true, currency: false, shares: true }),
-    /** (2.2.0, refactor/field-policy) a fee: an amount (500, 500円) or a share of the trade (0.1%, 1割) */
     fee: Object.freeze({ percent: true, bigWords: true, currency: true, shares: false }),
-    /** (2.2.0, refactor/field-policy) a value of the statistics' table: a number, 3万, 1500円, 100株; not a % */
     data: Object.freeze({ percent: false, bigWords: true, currency: true, shares: true }),
-    /** everything a box can hold (what the old boxNum read): the default */
     any: Object.freeze({ percent: true, bigWords: true, currency: true, shares: true })
 });
-/**
- * A number typed in a box, read in three answers (D-043): empty, a number, or not a number (never taken as empty). It reads what
- * the old boxNum read (the number format, %, 割 as tenths, 億・万・千, 円 and the words of shares, full-width digits, the minus signs), with
- * two differences: every digit is kept (no JavaScript Number: 12345678901234567 stays so, 3.33割 is 33.3), and a space between digits
- * is only the separator of groups of three (1 500); "2 3" is two numbers, not 23. Spaces next to a word or a sign are dropped (1500 円).
- */
 function readAmount(text, nf, policy = POLICY.any) {
     let s = String(text == null ? '' : text).replace(/[，]/g, ',').replace(/[．]/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').trim();
     if (!s)
         return { kind: 'empty' };
-    // ((QRF-05, QRF-21) more than LIMITS.input (200,000) significant digits typed: not read (200,000 are); the digits written, zeros
-    // included, at most twice that (0.000…1 with 200,000 digits written out is read)
     const all = s.replace(/\D/g, ''), [a0, b0] = sigSpan(all);
     if (b0 - a0 > LIMITS.input || all.length > 2 * LIMITS.input)
         return { kind: 'bad', why: 'size' };
@@ -817,10 +662,6 @@ function readAmount(text, nf, policy = POLICY.any) {
     }
     return { kind: 'num', dec: decText(mk(v.m, v.e + shift)) };
 }
-/**
- * (2.2.1 stage 4a: statPlain of the page, moved) a cell of a table of data as the decimal typed: '' empty, null not a number. readAmount
- * with POLICY.data; the decimal as typed (1.500, −0) when it is one, else the value read (3万); else a number with an exponent.
- */
 function readCell(t, nf) {
     const s = String(t || '').trim();
     if (!s)
@@ -832,14 +673,10 @@ function readCell(t, nf) {
         const typed = ip.split(sign === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
         return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && decEq(typed, r.dec) ? typed : r.dec;
     }
-    // ((§4) a power of ten written as the table copy reads it: 1.5 × 10⁵, 4.2E7 → 1.5E+5, 4.2E+7)
     const m = s.replace(/[−–]/g, '-'), e = writtenPowers(nf.dec === ',' ? m.replace(',', '.') : m);
     return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
 }
-// ---- (2.2.1 stage 4, §4 of ChatGPT's plan, K7) a number as an answer or a table writes it, read one way by the table copy (sheetNumber),
-// the CSV's column of numbers (plainNumber) and the statistics (readCell): until then two copies of the same regular expressions
 const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-/** The powers of ten of t written E-3 / E+5: × 10^−3, × 10³, × 10⁻³ (not × 100: a product), and E3, E−3 with a sign; − as -. */
 function writtenPowers(t) {
     return String(t)
         .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g, (m, plain, sup) => {
@@ -849,15 +686,11 @@ function writtenPowers(t) {
         .replace(/(\d)E([−+-]?)(\d+)/g, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d)
         .replace(/−/g, '-');
 }
-/** t as one number in the engine's form (-1.5, 1.0E+5), or null: a unit, a text, another base (0x10), a product. */
 function writtenNumber(t) {
     const s = writtenPowers(String(t == null ? '' : t).replace(/[\u202f\u2009]/g, '').trim());
     return /^-?\d+(?:\.\d+)?(?:E[+-]\d+)?$/.test(s) ? s : null;
 }
-/** A decimal of the engine's form written for an expression ("−1.5"). */
 function exprText(dec) { return dec.replace('-', '−'); }
-// ---- (fix/pilot-price-split-reading, ChatGPT's review of 12-15, QRF-01, QRF-02) exact comparisons and the groups of long numbers
-/** A decimal written in the engine's form or as roundDigits writes it ("1648", "-0.05", "1.25E-7", "3e21"), or null. */
 function parseDec(t) {
     const m = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(String(t).trim());
     if (!m)
@@ -867,12 +700,10 @@ function parseDec(t) {
         return null;
     return mk(BigInt((m[1] === '-' ? '-' : '') + m[2] + f), e);
 }
-/** Whether two decimal texts are the same number (1648 and 1648.00; 1.6E3 and 1600), exactly; false when one is not a decimal. */
 function decEq(a, b) {
     const x = parseDec(a), y = parseDec(b);
     return !!x && !!y && decCmp(x, y) === 0;
 }
-/** The digits of a whole part in groups of three with sep, in linear time (the regular expression with a look-ahead takes the square). */
 function groupThree(digits, sep) {
     if (!sep || digits.length <= 3)
         return digits;
@@ -881,15 +712,6 @@ function groupThree(digits, sep) {
         parts.push(digits.slice(k, k + 3));
     return parts.join(sep);
 }
-/**
- * Whether value (a decimal of the engine's form) is the answer shown (a decimal, perhaps "1.4E24") within its rounding, worked out
- * exactly. The unit is that of the last digit shown (an integer shown with fewer significant digits ends in zeros: 1600 of 1648 has
- * units of 100). how: to the nearest (the default), the value within half a unit; down (toward 0), the value as large as the number
- * shown or larger in size, by less than a unit; up (away from 0), as large or smaller in size, by less than a unit ((fix/result-rounding,
- * QRF-30) the digits chosen may round down or up: until then only the nearest was taken, and a value kept so was dropped when read
- * back). The rule of histValueFits (app.js) without JavaScript numbers, so without its slack: a value of 200,001 digits is compared digit
- * by digit, and one a last digit apart from an answer shown in full is not taken. False when either is not a decimal.
- */
 function fitsShown(value, shown, how = 'near') {
     const v = parseDec(value), m = /^-?(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(shown), r = m ? parseDec(shown) : null;
     if (!v || !m || !r)
@@ -900,7 +722,6 @@ function fitsShown(value, shown, how = 'near') {
         const d = decAdd(v, mk(-r.m, r.e)), ad = d.m < 0n ? mk(-d.m, d.e) : d;
         return decCmp(decMul(ad, mk(2n, 0)), unit) <= 0;
     }
-    // (down and up: the sizes compared, and the signs the same unless the number shown is 0)
     if (r.m !== 0n && (v.m < 0n) !== (r.m < 0n))
         return false;
     const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;
@@ -911,21 +732,9 @@ return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, 
 })();
 // ---- core/src/history.ts
 core.history = (function () {
-// QCalc core: a line of the history (R1, refactor-design.md version 7 §6.1: "HistoryRow の型と版"). The page keeps its lines in the
-// store under qalc.history (an array of these objects, written as JSON), numbered by qalc.histno. This file gives the type of a line
-// (every part the page writes, from 1.10.0 to 2.2.0, with the version that added it) and the check of a line read back (checkRow,
-// moved as it was from histLineCheck of app.js, 2.0.0 0-A-1). R2 builds HistoryStore and the codecs of the history on it.
-//
-// The version of the form: FORMAT.history. A line has no version of its own (none was written before 2.2.0), so the version is that
-// of the form these types describe; a later change of the form adds a version and the reading of the old one (R2, the codecs).
 var decEq = core.numbers.decEq;
-/** The largest number of a line (2.2.0, QRF-39): 9 digits, as "#n" and the CSV file read a number of a line (B-10 A05). */
 const MAX_LINE_NO = 999999999;
 const lineNoOk = (n) => Number.isSafeInteger(n) && n > 0 && n <= MAX_LINE_NO;
-/**
- * The numbers of the lines made unique (2.2.0, QRF-39): a number a line before has is taken away from the later ones, which then get new
- * ones (as a line without a number does). Changes the lines; true when one was changed.
- */
 function uniqueNumbers(rows) {
     const seen = new Set();
     let changed = false;
@@ -942,11 +751,6 @@ function uniqueNumbers(rows) {
     }
     return changed;
 }
-/**
- * The number for a new line (2.2.0, QRF-39), the last number given being `last`: last + 1 when no line has it; at MAX_LINE_NO (a history
- * of a billion lines, or a file or a backup that says so), or when a line has last + 1, the smallest number no line has: a number is
- * never on two lines.
- */
 function nextNumber(last, rows) {
     const used = new Set();
     for (const h of rows)
@@ -959,13 +763,9 @@ function nextNumber(last, rows) {
         k++;
     return k;
 }
-// ---- (2.2.1, stage 4, K8) the parts of a line in one table, and the lists made from it: EDIT_KEYS, the store's kinds, the file's columns
-// and key, lossOf, checkRow (until then a list each, and a part added to one was missed by the others: QRF-52 to QRF-78, A6, A1, A5).
-/** The columns of the history file (historyCsv writes them in this order; parseHistoryFile reads them by their headings). */
 const FILE_COLUMNS = Object.freeze(['date', 'expr', 'result', 'number', 'star', 'note', 'no', 'tool', 'kind', 'value', 'context']);
 const NEW = Object.freeze({ kind: 'engine', edit: 'new', file: 'none' });
 const f = (base) => Object.freeze(Object.assign({}, NEW, base));
-/** Every part of a line (HistoryRow): the edit's parts (EDIT_KEYS, unc among them for lossOf's order), then the parts kept. */
 const ROW_FIELDS = Object.freeze({
     expr: f({ file: 'expr' }),
     result: f({ file: 'result' }),
@@ -989,7 +789,6 @@ const ROW_FIELDS = Object.freeze({
     round: f({ kind: 'data', file: 'lost', why: 'the value and down or up are kept' }),
     formula: f({ kind: 'flag', file: 'kind' }),
     uses: f({ kind: 'data', file: 'lost', why: 'asked of the engine again (T2b)' }),
-    // ---- the parts a line keeps through an edit in place
     n: f({ kind: 'count', edit: 'keep', file: 'no', why: 'given once; a new one when read back' }),
     t: f({ kind: 'count', edit: 'keep', file: 'date', why: 'kept to the minute' }),
     ansAt: f({ kind: 'data', edit: 'keep', file: 'context', why: 'the edited line is worked out with them' }),
@@ -1003,18 +802,13 @@ const ROW_FIELDS = Object.freeze({
     state: f({ kind: 'data', edit: 'keep', file: 'lost', why: 'lost: the tool opens empty' }),
     mini: f({ kind: 'data', edit: 'keep', file: 'none', why: 'the small picture of a tool\'s answer: drawn again' })
 });
-/** The parts an edit in place takes away (putEntry, snapEntry). */
 const EDIT_KEYS = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].edit === 'new'));
-/** The kind of each part in the store (persist registers qalc.history with them). */
 const ROW_KINDS = Object.freeze(Object.keys(ROW_FIELDS).reduce((o, k) => { o[k] = ROW_FIELDS[k].kind; return o; }, {}));
-/** The parts a file's line has only while it is read (renumberRead takes them away). */
 const TRANSIENT = Object.freeze(['old', 'contextKnown', 'kindKnown', 'fileVal']);
-/** The columns compared before a file is written (saveChecked), with lossOf. */
 const FILE_KEY = Object.freeze(['tool', 'expr', 'result', 'star', 'note', 'no', 'value', 'context']);
 const LOSSES = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].loss).map((k) => ROW_FIELDS[k].loss));
 const CHECK_TEXT = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'text'));
 const CHECK_LIST = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'list'));
-/** What a history file cannot keep of a line that changes a value (K6; A5, A6, A11): unc, a base without its prefix, a cut answer. */
 function lossOf(h) {
     if (h.tool)
         return '';
@@ -1027,7 +821,6 @@ function lossOf(h) {
     };
     return LOSSES.map(one).join('|');
 }
-/** Whether a file's line is the line there of the same minute and expression (K6): answer, kind, value, memo, angle and ans. */
 function sameRow(there, file, shown) {
     if ((there.tool !== undefined) !== (file.tool !== undefined))
         return false;
@@ -1046,14 +839,7 @@ function sameRow(there, file, shown) {
         return false;
     return true;
 }
-/** The version of the forms of the core (2.2.0: the form of a history line as HistoryRow describes it). */
 const FORMAT = Object.freeze({ history: 1 });
-/**
- * The check of a line read back at the start (2.0.0, 0-A-1): 0 when it is left out, 1 kept as it is, 2 kept and set right in place.
- * A line that is not an object, or whose expression or answer is not a text (nor a finite number, made a text), is left out; the
- * other parts that should be texts and are not are taken away. A line of a tool of IT has no expression (set to '') and needs its
- * name, input and answer as texts. (Moved as it was from histLineCheck of app.js: it changes the line it is given.)
- */
 function checkRow(h) {
     if (!(h && typeof h === 'object' && !Array.isArray(h)))
         return 0;
@@ -1066,9 +852,6 @@ function checkRow(h) {
             fixed = true;
         }
     }
-    // ((2.2.0, QRF-39) the number of the line, before the line of a tool returns: a whole number from 1 to MAX_LINE_NO, else taken away (the
-    // line gets a new one). Until then a line of a tool kept any n ({ toString: 0 } stopped the start), and 2^53 was kept, given again
-    // to the next lines)
     if ('n' in r && !lineNoOk(r.n)) {
         delete r.n;
         fixed = true;
@@ -1081,7 +864,6 @@ function checkRow(h) {
     }
     if (typeof r.expr !== 'string' || !r.expr.trim() || typeof r.result !== 'string')
         return 0;
-    // ((2.2.1, K8) the parts the table checks: texts (input, tail, note) and lists (msgs))
     for (const k of CHECK_TEXT)
         if (k in r && typeof r[k] !== 'string') {
             delete r[k];
@@ -1098,13 +880,8 @@ return Object.freeze({ MAX_LINE_NO, uniqueNumbers, nextNumber, FILE_COLUMNS, ROW
 })();
 // ---- core/src/lex.ts
 core.lex = (function () {
-// QCalc core: the one reading of the words of an expression (2.2.1, K7). No Number for a value.
-// ((R2, T2) a name ends as libqalculate 5.13.2 reads it: Calculator::parseSigns (Calculator-parse.cc) makes ⁰…⁹ ⁺ ⁻ a power before
-// names are read (budget² is budget squared); ILLEGAL_IN_NAMES (Calculator.cc) ends one. Not followed here (T2b, test-lexkinds221): a word
-// the engine does not know is read as the known names in it (zqπ = zq × π), which needs its list of names. handoff/integration/fix-lex-superscript-221.md
 const NAME_START = /[\p{L}_]/u, NAME_PART = /[\p{L}\p{N}_]/u, SUPERSCRIPT = /[⁰¹²³⁴⁵⁶⁷⁸⁹]/u, DIGIT = /[0-9０-９]/, SPACE = /\s/u;
 const VALUE_END = /[\p{L}\p{N}_)\]'"′″]/u;
-// the end of a number at i (0x1F, .5, 1.5E+3)
 function numberEnd(s, i) {
     const base = /^0([xbo])/i.exec(s.slice(i, i + 2));
     if (base) {
@@ -1131,7 +908,6 @@ function numberEnd(s, i) {
     }
     return j;
 }
-/** A quote starts a text (to the same quote or the end), but after a value a unit (5'3", x'), as the engine. */
 function scan(s) {
     const t = String(s == null ? '' : s), out = [];
     let i = 0;
@@ -1181,14 +957,12 @@ function scan(s) {
     }
     return out;
 }
-/** s with each text as by (one space). */
 function outsideTexts(s, by = ' ') {
     const t = String(s == null ? '' : s);
     if (!/["']/.test(t))
         return t;
     return scan(t).map((k) => (k.k === 'text' ? by : t.slice(k.a, k.b))).join('');
 }
-/** f on each part outside the texts. */
 function mapOutsideTexts(s, f) {
     const t = String(s == null ? '' : s), out = [];
     if (!/["']/.test(t))
@@ -1205,12 +979,10 @@ function mapOutsideTexts(s, f) {
     out.push(f(part));
     return out.join('');
 }
-/** The name a line defines (x = 5, x := 5, f(x) := x^2; not ans), or null. */
 function defName(s) {
     const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(String(s == null ? '' : s));
     return m && !/^ans\d?$/.test(m[1]) ? m[1] : null;
 }
-/** The names outside the texts, once each (2budget: budget). */
 function namesIn(s) {
     const t = String(s == null ? '' : s), seen = [];
     for (const k of scan(t))
@@ -1221,7 +993,6 @@ function namesIn(s) {
         }
     return seen;
 }
-/** The #n outside the texts (digits, or '?'). */
 function refsIn(s) {
     const t = String(s == null ? '' : s), out = [];
     if (t.indexOf('#') < 0)
@@ -1231,7 +1002,6 @@ function refsIn(s) {
             out.push(t.slice(k.a + 1, k.b));
     return out;
 }
-/** ans … ans9 outside the texts: 1 … 9. */
 function ansIn(s) {
     const t = String(s == null ? '' : s), out = [];
     if (t.indexOf('ans') < 0)
@@ -1245,7 +1015,6 @@ function ansIn(s) {
     }
     return out;
 }
-/** s with each text replaced by a mark that no reading of an expression takes (private-use characters), and the way back. */
 function hideTexts(s) {
     const t = String(s == null ? '' : s), texts = [];
     if (!/["']/.test(t))
@@ -1253,21 +1022,15 @@ function hideTexts(s) {
     const text = scan(t).map((k) => (k.k === 'text' ? '\uE000' + String.fromCharCode(0xE100 + texts.push(t.slice(k.a, k.b)) - 1) : t.slice(k.a, k.b))).join('');
     return { text, back: (x) => String(x).replace(/\uE000([\uE100-\uF8FF])/g, (m, c) => texts[c.charCodeAt(0) - 0xE100]) };
 }
-/**
- * (K7) What the engine and Giac read apart: [written, the engine's reading, Giac's]. Asked of both 12-22 (the PC builds of K9): x => 2 is
- * x ≥ 2 for the engine, 3=>a a store for Giac; 5%3 is 5 % × 3 = 0.15 and −1 % 3 (mod 3); 'x'+1 a text + 1 and x+1. Giac is not asked.
- */
 const GIAC_APART = Object.freeze([
     [':=', 'a definition', 'a store'], ['=> =<', '≥ ≤', 'a store'], ['"', 'a text', 'a string'], ['%', 'per cent', 'modulo'],
     ['#', '#n, a comment', 'a comment'], ['to →', 'a conversion', 'other'], ['° ‰', 'units', 'other'], [';', 'an argument (decimal comma)', 'the end of a command'],
     ['\\', 'an unknown', 'other']
 ]);
-/** True when Giac is not to be asked for s: GIAC_APART, a text in quotes ('x' too: an unevaluated x for Giac; 5' is feet), a \ left. */
 function giacRefused(s) {
     const t = String(s == null ? '' : s).trim().replace(/\\([A-Za-z])(?![A-Za-z0-9_])/g, '$1'), g = t.replace(/\s+/g, '');
     return GIAC_APART.some(([w]) => w.split(' ').some((x) => (x === 'to' ? /\bto\b/.test(t) : g.indexOf(x) >= 0))) || scan(t).some((k) => k.k === 'text');
 }
-/** s with each ans … ans9 (a word of its own as the engine reads it, also ans² …: R2 of 12-22) given by f(n, word); texts in quotes kept. */
 function replaceAns(s, f) {
     const t = String(s == null ? '' : s);
     if (t.indexOf('ans') < 0)
@@ -1284,9 +1047,6 @@ function replaceAns(s, f) {
     }
     return out + t.slice(at);
 }
-// ---- ((2.2.1, T2b, the owner's decision of 12-22) what a kept line uses: this reading and the engine's ("uses", asked once when kept).
-// The engine reads a word it does not know as the known names in it (zqπ = zq × π, ansα = ans × α), which needs its list of names.
-/** The text the engine is asked about: a definition's right side, each #n as (1) (# begins a comment there). */
 function usesText(s) {
     let t = String(s == null ? '' : s);
     if (defName(t))
@@ -1301,7 +1061,6 @@ function usesText(s) {
         }
     return out + t.slice(at);
 }
-/** Both readings together; hidden: the ans the engine reads that the text does not show (no value can be put in the text for them). */
 function lineUses(s, kept) {
     const names = namesIn(s), ans = ansIn(s), hidden = [];
     const k = kept && typeof kept === 'object' ? kept : {};
@@ -1319,21 +1078,6 @@ return Object.freeze({ scan, outsideTexts, mapOutsideTexts, defName, namesIn, re
 })();
 // ---- core/src/persist.ts
 core.persist = (function () {
-// QCalc core: what the page saves, by its key (2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4; WW-2). Every key the page
-// writes is registered once, with its kind:
-//   flag   true or false
-//   count  a number (a count, a time)
-//   text   a text that is not a number or an expression typed by the user (a date, a name, a choice)
-//   data   a value the page keeps as it gives it: no number typed in it, or its numbers in the engine's form (the history, the memory)
-//   expr   an expression or a number typed by the user: kept in the engine's form with the number format it was typed in ({ kept: 1, nf,
-//          e }), read in the format of now (WW-2)
-//   table  a value with such texts at its paths (fields: "va", "rows.*.*", "*.eq"; * is every element or field): { kept: 1, nf, t }.
-//          own: the table keeps its number format itself (the tools' f, the statistics' fmt) and is kept as it is given
-// d (UP-1): the texts the engine's form does not give back as typed (Brot, Käse; 1.234,5), by path ('' for an expr): read as typed in the
-// same format. Words (words) are the same in the engine's form, and in every format.
-// A value kept before 2.2.1 (no "kept") is read as it was, in the format of now (0050 keeps it with that format at the start).
-// The keys: exact names, or patterns with * for one part between dots (qalc.tool.*); an exact name is looked up first, then the patterns
-// in their order.
 var LINE_KINDS = core.history.ROW_KINDS;
 const KINDS = ['flag', 'count', 'text', 'data', 'expr', 'table'];
 const PARTS = ['history', 'notes', 'settings', 'study'];
@@ -1341,7 +1085,6 @@ const ROW_KINDS = ['engine', 'text', 'flag', 'count', 'data'];
 const PART = /^[A-Za-z0-9_]+$/;
 const isKept = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && x.kept === 1 && typeof x.nf === 'string';
 const isObject = (x) => !!x && typeof x === 'object';
-// the texts at a path of v (parts of it: a name, or * for every element or field), changed by f(text, its place 'rows.0.1'); v is changed
 function mapPath(v, parts, f, at = '') {
     if (!parts.length)
         return typeof v === 'string' ? f(v, at.slice(1)) : v;
@@ -1355,11 +1098,6 @@ function mapPath(v, parts, f, at = '') {
     return o;
 }
 const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
-/**
- * The keys of a page and their kinds: { 'qalc.plot.exprs': 'expr', 'qalc.conv': { kind: 'table', fields: ['va'] }, … }. A name with a
- * part that is not letters, digits or _ (other than *), a kind not known, a table without fields or own, fields or own on another kind:
- * TypeError.
- */
 function registry(table) {
     const exact = new Map(), patterns = [];
     for (const key of Object.keys(table)) {
@@ -1381,7 +1119,7 @@ function registry(table) {
         if (e.words !== undefined && (!isObject(e.words) || !Object.keys(e.words).every((p) => (e.fields || []).indexOf(p) >= 0)))
             throw new TypeError('persist: the words of "' + key + '" need fields');
         for (const p of Object.keys(e.words || {}))
-            new RegExp(e.words[p], 'u'); // (a source that is not one throws here)
+            new RegExp(e.words[p], 'u');
         if (e.part !== undefined && e.part !== null && PARTS.indexOf(e.part) < 0)
             throw new TypeError('persist: "' + String(e.part) + '" of "' + key + '" is not a part');
         if (e.file !== undefined && (typeof e.file !== 'boolean' || !e.part))
@@ -1406,12 +1144,10 @@ function registry(table) {
                 return p.e;
         return null;
     };
-    // a text through f, but a note at its end ("// Mai, Juni": "//" is also the engine's whole division, 7,5 // 2,5)
     const through = (x, f) => {
         const at = x.search(/\/\/\s*\p{L}[^-\d()[\]{}=+*/^#−×÷]*$/u);
         return at < 0 ? f(x) : f(x.slice(0, at)) + x.slice(at);
     };
-    // v with the texts of e in the engine's form, and d
     const write = (e, v, form) => {
         let t = copy(v), some = false;
         const d = {};
@@ -1428,7 +1164,6 @@ function registry(table) {
         }
         return some ? { t, d } : { t };
     };
-    // and back in the format of now: as typed in the same format; in another, a text the same in both forms (words) as it is
     const read = (e, t, kept, form) => {
         const d = isObject(kept.d) ? kept.d : {};
         let out = copy(t);
@@ -1453,7 +1188,7 @@ function registry(table) {
             if (e.kind === 'text' || e.kind === 'expr')
                 return typeof v === 'string';
             if (e.kind === 'table')
-                return isObject(v) || typeof v === 'string' || v === null; // (a choice in place of the table: the 3D scale 'auto')
+                return isObject(v) || typeof v === 'string' || v === null;
             return v !== undefined;
         },
         encode(key, v, form) {
@@ -1492,31 +1227,19 @@ function registry(table) {
         }
     });
 }
-// an entry of the page: its kind and its part of the reset and the data file (null: neither), and more
 const k = (kind, part, more) => Object.freeze(Object.assign({ kind, part }, more || {}));
 const t = (part, ...fields) => k('table', part, { fields: Object.freeze(fields) });
-// ((§2.1 of appendix A; K8) the parts of a history line and their kinds: from history.ts ROW_FIELDS (unc apart from the answer)
 const ROW = LINE_KINDS;
 const COMMENT = '^\\s*(#(?![\\d?])|\\/\\/)';
 const CELL_WORDS = COMMENT + '|^[^0-9０-９]*$|(^|[^\\d.])(?!\\d{1,3}(\\.\\d{3})+(?![\\d.]))\\d+(\\.\\d+){2,}|^\\s*(?![A-Z]{3}\\s)\\p{L}{3,}[^-=+*/^()#−×÷]*$';
-/**
- * Every key app.js saves (the page's registry: QalcCore.persist.registry(PAGE_KEYS)), with its kind and ((K8) its part of "Reset
- * everything…" and of the data file: a key added without them stops the tests).
- */
 const PAGE_KEYS = Object.freeze({
-    // ---- the history: its lines (their fields: ROW), its numbers, the input field's draft, the memory; what lasts a moment, reset only
     'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('data', 'history'),
     'qalc.memory': k('data', 'history'), 'qalc.ansnos': k('data', 'history'), 'qalc.histimport': k('count', 'history', { file: false }),
-    // ---- the notes: their lines and the cells and formulas of their tables. Words, kept as typed: a line that is a comment (NOTE_COMMENT of
-    // app.js), the titles and the names of the columns, a cell with no digit, a date or a version (22.12.2026), or a word and then a
-    // number with no sign of a calculation (Version 2.2; not EUR 2,5) (UP-1)
     'qalc.notes': k('table', 'notes', { fields: Object.freeze(['memos.*.lines.*', 'memos.*.table.rows.*.*', 'memos.*.table.cols.*.f']), words: Object.freeze({ 'memos.*.lines.*': COMMENT, 'memos.*.table.rows.*.*': CELL_WORDS }) }),
-    // ---- study records
     'qalc.practice.redo': k('data', 'study'), 'qalc.physics.own': t('study', '*.eq'), 'qalc.tool.physics': t('study', 'vals.*.*', 'own.eq', 'own.vals.*'),
     'qalc.tool.practice': k('data', 'study'), 'qalc.learn': k('data', 'study'), 'qalc.symlearned': k('data', 'study'),
-    // ---- settings, with what the tools and the graphs keep
     'qalc.settings': k('data', 'settings'), 'qalc.touched': k('data', 'settings'), 'qalc.lang': k('text', 'settings'),
-    'qalc.langsys': k('text', 'settings', { file: false }), // (the language of the system, set by the app: reset, not in the file)
+    'qalc.langsys': k('text', 'settings', { file: false }),
     'qalc.conv.recent': k('data', 'settings'), 'qalc.tools.recent': k('data', 'settings'), 'qalc.lists.tab': k('text', 'settings'),
     'qalc.area.mode': k('text', 'settings'), 'qalc.vol.signed': k('flag', 'settings'), 'qalc.tablecopy': k('text', 'settings'),
     'qalc.tbopen': k('flag', 'settings'), 'qalc.symfield': k('text', 'settings'), 'qalc.sympins': k('data', 'settings'),
@@ -1524,20 +1247,16 @@ const PAGE_KEYS = Object.freeze({
     'qalc.plot.mode': k('text', 'settings'), 'qalc.plot.equal': k('flag', 'settings'), 'qalc.plot.sliders': k('data', 'settings'),
     'qalc.plot3d.res': k('text', 'settings'), 'qalc.plot3d.rims': k('data', 'settings'), 'qalc.plot3d.see': k('data', 'settings'),
     'qalc.plot3d.sliders': k('data', 'settings'), 'qalc.digits.*': k('data', 'settings'), 'qalc.tool.fmt0': k('text', 'settings'),
-    // an expression typed: the boxes and the ranges of the graphs
     'qalc.plot.exprs': k('expr', 'settings'), 'qalc.plot.min': k('expr', 'settings'), 'qalc.plot.max': k('expr', 'settings'),
     'qalc.plot.param.min': k('expr', 'settings'), 'qalc.plot.param.max': k('expr', 'settings'), 'qalc.plot.polar.min': k('expr', 'settings'),
     'qalc.plot.polar.max': k('expr', 'settings'), 'qalc.plot3d.exprs': k('expr', 'settings'), 'qalc.plot3d.xmin': k('expr', 'settings'),
     'qalc.plot3d.xmax': k('expr', 'settings'), 'qalc.plot3d.ymin': k('expr', 'settings'), 'qalc.plot3d.ymax': k('expr', 'settings'),
-    // tables with typed texts at their fields. (qalc.rev: in neither the reset nor the data file before stage 3)
     'qalc.conv': t('settings', 'va'), 'qalc.plot.equalFor': t('settings', 'exprs'), 'qalc.plot3d.equal': t('settings', 'exprs'),
     'qalc.tool.vtable': t('settings', 'a', 'b', 'step'), 'qalc.stl': t('settings', 'mm'), 'qalc.rev': t('settings', 'k', 'sk', 'own'),
     'qalc.vol.custom': t('settings', 'vals.*.*'), 'qalc.shapes': t('settings', 'v.*.*', 'amt.*', 'dv'),
     'qalc.profile': t('settings', 'shrink', 'rows.*.*', 'inner.*.*', 'dv'), 'qalc.sections': t('settings', 'rows.*.*', 'a', 'b', 'grid.*.*'),
     'qalc.forms': t('settings', '*.vals.*'),
-    // tables that keep their number format themselves: the statistics (fmt) and the tools (f, src, hold: toolSaved of app.js)
     'qalc.stats': k('table', 'settings', { own: 'fmt' }), 'qalc.tool.*': k('table', 'settings', { own: 'f' }),
-    // ---- in neither the reset nor the data file: what was shown or tried once, the first starts, what is under way, the RPN stack, caches
     'qalc.ansFromPage': k('flag', null), 'qalc.defaults115': k('flag', null), 'qalc.hedittip': k('flag', null), 'qalc.moved112': k('flag', null),
     'qalc.natural122': k('flag', null), 'qalc.plot.ok': k('flag', null), 'qalc.plot3d.ok': k('flag', null), 'qalc.rev3dfree': k('flag', null),
     'qalc.revhint': k('flag', null), 'qalc.shape3dfree': k('flag', null), 'qalc.angle221': k('flag', null),
@@ -1545,44 +1264,21 @@ const PAGE_KEYS = Object.freeze({
     'qalc.trycadon': k('count', null), 'qalc.news': k('text', null), 'qalc.mark122': k('text', null), 'qalc.backuptip': k('text', null),
     'qalc.skintip': k('text', null), 'qalc.try3d': k('text', null), 'qalc.trycad': k('text', null), 'qalc.review': k('data', null),
     'qalc.rpn': k('data', null), 'qalc.resetundo': k('data', null), 'qalc.resetstep': k('data', null),
-    // the format of the phone's locale; written straight to storage: the developer's switches, the temporary functions (sessionStorage)
     'qalc.nfcache': k('data', null), 'qalc.dev.*': k('text', null), 'qalc.tempfuncs': k('data', null)
 });
 return Object.freeze({ registry, PAGE_KEYS });
 })();
 // ---- core/src/result.ts
 core.result = (function () {
-// QCalc core: an answer kept with its value (R2, refactor-design.md version 7 §4.2: Result). What a line shows and the value #n and ans
-// take from it are two things: the value is the exact decimal the tool worked out (or the rounding the person chose), never the text
-// shown (which the display may round). These functions compare and read numbers as decimal texts, every digit (no JavaScript Number).
 var parseDec = core.numbers.parseDec, decEq = core.numbers.decEq, decText = core.numbers.decText, fitsShown = core.numbers.fitsShown;
-/**
- * The decimal a number shown on a line is, in the engine's form ("1458", "-0.5", "1.4e24"), or null when it is not one number. It
- * reads what the page writes: groups of three with a space, a thin or narrow no-break space ("1 458", "12 345.6"), the minus sign
- * U+2212, "× 10^e" and "E" for powers of ten, and the yen sign at the end; it gives the shortest text (decText). The decimal sign
- * is the point (a line in the comma format is given here as the page reads it back: with the point).
- */
 function shownDec(shown) {
     const d = parseDec(plain(shown));
     return d ? decText(d) : null;
 }
-// the text of a number shown, as keepResult of 2.1.1 read it (moved as it was): the yen at the end, the spaces of the groups, U+2212 and
-// "× 10^e" taken off
-// ((2.2.0, QRF-33) and a % at the end: the number shown of a row of a %, compared with its value in % (33.333 % with 33.333…))
 const plain = (shown) => String(shown == null ? '' : shown).replace(/\s*(?:円|%)$/, '').replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/×10\^([+-]?\d+)$/, 'e$1');
-/**
- * Whether the number shown is not the value: true when the value is a decimal and the number shown is another decimal, or not a decimal
- * at all (only a number proved the same is "="). A value that is not a decimal text gives true too (it cannot be proved the same).
- * (The comparison of keepResult of 2.1.1 for the tools moved to the core, QRF-01.)
- */
 function isShownRounded(shown, value) {
     return !decEq(plain(shown), value);
 }
-/**
- * The value #n and ans take from a kept answer: the exact value when there is one; else, the number shown when it is a decimal and the
- * answer is not approximate (it is then the value: "1 458円" is 1458); else null (the line gives its text, as an expression, not a
- * number). A rounding the person chose is in the exact value already (the tool worked it out so): the display never rounds it again.
- */
 function valueForNext(r) {
     if (r.exact !== null && parseDec(r.exact))
         return r.exact;
@@ -1590,17 +1286,10 @@ function valueForNext(r) {
         return null;
     return shownDec(r.shown);
 }
-/**
- * How the number shown was rounded from value ((fix/result-rounding, QRF-30): the line keeps it, the history file writes it, and the
- * value is taken again when the file is read): 'near' when rounding to the nearest gives it (also when down or up would), else 'down' or
- * 'up', else null (the number shown is not a rounding of value, or either is not a decimal). shown is the number as the page writes it
- * ("1 600円", "−2.78", "1.4 × 10^24").
- */
 function roundingOf(value, shown) {
     const s = shownDec(shown), raw = plain(shown);
     if (s === null || !parseDec(value))
         return null;
-    // (the digits as shown, with their trailing zeros: they say the unit of the last digit)
     const t = /^[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(raw) ? raw.replace(/^\+/, '') : s;
     for (const how of ['near', 'down', 'up'])
         if (fitsShown(value, t, how))
@@ -1608,26 +1297,21 @@ function roundingOf(value, shown) {
     return null;
 }
 const SIGNED_DEC = /^[−-]?\d+(?:\.\d+)?(?:[eE][−+-]?\d+)?$/;
-/** An exact value: a decimal when it is one, else the exact form; none when empty. */
 function exactOperand(t) {
     const s = String(t == null ? '' : t).trim();
     if (!s)
         return { kind: 'unavailable', reason: 'text' };
     return SIGNED_DEC.test(s) ? { kind: 'decimal', text: s } : { kind: 'exactExpr', engineText: s };
 }
-/** center ± radius, worked out with digits significant digits. */
 function approxOperand(center, radius, digits) {
     if (!SIGNED_DEC.test(center) || !SIGNED_DEC.test(radius))
         throw new RangeError('approxOperand: two decimals, not ' + JSON.stringify([center, radius]));
     return { kind: 'approx', center, radius, digits };
 }
-/** No value, with its reason. */
 function noOperand(reason) { return { kind: 'unavailable', reason }; }
-/** What the engine is given; null for none. */
 function operandText(op) {
     return op.kind === 'decimal' ? op.text : op.kind === 'exactExpr' ? op.engineText : op.kind === 'approx' ? op.center + '±' + op.radius : null;
 }
-/** The decimal (the center of an approximate one), or null. */
 function operandDecimal(op) {
     const t = op.kind === 'decimal' ? op.text : op.kind === 'approx' ? op.center : null;
     return t === null ? null : t.replace(/−/g, '-');
@@ -1638,11 +1322,6 @@ return Object.freeze({ shownDec, isShownRounded, valueForNext, roundingOf, exact
 core.settings = (function () {
 const text = (v, d) => (typeof v === 'string' ? v : d);
 const whole = (v, d) => (typeof v === 'number' && Number.isSafeInteger(v) ? v : d);
-/**
- * The SettingsSnapshot of src, frozen to the bottom. A setting missing or of the wrong kind takes the default of the page (DEFAULTS of
- * app.js): the angle in radians, precision 15, approximation auto. A TypeError when the number format or the money is not given:
- * there is no default for those (they come from the language and the region).
- */
 function snapshot(src) {
     if (!src || !src.nf || typeof src.nf.dec !== 'string' || typeof src.nf.group !== 'string')
         throw new TypeError('snapshot: a number format { dec, group } is needed');
@@ -1659,11 +1338,6 @@ function snapshot(src) {
         pro: src.pro === true
     });
 }
-/**
- * The names of the settings the user changed (qalc.touched, 1.15.0) as they may be kept (2.2.0, QRF-38): the texts of the list that are
- * names of settings (known), once each; null when it is not a list (the key is then cleared, the other settings kept). A file or a
- * storage with {} there stopped the start (new Set({})).
- */
 function touchedNames(v, known) {
     if (!Array.isArray(v))
         return null;
@@ -1673,21 +1347,11 @@ function touchedNames(v, known) {
             out.push(k);
     return out;
 }
-// ((2.2.1, the whole review of 12-21, WW-5) sampleKey, the settings that change the samples of a graph, went with stage 3 (K4) to
-// QalcCore.fresh.SAMPLES (core/src/fresh.ts), with the version of the definitions
 return Object.freeze({ snapshot, touchedNames });
 })();
 // ---- core/src/shop.ts
 core.shop = (function () {
-// QCalc core: the calculations of the shopping tools "Price: discount and tax" and "Split the bill" (refactor/pilot-price-split,
-// 12-15). Moved out of app.js (openPriceTool, openSplitTool, splitExact); the words, the digits shown and the history stay in app.js, the
-// money's decimals are passed in (the core does not read the settings). (fix/pilot-price-split-reading, 12-15) The numbers come in and go
-// out as decimals in the engine's form, worked out exactly: no JavaScript Number, every digit kept (P2, P3 of pilot-price-split.md).
-// ((ChatGPT's review of 12-15, QRF-06) the rules of the amounts are kept here, not only by app.js: the money (its decimals a whole number
-// from 0 to 4), the people (a whole number from 1), a rate (0 to 100 %, the tax below 100), an amount (a decimal from 0), the step of a
-// share (a decimal above 0). Each has a type that only its check gives (toMoney, toPeople, …), and the calculations take those types.
 var exactDec = core.numbers.exactDec, roundExact = core.numbers.roundExact, decOf = core.numbers.decOf, decText = core.numbers.decText, decAdd = core.numbers.decAdd, decMul = core.numbers.decMul, decCmp = core.numbers.decCmp, exprText = core.numbers.exprText, frac = core.numbers.frac, dec = core.numbers.dec;
-/** The money checked: its decimals a whole number from 0 to 4 (as currencyDecimals of app.js gives them); else null. */
 function toMoney(m) {
     return m && Number.isInteger(m.dec) && m.dec >= 0 && m.dec <= 4 ? Object.freeze({ dec: m.dec }) : null;
 }
@@ -1706,22 +1370,12 @@ function toRate(t, open) {
     return d && d.m >= 0n && (open ? c < 0 : c <= 0) ? d : null;
 }
 function toStep(t) { const d = decOf(t); return d && d.m > 0n ? d : null; }
-/** The step of money as text ("0.01", "1"). */
 function moneyStepText(money) { const m = mustMoney(money); return m.dec ? '0.' + '0'.repeat(m.dec - 1) + '1' : '1'; }
-/** The end of an expression rounded in the steps of money (" × 100) / 100", or ")"). */
 function moneyScale(money) { const m = mustMoney(money); const p = '1' + '0'.repeat(m.dec); return m.dec ? ' × ' + p + ') / ' + p : ')'; }
-/** The engine's function of a rounding. */
 function roundFn(mode) { return mode === 'down' ? 'floor' : mode === 'up' ? 'ceil' : 'round'; }
-// a decimal text checked before (toAmountDec, toRate) as its fraction; a RangeError if it is not one (never a guess)
 const mustFrac = (t) => { const f = exactDec(t); if (!f)
     throw new RangeError('a box not checked as a decimal'); return f; };
 const decOfAmount = (a) => (a.kind === 'num' ? a.dec : a.kind === 'empty' ? '0' : null);
-/**
- * The price with its discounts and the tax, worked out exactly (fractions of BigInt) and rounded to the money's unit as chosen; the
- * amounts are decimals in the engine's form. add: the price is before tax (the discounts taken first, then the tax added); else it is
- * with tax (the price before tax found; the discounts are not used). The rules are checked here: the price a number from 0, the tax from
- * 0 to below 100 %, each discount from 0 to 100 %; the first box that breaks one is said (bad).
- */
 function price(q, money) {
     const M = toMoney(money);
     if (!M)
@@ -1735,8 +1389,8 @@ function price(q, money) {
     const ot = q.add ? decOfAmount(q.off) : '0', o2t = q.add ? decOfAmount(q.off2) : '0';
     const O0 = ot === null ? null : toRate(ot, false), O20 = o2t === null ? null : toRate(o2t, false);
     if (!O0 || !O20)
-        return { bad: O0 ? 'off2' : 'off' }; // (a box not read gives no rate)
-    const oT = ot, o2T = o2t; // (both read: a box not read gives no rate)
+        return { bad: O0 ? 'off2' : 'off' };
+    const oT = ot, o2T = o2t;
     const u = moneyStepText(M), fn = roundFn(q.mode), m = q.mode, scale = moneyScale(M);
     const P = mustFrac(pt), T = mustFrac(tt), O = mustFrac(oT), O2 = mustFrac(o2T);
     const mul = (a, b) => frac(a[0] * b[0], a[1] * b[1]);
@@ -1753,12 +1407,6 @@ function price(q, money) {
     return { add: false, before: units(before), tax: decText(decAdd(P0, dec(-before, -M.dec))),
         beforeExpr: `${fn}(${exprText(pt)} / (1 + ${exprText(tt)}%)${scale}` };
 }
-/**
- * Each person's share of the total among the people, rounded up and down to the step u, exactly (no margin: a share just above a
- * whole number of steps is rounded up); what is paid too much when everyone pays the share rounded up, and what one person pays more
- * when the others pay it rounded down. Decimals in the engine's form. The rules: the total a number from 0, the people a whole number
- * from 1, the step a number above 0; the first broken is said (bad).
- */
 function split(t, n, u) {
     const T = t.kind === 'num' ? toAmountDec(t.dec) : null;
     if (!T)
@@ -1778,11 +1426,6 @@ function split(t, n, u) {
     return { up: decText(up), down: decText(down), over: decText(decAdd(decMul(up, people), dec(-T.m, T.e))), short: decText(decAdd(T, dec(-decMul(down, people).m, down.e))),
         upExpr: `ceil(${tT} / ${nT} / ${uT}) × ${uT}`, downExpr: `floor(${tT} / ${nT} / ${uT}) × ${uT}` };
 }
-/**
- * The shares that add up to the total exactly, in the smallest unit of the money: the total in that unit (BigInt) divided by the
- * people, the remainder (more) paying one unit more. t and n: decimals in the engine's form. null when the total is not a whole
- * number of that unit, or breaks the rules of split.
- */
 function splitExact(t, n, money) {
     const M = toMoney(money), d = toAmountDec(t), N = toPeople(n);
     if (!M || !d || !N)
@@ -1793,7 +1436,6 @@ function splitExact(t, n, money) {
     const big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k);
     return { total: big, share: big / N, more: big % N, people: N };
 }
-/** An amount of whole units of the money written out in the engine's form ("3334", "33.34"). */
 function unitsText(a, money) {
     const D = mustMoney(money).dec, U = 10n ** BigInt(D);
     const neg = a < 0n, b = neg ? -a : a;
@@ -1803,22 +1445,11 @@ return Object.freeze({ toMoney, toPeople, toAmountDec, toRate, toStep, moneyStep
 })();
 // ---- core/src/symbols.ts
 core.symbols = (function () {
-// QCalc core: the ledger of mathematical symbols and the reading of the symbols typed or pasted (D-054 ①, 2.2.0; the table and the
-// types of plan/symbols-d054). One entry a symbol: its characters, LaTeX, field and stage, what it is for QCalc (computed by the engine,
-// by the tools of sets or logic, or a symbol for writing that a calculation cannot use, with why), its names in the languages, what a
-// key or a candidate types. The keys of the symbol page, the candidates by name, the replacements while typing, the reasons and the
-// dictionary are made from it. The calculation stays the engine's: the text is rewritten (strings in, strings out, no JavaScript Number),
-// so a number of 200,000 digits goes through as it is.
-// The texts of the dictionary (what it is for, the rule, examples) are not here: they are loaded when the dictionary opens (§4).
 var scan = core.lex.scan;
-// ---- the languages, fields and stages ---------------------------------------------------------------------------------------------
 const LANGS = Object.freeze(['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW']);
 const FIELDS = Object.freeze(['arith', 'relation', 'number', 'set', 'logic', 'function', 'trig', 'explog', 'calculus', 'vector', 'matrix',
     'complex', 'combinatorics', 'probability', 'geometry', 'greek', 'bracket', 'misc']);
-/** elementary school, junior high, senior high, the first years of university, beyond */
 const STAGES = Object.freeze(['elem', 'jhs', 'hs', 'univ', 'adv']);
-// ---- the ledger (made from plan/symbols-d054 4db7df9, with the symbols the tools of sets and logic compute) -----------------------
-// (frozen, each entry with its arrays and texts: the page cannot change the ledger)
 const deepFreeze = (o) => { if (Object(o) !== o)
     return o; for (const v of Object.values(o))
     deepFreeze(v); return Object.freeze(o); };
@@ -1939,7 +1570,6 @@ const SYMBOLS = deepFreeze([
         name: { en: "union", ja: "和集合", "de": "Vereinigung", "es": "unión", "fr": "réunion", "it": "unione", "pt-BR": "união", "id": "gabungan", "ko": "합집합", "zh-TW": "聯集" }, reading: { en: "union", ja: "かっぷ（または）", "de": "vereinigt mit", "es": "unión", "fr": "union", "it": "unione", "pt-BR": "união", "id": "gabungan", "ko": "합집합", "zh-TW": "聯集" }, aliases: [], why: null },
     { id: "intersection", chars: ["∩"], ascii: [], latex: ["\\cap"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
         name: { en: "intersection", ja: "共通部分", "de": "Schnittmenge", "es": "intersección", "fr": "intersection", "it": "intersezione", "pt-BR": "interseção", "id": "irisan", "ko": "교집합", "zh-TW": "交集" }, reading: { en: "intersection", ja: "きゃっぷ（かつ）", "de": "geschnitten mit", "es": "intersección", "fr": "inter", "it": "intersezione", "pt-BR": "interseção", "id": "irisan", "ko": "교집합", "zh-TW": "交集" }, aliases: [], why: null },
-    // (12-19, measured in the engine of 2.1.1: {1, 2} ∖ {2} is setdiff([1 2], 2); the plan ledger had it as notation)
     { id: "set-minus", chars: ["∖"], ascii: [], latex: ["\\setminus"], field: "set", stage: "univ", kind: "compute", via: "engine", ins: "",
         name: { en: "set difference", ja: "差集合", "de": "Differenzmenge", "es": "diferencia de conjuntos", "fr": "différence d’ensembles", "it": "differenza di insiemi", "pt-BR": "diferença de conjuntos", "id": "selisih himpunan", "ko": "차집합", "zh-TW": "差集" }, reading: { en: "minus", ja: "さしゅうごう", "de": "ohne", "es": "menos", "fr": "privé de", "it": "meno", "pt-BR": "menos", "id": "kurang", "ko": "빼기", "zh-TW": "減" }, aliases: ["setdiff"], why: null },
     { id: "complement", chars: ["∁", "ᶜ"], ascii: [], latex: ["\\complement", "\\overline{A}", "A^{c}"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
@@ -2114,7 +1744,6 @@ const SYMBOLS = deepFreeze([
         name: { en: "binomial distribution", ja: "二項分布", "de": "Binomialverteilung", "es": "distribución binomial", "fr": "loi binomiale", "it": "distribuzione binomiale", "pt-BR": "distribuição binomial", "id": "distribusi binomial", "ko": "이항분포", "zh-TW": "二項分布" }, reading: { en: "binomial distribution", ja: "にこうぶんぷ", "de": "Binomialverteilung", "es": "distribución binomial", "fr": "loi binomiale", "it": "distribuzione binomiale", "pt-BR": "distribuição binomial", "id": "distribusi binomial", "ko": "이항분포", "zh-TW": "二項分布" }, aliases: [], why: { en: "Names a distribution.", ja: "分布の名前。", de: "Benennt eine Verteilung.", es: "Nombra una distribución.", fr: "Nomme une loi.", it: "Indica una distribuzione.", 'pt-BR': "Nomeia uma distribuição.", id: "Menamai sebuah distribusi.", ko: "분포의 이름입니다.", 'zh-TW': "分布的名稱。" } },
     { id: "distributed", chars: ["∼"], ascii: [], latex: ["\\sim"], field: "probability", stage: "univ", kind: "notation", via: "none", ins: "",
         name: { en: "is distributed as; similar", ja: "分布に従う・相似", "de": "ist verteilt wie; ähnlich", "es": "se distribuye como; semejante", "fr": "suit la loi ; semblable", "it": "si distribuisce come; simile", "pt-BR": "segue a distribuição; semelhante", "id": "berdistribusi; sebangun", "ko": "분포를 따른다; 닮음", "zh-TW": "服從分布；相似" }, reading: { en: "tilde", ja: "にょろ", "de": "Tilde", "es": "tilde", "fr": "tilde", "it": "tilde", "pt-BR": "til", "id": "tilde", "ko": "물결표", "zh-TW": "波浪號" }, aliases: [], why: { en: "A statement.", ja: "主張。", de: "Eine Aussage.", es: "Una afirmación.", fr: "Une affirmation.", it: "Un’affermazione.", 'pt-BR': "Uma afirmação.", id: "Sebuah pernyataan.", ko: "주장입니다.", 'zh-TW': "是敘述。" } },
-    // (12-19, measured: the engine reads r∠θ as a complex number in polar form, 5∠30° = 5 cis(30°); in a figure ∠ABC names an angle)
     { id: "angle", chars: ["∠"], ascii: [], latex: ["\\angle"], field: "geometry", stage: "jhs", kind: "split", via: "engine", ins: "∠",
         name: { en: "angle", ja: "角", "de": "Winkel", "es": "ángulo", "fr": "angle", "it": "angolo", "pt-BR": "ângulo", "id": "sudut", "ko": "각", "zh-TW": "角" }, reading: { en: "angle", ja: "かく", "de": "Winkel", "es": "ángulo", "fr": "angle", "it": "angolo", "pt-BR": "ângulo", "id": "sudut", "ko": "각", "zh-TW": "角" }, aliases: ["polar", "cis"], why: null },
     { id: "triangle", chars: ["△"], ascii: [], latex: ["\\triangle"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
@@ -2192,17 +1821,11 @@ const SYMBOLS = deepFreeze([
     { id: "greek-omega-capital", chars: ["Ω"], ascii: [], latex: ["\\Omega"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
         name: { en: "Greek letter Omega", ja: "ギリシャ文字 オメガ（大文字）", "de": "griechischer Buchstabe Omega (groß)", "es": "letra griega Omega (mayúscula)", "fr": "lettre grecque Oméga (majuscule)", "it": "lettera greca Omega (maiuscola)", "pt-BR": "letra grega Ômega (maiúscula)", "id": "huruf Yunani Omega (kapital)", "ko": "그리스 문자 대문자 오메가", "zh-TW": "希臘字母大寫 Omega" }, reading: { en: "Omega", ja: "オメガ（大文字）", "de": "großes Omega", "es": "Omega mayúscula", "fr": "Oméga majuscule", "it": "Omega maiuscola", "pt-BR": "Ômega maiúsculo", "id": "Omega kapital", "ko": "대문자 오메가", "zh-TW": "大寫 Omega" }, aliases: [], why: null },
 ]);
-// ---- reading what was typed or pasted ----------------------------------------------------------------------------------------------
-// (D-054 ③ toEngine, QCalc実装, 12-19 22:02, and S1, QCalc実装2, merged into one: readSymbols, with toEngine kept as its first name.)
-// Each pass reads the text once and matches its brackets once (closers): linear in the length, whatever is typed or pasted
-// (200,000 digits, 30,000 brackets inside each other, 100,000 ¬ in a row: core/test/symbols.test.ts). No number is read (the precision
-// rule): the text only. A text without any of these symbols is given back the same.
 const SUBS = Object.freeze({ '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', 'ₙ': 'n', 'ᵣ': 'r' });
 const subDigits = (s) => { let o = ''; for (const c of s)
     o += SUBS[c]; return o; };
 const isWord = (c) => !!c && /[\p{L}\p{N}_]/u.test(c);
 const OPEN = '([{', CLOSE = ')]}';
-/** The index of the bracket that closes the one at i (round, square or curly, nested), or -1 when it is not closed. */
 function closeOf(s, i) {
     const re = /[([{)\]}]/g;
     re.lastIndex = i;
@@ -2214,7 +1837,6 @@ function closeOf(s, i) {
     }
     return -1;
 }
-// for each opening bracket of s, the index of the bracket of the same kind that closes it (−1 when none), in one pass
 function closers(s) {
     const out = new Int32Array(s.length).fill(-1), open = [];
     for (const m of s.matchAll(/[([{)\]}]/g)) {
@@ -2226,7 +1848,6 @@ function closers(s) {
     }
     return out;
 }
-/** Whether the brackets from i to j (the opening one and its closing one) hold a "," or ";" at their own level: two arguments. */
 function hasTopComma(s, i, j) {
     const re = /[([{)\]},;]/g;
     re.lastIndex = i + 1;
@@ -2242,13 +1863,8 @@ function hasTopComma(s, i, j) {
     }
     return false;
 }
-// the end of a run of re from i (i itself when there is none): sticky patterns, so that the scan stops where the run does
-// ((QRF-46 of ChatGPT's review) a number with its exponent, 1E4, 2.5e−3: ∜1E4 was root(1, 4)E4, log₂ 1E3 log(1, 2)E3; the engine reads
-// 2e3 and 2E3 as 2 × 10³. An e or E not followed by digits is not part of the number: ∜2e is root(2, 4)e)
 const RUN_SPACE = /[ \u00a0]*/y, RUN_NUM = /[\d.]+(?:[eE][+\-−]?\d+)?/y, RUN_NAME = /[\p{L}\p{N}_]+/uy, RUN_SUB = /[₀-₉]*/y;
 const runEnd = (re, s, i) => { re.lastIndex = i; return re.test(s) ? re.lastIndex : i; };
-/** The operand that starts at i (spaces skipped): a group in brackets, a number, or a name with its arguments; [start, end) or null.
- *  (close: the closers of s, when the caller has them: the brackets in one step.) */
 function operandAt(s, i, close) {
     const a = runEnd(RUN_SPACE, s, i);
     const shut = (k) => (close ? close[k] : closeOf(s, k));
@@ -2267,7 +1883,6 @@ function operandAt(s, i, close) {
     const c = shut(w);
     return c === -1 ? null : [a, c + 1];
 }
-// ((2.2.1 stage 4, K7) the texts as the core's one reading has them (lex.scan, as the engine): a quote after a value is a unit, 5'3")
 function partsOf(src) {
     const t = String(src || ''), out = [];
     let s = '', from = 0;
@@ -2295,14 +1910,7 @@ function apply(s, edits) {
     return out + s.slice(last);
 }
 const NEEDS = /[≦≧¬₀-₉ₙᵣΓ∜ℯⅇⅈ‖α-ορ-ωϕϑϵϱ]|n[CP]r/u;
-// the small Greek letters but π (π is the constant): a letter alone is an unknown (D-058 ②, as corrected 12-19 22:05)
 const GREEK = /[α-ορ-ωϕϑϵϱ]/u;
-// ¬ (D-059 ②, the owner's approval of 12-19 22:1x; QCalc実装's notOfLogic): before brackets that hold a comparison or logic it is the
-// logical not of the engine, !(…) (¬(1 > 2) = 1); before true or false too. Before a number, or brackets of numbers, it stays the engine's
-// not of the bits (¬5 = −6: 2.0.0, IN05 of test-input200); before a letter it stays for the tool of logic (x ∨ ¬x). The signs and words of
-// logic, the digits and the letters are counted once (prefix sums): whether the brackets of each ¬ hold one is a subtraction, so that
-// ¬(¬(¬(…))) stays linear.
-// ((QRF-47) ≦ ≧ too: readings looks at the text as typed, readSymbols after ≦ ≧ became ≤ ≥; the same ¬ the same way)
 const LOGIC = /[<>≤≥≦≧=≠∧∨⊻⊕⇒⇔↔]|(?<![\p{L}\p{N}_])(?:and|or|xor|not|true|false)(?![\p{L}\p{N}_])/gu;
 function notsOf(s, close) {
     const out = [], n = s.length;
@@ -2315,7 +1923,6 @@ function notsOf(s, close) {
         digit[i + 1] = digit[i] + (/\d/.test(s[i]) ? 1 : 0);
         letter[i + 1] = letter[i] + (/[\p{L}_]/u.test(s[i]) ? 1 : 0);
     }
-    // (each ¬ found by a pattern, not by indexOf from i + 1: a mutant i − 1 found the same ¬ for ever, and the memory ran out)
     for (const g of s.matchAll(/¬/g)) {
         const i = g.index, k = runEnd(RUN_SPACE, s, i + 1);
         if (s[k] === '(') {
@@ -2339,8 +1946,6 @@ function notsOf(s, close) {
     }
     return out;
 }
-// log₂(x), log₂ x → log(x, 2): "log" not inside a longer name, subscript digits, spaces, then the operand (QCalc実装's logBase took brackets
-// only; S1 reads log₂ 8 and log₂ sin(x) as textbooks write them)
 function logBase(s) {
     if (s.indexOf('log') === -1)
         return s;
@@ -2365,7 +1970,6 @@ function logBase(s) {
     }
     return apply(s, edits);
 }
-// ∜(x) → root((x), 4), ∜16 → root(16, 4), ∜sin(x) → root(sin(x), 4) (QCalc実装's fourthRoot; a name with its brackets: S1)
 function fourthRoot(s) {
     if (s.indexOf('∜') === -1)
         return s;
@@ -2383,34 +1987,18 @@ function fourthRoot(s) {
     }
     return apply(s, edits);
 }
-// ‖v‖ → norm(v), pairs from the left (a ‖ without its pair is left)
 const norms = (s) => (s.indexOf('‖') === -1 ? s : s.replace(/‖([^‖]*)‖/g, 'norm($1)'));
-// ℯ ⅇ → e, ⅈ → i, apart from a number or a name next to it (2ℯ → 2 e: QCalc実装's letters)
 function letters(s) {
     if (!/[ℯⅇⅈ]/u.test(s))
         return s;
     return s.replace(/[ℯⅇⅈ]/gu, (c, at, all) => (isWord(all[at - 1]) ? ' ' : '') + (c === 'ⅈ' ? 'i' : 'e') + (isWord(all[at + 1]) ? ' ' : ''));
 }
-/**
- * The expression with the symbols the engine does not read (or reads as something else) written as it reads them. Changes nothing in a
- * text without them (the 800 problems, a number of 200,000 digits): see core/test/symbols.test.ts. Quoted text is left as it is.
- *   ≦ ≧ → ≤ ≥ (Japanese textbooks); ¬(a comparison or logic), ¬true → !(…), !true: the engine reads ¬ as ~, a NOT of the bits, which
- *   stays for a number (¬5 = −6), and a letter after ¬ is the logic tool's (approved 12-19 22:1x); ₙCᵣ ₙPᵣ ₙHᵣ → comb, perm,
- *   comb(n + r - 1, r); 5 nCr 2 → comb(5, 2); log₂ x, log₂(x) → log(x, 2); Γ( → gamma(; ∜x → root(x, 4); ℯ ⅇ ⅈ → e e i; ‖v‖ → norm(v);
- *   a small Greek letter but π (not μ of a unit, not in a run with other Greek letters) → \α, an unknown: the engine read α as the
- *   fine-structure constant, σ as Stefan–Boltzmann's, φ as the golden ratio … (D-058 ②; those constants by their names); before brackets
- *   a letter times the bracket, θ(x) too (D-061 ①: heaviside, dirac, totient by name), but ζ(s) → zeta, ψ(x) → digamma, β(a, b) → beta.
- * log without a base stays the natural logarithm, as the engine reads it (D-058 ①, as corrected): the page says so under the field.
- * defined: the names of the user's variables (definedVars of the page): their letters stay theirs.
- */
 function readSymbols(src, defined) {
     if (!src || !NEEDS.test(src))
         return src;
     const keep = kept(src, defined);
     return partsOf(src).map((p) => (p.quoted ? p.s : readPart(p.s, keep, p.from))).join('');
 }
-// the names of the user's variables as the page gives them once (useDefined, S2: the page passed definedVars on each call, read in a
-// try/catch while start() had not declared it yet, FP-D1)
 let namesOf = null;
 function givenNames() {
     if (!namesOf)
@@ -2422,28 +2010,17 @@ function givenNames() {
         return [];
     }
 }
-/** The user's variables for readSymbols and readings when none are passed (the page: () => definedVars; null: none). */
 function useDefined(f) { namesOf = f; }
-/** The first name of readSymbols (D-054 ③, QCalc実装): the same, without the user's variables. */
 function toEngine(expr) { return readSymbols(String(expr)); }
-// the small Greek letters to keep as typed: the user's variables (definedVars of the page: after β = 5, β is 5), and the letter defined at
-// the start (β = 5, θ := 30°: the engine makes it a variable; \β = 5 would be an equation). Gives a test of (a letter or a run of a name,
-// index in src): a run that is a name of the user's (αβ, θ1) stays whole.
 function kept(src, defined) {
     const names = new Set(defined === undefined ? givenNames() : defined || []);
     const def = /^\s*([α-ορ-ωϕϑϵϱ])\s*(?::=|=(?!=))/u.exec(src), defAt = def ? def[0].indexOf(def[1]) : -1;
     return (c, i) => names.has(c) || i === defAt;
 }
-// n nCr r and n nPr r (QRF-46 of ChatGPT's review, R-2 of the reviewer's second review; the owner 12-20 09:4x): read as comb(n, r) and
-// perm(n, r) only when both sides are numbers alone (digits and a decimal point), between the start or the end, a space, + − × ÷ (+ - * /)
-// or a bracket. Otherwise (2^5 nCr 2, 6 nCr 2², 10 nCr 3!, x1 nCr 2, #1 nCr 2, 0x10 nCr 2, 1,000 nCr 2, 1E3 nCr 2) calculators read it in
-// different ways, and a part of a number or a name was taken (xcomb(1, 2)): not read (ok false), stopSymbol stops it with how to write it.
-// The operands: the runs of characters between such boundaries, each looked at once (linear, also beside 200,000 digits).
 const NCR_BOUND = /[\s+\-−×÷*/()[\]{}]/, NCR_RUN = /[^\s+\-−×÷*/()[\]{}]*/y;
 function ncrsOf(s) {
     const out = [];
     for (const m of s.matchAll(/n([CP])r/g)) {
-        // (spaces: charAt gives '' before the start and after the end, which stops them)
         let a = m.index;
         while (/[ \u00a0]/.test(s.charAt(a - 1)))
             a--;
@@ -2456,7 +2033,6 @@ function ncrsOf(s) {
     }
     return out;
 }
-// the why of a stopped n nCr r (in the 10 languages: shown as "{0} cannot be used in a calculation: {1}")
 const ncrWhy = (f) => deepFreeze({
     en: 'beside it is more than a number (a power, a factorial, a name or a part of a number), which calculators read in different ways: write ' + f,
     ja: '隣が数だけではありません（べき・階乗・名前・数の一部）。電卓によって読み方が違うので、' + f + ' と書いてください',
@@ -2473,33 +2049,20 @@ function readPart(s0, keep, from) {
     let s = s0.replace(/[≦≧]/g, (c) => (c === '≦' ? '≤' : '≥'));
     if (s.indexOf('¬') !== -1)
         s = apply(s, notsOf(s, closers(s)).filter((x) => x.kind === 'not-logic').map((x) => ({ at: x.at, del: x.op - x.at, ins: '!' })));
-    // ₙCᵣ ₙPᵣ ₙHᵣ (the Japanese textbooks' forms; a run of subscripts read from its start only: linear); after a name or a number, apart
     s = s.replace(/(?<![₀-₉ₙ])([₀-₉ₙ]+)([CPH])([₀-₉ᵣ]+)/gu, (all, n, k, r, at, whole) => {
         const N = subDigits(n), R = subDigits(r), pre = isWord(whole[at - 1]) ? ' ' : '';
         return pre + (k === 'C' ? 'comb(' + N + ', ' + R + ')' : k === 'P' ? 'perm(' + N + ', ' + R + ')' : 'comb(' + N + ' + ' + R + ' - 1, ' + R + ')');
     });
-    // 5 nCr 2, 5 nPr 2 (the keys of other calculators; the engine read nanocoulombs): only those with numbers alone on both sides (QRF-46,
-    // R-2: ncrsOf); the others are stopped by stopSymbol
     if (s.indexOf('n') !== -1)
         s = apply(s, ncrsOf(s).filter((x) => x.ok).map((x) => ({ at: x.at, del: x.end - x.at, ins: x.name })));
     s = logBase(s);
-    // ((QRF-32 of ChatGPT's review) Γ( is the gamma function only when Γ begins a name: in a_Γ(x), xΓ(2), x1Γ(2) it is part of the user's
-    // name (a_Γ(x) := … was sent as a_gamma(x)). The run of name characters before it: none, or digits alone (2Γ(5): 2 × Γ(5)))
     s = s.replace(/Γ(?=[ \u00a0]*\()/g, (g, at, whole) => (/[\p{L}\p{M}_\\][\p{N}]*$/u.test(whole.slice(Math.max(0, at - 64), at)) ? g : 'gamma'));
     s = fourthRoot(s);
     s = letters(s);
     s = norms(s);
-    // (the rules above never change the start "β =" of a definition: its place is the same in s)
     s = apply(s, greekCalls(s, keep, from).filter((g) => g.fn).map((g) => ({ at: g.at, del: 1, ins: g.name })));
     return greekUnknowns(s, keep, from);
 }
-// Whether the small Greek letter at i is read as an unknown (D-058 ②, 12-19), its run of letters having no other Greek letter:
-//   - not after "\" or "'" (\α is one already), nor before a subscript digit (α₁: the engine has no reading of it yet: handoff);
-//   - not μ before a Latin letter (μm, μs, μmol: the micro prefix of the units).
-// Before "(" a letter is a letter times the bracket, as a(2 + 3): σ(12) was stefan × 12; θ(x) δ(x) φ(n) too from D-061 ① (the owner,
-// 12-20 05:3x; they were the engine's heaviside, dirac and totient, now by those names), but for ζ ψ β, worked out as functions (greekCalls).
-// Otherwise each one, alone or next to letters (αβ = α·β, αx = α·x, as the engine splits αx itself).
-// The same way as the x key's letters (VAR_LETTERS: \θ) and the polar graphs (POLAR_VAR), which take \θ as θ.
 const NAME_RUN = /[\p{L}\p{M}\p{N}_]+/gu, OTHER_GREEK = /(?![α-ορ-ωϕϑϵϱπ])\p{Script=Greek}/u;
 function greekAt(s, i) {
     const c = s[i], prev = s.charAt(i - 1), next = s.charAt(i + 1);
@@ -2507,17 +2070,8 @@ function greekAt(s, i) {
         return false;
     return !(c === 'μ' && /[A-Za-z]/.test(next));
 }
-// each small Greek letter read as an unknown, in the runs of a name (letters, digits, "_") without other Greek letters (each run read once:
-// linear). A run with "_" is a name, as typed (H1, the review of 12-20: ε_0, μ_B, sin2θ_W, m_μ are the engine's constants, x_α the user's;
-// \ε_0 was an unknown named ε_0); so is a run that is the name of one of the user's variables (αβ = 2, then αβ is theirs)
-// R-1 (the reviewer's second review, the owner 12-20 09:4x): the names of the engine with a Greek letter that are typed without their
-// underscore (the engine reads ε0 as ε_0, the electric constant; mμ the mass of the muon; σ0 … σ3 Pauli's matrices): kept as typed,
-// wherever they are in a run of letters (2ε0, ε0μ0, ε0x: 2 × ε0, ε0 × μ0, ε0 × x), as 2.1.1 sent them. From the data of libqalculate
-// 5.13.2 (variables, units, functions, prefixes: a name with a Greek letter and the flag s, without its underscore, and the other names
-// of more than one character); tests/engine-names.cjs checks this list against that data.
 const ENGINE_GREEK = Object.freeze(['ε0', 'μ0', 'µ0', 'μB', 'µB', 'Φ0', 'μN', 'µN', 'mτ', 'mμ', 'mµ', 'mα', 'λC', 'λCμ', 'ƛCμ',
     'λCn', 'λCp', 'λCτ', 'ƛCτ', 'σt', 'sin2θW', 'σ0', 'σ1', 'σ2', 'σ3', 'abΩ', 'statΩ', 'primeπ']);
-// the places of a run that are in a name of the engine (every place of every name found: overlapping names, λCμ and λC, cover the same)
 function engineNameAt(run) {
     const inName = new Uint8Array(run.length);
     for (const name of ENGINE_GREEK)
@@ -2543,23 +2097,15 @@ function greekLetters(s, keep, from) {
     }
     return out;
 }
-// (keep: the user's letters; from: where s is in what was typed, for the letter of a definition)
 function greekUnknowns(s, keep, from) {
     return apply(s, greekLetters(s, keep, from).map((i) => ({ at: i, del: 0, ins: '\\' })));
 }
-// D-061 ① (the owner, 12-20 05:3x): a small Greek letter alone before brackets is a letter times the bracket (θ(x) = θ × (x), as D-058),
-// but for the three the engine had no reading of (each an error until then): ζ(s), ζ(s, a) → zeta (Riemann's, Hurwitz's), ψ(x) → digamma,
-// β(a, b) → beta. With other arguments (ψ(1, 2): digamma would take [1, 2]; β(2)) they are letters. Γ(x) → gamma is readPart's.
 const GREEK_FN = Object.freeze({
     'ζ': Object.freeze({ name: 'zeta', args: Object.freeze([1, 2]) }), 'ψ': Object.freeze({ name: 'digamma', args: Object.freeze([1]) }),
     'β': Object.freeze({ name: 'beta', args: Object.freeze([2]) }),
 });
-// the letters that look like a function of the books before brackets, said with their bracket: θ(x) Heaviside's step, δ(x) Dirac's delta,
-// φ(n) Euler's totient (the engine's heaviside, dirac, totient), σ(n) τ(n) the divisor functions, μ(n) Möbius's, λ(x) (no function of
-// the engine for those); and ζ ψ β when their arguments are not those of GREEK_FN
 const GREEK_TIMES = Object.freeze({ 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'σ': '', 'τ': '', 'μ': '', 'λ': '', 'ζ': '', 'ψ': '', 'β': '' });
 const GREEK_CALL = /[θδφστμλζψβ](?=[ \u00a0]*\()/gu;
-// for each opening bracket of s, the "," and ";" at its own level (the arguments less one), in one pass
 function topCommas(s) {
     const out = new Int32Array(s.length), open = [];
     for (const m of s.matchAll(/[([{)\]},;]/g)) {
@@ -2575,9 +2121,6 @@ function topCommas(s) {
     }
     return out;
 }
-// the small Greek letters of GREEK_TIMES alone (not in a run of letters, not after \ or ') before closed brackets, not the user's: fn when
-// the letter is worked out as a function of GREEK_FN (name: its name), else a letter times the bracket (name: the engine's function of
-// that look, or ''). The brackets and their arguments are counted once (linear, also for ζ(ζ(ζ(…))))
 function greekCalls(s, keep, from) {
     const out = [];
     if (!/[θδφστμλζψβ]/u.test(s))
@@ -2596,18 +2139,9 @@ function greekCalls(s, keep, from) {
     }
     return out;
 }
-// the letter and its bracket as said (a bracket longer than 24 characters as (…))
 const callPart = (s, g) => s.slice(g.at, g.open + 1) + (g.close - g.open - 1 > 24 ? '…' : s.slice(g.open + 1, g.close)) + ')';
-// a number, a division written tight (no space around ÷ or /), its number, then a space and brackets, π or √: 6÷2 (1+2) is
-// (6 ÷ 2)(1 + 2) = 9, from the left (the engine's adaptive reading). Without that space, or with spaces around ÷ (6 ÷ 2 (1 + 2)), the
-// engine reads 6 ÷ (2(1 + 2)) = 1 and warns itself (measured 12-19; D-058 ④). (?<!…): a run of digits is tried from its first digit.
 const SPACED_DIV = /(?<![\d.,\p{L}_)\]])\d[\d.,]*[÷/](?:\d[\d.,]*|π)[ \t]+[(π√]/gu;
 const LB_LOG = /(?<![\p{L}\p{N}_])lb[ \t]*\(/gu;
-/**
- * The readings of an expression as typed, for the page to say (D-058, and ¬ approved 12-19 22:1x): small Greek letters read as unknowns,
- * ¬ as "not" or as the NOT of the bits, a division before a space and brackets, lb( as the logarithm to base 2. Quoted text is skipped.
- * (log without a base and 6 ÷ 2(1 + 2) are said by the engine's own messages; 0⁰ by hasZeroPow on the answer.) Linear, as readSymbols.
- */
 function readings(src, defined) {
     const greek = [], calls = [], said = new Set(), nots = [], divs = [], lbs = [], ncrs = [];
     const keep = kept(src, defined);
@@ -2615,7 +2149,6 @@ function readings(src, defined) {
         if (quoted)
             continue;
         const at = new Set();
-        // D-061 ①: a letter alone before brackets, said with its bracket (each letter once), not again in the list of unknowns
         for (const g of greekCalls(s, keep, from)) {
             at.add(g.at);
             if (said.has(g.c))
@@ -2639,7 +2172,6 @@ function readings(src, defined) {
             const c = cl()[m.index + m[0].length - 1];
             lbs.push({ kind: 'lb-log', part: s.slice(m.index, c === -1 ? s.length : c + 1) });
         }
-        // (K-3 of the reviewer's second review) n nCr r read as comb(n, r): said, as the other readings
         if (s.indexOf('n') !== -1)
             for (const x of ncrsOf(s))
                 if (x.ok)
@@ -2648,19 +2180,15 @@ function readings(src, defined) {
     const out = greek.length ? [{ kind: 'greek', part: greek.join(', ') }] : [];
     return out.concat(calls, nots, divs, lbs, ncrs);
 }
-/** Whether an answer of the engine has 0⁰ in it, left as it is: the page says why (D-058 ③, as corrected: 0⁰ has no set value). */
 function hasZeroPow(result) {
     return /(^|[^\d.,\u202f\u2009])0⁰(?![\d⁰¹²³⁴⁵⁶⁷⁸⁹])/.test(String(result || ''));
 }
-// ---- symbols that stop a calculation ---------------------------------------------------------------------------------------------
 const STOPS = new Map();
 for (const s of SYMBOLS)
     if (s.why)
         for (const c of s.chars)
             if (Array.from(c).length === 1 && /[^\x00-\x7f]/.test(c) && !STOPS.has(c))
                 STOPS.set(c, s);
-/** The first symbol of the text that a calculation cannot use (D-054 ⑧, D-058 ④: ≈ ≒ ∀ ⊥ …), with the character, or null. Quoted text
- *  is not looked at. The page asks the tools of sets and logic first (they compute ∪, ⇒ …). */
 function stopSymbol(src) {
     for (const p of partsOf(src))
         if (!p.quoted)
@@ -2669,7 +2197,6 @@ function stopSymbol(src) {
                 if (s)
                     return { sym: s, char: c };
             }
-    // ((QRF-46, R-2) n nCr r with more than numbers beside it: its symbol with the why of how to write it, and the text, 2^5 nCr 2)
     for (const p of partsOf(src))
         if (!p.quoted && p.s.indexOf('n') !== -1)
             for (const x of ncrsOf(p.s))
@@ -2679,20 +2206,16 @@ function stopSymbol(src) {
                 }
     return null;
 }
-// ---- names, candidates and replacements --------------------------------------------------------------------------------------------
-/** The text in the language, or English when it is not written yet. */
 function textIn(t, lang) {
     const v = t[lang];
     return v ? v : t.en;
 }
-/** The symbol with this id, or null. */
 function symbolById(id) {
     for (const s of SYMBOLS)
         if (s.id === id)
             return s;
     return null;
 }
-// the Japanese readings in kana of the names in kanji (積分 is typed せきぶん before it is converted): for the search by name only
 const KANA = {
     'integral': 'せきぶん', 'double-integral': 'にじゅうせきぶん', 'derivative': 'びぶん どうかんすう', 'partial': 'へんびぶん', 'lim': 'きょくげん', 'sum': 'そうわ',
     'product': 'そうじょう', 'sqrt': 'へいほうこん', 'cbrt': 'りっぽうこん', 'pi': 'えんしゅうりつ', 'infinity': 'むげんだい', 'e': 'ねいぴあすう',
@@ -2746,26 +2269,19 @@ function indexOf(lang) {
                 add(m[1], s, 3);
         }
     }
-    // the keys in the order of their UTF-16 code units (the default order of sort, the same as < in the binary search)
     const ix = { keys: Array.from(at.keys()).sort(), at };
     INDEX.set(lang, ix);
     return ix;
 }
-/** Every key of the names in a language (a name, a reading, the English ones, other names and LaTeX names), with its symbol and rank. */
 function nameIndex(lang) {
     const ix = indexOf(lang);
     return ix.keys.flatMap((k) => ix.at.get(k));
 }
-/** The symbols whose names begin with what was typed (at least 2 characters), best first, at most max: the first of the sorted keys
- *  not before it, then the keys that follow with the same beginning (within the 16 ms of §4: core/test/symbols.test.ts). Best: the key typed
- *  in full, then a name before a reading before an English name before other names, then the shorter key. */
 function findSymbols(typed, lang, max) {
     const q = fold(typed);
     if (Array.from(q).length < 2)
         return [];
     const { keys, at } = indexOf(lang);
-    // (the first key not before q, in the order of the keys: about 2,700 comparisons, far within the 16 ms; a binary search's mutants
-    // looped until the time of the test ran out)
     const lo = keys.findIndex((k) => k >= q);
     const found = [];
     if (lo !== -1)
@@ -2774,8 +2290,6 @@ function findSymbols(typed, lang, max) {
                 break;
             found.push(...at.get(k));
         }
-    // the exact name first, then the kind of name (rank), then the stage of school (S4, 12-20: raíz → √ of junior high before ∛ ∜), then
-    // the shorter name
     const score = (f) => (f.key === q ? 0 : 10000) + f.rank * 1000 + STAGES.indexOf(f.sym.stage) * 100 + Math.min(f.key.length, 99);
     found.sort((a, b) => score(a) - score(b));
     const out = [];
@@ -2788,15 +2302,7 @@ function findSymbols(typed, lang, max) {
     return out;
 }
 const REPLACE = SYMBOLS.flatMap((s) => s.ascii.map((a) => [a, s.chars[0]]));
-/**
- * The replacement of what was just typed (D-054 ⑥, a setting turns it off): <= → ≤, >= → ≥, != → ≠, -> → →, when the text before the
- * caret ends with it. "!=" after a number, a name or a bracket is a factorial and "=" (5!=120): not replaced. Gives the new text before
- * the caret, or null.
- */
 function typedReplace(before) {
-    // ((QRF-50 of ChatGPT's review) not inside a note: the text before the caret ends in a text still open. ((2.2.1 stage 4, K7) read with
-    // lex.scan: a quote right after a value is a unit (5'), not an open note; a text that ends the text closed ends with its quote, which no
-    // replacement ends with)
     const ks = scan(before), z = ks[ks.length - 1];
     if (z && z.k === 'text')
         return null;
@@ -2810,7 +2316,6 @@ function typedReplace(before) {
     }
     return null;
 }
-/** The character of a LaTeX command of the ledger (\leqq → ≦, \in → ∈, \partial → ∂), or null: for the textbook input (mltex.js). */
 function latexSymbol(cmd) {
     for (const s of SYMBOLS)
         for (const l of s.latex)
@@ -2818,11 +2323,8 @@ function latexSymbol(cmd) {
                 return s.chars[0];
     return null;
 }
-// ---- the page of symbol keys (D-054 S2, 12-20) ------------------------------------------------------------------------------------
-/** The fields of the page of symbols, "mine" (pinned, then recent) first; the fields with keys (probability and misc have none). */
 const KEY_FIELDS = Object.freeze(['mine', 'arith', 'relation', 'number', 'set', 'logic', 'function', 'trig', 'explog', 'calculus', 'vector',
     'matrix', 'complex', 'combinatorics', 'geometry', 'greek', 'bracket']);
-// [en, ja, de, es, fr, it, pt-BR, id, ko, zh-TW]: short, for the button of a field
 const FIELD_NAMES = deepFreeze({
     mine: ['My symbols', 'よく使う記号', 'Meine Zeichen', 'Mis símbolos', 'Mes symboles', 'Miei simboli', 'Meus símbolos', 'Simbolku', '내 기호', '我的符號'],
     arith: ['Arithmetic', '計算', 'Rechnen', 'Aritmética', 'Arithmétique', 'Aritmetica', 'Aritmética', 'Aritmetika', '사칙연산', '四則運算'],
@@ -2841,11 +2343,9 @@ const FIELD_NAMES = deepFreeze({
     geometry: ['Geometry', '図形', 'Geometrie', 'Geometría', 'Géométrie', 'Geometria', 'Geometria', 'Geometri', '도형', '幾何'],
     greek: ['Greek', 'ギリシャ文字', 'Griechisch', 'Griego', 'Grec', 'Greco', 'Grego', 'Yunani', '그리스 문자', '希臘字母'],
     bracket: ['Brackets', 'かっこ', 'Klammern', 'Paréntesis', 'Parenthèses', 'Parentesi', 'Parênteses', 'Kurung', '괄호', '括號'],
-    // (the fields without keys, for the dictionary: S3)
     probability: ['Probability', '確率', 'Wahrscheinlichkeit', 'Probabilidad', 'Probabilités', 'Probabilità', 'Probabilidade', 'Peluang', '확률', '機率'],
     misc: ['Other signs', 'そのほか', 'Weitere Zeichen', 'Otros signos', 'Autres signes', 'Altri segni', 'Outros sinais', 'Tanda lain', '기타 기호', '其他符號'],
 });
-/** The name of a field of the ledger or of the page of symbols in the language (English when it is not one of the 10). */
 function fieldName(f, lang) {
     const n = FIELD_NAMES[f];
     if (!n)
@@ -2855,8 +2355,6 @@ function fieldName(f, lang) {
 }
 const KEY_AS = deepFreeze({
     superscript: null, cardinality: null, 'double-integral': null, 'delta-capital': null, 'repeated-combination': null, rank: null, conditional: null,
-    // (the Greek letters: the small ones but omicron, iota and upsilon, which look like o, i and v: one screen of 20 keys; the capitals in the
-    // dictionary, Ω as the ohm among the units)
     'greek-omicron': null, 'greek-iota': null, 'greek-upsilon': null, 'greek-omega-capital': null, 'greek-theta-capital': null, 'greek-lambda-capital': null, 'greek-xi-capital': null, 'greek-pi-capital': null,
     'greek-phi-capital': null, 'greek-psi-capital': null,
     abs: { ins: '||', back: 1, label: '|x|' }, mod: { ins: ' mod ' }, floor: { ins: '⌊⌋', back: 1, label: '⌊x⌋' }, ceil: { ins: '⌈⌉', back: 1, label: '⌈x⌉' },
@@ -2869,18 +2367,15 @@ const KEY_AS = deepFreeze({
     braces: { ins: '{}', back: 1 }, brackets: { ins: '[]', back: 1 }, parens: { ins: '()', back: 1 },
 });
 const keyable = (s) => s.kind !== 'notation' && s.via !== 'none' && KEY_AS[s.id] !== null;
-/** The key of a symbol: what it types (the ledger's ins, or its first character; KEY_AS where the engine reads another form), its name
- *  and reading in the language as its title. */
 function keyOf(s, lang) {
     const o = KEY_AS[s.id] || {};
     const ins = o.ins !== undefined ? o.ins : s.ins || s.chars[0];
     const back = o.back !== undefined ? o.back : s.ins.endsWith('()') ? 1 : 0;
-    const name = textIn(s.name, lang), reading = textIn(s.reading, lang), wide = /[\u3040-\u30ff\u3400-\u9fff]/u.test(name); // (full-width brackets in Japanese, Chinese)
+    const name = textIn(s.name, lang), reading = textIn(s.reading, lang), wide = /[\u3040-\u30ff\u3400-\u9fff]/u.test(name);
     const title = reading && reading !== name ? name + (wide ? '（' : ' (') + reading + (wide ? '）' : ')') : name;
     return Object.freeze({ id: s.id, label: o.label || s.chars[0], ins, back, form: o.form || '', title });
 }
-const RECENT_MAX = 12, PINS_MAX = 20; // (a screen of the page: 4 rows of 5 under the row of the fields, as high as the other pages)
-// the ids of a list kept by the page (its storage: anything), those of the ledger that have a key, without repeats, at most max
+const RECENT_MAX = 12, PINS_MAX = 20;
 function idsOf(list, max) {
     const out = [];
     if (!Array.isArray(list))
@@ -2892,7 +2387,6 @@ function idsOf(list, max) {
     }
     return out;
 }
-/** The keys of a field of the page of symbols (at most 20: one screen); "mine": the pinned ones, then the recent ones not pinned (at most 20). */
 function keysOf(field, mine, lang) {
     if (field === 'mine') {
         const ids = idsOf(mine.pins, PINS_MAX);
@@ -2903,23 +2397,18 @@ function keysOf(field, mine, lang) {
     }
     return SYMBOLS.filter((s) => s.field === field && keyable(s)).map((s) => keyOf(s, lang));
 }
-/** The recent symbols after one was used: it first, the list kept as ids of the ledger, at most 12. */
 function used(list, id) {
     const s = symbolById(id);
     return idsOf(s && keyable(s) ? [id].concat(idsOf(list, RECENT_MAX)) : list, RECENT_MAX);
 }
-/** The pinned symbols after one was pinned or unpinned (pinned again: unpinned), at most 20 (a new one first). */
 function pinned(list, id) {
     const now = idsOf(list, PINS_MAX);
     return now.includes(id) ? now.filter((x) => x !== id) : idsOf([id].concat(now), PINS_MAX);
 }
-/** (R-4 of the reviewer's second review) The pinned symbol that comes off when id is pinned (20 at most: the oldest), or null. */
 function pinDropped(list, id) {
     const now = idsOf(list, PINS_MAX), after = pinned(now, id);
     return now.find((x) => x !== id && !after.includes(x)) || null;
 }
-/** The keys offered under the field for a name being typed (integral → ∫, せきぶん → ∫, le → ≤): the symbols found by their names that
- *  QCalc computes with (a sign only for writing, ∇, is not offered in the calculation field), at most max. */
 function candidates(typed, lang, max) {
     return findSymbols(typed, lang, max * 4).filter(keyable).slice(0, max).map((s) => keyOf(s, lang));
 }

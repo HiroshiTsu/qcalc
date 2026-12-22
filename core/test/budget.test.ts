@@ -11,14 +11,16 @@
 // under the test server, from the start of the page, the median of 5 loads, two runs, measured twice): 195 191, 205 197 ms before
 // (integration a777c3ff), 171 179, 226 198 ms after: no difference above the noise. The budget 275,000 → 290,000 (the rest of K7's
 // readers goes to the core too).
+// ((2.2.1, the reviewer 12-22 10:2x) the comments of core/src left out of the script (core/build-core.mjs): 289,377 bytes with UP-1's fix →
+// 237,254 (52,123 of comments, 18 %); the code is the same token by token. The budget 290,000 → 255,000: it counts code only now.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { nameIndex, LANGS } from '../src/symbols.ts';
 
-test('the core script app/assets/qalc-core.js stays under 290,000 bytes', () => {
+test('the core script app/assets/qalc-core.js stays under 255,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 290000, n + ' bytes');
+  assert.ok(n < 255000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {

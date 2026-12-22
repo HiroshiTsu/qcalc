@@ -8,6 +8,8 @@
 // 4. the syntax level is checked on the result with the TypeScript parser: an ES2020 script without ?., ??, # (the level of app.js
 //    until D-046 (2) is decided), no import or export left;
 // 5. it is run as a classic script in a fresh vm, as the WebView runs it.
+// ((2.2.1, the reviewer 12-22) the comments of core/src are left out of the script: 18 % of what every start of the app loads and reads.
+// They are in core/src, the source; the script names it in its first line and before each module)
 // Usage: node core/build-core.mjs            write app/assets/qalc-core.js
 //        node core/build-core.mjs --check    exit 1 when the committed file is not what tsc gives now (CI)
 import { createRequire } from 'node:module';
@@ -27,7 +29,7 @@ const fail = (msg) => { console.error('build-core: ' + msg); process.exit(1); };
 const cfg = ts.getParsedCommandLineOfConfigFile(join(repo, 'tsconfig.json'), {}, Object.assign({}, ts.sys, { onUnRecoverableConfigFileDiagnostic: (d) => fail(ts.flattenDiagnosticMessageText(d.messageText, '\n')) }));
 const src = join(here, 'src');
 const files = readdirSync(src).filter((f) => f.endsWith('.ts')).sort().map((f) => join(src, f));
-const options = Object.assign({}, cfg.options, { noEmit: false, outDir: join(here, '.out'), rootDir: src, declaration: false, sourceMap: false, removeComments: false });
+const options = Object.assign({}, cfg.options, { noEmit: false, outDir: join(here, '.out'), rootDir: src, declaration: false, sourceMap: false, removeComments: true });
 const program = ts.createProgram(files, options);
 const diags = ts.getPreEmitDiagnostics(program);
 if (diags.length) fail(ts.formatDiagnostics(diags, { getCanonicalFileName: (f) => f, getCurrentDirectory: () => repo, getNewLine: () => '\n' }));
