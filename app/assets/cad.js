@@ -539,7 +539,7 @@
       XLINE: ['t.construction-lines.6aabb4', 'construction lines', '構築線'], RAY: ['t.construction-lines.6aabb4', 'construction lines', '構築線'], TOLERANCE: ['t.tolerances.c5ba17', 'tolerances', '幾何公差'],
       OLE2FRAME: ['t.embedded-objects.c47b3b', 'embedded objects', '埋め込みオブジェクト'], OLEFRAME: ['t.embedded-objects.c47b3b', 'embedded objects', '埋め込みオブジェクト']
     };
-    const by = new Map(); // cache-ok: the rules of one drawing, dropped with the reading of it
+    const by = new Map();
     for (const [k, n] of Object.entries(skip || {})) {
       const nm = names[k] ? T(names[k][0], names[k][1], names[k][2]) : String(k).slice(0, 24);
       by.set(nm, (by.get(nm) || 0) + n);
