@@ -41,7 +41,7 @@ const C = counter('BR');
     await H.ctx.close();
     if (!GIAC) C.skip('BR03', 'eigenvalues of a matrix with ";"', 'no server with Giac (GIAC_BASE): 未実施');
     else {
-      const K = await open(browser, GIAC, C, {}), one = await K.calc('eigenvalues([[2,1],[1,3]])'), two = await K.calc('eigenvalues([2 1; 1 3])'), three = await K.calc('eigenvalues([2, 1; 1, 3])'), no = await K.calc('eigenvalues([2 1; 1 3%])');
+      const K = await open(browser, GIAC, C, {}), one = await K.calc('eigenvalues([[2,1],[1,3]])'), two = await K.calc('eigenvalues([2 1; 1 3])'), three = await K.calc('eigenvalues([2, 1; 1, 3])'), no = await K.calc('eigenvalues([2 1; 1 3 km])');
       C.check('BR03', 'eigenvalues([2 1; 1 3]) as with [[2,1],[1,3]]; one that cannot be is named whole', !!one.result && two.result === one.result && three.result === one.result && !no.result && /eigenvalues/.test(no.msg || ''), { one, two, three, no });
       await K.ctx.close();
     }

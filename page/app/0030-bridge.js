@@ -9,7 +9,7 @@
   const written = new Set(); // cache-ok: state (texts, no answers)
   const treeForm = Bridge.treeForm = (e, real) => {
     if (READ.way !== 'tree') return null;
-    const n = QalcCore.tree.parse(e), said = { read: [], large: false, infinite: false };
+    const n = QalcCore.tree.parse(e), said = { read: [], variable: [], large: false, infinite: false };
     if (n.k === 'refused') return { refused: n };
     if (n.k === 'other') return null;
     const expr = QalcCore.write.forEngine(n, said, real);

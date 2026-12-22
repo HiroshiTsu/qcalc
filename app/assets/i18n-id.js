@@ -2283,6 +2283,7 @@
     "t.add.61cc55": "Tambah",
     "t.a-cell-can-have-a-unit-or-a.769711": "Sel bisa bersatuan atau bermata uang (3 kg, 120 JPY). Ketuk nama kolom untuk rumusnya (“Jml × Harga”), nomor baris atau nama kolom untuk menyisipkan, memindahkan, atau menghapus; ketuk hasil atau total untuk tiga tindakan. Kata (nama barang) tidak masuk ke total.",
     "t.is-nothing-to-convert-to.28999d": "“{0}” bukan tujuan konversi: setelah “to”, ketik satuan atau bentuk seperti hex, fraction, atau factors",
+    "t.is-read-as-the-variable.52a099": "{0} dibaca sebagai variabel",
     "t.is-not-a-value.685ba9": "“{0}” bukan nilai",
     "t.a-csv-file-as-a-table-or-its.b847e2": "File CSV: sebagai tabel, atau kolom pertamanya sebagai baris",
     "t.as-a-table-the-first-row-the.b5ab9e": "Sebagai tabel (baris pertama: nama kolom)",

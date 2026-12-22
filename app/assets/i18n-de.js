@@ -2291,6 +2291,7 @@
     "t.add.61cc55": "Hinzufügen",
     "t.a-cell-can-have-a-unit-or-a.769711": "Eine Zelle kann eine Einheit oder Währung haben (3 kg, 120 JPY). Tippe auf den Namen einer Spalte für ihre Formel („Menge × Preis“), auf eine Zeilennummer oder einen Spaltennamen zum Einfügen, Verschieben oder Löschen; auf ein Ergebnis oder eine Summe für die drei Aktionen. Wörter (der Name eines Artikels) zählen nicht zu den Summen.",
     "t.is-nothing-to-convert-to.28999d": "„{0}“ ist kein Ziel einer Umwandlung: nach „to“ eine Einheit oder eine Form wie hex, fraction oder factors eingeben",
+    "t.is-read-as-the-variable.52a099": "{0} wird als Variable gelesen",
     "t.is-not-a-value.685ba9": "„{0}“ ist kein Wert",
     "t.a-csv-file-as-a-table-or-its.b847e2": "Eine CSV-Datei: als Tabelle oder ihre erste Spalte als Zeilen",
     "t.as-a-table-the-first-row-the.b5ab9e": "Als Tabelle (erste Zeile: Spaltennamen)",
