@@ -76,3 +76,6 @@ test('TR12 x! where x has a value, in a graph, and in a function of the user’s
     assert.match(sent('diff(r(x), x)'), /^diff\(.*r\(/);
   } finally { useDefined(null); }
 });
+test('TR13 !! before = is the double factorial; one ! before = is ≠', () => {
+  all({ '5!!=15': '(5!!) = 15', '5!!!=10': '(5!!!) = 10', 'x!=6': 'x != 6', '5! = 120': '(5!) = 120', '5! != 6': '(5!) != 6' });
+});

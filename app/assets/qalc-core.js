@@ -3911,7 +3911,7 @@ function tokens(s) {
                 push('op', v, t.a, t.b);
             continue;
         }
-        if (v === '!' && c !== '=' && tight && L1.v[0] === '!') {
+        if (v === '!' && tight && L1.v[0] === '!') {
             out.pop();
             out.push(Object.assign({}, L1, { v: L1.v + v, b: t.b }));
             continue;
@@ -4881,7 +4881,7 @@ const parts = (n) => {
     }
 };
 const uses = (n, v) => (n.k === 'name' ? (n.name === v && n.as !== 'const') || (n.as === 'word' && v.length === 1 && inWord(n.name, v, '').length > 0) : parts(n).some((x) => uses(x, v)));
-function variables(f, args, said) {
+function variables(f, args, said = { read: [], large: false, infinite: false }) {
     const at = VARIABLE_AT[f];
     if (!at || args.length < 2)
         return args;
@@ -5045,6 +5045,6 @@ function forEngine(n, said, real = false) {
         return { other: unread(e).why };
     }
 }
-return Object.freeze({ forEngine });
+return Object.freeze({ variables, forEngine });
 })();
 })();

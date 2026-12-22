@@ -122,7 +122,8 @@ const parts = (n: Tree): readonly Tree[] => { switch (n.k) {
   case 'rel': case 'bits': case 'range': return [n.l, n.r]; case 'logic': case 'list': return n.x; case 'matrix': return n.rows.flat(); case 'where': return [n.x].concat(n.by); default: return [];
 } };
 const uses = (n: Tree, v: string): boolean => (n.k === 'name' ? (n.name === v && n.as !== 'const') || (n.as === 'word' && v.length === 1 && inWord(n.name, v, '').length > 0) : parts(n).some((x) => uses(x, v)));
-function variables(f: string, args: readonly Tree[], said: Said): readonly Tree[] {
+/** The arguments of a call as the engine has them: the variable in its place, and free where it stands (integrate(f, x, 0, 1)). */
+export function variables(f: string, args: readonly Tree[], said: Said = { read: [], large: false, infinite: false }): readonly Tree[] {
   const at = VARIABLE_AT[f];
   if (!at || args.length < 2) return args;
   if (WHOLE.has(f)) { // (its variables one or a list of them, free in all that it has)
