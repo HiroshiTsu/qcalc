@@ -378,6 +378,11 @@ jobs:
           for d in textbook tool graph table refs giac; do node tests/reading/tree-oracle.cjs --door $d --n 4000 --seed 1; done
           for k in deg base complex matrix unit; do node tests/reading/tree-oracle.cjs --kind $k --n 4000 --seed 1; done
           node tests/reading/tree-oracle.cjs --kind deg --door refs --n 4000 --seed 1
+          node tests/reading/tree-oracle.cjs --door settings --n 4000 --seed 1
+          for k in complex deg; do node tests/reading/tree-oracle.cjs --door settings --kind $k --n 1000 --seed 1; done
+          node tests/reading/tree-oracle.cjs --door rpn --n 2000 --seed 1
+          node tests/reading/tree-digits.cjs --digits 1000 --n 1500 --seed 1
+          node tests/reading/tree-digits.cjs --digits 5000 --n 200 --seed 1
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
