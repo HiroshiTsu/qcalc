@@ -1,0 +1,55 @@
+// fix/reading-calc-221 (2.2.1; C1 to C7 of handoff/integration/refactor-reading-cross-221.md, the owner's decisions of 12-22 15:1x): what the page
+// sends to the engine for the forms that libqalculate reads as no textbook does.
+//   RQ01  the calculation of the field (engineForm), each form
+//   RQ02  every other request (a graph and its range, a definition, a tool, ans) through the bridge: the same; the names, the settings and texts in
+//         quotes as they are
+//   RQ03  what was read well, and a number of 200,000 digits: the same text as before, in time
+//   RQ05  sin^2 30 is no longer stopped as "2 30"
+//   RQ04  the textbook input: 7÷2π is 7/(2π), as in the field
+// node --test tests/refactor/reading-calc-221.cjs, on another tree: node tests/refactor/reading-calc-221.cjs <tree>
+'use strict';
+const vm = require('node:vm');
+const path = require('node:path');
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { treeOf } = require('../lib/tree.cjs');
+const { pageVm } = require('../lib/page-vm.cjs');
+const T = treeOf();
+const page = () => {
+  const q = pageVm(path.join(T.root || path.join(__dirname, '../..'), 'app/assets'), 'en-US', 'dot', 'en', [], 'engineReady = true;\nwindow.qa = { Bridge, engineForm, normalizeExpr, digitSpaces, native: (f) => { window.QalcNative = { send: f }; } };', {});
+  q.got = [];
+  q.native((t) => { const o = JSON.parse(t); q.got.push(o); Promise.resolve().then(() => q.Bridge.receiveText(JSON.stringify({ id: o.id, ok: true, messages: [], result: '1' }))); });
+  return q;
+};
+const P = page(), sent = (t) => P.engineForm(P.normalizeExpr(t)).expr;
+const FORMS = [['ln²(x)', 'ln(x)^(2)'], ['ln^2(x)', 'ln(x)^(2)'], ['arcsin²(0.5)', 'arcsin(0.5)^(2)'], ['√²(5)', '√(5)^(2)'], ['√5e-2', '√(5e-2)'], ['ln5e-2', 'ln(5e-2)'], ['log2 6e+2', 'log2(6e+2)'], ['2e3²', '(2e3)²'],
+  ['ln sin x', 'ln(sin x)'], ['log₂ sin x', 'log(sin x, 2)'], ['log2 8(5)', 'log2(8(5))'], ['50%²', '(50%)²'], ['50%^2', '(50%)^2'], ['log₂²(8)', 'log(8, 2)^(2)'],
+  ['sin^2 x', 'sin(x)^(2)'], ['cos^3x', 'cos(x)^(3)'], ['sin^(2)(1)', 'sin(1)^(2)'], ['sin^n(1)', 'sin(1)^(n)'], ['sin^2 30', 'sin(30)^(2)'], ['sin^-1 0.5', 'sin^-1(0.5)'], ['sin^-1(0.5)', 'sin^-1(0.5)'], ['2 gcd(12, 8)', '2 (4)'], ['log₂ 1 000', 'log(1 000, 2)']];
+test('RQ01 the field', () => { for (const [t, want] of FORMS) assert.equal(sent(t), want, t); });
+test('RQ05 the space after the power of a function parts it from its argument; between other digits it is still said', () => {
+  for (const t of ['sin^2 30', 'sin^-1 0.5', 'ln^2 1 000', '2 cos^2.5 3']) assert.equal(P.digitSpaces(t), null, t);
+  for (const t of ['x^2 3', '1 2', 'sin^2 1 2', '2^2 30']) assert.ok(P.digitSpaces(t), t);
+});
+test('RQ02 the graphs, definitions and tools', async () => {
+  const q = page();
+  await q.Bridge.ask('plot', { exprs: ['ln²(x)', 'x²'], min: '√5e-2', max: '3', var: 'x', opts: { precision: 15 } });
+  await q.Bridge.ask('calc', { expr: '"ln²(x)" + ln²(2)', opts: { angle: 'rad' } });
+  await q.Bridge.send('set_ans', { expr: '2e3²', precision: 15 });
+  await q.Bridge.send('define_var', { name: 'ln²(x)', value: '50%²' });
+  assert.deepEqual([q.got[0].exprs, q.got[0].min, q.got[0].max, q.got[0].var, q.got[0].opts], [['ln(x)^(2)', 'x²'], '√(5e-2)', '3', 'x', { precision: 15 }]);
+  assert.equal(q.got[1].expr, '"ln²(x)" + ln(2)^(2)');
+  assert.equal(q.got[2].expr, '(2e3)²');
+  assert.deepEqual([q.got[3].name, q.got[3].value], ['ln²(x)', '(50%)²']);
+});
+test('RQ03 what was read well, and 200,000 digits', () => {
+  for (const t of ['sin²(x)', 'sin² x', 'ln 2x', '√2x', '5e-2 × 3', '2e3^2', 'ln(sin(x))', '50% × 2', '100 + 10%', '3²!', 'x²y³', '"ln²(x)"']) assert.equal(sent(t), t, t);
+  const d = '7'.repeat(200000), t0 = Date.now();
+  assert.equal(sent(d), d); assert.equal(sent(d + ' × 3'), d + ' × 3'); assert.equal(sent('√' + d), '√' + d); assert.equal(sent('ln²(' + d + ')'), 'ln(' + d + ')^(2)');
+  assert.ok(Date.now() - t0 < 3000, (Date.now() - t0) + ' ms');
+});
+test('RQ04 the textbook input', () => {
+  const W = { window: {} };
+  vm.runInNewContext(T.read('app/assets', 'mltex.js'), W);
+  for (const [tex, want] of [['7\\div2\\pi', '7/(2π)'], ['7\\div2\\left(1+2\\right)', '7/(2(1+2))'], ['7\\div2\\times\\pi', '7/2*π'], ['7\\div2\\,\\pi', '7/2 π'], ['7\\div2!', '7/2!'], ['7\\div-2x+1', '7/(-2 x)+1'], ['7\\div2', '7/2'], ['7\\div x^2y\\div3z', '7/(x^(2)y)/(3 z)'], ['\\sqrt{7\\div2\\pi}', 'sqrt(7/(2π))'], ['6\\div2\\%', '6/2%']])
+    assert.equal(W.window.QalcLatex.toExpr(tex).expr, want, tex);
+});

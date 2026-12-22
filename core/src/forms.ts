@@ -1,0 +1,110 @@
+// QCalc core: the forms that libqalculate reads as no textbook does, written so that it reads them as one does (2.2.1, C1 to C6 of
+// tests/reading, the owner's decision of 12-22 15:1x). The text only: no number is read. One pass from the right, linear, as symbols.ts.
+import { BARE, POWER, operandAt } from './symbols.ts';
+
+// a text without any of them is given back as it is (the 800 problems, a number of 200,000 digits)
+const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const NEEDS = new RegExp('[√∛' + SUP + '^]|(?:' + BARE + ')[ \\u00a0\\d.]', 'u');
+// a root sign, or the name of a function (after a letter it is part of a longer name; after a number it is a factor: 2ln x), and the power
+// right after it: ln², ln⁻², or after ^ a number, a letter or simple brackets (sin^2 x, sin^n(1), sin^(n+1) x; the owner's decision of 12-22 16:15:
+// (sin x)²)
+const HEAD = new RegExp('(?:([√∛])|(?<![\\p{L}_\\\\])(' + BARE + ')(?![\\p{L}_₀-₉]))(?:(⁻?[' + SUP + ']+)|\\^[ \\u00a0]*(' + POWER + '))?', 'gu');
+// the functions whose power the engine reads as a textbook does (sin² x is (sin x)²)
+const POWERED = /^(?:sin|cos|tan|sec|csc|cot)h?$/;
+// what is read otherwise after a root or a name with no brackets: 5e-2 (as 5e − 2), 0x1E-6 (as a number), 2e3², 50%²
+const ODD = new RegExp('\\d\\.?[eE](?:[+\\-−]\\d|\\d+[ \\u00a0]?[' + SUP + '⁺⁻])|%[ \\u00a0]*(?:[' + SUP + '⁺⁻]|\\^)|0[xX][\\dA-Fa-f]*[eE](?=[+\\-−])', 'gu');
+const MORE = new RegExp('[!^' + SUP + '⁺⁻]', 'u');
+const digits = (s: string): string => { let o = ''; for (const c of s) o += c === '⁻' ? '-' : SUP.indexOf(c); return o; };
+const SPACE = /[ \u00a0]*/y;
+const skip = (s: string, i: number): number => { SPACE.lastIndex = i; SPACE.test(s); return SPACE.lastIndex; };
+
+// the bracket that closes each opening one, and the one that opens each closing one; −1 where there is none
+function pairs(s: string): Int32Array {
+  const out = new Int32Array(s.length).fill(-1), open: number[] = [];
+  for (const m of s.matchAll(/[([{)\]}]/g)) {
+    if ('([{'.includes(m[0])) { open.push(m.index); continue; }
+    const k = open.pop();
+    if (k !== undefined) { out[k] = m.index; out[m.index] = k; }
+  }
+  return out;
+}
+// s with ins put in at each place, and what is from the place to to left out (the end of one thing before the start of the next)
+type Put = { ins: string; to: number };
+function put(s: string, starts: ReadonlyMap<number, Put>, ends: ReadonlyMap<number, string>): string {
+  let o = '', last = 0;
+  for (const p of Array.from(new Set(Array.from(starts.keys()).concat(Array.from(ends.keys())))).sort((a, b) => a - b)) {
+    const st = starts.get(p);
+    o += s.slice(last, p) + (ends.get(p) || '') + (st ? st.ins : '');
+    last = st ? st.to : p;
+  }
+  return o + s.slice(last);
+}
+
+/** ln²(x) → ln(x)^(2); √5e-2 → √(5e-2); ln sin x → ln(sin x); log2 8(5) → log2(8(5)). */
+function calls(s: string): string {
+  const heads = Array.from(s.matchAll(HEAD));
+  if (!heads.length) return s;
+  const close = pairs(s), known = new Map<number, number>(), starts = new Map<number, Put>(), ends = new Map<number, string>();
+  const next = heads.map((m) => skip(s, m.index + m[0].length));
+  // (odd[i]: how many of the forms above, and of the names without brackets, start before i: whether an operand holds one is a subtraction)
+  const odd = new Int32Array(s.length + 1);
+  for (const m of s.matchAll(ODD)) odd[m.index + 1]++;
+  heads.forEach((m, h) => { if (m[2] && s[next[h]] !== '(') odd[m.index + 1]++; });
+  for (let i = 0; i !== s.length; i++) odd[i + 1] += odd[i];
+  for (let h = heads.length - 1; h >= 0; h--) {
+    const m = heads[h], k = next[h], p = (m[3] ? digits(m[3]) : (m[4] || '').replace(/^\(|\)$/g, '')).trim();
+    // (sin^-1 and sin⁻¹ are the inverse: written as typed)
+    const inv = /^[\-−][ \u00a0]*1$/.test(p), n = inv ? '' : p, name = inv ? m[0] : m[1] || m[2];
+    const call = s[k] === '(', pow = n !== '' && !(POWERED.test(m[2]) && (m[3] ? n.charAt(0) !== '-' : call && /^\d/.test(m[4])));
+    let from = k, end = -1;
+    if (call) end = close[k] === -1 ? -1 : close[k] + 1;
+    else if (s[k] === '|') { if (pow) end = s.lastIndexOf('|') > k ? s.indexOf('|', k + 1) + 1 : -1; }
+    else if (!m[4] || !/[+\-−]/.test(s.charAt(k))) { const op = operandAt(s, k, close, known); if (op) [from, end] = op; } // (sin^2 - x: no argument)
+    known.set(m.index, end);
+    // (ln ln²(8)^2: what comes in brackets for its power is not the whole argument: those of the outer name are put too)
+    const shut = (starts.get(from) || { ins: '' }).ins.charAt(0) === '(';
+    if (end === -1 || !(pow || (!call && (shut || inv && m[4] && /\d$/.test(m[0]) || odd[end] - odd[from] > 0 || (/\d$/.test(m[2]) && /[\d.]/.test(s[from])))))) continue;
+    // (ln² 4! is ((ln 4)²)!, as ln 4! is (ln 4)!, and ln²(x)^3 the third power of the square: they would be of the exponent)
+    const more = n !== '' && MORE.test(s.charAt(skip(s, end)));
+    starts.set(m.index, { ins: (more ? '(' : '') + name + (call ? '' : '('), to: from });
+    ends.set(end, (ends.get(end) || '') + (call ? '' : ')') + (n ? '^(' + n + ')' : '') + (more ? ')' : ''));
+  }
+  return put(s, starts, ends);
+}
+
+// 2e3² → (2e3)²: the engine takes the ² to the 3 (2e3^2 is (2 × 10³)²)
+const E_POW = new RegExp('(?<![\\p{L}\\p{N}_.])((?:\\d+(?:\\.\\d*)?|\\.\\d+)[eE][+\\-−]?\\d+)(?=[ \\u00a0]?[' + SUP + '⁺⁻])', 'gu');
+// 50%², 50%^2 → (50%)², (50%)^2: the engine takes the power to the % alone (50 · %²). What is before the %: a number, a name, brackets (with
+// the name before them), a factorial; not one that is itself an exponent (2^50%²: left as it is)
+const PC_POW = new RegExp('%(?=[ \\u00a0]*(?:[' + SUP + '⁺⁻]|\\^))', 'gu');
+const EXPONENT = new RegExp('[\\^' + SUP + ']', 'u');
+const PART = new RegExp('[^' + SUP + '\\P{L}]|[\\p{Nd}_.\\\\₀-₉]', 'u');
+function percents(s: string): string {
+  const hits = Array.from(s.matchAll(PC_POW));
+  if (!hits.length) return s;
+  const open = pairs(s), starts = new Map<number, Put>(), ends = new Map<number, string>();
+  for (const m of hits) {
+    let a = m.index;
+    while (s.charAt(a - 1) === '!') a--;
+    if (s.charAt(a - 1) === ')') { if (open[a - 1] === -1) continue; a = open[a - 1]; }
+    while (PART.test(s.charAt(a - 1))) a--;
+    // (2e-3%²: a number with a signed exponent)
+    if (/\d[eE][+\-−]$/.test(s.slice(Math.max(0, a - 3), a)) && /\d/.test(s.charAt(a))) { a -= 2; while (/[\d.]/.test(s.charAt(a - 1))) a--; }
+    if (a === m.index || EXPONENT.test(s.charAt(a - 1))) continue;
+    const st = starts.get(a);
+    starts.set(a, { ins: '(' + (st ? st.ins : ''), to: a });
+    ends.set(m.index + 1, ')');
+  }
+  return put(s, starts, ends);
+}
+
+/**
+ * An expression (its texts in quotes hidden: lex.hideTexts) with the forms that the engine reads as no textbook does written so that it does:
+ * the power of a function is on its value (ln²(x), arcsin^2(x), √²(x), as sin²(x)); 5e-2 is one number also right after √ or a name; 2e3² is (2e3)²
+ * and 50%² (50%)²; a function without brackets may be the operand of another (ln sin x); log2 8(5) is log₂(8 · 5). Given to itself: the same.
+ */
+export function readForms(src: string): string {
+  const s = String(src || '');
+  if (!NEEDS.test(s)) return s;
+  return percents(calls(s)).replace(E_POW, '($1)');
+}

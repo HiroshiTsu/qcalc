@@ -1,0 +1,59 @@
+// core/src/forms.ts (fix/reading-calc-221, C1 to C6): the forms that libqalculate reads as no textbook does. The engine is not run here:
+// tests/reading/reading-cross.cjs and tests/ui/test-readingcalc221.js ask it.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readForms } from '../src/forms.ts';
+import { readSymbols, operandAt, partPowers } from '../src/symbols.ts';
+const all = (list: readonly (readonly [string, string])[]): void => {
+  for (const [typed, sent] of list) { const r = readForms(typed); assert.equal(r, sent, typed); assert.equal(readForms(r), r, 'again: ' + typed); }
+};
+const same = (list: readonly string[]): void => all(list.map((t) => [t, t] as const));
+test('RF1 the power of a function is on its value', () => all([
+  ['ln²(x)', 'ln(x)^(2)'], ['ln^2(x)', 'ln(x)^(2)'], ['ln^ 2.5(x)', 'ln(x)^(2.5)'], ['ln²³(x)', 'ln(x)^(23)'], ['arcsin²(x)', 'arcsin(x)^(2)'], ['exp²(x)y', 'exp(x)^(2)y'], ['√²(x)', '√(x)^(2)'], ['∛²x', '∛(x)^(2)'],
+  ['ln² x', 'ln(x)^(2)'], ['ln²x y', 'ln(x)^(2) y'], ['ln² 2x', 'ln(2x)^(2)'], ['ln²-x', 'ln(-x)^(2)'], ['ln² |x| + |y|', 'ln(|x|)^(2) + |y|'], ['2ln²(x)', '2ln(x)^(2)'], ['ln²(ln²(x))', 'ln(ln(x)^(2))^(2)'], ['ln²(x)!', '(ln(x)^(2))!'], ['ln²(x)^3', '(ln(x)^(2))^3'],
+  ['ln²(x) ²', '(ln(x)^(2)) ²'], ['ln²4!', '(ln(4)^(2))!'], ['ln²(x)+ln²(y)', 'ln(x)^(2)+ln(y)^(2)'], ['ln² ln x', 'ln(ln x)^(2)'], ['ln ln²4', 'ln(ln(4)^(2))'], ['ln ln²(4)', 'ln ln(4)^(2)']
+]));
+test('RF1b and so is a power written with ^ before an argument without brackets (the owner, 12-22 16:15); -1 is the inverse', () => {
+  all([['sin^2 x', 'sin(x)^(2)'], ['sin^2x', 'sin(x)^(2)'], ['cos^3 x', 'cos(x)^(3)'], ['ln^2 x', 'ln(x)^(2)'], ['sin^(2)(1)', 'sin(1)^(2)'], ['sin^n(1)', 'sin(1)^(n)'], ['sin^(n+1) x', 'sin(x)^(n+1)'], ['sin^\\n x', 'sin(x)^(\\n)'], ['ln^x(2)', 'ln(2)^(x)'],
+    ['sin^-2(x)', 'sin(x)^(-2)'], ['sin⁻²(x)', 'sin(x)^(-2)'], ['sin⁻¹² x', 'sin(x)^(-12)'], ['sin^ 2 |x|', 'sin(|x|)^(2)'], ['1-sin^2x+2cos^2 x y', '1-sin(x)^(2)+2cos(x)^(2) y'], ['sin^2 2x', 'sin(2x)^(2)'], ['sin^2 x!', '(sin(x)^(2))!'],
+    ['√sin^2 x', '√(sin(x)^(2))'], ['ln ln²(8)^2', 'ln((ln(8)^(2))^2)'], ['sin² ln^2(8)^2', 'sin((ln(8)^(2))^2)^(2)'], ['ln(ln²(8)^2)', 'ln((ln(8)^(2))^2)'], ['ln cos^n 2x', 'ln(cos(2x)^(n))'], ['ln sin^-1 x', 'ln(sin^-1(x))'], ['sin^-1 x', 'sin^-1(x)'], ['sin^-1 0.5', 'sin^-1(0.5)'], ['sin^-1 ln x', 'sin^-1(ln x)'], ['sin⁻¹ ln x', 'sin⁻¹(ln x)'], ['log2^2 8', 'log2(8)^(2)']]);
+  same(['sin^-1(x)', 'sin^(-1)(x)', 'sin^( − 1 ) x', 'sin⁻¹ x', 'sin^2(x)', 'sin^2 (x)', 'sin^2.5(x)', 'sin^2', 'sin^n', 'sin^2 + 1', 'sin^2 - x', 'sin^2 × 3', 'sin^22', 'sin^2^3 x', 'sin^2! x', 'sin^2% x', 'sin^2e3 x', 'sin^ab(1)', 'asin^2']);
+  for (const [t, r] of [['log₂ sin^2 x', 'log(sin^2 x, 2)'], ['∜sin^n x y', 'root(sin^n x, 4) y'], ['log₂ sin^-1 x', 'log(sin^-1 x, 2)'], ['log₂ sin⁻¹ x', 'log(sin⁻¹ x, 2)']]) assert.equal(readSymbols(t), r, t);
+});
+test('RF2 5e-2 is one number after a root and a name', () => all([
+  ['√5e-2', '√(5e-2)'], ['√5e−2', '√(5e−2)'], ['∛9e+2', '∛(9e+2)'], ['√5.e-2', '√(5.e-2)'], ['ln5e-2', 'ln(5e-2)'], ['ln 5e-2x', 'ln(5e-2x)'], ['√5e-2 x', '√(5e-2) x'], ['sin²3e+2', 'sin(3e+2)^(2)'], ['√√5e-2', '√(√(5e-2))'], ['√2(5e-2)', '√(2(5e-2))'],
+  ['log2 6e+2', 'log2(6e+2)'], ['√0x1E-6', '√(0x1E)-6'], ['√0x1E+x', '√(0x1E)+x']
+]));
+test('RF3 2e3² is (2e3)²', () => all([['2e3²', '(2e3)²'], ['2.5e-3 ²', '(2.5e-3) ²'], ['.5e3⁻¹', '(.5e3)⁻¹'], ['√2e3²', '√((2e3)²)'], ['ln 7e2⁻¹', 'ln((7e2)⁻¹)'], ['1+2e3²x', '1+(2e3)²x']]));
+test('RF4 a function without brackets in another', () => all([
+  ['ln sin x', 'ln(sin x)'], ['ln sin 2 x', 'ln(sin 2) x'], ['sin ln 2x', 'sin(ln 2x)'], ['ln 2sin x', 'ln(2sin x)'], ['√ln x', '√(ln x)'], ['ln ln ln x', 'ln(ln(ln x))'], ['ln -sin x', 'ln(-sin x)'], ['tan² ln x', 'tan(ln x)^(2)'], ['ln sin x cos x', 'ln(sin x) cos x']
+]));
+test('RF5 log2 8(5) is log₂(8 · 5)', () => all([['log2 8(5)', 'log2(8(5))'], ['log10 2.5(5)', 'log10(2.5(5))'], ['log2 .5', 'log2(.5)'], ['log2 8 (5)', 'log2(8) (5)'], ['2 + log2 8', '2 + log2(8)']]));
+test('RF6 50%² is (50%)²', () => all([
+  ['50%²', '(50%)²'], ['50% ^2', '(50%) ^2'], ['50%⁻¹', '(50%)⁻¹'], ['1.5%^2', '(1.5%)^2'], ['x%²', '(x%)²'], ['(x+1)%²', '((x+1)%)²'], ['sin(x)%²', '(sin(x)%)²'], ['5!%²', '(5!%)²'], ['2e-3%²', '(2e-3%)²'], ['√50%²', '√((50%)²)'], ['((5)%²)%²', '((((5)%)²)%)²'],
+  ['3×50%²+1', '3×(50%)²+1']
+]));
+test('RF7 what the engine reads well stays as typed', () => {
+  same(['', 'x', '2x²', 'sin²(x)', 'sin² x', 'sin^2(x)', 'sin⁻¹(x)', 'ln⁻¹(x)', 'ln(x)²', 'ln (x)^2', 'ln x', 'ln 2x²', 'ln x!', 'ln sin(x)', 'ln √x', '√2x', '√(2)', '√16²', '2^50%²', 'x²%²', '50%', '50%+2', '50%3', '3²!', '2e3^2', '2e3', '5e-2x', '(5e-2)²', '0x1E3²', '0x1E-6', 'x2e3',
+    'sinx²', 'xln²', 'maxln²(x)', '\\ln²(x)', 'ln²', 'ln²(x', 'ln² +', 'ln^2', ')%²', '%²', '#1²', 'log_x²(3)', 'log2(8)', 'log2x', 'ln2(x)', 'round(2.5)', 'abs(x)²', '√', '√²', '√ ', 'ln² |x', '7'.repeat(50) + '²']);
+});
+test('RF8 the operand of log₂ and ∜ may be a function without brackets, and log₂² a power', () => {
+  for (const [t, s] of [['log₂ sin x', 'log(sin x, 2)'], ['log₂ sin x y', 'log(sin x, 2) y'], ['∜ln 5', 'root(ln 5, 4)'], ['log₂ sin² x', 'log(sin² x, 2)'], ['log₂ sin²x', 'log(sin²x, 2)'], ['log₂²(8)', 'log(8, 2)^(2)'], ['log₂² 8 + 1', 'log(8, 2)^(2) + 1'], ['log₂²(log₃ 9)', 'log(log(9, 3), 2)^(2)'], ['log₂ sin(x)', 'log(sin(x), 2)'], ['log₂ sinx', 'log(sinx, 2)'], ['log₂ sin', 'log(sin, 2)']]) assert.equal(readSymbols(t), s, t);
+  assert.deepEqual(operandAt('ln 5 x', 0), [0, 4]);
+  assert.equal(readForms(readSymbols('log₂ ln sin x')), 'log(ln(sin x), 2)');
+});
+test('RF9 long texts, in time, and a number of 200,000 digits as it is', () => {
+  const digits = '7'.repeat(200000), t0 = process.hrtime.bigint();
+  assert.equal(readForms(digits), digits);
+  assert.equal(readForms('√' + digits + '²'), '√' + digits + '²');
+  assert.equal(readForms('ln²(' + digits + ')'), 'ln(' + digits + ')^(2)');
+  assert.equal(readForms(digits + '%²'), '(' + digits + '%)²');
+  for (const [u, v, w] of [['ln ', 'x', ''], ['ln²(', 'x', ')'], ['√', '5e-2', ''], ['5%²+', '1', ''], ['2e3²+', '1', ''], ['(', '5', ')%²'], ['1e', '', ''], ['ln²', 'x', '']]) assert.ok(readForms(u.repeat(40000) + v + w.repeat(40000)).length > 0, u);
+  const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+  assert.ok(ms < 8000, ms + ' ms');
+});
+test('RF10 the space after the power of a function, and an operand written with its groups of three', () => {
+  for (const [t, r] of [['sin^2 30', '§ 30'], ['2 ln^-1 .5', '2 § .5'], ['cos^ 2,5 3', '§ 3'], ['x^2 3', 'x^2 3'], ['xsin^2 3', 'xsin^2 3'], ['sin^2 x', 'sin^2 x']]) assert.equal(partPowers(t), r, t);
+  for (const [t, r] of [['log₂ 1 000', 'log(1 000, 2)'], ['log₂ 1 000.5x', 'log(1 000.5x, 2)'], ['log₂ 0.333 333 3', 'log(0.333 333 3, 2)'], ['log₂ .333 33', 'log(.333 33, 2)'], ['log₂ 8 00', 'log(8, 2) 00'], ['log₂ 1 0000', 'log(1, 2) 0000'], ['log₂ 1 000 000e3 x', 'log(1 000 000e3, 2) x']]) assert.equal(readSymbols(t), r, t);
+  assert.equal(readForms('ln² 1 000 x'), 'ln(1 000)^(2) x');
+});

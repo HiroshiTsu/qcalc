@@ -451,7 +451,8 @@ export function hasTopComma(s: string, i: number, j: number): boolean {
 // the end of a run of re from i (i itself when there is none): sticky patterns, so that the scan stops where the run does
 // ((QRF-46 of ChatGPT's review) a number with its exponent, 1E4, 2.5e−3: ∜1E4 was root(1, 4)E4, log₂ 1E3 log(1, 2)E3; the engine reads
 // 2e3 and 2E3 as 2 × 10³. An e or E not followed by digits is not part of the number: ∜2e is root(2, 4)e)
-const RUN_SPACE = /[ \u00a0]*/y, RUN_NUM = /[\d.]+(?:[eE][+\-−]?\d+)?/y, RUN_NAME = /[\p{L}\p{N}_]+/uy, RUN_SUB = /[₀-₉]*/y;
+// ((2.2.1, fix/reading-calc-221) and one written with its groups of three, 1 000 000 or 0.333 333 3: log₂ 1 000 was log(1, 2) 000)
+const RUN_SPACE = /[ \u00a0]*/y, RUN_NUM = /(?:\d{1,3}(?:[ \u00a0\u202f\u2009]\d{3})+(?!\d)(?:\.\d*)?|\d*\.\d{3}(?:[ \u00a0\u202f\u2009]\d{3})*[ \u00a0\u202f\u2009]\d{1,3}(?!\d)|[\d.]+)(?:[eE][+\-−]?\d+)?/y, RUN_NAME = /[\p{L}\p{N}_]+/uy, RUN_SUB = /[₀-₉]*/y;
 const runEnd = (re: RegExp, s: string, i: number): number => { re.lastIndex = i; return re.test(s) ? re.lastIndex : i; };
 /** The operand that starts at i (spaces skipped): a group in brackets, a number, or a name with its arguments; [start, end) or null.
  *  (close: the closers of s, when the caller has them: the brackets in one step; known: where the operands of the logs or roots further on end, so that a long row of them is read once.)
@@ -465,7 +466,7 @@ export function operandAt(s: string, i: number, close?: Int32Array, known?: Read
 // ((2.2.1, fix/log-product-221, SY-3, the owner's decision of 12-22) what follows an operand with no space belongs to it: its powers and its factors
 // with theirs: log₂ 2x is log₂(2x) and ∜16x is ∜(16x), as ln 2x and √2x (until then (log₂ 2)·x, with no word). Not after brackets (log₂(2)x) nor
 // after a space (log₂ 2 x), as ln; "!" and "|" end it; "%" with something after it is the remainder (5%3), and ends it too. And a sign: log₂ −8. (y2.5: the name y2 takes the 2, and .5 goes on)
-const RUN_SIGN = /[+\-−]*/y, FACTOR = /[\p{L}\p{N}([{√∛∜∞\\]|\.(?=\d)/uy, UNIT = /[‰°′″]|%(?=[ \u00a0]*(?:$|[+\-−×*·⋅÷/)\]},;=<>≤≥≠^!²³]))/uy, WORD_OP = /(?:mod|to|and|or|xor|nand|nor|where)(?![\p{L}\p{N}_])/uy;
+const RUN_SIGN = /[+\-−]*/y, FACTOR = /[\p{L}\p{N}([{√∛∜∞\\]|\.(?=\d)/uy, UNIT = /[‰°′″]|%(?=[ \u00a0]*(?:$|[+\-−×*·⋅÷/)\]},;=<>≤≥≠^!⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]))/uy, WORD_OP = /(?:mod|to|and|or|xor|nand|nor|where)(?![\p{L}\p{N}_])/uy;
 function factorsEnd(s: string, i: number, close?: Int32Array, known?: ReadonlyMap<number, number>): number {
   for (let at = i; ;) {
     const j = powersEnd(s, at, close, known), u = runEnd(UNIT, s, j);
@@ -476,7 +477,7 @@ function factorsEnd(s: string, i: number, close?: Int32Array, known?: ReadonlyMa
 }
 // ((SY-2, the owner's decision of 12-22) the powers right after an operand belong to it, a number, a letter or a function: log₂ 8² is log₂(8²), as
 // ln 8² and log₂ x² (until then 9, log₂ x² being 2 log₂ x). Not after brackets: log₂(8)² is (log₂ 8)², as ln(8)²; nor after a space (8 ^ 2), as ln
-const RUN_SUP = /[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ]*/uy, RUN_POW = /(?:(?:\^|\*\*)[+\-−]*)?/y;
+const RUN_SUP = /[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ]*/uy, RUN_POW = /(?:(?:\^|\*\*)[ \u00a0]*[+\-−]*)?/y;
 function powersEnd(s: string, i: number, close?: Int32Array, known?: ReadonlyMap<number, number>): number {
   for (let at = i; ;) {
     const j = runEnd(RUN_SUP, s, at), k = runEnd(RUN_POW, s, j);
@@ -496,7 +497,17 @@ function rootEnd(s: string, a: number, close?: Int32Array, known?: ReadonlyMap<n
   const op = operandOnly(s, from, close);
   return op ? op[1] : -1;
 }
-const PREFIX = /[√∛∜]|log[₀-₉]+(?![\p{L}\p{N}_])/uy;
+// ((2.2.1, C4, the owner's decision of 12-22) and the name of a function without brackets, with a power after it (sin²): the operand of log₂ sin x is
+// sin x; it was "sin". Its brackets, when it has them, are read with the name (operandOnly))
+/** The functions of one number that are read without brackets (ln x). */
+export const BARE = 'a(?:rc|r)?(?:sinh|cosh|tanh)|(?:a(?:rc)?)?(?:sin|cos|tan|sec|csc|cot)|(?:sin|cos|tan|sec|csc|cot)h|ln|log(?:2|10)?|exp|sqrt|cbrt|abs|floor|ceil|round';
+/** The power written after such a name with ^ (sin^2 x, sin^n(1), sin^-1 x): a number, a letter or simple brackets that nothing goes on. */
+const LETTER = '\\\\?\\p{L}(?![\\p{L}\\p{N}_₀-₉])';
+export const POWER = '(?:[\\-−]?\\d+(?:\\.\\d+)?(?![\\d.]|[eE][+\\-−]?\\d)|' + LETTER + '|\\((?:[ \\u00a0\\d.+\\-−*×·÷/]|' + LETTER + ')+\\))(?![ \\u00a0]*[\\^!%⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻])';
+const POWER_ARG = new RegExp('(?<![\\p{L}_])(?:' + BARE + ')\\^ *[\\-−]?\\d+(?:[.,]\\d+)? +(?=[\\d.,])', 'gu');
+/** A text with the numbers that are powers of a function (sin^2 30) taken out, for the check of a space between two numbers. */
+export const partPowers = (s: string): string => s.replace(POWER_ARG, '§ ');
+const PREFIX = new RegExp('(?:[√∛∜]|log[₀-₉]+(?![\\p{L}_\\d]))[⁰¹²³⁴⁵⁶⁷⁸⁹]*|(?:' + BARE + ')(?![\\p{L}_₀-₉])(?:(?!\\d)⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]*(?=[ \\u00a0]+[^ \\u00a0(+*/^×÷·,;)=<>!%])|(?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\\^[ \\u00a0]*' + POWER + ')(?=[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\]))', 'uy');
 const prefixEnd = (s: string, i: number): number => runEnd(PREFIX, s, i);
 function operandOnly(s: string, a: number, close?: Int32Array): [number, number] | null {
   const shut = (k: number): number => (close ? close[k] : closeOf(s, k));
@@ -587,15 +598,17 @@ function logBase(s: string): string {
     if (isWord(s[i - 1]) && !AFTER_NUM.test(s.slice(Math.max(0, i - 64), i))) continue; // (2log₂ 8 is 2 × log₂ 8, as 2ln 8; not x2log₂)
     const j = runEnd(RUN_SUB, s, i + 3);
     if (j === i + 3) continue;
-    const base = subDigits(s.slice(i + 3, j)), k = runEnd(RUN_SPACE, s, j);
+    // ((2.2.1, C1) log₂²(8) is (log₂ 8)², as sin²(x): the power after its brackets; it was log(²(8), 2))
+    const p = runEnd(/[⁰¹²³⁴⁵⁶⁷⁸⁹]*/uy, s, j), up = p === j ? '' : '^(' + s.slice(j, p).normalize('NFKC') + ')';
+    const base = subDigits(s.slice(i + 3, j)), k = runEnd(RUN_SPACE, s, p);
     if (s[k] === '(') {
       if (close[k] === -1) continue;
-      known.set(i, close[k] + 1); starts.push({ at: i, del: k - i, ins: 'log' }); ends.push({ at: close[k], del: 0, ins: ', ' + base });
+      known.set(i, close[k] + 1); starts.push({ at: i, del: k - i, ins: 'log' }); ends.push({ at: close[k], del: up ? 1 : 0, ins: ', ' + base + (up ? ')' + up : '') });
       continue;
     }
     const op = operandAt(s, k, close, known);
     known.set(i, op ? op[1] : -1);
-    if (op) { starts.push({ at: i, del: op[0] - i, ins: 'log(' }); ends.push({ at: op[1], del: 0, ins: ', ' + base + ')' }); }
+    if (op) { starts.push({ at: i, del: op[0] - i, ins: 'log(' }); ends.push({ at: op[1], del: 0, ins: ', ' + base + ')' + up }); }
   }
   return apply(s, ends.concat(starts));
 }

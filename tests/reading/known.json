@@ -1,8 +1,11 @@
 [
-  { "id": "C1", "readers": ["drawn", "tool"], "form": "(?:^|[^\\p{L}])(?:ln|exp|sqrt|abs|cbrt|floor|ceil|arctan|log2|log10|log₂|log₁₀)(?:[²³]|\\^2)", "why": "ln²(x) is worked out as ln(2x) (the power of a function other than sin, cos, tan, sinh …): a matter of the calculation, for the owner. Drawn as typed" },
-  { "id": "C2", "readers": ["drawn", "tool"], "form": "(?:[√∛²³]|ln|sin|cos|tan|log(?:2|10) ?)\\d[\\d.]*e[-+]|0x[\\dA-F]*E[-+−]", "why": "√5e-2 is worked out as √(5e) − 2 (e of 5e-2 read as the number e when there is no space): a matter of the calculation. Drawn √(5 × 10⁻²)" },
-  { "id": "C3", "readers": ["drawn", "tool"], "form": "\\de[-+]?\\d+ ?[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]", "why": "2e3² is worked out as 2 × 10^(3²), and 2e3^2 as (2 × 10³)²: a matter of the calculation. Drawn (2 × 10³)²" },
-  { "id": "C4", "readers": ["drawn", "tool"], "form": "(?:^|[^\\p{L}])(?:ln|exp|sqrt|abs|cbrt|floor|ceil|a?r?c?(?:sin|cos|tan)h?|log2|log10|log₂|log₁₀)²? ?(?:ln|exp|sqrt|abs|cbrt|floor|ceil|arc|sin|cos|tan|log|root|sum|product)", "why": "ln sin x is worked out as ln() · sin x …, with a message that an argument is missing: a matter of the calculation" },
-  { "id": "C5", "readers": ["drawn", "tool"], "form": "log(?:2|10) \\d[\\d.]*\\(", "why": "log2 8(5) is worked out as log(5, 28) (the 2 of log2 and the 8 joined), log2 8x as log2(8x): a matter of the calculation" },
-  { "id": "C6", "readers": ["drawn", "tool"], "form": "%.*[-+−][^-+−]*%|[-+−][^-+−]*[) ]\\d+%", "why": "3×2%−2% is worked out as (3 × 2%) × 98%, x 2%−2% as (x · 2%) − 2%, 3−(2/π) 2% as 3 × (1 − …): which rule A − B% follows depends on how A is written: a matter of the calculation" }
+  {
+    "id": "C6",
+    "readers": [
+      "drawn",
+      "tool"
+    ],
+    "form": "%.*[-+−][^-+−]*%|[-+−][^-+−]*[) ]\\d+%",
+    "why": "3×2%−2% is worked out as (3 × 2%) × 98%, x 2%−2% as (x · 2%) − 2%, 3−(2/π) 2% as 3 × (1 − …): which rule A − B% follows depends on how A is written: a matter of the calculation"
+  }
 ]

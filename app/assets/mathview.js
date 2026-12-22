@@ -12,6 +12,10 @@
 
   // is the end of the tokens t inside the brackets of a matrix?
   const inMatrix = (t) => t.reduce((n, x) => n + (x.k !== 'op' ? 0 : x.v === '[' ? 1 : x.v === ']' ? -1 : 0), 0) > 0;
+  // do the tokens t end with √ or a function without brackets? (its argument ends at a space: ln 0xF e is ln(0xF) × e)
+  const afterBare = (t) => { const x = t.filter((y) => y.k !== 'sup').pop(); return !!x && (x.k === 'op' ? '√∛∜'.includes(x.v) : x.k === 'id' && BAREFN.includes(x.v)); };
+  // do they end with the ^ (and its sign) of a function: sin^2 300 is (sin 300)², not a power 2300
+  const fnPower = (t) => { const n = t.length - (t.length && t[t.length - 1].v === '−' ? 2 : 1), f = t[n - 1]; return n > 0 && t[n].v === '^' && f.k === 'id' && BAREFN.includes(f.v); };
   // a number in another base, as it is typed
   const isBased = (v) => /^0[xbo]/.test(v);
   function tokenize(s) {
@@ -28,10 +32,10 @@
       // (1.15.0) a number of a result may have its digits in groups (a narrow space between them, as the engine writes
       // them): one number, not numbers multiplied (that was drawn 0.583 · 333 · 333)
       // ((2.1.0, fix/mathview-reading) 2e3 and 1.5e−2 too, as the engine reads them (2 × 10³): they were drawn 2 × e3)
-      // ((2.2.1, MV-3) a number in another base (0xFF, 0b101, 0o17) is one number, and so are the groups of a number typed with spaces
+      // ((2.2.1, MV-3) a number in another base (0xFF, 0b101, 0o17) is one number (its groups too: 0xF e is 0xFE), and so are the groups of a number typed with spaces
       // (1 000 000, outside a matrix), as the engine reads them: they were drawn 0 · xFF and 1 · 000 · 000
-      if ((m = /^0(?:x[\dA-Fa-f]+|b[01]+|o[0-7]+)(?![\p{L}\d_.])/u.exec(rest))) { push({ k: 'num', v: m[0] }); i += m[0].length; continue; }
-      if ((m = /^\d{1,3}(?: \d{3})+(?:\.\d+)?(?! *[\d.])/.exec(rest)) && !inMatrix(t)) { push({ k: 'num', v: m[0].replace(/ /g, '\u202f') }); i += m[0].length; continue; }
+      if ((m = /^0(?:x[\dA-Fa-f]+(?: +[\dA-Fa-f]+(?![\p{L}\d_.]))*|b[01]+(?: +[01]+(?![\p{L}\d_.]))*|o[0-7]+(?: +[0-7]+(?![\p{L}\d_.]))*)(?![\p{L}\d_.])/u.exec(rest))) { const v = m[0].includes(' ') && (inMatrix(t) || afterBare(t)) ? m[0].split(' ')[0] : m[0]; push({ k: 'num', v: v.replace(/ +/g, '\u202f') }); i += v.length; continue; }
+      if ((m = /^\d{1,3}(?: \d{3})+(?:\.\d+)?(?! *[\d.])/.exec(rest)) && !inMatrix(t) && !fnPower(t)) { push({ k: 'num', v: m[0].replace(/ /g, '\u202f') }); i += m[0].length; continue; }
       if ((m = /^(?:\d+(?:[\u202f\u2009]\d+)*(?:\.(?:\d+(?:[\u202f\u2009]\d+)*)?)?|\.\d+(?:[\u202f\u2009]\d+)*)(?:[Ee][−+-]?\d+)?/.exec(rest))) { push({ k: 'num', v: m[0] }); i += m[0].length; continue; }
       if ((m = SUP_RE.exec(rest))) { push({ k: 'sup', v: Array.from(m[0]).map((x) => SUP[x]).join('') }); i += m[0].length; continue; }
       // an unknown written \t or 't' (a letter that would otherwise be a unit or a constant)
@@ -89,9 +93,9 @@
   }
 
   // ---------------------------------------------------------------- parser (precedence climbing)
-  // the functions read without brackets, and those of them with a power before the argument (libqalculate 5.13: sin² x; not ln² x)
-  const POWFN = ['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'sinh', 'cosh', 'tanh', 'sech'];
-  const BAREFN = ['ln', 'log', 'log10', 'log2', 'exp', 'sqrt', 'cbrt', 'abs', 'floor', 'ceil', 'arcsin', 'arccos', 'arctan', 'asin', 'acos', 'atan', 'coth'].concat(POWFN);
+  // the functions read without brackets, a power before the argument on their value (sin² x, ln²(x): core/src/forms.ts), and those with ⁻¹ for the inverse
+  const INVFN = ['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'sinh', 'cosh', 'tanh'];
+  const BAREFN = ['ln', 'log', 'log10', 'log2', 'exp', 'sqrt', 'cbrt', 'abs', 'floor', 'ceil', 'round', 'sech', 'csch', 'coth'].concat(INVFN, ...INVFN.map((f) => ['arc' + f, 'a' + f, 'ar' + f]));
   const FUNCS_1 = new Set(['f', 'g', 'h', 'O']); // single letters that are written as functions: f(x); O(x⁶), the remainder of a Taylor series (1.15.0)
   function parse(tokens) {
     let p = 0;
@@ -148,11 +152,13 @@
         case '[': return matrix(tk);
         case '√': case '∛': case '∜': {
           const name = { '√': 'sqrt', '∛': 'cbrt', '∜': 'root4' }[tk.v];
-          if (isOp('(')) return callOf(name, tk);
+          // (√²(x), as sin²(x))
+          const x = tk.v !== '∜' && peek() && peek().k === 'sup' && !/^-/.test(peek().v) ? next() : null, up = (f) => (x ? { t: 'pow', a: f, b: { t: 'num', v: x.v }, sup: true, tk: x } : f);
+          if (isOp('(')) return up(callOf(name, tk));
           // ((2.2.1, fix/nested-log-221, SY-2 and SY-4) without brackets, what follows with no space is under the root, as the engine reads it: its
           // powers (√16² is √(16²)) and its factors (√2x is √(2x), √2 x is √2 · x; ∜ too since SY-3, fix/log-product-221). ! is on the root. Until then √2x was drawn √2 x,
           // and worked out as √(2x)
-          return { t: 'call', name, args: [expr(24, false, true)], nt: tk };
+          return up({ t: 'call', name, args: [expr(24, false, true)], nt: tk });
         }
         case '∞': return { t: 'inf', tk };
         case '□': return { t: 'hole', tk };
@@ -164,22 +170,39 @@
       throw new Error('primary');
     }
     // ((2.2.1, RC-3) a function without brackets, as the engine reads it: what follows with no space is its argument, with its sign (ln 2x is
-    // ln(2x), ln 2 x is ln(2) · x; ! is on the function), and for POWFN a power before the argument is on the function (sin²x, sin^2(x)).
+    // ln(2x), ln 2 x is ln(2) · x; ! is on the function), a function too (ln sin x), and a power before the argument is on the function (ln²x, sin^2(x)).
     // Drawn as a name and a product until then: sin²(x) was read back as another expression)
+    // (the owner, 12-22 16:15) the power after the ^ of sin^2 x, sin^n(1), sin^(n+1) x: a number, a letter or simple brackets that nothing goes on
+    // (core/src/symbols.ts POWER)
+    function powerOf() {
+      const minus = isOp('−') ? next() : null, x = next();
+      if (!x) return null;
+      let b = null;
+      if (x.k === 'num' && !/[eE]/.test(x.v)) b = { t: 'num', v: x.v, tk: x };
+      else if (!minus && x.k === 'id' && Array.from(x.v).length === 1) b = { t: 'id', v: x.v, tk: x, unk: x.unk };
+      else if (!minus && x.k === 'op' && x.v === '(') {
+        const from = p;
+        while (peek() && !isOp(')')) { const y = next(); if (!(y.k === 'num' || (y.k === 'id' && Array.from(y.v).length === 1) || (y.k === 'op' && '+−×·÷/'.includes(y.v)))) return null; }
+        if (!isOp(')') || p === from) return null;
+        const to = p; p = from; b = expr(0); if (p !== to) return null;
+        next();
+        if (to === from + 2 && tokens[from].v === '−' && tokens[from + 1].v === '1') b = Object.assign({}, b, { neg1: true });
+      }
+      if (!b || (peek() && (peek().k === 'sup' || (peek().k === 'op' && '^!%'.includes(peek().v))))) return null;
+      return minus ? { t: 'neg', e: b, tk: minus, neg1: x.v === '1' } : b;
+    }
     function bare(tk) {
       const v = tk.v, at = p;
       if (!BAREFN.includes(v)) return null;
       let pw = null;
-      if (POWFN.includes(v) && peek() && peek().k === 'sup' && !/^-/.test(v === 'sech' ? peek().v : peek().v.replace(/^-1$/, ''))) { const x = next(); pw = { b: { t: 'num', v: x.v }, sup: true, tk: x }; }
-      else if (POWFN.includes(v) && isOp('^') && tokens[p + 1] && tokens[p + 1].k === 'num' && tokens[p + 2] && tokens[p + 2].k === 'op' && tokens[p + 2].v === '(') { const x = next(), n = next(); pw = { b: { t: 'num', v: n.v, tk: n }, tk: x }; }
+      if (peek() && peek().k === 'sup' && (peek().v !== '-1' || INVFN.includes(v))) { const x = next(); pw = { b: { t: 'num', v: x.v }, sup: true, tk: x, inv: x.v === '-1' }; }
+      else if (isOp('^')) { const x = next(), b = powerOf(); if (!b || (b.neg1 && !INVFN.includes(v)) || !startsOperand(peek())) { p = at; return null; } pw = { b, tk: x }; }
       const n = peek();
       if (!startsOperand(n) && !(n && n.k === 'op' && n.v === '−' && startsOperand(tokens[p + 1]) && !tokens[p + 1].sp)) { p = at; return null; }
-      // (a function name right after it is not its argument for the engine: ln sin x)
-      if (n.k === 'id' && BAREFN.includes(n.v)) { p = at; return null; }
       const f = n.k === 'op' && n.v === '(' ? callOf(v, tk) : { t: 'call', name: v, args: [expr(24, false, true)], nt: tk };
       if (!pw) return f;
       // (sin⁻¹: the inverse)
-      return pw.sup && pw.b.v === '-1' ? Object.assign(f, { inv: pw.tk }) : { t: 'pow', a: f, b: pw.b, sup: pw.sup, tk: pw.tk };
+      return pw.inv || pw.b.neg1 ? Object.assign(f, { inv: pw.tk }) : { t: 'pow', a: f, b: pw.b, sup: pw.sup, tk: pw.tk };
     }
     function unary(rbp) { return expr(rbp); }
     // binding powers: relations 5, ± 9, + − 10, × ÷ / mod 20, implicit multiplication 25, ^ 30, postfix 40
@@ -252,7 +275,7 @@
   // drawn Σ k², another value, and exp(x)^2 could not be drawn (two exponents); 2e3 too)
   const BIG = { sum: 1, product: 1, integrate: 1, integral: 1, diff: 1, derivative: 1, limit: 1 };
   const complexBase = (n) => ['bin', 'imul', 'neg', 'pos', 'frac', 'rel', 'pow', 'conv', 'where'].indexOf(n.t) >= 0 ||
-    (n.t === 'call' && (!!BIG[n.name] || n.name === 'exp')) || (n.t === 'num' && !isBased(n.v) && /[Ee]|^\d+\.\d|[−-]/.test(n.v));
+    (n.t === 'call' && (!!BIG[n.name] || n.name === 'exp')) || (n.t === 'post' && n.op === '%') || (n.t === 'num' && !isBased(n.v) && /[Ee]|^\d+\.\d|[−-]/.test(n.v));
   // a number drawn as a product (2e3: 2 × 10³)
   const isSci = (n) => n.t === 'num' && !isBased(n.v) && /[Ee]/.test(n.v);
   const hasSci = (n) => (n.t === 'imul' ? hasSci(n.a) || hasSci(n.b) : isSci(n));
