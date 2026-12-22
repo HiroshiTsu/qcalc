@@ -454,7 +454,7 @@
       // the answer "y = 2x", and #n gave the engine y (another value once a variable y is made)
       const row = (box, name, small, shown, expr, main) => {
         const how = {}, val = el('span', { class: 'geo-val', text: shown }), full = shownBefore(shown, seen, how);
-        const value = main === 'formula' && expr ? { input: expr, formula: true } : { asShown: 'the digits chosen for the statistics' };
+        const value = main === 'formula' && expr ? { input: expr, formula: true } : { ask: expr, near: true };
         const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet({ title: name, expr, shown: shown.replace(/^(?![=≈])/, '= '), value, full, js: how.js }); else if (shown) valueSheet(name, shown, undefined, { full, js: how.js }); }); // ((1.18.1) without an expression: its value to copy)
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
         box.append(node);
@@ -470,7 +470,7 @@
         const both = a[1] + ' / ' + b[1];
         const part = (p) => {
           const how = {}, full = shownBefore(p[1], seen, how);
-          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet({ title: name + ' — ' + p[0], expr: p[2], shown: '= ' + p[1], both, value: { asShown: 'the digits chosen for the statistics' }, full, js: how.js }); else valueSheet(name, p[1], undefined, { full, js: how.js }); });
+          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet({ title: name + ' — ' + p[0], expr: p[2], shown: '= ' + p[1], both, value: { ask: p[2], near: true }, full, js: how.js }); else valueSheet(name, p[1], undefined, { full, js: how.js }); });
           btn.append(el('small', { text: p[0] }), el('span', { text: p[1] }));
           if (window.QalcDev && window.QalcDev.rows) window.QalcDev.rows.push({ tool: 'stats', name: name + ' ' + p[0], value: p[1], expr: p[2] }); // ((2.2.0) the test server only
           return btn;

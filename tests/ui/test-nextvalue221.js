@@ -87,7 +87,7 @@ const C = counter('NV');
       return S.keepRows(id === 'solids' ? 3 : 1);
     }, id);
     const c1 = (await shape('flat'))[0][1], c2 = await line(H, '#' + c1.n + ' × 1000 to m^2');
-    C.check('NV10', 'a circle of the radius 0.3 m with 0 decimal places', c1.result === '0.282743 m²' && /\(0\.282743 m²\)/.test(c2.asked || ''), { c1, c2 });
+    C.check('NV10', 'a circle of the radius 0.3 m with 0 decimal places', c1.result === '0.282743 m²' && /\(0\.282743\d* m²\)/.test(c2.asked || ''), { c1, c2 });
     const w1 = (await shape('solids'))[2][1], w2 = await line(H, '#' + w1.n + ' × 2');
     C.check('NV11', 'the weight of a solid, twice', / kg/.test(w1.result) && /^1776(\.\d+)? kg$/.test(w2.result), { w1, w2 });
     await H.page.evaluate(() => window.__sw.back());

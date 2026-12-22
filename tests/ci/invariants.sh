@@ -67,6 +67,9 @@ done
 if [ -z "$V" ]; then
   BASE="http://127.0.0.1:$P1/" node tests/ui/test-sweep2-221.js > "$OUT/sweep2-221.log" 2>&1 || fail=1
   tail -4 "$OUT/sweep2-221.log"
+  # ((D-130) and #n of a row of the graphs, the shapes, the solids (2D and 3D), the sections and the statistics is the whole value
+  BASE="http://127.0.0.1:$P1/" node tests/ui/test-fullvalue221.js > "$OUT/fullvalue221.log" 2>&1 || fail=1
+  tail -4 "$OUT/fullvalue221.log"
 fi
 # ((2.2.1, CA-1 to CA-8) the text for Giac means what the calculation engine reads: about 200 expressions and 2,500 random ones worked out by
 # both, and Giac's transforms against their integrals; no page, so in one variant only (about 15 s)

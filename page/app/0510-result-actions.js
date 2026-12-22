@@ -28,7 +28,7 @@
   //   shown or engine   the text of the answer: in the number format, as on the screen (shown), or as the engine writes it (engine). One read as
   //                     the other kept 0.048 m as 48 m (PF-1) and 0.125 as two values (KS-1) with ","
   //   value             what the next calculation gets (#n): { ask: expr } the engine is asked, whatever the settings show; { input, value } the
-  //                     value before rounding; { input, formula: true }; { asShown: '<why>' } the number shown is the value. The text shown was
+  //                     value before rounding; { input, formula: true }; { asShown: '<why>' } the number shown is the value (rounded as its purpose: a price). The text shown was
   //                     taken for it unsaid (NK-1, CV-4)
   // more: copy (the text to copy), max (characters shown), plain (shown, without the breaks of a long number), note, both (the text of a row of two values), full, js (the value before rounding)
   /** @param {any} o */
@@ -60,7 +60,7 @@
   // ((2.2.1, refactor/result-value-221) shown or engine, and value: as resultSheet
   /** @param {any} o */
   async function keepResult({ expr, shown, engine, value, note }) { // await-ok(1): nothing of the page is read before the value is there
-    const text = engine === undefined ? shownToEngine(shown) : engine, exact = value && typeof value.ask === 'string' ? await askExact(value) : value;
+    const text = engine === undefined ? shownToEngine(shown) : engine, exact = value && typeof value.ask === 'string' ? await askExact(value, text) : value;
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the same
     if (!histStore.room()) return;
     if (kept) releaseKept('clear');
