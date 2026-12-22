@@ -15,7 +15,7 @@
   // The expression is read into a tree as the calculation engine reads it, and the tree is written for Giac with every × and the parentheses
   // of every operand, so that nothing is left for Giac to read its own way. Until then the text went nearly as typed, and Giac read x! = 6
   // (without its spaces) as x ≠ 6, 5!! as (5!)!, t/2pi as (t/2)·pi, √3x as √3·x, and rounded a decimal to about 12 digits.
-  //   the engine's reading (asked of it: tests/cas-text/readings.txt): factors written without a space or a sign between them belong
+  //   the engine's reading (asked of it 12-22; compared by tests/cas-text/engines.cjs): factors written without a space or a sign between them belong
   //   together before × and / (1/2x = 1/(2·x), 1/2 x = (1/2)·x); a power takes one factor and is read from the right (2^3x = 2³·x);
   //   −2^2 = −(2²); √ without "(" takes the whole run after it (√3x = √(3·x), √x^2 = √(x²)); a single "!" with "=" right after it is ≠
   //   (x!=6; x! = 6 and x!!=6 are factorials); "2 3" is 23 there: not sent
@@ -222,7 +222,34 @@
   // ((2.1.0, fix/cas-wrong, B-10 H09) an argument that is not what it must be makes no request: until then laplace(t, 5, s) went as
   // laplace(t, t, s))
   const call = (g) => (a) => N(g + '(' + a.map((x) => isNum(x).s).join(',') + ')', true);
-  const letter = (q) => (q.t === 'sym' && /^[A-Za-z]$/.test(q.v) && q.v !== 'e' && q.v !== 'i' ? q.v : no());
+  const letter = (q) => (isLetter(q) ? q.v : no());
+  // ((2.2.1, GT-a of handoff/reviews/qcalc-impl2-221e.md) the variable when none is written: the one the engine takes (MathStructure::
+  // find_x_var, and asked of it 12-22): x, else y, else z, else the first in the alphabet; x when there is no letter. Until then always x:
+  // sum(1/y^2, 1, ∞) was +∞, and the check of the answer, with x too, saw nothing. Not sure, and null: n and C beside another letter (as
+  // unknowns of the engine they come last, written \n they are letters as the others), and a letter that a function inside may have used
+  // up (integrate(sum(x*y, 1, 3), 0, 1): the engine takes y there, a in the same with a and k), unless it is the same without it.
+  // (limit is not one of these: its variable is x for the engine whatever the letters)
+  const isLetter = (q) => q.t === 'sym' && /^[A-Za-z]$/.test(q.v) && q.v !== 'e' && q.v !== 'i';
+  // (where each function has its variable among its arguments)
+  const NAMED = { diff: () => 1, integrate: (n) => (n === 2 ? 1 : 3), sum: () => 3, product: () => 3, limit: () => 2, solve: () => 1, laplace: () => 1, ilaplace: () => 1 };
+  function letters(q, got = new Set(), used = new Set()) {
+    if (isLetter(q)) got.add(q.v);
+    if (q.t === 'call' && has(NAMED, q.f)) {
+      const l = q.a[NAMED[q.f](q.a.length)], v = l ? (isLetter(l) ? l.v : null) : q.f === 'limit' ? 'x' : freeLetter(q.a[0]);
+      if (v) used.add(v);
+    }
+    for (const c of [].concat(q.a || [], q.b || [])) letters(c, got, used);
+    return got;
+  }
+  function freeLetter(q) {
+    const used = new Set(), got = letters(q, new Set(), used);
+    const first = (l) => ['x', 'y', 'z'].find((v) => l.includes(v)) || (l.length > 1 && (l.includes('n') || l.includes('C')) ? null : l.sort()[0] || 'x');
+    const all = Array.from(got), v = first(all);
+    return all.length < 2 || !used.size || first(all.filter((l) => !used.has(l))) === v ? v : null;
+  }
+  const free = (q) => freeLetter(q) || no();
+  // (the transforms are not functions of the engine: t and s; a function of other letters only is not sure to be meant as a constant)
+  const freeIs = (q, v) => { const l = letters(q); return !l.size || l.has(v) ? v : no(); };
   const both = (a, i) => (a[i].k === 'num' || a[i].k === 'vec' ? a[i] : no()); // (worked out for each element by both)
   const FN = {
     // (Giac's round takes −2.5 to −2, the engine's to −3: away from zero, written out)
@@ -243,26 +270,26 @@
     transpose: { 1: (a) => (a[0].k === 'mat' ? { s: 'transpose(' + a[0].s + ')', atom: true, k: 'mat', r: a[0].c, c: a[0].r } : no()) },
     inverse: { 1: (a) => (a[0].k === 'mat' && a[0].r === a[0].c ? Object.assign({}, a[0], { s: 'inv(' + a[0].s + ')' }) : no()) },
     diff: {
-      1: (a) => Object.assign({}, both(a, 0), { s: 'diff(' + a[0].s + ',x)', atom: true }),
+      1: (a, q) => Object.assign({}, both(a, 0), { s: 'diff(' + a[0].s + ',' + free(q[0]) + ')', atom: true }),
       2: (a, q) => Object.assign({}, both(a, 0), { s: 'diff(' + a[0].s + ',' + letter(q[1]) + ')', atom: true }),
       3: (a, q) => { const d = whole(q[2]); return d === null || d < 1n || d > 100n ? no() : Object.assign({}, both(a, 0), { s: 'diff(' + a[0].s + ',' + letter(q[1]) + ',' + String(d) + ')', atom: true }); }
     },
     integrate: {
-      1: (a) => integral(a[0], 'x'), 2: (a, q) => integral(a[0], letter(q[1])),
-      3: (a) => integral(a[0], 'x', a[1], a[2]), 4: (a, q) => integral(a[0], letter(q[3]), a[1], a[2])
+      1: (a, q) => integral(a[0], free(q[0])), 2: (a, q) => integral(a[0], letter(q[1])),
+      3: (a, q) => integral(a[0], free(q[0]), a[1], a[2]), 4: (a, q) => integral(a[0], letter(q[3]), a[1], a[2])
     },
     limit: {
       2: (a) => N('limit(' + isNum(a[0]).s + ',x,' + isNum(a[1]).s + ')', true), 3: (a, q) => N('limit(' + isNum(a[0]).s + ',' + letter(q[2]) + ',' + isNum(a[1]).s + ')', true),
       4: (a, q) => { const d = whole(q[3]); return d === 1n || d === -1n ? N('limit(' + isNum(a[0]).s + ',' + letter(q[2]) + ',' + isNum(a[1]).s + ',' + String(d) + ')', true) : no(); }
     },
-    sum: { 3: (a) => series('sum', a, 'x'), 4: (a, q) => series('sum', a, letter(q[3])) },
-    product: { 3: (a) => series('product', a, 'x'), 4: (a, q) => series('product', a, letter(q[3])) },
-    solve: { 1: (a) => alone('solve(' + eqn(a[0]) + ',x)'), 2: (a, q) => alone('solve(' + eqn(a[0]) + ',' + letter(q[1]) + ')') },
+    sum: { 3: (a, q) => series('sum', a, free(q[0])), 4: (a, q) => series('sum', a, letter(q[3])) },
+    product: { 3: (a, q) => series('product', a, free(q[0])), 4: (a, q) => series('product', a, letter(q[3])) },
+    solve: { 1: (a, q) => alone('solve(' + eqn(a[0]) + ',' + free(q[0]) + ')'), 2: (a, q) => alone('solve(' + eqn(a[0]) + ',' + letter(q[1]) + ')') },
     eigenvalues: { 1: (a) => (a[0].k === 'mat' && a[0].r === a[0].c ? alone('eigenvals(' + a[0].s + ')') : no()) },
     eigenvectors: { 1: (a) => (a[0].k === 'mat' && a[0].r === a[0].c ? alone('eigenvects(' + a[0].s + ')') : no()) },
-    laplace: { 1: (a) => trans('laplace', a, 't', 's'), 2: (a, q) => trans('laplace', a, letter(q[1]), 's'), 3: (a, q) => trans('laplace', a, letter(q[1]), letter(q[2])) },
-    ilaplace: { 1: (a) => trans('invlaplace', a, 's', 't'), 2: (a, q) => trans('invlaplace', a, letter(q[1]), 't'), 3: (a, q) => trans('invlaplace', a, letter(q[1]), letter(q[2])) },
-    partfrac: { 1: (a) => N('partfrac(' + isNum(a[0]).s + ',x)', true), 2: (a, q) => N('partfrac(' + isNum(a[0]).s + ',' + letter(q[1]) + ')', true) },
+    laplace: { 1: (a, q) => trans('laplace', a, freeIs(q[0], 't'), 's'), 2: (a, q) => trans('laplace', a, letter(q[1]), 's'), 3: (a, q) => trans('laplace', a, letter(q[1]), letter(q[2])) },
+    ilaplace: { 1: (a, q) => trans('invlaplace', a, freeIs(q[0], 's'), 't'), 2: (a, q) => trans('invlaplace', a, letter(q[1]), 't'), 3: (a, q) => trans('invlaplace', a, letter(q[1]), letter(q[2])) },
+    partfrac: { 1: (a, q) => N('partfrac(' + isNum(a[0]).s + ',' + free(q[0]) + ')', true), 2: (a, q) => N('partfrac(' + isNum(a[0]).s + ',' + letter(q[1]) + ')', true) },
     // ((2.1.0, D-018) a differential equation in y and x, as the page's form writes it: dsolve(diff(y, x, 2) = −y) or with y(0):
     // dsolve(…, 5). Giac's: desolve(diff(y(x),x,2)=-y(x),x,y), with the value at 0 desolve([…, y(0)=5],x,y))
     dsolve: { 1: (a, q) => alone('desolve(' + ode(q[0]) + ',x,y)'), 2: (a, q) => alone('desolve([' + ode(q[0]) + ',y(0)=' + isNum(a[1]).s + '],x,y)') }
@@ -314,9 +341,29 @@
     }
     return null;
   }
+  // the variable of a function written without one (integrate(f, 0, 1), sum(f, 1, n), solve(f = 0) …), as f writes it (\t with its
+  // backslash), or null when it is not sure: for the checks of the page, the same one as the text for Giac has
+  const written = (v, f) => (v && new RegExp('\\\\' + v + '(?![A-Za-z0-9_])').test(f) ? '\\' + v : v);
+  function variable(f) {
+    try { return written(freeLetter(read(plain(f))), f); } catch (e) { if (!(e instanceof NoRead)) throw e; }
+    return null;
+  }
+  // the variables taken so in an expression, as it writes them. A letter that has a value (y := 3) is no variable for the engine, which then
+  // takes another one or none: casTry makes no request (sum(1/(y*z^2), 1, ∞) with y = 3 was worked out over y, +∞)
+  function picks(expr) {
+    const got = [];
+    try {
+      (function walk(q) {
+        if (q.t === 'call' && (q.f === 'partfrac' || (has(NAMED, q.f) && !/^(?:limit|i?laplace)$/.test(q.f))) && !q.a[q.f === 'partfrac' ? 1 : NAMED[q.f](q.a.length)]) got.push(written(freeLetter(q.a[0]), expr));
+        for (const c of [].concat(q.a || [], q.b || [])) walk(c);
+      })(read(plain(expr)));
+    } catch (e) { if (!(e instanceof NoRead)) throw e; }
+    return got;
+  }
+  const plain = (expr) => String(expr || '').trim().replace(/\\([A-Za-z])(?![A-Za-z0-9_])/g, '$1');
   function toGiac(expr) {
     // (the page writes a letter the engine would read as a unit with a backslash, \k: a symbol, as for Giac)
-    const s = String(expr || '').trim().replace(/\\([A-Za-z])(?![A-Za-z0-9_])/g, '$1');
+    const s = plain(expr);
     // ((2.2.1 stage 4, K7) what Giac is not asked for, one rule with the page's casKind: QalcCore.lex.giacRefused (:=, a text in quotes,
     // also in '' as the engine reads it, #, to, °, %, ;, and "=>" and "=<", which store in Giac: RF-1 of the review of 12-21, K2)
     if (!s || s.length > 2000 || window.QalcCore.lex.giacRefused(s)) return null;
@@ -469,5 +516,5 @@
     for (const c of consts) letters.add(c);
     return { expr: s, letters: Array.from(letters) };
   }
-  window.QCAS = { toGiac, fromGiac, rulesDefs, rulesCall, transforms };
+  window.QCAS = { toGiac, fromGiac, rulesDefs, rulesCall, transforms, variable, picks };
 })();
