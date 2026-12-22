@@ -405,12 +405,15 @@
         for (const x of Object.values(inputs)) x.removeAttribute('aria-invalid'); // (the boxes marked before; the wrong one again below)
         if (!r || r.msg) {
           msg.textContent = (r && r.msg) || ''; outs.hidden = true;
+          // ((2.2.1, UI-03) nothing typed yet: what to enter is asked in gray, and no box is marked; red is for what is wrong)
+          const ask = !trying && spec.fields.every((f) => f.opts || !inputs[f.k].value.trim() || inputs[f.k].value === decSign(String(defOf(f) == null ? '' : defOf(f))));
+          msg.classList.toggle('ask', ask);
           // ((2.1.0, fix/time-ampm-twelve, B-10 C2) choices that put a box right (a time read two ways): [label, the box, its new text]
           if (r && r.choices) msg.append(el('div', { class: 'geo-msg-acts' }, ...r.choices.filter((c) => inputs[c[1]]).map(([label, k, val]) => tapButton({ class: 'btn', text: label }, () => {
             if (!gen.current(my)) return;
             inputs[k].value = val; inputs[k].dispatchEvent(new InputEvent('input', { bubbles: true }));
           }))));
-          if (r && r.bad && inputs[r.bad]) {
+          if (r && r.bad && inputs[r.bad] && !ask) {
             inputs[r.bad].setAttribute('aria-invalid', 'true');
             // ((2.1.0, B-10 R5-04) a box in "More" that is wrong: "More" opened, so that the box marked is seen)
             if (more && !more.open && moreRows.some((x) => x._f.k === r.bad)) more.open = true;

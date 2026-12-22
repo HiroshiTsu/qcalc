@@ -91,6 +91,9 @@
     const input = (key, def) => el('input', { value: store.kept(key, def), inputmode: 'text', autocapitalize: 'off' });
     const xmin = input('qalc.plot3d.xmin', '-5'), xmax = input('qalc.plot3d.xmax', '5');
     const ymin = input('qalc.plot3d.ymin', '-5'), ymax = input('qalc.plot3d.ymax', '5');
+    // ((2.2.1, UI-07) read aloud as the boxes of the 2D graph are, y in the place of x; until then "-5, edit box")
+    const boxFrom = tr('t.graph-x-from.4460db', 'Graph: x from', 'グラフの x の始め'), boxTo = tr('t.graph-x-to.916310', 'Graph: x to', 'グラフの x の終わり');
+    for (const [x, name] of [[xmin, boxFrom], [xmax, boxTo], [ymin, boxFrom.replace(/\bx\b/, 'y')], [ymax, boxTo.replace(/\bx\b/, 'y')]]) x.setAttribute('aria-label', name);
     // ((2.2.1, stage 3, K4) another number format: the box and the ranges written in it (as they are kept)
     store.onFormat('qalc.plot3d.exprs', () => ta.value, (v) => { ta.value = v; });
     for (const [k, i] of [['xmin', xmin], ['xmax', xmax], ['ymin', ymin], ['ymax', ymax]]) store.onFormat('qalc.plot3d.' + k, () => i.value, (v) => { i.value = v; });

@@ -139,7 +139,15 @@
   function revHint() {
     if (store.get('qalc.revhint', false)) return;
     store.persist('qalc.revhint', true);
-    setTimeout(() => toast(tr('t.tap-an-axis-to-turn-around.be72e7', 'Tap an axis to turn around it. Drag an edge ↔ to change the range.', '軸をタップすると、回す軸が変わります。端の ↔ をドラッグすると、範囲が変わります'), 6000), 400);
+    // ((2.2.1, UI-08) only over the graph: until then it stayed up to 6 s over the tool or the calculator opened next, and covered its boxes)
+    const node = panels.plot && panels.plot.node, up = () => !!node && node.classList.contains('open');
+    setTimeout(() => {
+      if (!up()) return;
+      const say = tr('t.tap-an-axis-to-turn-around.be72e7', 'Tap an axis to turn around it. Drag an edge ↔ to change the range.', '軸をタップすると、回す軸が変わります。端の ↔ をドラッグすると、範囲が変わります');
+      toast(say, 6000);
+      const gone = new MutationObserver(() => { if (up()) return; gone.disconnect(); if ($('#toast').textContent === say) hideToast(); });
+      gone.observe(node, { attributes: true, attributeFilter: ['class'] });
+    }, 400);
   }
   // the solid of "Make a solid" is calculated (the 3D view can be opened): with Pro, "⟳ 3D" pressed before
   // opens it now; without Pro, the row "Turn it in 3D (QCalc Pro)" stands for "View in 3D" (BG20)
