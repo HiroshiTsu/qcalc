@@ -26,7 +26,7 @@ const KNOWN = JSON.parse(fs.readFileSync(path.join(__dirname, 'known.json'), 'ut
 
 // ---------------------------------------------------------------- the readers
 const ASSETS = path.join(ROOT, 'app/assets');
-const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeExpr, engineForm, formatProblem, mlTidy, toDisplay, toInternal };', {});
+const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeExpr, engineForm, formatProblem, mlTidy, toDisplay, toInternal, readForms: QalcCore.forms.readForms };', {});
 const W = { window: {} };
 vm.createContext(W);
 for (const f of ['mathview.js', 'mltex.js']) vm.runInContext(fs.readFileSync(path.join(ASSETS, f), 'utf8'), W);
@@ -50,8 +50,8 @@ const drawn = (t) => {
 // each: (typed) → { expr } for the engine, { f } a function of x, or null: refused
 const READERS = {
   drawn: (t) => { let d = null; try { d = drawn(t); } catch (e) { return null; } return d === null || refused(d) ? null : { expr: forEngine(d), as: d }; },
-  // (GC-1) what the page works out before the engine (gcd and lcm of numbers) against the engine alone: 2 gcd(12, 8) was sent as 2 4
-  asked: (t) => (/gcd|lcm/.test(t) && !/sum|product/.test(t) ? { expr: page.normalizeExpr(t) } : null),
+  // (GC-1) what the page works out before the engine (gcd and lcm of numbers) against the engine alone (after readForms): 2 gcd(12, 8) was sent as 2 4
+  asked: (t) => (/gcd|lcm/.test(t) && !/sum|product/.test(t) ? { expr: page.readForms(page.normalizeExpr(t)) } : null),
   tool: (t) => { let f; try { f = IT.QIT.h.fxParse(t); } catch (e) { return null; } return f ? { f: (x) => f({ x }) } : null; }
 };
 

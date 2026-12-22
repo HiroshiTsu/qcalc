@@ -57,3 +57,8 @@ test('RF10 the space after the power of a function, and an operand written with 
   for (const [t, r] of [['log₂ 1 000', 'log(1 000, 2)'], ['log₂ 1 000.5x', 'log(1 000.5x, 2)'], ['log₂ 0.333 333 3', 'log(0.333 333 3, 2)'], ['log₂ .333 33', 'log(.333 33, 2)'], ['log₂ 8 00', 'log(8, 2) 00'], ['log₂ 1 0000', 'log(1, 2) 0000'], ['log₂ 1 000 000e3 x', 'log(1 000 000e3, 2) x']]) assert.equal(readSymbols(t), r, t);
   assert.equal(readForms('ln² 1 000 x'), 'ln(1 000)^(2) x');
 });
+// (found when the branches were put together, 12-22: exp10(2e-2) was read as exp(10(2e-2)), 1.2214 for 1.0471)
+test('RF6 exp2 and exp10 are names, as log2 and log10', () => {
+  all([['exp2 5e-2', 'exp2(5e-2)'], ['exp10²(1)', 'exp10(1)^(2)'], ['exp2^2 1', 'exp2(1)^(2)'], ['exp2 sin 1', 'exp2(sin 1)'], ['ln exp10 2', 'ln(exp10(2))'], ['exp2 3x', 'exp2(3x)'], ['exp2(5%²)', 'exp2((5%)²)'], ['exp2(2e3²)', 'exp2((2e3)²)']]);
+  same(['exp2(3)', 'exp10(2e-2)', 'exp2((x/4e+2))', 'exp2x', 'exp 2x', '2exp10(3)']);
+});
