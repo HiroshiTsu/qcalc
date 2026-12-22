@@ -53,7 +53,7 @@ function screens(tools) {
   add('graph-2d-calculus', async (H) => { await menu('plot')(H); await go(H.page, () => document.querySelectorAll('.panel.open .area-toggle').forEach((b) => { if (b.offsetParent) b.click(); })); await sleep(700); });
   add('graph-3d', async (H) => { await menu('plot')(H); await seg(1)(H); });
   const tab = (H, i) => go(H.page, (i) => document.querySelectorAll('#pages .ptab')[i].click(), i);
-  const key = (H, t) => go(H.page, (t) => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === t); if (!k) throw new Error('no key ' + t); k.click(); }, t);
+  const key = (H, t) => go(H.page, (t) => { const k = Array.from(document.querySelectorAll('#keypad .key')).find((x) => x.offsetParent && x.textContent.trim() === t); if (!k) throw new Error('no key ' + t); k.click(); }, t);
   for (const [n, t] of [['integral', '∫'], ['limit', 'lim'], ['sum', 'Σ']]) add('form-' + n, async (H) => { await go(H.page, () => document.getElementById('tab-calc').click()); await sleep(200); await key(H, t); await sleep(600); });
   add('form-close', async (H) => { await home(H.page); await tab(H, 0); }, { quiet: true });
   add('whole', async (H) => { await type(H.page, '1/3+1/7'); await go(H.page, () => { const b = document.getElementById('wholebtn'); if (b) b.click(); }); await sleep(700); });

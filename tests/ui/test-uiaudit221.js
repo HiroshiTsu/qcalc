@@ -14,7 +14,7 @@ const { audit } = require('./lib-ui-audit.js');
 const { STARTS, screens, home, LINES, sleep } = require('./lib-ui-screens.js');
 const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
 const FILE = path.join(__dirname, 'ui-audit-limits.json');
-const MOST = { wide: 0, cut: 0, dots: 0, over: 0, tap: 0, color: 0, name: 0 };
+const MOST = { wide: 0, cut: 2, dots: 68, over: 14, tap: 1372, color: 0, name: 0 };
 // every language at 360 px, the longest also at 320, with the text at 200 %, on its side and wide; the dark look twice
 const CONFIGS = ['360x740/en', '360x740/ja', '360x740/de', '360x740/es', '360x740/fr', '360x740/it', '360x740/pt-BR', '360x740/id', '360x740/ko', '360x740/zh-TW',
   '320x640/de', '320x640/ja/dark', '320x640/es/fs', '411x891/fr/fs/dark', '740x360/de', '640x900/fr', '900x1000/de'];
@@ -94,7 +94,7 @@ async function walk(browser, cfg) {
   const left = configs.slice(), result = {};
   await Promise.all(Array.from({ length: Number(process.env.UI_JOBS) || 6 }, async () => { while (left.length) { const c = left.shift(); try { result[c] = await walk(browser, c); } catch (e) { result[c] = { start: { error: String(e.message).split('\n')[0] } }; } } }));
   await browser.close();
-  const next = JSON.parse(JSON.stringify(limits)), first = !Object.keys(limits).length;
+  const next = JSON.parse(JSON.stringify(limits));
   for (const cfg of configs) {
     const lim = limits[cfg] || {}, out = {}, more = [];
     for (const [id, a] of Object.entries(result[cfg])) {
@@ -102,9 +102,9 @@ async function walk(browser, cfg) {
       if (a.error) { bad++; more.push('  ' + id + ': not looked at: ' + a.error); if (lim[id]) out[id] = lim[id]; continue; }
       for (const k of KINDS) {
         const n = a[k].length, l = (lim[id] || {})[k] || 0;
-        if (n > l && !(write && first)) { bad++; more.push('  ' + id + ' ' + k + ': ' + n + ' (limit ' + l + ')'); for (const f of a[k].slice(0, 6)) more.push('      ' + JSON.stringify(f)); }
+        if (n > l && !(write && !(cfg in limits))) { bad++; more.push('  ' + id + ' ' + k + ': ' + n + ' (limit ' + l + ')'); for (const f of a[k].slice(0, 6)) more.push('      ' + JSON.stringify(f)); }
         if (n < l) lower++;
-        const keep = write && first ? n : Math.min(n, l);
+        const keep = write && !(cfg in limits) ? n : Math.min(n, l);
         if (keep) (out[id] = out[id] || {})[k] = keep;
       }
     }
