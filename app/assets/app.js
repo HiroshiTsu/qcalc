@@ -850,15 +850,15 @@
   // ((2.2.1, fix/persist-words-221, UP-2) what 2.2.0 and before kept of them has no format: it is as it was typed in the format of the first
   // start of this version, and kept with it then (as fmt0 and fmt above), so that a later change of the format writes it in the new one. The
   // form of the keys written since is seen without reading them (a large memo is not read twice at each start).
-  // Here and not above: toInternal needs GROUP_DOTS and isDigit
-  try {
-    for (const k of store.saved.keys()) {
+  // Here and not above: toInternal needs GROUP_DOTS and isDigit. Each key on its own (PW-b): one that throws does not leave the others out
+  for (const k of store.saved.keys()) {
+    try {
       const e = store.saved.entry(k), l = e && !e.own && (e.kind === 'expr' || e.kind === 'table') ? localStorage.getItem(k) : null;
       if (l === null || /^(?:\u0001g\d+\u0001)?(?:$|\{"kept":1,)/.test(l.slice(0, 40))) continue;
       const v = store.get(k, null);
       if (v !== null && store.saved.fits(k, v) && !(typeof v === 'object' && v.kept === 1)) store.persist(k, v);
-    }
-  } catch (e) { }
+    } catch (e) { }
+  }
   // a result as shown → the engine's form, for the math notation (mathview.js reads the engine's syntax). (1.15.0)
   // The groups of digits are kept as narrow spaces, as the engine writes them: mathview.js draws them with the signs
   // of the number format (render's opts.nf)
@@ -29198,8 +29198,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const NOTE_COLS = 12;
   const NOTE_TABLE_EX = () => ({ cols: [{ n: tr('t.item.ecdda5', 'Item', '品目'), f: '' }, { n: tr('t.qty.1e5ff9', 'Qty', '数量'), f: '' }, { n: tr('t.price.3e8248', 'Price', '単価'), f: '' }, { n: tr('t.amount.43dc85', 'Amount', '金額'), f: tr('t.qty-price.013a3a', 'Qty × Price', '数量 × 単価') }],
     rows: [[tr('t.apples.76c243', 'apples', 'りんご'), '3', decSign(MONEY().dec ? '1.2 ' : '120 ') + MONEY().cur, ''], [tr('t.bread.6ff291', 'bread', 'パン'), '2', decSign(MONEY().dec ? '2.5 ' : '250 ') + MONEY().cur, ''], [tr('t.milk.cf5dbf', 'milk', '牛乳'), '1', decSign(MONEY().dec ? '1.8 ' : '180 ') + MONEY().cur, '']] });
-  // a cell without a digit is a word (the name of an item), not a value: left out of the totals
-  const noteWord = (s) => !/[0-9０-９]/.test(s);
+  // a cell without a digit is a word (the name of an item), not a value: left out of the totals. ((2.2.1, PW-a) decided in the core, the same for
+  // what is kept: a comment, a date and a version (22.12.2026) are words too; until then a total took 22.12.2026 as 22.122026)
+  const noteWord = (s) => QalcCore.persist.cellWord(String(s));
   // the names of the columns that a formula uses (as whole words)
   function noteUses(f, cols, j) {
     const isCh = (c) => !!c && new RegExp('[' + NOTE_NAME_CH + '0-9]').test(c);
@@ -29560,7 +29561,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         rows = pastedDecimals(rows).map((r) => r.map((x) => (noteWord(x) ? x : ungroupPasted(x))));
         const wide = Math.max(...rows.map((r) => r.length));
         let cut = false, kept = '';
-        if (i0 === 0 && j0 === 0 && rows.length >= 2 && rows[0].some((x) => x) && rows[0].every((x) => noteWord(x))) {
+        if (i0 === 0 && j0 === 0 && rows.length >= 2 && rows[0].some((x) => x) && rows[0].every((x) => !/[0-9０-９]/.test(x))) {
           const nc = Math.min(NOTE_COLS, wide), cols = [];
           for (let j = 0; j < nc; j++) { let nm = (rows[0][j] || '').slice(0, 24) || trf('t.column.9d9f12', 'Column {0}', '列{0}', j + 1); while (cols.some((c) => c.n === nm)) nm += '′'; cols.push({ n: nm, f: '' }); }
           cut = wide > NOTE_COLS || rows.length - 1 > NOTE_MAX;
