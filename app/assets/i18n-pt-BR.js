@@ -2280,6 +2280,7 @@
     "t.a-table-has-up-to-columns.dd0885": "Uma tabela tem até {0} colunas",
     "t.add.61cc55": "Adicionar",
     "t.a-cell-can-have-a-unit-or-a.769711": "Uma célula pode ter uma unidade ou uma moeda (3 kg, 120 JPY). Toque no nome de uma coluna para a fórmula dela (“Qtd × Preço”), num número de linha ou num nome de coluna para inserir, mover ou excluir; toque num resultado ou num total para as três ações. As palavras (o nome de um item) ficam de fora dos totais.",
+    "t.is-nothing-to-convert-to.28999d": "“{0}” não é um destino de conversão: depois de “to”, digite uma unidade ou uma forma como hex, fraction ou factors",
     "t.is-not-a-value.685ba9": "“{0}” não é um valor",
     "t.a-csv-file-as-a-table-or-its.b847e2": "Um arquivo CSV: como tabela, ou a primeira coluna como linhas",
     "t.as-a-table-the-first-row-the.b5ab9e": "Como tabela (a primeira linha: os nomes das colunas)",

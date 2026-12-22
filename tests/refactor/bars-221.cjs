@@ -19,6 +19,8 @@ vm.createContext(W);
 for (const f of ['qalc-core.js', 'mathview.js', 'mltex.js']) vm.runInContext(T.read('app/assets', f), W);
 const katex = require(path.join(__dirname, '../../app/assets/katex/katex.min.js'));
 const { QMath, QalcLatex } = W, tex = (f, o) => { const r = QMath.toTeX(f, o || { unk: true }); return r && r.tex; };
+// ((2.2.1, S3) the old way of reading for the drawing and the textbook input, kept to go back to (Bridge.READ); the way of the tree: tree-draw-221.cjs)
+QMath.useWay(() => 'old');
 test('BV01 for the engine', () => {
   const q = pageVm(path.resolve(process.argv[2] || path.join(__dirname, '../..'), 'app/assets'), 'en-US', 'dot', 'en', [], 'window.qa={normalizeExpr,engineForm};');
   for (const [f, want] of [['2|-3|+1', '2abs(-3)+1'], ['√|-16|', '√(abs(-16))'], ['2ln|-8|', '2ln(abs(-8))'], ['5|3|1', '5|3|1'], ['x|y', 'x|y'], ['||[3, 4]||', '||[3, 4]||'], ['"a|b|c"', '"a|b|c"'], ['1/x|y| z', '1/x(abs(y)) z']]) assert.equal(q.engineForm(q.normalizeExpr(f)).expr, want, f);

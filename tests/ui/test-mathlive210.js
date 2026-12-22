@@ -14,8 +14,8 @@
 //   ML11 German (decimal comma): 2,5 + 1 → the field 2,5+1, the answer 3,5
 //   ML12 the words for a screen reader: the field's description (aria-describedby) "the square root of 2 plus 3 over 2"; the math-field
 //        itself hidden from it (the field is read)
-//   ML13 a physical keyboard in the math-field: 1/2 → +1/3 typed → the field (1/2)+(1/3), the preview 5/6
-//   ML14 an expression the textbook form cannot show (100 °F to °C) put in: the field keeps it, = works it out
+//   ML13 a physical keyboard in the math-field: 1/2 → +1/3 typed → the field 1/2+1/3, the preview 5/6
+//   ML14 100 °F to °C put in: drawn (not until 2.2.0), the field keeps it as it is, = works it out
 //   ML15 unticked: the math-field gone, the natural display back
 //   ML16 Japanese: the row of Settings and the message of ML06 in Japanese
 //   ML--  no page errors, no file of MathLive missing
@@ -177,14 +177,14 @@ async function techRow(page) {
   // (/ makes a fraction and goes on in its denominator, as in MathLive: → leaves it)
   await P.page.keyboard.type('1/2', { delay: 40 }); await P.page.keyboard.press('ArrowRight'); await P.page.keyboard.type('+1/3', { delay: 40 }); await sleep(700);
   s = await P.state();
-  check('ML13', 'a physical keyboard: ' + JSON.stringify(s.latex) + ' → ' + JSON.stringify(s.expr), /\\frac\{?1\}?\{?2\}?\+\\frac\{?1\}?\{?3\}?/.test(s.latex) && s.expr === '(1/2)+(1/3)' && /5\s*\/\s*6|0\.833/.test(s.pre), s);
+  check('ML13', 'a physical keyboard: ' + JSON.stringify(s.latex) + ' → ' + JSON.stringify(s.expr), /\\frac\{?1\}?\{?2\}?\+\\frac\{?1\}?\{?3\}?/.test(s.latex) && s.expr === '1/2+1/3' && /5\s*\/\s*6|0\.833/.test(s.pre), s);
   await P.key('AC');
   // ML14
   await P.page.evaluate(() => { const x = document.getElementById('expr'); x.value = '100 °F to °C'; x.dispatchEvent(new InputEvent('input', { bubbles: true })); });
   await sleep(600);
   const s14 = await P.state();
   line = await P.eq();
-  check('ML14', 'not shown in the textbook form: the field keeps it, = works it out (' + (line && line.res) + ')', s14.expr === '100 °F to °C' && s14.latex === '' && line && /37\.77/.test(line.res), { s14, line });
+  check('ML14', 'a unit put in: the field keeps it, = works it out (' + (line && line.res) + ')', s14.expr === '100 °F to °C' && /°F/.test(s14.latex) && line && /37\.77/.test(line.res), { s14, line });
   await P.key('AC');
   // ML15
   sb = await settingsBox(P.page, false);

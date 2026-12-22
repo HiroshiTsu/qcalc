@@ -33,10 +33,12 @@ function field(P, typed) {
   const stop = P.formatProblem(typed);
   return stop ? { refused: String(stop) } : null;
 }
+const TREE = require('./read-tree.cjs'); // (READ=tree: the new way, plan/one-parser-221)
 function sent(P, typed) {
   typed = P.normalizeJa(typed); // (the field itself writes ［４ ６］ as [4 6] as it is typed)
   const no = field(P, typed);
   if (no) return no;
+  if (TREE.on) return TREE.read(P, typed);
   const r = P.engineForm(P.normalizeExpr(typed));
   return r.error ? { refused: String(r.error) } : { expr: r.expr };
 }
@@ -47,7 +49,7 @@ const calc = {
   write,
   async run(w, tree, typed, x, more) {
     const s = sent(w.page(tree), typed);
-    return s.refused ? s : { reply: await w.page(tree).send('calc', { expr: s.expr + (x ? ' where x = ' + X : ''), opts: more ? Object.assign({}, OPTS, more) : OPTS, store: false, timeout: 4000, max_chars: 4000 }), sent: s.expr };
+    return s.refused ? s : { reply: await (TREE.on ? (c, q) => w.E.ask(Object.assign({ cmd: c }, q)) : w.page(tree).send)('calc', { expr: s.expr + (x ? ' where x = ' + X : ''), opts: more ? Object.assign({}, OPTS, more) : OPTS, store: false, timeout: 4000, max_chars: 4000 }), sent: s.expr };
   }
 };
 const textbook = {

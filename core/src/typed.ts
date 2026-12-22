@@ -1,0 +1,153 @@
+// QCalc core: a tree (tree.ts) written as a person types it, for the field: what the textbook input shows there, goes to the history and is read again (2.2.1, S3 of
+// handoff/plan/one-parser-221.md). As few brackets as the rules of tree.ts leave; and it is read back once: a text that would not mean the same is
+// written with every bracket instead (write.ts), so that a rule missed here costs a bracket, never a value.
+import { parse, other, type Factor, type Tree } from './tree.ts';
+import { forEngine, ordered } from './write.ts';
+import { isBare, isPowered } from './functions.ts';
+import { LIMITS } from './vars.ts';
+
+const word = (c: string): boolean => /[\p{L}\p{N}_.]/u.test(c);
+// how strongly n binds where it stands: 9 one thing, 8 with ^ or !, 7 ±, 6 side by side, 5 with × ÷, 4 a sign, 3 a sum, 2 a relation, 1 logic, 0 the rest
+function binds(n: Tree): number {
+  switch (n.k) {
+    case 'num': return /[eE][+\-−]/.test(n.text) && !/^0x/i.test(n.text) ? 5 : 9;
+    case 'pow': return 8;
+    case 'post': return /^!/.test(n.op) ? 8 : 7;
+    case 'range': return 7;
+    case 'prod': return n.side ? 6 : 5;
+    case 'neg': return 4;
+    case 'sum': return 3;
+    case 'rel': return 2;
+    case 'logic': case 'bits': case 'not': return 1;
+    case 'to': case 'where': case 'define': return 0;
+    default: return 9;
+  }
+}
+// how: short: without the variable of an ∫ over x; second: the variable of ∫, Σ, lim second, or last, as the engine has it; mark: \\x for an x that is the variable
+type How = { readonly short?: boolean; readonly second?: boolean; readonly mark?: boolean };
+function writer(how: How): (n: Tree) => string {
+  const bound: string[] = []; // (the variables of the ∫, Σ, lim around: ∫ \t² d\t, so that no reader of the text takes t for the tonne)
+  return write;
+function write(n: Tree): string {
+  const at = (least: number) => (x: Tree): string => (binds(x) < least || x.plus ? '(' + write(x) + ')' : write(x));
+  const row = (l: readonly Tree[]): string => l.map(write).join(', ');
+  // side by side: a space only where the two would run into one word or number; a number after a number, or brackets after a name, with a sign
+  const beside = (a: string, b: string): string => {
+    const l = a[a.length - 1], f = b[0];
+    return a + (/[\d.]/.test(f) ? (/[\d.]/.test(l) ? ' × ' : word(l) ? ' ' : '') : f === '(' && word(l) && !/^[\d.]+$/.test(a) ? ' ' : /(?:^|[^\p{L}\p{N}_.])[1-9]\d*(?:\.\d+)?$/u.test(a) && /^(?![eE])\p{L}(?!\p{L}|\d)/u.test(b) ? '' : /0[xX][\dA-Fa-f]*$/.test(a) ? ' × ' : word(l) && (word(f) || f === '\\') ? ' ' : '') + b;
+  };
+  switch (n.k) {
+    case 'num': return n.text;
+    case 'text': case 'ref': return n.text;
+    case 'date': return n.text.replace(/"/g, '');
+    case 'hole': return '□';
+    case 'name': return ((n.as === 'unknown' && (how.mark || !/^[xyz]$/.test(n.name))) || bound.includes(n.name) ? '\\' : '') + n.name;
+    case 'group': if (n.x.k === 'sum' && n.x.x.length > 1 && n.x.x.slice(1).every((t) => t.v.k === 'post' && (t.v.op === 'arcmin' || t.v.op === 'arcsec' || (t.v.op === '″' && binds(n.x) === 3)))) return n.x.x.map((t) => (t.v.k === 'post' ? write(t.v.x) + ({ arcmin: '′', arcsec: '″' }[t.v.op] || t.v.op) : write(t.v))).join('');
+      return '(' + write(n.x) + ')';
+    case 'list': return '(' + row(n.x) + ')';
+    case 'matrix': return '[' + n.rows.map(row).join('; ') + ']';
+    case 'pow': return at(9)(n.base) + '^' + at(n.exp.k === 'neg' && binds(n.exp.x) === 9 ? 4 : 9)(n.exp);
+    case 'post': return at(n.op[0] === '!' && n.x.k !== 'post' ? 9 : n.x.k === 'post' ? 7 : 8)(n.x) + n.op;
+    case 'range': return at(9)(n.l) + (n.op === '±%' ? ' ± ' : ' ± ') + at(9)(n.r) + (n.op === '±%' ? '%' : '');
+    case 'neg': return '-' + at(5)(n.x);
+    case 'prod': {
+      const f = (q: Factor): string => at(q.op === '×' && !n.side ? 6 : 7)(q.v);
+      const one = n.x[0].v, rest = one.k === 'prod' && !one.side && one.x.some((q) => /^(?:mod|rem)$/.test(q.op)); // ((7 mod 4)/2, so that it is not read as 7 mod (4/2))
+      let s = at(n.side || rest ? 7 : 5)(one);
+      // (a quotient is one thing in the notation: (a/b) in brackets, but for the whole of it)
+      for (const q of n.x.slice(1)) {
+        if (n.side) { s = beside(s, f(q)); continue; }
+        const op = q.typed === '%' ? ' % ' : q.op === '/' ? '/' : q.op === '×' ? '×' : ' ' + q.op + ' ';
+        s += op + f(q);
+      }
+      return s;
+    }
+    case 'sum': return n.x.map((t, i) => (i ? (t.sign === '−' ? '-' : '+') : t.sign === '−' ? '-' : '') + at(i ? 5 : 4)(t.v)).join('');
+    case 'rel': return at(3)(n.l) + n.op + at(3)(n.r);
+    case 'logic': return n.x.map((x, i) => { const q = n.x[i - 1]; return i && n.op === 'and' && x.k === 'rel' && q.k === 'rel' && (q.r === x.l || (q.r.a === x.l.a && x.l.b > x.l.a)) ? x.op + at(3)(x.r) : (i ? ' ' + n.op + ' ' : '') + at(2)(x); }).join('');
+    case 'bits': return at(3)(n.l) + ' ' + n.op + ' ' + at(3)(n.r);
+    case 'not': return '¬(' + write(n.x.k === 'group' ? n.x.x : n.x) + ')';
+    case 'to': return write(n.x) + ' to ' + n.to;
+    case 'where': return write(n.x) + ' where ' + n.by.map(write).join(' and ');
+    case 'define': return n.head + ' ' + write(n.x);
+    case 'call': {
+      const at0 = LIMITS[n.name], args = n.sure && how.second && at0 && n.args.length >= at0 + 2 ? [n.args[0], n.args[1 + at0]].concat(n.args.slice(1, 1 + at0), n.args.slice(2 + at0)) : n.sure && how.short && n.name === 'integrate' && (n.args[n.args.length - 1] as { name?: string }).name === 'x' ? n.args.slice(0, -1) : n.args;
+      if (n.name === 'transpose' && args[0].k === 'matrix') return write(args[0]) + '^T';
+      if (n.name === 'sqrt' || n.name === 'cbrt' || n.name === 'root4') return { sqrt: '√', cbrt: '∛', root4: '∜' }[n.name] + '(' + row(args) + ')';
+      if (n.base !== undefined && isBare(n.name)) return 'log(' + row(args) + ', ' + n.base + ')';
+      const v = n.name === 'diff' ? n.args[1] : n.sure && at0 ? n.args[at0 + 1] || n.args[1] : undefined;
+      if (v && v.k === 'name' && /^[^xyzn]$/u.test(v.name)) {
+        const w = args.map((x) => { if (x !== v && x !== n.args[0]) return write(x); bound.push(v.name); const s = write(x); bound.pop(); return s; });
+        return n.name + '(' + w.join(', ') + ')';
+      }
+      return (n.inverse && isPowered(n.name) ? 'arc' : '') + n.name + '(' + row(args) + ')';
+    }
+  }
+}
+}
+// what a tree means, as a text to compare: brackets around one thing, the kind of a product (3x, 3 × x) and the way a call is written are left out; a × b / c from
+// the left. The same means the same value; not all that have the same value are the same here (x + y, y + x)
+function meaning(n: Tree): string {
+  const M = meaning, all = (l: readonly Tree[]): string => l.map(M).join(', ');
+  const bare = (x: Tree): Tree => (x.k === 'group' ? bare(x.x) : x);
+  const plain = (x: Tree): boolean => { const y = bare(x); return y.k !== 'prod' || y.x.every((q) => (!q.op || q.op === '×') && plain(q.v)); }; // (a × (b × c), but not a × (b / c))
+  switch (n.k) {
+    case 'group': return M(n.x);
+    case 'num': return n.text;
+    case 'name': return n.name === 'pi' ? 'π' : n.name;
+    case 'text': case 'ref': case 'date': return n.text;
+    case 'hole': return '□';
+    case 'prod': {
+      const out: { op: string; v: Tree }[] = [], go = (x: Tree, op: string): void => {
+        const y = bare(x);
+        if (y.k === 'prod' && (op === '' || (op === '×' && plain(y)))) y.x.forEach((q, i) => go(q.v, i ? q.op : op)); else out.push({ op, v: y });
+      };
+      n.x.forEach((q) => go(q.v, q.op));
+      // (−a × b is −(a × b): the sign in front; not of a remainder)
+      const f = out[0].v;
+      if (f.k === 'neg' && out.every((q) => !q.op || q.op === '×' || q.op === '/')) return '−' + M({ ...n, side: false, x: [{ op: '' as const, v: f.x }, ...(out.slice(1) as Factor[])] });
+      return '(' + out.map((q) => q.op + ' ' + M(q.v)).join(' ') + ')';
+    }
+    case 'sum': {
+      const out: string[] = [], go = (x: Tree, sign: string): void => { const y = bare(x); if (y.k === 'sum' && !out.length && sign === '+') y.x.forEach((t) => go(t.v, t.sign)); else out.push(sign + M(y)); };
+      n.x.forEach((t) => go(t.v, t.sign));
+      return '(' + out.join(' ') + ')';
+    }
+    case 'neg': return '−' + M(n.x);
+    case 'pow': return '(' + M(n.base) + ' ^ ' + M(n.exp) + ')';
+    case 'post': return '(' + M(n.x) + n.op + ')';
+    case 'range': case 'rel': case 'bits': return '(' + M(n.l) + ' ' + n.op + ' ' + M(n.r) + ')';
+    case 'logic': return '(' + n.x.map(M).join(' ' + n.op + ' ') + ')';
+    case 'not': return n.op + M(n.x);
+    case 'list': return '(' + all(n.x) + ')';
+    case 'matrix': return '[' + n.rows.map(all).join('; ') + ']';
+    case 'to': return M(n.x) + ' to ' + n.to;
+    case 'where': return M(n.x) + ' where ' + all(n.by);
+    case 'define': return n.head + M(n.x);
+    case 'call': {
+      // (f(2): the function f that is defined, or f × 2: the field has the same text for both)
+      if (/^.$/u.test(n.name)) return M({ k: 'prod', side: true, x: [{ op: '', v: { k: 'name', name: n.name, as: 'word', a: n.a, b: n.b } }, { op: '×', v: n.args.length === 1 ? n.args[0] : { k: 'list', x: n.args, a: n.a, b: n.b } }], a: n.a, b: n.b });
+      if (/^(?:mod|rem)$/.test(n.name) && n.args.length === 2) return M({ k: 'prod', side: false, x: [{ op: '', v: n.args[0] }, { op: n.name, v: n.args[1] }], a: n.a, b: n.b });
+      const a = ordered(n.name, n.args, n.sure).map(M), f = (n.inverse ? 'arc' : '') + n.name;
+      if (n.base !== undefined || f === 'log10' || f === 'log2') return 'log(' + a[0] + ', ' + (n.base || f.slice(3)) + ')';
+      if (f === 'integrate') return f + '(' + [a[0], a[1] === undefined || a[1] === 'undefined' || a.length === 2 ? '' : a[1] + ', ' + a[2], (a.length === 2 ? a[1] : a[3]) || 'x'].join('; ') + ')';
+      if (a.length < ({ sum: 4, product: 4, limit: 3, diff: 2 }[f] || 0)) a.push('x');
+      if (f === 'diff' && a[2] === '1' && a.length === 3) a.pop();
+      return f + '(' + a.join(', ') + ')';
+    }
+  }
+}
+/** The text of a tree for the field. Throws for one that has none. */
+export function typedText(n: Tree): string {
+  const first = writer({ short: true })(n), full = forEngine(n), want = meaning(n);
+  if (first.includes('□')) return first;
+  const same = (s: string): boolean => {
+    const back = parse(s);
+    if (back.k === 'other' || back.k === 'refused') return false;
+    // (f(x) = x², a definition when it is read again)
+    return back.k === 'define' && n.k === 'rel' && n.op === '=' ? s.startsWith(back.head) && meaning(back.x) === meaning(n.r) : meaning(back) === want;
+  };
+  // (2238 − 1 − 4 and 4697 / 1 / 3 with spaces: 2238-1-4 and 4697/1/3 are days)
+  for (const s of [first, ...[{}, { second: true }, { mark: true }, { second: true, mark: true }].map((h) => writer(h)(n)), first.replace(/(\d)-(?=\d)/g, '$1 − ').replace(/(\d)\/(?=\d)/g, '$1 / '), typeof full === 'string' ? full : first]) if (same(s)) return s;
+  return other('no text that is read as this');
+}
