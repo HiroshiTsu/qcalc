@@ -25,15 +25,18 @@ vm.runInContext(fs.readFileSync('app/assets/qalc-core.js', 'utf8'), box, {filena
 const QC = box.QalcCore || box.window.QalcCore;
 const LANES = QC.async.LANES;
 
-// the uses of QalcCore.async.latest in app.js, with the line and the name of the lane (null: not a call with one string literal)
-function uses() {
-  const sf = ts.createSourceFile('app.js', app, ts.ScriptTarget.ES2020, true, ts.ScriptKind.JS);
+// (the scripts of the tools too: cad.js has a lane of its own, cadLoad; qalc-core.js is the module itself)
+const SCRIPTS = fs.readdirSync('app/assets').filter((f) => f.endsWith('.js') && f !== 'app.js' && f !== 'qalc-core.js').map((f) => [f, fs.readFileSync('app/assets/' + f, 'utf8')]).filter(([, t]) => t.includes('QalcCore.async'));
+// the uses of QalcCore.async.latest in app.js and those scripts, with the line and the name of the lane (null: not a call with one string literal)
+const uses = () => [['app.js', app], ...SCRIPTS].flatMap(([f, t]) => usesIn(f, t));
+function usesIn(file, text) {
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.ES2020, true, ts.ScriptKind.JS);
   const out = [];
   (function walk(n) {
-    if (ts.isPropertyAccessExpression(n) && n.name.text === 'latest' && n.expression.getText(sf) === 'QalcCore.async') {
+    if (ts.isPropertyAccessExpression(n) && n.name.text === 'latest' && /^(window\.)?QalcCore\.async$/.test(n.expression.getText(sf))) {
       const call = n.parent;
       const ok = call && ts.isCallExpression(call) && call.expression === n && call.arguments.length === 1 && ts.isStringLiteral(call.arguments[0]);
-      out.push({line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, lane: ok ? call.arguments[0].text : null, text: (call || n).getText(sf).slice(0, 60)});
+      out.push({file, line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, lane: ok ? call.arguments[0].text : null, text: (call || n).getText(sf).slice(0, 60)});
     }
     ts.forEachChild(n, walk);
   })(sf);
