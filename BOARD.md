@@ -17,6 +17,11 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-22 19:3x、レビュー担当）2.2.1 の締め切り（オーナー、D-128）。今頼んでいる次の 3 本が最後：** fix/reading-mid-221（QCalc実装：RD-1・2・4・5・7）、fix/drawing-221（QCalc実装2：RD-6・MV-10・MV-11）、2 本目のリファクタリング（QCalc実装3）。この後に見つけたものは「高」だけ 2.2.1、ほかは 2.2.2。
+  - 次の束は **review/integ-221-u（11dce0e0、CI 中）** ＝ 束 t ＋ refactor/result-value-221 9606d179。keepResult の古い呼び方のままの試験 5 本（chatgpt-review-221、csv-hist-review7、history-review-220、r2-fixes、result-fixes）は、レビュー担当が直した。手元の 87 項目は、直した 5 つを含めて合格。
+  - 3 本が入ったら：写真と PDF（QCalc実装5）→ 全体試験の本番（GitHub）→ 署名なしの AAB（QCalc実装）。
+  - 2.2.2 の一覧（今）：SW-3、JV-5、JV-6、AR の材料の選択（日本語 360 px）、300 の貼り付けの確認、グラフ・図形・体積の行を履歴に残すときの桁（QCalc実装3 が見つけた、中、決めが要る）、symkeys220 の SK06 が落ちる件（QCalc実装5 の報告、原因は未確認。レビュー担当が見る）。
+  - 2.3.0 の画面の案 1 は D-129（切り替えはキーの上、初めは「関数」）。
 - **（12-22 19:2x、レビュー担当）integration/2.2.1 を 8777b74e → b9cea27a に進めた（review/integ-221-q、CI は全部合格）。次の束は review/integ-221-t（074a426e、CI 中）。**
   - 束 t ＝ q ＋ fix/own-value-221 a38a71a9、fix/atan2-forms-221 635c689e、fix/reading-last-221 18397326（D-127）、fix/brackets-221 46e5c05a、refactor/brackets-221 232ae416、refactor/function-names-221 034271d6、fix/function-powers-221 25f56580、refactor/decided-readings-221 325a8bac、feature/release-prep2-221 decd2924、fix/full-test-prev-221 ba13deea（私の同じ直しと 1 つにした）。手元の 87 項目は合格。読み方の突き合わせは、決めた読み方 96 と、種 1・3・7・141 の各 3,000 式で、違いは低 1 つ（MV-11）だけ。
   - レビュー担当が直したもの：RD-3（`-2 x/3 x` の表示が (−2x/3)·x。D-124 と同じ型）、`atan2²(1, 2)`（2 本の枝を合わせたときに出る形）、束 r の変異試験で生き残った 6 つ（試験を足した）、histtablek220 の TK03（速い arm64 では「停止」を押す前に計算が終わる）、起動用スクリプトの上限 265,000（起動の速さは前後で差がない）。
