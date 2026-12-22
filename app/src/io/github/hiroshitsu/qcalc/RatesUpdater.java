@@ -51,6 +51,7 @@ final class RatesUpdater {
                             break;
                         }
                     } catch (IOException ignored) {
+                        // (the next address, or counted in "failed" below)
                     }
                 }
                 if (ok) updated++;
@@ -71,6 +72,7 @@ final class RatesUpdater {
                 result.put("ok", false);
                 result.put("error", "Could not update the exchange rates (" + (e.getMessage() != null ? e.getMessage() : e.toString()) + ")");
             } catch (Exception ignored) {
+                // (cannot happen: plain values)
             }
         }
         return result.toString();

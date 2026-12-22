@@ -38,7 +38,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
     private final Pro.Owner owner;
     private final BillingClient client;
     private ProductDetails details;
-    private boolean connecting, userAsked, reportNone;
+    private boolean connecting, userAsked;
     private final List<Runnable> waiting = new ArrayList<Runnable>();
 
     PlayBilling(Context context, Pro.Owner owner) {
@@ -61,20 +61,19 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
             @Override
             public void run() {
                 if (details == null) queryDetails(null);
-                queryPurchases();
+                queryPurchases(false);
             }
         }, false);
     }
 
     @Override
     public void restore() {
-        synchronized (this) {
-            reportNone = true;
-        }
+        // ((2.2.1, fix/java-stop-221) that the user asked goes with the question itself. It was kept in a field until the answer: when
+        // Google Play could not be reached, the next question (the app shown again) said "No purchase of QCalc Pro was found")
         whenReady(new Runnable() {
             @Override
             public void run() {
-                queryPurchases();
+                queryPurchases(true);
             }
         }, true);
     }
@@ -99,6 +98,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
         try {
             client.endConnection();
         } catch (RuntimeException ignored) {
+            // (not connected)
         }
     }
 
@@ -192,7 +192,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
                         .build();
                 BillingResult r = client.launchBillingFlow(activity, params);
                 int code = r.getResponseCode();
-                if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) queryPurchases();
+                if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) queryPurchases(false);
                 else if (code != BillingClient.BillingResponseCode.OK
                         && code != BillingClient.BillingResponseCode.USER_CANCELED) owner.message(problem(r));
             }
@@ -206,22 +206,18 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
         if (code == BillingClient.BillingResponseCode.OK && purchases != null) {
             handle(purchases, false);
         } else if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
-            queryPurchases();
+            queryPurchases(false);
         } else if (code != BillingClient.BillingResponseCode.USER_CANCELED) {
             owner.message(problem(result));
         }
     }
 
-    private void queryPurchases() {
+    /** The purchases asked for; report: the user asked (Restore), so that none, or a failure, is said. */
+    private void queryPurchases(final boolean report) {
         client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(),
                 new PurchasesResponseListener() {
                     @Override
                     public void onQueryPurchasesResponse(BillingResult result, List<Purchase> purchases) {
-                        boolean report;
-                        synchronized (PlayBilling.this) {
-                            report = reportNone;
-                            reportNone = false;
-                        }
                         if (result.getResponseCode() != BillingClient.BillingResponseCode.OK) {
                             // keep what is known (no network, for example)
                             if (report) owner.message(problem(result));

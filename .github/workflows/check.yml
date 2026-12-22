@@ -153,6 +153,8 @@ jobs:
         run: python3 -I manual/build.py --check
       - name: The core build refuses every import and export it does not know
         run: node tests/refactor/build-core-guard.mjs .
+      - name: The app's Java on a computer - the engines' processes (stop, ans given back), the purchases, the saved state and its generations, AR measuring (2.2.1, T8 of appendix D; QCalc実装3)
+        run: bash tests/java/run.sh
       - name: check6-strict (ChatGPT's sixth review, exit code)
         run: node tests/review6/check6-strict.cjs .
       - name: How near the job is to its 15 minutes, and the core script to its budget (T3 of appendix C)
