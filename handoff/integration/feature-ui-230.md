@@ -75,7 +75,7 @@ QCalc の画面を書き換えて撮った絵。360×740 で数えた。
 - test-ui230.js（新）22/22。
 - test-uiaudit221：電卓・一覧・印・メニューなどの画面だけを、20 の形で 305 画面。はみ出し・切れ・色・名前は 0。48 px は、新しい画面 calc-chips・calc-paste で 12（320 px と横向きの、前からのキー、欄、印）。上限に入れた（1040 → 1052）。上限に入れた後の流し直しはしていない。
 - growth221 9/9、uiimprove221 4/4、toolsjump221 9/9、uifix221 7/7、histtable220 8/8、memkeys221 5/5。
-- symkeys220 は SK06 が落ちる。案 1〜4 のない feature/release-prep2-221 でも同じに落ちる。原因は調べていない。
+- symkeys220：前は SK06 が落ちた（案 1〜4 のない枝でも同じ）。12-22 夜の流し直しは 10/10（束 y を入れた後）。前に落ちた原因は未確認。
 - news220 は NW07 が落ちる（Giac のないサーバーのため）。langinput210 は時間切れで、結果なし。
 - **案 1 と、束 y・refactor/ui-all-screens-221・fix/convert-ignored-221 を合わせた後（12-22 夜）：**
   - test-ui230-modes 59/59、test-ui230 22/22、npm test 213/0、型の検査、ratchet、parts、check:core。
