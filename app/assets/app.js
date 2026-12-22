@@ -146,6 +146,8 @@
     misfits: [],
     /** @type {null | (() => { nf: string, toEngine: (t: string) => string, toShown: (t: string) => string })} */
     form: null,
+    /** @type {(k: string, v: any, fmt: any) => any} */
+    typedIn: (k, v) => v,
     persist(k, v, asKept) {
       const e = store.saved.entry(k);
       if (!e || (!asKept && !store.saved.fits(k, v))) { store.misfits.push(k); try { console.warn('persist: ' + k + (e ? ' is not a ' + e.kind : ' is not registered')); } catch (err) { } }
@@ -816,8 +818,8 @@
     },
   });
   const GROUP3 = groupLike(3, false, false), GROUP3_END = groupLike(3, false, true), GROUP4_HEX_END = groupLike(4, true, true);
-  function applyNumFmt() {
-    const k = S.numfmt === 'auto' || !own(NUMFMTS, S.numfmt) ? localeFormat(deviceLocale()) : S.numfmt;
+  function applyNumFmt(as) {
+    const k = as || (S.numfmt === 'auto' || !own(NUMFMTS, S.numfmt) ? localeFormat(deviceLocale()) : S.numfmt);
     NF = NUMFMTS[k];
     commaMode = NF.dec === ',';
   }
@@ -825,6 +827,14 @@
   // ((2.2.1, stage 3, K4) the number format of now (its name: dec + group), for the expressions and the tables of typed texts the page keeps
   // (store.persist, store.kept), and the format kept with the tools and the statistics below
   store.form = () => ({ nf: NF.dec + NF.group, toEngine: toInternal, toShown: toDisplay });
+  // ((2.2.1, NF-1) a value of a data file made by 2.2.0 or before, which has no format with it, typed in the format fmt (the setting of the file):
+  // as it is kept now, with that format. Until then the notes alone of a file with "1,5", read where "." is set, were "1,5": two values
+  store.typedIn = (k, v, fmt) => {
+    const e = store.saved.entry(k);
+    if (!own(NUMFMTS, fmt) || !e || e.own || (e.kind !== 'expr' && e.kind !== 'table') || !store.saved.fits(k, v) || (v && v.kept === 1)) return v;
+    applyNumFmt(fmt);
+    try { return store.saved.encode(k, v, store.form()); } finally { applyNumFmt(); }
+  };
   // ((2.1.0, B-10 A03-a) the values the tools kept before 2.1.0 have no number format with them (f): they were typed in that of the first
   // start of this version, kept once (toolSaved reads them in it after the format is changed); only when there are some
   try {
@@ -2657,18 +2667,17 @@
   // out, made from the math-field's LaTeX by mltex.js (QalcLatex.toExpr), shown smaller under it: what is drawn is what is worked out, as
   // the PoC's round trip of 785 expressions checked. A screen reader reads the field and QCalc's words for the formula (mathWords), not
   // MathLive's English. Loaded (mathlive.min.js, mltex.js) the first time the setting is on.
-  const ML = { el: null, p: null, error: '', sync: false, bad: '', last: null };
+  const ML = { el: null, error: '', sync: false, bad: '', last: null };
   const mlOn = () => !!S.textbook && !!ML.el && !ML.error;
-  function mlLoad() {
-    if (ML.error) return Promise.reject(new Error(ML.error));
-    if (!ML.p) {
+  // ((2.2.1, LD-1) a script that could not be read is asked for again, 10 s later at the soonest, 3 times at most; until then never until the app was
+  // closed)
+  const mlLoad = QalcCore.async.once(() => {
+      ML.error = '';
       const one = (src) => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error(src + ' could not be read')); document.head.append(sc); });
-      ML.p = Promise.all([window.MathfieldElement ? null : one('mathlive/mathlive.min.js'), window.QalcLatex ? null : one('mltex.js')])
+      return Promise.all([window.MathfieldElement ? null : one('mathlive/mathlive.min.js'), window.QalcLatex ? null : one('mltex.js')])
         .then(() => window.customElements.whenDefined('math-field'))
         .catch((e) => { ML.error = String((e && e.message) || e); throw e; });
-    }
-    return ML.p;
-  }
+  }, { tries: 3, wait: 10000, now: clock.now });
   // the math-field made or taken away, with the setting
   function mlSetup() {
     if (!S.textbook) {
@@ -3855,11 +3864,10 @@
   // digits). Only the parts for TeX and the HTML output, with the font New Computer Modern (app/assets/mathjax, unchanged), loaded the
   // first time such a formula is drawn: the others are drawn by KaTeX as before, as fast. With the setting of long lines "at the edge
   // of the screen" (the others scroll sideways on purpose)
-  const MJ = { p: null, used: 0, error: '' };
-  function mjLoad() {
-    if (MJ.error) return Promise.reject(new Error(MJ.error));
-    if (!MJ.p) {
-      MJ.p = new Promise((res, rej) => {
+  const MJ = { used: 0, error: '' };
+  const mjLoad = QalcCore.async.once(() => { // ((2.2.1, LD-1) as mlLoad)
+      MJ.error = '';
+      return new Promise((res, rej) => {
         window.MathJax = {
           loader: { load: ['input/tex', 'output/chtml'], paths: { mathjax: 'mathjax', 'mathjax-newcm': 'mathjax/newcm' } },
           output: { font: 'mathjax-newcm', displayOverflow: 'linebreak', linebreaks: { inline: true, width: '100%' }, displayAlign: 'right', displayIndent: '0' },
@@ -3871,18 +3879,16 @@
         sc.onerror = () => rej(new Error('mathjax/startup.js could not be read'));
         document.head.append(sc);
       }).catch((e) => { MJ.error = String((e && e.message) || e); throw e; });
-    }
-    return MJ.p;
-  }
+  }, { tries: 3, wait: 10000, now: clock.now });
   // (one at a time, in order; the line's KaTeX drawing stays until MathJax's is ready)
   let mjChain = Promise.resolve();
   function mjRedraw(l) {
     const w = l.clientWidth, src = l._mathSrc;
-    if (!src || !w || l._mjw === w || MJ.error) return;
+    if (!src || !w || l._mjw === w) return;
     l._mjw = w;
     mjChain = mjChain.then(async () => { // await-ok(2): checked after its wait: the element is still there with the same source and width
       let J;
-      try { J = await mjLoad(); } catch (e) { return; }
+      try { J = await mjLoad(); } catch (e) { l._mjw = 0; return; } // (its KaTeX drawing stays; asked again the next time it is drawn)
       if (!l.isConnected || l._mathSrc !== src || l._mjw !== w) return;
       const r = QMath.toTeX(src, { nf: NF });
       if (!r) return;
@@ -5711,12 +5717,22 @@
       if (a) Bridge.send('set_ans', a);
     }).catch(() => { /* (the next = works out as before) */ });
   }
+  // ((2.2.1, JV-6, refactor/native-calls-221) what the phone was asked for (a method of QalcNative: QalcCore.native.CALLS) and could not do, said; until
+  // then the button did nothing: a link no app opens, a text too long to share, no printing
+  function nativeFailed(name, why) {
+    if (!QalcCore.native.said(name)) return;
+    toast(why === 'long' ? tr('t.this-is-too-long-for-the.ee2b3a', 'This is too long for the phone', '長すぎて、端末に渡せません')
+      : name === 'openUrl' ? tr('t.no-app-on-this-phone-can.8403e9', 'No app on this phone can open this link', 'このリンクを開けるアプリが、この端末にありません')
+        : name === 'saveState' ? tr('t.could-not-save-the-phone-s.47c18f', 'Could not save: the phone’s storage may be full', '保存できませんでした。端末の空き容量が足りないかもしれません')
+          : tr('t.the-phone-could-not-do-this.a62dc0', 'The phone could not do this', '端末でできませんでした'), 3500);
+  }
   Bridge.setEventHandler((ev) => {
     if (ev.event === 'pro') { proChanged(ev); return; }
     // ((2.0.1) the file of a saved value could not be written (StateStore): see store.fileFailed)
     if (ev.event === 'statefail') { store.fileFailed(String(ev.name || ''), Number(ev.gen)); return; }
     if (ev.event === 'saved') { fileSaved(ev); return; }
     if (ev.event === 'shared') { if (!ev.ok) toast(tr('t.could-not-share-the-image.1b1bc8', 'Could not share the image', '画像を共有できませんでした'), 3500); else reviewMoment('share'); return; }
+    if (ev.event === 'nativefail') { nativeFailed(String(ev.name || ''), String(ev.why || '')); return; }
     if (ev.event === 'review') { reviewDone(ev); return; }
     if (ev.event === 'quick') { quickAnswer(ev); return; }
     if (ev.event === 'import') { importArrived(ev); return; } // (1.15.0: calculation notes read in)
@@ -9151,7 +9167,8 @@
   }
   // the value in the other units of its kind (the first unit of a kind it converts to cleanly tells the kind)
   async function unitRows(v, live) {
-    const opts = engineOpts.shown({ mixed_units: false, approx: 'approx' });
+    // ((2.2.1, CV-6) every decimal place: with 2 of them 1 mm was 0 m and 0 km here)
+    const opts = engineOpts.value({ mixed_units: false, approx: 'approx' });
     const to = async (u) => { const r = await Bridge.send('calc', { expr: `(${v}) to ${u}`, opts, timeout: 1500 }); return r.ok && r.result && !r.timeout ? r.result.split(' ≈ ').pop() : ''; };
     const ends = (res, u) => new RegExp('^[−-]?[\\d.\\s\\u202f\\u2009]+(?:E[−-]?\\d+)?\\s*' + u.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '$').test(res);
     const own = v.replace(UNIT_RES, (m) => m).replace(/^\(?[−-]?\d[\d.]*(?:E[−-]?\d+)?\)?\s+/, '').trim();
@@ -10493,7 +10510,8 @@
     const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
     done.then(() => { stepGen.end(seq); sh.style.minHeight = ''; }); // await-ok: the sheet's own height, let go when its steps have ended
     // the engine's reading ("parsed": × and the parentheses written out), read again here
-    const r0 = await Bridge.send('calc', { expr: h.expr, opts: engineOpts.shown({ angle: 'rad' }), timeout: 4000 }); // shown-only: only its reading (parsed) is used
+    const inUnit = (angle) => Bridge.send('calc', { expr: h.expr, opts: engineOpts.value({ angle, approx: 'approx', precision: 20 }), timeout: 4000 });
+    const r0 = await inUnit('rad');
     if (!live()) return;
     const cmd = (r0 && r0.ok && r0.parsed && STEPS.command(r0.parsed, job.want)) || STEPS.command(h.expr, job.want);
     const built = cmd && STEPS.build(cmd);
@@ -10507,6 +10525,11 @@
     const cache = {}; // cache-ok: work (the steps of each way, while the sheet of this expression is open)
     let way = built.order[0], vis = [], shown = 0;
     const deg = (job.kind === 'diff' || job.kind === 'int') && h.angle && h.angle !== 'rad' && /\b(?:sin|cos|tan)\b/.test(h.expr);
+    // whether the line in its own unit has another value than in radians (not known: yes)
+    const turned = QalcCore.async.once(async () => {
+      const v = (r) => (r && r.ok && !r.timeout ? String(r.result) : ''), a = v(r0), b = a && v(await inUnit(h.angle));
+      return !a || !b || a !== b;
+    });
     function render() {
       list.textContent = '';
       for (let j = 0; j < shown; j++) list.append(item(vis[j]));
@@ -10542,7 +10565,10 @@
       render();
       // ((2.2.1, ST-2, the owner's decision of 12-22) an integral has words of its own; until then those of the derivative, and nothing said why its
       // steps give 2 and the line 0.0861)
-      msg.textContent = (deg && job.kind === 'int' ? trf('t.integrals-are-worked-out.4e7887', 'Integrals are worked out in radians, so the answer of these steps is not the answer worked out with the angle set to {0}. ', '積分は角度をラジアンで考えます。そのため、この途中式の答えは、{0}の設定で計算した答えと違います。', h.angle === 'gra' ? tr('t.gradians.252ace', 'gradians', 'グラード') : tr('t.degrees.a63788', 'degrees', '度')) : deg ? tr('t.derivatives-are-worked-out.d654d2', 'Derivatives are worked out in radians (in degrees each derivative of sin, cos and tan has a factor π/180). ', '微分は角度をラジアンで考えます（度のままだと sin・cos・tan の微分に π/180 が付きます）。') : '')
+      // ((2.2.1, ST-3) said only when the two differ: ∫ sin(x) dx from −1 to 1 is 0 in both
+      const differs = deg && job.kind === 'int' ? await turned() : false; // await-ok: the way is looked at again below
+      if (!live() || way !== w) return;
+      msg.textContent = (differs ? trf('t.integrals-are-worked-out.4e7887', 'Integrals are worked out in radians, so the answer of these steps is not the answer worked out with the angle set to {0}. ', '積分は角度をラジアンで考えます。そのため、この途中式の答えは、{0}の設定で計算した答えと違います。', h.angle === 'gra' ? tr('t.gradians.252ace', 'gradians', 'グラード') : tr('t.degrees.a63788', 'degrees', '度')) : deg && job.kind !== 'int' ? tr('t.derivatives-are-worked-out.d654d2', 'Derivatives are worked out in radians (in degrees each derivative of sin, cos and tan has a factor π/180). ', '微分は角度をラジアンで考えます（度のままだと sin・cos・tan の微分に π/180 が付きます）。') : '')
         + (job.kind === 'frac' ? tr('t.each-line-was-checked-with.da1b58', 'Each line was checked with the engine: it has the value of the expression typed', '各行は、元の式と同じ値になることをエンジンで確かめてあります')
           : job.kind === 'int' ? tr('t.each-line-was-checked-with.235abc', 'Each line was checked with the engine: its derivative, with values put in for x, is the function under ∫', '各行は、x に値を入れて、その導関数が ∫ の中の関数になることをエンジンで確かめてあります')
             : tr('t.each-line-was-checked-with.668f23', 'Each line was checked with the engine, with values put in for x', '各行は、x に値を入れてエンジンで確かめてあります'))
@@ -36122,6 +36148,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       put: defs && got.defs ? { variables: got.defs.variables.map((v) => v.name), functions: got.defs.functions.map((f) => f.name) } : null }; // ((2.2.1, UD-a) the names of the file: see putBackDefs)
     // ((2.1.0, fix/backup-safety, B-10 H01) nothing replaced unless the copy for Undo is held, and what could not be written put back)
     if (!undoKept(ru)) { messageSheet(UNDO_FULL(), true); return; }
+    // ((2.2.1, NF-1) the settings of the file not taken: what was typed in its number format is written in that of now
+    const fmt = chosen.indexOf('settings') < 0 ? (got.keys.settings['qalc.settings'] || {}).numfmt : '';
     if (defs && got.defs) {
       await deleteUserDefs(now);
       ru.failed += await defineAll(got.defs);
@@ -36129,7 +36157,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     const held = quietly(() => keys.reduce((ok, k) => {
       const fk = got.keys[backupPartOf(k)] || {}, has = Object.prototype.hasOwnProperty.call(fk, k);
-      if (has) store.persist(k, fk[k], true); else store.del(k);
+      if (has) store.persist(k, fmt ? store.typedIn(k, fk[k], fmt) : fk[k], true); else store.del(k);
       return storeHeld(k, !has) && ok;
     }, true));
     if (!held) { await undoAfterFailure(ru); return; }

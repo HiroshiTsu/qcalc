@@ -631,6 +631,8 @@
       put: defs && got.defs ? { variables: got.defs.variables.map((v) => v.name), functions: got.defs.functions.map((f) => f.name) } : null }; // ((2.2.1, UD-a) the names of the file: see putBackDefs)
     // ((2.1.0, fix/backup-safety, B-10 H01) nothing replaced unless the copy for Undo is held, and what could not be written put back)
     if (!undoKept(ru)) { messageSheet(UNDO_FULL(), true); return; }
+    // ((2.2.1, NF-1) the settings of the file not taken: what was typed in its number format is written in that of now
+    const fmt = chosen.indexOf('settings') < 0 ? (got.keys.settings['qalc.settings'] || {}).numfmt : '';
     if (defs && got.defs) {
       await deleteUserDefs(now);
       ru.failed += await defineAll(got.defs);
@@ -638,7 +640,7 @@
     }
     const held = quietly(() => keys.reduce((ok, k) => {
       const fk = got.keys[backupPartOf(k)] || {}, has = Object.prototype.hasOwnProperty.call(fk, k);
-      if (has) store.persist(k, fk[k], true); else store.del(k);
+      if (has) store.persist(k, fmt ? store.typedIn(k, fk[k], fmt) : fk[k], true); else store.del(k);
       return storeHeld(k, !has) && ok;
     }, true));
     if (!held) { await undoAfterFailure(ru); return; }

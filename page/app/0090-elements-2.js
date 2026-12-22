@@ -750,11 +750,10 @@
   // digits). Only the parts for TeX and the HTML output, with the font New Computer Modern (app/assets/mathjax, unchanged), loaded the
   // first time such a formula is drawn: the others are drawn by KaTeX as before, as fast. With the setting of long lines "at the edge
   // of the screen" (the others scroll sideways on purpose)
-  const MJ = { p: null, used: 0, error: '' };
-  function mjLoad() {
-    if (MJ.error) return Promise.reject(new Error(MJ.error));
-    if (!MJ.p) {
-      MJ.p = new Promise((res, rej) => {
+  const MJ = { used: 0, error: '' };
+  const mjLoad = QalcCore.async.once(() => { // ((2.2.1, LD-1) as mlLoad)
+      MJ.error = '';
+      return new Promise((res, rej) => {
         window.MathJax = {
           loader: { load: ['input/tex', 'output/chtml'], paths: { mathjax: 'mathjax', 'mathjax-newcm': 'mathjax/newcm' } },
           output: { font: 'mathjax-newcm', displayOverflow: 'linebreak', linebreaks: { inline: true, width: '100%' }, displayAlign: 'right', displayIndent: '0' },
@@ -766,18 +765,16 @@
         sc.onerror = () => rej(new Error('mathjax/startup.js could not be read'));
         document.head.append(sc);
       }).catch((e) => { MJ.error = String((e && e.message) || e); throw e; });
-    }
-    return MJ.p;
-  }
+  }, { tries: 3, wait: 10000, now: clock.now });
   // (one at a time, in order; the line's KaTeX drawing stays until MathJax's is ready)
   let mjChain = Promise.resolve();
   function mjRedraw(l) {
     const w = l.clientWidth, src = l._mathSrc;
-    if (!src || !w || l._mjw === w || MJ.error) return;
+    if (!src || !w || l._mjw === w) return;
     l._mjw = w;
     mjChain = mjChain.then(async () => { // await-ok(2): checked after its wait: the element is still there with the same source and width
       let J;
-      try { J = await mjLoad(); } catch (e) { return; }
+      try { J = await mjLoad(); } catch (e) { l._mjw = 0; return; } // (its KaTeX drawing stays; asked again the next time it is drawn)
       if (!l.isConnected || l._mathSrc !== src || l._mjw !== w) return;
       const r = QMath.toTeX(src, { nf: NF });
       if (!r) return;

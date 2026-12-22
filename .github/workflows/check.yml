@@ -118,6 +118,8 @@ jobs:
         run: node tests/refactor/qrf-symbols.cjs .
       - name: ChatGPT's 2nd review of 2.2.0 (QRF-52–78), the history and its references (QCalc実装2's items) - each failed before its fix
         run: node --test tests/refactor/history-review-220.cjs
+      - name: What the page asks of the phone, and no failure of it silent (core/src/native.ts, MainActivity.java, the page; 2.2.1, D-130)
+        run: node --test tests/refactor/native-calls.cjs
       - name: ChatGPT's review of 12-21 (the field, the table and the statistics; QCalc実装's items A7-A10, A11 of the statistics, A12, A14-A16) - each failed before its fix
         run: node --test tests/refactor/review7-stats-input.cjs
       - name: 2.2.1 stage 4a, the one way into the statistics (tests/refactor/k4-stats-entry.cjs)

@@ -74,9 +74,9 @@ function countValue(el, gen) {
             gen.next(); }
     });
 }
-function once(load) {
-    let p = null;
-    return () => {
+function once(load, rest) {
+    let p = null, failed = null, tries = 0;
+    const ask = () => {
         if (p)
             return p;
         let started;
@@ -89,6 +89,18 @@ function once(load) {
         const q = started.then((v) => v, (e) => { if (p === q)
             p = null; throw e; });
         p = q;
+        return q;
+    };
+    if (!rest)
+        return ask;
+    return () => {
+        if (failed && (tries >= rest.tries || rest.now() - failed.at < rest.wait))
+            return Promise.reject(failed.e);
+        if (p)
+            return p;
+        failed = null;
+        const q = ask();
+        q.catch((e) => { tries++; failed = { e, at: rest.now() }; });
         return q;
     };
 }
@@ -2380,6 +2392,36 @@ function checkRow(h) {
     return fixed ? 2 : 1;
 }
 return Object.freeze({ MAX_LINE_NO, uniqueNumbers, nextNumber, FILE_COLUMNS, ROW_FIELDS, EDIT_KEYS, ROW_KINDS, TRANSIENT, FILE_KEY, lossOf, sameRow, FORMAT, checkRow });
+})();
+// ---- core/src/native.ts
+core.native = (function () {
+const answer = Object.freeze({ how: 'answer' }), say = Object.freeze({ how: 'say' });
+const value = (why) => Object.freeze({ how: 'value', why });
+const event = (name) => Object.freeze({ how: 'event', event: name });
+const quiet = (why) => Object.freeze({ how: 'quiet', why });
+const CALLS = Object.freeze({
+    send: answer, giacSend: answer, updateRates: answer,
+    cancel: quiet('the calculation still ends at its time limit'), giacCancel: quiet('the calculation still ends at its time limit'),
+    giacPresent: value('false: the engine works alone'), autoRatesAllowed: value('true: as before it was asked'),
+    loadState: value('null: the copy of the page is used'), saveState: say,
+    startLang: value('en'), deviceLocale: value('empty: the locale of the page'), deviceLang: value('en'), setLangAuto: value('en'),
+    setLang: quiet('the page keeps the language itself'),
+    setBarColors: quiet('a colour'), setAppearance: quiet('a colour'), pageReady: quiet('PageQueue.waited gives what waits after 15 s'),
+    appInfo: value('what could be read'), techInfo: value('what could be read'), installTime: value('0: not known'),
+    proInfo: value('billing none'), buyPro: say, restorePro: say, refreshPro: quiet('asked by the page itself; the state stays'),
+    setTestPro: quiet('a test build only'), reviewAvailable: value('false'), requestReview: quiet('Google Play decides whether its sheet is shown'),
+    setWidget: quiet('drawn again at the next answer'), setQuickLabels: quiet('drawn again at the next start'), pinWidget: value('failed: the steps by hand are shown'),
+    widgetCount: value('0'), addTile: event('quick'),
+    copy: say, openUrl: say, shareText: say, printHtml: say, arSettings: say,
+    shareImage: event('shared'), saveFile: event('saved'), openTextFile: event('import'), openBackupFile: event('backupfile'), openCadFile: event('cadfile'),
+    cadPart: value('empty'), cadDone: quiet('memory given back later'), occtSize: value('-1'), occtPart: value('empty'), occtDone: quiet('memory given back later'),
+    realBegin: value('false: drawn by the page'), realPart: value('false: drawn by the page'), realOpen: event('realview'),
+    arState: value('error'), arStart: event('armeasure')
+});
+function said(name) {
+    return !(Object.prototype.hasOwnProperty.call(CALLS, name) && CALLS[name].how === 'quiet');
+}
+return Object.freeze({ CALLS, said });
 })();
 // ---- core/src/persist.ts
 core.persist = (function () {

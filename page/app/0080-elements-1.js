@@ -1080,18 +1080,17 @@
   // out, made from the math-field's LaTeX by mltex.js (QalcLatex.toExpr), shown smaller under it: what is drawn is what is worked out, as
   // the PoC's round trip of 785 expressions checked. A screen reader reads the field and QCalc's words for the formula (mathWords), not
   // MathLive's English. Loaded (mathlive.min.js, mltex.js) the first time the setting is on.
-  const ML = { el: null, p: null, error: '', sync: false, bad: '', last: null };
+  const ML = { el: null, error: '', sync: false, bad: '', last: null };
   const mlOn = () => !!S.textbook && !!ML.el && !ML.error;
-  function mlLoad() {
-    if (ML.error) return Promise.reject(new Error(ML.error));
-    if (!ML.p) {
+  // ((2.2.1, LD-1) a script that could not be read is asked for again, 10 s later at the soonest, 3 times at most; until then never until the app was
+  // closed)
+  const mlLoad = QalcCore.async.once(() => {
+      ML.error = '';
       const one = (src) => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error(src + ' could not be read')); document.head.append(sc); });
-      ML.p = Promise.all([window.MathfieldElement ? null : one('mathlive/mathlive.min.js'), window.QalcLatex ? null : one('mltex.js')])
+      return Promise.all([window.MathfieldElement ? null : one('mathlive/mathlive.min.js'), window.QalcLatex ? null : one('mltex.js')])
         .then(() => window.customElements.whenDefined('math-field'))
         .catch((e) => { ML.error = String((e && e.message) || e); throw e; });
-    }
-    return ML.p;
-  }
+  }, { tries: 3, wait: 10000, now: clock.now });
   // the math-field made or taken away, with the setting
   function mlSetup() {
     if (!S.textbook) {
