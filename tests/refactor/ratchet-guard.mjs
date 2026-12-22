@@ -140,6 +140,10 @@ const cases = [
   ['RG116', 'the same marked digits-ok only (mixedOpts, app.js)', ['app.js', "\n;(function (engineOpts) { return Object.assign(engineOpts(), { grouping: false, base: 10 }); }); // digits-ok: as shown\n"], 1],
   ['RG117', 'marked // shown-only: → not counted', ['app.js', "\n;(function (engineOpts) { return engineOpts.shown({ fraction: 'decimal' }); }); // shown-only: a label\n"], 0],
   ['RG121', 'one more answer whose number shown is its value (asShown, app.js)', ['app.js', "\n;(function (keepResult) { keepResult({ expr: '1/3', shown: '0.3', value: { asShown: 'the digits chosen' } }); });\n"], 1],
+  // ((2.2.1, refactor/calculus-sweep-221) varRegex: a pattern of its own for where a variable stands
+  ['RG140', 'a pattern that looks for x in an expression (varRegex, app.js)', ['app.js', "\n;(function (s) { return /(^|[^\\p{L}_])x(?![\\p{L}\\p{Nd}_])/u.test(s); // regex-ok: the guard's case\n })('x');\n"], 1],
+  ['RG141', 'a pattern with the letter put into it (varRegex, it.js)', ['it.js', "\n;(function (s, v) { return new RegExp('(^|[^A-Za-z])' + v + '(?![A-Za-z0-9_])').test(s); // regex-ok: the guard's case\n });\n"], 1],
+  ['RG142', 'the first marked // var-ok: → not counted', ['app.js', "\n;(function (s) { return /(^|[^\\p{L}_])x(?![\\p{L}\\p{Nd}_])/u.test(s); // regex-ok: the guard's case // var-ok: the guard's case\n })('x');\n"], 0],
   ['RG118', 'a calculation asked as shown with no why (bareOpts, app.js)', ['app.js', "\n;(function (engineOpts) { return { expr: '1/3', opts: engineOpts.shown(), timeout: 1 }; });\n"], 1],
   ['RG119', 'the settings of the calculator themselves (bareOpts, app.js)', ['app.js', "\n;(function (engineOpts) { const o = engineOpts(); return o; });\n"], 1],
   ['RG120', 'a value asked as shown in base 10 (mixedOpts, app.js)', ['app.js', "\n;(function (engineOpts) { const o = engineOpts.shown({ base: 10 }); return o; });\n"], 1],
