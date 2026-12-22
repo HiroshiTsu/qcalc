@@ -6,6 +6,8 @@
 //   RD-04  the keys not held (the storage full): they stay in the copy, the others not (UD-c)
 //   RD-05  (UD-a) after a data file, the engine not ready: the names of the file stay in the copy, and the next start deletes them, not others
 //   RD-06  (UD-b) some back: only the others stay in the copy; at the next start a name made meanwhile stays as it is
+//   RD-08  (fix/undo-words-221) the third start: said what is lost, with the values, and the names of the other parts; the copy goes at "OK" only
+//   RD-09  the data not saved: "put back" is said only when all is; in the 10 languages
 //   RD-07  (UD-c) the storage full: the keys that are back leave the copy first, which makes room for the others
 // (expected values of RD-01 to RD-04 written for what putBackDefs and putBackLater give since UD-a to UD-c: what is left, not true or false)
 // The engine is a stand-in (tests/lib/page-vm.cjs).
@@ -25,11 +27,12 @@ const vmCode = fs.readFileSync(path.join(__dirname, '..', 'lib', 'page-vm.cjs'),
   .replace("const js = read('app.js');", 'const js = page;')
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;');
 const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page', 'core', 'module'])(require, page, core, {});
-const DEFS = { variables: [{ name: 'kv', value: '2.5' }, { name: 'av', value: 'fq(3)' }], functions: [{ name: 'fq', expr: 'x^2 + 1' }] };
-function setup(fails) {
-  const q = pageVm(root, 'en-US', 'dot', 'en', [], `
+const DEFS = { variables: [{ name: 'kv', value: '2.5' }, { name: 'av', value: 'fq(3)' }], functions: [{ name: 'fq', sig: 'fq(x)', expr: 'x^2 + 1' }] };
+function setup(fails, lang) {
+  const q = pageVm(root, 'en-US', 'dot', lang || 'en', [], `
 engineReady = true;
-window.qa = { ready: (v) => { engineReady = v; }, putBackKeys, ls: localStorage, all: () => Object.fromEntries(Array.from({ length: localStorage.length }, (_, i) => [localStorage.key(i), localStorage.getItem(localStorage.key(i))])), Bridge, store, putBackDefs, later: typeof putBackLater === 'function' ? putBackLater : null, undo: RESET_UNDO, step: RESET_STEP, timers: (f) => { setTimeout = f; } };`, {});
+const said = []; let answer = 'ok'; messageSheet = (t) => { said.push(t); return Promise.resolve(answer); };
+window.qa = { said, answer: (a) => { answer = a; }, undoAfterFailure, ready: (v) => { engineReady = v; }, putBackKeys, ls: localStorage, all: () => Object.fromEntries(Array.from({ length: localStorage.length }, (_, i) => [localStorage.key(i), localStorage.getItem(localStorage.key(i))])), Bridge, store, putBackDefs, later: typeof putBackLater === 'function' ? putBackLater : null, undo: RESET_UNDO, step: RESET_STEP, timers: (f) => { setTimeout = f; } };`, {});
   q.timers((f) => { Promise.resolve().then(f); return 0; });
   q.have = { variables: new Map(), functions: new Map() };
   let n = 0;
@@ -58,9 +61,30 @@ test('RD-02 none answered: the copy stays, with what is left', async () => {
   assert.equal(q.store.get(q.step, null).open, true); assert.equal(q.store.get(q.step, null).at, left.at);
 });
 const ALL = { defs: DEFS, put: null };
-test('RD-03 three starts at most', () => {
-  const q = setup(0); q.later(ru({ tries: 2 }), [], ALL); assert.equal(q.store.get(q.undo, null).tries, 3);
-  q.later(ru({ tries: 3 }), [], ALL); assert.equal(q.store.get(q.undo, null), null); assert.equal(q.store.get(q.step, null), null);
+// (since fix/undo-words-221 the copy goes when the message was read, not at once)
+test('RD-03 three starts at most', async () => {
+  const q = setup(0); q.later(ru({ tries: 2 }), [], ALL); assert.equal(q.store.get(q.undo, null).tries, 3); assert.equal(q.said.length, 0);
+  q.later(ru({ tries: 3 }), [], ALL); await new Promise((r) => setImmediate(r));
+  assert.equal(q.store.get(q.undo, null), null); assert.equal(q.store.get(q.step, null), null);
+});
+test('RD-08 what is lost is said', async () => {
+  const q = setup(0);
+  q.answer(null);
+  q.later(ru({ tries: 3, keys: ['qalc.histno', 'qalc.notes'], data: { 'qalc.notes': 'N' } }), ['qalc.notes'], ALL); await new Promise((r) => setImmediate(r));
+  assert.equal(q.said.length, 1);
+  for (const w of [/kv = 2\.5/, /av = fq\(3\)/, /fq\(x\) = x\^2 \+ 1/, /Calculation notes/, /Your definitions/]) assert.match(q.said[0], w);
+  assert.equal(q.store.get(q.undo, null).tries, 3); assert.equal(q.store.get(q.step, null).open, true);
+  q.answer('ok'); q.later(ru({ tries: 3, defs: null }), ['qalc.histno'], null); await new Promise((r) => setImmediate(r));
+  assert.doesNotMatch(q.said[1], /kv|definitions/); assert.match(q.said[1], /History/); assert.equal(q.store.get(q.undo, null), null);
+});
+test('RD-09 the data not saved', async () => {
+  for (const lang of ['en', 'ja', 'de', 'es', 'fr', 'it', 'ko', 'pt-BR', 'zh-TW', 'id']) {
+    const all = setup(0, lang); await all.undoAfterFailure(ru()); const some = setup(1e9, lang); await some.undoAfterFailure(ru());
+    assert.equal(all.said.length, 1); assert.equal(some.said.length, 1); assert.notEqual(all.said[0], some.said[0], lang);
+    if (lang !== 'en') assert.doesNotMatch(some.said[0], /could not be saved/, lang);
+    assert.ok(some.store.get(some.undo, null)); assert.equal(all.store.get(all.undo, null), null);
+    some.later(ru({ tries: 3 }), [], ALL); assert.match(some.said[1], /kv = 2[.]5/); if (lang !== 'en') assert.doesNotMatch(some.said[1], /put back/, lang);
+  }
 });
 test('RD-04 the keys not held', () => {
   const q = setup(0); q.later(ru({ keys: ['qalc.histno', 'qalc.notes', 'qalc.x'], data: { 'qalc.histno': 3, 'qalc.notes': 'N' } }), ['qalc.notes', 'qalc.x'], null);

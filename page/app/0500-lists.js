@@ -41,13 +41,16 @@
     if (i < 0) return;
     const rx0 = editRefs(expr, h, n);
     if (rx0.error) { toast(rx0.error, 3500); return; } // (1.16.0: "#12" of a line that is gone)
+    const own = h.expr === expr && rx0.own ? await rx0.own() : null; // ((2.2.1, DL-b) an ans inside a word of it: that of the line)
+    if (own === false) { toast(tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 3500); return; }
     // ((2.0.0, 0-B) the approximate lines it uses worked out again with n digits first, when they can be; the answer the digits that are right)
     if (lineRefs(expr).length) await refineRefs(expr, h.n, n, clock.now() + Math.min(timeLimit() * 1000, 15000), 0);
     const calc = async (e) => { // ((2.1.0, LOW-5) and Giac
       const rx = editRefs(e, h, n);
       if (rx.error || !history.includes(h)) return { ok: false, error: rx.error };
       const ex = rx.expr, opts = Object.assign(lineOpts(h), { precision: n });
-      return withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, rx.approx, n));
+      const work = () => withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, rx.approx, n));
+      return own ? own(work) : work();
     };
     let r = await calc(expr);
     const vd = /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)\s*(.+)$/su.exec(expr);

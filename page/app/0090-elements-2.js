@@ -312,6 +312,7 @@
     const edH = h && history.indexOf(h) >= 0 ? h : null;
     const rx = editRefs(expr, edH);
     if (rx.error) return { note: rx.error, error: true };
+    if (rx.own && (await rx.own()) !== null) return {}; // ((2.2.1, DL-b) an ans inside a word of the line edited: = works it out with that of the line
     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
     const r = lossPreview(addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, po), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes), rx.expr, po); // ((fix/interval-answer) as the preview under the field
     if (!edH) { const hint = casHint(rx.expr, r); if (hint) return { note: hint }; } // ((2.1.0, feature/cas-giac)
@@ -371,7 +372,8 @@
     // ((2.2.1, fix/busy-let-go-221, BL-01) an exception on the way (a request that could not be sent): no preview for this expression, and the mark
     // let go as after an answer. Until then it stayed, and no preview came until the app was started again
     let r = null;
-    try { r = await previewAnswer(rx, expr, edH); } catch (e) { try { console.error('preview', e); } catch (e2) { /* (no console) */ } }
+    // (DL-b: an ans inside a word of the line edited: no preview, = works it out with that of the line)
+    try { r = rx.own && (await rx.own()) !== null ? null : await previewAnswer(rx, expr, edH); } catch (e) { try { console.error('preview', e); } catch (e2) { /* (no console) */ } }
     finally { previewBusy = false; } // await-ok: the busy mark of this preview, let go when its answer is back (what is shown is checked on the next line)
     if (exprEl.gen.current(fg) && !committing && previewGen.current(cg) && edH === (histEdit ? histEdit.h : null)) showPreview(r);
     if (previewAgain) { previewAgain = false; runPreview(); }

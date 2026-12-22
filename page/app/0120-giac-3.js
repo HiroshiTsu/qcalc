@@ -1193,6 +1193,9 @@
     // the graph that fits the result, or else the expression (1.8.4: also in x and y, equations, functions)
     const gsrc = [insertText(h), h.expr].find((s) => s && graphRoute(s)) || null, groute = gsrc ? graphRoute(gsrc) : null;
     const gItem = groute ? ['g-plot', graphLabel(groute)] : null;
+    // ((2.2.1, DL-b) "other digits" not for a line whose ans (inside a word, ansπ) is not known, or has no exact value; asked for 600 ms at most)
+    const rxo = !h.tool && editRefs(h.expr, h), noDigits = !!rxo && !!rxo.own && rxo.hidden && (await Promise.race([rxo.own(), new Promise((r) => setTimeout(() => r(false), 600))])) === false;
+    if (history.indexOf(h) < 0) return;
     const more = fx ? [['f-diff', tr('t.differentiate.b1ed3c', 'Differentiate', '微分する')], ['f-int', tr('t.integrate.23d639', 'Integrate', '積分する')],
       gItem || ['f-plot', tr('t.draw-a-graph.aa4cd0', 'Draw a graph', 'グラフにする')], ['f-table', tr('t.table-of-values.1ce7f3', 'Table of values', '値の表')], ['f-subst', tr('t.substitute-a-value-for-x.8c3afc', 'Substitute a value for x', 'x に値を代入する')],
       ['f-solve', tr('t.solve-0-for-x.c633c0', 'Solve = 0 for x', '= 0 として x を求める')]] : [];
@@ -1226,7 +1229,7 @@
       ['note', h.note ? tr('t.change-the-note.1b2f12', 'Change the note', 'メモを変える') : tr('t.add-a-short-note.9cd96b', 'Add a short note', 'ひとことメモ')],
       ['l-size', tr('t.text-size-of-this-line.4c8f38', 'Text size of this line', 'この行の文字の大きさ')],
       ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']
-    ]), !!shownRoundNote(h)); // ((B-10 R6-06, J6-02) with what the next calculations use: read whole, not cut after 4 lines
+    ].filter((x) => x[0] !== 'digits' || !noDigits)), !!shownRoundNote(h)); // ((B-10 R6-06, J6-02) with what the next calculations use: read whole, not cut after 4 lines
     if (a === 'open') openToolLine(h);
     else if (a === 'steps') openSteps(h);
     else if (a === 'card') openCard(lcard);

@@ -210,7 +210,18 @@
     const st = store.get(RESET_STEP, null);
     if (st && typeof st === 'object' && st.open) {
       const ru = store.get(RESET_UNDO, null);
-      if (ru && typeof ru === 'object' && ru.at === st.at) resetPutBack = Object.assign({}, ru, { left: putBackKeys(ru) }); // (left: RS-1, putBackLater)
+      if (ru && typeof ru === 'object' && ru.at === st.at) {
+        let left = putBackKeys(ru);
+        // ((fix/undo-words-221) the last time: the copy itself is taken out of the storage first (it holds the same data twice), and put back when
+        // something is still not held: until then the notes were given up although there was room for them without the copy)
+        if (left.length && Number(ru.tries) >= 3) { // num-ok: count
+          const rest = keysLeft(ru, left);
+          quietly(() => store.del(RESET_UNDO));
+          left = putBackKeys(rest);
+          quietly(() => store.persist(RESET_UNDO, keysLeft(rest, left)));
+        }
+        resetPutBack = Object.assign({}, ru, { left }); // (left: RS-1, putBackLater)
+      }
       else store.del(RESET_STEP);
     }
   }
