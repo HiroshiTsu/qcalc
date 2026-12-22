@@ -9,6 +9,7 @@
 //   BL-04  the guard finds a violation put in
 // The engine is a stand-in (tests/lib/page-vm.cjs).
 // node --test tests/refactor/busy-let-go-221.cjs, on another tree: node tests/refactor/busy-let-go-221.cjs <tree>
+// (S2 of plan/one-parser-221, 2026-12-23: what is sent is written from the tree, with every bracket and ×; the text is another, what it means is not)
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -36,16 +37,16 @@ function setup(send) {
 const answer = { ok: true, result: '3', parsed: '1 + 2', messages: [] };
 
 test('BL-01 a preview that ends with an exception does not stop the ones after it', async () => {
-  const q = setup((e) => { if (e === '1 + 1') throw new Error('not sent'); return answer; });
+  const q = setup((e) => { if (e === '1+1') throw new Error('not sent'); return answer; });
   await q.preview('1 + 1');
   await q.preview('1 + 2');
-  assert.deepEqual(q.asks.filter((e) => /^1 \+ [12]$/.test(e)), ['1 + 1', '1 + 2']);
+  assert.deepEqual(q.asks.filter((e) => /^1\+[12]$/.test(e)), ['1+1', '1+2']);
 });
 test('BL-02 what was typed while it was worked out is previewed after it', async () => {
-  const q = setup((e, p) => { if (e === '1 + 1') { p.exprEl.value = '1 + 2'; p.runPreview(); throw new Error('not sent'); } return answer; });
+  const q = setup((e, p) => { if (e === '1+1') { p.exprEl.value = '1 + 2'; p.runPreview(); throw new Error('not sent'); } return answer; });
   await q.preview('1 + 1');
   await new Promise((r) => setTimeout(r, 50));
-  assert.ok(q.asks.indexOf('1 + 2') >= 0, q.asks.join(' | '));
+  assert.ok(q.asks.indexOf('1+2') >= 0, q.asks.join(' | '));
 });
 
 function marks(parts) {

@@ -4,6 +4,7 @@
 // it out in Giac" for an expression that toGiac does not send (a text in '', => that Giac would store). Each T case failed before.
 // Run from the QCalc repository root: node --test tests/refactor/k4b-readers.cjs
 // Page contracts only (a Node vm of the page, the harness of review7-stats-input.cjs): no engine, no browser, no user data.
+// (S2 of plan/one-parser-221, 2026-12-23: what is sent is written from the tree, with every bracket and ×; the text is another, what it means is not)
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -66,11 +67,11 @@ const same = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
 const ef = (q, e) => q.engineForm(e).expr;
 test('T1 engineForm leaves the texts as they are: inf, a date, "% of", a factorial, the order of sum (controls outside the texts)', () => {
   const q = setup();
-  for (const e of ['len("inf")', "len('inf')", 'len("30% of 200")', 'len("0.5!")', '"sum(x, x, 1, 3)"', 'len("2026-12-31") + 1']) assert.equal(ef(q, e), e, e);
-  assert.equal(ef(q, 'inf + 1'), '∞ + 1');
-  assert.equal(ef(q, '30% of 200'), '(30/100) × 200');
-  assert.equal(ef(q, '0.5!'), 'gamma(0.5 + 1)');
-  assert.equal(ef(q, 'len("inf") + inf'), 'len("inf") + ∞');
+  for (const e of ['len("inf")', 'len("30% of 200")', 'len("0.5!")', '"sum(x, x, 1, 3)"', 'len("2026-12-31")+1']) assert.equal(ef(q, e), e, e);
+  assert.equal(ef(q, 'inf + 1'), '∞+1');
+  assert.equal(ef(q, '30% of 200'), '(30/100)*200');
+  assert.equal(ef(q, '0.5!'), 'gamma(0.5+1)');
+  assert.equal(ef(q, 'len("inf") + inf'), 'len("inf")+∞');
   assert.equal(ef(q, '2026-12-31'), '"2026-12-31"');
 });
 test('T2 inputNotes reads no "," of a text as a separator of values (control: 1,000 outside a text)', async () => {

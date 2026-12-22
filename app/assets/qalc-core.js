@@ -3777,7 +3777,7 @@ function tokens(s) {
             if (v.length < 2 || v[v.length - 1] !== v[0])
                 other('quotes that are not closed');
             if (q && !'xyz'.includes(q[1]))
-                push('name', q[1], t.a, t.b, { unk: true });
+                push('name', q[1], t.a, t.b, { unk: true, quoted: true });
             else
                 push('text', v, t.a, t.b);
             continue;
@@ -3903,7 +3903,7 @@ function tokens(s) {
             continue;
         }
         if (/[₀-₉]/.test(v)) {
-            if (tight && /^[₀-₉]+$/.test(L1.v)) {
+            if (tight && /^[₀-₉]/.test(L1.v)) {
                 out.pop();
                 out.push(Object.assign({}, L1, { v: L1.v + v, b: t.b }));
             }
@@ -3911,7 +3911,7 @@ function tokens(s) {
                 push('op', v, t.a, t.b);
             continue;
         }
-        if (v === '!' && c !== '=' && tight && /^!+$/.test(L1.v)) {
+        if (v === '!' && c !== '=' && tight && L1.v[0] === '!') {
             out.pop();
             out.push(Object.assign({}, L1, { v: L1.v + v, b: t.b }));
             continue;
@@ -4286,7 +4286,7 @@ class Reader {
             return this.called(x);
         if (x.k === 'name') {
             if (x.unk)
-                return { k: 'name', name: x.v, as: 'unknown', ...at };
+                return x.quoted ? { k: 'name', name: x.v, as: 'unknown', quoted: true, ...at } : { k: 'name', name: x.v, as: 'unknown', ...at };
             if (x.v === 'not')
                 return this.wrong('not');
             if (INFIX.has(x.v))
@@ -4729,7 +4729,7 @@ const GAMMA_IN = new Set(['diff', 'extremum', 'elasticity']);
 const NAME = { root4: 'root', arcsinh: 'arsinh', arccosh: 'arcosh', arctanh: 'artanh', arcsech: 'arsech', arccsch: 'arcsch', arccoth: 'arcoth' };
 const TEXT_ARGS = new Set(['atom', 'planet', 'code', 'base', 'hex', 'oct', 'bin', 'bcd', 'roman', 'len', 'char']);
 const bare = (n) => (n.k === 'group' ? bare(n.x) : n);
-const plain = (n) => (n.k === 'num' ? !/[eE]/.test(n.text) || /^0x/i.test(n.text) : n.k === 'name' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
+const plain = (n) => (n.k === 'num' || n.k === 'name' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
 const isPercent = (n) => { const y = PERCENT_IN_BRACKETS() ? bare(n) : n, x = y.k === 'neg' ? bare(y.x) : y; return x.k === 'post' && (x.op === '%' || x.op === '‰'); };
 function number(t) { return t.replace('−', '-').replace(/\.$/, '').replace(/^\./, '0.'); }
 const as = (n, w) => (plain(n) || n.k === 'group' ? write1(n, w) : '(' + write1(n, w) + ')');
@@ -4976,10 +4976,10 @@ function write1(n, w) {
         case 'text':
         case 'date':
         case 'ref': return n.text;
-        case 'name': return n.as === 'unknown' ? (/^[xyz]$/.test(n.name) ? n.name : n.name.length > 1 && !/[₀-₉_]/.test(n.name) && Array.from(n.name).length > 1 ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' ? 'pi' : n.name === 'inf' ? '∞' : n.name;
+        case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : n.name.length > 1 && !/[₀-₉_]/.test(n.name) && Array.from(n.name).length > 1 ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' ? 'pi' : n.name === 'inf' ? '∞' : n.name;
         case 'group': return '(' + write1(n.x, w) + ')';
         case 'call': return call(n, w);
-        case 'pow': return as(n.base, w) + '^' + (plain(bare(n.exp)) ? as(n.exp, w) : '(' + write1(bare(n.exp), w) + ')');
+        case 'pow': return (n.base.k === 'num' && /^[^x]*e/i.test(n.base.text) ? '(' + number(n.base.text) + ')' : as(n.base, w)) + '^' + (plain(bare(n.exp)) ? as(n.exp, w) : '(' + write1(bare(n.exp), w) + ')');
         case 'prod': return factors(n.x, n.side, w);
         case 'neg': return '-' + as(n.x, w);
         case 'sum': {
