@@ -16,6 +16,10 @@ test('TR1 the order of the signs, every bracket and × written', () => {
     '12±2π': '(12±2)*pi', '1<<2+1': '1 << (2+1)', '5|3&1': '5 | (3 & 1)', '1<2<3': '(1 < 2) and (2 < 3)', '(2+3': '(2+3)'
   });
 });
+test('TR13 the text for the engine is read again when it is sent, and stays what it is', () => {
+  all({ 'arccosh(2)': 'arcosh(2)', 'arcosh(2)': 'arcosh(2)', 'coth⁻¹(2)': 'arcoth(2)', 'arcsch(3)': 'arcsch(3)', 'arcsinh(2)': 'arsinh(2)', '2026 - 12 - 23': '(2026)-12-23', '(2026)-12-23': '(2026)-12-23',
+    '9529÷7÷5': '(9529)/7/5', '3+2026 − 1 − 2': '3+(2026)-1-2', '3×2026 ÷ 1 ÷ 2': '3*(2026)/1/2', '2026 - 12 - x': '2026-12-x', '2026 - 123 - 4': '2026-123-4', '2026-12-23': '"2026-12-23"' });
+});
 test('TR2 the names: functions without brackets, letters typed on, unknowns', () => {
   all({
     'sin x+1': 'sin(x)+1', 'xln x': 'x*ln(x)', 'sin^2 x': 'sin(x)^2', 'sin⁻¹(1)': 'arcsin(1)', 'cosh⁻¹(2)': 'arcosh(2)', 'arccosh(2)': 'arcosh(2)', 'arcosh(2)': 'arcosh(2)', 'arcsch(2)': 'arcsch(2)', 'arccsch(2)': 'arcsch(2)', 'arcsech(0.5)': 'arsech(0.5)', 'coth⁻¹(2)': 'arcoth(2)', 'log₂8': 'log(8, 2)', 'log₂4 067': 'log(4067, 2)', 'ln2.5x': 'ln(2.5*x)', '√2x': 'sqrt(2*x)', '√2 x': 'sqrt(2)*x',
@@ -43,7 +47,7 @@ test('TR7 a form that is not read is said, never guessed', () => {
 test('TR11 what is not worked out by decision, with what to say (the reviewer, 12-23 04:04)', () => {
   all({
     '2 0xF': 'digits: 2 0xF | 20xF | 2 × 0xF', '0xG': 'value: 0xG', '0x+1': '(0*x)+1', '0x²+3': '(0*(x^2))+3', '10%%': 'value: 10%%', '|[3, 4]|': 'bars: |[3, 4]| | abs([3, 4]) | norm([3, 4])', '(x+1)^2 to expand': 'target: expand',
-    '[1, 2; 3, 4]^T': 'transpose([1, 2; 3, 4])', '[5% 10%]': '[5/100, 10/100]', '2∗3': '2*3', '2﹢3': '2+3', '3inf': '3*∞', 'abs([3, 4])': 'abs([3, 4])', '10x+1': '(10*x)+1', '0xF': '0xF', '[2 0xF]': '[2, 0xF]', 'x^T': 'x^T', '90°²': '(90*deg)^2', 'α = 0.5': 'α = 0.5', '2 = α': '2 = \\α', 'factorial(kmx)': '((kmx)!)', '2026 − 12 − 23': '2026 - 12-23', '2026 / 12 / 23': '2026 / 12/23', 'days(2026-01-01, 2026-12-25)': 'days("2026-01-01", "2026-12-25")', '∫ x² dx + 1': 'integrate(x^2)+1', '∫∫ x dx dy': 'integrate(integrate(x), undefined, undefined, y)', 'nCr(5, 2)': 'comb(5, 2)'
+    '[1, 2; 3, 4]^T': 'transpose([1, 2; 3, 4])', '[5% 10%]': '[5/100, 10/100]', '2∗3': '2*3', '2﹢3': '2+3', '3inf': '3*∞', 'abs([3, 4])': 'abs([3, 4])', '10x+1': '(10*x)+1', '0xF': '0xF', '[2 0xF]': '[2, 0xF]', 'x^T': 'x^T', '90°²': '(90*deg)^2', 'α = 0.5': 'α = 0.5', '2 = α': '2 = \\α', 'factorial(kmx)': '((kmx)!)', '2026 − 12 − 23': '(2026)-12-23', '2026 / 12 / 23': '(2026)/12/23', 'days(2026-01-01, 2026-12-25)': 'days("2026-01-01", "2026-12-25")', '∫ x² dx + 1': 'integrate(x^2)+1', '∫∫ x dx dy': 'integrate(integrate(x), undefined, undefined, y)', 'nCr(5, 2)': 'comb(5, 2)'
   });
 });
 test('TR8 the user’s names', () => {

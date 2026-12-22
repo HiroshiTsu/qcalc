@@ -40,20 +40,24 @@ function mixed(x: readonly Factor[], w: Where): readonly Factor[] {
 }
 // before ! and ^: a number with an exponent in brackets too, (1e+1)!
 const tight = (n: Tree, w: Where): string => (n.k === 'num' && /^[^x]*e/i.test(n.text) ? '(' + number(n.text) + ')' : as(n, w));
-// a - or a / after a number of four digits, with spaces: 2026 - 12 - 23 written 2026-12-23 would be a date, when it is read once more
-const dated = (s: string, op: string, v: Tree): string => (op !== '+' && v.k === 'num' && v.text.length < 3 && /(?:^|\D)\d{4}$/.test(s.slice(-5)) ? ' ' + op + ' ' : op);
+// a number of four digits before two of one or two with the same sign, 2026 − 12 − 23 and 9529 ÷ 7 ÷ 5: in brackets, or the text would be a day where it is read again
+const noDay = (s: string, i: number, sign: string, x: readonly { readonly v: Tree; readonly op?: string; readonly sign?: string }[], w: Where): string => {
+  const one = x[i + 1], two = x[i + 2], is = (t: typeof one): boolean => !!t && (t.op === sign || t.sign === sign);
+  return /^\d{4}$/.test(s) && is(one) && is(two) && /^\d\d?$/.test(as(one.v, w)) && /^\d\d?(?![\d.])/.test(as(two.v, w)) ? '(' + s + ')' : s;
+};
 const hasUnit = (n: Tree): boolean => (n.k === 'name' && n.as === 'word') || parts(n).some(hasUnit);
 const hasTime = (n: Tree): boolean => n.k === 'time' || parts(n).some(hasTime); // (1:30:00 to s: hours)
 function factors(all: readonly Factor[], side: boolean, w: Where): string {
   const x = side ? mixed(all, w) : all;
-  let s = as(x[0].v, w), last = x[0].v;
+  let s = noDay(as(x[0].v, w), 0, '/', x, w), last = x[0].v, i = 0;
   for (const { op, v } of x.slice(1)) {
+    i++;
     // (2k, 3M: a thousand and a million right after a number, as the engine has them)
     const u = v.k === 'pow' ? v.base : v, big = side && last.k === 'num' && u.k === 'name' && u.as === 'word' && /^[kM]$/.test(u.name);
     last = v;
     if (big) s += v.k === 'pow' ? write1(v, w) : (u as { name: string }).name;
-    else if (op === '×') s += '*' + as(v, w);
-    else if (op === '/') s += dated(s, '/', v) + as(v, w);
+    else if (op === '×') s += '*' + noDay(as(v, w), i, '/', x, w);
+    else if (op === '/') s += '/' + as(v, w);
     else if (op === '∩' || op === '∖' || op === '∠') s = '(' + s + op + as(v, w) + ')';
     else if (op === '∪') s = 'union(' + s + ', ' + write1(v, w) + ')';
     else if (op === '//') s = 'trunc(' + s + '/' + as(v, w) + ')';
@@ -135,6 +139,12 @@ const parts = (n: Tree): readonly Tree[] => { switch (n.k) {
   case 'rel': case 'bits': case 'range': return [n.l, n.r]; case 'logic': case 'list': return n.x; case 'matrix': return n.rows.flat(); case 'where': return [n.x].concat(n.by); default: return [];
 } };
 const uses = (n: Tree, v: string): boolean => (n.k === 'name' ? (n.name === v && n.as !== 'const') || (n.as === 'word' && v.length === 1 && inWord(n.name, v, '').length > 0) : parts(n).some((x) => uses(x, v)));
+/** The arguments of f with the variable where the engine has it (integrate(f, x, 0, 1) is integrate(f, 0, 1, x)), for the drawing. */
+export function ordered(f: string, args: readonly Tree[], sure = false): readonly Tree[] {
+  if (!VARIABLE_AT[f]) return args;
+  const out = variables(f, args, { read: [], variable: [], large: false, infinite: false }, sure);
+  return out.map((x) => args.find((y) => y.a === x.a && y.b === x.b && y.b > y.a) || x);
+}
 // the letter that is the variable when none is written: the only one there is (not π, e, i, a name of the user's, nor km); '': x, or more than one
 const DEFAULT: ReadonlySet<string> = new Set(['diff', 'integrate', 'sum', 'product', 'limit', 'solve', 'extremum', 'taylor']);
 function onlyLetter(n: Tree): string {
@@ -143,7 +153,7 @@ function onlyLetter(n: Tree): string {
   const v = Array.from(l);
   return v.length === 1 && v[0] !== 'x' ? v[0] : '';
 }
-function variables(f: string, typed: readonly Tree[], said: Said): readonly Tree[] {
+function variables(f: string, typed: readonly Tree[], said: Said, sure = false): readonly Tree[] {
   const at = VARIABLE_AT[f], short = at && DEFAULT.has(f) && (typed.length === at[0] || (f === 'integrate' && typed.length === 1)), v = short ? onlyLetter(typed[0]) : '';
   const own: Tree = { k: 'name', name: v, as: 'unknown', a: typed[0].b, b: typed[0].b }, args = v ? typed.concat(own) : typed;
   if (v && !said.variable.includes(v)) said.variable.push(v);
@@ -160,7 +170,7 @@ function variables(f: string, typed: readonly Tree[], said: Said): readonly Tree
     if (A.v === 'x' && uses(F, 'x')) return [F];
     const u: Tree = { k: 'name', name: 'undefined', as: 'const', a: F.b, b: F.b };
     out = [F, u, u, args[1]];
-  } else if (n && args.length >= n + 2 && args.length <= (f === 'limit' ? 4 : n + 2) && A) {
+  } else if (!sure && n && args.length >= n + 2 && args.length <= (f === 'limit' ? 4 : n + 2) && A) {
     const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v);
     const first = !B ? true : A.unknown !== B.unknown ? A.unknown : a !== b ? a : A.v === 'x' || B.v === 'x' ? A.v === 'x' : n === 1 || !letter(args[2]);
     if (first) { if (!said.read.includes(f)) said.read.push(f); }
@@ -237,7 +247,7 @@ function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   let name = (n.inverse ? 'arc' : '') + n.name; // (the engine has arsinh, not arcsinh)
   if (/^arc...h$/.test(name)) name = 'ar' + name.slice(3);
   if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix') name = 'multisolve';
-  const args = apart(n.name, variables(n.name, n.args, w.said), w.keep), arg = (x: Tree, i: number): string => write1(bare(x), { ...w, diff: w.diff || (GAMMA_IN.has(name) && i === 0) });
+  const args = apart(n.name, variables(n.name, n.args, w.said, n.sure), w.keep), arg = (x: Tree, i: number): string => write1(bare(x), { ...w, diff: w.diff || (GAMMA_IN.has(name) && i === 0) });
   if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2])) w.said.infinite = true;
   if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0])) w.said.large = true;
   if (/^(?:gcd|lcm)$/.test(name) && args.length > 1) { const v = withZero(name, args); if (v !== '') return v; }
@@ -264,16 +274,17 @@ function write1(n: Tree, w: Where): string {
     case 'call': return call(n, w);
     case 'pow': return tight(n.base, w) + '^' + (plain(bare(n.exp)) ? as(n.exp, w) : '(' + write1(bare(n.exp), w) + ')');
     case 'prod': return factors(n.x, n.side, w);
-    case 'neg': return n.plus ? as(n.x, w) : '-' + as(n.x, w);
+    case 'neg': return '-' + as(n.x, w);
     case 'time': { const [h, m, s] = n.text.split(':'); return '(' + h + '+' + m + '/60' + (s ? '+' + s + '/3600' : '') + ')'; }
     case 'hole': return ''; // (the engine says what it leaves out)
     case 'sum': {
       // (A + B% is A × (1 + B/100), from the left; a percentage added to percentages alone is a number: 50% − 10% is 40%)
-      let s = as(n.x[0].v, w), only = isPercent(n.x[0].v);
+      let s = noDay(as(n.x[0].v, w), 0, '−', n.x, w), only = isPercent(n.x[0].v), i = 0;
       if (n.x[0].sign === '−') s = '-' + s;
       for (const t of n.x.slice(1)) {
+        i++;
         const pc = isPercent(t.v), sign = t.sign === '−' ? '-' : '+';
-        s = pc && !only ? '(' + s + ')*(1' + sign + as(t.v, w) + ')' : s + dated(s, sign, t.v) + as(t.v, w);
+        s = pc && !only ? '(' + s + ')*(1' + sign + as(t.v, w) + ')' : s + sign + noDay(as(t.v, w), i, '−', n.x, w);
         only = only && pc;
       }
       return s;

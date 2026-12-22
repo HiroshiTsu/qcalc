@@ -19,6 +19,8 @@ const W = { window: {} };
 vm.createContext(W);
 for (const f of ['qalc-core.js', 'mathview.js', 'mltex.js']) vm.runInContext(treeOf().read('app/assets', f), W);
 const { QMath, QalcLatex } = W.window;
+// ((2.2.1, S3) the old way of reading for the drawing and the textbook input, kept to go back to (Bridge.READ); the way of the tree: tree-draw-221.cjs)
+QMath.useWay(() => 'old');
 const katex = require(path.join(__dirname, '../../app/assets/katex/katex.min.js'));
 const tex = (f, o) => { const r = QMath.toTeX(f, o); return r && r.tex; };
 const read = (t) => QalcLatex.toExpr(t).expr;
@@ -44,7 +46,7 @@ test('MV02 the sign of an exponent takes no factor after it', () => same([
 ]));
 test('MV03 a number in another base and the groups of a number', () => {
   same([['0xFF+1', '0xFF+1'], ['0x1E3', '0x1E3'], ['0b101', '0b101'], ['0o17', '0o17'], ['1 000 000/2', '((1 000 000)/(2))'], ['[1 200 300]', '[1, 200, 300]'], ['0 x', '0 x'], ['0b', '0 b'],
-    ['3/0xF e', '((3)/(0xFe))'], ['0xF e(2)', '0xFe(2)'], ['0b1 0+1', '0b10+1'], ['0xF exp(1)', '(0xF) e^(1)'], ['ln 0xF e', 'ln(0xF) e']]);
+    ['3/0xF e', '((3)/(0xFe))'], ['0xF e(2)', '0xFe (2)'], ['0b1 0+1', '0b10+1'], ['0xF exp(1)', '(0xF) e^(1)'], ['ln 0xF e', 'ln(0xF) e']]);
   assert.equal(tex('1 000.5+1', { nf: { dec: '.', group: ',' } }), '1{\\char"2C}000.5 + 1');
 });
 test('MV04 the value at a point', () => {

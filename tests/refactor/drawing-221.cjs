@@ -21,6 +21,8 @@ vm.createContext(W);
 for (const f of ['qalc-core.js', 'mathview.js', 'mltex.js']) vm.runInContext(T.read('app/assets', f), W);
 const katex = require(path.join(__dirname, '../../app/assets/katex/katex.min.js'));
 const { QMath, QalcLatex } = W;
+// ((2.2.1, S3) the old way of reading for the drawing and the textbook input, kept to go back to (Bridge.READ); the way of the tree: tree-draw-221.cjs)
+QMath.useWay(() => 'old');
 const back = (f) => { const r = QMath.toTeX(f, { unk: true }); if (!r) return null; katex.renderToString(r.tex, { throwOnError: true, strict: 'ignore' }); return QalcLatex.tidy(QalcLatex.toExpr(r.tex).expr); };
 const same = (list) => { for (const [f, want] of list) assert.equal(back(f), want, f); };
 test('DR01 % between two operands', () => same([['5%3', '5 % 3'], ['5% x', '5 % x'], ['3! %2', '3! % 2'], ['2x%3', '2 x % 3'], ['5%3%2', '5 % 3 % 2'], ['3!%2', '3!% 2'], ['5%', '5%'], ['5%-3', '5%-3'], ['5%×3', '5%×3'], ['2÷2%2', '2/2 % 2'],

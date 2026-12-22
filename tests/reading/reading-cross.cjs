@@ -1,8 +1,8 @@
 // F-1 of handoff/plan/refactor-prevention-221.md (appendix F, 2.2.1; the owner's decision of 12-22): the readers of an expression side by
 // side. An expression made at random is read in three ways, and each must give the value of the first:
 //   typed   as typed in the field → normalizeExpr, engineForm (the page) → the engine
-//   drawn   as typed → the notation (QMath.toTeX, app/assets/mathview.js) → the textbook input's reader (QalcLatex.toExpr, mltex.js) and
-//           its tidying (QalcLatex.tidy) → as typed
+//   drawn   as typed → the notation (QMath.toTeX, app/assets/mathview.js) → the textbook input's reader (read-back.cjs, as the page's
+//           Bridge.readTeX) → as typed
 //   asked   an expression with gcd or lcm: the engine asked without what the page works out first (engineForm; GC-1, 2.2.1)
 //   tool    an expression in x: the reader of the tools' f(x) (fxParse, app/assets/it.js), at three x
 // A reader may refuse (the text is then said to be not understood): counted, not a difference. A difference is made as short as it can be
@@ -44,9 +44,10 @@ const X = [1.7, 0.6, 3];
 const TREE = require('./read-tree.cjs'); // (READ=tree: the new way, plan/one-parser-221; a form not read into a tree has no value here, and is counted)
 const forEngine = (t) => { if (!TREE.on) return page.engineForm(page.normalizeExpr(t)).expr; const r = TREE.read(page, t); return r.refused ? '(' + r.refused + ')' : r.expr; };
 const refused = (t) => !!page.formatProblem(t);
+const readBack = require('./read-back.cjs')(W.window);
 const drawn = (t) => {
   const r = W.window.QMath.toTeX(page.normalizeExpr(t), { unk: true });
-  return r ? page.toDisplay(W.window.QalcLatex.tidy(W.window.QalcLatex.toExpr(r.tex).expr)) : null;
+  return r ? page.toDisplay(readBack(r.tex)) : null;
 };
 // (an expression is made with ⟦ ⟧ for the bars, which |…| alone does not tell apart)
 const typedOf = (made) => made.replace(/[⟦⟧]/g, '|');

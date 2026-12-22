@@ -516,6 +516,14 @@
     if (written.size > 64) written.delete(written.values().next().value);
     return { expr, said };
   };
+  // (S3) the drawing, the caret and the words of an expression (mathview.js) by the same switch
+  if (window.QMath) QMath.useWay(() => READ.way);
+  // (S3) the expression that the LaTeX of the textbook input is, as it is typed: read into the tree (core/src/texread.ts) and written for the field (typed.ts), or
+  // as until 2.2.0 (mltex.js), which also reads what is not typed to its end yet (2+). Throws while a box is empty and for what is not an expression
+  Bridge.readTeX = (latex) => {
+    if (READ.way === 'tree') try { const t = QalcCore.typed.typedText(QalcCore.texread.readTeX(latex, (l) => 'fgh'.includes(l) || QalcCore.symbols.ownFunction(l))); if (!t.includes('□')) return t; } catch (e) { }
+    return window.QalcLatex.tidy(window.QalcLatex.toExpr(latex).expr);
+  };
   // ((2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4) the freshness of what the page keeps from the engine (QalcCore.fresh,
   // core/src/fresh.ts): the version of the user's definitions, and the caches of answers, emptied by themselves when the version or the
   // settings they depend on are not those they were kept with (until then each was emptied by hand in invalidateCatalogs: WW-4)
@@ -2763,9 +2771,9 @@
     if (ML.sync || !ML.el) return; exprEl.gen.next(); // ((A9))
     const latex = ML.el.getValue('latex');
     let expr = '', bad = '';
-    if (latex.trim()) { try { expr = window.QalcLatex.toExpr(latex).expr; } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
+    if (latex.trim()) { try { expr = Bridge.readTeX(latex); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
     ML.bad = bad;
-    const v = bad ? '' : toDisplay(window.QalcLatex.tidy(expr));
+    const v = bad ? '' : toDisplay(expr);
     ML.last = v;
     ML.sync = true;
     try { exprEl.value = v; exprEl.setSelectionRange(v.length, v.length); exprChanged(true); } finally { ML.sync = false; }
