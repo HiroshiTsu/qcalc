@@ -17,6 +17,12 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-23 04:11、レビュー担当）束 hh：review/integ-221-hh（c0486962）＝ gg ＋ fix/calls-linear-221 bd31d04b ＋ fix/bars-end-221 8ef24d4c（NG-22 高）＋ fix/random-walk-221 ff340962 ＋ test/tree-settings-221 60b8e064。手元の CI の段 90 は合格（核の上限だけ 310,000 に上げた。測って差なし）。式の木 4 万式（種 909）で誤り 0。CI と全体試験の試し流し 6 回目（run 51144902914）に流した。次の枝の基点は hh。**
+  - 束 gg の全体試験：不合格は test-conv200 の CV03 だけ（種のない乱数の試験。正規表現の道具の、まれな誤りかもしれない）→ **QCalc実装5 ← fix/seeded-tests-221**。mutate は 5 つに分けた。
+  - **決めた読み方（decided.cjs に入れて木で守る）**：NG-33 `[5% 10%]` = [0.05 0.1]。NG-34 `∫ x^2 dx` は x³/3 + C か、断る。NG-35 `2 0xF` は `1 2` と同じ知らせで断る。NG-36 `0xG`・`0x` は断る。NG-37 `10%%` は断る。NG-38 `|[3, 4]|` は「読み方が 2 つ」で abs(…) か norm(…) を出して断る。NG-39 `[…]^T` は転置。NG-40 `to expand` は変換先が分からないと断る。`2∗3`・`2﹢3` は × と +、`3inf` = ∞。
+  - **朝にオーナーに聞く（それまで今のまま。1 か所で変えられるように）**：`ln 5!`・`log₂ 8!`、`diff(2t)`、`6:2`、`5 ⊕ 3`、`2 - (3%)`・`100 + (10%)`、エンジンのパッチ 6 つを採るか、2.2.1 を根本の直しまで待つか。
+  - **NG-41（高）**：度のとき、`integrate(1/(1+x^2), 0, 1)` = 45 など、積分と微分が知らせなしに違う → **QCalc実装3 ← spike/engine-fixes-221**（ⓐエンジンのパッチ、ⓑ木の write.ts でラジアンに直して渡す、を比べる）。
+  - 進み具合：S1 は 7ff25fc8 で 15 万式、知らせのない誤り 0。**QCalc実装** ← S2。**QCalc実装2** ← S3 の残り。**QCalc実装4** ← G を 7ff25fc8 で流す。**QCalc実装3** ← define-letters → NG-41 → S4。
 - **（12-23 03:09、レビュー担当）根本の直し（D-133、オーナーの依頼 3:00）：式を 1 回だけ読んで構文木にし、計算・表示・Giac・グラフを全部その木から作る。計画：枝 plan/one-parser-221（c8b8fe63）の handoff/plan/one-parser-221.md。全員、先に読むこと。**
   - 担当：**QCalc実装** ← S1（tree.ts・write.ts）と S2（出口の切り替え）、refactor/one-parser-221。**QCalc実装4** ← G（前の道と新しい道を比べる試験）、test/tree-shadow-221。**QCalc実装2** ← S3（数式の表示と教科書ふうの入力）、refactor/one-parser-draw-221。**QCalc実装3** ← spike/engine-fixes-221（エンジンの中の誤りをソースで直す案。製品には入れない）、次に fix/define-letters-221、S1 の後に S4。**QCalc実装5** ← fix/random-walk-221 の続き。
   - **読み方の正規表現の直しは、もう足さない。** 見つけたら decided.cjs か tree-known.json に行を足す。仕上げるのは fix/bars-end-221 と fix/calls-linear-221 だけ。下の束 gg の欄の fix/degree-compare-221・fix/forms-everywhere-221・fix/graph-bars-221・fix/date-textbook-221 は、とりやめ。
