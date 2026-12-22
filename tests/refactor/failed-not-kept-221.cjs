@@ -3,17 +3,22 @@
 //          when the engine answers again, foo(3) is noted as no function (until then foo was kept as one until a definition was made: foo(3)
 //          was worked out as f × o × o × 3 without a word)
 //   FN-02  what the engine did answer is kept: asked once, for a function and for a name that is none
+//   FN-03  the guard: every value the page keeps after an await in a store of its own (store.set(key, value), store[key] = value) is in the list
+//          KEPT below, with what happens to an answer that did not come. A new one stops here until its reason is written
+//   FN-04  the guard finds one put in
+// (the steps and the tables of the notes, PG-2 and PG-3, on the page with the app's engine: tests/ui/test-failed-kept221.js)
 // The engine is a stand-in (tests/lib/page-vm.cjs).
 // node --test tests/refactor/failed-not-kept-221.cjs, on another tree: node tests/refactor/failed-not-kept-221.cjs <tree>
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const ts = require('typescript');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { treeOf } = require('../lib/tree.cjs');
 const tree = treeOf(), root = tree.at('app/assets');
-const page = tree.list('page/app', '.js').map((f) => tree.read('page/app', f)).join('');
+const files = tree.list('page/app', '.js').map((f) => [f, tree.read('page/app', f)]), page = files.map((f) => f[1]).join('');
 const core = Object.fromEntries(tree.list('core/src', '.ts').map((f) => [f.split('.')[0], require(tree.at('core/src', f))]));
 const vmCode = fs.readFileSync(path.join(__dirname, '..', 'lib', 'page-vm.cjs'), 'utf8')
   .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','math3d.js','it.js','app.js']}")
@@ -45,4 +50,61 @@ test('FN-02 what the engine answered is kept: asked once', async () => {
   assert.equal(q.asks.filter((x) => x === 'foo()').length, 1);
   assert.equal(q.asks.filter((x) => x === 'arcsin()').length, 1);
   assert.equal(q.asks.filter((x) => x === 'catalog functions').length, 1);
+});
+
+// file and store → what is done with an answer that did not come
+const KEPT = {
+  '0090 callKind': 'kept only when the engine answered (known)',
+  '0100 sessionEntries': 'not an answer kept: the line waiting for its exact form',
+  '0120 hpCache': 'only a value that agrees with the line shown',
+  '0120 bigCache': 'a time limit or no answer returns before it (HV-7)',
+  '0140 cache': 'only when every line was gone through (PG-2)',
+  '0170 catalogs': 'a list that did not come throws before it',
+  '0210 exactCache': 'no answer: not kept; too long: kept with its time limit, asked again with a longer one',
+  '0220 realPartsCache': 'no samples: returned before it',
+  '0240 revArcCache': 'OPEN (reported in handoff/reviews/qcalc-impl3-all.md, PG-4): null is kept too',
+  '0240 revSolveCache': 'OPEN (PG-4): [] is kept too',
+  '0260 realRegionCache': 'undefined (no answer): returned before it',
+  '0260 encCache': 'made of the grid drawn',
+  '0270 nums': 'not a cache: the numbers of this run',
+  '0290 Q3.range': 'not a cache: the ranges typed',
+  '0290 series[jb.si].rim': 'not a cache: the rims of this drawing',
+  '0290 series[b].rim': 'not a cache: the rims of this drawing',
+  '0330 headCache': 'OPEN (PG-4): NaN is kept too',
+  '0380 tempFuncs': 'not a cache: a function the user defined, after the engine took it',
+  '0460 memo().lines': 'not a cache: the line typed',
+  '0460 TB.calc': 'no answer: not kept; too long: kept the second time (PG-3)',
+  '0480 unitDims': 'kept only when the engine gave the unit'
+};
+function keptAfterWait(parts) {
+  const text = parts.map((f) => f[1]).join(''), src = ts.createSourceFile('app.js', text, ts.ScriptTarget.Latest, true), out = new Set();
+  const fileOf = (p) => { let at = 0; for (const [name, t] of parts) { if (p < at + t.length) return name.slice(0, 4); at += t.length; } return ''; };
+  const look = (fn) => {
+    const own = new Set(), waits = [], sets = [];
+    const walk = (m) => {
+      if (ts.isFunctionLike(m)) return;
+      if (ts.isVariableDeclaration(m) && ts.isIdentifier(m.name)) own.add(m.name.text);
+      if (ts.isAwaitExpression(m)) waits.push(m.pos);
+      if (ts.isCallExpression(m) && ts.isPropertyAccessExpression(m.expression) && m.expression.name.text === 'set' && m.arguments.length === 2) sets.push([m, m.expression.expression.getText()]);
+      if (ts.isBinaryExpression(m) && m.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isElementAccessExpression(m.left) && !ts.isNumericLiteral(m.left.argumentExpression)) sets.push([m, m.left.expression.getText()]);
+      ts.forEachChild(m, walk);
+    };
+    walk(fn.body);
+    for (const [m, store] of sets) if (!own.has(store.split(/[.[]/)[0]) && waits.some((p) => p < m.end)) out.add(fileOf(m.getStart()) + ' ' + store);
+  };
+  const visit = (n) => { if (ts.isFunctionLike(n) && n.body && (n.modifiers || []).some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)) look(n); ts.forEachChild(n, visit); };
+  visit(src);
+  return [...out];
+}
+test('FN-03 every store written after a wait says what it does with an answer that did not come', () => {
+  const now = keptAfterWait(files);
+  assert.deepEqual(now.filter((x) => !KEPT[x]), [], 'write in KEPT what happens when the engine did not answer (stopped, timed out)');
+  assert.deepEqual(Object.keys(KEPT).filter((x) => now.indexOf(x) < 0), [], 'no longer there: take it off the list');
+});
+test('FN-04 the guard finds a store put in', () => {
+  const f = (body) => keptAfterWait([['0999-x.js', 'const c = new Map(), o = {};\nasync function f(k) {\n' + body + '\n}\n']]);
+  assert.deepEqual(f('const r = await ask(k); c.set(k, r.ok ? 1 : null);'), ['0999 c']);
+  assert.deepEqual(f('o[k] = await ask(k);'), ['0999 o']);
+  assert.deepEqual(f('c.set(k, 1); await ask(k);'), []);
+  assert.deepEqual(f('const own = {}; const r = await ask(k); own[k] = r;'), []);
 });
