@@ -30,7 +30,7 @@ const C = counter('BR');
     const last = await H.calc('2+3'), t = await H.calc('tr([1, 2; 3, 4])');
     C.check('BR05', 'tr(…) gives no answer', last.result === '5' && !t.result && /tr/.test(t.msg || ''), t);
     const c6 = await ask([['2||-3|-5|', '4'], ['|2|-3||', '6'], ['|2|x|+1| where x = -3', '7'], ['|-1|+2|-3|', '7'], ['|2|-3|+1|', '7']]), d = [];
-    for (const e of ['|-2|-3|-4|', '|x|y|z|']) { const r = await H.calc(e); if (r.result || !/two ways: type .*abs\(.* or .*abs\(/.test(JSON.stringify(r) + await H.page.evaluate(() => document.body.innerText))) d.push({ e, r }); }
+    for (const e of ['|-2|-3|-4|', '|x|y|z|']) { const r = await H.calc(e); if (r.result || !/(?:two ways: type|auf zwei Arten lesen:|読み方が 2 つあります。) ?.*abs\(.* .*abs\(/.test(JSON.stringify(r) + await H.page.evaluate(() => document.body.innerText))) d.push({ e, r }); }
     C.check('BR06', 'one absolute value in another; bars that pair in two ways are not worked out, and the two to type are said', right(c6) && !d.length, { c6, d });
     const m7 = await ask([['integrate(2x; x)', 'x² + C'], ['gcd (12; 8) + 1', '5'], ['lcm (4; 6) + 1', '13'], ['3²2log₂ 8', '54'], ['(3)mod 2', '1'], ['3!mod 4', '2'], ['(7)rem 5', '2']]), c = await H.calc('cosec^2 1');
     C.check('BR07', '";" between the values, a number after a power, mod right after brackets, cosec^2 1', right(m7) && /1\.41228/.test(String(c.result)), { m7, c });
