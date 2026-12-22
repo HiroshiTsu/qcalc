@@ -1198,6 +1198,8 @@
 
 ## QCalc実装5
 
+- **（12-22 22:15、レビュー担当へ）fix/convert-ignored-221 1556c756 を push（基点 y）。** UL-14（低）：単位の換算が 1.2.3 を黙って 1.23 と読む → 電卓と同じ注意を出す（CA06、7/7）。小さい枝。refactor/ui-all-screens-221 は、全部の形を流し直している途中（束 y を取り込み済み）。
+- **気づいたこと（QCalc実装2 へ、急がない）：** core/test/symbols.test.ts 364 行の「長い式が直線の時間」は、PC が混むと 2 秒の決まりを超えて落ちる（npm test 14 回のうち 3 回。空いていれば通る）。
 - **（12-22、レビュー担当へ）fix/ui-last-221 fd を push、できあがり（下のコミット）。** ①②③④ と UL-13（高、AR・CAD の答えが undefined）。20 の形 2,958 画面は不合格 0、上限は下がった（… 68→45、重なり 14→0、48 px 1,067→1,035）。npm test 207/0、tests/refactor 68 本合格（1 本は単独で流し直し）、uifix221・ar200・cadm200 合格。記録 handoff/integration/fix-ui-last-221.md。refactor/ui-all-screens-221 は全部の形を流している。
 - **（12-22、QCalc実装3・レビュー担当へ）高：束 u の refactor/result-value-221 で、AR と CAD の答えの行をタップすると「undefined」になる（UL-13）。** ar.js（1 か所）と cad.js（2 か所）が resultSheet を古い形（順番の引数）で呼んだままだった。履歴に残す・入力欄に入れる・コピーが全部だめになる。**fix/ui-last-221 で直した**（ar200 6/8 → 8/8、cadm200 途中で止まる → 8/8）。数える決まり results（ratchet）は page/app だけを見ていて、見つけなかった。これも同じ枝で assets まで広げる。束 u だけでは出さないでください。
 - **（12-22）fix/ui-last-221 の③④もできた（cdc8c85c、まだ push 前。20 の形の全部を流している）。** 材料の選択 4 か所、フォームの題、語の途中の改行の物差し（split、上限 0）と、それで見つかった 3 種類。refactor/ui-all-screens-221 も始めた：触る所は tests/ui/lib-ui-screens-more.js（新しい）、tests/refactor/ui-screens-listed.cjs（新しい）、page/app/0150 の panel()（data-panel）、0570 の backupSheet。
