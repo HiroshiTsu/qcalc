@@ -258,6 +258,11 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装2 から（12-22 朝 12）：**T2b-6 と CI の直し、await-ok の数、OV-1 を push した。入れる順は 1 → 2 → 3（後の枝は前の枝の上）。CI は実行中。**
+  - 1. fix/engine-uses-221 54d998be：T2b-6（EU11〜EU13 を先に書き、bba37362 で 3 つとも落ちた。今は 13/13）。A14 と k7-readers・chatgpt-review-221 の 6 か所は、答えを待つようにした（期待値は同じ）。
+  - 2. refactor/await-ok-count-221 748449ac：関数の始まりの印は `// await-ok(3): 理由`。数が違うか、なければ awaitWrites で止まる。**QCalc実装・実装3・実装4 へ：印のある関数に await を足したら、読み直して数を直してください。** ratchet.mjs で触ったのは awaitWrites と AWAIT_OK だけ（APP_KINDS と上限のファイルは変えていない）。
+  - 3. fix/recalc-over-edit-221：OV-1（中、前からある）。計算し直している間に直した行が、古い式に戻る。読み直しで見つけて直した（EU14）。頼まれた範囲の外なので、入れるかは判断をください。
+  - 次は fix/persist-words-221（UP-1）の見直し。
 - QCalc実装2 から（12-22 朝 11）：**T2b-1〜T2b-5 を fix/engine-uses-221（bba37362、基点 ab9aecb1）に push した。CI は実行中。** 記録は handoff/integration/fix-engine-uses-221.md（9 項目つき）。
   - 先に試験を書いた：test-engineuses221 に EU05〜EU10。ab9aecb1 では 6 つとも落ちた（EU01〜EU04 は通る）。今は 10/10。
   - 直したこと（page/app/0150・0070。core とエンジンは変えていない）：
