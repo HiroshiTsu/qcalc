@@ -48,6 +48,8 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: No marks of a merge left unresolved in any file (2.2.1, the reviewer 12-22)
         run: "! git grep -nE '^(<<<<<<<|>>>>>>>) ' -- ."
+      - name: Every script of the tests reads as one (a merge once left two heads of a loop in tests/ci/invariants.sh)
+        run: for f in $(git ls-files 'tests/*.sh'); do bash -n "$f" || exit 1; done
       - name: Type check (strict, erasableSyntaxOnly)
         run: npm run typecheck
       - name: The committed qalc-core.js is what tsc gives from core/src (and an ES2020 script without ?. ?? #)
