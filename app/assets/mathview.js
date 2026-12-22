@@ -146,7 +146,16 @@
     // is the token k "rem" between two operands?
     const isRem = (k) => {
       const tk = tokens[k], n = tokens[k + 1], m = n && n.k === 'op' && n.v === '−' ? tokens[k + 2] : n;
-      return !!tk && tk.k === 'id' && tk.v === 'rem' && !!startsOperand(m) && !(n.k === 'op' && n.v === '(' && !n.sp);
+      return !!tk && tk.k === 'id' && tk.v === 'rem' && !!startsOperand(m) && !(n.k === 'op' && n.v === '(' && !n.sp && several(k + 1));
+    };
+    // ((2.2.1, NG-13) are there several values in the brackets that open at k? (7)rem(5) is 7 rem 5, as the calculation reads it (forms.ts, apart); rem(7, 5) the function)
+    const several = (k) => {
+      for (let d = 0; k < tokens.length; k++) {
+        const x = tokens[k], v = x.k === 'op' ? x.v : '';
+        if (d === 1 && (v === ',' || v === ';')) return true;
+        if (v && '([{'.indexOf(v) >= 0) d++; else if (v && ')]}'.indexOf(v) >= 0 && --d === 0) return false;
+      }
+      return false;
     };
 
     // (the "," between the arguments and the closing bracket are kept on the list: a.seps, a.close)
@@ -182,7 +191,7 @@
       if (tk.k === 'id') {
         if (KEYWORDS.has(tk.v)) throw new Error('keyword');
         // ((2.2.1, RD-6) pi is no function, and a space ends the argument of one without brackets: ln pi (2) is ln(π) · 2; it was drawn ln(pi(2)))
-        if (isRem(p - 1)) throw new Error('rem'); // (- rem (x): nothing to divide; the engine leaves the sign out)
+        if (isRem(p - 1) && (tokens[p].sp || !isOp('('))) throw new Error('rem'); // (- rem (x): nothing to divide; the engine leaves the sign out)
         if (isOp('(') && !(root && peek().sp) && tk.v !== 'pi' && (tk.v.length > 1 || FUNCS_1.has(tk.v))) return callOf(tk.v, tk);
         return bare(tk) || { t: 'id', v: tk.v, tk };
       }
