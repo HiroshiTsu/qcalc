@@ -3904,6 +3904,7 @@
     "t.automatic-as-in-your-region.1025af": "Automatique : comme dans votre région ({0})",
     "t.the-decimal-sign-of-the.6c8668": "Le séparateur décimal des nombres saisis et affichés. Avec 1,5, les arguments sont séparés par « ; » : max(1,5; 2)",
     "t.a-space-between-digits-joins.ae2b30": "Une espace entre des chiffres les réunit : « {0} » serait {1}. Pour un entier avec une fraction, tapez {2}",
+    "t.can-be-read-in-two-ways-type.20e265": "{0} peut se lire de deux façons : écrivez {1} ou {2}",
     "t.can-be-read-in-two-ways-type.ef17f0": "{0} peut se lire de deux façons : écrivez {1}, ou {2} pour la fonction réciproque",
     "t.can-be-read-in-two-ways-for.adfc34": "{0} peut se lire de deux façons : pour l’inverse, écrivez {1}",
     "t.a-space-between-digits-joins.8ade4c": "Une espace entre des chiffres les réunit : « {0} » serait {1}. Tapez {1} sans espace, ou {2} pour multiplier",

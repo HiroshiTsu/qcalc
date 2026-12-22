@@ -1,7 +1,7 @@
 // QCalc core: the forms that libqalculate reads as no textbook does, written so that it reads them as one does (2.2.1, C1 to C6 of
 // tests/reading, the owner's decision of 12-22 15:1x). The text only: no number is read. One pass from the right, linear, as symbols.ts.
 import { CALL_START, CIRCULAR, OTHER_NAMES, POWERED_NAMES, REST_NAMES, isBare, isOther, isPowered, oneOf } from './functions.ts';
-import { BARE, POWER, barsOf, operandAt, ownWord, powersEnd } from './symbols.ts';
+import { BARE, type BarPair, POWER, barsOf, operandAt, ownWord, powersEnd } from './symbols.ts';
 
 // a text without any of them is given back as it is (the 800 problems, a number of 200,000 digits)
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
@@ -77,10 +77,10 @@ function spaced(s: string): string {
 // |x| is written abs(…): after a root or the name of a function without brackets (√|-16|, ln|x|) the engine took nothing for the operand, √0 − 16, and
 // the bars for the operator "or"; it left the ! of |-8|! out, and read |x| ÷x 5 as no other operand. After a name it is in the brackets of the name,
 // with the powers right after it (ln|x|² is ln(|x|²), as ln x²). ‖v‖ stays, the norm; 5|3, 2|3|4 and 2 | x | 1 too, the operator (symbols.ts, barsOf)
-function bars(s: string): string {
+function bars(s: string, list: readonly BarPair[] = barsOf(s).pairs): string {
   const starts = new Map<number, Put>(), ends = new Map<number, string>();
   const run = (a: number): boolean => /[\p{L}_]/u.test(s.charAt(a - 1)); // (x|y|: abs would run into the name; tight as typed, 1/x|2| is 1/(2x))
-  for (const b of barsOf(s).pairs) {
+  for (const b of list) {
     // (not closed yet, ln|x: nor are the brackets, which the engine closes at the end)
     if (b.b === -1 && skip(s, b.a + 1) === s.length) continue;
     if (b.b === -1) { starts.set(b.a, { ins: (b.head || run(b.a) ? '(' : '') + 'abs(', to: b.a + 1 }); continue; }
@@ -234,4 +234,9 @@ export function gammas(s: string): string {
     starts.set(end, { ins: '', to: end + 1 }); // (the ! itself)
   }
   return put(s, starts, ends);
+}
+/** The bars of an expression (its texts in quotes hidden) that pair in two ways of another value: as typed, and the two with abs( ) to type instead; null when there are none. */
+export function unclearBars(s: string): { typed: string; first: string; second: string } | null {
+  const b = barsOf(s);
+  return b.unclear ? { typed: s, first: bars(s, b.pairs), second: bars(s, b.other) } : null;
 }

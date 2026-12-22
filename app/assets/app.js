@@ -990,7 +990,9 @@
   // ((2.2.1, fix/reading-last-221, C9: the owner, 12-22 18:06) ln^-1(x), ln⁻¹ x: 1/ln(x) or eˣ? Not worked out; what to type instead. The engine read
   // ln(−x). Asked for what is typed, and for every expression that goes to the engine (the graphs, the tools)
   function inverseProblem(t) {
-    const u = QalcCore.forms.unclearInverse(QalcCore.lex.hideTexts(String(t)).text);
+    const h = QalcCore.lex.hideTexts(String(t)), u = QalcCore.forms.unclearInverse(h.text), b = u ? null : QalcCore.forms.unclearBars(h.text);
+    // ((2.2.1, NG-9, the reviewer 12-23) |-2|-3|-4|: the bars pair in two ways, and the value is another: not worked out; the two to type instead)
+    if (b) return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', ...[b.typed, b.first, b.second].map(h.back));
     if (!u) return '';
     return u.inverse ? trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', u.typed, u.reciprocal, u.inverse) : trf('t.can-be-read-in-two-ways-for.adfc34', '{0} can be read in two ways: for the reciprocal, type {1}', '{0} は読み方が 2 つあります。逆数なら {1} と入れてください', u.typed, u.reciprocal);
   }

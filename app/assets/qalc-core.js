@@ -1153,30 +1153,73 @@ const BAR_HEAD = new RegExp('(?:[√∛∜]|' + CALL_START + '(?:log[₀-₉]+|'
 const NO_END = new RegExp('(?:^|[+\\-−×*·⋅÷/^,;:=<>≤≥≠≈([{&~√∛∜→]|(?<![\\p{L}\\p{N}_])(?:' + INFIX_NAMES.join('|') + '))$', 'u');
 const NO_OPERAND = /^[ \u00a0]*(?:$|[+\-−×*·⋅÷/^)\]},;=<>≤≥≠!%⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻→]|(?:mod|rem|to|and|or|xor)(?![\p{L}\p{N}_]))/u;
 const INT = /^(?:0[xX][\dA-Fa-f]+|0[bBoO]\d+|\d+)$/, INT_BEFORE = /(?<![\p{L}\p{N}_.)])(?:0[xX][\dA-Fa-f]+|0[bBoO]\d+|\d+)$/u, INT_AFTER = /^(?:0[xX][\dA-Fa-f]+|0[bBoO]\d+|\d+)(?![\p{L}\p{N}_.(])/u;
-function barsOf(s) {
-    const out = [];
-    if (!s.includes('|'))
-        return { pairs: out, plain: true };
-    const levels = [[]], shuts = new Map();
-    let or = -1, stray = false;
-    for (const m of s.matchAll(/[([{)\]}]|\|/g)) {
-        const i = m.index, open = levels[levels.length - 1];
-        if (OPEN.includes(m[0])) {
-            levels.push([]);
-            continue;
+const DEEP = 12;
+const orBits = (s, a, b) => INT_BEFORE.test(s.slice(Math.max(0, a - 60), a)) && INT.test(s.slice(a + 1, b)) && INT_AFTER.test(s.slice(b + 1, b + 60));
+function pairings(s, bars) {
+    const n = bars.length, wide = (DEEP + 1) * 2, NONE = 1e9;
+    if (n % 2 || bars.some((b) => !b.value && b.after && b.next !== 3))
+        return null;
+    const least = new Float64Array((n + 1) * wide).fill(NONE);
+    least[n * wide] = 0;
+    const at = (k, open, up) => least[k * wide + open * 2 + (up ? 1 : 0)];
+    const opens = (k, open, up) => {
+        const b = bars[k], value = b.touch ? !up : b.value;
+        if (open === DEEP || b.next === 3 || (value && b.after))
+            return NONE;
+        return at(k + 1, open + 1, true) + (value && !b.before && !b.touch ? b.next : 0);
+    };
+    const closes = (k, open, up) => {
+        const b = bars[k];
+        if (open === 0 || (b.touch ? up : !b.value) || b.head)
+            return NONE;
+        if (up && k > 0 && bars[k - 1].value && (b.before || orBits(s, bars[k - 1].i, b.i)))
+            return NONE;
+        return at(k + 1, open - 1, false);
+    };
+    for (let k = n - 1; k >= 0; k--)
+        for (let o = 0; o <= DEEP; o++)
+            for (const up of [false, true])
+                least[k * wide + o * 2 + (up ? 1 : 0)] = Math.min(opens(k, o, up), closes(k, o, up));
+    if (at(0, 0, false) >= NONE)
+        return null;
+    const walk = (other) => {
+        const out = [];
+        let open = 0, up = false, turned = !other;
+        for (let k = 0; k < n; k++) {
+            const a = opens(k, open, up), b = closes(k, open, up), both = a === b;
+            const take = both ? !turned : a < b;
+            if (both)
+                turned = true;
+            out.push(take);
+            open += take ? 1 : -1;
+            up = take;
         }
-        if (m[0] !== '|') {
-            if (levels.length > 1)
-                levels.pop();
-            else
-                stray = true;
-            continue;
+        return turned ? out : null;
+    };
+    const first = walk(false), second = walk(true);
+    return second ? [first, second] : [first];
+}
+function paired(bars, ways) {
+    const open = [], out = [], end = new Map();
+    ways.forEach((up, k) => {
+        if (up) {
+            open.push(k);
+            return;
         }
+        const a = open.pop();
+        end.set(a, k);
+        out.push({ a: bars[a].i, b: bars[k].i, head: bars[a].head, norm: bars[k].touch && bars[a + 1].touch && end.get(a + 1) === k - 1 && bars[a + 1].i === bars[a].i + 1 && bars[k].i === bars[k - 1].i + 1 });
+    });
+    return out;
+}
+function fromLeft(s, bars, shut) {
+    const open = [], out = [], shuts = new Map();
+    let or = -1;
+    for (let k = 0; k < bars.length; k++) {
+        const { i, head, value, touch, before } = bars[k];
         if (i === or)
             continue;
-        const at = Math.max(0, i - 60), before = s.slice(at, i).trimEnd(), last = at + before.length - 1;
-        const h = BAR_HEAD.exec(before), head = h !== null && !ownWord(s, at + h.index);
-        if (head || NO_END.test(before) || (s.charAt(last) === '|' && !shuts.has(last))) {
+        if (touch ? !shuts.has(bars[k - 1].i) : !value) {
             open.push({ a: i, head, or: false });
             continue;
         }
@@ -1184,22 +1227,63 @@ function barsOf(s) {
         if (!from) {
             if (s.charAt(i + 1) === '|')
                 or = i + 1;
-            else if (!/[ \u00a0]/.test(s.charAt(i + 1)))
+            else if (!bars[k].after)
                 open.push({ a: i, head: false, or: true });
             continue;
         }
         shuts.set(i, from.a);
-        if (!from.or || (last === i - 1 && (NO_OPERAND.test(s.slice(i + 1, i + 60)) || !(INT_BEFORE.test(s.slice(Math.max(0, from.a - 60), from.a)) && INT.test(s.slice(from.a + 1, i)) && INT_AFTER.test(s.slice(i + 1, i + 60))))))
+        if (!from.or || (!before && (NO_OPERAND.test(s.slice(i + 1, i + 60)) || !orBits(s, from.a, i))))
             out.push({ a: from.a, b: i, head: from.head, norm: shuts.get(i - 1) === from.a + 1 });
     }
-    for (const l of levels)
-        for (const o of l)
+    if (!shut)
+        for (const o of open)
             if (!o.or)
                 out.push({ a: o.a, b: -1, head: o.head, norm: false });
-    const paired = out.reduce((n, p) => n + (p.b === -1 ? 1 : 2), 0);
-    const inner = new Set(out.filter((p) => p.norm).map((p) => p.a + 1));
+    return out;
+}
+function barsOf(s) {
+    const out = [], other = [];
+    if (!s.includes('|'))
+        return { pairs: out, plain: true, unclear: false, other };
+    let stray = false, unclear = false;
+    const done = (bars, shut) => {
+        if (!bars.length)
+            return;
+        const ways = pairings(s, bars), list = ways ? paired(bars, ways[0]) : fromLeft(s, bars, shut);
+        for (const p of list)
+            out.push(p);
+        if (ways && ways.length > 1)
+            unclear = true;
+        for (const p of ways && ways.length > 1 ? paired(bars, ways[1]) : list)
+            other.push(p);
+    };
+    const levels = [[]];
+    for (const m of s.matchAll(/[([{)\]}]|\|/g)) {
+        const i = m.index;
+        if (OPEN.includes(m[0])) {
+            levels.push([]);
+            continue;
+        }
+        if (m[0] !== '|') {
+            if (levels.length > 1)
+                done(levels.pop(), true);
+            else
+                stray = true;
+            continue;
+        }
+        const at = Math.max(0, i - 60), before = s.slice(at, i).trimEnd(), rest = s.slice(i + 1, i + 60), next = rest.trimStart();
+        const h = BAR_HEAD.exec(before), head = h !== null && !ownWord(s, at + h.index), touch = before.endsWith('|');
+        levels[levels.length - 1].push({ i, head, touch, value: !head && !touch && !NO_END.test(before), before: before.length !== i - at, after: next.length !== rest.length,
+            next: next.startsWith('+') ? 2 : /^[\-−]/.test(next) ? 1 : NO_OPERAND.test(next) ? 3 : 0 });
+    }
+    for (const l of levels)
+        done(l, false);
+    const count = out.reduce((n, p) => n + (p.b === -1 ? 1 : 2), 0);
+    const outer = (list) => { const norms = new Set(); for (const p of Array.from(list).sort((x, y) => x.a - y.a))
+        if (p.norm && !norms.has(p.a - 1))
+            norms.add(p.a); return list.filter((p) => !norms.has(p.a - 1)); };
     const full = (p) => !p.norm && s.slice(p.a + 1, p.b === -1 ? undefined : p.b).trim() !== '';
-    return { pairs: out.filter((p) => !inner.has(p.a)), plain: !stray && paired === s.split('|').length - 1 && out.every(full) };
+    return { pairs: outer(out), plain: !stray && !unclear && count === s.split('|').length - 1 && out.every(full), unclear, other: outer(other) };
 }
 const POWER_ARG = new RegExp(CALL_START + '(?:' + BARE + ')\\^ *[\\-−]?\\d+(?:[.,]\\d+)? +(?=[\\d.,])', 'gu');
 const partPowers = (s) => s.replace(POWER_ARG, '§ ');
@@ -1862,10 +1946,10 @@ function spaced(s) {
     }
     return put(s, starts, new Map());
 }
-function bars(s) {
+function bars(s, list = barsOf(s).pairs) {
     const starts = new Map(), ends = new Map();
     const run = (a) => /[\p{L}_]/u.test(s.charAt(a - 1));
-    for (const b of barsOf(s).pairs) {
+    for (const b of list) {
         if (b.b === -1 && skip(s, b.a + 1) === s.length)
             continue;
         if (b.b === -1) {
@@ -2015,7 +2099,11 @@ function gammas(s) {
     }
     return put(s, starts, ends);
 }
-return Object.freeze({ readForms, unclearInverse, gammas });
+function unclearBars(s) {
+    const b = barsOf(s);
+    return b.unclear ? { typed: s, first: bars(s, b.pairs), second: bars(s, b.other) } : null;
+}
+return Object.freeze({ readForms, unclearInverse, gammas, unclearBars });
 })();
 // ---- core/src/fresh.ts
 core.fresh = (function () {
