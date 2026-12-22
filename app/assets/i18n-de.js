@@ -162,6 +162,7 @@
     "t.could-not-calculate-the.882729": "Konnte nicht berechnen: das symbolische Rechnen (Giac) rechnet im Bogenmaß; den Winkel auf Bogenmaß stellen",
     "t.could-not-calculate.106414": "Konnte nicht berechnen: intern ist etwas schiefgegangen; die nächste Berechnung ist möglich",
     "t.could-not-calculate-it-took.393822": "Konnte nicht berechnen: auch mit Giac länger als das Zeitlimit",
+    "t.could-not-calculate-check.6d054c": "{0} konnte nicht berechnet werden: prüfe, was in den Klammern steht",
     "t.could-not-calculate-the.a2db03": "Konnte nicht berechnen: die Funktion {0} kann in QCalc nicht verwendet werden",
     "t.could-not-calculate-the.4172e2": "Konnte nicht berechnen: der Grenzwert existiert nicht",
     // 2.1.0 fix/interior-pole

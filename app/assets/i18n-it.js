@@ -162,6 +162,7 @@
     "t.could-not-calculate-the.882729": "Impossibile calcolare: il calcolo simbolico (Giac) lavora in radianti; impostare l’angolo in radianti",
     "t.could-not-calculate.106414": "Impossibile calcolare: si è verificato un problema interno; il calcolo successivo è possibile",
     "t.could-not-calculate-it-took.393822": "Impossibile calcolare: anche con Giac ha superato il tempo massimo",
+    "t.could-not-calculate-check.6d054c": "Impossibile calcolare {0}: controlla che cosa c’è tra parentesi",
     "t.could-not-calculate-the.a2db03": "Impossibile calcolare: la funzione {0} non può essere usata in QCalc",
     "t.could-not-calculate-the.4172e2": "Impossibile calcolare: il limite non esiste",
     // 2.1.0 fix/interior-pole

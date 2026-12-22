@@ -5,7 +5,7 @@
 // dictionary are made from it. The calculation stays the engine's: the text is rewritten (strings in, strings out, no JavaScript Number),
 // so a number of 200,000 digits goes through as it is.
 // The texts of the dictionary (what it is for, the rule, examples) are not here: they are loaded when the dictionary opens (§4).
-import { BARE_NAMES, CALL_START, REST_NAMES, oneOf } from './functions.ts';
+import { BARE_NAMES, CALL_START, OTHER_NAMES, REST_NAMES, oneOf } from './functions.ts';
 import { scan } from './lex.ts';
 
 // ---- the languages, fields and stages ---------------------------------------------------------------------------------------------
@@ -462,16 +462,16 @@ const runEnd = (re: RegExp, s: string, i: number): number => { re.lastIndex = i;
 export function operandAt(s: string, i: number, close?: Int32Array, known?: ReadonlyMap<number, number>): [number, number] | null {
   const a = runEnd(RUN_SPACE, s, i), end = rootEnd(s, runEnd(RUN_SIGN, s, a), close, known);
   if (end === -1) return null;
-  return [a, s.charAt(a) === '(' ? end : factorsEnd(s, end, close, known)];
+  return [a, s.charAt(a) === '(' ? end : s.charAt(a) === '|' ? powersEnd(s, end, close, known) : factorsEnd(s, end, close, known)];
 }
 // ((2.2.1, fix/log-product-221, SY-3, the owner's decision of 12-22) what follows an operand with no space belongs to it: its powers and its factors
 // with theirs: log₂ 2x is log₂(2x) and ∜16x is ∜(16x), as ln 2x and √2x (until then (log₂ 2)·x, with no word). Not after brackets (log₂(2)x) nor
-// after a space (log₂ 2 x), as ln; "!" and "|" end it; "%" with something after it is the remainder (5%3), and ends it too. And a sign: log₂ −8. (y2.5: the name y2 takes the 2, and .5 goes on)
+// after a space (log₂ 2 x), as ln; "!" and the | that closes end it; "%" with something after it is the remainder (5%3), and ends it too. And a sign: log₂ −8. (y2.5: the name y2 takes the 2, and .5 goes on)
 const RUN_SIGN = /[+\-−]*/y, FACTOR = /[\p{L}\p{N}([{√∛∜∞\\]|\.(?=\d)/uy, UNIT = /[‰°′″]|%(?=[ \u00a0]*(?:$|[+\-−×*·⋅÷/)\]},;=<>≤≥≠^!⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]))/uy, WORD_OP = /(?:mod|to|and|or|xor|nand|nor|where)(?![\p{L}\p{N}_])/uy;
 function factorsEnd(s: string, i: number, close?: Int32Array, known?: ReadonlyMap<number, number>): number {
   for (let at = i; ;) {
     const j = powersEnd(s, at, close, known), u = runEnd(UNIT, s, j);
-    const end = u !== j ? u : runEnd(FACTOR, s, j) !== j && runEnd(WORD_OP, s, j) === j ? rootEnd(s, j, close, known) : -1;
+    const end = u !== j ? u : (runEnd(FACTOR, s, j) !== j || barAt(s, j) !== -1) && runEnd(WORD_OP, s, j) === j ? rootEnd(s, j, close, known) : -1;
     if (end === -1) return j;
     at = end;
   }
@@ -479,7 +479,8 @@ function factorsEnd(s: string, i: number, close?: Int32Array, known?: ReadonlyMa
 // ((SY-2, the owner's decision of 12-22) the powers right after an operand belong to it, a number, a letter or a function: log₂ 8² is log₂(8²), as
 // ln 8² and log₂ x² (until then 9, log₂ x² being 2 log₂ x). Not after brackets: log₂(8)² is (log₂ 8)², as ln(8)²; nor after a space (8 ^ 2), as ln
 const RUN_SUP = /[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ]*/uy, RUN_POW = /(?:(?:\^|\*\*)[ \u00a0]*[+\-−]*)?/y;
-function powersEnd(s: string, i: number, close?: Int32Array, known?: ReadonlyMap<number, number>): number {
+/** Where the powers right after i end (i itself: none). */
+export function powersEnd(s: string, i: number, close?: Int32Array, known?: ReadonlyMap<number, number>): number {
   for (let at = i; ;) {
     const j = runEnd(RUN_SUP, s, at), k = runEnd(RUN_POW, s, j);
     const end = k === j ? j : rootEnd(s, runEnd(RUN_SPACE, s, k), close, known);
@@ -505,10 +506,55 @@ export const BARE = oneOf(BARE_NAMES);
 /** The power written after such a name with ^ (sin^2 x, sin^n(1), sin^-1 x): a number, a letter or simple brackets that nothing goes on. */
 const LETTER = '\\\\?\\p{L}(?![\\p{L}\\p{N}_₀-₉])';
 export const POWER = '(?:[\\-−]?\\d+(?:\\.\\d+)?(?![\\d.]|[eE][+\\-−]?\\d)|' + LETTER + '|\\((?:[ \\u00a0\\d.+\\-−*×·÷/]|' + LETTER + ')+\\))(?![ \\u00a0]*[\\^!%⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻])';
+// is the name around place i one of the user's (a variable xlog or logx is read whole)?
+const LETTER_RUN = /[\p{L}\p{Nd}_]/u;
+export function ownWord(s: string, i: number): boolean {
+  let a = i, b = i;
+  while (LETTER_RUN.test(s.charAt(a - 1))) a--;
+  while (LETTER_RUN.test(s.charAt(b))) b++;
+  const w = s.slice(a, b).replace(/^\d+/, '');
+  for (const n of givenNames()) if (n === w) return true;
+  return false;
+}
+// ((2.2.1, AB-1, D-130) which | open and close an absolute value, |x|, and which are the operator "or" (5|3). One opens where an operand is to come: at the
+// start, after an operator, an opening bracket, a root or the name of a function (√|x|, ln |x|, sin²|x|). After an operand one closes the last that is
+// open; with none open it may be a factor, 2|x| + 1, when one closes it, with no space inside
+const INFIX = ['mod', 'rem', 'div', 'and', 'or', 'xor', 'nand', 'nor', 'not', 'dot', 'cross', 'hadamard', 'to', 'where'];
+const BAR_HEAD = new RegExp('(?:[√∛∜]|' + CALL_START + '(?:log[₀-₉]+|' + BARE + '|' + oneOf(OTHER_NAMES.filter((n) => !INFIX.includes(n))) + '))(?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\\^[ \\u00a0]*' + POWER + ')?$', 'u');
+const NO_END = new RegExp('(?:^|[+\\-−×*·⋅÷/^,;:=<>≤≥≠≈([{&~√∛∜→]|(?<![\\p{L}\\p{N}_])(?:' + INFIX.join('|') + '))$', 'u');
+const NO_OPERAND = /^[ \u00a0]*(?:$|[+\-−×*·⋅÷/^)\]},;=<>≤≥≠!%⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻→]|(?:mod|rem|to|and|or|xor)(?![\p{L}\p{N}_]))/u;
+// (whole numbers alone side by side are "or", 5|3|1; any other is a factor: 2|x|y, 2|-3|4)
+const INT = /^(?:0[xX][\dA-Fa-f]+|0[bBoO]\d+|\d+)$/, INT_BEFORE = /(?<![\p{L}\p{N}_.)])(?:0[xX][\dA-Fa-f]+|0[bBoO]\d+|\d+)$/u, INT_AFTER = /^(?:0[xX][\dA-Fa-f]+|0[bBoO]\d+|\d+)(?![\p{L}\p{N}_.(])/u;
+/** An absolute value: the places of its two bars; head: it is the operand of the root or name before it; norm: the two around another, ‖x‖. */
+export type BarPair = { readonly a: number; readonly b: number; readonly head: boolean; readonly norm: boolean };
+export function barPairs(s: string): BarPair[] {
+  const out: BarPair[] = [];
+  if (!s.includes('|')) return out;
+  const levels: { a: number; head: boolean; or: boolean }[][] = [[]], shuts = new Map<number, number>();
+  let or = -1; // (the second bar of a || b)
+  for (const m of s.matchAll(/[([{)\]}]|\|/g)) {
+    const i = m.index, open = levels[levels.length - 1];
+    if (OPEN.includes(m[0])) { levels.push([]); continue; }
+    if (m[0] !== '|') { if (levels.length > 1) levels.pop(); continue; }
+    if (i === or) continue;
+    const at = Math.max(0, i - 60), before = s.slice(at, i).trimEnd(), last = at + before.length - 1;
+    const h = BAR_HEAD.exec(before), head = h !== null && !ownWord(s, at + h.index);
+    if (head || NO_END.test(before) || (s.charAt(last) === '|' && !shuts.has(last))) { open.push({ a: i, head, or: false }); continue; }
+    const from = open.pop();
+    if (!from) { if (s.charAt(i + 1) === '|') or = i + 1; else if (!/[ \u00a0]/.test(s.charAt(i + 1))) open.push({ a: i, head: false, or: true }); continue; }
+    shuts.set(i, from.a);
+    if (!from.or || (last === i - 1 && (NO_OPERAND.test(s.slice(i + 1, i + 60)) || !(INT_BEFORE.test(s.slice(Math.max(0, from.a - 60), from.a)) && INT.test(s.slice(from.a + 1, i)) && INT_AFTER.test(s.slice(i + 1, i + 60)))))) out.push({ a: from.a, b: i, head: from.head, norm: shuts.get(i - 1) === from.a + 1 });
+  }
+  // (the inner bars of a norm go with the outer ones)
+  const inner = new Set(out.filter((p) => p.norm).map((p) => p.a + 1));
+  return out.filter((p) => !inner.has(p.a));
+}
 const POWER_ARG = new RegExp(CALL_START + '(?:' + BARE + ')\\^ *[\\-−]?\\d+(?:[.,]\\d+)? +(?=[\\d.,])', 'gu');
 /** A text with the numbers that are powers of a function (sin^2 30) taken out, for the check of a space between two numbers. */
 export const partPowers = (s: string): string => s.replace(POWER_ARG, '§ ');
 const PREFIX = new RegExp('(?:[√∛∜]|log[₀-₉]+(?![\\p{L}_]))[⁰¹²³⁴⁵⁶⁷⁸⁹]*|(?:' + BARE + '|' + oneOf(REST_NAMES) + ')(?![\\p{L}_₀-₉])(?:(?!\\d)⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]*(?=[ \\u00a0]+[^ \\u00a0(+*/^×÷·,;)=<>!%])|(?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\\^[ \\u00a0]*' + POWER + ')(?=[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\]))', 'uy');
+// the bar that closes the absolute value that opens at i (−1: none does)
+const barAt = (s: string, i: number): number => { const p = s.charAt(i) === '|' ? barPairs(s).find((q) => q.a === i) : undefined; return p ? p.b : -1; };
 const prefixEnd = (s: string, i: number): number => runEnd(PREFIX, s, i);
 function operandOnly(s: string, a: number, close?: Int32Array): [number, number] | null {
   const shut = (k: number): number => (close ? close[k] : closeOf(s, k));
@@ -516,6 +562,7 @@ function operandOnly(s: string, a: number, close?: Int32Array): [number, number]
   const n = runEnd(RUN_NUM, s, a);
   if (n !== a) return [a, n];
   if (s.charAt(a) === '∞') return [a, a + 1];
+  if (s.charAt(a) === '|') { const b = barAt(s, a); return b === -1 ? null : [a, b + 1]; } // (log₂|x|, ∜|x|)
   const b = s.charAt(a) === '\\' ? a + 1 : a, w = runEnd(RUN_NAME, s, b); // (an unknown, \y)
   if (w === b) return null;
   if (s.charAt(w) !== '(') return [a, w];
