@@ -384,7 +384,7 @@ function rawStores() {
   return out;
 }
 // ((2.2.1, stage 0, K3) the functions that write a shared state after an await with no check of a generation in between
-const GEN = /(seq|Seq|gen|Gen|current|stale|live|latest|alive)/, AWAIT_OK = /\/\/\s*await-ok:\s*\S/, ELEMENT = /^(textContent|innerHTML|value|hidden|className|checked|disabled)$/;
+const GEN = /(seq|Seq|gen|Gen|current|stale|live|latest|alive)/, AWAIT_OK = /\/\/\s*await-ok(?:\((\d+)\))?:\s*\S/, ELEMENT = /^(textContent|innerHTML|value|hidden|className|checked|disabled)$/;
 function awaitWrites() {
   const { sf, lines } = parse('app.js');
   const out = [];
@@ -392,9 +392,17 @@ function awaitWrites() {
   const names = (b, into) => { if (ts.isIdentifier(b)) into.add(b.text); else if (ts.isObjectBindingPattern(b) || ts.isArrayBindingPattern(b)) for (const e of b.elements) if (!ts.isOmittedExpression(e)) names(e.name, into); };
   const check = (f) => {
     if (!f.body || !(f.modifiers || []).some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)) return;
-    // ((2.2.1, stage 2) "// await-ok: <why>" on the line where the function starts: the whole function, for one that runs alone by its
+    // ((2.2.1, stage 2) "// await-ok(n): <why>" on the line where the function starts: the whole function, for one that runs alone by its
     // making (= with its busy mark, the start of the engine, a reset the user confirmed); its why says so)
-    if (AWAIT_OK.test(lines[sf.getLineAndCharacterOfPosition(f.getStart(sf)).line])) return;
+    // ((T2b-6, the reviewer 12-22 09:14) "await-ok(3): <why>": with how many awaits the function has (its own, not those of a function in
+    // it). Not that number, or none written: counted here, so that an await added later is read (the one of editDependents was not)
+    const at = sf.getLineAndCharacterOfPosition(f.getStart(sf)).line, ok = AWAIT_OK.exec(lines[at]);
+    if (ok) {
+      let has = 0;
+      (function walk(n) { if (n !== f.body && isFn(n)) return; if (ts.isAwaitExpression(n) || (ts.isForOfStatement(n) && n.awaitModifier)) has++; ts.forEachChild(n, walk); })(f.body);
+      if (ok[1] === undefined || Number(ok[1]) !== has) out.push({ line: at + 1, what: ownerName(f.body, sf) + ': await-ok(' + (ok[1] === undefined ? 'no number' : ok[1]) + '), it has ' + has + ' await(s): read what it writes after each wait, then write await-ok(' + has + ')' });
+      return;
+    }
     const own = new Set(), ev = [];
     for (const p of f.parameters) names(p.name, own);
     (function walk(n) {
@@ -524,7 +532,7 @@ function lateWrites() {
   // (after its first await))
   const check = (f, inThen) => {
     if (!f.body) return;
-    // ((2.2.1, stage 2) as awaitWrites: "// await-ok: <why>" on the line where the function starts, for one that runs alone by its making
+    // ((2.2.1, stage 2) as awaitWrites (which checks its number of awaits): "// await-ok(n): <why>" on the line where the function starts, for one that runs alone by its making
     if (AWAIT_OK.test(lines[sf.getLineAndCharacterOfPosition(f.getStart(sf)).line])) return;
     const own = new Set(), ev = [];
     for (const p of f.parameters) names(p.name, own);

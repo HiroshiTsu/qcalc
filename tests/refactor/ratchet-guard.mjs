@@ -79,13 +79,13 @@ const cases = [
   ['RG47', 'a sum that is not a counter (fooGen = barGen + 1, total = total + 1) → not counted', ['app.js', '\n;(function (barGen) { let fooGen = 0, total = 0; fooGen = barGen + 1; total = total + 1; return fooGen + total; })(1);\n'], 0],
   ['RG48', 'a generation of QalcCore.async.latest(lane) → not counted', ['app.js', "\n;(function (QalcCore) { const fooGen = QalcCore.async.latest('memory'); return fooGen.next(); })(window.QalcCore);\n"], 0],
   // ((2.2.1, stage 2) the mark of awaitWrites on the line where a function starts: that whole function, and no other
-  ['RG49', 'RG28 with "// await-ok:" on the line where its function starts → not counted', ['app.js', "\n;(function () { async function guardLate() { // await-ok: runs alone (the guard's case)\n await Bridge.send('user_defs'); P.guard = 1; } return guardLate; })();\n"], 0],
+  ['RG49', 'RG28 with "// await-ok:" on the line where its function starts → not counted', ['app.js', "\n;(function () { async function guardLate() { // await-ok(1): runs alone (the guard's case)\n await Bridge.send('user_defs'); P.guard = 1; } return guardLate; })();\n"], 0],
   ['RG50', 'the same mark on another function → the write is still counted', ['app.js', "\n;(function () { function other() { return 1; } // await-ok: not this one\n async function guardLate() { await Bridge.send('user_defs'); P.guard = 1; } return [other, guardLate]; })();\n"], 1],
   ['RG51', 'the mark on the line of the await, not of the write → still counted', ['app.js', "\n;(function () { async function guardLate() {\n await Bridge.send('user_defs'); // await-ok: the wrong line\n P.guard = 1; } return guardLate; })();\n"], 1],
   // ((2.2.1, stage 2) lateWrites: not on what a call gives back; the mark on the line where the function starts
   ['RG52', 'lateWrites: pop() of split(…) after an await (a new array) → not counted', ['app.js', "\n;(function () { async function guardLate(r) { await Bridge.send('user_defs'); return String(r).split(' ').pop(); } return guardLate; })();\n"], 0],
   ['RG53', 'lateWrites: pop() of a shared array after an await → counted', ['app.js', "\n;(function () { async function guardLate() { await Bridge.send('user_defs'); return P.guardList.pop(); } return guardLate; })();\n"], 1],
-  ['RG54', 'lateWrites: the same with "// await-ok:" on the line where its function starts → not counted', ['app.js', "\n;(function () { async function guardLate() { // await-ok: runs alone (the guard's case)\n await Bridge.send('user_defs'); return P.guardList.pop(); } return guardLate; })();\n"], 0],
+  ['RG54', 'lateWrites: the same with "// await-ok:" on the line where its function starts → not counted', ['app.js', "\n;(function () { async function guardLate() { // await-ok(1): runs alone (the guard's case)\n await Bridge.send('user_defs'); return P.guardList.pop(); } return guardLate; })();\n"], 0],
   // ((2.2.1 stage 4a, K5) numCompare: a value compared or looked up as a Number (the reader on a line of its own, marked, so that only this
   // count can see it)
   ['RG67', 'a value compared as a Number (a === statVal(x)), the reader marked for numbers (numCompare, K5)', ['app.js', "\n;(function (a, x) { return a ===\n statVal(x); // num-ok: count\n })(1, '1');\n"], 1],
@@ -95,6 +95,13 @@ const cases = [
   // ((2.2.1 stage 4, K7) exprRegex: a regular expression of its own that reads a name or a number
   ['RG71', 'a regular expression that reads a name (exprRegex, K7)', ['app.js', "\n;(function (s) { return /[\\p{L}_][\\p{L}\\p{N}_]*/u.test(s); })('a');\n"], 1],
   ['RG72', 'the same marked // regex-ok: on its line → not counted', ['app.js', "\n;(function (s) { return /[\\p{L}_][\\p{L}\\p{N}_]*/u.test(s); })('a'); // regex-ok: the guard's case\n"], 0],
+  // ((2.2.1, T2b-6, the reviewer 12-22 09:14) the mark await-ok on the line where a function starts lets the whole function go: it says how
+  // many awaits the function has, so that one added later is seen (editDependents in applyHistEdit was not)
+  ['RG76', 'await-ok(2) on a function with two awaits → not counted', ['app.js', "\n;(function () { async function guardOk() { // await-ok(2): the guard's case\nawait 1; P.guardA = 1; await 2; P.guardA = 2; } return guardOk; })();\n"], 0],
+  ['RG77', 'an await added to it: await-ok(2) on a function with three (awaitWrites, K3)', ['app.js', "\n;(function () { async function guardOk() { // await-ok(2): the guard's case\nawait 1; P.guardA = 1; await 2; P.guardA = 2; await 3; P.guardA = 3; } return guardOk; })();\n"], 1],
+  ['RG78', 'an await taken out of it: await-ok(2) on a function with one', ['app.js', "\n;(function () { async function guardOk() { // await-ok(2): the guard's case\nawait 1; P.guardA = 1; } return guardOk; })();\n"], 1],
+  ['RG79', 'await-ok with no number on the line where an async function starts', ['app.js', "\n;(function () { async function guardOk() { // await-ok: the guard's case\nawait 1; P.guardA = 1; await 2; P.guardA = 2; } return guardOk; })();\n"], 1],
+  ['RG80', 'await-ok(1) on a function with one await, and an async function in it with its own → its own is not in the number', ['app.js', "\n;(function () { async function guardOk() { // await-ok(1): the guard's case\nawait 1; P.guardA = 1; const inner = async () => { await 2; }; P.guardB = inner; } return guardOk; })();\n"], 0],
   // ((2.2.1, T4 of appendix C) testTree: a new test of tests/refactor that reads the working folder, not the tree it is given (R3 of
   // handoff/reviews/qcalc-impl2-221.md: "fails before the fix" was then checked on the tree of now)
   ['RG73', 'a new test of tests/refactor that reads the working folder (path.resolve(\'app/assets\')) (testTree, T4)', ['tests/refactor/guard-new.cjs', "'use strict';\nconst path = require('node:path');\nconst root = path.resolve('app/assets');\n"], 1],

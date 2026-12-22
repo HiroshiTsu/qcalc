@@ -1461,18 +1461,18 @@
   // (a save per answer, through the debounce, put off the save of the history until the last answer: test-histtablek220 TK03)
   const keptBefore = new WeakMap(history.filter((h) => h && typeof h === 'object').map((h) => [h, h.expr + '\u0000' + h.result]));
   const asking = { uses: false, got: false }; // (one asking at a time; got: an answer kept, to save)
-  const toAsk = () => history.find((h) => h && h.uses === undefined && !h.tool && typeof h.expr === 'string' && h.expr && typeof h.result === 'string' && keptBefore.get(h) !== h.expr + '\u0000' + h.result);
+  const toAsk = (skip) => history.find((h) => h && h.uses === undefined && !h.tool && typeof h.expr === 'string' && h.expr && typeof h.result === 'string' && keptBefore.get(h) !== h.expr + '\u0000' + h.result && !skip.has(h));
   async function askUses() {
     if (asking.uses) return;
     asking.uses = true;
+    const skip = new Set(); // cache-ok: work (one asking: the lines with no answer, asked again at the next)
     try {
-      for (let h = toAsk(); h; h = toAsk()) {
-        const expr = h.expr;
-        let r = null;
-        try { r = await Bridge.send('uses', { expr: QalcCore.lex.usesText(expr), timeout: 5000 }); } catch (e) { r = null; }
+      for (let h = toAsk(skip); h; h = toAsk(skip)) {
+        const expr = h.expr, got = await askUsesOf(expr, h);
         const stale = history.indexOf(h) < 0 || h.expr !== expr || h.uses !== undefined; // (changed meanwhile: asked again for what it is now)
         if (stale) continue;
-        h.uses = r && r.ok && Array.isArray(r.names) ? { names: r.names.filter((n) => typeof n === 'string').slice(0, 200), ans: (Array.isArray(r.ans) ? r.ans : []).filter((a) => [1, 2, 3, 4, 5].indexOf(a) >= 0) } : false;
+        if (got === undefined) { skip.add(h); continue; }
+        h.uses = got;
         asking.got = true;
       }
       if (asking.got) { asking.got = false; saveHistoryNow(); }
@@ -2299,7 +2299,7 @@
     if (exprEl.gen.current(edits) && !histEditing()) setExpr(''); // ((2.2.0, fix/review7-stats-input, A9) only when not edited meanwhile (it was lost)
     return true;
   }
-  async function rpnOp(make, n) { // await-ok: one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
+  async function rpnOp(make, n) { // await-ok(2): one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
     if (rpnBusy) return;
     rpnBusy = true;
     try {
@@ -2324,7 +2324,7 @@
       rpnSave();
     } finally { rpnBusy = false; rpnSave(); rpnPaint(); }
   }
-  async function rpnEnter() { // await-ok: one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
+  async function rpnEnter() { // await-ok(1): one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
     if (rpnBusy) return;
     rpnBusy = true;
     try {
@@ -2335,7 +2335,7 @@
       rpnSave();
     } finally { rpnBusy = false; rpnSave(); rpnPaint(); }
   }
-  async function rpnSwap() { // await-ok: one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
+  async function rpnSwap() { // await-ok(1): one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
     if (rpnBusy) return;
     rpnBusy = true;
     try {
@@ -3781,7 +3781,7 @@
     const w = l.clientWidth, src = l._mathSrc;
     if (!src || !w || l._mjw === w || MJ.error) return;
     l._mjw = w;
-    mjChain = mjChain.then(async () => { // await-ok: checked after its wait: the element is still there with the same source and width
+    mjChain = mjChain.then(async () => { // await-ok(2): checked after its wait: the element is still there with the same source and width
       let J;
       try { J = await mjLoad(); } catch (e) { return; }
       if (!l.isConnected || l._mathSrc !== src || l._mjw !== w) return;
@@ -5039,7 +5039,7 @@
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
   // translation for Giac could not read) left "committing" on, and every = after it said "still working out the calculation before"
   // until the app was started again. Now the busy state and its timers are let go, it is said, and the next = works out as before
-  async function commit(given, pasted) { // await-ok: one = at a time (committing): its writes are its own answer; the field is checked by its lane
+  async function commit(given, pasted) { // await-ok(1): one = at a time (committing): its writes are its own answer; the field is checked by its lane
     try { return await commitWork(given, pasted); }
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
@@ -5051,7 +5051,7 @@
       msgEl.className = 'msg error';
     }
   }
-  async function commitWork(given, pasted) { // await-ok: one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move
+  async function commitWork(given, pasted) { // await-ok(11): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move
     const raw = given !== undefined ? String(given).trim() : exprEl.value.trim(), fg = exprEl.gen.now(); // ((2.2.1, stage 2) the field as = found it: its lane
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
@@ -5502,7 +5502,7 @@
       set: (k, v) => { m.set(k, v); keep(); }, delete: (k) => { m.delete(k); keep(); } };
   })();
   let defCount = 0; // variables and functions of the user (the button "Variables" above the input field)
-  async function refreshDefined() { // await-ok: the engine answers in order: the answer of the newest request comes last
+  async function refreshDefined() { // await-ok(1): the engine answers in order: the answer of the newest request comes last
     const r = await Bridge.send('user_defs');
     if (!r.ok) return;
     definedVars.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
@@ -10689,14 +10689,41 @@
   // ((2.2.1, T2b, the owner's decision of 12-22) what line i uses: the core's reading of its text and the engine's, asked when the line was
   // kept (askUses, 0070; when e is still its text): zqπ uses zq and ansα ans, which the core reads as one word each
   const keptUses = (e, i) => QalcCore.lex.lineUses(e, history[i] && history[i].expr === e ? history[i].uses : null);
+  // ((2.2.1, T2b-4 and T2b-5 of QCalc実装2's review handoff/reviews/qcalc-impl2-221b.md) one question about the text e of line h, with the
+  // line's settings (opts), as its calculation (until then the engine's defaults). The answer; false when the engine answered that it
+  // cannot read the text; undefined when it gave none (no reply, stopped, started again): asked again later, 3 times at most for one text
+  // (until then such a line had uses: false for good, and was read by the core alone)
+  const USES_NO_REPLY = ['timeout', 'cancelled', 'crash', 'engine', 'absent'];
+  const usesTries = new WeakMap();
+  async function askUsesOf(e, h) {
+    const t = usesTries.get(h), n = t && t.e === e ? t.n + 1 : 1; // (the questions about this text, counted before it is sent)
+    usesTries.set(h, { e, n });
+    let r = null;
+    try { r = await Bridge.send('uses', { expr: QalcCore.lex.usesText(e), opts: optsFor(e, lineOpts(h)), timeout: 5000 }); } catch (x) { r = null; }
+    if (r && r.ok && Array.isArray(r.names)) return { names: r.names.filter((n) => typeof n === 'string').slice(0, 200), ans: (Array.isArray(r.ans) ? r.ans : []).filter((a) => [1, 2, 3, 4, 5].indexOf(a) >= 0) };
+    return r && !r.timeout && !r.restart && USES_NO_REPLY.indexOf(r.code) < 0 || n >= 3 ? false : undefined;
+  }
+  // ((2.2.1, T2b-2 and T2b-3 of QCalc実装2's review 221b) a word of the core's reading in which the engine may read more: a name of names
+  // inside it (zqπ, bqub), or ans inside it (ansπ). A line with such a word and no answer of the engine yet (a line of a history read
+  // back, of before 2.2.1, or not answered yet) is asked when it matters: a line above it edited, or the line worked out. Until then it was
+  // read by the core alone: bqub + 0 stayed 30 after bq was edited, with no question about the lines below
+  const mayHide = (e, names) => QalcCore.lex.namesIn(e).some((w) => (w.indexOf('ans') >= 0 && !/^ans[1-9]?$/.test(w)) || Array.from(names).some((nm) => nm !== w && w.indexOf(nm) >= 0));
+  async function fillUses(h) { const e = h.expr, got = await askUsesOf(e, h); if (got !== undefined && h.expr === e && h.uses === undefined) h.uses = got; }
+  // what line h uses when its text is e (e: also a text it is edited into): what it keeps, else the engine asked now when a word may hide
+  async function usesNow(h, e) {
+    if (h && h.expr === e && h.uses !== undefined) return h.uses;
+    if (!h || !mayHide(e, [])) return null;
+    if (h.expr === e) { await fillUses(h); return h.uses || null; }
+    return (await askUsesOf(e, h)) || null;
+  }
   // the expression of line i with ans (ans2 …) as the results of the lines above it then (not the newest ans)
   // (1.16.0, feature/hist-excel) "#12" in the expression of line i: the answer of line 12 as the history has it now, or the
   // error (a line that is gone, or not above line i)
   const refsAt = (expr, i, prec) => expandHistRefs(expr, history[i] ? history[i].n : histNo + 1, prec);
   // ((2.1.0, fix/ans-tool-lines, B-10 A02) the error when ans (ans2 …) of line i is a line no longer in the history (deleted, cleared or
   // gone past 300 lines): it is not worked out again with the ans of now, as "#12" of a line deleted; or null
-  function ansGone(expr, i) {
-    for (const d of keptUses(expr, i).ans) { // ((T2b) also an ans the engine reads in a word: ansα
+  function ansGone(expr, i, u) {
+    for (const d of (u || keptUses(expr, i)).ans) { // ((T2b) also an ans the engine reads in a word: ansα
       const a = ansOf(history[i], i, d);
       if (!a || a.gone !== undefined) return trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', a ? a.gone : '?');
       const p = history[a.k];
@@ -10747,18 +10774,27 @@
     // ((2.2.0, ChatGPT's 2nd review, QRF-56) the line itself: a line above deleted while the lines it uses are worked out again moves its place
     const target = history[i];
     if (lineRefs(expr).length) await refineRefs(expr, own, prec, clock.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
+    const u = QalcCore.lex.lineUses(expr, await usesNow(target, expr)); // ((T2b-3) asked now when not known: a line edited into ansπ
     i = history.indexOf(target);
     if (i < 0) return { error: trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', own) };
     const rx = refsAt(expr, i, prec);
     if (rx.error) return { error: rx.error };
-    const gone = ansGone(expr, i); // ((2.1.0, B-10 A02))
+    const gone = ansGone(expr, i, u); // ((2.1.0, B-10 A02))
     if (gone) return { error: gone };
     const ex = applyUnc(withAns(expr, i, prec), history[i] && history[i].unc); // ((2.0.0, 0-A-2) its approximate decimals, as when it was made)
     // ((2.2.1, T2b) an ans the engine reads in a word of the line (ansα: ans × α), which its text cannot show: no value can be put in
     // the text for it, so the engine's ans is made that of the line's own first (ans only: set_ans); until then it took the ans of now
-    if (keptUses(expr, i).hidden.indexOf(1) >= 0) { const k = ansIdx(i, 1), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
-    const opts = optsFor(expr, lineOpts(history[i]));
-    const r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.commit('calc', { expr: ex, opts, timeout: timeLimit() * 1000, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts)), rx.notes); // ((2.1.0, LOW-5) and Giac
+    // ((T2b-1 of QCalc実装2's review 221b) and given back after it, whatever way it ended: the engine's ans is the newest line's again (until
+    // then the ans given was left: 5, ansπ, 100, line 1 edited to 6, and ans + 0 was 6, not 100)
+    let moved = false;
+    if (u.hidden.indexOf(1) >= 0) { const k = ansIdx(i, 1), a = k >= 0 ? ansBack(history[k]) : null; if (a) { await Bridge.send('set_ans', a); moved = true; } }
+    const opts = optsFor(expr, lineOpts(target));
+    let r;
+    try {
+      r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.commit('calc', { expr: ex, opts, timeout: timeLimit() * 1000, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts)), rx.notes); // ((2.1.0, LOW-5) and Giac
+    } finally {
+      if (moved) { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
+    }
     if (r.ok && r.result && !r.timeout) await withNotes(r, expr);
     if (!r.ok || r.timeout || !r.result) {
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
@@ -10796,7 +10832,17 @@
   }
   // the lines below line i that go on from it (or from a line that does): ans of a changed line above, or a name that a
   // changed line defines (until a line defines it again)
-  function editDependents(i, names) {
+  // ((T2b-2, T2b-3) the lines below with a word in which the engine may read more and no answer of the engine yet (ask): asked first, then
+  // read again with their answers (each line asked once for one edit)
+  async function editDependents(i, names) {
+    const tried = new Set(); // cache-ok: work (one edit)
+    for (;;) {
+      const ask = [], list = dependentsOf(i, new Set(names), ask, tried);
+      if (!ask.length) return list;
+      for (const h of ask) { tried.add(h); await fillUses(h); }
+    }
+  }
+  function dependentsOf(i, names, ask, tried) {
     const changed = new Set([i]), list = [];
     // (1.16.0, feature/hist-excel: and "#12" of a changed line, by its number)
     const changedNo = new Set([history[i] && history[i].n]);
@@ -10807,6 +10853,7 @@
       // (5'3": what follows is not hidden), and 2budget uses budget (until then the name had to follow a character that is no digit)
       // ((2.2.1, T2b) and the engine's reading of the line when it was kept: zqπ uses zq, ansα ans (QalcCore.lex.lineUses)
       const e = history[j].expr, dn = defName(e), u = QalcCore.lex.lineUses(dn ? String(e).replace(/^[^=]*=/, '') : e, history[j].uses), used = u.names;
+      if (history[j].uses === undefined && !history[j].tool && !tried.has(history[j]) && mayHide(e, names)) ask.push(history[j]);
       const dep = u.ans.some((n) => changed.has(ansIdx(j, n))) || Array.from(names).some((nm) => used.indexOf(nm) >= 0) || lineRefs(e).some((n) => changedNo.has(n)); // ((2.1.0, B-10 A02) ans as the engine had it
       if (dep) changedNo.add(history[j].n);
       if (dep) { changed.add(j); list.push(j); if (dn) names.add(dn); } else if (dn) names.delete(dn);
@@ -10889,11 +10936,12 @@
   // "=" while a line is edited: that line gets the new expression and result (s: the fields of recalcLine)
   // (raw, typed: the field and its expression when = was pressed, from commit; fg: the generation of the field's lane then, 2.2.1 stage 2:
   // the field typed in after = is told by it, also when the same text is typed again)
-  async function applyHistEdit(h, s, raw, typed, fg) { // await-ok: part of = (committing): after its wait it checks the line edited and the field's lane
+  async function applyHistEdit(h, s, raw, typed, fg) { // await-ok(9): part of = (committing): after its wait it checks the line edited and the field's lane
     // ((2.2.0, ChatGPT's 2nd review, QRF-63) the answer comes back after the field was typed in again, the line deleted or another one
     // edited: the history and what was typed stay, and the names it touched are as the history has them (until then the field was emptied,
     // and 99 typed meanwhile was lost)
-    if (raw !== undefined && (!histEdit || histEdit.h !== h || !history.includes(h) || !exprEl.gen.current(fg))) {
+    const left = () => raw !== undefined && (!histEdit || histEdit.h !== h || !history.includes(h) || !exprEl.gen.current(fg));
+    if (left()) {
       await engineAsHistory(false, new Set([defName(h.expr), defName(typed)].filter(Boolean)));
       return;
     }
@@ -10908,7 +10956,17 @@
     // lines below were saved while the question was open (closed then: 4 and 3, with no note). Cancel: nothing changes, the line is still
     // edited with the new expression in the field; the history changed meanwhile: the same. The lines below get the note first, and lose it
     // as they are worked out again
-    const deps = editDependents(i, new Set(names));
+    const below = history.slice(i);
+    const deps = await editDependents(i, new Set(names));
+    // ((2.2.1, T2b-6, the reviewer 12-22 09:14) the same check again after this wait (the engine asked about the lines below): the field
+    // typed in, Cancel, or the lines moved (one above deleted): nothing changes, and the engine is as the history has it. Until then the
+    // text typed was emptied, the question came after Cancel, and with a line above deleted the lines below kept old answers with no word
+    const gone = left();
+    if (gone || history.indexOf(h) !== i || below.some((x, k) => history[i + k] !== x)) {
+      await engineAsHistory(isAnsNow(h), touched);
+      if (!gone) toast(tr('t.nothing-changed-still.47ff6e', 'Nothing changed: still editing the line', '何も変えていません（直している途中に戻しました）'), 2500);
+      return;
+    }
     const depLines = deps.map((j) => history[j]);
     let done = 0, stopped = 0, a = null, loopToast = false;
     if (deps.length) {
@@ -10982,8 +11040,11 @@
             failedRows.add(d); failNo.set(d.n, root); if (dn0) failNames.set(dn0, d.n);
             continue;
           }
-          const n = await recalcLine(j, d.expr);
+          const e0 = d.expr, n = await recalcLine(j, e0);
           if (!history.includes(d)) continue;
+          // ((2.2.1, OV-1) the line edited by the user while it was worked out again (a slow one: Giac): it stays as edited, and Undo of
+          // this edit leaves it. Until then the answer of its old expression took its place: 100 + 1 went back to bq + 2
+          if (d.expr !== e0) { before.delete(d); continue; }
           if (stop && n.error) { d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]); stopped++; continue; } // ((HV-5) stopped on it)
           if (n.error) { d.msgs = [{ type: 'error', text: trf('t.not-worked-out-again.638fc4', 'Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failedRows.add(d); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
           const dn = defName(d.expr); if (dn) touched.add(dn);
@@ -16839,7 +16900,7 @@
   }
   // a sphere of radius r: the upper and the lower half over the disk of radius r, round (the same
   // scale on all axes), with its volume and surface area
-  async function drawSphere(r) { // await-ok: the sphere the button asks for, put into the box and drawn
+  async function drawSphere(r) { // await-ok(2): the sphere the button asks for, put into the box and drawn
     clearVolume();
     const n = await numValue(r);
     if (!(n > 0)) { toast(tr('t.the-size-must-be-a-positive.c5d493', 'The size must be a positive number', '大きさは正の数にしてください'), 2000); return; }
@@ -23895,7 +23956,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         showWeight('ok', wtxt + tons, typical);
       };
       // a tap on the weight row: its sheet (into the input field, kept in the history, copied), or what it needs
-      const weightTap = async () => { // await-ok: the unit the user chose in the sheet
+      const weightTap = async () => { // await-ok(1): the unit the user chose in the sheet
         if (wRow.state === 'ok' && wRow.expr) { resultSheet(wTitle(), wRow.expr, wRow.shown, wRow.copy); return; }
         if (wRow.state === 'mat') { dens.scrollIntoView({ block: 'center' }); dens.focus(); try { dens.showPicker(); } catch (e) { } return; }
         if (wRow.state === 'own' || wRow.state === 'dens') { densIn.hidden = false; densIn.scrollIntoView({ block: 'center' }); densIn.focus(); return; }
@@ -24079,7 +24140,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const rowOf = (pred) => rows.find(pred);
       const FULL = () => tr('t.full.10b28a', 'Full', '満杯に対して'), CAP = () => tr('t.capacity-full.36b30f', 'Capacity (full)', '満杯の量');
       let liveT = 0, liveAt = 0;
-      const show3d = async () => { // await-ok: the 3D view of the sizes the button was pressed for
+      const show3d = async () => { // await-ok(2): the 3D view of the sizes the button was pressed for
         const sh = cur();
         if (sh.d < 3) return;
         if (!may3d()) {
@@ -24667,7 +24728,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // The moving picture of the 3D graph: GIF_FRAMES frames drawn one after another (the angle of the solid
   // turning into being, or the turn of the graph), each scaled to at most GIF_W pixels wide; made smaller
   // when the file would be over 2 MB. A data URL, or null.
-  async function gif3d() { // await-ok: the 3D view is held for the capture and given back at its end
+  async function gif3d() { // await-ok(1): the 3D view is held for the capture and given back at its end
     const c = Q3.canvas;
     if (!c || !Q3.data || Q3.gifBusy) return null;
     Q3.gifBusy = true;
@@ -25230,7 +25291,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const inputAt = (r, c) => table.querySelectorAll('input')[M.mode === 'sec' ? r * 2 + c : r * M.grid[0].length + c];
       // ((2.2.1, stage 3, K4) another number format: the rows, the spacings and the grid typed, written in it (as they are kept)
       store.onFormat('qalc.sections', () => ({ rows: M.rows, a: M.a, b: M.b, grid: M.grid }), (v) => { M.rows = v.rows; M.a = v.a; M.b = v.b; M.grid = v.grid; save(); build(); run(); });
-      const run = async () => { // await-ok: after each wait a check of M.gen, or show(…, seq), which gives false when this run is old
+      const run = async () => { // await-ok(9): after each wait a check of M.gen, or show(…, seq), which gives false when this run is old
         const seq = M.gen.next();
         msg.textContent = ''; outs.textContent = ''; how.textContent = '';
         if (M.mode === 'sec') {
@@ -25611,7 +25672,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       p.body.append(info, btn, result,
         el('div', { class: 'card muted', style: 'margin-top:14px', html: tr('t.currency-conversion-for.9ca06c', 'Currency conversion (for example <span class="mono">100 USD to EUR</span>) uses rates from the same sources as the official Qalculate! (the European Central Bank, Coinbase and others). Updating needs an internet connection.', '通貨の換算（例：<span class="mono">100 USD to JPY</span>）には、公式の Qalculate! と同じ取得元（欧州中央銀行、Coinbase など）のレートを使います。更新にはインターネット接続が必要です。') }));
       const show = () => { info.innerHTML = ''; info.append(el('div', { text: tr('t.last-updated.1133d9', 'Last updated: ', '最終更新：') + fmtTime(ratesTime) })); };
-      btn.addEventListener('click', async () => { // await-ok: the button is disabled until the rates come back
+      btn.addEventListener('click', async () => { // await-ok(1): the button is disabled until the rates come back
         btn.disabled = true;
         result.textContent = tr('t.downloading.c177e4', 'Downloading…', 'ダウンロード中…');
         const r = await Bridge.updateRates();
@@ -29185,7 +29246,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
       };
       // the number of a line: what can be done with the line (a reference to it in the line being edited, insert, move, delete)
-      const lineSheet = async (i) => { // await-ok: what the user chose in the sheet
+      const lineSheet = async (i) => { // await-ok(1): what the user chose in the sheet
         const L = memo().lines, f = N.focus, acts = [];
         if (f !== null && f > i && f < L.length) acts.push(['ref', trf('t.write-in-line.b87763', 'Write #{0} in line {1}', '{1} 行目に #{0} を書く', i + 1, f + 1), 'accent']);
         acts.push(['above', tr('t.insert-a-line-above.776fb4', 'Insert a line above', '上に行を入れる')], ['below', tr('t.insert-a-line-below.74fc99', 'Insert a line below', '下に行を入れる')]);
@@ -29676,7 +29737,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const lock = () => (PRO_GATES.notes === 'pro' && !hasPro() ? '  ⭐ Pro' : '');
       const titleIn = el('input', { inputmode: 'text', 'aria-label': tr('t.name-of-the-memo.f0af6e', 'Name of the memo', 'メモの名前') });
       titleIn.addEventListener('input', () => { memo().title = titleIn.value.trim() || tr('t.memo.1fd79b', 'Memo', 'メモ'); save(); fillPick(); });
-      const delBtn = tapButton({ class: 'btn', text: tr('t.delete-this-memo.9cf520', 'Delete this memo', 'このメモを消す') }, async () => { // await-ok: the memo deleted after the user confirmed it
+      const delBtn = tapButton({ class: 'btn', text: tr('t.delete-this-memo.9cf520', 'Delete this memo', 'このメモを消す') }, async () => { // await-ok(1): the memo deleted after the user confirmed it
         const k = await sheet(tr('t.delete-this-memo.fe019c', 'Delete this memo?', 'このメモを消しますか？'), [['del', tr('t.delete.f6fdbe', 'Delete', '消す'), 'danger']]);
         if (k !== 'del') return;
         N.memos = N.memos.filter((m) => m.id !== N.cur);
@@ -29687,7 +29748,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // or one line into the input field; (1.16.0) a CSV file with two columns or more also as a table (its first row: the
       // names of the columns; QCalc Pro, as tables are); ((2.0.1) true when the lines went into a memo: not when the sheet was
       // closed, a Pro feature was asked for, the memo was full, or the line went into the input field)
-      p.importLines = async (got) => { // await-ok: the lines the user chose to put in, after the sheet
+      p.importLines = async (got) => { // await-ok(1): the lines the user chose to put in, after the sheet
         // (P1: values pasted into the input field go into the example memo of a first start, as into an empty memo)
         const example = got.pasted && N.memos.length === 1 && !isTable() && JSON.stringify(memo().lines) === JSON.stringify(NOTE_EX()[0][1].map(decSign));
         const L = memo().lines, empty = example || (!isTable() && L.every((l) => !String(l).trim())), n = got.lines.length;
@@ -30235,7 +30296,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: (D.rows[r] || [])[c] || '',
           placeholder: D.cols === 1 ? tr('t.value.f32b67', 'value', '値') : c ? 'y' : 'x', 'aria-label': D.cols === 1 ? trf('t.value-row.9240fa', 'Value, row {0}', '{0} 行目の値', r + 1) : trf('t.row.56c521', '{0}, row {1}', '{1} 行目の {0}', c ? 'y' : 'x', r + 1), 'data-cell': r + ',' + c });
         inp.addEventListener('input', () => { while (D.rows[r].length <= c) D.rows[r].push(''); D.rows[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
-        inp.addEventListener('paste', async (e) => { // await-ok: the table the user pasted, after the sheet
+        inp.addEventListener('paste', async (e) => { // await-ok(1): the table the user pasted, after the sheet
           const t = (e.clipboardData || window.clipboardData).getData('text');
           if (!/[\t\n;]/.test(t.trim()) && !(!commaMode && /,/.test(t.trim()))) return;
           e.preventDefault();
@@ -31438,7 +31499,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     else { msgEl.textContent = w.error; msgEl.className = 'msg error'; }
   }
   // ((2.2.0, QRF-68) keep: a line pasted into the history, the field and its message left as they are; a failure is counted by the paste)
-  async function itCommit(kind, raw, keep) { // await-ok: part of = (committing): the field is emptied only when its lane did not move (CW-3)
+  async function itCommit(kind, raw, keep) { // await-ok(1): part of = (committing): the field is emptied only when its lane did not move (CW-3)
     const edits = exprEl.gen.now(), w = await itWork(kind, raw, false);
     if (!w.ok) { if (!keep) { msgEl.textContent = w.error; msgEl.className = 'msg error'; } return; }
     addToolLine(Object.assign({}, w.r, { mini: w.r.mini || null }));
@@ -33694,7 +33755,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       p.digitsList();
       p.body.append(el('div', { class: 'section-title', text: tr('t.digits-shown-by-each-tool.e6a452', 'Digits shown by each tool', '画面ごとの表示桁数') }), digitsList,
-        el('button', { class: 'btn digits-all', text: tr('t.all-back-to-the-default.c32323', 'All back to the default (recommended)', 'すべて初期値（おすすめ）に戻す'), onclick: async () => { // await-ok: a reset the user confirmed in the sheet
+        el('button', { class: 'btn digits-all', text: tr('t.all-back-to-the-default.c32323', 'All back to the default (recommended)', 'すべて初期値（おすすめ）に戻す'), onclick: async () => { // await-ok(1): a reset the user confirmed in the sheet
           // every tool, and the calculator's "Precision" (10) and "Maximum decimal places" (no limit)
           if (!(await confirmSheet(tr('t.put-the-digits-of-every-tool.f1f566', 'Put the digits of every tool, the precision and the maximum decimal places back to their defaults?', 'すべての画面の表示桁数と、有効桁数・小数点以下の最大桁数を初期値に戻しますか？'), tr('t.reset.44c57a', 'Reset', '戻す')))) return;
           digitsClearAll();
@@ -33710,7 +33771,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           el('div', { class: 's', text: tr('t.the-calculation-engine-the.6df8ed', 'The calculation engine, the 3D drawing (WebGL, Vulkan), AR and more: in use, available or not', '計算エンジン、3D の描画（WebGL・Vulkan）、AR など：使用中か、使えるか') }))).parentNode
           .appendChild(el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' })).parentNode);
       p.body.append(el('div', { class: 'section-title', text: '' }),
-        el('button', { class: 'btn', text: tr('t.reset-all-settings.7262c7', 'Reset all settings', '設定を初期値に戻す'), onclick: async () => { // await-ok: a reset the user confirmed in the sheet
+        el('button', { class: 'btn', text: tr('t.reset-all-settings.7262c7', 'Reset all settings', '設定を初期値に戻す'), onclick: async () => { // await-ok(1): a reset the user confirmed in the sheet
           if (!(await confirmSheet(tr('t.reset-the-settings-and-the.39f53b', 'Reset the settings and the digits shown by each tool to their defaults?', '設定と画面ごとの表示桁数を初期値に戻しますか？'), tr('t.reset.44c57a', 'Reset', '戻す')))) return;
           S = Object.assign({}, DEFAULTS, { lang: LANG_AUTO ? 'auto' : LANG }); touched.clear(); store.del('qalc.touched'); lastSaved = Object.assign({}, S); settingsChanged(); // the language stays (1.15.0: and nothing counts as changed)
           digitsClearAll(); // (feature/screen-digits: the digits of each tool too, and the shared digits of D7)
@@ -34731,7 +34792,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     decode: (text) => { const g = parseHistoryFile(text); if (g.error) return { ok: false, why: g.error }; HIST_READ.set(g.lines, g); return { ok: true, value: g.lines }; },
     keys: (rows) => rows.filter((h) => h && typeof h === 'object' && typeof h.expr === 'string').map(histCsvKey)
   });
-  async function readHistoryFile(text) { // await-ok: a history file the user chose, put in as one step
+  async function readHistoryFile(text) { // await-ok(3): a history file the user chose, put in as one step
     // ((R2, fix/r2-safestore) read with QalcCore.codec.restoreSafely: all of the file or nothing; a file the reading cannot take (it threw)
     // is said as a file that could not be read, instead of an error of the page with nothing said)
     const back = QalcCore.codec.restoreSafely(HIST_CSV, text);
@@ -35076,7 +35137,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     messageSheet(tr('t.nothing-was-changed-the-data.59da10', 'Nothing was changed: the data could not be saved (the storage of QCalc is full). What was here before was put back.',
       '何も変えていません：データを保存できませんでした（QCalc の保存場所がいっぱいです）。前のデータに戻しました。'), true);
   }
-  async function resetAll(chosen) { // await-ok: a reset the user confirmed; the store is held (storeFrozen) while it runs
+  async function resetAll(chosen) { // await-ok(4): a reset the user confirmed; the store is held (storeFrozen) at its end, before the page starts again
     const keys = [];
     for (const part of chosen) keys.push(...resetKeys(part));
     const data = {};
@@ -35122,7 +35183,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     invalidateCatalogs();
     return true;
   }
-  async function resetUndo(ru) { // await-ok: the undo of a reset the user asked for; the store is held while it runs
+  async function resetUndo(ru) { // await-ok(1): the undo of a reset the user asked for; the store is held at its end, before the page starts again
     // ((2.1.0, B-10 H01) the mark open again while Undo works: the app ended in the middle, its next start finishes it)
     store.persist(RESET_STEP, { at: ru.at, open: true });
     let ok = putBackKeys(ru);
@@ -35410,7 +35471,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       defs: { variables: d.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })), functions: d.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) }
     };
   }
-  async function backupExport() { // await-ok: the backup file the user asked for, written once
+  async function backupExport() { // await-ok(2): the backup file the user asked for, written once
     if (backupTip) closeBackupTip();
     let data = null;
     try { data = await backupData(); } catch (e) { data = null; }
@@ -35543,7 +35604,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     return bad.size;
   }
-  async function backupApply(got, chosen) { // await-ok: a backup the user confirmed; the store is held while it runs
+  async function backupApply(got, chosen) { // await-ok(5): a backup the user confirmed; the store is held at its end, before the page starts again
     for (let i = 0; i < 100 && !engineReady; i++) await new Promise((r) => setTimeout(r, 100));
     const all = [];
     for (const part of chosen) if (part !== 'defs') all.push(...resetKeys(part).filter((k) => backupPartOf(k) === part), ...Object.keys(got.keys[part] || {}));
@@ -35905,7 +35966,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       try { console.info('QCalc startup: ' + Object.keys(startup).map((x) => x + ' ' + startup[x] + ' ms').join(', ')); } catch (e) { }
     }
   }
-  async function startEngine() { // await-ok: runs once, at the start of the page, before anything else writes the preview
+  async function startEngine() { // await-ok(1): runs once, at the start of the page, before anything else writes the preview
     previewEl.textContent = tr('t.starting-the-calculation.66a302', 'Starting the calculation engine…', '計算エンジンを準備中…');
     const r = await Bridge.send('init');
     previewEl.textContent = '';

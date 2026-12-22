@@ -152,9 +152,9 @@ test('A13 controls: exact fractions, percentages, rounding, invalid syntax and d
  assert.ok(q.histValueFits('(-19)/10','-1','down'));assert.ok(q.histValueFits('(-11)/10','-2','up'));
  for(const a of ['(1)/0','(2+3','2*','1e99999999+1','1+foo','(0-1)/(2-2)'])assert.equal(q.histValueFits(a,'1'),false,a);
 });
-test('A14 quoted text does not schedule unrelated dependents when a variable changes',()=>{
+test('A14 quoted text does not schedule unrelated dependents when a variable changes',async ()=>{
  const q=setup([row(1,'budget:=3','3'),row(2,'len("budget")','6'),row(3,'#2+1','7'),row(4,'budget+1','4')]);
- eq(q.editDependents(0,new Set(['budget'])),[3]);
+ eq(await q.editDependents(0,new Set(['budget'])),[3]);
 });
 test('A12 controls: deletion after numerical coefficient, original empty parentheses and symbols',()=>{
  const q=setup();
