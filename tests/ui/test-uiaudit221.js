@@ -14,8 +14,7 @@ const { audit } = require('./lib-ui-audit.js');
 const { GIAC, LOOKS, LOOK_SCREENS, STARTS, screens, home, LINES, sleep } = require('./lib-ui-screens.js');
 const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
 const FILE = path.join(__dirname, 'ui-audit-limits.json');
-// (dots 68 → 72: the files of CAD open are looked at since the second round, four of them in Spanish at 200 %)
-const MOST = { wide: 0, cut: 2, dots: 72, over: 14, tap: 1040, color: 0, name: 0 };
+const MOST = { wide: 0, cut: 2, dots: 68, over: 14, tap: 1040, color: 0, name: 0 };
 // every language at 360 px, the longest also at 320, with the text at 200 %, on its side and wide; the dark look twice
 const CONFIGS = ['360x740/en', '360x740/ja', '360x740/de', '360x740/es', '360x740/fr', '360x740/it', '360x740/pt-BR', '360x740/id', '360x740/ko', '360x740/zh-TW',
   '320x640/de', '320x640/ja/dark', '320x640/es/fs', '411x891/fr/fs/dark', '740x360/de', '640x900/fr', '900x1000/de',
