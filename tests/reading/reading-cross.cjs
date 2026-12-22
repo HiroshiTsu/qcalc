@@ -27,7 +27,7 @@ const KNOWN = JSON.parse(fs.readFileSync(path.join(__dirname, 'known.json'), 'ut
 
 // ---------------------------------------------------------------- the readers
 const ASSETS = path.join(ROOT, 'app/assets');
-const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, readForms: QalcCore.forms.readForms, gammas: QalcCore.forms.gammas, functions: QalcCore.functions };', {});
+const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, readForms: QalcCore.forms.readForms, gammas: QalcCore.forms.gammas, functions: QalcCore.functions, useDefined: QalcCore.symbols.useDefined };', {});
 const W = { window: {} };
 vm.createContext(W);
 for (const f of ['qalc-core.js', 'mathview.js', 'mltex.js']) vm.runInContext(fs.readFileSync(path.join(ASSETS, f), 'utf8'), W);
@@ -50,8 +50,8 @@ const drawn = (t) => {
 };
 // (an expression is made with ⟦ ⟧ for the bars, which |…| alone does not tell apart)
 const typedOf = (made) => made.replace(/[⟦⟧]/g, '|');
-const TAKES = /(?:[√∛∜]|(?<!\p{L}|0x[\dA-F]*)[xe]?(?:\p{L}+(?:10|2)?|log[₁₀₂]+))(?:[²³]|\^[23]|\^\([23]\))?$/u;
-const takes = (before) => { const h = TAKES.exec(before.trimEnd()); return !!h && !/^(?:x|e|pi|π|k|mod|rem)$/.test(h[0]); };
+const TAKES = /(?:[√∛∜]|(?<!\p{L}|0(?=x)|0x[\dA-F]*)[xe]?(?:\p{L}+(?:10|2)?|log[₁₀₂]+))(?:[²³]|\^[23]|\^\([23]\))?$/u;
+const takes = (before) => { const h = TAKES.exec(before.trimEnd()); return !!h && !/^(?:x|e|pi|π|k|mod|rem)(?:[²³]|\^\S*)?$/.test(h[0]); };
 // (bars that can be read in another way too: |x|π|7| and ||9||2| paired otherwise, x||(2)|!| with || for "or", and 2|x|3, "or" twice)
 const clear = (made) => {
   const at = [];
@@ -158,7 +158,7 @@ function operand(d, x) {
     () => pick(['sin', 'cos', 'ln', 'tan']) + ' ' + a(), () => pick(FN_TWO) + ' ' + a(), () => 'atan2(' + e() + ', ' + e() + ')', () => pick(['sin', 'cos', 'tan']) + pick(['²', '^2', '⁻¹']) + '(' + e() + ')', () => pick(['sin', 'cos', 'tan', 'ln']) + '²' + pick(['', ' ']) + a(), () => pick(['sin', 'cos', 'tan', 'ln']) + pick([() => pick(['^2', '^3', '^x', '^-2']) + pick([() => ' ' + a(), () => '(' + e() + ')'])(), () => '^2x', () => '^(2)' + pick(['', ' ']) + a()])(),
     () => a() + pick(['^', '^', sp() + '^' + sp()]) + small(), () => a() + pick(['²', '³', '⁻¹', '²']), () => pick(['√', '∛', '∜']) + pick([number, () => (x ? 'x' : '7'), () => '(' + e() + ')', a])(),
     () => pick(['log₂', 'log₁₀']) + pick([' ', '']) + pick([number, () => '(' + e() + ')'])(), () => 'log(' + e() + ', ' + (2 + rnd(8)) + ')', () => (1 + rnd(5)) + '!', () => '(' + (1 + rnd(3)) + sp() + '+' + sp() + '1)!',
-    () => '⟦' + e() + '⟧', () => pick(['√', '∛', 'ln', 'sin', 'x', 'ln²', '2', 'log₂', 'abs ', 'gamma', 'log ', 'arctan']) + '⟦' + e() + '⟧' + pick(['', '', '²', '^2']), () => '⟦' + small() + '⟧!', () => digit() + '0%', () => 'root(' + e() + ', ' + (2 + rnd(3)) + ')', () => pick(['sum', 'product']) + '(' + pick(['k', 'k^2', 'k+1', '2k', '1/k']) + ', 1, ' + (2 + rnd(3)) + ', k)'])();
+    () => '⟦' + e() + '⟧', () => pick(['√', '∛', 'ln', 'sin', 'x', 'ln²', '2', 'log₂', 'abs ', 'gamma', 'log ', 'arctan']) + '⟦' + e() + '⟧' + pick(['', '', '²', '^2']), () => '⟦' + small() + '⟧!', () => pick(['', '2', 'x']) + pick(['sin', 'exp', 'cosh', 'sqrt', 'abs', 'min', 'max', 'floor']) + '(' + pick(['0.5', '2', '1/2', '3']) + ')!', () => pick(['(1/2)', '0.5', '(3/2)', '√2', '2.5', 'π']) + pick(['!', ' !']), () => digit() + '0%', () => 'root(' + e() + ', ' + (2 + rnd(3)) + ')', () => pick(['sum', 'product']) + '(' + pick(['k', 'k^2', 'k+1', '2k', '1/k']) + ', 1, ' + (2 + rnd(3)) + ', k)'])();
 }
 // side by side without a sign: not where the two run into one number or name (2 3, x3, 0xFx, 2e and a digit), which is another question
 const beside = (a, b) => !/^[\d.]/.test(b) || (/[)⟧!%]$/.test(a));
@@ -276,9 +276,12 @@ const notice = (r) => ((r && r.messages) || []).map((m) => String(m.text)).find(
 // every function of the core's lists (--names): f(a) in the ways it stands in an expression, each against the value of f(a) alone worked out here.
 // A name with no number for any of the arguments must be in no-number.cjs with why; one that is there and has a number is said too (not a reason that
 // begins with "!": its number is not one to compare)
+const LG = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+// (v!, for v ≥ 0: gamma(v + 1) by Lanczos)
+const fact = (v) => Math.sqrt(2 * Math.PI) * Math.pow(v + 7.5, v + 0.5) * Math.exp(-v - 7.5) * LG.reduce((s, c, i) => s + (i ? c / (v + i) : c), 0);
 const ARGS = ['0.7', '2.5', '3', '5, 2', '0.4, 3', '6, 2, 3', '0.3, 2, 3'], OWN = { ppmt: '0.1, 1, 12, 100', ipmt: '0.1, 1, 12, 100', ispmt: '0.1, 1, 12, 100', rate: '12, -10, 100', syd: '100, 10, 5, 1', binomdist: '2, 5, 0.5', pearson: '[1, 2, 3], [2, 4, 7]', cor: '[1, 2, 3], [2, 4, 7]', correl: '[1, 2, 3], [2, 4, 7]', spearman: '[1, 2, 3], [2, 4, 7]', pttest: '[1, 2, 3], [2, 4, 7]' };
 async function names(engines) {
-  const F = page.functions, none = require('./no-number.cjs'), why = new Map(Object.entries(none).flatMap(([w, l]) => l.split(' ').map((n) => [n, w]))), all = F.BARE_NAMES.concat(F.OTHER_NAMES), bad = [], skip = new Set(Object.entries(none).filter(([w]) => w[0] === '!').flatMap(([, l]) => l.split(' ')));
+  const F = page.functions, none = require('./no-number.cjs'), why = new Map(Object.entries(none).flatMap(([w, l]) => l.split(' ').map((n) => [n, w]))), all = F.BARE_NAMES.concat(F.OTHER_NAMES, F.CALL_NAMES), bad = [], skip = new Set(Object.entries(none).filter(([w]) => w[0] === '!').flatMap(([, l]) => l.split(' ')));
   let k = 0, asked = 0;
   await Promise.all(engines.map(async (E) => {
     const value = async (e) => { const r = await E.ask({ cmd: 'calc', expr: e, opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }); return { v: valueOf(r), n: notice(r) }; };
@@ -295,21 +298,44 @@ async function names(engines) {
           ['1/' + at, null], [f + '(' + a.replace(/^0\.(\d)/, '$1e-1') + ')×2', [2 * w[0], 2 * w[1]]], ['x' + at, [1.7 * w[0], 1.7 * w[1]]]];
         if (one && (F.isBare(f) || F.REST_NAMES.includes(f))) ways.push([f + ' ' + a + ' + 2', [w[0] + 2, w[1]]], [f + ' ' + a + ' × 3', [3 * w[0], 3 * w[1]]], [f + '² ' + a + ' + 1', F.isBare(f) ? [sq[0] + 1, sq[1]] : null]);
         for (const [t, want] of ways) {
-          if (!want) continue;
+          if (!want || (F.CALL_NAMES.includes(f) && one && /[²^]\d?\(|²\(/.test(t))) continue; // (min²(3): square minutes)
           asked++;
           const got = await value(forEngine(t) + (t[0] === 'x' ? ' where x = 1.7' : ''));
           if (got.v === null || !close(got.v, want) || got.n) bad.push(t + '  want ' + want + ', got ' + (got.v && got.v.join()) + ' of ' + forEngine(t) + (got.n ? '  (' + got.n + ')' : ''));
         }
         break;
       }
+      // (NG-1 to NG-3) the factorial of its value, whole or not: min(0.5, 2)! was "minute × gamma", and sin(1)! "too large"
+      let half = 0, full = 0;
+      for (const a of ARGS.concat('1', OWN[f] || [])) {
+        const { v, n } = await value(f.replace(/^arc((?:sin|cos|tan|sec|csc|cot)h)$/, 'ar$1') + '(' + a + ')');
+        if (v === null || n || v[1] !== 0 || v[0] < 0 || v[0] > 20 || (Number.isInteger(v[0]) ? full++ : half++) > 1) continue;
+        const g = fact(v[0]);
+        for (const [t, want] of [[f + '(' + a + ')!', g], ['2' + f + '(' + a + ') ! + 1', 2 * g + 1], ['(' + f + '(' + a + '))!', g], ['x' + f + '(' + a + ')!', 1.7 * g], [f + '(' + a + ')!/2', g / 2]]) {
+          if (t[0] === 'x' && why.has(f)) continue;
+          asked++;
+          const got = await value(forEngine(t) + (t[0] === 'x' ? ' where x = 1.7' : ''));
+          if (got.v === null || !close(got.v, [want, 0]) || got.n) bad.push(t + '  want ' + want + ', got ' + (got.v && got.v.join()) + ' of ' + forEngine(t) + (got.n ? '  (' + got.n + ')' : ''));
+        }
+      }
       if (!had && !why.has(f)) bad.push(f + ': no number for ' + ARGS.join('; ') + ': write in no-number.cjs why');
       if (had && why.has(f)) bad.push(f + ': has a number, and is in no-number.cjs');
     }
   }));
+  // the user's own: a function h, a variable of 0.5 and one of 3
+  const E = engines[0];
+  for (const q of [['define_func', { name: 'h', expr: 'x + 1' }], ['define_func', { name: 'min2', expr: 'x * y' }], ['define_var', { name: 'bq', value: '0.5' }], ['define_var', { name: 'cq', value: '3' }]]) await E.ask(Object.assign({ cmd: q[0] }, q[1]));
+  page.useDefined(() => ['bq', 'cq'], (n) => n === 'h' || n === 'min2', (n) => n === 'cq');
+  for (const [t, want] of [['h(0.5)!', fact(1.5)], ['h(3)!', 24], ['2h(0.5)! + 1', 2 * fact(1.5) + 1], ['(h(0.5))!', fact(1.5)], ['min2(0.5, 3)!', fact(1.5)], ['bq!', fact(0.5)], ['2bq! + 1', 2 * fact(0.5) + 1], ['(bq + 1)!', fact(1.5)], ['cq!', 6], ['(cq/2)!', fact(1.5)], ['h(bq)!', fact(1.5)], ['bq(0.5)!', 0.5 * fact(0.5)]]) {
+    asked++;
+    const r = await E.ask({ cmd: 'calc', expr: forEngine(t), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }), v = valueOf(r);
+    if (v === null || !close(v, [want, 0]) || notice(r)) bad.push(t + '  want ' + want + ', got ' + (v && v.join()) + ' of ' + forEngine(t));
+  }
+  page.useDefined(null);
   for (const n of why.keys()) if (!all.includes(n)) bad.push(n + ': in no-number.cjs, no function of the core');
   for (const b of bad.sort()) console.log('NAME  ' + b);
   console.log(JSON.stringify({ names: all.length, asked, wrong: bad.length }));
-  return bad.length === 0 && asked > 2000;
+  return bad.length === 0 && asked > 5000;
 }
 
 // the readings decided, by their values (decided.cjs): the calculation and each reader against a value worked out without them

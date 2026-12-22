@@ -48,6 +48,8 @@ test('FN04 the lists are those of the engine (libqalculate in third_party, data/
   // (arcsinh …: the page writes them arsinh, forms.ts; the rest the engine must have)
   assert.deepEqual(NAMES.filter((n) => !F.has(n) && !/^arc(?:sin|cos|tan|sec|csc|cot)h$/.test(n)), []);
   assert.deepEqual(Array.from(W.QalcCore.functions.OTHER_NAMES).sort(), Array.from(F).filter((n) => !other.has(n) && !NAMES.includes(n)).sort());
+  // (NG-1: min is a unit too, so in neither list, and min(0.5, 2)! was minutes · gamma. All of these are in CALL_NAMES; four more the engine has in its own code)
+  assert.deepEqual(Array.from(W.QalcCore.functions.CALL_NAMES).filter((n) => !['atom', 'planet', 'taylor', 'trace'].includes(n)).sort(), Array.from(F).filter((n) => other.has(n) && !NAMES.includes(n)).sort());
 });
 test('FN06 every function of one number with a second value of its own is read without brackets (RD-5): the names are the engine\'s', () => {
   const xml = execFileSync('tar', ['-xJOf', T.at('third_party/libqalculate-5.13.2.tar.xz'), 'libqalculate-5.13.2/data/functions.xml.in'], { encoding: 'utf8', maxBuffer: 1 << 26 });

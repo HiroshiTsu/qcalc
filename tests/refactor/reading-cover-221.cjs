@@ -34,9 +34,9 @@ test('RC01 every sign that is computed has a row in decided.cjs', () => {
   assert.deepEqual(Object.keys(APART).filter((id) => !S.some((s) => s.id === id)), []);
 });
 test('RC02 the names of the functions come from the core', () => {
-  const all = new Set(Array.from(F.BARE_NAMES).concat(Array.from(F.OTHER_NAMES)));
+  const all = new Set(Array.from(F.BARE_NAMES).concat(Array.from(F.OTHER_NAMES), Array.from(F.CALL_NAMES)));
   assert.match(CROSS, /const FN = page\.functions\.BARE_NAMES\.filter/);
-  assert.match(CROSS, /all = F\.BARE_NAMES\.concat\(F\.OTHER_NAMES\)/);
+  assert.match(CROSS, /all = F\.BARE_NAMES\.concat\(F\.OTHER_NAMES, F\.CALL_NAMES\)/);
   const listed = Object.values(NONE).flatMap((l) => l.split(' '));
   assert.deepEqual(listed.filter((n) => !all.has(n)), []); assert.equal(new Set(listed).size, listed.length);
   assert.ok(listed.length < all.size / 4, 'most of them are compared');

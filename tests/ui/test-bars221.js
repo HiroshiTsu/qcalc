@@ -3,6 +3,8 @@
 //   BR02  |-8|! = 40320 (the ! was left out); 5|3 stays "or", 7; none with a notice of a sign left out
 //   BR03  eigenvalues([2 1; 1 3]), the matrix as the grid of cells writes it, is worked out as [[2,1],[1,3]] is (Giac was not asked, and the
 //         notice named "v" alone); one it cannot be asked for is named whole
+//   BR04  (NG-1 to NG-3) a factorial of a value that is not whole: min(0.5, 2)!, (1/2)!, sin(1)!, 0.5 !, and of a function of the user's; it is never "too large"
+//   BR05  (SL-8) tr([1, 2; 3, 4]) gives no answer and no line in the history (tr is the engine's unit "turn"; it was a matrix of turns)
 // Run: BASE=http://127.0.0.1:PORT/ GIAC_BASE=http://127.0.0.1:PORT2/ node tests/ui/test-bars221.js
 const { chromium, counter, open } = require('./lib-invariants.js');
 const BASE = process.env.BASE || 'http://127.0.0.1:8877/', GIAC = process.env.GIAC_BASE;
@@ -18,6 +20,12 @@ const C = counter('BR');
     C.check('BR01', '|x| after a root or a name is its operand', right(a), a);
     const b = await ask([['|-8|!', '40320'], ['5|3', '7']]);
     C.check('BR02', '|-8|! is 40320, and 5|3 the operator "or"', right(b), b);
+    await H.calc('h(x) := x + 1');
+    const HALF = /^0\.8862269/, f = [['min(0.5, 2)!', HALF], ['(1/2)!', /√\(?π\)?.*2|0\.8862269/], ['0.5 !', HALF], ['sin(1)!', /0\.94304865/], ['h(0.5)!', /1\.329340/], ['h(3)!', /^24$/], ['min(3, 4)!', /^6$/]], gotF = [];
+    for (const [e, want] of f) { const r = await H.calc(e); gotF.push({ e, ok: want.test(String(r.result)), result: r.result, msg: r.msg }); }
+    C.check('BR04', 'a factorial of a value that is not whole, whatever makes it', gotF.every((g) => g.ok), gotF.filter((g) => !g.ok));
+    const last = await H.calc('2+3'), t = await H.calc('tr([1, 2; 3, 4])');
+    C.check('BR05', 'tr(…) gives no answer', last.result === '5' && !t.result && /tr/.test(t.msg || ''), t);
     await H.ctx.close();
     if (!GIAC) C.skip('BR03', 'eigenvalues of a matrix with ";"', 'no server with Giac (GIAC_BASE): 未実施');
     else {

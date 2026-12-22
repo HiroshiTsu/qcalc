@@ -26,6 +26,8 @@ const NCR_B = '[\\s+\\-−×÷*/()[\\]{}]', NUM = '\\d+(?:' + (fmt === 'comma' ?
 const ALLOWED = [['n nCr r, n nPr r typed as other calculators do (numbers alone on both sides)', new RegExp('(?:^|' + NCR_B + ')' + NUM + '[ \\u00a0]*n[CP]r[ \\u00a0]*' + NUM + '(?=$|' + NCR_B + ')'), 'D-054, QRF-46, R-2 (2.2.0): read as comb(n, r), perm(n, r)'],
   // ((fix/input-hist-220, N-3) a "=" first with something after it that is not "=": left out (it was read 0 = …, "false")
   ['a "=" first is left out, as a formula is begun in a spreadsheet', /^[\s\u3000]*[=＝][\s\u3000]*[^=＝\s\u3000]/, 'D-072 (2.2.0): =2+3 is 2+3'],
+  // ((2.2.1, NG-3) the ! after what a root or a function takes without brackets is of its value, as ln 4! is (√E2.5! was √E · 2.5!); inf0.1! has the value in brackets of its own, inf · gamma)
+  ['2.5! right after a letter: of the root or the function before it, or in brackets of its own', /(?:[√∛∜]|l[bgn])[ \u00a0]*\p{L}+\d*[.,]\d+!|inf\d+[.,]\d+!/u, 'NG-3, D-130 (2.2.1)'],
   // ((2.2.1, RD-4) 0x1F2.5! is the factorial of one number of base 16: its last digits were taken for 2.5!, 0x1F · gamma(3.5))
   ['a factorial after the point of a number of base 16', /0[xX][\dA-Fa-f]*\.[\dA-Fa-f]+!/, 'RD-4, D-130 (2.2.1)'],
   ...(fmt === 'comma' ? [['the decimal comma of a number of base 16', /0[xX][\dA-Fa-f]*,[\dA-Fa-f]/, 'SW-3, D-130 (2.2.1): 0xA,8 is 0xA.8']] : [])];
