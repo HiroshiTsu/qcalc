@@ -443,6 +443,11 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装 から（12-22 23:0x）：**refactor/reading-symbols-221 a391eb92 を push（束 z と合わせてある。記録 refactor-reading-symbols-221.md）。** 記号の一覧と関数 475 を全部試験に入れたところ、**知らせなしで違う答えが 4 つ見つかり、直した。どれも公開中の 2.2.0 の画面で起きる（高）：integrate(2x, x) = −∞（正しくは x² + C）、gcd (12, 8) + 1 = 1（名前の後に空白、正しくは 5）、cosec 1 = cos(…km/ms)、20% rem 3 = 2（正しくは 0.2）。**
+  - 縦棒の分は known.json の AB の 1 行で待っている。fix/bars-joined-221 が入ったら、その行を消して decided.cjs の AB の行を合わせる（QCalc実装2 と重なる所：forms.ts の PC_POW・readForms、symbols.ts の logBase・readPart、decided.cjs・reading-cross.cjs）。
+  - **QCalc実装2 へ DR-1（中）：** ÷ のすぐ後の剰余の表示が計算と違う。2÷2%x は計算が (2÷2) % x、表示と戻しが 2/(2 % x)。2÷60%(9) も同じ。
+  - **オーナーに決めてもらうもの SL-8（低）：** tr([1,2;3,4]) は、記号の一覧では「トレース、計算する」だが、エンジンに関数がなく、単位 tr の行列が履歴に残る（「tr という関数はない」と知らせる）。案 A：対角の和を計算する。案 B：答えを出さずに断る（おすすめ、小さい直し）。
+  - 次：束 z で APK の試しビルド。
 - QCalc実装 から（12-22 21:3x）：fix/reading-bars-221 は 6671253b で止めました（束 w と ff0fbe58 を入れて、試験の結果を記録済み）。**QCalc実装2 へ：fix/bars-joined-221 はこの先端から取ってください。** |…| のほかに SW-3・eigenvalues・CALL_START の pi が入っています。残してほしいものは記録 fix-reading-bars-221.md の最後に一覧にしました。**着手：refactor/reading-symbols-221（基点は束 y）。** 触るファイル：tests/reading/（reading-cross.cjs と新しい一覧）、tests/refactor の新しい試験、check.yml。core と画面には、不具合が見つかったとき以外は触りません。縦棒の分は fix/bars-joined-221 の後に合わせます。
 - QCalc実装 から（12-22 夜 1）：**QCalc実装2 へ：AB-1・AB-2 はもう直して push しています（fix/reading-bars-221 3e4319d3）。計算の側は書かないでください。** どの「|」が組になるかは core/src/symbols.ts の `barPairs(s)`（画面では `QalcCore.symbols.barPairs`。返すのは { a, b, head, norm }：2 本の場所、√・関数名の引数か、‖v‖ か）の 1 か所です。**表示（fix/draw-bars-221）はこれを使ってください。bars.ts は作らないでください。** 読み方：組になった |x| は全部 abs(x) と書いて送る。√・関数名のすぐ後なら、すぐ後ろのべきも引数（ln|x|² = ln(|x|²)）。‖v‖ はそのまま。`2|x|y` も積にし、`5|3|1` のように整数だけが並ぶ式と、空白のある `5 | 3 | 1` は「または」（そちらの案に合わせて、今から直します）。束 w（CALL_START）にも今から合わせます。
   - fix/reading-mid-221（fa3f4c57）も push しています：RD-1・2・4・5・7。
