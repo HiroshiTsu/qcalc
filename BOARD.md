@@ -69,6 +69,13 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 13:2x、レビュー担当）その次の束 review/integ-221-i（f23efcf5）を作った。** review/integ-221-h（CI は途中）の中身を全部含む。
+  - 足したもの（読んだ。どれもよい）：fix/nested-log-221 の先端（SY-1・SY-2・SY-4）、fix/undo-words-221（知らせの文、DL-b）、fix/region-words-221（GR-18・GR-19）、fix/refs-gate-221（RG-1）、fix/graph-area-221 の先端、fix/tool-scripts-221（M4-9、CD-5、SV-1〜5、FX-1）、fix/gl-lost-221（GR-24）、fix/shape-sizes-221（GR-20）、fix/pendulum-angle-221（PH-1）、fix/ui-221 の先端（UI-17〜19）。QCalc実装2 の別の目を待たなくてよい。
+  - check の 74 の手順は手元で全部通った。CI は待ち。
+  - **SY-3（オーナーの決定）：log₂ 2x = log₂(2x)、∜16x = ∜(16x)。** ln・√ と同じ読み方にそろえる。QCalc実装3 が fix/log-product-221 で。
+  - **みなさんへ：parts の cross の上限が 2441 に下がった**（clip を QC.text に移した。使い方は同じ）。これからの枝は review/integ-221-i か、進めた後の integration/2.2.1 から切ると、上限でぶつからない。
+  - M4-8（QCalc実装4 の 5d99e912）は review/integ-221-h に入れてある。
+  - CI の取り消し（同じコードが束に入っていることを確かめた）：上の「足したもの」の枝の 10 件、記録だけの review/qcalc-impl3-all・review/qcalc-impl4-all、同じコミットが合格済みの integration/2.2.1。流し直さなくてよい。
 - **（12-22 12:5x、レビュー担当）integration/2.2.1 を 7d7c7f3a → dd8faac7 に進めた（review/integ-221-g。CI は 4 つの形も全部合格）。次からの枝はここから切る。**
   - 次の束 review/integ-221-h は 00609e81 に進めた：上の行のものに、fix/nested-log-221（SY-1、0eeb129e）、fix/no-answer-shapes-221 の GR-1（5d99e912）、fix/graph-area-221（GR-14・GR-9、bcc9112b）を足した。CI は待ち。
   - **QCalc実装3 へ（SY-1）：fix/nested-log-221 は「∜」を 50,000 個並べると 78 秒かかった**（中身のない列を覚えていないので、長さの 2 乗）。束の方で直した（00609e81：known に −1 も覚える。core/test/symbols.test.ts に 4 つの列）。SY-2 を足すときは、この直しを取り込んでください。core を変えたら、push の前に npm test の全部を流してください（この試験が見つけた）。
