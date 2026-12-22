@@ -16,7 +16,7 @@ const NONE: Readonly<Record<string, boolean | null>> = Object.freeze({});
 const GAMMA_IN: ReadonlySet<string> = new Set(['diff', 'extremum', 'elasticity']);
 
 const bare = (n: Tree): Tree => (n.k === 'group' ? bare(n.x) : n);
-const plain = (n: Tree): boolean => (n.k === 'num' || n.k === 'name' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
+const plain = (n: Tree): boolean => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
 const isPercent = (n: Tree): boolean => { const y = PERCENT_IN_BRACKETS() ? bare(n) : n, x = y.k === 'neg' ? bare(y.x) : y; return x.k === 'post' && (x.op === '%' || x.op === '‰'); };
 
 function number(t: string): string { return t.replace('−', '-').replace(/\.$/, '').replace(/^\./, '0.'); }
@@ -40,6 +40,8 @@ function mixed(x: readonly Factor[], w: Where): readonly Factor[] {
 const tight = (n: Tree, w: Where): string => (n.k === 'num' && /^[^x]*e/i.test(n.text) ? '(' + number(n.text) + ')' : as(n, w));
 // a - or a / after a number of four digits, with spaces: 2026 - 12 - 23 written 2026-12-23 would be a date, when it is read once more
 const dated = (s: string, op: string, v: Tree): string => (op !== '+' && v.k === 'num' && v.text.length < 3 && /(?:^|\D)\d{4}$/.test(s.slice(-5)) ? ' ' + op + ' ' : op);
+const hasUnit = (n: Tree): boolean => (n.k === 'name' && n.as === 'word') || parts(n).some(hasUnit);
+const hasTime = (n: Tree): boolean => n.k === 'time' || parts(n).some(hasTime); // (1:30:00 to s: hours)
 function factors(all: readonly Factor[], side: boolean, w: Where): string {
   const x = side ? mixed(all, w) : all;
   let s = as(x[0].v, w), last = x[0].v;
@@ -51,6 +53,7 @@ function factors(all: readonly Factor[], side: boolean, w: Where): string {
     else if (op === '×') s += '*' + as(v, w);
     else if (op === '/') s += dated(s, '/', v) + as(v, w);
     else if (op === '∩' || op === '∖' || op === '∠') s = '(' + s + op + as(v, w) + ')';
+    else if (op === '∪') s = 'union(' + s + ', ' + write1(v, w) + ')';
     else if (op === '//') s = 'trunc(' + s + '/' + as(v, w) + ')';
     else if (op === 'mod' || op === 'rem' || op === 'div' || op === 'cross' || op === 'dot' || op === 'hadamard') s = op + '(' + s + ', ' + write1(v, w) + ')';
     else s = '((' + s + ') ' + op + ' ' + as(v, w) + ')';
@@ -245,7 +248,9 @@ function write1(n: Tree, w: Where): string {
     case 'call': return call(n, w);
     case 'pow': return tight(n.base, w) + '^' + (plain(bare(n.exp)) ? as(n.exp, w) : '(' + write1(bare(n.exp), w) + ')');
     case 'prod': return factors(n.x, n.side, w);
-    case 'neg': return '-' + as(n.x, w);
+    case 'neg': return n.plus ? as(n.x, w) : '-' + as(n.x, w);
+    case 'time': { const [h, m, s] = n.text.split(':'); return '(' + h + '+' + m + '/60' + (s ? '+' + s + '/3600' : '') + ')'; }
+    case 'hole': return other('hole');
     case 'sum': {
       // (A + B% is A × (1 + B/100), from the left; a percentage added to percentages alone is a number: 50% − 10% is 40%)
       let s = as(n.x[0].v, w), only = isPercent(n.x[0].v);
@@ -267,9 +272,9 @@ function write1(n: Tree, w: Where): string {
     case 'bits': return as(n.l, w) + ' ' + n.op + ' ' + as(n.r, w);
     case 'range': return n.op === '±%' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + '/100)' : as(n.l, w) + '±' + as(n.r, w);
     case 'not': return n.op + '(' + write1(n.x, w) + ')';
-    case 'list': return '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
+    case 'list': return n.open ? n.x.map((x) => write1(x, w)).join(', ') : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
     case 'matrix': return '[' + n.rows.map((r) => r.map((x) => write1(x, w)).join(', ')).join('; ') + ']';
-    case 'to': return as(n.x, w) + ' to ' + n.to;
+    case 'to': return as(n.x, w) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + n.to;
     case 'where': {
       const given: Record<string, boolean | null> = Object.assign({}, w.given);
       for (const y of n.by) if (y.k === 'rel' && y.op === '=' && y.l.k === 'name') given[y.l.name] = whole(y.r, w);

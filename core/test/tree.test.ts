@@ -38,7 +38,7 @@ test('TR6 matrices: a space parts two elements where the row has no comma', () =
   all({ '[1 2; 3 4]': '[1, 2; 3, 4]', '[1 -2]': '[1, -2]', '[1 - 2]': '[1-2]', '[2, 6 969]': '[2, 6969]', '[1 000 2]': '[1, 000, 2]', '[5 m 3 m]': '[5*m, 3*m]', '[5% 10%]': '[5/100, 10/100]' });
 });
 test('TR7 a form that is not read is said, never guessed', () => {
-  for (const t of ['2+', '*3', '2)', '1.2.3', '5 and 3 or 0', '1 2 3', '"abc', 'sin', '7 mod', '()', '6 m/2 m/s/s', '2ⁿ']) assert.match(sent(t), /^other: /, t);
+  for (const t of ['2+', '*3', '2)', '1.2.3', '5 and 3 or 0', '1 2 3', '"abc', 'sin', '7 mod', '6 m/2 m/s/s', '2ⁿ']) assert.match(sent(t), /^other: /, t);
 });
 test('TR11 what is not worked out by decision, with what to say (the reviewer, 12-23 04:04)', () => {
   all({
@@ -83,4 +83,18 @@ test('TR12 x! where x has a value, in a graph, and in a function of the user’s
     all({ 'h(x)': 'h(x)', 'diff(h(x), x)': 'diff(((gamma((x)+1))), x)', 'diff(g(x, 2), x)': 'diff(((gamma((x)+1))*(2)), x)', 'diff(k(2x), x)': 'diff((((gamma(((2*x))+1)))+1), x)', 'diff(s(x), x)': 'diff(s(x), x)' });
     assert.match(sent('diff(r(x), x)'), /^diff\(.*r\(/);
   } finally { useDefined(null); }
+});
+test('TR14 times, values between commas, not, sets, a transpose, a root with its index; brackets alone are no value', () => {
+  all({
+    '10:30 + 1:45': '(10+30/60)+(1+45/60)', '1:30:15.5': '(1+30/60+15.5/3600)', '1:30:00 to s': '(1+30/60+00/3600)*h to s', '10:30 to time': '(10+30/60) to time', '2 × 1:30': '2*(1+30/60)', '(1:30)': 'other: a time', '1, 2+3': '1, 2+3',
+    'not 5': '!(5)', 'not 1 > 2': '!(1 > 2)', '!(1 > 2)': '!((1 > 2))', 'not 1 > 2 and 3 > 1': '(!(1 > 2)) and (3 > 1)', '{1, 2} ∪ {2, 3}': 'union([1, 2], [2, 3])', '({1, 2} ∪ {2, 3}) ∩ {2}': '((union([1, 2], [2, 3]))∩(2))',
+    '[1, 2; 3, 4]ᵀ': 'transpose([1, 2; 3, 4])', '[1, 2; 3, 4]⊤': 'transpose([1, 2; 3, 4])', '³√27': 'root(27, 3)', '2 × ³√27x': '2*root(27*x, 3)', '3 ³√8': '3*root(8, 3)', '3³√8': '(3^3)*sqrt(8)', '+x': 'x',
+    '(': 'value: (', '()': 'value: ()', 'undefined': 'value: undefined', '|': 'value: |'
+  });
+});
+test('TR15 what is still being typed, for its drawing', () => {
+  const kinds = (t: string): string => JSON.stringify(parse(t, true), (k, v: unknown) => (/^(?:a|b|spaced|lone|wide)$/.test(k) ? undefined : v));
+  assert.equal(kinds('1/'), '{"k":"prod","side":false,"x":[{"op":"","v":{"k":"num","text":"1"}},{"op":"/","v":{"k":"hole"}}]}');
+  for (const t of ['2^', '√', 'sin(', 'log(', '1+', '(', '□+1', '2×', '[1 2; ', 'max(1,', '|', '()']) assert.match(kinds(t), /"k":"hole"/, t);
+  assert.ok(!/hole/.test(kinds('1/2'))); assert.deepEqual(parse('1/2', true), parse('1/2'));
 });
