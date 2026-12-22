@@ -81,10 +81,10 @@ test('MV-A the names of the user, and names that are not products', () => {
   for (const [f, want] of [['ysin', '\\mathrm{ysin}'], ['x1', '\\mathrm{x1}'], ['ab', '\\mathrm{ab}'], ['exp(x)', 'e^{x}'], ['max(1,2)', '\\max\\left(1,2\\right)']]) assert.equal(tex(f), want, f);
 });
 test('MV-C a number in base 16, 2 or 8 with a factor run on', () => {
-  for (const [f, want] of [['0x1Fx', '0x1F x'], ['0b101x', '0b101 x'], ['0x1Fsin(x)', '0x1F sin(x)'], ['0o17x', '0o17 x'], ['0x1F exp(x)', '0x1F* e^(x)'], ['0x1F', '0x1F'], ['0xF e', '0xFe']]) assert.equal(back(f), want, f);
+  for (const [f, want] of [['0x1Fx', '0x1F x'], ['0b101x', '0b101 x'], ['0x1Fsin(x)', '0x1F sin(x)'], ['0o17x', '0o17 x'], ['0x1F exp(x)', '0x1F*e^(x)'], ['0x1F', '0x1F'], ['0xF e', '0xFe']]) assert.equal(back(f), want, f);
 });
 test('MV-D a power on ° and %', () => {
-  for (const [f, want] of [['30°^2', '30°^(2)'], ['30°²', '30°^(2)'], ['5%^2', '5%^(2)'], ['(30°)^2', '(30°)^(2)']]) { assert.equal(back(f), want, f); katex.renderToString(W.QMath.toTeX(f).tex, { throwOnError: true, strict: 'ignore' }); }
+  for (const [f, want] of [['30°^2', '30°^(2)'], ['30°²', '30°^(2)'], ['5%^2', '(5%)^(2)'], ['(30°)^2', '(30°)^(2)']]) { assert.equal(back(f), want, f); katex.renderToString(W.QMath.toTeX(f).tex, { throwOnError: true, strict: 'ignore' }); }
 });
 test('MV-E the inverse written ^-1', () => {
   for (const [f, want] of [['cos^-1(0.5)', 'arccos(0.5)'], ['cos^-1(0.5)^2', '(arccos(0.5))^(2)'], ['sin^(-1)(x)', 'arcsin(x)'], ['sin⁻¹(x)²', '(arcsin(x))^(2)'], ['sin(x)^-1', '(sin(x))^(-1)'], ['sin²(x)^3', '((sin(x))^(2))^(3)']]) assert.equal(back(f), want, f);

@@ -304,8 +304,6 @@
       if (v === 'mathnormal' || v === 'mathup') { const e = arg().trim(); return powerOf(/^(?:[\p{L}\p{N}.]+|\\\p{L}+)$/u.test(e) ? e : paren(e)); }
       if (v === 'text' || v === 'mathrm' || v === 'mathit' || v === 'textrm' || v === 'mathbf' || v === 'mathsf' || v === 'operatorname' || v === 'textit' || v === 'mbox') {
         const s = rawGroup().trim();
-        // ((2.2.1, MV-C) 0x1F e^x: with a space the engine takes the e, a digit of base 16, into the number)
-        if (s.startsWith('0x')) { let k = 0; while (peek(k) && peek(k).t === 'cs' && SPACE.has(peek(k).v)) k++; const n = peek(k); if (n && (n.t === 'num' || isCs(n, 'exponentialE') || (n.t === 'ch' && 'abcdefABCDEF'.includes(n.v)))) return s + '*'; }
         if (v === 'mathrm' && s === 'rem') return ' rem '; // ((2.2.1, MV-B) between two operands, also before a bracket; the function is \operatorname{rem})
         if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (isCh(peek(), '(') || isCs(peek(), 'left')))) {
           if (s === 'd') return 'd';
@@ -435,7 +433,7 @@
       if (!b) return a;
       const l = a[a.length - 1], f = b[0];
       if (/\d/.test(l) && f === 'π') return a + b; // (2π÷2 π: a space in 2 π would make 2 π the divisor's too)
-      if ('0123456789abcdefABCDEF'.includes(f) && a.includes('0x') && isFinite(a.slice(a.lastIndexOf('0x')))) return a.trimEnd() + '*' + b; // (0xF e is the number 0xFE)
+      if ('0123456789abcdefABCDEF'.includes(f) && a.includes('0x') && isFinite(a.slice(a.lastIndexOf('0x')))) return a.trimEnd() + '*' + b; // (0xF e is the number 0xFE; MV-C)
       if (/[\p{L}\p{N}_.°']/u.test(l) && /[\p{L}\p{N}_.]/u.test(f)) return a + ' ' + b;
       if (/[\p{L}_]/u.test(l) && f === '\\') return a + ' ' + b; // (x \t, not the name x\t)
       return a + b;

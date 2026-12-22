@@ -12,7 +12,7 @@ const path = require('node:path');
 const root = path.resolve(process.argv[2] || '.'), before = path.resolve(process.argv[3]);
 const N = Number(process.argv[4] || 100000), fmt = process.argv[6] || 'dot', lang = process.argv[7] || 'en';
 const { pageVm } = require(path.join(root, 'tests/lib/page-vm.cjs'));
-const hook = 'window.qa={normalizeExpr, engineForm, lex: typeof QalcCore !== "undefined" && QalcCore.lex ? QalcCore.lex : null};';
+const hook = 'window.qa={normalizeExpr, engineForm, lex: typeof QalcCore !== "undefined" && QalcCore.lex ? QalcCore.lex : null, forms: typeof QalcCore !== "undefined" && QalcCore.forms ? QalcCore.forms : null};';
 const LOCALE = { en: 'en-US', ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', ko: 'ko-KR', 'zh-TW': 'zh-TW', 'pt-BR': 'pt-BR', it: 'it-IT', id: 'id-ID' };
 const loc = LOCALE[lang] || lang + '-' + lang.toUpperCase();
 const A = pageVm(before, loc, fmt, lang, [], hook);
@@ -52,7 +52,20 @@ const GC1 = 'gcd and lcm of whole numbers left to the engine, or their value in 
 const g2 = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
 const worked = (t) => t.replace(/(gcd|lcm)\(\s*([−-]?\d+(?:\s*,\s*[−-]?\d+)+)\s*\)/g, (all, f, l) => { const n = l.split(',').map((x) => BigInt(x.trim().replace(/[−-]/, ''))); return String(f === 'gcd' ? n.reduce(g2) : n.reduce((a, b) => (a && b ? (a / g2(a, b)) * b : 0n))); }).replace(/\((\d+)\)/g, '$1');
 const gcdKept = (src, a, b) => /(?:gcd|lcm)\(/.test(src) && worked(a) === worked(b);
-const allowed = new Map(ALLOWED.map((a) => [a[0], 0]).concat([[K7, 0], [GC1, 0]])), bad = [];
+// ((2.2.1, D-119, D-120, fix/reading-calc-221) the forms read as textbooks do (ln²(x), √5e-2, 2e3², ln sin x, log2 8(5), 50%², sin^2 x): allowed
+// only when the version before, given the expression with those forms written out (QalcCore.forms.readForms of this version, tested in
+// core/test/forms.test.ts and asked of the engine in tests/reading), gives what this version gives
+const D119 = 'a form read as textbooks do (D-119, D-120, 2.2.1: QalcCore.forms.readForms)';
+const formsRead = (src, b) => {
+  if (!B.forms) return false;
+  try {
+    const n = A.normalizeExpr(src), H = B.lex.hideTexts(n), t = B.forms.readForms(H.text), f = A.engineForm(t);
+    if (t === H.text) return false;
+    const r = JSON.stringify([n, f && f.expr !== undefined ? H.back(f.expr) : f, f && f.error ? 'error' : '']);
+    return r === b || gcdKept(src, r, b);
+  } catch (e) { return false; }
+};
+const allowed = new Map(ALLOWED.map((a) => [a[0], 0]).concat([[K7, 0], [GC1, 0], [D119, 0]])), bad = [];
 let differ = 0, threwA = 0, threwB = 0;
 for (let i = 0; i < N; i++) {
   const src = gen(), a = read(A, src), b = read(B, src);
@@ -61,7 +74,7 @@ for (let i = 0; i < N; i++) {
   if (a === b) continue;
   differ++;
   const ok = ALLOWED.find((x) => x[1].test(src));
-  if (ok) allowed.set(ok[0], allowed.get(ok[0]) + 1); else if (textsKept(src, b)) allowed.set(K7, allowed.get(K7) + 1); else if (gcdKept(src, a, b)) allowed.set(GC1, allowed.get(GC1) + 1); else bad.push([src, a, b]);
+  if (ok) allowed.set(ok[0], allowed.get(ok[0]) + 1); else if (textsKept(src, b)) allowed.set(K7, allowed.get(K7) + 1); else if (gcdKept(src, a, b)) allowed.set(GC1, allowed.get(GC1) + 1); else if (formsRead(src, b)) allowed.set(D119, allowed.get(D119) + 1); else bad.push([src, a, b]);
 }
 console.log(JSON.stringify({ expressions: N, fmt, lang, differ, decided: Object.fromEntries(allowed), notDecided: bad.length, threwBefore: threwA, threwNow: threwB }));
 bad.sort((x, y) => x[0].length - y[0].length);
