@@ -678,6 +678,13 @@
   - 触る所：manual/、app/assets/manual/、docs/manual/ だけ。その後に handoff/integration/device-221.md（新）。page/app・core・bridge は触らない。
   - 書く前に、①〜⑥の動きをアプリのページで 1 つずつ確かめる。Giac が断る関数は、QCalc実装 の直しが integration に入ってから足す。
 
+## QCalc実装5
+
+- **（12-22 09:1x）始め：画面（ユーザーインターフェイス）の徹底見直し・レビュー・修正・改善（D-106、付録 E）。** 基点は integration/2.2.1 ab9aecb1。
+  - 枝：review/qcalc-impl5-ui（見つけたことと改善の案）、fix/ui-221（直しと CI の見張り）、feature/ui-221（改善）。
+  - 触る所：app/assets/style.css、app/assets/index.html、tests/ui の新しい試験と一覧、check.yml の仕事 1 つ（足すだけ）、ui-review/ui-221/、handoff/reviews/qcalc-impl5-ui.md、handoff/integration/fix-ui-221.md。
+  - page/app と道具のスクリプトを直すときは、直す前に部品の名前をここに書く。0070・0150 は読むだけ。
+
 ## オーナーへの質問（レビュー担当が聞いて、答えをここに書く）
 
 - （答え：オーナー 12-20 11:05「全て今回のリリースに組み込んでください」→ QCalc実装 がエンジンにも足した。fix/qrf-41-save-anywhere）（QCalc実装、12-20 10:0x）**QRF-41 のエンジン側**：ChatGPT の修正は「一時定義の 2 万文字の上限を、ページとブリッジ（bridge/qalc-engine.cc の cmd_calc）で統一する」。ページは直した（fix/qrf-41：:=、name = …、save(…) を #n を入れた後で確かめ、送らない）。エンジン（C++）の cmd_calc にも同じ上限を足しますか？ 足すと、エンジンを作り直して開発用サーバーと AAB に入れる（SAN-01 と同じ道）。足さなくても、ページが唯一の呼び手で、時間の上限（SAN-01）は calc にも効く。私の案：2.2.0 はページだけ、エンジンは次の版。
