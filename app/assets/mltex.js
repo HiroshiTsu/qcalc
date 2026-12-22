@@ -402,6 +402,9 @@
     // level (the operand of a function written without parentheses); termOnly: the same, for the body of ∑ and lim
     function seq(stop, one, factorsOnly, termOnly) {
       let out = '', n = 0;
+      // ((2.2.1, C7, the owner's decision of 12-22) what follows ÷ up to the next sign or space is the divisor, as in the field: 7÷2π is 7 ÷ (2π); it was (7 ÷ 2)π)
+      let div = -1, parts = 0;
+      const shut = () => { if (div >= 0 && parts > 1) out = out.slice(0, div) + paren(out.slice(div)); div = -1; parts = 0; };
       while (p < T.length) {
         const t = peek();
         if (stop && stop(t)) break;
@@ -410,11 +413,17 @@
         if (factorsOnly && t.t === 'cs' && Object.prototype.hasOwnProperty.call(OPS, t.v) && /^(times|cdot|div|ast)$/.test(t.v) && n > 0) break;
         // ((2.2.1, MV-5) the operand of a function without brackets ends at the next function: \sin x\cos x is sin(x)·cos(x); it was read sin(x·cos(x)))
         if (factorsOnly && !termOnly && t.t === 'cs' && Object.prototype.hasOwnProperty.call(FUNCS, t.v) && n > 0) break;
+        const isDiv = (t.t === 'cs' && t.v === 'div') || isCh(t, '÷'), sign = t.t === 'ch' ? /^[-+−]$/.test(t.v) && !parts : false;
+        const breaks = (t.t === 'ch' && /^[-+−*×·=<>,;&]$/.test(t.v)) || (t.t === 'cs' && (SPACE.has(t.v) || Object.prototype.hasOwnProperty.call(OPS, t.v)));
+        if (div >= 0 && breaks && !sign) shut();
         const a = atom();
         out = join(out, a);
+        if (div >= 0 && !sign && !isCh(t, '!') && !isCh(t, '%') && !isCs(t, '%')) parts++;
+        if (isDiv) { div = out.length; parts = 0; }
         n++;
         if (one) break;
       }
+      shut();
       return out;
     }
     // two pieces side by side: a space where they would run into one name or number (x y, 2 3), none otherwise
@@ -422,6 +431,8 @@
       if (!a) return b;
       if (!b) return a;
       const l = a[a.length - 1], f = b[0];
+      if (/\d/.test(l) && f === 'π') return a + b; // (2π÷2 π: a space in 2 π would make 2 π the divisor's too)
+      if ('0123456789abcdefABCDEF'.includes(f) && a.includes('0x') && isFinite(a.slice(a.lastIndexOf('0x')))) return a.trimEnd() + '*' + b; // (0xF e is the number 0xFE)
       if (/[\p{L}\p{N}_.°']/u.test(l) && /[\p{L}\p{N}_.]/u.test(f)) return a + ' ' + b;
       if (/[\p{L}_]/u.test(l) && f === '\\') return a + ' ' + b; // (x \t, not the name x\t)
       return a + b;

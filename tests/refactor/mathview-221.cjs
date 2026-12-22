@@ -43,7 +43,8 @@ test('MV02 the sign of an exponent takes no factor after it', () => same([
   ['10^-3 m', '10^(-3) m'], ['2^-x y', '2^(-x) y'], ['2^-2^2', '2^(-2^(2))'], ['-2 x', '-2 x'], ['3 × -2 x', '3*-2 x']
 ]));
 test('MV03 a number in another base and the groups of a number', () => {
-  same([['0xFF+1', '0xFF+1'], ['0x1E3', '0x1E3'], ['0b101', '0b101'], ['0o17', '0o17'], ['1 000 000/2', '((1 000 000)/(2))'], ['[1 200 300]', '[1, 200, 300]'], ['0 x', '0 x'], ['0b', '0 b']]);
+  same([['0xFF+1', '0xFF+1'], ['0x1E3', '0x1E3'], ['0b101', '0b101'], ['0o17', '0o17'], ['1 000 000/2', '((1 000 000)/(2))'], ['[1 200 300]', '[1, 200, 300]'], ['0 x', '0 x'], ['0b', '0 b'],
+    ['3/0xF e', '((3)/(0xFe))'], ['0xF e(2)', '0xFe(2)'], ['0b1 0+1', '0b10+1'], ['0xF exp(1)', '0xF*e^(1)'], ['ln 0xF e', 'ln(0xF) e']]);
   assert.equal(tex('1 000.5+1', { nf: { dec: '.', group: ',' } }), '1{\\char"2C}000.5 + 1');
 });
 test('MV04 the value at a point', () => {
@@ -61,6 +62,9 @@ test('MV07 what was right is drawn as before', () => {
   for (const [f, want] of [
     ['sum(k, 1, 3, k) × 2', '\\sum_{k=1}^{3} k \\times 2'], ['2 sum(k, 1, 3, k)', '2\\,\\sum_{k=1}^{3} k'], ['integrate(x, 0, 1) x', '\\int_{0}^{1} x\\,\\mathrm{d}x\\,x'],
     ['sin(x)^2', '\\sin\\left(x\\right)^{2}'], ['1/2x', '\\frac{1}{2x}'], ['1.5E-3', '1.5\\times 10^{-3}'], ['e^-x', 'e^{-x}']]) assert.equal(tex(f), want, f);
+});
+test('MV09 the power of a function before its argument, brackets or not', () => {
+  for (const [f, want] of [['sin^2 x', '\\sin\\left(x\\right)^{2}'], ['sin^2 30', '\\sin\\left(30\\right)^{2}'], ['sin^2 300', '\\sin\\left(300\\right)^{2}'], ['sin^n(1)', '\\sin\\left(1\\right)^{n}'], ['sin^-1 x', '\\sin^{-1}\\left(x\\right)'], ['cos^-2(x)', '\\cos\\left(x\\right)^{-2}'], ['sin^(x+1) 2', '\\sin\\left(2\\right)^{x + 1}']]) assert.equal(tex(f), want, f);
 });
 test('MV08 KaTeX draws them', () => {
   for (const f of ['exp(x)^2', 'exp(2)²', '2e3^2', 'diff(x^2)^2', 'sum(k, 1, 3, k)^2', '0xFF^2', '1 000 000/2']) katex.renderToString(tex(f), { throwOnError: true, strict: 'ignore' });

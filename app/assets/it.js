@@ -5798,10 +5798,10 @@
       return p ? (e) => Math.pow(fn(a(e)), p(e)) : (e) => fn(a(e));
     };
     // what follows a function without parentheses: its factors up to a space
-    const bare = () => { if (peek() === '-') { i++; const b = bare(); return (e) => -b(e); } let a = pow(true); while (!gap() && starts()) { const l = a, b = pow(); a = (e) => l(e) * b(e); } return a; };
+    const bare = () => { if (peek() === '-') { i++; const b = bare(); return (e) => -b(e); } let a = pow(true); while (!gap() && starts()) { const l = a, b = pow(true); a = (e) => l(e) * b(e); } return a; };
     // a power, from the right; its exponent may have a sign
-    const pow = (tight) => { let a = prim(); const q = sup(); if (q !== null) { const l = a; a = (e) => Math.pow(l(e), q); } const g = i; if ((tight && gap()) || peek() !== '^') { i = g; return a; } i++; const b = expo(); return (e) => Math.pow(a(e), b(e)); };
-    const expo = () => { const c = peek(); if (c === '-' || c === '+') { i++; const b = expo(); return c === '-' ? (e) => -b(e) : b; } return pow(); };
+    const pow = (tight) => { let a = prim(); const q = sup(); if (q !== null) { const l = a; a = (e) => Math.pow(l(e), q); } const g = i; if ((tight && gap()) || peek() !== '^') { i = g; return a; } i++; const b = expo(tight); return (e) => Math.pow(a(e), b(e)); };
+    const expo = (tight) => { const c = peek(); if (c === '-' || c === '+') { i++; const b = expo(tight); return c === '-' ? (e) => -b(e) : b; } return pow(tight); };
     // (wide: the product just read has a space between two of its factors: 2 x/3 x is (2 x)/(3 x))
     let wide = false;
     const side = (tight) => { let w = false, a = pow(); while (!(tight && gap())) { const g = gap(); if (!starts()) break; if (g) w = true; const l = a, b = pow(); a = (e) => l(e) * b(e); } wide = w; return a; };
