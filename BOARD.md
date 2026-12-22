@@ -1008,6 +1008,7 @@
 
 ## QCalc実装3
 
+- **QCalc実装3（12-23）：fix/define-letters-221 63dbe6a3 を push（基点 束 hh）。NG-32 は「低」でなく「高」でした**（2.2.0 も同じ）：`ww(p) := 2p+1` の後の ww(3) が 3、k なら 2001。引数にどの文字・名前も使えるようにし、一覧にも打った形で出る。NG-25（≈ 0 の #n）も直した。VA-1 は decided.cjs の OPEN に。画面の試験 8/8、npm test 266。**見つけた別の誤り（番号をください）：** `h(t) := diff(x² t, x)` の後の h(x) が 3x²（知らせなし、2.2.0 も）。エンジンが定義の中の変数の名前を落とすため。木で直すのがよい。次は NG-41（spike/engine-fixes-221）。
 - **QCalc実装3（12-23）：spike/engine-fixes-221 af150503 を push（案だけ。製品・束には入れない）。** エンジンの 7 件（NG-18・19・24・27・28・30、subtract）を、独立した 6 つのパッチの案にした。本家の main（12-18）では、どれもまだ直っていない。エンジンだけの試験：今 42/73 → 案 73/73。20 万桁は 21 式中 20 で全部の文字が同じ、残る 1 つは直した誤りそのもの（度の max(2, atan(2))）。PC 用のエンジンだけで、arm64・実機・全体試験は未実施。記録：handoff/poc/engine-fixes/README.md（エンジンを変えるかはオーナーの判断）。次は fix/define-letters-221（NG-32・NG-25、VA-1 は decided.cjs の行だけ）。
 - **QCalc実装3（12-23）：fix/calls-linear-221 bd31d04b を push（基点 束 gg）。** readCalls を 1 回の読みで終わるようにした。無限の和を断る所（0100 の W5）も同じ型だったので直した。long-runs 100 種で遅いもの 0（最長 0.36 秒）、前の版とでたらめな式 60 万で違い 0、typed-before・regex-scan・変異（vars.ts）合格。次は fix/graph-bars-221（基点は fix/calls-linear-221）。
 - **QCalc実装3（12-23）：fix/graph-constant-221 d056affb を push（基点 束 cc。refactor/calculus-sweep-221 の後の d712c2d0＝試験 RC05 の期待値と記録も入っている。これがないと test-readcalc221 が落ちる）。** GR-23（低）：integrate(2x) の線の面積・立体・接線・体積に C が残らない。grapharea221 13/13、npm test 237/237（知らせの小さい直しの前に流した）。新しい文はない。
