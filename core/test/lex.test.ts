@@ -3,7 +3,7 @@
 // build of refactor/k9-engine-table-221) with preview: its "parsed" text shows a text in quotes as "…" or '…'.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName } from '../src/lex.ts';
+import { scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint } from '../src/lex.ts';
 
 const kinds = (s: string): string => scan(s).filter((k) => k.k !== 'space').map((k) => k.k + ':' + s.slice(k.a, k.b)).join(' ');
 
@@ -163,4 +163,10 @@ test('lineUses: the core reading and the engine kept with the line, together; hi
 
 test('putName: a letter wherever it stands alone (GR-16: A(s) of a cross section)', () => {
   for (const [t, want] of [['2s', '2#'], ['3s²', '3#²'], ['s(4 − s)', '#(4 − #)'], ['πs', 'π#'], ['sin(2s)', 'sin(2#)'], ['1.5s/2', '1.5#/2'], ['s^2', '#^2'], ['as + s2 + sin(1)', 'as + s2 + sin(1)'], ['"s" + s', '"s" + #'], ['', '']]) assert.equal(putName(t!, 's', '#'), want);
+});
+test('the point of an answer in base 11 to 36: before a digit that is a letter, after digits; as in answer.test AN6 (the mutants of this file are tried with this file)', () => {
+  const at = (t: string, base = true): boolean => basePoint(t, t.indexOf('.'), base);
+  for (const t of ['0.A972', '4.B', 'B.A', '1A.B3']) assert.equal(at(t), true, t);
+  for (const t of ['A.1', '1.5', '4.', 'x.A']) assert.equal(at(t), false, t);
+  assert.equal(at('B.A', false), false); assert.equal(at('4.B', false), true);
 });
