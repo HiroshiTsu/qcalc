@@ -30,6 +30,7 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 
 ## new-2-2-1 | Novedades de la 2.2.1
 QCalc 2.2.1 empieza en grados en un teléfono nuevo y usa el valor exacto aunque el resultado se muestre redondeado.
+- **Se lee como en los libros de texto**: `sin^2 x` es (sin x)², `ln²(x)` es (ln x)², `√5e-2` es √0,05 y `50%²` es 1/4. Las versiones anteriores podían leerlo de otra forma y dar un resultado erróneo. `2 gcd(12, 8)`, que daba 24, ahora da 8. Los resultados de versiones anteriores siguen igual en el historial: vuelve a calcular los importantes ([Cómo se leen las expresiones](#reading)).
 - **Grados desde el principio**: en un teléfono donde se usa QCalc por primera vez, la unidad de ángulo son los grados (DEG). Un teléfono con ajustes o historial anteriores conserva su unidad. En radianes, una línea bajo el resultado lo avisa cuando se calcula `sin(30)` y similares ([Escribir una expresión](#typing)).
 - **Abrir como calculadora**: puedes elegir QCalc para la tecla de calculadora de un teclado externo y para «abrir la calculadora» en otra app ([Widget, mosaico y accesos directos](#widget)).
 - **M+ y M−** suman y restan el valor exacto, también cuando el resultado se muestra redondeado ([Teclas de memoria (M+ M− MR MC)](#memory-keys)).
@@ -227,6 +228,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :what: Cuando las calculadoras leen una expresión de formas distintas, QCalc sigue las reglas de abajo. Cómo se leyó aparece en pequeño sobre el campo (como la lee el motor de cálculo) y debajo del resultado.
 - **log**: `log(x)` sin base es el logaritmo natural ln, como en los libros de bachillerato y de universidad. El logaritmo decimal es la tecla log₁₀ de la página de funciones, `lg(x)` o `log₁₀(x)`; el logaritmo en base 2 es `lb(x)` o `log₂ x`. lb después de un número es la libra: `5 lb to kg`.
 - **Una división y una multiplicación sin signo**: `6 ÷ 2(1 + 2)` es 1, leído como 6 ÷ (2(1 + 2)): la multiplicación sin signo entre un número y un paréntesis va primero, y un aviso lo dice. Solo cuando la división se escribe sin espacios y la sigue un espacio, como en `6÷2 (1+2)`, se calcula de izquierda a derecha: (6 ÷ 2) × (1 + 2) = 9; con espacios alrededor de ÷, `6 ÷ 2 (1 + 2)` vuelve a ser 1. Del mismo modo, `1/2π` es 1/(2π), `1/2 π` es π/2 y `1 / 2 π` es 1/(2π). Los paréntesis lo dejan claro.
+- **Potencias de una función, de un número con exponente y de un porcentaje**: `sin^2 x` y `sin²(x)` son (sin x)², y `ln²(x)` es (ln x)²; en grados, `sin^2 30` = 1/4. Solo `sin^-1 x` es la función inversa, arcsin x. Con la potencia al final, `sin x^2` es sin(x²). `√5e-2` es √(5 × 10⁻²) = √0,05, `2e3²` es (2 × 10³)² = 4 × 10⁶ y `50%²` es (50 %)² = 1/4.
 - **Letras griegas minúsculas**: todas salvo π (α, β, γ, θ, σ, φ…) son letras (incógnitas): `α + β`, `sin(θ)`. Las constantes se escriben por su nombre o se eligen en la lista de constantes: la constante de estructura fina `fine_structure`, el número áureo `golden`, la constante de Euler `euler`, la constante de Stefan-Boltzmann `stefan`. Tras `α = 0.5`, α vale 0.5. Las unidades quedan como están: Ω, y μ delante de una unidad (μm, μs). Σ y Π también. Antes de un paréntesis, una letra es la letra por el paréntesis: `θ(x)` es θ × (x), `σ(12)` es 12σ; la función escalón de Heaviside, la delta de Dirac y la función φ de Euler tienen sus nombres: `heaviside(x)`, `dirac(x)` y `totient(n)`. Solo `ζ(s)`, `ψ(x)`, `β(a, b)` y `Γ(x)` se calculan como funciones: `zeta`, `digamma`, `beta` y `gamma`. Debajo del resultado se indica cómo se leyó cada una.
 - **0⁰**: no se calcula. 0⁰ no tiene un valor fijo: el a⁰ = 1 de los libros vale para a ≠ 0, y algunas reglas, como en el teorema del binomio, acuerdan tomarlo como 1.
 - **¬**: delante de un paréntesis con una comparación o con lógica, es el «no» lógico: `¬(1 > 2)` = 1 (verdadero). Delante de un número invierte los bits: `¬5` = −6. Con letras (`¬p ∨ q`) lo calcula la herramienta de lógica.
@@ -459,6 +461,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 | Escribe | Significa |
 | `sqrt(x)`, `√x` | Raíz cuadrada |
 | `x^2` | Potencia |
+| `sin^2 x`, `sin²(x)` | (sin x)² |
 | `5 km to mi` | Convertir una unidad |
 | `100 USD to EUR` | Convertir una moneda (con los tipos de cambio) |
 | `solve(x^2 − 5x + 6 = 0)` | Resolver una ecuación |
