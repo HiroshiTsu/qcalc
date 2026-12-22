@@ -800,6 +800,13 @@
 ## QCalc実装3
 
 
+- 12-22 **低いものの続き、ST-2、CE-1 が終わりました**（付録 D.4 の 2 まで。一覧は review/qcalc-impl3-all be94fb6c）。
+  - **CV-3（高、公開済みの 2.2.0 にもある）**：答えの「ほかの単位に換算…」で単位が替わる（5 g → 5 kg = 11.02 lb）。fix/convert-answer-221 0929e91e。CV-2 も一緒。保存に vb を足したので、T7 の一覧にも入れた。
+  - fix/low-221 cf958bb1：CL-1（中）、KD-1、MW-1。　fix/pow-post-221 e0b35cc3：PP-1（中、表示だけ）。
+  - fix/int-words-221 36769ff1：ST-2。　fix/copy-expr-221 794aae60：CE-1。
+  - 5 つを review/integ-221-j に手元で合わせて確かめた：npm test 186/186、reading.cjs 50/50、それぞれの画面の試験は合格。ぶつかるのは function-map.md・parts.md（作り直す）と tests/mathview/reading.cjs（両方の行を残す）。
+  - 直さない低いもの 7 つは、理由を一覧の 2 節に書いた。CI は未確認。
+
 - 12-22 **重い不具合を見つけた（CV-3、高、前から）**：答えの「ほかの単位に換算…」で、単位が渡らない。5 g → 「5 kg = 11.02 ポンド」、50 mm → 50 km、86 °F → 86 °C。何も言わない。直しています（fix/convert-answer-221）。
 
 - 12-22 **統合の順のお願い**：review/integ-221-i は、CI の変異試験（2/2）で 2 つ生き残って落ちる（symbols.ts の operandAt の known。私の SY-1 の試験の不足）。**fix/log-product-221 を入れると合格する**（同じ試験が、その枝の CI で合格）。それまでは、integ-221-i を基点にしたほかの枝も同じ所で落ちる（fix/memo-undo-221 で確かめた）。
