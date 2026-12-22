@@ -2,6 +2,7 @@
 # The tools of the full test on a GitHub-hosted Ubuntu runner (ci/full-test, D-050). Nothing here goes into the app.
 #
 #   bash tests/ci/setup.sh            install (needs sudo: the runner has it)
+#   GROUP=sanitize bash tests/ci/setup.sh   also what the build with the sanitizers needs (tests/sanitize/build.sh)
 #   bash tests/ci/setup.sh --check    install nothing, only say what is there and what is missing (a local run)
 #
 # What: from Ubuntu's own archive (apt): Java 21 (the tests of the saved state compile Java), /usr/bin/time, the CJK fonts (the pages
@@ -19,6 +20,7 @@ VENV=${QCALC_CI_VENV:-$HOME/qcalc-ci-venv}
 PKGS=(openjdk-21-jdk-headless time fonts-noto-cjk fonts-inter python3-venv)
 FONT_RULE=56-qcalc-ci-inter.conf
 case "$ARCH" in aarch64|arm64) ;; *) PKGS+=(qemu-user-static) ;; esac
+if [ "${GROUP:-}" = sanitize ]; then PKGS+=(g++ make m4 patch xz-utils autoconf automake libtool pkg-config intltool gettext autopoint); fi
 
 if [ -d "$ROOT/tests/ci/node_modules" ]; then export NODE_PATH="$ROOT/tests/ci/node_modules${NODE_PATH:+:$NODE_PATH}"; fi
 if [ -x "$VENV/bin/python3" ]; then export PATH="$VENV/bin:$PATH"; fi

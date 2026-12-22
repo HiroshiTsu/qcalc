@@ -1,6 +1,6 @@
 # 全体試験を GitHub Actions で流す（ci/full-test、D-050）
 
-公開の前の全体試験（tests/server/run_all.py の全部の job、今は 185）を、Claude のクレジットを使わず GitHub の計算機で流すための仕組み。
+公開の前の全体試験（tests/server/run_all.py の全部の job、2.2.1 で 269）を、Claude のクレジットを使わず GitHub の計算機で流すための仕組み。
 始めるのは手だけ（Actions → full-test → Run workflow）。Actions を有効にするのはオーナーと一緒に行う。
 
 **手で始める workflow は、既定のブランチ（main）にファイルがないと「Run workflow」のボタンが出ない**（GitHub の決まり）。main に .github/workflows/full-test.yml があれば、ボタンで流すブランチ（integration/… や release/…）を選べ、そのブランチの full-test.yml と tests/ci/ が使われる。main に入れるのはオーナーの承認が要る（D-048 の形）。流すブランチには ci/full-test の中身（tests/ci/、tests/server/ の直し）も入っている必要がある。
@@ -9,7 +9,7 @@
 
 | job | 何をするか | runner |
 |---|---|---|
-| plan | tests/ci/plan.py が run_all.py の job を数え、段階の試験を 1 つのグループ（phase）、画面の試験を N のグループ（ui-1〜ui-N）に分ける。分け方は前の全体試験の秒（timings.tsv）で、長いものから、合計のいちばん少ないグループへ。同じ木と N なら、いつも同じ分け方 | ubuntu-24.04 |
+| plan | tests/ci/plan.py が run_all.py の job を数え、段階の試験を 1 つのグループ（phase）、エンジンの長い試験を engine、サニタイザーを sanitize（2.2.1）、画面の試験を N のグループ（ui-1〜ui-N）に分ける。分け方は前の全体試験の秒（timings.tsv）で、長いものから、合計のいちばん少ないグループへ。同じ木と N なら、いつも同じ分け方 | ubuntu-24.04 |
 | test（matrix） | グループごとに 1 つの runner。setup.sh で道具を入れ、run-group.sh で試験用のサーバーを起動し、run_all.py --names でそのグループの job だけを流す。結果（summary.tsv、logs/、env.txt ほか）を artifact に残す。1 job の上限は 350 分（GitHub の上限 6 時間の内） | 既定は ubuntu-24.04-arm（arm64） |
 | summary | 全部のグループの結果を merge.py で 1 つの表にし、実行の要約（Summary）に出す。計画の job が結果にないものは「未実施」。項目が 0 で、ログに SKIP の行がある引退した試験（test-news122、test-news200）は「対象外」（合格に数えず、理由と一緒に別の表）。終了コードは、全部の job が流れて全部合格（または対象外）したときだけ 0 | ubuntu-24.04 |
 
@@ -36,7 +36,8 @@ PC で Playwright の Chromium が別の場所にあるときは PLAYWRIGHT_BROW
 | 試験 | 理由 | 扱い |
 |---|---|---|
 | AU-audit（handoff/integration/audit.cjs） | 比べる 3 つの木（a4a20f2、442dc9a、直した木）を書き出したフォルダを --audit で渡す必要がある。2.1.0 の全体試験でも流していない | 計画に入らない（run_all.py は --audit がないと作らない）。必要なら木を用意する手順を足す |
-| 開発用 800 問（spike/cas-eval） | run_all.py の外。問題と道具は spike/cas-eval にあり、採点は PC の SymPy・mpmath（D-014：試験の答え合わせだけ） | 全体試験の外。別の workflow にするかは指示役・オーナーが決める |
+| 開発用 800 問の採点（tests/eval800/grade.py） | SymPy が要る（D-014：手元の答え合わせだけ） | 800 問と 2.2.0 の 3 問を流すのは engine の EN-eval800（2.2.1）。採点済みの答え（tests/eval800/answers.tsv）と比べる。違う答えが出たら不合格にし、手元で採点して表を書き直す |
+| Giac のサニタイザー（tests/sanitize/run-giac.sh） | 合格・不合格を機械で決められない。Giac 自身のヘッダー（gen.h）の「位置がそろっていない読み書き」が前から出るので、前の版の報告と人が比べる | 手元で流す。結果は handoff/integration/fix-full-test-ci-221.md。Giac の .so か bridge/giac-engine.cc が変わったら流し直す |
 | 評価用の非公開の 200 問 | 非公開（GitHub に置かない） | 入れない |
 | 実機の試験（tests/phase3/device.md、tests/phase4/device.md、SH-M26） | 電話が要る | 公開の前にオーナーが行う |
 | run_all.py に入っていない Node・Python の試験：tests/review6/check6-strict.cjs、tests/stats/quantile-check.cjs、tests/it-review/graph.cjs・num.cjs、tests/refactor/math3d.cjs、tests/mathlive、tests/mathview、tests/cas-rules、tests/ans-precision | 全体試験の定義（run_all.py）に入っていない。runner では流せるはず（Node と Python だけ） | 全体試験に足すかは指示役が決める（足すなら run_all.py の phase の一覧に 1 行ずつ） |
@@ -59,10 +60,25 @@ full-test #1（run 49474557042、d2bdeef、ubuntu-24.04-arm）は 11 分 37 秒�
 
 成果物（artifact）は、この作業環境からは取れない（GitHub の保存先がこの環境の網の許可にない）。#1 の調べは、job のログ（API）と、手元で runner の字体・Java・時間帯をまねた再現で行った。
 
+## 2.2.1 で足したグループ（fix/full-test-ci-221）
+
+| グループ | job | 何を見るか |
+|---|---|---|
+| engine | EN-engine-defs | 定義と、答えの時間の上限（tests/phase1/engine-defs.py） |
+| engine | EN-giac-store | Giac の全部の関数を 6 つの形で。何も残さない、断る表、ファイルを触らない |
+| engine | EN-giac-order | 同じ依頼を後ろから流し、前からの答えと比べる |
+| engine | EN-eval800 | 開発用の 800 問と 3 問を画面で解き、採点済みの答えと比べる |
+| screens | UI-test-uiaudit221 | 画面の決まり（はみ出し・48 px・色など）を、CI の ui と同じ条件（Giac なし、1 本だけ）で数える。Giac があると画面が 4 つ増え、上限の数が決めていないので落ちる |
+| sanitize | SA-qalc-engine | 計算エンジンを ASan・UBSan 付きで一から作って流す。**いつも x64 の runner**（作り方が x86-64 用）。約 1 時間 |
+
+- 画面のグループに test-i3-lastwins を足した（わざと遅くしたエンジンのサーバーを、そのグループだけ起動する）。
+- Giac のサーバーを GIAC_BASE でも渡す。前は渡しておらず、test-i1-noeffects の I1-E5、test-giacrefused221、test-giactext221 が、流れても中身を飛ばしていた。
+- engine と sanitize だけを手元で流す：`bash tests/ci/run-group.sh engine /tmp/ci/engine`、`QCALC_ASAN_DIR=<前に作ったフォルダ> bash tests/ci/run-group.sh sanitize /tmp/ci/san`。
+
 ## ファイル
 
 - .github/workflows/full-test.yml：手で始める workflow（check.yml とは別）。
-- tests/ci/plan.py：job の一覧とグループ。tests/ci/timings.tsv：2.1.0 の全体試験の秒（分け方にだけ使う）。
+- tests/ci/plan.py：job の一覧とグループ。tests/ci/timings.tsv：job ごとの秒（分け方にだけ使う。2.2.1 の版は PC のエンジンで 2 本ずつ流したもの）。
 - tests/ci/setup.sh：runner の道具（--check で確かめるだけ）。tests/ci/package.json・package-lock.json：Playwright 1.63.0。tests/ci/requirements.txt：mpmath 1.3.0（ハッシュ）。
 - tests/ci/run-group.sh：1 つのグループを流す（Java 21 を先頭にする。env.txt に Java と字体）。tests/ci/merge.py：1 つの表と終了コード。tests/ci/test-merge.py：merge.py の試験（10 の場合。plan の job で流す）。
 - tests/ci/fontconfig/56-qcalc-ci-inter.conf：ページの system-ui と sans-serif を Inter にする規則（setup.sh が runner の /etc/fonts/conf.d に置く。番号の 56 に意味がある：ファイルの中の説明）。
