@@ -487,7 +487,7 @@
     // ((2.2.0, D-053) montecarlo: its ± is the spread of a random sample (a new one at each =), not digits lost: more digits never make
     // it smaller, and the answer was "could not calculate exactly". Shown as the engine gives it, 0.3416±0.0096)
     if (/(^|[^\p{L}\p{N}_])montecarlo\s*\(/u.test(String(expr || ''))) return '';
-    const o = opts || engineOpts(), prec = Number(o.precision) || curPrecision(), t = String(r.result);
+    const o = opts || engineOpts.shown(), prec = Number(o.precision) || curPrecision(), t = String(r.result);
     if (t.indexOf('±') >= 0) return pmRight(t) >= prec ? 'settle' : 'interval';
     if (!r.approx || !casShownPlain(o) || !LOSS_FN.test(String(expr || '')) || NUM_APPROXED(r)) return '';
     const last = t.split(/ [=≈] /).pop().replace(/[\s\u202f\u2009]/g, '');
@@ -521,7 +521,7 @@
   async function settleLoss(r, expr, opts, limitMs, stopped) {
     const kind = lossKind(r, expr, opts);
     if (!kind) return r;
-    const o = opts || engineOpts(), prec = Number(o.precision) || curPrecision(), t0 = clock.now();
+    const o = opts || engineOpts.shown(), prec = Number(o.precision) || curPrecision(), t0 = clock.now();
     if (kind === 'settle') return Object.assign({}, r, { result: settlePM(String(r.result)), approx: true, lossDone: true });
     // ((R3, 2.2.0) the loop moved as it was to the core: QalcCore.engine.raiseDigits (4 × P + 20 at a time, at most 3 times, within the
     // time), with the engine given to it. (≈ 0 again: with "Always approximate" an exact 0 is ≈ 0 too (∫₀^{2π} sin x dx), and 0 with 80
@@ -712,7 +712,7 @@
   // "0000 1010", read as 1010, and √2 with 1 decimal place was 1.4. x: { ask: the expression ('': not asked), base: that of the text shown (that of
   // the settings when left out), rounded: the text shown is not the whole value, opts }
   async function askExact(x) {
-    const now = engineOpts(), r = x.ask ? await lineAgain(x.ask, engineOpts.value({ fraction: 'auto' }, x.opts || {}), 4000) : null;
+    const now = engineOpts.shown(), r = x.ask ? await lineAgain(x.ask, engineOpts.value({ fraction: 'auto' }, x.opts || {}), 4000) : null;
     const input = r && r.ok && !r.timeout && !r.deferred && typeof r.input === 'string' && !hasAns(r.input) ? r.input : '';
     return { input, asked: true, base: x.base || now.base, rounded: !!x.rounded, exact: !!input && !approxDecimal(input, r.approx), dec: !!approxDecimal(input, true) };
   }
