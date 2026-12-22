@@ -3,7 +3,7 @@
  * (2.2.0, refactor/parts-qc, D-056 【３】; design-review-20261214 #1: plain scripts and one namespace QC, as math3d.js). Moved as they
  * were from app.js (page/app/0440-everyday-calculations.js): they use nothing of the page's function, only BigInt. The page's function
  * takes them back under the same names (page/app/0020-helpers.js, the top of start()). No JavaScript Number for a value here.
- * QC.text (2.2.1): a function of texts that most parts use, moved in the same way. */
+ * QC.text (2.2.1) and QC.fn (2.3.0): functions that most parts use, moved in the same way. */
 (function () {
   const QC = window.QC = window.QC || {};
   // ((2.1.0, fix/margin-line, R5-01) exact decimals for the comparisons of the tools: sums, products and comparisons of { m, e } with
@@ -33,6 +33,12 @@
   // ((2.2.1, the parts' "cross" of core/tools/parts.mjs) moved as it was from page/app/0070-history.js: the beginning of a long text, for titles and
   // announcements
   function clip(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n) + '…' : t; }
+  // ((2.3.0, feature/ui-230, the parts' "cross") moved as they were from page/app/0020-helpers.js: the last call of several, ms after it; and
+  // a value from a table whose keys come from outside (names of functions, variables, units): never something inherited from
+  // Object.prototype (a user variable may be called "constructor")
+  function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+  const own = (table, key) => (Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined);
   QC.text = Object.freeze({ clip });
+  QC.fn = Object.freeze({ debounce, own });
   QC.num = Object.freeze({ decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
 })();

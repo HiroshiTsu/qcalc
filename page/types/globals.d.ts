@@ -20,6 +20,7 @@ declare const QalcCore: {
 type QcDec = { m: bigint; e: number };
 declare const QC: {
   text: { clip(t: unknown, n: number): string };
+  fn: { debounce(fn: (...a: any[]) => any, ms: number): (...a: any[]) => void; own(table: any, key: any): any };
   num: {
     decAlign(a: QcDec, b: QcDec): [bigint, bigint, number];
     decAdd(...xs: QcDec[]): QcDec;
