@@ -181,13 +181,15 @@ test('RF33 a factorial of a value that is not whole goes to gamma whatever makes
   for (const [s, want] of [['min(0.5, 2)!', 'gamma((min(0.5, 2)) + 1)'], ['5 min(0.5, 2)! + 1', '5 gamma((min(0.5, 2)) + 1) + 1'], ['max(1/2; 0.1)!', 'gamma((max(1/2; 0.1)) + 1)'], ['li(5)!', 'gamma((li(5)) + 1)'],
     ['(1/2)!', 'gamma((1/2) + 1)'], ['(7 ÷ 2)!', 'gamma((7 ÷ 2) + 1)'], ['sin(1)!', 'gamma((sin(1)) + 1)'], ['0.5 !', 'gamma(0.5 + 1)'], ['(0.5) !', 'gamma((0.5) + 1)'], ['√2!', 'gamma((√2) + 1)'], ['π!', 'gamma(π + 1)'], ['2e!', '2gamma(e + 1)'],
     ['ln √2!', 'gamma((ln √2) + 1)'], ['√ln(2)!', 'gamma((√ln(2)) + 1)'], ['ln 2(1/2)!', 'gamma((ln 2(1/2)) + 1)'], ['cos²√2!', 'gamma((cos²√2) + 1)'], ['ln log(3)!', 'gamma((ln log(3)) + 1)'], ['ln log (3)!', 'gamma((ln log (3)) + 1)'], ['sin(2)(1/2)!', 'sin(2)gamma((1/2) + 1)'],
-    ['xsin(0.5)!', 'xgamma((sin(0.5)) + 1)'], ['9 mod (1/4)!', '9 mod gamma((1/4) + 1)'], ['mod(9, 0.5)!', 'gamma((mod(9, 0.5)) + 1)'], ['9 xor 0.5!', '9 xor gamma(0.5 + 1)'], ['2^(1/2)!', '2^gamma((1/2) + 1)'], ['sin0.5!', 'gamma((sin0.5) + 1)']] as const)
+    ['xsin(0.5)!', 'xgamma((sin(0.5)) + 1)'], ['9 mod (1/4)!', '9 mod gamma((1/4) + 1)'], ['mod(9, 0.5)!', 'gamma((mod(9, 0.5)) + 1)'], ['9 xor 0.5!', '9 xor gamma(0.5 + 1)'], ['2^(1/2)!', '2^gamma((1/2) + 1)'], ['sin0.5!', 'gamma((sin0.5) + 1)'], ['(1/0)!', 'gamma((1/0) + 1)'],
+    ['gamma 0.5!', 'gamma((gamma 0.5) + 1)'], ['max0.5!', 'max(gamma(0.5 + 1))'], ['min 0.5!', 'min gamma(0.5 + 1)'], ['arcsec 0.5!', 'arcsec gamma(0.5 + 1)'], ['mod 0.5!', 'mod gamma(0.5 + 1)'], ['√√!', '√√!'], ['sin(0.5', 'sin(0.5'],
+    ['(0.5' + '+1'.repeat(497) + '0)!', 'gamma((0.5' + '+1'.repeat(497) + '0) + 1)'], ['(0.5' + '+1'.repeat(498) + ')!', '(0.5' + '+1'.repeat(498) + ')!']] as const)
     assert.equal(gammas(s), want, s);
   // (whole for sure, or not a number: the engine reads these well, and has all the digits of a large one)
-  for (const s of ['(6/2)!', '(6 ÷ 3) !', '3000!', 'gcd(4, 6)!', 'floor(5)!', '(x/2)!', 'sin(x)!', '(3 m)!', 'min(x, 2)!', '2 min!', 'x!!', '(1/2)!!', '(1/2)!=1', '3 !']) assert.equal(gammas(s), s, s);
+  for (const s of ['(6/2)!', '(6/1)!', 'sin(0.5)!=1', 'sin(0.5)!!', '(6 ÷ 3) !', '3000!', 'gcd(4, 6)!', 'floor(5)!', '(x/2)!', 'sin(x)!', '(3 m)!', 'min(x, 2)!', '2 min!', 'x!!', '(1/2)!!', '(1/2)!=1', '3 !']) assert.equal(gammas(s), s, s);
   useDefined(() => ['h', 'q', 'n'], (n) => n === 'h', (n) => n === 'n');
   try {
-    for (const [s, want] of [['h(0.5)!', 'gamma((h(0.5)) + 1)'], ['h(3)!', 'gamma((h(3)) + 1)'], ['2h(1/2)! + 1', '2gamma((h(1/2)) + 1) + 1'], ['q!', 'gamma(q + 1)'], ['q !', 'gamma(q + 1)'], ['(q + 1)!', 'gamma((q + 1) + 1)'], ['n!', 'n!'], ['(n + 1)!', '(n + 1)!'], ['\\q!', '\\q!']] as const)
+    for (const [s, want] of [['h(0.5)!', 'gamma((h(0.5)) + 1)'], ['h(3)!', 'gamma((h(3)) + 1)'], ['2h(1/2)! + 1', '2gamma((h(1/2)) + 1) + 1'], ['q!', 'gamma(q + 1)'], ['q !', 'gamma(q + 1)'], ['(q + 1)!', 'gamma((q + 1) + 1)'], ['n!', 'n!'], ['(y + 0.5)!', '(y + 0.5)!'], ['q!=1', 'q!=1'], ['q!!', 'q!!'], ['(n + 1)!', '(n + 1)!'], ['\\q!', '\\q!']] as const)
       assert.equal(gammas(s), want, s);
   } finally { useDefined(null); }
 });

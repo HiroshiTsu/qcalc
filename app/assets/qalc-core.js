@@ -1099,32 +1099,19 @@ function hasTopComma(s, i, j) {
 }
 const RUN_SPACE = /[ \u00a0]*/y, RUN_NUM = /(?:\d{1,3}(?:[ \u00a0\u202f\u2009]\d{3})+(?!\d)(?:\.\d*)?|\d*\.\d{3}(?:[ \u00a0\u202f\u2009]\d{3})*[ \u00a0\u202f\u2009]\d{1,3}(?!\d)|[\d.]+)(?:[eE][+\-−]?\d+)?/y, RUN_NAME = /(?:(?![⁰¹²³⁴⁵⁶⁷⁸⁹])[\p{L}\p{N}_])+/uy, RUN_SUB = /[₀-₉]*/y;
 const runEnd = (re, s, i) => { re.lastIndex = i; return re.test(s) ? re.lastIndex : i; };
-const NAME_CHARS = 64;
-let runOf = '', runFrom = 0, runTo = 0;
-function nameEnd(s, i) {
-    let at = i;
-    for (;;) {
-        if (runOf === s && at >= runFrom && at < runTo) {
-            at = runTo;
-            break;
-        }
-        const part = s.slice(at, at + NAME_CHARS), n = runEnd(RUN_NAME, part, 0);
-        if (n === 0)
-            break;
-        at += n;
-        if (n < part.length) {
-            if (runOf === s && at >= runFrom && at < runTo)
-                continue;
-            break;
-        }
-    }
-    if (at !== i) {
-        runOf = s;
-        runFrom = i;
-        runTo = at;
-    }
-    return at;
+function runsOf(before, on) {
+    let of = '', run = [0, 0];
+    return (s, i) => {
+        if (of === s && i >= run[0] && i <= run[1])
+            return run;
+        let a = i;
+        while (before.test(s.charAt(a - 1)))
+            a--;
+        of = s;
+        return (run = [a, runEnd(on, s, i)]);
+    };
 }
+const nameRun = runsOf(/[\p{L}\p{Nd}_]/u, RUN_NAME);
 function operandAt(s, i, close, known) {
     const a = runEnd(RUN_SPACE, s, i), end = rootEnd(s, runEnd(RUN_SIGN, s, a), close, known);
     if (end === -1)
@@ -1261,7 +1248,7 @@ function operandOnly(s, a, close) {
         const b = barAt(s, a);
         return b === -1 ? null : [a, b + 1];
     }
-    const b = s.charAt(a) === '\\' ? a + 1 : a, w = nameEnd(s, b);
+    const b = s.charAt(a) === '\\' ? a + 1 : a, w = nameRun(s, b)[1];
     if (w === b)
         return null;
     if (s.charAt(w) !== '(')
@@ -1411,23 +1398,15 @@ function kept(src, defined) {
     const def = /^\s*([α-ορ-ωϕϑϵϱ])\s*(?::=|=(?!=))/u.exec(src), defAt = def ? def[0].indexOf(def[1]) : -1;
     return (c, i) => names.has(c) || i === defAt;
 }
-const NCR_BOUND = /[\s+\-−×÷*/()[\]{}]/, NCR_RUN = /[^\s+\-−×÷*/()[\]{}]*/y;
+const NCR_RUN = /[^\s+\-−×÷*/()[\]{}]*/y;
+const ncrRun = runsOf(/[^\s+\-−×÷*/()[\]{}]/, NCR_RUN);
 function ncrsOf(s) {
     const out = [];
-    let from = 0, till = 0, end0 = 0;
     for (const m of s.matchAll(/n([CP])r/g)) {
         let a = m.index;
         while (/[ \u00a0]/.test(s.charAt(a - 1)))
             a--;
-        const b = runEnd(RUN_SPACE, s, m.index + 3), b0 = b < end0 ? end0 : runEnd(NCR_RUN, s, b);
-        end0 = b0;
-        let a0 = a;
-        while (a0 > till && !NCR_BOUND.test(s[a0 - 1]))
-            a0--;
-        if (a0 === till && till !== 0 && !NCR_BOUND.test(s[a0 - 1]))
-            a0 = from;
-        from = a0;
-        till = a;
+        const a0 = ncrRun(s, a)[0], b = runEnd(RUN_SPACE, s, m.index + 3), b0 = ncrRun(s, b)[1];
         const n = s.slice(a0, a), r = s.slice(b, b0), k = m[1], num = /^\d+(?:\.\d+)?$/;
         out.push({ at: a0, end: b0, name: (k === 'C' ? 'comb(' : 'perm(') + n + ', ' + r + ')', ok: num.test(n) && num.test(r), k });
     }
@@ -1887,8 +1866,8 @@ function wordAt(s, i) {
 }
 function spaced(s) {
     const hits = Array.from(s.matchAll(SPACED)).filter((m) => {
-        const w = wordAt(s, m.index + 1);
-        return w !== '' && !NO_CALL.test(w) && !(INFIX_CALL.test(w) && !STARTS.test(s.slice(Math.max(0, m.index + 1 - w.length - 8), m.index + 1 - w.length)));
+        const w = wordAt(s, m.index + 1), at = m.index + 1 - w.length;
+        return w !== '' && !NO_CALL.test(w) && (!INFIX_CALL.test(w) || STARTS.test(s.slice(Math.max(0, at - 8), at)));
     });
     if (!hits.length)
         return s;
@@ -1945,7 +1924,7 @@ function calls(s) {
         odd[i + 1] += odd[i];
     for (let h = heads.length - 1; h >= 0; h--) {
         const m = heads[h], k = next[h], p = (m[3] ? digits(m[3]) : (m[4] || '').replace(/^\(|\)$/g, '')).trim();
-        if (m[2] && CALL_NAMES.includes(m[2]) && (close[k] === undefined || close[k] === -1 || !hasTopComma(s, k, close[k])))
+        if (m[2] && CALL_NAMES.includes(m[2]) && !hasTopComma(s, k, close[k]))
             continue;
         const inv = /^[\-−][ \u00a0]*1$/.test(p), n = inv ? '' : p, name = inv ? m[0] : m[1] || m[2];
         const call = s[k] === '(', pow = n !== '' && !(isPowered(m[2]) && (m[3] ? n.charAt(0) !== '-' : call && /\^\d/.test(m[0])));
@@ -2086,11 +2065,12 @@ function functionEnds(s, close) {
         A_POWER.lastIndex = at + name.length;
         A_POWER.test(s);
         const k = A_POWER.lastIndex, spaced = k !== at + name.length, call = s[k] === '(';
-        if (spaced && INFIX_CALL.test(name) || (!call && !isBare(name) && (!spaced || !(isOther(name)))) && !/[√∛∜]/.test(name) || (!call && name === 'arcsec'))
+        const takes = call || /[√∛∜]/.test(name) || (name !== 'arcsec' && (isBare(name) || (spaced && isOther(name))));
+        if (!takes || (spaced && INFIX_CALL.test(name)))
             continue;
-        const op = call ? null : operandAt(s, k, close, known), of = known.get(skip(s, k)) || -1, end = call ? (close[k] === -1 ? -1 : close[k] + 1) : Math.max(op ? op[1] : -1, of);
-        known.set(at, end);
-        if (end !== -1)
+        const op = call ? null : operandAt(s, k, close, known), end = call ? close[k] + 1 : Math.max(op ? op[1] : 0, known.get(skip(s, k)) || 0);
+        known.set(at, end || -1);
+        if (end)
             out.set(end, at);
     }
     return out;
@@ -2122,14 +2102,14 @@ function gammas(s) {
         if (s[k] === '!' && !/[!=]/.test(s.charAt(k + 1)))
             hits.set(e, [of.get(e), k + 1]);
     }
-    for (const [e, [i, end]] of Array.from(hits).sort((a, b) => a[0] - b[0])) {
+    for (const [e, [i, end]] of hits) {
         const own = of.has(e), from = own ? of.get(e) : i, text = s.slice(from, e);
         const number = !own && /^[\d.]/.test(text), sure = number ? whole(text) && !/^\d+\.\d+$/.test(text) : valueOf(text, own);
         if (sure !== false)
             continue;
-        const st = starts.get(from), run = !own && /[\p{L}_]/u.test(s.charAt(from - 1));
-        starts.set(from, { ins: (run ? '(' : '') + 'gamma(' + (own ? '(' : '') + (st ? st.ins : ''), to: from });
-        ends.set(e, (ends.get(e) || '') + (own ? ')' : '') + ' + 1)' + (run ? ')' : ''));
+        const run = !own && /[\p{L}_]/u.test(s.charAt(from - 1));
+        starts.set(from, { ins: (run ? '(' : '') + 'gamma(' + (own ? '(' : ''), to: from });
+        ends.set(e, (own ? ')' : '') + ' + 1)' + (run ? ')' : ''));
         starts.set(e, { ins: '', to: end });
     }
     return put(s, starts, ends);

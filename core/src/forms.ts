@@ -75,8 +75,8 @@ function wordAt(s: string, i: number): string {
 }
 function spaced(s: string): string {
   const hits = Array.from(s.matchAll(SPACED)).filter((m) => {
-    const w = wordAt(s, m.index + 1);
-    return w !== '' && !NO_CALL.test(w) && !(INFIX_CALL.test(w) && !STARTS.test(s.slice(Math.max(0, m.index + 1 - w.length - 8), m.index + 1 - w.length)));
+    const w = wordAt(s, m.index + 1), at = m.index + 1 - w.length;
+    return w !== '' && !NO_CALL.test(w) && (!INFIX_CALL.test(w) || STARTS.test(s.slice(Math.max(0, at - 8), at)));
   });
   if (!hits.length) return s;
   const close = pairs(s), starts = new Map<number, Put>();
@@ -117,7 +117,7 @@ function calls(s: string): string {
   for (let h = heads.length - 1; h >= 0; h--) {
     const m = heads[h], k = next[h], p = (m[3] ? digits(m[3]) : (m[4] || '').replace(/^\(|\)$/g, '')).trim();
     // (min²(1, 2) is a function's; min²(3), with one value, square minutes, as km²(3))
-    if (m[2] && CALL_NAMES.includes(m[2]) && (close[k] === undefined || close[k] === -1 || !hasTopComma(s, k, close[k]))) continue;
+    if (m[2] && CALL_NAMES.includes(m[2]) && !hasTopComma(s, k, close[k])) continue;
     // (sin^-1 and sin⁻¹ are the inverse: written as typed)
     const inv = /^[\-−][ \u00a0]*1$/.test(p), n = inv ? '' : p, name = inv ? m[0] : m[1] || m[2];
     const call = s[k] === '(', pow = n !== '' && !(isPowered(m[2]) && (m[3] ? n.charAt(0) !== '-' : call && /\^\d/.test(m[0])));
@@ -260,10 +260,12 @@ function functionEnds(s: string, close: Int32Array): Map<number, number> {
     A_POWER.lastIndex = at + name.length;
     A_POWER.test(s);
     const k = A_POWER.lastIndex, spaced = k !== at + name.length, call = s[k] === '(';
-    if (spaced && INFIX_CALL.test(name) || (!call && !isBare(name) && (!spaced || !(isOther(name)))) && !/[√∛∜]/.test(name) || (!call && name === 'arcsec')) continue;
-    const op = call ? null : operandAt(s, k, close, known), of = known.get(skip(s, k)) || -1, end = call ? (close[k] === -1 ? -1 : close[k] + 1) : Math.max(op ? op[1] : -1, of); // (of: ln log (3))
-    known.set(at, end);
-    if (end !== -1) out.set(end, at);
+    // (arcsec: the unit; without brackets the other functions take what is after a space, gamma 3)
+    const takes = call || /[√∛∜]/.test(name) || (name !== 'arcsec' && (isBare(name) || (spaced && isOther(name))));
+    if (!takes || (spaced && INFIX_CALL.test(name))) continue;
+    const op = call ? null : operandAt(s, k, close, known), end = call ? close[k] + 1 : Math.max(op ? op[1] : 0, known.get(skip(s, k)) || 0); // (known: ln log (3))
+    known.set(at, end || -1);
+    if (end) out.set(end, at);
   }
   return out;
 }
@@ -281,14 +283,14 @@ export function gammas(s: string): string {
   const close = pairs(s), starts = new Map<number, Put>(), ends = new Map<number, string>(), of = functionEnds(s, close);
   for (const [e, end] of brackets) if (close[e - 1] !== -1) hits.set(e, [close[e - 1], end]);
   for (const e of of.keys()) { const k = skip(s, e); if (s[k] === '!' && !/[!=]/.test(s.charAt(k + 1))) hits.set(e, [of.get(e)!, k + 1]); }
-  for (const [e, [i, end]] of Array.from(hits).sort((a, b) => a[0] - b[0])) {
+  for (const [e, [i, end]] of hits) {
     const own = of.has(e), from = own ? of.get(e)! : i, text = s.slice(from, e);
     // (whole(…): a number of any length)
     const number = !own && /^[\d.]/.test(text), sure = number ? whole(text) && !/^\d+\.\d+$/.test(text) : valueOf(text, own);
     if (sure !== false) continue;
-    const st = starts.get(from), run = !own && /[\p{L}_]/u.test(s.charAt(from - 1)); // (x(0.5)!: gamma would run into the name)
-    starts.set(from, { ins: (run ? '(' : '') + 'gamma(' + (own ? '(' : '') + (st ? st.ins : ''), to: from });
-    ends.set(e, (ends.get(e) || '') + (own ? ')' : '') + ' + 1)' + (run ? ')' : ''));
+    const run = !own && /[\p{L}_]/u.test(s.charAt(from - 1)); // (x(0.5)!: gamma would run into the name)
+    starts.set(from, { ins: (run ? '(' : '') + 'gamma(' + (own ? '(' : ''), to: from }); // (each hit has a start and an end of its own)
+    ends.set(e, (own ? ')' : '') + ' + 1)' + (run ? ')' : ''));
     starts.set(e, { ins: '', to: end }); // (the ! itself)
   }
   return put(s, starts, ends);
