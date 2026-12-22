@@ -204,7 +204,7 @@
   // sin(30) inside a text was noted)
   // opts: the settings it is worked out with (a line of the history being edited or worked out again keeps its own angle unit)
   async function inputNotes(expr0, opts) {
-    const notes = [], expr = QalcCore.lex.outsideTexts(expr0);
+    const notes = [], expr = QalcCore.lex.outsideTexts(Bridge.typedOf(expr0)); // (as typed: tr([1, 2]) and km(3) go to the engine as tr*([1, 2]) and km*(3))
     let d = 0, top = false;
     for (const c of expr) { if ('([{'.indexOf(c) >= 0) d++; else if (')]}'.indexOf(c) >= 0) d--; else if (c === ',' && d <= 0) top = true; }
     if (top && !commaMode) {
@@ -219,7 +219,7 @@
     for (const [n, called] of names) {
       if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) { // ((2.1.0, feature/cas-giac) a function of Giac
         // ((2.2.1) not asked of Giac (giacRefused): the engine took its name for letters, and only "v" of eigenvalues was named)
-        if (QalcCore.lex.giacRefused(expr)) notes.push(Object.assign(new String(trf('t.could-not-calculate-check.6d054c', 'Could not calculate {0}: check what is in the brackets', '「{0}」を計算できませんでした。かっこの中を確認してください', n)), { unknownFn: n, split: true }));
+        if (QalcCore.lex.giacRefused(expr0)) notes.push(Object.assign(new String(trf('t.could-not-calculate-check.6d054c', 'Could not calculate {0}: check what is in the brackets', '「{0}」を計算できませんでした。かっこの中を確認してください', n)), { unknownFn: n, split: true }));
         continue;
       }
       if (!callKind.has(n)) {
@@ -282,7 +282,7 @@
     }
     // (C4) in the functions that take a variable, a single letter that the engine reads as a unit (a: are, m: metre …), a constant or a prefix, probably meant as
     // a letter: said, with what it was taken for ((2.2.1, fix/letter-notice-221) also in 2a x, ax, a(x + 1) and a²x, and in all those functions)
-    for (const n of await Bridge.letterNotes([QalcCore.vars.inCalls(expr) || (/dsolve\s*\(/.test(expr) ? expr : '')])) if (notes.length < 5) notes.push(n);
+    for (const n of await Bridge.letterNotes([QalcCore.vars.inCalls(QalcCore.lex.outsideTexts(expr0)) || (/dsolve\s*\(/.test(expr) ? expr : '')])) if (notes.length < 5) notes.push(n);
     return notes;
   }
   // the notes go with the messages of the engine, in front of them

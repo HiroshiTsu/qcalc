@@ -2,7 +2,7 @@
 // are asked of the engine by tests/reading (READ=tree); here: what stands where, that nothing is lost, the time and the depth.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse } from '../src/tree.ts';
+import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 import { useDefined } from '../src/symbols.ts';
 
@@ -72,7 +72,7 @@ test('TR10 in a time that grows with the length, and nested as deep as the engin
 });
 test('TR13 definitions: the arguments are unknowns, and the variable of a call is not one of them (NG-32, NG-61, VA-1)', () => {
   all({
-    'p(r) := r^2 + r!': 'p(\\r) := (\\r^2)+(\\r!)', 'f(p, q) := p q + pq+2q²': 'f(\\p, \\q) := (\\p*\\q)+(\\p*\\q)+(2*(\\q^2))', 'f(rate) := 2rate+1': 'f("rate") := (2*"rate")+1', 'f(p;q;r;s) := p+s': 'f("p_";"q_";"r_";"s_") := "p_"+"s_"',
+    'p(r) := r^2 + r!': 'p(\\r) := (\\r^2)+(gamma(\\r+1))', 'f(p, q) := p q + pq+2q²': 'f(\\p, \\q) := (\\p*\\q)+(\\p*\\q)+(2*(\\q^2))', 'f(rate) := 2rate+1': 'f("rate") := (2*"rate")+1', 'f(p;q;r;s) := p+s': 'f("p_";"q_";"r_";"s_") := "p_"+"s_"',
     'f(p) := p + q where q = 2p': 'f(\\p) := (\\p+\\q) where \\q = (2*\\p)', 'f(x) := 2x+p': 'f(x) := (2*x)+p', 'f(e) := e²': 'f(e) := e^2', 'p := 2p': 'p := 2*p',
     'h(t) := diff(x² t, x)': 'h(\\t) := diff(("x__"^2)*\\t, "x__", 1, x)', 'k(x) := diff(x^3)': 'k(x) := diff("x__"^3, "x__", 1, x)', 'n(t) := integrate(x t, 0, 2, x)': 'n(\\t) := integrate("x__"*\\t, 0, 2, "x__")',
     'diff(x²) where x = 3': 'diff("x__"^2, "x__", 1, x) where x = 3', 'diff(x², x, 2) where x = 3': 'diff("x__"^2, "x__", 2, x) where x = 3', 'sum(k², k, 1, 3) where k = 2': 'sum("k__"^2, 1, 3, "k__") where \\k = 2', 'diff(x² a, x) where a = 3': 'diff((x^2)*\\a, x) where \\a = 3'
@@ -109,4 +109,18 @@ test('TR16 the owner’s decisions of 12-23 05:35 (D-137): ln 5!, 2 − (3%), th
     '5 and 3 or 0': '(5 and 3) or 0', '1 or 0 and 0': '1 or (0 and 0)', '5 +': '5+', '×3': '*3', '2+*3': '2+(*3)', 'sin': 'sin()', 'max(1,': 'max(1)'
   });
   const said = { read: [], variable: [], large: false, infinite: false }, n = parse('diff(2t)'); assert.ok(n.k !== 'other' && n.k !== 'refused'); forEngine(n, said); assert.deepEqual(said.variable, ['t']);
+});
+test('TR15 a function of the user’s own with a sum, an integral, a limit in it is written out where it is used, each variable with a name that the values do not have (NG-63, NG-64, NG-65, NG-67)', () => {
+  const F: Record<string, { sig?: string; expr: string }> = { h: { sig: 'h(x)', expr: 'sum(t x, 1, 3, t) + x!' }, w: { sig: 'w(a, b)', expr: 'integrate(a x + b, 0, 1, x)' }, v: { sig: 'v(x)', expr: 'h(x) + 1' }, k: { expr: 'sum(\\t*x, 1, 3, \\t)' }, s: { sig: 's(x)', expr: 'x^2' } };
+  useDefined(null, (f) => f in F, () => false, (f) => F[f] || null);
+  try {
+    all({ 'h(2)': '(sum(\\t*(2), 1, 3, \\t)+((2)!))', 'h(t)': '(sum("t__"*(t), 1, 3, "t__")+((t)!))', 'k(3)': '(sum(\\t*(3), 1, 3, \\t))', 'w(x, 2)': '(integrate(((x)*"x__")+(2), 0, 1, "x__"))', 's(3)': 's(3)', 'q(x) := h(x)': 'q(x) := h(x)', 'f(x) := x!': 'f(x) := gamma(x+1)' });
+    assert.match(sent('diff(h(t), t, 1, 2)'), /^diff\(\(\(?sum\("t__"\*\(\\t\), 1, 3, "t__"\)\)?\+\(gamma\(\(\\t\)\+1\)\)\), \\t, 1, 2\)$/);
+  } finally { useDefined(null); }
+  const G = Object.fromEntries(['a', 'b', 'c', 'd', 'g'].map((f, i, l) => [f + f, { sig: f + f + '(x)', expr: i ? Array(12).fill(l[i - 1] + l[i - 1] + '(x)').join(' + ') : 'x! + x' }]));
+  useDefined(null, (f) => f in G, () => false, (f) => G[f] || null);
+  try {
+    const said = { read: [], variable: [], large: false, infinite: false }, t0 = performance.now(), e = forEngine(parse('diff(gg(x), x, 1, 2)') as Tree, said); // clock-ok: a time
+    assert.ok(said.large && typeof e === 'string' && e.length < 400000 && performance.now() - t0 < 3000);
+  } finally { useDefined(null); }
 });
