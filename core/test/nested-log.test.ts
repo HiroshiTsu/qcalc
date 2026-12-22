@@ -1,0 +1,40 @@
+// fix/nested-log-221 (2.2.1, SY-1): a log with its base, or a fourth root, whose operand is another one, or a root. Until then log₂ log₃ 9 was sent
+// as log(log(, 2) 9, 3) (∞ + 2.86i, with no word), log₂(log₃ 9) as log(log(9, 2, 3)) (1.15…, not 1), log₂ log₃x with the bases exchanged.
+//   SY-01  what is sent to the engine, case by case
+//   SY-02  300 nestings made at random: with and without brackets the same is sent
+//   SY-03  what was right stays as it was
+// The answers of the real engine for the same inputs: handoff/integration/fix-nested-log-221.md.
+// node --test core/test/nested-log.test.ts
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as S from '../src/symbols.ts';
+const all = (list: [string, string][]): void => { for (const [typed, sent] of list) assert.equal(S.toEngine(typed), sent, typed); };
+test('SY-01 a log or a fourth root of another one', () => all([
+  ['log₂ log₃ 9', 'log(log(9, 3), 2)'], ['log₂(log₃ 9)', 'log(log(9, 3), 2)'], ['log₂(log₃(9))', 'log(log(9, 3), 2)'], ['log₂ log₃x', 'log(log(x, 3), 2)'],
+  ['log₂ log₃ log₁₀ x', 'log(log(log(x, 10), 3), 2)'], ['log₂ √16', 'log(√16, 2)'], ['log₂√16', 'log(√16, 2)'], ['log₂ ∛(64)', 'log(∛(64), 2)'], ['log₂ ∜256', 'log(root(256, 4), 2)'],
+  ['∜∜65536', 'root(root(65536, 4), 4)'], ['∜√256', 'root(√256, 4)'], ['∜log₂ 65536', 'root(log(65536, 2), 4)'], ['log₂ 8 + log₃ 9', 'log(8, 2) + log(9, 3)'],
+  ['2log₂ 8', '2log(8, 2)'], ['1.5log₂(8)', '1.5log(8, 2)'], ['log₂ 8log₃ 9', 'log(8, 2)log(9, 3)']
+]));
+test('SY-02 with and without brackets the same', () => {
+  let r = 221;
+  const next = (n: number): number => { r = (r * 1103515245 + 12345) % 2147483648; return Math.floor(r / 65536) % n; };
+  const leaf = ['9', '1E4', 'x', 'sin(1)', '2.5'], sub = ['₂', '₃', '₁₀'], dec: { [k: string]: string } = { '₂': '2', '₃': '3', '₁₀': '10' };
+  for (let k = 0; k < 300; k++) {
+    let bare = leaf[next(5)], want = bare;
+    for (let d = 1 + next(5); d; d--) {
+      const b = sub[next(3)], how = next(3);
+      if (how === 0) bare = 'log' + b + ' ' + bare; else if (how === 1) bare = 'log' + b + '(' + bare + ')'; else bare = 'log' + b + (/^\d/.test(bare) ? ' ' : '  ') + bare;
+      want = 'log(' + want + ', ' + dec[b] + ')';
+    }
+    assert.equal(S.toEngine(bare), want, bare);
+  }
+});
+test('SY-03 as before', () => all([
+  ['log₂ 8', 'log(8, 2)'], ['log₂(x + 1)', 'log(x + 1, 2)'], ['log₂ 8²', 'log(8, 2)²'], ['∜(16)', 'root((16), 4)'], ['∜16', 'root(16, 4)'], ['∜(16', '∜(16'], ['log₂(8', 'log₂(8'], ['log₂', 'log₂'], ['∜', '∜'], ['log₂ √', 'log₂ √'],
+  ['xlog₂ 8', 'xlog₂ 8'], ['x2log₂ 8', 'x2log₂ 8'], ['√16', '√16'], ['"log₂ log₃ 9"', '"log₂ log₃ 9"']
+]));
+test('SY-04 200,000 characters, in time', () => {
+  const t = process.hrtime.bigint();
+  S.toEngine('√'.repeat(100000) + 'log₂ 8'); S.toEngine('log₂ '.repeat(40000) + '8');
+  assert.ok(Number(process.hrtime.bigint() - t) / 1e6 < 5000);
+});
