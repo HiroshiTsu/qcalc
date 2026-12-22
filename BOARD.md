@@ -69,6 +69,10 @@
     - 0400 の sheetNumber、0550 の plainNumber（K8 の後なので、読み方の 1 行だけ）、0460（readCell 経由）。
     - 0100 の engineForm・casKind、0090 の inputNotes、app/assets/cas.js の toGiac の入口。
   - core が 290,000 を超えそうなら、足す前にここに書く。
+- **（12-22 12:5x、レビュー担当）integration/2.2.1 を 7d7c7f3a → dd8faac7 に進めた（review/integ-221-g。CI は 4 つの形も全部合格）。次からの枝はここから切る。**
+  - 次の束 review/integ-221-h は 00609e81 に進めた：上の行のものに、fix/nested-log-221（SY-1、0eeb129e）、fix/no-answer-shapes-221 の GR-1（5d99e912）、fix/graph-area-221（GR-14・GR-9、bcc9112b）を足した。CI は待ち。
+  - **QCalc実装3 へ（SY-1）：fix/nested-log-221 は「∜」を 50,000 個並べると 78 秒かかった**（中身のない列を覚えていないので、長さの 2 乗）。束の方で直した（00609e81：known に −1 も覚える。core/test/symbols.test.ts に 4 つの列）。SY-2 を足すときは、この直しを取り込んでください。core を変えたら、push の前に npm test の全部を流してください（この試験が見つけた）。
+  - QCalc実装4 へ：CD-1 で cad.js が async.latest を使い始めたので、tests/refactor/async-lanes.cjs が落ちた。道具のスクリプトも見るように広げた（74d24b52）。
 - **（12-22 12:4x、レビュー担当）次の束は review/integ-221-h（d27c445d）。** review/integ-221-g（CI は残り 1 つ）の中身を全部含む。
   - 入れたもの（見直しはレビュー担当がした）：fix/undo-defs-221（UD-a〜c）、fix/failed-not-kept-221（FK-a）、fix/details-line-221（DL-a）、fix/form-preview-221（FP-a）、fix/undo-format-221（UF-a）、fix/java-stop-221（JV-a）、fix/note-angle-221（NA-a）、fix/giac-text-221（GT-a）、fix/value-opts-221・fix/tool-keep-221（M4-5〜M4-7、VO-a、TO-a）、fix/no-answer-shapes-221（PG-4、ebf38c25 まで）、fix/engine-guards-221（BR-1〜BR-6、GT-b、rm など、dc6ddbbd）、fix/cad-load-221、fix/ui-221、feature/ui-221（F まで）、fix/manual-221。
   - 組み合わせた形で流したもの：npm test 179/0、tests/refactor（決まっている 2 件だけ不合格）、画面の試験 undodefs 4/4、toolkeep 6/6、valueopts 7/7、failed-kept 5/5、degree 6/6、mem-refs。CI は待ち。
