@@ -16,6 +16,8 @@
 //   BT--  no page errors
 // Usage: node test-boot200.js <url>
 const { chromium } = require('playwright');
+const { seedOf, seedPage } = require('../lib/seeded.js');
+const SEED = seedOf('boot200');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
@@ -81,8 +83,9 @@ async function open(browser, o) {
   check('BT02', 'the examples of the review: the row under each, "Steps", the last line the expansion, no line left out', got2.every((g) => g.ok && g.row) && errors.length === e0, got2);
   // BT05 (in the same page)
   const w0 = warns.length;
+  await seedPage(A.page, SEED);
   const fz = await A.page.evaluate(() => {
-    const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+    const R = (a, b) => a + Math.floor(RND() * (b - a + 1));
     const lin = () => { const a = [1, 1, 2, 3, '1/2 '][R(0, 4)], b = R(-5, 5); return '(' + (a === 1 ? '' : a) + 'x' + (b < 0 ? '−' + -b : b > 0 ? '+' + b : '+1') + ')'; };
     let thrown = 0, built = 0, none = 0;
     const sample = [];

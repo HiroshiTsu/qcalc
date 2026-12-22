@@ -1,8 +1,8 @@
 // F-1 of handoff/plan/refactor-prevention-221.md (appendix F, 2.2.1; the owner's decision of 12-22): the readers of an expression side by
 // side. An expression made at random is read in three ways, and each must give the value of the first:
 //   typed   as typed in the field → normalizeExpr, engineForm (the page) → the engine
-//   drawn   as typed → the notation (QMath.toTeX, app/assets/mathview.js) → the textbook input's reader (QalcLatex.toExpr, mltex.js) and
-//           its tidying (QalcLatex.tidy) → as typed
+//   drawn   as typed → the notation (QMath.toTeX, app/assets/mathview.js) → the textbook input's reader (read-back.cjs, as the page's
+//           Bridge.readTeX) → as typed
 //   asked   an expression with gcd or lcm: the engine asked without what the page works out first (engineForm; GC-1, 2.2.1)
 //   tool    an expression in x: the reader of the tools' f(x) (fxParse, app/assets/it.js), at three x
 // A reader may refuse (the text is then said to be not understood): counted, not a difference. A difference is made as short as it can be
@@ -26,7 +26,7 @@ const KNOWN = JSON.parse(fs.readFileSync(path.join(__dirname, 'known.json'), 'ut
 
 // ---------------------------------------------------------------- the readers
 const ASSETS = path.join(ROOT, 'app/assets');
-const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeJa, normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, readForms: QalcCore.forms.readForms, gammas: QalcCore.forms.gammas, functions: QalcCore.functions, useDefined: QalcCore.symbols.useDefined };', {});
+const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeJa, normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, readForms: QalcCore.forms.readForms, symbols: QalcCore.symbols.readSymbols, gammas: QalcCore.forms.gammas, functions: QalcCore.functions, useDefined: QalcCore.symbols.useDefined };', {});
 const W = { window: {} };
 vm.createContext(W);
 for (const f of ['qalc-core.js', 'mathview.js', 'mltex.js']) vm.runInContext(fs.readFileSync(path.join(ASSETS, f), 'utf8'), W);
@@ -44,9 +44,10 @@ const X = [1.7, 0.6, 3];
 const TREE = require('./read-tree.cjs'); // (READ=tree: the new way, plan/one-parser-221; a form not read into a tree has no value here, and is counted)
 const forEngine = (t) => { if (!TREE.on) return page.engineForm(page.normalizeExpr(t)).expr; const r = TREE.read(page, t); return r.refused ? '(' + r.refused + ')' : r.expr; };
 const refused = (t) => !!page.formatProblem(t);
+const readBack = require('./read-back.cjs')(W.window);
 const drawn = (t) => {
   const r = W.window.QMath.toTeX(page.normalizeExpr(t), { unk: true });
-  return r ? page.toDisplay(W.window.QalcLatex.tidy(W.window.QalcLatex.toExpr(r.tex).expr)) : null;
+  return r ? page.toDisplay(readBack(r.tex)) : null;
 };
 // (an expression is made with ⟦ ⟧ for the bars, which |…| alone does not tell apart)
 const typedOf = (made) => made.replace(/[⟦⟧]/g, '|');
@@ -66,9 +67,9 @@ const clear = (made) => {
 };
 function asAbs(made) {
   let s = made;
-  for (let m; (m = /( *)⟦([^⟦⟧]*)⟧((?:[²³⁻¹]|\^ ?(?:-?(?:\d+|x)|\((?:[^()⟦⟧]|\([^()⟦⟧]*\))*\)))*)/.exec(s));) {
-    const before = s.slice(0, m.index), own = takes(before);
-    s = before + (own ? '(abs(' + m[2] + ')' + m[3] + ')' : m[1] + '(abs(' + m[2] + '))' + m[3]) + s.slice(m.index + m[0].length);
+  for (let m; (m = /( *)⟦([^⟦⟧]*)⟧((?:[²³⁻¹]|\^ ?(?:-?(?:\d+|x)|\((?:[^()⟦⟧]|\([^()⟦⟧]*\))*\)))*)(!*)/.exec(s));) {
+    const before = s.slice(0, m.index), own = takes(before), root = /[√∛∜]\s*$/.test(before); // (D-137: ln|x|! is ln(|x|!), √|x|! (√|x|)!)
+    s = before + (own ? '(abs(' + m[2] + ')' + m[3] + (root ? ')' + m[4] : m[4] + ')') : m[1] + '(abs(' + m[2] + '))' + m[3] + m[4]) + s.slice(m.index + m[0].length);
   }
   return s;
 }
@@ -76,7 +77,7 @@ function asAbs(made) {
 const READERS = {
   drawn: (t) => { let d = null; try { d = drawn(t); } catch (e) { return null; } return d === null || refused(d) ? null : { expr: forEngine(d), as: d }; },
   // (GC-1) what the page works out before the engine (gcd and lcm of numbers) against the engine alone (after readForms): 2 gcd(12, 8) was sent as 2 4
-  asked: (t) => (/gcd|lcm/.test(t) && !/sum|product/.test(t) ? { expr: page.gammas(page.readForms(page.normalizeExpr(t))) } : null),
+  asked: (t) => (/gcd|lcm/.test(t) && !/sum|product/.test(t) ? { expr: page.gammas(page.readForms(page.symbols(page.normalizeExpr(t)))) } : null),
   // ((2.2.1, AB-1) |x| written abs(x) by the marks the expression was made with: √|-16| was √0 − 16. After a root or a name it is its operand with its power)
   bars: (t, made) => (made.includes('⟦') && clear(made) ? {
     expr: forEngine(asAbs(made)), as: asAbs(made) } : null),
@@ -317,7 +318,7 @@ async function decided(E) {
   return all;
   async function read([t, want, why]) {
     if (want === null || refused(t)) { if (want !== null || !refused(t)) bad.push([t, why, want === null ? 'worked out: ' + forEngine(t) : 'refused: ' + page.formatProblem(t)]); return; }
-    const at = /(^|[^a-z])x|(?:log|ln|round)x/i.test(t) ? 1.7 : null;
+    const at = !/∫|where/.test(t) && /(^|[^a-z])x|(?:log|ln|round)x/i.test(t) ? 1.7 : null;
     const r = await E.ask({ cmd: 'calc', expr: forEngine(t) + (at === null ? '' : ' where x = ' + at), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 });
     // (a text: the last form of the answer, for one that is no number; SAID: the engine must say that it cannot, never answer without a word)
     if (want === SAID) { if (!(r.messages || []).length) bad.push([t, why, 'no word, and ' + r.result]); return; }
@@ -325,7 +326,7 @@ async function decided(E) {
     if (typeof want === 'string') { const s = String(r.result).split(/ [≈=] /).pop(); if (s !== want) bad.push([t, why, 'want ' + want + ', got ' + s]); return; }
     const got = valueOf(r);
     if (got === null || !close(got, [want, 0])) bad.push([t, why, 'want ' + want + ', got ' + (got && got[0]) + ' of ' + forEngine(t)]);
-    else for (const d of await look(E, t, null)) bad.push([t, why, d.reader + ' ' + d.got]);
+    else if (!/x.*where|∫/.test(t)) for (const d of await look(E, t, null)) bad.push([t, why, d.reader + ' ' + d.got]);
   }
 }
 

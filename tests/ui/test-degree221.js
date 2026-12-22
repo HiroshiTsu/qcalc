@@ -20,7 +20,7 @@ const last = (t) => String(t).split(/ [=≈] /).pop();
 
 // an expression worked out by the page's own engine with an angle unit, nothing kept; asked as a tool asks (Bridge's request, preview)
 const ask = (H, expr, angle, more) => H.page.evaluate(([expr, opts]) => new Promise((resolve) => {
-  const B = window.QalcBridge, id = 800000000 + Math.floor(Math.random() * 1e8), orig = B.receiveText;
+  const B = window.QalcBridge, id = 800000000 + Date.now() % 1e6 * 100 + (window.__askNo = ((window.__askNo || 0) + 1) % 100), orig = B.receiveText;
   const t = setTimeout(() => { B.receiveText = orig; resolve({ ok: false, error: 'no answer' }); }, 60000);
   B.receiveText = (line) => { try { const o = JSON.parse(line); if (o && o.id === id) { clearTimeout(t); B.receiveText = orig; resolve(o); return undefined; } } catch (e) { } return orig(line); };
   window.QalcDev.send(JSON.stringify({ id, cmd: 'calc', expr, opts, timeout: 20000, store: false, preview: true }));

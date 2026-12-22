@@ -503,13 +503,26 @@
   // (QalcCore.forms, vars, symbols). The one place to go back from.)
   const READ = Bridge.READ = { way: 'tree' };
   // the text for the engine and what is said beside it (QalcCore.write), or null: the old way
+  // (NG-47) what the tree wrote is not read once more on its way out (the last 64 texts, by the text itself: the same text means the same)
+  const written = new Set(); // cache-ok: state (texts, no answers)
   const treeForm = Bridge.treeForm = (e, real) => {
     if (READ.way !== 'tree') return null;
-    const n = QalcCore.tree.parse(e), said = { read: [], large: false, infinite: false };
+    const n = QalcCore.tree.parse(e), said = { read: [], variable: [], large: false, infinite: false };
     if (n.k === 'refused') return { refused: n };
     if (n.k === 'other') return null;
     const expr = QalcCore.write.forEngine(n, said, real);
-    return typeof expr === 'string' ? { expr, said } : null;
+    if (typeof expr !== 'string') return null;
+    written.delete(expr); written.add(expr);
+    if (written.size > 64) written.delete(written.values().next().value);
+    return { expr, said };
+  };
+  // (S3) the drawing, the caret and the words of an expression (mathview.js) by the same switch
+  if (window.QMath) QMath.useWay(() => READ.way);
+  // (S3) the expression that the LaTeX of the textbook input is, as it is typed: read into the tree (core/src/texread.ts) and written for the field (typed.ts), or
+  // as until 2.2.0 (mltex.js), which also reads what is not typed to its end yet (2+). Throws while a box is empty and for what is not an expression
+  Bridge.readTeX = (latex) => {
+    if (READ.way === 'tree') try { const t = QalcCore.typed.typedText(QalcCore.texread.readTeX(latex, (l) => 'fgh'.includes(l) || QalcCore.symbols.ownFunction(l))); if (!t.includes('□')) return t; } catch (e) { }
+    return window.QalcLatex.tidy(window.QalcLatex.toExpr(latex).expr);
   };
   // ((2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4) the freshness of what the page keeps from the engine (QalcCore.fresh,
   // core/src/fresh.ts): the version of the user's definitions, and the caches of answers, emptied by themselves when the version or the
@@ -538,7 +551,7 @@
   {
     // ((2.2.1, fix/reading-calc-221, C1 to C6) every expression of a request read as a textbook reads it (QalcCore.forms.readForms: ln²(x), √5e-2, 2e3²,
     // ln sin x, log2 8(5), 50%²): the calculation (engineForm does it before, for Giac too), the graphs, the tables, the tools, in this one place
-    const raw = Bridge.send, forms = (real) => (t) => { if (typeof t !== 'string' || !t.trim()) return t; const T = treeForm(t, real); if (T && !T.refused) return T.expr; const H = QalcCore.lex.hideTexts(t); return H.back(QalcCore.vars.readCalls(QalcCore.forms.readForms(QalcCore.vars.apart(H.text))).expr); };
+    const raw = Bridge.send, forms = (real) => (t) => { if (typeof t !== 'string' || !t.trim() || (READ.way === 'tree' && written.has(t))) return t; const T = treeForm(t, real); if (T && !T.refused) return T.expr; const H = QalcCore.lex.hideTexts(t); return H.back(QalcCore.vars.readCalls(QalcCore.forms.readForms(QalcCore.vars.apart(H.text))).expr); };
     const send = (cmd, p) => {
       if (!p || !/^(?:calc|plot|plot3d|set_ans|uses|define_\w+)$/.test(cmd)) return raw(cmd, p);
       const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' ? Bridge.refused(t) : '')).find(Boolean);
@@ -1021,6 +1034,7 @@
     const [a, b, c] = [n.text, n.first, n.second].map((s) => toDisplay(s));
     if (n.why === 'digits') return trf('t.a-space-between-digits-joins.8ade4c', 'A space between digits joins them: “{0}” would be {1}. Type {1} without the space, or {2} to multiply', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。{1} と続けて書くか、掛け算は {2} と書いてください', a, b, c);
     if (n.why === 'bars') return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', a, b, c);
+    if (n.why === 'inverse' && c) return trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', a, b, c);
     if (n.why === 'target') return trf('t.is-nothing-to-convert-to.28999d', '“{0}” is nothing to convert to: after “to”, type a unit, or a form such as hex, fraction or factors', '「{0}」には変換できません。to の後ろには、単位か、hex・fraction・factors などの形を入れてください', a);
     return trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', a);
   }
@@ -1053,7 +1067,8 @@
     // ((QRF-46, R-2) looked at as the engine gets it: in the decimal comma's format 1,5 nCr 2 is 1.5 nCr 2, read; the text said as typed)
     const st = QalcCore.symbols.stopSymbol(toInternal(raw)); // (toInternal: as it is in the decimal point's format)
     // (the reason from the ledger, in the 10 languages: core/src/symbols.ts, its why)
-    if (st) return trf('t.cannot-be-used-in-a.97f723', '{0} cannot be used in a calculation: {1}', '{0} は計算には使えません。{1}', toDisplay(st.char), QalcCore.symbols.textIn(st.sym.why, LANG));
+    // (nCr(5, 2) as a function is read by the tree; the symbol's words are for 2^5 nCr 2 and the like)
+    if (st && !(/^(?:combination|permutation)$/.test(st.sym.id) && !/^(?:other|refused)$/.test(QalcCore.tree.parse(toInternal(raw)).k))) return trf('t.cannot-be-used-in-a.97f723', '{0} cannot be used in a calculation: {1}', '{0} は計算には使えません。{1}', toDisplay(st.char), QalcCore.symbols.textIn(st.sym.why, LANG));
     return treeProblem(toInternal(raw));
   }
 
@@ -2757,9 +2772,9 @@
     if (ML.sync || !ML.el) return; exprEl.gen.next(); // ((A9))
     const latex = ML.el.getValue('latex');
     let expr = '', bad = '';
-    if (latex.trim()) { try { expr = window.QalcLatex.toExpr(latex).expr; } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
+    if (latex.trim()) { try { expr = Bridge.readTeX(latex); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
     ML.bad = bad;
-    const v = bad ? '' : toDisplay(window.QalcLatex.tidy(expr));
+    const v = bad ? '' : toDisplay(expr);
     ML.last = v;
     ML.sync = true;
     try { exprEl.value = v; exprEl.setSelectionRange(v.length, v.length); exprChanged(true); } finally { ML.sync = false; }
@@ -3166,7 +3181,10 @@
     if (name) return plain;
     // ((fix/input-hist-220, N-3, D-072) a "=" first, as a formula is begun in a spreadsheet, is left out: "=2+3" is 2+3 (it was read 0 = 2 + 3,
     // "false"). "==" and a "=" alone are left as they are
-    return QalcCore.symbols.readSymbols(plain.replace(/^=\s*(?=[^=\s])/, '')); // ((2.2.0, S2) the user's variables: given to the core once by 0100 (useDefined))
+    const typed = plain.replace(/^=\s*(?=[^=\s])/, '');
+    // ((2.2.1, D-137) what the tree reads goes to it as typed: log₂ 8! was log(8, 2)! before it saw the text)
+    if (Bridge.READ.way === 'tree' && typed && !/^(?:other|refused)$/.test(QalcCore.tree.parse(typed).k)) return typed;
+    return QalcCore.symbols.readSymbols(typed); // ((2.2.0, S2) the user's variables: given to the core once by 0100 (useDefined))
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
@@ -3497,7 +3515,7 @@
     // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT)
     if (raw && !histEdit && itKindOf(raw)) { itPreview(itKindOf(raw), raw); return; }
     const expr = raw && withoutOpenTo(normalizeExpr(raw));
-    if (!expr) { showPreview(null); return; }
+    if (!expr || /^[()[\]{}|\s]*$/.test(raw)) { showPreview(null); return; } // (a bracket alone: more is coming; = says that it is no value)
     const fp = formatProblem(raw);
     if (fp) { showPreview(null); msgEl.textContent = fp; msgEl.className = 'msg error' + (QalcCore.symbols.stopSymbol(raw) ? ' has-sym' : ''); return; } // ((2.2.0) a reason of a symbol: whole)
     if (expr.indexOf('□') >= 0) { // a template with boxes still to fill in
@@ -4776,6 +4794,9 @@
   function undoneMessage(result, messages, expr) {
     const all = String(result || ''), t = all.split(' ≈ ')[0], last = all.split(/ [=≈] /).pop();
     const M = messages || [];
+    // ((2.2.1, NG-32) f(x) := [x 1] − [1 1]: the answer is the text of the function made, nothing left undone. Not with an integral, a sum or a limit in it: the engine
+    // keeps it without its variable, and f(x) would then be another value, so it is refused as before)
+    if (/^".*"$/s.test(all) && QalcCore.lex.defName(expr) && !M.some((m) => m.type === 'error' || (m.unknownFn && m.split)) && !/(?:integrate|sum|product|limit)\(/.test(all)) return '';
     // (1.16.0, the review of 11-24 (4), H8) 1/0 stayed "= 1/0" with a warning, and the lines with it went on (#1 × 2 = 2/0)
     if (M.some((m) => /^Division by zero/.test(String(m.text || ''))) && /\/\s*0(?![\d.,])/.test(t)) return tr('t.could-not-calculate-it.994c04', 'Could not calculate: it divides by zero', '計算できませんでした（ゼロで割っています）');
     if (/\]\s*[+−-]\s*\[/.test(t)) return tr('t.could-not-calculate-the.865ae4', 'Could not calculate: the vectors or matrices are not the same size', '計算できませんでした（ベクトルや行列の大きさが違います）');
@@ -4857,7 +4878,7 @@
     : f === 'limit' ? tr('t.read-in-the-order-limit.52aaac', 'Read in the order limit(expression, value approached, variable)', 'limit(式, 近づける値, 変数) の順に読み替えました')
       : trf('t.read-in-the-order-expression.2fcd2c', 'Read in the order {0}(expression, lower limit, upper limit, variable)', '{0}(式, 下限, 上限, 変数) の順に読み替えました', f));
   const INFINITE_SUM = () => tr('t.an-infinite-sum-cannot-be.581406', 'An infinite sum cannot be worked out (with a large upper limit you get a close value)', '無限の和は計算できません（上端を大きな数にすると近い値が出ます）');
-  function engineForm(e) { const T = Bridge.treeForm(String(e || '')); return T && T.refused ? { expr: String(e), error: formatProblem(String(e), true), notes: [] } : T ? { expr: T.expr, error: T.said.large ? TOO_LARGE() : T.said.infinite && !casOn() ? INFINITE_SUM() : '', notes: T.said.read.map(orderNote) } : engineFormOld(e); }
+  function engineForm(e) { const T = Bridge.treeForm(String(e || '')); return T && T.refused ? { expr: String(e), error: formatProblem(String(e), true), notes: [] } : T ? { expr: T.expr, error: T.said.large ? TOO_LARGE() : T.said.infinite && !casOn() ? INFINITE_SUM() : '', notes: T.said.read.map(orderNote).concat(T.said.variable.map((v) => trf('t.is-read-as-the-variable.52a099', '{0} is read as the variable', '{0} を変数として読みました', v))) } : engineFormOld(e); }
   function engineFormOld(e) { const H = QalcCore.lex.hideTexts(String(e || '')), r = engineFormOutside(H.text); r.expr = H.back(r.expr); return r; }
   function engineFormOutside(e) {
     let s = QalcCore.forms.readForms(QalcCore.vars.apart(String(e || ''))); // ((2.2.1, C1 to C6) ln²(x), √5e-2, 2e3², ln sin x, log2 8(5), 50%² as textbooks read them)
@@ -5647,9 +5668,10 @@
     const nm = args && args.length >= 2 ? /^(['"])(.+)\1$/.exec(args[1]) : null;
     if (!nm) return;
     const fm = /^\s*([^\s(]+)\s*\(/.exec(nm[2]);
+    const D = QalcCore.vars.definitionTyped(nm[2].trim(), args[0]); // ((2.2.1, NG-32) f(\p) with 'p'² in it, as the engine is given it: f(p), p²)
     const name = fm ? fm[1] : nm[2].trim();
     const kind = fm || new RegExp('^\\s*' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\(').test(expr) ? 'function' : 'variable';
-    if (kind === 'function') tempFuncs.set(name, { sig: fm ? nm[2].trim() : name + '(x)', expr: args[0], body: (/^"(.+)"$/.exec(String(r.result)) || [])[1] }); // (body: its expression in \x, \y, \z; in expr an "a" is "are")
+    if (kind === 'function') tempFuncs.set(name, { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^"(.+)"$/.exec(String(r.result)) || [])[1] }); // (body: its expression in \x, \y, \z; in expr an "a" is "are")
     invalidateCatalogs();
     const shown = kind === 'function' ? name + '()' : name;
     toast(kind === 'function' ? trf('t.is-defined.99d754', '{0} is defined', '{0} を定義しました', shown)
@@ -7529,6 +7551,7 @@
   function halfUlp(dec) {
     const m = /^[−-]?\d+(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(String(dec));
     if (!m) return '';
+    if (!/[1-9]/.test(String(dec).split('E')[0])) return '0'; // ((2.2.1, NG-25) ≈ 0 with no digit after it (0.4! × 0) is a 0, as ans has it, not 0 ± 0.5: #1 + 1/3 was "no digit is sure")
     return '5E' + ((m[2] ? Number(m[2].replace('−', '-')) : 0) - (m[1] ? m[1].length : 0) - 1);
   }
   // ((2.2.1, the reviewer's whole review of 12-21, CW-1) the value to keep of an answer of the engine (the memory keys): what the next
@@ -25910,7 +25933,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // define_func refuse it)
     if (Array.from(String(value)).length > QalcCore.engine.MAX_DEF_INPUT) return localMessage('The definition is too long (at most 20,000 characters)');
     if (/["'\\]/.test(sig) || /"/.test(value)) return tr('t.the-name-cannot-have-quotes.cefde7', 'The name cannot have quotes', '名前に引用符は使えません');
-    const r = await Bridge.commit('calc', { expr: 'save((' + value + '), "' + sig + '")', opts: engineOpts.shown(), timeout: 3000 }); // shown-only: the value kept is exact, whatever is shown
+    const r = await Bridge.commit('calc', { expr: kind === 'function' ? sig + ' := (' + value + ')' : 'save((' + value + '), "' + sig + '")', opts: engineOpts.shown(), timeout: 3000 }); // shown-only: the value kept is exact, whatever is shown
     if (!r.ok) return localMessage(r.error) || tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした');
     if (r.timeout) return localMessage('The definition took too long and was stopped');
     if (r.restart) return tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした');

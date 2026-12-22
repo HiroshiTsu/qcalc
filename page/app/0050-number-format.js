@@ -236,6 +236,7 @@
     const [a, b, c] = [n.text, n.first, n.second].map((s) => toDisplay(s));
     if (n.why === 'digits') return trf('t.a-space-between-digits-joins.8ade4c', 'A space between digits joins them: “{0}” would be {1}. Type {1} without the space, or {2} to multiply', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。{1} と続けて書くか、掛け算は {2} と書いてください', a, b, c);
     if (n.why === 'bars') return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', a, b, c);
+    if (n.why === 'inverse' && c) return trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', a, b, c);
     if (n.why === 'target') return trf('t.is-nothing-to-convert-to.28999d', '“{0}” is nothing to convert to: after “to”, type a unit, or a form such as hex, fraction or factors', '「{0}」には変換できません。to の後ろには、単位か、hex・fraction・factors などの形を入れてください', a);
     return trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', a);
   }
@@ -268,7 +269,8 @@
     // ((QRF-46, R-2) looked at as the engine gets it: in the decimal comma's format 1,5 nCr 2 is 1.5 nCr 2, read; the text said as typed)
     const st = QalcCore.symbols.stopSymbol(toInternal(raw)); // (toInternal: as it is in the decimal point's format)
     // (the reason from the ledger, in the 10 languages: core/src/symbols.ts, its why)
-    if (st) return trf('t.cannot-be-used-in-a.97f723', '{0} cannot be used in a calculation: {1}', '{0} は計算には使えません。{1}', toDisplay(st.char), QalcCore.symbols.textIn(st.sym.why, LANG));
+    // (nCr(5, 2) as a function is read by the tree; the symbol's words are for 2^5 nCr 2 and the like)
+    if (st && !(/^(?:combination|permutation)$/.test(st.sym.id) && !/^(?:other|refused)$/.test(QalcCore.tree.parse(toInternal(raw)).k))) return trf('t.cannot-be-used-in-a.97f723', '{0} cannot be used in a calculation: {1}', '{0} は計算には使えません。{1}', toDisplay(st.char), QalcCore.symbols.textIn(st.sym.why, LANG));
     return treeProblem(toInternal(raw));
   }
 

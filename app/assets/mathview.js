@@ -357,7 +357,7 @@
   const isSci = (n) => n.t === 'num' && !isBased(n.v) && /[Ee]/.test(n.v);
   const hasSci = (n) => (n.t === 'imul' ? hasSci(n.a) || hasSci(n.b) : isSci(n));
   // does the drawing of n end with the expression of a ∑, ∏, lim or d/dx, which would take in a factor written right after it?
-  const REST = { mod: 1, rem: 1, '%': 1 }; // (the remainders)
+  const REST = { mod: 1, rem: 1, '%': 1, div: 1, cross: 1, dot: 1, hadamard: 1 }; // (the remainders, and the others in words)
   function openEnd(n) {
     if (n.t === 'call') return !!BIG[n.name] && !/^integra/.test(n.name) && !(/^d/.test(n.name) && n.args[3] && n.args[3].t !== 'hole');
     if (n.t === 'imul' || (n.t === 'bin' && (n.op === '×' || n.op === '÷' || REST[n.op]))) return openEnd(n.b);
@@ -382,15 +382,19 @@
   const dotted = (n) => !shut.next(n.b) && (based(head(n.b)) || (head(n.b).t === 'num' && !shut.factor(n.a) && endsNum(n.a)));
   const dots = (n) => n.t === 'imul' && (dotted(n) || dots(n.a) || dots(n.b));
   const shut = {
-    left: (n, op) => !!REST[op] && openEnd(n),
-    right: (n, op) => (op === '÷' && n.t === 'imul') || ((op === '÷' || !!REST[op]) && (hasSci(n) || dots(n))),
+    left: (n, op) => ((!!REST[op] || op === '±') && openEnd(n)) || (op === '±' && isSci(n)),
+    right: (n, op) => (op === '±' && isSci(n)) || (op === '÷' && n.t === 'imul') || ((op === '÷' || !!REST[op]) && (hasSci(n) || dots(n))),
     factor: (n) => openEnd(n) || divided(n), // (a factor before another one)
     next: (n) => based(n), // (a factor after another one: 2 · (0x1F))
-    base: complexBase, // (of a power, of ! % ° ′)
-    arg: (n) => !simpleArg(n) // (of ∫, ∑, lim, d/dx)
+    base: complexBase, // (of a power, of ! %)
+    fact: (n) => complexBase(n) || (n.t === 'call' && n.name === 'factorial') || (n.t === 'post' && n.op[0] === '!'), // (of !: (5!)! is not 5!!)
+    raised: (n) => complexBase(n) || (n.t === 'post' && '°′″'.includes(n.op)), // (of ° and ′, which are drawn as powers: one at a time)
+    arg: (n) => !simpleArg(n) || isSci(n) // (of ∫, ∑, lim, d/dx)
   };
   const paren = (s) => '\\left(' + s + '\\right)';
   const BIN = { '%': '\\mathbin{\\%}', '+': '+', '−': '-', '×': '\\times', '÷': '\\div', '±': '\\pm', mod: '\\bmod', rem: '\\,\\mathrm{rem}\\,', and: '\\;\\text{and}\\;', or: '\\;\\text{or}\\;' };
+  for (const w of ['xor', 'nand', 'nor']) BIN[w] = '\\;\\text{' + w + '}\\;';
+  for (const w of ['div', 'cross', 'dot', 'hadamard']) BIN[w] = '\\,\\mathrm{' + w + '}\\,';
   const REL = { '=': '=', '≠': '\\ne', '<': '<', '>': '>', '≤': '\\le', '≥': '\\ge', '≈': '\\approx' };
 
   // (1.15.0) the signs of a number as shown (opts.nf of render: the decimal sign and the sign between groups of
@@ -505,13 +509,7 @@
     return { move: true };
   }
   // the text read for the natural display: tokens and tree, with the ")" that are still missing added (as toTeX does)
-  function read(text) {
-    let depth = 0;
-    for (const c of text) { if (c === '(') depth++; else if (c === ')') depth = Math.max(0, depth - 1); }
-    const tokens = tokenize(text + ')'.repeat(Math.min(depth, 20)));
-    if (!tokens.length) return null;
-    return { tokens, root: parse(tokens) };
-  }
+  const read = (text) => (text.trim() ? readText(text) : null);
   // The places where ◀ ▶ stop in the field: [start, end] of the selection to make; a □ is selected as a whole. Not between two
   // tokens drawn as structure ("(1)|/(2)" and "(1)/|(2)" are the same place in the notation as "(1)/(|2)"), nor inside a name.
   // null when the text cannot be read (the arrows then go one character at a time).
@@ -571,6 +569,8 @@
         return cb(n.tk) + at(n.tk, numTeX(n.v)) + ca(n.tk);
       }
       case 'id': return cb(n.tk) + at(n.tk, texId(n.v, n.tk && n.tk.unk)) + ca(n.tk);
+      case 'list': return n.open ? n.args.map(T).join(',\\, ') : cb(n.o) + paren(ca(n.o) + n.args.map(T).join(',\\, ') + cb(n.c)) + ca(n.c);
+      case 'date': return '\\text{' + n.v + '}';
       case 'str': return cb(n.tk) + at(n.tk, '\\text{“' + esc(n.v) + '”}') + ca(n.tk);
       case 'inf': return cb(n.tk) + at(n.tk, '\\infty') + ca(n.tk);
       case 'hole': return cb(n.tk) + at(n.tk, K && n.tk && K.hole === n.tk ? '\\htmlClass{q-hole}{\\square}' : '\\square') + ca(n.tk);
@@ -582,7 +582,7 @@
       case 'imul': {
         // (2/3)x³: the fraction needs no parentheses in front of what it multiplies
         const a = n.a.t === 'paren' && n.a.e.t === 'frac' ? T(n.a.e) : P('factor', n.a), b = P('next', n.b); // (MV-1)
-        const sep = shut.next(n.b) ? '\\,' : dotted(n) ? '\\cdot ' : (n.a.t === 'num' && (n.b.t === 'id' && n.b.v.length === 1 || n.b.t === 'paren' || n.b.t === 'pow')) ? '' : '\\,';
+        const sep = shut.next(n.b) || based(n.a) ? '\\,' : dotted(n) ? '\\cdot ' : (n.a.t === 'num' && (n.b.t === 'id' && n.b.v.length === 1 || n.b.t === 'paren' || n.b.t === 'pow')) ? '' : '\\,';
         return a + sep + b;
       }
       case 'frac': {
@@ -605,7 +605,7 @@
         return b + cb(n.tk) + '^{' + ex.replace('−', '-') + '}' + (pb ? ca(B.c) : '');
       }
       case 'post': {
-        return P('base', n.a) + cb(n.tk) + { '!': '!', '%': '\\%', '°': '^{\\circ}', '′': "'" }[n.op] + ca(n.tk);
+        return P('°′″'.includes(n.op) ? 'raised' : n.op[0] === '!' ? 'fact' : 'base', n.a) + cb(n.tk) + { '!': '!', '!!': '!!', '%': '\\%', '‰': '\\text{‰}', '°': '^{\\circ}', '′': "'", '″': "''" }[n.op] + ca(n.tk);
       }
       case 'rel': return T(n.a) + ' ' + cb(n.tk) + REL[n.op] + ca(n.tk) + ' ' + T(n.b);
       case 'conv': return T(n.a) + ' \\;' + cb(n.tk) + '\\rightarrow' + ca(n.tk) + '\\; ' + T(n.b);
@@ -656,7 +656,7 @@
 
   function call(n, rich, T, arg) {
     const a = n.args, name = n.name;
-    const vs = varSecond(name, a);
+    const vs = n.sure ? null : varSecond(name, a);
     const A = (i) => (a[i] ? T(strip(a[i])) : '\\square');
     const has = (i) => a[i] && a[i].t !== 'hole';
     const isVar = (x) => x && x.t === 'id' && Array.from(x.v).length === 1;
@@ -674,12 +674,13 @@
       case 'sqrt': rich.v = true; return around('\\sqrt{' + X(0) + '}');
       case 'cbrt': rich.v = true; return around('\\sqrt[3]{' + X(0) + '}');
       case 'root4': rich.v = true; return around('\\sqrt[4]{' + X(0) + '}');
-      case 'root': rich.v = true; return around('\\sqrt[' + X(1) + ']{' + X(0) + '}');
+      case 'root': rich.v = true; { const k = X(1); return around('\\sqrt[' + (k.includes(']') ? '{' + k + '}' : k) + ']{' + X(0) + '}'); }
+      case 'norm': rich.v = true; return cb(n.o) + '\\left\\|' + X(0) + '\\right\\|' + ca(n.c);
       case 'abs': rich.v = true; return around('\\left|' + X(0) + '\\right|');
       case 'exp': rich.v = true; return around('e^{' + X(0) + '}');
       case 'floor': return '\\left\\lfloor ' + A(0) + '\\right\\rfloor';
       case 'ceil': return '\\left\\lceil ' + A(0) + '\\right\\rceil';
-      case 'factorial': return (shut.base(strip(a[0]) || { t: 'hole' }) ? paren(A(0)) : A(0)) + '!';
+      case 'factorial': return (shut.fact(strip(a[0]) || { t: 'hole' }) ? paren(A(0)) : A(0)) + '!';
       case 'log10': rich.v = true; return '\\log_{10}' + paren(A(0));
       case 'log2': rich.v = true; return '\\log_{2}' + paren(A(0));
       case 'log': if (a.length > 1) { rich.v = true; return '\\log_{' + A(1) + '}' + paren(A(0)); } return '\\log' + paren(A(0));
@@ -702,7 +703,8 @@
         rich.v = true;
         const v = vs ? A(vs.v) : has(2) ? A(2) : 'x';
         const dir = !vs && has(3) ? ({ '1': '^{+}', '-1': '^{-}', '−1': '^{-}' }[T(strip(a[3])).replace(/\s/g, '')] || '') : '';
-        return '\\lim_{' + v + ' \\to ' + A(vs ? vs.at : 1) + dir + '} ' + arg(a[0] || { t: 'hole' });
+        const to = A(vs ? vs.at : 1);
+        return '\\lim_{' + v + ' \\to ' + (dir && to.includes('^') ? '{' + to + '}' : to) + dir + '} ' + arg(a[0] || { t: 'hole' });
       }
       case 'sum': case 'product': {
         rich.v = true;
@@ -729,10 +731,206 @@
     }
     const fn = NAMED[name];
     if (name === 'O') return fn + '(' + a.map((x) => T(strip(x))).join(',\\, ') + ')'; // (O(x⁸) close to its parentheses)
-    const head = fn ? fn : Array.from(name).length === 1 ? texId(name) : '\\operatorname{' + esc(name) + '}';
+    const head = n.shown ? n.shown : fn ? fn : Array.from(name).length === 1 ? texId(name) : '\\operatorname{' + esc(name) + '}';
     if (n.inv) return cb(n.nt) + head + ca(n.nt) + cb(n.inv) + '^{-1}' + ca(n.inv) + paren(a.map((x) => T(strip(x))).join(',\\, '));
     if (K) return cb(n.nt) + head + ca(n.nt) + cb(n.o) + paren(ca(n.o) + a.map((x, k) => (k ? ca(seps[k - 1]) : '') + T(strip(x)) + (k < last ? cb(seps[k]) : '')).join(',\\, ') + cb(n.c)) + ca(n.c);
     return head + paren(a.map((x) => T(strip(x))).join(',\\, '));
+  }
+
+  // ---------------------------------------------------------------- the tree of the one parser (core/src/tree.ts) drawn (2.2.1, S3 of handoff/plan/one-parser-221.md)
+  // The nodes of the drawing made from those of the tree: what belongs together is not decided here again. A bracket is added only where a part binds less than its
+  // place asks (a tree read from a layout, (a + b) under the bar of a fraction and then beside x, has no group of its own).
+  // s: the text it was read from (none: a tree made from a layout); the signs in it, for the caret of the natural display, are found between the places of the parts.
+  const BINDS = { to: 0, where: 0, define: 0, logic: 1, bits: 1, not: 1, rel: 2, sum: 3, neg: 4, range: 4.5 }; // (the rest, 7: one thing)
+  const REMAINS = { mod: 1, rem: 1, div: 1, cross: 1, dot: 1, hadamard: 1 }; // (words between two values, from the left as × and ÷)
+  const last = (n) => n.x[n.x.length - 1];
+  const isFrac = (n) => n.k === 'prod' && !n.side && last(n).op === '/' && !last(n).typed; // (drawn as one fraction, all before the last / above it)
+  const binds = (n) => (n.plus ? 4 : n.k === 'prod' ? (n.side ? (binds(n.x[0].v) === 5 ? 5 : 6) : isFrac(n) ? 7 : 5) : n.k in BINDS ? BINDS[n.k] : 7);
+  // does the drawing of n begin with a remainder? −(5 mod 3) is not −5 mod 3; and does it end with one: (5 mod 3) x
+  const leads = (n) => n.k === 'prod' && !isFrac(n) && (n.side ? leads(n.x[0].v) : n.x.slice(n.x.reduce((k, q, i) => (q.op === '/' && !q.typed ? i + 1 : k), 1)).some((q) => REMAINS[q.op]) || (!n.x.some((q) => q.op === '/' && !q.typed) && leads(n.x[0].v)));
+  function fromTree(root, s) {
+    const tokens = [], text = s === undefined ? '' : s;
+    const tok = (i, j, k, v, more) => { if (s === undefined || i < 0) return more; const t = Object.assign({ k, v, i, j }, more); tokens.push(t); return t; };
+    // the sign that stands between a and b, without the spaces
+    const sign = (a, b) => { if (s === undefined) return undefined; while (a < b && /\s/.test(text[a])) a++; while (b > a && /\s/.test(text[b - 1])) b--; return a < b ? word(a, b) : undefined; };
+    const letter = (v) => v[0].toLowerCase() !== v[0].toUpperCase();
+    // (mod, rem, and: a name for the caret, which does not stop within it)
+    const word = (a, b) => { const v = text.slice(a, b); return tok(a, b, letter(v) ? 'id' : 'op', { '-': '−', '*': '×', '·': '×', '⋅': '×', '**': '^' }[v] || v); };
+    // (the ) still missing at the end while it is typed: a place after the text, the inner one first)
+    let miss = 0;
+    const missing = (v) => (s === undefined ? undefined : tok(text.length + miss, text.length + ++miss, 'op', v));
+    const at = (least) => (c) => (binds(c) < least ? { t: 'paren', e: go(c) } : go(c));
+    const first = (c) => (c.k === 'neg' ? go(c) : at(5)(c)); // (−7 mod 3 is (−7) mod 3)
+    const two = (t, op, l, r, tk) => ({ t, op, a: l, b: r, tk });
+    function go(n) {
+      if (!n.plus) return part(n, n.a);
+      let a = n.a;
+      while (s !== undefined && /[+﹢\s]/.test(text[a] || '')) a++;
+      const e = part(n, a);
+      return { t: 'pos', e: n.k in BINDS && BINDS[n.k] < 4 ? { t: 'paren', e } : e, tk: tok(n.a, n.a + 1, 'op', '+') };
+    }
+    // the brackets at a and at the end of n (the closing one may be missing yet)
+    const ends = (n, a, shut, last) => ({ o: tok(a, a + 1, 'op', text[a]), c: text[n.b - 1] === shut && n.b - 1 > a && last.b < n.b ? tok(n.b - 1, n.b, 'op', shut) : shut === ')' ? missing(shut) : undefined });
+    function part(n, a) {
+      switch (n.k) {
+        case 'num': { const typed = text.slice(a, n.b), v = typed.replace(/[ \u00a0\u202f\u2009]/g, '') === n.text ? typed.replace(/[ \u00a0]/g, '\u202f') : n.text; return { t: 'num', v, tk: tok(a, n.b, 'num', v) }; }
+        case 'name': return n.name === '∞' ? { t: 'inf', tk: tok(a, n.b, 'op', '∞') } : { t: 'id', v: n.name, tk: tok(a, n.b, 'id', n.name, { unk: n.as === 'unknown' }) };
+        case 'text': return { t: 'str', v: n.text.replace(/^["']|["']$/g, ''), tk: tok(a, n.b, 'str', n.text) };
+        case 'date': case 'time': return { t: 'date', v: n.text.replace(/"/g, ''), tk: tok(a, n.b, 'num', n.text) };
+        case 'hole': return { t: 'hole', tk: n.b > a ? tok(a, n.b, 'op', '□') : undefined };
+        case 'group':
+          if (inParts(n)) return n.x.x.map((t) => go(t.v)).reduce((l, r) => ({ t: 'imul', a: l, b: r })); // (30°15′20″: one value)
+          return Object.assign({ t: 'paren', e: go(n.x) }, ends(n, a, text[a] === '{' ? '}' : ')', n.x));
+        case 'list': return n.open ? { t: 'list', open: true, args: n.x.map(go) } : Object.assign({ t: 'list', args: n.x.map(go) }, ends(n, a, ')', n.x[n.x.length - 1]));
+        case 'matrix': return Object.assign({ t: 'mat', rows: n.rows.map((r) => r.map(go)) }, ends(n, a, text[a] === '{' ? '}' : ']', n.rows[n.rows.length - 1].slice(-1)[0]));
+        case 'call': return called(n, a);
+        case 'pow': return power(n);
+        case 'post': return { t: 'post', op: { arcmin: '′', arcsec: '″' }[n.op] || n.op, a: at(7)(n.x), tk: sign(n.x.b, n.b) };
+        case 'not': { if (UNK) break; const w = text.slice(a, a + 3) === 'not' ? 'not' : text[a]; return { t: 'imul', a: { t: 'id', v: w, tk: tok(a, a + w.length, 'id', w) }, b: at(2)(n.x) }; } // (as typed; the textbook input has no not)
+        case 'neg': return { t: 'neg', e: at(leads(n.x) ? 6 : 4)(n.x), tk: tok(a, a + 1, 'op', '−') };
+        case 'range': { const l = at(7)(n.l), tk = sign(n.l.b, n.r.a), r = at(7)(n.r); return two('bin', '±', l, n.op === '±%' ? { t: 'post', op: '%', a: r, tk: sign(n.r.b, n.b) } : r, tk); }
+        case 'prod': return product(n);
+        case 'sum': {
+          // (2026 − 12 − 23 for the textbook input, which reads 2026-12-23 as a day: (2026) − 12 − 23)
+          const is = (t, d) => !!t && t.v.k === 'num' && t.v.text.length === d && t.v.text >= '0', year = n.x.findIndex((t, i) => UNK && is(t, 4) && is(n.x[i + 1], 2) && is(n.x[i + 2], 2) && n.x[i + 1].sign === '−' && n.x[i + 2].sign === '−');
+          if (year >= 0 && !n.year) return part({ ...n, year: true, x: n.x.map((t, i) => (i === year ? { sign: t.sign, v: { k: 'group', x: t.v, a: t.v.a, b: t.v.b } } : t)) }, a);
+          const first = at(n.x[0].sign === '−' ? (leads(n.x[0].v) ? 6 : 4) : 3)(n.x[0].v);
+          return n.x.slice(1).reduce((l, t, i) => two('bin', t.sign, l, at(4)(t.v), sign(n.x[i].v.b, t.v.a)), n.x[0].sign === '−' ? { t: 'neg', e: first } : first);
+        }
+        case 'rel': if (!(n.op in REL)) break; return two('rel', n.op, at(3)(n.l), at(3)(n.r), sign(n.l.b, n.r.a));
+        case 'logic': return n.x.slice(1).reduce((l, r, i) => {
+          const q = n.x[i];
+          // (1 < 2 < 3, read as 1 < 2 and 2 < 3)
+          if (n.op === 'and' && q.k === 'rel' && r.k === 'rel' && (q.r === r.l || (q.r.a === r.l.a && r.l.b > r.l.a)) && r.op in REL) return two('rel', r.op, l, at(3)(r.r), sign(r.l.b, r.r.a));
+          if (!(n.op in BIN)) throw new Error('no drawing of ' + n.op);
+          return two('bin', n.op, l, at(2)(r), sign(q.b, r.a));
+        }, at(2)(n.x[0]));
+        case 'to': {
+          const u = window.QalcCore.tree.parse(n.to, true), m = /^\s*(?:to|→)\s*/.exec(text.slice(n.x.b)), i = m ? n.x.b + m[0].length : text.length - n.to.length, x = at(1)(n.x);
+          return { t: 'conv', a: x, b: n.to === '' ? { t: 'hole' } : /^[°′″'"]$/.test(n.to) ? { t: 'id', v: n.to, tk: tok(i, i + 1, 'id', n.to) } : u.k === 'other' || u.k === 'refused' ? { t: 'str', v: n.to } : within(u, i), tk: sign(n.x.b, i) };
+        }
+        case 'where': return { t: 'where', a: at(n.x.k === 'to' ? 0 : 1)(n.x), b: n.by.map(at(1)).reduce((l, r) => two('bin', 'and', l, r)), tk: sign(n.x.b, n.by[0].a) };
+        case 'define': {
+          const h = /^(.*[^\s:=])\s*=$/.exec(n.head), u = h ? window.QalcCore.tree.parse(h[1]) : null, d = text.indexOf('=') + 1;
+          if (!u || u.k === 'other' || u.k === 'refused') break;
+          const f = u.k === 'prod' && u.side && u.x.length === 2 && u.x[0].v.k === 'name' && (u.x[1].v.k === 'group' || u.x[1].v.k === 'list') ? { t: 'call', sure: true, name: u.x[0].v.name, args: [].concat(u.x[1].v.x).map(go) } : go(u); // (f(x) = …)
+          return two('rel', '=', f, within(n.x, d), d ? tok(d - 1, d, 'op', '=') : undefined);
+        }
+      }
+      throw new Error('no drawing of ' + n.k);
+    }
+    // a tree read from the part of the text that begins at d
+    function within(n, d) { const r = fromTree(s === undefined ? n : moved(n, d), s); tokens.push(...r.tokens); return r.root; }
+    function product(n) {
+      const x = n.x, one = x[0].v, over = !n.side && x[1].op === '/' && !x[1].typed;
+      // (a quotient with ÷ before a space, 3 ÷ 2 x, stands as it is; a remainder there does not)
+      const quot = !n.side || (binds(one) === 5 && one.k === 'prod' && last(one).op === '/' && !one.x.some((q) => REMAINS[q.op]) && !leads(one));
+      let l = !n.side && !over ? first(one) : at(over ? 0 : quot ? 5 : 7)(one);
+      // (O(x⁶), the rest of a series, f(x): drawn as functions, whatever the letter is)
+      if (n.side && x.length === 2 && one.k === 'name' && FUNCS_1.has(one.name) && x[1].v.k === 'group' && s !== undefined && one.b === x[1].v.a) {
+        const g = go(x[1].v);
+        return { t: 'call', sure: true, name: one.name, args: [g.e], nt: l.tk, o: g.o, c: g.c };
+      }
+      x.slice(1).forEach((q, i) => {
+        const tk = n.side ? undefined : sign(x[i].v.b, q.v.a), op = q.typed === '%' ? '%' : q.op;
+        if (n.side) l = { t: 'imul', a: l, b: at(7)(q.v) };
+        else if (op === '/') l = q.typed ? two('bin', '÷', l, at(6)(q.v), tk) : two('frac', '/', l, go(q.v), tk);
+        else if (op in BIN) l = two('bin', op, l, at(6)(q.v), tk);
+        else throw new Error('no drawing of ' + op);
+      });
+      return l;
+    }
+    function power(n) {
+      const e = n.exp, sup = s !== undefined && e.b > e.a && '⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺'.includes(text[e.a]), base = at(7)(n.base);
+      if (sup) return { t: 'pow', a: base, b: { t: 'num', v: e.k === 'neg' ? '-' + e.x.text : e.k === 'sum' ? e.x.map((q, i) => (q.sign === '−' ? '-' : i ? '+' : '') + q.v.text).join('') : e.text }, sup: true, tk: tok(e.a, e.b, 'sup', text.slice(e.a, e.b)) };
+      let i = e.a - 1;
+      while (i > 0 && /\s/.test(text[i])) i--;
+      const two2 = text[i] === '*' && text[i - 1] === '*';
+      return { t: 'pow', a: base, b: go(e), tk: tok(two2 ? i - 1 : i, i + 1, 'op', '^') };
+    }
+    function called(n, a) {
+      // ([1, 2; 3, 4]^T)
+      if (n.name === 'transpose' && n.args[0].k === 'matrix' && (s === undefined || text[n.b - 1] === 'T')) return { t: 'pow', a: go(n.args[0]), b: { t: 'id', v: 'T', tk: tok(n.b - 1, n.b, 'id', 'T') }, tk: sign(n.args[0].b, n.b - 1) };
+      const f = n.base === '2' || n.base === '10' ? n.name + n.base : n.name, by = window.QalcCore.write.ordered(n.name, n.args, n.sure), order = by.length < n.args.length ? n.args : by, // (∫ x² dx: its x with its place in the text)
+        out = { t: 'call', sure: true, name: f, args: drawnArgs(f, order, go) };
+      if (n.base !== undefined && f === n.name) out.args = out.args.concat({ t: 'num', v: n.base });
+      if (n.inverse) out.inv = {};
+      const w = s === undefined ? '' : (/^(?:[Α-Ωα-ω]|Re|Im)(?=[ (])/u.exec(text.slice(a, a + 3)) || [''])[0];
+      if (w.length > 1) out.said = w;
+      if (w) out.shown = w.length > 1 ? '\\operatorname{' + w + '}' : { 'Γ': '\\Gamma ' }[w] || texId(w); // (Γ(5), ζ(2), Re(z): as they are typed)
+      if (s === undefined) return out;
+      const end = n.args.reduce((k, x) => Math.max(k, x.b), a);
+      if (/[|‖⌊⌈]/.test(text[a])) { // (|x|, ⌊x⌋: the signs are the brackets)
+        const w = n.name === 'norm' && text[a] === '|' ? 2 : 1, shut = /[|‖⌋⌉]/.test(text[n.b - 1]) && n.b - w > a && end < n.b;
+        out.o = tok(a, a + w, 'op', text[a]);
+        out.c = shut ? tok(n.b - w, n.b, 'op', text[n.b - 1]) : undefined;
+        return out;
+      }
+      let z = a + 1; // (the end of the name)
+      if (letter(text[a])) while (z < n.b && (letter(text[z]) || (text[z] >= '0' && text[z] <= '9') || text[z] === '_')) z++;
+      const m = !/[\d(]/.test(text[a]), first = n.args.reduce((k, x) => (x.a > a && x.a < k ? x.a : k), n.b);
+      if (m) out.nt = tok(a, Math.min(z, Math.max(a + 1, first)), letter(text[a]) ? 'id' : 'op', text.slice(a, z));
+      let i = first - 1;
+      while (i > a && /\s/.test(text[i])) i--;
+      if (n.inverse && m) { // (sin⁻¹, sin^-1, sin^(-1))
+        const k = z, w = text.slice(k, k + 2) === '⁻¹';
+        if (w) out.inv = tok(k, k + 2, 'sup', '-1');
+        else if (text[k] === '^') for (let j = k; j < first && j < k + (text[k + 1] === '(' ? 5 : 3); j++) { const t = tok(j, j + 1, text[j] === '1' ? 'num' : 'op', text[j] === '-' ? '−' : text[j]); if (j === k) out.inv = t; }
+      }
+      if (n.bare || text[i] !== '(') return out;
+      out.o = tok(i, i + 1, 'op', '(');
+      out.c = text[n.b - 1] === ')' && n.b - 1 > i && end < n.b ? tok(n.b - 1, n.b, 'op', ')') : missing(')');
+      out.args.seps = n.args.slice(1).map((x, k) => sign(n.args[k].b, x.a)).filter(Boolean);
+      return out;
+    }
+    const e = go(root);
+    return { root: e, tokens: tokens.sort((x, y) => x.i - y.i) };
+  }
+  // 30°15′20″ and 5′3″ (tree.ts, minutes)
+  const inParts = (n) => n.x.k === 'sum' && n.x.x.length > 1 && n.x.x.slice(1).every((t) => t.sign === '+' && t.v.k === 'post' && (t.v.op === 'arcmin' || t.v.op === 'arcsec' || (t.v.op === '″' && n.x.x[0].v.k === 'post' && n.x.x[0].v.op === '′')) && t.v.x.k === 'num');
+  function moved(n, d) {
+    if (Array.isArray(n)) return n.map((x) => moved(x, d));
+    if (!n || typeof n !== 'object') return n;
+    const o = {};
+    for (const k of Object.keys(n)) o[k] = (k === 'a' || k === 'b') && typeof n[k] === 'number' ? n[k] + d : moved(n[k], d);
+    return o;
+  }
+  // the arguments of a call as the drawing takes them (sure: in the order of the tree, the variable last; not guessed): ∫ without limits, and x = a below ∑ or at a
+  // bar, where another = or "or" would be read as part of it
+  function drawnArgs(name, args, go) {
+    const none = { t: 'id', v: 'undefined' }, a = args.map(go), eq = name === 'sum' || name === 'product' ? 1 : name === 'diff' ? 3 : -1;
+    if (name === 'integrate' && a.length === 2) return [a[0], none, none, a[1]];
+    if (a[eq] && binds(args[eq]) < 3) a[eq] = { t: 'paren', e: { t: 'paren', e: a[eq] } }; // (call takes one pair away)
+    return a;
+  }
+  // The TeX of a tree, for the textbook input (opts.unk) and for reading; null when it has no drawing
+  function treeTeX(node, opts) {
+    setSep(opts && opts.nf);
+    UNK = !!(opts && opts.unk);
+    K = null;
+    const rich = { v: false };
+    try { const t = tex(fromTree(node).root, rich); return { tex: t, rich: rich.v }; } catch (e) { return null; } finally { UNK = false; }
+  }
+  // ((2.2.1, S3) how a text is read for the drawing, the caret and the words: 'tree', the one parser, with what is not typed yet as a box; a form that it does not
+  // read, and 'old', by tokenize and parse above. The page has one switch for the calculation and the drawing (Bridge.READ, 0030))
+  // (a letter typed draws the field twice, with the caret and without: the text is read once for one event, within which no definition changes)
+  let way = () => 'tree', read1 = null;
+  function readText(s) {
+    if (read1 && read1.s === s && read1.unk === UNK) return read1.r;
+    const r = readNow(s);
+    if (!read1) Promise.resolve().then(() => { read1 = null; }); // await-ok: only forgets
+    read1 = { s, r, unk: UNK };
+    return r;
+  }
+  function readNow(s) {
+    if (way() === 'tree') {
+      const n = window.QalcCore.tree.parse(s, true);
+      if (n.k !== 'other' && n.k !== 'refused') return fromTree(n, s);
+    }
+    let depth = 0;
+    for (const c of s) { if (c === '(') depth++; else if (c === ')') depth = Math.max(0, depth - 1); }
+    const tokens = tokenize(s + ')'.repeat(Math.min(depth, 20))); // (missing ")" at the end: the expression is still being typed)
+    return tokens.length ? { tokens, root: parse(tokens) } : null;
   }
 
   function toTeX(text, opts) {
@@ -744,14 +942,9 @@
       // a result begins with "= " or "≈ "
       const m0 = /^\s*([=≈])\s*/.exec(s);
       if (m0) { lead = m0[1] === '=' ? '= ' : '\\approx '; s = s.slice(m0[0].length); }
-      // missing ")" at the end (the expression is still being typed)
-      let depth = 0;
-      for (const c of s) { if (c === '(') depth++; else if (c === ')') depth = Math.max(0, depth - 1); }
-      s += ')'.repeat(Math.min(depth, 20));
-      const tokens = tokenize(s);
-      if (!tokens.length) return null;
-      const rich = { v: false };
-      const root = parse(tokens);
+      const rd = readText(s);
+      if (!rd) return null;
+      const { tokens, root } = rd, rich = { v: false };
       // ((1.20.0) the natural display: opts.sel, the selection of the field [start, end] in the text: the caret, or a □ selected,
       // and the box they are in)
       K = null;
@@ -767,9 +960,9 @@
           // (the first place where the drawing shows the caret once)
           for (const [t, side, v] of caretPlaces(tokens, a)) {
             t[side] = v === undefined ? true : v;
-            const out = tex(root, { v: false });
+            const r = { v: false }, out = tex(root, r);
             delete t[side];
-            if ((out.match(/q-caret/g) || []).length === 1) { t[side] = v === undefined ? true : v; break; }
+            if ((out.match(/q-caret/g) || []).length === 1) { K = null; UNK = false; return { tex: lead + out, rich: r.v }; }
           }
         }
       }
@@ -795,13 +988,10 @@
       let s = text, lead = '';
       const m0 = /^\s*([=≈])\s*/.exec(s);
       if (m0) { lead = m0[1]; s = s.slice(m0[0].length); }
-      let depth = 0;
-      for (const c of s) { if (c === '(') depth++; else if (c === ')') depth = Math.max(0, depth - 1); }
-      s += ')'.repeat(Math.min(depth, 20));
-      const tokens = tokenize(s);
-      if (!tokens.length) return null;
+      const rd = readText(s);
+      if (!rd) return null;
       K = null;
-      const out = say(parse(tokens), W);
+      const out = say(rd.root, W);
       return (lead ? W.lead(lead, out) : out).replace(/\s+/g, ' ').trim();
     } catch (e) {
       return null;
@@ -822,7 +1012,8 @@
         return m ? W.sci(W.num(m[1]), W.num(m[2].replace('+', ''))) : isBased(n.v) ? n.v : W.num(n.v);
       }
       case 'id': return W.id(n.v);
-      case 'str': return n.v;
+      case 'str': case 'date': return n.v;
+      case 'list': return (n.open ? (s) => s : W.paren)(n.args.map(S).join(', '));
       case 'inf': return W.inf;
       case 'hole': return W.hole;
       case 'paren': return W.paren(S(n.e));
@@ -853,7 +1044,7 @@
   }
   function sayCall(n, W, S) {
     const a = n.args, name = n.name;
-    const vs = varSecond(name, a);
+    const vs = n.sure ? null : varSecond(name, a);
     const A = (i) => (a[i] ? S(strip(a[i])) : W.hole);
     // (the argument a function acts on: within brackets when it is a sum or more, as explained at compound)
     const F = (i) => (a[i] ? (compound(strip(a[i])) ? W.paren(S(strip(a[i]))) : S(strip(a[i]))) : W.hole);
@@ -898,7 +1089,7 @@
         return W.dsolve(eq(strip(a[0])), has(1) ? A(1) : null);
       }
     }
-    return W.fn(n.inv ? 'arc' + name : name, a.length === 1 ? [F(0)] : a.map((x) => S(strip(x))));
+    return W.fn(n.said || (n.inv ? 'arc' + name : name), a.length === 1 ? [F(0)] : a.map((x) => S(strip(x))));
   }
 
   // Renders text into el with KaTeX; false (and nothing changed) when it cannot be read or KaTeX is missing.
@@ -917,5 +1108,5 @@
     }
   }
 
-  window.QMath = { toTeX, render, stops, backspace, speak, useNames: (f) => { ownName = f; } };
+  window.QMath = { toTeX, treeTeX, render, stops, backspace, speak, useNames: (f) => { ownName = f; read1 = null; }, useWay: (f) => { way = f; read1 = null; } };
 })();

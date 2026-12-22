@@ -32,7 +32,7 @@ const PAIRS = [['ln²(5)', '(ln(5))^2'], ['ln^2(5)', '(ln(5))^2'], ['arcsin²(0.
     H.page.on('request', (r) => { const m = /"exprs":\[("[^\]]*")\]/.exec(r.postData() || ''); if (m) sent.push(m[1]); });
     await H.graph('2D');
     await H.draw('ln²(x)', ['1', '5']);
-    C.check('RC02', 'the graph of ln²(x) asks for the same function', sent.pop() === '"ln(x)^(2)"', sent);
+    C.check('RC02', 'the graph of ln²(x) asks for the same function', sent.pop() === '"ln(x)^2"', sent);
   } catch (e) { C.check('RC..', String(e && e.stack || e).slice(0, 500), false); }
   C.check('RC--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();

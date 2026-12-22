@@ -39,7 +39,7 @@ const CALLS = ['integrate(E, x)', 'integrate(E, 0, 1, x)', 'diff(E, x)', 'solve(
       const S = window.__sw, out = []; await S.back(); await S.line('x²+1'); document.querySelector('.h-steps [data-step="vtable"]').click(); await S.wait(900);
       for (const [t, want] of [['2a x', A], ['ax', A], ['a(x+1)', A], ['a²x', A], ['x+2a', A], ['2k x', '"k" was read as 1000'], ['x²+2', '']]) {
         const q = S.top(); S.set(q.querySelector('.vt-fields input'), t); await S.wait(700);
-        const s = await S.settle(() => { const e = Array.from(q.querySelectorAll('.panel-body *')).filter((x) => !x.children.length && /^\d+ rows/.test(x.textContent)).map((x) => x.textContent); return e.length ? e[0] : Math.random(); }, 9000);
+        const s = await S.settle(() => { const e = Array.from(q.querySelectorAll('.panel-body *')).filter((x) => !x.children.length && /^\d+ rows/.test(x.textContent)).map((x) => x.textContent); return e.length ? e[0] : S.notYet(); }, 9000);
         if (want ? !String(s).includes(want) : s !== '11 rows') out.push([t, s]);
       }
       return out;

@@ -20,7 +20,7 @@ const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
 const given = (w: string): boolean => { for (const n of givenNames()) if (n === w) return true; return false; };
 
 // a function's name at the end of w, after letters that are factors (xln of xln x, ysin of ysin(y)): how many letters are before it; 0: none
-function factors(w: string, after: string): number {
+export function lettersBefore(w: string, after: string): number {
   if (isFunction(w)) return 0;
   const f = NAMES.find((n) => n.length < w.length && w.endsWith(n) && (isBare(n) || after === '('));
   return f && !given(w) ? w.length - f.length : 0;
@@ -29,7 +29,7 @@ function factors(w: string, after: string): number {
 export function inWord(w: string, v: string, after: string): number[] {
   if (w === v) return [0];
   if (!w.includes(v) || given(w) || isFunction(w)) return [];
-  const n = factors(w, after), p = n ? w.slice(0, n) : w;
+  const n = lettersBefore(w, after), p = n ? w.slice(0, n) : w;
   // (x1, x_2: names of their own; ym with the variable m is y times m; four letters or more: a word)
   if (/[^\p{L}]/u.test(p) || (p !== v && (CONSTANT.test(p) || (UNITS.has(p) || (isUnit(p) && !(/^[yz]/.test(p) && p.slice(1) === v)))))) return [];
   if (p.length > 3 && !Array.from(p).every((c) => c === v || 'xyzπei'.includes(c))) return [];
@@ -139,6 +139,27 @@ function readWhere(s: string): string {
   });
   return f + 'where ' + parts.join('');
 }
+// f(p) := 2p + p!: the engine keeps its own functions in \x, \y, \z, and puts them only where it reads the argument as something it knows: p, 2q, 3k² were left out
+// or taken as 1000 (f(3) = 1). So the arguments, and their places in the body, are written as unknowns. With more than three, the engine's 4th, 5th … are named
+// a, b … themselves: such a letter has a _ after it
+const DEFINITION = /^(\s*[\p{L}_][\p{L}\p{N}_]*\s*\()([^()]*)(\)\s*:=)([\s\S]*)$/u;
+function readDefinition(s: string): string {
+  const m = DEFINITION.exec(s);
+  if (!m) return s;
+  const parts = m[2].split(/([,;])/), by: Record<string, string> = {}, many = parts.length > 5;
+  const args = parts.map((a) => {
+    const V = variableIn(a);
+    if (!V) return a;
+    by[V.v] = many && /^[a-w]$/.test(V.v) ? '"' + V.v + '_"' : unknown(V.v);
+    return a.replace(/\S+/, () => by[V.v]);
+  });
+  return m[1] + args.join('') + m[3] + putAll(m[4], by);
+}
+/** The name and the arguments, and the expression, of a function as the engine writes them, as they were typed: q("rate", \p), 'p'² → q(rate, p), p². */
+export function definitionTyped(sig: string, expr: string): { sig: string; expr: string } {
+  const names = (/\(([^()]*)\)/.exec(sig) || ['', ''])[1].split(/[,;]/).map((a) => a.trim().replace(/^(?:\\|["'])|["']$/g, '')), typed = (n: string): string => n.replace(/^([a-w])_$/, '$1');
+  return { sig: sig.replace(/\\(?=\p{L})|["']/gu, '').replace(/(?<![\p{L}\p{N}_])([a-w])_(?![\p{L}\p{N}_])/gu, '$1'), expr: scan(expr).map((k) => { const w = expr.slice(k.a, k.b), n = k.k === 'text' ? w.slice(1, -1) : ''; return n && names.includes(n) ? typed(n) : w; }).join('') };
+}
 type Call = { readonly at: number; readonly name: string; readonly typed: string; readonly open: number; close: number; readonly cuts: number[]; readonly inside: Call[]; now: string };
 const OPENS = '([{';
 /** s with the variable of every call of a function that has one in its place and as an unknown; read: the functions whose arguments were put in another order
@@ -147,12 +168,12 @@ export function readCalls(s: string): { expr: string; read: string[]; endless: b
   const read: string[] = [];
   let endless = false;
   let t = String(s == null ? '' : s);
-  const end = (q: string): { expr: string; read: string[]; endless: boolean } => ({ expr: q.includes('where') ? readWhere(q) : q, read, endless });
+  const end = (q: string): { expr: string; read: string[]; endless: boolean } => ({ expr: readDefinition(q.includes('where') ? readWhere(q) : q), read, endless });
   const calls = Array.from(t.matchAll(CALL)).filter((m) => {
     let b = m.index;
     while (/[\p{L}\p{N}_\\]/u.test(t.charAt(b - 1)) && m.index - b !== 60) b--;
     const before = t.slice(b, m.index);
-    return nameOf(m[1]) && !given(m[1]) && (/^\d*$/.test(before) || m[1].length === 1 || (!before.includes('\\') && factors(before.replace(/^\d+/, '') + m[1], '(') > 0));
+    return nameOf(m[1]) && !given(m[1]) && (/^\d*$/.test(before) || m[1].length === 1 || (!before.includes('\\') && lettersBefore(before.replace(/^\d+/, '') + m[1], '(') > 0));
   }).map((m): Call => ({ at: m.index, name: nameOf(m[1]), typed: m[1], open: m.index + m[0].length - 1, close: t.length, cuts: [], inside: [], now: '' }));
   if (!calls.length) return end(t);
   const all: Call = { at: 0, name: '', typed: '', open: 0, close: t.length, cuts: [], inside: [], now: '' };
@@ -194,7 +215,7 @@ export function apart(s: string): string {
   const t = String(s == null ? '' : s);
   if (!/[yz]\p{L}{2}/u.test(t)) return t;
   return scan(t).map((k) => {
-    const w = t.slice(k.a, k.b), n = k.k === 'name' && t[k.a - 1] !== '\\' ? factors(w, t[k.b] || '') : 0;
+    const w = t.slice(k.a, k.b), n = k.k === 'name' && t[k.a - 1] !== '\\' ? lettersBefore(w, t[k.b] || '') : 0;
     return n && /^[xyzπei]*[yz]$/.test(w.slice(0, n)) && !(w[n - 1] === 'z' && w.slice(n) === 'cos') ? w.slice(0, n) + ' ' + w.slice(n) : w;
   }).join('');
 }
@@ -216,7 +237,7 @@ export function lettersRead(s: string, except = ''): LetterRead[] {
     const own = t[k.a - 1] === '\\';
     if (own) w = w.slice(1);
     if (!w || given(w) || isFunction(w) || CONSTANT.test(w)) continue;
-    const n = factors(w, t[k.b] || ''), p = n ? w.slice(0, n) : w;
+    const n = lettersBefore(w, t[k.b] || ''), p = n ? w.slice(0, n) : w;
     if (p.length > 4 || /[^\p{L}]/u.test(p) || (p.length > 1 && isUnit(p))) continue;
     Array.from(p).forEach((c, i) => {
       if ('xyzπei'.includes(c) || except.includes(c) || out.some((r) => r.c === c)) return;

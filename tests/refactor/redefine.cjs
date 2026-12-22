@@ -31,6 +31,8 @@ const HOOK = [
   '    if (op === "define_var") E.vars[x.name] = x.value; if (op === "define_func") E.funcs[x.name] = x.expr;',
   '    if (op === "delete_def") { delete E.vars[x.name]; delete E.funcs[x.name]; delete E.tvars[x.name]; delete E.tfuncs[x.name]; }',
   '    const m = op === "calc" && /^save\\(\\((.*)\\), "([^"(]+)(\\(.*\\))?"\\)$/.exec(x.expr); if (m) { if (m[3]) E.tfuncs[m[2]] = m[1]; else E.tvars[m[2]] = m[1]; }',
+  // ((2.2.1, NG-32) a temporary function is made by f(x) := (…), its arguments unknowns, not by save((…), "f(x)"))
+  '    const d = op === "calc" && /^([^\\s(]+)(\\(.*?\\)) := \\((.*)\\)$/.exec(x.expr); if (d) E.tfuncs[d[1]] = d[3];',
   '  }',
   '  if (r.restart) { E.tvars = {}; E.tfuncs = {}; }',
   '  return JSON.parse(JSON.stringify(r)); };',
