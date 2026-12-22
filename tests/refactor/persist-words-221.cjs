@@ -8,6 +8,7 @@
 //          after "//" stay; "//" before a number is the engine's whole division (7,5 // 2,5) and is written in it; and back: as typed
 //   PW-04  a value 2.2.0 kept is given the format of the first start: another format chosen before its tool was opened writes it in that one
 //          (x^2 + 1,5 was read as x^2 + 1 and 5); a value kept since is not written again at a start
+//   PW-06  one key that cannot be read at that start does not leave out the others (PW-b of the review of QCalc実装2)
 //   PW-05  the format changed on the page (formBefore, formAfter): as PW-03
 // PW-01, PW-03, PW-04 and PW-05 fail on ab9aecb1. The engine is a stand-in (the harness of k4-fresh-persist.cjs); with the app's engine:
 // tests/ui/test-upgrade221.js.
@@ -25,8 +26,11 @@ const core = Object.fromEntries(tree.list('core/src', '.ts').map((f) => [f.split
 const vmCode = fs.readFileSync(path.join(__dirname, '..', 'lib', 'page-vm.cjs'), 'utf8')
   .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','math3d.js','it.js','app.js']}")
   .replace("const js = read('app.js');", 'const js = page;')
+  .replace('getItem: (k) => (', 'getItem: (k) => (refuse(k) ? null : ')
   .replace('s.window = s;', 's.QalcCore=core; s.window=s; s.__values=values;');
-const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page', 'core', 'module'])(require, page, core, {});
+let refused = ''; // (PW-06: the key whose reading throws)
+const refuse = (k) => { if (k === refused) throw new Error(k + ' is not read'); return false; };
+const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page', 'core', 'module', 'refuse'])(require, page, core, {}, refuse);
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const hook = `
 engineReady = true;
@@ -105,6 +109,12 @@ test('PW-04 a value of 2.2.0 is given the format of the first start; a value kep
   const again = setup('comma', kept), lines = (q) => ['qalc.plot.exprs', 'qalc.conv', 'qalc.notes'].map((k) => /^\u0001g(\d+)/.exec(q.values.get(k)));
   assert.deepEqual(lines(again), [null, null, null], 'not written at the next start (no generation: as the test gave them)');
   assert.equal(setup('comma', { 'qalc.plot.exprs': 5 }).values.get('qalc.plot.exprs'), '5', 'a broken value is left as it is');
+});
+test('PW-06 a key that throws at the first start does not leave the keys after it without their format', () => {
+  const old = { 'qalc.physics.own': [{ eq: '1,5' }], 'qalc.plot.exprs': 'x^2 + 1,5', 'qalc.conv': { kind: 'Length', va: '1,5' } };
+  refused = 'qalc.physics.own';
+  let a; try { a = setup('comma', old); } finally { refused = ''; }
+  for (const k of ['qalc.plot.exprs', 'qalc.conv']) assert.match(a.values.get(k), /"kept":1/, k);
 });
 test('PW-05 the number format changed on the page: the drafts of the forms on screen as PW-03', () => {
   const a = setup('comma');
