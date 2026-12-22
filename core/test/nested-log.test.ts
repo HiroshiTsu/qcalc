@@ -8,6 +8,7 @@
 // node --test core/test/nested-log.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { linear } from './linear.ts';
 import * as S from '../src/symbols.ts';
 const all = (list: [string, string][]): void => { for (const [typed, sent] of list) assert.equal(S.toEngine(typed), sent, typed); };
 test('SY-01 a log or a fourth root of another one', () => all([
@@ -32,7 +33,7 @@ test('SY-02 with and without brackets the same', () => {
 });
 test('SY-03 as before', () => all([
   ['log₂ 8', 'log(8, 2)'], ['log₂(x + 1)', 'log(x + 1, 2)'], ['∜(16)', 'root((16), 4)'], ['∜16', 'root(16, 4)'], ['∜(16', '∜(16'], ['log₂(8', 'log₂(8'], ['log₂', 'log₂'], ['∜', '∜'], ['log₂ √', 'log₂ √'],
-  ['xlog₂ 8', 'xlog₂ 8'], ['x2log₂ 8', 'x2log₂ 8'], ['√16', '√16'], ['"log₂ log₃ 9"', '"log₂ log₃ 9"']
+  ['xlog₂ 8', 'xlog(8, 2)'], ['2πlog₂ 8', '2πlog(8, 2)'], ['3e1log₂ 8', '3e1log(8, 2)'], ['√3e1log₂(8)', '√3e1log(8, 2)'], ['alog₂ 8', 'alog₂ 8'], ['0x3e1log₂ 8', '0x3e1log₂ 8'], ['x2log₂ 8', 'x2log₂ 8'], ['√16', '√16'], ['"log₂ log₃ 9"', '"log₂ log₃ 9"']
 ]));
 // (the owner's decision of 12-22: until then log₂ 8² was log(8, 2)² = 9, where log₂ x² was log(x², 2) and ln 8² is ln(8²))
 test('SY-05 the powers belong to what they are on', () => all([
@@ -56,8 +57,7 @@ test('SY-06 what follows with no space belongs to the operand', () => all([
   ['log₂ y2.5', 'log(y2.5, 2)'], ['log₂ 2x.5', 'log(2x.5, 2)'], ['log₂ 3%^2', 'log(3%^2, 2)'], ['log₂ 3%²', 'log(3%², 2)'],
   ['∜16x', 'root(16x, 4)'], ['∜16 x', 'root(16, 4) x'], ['∜(16)x', 'root((16), 4)x'], ['2∜16x + 1', '2root(16x, 4) + 1'], ['∜2∜16', 'root(2root(16, 4), 4)'], ['∜−16', 'root(−16, 4)']
 ]));
-test('SY-04 200,000 characters, in time', () => {
-  const t = process.hrtime.bigint();
-  S.toEngine('√'.repeat(100000) + 'log₂ 8'); S.toEngine('log₂ '.repeat(40000) + '8'); S.toEngine('log₂ 8' + '^2'.repeat(100000)); S.toEngine('∜'.repeat(100000)); S.toEngine('log₂ 2' + 'x(3)'.repeat(50000)); S.toEngine('log₂ 2'.repeat(30000)); S.toEngine('∜2'.repeat(50000)); S.toEngine('log₂ ' + '−'.repeat(100000)); S.toEngine('8^log₂ '.repeat(20000) + '8'); S.toEngine('log₂ √'.repeat(20000));
-  assert.ok(Number(process.hrtime.bigint() - t) / 1e6 < 5000);
+test('SY-04 long ones, in linear time', () => {
+  const forms: ((n: number) => string)[] = [(n) => '√'.repeat(n) + 'log₂ 8', (n) => 'log₂ '.repeat(n) + '8', (n) => 'log₂ 8' + '^2'.repeat(n), (n) => '∜'.repeat(n), (n) => 'log₂ 2' + 'x(3)'.repeat(n), (n) => 'log₂ 2'.repeat(n), (n) => '∜2'.repeat(n), (n) => 'log₂ ' + '−'.repeat(n), (n) => '8^log₂ '.repeat(n) + '8', (n) => 'log₂ √'.repeat(n)];
+  forms.forEach((f, k) => linear('SY-04 ' + k + ' ' + f(1), 5000, (n) => { S.toEngine(f(n)); }));
 });

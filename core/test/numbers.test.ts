@@ -1,6 +1,7 @@
 // Unit tests of core/src/numbers.ts (node --test, the .ts run as it is). The answers are those of 2.1.0 (the code moved as it was).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { linear } from './linear.ts';
 import { exactDec, roundExact, decOf, frac, dec , sliderText, sliderShort } from '../src/numbers.ts';
 import { readAmount } from '../src/numbers.ts';
 
@@ -134,9 +135,9 @@ test('groupThree: the same groups as the regular expression, in linear time', ()
     const d = '1234567890'.repeat(4).slice(0, n);
     assert.equal(groupThree(d, ','), d.replace(/\B(?=(\d{3})+(?!\d))/g, ','), d);
   }
-  const big = '9'.repeat(200000), t0 = Date.now(), g = groupThree(big, ' ');
+  const big = '9'.repeat(200000), g = groupThree(big, ' ');
   assert.equal(g.length, 200000 + 66666);
-  assert.ok(Date.now() - t0 < 500, 'linear');
+  linear('groupThree', 50000, (n) => { groupThree('9'.repeat(n), ' '); });
 });
 
 // ---- (QRF-05) the limits: 200,000 significant digits are read, more are not, and a huge exponent is refused at once

@@ -261,6 +261,8 @@
     // What a divisor after n takes in (n.wide): with a space between two factors of n, all up to the next sign: 2 x/3 π is (2 x)/(3 π) for the engine, 2x/3 π is
     // (2x/3) · π. Not when the last factor is a whole number right after a space: x 9/x y is (x 9/x) · y, but x 9z/x y, x 9²/x y and x 1.5/x y are wide
     // ((2.2.1, MV-11) until then a number there took the width of all before it: (x) 9x/x x was drawn (9x²/x) · x)
+    // (a quotient before the space is none of the two factors: 1/2 x/2 π, 1÷2 x÷2 π are ((1/2) x/2) · π; the one with ÷ was drawn (1÷2 x)/(2π): DR-2)
+    const quotient = (n) => n.t === 'frac' || (n.t === 'bin' && n.op === '÷');
     const over = (n, spaced, lone) => Object.assign(n, { spaced: !!spaced, lone: !!lone, wide: !!spaced && !lone });
     const WHOLE = /^\d[\d\u202f\u2009]*(?:[eE][+\-−]?\d+)?$/;
     const chain = (op, a, b, tk) => over({ t: 'bin', op, a, b, tk }, a.spaced || b.spaced, b.lone);
@@ -295,7 +297,7 @@
         // ((2.2.1, MV-B) rem between two operands, as mod: 17 / 5 rem 3 is (17/5) rem 3; it was drawn 17/(5 rem 3). (3 rem alone is the unit; rem(7, 3) the function))
         if (isRem(p)) { if (rbp >= 20) break; next(); left = chain('rem', left, expr(20), tk); continue; }
         if (tk.k === 'id' && KEYWORDS.has(tk.v)) break;
-        if (startsOperand(tk)) { if (rbp >= 25 || (tight && tk.sp)) break; const a = left, b = expr(25, false, root); left = over({ t: 'imul', a, b }, a.spaced || (tk.sp && a.t !== 'frac'), tk.sp && b.t === 'num' && WHOLE.test(b.v)); continue; }
+        if (startsOperand(tk)) { if (rbp >= 25 || (tight && tk.sp)) break; const a = left, b = expr(25, false, root); left = over({ t: 'imul', a, b }, a.spaced || (tk.sp && !quotient(a)), tk.sp && b.t === 'num' && WHOLE.test(b.v)); continue; }
         break;
       }
       return left;
