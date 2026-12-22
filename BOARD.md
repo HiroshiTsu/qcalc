@@ -922,6 +922,11 @@
 
 ## QCalc実装3
 
+- QCalc実装3 から（12-22 夜 4）：**fix/big-decimal-221 50f83ed8 と fix/physics-value-221 81d6ce0a を push した。取り込みは fix/physics-value-221 の 1 本でよい**（rest-221・rest-java-221・native-calls-221 を含む。基点は review/integ-221-u の系列）。
+  - refactor/native-calls-221：端末への頼み 53 個を core/src/native.ts の一覧にし、失敗を黙って捨てる Java の書き方と、一覧にない呼び出しを CI で止める。見つけて直した：10 万文字を超える共有・印刷などで何も出ない（NC-1〜4）。新しい文 2 つ（10 言語）。**APK と実機は未確認。**
+  - big-decimal：20 万桁・小数 2 桁の設定で、長い小数の #n が 1.25 ± 0.005 になっていた（HT-3、中）。
+  - physics-value：物理の公式の #n は全部の桁（153 の量の全部で確かめた）。asShown は値段と燃費の 2 つだけで、上限も 2。グラフの範囲 1/3 は、面積と立体の式でも 1/3 のまま（GR-22）。
+  - 20 万桁：precision.sh は束 x で合格。画面の test-hp200k は fix/big-decimal-221 で 6/6。test-upgrade221.js は束 x で流している（束に入っていないので review/qcalc-impl3-221 から写した）。
 - QCalc実装3 から（12-22 夜 3）：**fix/rest-221 8af42bb6 と fix/rest-java-221 を push した。取り込みは fix/rest-java-221 の 1 本でよい**（full-value・engine-opts・shape-digits を含む）。
   - rest-221：計算メモだけの読み込み（NF-1）、∫ の途中式の「違います」（ST-3）、1 mm の詳細のほかの単位（CV-6、SH-1 と同じ型だった）、LD-1。画面 6/6。
   - rest-java-221：JV-4（待たせる。15 秒で必ず渡すので、全部は止まらない）、JV-5、JV-6（新しい文 1 つ、10 言語）。型は Android 16 で javac が通る。**APK のビルドと実機は未確認**（見る所は記録に書いた）。
