@@ -7,7 +7,10 @@ Rational values stay exact (Fraction), so that mod, floor and gcd have no error 
 import json
 import sys
 from fractions import Fraction as Q
-import mpmath as mp
+try:
+    import mpmath as mp
+except ImportError:
+    sys.exit('tree-oracle.py: this python3 (' + sys.executable + ') has no mpmath, which works out the right values: python3 -m pip install -r tests/ci/requirements.txt')
 
 mp.mp.dps = 40
 BIG = mp.mpf(10) ** 15
@@ -175,6 +178,12 @@ def pos(v):
     return f(v)
 
 
+def small(v):  # (a parameter past 30: the engine's own series loses all its digits, betainc(0.9, 8.9, 1669); no fault of a reading)
+    if v > 30:
+        raise No('range')
+    return pos(v)
+
+
 def unit(v):
     if not 0 < v < 1:
         raise No('range')
@@ -325,9 +334,9 @@ F = {
     'numerator': lambda a: Q(a.numerator) if isinstance(a, Q) else ok(mp.inf), 'denominator': lambda a: Q(a.denominator) if isinstance(a, Q) else ok(mp.inf),
     'even': lambda a: Q(int(whole(a) % 2 == 0)), 'odd': lambda a: Q(int(whole(a) % 2 == 1)),
     'factorial': fact, 'factorial2': lambda a: multifact(whole(a, 1, 25), 2), 'multifactorial': lambda a, k: multifact(whole(a, 1, 25), whole(k, 1, 5)), 'hyperfactorial': hyper, 'superfactorial': superf, 'derangements': derange,
-    'gamma': lambda a: fact(add2(a, Q(-1))) if a > 0 else ok(mp.inf), 'digamma': real(mp.digamma, lambda a: a > 0), 'beta': lambda a, b: mp.beta(pos(a), pos(b)), 'betainc': lambda x, a, b: mp.betainc(pos(a), pos(b), 0, unit(x), regularized=True),
+    'gamma': lambda a: fact(add2(a, Q(-1))) if a > 0 else ok(mp.inf), 'digamma': real(mp.digamma, lambda a: a > 0), 'beta': lambda a, b: mp.beta(pos(a), pos(b)), 'betainc': lambda x, a, b: mp.betainc(small(a), small(b), 0, unit(x), regularized=True),
     'erf': real(mp.erf), 'erfc': real(mp.erfc), 'erfi': real(mp.erfi, lambda a: abs(a) < 5), 'erfinv': real(mp.erfinv, lambda a: abs(a) < 1),
-    'igamma': inc, 'gammainc': lambda a, x: mp.gammainc(pos(a), 0, pos(x)), 'zeta': real(mp.zeta, lambda a: isinstance(a, Q) and a.denominator == 1 and 2 <= a <= 20), 'polylog': lambda n, z: mp.polylog(whole(n, 2, 5), unit(z)).real,
+    'igamma': inc, 'gammainc': lambda a, x: mp.gammainc(small(a), 0, pos(x)), 'zeta': real(mp.zeta, lambda a: isinstance(a, Q) and a.denominator == 1 and 2 <= a <= 20), 'polylog': lambda n, z: mp.polylog(whole(n, 2, 5), unit(z)).real,
     'lambertw': real(lambda a: mp.lambertw(a), lambda a: a > 0), 'besselj': lambda n, a: mp.besselj(bessel_order(n), pos(a)), 'bessely': lambda n, a: mp.bessely(bessel_order(n), pos(a)), 'airy': real(mp.airyai, lambda a: abs(a) < 8),
     'li': real(mp.li, lambda a: a > 0 and a != 1), 'ei': real(mp.ei, lambda a: 0 < a < 30), 'si': real(mp.si), 'ci': real(mp.ci, lambda a: a > 0), 'shi': real(mp.shi, lambda a: abs(a) < 30), 'chi': real(mp.chi, lambda a: 0 < a < 30),
     'fresnels': real(mp.fresnels, lambda a: abs(a) < 20), 'fresnelc': real(mp.fresnelc, lambda a: abs(a) < 20), 'sinc': real(lambda a: mp.sin(a) / a, lambda a: a != 0),
@@ -335,7 +344,7 @@ F = {
     'gcd': lambda *v: gcd(v), 'lcm': lambda *v: lcm(v), 'max': lambda *v: max(v, key=f), 'min': lambda *v: min(v, key=f), 'total': lambda *v: total(v), 'mean': lambda *v: mean(v), 'median': lambda *v: median(v),
     'range': lambda *v: add2(max(v, key=f), -min(v, key=f)), 'number': lambda *v: Q(len(v)), 'geomean': lambda *v: mp.exp(sum(mp.log(pos(a)) for a in v) / len(v)), 'harmmean': lambda *v: len(v) / sum(1 / pos(a) for a in v),
     'rms': lambda *v: mp.sqrt(f(mean([mul(a, a) for a in v]))), 'varp': lambda *v: varp(v), 'var': lambda *v: varp(v, 1), 'stdevp': lambda *v: mp.sqrt(f(varp(v))), 'stdev': lambda *v: mp.sqrt(f(varp(v, 1))), 'norm': lambda *v: mp.sqrt(f(total([mul(a, a) for a in v]))),
-    'atan2': lambda a, b: mp.atan2(f(a), f(b)), 'mod': modulo, 'rem': rem, 'div': lambda a, b: F['trunc'](div(a, b)), 'power': power, 'multiply': mul, 'divide': div, 'subtract': lambda a, b: add2(a, -b), 'hypot': lambda a, b: mp.hypot(f(a), f(b)),
+    'atan2': lambda a, b: mp.atan2(f(a), f(b)) if a != 0 or b != 0 else ok(mp.inf), 'mod': modulo, 'rem': rem, 'div': lambda a, b: F['trunc'](div(a, b)), 'power': power, 'multiply': mul, 'divide': div, 'subtract': lambda a, b: add2(a, -b), 'hypot': lambda a, b: mp.hypot(f(a), f(b)),
     'comb': binomial, 'perm': lambda n, k: binomial(n, k) * Q(int(mp.factorial(int(k)))), 'powmod': lambda a, b, m: Q(pow(whole(a, 1), whole(b, 1, 60), whole(m, 2))), 'clip': lambda a, lo, hi: min(max(a, lo, key=f), hi, key=f),
     'fibonacci': fib, 'nthprime': prime_at, 'primepi': lambda n: Q(sum(isprime(i) for i in range(2, whole(n, 2, 5000) + 1))), 'nextprime': next_prime, 'prevprime': prev_prime, 'isprime': lambda n: Q(int(isprime(whole(n, 1, 10 ** 6)))),
     'totient': lambda n: Q(sum(gcd2(i, int(n)) == 1 for i in range(1, whole(n, 1, 3000) + 1))), 'digitsum': lambda n: Q(sum(digits(n))), 'digitalroot': droot, 'popcount': lambda n: Q(bin(whole(n, 0)).count('1')),
@@ -396,6 +405,8 @@ def value(t, env):
         a, b, c = (value(p, env) for p in t['a'])
         return ok(div(add(c, -b), a))
     a = [value(p, env) for p in t['a']]
+    if k == 'ref':  # (a part worked out before, and used as #n or ans)
+        return a[0]
     if k == 'fn':
         return ok(F[t['f']](*a))
     if k == 'neg':
@@ -431,6 +442,7 @@ def main():
     if '--functions' in sys.argv:
         print(json.dumps(sorted(F)))
         return
+    print(json.dumps({'id': 0, 'v': '1'}), flush=True)  # (ready: tree-oracle.cjs waits for it, so a python3 that cannot work is known at once)
     for line in sys.stdin:
         q = json.loads(line)
         try:

@@ -4,5 +4,6 @@
   {"id": "NG-17", "form": "(?<![\\d.,])\\d \\d{3}%", "who": "QCalc実装", "why": "a number with a space in its digits and %, before mod, rem or a power: 1 000% mod 7 = 0 (3), 1 389%^2 = 15.1321 (192.9321)"},
   {"id": "NG-18", "form": "(?:diff|derivative) ?\\(.*!", "who": "QCalc実装 (in the page: the engine stays as it is)", "why": "diff(x!, x) = digamma(x + 1) × factorial(x + 1); right: digamma(x + 1) × x!"},
   {"id": "NG-19", "form": "normdist ?\\(.*%", "who": "QCalc実装 (in the page: the engine stays as it is)", "why": "a percent as an argument of a function that the engine works out by a formula: normdist(2, 2%, 2), x − 2% is x · 0.98 there"},
-  {"id": "DATE", "form": "(?<![\\d.,])\\d{4}[-−]\\d{1,2}[-−]\\d{1,2}(?![\\d.,])", "who": "decided", "why": "2026-12-23 is a date, not two subtractions (8281-9-2)"}
+  {"id": "NG-23", "door": "table", "form": "!|factorial", "who": "QCalc実装", "why": "the factorial of a number that is not whole, in the table of values and in a graph: 0.5! × x is left as it is (no value, an empty graph); the calculation has it (forms.ts, gammas, is only in engineForm)"},
+  {"id": "NG-24", "door": "graph", "form": "rem", "who": "QCalc実装 (in the page: the engine stays as it is)", "why": "a graph of |… rem …|: the bars are lost, |(x − 8) rem 1| is drawn below 0 (the engine's plot); = and the table are right"}
 ]

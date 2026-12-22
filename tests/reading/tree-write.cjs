@@ -39,7 +39,9 @@ const free = (n, v) => (n.k === 'var' && n.v === v) || (!(BOUND.includes(n.k) &&
 const BOUND = ['sum', 'product', 'integral', 'deriv', 'limit', 'solve', 'anti', 'derivx'];
 const binds = (n, v) => (BOUND.includes(n.k) && n.v === v) || n.a.some((c) => binds(c, v)) || ['lo', 'hi', 'at'].some((k) => n[k] && binds(n[k], v));
 // ---------------------------------------------------------------- a tree at random
-function maker(seed0) {
+// (only: the functions and kinds a way into the app knows, a reader of JavaScript that refuses all the others)
+function maker(seed0, only) {
+  const fns = only ? FNS.filter((x) => only.fns.test(x.n)) : null;
   let seed = seed0 * 7919 + 13;
   const rnd = (n) => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return Math.floor(seed / 256) % n; };
   const pick = (a) => a[rnd(a.length)];
@@ -52,7 +54,7 @@ function maker(seed0) {
   const inside = () => N('num', [], { v: '0.' + digit() });
   function leaf(vars) { return rnd(3) && vars.length ? N('var', [], { v: pick(vars) }) : rnd(6) === 0 ? N('const', [], { v: pick(['pi', 'pi', 'e']) }) : number(); }
   function call(d, vars) {
-    const F = pick(rnd(2) ? COMMON : FNS), e = () => tree(d - 1, vars), args = [];
+    const F = pick(fns || (rnd(2) ? COMMON : FNS)), e = () => tree(d - 1, vars), args = [];
     const one = { r: e, b: small, s: () => (rnd(3) ? N('num', [], { v: pick(['0.5', '1.5', '2', '1', '3', '0.3']) }) : e()), u: () => (rnd(4) ? inside() : e()), i: () => (rnd(5) ? whole() : e()), n: small };
     if (F.args === 'l' || F.args === 'L') for (let n = pick([2, 2, 2, 3, 4]); n > 0; n--) args.push(F.args === 'l' ? e() : (rnd(6) ? whole() : e()));
     else for (const c of F.args) args.push(one[c]());
@@ -73,17 +75,20 @@ function maker(seed0) {
   function tree(d, vars) {
     if (d <= 0) return leaf(vars);
     const e = () => tree(d - 1, vars), l = () => tree(d - 1 - rnd(2), vars);
+    if (only) return pick([() => N('add', [e(), l()]), () => N('sub', [e(), l()]), () => N('mul', [e(), l()]), () => N('mul', [l(), e()]), () => N('div', [e(), l()]), () => N('div', [l(), e()]), () => N('pow', [l(), pick([small, small, () => N('neg', [small()]), () => leaf(vars)])()]), () => N('neg', [e()]), () => call(d, vars), () => call(d, vars), () => call(d, vars), () => leaf(vars)])();
     return pick([() => N('add', [e(), l()]), () => N('sub', [e(), l()]), () => N('add', [e(), l()]), () => N('mul', [e(), l()]), () => N('mul', [l(), e()]), () => N('mul', [l(), l()]), () => N('mul', [e(), l()]), () => N('div', [e(), l()]), () => N('div', [l(), e()]),
       () => N('pow', [l(), pick([small, small, () => N('neg', [small()]), () => leaf(vars)])()]), () => N('pow', [e(), small()]), () => N('neg', [e()]), () => N('abs', [e()]), () => N('abs', [N('neg', [e()])]), () => N('mul', [l(), N('abs', [nested(d, vars)])]), () => N(pick(['abs', 'abs', 'fact']), [N('abs', [nested(d, vars)])]), () => N('abs', [nested(d, vars)]), () => N('fact', [pick([small, small, e, inside])()]), () => N('dfact', [small()]),
       () => N('pct', [pick([number, number, e])()]), () => N('addpct', [e(), small()], { by: pick([1, -1]) }), () => N('mod', [e(), pick([small, small, e])()]), () => N('rem', [e(), pick([small, small, e])()]), () => leaf(vars),
       () => call(d, vars), () => call(d, vars), () => call(d, vars), () => call(d, vars), () => call(d, vars), () => (rnd(3) ? call(d, vars) : counted(d, vars))])();
   }
-  return () => {
-    const vars = rnd(2) ? ['x'] : [], d = 1 + rnd(3), root = rnd(60) === 0 ? N(pick(['anti', 'derivx']), [tree(Math.min(d, 2), ['x', 'x'])], { v: 'x' }) : tree(d, vars);
+  const next = () => {
+    const vars = rnd(2) || only ? ['x'] : [], d = 1 + rnd(3), root = !only && rnd(60) === 0 ? N(pick(['anti', 'derivx']), [tree(Math.min(d, 2), ['x', 'x'])], { v: 'x' }) : tree(d, vars);
     // (how the whole is typed: with the decimal comma, with ";" between the arguments, in full-width characters)
-    root.way = { comma: rnd(4) === 0, semi: rnd(6) === 0, wide: rnd(12) === 0 };
+    root.way = only ? { comma: rnd(4) === 0 } : { comma: rnd(4) === 0, semi: rnd(6) === 0, wide: rnd(12) === 0 };
     return root;
   };
+  next.rnd = rnd;
+  return next;
 }
 
 // ---------------------------------------------------------------- the writer
@@ -100,7 +105,8 @@ function write(root) {
   const sep = (n, i) => (way.comma || way.semi ? ';' : ',') + (n.s[i] % 3 === 1 ? '' : ' ');
   const at = (n, i, list) => list[n.s[i] % list.length];
   const par = (n) => { const w = W(n); return { t: n.s[4] % 9 === 8 ? '( ' + w.t + ' )' : '(' + w.t + ')', c: 'par' }; };
-  const as = (n, kinds, test) => { const w = W(n); return kinds.includes(w.c) && !(test && !test(w)) ? w : par(n); };
+  const as = (n, kinds, test) => { const w = W(n); return KINDS(kinds).includes(w.c) && !(test && !test(w)) ? w : par(n); };
+  const KINDS = (l) => (l.includes('call') ? l.concat('ref') : l); // (#1 and ans stand where the call of a function does)
   const TIGHT = ['num', 'name', 'par', 'call', 'bars'];
   const args = (n) => n.a.map((x) => W(x).t).join(sep(n, 3));
   const op = (n, i, o) => at(n, i, [' ' + o + ' ', o, o, ' ' + o + ' ', o, o + ' ', ' ' + o]);
@@ -195,6 +201,7 @@ function write(root) {
         return { t: a.t + near + n.k + ' ' + b.t, c: 'mod', neg: a.neg };
       }
       case 'fn': return call(n);
+      case 'ref': return { t: n.how, c: 'ref' };
       case 'sum': case 'product': {
         const name = n.k === 'sum' ? at(n, 0, ['sum', 'sum', '∑', 'Σ']) : at(n, 0, ['product', 'product', '∏', 'Π']), p = [W(n.a[0]).t, W(n.lo).t, W(n.hi).t], s = sep(n, 3);
         return { t: name + '(' + (n.s[1] % 4 === 3 ? [p[0], n.v, p[1], p[2]] : p.concat(n.v)).join(s) + ')', c: 'call' };
@@ -209,6 +216,8 @@ function write(root) {
     }
   }
   const t = W(root).t;
+  // (2026-12-23 is a date for the engine: 8281-9-2 is not two subtractions; decided)
+  if (/(?<![\d.,])\d{4}\s*[-−]\s*\d{1,2}\s*[-−]\s*\d{1,2}(?![\d.,])/.test(t)) throw new Undecided();
   return way.wide ? t.replace(/[!-~]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0xFEE0)) : t;
 }
 
