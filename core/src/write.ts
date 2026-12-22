@@ -9,8 +9,9 @@ import { WHOLE, LIMITS, VARIABLE_AT, inWord } from './vars.ts';
 /** What is said of an expression beside its text: read: the functions whose variable was written second and is put in its place (integrate(f, x, 0, 1)); large: a
  * factorial too large to be worked out; infinite: a sum or a product to ∞ (the engine works out neither). */
 export type Said = { read: string[]; large: boolean; infinite: boolean };
-// diff: in what is differentiated; real: x is any number (a graph); given: the letters that have a value here (x! where x = 1.7), and whether it is whole
-type Where = { readonly diff: boolean; readonly real: boolean; readonly top: Tree; readonly deep: number; readonly given: Readonly<Record<string, boolean | null>>; readonly said: Said };
+// diff: in what is differentiated; real: x is any number (a graph); given: the letters that have a value here (x! where x = 1.7), and whether it is whole;
+// keep: the letters that are given a value from outside (where x = 3; the arguments of a function being defined): the variable of a call may not be one of them
+type Where = { readonly diff: boolean; readonly real: boolean; readonly top: Tree; readonly deep: number; readonly keep: readonly string[]; readonly given: Readonly<Record<string, boolean | null>>; readonly said: Said };
 const NONE: Readonly<Record<string, boolean | null>> = Object.freeze({});
 const GAMMA_IN: ReadonlySet<string> = new Set(['diff', 'extremum', 'elasticity']);
 
@@ -112,7 +113,8 @@ function mapped(n: Tree, f: (x: Tree) => Tree): Tree {
     case 'pow': return { ...n, base: f(n.base), exp: f(n.exp) };
     case 'prod': return { ...n, x: n.x.map((q) => ({ op: q.op, v: f(q.v) })) };
     case 'sum': return { ...n, x: n.x.map((q) => ({ sign: q.sign, v: f(q.v) })) };
-    case 'neg': case 'post': case 'not': case 'group': return { ...n, x: f(n.x) };
+    case 'neg': case 'post': case 'not': case 'group': case 'to': return { ...n, x: f(n.x) };
+    case 'where': return { ...n, x: f(n.x), by: n.by.map(f) };
     case 'rel': case 'bits': case 'range': return { ...n, l: f(n.l), r: f(n.r) };
     case 'logic': case 'list': return { ...n, x: n.x.map(f) };
     case 'matrix': return { ...n, rows: n.rows.map((r) => r.map(f)) };
@@ -180,13 +182,43 @@ function written(n: Extract<Tree, { k: 'call' }>, w: Where): Tree | null {
   const b = bodyOf(n.name), t = b ? parse(b.expr) : null;
   return !b || !t || t.k === 'other' || t.k === 'refused' || b.params.length !== n.args.length || !hasFactorial(t) ? null : putIn(t, b.params, n.args);
 }
+// diff(x², x) where x = 3, and in h(t) := diff(x² t, x): the engine puts the value, or its own first argument, in the place of the variable too (diff(9, 3); 3x² for
+// h(x)). So the variable has a name of its own there; a derivative is the one at x: diff(x__² t, x__, 1, x) (NG-61, VA-1)
+const BOUND: ReadonlySet<string> = new Set(['integrate', 'sum', 'product', 'limit', 'solve', 'extremum', 'newtonsolve', 'secantsolve', 'romberg', 'montecarlo', 'genvector']);
+function apart(f: string, args: readonly Tree[], keep: readonly string[]): readonly Tree[] {
+  if (!keep.length || !(f === 'diff' || BOUND.has(f)) || (f === 'integrate' && args.length < 3)) return args;
+  const i = VARIABLE_AT[f][0], at = { a: args[0].a, b: args[0].b }, given = args.length > i, V = given ? letter(args[i]) : { v: 'x' };
+  if (!V || !keep.includes(V.v) || (!given && !uses(args[0], 'x'))) return args;
+  const x = given ? args[i] : { k: 'name' as const, name: 'x', as: 'unknown' as const, ...at }, own: Tree = { k: 'name', name: V.v + '__', as: 'unknown', quoted: true, ...at };
+  const out = args.slice();
+  out[0] = named(args[0], V.v, own); out[i] = own;
+  if (f === 'diff') { out[2] = args[2] || { k: 'num', text: '1', ...at }; out[3] = args[3] || x; }
+  return out;
+}
+// n with another name in the place of the unknown v
+const named = (n: Tree, v: string, to: Tree): Tree => (n.k !== 'name' ? mapped(n, (x) => named(x, v, to)) : n.name === v && n.as !== 'const' ? to : n);
+// f(p, q) := p² + q: the arguments are unknowns, there and in what they are in (NG-32; the engine's own are \\x \\y \\z, then a, b …: with more than three, p_)
+function define(n: Extract<Tree, { k: 'define' }>, w: Where): string {
+  const m = /^([^(]*\()([^()]*)(\)\s*:=)$/.exec(n.head);
+  if (!m) return n.head + ' ' + write1(n.x, w);
+  const many = m[2].split(/[,;]/).length > 3, keep = ['x', 'y', 'z'];
+  let body = n.x;
+  const args = m[2].split(/([,;]\s*)/).map((t, i) => {
+    const v = /^\\?([\p{L}_][\p{L}\p{N}_]*)$/u.exec(t.trim());
+    if (i % 2 || !v || /^(?:e|i|π|pi)$/.test(v[1])) return t;
+    const own: Tree = { k: 'name', name: many && /^[a-w]$/.test(v[1]) ? v[1] + '_' : v[1], as: 'unknown', a: 0, b: 0, quoted: many && /^[a-w]$/.test(v[1]) };
+    keep.push(own.name); body = named(free(body, v[1]), v[1], own);
+    return write1(own, w);
+  });
+  return m[1] + args.join('') + m[3] + ' ' + write1(body, { ...w, top: n, keep });
+}
 function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   const own = written(n, w);
   if (own) return '(' + write1(own, { ...w, deep: w.deep + 1 }) + ')';
   let name = (n.inverse ? 'arc' : '') + n.name; // (the engine has arsinh, not arcsinh)
   if (/^arc...h$/.test(name)) name = 'ar' + name.slice(3);
   if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix') name = 'multisolve';
-  const args = variables(n.name, n.args, w.said), arg = (x: Tree, i: number): string => write1(bare(x), { ...w, diff: w.diff || (GAMMA_IN.has(name) && i === 0) });
+  const args = apart(n.name, variables(n.name, n.args, w.said), w.keep), arg = (x: Tree, i: number): string => write1(bare(x), { ...w, diff: w.diff || (GAMMA_IN.has(name) && i === 0) });
   if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2])) w.said.infinite = true;
   if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0])) w.said.large = true;
   if (/^(?:gcd|lcm)$/.test(name) && args.length > 1) { const v = withZero(name, args); if (v !== '') return v; }
@@ -241,14 +273,16 @@ function write1(n: Tree, w: Where): string {
     case 'where': {
       const given: Record<string, boolean | null> = Object.assign({}, w.given);
       for (const y of n.by) if (y.k === 'rel' && y.op === '=' && y.l.k === 'name') given[y.l.name] = whole(y.r, w);
-      return as(n.x, { ...w, given }) + ' where ' + n.by.map((x) => write1(x, w)).join(' and ');
+      // (the letters given a value are unknowns in it: 2k where k = 3)
+      const names = n.by.flatMap((y) => (y.k === 'rel' && y.l.k === 'name' && y.l.as === 'word' ? [y.l.name] : [])), f = (x: Tree): Tree => names.reduce(free, x);
+      return as(f(n.x), { ...w, given, keep: w.keep.concat(Object.keys(given)) }) + ' where ' + n.by.map((x) => write1(f(x), w)).join(' and ');
     }
-    case 'define': return n.head + ' ' + write1(n.x, w);
+    case 'define': return define(n, w);
   }
 }
 const rel = (n: Tree, w: Where): string => (n.k === 'name' || n.k === 'num' ? write1(n, w) : as(n, w));
 
 /** The expression of a tree for the engine; { other }: a form that is not written yet, and why. said: filled with what is said of it; real: x is any number (a graph). */
 export function forEngine(n: Tree, said?: Said, real = false): string | { readonly other: string } {
-  try { return write1(n, { diff: false, real, top: n, deep: 0, given: NONE, said: said || { read: [], large: false, infinite: false } }); } catch (e) { return { other: unread(e).why }; }
+  try { return write1(n, { diff: false, real, top: n, deep: 0, keep: [], given: NONE, said: said || { read: [], large: false, infinite: false } }); } catch (e) { return { other: unread(e).why }; }
 }

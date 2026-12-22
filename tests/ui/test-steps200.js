@@ -6,6 +6,8 @@
 //   SP--  no page errors
 // Usage: node test-steps200.js <url>
 const { chromium } = require('playwright');
+const { seedOf, seedPage } = require('../lib/seeded.js');
+const SEED = seedOf('steps200');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
@@ -45,8 +47,9 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
   const twice = (ls) => ls.some((l, i) => i > 0 && l === ls[i - 1]);
   check('SP01', '−1/3 + 1/4 and (−2/3) × (9/4): no line twice in a row, the answers −1/12 and −3/2',
     a.has && b.has && !twice(a.lines) && !twice(b.lines) && /−1\/12$|−\s*1\s*\/\s*12$/.test(a.lines[a.lines.length - 1] || '') && /−3\/2$|−\s*3\s*\/\s*2$/.test(b.lines[b.lines.length - 1] || '') && !a.whys.some((w) => /division as a fraction/.test(w)), { a, b });
+  await seedPage(page, SEED);
   const fz = await page.evaluate(() => {
-    const R = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+    const R = (lo, hi) => lo + Math.floor(RND() * (hi - lo + 1));
     const fr = () => { const p = R(-9, 9) || 1, q = R(1, 9); const t = q === 1 ? String(p) : p + '/' + q; return p < 0 ? '(' + t.replace('-', '−') + ')' : t; };
     const exprs = [];
     for (let i = 0; i < 700; i++) { const k = R(2, 3); let e = fr(); for (let j = 1; j < k; j++) e += [' + ', ' − ', ' × ', ' ÷ '][R(0, 3)] + fr(); exprs.push(e.replace(/^\((−[^)]*)\)/, '$1')); }

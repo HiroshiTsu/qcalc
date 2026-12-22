@@ -13,6 +13,8 @@
 //   LO--  no page errors
 // Usage: node test-logic200.js <url>
 const { chromium } = require('playwright');
+const { rng, seedOf, seedPage } = require('../lib/seeded.js');
+const SEED = seedOf('logic200'), rnd = rng(SEED);
 const { execFileSync } = require('child_process');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -60,10 +62,11 @@ async function open(browser, o) {
   const t1 = r1.tables[0];
   check('LO01', 'the example: a tautology; 8 rows, the columns between, every row 1', /tautology/.test(r1.kind) && t1 && t1.rows.length === 8 && t1.head.slice(0, 3).join() === 'p,q,r' && t1.head.indexOf('p → q') >= 0 && t1.head.indexOf('q → r') >= 0 && t1.rows.every((r) => r.v[r.v.length - 1] === '1'), { kind: r1.kind, head: t1 && t1.head });
   // LO02
+  await seedPage(page, SEED);
   const fz = await page.evaluate(() => {
-    const L = window.QIT._.logic, R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+    const L = window.QIT._.logic, R = (a, b) => a + Math.floor(RND() * (b - a + 1));
     const V = ['p', 'q', 'r', 's', 't', 'u'], OPS = ['∧', '∨', '⊕', '↑', '↓', '→', '↔'];
-    const gen = (d) => { if (d <= 0 || Math.random() < 0.25) return (Math.random() < 0.3 ? '¬' : '') + V[R(0, 5)]; return '(' + (Math.random() < 0.2 ? '¬' : '') + gen(d - 1) + ' ' + OPS[R(0, 6)] + ' ' + gen(d - 1) + ')'; };
+    const gen = (d) => { if (d <= 0 || RND() < 0.25) return (RND() < 0.3 ? '¬' : '') + V[R(0, 5)]; return '(' + (RND() < 0.2 ? '¬' : '') + gen(d - 1) + ' ' + OPS[R(0, 6)] + ' ' + gen(d - 1) + ')'; };
     let bad = [], rows = 0;
     const exprs = [];
     for (let i = 0; i < 1000; i++) {
@@ -89,7 +92,7 @@ async function open(browser, o) {
   };
   let engBad = [];
   for (const x of fz.exprs.slice(0, 100)) {
-    const r = x.rows[Math.floor(Math.random() * x.rows.length)];
+    const r = x.rows[Math.floor(rnd() * x.rows.length)];
     const env = {}; x.vars.forEach((v, k) => { env[v] = r[0] >> (x.vars.length - 1 - k) & 1; });
     const res = await page.evaluate(async (e) => { const q = await window.QalcLearn.calc(e, {}); return q && q.result; }, toEng(x.tree, env));
     if (String(Number(res === 'true' ? 1 : res === 'false' ? 0 : res)) !== String(r[1])) { engBad.push([x.e, env, r[1], res]); if (engBad.length > 3) break; }

@@ -23,6 +23,8 @@
 //   GR--  no page errors
 // Usage: node test-graph200.js <url>
 const { chromium } = require('playwright');
+const { seedOf, seedPage } = require('../lib/seeded.js');
+const SEED = seedOf('graph200');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
@@ -194,8 +196,9 @@ function brute(text, s, dir) {
   check('GR10', 'PERT: 21 working days, critical spec → design → build → test → release, floats 6 and 9, release finishes 2027-01-05 (Mon–Fri, holiday 12-10); a circle said; three-point estimates', /^21 working days · .* · critical path: spec → design → build → test → release$/.test(p10.sum) && p10.crit.join() === 'spec,design,build,test,release' && p10.red === 5 && p10.bars === 5 &&
     p10.rows.find((r) => r[0] === 'test_plan')[6] === '6' && p10.rows.find((r) => r[0] === 'manual')[6] === '9' && relRow === 'release\t1\t20\t21\t20\t21\t0\t0\t2027-01-05\t2027-01-05' && /circle: a, b/.test(e10) && /^7\.67 working days/.test(t10) && /σ = 1\.27 days/.test(t10), { sum: p10.sum, crit: p10.crit, relRow, e10, t10 });
   // GR12
+  await seedPage(page, SEED);
   const ex = await page.evaluate(() => {
-    const g = window.QIT._.graph, bad = [], rnd = (n) => Math.floor(Math.random() * n);
+    const g = window.QIT._.graph, bad = [], rnd = (n) => Math.floor(RND() * n);
     const randG = (dir, wt, nmax, mmax, loops) => { const n = 2 + rnd(nmax - 1), m = rnd(mmax + 1), L = []; for (let i = 0; i < n; i++) L.push('v' + i); for (let k = 0; k < m; k++) { const a = rnd(n), b = rnd(n); if (a === b && !loops) continue; L.push('v' + a + (dir ? ' → ' : ' - ') + 'v' + b + (wt ? ' ' + (1 + rnd(9)) : '')); } return g.graphParse(L.join('\n')); };
     const perms = (a) => { if (a.length <= 1) return [a]; const out = []; a.forEach((x, i) => perms(a.slice(0, i).concat(a.slice(i + 1))).forEach((p) => out.push([x].concat(p)))); return out; };
     let count = 0;

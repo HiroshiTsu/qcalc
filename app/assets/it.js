@@ -2854,8 +2854,10 @@
     const inner = (n, out) => { if (!n) return out; if (n.t === 'grp' && n.cap) out.push(2 * n.cap, 2 * n.cap + 1); inner(n.a, out); inner(n.b, out); return out; };
     // (and a round past the least number that takes no character fails: the "empty check" of JavaScript)
     let loops = 0;
-    const body = (n, free) => { const sl = inner(n, []); if (sl.length) emit({ op: 'reset', sl }); if (!free) { c(n); return; } const k = loops++; emit({ op: 'mark', k }); c(n); emit({ op: 'check', k }); };
-    const emit = (ins) => { prog.push(ins); if (prog.length > RX_NFA * 2) throw SetErr('t.the-expression-is-too-large.970423', 'The expression is too large (more than {0} steps)', '式が大きすぎます（{0} 手を超えます）', RX_NFA * 2); return prog.length - 1; };
+    // (within: of each step, the rounds that are open there (the outermost first), for pikeRun)
+    const within = []; let open = [];
+    const body = (n, free) => { const sl = inner(n, []); if (sl.length) emit({ op: 'reset', sl }); if (!free) { c(n); return; } const k = loops++; emit({ op: 'mark', k }); const was = open; open = open.concat(k); c(n); emit({ op: 'check', k }); open = was; };
+    const emit = (ins) => { prog.push(ins); within.push(open); if (prog.length > RX_NFA * 2) throw SetErr('t.the-expression-is-too-large.970423', 'The expression is too large (more than {0} steps)', '式が大きすぎます（{0} 手を超えます）', RX_NFA * 2); return prog.length - 1; };
     const c = (n) => {
       switch (n.t) {
         case 'set': emit({ op: 'set', s: n.s }); break;
@@ -2900,19 +2902,29 @@
     // (the marks of the rounds after the slots of the parts)
     const mk0 = base + 2 * parts.length;
     for (const ins of prog) if (ins.op === 'mark' || ins.op === 'check') ins.k += mk0;
-    return { prog, slots: mk0 + loops, parts, G, base, anchS: !!tree.anchS, anchE: !!tree.anchE };
+    // (the place of each step in the table of pikeRun: one more than its open rounds)
+    const at = new Int32Array(prog.length + 1);
+    for (let k = 0; k < prog.length; k++) at[k + 1] = at[k] + within[k].length + 1;
+    return { within: within.map((l) => l.map((k) => k + mk0)), at, prog, slots: mk0 + loops, parts, G, base, anchS: !!tree.anchS, anchE: !!tree.anchE };
   }
   // the first match from `from` (leftmost; then the preferred one, as in JavaScript); whole: it must take the whole string.
   // cps: the code points. Returns the slots (0, 1: the match; 2g, 2g+1: group g; then the parts) or null
   function pikeRun(M, cps, from, whole) {
-    const prog = M.prog, n = cps.length, mark = new Int32Array(prog.length).fill(-1);
+    // ((2.2.1, fix/seeded-tests-221, CV-R1) a step reached twice at one place of the string is one thread, the preferred one, only when both go on
+    // alike: not when one is in a round that has taken no character yet and the other is not (the first may fail at the end of the round, "check").
+    // Until then the second was left out: (?:((?:a){1,3}){0,2}(a{0,2}|(?:b){1,3})){2,} found bbaa in bbaabbb, not all of it. The rounds are
+    // one in the other, so what counts is how many of them, from the innermost, are still without a character
+    const prog = M.prog, n = cps.length, mark = new Int32Array(M.at[prog.length]).fill(-1), listed = new Int32Array(prog.length).fill(-1);
+    const emptyRounds = (pc, caps, pos) => { const l = M.within[pc]; let k = l.length; while (k > 0 && caps[l[k - 1]] === pos) k--; return l.length - k; };
     let clist = [], matched = null, stepId = 0;
     const addThread = (list, pc0, caps0, pos) => {
       const stack = [[pc0, caps0]];
       while (stack.length) {
         const [pc, caps] = stack.pop();
-        if (pc >= prog.length || mark[pc] === stepId) continue;
-        mark[pc] = stepId;
+        if (pc >= prog.length) continue;
+        const seen = M.at[pc] + emptyRounds(pc, caps, pos);
+        if (mark[seen] === stepId) continue;
+        mark[seen] = stepId;
         const ins = prog[pc];
         if (ins.op === 'jmp') stack.push([ins.x, caps]);
         else if (ins.op === 'split') { stack.push([ins.y, caps]); stack.push([ins.x, caps]); }
@@ -2923,7 +2935,7 @@
         else if (ins.op === 'bol') { if (pos === 0 || (ins.m && isLT(cps[pos - 1]))) stack.push([pc + 1, caps]); }
         else if (ins.op === 'eol') { if (pos === n || (ins.m && isLT(cps[pos]))) stack.push([pc + 1, caps]); }
         else if (ins.op === 'wb' || ins.op === 'nwb') { const a = pos > 0 && csHas(ins.ws, cps[pos - 1]), b = pos < n && csHas(ins.ws, cps[pos]); if ((a !== b) === (ins.op === 'wb')) stack.push([pc + 1, caps]); }
-        else if (ins.op !== 'fail') list.push([pc, caps]);
+        else if (ins.op !== 'fail' && listed[pc] !== stepId) { listed[pc] = stepId; list.push([pc, caps]); } // (once a character is taken, no round is empty)
       }
     };
     const start = new Array(M.slots).fill(-1);

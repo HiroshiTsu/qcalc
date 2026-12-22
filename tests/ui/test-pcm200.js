@@ -9,6 +9,8 @@
 //   PC--  no page errors
 // Usage: node test-pcm200.js <url>
 const { chromium } = require('playwright');
+const { rng, seedOf } = require('../lib/seeded.js');
+const SEED = seedOf('pcm200'), rnd = rng(SEED);
 const { execFileSync } = require('child_process');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -59,7 +61,7 @@ async function open(browser, o) {
     sp(s1.ans) === '10,584,000B=84,672,000bit10.584MB(≈10.09368896MiB)' && s1.steps.length === 3 && /= 32 bit$/.test(s1.steps[0]) && /= 1,411,200 bit\/s$/.test(s1.steps[1]) && /60 s × .* = 84,672,000 bit, ÷ 8 = 10,584,000 B$|^60 s: 1,411,200 bit\/s × 60 s = 84,672,000 bit, ÷ 8 = 10,584,000 B$/.test(s1.steps[2]) &&
     row(s1, /Bit rate/) === '1,411,200bit/s=1411.2kbit/s' && row(s1, /period/) === '≈22.67573696µs' && row(s1, /Levels/) === '2^16=65,536' && row(s1, /Highest/) === '22.05kHz' && /^✓ .*44\.1 kHz > 2 × 20 kHz = 40 kHz/.test(s1.thm), s1);
   // PC02
-  const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const R = (a, b) => a + Math.floor(rnd() * (b - a + 1));
   const cases = [], got = [];
   for (let i = 0; i < 60; i++) {
     const fHz = Number((R(1, 192000) + (i % 3 === 0 ? R(1, 9) / 10 : 0)).toFixed(1)), n = R(1, 32), ch = R(1, 8), unitT = i % 4;
