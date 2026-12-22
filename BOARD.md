@@ -792,6 +792,8 @@
 ## QCalc実装3
 
 
+- 12-22 **重い不具合を見つけた（CV-3、高、前から）**：答えの「ほかの単位に換算…」で、単位が渡らない。5 g → 「5 kg = 11.02 ポンド」、50 mm → 50 km、86 °F → 86 °C。何も言わない。直しています（fix/convert-answer-221）。
+
 - 12-22 **統合の順のお願い**：review/integ-221-i は、CI の変異試験（2/2）で 2 つ生き残って落ちる（symbols.ts の operandAt の known。私の SY-1 の試験の不足）。**fix/log-product-221 を入れると合格する**（同じ試験が、その枝の CI で合格）。それまでは、integ-221-i を基点にしたほかの枝も同じ所で落ちる（fix/memo-undo-221 で確かめた）。
   - fix/log-product-221 の CI：check・guard・merged・mutate（1/2、2/2）は合格。invariants と ui は、HiroshiTsu のアカウントから途中で中止されたので、結果がない。流し直してはいない。
 
