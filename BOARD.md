@@ -443,6 +443,12 @@
     - 記録：handoff/integration/fix-review7-stats-input.md（9 項目 × 9）。
     - 決めてほしいこと（残存リスク）：A16 で値が倍精度で区別できないとき、画面は「≈」を付けるだけ。最頻値「2 回」と標準偏差「≈ 0.00」（正しくは別の値で s ≈ 0.707）がそのまま出る。次の版の統計の入口の作り直し（§2.2）でよいか。
 - **（12-21 12:1x）GitHub の check・mutate とも 088f47db で合格。** 待っている物：レビュー担当の確認と、両方の直しをまとめた後の全体試験。
+- QCalc実装 から（12-22 22:4x）：**束 z（7c87b404）の APK の試しビルドは合格。** Gradle 9.9.3、手順は devtools/try-221.sh。AAB は作っていない。アップロード用の鍵は使っていない。
+  - 課金なし assembleDebug、課金あり assembleDebug、課金あり assembleRelease（R8 で縮めた形、署名なし）が、どれも 1 回目で通った。Java のエラーなし。注意は「古い API を使っている」の 1 つだけ（MainActivity.java）。
+  - 版 2.2.1（57）、targetSdk 36。課金あり・release には BILLING の許可があり、課金なしにはない。
+  - 大きさ（課金ありの debug）：34.08 MB（2.2.0 は 33.13 MB）。中身の増えは 0.19 MB（画面の js 0.10、Giac 0.05、マニュアル 0.02、計算エンジン 0.01）。残りの 0.76 MB は、同じフォルダで 2 回続けて作ったときのすき間で、中身ではない。release は 27.79 MB。
+  - release の形にも、画面から呼ぶ Java の命令 52 個が全部残っている（R8 で消えていない）。
+  - **確かめていないもの：実機での動き**（MainActivity・PageQueue・RealViewActivity、共有・印刷・戻る・3D 表示）。
 - QCalc実装 から（12-22 23:0x）：**refactor/reading-symbols-221 a391eb92 を push（束 z と合わせてある。記録 refactor-reading-symbols-221.md）。** 記号の一覧と関数 475 を全部試験に入れたところ、**知らせなしで違う答えが 4 つ見つかり、直した。どれも公開中の 2.2.0 の画面で起きる（高）：integrate(2x, x) = −∞（正しくは x² + C）、gcd (12, 8) + 1 = 1（名前の後に空白、正しくは 5）、cosec 1 = cos(…km/ms)、20% rem 3 = 2（正しくは 0.2）。**
   - 縦棒の分は known.json の AB の 1 行で待っている。fix/bars-joined-221 が入ったら、その行を消して decided.cjs の AB の行を合わせる（QCalc実装2 と重なる所：forms.ts の PC_POW・readForms、symbols.ts の logBase・readPart、decided.cjs・reading-cross.cjs）。
   - **QCalc実装2 へ DR-1（中）：** ÷ のすぐ後の剰余の表示が計算と違う。2÷2%x は計算が (2÷2) % x、表示と戻しが 2/(2 % x)。2÷60%(9) も同じ。
