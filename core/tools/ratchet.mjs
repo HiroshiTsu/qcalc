@@ -536,6 +536,27 @@ function exprRegex() {
   })(sf);
   return out;
 }
+// ((2.2.1, refactor/calculus-sweep-221) varRegex: a pattern that looks for a variable in an expression itself, (^|[^\p{L}_])x(?![…, or with a letter put into it,
+// '…' + v + '(?![\\p{L}…': where a variable stands is said by QalcCore.vars alone (uses, put, readCalls). Each of the eight patterns until then was wrong for
+// some form (2x, x², πx, xln x), and integrate(x², x) was +∞. (i in an answer is the imaginary unit, no variable.) "// var-ok: <why>" on the line for one that reads no expression as typed
+const VAR_OK = /\/\/\s*var-ok:\s*\S/, VAR_LETTER = /\]\*?\)(?:\\\\)?(?:[a-hj-z]|\[[xyz]+\])(?:\(\?!|\(\$\||\(\[\^)/, VAR_NEXT = /^['"`]?\(?(?:\?!)?\[\^?[^\]]*(?:\\p\{L\}|A-Za-z)/;
+function varRegex() {
+  const { sf, lines } = parse(FILE), out = [];
+  (function walk(n) {
+    let hit = n.kind === ts.SyntaxKind.RegularExpressionLiteral && VAR_LETTER.test(n.getText(sf));
+    if (ts.isNewExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'RegExp' && n.arguments && n.arguments.length) {
+      const parts = [];
+      (function flat(e) { if (ts.isBinaryExpression(e) && e.operatorToken.kind === ts.SyntaxKind.PlusToken) { flat(e.left); flat(e.right); } else parts.push(e); })(n.arguments[0]);
+      const str = (e) => ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e);
+      // (a name in capitals is a constant pattern, not a letter)
+      hit = parts.some((e, i) => !str(e) && !/^[A-Z][A-Z0-9_]*$/.test(e.getText(sf)) && !/^QalcCore\./.test(e.getText(sf)) && parts[i + 1] && str(parts[i + 1]) && VAR_NEXT.test("'" + parts[i + 1].text)) || parts.some((e) => str(e) && VAR_LETTER.test(e.text));
+    }
+    const l = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line;
+    if (hit && !VAR_OK.test(lines[l])) out.push({ line: l + 1, what: n.getText(sf).slice(0, 90) + ' in ' + ownerName(n, sf) });
+    ts.forEachChild(n, walk);
+  })(sf);
+  return out;
+}
 // ((2.2.1, M4-4 of handoff/reviews/qcalc-impl4-all.md) looseOpts: a value asked with the settings of the calculator's own line, which
 // change it (in degrees ∫₀¹ sin x dx was 0.0087 in a tool; with 2 decimal places 1/300 was 0 in the statistics):
 //   a tool's script   every engineOpts(): the settings of its requests come from engOpts (it.js) alone
@@ -832,7 +853,7 @@ const javaClock = () => javaFind(/\bSystem\s*\.\s*currentTimeMillis\b/g, /\/\/\s
 // under (app.js when none).
 // ((2.2.1, T8 of appendix D) the kinds counted in every script of QCalc's own, one count for each file: the limit of a script is its count
 // of 12-22 (ab9aecb1), made to go down as its faults are taken out; a new script starts at 0
-const SPREAD = [['latest', handSeq], ['clock', rawTime], ['engine', rawAsks], ['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['numCompare', numCompare], ['exprRegex', exprRegex], ['looseOpts', looseOpts], ['results', results], ['mixedOpts', mixedOpts], ['bareOpts', bareOpts], ['asShown', asShown]];
+const SPREAD = [['latest', handSeq], ['clock', rawTime], ['engine', rawAsks], ['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['numCompare', numCompare], ['exprRegex', exprRegex], ['looseOpts', looseOpts], ['results', results], ['mixedOpts', mixedOpts], ['bareOpts', bareOpts], ['varRegex', varRegex], ['asShown', asShown]];
 const APP_KINDS = [['rowLists', rowLists], ['testTree', testTree, 'tests'], ['javaCatches', javaCatches, 'java'], ['javaClock', javaClock, 'java']];
 const KINDS = ['numbers', 'syntax', 'shared', 'stores'].concat(SPREAD.map(([k]) => k), APP_KINDS.map(([k]) => k), ['testTexts', 'texts', 'orphans', 'tools']);
 // (kinds that must be 0 everywhere; tools: written to the limits file never, as before)

@@ -212,7 +212,7 @@
     // ((2.0.0, the review of 12-06, 5) the engine gave the expression back (3^1000000000, "Floating point overflow"): too large, "…" too)
     if (t && (msgs.some((m) => /overflow/i.test(m.text || '')) || /\^\(?[−-]?\d{5,}/.test(t.split(/ [≈=] /).pop()))) return { none: true, slow: true, big: true };
     if (!t || msgs.some((m) => m.type === 'error' || /division by zero|undefined/i.test(m.text || '')) || /∞|undefined|nan|\/ 0\b/i.test(t) ||
-      /(^|[^\p{L}_])i($|[^\p{L}_])/u.test(t) || /(^|[^\p{L}_])x($|[^\p{L}_])/u.test(t)) return { none: true };
+      /(^|[^\p{L}_])i($|[^\p{L}_])/u.test(t) || hasX(t)) return { none: true };
     const shown = resultText(await vtShown(expr, r)).replace(/^= /, '');
     const plain = (v) => ungroupText(displayText(v)).trim();
     const ap = t.split(/ [≈=] /);
@@ -285,9 +285,9 @@
         const my = vtGen.next(), live = () => vtGen.current(my) && panelStack.indexOf(p) >= 0;
         msg.textContent = ''; status.textContent = '';
         const f = normalizeExpr(inF.value);
-        if (!f || f.length > 2000 || /[[\]=<>≤≥≠]/.test(f) || !/(^|[^\p{L}_])x(?![\p{L}\p{Nd}_])/u.test(f)) { msg.textContent = tr('t.enter-a-function-of-x.162854', 'Enter a function of x', 'x の式を入れてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
+        if (!f || f.length > 2000 || /[[\]=<>≤≥≠]/.test(f) || !hasX(f)) { msg.textContent = tr('t.enter-a-function-of-x.162854', 'Enter a function of x', 'x の式を入れてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
         // ((2.0.0, 0-C) another letter (x*y): the table is of x only; until then each row was "—" or "−5 y" without a word)
-        if (/(?<![\p{L}\p{N}_.\\])(?![xei])[a-zA-Z](?![\p{L}\p{N}_(])/u.test(f)) { msg.textContent = tr('t.use-an-expression-in-x-only.acb078', 'Use an expression in x only', 'x だけの式にしてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
+        if (hasVar(f, 'y') || hasVar(f, 'z') || /(?<![\p{L}\p{N}_.\\])(?![xei])[a-zA-Z](?![\p{L}\p{N}_(])/u.test(f)) { msg.textContent = tr('t.use-an-expression-in-x-only.acb078', 'Use an expression in x only', 'x だけの式にしてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
         const X = await vtXs(toInternal(inA.value).trim(), toInternal(inB.value).trim(), toInternal(inS.value).trim());
         if (!live()) return;
         if (X.msg) { msg.textContent = X.msg; if (X.bad && p.in[X.bad]) p.in[X.bad].setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }

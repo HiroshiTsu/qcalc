@@ -140,7 +140,7 @@
     if (!t || t.length > 500 || t.indexOf('□') >= 0 || /[<>≤≥≠]| to |→|\bsolve\(|dsolve|integrate\([^)]*,|diff\([^)]*,[^)]*,[^)]*,/.test(t)) return null;
     if (outerParens(t)) t = t.slice(1, -1).trim();
     const rows = matrixRows(t);
-    if (rows) return (rows[0].length === 2 || rows[0].length === 3) && rows.every((r) => r.every((c) => !/[xyz]/.test(c.replace(/[\p{L}_]{2,}/gu, '')))) ? { kind: 'points', rows, three: rows[0].length === 3 } : null;
+    if (rows) return (rows[0].length === 2 || rows[0].length === 3) && rows.every((r) => r.every((c) => !['x', 'y', 'z'].some((v) => hasVar(c, v)))) ? { kind: 'points', rows, three: rows[0].length === 3 } : null;
     if (/[[\]]/.test(t)) return null;
     const vx = (s) => hasVar(s, 'x'), vy = (s) => hasVar(s, 'y'), vz = (s) => hasVar(s, 'z');
     const sides = splitTop(t.replace(/:=/g, '='), '=');
@@ -1363,7 +1363,7 @@
     if (t === null || t.length > 2000 || /[[\]=<>≤≥≠]/.test(t) || / (?:or|and) /.test(t)) return null;
     if (outerParens(t)) t = t.slice(1, -1);
     t = t.replace(/\s*\+\s*C$/, '');
-    return /(^|[^\p{L}_])x(?![\p{L}\p{Nd}_])/u.test(t) ? t : null; // 3x and x³ count, x2 is another name
+    return hasX(t) ? t : null; // 3x and x³ count, x2 is another name
   }
   // "(x + 1)" but not "(x + 1)(x − 1)": the first parenthesis is closed by the last character
   function outerParens(t) {

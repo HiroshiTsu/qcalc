@@ -13,13 +13,8 @@
   // (the samples of the curves and surfaces stay with the precision of the settings: they are doubles anyway)
   const sampleOpts = (more) => engineOpts.value({ grouping: false }, more || {});
   const fullTurn = () => ({ deg: '360', gra: '400' })[S.angle] || '2π';
-  // x and y of an expression replaced by other expressions; "2xy" (x times y) counts too
-  function subXY(expr, xs, ys) {
-    return absBars(expr).replace(/[\p{L}_][\p{L}\p{Nd}_]*/gu, (tok, off, str) => {
-      if (str[off - 1] === '\\' || str[off - 1] === "'" || !/^[xy]+$/.test(tok)) return tok;
-      return Array.from(tok, (c) => '(' + (c === 'x' ? xs : ys) + ')').join(' × ');
-    });
-  }
+  // x and y of an expression replaced by other expressions; "2xy" (x times y) counts too, and πx, xsin(x) (2.2.1)
+  const subXY = (expr, xs, ys) => QalcCore.vars.putAll(absBars(expr), { x: '(' + xs + ')', y: '(' + ys + ')' });
   // |x − 1| as the engine writes it, as abs(x − 1) (1.9.3): once a number is put in for x,
   // "2 |a| − b" can be read wrongly ("|" is also "or"); this kept the length of the heart from
   // being found. A bar after a number, a name or ")" closes the innermost one that is open.

@@ -36,7 +36,7 @@
       const f = a[0].replace(/\s+|\\(?=[A-Za-z])/g, ''), v = (a.length === 4 ? a[3] : [...'xyz' + f].find((l) => f.includes(')/' + l) && l !== '(' && l !== '\\' && l.toLowerCase() !== l.toUpperCase()) || 'x').trim().replace(/^\\/, '');
       if (!/^[A-Za-z]$/.test(v)) continue;
       if (/(^|[^\p{L}\p{N}_])ln\((sin|cos)\(/u.test(f)) return true;
-      if (new RegExp('(^|[^\\p{L}\\p{N}_])ln\\(1[+−-][^()]*' + v + '[^()]*\\)/' + v + '(?![\\p{L}\\p{N}_(^])', 'u').test(f)) return true;
+      if (new RegExp('(^|[^\\p{L}\\p{N}_])ln\\(1[+−-][^()]*' + v + '[^()]*\\)/' + v + '(?![\\p{L}\\p{N}_(^])', 'u').test(f)) return true; // var-ok: one form looked for, ln(1 ± …)/v: not found, the engine is asked first
     }
     return false;
   }
@@ -219,7 +219,7 @@
           size.push('abs(' + D + ')');
         }
         if (bad || /diff\(/.test(t)) return null;
-        t = t.replace(/(^|[^\p{L}\p{N}_'])y(?![\p{L}\p{N}_'(])/gu, '$1(' + Y + ')').replace(/(^|[^\p{L}\p{N}_'])x(?![\p{L}\p{N}_'(])/gu, '$1(' + p + ')');
+        t = t.replace(/(^|[^\p{L}\p{N}_'])y(?![\p{L}\p{N}_'(])/gu, '$1(' + Y + ')').replace(/(^|[^\p{L}\p{N}_'])x(?![\p{L}\p{N}_'(])/gu, '$1(' + p + ')'); // var-ok: Giac's own text, with every * written
         const e2 = topSplit(t, '=');
         return e2 ? casClose(e2[0], e2[1], loose, size.join(' + ')) : null;
       });
@@ -624,15 +624,15 @@
     if (M.some((m) => /^Floating point (?:overflow|underflow)/.test(String(m.text || ''))) && !/^[−-]?[\d.]+(?:E[−+-]?\d+)?$/.test(last.trim())) return TOO_LARGE();
     // (G4) a limit not found: the answer still has the variable (limit(sin(1/x), x, 0) = sin(1/x))
     const lim = expr && /^\s*limit\(/.test(expr) ? topArgs(expr.slice(expr.indexOf('(') + 1)) : null;
-    const lv = lim ? (lim.length >= 3 ? lim[2].trim().replace(/^\\/, '') : 'x') : '';
-    if (lim && /^[\p{L}_][\p{L}\p{N}_]*$/u.test(lv) && (usesName(last, lv) || last.indexOf("'" + lv + "'") >= 0)) return tr('t.the-limit-does-not-exist-or.185c9c', 'The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
+    const varOf = (a) => (QalcCore.vars.variableIn(String(a).replace(/["']/g, '')) || { v: '' }).v, lv = lim ? (lim.length >= 3 ? varOf(lim[2]) : 'x') : '';
+    if (lim && hasVar(last, lv)) return tr('t.the-limit-does-not-exist-or.185c9c', 'The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
     // ((2.1.0, fix/definite-integral, found with spike/cas-giac) a definite integral answered with an antiderivative: when the engine
     // cannot work out some integrals to ∞ it gives the indefinite one, integrate(sin(x)/x, 0, ∞) = Si(x) + C (π/2), and it was shown as the
     // answer. Not when the limits use the variable (integrate(x, 0, x) is a question of its own)
     const itg = expr && /^\s*integrate\(/.test(expr) ? topArgs(expr.slice(expr.indexOf('(') + 1)) : null;
     if (itg && itg.length >= 3) {
-      const iv = itg.length >= 4 ? itg[3].trim() : (window.QCAS && window.QCAS.variable(itg[0])) || 'x';
-      if (/^[\p{L}_][\p{L}\p{N}_]*$/u.test(iv) && !usesName(itg[1], iv) && !usesName(itg[2], iv) && (/(^|[^\p{L}\p{N}_])C\s*$|^\s*C\s*[−+-]/u.test(t) || usesName(last, iv))) {
+      const iv = varOf(itg.length >= 4 ? itg[3] : (window.QCAS && window.QCAS.variable(itg[0])) || 'x');
+      if (iv && itg[1].trim() !== 'undefined' && !hasVar(itg[1], iv) && !hasVar(itg[2], iv) && (/(^|[^\p{L}\p{N}_])C\s*$|^\s*C\s*[−+-]/u.test(t) || hasVar(last, iv))) {
         return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
       }
     }
@@ -655,7 +655,7 @@
   // then 20 s and no word). ((2.2.1 stage 4, K7) no text in quotes read or rewritten (QalcCore.lex.hideTexts): until then len("inf") was len("∞"))
   function engineForm(e) { const H = QalcCore.lex.hideTexts(String(e || '')), r = engineFormOutside(H.text); r.expr = H.back(r.expr); return r; }
   function engineFormOutside(e) {
-    let s = QalcCore.forms.readForms(String(e || '')); // ((2.2.1, C1 to C6) ln²(x), √5e-2, 2e3², ln sin x, log2 8(5), 50%² as textbooks read them)
+    let s = QalcCore.forms.readForms(QalcCore.vars.apart(String(e || ''))); // ((2.2.1, C1 to C6) ln²(x), √5e-2, 2e3², ln sin x, log2 8(5), 50%² as textbooks read them)
     const notes = [];
     s = s.replace(/(^|[^\p{L}\p{N}_])inf(?![\p{L}\p{N}_])/gu, '$1∞');
     // (1.16.0, the review of 11-24 (6), W2) a date written as it is (2026-12-31, 2026/11/24) is a date, not a subtraction or a division
@@ -684,38 +684,12 @@
     // d/dt an error). e and i are a variable only when written \e, \i.)
     // ((2.2.0, D-058 ②) a small Greek letter but π too: normalizeExpr gives it as \θ, an unknown, so integrate(θ^2, θ, 0, 3), sum(σ, σ, 1, 4)
     // and limit(sin(θ)/θ, θ, 0) are read as with t; until then the second argument \θ was the lower limit or an error)
-    const letterOf = (a) => { const m = /^\s*(\\?)([a-zA-Zα-ορ-ωϕϑϵϱ])\s*$/u.exec(a || ''); return m && (m[1] || (m[2] !== 'e' && m[2] !== 'i')) ? { l: m[2], bs: !!m[1] } : null; };
-    const unkOf = (L) => ('xyz'.indexOf(L.l) >= 0 ? L.l : '\\' + L.l);
-    const escIn = (x, L) => ('xyz'.indexOf(L.l) >= 0 || L.l === 'e' || L.l === 'i' ? x : x.replace(new RegExp(L.l + '(?![\\p{L}\\p{N}_])(?<![\\p{L}_\\\\][\\p{L}\\p{N}_]*' + L.l + ')', 'gu'), '\\' + L.l));
-    const calls = Array.from(s.matchAll(/()(integrate|sum|product|limit|diff)(?<![\p{L}_\\][\p{L}\p{Nd}_]*(?:integrate|sum|product|limit|diff))\(/gu)).map((m) => ({ f: m[2], at: m.index + m[1].length + m[2].length + 1 })).reverse();
-    for (const { f, at } of calls) {
-      const args = topArgs(s.slice(at));
-      if (!args || args.length < 2) continue;
-      const L = letterOf(args[1]);
-      let rep = null;
-      if (f !== 'diff' && L && usesName(args[0], L.l)) {
-        const u = unkOf(L);
-        if (f === 'integrate' && args.length === 2) rep = u === 'x' ? [args[0]] : [escIn(args[0], L), 'undefined', 'undefined', u];
-        else if (f !== 'limit' && args.length === 4) rep = [escIn(args[0], L), args[2].trim(), args[3].trim(), u];
-        else if (f === 'limit' && args.length === 3) rep = [escIn(args[0], L), args[2].trim(), u];
-        if (rep) {
-          s = s.slice(0, at) + rep.join(', ') + s.slice(at + args.join(',').length);
-          if (f === 'integrate' && args.length === 2) continue; // the indefinite integral: its "+ C" says so
-          notes.push(f === 'integrate' ? tr('t.read-in-the-order-integrate.cf2caa', 'Read in the order integrate(expression, lower limit, upper limit, variable)', 'integrate(式, 下端, 上端, 変数) の順に読み替えました')
-            : f === 'limit' ? tr('t.read-in-the-order-limit.52aaac', 'Read in the order limit(expression, value approached, variable)', 'limit(式, 近づける値, 変数) の順に読み替えました')
-              : trf('t.read-in-the-order-expression.2fcd2c', 'Read in the order {0}(expression, lower limit, upper limit, variable)', '{0}(式, 下限, 上限, 変数) の順に読み替えました', f));
-          continue;
-        }
-      }
-      // the variable in its own place (the engine's order): an unknown, in the expression as well
-      const k = f === 'diff' ? 1 : f === 'limit' ? (args.length >= 3 ? 2 : -1) : args.length === 4 ? 3 : -1;
-      const V = k > 0 ? letterOf(args[k]) : null;
-      if (!V || 'xyz'.indexOf(V.l) >= 0 || !(V.bs || usesName(args[0], V.l))) continue;
-      rep = args.slice();
-      rep[0] = escIn(args[0], V);
-      rep[k] = (args[k].match(/^\s*/)[0]) + '\\' + V.l + (args[k].match(/\s*$/)[0]);
-      s = s.slice(0, at) + rep.join(',') + s.slice(at + args.join(',').length);
-    }
+    // ((2.2.1, refactor/calculus-sweep-221) read by QalcCore.vars, the one place that says where a variable is: 2x, x², πx, 2πt, xln x)
+    const C = QalcCore.vars.readCalls(s);
+    s = C.expr;
+    for (const f of C.read) notes.push(f === 'integrate' ? tr('t.read-in-the-order-integrate.cf2caa', 'Read in the order integrate(expression, lower limit, upper limit, variable)', 'integrate(式, 下端, 上端, 変数) の順に読み替えました')
+      : f === 'limit' ? tr('t.read-in-the-order-limit.52aaac', 'Read in the order limit(expression, value approached, variable)', 'limit(式, 近づける値, 変数) の順に読み替えました')
+        : trf('t.read-in-the-order-expression.2fcd2c', 'Read in the order {0}(expression, lower limit, upper limit, variable)', '{0}(式, 下限, 上限, 変数) の順に読み替えました', f));
     // (W5) a sum or a product to ∞: not worked out by the engine (it says that the limit must be an integer)
     for (const m of s.matchAll(/()(sum|product)(?<![\p{L}_\\][\p{L}\p{Nd}_]*(?:sum|product))\(/gu)) {
       const args = topArgs(s.slice(m.index + m[0].length));

@@ -12,7 +12,7 @@
     const g = await exactText(`diff(${e2}, x)`);
     if (!g || /diff\(|undefined/.test(g)) return d1;
     const rr = 'x^2 + y^2';
-    const g2 = String(g).replace(/(?<![\p{L}_])x(?:²|\^2)(?![\p{N}])/gu, '\u0001').replace(/(?<![\p{L}_])x(?![\p{L}\p{N}_])/gu, '√(' + rr + ')').replace(/\u0001/g, '(' + rr + ')');
+    const g2 = QalcCore.vars.put(g, 'x', '\u0001').replace(/\u0001(?:²|\^2)(?![\p{N}])/gu, '(' + rr + ')').replace(/\u0001/g, '√(' + rr + ')');
     const d2 = g2 === '0' ? '0' : `(${g2}) × ${v} / √(${rr})`;
     return !d1 || /diff\(|undefined/.test(d1) || toDisplay(d2).length < toDisplay(d1).length ? d2 : d1;
   }

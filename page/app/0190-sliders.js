@@ -15,10 +15,10 @@
   function sliderLetters(texts, three) {
     const out = [];
     for (const t of texts) {
-      const s = String(t || '');
+      const s = QalcCore.vars.readCalls(String(t || '')).expr; // ((2.2.1) the k of sum(x k, k, 1, 3) is the sum's own, \k: no slider)
       for (const m of s.matchAll(SL_TOKEN)) {
         const w = m[0];
-        if (!slIsLetter(w) || (three && w === 'z') || definedVars.has(w) || out.includes(w)) continue;
+        if (!slIsLetter(w) || s[m.index - 1] === '\\' || (three && w === 'z') || definedVars.has(w) || out.includes(w)) continue;
         if (/^\s*\(/.test(s.slice(m.index + 1))) continue; // (f(x): a function)
         out.push(w);
       }
@@ -28,7 +28,7 @@
   // a formula with the values of the letters put in (vals: letter → the number for the engine)
   function withSliders(s, vals) {
     if (!vals) return s;
-    return String(s).replace(SL_TOKEN, (w, off, all) => (w.length === 1 && Object.prototype.hasOwnProperty.call(vals, w) && !/^\s*\(/.test(all.slice(off + 1)) ? '(' + vals[w] + ')' : w));
+    return QalcCore.vars.readCalls(String(s)).expr.replace(SL_TOKEN, (w, off, all) => (w.length === 1 && all[off - 1] !== '\\' && Object.prototype.hasOwnProperty.call(vals, w) && !/^\s*\(/.test(all.slice(off + 1)) ? '(' + vals[w] + ')' : w));
   }
   // the settings of the sliders: in memory while they move, kept in the store when they stop (key → letter → {min, max, step, v})
   const SL_DEF = { min: -5, max: 5, step: 0.1, v: 1 };
@@ -387,7 +387,7 @@
   async function curveValue(C, what, out) {
     const [a, b] = tRange(C.kind).map((s) => normalizeExpr(String(s)));
     // (t is a unit, tonne, for the engine's calculations: x here; also after a number, as in sin(2t), not inside a name)
-    const sub = (e) => String(e).replace(/(?<![\p{L}_][\p{L}\p{N}_]*)t(?![\p{L}\p{N}_])/gu, 'x');
+    const sub = (e) => QalcCore.vars.put(e, 't', 'x');
     let expr;
     if (C.kind === 'polar') { const R = sub(C.r); expr = what === 'area' ? `integrate((${R})^2 / 2, ${a}, ${b})` : `integrate(sqrt((${R})^2 + (diff(${R}, x))^2), ${a}, ${b})`; }
     else { const X = sub(C.x), Y = sub(C.y); expr = what === 'area' ? `abs(integrate(((${X}) × diff(${Y}, x) − (${Y}) × diff(${X}, x)) / 2, ${a}, ${b}))` : `integrate(sqrt(diff(${X}, x)^2 + diff(${Y}, x)^2), ${a}, ${b})`; }

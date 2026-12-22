@@ -525,7 +525,7 @@
   {
     // ((2.2.1, fix/reading-calc-221, C1 to C6) every expression of a request read as a textbook reads it (QalcCore.forms.readForms: ln²(x), √5e-2, 2e3²,
     // ln sin x, log2 8(5), 50%²): the calculation (engineForm does it before, for Giac too), the graphs, the tables, the tools, in this one place
-    const raw = Bridge.send, forms = (t) => { if (typeof t !== 'string') return t; const H = QalcCore.lex.hideTexts(t); return H.back(QalcCore.forms.readForms(H.text)); };
+    const raw = Bridge.send, forms = (t) => { if (typeof t !== 'string') return t; const H = QalcCore.lex.hideTexts(t); return H.back(QalcCore.vars.readCalls(QalcCore.forms.readForms(QalcCore.vars.apart(H.text))).expr); };
     const send = (cmd, p) => {
       if (!p || !/^(?:calc|plot|plot3d|set_ans|uses|define_\w+)$/.test(cmd)) return raw(cmd, p);
       const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' ? Bridge.refused(t) : '')).find(Boolean);
@@ -4216,7 +4216,7 @@
       const f = a[0].replace(/\s+|\\(?=[A-Za-z])/g, ''), v = (a.length === 4 ? a[3] : [...'xyz' + f].find((l) => f.includes(')/' + l) && l !== '(' && l !== '\\' && l.toLowerCase() !== l.toUpperCase()) || 'x').trim().replace(/^\\/, '');
       if (!/^[A-Za-z]$/.test(v)) continue;
       if (/(^|[^\p{L}\p{N}_])ln\((sin|cos)\(/u.test(f)) return true;
-      if (new RegExp('(^|[^\\p{L}\\p{N}_])ln\\(1[+−-][^()]*' + v + '[^()]*\\)/' + v + '(?![\\p{L}\\p{N}_(^])', 'u').test(f)) return true;
+      if (new RegExp('(^|[^\\p{L}\\p{N}_])ln\\(1[+−-][^()]*' + v + '[^()]*\\)/' + v + '(?![\\p{L}\\p{N}_(^])', 'u').test(f)) return true; // var-ok: one form looked for, ln(1 ± …)/v: not found, the engine is asked first
     }
     return false;
   }
@@ -4399,7 +4399,7 @@
           size.push('abs(' + D + ')');
         }
         if (bad || /diff\(/.test(t)) return null;
-        t = t.replace(/(^|[^\p{L}\p{N}_'])y(?![\p{L}\p{N}_'(])/gu, '$1(' + Y + ')').replace(/(^|[^\p{L}\p{N}_'])x(?![\p{L}\p{N}_'(])/gu, '$1(' + p + ')');
+        t = t.replace(/(^|[^\p{L}\p{N}_'])y(?![\p{L}\p{N}_'(])/gu, '$1(' + Y + ')').replace(/(^|[^\p{L}\p{N}_'])x(?![\p{L}\p{N}_'(])/gu, '$1(' + p + ')'); // var-ok: Giac's own text, with every * written
         const e2 = topSplit(t, '=');
         return e2 ? casClose(e2[0], e2[1], loose, size.join(' + ')) : null;
       });
@@ -4804,15 +4804,15 @@
     if (M.some((m) => /^Floating point (?:overflow|underflow)/.test(String(m.text || ''))) && !/^[−-]?[\d.]+(?:E[−+-]?\d+)?$/.test(last.trim())) return TOO_LARGE();
     // (G4) a limit not found: the answer still has the variable (limit(sin(1/x), x, 0) = sin(1/x))
     const lim = expr && /^\s*limit\(/.test(expr) ? topArgs(expr.slice(expr.indexOf('(') + 1)) : null;
-    const lv = lim ? (lim.length >= 3 ? lim[2].trim().replace(/^\\/, '') : 'x') : '';
-    if (lim && /^[\p{L}_][\p{L}\p{N}_]*$/u.test(lv) && (usesName(last, lv) || last.indexOf("'" + lv + "'") >= 0)) return tr('t.the-limit-does-not-exist-or.185c9c', 'The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
+    const varOf = (a) => (QalcCore.vars.variableIn(String(a).replace(/["']/g, '')) || { v: '' }).v, lv = lim ? (lim.length >= 3 ? varOf(lim[2]) : 'x') : '';
+    if (lim && hasVar(last, lv)) return tr('t.the-limit-does-not-exist-or.185c9c', 'The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
     // ((2.1.0, fix/definite-integral, found with spike/cas-giac) a definite integral answered with an antiderivative: when the engine
     // cannot work out some integrals to ∞ it gives the indefinite one, integrate(sin(x)/x, 0, ∞) = Si(x) + C (π/2), and it was shown as the
     // answer. Not when the limits use the variable (integrate(x, 0, x) is a question of its own)
     const itg = expr && /^\s*integrate\(/.test(expr) ? topArgs(expr.slice(expr.indexOf('(') + 1)) : null;
     if (itg && itg.length >= 3) {
-      const iv = itg.length >= 4 ? itg[3].trim() : (window.QCAS && window.QCAS.variable(itg[0])) || 'x';
-      if (/^[\p{L}_][\p{L}\p{N}_]*$/u.test(iv) && !usesName(itg[1], iv) && !usesName(itg[2], iv) && (/(^|[^\p{L}\p{N}_])C\s*$|^\s*C\s*[−+-]/u.test(t) || usesName(last, iv))) {
+      const iv = varOf(itg.length >= 4 ? itg[3] : (window.QCAS && window.QCAS.variable(itg[0])) || 'x');
+      if (iv && itg[1].trim() !== 'undefined' && !hasVar(itg[1], iv) && !hasVar(itg[2], iv) && (/(^|[^\p{L}\p{N}_])C\s*$|^\s*C\s*[−+-]/u.test(t) || hasVar(last, iv))) {
         return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
       }
     }
@@ -4835,7 +4835,7 @@
   // then 20 s and no word). ((2.2.1 stage 4, K7) no text in quotes read or rewritten (QalcCore.lex.hideTexts): until then len("inf") was len("∞"))
   function engineForm(e) { const H = QalcCore.lex.hideTexts(String(e || '')), r = engineFormOutside(H.text); r.expr = H.back(r.expr); return r; }
   function engineFormOutside(e) {
-    let s = QalcCore.forms.readForms(String(e || '')); // ((2.2.1, C1 to C6) ln²(x), √5e-2, 2e3², ln sin x, log2 8(5), 50%² as textbooks read them)
+    let s = QalcCore.forms.readForms(QalcCore.vars.apart(String(e || ''))); // ((2.2.1, C1 to C6) ln²(x), √5e-2, 2e3², ln sin x, log2 8(5), 50%² as textbooks read them)
     const notes = [];
     s = s.replace(/(^|[^\p{L}\p{N}_])inf(?![\p{L}\p{N}_])/gu, '$1∞');
     // (1.16.0, the review of 11-24 (6), W2) a date written as it is (2026-12-31, 2026/11/24) is a date, not a subtraction or a division
@@ -4864,38 +4864,12 @@
     // d/dt an error). e and i are a variable only when written \e, \i.)
     // ((2.2.0, D-058 ②) a small Greek letter but π too: normalizeExpr gives it as \θ, an unknown, so integrate(θ^2, θ, 0, 3), sum(σ, σ, 1, 4)
     // and limit(sin(θ)/θ, θ, 0) are read as with t; until then the second argument \θ was the lower limit or an error)
-    const letterOf = (a) => { const m = /^\s*(\\?)([a-zA-Zα-ορ-ωϕϑϵϱ])\s*$/u.exec(a || ''); return m && (m[1] || (m[2] !== 'e' && m[2] !== 'i')) ? { l: m[2], bs: !!m[1] } : null; };
-    const unkOf = (L) => ('xyz'.indexOf(L.l) >= 0 ? L.l : '\\' + L.l);
-    const escIn = (x, L) => ('xyz'.indexOf(L.l) >= 0 || L.l === 'e' || L.l === 'i' ? x : x.replace(new RegExp(L.l + '(?![\\p{L}\\p{N}_])(?<![\\p{L}_\\\\][\\p{L}\\p{N}_]*' + L.l + ')', 'gu'), '\\' + L.l));
-    const calls = Array.from(s.matchAll(/()(integrate|sum|product|limit|diff)(?<![\p{L}_\\][\p{L}\p{Nd}_]*(?:integrate|sum|product|limit|diff))\(/gu)).map((m) => ({ f: m[2], at: m.index + m[1].length + m[2].length + 1 })).reverse();
-    for (const { f, at } of calls) {
-      const args = topArgs(s.slice(at));
-      if (!args || args.length < 2) continue;
-      const L = letterOf(args[1]);
-      let rep = null;
-      if (f !== 'diff' && L && usesName(args[0], L.l)) {
-        const u = unkOf(L);
-        if (f === 'integrate' && args.length === 2) rep = u === 'x' ? [args[0]] : [escIn(args[0], L), 'undefined', 'undefined', u];
-        else if (f !== 'limit' && args.length === 4) rep = [escIn(args[0], L), args[2].trim(), args[3].trim(), u];
-        else if (f === 'limit' && args.length === 3) rep = [escIn(args[0], L), args[2].trim(), u];
-        if (rep) {
-          s = s.slice(0, at) + rep.join(', ') + s.slice(at + args.join(',').length);
-          if (f === 'integrate' && args.length === 2) continue; // the indefinite integral: its "+ C" says so
-          notes.push(f === 'integrate' ? tr('t.read-in-the-order-integrate.cf2caa', 'Read in the order integrate(expression, lower limit, upper limit, variable)', 'integrate(式, 下端, 上端, 変数) の順に読み替えました')
-            : f === 'limit' ? tr('t.read-in-the-order-limit.52aaac', 'Read in the order limit(expression, value approached, variable)', 'limit(式, 近づける値, 変数) の順に読み替えました')
-              : trf('t.read-in-the-order-expression.2fcd2c', 'Read in the order {0}(expression, lower limit, upper limit, variable)', '{0}(式, 下限, 上限, 変数) の順に読み替えました', f));
-          continue;
-        }
-      }
-      // the variable in its own place (the engine's order): an unknown, in the expression as well
-      const k = f === 'diff' ? 1 : f === 'limit' ? (args.length >= 3 ? 2 : -1) : args.length === 4 ? 3 : -1;
-      const V = k > 0 ? letterOf(args[k]) : null;
-      if (!V || 'xyz'.indexOf(V.l) >= 0 || !(V.bs || usesName(args[0], V.l))) continue;
-      rep = args.slice();
-      rep[0] = escIn(args[0], V);
-      rep[k] = (args[k].match(/^\s*/)[0]) + '\\' + V.l + (args[k].match(/\s*$/)[0]);
-      s = s.slice(0, at) + rep.join(',') + s.slice(at + args.join(',').length);
-    }
+    // ((2.2.1, refactor/calculus-sweep-221) read by QalcCore.vars, the one place that says where a variable is: 2x, x², πx, 2πt, xln x)
+    const C = QalcCore.vars.readCalls(s);
+    s = C.expr;
+    for (const f of C.read) notes.push(f === 'integrate' ? tr('t.read-in-the-order-integrate.cf2caa', 'Read in the order integrate(expression, lower limit, upper limit, variable)', 'integrate(式, 下端, 上端, 変数) の順に読み替えました')
+      : f === 'limit' ? tr('t.read-in-the-order-limit.52aaac', 'Read in the order limit(expression, value approached, variable)', 'limit(式, 近づける値, 変数) の順に読み替えました')
+        : trf('t.read-in-the-order-expression.2fcd2c', 'Read in the order {0}(expression, lower limit, upper limit, variable)', '{0}(式, 下限, 上限, 変数) の順に読み替えました', f));
     // (W5) a sum or a product to ∞: not worked out by the engine (it says that the limit must be an integer)
     for (const m of s.matchAll(/()(sum|product)(?<![\p{L}_\\][\p{L}\p{Nd}_]*(?:sum|product))\(/gu)) {
       const args = topArgs(s.slice(m.index + m[0].length));
@@ -7091,8 +7065,7 @@
   // or of a substitution, the solution of a differential equation, the two sides of an equation
   // with their crossing points, the lines (2D) or planes (3D) of a system with its solution, the
   // characteristic polynomial with the eigenvalues, the rows of a matrix as points.
-  const hasX = (t) => /(^|[^\p{L}_])x(?![\p{L}\p{Nd}_])/u.test(t);
-  const hasVar = (t, v) => new RegExp('(^|[^\\p{L}_\\\\])' + v + '(?![\\p{L}\\p{Nd}_])', 'u').test(t);
+  const hasVar = QalcCore.vars.uses, hasX = (t) => hasVar(t, 'x');
   const r6 = (v) => engineNum(+(+v).toPrecision(6));
   function eqVars() {
     const v = normalizeExpr(CF.boxes.v ? CF.boxes.v.value : '');
@@ -7273,7 +7246,7 @@
     if (!t || t.length > 500 || t.indexOf('□') >= 0 || /[<>≤≥≠]| to |→|\bsolve\(|dsolve|integrate\([^)]*,|diff\([^)]*,[^)]*,[^)]*,/.test(t)) return null;
     if (outerParens(t)) t = t.slice(1, -1).trim();
     const rows = matrixRows(t);
-    if (rows) return (rows[0].length === 2 || rows[0].length === 3) && rows.every((r) => r.every((c) => !/[xyz]/.test(c.replace(/[\p{L}_]{2,}/gu, '')))) ? { kind: 'points', rows, three: rows[0].length === 3 } : null;
+    if (rows) return (rows[0].length === 2 || rows[0].length === 3) && rows.every((r) => r.every((c) => !['x', 'y', 'z'].some((v) => hasVar(c, v)))) ? { kind: 'points', rows, three: rows[0].length === 3 } : null;
     if (/[[\]]/.test(t)) return null;
     const vx = (s) => hasVar(s, 'x'), vy = (s) => hasVar(s, 'y'), vz = (s) => hasVar(s, 'z');
     const sides = splitTop(t.replace(/:=/g, '='), '=');
@@ -8496,7 +8469,7 @@
     if (t === null || t.length > 2000 || /[[\]=<>≤≥≠]/.test(t) || / (?:or|and) /.test(t)) return null;
     if (outerParens(t)) t = t.slice(1, -1);
     t = t.replace(/\s*\+\s*C$/, '');
-    return /(^|[^\p{L}_])x(?![\p{L}\p{Nd}_])/u.test(t) ? t : null; // 3x and x³ count, x2 is another name
+    return hasX(t) ? t : null; // 3x and x³ count, x2 is another name
   }
   // "(x + 1)" but not "(x + 1)(x − 1)": the first parenthesis is closed by the last character
   function outerParens(t) {
@@ -8722,7 +8695,7 @@
     // ((2.0.0, the review of 12-06, 5) the engine gave the expression back (3^1000000000, "Floating point overflow"): too large, "…" too)
     if (t && (msgs.some((m) => /overflow/i.test(m.text || '')) || /\^\(?[−-]?\d{5,}/.test(t.split(/ [≈=] /).pop()))) return { none: true, slow: true, big: true };
     if (!t || msgs.some((m) => m.type === 'error' || /division by zero|undefined/i.test(m.text || '')) || /∞|undefined|nan|\/ 0\b/i.test(t) ||
-      /(^|[^\p{L}_])i($|[^\p{L}_])/u.test(t) || /(^|[^\p{L}_])x($|[^\p{L}_])/u.test(t)) return { none: true };
+      /(^|[^\p{L}_])i($|[^\p{L}_])/u.test(t) || hasX(t)) return { none: true };
     const shown = resultText(await vtShown(expr, r)).replace(/^= /, '');
     const plain = (v) => ungroupText(displayText(v)).trim();
     const ap = t.split(/ [≈=] /);
@@ -8795,9 +8768,9 @@
         const my = vtGen.next(), live = () => vtGen.current(my) && panelStack.indexOf(p) >= 0;
         msg.textContent = ''; status.textContent = '';
         const f = normalizeExpr(inF.value);
-        if (!f || f.length > 2000 || /[[\]=<>≤≥≠]/.test(f) || !/(^|[^\p{L}_])x(?![\p{L}\p{Nd}_])/u.test(f)) { msg.textContent = tr('t.enter-a-function-of-x.162854', 'Enter a function of x', 'x の式を入れてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
+        if (!f || f.length > 2000 || /[[\]=<>≤≥≠]/.test(f) || !hasX(f)) { msg.textContent = tr('t.enter-a-function-of-x.162854', 'Enter a function of x', 'x の式を入れてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
         // ((2.0.0, 0-C) another letter (x*y): the table is of x only; until then each row was "—" or "−5 y" without a word)
-        if (/(?<![\p{L}\p{N}_.\\])(?![xei])[a-zA-Z](?![\p{L}\p{N}_(])/u.test(f)) { msg.textContent = tr('t.use-an-expression-in-x-only.acb078', 'Use an expression in x only', 'x だけの式にしてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
+        if (hasVar(f, 'y') || hasVar(f, 'z') || /(?<![\p{L}\p{N}_.\\])(?![xei])[a-zA-Z](?![\p{L}\p{N}_(])/u.test(f)) { msg.textContent = tr('t.use-an-expression-in-x-only.acb078', 'Use an expression in x only', 'x だけの式にしてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
         const X = await vtXs(toInternal(inA.value).trim(), toInternal(inB.value).trim(), toInternal(inS.value).trim());
         if (!live()) return;
         if (X.msg) { msg.textContent = X.msg; if (X.bad && p.in[X.bad]) p.in[X.bad].setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
@@ -10925,8 +10898,6 @@
   // the names an expression defines ("x = 5", "x := 5", "f(x) := x^2") and whether it uses a name or ans
   const defName = (e) => QalcCore.lex.defName(e); // ((2.2.1, T2b) moved as it was to the core (lex.defName): lex.usesText reads it too
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  // ((2.2.1, SL-6) also right after a number: the k of 2k, not of x2k)
-  const usesName = (e, name) => new RegExp(escRe(name) + '(?![\\p{L}\\p{N}_])(?<![\\p{L}_][\\p{L}\\p{N}_]*' + escRe(name) + ')', 'u').test(e || '');
   // ((2.2.1 stage 4, K7) ans, ans2 … of an expression as the core reads them (QalcCore.lex: not in a text)
   const ansUses = (e) => QalcCore.lex.ansIn(e);
   // ((2.2.1, T2b, the owner's decision of 12-22) what line i uses: the core's reading of its text and the engine's, asked when the line was
@@ -12966,10 +12937,10 @@
   function sliderLetters(texts, three) {
     const out = [];
     for (const t of texts) {
-      const s = String(t || '');
+      const s = QalcCore.vars.readCalls(String(t || '')).expr; // ((2.2.1) the k of sum(x k, k, 1, 3) is the sum's own, \k: no slider)
       for (const m of s.matchAll(SL_TOKEN)) {
         const w = m[0];
-        if (!slIsLetter(w) || (three && w === 'z') || definedVars.has(w) || out.includes(w)) continue;
+        if (!slIsLetter(w) || s[m.index - 1] === '\\' || (three && w === 'z') || definedVars.has(w) || out.includes(w)) continue;
         if (/^\s*\(/.test(s.slice(m.index + 1))) continue; // (f(x): a function)
         out.push(w);
       }
@@ -12979,7 +12950,7 @@
   // a formula with the values of the letters put in (vals: letter → the number for the engine)
   function withSliders(s, vals) {
     if (!vals) return s;
-    return String(s).replace(SL_TOKEN, (w, off, all) => (w.length === 1 && Object.prototype.hasOwnProperty.call(vals, w) && !/^\s*\(/.test(all.slice(off + 1)) ? '(' + vals[w] + ')' : w));
+    return QalcCore.vars.readCalls(String(s)).expr.replace(SL_TOKEN, (w, off, all) => (w.length === 1 && all[off - 1] !== '\\' && Object.prototype.hasOwnProperty.call(vals, w) && !/^\s*\(/.test(all.slice(off + 1)) ? '(' + vals[w] + ')' : w));
   }
   // the settings of the sliders: in memory while they move, kept in the store when they stop (key → letter → {min, max, step, v})
   const SL_DEF = { min: -5, max: 5, step: 0.1, v: 1 };
@@ -13338,7 +13309,7 @@
   async function curveValue(C, what, out) {
     const [a, b] = tRange(C.kind).map((s) => normalizeExpr(String(s)));
     // (t is a unit, tonne, for the engine's calculations: x here; also after a number, as in sin(2t), not inside a name)
-    const sub = (e) => String(e).replace(/(?<![\p{L}_][\p{L}\p{N}_]*)t(?![\p{L}\p{N}_])/gu, 'x');
+    const sub = (e) => QalcCore.vars.put(e, 't', 'x');
     let expr;
     if (C.kind === 'polar') { const R = sub(C.r); expr = what === 'area' ? `integrate((${R})^2 / 2, ${a}, ${b})` : `integrate(sqrt((${R})^2 + (diff(${R}, x))^2), ${a}, ${b})`; }
     else { const X = sub(C.x), Y = sub(C.y); expr = what === 'area' ? `abs(integrate(((${X}) × diff(${Y}, x) − (${Y}) × diff(${X}, x)) / 2, ${a}, ${b}))` : `integrate(sqrt(diff(${X}, x)^2 + diff(${Y}, x)^2), ${a}, ${b})`; }
@@ -14314,7 +14285,6 @@
   // ((2.0.0, group 2, item 11) measuring on the graph: two points tapped (on a line: its x made round for the view and its y worked out
   // exactly by the engine; elsewhere: the place tapped, made round), then the distance, the slope and the angle by the engine, = when exact
   // and ≈; the same on the surfaces of the 3D graph (measure3d). Free (the reviewer's rules of 12-06)
-  const MEAS_X = /(?<![A-Za-z_\p{L}])x(?![A-Za-z_0-9\p{L}])/gu, MEAS_Y = /(?<![A-Za-z_\p{L}])y(?![A-Za-z_0-9\p{L}])/gu;
   const measRound = (v, span) => { const st = Math.pow(10, Math.floor(Math.log10(Math.abs(span) / 40 || 1))); const dec = Math.max(0, -Math.round(Math.log10(st))); return Number((Math.round(v / st) * st).toFixed(dec)).toString(); };
   async function measShow(expr, deg) {
     const r = await Bridge.send('calc', { expr, opts: engineOpts.shown(deg ? { angle: 'deg' } : {}), timeout: 4000 }); // shown-only: a measure on the graph, to read
@@ -14475,13 +14445,8 @@
   // (the samples of the curves and surfaces stay with the precision of the settings: they are doubles anyway)
   const sampleOpts = (more) => engineOpts.value({ grouping: false }, more || {});
   const fullTurn = () => ({ deg: '360', gra: '400' })[S.angle] || '2π';
-  // x and y of an expression replaced by other expressions; "2xy" (x times y) counts too
-  function subXY(expr, xs, ys) {
-    return absBars(expr).replace(/[\p{L}_][\p{L}\p{Nd}_]*/gu, (tok, off, str) => {
-      if (str[off - 1] === '\\' || str[off - 1] === "'" || !/^[xy]+$/.test(tok)) return tok;
-      return Array.from(tok, (c) => '(' + (c === 'x' ? xs : ys) + ')').join(' × ');
-    });
-  }
+  // x and y of an expression replaced by other expressions; "2xy" (x times y) counts too, and πx, xsin(x) (2.2.1)
+  const subXY = (expr, xs, ys) => QalcCore.vars.putAll(absBars(expr), { x: '(' + xs + ')', y: '(' + ys + ')' });
   // |x − 1| as the engine writes it, as abs(x − 1) (1.9.3): once a number is put in for x,
   // "2 |a| − b" can be read wrongly ("|" is also "or"); this kept the length of the heart from
   // being found. A bar after a number, a name or ")" closes the innermost one that is open.
@@ -16294,7 +16259,7 @@
   // the expressions of a line in the engine's x (its parameter t or θ): the place along the axis w and the signed
   // distance from it u
   function curveSolidExprs(C, ax) {
-    const sub = (e) => String(e).replace(/(?<![\p{L}_][\p{L}\p{N}_]*)t(?![\p{L}\p{N}_])/gu, 'x');
+    const sub = (e) => QalcCore.vars.put(e, 't', 'x');
     const X = C.kind === 'polar' ? `(${sub(C.r)}) × cos(x)` : `(${sub(C.x)})`, Y = C.kind === 'polar' ? `(${sub(C.r)}) × sin(x)` : `(${sub(C.y)})`;
     const k = ax.k === '0' ? '' : ' − ' + revParen(ax.k);
     return ax.kind === 'h' ? { u: Y + k, w: X } : { u: X + k, w: Y };
@@ -16770,7 +16735,7 @@
   // ds/dt of a line, in the engine's x (its parameter), with the angle in radians: √(r² + r′²) for a polar line, √(x′² + y′²) for a
   // parametric one, as the engine writes it (√(2cos(x) + 2) for the cardioid); '' when it cannot
   async function curveSpeed(C) {
-    const sub = (e) => String(e).replace(/(?<![\p{L}_][\p{L}\p{N}_]*)t(?![\p{L}\p{N}_])/gu, 'x');
+    const sub = (e) => QalcCore.vars.put(e, 't', 'x');
     const e = C.kind === 'polar' ? `√((${sub(C.r)})^2 + (diff(${sub(C.r)}, x))^2)` : `√((diff(${sub(C.x)}, x))^2 + (diff(${sub(C.y)}, x))^2)`;
     return radText(e);
   }
@@ -17038,7 +17003,7 @@
     const g = await exactText(`diff(${e2}, x)`);
     if (!g || /diff\(|undefined/.test(g)) return d1;
     const rr = 'x^2 + y^2';
-    const g2 = String(g).replace(/(?<![\p{L}_])x(?:²|\^2)(?![\p{N}])/gu, '\u0001').replace(/(?<![\p{L}_])x(?![\p{L}\p{N}_])/gu, '√(' + rr + ')').replace(/\u0001/g, '(' + rr + ')');
+    const g2 = QalcCore.vars.put(g, 'x', '\u0001').replace(/\u0001(?:²|\^2)(?![\p{N}])/gu, '(' + rr + ')').replace(/\u0001/g, '√(' + rr + ')');
     const d2 = g2 === '0' ? '0' : `(${g2}) × ${v} / √(${rr})`;
     return !d1 || /diff\(|undefined/.test(d1) || toDisplay(d2).length < toDisplay(d1).length ? d2 : d1;
   }
@@ -18150,7 +18115,7 @@
       const lo = need(k1), hi = need(k2);
       if (!lo) return bad(k1, tr('t.enter-a-function.8fa1c9', 'Enter a function', '関数を入れてください'));
       if (!hi) return bad(k2, tr('t.enter-a-function.8fa1c9', 'Enter a function', '関数を入れてください'));
-      for (const [k, e] of [[k1, lo], [k2, hi]]) if (new RegExp('(^|[^\\p{L}])' + w + '([^\\p{L}]|$)', 'u').test(e)) return bad(k, trf('t.use-only-here.c79f69', 'Use only {0} here', 'ここでは {0} だけを使ってください', v));
+      for (const [k, e] of [[k1, lo], [k2, hi]]) if (QalcCore.vars.uses(e, w)) return bad(k, trf('t.use-only-here.c79f69', 'Use only {0} here', 'ここでは {0} だけを使ってください', v));
       // (sampled as functions of x: a function of y is read with y named x)
       const asX = (e) => (v === 'x' ? e : subXY(e, 'y', 'x'));
       const sm = await revSamplesOf([asX(lo), asX(hi), `(${asX(hi)}) − (${asX(lo)})`], tx(ka), tx(kb));
@@ -18176,7 +18141,7 @@
   async function ineqPieces(conds, S, seq) {
     const X0 = await numValue(S.x0), X1 = await numValue(S.x1), Y0 = await numValue(S.y0), Y1 = await numValue(S.y1);
     if (![X0, X1, Y0, Y1].every(isFinite)) return null;
-    const hasY = (e) => /(^|[^\p{L}\\])y([^\p{L}]|$)/u.test(e);
+    const hasY = (e) => QalcCore.vars.uses(e, 'y');
     // the curves where a condition holds with equality, as functions of x (y = …); conditions in x
     // alone give the places of x where they change
     const curves = [S.y0, S.y1], xcuts = [];
@@ -23562,7 +23527,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (M.pts.length >= 2) { M.pts = []; U.out.textContent = ''; }
     const i = best.k % D.nx, j = Math.floor(best.k / D.nx);
     const x = measRound(D.xs[i], D.xs[D.nx - 1] - D.xs[0]), y = measRound(D.ys[j], D.ys[D.ys.length - 1] - D.ys[0]);
-    const ez = String(best.s.expr).replace(MEAS_X, '(' + x + ')').replace(MEAS_Y, '(' + y + ')');
+    const ez = QalcCore.vars.putAll(best.s.expr, { x: '(' + x + ')', y: '(' + y + ')' });
     const z = await exactText(ez);
     if (!z || !live()) return;
     M.pts.push({ label: M.pts.length ? 'B' : 'A', x, y, z, k: best.k, s: best.s });
@@ -32659,7 +32624,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       return { ok: pts.every((p, j) => { const a = vs[j], b = vs[j + 3]; return !!b && Math.abs(a.re - b.re) + Math.abs(a.im - b.im) <= 1e-9 * Math.max(1, Math.abs(b.re)); }) };
     }
     const parts = prParts(raw);
-    if (!parts.length || parts.length > 4 || parts.some((s) => /(?:^|[^A-Za-z_])x(?![A-Za-z_])/.test(s))) return { msg: tr('t.write-the-answer-as-numbers.bc0234', 'Write the answer as numbers (2, or 2, 3 for two solutions)', '答えは数で書いてください（2 つなら「2, 3」のように）') };
+    if (!parts.length || parts.length > 4 || parts.some((s) => QalcCore.vars.uses(s, 'x'))) return { msg: tr('t.write-the-answer-as-numbers.bc0234', 'Write the answer as numbers (2, or 2, 3 for two solutions)', '答えは数で書いてください（2 つなら「2, 3」のように）') };
     const vs = await stepValues(parts.map((s) => '(' + s + ')'));
     if (vs.some((v) => !v)) return { msg: tr('t.check-the-answer-it-could.745fdf', 'Check the answer: it could not be read as a number', '答えを確かめてください（数として読めませんでした）') };
     const want = P.ans.map((q) => q[0] / q[1]);

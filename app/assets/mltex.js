@@ -113,8 +113,8 @@
   function asVar(v, e) {
     const l = v.replace(/^\\/, '');
     if (!/^\p{L}$/u.test(l) || /^[xyzn]$/.test(l)) return { v, e };
-    const re = new RegExp('(^|[^\\p{L}\\p{N}_\\\\\'])' + l + '(?![\\p{L}\\p{N}_\'])', 'gu');
-    return { v: '\\' + l, e: e.replace(re, '$1\\' + l) };
+    // ((2.2.1, refactor/calculus-sweep-221) where l is the variable is read by QalcCore.vars: also in 2k, k², πk)
+    return { v: '\\' + l, e: window.QalcCore.vars.put(e, l, '\\' + l) };
   }
   function convert(latex) {
     const T = unknowns(tokenize(latex));
