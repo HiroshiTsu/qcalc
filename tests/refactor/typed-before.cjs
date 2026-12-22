@@ -46,7 +46,12 @@ const textsKept = (src, b) => {
     return JSON.stringify([n, f && f.expr !== undefined ? H.back(f.expr) : f, f && f.error ? 'error' : '']) === b;
   } catch (e) { return false; }
 };
-const allowed = new Map(ALLOWED.map((a) => [a[0], 0]).concat([[K7, 0]])), bad = [];
+// ((2.2.1, GC-1, handoff/integration/fix-gcd-product-221.md) the value of gcd and lcm goes to the engine in brackets (2 gcd(12, 8) was 2 4, read
+// as 24): allowed only when the brackets round whole numbers are the whole difference)
+const GC1 = 'the value of gcd and lcm in brackets (GC-1, 2.2.1)';
+const bare = (t) => t.replace(/\((\d+)\)/g, '$1');
+const gcdKept = (src, a, b) => /(?:gcd|lcm)\(/.test(src) && bare(a) === bare(b);
+const allowed = new Map(ALLOWED.map((a) => [a[0], 0]).concat([[K7, 0], [GC1, 0]])), bad = [];
 let differ = 0, threwA = 0, threwB = 0;
 for (let i = 0; i < N; i++) {
   const src = gen(), a = read(A, src), b = read(B, src);
@@ -55,7 +60,7 @@ for (let i = 0; i < N; i++) {
   if (a === b) continue;
   differ++;
   const ok = ALLOWED.find((x) => x[1].test(src));
-  if (ok) allowed.set(ok[0], allowed.get(ok[0]) + 1); else if (textsKept(src, b)) allowed.set(K7, allowed.get(K7) + 1); else bad.push([src, a, b]);
+  if (ok) allowed.set(ok[0], allowed.get(ok[0]) + 1); else if (textsKept(src, b)) allowed.set(K7, allowed.get(K7) + 1); else if (gcdKept(src, a, b)) allowed.set(GC1, allowed.get(GC1) + 1); else bad.push([src, a, b]);
 }
 console.log(JSON.stringify({ expressions: N, fmt, lang, differ, decided: Object.fromEntries(allowed), notDecided: bad.length, threwBefore: threwA, threwNow: threwB }));
 bad.sort((x, y) => x[0].length - y[0].length);
