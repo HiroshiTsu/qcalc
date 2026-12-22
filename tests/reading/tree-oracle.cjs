@@ -6,6 +6,8 @@
 // A failure: an answer that is another number, and no word about it. Another number with a word (a message), a refusal, an answer that is no number:
 // counted only (--refused: the shortest of them). Each failure is made as small as it can be, on the tree, so the right value of the small one is known.
 // tests/reading/tree-known.json: those handed over and not yet mended, with who has them; take the line away with the fix.
+// --old DIR[,DIR]: the trees of older versions (git worktree); an expression that this version has not right is asked of them too, and one that an
+// older version has right is LOST: a failure, known or not (what the version of today spoilt).
 // Exit code 0 only when nothing new fails and enough expressions were compared. mpmath is on the PC only (tests/ci/requirements.txt).
 'use strict';
 const fs = require('node:fs');
@@ -23,7 +25,7 @@ const N = Number(opt('n', 3000)), SEED = Number(opt('seed', 1)), JOBS = Number(o
 const KNOWN = JSON.parse(fs.readFileSync(path.join(__dirname, 'tree-known.json'), 'utf8')).map((k) => Object.assign(k, { re: new RegExp(k.form, 'u'), seen: 0 }));
 
 const DOOR = opt('door', 'calc'), KIND = opt('kind', ''), K = KIND ? KINDS[KIND] : null, D = K ? Object.assign({}, DOORS[DOOR], { write: K.write, only: null }) : DOORS[DOOR];
-if (KIND && (!K || !(DOOR === 'calc' || (KIND === 'deg' && DOOR === 'refs')))) { console.error('--kind: one of ' + Object.keys(KINDS).join(', ') + ', with the door calc (deg: refs too)'); process.exit(2); }
+if (KIND && (!K || !(DOOR === 'calc' || (KIND === 'deg' && DOOR === 'refs') || (/^(?:deg|complex)$/.test(KIND) && DOOR === 'settings')))) { console.error('--kind: one of ' + Object.keys(KINDS).join(', ') + ', with the door calc (deg: refs too)'); process.exit(2); }
 if (!D) { console.error('--door: one of ' + Object.keys(DOORS).join(', ')); process.exit(2); }
 
 // ---------------------------------------------------------------- the right value
@@ -69,6 +71,24 @@ async function look(W, tree) {
   const s = await D.run(W, tree, typed, x, K && K.opts ? K.opts(tree) : null), eps = s.loose ? 1e-6 : D.eps || (symbolic ? 1e-7 : 1e-9);
   if (s.refused) return { typed, want, is: 'refused', word: s.refused };
   if (s.line) typed += '  (#1, ans: ' + s.line + ')';
+  if ('check' in s) { // (--door settings: every form shown, and #n)
+    if (!s.check) return { typed, want, sent: s.sent, is: 'noanswer', word: s.word };
+    const c = s.check, W2 = Array.isArray(want) ? want : [want, 0], big = Math.hypot(...W2), bad = [];
+    let read = 0;
+    for (const f of c.forms) {
+      const v = f.v || numberOf(f.reply);
+      if (!v) continue;
+      read++;
+      const off = Math.hypot(v[0] - W2[0], v[1] - W2[1]);
+      // (= says that it is the value; ≈ that it is right to its last digit, or to the digits of the setting: 12300 with 3 digits)
+      const lead = big ? Math.pow(10, Math.floor(Math.log10(big)) + 1 - c.digits) : 0, may = f.sign === '=' ? 1e-11 * big : f.ulp > 0 ? Math.max(f.ulp, c.base === 10 ? 0 : lead) * (c.base === 10 ? 0.5 : 1) * 1.0001 + 1e-13 * big : Math.max(lead, c.places >= 0 ? Math.pow(10, -c.places) : 0) * 4 + 1e-9 * big;
+      if (off > may && !(f.sign === '≈' && c.base === 10 && f.ulp > 0 && f.ulp < lead && off <= lead * 0.5001)) bad.push(f.sign + ' ' + f.t);
+    }
+    const n = c.ref && c.ref.ok ? numberOf(c.ref) : null, loose = /±/.test(String(c.refExpr));
+    if (n && Math.hypot(n[0] - W2[0], n[1] - W2[1]) > (loose ? 5 * Math.pow(10, -c.digits) : 1e-9) * big + 1e-20) bad.push('#n = ' + c.refExpr + ' = ' + n[0]);
+    if (!bad.length && !read) return { typed, want, sent: s.sent, is: 'noanswer', word: 'not read: ' + c.text.slice(0, 60) };
+    return { typed, want: W2[1] ? W2.join(' ') : W2[0], sent: s.sent, got: bad.join('; ') || c.text, is: !bad.length ? 'right' : WORD.test(s.word) ? 'said' : 'wrong', word: s.word };
+  }
   if ('got' in s) { // (a number, not an answer of the engine)
     if (s.got === null) return { typed, want, sent: s.sent, is: 'noanswer', word: s.word || 'no value' };
     const word = WORD.test(s.word) ? s.word : '';
@@ -103,7 +123,7 @@ function* smaller(tree) {
   const nodes = [];
   (function walk(n, path) { nodes.push(path); n.a.forEach((c, i) => walk(c, path.concat([['a', i]]))); for (const k of PARTS) if (n[k]) walk(n[k], path.concat([[k]])); })(tree, []);
   const get = (t, p) => p.reduce((n, [k, i]) => (i === undefined ? n[k] : n[k][i]), t);
-  const put = (p, v) => { const t = copy(tree); if (!p.length) { const r = copy(v); r.way = tree.way; if (tree.kind) r.kind = tree.kind; return r; } const up = get(t, p.slice(0, -1)), [k, i] = p[p.length - 1]; if (i === undefined) up[k] = copy(v); else up[k][i] = copy(v); return t; };
+  const put = (p, v) => { const t = copy(tree); if (!p.length) { const r = copy(v); r.way = tree.way; if (tree.kind) r.kind = tree.kind; if (tree.set) r.set = tree.set; return r; } const up = get(t, p.slice(0, -1)), [k, i] = p[p.length - 1]; if (i === undefined) up[k] = copy(v); else up[k][i] = copy(v); return t; };
   if (tree.way) for (const k of ['wide', 'comma', 'semi']) if (tree.way[k]) { const t = copy(tree); t.way[k] = false; yield t; }
   for (const p of nodes) { const n = get(tree, p); for (const c of n.a.concat(PARTS.filter((k) => n[k]).map((k) => n[k]))) yield put(p, c); }
   for (const p of nodes) { const n = get(tree, p); if (n.k === 'num' && n.v.length === 1) continue; if (K && K !== KINDS.deg && n.k !== 'num') continue; for (const v of n.k === 'num' ? ['2', '3', '5'] : ['2', '3']) yield put(p, num(v)); if (!['num', 'var', 'const'].includes(n.k)) yield put(p, T('var', [], { v: 'x' })); }
@@ -125,6 +145,23 @@ async function shorten(W, tree, first, kind) {
   return at;
 }
 const half = (t) => t.replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+// (--old) does an older version have it right? the first that does, or null
+async function older(W, tree) {
+  for (const o of W.old) { let r = null; try { r = await look(o.W, tree); } catch (e) { continue; } if (r.is === 'right') return Object.assign(r, { by: o.name }); }
+  return null;
+}
+async function shortenLost(W, tree) {
+  let best = tree, at = null;
+  for (let again = true; again;) {
+    again = false;
+    for (const t of smaller(best)) {
+      if (size(t) >= size(best) - 1e-9) continue;
+      let r = null, o = null; try { r = await look(W, t); if (['right', 'unclear', 'novalue'].includes(r.is)) continue; o = await older(W, t); } catch (e) { continue; }
+      if (o) { best = t; at = Object.assign(r, { by: o.by, was: o.got }); again = true; break; }
+    }
+  }
+  return at;
+}
 const known = (typed) => KNOWN.find((k) => (!k.kind || k.kind.split(' ').includes(KIND)) && (!k.door || k.door.split(' ').includes(DOOR)) && k.re.test(half(typed)));
 
 // the check that bars can be paired in one way only, by hand (1: one way)
@@ -133,16 +170,21 @@ const BARS = [['2||-3|-5|', 1], ['|2|-3|+1|', 0], ['|2|-3||', 1], ['||-3|-|-5||'
   const at = engineOf(ROOT);
   for (const [t, w] of BARS) if (barsClear(t) !== !!w) { console.error('barsClear: ' + t); process.exit(1); }
   if (!at.there) { console.error('no engine to ask (' + at.EXE + ', qemu-aarch64)'); process.exit(2); }
-  const engines = await Promise.all(Array.from({ length: JOBS }, async () => { const E = new Engine(at), O = new Oracle();
-    await O.ready;
-    if (!await E.send({ cmd: 'init' })) throw new Error('the engine did not start');
-    const ps = pages(ROOT);
-const shared = {};
+  const oldDirs = String(opt('old', '') || '').split(',').filter(Boolean).map((d) => path.resolve(d));
+  const make = async (root, O) => {
+    const a = engineOf(root), E = new Engine(a), ps = pages(root), shared = {};
+    if (!await E.send({ cmd: 'init' })) throw new Error('the engine did not start: ' + root);
     // (an answer of the engine with its own number, which its events have: shared.sent)
     for (const p of [ps.dot, ps.comma]) p.connect((q) => E.ask(q).then((r) => { if (shared.sent && q.store) shared.sent(r); return r; }));
-    return { E, O, at, root: ROOT, shared, pages: ps, page: (t) => (t.way && t.way.comma ? ps.comma : ps.dot) };
+    return { E, O, at: a, root, shared, pages: ps, old: [], page: (t) => (t.way && t.way.comma ? ps.comma : ps.dot) };
+  };
+  const engines = await Promise.all(Array.from({ length: JOBS }, async () => { const O = new Oracle();
+    await O.ready;
+    const W = await make(ROOT, O);
+    for (const d of oldDirs) W.old.push({ name: (/VERSION_NAME=(\S+)/.exec(fs.readFileSync(path.join(d, 'version.properties'), 'utf8')) || ['', d])[1] + ' (' + path.basename(d) + ')', W: await make(d, O) });
+    return W;
   }));
-  const count = { right: 0, wrong: 0, said: 0, refused: 0, noanswer: 0 }, drop = { unclear: 0, novalue: 0, long: 0, again: 0 }, kinds = {}, names = new Set(), wrong = [], other = { said: [], refused: [], noanswer: [] }, seen = new Set(), t0 = Date.now(), next = K ? K.maker(SEED) : maker(SEED, D.only);
+  const count = { right: 0, wrong: 0, said: 0, refused: 0, noanswer: 0 }, drop = { unclear: 0, novalue: 0, long: 0, again: 0 }, kinds = {}, names = new Set(), wrong = [], lost = [], other = { said: [], refused: [], noanswer: [] }, seen = new Set(), t0 = Date.now(), next = K ? K.maker(SEED) : maker(SEED, D.only);
   let done = 0, broke = 0;
   await Promise.all(engines.map(async (W) => {
     while (done < N) {
@@ -158,6 +200,7 @@ const shared = {};
       if (drop[r.is] !== undefined) { drop[r.is]++; continue; }
       if (done >= N) break;
       done++; count[r.is]++;
+      if (W.old.length && r.is !== 'right') { const o = await older(W, tree); if (o) lost.push({ tree, r: Object.assign({}, r, { by: o.by, was: o.got }) }); }
       (function walk(n) { kinds[n.k] = (kinds[n.k] || 0) + 1; if (n.k === 'fn') names.add(n.n); n.a.forEach(walk); })(tree);
       if (r.is === 'wrong' || r.is === 'said') wrong.push({ tree, r }); if (other[r.is]) other[r.is].push(r);
     }
@@ -167,20 +210,24 @@ const shared = {};
   let k = 0;
   await Promise.all(engines.map(async (W) => {
     while (k < wrong.length) {
-      const w = wrong[k++], s = argv.includes('--raw') || (known(w.r.typed) && !argv.includes('--all')) ? w.r : await shorten(W, w.tree, w.r, w.r.is), key = w.r.is + s.typed.replace(/\d+/g, '2');
+      const w = wrong[k++], s = argv.includes('--raw') || (known(w.r.typed) && !argv.includes('--all')) ? w.r : await shorten(W, w.tree, w.r, w.r.is), key = w.r.is + s.typed.replace(/\d+/g, '2') + (/\[[^\]]*\]$/.exec(s.sent || '') || [''])[0];
       if (!forms.has(key)) forms.set(key, Object.assign({ n: 0, from: w.r.typed }, s));
       const f = forms.get(key); f.n++; if (s.typed.length < f.typed.length) Object.assign(f, s, { from: w.r.typed });
     }
   }));
-  for (const W of engines) { W.O.end(); W.E.p.kill(); if (W.G) W.G.p.kill(); }
+  const gone = new Map();
+  let g = 0;
+  await Promise.all(engines.map(async (W) => { while (g < lost.length) { const l = lost[g++], s = (argv.includes('--raw') ? null : await shortenLost(W, l.tree)) || l.r, key = s.typed.replace(/\d+/g, '2'); if (!gone.has(key)) gone.set(key, Object.assign({ n: 0, from: l.r.typed }, s)); gone.get(key).n++; } }));
+  for (const r of Array.from(gone.values()).sort((a, b) => b.n - a.n)) console.log('LOST   ' + r.typed + '  right ' + r.want + '  now ' + r.is + ' ' + (r.got === undefined ? '' : r.got) + '  right in ' + r.by + (r.word ? '  {' + String(r.word).slice(0, 90) + '}' : '') + '  sent ' + r.sent + '  ×' + r.n + (known(r.typed) ? '  ' + known(r.typed).id : '') + '  from ' + r.from);
+  for (const W of engines) { for (const o of W.old) o.W.E.p.kill(); W.O.end(); W.E.p.kill(); if (W.G) W.G.p.kill(); }
   const rows = Array.from(forms.values()).sort((a, b) => b.n - a.n), fresh = [];
   for (const r of rows) { const w = known(r.typed); if (w) w.seen += r.n; else if (r.is === 'wrong') fresh.push(r); }
   for (const r of argv.includes('--all') ? rows : rows.filter((q) => !known(q.typed) && (q.is === 'wrong' || argv.includes('--refused')))) console.log((known(r.typed) ? 'known  ' : r.is === 'said' ? 'SAID   ' : 'WRONG  ') + r.typed + '  right ' + r.want + '  got ' + r.got + (r.word ? '  {' + r.word.slice(0, 90) + '}' : '') + '  sent ' + r.sent + '  ×' + r.n + (r.from === r.typed ? '' : '  from ' + r.from));
   if (argv.includes('--refused')) for (const [n, l] of Object.entries(other)) { const by = new Map(); for (const r of l) { const w = String(r.word).replace(/[“"][^”"]*[”"]|\d+/g, '…').slice(0, 90); if (!by.has(w)) by.set(w, []); by.get(w).push(r); } for (const [w, q] of Array.from(by).sort((a, b) => b[1].length - a[1].length)) console.log(n + '  ×' + q.length + '  ' + w + '\n      ' + q.sort((a, b) => a.typed.length - b.typed.length).slice(0, 6).map((r) => r.typed + (n === 'said' ? ' {' + r.want + ' / ' + r.got + '}' : '')).join('   ')); }
   if (opt('out', null)) fs.writeFileSync(opt('out'), JSON.stringify({ rows, other }, null, 1));
-  console.log(JSON.stringify({ door: DOOR, kind: KIND || undefined, seed: SEED, compared: done, count, dropped: drop, broke, names: names.size, kinds, known: Object.fromEntries(KNOWN.map((w) => [w.id, w.seen])), forms: rows.length, fresh: fresh.length, seconds: took, all: Math.round((Date.now() - t0) / 1000) }));
+  console.log(JSON.stringify({ door: DOOR, kind: KIND || undefined, seed: SEED, compared: done, count, dropped: drop, broke, names: names.size, kinds, known: Object.fromEntries(KNOWN.map((w) => [w.id, w.seen])), lost: oldDirs.length ? gone.size : undefined, forms: rows.length, fresh: fresh.length, seconds: took, all: Math.round((Date.now() - t0) / 1000) }));
   // (a page that refused nearly all, or trees with no value, would pass without a word)
   const enough = done >= N && count.right >= N * (D.enough || 0.8) && !broke;
   if (!enough) console.log('too few expressions compared');
-  process.exit(fresh.length || !enough ? 1 : 0);
+  process.exit(fresh.length || gone.size || !enough ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
