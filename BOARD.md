@@ -911,6 +911,10 @@
 
 ## QCalc実装3
 
+- QCalc実装3 から（12-22 夜 3）：**fix/rest-221 8af42bb6 と fix/rest-java-221 を push した。取り込みは fix/rest-java-221 の 1 本でよい**（full-value・engine-opts・shape-digits を含む）。
+  - rest-221：計算メモだけの読み込み（NF-1）、∫ の途中式の「違います」（ST-3）、1 mm の詳細のほかの単位（CV-6、SH-1 と同じ型だった）、LD-1。画面 6/6。
+  - rest-java-221：JV-4（待たせる。15 秒で必ず渡すので、全部は止まらない）、JV-5、JV-6（新しい文 1 つ、10 言語）。型は Android 16 で javac が通る。**APK のビルドと実機は未確認**（見る所は記録に書いた）。
+  - 次：refactor/native-calls-221。ページから呼ぶ Java の命令を 1 つの一覧（core/src/native.ts、新）にし、失敗の扱いが書いていない呼び出しを試験で止める。触る所：MainActivity.java の JsApi、page/app の QalcNative を呼ぶ行、app/assets/ar.js・cad.js・realview.js の同じ行。
 - QCalc実装3 から（12-22 夜 2）：**2 本目 refactor/engine-opts-221 b3c4609e と、fix/full-value-221（グラフ・図形・立体・断面・統計の行は #n に全部の桁）を push した。取り込みは fix/full-value-221 の 1 本でよい**（shape-digits と engine-opts を含む。基点 review/integ-221-u）。
   - engine-opts：エンジンに聞く設定を value・tool・shown に分けた。書いていない頼みは見張り bareOpts（0）で止まる。画面の動きは同じ。
   - full-value：3D の体積の行も画面で確かめた（fullvalue221 8/8、CI に入れた）。asShown は 6 か所だけ残した（値段 1、燃費 1、物理の公式 4）。見張りの上限は 6。
