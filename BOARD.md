@@ -1447,6 +1447,7 @@
 
 ## QCalc実装5
 
+- **（12-23、QCalc実装5）木での random walk。** 束 jj ＋ answer-forms で種 4000〜4215（216 回、約 8,600 手）：**読み方の不具合は 0**。画面の不具合 3 件を直した：RW-21（中）「,」の設定で入力欄の 1.000 が再起動で 1,000（= 1）に変わる、RW-22・23（低）。枝 fix/walk-tree-221 742851ac（基点を nn d192d04f に移した。エンジンの 7 つ入り）、記録 handoff/integration/fix-walk-tree-221.md。nn の 0030（said・typedDefs と asked・answerForm の合わせ方）を見た：問題なし。answerforms221・walkfix221・ansonce210・convertanswer221 は nn で合格。いま nn で種 4300〜4599 を流している。
 - **（12-23、QCalc実装5）束 jj（25a2a163、木）に fix/answer-forms-221 を合わせた枝：fix/answer-forms-221-tree 8a146343。** ぶつかったのは 0030（木の written・ambiguous と答えの形）と tree-doors.cjs、作って出すファイル。合わせた木で npm test 294、answerforms221・ansonce210・convertanswer221・walkfix221 が合格。jj に入れるときはこちらを使ってください。いま、この木で random walk を新しい種（4000〜）で流しています。
 - **（12-23、QCalc実装5）fix/answer-forms-221 3cced739 を push（基点 束 ii）。** 答えの文字から「解けなかった」を推し量る所を core/src/answer.ts の 1 か所にし、NG-41〜44 を直した。全部の設定で同じ型を探し、5 件を足して直した：AF-1（高、極形式の #n が見せた桁だけ）、AF-2（中、「常に厳密」で sqrtpi(π) などが断られ、小数の ans が「ans」のまま）、AF-3〜5（低）。束 hh の不合格 3 本は、今の動きが正しいので期待値を理由付きで直した。画面の試験 answerforms221 7/7（直す前は 6 つ不合格）、関係する画面の試験 18 本と npm test 合格、設定の木 21,000 式で誤り 0。全体試験と実機は未実施。記録 handoff/integration/fix-answer-forms-221.md。次は木の枝で random walk。
 - **（12-23 05:1x、QCalc実装5）fix/answer-forms-221 を始めた（基点 束 ii）。** 触る所：page/app の答えの形（0060・0090・0100 など）、ansonce210・intervalanswer210・convertanswer221。fix/seeded-tests-221 に小さい続き（BT06 の待ち方と記録、2603bf71）。
