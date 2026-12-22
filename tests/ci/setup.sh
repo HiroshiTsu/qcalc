@@ -34,6 +34,7 @@ if [ "$CHECK" = --check ]; then
   ok "Inter for system-ui and sans-serif (tests/ci/fontconfig/$FONT_RULE)" "fc-match -f '%{family}' system-ui | grep -qx 'Inter' && fc-match -f '%{family}' sans-serif | grep -qx 'Inter'"
   ok "python3 with mpmath" "python3 -c 'import mpmath'"
   ok "node" "node --version"
+  ok "typescript of the repository (npm ci)" "test -f '$ROOT/node_modules/typescript/package.json'"
   ok "playwright" "node -e \"require('playwright-core')\""
   ok "chromium of playwright" "node -e \"require('fs').accessSync(require('playwright-core').chromium.executablePath())\""
   case "$ARCH" in aarch64|arm64) echo "ok       the engine runs as it is (arm64)" ;; *) ok "qemu-aarch64-static" "command -v qemu-aarch64-static || command -v qemu-aarch64" ;; esac

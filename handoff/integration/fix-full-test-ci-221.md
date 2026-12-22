@@ -57,6 +57,17 @@
   - 前からと後ろからの違いで残るものは 3 → 0。giac-store 13/13。サニタイザーは b7f90f08 と同じ 10 件だけ。
 - **入れないと、EN-giac-order は GitHub でも落ちることがある**（中断は時間によるので、毎回とは限らない）。
 
+## 試し流し（run 50986630203）で落ちた 3 本（fix/full-test-prev-221、12-22）
+
+| 試験 | 理由 | 直し |
+|---|---|---|
+| UI-test-lang122 | GitHub の準備が、リポジトリの道具（TypeScript）を入れていなかった | setup.sh で npm ci（--ignore-scripts）。30/30 |
+| UI-test-names220 | 2.1.1 のサーバーと比べる試験なのに、立てていなかった。**手元では 8788 の別のサーバー（今の版）と比べて合格していた** | run-group.sh が 99d4fe82（release/2.1.1）のページ・エンジン・サーバーを取り出して立て、--prev で渡す。4/4 |
+| UI-test-uiaudit221 | Giac つきのサーバーでは、上限の決まっていない画面が 4 つ増える | 組 screens（上に書いた） |
+
+- 手元で GitHub と同じ run-group.sh で流した。GitHub ではまだ流していない。
+- （レビュー担当）同じ直しが review/integ-221-r に先に入っていたので、統合では 1 つにした（枝の --prev と 8818 ではなく、--before と 8788。setup.sh の npm ci は同じ）。
+
 ## 2 回目の試し流し（レビュー担当、12-22 17:45〜。run 51013933819、review/integ-221-p 51d11c9b）
 
 - phase、engine（800 問、giac-store、giac-order を含む）、sanitize、screens は合格。画面の組の不合格は次の 3 本（ui-1 はこの記録の時点でまだ流れていた）。どれもアプリの不具合ではない（2 本は runner の用意、1 本は試験の待ち方）：
