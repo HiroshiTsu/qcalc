@@ -1423,6 +1423,7 @@
   const definedVars = new Set(); // the names of the user's variables // cache-ok: state (the names the engine has)
   // ((2.2.0, D-054 S2) given to the core once: readSymbols and readings keep these letters without the page passing them (FP-D1: normalizeExpr
   // and symbolNote no longer read definedVars, declared here, from earlier parts in a try/catch)
+  Bridge.refused = (t) => formatProblem(t, true); // ((2.2.1, C9) ln^-1(x) in a graph or a tool)
   QalcCore.symbols.useDefined(() => definedVars); if (window.QMath) QMath.useNames((n) => definedVars.has(n)); // ((2.2.1, MV-A) xy defined by the user is one name, not x · y)
   // (1.16.0) the functions made with f(x) := … (temporary: the engine does not list them in user_defs, see userDefs):
   // name → { sig: "f(x)" as typed, expr: its expression as the engine wrote it }. Kept for the page's session (a page

@@ -3899,6 +3899,8 @@
     "t.automatic-as-in-your-region.1025af": "Automatico: come nella tua zona ({0})",
     "t.the-decimal-sign-of-the.6c8668": "Il separatore decimale dei numeri che scrivi e vedi. Con 1,5 gli argomenti sono separati da «;»: max(1,5; 2)",
     "t.a-space-between-digits-joins.ae2b30": "Uno spazio tra le cifre le unisce: «{0}» sarebbe {1}. Per un intero con una frazione, scrivi {2}",
+    "t.can-be-read-in-two-ways-type.ef17f0": "{0} si può leggere in due modi: scrivi {1}, oppure {2} per la funzione inversa",
+    "t.can-be-read-in-two-ways-for.adfc34": "{0} si può leggere in due modi: per il reciproco scrivi {1}",
     "t.a-space-between-digits-joins.8ade4c": "Uno spazio tra le cifre le unisce: «{0}» sarebbe {1}. Scrivi {1} senza spazio, oppure {2} per moltiplicare",
     "t.select.859822": "Scegli",
     "t.decimal-comma.2daba9": "Virgola decimale",

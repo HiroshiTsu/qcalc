@@ -66,6 +66,13 @@ test('MV07 what was right is drawn as before', () => {
 test('MV09 the power of a function before its argument, brackets or not', () => {
   for (const [f, want] of [['sin^2 x', '\\sin\\left(x\\right)^{2}'], ['sin^2 30', '\\sin\\left(30\\right)^{2}'], ['sin^2 300', '\\sin\\left(300\\right)^{2}'], ['sin^n(1)', '\\sin\\left(1\\right)^{n}'], ['sin^-1 x', '\\sin^{-1}\\left(x\\right)'], ['cos^-2(x)', '\\cos\\left(x\\right)^{-2}'], ['sin^(x+1) 2', '\\sin\\left(2\\right)^{x + 1}']]) assert.equal(tex(f), want, f);
 });
+test('MV10 the elements of a matrix written with spaces are those of the engine; what is right of mod', () => {
+  const m = (...r) => '\\begin{bmatrix}' + r.map((x) => x.join(' & ')).join(' \\\\ ') + '\\end{bmatrix}';
+  for (const [f, want] of [['[2 π]', m(['2', '\\pi '])], ['[2 x; 3 y]', m(['2', 'x'], ['3', 'y'])], ['[2 (3)]', m(['2', '\\left(3\\right)'])], ['[1 + 2 i]', m(['1 + 2', 'i'])], ['[2 sin(x)]', m(['2', '\\sin\\left(x\\right)'])],
+    ['[sin 3 4]', m(['\\sin\\left(3\\right)', '4'])], ['[2 m 5]', m(['2m', '5'])], ['[2 m; 3 m]', m(['2m'], ['3m'])], ['[2, 3 x]', m(['2', '3x'])]]) assert.equal(tex(f).replace(/\\pi(?! )/g, '\\pi '), want, f);
+  assert.equal(tex('[2 kg m]').includes('&'), false);
+  same([['80 mod product(k, 1, 4, k) mod 6', '(80 mod product(\\k, 1, 4, \\k)) mod 6'], ['2 mod (4)0x1E³', '2 mod ((4)*0x1E^(3))']]);
+});
 test('MV08 KaTeX draws them', () => {
   for (const f of ['exp(x)^2', 'exp(2)²', '2e3^2', 'diff(x^2)^2', 'sum(k, 1, 3, k)^2', '0xFF^2', '1 000 000/2']) katex.renderToString(tex(f), { throwOnError: true, strict: 'ignore' });
 });
