@@ -1270,7 +1270,7 @@
     else if (a === 'details') openDetails(h);
     else if (a === 'whole') openWhole(h);
     else if (a === 'copy-res') { copyText(h.tool ? h.result : copyResultText(h)); reviewMoment('copy'); } // ((1.17.0, item 2) a moment that worked: the review)
-    else if (a === 'copy-expr') copyText(h.tool ? h.tin || '' : h.expr);
+    else if (a === 'copy-expr') copyText(h.tool ? h.tin || '' : toDisplay(h.expr)); // ((2.2.1, CE-1) as on the screen, as copySelected; until then 1.5 + 2 with "," set)
     else if (a === 'share-img') shareData(answerPng(h), 'image/png', 'QCalc', 'QCalc-answer');
     else if (a === 'copy-tex') { const t = latexOf(h); if (t) { copyText(t); toast(tr('t.copied-as-latex.5e3ebf', 'Copied as LaTeX', 'LaTeX でコピーしました'), 1600); } }
     else if (a === 'edit') startHistEdit(h);
