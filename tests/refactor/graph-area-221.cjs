@@ -6,6 +6,7 @@
 //   GA-04  no samples of a … b (the engine did not answer): the integral of the absolute value, never |∫| of a function whose sign is not known
 //   GA-05  Fractions "As a fraction" and base 16: the ends of the range are asked as decimals in base 10 (1/2 and 0x0.8 were not read: no cut)
 //   GA-06  engineOpts.value: base 10, plain numbers and decimals for what the page reads, whatever the calculator shows; what is given with it stays
+//   GA-07  the roots of a solid of revolution (revSolve): read with "As a fraction" and in base 16 too
 // The engine is a stand-in (tests/lib/page-vm.cjs). With the app's engine: tests/ui/test-grapharea221.js.
 // node --test tests/refactor/graph-area-221.cjs, on another tree: node tests/refactor/graph-area-221.cjs <tree>
 'use strict';
@@ -75,4 +76,13 @@ test('GA-06 engineOpts.value', () => {
   assert.equal(q.engineOpts.value({ approx: 'exact', fraction: 'fraction' }).fraction, 'fraction');
   q.S.fraction = 'decimal'; assert.equal(q.engineOpts.value({}).fraction, 'decimal');
   assert.equal(q.engineOpts().base, 16);
+});
+test('GA-07 the roots for a solid of revolution', async () => {
+  for (const S of [{ fraction: 'fraction' }, { fraction: 'combined' }, { base: 16 }]) {
+    const q = pageVm(root, 'en-US', 'dot', 'en', [], '\nengineReady = true;\nwindow.qa = { Bridge, S, revSolve };', {});
+    Object.assign(q.S, S);
+    // (as the engine answers x² = 1/4 in each form)
+    q.Bridge.send = async (cmd, p) => ({ ok: true, messages: [], result: p.opts.base === 16 ? '[0x0.8  −0x0.8]' : /^(fraction|combined)$/.test(p.opts.fraction) ? '[1/2  −1/2]' : '[1/2  −1/2] = [0.5  −0.5]' });
+    assert.deepEqual(Array.from(await q.revSolve('x^2 − 1/4'), (r) => r.v), [0.5, -0.5], JSON.stringify(S));
+  }
 });
