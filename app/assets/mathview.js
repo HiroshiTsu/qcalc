@@ -10,6 +10,10 @@
   const SUP_RE = /^[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/;
   const OPS = '+-−×*·÷/^!%=≠<>≤≥±(),;[]√∛∜°→∞□≈';
 
+  // is the end of the tokens t inside the brackets of a matrix?
+  const inMatrix = (t) => t.reduce((n, x) => n + (x.k !== 'op' ? 0 : x.v === '[' ? 1 : x.v === ']' ? -1 : 0), 0) > 0;
+  // a number in another base, as it is typed
+  const isBased = (v) => /^0[xbo]/.test(v);
   function tokenize(s) {
     const t = [];
     let i = 0, sp = false, last = null;
@@ -24,11 +28,15 @@
       // (1.15.0) a number of a result may have its digits in groups (a narrow space between them, as the engine writes
       // them): one number, not numbers multiplied (that was drawn 0.583 · 333 · 333)
       // ((2.1.0, fix/mathview-reading) 2e3 and 1.5e−2 too, as the engine reads them (2 × 10³): they were drawn 2 × e3)
+      // ((2.2.1, MV-3) a number in another base (0xFF, 0b101, 0o17) is one number, and so are the groups of a number typed with spaces
+      // (1 000 000, outside a matrix), as the engine reads them: they were drawn 0 · xFF and 1 · 000 · 000
+      if ((m = /^0(?:x[\dA-Fa-f]+|b[01]+|o[0-7]+)(?![\p{L}\p{N}_.])/u.exec(rest))) { push({ k: 'num', v: m[0] }); i += m[0].length; continue; }
+      if ((m = /^\d{1,3}(?: \d{3})+(?:\.\d+)?(?! *[\d.])/.exec(rest)) && !inMatrix(t)) { push({ k: 'num', v: m[0].replace(/ /g, '\u202f') }); i += m[0].length; continue; }
       if ((m = /^(?:\d+(?:[\u202f\u2009]\d+)*(?:\.(?:\d+(?:[\u202f\u2009]\d+)*)?)?|\.\d+(?:[\u202f\u2009]\d+)*)(?:[Ee][−+-]?\d+)?/.exec(rest))) { push({ k: 'num', v: m[0] }); i += m[0].length; continue; }
       if ((m = SUP_RE.exec(rest))) { push({ k: 'sup', v: Array.from(m[0]).map((x) => SUP[x]).join('') }); i += m[0].length; continue; }
       // an unknown written \t or 't' (a letter that would otherwise be a unit or a constant)
       // ((2.1.0, feature/mathlive) marked unk: the textbook input draws it \mathit{t} (toTeX's opts.unk), and reads it back as \t)
-      if ((m = /^\\([\p{L}_][\p{L}\p{Nd}_]*)/u.exec(rest)) || (m = /^'([\p{L}_][\p{L}\p{Nd}_]*)'/u.exec(rest))) { push({ k: 'id', v: m[1], unk: true }); i += m[0].length; continue; }
+      if ((m = /^(?:\\([\p{L}_][\p{L}\p{Nd}_]*)|'([\p{L}_][\p{L}\p{Nd}_]*)')/u.exec(rest))) { push({ k: 'id', v: m[1] || m[2], unk: true }); i += m[0].length; continue; }
       // a name (π stands alone: iπ is i × π; ² after a name is a power, not part of it)
       if (c === 'π') { push({ k: 'id', v: 'π' }); i++; continue; }
       if ((m = /^[\p{L}_][\p{L}\p{Nd}_]*/u.exec(rest))) { const v = m[0].split('π')[0]; push({ k: 'id', v }); i += v.length; continue; }
@@ -117,7 +125,7 @@
       }
     }
     const callOf = (name, nt) => { const o = next(), a = args(')'); return { t: 'call', name, args: a, nt, o, c: a.close || null }; };
-    function primary() {
+    function primary(rbp) {
       const tk = next();
       if (!tk) return { t: 'hole' };
       if (tk.k === 'num') return { t: 'num', v: tk.v, tk };
@@ -145,8 +153,9 @@
         }
         case '∞': return { t: 'inf', tk };
         case '□': return { t: 'hole', tk };
-        case '−': return { t: 'neg', e: unary(22), tk };
-        case '+': return { t: 'pos', e: unary(22), tk };
+        // ((2.2.1, MV-2) in an exponent the sign takes no factor after it: 10^-3 m is 10⁻³ · m for the engine; it was drawn 10^(−3 m))
+        case '−': return { t: 'neg', e: unary(Math.max(22, rbp)), tk };
+        case '+': return { t: 'pos', e: unary(Math.max(22, rbp)), tk };
         case ')': case ',': case ';': case ']': p--; return { t: 'hole' };
       }
       throw new Error('primary');
@@ -156,7 +165,7 @@
     // ((2.1.0, fix/mathview-reading) tight: the divisor of a / or ÷ with no space on either side, as the engine reads it: a factor after a
     // space is not in it (1/2 π is (1/2)·π, 6/2 (1+2) is (6/2)·(1 + 2); 1/2π, 1 / 2 π and 6/2(1+2) as before). It was drawn 1/(2π))
     function expr(rbp, tight, root) {
-      let left = primary();
+      let left = primary(rbp);
       for (;;) {
         const tk = peek();
         if (!tk) break;
@@ -216,8 +225,17 @@
     return word(v);
   }
   // does the node need parentheses as the base of a power or the argument of a postfix operator?
+  // ((2.2.1, MV-1) and a sum, a product, an integral, a derivative, a limit and eˣ, drawn without brackets of their own: sum(k, 1, 3, k)^2 was
+  // drawn Σ k², another value, and exp(x)^2 could not be drawn (two exponents); 2e3 too)
+  const BIG = { sum: 1, product: 1, integrate: 1, integral: 1, diff: 1, derivative: 1, limit: 1 };
   const complexBase = (n) => ['bin', 'imul', 'neg', 'pos', 'frac', 'rel', 'pow', 'conv', 'where'].indexOf(n.t) >= 0 ||
-    (n.t === 'num' && /E|^\d+\.\d|[−-]/.test(n.v));
+    (n.t === 'call' && (!!BIG[n.name] || n.name === 'exp')) || (n.t === 'num' && !isBased(n.v) && /[Ee]|^\d+\.\d|[−-]/.test(n.v));
+  // does the drawing of n end with the expression of a ∑, ∏, lim or d/dx, which would take in a factor written right after it?
+  function openEnd(n) {
+    if (n.t === 'call') return !!BIG[n.name] && !/^integra/.test(n.name) && !(/^d/.test(n.name) && n.args[3] && n.args[3].t !== 'hole');
+    if (n.t === 'imul' || (n.t === 'bin' && (n.op === '×' || n.op === '÷'))) return openEnd(n.b);
+    return (n.t === 'neg' || n.t === 'pos') && openEnd(n.e);
+  }
   // a function's argument that is shown without parentheses when it is simple (∫ x² dx, d/dx sin(x))
   const simpleArg = (n) => ['num', 'id', 'call', 'paren', 'inf', 'hole', 'mat'].indexOf(n.t) >= 0 ||
     (n.t === 'pow' && ['num', 'id', 'paren', 'call'].indexOf(n.a.t) >= 0) || n.t === 'frac' || n.t === 'post';
@@ -236,9 +254,10 @@
     SEP = nf ? { dec: nf.dec === ',' ? COMMA_TEX : '.', group: Object.prototype.hasOwnProperty.call(SEP_TEX, nf.group) ? SEP_TEX[nf.group] : '\\,' } : { dec: '.', group: '\\,' };
   }
   function numTeX(v) {
+    if (isBased(v)) return '\\mathrm{' + v + '}';
     const k = v.indexOf('.'), i = k < 0 ? v : v.slice(0, k), f = k < 0 ? null : v.slice(k + 1);
     const g = (s, j) => s.split(/[\u202f\u2009]/).join(j);
-    return g(i, SEP.group) + (f === null ? '' : SEP.dec + g(f, '\\,'));
+    return g(i, UNK ? '\\,' : SEP.group) + (f === null ? '' : SEP.dec + g(f, '\\,'));
   }
 
   // ---------------------------------------------------------------- the natural display (1.20.0)
@@ -394,7 +413,7 @@
     const arg = (x) => (simpleArg(x) ? T(x) : paren(T(strip(x))));
     switch (n.t) {
       case 'num': {
-        const m = /^(.*)[Ee]([−+-]?\d+)$/.exec(n.v);
+        const m = isBased(n.v) ? null : /^(.*)[Ee]([−+-]?\d+)$/.exec(n.v);
         if (m) { rich.v = true; return cb(n.tk) + at(n.tk, numTeX(m[1]) + '\\times 10^{' + m[2].replace('−', '-').replace('+', '') + '}') + ca(n.tk); }
         if (K && n.tk && n.tk.cm) return at(n.tk, numTeX(n.v.slice(0, n.tk.cm)) + CARET + numTeX(n.v.slice(n.tk.cm)));
         return cb(n.tk) + at(n.tk, numTeX(n.v)) + ca(n.tk);
@@ -406,10 +425,10 @@
       case 'paren': return cb(n.o) + paren(ca(n.o) + T(n.e) + cb(n.c)) + ca(n.c);
       case 'neg': return cb(n.tk) + '-' + ca(n.tk) + T(n.e);
       case 'pos': return cb(n.tk) + '+' + ca(n.tk) + T(n.e);
-      case 'bin': return T(n.a) + ' ' + cb(n.tk) + BIN[n.op] + ca(n.tk) + ' ' + T(n.b);
+      case 'bin': return (n.op === 'mod' && openEnd(n.a) ? paren(T(n.a)) : T(n.a)) + ' ' + cb(n.tk) + BIN[n.op] + ca(n.tk) + ' ' + T(n.b);
       case 'imul': {
         // (2/3)x³: the fraction needs no parentheses in front of what it multiplies
-        const a = n.a.t === 'paren' && n.a.e.t === 'frac' ? T(n.a.e) : T(n.a), b = T(n.b);
+        const a = n.a.t === 'paren' && n.a.e.t === 'frac' ? T(n.a.e) : openEnd(n.a) ? paren(T(n.a)) : T(n.a), b = T(n.b); // (MV-1)
         const sep = /\d$/.test(a) && /^[\d.]/.test(b) ? '\\cdot ' : (n.a.t === 'num' && (n.b.t === 'id' && n.b.v.length === 1 || n.b.t === 'paren' || n.b.t === 'pow')) ? '' : '\\,';
         return a + sep + b;
       }
@@ -644,8 +663,8 @@
     const G = (x) => (compound(strip(x)) ? W.paren(S(strip(x))) : S(strip(x)));
     switch (n.t) {
       case 'num': {
-        const m = /^(.*)[Ee]([−+-]?\d+)$/.exec(n.v);
-        return m ? W.sci(W.num(m[1]), W.num(m[2].replace('+', ''))) : W.num(n.v);
+        const m = isBased(n.v) ? null : /^(.*)[Ee]([−+-]?\d+)$/.exec(n.v);
+        return m ? W.sci(W.num(m[1]), W.num(m[2].replace('+', ''))) : isBased(n.v) ? n.v : W.num(n.v);
       }
       case 'id': return W.id(n.v);
       case 'str': return n.v;
@@ -654,8 +673,8 @@
       case 'paren': return W.paren(S(n.e));
       case 'neg': return W.neg(S(n.e));
       case 'pos': return W.pos(S(n.e));
-      case 'bin': return W.bin(n.op, S(n.a), S(n.b));
-      case 'imul': return S(n.a.t === 'paren' && n.a.e.t === 'frac' ? n.a.e : n.a) + ' ' + S(n.b);
+      case 'bin': return W.bin(n.op, n.op === 'mod' && openEnd(n.a) ? W.paren(S(n.a)) : S(n.a), S(n.b));
+      case 'imul': return (openEnd(n.a) ? W.paren(S(n.a)) : S(n.a.t === 'paren' && n.a.e.t === 'frac' ? n.a.e : n.a)) + ' ' + S(n.b);
       // (a function in a fraction too: "open bracket sine of x close bracket over x" is not the sine of x over x)
       case 'frac': { const P = (x) => (strip(x).t === 'call' && !RADICAL[strip(x).name] && !/^(integrate|integral|sum|product|limit|diff|derivative)$/.test(strip(x).name) ? W.paren(S(strip(x))) : G(x)); return W.frac(P(n.a), P(n.b)); }
       case 'pow': return W.pow(grp(n.a), G(n.b), strip(n.b).t === 'num' ? strip(n.b).v : null);

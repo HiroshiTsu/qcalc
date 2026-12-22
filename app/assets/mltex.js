@@ -65,6 +65,7 @@
     }
     return T;
   }
+  const VAR_IS = /^\s*(\\?[\p{L}_][\p{L}\p{N}_]*)\s*=\s*([\s\S]+)$/u; // (k = 1 under a ∑, x = a at a bar)
   const letter = (t) => t && t.t === 'ch' && (/^[A-Za-z]$/.test(t.v) || (t.unk && /^\p{L}$/u.test(t.v)));
   const nameOf = (t) => (t.unk ? '\\' + t.v : t.v);
   // the variable v of a big operator and its expression e: as the engine reads them (\k for k, and k in e as \k)
@@ -232,6 +233,7 @@
       if (v === '_') return '_';
       if (v === '\\') return ';';
       if (v === 'left') {
+        const from = p - 1;
         const o = T[p++];
         const ov = o.t === 'cs' ? o.v : o.v;
         const map = { '(': ['(', ')'], '[': ['[', ']'], lbrack: ['[', ']'], '|': ['abs(', ')'], vert: ['abs(', ')'], lvert: ['abs(', ')'], lfloor: ['floor(', ')'], lceil: ['ceil(', ')'], '{': ['(', ')'], lbrace: ['(', ')'], '.': ['(', ')'], langle: ['(', ')'] };
@@ -240,6 +242,7 @@
         const e = seq((t) => isCs(t, 'right'));
         if (!isCs(peek(), 'right')) fail('a \\left is not closed');
         p += 2;
+        if (ov === '.') return valueAt(e, from);
         return powerOf(m[0] + e + m[1]);
       }
       if (v === 'right') fail('a \\right without \\left');
@@ -260,7 +263,7 @@
       if (v === 'sum' || v === 'prod') {
         const { sub, sup } = scripts();
         if (sub === null || sup === null) fail('a sum without its limits');
-        const m = /^\s*(\\?[\p{L}_][\p{L}\p{N}_]*)\s*=\s*([\s\S]+)$/u.exec(sub);
+        const m = VAR_IS.exec(sub);
         if (!m) fail('the index of a sum');
         const k = asVar(m[1], body());
         return (v === 'sum' ? 'sum(' : 'product(') + k.e + ', ' + m[2] + ', ' + sup + ', ' + k.v + ')';
@@ -314,6 +317,20 @@
       if (v === 'placeholder') fail('a box is still empty');
       fail('\\' + v);
     }
+    // ((2.2.1, MV-4) \left. f \right|_{x=a}, the value at a, as mathview.js draws it: diff(f, x, n, a) for a derivative, else f where x = a.
+    // It was read (f)_x=a, an equation. "where" acts on all that is before it: with a factor or a term beside the bar there is no
+    // expression for it)
+    let lastDiff = null;
+    function valueAt(e, from) {
+      if (!isCh(peek(), '_')) return powerOf(paren(e));
+      const { sub, sup } = scripts();
+      const m = sup === null && VAR_IS.exec(sub || '');
+      if (!m) fail('a value at a point without x = a');
+      const d = lastDiff;
+      if (d && d.s === e.trim() && d.v.replace('\\', '') === m[1].replace('\\', '')) return powerOf(d.at + m[2] + ')');
+      if (from > 0 || p < T.length) fail('a value at a point beside something else');
+      return e + ' where ' + m[1] + ' = ' + m[2];
+    }
     // \frac{d}{dx} f, \frac{\mathrm{d}^{2}}{\mathrm{d}x^{2}} f: diff(f, x, n); null when it is not a derivative
     function rawFrac() {
       const grab = () => { if (!isCh(peek(), '{')) return null; const a = p; rawGroup(); return T.slice(a + 1, p - 1); };
@@ -338,7 +355,9 @@
       if (!letter(v)) return null;
       if (d.length > 2 && !(isCh(d[2], '^'))) return null;
       const k = asVar(nameOf(v), body());
-      return 'diff(' + k.e + ', ' + k.v + (order !== '1' ? ', ' + order : '') + ')';
+      const s = 'diff(' + k.e + ', ' + k.v + (order !== '1' ? ', ' + order : '') + ')';
+      lastDiff = { s, v: k.v, at: 'diff(' + k.e + ', ' + k.v + ', ' + order + ', ' };
+      return s;
     }
     // ∫ (limits) integrand d<var>
     function integral() {
@@ -353,7 +372,7 @@
         if (depth !== 0) continue;
         let j = -1;
         if ((isCs(t, 'mathrm') || isCs(t, 'operatorname')) && isCh(T[i + 1], '{') && isCh(T[i + 2], 'd') && isCh(T[i + 3], '}')) j = i + 4;
-        else if (isCh(t, 'd') && T[i + 1] && T[i + 1].t === 'ch' && /^[A-Za-z]$/.test(T[i + 1].v) && (i === p || !(T[i - 1].t === 'ch' && /^[A-Za-z]$/.test(T[i - 1].v)))) j = i + 1;
+        else if (isCh(t, 'd') && T[i + 1] && T[i + 1].t === 'ch' && /^[A-Za-z]$/.test(T[i + 1].v)) j = i + 1; // ((2.2.1, MV-6) also right after a letter: ∫ xdx could not be read)
         else if (isCs(t, 'differentialD')) j = i + 1;
         if (j >= 0) {
           const vt = T[j];
@@ -363,7 +382,7 @@
       if (at < 0) fail('an integral without d x');
       const sub2 = T.slice(start, at);
       const save = T;
-      const k = asVar(varName, convert0(sub2));
+      const k = asVar(varName, sub2.some((t) => !(t.t === 'cs' && SPACE.has(t.v))) ? convert0(sub2) : '1'); // (∫ dx is ∫ 1 dx)
       const inner = k.e;
       p = after;
       const v = k.v;
@@ -387,6 +406,8 @@
         if ((factorsOnly || termOnly) && t.t === 'ch' && /^[+\-−=<>,;&]$/.test(t.v) && n > 0) break;
         if ((factorsOnly || termOnly) && (isCh(t, ')') || isCh(t, ']') || isCh(t, '}') || isCs(t, 'right') || isCs(t, 'to') || isCs(t, 'rightarrow') || isCs(t, 'end') || isCs(t, '\\') || isCh(t, '|'))) break;
         if (factorsOnly && t.t === 'cs' && Object.prototype.hasOwnProperty.call(OPS, t.v) && /^(times|cdot|div|ast)$/.test(t.v) && n > 0) break;
+        // ((2.2.1, MV-5) the operand of a function without brackets ends at the next function: \sin x\cos x is sin(x)·cos(x); it was read sin(x·cos(x)))
+        if (factorsOnly && !termOnly && t.t === 'cs' && Object.prototype.hasOwnProperty.call(FUNCS, t.v) && n > 0) break;
         const a = atom();
         out = join(out, a);
         n++;
