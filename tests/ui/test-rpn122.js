@@ -49,7 +49,9 @@ async function open(browser, o) {
     b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     return true;
   }, [sel, text]);
-  H.keys = async (...ks) => { for (const k of ks) { const ok = await press('#grid .key', k); if (!ok) throw new Error('no key ' + k); await sleep(k === 'ENTER' || /^[+−×÷√]$|^x²$/.test(k) ? 1500 : 120); } };
+  // (until the stack or the message has changed, 8 s at most: the first calculation of a page took more than the 1.5 s of before on a slow computer)
+  const now = () => page.evaluate(() => (localStorage.getItem('qalc.rpn') || '') + '|' + (localStorage.getItem('qalc.history') || '').length + '|' + document.getElementById('msg').textContent);
+  H.keys = async (...ks) => { for (const k of ks) { const op = k === 'ENTER' || /^[+−×÷√]$|^x²$/.test(k), was = op ? await now() : ''; const ok = await press('#grid .key', k); if (!ok) throw new Error('no key ' + k); await sleep(op ? 1500 : 120); for (let i = 0; op && i < 26 && await now() === was; i++) await sleep(250); if (op) await sleep(300); } };
   H.btn = async (i) => { await page.evaluate((i) => { const b = document.querySelectorAll('#rpnstack .rpn-b')[i]; b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); }, i); await sleep(900); };
   H.stack = () => page.evaluate(() => ({ saved: (JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.rpn')) || '{"stack":[]}').stack || []).map((x) => x.v), rows: Array.from(document.querySelectorAll('#rpnstack .rpn-row')).map((r) => r.textContent.trim()), more: (document.querySelector('#rpnstack .rpn-more') || {}).textContent || '', field: document.getElementById('expr').value, msg: document.getElementById('msg').textContent }));
   H.hist = () => page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').map((h) => [h.n, h.expr, h.result]));
