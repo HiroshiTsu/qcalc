@@ -31,6 +31,7 @@ QCalc est une calculatrice où vous tapez un calcul comme sur papier et obtenez 
 ## new-2-2-1 | Nouveautés de la 2.2.1
 QCalc 2.2.1 démarre en degrés sur un nouvel appareil et utilise la valeur exacte même quand le résultat est affiché arrondi.
 - **Lu comme dans les manuels** : `sin^2 x` est (sin x)², `ln²(x)` est (ln x)², `√5e-2` est √0,05, `50%²` est 1/4 et `√|-16|` est 4. Les versions précédentes pouvaient les lire autrement et donner un résultat faux. `2 gcd(12; 8)`, qui donnait 24, donne maintenant 8. Les résultats des versions précédentes restent tels quels dans l’historique : refaites les calculs importants ([Comment les expressions sont lues](#reading)).
+- **Heures et minutes, kilogrammes et grammes** : `1h30m` est 1 h + 30 min et `3 kg 200 g` est 3,2 kg ; les versions précédentes les multipliaient. ± s’applique après les puissances, comme dans `x^2 ± 1` ([Comment les expressions sont lues](#reading)).
 - **En degrés dès le départ** : sur un appareil où QCalc sert pour la première fois, l’unité d’angle est le degré (DEG). Un appareil qui a déjà des réglages ou un historique garde son unité. En radians, une ligne sous le résultat le signale quand on calcule `sin(30)` ou un angle semblable ([Saisir un calcul](#typing)).
 - **Ouvrir comme calculatrice** : QCalc peut être choisi pour la touche calculatrice d’un clavier externe et pour « ouvrir la calculatrice » dans une autre app ([Widget, vignette et raccourcis](#widget)).
 - **M+ et M−** ajoutent et soustraient la valeur exacte, même quand le résultat est affiché arrondi ([Touches mémoire (M+ M− MR MC)](#memory-keys)).
@@ -148,7 +149,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 - **Étapes suivantes** : des boutons sous la dernière réponse pour les détails, un graphique, la factorisation, la dérivée et plus ; le calcul devient une nouvelle ligne ([Lire les réponses](#results)).
 - **Détails** : la valeur exacte, le décimal, la fraction, les bases et les facteurs premiers d’une réponse, ou le graphique, les zéros, la dérivée, l’intégrale et la série de Taylor d’une expression, sur une feuille ([Lire les réponses](#results)).
 - **Deux lignes** : un résultat exact avec sa valeur approchée affiche « = exact » sur une ligne et « ≈ valeur approchée » sur la suivante. Les fractions et les racines sont dessinées dans la même écriture que les autres résultats.
-- **Nombres** : pas de zéros finaux dans les valeurs approchées ; les très grands ou très petits nombres s’affichent comme 1,606 938 × 10⁶⁰ (copiés sous la forme 1.606938E60) ; les entiers et les décimaux exacts s’affichent en entier jusqu’à 60 chiffres, même au-delà de la précision (par exemple 30!).
+- **Nombres** : pas de zéros finaux dans les valeurs approchées ; les très grands ou très petits nombres s’affichent comme 1,606 938 × 10⁶⁰ (copiés sous la forme 1,606938E60) ; les entiers et les décimaux exacts s’affichent en entier jusqu’à 60 chiffres, même au-delà de la précision (par exemple 30!).
 - **Résultats longs et unités** : un résultat trop long pour une ligne s’affiche un peu plus petit, et seulement ensuite passe à la ligne entre des groupes de trois chiffres ; un résultat avec des unités reste sur une ligne (m/s).
 - **L’historique** : ses expressions s’écrivent avec ×, √, π et des exposants (2^10 → 2¹⁰).
 - **Modifier une ligne de l’historique** : touchez l’expression d’une ligne pour la modifier sur place ; = y met le nouveau résultat, et les lignes en dessous peuvent être recalculées ([Modifier une ligne de l’historique](#edit-line)).
@@ -216,11 +217,11 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :example: `2^10` → `= 1024`, `5!` → `= 120`, `sin(30°)` → `= 1/2`
 :tip: RAD ou DEG, en haut, est l’unité d’angle : `sin(30)` vaut 1/2 en degrés et ≈ −0,988 en radians. En radians, une ligne sous le résultat le signale pour les angles courants en degrés (15, 30, 45 … 360). Pour passer en degrés, touchez RAD, ou écrivez `sin(30°)`, calculé en degrés dans les deux cas.
 :tip: « in » entre une valeur et une unité est le pouce, comme le lit le moteur : `5 km in m` vaut 5 km × 1 in × 1 m = 127 m³. Une ligne sous la réponse le dit et propose `5 km to m` ; une touche le met dans le champ. Pour convertir, écrivez « to ».
-:tip: Un opérateur en trop, comme dans `2+*3`, est ignoré et signalé sous la réponse (calculé comme 2 + 3) ; la ligne de l’historique garde une marque.
+:tip: Un opérateur auquel il manque une valeur, comme dans `2+*3`, arrête le calcul, et un message dit où elle manque. Celui qui reste à la fin, comme dans `5+`, est ignoré (= 5) et signalé sous la réponse.
 :tip: ÷ × + et autres dans un champ vide continuent à partir du dernier résultat, « ans ».
 :tip: Une colonne ou un tableau copié dans un tableur (Excel, Google Sheets), deux valeurs ou plus sur des lignes ou séparées par des tabulations, collé dans le champ de saisie demande quoi en faire : les additionner avec +, les mettre en lignes dans les notes de calcul, en faire les données des statistiques ou une matrice (à partir de deux colonnes). Les cellules de mots seuls (titres) sont laissées de côté. Une seule ligne se colle comme avant.
 :tip: [[Make them lines of the history (worked out one by one)]] prend une expression de chaque ligne et les calcule depuis le haut comme si chacune était tapée puis [[!=]] appuyé, en les ajoutant à l’historique (depuis [[Copy as a table]] de QCalc, la colonne des expressions). Les lignes qui ne peuvent pas être calculées sont laissées de côté et indiquées ; [[⤶ Undo]] retire toutes les lignes ajoutées.
-:mistake: Des parenthèses qui ne vont pas par paires donnent une erreur. Le message dit quoi corriger.
+:tip: Les parenthèses qui ne vont pas par paires sont complétées : `(2+3` est calculé comme (2+3) = 5. S’il y en a plusieurs, regardez au-dessus du champ comment l’expression a été lue.
 :mistake: Une espace entre des chiffres (`2 3/4`, `1 2`) n’est pas calculée : un message montre comment l’écrire (`2 + 3/4`, `1 × 2`). Les groupes de trois, comme `1 000`, sont lus comme un seul nombre.
 :tip: Un `=` tapé en premier, comme dans un tableur, est laissé de côté : `=2+3` → `= 5`
 
@@ -231,6 +232,11 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 - **Puissances d’une fonction, d’un nombre avec exposant et d’un pourcentage** : `sin^2 x` et `sin²(x)` sont (sin x)², et `ln²(x)` est (ln x)² ; en degrés, `sin^2 30` = 1/4. Seul `sin^-1 x` est la fonction réciproque, arcsin x. Avec la puissance à la fin, `sin x^2` est sin(x²). `√5e-2` est √(5 × 10⁻²) = √0,05, `2e3²` est (2 × 10³)² = 4 × 10⁶ et `50%²` est (50 %)² = 1/4.
 - **|…|, ! et %** : `|…|` est la valeur absolue, même juste après √, une fonction ou un nombre : `√|-16|` = 4, `2|-3|+1` = 7. Entre des nombres entiers seuls, `5|3` est le OU de leurs bits (7). `!` après une fonction prend la valeur de la fonction : `sin(0,5)!` est (sin 0,5)!, et `sin(0,5!)` est le sinus de 0,5!. % juste entre deux nombres est le reste d’une division : `5%3` = 2. Écrivez 5 pour cent de 3 avec × : `5% × 3` = 0,15.
 - **Lettres grecques minuscules** : toutes sauf π (α, β, γ, θ, σ, φ…) sont des lettres (inconnues) : `α + β`, `sin(θ)`. Les constantes s'écrivent par leur nom ou se choisissent dans la liste des constantes : la constante de structure fine `fine_structure`, le nombre d'or `golden`, la constante d'Euler `euler`, la constante de Stefan-Boltzmann `stefan`. Après `α = 0,5`, α vaut 0,5. Les unités restent : Ω, et μ devant une unité (μm, μs). Σ et Π aussi. Devant une parenthèse, une lettre est la lettre fois la parenthèse : `θ(x)` vaut θ × (x), `σ(12)` vaut 12σ ; la fonction de Heaviside, la distribution de Dirac et l'indicatrice d'Euler ont leur nom : `heaviside(x)`, `dirac(x)` et `totient(n)`. Seules `ζ(s)`, `ψ(x)`, `β(a, b)` et `Γ(x)` sont calculées comme des fonctions : `zeta`, `digamma`, `beta` et `gamma`. Sous le résultat, QCalc indique comment chacune a été lue.
+- **±** : s’applique après les puissances et après une puissance de dix : `x^2 ± 1` est (x²) ± 1, et `1,5×10^3 ± 5` est 1500 ± 5. Pour un exposant incertain, écrivez `2^(3±1)`.
+- **Grandeurs côte à côte** : les unités plus grandes et plus petites de même nature s’additionnent : `1h30m` est 1 h + 30 min, `6 ft 2 in` est 6 ft + 2 in, et `3 kg 200 g` est 3,2 kg. `1:30` est 1,5 (heures et minutes). Les autres unités côte à côte se multiplient : `9 m 3 in` est une aire.
+- **Espaces après une fonction, et !** : `sin 2x` est sin(2x), et `sin 2 x` est sin(2) × x. `3²!` est (3²)! = 362880, mais `3^2!` est 3^(2!) = 9.
+- **Base d’un logarithme, quotient et reste** : `log_3(9)` est le logarithme de 9 en base 3 (= 2). `7//2` est le quotient sans ses décimales (= 3 ; `-7//2` = −3), `-7 mod 3` est 2 et `-7 rem 3` est −1.
+- **Deux lectures** : quand les barres peuvent aller par paires de deux façons, comme dans `2|-3|4|-5|`, QCalc ne choisit pas : un message montre les deux écritures avec abs( ).
 - **0⁰** : n'est pas calculé. 0⁰ n'a pas de valeur fixée : le a⁰ = 1 des manuels vaut pour a ≠ 0, et certaines règles, comme dans la formule du binôme, conviennent de le prendre égal à 1.
 - **¬** : devant une parenthèse qui contient une comparaison ou de la logique, c'est le « non » logique : `¬(1 > 2)` = 1 (vrai). Devant un nombre, il inverse les bits : `¬5` = −6. Avec des lettres (`¬p ∨ q`), l'outil de logique le calcule.
 - **Signes pour écrire** : ≈, ≒, ∀, ⊥ et les autres signes qui ne servent pas au calcul arrêtent le calcul, avec la raison. Entre guillemets (une note), on peut les écrire : `1/3 "≈ 0,333"`.
@@ -321,7 +327,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 ## latex | Copier en LaTeX
 :what: Copie une ligne de l’historique en LaTeX, pour un rapport ou un article : fractions, racines, puissances, intégrales et matrices comme dans l’affichage mathématique, avec = et ≈ comme affichés.
 :step: Touchez ⋯ sur une ligne de l’historique et choisissez [[Copy as LaTeX]].
-:example: `1/3 + 1/6` → `\frac{1}{3} + \frac{1}{6} = \frac{1}{2} = 0.5`
+:example: `1/3 + 1/6` → `\frac{1}{3} + \frac{1}{6} = \frac{1}{2} = 0{,}5`
 :tip: Les unités s’écrivent \mathrm{…} ; avec la virgule décimale, les nombres ont {,}.
 
 ## pins-notes | Épingles, notes et recherche
@@ -788,7 +794,7 @@ Les formules :
 :what: Les lignes des notes ont leur numéro. #3 utilise le résultat de la ligne 3 (une ligne au-dessus). Quand une ligne au-dessus change, les lignes qui l’utilisent sont recalculées aussitôt.
 :step: Touchez le numéro d’une ligne pour [[Insert a line above]], [[Insert a line below]], [[Move up]], [[Move down]] et [[Delete this line]].
 :step: Pendant que vous écrivez une autre ligne, touchez un numéro de ligne pour y écrire #3 (ou son numéro).
-:example: lignes 1 à 3 loyer, électricité et eau, ligne 4 « total », ligne 5 `#4 / 2` → ¥47,150 (94 300 / 2)
+:example: lignes 1 à 3 loyer, électricité et eau, ligne 4 « total », ligne 5 `#4 / 2` → ¥47 150 (94 300 / 2)
 :tip: Quand des lignes sont insérées, supprimées ou déplacées, les numéros écrits dans les lignes suivent et désignent toujours les mêmes lignes. Un renvoi à une ligne supprimée devient #?, et la ligne le dit.
 :note: #3 ne peut désigner qu’une ligne au-dessus de celle où il se trouve.
 :tip: Une ligne déplacée au-dessus d’une ligne qu’elle utilise (son #4) ne peut pas être calculée : l’application le dit (« La ligne 1 utilise #2 : elle ne peut pas être calculée au-dessus de #2 ») avec [[Undo]].
@@ -799,7 +805,7 @@ Les formules :
 :step: Tapez une valeur dans une cellule : les colonnes à formule, les totaux et les moyennes sont recalculés aussitôt.
 :step: Touchez le nom d’une colonne pour [[Rename]], [[Work it out by a formula]] (par exemple Quantité × Prix), et pour insérer, déplacer ou supprimer une colonne ; touchez un numéro de ligne pour insérer, déplacer ou supprimer une ligne.
 :step: [[+ Row]] et [[+ Column]] ajoutent une ligne et une colonne. Une colonne ajoutée comme « Montant = Quantité × Prix » est une colonne à formule.
-:example: 3 pommes à 120 JPY, 2 pains à 250 JPY, 1 lait à 180 JPY → montants ¥360, ¥500, ¥180, total ¥1040, moyenne ≈ ¥346.67
+:example: 3 pommes à 120 JPY, 2 pains à 250 JPY, 1 lait à 180 JPY → montants ¥360, ¥500, ¥180, total ¥1040, moyenne ≈ ¥346,67
 :tip: Touchez le nom d'une colonne, puis [[See it in the statistics]] : les valeurs de la colonne deviennent une colonne de données. [[Draw it in a graph (the number of each row and its value)]] les trace avec le numéro de la ligne en abscisse et la valeur en ordonnée. Les deux prennent les nombres sans leur unité.
 :tip: Une cellule qui ne contient que des mots (le nom d’un article) ne compte pas dans les totaux. Des valeurs en unités différentes d’une même grandeur (3 kg et 500 g) sont additionnées ensemble.
 :tip: Une cellule avec un chiffre qui ne se lit pas comme une valeur (« pommes 2 pièces ») n’entre pas non plus dans le total ni dans la moyenne.
@@ -1003,7 +1009,7 @@ Les formules :
 
 ## unit-check | Vérifier avec les unités
 :what: Sous un résultat avec unités, une petite ligne nomme la grandeur et donne le résultat en unités de base SI. Une somme dont les unités ne concordent pas, que le moteur laisse telle quelle, reçoit un avertissement.
-:example: `5 kg × 9.8 m/s^2` → 49 N, et en dessous « force · SI : 49 kg·m/s² »
+:example: `5 kg × 9,8 m/s^2` → 49 N, et en dessous « force · SI : 49 kg·m/s² »
 :example: `1 m + 1 s` → « Des unités qui ne concordent pas sont additionnées (m et s) : le résultat n’est pas une seule grandeur »
 :tip: La ligne s’affiche sous le résultat pendant la saisie et sous le résultat gardé après = ; l’avertissement apparaît aussi dans la ligne de l’historique. Rien pour un angle, de l’argent, une inconnue ou un long résultat.
 :tip: Désactivez-la avec [[Check the units of the answer]] dans [[More settings]].
@@ -1177,7 +1183,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :what: Files M/M/1 et d’Erlang, disponibilité de systèmes en série et en parallèle, MTBF et MTTR, CPI et MIPS, temps d’accès du cache et du disque, RAID, temps de transfert, taux d’utilisation d’une ligne, sous-réseaux IPv4 et taille des images et des vidéos.
 :step: Ouvrez [[Queues, reliability, performance and networks]] et choisissez un mode. Les valeurs peuvent avoir des unités : 6/h, 6 min, 100 Mbps.
 :example: 6 arrivées par heure et 6 minutes de service : Wq = 9 min (ρ = 0,6) ; 192.168.10.77/26 est dans 192.168.10.64/26 avec 62 hôtes.
-:tip: Disponibilité : `0.9 (0.8 | 0.8) 0.95` est un appareil de 0,9, deux de 0,8 en parallèle et un de 0,95 en série : 0,8208.
+:tip: Disponibilité : `0,9 (0,8 | 0,8) 0,95` est un appareil de 0,9, deux de 0,8 en parallèle et un de 0,95 en série : 0,8208.
 
 ## mgmt | RO, projets et comptabilité
 :what: Programmation linéaire, jeux à somme nulle, décisions dans l’incertitude, arbres de décision, quantités de commande, analyse ABC, estimation à trois points, EVM, points de fonction, COCOMO, seuil de rentabilité, amortissement, VAN et TRI, et ratios financiers.
@@ -1500,7 +1506,7 @@ Le prix s'affiche sur l'écran d'achat de Google Play.
 ## errors | Messages d'erreur et comment corriger
 :what: Un message d'erreur dit ce qui ne va pas et comment le corriger. Les plus courants :
 | Message | Comment corriger |
-| Les parenthèses ne vont pas par paires | Mettez autant de ( que de ) |
+| Il manque une valeur à « +* » | Tapez à cet endroit le nombre ou l’expression qui manque, ou effacez l’opérateur en trop |
 | 1.5 ne peut pas être lu (avec la virgule décimale) | Tapez 1,5 ; séparez les arguments par « ; » |
 | Les unités ne concordent pas | Additionnez des grandeurs de même type (m et kg ne s'additionnent pas) |
 | Tracez d'abord une fonction | Appuyez sur [[Draw]] dans le graphique avant d'ouvrir l'aire ou le solide |
