@@ -1,6 +1,6 @@
 # test/tool-examples-221（2.2.1）：道具の例を画面に入れて、書いてある答えと Python の答えに比べる
 
-- 担当：QCalc実装6（2026-12-24）。基点：束 b8（46058369）に b9（e653a401）と fix/coulomb-221（NG-720、NG-721）を入れた物。
+- 担当：QCalc実装6（2026-12-24）。基点：束 b10（4d94b2af）。NG-720 と NG-721 の直しは fix/coulomb-221 として b10 に先に入った。
 - 触った所：試験 4 つ（tests/ui）、説明書 10 言語（manual/src と、そこから作る物）、core/src/answer.ts、page/app/0100-giac-1.js（1 行）、tests/ci/timings.tsv。
 
 ## 試験
@@ -55,4 +55,10 @@ tests/ui/test-toolexamples221.js（TE1・2・4・5）、test-toolmanual221.js（
 - 正確な値の前に「≈」が付く所がある（E[X] ≈ 3.5、λ ≈ 2）。値は正しい。
 - 物理の公式の「丸める前」は、G と ε₀ を使う式では 4〜9 桁になる（測った値で、確かな桁だけを出すため）。
 
-@@RUNS@@
+## 流した試験（b10 を入れた後）
+
+- test-toolexamples221（TE1・2・4・5、10 言語）：13 合格、0 不合格、約 22 分。test-toolmanual221（TE3）：2 合格、0 不合格、約 17 分。どちらも手元の 2 コア、qemu。
+- check.yml の check の段を手元で 93 段：全部合格。npm test 401 件合格。manual/build.py --check 合格。
+- manual-answers.cjs は、b9 と b8 の上の直した説明書で違い 0（3,355）。b9 には fix/bare-args-221 0139ed05 が入っていて、`log 8, 2` = 3。
+
+流していない：全体試験、実機。
