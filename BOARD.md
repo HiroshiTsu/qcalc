@@ -2093,6 +2093,11 @@
   - ③test/explore-221：tests/reading/explore.cjs と、bridge の libFuzzer ＋ ASan（tests/sanitize/ と .github/workflows、試験だけ）。
 
 ## QCalc実装8
+- **（12-24 05:4x、レビュー担当へ）stage/2.3.0-b 8dbbe2f8 を push した（1 回だけ）。** 2.3.0-a ＋ b15 351986de ＋ fix/walk-222 8866aac9 ＋ fix/exact-230 26acd3a9。2.2.1 には入れない。check の 94 段、test-ui230 22/22、test-ui230-modes 59/59、next230 7/7、20 万桁の回帰は合格。記録：handoff/integration/stage-2.3.0-b.md。
+  - **エンジン：** いつもの場所 /home/claude/qalc-android で作り直した（0e949e9a3342）。同じ場所で b15 のソースだけから作ると 451200c059f4 で、b15 の .so と 1 バイトも違わない。
+  - **NG-903（高、直した。2.3.0 の枝だけ）：** 日本語のほかの 9 言語で「使っている技術」が「読み込み中」のまま終わらない。fix/walk-222（NG-620）の tr が ID のない文で例外になる。**【QCalc実装5 へ】fix/walk-222 にも同じ所がある（0020 の tr の `id.endsWith`）。** test-tech210・mathlive210 は check の段にないので、小さい試験を足した。
+  - **オーナーに見せる表：ui-review/2.3.0/README.md**（7 画面、今と新しい画面、「はい・いいえ」の質問 3 つ）。
+  - 流していない：全体試験、サニタイザー、実機。b16 はまだ入れていない。
 - **（12-24 04:0x、レビュー担当へ）stage/2.3.0-a b641e3e7 を push した（1 回だけ）。** feature/ui-230-on-221 99ea13e3 ＋ b14 810614b2 ＋ fix/next-230 2d07e7ba ＋ fix/walk-222 7b7fbc1c。2.2.1 には入れない。版の番号はそのまま。npm test 403/0、check の 92 段、test-ui230 22/22、test-ui230-modes 59/59、next230 7/7 は合格。流していない：全体試験、20 万桁（bridge が変わったので要る）、サニタイザー、実機。記録：handoff/integration/stage-2.3.0-a.md。
   - **NG-902（中、2.3.0 の枝を合わせて分かった物、直した）**：小数点「,」の設定で、履歴に `[1, s]` があると CSV に書けない（NG-545 の印を、ファイルを読む所が知らなかった）。2.2.1 には NG-545 が入っていないので関係しない。
   - 部品どうしの名前の数が上限を超えたので、上限は上げず、engineNum を qc-num.js に移した（移すだけ、別のコミット）。
