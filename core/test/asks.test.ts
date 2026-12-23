@@ -86,3 +86,8 @@ test('converted: what is done to all of an expression apart from what it is done
   for (const t of ['100-(20*percent)', '100 - 20 percent', '2*(100-(20*percent))', '100+(5+3)*percent']) assert.deepEqual(converted(t), ['', t, '']);
   assert.deepEqual(converted('(3*percent)+5'), ['', '(3*(1/100))+5', '']); assert.deepEqual(converted('((3-1)*percent) to hex'), ['', '((3-1)*(1/100))', ' to hex']); assert.deepEqual(converted('5+sqrt(4*percent)'), ['', '5+sqrt(4*(1/100))', '']);
 });
+test('AK-S one “,” right between digits after a function without brackets is said: total 100,01 is 101 (2.3.0)', () => {
+  const at = (t: string): unknown => { const n = notices(t); return n && n.apart; };
+  assert.deepEqual(['total 100,01', 'mean 2,5; 3,5', 'max 1,5'].map(at), [{ name: 'total', n: 2 }, { name: 'mean', n: 4 }, { name: 'max', n: 2 }]);
+  for (const t of ['total 1,2,3', 'total 2, 5', 'log 8,2', 'gcd 12,18', 'total(1,5)', 'total 1,000', '[1,5]']) assert.equal(at(t), null, t);
+});

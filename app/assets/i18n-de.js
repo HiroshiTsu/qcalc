@@ -2905,6 +2905,7 @@
     "t.to.3a59c4": " bis ",
     "t.and-cannot-be-used-in-this.660c21": "„,“ und „;“ können in diesem Feld nicht verwendet werden",
     "t.separates-values-so-the.73086a": "„,“ trennt Werte, daher ist das Ergebnis eine Liste von Werten (das Dezimaltrennzeichen ist „.“)",
+    "t.separates-values-is-of.805356": "„,“ trennt Werte: {0} rechnet hier mit {1} Werten (das Dezimaltrennzeichen ist „.“)",
     "t.calculus-under-a-2d-graph.ad7e76": "„Analysis“ unter einem 2D-Graphen zeichnet f′ und ∫f sowie die Tangente bei x = a und markiert Nullstellen und Extrema; in 3D zeichnet „Partielle Ableitungen“ ∂f/∂x und ∂f/∂y.",
     "t.never-shows-all-digits-of.70d839": "„Nie“ zeigt auch bei großen ganzen Zahlen alle Stellen",
     "t.none.3c6b18": "(keine)",

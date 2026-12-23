@@ -391,9 +391,10 @@
     const raw = exprEl.value.trim(), own = !raw ? history[history.length - 1] : kept && raw === kept.raw ? kept.h : null;
     if (own ? !insertText(own) && !raw : !raw) return { v: '', ex: '', error: '' };
     const v = own ? (own.n ? '#' + own.n : insertText(own) || '') : asRead(raw);
-    const rx = editRefs(v, !own && histEditing() ? histEdit.h : null);
-    return { v, ex: rx.expr, error: rx.error || '', refs: rx.approx };
+    return memPut(v, !own && histEditing() ? histEdit.h : null);
   }
+  // (v with the answers of its lines put in; h: the line it is edited in)
+  function memPut(v, h) { const rx = editRefs(v, h); return { v, h, ex: rx.expr, error: rx.error || '', refs: rx.approx }; }
   // ((2.1.0, LOW-5) and cas: a line of Giac edited into one of the engine kept "Calculated with Giac" and Giac's old answer, which #n with
   // more digits then used; ign and units likewise: an edited line kept the operator the engine had ignored and the units of its old answer)
   // ((2.2.0, ChatGPT's 2nd review, QRF-57) and how a value kept from a tool was rounded (shownRound, shownHow, round, formula): a line of a tool edited

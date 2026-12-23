@@ -2917,6 +2917,7 @@
     "t.to.3a59c4": " a ",
     "t.and-cannot-be-used-in-this.660c21": "No se pueden usar \",\" ni \";\" en esta casilla",
     "t.separates-values-so-the.73086a": "\",\" separa valores, así que el resultado es una lista de valores (el punto decimal es \".\")",
+    "t.separates-values-is-of.805356": "\",\" separa valores: aquí {0} se calcula con {1} valores (el punto decimal es \".\")",
     "t.calculus-under-a-2d-graph.ad7e76": "\"Cálculo\" debajo de un gráfico 2D dibuja f′ y ∫f, la tangente en x = a, y marca los ceros y los extremos; en 3D, \"Derivadas parciales\" dibuja ∂f/∂x y ∂f/∂y.",
     "t.never-shows-all-digits-of.70d839": "\"Nunca\" también muestra todas las cifras de los enteros grandes",
     "t.none.3c6b18": "(ninguno)",

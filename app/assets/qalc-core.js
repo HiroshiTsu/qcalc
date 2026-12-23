@@ -5109,7 +5109,7 @@ return Object.freeze({ bare, free, ordered, variables, opened, withOwn, substitu
 core.asks = (function () {
 var parse = core.tree.parse, parts = core.tree.parts;
 var variables = core.write.variables, bare = core.write.bare;
-var CIRCULAR = core.functions.CIRCULAR;
+var CIRCULAR = core.functions.CIRCULAR, takingOf = core.functions.takingOf;
 const lead = (n) => { const x = bare(n); return x.k === 'prod' ? lead(x.x[0].v) : x.k === 'sum' && x.x[0].sign === '+' ? lead(x.x[0].v) : x.k === 'pow' ? lead(x.base) : x.k === 'post' || x.k === 'to' || x.k === 'where' ? lead(x.x) : x.k === 'rel' ? lead(x.l) : x; };
 let of = null, kept = null;
 function asked(t) {
@@ -5246,7 +5246,9 @@ function notices(t) {
    many = { n: n.x.k === 'num' ? n.x.text : '', op: n.op };
   parts(n).forEach(look);
  })(top);
- return { list, thousands: list && m ? m[1] : '', calls: called, angle, root, many };
+ const w = of.k === 'call' && of.bare && !list ? (/^\p{L}+/u.exec(t.slice(of.a)) || [''])[0] : '', T = w ? takingOf(w) : null, rest = w ? t.slice(of.a, of.b) : '';
+ const apart = T && T.kind === 'all' && /\d,\d/.test(rest) && (rest.includes(';') || rest.split(',').length === 2) && of.k === 'call' ? { name: w, n: rest.split(/[,;]/).length } : null;
+ return { list, apart, thousands: list && m ? m[1] : '', calls: called, angle, root, many };
 }
 const LOOKS = { 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'σ': '', 'τ': '', 'μ': '', 'λ': '', 'ζ': '', 'ψ': '', 'β': '' };
 function readings(t) {
