@@ -1,7 +1,7 @@
 // Unit tests of core/src/vars.ts (node --test): where the variable stands in an expression, and which argument of a call is it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames, isUnit, kiloOf, lettersBefore } from '../src/vars.ts';
+import { placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames, isUnit, kiloOf, lettersBefore, unitOf } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 import { isOther } from '../src/functions.ts';
 
@@ -80,4 +80,8 @@ test('VA21 a capital K for the prefix k, the unit letter for letter or in its ca
 });
 test('VA22 a function of the engine given a value by = is a name (NG-210), whatever its first letter; a comparison and := are none', () => {
   for (const [s, want] of [['max = 5', ['max']], ['rate = 3', ['rate']], ['Area = 4', ['Area']], ['max == 5', []], ['max:', []], ['max := 5', []], ['x = 5', []], ['max x = 5', []], ['2 = max', []]] as const) assert.deepEqual([...decidedNames(s)], want, s);
+});
+
+test('unitOf: a unit written of more than one, with a capital K, or by a name the engine has another one for; no other word (D-147, NG-539, NG-542)', () => {
+  assert.deepEqual(['lbs', 'mins', 'kgs', 'qt', 'pints', 'Kg', 'Km', 'kg', 'foo', 'Ns', 'K'].map(unitOf), ['lb', 'min', 'kg', 'liq_qt', 'liq_pt', 'kg', 'km', '', '', '', '']);
 });

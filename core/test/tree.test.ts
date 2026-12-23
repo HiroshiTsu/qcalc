@@ -328,7 +328,7 @@ test('R19 units that are parts of one value are added, others multiplied, and no
 test('NG-537 to NG-541 quantities written together, parts of one kind, units of more than one, and what has no value', () => {
   all({ '1h30m': '(1*h)+(30*min)', '1h30': '(1*h)+(30*min)', '1 h 30 m 5 s': '(1*h)+(30*min)+(5*s)', '6ft2in': '(6*ft)+(2*in)', '1m80': '(1*m)+(80*cm)', '1.5m80': '1.5*m80', '6ft2': '6*ft2', '5m30s': '5*m30s', '1h75': '1*h75', '3d4h/2': '((3*d)+(4*h))/2', '(1h05)': '((1*h)+(05*min))',
     '2 kg 300 g': '(2*kg)+(300*g)', '300 g 2 kg': '300*g*2*kg', '2 kg 5 lb': '2*kg*5*lb', '10 s 5 ms': '(10*s)+(5*ms)', '2 cups 3 tbsp': '(2*cups)+(3*tbsp)',
-    '5 lbs': '5*lb', '30 mins to h': '(30*min) to h', '3 secs': '3*s', '10 lb to kgs': '(10*lb) to kg', '5 Ns': '5*Ns', '5 qt': '5*liq_qt', '2 gal 3 quarts': '(2*gal)+(3*liq_qt)', '2 L to pints': '(2*L) to liq_pt', '8 fl oz/2': '(8*fl_oz)/2', '3 GB / 50 Mbps': '(3*GB)/(50*(Mbit/s))', '6 MB/s to Mbps': '((6*MB)/s) to Mbit/s', '5 ms': '5*ms', 'mins = 3': 'mins = 3', 'mins(3)': 'mins(3)' });
+    '5 lbs': '5*lb', '30 mins to h': '(30*min) to h', '3 secs': '3*s', '10 lb to kgs': '(10*lb) to kg', '5 Ns': '5*Ns', '8 fl  oz': '8*fl_oz', '5 qt': '5*liq_qt', '2 gal 3 quarts': '(2*gal)+(3*liq_qt)', '2 L to pints': '(2*L) to liq_pt', '8 fl oz/2': '(8*fl_oz)/2', '3 GB / 50 Mbps': '(3*GB)/(50*(Mbit/s))', '6 MB/s to Mbps': '((6*MB)/s) to Mbit/s', '5 ms': '5*ms', 'mins = 3': 'mins = 3', 'mins(3)': 'mins(3)' });
   const why = (t: string): string => { const n = parse(t); return n.k === 'refused' ? n.why : n.k; };
   assert.deepEqual(['2 to the 3', 'd/dx', 'dy/dx', '1E-31.000', '1e5.5', '1e5', '0x1E.8'].map(why), ['target', 'hole', 'hole', 'value', 'value', 'num', 'num']);
 });

@@ -22,5 +22,6 @@
  {"what": "back", "form": "\\b(?:rem|mod)\\s*(?:∨|\\||or)", "why": "a remainder with nothing after it"},
  {"what": "spaces", "form": "\\b(?:code|len|char\\w*|concatenate)\\(", "why": "the spaces are part of the text whose characters are counted"},
  {"what": "drawn", "form": "diff\\([^()]*,\\s*\\(?\\d", "why": "diff(f, 2): by a number, no derivative"},
- {"what": "back", "form": "\\bper\\b\\s*[^\\p{L}\\p{N}(\\s]", "why": "per with nothing after it is a name"}
+ {"what": "back", "form": "\\bper\\b\\s*[^\\p{L}\\p{N}(\\s]", "why": "per with nothing after it is a name"},
+ {"what": "back", "form": "(?:to|→|->)\\s*[‘’'\"`]", "why": "dBm to‘: a quotation mark alone after to; no unit, refused when it is typed too"}
 ]
