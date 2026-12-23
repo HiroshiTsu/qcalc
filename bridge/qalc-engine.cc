@@ -719,6 +719,26 @@ static MathStructure as_answer(MathStructure m) {
 	}
 	return m[1];
 }
+// ((2.2.1, NG-434) an answer that has ans in it (exact answers of an approximate ans: "2 ans") is kept with ans2 in its place. MathStructure::replace() does not see an ans inside the value of
+// another variable of the answer (one made for an interval: limit((5 - ans)*interval(1, 2), infinity); "a" after a := ans + 1): ans was then a value with ans in it, and the engine ended by a
+// segmentation fault at the next look into it. Such a variable is replaced by its value
+static bool holds_variable(const MathStructure &m, const Variable *v) {
+	if(m.isVariable()) return m.variable() == v || (m.variable()->isKnown() && holds_variable(((KnownVariable*) m.variable())->get(), v));
+	for(size_t i = 0; i < m.size(); i++) if(holds_variable(m[i], v)) return true;
+	return false;
+}
+static void put_for_variable(MathStructure &m, const Variable *v, const MathStructure &with) {
+	while(m.isVariable() && m.variable() != v && m.variable()->isKnown() && holds_variable(m, v)) {
+		MathStructure value(((KnownVariable*) m.variable())->get());
+		m.set(value);
+	}
+	if(m.isVariable()) {
+		if(m.variable() == v) m.set(with);
+		return;
+	}
+	for(size_t i = 0; i < m.size(); i++) put_for_variable(m[i], v, with);
+	if(m.size() > 0) m.childrenUpdated();
+}
 static bool g_ans_exact_set = false;
 static MathStructure g_ans_exact;
 // ((2.1.0, fix/cas-wrong, B-10 H08) ans … ans5 as they were before the last store_ans, for "unstore": the page's = keeps the engine's
@@ -730,11 +750,11 @@ static void store_ans(MathStructure m) {
 	for(size_t i = 0; i < 5; i++) g_prev_ans[i] = vans[i]->get();
 	g_prev_ok = true;
 	g_ans_changed = true;
-	MathStructure m4(vans[3]->get()); m4.replace(vans[4], vans[4]->get()); vans[4]->set(m4);
-	MathStructure m3(vans[2]->get()); m3.replace(vans[3], vans[4]); vans[3]->set(m3);
-	MathStructure m2(vans[1]->get()); m2.replace(vans[2], vans[3]); vans[2]->set(m2);
-	MathStructure m1(vans[0]->get()); m1.replace(vans[1], vans[2]); vans[1]->set(m1);
-	m.replace(vans[0], vans[1]);
+	MathStructure m4(vans[3]->get()); put_for_variable(m4, vans[4], MathStructure(vans[4]->get())); vans[4]->set(m4);
+	MathStructure m3(vans[2]->get()); put_for_variable(m3, vans[3], vans[4]); vans[3]->set(m3);
+	MathStructure m2(vans[1]->get()); put_for_variable(m2, vans[2], vans[3]); vans[2]->set(m2);
+	MathStructure m1(vans[0]->get()); put_for_variable(m1, vans[1], vans[2]); vans[1]->set(m1);
+	put_for_variable(m, vans[0], vans[1]);
 	if(is_equation_solutions(m)) {
 		if(m.isLogicalAnd()) {
 			for(size_t i = 0; i < m.size(); i++) {
@@ -1725,6 +1745,7 @@ static string cmd_set_ans(const JVal &req, JOut &out) {
 		}
 	}
 	if(ok) {
+		put_for_variable(m, vans[0], MathStructure(vans[0]->get())); // ((NG-434) a value that has ans in it: not ans in itself)
 		vans[0]->set(m);
 		g_prev_ok = false; // ((B-10 H08) no "unstore" over a value the app gave
 		if(keep) {
