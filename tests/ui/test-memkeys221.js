@@ -4,6 +4,7 @@
 //   MK02  1 M+ and 2 M+ in the same moment: M = 3 (it was 2)                                                               (CW-2)
 //   MK03  5 M+ and MC in the same moment: the memory stays empty (it was M = 5)                                            (CW-2)
 //   MK04  save(7, "zz") in the field, M+: the definition is not run (zz is not 7), the memory stays empty (CW-1 asked with preview)
+//   MK06  3 km to m and M+: 3000 m; another in cm (NG-327)
 //   MK--  no page errors
 // Usage: node tests/ui/test-memkeys221.js http://127.0.0.1:8787/   (Playwright; exit 0 only when all pass)
 const { chromium } = require('playwright');
@@ -73,6 +74,13 @@ function check(id, name, ok, detail) {
   await sleep(4000);
   const tripled = await page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; const a = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); const h = a[a.length - 1]; return h && [h.expr, h.result, h.approx]; });
   check('MK05', '(3/2 + 8i) − (√3 + 2i)/2 M+: the brackets as they are, MR × 3 the same value', balanced && /^1\.901923788\d* \+ 21i$/.test(String(tripled && tripled[1])), { keptC, tripled });
+  // MK06: an expression that ends with a conversion (NG-327): the value in the unit after "to", as in 2.2.0; it was "“to” cannot be read here", and nothing was added
+  await press('MC'); await sleep(500); await setExpr('3 km to m'); await sleep(300); await press('M+');
+  for (let i = 0; i < 30 && /empty/.test(await memText()); i++) await sleep(300);
+  const inM = String(await stored());
+  await setExpr('5 ft → cm'); await sleep(300); await press('M+'); await sleep(3000);
+  const inCm = String(await stored());
+  check('MK06', '3 km to m M+: 3000 m; 5 ft → cm M+: 300152.4 cm', /^3000 ?m$/.test(inM) && /^300152\.4 ?cm$/.test(inCm), { inM, inCm });
   check('MK--', 'no page errors', errs.length === 0, errs);
   console.log(`\n${passed} passed, ${failed} failed`);
   await browser.close();
