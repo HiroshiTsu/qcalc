@@ -188,3 +188,6 @@ test('TR25 digits in groups by _, and then letters (NG-114)', () => {
   all({ '9_933x': '9933*x', '5_000km': '5000*km', '1_000π': '1000*pi', '5_000 km': '5000*km', '1_000e3': '1000e3', '1_000e': '1000*e', '1_000sin(1)': '1000*sin(1)', '1_000_000': '1000000' });
   for (const t of ['1_', '1__0', '1_0_']) assert.equal(parse(t).k, 'refused', t);
 });
+test('TR26 a minus before a level goes with its number: −3 dBm is 0.5 mW (NG-201)', () => {
+  all({ '−3 dBm': '(-3)*dBm', '-3dBm to mW': '((-3)*dBm) to mW', '2 × −3 dBm': '2*((-3)*dBm)', '−3 dB': '(-3)*dB', '-(3 dBm)': '-(3*dBm)', '10 dBm − 3 dBm': '(10*dBm)-(3*dBm)', '−3 km': '-(3*km)', '−5 °C': '-(5*°C)' });
+});
