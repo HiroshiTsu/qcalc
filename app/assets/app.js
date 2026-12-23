@@ -1626,6 +1626,13 @@
     for (let k = history.length - 1; k >= 0; k--) if (!ansSkip(history[k])) return k;
     return -1;
   }
+  // the index of the line that is ans (d = 1), ans2 … of a new line, or −1
+  function ansNowAt(d) {
+    const no = d > 1 ? ansNos[d - 1] : 0, k = d === 1 ? ansNowIndex() : no > 0 ? history.findIndex((x) => x && x.n === no) : -1;
+    if (k >= 0) return k;
+    const a = ansOf(null, history.length, d);
+    return a && a.k !== undefined ? a.k : -1;
+  }
   // the page was used before this start (a history or settings were saved): the notes on what moved
   // in 1.12.0 are for those users only; a new user is marked as having seen them
   const usedBefore = history.length > 0 || store.get('qalc.settings', null) !== null;
@@ -5689,7 +5696,7 @@
   }
   // ((2.0.1, fix/ans-input) The engine's exact text of a result worked out from an approximate ans names ans: "ans + 1" after √2. Kept
   // as it was, the line used later (#2, the line tapped, ans after the app started again) was the ans of then, a wrong value: √2,
-  // ans + 1 (2.414…), 10, #2 gave 11. ans (and ans2 …) is the line before this one (two before …), as withAns() reads it: the text
+  // ans + 1 (2.414…), 10, #2 gave 11. ans (and ans2 …) is the line before this one (two before …), as resolveRefs() reads it: the text
   // of that line in its place when that line has an exact text, or no text (the line's decimals are used, as for an approximate
   // line without an exact form). Lines saved with such a text before 2.0.1: insertText() leaves it.
   // ((2.2.1, R2 of the review of 12-22) ans … ans9 as the engine reads them (QalcCore.lex: also ans², outside texts in quotes)
@@ -7419,10 +7426,16 @@
     const ef = engineForm(out); // (1.16.0, the reviews of 11-24 (5), (6): G2, G5, G6, G7, G9, W1–W5)
     return { expr: ef.expr, error: ef.error, notes: ef.notes };
   }
-  // in the history: the line with that number, above the line own (the number of the line being worked out)
-  // ((2.0.0, 0-B) prec: the digits it is worked out with (the setting); rx.approx: the approximate lines it used, for settleUnc)
-  function expandHistRefs(expr, own, prec) {
-    const used = [], pr = prec || curPrecision();
+  // ((2.2.1, refactor/one-refs-221, R15) the one place where #n and ans (ans2 …) of an expression become the answers they are. h: the line of the history it
+  // is (being edited, worked out again, asked about): its ans are the lines it was made with (ansAt), its approximate decimals (unc) get their width, and an
+  // ans whose line is gone stops it. No line: a new one; its ans stay ans, the engine's own, which has every digit; whole: put in too (for Giac, which has
+  // no ans). own: the number that #n must be below; uses: what the engine reads in it, when it was asked just now. Until then three ways, each with a part
+  // of this (expandHistRefs; withAns with ansGone before it; editRefs), and who took one of them left out the rest (MM-1, FM-2, DL-a, QRF-53, 56)
+  // ((2.0.0, 0-B) prec: the digits it is worked out with (the setting); approx: the approximate lines it used, for settleUnc)
+  /** @param {{ h?: any, own?: number, uses?: any, whole?: boolean }} at */
+  function resolveRefs(expr, at, prec) {
+    const used = [], pr = prec || curPrecision(), h = at.h || null, i = h ? history.indexOf(h) : history.length, own = at.own || (h ? h.n : histNo + 1);
+    const cannot = (n) => ({ error: trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) });
     const rx = expandLineRefs(expr, (n) => {
       const line = n === '?' ? null : history.find((x) => x && x.n === n);
       // (1.16.0, H7) a number never given (#999): no line has that number; one given before: the line was deleted
@@ -7432,11 +7445,22 @@
       const rv = rowValue(line, pr), a = rv.approx;
       if (a) { if (!used.some((x) => x.label === a.label)) used.push(a); return a.text; }
       const v = QalcCore.result.operandText(rv.op);
-      return v !== null ? v : { error: trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) };
+      return v !== null ? v : cannot(n);
     });
     rx.approx = used;
+    if (h) rx.error = rx.error || ansGone(expr, i, at.uses);
+    if (rx.error || !(h || at.whole)) return rx;
+    // ((2.2.1, R2 of the review of 12-22) the ans words read by QalcCore.lex, as the engine reads them: ans² is ans squared (until then a line ans² + 0
+    // worked out again gave 16² for 6²). ((2.2.0, QRF-55) ans of a long exact line: its exact form kept for this session (bigExact), as #n of it
+    if (ansUses(expr).length) rx.expr = referenceParts(rx.expr, (t) => QalcCore.lex.replaceAns(t, (n, m) => {
+      const k = h ? ansIdx(i, n) : ansNowAt(n), p = k >= 0 ? history[k] : null, rv = p ? rowValue(p, pr) : null, v = rv ? (rv.approx ? rv.approx.text : QalcCore.result.operandText(rv.op)) : null;
+      return v === null ? m : '(' + v + ')';
+    }));
+    if (h) rx.expr = applyUnc(rx.expr, h.unc);
     return rx;
   }
+  // #n only, below the number own (a new line)
+  function expandHistRefs(expr, own, prec) { return resolveRefs(expr, { own }, prec); }
   // ((2.2.1, fix/refs-gate-221, RG-1) #n in any request of the page: the answer of that line put in here, the one place. "=", the preview and the
   // lines of the history put it in before (nothing is left for this); a box of a tool, of a shape, of a definition did not, and the engine reads
   // # as the start of a comment: #1 km in the converter was 0 mi, with no word. A line that is gone: the message, and nothing is sent.
@@ -7856,9 +7880,8 @@
       if ((depth || 0) < 4 && lineRefs(h.expr).length) await refineRefs(h.expr, h.n, prec, deadline, (depth || 0) + 1);
       const left = deadline - clock.now();
       if (left < 300 || stopping) return;
-      const rx = expandHistRefs(h.cas && h.cas.expr ? h.cas.expr : h.expr, h.n, prec);
+      const rx = resolveRefs(h.cas && h.cas.expr ? h.cas.expr : h.expr, { h }, prec), ex = rx.expr;
       if (rx.error) { never(); return; }
-      const ex = withAns(h.cas && h.cas.expr ? h.cas.expr : h.expr, i, prec);
       // (not from an approximate value, and no ans left to the engine: an ans whose line is gone would be the engine's ans of now)
       if (ex.indexOf('±') >= 0 || lineRefs(ex).length || hasAns(ex)) { never(); return; }
       // ((fix/qrf-52-78, QRF-55: ChatGPT's 2nd review) what is kept must not read anything that can change later (a variable, a function of
@@ -10897,10 +10920,6 @@
     if (h.expr === e) { await fillUses(h); return h.uses || null; }
     return (await askUsesOf(e, h)) || null;
   }
-  // the expression of line i with ans (ans2 …) as the results of the lines above it then (not the newest ans)
-  // (1.16.0, feature/hist-excel) "#12" in the expression of line i: the answer of line 12 as the history has it now, or the
-  // error (a line that is gone, or not above line i)
-  const refsAt = (expr, i, prec) => expandHistRefs(expr, history[i] ? history[i].n : histNo + 1, prec);
   // ((2.2.1, fix/random-walk-221, RW-1) ans (ans2 …) in any request with no answer before it: said, and nothing is sent, as for #n of no line. The
   // engine has the word "undefined" for it: ans × 2 in an empty history was "= 2 × undefined", also after = and in what used that line
   {
@@ -10927,29 +10946,14 @@
   }
   // the index of the line that is ans (d = 1), ans2 … of line j, or −1
   const ansIdx = (j, d) => { const a = ansOf(history[j], j, d); return a && a.k !== undefined ? a.k : -1; };
-  function withAns(expr, i, prec) {
-    const rx = refsAt(expr, i, prec);
-    if (!rx.error) expr = rx.expr;
-    // ((2.2.1, R2 of the review of 12-22) the ans words read by QalcCore.lex, as the engine reads them: ans² is ans squared (until then the
-    // regular expression here left ans² to the engine's ans of now: a line ans² + 0 worked out again gave 16² for 6²)
-    return referenceParts(expr, (t) => QalcCore.lex.replaceAns(t, (n, m) => {
-      const pre = '', at = ansIdx(i, n), p = at >= 0 ? history[at] : null, v = p ? insertText(p) : null; // ((2.1.0, B-10 A02) as the engine had it)
-      // ((2.2.0, ChatGPT's 2nd review, QRF-55) ans of a long exact line: its exact form kept for this session (bigExact), as #n of it
-      if (p && bigGet(p)) return pre + '(' + bigGet(p) + ')';
-      const a = p ? refApprox(p, prec || curPrecision()) : null; // ((2.0.0, 0-B) an approximate line: with its uncertainty, as #n)
-      return a ? pre + '(' + a.text + ')' : v ? pre + '(' + v + ')' : m;
-    }));
-  }
   // ((2.2.0, ChatGPT's 2nd review, QRF-53) the references (#n, ans … ans5) of an expression worked out as line h, or as a new line (h null):
   // the preview of a line being edited, its = , "Work it out with other digits" and the decimal of the programmer's view all read them as the
   // line's own (ansAt, its approximate decimals: unc), and an ans whose line is gone stops them ("#5: that line is no longer in the
   // history") before anything is sent. Until then the preview and the digits sent "ans" itself, the engine's ans of now (102, not 4)
   function editRefs(expr, h, prec) {
-    if (!h) return expandHistRefs(expr, histNo + 1, prec);
+    const rx = resolveRefs(expr, { h }, prec);
+    if (!h) return rx;
     const i = history.indexOf(h);
-    const rx = expandHistRefs(expr, h.n, prec);
-    rx.error = rx.error || ansGone(expr, i);
-    if (!rx.error) rx.expr = applyUnc(ansUses(expr).length ? withAns(expr, i, prec) : rx.expr, h.unc);
     // ((2.2.1, fix/details-line-221, DL-a) hidden: an ans the engine reads inside a word of the line (ansπ), or may read and was not asked about:
     // it is still in rx.expr, and would be the ans of now
     rx.hidden = keptUses(expr, i).hidden.length > 0 || (!(h.uses && h.expr === expr) && mayHide(expr, []));
@@ -11000,11 +11004,8 @@
     const u = QalcCore.lex.lineUses(expr, await usesNow(target, expr)); // ((T2b-3) asked now when not known: a line edited into ansπ
     i = history.indexOf(target);
     if (i < 0) return { error: trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', own) };
-    const rx = refsAt(expr, i, prec);
+    const rx = resolveRefs(expr, { h: target, uses: u }, prec), ex = rx.expr; // (its #n, its ans, its approximate decimals)
     if (rx.error) return { error: rx.error };
-    const gone = ansGone(expr, i, u); // ((2.1.0, B-10 A02))
-    if (gone) return { error: gone };
-    const ex = applyUnc(withAns(expr, i, prec), history[i] && history[i].unc); // ((2.0.0, 0-A-2) its approximate decimals, as when it was made)
     // ((2.2.1, T2b) an ans the engine reads in a word of the line (ansα: ans × α), which its text cannot show: no value can be put in
     // the text for it, so the engine's ans is made that of the line's own first (ans only: set_ans); until then it took the ans of now
     // ((T2b-1 of QCalc実装2's review 221b) and given back after it, whatever way it ended: the engine's ans is the newest line's again (until
@@ -11093,7 +11094,8 @@
       let k = -1;
       for (let j = history.length - 1; j >= 0; j--) if (defName(history[j].expr) === nm) { k = j; break; }
       // ((QRF-53) a definition whose ans or #n is gone is not given to the engine again: it would read the engine's ans of now)
-      if (k >= 0 && !ansGone(history[k].expr, k) && !refsAt(history[k].expr, k).error) await Bridge.commit('calc', { expr: withAns(history[k].expr, k), opts: lineOpts(history[k]), timeout: timeLimit() * 1000 });
+      const rx = k >= 0 ? resolveRefs(history[k].expr, { h: history[k] }) : null;
+      if (rx && !rx.error) await Bridge.commit('calc', { expr: rx.expr, opts: lineOpts(history[k]), timeout: timeLimit() * 1000 });
     }
     if (names.size) { invalidateCatalogs(); await refreshDefined(); }
   }

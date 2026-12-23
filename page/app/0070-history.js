@@ -147,6 +147,13 @@
     for (let k = history.length - 1; k >= 0; k--) if (!ansSkip(history[k])) return k;
     return -1;
   }
+  // the index of the line that is ans (d = 1), ans2 … of a new line, or −1
+  function ansNowAt(d) {
+    const no = d > 1 ? ansNos[d - 1] : 0, k = d === 1 ? ansNowIndex() : no > 0 ? history.findIndex((x) => x && x.n === no) : -1;
+    if (k >= 0) return k;
+    const a = ansOf(null, history.length, d);
+    return a && a.k !== undefined ? a.k : -1;
+  }
   // the page was used before this start (a history or settings were saved): the notes on what moved
   // in 1.12.0 are for those users only; a new user is marked as having seen them
   const usedBefore = history.length > 0 || store.get('qalc.settings', null) !== null;
