@@ -144,6 +144,8 @@ jobs:
         run: node --test tests/refactor/trace-221.cjs
       - name: The area and the angle of a round face of a STEP file (CD-6; QCalc実装4) - failed before its fix
         run: node --test tests/refactor/cad-cylinder-221.cjs
+      - name: The values after a comma of a function without brackets, log 8, 2, for every function that takes two (NG-235) - the calculation, the drawing, Giac, the graphs and the tools read one tree
+        run: node tests/reading/bare-args.cjs
       - name: a formula drawn, and read back by the textbook input (fix/mathview-221)
         run: node --test tests/reading/still-read.cjs tests/refactor/answer-names-221.cjs tests/refactor/vars-names-221.cjs tests/refactor/mathview-221.cjs tests/refactor/reading-forms-221.cjs tests/refactor/reading-calc-221.cjs tests/refactor/review-impl4-221.cjs tests/refactor/function-names-221.cjs tests/refactor/reading-cover-221.cjs tests/refactor/brackets-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/list-args-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/readers-say-221.cjs tests/refactor/tool-fields-221.cjs tests/refactor/drawing-221.cjs tests/refactor/draw-brackets-221.cjs tests/refactor/tree-draw-221.cjs tests/refactor/bars-221.cjs tests/refactor/hex-comma-221.cjs tests/refactor/fx-tree-221.cjs tests/refactor/giac-own-221.cjs
       - name: The code the IT tools write, and values that were wrong without a word (QCalc実装4) - failed before their fixes
@@ -407,6 +409,10 @@ jobs:
       - name: Every function in every way it is written into an expression (tests/reading/function-forms.cjs)
         if: always() && !matrix.variant
         run: node tests/reading/function-forms.cjs --every 40 --seed 1
+      # (2.2.1, NG-235: name a, b for all of them, by the engine, against the answers of 2.2.0 kept in tests/reading/bare-args.json)
+      - name: The values after a comma of every function without brackets, against the answers of 2.2.0 (tests/reading/bare-args.cjs)
+        if: always() && !matrix.variant
+        run: node tests/reading/bare-args.cjs --engine
       # (2.2.2, NG-203: complex answers in five forms and three angle units, read again as they are written)
       - name: The forms of complex numbers and their angles (tests/engine/complex-forms.py)
         if: always() && !matrix.variant

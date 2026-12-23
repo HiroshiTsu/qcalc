@@ -1,0 +1,213 @@
+# (NG-235) read as in 2.2.0
+(1 + log 8, 2)/2
+(3, log 8, 2)
+(log 8, 2)
+(log 8, 2) + 1
+-log 8, 2
+1 + log 8, 2
+1/log 8, 2
+2 + (gcd 12, 18) × 3
+2 log 8, 2
+2^log 8, 2
+3 (max 3, 5)
+5 + max 3, 5
+[log 8, 2]
+abs 3, 4
+atan2 1, 2
+atom Fe
+atom Fe, weight
+average 4, 8
+base 1F, 16
+bin 101, 1
+binomial 5, 2
+comb 5, 2
+comb 5, 2 + perm 5, 2
+cross [1 2 3], [4 5 6]
+date 2024, 1, 2
+diff (x+1)^2, x
+diff 2 x^2, x
+diff t^2, t
+diff x^2 + x, x
+diff x^2+x, x
+diff x^3, x
+div 7, 2
+dot [1 2], [3 4]
+dsolve diff(y,x)=y, 1
+extremum x^2, x
+gcd (4+4), 12
+gcd 12, 18
+gcd 12, 18, 6
+gcd 12, 18, 6 + 1
+gcd 12, 18; 24
+gcd 12, 6+6, 18
+gcd 2×6, 18
+hex 1F, 1
+hypot 3, 4
+if 1 < 2, 3, 4
+if 1<2, 3, 4
+if x>0, 3, 4
+integrate (x+1)^2, 0, 1
+integrate 2 x, 0, 1
+integrate sin x, 0, 1
+integrate sin(x) cos(x), 0, 1
+integrate t, t
+integrate x + 1, 0, 1
+integrate x+1, 0, 1
+integrate x+1, x
+integrate x^2, 0, 1
+integrate x^2, 0, 1 + 2
+lcm 4, 6, 10
+limit (1+1/x)^x, 10
+limit 1/x + 2, 1
+limit sin(x) / x, 0
+limit sin(x)/x, 0
+ln gcd 12, 18
+log (4+4), 2
+log (8), 2
+log -8, 2
+log 100, 10 - log 8, 2
+log 16/2, 2
+log 2^3, 2
+log 2x, 2
+log 2×4, 2
+log 8 , 2
+log 8 2, 2
+log 8+1, 2
+log 8, 
+log 8, (2 + 1)
+log 8, -2
+log 8, 2
+log 8, 2 (3)
+log 8, 2 + 1
+log 8, 2 3
+log 8, 2 = 3
+log 8, 2 > 1
+log 8, 2 ^ 2
+log 8, 2 and 1
+log 8, 2 mod 2
+log 8, 2 to hex
+log 8, 2 × 3
+log 8, 2%
+log 8, 2(3)
+log 8, 2+1
+log 8, 2/3
+log 8, 2^2 + 1
+log 8, 2x
+log 8, sqrt 4
+log 8, x where x=2
+log 8,2
+log 8,2+1
+log 8,2/3
+log 8,2^2
+log 8,3
+log 8; 2
+log sin 1, 2
+log x+1, 2
+log x, 2
+log |8|, 2
+log(8), 2
+log(8, 2), 2
+log2 8, 3
+logx, 2
+log² 8, 2
+log₂ 8, 3
+max -3, 5
+max 1, 2 max 3, 4
+max 1,000, 2
+max 3 , 5
+max 3, - 5
+max 3, -5
+max 3, 5
+max 3, 5 = 5
+max 3, 5 m
+max 3, 5 °
+max 3, 5, 2, 
+max 3, 5, 7 + 1
+max 3m, 5m
+max 3m, 5m, 2m
+max 5, 3 to hex
+max a, b where a=1, b=2
+max(3, 5), 2
+max(log 8, 2)
+mean 4, 6
+mean 4, 6, 10
+median 1, 2, 9
+mod 7, 3
+mod 7, 3 + 1
+newtonsolve x^2=2, 1
+number 5, 3
+percentile [1 2 3 4], 25
+percentile [1, 2, 3, 4], 25
+planet Mars, mass
+power 2, 3
+product x + 1, 1, 3
+product x, 1, 5
+romberg x^2, 0, 1
+root 27, 3
+round (1+2)/7, 2
+round 10/3, 2
+round 2.345, 1
+round 5/3, 2 + round 7/3, 2
+round pi, 2
+sin 1, 2
+sin log 8, 2
+sin max 3, 5
+sin(max 3, 5)
+solve x^2 + x = 6, x
+solve x^2 = 4, x
+solve x^2+x=6, x
+solve x^2=4, x
+sort [3 1 2], 1
+sqrt 4, 2
+sqrt max 3, 5
+sqrt(9), 2
+stdev 1, 2, 3, 4
+sum k^2, 1, 5, k
+sum x+1, 1, 5
+sum x^2 + 1, 1, 5
+sum x^2, 1, 5
+sum x^2, 1, 5, x
+sum(x, 1, 5) + sum x, 1, 5
+total 1, 2, 3
+total 100,01
+xor 5, 3
+zeta 3, 2
+{log 8, 2}
+|log 8, 2|
+mod -7, 3
+log x, 2 where x = 8
+{max 1, 2}
+(max 1, 2), 3
+max 3, 5 → hex
+2 + log 8, 2
+log 8, 2, 
+# refused
+atan2 1 + 1, 2
+gcd (4+4) 2, 12
+gcd (4+4)*2, 12
+gcd 12 + 6, 18
+gcd 12, max 3, 4
+lcm 2 × 3, 4
+log 8 (2), 2
+log 8 + 1, 2
+log 8 × 2, 2
+log 8, 2!
+log 8, 2, 5
+log 8, 2, 5 * 2
+log 8, 2, 5 + 1
+log 8, 2, 5, 7
+log 8, 2; 3
+log 8, log 4, 2
+log 8,3, 2
+log log 100, 10
+max 1 + 2, 5
+max 1+2, 5
+max 1, 5 + 2, 9
+max 1, max 3, 4
+max 2×3, 4
+max 3 m, 5 m
+max 3, 5!
+root 27 + 0, 3
+root 27, 3, 1
+round 10 / 3, 2
+round 2 pi, 2
