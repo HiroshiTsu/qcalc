@@ -3718,7 +3718,7 @@ var parse = core.tree.parse, other = core.tree.other, unread = core.tree.unread,
 var follows = core.mixed.follows, unitAfter = core.mixed.unitAfter;
 var CIRCULAR = core.functions.CIRCULAR;
 var ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue;
-var lettersBefore = core.vars.lettersBefore, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit;
+var lettersBefore = core.vars.lettersBefore, putAll = core.vars.putAll, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit;
 const TWO = /^[kMGTmµμ]?(?:Wh|VA|Ah|VAr)$/;
 const bare = (n) => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n) => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
@@ -4029,6 +4029,12 @@ function apart(f, args, keep) {
  }
  return out;
 }
+function substituted(s, by, put = putAll) {
+ const all = Object.keys(by), of = (f) => Object.fromEntries(all.map((v, i) => [v, '(' + f(v, i) + ')'])), num = of((_v, i) => '7.0' + (i + 1) + '03');
+ const read = (t) => { const n = parse(t), e = n.k === 'refused' || n.k === 'other' ? '' : forEngine(n); return typeof e === 'string' ? e : ''; };
+ const w = read(s), bare = (t) => t.replace(/\((7\.0\d+03)\)/g, '$1');
+ return put(!w || bare(read(put(w, num))) === bare(read(put(s, num))) ? s : w, of((v) => by[v]));
+}
 const namesTyped = (t) => t.replace(/(["'])(\p{L}[\p{L}\p{N}]*)__\1/gu, (_all, _q, v) => (/^[xyz]$/.test(v) ? v : '\\' + v));
 const named = (n, v, to) => (n.k !== 'name' ? mapped(n, (x) => named(x, v, to)) : n.name === v && n.as !== 'const' ? to : n);
 function define(n, w) {
@@ -4211,7 +4217,7 @@ function letters(n, except = '', calls = false) {
  look(n, except, !calls, false);
  return out;
 }
-return Object.freeze({ bare, free, parts, ordered, variables, opened, withOwn, namesTyped, forEngine, letters });
+return Object.freeze({ bare, free, parts, ordered, variables, opened, withOwn, substituted, namesTyped, forEngine, letters });
 })();
 // ---- core/src/angles.ts
 core.angles = (function () {

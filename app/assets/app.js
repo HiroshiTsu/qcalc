@@ -12910,10 +12910,11 @@
   // a formula with the values of the letters put in (vals: letter → the number for the engine)
   function withSliders(s, vals) {
     if (!vals) return s;
-    const t = String(s);
-    let out = '', at = 0;
-    for (const { name, a, b } of QalcCore.asks.lettersAt(t)) if (Object.prototype.hasOwnProperty.call(vals, name)) { out += t.slice(at, a) + '(' + vals[name] + ')'; at = b; }
-    return out + t.slice(at);
+    return QalcCore.write.substituted(String(s), vals, (t, by) => { // (NG-244: sin ax with a = 2 is sin(2x), not sin(2) × x)
+      let out = '', at = 0;
+      for (const { name, a, b } of QalcCore.asks.lettersAt(t)) if (Object.prototype.hasOwnProperty.call(by, name)) { out += t.slice(at, a) + by[name]; at = b; }
+      return out + t.slice(at);
+    });
   }
   // the settings of the sliders: in memory while they move, kept in the store when they stop (key → letter → {min, max, step, v})
   const SL_DEF = { min: -5, max: 5, step: 0.1, v: 1 };
@@ -14433,7 +14434,7 @@
   const sampleOpts = (more) => engineOpts.value({ grouping: false }, more || {});
   const fullTurn = () => QalcCore.angles.fullTurn(S.angle);
   // x and y of an expression replaced by other expressions; "2xy" (x times y) counts too, and πx, xsin(x) (2.2.1)
-  const subXY = (expr, xs, ys) => QalcCore.vars.putAll(absBars(expr), { x: '(' + xs + ')', y: '(' + ys + ')' });
+  const subXY = (expr, xs, ys) => QalcCore.write.substituted(absBars(expr), { x: xs, y: ys });
   // |x − 1| as the engine writes it, as abs(x − 1) (1.9.3): once a number is put in for x,
   // "2 |a| − b" can be read wrongly ("|" is also "or"); this kept the length of the heart from
   // being found. A bar after a number, a name or ")" closes the innermost one that is open.
@@ -23538,7 +23539,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (M.pts.length >= 2) { M.pts = []; U.out.textContent = ''; }
     const i = best.k % D.nx, j = Math.floor(best.k / D.nx);
     const x = measRound(D.xs[i], D.xs[D.nx - 1] - D.xs[0]), y = measRound(D.ys[j], D.ys[D.ys.length - 1] - D.ys[0]);
-    const ez = QalcCore.vars.putAll(best.s.expr, { x: '(' + x + ')', y: '(' + y + ')' });
+    const ez = QalcCore.write.substituted(best.s.expr, { x, y });
     const z = textOr(await askText(ez), '', () => '');
     if (!z || !live()) return;
     M.pts.push({ label: M.pts.length ? 'B' : 'A', x, y, z, k: best.k, s: best.s });

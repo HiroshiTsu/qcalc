@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { unclearBars } from '../src/forms.ts';
 import { converted } from '../src/asks.ts';
 import { parse, type Tree } from '../src/tree.ts';
-import { forEngine, letters, type Said } from '../src/write.ts';
+import { forEngine, letters, substituted, type Said } from '../src/write.ts';
+import { putAll } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 
 const sent = (t: string): string => { const n = parse(t); if (n.k === 'other') return 'other: ' + n.why; if (n.k === 'refused') return n.why + ': ' + [n.text, n.first, n.second].filter(Boolean).join(' | '); const e = forEngine(n); return typeof e === 'string' ? e : 'other: ' + e.other; };
@@ -368,4 +369,12 @@ test('NG-537 to NG-541 quantities written together, parts of one kind, units of 
     '5 lbs': '5*lb', '30 mins to h': '(30*min) to h', '3 secs': '3*s', '10 lb to kgs': '(10*lb) to kg', '5 Ns': '5*Ns', '8 fl  oz': '8*fl_oz', '5 qt': '5*liq_qt', '2 gal 3 quarts': '(2*gal)+(3*liq_qt)', '2 L to pints': '(2*L) to liq_pt', '8 fl oz/2': '(8*fl_oz)/2', '3 GB / 50 Mbps': '(3*GB)/(50*(Mbit/s))', '6 MB/s to Mbps': '((6*MB)/s) to Mbit/s', '5 ms': '5*ms', 'mins = 3': 'mins = 3', 'mins(3)': 'mins(3)' });
   const why = (t: string): string => { const n = parse(t); return n.k === 'refused' ? n.why : n.k; };
   assert.deepEqual(['2 to the 3', 'd/dx', 'dy/dx', '1E-31.000', '1e5.5', '1e5', '0x1E.8'].map(why), ['target', 'hole', 'hole', 'value', 'value', 'num', 'num']);
+});
+test('NG-244 a value put in for a variable keeps what was one argument one argument, and leaves none in its place', () => {
+  const at = (t: string, by: Record<string, string>): unknown => forEngine(parse(substituted(t, by)) as Tree);
+  const B = { x: '0.7', y: '0.3' };
+  for (const [t, e] of [['sin xy', 'sin((0.7)*(0.3))'], ['sin x²', 'sin((0.7)^2)'], ['1/xy', '1/((0.7)*(0.3))'], ['√xy', 'sqrt((0.7)*(0.3))'], ['cos πx', 'cos(pi*(0.7))'], ['sinxy', 'sin((0.7)*(0.3))']]) assert.equal(at(t, B), e, t);
+  assert.equal(substituted('sin 2x', B), 'sin 2(0.7)'); // (read the same: the text as it is typed)
+  assert.equal(substituted('x²+y²', B), '(0.7)²+(0.3)²');
+  assert.equal(substituted('2x + (', B), putAll('2x + (', { x: '(0.7)' })); // (not read: as it was)
 });
