@@ -118,8 +118,8 @@ export function decidedNames(s: string): readonly string[] {
     if (at) q.args.forEach((x, i) => { if (x && (at.includes(i) || (i === 1 && ((n !== undefined && c >= n + 2) || (q.f === 'integrate' && c === 2))))) x.forEach((v) => out.add(v)); });
   };
   let where = false;
-  // (rate = 3, max = 5: a variable with the name of a function of the engine, not a function without values, NG-210)
-  if (isName(0) && (isBare(text(0)) || isOther(text(0))) && (text(1) === '=' || (text(1) === ':' && text(2) === '=')) && text(2) !== '=') out.add(text(0));
+  // (rate = 3, max = 5: a variable with the name of a function of the engine, not a function without values, NG-210; Area = 4 too, NG-320)
+  if (isName(0) && [text(0), text(0).toLowerCase()].some((w) => isBare(w) || isOther(w)) && (text(1) === '=' || (text(1) === ':' && text(2) === '=')) && text(2) !== '=') out.add(text(0));
   for (let i = 0; i < L.length; i++) {
     const v = text(i), q = open[open.length - 1];
     if (v === 'where') where = true;

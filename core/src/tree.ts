@@ -888,7 +888,8 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
     if (NO_VALUE.has(v) && !inverse && !this.starts(n, 0) && (!n || n.k !== 'op' || (n.v !== '□' && n.v !== '|'))) return mine([this.put({ k: 'hole' as const }, x.a)], false); // (time, 2 × rand)
     if (v === 'arcsec' && !this.starts(n, 0)) { this.p = from; return { k: 'name', name: v, as: 'word', a: x.a, b: x.b }; } // (3600 arcsec: the unit; its power is read after it, 5 arcsec², NG-202)
     if (!(isBare(v) || root || (v === 'root' && base !== undefined) || (n && ((n.k === 'op' && (n.v === '|' || n.v === '‖') && n.side !== -1) || (n.sp ? RESTS.has(v) || isOther(v) : n.k === 'num' && ONE_VALUE.has(v)))))) { this.p = from; return this.holes ? this.letters(x) : this.wrong('()'); }
-    if (!this.starts(n, 0) && !(this.op('−') && this.starts(this.peek(1), 1) && !this.peek(1)!.sp)) { if (base !== undefined && !root && !this.holes) return this.missing(); if (root || !this.holes) return mine([this.hole()], true); this.p = from; return this.letters(x); }
+    // (log2 + 1, sin · 3, ln!: the value of the function is missing, not taken from what stands after the sign, NG-320; sin alone may go on)
+    if (!this.starts(n, 0) && !((this.op('−') || (root && this.op('+'))) && this.starts(this.peek(1), 1) && !this.peek(1)!.sp)) { if (!this.holes && (n || (base !== undefined && !root))) return this.missing(); if (root || !this.holes) return mine([this.hole()], true); this.p = from; return this.letters(x); }
     // (an absolute value as the operand takes its powers alone, as brackets do: ln|x|y is ln(|x|) · y)
     return mine([this.expr(24, false, true, false, root)], true);
   }
